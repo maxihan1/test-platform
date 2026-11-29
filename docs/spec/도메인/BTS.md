@@ -482,7 +482,7 @@ POST /api/runs/:runId/bts/resend   { tcId, env }
 # 실패 카드 응답(리포팅.md §7 실패 카드 통로)에 칸 하나 — BTS 연결 프로젝트만. 없는 프로젝트는 칸이 없다 (BTS-F3-03 반영 2026-10-31 · apps/admin/src/bts/card.ts)
      bts: { issueKey: 'DM-12' | null, url | null, state: 'SENT' | 'SENDING' | 'GAVE_UP', reason: string | null, resolution: string | null } | null
      — state 는 그 카드(실행 · tcId · 대상 서버)의 CREATE 줄 상태다(PENDING → SENDING). 열린 이슈에 댓글만 단 실패는 그 이슈의 SENT · 댓글 줄 실패는 카드에 안 띄운다.
-       차례는 이 실행의 등록(그만둔 것 빼고) · 댓글 > 다른 실행의 기다리는 등록(SENDING) > 열린 이슈(SENT) > 이 실행의 그만둔 등록(GAVE_UP). 보일 것이 없으면 null — 사람이 판정해 안 올림(아래 「같은 테스트가 또 실패하면」) · BTS 를 잇기 전 실행 · 실행 끝의 등록이 아직 안 섬. 화면은 null 이면 판정 줄을 안 그린다.
+       차례는 이 실행의 등록(그만둔 것 빼고) · 댓글 > 다른 실행의 기다리는 등록(SENDING) > 열린 이슈(SENT) > 이 실행의 그만둔 등록(GAVE_UP). 보일 것이 없으면 null — 사람이 판정해 안 올림(아래 「같은 테스트가 또 실패하면」) · 작전 미확인 게임 미션(위 「버그 바퀴」 올리는 실행 줄) · BTS 를 잇기 전 실행 · 실행 끝의 등록이 아직 안 섬. 화면은 null 이면 판정 줄을 안 그린다.
        url 은 `<BTS 주소>/issues/<키>` · resolution 은 bts_issue_case.resolution 값(SCREEN_RIGHT …)이다
 
 # BTS 연결 프로젝트의 옛 판정 통로 — 「판정은 BTS 에서만」을 비켜 가지 못하게 (BTS-F3-04 반영 2026-10-31 · authoring/decisionRun.ts · routes.ts)
@@ -728,7 +728,7 @@ POST /mcp
 
 #### 실행 결과 실패 카드 (BTS-F3-03 · F3-04)
 
-- 판정 줄 자리 — BTS 연결 프로젝트는 「Issue Bunker DM-12 에서 확인 중」 + 고리. 닫혔으면 사유를 덧붙인다(「Issue Bunker DM-12 · 테스트 문제로 닫힘」). 「화면이 맞음으로 변경」가 없다. 보일 등록이 없으면(`bts: null` — 판정으로 안 올림 · 연결 전 실행 · 아직 안 넣음) 판정 줄을 그리지 않는다 — 까닭을 하나로 못 집는다(BTS-F3-04 반영 · `web/RunFailJudge.tsx` — 항목 상세의 판정 줄도 같다)
+- 판정 줄 자리 — BTS 연결 프로젝트는 「Issue Bunker DM-12 에서 확인 중」 + 고리. 닫혔으면 사유를 덧붙인다(「Issue Bunker DM-12 · 테스트 문제로 닫힘」). 「화면이 맞음으로 변경」가 없다. 보일 등록이 없으면(`bts: null` — 판정으로 안 올림 · 작전 미확인 미션 · 연결 전 실행 · 아직 안 넣음) 판정 줄을 그리지 않는다 — 까닭을 하나로 못 집는다(BTS-F3-04 반영 · `web/RunFailJudge.tsx` — 항목 상세의 판정 줄도 같다)
 - 등록을 그만뒀으면 같은 자리에 실패 색 없이 「Issue Bunker 등록 실패 · <까닭>」 + [다시 보내기](`(실행, write)` 가 없으면 단추 없이 글자만). 보내는 중이면 「Issue Bunker 에 보내는 중」
   **누르면 한 번 묻는다**(제목 `{케이스} 케이스를 Issue Bunker에 다시 보낼까요?` · 단추 `다시 보내기` · 2026-11-26 사용자 · DESIGN.md 「모달」 ① — 서버가 이슈를 만들고 보낸 뒤에는 복원할 수 없다). 실패 카드 위에 상자를 겹쳐 연다
 - 자동 수정으로 통과한 카드(`autoFix` 가 있는 카드)는 판정 줄 대신 자동 수정 줄이다 — 아래 「자동 수정 표시」 B
