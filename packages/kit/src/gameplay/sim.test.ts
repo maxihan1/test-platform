@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import { type 모델, 입력읽기 } from './simInput.js';
 import { 찾기 } from './simSearch.js';
-import { type 행동, 돌리기 } from './sim.js';
+import { type 걷는거리, type 행동, 돌리기 } from './sim.js';
+import { 칠적, 지킬자리 } from './simGeo.js';
 
 const 기본 = (덧: Record<string, unknown> = {}): Record<string, unknown> => ({
   계산: '시뮬',
@@ -180,6 +181,29 @@ describe('캐릭터 판단 — 정책', () => {
   it('지킬것으로 가는 이동은 한가운데가 아니라 캐릭터 쪽 둘레 1.5 에 선다 — 16108 은 세계수 줄기 안으로 못 서 이동이 두 번 못 닿았다', () => {
     const r = 한판(기본({ 설치물종류: [{ 이름: '탑', 레벨: [{ 값: 99, 사거리: 3, 공격력: 5, 간격: 2 }] }], 정책: [{ 조건: [], 행동: { 무엇: '이동', 대상: '지킬것' } }] }));
     expect(r.행동기록.filter((x) => x.행동 === '이동').map((x) => x.자리)).toEqual([[8.5, 0.3]]);
+  });
+
+  it('지킬것 둘레 1.5 가 막혀 있으면 더 멀리 · 옆으로 돌려 걸어서 갈 수 있는 첫 점에 선다 — 16119 첫 맵은 세계수 막힌 범위가 1.5 보다 넓어 막힌 점으로 갔다', () => {
+    const m = 모델로(기본({ 설치물종류: [{ 이름: '탑', 레벨: [{ 값: 99, 사거리: 3, 공격력: 5, 간격: 2 }] }], 정책: [{ 조건: [], 행동: { 무엇: '이동', 대상: '지킬것' } }] }));
+    const 이동자리 = (걷기: (a: readonly [number, number], b: readonly [number, number]) => number) => 돌리기(m, m.정책들[0]!, 걷기).행동기록.filter((x) => x.행동 === '이동').map((x) => x.자리);
+    const 곧게 = (a: readonly [number, number], b: readonly [number, number]): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const 둘레막힘 = (a: readonly [number, number], b: readonly [number, number]): number => (Math.hypot(b[0] - 10, b[1]) < 2.2 ? Infinity : 곧게(a, b));
+    expect(이동자리(둘레막힘)).toEqual([[7.5, 0.5]]);
+    const 위쪽막힘 = (a: readonly [number, number], b: readonly [number, number]): number => (b[1] > 0 ? Infinity : 곧게(a, b));
+    expect(이동자리(위쪽막힘)).toEqual([[8.6, -0.5]]);
+    expect(이동자리(() => Infinity)).toEqual([]);
+    const 못섬: 걷는거리 = Object.assign(곧게, { 설수: (p: readonly [number, number]) => Math.hypot(p[0] - 10, p[1]) >= 2.2 });
+    expect(이동자리(못섬)).toEqual([[7.5, 0.5]]);
+  });
+
+  it('칠 자리가 못 서는 칸이면 적 둘레로 돌려 보고, 사거리 안이면 선 칸이 막혔어도 그 자리에서 친다', () => {
+    const 적 = [{ 자리: [10, 0] as [number, number], 남은: 1 }];
+    const 둥 = (p: readonly [number, number] | undefined) => p?.map((v) => Math.round(v * 100) / 100 + 0);
+    expect(둥(칠적(적, [5, 0], 1, () => true)?.설자리)).toEqual([9.1, 0]);
+    expect(둥(칠적(적, [5, 0], 1, (p) => p[1] > 0.1)?.설자리)).toEqual([9.22, 0.45]);
+    expect(칠적(적, [9.5, 0], 1, () => false)!.설자리).toEqual([9.5, 0]);
+    expect(칠적(적, [5, 0], 1, () => false)).toBeNull();
+    expect(둥(지킬자리([10, 0], [5, 0], (p) => p[0] < 7.9) ?? undefined)).toEqual([7.5, 0]);
   });
 
   it('가장 좋은 자리후보가 걸어서 못 가는 곳이면 그다음 자리에 놓는다 — 규칙 하나가 통째로 막히지 않게', () => {
