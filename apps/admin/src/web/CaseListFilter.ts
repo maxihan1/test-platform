@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { TECHNIQUES } from '@platform/kit/types';
 
 import { type CaseQuery, type ItemStatus, type Platform, type 앱종류, type 케이스축, 케이스축들 } from './api.js';
-import { 종류, 종류키 } from './kind.js';
+import { 종류 } from './kind.js';
 import { use주소조건, 주소조건 } from './leaveGuard.js';
 
 /** 설계 기법 고르개의 값 — 전체 · kit 기법 차례 · 기법 없음 (도메인/카탈로그 §8.1 「설계 기법」) */
@@ -63,9 +63,8 @@ export function use검색조건(service: string, kind: 'UI' | 'FN' | 'GS', 처�
     ...(service === '' ? {} : { service }),
   }, { 쌓는칸: ['case'], 듣기: (조건) => set열린(조건.get('case')) });
 
-  // 게임의 「기능 테스트」는 게임 미션을 뺀다 — 「게임 미션」 메뉴가 따로 보인다 (화면공통 §8 「자리 목록」).
-  // 「PRD 관리」의 「기능 N건」 고리로 왔으면 빼지 않는다 — 그 건수는 게임 미션까지 센다(prd/trace.ts 는 UI · 기능 둘로만 나눈다)
-  const 미션 = kind === 'GS' ? true : kind === 'FN' && 종류키(앱종류) === 'GAME' && 요구 === null ? false : undefined;
+  // 옛 주소 `#/cases/gs` 만 게임 미션(-GS-)으로 줄인다. 게임의 「기능 테스트」는 2026-11-30 부터 -GS- 를 빼지 않는다 — 갈 메뉴가 없어졌다 (화면공통 §8 「자리 목록」)
+  const 미션 = kind === 'GS' ? true : undefined;
   // 「프로시저 작성」을 켠 애플리케이션의 기능 목록은 종류를 거르지 않는다 — 한 실행에 UI 번호 케이스가 섞여도 기능 하나라 「모두 실행」이 거절되지 않는다
   const 조건: CaseQuery = {
     service,

@@ -5,6 +5,7 @@ import type { CaseResult, DeviceInfo, ElementCheck, FpsSample, ItemStatus, JsonS
 import type { Technique } from '@platform/kit/types';
 
 import type { 고칠것 } from '../authoring/edit.js';
+import type { 펀QA리포트 } from '../authoring/funQa.js';
 import type { 목록요약 } from '../authoring/listSummary.js';
 import type { 네트워크줄, 조작줄, 콘솔줄 } from '../execution/traceParse.js';
 import type { 대시보드응답 } from '../reporting/dashboardResults.js';
@@ -811,6 +812,14 @@ export type AuthoringListRow = Omit<AuthoringRow, 'assets'> & {
   todo: AuthoringTodoCount;
 };
 
+/** 서버 `authoring/funQa.ts` 의 리포트 검사를 지난 값이다 — 모양의 정본은 거기다 */
+export interface FunQa응답 {
+  /** 끝난 게임 기능 작성이 있어 fun QA 를 걸 수 있다 */
+  canStart: boolean;
+  request: { id: number; finishedAt: string; requestedByName: string } | null;
+  report: 펀QA리포트 | null;
+}
+
 export interface AuthoringRow {
   id: number;
   /** 다른 서비스의 요청을 고리로 열면 화면이 그 서비스로 옮긴다 (점검 12.14) */
@@ -1518,8 +1527,12 @@ export const api = {
       | { kind: 'AUTHOR'; figma: string[]; compare?: true; env?: string; startUrl?: string; gamePads?: 패드[] }
       | { kind: 'AUTHOR'; figma: string[]; apiDoc: number; env: string }
       | { kind: 'RERUN'; sourceId: number; resume?: true }
-      | { kind: 'AUTHOR'; continueFrom: number },
+      | { kind: 'AUTHOR'; continueFrom: number }
+      | { kind: 'AUTHOR'; params: { funQa: true } },
   ) => call<{ id: number }>(`/authoring/requests?service=${encodeURIComponent(service)}`, json(body)),
+
+  /** 게임 fun QA — 가장 늦게 끝난 리포트 하나와 새 fun QA 작성을 걸 수 있는지 (도메인/작성 §7 `GET /api/authoring/funqa`) */
+  getFunQa: (service: string) => call<FunQa응답>(`/authoring/funqa?service=${encodeURIComponent(service)}`),
 
   /** 파일 바이트를 그대로 보낸다. 이름은 본문에 자리가 없어 주소에 싣는다 */
   uploadAuthoringAsset: (service: string, id: number, file: File) =>

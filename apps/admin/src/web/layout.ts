@@ -39,6 +39,9 @@ export function 지금자리(name: string, 집: string, 종류?: 'UI' | 'FN' | '
   if (name === 'runs') return `#/runs${꼬리}`;
   // 게임 · 「프로시저 작성」을 켠 애플리케이션에는 UI 메뉴가 없다 — UI 번호 목록은 「기능 테스트」 화면의 링크 · 옛 주소로 들어와 그 메뉴가 지금 자리다 (화면공통 §8 「자리 목록」)
   if (name === 'cases' && UI메뉴없음 && 종류 === 'UI') return '#/cases/fn';
+  // 옛 게임 미션(-GS-) 목록은 메뉴가 없다 — 「기능 테스트」에 같이 보이므로 그 줄이 지금 자리다 (화면공통 §8 「자리 목록」 · 2026-11-30)
+  if (name === 'cases' && 종류 === 'GS') return '#/cases/fn';
+  if (name === 'funQa') return '#/funqa';
   if (name === 'cases') return `#/cases${꼬리}`;
   if (name === 'run' || name === 'item') return '#/runs';
   if (name === 'authoring' || name === 'authoringItem') return '#/authoring';

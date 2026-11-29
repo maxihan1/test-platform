@@ -36,10 +36,15 @@ describe('route', () => {
     // 사이드바 하위 메뉴 — 종류가 주소에 남아 새로고침에도 안 풀린다 (화면공통 §8 · PR #132)
     expect(route('#/cases/fn')).toEqual({ name: 'cases', kind: 'FN' });
     expect(route('#/cases/ui')).toEqual({ name: 'cases', kind: 'UI' });
-    // 게임 메뉴 「게임 미션」 (화면공통 §8 「자리 목록」)
+    // 옛 게임 미션 주소 — 메뉴는 없어졌어도 -GS- 목록을 연다 (화면공통 §8 「자리 목록」)
     expect(route('#/cases/gs')).toEqual({ name: 'cases', kind: 'GS' });
     expect(route('#/cases/gs/req/BRP-REQ-001')).toEqual({ name: 'cases', kind: 'GS', req: 'BRP-REQ-001' });
     expect(route('#/cases/zz')).toMatchObject({ name: 'unknown' });
+  });
+
+  it('fun QA 리포트 주소', () => {
+    expect(route('#/funqa')).toEqual({ name: 'funQa' });
+    expect(route('#/funqa/1')).toMatchObject({ name: 'unknown' });
   });
 
   it('`?` 뒤의 목록 조건은 화면을 고르지 않는다 (공통/5-화면공통 §8 「화면을 오가도 하던 일이 풀리지 않는다」)', () => {
