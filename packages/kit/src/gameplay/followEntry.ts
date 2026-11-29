@@ -5,10 +5,10 @@ import { type 손, type 따라간기록, type 따라갈, 따라가기 } from './
 const 함수인가 = (v: unknown): boolean => typeof v === 'function';
 const 둥 = (v: number): number => Math.round(v * 100) / 100;
 
-/** 새 기록 — 앞판을 주면(멈춰 둔 판을 이어 부를 때의 가장 새 판 기록) 그 판이 안 끝났을 때 이어 붙인다 */
+/** 새 기록 — 앞판을 주면(멈춰 둔 판을 이어 부를 때의 가장 새 판 기록) 그 판이 안 끝났을 때 이어 붙인다(판을 나간 판은 끝을 몰라도 끝난 판이다) */
 export function 새기록(앞판?: { 이름: string; 따라감?: unknown }): 따라간기록 {
   const 앞 = (typeof 앞판?.따라감 === 'object' && 앞판.따라감 !== null ? 앞판.따라감 : {}) as Partial<따라간기록>;
-  if (앞판 === undefined || !Array.isArray(앞.행동기록) || 앞.끝 !== undefined) return { 행동기록: [], 다시계산: [] };
+  if (앞판 === undefined || !Array.isArray(앞.행동기록) || 앞.끝 !== undefined || 앞.나감 !== undefined) return { 행동기록: [], 다시계산: [] };
   const 쓴개수 = { ...(앞.쓴개수 ?? {}) };
   for (const x of 앞.행동기록) if (x.행동 === '아이템' && x.됨 === true && x.대상 !== undefined) 쓴개수[x.대상] = (쓴개수[x.대상] ?? 0) + 1;
   const 갔던 = (Array.isArray(앞.다시계산) ? 앞.다시계산 : []).at(-1)?.웨이브;
