@@ -76,6 +76,8 @@ describe('가르기', () => {
     expect(갈래({ ...확인, text: '돌려받는 고기 = 올림(빌드 PlantTypeData ReturnMeatnum × 체력 비율)' })).toEqual({ 갈래: '지도', 까닭: 빌드근거 });
     expect(갈래({ ...확인, data: { 고기: -5, 출처: '빌드 데이터' } })).toEqual({ 갈래: '지도', 까닭: 빌드근거 });
     expect(갈래({ ...확인, text: '빌드 2.1.3 에서 심으면 고기 5 를 쓴다' })).toEqual({ 갈래: '확인' });
+    expect(갈래({ ...확인, text: '빌드 Release 에서 심으면 고기 5 를 쓴다' })).toEqual({ 갈래: '확인' });
+    expect(갈래({ ...확인, text: '연출 값 — 빌드 TypeData 와 같다', data: { 고기: -5, 안옮김: '화면에만 있다' } })).toMatchObject({ 까닭: '안 옮기기로 함 — 화면에만 있다' });
     expect(갈래({ ...확인, data: { 고기: -5, 대봄: { 값: { 주소: '빌드 Meat' }, 기대: [{ 값: 5 }] } } })).toEqual({ 갈래: '확인' });
   });
 
@@ -85,6 +87,8 @@ describe('가르기', () => {
     expect(안옮김('펼친 오브젝트 값이라 판 기록(2초 볼값)에 그 칸이 없다')).toMatchObject({ 까닭: expect.stringContaining(안받은안옮김) as string });
     expect(안옮김('stage:첫 맵 은 시뮬불가로 닫혀 판을 다시 돌지 않는다')).toMatchObject({ 까닭: expect.stringContaining(안받은안옮김) as string });
     expect(안옮김('판이 시뮬과 안 맞은 계산 줄이다 — stage:첫 맵 은 시뮬불가로 닫혔다')).toEqual({ 갈래: '지도', 까닭: '안 옮기기로 함 — 판이 시뮬과 안 맞은 계산 줄이다 — stage:첫 맵 은 시뮬불가로 닫혔다' });
+    expect(안옮김('판 기록에는 남지만 연출 값이라 따로 읽을 이유가 없다')).toEqual({ 갈래: '지도', 까닭: '안 옮기기로 함 — 판 기록에는 남지만 연출 값이라 따로 읽을 이유가 없다' });
+    expect(안옮김('판 기록이 지워졌다')).toMatchObject({ 까닭: expect.stringContaining(안받은안옮김) as string });
     expect(안옮김('화면에만 있고 읽을 자리가 없다')).toEqual({ 갈래: '지도', 까닭: '안 옮기기로 함 — 화면에만 있고 읽을 자리가 없다' });
   });
 

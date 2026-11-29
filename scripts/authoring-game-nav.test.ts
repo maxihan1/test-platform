@@ -7,7 +7,7 @@ import { 입력읽기 } from '@platform/kit/gameplay';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { 막음안, 훑기파일, type 맵훑기 } from './authoring-game-nav-file.js';
-import { 게임훑기, 모양읽기, 번져채우기, 실행 } from './authoring-game-nav.js';
+import { 게임훑기, 막음다시읽기, 모양읽기, 번져채우기, 실행 } from './authoring-game-nav.js';
 import { 걸음됨, 격자짓기, 곧게펴기, 길내기, 막힘, 모름, type 격자 } from './authoring-game-path.js';
 import { 순서자료 } from './authoring-game-calc.js';
 import { 못심는곳빼기 } from './authoring-game-sim-run.js';
@@ -175,14 +175,26 @@ describe('맵 훑기 명령', () => {
       mkdirSync(join(자료, 'game-nav'), { recursive: true });
       writeFileSync(훑기파일(자료, 'stage:시험'), JSON.stringify({ 곳: 'stage:시험', 칸크기: 1, 열림: [[0, 0]], 막힘: [], 끊김: false, 못심음: [], 캐릭터: '/고양이', 때: '2026-11-29' }));
       expect(await 실행([자료, 'stage:시험', '/고양이'], 자료)).toBe(0);
-      writeFileSync(훑기파일(자료, 'stage:시험'), JSON.stringify({ 곳: 'stage:시험', 칸크기: 1, 열림: [[0, 0]], 막힘: [], 끊김: false, 못심음: [{ 중심: [1, 1], 반지름: 1 }], 캐릭터: '/고양이', 때: '2026-11-29' }));
-      expect(await 실행([자료, 'stage:시험', '/고양이'], 자료)).toBe(0);
       expect(await 실행([자료, 'stage:시험', '/고양이', '--막음', '//*[@name=막음]'], 자료)).toBe(2);
       writeFileSync(훑기파일(자료, 'stage:시험'), JSON.stringify({ 곳: 'stage:시험', 칸크기: 1, 열림: [[0, 0]], 막힘: [], 끊김: true, 못심음: [], 캐릭터: '/고양이', 때: '2026-11-29' }));
       expect(await 실행([자료, 'stage:시험', '/고양이'], 자료)).toBe(2);
     } finally {
       rmSync(자료, { recursive: true, force: true });
     }
+  });
+});
+
+describe('막음다시읽기', () => {
+  const 앞: 맵훑기 = { 곳: 'stage:시험', 칸크기: 1, 열림: [[0, 0]], 막힘: [], 끊김: false, 못심음: [{ 중심: [9, 9], 반지름: 1 }], 캐릭터: '/고양이', 때: '2026-11-29' };
+  const 가짜 = (자리: unknown, 찾음: { path: string }[]) => ({
+    call: async (c: { prop?: string }) => ({ ok: true, value: c.prop === 'Transform.position' ? 자리 : ({ 'Collider.bounds.center': [3, 0, 3], 'Collider.bounds.size': [2, 1, 2] } as Record<string, unknown>)[String(c.prop)] }),
+    findAll: async () => 찾음,
+  }) as never;
+
+  it('칸은 두고 못 심는 곳만 이름과 같이 바꾼다 — 캐릭터가 안 읽히거나 하나도 못 찾으면 앞 것을 덮지 않는다', async () => {
+    expect(await 막음다시읽기(가짜([1, 0, 1], [{ path: '/World/Rock (2)' }]), 앞, '/고양이', ['//*[@name=Rock]'])).toEqual({ ...앞, 못심음: [{ 중심: [3, 3], 반: [1, 1], 각: 0, 이름: '/World/Rock (2)' }] });
+    expect(await 막음다시읽기(가짜(null, [{ path: '/World/Rock' }]), 앞, '/고양이', ['//*[@name=Rock]'])).toMatchObject({ 틀림: expect.stringContaining('자리를 못 읽었다') as string });
+    expect(await 막음다시읽기(가짜([1, 0, 1], []), 앞, '/고양이', ['//*[@name=Rock]'])).toMatchObject({ 틀림: expect.stringContaining('찾은 오브젝트가 없다') as string });
   });
 });
 

@@ -55,8 +55,8 @@ const 수타입 = /^(?:int|uint|float|double|long|ulong|short|ushort|byte|sbyte|
 // 엔진이 참조를 글로 보여 주는 형태 — 「Knight_Level1 (Game.Config.UnitData)」
 const 참조글 = /^(.+?) \((?:[\w`]+\.)*(\w+)\)$/;
 
-/** 숫자 필드가 있는 빌드 타입마다 그 인스턴스 이름(game-types.txt · game-build-data.json) — 없으면 빈 표 */
-function 빌드인스턴스(자료: string): Map<string, string[]> {
+/** 숫자 필드가 있는 빌드 타입마다 그 인스턴스 이름(game-types.txt · game-build-data.json) — 없으면 빈 표. 부르는 쪽이 한 번 읽어 넘긴다(빌드 데이터가 수백 MB 일 수 있다) */
+export function 빌드인스턴스(자료: string): Map<string, string[]> {
   const 표 = 안전히읽기(자료, 게임자리.종류표, 2_000_000) ?? '';
   let 값: Record<string, unknown> = {};
   try {
@@ -68,7 +68,8 @@ function 빌드인스턴스(자료: string): Map<string, string[]> {
   for (const 줄글 of 표.split('\n')) {
     const [타입, ...칸들] = 줄글.trim().split(/\s+/);
     if (타입 === undefined || 타입 === '' || !칸들.some((c) => 수타입.test(c.split(':')[1] ?? ''))) continue;
-    들.set(타입, Object.keys(객체(값[타입])));
+    // 같은 이름 애셋은 꺼낼 때 「이름#<path_id>」 가 된다 — 실행 중 참조 글에는 이름만 나온다
+    들.set(타입, [...new Set(Object.keys(객체(값[타입])).map((k) => k.replace(/#\d+$/, '')))]);
   }
   return 들;
 }
@@ -80,7 +81,7 @@ const 안펼침이유 = (줄들: readonly 줄[]): string[] => 산줄들(줄들).
  * 빌드 데이터 인스턴스 가운데 CLI 로 안 펼친 것 `<타입>/<인스턴스>`. 펼쳤다 = 어느 값 파일에 그 인스턴스를 가리키는 참조 칸이 있고 그 아래 숫자 칸이 있다.
  * 못 펼치면 data.안펼침 에 이유를 적는다. 타입 통째 이유는 게임 오브젝트가 그 타입을 참조하지 않을 때(엔진 · 라이브러리 설정)만 받는다
  */
-export function 안펼친데이터(자료: string, 줄들: readonly 줄[], 값파일기록: readonly 판기록[]): string[] {
+export function 안펼친데이터(인스턴스: ReadonlyMap<string, readonly string[]>, 줄들: readonly 줄[], 값파일기록: readonly 판기록[]): string[] {
   const 펼친 = new Set<string>();
   const 참조된 = new Set<string>();
   for (const r of 값파일기록) {
@@ -95,7 +96,7 @@ export function 안펼친데이터(자료: string, 줄들: readonly 줄[], 값�
   const 이유 = 안펼침이유(줄들);
   // 「<타입>/*」 처럼 앞부분이 빈 별표는 타입 통째와 같다 — 참조된 타입을 빼 주지 않는다
   const 앞부분 = (k: string): string | null => (/^[^/]+\/[^*]+\*$/.test(k) ? k.slice(0, -1) : null);
-  return [...빌드인스턴스(자료)].flatMap(([타입, 이름들]) =>
+  return [...인스턴스].flatMap(([타입, 이름들]) =>
     이름들.flatMap((이름) => {
       const 열쇠 = `${타입}/${이름}`;
       const 덮음 = 펼친.has(열쇠) || 이유.some((k) => k === 열쇠 || 열쇠.startsWith(앞부분(k) ?? '\u0000') || (k === 타입 && !참조된.has(타입)));
@@ -104,10 +105,9 @@ export function 안펼친데이터(자료: string, 줄들: readonly 줄[], 값�
 }
 
 /** 안 펼친 인스턴스를 타입마다 「타입 안펼친수/전체」로 */
-export function 안펼친요약(자료: string, 빠짐: readonly string[]): string[] {
+export function 안펼친요약(전체: ReadonlyMap<string, readonly string[]>, 빠짐: readonly string[]): string[] {
   const 수 = new Map<string, number>();
   for (const k of 빠짐) 수.set(k.split('/')[0]!, (수.get(k.split('/')[0]!) ?? 0) + 1);
-  const 전체 = 빌드인스턴스(자료);
   return [...수].map(([t, n]) => `${t} ${n}/${전체.get(t)?.length ?? n}`);
 }
 
@@ -146,7 +146,7 @@ export function 속성빠짐(자료: string, 줄들: readonly 줄[], 값파일�
       if (typeof v !== 'boolean' || !/^(?:Is|Has|Can)[A-Z]/.test(이름)) continue;
       판정.add(이름);
       const m = /Enough([A-Z][A-Za-z]*)$/.exec(이름);
-      if (m !== null) 재화.add(m[1]!.toLowerCase());
+      if (m !== null) 재화.add(m[1]!);
     }
   }
   const 막음 = new Set<string>();
@@ -155,11 +155,16 @@ export function 속성빠짐(자료: string, 줄들: readonly 줄[], 값파일�
     if (f.endsWith('-심기지도.json') && 글인가(몸.판정)) for (const k of 몸.판정.split(',')) 판정.add(끝이름(k.trim()));
     if (/-[0-9a-f]{8}\.json$/.test(f) && Array.isArray(몸.못심음)) for (const x of 몸.못심음) if (글인가(객체(x).이름)) 막음.add(묶음이름(객체(x).이름 as string));
   }
-  const 비용 = [...수칸].filter((c) => [...재화].some((w) => c.toLowerCase().includes(w)));
+  // 재화 단어가 낱말 머리에 와야 한다 — 「AP」 가 MapWidth 에 걸리지 않게(「ConstructMeatnum」 · 「meatCost」 는 걸린다)
+  const 비용 = [...수칸].filter((c) => [...재화].some((w) => new RegExp(`(?:^${w === w.toUpperCase() ? w.toLowerCase() : w[0]!.toLowerCase() + w.slice(1)}|(?<![A-Z])${w})`).test(c)));
   const 산 = 산줄들(줄들);
-  const 적은 = new Set(산.flatMap((x) => [객체(x.learned!.data).속성].flat().filter(글인가).map((s) => (막음.has(s) ? s : 끝이름(s)))));
+  // 막는 물체는 경로째(「Obstacles/Rock」) · 별표(「PathBlock_L*」)로 적어도 묶음 이름으로 본다
+  const 적은 = new Set(산.flatMap((x) => [객체(x.learned!.data).속성].flat().filter(글인가).map((s) => {
+    const 묶음 = s.split('/').at(-1)!.replace(/\*$/, '');
+    return 막음.has(묶음) ? 묶음 : 끝이름(s);
+  })));
   const 뺀 = new Set(산.flatMap((x) => Object.entries(객체(객체(x.learned!.data).안옮김칸)).flatMap(([k, v]) => (받는이유(v) ? [끝이름(k)] : []))));
   const 대본 = new Set([...대본칸(줄들, false)].map(끝이름));
   const 칸빠짐 = (c: string): boolean => !적은.has(c) && !뺀.has(c) && !대본.has(c);
-  return [...[...판정].filter(칸빠짐), ...[...막음].filter((m) => !적은.has(m)), ...비용.filter(칸빠짐)];
+  return [...[...판정].filter(칸빠짐), ...[...막음].filter(칸빠짐), ...비용.filter(칸빠짐)];
 }

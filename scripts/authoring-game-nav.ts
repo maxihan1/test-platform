@@ -87,6 +87,15 @@ export async function 막음읽기(game: Pick<Game, 'call' | 'findAll'>, 막음�
   return 들;
 }
 
+/** 다 물은 훑기의 못 심는 곳만 다시 읽는다 — 캐릭터가 안 읽히거나(맵 밖) 하나도 못 찾으면 앞 것을 덮지 않고 틀림 */
+export async function 막음다시읽기(game: Pick<Game, 'call' | 'findAll'>, 앞: 맵훑기, 캐릭터: string, 막음들: readonly string[]): Promise<맵훑기 | { 틀림: string }> {
+  const 자리 = ((await game.call({ cmd: 'get', target: 캐릭터, prop: 'Transform.position' }).catch(() => ({ ok: false }))) as { value?: unknown }).value;
+  if (벡(자리) === null) return { 틀림: `${캐릭터} 의 자리를 못 읽었다 — ${앞.곳} 맵에 들어가 캐릭터가 나온 뒤 부른다(앞 못 심는 곳은 그대로 둔다)` };
+  const 못심음 = await 막음읽기(game, 막음들);
+  if (못심음.length === 0) return { 틀림: `--막음 으로 찾은 오브젝트가 없다 — ${앞.곳} 맵인지 · 선택자가 맞는지 본다(앞 못 심는 곳은 그대로 둔다)` };
+  return { ...앞, 못심음 };
+}
+
 /**
  * 게임에 맵을 묻는다 — 캐릭터의 NavMeshAgent 를 멈춰 두고 칸 가운데를 목적지로 넣어, 게임이 옮긴 목적지가 칸 안이고 길이 끝까지 나면 열린 칸.
  * 끝나면 길을 지우고 멈춤을 처음 값으로 되돌린다. 판을 하는 것이 아니라 지도를 보는 것이다 — 그래도 캐릭터가 옮겨지면 풀림에 남긴다
@@ -159,9 +168,9 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   }
   // 이미 다 물은 맵은 다시 안 묻는다 — 큰 맵을 처음부터 다시 물으면 8분에서 끊긴 훑기로 다 물은 것을 덮는다. 다시 훑으려면 파일을 지운다
   const 앞 = 훑기읽기(자료, 곳);
-  // 이름 없이 남은 옛 훑기에 --막음 을 주면 칸은 두고 못 심는 곳만 다시 읽는다 — 막는 물체 묶음마다 속성 규칙 줄을 세려면 이름이 있어야 한다
-  const 이름없음 = 앞 !== null && !앞.끊김 && 막음들.length > 0 && 앞.못심음.some((x) => x.이름 === undefined);
-  if (앞 !== null && !앞.끊김 && 앞.칸크기 === 칸크기 && !이름없음) {
+  // 다 물은 맵에 --막음 을 주면 칸은 두고 못 심는 곳만 다시 읽는다 — 막는 물체 묶음마다 속성 규칙 줄을 세려면 이름이 있어야 한다(옛 훑기 · --막음 없이 훑은 맵)
+  const 막음만 = 앞 !== null && !앞.끊김 && 앞.칸크기 === 칸크기 && 막음들.length > 0;
+  if (앞 !== null && !앞.끊김 && 앞.칸크기 === 칸크기 && !막음만) {
     console.log(`[맵 훑기] ${곳} 은 이미 다 물었다(열린 칸 ${앞.열림.length} · 막힌 칸 ${앞.막힘.length}) — 다시 훑으려면 ${훑기파일(자료, 곳)} 를 지우고 부른다`);
     return 0;
   }
@@ -175,7 +184,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     // 끊긴 훑기면 이어 묻는다
     const 이어 = 앞 !== null && 앞.끊김 && 앞.칸크기 === 칸크기 ? 앞 : undefined;
     const game = new Game(길 ?? (await gameLink({ ...env, ...게임환경(폰!) })));
-    r = 이름없음 && 앞 !== null && 앞.칸크기 === 칸크기 ? { ...앞, 못심음: await 막음읽기(game, 막음들) } : await 게임훑기(game, 곳, 캐릭터, 막음들, 상한, 훑기한도ms, 이어);
+    r = 막음만 && 앞 !== null ? await 막음다시읽기(game, 앞, 캐릭터, 막음들) : await 게임훑기(game, 곳, 캐릭터, 막음들, 상한, 훑기한도ms, 이어);
   } catch (e) {
     r = { 틀림: `게임에 못 물었다 — ${e instanceof Error ? e.message : String(e)}` };
   }

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { 속성빠짐, 안펼친데이터, 필드빠짐 } from './authoring-game-fields.js';
+import { 빌드인스턴스, 속성빠짐, 안펼친데이터, 필드빠짐 } from './authoring-game-fields.js';
 import { 지도읽기 } from './authoring-game-find.js';
 import { type 판기록, 대봄검사, 대봄판수 } from './authoring-learn-check.js';
 import { 끝조건남은것, 남은목록글 } from './authoring-learn-left.js';
@@ -53,14 +53,20 @@ describe('안펼친데이터', () => {
   it('숫자 칸이 있는 빌드 타입의 인스턴스마다 값 파일 참조 칸과 그 아래 숫자 칸을 본다 — 참조만 있고 안 펼친 것은 빠짐이다', () => {
     쓰기('game-types.txt', 타입);
     쓰기('game-build-data.json', JSON.stringify(빌드));
-    expect(안펼친데이터(자료, [], [펼친])).toEqual(['Stats/Hero_L2', 'WaveInfo/M1_Wave1', 'WaveInfo/M1_Wave2', 'WaveInfo/M2_Wave1', 'Tween/Settings']);
-    expect(안펼친데이터(join(자료, '없음'), [], [펼친])).toEqual([]);
+    expect(안펼친데이터(빌드인스턴스(자료), [], [펼친])).toEqual(['Stats/Hero_L2', 'WaveInfo/M1_Wave1', 'WaveInfo/M1_Wave2', 'WaveInfo/M2_Wave1', 'Tween/Settings']);
+    expect(안펼친데이터(빌드인스턴스(join(자료, '없음')), [], [펼친])).toEqual([]);
+  });
+
+  it('같은 이름 애셋(「이름#<path_id>」)은 이름 하나로 센다 — 실행 중 참조 글에는 이름만 나온다', () => {
+    쓰기('game-types.txt', 'Stats Speed:float\n');
+    쓰기('game-build-data.json', JSON.stringify({ Stats: { Hero_L1: { Speed: 5 }, 'Hero_L1#5678': { Speed: 5 } } }));
+    expect(안펼친데이터(빌드인스턴스(자료), [], [펼친])).toEqual([]);
   });
 
   it('안펼침 이유 — 인스턴스 · 앞부분* 은 받고, 타입 통째는 게임 오브젝트가 참조하지 않는 타입만 받는다 · 판 기록 없음은 안 받는다', () => {
     쓰기('game-types.txt', 타입);
     쓰기('game-build-data.json', JSON.stringify(빌드));
-    const 남은 = (안펼침: object) => 안펼친데이터(자료, 줄(안펼침), [펼친]);
+    const 남은 = (안펼침: object) => 안펼친데이터(빌드인스턴스(자료), 줄(안펼침), [펼친]);
     expect(남은({ Tween: '트윈 라이브러리 설정이라 규칙이 아니다', 'Stats/Hero_L2': 'L2 는 판 안에서만 생기는데 먹이를 못 모았다', 'WaveInfo/M1_*': '첫 맵 웨이브 목록은 목록칸이라 펼쳐지지 않는다' })).toEqual(['WaveInfo/M2_Wave1']);
     expect(남은({ WaveInfo: '웨이브는 많다', 'WaveInfo/*': '웨이브는 많다' })).toEqual(['Stats/Hero_L2', 'WaveInfo/M1_Wave1', 'WaveInfo/M1_Wave2', 'WaveInfo/M2_Wave1', 'Tween/Settings']);
     expect(남은({ 'Stats/Hero_L2': '이 값을 잰 판 기록이 game-play 에 없다' })).toContain('Stats/Hero_L2');
@@ -76,6 +82,13 @@ describe('속성빠짐', () => {
     쓰기('game-nav/stage_가-1a2b3c4d.json', JSON.stringify({ 곳: 'stage:가', 못심음: [{ 중심: [0, 0], 반지름: 1, 이름: '/World/Rock (2)' }, { 중심: [1, 1], 반지름: 1, 이름: '/World/Rock (3)' }, { 중심: [2, 2], 반지름: 1, 이름: '/Paths/PathBlock_L3' }, { 중심: [3, 3], 반지름: 1 }] }));
     쓰기('game-nav/stage_가-1a2b3c4d-심기지도.json', JSON.stringify({ 곳: 'stage:가', 판정: 'Preview.IsOnGround' }));
     expect(속성빠짐(자료, [], [미리보기])).toEqual(['IsPositionFree', 'HasEnoughGold', 'IsOnGround', 'Rock', 'PathBlock_L', 'BuildGold']);
+    expect(속성빠짐(자료, 지도({ 속성: ['World/Rock', 'PathBlock_L*', 'IsPositionFree', 'HasEnoughGold', 'IsOnGround', 'BuildGold'] }), [미리보기])).toEqual([]);
+    expect(속성빠짐(자료, 지도({ 안옮김칸: { Rock: '장식이라 규칙이 아니다' }, 속성: ['PathBlock_L', 'IsPositionFree', 'HasEnoughGold', 'IsOnGround', 'BuildGold'] }), [미리보기])).toEqual([]);
+  });
+
+  it('재화 단어는 낱말 머리에 와야 비용 칸이다 — 짧은 재화가 다른 칸에 걸리지 않는다', () => {
+    const 행동: 판기록 = { 이름: '값파일 Hero.json', 값파일: { 종류: 'Hero', 칸: { 'Hero.HasEnoughAP': true, 'Hero.MapWidth': 3, 'Hero.MaxAP': 5, 'Hero.apCost': 2 } } };
+    expect(속성빠짐(자료, [], [행동])).toEqual(['HasEnoughAP', 'MaxAP', 'apCost']);
   });
 
   it('data.속성 · 대봄 자리 · 안옮김칸 이유로 덮는다 — 값 줄에 같은 이름으로 적은 것은 안 친다', () => {
