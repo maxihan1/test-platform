@@ -117,8 +117,8 @@ const 지울것 = (자료: string): void => {
 };
 
 /**
- * 자료 폴더의 앱 링크로 빌드 zip 을 받아 `game-build-data.json` · `game-types.txt` 를 만든다. 못 해도 작성은 간다 — 까닭 한 줄을 알리고 돌아온다.
- * 같은 빌드면 다시 안 받는다 — 자료 폴더의 열쇠(`game-build-data.key`)나 작업 바탕의 캐시에 같은 빌드 번호가 있으면 거기서 가져온다. 앞 빌드의 낡은 값은 새로 꺼내기 전에 지운다
+ * 자료 폴더의 앱 링크로 빌드 zip 을 받아 `game-build-data.json` · `game-types.txt` · `game-scene-colliders.json` 을 만든다. 못 해도 작성은 간다 — 까닭 한 줄을 알리고 돌아온다.
+ * 같은 빌드면 다시 안 받는다 — 자료 폴더의 열쇠(`game-build-data.key`)나 작업 바탕의 캐시에 같은 열쇠(빌드 번호와 꺼내기 판)가 있으면 거기서 가져온다. 앞 빌드의 낡은 값은 새로 꺼내기 전에 지운다
  */
 export async function 게임빌드데이터꺼내기(입력: 꺼내기입력): Promise<void> {
   const { 자료, 알린다, 캐시자리 } = 입력;

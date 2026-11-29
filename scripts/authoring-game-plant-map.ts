@@ -1,8 +1,8 @@
 // 맵의 못 심는 곳을 빌드에서 미리 만든다 — 빌드 데이터가 꺼낸 장면 충돌체(game-scene-colliders.json) 가운데 막는 층의 것을 식물 반지름만큼 넓혀 game-nav 에 남긴다. 시뮬 계산 · 판 여는 검사가 그 안 자리후보를 뺀다 (도메인/게임 §3.10 「맵 파악」)
 // 쓰는 법: npx tsx scripts/authoring-game-plant-map.ts <자료 폴더> <곳 열쇠> <장면 이름> --층 <번호,번호…> --여유 <식물 반지름>
 // 2026-11-29 사용자 「전체맵을 미리 뽑아 놓는거지?」 — 판 직전 심기 묻기만으로는 AI 가 막힌 곳을 모른 채 자리후보를 골랐다. 16114 대조: 맵 훑기는 이름(PlantBlocking · PathBlock)으로 골라 열째 맵 「Obstacles」 · 「Water」 상자를 놓쳤고, 점이 상자 안인지만 봐 식물 반지름을 안 셌다
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 import { 게임자리 } from './authoring-game.js';
 import { type 막음모양, type 빌드막음, 빌드막음파일 } from './authoring-game-nav-file.js';
@@ -47,11 +47,13 @@ export function 실행(인자: string[], 때 = new Date()): number {
   let 여유: number | null = null;
   for (let k = 0; k < 인자.length; k += 1) {
     if (인자[k] === '--층' && 인자[k + 1] !== undefined) {
-      const 들 = 인자[++k]!.split(',').map(Number);
-      층 = 들.every((n) => Number.isInteger(n) && n >= 0 && n < 32) ? 들 : null;
+      const 조각 = 인자[++k]!.split(',').map((x) => x.trim());
+      const 들 = 조각.map(Number);
+      층 = 조각.every((x) => /^\d+$/.test(x)) && 들.every((n) => n < 32) ? 들 : null;
     } else if (인자[k] === '--여유' && 인자[k + 1] !== undefined) {
-      const n = Number(인자[++k]);
-      여유 = Number.isFinite(n) && n >= 0 ? n : null;
+      const 글 = 인자[++k]!.trim();
+      const n = Number(글);
+      여유 = 글 !== '' && Number.isFinite(n) && n >= 0 ? n : null;
     } else 남음.push(인자[k]!);
   }
   const [자료, 곳, 장면] = 남음;
@@ -65,6 +67,10 @@ export function 실행(인자: string[], 때 = new Date()): number {
     표 = 글 === null ? null : JSON.parse(글);
   } catch {
     표 = null;
+  }
+  if (표 === null && existsSync(join(자료, 게임자리.장면충돌체))) {
+    console.error(`[못 심는 곳] ${자료}/${게임자리.장면충돌체} 를 못 읽었다(${장면파일상한} 바이트를 넘거나 깨졌다)`);
+    return 1;
   }
   if (표 === null) {
     console.error(`[못 심는 곳] ${자료}/${게임자리.장면충돌체} 가 없다 — 빌드 데이터를 꺼낼 때 같이 생긴다(Mono 빌드만 · IL2CPP 는 없다). 없으면 맵 훑기 · 심기 묻기로 간다`);
