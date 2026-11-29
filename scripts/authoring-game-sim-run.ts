@@ -1,7 +1,7 @@
 // 시뮬레이션 돌리기 — 손 시간 · 걷는 속도는 판 기록에서 재고, 걷는 거리는 격자 길찾기로 내고, 순서 찾기(kit gameplay)가 고른 순서를 줄로 낸다 (도메인/게임 §3.10 「게임 정보 먼저 쌓기」 ④)
 // 계산기(authoring-game-calc.ts 의 `시뮬`) · 게이트(authoring-learn-sim.ts)가 같이 쓴다. 엔진 · 순서 찾기 · 순서대로 하기는 케이스도 쓰게 `packages/kit/src/gameplay` 에 있다
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { 막음안, 빌드막음읽기, 심기답들, 자리열쇠, 훑기읽기 } from './authoring-game-nav-file.js';
@@ -92,6 +92,16 @@ export function 손재기(자료: string, 곳: string): 잰손 {
   return 잰 === null ? { 행동초: 행동초첫값 } : { ...잰, 기록: 판!.이름 };
 }
 
+/** 장면 충돌체 파일이 읽히나 — 크기를 넘거나 깨졌으면 plant-map 이 못 만드니 빌드 지도를 강제하지 않는다(맵이 영영 안 열리지 않게) */
+function 장면충돌체읽힘(자료: string): boolean {
+  const 글 = 안전히읽기(자료, 게임자리.장면충돌체, 50_000_000);
+  try {
+    return 글 !== null && typeof JSON.parse(글) === 'object';
+  } catch {
+    return false;
+  }
+}
+
 /**
  * 판에서 놓기가 안 될 자리후보를 뺀다 — 맵 훑기의 못 심는 곳 · 빌드로 미리 만든 못 심는 곳 안이거나(authoring-game-nav.ts · authoring-game-plant-map.ts) 게임에 물어 못 심는다는 답이 하나라도 있는 자리(authoring-game-plant-ask.ts · 종류마다 물었으면 가장 좁은 쪽).
  * 안물음 — 남은 자리 가운데 설치물 종류 수만큼 서로 다른 미리보기로 안 물은 것(종류마다 심는 둘레가 다르다). 판 여는 검사가 막는다(16114 는 훑기를 통과한 다리 · 물 자리에 놓다 졌다).
@@ -108,7 +118,7 @@ export function 못심는곳빼기(자료: string, m: 모델): { 모델: 모델;
   const 종류수 = Object.keys(m.설치물종류).length;
   // 빌드 지도는 게임을 안 켜고 만들어 물을 길이 있다는 뜻이 아니다 — 훑기(NavMeshAgent)나 답이 있을 때만 센다
   const 안물음 = 훑음 === null && 답.length === 0 ? [] : 남은.filter((p) => new Set(답.filter((a) => 자리열쇠(a.자리) === 자리열쇠(p)).map((a) => a.미리보기)).size < 종류수);
-  const 빌드없음 = 빌드 === null && m.자리후보.length > 0 && existsSync(join(자료, 게임자리.장면충돌체));
+  const 빌드없음 = 빌드 === null && m.자리후보.length > 0 && 장면충돌체읽힘(자료);
   return { 모델: 남은.length === m.자리후보.length ? m : { ...m, 자리후보: 남은 }, 뺀: m.자리후보.length - 남은.length, 안물음, 빌드없음 };
 }
 

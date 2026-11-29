@@ -5,14 +5,14 @@ import type { 모델, 규칙, 점, 시작상태 } from './simInput.js';
 import { 정책글 } from './simSearch.js';
 import { 손셈, 잰걷기 } from './hand.js';
 import { type 걷는거리, type 시뮬결과, type 행동, 둘레반경 } from './sim.js';
-import { 떨어진읽기초, 읽는눈, 판들어가기 } from './followEyes.js';
+import { 놓기재기, 떨어진읽기초, 읽는눈, 판들어가기 } from './followEyes.js';
 import { type 단계, 기대여유, 다시고르기, 못친반경, 못친초, 반응고르기, 순서표, 예상값, 이어모델, 표글 } from './followPlan.js';
 import { type 길내기, 거쳐갈점, 길따라걷기 } from './followWalk.js';
 import { 긴급, 먹일것, 묶음경로, 반응행동, 전부경로 } from './habit.js';
-import { 놓기멈춤글, 놓인자리재기 } from './followPlace.js';
 
 /** 순서표가 비었을 때 다시 계산하는 간격 · 그동안 쉬는 길이(첫 값) — 할 것이 없는데 판을 계속 읽지 않게 */
-export const [빈표다시초, 빈표쉼ms] = [3, 700];
+export const 빈표다시초 = 3;
+export const 빈표쉼ms = 700;
 /** 같은 행동이 이만큼 이어 안 되면 그 웨이브 동안 그 행동을 빼고 계산한다 — 모델 값이 판과 달라 같은 것을 계속 고르는 일을 끊는다 */
 export const 안됨상한 = 2;
 /** 다시 계산과 다시 계산 사이에 두는 가장 짧은 틈(첫 값) — 판을 읽고 시뮬만 되풀이하는 일을 막는다 */
@@ -154,7 +154,8 @@ export async function 따라가기(손: 손, 갈: 따라갈, 기록: 따라간�
     기록.걸린초 = 둥(앞끝 - 앞초);
   };
 
-  let 닿았다 = true; // 마지막 하기가 그 자리에 닿았나 — 못 닿은 놓기는 땅이 막은 것이 아니다 · 놓기가 되면 놓인 자리를 재 벗어났으면 판을 멈춘다(followPlace.ts)
+  /** 마지막 하기가 그 자리에 닿았나 — 못 닿은 놓기는 땅이 막은 것이 아니다 */
+  let 닿았다 = true;
   const 하기 = async (단: 단계): Promise<boolean> => {
     닿았다 = true;
     const 초 = 앞끝;
@@ -192,9 +193,8 @@ export async function 따라가기(손: 손, 갈: 따라갈, 기록: 따라간�
     닿았다 = 닿음;
     const 도착초 = t();
     const 한 = !닿음 ? false : 단.행동 === '이동' ? true : await (손[단.행동 as '놓기' | '키우기' | '먹이']!)(단.대상!, 자리);
-    const [끝, 잰] = [t(), 단.행동 === '놓기' && 한 !== false ? await 놓인자리재기(손.설치물, 단.대상!, Array.isArray(한) ? (한 as 점) : 자리) : null];
-    남기기({ ...머리, 자리: Array.isArray(한) ? (한 as 점) : 자리, 시작초, 도착초, 끝초: 끝, 됨: 한 !== false, ...(닿음 ? {} : { 닿음: false as const }), ...((g) => (Number.isFinite(g) ? { 걸음: 둥(g) } : {}))(걷기(출발, 자리)), ...(잰 ?? {}) });
-    return (기록.멈춤 ??= 놓기멈춤글(단.대상 ?? '', 자리, 잰) ?? undefined), 한 !== false;
+    남기기({ ...머리, 자리: Array.isArray(한) ? (한 as 점) : 자리, 시작초, 도착초, 끝초: t(), 됨: 한 !== false, ...(닿음 ? {} : { 닿음: false as const }), ...((g) => (Number.isFinite(g) ? { 걸음: 둥(g) } : {}))(걷기(출발, 자리)) });
+    return 단.행동 === '놓기' && 한 !== false ? 놓기재기(손.설치물, 기록, 그림.설치물, 단.대상 ?? '', 자리).then(() => ((앞끝 = t()), true)) : 한 !== false;
   };
 
   while (상태.끝 === undefined && 기록.멈춤 === undefined) {
