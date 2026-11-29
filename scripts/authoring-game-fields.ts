@@ -26,18 +26,22 @@ function 대봄칸들(v: unknown, 들: Set<string>): void {
  */
 export function 필드빠짐(줄들: readonly 줄[], 값파일기록: readonly 판기록[]): string[] {
   const 대본 = new Set<string>();
-  for (const x of 줄들) if (x.learned !== null && x.learned.belief !== 'OVERTURNED') 대봄칸들(객체(x.learned.data).대봄, 대본);
+  // 대봄 맨 위가 { 값파일, 칸 } 이면 값 없는 틀린 꼴이다 — 안쪽 자리(값 · 조건 · 셈)만 센다
+  for (const x of 줄들) if (x.learned !== null && x.learned.belief !== 'OVERTURNED') for (const v of Object.values(객체(객체(x.learned.data).대봄))) 대봄칸들(v, 대본);
   return 값파일기록.flatMap((r) => {
     if (r.값파일 === undefined) return [];
     const { 종류, 칸 } = r.값파일;
-    const 데이터들 = 값줄들(줄들, 종류).map((x) => 객체(x.learned!.data));
-    if (데이터들.some((d) => 글인가(d.안옮김))) return [];
+    const 값줄 = 값줄들(줄들, 종류);
+    const 데이터들 = 값줄.map((x) => 객체(x.learned!.data));
+    // 종류 통째 안옮김은 그 종류 자기 줄(열쇠 끝이 종류)만 — 다른 줄이 글에 이름을 적었다고 통째로 빠지지 않게
+    if (값줄.some((x) => x.key.split(':').at(-1) === 종류 && 글인가(객체(x.learned!.data).안옮김))) return [];
     return Object.entries(칸).flatMap(([k, v]) =>
       typeof v !== 'number' || 대본.has(`${종류}\u0000${k}`) || 데이터들.some((d) => Object.hasOwn(d, k) || 글인가(객체(d.안옮김칸)[k])) ? [] : [`${종류}.${k}`]);
   });
 }
 
-const 수타입 = /^(?:int|uint|float|double|long|ulong|short|ushort|byte|sbyte|U?Int(?:8|16|32|64)|SInt(?:8|16|32|64))$/i;
+// 파이썬이 typetree 타입의 빈칸을 지운다(unsigned int → unsignedint)
+const 수타입 = /^(?:int|uint|float|double|long|ulong|short|ushort|byte|sbyte|char|longlong|unsigned(?:int|short|longlong|char)|U?Int(?:8|16|32|64)|SInt(?:8|16|32|64))$/i;
 
 /** 빌드 타입(game-types.txt) 가운데 숫자 필드가 있는데 그 필드 이름이 어느 값 파일 칸 끝에도 없는 것 — 아직 안 펼친 오브젝트를 찾는 단서일 뿐 끝 조건이 아니다(엔진 · 라이브러리 타입도 섞인다) */
 export function 안펼친타입(자료: string, 값파일기록: readonly 판기록[]): string[] {

@@ -31,6 +31,13 @@ describe('필드빠짐', () => {
     expect(필드빠짐(대봄줄, [영웅])).toEqual([]);
   });
 
+  it('값 없는 대봄 { 값파일, 칸 } 은 덮은 것으로 안 치고, 다른 종류 줄의 통째 안옮김은 이 종류를 빼지 않는다', () => {
+    const 맨위 = 지도읽기(지도글([['DATA', 'hero:Hero', { text: 'Hero 수치', belief: 'SEEN', data: { 'Stats.Speed': 5, 'Stats.Ui': 0.5, 대봄: { 값파일: 'Hero', 칸: 'Stats.Range' } } }]])).줄들;
+    expect(필드빠짐(맨위, [영웅])).toEqual(['Hero.Stats.Range']);
+    const 남의줄 = 지도읽기(지도글([['RULE', 'rule:속도', { text: 'Hero 의 속도', belief: 'SEEN', data: { 안옮김: '연출' } }]])).줄들;
+    expect(필드빠짐(남의줄, [영웅])).toEqual(['Hero.Stats.Speed', 'Hero.Stats.Range', 'Hero.Stats.Ui']);
+  });
+
   it('값 줄이 없는 종류는 숫자 칸이 다 빠짐이다', () => {
     expect(필드빠짐([], [영웅])).toEqual(['Hero.Stats.Speed', 'Hero.Stats.Range', 'Hero.Stats.Ui']);
   });
@@ -38,8 +45,8 @@ describe('필드빠짐', () => {
 
 describe('안펼친타입', () => {
   it('숫자 필드가 있는 빌드 타입 가운데 그 필드 이름이 어느 값 파일 칸 끝에도 없는 것 — 글 · 참조 필드뿐인 타입은 뺀다', () => {
-    쓰기('game-types.txt', ['Stats Speed:float Range:float Name:string', 'WaveInfo Count:int Delay:float', 'NameList Words:string Next:PPtr<$GameObject>', ''].join('\n'));
-    expect(안펼친타입(자료, [영웅])).toEqual(['WaveInfo(Count · Delay)']);
+    쓰기('game-types.txt', ['Stats Speed:float Range:float Name:string', 'WaveInfo Count:int Delay:float', 'NameList Words:string Next:PPtr<$GameObject>', 'Bank Gold:longlong Gems:unsignedint', ''].join('\n'));
+    expect(안펼친타입(자료, [영웅])).toEqual(['WaveInfo(Count · Delay)', 'Bank(Gold · Gems)']);
     expect(안펼친타입(join(자료, '없음'), [영웅])).toEqual([]);
   });
 });
@@ -53,6 +60,7 @@ describe('대봄 { 값파일 } — 줄 data 칸을 값 파일과 통째로', () 
     expect(대봄검사({ 속도: 5, 대봄 }, [영웅])[0]).toContain('같은 이름으로 적는다');
     expect(대봄검사({ 'Stats.Speed': 5, 대봄 }, [])[0]).toContain('값 파일 Hero 가 없다');
     expect(대봄판수({ 'Stats.Speed': 6, 대봄 }, [영웅])).toBeNull();
+    expect(대봄검사({ 'Stats.Speed': 5, 대봄: { 값파일: 'Hero', 칸: 'Stats.Range' } }, [영웅])[0]).toContain('data.대봄 은');
   });
 });
 

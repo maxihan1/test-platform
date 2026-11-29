@@ -33,6 +33,12 @@ export function 정리할줄(자료: string): string[] {
     가름.갈래 === '지도' && (가름.까닭 === 믿음.SEEN || 가름.까닭 === 믿음.GUESS || /^\d+번 봄 — /.test(가름.까닭)) && !(줄.learned?.marks ?? []).some((m) => m === 'CHEAT' || m === 'HUMAN') ? [줄.key] : []);
 }
 
+/** 지도에 없는 값 파일 필드 수 — 헛이음 · 시험 뒤 다시 배우기가 정리할 줄과 같이 센다 */
+export function 빠진필드수(자료: string): number {
+  const 지도 = 지금지도(자료);
+  return 지도 === null ? 0 : 필드빠짐(지도.줄들, 값파일기록들(자료)).length;
+}
+
 /** 빈 목록이면 끝이다. 단계가 없으면 배우기, 있으면 게임플레이 */
 export function 끝조건남은것(자료: string, 게임플레이: boolean, 지도: { 줄들: 지도줄[]; 이름: Map<string, string> }, 지금: number, 빌드?: string): string[] {
   const 오늘 = 오늘글(지금);

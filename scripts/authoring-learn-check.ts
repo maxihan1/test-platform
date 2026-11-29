@@ -193,12 +193,8 @@ const 값글 = (v: 기대값): string => (typeof v === 'object' ? `${JSON.string
 
 const 대봄꼴 = 'data.대봄 은 { 값: <자리>, 조건?: <자리>, 기대: [{ 조건값?, 값 }] } 이나 { 셈: { 항: [<자리>…], 합: <자리> } } 이나 { 값파일: "<종류>" }(줄 data 의 칸을 값 파일 칸과 통째로) 이다(자리는 { 주소, 칸? } · { 돌려준: "<점 경로>" } · { 값파일: "<종류>", 칸: "<컴포넌트.칸>" }, 값에 { 아님: x } 도 된다)';
 
-/**
- * 「확인」 줄 검사 — 줄이 고른 판이 아니라 자료 폴더의 판 기록 전부에서 값을 직접 읽는다. 걸리는 까닭들(빈 목록이면 통과).
- * 조건을 적으면 조건값마다 기록이 있어야 하고 값이 갈려야 한다 · 조건이 없으면 「늘 이 값」 · 셈은 항마다 0 아닌 판이 있어야 한다
- */
 /** 대봄 { 값파일: <종류> } — 대상 표 줄은 칸이 열댓 개라 칸마다 대봄을 달 수 없다. 줄 data 에 값 파일과 같은 이름으로 적은 칸을 다 대 본다 */
-const 통째인가 = (대: Record<string, unknown>): boolean => 글인가(대.값파일) && 대.값 === undefined && 대.셈 === undefined;
+const 통째인가 = (대: Record<string, unknown>): boolean => 글인가(대.값파일) && 대.칸 === undefined && 대.값 === undefined && 대.셈 === undefined;
 const 같은값 = (본: unknown, 적은: unknown): boolean => (typeof 적은 === 'number' || typeof 적은 === 'string' ? 같나(본, 적은) : JSON.stringify(본) === JSON.stringify(적은));
 function 통째검사(data: Record<string, unknown>, 종류: string, 기록들: readonly 판기록[]): string[] {
   const 칸 = 기록들.find((r) => r.값파일?.종류 === 종류)?.값파일?.칸;
@@ -208,6 +204,10 @@ function 통째검사(data: Record<string, unknown>, 종류: string, 기록들: 
   return 겹친.filter((k) => !같은값(칸[k], data[k])).map((k) => `값 파일 ${종류} 의 ${k} 가 ${JSON.stringify(칸[k])} 인데 ${JSON.stringify(data[k])} 로 적었다`);
 }
 
+/**
+ * 「확인」 줄 검사 — 줄이 고른 판이 아니라 자료 폴더의 판 기록 전부에서 값을 직접 읽는다. 걸리는 까닭들(빈 목록이면 통과).
+ * 조건을 적으면 조건값마다 기록이 있어야 하고 값이 갈려야 한다 · 조건이 없으면 「늘 이 값」 · 셈은 항마다 0 아닌 판이 있어야 한다
+ */
 export function 대봄검사(data: unknown, 기록들: readonly 판기록[]): string[] {
   const 대 = 객체(객체(data).대봄);
   if (Object.keys(대).length === 0) return [`확인은 판 기록으로 대 볼 수 있어야 한다 — ${대봄꼴}`];
