@@ -143,7 +143,7 @@ describe('실행', () => {
     const 보냄 = (명령 as unknown as Record<string, unknown>[]).filter((c) => c.cmd === 'call').map((c) => `${c.target}|${c.method}|${(c.args as string[]).join(',')}`);
     expect(보냄).toEqual(['/M|M.Clear|', '/M|M.Skip|3,x', '/M|M.Clear|', '/M|M.Skip|3,x']);
     const 파일 = JSON.parse(readFileSync(join(자료, 'game-props', 'Ghost.json'), 'utf8')) as Record<string, unknown>;
-    expect(파일).toMatchObject({ 종류: 'Ghost', 출처: '실행 중', 치트: true, call: ['/M|M.Clear', '/M|M.Skip|3,x'], 칸: { 'Ghost.Hp': 30 } });
+    expect(파일).toMatchObject({ 종류: 'Ghost', 출처: '실행 중', 진행만: true, call: ['/M|M.Clear', '/M|M.Skip|3,x'], 칸: { 'Ghost.Hp': 30 } });
     const 기록 = readFileSync(join(자료, 'game-play', readdirSync(join(자료, 'game-play')).find((x) => x.endsWith('-정보모으기.json'))!), 'utf8');
     expect(JSON.parse(기록)).toMatchObject({ 함수: '정보모으기', 치트: true, call: ['/M|M.Clear', '/M|M.Skip|3,x'], 곳: 'stage:둘째' });
     expect(JSON.parse(readFileSync(join(자료, 'game-cheat.json'), 'utf8'))).toMatchObject({ 장면: 'S' });

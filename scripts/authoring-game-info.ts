@@ -173,7 +173,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   }
   const 시작 = Date.now();
   const 표시 = 치트표시(부름들);
-  const 세기 = 세기시작(game, 세는간격ms, 시작, 지도글(자료), 자료, 표시);
+  const 세기 = 세기시작(game, 세는간격ms, 시작, 지도글(자료), 자료, { 진행만: true, call: 표시.call });
   await 세기.준비;
   let 이어실패 = 0;
   let 돈단계 = 0;

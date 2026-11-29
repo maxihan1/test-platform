@@ -34,6 +34,21 @@ describe('지도 검증 — CLI 로 펼쳐 남긴 값 파일', () => {
     expect(판기록들(자료).map((r) => r.이름)).toEqual(['20261129000000000-판']);
   });
 
+  it('웨이브 넘기기로 본 값 파일(진행만)은 데이터 참조 칸과 그 아래 칸만 근거로 읽는다 — 살아 있는 칸은 빼고 대봄도 그 칸만 맞는다', () => {
+    값파일쓰기('B1_Ghost_Wave3', {
+      종류: 'B1_Ghost_Wave3',
+      진행만: true,
+      call: ['/M|M.SkipWave'],
+      칸: { 'AI.TypeData': 'B1_GhostData_Wave3 (Game.Config.MonsterTypeData)', 'AI.TypeData.MaxHP': 120, 'AI.Target': 'Tree (Game.Tree)', 'HP.Value': 0, 'AI.Speed': 3 },
+    });
+    expect(값파일기록들(자료)).toEqual([{ 이름: '값파일 B1_Ghost_Wave3.json', 값파일: { 종류: 'B1_Ghost_Wave3', 칸: { 'AI.TypeData': 'B1_GhostData_Wave3 (Game.Config.MonsterTypeData)', 'AI.TypeData.MaxHP': 120 } } }]);
+    const 들 = 대볼기록들(자료);
+    expect(대봄판수({ 대봄: { 값: { 값파일: 'B1_Ghost_Wave3', 칸: 'AI.TypeData.MaxHP' }, 기대: [{ 값: 120 }] } }, 들)).toBe(2);
+    expect(대봄판수({ 대봄: { 값: { 값파일: 'B1_Ghost_Wave3', 칸: 'HP.Value' }, 기대: [{ 값: 0 }] } }, 들)).toBeNull();
+    값파일쓰기('Spawner', { 종류: 'Spawner', 진행만: true, call: ['/M|M.SkipWave'], 칸: { 'M.CurWave': 4 } });
+    expect(값파일기록들(자료).map((r) => r.이름)).toEqual(['값파일 B1_Ghost_Wave3.json']);
+  });
+
   it('정해진 수치는 값 파일 한 번으로 「늘」을 채우고 본 횟수 둘로 센다 — 값이 다르면 걸리고, 치트 기록 · 파일에 없는 칸 이름은 안 센다', () => {
     값파일쓰기('RedFlower_Level1', { 종류: 'RedFlower_Level1', 칸: { 'TypeData.Damage': 30 } });
     const 들 = 대볼기록들(자료);

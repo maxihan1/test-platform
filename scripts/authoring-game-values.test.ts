@@ -20,11 +20,11 @@ const 값 = { 출처: '실행 중', MaxHP: 162, speed: 5 };
 const 줄 = (kind: string, key: string, name: string, data?: unknown, marks?: string[]): 적음 => ({ kind, key, name, learned: { text: '유령', belief: 'SEEN', ...(data === undefined ? {} : { data }), ...(marks === undefined ? {} : { marks }) } });
 
 /** 자료 폴더 — 학습 세션이고, 값 파일 종류들과 안 올린 배운 줄을 놓는다 */
-function 자료(파일들: { 종류: string; 장면?: string; 치트?: true; 칸없음?: true }[], 줄들: 적음[]): string {
+function 자료(파일들: { 종류: string; 장면?: string; 치트?: true; 진행만?: true; 칸?: Record<string, unknown>; 칸없음?: true }[], 줄들: 적음[]): string {
   const d = mkdtempSync(join(tmpdir(), 'values-'));
   자리들.push(d);
   mkdirSync(join(d, 'game-props'));
-  파일들.forEach((f, i) => writeFileSync(join(d, 'game-props', `f${String(i).padStart(2, '0')}.json`), JSON.stringify({ 종류: f.종류, 장면: f.장면 ?? null, 읽은때: 'x', 출처: '실행 중', 칸: f.칸없음 === undefined ? { 'Mob.MaxHP': 10 } : {}, 목록칸: [], ...(f.칸없음 === undefined ? {} : { 칸없음: true }), ...(f.치트 === undefined ? {} : { 치트: true, call: ['a|b'] }) })));
+  파일들.forEach((f, i) => writeFileSync(join(d, 'game-props', `f${String(i).padStart(2, '0')}.json`), JSON.stringify({ 종류: f.종류, 장면: f.장면 ?? null, 읽은때: 'x', 출처: '실행 중', 칸: f.칸 ?? (f.칸없음 === undefined ? { 'Mob.MaxHP': 10 } : {}), 목록칸: [], ...(f.칸없음 === undefined ? {} : { 칸없음: true }), ...(f.치트 === undefined ? {} : { 치트: true, call: ['a|b'] }), ...(f.진행만 === undefined ? {} : { 진행만: true, call: ['a|b'] }) })));
   writeFileSync(join(d, 'game-map.txt'), '');
   writeFileSync(join(d, 'game-learned.json'), JSON.stringify({ elements: 줄들 }));
   writeFileSync(join(d, 'game-learning.now'), '1');
@@ -78,6 +78,12 @@ describe('다음 판 막기', () => {
     expect(막힘글(d)).toContain('치트 표시(marks CHEAT)가 없는 종류 1개 — Boss');
     writeFileSync(join(d, 'game-learned.json'), JSON.stringify({ elements: [줄('DATA', 'monster:Boss', '보스', 값, ['CHEAT'])] }));
     expect(막힘글(d)).toBeNull();
+  });
+
+  it('웨이브 넘기기로 본 값 파일은 정적 데이터 칸이 있으면 치트 표시 없이 통과하고, 없으면 치트 값처럼 치트 표시를 바란다', () => {
+    const 데이터칸 = { 'AI.TypeData': 'BossData (G.MonsterTypeData)', 'AI.TypeData.MaxHP': 900, 'HP.Value': 0 };
+    expect(막힘글(자료([{ 종류: 'Boss', 진행만: true, 칸: 데이터칸 }], [줄('DATA', 'monster:Boss', '보스', 값)]))).toBeNull();
+    expect(막힘글(자료([{ 종류: 'Boss', 진행만: true, 칸: { 'HP.Value': 0 } }], [줄('DATA', 'monster:Boss', '보스', 값)]))).toContain('치트 표시(marks CHEAT)가 없는 종류 1개 — Boss');
   });
 
   it('빠진 종류가 많으면 처음 열 개만 적는다', () => {

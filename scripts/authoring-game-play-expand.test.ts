@@ -28,7 +28,7 @@ const 기록 = { 종류: 'Boss', 장면: 'Stage', 읽은때: 't', 출처: '실�
 
 describe('새종류펼치기 · 치트 값 다시 읽기', () => {
   const 읽음 = (자료: string): { 칸: Record<string, number>; 치트?: true } => JSON.parse(readFileSync(join(자료, 'game-props', 'Boss.json'), 'utf8'));
-  const 펼친다 = async (자료: string, 덧?: { 치트: true; call: string[] }): Promise<나온것> => {
+  const 펼친다 = async (자료: string, 덧?: { 진행만: true; call: string[] }): Promise<나온것> => {
     const 나온 = 새나온();
     await 새종류펼치기({ 나온, 종류: 'Boss', 찾음, 초: 1, 펼칠까: true, 게임: 게임(), 장면: 'Stage', 자료, ...(덧 === undefined ? {} : { 덧 }), 그침인가: () => false });
     return 나온;
@@ -48,10 +48,10 @@ describe('새종류펼치기 · 치트 값 다시 읽기', () => {
     expect(읽음(자료).치트).toBeUndefined();
   });
 
-  it('정보 모으기 안(치트)이거나 보통 값이 이미 있으면 다시 안 읽는다', async () => {
+  it('웨이브 넘기기 안이거나 보통 값이 이미 있으면 다시 안 읽는다', async () => {
     const 자료 = 새자료();
     값파일쓰기(자료, { ...기록, 치트: true, call: ['a|b'] });
-    const 치트판 = await 펼친다(자료, { 치트: true, call: ['a|b'] });
+    const 치트판 = await 펼친다(자료, { 진행만: true, call: ['a|b'] });
     expect(치트판.이미펼침).toEqual(['Boss']);
     값파일쓰기(자료, 기록);
     const 보통 = await 펼친다(자료);

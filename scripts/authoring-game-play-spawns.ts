@@ -7,7 +7,7 @@ import type { Found, Game } from 'control-cli';
 
 import { 게임자리 } from './authoring-game.js';
 import { 종류 } from './authoring-game-bundles.js';
-import { 값파일있나, 치트값다시읽을까 } from './authoring-game-bundles.js';
+import { 값파일있나, 넘겨본값다시읽을까 } from './authoring-game-bundles.js';
 import { 새종류펼치기, 펼칠상한 } from './authoring-game-play-expand.js';
 import { 화면그림인가 } from './authoring-game-watch-report.js';
 
@@ -112,7 +112,7 @@ export interface 세는고리 {
 }
 
 /** 바로 한 번(처음 목록) 세고 간격마다 다시 센다. 세기가 던져도 함수는 계속 돈다 — 세 번 이어 실패하면 그친다 */
-export function 세기시작(게임: 셀게임, 간격ms: number, 시작: number, 지도: string, 자료?: string, 덧?: { 치트: true; call: string[] }): 세는고리 {
+export function 세기시작(게임: 셀게임, 간격ms: number, 시작: number, 지도: string, 자료?: string, 덧?: { 진행만: true; call: string[] }): 세는고리 {
   const 나온: 나온것 = { 간격ms, 처음: {}, 장면바뀜: [], 센때: [], 첫초: {}, 화면것: [], 지도에없음: [], 처음지도에없음: [], 펼침: [], 안펼침: [] };
   let 처음경로: Set<string> | null = null;
   let 처음번호 = new Set<string>();
@@ -179,7 +179,7 @@ export function 세기시작(게임: 셀게임, 간격ms: number, 시작: number
       }
       // 지도에 이름만 있고 값 파일이 없는 종류도 펼친다 — #16054 지도는 이름만 적은 줄이 많아 이대로면 값 줄 막기를 비켜 간다
       if (지도에있나(지도, k)) {
-        if (자료 === undefined || (값파일있나(자료, k) && !치트값다시읽을까(자료, k, 덧 !== undefined))) continue;
+        if (자료 === undefined || (값파일있나(자료, k) && !넘겨본값다시읽을까(자료, k, 덧 !== undefined))) continue;
       } else 나온.지도에없음.push(k);
       await 새종류펼치기({ 나온, 종류: k, 찾음: f, 초, 펼칠까, 게임: 지킨 as unknown as Game, 장면: 지금장면 ?? 장면, 그침인가: (e) => e instanceof 그침, ...(자료 === undefined ? {} : { 자료 }), ...(덧 === undefined ? {} : { 덧 }) });
     }
