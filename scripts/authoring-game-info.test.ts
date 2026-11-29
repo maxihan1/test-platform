@@ -140,7 +140,7 @@ describe('실행', () => {
     let 목록 = 0;
     const 길 = 가짜(명령, (c) => {
       if (c.cmd === 'find-all') {
-        목록 += 1;
+        if (c.inactive !== true) 목록 += 1;
         return { ok: true, found: [{ path: '/Stage' }, { path: '/Enemies' }, ...(목록 > 1 ? [{ path: '/Enemies/Ghost(Clone)', id: '7' }] : [])] };
       }
       if (c.cmd === 'scenes') return { ok: true, active: 'S', loaded: [], loads: 0, unloads: 0 };
@@ -232,6 +232,27 @@ describe('실행', () => {
       }
     }, 30_000);
   });
+
+  it('넘기기 전에 시간을 멈춘 채 풀에 꺼진 종류를 펼치고, 풀어서 넘긴다', async () => {
+    const { 자료, 트리 } = 자료만들기(0);
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 명령: Command[] = [];
+    let 배율 = 1;
+    const 길 = 가짜(명령, (c) => {
+      if (c.cmd === 'timescale-get') return { ok: true, timeScale: 배율 };
+      if (c.cmd === 'timescale-set') return ((배율 = c.scale as number), { ok: true });
+      if (c.cmd === 'get') return { ok: true, value: 1 };
+      if (c.cmd === 'find-all') return { ok: true, found: [{ path: '/Stage' }, { path: '/Pool' }, ...(c.inactive === true ? [{ path: '/Pool/Boss(Clone)', id: '9', active: false }] : [])] };
+      if (c.cmd === 'scenes') return { ok: true, active: 'S', loaded: [], loads: 0, unloads: 0 };
+      if (c.cmd === 'components') return { ok: true, components: [{ name: 'Boss', type: 'Game.Boss' }] };
+      if (c.cmd === 'members') return { ok: true, fields: [{ name: 'Hp', type: 'Int32', value: 900 }], properties: [], methods: [] };
+      return { ok: true };
+    });
+    expect(await 실행([자료, 'stage:둘째', ...웨, '--call', '/M|M.Skip', '--steps', '1', '--wait', '1'], 트리, {}, 길)).toBe(0);
+    const 차례 = (명령 as unknown as Record<string, unknown>[]).map((c) => (c.cmd === 'timescale-set' ? `배율${c.scale}` : c.cmd === 'components' ? `펼침${c.target}` : String(c.cmd))).filter((x) => /^(배율|펼침|call$)/.test(x));
+    expect(차례).toEqual(['배율0', '펼침//*[@id=9]', '배율1', 'call']);
+    expect(JSON.parse(readFileSync(join(자료, 'game-props', 'Boss.json'), 'utf8'))).toMatchObject({ 진행만: true, 칸: { 'Boss.Hp': 900 } });
+  }, 15_000);
 
   it('call 이 거듭 안 먹히면 그치고 1', async () => {
     const { 자료, 트리 } = 자료만들기(0);

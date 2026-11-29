@@ -11,6 +11,7 @@ import { 환경비밀번호들 } from './authoring-accounts.js';
 import { type 부름, type 자리, 부름글, 깃발읽기, 최대단계, 최대대기초 } from './authoring-game-info-args.js';
 import { 치트표시쓰기 } from './authoring-game-cheat-mark.js';
 import { 정리알림, 지금지도 } from './authoring-game-find.js';
+import { 멈춘채읽기 } from './authoring-game-info-frozen.js';
 import { 기록남기기 } from './authoring-game-play-log.js';
 import { 곳셈, 곳줄들 } from './authoring-learn-play.js';
 import { 풀기 } from './authoring-game-play-freeze.js';
@@ -132,6 +133,12 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     console.error(`[정보 모으기] 판이 끝났다(${처음끝}) — 맵에 다시 들어가 판이 시작된 뒤 같은 명령을 부른다`);
     return 3;
   }
+  const 마감 = Date.now() + 최대초 * 1000;
+  const 표시 = 치트표시(부름들);
+  // 시간을 멈춘 채 출현기와 풀에 꺼진 채 있는 종류부터 펼친다 — 풀에 없어 출현해야 생기는 종류만 아래에서 시간을 풀어 넘기며 펼친다
+  const 멈춘채 = await 멈춘채읽기(game, { 자료, 주소들: [웨이브.주소, ...부름들.map((x) => x.주소)], 덧: { 진행만: true, call: 표시.call }, 마감, 해본다 });
+  못한것.push(...멈춘채.못한것);
+  if (멈춘채.펼침.length > 0) console.log(`[정보 모으기] 멈춘 채 펼침 ${멈춘채.펼침.length}종류(출현기 · 풀에 꺼진 채 있던 것): ${멈춘채.펼침.join(' · ')}`);
   // 멈춰 둔 게임이면 푼다 — 멈춘 채 웨이브를 넘겨 봐야 아무것도 안 나온다
   const 풀림 = await 풀기(game, 자료, await 해본다('시간 배율 읽기', () => game.timeScale()), 해본다);
   if (풀림.멈춘채) {
@@ -139,8 +146,6 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     return 2;
   }
   const 시작 = Date.now();
-  const 마감 = 시작 + 최대초 * 1000;
-  const 표시 = 치트표시(부름들);
   const 세기 = 세기시작(game, 세는간격ms, 시작, 지도글(자료), 자료, { 진행만: true, call: 표시.call });
   await 세기.준비;
   let 이어실패 = 0;
@@ -199,11 +204,11 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     if (표시못씀 !== null) 못한것.push(`치트 표시 파일 쓰기: ${표시못씀}`);
   }
   const r: 조작결과 & { 치트: true; call: string[]; 곳: string } = {
-    값: { 정보모으기: { 곳, 단계: 먹힌단계, 돈단계, 끝웨이브: 열림.끝웨이브, 때, ...(끝까지 ? { 끝까지: true } : {}), ...(멈춤 === null ? {} : { 멈춤 }) } }, 걸린ms: Date.now() - 시작, 로그: [], 게임오류: [], 알림: [], 못한것, 배율: 풀림.배율, 배율바꿈: false, 통신오류: null, 입력못놓음: false,
-    도중화면: [], 도중간격ms: 0, 알림말: 풀림.알림말, 멈춘채: false, ...(셈.나온 === null ? {} : { 나온것: 셈.나온 }), ...표시, 곳,
+    값: { 정보모으기: { 곳, 단계: 먹힌단계, 돈단계, 끝웨이브: 열림.끝웨이브, 때, 멈춘채펼침: 멈춘채.펼침, ...(끝까지 ? { 끝까지: true } : {}), ...(멈춤 === null ? {} : { 멈춤 }) } }, 걸린ms: Date.now() - 시작, 로그: [], 게임오류: [], 알림: [], 못한것, 배율: 풀림.배율, 배율바꿈: false, 통신오류: null, 입력못놓음: false,
+    도중화면: [], 도중간격ms: 0, 알림말: [...멈춘채.알림말, ...풀림.알림말], 멈춘채: false, ...(셈.나온 === null ? {} : { 나온것: 셈.나온 }), ...표시, 곳,
   };
   const 기록 = 기록남기기(자료, '정보모으기', 인자, r, 비밀들);
-  const 새 = 셈.나온?.펼침.filter((x) => x.글 !== undefined).length ?? 0;
+  const 새 = (셈.나온?.펼침.filter((x) => x.글 !== undefined).length ?? 0) + 멈춘채.펼침.length;
   console.log(비밀가리기([
     `[정보 모으기] ${곳} ${돈단계}단계 · ${((Date.now() - 시작) / 1000).toFixed(0)}초 · 웨이브 넘기기 — 값 파일 ${새}종류${기록 === null ? '' : ` · 기록 ${기록}.json`}`,
     끝까지 ? `끝 웨이브(${열림.끝웨이브})까지 넘겼다 — 이 맵은 끝났다. 다음 맵을 넘긴다` : `아직 끝 웨이브(${열림.끝웨이브})에 못 닿았다 — ${멈춤 ?? '--steps 를 늘려 다시 부른다'}${때.some((x) => x.웨이브 === 열림.끝웨이브 - 1) && 멈춤 === null ? ` · 웨이브가 ${열림.끝웨이브 - 1} 에서 멈췄으면 --wave 칸이 0 부터 센다 — 끝 웨이브에서 ${열림.끝웨이브} 가 되는 칸을 고른다` : ''}`,
