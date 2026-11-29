@@ -145,7 +145,7 @@ const 길밖거리 = 3;
 export function 반응고르기(정책: readonly 규칙[], 본: 본것, m: 모델, 지금초: number, 쿨: Readonly<Record<string, number>>, 쓴개수: Readonly<Record<string, number>>, 걷기: 걷는거리 = 거리, 못친: readonly { 열쇠: string; 자리: 점 }[] = []): { 규칙: 규칙; 자리?: 점; 설자리?: 점 } | null {
   const 길이 = Object.fromEntries(Object.entries(m.길).map(([k, 길]) => [k, 누적길이(길).at(-1) ?? 0]));
   const 적 = 본.적.map((p) => { const 곳 = 길에대기(m.길, p); return { 자리: p, 남은: 곳 === null || 곳.떨어짐 > 길밖거리 ? 거리(p, m.지킬것.자리) : 길이[곳.길]! - 곳.진행 }; });
-  const 갈수 = (p: 점): boolean => Number.isFinite(걷기(본.자리, p));
+  const 갈수 = (p: 점): boolean => Number.isFinite(걷기(본.자리, p)) && (걷기.설수?.(p) ?? true);
   for (const r of 정책) {
     const { 무엇, 대상, 반경 } = r.행동;
     if (!반응행동.has(무엇) || !r.조건.every((c) => 맞나(조건값(c, 본, m), c.비교, c.기준 as number))) continue;

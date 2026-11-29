@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { 막음안, 물을칸고르기, 지도낡음, 심기답들, 심기지도답, 심기지도읽기, 자리열쇠, 훑기읽기, 훑은곳있나 } from './authoring-game-nav-file.js';
-import { 곧게펴기, 곳격자, 길내기, 맨쌍글 } from './authoring-game-path.js';
+import { 곧게펴기, 곳격자, 길내기, 맨쌍글, 설수있나 } from './authoring-game-path.js';
 import { type 걷는거리, type 모델, type 시뮬결과, type 잰손, type 점, type 행동, 느린손배, 돌리기, 빌드머리, 손넣기, 손셈, 순서표, 엔진판, 입력읽기, 기본세계글, 정책글, 세계오류면, 찾기, 표글, 행동초첫값 } from '@platform/kit/gameplay';
 import { type 지도줄, 지금지도 } from './authoring-game-find.js';
 import { 게임자리 } from './authoring-game.js';
@@ -137,9 +137,16 @@ export function 격자걷기(자료: string, m: 모델): { 걷기: 걷는거리;
   if (typeof g === 'string') return { 걷기: 곧은, 글: `격자를 못 지어 곧은 거리로 걸었다 — ${g}` };
   const 표 = new Map<string, number>();
   const 길표 = new Map<string, 점[] | null>();
+  const 섬표 = new Map<string, boolean>();
+  // 막힌 도착도 옮겨 길이를 내니 서는 자리는 칸으로 따로 본다(kit 걷는거리 설수 · 지킬자리 · 칠적)
+  const 설수 = (p: 점): boolean => {
+    const 열쇠 = `${Math.floor(p[0])},${Math.floor(p[1])}`;
+    if (!섬표.has(열쇠)) 섬표.set(열쇠, 설수있나(g, p));
+    return 섬표.get(열쇠)!;
+  };
   return {
     글: ['걷는 거리는 격자 길찾기', ...맨쌍글(g)].join(' · '),
-    걷기: (a, b) => {
+    걷기: Object.assign((a: 점, b: 점): number => {
       const 열쇠 = `${Math.floor(a[0])},${Math.floor(a[1])}>${Math.floor(b[0])},${Math.floor(b[1])}`;
       let d = 표.get(열쇠);
       if (d === undefined) {
@@ -149,7 +156,7 @@ export function 격자걷기(자료: string, m: 모델): { 걷기: 걷는거리;
         표.set(열쇠, d);
       }
       return d;
-    },
+    }, { 설수 }),
     // 판에서 손이 같은 길로 걷게 거쳐 갈 점을 낸다(2026-11-29 사용자 — 손이 곧게 가다 막혔다 · kit followWalk). 8방향 격자 길은 비스듬히 가면 칸마다 꺾여 손이 칸마다 멈춘다 — 막힘 없이 곧게 닿는 점까지 건너뛴다
     길: (a, b) => {
       const 열쇠 = `${a.join(',')}>${b.join(',')}`;

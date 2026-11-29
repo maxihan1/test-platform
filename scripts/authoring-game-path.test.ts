@@ -1,7 +1,7 @@
 // 게임 맵 격자 길찾기 — 범위(걷기 · 걸은 위치 · 맵 점 · 여백) · 막힘 형태 · 평면 · 걸음됨 우선 · 못감 반영 · 대각선 모서리 · 꺾임점 · 끝 점 · 막힌 출발점 · 길 없음
 import { describe, expect, it } from 'vitest';
 
-import { 걸음됨, 격자짓기, 기록칠, 길내기, 막힘, 막힘읽기, 모름, 여백, 좌표읽기, 칸수, 평면정하기, type 격자, type 점 } from './authoring-game-path.js';
+import { 걸음됨, 격자짓기, 기록칠, 길내기, 막힘, 막힘읽기, 모름, 설수있나, 여백, 좌표읽기, 칸수, 평면정하기, type 격자, type 점 } from './authoring-game-path.js';
 import type { 판기록 } from './authoring-learn-check.js';
 
 const 짓기 = (걷기: unknown, 막힘값: unknown = [], 칠들: Parameters<typeof 격자짓기>[2] = []): 격자 => {
@@ -143,6 +143,14 @@ describe('길찾기', () => {
     const r = 길내기(g, [0.5, 0.5], [4.5, 0.5]);
     expect(점들(r)[0]).toEqual([1.5, 0.5]);
     expect('요약' in r && r.요약).toContain('출발이 막혀 칸 1,0 로 옮김');
+  });
+
+  it('설 수 있나는 칸이 열렸고 격자 안인지다 — 길내기는 막힌 도착도 옮겨 길이를 내니 서는 자리는 따로 본다(16119 첫 맵 세계수 둘레 (18.5,40))', () => {
+    const g = 짓기([[0, 0], [5, 1]], [{ 사각형: [[-5, -5], [1, 1]] }]);
+    expect(설수있나(g, [0.5, 0.5])).toBe(false);
+    expect(설수있나(g, [4.5, 0.5])).toBe(true);
+    expect(설수있나(g, [500, 500])).toBe(false);
+    expect('길이' in 길내기(g, [4.5, 0.5], [0.5, 0.5])).toBe(true);
   });
 
   it('길이 없으면 이유를 돌려준다', () => {
