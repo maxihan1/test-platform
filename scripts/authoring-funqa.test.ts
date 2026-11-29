@@ -1,11 +1,11 @@
 // fun QA 리포트 — 읽기 · 틀리면 한 번 되묻기 · 계정 원문이 섞이면 안 올림 · 리포트 세션 글
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { 리포트자리, 리포트읽기, 리포트프롬프트, 펀QA끝몸 } from './authoring-funqa.js';
+import { 리포트자리, 리포트읽기, 리포트프롬프트, 이번판수, 펀QA끝몸 } from './authoring-funqa.js';
 
 let 자료 = '';
 const 맞는리포트 = { summary: '첫 맵을 3판 만에 깼어요', stages: [{ key: 's1', name: '첫 맵', plays: 3, cleared: 1 }], items: [{ id: 'CGP-FQ-001', stage: 's1', name: '깬 비율', value: '33%', plays: 3, ai: '세 판 중 한 판', where: '결과 화면', unit: '%', span: '판 하나', agg: '깬 판 ÷ 판' }] };
@@ -66,5 +66,18 @@ describe('리포트프롬프트', () => {
     expect(글).toContain('20261130010000000 이후');
     expect(글).toContain('CGP-FQ-001');
     expect(글).toContain(`npx tsx scripts/authoring-funqa.ts ${자료} CGP`);
+  });
+});
+
+describe('이번판수', () => {
+  it('놀이시작 뒤 계획으로 해 본 판만 센다 — 웨이브 넘기기(치트) · 계획 없는 기록 · 앞 작성의 판은 안 센다', () => {
+    mkdirSync(join(자료, 'game-play'));
+    const 판 = (이름: string, 덮을: object = {}) => writeFileSync(join(자료, 'game-play', `${이름}.json`), JSON.stringify({ 값기록: { 계획: 'trial:a', 볼값: [], 간격ms: 2000, 때: [], 어긋남: null, 화면다름: [] }, ...덮을 }));
+    writeFileSync(join(자료, 'game-learn.json'), JSON.stringify({ 쓴ms: 0, 세션: 0, 끝: false, 열쇠: [], 놀이시작: '20261130010000000' }));
+    판('20261129000000000-판');
+    판('20261130020000000-판');
+    판('20261130030000000-정보모으기', { 치트: true });
+    writeFileSync(join(자료, 'game-play', '20261130040000000-보기.json'), JSON.stringify({ 끝글: [] }));
+    expect(이번판수(자료)).toBe(1);
   });
 });

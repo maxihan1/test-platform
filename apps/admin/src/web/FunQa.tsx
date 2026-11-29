@@ -29,7 +29,7 @@ export function FunQa({ service }: { service: string }) {
             <p>{t('아직 fun QA 리포트가 없습니다')}</p>
             <p>
               {canStart
-                ? t('테스트 작성에서 새 작성을 요청할 때 작성 방식을 fun QA 로 선택하면 리포트가 생성됩니다')
+                ? t('테스트 작성에서 새 작성을 요청할 때 작성 종류를 fun QA 로 선택하면 리포트가 생성됩니다')
                 : t('게임 기능 작성이 완료되어야 fun QA 를 작성할 수 있습니다')}
             </p>
             <a className="btn ghost" href="#/authoring">
@@ -45,7 +45,7 @@ export function FunQa({ service }: { service: string }) {
   const 메타 = [
     <a key="id" href={`#/authoring/${String(request.id)}`}>{t('작성 #{번호}', { 번호: request.id })}</a>,
     ...(리포트.build === undefined ? [] : [<span key="build">{t('빌드 {빌드}', { 빌드: 리포트.build })}</span>]),
-    <span key="at">{t('완료 {시각}', { 시각: when(request.finishedAt, 언어) })}</span>,
+    ...(request.finishedAt === null ? [] : [<span key="at">{t('완료 {시각}', { 시각: when(request.finishedAt, 언어) })}</span>]),
     <span key="plays">{t('플레이 {수}회', { 수: 플레이합(리포트.stages) })}</span>,
     <span key="stages">{t('스테이지 {수}개', { 수: 리포트.stages.length })}</span>,
     <span key="items">{t('항목 {수}건', { 수: 리포트.items.length })}</span>,

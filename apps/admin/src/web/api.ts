@@ -816,7 +816,7 @@ export type AuthoringListRow = Omit<AuthoringRow, 'assets'> & {
 export interface FunQa응답 {
   /** 끝난 게임 기능 작성이 있어 fun QA 를 걸 수 있다 */
   canStart: boolean;
-  request: { id: number; finishedAt: string; requestedByName: string } | null;
+  request: { id: number; finishedAt: string | null; requestedByName: string } | null;
   report: 펀QA리포트 | null;
 }
 

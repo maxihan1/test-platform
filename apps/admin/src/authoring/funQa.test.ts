@@ -45,6 +45,12 @@ describe('리포트검사', () => {
     expect(까닭(리포트({ items: [항목({ span: '' })] }))).toContain('span');
   });
 
+  it('JSON 이 바이트 상한을 넘으면 log 를 줄이라고 거절한다', () => {
+    const 줄 = Array.from({ length: 200 }, () => ['가'.repeat(300), '나'.repeat(300), '다'.repeat(300)]);
+    const 큰 = Array.from({ length: 2 }, (_, i) => 항목({ id: `CGP-FQ-00${i + 1}`, log: { head: ['a', 'b', 'c'], rows: 줄 } }));
+    expect(까닭(리포트({ items: 큰 }))).toContain('log 줄을 줄인다');
+  });
+
   it('막대 · 로그 모양이 틀리면 거절한다', () => {
     expect(까닭(리포트({ items: [항목({ bars: [{ label: 'a', value: -1, text: '' }] })] }))).toContain('bars');
     expect(까닭(리포트({ items: [항목({ log: { head: ['a', 'b'], rows: [['한 칸']] } })] }))).toContain('log.rows');

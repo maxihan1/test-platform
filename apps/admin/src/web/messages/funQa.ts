@@ -20,7 +20,7 @@ export const 펀QA말: Record<string, string> = {
   '로그 보기': 'Show log',
   '아직 플레이하지 않아 항목이 없습니다': 'Not played yet, so there are no items',
   '아직 fun QA 리포트가 없습니다': 'No fun QA report yet',
-  '테스트 작성에서 새 작성을 요청할 때 작성 방식을 fun QA 로 선택하면 리포트가 생성됩니다':
+  '테스트 작성에서 새 작성을 요청할 때 작성 종류를 fun QA 로 선택하면 리포트가 생성됩니다':
     'Choose fun QA as the writing type when you start a new request in Authoring, and the report appears here',
   '게임 기능 작성이 완료되어야 fun QA 를 작성할 수 있습니다': 'Finish a game feature request first to write fun QA',
   'fun QA 는 게임 애플리케이션에만 있습니다': 'fun QA is only for game applications',

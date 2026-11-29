@@ -51,7 +51,7 @@ import { 도우미가져오기, 도우미남기기 } from './authoring-learn-hel
 import { 번호달기, 학습끝줄 } from './authoring-learn-io.js';
 import { 지금빌드, 화면만못옮김 } from './authoring-learn-prd.js';
 import { 게임파일가져오기, 게임파일남기기 } from './authoring-game-carry.js';
-import { 펀QA끝몸, 리포트프롬프트 } from './authoring-funqa.js';
+import { 리포트마감ms, 리포트프롬프트, 이번판수, 펀QA끝몸 } from './authoring-funqa.js';
 import { 펀QA인가 } from '../apps/admin/src/authoring/funQa.js';
 import { 학습프롬프트 } from './authoring-learn-prompt.js';
 import { PC기다리는실행, 빈PC기다리기, 쥐었나 } from './authoring-learn-device.js';
@@ -348,8 +348,11 @@ async function 사본에서(
     return 크레딧먼저(process.env[크레딧키이름] || undefined, 띄울, 알린다, { 멈추라했다: 박동.멈추라했다, 거두기: () => 자식거두기(자식), 띄운다: () => 띄울(undefined) });
   };
   // fun QA — 게임플레이가 끝나면 디바이스 없이 리포트 세션 하나. 이어서 — 리포트가 틀려 같은 대화를 되묻는다
+  // 판을 다시 하지 않는 세션이라 마감을 둔다 — 「리포트 틀림」만 되풀이하면 자식 전체 상한까지 토큰을 쓴다
   const 리포트세션 = async (글: string, 이어서 = false): Promise<띄운결과> => {
-    const r = await 학습한번(() => 글, new AbortController().signal, () => undefined, 이어서);
+    const 끊기 = new AbortController();
+    const 마감 = setTimeout(() => 끊기.abort(), 리포트마감ms);
+    const r = await 학습한번(() => 글, 끊기.signal, () => undefined, 이어서).finally(() => clearTimeout(마감));
     return { ...r, 앞낸것: r.앞낸것 === null ? [] : [r.앞낸것] };
   };
   // 게임은 탐색 앞에 배운다 — 세션마다 디바이스를 쥔 채 잇고 다 배우면 놓는다 (도메인/게임 §3.10 「게임 배우기」 · GAME-F6-03)
@@ -397,9 +400,13 @@ async function 사본에서(
       놓기, 양보: () => PC기다리는실행({ 주소기지, 토큰 }, 것.id, 화면), 빈것기다리기: () => 빈PC기다리기(() => ({ 부르기: fetch, 주소: 팜주소(화면.탐색!), 토큰: 잡은폰토큰(화면, 자리.자료) }), 그만두나), 멈추라했다: 그만두나, 알린다,
     });
   };
-  const { 배움, 띄움 } = await (async () => {
+  const { 배움, 띄움, 판없음 } = await (async () => {
     const 배움 = await 배우기();
-    return { 배움, 띄움: 배움.끝 ?? (펀QA ? await 리포트세션(리포트프롬프트(서비스, 자리.자료)) : await 세션띄우기({ 탐색: 탐색하나(것, 게임화면 !== undefined) || 앱탐색, 갈래: 앱.갈래, ...(역방향?.화면만 === true && 게임화면 !== undefined ? { 더볼것: () => 화면만못옮김(자리.자료, 서비스), 쓸것없나: () => 게임쓸것없나(자리.자료) } : {}), ...(역방향?.화면만 === true && 앱.갈래 !== undefined ? { 쓸것없나: 앱.쓸것없나 } : {}), 통로, 자료: 자리.자료, 비밀: 비밀번호들(것), 이어하기: 방.이어하기, 한번, 거두기, 멈추라했다: 박동.멈추라했다, 알린다 })) };
+    // fun QA 가 판을 하나도 못 했으면(디바이스 없음 · 지도 못 받음) 빈 리포트를 올리지 않는다 — 앞 리포트를 덮지 않게 실패로 닫는다
+    const 판없음 = 펀QA && 배움.끝 === undefined && 이번판수(자리.자료) === 0;
+    const 빈띄움: 띄운결과 = { 돌린것: { 코드: 배움.앞낸것.length === 0 ? null : 0, 낸것: '', 오류: '', 시간초과: false, 멈춤으로죽음: false }, 크레딧으로: false, 앞낸것: [] };
+    if (판없음) return { 배움, 판없음, 띄움: 빈띄움 };
+    return { 배움, 판없음, 띄움: 배움.끝 ?? (펀QA ? await 리포트세션(리포트프롬프트(서비스, 자리.자료)) : await 세션띄우기({ 탐색: 탐색하나(것, 게임화면 !== undefined) || 앱탐색, 갈래: 앱.갈래, ...(역방향?.화면만 === true && 게임화면 !== undefined ? { 더볼것: () => 화면만못옮김(자리.자료, 서비스), 쓸것없나: () => 게임쓸것없나(자리.자료) } : {}), ...(역방향?.화면만 === true && 앱.갈래 !== undefined ? { 쓸것없나: 앱.쓸것없나 } : {}), 통로, 자료: 자리.자료, 비밀: 비밀번호들(것), 이어하기: 방.이어하기, 한번, 거두기, 멈추라했다: 박동.멈추라했다, 알린다 })) };
   })().finally(() => (링크끄기(), 늘리기끄기()));
   const { 크레딧으로, 거절: 탐색거절 } = 띄움;
   const 돌린것 = 못뜬것은끊김(띄움.돌린것, 배움.앞낸것);
@@ -416,6 +423,7 @@ async function 사본에서(
   if (!(await 자식거두기(자식))) return void (await 손.끝내기({ status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 올리지 않는다' }));
   if (자식 === null && 쥔다) 크롤끄기(자리.자료); // 맥은 자식 uid 가 없어 거두기가 뒤에 띄운 crawl 을 못 끈다 — 폰을 놓은 뒤에도 누르지 않게 (APP-F4-06)
   await 잡은폰놓기(자리.트리, 앱화면, 것.id, fetch, Date.now(), 자리.자료); // AI 가 release 를 잊었으면 — 거둔 뒤라야 살아남은 자식이 다시 잡지 못한다 (§3.6 「앱 화면」)
+  if (판없음) return void (await 손.끝내기({ status: 'FAILED', error: 'fun QA 판을 하나도 하지 못했다 — 디바이스 · 게임 지도를 확인하고 다시 건다' }));
   if (안떴다) {
     // 자식 stderr 에 계정 원문이 섞일 수 있다 — 사유는 화면과 서버 기록에 남는다
     const 끝줄 = 돌린것.오류.trim().split('\n').pop() ?? '';
@@ -431,7 +439,7 @@ async function 사본에서(
     const 몸 = await 펀QA끝몸(자리.자료, 서비스, 비밀번호들(것), async (글) => {
       const r = await 리포트세션(글, true);
       if (!(await 자식거두기(자식))) return { status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 올리지 않는다' };
-      return 끝낼상태(r.돌린것, 한도걸렸나(r.돌린것.낸것, r.돌린것.오류));
+      return 끝낼상태(r.돌린것, 한도걸렸나(흐름풀기(r.돌린것.낸것).글, r.돌린것.오류));
     });
     if (멈춤.까닭 === null) await 손.끝내기(몸);
     return;

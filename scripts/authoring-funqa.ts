@@ -11,6 +11,12 @@ import { 남은깰곳 } from './authoring-learn-play.js';
 import { 계정섞였나, 사유거르기 } from './authoring-reverse.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
+/** 리포트 세션 한 번의 마감 — 판 기록을 읽고 세기만 한다 */
+export const 리포트마감ms = 30 * 60_000;
+
+/** 이번 fun QA 가 한 판 수 — 계획으로 해 본 기록만 · 웨이브 넘기기(치트)는 빼고 · 놀이시작 뒤 것만 */
+export const 이번판수 = (자료: string): number => 놀이시작뒤(자료, 판기록들(자료)).filter((r) => r.값기록 !== undefined && r.치트 !== true).length;
+
 /** AI 가 리포트를 쓰는 자리 — 자료 폴더 안 */
 export const 리포트자리 = 'funqa-report.json';
 

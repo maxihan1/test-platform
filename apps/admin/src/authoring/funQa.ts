@@ -48,6 +48,8 @@ export interface 펀QA리포트 {
 
 // 상한은 명세 §7 finish 줄과 같다 — 무엇을 잴지는 AI 가 정하고 서버는 모양만 본다
 const 상한 = { 스테이지: 100, 항목: 200, 막대: 30, 로그머리: 8, 로그줄: 200, 요약: 2000, 해석: 2000 } as const;
+/** 리포트 JSON 의 UTF-8 바이트 상한 — 끝내기 본문은 서버 기본 1MiB 까지라 넘으면 몇 시간 돈 리포트가 413 으로 사라진다 */
+export const 리포트바이트상한 = 800_000;
 
 const 객체인가 = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const 글인가 = (v: unknown, 끝: number, 빈것 = false): v is string => typeof v === 'string' && (빈것 || v.length > 0) && v.length <= 끝;
@@ -115,6 +117,8 @@ export function 리포트검사(v: unknown, 접두사?: string): { 리포트: �
       if (왜 !== null) return 틀림(`${it.id} — ${왜}`);
     }
   }
+  const 크기 = new TextEncoder().encode(JSON.stringify(v)).length;
+  if (크기 > 리포트바이트상한) return 틀림(`리포트가 ${크기}바이트다 — ${리포트바이트상한}바이트까지다(log 줄을 줄인다)`);
   return { 리포트: v as unknown as 펀QA리포트 };
 }
 

@@ -78,6 +78,12 @@ describe('종류별 자리 목록', () => {
     expect(자리목록(사람({ kind: 'GAME' }), 'PAY', 'ko').some((자리) => 자리.이름 === '게임 미션')).toBe(false);
   });
 
+  it('fun QA 는 작성 칸이 없으면 서지 않는다 — 리포트를 읽는 API 가 작성 read 다', () => {
+    const 이름들 = 자리목록(사람({ kind: 'GAME', permissions: { cases: 'read', runs: 'read', authoring: 'none' } }), 'PAY', 'ko').map((자리) => 자리.이름);
+    expect(이름들).toContain('기능 테스트');
+    expect(이름들).not.toContain('fun QA');
+  });
+
   it('QA 단계 구분선 — 품질 현황 · 테스트 설계 · 테스트 수행 · 결과 분석 차례이고 설정은 단계 밖이다', () => {
     const 자리들 = 자리목록({ ...사람({ kind: 'SCREEN' }), role: 'admin' }, 'PAY', 'ko');
     const 단계마다첫자리 = 자리들.filter((자리, i) => 자리.단계 !== 자리들[i - 1]?.단계).map((자리) => [자리.단계, 자리.이름]);

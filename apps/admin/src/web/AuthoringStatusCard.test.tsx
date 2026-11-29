@@ -99,6 +99,17 @@ describe('작성 Status 카드', () => {
     expect(screen.getByText('4개')).toBeTruthy();
   });
 
+  it('끝난 fun QA 는 최신 실행 줄에 params 가 없어도 반영 대기가 아니다 — 반영할 PR 이 없다 (도메인/게임 결정 42)', () => {
+    render(
+      <AuthoringStatusCard
+        요청={줄({ status: 'DONE', stage: '끝', finishedAt: '2026-09-28T13:24:33Z', params: { funQa: true } })}
+        최신={{ kind: 'AUTHOR', status: 'DONE' }}
+        지금={지금}
+      />,
+    );
+    expect(screen.queryByText('반영 대기')).toBeNull();
+  });
+
   it('반영이 실패했으면 반영 칸에서 멈추고 칩이 반영 실패다 — 목록과 같은 말 (⑫ 점검 N2)', () => {
     render(<AuthoringStatusCard 요청={줄({ status: 'DONE', stage: '끝', progress: null })} 최신={{ kind: 'MERGE', status: 'FAILED' }} 지금={지금} />);
     expect(screen.getByText('반영 실패').closest('.status-chip')?.className).toContain('fail');

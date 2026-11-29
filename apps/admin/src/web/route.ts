@@ -288,8 +288,8 @@ export function route(hash: string): Route {
  */
 export const 기능자리: Partial<Record<Route['name'], 기능>> = {
   cases: 'cases',
-  // 메뉴는 케이스 칸을 따라 서고, 읽는 API 는 작성 read 라 칸이 없으면 화면이 오류 문구를 보인다 (도메인/게임 결정 42)
-  funQa: 'cases',
+  // 리포트는 작성 결과다 — 읽는 API 가 작성 read 라 화면도 작성 칸을 따른다 (도메인/게임 결정 42)
+  funQa: 'authoring',
   // 표준 기획서는 작성 칸을 쓴다 (화면공통 §8 · 도메인/작성 §3.6 「★ 표준 기획서」)
   prd: 'authoring',
   prdGuide: 'authoring',

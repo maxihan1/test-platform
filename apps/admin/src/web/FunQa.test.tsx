@@ -130,7 +130,7 @@ describe('fun QA 화면 (도메인/게임 결정 42)', () => {
     답 = { canStart: true, request: null, report: null };
     render(<FunQa service="ARW" />);
     expect(await screen.findByText('아직 fun QA 리포트가 없습니다')).toBeTruthy();
-    expect(screen.getByText(/작성 방식을 fun QA 로 선택하면 리포트가 생성됩니다/)).toBeTruthy();
+    expect(screen.getByText(/작성 종류를 fun QA 로 선택하면 리포트가 생성됩니다/)).toBeTruthy();
     expect(screen.getByRole('link', { name: '테스트 작성으로 이동' }).getAttribute('href')).toBe('#/authoring');
     cleanup();
 
