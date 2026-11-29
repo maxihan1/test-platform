@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 import type { 지도줄 } from './authoring-game-find.js';
 import { type 규칙, type 따라갈, type 모델, 기대여유, 돌리기, 엔진판, 입력읽기, 입력정책인가, 세계오류면 } from '@platform/kit/gameplay';
 import { 격자걷기, 근거틀림, 못심는곳빼기, 빌드글, 세계넣기, 손넣기, 손재기, 판재현, 판조각들, 해시, 행동기록읽기 } from './authoring-game-sim-run.js';
+import { 자리열쇠 } from './authoring-game-nav-file.js';
 import { 어긋남글, 지속초, 판값들 } from './authoring-game-sim-compare.js';
 import { 줄맞춘입력 } from './authoring-game-sim-fit.js';
 import { type 기대, type 볼값, type 값기록, type 판기록, 계산머리, 판기록들 } from './authoring-learn-check.js';
@@ -118,7 +119,11 @@ function 시뮬막기안(계획: { 곳?: string; 쓸것?: readonly string[]; 볼
   if (근 !== null) return { 막음: `${s.열쇠} — ${근}` };
   // 줄 글자는 믿지 않는다 — 손은 잰 값, 순서는 입력 파일의 규칙으로 만든 것이어야 한다(엔진이 자리 · 문턱 · 키우기 대상을 바꿔 찾은 것)
   const 뺌 = 못심는곳빼기(자료, m);
-  if (뺌.뺀 !== (s.입력.못심음뺀 ?? 0)) return { 막음: `${s.열쇠} 를 낸 뒤 맵 훑기의 못 심는 곳이 바뀌었다(자리후보 ${s.입력.못심음뺀 ?? 0}개 → ${뺌.뺀}개를 뺌) — 다시 계산해 찍힌 줄로 고친다` };
+  // 수만 견주면 한 자리가 풀리고 다른 자리가 막혀도 그대로라 남은 자리 목록을 견준다(케이스 순서자료도 그 목록을 싣는다)
+  const 낸 = (Array.isArray(객체(s.결과).자리후보) ? 객체(s.결과).자리후보 : m.자리후보) as readonly (readonly [number, number])[];
+  if (뺌.뺀 !== (s.입력.못심음뺀 ?? 0) || 낸.map(자리열쇠).join(' ') !== 뺌.모델.자리후보.map(자리열쇠).join(' ')) return { 막음: `${s.열쇠} 를 낸 뒤 맵 훑기의 못 심는 곳이나 게임에 물은 심기 답이 바뀌었다(자리후보 ${s.입력.못심음뺀 ?? 0}개 → ${뺌.뺀}개를 뺌) — 다시 계산해 찍힌 줄로 고친다` };
+  // 게임은 이름과 상관없이 충돌체가 걸치면 못 심는다 — 훑기만 통과한 자리는 다리 · 물일 수 있어 판을 열지 않는다(16114 일곱째 · 열째 맵)
+  if (뺌.안물음.length > 0) return { 막음: `${s.열쇠} 의 자리후보 ${뺌.안물음.length}개(${뺌.안물음.map((p) => `(${p.join(',')})`).join(' ')})를 게임에 안 물었다 — 그 맵에서 웨이브 전에 심기 준비로 미리보기를 띄우고 \`npx tsx scripts/authoring-game-plant-ask.ts ${자료} ${join(자료, s.입력.파일)} <미리보기 선택자> <컴포넌트.칸>\` 으로 물은 뒤 다시 계산한다(지침 「맵 훑기」)` };
   const 잰m = 손넣기(뺌.모델, 잰);
   const { 걷기, 길 } = 격자걷기(자료, 잰m);
   const 줄순서 = (v: unknown): 규칙[] | null => {

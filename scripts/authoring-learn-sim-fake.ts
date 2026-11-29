@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach } from 'vitest';
 
 import { 시뮬, 줄초안 } from './authoring-game-calc.js';
+import { 심기파일 } from './authoring-game-nav-file.js';
 import { 시뮬막기 } from './authoring-learn-sim.js';
 
 /** 테스트마다 새로 만드는 자료 폴더 — 가져간 쪽에서도 바뀐 값이 보인다 */
@@ -15,6 +16,9 @@ beforeEach(() => {
   mkdirSync(join(자료, 'game-calc'));
   mkdirSync(join(자료, 'game-play'));
   writeFileSync(join(자료, 'game-build-data.json'), JSON.stringify({ PlaceData: { Radius: 0.5 } }));
+  // 본보기 입력의 자리후보는 게임에 물어 심을 수 있다고 들은 자리다 — 안 물은 자리후보는 판 여는 검사가 막는다
+  mkdirSync(join(자료, 'game-nav'));
+  writeFileSync(심기파일(자료, 곳), JSON.stringify({ 곳, 답: [{ 자리: [5, 1], 됨: true, 미리보기: '탑_Preview(Clone)', 때: '2026-11-29' }] }));
 });
 afterEach(() => rmSync(자료, { recursive: true, force: true }));
 

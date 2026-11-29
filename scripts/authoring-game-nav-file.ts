@@ -24,6 +24,22 @@ export function 훑기읽기(자료: string, 곳: string): 맵훑기 | null {
   }
 }
 
+/** 게임에 물은 심기 답 하나 — 미리보기를 그 자리로 옮겨 놓고 게임이 셈한 칸을 읽은 것(authoring-game-plant-ask.ts). 미리보기는 그때 고른 종류라 종류마다 물을 수 있다 */
+export interface 심기답 { 자리: 점; 됨: boolean; 미리보기: string; 때: string }
+export const 심기파일 = (자료: string, 곳: string): string => 훑기파일(자료, 곳).replace(/\.json$/, '-심기.json');
+/** 자리후보와 답을 잇는 열쇠 — 계산 입력의 자리를 그대로 물으니 소수 둘째 자리까지 같으면 같은 자리다 */
+export const 자리열쇠 = (p: 점): string => `${Math.round(p[0] * 100) / 100},${Math.round(p[1] * 100) / 100}`;
+
+/** 그 곳에서 게임에 물은 심기 답들 — 없거나 꼴이 틀리면 빈 목록 */
+export function 심기답들(자료: string, 곳: string): 심기답[] {
+  try {
+    const v = JSON.parse(readFileSync(심기파일(자료, 곳), 'utf8')) as { 곳?: unknown; 답?: unknown };
+    return v.곳 === 곳 && Array.isArray(v.답) ? (v.답 as 심기답[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 /** 점이 못 심는 곳 안인가 — 상자는 y 축 각도만큼 되돌려 본다(Unity 는 위에서 볼 때 시계 방향) */
 export function 막음안(모양: 막음모양, p: 점): boolean {
   const dx = p[0] - 모양.중심[0];
