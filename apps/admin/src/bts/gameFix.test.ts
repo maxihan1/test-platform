@@ -30,6 +30,7 @@ describe.skipIf(연결 === undefined)('게임 실패 자동 수정', () => {
     실패확인?: string;
     절차오류?: string;
     attempt?: number;
+    이름?: string;
   }
 
   const 실행 = async (항목들: 항목[], 옵션: { 서비스?: number; origin?: string; status?: string } = {}): Promise<number> => {
@@ -47,8 +48,8 @@ describe.skipIf(연결 === undefined)('게임 실패 자동 수정', () => {
         (
           await pool.query<{ history_id: string }>(
             `INSERT INTO run_item (run_id, tc_id, platform, attempt, tc_name, params, expected, status, duration_ms, finished_at, file_path, param_schema, expected_schema, timeout_ms, error)
-             VALUES ($1, $2, 'android', $3, '검사', '{}', '{}', $4, 100, now(), 'tests/xqz/a.spec.ts', '{}', '{}', 0, $5) RETURNING history_id`,
-            [runId, i.tcId, i.attempt ?? 1, i.status ?? 'FAIL', i.error === undefined ? null : JSON.stringify({ message: i.error })],
+             VALUES ($1, $2, 'android', $3, $6, '{}', '{}', $4, 100, now(), 'tests/xqz/a.spec.ts', '{}', '{}', 0, $5) RETURNING history_id`,
+            [runId, i.tcId, i.attempt ?? 1, i.status ?? 'FAIL', i.error === undefined ? null : JSON.stringify({ message: i.error }), i.이름 ?? '검사'],
           )
         ).rows[0]!.history_id,
       );
@@ -183,6 +184,15 @@ describe.skipIf(연결 === undefined)('게임 실패 자동 수정', () => {
     ]);
     expect(await 게임자동수정실행뒤(runId)).not.toBeNull();
     expect((await 줄들()).map((r) => r.tc_id)).toEqual(['XQZ-FN-003']);
+  });
+
+  it('작전 미확인 미션은 타임아웃이어도 안 맡는다 — 질 줄 알고 넣은 미션이다', async () => {
+    const runId = await 실행([
+      { tcId: 'XQZ-FN-003', error: 시간초과, 이름: '작전 미확인 - 첫 맵 6웨이브를 넘겨 깬다' },
+      { tcId: 'XQZ-FN-004', error: 시간초과 },
+    ]);
+    expect(await 게임자동수정실행뒤(runId)).not.toBeNull();
+    expect((await 줄들()).map((r) => r.tc_id)).toEqual(['XQZ-FN-004']);
   });
 
   it('BTS 를 이은 프로젝트 · 웹 애플리케이션 · 한 건 실행 · 반복 실행 · 안 끝난 실행은 안 세운다', async () => {

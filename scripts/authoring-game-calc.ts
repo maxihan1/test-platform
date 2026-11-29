@@ -86,11 +86,12 @@ export function 줄초안(r: 계산결과, 입력: Record<string, unknown>): Rec
 }
 
 /**
- * 케이스의 작전 함수에 넣을 순서자료 — 시뮬 입력 그대로 · 고른 순서 · 버금 순서 · 잰 손. 이기는 안이 있는 시뮬 결과만 낸다.
- * 케이스는 정식 실행에서 kit `순서대로`(`@platform/kit/parts`)로 배울 때와 같은 방식으로 판을 한다(2026-11-28 사용자 「케이스도 같은 방식」)
+ * 케이스의 작전 함수에 넣을 순서자료 — 시뮬 입력 그대로 · 고른 순서 · 버금 순서 · 잰 손.
+ * 케이스는 정식 실행에서 kit `순서대로`(`@platform/kit/parts`)로 배울 때와 같은 방식으로 판을 한다(2026-11-28 사용자 「케이스도 같은 방식」).
+ * 이기는 안이 없으면 가장 멀리 간 순서를 낸다 — 못 깬 스테이지도 「작전 미확인」 미션으로 넣고 이기면 바꾼다(2026-11-29 사용자)
  */
 export function 순서자료(r: 계산결과, 입력: Record<string, unknown>): Record<string, unknown> | null {
-  if (r.결과.계산 !== '시뮬' || r.결과.이김 !== true) return null;
+  if (r.결과.계산 !== '시뮬') return null;
   // 숫자 맞추기로 맞춘 값을 넣은 입력을 싣는다 — 케이스도 같은 값으로 판을 한다
   const 맞춘 = 줄맞춘입력(입력, r.결과.맞춘값);
   if ('틀림' in 맞춘) return null;
@@ -111,7 +112,7 @@ function 실행(): void {
   }
   const 파일 = 인자.find((x) => x !== '--case');
   if (파일 === undefined) {
-    process.stderr.write('쓰는 법: npx tsx scripts/authoring-game-calc.ts <입력 JSON 파일> [--case — 케이스 작전 함수에 넣을 순서자료만 찍는다] · --world — 본보기 게임 세계 코드를 찍는다\n');
+    process.stderr.write('쓰는 법: npx tsx scripts/authoring-game-calc.ts <입력 JSON 파일> [--case — 케이스 작전 함수에 넣을 순서자료만 찍는다 · 못 이기면 가장 멀리 간 순서] · --world — 본보기 게임 세계 코드를 찍는다\n');
     process.exit(2);
   }
   let 입력: unknown;
@@ -131,9 +132,13 @@ function 실행(): void {
   if (케이스) {
     // 케이스(러너)는 작성 폴더 파일을 못 읽는다 — 게임 세계 코드를 글로 넣어 싣는다
     const 넣음 = 세계넣기(객체(입력), dirname(파일));
-    const 자료 = '틀림' in 넣음 ? null : 순서자료(r, 넣음.입력);
+    if ('틀림' in 넣음) {
+      process.stderr.write(`순서자료를 못 낸다 — 게임 세계 코드를 못 넣었다: ${넣음.틀림}\n`);
+      process.exit(2);
+    }
+    const 자료 = 순서자료(r, 넣음.입력);
     if (자료 === null) {
-      process.stderr.write(`순서자료를 못 낸다 — ${r.글}. 이기는 안이 있는 시뮬 입력에만 쓴다\n`);
+      process.stderr.write(`순서자료를 못 낸다 — ${r.글}. 시뮬 입력이 아니거나 숫자 맞추기로 맞춘 값을 입력에 못 넣었다\n`);
       process.exit(2);
     }
     process.stdout.write(`${JSON.stringify(자료)}\n`);
