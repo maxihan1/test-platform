@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import type { Command, Link } from 'control-cli';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { 깃발읽기, 실행, 열림조건, 치트표시 } from './authoring-game-info.js';
+import { 실행, 열림조건, 치트표시 } from './authoring-game-info.js';
+import { 깃발읽기 } from './authoring-game-info-args.js';
 import type { 판기록 } from './authoring-learn-check.js';
 
 const 폴더들: string[] = [];
