@@ -52,6 +52,22 @@ describe('시뮬로 이기는 안이 있어야 판이 돈다', () => {
     writeFileSync(심기파일(자료, 곳), JSON.stringify(답(false)));
     expect(막기(계획, [곳줄(), 계획줄, c], 자료, await 기록들())).toMatchObject({ 막음: expect.stringContaining('게임에 물은 심기 답이 바뀌었다') });
     expect(막기(계획, [곳줄(), 계획줄, 계산줄('가', 둘)], 자료, await 기록들())).toMatchObject({ 따라갈: { 모델: { 자리후보: [[5, 1]] } } });
+    // 뺀 수는 같아도 다른 자리가 막히면 다시 계산하라고 한다
+    const 셋 = 입력({ 자리후보: [[5, 1], [6, 1], [7, 1]] });
+    const 답셋 = (막힌: number) => ({ 곳, 답: [5, 6, 7].map((x) => ({ 자리: [x, 1], 됨: x !== 막힌, 미리보기: '탑', 때: 'ㄱ' })) });
+    writeFileSync(심기파일(자료, 곳), JSON.stringify(답셋(6)));
+    const 셋줄 = 계산줄('가', 셋);
+    writeFileSync(심기파일(자료, 곳), JSON.stringify(답셋(7)));
+    expect(막기(계획, [곳줄(), 계획줄, 셋줄], 자료, await 기록들())).toMatchObject({ 막음: expect.stringContaining('게임에 물은 심기 답이 바뀌었다') });
+  });
+
+  it('설치물 종류가 둘이면 자리마다 서로 다른 미리보기 둘로 물어야 열리고, 맵 훑기도 심기 답도 없는 곳(2D · 미리보기 없는 게임)은 안 막는다', async () => {
+    const 두종류 = 입력({ 설치물종류: [{ 이름: '탑', 레벨: [{ 값: 0, 사거리: 3, 공격력: 5, 간격: 2 }] }, { 이름: '큰탑', 레벨: [{ 값: 0, 사거리: 3, 공격력: 5, 간격: 2 }] }] });
+    expect(막기(계획, [곳줄(), 계획줄, 계산줄('가', 두종류)], 자료, await 기록들())).toMatchObject({ 막음: expect.stringContaining('게임에 안 물었다') });
+    writeFileSync(심기파일(자료, 곳), JSON.stringify({ 곳, 답: ['탑', '큰탑'].map((미리보기) => ({ 자리: [5, 1], 됨: true, 미리보기, 때: 'ㄱ' })) }));
+    expect(막기(계획, [곳줄(), 계획줄, 계산줄('가', 두종류)], 자료, await 기록들())).toMatchObject({ 따라갈: expect.anything() });
+    rmSync(심기파일(자료, 곳));
+    expect(막기(계획, [곳줄(), 계획줄, 계산줄('가', 입력())], 자료, await 기록들())).toMatchObject({ 따라갈: expect.anything() });
   });
 
   it('끝 웨이브 · 보스까지 넣어야 한다 — 보스가 없으면 STAGE 끝웨이브 수만큼', () => {
