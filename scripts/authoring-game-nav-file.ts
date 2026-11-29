@@ -9,7 +9,8 @@ type 점 = readonly [number, number];
 export type 막음모양 = { 중심: 점; 반: 점; 각: number } | { 중심: 점; 반지름: number };
 /** 자료 폴더에 남기는 맵 훑기 — 열림 · 막힘은 칸 번호(i, j · 칸크기 단위), 끊김이면 다 못 물은 것(나머지는 모름으로 둔다) */
 /** 풀림 — 묻는 동안 멈춤이 풀렸거나 캐릭터가 옮겨진 때(몇 번째 물음 · 초 · 그때 캐릭터 자리 x,y,z · 멈춤이 그대로였나) */
-export interface 맵훑기 { 곳: string; 칸크기: number; 열림: Array<[number, number]>; 막힘: Array<[number, number]>; 끊김: boolean; 못심음: 막음모양[]; 캐릭터: string; 때: string; 풀림?: Array<{ 물은수: number; 초: number; 자리: readonly number[]; 멈춤: boolean }> }
+/** 처음때 — 처음부터 묻기 시작한 때(이어 묻기는 물려받는다). 심기 지도가 이보다 앞서 만들어졌으면 처음부터 다시 훑은 맵이라 그 답을 잇지 않는다. 옛 파일은 없다(때로 본다) */
+export interface 맵훑기 { 곳: string; 칸크기: number; 열림: Array<[number, number]>; 막힘: Array<[number, number]>; 끊김: boolean; 못심음: 막음모양[]; 캐릭터: string; 때: string; 처음때?: string; 풀림?: Array<{ 물은수: number; 초: number; 자리: readonly number[]; 멈춤: boolean }> }
 
 /** 곳 열쇠를 파일 이름으로 — 바꾼 글자가 겹쳐도(stage:1 · stage 1) 다른 파일이 되게 열쇠 해시를 붙인다 */
 export const 훑기파일 = (자료: string, 곳: string): string => join(자료, 'game-nav', `${곳.replace(/[^\p{L}\p{N}_-]+/gu, '_')}-${createHash('sha256').update(곳).digest('hex').slice(0, 8)}.json`);
@@ -49,6 +50,29 @@ export function 심기지도답(지도: 심기지도, p: 점): boolean | null {
     if (d <= 지도.간격 * 지도.칸크기 && (가장 === null || d < 가장.d)) 가장 = { d, 됨 };
   }
   return 가장?.됨 ?? null;
+}
+
+/**
+ * 심기 지도에서 물을 칸 — 열린 칸을 간격 × 간격 묶음으로 나눠 묶음마다 묶음 가운데에 가장 가까운 칸 하나(벽 옆 묶음도 둘레 자리를 대신하게). 이미 물은 칸이 든 묶음은 건너뛴다(이어 묻기).
+ * 걸을 수 없는 칸에는 심을 일이 없어 맵 훑기의 열린 칸만 묻는다
+ */
+export function 물을칸고르기(열림: ReadonlyArray<readonly [number, number]>, 간격: number, 이미: ReadonlyArray<readonly [number, number, boolean]> = []): Array<[number, number]> {
+  const 묶음 = (i: number, j: number): string => `${Math.floor(i / 간격)},${Math.floor(j / 간격)}`;
+  const 가운데까지 = (i: number, j: number): number => Math.hypot(i + 0.5 - (Math.floor(i / 간격) + 0.5) * 간격, j + 0.5 - (Math.floor(j / 간격) + 0.5) * 간격);
+  const 이미묶음 = new Set(이미.map(([i, j]) => 묶음(i, j)));
+  const 고름 = new Map<string, [number, number]>();
+  for (const [i, j] of [...열림].sort((a, b) => a[0] - b[0] || a[1] - b[1])) {
+    const k = 묶음(i, j);
+    const 앞 = 고름.get(k);
+    if (!이미묶음.has(k) && (앞 === undefined || 가운데까지(i, j) < 가운데까지(앞[0], 앞[1]))) 고름.set(k, [i, j]);
+  }
+  return [...고름.values()];
+}
+
+/** 심기 지도가 지금 맵 훑기보다 먼저 만들어졌나 — 맵을 처음부터 다시 훑었으면 그 답을 잇지 않는다. 때를 못 읽으면 낡았다고 안 본다 */
+export function 지도낡음(지도: Pick<심기지도, '때'>, 훑음: Pick<맵훑기, '때' | '처음때'>): boolean {
+  const [지, 처음] = [Date.parse(지도.때), Date.parse(훑음.처음때 ?? 훑음.때)];
+  return Number.isFinite(지) && Number.isFinite(처음) && 지 < 처음;
 }
 
 /** 이 게임에서 맵 훑기를 한 곳이 하나라도 있나 — 있으면 NavMeshAgent 로 물을 길이 있는 게임이라 곳마다 훑기 · 심기 지도를 강제한다 */
