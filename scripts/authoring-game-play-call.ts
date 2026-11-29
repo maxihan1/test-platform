@@ -75,7 +75,7 @@ export interface 깃발들 {
 }
 
 /** `--max <초>` · `--shots <초>` · `--freeze` · `--plan <열쇠>` 를 뗀다 — 값이 틀리면 null. 같은 이름을 두 번 주면 마지막 값이다 */
-export function 깃발읽기(인자: readonly string[]): 깃발들 | null {
+export function 깃발읽기(인자: readonly string[], 상한 = 최대초): 깃발들 | null {
   const r: 깃발들 = { 남음: [], 초: 기본초, 멈춤: false, 초준: false };
   for (let i = 0; i < 인자.length; i += 1) {
     const x = 인자[i]!;
@@ -95,15 +95,15 @@ export function 깃발읽기(인자: readonly string[]): 깃발들 | null {
       else return null;
     } else r.남음.push(x);
   }
-  return r.초 > 0 && r.초 <= 최대초 ? r : null;
+  return r.초 > 0 && r.초 <= 상한 ? r : null;
 }
 
-/** 인자를 보고 함수를 찾는다 — 부를 수 없으면 까닭을 찍고 null */
-export async function 부를준비(명령: string, 머리: string, 인자: string[], 트리: string, env: NodeJS.ProcessEnv): Promise<부를것 | null> {
-  const 깃발 = 깃발읽기(인자);
+/** 인자를 보고 함수를 찾는다 — 부를 수 없으면 까닭을 찍고 null. 상한은 판 하나 한도(초) — 10판 확인은 셸과 떨어진 일꾼이 돌아 더 받는다 */
+export async function 부를준비(명령: string, 머리: string, 인자: string[], 트리: string, env: NodeJS.ProcessEnv, 상한 = 최대초): Promise<부를것 | null> {
+  const 깃발 = 깃발읽기(인자, 상한);
   const [폴더, 파일, 이름, 인자글, ...남음] = 깃발?.남음 ?? [];
   if (깃발 === null || 폴더 === undefined || 파일 === undefined || 이름 === undefined || 남음.length > 0 || !/^[\p{L}\p{N}_$]+$/u.test(이름)) {
-    console.error(`쓰는 법: npx tsx scripts/${명령}.ts <테스트 폴더> <도우미 파일 이름> <함수> ['<인자 JSON 배열>'] [--max <초 — ${최대초}까지>] [--shots <초 — ${최대화면초}까지 · 0 은 끔>] [--freeze — 학습 세션은 안 줘도 시간 한도로 끝나거나 --plan 으로 부른 판이면 멈춘 채 돌려준다] [--plan <계획 줄 열쇠>]`);
+    console.error(`쓰는 법: npx tsx scripts/${명령}.ts <테스트 폴더> <도우미 파일 이름> <함수> ['<인자 JSON 배열>'] [--max <초 — ${상한}까지>] [--shots <초 — ${최대화면초}까지 · 0 은 끔>] [--freeze — 학습 세션은 안 줘도 시간 한도로 끝나거나 --plan 으로 부른 판이면 멈춘 채 돌려준다] [--plan <계획 줄 열쇠>]`);
     return null;
   }
   const { 초 } = 깃발;
