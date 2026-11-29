@@ -106,7 +106,9 @@ describe('펼쳐읽기 · 묶음 칸', () => {
       get: async (_주소: string, 칸: string) => (읽음.push(칸), 값[칸]),
     } as unknown as Game;
     const 펼침 = await 펼쳐읽기(출현기, '/MonsterPath/MonsterSpawner', 'MonsterSpawner', 웨이브표);
-    expect(펼침.값).toMatchObject(Object.fromEntries(Object.entries(값).filter(([k]) => k !== 'MonsterSpawner.WaveDatas.Length')));
+    const 길이키 = ['MonsterSpawner.WaveDatas.Length', 'MonsterSpawner.WaveDatas[0].Spawns.Count'];
+    expect(펼침.값).toMatchObject(Object.fromEntries(Object.entries(값).filter(([k]) => !길이키.includes(k))));
+    expect(Object.keys(펼침.값).filter((k) => 길이키.includes(k))).toEqual([]);
     expect(펼침.목록칸).toEqual([]);
     expect(읽음.some((x) => x.startsWith('MonsterSpawner.Table'))).toBe(false);
     expect(펼침.글.join('\n')).toContain('WaveDatas[0].Spawns[0].Count=15');

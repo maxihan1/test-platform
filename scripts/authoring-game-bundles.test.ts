@@ -128,23 +128,22 @@ describe('목록읽기', () => {
     [`S.Waves[${i}]`]: `W${i} (Ns.WaveData)`,
     [`S.Waves[${i}].Delay`]: i * 2,
     [`S.Waves[${i}].IsVote`]: 0,
-    [`S.Waves[${i}].Spawns.Count`]: 1,
     [`S.Waves[${i}].Spawns[0]`]: `W${i}S0 (Ns.SpawnData)`,
     [`S.Waves[${i}].Spawns[0].Count`]: 마리,
     [`S.Waves[${i}].Spawns[0].Interval`]: 1,
   });
 
   it('길이를 읽고 원소마다 [i] 로 내려가 참조 원소는 그 묶음 칸까지, 묶음 안 목록도 한 단계 더 읽는다 — 16122 웨이브 · 스폰 데이터', async () => {
-    const g = 게임({ 'S.Waves.Length': 2, ...웨이브(0, 15), ...웨이브(1, 20) });
+    const g = 게임({ 'S.Waves.Length': 2, ...웨이브(0, 15), ...웨이브(1, 20), 'S.Waves[0].Spawns.Count': 1, 'S.Waves[1].Spawns.Count': 1 });
     const r = await 목록읽기(g.game, '/S', 'S.Waves', 웨이브표);
-    expect(Object.fromEntries(r.값)).toEqual({ 'S.Waves.Length': 2, ...웨이브(0, 15), ...웨이브(1, 20) });
+    expect(Object.fromEntries(r.값)).toEqual({ ...웨이브(0, 15), ...웨이브(1, 20) });
     expect(r.목록칸).toEqual([]);
     expect(g.부름).not.toContain('S.Waves[0].Boss');
   });
 
   it('숫자 · 글자 원소는 그대로 남긴다', async () => {
     const g = 게임({ 'A.Levels.Count': 3, 'A.Levels[0]': 10, 'A.Levels[1]': 20, 'A.Levels[2]': 30 });
-    expect(Object.fromEntries((await 목록읽기(g.game, '/a', 'A.Levels', new Map())).값)).toEqual({ 'A.Levels.Count': 3, 'A.Levels[0]': 10, 'A.Levels[1]': 20, 'A.Levels[2]': 30 });
+    expect(Object.fromEntries((await 목록읽기(g.game, '/a', 'A.Levels', new Map())).값)).toEqual({ 'A.Levels[0]': 10, 'A.Levels[1]': 20, 'A.Levels[2]': 30 });
   });
 
   it('옛 SDK 가 [i] 를 거절하면 원소를 더 묻지 않고 이름과 이유만 남긴다', async () => {
@@ -152,7 +151,23 @@ describe('목록읽기', () => {
     const r = await 목록읽기(g.game, '/S', 'S.Waves', 웨이브표);
     expect(r.목록칸).toEqual(['S.Waves — 원소 [i] 를 못 읽음(옛 SDK 일 수 있다): 칸이 없습니다']);
     expect(g.부름.filter((x) => x.includes('['))).toEqual(['S.Waves[0]']);
-    expect(Object.fromEntries(r.값)).toEqual({ 'S.Waves.Length': 7 });
+    expect(Object.fromEntries(r.값)).toEqual({});
+  });
+
+  it('[0] 이 옛 SDK 글이 아닌 오류면 그 원소만 못읽음에 두고 다음 원소를 읽는다', async () => {
+    const g = 게임({ 'A.L.Count': 2, 'A.L[1]': 7 }, (칸) => (칸 === 'A.L[0]' ? 'NullReferenceException' : null));
+    const r = await 목록읽기(g.game, '/a', 'A.L', new Map());
+    expect(r.못읽음).toEqual(['A.L[0]']);
+    expect(Object.fromEntries(r.값)).toEqual({ 'A.L[1]': 7 });
+    expect(r.목록칸).toEqual([]);
+  });
+
+  it('읽기 상한은 목록 안만 센다 — 목록이 상한을 다 써도 뒤 묶음 칸은 읽힌다', async () => {
+    const 표2 = 종류표만들기(`Holder Big:vector Hp:int\nBig ${Array.from({ length: 50 }, (_, i) => `F${i}:int`).join(' ')}\n`);
+    const g = 게임({ 'A.H.Big.Count': 목록원소상한, 'A.H.Hp': 99, ...Object.fromEntries(Array.from({ length: 목록원소상한 }, (_, i) => [`A.H.Big[${i}]`, `B${i} (Ns.Big)`])) });
+    const r = await 묶음읽기(g.game, '/a', 'A.H', 'Holder', 표2);
+    expect(r.값.get('A.H.Hp')).toBe(99);
+    expect(r.목록칸.some((x) => x.startsWith('A.H.Big — 읽기'))).toBe(true);
   });
 
   it('원소 수 상한 · 읽기 수 상한을 넘으면 몇 개 중 몇 개만 읽었는지 남긴다', async () => {

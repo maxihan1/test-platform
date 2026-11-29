@@ -66,6 +66,7 @@ export function 펼친글(주소: string, 이름: string, 들: readonly 펼친�
     const 값: string[] = [];
     const 묶음: string[] = [];
     const 목록: string[] = [];
+    const 목록값: string[] = [];
     const 빈: string[] = [];
     for (const f of 볼칸들(c)) {
       const 이름표 = `${f.name}${f.static === true ? '(static)' : ''}`;
@@ -76,8 +77,8 @@ export function 펼친글(주소: string, 이름: string, 들: readonly 펼친�
       } else if (f.value === null) 빈.push(f.name);
       else if (목록꼴.test(f.type)) {
         목록.push(이름표);
-        // 원소까지 읽은 값 — `목록[i].칸=값`
-        for (const [열쇠, v] of 읽은) if (열쇠.startsWith(`${c.name}.${f.name}[`) || 열쇠.startsWith(`${c.name}.${f.name}.`)) 값.push(`${열쇠.slice(c.name.length + 1)}=${JSON.stringify(v)}`);
+        // 원소까지 읽은 값 — `목록[i].칸=값`. 길어도 다른 값 줄이 잘리지 않게 따로 한 줄
+        for (const [열쇠, v] of 읽은) if (열쇠.startsWith(`${c.name}.${f.name}[`)) 목록값.push(`${열쇠.slice(c.name.length + 1)}=${JSON.stringify(v)}`);
       }
       else if (f.value === undefined) continue;
       else if (typeof f.value !== 'string' || f.type === 'String') 값.push(`${이름표}=${JSON.stringify(f.value)}`);
@@ -93,12 +94,13 @@ export function 펼친글(주소: string, 이름: string, 들: readonly 펼친�
       }
     }
     const 함수 = [...new Set(c.methods.filter((m) => !물려준.has(m.name) && !틀이름.test(m.name)).map((m) => `${m.name}(${m.args.join(', ')})`))];
-    if (값.length + 묶음.length + 목록.length + 빈.length + 함수.length === 0) continue;
+    if (값.length + 묶음.length + 목록.length + 목록값.length + 빈.length + 함수.length === 0) continue;
     줄.push(
       `■ ${c.name}${c.수 === undefined || c.수 < 2 ? '' : ` ×${c.수} — 첫째만 읽힌다`}`,
       ...(값.length === 0 ? [] : [`  값 ${값.join(' · ')}`]),
       ...(묶음.length === 0 ? [] : [`  묶음 ${묶음.join(' · ')}`]),
       ...(목록.length === 0 ? [] : [`  목록 ${목록.join(' · ')}`]),
+      ...(목록값.length === 0 ? [] : [`  목록 값 ${목록값.join(' · ')}`]),
       ...(빈.length === 0 ? [] : [`  비어 있음 ${빈.join(' · ')}`]),
       ...(함수.length === 0 ? [] : [`  함수 ${함수.slice(0, 함수상한).join(' · ')}${함수.length > 함수상한 ? ` 외 ${함수.length - 함수상한}개` : ''}`]),
     );
