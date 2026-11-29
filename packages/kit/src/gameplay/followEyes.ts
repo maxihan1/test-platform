@@ -34,9 +34,9 @@ export const 판읽힘 = (x: 판상태): boolean => x.판안 !== false && Number
 export const 판나감초 = 10;
 export class 판나감 extends Error {}
 
-/** 나간 판의 끝 — 직전에 판 안으로 읽힌 상태가 마지막 웨이브까지 갔고 적이 안 남았고 지킬것이 남았으면 이김, 지킬것이 0 이하면 짐, 웨이브 중간에 나갔으면 모른다(이김이 아니다) */
+/** 나간 판의 끝 — 직전에 판 안으로 읽힌 상태가 마지막 웨이브까지 갔고 웨이브중이 아니고(남은 적이 0 이어도 웨이브중이면 아직 나올 적이 있다) 지킬것이 남았으면 이김, 지킬것이 0 이하면 짐, 웨이브 중간에 나갔으면 모른다(이김이 아니다) */
 export const 나간끝 = (직전: 판상태, 웨이브수: number): '이김' | '짐' | undefined =>
-  직전.지킬것 <= 0 ? '짐' : 직전.웨이브 >= 웨이브수 && (직전.남은적 === 0 || !직전.웨이브중) ? '이김' : undefined;
+  직전.지킬것 <= 0 ? '짐' : 직전.웨이브 >= 웨이브수 && !직전.웨이브중 ? '이김' : undefined;
 
 const 오류글 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
@@ -76,7 +76,10 @@ export function 나감손(받은: 손, 처음: 판상태, 웨이브수: number, 
   const 나갔나 = async (e: unknown): Promise<boolean> => {
     if (e instanceof 판나감) return true;
     const r = await 한번();
-    return typeof r === 'string' && (await 기다림(`${r} · 손동작이 던짐: ${오류글(e)}`)) === null;
+    if (typeof r !== 'string') return false;
+    const s = await 기다림(`${r} · 손동작이 던짐: ${오류글(e)}`);
+    if (s !== null) 직전 = s;
+    return s === null;
   };
   return { 손: { ...받은, 상태 }, 판돌기: (일) => 일().catch(async (e: unknown) => { if (!(await 나갔나(e))) throw e; }) };
 }

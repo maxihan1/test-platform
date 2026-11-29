@@ -1,9 +1,10 @@
 // 판 나감 — 판에 들어간 뒤 상태가 판 밖(판안 false · 값 못 읽음 · 상태() 가 던짐)으로 이어지면 기다리지 않고 끝내고, 직전 상태로 이김 · 짐을 가른다
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { type 판상태, 따라가기 } from './follow.js';
 import { 새기록 } from './followEntry.js';
 import { 가짜판, 기본, 모델로, 사이, 중 } from './followFake.js';
+import { 순서대로 } from './play.js';
 
 const m = 모델로(기본());
 const 갈 = { 모델: m, 정책: m.정책들[0]!, 버금: [] };
@@ -66,6 +67,29 @@ describe('판 나감', () => {
     const 안 = 시간판(() => 중(1), { 놓기 });
     await expect(따라가기(안.손, 갈, 안.기록, 안.덧)).rejects.toThrow('놓기 실패');
     expect(안.기록.나감).toBeUndefined();
+  });
+
+  it('마지막 웨이브에서 남은 적이 0 이어도 웨이브중이면 이김으로 안 친다', async () => {
+    const 판 = 시간판((초) => (초 < 20 ? 중(2, { 남은적: 0 }) : 메뉴));
+    expect(await 따라가기(판.손, 갈, 판.기록, 판.덧)).toMatchObject({ 이김: false });
+    expect(판.기록.나감!.끝).toBeUndefined();
+  });
+
+  it('케이스의 순서대로는 끝을 모른 채 나간 판을 나간 이유로 실패시킨다', async () => {
+    vi.useFakeTimers();
+    try {
+      const 판 = 가짜판([중(1)]);
+      let 부름 = 0;
+      판.손.상태 = async () => {
+        if ((부름 += 1) > 3) throw new Error('켜진 오브젝트 중에 /Player(Clone) 이 없습니다');
+        return 중(1);
+      };
+      const 결과 = 순서대로(판.손, { 입력: 기본(), 정책: 기본().정책 as unknown[] }).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(await 결과).toMatchObject({ message: expect.stringContaining('판을 나갔는데 끝을 모른다(상태() 가 던짐: 켜진 오브젝트 중에 /Player(Clone)') });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('나간 판은 다음 부르기가 이어 붙이지 않는다', () => {
