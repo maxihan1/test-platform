@@ -73,32 +73,36 @@ export async function 심기묻기(game: Pick<Game, 'call' | 'findAll'>, 선택�
 export const 답합치기 = (앞: readonly 심기답[], 새: readonly 심기답[]): 심기답[] => [...앞.filter((a) => !새.some((b) => 자리열쇠(a.자리) === 자리열쇠(b.자리) && a.미리보기 === b.미리보기)), ...새];
 
 /**
- * 심기 지도에서 물을 칸 — 열린 칸을 간격 × 간격 묶음으로 나눠 묶음마다 가장 앞 칸 하나. 이미 물은 칸이 든 묶음은 건너뛴다(이어 묻기).
+ * 심기 지도에서 물을 칸 — 열린 칸을 간격 × 간격 묶음으로 나눠 묶음마다 묶음 가운데에 가장 가까운 칸 하나(벽 옆 묶음도 둘레 자리를 대신하게). 이미 물은 칸이 든 묶음은 건너뛴다(이어 묻기).
  * 걸을 수 없는 칸에는 심을 일이 없어 맵 훑기의 열린 칸만 묻는다
  */
 export function 물을칸고르기(열림: ReadonlyArray<readonly [number, number]>, 간격: number, 이미: ReadonlyArray<readonly [number, number, boolean]> = []): Array<[number, number]> {
   const 묶음 = (i: number, j: number): string => `${Math.floor(i / 간격)},${Math.floor(j / 간격)}`;
-  const 본 = new Set(이미.map(([i, j]) => 묶음(i, j)));
-  const 고름: Array<[number, number]> = [];
+  const 가운데까지 = (i: number, j: number): number => Math.hypot(i + 0.5 - (Math.floor(i / 간격) + 0.5) * 간격, j + 0.5 - (Math.floor(j / 간격) + 0.5) * 간격);
+  const 이미묶음 = new Set(이미.map(([i, j]) => 묶음(i, j)));
+  const 고름 = new Map<string, [number, number]>();
   for (const [i, j] of [...열림].sort((a, b) => a[0] - b[0] || a[1] - b[1])) {
-    if (본.has(묶음(i, j))) continue;
-    본.add(묶음(i, j));
-    고름.push([i, j]);
+    const k = 묶음(i, j);
+    const 앞 = 고름.get(k);
+    if (!이미묶음.has(k) && (앞 === undefined || 가운데까지(i, j) < 가운데까지(앞[0], 앞[1]))) 고름.set(k, [i, j]);
   }
-  return 고름;
+  return [...고름.values()];
 }
 
 const 쓰는법 = "쓰는 법: npx tsx scripts/authoring-game-plant-ask.ts <자료 폴더> <계산 입력 파일> <미리보기 선택자> <컴포넌트.칸>[,<컴포넌트.칸>…] — 자리후보마다\n         npx tsx scripts/authoring-game-plant-ask.ts <자료 폴더> --맵 <곳 열쇠> <미리보기 선택자> <컴포넌트.칸>[,…] [--간격 <칸 수>] — 맵 훑기의 열린 칸으로 심기 지도\n         그 맵에서 웨이브 전에 심기 준비로 미리보기를 띄운 뒤, 잡은 PC · 폰에서 부른다";
 
 /**
- * 심기 지도 — 맵 훑기의 열린 칸을 간격마다 하나씩 물어 칸 답을 쌓는다. 같은 칸크기 · 간격의 지도가 있으면 안 물은 묶음부터 잇는다.
+ * 심기 지도 — 맵 훑기의 열린 칸을 간격마다 하나씩 물어 칸 답을 쌓는다. 끊긴 지도가 같은 칸크기 · 간격 · 미리보기 · 판정 칸이면 안 물은 묶음부터 잇고,
+ * 다 만든 지도이거나 조건이 다르면 처음부터 새로 묻는다(빌드 · 맵이 바뀌었을 때 다시 만들 수 있게 · 다른 미리보기 답을 한 지도에 섞지 않게).
  * 한도에 닿거나 중간에 틀려도 그때까지 답은 남기고 끊김으로 둔다(판 여는 검사가 끊긴 지도로는 판을 안 연다)
  */
 export async function 지도묻기(game: Pick<Game, 'call' | 'findAll'>, 자료: string, 곳: string, 선택자: string, 칸: string, 간격: number, 한도ms = 지도한도ms, 쉼?: (ms: number) => Promise<void>): Promise<{ 지도: 심기지도 | null; 물음: number; 틀림?: string }> {
   const 훑음 = 훑기읽기(자료, 곳);
   if (훑음 === null) return { 지도: null, 물음: 0, 틀림: `${곳} 의 맵 훑기가 없다 — 먼저 \`npx tsx scripts/authoring-game-nav.ts\` 로 훑는다(걸을 수 있는 칸에만 묻는다)` };
   const 앞 = 심기지도읽기(자료, 곳);
-  const 이어 = 앞 !== null && 앞.칸크기 === 훑음.칸크기 && 앞.간격 === 간격 ? 앞 : null;
+  const 미리 = (await game.findAll(선택자).catch(() => [])).find((o) => o.active !== false);
+  const 이름 = 미리?.path.split('/').pop();
+  const 이어 = 앞 !== null && 앞.끊김 && 앞.칸크기 === 훑음.칸크기 && 앞.간격 === 간격 && 앞.미리보기 === 이름 && 앞.판정 === 칸 ? 앞 : null;
   const 칸들 = 물을칸고르기(훑음.열림, 간격, 이어?.칸들 ?? []);
   const 시작 = Date.now();
   const r = await 심기묻기(game, 선택자, 칸, 칸들.map(([i, j]) => [(i + 0.5) * 훑음.칸크기, (j + 0.5) * 훑음.칸크기] as const), 쉼, () => Date.now() - 시작 > 한도ms);
@@ -109,6 +113,7 @@ export async function 지도묻기(game: Pick<Game, 'call' | 'findAll'>, 자료:
     칸크기: 훑음.칸크기,
     간격,
     미리보기: r.답[0]?.미리보기 ?? 이어!.미리보기,
+    판정: 칸,
     칸들: [...(이어?.칸들 ?? []), ...새],
     끊김: 새.length < 칸들.length,
     때: new Date().toISOString(),
@@ -126,11 +131,18 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   let 지도 = false;
   for (let k = 0; k < 인자.length; k += 1) {
     if (인자[k] === '--맵' && 인자[k + 1] !== undefined) [지도, 곳] = [true, 인자[++k]!];
-    else if (인자[k] === '--간격' && Number.isInteger(Number(인자[k + 1])) && Number(인자[k + 1]) > 0) 간격 = Number(인자[++k]);
+    else if (인자[k] === '--간격') {
+      const n = Number(인자[++k]);
+      if (!Number.isInteger(n) || n <= 0) {
+        console.error(`[심기 묻기] --간격 은 1 이상 정수다(받은 값 ${String(인자[k])})`);
+        return 2;
+      }
+      간격 = n;
+    }
     else 남음.push(인자[k]!);
   }
   const [자료, 파일, 선택자, 칸] = 지도 ? [남음[0], undefined, 남음[1], 남음[2]] : 남음;
-  if (자료 === undefined || 선택자 === undefined || 칸 === undefined || 남음.length !== (지도 ? 3 : 4) || (!지도 && 파일 === undefined)) {
+  if (자료 === undefined || 선택자 === undefined || 칸 === undefined || 남음.length !== (지도 ? 3 : 4) || (!지도 && 파일 === undefined) || (!지도 && 인자.includes('--간격'))) {
     console.error(`[심기 묻기] 인자가 틀렸다\n${쓰는법}`);
     return 2;
   }

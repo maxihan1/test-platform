@@ -109,7 +109,12 @@ export function 못심는곳빼기(자료: string, m: 모델): { 모델: 모델;
   const 지도 = 심기지도읽기(자료, m.곳);
   const 못 = 훑음?.못심음 ?? [];
   const 답 = 심기답들(자료, m.곳);
-  const 남은 = m.자리후보.filter((p) => !못.some((s) => 막음안(s, p)) && (지도 === null || 심기지도답(지도, p) !== false) && !답.some((a) => !a.됨 && 자리열쇠(a.자리) === 자리열쇠(p)));
+  // 그 자리에 바로 물은 답이 있으면 그것을 믿는다 — 심기 지도는 칸 가운데만 물은 거친 지도다
+  const 남은 = m.자리후보.filter((p) => {
+    if (못.some((s) => 막음안(s, p))) return false;
+    const 바로 = 답.filter((a) => 자리열쇠(a.자리) === 자리열쇠(p));
+    return 바로.length > 0 ? 바로.every((a) => a.됨) : 지도 === null || 심기지도답(지도, p) !== false;
+  });
   const 종류수 = Object.keys(m.설치물종류).length;
   const 안물음 = 훑음 === null && 답.length === 0 ? [] : 남은.filter((p) => new Set(답.filter((a) => 자리열쇠(a.자리) === 자리열쇠(p)).map((a) => a.미리보기)).size < 종류수);
   const 지도없음 = m.자리후보.length > 0 && (지도 === null || 지도.끊김) && (훑음 !== null || 훑은곳있나(자료));

@@ -91,12 +91,15 @@ describe('심기 지도 — 맵 훑기의 열린 칸을 게임에 묻는다', ()
   it('열린 칸을 간격 × 간격 묶음마다 하나씩 고르고, 이미 물은 칸이 든 묶음은 건너뛴다', () => {
     expect(물을칸고르기([[0, 1], [0, 0], [1, 0], [2, 2], [3, 3], [5, 0]], 2, [[2, 3, true]])).toEqual([[0, 0], [5, 0]]);
     expect(물을칸고르기([[0, 0], [1, 1]], 1)).toEqual([[0, 0], [1, 1]]);
+    expect(물을칸고르기([[0, 0], [1, 1], [2, 0]], 3)).toEqual([[1, 1]]);
   });
 
   it('칸 가운데로 미리보기를 옮겨 묻고 지도로 남기며, 끊긴 지도는 안 물은 묶음부터 잇는다 · 맵 훑기가 없으면 안 묻는다', async () => {
-    expect(await 지도묻기(가짜게임().game, mkdtempSync(join(tmpdir(), 'plant-map-')), 곳, '//*', 'PlantPreview.IsPositionFree', 2, 60_000, 안쉼)).toMatchObject({ 지도: null, 틀림: expect.stringContaining('맵 훑기가 없다') });
+    const 빈 = mkdtempSync(join(tmpdir(), 'plant-map-'));
+    지울곳.push(빈);
+    expect(await 지도묻기(가짜게임().game, 빈, 곳, '//*', 'PlantPreview.IsPositionFree', 2, 60_000, 안쉼)).toMatchObject({ 지도: null, 틀림: expect.stringContaining('맵 훑기가 없다') });
     const 자료 = 자료만들기([[0, 0], [0, 1], [2, 0], [6, 0]]);
-    const 앞: 심기지도 = { 곳, 칸크기: 1, 간격: 2, 미리보기: 'Sniper_Level_1_Preview(Clone)', 칸들: [[0, 0, true]], 끊김: true, 때: 'ㄱ' };
+    const 앞: 심기지도 = { 곳, 칸크기: 1, 간격: 2, 미리보기: 'Sniper_Level_1_Preview(Clone)', 판정: 'PlantPreview.IsPositionFree', 칸들: [[0, 0, true]], 끊김: true, 때: 'ㄱ' };
     writeFileSync(심기지도파일(자료, 곳), JSON.stringify(앞));
     expect(await 지도묻기(가짜게임().game, 자료, 곳, '//*', 'PlantPreview.IsPositionFree', 2, -1, 안쉼)).toMatchObject({ 물음: 0, 지도: { 끊김: true, 칸들: [[0, 0, true]] } });
     const { game, 부름 } = 가짜게임();
@@ -104,10 +107,15 @@ describe('심기 지도 — 맵 훑기의 열린 칸을 게임에 묻는다', ()
     expect(r).toMatchObject({ 물음: 2, 지도: { 끊김: false, 칸들: [[0, 0, true], [2, 0, true], [6, 0, false]] } });
     expect(부름.filter((x) => x.startsWith('set Transform.position'))).toEqual(['set Transform.position [2.5,0.5,0.5]', 'set Transform.position [6.5,0.5,0.5]']);
     expect(심기지도읽기(자료, 곳)).toEqual(r.지도);
+    // 다 만든 지도를 다시 부르면 처음부터 새로 묻는다 — 빌드 · 맵이 바뀌었을 수 있다
+    expect(await 지도묻기(가짜게임().game, 자료, 곳, '//*', 'PlantPreview.IsPositionFree', 2, 60_000, 안쉼)).toMatchObject({ 물음: 3 });
+    // 끊긴 지도라도 판정 칸이 다르면 섞지 않고 처음부터 묻는다
+    writeFileSync(심기지도파일(자료, 곳), JSON.stringify({ ...앞, 판정: 'PlantPreview.IsPlantable' }));
+    expect(await 지도묻기(가짜게임().game, 자료, 곳, '//*', 'PlantPreview.IsPositionFree', 2, 60_000, 안쉼)).toMatchObject({ 물음: 3, 지도: { 판정: 'PlantPreview.IsPositionFree' } });
   });
 
   it('자리는 간격 칸 거리 안에서 가장 가까운 물은 칸의 답을 따르고, 그 안에 물은 칸이 없으면 모름이다', () => {
-    const 지도: 심기지도 = { 곳, 칸크기: 1, 간격: 2, 미리보기: 'ㄱ', 칸들: [[5, 1, true], [8, 1, false]], 끊김: false, 때: 'ㄱ' };
+    const 지도: 심기지도 = { 곳, 칸크기: 1, 간격: 2, 미리보기: 'ㄱ', 판정: 'ㄴ', 칸들: [[5, 1, true], [8, 1, false]], 끊김: false, 때: 'ㄱ' };
     expect(심기지도답(지도, [5, 1])).toBe(true);
     expect(심기지도답(지도, [8.4, 1.2])).toBe(false);
     expect(심기지도답(지도, [20, 20])).toBeNull();
