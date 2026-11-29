@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { 막음안, 심기답들, 심기지도답, 심기지도읽기, 자리열쇠, 훑기읽기, 훑은곳있나 } from './authoring-game-nav-file.js';
-import { 곧게펴기, 곳격자, 길내기, 맨쌍글 } from './authoring-game-path.js';
+import { 걷는길이, 곧게펴기, 곳격자, 길내기, 맨쌍글 } from './authoring-game-path.js';
 import { type 걷는거리, type 모델, type 시뮬결과, type 잰손, type 점, type 행동, 느린손배, 돌리기, 빌드머리, 손넣기, 손셈, 순서표, 엔진판, 입력읽기, 기본세계글, 정책글, 세계오류면, 찾기, 표글, 행동초첫값 } from '@platform/kit/gameplay';
 import { type 지도줄, 지금지도 } from './authoring-game-find.js';
 import { 게임자리 } from './authoring-game.js';
@@ -135,9 +135,8 @@ export function 격자걷기(자료: string, m: 모델): { 걷기: 걷는거리;
       const 열쇠 = `${Math.floor(a[0])},${Math.floor(a[1])}>${Math.floor(b[0])},${Math.floor(b[1])}`;
       let d = 표.get(열쇠);
       if (d === undefined) {
-        const r = 길내기(g, a, b);
-        // 길이 없으면 못 간다 — 곧은 거리 × 3 으로 치면 물 건너 섬에도 닿아 그곳 적을 쳤다(2026-11-28 16105 첫 맵). 판에서 걸은 칸은 막힘을 덮으니 실제로 건넌 다리는 열려 있다
-        d = '길이' in r ? r.길이 : Infinity;
+        // 길이 없거나 도착 칸이 막혔으면 못 간다 — 곧은 거리 × 3 으로 치면 물 건너 섬에도 닿아 그곳 적을 쳤다(2026-11-28 16105 첫 맵). 판에서 걸은 칸은 막힘을 덮으니 실제로 건넌 다리 · 서 본 자리는 열려 있다
+        d = 걷는길이(g, a, b);
         표.set(열쇠, d);
       }
       return d;

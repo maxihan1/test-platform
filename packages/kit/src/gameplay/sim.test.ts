@@ -182,6 +182,17 @@ describe('캐릭터 판단 — 정책', () => {
     expect(r.행동기록.filter((x) => x.행동 === '이동').map((x) => x.자리)).toEqual([[8.5, 0.3]]);
   });
 
+  it('지킬것 둘레 1.5 가 막혀 있으면 더 멀리 · 옆으로 돌려 걸어서 갈 수 있는 첫 점에 선다 — 16119 첫 맵은 세계수 막힌 범위가 1.5 보다 넓어 막힌 점으로 갔다', () => {
+    const m = 모델로(기본({ 설치물종류: [{ 이름: '탑', 레벨: [{ 값: 99, 사거리: 3, 공격력: 5, 간격: 2 }] }], 정책: [{ 조건: [], 행동: { 무엇: '이동', 대상: '지킬것' } }] }));
+    const 이동자리 = (걷기: (a: readonly [number, number], b: readonly [number, number]) => number) => 돌리기(m, m.정책들[0]!, 걷기).행동기록.filter((x) => x.행동 === '이동').map((x) => x.자리);
+    const 곧게 = (a: readonly [number, number], b: readonly [number, number]): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const 둘레막힘 = (a: readonly [number, number], b: readonly [number, number]): number => (Math.hypot(b[0] - 10, b[1]) < 2.2 ? Infinity : 곧게(a, b));
+    expect(이동자리(둘레막힘)).toEqual([[7.5, 0.5]]);
+    const 위쪽막힘 = (a: readonly [number, number], b: readonly [number, number]): number => (b[1] > 0 ? Infinity : 곧게(a, b));
+    expect(이동자리(위쪽막힘)).toEqual([[8.6, -0.5]]);
+    expect(이동자리(() => Infinity)).toEqual([]);
+  });
+
   it('가장 좋은 자리후보가 걸어서 못 가는 곳이면 그다음 자리에 놓는다 — 규칙 하나가 통째로 막히지 않게', () => {
     const m = 모델로(기본({ 자리후보: [[5, -1], [2, 1]], 캐릭터: { 자리: [2, 2], 걷기속도: 1 } }));
     const 섬 = (a: readonly [number, number], b: readonly [number, number]): number => (b[1] < 0 ? Infinity : Math.hypot(a[0] - b[0], a[1] - b[1]));
