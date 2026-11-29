@@ -14,7 +14,7 @@ import { 물음트리, 오늘글 } from './authoring-game-tree.js';
 import { type 배울것, 배울것고르기, 배울것없나, 쪽지글, 쪽지열쇠 } from './authoring-learn-map.js';
 import { 판기록들 } from './authoring-learn-check.js';
 import { 인수인계 } from './authoring-learn-handoff.js';
-import { 끝조건남은것, 빠진필드수, 정리시간, 정리할줄 } from './authoring-learn-left.js';
+import { 끝조건남은것, 지도빠짐수, 정리시간, 정리할줄 } from './authoring-learn-left.js';
 import { type 세션거리, type 학습결과, type 학습손, 못뜬것은끊김, 이음글 } from './authoring-learn-tail.js';
 import { 끝낼상태 } from './authoring-progress.js';
 import { 계정섞였나 } from './authoring-reverse.js';
@@ -186,7 +186,7 @@ async function 배우고(o: 학습손): Promise<학습결과> {
   // 시험에서 틀려 내려간 줄은 틀린 줄로 따로 준다
   const 정리 = (b: 배울것): string[] => 정리할줄(o.자료).filter((k) => !b.궁금.includes(k));
   const 배우기 = (b: 배울것, 틀림?: true, 이음?: string): Promise<세션끝> =>
-    배우는중에(o.자료, () => 한세션((남은분) => ({ 배울것: b, 남은분, ...(빌드 === undefined ? {} : { 빌드 }), 놓음: !o.쥐었나(), 못올림, 부분, 차례: 상태.세션 + 1, ...(상태.단계 === undefined ? {} : { 단계: 상태.단계 }), ...(틀림 === undefined ? 트리() : { 틀림 }), ...인수(), ...쪽지(), ...멈춤(), 정리: 정리(b), 필드: 빠진필드수(o.자료) }), 틀림 === undefined ? 배움남은 : () => 정리시간(시험_ms, 정리(b).length + 빠진필드수(o.자료)), 이음), 지금());
+    배우는중에(o.자료, () => 한세션((남은분) => ({ 배울것: b, 남은분, ...(빌드 === undefined ? {} : { 빌드 }), 놓음: !o.쥐었나(), 못올림, 부분, 차례: 상태.세션 + 1, ...(상태.단계 === undefined ? {} : { 단계: 상태.단계 }), ...(틀림 === undefined ? 트리() : { 틀림 }), ...인수(), ...쪽지(), ...멈춤(), 정리: 정리(b), 필드: 지도빠짐수(o.자료) }), 틀림 === undefined ? 배움남은 : () => 정리시간(시험_ms, 정리(b).length + 지도빠짐수(o.자료)), 이음), 지금());
   /** 계획으로 해 본 수 — 이어 돌린 세션이 해 본 것이 있나 본다 */
   const 해본수 = (): number => 판기록들(o.자료).filter((r) => r.값기록 !== undefined).length;
   const 끝내며 = (끝: 띄운결과): 학습결과 => ({ 끝: { ...끝, 돌린것: 못뜬것은끊김(끝.돌린것, 앞낸것) }, 앞낸것 });
@@ -208,7 +208,7 @@ async function 배우고(o: 학습손): Promise<학습결과> {
       return false;
     };
     for (let b: 배울것 | null = 처음; b !== null && 상태.시험 === undefined && (!부분 || (상태.세션 < 1 && !배울것없나(b) && 배움남은() >= 최소_ms)); b = 볼것()) {
-      const [앞판, 앞정리] = [해본수(), 정리할줄(o.자료).length + 빠진필드수(o.자료)];
+      const [앞판, 앞정리] = [해본수(), 정리할줄(o.자료).length + 지도빠짐수(o.자료)];
       const r = await 배우기(b, undefined, 이음);
       if ('끝' in r) return 끝내며(r.끝);
       if ('못잡음' in r) {
@@ -234,7 +234,7 @@ async function 배우고(o: 학습손): Promise<학습결과> {
       }
       // ※ 알림은 「다음 AI 로 바뀐다」고 약속했다 — 꽉 찬 대화를 다시 열면 첫 줄에서 또 ※ 를 받고 끝나 헛이음으로 그쳤다(2026-11-27 작성 16057). 60% 교대처럼 새 세션이 잇는다
       if (r.알림뒤) continue;
-      헛이음 = 해본수() > 앞판 || 정리할줄(o.자료).length + 빠진필드수(o.자료) < 앞정리 ? 0 : 헛이음 + 1;
+      헛이음 = 해본수() > 앞판 || 정리할줄(o.자료).length + 지도빠짐수(o.자료) < 앞정리 ? 0 : 헛이음 + 1;
       if (헛이음 >= 헛이음상한) {
         if (넘기기(`게임 학습을 그친다 — 스스로 끝낸 세션을 ${헛이음상한}번 이어 돌렸는데 계획으로 해 본 것이 없다(남은 것: ${남은것.join(' · ')})`)) break;
         continue;
@@ -246,7 +246,7 @@ async function 배우고(o: 학습손): Promise<학습결과> {
       const 틀린 = await 시험보기();
       if ('끝' in 틀린) return 끝내며(틀린.끝);
       // 틀린 줄과 남은 정리만 — 나머지 궁금한 것은 다음 작성이 이어 배운다(2026-11-25 · 11-29 사용자)
-      if (틀린.열쇠.length > 0 || 정리할줄(o.자료).length + 빠진필드수(o.자료) > 0) {
+      if (틀린.열쇠.length > 0 || 정리할줄(o.자료).length + 지도빠짐수(o.자료) > 0) {
         const r = await 배우기({ 빈종류: [], 궁금: 틀린.열쇠, 안잰글: [], 안써봄: [], 빌드다름: [], 게임글: [], 번호: [] }, true);
         if ('끝' in r) return 끝내며(r.끝);
       }

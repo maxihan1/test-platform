@@ -10,7 +10,7 @@ import { 목록지문 } from './authoring-game-crawl.js';
 import { 지도읽기 } from './authoring-game-find.js';
 import { 번호달기 } from './authoring-learn-io.js';
 import { 배울것고르기 } from './authoring-learn-map.js';
-import { 가른줄들, 가르기, 안옮긴열쇠, 옮김검사, 옮김읽기, 화면만못옮김, 실행 } from './authoring-learn-prd.js';
+import { 가른줄들, 가르기, 빌드근거, 안받은안옮김, 안옮긴열쇠, 옮김검사, 옮김읽기, 화면만못옮김, 실행 } from './authoring-learn-prd.js';
 import type { 옮긴항목 } from './authoring-prd.js';
 import { 게임쓸것없나, 화면만다덮음 } from './authoring-upload-reverse.js';
 
@@ -70,6 +70,26 @@ describe('가르기', () => {
     ['씨앗을 고정하고 봄', { ...랜덤, marks: ['SEED'] }],
   ])('%s 은 지도에만 둔다', (까닭, learned) => {
     expect(갈래(learned)).toEqual({ 갈래: '지도', 까닭 });
+  });
+
+  it('빌드 데이터 값을 적은 확인 줄은 지도에만 둔다 — 대봄 · 빌드 이름은 안 본다', () => {
+    expect(갈래({ ...확인, text: '돌려받는 고기 = 올림(빌드 PlantTypeData ReturnMeatnum × 체력 비율)' })).toEqual({ 갈래: '지도', 까닭: 빌드근거 });
+    expect(갈래({ ...확인, data: { 고기: -5, 출처: '빌드 데이터' } })).toEqual({ 갈래: '지도', 까닭: 빌드근거 });
+    expect(갈래({ ...확인, text: '빌드 2.1.3 에서 심으면 고기 5 를 쓴다' })).toEqual({ 갈래: '확인' });
+    expect(갈래({ ...확인, text: '빌드 Release 에서 심으면 고기 5 를 쓴다' })).toEqual({ 갈래: '확인' });
+    expect(갈래({ ...확인, text: '연출 값 — 빌드 TypeData 와 같다', data: { 고기: -5, 안옮김: '화면에만 있다' } })).toMatchObject({ 까닭: '안 옮기기로 함 — 화면에만 있다' });
+    expect(갈래({ ...확인, data: { 고기: -5, 대봄: { 값: { 주소: '빌드 Meat' }, 기대: [{ 값: 5 }] } } })).toEqual({ 갈래: '확인' });
+  });
+
+  it('판 기록이 없다 · 곳이 닫혔다는 안옮김 이유는 안 받는다 — 다른 이유는 그대로 안 옮긴다', () => {
+    const 안옮김 = (이유: string) => 갈래({ ...확인, data: { 고기: -5, 안옮김: 이유 } });
+    expect(안옮김('이 값을 잰 판 기록(앞 세션)이 자료 폴더 game-play 에 없어 대봄으로 다시 읽을 수 없다')).toMatchObject({ 갈래: '지도', 까닭: expect.stringContaining(안받은안옮김) as string });
+    expect(안옮김('펼친 오브젝트 값이라 판 기록(2초 볼값)에 그 칸이 없다')).toMatchObject({ 까닭: expect.stringContaining(안받은안옮김) as string });
+    expect(안옮김('stage:첫 맵 은 시뮬불가로 닫혀 판을 다시 돌지 않는다')).toMatchObject({ 까닭: expect.stringContaining(안받은안옮김) as string });
+    expect(안옮김('판이 시뮬과 안 맞은 계산 줄이다 — stage:첫 맵 은 시뮬불가로 닫혔다')).toEqual({ 갈래: '지도', 까닭: '안 옮기기로 함 — 판이 시뮬과 안 맞은 계산 줄이다 — stage:첫 맵 은 시뮬불가로 닫혔다' });
+    expect(안옮김('판 기록에는 남지만 연출 값이라 따로 읽을 이유가 없다')).toEqual({ 갈래: '지도', 까닭: '안 옮기기로 함 — 판 기록에는 남지만 연출 값이라 따로 읽을 이유가 없다' });
+    expect(안옮김('판 기록이 지워졌다')).toMatchObject({ 까닭: expect.stringContaining(안받은안옮김) as string });
+    expect(안옮김('화면에만 있고 읽을 자리가 없다')).toEqual({ 갈래: '지도', 까닭: '안 옮기기로 함 — 화면에만 있고 읽을 자리가 없다' });
   });
 
   it('대봄이 판 기록 전부에서 맞으면 본 횟수 문턱을 그 판 수로 채운다 — 맞지 않으면 적은 seen 만 본다', () => {
