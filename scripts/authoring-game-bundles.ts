@@ -78,6 +78,8 @@ export interface 묶음읽음 {
 const 새결과 = (): 묶음읽음 => ({ 값: new Map(), 목록칸: [], 못읽음: [], 읽은수: 0, 목록안: 0 });
 const 다읽음 = (r: 묶음읽음): boolean => (r.목록안 ?? 0) > 0 && (r.읽은수 ?? 0) >= 읽기상한;
 const 상한글 = (경로: string): string => `${경로} — 읽기 ${읽기상한}번 상한에 닿아 여기서 멈춤`;
+/** 목록칸에 남는 옛 SDK 거절 표시 — 「목록 원소라 못 펼친다」 안펼침 이유는 이 기록이 있어야 받는다(authoring-game-fields 안펼친데이터) */
+export const 원소거절글 = '원소 [i] 를 못 읽음';
 /** 옛 SDK 가 `[i]` 를 거절하는 글 — control_cli 「<경로> 에 <조각> 칸이 없습니다」 */
 const 옛SDK = /칸이 없/;
 
@@ -133,7 +135,7 @@ async function 목록안읽기(game: Pick<Game, 'get'>, 주소: string, 경로: 
     const r = await 해본다(원소);
     if ('왜' in r) {
       if (i === 0 && 옛SDK.test(r.왜)) {
-        결과.목록칸.push(`${경로} — 원소 [i] 를 못 읽음(옛 SDK 일 수 있다): ${r.왜}`);
+        결과.목록칸.push(`${경로} — ${원소거절글}(옛 SDK 일 수 있다): ${r.왜}`);
         return;
       }
       결과.못읽음.push(원소);

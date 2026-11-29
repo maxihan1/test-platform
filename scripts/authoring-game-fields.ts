@@ -73,13 +73,19 @@ export function 빌드인스턴스(자료: string): Map<string, string[]> {
 }
 
 /** 안펼침 이유 — 어느 줄이든 data.안펼침 { "<타입>" | "<타입>/<인스턴스>" | "<타입>/<앞부분>*": "<이유>" } */
-const 안펼침이유 = (줄들: readonly 줄[]): string[] => 산줄들(줄들).flatMap((x) => Object.entries(객체(객체(x.learned!.data).안펼침)).flatMap(([k, v]) => (받는이유(v) ? [k] : [])));
+/** 「목록 원소라 못 펼친다」 류 — 옛 SDK 가 `[i]` 를 거절하던 때의 이유. 16120 이 빌드 59 에서 적은 이유가 SDK 0.14 빌드(16123)에서도 웨이브를 막았다 */
+const 목록이유 = /(?:목록|배열)\s*원소|\[(?:\d+|i)\]/;
+/** 집합 · 사전 · 큐는 새 SDK 도 차례 번호로 못 읽는다 — 그 이유는 늘 받는다 */
+const 번호없는목록 = /HashSet|Dictionary|Queue|Stack|집합|사전/;
+const 안펼침이유 = (줄들: readonly 줄[], 원소거절: boolean): string[] =>
+  산줄들(줄들).flatMap((x) => Object.entries(객체(객체(x.learned!.data).안펼침)).flatMap(([k, v]) => (받는이유(v) && (원소거절 || !목록이유.test(String(v)) || 번호없는목록.test(String(v))) ? [k] : [])));
 
 /**
  * 빌드 데이터 인스턴스 가운데 CLI 로 안 펼친 것 `<타입>/<인스턴스>`. 펼쳤다 = 어느 값 파일에 그 인스턴스를 가리키는 참조 칸이 있고 그 아래 숫자 칸이 있다.
- * 못 펼치면 data.안펼침 에 이유를 적는다. 타입 통째 이유는 게임 오브젝트가 그 타입을 참조하지 않을 때(엔진 · 라이브러리 설정)만 받는다
+ * 못 펼치면 data.안펼침 에 이유를 적는다. 타입 통째 이유는 게임 오브젝트가 그 타입을 참조하지 않을 때(엔진 · 라이브러리 설정)만 받는다.
+ * 「목록 원소라 못 펼친다」 이유는 원소거절(값 파일 목록칸에 옛 SDK 가 `[i]` 를 거절한 기록이 있다)일 때만 받는다
  */
-export function 안펼친데이터(인스턴스: ReadonlyMap<string, readonly string[]>, 줄들: readonly 줄[], 값파일기록: readonly 판기록[]): string[] {
+export function 안펼친데이터(인스턴스: ReadonlyMap<string, readonly string[]>, 줄들: readonly 줄[], 값파일기록: readonly 판기록[], 원소거절 = false): string[] {
   const 펼친 = new Set<string>();
   const 참조된 = new Set<string>();
   for (const r of 값파일기록) {
@@ -91,7 +97,7 @@ export function 안펼친데이터(인스턴스: ReadonlyMap<string, readonly st
       if (Object.entries(칸).some(([j, w]) => typeof w === 'number' && j.startsWith(`${k}.`))) 펼친.add(`${m[2]}/${m[1]}`);
     }
   }
-  const 이유 = 안펼침이유(줄들);
+  const 이유 = 안펼침이유(줄들, 원소거절);
   // 「<타입>/*」 처럼 앞부분이 빈 별표는 타입 통째와 같다 — 참조된 타입을 빼 주지 않는다
   const 앞부분 = (k: string): string | null => (/^[^/]+\/[^*]+\*$/.test(k) ? k.slice(0, -1) : null);
   return [...인스턴스].flatMap(([타입, 이름들]) =>

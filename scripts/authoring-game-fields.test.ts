@@ -1,5 +1,5 @@
 // 값 파일 필드 점검 — 숫자 칸마다 지도 줄 · 대봄 · 안옮김 · 빌드 데이터 펼침 · 속성 규칙 · 값 파일 통째 대봄 · 게임플레이 끝 조건
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { 종류표읽기 } from './authoring-game-bundles.js';
 import { 빌드인스턴스, 속성빠짐, 안펼친데이터, 필드빠짐 } from './authoring-game-fields.js';
 import { 펼쳐읽기 } from './authoring-game-props.js';
+import { 지금원소거절 } from './authoring-game-values.js';
 import { 지도읽기 } from './authoring-game-find.js';
 import { type 판기록, 대봄검사, 대봄판수 } from './authoring-learn-check.js';
 import { 끝조건남은것, 남은목록글 } from './authoring-learn-left.js';
@@ -94,10 +95,29 @@ describe('안펼친데이터', () => {
   it('안펼침 이유 — 인스턴스 · 앞부분* 은 받고, 타입 통째는 게임 오브젝트가 참조하지 않는 타입만 받는다 · 판 기록 없음은 안 받는다', () => {
     쓰기('game-types.txt', 타입);
     쓰기('game-build-data.json', JSON.stringify(빌드));
-    const 남은 = (안펼침: object) => 안펼친데이터(빌드인스턴스(자료), 줄(안펼침), [펼친]);
+    const 남은 = (안펼침: object) => 안펼친데이터(빌드인스턴스(자료), 줄(안펼침), [펼친], true);
     expect(남은({ Tween: '트윈 라이브러리 설정이라 규칙이 아니다', 'Stats/Hero_L2': 'L2 는 판 안에서만 생기는데 먹이를 못 모았다', 'WaveInfo/M1_*': '첫 맵 웨이브 목록은 목록칸이라 펼쳐지지 않는다' })).toEqual(['WaveInfo/M2_Wave1']);
     expect(남은({ WaveInfo: '웨이브는 많다', 'WaveInfo/*': '웨이브는 많다' })).toEqual(['Stats/Hero_L2', 'WaveInfo/M1_Wave1', 'WaveInfo/M1_Wave2', 'WaveInfo/M2_Wave1', 'Tween/Settings']);
     expect(남은({ 'Stats/Hero_L2': '이 값을 잰 판 기록이 game-play 에 없다' })).toContain('Stats/Hero_L2');
+  });
+
+  it('「목록 원소라 못 펼친다」 이유는 값 파일에 옛 SDK 거절 기록이 있을 때만 받는다 — 16123 은 SDK 0.14 빌드에서 옛 이유로 웨이브를 안 펼쳤다', () => {
+    쓰기('game-types.txt', 타입);
+    쓰기('game-build-data.json', JSON.stringify(빌드));
+    const 안펼침 = { 'WaveInfo/M1_*': '출현기 Spawner.Waves 목록 원소라 CLI 로 못 펼친다 — get … Waves[0] 은 「칸이 없습니다」', 'WaveInfo/M2_*': '둘째 맵 Waves 배열 원소는 Waves[0] 이 「칸이 없습니다」', 'Stats/Hero_L2': 'HashSet 목록 원소는 차례 번호가 없다', Tween: '트윈 라이브러리 설정이라 규칙이 아니다', };
+    expect(안펼친데이터(빌드인스턴스(자료), 줄(안펼침), [펼친])).toEqual(['WaveInfo/M1_Wave1', 'WaveInfo/M1_Wave2', 'WaveInfo/M2_Wave1']);
+    expect(안펼친데이터(빌드인스턴스(자료), 줄(안펼침), [펼친], true)).toEqual([]);
+  });
+
+  it('옛 SDK 거절 기록은 지금 빌드(빌드 데이터를 꺼낸 뒤)에 읽은 값 파일 것만 센다 — 앞 작성에서 받아 온 기록으로 새 빌드의 목록 이유를 받지 않게', () => {
+    쓰기('game-build-data.json', '{}');
+    utimesSync(join(자료, 'game-build-data.json'), new Date('2026-11-30T00:00:00Z'), new Date('2026-11-30T00:00:00Z'));
+    mkdirSync(join(자료, 'game-props'));
+    const 값파일 = (읽은때: string) => writeFileSync(join(자료, 'game-props', 'M@S.json'), JSON.stringify({ 종류: 'M@S', 장면: 'S', 읽은때, 출처: '실행 중', 칸: { 'M.Delay': 1 }, 목록칸: ['M.Waves — 원소 [i] 를 못 읽음(옛 SDK 일 수 있다): 칸이 없습니다'] }));
+    값파일('2026-11-29T00:00:00Z');
+    expect(지금원소거절(자료)).toBe(false);
+    값파일('2026-11-30T01:00:00Z');
+    expect(지금원소거절(자료)).toBe(true);
   });
 });
 
