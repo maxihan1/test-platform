@@ -8,7 +8,7 @@ import type { PrdItem } from '@platform/kit/types';
 import { 꼴, 믿음, 요소종류 } from '../apps/admin/src/prd/gameKinds.js';
 import { 본문상한 } from '../apps/admin/src/prd/rules.js';
 import { 게임자리, 요소상한 } from './authoring-game.js';
-import { type 지도줄, 근거들, 배움떼기, 안옮길종류, 지금지도 } from './authoring-game-find.js';
+import { type 지도줄, 근거들, 받는이유, 배움떼기, 안옮길종류, 지금지도 } from './authoring-game-find.js';
 import { type 판기록, 대봄판수, 대볼기록들 } from './authoring-learn-check.js';
 import { 랜덤꼴 } from './authoring-learn-exam.js';
 import { type 지도, 자름 } from './authoring-learn-map.js';
@@ -23,6 +23,18 @@ const 확률숫자 = /\d+(?:\.\d+)?\s*(?:%|퍼센트)|\d+(?:\.\d+)?\s*[~∼～�
 const 숫자들 = (글: string): string[] => [...글.matchAll(확률숫자)].map((m) => m[0].replace(/\s+/g, '').replace(/[∼～〜]/g, '~').replace('퍼센트', '%'));
 
 export type 가름 = { 갈래: '확인' | '판정' } | { 갈래: '지도'; 까닭: string };
+
+/** 정리할줄(authoring-learn-left)이 다시 내미는 지도에만 까닭 — 안 받는 안옮김 이유 · 빌드 데이터 근거 */
+export const 안받은안옮김 = '안옮김 이유를 안 받음(판 기록이 없거나 곳이 닫혔으면 그 맵에서 CLI 로 다시 읽는다)';
+export const 빌드근거 = '빌드 데이터 근거 — CLI 로 펼친 값 파일 · 판 기록으로 다시 읽어 바꾼다';
+// 「빌드 데이터」 · 「빌드 PlantTypeData …」처럼 빌드 zip 에서 꺼낸 타입 · 칸을 적은 글. 「빌드 2.1.3」 같은 빌드 이름은 안 걸린다
+const 빌드글 = /빌드\s*데이터|빌드\s+[A-Z][A-Za-z_]{2,}/;
+/** 줄 글이나 data(대봄 말고)가 빌드 데이터 값을 근거로 적었나 — 맞은 값을 곁들여 적은 것도 PRD 근거로 새어 가 막는다(2026-11-29 사용자 「빌드 데이터가 아니라 cli 로 확인한 데이터!!」) */
+export const 빌드근거인가 = (l: NonNullable<지도줄['learned']>): boolean => {
+  const 나머지 = { ...객체(l.data) };
+  delete 나머지.대봄;
+  return 빌드글.test(l.text) || 빌드글.test(JSON.stringify(나머지));
+};
 
 const 글인가 = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
 const 한칸 = (글: string): string => 글.replace(/\s+/g, ' ').trim();
@@ -45,13 +57,14 @@ export function 가르기(x: 지도줄, 빌드?: string, 있는번호?: Readonly
   if (l === null || 안옮길종류.has(x.kind) || x.key.endsWith(':없음')) return null;
   const 지도에만 = (까닭: string): 가름 => ({ 갈래: '지도', 까닭 });
   const 안옮긴까닭 = 객체(l.data).안옮김;
-  if (글인가(안옮긴까닭)) return 지도에만(`안 옮기기로 함 — ${안옮긴까닭}`);
+  if (글인가(안옮긴까닭)) return 지도에만(받는이유(안옮긴까닭) ? `안 옮기기로 함 — ${안옮긴까닭}` : `${안받은안옮김} — ${안옮긴까닭}`);
   // 사람이 뺀 요구를 다시 올리지 않는다
   const 뺀 = 남긴번호(x);
   if (있는번호 !== undefined && 뺀.length > 0 && 근거들(x).length === 0 && !뺀.some((n) => 있는번호.has(n))) return 지도에만(`PRD 에서 뺀 요구 ${뺀.join(' · ')}`);
   if (l.belief !== 'CONFIRMED' && l.belief !== 'GAME_TEXT') return 지도에만(믿음[l.belief ?? 'GUESS']);
   if (l.marks?.includes('CHEAT') === true) return 지도에만('치트로 봄');
   if (l.marks?.includes('HUMAN') === true) return 지도에만('사람이 바로잡음 — 서비스 가이드를 따른다');
+  if (빌드근거인가(l)) return 지도에만(빌드근거);
   if (빌드 !== undefined && l.build !== undefined && l.build !== 빌드) return 지도에만(`빌드 ${l.build} 에서 봄 — 재확인 전`);
   const 다름 = 글다름(x);
   if (l.belief === 'GAME_TEXT') return 다름 === null ? { 갈래: '확인' } : 지도에만('게임 글과 다르다고 적었지만 확인이 아님');
@@ -246,7 +259,8 @@ export function 실행(인자: string[]): number {
   }
   const 남은 = new Set(r.빠짐);
   const 옮길 = r.들.filter((x) => 남은.has(x.줄));
-  const 지도에만 = r.들.flatMap(({ 줄, 가름 }) => (가름.갈래 === '지도' && !이었나(줄) ? [`- ${줄.key} — ${가름.까닭}`] : []));
+  // 빌드 근거 줄은 이미 이었어도 보인다 — 그 항목 근거를 CLI 로 읽은 값으로 바꿔야 한다
+  const 지도에만 = r.들.flatMap(({ 줄, 가름 }) => (가름.갈래 === '지도' && (!이었나(줄) || 가름.까닭 === 빌드근거) ? [`- ${줄.key} — ${가름.까닭}${이었나(줄) ? ' · 이미 PRD 에 이었다' : ''}`] : []));
   console.log([
     `# 배운 것 → PRD — 아직 안 옮긴 줄 ${옮길.length}(확인 ${옮길.filter((x) => x.가름.갈래 === '확인').length} · 판정 ${옮길.filter((x) => x.가름.갈래 === '판정').length}) · 이미 이은 줄 ${r.들.filter((x) => 이었나(x.줄)).length} · 지도에만 둘 줄 ${지도에만.length}. 줄 전부는 찾기 명령으로 본다`,
     ...묶음글(옮길, r.지금),

@@ -100,7 +100,7 @@ describe('게임에 묻기', () => {
   it('캐릭터를 멈춰 두고 칸 가운데를 목적지로 넣어 묻고, 끝나면 길을 지우고 멈춤을 되돌린다 · 캐릭터는 안 움직인다', async () => {
     const { game, 부름 } = 가짜게임();
     const r = await 게임훑기(game, 'stage:시험', '/고양이', ['//*[@name=막음]']);
-    expect(r).toMatchObject({ 곳: 'stage:시험', 끊김: false, 못심음: [{ 중심: [3, 3], 반: [1, 1], 각: 0 }] });
+    expect(r).toMatchObject({ 곳: 'stage:시험', 끊김: false, 못심음: [{ 중심: [3, 3], 반: [1, 1], 각: 0, 이름: '/막음' }] });
     expect((r as 맵훑기).열림).toHaveLength(13);
     expect(부름[0]).toBe('get Transform.position');
     expect(부름.slice(-2)).toEqual(['call NavMeshAgent.ResetPath', 'set NavMeshAgent.isStopped']);

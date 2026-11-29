@@ -122,7 +122,7 @@ export async function 게임훑기(game: Pick<Game, 'call' | 'findAll'>, 곳: st
     for (const 선택자 of 막음들) {
       for (const f of await game.findAll(선택자)) {
         const 모양 = await 모양읽기((prop) => 읽기(f.path, prop));
-        if (모양 !== null) 못심음.push(모양);
+        if (모양 !== null) 못심음.push({ ...모양, 이름: f.path });
       }
     }
     const 모든풀림 = [...(앞?.풀림 ?? []), ...풀림];

@@ -475,6 +475,11 @@ describe('학습하기 — 덜 봄 · 추측 정리', () => {
     expect(정리할줄(자료)).toEqual(['rule:덜', 'rule:한번', 'calc:셈']);
   });
 
+  it('판 기록이 없다는 안옮김 이유와 빌드 데이터 근거 줄도 고른다', () => {
+    쓰기('game-map.txt', 지도글([덜('rule:기록없음', { data: { 안옮김: '판 기록이 game-play 에 없어 다시 읽을 수 없다' } }), 규칙('rule:빌드', { text: '빌드 PlantTypeData Damage 30 과 같다' }), 안옮김('rule:화면')]));
+    expect(정리할줄(자료)).toEqual(['rule:기록없음', 'rule:빌드']);
+  });
+
   it('게임플레이는 정리할 줄이 남으면 끝나지 않는다 — 계획으로 해 본 판이 없어도 정리가 줄면 헛이음으로 안 센다', async () => {
     const { o, 거리들 } = 손([() => (적기(덜('rule:가'), 덜('rule:나')), 그만()), () => undefined, () => 적기(안옮김('rule:가')), () => 적기(안옮김('rule:나'))]);
     await 학습하기(o);
@@ -666,7 +671,7 @@ describe('학습프롬프트', () => {
     const 다시 = 학습프롬프트(재료, { 배울것: { ...배울것, 궁금: [] }, 남은분: 16, 놓음: false, 못올림: [], 부분: false, 차례: 6, 틀림: true, 정리 });
     expect(다시).toContain('덜 봄 · 추측 정리 2');
     expect(다시).not.toContain('시험에서 틀린 줄');
-    expect(학습프롬프트(재료, { 배울것, 남은분: 0, 놓음: false, 못올림: [], 부분: false, 차례: 4, 단계: '게임플레이', 필드: 3 })).toContain('지도에 없는 값 파일 필드 3** — 목록은 `npx tsx scripts/authoring-learn-left.ts /자료`');
+    expect(학습프롬프트(재료, { 배울것, 남은분: 0, 놓음: false, 못올림: [], 부분: false, 차례: 4, 단계: '게임플레이', 필드: 3 })).toContain('지도에 남길 것 3** (값 파일 필드 · 안 펼친 빌드 데이터 · 속성 규칙) — 목록은 `npx tsx scripts/authoring-learn-left.ts /자료`');
   });
 
   it('반영 — 맡은 번호만', () => {
