@@ -131,12 +131,12 @@ describe('남은목록글', () => {
     expect(글).toContain('# 속성 규칙 빠짐 0');
   });
 
-  it('게임플레이 끝 조건에 빠진 필드가 실린다 — 배우기 단계에는 안 싣는다', () => {
+  it('게임 배우기 끝 조건에 빠진 필드가 실린다 — 옛 게임플레이 단계도 같다', () => {
     mkdirSync(join(자료, 'game-props'));
     쓰기('game-props/Hero.json', JSON.stringify({ 종류: 'Hero', 장면: 'Map1', 읽은때: 'x', 출처: '실행 중', 칸: { 'Stats.Speed': 5 }, 목록칸: [] }));
     쓰기('game-map.txt', 지도글([['DATA', 'hero:Hero', { text: 'Hero 수치', belief: 'SEEN', data: { 안옮김칸: { 'Stats.Ui': 'x' } } }]]));
     const 지도 = 지도읽기(지도글([['DATA', 'hero:Hero', { text: 'Hero 수치', belief: 'SEEN', data: { 안옮김칸: { 'Stats.Ui': 'x' } } }]]));
     expect(끝조건남은것(자료, true, 지도, Date.UTC(2026, 10, 29))).toContain('지도에 없는 값 파일 필드 1(Hero.Stats.Speed)');
-    expect(끝조건남은것(자료, false, 지도, Date.UTC(2026, 10, 29)).join(' ')).not.toContain('값 파일 필드');
+    expect(끝조건남은것(자료, false, 지도, Date.UTC(2026, 10, 29))).toContain('지도에 없는 값 파일 필드 1(Hero.Stats.Speed)');
   });
 });
