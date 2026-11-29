@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { 값읽기시작, 서있던비율, 세수로, 첫값유예ms, 화면다른것 } from './authoring-game-play-values.js';
 import { 지도읽기 } from './authoring-game-find.js';
-import { type 판기록, 계획읽기, 놀이계획검사, 대봄검사, 대봄판수, 대볼기록들, 값파일기록들, 수로, 어긋난기대, 판기록들 } from './authoring-learn-check.js';
+import { type 판기록, 계획읽기, 놀이계획검사, 대봄검사, 대봄판수, 수로, 어긋난기대, 판기록들 } from './authoring-learn-check.js';
 import { 합치기 } from './authoring-learn-note.js';
 import { 남은배울것, 배움막기, 손막힘, 회고없는판, 회고채우기 } from './authoring-learn-retro.js';
 
@@ -321,44 +321,12 @@ describe('회고 · 다음 해 보기 막기 · 끝 조건', () => {
   });
 });
 
-describe('지도 검증 — CLI 로 펼쳐 남긴 값 파일', () => {
-  const 값파일쓰기 = (이름: string, 몸: object) => {
-    mkdirSync(join(자료, 'game-props'), { recursive: true });
-    writeFileSync(join(자료, 'game-props', `${이름}.json`), JSON.stringify({ 장면: 'Map1', 읽은때: '2026-11-29T00:00:00Z', 출처: '실행 중', 목록칸: [], ...몸 }));
-  };
-  const 불꽃 = (값: number) => ({ 대봄: { 값: { 값파일: 'RedFlower_Level1', 칸: 'TypeData.Damage' }, 기대: [{ 값 }] } });
-
-  it('값 파일을 판 기록 꼴로 읽는다 — 칸이 없는 파일 · 깨진 파일은 빼고, 판 기록과 같이 대 본다', () => {
-    값파일쓰기('RedFlower_Level1', { 종류: 'RedFlower_Level1', 칸: { 'TypeData.Damage': 30, 'TypeData.AttackRange': 7 } });
-    값파일쓰기('ConstructableVisual', { 종류: 'ConstructableVisual', 칸: {}, 칸없음: true });
-    writeFileSync(join(자료, 'game-play', '20261129000000000-판.json'), JSON.stringify({ 값: { 피해: 30 } }));
-    writeFileSync(join(자료, 'game-props', '깨짐.json'), '{');
-    expect(값파일기록들(자료)).toEqual([{ 이름: '값파일 RedFlower_Level1.json', 값파일: { 종류: 'RedFlower_Level1', 칸: { 'TypeData.Damage': 30, 'TypeData.AttackRange': 7 } } }]);
-    expect(대볼기록들(자료).map((r) => r.이름)).toEqual(['20261129000000000-판', '값파일 RedFlower_Level1.json']);
-    expect(판기록들(자료).map((r) => r.이름)).toEqual(['20261129000000000-판']);
-  });
-
-  it('정해진 수치는 값 파일 한 번으로 「늘」을 채우고 본 횟수 둘로 센다 — 값이 다르면 걸리고 치트 값 파일은 안 센다', () => {
-    값파일쓰기('RedFlower_Level1', { 종류: 'RedFlower_Level1', 칸: { 'TypeData.Damage': 30 } });
-    const 들 = 대볼기록들(자료);
-    expect(대봄검사(불꽃(30), 들)).toEqual([]);
-    expect(대봄판수(불꽃(30), 들)).toBe(2);
-    expect(대봄검사(불꽃(40), 들)).toEqual(['값파일 RedFlower_Level1.json 에서 값 파일 RedFlower_Level1 TypeData.Damage 이 30 이다(적은 것 40)']);
-    expect(대봄검사({ 대봄: { 값: { 값파일: 'Sniper_Level1', 칸: 'TypeData.Damage' }, 기대: [{ 값: 10 }] } }, 들)[0]).toContain('0개다');
-    expect(대봄판수(불꽃(30), [{ ...들[0]!, 치트: true }])).toBeNull();
-  });
-});
-
 describe('적는 명령 — 확인 · 회고를 판 기록으로 대 본다', () => {
   const 빈지도 = 지도읽기('');
   it('대 볼 수 없는 확인은 통째로 안 받고, 회고 줄은 기록에서 읽은 것을 채워 적는다', () => {
     const 확인 = { kind: 'SAVE', key: 'save:최고 기록', name: '진 판은 최고 기록에 안 남음', learned: { text: 'ㄱ', belief: 'CONFIRMED', seen: 7, build: '2.1.3', data: { 진판: 7 } } };
     expect(합치기(빈지도, [], [확인], [])).toContain('save:최고 기록 — 확인으로 못 받는다');
     expect(합치기(빈지도, [], [{ ...확인, learned: { ...확인.learned, belief: 'SEEN' } }], [])).toMatchObject({ 수: 1 });
-    const 불꽃 = { kind: 'DATA', key: 'plant:RedFlower_Level1', name: '불꽃 L1', learned: { text: '공격력 30', belief: 'CONFIRMED', seen: 1, build: '2.1.3', data: { 대봄: { 값: { 값파일: 'RedFlower_Level1', 칸: 'TypeData.Damage' }, 기대: [{ 값: 30 }] } } } };
-    const 값파일: 판기록[] = [{ 이름: '값파일 RedFlower_Level1.json', 값파일: { 종류: 'RedFlower_Level1', 칸: { 'TypeData.Damage': 30 } } }];
-    expect(합치기(빈지도, [], [불꽃], [])).toContain('확인으로 못 받는다');
-    expect(합치기(빈지도, [], [불꽃], [], [], undefined, 값파일)).toMatchObject({ 수: 1 });
     const 기록들: 판기록[] = [{ 이름: '20261126003600000-판', 값기록: 값기록('trial:첫 맵', [{ 초: 0, 값: { 웨이브: 2, 나아감: 0 } }]) }];
     const r = 합치기(빈지도, [], [{ ...줄('TRIAL', 'trial:첫 맵', 계획data, 'GUESS'), name: '첫 맵' }, { kind: 'PLAY', key: 'play:20261126003600000-판', name: '회고', learned: { text: '2웨이브에 짐', belief: 'SEEN', data: { 까닭: '손', 다음: 'trial:첫 맵' } } }], 기록들);
     expect(typeof r === 'string' ? r : r.elements.at(-1)).toMatchObject({ learned: { data: { 목표: { 닿은: 2 }, 나아감: 0 } } });

@@ -138,7 +138,7 @@ export function 판기록들(자료: string): 판기록[] {
 }
 
 /**
- * 오브젝트를 펼쳐 남긴 값 파일(`game-props/<종류>.json` — authoring-game-props · 판 도중 펼치기)을 판 기록 꼴로 — 칸이 없는 파일은 뺀다.
+ * 오브젝트를 펼쳐 남긴 값 파일(`game-props/<종류>.json` — authoring-game-props · 판 도중 펼치기)을 판 기록 꼴로 — 칸이 없는 파일 · 치트로 본 파일(정보 모으기)은 뺀다.
  * CLI 로 읽은 식물 · 악마 수치가 판 기록에 안 남아 확인으로 못 올라갔다(2026-11-29 사용자 「cli 에서 트래킹했는데 왜 케이스로 안 만드는 거야」)
  */
 export function 값파일기록들(자료: string): 판기록[] {
@@ -153,7 +153,7 @@ export function 값파일기록들(자료: string): 판기록[] {
     try {
       const 몸 = 객체(JSON.parse(readFileSync(join(폴더, x), 'utf8')));
       const 칸 = 객체(몸.칸);
-      return 글인가(몸.종류) && Object.keys(칸).length > 0 ? [{ 이름: `값파일 ${x}`, 값파일: { 종류: 몸.종류, 칸 }, ...(몸.치트 === true ? { 치트: true as const } : {}) }] : [];
+      return 글인가(몸.종류) && Object.keys(칸).length > 0 && 몸.치트 !== true ? [{ 이름: `값파일 ${x}`, 값파일: { 종류: 몸.종류, 칸 } }] : [];
     } catch {
       return [];
     }
@@ -171,7 +171,7 @@ const 무게 = (들: readonly 판기록[]): number => 들.reduce((n, r) => n + (
 export type 값자리 = { 주소: string; 칸?: string } | { 돌려준: string } | { 값파일: string; 칸: string };
 
 export function 값찾기(기록: 판기록, 자리: 값자리): unknown {
-  if ('값파일' in 자리) return 기록.값파일?.종류 === 자리.값파일 ? 기록.값파일.칸[자리.칸] : undefined;
+  if ('값파일' in 자리) return 기록.값파일?.종류 === 자리.값파일 && Object.hasOwn(기록.값파일.칸, 자리.칸) ? 기록.값파일.칸[자리.칸] : undefined;
   if (기록.값파일 !== undefined) return undefined;
   if ('돌려준' in 자리) return 자리.돌려준.split('.').reduce<unknown>((v, k) => 객체(v)[k], 기록.값);
   // 칸이 없으면 화면 글자다 — 2초 기록(수로 바꾼 값 · 끝보다 최대 2초 앞)이 아니라 끝 화면 글자 그대로 본다
@@ -223,7 +223,7 @@ export function 대봄검사(data: unknown, 기록들: readonly 판기록[]): st
   if (조건 === null) {
     if (기대들.length !== 1) return ['조건이 없으면 기대는 하나다(늘 이 값)'];
     const 든 = 기록들.filter((r) => 값찾기(r, 값) !== undefined);
-    if (무게(든) < 2) return [`${자리글(값)} 값이 든 판 기록이 ${든.length}개다 — 둘은 있어야 「늘」이라 한다(값 파일은 하나로 된다)`];
+    if (무게(든) < 2) return [`${자리글(값)} 값이 든 판 기록이 ${든.length}개다 — 판 기록 둘이나 값 파일 하나가 있어야 「늘」이라 한다`];
     return 든.filter((r) => !맞나(값찾기(r, 값), 기대들[0]!.값 as 기대값)).map((r) => `${r.이름} 에서 ${자리글(값)} 이 ${JSON.stringify(값찾기(r, 값))} 이다(적은 것 ${값글(기대들[0]!.값 as 기대값)})`);
   }
   if (기대들.length < 2) return ['조건을 적으면 조건값을 둘 이상 적는다 — 다른 조건에서 값이 달라야 그 조건이 까닭이다'];

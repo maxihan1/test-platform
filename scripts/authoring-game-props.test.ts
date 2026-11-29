@@ -177,10 +177,13 @@ describe('실행', () => {
     자리들.push(자료);
     const 찍힘 = vi.spyOn(console, 'log').mockImplementation(() => {});
     expect(await 실행(['/Pool/Ghost(Clone)[0]'], 트리(), { AUTHORING_GAME_DIR: 자료 }, 가짜([]))).toBe(0);
-    expect(찍힘.mock.calls.flat().join('\n')).toContain('data.대봄 자리는 { "값파일": "Ghost", "칸": "<위 컴포넌트.칸>" }');
+    expect(찍힘.mock.calls.flat().join('\n')).toContain('— 이 값으로 확인 줄을 적으면 data.대봄 자리는 { "값파일": "Ghost", "칸": "<컴포넌트.칸>" }');
     const 파일 = JSON.parse(readFileSync(join(자료, 'game-props', 'Ghost.json'), 'utf8')) as { 종류: string; 출처: string; 칸: Record<string, unknown> };
     expect(파일).toMatchObject({ 종류: 'Ghost', 출처: '실행 중' });
     expect(파일.칸['MonsterHP.MaxHP']).toBe(20);
+    찍힘.mockClear();
+    expect(await 실행(['/Pool/Ghost(Clone)[0]'], 트리(), { AUTHORING_GAME_DIR: 자료 }, 가짜([]))).toBe(0);
+    expect(찍힘.mock.calls.flat().join('\n')).toContain('앞서 읽은 것을 그대로 둔다 — 확인 줄은 그 파일(game-props/)의 값으로 적는다');
   });
 
   it('번호 주소(//*[@id=5])로 불러도 값 파일 종류는 오브젝트 실제 경로에서 만든다', async () => {
