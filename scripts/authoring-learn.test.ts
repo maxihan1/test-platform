@@ -179,7 +179,7 @@ describe('학습하기 — 세션을 잇는다', () => {
     const { o, 거리들 } = 손([() => undefined, () => undefined, () => undefined]);
     await 학습하기(o);
     expect(vi.mocked(o.한번).mock.calls.map((c) => c[3] === true)).toEqual([false, true, false]);
-    expect(거리들).toMatchObject([{ 남은분: 0 }, { 시험: true, 남은분: 15 }]);
+    expect(거리들).toMatchObject([{ 남은분: 0 }, { 시험: true, 남은분: 10 }]);
     expect(vi.mocked(o.알린다).mock.calls.map((c) => c[0]).join('\n')).toMatch(/이어 돌린다[\s\S]*그친다[\s\S]*시험으로 간다/);
   });
 
@@ -247,12 +247,31 @@ describe('학습하기 — 세션을 잇는다', () => {
     expect(읽기('game-learn.json')).not.toHaveProperty('시험');
   });
 
-  it('시험 · 틀린 줄 다시 배우기는 에이전트만 아는 15분이다', async () => {
+  it('시험(예측 하나 — 첫 판 10분에 5분) · 틀린 줄 다시 배우기(15분)는 에이전트만 아는 시간이다', async () => {
     쓰기('game-map.txt', 지도글([규칙('rule:1')]));
     const 답 = () => 쓰기('game-exam-answer.json', { 예측: [{ 열쇠: 'rule:1', 조건: 'ㄱ', 예측: { 값: 1 } }], 결과: [{ 열쇠: 'rule:1', 잰값: [9] }] });
     const 끝 = 손([그만, 답, () => undefined]);
     await 학습하기(끝.o);
     expect(끝.거리들).toMatchObject([{ 남은분: 0 }, { 시험: true, 남은분: 15 }, { 틀림: true, 남은분: 15 }]);
+  });
+
+  it('시험 시간은 첫 판 10분에 예측마다 5분을 더하고, 마감 5분 전 알림은 잰 것을 결과로 적으라는 글이다 — 16124 는 15분 안에 예측 여덟을 못 쟀다', async () => {
+    vi.useFakeTimers();
+    쓰기('game-map.txt', 지도글([규칙('rule:1'), 규칙('rule:2'), 규칙('rule:3')]));
+    let 알림 = '';
+    const 멈춘시험: 세션 = (_거리, 끊기) => new Promise((끝) => {
+      setTimeout(() => (알림 = readFileSync(join(자료, 'game-learn.wrap'), 'utf8')), 21 * 분);
+      끊기.addEventListener('abort', () => 끝({ 코드: null, 마감으로끊김: true }));
+    });
+    const { o, 거리들 } = 손([그만, 멈춘시험, () => undefined]);
+    const 돎 = 학습하기(o);
+    await vi.advanceTimersByTimeAsync(19 * 분);
+    expect(existsSync(join(자료, 'game-learn.wrap'))).toBe(false);
+    await vi.advanceTimersByTimeAsync(6 * 분 + 1);
+    await 돎;
+    expect(거리들[1]).toMatchObject({ 시험: true, 남은분: 25 });
+    expect(알림).toContain('결과');
+    expect(알림).not.toContain('쪽지');
   });
 
   it('컨텍스트로 끊기거나 정리 알림 뒤 끝낸 세션이 두 번 이어 한 줄도 못 올리면 그친다 — 계획 없이 헛돌며 디바이스를 쥐지 않게. 그치면 시험으로 간다', async () => {
@@ -320,6 +339,19 @@ describe('학습하기 — 세션을 잇는다', () => {
     expect(컨텍스트크기(줄(20))).toBe(20);
     expect(컨텍스트크기(줄(20, true))).toBeNull();
     expect(컨텍스트크기('{"type":"result"}')).toBeNull();
+  });
+
+  it('시험 세션의 컨텍스트 55% 알림도 쪽지가 아니라 잰 것을 결과로 적으라는 글이다', async () => {
+    쓰기('game-map.txt', 지도글([규칙('rule:1')]));
+    const 줄 = JSON.stringify({ type: 'assistant', parent_tool_use_id: null, message: { usage: { input_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 549_990 } } });
+    let 알림 = '';
+    const { o } = 손([그만, (_거리, _끊기, 먹기) => {
+      먹기(줄);
+      알림 = readFileSync(join(자료, 'game-learn.wrap'), 'utf8');
+    }, () => undefined]);
+    await 학습하기(o);
+    expect(알림).toContain('결과');
+    expect(알림).not.toContain('쪽지');
   });
 
   it('이어받으면 쓴 시간 · 세션 수를 잇는다 — 한도가 없어 다시 배운다', async () => {
