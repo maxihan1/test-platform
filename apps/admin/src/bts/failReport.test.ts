@@ -26,7 +26,7 @@ describe.skipIf(연결 === undefined)('실패 → Issue Bunker 등록', () => {
 
   async function 실행(
     service: number,
-    항목들: { tcId: string; status: 'PASS' | 'FAIL'; platform?: 'desktop' | 'mobile'; 확인?: string; 사진?: number }[],
+    항목들: { tcId: string; status: 'PASS' | 'FAIL'; platform?: 'desktop' | 'mobile'; 확인?: string; 사진?: number; 이름?: string }[],
     붙는실행?: number,
   ): Promise<number> {
     실행차례++;
@@ -48,7 +48,7 @@ describe.skipIf(연결 === undefined)('실패 → Issue Bunker 등록', () => {
         [
           runId,
           항.tcId,
-          `${항.tcId} 비밀번호 오류`,
+          항.이름 ?? `${항.tcId} 비밀번호 오류`,
           JSON.stringify({ password: 'XBF-PW-77' }),
           JSON.stringify({ properties: { password: { type: 'string', secret: true } } }),
           항.status,
@@ -326,6 +326,16 @@ describe.skipIf(연결 === undefined)('실패 → Issue Bunker 등록', () => {
     await pool.query(`UPDATE test_run SET kind = 'COMPAT', compat_set_id = $2 WHERE run_id = $1`, [runId, 세트.rows[0]!.id]);
     expect(await 실패등록(runId)).toBe(0);
     expect(await BTS카드칸들(runId, ['XBF-901'])).toBeNull();
+  });
+
+  it('작전 미확인 게임 미션은 져도 올리지 않는다 · 같은 실행의 다른 실패는 올린다', async () => {
+    const 앞 = (await 줄들()).length;
+    const runId = await 실행(서비스, [
+      { tcId: 'XBF-GS-001', status: 'FAIL', 이름: '작전 미확인 — 첫 맵 6웨이브를 넘겨 스테이지를 깬다' },
+      { tcId: 'XBF-GS-002', status: 'FAIL', 이름: '둘째 맵을 깨면 작전 미확인 표시가 풀린다' },
+    ]);
+    expect(await 실패등록(runId)).toBe(1);
+    expect((await 줄들()).slice(앞).map((r) => r.tc_id)).toEqual(['XBF-GS-002']);
   });
 
   it('BTS 를 안 이은 프로젝트는 줄을 안 넣고 카드에 bts 칸이 없다', async () => {
