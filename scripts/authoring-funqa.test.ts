@@ -1,0 +1,70 @@
+// fun QA 리포트 — 읽기 · 틀리면 한 번 되묻기 · 계정 원문이 섞이면 안 올림 · 리포트 세션 글
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { 리포트자리, 리포트읽기, 리포트프롬프트, 펀QA끝몸 } from './authoring-funqa.js';
+
+let 자료 = '';
+const 맞는리포트 = { summary: '첫 맵을 3판 만에 깼어요', stages: [{ key: 's1', name: '첫 맵', plays: 3, cleared: 1 }], items: [{ id: 'CGP-FQ-001', stage: 's1', name: '깬 비율', value: '33%', plays: 3, ai: '세 판 중 한 판', where: '결과 화면', unit: '%', span: '판 하나', agg: '깬 판 ÷ 판' }] };
+const 쓰기 = (값: unknown) => writeFileSync(join(자료, 리포트자리), typeof 값 === 'string' ? 값 : JSON.stringify(값));
+
+beforeEach(() => {
+  자료 = mkdtempSync(join(tmpdir(), 'funqa-'));
+});
+afterEach(() => rmSync(자료, { recursive: true, force: true }));
+
+describe('리포트읽기', () => {
+  it('없거나 JSON 이 아니거나 모양이 틀리면 까닭을 준다', () => {
+    expect(리포트읽기(자료, 'CGP')).toEqual({ 까닭: `${리포트자리} 가 없다` });
+    쓰기('{ 깨짐');
+    expect(리포트읽기(자료, 'CGP')).toMatchObject({ 까닭: expect.stringContaining('JSON 이 아니다') });
+    쓰기(맞는리포트);
+    expect(리포트읽기(자료, 'ARG')).toMatchObject({ 까닭: expect.stringContaining('FQ') });
+  });
+
+  it('맞으면 리포트를 준다', () => {
+    쓰기(맞는리포트);
+    expect(리포트읽기(자료, 'CGP')).toEqual({ 리포트: 맞는리포트 });
+  });
+});
+
+describe('펀QA끝몸', () => {
+  it('맞는 리포트는 되묻지 않고 DONE 으로 싣는다', async () => {
+    쓰기(맞는리포트);
+    const 되묻기 = vi.fn(async () => null);
+    expect(await 펀QA끝몸(자료, 'CGP', [], 되묻기)).toEqual({ status: 'DONE', result: { funQa: 맞는리포트 } });
+    expect(되묻기).not.toHaveBeenCalled();
+  });
+
+  it('틀리면 까닭을 실어 한 번 되묻고, 고쳐졌으면 DONE · 또 틀리면 FAILED 다', async () => {
+    쓰기({ ...맞는리포트, summary: '' });
+    const 고침 = vi.fn(async () => (쓰기(맞는리포트), null));
+    expect(await 펀QA끝몸(자료, 'CGP', [], 고침)).toMatchObject({ status: 'DONE' });
+    expect(고침).toHaveBeenCalledWith(expect.stringContaining('summary'));
+    쓰기({ ...맞는리포트, summary: '' });
+    expect(await 펀QA끝몸(자료, 'CGP', [], async () => null)).toMatchObject({ status: 'FAILED', error: expect.stringContaining('fun QA 리포트가 틀렸다') });
+  });
+
+  it('되묻다 멈춤 · 한도로 끝나면 그 몸으로 끝낸다', async () => {
+    const 멈춤 = { status: 'STOPPED', stopReason: 'LIMIT' };
+    expect(await 펀QA끝몸(자료, 'CGP', [], async () => 멈춤)).toBe(멈춤);
+  });
+
+  it('리포트에 계정 원문이 섞였으면 올리지 않는다', async () => {
+    쓰기({ ...맞는리포트, summary: '비밀번호 hunter2-secret 로 들어가 깼어요' });
+    expect(await 펀QA끝몸(자료, 'CGP', ['hunter2-secret'], async () => null)).toMatchObject({ status: 'FAILED', error: expect.stringContaining('계정 원문') });
+  });
+});
+
+describe('리포트프롬프트', () => {
+  it('이번 판만 재라고 놀이시작을 싣고 접두사 번호 · 검사 명령을 준다', () => {
+    writeFileSync(join(자료, 'game-learn.json'), JSON.stringify({ 쓴ms: 0, 세션: 1, 끝: true, 열쇠: [], 놀이시작: '20261130010000000' }));
+    const 글 = 리포트프롬프트('CGP', 자료);
+    expect(글).toContain('20261130010000000 이후');
+    expect(글).toContain('CGP-FQ-001');
+    expect(글).toContain(`npx tsx scripts/authoring-funqa.ts ${자료} CGP`);
+  });
+});

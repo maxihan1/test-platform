@@ -13,7 +13,7 @@ export type 세션거리 =
   /** 틀림 — 시험에서 틀린 줄만 다시 배운다 */
   /** 쪽지 — 앞 AI 가 지도에 남긴 말(authoring-game-tree `쪽지열쇠`) · 트리 — 열린 물음이 어디서 나왔나(authoring-game-tree) · 인수 — 기계가 모은 인수인계(authoring-learn-handoff) */
   /** 단계 — 게임 배우기가 끝나 곳마다 깨 보는 중(authoring-learn-io 학습상태) · 정리 — 덜 봄 · 추측이라 PRD 로 못 가는 줄(authoring-learn-left 정리할줄) · 필드 — 지도에 남길 값 파일 필드 · 빌드 데이터 · 속성 규칙 수(지도빠짐수) */
-  | { 시험?: undefined; 배울것: 배울것; 남은분: number; 빌드?: string; 놓음: boolean; 못올림: string[]; 부분: boolean; 차례: number; 단계?: '게임플레이'; 틀림?: true; 쪽지?: string; 트리?: readonly string[]; 인수?: readonly string[]; 멈춤?: true; 정리?: readonly string[]; 필드?: number };
+  | { 시험?: undefined; 배울것: 배울것; 남은분: number; 빌드?: string; 놓음: boolean; 못올림: string[]; 부분: boolean; 차례: number; 단계?: '게임플레이'; 펀QA?: true; 틀림?: true; 쪽지?: string; 트리?: readonly string[]; 인수?: readonly string[]; 멈춤?: true; 정리?: readonly string[]; 필드?: number };
 
 export interface 학습손 {
   통로: 화면통로;
@@ -21,6 +21,8 @@ export interface 학습손 {
   비밀: readonly string[];
   /** 이어 작성 · 반영이면 맡은 요구 번호 — 그 요구에 닿는 줄만 30분 한 세션 */
   번호들?: readonly string[];
+  /** fun QA 작성 — 배우기 · 시험 없이 게임플레이만 돌고 끝은 깰 곳만 본다(도메인/게임 §3.10 「fun QA 작성」) */
+  펀QA?: boolean;
   /** 디바이스를 잡을 길이 없으면 까닭 — 학습을 안 한다 */
   못함: string | null;
   빌드: () => Promise<string | undefined>;
@@ -58,9 +60,9 @@ export const 못뜬것은끊김 = (돌린것: 돌린결과, 앞낸것: readonly 
   앞낸것.length > 0 && 돌린것.코드 === null && !돌린것.시간초과 && !돌린것.멈춤으로죽음 ? { ...돌린것, 코드: 1 } : 돌린것;
 
 const 정리말 = '덜 봄 · 추측 정리가 남았으면(전부는 npx tsx scripts/authoring-learn-left.ts <자료 폴더>) 줄마다 판 기록 · 값 파일에서 읽을 자리를 data.대봄 에 달아 확인으로 올리거나 data.안옮김 에 대 볼 수 없는 이유를 적는다. 판 기록이 없거나 곳이 닫혔다는 이유는 안 받는다(그 맵에 들어가 CLI 로 다시 읽는다). 빌드 데이터 값을 적은 줄은 CLI 로 펼친 값으로 바꾸고 빌드 값 글을 뺀다. 지도에 없는 값 파일 필드 · 안 펼친 빌드 데이터 · 속성 규칙 빠짐이 남았으면(같은 명령) 지침 「빠진 필드」 · 「안 펼친 빌드 데이터」 · 「속성 규칙」대로 한다';
-/** AI 가 스스로 끝낸 세션을 이어 돌릴 때 주는 글 — 끝은 에이전트가 정한다. 놀이 — 게임플레이 단계 */
-export const 이음글 = (남은것: readonly string[], 놀이 = false): string =>
-  `아직 끝이 아니다 — ${놀이 ? '게임플레이' : '배우기'}를 끝내는 것은 에이전트가 정한다. 남은 것: ${남은것.join(' · ')}. ${놀이 ? '하던 곳에서 이어 깬다(회고를 적고 그 곳 맵 정보를 쓴 계획을 새로 적는다)' : '하던 데서 이어 배운다(열린 물음을 풀고, 나아감 숫자를 올리거나 아직 안 간 곳을 가 본다)'}. ${정리말}. 정리하라는 알림(※ 줄)이 올 때만 쪽지를 고쳐 쓰고 끝낸다.`;
+/** AI 가 스스로 끝낸 세션을 이어 돌릴 때 주는 글 — 끝은 에이전트가 정한다. 놀이 — 게임플레이 단계 · 펀QA — 정리는 기능 작성 몫이라 안 시킨다 */
+export const 이음글 = (남은것: readonly string[], 놀이 = false, 펀QA = false): string =>
+  `아직 끝이 아니다 — ${놀이 ? '게임플레이' : '배우기'}를 끝내는 것은 에이전트가 정한다. 남은 것: ${남은것.join(' · ')}. ${놀이 ? '하던 곳에서 이어 깬다(회고를 적고 그 곳 맵 정보를 쓴 계획을 새로 적는다)' : '하던 데서 이어 배운다(열린 물음을 풀고, 나아감 숫자를 올리거나 아직 안 간 곳을 가 본다)'}. ${펀QA ? '' : `${정리말}. `}정리하라는 알림(※ 줄)이 올 때만 쪽지를 고쳐 쓰고 끝낸다.`;
 
 export interface 학습대상 {
   반영?: { 다시씀: readonly { 번호: string }[]; 새항목: readonly string[] };
