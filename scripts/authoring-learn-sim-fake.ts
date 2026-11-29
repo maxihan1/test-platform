@@ -15,12 +15,12 @@ beforeEach(() => {
   자료 = mkdtempSync(join(tmpdir(), 'learn-sim-'));
   mkdirSync(join(자료, 'game-calc'));
   mkdirSync(join(자료, 'game-play'));
-  writeFileSync(join(자료, 'game-build-data.json'), JSON.stringify({ PlaceData: { Radius: 0.5 } }));
+  writeFileSync(join(자료, 'game-build-data.json'), JSON.stringify({ PlaceData: { Radius: 0.5 }, TowerData: { Interval: 2, Damage: 5, Range: 3 } }));
   // 본보기 입력의 자리후보는 게임에 물어 심을 수 있다고 들은 자리다 — 안 물은 자리후보는 판 여는 검사가 막는다
   mkdirSync(join(자료, 'game-nav'));
   writeFileSync(심기파일(자료, 곳), JSON.stringify({ 곳, 답: [{ 자리: [5, 1], 됨: true, 미리보기: '탑_Preview(Clone)', 때: '2026-11-29' }] }));
   mkdirSync(join(자료, 'game-props'), { recursive: true });
-  writeFileSync(join(자료, 'game-props', 'Tower.json'), JSON.stringify({ 종류: 'Tower', 장면: 'Map1', 읽은때: 'x', 출처: '실행 중', 칸: { 'Stats.Range': 3 }, 목록칸: [] }));
+  writeFileSync(join(자료, 'game-props', 'Tower.json'), JSON.stringify({ 종류: 'Tower', 장면: 'Map1', 읽은때: 'x', 출처: '실행 중', 칸: { 'Stats.Interval': 2, 'Stats.Damage': [1, 5], 'Stats.Range': 3, 'Stats.HP': 10, 'Stats.Speed': 1 }, 목록칸: [] }));
 });
 afterEach(() => rmSync(자료, { recursive: true, force: true }));
 

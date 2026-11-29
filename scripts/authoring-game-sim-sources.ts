@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { type 모델, 빌드머리 } from '@platform/kit/gameplay';
 import { 지금지도 } from './authoring-game-find.js';
 import { 게임자리 } from './authoring-game.js';
-import { 값파일있나 } from './authoring-game-bundles.js';
+import { 값파일기록들 } from './authoring-learn-check.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
 /** 측정 값을 담지 않는 줄 종류 — 근거로 받지 않는다(곳 · 계획 · 회고 · 물음 · 목표 · 계산 줄을 적어 근거를 채우지 못하게) */
@@ -31,32 +31,37 @@ export function 빌드타입(o: unknown, 이름: string): unknown {
 export const 값파일머리 = '값파일:';
 export const 판머리 = '판:';
 
-/** 근거 하나가 맞나 — 값 파일 · 판 기록 · 빌드 타입이 있나, 지도 열쇠면 측정 줄인가 */
-export interface 근거판단 { 값파일있나: (종류: string) => boolean; 판있나: (이름: string) => boolean; 빌드있나: (타입: string) => boolean; 줄있나: (열쇠: string) => boolean }
+/** 근거 하나가 맞나 — 값 파일 · 빌드 타입은 그 칸의 숫자가 그 안에 있어야 한다(없는 값 파일 · 남의 값 파일을 대고 빌드 값을 넣지 못하게), 판 기록은 있어야 하고, 지도 열쇠면 측정 줄이어야 한다. 지도없음 — 지도를 못 읽었다 */
+export interface 근거판단 { 값파일값: (종류: string) => unknown; 판있나: (이름: string) => boolean; 빌드값: (타입: string) => unknown; 줄있나: (열쇠: string) => boolean; 지도없음?: true }
 
 export function 자료근거판단(자료: string): 근거판단 {
   let 빌드: unknown;
   let 빌드읽음 = false;
-  const 줄들 = 지금지도(자료)?.줄들 ?? [];
+  const 지도 = 지금지도(자료);
+  const 값파일 = 값파일기록들(자료);
   return {
-    값파일있나: (종류) => 값파일있나(자료, 종류),
+    값파일값: (종류) => 값파일.find((r) => r.값파일?.종류 === 종류)?.값파일?.칸,
     판있나: (이름) => /^[^/\\]+$/.test(이름) && existsSync(join(자료, 게임자리.조작기록, `${이름}.json`)),
-    빌드있나: (타입) => {
+    빌드값: (타입) => {
       if (!빌드읽음) [빌드, 빌드읽음] = [빌드읽기(빌드글(자료)), true];
-      return 빌드타입(빌드, 타입) !== undefined;
+      return 빌드타입(빌드, 타입);
     },
-    줄있나: (열쇠) => 줄들.some((x) => x.key === 열쇠 && x.learned !== null && !근거아닌종류.has(x.kind)),
+    줄있나: (열쇠) => (지도?.줄들 ?? []).some((x) => x.key === 열쇠 && x.learned !== null && !근거아닌종류.has(x.kind)),
+    ...(지도 === null ? { 지도없음: true as const } : {}),
   };
 }
 
-/** 근거가 있어야 하는 칸 — 엔진 모델 칸 이름 기준(게임마다 같다) */
-export function 근거칸들(m: 모델): string[] {
+/**
+ * 근거가 있어야 하는 칸과 그 값 — 엔진 모델 칸 이름 기준(게임마다 같다). ponytail: 출현 수 · 간격 · 키우기 값 · 시작 재화는 아직 안 본다 — 판이 그 칸으로 어긋나면 넓힌다
+ */
+export function 근거칸값들(m: 모델): [string, number][] {
   return [
-    ...Object.entries(m.설치물종류).flatMap(([이름, t]) => t.레벨.flatMap((_, i) => ['간격', '공격력', '사거리'].map((k) => `설치물종류.${이름}.레벨.${i}.${k}`))),
-    ...Object.entries(m.적종류).flatMap(([이름, e]) => ['체력', '속도', '닿으면피해', ...(e.끝초당피해 === undefined ? [] : ['끝초당피해'])].map((k) => `적종류.${이름}.${k}`)),
-    ...m.웨이브.flatMap((w, i) => ['쉬는초', ...(w.시작초 === undefined ? [] : ['시작초'])].map((k) => `웨이브.${i}.${k}`)),
+    ...Object.entries(m.설치물종류).flatMap(([이름, t]) => t.레벨.flatMap((l, i) => (['간격', '공격력', '사거리'] as const).map((k): [string, number] => [`설치물종류.${이름}.레벨.${i}.${k}`, l[k]]))),
+    ...Object.entries(m.적종류).flatMap(([이름, e]) => (['체력', '속도', '닿으면피해', ...(e.끝초당피해 === undefined ? [] : ['끝초당피해' as const])] as const).map((k): [string, number] => [`적종류.${이름}.${k}`, e[k] as number])),
+    ...m.웨이브.flatMap((w, i) => (['쉬는초', ...(w.시작초 === undefined ? [] : ['시작초' as const])] as const).map((k): [string, number] => [`웨이브.${i}.${k}`, w[k] as number])),
   ];
 }
+export const 근거칸들 = (m: 모델): string[] => 근거칸값들(m).map(([p]) => p);
 
 /** 경로가 열쇠에 걸리나 — 열쇠는 그 칸이나 앞부분(「적종류.유령」)이고 조각 하나에 * 를 쓴다 */
 const 걸리나 = (경로: string, 열쇠: string): boolean => {
@@ -64,20 +69,30 @@ const 걸리나 = (경로: string, 열쇠: string): boolean => {
   const 열 = 열쇠.split('.');
   return 열.length <= 경.length && 열.every((x, i) => x === '*' || x === 경[i]);
 };
-/** 가장 자세한(조각이 많은) 열쇠의 값 */
+const 별수 = (k: string): number => k.split('.').filter((x) => x === '*').length;
+/** 가장 자세한 열쇠의 값 — 조각이 많은 쪽, 같으면 * 가 적은 쪽 */
 const 찾기 = (경로: string, 표: Record<string, unknown>): unknown =>
-  Object.keys(표).filter((k) => 걸리나(경로, k)).sort((a, b) => b.split('.').length - a.split('.').length).map((k) => 표[k])[0];
+  Object.keys(표).filter((k) => 걸리나(경로, k)).sort((a, b) => b.split('.').length - a.split('.').length || 별수(a) - 별수(b)).map((k) => 표[k])[0];
 
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const 글인가 = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
 const 처음 = (들: readonly string[]): string => `${들.slice(0, 10).join(' · ')}${들.length > 10 ? ` 외 ${들.length - 10}개` : ''}`;
 
-/** 근거 하나가 틀린 까닭 — 맞으면 null */
-function 근거틀린까닭(근거: string, 판단: 근거판단): string | null {
-  if (근거.startsWith(값파일머리)) return 판단.값파일있나(근거.slice(값파일머리.length).trim()) ? null : '그 값 파일이 없다';
+const 숫자있음 = (o: unknown, 수: number): boolean => (typeof o === 'number' ? Math.abs(o - 수) < 1e-6 : o !== null && typeof o === 'object' && Object.values(o).some((v) => 숫자있음(v, 수)));
+
+/** 칸 하나의 근거가 틀린 까닭 — 맞으면 null */
+function 근거틀린까닭(근거: string, 값: number, 판단: 근거판단): string | null {
+  if (근거.startsWith(값파일머리)) {
+    const 칸 = 판단.값파일값(근거.slice(값파일머리.length).trim());
+    return 칸 === undefined ? '그 값 파일이 없다' : 숫자있음(칸, 값) ? null : `그 값 파일에 ${값} 이 없다`;
+  }
   if (근거.startsWith(판머리)) return 판단.판있나(근거.slice(판머리.length).trim()) ? null : '그 판 기록이 없다';
-  if (근거.startsWith(빌드머리)) return 판단.빌드있나(근거.slice(빌드머리.length).trim()) ? null : '빌드 데이터에 그 타입이 없다';
-  return 판단.줄있나(근거) ? null : '측정 지도 줄이 아니다';
+  if (근거.startsWith(빌드머리)) {
+    const 타입 = 판단.빌드값(근거.slice(빌드머리.length).trim());
+    return 타입 === undefined ? '빌드 데이터에 그 타입이 없다' : 숫자있음(타입, 값) ? null : `그 타입에 ${값} 이 없다`;
+  }
+  if (판단.줄있나(근거)) return null;
+  return 판단.지도없음 === true ? '지도를 못 읽어 못 봤다 — 자료 폴더의 game-calc 안에서 다시 계산한다' : '측정 지도 줄이 아니다';
 }
 
 /**
@@ -90,12 +105,16 @@ export function 값근거보기(입력: Record<string, unknown>, m: 모델, 판�
   const 사유들 = 객체(입력.판전못읽음);
   const 꼴 = '시뮬 입력 근거들 은 { "<경로>": "<근거>" } 이다 — 경로는 칸이나 앞부분(조각 하나에 * — 예: 적종류.*.체력), 근거는 「값파일:<종류>」 · 「판:<판 기록 이름>」 · 측정 지도 줄 열쇠 · 「빌드 데이터:<타입 이름>」';
   if (Object.values(근거들).some((v) => !글인가(v)) || Object.values(사유들).some((v) => !글인가(v))) return { 틀림: `${꼴}. 판전못읽음 은 { "<경로>": "<판이 시작돼야 나와 미리 못 읽는 사유>" } 이다` };
-  const 칸들 = 근거칸들(m);
+  const 칸값들 = 근거칸값들(m);
+  const 칸들 = 칸값들.map(([p]) => p);
   const 없음 = 칸들.filter((p) => 찾기(p, 근거들) === undefined && 찾기(p, 맞추기) === undefined);
   if (없음.length > 0) return { 틀림: `근거 없는 값 ${없음.length}칸(${처음(없음)}) — ${꼴}. 지침 본보기 · 다른 맵 값을 베끼지 않는다` };
-  const 틀린 = Object.entries(근거들).flatMap(([k, v]) => {
-    const 까닭 = 근거틀린까닭((v as string).trim(), 판단);
-    return 까닭 === null ? [] : [`${k}: ${v as string} — ${까닭}`];
+  // 칸마다 그 칸이 고른 근거로 본다 — 값 파일 · 빌드 타입에는 그 칸의 숫자가 있어야 한다
+  const 틀린 = 칸값들.flatMap(([p, 값]) => {
+    if (찾기(p, 맞추기) !== undefined) return [];
+    const 근거 = (찾기(p, 근거들) as string).trim();
+    const 까닭 = 근거틀린까닭(근거, 값, 판단);
+    return 까닭 === null ? [] : [`${p}: ${근거} — ${까닭}`];
   });
   if (틀린.length > 0) return { 틀림: `근거가 틀렸다 — ${처음(틀린)}` };
   const 빌드값칸 = 칸들.filter((p) => 찾기(p, 맞추기) === undefined && (찾기(p, 근거들) as string).trim().startsWith(빌드머리));

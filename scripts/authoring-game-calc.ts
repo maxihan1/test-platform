@@ -80,7 +80,8 @@ export function 계산하기(입력: unknown, 파일이름: string, 파일?: { �
 
 /** 지도 CALC 줄 초안 — 계산 직후라 아직 짐작(GUESS)이다. 놀아 보고 예측이 맞으면 AI 가 확인으로 올린다 */
 export function 줄초안(r: 계산결과, 입력: Record<string, unknown>): Record<string, unknown> {
-  const 빌드데이터썼나 = 입력.빌드데이터 === true;
+  // 근거들이 빌드 데이터인 칸(빌드값칸)이 있어도 빌드 값을 쓴 것이다 — AI 가 깃발을 빠뜨려도 줄에 남는다
+  const 빌드데이터썼나 = 입력.빌드데이터 === true || (Array.isArray((r.입력요약 as { 빌드값칸?: unknown } | undefined)?.빌드값칸) && ((r.입력요약 as { 빌드값칸: unknown[] }).빌드값칸.length > 0));
   const text = `${r.이름}: ${r.글}${빌드데이터썼나 ? ' (빌드 데이터 값 씀)' : ''}`.slice(0, 1000);
   return { kind: 'CALC', key: `calc:${r.이름}`, name: r.이름, learned: { text, belief: 'GUESS', data: { 입력: r.입력요약, 결과: r.결과, ...(글인가(입력.곳) ? { 곳: 입력.곳 } : {}), ...(빌드데이터썼나 ? { 출처: '빌드 데이터' } : {}) } } };
 }

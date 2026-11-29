@@ -5,7 +5,7 @@ import { type 모델, 입력읽기 } from '@platform/kit/gameplay';
 import { type 근거판단, 값근거보기, 근거칸들 } from './authoring-game-sim-sources.js';
 import { 계산줄, 계획, 계획줄, 곳줄, 기록들, 막기, 입력, 자료, 판쓰기 } from './authoring-learn-sim-fake.js';
 
-const 판단: 근거판단 = { 값파일있나: (x) => x === 'Tower', 판있나: (x) => x === '20261129000000000-판', 빌드있나: (x) => x === 'TowerData', 줄있나: (x) => x === 'rule:간격' };
+const 판단: 근거판단 = { 값파일값: (x) => (x === 'Tower' ? { 'Stats.Interval': 2, 'Stats.Damage': 5, 'Stats.Range': 3, 'Stats.HP': 10, 'Stats.Speed': 1, 'Stats.Hit': 5 } : undefined), 판있나: (x) => x === '20261129000000000-판', 빌드값: (x) => (x === 'TowerData' ? { Interval: 2, Damage: 5, Range: 3, HP: 10, Speed: 1, Hit: 5 } : undefined), 줄있나: (x) => x === 'rule:간격' };
 const 모델읽기 = (x: Record<string, unknown>): 모델 => {
   const m = 입력읽기(x);
   if ('틀림' in m) throw new Error(m.틀림);
@@ -24,10 +24,25 @@ describe('값근거보기', () => {
     expect(값근거보기({ ...본, 근거들: 웨이브없음, 맞추기: { '웨이브.*.쉬는초': { 배율: [0.5, 2] } } }, m, 판단)).toEqual({ 빌드값칸: [], 막을칸: [] });
   });
 
+  it('값 파일 · 빌드 타입에 그 칸의 숫자가 없으면 틀림이다 — 남의 값 파일을 대고 빌드 값을 넣지 못한다', () => {
+    const m = 모델읽기({ ...본, 설치물종류: [{ 이름: '탑', 레벨: [{ 값: 0, 사거리: 3, 공격력: 5, 간격: 4 }] }] });
+    const r = 값근거보기({ ...본, 근거들: { 설치물종류: '값파일:Tower', 적종류: '값파일:Tower', 웨이브: '값파일:Tower' } }, m, 판단);
+    expect(r).toEqual({ 틀림: '근거가 틀렸다 — 설치물종류.탑.레벨.0.간격: 값파일:Tower — 그 값 파일에 4 이 없다' });
+    expect(값근거보기({ ...본, 근거들: { 설치물종류: '빌드 데이터:TowerData', 적종류: '값파일:Tower', 웨이브: '값파일:Tower' } }, m, 판단)).toMatchObject({ 틀림: expect.stringContaining('그 타입에 4 이 없다') });
+    expect(값근거보기({ ...본, 근거들: { 설치물종류: '값파일:Tower', '설치물종류.*.레벨.*.간격': '판:20261129000000000-판', 적종류: '값파일:Tower', 웨이브: '값파일:Tower' } }, m, 판단)).toEqual({ 빌드값칸: [], 막을칸: [] });
+  });
+
+  it('* 경로와 정확한 경로가 조각 수가 같으면 정확한 쪽이 이긴다 · 지도를 못 읽으면 그렇다고 알린다', () => {
+    const m = 모델읽기(본);
+    const 근거들 = { '적종류.*.체력': '빌드 데이터:TowerData', '적종류.슬라임.체력': '값파일:Tower', 적종류: '값파일:Tower', 설치물종류: '값파일:Tower', 웨이브: '값파일:Tower' };
+    expect(값근거보기({ ...본, 근거들 }, m, 판단)).toEqual({ 빌드값칸: [], 막을칸: [] });
+    expect(값근거보기({ ...본, 근거들: { 설치물종류: 'rule:간격', 적종류: '값파일:Tower', 웨이브: '값파일:Tower' } }, m, { ...판단, 줄있나: () => false, 지도없음: true })).toMatchObject({ 틀림: expect.stringContaining('지도를 못 읽어 못 봤다') });
+  });
+
   it('없는 값 파일 · 판 기록 · 빌드 타입이나 측정 줄이 아닌 열쇠는 틀림이다', () => {
     const m = 모델읽기(본);
     const 틀림 = 값근거보기({ ...본, 근거들: { 설치물종류: '값파일:Ghost', 적종류: '판:없는판', 웨이브: 'stage:첫 맵' } }, m, 판단);
-    expect(틀림).toMatchObject({ 틀림: expect.stringMatching(/설치물종류: 값파일:Ghost — 그 값 파일이 없다.*적종류: 판:없는판 — 그 판 기록이 없다.*웨이브: stage:첫 맵 — 측정 지도 줄이 아니다/) });
+    expect(틀림).toMatchObject({ 틀림: expect.stringMatching(/설치물종류\.탑\.레벨\.0\.간격: 값파일:Ghost — 그 값 파일이 없다.*적종류\.슬라임\.체력: 판:없는판 — 그 판 기록이 없다.*웨이브\.0\.쉬는초: stage:첫 맵 — 측정 지도 줄이 아니다/) });
     expect(값근거보기({ ...본, 근거들: { 설치물종류: 3 } }, m, 판단)).toMatchObject({ 틀림: expect.stringContaining('근거들 은') });
   });
 
@@ -42,11 +57,13 @@ describe('값근거보기', () => {
 });
 
 describe('계산기와 판 여는 검사', () => {
-  const 빌드근거 = { 설치물종류: '빌드 데이터:PlaceData', 적종류: '값파일:Tower', 웨이브: '값파일:Tower' };
+  const 빌드근거 = { 설치물종류: '빌드 데이터:TowerData', 적종류: '값파일:Tower', 웨이브: '값파일:Tower' };
 
   it('계산 줄에 빌드 값만 쓴 칸을 남기고, 그 곳 첫 판 전에는 판을 막는다 — 판전못읽음 사유를 적으면 열린다', () => {
     const c = 계산줄('가', 입력({ 근거들: 빌드근거 }));
     expect(c.learned!.data.입력).toMatchObject({ 빌드값칸: ['설치물종류.탑.레벨.0.간격', '설치물종류.탑.레벨.0.공격력', '설치물종류.탑.레벨.0.사거리'] });
+    expect(c.learned!.data.출처).toBe('빌드 데이터');
+    expect(c.learned!.text).toContain('(빌드 데이터 값 씀)');
     expect(막기(계획, [곳줄(), 계획줄, c], 자료, [])).toMatchObject({ 막음: expect.stringContaining('stage:시험 첫 판 전에 빌드 값만 쓴 칸 3') });
     const 사유 = 계산줄('가', 입력({ 근거들: 빌드근거, 판전못읽음: { 설치물종류: '놓아야 나온다' } }));
     expect(막기(계획, [곳줄(), 계획줄, 사유], 자료, [])).toMatchObject({ 기대: expect.any(Array) });
