@@ -84,6 +84,13 @@ describe('게임 지도 찾기', () => {
     ]);
     expect(점검(지도)[0]).toContain('빌드 다름은 안 봄');
   });
+
+  it('점검은 대봄이 판 기록 전부에서 맞은 판 수도 본 횟수로 친다 — PRD 가르기와 같다', () => {
+    const 한번 = 지도읽기(['# 게임 지도', '', '## 규칙 (RULE) — 1개', `- rule:시작 · 시작${배움({ text: '고기 20', belief: 'CONFIRMED', seen: 1, build: '59', data: { 대봄: { 값: { 주소: 'MeatText' }, 기대: [{ 값: 20 }] } } })}`].join('\n'));
+    const 판 = (n: number) => ({ 이름: `2026112900${n}000000-판`, 끝글: [{ 주소: 'MeatText', 경로: '/C/MeatText', 글: '20' }] });
+    expect(점검(한번, '59').join('\n')).toContain('확인인데 한 번 봄');
+    expect(점검(한번, '59', [판(10), 판(11)]).join('\n')).not.toContain('근거 없음');
+  });
 });
 
 describe('아직 안 올린 배운 줄 얹기', () => {

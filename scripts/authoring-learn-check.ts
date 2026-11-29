@@ -205,6 +205,26 @@ export function 대봄검사(data: unknown, 기록들: readonly 판기록[]): st
   return 걸림;
 }
 
+/**
+ * 대봄이 판 기록 전부에서 맞으면 대 본 판 수(값이 든 판 · 조건이면 적은 조건값의 판 · 셈이면 항과 합이 다 수인 판), 안 맞거나 대봄이 없으면 null.
+ * 본 횟수(seen)를 AI 가 손으로 세지 않아도 PRD 문턱을 이 수로 채운다(authoring-learn-prd 가르기 · 2026-11-29 사용자)
+ */
+export function 대봄판수(data: unknown, 모든기록: readonly 판기록[]): number | null {
+  // 치트를 켜고 한 판은 PRD 근거가 아니다(가르기 「치트로 봄」)
+  const 기록들 = 모든기록.filter((r) => r.치트 !== true);
+  if (대봄검사(data, 기록들).length > 0) return null;
+  // 검사를 지났으니 자리 꼴은 맞다
+  const 대 = 객체(객체(data).대봄);
+  if (대.셈 !== undefined) {
+    const 자리들 = [...(객체(대.셈).항 as unknown[]), 객체(대.셈).합].map((z) => 자리읽기(z)!);
+    return 기록들.filter((r) => 자리들.every((z) => 수로(값찾기(r, z)) !== null)).length;
+  }
+  const 값 = 자리읽기(대.값)!;
+  const 조건 = 대.조건 === undefined ? null : 자리읽기(대.조건)!;
+  const 조건값들 = (대.기대 as unknown[]).map((g) => 객체(g).조건값 as string | number);
+  return 기록들.filter((r) => 값찾기(r, 값) !== undefined && (조건 === null || (값찾기(r, 조건) !== undefined && 조건값들.some((c) => 같나(값찾기(r, 조건), c))))).length;
+}
+
 /** 회고 줄 열쇠의 판 기록 이름 — 쪽지 같은 다른 PLAY 줄이면 null */
 export const 회고기록이름 = (열쇠: string): string | null => (열쇠.startsWith(회고머리) && 기록이름꼴.test(열쇠.slice(회고머리.length)) ? 열쇠.slice(회고머리.length) : null);
 

@@ -14,7 +14,7 @@ import { 물음트리, 오늘글 } from './authoring-game-tree.js';
 import { type 배울것, 배울것고르기, 배울것없나, 쪽지글, 쪽지열쇠 } from './authoring-learn-map.js';
 import { 판기록들 } from './authoring-learn-check.js';
 import { 인수인계 } from './authoring-learn-handoff.js';
-import { 끝조건남은것 } from './authoring-learn-left.js';
+import { 끝조건남은것, 정리시간, 정리할줄 } from './authoring-learn-left.js';
 import { type 세션거리, type 학습결과, type 학습손, 못뜬것은끊김, 이음글 } from './authoring-learn-tail.js';
 import { 끝낼상태 } from './authoring-progress.js';
 import { 계정섞였나 } from './authoring-reverse.js';
@@ -24,7 +24,7 @@ import { 컨텍스트크기 } from './authoring-usage.js';
 const 분 = 60_000;
 // 앱 배우기만 쓰는 총 시간 — 게임 배우기는 2026-11-26 사용자가 2시간 한도를 없앴다. 세션은 컨텍스트 60% 에서만 바꾼다
 const 총_ms = 120 * 분;
-/** 시험 · 틀린 줄 다시 배우기 한 세션 — 에이전트만 안다(AI 에게 안 보인다). 네 번째 실측의 시험이 10분이었다 */
+/** 시험 · 틀린 줄 다시 배우기 한 세션 — 에이전트만 안다(AI 에게 안 보인다). 네 번째 실측의 시험이 10분이었다. 다시 배우기는 정리할 줄 수만큼 늘린다(authoring-learn-left 정리시간) */
 const 시험_ms = 15 * 분;
 /** 이어 작성 · 반영 — 고친 요구에 닿는 줄만 한 세션 */
 const 부분_ms = 30 * 분;
@@ -44,7 +44,6 @@ const 최소_ms = 10 * 분;
 export const 학습값 = { 총_ms, 부분_ms, 정리토큰, 교대토큰, 빈손상한, 정리앞_ms, 최소_ms } as const;
 
 export type { 한번결과, 세션거리, 학습손, 학습결과 } from './authoring-learn-tail.js';
-export { 못뜬것은끊김 } from './authoring-learn-tail.js';
 
 /** 건너뛰었어도 끝에 케이스 시작을 적는다 — 게임 규칙 보류가 대는 판 기록은 이 뒤 것이어야 한다 */
 export const 학습하기 = (o: 학습손): Promise<학습결과> => 배우고(o).finally(() => 케이스시작적기(o.자료, (o.지금 ?? Date.now)()));
@@ -178,8 +177,10 @@ async function 배우고(o: 학습손): Promise<학습결과> {
     const 줄 = 지도 === null ? [] : 인수인계(지도, 놀이시작뒤(o.자료, 판기록들(o.자료)), 오늘글(지금()), 빌드);
     return 줄.length === 0 ? {} : { 인수: 줄 };
   };
+  // 시험에서 틀려 내려간 줄은 틀린 줄로 따로 준다
+  const 정리 = (b: 배울것): string[] => 정리할줄(o.자료).filter((k) => !b.궁금.includes(k));
   const 배우기 = (b: 배울것, 틀림?: true, 이음?: string): Promise<세션끝> =>
-    배우는중에(o.자료, () => 한세션((남은분) => ({ 배울것: b, 남은분, ...(빌드 === undefined ? {} : { 빌드 }), 놓음: !o.쥐었나(), 못올림, 부분, 차례: 상태.세션 + 1, ...(상태.단계 === undefined ? {} : { 단계: 상태.단계 }), ...(틀림 === undefined ? 트리() : { 틀림 }), ...인수(), ...쪽지(), ...멈춤() }), 틀림 === undefined ? 배움남은 : 시험제한, 이음), 지금());
+    배우는중에(o.자료, () => 한세션((남은분) => ({ 배울것: b, 남은분, ...(빌드 === undefined ? {} : { 빌드 }), 놓음: !o.쥐었나(), 못올림, 부분, 차례: 상태.세션 + 1, ...(상태.단계 === undefined ? {} : { 단계: 상태.단계 }), ...(틀림 === undefined ? 트리() : { 틀림 }), ...인수(), ...쪽지(), ...멈춤(), 정리: 정리(b) }), 틀림 === undefined ? 배움남은 : () => 정리시간(시험_ms, 정리(b).length), 이음), 지금());
   /** 계획으로 해 본 수 — 이어 돌린 세션이 해 본 것이 있나 본다 */
   const 해본수 = (): number => 판기록들(o.자료).filter((r) => r.값기록 !== undefined).length;
   const 끝내며 = (끝: 띄운결과): 학습결과 => ({ 끝: { ...끝, 돌린것: 못뜬것은끊김(끝.돌린것, 앞낸것) }, 앞낸것 });
@@ -201,7 +202,7 @@ async function 배우고(o: 학습손): Promise<학습결과> {
       return false;
     };
     for (let b: 배울것 | null = 처음; b !== null && 상태.시험 === undefined && (!부분 || (상태.세션 < 1 && !배울것없나(b) && 배움남은() >= 최소_ms)); b = 볼것()) {
-      const 앞판 = 해본수();
+      const [앞판, 앞정리] = [해본수(), 정리할줄(o.자료).length];
       const r = await 배우기(b, undefined, 이음);
       if ('끝' in r) return 끝내며(r.끝);
       if ('못잡음' in r) {
@@ -227,7 +228,7 @@ async function 배우고(o: 학습손): Promise<학습결과> {
       }
       // ※ 알림은 「다음 AI 로 바뀐다」고 약속했다 — 꽉 찬 대화를 다시 열면 첫 줄에서 또 ※ 를 받고 끝나 헛이음으로 그쳤다(2026-11-27 작성 16057). 60% 교대처럼 새 세션이 잇는다
       if (r.알림뒤) continue;
-      헛이음 = 해본수() > 앞판 ? 0 : 헛이음 + 1;
+      헛이음 = 해본수() > 앞판 || 정리할줄(o.자료).length < 앞정리 ? 0 : 헛이음 + 1;
       if (헛이음 >= 헛이음상한) {
         if (넘기기(`게임 학습을 그친다 — 스스로 끝낸 세션을 ${헛이음상한}번 이어 돌렸는데 계획으로 해 본 것이 없다(남은 것: ${남은것.join(' · ')})`)) break;
         continue;
@@ -238,8 +239,8 @@ async function 배우고(o: 학습손): Promise<학습결과> {
     if (!부분 && 상태.시험 === undefined) {
       const 틀린 = await 시험보기();
       if ('끝' in 틀린) return 끝내며(틀린.끝);
-      // 틀린 줄만 — 나머지 궁금한 것은 다음 작성이 이어 배운다(2026-11-25 사용자)
-      if (틀린.열쇠.length > 0) {
+      // 틀린 줄과 남은 정리만 — 나머지 궁금한 것은 다음 작성이 이어 배운다(2026-11-25 · 11-29 사용자)
+      if (틀린.열쇠.length > 0 || 정리할줄(o.자료).length > 0) {
         const r = await 배우기({ 빈종류: [], 궁금: 틀린.열쇠, 안잰글: [], 안써봄: [], 빌드다름: [], 게임글: [], 번호: [] }, true);
         if ('끝' in r) return 끝내며(r.끝);
       }
@@ -296,4 +297,4 @@ async function 배우고(o: 학습손): Promise<학습결과> {
   }
 }
 
-export { 이음글, 학습번호들, type 학습대상 } from './authoring-learn-tail.js';
+export { 못뜬것은끊김, 이음글, 학습번호들, type 학습대상 } from './authoring-learn-tail.js';

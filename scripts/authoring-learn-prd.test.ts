@@ -72,6 +72,20 @@ describe('가르기', () => {
     expect(갈래(learned)).toEqual({ 갈래: '지도', 까닭 });
   });
 
+  it('대봄이 판 기록 전부에서 맞으면 본 횟수 문턱을 그 판 수로 채운다 — 맞지 않으면 적은 seen 만 본다', () => {
+    const 줄 = 지도읽기(지도글([['RULE', 'rule:심기', { ...확인, seen: 1 }]])).줄들[0]!;
+    expect(가르기(줄, '59', undefined, 2)).toEqual({ 갈래: '확인' });
+    expect(가르기(줄, '59', undefined, null)).toEqual({ 갈래: '지도', 까닭: '1번 봄 — 2번부터' });
+    const 랜덤줄 = 지도읽기(지도글([['RULE', 'rule:피해', { ...랜덤, seen: 0 }]])).줄들[0]!;
+    expect(가르기(랜덤줄, '59', undefined, 10)).toEqual({ 갈래: '확인' });
+    const 결과 = (n: number, 글: string) => ({ 이름: `2026112900${n}000000-판`, 끝글: [{ 주소: 'MeatText', 경로: '/C/MeatText', 글 }] });
+    const 대봄 = { ...확인, seen: 1, data: { 고기: 20, 대봄: { 값: { 주소: 'MeatText' }, 기대: [{ 값: 20 }] } } };
+    const 지금 = 지도읽기(지도글([['RULE', 'rule:시작 고기', 대봄]]));
+    expect(가른줄들(지금, '59', undefined, [결과(10, '20'), 결과(11, '20')])[0]!.가름).toEqual({ 갈래: '확인' });
+    expect(가른줄들(지금, '59', undefined, [결과(10, '20'), 결과(11, '25')])[0]!.가름).toEqual({ 갈래: '지도', 까닭: '1번 봄 — 2번부터' });
+    expect(가른줄들(지금, '59')[0]!.가름).toEqual({ 갈래: '지도', 까닭: '1번 봄 — 2번부터' });
+  });
+
   it('요구가 될 수 없는 종류와 「없음」 줄은 안 가른다 — 게임이 만든 종류는 가른다', () => {
     for (const k of ['SYSTEM', 'PLAY', 'FAIL', 'PROBE', 'TRIAL', 'ASK', 'ODD']) expect(갈래(확인, k, `${k.toLowerCase()}:하나`)).toBeNull();
     expect(갈래(확인, 'MULTI', 'multi:없음')).toBeNull();

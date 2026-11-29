@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type 세션거리, type 학습손, 못뜬것은끊김, 학습번호들, 학습하기 } from './authoring-learn.js';
 import { 배움올리기, 학습끝줄 } from './authoring-learn-io.js';
+import { 정리할줄 } from './authoring-learn-left.js';
 import { 맵종류, 넘김판 } from './authoring-learn-play.js';
 import { 배울종류 } from './authoring-learn-map.js';
 import { 학습프롬프트 } from './authoring-learn-prompt.js';
@@ -192,8 +193,8 @@ describe('학습하기 — 세션을 잇는다', () => {
     await 학습하기(이음.o);
     expect(vi.mocked(이음.o.한번).mock.calls.map((c) => c[3] === true)).toEqual([false, true, true, true, false, false]);
     rmSync(join(자료, 'game-learn.json'));
-    const 곳 = { kind: 'STAGE', key: 'stage:첫 맵', name: '첫 맵', learned: { text: 'ㄱ', belief: 'SEEN', data: { 상태: '가봄', 장면: 'Map1', 맵: Object.fromEntries(맵종류.map((k) => [k, { 없음: '메뉴만 있다' }])) } } };
-    const 나아감 = { kind: 'GOAL', key: 'goal:나아감', name: '깬 맵 수', learned: { text: 'ㄱ', belief: 'SEEN', data: { 주소: 'ClearCount' } } };
+    const 곳 = { kind: 'STAGE', key: 'stage:첫 맵', name: '첫 맵', learned: { text: 'ㄱ', belief: 'SEEN', data: { 상태: '가봄', 장면: 'Map1', 맵: Object.fromEntries(맵종류.map((k) => [k, { 없음: '메뉴만 있다' }])), 안옮김: '진행 기록' } } };
+    const 나아감 = { kind: 'GOAL', key: 'goal:나아감', name: '깬 맵 수', learned: { text: 'ㄱ', belief: 'SEEN', data: { 주소: 'ClearCount', 안옮김: '진행 기록' } } };
     const 다 = 손([() => 적기(곳, 나아감), 그만, () => undefined]);
     await 학습하기(다.o);
     expect(vi.mocked(다.o.한번).mock.calls.map((c) => c[3] === true)).toEqual([false, false, false]);
@@ -202,7 +203,7 @@ describe('학습하기 — 세션을 잇는다', () => {
 
   it('게임 배우기가 끝나면 게임플레이로 — 깰 곳이 남으면 이어 돌리고, 다 깨면 시험으로 간다 · PR 머리에 곳마다 깸을 싣는다', async () => {
     const 결과 = { 주소: 'ResultText', 깸: '승 리', 짐: '패 배' };
-    const 곳 = { kind: 'STAGE', key: 'stage:첫 맵', name: '첫 맵', learned: { text: 'ㄱ', belief: 'SEEN', data: { 상태: '가봄', 결과 } } };
+    const 곳 = { kind: 'STAGE', key: 'stage:첫 맵', name: '첫 맵', learned: { text: 'ㄱ', belief: 'SEEN', data: { 상태: '가봄', 결과, 안옮김: '진행 기록' } } };
     const 계획 = { kind: 'TRIAL', key: 'trial:첫 맵', name: '모서리판', learned: { text: 'ㄱ', belief: 'GUESS', data: { 곳: 'stage:첫 맵' } } };
     const 판 = (n: number, 글: string): undefined => {
       mkdirSync(join(자료, 'game-play'), { recursive: true });
@@ -450,6 +451,45 @@ describe('학습하기 — 시험', () => {
   });
 });
 
+describe('학습하기 — 덜 봄 · 추측 정리', () => {
+  const 덜 = (key: string, x: object = {}) => 규칙(key, { belief: 'SEEN', ...x });
+  const 안옮김 = (key: string) => 덜(key, { data: { 안옮김: '화면에만 있음' } });
+  const 단계들 = (거리들: 세션거리[]) => 거리들.map((x) => (x.시험 === true ? '시험' : x.틀림 === true ? '다시 배우기' : (x.단계 ?? '배우기')));
+
+  it('요구가 될 수 있는 덜 봄 · 추측 줄과 본 횟수가 모자란 확인 줄을 고른다 — 안 옮기기로 한 줄 · 치트 · 사람이 바로잡은 줄 · 요구가 될 수 없는 종류 · 횟수를 채운 확인 · 뒤집힘은 뺀다', () => {
+    쓰기('game-map.txt', 지도글([
+      덜('rule:덜'), { ...규칙('calc:셈', { belief: 'GUESS' }), kind: 'CALC' }, 안옮김('rule:안옮김'), 덜('rule:치트', { marks: ['CHEAT'] }), 덜('rule:사람', { marks: ['HUMAN'] }),
+      { ...덜('ask:물음'), kind: 'ASK' }, 규칙('rule:확인'), 규칙('rule:뒤집힘', { belief: 'OVERTURNED' }), 규칙('rule:한번', { seen: 1 }),
+    ]));
+    expect(정리할줄(자료)).toEqual(['rule:덜', 'rule:한번', 'calc:셈']);
+  });
+
+  it('게임플레이는 정리할 줄이 남으면 끝나지 않는다 — 계획으로 해 본 판이 없어도 정리가 줄면 헛이음으로 안 센다', async () => {
+    const { o, 거리들 } = 손([() => (적기(덜('rule:가'), 덜('rule:나')), 그만()), () => undefined, () => 적기(안옮김('rule:가')), () => 적기(안옮김('rule:나'))]);
+    await 학습하기(o);
+    expect(단계들(거리들)).toEqual(['배우기', '게임플레이', '시험']);
+    expect(거리들[1]).toMatchObject({ 정리: ['rule:가', 'rule:나'] });
+    const 알림 = vi.mocked(o.알린다).mock.calls.map((c) => c[0]).filter((x) => x.includes('이어 돌린다'));
+    expect(알림.map((x) => /덜 봄 · 추측 정리 \d/.exec(x)?.[0] ?? '없음')).toEqual(['덜 봄 · 추측 정리 2', '덜 봄 · 추측 정리 1', '없음', '없음']);
+    expect(vi.mocked(o.한번).mock.calls.map((c) => c[3] === true)).toEqual([false, false, true, true, true, true, false]);
+  });
+
+  it('시험 뒤에도 정리할 줄이 남았으면 다시 배우기 세션이 맡고 줄마다 30초를 더한다 — 틀린 줄은 정리 목록에 안 넣는다', async () => {
+    쓰기('game-map.txt', 지도글([규칙('rule:1')]));
+    const 답 = () => 쓰기('game-exam-answer.json', { 예측: [{ 열쇠: 'rule:1', 조건: 'ㄱ', 예측: { 값: 1 } }], 결과: [{ 열쇠: 'rule:1', 잰값: [9] }] });
+    const { o, 거리들 } = 손([그만, () => (적기(규칙('rule:1'), 덜('rule:가'), 덜('rule:나')), 그만()), 답, () => undefined]);
+    await 학습하기(o);
+    expect(단계들(거리들)).toEqual(['배우기', '게임플레이', '시험', '다시 배우기']);
+    expect(거리들[3]).toMatchObject({ 남은분: 16, 정리: ['rule:가', 'rule:나'], 배울것: { 궁금: ['rule:1'] } });
+  });
+
+  it('시험에서 틀린 줄이 없어도 정리할 줄이 남았으면 다시 배운다', async () => {
+    const { o, 거리들 } = 손([그만, () => (적기(덜('rule:가')), 그만()), () => undefined, () => undefined]);
+    await 학습하기(o);
+    expect(거리들.at(-1)).toMatchObject({ 틀림: true, 남은분: 16, 정리: ['rule:가'], 배울것: { 궁금: [] } });
+  });
+});
+
 describe('학습끝줄', () => {
   it('시험 성적 · 버그 후보 · 사람에게 물을 것만 — 배운 규칙은 안 싣는다. 비밀번호가 섞이면 글을 안 적는다', async () => {
     쓰기('game-learn.json', { 쓴ms: 분, 세션: 1, 끝: true, 시험: '첫 판 끝까지 감(이김)', 열쇠: ['rule:1', 'odd:1', 'ask:1'] });
@@ -595,6 +635,18 @@ describe('학습프롬프트', () => {
     expect(글).toContain(`${넘김판}판 해 보고 못 깨면 그 곳에서 정보 모으기를 한 번 하고 나서 다음 맵`); expect(글).not.toContain('50판');
     expect(글).toContain('깰 곳마다 깨거나 못깸으로 적을 때까지');
     expect(글).not.toContain('튜토리얼 끝까지');
+  });
+
+  it('덜 봄 · 추측 정리 — 게임플레이 · 시험 뒤 다시 배우기에만 싣는다. 틀린 줄이 없으면 틀린 줄 글은 안 싣는다', () => {
+    const 정리 = ['rule:가', 'calc:셈'];
+    const 놀이 = 학습프롬프트(재료, { 배울것, 남은분: 0, 놓음: false, 못올림: [], 부분: false, 차례: 4, 단계: '게임플레이', 정리 });
+    expect(놀이).toContain('덜 봄 · 추측 정리 2** (PRD 로 못 가는 줄): rule:가 · calc:셈 — 전부는 `npx tsx scripts/authoring-learn-left.ts /자료`');
+    expect(놀이).toContain('`data.대봄` 에 달아 확인으로 올린다');
+    expect(놀이).toContain('`data.안옮김` 에 이유를 적는다');
+    expect(학습프롬프트(재료, { 배울것, 남은분: 0, 놓음: false, 못올림: [], 부분: false, 차례: 1, 정리 })).not.toContain('추측 정리');
+    const 다시 = 학습프롬프트(재료, { 배울것: { ...배울것, 궁금: [] }, 남은분: 16, 놓음: false, 못올림: [], 부분: false, 차례: 6, 틀림: true, 정리 });
+    expect(다시).toContain('덜 봄 · 추측 정리 2');
+    expect(다시).not.toContain('시험에서 틀린 줄');
   });
 
   it('반영 — 맡은 번호만', () => {

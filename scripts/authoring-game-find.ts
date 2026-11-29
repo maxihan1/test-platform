@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { type 배운것, 기획서종류, 꼴, 믿음, 요소종류, 표시 } from '../apps/admin/src/prd/gameKinds.js';
 import { 게임자리, 요소상한, 지도상한 } from './authoring-game.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
+import { type 판기록, 대봄판수, 판기록들 } from './authoring-learn-check.js';
 
 export interface 지도줄 {
   kind: string;
@@ -173,7 +174,8 @@ export const 안옮길종류: ReadonlySet<string> = new Set(['SYSTEM', 'PLAY', '
 const 객체인가 = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** 고칠 줄 — 기획서가 바뀜 · 근거 없음 · 올릴 것(두 번 봤는데 덜 봄) · 값 다름 · 빌드 다름(재확인) · 지도에 없는 관련 열쇠 · 줄이 셋 밑인 만든 종류 */
-export function 점검(지도: ReturnType<typeof 지도읽기>, 빌드?: string): string[] {
+/** 기록들 — 자료 폴더의 판 기록. 주면 확인 줄의 본 횟수를 대봄이 맞은 판 수로도 채운다(PRD 가르기와 같다) */
+export function 점검(지도: ReturnType<typeof 지도읽기>, 빌드?: string, 기록들?: readonly 판기록[]): string[] {
   const 열쇠들 = new Set(지도.줄들.map((x) => x.key));
   const 짚음: string[] = [];
   for (const x of 지도.줄들) {
@@ -183,9 +185,10 @@ export function 점검(지도: ReturnType<typeof 지도읽기>, 빌드?: string)
     const l = x.learned;
     if (l === null || x.kind === 'KIND') continue;
     if (l.belief === 'SEEN' || l.belief === 'CONFIRMED') {
-      const 빠짐 = [l.data === undefined ? '잰 값' : null, (l.seen ?? 0) === 0 ? '본 횟수' : null, l.build === undefined ? '빌드' : null].filter((v) => v !== null);
+      const 본 = Math.max(l.seen ?? 0, 기록들 === undefined || l.belief !== 'CONFIRMED' ? 0 : (대봄판수(l.data, 기록들) ?? 0));
+      const 빠짐 = [l.data === undefined ? '잰 값' : null, 본 === 0 ? '본 횟수' : null, l.build === undefined ? '빌드' : null].filter((v) => v !== null);
       if (빠짐.length > 0) 짚음.push(`근거 없음: ${x.key} — ${믿음[l.belief]}인데 ${빠짐.join(' · ')} 없음`);
-      else if (l.belief === 'CONFIRMED' && l.seen! < 2) 짚음.push(`근거 없음: ${x.key} — 확인인데 한 번 봄`);
+      else if (l.belief === 'CONFIRMED' && 본 < 2) 짚음.push(`근거 없음: ${x.key} — 확인인데 한 번 봄`);
     }
     // 두 번 이상 쟀는데 「덜 봄」에 멈춘 줄은 PRD 로 못 간다 — 네 번째 실측에서 23줄이었다(2026-11-25 GAME-F6-05)
     if (l.belief === 'SEEN' && !안옮길종류.has(x.kind) && (l.seen ?? 0) >= 2 && l.data !== undefined && l.build !== undefined && (l.shape === undefined || l.shape === 'FIXED') && !(l.marks ?? []).some((m) => m === 'CHEAT' || m === 'HUMAN'))
@@ -220,7 +223,7 @@ function main(): void {
     console.error('쓰는 법: npx tsx scripts/authoring-game-find.ts <자료 폴더> [<종류> | <열쇠나 낱말>… | --check [<지금 빌드>]] — 자료 폴더에 game-map.txt 가 있어야 한다');
     process.exit(2);
   }
-  const 줄들 = 나머지.length === 0 ? 목차(지도) : 나머지[0] === '--check' ? 점검(지도, 나머지[1]) : 찾기(지도, 나머지);
+  const 줄들 = 나머지.length === 0 ? 목차(지도) : 나머지[0] === '--check' ? 점검(지도, 나머지[1], 판기록들(자료!)) : 찾기(지도, 나머지);
   console.log([...줄들, ...정리알림(자료!)].join('\n'));
 }
 
