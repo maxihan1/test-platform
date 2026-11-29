@@ -8,15 +8,14 @@ import { 막음안, 물을칸고르기, 지도낡음, 심기답들, 심기지도
 import { 곧게펴기, 곳격자, 길내기, 맨쌍글, 설수있나 } from './authoring-game-path.js';
 import { type 걷는거리, type 모델, type 시뮬결과, type 잰손, type 점, type 행동, 느린손배, 돌리기, 빌드머리, 손넣기, 손셈, 순서표, 엔진판, 입력읽기, 기본세계글, 정책글, 세계오류면, 찾기, 표글, 행동초첫값 } from '@platform/kit/gameplay';
 import { type 지도줄, 지금지도 } from './authoring-game-find.js';
-import { 게임자리 } from './authoring-game.js';
-import { 안전히읽기 } from './authoring-screens-keep-io.js';
 import { type 판기록, 판기록들 } from './authoring-learn-check.js';
 import { 놀이시작뒤 } from './authoring-learn-io.js';
 import { type 재현비교, 비교표글, 어긋남글, 재현비교하기, 판값들 } from './authoring-game-sim-compare.js';
 import { type 맞출판, type 맞춘결과, 맞출값읽기, 맞출판수, 맞춘글, 맞춘입력, 숫자맞추기 } from './authoring-game-sim-fit.js';
 import { 계획곳 } from './authoring-learn-play.js';
+import { 값근거보기, 근거아닌종류, 빌드값글, 빌드글, 빌드읽기, 빌드타입, 자료근거판단 } from './authoring-game-sim-sources.js';
 
-export { type 잰손, 손넣기, 손셈, 행동초첫값 };
+export { type 잰손, 손넣기, 손셈, 행동초첫값, 빌드글 };
 
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const 수 = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -166,23 +165,6 @@ export function 격자걷기(자료: string, m: 모델): { 걷기: 걷는거리;
   };
 }
 
-/** 측정 값을 담지 않는 줄 종류 — 유지 근거로 받지 않는다(곳 · 계획 · 회고 · 물음 · 목표 · 계산 줄을 적어 근거를 채우지 못하게) */
-const 근거아닌종류 = new Set(['STAGE', 'TRIAL', 'PLAY', 'ASK', 'GOAL', 'CALC', 'KIND']);
-export const 빌드글 = (자료: string): string | null => 안전히읽기(자료, 게임자리.빌드데이터, 200_000_000);
-const 빌드읽기 = (글: string | null): unknown => {
-  if (글 === null) return undefined;
-  try { return JSON.parse(글) as unknown; } catch { return undefined; }
-};
-/** 빌드 데이터에서 키가 그 이름과 꼭 같은 첫 값(묶음 안까지) — 글자 일부만 맞는 이름(「Speed」)을 받지 않는다 */
-function 빌드타입(o: unknown, 이름: string): unknown {
-  if (이름 === '' || o === null || typeof o !== 'object') return undefined;
-  if (!Array.isArray(o) && Object.hasOwn(o, 이름)) return (o as Record<string, unknown>)[이름];
-  for (const v of Object.values(o)) {
-    const 찾음 = 빌드타입(v, 이름);
-    if (찾음 !== undefined) return 찾음;
-  }
-  return undefined;
-}
 const 숫자있음 = (o: unknown, 수: number): boolean => (typeof o === 'number' ? Math.abs(o - 수) < 1e-6 : o !== null && typeof o === 'object' && Object.values(o).some((v) => 숫자있음(v, 수)));
 
 /**
@@ -251,6 +233,9 @@ function 시뮬계산안(모델: 모델, 자료: string | undefined, 파일글: 
   const 원입력 = 넣은입력 ?? (JSON.parse(파일글) as Record<string, unknown>);
   const 맞출들 = 맞출값읽기(원입력);
   if ('틀림' in 맞출들) return 맞출들;
+  // 값마다 근거 — 빌드 값만 쓴 칸은 줄에 남아 판 여는 검사가 그 곳 첫 판 전에 읽게 한다
+  const 값근 = 자료 === undefined ? { 빌드값칸: [], 막을칸: [] } : 값근거보기(원입력, 모델, 자료근거판단(자료));
+  if ('틀림' in 값근) return 값근;
   let 맞춤: 맞춘결과 | undefined;
   if (맞출들.length > 0) {
     맞춤 = 숫자맞추기(원입력, 맞출들, 자료 === undefined ? [] : 맞출판들(자료, 모델), 잰, 걸음.걷기);
@@ -278,6 +263,7 @@ function 시뮬계산안(모델: 모델, 자료: string | undefined, 파일글: 
       ...비교표글(비교),
     );
   }
+  if (값근.빌드값칸.length > 0) 줄글.push(`${빌드값글(값근.빌드값칸)} — 판이 시뮬과 어긋나거나 지면 이 칸부터 CLI 로 읽어 근거를 바꾼다${값근.막을칸.length === 0 ? '' : ` · 그 가운데 ${값근.막을칸.length}칸은 이 곳 첫 판 전에 읽어야 판이 열린다(못 읽으면 입력 판전못읽음 에 사유)`}`);
   const 찾음 = 찾기(m, 걸음.걷기);
   if ('틀림' in 찾음) return 찾음;
   const 안 = 찾음.가장 ?? 찾음.가장멀리;
@@ -296,6 +282,6 @@ function 시뮬계산안(모델: 모델, 자료: string | undefined, 파일글: 
     글: 재현 === undefined ? 글 : `${글} · 재현 ${재현.기록} ${재현.이김 ? '이김' : `${재현.짐?.웨이브 ?? '?'} 에서 짐`}${재현.맞음 === undefined ? '' : 재현.맞음 ? ' · 판과 맞음' : ` · 판과 어긋남(${재현.어긋남!.초}초 ${재현.어긋남!.값})`}`,
     줄글,
     결과: { 계산: '시뮬', 이김: 찾음.가장 !== null, 정책: 안.정책, 문턱: 안.문턱, 느려도이김: 안.느려도이김, 버금: 찾음.버금.filter((x) => x.결과.이김).map((x) => x.정책), 이긴수: 찾음.이긴수, 전체: 찾음.전체, 웨이브: 안.결과.웨이브, ...(안.결과.짐 === undefined ? {} : { 짐: 안.결과.짐 }), 손: { ...잰, 행동초: m.손.행동초 }, ...(뺌.뺀 === 0 ? {} : { 자리후보: m.자리후보 }), ...(재현 === undefined ? {} : { 재현 }), ...(맞춤 === undefined ? {} : { 맞춘값: 맞춤.값, 맞추기: { 판: 맞춤.판, 처음오차: 맞춤.처음오차, 끝오차: 맞춤.끝오차, 빠짐: 맞춤.빠짐 } }) },
-    입력요약: { 파일, 해시: 해시(파일글), 엔진판, 웨이브수: m.웨이브.length, 보스, 볼값연결: m.볼값연결, ...(세계 === undefined ? {} : { 세계 }), ...(뺌.뺀 === 0 ? {} : { 못심음뺀: 뺌.뺀 }) },
+    입력요약: { 파일, 해시: 해시(파일글), 엔진판, 웨이브수: m.웨이브.length, 보스, 볼값연결: m.볼값연결, ...(세계 === undefined ? {} : { 세계 }), ...(뺌.뺀 === 0 ? {} : { 못심음뺀: 뺌.뺀 }), ...(값근.빌드값칸.length === 0 ? {} : { 빌드값칸: 값근.빌드값칸 }) },
   };
 }
