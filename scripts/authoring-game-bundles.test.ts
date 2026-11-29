@@ -147,7 +147,8 @@ describe('값 파일', () => {
     const 읽음 = (): { 칸: { a: number }; 치트?: true } => JSON.parse(readFileSync(join(d, 'game-props', 'Boss.json'), 'utf8'));
     expect(값파일쓰기(d, 치트)).toBeNull();
     expect(넘겨본값다시읽을까(d, 'Boss', false)).toBe(true);
-    expect(넘겨본값다시읽을까(d, 'Boss', true)).toBe(false);
+    // 옛 정보 모으기가 치트를 단 값은 웨이브 넘기기도 다시 읽어 덮는다
+    expect(넘겨본값다시읽을까(d, 'Boss', true)).toBe(true);
     expect(값파일쓰기(d, 치트)).toBeNull();
     expect(값파일쓰기(d, { ...기록, 칸: { a: 2 } })).toBeNull();
     expect(읽음()).toMatchObject({ 칸: { a: 2 } });
@@ -157,10 +158,12 @@ describe('값 파일', () => {
     expect(읽음().칸.a).toBe(2);
   });
 
-  it('웨이브 넘기기로 본 값(진행만)도 보통 판에서 읽은 값이 덮는다', () => {
+  it('웨이브 넘기기로 본 값(진행만)은 옛 치트 값을 덮고, 보통 판에서 읽은 값이 다시 덮는다', () => {
     const d = 새폴더();
     const 기록 = { 종류: 'Boss', 장면: 'Stage', 읽은때: 't', 출처: '실행 중' as const, 칸: { a: 1 }, 목록칸: [] };
+    expect(값파일쓰기(d, { ...기록, 치트: true, call: ['a|b'] })).toBeNull();
     expect(값파일쓰기(d, { ...기록, 진행만: true, call: ['a|b'] })).toBeNull();
+    expect(JSON.parse(readFileSync(join(d, 'game-props', 'Boss.json'), 'utf8'))).toMatchObject({ 진행만: true });
     expect(넘겨본값다시읽을까(d, 'Boss', true)).toBe(false);
     expect(넘겨본값다시읽을까(d, 'Boss', false)).toBe(true);
     expect(값파일쓰기(d, { ...기록, 칸: { a: 2 } })).toBeNull();

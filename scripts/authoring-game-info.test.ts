@@ -63,6 +63,8 @@ describe('깃발읽기', () => {
     expect(틀림(['/자료', '곳', '--call', '/a|B.c'])).toContain('--wave 를 준다');
     expect(틀림(['/자료', '곳', '--call', '/a|B.c', '--wave', '칸만'])).toContain('--wave 는');
     expect(틀림(['/자료', '곳', ...웨, '--call', '/a|B.c', '--watch', '/Base|H.P'])).toContain('--watch');
+    expect(틀림(['/자료', '곳', ...웨, '--call', '/a|B.c', '--watch', ' =/Base|H.P'])).toContain('--watch');
+    expect(틀림(['/자료', '곳', ...웨, '--call', '/a|B.c', '--watch', 'hp=/A|H.P', '--watch', 'hp=/B|H.P'])).toContain('겹치지 않게');
     expect(틀림(['/자료', '곳', ...웨, '--call', '/a|B.c', ...Array.from({ length: 6 }, (_, i) => ['--watch', `v${i}=/a|B.c`]).flat()])).toContain('5개까지');
     expect(틀림(['/자료', '곳', ...웨, '--call', '/a|B.c', '--steps', '0'])).toContain('--steps');
     expect(틀림(['/자료', '곳', ...웨, '--call', '/a|B.c', '--steps', 'x'])).toContain('자연수');
