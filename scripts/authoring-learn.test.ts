@@ -483,6 +483,14 @@ describe('학습하기 — 덜 봄 · 추측 정리', () => {
     expect(거리들[3]).toMatchObject({ 남은분: 16, 정리: ['rule:가', 'rule:나'], 배울것: { 궁금: ['rule:1'] } });
   });
 
+  it('시험 뒤 빠진 값 파일 필드만 남았어도 다시 배우고 필드 수를 싣는다', async () => {
+    mkdirSync(join(자료, 'game-props'));
+    쓰기('game-props/Hero.json', { 종류: 'Hero', 장면: 'Map1', 읽은때: 'x', 출처: '실행 중', 칸: { 'Stats.Speed': 5 }, 목록칸: [] });
+    const { o, 거리들 } = 손([그만, 그만, () => undefined, () => undefined]);
+    await 학습하기(o);
+    expect(거리들.at(-1)).toMatchObject({ 틀림: true, 남은분: 16, 필드: 1, 정리: [] });
+  });
+
   it('시험에서 틀린 줄이 없어도 정리할 줄이 남았으면 다시 배운다', async () => {
     const { o, 거리들 } = 손([그만, () => (적기(덜('rule:가')), 그만()), () => undefined, () => undefined]);
     await 학습하기(o);
@@ -647,6 +655,7 @@ describe('학습프롬프트', () => {
     const 다시 = 학습프롬프트(재료, { 배울것: { ...배울것, 궁금: [] }, 남은분: 16, 놓음: false, 못올림: [], 부분: false, 차례: 6, 틀림: true, 정리 });
     expect(다시).toContain('덜 봄 · 추측 정리 2');
     expect(다시).not.toContain('시험에서 틀린 줄');
+    expect(학습프롬프트(재료, { 배울것, 남은분: 0, 놓음: false, 못올림: [], 부분: false, 차례: 4, 단계: '게임플레이', 필드: 3 })).toContain('지도에 없는 값 파일 필드 3** — 목록은 `npx tsx scripts/authoring-learn-left.ts /자료`');
   });
 
   it('반영 — 맡은 번호만', () => {
