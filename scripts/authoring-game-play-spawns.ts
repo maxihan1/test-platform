@@ -107,6 +107,8 @@ export interface 세는고리 {
   그친다: () => void;
   /** 지금까지 센 것(사본 아님) — 처음 목록을 못 셌으면 null. 판 중간 멈춤이 본다 */
   지금: () => 나온것 | null;
+  /** 지금 돌던 세기가 끝나고 한 번 더 다 센 뒤(그 사이 나온 종류까지 펼친 뒤) — 웨이브 넘기기가 다음 치우기 전에 기다린다. 세기를 그쳤으면 바로 */
+  한바퀴: () => Promise<void>;
   /** 돌던 일을 기다린 뒤 끝 수를 한 번 더 센다(펼치지는 않는다). 돌려준 것은 사본이다. 못 센 일은 한 줄로 */
   끝난다: () => Promise<{ 나온: 나온것 | null; 못함: string | null }>;
 }
@@ -195,33 +197,48 @@ export function 세기시작(게임: 셀게임, 간격ms: number, 시작: number
       첫까닭 ??= 까닭(e);
     }
   };
+  let 바퀴 = 0;
+  let 도는중 = false;
+  const 기다림: { 까지: number; 끝: () => void }[] = [];
+  const 풀기 = (): void => {
+    for (let i = 기다림.length - 1; i >= 0; i -= 1) if (!서있다 || 이어 >= 이어실패한도 || 기다림[i]!.까지 <= 바퀴) 기다림.splice(i, 1)[0]!.끝();
+  };
+  const 한번돌기 = async (): Promise<void> => {
+    도는중 = true;
+    await 해본다(true);
+    도는중 = false;
+    바퀴 += 1;
+    풀기();
+  };
   let 첫번끝: () => void = () => {};
   const 첫번 = new Promise<void>((끝) => (첫번끝 = 끝));
   const 고리 = (async (): Promise<void> => {
-    await 해본다(true);
+    await 한번돌기();
     첫번끝();
     while (서있다 && 이어 < 이어실패한도) {
       await new Promise<void>((다음) => {
-        const 시계 = setTimeout(다음, 간격ms);
+        const 시계 = setTimeout(다음, 기다림.length > 0 ? 0 : 간격ms); // 한바퀴를 기다리는 쪽이 있으면 바로 다시 센다
         깨운다 = (): void => {
           clearTimeout(시계);
           다음();
         };
       });
       if (!서있다) return;
-      await 해본다(true);
+      await 한번돌기();
     }
-  })();
+  })().finally(풀기);
   const 그친다 = (): void => {
     서있다 = false;
     허용 = false;
     깨운다?.();
+    풀기();
   };
   let 준비시계: NodeJS.Timeout | undefined;
   return {
     준비: Promise.race([첫번, new Promise<void>((다음) => (준비시계 = setTimeout(다음, 준비한도ms)))]).finally(() => clearTimeout(준비시계)),
     그친다,
     지금: () => (처음경로 === null ? null : 나온),
+    한바퀴: () => new Promise<void>((끝) => { 기다림.push({ 까지: 바퀴 + (도는중 ? 2 : 1), 끝 }); 풀기(); 깨운다?.(); }),
     끝난다: async () => {
       그친다();
       let 시계: NodeJS.Timeout | undefined;

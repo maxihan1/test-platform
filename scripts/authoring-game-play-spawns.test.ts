@@ -119,6 +119,26 @@ describe('판 도중 새로 나온 것', () => {
     expect(줄.some((x) => x.includes(' Boss — '))).toBe(true);
   });
 
+  it('한바퀴 — 펼치던 중이면 그 펼치기가 끝나고 한 번 더 센 뒤에 풀리고, 그치면 바로 풀린다', async () => {
+    const g = 가짜([바탕, [...바탕, 것('/Boss', '9')]]);
+    let 풀어 = (): void => {};
+    const 막힌 = { ...g.game, members: () => new Promise((r) => (풀어 = () => r({ fields: [], properties: [], methods: [] }))) } as unknown as Game;
+    const 고리 = 세기시작(막힌, 1_000, Date.now(), '');
+    await 고리.준비;
+    await 쉼(1_050);
+    let 풀림 = false;
+    const 바퀴 = 고리.한바퀴().then(() => (풀림 = true));
+    await 쉼(30);
+    expect(풀림).toBe(false);
+    풀어();
+    await 바퀴;
+    expect(고리.지금()!.펼침.map((x) => x.종류)).toEqual(['Boss']);
+    expect(g.부름()).toBe(3);
+    고리.그친다();
+    await 고리.한바퀴();
+    await 고리.끝난다();
+  });
+
   it('그친다 — 펼치던 중이면 다음 명령에서 멈추고 실패로 세지 않으며, 끝 수만 한 번 더 센다. 준비는 처음 목록을 센 뒤 풀린다', async () => {
     const g = 가짜([바탕, [...바탕, 것('/Boss', '9')]]);
     let 풀어 = (): void => {};
