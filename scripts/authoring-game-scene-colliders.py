@@ -1,4 +1,4 @@
-# 빌드의 장면마다 켜진 충돌체를 위에서 본 모양(상자 · 원)으로 꺼낸다 — authoring-game-build-data.py 가 같은 UnityPy env 로 부르고, authoring-game-plant-map.ts 가 맵의 못 심는 곳을 만든다
+# 빌드의 장면마다 켜진 충돌체를 위에서 본 모양(상자 · 원)으로 꺼낸다 — authoring-game-build-data.py 가 같은 UnityPy env 로 부르고, AI 가 심기 지도(authoring-game-plant-ask.ts --맵)를 물을 때 어디가 막혔을지 고르는 단서로 읽는다
 # 자체 검사: python3 -I authoring-game-scene-colliders.py --self-check (UnityPy 없이 도는 순수 함수만)
 # 2026-11-29 사용자 「전체맵을 미리 뽑아 놓는거지?」 — 판 직전 심기 묻기만으로는 AI 가 막힌 곳을 모른 채 자리후보를 골랐다. 게임은 막는 층의 충돌체가 심을 자리 기둥에 걸치면 못 심는다(Cats Go PlantPreview.RefreshOverlap)
 import json
@@ -14,7 +14,7 @@ import time
 장면상한 = 5000
 # 빌드 데이터 파이썬 전체 시간(10분) 안에서 충돌체 꺼내기가 쓰는 몫 — 넘으면 남은 장면은 빈 목록으로 두고 끝낸다(첫 값 · 빌드 59 는 14 장면 6초)
 시간몫초 = 180
-# 파일 크기 상한(바이트) — 읽는 쪽(authoring-game-plant-map.ts)과 같다
+# 파일 크기 상한(바이트) — 첫 값
 크기상한 = 50_000_000
 
 

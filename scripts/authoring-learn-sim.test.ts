@@ -1,12 +1,11 @@
 // 게임플레이 진행 조건 — 시뮬 줄 · 이김 · 입력 해시 · 끝 웨이브 · 다시 돌리기 · 따라갈 순서 · 손 시간 · 행동기록 · 기계가 넣는 기대 · 시뮬불가(재현 비교 · 숫자 맞추기 · 게임 세계 코드는 authoring-learn-sim-replay.test.ts)
-import { rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
 import { 시뮬 } from './authoring-game-calc.js';
-import { 빌드막음파일, 심기파일 } from './authoring-game-nav-file.js';
-import { 게임자리 } from './authoring-game.js';
+import { 심기지도파일, 심기파일, 훑기파일 } from './authoring-game-nav-file.js';
 import { 판기록들 } from './authoring-learn-check.js';
 import { 곳글, 곳셈, 남은깰곳, 놀이막기 } from './authoring-learn-play.js';
 import { 시뮬불가검사 } from './authoring-learn-sim.js';
@@ -71,14 +70,26 @@ describe('시뮬로 이기는 안이 있어야 판이 돈다', () => {
     expect(막기(계획, [곳줄(), 계획줄, 계산줄('가', 입력())], 자료, await 기록들())).toMatchObject({ 따라갈: expect.anything() });
   });
 
-  it('빌드에서 장면 충돌체를 꺼낸 게임은 그 곳의 빌드 못 심는 곳이 있어야 열린다 — 훑기 · 심기 답이 다 없어도(16116 둘째 맵)', async () => {
+  it('맵 훑기를 한 게임은 곳마다 게임에 물은 심기 지도가 끊기지 않고 있어야 열리고, 지도에서 못 심음인 칸 가까운 자리후보는 뺀다(16116 둘째 맵)', async () => {
+    rmSync(심기파일(자료, 곳), { force: true });
+    expect(막기(계획, [곳줄(), 계획줄, 계산줄('가', 입력())], 자료, await 기록들())).toMatchObject({ 따라갈: expect.anything() });
+    const 남 = 훑기파일(자료, 'stage:다른');
+    mkdirSync(dirname(남), { recursive: true });
+    writeFileSync(남, JSON.stringify({ 곳: 'stage:다른', 칸크기: 1, 열림: [], 막힘: [], 끊김: false, 못심음: [], 캐릭터: '/Player', 때: 'ㄱ' }));
+    expect(막기(계획, [곳줄(), 계획줄, 계산줄('가', 입력())], 자료, await 기록들())).toMatchObject({ 막음: expect.stringContaining('심기 지도가 없거나 끊겼다') });
+    const 지도 = (끊김: boolean, 칸들: Array<[number, number, boolean]>) => JSON.stringify({ 곳, 칸크기: 1, 간격: 2, 미리보기: '탑', 판정: 'ㄴ', 칸들, 끊김, 때: 'ㄱ' });
+    writeFileSync(심기지도파일(자료, 곳), 지도(true, [[5, 1, true]]));
+    expect(막기(계획, [곳줄(), 계획줄, 계산줄('가', 입력())], 자료, await 기록들())).toMatchObject({ 막음: expect.stringContaining('끊겼다') });
+    writeFileSync(심기지도파일(자료, 곳), 지도(false, [[5, 1, true]]));
+    expect(막기(계획, [곳줄(), 계획줄, 계산줄('가', 입력())], 자료, await 기록들())).toMatchObject({ 따라갈: expect.anything() });
+    writeFileSync(심기지도파일(자료, 곳), 지도(false, [[5, 1, true], [8, 1, false]]));
+    expect(막기(계획, [곳줄(), 계획줄, 계산줄('가', 입력({ 자리후보: [[5, 1], [8.4, 1.2]] }))], 자료, await 기록들())).toMatchObject({ 따라갈: { 모델: { 자리후보: [[5, 1]] } } });
+    // 그 자리에 바로 물은 답이 심을 수 있다면 거친 지도보다 그 답을 믿는다
+    writeFileSync(심기파일(자료, 곳), JSON.stringify({ 곳, 답: [5, 8.4].map((x) => ({ 자리: [x, x === 5 ? 1 : 1.2], 됨: true, 미리보기: '탑', 때: 'ㄱ' })) }));
+    expect(막기(계획, [곳줄(), 계획줄, 계산줄('가', 입력({ 자리후보: [[5, 1], [8.4, 1.2]] }))], 자료, await 기록들())).toMatchObject({ 따라갈: { 모델: { 자리후보: [[5, 1], [8.4, 1.2]] } } });
     rmSync(심기파일(자료, 곳));
-    expect(막기(계획, [곳줄(), 계획줄, 계산줄('가', 입력())], 자료, await 기록들())).toMatchObject({ 따라갈: expect.anything() });
-    writeFileSync(join(자료, 게임자리.장면충돌체), JSON.stringify({ BossRoom3_2: [] }));
-    const c = 계산줄('가', 입력());
-    expect(막기(계획, [곳줄(), 계획줄, c], 자료, await 기록들())).toMatchObject({ 막음: expect.stringContaining('빌드 못 심는 곳이 없다') });
-    writeFileSync(빌드막음파일(자료, 곳), JSON.stringify({ 곳, 장면: 'BossRoom3_2', 층: [18], 여유: 1.4, 못심음: [], 모름: [], 때: 'ㄱ' }));
-    expect(막기(계획, [곳줄(), 계획줄, 계산줄('가', 입력())], 자료, await 기록들())).toMatchObject({ 따라갈: expect.anything() });
+    rmSync(남);
+    rmSync(심기지도파일(자료, 곳));
   });
 
   it('끝 웨이브 · 보스까지 넣어야 한다 — 보스가 없으면 STAGE 끝웨이브 수만큼', () => {

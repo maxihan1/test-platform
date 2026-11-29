@@ -187,7 +187,7 @@ def 참조이어주기(값, 해석):
 
 
 def 장면충돌체쓰기(env, 자료):
-    # 맵의 못 심는 곳을 만들 재료(authoring-game-scene-colliders.py) — 데이터 묶음을 다 쓴 뒤에 불러 시간이 모자라도 묶음은 남는다. -I 라 같은 폴더 모듈을 파일 자리로 연다
+    # 심기 지도를 물을 때 어디가 막혔을지 고르는 단서(authoring-game-scene-colliders.py · 못 심는 곳은 게임에 물어 정한다) — 데이터 묶음을 다 쓴 뒤에 불러 시간이 모자라도 묶음은 남는다. -I 라 같은 폴더 모듈을 파일 자리로 연다
     import importlib.util
     # 불러온 모듈의 바이트코드(__pycache__)를 scripts/ 에 남기지 않는다 — 작성 작업 폴더의 git 에 딸려 간다
     sys.dont_write_bytecode = True
