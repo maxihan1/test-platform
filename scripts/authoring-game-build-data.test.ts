@@ -257,4 +257,11 @@ describe('게임빌드데이터꺼내기', () => {
       expect(캐시맞나(자료, '6889-2')).toBe(true);
     });
   });
+
+  it.skipIf(!existsSync(시스템파이썬))('장면 충돌체 꺼내기 파이썬의 순수 함수 자체 검사가 -I 로 통과한다 — 돌린 상자 · 기운 상자 · 캡슐', () => {
+    const r = spawnSync(시스템파이썬, ['-I', join(import.meta.dirname, 'authoring-game-scene-colliders.py'), '--self-check'], { encoding: 'utf8' });
+    expect(r.stderr).toBe('');
+    expect(r.stdout).toContain('자체 검사 통과');
+    expect(r.status).toBe(0);
+  });
 });
