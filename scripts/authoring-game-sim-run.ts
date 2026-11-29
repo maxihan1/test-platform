@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { 막음안, 심기답들, 심기지도답, 심기지도읽기, 자리열쇠, 훑기읽기, 훑은곳있나 } from './authoring-game-nav-file.js';
+import { 막음안, 물을칸고르기, 심기답들, 심기지도답, 심기지도읽기, 자리열쇠, 훑기읽기, 훑은곳있나 } from './authoring-game-nav-file.js';
 import { 곧게펴기, 곳격자, 길내기, 맨쌍글 } from './authoring-game-path.js';
 import { type 걷는거리, type 모델, type 시뮬결과, type 잰손, type 점, type 행동, 느린손배, 돌리기, 빌드머리, 손넣기, 손셈, 순서표, 엔진판, 입력읽기, 기본세계글, 정책글, 세계오류면, 찾기, 표글, 행동초첫값 } from '@platform/kit/gameplay';
 import { type 지도줄, 지금지도 } from './authoring-game-find.js';
@@ -102,9 +102,9 @@ export function 손재기(자료: string, 곳: string): 잰손 {
  */
 /** 심기 지도를 만드는 명령 — 계산 출력과 판 여는 검사가 같은 글을 찍는다 */
 export const 지도명령 = (자료: string, 곳: string): string =>
-  `맵 훑기(\`npx tsx scripts/authoring-game-nav.ts ${자료} "${곳}" <캐릭터 주소>\`)를 한 뒤 그 맵에서 웨이브 전에 심기 준비로 가장 크게 막는 종류의 미리보기를 띄우고 \`npx tsx scripts/authoring-game-plant-ask.ts ${자료} --맵 "${곳}" <미리보기 선택자> <컴포넌트.칸>\``;
+  `맵 훑기(\`npx tsx scripts/authoring-game-nav.ts ${자료} "${곳}" <캐릭터 주소>\` · 「다 못 물었다」면 같은 명령을 다시 불러 끝까지)를 한 뒤 그 맵에서 웨이브 전에 심기 준비로 가장 크게 막는 종류의 미리보기를 띄우고 \`npx tsx scripts/authoring-game-plant-ask.ts ${자료} --맵 "${곳}" <미리보기 선택자> <컴포넌트.칸>\`(끊기면 다시 불러 끝까지)`;
 
-export function 못심는곳빼기(자료: string, m: 모델): { 모델: 모델; 뺀: number; 안물음: 점[]; 지도없음: boolean } {
+export function 못심는곳빼기(자료: string, m: 모델): { 모델: 모델; 뺀: number; 안물음: 점[]; 지도없음: string | null } {
   const 훑음 = 훑기읽기(자료, m.곳);
   const 지도 = 심기지도읽기(자료, m.곳);
   const 못 = 훑음?.못심음 ?? [];
@@ -117,7 +117,13 @@ export function 못심는곳빼기(자료: string, m: 모델): { 모델: 모델;
   });
   const 종류수 = Object.keys(m.설치물종류).length;
   const 안물음 = 훑음 === null && 답.length === 0 ? [] : 남은.filter((p) => new Set(답.filter((a) => 자리열쇠(a.자리) === 자리열쇠(p)).map((a) => a.미리보기)).size < 종류수);
-  const 지도없음 = m.자리후보.length > 0 && (지도 === null || 지도.끊김) && (훑음 !== null || 훑은곳있나(자료));
+  // 끊긴 맵 훑기 · 훑기가 늘어 안 물은 심기 지도 칸도 같다 — 안 물은 칸이 모름이라 길 · 못 심는 곳을 모른 채 판을 연다(2026-11-29 16119 다섯째 맵)
+  const 지도없음 = m.자리후보.length === 0 || (훑음 === null && !훑은곳있나(자료)) ? null
+    : 훑음?.끊김 === true ? '맵 훑기가 끊겼다(같은 맵 훑기 명령을 다시 부르면 이어 묻는다)'
+    : 지도 === null ? '심기 지도가 없다'
+    : 지도.끊김 ? '심기 지도가 끊겼다'
+    : 훑음 !== null && 물을칸고르기(훑음.열림, 지도.간격, 지도.칸들).length > 0 ? '맵 훑기가 늘어 심기 지도에 안 물은 칸이 남았다(심기 지도 명령을 다시 부르면 남은 칸만 묻는다)'
+    : null;
   return { 모델: 남은.length === m.자리후보.length ? m : { ...m, 자리후보: 남은 }, 뺀: m.자리후보.length - 남은.length, 안물음, 지도없음 };
 }
 
@@ -229,7 +235,7 @@ function 시뮬계산안(모델: 모델, 자료: string | undefined, 파일글: 
     if (틀 !== null) return { 틀림: 틀 };
   }
   const 잰: 잰손 = 자료 === undefined ? { 행동초: 행동초첫값 } : 손재기(자료, 모델.곳);
-  const 뺌 = 자료 === undefined ? { 모델, 뺀: 0, 안물음: [], 지도없음: false } : 못심는곳빼기(자료, 모델);
+  const 뺌 = 자료 === undefined ? { 모델, 뺀: 0, 안물음: [], 지도없음: null } : 못심는곳빼기(자료, 모델);
   let m = 손넣기(뺌.모델, 잰);
   const 걸음 = 자료 === undefined ? { 걷기: undefined, 글: '자료 폴더 밖 입력이라 곧은 거리로 걸었다' } : 격자걷기(자료, m);
   // 맞추기에 적은 못 잰 값은 그 곳 판들의 재현 오차가 가장 작은 값으로 바꿔 넣고 계산한다 — 맞춘 값은 줄에 남아 게이트 · 케이스가 같은 값을 쓴다
@@ -244,7 +250,7 @@ function 시뮬계산안(모델: 모델, 자료: string | undefined, 파일글: 
     m = 손넣기(자료 === undefined ? 맞춘모델 : 못심는곳빼기(자료, 맞춘모델).모델, 잰);
   }
   let 재현: { 기록: string; 이김: boolean; 웨이브수: number; 짐?: 시뮬결과['짐']; 맞음?: boolean; 어긋남?: 재현비교['어긋남'] } | undefined;
-  const 줄글: string[] = [...(자료 === undefined ? ['이 입력은 <자료 폴더>/game-calc/ 밖에 있다 — 이 줄로는 판이 안 돈다(조작 도우미가 그 자리에서 입력을 다시 읽는다). 입력을 그 폴더로 옮겨 다시 계산한다'] : []), `손 — ${손글({ ...잰, 행동초: m.손.행동초 })} · ${걸음.글}${뺌.뺀 === 0 ? '' : ` · 맵 훑기의 못 심는 곳이거나 게임이 못 심는다고 한(심기 지도 · 자리후보 답) 자리후보 ${뺌.뺀}개를 뺐다`}`, ...(뺌.지도없음 ? [`이 곳의 심기 지도가 없거나 끊겼다 — 이대로는 판이 안 열린다. ${지도명령(자료 ?? "<자료 폴더>", 모델.곳)} 로 만든 뒤 다시 계산한다(지침 「맵 훑기」)`] : []), ...(뺌.안물음.length === 0 ? [] : [`게임에 안 물은 자리후보 ${뺌.안물음.length}개(${뺌.안물음.map((p) => `(${p.join(',')})`).join(' ')}) — 이대로는 판이 안 열린다. 그 맵에서 웨이브 전에 심기 준비로 미리보기를 띄우고 \`npx tsx scripts/authoring-game-plant-ask.ts ${자료} ${join(자료 ?? '', 파일)} <미리보기 선택자> <컴포넌트.칸>\` 으로 물은 뒤 다시 계산한다`]), ...(맞춤 === undefined ? [] : 맞춘글(맞출들, 맞춤))];
+  const 줄글: string[] = [...(자료 === undefined ? ['이 입력은 <자료 폴더>/game-calc/ 밖에 있다 — 이 줄로는 판이 안 돈다(조작 도우미가 그 자리에서 입력을 다시 읽는다). 입력을 그 폴더로 옮겨 다시 계산한다'] : []), `손 — ${손글({ ...잰, 행동초: m.손.행동초 })} · ${걸음.글}${뺌.뺀 === 0 ? '' : ` · 맵 훑기의 못 심는 곳이거나 게임이 못 심는다고 한(심기 지도 · 자리후보 답) 자리후보 ${뺌.뺀}개를 뺐다`}`, ...(뺌.지도없음 !== null ? [`이 곳의 ${뺌.지도없음} — 이대로는 판이 안 열린다. ${지도명령(자료 ?? "<자료 폴더>", 모델.곳)} 로 만든 뒤 다시 계산한다(지침 「맵 훑기」)`] : []), ...(뺌.안물음.length === 0 ? [] : [`게임에 안 물은 자리후보 ${뺌.안물음.length}개(${뺌.안물음.map((p) => `(${p.join(',')})`).join(' ')}) — 이대로는 판이 안 열린다. 그 맵에서 웨이브 전에 심기 준비로 미리보기를 띄우고 \`npx tsx scripts/authoring-game-plant-ask.ts ${자료} ${join(자료 ?? '', 파일)} <미리보기 선택자> <컴포넌트.칸>\` 으로 물은 뒤 다시 계산한다`]), ...(맞춤 === undefined ? [] : 맞춘글(맞출들, 맞춤))];
   if (m.재현 !== undefined) {
     const 판들 = 자료 === undefined ? [] : 판기록들(자료);
     const 판 = 판들.find((r) => r.이름 === m.재현!.기록);

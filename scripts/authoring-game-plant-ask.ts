@@ -10,7 +10,7 @@ import { dirname } from 'node:path';
 import { gameLink } from '@platform/kit/game';
 import { Game, type Link } from 'control-cli';
 
-import { type 심기답, 심기답들, type 심기지도, 심기지도읽기, 심기지도파일, 심기파일, 자리열쇠, 훑기읽기 } from './authoring-game-nav-file.js';
+import { 물을칸고르기, type 심기답, 심기답들, type 심기지도, 심기지도읽기, 심기지도파일, 심기파일, 자리열쇠, 훑기읽기 } from './authoring-game-nav-file.js';
 import { 게임환경 } from './authoring-run3-env.js';
 import { 잡은폰 } from './authoring-run3-game.js';
 
@@ -72,23 +72,6 @@ export async function 심기묻기(game: Pick<Game, 'call' | 'findAll'>, 선택�
 /** 새 답을 지난 답에 합친다 — 같은 자리 · 같은 미리보기면 새 답으로 바꾼다(다른 종류 미리보기 답은 둔다) */
 export const 답합치기 = (앞: readonly 심기답[], 새: readonly 심기답[]): 심기답[] => [...앞.filter((a) => !새.some((b) => 자리열쇠(a.자리) === 자리열쇠(b.자리) && a.미리보기 === b.미리보기)), ...새];
 
-/**
- * 심기 지도에서 물을 칸 — 열린 칸을 간격 × 간격 묶음으로 나눠 묶음마다 묶음 가운데에 가장 가까운 칸 하나(벽 옆 묶음도 둘레 자리를 대신하게). 이미 물은 칸이 든 묶음은 건너뛴다(이어 묻기).
- * 걸을 수 없는 칸에는 심을 일이 없어 맵 훑기의 열린 칸만 묻는다
- */
-export function 물을칸고르기(열림: ReadonlyArray<readonly [number, number]>, 간격: number, 이미: ReadonlyArray<readonly [number, number, boolean]> = []): Array<[number, number]> {
-  const 묶음 = (i: number, j: number): string => `${Math.floor(i / 간격)},${Math.floor(j / 간격)}`;
-  const 가운데까지 = (i: number, j: number): number => Math.hypot(i + 0.5 - (Math.floor(i / 간격) + 0.5) * 간격, j + 0.5 - (Math.floor(j / 간격) + 0.5) * 간격);
-  const 이미묶음 = new Set(이미.map(([i, j]) => 묶음(i, j)));
-  const 고름 = new Map<string, [number, number]>();
-  for (const [i, j] of [...열림].sort((a, b) => a[0] - b[0] || a[1] - b[1])) {
-    const k = 묶음(i, j);
-    const 앞 = 고름.get(k);
-    if (!이미묶음.has(k) && (앞 === undefined || 가운데까지(i, j) < 가운데까지(앞[0], 앞[1]))) 고름.set(k, [i, j]);
-  }
-  return [...고름.values()];
-}
-
 const 쓰는법 = "쓰는 법: npx tsx scripts/authoring-game-plant-ask.ts <자료 폴더> <계산 입력 파일> <미리보기 선택자> <컴포넌트.칸>[,<컴포넌트.칸>…] — 자리후보마다\n         npx tsx scripts/authoring-game-plant-ask.ts <자료 폴더> --맵 <곳 열쇠> <미리보기 선택자> <컴포넌트.칸>[,…] [--간격 <칸 수>] — 맵 훑기의 열린 칸으로 심기 지도\n         그 맵에서 웨이브 전에 심기 준비로 미리보기를 띄운 뒤, 잡은 PC · 폰에서 부른다";
 
 /**
@@ -102,7 +85,8 @@ export async function 지도묻기(game: Pick<Game, 'call' | 'findAll'>, 자료:
   const 앞 = 심기지도읽기(자료, 곳);
   const 미리 = (await game.findAll(선택자).catch(() => [])).find((o) => o.active !== false);
   const 이름 = 미리?.path.split('/').pop();
-  const 이어 = 앞 !== null && 앞.끊김 && 앞.칸크기 === 훑음.칸크기 && 앞.간격 === 간격 && 앞.미리보기 === 이름 && 앞.판정 === 칸 ? 앞 : null;
+  // 끊겼거나 맵 훑기가 늘어 안 물은 묶음이 남았으면 잇는다 — 다 물은 지도는 처음부터 새로 묻는다(빌드 · 맵이 바뀌었을 때 다시 만들 수 있게)
+  const 이어 = 앞 !== null && 앞.칸크기 === 훑음.칸크기 && 앞.간격 === 간격 && 앞.미리보기 === 이름 && 앞.판정 === 칸 && (앞.끊김 || 물을칸고르기(훑음.열림, 간격, 앞.칸들).length > 0) ? 앞 : null;
   const 칸들 = 물을칸고르기(훑음.열림, 간격, 이어?.칸들 ?? []);
   const 시작 = Date.now();
   const r = await 심기묻기(game, 선택자, 칸, 칸들.map(([i, j]) => [(i + 0.5) * 훑음.칸크기, (j + 0.5) * 훑음.칸크기] as const), 쉼, () => Date.now() - 시작 > 한도ms);

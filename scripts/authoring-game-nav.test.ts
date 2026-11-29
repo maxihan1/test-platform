@@ -28,6 +28,18 @@ describe('번져 묻기', () => {
     expect(끊.끊김).toBe(true);
     expect(끊.열림.length + 끊.막힘.length).toBe(5);
   });
+
+  it('끊긴 훑기를 이어 받으면 번지던 가장자리부터 마저 묻고 처음부터 다 물은 것과 같은 칸이 된다 · 이미 물은 칸은 다시 안 묻는다', async () => {
+    const 끊 = await 번져채우기([0, 0], async (i, j) => 열림인가(i, j), 5);
+    const 물음: string[] = [];
+    const 이어 = await 번져채우기([0, 0], async (i, j) => (물음.push(`${i},${j}`), 열림인가(i, j)), Infinity, undefined, 끊);
+    const 다 = await 번져채우기([0, 0], async (i, j) => 열림인가(i, j), Infinity);
+    const 줄 = (xs: Array<[number, number]>): string[] => xs.map((x) => x.join(',')).sort();
+    expect(이어.끊김).toBe(false);
+    expect(줄(이어.열림)).toEqual(줄(다.열림));
+    expect(줄(이어.막힘)).toEqual(줄(다.막힘));
+    expect(물음.filter((k) => [...끊.열림, ...끊.막힘].some((x) => x.join(',') === k))).toEqual([]);
+  });
 });
 
 describe('못 심는 곳 모양', () => {
@@ -57,7 +69,7 @@ describe('못 심는 곳 모양', () => {
 
 describe('게임에 묻기', () => {
   // 가짜 게임 — 걸을 수 없는 목적지는 가장 가까운 걸을 곳으로 옮기고, 멈춤 값을 기억한다
-  const 가짜게임 = (덧: { 자리?: number[]; 멈춤됨?: boolean; 늦음?: boolean; 풀기?: number } = {}) => {
+  const 가짜게임 = (덧: { 자리?: number[]; 멈춤됨?: boolean; 늦음?: boolean; 풀기?: number; 열림?: (i: number, j: number) => boolean } = {}) => {
     const 부름: string[] = [];
     let 멈춤 = false;
     const game = {
@@ -67,7 +79,7 @@ describe('게임에 묻기', () => {
           // 풀기 번째 목적지에서 게임이 멈춤을 푼다
           if (부름.filter((x) => x.endsWith('destination')).length === 덧.풀기) 멈춤 = false;
           const [x, y, z] = JSON.parse(String(c.value)) as number[];
-          return { ok: true, value: 열림인가(Math.floor(x!), Math.floor(z!)) ? [x!, y!, z!] : [Math.min(4.5, Math.max(0.5, x!)), y!, 2.5] };
+          return { ok: true, value: (덧.열림 ?? 열림인가)(Math.floor(x!), Math.floor(z!)) ? [x!, y!, z!] : [Math.min(4.5, Math.max(0.5, x!)), y!, 2.5] };
         }
         if (c.cmd === 'set') {
           if (덧.멈춤됨 !== false) 멈춤 = c.value === 'true';
@@ -90,6 +102,24 @@ describe('게임에 묻기', () => {
     expect(부름[0]).toBe('get Transform.position');
     expect(부름.slice(-2)).toEqual(['call NavMeshAgent.ResetPath', 'set NavMeshAgent.isStopped']);
     expect(await 게임훑기({ call: async () => ({ ok: false }), findAll: async () => [] } as never, '곳', '/없음', [])).toMatchObject({ 틀림: expect.stringContaining('NavMeshAgent') });
+  });
+
+  it('큰 맵(열린 칸 3600)도 칸 상한 없이 끝까지 묻는다 — 16119 다섯째 맵은 2,500칸에서 끊겼다', async () => {
+    const 큰 = (i: number, j: number): boolean => i >= 0 && i < 60 && j >= 0 && j < 60;
+    const r = (await 게임훑기(가짜게임({ 열림: 큰 }).game, '곳', '/고양이', [])) as 맵훑기;
+    expect(r.끊김).toBe(false);
+    expect(r.열림).toHaveLength(3600);
+  }, 60_000);
+
+  it('끊긴 훑기를 주면 앞 칸을 다시 안 묻고 가장자리부터 이어 끝까지 묻는다', async () => {
+    const 앞 = (await 게임훑기(가짜게임().game, '곳', '/고양이', [], 6)) as 맵훑기;
+    expect(앞.끊김).toBe(true);
+    const { game, 부름 } = 가짜게임();
+    const r = (await 게임훑기(game, '곳', '/고양이', [], undefined, undefined, 앞)) as 맵훑기;
+    expect(r.끊김).toBe(false);
+    expect(r.열림).toHaveLength(13);
+    const 다 = (await 게임훑기(가짜게임().game, '곳', '/고양이', [])) as 맵훑기;
+    expect(부름.filter((x) => x.endsWith('destination')).length).toBe(다.열림.length + 다.막힘.length - 앞.열림.length - 앞.막힘.length);
   });
 
   it('묻는 동안 게임이 멈춤을 풀면 다시 멈추고 언제 풀렸는지 남긴다', async () => {

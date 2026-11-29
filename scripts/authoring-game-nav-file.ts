@@ -51,6 +51,23 @@ export function 심기지도답(지도: 심기지도, p: 점): boolean | null {
   return 가장?.됨 ?? null;
 }
 
+/**
+ * 심기 지도에서 물을 칸 — 열린 칸을 간격 × 간격 묶음으로 나눠 묶음마다 묶음 가운데에 가장 가까운 칸 하나(벽 옆 묶음도 둘레 자리를 대신하게). 이미 물은 칸이 든 묶음은 건너뛴다(이어 묻기).
+ * 걸을 수 없는 칸에는 심을 일이 없어 맵 훑기의 열린 칸만 묻는다
+ */
+export function 물을칸고르기(열림: ReadonlyArray<readonly [number, number]>, 간격: number, 이미: ReadonlyArray<readonly [number, number, boolean]> = []): Array<[number, number]> {
+  const 묶음 = (i: number, j: number): string => `${Math.floor(i / 간격)},${Math.floor(j / 간격)}`;
+  const 가운데까지 = (i: number, j: number): number => Math.hypot(i + 0.5 - (Math.floor(i / 간격) + 0.5) * 간격, j + 0.5 - (Math.floor(j / 간격) + 0.5) * 간격);
+  const 이미묶음 = new Set(이미.map(([i, j]) => 묶음(i, j)));
+  const 고름 = new Map<string, [number, number]>();
+  for (const [i, j] of [...열림].sort((a, b) => a[0] - b[0] || a[1] - b[1])) {
+    const k = 묶음(i, j);
+    const 앞 = 고름.get(k);
+    if (!이미묶음.has(k) && (앞 === undefined || 가운데까지(i, j) < 가운데까지(앞[0], 앞[1]))) 고름.set(k, [i, j]);
+  }
+  return [...고름.values()];
+}
+
 /** 이 게임에서 맵 훑기를 한 곳이 하나라도 있나 — 있으면 NavMeshAgent 로 물을 길이 있는 게임이라 곳마다 훑기 · 심기 지도를 강제한다 */
 export function 훑은곳있나(자료: string): boolean {
   try {

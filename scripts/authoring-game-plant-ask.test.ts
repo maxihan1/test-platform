@@ -5,8 +5,8 @@ import { dirname, join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { type 심기지도, 심기지도답, 심기지도읽기, 심기지도파일, 훑기파일 } from './authoring-game-nav-file.js';
-import { 답합치기, 물을칸고르기, 심기묻기, 지도묻기 } from './authoring-game-plant-ask.js';
+import { 물을칸고르기, type 심기지도, 심기지도답, 심기지도읽기, 심기지도파일, 훑기파일 } from './authoring-game-nav-file.js';
+import { 답합치기, 심기묻기, 지도묻기 } from './authoring-game-plant-ask.js';
 
 const 미리 = '/Player(Clone)/VisualRoot/Sniper_Level_1_Preview(Clone)';
 
@@ -107,11 +107,14 @@ describe('심기 지도 — 맵 훑기의 열린 칸을 게임에 묻는다', ()
     expect(r).toMatchObject({ 물음: 2, 지도: { 끊김: false, 칸들: [[0, 0, true], [2, 0, true], [6, 0, false]] } });
     expect(부름.filter((x) => x.startsWith('set Transform.position'))).toEqual(['set Transform.position [2.5,0.5,0.5]', 'set Transform.position [6.5,0.5,0.5]']);
     expect(심기지도읽기(자료, 곳)).toEqual(r.지도);
+    // 맵 훑기가 늘어 안 물은 묶음이 생기면 그것만 잇는다
+    writeFileSync(훑기파일(자료, 곳), JSON.stringify({ 곳, 칸크기: 1, 열림: [[0, 0], [0, 1], [2, 0], [6, 0], [8, 0]], 막힘: [], 끊김: false, 못심음: [], 캐릭터: '/Player', 때: 'ㄱ' }));
+    expect(await 지도묻기(가짜게임().game, 자료, 곳, '//*', 'PlantPreview.IsPositionFree', 2, 60_000, 안쉼)).toMatchObject({ 물음: 1, 지도: { 끊김: false, 칸들: [[0, 0, true], [2, 0, true], [6, 0, false], [8, 0, false]] } });
     // 다 만든 지도를 다시 부르면 처음부터 새로 묻는다 — 빌드 · 맵이 바뀌었을 수 있다
-    expect(await 지도묻기(가짜게임().game, 자료, 곳, '//*', 'PlantPreview.IsPositionFree', 2, 60_000, 안쉼)).toMatchObject({ 물음: 3 });
+    expect(await 지도묻기(가짜게임().game, 자료, 곳, '//*', 'PlantPreview.IsPositionFree', 2, 60_000, 안쉼)).toMatchObject({ 물음: 4 });
     // 끊긴 지도라도 판정 칸이 다르면 섞지 않고 처음부터 묻는다
     writeFileSync(심기지도파일(자료, 곳), JSON.stringify({ ...앞, 판정: 'PlantPreview.IsPlantable' }));
-    expect(await 지도묻기(가짜게임().game, 자료, 곳, '//*', 'PlantPreview.IsPositionFree', 2, 60_000, 안쉼)).toMatchObject({ 물음: 3, 지도: { 판정: 'PlantPreview.IsPositionFree' } });
+    expect(await 지도묻기(가짜게임().game, 자료, 곳, '//*', 'PlantPreview.IsPositionFree', 2, 60_000, 안쉼)).toMatchObject({ 물음: 4, 지도: { 판정: 'PlantPreview.IsPositionFree' } });
   });
 
   it('자리는 간격 칸 거리 안에서 가장 가까운 물은 칸의 답을 따르고, 그 안에 물은 칸이 없으면 모름이다', () => {
