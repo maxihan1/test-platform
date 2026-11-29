@@ -186,12 +186,34 @@ def 참조이어주기(값, 해석):
             참조이어주기(v, 해석)
 
 
+def 장면충돌체쓰기(env, 자료):
+    # 맵의 못 심는 곳을 미리 만들 재료(authoring-game-scene-colliders.py) — -I 라 같은 폴더 모듈을 이름으로 못 불러 파일 자리로 연다. 못 꺼내도 데이터 묶음은 꺼낸다
+    import importlib.util
+    try:
+        명세 = importlib.util.spec_from_file_location('장면충돌체', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'authoring-game-scene-colliders.py'))
+        모듈 = importlib.util.module_from_spec(명세)
+        명세.loader.exec_module(모듈)
+        장면들, 실패 = 모듈.꺼내기(env)
+    except Exception as e:
+        print('장면 충돌체를 못 꺼냄', type(e).__name__, str(e)[:120])
+        return
+    if not 장면들:
+        return
+    글 = json.dumps(장면들, ensure_ascii=False)
+    if len(글) > 값상한:
+        print('장면 충돌체가 너무 커서 안 쓴다', len(글))
+        return
+    쓰기(자료, 'game-scene-colliders.json', 글)
+    print('장면', len(장면들), '충돌체', sum(len(v) for v in 장면들.values()), '못 읽은 장면', 실패)
+
+
 def 읽기(데이터, 자료):
     관리 = os.path.join(데이터, 'Managed')
     import UnityPy
     from UnityPy.helpers.TypeTreeGenerator import TypeTreeGenerator
 
     env = UnityPy.load(데이터)
+    장면충돌체쓰기(env, 자료)
     파일들 = 파일표만들기(env.files)
     묶음 = {}
     캐시 = {}

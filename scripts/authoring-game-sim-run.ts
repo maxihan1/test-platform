@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { 막음안, 심기답들, 자리열쇠, 훑기읽기 } from './authoring-game-nav-file.js';
+import { 막음안, 빌드막음읽기, 심기답들, 자리열쇠, 훑기읽기 } from './authoring-game-nav-file.js';
 import { 곧게펴기, 곳격자, 길내기, 맨쌍글 } from './authoring-game-path.js';
 import { type 걷는거리, type 모델, type 시뮬결과, type 잰손, type 점, type 행동, 느린손배, 돌리기, 빌드머리, 손넣기, 손셈, 순서표, 엔진판, 입력읽기, 기본세계글, 정책글, 세계오류면, 찾기, 표글, 행동초첫값 } from '@platform/kit/gameplay';
 import { type 지도줄, 지금지도 } from './authoring-game-find.js';
@@ -93,17 +93,19 @@ export function 손재기(자료: string, 곳: string): 잰손 {
 }
 
 /**
- * 판에서 놓기가 안 될 자리후보를 뺀다 — 맵 훑기의 못 심는 곳 안이거나(authoring-game-nav.ts) 게임에 물어 못 심는다는 답이 하나라도 있는 자리(authoring-game-plant-ask.ts · 종류마다 물었으면 가장 좁은 쪽).
+ * 판에서 놓기가 안 될 자리후보를 뺀다 — 맵 훑기의 못 심는 곳 · 빌드로 미리 만든 못 심는 곳 안이거나(authoring-game-nav.ts · authoring-game-plant-map.ts) 게임에 물어 못 심는다는 답이 하나라도 있는 자리(authoring-game-plant-ask.ts · 종류마다 물었으면 가장 좁은 쪽).
  * 안물음 — 남은 자리 가운데 설치물 종류 수만큼 서로 다른 미리보기로 안 물은 것(종류마다 심는 둘레가 다르다). 판 여는 검사가 막는다(16114 는 훑기를 통과한 다리 · 물 자리에 놓다 졌다).
  * 맵 훑기도 심기 답도 없는 곳(2D 게임 · NavMeshAgent 가 없는 게임)은 물을 길이 없어 안 센다. 계산기 · 판 여는 검사가 같이 부른다
  */
 export function 못심는곳빼기(자료: string, m: 모델): { 모델: 모델; 뺀: number; 안물음: 점[] } {
   const 훑음 = 훑기읽기(자료, m.곳);
-  const 못 = 훑음?.못심음 ?? [];
+  // 빌드 장면 충돌체로 미리 만든 못 심는 곳(authoring-game-plant-map.ts · 식물 반지름만큼 넓혔다)도 같이 본다
+  const 빌드 = 빌드막음읽기(자료, m.곳);
+  const 못 = [...(훑음?.못심음 ?? []), ...(빌드?.못심음 ?? [])];
   const 답 = 심기답들(자료, m.곳);
   const 남은 = m.자리후보.filter((p) => !못.some((s) => 막음안(s, p)) && !답.some((a) => !a.됨 && 자리열쇠(a.자리) === 자리열쇠(p)));
   const 종류수 = Object.keys(m.설치물종류).length;
-  const 안물음 = 훑음 === null && 답.length === 0 ? [] : 남은.filter((p) => new Set(답.filter((a) => 자리열쇠(a.자리) === 자리열쇠(p)).map((a) => a.미리보기)).size < 종류수);
+  const 안물음 = 훑음 === null && 빌드 === null && 답.length === 0 ? [] : 남은.filter((p) => new Set(답.filter((a) => 자리열쇠(a.자리) === 자리열쇠(p)).map((a) => a.미리보기)).size < 종류수);
   return { 모델: 남은.length === m.자리후보.length ? m : { ...m, 자리후보: 남은 }, 뺀: m.자리후보.length - 남은.length, 안물음 };
 }
 

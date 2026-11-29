@@ -45,7 +45,9 @@ export function 캐시맞나(자료: string, 열쇠: string): boolean {
 /** 빌드 데이터 캐시 자리 — 작업 바탕의 `game-build-data/<서비스 접두사>`. 작성마다 새로 생기는 자료 폴더와 달리 같은 서비스의 다음 작성도 쓴다(조작 도우미 이어 쓰기 `game-helpers/<접두사>` 와 같은 곳). 접두사가 경로로 못 쓰는 글자면 undefined */
 export const 캐시자리만들기 = (바탕: string, 접두사: string): string | undefined => (/^[A-Za-z0-9_-]{1,40}$/.test(접두사) ? join(바탕, 'game-build-data', 접두사) : undefined);
 
-const 꺼낸것들 = [게임자리.빌드데이터, 게임자리.종류표] as const;
+const 꺼낸것들 = [게임자리.빌드데이터, 게임자리.종류표, 게임자리.장면충돌체] as const;
+/** 꺼내는 것이 늘면 올린다 — 열쇠 파일에 빌드 번호와 같이 적어, 앞 판으로 꺼낸 캐시(장면 충돌체가 없다)를 다시 안 쓰게 한다 */
+const 꺼내기판 = 2;
 
 /** 캐시 → 자료 폴더 — 열쇠가 맞는 것만. 꺼낼 게 없던 빌드는 파일이 없고 열쇠만 있다 */
 function 캐시에서가져오기(캐시자리: string, 자료: string, 열쇠: string): boolean {
@@ -67,7 +69,7 @@ function 캐시에남기기(캐시자리: string, 자료: string, 열쇠: string
   try {
     for (const 이름 of 꺼낸것들) if (existsSync(join(자료, 이름))) copyFileSync(join(자료, 이름), join(새, 이름));
     새로쓰기(join(새, 게임자리.빌드열쇠), 열쇠);
-    for (const 옛 of readdirSync(캐시자리)) if (/^\d+$/.test(옛)) rmSync(join(캐시자리, 옛), { recursive: true, force: true });
+    for (const 옛 of readdirSync(캐시자리)) if (/^\d+(-\d+)?$/.test(옛)) rmSync(join(캐시자리, 옛), { recursive: true, force: true });
     renameSync(새, join(캐시자리, 열쇠));
   } catch (e) {
     rmSync(새, { recursive: true, force: true });
@@ -111,7 +113,7 @@ export interface 꺼내기입력 {
 }
 
 const 지울것 = (자료: string): void => {
-  for (const 이름 of [게임자리.빌드데이터, 게임자리.종류표, 게임자리.빌드열쇠]) rmSync(join(자료, 이름), { force: true });
+  for (const 이름 of [...꺼낸것들, 게임자리.빌드열쇠]) rmSync(join(자료, 이름), { force: true });
 };
 
 /**
@@ -123,13 +125,14 @@ export async function 게임빌드데이터꺼내기(입력: 꺼내기입력): P
   const 건너뜀 = (까닭: string): void => 알린다(`게임 빌드 데이터를 안 꺼낸다(작성은 간다): ${까닭}`);
   const 링크 = 안전히읽기(자료, basename(앱링크파일(자료)), 8_192)?.trim() ?? '';
   const 주소 = 링크 === '' ? null : 받을주소(링크, 입력.관리주소);
-  const 열쇠 = 링크 === '' ? null : 빌드열쇠(링크);
-  if (주소 === null || 열쇠 === null) return 건너뜀('앱 링크가 빌드 링크가 아니다');
-  if (캐시맞나(자료, 열쇠)) return 알린다(`게임 빌드 데이터는 빌드 ${열쇠} 것을 그대로 쓴다`);
+  const 빌드 = 링크 === '' ? null : 빌드열쇠(링크);
+  if (주소 === null || 빌드 === null) return 건너뜀('앱 링크가 빌드 링크가 아니다');
+  const 열쇠 = `${빌드}-${꺼내기판}`;
+  if (캐시맞나(자료, 열쇠)) return 알린다(`게임 빌드 데이터는 빌드 ${빌드} 것을 그대로 쓴다`);
   지울것(자료);
   if (캐시자리 !== undefined) {
     try {
-      if (캐시에서가져오기(캐시자리, 자료, 열쇠)) return 알린다(`게임 빌드 데이터는 빌드 ${열쇠} 것을 작업 바탕의 캐시에서 가져왔다`);
+      if (캐시에서가져오기(캐시자리, 자료, 열쇠)) return 알린다(`게임 빌드 데이터는 빌드 ${빌드} 것을 작업 바탕의 캐시에서 가져왔다`);
     } catch (e) {
       지울것(자료);
       알린다(`게임 빌드 데이터 캐시를 못 읽었다(새로 받는다): ${e instanceof Error ? e.message : String(e)}`);
@@ -162,7 +165,7 @@ export async function 게임빌드데이터꺼내기(입력: 꺼내기입력): P
       }
     }
     if (결과.코드 === 건너뜀코드) return 건너뜀(끝줄);
-    알린다(`게임 빌드 데이터를 꺼냈다(빌드 ${열쇠}): ${끝줄}`);
+    알린다(`게임 빌드 데이터를 꺼냈다(빌드 ${빌드}): ${끝줄}`);
   } catch (e) {
     건너뜀(e instanceof Error ? e.message : String(e));
   } finally {
