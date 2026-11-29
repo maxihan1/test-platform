@@ -10,6 +10,7 @@ import type { Link } from 'control-cli';
 import { 게임자료환경 } from './authoring-check-game.js';
 import { 부를준비 } from './authoring-game-play-call.js';
 import { 기본손잡이, 끝적기, 뒤에서돌리기, 일꾼깃발 } from './authoring-game-wins-bg.js';
+import { 잡은때 } from './authoring-run3-game.js';
 import { 기록남기기 } from './authoring-game-play-log.js';
 import { type 조작결과, 돌린다 } from './authoring-game-play.js';
 import { type 판수, 다채웠나, 이긴판읽기, 이긴판적기, 채울판 } from './authoring-game-wins-log.js';
@@ -23,10 +24,12 @@ const 부름ms = 9 * 60_000;
 const 붙고거두기ms = 60_000;
 /** 일꾼의 판 하나 한도(초) — 셸에 안 묶여 긴 맵(16116 첫 맵 약 11분)도 끝까지 돈다 */
 export const 일꾼최대초 = 1800;
+/** 잡기 길이 — 잡기 끝을 따로 안 적어 잡은 때에 이만큼 더한다(지침의 `hold --minutes 30`) */
+export const 잡기ms = 30 * 60_000;
 
-/** 판을 직접 돌린다 — 일꾼이면 판 하나 한도가 30분이고 부름 예산(9분)을 안 본다 */
-export async function 실행(인자: string[], 트리 = process.cwd(), env: NodeJS.ProcessEnv = process.env, 길?: Link, 지금: () => number = Date.now, 일꾼 = false): Promise<number> {
-  const 것 = await 부를준비('authoring-game-wins', 머리, 인자, 트리, env, 일꾼 ? 일꾼최대초 : undefined);
+/** 판을 직접 돌린다 — 일꾼이면 판 하나 한도가 30분이고, 부름 예산(9분) 대신 잡기 끝(epoch ms) 안에 다음 판이 들어갈 때만 시작한다 */
+export async function 실행(인자: string[], 트리 = process.cwd(), env: NodeJS.ProcessEnv = process.env, 길?: Link, 지금: () => number = Date.now, 일꾼?: { 잡기끝: number }): Promise<number> {
+  const 것 = await 부를준비('authoring-game-wins', 머리, 인자, 트리, env, 일꾼 === undefined ? undefined : 일꾼최대초);
   if (것 === null) return 2;
   const { 폴더, 파일, 이름, 넘길, 초, 비밀들, 자료 } = 것;
   if (것.화면초 !== undefined || 것.멈춤 || 것.계획 !== undefined) {
@@ -58,7 +61,12 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   try {
     const 시작 = 지금();
     for (let 첫 = true; !다채웠나(판); 첫 = false) {
-      if (!일꾼 && !첫 && 지금() - 시작 + 초 * 1000 + 붙고거두기ms > 부름ms) {
+      // 일꾼은 잡기가 끝나기 전에 끝날 판만 시작한다 — 잡기가 끝나면 팜이 명령을 거절해 그 판을 못 센다
+      if (일꾼 !== undefined && 지금() + 초 * 1000 + 붙고거두기ms > 일꾼.잡기끝) {
+        console.log(`${끝말()} — 잡기 남은 시간 안에 다음 판이 안 들어간다. 다시 잡고(\`npx control-cli hold --minutes 30\` · PC 는 \`--pc\`) 같은 명령을 다시 부른다`);
+        return 3;
+      }
+      if (일꾼 === undefined && !첫 && 지금() - 시작 + 초 * 1000 + 붙고거두기ms > 부름ms) {
         console.log(`${끝말()} — 남았다. 같은 명령을 다시 부른다(디바이스를 새로 잡았으면 함수가 그 자리까지 다시 간다)`);
         return 3;
       }
@@ -105,7 +113,12 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   const 인자 = process.argv.slice(2);
   const 자료 = process.env[게임자료환경];
   if (인자.includes(일꾼깃발)) {
-    const 코드 = await 실행(인자.filter((x) => x !== 일꾼깃발), process.cwd(), process.env, undefined, Date.now, true);
+    let 코드 = 2;
+    try {
+      코드 = await 실행(인자.filter((x) => x !== 일꾼깃발), process.cwd(), process.env, undefined, Date.now, { 잡기끝: (잡은때(process.cwd()) ?? Date.now()) + 잡기ms });
+    } catch (e) {
+      console.error(`${머리} 일꾼이 멈췄다 — ${e instanceof Error ? e.message : String(e)}`);
+    }
     if (자료 !== undefined) 끝적기(자료, 코드);
     process.exit(코드);
   }

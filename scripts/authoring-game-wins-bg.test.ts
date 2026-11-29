@@ -1,11 +1,11 @@
 // 10판 확인 일꾼 — 띄우고 로그를 이어 보이고, 기다림이 다하면 3, 다시 부르면 이어서 기다리고, 끝 코드를 돌려준다 · 다른 작전이 돌면 2 · 끝 없이 죽으면 2 뒤 새로 띄운다
-import { appendFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { type 손잡이, 기다림ms, 끝적기, 뒤에서돌리기, 로그파일, 상태읽기 } from './authoring-game-wins-bg.js';
+import { type 손잡이, 기다림ms, 끝적기, 뒤에서돌리기, 로그파일, 상태읽기, 일꾼수명ms } from './authoring-game-wins-bg.js';
 
 const 지울곳: string[] = [];
 afterEach(() => {
@@ -71,5 +71,27 @@ describe('10판 확인 일꾼', () => {
     판.다시();
     expect(await 뒤에서돌리기(인자, 자료, 판.손)).toBe(2);
     expect(판.띄움).toHaveLength(2);
+  });
+
+  it('깃발 자리가 달라도 같은 작전으로 이어서 기다리고, 수명보다 오래된 pid 는 다른 프로세스로 보고 새로 띄운다(컨테이너를 다시 켜면 pid 가 겹친다)', async () => {
+    const 자료 = 새자료();
+    const 판 = 가짜(자료, 120, 0);
+    expect(await 뒤에서돌리기(인자, 자료, 판.손)).toBe(3);
+    expect(await 뒤에서돌리기(['g', 'play', '--max', '900', '한판', '["쉬움"]'], 자료, 판.손)).toBe(0);
+    expect(판.띄움).toHaveLength(1);
+    const 오래 = 가짜(자료, 2, 0);
+    writeFileSync(join(자료, 'game-wins-run.json'), JSON.stringify({ 작전: 'x', pid: 99, 시작: new Date(-일꾼수명ms).toISOString() }));
+    const 손 = { ...오래.손, 살았나: () => true };
+    expect(await 뒤에서돌리기(인자, 자료, 손)).toBe(0);
+    expect(오래.띄움).toHaveLength(1);
+  });
+
+  it('일꾼을 못 띄우면 2 로 알리고 끝 코드는 띄운 일꾼의 pid 것만 받는다', async () => {
+    const 자료 = 새자료();
+    const 판 = 가짜(자료, 2, 0);
+    expect(await 뒤에서돌리기(인자, 자료, { ...판.손, 띄우기: () => { throw new Error('EACCES'); } })).toBe(2);
+    expect(판.찍힘.at(-1)).toContain('일꾼을 못 띄웠다 — EACCES');
+    끝적기(자료, 1, 4242);
+    expect(await 뒤에서돌리기(인자, 자료, 판.손)).toBe(0);
   });
 });
