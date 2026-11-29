@@ -175,7 +175,7 @@ describe('판 도중 새로 나온 것', () => {
     const 첫 = 세기시작(묶음게임(판), 10, Date.now(), '', d);
     await 쉼(60);
     const { 나온: 첫판 } = await 첫.끝난다();
-    expect(읽음).toEqual(['MonsterAI.TypeData.MaxHP', 'MonsterAI.TypeData.Damage', 'MonsterAI.TypeData.ItemDropData.Weight']);
+    expect(읽음).toEqual(['MonsterAI.TypeData.MaxHP', 'MonsterAI.TypeData.Damage', 'MonsterAI.TypeData.ItemDropData.Weight', 'MonsterAI.TypeData.Drops.Count', 'MonsterAI.TypeData.Drops.Length']);
     expect(첫판!.펼침[0]!.글!.join('\n')).toContain('TypeData.MaxHP=30');
     const 파일 = JSON.parse(readFileSync(join(d, 'game-props', 'Ghost.json'), 'utf8')) as Record<string, unknown>;
     expect(파일).toMatchObject({ 종류: 'Ghost', 장면: 'Stage', 출처: '실행 중', 목록칸: ['MonsterAI.TypeData.Drops'], 칸: { 'MonsterAI.Speed': 3, 'MonsterAI.TypeData.MaxHP': 30, 'MonsterAI.TypeData.Damage': 4.5, 'MonsterAI.TypeData.ItemDropData.Weight': 0.25 } });
@@ -186,7 +186,7 @@ describe('판 도중 새로 나온 것', () => {
     expect(둘째판!.펼침).toEqual([]);
     expect(둘째판!.이미펼침).toEqual(['Ghost']);
     expect(나온것줄(둘째판!, null, null).join('\n')).toContain('값 파일 있음');
-    expect(읽음).toHaveLength(3);
+    expect(읽음).toHaveLength(5);
   });
 
   it('바뀐 것이 없으면 한 줄로 말하고, 세 번 이어 못 세면 그치고 한 줄만 남긴다', async () => {

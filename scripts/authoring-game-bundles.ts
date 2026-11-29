@@ -21,7 +21,9 @@ export type 종류표 = ReadonlyMap<string, readonly 칸정보[]>;
 const 칸상한 = 60;
 const 깊이상한 = 2;
 const 표상한 = 2_000_000;
-
+/** 목록 하나에서 읽는 원소 · 오브젝트 하나를 펼칠 때 get 수 — 판 도중 펼치기가 조작 함수의 입력을 오래 밀지 않게. 16122 출현기는 7웨이브 · 웨이브마다 스폰 몇 개라 400번 안쪽이다 */
+export const 목록원소상한 = 30;
+export const 읽기상한 = 1_000;
 
 /** 같은 종류로 묶는 이름 — `(Clone)` · ` (1)` · `[n]` 꼬리를 뗀다. 값 파일 이름도 이것이다 */
 export const 종류 = (경로: string): string => 이름만(경로).replace(/\(Clone\)/g, '').replace(/\s*\(\d+\)$/, '').trim();
@@ -57,23 +59,91 @@ export function 묶음타입(선언타입: string, 값글: unknown, 표: 종류�
 }
 
 export interface 묶음읽음 {
-  /** `컴포넌트.칸.하위칸` → 값 */
+  /** `컴포넌트.칸.하위칸` · `컴포넌트.목록[i].칸` → 값 */
   값: Map<string, unknown>;
-  /** 목록 칸 — 원소를 못 읽어 이름만 */
+  /** 목록 칸 — 원소를 못 읽어 이름만, 또는 다 못 읽은 까닭(`<경로> — <까닭>`) */
   목록칸: string[];
   못읽음: string[];
+  /** 이 펼치기에서 보낸 get 수 — 읽기상한 에 닿으면 더 안 읽는다 */
+  읽은수?: number;
+}
+
+const 새결과 = (): 묶음읽음 => ({ 값: new Map(), 목록칸: [], 못읽음: [], 읽은수: 0 });
+const 다읽음 = (r: 묶음읽음): boolean => (r.읽은수 ?? 0) >= 읽기상한;
+const 상한글 = (경로: string): string => `${경로} — 읽기 ${읽기상한}번 상한에 닿아 여기서 멈춤`;
+
+async function 하나읽기(game: Pick<Game, 'get'>, 주소: string, 칸: string, 결과: 묶음읽음): Promise<unknown> {
+  결과.읽은수 = (결과.읽은수 ?? 0) + 1;
+  return game.get(주소, 칸);
+}
+
+/** 원소 값의 묶음 타입 — 참조는 `이름 (네임스페이스.타입)`, 참조가 아닌 묶음 원소는 타입 이름만 찍힌다 */
+const 원소타입 = (v: unknown, 표: 종류표): string | null => 묶음타입('', v, 표) ?? (typeof v === 'string' && 표.has(짧은(v)) ? 짧은(v) : null);
+
+/**
+ * 목록 칸 하나 — 길이(.Count · 배열은 .Length)를 읽고 원소마다 `[i]` 로 내려가 값을 남긴다. 원소가 표에 있는 묶음이면 그 칸까지 읽는다(깊이는 원소의 깊이).
+ * 옛 SDK(Cats Go 빌드 59 등)는 `[i]` 를 「칸이 없습니다」로 거절한다 — 그때는 이름과 까닭만 남긴다. 그침은 다시 던진다
+ */
+export async function 목록읽기(game: Pick<Game, 'get'>, 주소: string, 경로: string, 표: 종류표, 깊이 = 1, 결과: 묶음읽음 = 새결과(), 그침인가?: (e: unknown) => boolean): Promise<묶음읽음> {
+  const 해본다 = async (칸: string): Promise<{ v: unknown } | { 왜: string }> => {
+    try {
+      return { v: await 하나읽기(game, 주소, 칸, 결과) };
+    } catch (e) {
+      if (그침인가?.(e) === true) throw e;
+      return { 왜: e instanceof Error ? e.message : String(e) };
+    }
+  };
+  let 길이: number | null = null;
+  for (const 끝 of ['Count', 'Length']) {
+    if (다읽음(결과)) break;
+    const r = await 해본다(`${경로}.${끝}`);
+    if ('v' in r && typeof r.v === 'number' && Number.isInteger(r.v) && r.v >= 0) {
+      결과.값.set(`${경로}.${끝}`, r.v);
+      길이 = r.v;
+      break;
+    }
+  }
+  if (길이 === null) {
+    결과.목록칸.push(다읽음(결과) ? 상한글(경로) : 경로);
+    return 결과;
+  }
+  const n = Math.min(길이, 목록원소상한);
+  for (let i = 0; i < n; i += 1) {
+    if (다읽음(결과)) {
+      결과.목록칸.push(`${상한글(경로)} — ${길이}개 중 ${i}개까지`);
+      return 결과;
+    }
+    const 원소 = `${경로}[${i}]`;
+    const r = await 해본다(원소);
+    if ('왜' in r) {
+      if (i === 0) {
+        결과.목록칸.push(`${경로} — 원소 [i] 를 못 읽음(옛 SDK 일 수 있다): ${r.왜}`);
+        return 결과;
+      }
+      결과.못읽음.push(원소);
+      continue;
+    }
+    결과.값.set(원소, r.v);
+    const 타입 = 원소타입(r.v, 표);
+    if (타입 !== null && 깊이 <= 깊이상한) await 묶음읽기(game, 주소, 원소, 타입, 표, 깊이, 결과, 그침인가);
+  }
+  if (다읽음(결과) && !결과.목록칸.some((x) => x.includes(`상한에 닿아`))) 결과.목록칸.push(상한글(경로));
+  else if (길이 > n) 결과.목록칸.push(`${경로} — ${길이}개 중 ${n}개만`);
+  return 결과;
 }
 
 /**
  * 묶음 칸 하나를 칸 이름 표로 읽는다. 경로는 `컴포넌트.칸` — 하위 칸은 `경로.하위칸` 점 경로로 get 한다.
- * 하위 칸이 또 표에 있는 묶음이면 한 단계 더 따라간다(최대 두 단계). 목록은 원소를 못 읽으니 이름만 남긴다.
+ * 하위 칸이 또 표에 있는 묶음이면 한 단계 더 따라간다(최대 두 단계). 목록은 목록읽기 로 원소까지 내려간다(깊이가 남았을 때만).
  * 그침인가 가 참인 오류(판이 끝나 세기를 그쳤다)는 칸 하나의 실패로 삼키지 않고 다시 던진다 — 반쯤 읽은 값이 값 파일로 굳지 않게
  */
-export async function 묶음읽기(game: Pick<Game, 'get'>, 주소: string, 경로: string, 타입: string, 표: 종류표, 깊이 = 1, 결과: 묶음읽음 = { 값: new Map(), 목록칸: [], 못읽음: [] }, 그침인가?: (e: unknown) => boolean): Promise<묶음읽음> {
+export async function 묶음읽기(game: Pick<Game, 'get'>, 주소: string, 경로: string, 타입: string, 표: 종류표, 깊이 = 1, 결과: 묶음읽음 = 새결과(), 그침인가?: (e: unknown) => boolean): Promise<묶음읽음> {
   for (const { 칸, 타입: 칸타입 } of (표.get(타입) ?? []).slice(0, 칸상한)) {
+    if (다읽음(결과)) return 결과;
     const 하위 = `${경로}.${칸}`;
     if (목록타입.test(칸타입)) {
-      결과.목록칸.push(하위);
+      if (깊이 < 깊이상한) await 목록읽기(game, 주소, 하위, 표, 깊이 + 1, 결과, 그침인가);
+      else 결과.목록칸.push(하위);
       continue;
     }
     const 가리키는것 = 가리킴.exec(칸타입)?.[1];
@@ -83,7 +153,7 @@ export async function 묶음읽기(game: Pick<Game, 'get'>, 주소: string, 경�
       continue;
     }
     try {
-      결과.값.set(하위, await game.get(주소, 하위));
+      결과.값.set(하위, await 하나읽기(game, 주소, 하위, 결과));
     } catch (e) {
       if (그침인가?.(e) === true) throw e;
       결과.못읽음.push(하위);

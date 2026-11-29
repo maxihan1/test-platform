@@ -88,6 +88,30 @@ describe('펼쳐읽기 · 묶음 칸', () => {
     expect(펼침.값).toMatchObject({ 'MonsterAI.Speed': 3, 'MonsterAI.TypeData.MaxHP': 30, 'MonsterAI.TypeData.Damage': 4 });
   });
 
+  it('컴포넌트의 목록 칸(배열 · List)은 원소까지 내려가 읽고, 원소를 못 세는 목록(Dictionary)은 안 묻는다 — 16122 출현기 웨이브 · 스폰', async () => {
+    const 웨이브표 = 종류표만들기('WaveData Delay:float Spawns:vector\nSpawnData Count:int Interval:float\n');
+    const 값: Record<string, unknown> = {
+      'MonsterSpawner.WaveDatas.Length': 1,
+      'MonsterSpawner.WaveDatas[0]': 'B3_WaveData1 (Crawler.Gameplay.Configuration.WaveData)',
+      'MonsterSpawner.WaveDatas[0].Delay': 5,
+      'MonsterSpawner.WaveDatas[0].Spawns.Count': 1,
+      'MonsterSpawner.WaveDatas[0].Spawns[0]': 'B3_W1_S1 (Crawler.Gameplay.Configuration.SpawnData)',
+      'MonsterSpawner.WaveDatas[0].Spawns[0].Count': 15,
+      'MonsterSpawner.WaveDatas[0].Spawns[0].Interval': 1,
+    };
+    const 읽음: string[] = [];
+    const 출현기 = {
+      components: async () => [{ name: 'MonsterSpawner', type: 'Crawler.MonsterSpawner' }],
+      members: async () => ({ fields: [{ name: 'WaveDatas', type: 'WaveData[]', value: 'Crawler.Gameplay.Configuration.WaveData[]' }, { name: 'Table', type: 'Dictionary`2', value: 'x' }], properties: [], methods: [] }),
+      get: async (_주소: string, 칸: string) => (읽음.push(칸), 값[칸]),
+    } as unknown as Game;
+    const 펼침 = await 펼쳐읽기(출현기, '/MonsterPath/MonsterSpawner', 'MonsterSpawner', 웨이브표);
+    expect(펼침.값).toMatchObject(Object.fromEntries(Object.entries(값).filter(([k]) => k !== 'MonsterSpawner.WaveDatas.Length')));
+    expect(펼침.목록칸).toEqual([]);
+    expect(읽음.some((x) => x.startsWith('MonsterSpawner.Table'))).toBe(false);
+    expect(펼침.글.join('\n')).toContain('WaveDatas[0].Spawns[0].Count=15');
+  });
+
   it('표가 없으면 묶음 칸은 이름만 보이고 get 을 더 부르지 않는다', async () => {
     const 읽음: string[] = [];
     const 펼침 = await 펼쳐읽기(game(읽음), '//*[@id=7]', 'Ghost(Clone)');
