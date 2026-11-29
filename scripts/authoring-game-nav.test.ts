@@ -175,6 +175,9 @@ describe('맵 훑기 명령', () => {
       mkdirSync(join(자료, 'game-nav'), { recursive: true });
       writeFileSync(훑기파일(자료, 'stage:시험'), JSON.stringify({ 곳: 'stage:시험', 칸크기: 1, 열림: [[0, 0]], 막힘: [], 끊김: false, 못심음: [], 캐릭터: '/고양이', 때: '2026-11-29' }));
       expect(await 실행([자료, 'stage:시험', '/고양이'], 자료)).toBe(0);
+      writeFileSync(훑기파일(자료, 'stage:시험'), JSON.stringify({ 곳: 'stage:시험', 칸크기: 1, 열림: [[0, 0]], 막힘: [], 끊김: false, 못심음: [{ 중심: [1, 1], 반지름: 1 }], 캐릭터: '/고양이', 때: '2026-11-29' }));
+      expect(await 실행([자료, 'stage:시험', '/고양이'], 자료)).toBe(0);
+      expect(await 실행([자료, 'stage:시험', '/고양이', '--막음', '//*[@name=막음]'], 자료)).toBe(2);
       writeFileSync(훑기파일(자료, 'stage:시험'), JSON.stringify({ 곳: 'stage:시험', 칸크기: 1, 열림: [[0, 0]], 막힘: [], 끊김: true, 못심음: [], 캐릭터: '/고양이', 때: '2026-11-29' }));
       expect(await 실행([자료, 'stage:시험', '/고양이'], 자료)).toBe(2);
     } finally {

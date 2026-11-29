@@ -75,6 +75,18 @@ export async function 모양읽기(읽기: (prop: string) => Promise<unknown>): 
 
 const 쉬기 = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
+/** 막음 선택자마다 찾은 오브젝트의 바닥 모양과 경로 — 경로는 속성 규칙을 막는 물체 묶음마다 세는 데 쓴다(authoring-game-fields 속성빠짐) */
+export async function 막음읽기(game: Pick<Game, 'call' | 'findAll'>, 막음들: readonly string[]): Promise<막음모양[]> {
+  const 들: 막음모양[] = [];
+  for (const 선택자 of 막음들) {
+    for (const f of await game.findAll(선택자)) {
+      const 모양 = await 모양읽기(async (prop) => ((await game.call({ cmd: 'get', target: f.path, prop }).catch(() => ({ ok: false }))) as { value?: unknown }).value);
+      if (모양 !== null) 들.push({ ...모양, 이름: f.path });
+    }
+  }
+  return 들;
+}
+
 /**
  * 게임에 맵을 묻는다 — 캐릭터의 NavMeshAgent 를 멈춰 두고 칸 가운데를 목적지로 넣어, 게임이 옮긴 목적지가 칸 안이고 길이 끝까지 나면 열린 칸.
  * 끝나면 길을 지우고 멈춤을 처음 값으로 되돌린다. 판을 하는 것이 아니라 지도를 보는 것이다 — 그래도 캐릭터가 옮겨지면 풀림에 남긴다
@@ -118,13 +130,7 @@ export async function 게임훑기(game: Pick<Game, 'call' | 'findAll'>, 곳: st
     if (시작 === undefined) return { 틀림: `캐릭터 둘레 칸이 하나도 안 열렸다 — 캐릭터가 맵 위에 섰는지 · 캐릭터 주소가 맞는지 본다` };
     const 채움 = await 번져채우기(시작, 묻기, 상한, () => Date.now() - 시작때 > 한도ms, 앞);
     // 이어 묻기에 --막음 을 안 줬으면 앞 것을 지킨다 — 주면 이번에 읽은 것으로 바꾼다
-    const 못심음: 막음모양[] = 앞 !== undefined && 막음들.length === 0 ? [...앞.못심음] : [];
-    for (const 선택자 of 막음들) {
-      for (const f of await game.findAll(선택자)) {
-        const 모양 = await 모양읽기((prop) => 읽기(f.path, prop));
-        if (모양 !== null) 못심음.push({ ...모양, 이름: f.path });
-      }
-    }
+    const 못심음: 막음모양[] = 앞 !== undefined && 막음들.length === 0 ? [...앞.못심음] : await 막음읽기(game, 막음들);
     const 모든풀림 = [...(앞?.풀림 ?? []), ...풀림];
     const 때 = new Date().toISOString();
     return { 곳, 칸크기, ...채움, 못심음, 캐릭터, 때, 처음때: 앞 === undefined ? new Date(시작때).toISOString() : (앞.처음때 ?? 앞.때), ...(모든풀림.length === 0 ? {} : { 풀림: 모든풀림 }) };
@@ -153,7 +159,9 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   }
   // 이미 다 물은 맵은 다시 안 묻는다 — 큰 맵을 처음부터 다시 물으면 8분에서 끊긴 훑기로 다 물은 것을 덮는다. 다시 훑으려면 파일을 지운다
   const 앞 = 훑기읽기(자료, 곳);
-  if (앞 !== null && !앞.끊김 && 앞.칸크기 === 칸크기) {
+  // 이름 없이 남은 옛 훑기에 --막음 을 주면 칸은 두고 못 심는 곳만 다시 읽는다 — 막는 물체 묶음마다 속성 규칙 줄을 세려면 이름이 있어야 한다
+  const 이름없음 = 앞 !== null && !앞.끊김 && 막음들.length > 0 && 앞.못심음.some((x) => x.이름 === undefined);
+  if (앞 !== null && !앞.끊김 && 앞.칸크기 === 칸크기 && !이름없음) {
     console.log(`[맵 훑기] ${곳} 은 이미 다 물었다(열린 칸 ${앞.열림.length} · 막힌 칸 ${앞.막힘.length}) — 다시 훑으려면 ${훑기파일(자료, 곳)} 를 지우고 부른다`);
     return 0;
   }
@@ -166,7 +174,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   try {
     // 끊긴 훑기면 이어 묻는다
     const 이어 = 앞 !== null && 앞.끊김 && 앞.칸크기 === 칸크기 ? 앞 : undefined;
-    r = await 게임훑기(new Game(길 ?? (await gameLink({ ...env, ...게임환경(폰!) }))), 곳, 캐릭터, 막음들, 상한, 훑기한도ms, 이어);
+    const game = new Game(길 ?? (await gameLink({ ...env, ...게임환경(폰!) })));
+    r = 이름없음 && 앞 !== null && 앞.칸크기 === 칸크기 ? { ...앞, 못심음: await 막음읽기(game, 막음들) } : await 게임훑기(game, 곳, 캐릭터, 막음들, 상한, 훑기한도ms, 이어);
   } catch (e) {
     r = { 틀림: `게임에 못 물었다 — ${e instanceof Error ? e.message : String(e)}` };
   }
