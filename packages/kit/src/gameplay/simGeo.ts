@@ -41,11 +41,25 @@ export function 길위자리(길: readonly 점[], 누적: readonly number[], 진
  * 시뮬과 순서대로 하기가 같이 쓴다 — 2026-11-28 16108 첫 맵은 게임만 지킬것에 가장 가까운 적을 갈 수 있는지 안 보고 골라 물 건너 한 점을 40~50초 쳤다
  */
 export function 칠적<T extends { 자리: 점; 남은: number }>(적: readonly T[], 캐자리: 점, 사거리: number, 갈수: (p: 점) => boolean): { 적: T; 설자리: 점 } | null {
-  const 설곳 = (e: 점): 점 => {
-    const d = 거리(캐자리, e);
-    return d <= 사거리 ? 캐자리 : [e[0] + ((캐자리[0] - e[0]) * 사거리 * 0.9) / d, e[1] + ((캐자리[1] - e[1]) * 사거리 * 0.9) / d];
-  };
-  for (const e of [...적].sort((a, b) => a.남은 - b.남은)) if (갈수(설곳(e.자리))) return { 적: e, 설자리: 설곳(e.자리) };
+  for (const e of [...적].sort((a, b) => a.남은 - b.남은)) {
+    // 사거리 안이면 선 자리에서 친다. 아니면 캐릭터 쪽 칠 자리 — 못 서는 칸이면 적 둘레로 돌려 본다(2026-11-29 16119 — 지킬것에 붙은 적의 칠 자리가 세계수 막힌 범위에 떨어진다)
+    if (거리(캐자리, e.자리) <= 사거리) return { 적: e, 설자리: 캐자리 };
+    const 설자리 = 둘레점(e.자리, 캐자리, [사거리 * 0.9], 갈수);
+    if (설자리 !== null) return { 적: e, 설자리 };
+  }
+  return null;
+}
+
+/** 둘레에서 서는 자리 — 거리마다 캐릭터 쪽에서 좌우로 30도씩(90도까지) 돌려 갈수 가 참인 첫 점. 없으면 null */
+function 둘레점(중심: 점, 캐자리: 점, 거리들: readonly number[], 갈수: (p: 점) => boolean): 점 | null {
+  const 각 = Math.atan2(캐자리[1] - 중심[1], 캐자리[0] - 중심[0]);
+  for (const r of 거리들) {
+    for (const 돌림 of [0, 30, -30, 60, -60, 90, -90]) {
+      const a = 각 + (돌림 * Math.PI) / 180;
+      const p: 점 = [중심[0] + r * Math.cos(a), 중심[1] + r * Math.sin(a)];
+      if (갈수(p)) return p;
+    }
+  }
   return null;
 }
 
@@ -61,13 +75,6 @@ export const 지킬것서는거리최대 = 3;
 export function 지킬자리(지킬것: 점, 캐자리: 점, 갈수: (p: 점) => boolean = () => true): 점 | null {
   const d = 거리(지킬것, 캐자리);
   if (d <= 지킬것서는거리 + 0.5) return null;
-  const 각 = Math.atan2(캐자리[1] - 지킬것[1], 캐자리[0] - 지킬것[0]);
-  for (let r = 지킬것서는거리; r <= 지킬것서는거리최대; r += 0.5) {
-    for (const 돌림 of [0, 30, -30, 60, -60, 90, -90]) {
-      const a = 각 + (돌림 * Math.PI) / 180;
-      const p: 점 = [지킬것[0] + r * Math.cos(a), 지킬것[1] + r * Math.sin(a)];
-      if (갈수(p)) return p;
-    }
-  }
-  return null;
+  const 거리들 = Array.from({ length: Math.floor((지킬것서는거리최대 - 지킬것서는거리) / 0.5) + 1 }, (_, k) => 지킬것서는거리 + k * 0.5);
+  return 둘레점(지킬것, 캐자리, 거리들, 갈수);
 }
