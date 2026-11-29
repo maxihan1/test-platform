@@ -220,6 +220,10 @@ describe('판 도중 새로 나온 것', () => {
     expect(안적은새것(d)).toBeNull();
     writeFileSync(join(d, 'game-learning.now'), '1');
     expect(안적은새것(d)).toEqual({ 기록: join(d, 'game-play', '20261126010000000-깨기'), 이름들: ['Boss'], 처음: [] });
+    // 놀이시작 앞 판(앞 작성에서 받아 온 판)은 이번 세션이 적을 것이 아니다
+    writeFileSync(join(d, 'game-learn.json'), JSON.stringify({ 쓴ms: 0, 세션: 0, 끝: false, 열쇠: [], 놀이시작: '20261126015000000' }));
+    expect(안적은새것(d)).toBeNull();
+    rmSync(join(d, 'game-learn.json'));
     const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
     let 명령 = 0;
     const 길 = (async () => (명령 += 1, { ok: true })) as never;

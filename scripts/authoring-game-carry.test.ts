@@ -37,14 +37,13 @@ describe('게임 파일 이어 받기', () => {
     expect(게임파일남기기({ 바탕, 접두사: 'CGP', 자료: 앞 }, [], '59')).toEqual(['game-play 1', 'game-calc 2', 'game-props 1', 'game-nav 1']);
 
     const 다음 = 새폴더();
-    expect(게임파일가져오기({ 바탕, 접두사: 'CGP', 자료: 다음 }, false, undefined, null)).toEqual(['game-play 1', 'game-calc 2', 'game-props 1']);
+    expect(게임파일가져오기({ 바탕, 접두사: 'CGP', 자료: 다음 }, '59', null)).toEqual(['game-play 1', 'game-calc 2', 'game-props 1', 'game-nav 1']);
     expect(readFileSync(join(다음, 'game-calc', '둘째맵시뮬.json'), 'utf8')).toBe('{"계산":"시뮬"}');
     expect(lstatSync(join(다음, 'game-play', '20261128083245306-둘째맵손.json')).mtimeMs).toBe(옛때.getTime());
     expect(없나(join(다음, 'game-play', '20261128083245306-둘째맵손.jpg'))).toBe(true);
-    expect(없나(join(다음, 'game-nav'))).toBe(true);
-    // 맵은 빌드를 안 뒤에 받는다 — 같은 빌드면 받고 다른 빌드면 안 받는다
-    expect(게임파일가져오기({ 바탕, 접두사: 'CGP', 자료: 새폴더() }, true, '60', null)).toEqual([]);
-    expect(게임파일가져오기({ 바탕, 접두사: 'CGP', 자료: 다음 }, true, '59', null)).toEqual(['game-nav 1']);
+    // 빌드가 다르면 그 빌드에서 본 것(판 기록 · 값 파일 · 맵)은 안 받고 시뮬 입력만 받는다 · 빌드를 모르면 다르다고 안 본다
+    expect(게임파일가져오기({ 바탕, 접두사: 'CGP', 자료: 새폴더() }, '60', null)).toEqual(['game-calc 2']);
+    expect(게임파일가져오기({ 바탕, 접두사: 'CGP', 자료: 새폴더() }, undefined, null)).toEqual(['game-play 1', 'game-calc 2', 'game-props 1', 'game-nav 1']);
   });
 
   it('자료 폴더에 이미 있는 파일은 덮지 않고, 비밀번호가 든 파일 · 링크 · 상한을 넘는 파일 · 잘못된 접두사는 남기지 않는다', () => {
@@ -58,24 +57,31 @@ describe('게임 파일 이어 받기', () => {
     expect(게임파일남기기({ 바탕, 접두사: '../x', 자료: 앞 }, [], undefined)).toEqual([]);
     const 다음 = 새폴더();
     쓰기(join(다음, 'game-calc', '가.json'), '{"이번":1}');
-    expect(게임파일가져오기({ 바탕, 접두사: 'CGP', 자료: 다음 }, false, undefined, null)).toEqual([]);
+    expect(게임파일가져오기({ 바탕, 접두사: 'CGP', 자료: 다음 }, undefined, null)).toEqual([]);
     expect(readFileSync(join(다음, 'game-calc', '가.json'), 'utf8')).toBe('{"이번":1}');
   });
 
-  it('빌드가 바뀐 뒤 남기면 맵 폴더만 이번 것으로 바꾸고, 쌓인 것이 상한을 넘으면 오래된 것부터 버린다', () => {
+  it('빌드가 바뀐 뒤 남기면 빌드따라 폴더를 이번 것으로 바꾸고, 빌드를 모르면 빌드따라 폴더는 안 남기며, 쌓인 것이 상한을 넘으면 오래된 것부터 버린다', () => {
     const 바탕 = 새폴더();
     const 앞 = 새폴더();
     쓰기(join(앞, 'game-nav', '옛맵-11111111.json'), '{}');
     쓰기(join(앞, 'game-play', '20261127000000000-옛판.json'), 'x'.repeat(60), new Date('2026-11-27T00:00:00Z'));
+    쓰기(join(앞, 'game-calc', '옛시뮬.json'), 'z'.repeat(30), new Date('2026-11-26T00:00:00Z'));
     게임파일남기기({ 바탕, 접두사: 'CGP', 자료: 앞 }, [], '59');
+    const 모름 = 새폴더();
+    쓰기(join(모름, 'game-nav', '모름맵-33333333.json'), '{}');
+    쓰기(join(모름, 'game-calc', '모름시뮬.json'), '{}');
+    expect(게임파일남기기({ 바탕, 접두사: 'CGP', 자료: 모름 }, [], undefined)).toEqual(['game-calc 1']);
     const 다음 = 새폴더();
     쓰기(join(다음, 'game-nav', '새맵-22222222.json'), '{}');
     쓰기(join(다음, 'game-play', '20261129000000000-새판.json'), 'y'.repeat(60));
-    게임파일남기기({ 바탕, 접두사: 'CGP', 자료: 다음 }, [], '60', 100);
+    게임파일남기기({ 바탕, 접두사: 'CGP', 자료: 다음 }, [], '60', 80);
     const 받음 = 새폴더();
-    expect(게임파일가져오기({ 바탕, 접두사: 'CGP', 자료: 받음 }, true, '60', null)).toEqual(['game-nav 1']);
+    expect(게임파일가져오기({ 바탕, 접두사: 'CGP', 자료: 받음 }, '60', null)).toEqual(['game-play 1', 'game-calc 1', 'game-nav 1']);
     expect(없나(join(받음, 'game-nav', '옛맵-11111111.json'))).toBe(true);
-    expect(게임파일가져오기({ 바탕, 접두사: 'CGP', 자료: 받음 }, false, undefined, null)).toEqual(['game-play 1']);
+    expect(없나(join(받음, 'game-nav', '모름맵-33333333.json'))).toBe(true);
+    expect(없나(join(받음, 'game-play', '20261127000000000-옛판.json'))).toBe(true);
+    expect(없나(join(받음, 'game-calc', '옛시뮬.json'))).toBe(true);
     expect(없나(join(받음, 'game-play', '20261129000000000-새판.json'))).toBe(false);
   });
 });

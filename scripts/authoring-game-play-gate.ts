@@ -20,9 +20,17 @@ export interface 안적은것 { 기록: string; 이름들: string[]; 처음: str
 export function 안적은새것(자료: string | undefined, 학습만 = true): 안적은것 | null {
   if (자료 === undefined || (학습만 && lstatSync(join(자료, 게임자리.배우는중), { throwIfNoEntry: false })?.isFile() !== true)) return null;
   const 폴더 = join(자료, 게임자리.조작기록);
+  // 놀이시작 앞 판(앞 작성에서 받아 온 판 · 다시 시작하기 전 판)은 이번 세션이 적을 것이 아니다 — learn-io 를 가져오면 import 가 돌아 학습 상태 한 칸만 읽는다
+  let 시작: string | undefined;
+  try {
+    const v = (JSON.parse(readFileSync(join(자료, 게임자리.학습), 'utf8')) as { 놀이시작?: unknown }).놀이시작;
+    시작 = typeof v === 'string' && /^\d{17}$/.test(v) ? v : undefined;
+  } catch {
+    시작 = undefined;
+  }
   let 이름들: string[];
   try {
-    이름들 = readdirSync(폴더).filter((x) => /^\d{17}-.+\.json$/.test(x)).sort().reverse().slice(0, 볼기록);
+    이름들 = readdirSync(폴더).filter((x) => /^\d{17}-.+\.json$/.test(x) && (시작 === undefined || x >= 시작)).sort().reverse().slice(0, 볼기록);
   } catch {
     return null;
   }
