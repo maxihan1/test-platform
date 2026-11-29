@@ -11,7 +11,7 @@ export const 판들어가기초 = 120;
  * 이어 부른 판은 지킬것이 막 0 이 됐는데 끝이 아직 안 읽힌 때가 있다 — 새 판만 지킬것 > 0 을 본다. 때는 들어간 것을 본 시각(처음부터 들어가 있었으면 없다)
  */
 export async function 판들어가기(상태읽기: () => Promise<판상태>, 이어: boolean, 지금: () => number, 쉼: (ms: number) => Promise<void>): Promise<{ 상태: 판상태; 때?: number } | { 못들어감: string }> {
-  const 들어간 = (x: 판상태): boolean => x.판안 !== false && Number.isFinite(x.지킬것) && (이어 ? x.지킬것 >= 0 : x.지킬것 > 0) && Number.isFinite(x.재화) && x.자리.every((v) => Number.isFinite(v));
+  const 들어간 = (x: 판상태): boolean => 판읽힘(x) && (이어 ? x.지킬것 >= 0 : x.지킬것 > 0);
   const 기다림 = 지금();
   let 상태 = await 상태읽기();
   let 때: number | undefined;
@@ -22,6 +22,63 @@ export async function 판들어가기(상태읽기: () => Promise<판상태>, �
     때 = 지금();
   }
   return { 상태, ...(때 === undefined ? {} : { 때 }) };
+}
+
+/** 판 안으로 읽혔나 — 판안이 false 가 아니고 지킬것 · 재화 · 자리가 수다 */
+export const 판읽힘 = (x: 판상태): boolean => x.판안 !== false && Number.isFinite(x.지킬것) && Number.isFinite(x.재화) && x.자리.every((v) => Number.isFinite(v));
+
+/**
+ * 판에 들어간 뒤 상태가 이만큼 이어 판 밖이면(판안 false · 지킬것 · 재화 · 자리를 못 읽음 · 상태() 가 던짐) 판을 나간 것으로 본다(첫 값).
+ * 2026-11-29 16117 튜토리얼은 「승 리」를 잠깐 띄우고 메인 메뉴로 가 상태() 가 결과를 놓쳤고, 판에 들어갈 때만 판 안인지 봐서 300초 한도까지 기다렸다
+ */
+export const 판나감초 = 10;
+export class 판나감 extends Error {}
+
+/** 나간 판의 끝 — 직전에 판 안으로 읽힌 상태가 마지막 웨이브까지 갔고 적이 안 남았고 지킬것이 남았으면 이김, 지킬것이 0 이하면 짐, 웨이브 중간에 나갔으면 모른다(이김이 아니다) */
+export const 나간끝 = (직전: 판상태, 웨이브수: number): '이김' | '짐' | undefined =>
+  직전.지킬것 <= 0 ? '짐' : 직전.웨이브 >= 웨이브수 && (직전.남은적 === 0 || !직전.웨이브중) ? '이김' : undefined;
+
+const 오류글 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
+/**
+ * 판에 들어간 뒤의 손 — 상태() 가 판 밖이면 1초마다 다시 읽고, 판 안으로 돌아오면 그 상태를 돌려준다(불러오기 · 잠깐 못 읽음).
+ * 판나감초 넘게 이어지면 기록.나감 에 남기고 판나감을 던진다. 판돌기 는 반복을 돌리다 판나감이 나오면 그대로 끝내고, 손동작이 던졌으면 판 밖이 이어져 나간 것일 때만 끝낸다(판 안이면 원래 오류를 그대로 던진다)
+ */
+export function 나감손(받은: 손, 처음: 판상태, 웨이브수: number, 기록: 따라간기록, t: () => number, 쉼: (ms: number) => Promise<void>, 알림: (글: string) => void): { 손: 손; 판돌기: (일: () => Promise<void>) => Promise<void> } {
+  let 직전 = 처음;
+  const 한번 = async (): Promise<판상태 | string> => {
+    try {
+      const s = await 받은.상태();
+      return 판읽힘(s) || s.끝 !== undefined ? s : s.판안 === false ? '판안 false' : '지킬것 · 재화 · 자리를 못 읽음';
+    } catch (e) {
+      return `상태() 가 던짐: ${오류글(e)}`;
+    }
+  };
+  /** 왜 는 처음 본 판 밖의 이유다(손동작이 던진 오류를 남긴다) */
+  const 기다림 = async (왜: string): Promise<판상태 | null> => {
+    const 처음초 = t();
+    while (t() - 처음초 < 판나감초) {
+      await 쉼(1000);
+      const r = await 한번();
+      if (typeof r !== 'string') return r;
+    }
+    const 끝 = 나간끝(직전, 웨이브수);
+    기록.나감 = { 초: 처음초, 왜, 직전, ...(끝 === undefined ? {} : { 끝 }) };
+    알림(`[순서] ${처음초}초부터 판 밖(${왜})이 ${판나감초}초 이어져 판을 나간 것으로 본다 — 직전 ${직전.웨이브}웨이브${직전.웨이브중 ? ' 중' : ' 뒤'} · 지킬것 ${직전.지킬것} → ${끝 ?? '끝 모름(이김이 아니다)'}`);
+    return null;
+  };
+  const 상태 = async (): Promise<판상태> => {
+    const r = await 한번();
+    const s = typeof r === 'string' ? await 기다림(r) : r;
+    if (s === null) throw new 판나감(기록.나감!.왜);
+    return (직전 = s);
+  };
+  const 나갔나 = async (e: unknown): Promise<boolean> => {
+    if (e instanceof 판나감) return true;
+    const r = await 한번();
+    return typeof r === 'string' && (await 기다림(`${r} · 손동작이 던짐: ${오류글(e)}`)) === null;
+  };
+  return { 손: { ...받은, 상태 }, 판돌기: (일) => 일().catch(async (e: unknown) => { if (!(await 나갔나(e))) throw e; }) };
 }
 
 /** 이만큼 이어 비면 못 읽는 것으로 본다(첫 값 · 적 못 봄과 같다) */
