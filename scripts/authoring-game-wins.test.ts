@@ -132,6 +132,15 @@ describe('10판 확인', () => {
     expect(판()).toEqual({ 이김: 10, 짐: 0 });
   });
 
+  it('일꾼은 부름 예산을 안 보고 열 판을 끝까지 돌고, 판 하나 한도를 30분까지 받는다 — 셸에서 바로 부르면 420초까지다(16116 첫 맵 약 11분)', async () => {
+    let 때 = 0;
+    값들 = Array.from({ length: 10 }, () => true);
+    expect(await 실행(['g', 'play', '한판', '["쉬움"]', '--max', '1800'], 트리, { [게임자료환경]: 자료 }, 길, () => (때 += 250_000), true)).toBe(0);
+    expect(판()).toEqual({ 이김: 10, 짐: 0 });
+    expect(await 실행(['g', 'play', '한판', '["쉬움"]', '--max', '1800'], 트리, { [게임자료환경]: 자료 }, 길)).toBe(2);
+    expect(await 실행(['g', 'play', '한판', '["쉬움"]', '--max', '1801'], 트리, { [게임자료환경]: 자료 }, 길, Date.now, true)).toBe(2);
+  });
+
   it('팜이 거절하거나 원래 속도가 아니거나 이김을 안 돌려준 판은 세지 않고 2', async () => {
     for (const 글 of ['게임 명령에 HTTP 409 로 답했습니다: 잡은 폰이 아닙니다', 'The operation was aborted due to timeout']) {
       값들 = [new Error(글)];

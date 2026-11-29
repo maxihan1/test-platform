@@ -1,12 +1,15 @@
 // 10판 확인 — 이기는 미션에 쓸 작전(조작 도우미 함수)을 원래 속도로 되풀이해 다 이기는지 본다. AI 없이 스크립트만 돈다 (도메인/게임 §3.10 「배운 것을 PRD · 테스트로」)
 // 함수는 어디서 불려도 그 판의 시작 조건을 맞추고 한 판을 끝까지 한 뒤 { 이김: true | false } 를 돌려준다
-// 쓰는 법: npx tsx scripts/authoring-game-wins.ts <테스트 폴더> <도우미 파일 이름> <함수> ['<인자 JSON 배열>'] [--max <한 판 초>] — 0 다 이김 · 1 졌다 · 2 부를 수 없음(판을 안 셈) · 3 남음(같은 명령을 다시)
+// 쓰는 법: npx tsx scripts/authoring-game-wins.ts <테스트 폴더> <도우미 파일 이름> <함수> ['<인자 JSON 배열>'] [--max <한 판 초 — 1800까지>] — 0 다 이김 · 1 졌다 · 2 부를 수 없음(판을 안 셈) · 3 남음(같은 명령을 다시)
+// 작성 자식이 부르면 판은 셸과 떨어진 일꾼이 돈다(authoring-game-wins-bg.ts) — 이 명령은 8분까지 기다리고 3 으로 돌아간다. 일꾼은 부름 예산 없이 판마다 끝까지 돈다
 import { pathToFileURL } from 'node:url';
 
 import { gameLink } from '@platform/kit/game';
 import type { Link } from 'control-cli';
 
+import { 게임자료환경 } from './authoring-check-game.js';
 import { 부를준비 } from './authoring-game-play-call.js';
+import { 기본손잡이, 끝적기, 뒤에서돌리기, 일꾼깃발 } from './authoring-game-wins-bg.js';
 import { 기록남기기 } from './authoring-game-play-log.js';
 import { type 조작결과, 돌린다 } from './authoring-game-play.js';
 import { type 판수, 다채웠나, 이긴판읽기, 이긴판적기, 채울판 } from './authoring-game-wins-log.js';
@@ -18,9 +21,12 @@ const 머리 = '[10판]';
 /** 한 번 부름 — 셸 명령의 최대 한도(10분) 안이다. 한 판의 한도에 게임에 붙고 거두는 시간을 더해 들어갈 때만 다음 판을 시작한다 */
 const 부름ms = 9 * 60_000;
 const 붙고거두기ms = 60_000;
+/** 일꾼의 판 하나 한도(초) — 셸에 안 묶여 긴 맵(16116 첫 맵 약 11분)도 끝까지 돈다 */
+export const 일꾼최대초 = 1800;
 
-export async function 실행(인자: string[], 트리 = process.cwd(), env: NodeJS.ProcessEnv = process.env, 길?: Link, 지금: () => number = Date.now): Promise<number> {
-  const 것 = await 부를준비('authoring-game-wins', 머리, 인자, 트리, env);
+/** 판을 직접 돌린다 — 일꾼이면 판 하나 한도가 30분이고 부름 예산(9분)을 안 본다 */
+export async function 실행(인자: string[], 트리 = process.cwd(), env: NodeJS.ProcessEnv = process.env, 길?: Link, 지금: () => number = Date.now, 일꾼 = false): Promise<number> {
+  const 것 = await 부를준비('authoring-game-wins', 머리, 인자, 트리, env, 일꾼 ? 일꾼최대초 : undefined);
   if (것 === null) return 2;
   const { 폴더, 파일, 이름, 넘길, 초, 비밀들, 자료 } = 것;
   if (것.화면초 !== undefined || 것.멈춤 || 것.계획 !== undefined) {
@@ -52,7 +58,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   try {
     const 시작 = 지금();
     for (let 첫 = true; !다채웠나(판); 첫 = false) {
-      if (!첫 && 지금() - 시작 + 초 * 1000 + 붙고거두기ms > 부름ms) {
+      if (!일꾼 && !첫 && 지금() - 시작 + 초 * 1000 + 붙고거두기ms > 부름ms) {
         console.log(`${끝말()} — 남았다. 같은 명령을 다시 부른다(디바이스를 새로 잡았으면 함수가 그 자리까지 다시 간다)`);
         return 3;
       }
@@ -96,5 +102,13 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
   // 막힌 명령을 기다리는 함수가 남아 있을 수 있다 — 바로 끝낸다
-  process.exit(await 실행(process.argv.slice(2)));
+  const 인자 = process.argv.slice(2);
+  const 자료 = process.env[게임자료환경];
+  if (인자.includes(일꾼깃발)) {
+    const 코드 = await 실행(인자.filter((x) => x !== 일꾼깃발), process.cwd(), process.env, undefined, Date.now, true);
+    if (자료 !== undefined) 끝적기(자료, 코드);
+    process.exit(코드);
+  }
+  // 자료 폴더가 없으면(작성 자식 밖) 일꾼 없이 바로 돌고 실행이 자료 폴더를 모른다고 알린다
+  process.exit(자료 === undefined ? await 실행(인자) : await 뒤에서돌리기(인자, 자료, 기본손잡이(자료, process.cwd(), process.argv[1])));
 }
