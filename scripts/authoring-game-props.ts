@@ -201,6 +201,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     const 이름 = 이름만(찾음?.path ?? 주소);
     글 = 찾음 === null || 자료 === undefined ? await 펼쳐남기기(game, 주소, 이름, { 종류: '', 장면 }) : await 펼쳐남기기(game, 주소, 이름, { 종류: 종류(찾음.path), 장면, 자료 });
     if (찾음 === null && 자료 !== undefined) 글.push('값 파일은 안 썼다 — 주소로 오브젝트를 찾지 못해 종류를 알 수 없다');
+    // 이 값 파일이 확인 줄의 근거다 — 정해진 수치는 한 번 읽으면 확인으로 올린다(도메인/게임 §3.10 「지도 검증」)
+    else if (찾음 !== null && 자료 !== undefined) 글.push(`값 파일 종류 「${종류(찾음.path)}」 — 이 값으로 확인 줄을 적으면 data.대봄 자리는 { "값파일": "${종류(찾음.path)}", "칸": "<위 컴포넌트.칸>" }`);
   } catch (e) {
     console.error(`[펼치기] ${비밀가리기(까닭(e), 비밀들)}`);
     return 1;

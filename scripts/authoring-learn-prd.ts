@@ -9,7 +9,7 @@ import { 꼴, 믿음, 요소종류 } from '../apps/admin/src/prd/gameKinds.js';
 import { 본문상한 } from '../apps/admin/src/prd/rules.js';
 import { 게임자리, 요소상한 } from './authoring-game.js';
 import { type 지도줄, 근거들, 배움떼기, 안옮길종류, 지금지도 } from './authoring-game-find.js';
-import { type 판기록, 대봄판수, 판기록들 } from './authoring-learn-check.js';
+import { type 판기록, 대봄판수, 대볼기록들 } from './authoring-learn-check.js';
 import { 랜덤꼴 } from './authoring-learn-exam.js';
 import { type 지도, 자름 } from './authoring-learn-map.js';
 import { type 옮긴항목, 옮긴것읽기 } from './authoring-prd.js';
@@ -191,7 +191,7 @@ export const 있는번호들 = (자료: string, 결과: readonly 옮긴항목[])
 /** 화면만이 아무것도 안 썼을 때 남은 쓸 것 — 표에 「옮김」으로 적었어도 결과 파일이 없으면 안 옮긴 것이다. 지도를 못 읽으면 빈 목록(옮길 재료가 없다) */
 export function 안옮긴열쇠(자료: string): string[] {
   const 지금 = 지금지도(자료);
-  return 지금 === null ? [] : 빠진줄들(가른줄들(지금, 지금빌드(자료), 있는번호들(자료, []), 판기록들(자료)), { ...표읽기(자료), 옮김: new Map() }).map((x) => x.key);
+  return 지금 === null ? [] : 빠진줄들(가른줄들(지금, 지금빌드(자료), 있는번호들(자료, []), 대볼기록들(자료)), { ...표읽기(자료), 옮김: new Map() }).map((x) => x.key);
 }
 
 /** 자료 폴더를 읽어 다 본다 — 자식이 부르는 명령과 탐색 체크포인트가 같은 손을 쓴다. 지도가 없으면 null */
@@ -199,7 +199,7 @@ export function 옮김보기(자료: string, 접두사: string): { 지금: 지�
   const 지금 = 지금지도(자료);
   if (지금 === null) return null;
   const 결과 = 결과항목(자료, 접두사);
-  const 들 = 가른줄들(지금, 지금빌드(자료), 있는번호들(자료, 결과), 판기록들(자료));
+  const 들 = 가른줄들(지금, 지금빌드(자료), 있는번호들(자료, 결과), 대볼기록들(자료));
   const 표 = 표읽기(자료);
   return { 지금, 들, 빠짐: 빠진줄들(들, 표), 틀림: 옮김검사(들, 표, 결과, 지금판항목(자료) ?? []) };
 }
@@ -208,7 +208,7 @@ export function 옮김보기(자료: string, 접두사: string): { 지금: 지�
 export function 이을번호(자료: string, 접두사: string, 지금: 지도, 표: 옮김표): Map<string, string[]> {
   const 결과 = 결과항목(자료, 접두사);
   const 모두 = 항목들(결과, 지금판항목(자료) ?? []);
-  const 가른 = new Map(가른줄들(지금, 지금빌드(자료), 있는번호들(자료, 결과), 판기록들(자료)).map((x) => [x.줄.key, x.가름]));
+  const 가른 = new Map(가른줄들(지금, 지금빌드(자료), 있는번호들(자료, 결과), 대볼기록들(자료)).map((x) => [x.줄.key, x.가름]));
   return new Map([...표.옮김].map(([열쇠, 번호들]) => [열쇠, 번호들.filter((n) => {
     const 항목 = 모두.get(n);
     const 가름 = 가른.get(열쇠);

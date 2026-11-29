@@ -172,11 +172,12 @@ describe('실행', () => {
     expect(명령.map((x) => x.cmd).filter((x) => !['components', 'members', 'get', 'scenes', 'find'].includes(String(x)))).toEqual([]);
   });
 
-  it('자료 폴더가 있으면 손으로 부른 펼치기도 값 파일을 남긴다', async () => {
+  it('자료 폴더가 있으면 손으로 부른 펼치기도 값 파일을 남기고 대봄 자리를 알려 준다', async () => {
     const 자료 = mkdtempSync(join(tmpdir(), 'game-props-data-'));
     자리들.push(자료);
-    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 찍힘 = vi.spyOn(console, 'log').mockImplementation(() => {});
     expect(await 실행(['/Pool/Ghost(Clone)[0]'], 트리(), { AUTHORING_GAME_DIR: 자료 }, 가짜([]))).toBe(0);
+    expect(찍힘.mock.calls.flat().join('\n')).toContain('data.대봄 자리는 { "값파일": "Ghost", "칸": "<위 컴포넌트.칸>" }');
     const 파일 = JSON.parse(readFileSync(join(자료, 'game-props', 'Ghost.json'), 'utf8')) as { 종류: string; 출처: string; 칸: Record<string, unknown> };
     expect(파일).toMatchObject({ 종류: 'Ghost', 출처: '실행 중' });
     expect(파일.칸['MonsterHP.MaxHP']).toBe(20);
