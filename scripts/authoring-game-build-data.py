@@ -186,6 +186,20 @@ def 참조이어주기(값, 해석):
             참조이어주기(v, 해석)
 
 
+def 장면충돌체쓰기(env, 자료):
+    # 맵의 못 심는 곳을 만들 재료(authoring-game-scene-colliders.py) — 데이터 묶음을 다 쓴 뒤에 불러 시간이 모자라도 묶음은 남는다. -I 라 같은 폴더 모듈을 파일 자리로 연다
+    import importlib.util
+    # 불러온 모듈의 바이트코드(__pycache__)를 scripts/ 에 남기지 않는다 — 작성 작업 폴더의 git 에 딸려 간다
+    sys.dont_write_bytecode = True
+    try:
+        명세 = importlib.util.spec_from_file_location('장면충돌체', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'authoring-game-scene-colliders.py'))
+        모듈 = importlib.util.module_from_spec(명세)
+        명세.loader.exec_module(모듈)
+        모듈.쓰기(env, 자료, lambda 글: 쓰기(자료, 'game-scene-colliders.json', 글))
+    except Exception as e:
+        print('장면 충돌체를 못 꺼냄', type(e).__name__, str(e)[:120])
+
+
 def 읽기(데이터, 자료):
     관리 = os.path.join(데이터, 'Managed')
     import UnityPy
@@ -207,6 +221,7 @@ def 읽기(데이터, 자료):
             continue
         묶음.setdefault(이름표, []).append(o)
     if not 묶음:
+        장면충돌체쓰기(env, 자료)
         print('게임의 데이터 묶음이 없다')
         return 0
 
@@ -260,6 +275,7 @@ def 읽기(데이터, 자료):
         return 0
     쓰기(자료, 'game-types.txt', '\n'.join(줄들) + '\n')
     쓰기(자료, 'game-build-data.json', 글)
+    장면충돌체쓰기(env, 자료)
     print('타입', len(줄들), '묶음 종류', len(값들))
     return 0
 

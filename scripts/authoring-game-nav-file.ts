@@ -24,6 +24,20 @@ export function 훑기읽기(자료: string, 곳: string): 맵훑기 | null {
   }
 }
 
+/** 빌드 장면 충돌체로 미리 만든 그 곳의 못 심는 곳(authoring-game-plant-map.ts) — 모양은 식물 반지름(여유)만큼 넓힌 것이다. 모름은 모양을 못 만든 막는 층 충돌체(메시 · 지형) 이름 */
+export interface 빌드막음 { 곳: string; 장면: string; 층: number[]; 여유: number; 못심음: 막음모양[]; 모름: string[]; 때: string }
+export const 빌드막음파일 = (자료: string, 곳: string): string => 훑기파일(자료, 곳).replace(/\.json$/, '-빌드막음.json');
+
+/** 그 곳의 빌드 못 심는 곳 — 없거나 꼴이 틀리면 null */
+export function 빌드막음읽기(자료: string, 곳: string): 빌드막음 | null {
+  try {
+    const v = JSON.parse(readFileSync(빌드막음파일(자료, 곳), 'utf8')) as 빌드막음;
+    return v.곳 === 곳 && Array.isArray(v.못심음) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
 /** 게임에 물은 심기 답 하나 — 미리보기를 그 자리로 옮겨 놓고 게임이 셈한 칸을 읽은 것(authoring-game-plant-ask.ts). 미리보기는 그때 고른 종류라 종류마다 물을 수 있다 */
 export interface 심기답 { 자리: 점; 됨: boolean; 미리보기: string; 때: string }
 export const 심기파일 = (자료: string, 곳: string): string => 훑기파일(자료, 곳).replace(/\.json$/, '-심기.json');
