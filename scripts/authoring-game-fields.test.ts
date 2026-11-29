@@ -3,9 +3,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import type { Game } from 'control-cli';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { 종류표읽기 } from './authoring-game-bundles.js';
 import { 빌드인스턴스, 속성빠짐, 안펼친데이터, 필드빠짐 } from './authoring-game-fields.js';
+import { 펼쳐읽기 } from './authoring-game-props.js';
 import { 지도읽기 } from './authoring-game-find.js';
 import { type 판기록, 대봄검사, 대봄판수 } from './authoring-learn-check.js';
 import { 끝조건남은것, 남은목록글 } from './authoring-learn-left.js';
@@ -55,6 +58,25 @@ describe('안펼친데이터', () => {
     쓰기('game-build-data.json', JSON.stringify(빌드));
     expect(안펼친데이터(빌드인스턴스(자료), [], [펼친])).toEqual(['Stats/Hero_L2', 'WaveInfo/M1_Wave1', 'WaveInfo/M1_Wave2', 'WaveInfo/M2_Wave1', 'Tween/Settings']);
     expect(안펼친데이터(빌드인스턴스(join(자료, '없음')), [], [펼친])).toEqual([]);
+  });
+
+  it('펼치기가 목록 원소까지 읽은 값 파일이면 웨이브 · 스폰 데이터 인스턴스가 펼친 것으로 덮인다 — 16122 출현기 꼴', async () => {
+    쓰기('game-types.txt', 'WaveData Delay:float MonsterSpawnData:vector IsVoteWave:UInt8\nMonsterSpawnData SpawnCount:int SpawnInverval:float\n');
+    쓰기('game-build-data.json', JSON.stringify({ WaveData: { B3_WaveData1: { Delay: 5 }, B3_WaveData2: { Delay: 6 } }, MonsterSpawnData: { B3_W1_S1: { SpawnCount: 15 }, B3_W2_S1: { SpawnCount: 20 } } }));
+    const 값: Record<string, unknown> = { 'MonsterSpawner.WaveDatas.Length': 2 };
+    for (const i of [0, 1]) {
+      const w = `MonsterSpawner.WaveDatas[${i}]`;
+      Object.assign(값, { [w]: `B3_WaveData${i + 1} (Crawler.Gameplay.Configuration.WaveData)`, [`${w}.Delay`]: 5 + i, [`${w}.IsVoteWave`]: false, [`${w}.MonsterSpawnData.Length`]: 1, [`${w}.MonsterSpawnData[0]`]: `B3_W${i + 1}_S1 (Crawler.Gameplay.Configuration.MonsterSpawnData)`, [`${w}.MonsterSpawnData[0].SpawnCount`]: 15 + i * 5, [`${w}.MonsterSpawnData[0].SpawnInverval`]: 1 });
+    }
+    const 출현기 = {
+      components: async () => [{ name: 'MonsterSpawner', type: 'Crawler.MonsterSpawner' }],
+      members: async () => ({ fields: [{ name: 'WaveDatas', type: 'WaveData[]', value: 'Crawler.Gameplay.Configuration.WaveData[]' }], properties: [], methods: [] }),
+      get: async (_주소: string, 칸: string) => 값[칸],
+    } as unknown as Game;
+    const 펼침 = await 펼쳐읽기(출현기, '/MonsterPath_bossroom3/MonsterSpawner', 'MonsterSpawner', 종류표읽기(자료));
+    const 기록: 판기록 = { 이름: '값파일 MonsterSpawner.json', 값파일: { 종류: 'MonsterSpawner', 칸: 펼침.값 } };
+    expect(안펼친데이터(빌드인스턴스(자료), [], [기록])).toEqual([]);
+    expect(안펼친데이터(빌드인스턴스(자료), [], [])).toHaveLength(4);
   });
 
   it('같은 이름 애셋(「이름#<path_id>」)은 이름 하나로 센다 — 실행 중 참조 글에는 이름만 나온다', () => {

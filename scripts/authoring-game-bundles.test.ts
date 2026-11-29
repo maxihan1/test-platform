@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import type { Game } from 'control-cli';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { 값파일이름, 값파일있나, 값파일쓰기, 넘겨본값다시읽을까, 묶음읽기, 묶음타입, 종류, 종류표만들기, 종류표읽기 } from './authoring-game-bundles.js';
+import { 값파일이름, 값파일있나, 값파일쓰기, 넘겨본값다시읽을까, 목록원소상한, 목록읽기, 묶음읽기, 묶음타입, 읽기상한, 종류, 종류표만들기, 종류표읽기 } from './authoring-game-bundles.js';
 
 let 폴더들: string[] = [];
 afterEach(() => {
@@ -71,10 +71,10 @@ describe('묶음읽기', () => {
     };
   };
 
-  it('칸 이름으로 점 경로를 읽고, 하위 묶음은 한 단계 더 따라가고, 목록은 이름만, 엔진 자산 칸은 건너뛴다', async () => {
+  it('칸 이름으로 점 경로를 읽고, 하위 묶음은 한 단계 더 따라가고, 길이를 못 읽는 목록은 이름만, 엔진 자산 칸은 건너뛴다', async () => {
     const g = 게임({ 'MonsterAI.TypeData.MaxHP': 30, 'MonsterAI.TypeData.Damage': 4, 'MonsterAI.TypeData.ItemDropData.Weight': 0.5 });
     const r = await 묶음읽기(g.game, '//*[@id=7]', 'MonsterAI.TypeData', 'MonsterTypeData', 표);
-    expect(g.부름).toEqual(['MonsterAI.TypeData.MaxHP', 'MonsterAI.TypeData.Damage', 'MonsterAI.TypeData.ItemDropData.Weight']);
+    expect(g.부름).toEqual(['MonsterAI.TypeData.MaxHP', 'MonsterAI.TypeData.Damage', 'MonsterAI.TypeData.ItemDropData.Weight', 'MonsterAI.TypeData.Waves.Count', 'MonsterAI.TypeData.Waves.Length']);
     expect(Object.fromEntries(r.값)).toEqual({ 'MonsterAI.TypeData.MaxHP': 30, 'MonsterAI.TypeData.Damage': 4, 'MonsterAI.TypeData.ItemDropData.Weight': 0.5 });
     expect(r.목록칸).toEqual(['MonsterAI.TypeData.Waves']);
     expect(r.못읽음).toEqual([]);
@@ -105,6 +105,80 @@ describe('묶음읽기', () => {
     const g = 게임({});
     expect((await 묶음읽기(g.game, '/a', 'A.T', '없는타입', 표)).값.size).toBe(0);
     expect(g.부름).toEqual([]);
+  });
+});
+
+describe('목록읽기', () => {
+  const 웨이브표 = 종류표만들기(['WaveData Delay:float Spawns:vector IsVote:UInt8 Boss:PPtr<$Boss>', 'SpawnData Count:int Interval:float', ''].join('\n'));
+  const 게임 = (값: Record<string, unknown>, 거절 = (_칸: string): string | null => null): { game: Pick<Game, 'get'>; 부름: string[] } => {
+    const 부름: string[] = [];
+    return {
+      부름,
+      game: {
+        get: async (_주소: string, 칸: string) => {
+          부름.push(칸);
+          const 왜 = 거절(칸);
+          if (왜 !== null) throw new Error(왜);
+          return 값[칸];
+        },
+      } as unknown as Pick<Game, 'get'>,
+    };
+  };
+  const 웨이브 = (i: number, 마리: number): Record<string, unknown> => ({
+    [`S.Waves[${i}]`]: `W${i} (Ns.WaveData)`,
+    [`S.Waves[${i}].Delay`]: i * 2,
+    [`S.Waves[${i}].IsVote`]: 0,
+    [`S.Waves[${i}].Spawns[0]`]: `W${i}S0 (Ns.SpawnData)`,
+    [`S.Waves[${i}].Spawns[0].Count`]: 마리,
+    [`S.Waves[${i}].Spawns[0].Interval`]: 1,
+  });
+
+  it('길이를 읽고 원소마다 [i] 로 내려가 참조 원소는 그 묶음 칸까지, 묶음 안 목록도 한 단계 더 읽는다 — 16122 웨이브 · 스폰 데이터', async () => {
+    const g = 게임({ 'S.Waves.Length': 2, ...웨이브(0, 15), ...웨이브(1, 20), 'S.Waves[0].Spawns.Count': 1, 'S.Waves[1].Spawns.Count': 1 });
+    const r = await 목록읽기(g.game, '/S', 'S.Waves', 웨이브표);
+    expect(Object.fromEntries(r.값)).toEqual({ ...웨이브(0, 15), ...웨이브(1, 20) });
+    expect(r.목록칸).toEqual([]);
+    expect(g.부름).not.toContain('S.Waves[0].Boss');
+  });
+
+  it('숫자 · 글자 원소는 그대로 남긴다', async () => {
+    const g = 게임({ 'A.Levels.Count': 3, 'A.Levels[0]': 10, 'A.Levels[1]': 20, 'A.Levels[2]': 30 });
+    expect(Object.fromEntries((await 목록읽기(g.game, '/a', 'A.Levels', new Map())).값)).toEqual({ 'A.Levels[0]': 10, 'A.Levels[1]': 20, 'A.Levels[2]': 30 });
+  });
+
+  it('옛 SDK 가 [i] 를 거절하면 원소를 더 묻지 않고 이름과 이유만 남긴다', async () => {
+    const g = 게임({ 'S.Waves.Length': 7 }, (칸) => (칸.includes('[') ? '칸이 없습니다' : null));
+    const r = await 목록읽기(g.game, '/S', 'S.Waves', 웨이브표);
+    expect(r.목록칸).toEqual(['S.Waves — 원소 [i] 를 못 읽음(옛 SDK 일 수 있다): 칸이 없습니다']);
+    expect(g.부름.filter((x) => x.includes('['))).toEqual(['S.Waves[0]']);
+    expect(Object.fromEntries(r.값)).toEqual({});
+  });
+
+  it('[0] 이 옛 SDK 글이 아닌 오류면 그 원소만 못읽음에 두고 다음 원소를 읽는다', async () => {
+    const g = 게임({ 'A.L.Count': 2, 'A.L[1]': 7 }, (칸) => (칸 === 'A.L[0]' ? 'NullReferenceException' : null));
+    const r = await 목록읽기(g.game, '/a', 'A.L', new Map());
+    expect(r.못읽음).toEqual(['A.L[0]']);
+    expect(Object.fromEntries(r.값)).toEqual({ 'A.L[1]': 7 });
+    expect(r.목록칸).toEqual([]);
+  });
+
+  it('읽기 상한은 목록 안만 센다 — 목록이 상한을 다 써도 뒤 묶음 칸은 읽힌다', async () => {
+    const 표2 = 종류표만들기(`Holder Big:vector Hp:int\nBig ${Array.from({ length: 50 }, (_, i) => `F${i}:int`).join(' ')}\n`);
+    const g = 게임({ 'A.H.Big.Count': 목록원소상한, 'A.H.Hp': 99, ...Object.fromEntries(Array.from({ length: 목록원소상한 }, (_, i) => [`A.H.Big[${i}]`, `B${i} (Ns.Big)`])) });
+    const r = await 묶음읽기(g.game, '/a', 'A.H', 'Holder', 표2);
+    expect(r.값.get('A.H.Hp')).toBe(99);
+    expect(r.목록칸.some((x) => x.startsWith('A.H.Big — 읽기'))).toBe(true);
+  });
+
+  it('원소 수 상한 · 읽기 수 상한을 넘으면 몇 개 중 몇 개만 읽었는지 남긴다', async () => {
+    const 많은 = 목록원소상한 + 5;
+    const g = 게임({ 'A.L.Count': 많은, ...Object.fromEntries(Array.from({ length: 많은 }, (_, i) => [`A.L[${i}]`, i])) });
+    expect((await 목록읽기(g.game, '/a', 'A.L', new Map())).목록칸).toEqual([`A.L — ${많은}개 중 ${목록원소상한}개만`]);
+    const 큰표 = 종류표만들기(`Big ${Array.from({ length: 50 }, (_, i) => `F${i}:int`).join(' ')}\n`);
+    const 큰 = 게임({ 'A.B.Count': 목록원소상한, ...Object.fromEntries(Array.from({ length: 목록원소상한 }, (_, i) => [`A.B[${i}]`, `B${i} (Ns.Big)`])) });
+    const r = await 목록읽기(큰.game, '/a', 'A.B', 큰표);
+    expect(큰.부름.length).toBeLessThanOrEqual(읽기상한);
+    expect(r.목록칸.at(-1)).toMatch(new RegExp(`^A\\.B — 읽기 ${읽기상한}번 상한에 닿아`));
   });
 });
 

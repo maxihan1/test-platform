@@ -8,7 +8,7 @@ import { Game, type Link } from 'control-cli';
 
 import { 환경비밀번호들 } from './authoring-accounts.js';
 import { 게임자료환경 } from './authoring-check-game.js';
-import { type 종류표, 값파일있나, 값파일쓰기, 묶음읽기, 묶음타입, 종류, 종류표읽기 } from './authoring-game-bundles.js';
+import { type 묶음읽음, type 종류표, 값파일있나, 값파일쓰기, 목록읽기, 묶음읽기, 묶음타입, 종류, 종류표읽기 } from './authoring-game-bundles.js';
 import { 값파일기록들 } from './authoring-learn-check.js';
 import { 정리알림 } from './authoring-game-find.js';
 import { 엔진것, 이름만, 틀칸 } from './authoring-game-watch-report.js';
@@ -36,6 +36,8 @@ const 틀이름 = /^(?:__|k_Rpc|m_Delivery|NetworkVariable(?:Fields|Indexes)|m_?
 const 알림꼴 = /^(?:(?:Action|Func|UnityEvent|UnityAction)(?:`\d+)?|Coroutine|ProfilerMarker|.*Delegate(?:Handler)?)$/;
 const 목록꼴 = /\[\]$|^(?:List|HashSet|Dictionary|SerializedDictionary|Queue|Stack|IReadOnly|IList|IEnumerable|NetworkList)/;
 const 묶음값 = /^(.*) \(([^()]+)\)$/s;
+/** `[i]` 로 원소를 읽는 목록 — 사전 · 집합 · 큐는 차례 번호가 없다 */
+const 번호목록꼴 = /\[\]$|^(?:List|IList|IReadOnlyList|NetworkList)\b/;
 
 const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const 자름 = (글: string): string => (글.length > 줄상한 ? `${글.slice(0, 줄상한)}…` : 글);
@@ -64,6 +66,7 @@ export function 펼친글(주소: string, 이름: string, 들: readonly 펼친�
     const 값: string[] = [];
     const 묶음: string[] = [];
     const 목록: string[] = [];
+    const 목록값: string[] = [];
     const 빈: string[] = [];
     for (const f of 볼칸들(c)) {
       const 이름표 = `${f.name}${f.static === true ? '(static)' : ''}`;
@@ -72,7 +75,11 @@ export function 펼친글(주소: string, 이름: string, 들: readonly 펼친�
         if (v === undefined) 묶음.push(이름표);
         else 값.push(`${f.name}.Value=${JSON.stringify(v)}`);
       } else if (f.value === null) 빈.push(f.name);
-      else if (목록꼴.test(f.type)) 목록.push(이름표);
+      else if (목록꼴.test(f.type)) {
+        목록.push(이름표);
+        // 원소까지 읽은 값 — `목록[i].칸=값`. 길어도 다른 값 줄이 잘리지 않게 따로 한 줄
+        for (const [열쇠, v] of 읽은) if (열쇠.startsWith(`${c.name}.${f.name}[`)) 목록값.push(`${열쇠.slice(c.name.length + 1)}=${JSON.stringify(v)}`);
+      }
       else if (f.value === undefined) continue;
       else if (typeof f.value !== 'string' || f.type === 'String') 값.push(`${이름표}=${JSON.stringify(f.value)}`);
       else {
@@ -87,19 +94,20 @@ export function 펼친글(주소: string, 이름: string, 들: readonly 펼친�
       }
     }
     const 함수 = [...new Set(c.methods.filter((m) => !물려준.has(m.name) && !틀이름.test(m.name)).map((m) => `${m.name}(${m.args.join(', ')})`))];
-    if (값.length + 묶음.length + 목록.length + 빈.length + 함수.length === 0) continue;
+    if (값.length + 묶음.length + 목록.length + 목록값.length + 빈.length + 함수.length === 0) continue;
     줄.push(
       `■ ${c.name}${c.수 === undefined || c.수 < 2 ? '' : ` ×${c.수} — 첫째만 읽힌다`}`,
       ...(값.length === 0 ? [] : [`  값 ${값.join(' · ')}`]),
       ...(묶음.length === 0 ? [] : [`  묶음 ${묶음.join(' · ')}`]),
       ...(목록.length === 0 ? [] : [`  목록 ${목록.join(' · ')}`]),
+      ...(목록값.length === 0 ? [] : [`  목록 값 ${목록값.join(' · ')}`]),
       ...(빈.length === 0 ? [] : [`  비어 있음 ${빈.join(' · ')}`]),
       ...(함수.length === 0 ? [] : [`  함수 ${함수.slice(0, 함수상한).join(' · ')}${함수.length > 함수상한 ? ` 외 ${함수.length - 함수상한}개` : ''}`]),
     );
   }
   return [
     ...줄.map(자름),
-    '값은 `get <주소> <컴포넌트.칸>` 으로 다시 읽는다(static 은 `static-get <컴포넌트>.<칸>` — get 은 「칸이 없습니다」라고 한다). 묶음 안은 칸 이름을 알아야 읽힌다(`get <주소> <컴포넌트.묶음.칸>`) — 칸 이름은 자료 폴더 game-types.txt 에 있고 그 표로 읽은 값은 위에 `묶음.칸=값` 으로 나온다. 목록은 `.Count` · `.Length` 만.',
+    '값은 `get <주소> <컴포넌트.칸>` 으로 다시 읽는다(static 은 `static-get <컴포넌트>.<칸>` — get 은 「칸이 없습니다」라고 한다). 묶음 안은 칸 이름을 알아야 읽힌다(`get <주소> <컴포넌트.묶음.칸>`) — 칸 이름은 자료 폴더 game-types.txt 에 있고 그 표로 읽은 값은 위에 `묶음.칸=값` 으로 나온다. 목록은 원소를 `get <주소> <컴포넌트.목록[i].칸>` 으로 읽고 읽은 값은 위에 `목록[i].칸=값` 으로 나온다(옛 SDK 는 `[i]` 를 거절해 `.Count` · `.Length` 만).',
   ];
 }
 
@@ -130,17 +138,22 @@ export async function 펼쳐읽기(game: Game, 주소: string, 이름 = 주소.s
       // 값이 아직 없는 네트워크 값이다 — 이름만 보인다
     }
   }
-  const 목록칸: string[] = [];
+  // 오브젝트 하나의 묶음 · 목록 읽기는 읽기 상한을 같이 쓴다
+  const 묶음: 묶음읽음 = { 값: new Map(), 목록칸: [], 못읽음: [], 읽은수: 0 };
   for (const c of 들) {
     for (const f of 볼칸들(c)) {
+      if (!네트워크값(f) && f.value !== null && 번호목록꼴.test(f.type)) {
+        await 목록읽기(game, 주소, `${c.name}.${f.name}`, 표, 1, 묶음, 그침인가);
+        continue;
+      }
       const 타입 = 네트워크값(f) || f.value === null || 목록꼴.test(f.type) ? null : 묶음타입(f.type, f.value, 표);
       const m = typeof f.value === 'string' ? 묶음값.exec(f.value) : null;
       if (타입 === null || m === null || m[1] === 이름) continue;
-      const r = await 묶음읽기(game, 주소, `${c.name}.${f.name}`, 타입, 표, 1, undefined, 그침인가);
-      for (const [열쇠, v] of r.값) 읽은.set(열쇠, v);
-      목록칸.push(...r.목록칸);
+      await 묶음읽기(game, 주소, `${c.name}.${f.name}`, 타입, 표, 1, 묶음, 그침인가);
     }
   }
+  for (const [열쇠, v] of 묶음.값) 읽은.set(열쇠, v);
+  const 목록칸 = 묶음.목록칸;
   const 값: Record<string, unknown> = {};
   for (const c of 들) for (const f of 볼칸들(c)) if (!네트워크값(f) && f.value !== undefined && f.value !== null && !목록꼴.test(f.type)) 값[`${c.name}.${f.name}`] = f.value;
   for (const [열쇠, v] of 읽은) 값[열쇠] = v;
