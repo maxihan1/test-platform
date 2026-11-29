@@ -19,6 +19,8 @@ beforeEach(() => {
   // 본보기 입력의 자리후보는 게임에 물어 심을 수 있다고 들은 자리다 — 안 물은 자리후보는 판 여는 검사가 막는다
   mkdirSync(join(자료, 'game-nav'));
   writeFileSync(심기파일(자료, 곳), JSON.stringify({ 곳, 답: [{ 자리: [5, 1], 됨: true, 미리보기: '탑_Preview(Clone)', 때: '2026-11-29' }] }));
+  mkdirSync(join(자료, 'game-props'), { recursive: true });
+  writeFileSync(join(자료, 'game-props', 'Tower.json'), JSON.stringify({ 종류: 'Tower', 장면: 'Map1', 읽은때: 'x', 출처: '실행 중', 칸: { 'Stats.Range': 3 }, 목록칸: [] }));
 });
 afterEach(() => rmSync(자료, { recursive: true, force: true }));
 
@@ -37,8 +39,11 @@ export const 입력 = (덧: Record<string, unknown> = {}): Record<string, unknow
   재화: { 시작: 0 },
   볼값연결: { 웨이브: '웨이브', 지킬것: '세계수' },
   정책: [{ 조건: [], 행동: { 무엇: '놓기', 대상: '탑' } }],
+  근거들: 값파일근거,
   ...덧,
 });
+/** 시뮬 입력 값마다 근거 — 본보기는 값 파일 하나로 다 덮는다 */
+export const 값파일근거 = { 설치물종류: '값파일:Tower', 적종류: '값파일:Tower', 웨이브: '값파일:Tower' };
 export type 줄 = { kind: string; key: string; learned: { text: string; belief: string; data: Record<string, unknown> } | null };
 export const 줄 = (kind: string, key: string, data: Record<string, unknown>): 줄 => ({ kind, key, learned: { text: 'ㄱ', belief: 'GUESS', data } });
 export const 곳줄 = (data: Record<string, unknown> = {}) => 줄('STAGE', 곳, { 맵: { 적: { 주소: '/s', 값: [[0, 0]], 본때: 'a' } }, ...data });
