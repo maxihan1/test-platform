@@ -41,6 +41,17 @@ const 글인가 = (v: unknown): v is string => typeof v === 'string' && v.trim()
 const 한칸 = (글: string): string => 글.replace(/\s+/g, ' ').trim();
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
+/** 대봄이 값 파일 칸을 가리키는 줄 — CLI 로 읽은 고정값이라 fun QA 영역을 달아도 기능으로 본다(PRD 에서 빠져나가지 못하게) */
+const 값파일줄인가 = (x: 지도줄): boolean => JSON.stringify(객체(객체(x.learned?.data).대봄)).includes('"값파일"');
+/** 지도 줄에 AI 가 단 영역(data.영역) 이 fun QA 인 줄 — 값 파일 줄은 뺀다(결정 42) */
+export const funqa줄인가 = (x: 지도줄): boolean => 객체(x.learned?.data).영역 === 'funqa' && !값파일줄인가(x);
+/** 지도의 PRD 가르기 대상 줄을 영역으로 센다 — 안옮길종류 · 빈 종류 줄은 안 센다 */
+export function 영역셈(줄들: readonly 지도줄[]): { 기능: number; funqa: number } {
+  const 대상 = 줄들.filter((x) => x.learned !== null && !안옮길종류.has(x.kind) && !x.key.endsWith(':없음'));
+  const funqa = 대상.filter(funqa줄인가).length;
+  return { 기능: 대상.length - funqa, funqa };
+}
+
 /** 배운 줄에 옮겨 둔 게임 글 원문(`data.글` — 한 문장이나 여럿) */
 const 게임글들 = (x: 지도줄): string[] => [객체(x.learned?.data).글].flat().filter(글인가).map(한칸);
 /** 게임 글과 다르게 잰 것(`data.글다름` — 무엇을 했고 무엇이 나왔나) */
@@ -56,6 +67,8 @@ const 남긴번호 = (x: 지도줄): string[] => [객체(x.learned?.data).요구
 export function 가르기(x: 지도줄, 빌드?: string, 있는번호?: ReadonlySet<string>, 판수?: number | null): 가름 | null {
   const l = x.learned;
   if (l === null || 안옮길종류.has(x.kind) || x.key.endsWith(':없음')) return null;
+  // fun QA 영역 줄은 PRD 가 아니라 fun QA 리포트가 읽는다 — 지도에만 줄(정리할 줄 · 지도에만 목록)로도 안 잡히게 null
+  if (funqa줄인가(x)) return null;
   const 지도에만 = (까닭: string): 가름 => ({ 갈래: '지도', 까닭 });
   const 안옮긴까닭 = 객체(l.data).안옮김;
   if (글인가(안옮긴까닭)) return 지도에만(받는이유(안옮긴까닭) ? `안 옮기기로 함 — ${안옮긴까닭}` : `${안받은안옮김} — ${안옮긴까닭}`);

@@ -49,6 +49,15 @@ describe('가르기', () => {
     expect(갈래({ text: '글', belief: 'GAME_TEXT', data: { 글: '심으면 고기 5를 씁니다' } })).toEqual({ 갈래: '확인' });
   });
 
+  it('fun QA 영역 줄은 PRD 로 안 간다 — 가른 줄에도 안 잡힌다. 값 파일 칸을 대봄으로 단 줄은 funqa 여도 확인이다', () => {
+    expect(갈래({ ...확인, data: { 영역: 'funqa' } })).toBeNull();
+    expect(갈래({ ...확인, belief: 'GUESS', data: { 영역: 'funqa' } })).toBeNull();
+    expect(들([['RULE', 'rule:기능', 확인], ['RULE', 'rule:재기', { ...확인, data: { 영역: 'funqa' } }]]).map((x) => x.줄.key)).toEqual(['rule:기능']);
+    expect(갈래({ ...확인, data: { 영역: 'funqa', 대봄: { 값파일: 'PlantTypeData' } } })).toEqual({ 갈래: '확인' });
+    expect(갈래({ ...확인, data: { 영역: 'funqa', 대봄: { 값: { 값파일: 'PlantTypeData', 칸: 'A.b' }, 기대: [{ 값: 5 }] } } })).toEqual({ 갈래: '확인' });
+    expect(갈래({ ...확인, data: { 영역: '기능' } })).toEqual({ 갈래: '확인' });
+  });
+
   it('게임 글과 잰 값이 다르면 판정 요청이다 — 게임 글 원문이 없거나 덜 쟀으면 지도에만 둔다', () => {
     expect(갈래(다름)).toEqual({ 갈래: '판정' });
     expect(갈래({ ...다름, data: { 글다름: '6 줄었다' } })).toMatchObject({ 갈래: '지도', 까닭: expect.stringContaining('게임 글 원문') as string });
