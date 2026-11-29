@@ -108,6 +108,17 @@ describe('학습하기 — 건너뛰기', () => {
     expect(await 학습끝줄(통로, 자료, [])).toEqual([]);
   });
 
+  it('앞 작성의 판 기록을 받아 오면 배울 것이 없어도 놀이시작을 지금으로 찍고, 받은 판이 없으면 안 찍는다', async () => {
+    쓰기('game-map.txt', 지도글(다배움));
+    const 받기 = vi.fn(() => ['game-play 2', 'game-calc 1']);
+    await 학습하기(손([], { 파일가져오기: 받기 }).o);
+    expect(받기).toHaveBeenCalledWith('59');
+    expect(JSON.parse(readFileSync(join(자료, 'game-learn.json'), 'utf8')).놀이시작).toBe(new Date(시계).toISOString().replace(/\D/g, '').slice(0, 17));
+    rmSync(join(자료, 'game-learn.json'));
+    await 학습하기(손([], { 파일가져오기: () => ['game-calc 1'] }).o);
+    expect(existsSync(join(자료, 'game-learn.json'))).toBe(false);
+  });
+
   it('탐색을 지난 폴더 · 학습을 마친 폴더를 이어받으면 안 배운다', async () => {
     쓰기('game-explore.done', '탐색 플레이: 목표 1개');
     const { o } = 손([]);

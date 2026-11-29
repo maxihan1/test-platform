@@ -1,0 +1,146 @@
+// 게임 작성 파일 이어 받기 — 판 기록 · 시뮬 입력 · 맵 훑기와 심기 지도 · 값 파일을 작업 바탕에 남기고 다음 작성이 받아 온다 (도메인/게임 §3.10 「게임 배우기」 게임 파일 이어 받기)
+// 2026-11-29 — 지도 줄은 서버에 남는데 그 줄이 가리키는 파일은 작성 폴더와 같이 사라져, 16117 이 16116 이 깬 둘째 맵의 이긴 시뮬 입력을 못 찾고 「시뮬불가」로 닫았다.
+// 조작 도우미 이어 쓰기(authoring-learn-helpers)와 같은 작업 바탕에 둔다 — 서버는 안 바꾼다(사용자 시작 질문 승인). 자료 폴더는 자식이 쓰는 자리라 링크를 따라가지 않는다
+import { chownSync, closeSync, existsSync, fchownSync, futimesSync, lstatSync, mkdirSync, openSync, readdirSync, rmSync, utimesSync, writeSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { 게임자리 } from './authoring-game.js';
+import { 계정섞였나 } from './authoring-reverse.js';
+import { 새로쓰기, 안전히읽기, 폴더인가 } from './authoring-screens-keep-io.js';
+
+/**
+ * 넘기는 폴더 — 빌드따라는 그 빌드에서 본 것이라 빌드가 같을 때만 받는다(판 기록은 깬 판 수 · 대봄의 근거 · 값 파일은 그 빌드 값 · 맵은 바뀌었을 수 있다).
+ * 시뮬 입력은 AI 가 쓴 입력이라 늘 받는다 — 판 여는 검사가 입력 해시 · 엔진판 · 손을 다시 본다. 10판 기록은 작성마다 새로 센다(명세)라 안 넘긴다. 화면 사진(jpg)은 크고 검사가 안 읽어 뺀다
+ */
+const 종류들 = [
+  { 폴더: 게임자리.조작기록, 꼴: /\.json$/, 빌드따라: true },
+  { 폴더: 'game-calc', 꼴: /\.(json|js)$/, 빌드따라: false },
+  { 폴더: 게임자리.값파일, 꼴: /\.json$/, 빌드따라: true },
+  { 폴더: 'game-nav', 꼴: /\.json$/, 빌드따라: true },
+] as const;
+type 종류 = (typeof 종류들)[number];
+
+export const 파일상한 = 2_000_000;
+/** 서비스마다 — 넘으면 오래된 것(수정 시각)부터 버린다(첫 값) */
+export const 전체상한 = 100_000_000;
+const 접두사꼴 = /^[A-Za-z0-9_-]{1,40}$/;
+const 이름꼴 = /^[^/\\.][^/\\]{0,200}$/;
+const 빌드파일 = 'build.txt';
+
+export interface 이어받기자리 {
+  /** 작업 바탕 — `author-<번호>` 폴더들이 있는 자리(에이전트만 쓴다) */
+  바탕: string;
+  접두사: string;
+  자료: string;
+}
+
+const 둘곳 = (o: 이어받기자리): string => join(o.바탕, 'game-learn-files', o.접두사);
+const 앞빌드 = (o: 이어받기자리): string | undefined => 안전히읽기(둘곳(o), 빌드파일, 1_000)?.trim() || undefined;
+/** 둘 다 알 때만 다르다고 본다 — 모르면 빌드 다름을 안 본다(배운 것을 PRD · 테스트로 「빌드」와 같다) */
+const 빌드다름 = (앞: string | undefined, 지금: string | undefined): boolean => 앞 !== undefined && 지금 !== undefined && 앞 !== 지금;
+const 이름들 = (자리: string, k: 종류): string[] => (폴더인가(자리) ? readdirSync(자리).filter((n) => 이름꼴.test(n) && k.꼴.test(n)).sort() : []);
+const 셈글 = (셈: Map<string, number>): string[] => [...셈].filter(([, n]) => n > 0).map(([폴더, n]) => `${폴더} ${String(n)}`);
+
+/** 수정 시각을 지켜 옮긴다 — 「이번 세션 판」을 시각으로 가르는 검사(authoring-learn 이번기록인가 · authoring-check-game-held)가 옛 판을 새 판으로 읽지 않게 */
+function 시각지키기(파일: string, 원래: Date): void {
+  utimesSync(파일, 원래, 원래);
+}
+
+/** 자식이 쓰는 폴더에 새 파일을 만든다 — 연 핸들로 쓰고 시각 · 주인을 바꿔 그 사이 링크로 바뀌어도 따라가지 않는다. 이미 있으면 false */
+function 새파일(파일: string, 글: string, 원래: Date, 자식: { uid: number; gid: number } | null): boolean {
+  let fd: number;
+  try {
+    fd = openSync(파일, 'wx', 0o644);
+  } catch {
+    return false;
+  }
+  try {
+    writeSync(fd, 글);
+    futimesSync(fd, 원래, 원래);
+    if (자식 !== null) fchownSync(fd, 자식.uid, 자식.gid);
+  } finally {
+    closeSync(fd);
+  }
+  return true;
+}
+
+/** 오래된 것부터 버려 전체상한 안으로 */
+function 잘라내기(o: 이어받기자리, 상한: number): void {
+  const 파일들 = 종류들.flatMap((k) => 이름들(join(둘곳(o), k.폴더), k).map((n) => {
+    const 길 = join(둘곳(o), k.폴더, n);
+    const 정보 = lstatSync(길);
+    return { 길, 크기: 정보.size, 때: 정보.mtimeMs };
+  }));
+  let 합 = 파일들.reduce((a, f) => a + f.크기, 0);
+  for (const f of 파일들.sort((a, b) => a.때 - b.때)) {
+    if (합 <= 상한) break;
+    rmSync(f.길, { force: true });
+    합 -= f.크기;
+  }
+}
+
+/**
+ * 자료 폴더의 게임 파일을 작업 바탕에 남긴다 — 쌓아 둔다(앞 작성 것을 받아 온 자료 폴더라 지우지 않는다).
+ * 빌드가 바뀌었으면 빌드따라 폴더를 이번 것으로 바꾸고, 지금 빌드를 모르는데 남긴 빌드가 있으면 빌드따라 폴더는 안 남긴다(옛 빌드 표시 아래 섞이지 않게).
+ * 비밀번호가 든 파일 · 링크 · 파일상한을 넘는 것은 빼고, 크기 · 수정 시각이 같은 것은 다시 안 쓴다. 남긴 폴더마다 수를 돌려준다
+ */
+export function 게임파일남기기(o: 이어받기자리, 비밀: readonly string[], 빌드: string | undefined, 상한 = 전체상한): string[] {
+  if (!접두사꼴.test(o.접두사)) return [];
+  const 셈 = new Map<string, number>();
+  const 앞 = 앞빌드(o);
+  const 바뀜 = 빌드다름(앞, 빌드);
+  for (const k of 종류들) {
+    if (k.빌드따라 && 빌드 === undefined && 앞 !== undefined) continue;
+    const 원 = join(o.자료, k.폴더);
+    const 곳 = join(둘곳(o), k.폴더);
+    if (k.빌드따라 && 바뀜) rmSync(곳, { recursive: true, force: true });
+    const 들 = 이름들(원, k);
+    if (들.length === 0) continue;
+    mkdirSync(곳, { recursive: true, mode: 0o755 });
+    let n = 0;
+    for (const 이름 of 들) {
+      const 원정보 = lstatSync(join(원, 이름));
+      const 둔정보 = lstatSync(join(곳, 이름), { throwIfNoEntry: false });
+      if (둔정보?.isFile() === true && 둔정보.size === 원정보.size && 둔정보.mtimeMs === 원정보.mtimeMs) {
+        n += 1;
+        continue;
+      }
+      const 글 = 안전히읽기(원, 이름, 파일상한);
+      if (글 === null || 계정섞였나([글], 비밀)) continue;
+      새로쓰기(join(곳, 이름), 글);
+      시각지키기(join(곳, 이름), 원정보.mtime);
+      n += 1;
+    }
+    셈.set(k.폴더, n);
+  }
+  if (빌드 !== undefined && 폴더인가(둘곳(o))) 새로쓰기(join(둘곳(o), 빌드파일), 빌드);
+  if (폴더인가(둘곳(o))) 잘라내기(o, 상한);
+  return 셈글(셈);
+}
+
+/**
+ * 작업 바탕에 남은 게임 파일을 자료 폴더에 받아 온다 — 자료 폴더에 없는 것만(이어받은 폴더 · 이번 작성 것이 더 새롭다). 자식이 고칠 수 있게 자식 것으로 넘긴다.
+ * 학습을 시작해 빌드를 안 뒤에 부른다. 빌드가 다르면 빌드따라 폴더는 안 받는다. 받은 폴더마다 수를 돌려준다
+ */
+export function 게임파일가져오기(o: 이어받기자리, 빌드: string | undefined, 자식: { uid: number; gid: number } | null): string[] {
+  if (!접두사꼴.test(o.접두사) || !폴더인가(둘곳(o)) || !폴더인가(o.자료)) return [];
+  const 바뀜 = 빌드다름(앞빌드(o), 빌드);
+  const 셈 = new Map<string, number>();
+  for (const k of 종류들.filter((x) => !(x.빌드따라 && 바뀜))) {
+    const 원 = join(둘곳(o), k.폴더);
+    const 들 = 이름들(원, k);
+    if (들.length === 0) continue;
+    const 곳 = join(o.자료, k.폴더);
+    if (!existsSync(곳)) {
+      mkdirSync(곳, { mode: 0o755 });
+      if (자식 !== null) chownSync(곳, 자식.uid, 자식.gid);
+    } else if (!폴더인가(곳)) continue; // 링크나 파일이 그 자리에 있다
+    let n = 0;
+    for (const 이름 of 들) {
+      const 글 = 안전히읽기(원, 이름, 파일상한);
+      if (글 !== null && 새파일(join(곳, 이름), 글, lstatSync(join(원, 이름)).mtime, 자식)) n += 1;
+    }
+    셈.set(k.폴더, n);
+  }
+  return 셈글(셈);
+}
