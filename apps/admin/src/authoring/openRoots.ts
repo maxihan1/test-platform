@@ -14,6 +14,7 @@ async function 열린작성잠금(손: PoolClient, 서비스: number): Promise<v
 
 /**
  * 그 애플리케이션의 열린 작성 뿌리 번호들 — 폐기 안 됨 · 최신 실행이 대기 · 도는 중 · 끝났고 반영 전(작성 · 고치기 DONE) · 반영 중 · 반영 실패.
+ * 끝난 fun QA 는 반영할 PR 이 없어 안 든다(대기 · 도는 중은 작성 디바이스를 같이 쓰므로 든다).
  * 반영 실패는 최신식이 실패한 머지를 건너뛰어 앞 DONE 이 최신이라 든다. 작성 실패 · 중단 · 초안 · 병합된 반영은 안 든다. `빼고` 는 그 뿌리 자신의 재실행 · 방금 병합한 뿌리처럼 셈에서 뺄 번호다.
  * `손`(트랜잭션)을 주면 서비스 잠금을 먼저 잡는다 — 확인과 넣기 사이에 다른 요청이 끼면 둘이 같이 열린다(#14679 꼴). 트랜잭션이 끝나면 풀린다
  */
@@ -22,7 +23,7 @@ export async function 열린작성(서비스: number, 손?: PoolClient, 빼고 =
   const r = await (손 ?? (await db())).query<{ root_id: string }>(
     `WITH RECURSIVE ${뿌리최신식("service_id = $1 AND kind IN ('AUTHOR', 'EDIT') AND discarded_at IS NULL")}
      SELECT 뿌리.root_id FROM 뿌리 JOIN authoring_request m ON m.id = 뿌리.latest
-      WHERE (m.status IN ('PENDING', 'RUNNING') OR (m.status = 'DONE' AND m.kind <> 'MERGE')) AND 뿌리.root_id <> $2
+      WHERE (m.status IN ('PENDING', 'RUNNING') OR (m.status = 'DONE' AND m.kind <> 'MERGE' AND m.params->>'funQa' IS DISTINCT FROM 'true')) AND 뿌리.root_id <> $2
       ORDER BY 뿌리.root_id`,
     [서비스, 빼고],
   );

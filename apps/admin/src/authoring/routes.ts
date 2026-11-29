@@ -24,6 +24,7 @@ import { 번호, 물려받을값 } from './params.js';
 import { 상세읽기, 중단통로 } from './stop.js';
 import { 밖화면뿌리읽기 } from './uncovered.js';
 import { 열린작성 } from './openRoots.js';
+import { 게임인가, 시작할수있나 } from './funQaStore.js';
 import { 도는실행있나, 뿌리, 뿌리잠그고, 실행들, 최신실행, 한쪽 } from './history.js';
 import { 서비스프로젝트 } from '../projectNote/events.js';
 import { 이어받을수있나, 줄세우기, 한건, type 요청, type 상태 } from './store.js';
@@ -137,6 +138,8 @@ export default async function authoringRoutes(app: FastifyInstance): Promise<voi
       if (Object.hasOwn(값, 'apiApply')) return reply.code(400).send({ error: 'BAD_API_APPLY' });
       // decision 은 결정 진행(POST /api/authoring/decisions/run)만 싣는다 — 집기가 after 를 기다리고 버전 기록이 「테스트 작성에서 결정」으로 적는다 (§7 「결정 목록 통로」)
       if (Object.hasOwn(값, 'decision')) return reply.code(400).send({ error: 'BAD_DECISION' });
+      // fun QA 는 새 작성(AUTHOR)만 연다 — 재실행 · 이어하기 행은 원본의 funQa 를 물려받는다 (params.ts `물려받을값`)
+      if (kind === 'RERUN' && Object.hasOwn(값, 'funQa')) return reply.code(400).send({ error: 'BAD_FUNQA' });
       // 부른 사람은 요청에 안 싣는다. 로그인한 세션에서 채운다 — 실행이 triggeredBy 를 그렇게 한다
       const 누가 = req.user?.username ?? '';
       const 이름 = req.user?.displayName ?? '';
@@ -155,6 +158,12 @@ export default async function authoringRoutes(app: FastifyInstance): Promise<voi
         const 받은것 = req.body?.figma ?? [];
         if (!Array.isArray(받은것)) return reply.code(400).send({ error: 'BAD_FIGMA_URL' });
         if (받은것.length > 자료상한) return reply.code(400).send({ error: 'TOO_MANY_ASSETS' });
+        // fun QA 는 기획서 없이 앞 작성이 남긴 게임 파일로 돈다 — 자료 · 대조 · 패드와 같이 못 온다. 시작 문턱은 GET /authoring/funqa 의 canStart 와 같은 함수다 (게임.md §3.10 결정 42)
+        if (Object.hasOwn(값, 'funQa')) {
+          if (값.funQa !== true || 받은것.length > 0 || req.body?.compare === true || req.body?.gamePads !== undefined) return reply.code(400).send({ error: 'BAD_FUNQA' });
+          if (!(await 게임인가(서비스))) return reply.code(400).send({ error: 'NOT_GAME_SERVICE' });
+          if (!(await 시작할수있나(서비스))) return reply.code(409).send({ error: 'FUNQA_NEEDS_FEATURE' });
+        }
         const 피그마: string[] = [];
         for (const 주소 of 받은것) {
           const 정규 = 피그마주소정규화(주소);
