@@ -11,7 +11,7 @@ import { findItem } from '../execution/queries.js';
 import { 종류조건 } from '../execution/runKind.js';
 import { 잠그고 } from '../prd/store.js';
 import { 게임줄끝내기 } from './gameFixRerun.js';
-import { type 게임고침, 게임수정요청자, 맡을상한, type 조작실패, type 케이스끝, 케이스끝읽기 } from './gameFixShared.js';
+import { type 게임고침, 게임수정요청자, 맡을상한, type 조작실패, type 케이스끝, 케이스끝읽기, 작전미확인인가 } from './gameFixShared.js';
 import { 도는상태 } from './testFixIssue.js';
 import type { 줄 } from './testFixRerun.js';
 
@@ -42,15 +42,16 @@ const 실행SQL = `
  * 통과 못 한 케이스 가운데 조작 실패만. 항목마다 실패 카드와 같은 유형(항목실패를가른다)을 보고, 한 디바이스라도 notFound · timeout 이 아니면
  * 그 케이스는 뺀다 — 확인 문장이 깨진 디바이스가 하나라도 있으면 게임이 기획서와 다르게 움직인 것일 수 있다(mismatch 가 이긴다).
  * 앞 케이스에 막힌 항목(Blocked)은 유형이 없어 여기서 빠진다 — 고칠 곳이 그 케이스에 없다(reporting/itemFailure.ts).
+ * 작전 미확인 미션은 질 줄 알고 넣은 것이라 뺀다(gameFixShared 작전미확인인가).
  * 맡을상한을 넘기는 순간 멈춘다 — 빌드나 폰이 깨져 수백 건이 실패한 실행을 항목마다 읽지 않게
  */
 async function 조작실패들(pool: Pool, runId: number): Promise<{ tcId: string; failure: 조작실패 }[] | '많음'> {
   const 항목들 = (
-    await pool.query<{ history_id: string; tc_id: string }>(
-      `SELECT history_id, tc_id FROM run_item WHERE run_id = $1 AND status IN ('FAIL', 'NA') AND finished_at IS NOT NULL ORDER BY tc_id, platform`,
+    await pool.query<{ history_id: string; tc_id: string; tc_name: string }>(
+      `SELECT history_id, tc_id, tc_name FROM run_item WHERE run_id = $1 AND status IN ('FAIL', 'NA') AND finished_at IS NOT NULL ORDER BY tc_id, platform`,
       [runId],
     )
-  ).rows;
+  ).rows.filter((x) => !작전미확인인가(x.tc_name));
   const 케이스들 = new Map<string, number[]>();
   for (const x of 항목들) 케이스들.set(x.tc_id, [...(케이스들.get(x.tc_id) ?? []), Number(x.history_id)]);
   const 맡을: { tcId: string; failure: 조작실패 }[] = [];

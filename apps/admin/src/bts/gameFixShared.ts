@@ -6,6 +6,12 @@ import { z } from 'zod';
 /** 서버가 스스로 세운 요청의 요청자 — 작성 목록 작성자는 「Agent」로 보인다. 자동 반영도 이 이름으로 세운다 */
 export const 게임수정요청자 = { 누가: 'agent', 이름: 'Agent' } as const;
 
+/**
+ * 10판 확인을 못 채운 작전으로 넣은 게임 미션 — 이름 머리 「작전 미확인 — 」. 질 줄 알고 넣어서 실패를 BTS 에 올리지도 자동 수정이 맡지도 않는다.
+ * 이기면 작성이 머리를 뗀다 (도메인/게임 §3.10 「작전 미확인」). 이름은 AI 가 손으로 써서 줄표 종류 · 띄어쓰기가 흔들려도 맞춘다
+ */
+export const 작전미확인인가 = (이름: string): boolean => /^\s*작전\s*미확인\s*[—–-]/.test(이름);
+
 export const 조작실패들 = ['notFound', 'timeout'] as const;
 export type 조작실패 = (typeof 조작실패들)[number];
 

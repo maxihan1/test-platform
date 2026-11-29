@@ -19,7 +19,7 @@ export interface 미션 {
   success: string;
   /** 확인할 로그 한 줄 = 기획서 규칙 하나 */
   logs: { text: string; reqId: string }[];
-  /** 이기는 미션만 — 원래 속도로 10판을 다 이긴 조작 도우미 함수와 인자(게임 §3.10 「배운 것을 PRD · 테스트로」) */
+  /** 이기는 미션만 — 조작 도우미 함수와 인자. 10판을 다 못 이겼으면 작전 미확인 미션이다(게임 §3.10 「배운 것을 PRD · 테스트로」) */
   plan?: 작전;
 }
 
@@ -175,7 +175,7 @@ const 번호들 = (xs: readonly string[]): string => {
   return 번호.length === 0 ? '' : `(${번호.slice(0, 번호상한).join(' · ')}${번호.length > 번호상한 ? ` 외 ${String(번호.length - 번호상한)}건` : ''})`;
 };
 
-/** 작전이 적힌 미션 가운데 원래 속도로 10판을 다 못 이긴 것 — 막지 않고 보이기만 한다 */
+/** 작전이 적힌 미션 가운데 원래 속도로 10판을 다 못 이긴 것 — 「작전 미확인」으로 넣는 미션이다(게임 §3.10 「이긴 스크립트가 미션의 할 일이다」). 막지 않고 보이기만 한다 */
 function 못채운글(입력: { 트리: string; 케이스폴더: string; 자료?: string; 기준표글?: string; 바뀐?: readonly string[] | null }, 미션들: readonly 미션[]): string {
   const { 자료 } = 입력;
   if (자료 === undefined) return '';
@@ -190,7 +190,7 @@ function 못채운글(입력: { 트리: string; 케이스폴더: string; 자료?
   const 못채움 = 작전들.filter((x) => !다채웠나(x.판));
   if (작전들.length === 0) return '';
   const 낱 = 못채움.slice(0, 번호상한).map((x) => `${x.id} ${x.판.짐 > 0 ? '짐' : `${String(x.판.이김)}/${String(채울판)}`}`).join(' · ');
-  return ` · 이기는 미션 ${String(작전들.length)}개 가운데 ${String(채울판)}판을 못 채운 것 ${String(못채움.length)}개${못채움.length === 0 ? '' : `(${낱})`}`;
+  return ` · 이기는 미션 ${String(작전들.length)}개 가운데 ${String(채울판)}판을 못 채워 작전 미확인인 것 ${String(못채움.length)}개${못채움.length === 0 ? '' : `(${낱})`}`;
 }
 
 /**
