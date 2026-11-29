@@ -9,7 +9,8 @@ type 점 = readonly [number, number];
 export type 막음모양 = { 중심: 점; 반: 점; 각: number } | { 중심: 점; 반지름: number };
 /** 자료 폴더에 남기는 맵 훑기 — 열림 · 막힘은 칸 번호(i, j · 칸크기 단위), 끊김이면 다 못 물은 것(나머지는 모름으로 둔다) */
 /** 풀림 — 묻는 동안 멈춤이 풀렸거나 캐릭터가 옮겨진 때(몇 번째 물음 · 초 · 그때 캐릭터 자리 x,y,z · 멈춤이 그대로였나) */
-export interface 맵훑기 { 곳: string; 칸크기: number; 열림: Array<[number, number]>; 막힘: Array<[number, number]>; 끊김: boolean; 못심음: 막음모양[]; 캐릭터: string; 때: string; 풀림?: Array<{ 물은수: number; 초: number; 자리: readonly number[]; 멈춤: boolean }> }
+/** 처음때 — 처음부터 묻기 시작한 때(이어 묻기는 물려받는다). 심기 지도가 이보다 앞서 만들어졌으면 처음부터 다시 훑은 맵이라 그 답을 잇지 않는다. 옛 파일은 없다(때로 본다) */
+export interface 맵훑기 { 곳: string; 칸크기: number; 열림: Array<[number, number]>; 막힘: Array<[number, number]>; 끊김: boolean; 못심음: 막음모양[]; 캐릭터: string; 때: string; 처음때?: string; 풀림?: Array<{ 물은수: number; 초: number; 자리: readonly number[]; 멈춤: boolean }> }
 
 /** 곳 열쇠를 파일 이름으로 — 바꾼 글자가 겹쳐도(stage:1 · stage 1) 다른 파일이 되게 열쇠 해시를 붙인다 */
 export const 훑기파일 = (자료: string, 곳: string): string => join(자료, 'game-nav', `${곳.replace(/[^\p{L}\p{N}_-]+/gu, '_')}-${createHash('sha256').update(곳).digest('hex').slice(0, 8)}.json`);
@@ -66,6 +67,12 @@ export function 물을칸고르기(열림: ReadonlyArray<readonly [number, numbe
     if (!이미묶음.has(k) && (앞 === undefined || 가운데까지(i, j) < 가운데까지(앞[0], 앞[1]))) 고름.set(k, [i, j]);
   }
   return [...고름.values()];
+}
+
+/** 심기 지도가 지금 맵 훑기보다 먼저 만들어졌나 — 맵을 처음부터 다시 훑었으면 그 답을 잇지 않는다. 때를 못 읽으면 낡았다고 안 본다 */
+export function 지도낡음(지도: Pick<심기지도, '때'>, 훑음: Pick<맵훑기, '때' | '처음때'>): boolean {
+  const [지, 처음] = [Date.parse(지도.때), Date.parse(훑음.처음때 ?? 훑음.때)];
+  return Number.isFinite(지) && Number.isFinite(처음) && 지 < 처음;
 }
 
 /** 이 게임에서 맵 훑기를 한 곳이 하나라도 있나 — 있으면 NavMeshAgent 로 물을 길이 있는 게임이라 곳마다 훑기 · 심기 지도를 강제한다 */

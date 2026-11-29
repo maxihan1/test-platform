@@ -7,7 +7,7 @@ import { 입력읽기 } from '@platform/kit/gameplay';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { 막음안, 훑기파일, type 맵훑기 } from './authoring-game-nav-file.js';
-import { 게임훑기, 모양읽기, 번져채우기 } from './authoring-game-nav.js';
+import { 게임훑기, 모양읽기, 번져채우기, 실행 } from './authoring-game-nav.js';
 import { 걸음됨, 격자짓기, 곧게펴기, 길내기, 막힘, 모름, type 격자 } from './authoring-game-path.js';
 import { 순서자료 } from './authoring-game-calc.js';
 import { 못심는곳빼기 } from './authoring-game-sim-run.js';
@@ -39,6 +39,9 @@ describe('번져 묻기', () => {
     expect(줄(이어.열림)).toEqual(줄(다.열림));
     expect(줄(이어.막힘)).toEqual(줄(다.막힘));
     expect(물음.filter((k) => [...끊.열림, ...끊.막힘].some((x) => x.join(',') === k))).toEqual([]);
+    // 상한은 이번 부르기에서 물은 칸만 센다
+    const 조금 = await 번져채우기([0, 0], async (i, j) => 열림인가(i, j), 2, undefined, 끊);
+    expect(조금.열림.length + 조금.막힘.length).toBe(끊.열림.length + 끊.막힘.length + 2);
   });
 });
 
@@ -111,13 +114,15 @@ describe('게임에 묻기', () => {
     expect(r.열림).toHaveLength(3600);
   }, 60_000);
 
-  it('끊긴 훑기를 주면 앞 칸을 다시 안 묻고 가장자리부터 이어 끝까지 묻는다', async () => {
-    const 앞 = (await 게임훑기(가짜게임().game, '곳', '/고양이', [], 6)) as 맵훑기;
+  it('끊긴 훑기를 주면 앞 칸을 다시 안 묻고 가장자리부터 이어 끝까지 묻는다 · --막음 을 안 주면 앞 못 심는 곳을 지키고 처음때를 물려받는다', async () => {
+    const 앞 = (await 게임훑기(가짜게임().game, '곳', '/고양이', ['//*[@name=막음]'], 6)) as 맵훑기;
     expect(앞.끊김).toBe(true);
     const { game, 부름 } = 가짜게임();
     const r = (await 게임훑기(game, '곳', '/고양이', [], undefined, undefined, 앞)) as 맵훑기;
     expect(r.끊김).toBe(false);
     expect(r.열림).toHaveLength(13);
+    expect(r.못심음).toEqual(앞.못심음);
+    expect(r.처음때).toBe(앞.처음때);
     const 다 = (await 게임훑기(가짜게임().game, '곳', '/고양이', [])) as 맵훑기;
     expect(부름.filter((x) => x.endsWith('destination')).length).toBe(다.열림.length + 다.막힘.length - 앞.열림.length - 앞.막힘.length);
   });
@@ -160,6 +165,21 @@ describe('훑기가 있는 격자', () => {
     const g = 격자짓기([[0, 0]], [], [], 'xz', [[4, 4]], { ...훑기, 끊김: true }) as 격자;
     expect(칸값(g, 3, 3)).toBe(모름);
     expect(칸값(g, 2, 0)).toBe(막힘);
+  });
+});
+
+describe('맵 훑기 명령', () => {
+  it('이미 다 물은 맵은 기기 없이도 다시 안 묻고 0 으로 끝난다 — 다시 훑으려면 파일을 지운다', async () => {
+    const 자료 = mkdtempSync(join(tmpdir(), 'nav-run-'));
+    try {
+      mkdirSync(join(자료, 'game-nav'), { recursive: true });
+      writeFileSync(훑기파일(자료, 'stage:시험'), JSON.stringify({ 곳: 'stage:시험', 칸크기: 1, 열림: [[0, 0]], 막힘: [], 끊김: false, 못심음: [], 캐릭터: '/고양이', 때: '2026-11-29' }));
+      expect(await 실행([자료, 'stage:시험', '/고양이'], 자료)).toBe(0);
+      writeFileSync(훑기파일(자료, 'stage:시험'), JSON.stringify({ 곳: 'stage:시험', 칸크기: 1, 열림: [[0, 0]], 막힘: [], 끊김: true, 못심음: [], 캐릭터: '/고양이', 때: '2026-11-29' }));
+      expect(await 실행([자료, 'stage:시험', '/고양이'], 자료)).toBe(2);
+    } finally {
+      rmSync(자료, { recursive: true, force: true });
+    }
   });
 });
 

@@ -99,6 +99,12 @@ describe('시뮬로 이기는 안이 있어야 판이 돈다', () => {
     expect(막기(계획, [곳줄(), 계획줄, 계산줄('가', 입력())], 자료, await 기록들())).toMatchObject({ 막음: expect.stringContaining('안 물은 칸') });
     writeFileSync(이곳, 훑기(false, [[5, 1]]));
     expect(막기(계획, [곳줄(), 계획줄, 계산줄('가', 입력())], 자료, await 기록들())).toMatchObject({ 따라갈: expect.anything() });
+    // 칸 크기가 다르거나, 맵을 처음부터 다시 훑어 심기 지도가 그보다 먼저 만들어졌으면 막는다
+    writeFileSync(심기지도파일(자료, 곳), JSON.stringify({ 곳, 칸크기: 2, 간격: 2, 미리보기: '탑', 판정: 'ㄴ', 칸들: [[2, 0, true]], 끊김: false, 때: '2026-11-29T00:00:00Z' }));
+    expect(막기(계획, [곳줄(), 계획줄, 계산줄('가', 입력())], 자료, await 기록들())).toMatchObject({ 막음: expect.stringContaining('칸 크기') });
+    writeFileSync(심기지도파일(자료, 곳), JSON.stringify({ 곳, 칸크기: 1, 간격: 2, 미리보기: '탑', 판정: 'ㄴ', 칸들: [[5, 1, true]], 끊김: false, 때: '2026-11-29T00:00:00Z' }));
+    writeFileSync(이곳, JSON.stringify({ 곳, 칸크기: 1, 열림: [[5, 1]], 막힘: [], 끊김: false, 못심음: [], 캐릭터: '/Player', 때: '2026-11-29T02:00:00Z', 처음때: '2026-11-29T01:00:00Z' }));
+    expect(막기(계획, [곳줄(), 계획줄, 계산줄('가', 입력())], 자료, await 기록들())).toMatchObject({ 막음: expect.stringContaining('낡았다') });
     rmSync(이곳);
     rmSync(심기파일(자료, 곳));
     rmSync(남);

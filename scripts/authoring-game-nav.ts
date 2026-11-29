@@ -27,6 +27,8 @@ const 옮김한도 = 칸크기 / 2;
 export async function 번져채우기(시작: [number, number], 묻기: (i: number, j: number) => Promise<boolean>, 상한 = Infinity, 그만?: () => boolean, 앞?: Pick<맵훑기, '열림' | '막힘'>): Promise<Pick<맵훑기, '열림' | '막힘' | '끊김'>> {
   const 열림: Array<[number, number]> = 앞 === undefined ? [] : [...앞.열림];
   const 막힘: Array<[number, number]> = 앞 === undefined ? [] : [...앞.막힘];
+  // 상한은 이번 부르기에서 물은 칸만 센다 — 앞 칸까지 세면 이어 부르기가 하나도 안 묻고 끝난다
+  const 앞수 = 열림.length + 막힘.length;
   const 본 = new Set<string>([...열림, ...막힘].map(([i, j]) => `${i},${j}`));
   const 줄: Array<[number, number]> = [];
   const 넣기 = (a: number, b: number): void => {
@@ -37,7 +39,7 @@ export async function 번져채우기(시작: [number, number], 묻기: (i: numb
   if (앞 === undefined) 넣기(시작[0], 시작[1]);
   else for (const [i, j] of 열림) for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]] as Array<[number, number]>) 넣기(a, b);
   while (줄.length > 0) {
-    if (열림.length + 막힘.length >= 상한 || 그만?.() === true) return { 열림, 막힘, 끊김: true };
+    if (열림.length + 막힘.length - 앞수 >= 상한 || 그만?.() === true) return { 열림, 막힘, 끊김: true };
     const [i, j] = 줄.shift()!;
     if (!(await 묻기(i, j))) {
       막힘.push([i, j]);
@@ -112,10 +114,11 @@ export async function 게임훑기(game: Pick<Game, 'call' | 'findAll'>, 곳: st
     const [ci, cj] = [Math.floor(처음[0] / 칸크기), Math.floor(처음[2] / 칸크기)];
     // 끊긴 훑기를 이으면 시작 칸을 다시 안 찾는다 — 앞에 열린 칸들의 가장자리부터 묻는다
     let 시작: [number, number] | undefined = 앞?.열림[0];
-    if (앞 === undefined) for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) if (await 묻기(ci + a, cj + b)) { 시작 = [ci + a, cj + b]; break; }
+    if (시작 === undefined) for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) if (await 묻기(ci + a, cj + b)) { 시작 = [ci + a, cj + b]; break; }
     if (시작 === undefined) return { 틀림: `캐릭터 둘레 칸이 하나도 안 열렸다 — 캐릭터가 맵 위에 섰는지 · 캐릭터 주소가 맞는지 본다` };
     const 채움 = await 번져채우기(시작, 묻기, 상한, () => Date.now() - 시작때 > 한도ms, 앞);
-    const 못심음: 막음모양[] = [];
+    // 이어 묻기에 --막음 을 안 줬으면 앞 것을 지킨다 — 주면 이번에 읽은 것으로 바꾼다
+    const 못심음: 막음모양[] = 앞 !== undefined && 막음들.length === 0 ? [...앞.못심음] : [];
     for (const 선택자 of 막음들) {
       for (const f of await game.findAll(선택자)) {
         const 모양 = await 모양읽기((prop) => 읽기(f.path, prop));
@@ -123,14 +126,15 @@ export async function 게임훑기(game: Pick<Game, 'call' | 'findAll'>, 곳: st
       }
     }
     const 모든풀림 = [...(앞?.풀림 ?? []), ...풀림];
-    return { 곳, 칸크기, ...채움, 못심음, 캐릭터, 때: new Date().toISOString(), ...(모든풀림.length === 0 ? {} : { 풀림: 모든풀림 }) };
+    const 때 = new Date().toISOString();
+    return { 곳, 칸크기, ...채움, 못심음, 캐릭터, 때, 처음때: 앞 === undefined ? new Date(시작때).toISOString() : (앞.처음때 ?? 앞.때), ...(모든풀림.length === 0 ? {} : { 풀림: 모든풀림 }) };
   } finally {
     await game.call({ cmd: 'call', target: 캐릭터, method: 'NavMeshAgent.ResetPath' }).catch(() => undefined);
     await 쓰기('NavMeshAgent.isStopped', String(멈춤)).catch(() => undefined);
   }
 }
 
-const 쓰는법 = "쓰는 법: npx tsx scripts/authoring-game-nav.ts <자료 폴더> <곳 열쇠> <캐릭터 주소> [--막음 '<선택자>']… [--상한 <칸 수>] — 맵에 들어가 캐릭터가 나온 뒤, 잡은 PC · 폰에서 부른다";
+const 쓰는법 = "쓰는 법: npx tsx scripts/authoring-game-nav.ts <자료 폴더> <곳 열쇠> <캐릭터 주소> [--막음 '<선택자>']… [--상한 <이번에 물을 칸 수>] — 맵에 들어가 캐릭터가 나온 뒤, 잡은 PC · 폰에서 부른다. 한 번은 8분까지라 「다 못 물었다」면 같은 명령을 다시 불러 이어 묻는다. 이미 다 물은 맵은 다시 안 묻는다(다시 훑으려면 그 파일을 지운다)";
 
 /** 명령 입출력 — 0 남겼다 · 1 게임에 못 물었다 · 2 인자가 틀렸다 */
 export async function 실행(인자: string[], 트리 = process.cwd(), env: NodeJS.ProcessEnv = process.env, 길?: Link): Promise<number> {
@@ -147,6 +151,12 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     console.error(`[맵 훑기] 인자가 틀렸다\n${쓰는법}`);
     return 2;
   }
+  // 이미 다 물은 맵은 다시 안 묻는다 — 큰 맵을 처음부터 다시 물으면 8분에서 끊긴 훑기로 다 물은 것을 덮는다. 다시 훑으려면 파일을 지운다
+  const 앞 = 훑기읽기(자료, 곳);
+  if (앞 !== null && !앞.끊김 && 앞.칸크기 === 칸크기) {
+    console.log(`[맵 훑기] ${곳} 은 이미 다 물었다(열린 칸 ${앞.열림.length} · 막힌 칸 ${앞.막힘.length}) — 다시 훑으려면 ${훑기파일(자료, 곳)} 를 지우고 부른다`);
+    return 0;
+  }
   const 폰 = 잡은폰(트리);
   if (길 === undefined && 폰 === null) {
     console.error('[맵 훑기] 잡은 디바이스가 없다 — `npx control-cli hold --minutes 30`(PC 게임은 `--pc`)으로 잡고 맵에 들어간 뒤 부른다');
@@ -154,8 +164,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   }
   let r: 맵훑기 | { 틀림: string };
   try {
-    // 끊긴 훑기면 이어 묻는다 — 다 물은 훑기는 처음부터 다시 묻는다(맵 · 빌드가 바뀌었을 때 다시 만들 수 있게)
-    const 앞 = 훑기읽기(자료, 곳);
+    // 끊긴 훑기면 이어 묻는다
     const 이어 = 앞 !== null && 앞.끊김 && 앞.칸크기 === 칸크기 ? 앞 : undefined;
     r = await 게임훑기(new Game(길 ?? (await gameLink({ ...env, ...게임환경(폰!) }))), 곳, 캐릭터, 막음들, 상한, 훑기한도ms, 이어);
   } catch (e) {
@@ -167,7 +176,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   }
   mkdirSync(join(자료, 'game-nav'), { recursive: true });
   writeFileSync(훑기파일(자료, 곳), JSON.stringify(r));
-  if (r.풀림 !== undefined) console.log(`[맵 훑기] 묻는 동안 캐릭터가 ${r.풀림.length}번 옮겨졌거나 멈춤이 풀렸다(처음 ${r.풀림[0]!.초}초 · 자리 ${r.풀림[0]!.자리.join(',')} · 멈춤 ${r.풀림[0]!.멈춤 ? '그대로' : '풀림'}) — 맵 지도는 같지만 판이 바뀌었을 수 있다`);
+  const 이번풀림 = (r.풀림 ?? []).slice(앞 !== null && 앞.끊김 && 앞.칸크기 === 칸크기 ? (앞.풀림?.length ?? 0) : 0);
+  if (이번풀림.length > 0) console.log(`[맵 훑기] 묻는 동안 캐릭터가 ${이번풀림.length}번 옮겨졌거나 멈춤이 풀렸다(처음 ${이번풀림[0]!.초}초 · 자리 ${이번풀림[0]!.자리.join(',')} · 멈춤 ${이번풀림[0]!.멈춤 ? '그대로' : '풀림'}) — 맵 지도는 같지만 판이 바뀌었을 수 있다`);
   console.log(`[맵 훑기] ${곳} — 열린 칸 ${r.열림.length} · 막힌 칸 ${r.막힘.length}${r.끊김 ? ' · 한도에 닿아 다 못 물었다(나머지는 모름 · 같은 명령을 다시 부르면 이어 묻는다 · 끊긴 채로는 자리후보가 있는 판이 안 열린다)' : ''} · 못 심는 곳 ${r.못심음.length} → ${훑기파일(자료, 곳)}`);
   return 0;
 }

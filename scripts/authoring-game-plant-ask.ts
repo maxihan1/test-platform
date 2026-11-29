@@ -10,7 +10,7 @@ import { dirname } from 'node:path';
 import { gameLink } from '@platform/kit/game';
 import { Game, type Link } from 'control-cli';
 
-import { 물을칸고르기, type 심기답, 심기답들, type 심기지도, 심기지도읽기, 심기지도파일, 심기파일, 자리열쇠, 훑기읽기 } from './authoring-game-nav-file.js';
+import { 물을칸고르기, 지도낡음, type 심기답, 심기답들, type 심기지도, 심기지도읽기, 심기지도파일, 심기파일, 자리열쇠, 훑기읽기 } from './authoring-game-nav-file.js';
 import { 게임환경 } from './authoring-run3-env.js';
 import { 잡은폰 } from './authoring-run3-game.js';
 
@@ -86,7 +86,7 @@ export async function 지도묻기(game: Pick<Game, 'call' | 'findAll'>, 자료:
   const 미리 = (await game.findAll(선택자).catch(() => [])).find((o) => o.active !== false);
   const 이름 = 미리?.path.split('/').pop();
   // 끊겼거나 맵 훑기가 늘어 안 물은 묶음이 남았으면 잇는다 — 다 물은 지도는 처음부터 새로 묻는다(빌드 · 맵이 바뀌었을 때 다시 만들 수 있게)
-  const 이어 = 앞 !== null && 앞.칸크기 === 훑음.칸크기 && 앞.간격 === 간격 && 앞.미리보기 === 이름 && 앞.판정 === 칸 && (앞.끊김 || 물을칸고르기(훑음.열림, 간격, 앞.칸들).length > 0) ? 앞 : null;
+  const 이어 = 앞 !== null && 앞.칸크기 === 훑음.칸크기 && !지도낡음(앞, 훑음) && 앞.간격 === 간격 && 앞.미리보기 === 이름 && 앞.판정 === 칸 && (앞.끊김 || 물을칸고르기(훑음.열림, 간격, 앞.칸들).length > 0) ? 앞 : null;
   const 칸들 = 물을칸고르기(훑음.열림, 간격, 이어?.칸들 ?? []);
   const 시작 = Date.now();
   const r = await 심기묻기(game, 선택자, 칸, 칸들.map(([i, j]) => [(i + 0.5) * 훑음.칸크기, (j + 0.5) * 훑음.칸크기] as const), 쉼, () => Date.now() - 시작 > 한도ms);
