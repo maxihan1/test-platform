@@ -209,7 +209,9 @@ export function 대봄검사(data: unknown, 기록들: readonly 판기록[]): st
  * 대봄이 판 기록 전부에서 맞으면 대 본 판 수(값이 든 판 · 조건이면 적은 조건값의 판 · 셈이면 항과 합이 다 수인 판), 안 맞거나 대봄이 없으면 null.
  * 본 횟수(seen)를 AI 가 손으로 세지 않아도 PRD 문턱을 이 수로 채운다(authoring-learn-prd 가르기 · 2026-11-29 사용자)
  */
-export function 대봄판수(data: unknown, 기록들: readonly 판기록[]): number | null {
+export function 대봄판수(data: unknown, 모든기록: readonly 판기록[]): number | null {
+  // 치트를 켜고 한 판은 PRD 근거가 아니다(가르기 「치트로 봄」)
+  const 기록들 = 모든기록.filter((r) => r.치트 !== true);
   if (대봄검사(data, 기록들).length > 0) return null;
   // 검사를 지났으니 자리 꼴은 맞다
   const 대 = 객체(객체(data).대봄);
