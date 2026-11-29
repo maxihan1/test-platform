@@ -68,6 +68,9 @@ describe('지도 검증 — 「확인」 줄은 판 기록 전부에서 값을 �
     expect(값찾기(판(1, '불꽃'), { 돌려준: '식물들.1.이름' })).toBe('둘째');
     expect(값찾기(판(1, '불꽃'), { 돌려준: '식물들.5.이름' })).toBeUndefined();
     expect(값찾기(판(1, '불꽃'), { 돌려준: '식물들.length' })).toBeUndefined();
+    expect(값찾기(판(1, '불꽃'), { 돌려준: '식물들.01.이름' })).toBeUndefined();
+    expect(값찾기(판(1, '불꽃'), { 돌려준: '식물들.constructor' })).toBeUndefined();
+    expect(값찾기(판(1, '불꽃'), { 돌려준: '식물들.0.constructor' })).toBeUndefined();
     const 늘 = { 대봄: { 값: { 돌려준: '식물들.0.이름' }, 기대: [{ 값: '불꽃' }] } };
     expect(대봄검사(늘, [판(1, '불꽃'), 판(2, '불꽃')])).toEqual([]);
     expect(대봄검사(늘, [판(1, '불꽃'), 판(2, '얼음')])[0]).toContain('얼음');

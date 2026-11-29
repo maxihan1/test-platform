@@ -185,7 +185,7 @@ export function 값찾기(기록: 판기록, 자리: 값자리): unknown {
   if ('값파일' in 자리) return 기록.값파일?.종류 === 자리.값파일 && Object.hasOwn(기록.값파일.칸, 자리.칸) ? 기록.값파일.칸[자리.칸] : undefined;
   if (기록.값파일 !== undefined) return undefined;
   // 배열은 숫자 조각으로 원소에 들어간다 — 16117 · 16120 이 `식물들.0.이름` 을 못 읽어 다른 값으로 돌아갔다
-  if ('돌려준' in 자리) return 자리.돌려준.split('.').reduce<unknown>((v, k) => (Array.isArray(v) ? (/^\d+$/.test(k) ? v[Number(k)] : undefined) : 객체(v)[k]), 기록.값);
+  if ('돌려준' in 자리) return 자리.돌려준.split('.').reduce<unknown>((v, k) => (Array.isArray(v) ? (/^(0|[1-9]\d*)$/.test(k) ? v[Number(k)] : undefined) : Object.hasOwn(객체(v), k) ? 객체(v)[k] : undefined), 기록.값);
   // 칸이 없으면 화면 글자다 — 2초 기록(수로 바꾼 값 · 끝보다 최대 2초 앞)이 아니라 끝 화면 글자 그대로 본다
   if (자리.칸 === undefined) return 기록.끝글?.find((e) => e.주소 === 자리.주소 || e.경로 === 자리.주소)?.글;
   const 기 = 기록.값기록;
