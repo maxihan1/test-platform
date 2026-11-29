@@ -9,7 +9,7 @@ import { 기능보나, 케이스서비스, type 기능 } from './role.js';
 // 사이드바 하위 메뉴(UI 테스트 · 기능 테스트). 종류 없는 옛 주소는 기능이다 — 지금 케이스가 전부 기능이라서 (화면공통 §8 · PR #132)
 export type 케이스종류 = 'UI' | 'FN';
 const 종류글자: Record<string, 케이스종류> = { ui: 'UI', fn: 'FN' };
-// 케이스 목록에는 게임 메뉴 「게임 미션」(-GS-)이 하나 더 있다. 실행 종류로는 기능이라 실행 기록에는 따로 없다 (화면공통 §8 「자리 목록」 · 도메인/게임 「케이스 꼴」)
+// 케이스 목록에는 옛 게임 미션(-GS-) 주소 `#/cases/gs` 가 하나 더 있다. 실행 종류로는 기능이라 실행 기록에는 따로 없다 (화면공통 §8 「자리 목록」 · 도메인/게임 「케이스 꼴」)
 export type 목록종류 = 케이스종류 | 'GS';
 const 목록종류글자: Record<string, 목록종류> = { ...종류글자, gs: 'GS' };
 // 실행 기록에만 셋째 하위가 있다 — 케이스 목록에는 시나리오가 없다 (도메인/실행 §8.7)
@@ -63,6 +63,8 @@ export type Route =
   /** reqId — 케이스 목록의 요구 번호에서 왔다. 그 항목을 펴서 보인다 */
   | { name: 'prd'; reqId?: string }
   | { name: 'prdGuide' }
+  /** 게임 fun QA 리포트 — 가장 늦게 끝난 한 건 (도메인/게임 결정 42) */
+  | { name: 'funQa' }
   /** version — 작성 상세의 「API 문서 버전 N」 자료에서 왔다. 그 버전 원문을 펴서 보인다 (도메인/API §8.13) */
   | { name: 'apiDocs'; version?: number }
   | { name: 'authoring' }
@@ -174,6 +176,7 @@ export function route(hash: string): Route {
 
   if (parts.length === 1 && parts[0] === 'prd') return { name: 'prd' };
   if (parts.length === 2 && parts[0] === 'prd' && parts[1] === 'guide') return { name: 'prdGuide' };
+  if (parts.length === 1 && parts[0] === 'funqa') return { name: 'funQa' };
   if (parts[0] === 'api' && parts[1] === 'docs') {
     if (parts.length === 2) return { name: 'apiDocs' };
     // 번호는 숫자 글자만 받는다 — 작성 상세와 같은 규칙
@@ -285,6 +288,8 @@ export function route(hash: string): Route {
  */
 export const 기능자리: Partial<Record<Route['name'], 기능>> = {
   cases: 'cases',
+  // 리포트는 작성 결과다 — 읽는 API 가 작성 read 라 화면도 작성 칸을 따른다 (도메인/게임 결정 42)
+  funQa: 'authoring',
   // 표준 기획서는 작성 칸을 쓴다 (화면공통 §8 · 도메인/작성 §3.6 「★ 표준 기획서」)
   prd: 'authoring',
   prdGuide: 'authoring',

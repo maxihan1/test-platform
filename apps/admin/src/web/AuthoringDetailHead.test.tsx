@@ -51,6 +51,15 @@ describe('작성 상세 머리와 애플리케이션 (⑫ 점검 12.14 · 12.16)
     expect(screen.getByText(/^#6120 · /)).toBeTruthy();
   });
 
+  it('fun QA 작성은 이름표가 제목이고 케이스 · 반영 대신 리포트 보기 링크를 보인다 (도메인/게임 결정 42)', async () => {
+    답 = 줄({ params: { funQa: true }, prUrl: null, summary: 요약({}) });
+    render(<AuthoringDetail service="MKT" id={6120} 할수={() => true} 서비스번호={3} 배정번호들={[3]} on서비스번호={() => {}} />);
+    expect(await screen.findByRole('heading', { level: 1, name: /fun QA/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'fun QA 리포트 보기' }).getAttribute('href')).toBe('#/funqa');
+    expect(screen.queryByRole('button', { name: /반영/ })).toBeNull();
+    expect(screen.queryByText('등록한 PR 이 없습니다. 아래 만든 것을 확인하세요.')).toBeNull();
+  });
+
   it('다른 애플리케이션의 요청을 열면 띠를 그 애플리케이션으로 옮기고, 옮기기 전에는 옛 애플리케이션으로 그리지 않는다', async () => {
     답 = 줄({ serviceId: 9 });
     const 옮김 = vi.fn();

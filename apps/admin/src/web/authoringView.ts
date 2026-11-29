@@ -2,6 +2,7 @@
 
 import type { 반영 } from '../authoring/applyTodo.js';
 import { 고치기실행인가 as 서버판정, 행의고칠것, 행의삭제케이스, type 기대값 } from '../authoring/edit.js';
+import { 펀QA인가 } from '../authoring/funQa.js';
 
 import type { AuthoringRow, AuthoringTodoCount } from './api.js';
 import { t, type 언어 } from './i18n.js';
@@ -76,6 +77,9 @@ export function 종류라벨(kind: AuthoringRow['kind'], 언어: 언어): string
 export function 고치기실행인가(행: Pick<AuthoringRow, 'params'>): boolean {
   return 서버판정({ params: 행.params });
 }
+
+/** fun QA 작성인가 — 리포트 하나가 결과이고 케이스 · PR · 반영이 없다. 재실행 · 이어하기 행은 원본의 값을 물려받아 서버 판정 그대로 읽는다 */
+export const 펀QA행인가 = (행: Pick<AuthoringRow, 'params'>): boolean => 펀QA인가(행.params);
 
 // 반영 판정은 서버 목록 todo.apply 와 같은 함수다 — 두 벌이면 목록 칩과 상세 칩이 갈린다. 상세는 뿌리의 최신 실행(runs[0])을 넘긴다
 export { 반영할일 } from '../authoring/applyTodo.js';

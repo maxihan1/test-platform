@@ -46,5 +46,5 @@ export const 열린뿌리식 = (번호식: string) => `EXISTS (
     )
     SELECT 1 FROM authoring_request m
      WHERE m.id = ${최신식('앞사슬')}
-       AND (m.status IN ('PENDING', 'RUNNING') OR (m.status = 'DONE' AND m.kind <> 'MERGE'))
+       AND (m.status IN ('PENDING', 'RUNNING') OR (m.status = 'DONE' AND m.kind <> 'MERGE' AND m.params->>'funQa' IS DISTINCT FROM 'true'))
   )`;

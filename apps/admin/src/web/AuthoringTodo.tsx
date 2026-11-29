@@ -8,7 +8,7 @@ import { 보류오류문장 } from './AuthoringHeld.js';
 import { 고치기할일 } from './AuthoringEditParts.js';
 import { 다시작성원본, 시간판 } from './authoringStatus.js';
 import { 이어서작성, 일, 확인글 } from './authoringTodoParts.js';
-import { 줄보임 } from './authoringView.js';
+import { 줄보임, 펀QA행인가 } from './authoringView.js';
 import { 확인창 } from './ConfirmBox.js';
 import { use말, use언어 } from './i18n.js';
 import { Modal } from './Modal.js';
@@ -154,6 +154,19 @@ export function AuthoringTodo({ service, 요청, 할수, 차이수, 커버리지
             </span>
           </>
         )}
+      </>
+    );
+  } else if (요청.status === 'DONE' && 펀QA행인가(요청)) {
+    // 반영할 PR 이 없다 — 결과는 fun QA 화면의 리포트다 (도메인/게임 결정 42)
+    본문 = (
+      <>
+        <p>{t('fun QA 리포트를 작성했습니다. 반영할 케이스는 없습니다')}</p>
+        <div className="btns">
+          <a className="btn" href="#/funqa">
+            {t('fun QA 리포트 보기')}
+          </a>
+          {폐기버튼}
+        </div>
       </>
     );
   } else if (요청.status === 'DONE' && 요청.kind === 'MERGE') {

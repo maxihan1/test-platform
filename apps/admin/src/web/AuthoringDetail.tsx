@@ -13,7 +13,7 @@ import { AuthoringRuns } from './AuthoringRuns.js';
 import { AuthoringStatusCard } from './AuthoringStatusCard.js';
 import { AuthoringTodo } from './AuthoringTodo.js';
 import { 무슨테스트 } from './authoringSummary.js';
-import { 고칠것목록, 끝났나, 반영번호, 종류라벨, 차이목록 } from './authoringView.js';
+import { 고칠것목록, 끝났나, 반영번호, 종류라벨, 차이목록, 펀QA행인가 } from './authoringView.js';
 import { Head } from './Head.js';
 import { use말, use언어 } from './i18n.js';
 import { 종류 } from './kind.js';
@@ -115,6 +115,8 @@ export function AuthoringDetail({
   const 차이들 = 차이목록(작성.result);
   // 케이스 고치기는 뿌리가 말한다 — 최신 실행이 다시 적용 · 반영이어도 「케이스 고치기」다 (DESIGN.md 「작성 상태」)
   const 고치기 = 뿌리.kind === 'EDIT';
+  // fun QA 는 리포트가 결과다 — 만든 케이스 · 반영이 없다 (도메인/게임 결정 42)
+  const 펀QA = 펀QA행인가(뿌리);
   // 반영이 실패했으면(다른 PR 과 충돌) 최신 버튼은 실패한 머지를 건너뛴 고치기 실행이다 — 거기서 다시 적용을 낸다 (작성 §3.6 「다시 적용」)
   const 반영실패 = 뿌리.runs?.[0]?.kind === 'MERGE' && 뿌리.runs[0].status === 'FAILED';
   // 반영이 끝나야 케이스가 카탈로그에 있다 — 그 전의 케이스 고리는 빈 상세로 간다
@@ -166,7 +168,7 @@ export function AuthoringDetail({
       {/* 상세의 제목은 **그 대상 자체**다 — 목록 줄과 같은 「무슨 테스트」(summary). 번호만으로는 무엇을 요청했는지 몰랐다 (점검 12.16 · WEB-F6-06).
           자리 이름(`테스트 작성`)을 또 쓰면 어느 요청을 보고 있는지가 안 보인다 */}
       <Head
-        제목={뿌리.summary === undefined ? 종류라벨(뿌리.kind, 언어) : 무슨테스트(뿌리.summary, 언어)}
+        제목={펀QA ? t('fun QA') : 뿌리.summary === undefined ? 종류라벨(뿌리.kind, 언어) : 무슨테스트(뿌리.summary, 언어)}
         부제={
           <>
             #{String(뿌리.id)} · {부제}
@@ -215,7 +217,7 @@ export function AuthoringDetail({
           reload={reload}
         />
 
-        {고치기 ? null : <AuthoringCases cases={반영케이스} prUrl={작성.prUrl} 등록됨={반영됨} 뺀번호={뺀번호} />}
+        {고치기 || 펀QA ? null : <AuthoringCases cases={반영케이스} prUrl={작성.prUrl} 등록됨={반영됨} 뺀번호={뺀번호} />}
 
         {차이들 === null ? null : (
           <AuthoringDiffs 차이들={차이들} 고리번호={(tcId) => (반영됨 && !뺀번호.has(tcId) ? 번호(tcId) : null)} />

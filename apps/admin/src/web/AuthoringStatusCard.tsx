@@ -95,7 +95,8 @@ export function AuthoringStatusCard({
   const 셈글 = 셈 === null ? null : 커버리지글(셈, 요청.status, 한종류, t);
   const 빠진 = 셈 === null || 'none' in 셈 ? [] : 셈.missing;
   const 보 = 줄보임(요청, 지금);
-  const 반영 = 반영할일(최신 ?? 요청);
+  // 실행 줄에는 params 가 없다 — fun QA 인지는 뿌리 요청으로 본다(재실행 · 이어하기는 funQa 를 물려받는다)
+  const 반영 = 반영할일({ ...(최신 ?? 요청), params: 요청.params });
   const 자리 = 단계자리(요청, { 뿌리종류, 최신 });
   const 시간 = 시간판(요청, 지금);
   // 도는 동안만, 평소 걸린 시간을 서버가 줬을 때만 (도메인/작성 §7). 끝난 요청은 「걸림」 한 줄로 충분하다

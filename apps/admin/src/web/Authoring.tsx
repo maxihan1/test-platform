@@ -13,7 +13,7 @@ import { decideApi } from './decideApi.js';
 import { 탭읽기, type 탭 } from './decideView.js';
 import { AuthoringStartModal } from './AuthoringStartModal.js';
 import { 구분글, 단계꼬리, 대상글, 소요시간글, 소요초, 작성자글, 작성일글, 케이스수 } from './authoringSummary.js';
-import { 반영보임, 줄보임, 칩글, 할일칩들 } from './authoringView.js';
+import { 반영보임, 줄보임, 칩글, 펀QA행인가, 할일칩들 } from './authoringView.js';
 import { Head } from './Head.js';
 import { use말, use언어 } from './i18n.js';
 import { use주소조건, 주소조건 } from './leaveGuard.js';
@@ -50,7 +50,8 @@ function 작성줄({ 것, 지금 }: { 것: AuthoringListRow; 지금: number }) {
   const 보임 = 반영보임(보, 것.todo.apply);
   // 보이는 번호는 뿌리 하나다 — 줄은 그 요청의 최신 실행이다 (도메인/작성 §7 「실행 기록」)
   const 번호 = 것.rootId ?? 것.id;
-  const 대상 = 대상글(것.summary, 언어);
+  // fun QA 는 기능 · 화면 이름이 없다 — 이름표가 곧 대상이다 (도메인/게임 결정 42)
+  const 대상 = 펀QA행인가(것) ? t('fun QA') : 대상글(것.summary, 언어);
   const 수 = 케이스수(것.summary);
   const 초 = 소요초(것.summary, 것, 지금);
   // 초안은 올리는 중이든 올리다 버려졌든 DRAFT 다 — 둘 다에 맞는 말을 쓴다. 업로드 거절은 사람이 세운 중단과 가른다

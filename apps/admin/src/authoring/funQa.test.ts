@@ -1,0 +1,66 @@
+// fun QA 리포트 모양 검사 — 맞는 리포트는 받고 틀린 칸은 고칠 수 있는 까닭으로 거절한다
+import { describe, expect, it } from 'vitest';
+
+import { 리포트검사, 펀QA인가 } from './funQa.js';
+
+const 항목 = (덮을: Record<string, unknown> = {}) => ({
+  id: 'CGP-FQ-001', stage: 's1', name: '보스 웨이브 버틴 시간', value: '37초', plays: 2, ai: '보스에서 37초 만에 졌어요',
+  where: '세계수 체력', unit: '초', span: '6웨이브 시작 → 세계수 0', agg: '판마다 그대로', ...덮을,
+});
+const 리포트 = (덮을: Record<string, unknown> = {}) => ({
+  summary: '두 맵 모두 못 깼어요', stages: [{ key: 's1', name: '첫 맵', plays: 12, cleared: 0 }, { key: 's3', name: '셋째 맵', plays: 0, cleared: 0, note: '들어가 보기만 1번' }],
+  items: [항목({ bars: [{ label: '6웨이브', value: 5, text: '5판', hot: true }], log: { head: ['판 시간', '무슨 일'], rows: [['7:47', '세계수 0']] } })], ...덮을,
+});
+const 까닭 = (v: unknown, 접두사?: string) => {
+  const r = 리포트검사(v, 접두사);
+  return '까닭' in r ? r.까닭 : null;
+};
+
+describe('리포트검사', () => {
+  it('맞는 리포트를 받는다 — 항목이 없는 리포트도 된다', () => {
+    expect(까닭(리포트(), 'CGP')).toBeNull();
+    expect(까닭(리포트({ items: [] }))).toBeNull();
+  });
+
+  it('모르는 칸 · 빈 요약 · 빈 스테이지는 거절한다', () => {
+    expect(까닭(리포트({ extra: 1 }))).toContain('extra');
+    expect(까닭(리포트({ summary: '' }))).toContain('summary');
+    expect(까닭(리포트({ stages: [] }))).toContain('stages');
+  });
+
+  it('깬 판이 해 본 판보다 많거나 스테이지 key 가 겹치면 거절한다', () => {
+    expect(까닭(리포트({ stages: [{ key: 's1', name: '첫 맵', plays: 1, cleared: 2 }] }))).toContain('cleared');
+    expect(까닭(리포트({ stages: [{ key: 's1', name: 'a', plays: 0, cleared: 0 }, { key: 's1', name: 'b', plays: 0, cleared: 0 }] }))).toContain('겹치지');
+  });
+
+  it('항목 번호는 그 접두사의 FQ 번호이고 겹치지 않는다', () => {
+    expect(까닭(리포트({ items: [항목({ id: 'CGP-FN-001' })] }))).toContain('FQ');
+    expect(까닭(리포트(), 'ARG')).toContain('FQ');
+    expect(까닭(리포트({ items: [항목(), 항목()] }))).toContain('겹치지');
+  });
+
+  it('없는 스테이지 · 판 0 · 빈 기록지 칸은 거절한다', () => {
+    expect(까닭(리포트({ items: [항목({ stage: 'zz' })] }))).toContain('stage');
+    expect(까닭(리포트({ items: [항목({ plays: 0 })] }))).toContain('plays');
+    expect(까닭(리포트({ items: [항목({ span: '' })] }))).toContain('span');
+  });
+
+  it('JSON 이 바이트 상한을 넘으면 log 를 줄이라고 거절한다', () => {
+    const 줄 = Array.from({ length: 200 }, () => ['가'.repeat(300), '나'.repeat(300), '다'.repeat(300)]);
+    const 큰 = Array.from({ length: 2 }, (_, i) => 항목({ id: `CGP-FQ-00${i + 1}`, log: { head: ['a', 'b', 'c'], rows: 줄 } }));
+    expect(까닭(리포트({ items: 큰 }))).toContain('log 줄을 줄인다');
+  });
+
+  it('막대 · 로그 모양이 틀리면 거절한다', () => {
+    expect(까닭(리포트({ items: [항목({ bars: [{ label: 'a', value: -1, text: '' }] })] }))).toContain('bars');
+    expect(까닭(리포트({ items: [항목({ log: { head: ['a', 'b'], rows: [['한 칸']] } })] }))).toContain('log.rows');
+  });
+});
+
+describe('펀QA인가', () => {
+  it('params.funQa 가 true 일 때만 참이다', () => {
+    expect(펀QA인가({ funQa: true })).toBe(true);
+    expect(펀QA인가({ funQa: 'true' })).toBe(false);
+    expect(펀QA인가(null)).toBe(false);
+  });
+});
