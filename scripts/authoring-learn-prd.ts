@@ -9,6 +9,7 @@ import { 꼴, 믿음, 요소종류 } from '../apps/admin/src/prd/gameKinds.js';
 import { 본문상한 } from '../apps/admin/src/prd/rules.js';
 import { 게임자리, 요소상한 } from './authoring-game.js';
 import { type 지도줄, 근거들, 배움떼기, 안옮길종류, 지금지도 } from './authoring-game-find.js';
+import { type 판기록, 대봄판수, 판기록들 } from './authoring-learn-check.js';
 import { 랜덤꼴 } from './authoring-learn-exam.js';
 import { type 지도, 자름 } from './authoring-learn-map.js';
 import { type 옮긴항목, 옮긴것읽기 } from './authoring-prd.js';
@@ -38,8 +39,8 @@ const 글다름 = (x: 지도줄): string | null => {
 /** 에이전트가 배운 값에 남긴 요구 번호 — 서버 근거와 달리 요구를 지워도 남는다(authoring-learn-io 번호달기) */
 const 남긴번호 = (x: 지도줄): string[] => [객체(x.learned?.data).요구].flat().filter(글인가);
 
-/** 배운 줄 하나의 갈래. 요구가 될 수 없는 줄이면 null. 있는번호 = 지금 표준 기획서의 번호(모르면 안 본다) */
-export function 가르기(x: 지도줄, 빌드?: string, 있는번호?: ReadonlySet<string>): 가름 | null {
+/** 배운 줄 하나의 갈래. 요구가 될 수 없는 줄이면 null. 있는번호 = 지금 표준 기획서의 번호(모르면 안 본다) · 판수 = 대봄이 판 기록 전부에서 맞은 판 수(authoring-learn-check 대봄판수) */
+export function 가르기(x: 지도줄, 빌드?: string, 있는번호?: ReadonlySet<string>, 판수?: number | null): 가름 | null {
   const l = x.learned;
   if (l === null || 안옮길종류.has(x.kind) || x.key.endsWith(':없음')) return null;
   const 지도에만 = (까닭: string): 가름 => ({ 갈래: '지도', 까닭 });
@@ -59,7 +60,9 @@ export function 가르기(x: 지도줄, 빌드?: string, 있는번호?: Readonly
   const 랜덤 = 랜덤꼴.has(l.shape ?? '');
   // 씨앗을 고정하고 본 것은 분포의 근거가 아니다
   if (랜덤 && l.marks?.includes('SEED') === true) return 지도에만('씨앗을 고정하고 봄');
-  if ((l.seen ?? 0) < (랜덤 ? 랜덤최소 : 고정최소)) return 지도에만(`${l.seen ?? 0}번 봄 — ${랜덤 ? `랜덤은 ${랜덤최소}번` : `${고정최소}번`}부터`);
+  // 대봄이 판 기록 전부에서 맞으면 그 판 수만큼 본 것이다 — AI 가 seen 을 손으로 안 올려 16116 확인 줄이 횟수에 걸렸다
+  const 본 = Math.max(l.seen ?? 0, 판수 ?? 0);
+  if (본 < (랜덤 ? 랜덤최소 : 고정최소)) return 지도에만(`${본}번 봄 — ${랜덤 ? `랜덤은 ${랜덤최소}번` : `${고정최소}번`}부터`);
   if (다름 === null) return { 갈래: '확인' };
   return 게임글들(x).length === 0 ? 지도에만('게임 글과 다르다고 적었지만 게임 글 원문(data.글)이 없음') : { 갈래: '판정' };
 }
@@ -97,9 +100,10 @@ export function 옮김읽기(글: string | null): 옮김표 {
 }
 
 type 가른줄 = { 줄: 지도줄; 가름: 가름 };
-export const 가른줄들 = (지금: 지도, 빌드?: string, 있는번호?: ReadonlySet<string>): 가른줄[] =>
+/** 기록들 — 자료 폴더의 판 기록(주면 확인 줄의 대봄을 대 본 판 수로 본 횟수를 채운다) */
+export const 가른줄들 = (지금: 지도, 빌드?: string, 있는번호?: ReadonlySet<string>, 기록들?: readonly 판기록[]): 가른줄[] =>
   지금.줄들.flatMap((줄) => {
-    const 가름 = 가르기(줄, 빌드, 있는번호);
+    const 가름 = 가르기(줄, 빌드, 있는번호, 기록들 === undefined || 줄.learned?.belief !== 'CONFIRMED' ? null : 대봄판수(줄.learned.data, 기록들));
     return 가름 === null ? [] : [{ 줄, 가름 }];
   });
 
@@ -179,7 +183,7 @@ function 결과항목(자료: string, 접두사: string): 옮긴항목[] {
   const 옮긴 = 옮긴것읽기(JSON읽기(안전히읽기(join(자료, 'out'), 'prd.json', 본문상한)), 접두사);
   return 'items' in 옮긴 ? 옮긴.items : [];
 }
-const 있는번호들 = (자료: string, 결과: readonly 옮긴항목[]): Set<string> | undefined => {
+export const 있는번호들 = (자료: string, 결과: readonly 옮긴항목[]): Set<string> | undefined => {
   const 판 = 지금판항목(자료);
   return 판 === null ? undefined : new Set([...판.map((i) => i.reqId), ...결과.flatMap((i) => (i.reqId === undefined ? [] : [i.reqId]))]);
 };
@@ -187,7 +191,7 @@ const 있는번호들 = (자료: string, 결과: readonly 옮긴항목[]): Set<s
 /** 화면만이 아무것도 안 썼을 때 남은 쓸 것 — 표에 「옮김」으로 적었어도 결과 파일이 없으면 안 옮긴 것이다. 지도를 못 읽으면 빈 목록(옮길 재료가 없다) */
 export function 안옮긴열쇠(자료: string): string[] {
   const 지금 = 지금지도(자료);
-  return 지금 === null ? [] : 빠진줄들(가른줄들(지금, 지금빌드(자료), 있는번호들(자료, [])), { ...표읽기(자료), 옮김: new Map() }).map((x) => x.key);
+  return 지금 === null ? [] : 빠진줄들(가른줄들(지금, 지금빌드(자료), 있는번호들(자료, []), 판기록들(자료)), { ...표읽기(자료), 옮김: new Map() }).map((x) => x.key);
 }
 
 /** 자료 폴더를 읽어 다 본다 — 자식이 부르는 명령과 탐색 체크포인트가 같은 손을 쓴다. 지도가 없으면 null */
@@ -195,7 +199,7 @@ export function 옮김보기(자료: string, 접두사: string): { 지금: 지�
   const 지금 = 지금지도(자료);
   if (지금 === null) return null;
   const 결과 = 결과항목(자료, 접두사);
-  const 들 = 가른줄들(지금, 지금빌드(자료), 있는번호들(자료, 결과));
+  const 들 = 가른줄들(지금, 지금빌드(자료), 있는번호들(자료, 결과), 판기록들(자료));
   const 표 = 표읽기(자료);
   return { 지금, 들, 빠짐: 빠진줄들(들, 표), 틀림: 옮김검사(들, 표, 결과, 지금판항목(자료) ?? []) };
 }
@@ -204,7 +208,7 @@ export function 옮김보기(자료: string, 접두사: string): { 지금: 지�
 export function 이을번호(자료: string, 접두사: string, 지금: 지도, 표: 옮김표): Map<string, string[]> {
   const 결과 = 결과항목(자료, 접두사);
   const 모두 = 항목들(결과, 지금판항목(자료) ?? []);
-  const 가른 = new Map(가른줄들(지금, 지금빌드(자료), 있는번호들(자료, 결과)).map((x) => [x.줄.key, x.가름]));
+  const 가른 = new Map(가른줄들(지금, 지금빌드(자료), 있는번호들(자료, 결과), 판기록들(자료)).map((x) => [x.줄.key, x.가름]));
   return new Map([...표.옮김].map(([열쇠, 번호들]) => [열쇠, 번호들.filter((n) => {
     const 항목 = 모두.get(n);
     const 가름 = 가른.get(열쇠);
