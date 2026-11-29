@@ -1,5 +1,5 @@
 // 멈춘 채 읽기 검사 — 시간을 멈추고 출현기와 풀에 꺼진 채 있는 맨 위 종류만 펼친 뒤, 다음 풀기가 되돌릴 멈춤 표시를 남기는지
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -31,7 +31,7 @@ describe('멈춘채읽기', () => {
         배율 = x.scale as number;
         return { ok: true };
       }
-      if (x.cmd === 'scenes') return { ok: true, active: 장면, loaded: [], loads: 0, unloads: 0 };
+      if (x.cmd === 'scenes') return 장면 === '' ? { ok: false, error: '장면 못 읽음' } : { ok: true, active: 장면, loaded: [], loads: 0, unloads: 0 };
       if (x.cmd === 'find') return x.target === '/M' ? { ok: true, found: true, path: '/M', id: '1' } : { ok: true, found: false };
       if (x.cmd === 'find-all') {
         const 켜짐 = [{ path: '/Stage' }, { path: '/M', id: '1' }, { path: '/Pool', id: '2' }, { path: '/Canvas', id: '3' }];
@@ -68,5 +68,10 @@ describe('멈춘채읽기', () => {
     expect((await 멈춘채읽기(game, { 자료, 주소들: ['/M'], 덧, 마감: Date.now() + 60_000, 해본다 })).펼침).toEqual(['M@S2']);
     expect(읽은때.map((x) => x.대상)).toEqual(['//*[@id=1]']);
     expect(existsSync(join(자료, 'game-props', 'M@S.json')) && existsSync(join(자료, 'game-props', 'M@S2.json'))).toBe(true);
+
+    읽은때.length = 0;
+    장면 = '';
+    expect((await 멈춘채읽기(game, { 자료, 주소들: ['/M'], 덧, 마감: Date.now() + 60_000, 해본다 })).펼침).toEqual([]);
+    expect(readdirSync(join(자료, 'game-props')).filter((x) => x.startsWith('M'))).toEqual(['M@S.json', 'M@S2.json']);
   });
 });

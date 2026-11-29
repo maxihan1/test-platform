@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import type { Game } from 'control-cli';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { 값파일이름, 값파일있나, 값파일종류, 값파일쓰기, 넘겨본값다시읽을까, 목록원소상한, 목록읽기, 묶음읽기, 묶음타입, 읽기상한, 종류, 종류표만들기, 종류표읽기 } from './authoring-game-bundles.js';
+import { 값파일이름, 값파일있나, 값파일쓰기, 장면별종류, 넘겨본값다시읽을까, 목록원소상한, 목록읽기, 묶음읽기, 묶음타입, 읽기상한, 종류, 종류표만들기, 종류표읽기 } from './authoring-game-bundles.js';
 
 let 폴더들: string[] = [];
 afterEach(() => {
@@ -183,10 +183,8 @@ describe('목록읽기', () => {
 });
 
 describe('값 파일', () => {
-  it('장면에 놓인 오브젝트는 종류에 장면을 붙이고, 게임이 만든 복제는 종류 하나다 — 출현기는 맵마다 웨이브가 다르다', () => {
-    expect(값파일종류('/MonsterPath_bossroom3/MonsterSpawner', 'Stage3')).toBe('MonsterSpawner@Stage3');
-    expect(값파일종류('/Pool/Boss(Clone)', 'Stage3')).toBe('Boss');
-    expect(값파일종류('/MonsterPath_bossroom3/MonsterSpawner', null)).toBe('MonsterSpawner');
+  it('장면별 종류는 <종류>@<장면> 이고 파일 이름에 그대로 남는다 — 출현기는 맵마다 웨이브가 다르다', () => {
+    expect(장면별종류('/MonsterPath_bossroom3/MonsterSpawner', 'Stage3')).toBe('MonsterSpawner@Stage3');
     expect(값파일이름('MonsterSpawner@Stage3')).toBe('MonsterSpawner@Stage3.json');
   });
 

@@ -44,7 +44,8 @@ export function 안적은새것(자료: string | undefined, 학습만 = true): �
     if (나온 === undefined) continue;
     const 지도 = 지도글(자료);
     // 값 파일이 있는 종류는 이름 글자로 통과하지 않는다 — 값 줄을 보는 값빠짐찾기가 맡는다
-    const 값종류 = new Set(값파일들(자료).map((x) => x.종류));
+    // 장면별 값 파일(<종류>@<장면> — 출현기)도 그 종류로 친다
+    const 값종류 = new Set(값파일들(자료).flatMap((x) => [x.종류, x.종류.replace(/@[^@]*$/, '')]));
     const 안적은 = 나온.지도에없음.filter((k) => !값종류.has(k) && !지도에있나(지도, k));
     // 옛 기록에는 처음지도에없음이 없다
     const 처음 = (나온.처음지도에없음 ?? []).filter((k) => !값종류.has(k) && !지도에있나(지도, k));
