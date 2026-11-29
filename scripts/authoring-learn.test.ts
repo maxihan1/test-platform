@@ -244,6 +244,22 @@ describe('학습하기 — 세션을 잇는다', () => {
     expect(vi.mocked(o.알린다).mock.calls.map((c) => c[0]).join('\n')).toContain('컨텍스트로 끊기거나 정리 알림 뒤 끝낸 세션이 2번 이어 한 줄도 못 배웠다 · 시험으로 간다');
   });
 
+  it('배포 전에 게임플레이로 넘어간 작성을 이어 하면 단계를 버리고 배우기 끝에 시험으로 간다', async () => {
+    쓰기('game-learn.json', { 쓴ms: 30 * 분, 세션: 3, 끝: false, 열쇠: ['rule:1'], 단계: '게임플레이' });
+    const { o, 거리들 } = 손([그만, () => undefined]);
+    await 학습하기(o);
+    expect(거리들.map((x) => (x.시험 === true ? '시험' : (x.단계 ?? '배우기')))).toEqual(['배우기', '시험']);
+    expect(읽기('game-learn.json')).not.toHaveProperty('단계');
+  });
+
+  it('다섯 번 안 늚 표시가 있어도 정리할 줄이 남으면 끝나지 않고 이어 돌린다', async () => {
+    const 덜 = (key: string) => 규칙(key, { belief: 'SEEN' });
+    const { o, 거리들 } = 손([() => (적기(덜('rule:가')), 그만()), () => 적기(규칙('rule:가', { belief: 'SEEN', data: { 안옮김: '화면에만 있음' } })), () => undefined]);
+    await 학습하기(o);
+    expect(vi.mocked(o.한번).mock.calls.map((c) => c[3] === true)).toEqual([false, true, false]);
+    expect(거리들.map((x) => x.시험 === true)).toEqual([false, true]);
+  });
+
   it('시험은 배우기가 끝난 뒤 한 번이다', async () => {
     const { o, 거리들 } = 손([() => 교대, 그만, () => undefined]);
     await 학습하기(o);
@@ -493,7 +509,7 @@ describe('학습하기 — 덜 봄 · 추측 정리', () => {
   it('시험 뒤에도 정리할 줄이 남았으면 다시 배우기 세션이 맡고 줄마다 30초를 더한다 — 틀린 줄은 정리 목록에 안 넣는다', async () => {
     쓰기('game-map.txt', 지도글([규칙('rule:1')]));
     const 답 = () => 쓰기('game-exam-answer.json', { 예측: [{ 열쇠: 'rule:1', 조건: 'ㄱ', 예측: { 값: 1 } }], 결과: [{ 열쇠: 'rule:1', 잰값: [9] }] });
-    const { o, 거리들 } = 손([() => (적기(규칙('rule:1'), 덜('rule:가'), 덜('rule:나')), 그만()), 답, () => undefined]);
+    const { o, 거리들 } = 손([() => (적기(규칙('rule:1'), 덜('rule:가'), 덜('rule:나')), 그만()), () => undefined, 답, () => undefined]);
     await 학습하기(o);
     expect(단계들(거리들)).toEqual(['배우기', '시험', '다시 배우기']);
     expect(거리들[2]).toMatchObject({ 남은분: 16, 정리: ['rule:가', 'rule:나'], 배울것: { 궁금: ['rule:1'] } });

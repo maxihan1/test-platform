@@ -50,7 +50,7 @@ export function 지도빠짐수(자료: string): number {
 }
 
 /** 정리 · 지도에 남길 것 — 게임 작성의 마지막 학습 단계(게임 배우기)가 끝나기 전에 다 채워야 한다 */
-function 정리남은것(자료: string): string[] {
+export function 정리남은것(자료: string): string[] {
   const 정리 = 정리할줄(자료);
   const { 필드, 펼침, 속성, 인스턴스 } = 지도빠짐(자료);
   return [
