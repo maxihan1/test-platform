@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import type { Command, Link } from 'control-cli';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { 깃발읽기, 실행, 열림조건, 치트표시 } from './authoring-game-info.js';
+import { 실행, 열림조건, 치트표시 } from './authoring-game-info.js';
+import { 깃발읽기 } from './authoring-game-info-args.js';
 import type { 판기록 } from './authoring-learn-check.js';
 
 const 폴더들: string[] = [];
@@ -139,13 +140,14 @@ describe('실행', () => {
     let 목록 = 0;
     const 길 = 가짜(명령, (c) => {
       if (c.cmd === 'find-all') {
-        목록 += 1;
+        if (c.inactive !== true) 목록 += 1;
         return { ok: true, found: [{ path: '/Stage' }, { path: '/Enemies' }, ...(목록 > 1 ? [{ path: '/Enemies/Ghost(Clone)', id: '7' }] : [])] };
       }
       if (c.cmd === 'scenes') return { ok: true, active: 'S', loaded: [], loads: 0, unloads: 0 };
       if (c.cmd === 'timescale-get') return { ok: true, timeScale: 1 };
       if (c.cmd === 'components') return { ok: true, components: [{ name: 'Ghost', type: 'Game.Ghost' }] };
       if (c.cmd === 'members') return { ok: true, fields: [{ name: 'Hp', type: 'Int32', value: 30 }], properties: [], methods: [] };
+      if (c.cmd === 'get') return { ok: true, value: 1 };
       return { ok: true, value: null };
     });
     expect(await 실행([자료, 'stage:둘째', ...웨, '--call', '/M|M.Clear', '--call', '/M|M.Skip|3,x', '--steps', '2', '--wait', '1'], 트리, {}, 길)).toBe(0);
@@ -183,12 +185,91 @@ describe('실행', () => {
     expect(await 실행(인자, 트리, {}, 길)).toBe(2);
   }, 20_000);
 
+  describe('판이 끝났으면 멈추고 3 — 16120 은 세계수 -4 · 맵 밖(웨이브 못 읽음)에서 일곱 번을 더 넘겼다', () => {
+    const 판 = (웨이브: () => number | null, 체력: () => number | null, 명령: Command[], 장면: () => string = () => 'S') =>
+      가짜(명령, (c) => {
+        if (c.cmd === 'get' && c.prop === 'M.CurWave') return { ok: true, value: 웨이브() };
+        if (c.cmd === 'get') return { ok: true, value: 체력() };
+        if (c.cmd === 'find-all') return { ok: true, found: [{ path: '/Stage' }] };
+        if (c.cmd === 'scenes') return { ok: true, active: 장면(), loaded: [], loads: 0, unloads: 0 };
+        if (c.cmd === 'timescale-get') return { ok: true, timeScale: 1 };
+        return { ok: true };
+      });
+    const 인자 = (자료: string) => [자료, 'stage:둘째', ...웨, '--watch', '지킬것=/Base|Base.HP', '--call', '/M|M.Skip', '--steps', '10', '--wait', '1'];
+    const 보낸수 = (명령: Command[]) => (명령 as unknown as Record<string, unknown>[]).filter((c) => c.cmd === 'call').length;
+
+    it.each([
+      ['웨이브를 못 읽으면(맵 밖이거나 --wave 자리가 틀림) 2', (): number | null => null, (): number | null => 50, 2, '--wave 자리'],
+      ['지킬 값이 0 이하이면(이미 짐) 3', (): number | null => 0, (): number | null => -4, 3, '판이 끝났다'],
+    ])('시작할 때 %s 이고 call 을 안 보낸다', async (_, 웨이브, 체력, 코드, 글) => {
+      const { 자료, 트리 } = 자료만들기(0);
+      const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const 명령: Command[] = [];
+      expect(await 실행(인자(자료), 트리, {}, 판(웨이브, 체력, 명령))).toBe(코드);
+      expect(보낸수(명령)).toBe(0);
+      expect(String(오류.mock.calls.at(-1)?.[0])).toContain(글);
+    });
+
+    it('도중에 지킬 값이 0 이하 · 웨이브를 두 번 연달아 못 읽음 · 장면이 바뀜이면 그 단계에서 3 으로 그치고 끝까지를 안 단다. 한 번 못 읽은 것으로는 안 그친다', async () => {
+      const 경우 = [
+        { 끝: '체력', 보냄: 3, 코드: 3, 글: '3웨이브까지 넘겨' },
+        { 끝: '맵 밖', 보냄: 3, 코드: 3, 글: '1웨이브까지 넘겨' },
+        { 끝: '장면', 보냄: 2, 코드: 3, 글: '장면이 바뀌었다' },
+        { 끝: '한 번', 보냄: 3, 코드: 0, 글: null },
+      ] as const;
+      for (const x of 경우) {
+        const { 자료, 트리 } = 자료만들기(0);
+        vi.spyOn(console, 'log').mockImplementation(() => {});
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const 명령: Command[] = [];
+        let w = 0;
+        const 웨이브 = (): number | null => ((x.끝 === '맵 밖' && w >= 2) || (x.끝 === '한 번' && w === 2) ? null : w);
+        const 길 = 판(웨이브, () => (x.끝 === '체력' && w >= 3 ? -2 : 50), 명령, () => (x.끝 === '장면' && w >= 2 ? 'Menu' : 'S'));
+        const 원래 = 길 as unknown as (c: Command) => Promise<unknown>;
+        const 넘김 = (async (c: Command) => {
+          if ((c as unknown as Record<string, unknown>).cmd === 'call') w += 1;
+          return 원래(c);
+        }) as unknown as Link;
+        expect(await 실행(인자(자료), 트리, {}, 넘김), x.끝).toBe(x.코드);
+        expect(보낸수(명령), x.끝).toBe(x.보냄);
+        const 기록 = JSON.parse(readFileSync(join(자료, 'game-play', readdirSync(join(자료, 'game-play')).find((y) => y.endsWith('-정보모으기.json'))!), 'utf8')) as { 값: { 정보모으기: { 끝까지?: true; 멈춤?: string } } };
+        if (x.글 === null) expect(기록.값.정보모으기.끝까지).toBe(true);
+        else {
+          expect(기록.값.정보모으기.끝까지, x.끝).toBeUndefined();
+          expect(기록.값.정보모으기.멈춤, x.끝).toContain(x.글);
+        }
+      }
+    }, 60_000);
+  });
+
+  it('넘기기 전에 시간을 멈춘 채 풀에 꺼진 종류를 펼치고, 풀어서 넘긴다', async () => {
+    const { 자료, 트리 } = 자료만들기(0);
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 명령: Command[] = [];
+    let 배율 = 1;
+    const 길 = 가짜(명령, (c) => {
+      if (c.cmd === 'timescale-get') return { ok: true, timeScale: 배율 };
+      if (c.cmd === 'timescale-set') return ((배율 = c.scale as number), { ok: true });
+      if (c.cmd === 'get') return { ok: true, value: 1 };
+      if (c.cmd === 'find-all') return { ok: true, found: [{ path: '/Stage' }, { path: '/Pool' }, ...(c.inactive === true ? [{ path: '/Pool/Boss(Clone)', id: '9', active: false }] : [])] };
+      if (c.cmd === 'scenes') return { ok: true, active: 'S', loaded: [], loads: 0, unloads: 0 };
+      if (c.cmd === 'components') return { ok: true, components: [{ name: 'Boss', type: 'Game.Boss' }] };
+      if (c.cmd === 'members') return { ok: true, fields: [{ name: 'Hp', type: 'Int32', value: 900 }], properties: [], methods: [] };
+      return { ok: true };
+    });
+    expect(await 실행([자료, 'stage:둘째', ...웨, '--call', '/M|M.Skip', '--steps', '1', '--wait', '1'], 트리, {}, 길)).toBe(0);
+    const 차례 = (명령 as unknown as Record<string, unknown>[]).map((c) => (c.cmd === 'timescale-set' ? `배율${c.scale}` : c.cmd === 'components' ? `펼침${c.target}` : String(c.cmd))).filter((x) => /^(배율|펼침|call$)/.test(x));
+    expect(차례).toEqual(['배율0', '펼침//*[@id=9]', '배율1', 'call']);
+    expect(JSON.parse(readFileSync(join(자료, 'game-props', 'Boss.json'), 'utf8'))).toMatchObject({ 진행만: true, 칸: { 'Boss.Hp': 900 } });
+  }, 15_000);
+
   it('call 이 거듭 안 먹히면 그치고 1', async () => {
     const { 자료, 트리 } = 자료만들기(0);
     vi.spyOn(console, 'log').mockImplementation(() => {});
     const 명령: Command[] = [];
     const 길 = 가짜(명령, (c) => {
       if (c.cmd === 'call') throw new Error('그런 메서드가 없다');
+      if (c.cmd === 'get') return { ok: true, value: 1 };
       if (c.cmd === 'find-all') return { ok: true, found: [{ path: '/Stage' }] };
       if (c.cmd === 'scenes') return { ok: true, active: 'S', loaded: [], loads: 0, unloads: 0 };
       if (c.cmd === 'timescale-get') return { ok: true, timeScale: 1 };
