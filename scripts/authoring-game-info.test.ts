@@ -78,6 +78,15 @@ describe('열림조건', () => {
   const 줄들 = [곳줄('stage:둘째'), 계획줄, 줄('stage:메뉴', { 상태: '가봄' }), 곳줄('stage:셋째', { 정보못모음: '넘기는 함수가 없다' })] as never;
   const 모음 = (끝까지: boolean) => ({ 이름: '20261126070000000-정보모으기', 값: { 정보모으기: { 곳: 'stage:둘째', 단계: 2, ...(끝까지 ? { 끝까지: true } : {}) } }, 치트: true as const });
 
+  it('끝까지 넘겼거나 깬 맵이라도 그 장면의 출현기 값 파일(<종류>@<장면>)이 없으면 넘기지 않고 펼치기만 연다', () => {
+    const 없음 = (): boolean => false;
+    const 있음 = (장면: string): boolean => 장면 === 'S';
+    expect(열림조건(줄들, [모음(true)], 'stage:둘째', 없음)).toEqual({ 열림: true, 끝웨이브: 3, 펼치기만: true, 장면: 'S' });
+    expect(열림조건(줄들, [...판들(1), 판끝(99, '승 리')], 'stage:둘째', 없음)).toEqual({ 열림: true, 끝웨이브: 3, 펼치기만: true, 장면: 'S' });
+    expect(열림조건(줄들, [모음(true)], 'stage:둘째', 있음)).toMatchObject({ 열림: false });
+    expect(열림조건(줄들, [], 'stage:둘째', 없음)).toEqual({ 열림: true, 끝웨이브: 3 });
+  });
+
   it('판을 한 번도 안 해 봤어도 끝 웨이브가 적힌 곳은 연다 — 판이 져서 끝에 못 닿았으면 다시 연다', () => {
     expect(열림조건(줄들, [], 'stage:둘째')).toEqual({ 열림: true, 끝웨이브: 3 });
     expect(열림조건(줄들, [...판들(2), 모음(false)], 'stage:둘째')).toEqual({ 열림: true, 끝웨이브: 3 });
@@ -262,6 +271,29 @@ describe('실행', () => {
     expect(차례).toEqual(['배율0', '펼침//*[@id=9]', '배율1', 'call']);
     expect(JSON.parse(readFileSync(join(자료, 'game-props', 'Boss.json'), 'utf8'))).toMatchObject({ 진행만: true, 칸: { 'Boss.Hp': 900 } });
   }, 15_000);
+
+  it('끝까지 넘긴 맵이라도 출현기 값 파일이 그 장면에 없으면 넘기지 않고 멈춘 채 펼치기만 하고, 남기면 0 · 다음에는 안 연다', async () => {
+    const { 자료, 트리 } = 자료만들기(0);
+    writeFileSync(join(자료, 'game-play', '20261129000000000-정보모으기.json'), JSON.stringify({ 함수: '정보모으기', 값: { 정보모으기: { 곳: 'stage:둘째', 단계: 3, 끝까지: true } }, 치트: true }));
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const 명령: Command[] = [];
+    const 길 = 가짜(명령, (c) => {
+      if (c.cmd === 'get') return { ok: true, value: 3 };
+      if (c.cmd === 'find') return c.target === '/M' ? { ok: true, found: true, path: '/Path3/M', id: '1' } : { ok: true, found: false };
+      if (c.cmd === 'find-all') return { ok: true, found: [{ path: '/Stage' }, { path: '/Path3/M', id: '1' }] };
+      if (c.cmd === 'scenes') return { ok: true, active: 'S', loaded: [], loads: 0, unloads: 0 };
+      if (c.cmd === 'timescale-get') return { ok: true, timeScale: 1 };
+      if (c.cmd === 'components') return { ok: true, components: [{ name: 'M', type: 'Game.M' }] };
+      if (c.cmd === 'members') return { ok: true, fields: [{ name: 'Delay', type: 'Single', value: 4 }], properties: [], methods: [] };
+      return { ok: true };
+    });
+    const 인자 = [자료, 'stage:둘째', ...웨, '--call', '/M|M.Skip', '--steps', '1', '--wait', '1'];
+    expect(await 실행(인자, 트리, {}, 길)).toBe(0);
+    expect((명령 as unknown as Record<string, unknown>[]).filter((c) => c.cmd === 'call')).toHaveLength(0);
+    expect(readdirSync(join(자료, 'game-props'))).toContain('M@S.json');
+    expect(await 실행(인자, 트리, {}, 길)).toBe(2);
+  }, 20_000);
 
   it('call 이 거듭 안 먹히면 그치고 1', async () => {
     const { 자료, 트리 } = 자료만들기(0);

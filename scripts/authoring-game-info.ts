@@ -17,6 +17,7 @@ import { 곳셈, 곳줄들 } from './authoring-learn-play.js';
 import { 풀기 } from './authoring-game-play-freeze.js';
 import { type 조작결과 } from './authoring-game-play.js';
 import { 나온것줄, 세기시작, 지도글 } from './authoring-game-play-spawns.js';
+import { 값파일들 } from './authoring-game-values.js';
 import { 판기록들, type 판기록, 수로 } from './authoring-learn-check.js';
 import { 비밀가리기 } from './authoring-reverse.js';
 import { 게임환경, 돌발팝업값 } from './authoring-run3-env.js';
@@ -32,7 +33,8 @@ const 세는간격ms = 1_000;
 const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const 쉼 = (ms: number): Promise<void> => new Promise((깨운다) => setTimeout(깨운다, ms));
 
-export type 열림 = { 열림: true; 끝웨이브: number } | { 열림: false; 까닭: string };
+/** 펼치기만 — 끝까지 봤지만 그 장면의 출현기 값 파일이 없다. 넘기지 않고 멈춘 채 펼치기만 한다 */
+export type 열림 = { 열림: true; 끝웨이브: number; 펼치기만?: true; 장면?: string } | { 열림: false; 까닭: string };
 
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const 모은것 = (r: 판기록): Record<string, unknown> => 객체(객체(r.값).정보모으기);
@@ -42,18 +44,20 @@ export const 끝까지간 = (기록들: readonly 판기록[], 곳: string): bool
 
 /**
  * 열림 조건 — 맵(STAGE)마다 끝 웨이브까지 한 번. 판 수는 안 본다(2026-11-29 사용자 — 열 판 못 깬 뒤에만 열어서는 뒤 웨이브 데이터를 게임 배우기에서 못 펼친다).
- * 판이 져서 끝에 못 닿았으면 다시 연다. 이미 깼거나 · 끝 웨이브까지 넘겼거나 · 못 넘기는 이유를 적었으면 안 연다
+ * 판이 져서 끝에 못 닿았으면 다시 연다. 이미 깼거나 · 끝 웨이브까지 넘겼거나 · 못 넘기는 이유를 적었으면 안 연다.
+ * 다만 끝까지 봤어도 그 장면의 출현기 값 파일(<종류>@<장면>)이 없으면 넘기지 않고 펼치기만 연다 — 16123 은 옛 SDK 에서 넘긴 맵이라 웨이브 데이터를 다시 펼칠 길이 없었다
  */
-export function 열림조건(줄들: Parameters<typeof 곳셈>[0], 기록들: readonly 판기록[], 곳: string): 열림 {
+export function 열림조건(줄들: Parameters<typeof 곳셈>[0], 기록들: readonly 판기록[], 곳: string, 장면값파일있나?: (장면: string) => boolean): 열림 {
   const 줄 = 곳줄들(줄들).find((x) => x.key === 곳);
   if (줄 === undefined) return { 열림: false, 까닭: `${곳} 는 갈 곳(STAGE) 줄이 아니다` };
   const d = 객체(줄.learned!.data);
   if (typeof d.정보못모음 === 'string' && d.정보못모음.trim() !== '') return { 열림: false, 까닭: `${곳} 는 웨이브를 못 넘기는 이유를 적었다(data.정보못모음)` };
   const 끝 = 객체(d.끝웨이브).수;
   if (typeof 끝 !== 'number' || !Number.isInteger(끝) || 끝 < 1) return { 열림: false, 까닭: `${곳} STAGE 줄에 data.끝웨이브 { 수, 출처 } 가 없다 — 어디까지 넘길지 알게 끝 웨이브 수를 먼저 적는다` };
-  if ((곳셈(줄들, 기록들).find((x) => x.열쇠 === 곳)?.깸 ?? 0) > 0) return { 열림: false, 까닭: `${곳} 는 이미 깼다 — 판에서 끝 웨이브까지 봤다` };
-  if (끝까지간(기록들, 곳)) return { 열림: false, 까닭: `${곳} 는 이미 끝 웨이브(${끝})까지 넘겼다 — 맵마다 한 번이다. 다음 맵을 넘긴다` };
-  return { 열림: true, 끝웨이브: 끝 };
+  const 다봄 = (곳셈(줄들, 기록들).find((x) => x.열쇠 === 곳)?.깸 ?? 0) > 0 ? `${곳} 는 이미 깼다 — 판에서 끝 웨이브까지 봤다` : 끝까지간(기록들, 곳) ? `${곳} 는 이미 끝 웨이브(${끝})까지 넘겼다 — 맵마다 한 번이다. 다음 맵을 넘긴다` : null;
+  if (다봄 === null) return { 열림: true, 끝웨이브: 끝 };
+  if (typeof d.장면 === 'string' && d.장면 !== '' && 장면값파일있나 !== undefined && !장면값파일있나(d.장면)) return { 열림: true, 끝웨이브: 끝, 펼치기만: true, 장면: d.장면 };
+  return { 열림: false, 까닭: 다봄 };
 }
 
 /** 값 파일 · 기록에 붙는 치트 표시 */
@@ -95,7 +99,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     return 2;
   }
   // 놀이 시작 앞 기록도 본다 — 게임 배우기에서 끝까지 넘긴 맵을 다시 열지 않게
-  const 열림 = 열림조건(지도.줄들, 판기록들(자료), 곳);
+  const 장면값파일있나 = (장면: string): boolean => 값파일들(자료).some((x) => x.종류.endsWith(`@${장면}`));
+  const 열림 = 열림조건(지도.줄들, 판기록들(자료), 곳, 장면값파일있나);
   if (!열림.열림) {
     console.error(`[정보 모으기] 안 연다 — ${열림.까닭}`);
     return 2;
@@ -153,6 +158,15 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   if (풀림.멈춘채) {
     console.error(`[정보 모으기] ${풀림.알림말.join(' · ')}`);
     return 2;
+  }
+  if (열림.펼치기만 === true) {
+    const 됨 = 장면값파일있나(열림.장면!);
+    console.log(비밀가리기([
+      `[정보 모으기] ${곳} 는 이미 끝까지 봤다 — 넘기지 않고 멈춘 채 펼치기만 했다(${멈춘채.펼침.length}종류)`,
+      됨 ? `출현기 값 파일(…@${열림.장면!})을 남겼다 — 맵마다 웨이브 · 스폰 값 줄을 적는다` : `출현기 값 파일(…@${열림.장면!})을 못 남겼다 — --wave · --call 자리가 출현기인지, 맵 안인지 본다`,
+      ...(못한것.length === 0 ? [] : [`못 한 것: ${못한것.slice(0, 8).join(' · ')}`]),
+    ].join('\n'), 비밀들));
+    return 됨 ? 0 : 2;
   }
   const 세기 = 세기시작(game, 세는간격ms, 시작, 지도글(자료), 자료, { 진행만: true, call: 표시.call });
   await 세기.준비;
