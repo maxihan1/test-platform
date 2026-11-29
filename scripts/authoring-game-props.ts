@@ -8,7 +8,8 @@ import { Game, type Link } from 'control-cli';
 
 import { 환경비밀번호들 } from './authoring-accounts.js';
 import { 게임자료환경 } from './authoring-check-game.js';
-import { type 종류표, 값파일쓰기, 묶음읽기, 묶음타입, 종류, 종류표읽기 } from './authoring-game-bundles.js';
+import { type 종류표, 값파일있나, 값파일쓰기, 묶음읽기, 묶음타입, 종류, 종류표읽기 } from './authoring-game-bundles.js';
+import { 값파일기록들 } from './authoring-learn-check.js';
 import { 정리알림 } from './authoring-game-find.js';
 import { 엔진것, 이름만, 틀칸 } from './authoring-game-watch-report.js';
 import { 비밀가리기 } from './authoring-reverse.js';
@@ -199,8 +200,15 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     // 종류는 넘겨받은 주소 글자가 아니라 오브젝트의 실제 경로에서 만든다 — `//*[@id=123]` 이 `*[@id=123]` 종류가 되지 않게. 못 찾으면 값 파일을 안 쓴다
     const 찾음 = await game.find(주소);
     const 이름 = 이름만(찾음?.path ?? 주소);
+    const 있던 = 찾음 !== null && 자료 !== undefined && 값파일있나(자료, 종류(찾음.path));
     글 = 찾음 === null || 자료 === undefined ? await 펼쳐남기기(game, 주소, 이름, { 종류: '', 장면 }) : await 펼쳐남기기(game, 주소, 이름, { 종류: 종류(찾음.path), 장면, 자료 });
     if (찾음 === null && 자료 !== undefined) 글.push('값 파일은 안 썼다 — 주소로 오브젝트를 찾지 못해 종류를 알 수 없다');
+    // 이 값 파일이 확인 줄의 근거다 — 정해진 수치는 한 번 읽으면 확인으로 올린다(도메인/게임 §3.10 「지도 검증」). 칸이 있는 파일이 남았을 때만 알린다
+    else if (찾음 !== null && 자료 !== undefined && 값파일기록들(자료).some((r) => r.값파일?.종류 === 종류(찾음.path))) {
+      const 자리 = `data.대봄 자리는 { "값파일": "${종류(찾음.path)}", "칸": "<컴포넌트.칸>" }`;
+      // 처음 읽은 값 파일은 안 덮인다 — 위 값이 아니라 파일 값과 맞아야 대봄이 지난다
+      글.push(있던 ? `값 파일 종류 「${종류(찾음.path)}」 은 앞서 읽은 것을 그대로 둔다 — 확인 줄은 그 파일(game-props/)의 값으로 적는다. ${자리}` : `값 파일 종류 「${종류(찾음.path)}」 — 이 값으로 확인 줄을 적으면 ${자리}`);
+    }
   } catch (e) {
     console.error(`[펼치기] ${비밀가리기(까닭(e), 비밀들)}`);
     return 1;

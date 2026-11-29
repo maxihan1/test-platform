@@ -86,6 +86,15 @@ describe('가르기', () => {
     expect(가른줄들(지금, '59')[0]!.가름).toEqual({ 갈래: '지도', 까닭: '1번 봄 — 2번부터' });
   });
 
+  it('값 파일 한 번 읽은 정해진 수치는 확인이다 — 랜덤 꼴은 그래도 10번이 모자란다', () => {
+    const 값파일 = [{ 이름: '값파일 RedFlower_Level1.json', 값파일: { 종류: 'RedFlower_Level1', 칸: { 'TypeData.Damage': 30 } } }];
+    const 대봄 = { 대봄: { 값: { 값파일: 'RedFlower_Level1', 칸: 'TypeData.Damage' }, 기대: [{ 값: 30 }] } };
+    const 고정 = 지도읽기(지도글([['DATA', 'plant:RedFlower_Level1', { ...확인, seen: 1, data: 대봄 }]]));
+    expect(가른줄들(고정, '59', undefined, 값파일)[0]!.가름).toEqual({ 갈래: '확인' });
+    const 폭 = 지도읽기(지도글([['DATA', 'plant:RedFlower_Level1', { ...랜덤, seen: 1, data: 대봄 }]]));
+    expect(가른줄들(폭, '59', undefined, 값파일)[0]!.가름).toEqual({ 갈래: '지도', 까닭: '2번 봄 — 랜덤은 10번부터' });
+  });
+
   it('요구가 될 수 없는 종류와 「없음」 줄은 안 가른다 — 게임이 만든 종류는 가른다', () => {
     for (const k of ['SYSTEM', 'PLAY', 'FAIL', 'PROBE', 'TRIAL', 'ASK', 'ODD']) expect(갈래(확인, k, `${k.toLowerCase()}:하나`)).toBeNull();
     expect(갈래(확인, 'MULTI', 'multi:없음')).toBeNull();

@@ -8,7 +8,7 @@ import { type 지도줄, 지금지도 } from './authoring-game-find.js';
 import { 안적은새것 } from './authoring-game-play-gate.js';
 import { 곳정보남음, 이름글, 값빠짐찾기, 값파일들 } from './authoring-game-values.js';
 import { 열린물음, 오늘글 } from './authoring-game-tree.js';
-import { 판기록들 } from './authoring-learn-check.js';
+import { 대볼기록들, 판기록들 } from './authoring-learn-check.js';
 import { 놀이시작뒤 } from './authoring-learn-io.js';
 import { 목록글 } from './authoring-learn-map.js';
 import { 남은깰곳 } from './authoring-learn-play.js';
@@ -28,7 +28,7 @@ export function 정리할줄(자료: string): string[] {
   const 지금 = 지금지도(자료);
   if (지금 === null) return [];
   // 확인으로 올렸어도 대봄이 맞은 판이 모자라면(고정 2 · 랜덤 10) 아직 못 간다 — 목록에서 빠지면 그대로 끝났다
-  return 가른줄들(지금, 지금빌드(자료), 있는번호들(자료, []), 판기록들(자료)).flatMap(({ 줄, 가름 }) =>
+  return 가른줄들(지금, 지금빌드(자료), 있는번호들(자료, []), 대볼기록들(자료)).flatMap(({ 줄, 가름 }) =>
     가름.갈래 === '지도' && (가름.까닭 === 믿음.SEEN || 가름.까닭 === 믿음.GUESS || /^\d+번 봄 — /.test(가름.까닭)) && !(줄.learned?.marks ?? []).some((m) => m === 'CHEAT' || m === 'HUMAN') ? [줄.key] : []);
 }
 

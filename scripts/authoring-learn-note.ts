@@ -10,7 +10,7 @@ import { 요소검사 } from '../apps/admin/src/prd/gameMap.js';
 import { 환경비밀번호들 } from './authoring-accounts.js';
 import { 게임자리, 요소상한, 지도상한 } from './authoring-game.js';
 import { 근거들, 얹기, 적은줄들, 정리알림, 지금지도, 지도읽기 } from './authoring-game-find.js';
-import { type 판기록, 계획읽기, 나아감자리, 나아감열쇠, 대봄검사, 판기록들, 회고기록이름 } from './authoring-learn-check.js';
+import { type 판기록, 계획읽기, 나아감자리, 나아감열쇠, 대봄검사, 값파일기록들, 판기록들, 회고기록이름 } from './authoring-learn-check.js';
 import { 결과읽기, 곳셈, 맵검사, 넘김판 } from './authoring-learn-play.js';
 import { 놀이시작뒤 } from './authoring-learn-io.js';
 import { 회고채우기 } from './authoring-learn-retro.js';
@@ -31,7 +31,8 @@ const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' &
  */
 /** 재현틀림 — 시뮬불가를 받기 전에 그 곳 판을 재현해 본다(자료 폴더에서 계산 입력을 읽어서 · 없으면 안 본다) */
 type 재현틀림 = (열쇠: string, data: unknown, 줄들: readonly { kind: string; key: string; learned: 배운것 | null }[]) => string | null;
-function 기록대보기(서버지도: 지도, 앞: readonly { key: string }[], 줄들: Record<string, unknown>[], 기록들: readonly 판기록[], 놀이기록: readonly 판기록[], 재현?: 재현틀림): string | null {
+/** 값파일기록 — 펼쳐 남긴 값 파일(대봄만 본다 · 판 수 · 회고 · 맵 검사에는 안 섞는다) */
+function 기록대보기(서버지도: 지도, 앞: readonly { key: string }[], 줄들: Record<string, unknown>[], 기록들: readonly 판기록[], 놀이기록: readonly 판기록[], 재현?: 재현틀림, 값파일기록: readonly 판기록[] = []): string | null {
   const 지금 = 얹기(서버지도, 적은줄들(JSON.stringify({ elements: 앞 })));
   const 이번 = new Map(줄들.map((x) => [x.key as string, x]));
   const 찾기 = (k: string): { kind: string; key: string; learned: 배운것 } | undefined => {
@@ -47,7 +48,7 @@ function 기록대보기(서버지도: 지도, 앞: readonly { key: string }[], 
     if (l === null || typeof l !== 'object') continue;
     const 열쇠 = x.key as string;
     if (l.belief === 'CONFIRMED' && x.kind !== 'KIND') {
-      const 걸림 = 대봄검사(l.data, 기록들);
+      const 걸림 = 대봄검사(l.data, [...기록들, ...값파일기록]);
       if (걸림.length > 0) return `${열쇠} — 확인으로 못 받는다: ${걸림.slice(0, 5).join(' / ')}${걸림.length > 5 ? ` 외 ${걸림.length - 5}` : ''}. 덜 봄(SEEN)으로 적거나 모자란 조건으로 더 해 본다`;
     }
     if (x.kind === 'TRIAL' && 객체(l.data).볼값 !== undefined) {
@@ -76,7 +77,7 @@ function 기록대보기(서버지도: 지도, 앞: readonly { key: string }[], 
 }
 
 /** 앞에 적은 줄에 합친다 — 같은 열쇠는 새것이 이긴다. 틀리면 까닭 글(아무것도 안 적는다 — 한 줄이 틀리면 서버가 통째로 거절한다) */
-export function 합치기(서버지도: 지도, 앞: readonly { key: string }[], 새: unknown, 기록들: readonly 판기록[] = [], 놀이기록: readonly 판기록[] = 기록들, 재현?: 재현틀림): { elements: { key: string }[]; 수: number } | string {
+export function 합치기(서버지도: 지도, 앞: readonly { key: string }[], 새: unknown, 기록들: readonly 판기록[] = [], 놀이기록: readonly 판기록[] = 기록들, 재현?: 재현틀림, 값파일기록: readonly 판기록[] = []): { elements: { key: string }[]; 수: number } | string {
   const 줄들 = (Array.isArray(새) ? 새 : [새]) as Record<string, unknown>[];
   for (const x of 줄들) {
     if (typeof x !== 'object' || x === null || typeof x.key !== 'string') return '줄마다 kind · key · name · learned 를 적는다';
@@ -84,7 +85,7 @@ export function 합치기(서버지도: 지도, 앞: readonly { key: string }[],
     // value 는 기획서 값이다 — 본 값은 learned.data 에 적는다
     if (Object.hasOwn(x, 'value')) return `${x.key} — value 는 기획서 값이라 싣지 않는다. 잰 값은 learned.data 에 적는다`;
   }
-  const 대본 = 기록대보기(서버지도, 앞, 줄들, 기록들, 놀이기록, 재현);
+  const 대본 = 기록대보기(서버지도, 앞, 줄들, 기록들, 놀이기록, 재현, 값파일기록);
   if (대본 !== null) return 대본;
   const 합 = new Map(앞.map((e) => [e.key, e]));
   const 서버줄 = new Map(서버지도.줄들.map((x) => [x.key, x]));
@@ -128,7 +129,7 @@ export function 실행(인자: string[], 입력: string, env: NodeJS.ProcessEnv 
     return 1;
   }
   const 기록들 = 판기록들(자료);
-  const r = 합치기(지도읽기(지도글), 적은줄들(안전히읽기(자료, 게임자리.배운글, 요소상한)), 새, 기록들, 놀이시작뒤(자료, 기록들), (열쇠, data, 줄들) => 시뮬불가재현(열쇠, data, 줄들, 자료, 기록들));
+  const r = 합치기(지도읽기(지도글), 적은줄들(안전히읽기(자료, 게임자리.배운글, 요소상한)), 새, 기록들, 놀이시작뒤(자료, 기록들), (열쇠, data, 줄들) => 시뮬불가재현(열쇠, data, 줄들, 자료, 기록들), 값파일기록들(자료));
   if (typeof r === 'string') {
     console.error(`[배운 줄] 안 받음 — 아무것도 안 적었다: ${r}`);
     return 1;

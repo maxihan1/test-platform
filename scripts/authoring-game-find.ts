@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { type 배운것, 기획서종류, 꼴, 믿음, 요소종류, 표시 } from '../apps/admin/src/prd/gameKinds.js';
 import { 게임자리, 요소상한, 지도상한 } from './authoring-game.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
-import { type 판기록, 대봄판수, 판기록들 } from './authoring-learn-check.js';
+import { type 판기록, 대봄판수, 대볼기록들 } from './authoring-learn-check.js';
 
 export interface 지도줄 {
   kind: string;
@@ -223,7 +223,7 @@ function main(): void {
     console.error('쓰는 법: npx tsx scripts/authoring-game-find.ts <자료 폴더> [<종류> | <열쇠나 낱말>… | --check [<지금 빌드>]] — 자료 폴더에 game-map.txt 가 있어야 한다');
     process.exit(2);
   }
-  const 줄들 = 나머지.length === 0 ? 목차(지도) : 나머지[0] === '--check' ? 점검(지도, 나머지[1], 판기록들(자료!)) : 찾기(지도, 나머지);
+  const 줄들 = 나머지.length === 0 ? 목차(지도) : 나머지[0] === '--check' ? 점검(지도, 나머지[1], 대볼기록들(자료!)) : 찾기(지도, 나머지);
   console.log([...줄들, ...정리알림(자료!)].join('\n'));
 }
 

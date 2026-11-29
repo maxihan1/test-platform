@@ -115,7 +115,8 @@ export interface 값기록 { 계획: string; 볼값: 볼값[]; 간격ms: number;
 export interface 끝글줄 { 주소: string; 경로: string; 글: string }
 /** 멈춤 — 판 중간 멈춤 순간의 볼값(authoring-game-play-stop) */
 /** 따라감 — 순서대로 하기(kit gameplay)가 남긴 행동기록 · 다시 계산 · 끝. 함수가 끊겨도(멈춤 · 한도) 남는다 */
-export interface 판기록 { 이름: string; 값?: unknown; 값기록?: 값기록; 끝글?: 끝글줄[]; 장면들?: string[]; 멈춤?: { 초: number; 값: Record<string, number | null> }; 치트?: true; 시간표?: 시간표; 따라감?: unknown }
+/** 값파일 — 판 기록이 아니라 오브젝트를 펼쳐 남긴 값 파일 하나(값파일기록들). 대봄의 `{ 값파일, 칸 }` 자리만 읽는다 */
+export interface 판기록 { 이름: string; 값파일?: { 종류: string; 칸: Record<string, unknown> }; 값?: unknown; 값기록?: 값기록; 끝글?: 끝글줄[]; 장면들?: string[]; 멈춤?: { 초: number; 값: Record<string, number | null> }; 치트?: true; 시간표?: 시간표; 따라감?: unknown }
 
 /** 자료 폴더의 판 기록 — 지켜보기 · 새것 글은 뺀다. 이름순이 시간순이다 */
 export function 판기록들(자료: string): 판기록[] {
@@ -136,10 +137,42 @@ export function 판기록들(자료: string): 판기록[] {
   });
 }
 
-/** 「확인」 줄이 가리키는 값 자리 — 오브젝트 값(주소 · 칸)은 2초 기록에서, 화면 글자(주소)는 끝 화면 글에서, 돌려준 값은 함수가 돌려준 값에서 */
-export type 값자리 = { 주소: string; 칸?: string } | { 돌려준: string };
+/**
+ * 오브젝트를 펼쳐 남긴 값 파일(`game-props/<종류>.json` — authoring-game-props · 판 도중 펼치기)을 판 기록 꼴로 — 칸이 없는 파일 · 치트로 본 파일(정보 모으기)은 뺀다.
+ * CLI 로 읽은 식물 · 악마 수치가 판 기록에 안 남아 확인으로 못 올라갔다(2026-11-29 사용자 「cli 에서 트래킹했는데 왜 케이스로 안 만드는 거야」)
+ */
+export function 값파일기록들(자료: string): 판기록[] {
+  const 폴더 = join(자료, 게임자리.값파일);
+  let 이름들: string[];
+  try {
+    이름들 = readdirSync(폴더).filter((x) => x.endsWith('.json')).sort();
+  } catch {
+    return [];
+  }
+  return 이름들.flatMap((x) => {
+    try {
+      const 몸 = 객체(JSON.parse(readFileSync(join(폴더, x), 'utf8')));
+      const 칸 = 객체(몸.칸);
+      return 글인가(몸.종류) && Object.keys(칸).length > 0 && 몸.치트 !== true ? [{ 이름: `값파일 ${x}`, 값파일: { 종류: 몸.종류, 칸 } }] : [];
+    } catch {
+      return [];
+    }
+  });
+}
+
+/** 대봄이 대 보는 기록 — 판 기록과 값 파일 */
+export const 대볼기록들 = (자료: string): 판기록[] => [...판기록들(자료), ...값파일기록들(자료)];
+
+/** 정해진 값을 기계가 한 번 정확히 읽은 값 파일은 두 번 본 것으로 센다 — 고정 문턱(2)은 채우고 랜덤 문턱(10)은 못 채운다. 「두 번 본다」는 동작을 볼 때의 규칙이다(2026-11-29 사용자) */
+const 값파일무게 = 2;
+const 무게 = (들: readonly 판기록[]): number => 들.reduce((n, r) => n + (r.값파일 === undefined ? 1 : 값파일무게), 0);
+
+/** 「확인」 줄이 가리키는 값 자리 — 오브젝트 값(주소 · 칸)은 2초 기록에서, 화면 글자(주소)는 끝 화면 글에서, 돌려준 값은 함수가 돌려준 값에서, 값 파일(종류 · 칸)은 펼쳐 남긴 값 파일에서 */
+export type 값자리 = { 주소: string; 칸?: string } | { 돌려준: string } | { 값파일: string; 칸: string };
 
 export function 값찾기(기록: 판기록, 자리: 값자리): unknown {
+  if ('값파일' in 자리) return 기록.값파일?.종류 === 자리.값파일 && Object.hasOwn(기록.값파일.칸, 자리.칸) ? 기록.값파일.칸[자리.칸] : undefined;
+  if (기록.값파일 !== undefined) return undefined;
   if ('돌려준' in 자리) return 자리.돌려준.split('.').reduce<unknown>((v, k) => 객체(v)[k], 기록.값);
   // 칸이 없으면 화면 글자다 — 2초 기록(수로 바꾼 값 · 끝보다 최대 2초 앞)이 아니라 끝 화면 글자 그대로 본다
   if (자리.칸 === undefined) return 기록.끝글?.find((e) => e.주소 === 자리.주소 || e.경로 === 자리.주소)?.글;
@@ -150,15 +183,15 @@ export function 값찾기(기록: 판기록, 자리: 값자리): unknown {
   return undefined;
 }
 
-const 자리읽기 = (v: unknown): 값자리 | null => (글인가(객체(v).돌려준) ? { 돌려준: 객체(v).돌려준 as string } : 자리꼴(v) ? { 주소: v.주소, ...(v.칸 === undefined ? {} : { 칸: v.칸 }) } : null);
-const 자리글 = (z: 값자리): string => ('돌려준' in z ? `돌려준 ${z.돌려준}` : `${z.주소}${z.칸 === undefined ? '' : ` ${z.칸}`}`);
+const 자리읽기 = (v: unknown): 값자리 | null => (글인가(객체(v).값파일) && 글인가(객체(v).칸) ? { 값파일: 객체(v).값파일 as string, 칸: 객체(v).칸 as string } : 글인가(객체(v).돌려준) ? { 돌려준: 객체(v).돌려준 as string } : 자리꼴(v) ? { 주소: v.주소, ...(v.칸 === undefined ? {} : { 칸: v.칸 }) } : null);
+const 자리글 = (z: 값자리): string => ('값파일' in z ? `값 파일 ${z.값파일} ${z.칸}` : '돌려준' in z ? `돌려준 ${z.돌려준}` : `${z.주소}${z.칸 === undefined ? '' : ` ${z.칸}`}`);
 type 기대값 = string | number | { 아님: string | number };
 const 기대값인가 = (v: unknown): v is 기대값 => typeof v === 'string' || 수인가(v) || (객체(v).아님 !== undefined && (typeof 객체(v).아님 === 'string' || 수인가(객체(v).아님)));
 export const 같나 = (본: unknown, 적은: string | number): boolean => (typeof 적은 === 'number' ? 수로(본) === 적은 : 태그뺌(String(본)).trim() === 태그뺌(적은).trim());
 const 맞나 = (본: unknown, 적은: 기대값): boolean => (typeof 적은 === 'object' ? !같나(본, 적은.아님) : 같나(본, 적은));
 const 값글 = (v: 기대값): string => (typeof v === 'object' ? `${JSON.stringify(v.아님)} 아님` : JSON.stringify(v));
 
-const 대봄꼴 = 'data.대봄 은 { 값: <자리>, 조건?: <자리>, 기대: [{ 조건값?, 값 }] } 이나 { 셈: { 항: [<자리>…], 합: <자리> } } 이다(자리는 { 주소, 칸? } · { 돌려준: "<점 경로>" }, 값에 { 아님: x } 도 된다)';
+const 대봄꼴 = 'data.대봄 은 { 값: <자리>, 조건?: <자리>, 기대: [{ 조건값?, 값 }] } 이나 { 셈: { 항: [<자리>…], 합: <자리> } } 이다(자리는 { 주소, 칸? } · { 돌려준: "<점 경로>" } · { 값파일: "<종류>", 칸: "<컴포넌트.칸>" }, 값에 { 아님: x } 도 된다)';
 
 /**
  * 「확인」 줄 검사 — 줄이 고른 판이 아니라 자료 폴더의 판 기록 전부에서 값을 직접 읽는다. 걸리는 까닭들(빈 목록이면 통과).
@@ -190,7 +223,7 @@ export function 대봄검사(data: unknown, 기록들: readonly 판기록[]): st
   if (조건 === null) {
     if (기대들.length !== 1) return ['조건이 없으면 기대는 하나다(늘 이 값)'];
     const 든 = 기록들.filter((r) => 값찾기(r, 값) !== undefined);
-    if (든.length < 2) return [`${자리글(값)} 값이 든 판 기록이 ${든.length}개다 — 둘은 있어야 「늘」이라 한다`];
+    if (무게(든) < 2) return [`${자리글(값)} 값이 든 판 기록이 ${든.length}개다 — 판 기록 둘이나 값 파일 하나가 있어야 「늘」이라 한다`];
     return 든.filter((r) => !맞나(값찾기(r, 값), 기대들[0]!.값 as 기대값)).map((r) => `${r.이름} 에서 ${자리글(값)} 이 ${JSON.stringify(값찾기(r, 값))} 이다(적은 것 ${값글(기대들[0]!.값 as 기대값)})`);
   }
   if (기대들.length < 2) return ['조건을 적으면 조건값을 둘 이상 적는다 — 다른 조건에서 값이 달라야 그 조건이 까닭이다'];
@@ -217,12 +250,12 @@ export function 대봄판수(data: unknown, 모든기록: readonly 판기록[]):
   const 대 = 객체(객체(data).대봄);
   if (대.셈 !== undefined) {
     const 자리들 = [...(객체(대.셈).항 as unknown[]), 객체(대.셈).합].map((z) => 자리읽기(z)!);
-    return 기록들.filter((r) => 자리들.every((z) => 수로(값찾기(r, z)) !== null)).length;
+    return 무게(기록들.filter((r) => 자리들.every((z) => 수로(값찾기(r, z)) !== null)));
   }
   const 값 = 자리읽기(대.값)!;
   const 조건 = 대.조건 === undefined ? null : 자리읽기(대.조건)!;
   const 조건값들 = (대.기대 as unknown[]).map((g) => 객체(g).조건값 as string | number);
-  return 기록들.filter((r) => 값찾기(r, 값) !== undefined && (조건 === null || (값찾기(r, 조건) !== undefined && 조건값들.some((c) => 같나(값찾기(r, 조건), c))))).length;
+  return 무게(기록들.filter((r) => 값찾기(r, 값) !== undefined && (조건 === null || (값찾기(r, 조건) !== undefined && 조건값들.some((c) => 같나(값찾기(r, 조건), c))))));
 }
 
 /** 회고 줄 열쇠의 판 기록 이름 — 쪽지 같은 다른 PLAY 줄이면 null */
