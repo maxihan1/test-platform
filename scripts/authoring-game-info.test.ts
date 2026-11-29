@@ -146,6 +146,7 @@ describe('실행', () => {
       if (c.cmd === 'timescale-get') return { ok: true, timeScale: 1 };
       if (c.cmd === 'components') return { ok: true, components: [{ name: 'Ghost', type: 'Game.Ghost' }] };
       if (c.cmd === 'members') return { ok: true, fields: [{ name: 'Hp', type: 'Int32', value: 30 }], properties: [], methods: [] };
+      if (c.cmd === 'get') return { ok: true, value: 1 };
       return { ok: true, value: null };
     });
     expect(await 실행([자료, 'stage:둘째', ...웨, '--call', '/M|M.Clear', '--call', '/M|M.Skip|3,x', '--steps', '2', '--wait', '1'], 트리, {}, 길)).toBe(0);
@@ -183,12 +184,61 @@ describe('실행', () => {
     expect(await 실행(인자, 트리, {}, 길)).toBe(2);
   }, 20_000);
 
+  describe('판이 끝났으면 멈추고 3 — 16120 은 세계수 -4 · 맵 밖(웨이브 못 읽음)에서 일곱 번을 더 넘겼다', () => {
+    const 판 = (웨이브: () => number | null, 체력: () => number | null, 명령: Command[]) =>
+      가짜(명령, (c) => {
+        if (c.cmd === 'get' && c.prop === 'M.CurWave') return { ok: true, value: 웨이브() };
+        if (c.cmd === 'get') return { ok: true, value: 체력() };
+        if (c.cmd === 'find-all') return { ok: true, found: [{ path: '/Stage' }] };
+        if (c.cmd === 'scenes') return { ok: true, active: 'S', loaded: [], loads: 0, unloads: 0 };
+        if (c.cmd === 'timescale-get') return { ok: true, timeScale: 1 };
+        return { ok: true };
+      });
+    const 인자 = (자료: string) => [자료, 'stage:둘째', ...웨, '--watch', '지킬것=/Base|Base.HP', '--call', '/M|M.Skip', '--steps', '10', '--wait', '1'];
+    const 보낸수 = (명령: Command[]) => (명령 as unknown as Record<string, unknown>[]).filter((c) => c.cmd === 'call').length;
+
+    it.each([
+      ['웨이브를 못 읽으면(맵 밖)', (): number | null => null, (): number | null => 50],
+      ['지킬 값이 0 이하이면(이미 짐)', (): number | null => 0, (): number | null => -4],
+    ])('시작할 때 %s call 을 안 보낸다', async (_, 웨이브, 체력) => {
+      const { 자료, 트리 } = 자료만들기(0);
+      const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const 명령: Command[] = [];
+      expect(await 실행(인자(자료), 트리, {}, 판(웨이브, 체력, 명령))).toBe(3);
+      expect(보낸수(명령)).toBe(0);
+      expect(String(오류.mock.calls.at(-1)?.[0])).toContain('판이 끝났다');
+    });
+
+    it('도중에 지킬 값이 0 이하가 되거나 웨이브를 못 읽게 되면 그 단계에서 멈추고 끝까지를 안 단다', async () => {
+      for (const 끝 of ['체력', '맵 밖'] as const) {
+        const { 자료, 트리 } = 자료만들기(0);
+        vi.spyOn(console, 'log').mockImplementation(() => {});
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const 명령: Command[] = [];
+        let w = 0;
+        const 길 = 판(() => (끝 === '맵 밖' && w >= 2 ? null : w), () => (끝 === '체력' && w >= 2 ? -2 : 50), 명령);
+        const 원래 = 길 as unknown as (c: Command) => Promise<unknown>;
+        const 넘김 = (async (c: Command) => {
+          if ((c as unknown as Record<string, unknown>).cmd === 'call') w += 1;
+          return 원래(c);
+        }) as unknown as Link;
+        expect(await 실행(인자(자료), 트리, {}, 넘김)).toBe(3);
+        expect(보낸수(명령)).toBe(2);
+        const 기록 = JSON.parse(readFileSync(join(자료, 'game-play', readdirSync(join(자료, 'game-play')).find((x) => x.endsWith('-정보모으기.json'))!), 'utf8')) as { 값: { 정보모으기: { 끝까지?: true; 멈춤?: string } } };
+        expect(기록.값.정보모으기.끝까지).toBeUndefined();
+        expect(기록.값.정보모으기.멈춤).toContain('판이 끝났다');
+        expect(기록.값.정보모으기.멈춤).toContain(끝 === '체력' ? '2웨이브까지 넘겨' : '1웨이브까지 넘겨');
+      }
+    }, 30_000);
+  });
+
   it('call 이 거듭 안 먹히면 그치고 1', async () => {
     const { 자료, 트리 } = 자료만들기(0);
     vi.spyOn(console, 'log').mockImplementation(() => {});
     const 명령: Command[] = [];
     const 길 = 가짜(명령, (c) => {
       if (c.cmd === 'call') throw new Error('그런 메서드가 없다');
+      if (c.cmd === 'get') return { ok: true, value: 1 };
       if (c.cmd === 'find-all') return { ok: true, found: [{ path: '/Stage' }] };
       if (c.cmd === 'scenes') return { ok: true, active: 'S', loaded: [], loads: 0, unloads: 0 };
       if (c.cmd === 'timescale-get') return { ok: true, timeScale: 1 };

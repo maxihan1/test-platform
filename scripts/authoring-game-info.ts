@@ -1,5 +1,5 @@
 // 웨이브 넘기기(정보 모으기) 명령 — 게임 배우기에서 맵마다 한 번, 처음부터 끝 웨이브 · 보스까지 웨이브를 넘겨 가며 처음 나온 종류를 값 파일로 남긴다 (도메인/게임 §3.10 「게임 배우기」 「게임 정보 먼저 쌓기」 ③)
-// 쓰는 법: npx tsx scripts/authoring-game-info.ts <자료 폴더> <곳 열쇠> --wave '<주소>|<컴포넌트.칸>' --call '<주소>|<컴포넌트.메서드>[|<인자1>,<인자2>]' [--call …] [--watch '<이름>=<주소>|<컴포넌트.칸>' …] [--steps <n>] [--wait <초>]
+// 쓰는 법: npx tsx scripts/authoring-game-info.ts <자료 폴더> <곳 열쇠> --wave '<주소>|<컴포넌트.칸>' --call '<주소>|<컴포넌트.메서드>[|<인자1>,<인자2>]' [--call …] [--watch '<이름>=<주소>|<컴포넌트.칸>' …] [--steps <n>] [--wait <초>] — --watch 값이 0 이하가 되면 진 판으로 보고 그친다(지킬 것 체력처럼 0 이면 지는 값만 준다)
 // 함수 이름은 게임마다 다르다 — 게임을 배우는 AI 가 출현기를 펼쳐 찾아 넘긴다. 진행만 넘기는 함수(남은 적 치우기 · 웨이브 넘기기)만 준다. 값을 바꾸는 치트는 지침이 막는다
 // 잡은 디바이스에서 그 맵에 들어가 둔 채 부른다. 값 파일에는 진행만 표시가 붙어 정적 데이터 칸이 근거가 되고, 판 기록에는 치트 표시가 붙어 승패 · 판 수 근거가 아니다
 import { pathToFileURL } from 'node:url';
@@ -175,7 +175,14 @@ async function 길어야(일: Promise<unknown>, ms: number): Promise<boolean> {
 
 export interface 단계때 { 단계: number; 초: number; 웨이브: number | null; 값: Record<string, number | null> }
 
-/** 0 넘겼다 · 1 call 이 거듭 안 먹혔다 · 2 열 수 없거나 붙을 수 없다 */
+/** 판이 끝났나 — 웨이브를 못 읽으면 맵 밖이고, 지킬 값(--watch)이 0 이하면 이미 졌다. 16120 은 세계수 -4 · 맵 밖에서 일곱 번을 더 넘겼다(2026-11-30 감시 세션) */
+export function 판끝까닭(웨이브수: number | null, 값: Readonly<Record<string, number | null>>): string | null {
+  if (웨이브수 === null) return '웨이브를 못 읽음 — 맵 밖이거나 --wave 자리가 틀렸다';
+  const 진 = Object.entries(값).find(([, v]) => v !== null && v <= 0);
+  return 진 === undefined ? null : `${진[0]} ${진[1]}`;
+}
+
+/** 0 넘겼다 · 1 call 이 거듭 안 먹혔다 · 2 열 수 없거나 붙을 수 없다 · 3 판이 끝났다(맵 밖이거나 이미 짐 — 그 맵에 다시 들어가 이어 간다) */
 export async function 실행(인자: string[], 트리 = process.cwd(), env: NodeJS.ProcessEnv = process.env, 길?: Link): Promise<number> {
   const 깃발 = 깃발읽기(인자);
   if (typeof 깃발 === 'string') {
@@ -217,6 +224,19 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       return null;
     }
   };
+  const 지금값 = async (): Promise<{ 웨이브수: number | null; 값: Record<string, number | null> }> => {
+    const 웨이브수 = await 읽기(game, 웨이브);
+    const 값: Record<string, number | null> = {};
+    for (const x of 볼것) 값[x.이름] = await 읽기(game, x);
+    return { 웨이브수, 값 };
+  };
+  // 판 밖이거나 이미 진 판에 넘기기를 부르지 않는다
+  const 처음 = await 지금값();
+  const 처음끝 = 판끝까닭(처음.웨이브수, 처음.값);
+  if (처음끝 !== null) {
+    console.error(`[정보 모으기] 판이 끝났다(${처음끝}) — 맵에 다시 들어가 판이 시작된 뒤 같은 명령을 부른다`);
+    return 3;
+  }
   // 멈춰 둔 게임이면 푼다 — 멈춘 채 웨이브를 넘겨 봐야 아무것도 안 나온다
   const 풀림 = await 풀기(game, 자료, await 해본다('시간 배율 읽기', () => game.timeScale()), 해본다);
   if (풀림.멈춘채) {
@@ -235,6 +255,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   const 때: 단계때[] = [];
   let 끝까지 = false;
   let 멈춤: string | null = null;
+  let 판끝 = false;
+  let 본웨이브 = 처음.웨이브수 ?? 0;
   const 한도글 = `${최대초}초 한도에 닿았다 — 같은 명령을 다시 부르면 이 판에서 이어 넘긴다`;
   for (let n = 1; n <= 단계 && 이어실패 < 이어실패한도; n += 1) {
     if (Date.now() > 마감) { 멈춤 = 한도글; break; }
@@ -253,11 +275,16 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     await 쉼(대기초 * 1000);
     // 돌던 펼치기가 끝나고 한 번 더 센 뒤에 다음 단계로 간다 — 다음 단계의 치우기가 펼치는 중인 적을 없애지 않게
     const 다셈 = await 길어야(세기.한바퀴(), 마감 - Date.now());
-    const 웨이브수 = await 읽기(game, 웨이브);
-    const 값: Record<string, number | null> = {};
-    for (const x of 볼것) 값[x.이름] = await 읽기(game, x);
+    const { 웨이브수, 값 } = await 지금값();
     때.push({ 단계: n, 초: Math.round((Date.now() - 시작) / 1000), 웨이브: 웨이브수, 값 });
     console.log(`[정보 모으기] ${n}단계 · 웨이브 ${웨이브수 ?? '못 읽음'}/${열림.끝웨이브}${볼것.map((x) => ` · ${x.이름} ${값[x.이름] ?? '못 읽음'}`).join('')}`);
+    if (웨이브수 !== null) 본웨이브 = Math.max(본웨이브, 웨이브수);
+    const 끝까닭 = 판끝까닭(웨이브수, 값);
+    if (끝까닭 !== null) {
+      // 이 판은 끝까지 간 근거가 아니다 — 끝까지를 안 달고 다시 열리게 둔다
+      [멈춤, 판끝] = [`판이 끝났다(${끝까닭}) — 맵에 다시 들어가 ${본웨이브}웨이브까지 넘겨 같은 명령으로 이어 간다`, true];
+      break;
+    }
     if ((세기.지금()?.장면바뀜.length ?? 0) > 0) { 멈춤 = '장면이 바뀌었다(판이 끝났다) — 그 맵에 다시 들어가 같은 명령을 부르면 진 웨이브까지 넘겨 이어 간다'; break; }
     if (웨이브수 !== null && 웨이브수 >= 열림.끝웨이브) {
       // 끝 웨이브는 한 번 더 기다린다 — 늦게 나오는 보스까지 펼친다. 한도에 끊겨 다 못 펼쳤으면 끝까지를 안 단다(다시 열려 이어 간다)
@@ -290,7 +317,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     ...(못한것.length === 0 ? [] : [`못 한 것: ${못한것.slice(0, 8).join(' · ')}`]),
   ].join('\n'), 비밀들));
   for (const 줄 of 정리알림(자료)) console.log(줄);
-  return 이어실패 >= 이어실패한도 ? 1 : 0;
+  return 판끝 ? 3 : 이어실패 >= 이어실패한도 ? 1 : 0;
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
