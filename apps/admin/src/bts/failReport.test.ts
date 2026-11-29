@@ -332,6 +332,7 @@ describe.skipIf(연결 === undefined)('실패 → Issue Bunker 등록', () => {
     const 앞 = (await 줄들()).length;
     const runId = await 실행(서비스, [
       { tcId: 'XBF-GS-001', status: 'FAIL', 이름: '작전 미확인 — 첫 맵 6웨이브를 넘겨 스테이지를 깬다' },
+      { tcId: 'XBF-GS-003', status: 'FAIL', 이름: '작전 미확인- 줄표 대신 붙임표로 쓴 이름' },
       { tcId: 'XBF-GS-002', status: 'FAIL', 이름: '둘째 맵을 깨면 작전 미확인 표시가 풀린다' },
     ]);
     expect(await 실패등록(runId)).toBe(1);

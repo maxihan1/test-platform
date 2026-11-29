@@ -16,6 +16,7 @@ import { 실패카드, type FailureCase, type FailureDevice } from '../reporting
 import { 디바이스순서 } from '../reporting/failuresShape.js';
 import { logcat오류줄, 같은곳에서깨짐, 꼬리표고르기, 또실패댓글, 이슈본문, 이슈제목, 첨부상한, type 실패재료, type 화면재료 } from './failBody.js';
 import { 재검증실패넘기기 } from './bugfix.js';
+import { 작전미확인인가 } from './gameFixShared.js';
 import { 프로시저재료읽기 } from './failProc.js';
 import { 보낼줄넣기 } from './outbox.js';
 
@@ -67,9 +68,6 @@ const trace기다림상한ms = 5 * 60_000;
 
 // 테스트 문제로 닫으면 고침을 세우지 않아 기다릴 병합이 없다 — 다음 실패를 다시 올린다(2026-11-11 결정 23). 고침은 「테스트 수정」 바퀴가 맡는다
 const 안올릴사유 = new Set(['FLAKY', 'SCREEN_RIGHT']);
-
-// 10판 확인을 못 채운 작전으로 넣은 게임 미션 — 질 줄 알고 넣어서 실패가 새 소식이 아니다. 이기면 작성이 머리를 뗀다 (도메인/게임 §3.10 「이긴 스크립트가 미션의 할 일이다」)
-export const 작전미확인머리 = '작전 미확인 — ';
 
 /** trace 를 다 풀었을 때만 실패한 요청 · 콘솔 오류를 준다. 값은 적재 때 이미 가렸다(execution/traceIngest.ts) */
 async function 기록읽기(pool: Pool, historyId: number): Promise<{ 네트워크: string[] | null; 콘솔: string[] | null }> {
@@ -248,7 +246,7 @@ export async function 실패등록(runId: number, 기다림상한ms = trace기�
   for (let page = 1; ; page++) {
     const 쪽 = await 실패카드(카드실행, page);
     for (const c of 쪽.items) {
-      if ((그것만 !== null && !그것만.has(c.tcId)) || 건너뛸.has(c.tcId) || c.tcName.startsWith(작전미확인머리)) continue;
+      if ((그것만 !== null && !그것만.has(c.tcId)) || 건너뛸.has(c.tcId) || 작전미확인인가(c.tcName)) continue;
       const 짝 = (await pool.query<{ issue_key: string; open: boolean; resolution: string | null; released: boolean }>(짝SQL, [서비스, c.tcId, 실행.env])).rows[0];
       // 흔들림 · 화면이 맞음으로 닫힌 테스트는 다음 실패부터 올리지 않는다 — 사람이 판정했고 테스트를 고칠 일만 남았다.
       // 그 케이스를 고친 작성이 병합되면 다시 올린다(도메인/BTS 「판정은 BTS 에서」)

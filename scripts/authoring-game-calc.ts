@@ -132,9 +132,13 @@ function 실행(): void {
   if (케이스) {
     // 케이스(러너)는 작성 폴더 파일을 못 읽는다 — 게임 세계 코드를 글로 넣어 싣는다
     const 넣음 = 세계넣기(객체(입력), dirname(파일));
-    const 자료 = '틀림' in 넣음 ? null : 순서자료(r, 넣음.입력);
+    if ('틀림' in 넣음) {
+      process.stderr.write(`순서자료를 못 낸다 — 게임 세계 코드를 못 넣었다: ${넣음.틀림}\n`);
+      process.exit(2);
+    }
+    const 자료 = 순서자료(r, 넣음.입력);
     if (자료 === null) {
-      process.stderr.write(`순서자료를 못 낸다 — ${r.글}. 시뮬 입력에만 쓴다\n`);
+      process.stderr.write(`순서자료를 못 낸다 — ${r.글}. 시뮬 입력이 아니거나 숫자 맞추기로 맞춘 값을 입력에 못 넣었다\n`);
       process.exit(2);
     }
     process.stdout.write(`${JSON.stringify(자료)}\n`);
