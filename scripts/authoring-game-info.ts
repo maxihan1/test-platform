@@ -99,7 +99,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     return 2;
   }
   // 놀이 시작 앞 기록도 본다 — 게임 배우기에서 끝까지 넘긴 맵을 다시 열지 않게
-  const 장면값파일있나 = (장면: string): boolean => 값파일들(자료).some((x) => x.종류.endsWith(`@${장면}`));
+  // 웨이브 넘기기가 남긴 출현기 파일만 본다(진행만) — 손 펼치기 --장면별 파일로 닫히지 않게
+  const 장면값파일있나 = (장면: string): boolean => 값파일들(자료).some((x) => x.진행만 === true && x.종류.endsWith(`@${장면}`));
   const 열림 = 열림조건(지도.줄들, 판기록들(자료), 곳, 장면값파일있나);
   if (!열림.열림) {
     console.error(`[정보 모으기] 안 연다 — ${열림.까닭}`);
@@ -146,6 +147,13 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     console.error(`[정보 모으기] 판이 끝났다(${처음끝}) — 맵에 다시 들어가 판이 시작된 뒤 같은 명령을 부른다`);
     return 3;
   }
+  if (열림.펼치기만 === true) {
+    const 지금장면 = await 해본다('장면 읽기', () => game.scenes());
+    if (지금장면?.active !== 열림.장면) {
+      console.error(`[정보 모으기] ${곳} 는 장면 ${열림.장면!} 인데 지금은 ${String(지금장면?.active ?? '못 읽음')} 이다 — 그 맵에 들어가 부른다`);
+      return 2;
+    }
+  }
   const 시작 = Date.now();
   const 마감 = 시작 + 최대초 * 1000;
   const 표시 = 치트표시(부름들);
@@ -160,7 +168,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     return 2;
   }
   if (열림.펼치기만 === true) {
-    const 됨 = 장면값파일있나(열림.장면!);
+    const 됨 = 멈춘채.펼침.some((k) => k.endsWith(`@${열림.장면!}`)) || 장면값파일있나(열림.장면!);
     console.log(비밀가리기([
       `[정보 모으기] ${곳} 는 이미 끝까지 봤다 — 넘기지 않고 멈춘 채 펼치기만 했다(${멈춘채.펼침.length}종류)`,
       됨 ? `출현기 값 파일(…@${열림.장면!})을 남겼다 — 맵마다 웨이브 · 스폰 값 줄을 적는다` : `출현기 값 파일(…@${열림.장면!})을 못 남겼다 — --wave · --call 자리가 출현기인지, 맵 안인지 본다`,

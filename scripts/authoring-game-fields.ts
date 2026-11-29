@@ -74,9 +74,11 @@ export function 빌드인스턴스(자료: string): Map<string, string[]> {
 
 /** 안펼침 이유 — 어느 줄이든 data.안펼침 { "<타입>" | "<타입>/<인스턴스>" | "<타입>/<앞부분>*": "<이유>" } */
 /** 「목록 원소라 못 펼친다」 류 — 옛 SDK 가 `[i]` 를 거절하던 때의 이유. 16120 이 빌드 59 에서 적은 이유가 SDK 0.14 빌드(16123)에서도 웨이브를 막았다 */
-const 목록이유 = /목록\s*(?:원소|칸)|배열\s*원소|원소\s*\[|칸이 없습니다/;
+const 목록이유 = /(?:목록|배열)\s*원소|\[(?:\d+|i)\]/;
+/** 집합 · 사전 · 큐는 새 SDK 도 차례 번호로 못 읽는다 — 그 이유는 늘 받는다 */
+const 번호없는목록 = /HashSet|Dictionary|Queue|Stack|집합|사전/;
 const 안펼침이유 = (줄들: readonly 줄[], 원소거절: boolean): string[] =>
-  산줄들(줄들).flatMap((x) => Object.entries(객체(객체(x.learned!.data).안펼침)).flatMap(([k, v]) => (받는이유(v) && (원소거절 || !목록이유.test(String(v))) ? [k] : [])));
+  산줄들(줄들).flatMap((x) => Object.entries(객체(객체(x.learned!.data).안펼침)).flatMap(([k, v]) => (받는이유(v) && (원소거절 || !목록이유.test(String(v)) || 번호없는목록.test(String(v))) ? [k] : [])));
 
 /**
  * 빌드 데이터 인스턴스 가운데 CLI 로 안 펼친 것 `<타입>/<인스턴스>`. 펼쳤다 = 어느 값 파일에 그 인스턴스를 가리키는 참조 칸이 있고 그 아래 숫자 칸이 있다.
