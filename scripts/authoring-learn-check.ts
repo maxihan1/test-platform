@@ -184,7 +184,8 @@ export type 값자리 = { 주소: string; 칸?: string } | { 돌려준: string }
 export function 값찾기(기록: 판기록, 자리: 값자리): unknown {
   if ('값파일' in 자리) return 기록.값파일?.종류 === 자리.값파일 && Object.hasOwn(기록.값파일.칸, 자리.칸) ? 기록.값파일.칸[자리.칸] : undefined;
   if (기록.값파일 !== undefined) return undefined;
-  if ('돌려준' in 자리) return 자리.돌려준.split('.').reduce<unknown>((v, k) => 객체(v)[k], 기록.값);
+  // 배열은 숫자 조각으로 원소에 들어간다 — 16117 · 16120 이 `식물들.0.이름` 을 못 읽어 다른 값으로 돌아갔다
+  if ('돌려준' in 자리) return 자리.돌려준.split('.').reduce<unknown>((v, k) => (Array.isArray(v) ? (/^(0|[1-9]\d*)$/.test(k) ? v[Number(k)] : undefined) : Object.hasOwn(객체(v), k) ? 객체(v)[k] : undefined), 기록.값);
   // 칸이 없으면 화면 글자다 — 2초 기록(수로 바꾼 값 · 끝보다 최대 2초 앞)이 아니라 끝 화면 글자 그대로 본다
   if (자리.칸 === undefined) return 기록.끝글?.find((e) => e.주소 === 자리.주소 || e.경로 === 자리.주소)?.글;
   const 기 = 기록.값기록;
@@ -202,7 +203,7 @@ export const 같나 = (본: unknown, 적은: string | number): boolean => (typeo
 const 맞나 = (본: unknown, 적은: 기대값): boolean => (typeof 적은 === 'object' ? !같나(본, 적은.아님) : 같나(본, 적은));
 const 값글 = (v: 기대값): string => (typeof v === 'object' ? `${JSON.stringify(v.아님)} 아님` : JSON.stringify(v));
 
-const 대봄꼴 = 'data.대봄 은 { 값: <자리>, 조건?: <자리>, 기대: [{ 조건값?, 값 }] } 이나 { 셈: { 항: [<자리>…], 합: <자리> } } 이나 { 값파일: "<종류>" }(줄 data 의 칸을 값 파일 칸과 통째로) 이다(자리는 { 주소, 칸? } · { 돌려준: "<점 경로>" } · { 값파일: "<종류>", 칸: "<컴포넌트.칸>" }, 값에 { 아님: x } 도 된다)';
+const 대봄꼴 = 'data.대봄 은 { 값: <자리>, 조건?: <자리>, 기대: [{ 조건값?, 값 }] } 이나 { 셈: { 항: [<자리>…], 합: <자리> } } 이나 { 값파일: "<종류>" }(줄 data 의 칸을 값 파일 칸과 통째로) 이다(자리는 { 주소, 칸? } · { 돌려준: "<점 경로 · 배열은 식물들.0.이름>" } · { 값파일: "<종류>", 칸: "<컴포넌트.칸>" }, 값에 { 아님: x } 도 된다)';
 
 /** 대봄 { 값파일: <종류> } — 대상 표 줄은 칸이 열댓 개라 칸마다 대봄을 달 수 없다. 줄 data 에 값 파일과 같은 이름으로 적은 칸을 다 대 본다 */
 const 통째인가 = (대: Record<string, unknown>): boolean => 글인가(대.값파일) && 대.칸 === undefined && 대.값 === undefined && 대.셈 === undefined;

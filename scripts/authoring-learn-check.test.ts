@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { 값읽기시작, 서있던비율, 세수로, 첫값유예ms, 화면다른것 } from './authoring-game-play-values.js';
 import { 지도읽기 } from './authoring-game-find.js';
-import { type 판기록, 계획읽기, 놀이계획검사, 대봄검사, 대봄판수, 수로, 어긋난기대, 판기록들 } from './authoring-learn-check.js';
+import { type 판기록, 값찾기, 계획읽기, 놀이계획검사, 대봄검사, 대봄판수, 수로, 어긋난기대, 판기록들 } from './authoring-learn-check.js';
 import { 합치기 } from './authoring-learn-note.js';
 import { 남은배울것, 배움막기, 손막힘, 회고없는판, 회고채우기 } from './authoring-learn-retro.js';
 
@@ -60,6 +60,21 @@ describe('지도 검증 — 「확인」 줄은 판 기록 전부에서 값을 �
     expect(대봄검사(셈, 기록들)).toEqual(['항 돌려준 점수.직접 이 0 아닌 판이 없다 — 더해진 적이 없는 항이다', '항 돌려준 점수.중간 이 0 아닌 판이 없다 — 더해진 적이 없는 항이다']);
     expect(대봄검사(셈, [...기록들, 점수판('20261126004000000-30판', 3, 1, 2, 0, 9)])[0]).toContain('30판 에서 항의 합 3+1+2+0 이 9 와 다르다');
     expect(대봄검사({}, 기록들)[0]).toContain('판 기록으로 대 볼 수 있어야 한다');
+  });
+
+  it('돌려준 경로는 배열 원소를 숫자 조각으로 읽는다 — 범위 밖이나 숫자가 아닌 조각은 없다. 대봄검사 · 대봄판수도 같다', () => {
+    const 판 = (n: number, 첫: string): 판기록 => ({ 이름: `2026113000${n}000000-판`, 값: { 식물들: [{ 이름: 첫 }, { 이름: '둘째' }] } });
+    expect(값찾기(판(1, '불꽃'), { 돌려준: '식물들.0.이름' })).toBe('불꽃');
+    expect(값찾기(판(1, '불꽃'), { 돌려준: '식물들.1.이름' })).toBe('둘째');
+    expect(값찾기(판(1, '불꽃'), { 돌려준: '식물들.5.이름' })).toBeUndefined();
+    expect(값찾기(판(1, '불꽃'), { 돌려준: '식물들.length' })).toBeUndefined();
+    expect(값찾기(판(1, '불꽃'), { 돌려준: '식물들.01.이름' })).toBeUndefined();
+    expect(값찾기(판(1, '불꽃'), { 돌려준: '식물들.constructor' })).toBeUndefined();
+    expect(값찾기(판(1, '불꽃'), { 돌려준: '식물들.0.constructor' })).toBeUndefined();
+    const 늘 = { 대봄: { 값: { 돌려준: '식물들.0.이름' }, 기대: [{ 값: '불꽃' }] } };
+    expect(대봄검사(늘, [판(1, '불꽃'), 판(2, '불꽃')])).toEqual([]);
+    expect(대봄검사(늘, [판(1, '불꽃'), 판(2, '얼음')])[0]).toContain('얼음');
+    expect(대봄판수(늘, [판(1, '불꽃'), 판(2, '불꽃')])).toBe(2);
   });
 
   it('대봄이 다 맞으면 대 본 판 수를 준다 — 값이 없는 판 · 적지 않은 조건값의 판 · 항이 수가 아닌 판은 안 센다. 걸리거나 대봄이 없으면 null', () => {
