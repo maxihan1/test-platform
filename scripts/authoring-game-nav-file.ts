@@ -1,6 +1,6 @@
 // 게임 맵 훑기 파일 — authoring-game-nav.ts 가 남기고 길찾기 격자(authoring-game-path.ts)와 시뮬 계산이 읽는다(둘이 서로를 가져오지 않게 떼어 냈다) (도메인/게임 §3.10 「맵 파악」)
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 type 점 = readonly [number, number];
@@ -24,17 +24,39 @@ export function 훑기읽기(자료: string, 곳: string): 맵훑기 | null {
   }
 }
 
-/** 빌드 장면 충돌체로 미리 만든 그 곳의 못 심는 곳(authoring-game-plant-map.ts) — 모양은 식물 반지름(여유)만큼 넓힌 것이다. 모름은 모양을 못 만든 막는 층 충돌체(메시 · 지형) 이름 */
-export interface 빌드막음 { 곳: string; 장면: string; 층: number[]; 여유: number; 못심음: 막음모양[]; 모름: string[]; 때: string }
-export const 빌드막음파일 = (자료: string, 곳: string): string => 훑기파일(자료, 곳).replace(/\.json$/, '-빌드막음.json');
+/**
+ * 게임에 물어 만든 그 곳의 심기 지도(authoring-game-plant-ask.ts --맵) — 맵 훑기의 열린 칸을 간격 칸마다 하나씩 골라 미리보기를 그 칸 가운데로 옮겨 판정을 읽은 것.
+ * 칸은 [i, j, 됨] · 칸크기는 맵 훑기와 같다. 끊김이면 한도에 닿아 다 못 물었다(다시 부르면 안 물은 칸부터 잇는다)
+ */
+export interface 심기지도 { 곳: string; 칸크기: number; 간격: number; 미리보기: string; 판정: string; 칸들: Array<[number, number, boolean]>; 끊김: boolean; 때: string }
+export const 심기지도파일 = (자료: string, 곳: string): string => 훑기파일(자료, 곳).replace(/\.json$/, '-심기지도.json');
 
-/** 그 곳의 빌드 못 심는 곳 — 없거나 꼴이 틀리면 null */
-export function 빌드막음읽기(자료: string, 곳: string): 빌드막음 | null {
+/** 그 곳의 심기 지도 — 없거나 꼴이 틀리면 null */
+export function 심기지도읽기(자료: string, 곳: string): 심기지도 | null {
   try {
-    const v = JSON.parse(readFileSync(빌드막음파일(자료, 곳), 'utf8')) as 빌드막음;
-    return v.곳 === 곳 && Array.isArray(v.못심음) ? v : null;
+    const v = JSON.parse(readFileSync(심기지도파일(자료, 곳), 'utf8')) as 심기지도;
+    return v.곳 === 곳 && typeof v.칸크기 === 'number' && typeof v.간격 === 'number' && Array.isArray(v.칸들) ? v : null;
   } catch {
     return null;
+  }
+}
+
+/** 자리에서 가장 가까운 물은 칸의 답 — 간격 칸 거리 안에 물은 칸이 없으면 null(모름 · 자리후보마다 묻는 마지막 확인이 거른다) */
+export function 심기지도답(지도: 심기지도, p: 점): boolean | null {
+  let 가장: { d: number; 됨: boolean } | null = null;
+  for (const [i, j, 됨] of 지도.칸들) {
+    const d = Math.hypot((i + 0.5) * 지도.칸크기 - p[0], (j + 0.5) * 지도.칸크기 - p[1]);
+    if (d <= 지도.간격 * 지도.칸크기 && (가장 === null || d < 가장.d)) 가장 = { d, 됨 };
+  }
+  return 가장?.됨 ?? null;
+}
+
+/** 이 게임에서 맵 훑기를 한 곳이 하나라도 있나 — 있으면 NavMeshAgent 로 물을 길이 있는 게임이라 곳마다 훑기 · 심기 지도를 강제한다 */
+export function 훑은곳있나(자료: string): boolean {
+  try {
+    return readdirSync(join(자료, 'game-nav')).some((f) => /-[0-9a-f]{8}\.json$/.test(f));
+  } catch {
+    return false;
   }
 }
 

@@ -32,7 +32,7 @@ export const 게임자리 = {
   옮김: 'game-prd.json', 빌드: 'game-build.txt', 이긴판: 'game-wins.json',
   // 빌드 zip 에서 꺼낸 게임 데이터 · 데이터 묶음 칸 이름 · 어느 빌드에서 꺼냈나(authoring-game-build-data). 전략 계산 · 칸 이름 읽기용이고 지도에는 적지 않는다
   빌드데이터: 'game-build-data.json', 종류표: 'game-types.txt', 빌드열쇠: 'game-build-data.key',
-  // 같은 빌드의 장면마다 켜진 충돌체(위에서 본 모양 · 층) — 맵의 못 심는 곳을 미리 만든다(authoring-game-plant-map)
+  // 같은 빌드의 장면마다 켜진 충돌체(위에서 본 모양 · 층) — 심기 지도를 물을 때 어디가 막혔을지 고르는 단서다. 못 심는 곳은 게임에 물어 정한다(authoring-game-plant-ask --맵 · 2026-11-29 사용자 「빌드 데이터가 아니라 cli 로 확인한 데이터!!」)
   장면충돌체: 'game-scene-colliders.json',
   // 정보 모으기가 웨이브를 넘긴 뒤 같은 판에서 부른 조작 도우미 기록에 치트 표시를 달게 하는 표시 파일 — 장면 이름 · 때 (authoring-game-cheat-mark)
   치트표시: 'game-cheat.json',

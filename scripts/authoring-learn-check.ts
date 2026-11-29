@@ -191,7 +191,18 @@ export const 같나 = (본: unknown, 적은: string | number): boolean => (typeo
 const 맞나 = (본: unknown, 적은: 기대값): boolean => (typeof 적은 === 'object' ? !같나(본, 적은.아님) : 같나(본, 적은));
 const 값글 = (v: 기대값): string => (typeof v === 'object' ? `${JSON.stringify(v.아님)} 아님` : JSON.stringify(v));
 
-const 대봄꼴 = 'data.대봄 은 { 값: <자리>, 조건?: <자리>, 기대: [{ 조건값?, 값 }] } 이나 { 셈: { 항: [<자리>…], 합: <자리> } } 이다(자리는 { 주소, 칸? } · { 돌려준: "<점 경로>" } · { 값파일: "<종류>", 칸: "<컴포넌트.칸>" }, 값에 { 아님: x } 도 된다)';
+const 대봄꼴 = 'data.대봄 은 { 값: <자리>, 조건?: <자리>, 기대: [{ 조건값?, 값 }] } 이나 { 셈: { 항: [<자리>…], 합: <자리> } } 이나 { 값파일: "<종류>" }(줄 data 의 칸을 값 파일 칸과 통째로) 이다(자리는 { 주소, 칸? } · { 돌려준: "<점 경로>" } · { 값파일: "<종류>", 칸: "<컴포넌트.칸>" }, 값에 { 아님: x } 도 된다)';
+
+/** 대봄 { 값파일: <종류> } — 대상 표 줄은 칸이 열댓 개라 칸마다 대봄을 달 수 없다. 줄 data 에 값 파일과 같은 이름으로 적은 칸을 다 대 본다 */
+const 통째인가 = (대: Record<string, unknown>): boolean => 글인가(대.값파일) && 대.칸 === undefined && 대.값 === undefined && 대.셈 === undefined;
+const 같은값 = (본: unknown, 적은: unknown): boolean => (typeof 적은 === 'number' || typeof 적은 === 'string' ? 같나(본, 적은) : JSON.stringify(본) === JSON.stringify(적은));
+function 통째검사(data: Record<string, unknown>, 종류: string, 기록들: readonly 판기록[]): string[] {
+  const 칸 = 기록들.find((r) => r.값파일?.종류 === 종류)?.값파일?.칸;
+  if (칸 === undefined) return [`값 파일 ${종류} 가 없다 — 그 오브젝트를 펼쳐(authoring-game-props) 남긴 뒤 적는다`];
+  const 겹친 = Object.keys(data).filter((k) => k !== '대봄' && Object.hasOwn(칸, k));
+  if (겹친.length === 0) return [`data 에 값 파일 ${종류} 의 칸을 같은 이름으로 적는다(예: ${Object.keys(칸).slice(0, 3).join(' · ')})`];
+  return 겹친.filter((k) => !같은값(칸[k], data[k])).map((k) => `값 파일 ${종류} 의 ${k} 가 ${JSON.stringify(칸[k])} 인데 ${JSON.stringify(data[k])} 로 적었다`);
+}
 
 /**
  * 「확인」 줄 검사 — 줄이 고른 판이 아니라 자료 폴더의 판 기록 전부에서 값을 직접 읽는다. 걸리는 까닭들(빈 목록이면 통과).
@@ -200,6 +211,7 @@ const 대봄꼴 = 'data.대봄 은 { 값: <자리>, 조건?: <자리>, 기대: [
 export function 대봄검사(data: unknown, 기록들: readonly 판기록[]): string[] {
   const 대 = 객체(객체(data).대봄);
   if (Object.keys(대).length === 0) return [`확인은 판 기록으로 대 볼 수 있어야 한다 — ${대봄꼴}`];
+  if (통째인가(대)) return 통째검사(객체(data), 대.값파일 as string, 기록들);
   if (대.셈 !== undefined) {
     const 셈 = 객체(대.셈);
     const 항 = Array.isArray(셈.항) ? 셈.항.map(자리읽기) : [];
@@ -248,6 +260,7 @@ export function 대봄판수(data: unknown, 모든기록: readonly 판기록[]):
   if (대봄검사(data, 기록들).length > 0) return null;
   // 검사를 지났으니 자리 꼴은 맞다
   const 대 = 객체(객체(data).대봄);
+  if (통째인가(대)) return 값파일무게;
   if (대.셈 !== undefined) {
     const 자리들 = [...(객체(대.셈).항 as unknown[]), 객체(대.셈).합].map((z) => 자리읽기(z)!);
     return 무게(기록들.filter((r) => 자리들.every((z) => 수로(값찾기(r, z)) !== null)));
