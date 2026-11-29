@@ -102,7 +102,7 @@ async function 배우고(o: 학습손): Promise<학습결과> {
   const 남은 = (): number => 총 - 상태.쓴ms;
   // 다 배우는 세션은 한도가 없다 — 컨텍스트 교대와 끝 조건으로만 끝난다
   const 배움남은 = (): number => (부분 ? 남은() : Infinity);
-  
+
   /** 스스로 — AI 가 스스로 끝냈다(컨텍스트 교대 · 마감으로 끊긴 것이 아니다) · 알림뒤 — 55% ※ 알림을 받은 뒤 끝냈다 */
   type 세션끝 = { 열쇠수: number; 스스로: boolean; 알림뒤: boolean } | { 끝: 띄운결과 } | { 못잡음: true };
 
@@ -115,7 +115,9 @@ async function 배우고(o: 학습손): Promise<학습결과> {
   const 멈춤 = (): { 멈춤?: true } => (o.쥐었나() && 멈춤표시읽기(o.자료) !== null ? { 멈춤: true } : {});
 
   /** 세션 하나 — 마감 · 컨텍스트에서 끊고, 적은 줄을 올린다. 작성을 끝내야 하면 띄운결과 */
-  const 한세션 = async (거리: (남은분: number) => 세션거리, 제한재기: () => number, 이음?: string, 정리글 = '곧 세션을 끊는다 — 하던 것을 적고 쪽지(`play:쪽지`)를 고쳐 쓴 뒤 끝낸다'): Promise<세션끝> => {
+  const 한세션 = async (거리: (남은분: number) => 세션거리, 제한재기: () => number, 이음?: string, 시험 = false): Promise<세션끝> => {
+    // 시험 세션은 쪽지가 아니라 결과를 적어야 남는다 — 마감 때 거두는 것이 없다(16124)
+    const 할것 = 시험 ? '잰 예측은 지금 `결과` 로 적는다(결과를 안 적은 예측은 못 잼으로 센다). 새 판은 시작하지 말고 「시험 끝」으로 끝낸다' : '하던 것을 적고 쪽지(`play:쪽지`)를 고쳐 쓴 뒤 끝낸다';
     // 다음 세션을 띄울 때만 묻는다 — 다 배웠으면 어차피 놓는다. 기다린 시간은 배운 시간에 안 넣는다
     if (앞낸것.length > 0 && o.쥐었나() && (await o.양보())) {
       o.알린다('PC 를 기다리는 정식 실행이 있어 비켜 준다 — 다시 비면 배운 조작 도우미로 그 자리까지 가서 잇는다');
@@ -134,7 +136,7 @@ async function 배우고(o: 학습손): Promise<학습결과> {
     };
     const 끊기 = new AbortController();
     // 한도 없는 배우기 세션은 컨텍스트로만 끊는다 — 남은 시간을 알리면 AI 가 그것으로 끝을 어림한다
-    const 정리때 = Number.isFinite(제한) ? setTimeout(() => 알림(정리글), Math.max(0, 제한 - 정리앞_ms)) : undefined;
+    const 정리때 = Number.isFinite(제한) ? setTimeout(() => 알림(`곧 세션을 끊는다 — ${할것}`), Math.max(0, 제한 - 정리앞_ms)) : undefined;
     const 마감 = Number.isFinite(제한) ? setTimeout(() => 끊기.abort(), 제한) : undefined;
     let 알렸나 = false;
     const 먹기 = (줄: string): void => {
@@ -143,7 +145,7 @@ async function 배우고(o: 학습손): Promise<학습결과> {
       if (크기 >= 교대토큰) 끊기.abort();
       else if (크기 >= 정리토큰 && !알렸나) {
         알렸나 = true;
-        알림('컨텍스트를 곧 다 쓴다(60% 에서 다음 AI 로 바뀐다) — 하던 것을 적고 쪽지(`play:쪽지`)를 고쳐 쓴 뒤 끝낸다(다음 세션이 지도만 보고 잇는다)');
+        알림(`컨텍스트를 곧 다 쓴다(60% 에서 다음 AI 로 바뀐다) — ${시험 ? 할것 : `${할것}(다음 세션이 지도만 보고 잇는다)`}`);
       }
     };
     const 시작 = 지금();
@@ -280,7 +282,7 @@ async function 배우고(o: 학습손): Promise<학습결과> {
     새로쓰기(join(o.자료, 게임자리.시험감), JSON.stringify(감들, null, 1));
     rmSync(join(o.자료, 게임자리.시험답), { force: true });
     const 시험시작 = Date.now();
-    const r = await 한세션((남은분) => ({ 시험: true, 남은분, ...(빌드 === undefined ? {} : { 빌드 }), 놓음: !o.쥐었나(), ...멈춤() }), () => 시험첫판_ms + 감들.length * 예측마다_ms, undefined, '곧 세션을 끊는다 — 잰 예측은 지금 `결과` 로 적는다(결과를 안 적은 예측은 못 잼으로 센다). 새 판은 시작하지 말고 「시험 끝」으로 끝낸다');
+    const r = await 한세션((남은분) => ({ 시험: true, 남은분, ...(빌드 === undefined ? {} : { 빌드 }), 놓음: !o.쥐었나(), ...멈춤() }), () => 시험첫판_ms + 감들.length * 예측마다_ms, undefined, true);
     if ('끝' in r) return r;
     if ('못잡음' in r) {
       상태.시험 = '시험을 못 봄(정식 실행에 비켜 준 PC 가 다시 비지 않음)';

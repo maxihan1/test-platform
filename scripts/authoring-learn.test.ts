@@ -247,7 +247,7 @@ describe('학습하기 — 세션을 잇는다', () => {
     expect(읽기('game-learn.json')).not.toHaveProperty('시험');
   });
 
-  it('시험 · 틀린 줄 다시 배우기는 에이전트만 아는 15분이다', async () => {
+  it('시험(예측 하나 — 첫 판 10분에 5분) · 틀린 줄 다시 배우기(15분)는 에이전트만 아는 시간이다', async () => {
     쓰기('game-map.txt', 지도글([규칙('rule:1')]));
     const 답 = () => 쓰기('game-exam-answer.json', { 예측: [{ 열쇠: 'rule:1', 조건: 'ㄱ', 예측: { 값: 1 } }], 결과: [{ 열쇠: 'rule:1', 잰값: [9] }] });
     const 끝 = 손([그만, 답, () => undefined]);
@@ -339,6 +339,19 @@ describe('학습하기 — 세션을 잇는다', () => {
     expect(컨텍스트크기(줄(20))).toBe(20);
     expect(컨텍스트크기(줄(20, true))).toBeNull();
     expect(컨텍스트크기('{"type":"result"}')).toBeNull();
+  });
+
+  it('시험 세션의 컨텍스트 55% 알림도 쪽지가 아니라 잰 것을 결과로 적으라는 글이다', async () => {
+    쓰기('game-map.txt', 지도글([규칙('rule:1')]));
+    const 줄 = JSON.stringify({ type: 'assistant', parent_tool_use_id: null, message: { usage: { input_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 549_990 } } });
+    let 알림 = '';
+    const { o } = 손([그만, (_거리, _끊기, 먹기) => {
+      먹기(줄);
+      알림 = readFileSync(join(자료, 'game-learn.wrap'), 'utf8');
+    }, () => undefined]);
+    await 학습하기(o);
+    expect(알림).toContain('결과');
+    expect(알림).not.toContain('쪽지');
   });
 
   it('이어받으면 쓴 시간 · 세션 수를 잇는다 — 한도가 없어 다시 배운다', async () => {
