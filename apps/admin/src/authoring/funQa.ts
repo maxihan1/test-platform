@@ -1,0 +1,122 @@
+// fun QA 리포트(끝내기 result.funQa)의 모양 검사 — 서버 끝내기 · 리포트 읽기 · 작성 에이전트가 같은 함수를 쓴다 (SPEC 도메인/작성 §7 finish · 도메인/게임 §3.10 결정 42)
+// DB · 서버 틀을 import 하지 않는다 — 에이전트가 올리기 전에 같은 검사로 보고, 틀리면 그 까닭으로 AI 에게 다시 묻는다
+
+export interface 리포트막대 {
+  label: string;
+  value: number;
+  text: string;
+  hot?: true;
+}
+
+export interface 리포트로그 {
+  head: string[];
+  rows: string[][];
+}
+
+export interface 리포트스테이지 {
+  key: string;
+  name: string;
+  plays: number;
+  cleared: number;
+  line?: string;
+  note?: string;
+}
+
+export interface 리포트항목 {
+  id: string;
+  stage: string;
+  name: string;
+  value: string;
+  sub?: string;
+  plays: number;
+  ai: string;
+  where: string;
+  unit: string;
+  span: string;
+  agg: string;
+  bars?: 리포트막대[];
+  log?: 리포트로그;
+}
+
+export interface 펀QA리포트 {
+  summary: string;
+  caveat?: string;
+  build?: string;
+  stages: 리포트스테이지[];
+  items: 리포트항목[];
+}
+
+// 상한은 명세 §7 finish 줄과 같다 — 무엇을 잴지는 AI 가 정하고 서버는 모양만 본다
+const 상한 = { 스테이지: 100, 항목: 200, 막대: 30, 로그머리: 8, 로그줄: 200, 요약: 2000, 해석: 2000 } as const;
+
+const 객체인가 = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const 글인가 = (v: unknown, 끝: number, 빈것 = false): v is string => typeof v === 'string' && (빈것 || v.length > 0) && v.length <= 끝;
+const 없거나글 = (v: unknown, 끝: number): boolean => v === undefined || 글인가(v, 끝);
+const 정수인가 = (v: unknown, 처음: number): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 처음;
+const 키만 = (o: Record<string, unknown>, 키들: readonly string[]): string | null => Object.keys(o).find((k) => !키들.includes(k)) ?? null;
+
+function 막대검사(v: unknown): string | null {
+  if (!Array.isArray(v) || v.length === 0 || v.length > 상한.막대) return `bars 는 1~${상한.막대}개다`;
+  for (const b of v) {
+    if (!객체인가(b) || 키만(b, ['label', 'value', 'text', 'hot']) !== null) return 'bars 줄의 칸은 label · value · text · hot 뿐이다';
+    if (!글인가(b.label, 50) || typeof b.value !== 'number' || !Number.isFinite(b.value) || b.value < 0 || !글인가(b.text, 100, true)) return 'bars 줄은 label(1~50자) · value(0 이상 수) · text(~100자)다';
+    if (b.hot !== undefined && b.hot !== true) return 'bars 의 hot 은 true 이거나 없다';
+  }
+  return null;
+}
+
+function 로그검사(v: unknown): string | null {
+  if (!객체인가(v) || 키만(v, ['head', 'rows']) !== null) return 'log 는 { head, rows } 다';
+  const { head, rows } = v;
+  if (!Array.isArray(head) || head.length === 0 || head.length > 상한.로그머리 || !head.every((h) => 글인가(h, 50))) return `log.head 는 1~${상한.로그머리}개 · 각 1~50자다`;
+  if (!Array.isArray(rows) || rows.length === 0 || rows.length > 상한.로그줄) return `log.rows 는 1~${상한.로그줄}줄이다`;
+  if (!rows.every((r) => Array.isArray(r) && r.length === head.length && r.every((c) => 글인가(c, 300, true)))) return 'log.rows 줄마다 head 와 같은 개수의 글(~300자)이다';
+  return null;
+}
+
+/** 리포트를 본다. 맞으면 리포트, 틀리면 사람이(AI 가) 고칠 수 있는 까닭 한 줄. 접두사를 주면 항목 번호가 그 접두사로 시작해야 한다 */
+export function 리포트검사(v: unknown, 접두사?: string): { 리포트: 펀QA리포트 } | { 까닭: string } {
+  const 틀림 = (까닭: string) => ({ 까닭 });
+  if (!객체인가(v)) return 틀림('리포트는 JSON 객체다');
+  const 남 = 키만(v, ['summary', 'caveat', 'build', 'stages', 'items']);
+  if (남 !== null) return 틀림(`모르는 칸 ${남}`);
+  if (!글인가(v.summary, 상한.요약)) return 틀림(`summary 는 1~${상한.요약}자다`);
+  if (!없거나글(v.caveat, 1000) || !없거나글(v.build, 100)) return 틀림('caveat 는 ~1000자 · build 는 ~100자다');
+  if (!Array.isArray(v.stages) || v.stages.length === 0 || v.stages.length > 상한.스테이지) return 틀림(`stages 는 1~${상한.스테이지}개다`);
+  const 곳 = new Set<string>();
+  for (const x of v.stages) {
+    if (!객체인가(x) || 키만(x, ['key', 'name', 'plays', 'cleared', 'line', 'note']) !== null) return 틀림('stages 줄의 칸은 key · name · plays · cleared · line · note 뿐이다');
+    if (!글인가(x.key, 100) || 곳.has(x.key)) return 틀림(`stages 의 key 는 1~100자이고 겹치지 않는다(${String(x.key)})`);
+    곳.add(x.key);
+    if (!글인가(x.name, 200)) return 틀림(`stages ${x.key} 의 name 은 1~200자다`);
+    if (!정수인가(x.plays, 0) || !정수인가(x.cleared, 0) || x.cleared > x.plays) return 틀림(`stages ${x.key} 의 plays · cleared 는 0 이상 정수이고 cleared ≤ plays 다`);
+    if (!없거나글(x.line, 300) || !없거나글(x.note, 300)) return 틀림(`stages ${x.key} 의 line · note 는 ~300자다`);
+  }
+  if (!Array.isArray(v.items) || v.items.length > 상한.항목) return 틀림(`items 는 0~${상한.항목}개다`);
+  const 번호 = new Set<string>();
+  const 번호꼴 = new RegExp(`^${접두사 === undefined ? '[A-Z][A-Z0-9]*' : 접두사.replace(/[^A-Za-z0-9]/g, '')}-FQ-\\d{3}$`);
+  for (const it of v.items) {
+    if (!객체인가(it)) return 틀림('items 줄은 객체다');
+    const 모름 = 키만(it, ['id', 'stage', 'name', 'value', 'sub', 'plays', 'ai', 'where', 'unit', 'span', 'agg', 'bars', 'log']);
+    if (모름 !== null) return 틀림(`items 줄의 모르는 칸 ${모름}`);
+    if (typeof it.id !== 'string' || !번호꼴.test(it.id) || 번호.has(it.id)) return 틀림(`items 의 id 는 <접두사>-FQ-<3자리> 이고 겹치지 않는다(${String(it.id)})`);
+    번호.add(it.id);
+    if (typeof it.stage !== 'string' || !곳.has(it.stage)) return 틀림(`${it.id} 의 stage 가 stages 에 없다`);
+    if (!글인가(it.name, 200) || !글인가(it.value, 100) || !없거나글(it.sub, 200)) return 틀림(`${it.id} 의 name(1~200자) · value(1~100자) · sub(~200자)`);
+    if (!정수인가(it.plays, 1)) return 틀림(`${it.id} 의 plays 는 1 이상 정수다(그 값을 낸 판 수)`);
+    if (!글인가(it.ai, 상한.해석)) return 틀림(`${it.id} 의 ai 는 1~${상한.해석}자다`);
+    for (const k of ['where', 'unit', 'span', 'agg'] as const) if (!글인가(it[k], 300)) return 틀림(`${it.id} 의 ${k} 는 1~300자다`);
+    if (it.bars !== undefined) {
+      const 왜 = 막대검사(it.bars);
+      if (왜 !== null) return 틀림(`${it.id} — ${왜}`);
+    }
+    if (it.log !== undefined) {
+      const 왜 = 로그검사(it.log);
+      if (왜 !== null) return 틀림(`${it.id} — ${왜}`);
+    }
+  }
+  return { 리포트: v as unknown as 펀QA리포트 };
+}
+
+/** params 가 fun QA 요청인가 — 요청 · 제출 · 열린 작성 · 끝내기가 같은 뜻으로 읽는다 */
+export const 펀QA인가 = (params: unknown): boolean => 객체인가(params) && params.funQa === true;
