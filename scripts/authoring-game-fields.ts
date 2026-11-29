@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { 게임자리 } from './authoring-game.js';
 import { type 지도줄, 받는이유 } from './authoring-game-find.js';
 import { 값줄들 } from './authoring-game-values.js';
-import type { 판기록 } from './authoring-learn-check.js';
+import { type 판기록, 참조글 } from './authoring-learn-check.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
 type 줄 = Pick<지도줄, 'kind' | 'key' | 'name' | 'learned'>;
@@ -52,8 +52,6 @@ export function 필드빠짐(줄들: readonly 줄[], 값파일기록: readonly �
 
 // 파이썬이 typetree 타입의 빈칸을 지운다(unsigned int → unsignedint)
 const 수타입 = /^(?:int|uint|float|double|long|ulong|short|ushort|byte|sbyte|char|longlong|unsigned(?:int|short|longlong|char)|U?Int(?:8|16|32|64)|SInt(?:8|16|32|64))$/i;
-// 엔진이 참조를 글로 보여 주는 형태 — 「Knight_Level1 (Game.Config.UnitData)」
-const 참조글 = /^(.+?) \((?:[\w`]+\.)*(\w+)\)$/;
 
 /** 숫자 필드가 있는 빌드 타입마다 그 인스턴스 이름(game-types.txt · game-build-data.json) — 없으면 빈 표. 부르는 쪽이 한 번 읽어 넘긴다(빌드 데이터가 수백 MB 일 수 있다) */
 export function 빌드인스턴스(자료: string): Map<string, string[]> {

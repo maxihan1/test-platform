@@ -1,7 +1,7 @@
-// 정보 모으기 명령 — 맵 시도 수만큼 해 보고도 못 깬 곳에서 웨이브를 넘겨 가며 처음 나온 종류를 값 파일로 남긴다 (치트 표시 · 도메인/게임 「게임 배우기」 「게임 정보 먼저 쌓기」 ③)
-// 쓰는 법: npx tsx scripts/authoring-game-info.ts <자료 폴더> <곳 열쇠> --call '<주소>|<컴포넌트.메서드>[|<인자1>,<인자2>]' [--call …] [--steps <n>] [--wait <초>]
-// 함수 이름은 게임마다 다르다 — 게임을 배우는 AI 가 찾아 넘긴다. 이 명령 밖에서 call 을 부르는 길은 지침이 막는다
-// 잡은 디바이스에서 게임을 켜 둔 채 부른다. 값은 웨이브를 넘겨 본 것이라 값 파일과 기록에 치트 표시가 붙고 승패 근거로 못 쓴다
+// 웨이브 넘기기(정보 모으기) 명령 — 게임 배우기에서 맵마다 한 번, 처음부터 끝 웨이브 · 보스까지 웨이브를 넘겨 가며 처음 나온 종류를 값 파일로 남긴다 (도메인/게임 §3.10 「게임 배우기」 「게임 정보 먼저 쌓기」 ③)
+// 쓰는 법: npx tsx scripts/authoring-game-info.ts <자료 폴더> <곳 열쇠> --wave '<주소>|<컴포넌트.칸>' --call '<주소>|<컴포넌트.메서드>[|<인자1>,<인자2>]' [--call …] [--watch '<이름>=<주소>|<컴포넌트.칸>' …] [--steps <n>] [--wait <초>]
+// 함수 이름은 게임마다 다르다 — 게임을 배우는 AI 가 출현기를 펼쳐 찾아 넘긴다. 진행만 넘기는 함수(남은 적 치우기 · 웨이브 넘기기)만 준다. 값을 바꾸는 치트는 지침이 막는다
+// 잡은 디바이스에서 그 맵에 들어가 둔 채 부른다. 값 파일에는 진행만 표시가 붙어 정적 데이터 칸이 근거가 되고, 판 기록에는 치트 표시가 붙어 승패 · 판 수 근거가 아니다
 import { pathToFileURL } from 'node:url';
 
 import { gameLink } from '@platform/kit/game';
@@ -11,24 +11,22 @@ import { 환경비밀번호들 } from './authoring-accounts.js';
 import { 치트표시쓰기 } from './authoring-game-cheat-mark.js';
 import { 정리알림, 지금지도 } from './authoring-game-find.js';
 import { 기록남기기 } from './authoring-game-play-log.js';
-import { type 곳판, 곳셈, 넘김판 } from './authoring-learn-play.js';
+import { 곳셈, 곳줄들 } from './authoring-learn-play.js';
 import { 풀기 } from './authoring-game-play-freeze.js';
 import { type 조작결과 } from './authoring-game-play.js';
 import { 나온것줄, 세기시작, 지도글 } from './authoring-game-play-spawns.js';
-import { 판기록들, type 판기록 } from './authoring-learn-check.js';
-import { 놀이시작뒤 } from './authoring-learn-io.js';
+import { 판기록들, type 판기록, 수로 } from './authoring-learn-check.js';
 import { 비밀가리기 } from './authoring-reverse.js';
 import { 게임환경, 돌발팝업값 } from './authoring-run3-env.js';
 import { 잡은폰 } from './authoring-run3-game.js';
 
-/** 맵 시도 수(넘김판)와 같다 — 그 판 수를 하고도 못 깬 곳에서 다음 맵으로 넘기기 전에 한 번 연다 */
-export const 열림판수 = 넘김판;
 const 기본단계 = 10;
 const 최대단계 = 100;
 const 기본대기초 = 3;
 const 최대대기초 = 60;
-/** 셸 명령의 최대 한도(10분)에 붙는 시간과 거두는 시간을 남긴다 */
-const 최대초 = 360;
+/** 셸 명령의 최대 한도(10분)에 붙는 시간과 거두는 시간을 남긴다 — 넘기다 닿으면 그친다. 다시 부르면 같은 판에서 이어 넘긴다 */
+const 최대초 = 480;
+const 볼것상한 = 5;
 /** 명령이 거듭 안 먹히면 그친다 — 틀린 함수 이름으로 한도까지 도는 것을 막는다 */
 const 이어실패한도 = 2;
 /** 나온 종류를 세는 간격 — 단계마다 몇 초 기다리는 동안 몇 번 세도 되게 */
@@ -43,10 +41,18 @@ export interface 부름 {
   /** 글자로 보낸다 — SDK 가 메서드 칸 타입으로 바꾼다. 없으면 인자 없는 메서드 */
   인자?: string[];
 }
+export interface 자리 {
+  주소: string;
+  칸: string;
+}
 export interface 깃발들 {
   자료: string;
   곳: string;
   부름들: 부름[];
+  /** 지금 웨이브 수를 읽는 자리 — 끝 웨이브에 닿았나를 본다 */
+  웨이브: 자리;
+  /** 단계마다 같이 읽어 남길 값(지킬 것 체력 같은 것) */
+  볼것: (자리 & { 이름: string })[];
   단계: number;
   대기초: number;
 }
@@ -78,10 +84,20 @@ function 부름읽기(글: string): 부름 | null {
   return 메서드꼴.test(끝) && 주소 !== '' ? { 주소, 메서드: 끝 } : null;
 }
 
+/** `'<주소>|<컴포넌트.칸>'` — 주소 안에 `|` 가 있을 수 있어 뒤에서 가른다. 칸은 점 경로(`Spawner.CurWave.Value`) */
+function 자리읽기(글: string): 자리 | null {
+  const 끝자리 = 글.lastIndexOf('|');
+  const 주소 = 글.slice(0, Math.max(끝자리, 0)).trim();
+  const 칸 = 글.slice(끝자리 + 1).trim();
+  return 끝자리 >= 1 && 주소 !== '' && 메서드꼴.test(칸) ? { 주소, 칸 } : null;
+}
+
 /** 인자를 읽는다 — 틀리면 까닭 글 */
 export function 깃발읽기(인자: readonly string[]): 깃발들 | string {
   const 남음: string[] = [];
   const 부름들: 부름[] = [];
+  const 볼것: 깃발들['볼것'] = [];
+  let 웨이브: 자리 | null = null;
   let 단계 = 기본단계;
   let 대기초 = 기본대기초;
   for (let i = 0; i < 인자.length; i += 1) {
@@ -91,6 +107,17 @@ export function 깃발읽기(인자: readonly string[]): 깃발들 | string {
       const 부 = 값 === undefined ? null : 부름읽기(값);
       if (부 === null) return '--call 은 \'<주소>|<컴포넌트.메서드>\' 나 \'<주소>|<컴포넌트.메서드>|<인자1>,<인자2>\' 로 준다';
       부름들.push(부);
+      i += 1;
+    } else if (x === '--wave') {
+      웨이브 = 값 === undefined ? null : 자리읽기(값);
+      if (웨이브 === null) return "--wave 는 '<주소>|<컴포넌트.칸>' 로 준다 — 지금 웨이브 수를 읽는 자리";
+      i += 1;
+    } else if (x === '--watch') {
+      const 가름 = 값?.indexOf('=') ?? -1;
+      const 이름 = 값?.slice(0, Math.max(가름, 0)).trim() ?? '';
+      const 자리 = 값 === undefined || 이름 === '' || 볼것.some((v) => v.이름 === 이름) ? null : 자리읽기(값.slice(가름 + 1));
+      if (자리 === null) return "--watch 는 '<이름>=<주소>|<컴포넌트.칸>' 로 준다(이름은 겹치지 않게) — 예: '지킬것=/Base|BaseHP.HP.Value'";
+      볼것.push({ 이름, ...자리 });
       i += 1;
     } else if (x === '--steps' || x === '--wait') {
       if (값 === undefined || !/^\d+$/.test(값)) return `${x} 는 자연수로 준다`;
@@ -102,42 +129,67 @@ export function 깃발읽기(인자: readonly string[]): 깃발들 | string {
   const [자료, 곳, ...남은] = 남음;
   if (자료 === undefined || 곳 === undefined || 남은.length > 0) return '자료 폴더와 곳 열쇠를 준다';
   if (부름들.length === 0) return '--call 을 하나 이상 준다';
+  if (웨이브 === null) return '--wave 를 준다 — 끝 웨이브에 닿았나를 이 값으로 본다';
+  if (볼것.length > 볼것상한) return `--watch 는 ${볼것상한}개까지`;
   if (단계 < 1 || 단계 > 최대단계) return `--steps 는 1 부터 ${최대단계} 까지`;
   if (대기초 < 1 || 대기초 > 최대대기초) return `--wait 는 1 부터 ${최대대기초} 까지`;
-  if (단계 * 대기초 > 최대초) return `--steps × --wait 가 ${최대초}초를 넘는다 — 셸 한도 안에 끝나게 줄인다`;
-  return { 자료, 곳, 부름들, 단계, 대기초 };
+  return { 자료, 곳, 부름들, 웨이브, 볼것, 단계, 대기초 };
 }
 
-export type 열림 = { 열림: true; 곳판: 곳판 } | { 열림: false; 까닭: string };
+export type 열림 = { 열림: true; 끝웨이브: number } | { 열림: false; 까닭: string };
 
-/** 열림 조건 — 그 곳을 열림판수만큼 하고도 아직 못 깼을 때만. 아니면 까닭 */
+const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+const 모은것 = (r: 판기록): Record<string, unknown> => 객체(객체(r.값).정보모으기);
+
+/** 그 곳에서 웨이브 넘기기가 끝 웨이브까지 간 기록이 있나 */
+export const 끝까지간 = (기록들: readonly 판기록[], 곳: string): boolean => 기록들.some((r) => 모은것(r).곳 === 곳 && 모은것(r).끝까지 === true);
+
+/**
+ * 열림 조건 — 맵(STAGE)마다 끝 웨이브까지 한 번. 판 수는 안 본다(2026-11-29 사용자 — 열 판 못 깬 뒤에만 열어서는 뒤 웨이브 데이터를 게임 배우기에서 못 펼친다).
+ * 판이 져서 끝에 못 닿았으면 다시 연다. 이미 깼거나 · 끝 웨이브까지 넘겼거나 · 못 넘기는 이유를 적었으면 안 연다
+ */
 export function 열림조건(줄들: Parameters<typeof 곳셈>[0], 기록들: readonly 판기록[], 곳: string): 열림 {
-  const 셈 = 곳셈(줄들, 기록들).find((x) => x.열쇠 === 곳);
-  if (셈 === undefined) return { 열림: false, 까닭: `${곳} 는 깰 곳이 아니다 — 그 STAGE 줄에 data.결과 가 있어야 판 수를 센다` };
-  if (셈.깸 > 0) return { 열림: false, 까닭: `${곳} 는 이미 깼다(${셈.판}판 중 ${셈.깸}) — 웨이브를 넘기지 않고 플레이하며 읽는다` };
-  // 한 번이면 된다 — 지침이 call 을 막는 예외는 다음 맵으로 넘기기 전 한 번이다
-  if (셈.정보 === true) return { 열림: false, 까닭: `${곳} 는 이미 정보 모으기를 했거나 못 하는 이유를 적었다 — 다음 맵을 해 본다` };
-  if (셈.판 < 열림판수) return { 열림: false, 까닭: `${곳} 는 ${셈.판}판 해 봤다 — ${열림판수}판을 해 보고도 못 깬 곳에서만 연다. 먼저 플레이하며 나온 것을 읽는다` };
-  return { 열림: true, 곳판: 셈 };
+  const 줄 = 곳줄들(줄들).find((x) => x.key === 곳);
+  if (줄 === undefined) return { 열림: false, 까닭: `${곳} 는 갈 곳(STAGE) 줄이 아니다` };
+  const d = 객체(줄.learned!.data);
+  if (typeof d.정보못모음 === 'string' && d.정보못모음.trim() !== '') return { 열림: false, 까닭: `${곳} 는 웨이브를 못 넘기는 이유를 적었다(data.정보못모음)` };
+  const 끝 = 객체(d.끝웨이브).수;
+  if (typeof 끝 !== 'number' || !Number.isInteger(끝) || 끝 < 1) return { 열림: false, 까닭: `${곳} STAGE 줄에 data.끝웨이브 { 수, 출처 } 가 없다 — 어디까지 넘길지 알게 끝 웨이브 수를 먼저 적는다` };
+  if ((곳셈(줄들, 기록들).find((x) => x.열쇠 === 곳)?.깸 ?? 0) > 0) return { 열림: false, 까닭: `${곳} 는 이미 깼다 — 판에서 끝 웨이브까지 봤다` };
+  if (끝까지간(기록들, 곳)) return { 열림: false, 까닭: `${곳} 는 이미 끝 웨이브(${끝})까지 넘겼다 — 맵마다 한 번이다. 다음 맵을 넘긴다` };
+  return { 열림: true, 끝웨이브: 끝 };
 }
 
 /** 값 파일 · 기록에 붙는 치트 표시 */
 export const 치트표시 = (부름들: readonly 부름[]): { 치트: true; call: string[] } => ({ 치트: true, call: 부름들.map(부름글) });
 
-/** 0 모았다 · 1 call 이 거듭 안 먹혔다 · 2 열 수 없거나 붙을 수 없다 */
+const 읽기 = async (game: Game, x: 자리): Promise<number | null> => game.get(x.주소, x.칸).then(수로, () => null);
+
+/** 길어야 ms 까지만 기다린다 — 일이 끝났으면 참. 시계를 남기지 않는다 */
+async function 길어야(일: Promise<unknown>, ms: number): Promise<boolean> {
+  let 시계: NodeJS.Timeout | undefined;
+  const 됨 = await Promise.race([일.then(() => true), new Promise<boolean>((다음) => (시계 = setTimeout(() => 다음(false), Math.max(0, ms))))]);
+  clearTimeout(시계);
+  return 됨;
+}
+
+export interface 단계때 { 단계: number; 초: number; 웨이브: number | null; 값: Record<string, number | null> }
+
+/** 0 넘겼다 · 1 call 이 거듭 안 먹혔다 · 2 열 수 없거나 붙을 수 없다 */
 export async function 실행(인자: string[], 트리 = process.cwd(), env: NodeJS.ProcessEnv = process.env, 길?: Link): Promise<number> {
   const 깃발 = 깃발읽기(인자);
   if (typeof 깃발 === 'string') {
-    console.error(`[정보 모으기] ${깃발}\n쓰는 법: npx tsx scripts/authoring-game-info.ts <자료 폴더> <곳 열쇠> --call '<주소>|<컴포넌트.메서드>[|<인자1>,<인자2>]' [--call …] [--steps <1~${최대단계}>] [--wait <초 1~${최대대기초}>]`);
+    console.error(`[정보 모으기] ${깃발}\n쓰는 법: npx tsx scripts/authoring-game-info.ts <자료 폴더> <곳 열쇠> --wave '<주소>|<컴포넌트.칸>' --call '<주소>|<컴포넌트.메서드>[|<인자1>,<인자2>]' [--call …] [--watch '<이름>=<주소>|<컴포넌트.칸>' …] [--steps <1~${최대단계}>] [--wait <초 1~${최대대기초}>]`);
     return 2;
   }
-  const { 자료, 곳, 부름들, 단계, 대기초 } = 깃발;
+  const { 자료, 곳, 부름들, 웨이브, 볼것, 단계, 대기초 } = 깃발;
   const 지도 = 지금지도(자료);
   if (지도 === null) {
     console.error('[정보 모으기] 게임 지도를 못 읽었다 — 자료 폴더가 맞는지 본다');
     return 2;
   }
-  const 열림 = 열림조건(지도.줄들, 놀이시작뒤(자료, 판기록들(자료)), 곳);
+  // 놀이 시작 앞 기록도 본다 — 게임 배우기에서 끝까지 넘긴 맵을 다시 열지 않게
+  const 열림 = 열림조건(지도.줄들, 판기록들(자료), 곳);
   if (!열림.열림) {
     console.error(`[정보 모으기] 안 연다 — ${열림.까닭}`);
     return 2;
@@ -172,14 +224,20 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     return 2;
   }
   const 시작 = Date.now();
+  const 마감 = 시작 + 최대초 * 1000;
   const 표시 = 치트표시(부름들);
-  const 세기 = 세기시작(game, 세는간격ms, 시작, 지도글(자료), 자료, 표시);
+  const 세기 = 세기시작(game, 세는간격ms, 시작, 지도글(자료), 자료, { 진행만: true, call: 표시.call });
   await 세기.준비;
   let 이어실패 = 0;
   let 돈단계 = 0;
   // 먹힌 단계만 센다 — 함수 이름이 틀려 다 안 먹혔는데 정보 모으기를 한 것으로 치면 다음 맵이 열린다
   let 먹힌단계 = 0;
+  const 때: 단계때[] = [];
+  let 끝까지 = false;
+  let 멈춤: string | null = null;
+  const 한도글 = `${최대초}초 한도에 닿았다 — 같은 명령을 다시 부르면 이 판에서 이어 넘긴다`;
   for (let n = 1; n <= 단계 && 이어실패 < 이어실패한도; n += 1) {
+    if (Date.now() > 마감) { 멈춤 = 한도글; break; }
     let 먹힘 = 0;
     for (const 부 of 부름들) {
       try {
@@ -193,6 +251,21 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     if (먹힘 > 0) 먹힌단계 += 1;
     이어실패 = 먹힘 === 0 ? 이어실패 + 1 : 0;
     await 쉼(대기초 * 1000);
+    // 돌던 펼치기가 끝나고 한 번 더 센 뒤에 다음 단계로 간다 — 다음 단계의 치우기가 펼치는 중인 적을 없애지 않게
+    const 다셈 = await 길어야(세기.한바퀴(), 마감 - Date.now());
+    const 웨이브수 = await 읽기(game, 웨이브);
+    const 값: Record<string, number | null> = {};
+    for (const x of 볼것) 값[x.이름] = await 읽기(game, x);
+    때.push({ 단계: n, 초: Math.round((Date.now() - 시작) / 1000), 웨이브: 웨이브수, 값 });
+    console.log(`[정보 모으기] ${n}단계 · 웨이브 ${웨이브수 ?? '못 읽음'}/${열림.끝웨이브}${볼것.map((x) => ` · ${x.이름} ${값[x.이름] ?? '못 읽음'}`).join('')}`);
+    if ((세기.지금()?.장면바뀜.length ?? 0) > 0) { 멈춤 = '장면이 바뀌었다(판이 끝났다) — 그 맵에 다시 들어가 같은 명령을 부르면 진 웨이브까지 넘겨 이어 간다'; break; }
+    if (웨이브수 !== null && 웨이브수 >= 열림.끝웨이브) {
+      // 끝 웨이브는 한 번 더 기다린다 — 늦게 나오는 보스까지 펼친다. 한도에 끊겨 다 못 펼쳤으면 끝까지를 안 단다(다시 열려 이어 간다)
+      await 쉼(대기초 * 1000);
+      끝까지 = 다셈 && (await 길어야(세기.한바퀴(), 마감 - Date.now()));
+      if (!끝까지) 멈춤 = 한도글;
+      break;
+    }
   }
   const 셈 = await 세기.끝난다();
   if (셈.못함 !== null) 못한것.push(셈.못함);
@@ -204,14 +277,15 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     if (표시못씀 !== null) 못한것.push(`치트 표시 파일 쓰기: ${표시못씀}`);
   }
   const r: 조작결과 & { 치트: true; call: string[]; 곳: string } = {
-    값: { 정보모으기: { 곳, 단계: 먹힌단계, 돈단계 } }, 걸린ms: Date.now() - 시작, 로그: [], 게임오류: [], 알림: [], 못한것, 배율: 풀림.배율, 배율바꿈: false, 통신오류: null, 입력못놓음: false,
+    값: { 정보모으기: { 곳, 단계: 먹힌단계, 돈단계, 끝웨이브: 열림.끝웨이브, 때, ...(끝까지 ? { 끝까지: true } : {}), ...(멈춤 === null ? {} : { 멈춤 }) } }, 걸린ms: Date.now() - 시작, 로그: [], 게임오류: [], 알림: [], 못한것, 배율: 풀림.배율, 배율바꿈: false, 통신오류: null, 입력못놓음: false,
     도중화면: [], 도중간격ms: 0, 알림말: 풀림.알림말, 멈춘채: false, ...(셈.나온 === null ? {} : { 나온것: 셈.나온 }), ...표시, 곳,
   };
   const 기록 = 기록남기기(자료, '정보모으기', 인자, r, 비밀들);
   const 새 = 셈.나온?.펼침.filter((x) => x.글 !== undefined).length ?? 0;
   console.log(비밀가리기([
-    `[정보 모으기] ${곳} ${돈단계}단계 · ${((Date.now() - 시작) / 1000).toFixed(0)}초 · 치트(웨이브 넘기기) — 값 파일 ${새}종류${기록 === null ? '' : ` · 기록 ${기록}.json`}`,
-    '이 값은 call 로 웨이브를 넘겨 본 것이다 — 값 파일에 치트 표시가 붙었고 승패 근거로 쓰지 않는다. 이 판에서 이어 부르는 조작 도우미 기록도 치트로 적히고 판 수에 안 센다(장면을 떠나면 풀린다)',
+    `[정보 모으기] ${곳} ${돈단계}단계 · ${((Date.now() - 시작) / 1000).toFixed(0)}초 · 웨이브 넘기기 — 값 파일 ${새}종류${기록 === null ? '' : ` · 기록 ${기록}.json`}`,
+    끝까지 ? `끝 웨이브(${열림.끝웨이브})까지 넘겼다 — 이 맵은 끝났다. 다음 맵을 넘긴다` : `아직 끝 웨이브(${열림.끝웨이브})에 못 닿았다 — ${멈춤 ?? '--steps 를 늘려 다시 부른다'}${때.some((x) => x.웨이브 === 열림.끝웨이브 - 1) && 멈춤 === null ? ` · 웨이브가 ${열림.끝웨이브 - 1} 에서 멈췄으면 --wave 칸이 0 부터 센다 — 끝 웨이브에서 ${열림.끝웨이브} 가 되는 칸을 고른다` : ''}`,
+    '값 파일에는 진행만 표시가 붙었다 — 데이터 참조 칸과 그 아래 칸(정적 데이터)은 대봄 · PRD 근거가 되고, 이 판은 승패 · 판 수 근거가 아니다. 이 판에서 이어 부르는 조작 도우미 기록도 치트로 적히고 판 수에 안 센다(장면을 떠나면 풀린다)',
     ...(셈.나온 === null ? [] : 나온것줄(셈.나온, null, 기록 === null ? null : `${기록}-새것.txt`)),
     ...(못한것.length === 0 ? [] : [`못 한 것: ${못한것.slice(0, 8).join(' · ')}`]),
   ].join('\n'), 비밀들));

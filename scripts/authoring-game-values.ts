@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import type { 지도줄 } from './authoring-game-find.js';
 import { 게임자리 } from './authoring-game.js';
 import { 지도에있나 } from './authoring-game-play-spawns.js';
+import { 정적칸 } from './authoring-learn-check.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
 /** 막는 글에 이름을 적는 종류 수 — 나머지는 「외 N개」 */
@@ -30,8 +31,10 @@ export function 값파일들(자료: string): 값파일읽음[] {
   }
   return 이름들.flatMap((이름) => {
     try {
-      const x = JSON.parse(안전히읽기(join(자료, 게임자리.값파일), 이름, 값파일상한) ?? 'null') as { 종류?: unknown; 장면?: unknown; 치트?: unknown; 칸없음?: unknown } | null;
-      return typeof x?.종류 === 'string' && x.종류 !== '' ? [{ 종류: x.종류, 장면: typeof x.장면 === 'string' ? x.장면 : null, 치트: x.치트 === true, 값칸없음: x.칸없음 === true }] : [];
+      const x = JSON.parse(안전히읽기(join(자료, 게임자리.값파일), 이름, 값파일상한) ?? 'null') as { 종류?: unknown; 장면?: unknown; 치트?: unknown; 진행만?: unknown; 칸?: unknown; 칸없음?: unknown } | null;
+      // 웨이브 넘기기로 본 파일에 정적 데이터 칸이 없으면 근거가 될 값이 없다 — 치트 값처럼 줄에 치트 표시를 바란다
+      const 근거없음 = x?.진행만 === true && Object.keys(정적칸(typeof x.칸 === 'object' && x.칸 !== null ? (x.칸 as Record<string, unknown>) : {})).length === 0;
+      return typeof x?.종류 === 'string' && x.종류 !== '' ? [{ 종류: x.종류, 장면: typeof x.장면 === 'string' ? x.장면 : null, 치트: x.치트 === true || 근거없음, 값칸없음: x.칸없음 === true }] : [];
     } catch {
       return [];
     }

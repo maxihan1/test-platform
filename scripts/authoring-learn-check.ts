@@ -137,8 +137,19 @@ export function 판기록들(자료: string): 판기록[] {
   });
 }
 
+/** 엔진이 데이터 참조를 글로 보여 주는 형태 — 「Knight_Level1 (Game.Config.UnitData)」. 1 은 인스턴스, 2 는 타입 짧은 이름 */
+export const 참조글 = /^(.+?) \((?:[\w`]+\.)*(\w+)\)$/;
+
+/** 웨이브 넘기기로 본 값 파일에서 근거가 되는 칸 — 데이터 참조 칸 가운데 아래 칸까지 읽은 것과 그 아래 칸. 진행을 넘겨도 데이터 값은 그대로다 */
+export function 정적칸(칸: Record<string, unknown>): Record<string, unknown> {
+  const 열쇠들 = Object.keys(칸);
+  const 머리들 = 열쇠들.filter((k) => typeof 칸[k] === 'string' && 참조글.test(칸[k]) && 열쇠들.some((j) => j.startsWith(`${k}.`)));
+  return Object.fromEntries(Object.entries(칸).filter(([k]) => 머리들.some((p) => k === p || k.startsWith(`${p}.`))));
+}
+
 /**
- * 오브젝트를 펼쳐 남긴 값 파일(`game-props/<종류>.json` — authoring-game-props · 판 도중 펼치기)을 판 기록 꼴로 — 칸이 없는 파일 · 치트로 본 파일(정보 모으기)은 뺀다.
+ * 오브젝트를 펼쳐 남긴 값 파일(`game-props/<종류>.json` — authoring-game-props · 판 도중 펼치기)을 판 기록 꼴로 — 칸이 없는 파일 · 값을 바꾼 치트로 본 파일은 뺀다.
+ * 웨이브 넘기기로 본 파일(진행만)은 정적 데이터 칸만 남긴다 — 살아 있는 칸(체력 · 자리)은 넘기기 · 치우기가 흔든다.
  * CLI 로 읽은 식물 · 악마 수치가 판 기록에 안 남아 확인으로 못 올라갔다(2026-11-29 사용자 「cli 에서 트래킹했는데 왜 케이스로 안 만드는 거야」)
  */
 export function 값파일기록들(자료: string): 판기록[] {
@@ -152,7 +163,7 @@ export function 값파일기록들(자료: string): 판기록[] {
   return 이름들.flatMap((x) => {
     try {
       const 몸 = 객체(JSON.parse(readFileSync(join(폴더, x), 'utf8')));
-      const 칸 = 객체(몸.칸);
+      const 칸 = 몸.진행만 === true ? 정적칸(객체(몸.칸)) : 객체(몸.칸);
       return 글인가(몸.종류) && Object.keys(칸).length > 0 && 몸.치트 !== true ? [{ 이름: `값파일 ${x}`, 값파일: { 종류: 몸.종류, 칸 } }] : [];
     } catch {
       return [];

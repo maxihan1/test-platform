@@ -164,7 +164,7 @@ function 비밀가리개(): (글: string) => string {
  * 펼치고 값 파일 `game-props/<종류>.json` 로 남긴다 — 판 도중 자동 펼치기와 손으로 부른 펼치기가 같이 쓴다. 파일을 못 써도 펼친 글은 돌려준다.
  * 파일은 다 읽은 뒤에만 쓴다 — 그침이 나면 던져서 아무것도 안 쓴다
  */
-export async function 펼쳐남기기(game: Game, 주소: string, 이름: string, 값파일정보: { 종류: string; 장면: string | null; 자료?: string; 덧?: { 치트: true; call: string[] }; 그침인가?: (e: unknown) => boolean }): Promise<string[]> {
+export async function 펼쳐남기기(game: Game, 주소: string, 이름: string, 값파일정보: { 종류: string; 장면: string | null; 자료?: string; 덧?: { 진행만: true; call: string[] }; 그침인가?: (e: unknown) => boolean }): Promise<string[]> {
   const { 자료 } = 값파일정보;
   const r = await 펼쳐읽기(game, 주소, 이름, 종류표읽기(자료), 값파일정보.그침인가);
   if (자료 === undefined) return r.글;
