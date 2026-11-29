@@ -186,12 +186,12 @@ describe('실행', () => {
   }, 20_000);
 
   describe('판이 끝났으면 멈추고 3 — 16120 은 세계수 -4 · 맵 밖(웨이브 못 읽음)에서 일곱 번을 더 넘겼다', () => {
-    const 판 = (웨이브: () => number | null, 체력: () => number | null, 명령: Command[]) =>
+    const 판 = (웨이브: () => number | null, 체력: () => number | null, 명령: Command[], 장면: () => string = () => 'S') =>
       가짜(명령, (c) => {
         if (c.cmd === 'get' && c.prop === 'M.CurWave') return { ok: true, value: 웨이브() };
         if (c.cmd === 'get') return { ok: true, value: 체력() };
         if (c.cmd === 'find-all') return { ok: true, found: [{ path: '/Stage' }] };
-        if (c.cmd === 'scenes') return { ok: true, active: 'S', loaded: [], loads: 0, unloads: 0 };
+        if (c.cmd === 'scenes') return { ok: true, active: 장면(), loaded: [], loads: 0, unloads: 0 };
         if (c.cmd === 'timescale-get') return { ok: true, timeScale: 1 };
         return { ok: true };
       });
@@ -199,38 +199,47 @@ describe('실행', () => {
     const 보낸수 = (명령: Command[]) => (명령 as unknown as Record<string, unknown>[]).filter((c) => c.cmd === 'call').length;
 
     it.each([
-      ['웨이브를 못 읽으면(맵 밖)', (): number | null => null, (): number | null => 50],
-      ['지킬 값이 0 이하이면(이미 짐)', (): number | null => 0, (): number | null => -4],
-    ])('시작할 때 %s call 을 안 보낸다', async (_, 웨이브, 체력) => {
+      ['웨이브를 못 읽으면(맵 밖이거나 --wave 자리가 틀림) 2', (): number | null => null, (): number | null => 50, 2, '--wave 자리'],
+      ['지킬 값이 0 이하이면(이미 짐) 3', (): number | null => 0, (): number | null => -4, 3, '판이 끝났다'],
+    ])('시작할 때 %s 이고 call 을 안 보낸다', async (_, 웨이브, 체력, 코드, 글) => {
       const { 자료, 트리 } = 자료만들기(0);
       const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
       const 명령: Command[] = [];
-      expect(await 실행(인자(자료), 트리, {}, 판(웨이브, 체력, 명령))).toBe(3);
+      expect(await 실행(인자(자료), 트리, {}, 판(웨이브, 체력, 명령))).toBe(코드);
       expect(보낸수(명령)).toBe(0);
-      expect(String(오류.mock.calls.at(-1)?.[0])).toContain('판이 끝났다');
+      expect(String(오류.mock.calls.at(-1)?.[0])).toContain(글);
     });
 
-    it('도중에 지킬 값이 0 이하가 되거나 웨이브를 못 읽게 되면 그 단계에서 멈추고 끝까지를 안 단다', async () => {
-      for (const 끝 of ['체력', '맵 밖'] as const) {
+    it('도중에 지킬 값이 0 이하 · 웨이브를 두 번 연달아 못 읽음 · 장면이 바뀜이면 그 단계에서 3 으로 그치고 끝까지를 안 단다. 한 번 못 읽은 것으로는 안 그친다', async () => {
+      const 경우 = [
+        { 끝: '체력', 보냄: 3, 코드: 3, 글: '3웨이브까지 넘겨' },
+        { 끝: '맵 밖', 보냄: 3, 코드: 3, 글: '1웨이브까지 넘겨' },
+        { 끝: '장면', 보냄: 2, 코드: 3, 글: '장면이 바뀌었다' },
+        { 끝: '한 번', 보냄: 3, 코드: 0, 글: null },
+      ] as const;
+      for (const x of 경우) {
         const { 자료, 트리 } = 자료만들기(0);
         vi.spyOn(console, 'log').mockImplementation(() => {});
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const 명령: Command[] = [];
         let w = 0;
-        const 길 = 판(() => (끝 === '맵 밖' && w >= 2 ? null : w), () => (끝 === '체력' && w >= 2 ? -2 : 50), 명령);
+        const 웨이브 = (): number | null => ((x.끝 === '맵 밖' && w >= 2) || (x.끝 === '한 번' && w === 2) ? null : w);
+        const 길 = 판(웨이브, () => (x.끝 === '체력' && w >= 3 ? -2 : 50), 명령, () => (x.끝 === '장면' && w >= 2 ? 'Menu' : 'S'));
         const 원래 = 길 as unknown as (c: Command) => Promise<unknown>;
         const 넘김 = (async (c: Command) => {
           if ((c as unknown as Record<string, unknown>).cmd === 'call') w += 1;
           return 원래(c);
         }) as unknown as Link;
-        expect(await 실행(인자(자료), 트리, {}, 넘김)).toBe(3);
-        expect(보낸수(명령)).toBe(2);
-        const 기록 = JSON.parse(readFileSync(join(자료, 'game-play', readdirSync(join(자료, 'game-play')).find((x) => x.endsWith('-정보모으기.json'))!), 'utf8')) as { 값: { 정보모으기: { 끝까지?: true; 멈춤?: string } } };
-        expect(기록.값.정보모으기.끝까지).toBeUndefined();
-        expect(기록.값.정보모으기.멈춤).toContain('판이 끝났다');
-        expect(기록.값.정보모으기.멈춤).toContain(끝 === '체력' ? '2웨이브까지 넘겨' : '1웨이브까지 넘겨');
+        expect(await 실행(인자(자료), 트리, {}, 넘김), x.끝).toBe(x.코드);
+        expect(보낸수(명령), x.끝).toBe(x.보냄);
+        const 기록 = JSON.parse(readFileSync(join(자료, 'game-play', readdirSync(join(자료, 'game-play')).find((y) => y.endsWith('-정보모으기.json'))!), 'utf8')) as { 값: { 정보모으기: { 끝까지?: true; 멈춤?: string } } };
+        if (x.글 === null) expect(기록.값.정보모으기.끝까지).toBe(true);
+        else {
+          expect(기록.값.정보모으기.끝까지, x.끝).toBeUndefined();
+          expect(기록.값.정보모으기.멈춤, x.끝).toContain(x.글);
+        }
       }
-    }, 30_000);
+    }, 60_000);
   });
 
   it('넘기기 전에 시간을 멈춘 채 풀에 꺼진 종류를 펼치고, 풀어서 넘긴다', async () => {

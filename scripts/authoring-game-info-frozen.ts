@@ -42,7 +42,9 @@ export async function 멈춘채읽기(game: Game, o: { 자료: string; 주소들
   if (할것.size === 0) return { 펼침: [], 못한것, 알림말: [] };
 
   const 장면 = await game.scenes().then((s) => (typeof s.active === 'string' ? s.active : null), () => null);
-  const 멈춤 = await 멈추기(game, o.자료, null, false, o.해본다);
+  // 이미 멈춰 있으면 그대로 읽는다 — 그 멈춤은 남은 표시대로 다음 풀기가 맡는다
+  const 앞배율 = await o.해본다('시간 배율 읽기', () => game.timeScale());
+  const 멈춤 = 앞배율 === 0 ? { 알림말: [] } : await 멈추기(game, o.자료, null, false, o.해본다);
   const 꺼진게임 = 꺼진것도(game);
   const 펼침: string[] = [];
   const 남은 = [...할것].slice(0, 펼칠상한);

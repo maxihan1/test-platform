@@ -22,7 +22,7 @@ export interface 깃발들 {
   부름들: 부름[];
   /** 지금 웨이브 수를 읽는 자리 — 끝 웨이브에 닿았나를 본다 */
   웨이브: 자리;
-  /** 단계마다 같이 읽어 남길 값(지킬 것 체력 같은 것) */
+  /** 단계마다 같이 읽어 남길 값 — 0 이하가 되면 진 판으로 보고 그친다. 지킬 것 체력처럼 0 이면 지는 값만 준다 */
   볼것: (자리 & { 이름: string })[];
   단계: number;
   대기초: number;
@@ -87,7 +87,7 @@ export function 깃발읽기(인자: readonly string[]): 깃발들 | string {
       const 가름 = 값?.indexOf('=') ?? -1;
       const 이름 = 값?.slice(0, Math.max(가름, 0)).trim() ?? '';
       const 자리 = 값 === undefined || 이름 === '' || 볼것.some((v) => v.이름 === 이름) ? null : 자리읽기(값.slice(가름 + 1));
-      if (자리 === null) return "--watch 는 '<이름>=<주소>|<컴포넌트.칸>' 로 준다(이름은 겹치지 않게) — 예: '지킬것=/Base|BaseHP.HP.Value'";
+      if (자리 === null) return "--watch 는 '<이름>=<주소>|<컴포넌트.칸>' 로 준다(이름은 겹치지 않게 · 0 이하면 진 판으로 보고 그치니 0 이면 지는 값만) — 예: '지킬것=/Base|BaseHP.HP.Value'";
       볼것.push({ 이름, ...자리 });
       i += 1;
     } else if (x === '--steps' || x === '--wait') {

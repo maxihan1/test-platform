@@ -71,9 +71,12 @@ async function 길어야(일: Promise<unknown>, ms: number): Promise<boolean> {
 
 export interface 단계때 { 단계: number; 초: number; 웨이브: number | null; 값: Record<string, number | null> }
 
-/** 판이 끝났나 — 웨이브를 못 읽으면 맵 밖이고, 지킬 값(--watch)이 0 이하면 이미 졌다. 16120 은 세계수 -4 · 맵 밖에서 일곱 번을 더 넘겼다(2026-11-30 감시 세션) */
-export function 판끝까닭(웨이브수: number | null, 값: Readonly<Record<string, number | null>>): string | null {
-  if (웨이브수 === null) return '웨이브를 못 읽음 — 맵 밖이거나 --wave 자리가 틀렸다';
+/** 웨이브를 이만큼 연달아 못 읽으면 맵 밖으로 본다 — 한 번 못 읽은 것(통신 흔들림 · 넘기는 순간)으로 판을 버리지 않게 */
+const 맵밖연속 = 2;
+
+/** 판이 끝났나 — 웨이브를 연달아 못 읽으면 맵 밖이고, 지킬 값(--watch)이 0 이하면 이미 졌다. 16120 은 세계수 -4 · 맵 밖에서 일곱 번을 더 넘겼다(2026-11-30 감시 세션) */
+export function 판끝까닭(못읽음연속: number, 값: Readonly<Record<string, number | null>>): string | null {
+  if (못읽음연속 >= 맵밖연속) return `웨이브를 ${못읽음연속}번 연달아 못 읽음 — 맵 밖`;
   const 진 = Object.entries(값).find(([, v]) => v !== null && v <= 0);
   return 진 === undefined ? null : `${진[0]} ${진[1]}`;
 }
@@ -128,24 +131,29 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   };
   // 판 밖이거나 이미 진 판에 넘기기를 부르지 않는다
   const 처음 = await 지금값();
-  const 처음끝 = 판끝까닭(처음.웨이브수, 처음.값);
+  // 시작할 때 못 읽으면 맵 밖인지 --wave 자리가 틀렸는지 모른다 — 「다시 들어가라」(3)로 헛돌지 않게 2 로 알린다
+  if (처음.웨이브수 === null) {
+    console.error('[정보 모으기] 웨이브 수를 못 읽었다 — 맵 밖이면 맵에 들어가 판이 시작된 뒤 부르고, 맵 안이면 --wave 자리(숫자 칸)를 고친다');
+    return 2;
+  }
+  const 처음끝 = 판끝까닭(0, 처음.값);
   if (처음끝 !== null) {
     console.error(`[정보 모으기] 판이 끝났다(${처음끝}) — 맵에 다시 들어가 판이 시작된 뒤 같은 명령을 부른다`);
     return 3;
   }
-  const 마감 = Date.now() + 최대초 * 1000;
+  const 시작 = Date.now();
+  const 마감 = 시작 + 최대초 * 1000;
   const 표시 = 치트표시(부름들);
   // 시간을 멈춘 채 출현기와 풀에 꺼진 채 있는 종류부터 펼친다 — 풀에 없어 출현해야 생기는 종류만 아래에서 시간을 풀어 넘기며 펼친다
   const 멈춘채 = await 멈춘채읽기(game, { 자료, 주소들: [웨이브.주소, ...부름들.map((x) => x.주소)], 덧: { 진행만: true, call: 표시.call }, 마감, 해본다 });
   못한것.push(...멈춘채.못한것);
-  if (멈춘채.펼침.length > 0) console.log(`[정보 모으기] 멈춘 채 펼침 ${멈춘채.펼침.length}종류(출현기 · 풀에 꺼진 채 있던 것): ${멈춘채.펼침.join(' · ')}`);
+  if (멈춘채.펼침.length > 0) console.log(`[정보 모으기] 넘기기 전 펼침 ${멈춘채.펼침.length}종류(출현기 · 풀에 꺼진 채 있던 것): ${멈춘채.펼침.join(' · ')}`);
   // 멈춰 둔 게임이면 푼다 — 멈춘 채 웨이브를 넘겨 봐야 아무것도 안 나온다
   const 풀림 = await 풀기(game, 자료, await 해본다('시간 배율 읽기', () => game.timeScale()), 해본다);
   if (풀림.멈춘채) {
     console.error(`[정보 모으기] ${풀림.알림말.join(' · ')}`);
     return 2;
   }
-  const 시작 = Date.now();
   const 세기 = 세기시작(game, 세는간격ms, 시작, 지도글(자료), 자료, { 진행만: true, call: 표시.call });
   await 세기.준비;
   let 이어실패 = 0;
@@ -156,7 +164,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   let 끝까지 = false;
   let 멈춤: string | null = null;
   let 판끝 = false;
-  let 본웨이브 = 처음.웨이브수 ?? 0;
+  let 본웨이브 = 처음.웨이브수;
+  let 못읽음연속 = 0;
   const 한도글 = `${최대초}초 한도에 닿았다 — 같은 명령을 다시 부르면 이 판에서 이어 넘긴다`;
   for (let n = 1; n <= 단계 && 이어실패 < 이어실패한도; n += 1) {
     if (Date.now() > 마감) { 멈춤 = 한도글; break; }
@@ -179,13 +188,14 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     때.push({ 단계: n, 초: Math.round((Date.now() - 시작) / 1000), 웨이브: 웨이브수, 값 });
     console.log(`[정보 모으기] ${n}단계 · 웨이브 ${웨이브수 ?? '못 읽음'}/${열림.끝웨이브}${볼것.map((x) => ` · ${x.이름} ${값[x.이름] ?? '못 읽음'}`).join('')}`);
     if (웨이브수 !== null) 본웨이브 = Math.max(본웨이브, 웨이브수);
-    const 끝까닭 = 판끝까닭(웨이브수, 값);
+    못읽음연속 = 웨이브수 === null ? 못읽음연속 + 1 : 0;
+    const 끝까닭 = 판끝까닭(못읽음연속, 값);
     if (끝까닭 !== null) {
       // 이 판은 끝까지 간 근거가 아니다 — 끝까지를 안 달고 다시 열리게 둔다
       [멈춤, 판끝] = [`판이 끝났다(${끝까닭}) — 맵에 다시 들어가 ${본웨이브}웨이브까지 넘겨 같은 명령으로 이어 간다`, true];
       break;
     }
-    if ((세기.지금()?.장면바뀜.length ?? 0) > 0) { 멈춤 = '장면이 바뀌었다(판이 끝났다) — 그 맵에 다시 들어가 같은 명령을 부르면 진 웨이브까지 넘겨 이어 간다'; break; }
+    if ((세기.지금()?.장면바뀜.length ?? 0) > 0) { [멈춤, 판끝] = ['장면이 바뀌었다(판이 끝났다) — 그 맵에 다시 들어가 같은 명령을 부르면 진 웨이브까지 넘겨 이어 간다', true]; break; }
     if (웨이브수 !== null && 웨이브수 >= 열림.끝웨이브) {
       // 끝 웨이브는 한 번 더 기다린다 — 늦게 나오는 보스까지 펼친다. 한도에 끊겨 다 못 펼쳤으면 끝까지를 안 단다(다시 열려 이어 간다)
       await 쉼(대기초 * 1000);
