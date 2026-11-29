@@ -105,7 +105,7 @@ export function 리포트검사(v: unknown, 접두사?: string): { 리포트: �
     번호.add(it.id);
     if (typeof it.stage !== 'string' || !곳.has(it.stage)) return 틀림(`${it.id} 의 stage 가 stages 에 없다`);
     if (!글인가(it.name, 200) || !글인가(it.value, 100) || !없거나글(it.sub, 200)) return 틀림(`${it.id} 의 name(1~200자) · value(1~100자) · sub(~200자)`);
-    if (!정수인가(it.plays, 1)) return 틀림(`${it.id} 의 plays 는 1 이상 정수다(그 값을 낸 판 수)`);
+    if (!정수인가(it.plays, 1)) return 틀림(`${it.id} 의 plays 는 1 이상 정수다(그 값을 낸 플레이 횟수)`);
     if (!글인가(it.ai, 상한.해석)) return 틀림(`${it.id} 의 ai 는 1~${상한.해석}자다`);
     for (const k of ['where', 'unit', 'span', 'agg'] as const) if (!글인가(it[k], 300)) return 틀림(`${it.id} 의 ${k} 는 1~300자다`);
     if (it.bars !== undefined) {
