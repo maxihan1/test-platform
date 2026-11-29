@@ -35,6 +35,12 @@ describe('필드빠짐', () => {
     expect(필드빠짐(대봄줄, [영웅])).toEqual([]);
   });
 
+  it('장면별 값 파일(<종류>@<장면>)은 그 장면 이름을 적은 줄만 덮는다 — 다른 맵 줄의 같은 칸으로 안 덮인다', () => {
+    const 맵 = (장면: string, 마리: number): 판기록 => ({ 이름: `값파일 MonsterSpawner@${장면}.json`, 값파일: { 종류: `MonsterSpawner@${장면}`, 칸: { 'MonsterSpawner.WaveDatas[0].MonsterSpawnData[0].SpawnCount': 마리 } } });
+    const 줄들 = 지도읽기(지도글([['DATA', 'wave:둘째', { text: 'MonsterSpawner@Stage2 웨이브', belief: 'SEEN', data: { 'MonsterSpawner.WaveDatas[0].MonsterSpawnData[0].SpawnCount': 15 } }]])).줄들;
+    expect(필드빠짐(줄들, [맵('Stage2', 15), 맵('Stage3', 20)])).toEqual(['MonsterSpawner@Stage3.MonsterSpawner.WaveDatas[0].MonsterSpawnData[0].SpawnCount']);
+  });
+
   it('값 없는 대봄 { 값파일, 칸 } 은 덮은 것으로 안 치고, 다른 종류 줄의 통째 안옮김은 이 종류를 빼지 않는다', () => {
     const 맨위 = 지도읽기(지도글([['DATA', 'hero:Hero', { text: 'Hero 수치', belief: 'SEEN', data: { 'Stats.Speed': 5, 'Stats.Ui': 0.5, 대봄: { 값파일: 'Hero', 칸: 'Stats.Range' } } }]])).줄들;
     expect(필드빠짐(맨위, [영웅])).toEqual(['Hero.Stats.Range']);

@@ -22,6 +22,7 @@ describe('멈춘채읽기', () => {
     const 자료 = mkdtempSync(join(tmpdir(), 'game-info-frozen-'));
     폴더들.push(자료);
     let 배율 = 1;
+    let 장면 = 'S';
     const 읽은때: { 대상: string; 배율: number; inactive: unknown }[] = [];
     const 길 = (async (c: Command) => {
       const x = c as unknown as Record<string, unknown>;
@@ -30,7 +31,7 @@ describe('멈춘채읽기', () => {
         배율 = x.scale as number;
         return { ok: true };
       }
-      if (x.cmd === 'scenes') return { ok: true, active: 'S', loaded: [], loads: 0, unloads: 0 };
+      if (x.cmd === 'scenes') return { ok: true, active: 장면, loaded: [], loads: 0, unloads: 0 };
       if (x.cmd === 'find') return x.target === '/M' ? { ok: true, found: true, path: '/M', id: '1' } : { ok: true, found: false };
       if (x.cmd === 'find-all') {
         const 켜짐 = [{ path: '/Stage' }, { path: '/M', id: '1' }, { path: '/Pool', id: '2' }, { path: '/Canvas', id: '3' }];
@@ -48,7 +49,7 @@ describe('멈춘채읽기', () => {
 
     const r = await 멈춘채읽기(game, { 자료, 주소들: ['/M', '/없음'], 덧, 마감: Date.now() + 60_000, 해본다 });
 
-    expect(r.펼침.sort()).toEqual(['Boss', 'Imp', 'M']);
+    expect(r.펼침.sort()).toEqual(['Boss', 'Imp', 'M@S']);
     expect(읽은때.map((x) => x.대상).sort()).toEqual(['//*[@id=11]', '//*[@id=1]', '//*[@id=9]']);
     expect(읽은때.every((x) => x.배율 === 0 && x.inactive === true)).toBe(true);
     expect(existsSync(join(자료, 'game-props', 'Bone.json'))).toBe(false);
@@ -62,5 +63,10 @@ describe('멈춘채읽기', () => {
     expect((await 멈춘채읽기(game, { 자료, 주소들: ['/M'], 덧, 마감: Date.now() + 60_000, 해본다 })).펼침).toEqual([]);
     expect(읽은때).toEqual([]);
     expect(배율).toBe(1);
+
+    장면 = 'S2';
+    expect((await 멈춘채읽기(game, { 자료, 주소들: ['/M'], 덧, 마감: Date.now() + 60_000, 해본다 })).펼침).toEqual(['M@S2']);
+    expect(읽은때.map((x) => x.대상)).toEqual(['//*[@id=1]']);
+    expect(existsSync(join(자료, 'game-props', 'M@S.json')) && existsSync(join(자료, 'game-props', 'M@S2.json'))).toBe(true);
   });
 });

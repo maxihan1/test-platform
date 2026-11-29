@@ -1,7 +1,7 @@
 // 판 도중 처음 나온 종류를 펼쳐 값 파일로 남기는 한 걸음 — authoring-game-play-spawns 가 300줄을 넘어 떼어 냈다 (도메인/게임 §3.10 「조작 도우미」 「새로 나온 것」)
 import type { Found, Game } from 'control-cli';
 
-import { 값파일있나, 넘겨본값다시읽을까 } from './authoring-game-bundles.js';
+import { 값파일있나, 값파일종류, 넘겨본값다시읽을까 } from './authoring-game-bundles.js';
 import { 펼쳐남기기 } from './authoring-game-props.js';
 import type { 나온것 } from './authoring-game-play-spawns.js';
 import { 이름만 } from './authoring-game-watch-report.js';
@@ -19,7 +19,9 @@ export const 펼칠상한 = 40;
  */
 export async function 새종류펼치기(o: { 나온: 나온것; 종류: string; 찾음: Found; 초: number; 펼칠까: boolean; 게임: Game; 장면: string | null; 자료?: string; 덧?: { 진행만: true; call: string[] }; 그침인가: (e: unknown) => boolean }): Promise<void> {
   const { 나온, 종류, 찾음, 초 } = o;
-  if (o.자료 !== undefined && 값파일있나(o.자료, 종류) && !넘겨본값다시읽을까(o.자료, 종류, o.덧 !== undefined)) {
+  // 세는 것은 종류로, 값 파일은 장면에 놓인 것이면 장면마다(authoring-game-bundles 값파일종류)
+  const 파일종류 = 값파일종류(찾음.path, o.장면);
+  if (o.자료 !== undefined && 값파일있나(o.자료, 파일종류) && !넘겨본값다시읽을까(o.자료, 파일종류, o.덧 !== undefined)) {
     (나온.이미펼침 ??= []).push(종류);
     return;
   }
@@ -29,7 +31,7 @@ export async function 새종류펼치기(o: { 나온: 나온것; 종류: string;
   }
   const 주소 = 찾음.id === undefined ? 찾음.path : `//*[@id=${찾음.id}]`;
   try {
-    const 글 = await 펼쳐남기기(o.게임, 주소, 이름만(찾음.path), { 종류, 장면: o.장면, ...(o.자료 === undefined ? {} : { 자료: o.자료 }), ...(o.덧 === undefined ? {} : { 덧: o.덧 }), 그침인가: o.그침인가 });
+    const 글 = await 펼쳐남기기(o.게임, 주소, 이름만(찾음.path), { 종류: 파일종류, 장면: o.장면, ...(o.자료 === undefined ? {} : { 자료: o.자료 }), ...(o.덧 === undefined ? {} : { 덧: o.덧 }), 그침인가: o.그침인가 });
     나온.펼침.push({ 종류, 초, 주소, 글 });
   } catch (e) {
     if (o.그침인가(e)) {

@@ -28,6 +28,9 @@ export const 읽기상한 = 500;
 /** 같은 종류로 묶는 이름 — `(Clone)` · ` (1)` · `[n]` 꼬리를 뗀다. 값 파일 이름도 이것이다 */
 export const 종류 = (경로: string): string => 이름만(경로).replace(/\(Clone\)/g, '').replace(/\s*\(\d+\)$/, '').trim();
 
+/** 값 파일 종류 — 장면에 놓인 오브젝트(이름에 `(Clone)` 이 없다)는 맵마다 데이터가 달라(출현기의 웨이브) `<종류>@<장면>` 으로 나눈다. 게임이 만든 복제(적 · 보스)는 종류 하나다 */
+export const 값파일종류 = (경로: string, 장면: string | null): string => (장면 === null || /\(Clone\)/.test(이름만(경로)) ? 종류(경로) : `${종류(경로)}@${장면}`);
+
 const 짧은 = (타입: string): string => 타입.split('.').pop()!;
 const 목록타입 = /^(?:vector|Array|List|HashSet|Queue|Stack)\b|\[\]$/;
 /** `[i]` 로 원소를 읽는 목록 — 집합 · 큐 · 스택은 차례 번호가 없어 이름만 */
@@ -196,7 +199,7 @@ export interface 값파일 {
 
 /** 종류 이름 → 파일 이름 — 경로 글자는 `_` 로. 글자를 바꾸거나 잘랐으면 원래 종류의 짧은 해시를 붙인다(`Enemy Fast` 와 `Enemy_Fast` 가 한 파일로 접히지 않게) */
 export function 값파일이름(종류: string): string {
-  const 글자 = 종류.replace(/[^\p{L}\p{N}_.-]+/gu, '_').replace(/^\.+/, '_').slice(0, 80) || '_';
+  const 글자 = 종류.replace(/[^\p{L}\p{N}_.@-]+/gu, '_').replace(/^\.+/, '_').slice(0, 80) || '_';
   return `${글자 === 종류 ? 글자 : `${글자}-${createHash('sha1').update(종류).digest('hex').slice(0, 6)}`}.json`;
 }
 
