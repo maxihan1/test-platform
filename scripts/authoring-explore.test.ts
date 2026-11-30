@@ -195,6 +195,16 @@ describe('맵올리기', () => {
     expect((await 맵올리기(통로, 자료, [])).틀림).toBeNull();
   });
 
+  it('서버가 안 받을 행은 빼고 나머지를 올린 뒤 뺀 자리와 한도를 틀림으로 짚는다 — 행 하나가 길다고 맵이 통째로 거절되지 않게 (2026-11-30 #16129)', async () => {
+    서버({ 'PUT /game-route': { status: 204 } });
+    const 긴행 = { kind: 'MOVE', fromKey: 'game:Main', action: '가'.repeat(213), toKey: 'game:BossRoom', status: 'OK' };
+    쓰기('game-route.json', { rows: [긴행, 상점행] });
+    const 판 = await 맵올리기(통로, 자료, []);
+    expect(JSON.parse((부름.mock.calls[0] as [string, RequestInit])[1].body as string)).toEqual({ rows: [상점행] });
+    expect(판.줄).toBe('조작 맵: 행 1개 올림 · 서버가 안 받을 행 1개 뺌 (rows.0.action)');
+    expect(판.틀림).toMatch(/^game-route\.json 에서 서버가 안 받을 행 1개를 뺐다 — rows\.0\.action .*action · toKey · helper 200자/);
+  });
+
   it('행에 계정 비밀번호가 들면 올리지 않고 틀림으로 짚는다', async () => {
     서버({ 'PUT /game-route': { status: 204 } });
     쓰기('game-route.json', { rows: [{ ...상점행, action: 'Secret#Pass1 넣기' }] });

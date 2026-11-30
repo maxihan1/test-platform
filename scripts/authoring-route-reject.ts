@@ -1,7 +1,7 @@
 // 조작 맵 줄 파일(app-route.json · game-route.json)을 서버 올리기 검사로 미리 돌려 서버가 거절할 자리를 모두 모은다
 // 경로 검색은 꼴이 틀린 줄을 말없이 빼거나 그대로 받아서, 자식의 탐색 검사가 여기서 안 짚으면 체크포인트의 올리기가 400 으로 작성을 멈춘다(2026-11-27 #16095)
 import { 맵줄검사 } from '../apps/admin/src/prd/appRoute.js';
-import { 조작행검사 } from '../apps/admin/src/prd/gameRoute.js';
+import { 상한 as 조작맵상한, 조작행검사 } from '../apps/admin/src/prd/gameRoute.js';
 import { 새맵줄이름 } from './authoring-app-route.js';
 import { 게임자리 } from './authoring-game.js';
 
@@ -25,8 +25,7 @@ export function 서버거절자리(검사: 올리기검사, 몸: unknown, 보낼
     const r = 검사(보낼몸);
     if ('error' in r) 자리들.push(r.detail);
   }
-  if (자리들.length === 0) return null;
-  return 자리들.slice(0, 자리상한).join(' · ') + (자리들.length > 자리상한 ? ` 외 ${String(자리들.length - 자리상한)}개` : '');
+  return 자리들.length === 0 ? null : 자리줄(자리들);
 }
 
 /** 앱 — 경로 검색(새줄더하기)은 서버가 거절할 줄을 말없이 뺀다(#16095 · fromKey 의 「 · 」). 앱맵올리기는 본문을 그대로 보낸다 */
@@ -51,5 +50,11 @@ export function 게임맵거절행(글: string | null): string | null {
   }
   if (typeof 몸 !== 'object' || 몸 === null) return null;
   const 자리 = 서버거절자리(조작행검사, 몸, { ...몸, rows: 팝업빼기(몸.rows), ...(몸.remove === undefined ? {} : { remove: 팝업빼기(몸.remove) }) });
-  return 자리 === null ? null : `${게임자리.새맵행} 에 서버가 거절할 행이 있다 — ${자리} (글 칸에 줄바꿈 · 앞뒤 빈칸을 못 쓰고 한도를 넘으면 안 된다. 같은 행(종류 · 출발 · 동작)은 한 번만. 칸 규칙은 docs/spec/도메인/게임.md §7 「조작 맵」)`;
+  return 자리 === null ? null : `${게임자리.새맵행} 에 서버가 거절할 행이 있다 — ${자리} ${게임맵칸규칙}`;
 }
+
+// AI 가 action 에 긴 조작 설명을 적어 맵이 통째로 거절됐다(#16129 · 213자) — 어디에 무엇을 적어야 하는지까지 알려 준다
+export const 게임맵칸규칙 = `(글 칸 한도 fromKey · action · toKey · helper ${String(조작맵상한.열쇠)}자 · warning · reason ${String(조작맵상한.글)}자. action 은 짧은 동작 이름이고 키 · 누르는 차례 같은 긴 설명은 warning · fields 에 둔다. 줄바꿈 · 앞뒤 빈칸을 못 쓰고 같은 행(종류 · 출발 · 동작)은 한 번만. 칸 규칙은 docs/spec/도메인/게임.md §7 「조작 맵」)`;
+
+/** 「rows.3.action · rows.7.reason 외 N개」 — 서버는 첫 자리만 말해 에이전트가 모은 자리를 줄 하나로 */
+export const 자리줄 = (자리들: readonly string[]): string => 자리들.slice(0, 자리상한).join(' · ') + (자리들.length > 자리상한 ? ` 외 ${String(자리들.length - 자리상한)}개` : '');
