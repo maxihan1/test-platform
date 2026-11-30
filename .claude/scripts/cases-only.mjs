@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 // ci-covers-tests 가 같은 꼴로 면제하도록 꺼내 둔다 — 한쪽만 바뀌면 cases 차선과 면제가 어긋난다
 // -TP- 는 케이스 번호가 아니라 테스트 프로시저 파일이다 — 케이스 여럿을 한 파일에 담는다 (SPEC 공통/2 §4 K2)
-export const 케이스파일꼴 = /^tests\/[^/]+\/[A-Z][A-Z0-9]{0,11}-(?:(?:UI|FN|GS)-(?:[A-Z][A-Z0-9]{1,7}-)?|TP-)?\d{3}\.spec\.ts$/;
+export const 케이스파일꼴 = /^tests\/[^/]+\/[A-Z][A-Z0-9]{0,11}-(?:(?:UI|FN|GS)-(?:(?!(?:UI|FN|GS|TP)-)[A-Z][A-Z0-9]{1,7}-)?|TP-)?\d{3}\.spec\.ts$/;
 export const 페이지파일꼴 = /^tests\/[^/]+\/pages\/[a-z][a-z0-9-]{0,40}\.page\.ts$/;
 export const 부품파일꼴 = /^tests\/[^/]+\/components\/[a-z][a-z0-9-]{0,40}\.component\.ts$/;
 export const 도우미파일꼴 = /^tests\/[^/]+\/helpers\/[a-z][a-z0-9-]{0,40}\.helper\.ts$/;

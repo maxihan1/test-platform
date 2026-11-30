@@ -102,6 +102,17 @@ describe.skipIf(연결 === undefined)('케이스 영역 — 병합 뒤 서비스
     expect(줄).toEqual({ status: 'DONE', error: '영역 목록 50줄 초과' });
   });
 
+  it('반영에 이미 error 가 있으면 덮지 않고 뒤에 덧붙인다', async () => {
+    await 영역넣기(Array.from({ length: 49 }, (_, i) => ({ code: `A${String(i).padStart(2, '0')}`, name: '영역' })));
+    const 작성 = await 도는작성();
+    await 끝내기(작성, { status: 'DONE', result: { caseAreas: [식물, 상점] } });
+    const 머지 = await 도는머지(작성);
+    await q('UPDATE authoring_request SET error = $2 WHERE id = $1', [머지, '앞 경고']);
+    await 끝내기(머지, { status: 'DONE', result: { pulled: true } });
+    const 줄 = (await q<{ error: string | null }>('SELECT error FROM authoring_request WHERE id = $1', [머지])).rows[0];
+    expect(줄?.error).toBe('앞 경고 · 영역 목록 50줄 초과');
+  });
+
   it('형식이 틀리거나 작성 DONE 이 아닌 끝내기가 실으면 400 BAD_RESULT caseAreas 로 받지 않는다', async () => {
     const 작성 = await 도는작성();
     const 틀림 = await 끝내기(작성, { status: 'DONE', result: { caseAreas: [{ code: 'UI', name: '화면' }] } });

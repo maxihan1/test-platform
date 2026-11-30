@@ -66,7 +66,8 @@ export function 영역번호매기기(
     if (번호.has(d)) continue;
     const 영역 = 영역찾기(d, 재료.요구영역);
     if (영역 === undefined) {
-      for (const 줄 of d.줄들) 어긋남.push(`요구 줄 ${줄.차례 + 1} — ${d.요구} 의 영역이 설계(docs/cases/${접두사}.design.json)에 없다`);
+      // 원장 번호가 아닌 덩이는 설계에 영역이 있을 수 없다 — 영역찾기가 출처의 원장 번호를 다 훑고도 못 찾았으니 출처에 번호를 적게 한다
+      for (const 줄 of d.줄들) 어긋남.push(d.원장차례 === undefined ? `요구 줄 ${줄.차례 + 1} — 영역 번호 애플리케이션이라 출처에 영역이 있는 원장 번호를 하나 적는다` : `요구 줄 ${줄.차례 + 1} — ${d.요구} 의 영역이 설계(docs/cases/${접두사}.design.json)에 없다`);
       continue;
     }
     const k = 열쇠(d.갈래, 영역);

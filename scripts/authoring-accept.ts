@@ -14,9 +14,12 @@ export const 받아들임기준 = { 비율: 0.2, 건수: 10 } as const;
 /** 결과 요약의 「3번 돌려 보기: … EXIT=0」 줄 — 자식이 통과로 적은 것 (tpx-author SKILL 결과 요약 형식) */
 const 통과로적음 = /3번 돌려 보기:[^\n]*EXIT=0(?!\d)/;
 
-/** 걸리면 올리지 않고 거절로 닫는 사유, 괜찮으면 null */
-export function 받아들임거부사유(시도: 돌려보기결과, 자식출력: string): string | null {
-  const 케이스 = Object.entries(시도.cases);
+/**
+ * 걸리면 올리지 않고 거절로 닫는 사유, 괜찮으면 null.
+ * 이어하기는 앞 실행의 돌려 보기 기록을 물려받는다 — 지운 케이스 · 번호를 바꾼 케이스가 기준을 흔들지 않게 `지금tcId`(트리에 선언된 tcId)로 좁혀 센다
+ */
+export function 받아들임거부사유(시도: 돌려보기결과, 자식출력: string, 지금tcId?: ReadonlySet<string>): string | null {
+  const 케이스 = Object.entries(시도.cases).filter(([id]) => 지금tcId === undefined || 지금tcId.has(id));
   if (케이스.length === 0) {
     return 통과로적음.test(자식출력)
       ? '돌려 보기에서 실제로 돈 케이스가 0건이다 — 결과 요약에는 3번 돌려 보기 EXIT=0 이라 적었지만 돌려 본 기록에 돈 케이스가 없다. 돌릴 케이스가 잡혔는지 보고 `npm run -s authoring:run -- 마지막 <폴더>` 를 다시 돌려 기록을 남긴 뒤 끝낸다'
@@ -30,7 +33,7 @@ export function 받아들임거부사유(시도: 돌려보기결과, 자식출�
   return `돌려 보기에서 깨지거나 막힌 케이스가 많다 — 돈 케이스 ${돈.length}건 가운데 깨짐 ${깨짐}건 · 막힘 ${나쁜.length - 깨짐}건(기준은 ${Math.round(받아들임기준.비율 * 100)}% 초과 또는 ${받아들임기준.건수}건 이상). 기획서와 달라 빨간 값 다름은 세지 않았다. 대상은 ${이름} 이다. 고치고 다시 돌려 본 뒤 끝낸다`;
 }
 
-/** `git diff --numstat` 출력에서 케이스(.spec.ts)가 아닌 파일의 늘어난 줄 — 지운 줄은 빼고 음수는 0 */
+/** `git diff --numstat` 출력에서 케이스(.spec.ts)가 아닌 파일의 늘어난 줄 — 더한 줄 − 뺀 줄 그대로다(줄었으면 음수 · 명세가 그렇게 정했다) */
 export function 늘어난도우미줄(낸것: string): number {
   let 늘 = 0;
   for (const 줄 of 낸것.split('\n')) {
@@ -38,8 +41,11 @@ export function 늘어난도우미줄(낸것: string): number {
     if (경로.length === 0 || 경로.join('\t').endsWith('.spec.ts') || 더함 === '-') continue;
     늘 += Number(더함) - Number(뺌);
   }
-  return Math.max(0, 늘);
+  return 늘;
 }
+
+/** 돌려 보기 기록을 못 읽어 받아들이는 기준을 못 봤을 때 PR 머리에 싣는 줄 */
+export const 돌려보기못읽음줄 = (까닭: string): string => `⚠️ 돌려 보기 기록을 못 읽어 받아들이는 기준을 안 봤다 — ${까닭}`;
 
 const 삼킴꼴들 = [/\bcatch\s*(?:\([^)]*\))?\s*\{\s*\}/g, /\.catch\(\s*(?:\(\s*[^)]*\)|\w+)\s*=>\s*(?:\{\s*\}|undefined|null)\s*\)/g];
 

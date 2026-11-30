@@ -34,7 +34,8 @@ function 영역목록읽기(v: unknown): 케이스영역[] | null {
 export function 끝내기영역맞나(kind: string, status: string, params: unknown, v: unknown): boolean {
   if (v === undefined) return true;
   if (status !== 'DONE' || (kind !== 'AUTHOR' && kind !== 'RERUN')) return false;
-  if ((params as { screenRight?: unknown } | null)?.screenRight !== undefined) return false;
+  const 칸 = params as { screenRight?: unknown; testFix?: unknown } | null;
+  if (칸?.screenRight !== undefined || 칸?.testFix !== undefined) return false;
   return 영역목록읽기(v) !== null;
 }
 
@@ -68,7 +69,8 @@ export async function 병합뒤영역더하기(손: 읽는손, 원본: number | 
   const 더할것 = 읽음.filter((x) => !있음.has(x.code));
   if (더할것.length === 0) return 0;
   if (줄.case_areas.length + 더할것.length > 영역상한) {
-    await 손.query(`UPDATE authoring_request SET error = '영역 목록 ${String(영역상한)}줄 초과' WHERE id = $1`, [반영]);
+    // 반영이 이미 남긴 error 를 덮지 않고 뒤에 붙인다
+    await 손.query(`UPDATE authoring_request SET error = concat_ws(' · ', NULLIF(error, ''), '영역 목록 ${String(영역상한)}줄 초과') WHERE id = $1`, [반영]);
     return 0;
   }
   await 손.query('UPDATE service SET case_areas = $2::jsonb WHERE id = $1', [줄.service_id, JSON.stringify([...줄.case_areas, ...더할것])]);

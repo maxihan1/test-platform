@@ -39,5 +39,8 @@ describe('끝 보고의 케이스 영역 검사', () => {
     expect(끝내기영역맞나('MERGE', 'DONE', {}, [식물])).toBe(false);
     expect(끝내기영역맞나('EDIT', 'DONE', {}, [식물])).toBe(false);
     expect(끝내기영역맞나('AUTHOR', 'DONE', { prdApply: true, screenRight: [] }, [식물])).toBe(false);
+    expect(끝내기영역맞나('AUTHOR', 'DONE', { testFix: { issue: 1 } }, [식물])).toBe(false);
+    expect(끝내기영역맞나('RERUN', 'DONE', { testFix: {} }, [식물])).toBe(false);
+    expect(끝내기영역맞나('AUTHOR', 'DONE', { testFix: {} }, undefined)).toBe(true);
   });
 });

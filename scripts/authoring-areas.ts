@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { 지문얻기, type 검사원장항목 } from './authoring-design-ai-check.js';
 import { 얼린파일경로, 얼린파일읽기 } from './authoring-design-ai-io.js';
 import { 영역금지, 영역꼴, type 얼린설계 } from './authoring-design-ai-types.js';
+import { 테스트고침읽기, 화면이맞음읽기 } from './authoring-apply.js';
 import type { 보고손 } from './authoring-io.js';
 import { 안전히읽기 } from './authoring-old-table.js';
 import type { 칸재료 } from './authoring-slots.js';
@@ -96,8 +97,12 @@ export function 영역결과(설계: 얼린설계 | null, 이름원문: unknown,
   return { 새, 문제, 알림 };
 }
 
-/** 트리의 얼린 설계 · 자료 폴더의 이름 파일을 읽어 `영역결과` 를 낸다. 못 읽은 것은 문제로 싣고 영역은 비운다 */
-export function 영역결과읽기(트리: string, 접두사: string, 자료: string, 기존: readonly 영역줄[]): { 새: 영역줄[]; 문제: string[]; 알림: string[] } {
+/**
+ * 트리의 얼린 설계 · 자료 폴더의 이름 파일을 읽어 `영역결과` 를 낸다. 못 읽은 것은 문제로 싣고 영역은 비운다.
+ * 영역 번호 애플리케이션이 아니면 영역을 정하지 않는다 — 새 영역이 병합되면 그 애플리케이션이 영역 번호 모드로 넘어간다 (「언제 갈아타나」)
+ */
+export function 영역결과읽기(트리: string, 접두사: string, 자료: string, 기존: readonly 영역줄[], 영역번호: boolean): { 새: 영역줄[]; 문제: string[]; 알림: string[] } {
+  if (!영역번호) return { 새: [], 문제: [], 알림: [] };
   let 설계: 얼린설계 | null;
   try {
     설계 = 얼린파일읽기(얼린파일경로(접두사, join(트리, 'docs', 'cases')));
@@ -113,6 +118,9 @@ export function 영역결과읽기(트리: string, 접두사: string, 자료: st
   }
   return 영역결과(설계, 이름원문, 기존);
 }
+
+/** 서버 `끝내기영역맞나` 와 같은 쪽 — 테스트 고침 · 화면이 맞음 작성은 영역을 못 정하고, 실으면 서버가 400 으로 거절해 PR 이 사라진다 */
+export const 영역싣나 = (것: { params?: unknown }): boolean => 화면이맞음읽기(것) === undefined && 테스트고침읽기(것) === undefined;
 
 /** 작성이 DONE 으로 끝날 때 result.caseAreas 를 싣는 손 — 새 영역이 없거나 다른 끝이면 그대로다 */
 export function 영역싣는손(손: 보고손, 새영역: () => 영역줄[]): 보고손 {

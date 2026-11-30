@@ -28,15 +28,20 @@ export function 거절된보고대신(
           : // 병합 뒤 올릴 돌발 팝업 행도 같다 — 빼고 보내면 PR 은 남고 팝업 행만 다음 작성이 다시 적는다 (도메인/게임 §3.10 · GAME-F5-15)
             상태 === 400 && 까닭 === 'BAD_RESULT' && (답몸 as { detail?: unknown } | null)?.detail === 'popupRows' && 실렸나('popupRows')
             ? 'popupRows'
-            : 상태 === 413
-          ? 실렸나('cases')
-            ? 'cases'
-            : 실렸나('coverage')
-              ? 'coverage'
-              : 실렸나('popupRows')
-                ? 'popupRows'
-                : null
-          : null;
+            : // 영역 목록도 같다 — 빼고 보내면 PR 은 남고 새 영역만 서비스 설정에 안 더해진다 (도메인/작성 §3.6 「영역 번호」)
+              상태 === 400 && 까닭 === 'BAD_RESULT' && (답몸 as { detail?: unknown } | null)?.detail === 'caseAreas' && 실렸나('caseAreas')
+              ? 'caseAreas'
+              : 상태 === 413
+                ? 실렸나('cases')
+                  ? 'cases'
+                  : 실렸나('coverage')
+                    ? 'coverage'
+                    : 실렸나('popupRows')
+                      ? 'popupRows'
+                      : 실렸나('caseAreas')
+                        ? 'caseAreas'
+                        : null
+                : null;
   if (뺄것 !== null) {
     const { [뺄것]: _뺀것, ...남은결과 } = 결과 as Record<string, unknown>;
     const { result: _옛결과, ...남은몸 } = 보낸것;

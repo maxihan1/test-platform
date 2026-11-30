@@ -59,6 +59,7 @@ test('번호 네 꼴(-NNN · -UI-NNN · -FN-NNN · -GS-NNN) · 프로시저 파�
     'tests/mkt/MKT-UI-001.spec.ts',
     'tests/mkt/MKT-FN-049.spec.ts',
     'tests/mkt/MKT-GS-003.spec.ts',
+    'tests/mkt/MKT-FN-PLANT-012.spec.ts',
     'tests/mta/MTA-TP-012.spec.ts',
     'tests/mkt/pages/login.page.ts',
     'tests/mkt/components/site-header.component.ts',
@@ -83,6 +84,10 @@ test('Page Object 자리라도 꼴이 다르면 거짓 — 이름을 넓게 받�
     'tests/mkt/helpers/x.component.ts',
     'tests/mkt/helpers/x.ts',
     'tests/mkt/MKT-XX-001.spec.ts',
+    'tests/mkt/MKT-FN-UI-001.spec.ts',
+    'tests/mkt/MKT-UI-FN-001.spec.ts',
+    'tests/mkt/MKT-GS-GS-001.spec.ts',
+    'tests/mkt/MKT-FN-TP-001.spec.ts',
   ]) {
     assert.equal(테스트만인가([f]), false, f);
   }

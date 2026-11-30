@@ -1,7 +1,7 @@
 // 작성 결과를 받아들이는 기준 · PR 머리 숫자 줄 · result.trials 싣기 검사
 import { describe, expect, it } from 'vitest';
 
-import { 늘어난도우미줄, 돌려보기싣는손, 받아들임거부사유, 숫자줄, 숫자줄만들기, 오류삼킨수 } from './authoring-accept.js';
+import { 늘어난도우미줄, 돌려보기싣는손, 돌려보기못읽음줄, 받아들임거부사유, 숫자줄, 숫자줄만들기, 오류삼킨수 } from './authoring-accept.js';
 import type { 끝판정, 돌려보기결과 } from './authoring-trials.js';
 
 const 시도 = (케이스: Record<string, 끝판정>, rounds = 2): 돌려보기결과 => ({
@@ -51,11 +51,30 @@ describe('받아들임거부사유', () => {
   });
 });
 
+describe('받아들임거부사유 — 지금 트리에 있는 케이스만 센다', () => {
+  it('이어하기로 남은 옛 기록의 지운 · 번호를 바꾼 tcId 는 기준에서 뺀다', () => {
+    const 옛 = 여럿(30, 'broken');
+    const 기록 = 시도({ ...여럿(8, 'pass'), ...옛 });
+    expect(받아들임거부사유(기록, '')).toContain('깨짐');
+    expect(받아들임거부사유(기록, '', new Set(Object.keys(여럿(8, 'pass'))))).toBeNull();
+  });
+  it('지금 트리에 남은 케이스가 하나도 안 돈 기록이면 돈 케이스 0건으로 본다', () => {
+    const 말 = 받아들임거부사유(시도(여럿(3, 'pass')), '3번 돌려 보기: 빨강 0줄 · EXIT=0\n', new Set(['T-new-1']));
+    expect(말).toContain('0건');
+  });
+});
+
+describe('돌려보기못읽음줄', () => {
+  it('이유를 붙여 한 줄로 알린다', () => {
+    expect(돌려보기못읽음줄('EACCES')).toBe('⚠️ 돌려 보기 기록을 못 읽어 받아들이는 기준을 안 봤다 — EACCES');
+  });
+});
+
 describe('숫자줄', () => {
   it('늘어난 도우미 줄은 케이스(.spec.ts)가 아닌 파일의 순증가만 센다', () => {
     const 낸것 = ['40\t0\ttests/mkt/MKT-FN-001.spec.ts', '30\t5\ttests/mkt/helpers/login.helper.ts', '12\t2\ttests/mkt/pages/cart.page.ts', '-\t-\ttests/mkt/assets/a.png', '1\t9\ttests/mkt/pages/old.page.ts', ''].join('\n');
     expect(늘어난도우미줄(낸것)).toBe(25 + 10 - 8);
-    expect(늘어난도우미줄('0\t7\ttests/mkt/a.ts')).toBe(0);
+    expect(늘어난도우미줄('0\t7\ttests/mkt/a.ts')).toBe(-7);
     expect(늘어난도우미줄('')).toBe(0);
   });
 

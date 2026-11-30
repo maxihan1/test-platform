@@ -124,10 +124,16 @@ describe('영역올리기판정 — 새 영역의 이름 파일', () => {
     expect(r.줄.join('\n')).toContain('새 영역 PLANT 의 이름 파일');
   });
 
-  it('영역 번호가 아니면 경고 줄만 싣는다', () => {
+  it('영역 번호가 아니면 새 영역을 안 센다 — 줄도 막힘도 없다', () => {
     const r = 영역올리기판정({ 영역번호: false, 서비스: 'X', 기존: [], ...차리기('PLANT') });
-    expect(r.막힘).toBeNull();
-    expect(r.줄).toHaveLength(1);
+    expect(r).toEqual({ 줄: [], 막힘: null });
+  });
+
+  it('기존 영역에 새 영역을 더하면 50줄을 넘을 때 올리지 않는다 — 새 코드가 main 설계에 남아 병합마다 같은 한도에 걸린다', () => {
+    const 기존 = Array.from({ length: 50 }, (_, i) => ({ code: `A${String(i).padStart(2, '0')}`, name: 'x' }));
+    const r = 영역올리기판정({ 영역번호: true, 서비스: 'X', 기존, ...차리기('PLANT', [{ code: 'PLANT', name: '식물' }]) });
+    expect(r.막힘).toBe('영역 목록이 50줄을 넘는다 — 기존 영역을 쓰거나 사람과 영역을 나눈다');
+    expect(영역올리기판정({ 영역번호: true, 서비스: 'X', 기존: 기존.slice(1), ...차리기('PLANT', [{ code: 'PLANT', name: '식물' }]) }).막힘).toBeNull();
   });
 
   it('기존 영역만 쓰면 개수만 알린다', () => {

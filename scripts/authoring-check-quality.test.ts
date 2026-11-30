@@ -58,6 +58,15 @@ describe('품질검사들', () => {
   });
 });
 
+describe('품질 경고 머리 — 기준 글을 못 읽은 이유', () => {
+  it('기준 목록이 없으면 그 이유를 경고 머리에 싣는다', () => {
+    const 트리 = 트리만들기('기준없음', { 'tests/x/X-TP-001.spec.ts': 절차글("await test.cleanup('치운다', async () => undefined);\n  try { await game.값(); } catch {}") });
+    const 경고 = 품질검사들(트리, 'x', ['tests/x/X-TP-001.spec.ts'], {}).find((r) => r.이름 === '품질 경고');
+    expect(경고?.머리).toContain('기준 글을 못 읽어');
+    expect(경고?.머리).toContain('기준 목록 파일이 없다');
+  });
+});
+
 describe('기준글읽기 · 서비스종류읽기', () => {
   it('기준 목록의 blob 으로 기준 글을 읽고, 목록에 없는 파일은 새 파일이라 뺀다 · 목록이 없으면 null', () => {
     const 트리 = 트리만들기('기준', { 'tests/x/a.ts': '옛 글\n' });
@@ -68,10 +77,10 @@ describe('기준글읽기 · 서비스종류읽기', () => {
     const 목록 = join(밖, '기준-목록.z');
     writeFileSync(목록, git('ls-tree', '-r', '-z', 'HEAD', '--', 'tests'));
     const 읽음 = 기준글읽기(트리, 목록, ['tests/x/a.ts', 'tests/x/새것.ts']);
-    expect(읽음?.get('tests/x/a.ts')).toBe('옛 글\n');
-    expect(읽음?.has('tests/x/새것.ts')).toBe(false);
-    expect(기준글읽기(트리, undefined, ['tests/x/a.ts'])).toBeNull();
-    expect(기준글읽기(트리, join(밖, '없다'), ['tests/x/a.ts'])).toBeNull();
+    expect(읽음 instanceof Map && 읽음.get('tests/x/a.ts')).toBe('옛 글\n');
+    expect(읽음 instanceof Map && 읽음.has('tests/x/새것.ts')).toBe(false);
+    expect(기준글읽기(트리, undefined, ['tests/x/a.ts'])).toEqual({ 까닭: '기준 목록 파일이 없다' });
+    expect(기준글읽기(트리, join(밖, '없다'), ['tests/x/a.ts'])).toMatchObject({ 까닭: expect.stringContaining('기준 목록을 못 읽었다') });
   });
 
   it('환경으로 서비스 종류를 가른다 — 게임 · 앱 · API · 웹', () => {

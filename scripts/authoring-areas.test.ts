@@ -1,7 +1,11 @@
 // 케이스 영역 목록 흐름 검사 — 영역 번호 판정 · result.caseAreas 계산 · PR 머리 영역 줄
-import { describe, expect, it } from 'vitest';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
-import { 영역결과, 영역머리줄, 영역목록읽기, 영역싣는손, 영역재료만들기, 재료에영역싣기 } from './authoring-areas.js';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { 영역결과, 영역결과읽기, 영역머리줄, 영역목록읽기, 영역싣나, 영역싣는손, 영역재료만들기, 재료에영역싣기 } from './authoring-areas.js';
 import type { 얼린설계 } from './authoring-design-ai-types.js';
 import type { 칸재료 } from './authoring-slots.js';
 
@@ -103,5 +107,33 @@ describe('영역싣는손', () => {
     await 영역싣는손(손, () => 새).끝내기({ status: 'ERROR' });
     await 영역싣는손(손, () => []).끝내기({ status: 'DONE' });
     expect(보낸).toEqual([{ status: 'DONE', result: { prUrl: 'u', caseAreas: 새 } }, { status: 'ERROR' }, { status: 'DONE' }]);
+  });
+});
+
+describe('영역싣나 — 서버 끝내기영역맞나가 받는 작성인가', () => {
+  it('테스트 고침 · 화면이 맞음 요청이면 안 싣는다', () => {
+    expect(영역싣나({ params: {} })).toBe(true);
+    expect(영역싣나({})).toBe(true);
+    expect(영역싣나({ params: { testFix: { issue: 1 } } })).toBe(false);
+    expect(영역싣나({ params: { screenRight: [] } })).toBe(false);
+  });
+});
+
+describe('영역결과읽기 — 영역 번호 애플리케이션만 새 영역을 낸다', () => {
+  const 폴 = mkdtempSync(join(tmpdir(), 'area-read-'));
+  afterEach(() => rmSync(폴, { recursive: true, force: true }));
+  const 차리기 = () => {
+    const 트리 = join(폴, 'tree');
+    const 자료 = join(폴, 'assets');
+    mkdirSync(join(트리, 'docs', 'cases'), { recursive: true });
+    mkdirSync(join(자료, 'out'), { recursive: true });
+    writeFileSync(join(트리, 'docs', 'cases', 'X.design.json'), JSON.stringify(설계(['PLANT'])));
+    writeFileSync(join(자료, 'out', 'case-areas.json'), JSON.stringify([{ code: 'PLANT', name: '식물' }]));
+    return { 트리, 자료 };
+  };
+  it('영역 번호가 아니면 설계에 영역이 있어도 새 영역 · 문제 · 알림이 없다', () => {
+    const { 트리, 자료 } = 차리기();
+    expect(영역결과읽기(트리, 'X', 자료, [], false)).toEqual({ 새: [], 문제: [], 알림: [] });
+    expect(영역결과읽기(트리, 'X', 자료, [], true).새).toEqual([{ code: 'PLANT', name: '식물' }]);
   });
 });

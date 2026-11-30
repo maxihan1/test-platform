@@ -86,15 +86,17 @@ export function 시도세기(판들: ReadonlyMap<string, readonly 돌린판[]>):
 }
 
 /**
- * 결과 폴더(`AUTHORING_GATE3_DIR`)의 기록을 읽어 센다. 못 읽으면 null — 올리기가 이 읽기로 죽으면 안 된다.
- * 못 읽은 까닭은 삼키지 않고 로그에 남긴다
+ * 결과 폴더(`AUTHORING_GATE3_DIR`)의 기록을 읽어 센다. 못 읽으면 이유를 돌려준다 — 올리기가 이 읽기로 죽으면 안 되고,
+ * 이유는 로그에 남기고 부르는 쪽이 PR 머리에도 싣는다
  */
-export function 돌려보기읽기(결과폴더: string): 돌려보기결과 | null {
+export function 돌려보기읽기(결과폴더: string): 돌려보기결과 | { 까닭: string } {
   try {
     const 읽음 = 판들읽기(돌린기록들(결과폴더, 기록꼴), true);
-    return 읽음 === null ? null : 시도세기(읽음.판들);
+    if (읽음 === null) return { 까닭: '돌려 보기 기록을 읽지 못했다' };
+    return 시도세기(읽음.판들);
   } catch (e) {
-    console.error(`[작성] 돌려 보기 기록을 못 세어 trials 를 싣지 않는다: ${e instanceof Error ? e.message : String(e)}`);
-    return null;
+    const 까닭 = e instanceof Error ? e.message : String(e);
+    console.error(`[작성] 돌려 보기 기록을 못 세어 trials 를 싣지 않는다: ${까닭}`);
+    return { 까닭 };
   }
 }
