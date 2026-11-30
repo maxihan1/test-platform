@@ -1,7 +1,7 @@
 // 화면 기록 저장본 판정 검사 — 모양 · 이름 · 기록 주소 · 견주기 · 서버 저장본 받기 (도메인/작성 §3.6 「★ 역방향」 · 2026-10-04 · PRD-F6-01)
 import { describe, expect, it } from 'vitest';
 
-import { type 저장항목, 견주기, 기록주소, 받은저장본, 이번것들, 저장본모양, 저장이름 } from './authoring-screens-keep.js';
+import { type 저장항목, 견주기, 기록주소, 받은저장본, 이름을열쇠로, 이번것들, 저장본모양, 저장이름 } from './authoring-screens-keep.js';
 
 const 항목 = (덧: Partial<저장항목> = {}): 저장항목 => ({
   키: '로그인:일반 회원 /my', 상태: '로그인:일반 회원', 틀: '/my', 주소: 'https://s.test/my', 지문: 'a', 글자지문: 'g', 기록: 'in-0123456789ab.md', 훑은날: '2026-10-01', ...덧,
@@ -131,5 +131,15 @@ describe('받은저장본 — 서버 화면 기록을 kept/ 저장본으로', ()
     expect(받은저장본({ screens: [행({ state: '로그인:관리자', url: '/admin' }), 행({ state: '로그인', url: '/old' })] }).저장.항목.map((x) => x.키)).toEqual(['로그인:관리자 /admin']);
     expect(받은저장본({ screens: [행({ record: '주소 없음' }), 행({ state: '손님' }), 행({ structFp: 7 }), 행({ url: '/' })] }).저장.항목.map((x) => x.틀)).toEqual(['/']);
     expect(받은저장본(null).저장).toEqual({ 판: 1, 항목: [] });
+  });
+});
+
+describe('이름을열쇠로 — 기록 글이 가리키는 다른 기록 파일 이름은 올릴 때 열쇠가 된다', () => {
+  const 열쇠 = new Map([['in-031.md', '로그인:일반 회원 /board/:n'], ['out-002.md', '로그아웃 /login']]);
+  it('아는 이름만 열쇠로 바꾸고 모르는 이름 · 비슷한 글은 둔다', () => {
+    const 글 = '# https://s.test/board/1\n글쓰기는 `in-031.md` 와 같은 틀 · out-002.md 로 이동 · extra-9-popup.md 는 모름 · main-in-031.mdx';
+    expect(이름을열쇠로(글, 열쇠)).toBe(
+      '# https://s.test/board/1\n글쓰기는 `로그인:일반 회원 /board/:n` 와 같은 틀 · 로그아웃 /login 로 이동 · extra-9-popup.md 는 모름 · main-in-031.mdx',
+    );
   });
 });

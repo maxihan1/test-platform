@@ -1,5 +1,5 @@
 // 화면 크롤러 — 작성 자식이 로그인 뒤 명령 한 번으로 돌린다. 링크를 따라가고 버튼을 눌러 화면마다 ariaSnapshot · 입력칸 속성 · 부른 API · 화면 연결을 파일로 (도메인/작성 §3.6 「★ 역방향」 · 「★ 표준 기획서」)
-// 실행: npx tsx scripts/authoring-crawl.ts <주소>... --out <폴더> [--state <로그인 상태 파일>] [--login <로그인 스크립트>] [--follow] [--max 100] [--minutes 10] [--exclude <경로>]... [--covered <파일>] [--cases <파일>]
+// 실행: npx tsx scripts/authoring-crawl.ts <주소>... --out <폴더> [--state <로그인 상태 파일>] [--login <로그인 스크립트>] [--follow] [--max 100] [--minutes 10] [--exclude <경로>]... [--covered <파일>] [--cases <파일>] [--probe]
 // 여기는 인자 · 결과 파일만. 상태 하나 도는 것은 authoring-crawl-state, 판정은 authoring-crawl-rules · authoring-crawl-press, 쪽 다루기는 authoring-crawl-page. 계정 값은 읽지 않는다 — 로그인은 자식의 스크립트가 한다
 
 import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -31,14 +31,14 @@ function 인자읽기(argv: string[]): 인자 {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     if (a.startsWith('--')) {
-      if (a !== '--follow') i++;
+      if (a !== '--follow' && a !== '--probe') i++;
       continue;
     }
     주소들.push(a);
   }
   const 출력 = 값('--out');
   if (주소들.length === 0 || 출력 === undefined) {
-    그만('쓰임: npx tsx scripts/authoring-crawl.ts <주소>... --out <폴더> [--state <파일>] [--login <스크립트>] [--follow] [--max 100] [--minutes 10] [--exclude <경로>]... [--covered <파일>] [--cases <파일>]');
+    그만('쓰임: npx tsx scripts/authoring-crawl.ts <주소>... --out <폴더> [--state <파일>] [--login <스크립트>] [--follow] [--max 100] [--minutes 10] [--exclude <경로>]... [--covered <파일>] [--cases <파일>] [--probe]');
   }
   // 값이 틀리면 상한 · 마감이 꺼진다 — 거절하고, 상한을 넘는 값은 상한으로 자른다
   const 수 = (이름: string, 기본: number, 상한: number): number => {
@@ -86,7 +86,7 @@ function 인자읽기(argv: string[]): 인자 {
   if (저장 !== null) 저장 = { ...저장, 항목: 저장.항목.filter((x) => !빼는주소인가(x.주소, 뺄)) };
   return {
     주소들, 출력: resolve(출력), 상태파일, 역할상태: new Map(), 로그인: 상태파일 === null ? null : 로그인, 따라가기: argv.includes('--follow'),
-    최대: 수('--max', 장상한, 장상한), 분: 수('--minutes', 분상한, 분상한), 저장본: 저장, 뺄, 덮은틀, 케이스지도,
+    최대: 수('--max', 장상한, 장상한), 분: 수('--minutes', 분상한, 분상한), 저장본: 저장, 뺄, 덮은틀, 케이스지도, 탐침: argv.includes('--probe'),
   };
 }
 
@@ -124,10 +124,10 @@ function 남기기(a: 인자, 판: 판, 시작: number, 돈: { 상태들: string
   writeFileSync(join(a.출력, 'links.json'), JSON.stringify(연결들));
   // 화면마다 들은 API — 연결과 같이 에이전트가 화면 기록을 올릴 때 싣는다. 서버가 같은 사이트만 지도에 넣는다 (PRD-F10-05)
   writeFileSync(join(a.출력, 'apis.json'), JSON.stringify(연결모으기(판.본, 판.API, 고른).map((x) => ({ 상태: x.상태, 틀: x.틀, api: x.연결.slice(0, API상한) }))));
-  // 그 화면이 부른 API · 움직임을 크롤 파일 머리에도 — 보조는 이 파일만 읽는다. 누를 때 들은 것 · 뜬 확인 창까지라 다 돈 뒤에 끼운다(글자 지문은 쓸 때 잰 그대로 · PRD-F14-05)
+  // 그 화면이 부른 API · 움직임 · 넣어 본 값을 크롤 파일 머리에도 — 보조는 이 파일만 읽는다. 누를 때 들은 것 · 뜬 확인 창까지라 다 돈 뒤에 끼운다(글자 지문은 쓸 때 잰 그대로 · PRD-F14-05)
   // 도중에 죽어 finally 에서 왔을 수 있다 — 한 파일이 막혀도 원래 오류를 덮거나 아래 결과 파일을 못 쓰게 하지 않는다
   for (const [i, 본] of 판.본.entries()) {
-    const 줄들 = [...API머리줄(판.API.get(i)?.values() ?? [], 본.최종), ...(본.움직임 ?? [])];
+    const 줄들 = [...API머리줄(판.API.get(i)?.values() ?? [], 본.최종), ...(본.움직임 ?? []), ...(본.탐침 ?? [])];
     if (줄들.length === 0) continue;
     try {
       const [첫줄, ...나머지] = readFileSync(join(a.출력, 본.파일), 'utf8').split('\n');

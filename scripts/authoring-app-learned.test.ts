@@ -8,12 +8,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { 배운것글짓기 } from '../apps/admin/src/prd/appLearned.js';
 import { 찾기 } from './authoring-app-find.js';
 import { 합치기, 실행 as 적기 } from './authoring-app-learn-note.js';
-import { type 앱배운줄, 끝내도되나, 배운것올리기, 배운글읽기, 배운줄없는화면, 사람줄, 얹기, 열린물음, 이번화면들 } from './authoring-app-learned.js';
+import { type 앱배운줄, 끝내도되나, 꼭배울것, 꼭배울것빠짐, 배운것올리기, 배운글읽기, 배운줄없는화면, 사람줄, 얹기, 열린물음, 이번화면들 } from './authoring-app-learned.js';
 
 const 통로 = { 주소기지: 'http://admin:3000', 토큰: 't', 번호: 7 };
 const 확인 = { text: '501자째부터 안 들어간다', belief: 'CONFIRMED' as const, seen: 2, build: '59', data: { 한도: 500 } };
+const 덜봄 = { text: '501자째부터 안 들어간다', belief: 'SEEN' as const, build: '59', data: { 한도: 500 } };
 const 줄 = (kind: string, key: string, screen: string | null, learned: object = 확인): 앱배운줄 => ({ kind, key, name: `${key} 이름`, screen, learned: learned as 앱배운줄['learned'] });
 const 글 = (줄들: 앱배운줄[]) => 배운것글짓기(줄들.map((x) => ({ kind: x.kind as 'RULE', key: x.key, name: x.name, screen_key: x.screen, learned: x.learned })));
+
+/** 꼭 배울 것 여덟을 「없음」 줄로 덮은 글 재료 */
+const 꼭줄 = (): 앱배운줄[] => 꼭배울것.map((이름, i) => 줄('STATE', `state:없음-${String(i)}`, 'app:.A/가', { text: '이 앱에 없다', belief: 'SEEN', data: { 꼭배울: 이름, 없음: '해 봤는데 없다' } }));
 
 let 자료 = '';
 const 쓰기 = (이름: string, 값: unknown) => writeFileSync(join(자료, 이름), typeof 값 === 'string' ? 값 : JSON.stringify(값));
@@ -112,6 +116,10 @@ describe('적기 명령 (장치 ④)', () => {
     expect(합치기(new Set(), [], [줄('RULE', 'rule:가', 'app:.A/x', { ...확인, seen: 1 })])).toContain('rows.0.learned.seen');
     expect(합치기(new Set(), [], [{ ...줄('RULE', 'rule:가', null) }])).toContain('rows.0.screen');
     expect(합치기(new Set(), [], [{ kind: 'RULE', key: 'rule:가' }])).toContain('learned 가 없다');
+    // 이 약속 전에 뒤집혀 저장된 버그 후보는 서버처럼 다시 적어도 받는다
+    const 뒤집힌 = { ...줄('ODD', 'odd:가', 'app:.A/x'), learned: { text: '하나 적다', belief: 'OVERTURNED' } };
+    expect(합치기(new Set(['odd:가']), [], [뒤집힌])).toContain('rows.0.learned.belief');
+    expect(typeof 합치기(new Set(['odd:가']), [], [뒤집힌], undefined, new Set(['odd:가']))).toBe('object');
   });
 
   it('앞에 적은 줄에 합치고, 받은 적 없는 줄의 지우기는 버린다', () => {
@@ -120,11 +128,26 @@ describe('적기 명령 (장치 ④)', () => {
   });
 
   it('파일에 쓰고 셈을 찍는다 · 비밀번호가 든 줄은 안 받는다', () => {
-    expect(적기([자료], JSON.stringify([줄('RULE', 'rule:가', 'app:.A/x')]))).toBe(0);
+    expect(적기([자료], JSON.stringify([줄('RULE', 'rule:가', 'app:.A/x', 덜봄)]))).toBe(0);
     expect(JSON.parse(readFileSync(join(자료, 'app-learned.json'), 'utf8')).rows).toHaveLength(1);
-    expect(적기([자료], JSON.stringify([줄('RULE', 'rule:나', 'app:.A/x', { ...확인, text: 'secret!' })]), { PLATFORM_ACCOUNTS: JSON.stringify([{ loginPassword: 'secret!' }]) })).toBe(1);
+    expect(적기([자료], JSON.stringify([줄('RULE', 'rule:나', 'app:.A/x', { ...덜봄, text: 'secret!' })]), { PLATFORM_ACCOUNTS: JSON.stringify([{ loginPassword: 'secret!' }]) })).toBe(1);
     expect(적기([자료], '{')).toBe(1);
     expect(적기([], '[]')).toBe(2);
+  });
+});
+
+describe('꼭 배울 것', () => {
+  const 덮음 = (이름: string, belief = 'SEEN', 더: object = {}): 앱배운줄 => 줄('STATE', `state:${이름}`, 'app:.A/x', { text: 이름, belief, data: { 꼭배울: 이름, ...더 } });
+
+  it('항목마다 덜 봄 · 확인 줄이나 없음 줄이 하나 있어야 덮인다 — 추측 · 쪽지 · 물음은 안 센다', () => {
+    expect(꼭배울것빠짐([])).toEqual([...꼭배울것]);
+    const 줄들 = [덮음('권한'), 덮음('네트워크', 'CONFIRMED'), 덮음('빈 상태', 'SEEN', { 없음: '목록이 늘 차 있다' }), 덮음('백그라운드', 'GUESS'),
+      줄('ASK', 'ask:오류', null, { text: '?', belief: 'SEEN', data: { 꼭배울: '오류 응답' } }), 줄('RULE', 'rule:로그인', 'app:.A/x', { text: 'x', belief: 'SEEN', data: { 꼭배울: ['로그인 흐름', '계정 상태'] } })];
+    expect(꼭배울것빠짐(줄들)).toEqual(['백그라운드', '오류 응답', '다른 계정']);
+  });
+
+  it('PR 머리에 못 덮은 것을 단다', () => {
+    expect(사람줄([], new Set(), [], ['권한', '네트워크'])).toEqual(['앱 배우기: 꼭 배울 것 2개를 못 덮음 — 권한 · 네트워크']);
   });
 });
 
@@ -132,7 +155,7 @@ describe('찾기 명령', () => {
   beforeEach(() => {
     mkdirSync(join(자료, 'crawl'));
     쓰기('crawl/list.json', [{ 주소: 'app:.A/가' }]);
-    쓰기('app-learned.txt', 글([줄('RULE', 'rule:글', 'app:.A/가'), 줄('NOTE', 'note:쪽지', null, { text: '다음엔 설정', belief: 'GUESS' })]));
+    쓰기('app-learned.txt', 글([줄('RULE', 'rule:글', 'app:.A/가'), 줄('NOTE', 'note:쪽지', null, { text: '다음엔 설정', belief: 'GUESS' }), ...꼭줄()]));
     쓰기('app-learn-build.txt', '59');
   });
 

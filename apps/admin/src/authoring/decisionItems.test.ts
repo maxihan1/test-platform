@@ -135,4 +135,9 @@ describe('물려받을값 — 결정 진행이 세운 요청', () => {
     expect(물려받을값({ kind: 'AUTHOR', params: {} }, { x: 1 })).toEqual({ x: 1 });
     expect(물려받을값({ kind: 'AUTHOR', params: { heldLater: ['X-FN-001'] } }, {})).toEqual({ heldLater: ['X-FN-001'] });
   });
+
+  it('화면 기록을 처음부터 다시 훑는 요청(rescanScreens)은 다시 돌려도 그대로 다시 훑는다 · true 가 아니면 안 물려받는다', () => {
+    expect(물려받을값({ kind: 'AUTHOR', params: { rescanScreens: true } }, {})).toEqual({ rescanScreens: true });
+    expect(물려받을값({ kind: 'AUTHOR', params: { rescanScreens: 'yes' } }, {})).toEqual({});
+  });
 });

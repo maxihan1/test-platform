@@ -46,6 +46,14 @@ describe('게임 요소 본문 검사', () => {
     expect(칸({ ...배움, text: '로그에 \\u0000 · 이모지 😀' })).not.toHaveProperty('error');
   });
 
+  it('env 를 받고 ODD 줄의 OVERTURNED 는 이미 뒤집혀 저장된 열쇠만 받는다', () => {
+    expect(요소검사({ elements: [{ ...규칙, learned: { ...배움, env: { device: 'Galaxy S23', server: 'qa' } } }] })).not.toHaveProperty('error');
+    expect(요소검사({ elements: [{ ...규칙, learned: { ...배움, env: {} } }] })).toEqual({ error: 'BAD_ELEMENT', detail: 'elements.0.learned.env' });
+    const 버그 = { kind: 'ODD', key: 'odd:세계수-체력', name: '세계수 체력', learned: { text: '0 아래로 내려간다', belief: 'OVERTURNED' } };
+    expect(요소검사({ elements: [버그] })).toEqual({ error: 'BAD_ELEMENT', detail: 'elements.0.learned.belief' });
+    expect(요소검사({ elements: [버그] }, new Map(), new Set([버그.key]))).not.toHaveProperty('error');
+  });
+
   it('배운 것만 실은 줄은 기획서 값과 근거를 본문에 만들지 않는다', () => {
     expect(요소검사({ elements: [규칙] })).toEqual({ elements: [규칙], remove: [] });
   });

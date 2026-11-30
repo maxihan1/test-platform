@@ -43,12 +43,17 @@ export interface 배운것 {
   /** 잰 것 — 앞뒤 값 · 최소~최대 · k/n · 나온 것마다 횟수 */
   data?: unknown;
   related?: string[];
+  /** 본 환경 — 적는 명령 · 에이전트가 그 작성의 값으로 채운다. 로그인 아이디는 안 적는다 (작성 §3.6 「지도 확인 기준」 6) */
+  env?: 본환경;
 }
 
+export interface 본환경 { device?: string; os?: string; server?: string; account?: string }
+
 const 상한 = { 글: 1_000, 빌드: 100, 전체: 10_000, 횟수: 1_000_000, 관련: 50, 열쇠: 200 } as const;
-const 칸들 = new Set(['text', 'belief', 'seen', 'build', 'shape', 'marks', 'data', 'related']);
+const 칸들 = new Set(['text', 'belief', 'seen', 'build', 'shape', 'marks', 'data', 'related', 'env']);
+const 환경상한: Readonly<Record<keyof 본환경, number>> = { device: 100, os: 50, server: 50, account: 50 };
 // 앱 배운 것(도메인/작성 §3.6 「★ 앱 배우기」 「배운 것 — 종류와 칸」) — 꼴 · 표시는 게임 판 몫이고 앱 안 안내 글은 crawl 화면 기록에 있어 「게임 글」이 없다
-const 앱칸들 = new Set(['text', 'belief', 'seen', 'build', 'data', 'related']);
+const 앱칸들 = new Set(['text', 'belief', 'seen', 'build', 'data', 'related', 'env']);
 const 앱믿음 = { GUESS: 믿음.GUESS, SEEN: 믿음.SEEN, CONFIRMED: 믿음.CONFIRMED, OVERTURNED: 믿음.OVERTURNED } as const;
 /** 앱 배운 줄이 「확인」이 되려면 조건을 바꿔 이만큼 봐야 한다 — 첫 값이다. 실측(APP-F5-06) 뒤 고친다 (작성 §3.6 「★ 앱 배우기」 「첫 값」) */
 export const 앱확인횟수 = 2;
@@ -59,6 +64,20 @@ export const 열쇠꼴 = /^[a-z_]+:\S/;
 
 const 글인가 = (v: unknown, 최대: number): v is string => typeof v === 'string' && v.trim() !== '' && v.length <= 최대;
 const 하나인가 = (v: unknown, 목록: object): boolean => typeof v === 'string' && Object.hasOwn(목록, v);
+
+// 빈 객체는 「모른다」와 같아 받지 않는다 — 안 적을 때는 칸을 뺀다
+function 환경인가(v: unknown): boolean {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
+  const 칸 = Object.entries(v);
+  return 칸.length > 0 && 칸.every(([k, x]) => Object.hasOwn(환경상한, k) && 글인가(x, 환경상한[k as keyof 본환경]));
+}
+
+/**
+ * 버그 후보(ODD)를 AI 가 뒤집음으로 올렸나 — 사람만 뒤집는다(작성 §3.6 「지도 확인 기준」 5).
+ * 이 약속 전에 뒤집혀 저장된 같은 열쇠 줄은 그대로 받는다 — 옛 줄을 다시 올린 본문 전체가 거절되지 않게
+ */
+export const 버그후보를뒤집었나 = (종류: string, 열쇠: string, 배움: 배운것 | null | undefined, 이미뒤집힌: ReadonlySet<string>): boolean =>
+  종류 === 'ODD' && 배움?.belief === 'OVERTURNED' && !이미뒤집힌.has(열쇠);
 
 /**
  * learned 본문을 본다. 맞으면 null, 틀리면 그 칸 이름(전체가 틀렸으면 빈 글).
@@ -76,13 +95,15 @@ export function 배운것틀림(v: unknown, 종류: string, 갈래: '게임' | '
   if (l.seen !== undefined && !(Number.isInteger(l.seen) && (l.seen as number) >= 0 && (l.seen as number) <= 상한.횟수)) return 'seen';
   if (l.build !== undefined && !글인가(l.build, 상한.빌드)) return 'build';
   if (앱 && l.belief === 'CONFIRMED') {
-    if (l.seen === undefined || (l.seen as number) < 앱확인횟수) return 'seen';
+    // 화면 줄은 정적 줄이라 한 번 본 것이 확인이다 — 동작 줄만 조건을 바꾼 두 번이다(작성 §3.6 「지도 확인 기준」 1 · 2)
+    if (l.seen === undefined || (l.seen as number) < (종류 === 'SCREEN' ? 1 : 앱확인횟수)) return 'seen';
     if (l.build === undefined) return 'build';
     // 빈 값은 잰 것이 아니다 — {} · [] · '' 로 확인을 달면 장치 ④ 가 뚫린다
     if (l.data === undefined || l.data === null || l.data === '' || (typeof l.data === 'object' && Object.keys(l.data).length === 0)) return 'data';
   }
   if (l.shape !== undefined && !하나인가(l.shape, 꼴)) return 'shape';
   if (l.marks !== undefined && !(Array.isArray(l.marks) && new Set(l.marks).size === l.marks.length && l.marks.every((m) => 하나인가(m, 표시)))) return 'marks';
+  if (l.env !== undefined && !환경인가(l.env)) return 'env';
   if (l.related !== undefined && !(Array.isArray(l.related) && l.related.length <= 상한.관련 && l.related.every((k) => 글인가(k, 상한.열쇠) && 열쇠꼴.test(k)))) return 'related';
   const 글 = JSON.stringify(l);
   // jsonb 는 NUL 과 짝 없는 surrogate 를 못 담는다 — 그대로 넣으면 500 이 난다

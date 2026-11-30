@@ -2,7 +2,7 @@
 // learned 칸 검사는 게임 지도 것(gameKinds.ts 배운것틀림)의 앱 갈래를 같이 쓴다 — 줄 꼴이 같아야 찾기 명령 · 체크포인트가 한 손으로 읽는다
 
 import { db } from '../settings/store.js';
-import { type 배운것, 배운것틀림, 열쇠꼴 } from './gameKinds.js';
+import { type 배운것, 배운것틀림, 버그후보를뒤집었나, 열쇠꼴 } from './gameKinds.js';
 
 export const 배운종류 = {
   SCREEN: '화면', RULE: '규칙', INPUT: '입력', STATE: '상태', FLOW: '흐름', ROLE: '다른 계정', SIGNAL: '안내',
@@ -36,7 +36,7 @@ const 종류인가 = (v: unknown): v is 종류 => typeof v === 'string' && Objec
 // 열쇠 앞머리가 종류다 — 찾기 명령이 열쇠만 보고 종류를 안다. 쪽지는 세션마다 하나라 열쇠가 하나뿐이다
 const 열쇠가맞나 = (kind: 종류, key: string): boolean => (kind === 'NOTE' ? key === 쪽지열쇠 : key.startsWith(`${kind.toLowerCase()}:`) && 열쇠꼴.test(key));
 
-function 줄검사(x: unknown, 자리: string): 배운줄 | ReturnType<typeof 틀림> {
+function 줄검사(x: unknown, 자리: string, 이미뒤집힌: ReadonlySet<string>): 배운줄 | ReturnType<typeof 틀림> {
   const e = 객체(x);
   if (!종류인가(e.kind)) return 틀림(`${자리}.kind`);
   if (!글인가(e.key) || !열쇠가맞나(e.kind, e.key)) return 틀림(`${자리}.key`);
@@ -47,17 +47,18 @@ function 줄검사(x: unknown, 자리: string): 배운줄 | ReturnType<typeof �
   if (e.learned === null) return { kind: e.kind, key: e.key, name: e.name, screen, learned: null };
   const 칸 = 배운것틀림(e.learned, e.kind, '앱');
   if (칸 !== null) return 틀림(`${자리}.learned${칸 === '' ? '' : `.${칸}`}`);
+  if (버그후보를뒤집었나(e.kind, e.key, e.learned as 배운것, 이미뒤집힌)) return 틀림(`${자리}.learned.belief`);
   return { kind: e.kind, key: e.key, name: e.name, screen, learned: e.learned as 배운것 };
 }
 
 /** PUT 본문을 본다. 틀린 첫 자리를 detail 로 */
-export function 배운줄검사(본문: unknown): { rows: 배운줄[] } | ReturnType<typeof 틀림> {
+export function 배운줄검사(본문: unknown, 이미뒤집힌: ReadonlySet<string> = new Set()): { rows: 배운줄[] } | ReturnType<typeof 틀림> {
   const b = 객체(본문);
   if (!Array.isArray(b.rows) || b.rows.length > 상한.줄) return 틀림('rows');
   const 본것 = new Set<string>();
   const rows: 배운줄[] = [];
   for (const [i, x] of (b.rows as unknown[]).entries()) {
-    const 줄 = 줄검사(x, `rows.${String(i)}`);
+    const 줄 = 줄검사(x, `rows.${String(i)}`, 이미뒤집힌);
     if ('error' in 줄) return 줄;
     // 한 본문에 같은 열쇠가 둘이면 어느 쪽을 뜻했는지 모른다
     if (본것.has(줄.key)) return 틀림(`rows.${String(i)}.key`);
@@ -87,6 +88,15 @@ export async function 배운줄넣기(서비스: number, rows: 배운줄[]): Pro
       rows.filter((r) => r.learned === null).map((r) => r.key),
     ],
   );
+}
+
+/** 이미 뒤집혀 저장된 버그 후보 줄의 열쇠 — 그 줄은 다시 올려도 받는다(작성 §3.6 「지도 확인 기준」 5) */
+export async function 뒤집힌버그후보(서비스: number): Promise<Set<string>> {
+  const r = await (await db()).query<{ key: string }>(
+    `SELECT key FROM app_learned WHERE service_id = $1 AND kind = 'ODD' AND learned->>'belief' = 'OVERTURNED'`,
+    [서비스],
+  );
+  return new Set(r.rows.map((x) => x.key));
 }
 
 export interface 읽은배운줄 { kind: 종류; key: string; name: string; screen_key: string | null; learned: 배운것 }

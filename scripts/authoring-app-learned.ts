@@ -4,6 +4,7 @@ import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { 배운것 } from '../apps/admin/src/prd/gameKinds.js';
+import { 환경읽기, 환경채우기 } from './authoring-learn-env.js';
 import { 부른다 } from './authoring-io.js';
 import { 거절말고 } from './authoring-prd-io.js';
 import { 계정섞였나 } from './authoring-reverse.js';
@@ -119,10 +120,22 @@ export function 열린물음(줄들: readonly 앱배운줄[], 빌드: string | u
   ).map((x) => x.key);
 }
 
-/** 일찍 끝내기 — 장치 ① 이 지나고 열린 물음이 0 이어야 2시간 전에 끝낸다. 찾기 명령 `--check` 와 에이전트가 같이 본다 */
-export function 끝내도되나(자료: string, 빌드 = 지금빌드(자료)): { 남은화면: string[]; 열린: string[] } {
+/**
+ * 꼭 배울 것 — 앱 테스트에 꼭 필요한데 MTA 배운 것에서 빠졌던 것이다(2026-11-30 권한 · 백그라운드 · 네트워크 · 계정 상태 · 빈 상태 · 오류 응답 · 다른 계정 0줄, 로그인 흐름 한 번도 못 배움).
+ * 항목마다 배운 줄(덜 봄 · 확인)이나 「없음」 줄이 하나 있어야 일찍 끝낸다. 줄은 `data.꼭배울` 에 항목 이름(글이나 글 배열)을 달고,
+ * 없으면 `data.없음` 에 그 앱에 없는 까닭을 적는다. 2시간이 끝나도 남으면 막지 않고 PR 머리에 단다
+ */
+export const 꼭배울것: readonly string[] = ['권한', '백그라운드', '네트워크', '계정 상태', '빈 상태', '오류 응답', '다른 계정', '로그인 흐름'];
+export function 꼭배울것빠짐(줄들: readonly 앱배운줄[]): string[] {
+  const 덮음 = new Set(줄들.filter((x) => x.kind !== 'NOTE' && x.kind !== 'ASK' && (x.learned.belief === 'SEEN' || x.learned.belief === 'CONFIRMED'))
+    .flatMap((x) => [칸(x).꼭배울].flat().filter((v): v is string => typeof v === 'string')));
+  return 꼭배울것.filter((이름) => !덮음.has(이름));
+}
+
+/** 일찍 끝내기 — 장치 ① 이 지나고 열린 물음이 0 이고 꼭 배울 것이 다 덮여야 2시간 전에 끝낸다. 찾기 명령 `--check` 와 에이전트가 같이 본다 */
+export function 끝내도되나(자료: string, 빌드 = 지금빌드(자료)): { 남은화면: string[]; 열린: string[]; 꼭배울: string[] } {
   const 줄들 = 지금배운것(자료);
-  return { 남은화면: 배운줄없는화면(이번화면들(자료), 줄들), 열린: 열린물음(줄들, 빌드) };
+  return { 남은화면: 배운줄없는화면(이번화면들(자료), 줄들), 열린: 열린물음(줄들, 빌드), 꼭배울: 꼭배울것빠짐(줄들) };
 }
 
 export const 지금빌드 = (자료: string): string | undefined => 안전히읽기(자료, 앱배움자리.빌드, 1_000)?.trim() || undefined;
@@ -155,7 +168,7 @@ export async function 배운것받기(통로: 화면통로, 자료: string, 앞�
 export async function 배운것올리기(통로: 화면통로, 자료: string, 비밀: readonly string[]): Promise<{ 열쇠: string[]; 못올림: string[] }> {
   const 글 = 안전히읽기(자료, 앱배움자리.적은, 배움상한);
   if (글 === null) return { 열쇠: [], 못올림: existsSync(join(자료, 앱배움자리.적은)) ? [`${앱배움자리.적은} 이 4MB 를 넘거나 일반 파일이 아니다`] : [] };
-  const rows = 적은줄들(글);
+  const rows = 환경채우기(적은줄들(글), 환경읽기(자료), new Map(배운글읽기(안전히읽기(자료, 앱배움자리.글, 글상한)).map((x) => [x.key, x.learned])));
   if (rows.length === 0) return { 열쇠: [], 못올림: [] };
   if (계정섞였나([JSON.stringify(rows)], 비밀)) return { 열쇠: [], 못올림: ['배운 줄에 테스트 계정 비밀번호가 들어 있다'] };
   try {
@@ -175,8 +188,8 @@ export async function 배운것올리기(통로: 화면통로, 자료: string, �
 
 const 목록 = (들: readonly string[], n = 10): string => `${들.slice(0, n).join(' · ')}${들.length > n ? ` 외 ${String(들.length - n)}개` : ''}`;
 
-/** PR 머리에 싣는 사람이 움직일 줄 — 이번에 적은 이상한 것 · 막힌 물음 · 2시간 뒤에도 남은 배운 줄 없는 화면 */
-export function 사람줄(줄들: readonly 앱배운줄[], 이번열쇠: ReadonlySet<string>, 남은화면: readonly string[]): string[] {
+/** PR 머리에 싣는 사람이 움직일 줄 — 이번에 적은 이상한 것 · 막힌 물음 · 2시간 뒤에도 남은 배운 줄 없는 화면 · 덮지 못한 꼭 배울 것 */
+export function 사람줄(줄들: readonly 앱배운줄[], 이번열쇠: ReadonlySet<string>, 남은화면: readonly string[], 남은꼭: readonly string[] = []): string[] {
   const 이번 = 줄들.filter((x) => 이번열쇠.has(x.key));
   const 이상 = 이번.filter((x) => x.kind === 'ODD').map((x) => x.name);
   const 막힘 = 이번.filter((x) => x.kind === 'ASK' && 있나(칸(x).막힘) && !있나(칸(x).닫음)).map((x) => x.name);
@@ -184,5 +197,6 @@ export function 사람줄(줄들: readonly 앱배운줄[], 이번열쇠: Readonl
     ...(이상.length === 0 ? [] : [`앱 버그 후보: ${목록(이상)}`]),
     ...(막힘.length === 0 ? [] : [`앱에서 사람에게 물을 것: ${목록(막힘)}`]),
     ...(남은화면.length === 0 ? [] : [`앱 배우기: 배운 줄 없는 화면 ${String(남은화면.length)} — ${목록(남은화면, 5)}`]),
+    ...(남은꼭.length === 0 ? [] : [`앱 배우기: 꼭 배울 것 ${String(남은꼭.length)}개를 못 덮음 — ${목록(남은꼭)}`]),
   ];
 }

@@ -124,6 +124,7 @@ describe.skipIf(연결 === undefined)('결정 목록 · 결정 진행', () => {
       [`apply:${String(첫)}:${String(첫)}`, ['APPLY', 'REJECT'], null, null],
       ['check:XWX-REQ-001', ['SAME', 'EDIT'], null, null],
       ['prd:0:1', ['REDO'], null, true],
+      ['screens:4f53cda18c2baa0c', [], null, null],
     ]);
     expect(관리자.items[2]).toMatchObject({ kind: 'PRD_CHANGED', changed: null, added: null, removed: null, scenarios: [] });
 
@@ -134,6 +135,7 @@ describe.skipIf(연결 === undefined)('결정 목록 · 결정 진행', () => {
       ['APPLY', [], 'ADMIN_ONLY'],
       ['CHECK', ['SAME', 'EDIT'], null],
       ['PRD_CHANGED', [], 'AUTHORING_OPEN'],
+      ['SCREENS', [], null],
     ]);
   });
 
@@ -202,6 +204,16 @@ describe.skipIf(연결 === undefined)('결정 목록 · 결정 진행', () => {
 
     expect((await 빼기({ url: '/reviews/new', skip: false })).json()).toEqual({ ok: true });
     expect((await q<{ s: string[] }>('SELECT skip_screens AS s FROM service WHERE id = $1', [서비스])).rows[0]!.s).toEqual([]);
+  });
+
+  it('웹은 찾은 화면 기록이 하나도 없으면 「기록 없음」 항목이 서고, 하나라도 있으면 사라진다 — 결정 수에는 안 든다', async () => {
+    const 기록없음 = async () => (await 목록()).items.find((x) => x.kind === 'SCREENS');
+    expect(await 기록없음()).toMatchObject({ screens: [], picks: [], noRecord: true });
+    expect((await 목록()).count).toBe(0);
+    await q(`INSERT INTO service_env (service_id, env, base_url) VALUES ($1, 'qa', 'https://qa.xwx.test')`, [서비스]);
+    await q(`INSERT INTO screen_found (service_id, env, state, url, name) VALUES ($1, 'qa', '로그아웃', '/', '홈')`, [서비스]);
+    expect(await 기록없음()).toMatchObject({ screens: [{ url: '/' }] });
+    expect(await 기록없음()).not.toHaveProperty('noRecord');
   });
 
   it('반려는 그 작성을 폐기해 ① 에서 빼고 열린 작성도 풀린다 · 관리자가 아니면 403 이고 아무것도 안 한다', async () => {
@@ -353,7 +365,8 @@ describe.skipIf(연결 === undefined)('결정 목록 · 결정 진행', () => {
     const 열린 = await 넣기({ status: 'PENDING' });
     const runId = await 실행넣기();
     const key = `fail:${String(runId)}:${케이스}`;
-    expect((await 목록()).items.map((x) => x.key)).toEqual([key]);
+    // 웹은 찾은 화면 기록이 하나도 없으면 「기록 없음」 항목이 늘 같이 선다
+    expect((await 목록()).items.map((x) => x.key)).toEqual([key, 'screens:4f53cda18c2baa0c']);
 
     const r = await 진행({ prdVersion: 1, picks: [{ key, pick: 'SCREEN' }] });
     const 단계 = (r.json() as { steps: { step: number; key: string; requestId: number }[] }).steps;
@@ -408,6 +421,6 @@ describe.skipIf(연결 === undefined)('결정 목록 · 결정 진행', () => {
     await q('UPDATE authoring_request SET pr_url = NULL WHERE id = $1', [첫]);
     const r = await 목록();
     expect(r.open).toEqual([첫]);
-    expect(r.items).toEqual([]);
+    expect(r.items.map((x) => x.kind)).toEqual(['SCREENS']);
   });
 });

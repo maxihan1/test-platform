@@ -10,6 +10,7 @@ import { 행커버리지 } from './coverage.js';
 import { 행의고칠것, 행의삭제케이스 } from './edit.js';
 import { 보류들 } from './held.js';
 import { 결정수, 밖화면뿌리 } from './params.js';
+import { 주소틀 } from '../../../../scripts/authoring-crawl-rules.js';
 import { 기준판 } from '../prd/store.js';
 import { 반영안됨, 화면번호들, 화면칸들 } from '../prd/rules.js';
 import { db } from './store.js';
@@ -178,7 +179,9 @@ export async function 목록요약들(서비스: number, 뿌리들: number[]): P
     }
     화면주소들.set(x.root_id, 셈);
   }
-  const 모든주소 = [...new Set([...화면주소들.values()].flatMap((m) => [...m.keys()]))];
+  // 화면 기록 열쇠는 크롤러 같은 틀(`/board/:n`)이다 — AI 가 적은 근거 주소(`/board/12` · 절대 주소)도 같은 틀로 바꿔 같이 찾는다
+  const 근거주소들 = [...new Set([...화면주소들.values()].flatMap((m) => [...m.keys()]))];
+  const 모든주소 = [...new Set(근거주소들.flatMap((주소) => [주소, 주소틀(주소) ?? 주소]))];
   const 화면이름 = new Map<string, string>();
   if (모든주소.length > 0) {
     const s = await pool.query<{ url: string; name: string }>(
@@ -206,7 +209,7 @@ export async function 목록요약들(서비스: number, 뿌리들: number[]): P
     const 기능 = 많은차례(기능셈);
     const 화면셈 = new Map<string, number>();
     for (const [주소, n] of 화면주소들.get(x.root_id) ?? []) {
-      const 이름 = 화면이름.get(주소) ?? 주소;
+      const 이름 = 화면이름.get(주소) ?? 화면이름.get(주소틀(주소) ?? 주소) ?? 주소;
       화면셈.set(이름, (화면셈.get(이름) ?? 0) + n);
     }
     const 화면 = 많은차례(화면셈);

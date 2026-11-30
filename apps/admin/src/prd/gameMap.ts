@@ -4,7 +4,7 @@
 import type { PrdItem } from '@platform/kit';
 
 import { db } from '../settings/store.js';
-import { type 배운것, 기본종류인가, 기획서종류, 만든종류이름, 배운것틀림, 열쇠꼴, 요소종류 } from './gameKinds.js';
+import { type 배운것, 기본종류인가, 기획서종류, 만든종류이름, 배운것틀림, 버그후보를뒤집었나, 열쇠꼴, 요소종류 } from './gameKinds.js';
 
 export interface 게임요소 {
   kind: string;
@@ -27,7 +27,7 @@ const 글인가 = (v: unknown, 최대: number): v is string => typeof v === 'str
 const 틀림 = (detail: string) => ({ error: 'BAD_ELEMENT', detail }) as const;
 
 /** PUT 본문을 본다. 틀린 첫 자리를 detail 로. 종류는 기본이거나 그 게임 지도(만든)나 이 본문에 정의(`kind:` 줄)가 있는 것만 */
-export function 요소검사(본문: unknown, 만든: 만든종류 = new Map()): { elements: 게임요소[]; remove: string[] } | { error: 'BAD_ELEMENT'; detail: string } {
+export function 요소검사(본문: unknown, 만든: 만든종류 = new Map(), 이미뒤집힌: ReadonlySet<string> = new Set()): { elements: 게임요소[]; remove: string[] } | { error: 'BAD_ELEMENT'; detail: string } {
   const b = (typeof 본문 === 'object' && 본문 !== null ? 본문 : {}) as Record<string, unknown>;
   if (!Array.isArray(b.elements) || b.elements.length > 상한.줄) return 틀림('elements');
   const remove = b.remove ?? [];
@@ -54,6 +54,7 @@ export function 요소검사(본문: unknown, 만든: 만든종류 = new Map()):
     // 종류 정의 줄은 배운 것이 곧 정의라 없으면 안 된다
     const 배움틀림 = 배움 === null || (배움 === undefined && e.kind !== 'KIND') ? null : 배운것틀림(배움, e.kind);
     if (배움틀림 !== null) return 틀림(`elements.${i}.learned${배움틀림 === '' ? '' : `.${배움틀림}`}`);
+    if (버그후보를뒤집었나(e.kind, e.key, 배움, 이미뒤집힌)) return 틀림(`elements.${i}.learned.belief`);
     // 게임이 만든 종류와 그 정의는 배운 것뿐이다 — 기획서 몫이 붙으면 배운 것을 지워도 줄이 남는다
     if (e.kind === 'KIND' || !기본종류인가(e.kind)) {
       if (e.value !== undefined) return 틀림(`elements.${i}.value`);
@@ -81,6 +82,15 @@ export function 요소검사(본문: unknown, 만든: 만든종류 = new Map()):
     if (!글인가(k, 상한.열쇠) || 본열쇠.has(k)) return 틀림(`remove.${i}`);
   }
   return { elements, remove: remove as string[] };
+}
+
+/** 이미 뒤집혀 저장된 버그 후보 줄의 열쇠 — 그 줄은 다시 올려도 받는다 */
+export async function 뒤집힌버그후보(서비스: number): Promise<Set<string>> {
+  const r = await (await db()).query<{ key: string }>(
+    `SELECT key FROM game_element WHERE service_id = $1 AND kind = 'ODD' AND learned->>'belief' = 'OVERTURNED'`,
+    [서비스],
+  );
+  return new Set(r.rows.map((x) => x.key));
 }
 
 /** 그 애플리케이션 지도에 정의가 있는 게임이 만든 종류와 그 종류를 쓰는 줄 */

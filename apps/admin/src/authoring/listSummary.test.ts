@@ -193,6 +193,19 @@ describe.skipIf(연결 === undefined)('작성 목록 summary', () => {
     expect(표.get(이어)!.from).toMatchObject({ by: 'PERSON', after: 앞 });
   });
 
+  it('화면 근거 주소가 번호 든 진짜 주소나 절대 주소여도 화면 기록의 같은 틀 이름으로 잇는다', async () => {
+    await 판(1, [항목(1, '게시판', '글 보기', '/board/12'), 항목(2, '게시판', '글 쓰기', 'https://qa.xwb.test/board/write')]);
+    const { pool } = await import('../db/index.js');
+    await pool.query(
+      `INSERT INTO screen_record (service_id, env, state, url, name, text_fp, struct_fp, record, crawled_at)
+       VALUES ($1, 'qa', '로그아웃', '/board/:n', '글 상세', 'a', 'b', '# 기록', now()), ($1, 'qa', '로그아웃', '/board/write', '글 쓰기 화면', 'a', 'b', '# 기록', now())`,
+      [서비스],
+    );
+    const 앞 = await 행({ status: 'DONE', compare: true });
+    const 밖 = await 행({ status: 'DONE', compare: true, params: { uncoveredOf: 앞 }, prdVersion: 1, result: { cases: [케이스(1, 'NEW', [1, 2])] } });
+    expect((await 목록요약들(서비스, [밖])).get(밖)!.what.screens).toEqual(['글 상세', '글 쓰기 화면']);
+  });
+
   it('케이스 고치기 — 번호 셋과 나머지 · 고친 것 · 끝나면 고친 수', async () => {
     const 기대 = await 행({
       kind: 'EDIT', status: 'DONE',

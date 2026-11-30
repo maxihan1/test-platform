@@ -7,10 +7,10 @@ import { 집은쪽인가 } from '../authoring/agentRoutes.js';
 import { 문서설정읽기 } from '../apidoc/store.js';
 import { 대상줄들읽기, 작성계정줄고르기, 폰앱인가 } from '../authoring/reverse.js';
 import { 지도를읽는다 } from './apiMap.js';
-import { 게임서비스인가, 만든종류읽기, 요소검사, 요소넣기, 지도글 } from './gameMap.js';
+import { 게임서비스인가, 뒤집힌버그후보, 만든종류읽기, 요소검사, 요소넣기, 지도글 } from './gameMap.js';
 import { 고침이팝업을올렸나, 맵글, 조작행검사, 조작행넣기 } from './gameRoute.js';
 import { 맵줄검사, 맵줄넣기, 앱맵글, 앱서비스인가 } from './appRoute.js';
-import { 배운것글, 배운줄검사, 배운줄넣기 } from './appLearned.js';
+import { 배운것글, 배운줄검사, 배운줄넣기, 뒤집힌버그후보 as 앱뒤집힌버그후보 } from './appLearned.js';
 import type { 앱요청 } from '../authoring/store.js';
 import { TCID } from '../catalog/rules.js';
 import { 누가, 판번호, 틀린판번호 } from './routes.js';
@@ -90,7 +90,8 @@ export default async function prdAgentRoutes(app: FastifyInstance): Promise<void
     const 행 = await 도는집은요청(req, reply);
     if (행 === null) return reply;
     const env = await 화면줄(행);
-    return env === null ? { screens: [], links: [] } : 화면들(행.serviceId, env);
+    // params.rescanScreens 요청은 저장본을 안 준다 — 크롤러가 전부 「새 화면」으로 보고 다시 훑고, 올릴 때 못 본 화면을 지운다 (이 서비스 화면 기록을 처음부터 다시 훑는 길)
+    return env === null || 행.params.rescanScreens === true ? { screens: [], links: [] } : 화면들(행.serviceId, env);
   });
 
   app.put<경로 & { Body: unknown }>('/authoring/requests/:id/screens', async (req, reply) => {
@@ -130,7 +131,7 @@ export default async function prdAgentRoutes(app: FastifyInstance): Promise<void
     const 행 = await 도는집은요청(req, reply);
     if (행 === null) return reply;
     if (!(await 게임서비스인가(행.serviceId))) return reply.code(400).send(게임아님);
-    const 읽음 = 요소검사(req.body, await 만든종류읽기(행.serviceId));
+    const 읽음 = 요소검사(req.body, await 만든종류읽기(행.serviceId), await 뒤집힌버그후보(행.serviceId));
     if ('error' in 읽음) return reply.code(400).send(읽음);
     await 요소넣기(행.serviceId, 읽음.elements, 읽음.remove);
     return reply.code(204).send();
@@ -186,7 +187,7 @@ export default async function prdAgentRoutes(app: FastifyInstance): Promise<void
     const 행 = await 도는집은요청(req, reply);
     if (행 === null) return reply;
     if (!(await 앱서비스인가(행.serviceId))) return reply.code(400).send(앱아님);
-    const 읽음 = 배운줄검사(req.body);
+    const 읽음 = 배운줄검사(req.body, await 앱뒤집힌버그후보(행.serviceId));
     if ('error' in 읽음) return reply.code(400).send(읽음);
     await 배운줄넣기(행.serviceId, 읽음.rows);
     return reply.code(204).send();

@@ -8,7 +8,7 @@ import { type 서비스판정, type 화면차이, 차이모양, 판정이름 } f
 import { 부른다 } from './authoring-io.js';
 import { 덮은틀읽기 } from './authoring-crawl-rules.js';
 import { 계정섞였나, 덮은파일이름 } from './authoring-reverse.js';
-import { type 목록칸, 날수, 받은저장본, 상태인가, 이번것들 } from './authoring-screens-keep.js';
+import { type 목록칸, 날수, 받은저장본, 상태인가, 이름을열쇠로, 이번것들 } from './authoring-screens-keep.js';
 
 const 기록상한 = 200_000;
 const 목록상한 = 64 * 1024 * 1024; // list.json — 앱 crawl 은 장수 상한 없이 돈다(APP-F4-06)
@@ -155,6 +155,17 @@ export async function 저장본넣기(통로: 화면통로, 자료: string, 있�
  * `list.json` 이 없으면(크롤러를 못 돌렸다) 아무것도 안 한다.
  * 올릴 기록에 테스트 계정 비밀번호가 있으면 하나도 안 올리고 거절 까닭을 돌려준다(§3.6 「남는 한계」). 그 밖에는 로그 한 줄이고 실패해도 작성은 간다
  */
+/** 서버가 빌린 표시(`shared`)를 단 기록의 열쇠 → 그때 훑은 때 */
+export function 빌린기록들(몸: unknown): Map<string, string> {
+  const 행들 = typeof 몸 === 'object' && 몸 !== null ? (몸 as { screens?: unknown }).screens : undefined;
+  return new Map(
+    (Array.isArray(행들) ? 행들 : []).flatMap((x: unknown) => {
+      const r = (typeof x === 'object' && x !== null ? x : {}) as Record<string, unknown>;
+      return r.shared === true && 상태인가(r.state) && typeof r.url === 'string' && typeof r.crawledAt === 'string' ? [[`${r.state} ${r.url}`, r.crawledAt] as const] : [];
+    }),
+  );
+}
+
 export async function 저장본올리기(통로: 화면통로, 자료: string, 비밀: readonly string[], 지금 = new Date()): Promise<{ 줄: string } | { 거절: string }> {
   const 크롤 = join(자료, 'crawl');
   const 화면 = join(자료, 'screens');
@@ -177,7 +188,11 @@ export async function 저장본올리기(통로: 화면통로, 자료: string, �
   const 오늘 = 지금.toISOString().slice(0, 10);
   const 같은것 = 목록.filter((x) => x.저장본 === '같음');
   const 같음키 = new Set(같은것.map((x) => `${x.상태} ${x.틀}`));
-  const 이번 = 이번것들(목록, 기록들, 오늘).filter((x) => !같음키.has(x.키));
+  const 본기록 = 이번것들(목록, 기록들, 오늘);
+  // 기록 글이 다른 기록을 파일 이름으로 가리키면 올릴 때 열쇠로 바꾼다 — 같음으로 재사용한 화면의 이름도 포함한다
+  const 열쇠로 = new Map(본기록.map((x) => [x.원본, x.키]));
+  // 같음 기록까지 본다 — 빌린 기록은 같음이어도 올라간다(아래). 같음 기록은 서버에 있던 글이라 비밀번호 검사가 더 걸리지는 않는다
+  const 후보 = 본기록.map((x) => ({ ...x, 글: 이름을열쇠로(x.글, 열쇠로) }));
   const { 연결들, 못읽음 } = 연결읽기(크롤);
   const 들은 = API읽기(크롤);
   // 본 화면은 목록을 추리기 전 전부다 — 목록만 보내면 두 상태에 다 있어 로그인 쪽만 남은 틀의 로그아웃 기록을 서버가 지운다 (PRD-F9-05)
@@ -195,7 +210,7 @@ export async function 저장본올리기(통로: 화면통로, 자료: string, �
   // 이름 · 틀 · 연결(버튼 · 링크 글자)도 서버에 남고 사람에게 보일 칸이다 — 본문과 같이 본다. 찾은 화면 이름(seen)은 본 화면 전체가 나간다
   const 볼글 = [
     ...seen.flatMap((x) => [x.name, ...(x.viewport === undefined ? [] : [x.viewport.모바일주소 ?? '', ...x.viewport.PC만, ...x.viewport.모바일만])]),
-    ...이번.flatMap((x) => [x.글, x.이름, x.틀, ...(연결들.get(x.키) ?? []).flatMap((l) => [l.toUrl, l.via]), ...(들은.get(x.키) ?? []).map((a) => a.url)]),
+    ...후보.filter((x) => !같음키.has(x.키)).flatMap((x) => [x.글, x.이름, x.틀, ...(연결들.get(x.키) ?? []).flatMap((l) => [l.toUrl, l.via]), ...(들은.get(x.키) ?? []).map((a) => a.url)]),
   ];
   if (계정섞였나(볼글, 비밀)) return { 거절: '올릴 화면 기록에 테스트 계정 비밀번호가 들어 있다 — 올리지 않는다' };
   // 지우기는 크롤이 링크를 따라가 예외 없이 다 봤을 때, 실제로 돈 상태만 (검사 주의 1 — 상태 파일 없이 로그아웃만 돌면 로그인 기록은 남긴다)
@@ -204,14 +219,17 @@ export async function 저장본올리기(통로: 화면통로, 자료: string, �
   const 지울상태 = 다봄 && 본화면 !== null ? [...new Set(돈상태)] : [];
   const 길 = `/authoring/requests/${통로.번호}/screens`;
   try {
-    // 재사용 수와 가장 오래된 날은 올리기 전 서버 저장본에서 센다 — 자식이 고칠 수 있는 kept/ 를 믿지 않는다
+    // 재사용 수 · 가장 오래된 날 · 빌린 기록은 올리기 전 서버 저장본에서 본다 — 자식이 고칠 수 있는 kept/ 를 믿지 않는다
     const 받음 = await 부른다(통로.주소기지, 통로.토큰, 길);
     if (받음.status !== 200) return { 줄: `화면 기록 저장: 실패 — 저장본을 못 읽었다(서버 ${받음.status})` };
+    // 같은 사이트 다른 애플리케이션에게서 빌린 기록 — 「같음」이어도 이 애플리케이션에는 없으니 그때 훑은 날로 올린다(그날을 지켜야 30일 그물이 돈다)
+    const 빌린날 = 빌린기록들(받음.몸);
+    const 이번 = 후보.filter((x) => !같음키.has(x.키) || 빌린날.has(x.키));
     const 재사용 = 받은저장본(받음.몸).저장.항목.filter((y) => 같음키.has(y.키));
     const 오래된 = 재사용.reduce((n, y) => Math.max(n, 날수(y.훑은날, 오늘)), 0);
     let 못올림 = 0;
     for (const x of 이번) {
-      const body = { state: x.상태, url: x.틀, name: x.이름.slice(0, 500), textFp: x.글자지문, structFp: x.지문, record: x.글, crawledAt: 지금.toISOString(), links: 연결들.get(x.키) ?? [], apis: 들은.get(x.키) ?? [] };
+      const body = { state: x.상태, url: x.틀, name: x.이름.slice(0, 500), textFp: x.글자지문, structFp: x.지문, record: x.글, crawledAt: 빌린날.get(x.키) ?? 지금.toISOString(), links: 연결들.get(x.키) ?? [], apis: 들은.get(x.키) ?? [] };
       if ((await 부른다(통로.주소기지, 통로.토큰, 길, { method: 'PUT', body })).status !== 204) 못올림 += 1;
     }
     const 끝 = await 부른다(통로.주소기지, 통로.토큰, `${길}/done`, { method: 'POST', body: { seen, complete: 지울상태 } });

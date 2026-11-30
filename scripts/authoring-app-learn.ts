@@ -4,7 +4,8 @@
 import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { type 앱배운줄, 끝내도되나, 배운것올리기, 사람줄, 앱배움자리, 적은줄들, 지금배운것, 쪽지열쇠 } from './authoring-app-learned.js';
+import { 앱맞대기자리 } from './authoring-app-compare.js';
+import { type 앱배운줄, 끝내도되나, 꼭배울것빠짐, 배운것올리기, 사람줄, 앱배움자리, 적은줄들, 지금배운것, 쪽지열쇠 } from './authoring-app-learned.js';
 import type { 띄운결과 } from './authoring-explore.js';
 import { type 한번결과, type 학습결과, 못뜬것은끊김, 학습값 } from './authoring-learn.js';
 import { 상태쓰기, 상태읽기 } from './authoring-learn-io.js';
@@ -28,6 +29,8 @@ export interface 앱세션거리 {
   /** 세션을 띄울 때 남은 배운 줄 없는 화면 · 열린 물음 */
   남은화면: string[];
   열린: string[];
+  /** 아직 못 덮은 꼭 배울 것(권한 · 백그라운드 …) */
+  꼭배울: string[];
 }
 
 export interface 앱학습손 {
@@ -75,6 +78,8 @@ export async function 앱학습하기(o: 앱학습손): Promise<학습결과> {
     return { 앞낸것 };
   };
   if (o.못함 !== null) return 건너뛴다(o.못함, true);
+  // 앞 작성이 이 폴더에 남긴 맞대기 시작 표시가 있으면 이번 배우기가 「기획서를 본 세션」으로 잡혀 확인을 못 준다. 맞대기 · 케이스 세션 직전에 에이전트가 다시 쓴다
+  for (const 표시 of [앱맞대기자리.시작, 앱맞대기자리.케이스시작]) rmSync(join(o.자료, 표시), { force: true });
   const 빌드 = await o.빌드();
   // 찾기 명령 `--check` 가 빌드가 바뀐 줄을 열린 물음으로 센다. 모르면 앞 실행이 남긴 빌드를 지운다 — 남기면 낡은 빌드로 모든 확인 줄이 열린 물음이 된다
   if (빌드 !== undefined) 새로쓰기(join(o.자료, 앱배움자리.빌드), 빌드);
@@ -120,7 +125,7 @@ export async function 앱학습하기(o: 앱학습손): Promise<학습결과> {
       const 끝 = 끝내도되나(o.자료, 빌드);
       return o.프롬프트({
         남은분: Math.max(1, Math.round((제한 - (지금() - 시작)) / 분)), ...(빌드 === undefined ? {} : { 빌드 }), 차례: 상태.세션 + 1, 못올림,
-        ...(쪽지 === undefined ? {} : { 쪽지 }), ...(부분 === undefined ? {} : { 부분 }), 남은화면: 끝.남은화면, 열린: 끝.열린,
+        ...(쪽지 === undefined ? {} : { 쪽지 }), ...(부분 === undefined ? {} : { 부분 }), 남은화면: 끝.남은화면, 열린: 끝.열린, 꼭배울: 끝.꼭배울,
       });
     };
     const r = await o.한번(글짓기, 끊기.signal, 먹기).finally(() => (clearTimeout(정리때), clearTimeout(마감)));
@@ -151,7 +156,7 @@ export async function 앱학습하기(o: 앱학습손): Promise<학습결과> {
     if (상태.세션 === 0) return true;
     if (부분 !== undefined) return false;
     const 끝 = 끝내도되나(o.자료, 빌드);
-    return 끝.남은화면.length > 0 || 끝.열린.length > 0;
+    return 끝.남은화면.length > 0 || 끝.열린.length > 0 || 끝.꼭배울.length > 0;
   };
   let 빈손 = 0;
   while (더배우나()) {
@@ -182,6 +187,7 @@ export async function 앱학습끝줄(통로: 화면통로, 자료: string, 비�
   return [
     `앱 배우기: 세션 ${String(상태.세션)}번 · ${String(Math.round(상태.쓴ms / 분))}분`,
     ...올림.못올림.map((왜) => `앱 배우기: ${왜}`),
-    ...사람줄(지금배운것(자료), new Set([...상태.열쇠, ...올림.열쇠]), 상태.남은화면 ?? []),
+    // 남은화면 칸이 있으면 이어 작성 · 반영이 아니라 처음부터 다 배운 작성이다 — 꼭 배울 것은 그때만 센다
+    ...사람줄(지금배운것(자료), new Set([...상태.열쇠, ...올림.열쇠]), 상태.남은화면 ?? [], 상태.남은화면 === undefined ? [] : 꼭배울것빠짐(지금배운것(자료))),
   ].map((줄) => (계정섞였나([줄], 비밀) ? `${줄.split(':')[0]!}: 테스트 계정 비밀번호가 들어 있어 안 적음` : 줄));
 }

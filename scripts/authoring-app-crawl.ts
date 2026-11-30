@@ -1,7 +1,7 @@
 // 앱 작성 AI 가 상한 없는 crawl 을 명령 한 번 한도(10분)에 안 끊기게 부르는 명령 — 뒤에 띄우고 7분 30초씩 기다린다 (도메인/작성 §3.6 「★ 앱 탐색」 · APP-F4-06)
 // 쓰는 법: npx tsx scripts/authoring-app-crawl.ts <자료 폴더> [--login <로그인 스크립트>] — 0 끝남 · 1 실패(다시 부르면 처음부터) · 2 부를 수 없음 · 3 아직 돈다(같은 명령을 다시)
 // crawl 은 끝날 때 한 번에 결과를 써서 명령 한도에 끊기면 본 것이 안 남는다. 폰 돌려 보기(authoring-run3)와 같은 「3 이면 다시」 꼴이다
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -40,9 +40,21 @@ export interface 돌기판 {
   명령: string[];
   기다림_ms: number;
   쉬기: (ms: number) => Promise<void>;
+  /** crawl 앞에 앱 데이터를 비우는 명령 — 없으면 안 비운다(테스트) */
+  비우기?: string[];
 }
 
-const 기본판: 돌기판 = { 명령: ['npx', 'appium-cli'], 기다림_ms: 7.5 * 60_000, 쉬기: (ms) => new Promise((r) => setTimeout(r, ms)) };
+const 기본판: 돌기판 = { 명령: ['npx', 'appium-cli'], 기다림_ms: 7.5 * 60_000, 쉬기: (ms) => new Promise((r) => setTimeout(r, ms)), 비우기: ['npx', 'appium-cli', '-s=probe', 'app', 'clear'] };
+
+/**
+ * crawl 첫 판은 「로그아웃」인데 앱이 앞 세션에서 로그인된 채면 로그인 상태를 훑는다(2026-11-30 MTA 실측 — 명세 §3.6 「★ 앱 탐색」 차례 3).
+ * 로그인 판 앞의 비우기는 crawl 안에 있고 첫 판 앞은 없어서 여기서 비운다. 못 비워도 crawl 은 간다 — 말만 남긴다
+ */
+function 앱데이터비우기(판: 돌기판): void {
+  if (판.비우기 === undefined) return;
+  const r = spawnSync(판.비우기[0]!, 판.비우기.slice(1), { encoding: 'utf8', timeout: 2 * 60_000 });
+  console.log(r.status === 0 ? '[앱 crawl] 앱 데이터를 비워 로그아웃 상태로 시작한다' : `[앱 crawl] 앱 데이터를 못 비웠다(종료 ${String(r.status)}) — 로그아웃 판이 로그인 상태일 수 있다`);
+}
 
 /**
  * 한 번 부를 때 — 끝났으면 결과, 안 띄웠으면 띄우고, 돌면 기다린다. 끝난 crawl 은 그대로 둔다(다시 불러도 다시 안 돈다 — 이어하기도 같은 폴더를 넘겨받는다).
@@ -64,6 +76,7 @@ export async function 돌기(자료: string, 로그인: string | undefined, 판:
   const 이미 = 끝봄();
   if (이미 !== null) return 이미;
   const 띄우기 = (): boolean => {
+    앱데이터비우기(판);
     mkdirSync(자리.폴더, { recursive: true });
     const 로그 = openSync(자리.로그, 'w');
     // sh 가 끝 코드를 파일로 남긴다 — 다음 부름은 이 명령의 자식이 아니라 코드를 못 받는다. setsid 로 띄워 이 명령이 끝나도 산다

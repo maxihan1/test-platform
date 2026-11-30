@@ -105,6 +105,26 @@ describe('저장본올리기', () => {
     ]);
   });
 
+  it('같은 사이트 다른 애플리케이션에게서 빌린 기록은 같음이어도 그때 훑은 날로 자기 것으로 올린다', async () => {
+    크롤쓰기([홈, { ...로그인화면, 저장본: '같음', 저장기록: 'out-x.md' }]);
+    writeFileSync(join(자료, 'screens', 'out-001.md'), '# https://s.test/\n홈 기록');
+    writeFileSync(join(자료, 'screens', 'out-002.md'), '# https://s.test/login\n빌린 기록');
+    서버(다봄답([{ ...서버기록('로그아웃', '/login', 'https://s.test/login', '2026-10-04T09:00:00.000Z'), shared: true }]));
+    await 저장본올리기(통로, 자료, [], 지금);
+    const 올림 = 건것들.filter((x) => x.method === 'PUT').map((x) => x.body as { url: string; crawledAt: string });
+    expect(올림.map((x) => `${x.url} ${x.crawledAt}`)).toEqual(['/ 2026-10-20T03:00:00.000Z', '/login 2026-10-04T09:00:00.000Z']);
+  });
+
+  it('기록이 다른 기록을 파일 이름으로 가리키면 올릴 때 그 화면의 열쇠로 바꾼다 — 같음으로 재사용한 화면의 이름도 바뀐다', async () => {
+    크롤쓰기([홈, { ...로그인화면, 저장본: '같음', 저장기록: 'out-x.md' }]);
+    writeFileSync(join(자료, 'screens', 'out-001.md'), '# https://s.test/\n로그인은 out-002.md 와 같은 화면으로 이어진다');
+    writeFileSync(join(자료, 'screens', 'out-002.md'), '# https://s.test/login\n재사용해 복사한 기록');
+    서버(다봄답());
+    await 저장본올리기(통로, 자료, [], 지금);
+    const 올림 = 건것들.find((x) => x.method === 'PUT')!.body as { record: string };
+    expect(올림.record).toBe('# https://s.test/\n로그인은 로그아웃 /login 와 같은 화면으로 이어진다');
+  });
+
   it('Android 앱 크롤(appium-cli) 결과도 같은 길로 올린다 — 열쇠가 url 이고 따라가기 칸이 없어 못 본 화면은 안 지운다 (APP-F2-05)', async () => {
     const 열쇠 = 'app:.Main/login screen';
     writeFileSync(join(자료, 'crawl', 'list.json'), JSON.stringify([{ 주소: 열쇠, 이름: 'Login', 상태: '로그아웃', 파일: '로그아웃/001.yml', 틀: 열쇠, 지문: 'aaaaaaaaaaaa', 글자지문: 'bbbbbbbbbbbb', 저장본: '새 화면' }]));
