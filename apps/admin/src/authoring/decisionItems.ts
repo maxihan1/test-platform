@@ -48,7 +48,8 @@ export type 결정항목 = 머리 &
     | { kind: 'CHECK'; reqId: string; feature: string; text: string; checkSince: string | null; basis: 'SCREEN' | 'DOCS' | 'OBSERVED' | 'OTHER'; options: { asset: string; quote: string }[]; observed: PrdObserved | null }
     | { kind: 'PRD_CHANGED'; changed: 바뀐요구줄[] | null; added: 바뀐요구줄[] | null; removed: 바뀐요구줄[] | null; scenarios: { id: number; name: string }[] }
     | { kind: 'API_CHANGED'; fromVersion: number; toVersion: number; operations: { method: string; path: string; change: 'NEW' | 'CHANGED' | 'REMOVED'; breaking: boolean }[] | null }
-    | { kind: 'SCREENS'; screens: { state: string; url: string; name: string }[] | null; env: string | null; skipped: { url: string; name: string }[] }
+    // noRecord: 찾은 화면 기록이 하나도 없어 셀 수 없다(웹) — screens 가 비어도 「다 덮음」이 아니다
+    | { kind: 'SCREENS'; screens: { state: string; url: string; name: string }[] | null; env: string | null; skipped: { url: string; name: string }[]; noRecord?: true }
     | { kind: 'APIS'; apis: { method: string; path: string; name: string | null }[] | null }
     | ({ kind: 'PRD_DRAFT' } & 초안카드)
   );

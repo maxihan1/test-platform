@@ -13,6 +13,8 @@ export interface 찾은화면셈 {
   uncoveredScreens: 없는화면[];
   /** 결정 목록에서 [제외]한 화면 — 셈에서 빼고 되돌리기 목록에 보인다. 이름은 찾은 화면에 남아 있을 때만 (§3.6 「제외한 화면」) */
   skippedScreens: { url: string; name: string }[];
+  /** 찾은 화면 기록이 하나라도 있나 — 없으면 uncoveredScreens 가 비어도 「다 덮음」이 아니라 「기록 없음」이다 */
+  recorded: boolean;
 }
 
 /**
@@ -59,6 +61,7 @@ export async function 찾은화면셈(서비스: number): Promise<찾은화면�
   return {
     uncoveredScreens: 찾음.rows.filter((x) => !틀덮나(x.url, 닿는틀) && !장소덮음(x.url) && !뺀것.includes(x.url)),
     skippedScreens: 뺀것.map((url) => ({ url, name: 이름.get(url) ?? '' })),
+    recorded: 찾음.rows.length > 0,
   };
 }
 
