@@ -13,6 +13,12 @@ test('기존 폴더의 spec 과 docs/cases 의 md 뿐이면 참', () => {
   assert.equal(테스트만인가(['tests/demo/DEMO-012.spec.ts', 'docs/cases/DEMO.md']), true);
 });
 
+test('얼린 AI 설계(docs/cases/<접두사>.design.json)도 케이스와 같이 참', () => {
+  assert.equal(테스트만인가(['tests/todo/TODO-001.spec.ts', 'docs/cases/TODO.md', 'docs/cases/TODO.design.json']), true);
+  assert.equal(테스트만인가(['docs/cases/깊은/TODO.design.json']), false);
+  assert.equal(테스트만인가(['docs/cases/TODO.design.json.bak']), false);
+});
+
 test('코드가 하나라도 섞이면 거짓', () => {
   for (const 섞인것 of ['apps/admin/src/x.ts', 'scripts/a.ts', '.github/workflows/ci.yml', 'package.json']) {
     assert.equal(테스트만인가(['tests/todo/TODO-001.spec.ts', 섞인것]), false, 섞인것);

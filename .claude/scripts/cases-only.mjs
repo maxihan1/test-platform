@@ -11,13 +11,13 @@ import { fileURLToPath } from 'node:url';
 
 // ci-covers-tests 가 같은 꼴로 면제하도록 꺼내 둔다 — 한쪽만 바뀌면 cases 차선과 면제가 어긋난다
 // -TP- 는 케이스 번호가 아니라 테스트 프로시저 파일이다 — 케이스 여럿을 한 파일에 담는다 (SPEC 공통/2 §4 K2)
-export const 케이스파일꼴 = /^tests\/[^/]+\/[A-Z][A-Z0-9]{0,11}-(?:(?:UI|FN|GS|TP)-)?\d{3}\.spec\.ts$/;
+export const 케이스파일꼴 = /^tests\/[^/]+\/[A-Z][A-Z0-9]{0,11}-(?:(?:UI|FN|GS)-(?:[A-Z][A-Z0-9]{1,7}-)?|TP-)?\d{3}\.spec\.ts$/;
 export const 페이지파일꼴 = /^tests\/[^/]+\/pages\/[a-z][a-z0-9-]{0,40}\.page\.ts$/;
 export const 부품파일꼴 = /^tests\/[^/]+\/components\/[a-z][a-z0-9-]{0,40}\.component\.ts$/;
 export const 도우미파일꼴 = /^tests\/[^/]+\/helpers\/[a-z][a-z0-9-]{0,40}\.helper\.ts$/;
 
 /**
- * 파일 목록이 전부 케이스 spec · Page Object · 화면 조각 · 공용 도우미 또는 `docs/cases/*.md` 인가. 폴더가 base 에 있었는지는 묻지 않는다.
+ * 파일 목록이 전부 케이스 spec · Page Object · 화면 조각 · 공용 도우미 또는 `docs/cases/*.md` · `docs/cases/*.design.json` 인가. 폴더가 base 에 있었는지는 묻지 않는다.
  * 전에는 새 폴더를 무거운 길로 보냈다(CI 실행 단계에 없어 다음 PR 이 빨개진다는 이유). 그런데 서비스 폴더는
  * CI 가 돌리지 않고, 케이스 병합의 근거는 작성 에이전트의 관문 3 기록이다. 새 서비스의 첫 케이스를
  * 막을 까닭이 없어 뺐다 (2026-09-25 사용자 승인).
@@ -36,7 +36,8 @@ export function 테스트만인가(파일들) {
   if (파일들.length === 0) return false;
   return 파일들.every((f) => {
     if (f.split('/').includes('..')) return false;
-    if (/^docs\/cases\/[^/]+\.md$/.test(f)) return true;
+    // 얼린 AI 설계(`<접두사>.design.json`)도 케이스와 같은 PR 로 올라간다 (도메인/작성 §3.6 「AI 구조화 설계」 「얼리기」)
+    if (/^docs\/cases\/[^/]+\.(?:md|design\.json)$/.test(f)) return true;
     return 케이스파일꼴.test(f) || 페이지파일꼴.test(f) || 부품파일꼴.test(f) || 도우미파일꼴.test(f);
   });
 }

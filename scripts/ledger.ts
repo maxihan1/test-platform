@@ -3,6 +3,7 @@
 //   npm run check:ledger -- <ledger.json> <표.md> [--tests <폴더>] [--agent]   빠짐 · 형식 오류 · 칸 번호 어긋남(--agent 면 설계 칸 빠짐 · 설계 거절 형식 오류도, --tests 까지 주면 기법 어긋남도)이 있으면 종료 코드 1
 //   npm run ledger:number -- <ledger.json> <표.md>                 칸마다 tcId 를, 프로시저 절의 빈 칸에 프로시저 번호를 매겨 표를 고쳐 쓴다. 칸 재료가 없으면 종료 코드 2
 //   npm run ledger:design -- <ledger.json>                         설계 목록(요구마다 경계 · 예외 칸)과 요약을 찍는다
+//   npm run ledger:design -- 얼리기 <원장 사본> <AI 설계 JSON> <접두사>   AI 설계를 검사 · 정리해 docs/cases/<접두사>.design.json 에 얼린다. 오류가 있으면 종료 코드 1
 //   npm run prd:ledger -- <자료 폴더>                              작성 자식 — 표준 기획서 현재 버전 + 결과 파일로 원장 사본(ledger.json)을 다시 만든다
 
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -18,6 +19,7 @@ import { API원장읽기 } from './authoring-api.js';
 import { type 원장, 원장만들기 } from './authoring-ledger.js';
 import { 설계글, 설계요약 } from './authoring-design.js';
 import { 설계대조 } from './authoring-design-check.js';
+import { 얼리기 } from './authoring-design-ai-io.js';
 import { tcId들, 설계거절행들, 셈글, 요구줄들, 원장대조, 표번호채우기 } from './authoring-ledger-check.js';
 import { tcId별글 } from './authoring-ledger-verdict.js';
 import { 기법대조 } from './authoring-technique-check.js';
@@ -125,6 +127,10 @@ if (명령 === '뽑기') {
   if (프.매김.length > 0) console.log(`프로시저 번호를 매겼다 — ${프.매김.join(' · ')}`);
   for (const m of 프.어긋남) console.log(`프로시저 번호 어긋남: ${m}`);
   process.exit(칸.어긋남.length === 0 && 프.어긋남.length === 0 ? 0 : 1);
+} else if (명령 === '설계' && 인자[0] === '얼리기') {
+  const { 코드, 줄 } = 얼리기(인자.slice(1));
+  for (const m of 줄) console.log(m);
+  process.exit(코드);
 } else if (명령 === '설계') {
   const [원장파일] = 인자;
   if (원장파일 === undefined) {

@@ -80,7 +80,7 @@ const 숫자 = (s: string) => Number(s.replace(/,/g, ''));
  * 한도 하나 → 2값. 아래쪽 한도(이상 · 미만 · 최소 · 연속)는 N−1 · N, 위쪽은 N · N+1. 한 칸은 원문의 소수 자릿수만큼이다(2.2 → 0.1).
  * 0 아래 값은 싣지 않는다 — 개수 · 금액에 음수 입력은 없다
  */
-function 두값(본: string, 아래: boolean, 쉼표: boolean, u: string): string[] {
+export function 두값(본: string, 아래: boolean, 쉼표: boolean, u: string): string[] {
   const n = 숫자(본);
   const 자릿수 = 본.split('.')[1]?.length ?? 0;
   const 쓰기 = (v: number) => `${자릿수 > 0 ? v.toFixed(자릿수) : 쉼표 ? v.toLocaleString('en-US') : String(v)}${u}`;
