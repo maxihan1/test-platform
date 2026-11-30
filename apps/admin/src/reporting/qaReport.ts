@@ -113,6 +113,7 @@ interface 버전줄 {
   created_at: Date;
   run_ids: string[];
   perf_run_ids: string[];
+  funqa_ids: string[];
 }
 
 /**
@@ -168,7 +169,7 @@ export async function 잠근채다시만든다(pool: Pool, c: PoolClient, t: 방
   const 서비스 = (await c.query<{ prefix: string; kind: 묶음['serviceKind'] }>('SELECT prefix, kind FROM service WHERE id = $1', [t.serviceId])).rows[0];
   if (서비스 === undefined) return null;
   const 버전들 = (
-    await c.query<버전줄>('SELECT id, version, approved_at, created_at, run_ids, perf_run_ids FROM qa_report WHERE bundle_key = $1 ORDER BY version DESC LIMIT 2', [t.key])
+    await c.query<버전줄>('SELECT id, version, approved_at, created_at, run_ids, perf_run_ids, funqa_ids FROM qa_report WHERE bundle_key = $1 ORDER BY version DESC LIMIT 2', [t.key])
   ).rows;
   const 마지막 = 버전들[0];
   if (마지막?.approved_at != null) {
@@ -184,7 +185,8 @@ export async function 잠근채다시만든다(pool: Pool, c: PoolClient, t: 방
   const { 실행, 성능, 펀QA: funqaIds } = await 묶음실행들(c, t);
   const runIds = 담을실행(실행, 앞?.run_ids ?? [], 세운때);
   const perfRunIds = 담을실행(성능, 앞?.perf_run_ids ?? [], 세운때);
-  if (runIds.length + perfRunIds.length + funqaIds.length === 0) return '그대로';
+  // 담았던 fun QA 를 모두 폐기했으면 빈 묶음으로라도 다시 만든다 — 그대로 두면 폐기한 결과가 리포트에 남는다
+  if (runIds.length + perfRunIds.length + funqaIds.length === 0 && !(마지막 !== undefined && 마지막.funqa_ids.length > 0)) return '그대로';
   const { summary, performers } = await 첫장을센다(pool, {
     serviceId: t.serviceId,
     prefix: 서비스.prefix,

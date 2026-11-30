@@ -148,7 +148,8 @@ function 비기능품질(b: 몸): 덩이[] {
     ...b.nonFunctional.flatMap((a): 덩이[] => {
       const 머리: 덩이 = { 꼴: '소절', 글: a.name };
       // 게임은 성능 · 안정화 · fun QA 세 줄이 늘 서서 무엇이 비었는지 보이게 한다 (§3.17 「비기능 품질」 fun QA)
-      if (a.kind !== 'GAME' && a.perf.length === 0 && a.stab === null) return [머리, { 꼴: '글', 글: '기간 안 기록 없음', 결: '흐림' }];
+      // 그 전에 굳힌 body(funQa 칸 없음)는 옛 모양 그대로 그린다
+      if ((a.kind !== 'GAME' || a.funQa === undefined) && a.perf.length === 0 && a.stab === null) return [머리, { 꼴: '글', 글: '기간 안 기록 없음', 결: '흐림' }];
       const 성능: 덩이[] =
         a.perf.length === 0
           ? [{ 꼴: '글', 글: '성능 효율성 — 기간 안 기록 없음', 결: '흐림' }]

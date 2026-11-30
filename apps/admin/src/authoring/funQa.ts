@@ -123,7 +123,7 @@ export function 리포트검사(v: unknown, 접두사?: string): { 리포트: �
 }
 
 /** 저장된 result 에서 리포트를 다시 읽는다 — 모양이 틀리면 null (옛 형태 · 손댄 값이 화면 · 리포트를 깨뜨리지 않게) */
-export function 저장된리포트(result: unknown, 접두사: string): 펀QA리포트 | null {
+export function 저장된리포트(result: unknown, 접두사?: string): 펀QA리포트 | null {
   const v = typeof result === 'object' && result !== null ? (result as { funQa?: unknown }).funQa : undefined;
   const 읽음 = 리포트검사(v, 접두사);
   return '리포트' in 읽음 ? 읽음.리포트 : null;

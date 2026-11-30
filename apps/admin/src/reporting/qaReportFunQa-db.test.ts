@@ -131,6 +131,17 @@ describe.skipIf(연결 === undefined)('fun QA 를 리포트에 넣기', { timeou
     expect(펀QA줄(q.summary)?.result).toMatchObject({ requestId: 앞 });
   });
 
+  it('fun QA 만 있던 빌드에서 그 fun QA 를 폐기하면 리포트에서도 빠진다', async () => {
+    const id = await 넣기({ build: '70', 끝: '2026-11-20T14:00:00Z' });
+    await QA리포트를다시만든다({ funqaId: id });
+    await pool.query('UPDATE authoring_request SET discarded_at = now() WHERE id = $1', [id]);
+    expect(await QA리포트를다시만든다({ funqaId: id })).toBe('고침');
+    const q = (await 묶음(게임, '70'))!;
+    expect(q.funqa_ids).toEqual([]);
+    expect(q.summary.kinds).toEqual([]);
+    expect(펀QA줄(q.summary)?.result).toBeNull();
+  });
+
   it('빌드 없이 앱 파일 경로로 간 fun QA 는 어느 리포트에도 들지 않는다', async () => {
     const id = await 넣기({ build: null, 끝: '2026-11-28T14:00:00Z' });
     expect(await QA리포트를다시만든다({ funqaId: id })).toBe('없음');
