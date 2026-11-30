@@ -898,6 +898,7 @@ describe('휴대폰 (SPEC 공통/5 §8 「휴대폰 화면」)', () => {
     ['styles.css', '.filter-on button'],
     ['styles.css', '.hint > .linklike'],
     ['prd.css', '.prd-chip'],
+    ['prdSource.css', '.prd-gsrc-copy'],
     ['dashboard.css', '.dash-pick button'],
     ['dashboard.css', '.dash-menu .btn.small'],
     ['perfDevices.css', '.pd-tabs button'],

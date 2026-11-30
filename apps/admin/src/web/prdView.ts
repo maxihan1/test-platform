@@ -67,7 +67,7 @@ export function 고치기검사(x: PrdItemDraft): 틀린칸 | null {
     x.feature.length > 상한.기능묶음 ||
     x.text.length > 상한.요구문장 ||
     x.basis.length > 상한.근거 ||
-    x.basis.some((b) => b.from.length > 상한.근거자리 || (b.ref ?? '').length > 상한.근거자리 || b.quote.length > 상한.근거문장);
+    x.basis.some((b) => b.from.length > 상한.근거자리 || (b.ref ?? '').length > 상한.근거자리 || (b.place ?? '').length > 상한.근거자리 || b.quote.length > 상한.근거문장);
   return 넘침 ? 'long' : null;
 }
 

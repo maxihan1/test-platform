@@ -20,6 +20,15 @@ export const 기획서말: Record<string, string> = {
   위치: 'Location',
   '실제 화면에서 본 것': 'Seen on the live screen',
   '사람이 직접 적은 것': 'Written by a person',
+  // 게임 화면 출처 상자 (2026-11-30 시안 A안)
+  '게임 화면 {건수}곳': '{건수} game screens',
+  '화면 문구': 'Screen text',
+  '플레이 결과': 'Play result',
+  '{횟수}회 확인': 'Checked {횟수} times',
+  // 창 주소는 링크가 아니라 화면 열쇠다 — 머리의 「주소 복사」(Copy link)와 영어가 다르다
+  '주소 복사§창 주소': 'Copy key',
+  '주소를 복사했습니다§창 주소': 'Key copied',
+  '주소를 복사하지 못했습니다§창 주소': 'Could not copy the key',
   '새 항목': 'New',
   오늘: 'today',
   '{일}일째': 'day {일}',
@@ -60,7 +69,7 @@ export const 기획서말: Record<string, string> = {
   '테스트 작성 › 결정 필요에서 테스트를 다시 만들 수 있습니다 →': 'You can remake the tests in Test authoring › Decisions needed →',
   출처: 'Source',
   '설계 미리보기': 'Test design preview',
-  '요구사항 문장에서 잡힌 경계 · 예외가 없습니다': 'No boundaries or exceptions found in this requirement',
+  '요구사항 문장에서 찾은 경계 · 예외가 없습니다': 'No boundaries or exceptions found in this requirement',
   수정: 'Edit',
 
   // 보류 카드 — 계정이 없어 테스트를 못 쓴 요구 (도메인/작성 §3.6 「★ 역할별 계정」)

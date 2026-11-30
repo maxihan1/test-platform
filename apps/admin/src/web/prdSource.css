@@ -1,0 +1,116 @@
+/* 게임 화면 출처 — 화면마다 상자 하나. 머리에 화면 이름, 바닥에 창 주소 한 줄 (2026-11-30 시안 A안 · 도메인/작성 §3.6 「상세 창」) */
+.prd-src-h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.prd-src-h3 small {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--ink-faint);
+}
+.prd-gsrc-box {
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.prd-gsrc-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--well);
+  border-bottom: 1px solid var(--line);
+}
+.prd-gsrc-head .side-ico {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--ink-muted);
+}
+.prd-gsrc-path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: normal;
+}
+.prd-gsrc-path i {
+  margin-right: 6px;
+  font-style: normal;
+  font-weight: 400;
+  color: var(--ink-faint);
+}
+.prd-gsrc-body {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+}
+.prd-gsrc-body + .prd-gsrc-body {
+  border-top: 1px solid var(--line);
+}
+.prd-gsrc-kind {
+  font-size: 12.5px;
+  color: var(--ink-faint);
+}
+.prd-gsrc-text {
+  font-size: 14px;
+}
+.prd-gsrc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.prd-gsrc-meta span {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--na-soft);
+  color: var(--na-text);
+  font-size: 12px;
+  line-height: 20px;
+}
+.prd-gsrc-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+/* 주소는 넘치면 「…」로 줄인다 — 전체는 마우스를 올려 본다 */
+.prd-gsrc-foot code {
+  flex: 1;
+  min-width: 0;
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.prd-gsrc-note {
+  flex: none;
+}
+.prd-gsrc-copy {
+  flex: none;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.prd-gsrc-copy:hover {
+  background: var(--well);
+  color: var(--ink);
+}
+/* 휴대폰은 누르는 자리를 44px 로 (SPEC 공통/5 §8 「휴대폰 화면」) */
+@media (max-width: 620px) {
+  .prd-gsrc-copy {
+    height: 44px;
+  }
+}
