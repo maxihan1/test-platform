@@ -189,9 +189,9 @@ const 종류별: Record<string, { 역할?: string; 화면: string; 규칙: strin
       'text 마다 120자 안이고 묶음마다 5줄 안인가',
     ],
     규칙: [
-      '재료 summary 는 admin 이 센 첫 장이다. results 는 결과 요약(functional 은 기능 · UI · E2E, nonFunctional 은 호환성 · 성능 · 안정화이고 result 가 null 이면 그 종류 실행이 없다), changes 는 앞 빌드 대비 변경 사항, plan 은 계획 대비 안 돈 것, failures 는 실패 분류(PRODUCT 제품 결함 · TEST 테스트 문제 · ENV 환경 · UNCLASSIFIED 판정이 필요한 실패), previous 는 견준 앞 빌드다. stability.errors 는 이 빌드의 신규 · 증가 · 재발 오류 종류다. truncated 가 true 면 배열이 100개에서 잘렸다.',
+      '재료 summary 는 admin 이 센 첫 장이다. results 는 결과 요약(functional 은 기능 · UI · E2E, nonFunctional 은 호환성 · 성능 · 안정화이고 게임은 fun QA 가 더해진다. result 가 null 이면 그 종류 실행이 없다), changes 는 앞 빌드 대비 변경 사항, plan 은 계획 대비 안 돈 것, failures 는 실패 분류(PRODUCT 제품 결함 · TEST 테스트 문제 · ENV 환경 · UNCLASSIFIED 판정이 필요한 실패), previous 는 견준 앞 빌드다. stability.errors 는 이 빌드의 신규 · 증가 · 재발 오류 종류다. funQa 는 게임에만 있고 이 빌드로 돈 가장 늦은 fun QA 의 AI 요약 · 주의 · 스테이지마다 플레이 횟수(plays) · 클리어 횟수(cleared) · 요약이다. truncated 가 true 면 배열이 100개에서 잘렸다.',
       'functional 은 기능 · UI · E2E 실패, 판정이 필요한 실패, 계획 대비 안 돈 것, 변경 사항(기대 결과가 바뀐 테스트 · 바뀐 요구사항 · 테스트가 확인하지 않은 제품 변경)에서 나온 리스크다.',
-      'nonFunctional 은 호환성 의심 화면, 성능 목표 미달, 안정화(판정은 통과했지만 오류가 난 케이스 · 신규 · 재발 오류)에서 나온 리스크다.',
+      'nonFunctional 은 호환성 의심 화면, 성능 목표 미달, 안정화(판정은 통과했지만 오류가 난 케이스 · 신규 · 재발 오류), fun QA(클리어하지 못한 스테이지 · 미플레이 스테이지 · 주의에 적힌 한계)에서 나온 리스크다. fun QA 숫자는 AI 가 플레이해서 측정한 값이고 판정(Pass/Fail)이 아니다. 클리어 · 실패(플레이했지만 클리어 0) · 미플레이(플레이 0) · 플레이 N회로 쓰고, 플레이가 3회보다 적은 스테이지는 「횟수 적음」을 같이 쓴다. fun QA 줄의 refs 는 빈 배열로 둔다(케이스 · 실행 번호가 없다).',
       '리스크마다 한 줄로 쓰고 큰 것부터 묶음마다 많아야 5줄이다. refs 에 근거가 된 케이스 번호 · Issue Bunker 이슈 키 · 실행 번호(「RUN 123」 꼴)를 단다. 줄마다 큰 근거부터 많아야 10개다(넘으면 admin 이 앞 10개만 쓴다). refs 는 admin 이 줄 끝에 괄호로 붙이니 text 에 다시 쓰지 않는다.',
       '묶음에 쓸 것이 없으면 빈 배열로 둔다. admin 이 「확인된 리스크 없음」을 적는다.',
       'MCP 도구(qa-hub)가 열려 있으면 근거를 확인할 때만 쓴다 — map_search(service: 재료 service, tcId) 로 실패 케이스가 덮는 요구를, run_result(runId) 로 실패 단계 · 오류를, bts_search(projectId: 재료 projectId, issueKey) 로 이슈 제목 · 상태를 본다. btsLinked 가 false 면 bts_search 를 부르지 않는다. 열 번 안쪽으로 부르고, 도구가 없거나 거절하면 재료만으로 쓴다.',
