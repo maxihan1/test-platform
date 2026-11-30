@@ -3,7 +3,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import authoringAgentRoutes from './agentRoutes.js';
-import { 본문, 알림이끝나길기다린다, type 알릴것 } from './notify.js';
+import { 본문, 알림이끝나길기다린다, 펀QA알림셈읽기, type 알릴것 } from './notify.js';
 import authoringRoutes from './routes.js';
 
 const 연결 = process.env.DATABASE_URL;
@@ -66,6 +66,13 @@ describe('작성 완료 알림 본문', () => {
     expect(본문({ ...펀, status: 'FAILED', error: '게임이 안 떠요' }, 'https://qa.example.com')).toBe(
       ['[실패] 데모마켓 · 작성 요청 #12 · fun QA', '게임이 안 떠요', '', '결과 보기 https://qa.example.com/#/authoring/12'].join('\n'),
     );
+  });
+
+  it('fun QA 셈은 스테이지 줄만 보고 줄이 틀리면 null 이다', () => {
+    expect(펀QA알림셈읽기(펀QA리포트.stages)).toEqual({ cleared: 1, stages: 3, plays: 15 });
+    expect(펀QA알림셈읽기([{ plays: '12', cleared: 0 }])).toBeNull();
+    expect(펀QA알림셈읽기([])).toBeNull();
+    expect(펀QA알림셈읽기(null)).toBeNull();
   });
 
   it('실패는 파일 수 줄 대신 오류 첫 줄을 싣고 중단은 머리만 바뀐다', () => {

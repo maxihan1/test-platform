@@ -135,8 +135,8 @@ interface 작성행 {
   latest_kind: string;
   params: unknown;
   fun_qa: boolean;
-  /** fun QA DONE 행의 result — 그 밖은 null 이라 리포트 JSON 을 줄마다 읽지 않는다 */
-  funqa_result: unknown;
+  /** fun QA DONE 행의 스테이지 줄만 — 그 밖은 null. 리포트 전체(지표 · 로그)는 종을 볼 때마다 읽기엔 무겁다 */
+  funqa_stages: unknown;
   status: 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED' | 'STOPPED' | 'DRAFT';
   stage: string | null;
   started_at: Date | null;
@@ -166,7 +166,7 @@ async function 작성들(서비스들: 보이는서비스[]): Promise<작성행[
        SELECT DISTINCT ON (사슬.root_id) 사슬.root_id,
               (SELECT r.kind FROM authoring_request r WHERE r.id = 사슬.root_id) AS root_kind,
               a.kind AS latest_kind, a.params, a.fun_qa,
-              CASE WHEN a.fun_qa AND a.status = 'DONE' THEN a.result END AS funqa_result,
+              CASE WHEN a.fun_qa AND a.status = 'DONE' THEN a.result->'funQa'->'stages' END AS funqa_stages,
               a.service_id, a.status, a.stage, a.started_at, a.finished_at, a.progress, a.pr_url, a.error, a.discarded_at
          FROM 사슬 JOIN authoring_request a ON a.id = 사슬.id
         ORDER BY 사슬.root_id, a.id DESC
@@ -293,7 +293,7 @@ export async function 알림(
         prUrl: 줄.pr_url,
         error: 줄.error === null ? null : 오류첫줄(줄.error),
         prdNeedsCheck: 줄.fun_qa ? 0 : (확인수.get(서비스) ?? 0),
-        funQa: 줄.funqa_result === null ? null : 펀QA알림셈읽기(줄.funqa_result, 서비스칸(서비스맵, 서비스).prefix),
+        funQa: 줄.funqa_stages === null ? null : 펀QA알림셈읽기(줄.funqa_stages),
       };
     }),
   ]

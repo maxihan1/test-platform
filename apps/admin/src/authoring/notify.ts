@@ -4,7 +4,6 @@ import { 걸린시간, 슬랙으로 } from '../execution/notify.js';
 import { 확인필요 } from '../prd/rules.js';
 import { 지금판 } from '../prd/store.js';
 import { 펀QA셈 } from '../reporting/qaReportWords.js';
-import { 저장된리포트 } from './funQa.js';
 import { 오류첫줄 } from './history.js';
 import { db } from './store.js';
 
@@ -17,12 +16,18 @@ export interface 펀QA알림셈 {
   plays: number;
 }
 
-/** 끝난 fun QA 의 클리어 · 스테이지 · 플레이 횟수 — 리포트 첫 장과 같은 셈이다. 저장된 리포트가 모양 검사를 못 넘으면 null */
-export function 펀QA알림셈읽기(result: unknown, 접두사: string): 펀QA알림셈 | null {
-  const 리포트 = 저장된리포트(result, 접두사);
-  if (리포트 === null) return null;
-  const { cleared, stages, plays } = 펀QA셈(리포트.stages, 리포트.items.length);
-  return { cleared, stages, plays };
+const 횟수인가 = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
+
+/**
+ * 끝난 fun QA 의 클리어 · 스테이지 · 플레이 횟수 — 리포트 첫 장과 같은 셈이다. 스테이지 줄이 틀리면 null.
+ * 리포트 전체(800KB 까지)가 아니라 stages 배열만 받는다 — 알림 통로는 종을 볼 때마다 불려 지표 · 로그까지 읽으면 무겁다
+ */
+export function 펀QA알림셈읽기(stages: unknown): 펀QA알림셈 | null {
+  if (!Array.isArray(stages) || stages.length === 0) return null;
+  const 줄들 = stages as { plays?: unknown; cleared?: unknown }[];
+  if (!줄들.every((s) => typeof s === 'object' && s !== null && 횟수인가(s.plays) && 횟수인가(s.cleared))) return null;
+  const { cleared, stages: 수, plays } = 펀QA셈(줄들 as { plays: number; cleared: number }[], 0);
+  return { cleared, stages: 수, plays };
 }
 
 export interface 알릴것 {
@@ -87,7 +92,7 @@ interface 끝난행 {
   ms: string | null;
   root_kind: string;
   fun_qa: boolean;
-  funqa_result: unknown;
+  funqa_stages: unknown;
 }
 
 /**
@@ -98,7 +103,7 @@ export async function 작성끝알림(id: number, 뿌리번호: number): Promise
   const pool = await db();
   const r = await pool.query<끝난행>(
     `SELECT s.name, s.prefix, a.service_id, s.slack_webhook, a.status, a.progress, a.pr_url, a.error, a.fun_qa,
-            CASE WHEN a.fun_qa AND a.status = 'DONE' THEN a.result END AS funqa_result,
+            CASE WHEN a.fun_qa AND a.status = 'DONE' THEN a.result->'funQa'->'stages' END AS funqa_stages,
             EXTRACT(EPOCH FROM (a.finished_at - a.started_at)) * 1000 AS ms,
             (SELECT kind FROM authoring_request WHERE id = $2) AS root_kind
        FROM authoring_request a JOIN service s ON s.id = a.service_id
@@ -122,7 +127,7 @@ export async function 작성끝알림(id: number, 뿌리번호: number): Promise
       error: 행.error === null ? null : 오류첫줄(행.error),
       prUrl: 행.pr_url,
       펀QA: 행.fun_qa,
-      펀QA셈: 행.funqa_result === null ? null : 펀QA알림셈읽기(행.funqa_result, 행.prefix),
+      펀QA셈: 행.funqa_stages === null ? null : 펀QA알림셈읽기(행.funqa_stages),
     },
     process.env.PLATFORM_PUBLIC_URL ?? '',
   );
