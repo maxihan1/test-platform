@@ -47,7 +47,7 @@ describe.skipIf(연결 === undefined)('화면 기록 내려보내기 · 낡은 �
     await q('DELETE FROM service WHERE id = ANY($1::bigint[])', [Object.values(번호)]);
   });
 
-  it('30일 넘은 기록 · 옛 서버 기록은 내리지 않고, 같은 프로젝트 같은 사이트 로그아웃 기록은 빌려 오되 다른 프로젝트 · 로그인 기록은 안 온다', async () => {
+  it('옛 서버 기록은 내리지 않고, 같은 프로젝트 같은 사이트 로그아웃 기록은 빌린 표시를 달아 빌려 오되 다른 프로젝트 · 로그인 기록은 안 온다', async () => {
     const 나 = 번호.XHH;
     await 넣기(나, 'qa', '로그아웃', '/', `${사이트}/`, 3);
     await 넣기(나, 'qa', '로그아웃', '/old', `${사이트}/old`, 40);
@@ -56,9 +56,11 @@ describe.skipIf(연결 === undefined)('화면 기록 내려보내기 · 낡은 �
     await 넣기(번호.XHHB, 'qa', '로그아웃', '/faq', `${사이트}/faq`, 2);
     await 넣기(번호.XHHB, 'qa', '로그인:일반 회원', '/my', `${사이트}/my`, 2);
     await 넣기(번호.XHHC, 'qa', '로그아웃', '/other', `${사이트}/other`, 2);
-    expect(await 열쇠들(나, 'qa')).toEqual(['로그아웃 /', '로그아웃 /faq']);
-    const 빌린것 = (await 화면들(나, 'qa')).screens.find((x) => x.url === '/')!;
-    expect(Date.now() - Date.parse(빌린것.crawledAt)).toBeGreaterThan(2 * 86_400_000);
+    expect(await 열쇠들(나, 'qa')).toEqual(['로그아웃 /', '로그아웃 /faq', '로그아웃 /old']);
+    const 받은 = (await 화면들(나, 'qa')).screens;
+    const 내것 = 받은.find((x) => x.url === '/')!;
+    expect(Date.now() - Date.parse(내것.crawledAt)).toBeGreaterThan(2 * 86_400_000);
+    expect(받은.map((x) => `${x.url} ${x.shared === true ? '빌림' : '내것'}`)).toEqual(['/ 내것', '/faq 빌림', '/old 내것']);
   });
 
   it('done 이 이제 없는 대상 서버의 기록과 옛 서버 주소로 훑은 기록을 그 화면 연결 · 찾은 화면과 같이 지운다 — 남의 서비스는 그대로다', async () => {

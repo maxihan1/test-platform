@@ -1,8 +1,7 @@
-// 화면 기록을 kept/ 로 내려보낼 때 거르는 규칙 — 옛 서버 · 30일 넘은 기록은 빼고, 같은 프로젝트의 같은 사이트 로그아웃 기록은 같이 보낸다 (도메인/작성 §3.6 「바뀐 화면만 다시 훑는다」)
+// 화면 기록을 kept/ 로 내려보낼 때 거르는 규칙 — 옛 서버 기록은 빼고, 같은 프로젝트의 같은 사이트 로그아웃 기록은 빌린 표시를 달아 같이 보낸다 (도메인/작성 §3.6 「화면 기록과 크롤러」 「화면 기록」)
 
 import type { PoolClient } from 'pg';
 
-import { 다시훑는날수 } from '../../../../scripts/authoring-screens-keep.js';
 import type { 화면 } from './screens.js';
 
 /** 주소의 출처(`http://host:port`). 주소가 아니면 null */
@@ -28,20 +27,19 @@ export const 옛서버기록인가 = (record: string, 지금출처: string | nul
 };
 
 /**
- * kept/ 로 내려보낼 화면 — 자기 기록과 같은 프로젝트 다른 서비스의 같은 사이트 기록을 합친다.
- * 30일을 넘은 기록은 어차피 「바뀜」이라 다시 훑으니 내리지 않는다. 옛 서버 기록도 뺀다.
- * 다른 서비스 기록은 로그아웃 상태만 받는다 — 로그인 화면에는 그 서비스 테스트 계정의 이름 · 이메일이 들 수 있다. 같은 열쇠는 자기 것이 먼저, 그다음 늦게 훑은 것
+ * kept/ 로 내려보낼 화면 — 자기 기록과 같은 프로젝트 다른 서비스의 같은 사이트 기록을 합친다. 옛 서버 기록은 뺀다.
+ * 30일 넘은 기록은 내린다 — 크롤러가 「변경」으로 다시 훑고 그 화면에 닿는 케이스를 돌려 본다(안 내리면 「새 화면」이 되어 그 돌려 보기가 빠진다).
+ * 다른 서비스 기록은 로그아웃 상태만 받는다 — 로그인 화면에는 그 서비스 테스트 계정의 이름 · 이메일이 들 수 있다. 같은 열쇠는 자기 것이 먼저, 그다음 늦게 훑은 것.
+ * 빌린 기록에는 `shared` 를 단다 — 「같음」으로 재사용해도 이 서비스에는 기록이 없어 올리기가 자기 것으로 올린다
  */
-export function 보낼화면들(내것: 화면[], 남의것: 화면[], 지금출처: string | null, 지금: Date): 화면[] {
-  const 한도 = 지금.getTime() - 다시훑는날수 * 86_400_000;
-  const 쓸것 = (x: 화면) => Date.parse(x.crawledAt) >= 한도 && !옛서버기록인가(x.record, 지금출처);
+export function 보낼화면들(내것: 화면[], 남의것: 화면[], 지금출처: string | null): 화면[] {
   const 고른 = new Map<string, 화면>();
-  for (const x of 내것.filter(쓸것)) 고른.set(`${x.state} ${x.url}`, x);
+  for (const x of 내것) if (!옛서버기록인가(x.record, 지금출처)) 고른.set(`${x.state} ${x.url}`, x);
   const 빌린것 =
     지금출처 === null
       ? []
-      : 남의것.filter((x) => x.state === '로그아웃' && 쓸것(x) && 기록출처(x.record) === 지금출처).sort((a, b) => b.crawledAt.localeCompare(a.crawledAt));
-  for (const x of 빌린것) if (!고른.has(`${x.state} ${x.url}`)) 고른.set(`${x.state} ${x.url}`, x);
+      : 남의것.filter((x) => x.state === '로그아웃' && 기록출처(x.record) === 지금출처).sort((a, b) => b.crawledAt.localeCompare(a.crawledAt));
+  for (const x of 빌린것) if (!고른.has(`${x.state} ${x.url}`)) 고른.set(`${x.state} ${x.url}`, { ...x, shared: true });
   return [...고른.values()].sort((a, b) => a.state.localeCompare(b.state) || a.url.localeCompare(b.url));
 }
 
@@ -60,14 +58,16 @@ export async function 옛기록지우기(손: PoolClient, 서비스: number, env
   }
   const 지금 = 출처(줄.rows[0].base_url);
   if (지금 === null) return;
-  const 옛 = await 손.query<{ state: string; url: string }>(
+  // 출처는 JS URL 로 맞춘다 — SQL 글자 비교는 기본 포트(:80 · :443) · 대문자 호스트를 다른 서버로 봐 지금 서버 기록을 지운다
+  const 모두 = await 손.query<{ state: string; url: string; record: string }>('SELECT state, url, record FROM screen_record WHERE service_id = $1 AND env = $2', [서비스, env]);
+  const 옛 = 모두.rows.filter((x) => 옛서버기록인가(x.record, 지금));
+  if (옛.length === 0) return;
+  const 값 = [서비스, env, 옛.map((x) => x.state), 옛.map((x) => x.url)];
+  await 손.query(
     `DELETE FROM screen_record r WHERE r.service_id = $1 AND r.env = $2
-        AND lower(substring(r.record from '^#\\s+(https?://[^/\\s?#]+)')) <> $3
-      RETURNING r.state, r.url`,
-    [서비스, env, 지금],
+        AND EXISTS (SELECT 1 FROM unnest($3::text[], $4::text[]) AS o(state, url) WHERE o.state = r.state AND o.url = r.url)`,
+    값,
   );
-  if (옛.rows.length === 0) return;
-  const 값 = [서비스, env, 옛.rows.map((x) => x.state), 옛.rows.map((x) => x.url)];
   await 손.query(
     `DELETE FROM screen_link l WHERE l.service_id = $1 AND l.env = $2
         AND EXISTS (SELECT 1 FROM unnest($3::text[], $4::text[]) AS o(state, url) WHERE o.state = l.state AND o.url = l.from_url)`,

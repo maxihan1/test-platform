@@ -105,6 +105,16 @@ describe('저장본올리기', () => {
     ]);
   });
 
+  it('같은 사이트 다른 애플리케이션에게서 빌린 기록은 같음이어도 그때 훑은 날로 자기 것으로 올린다', async () => {
+    크롤쓰기([홈, { ...로그인화면, 저장본: '같음', 저장기록: 'out-x.md' }]);
+    writeFileSync(join(자료, 'screens', 'out-001.md'), '# https://s.test/\n홈 기록');
+    writeFileSync(join(자료, 'screens', 'out-002.md'), '# https://s.test/login\n빌린 기록');
+    서버(다봄답([{ ...서버기록('로그아웃', '/login', 'https://s.test/login', '2026-10-04T09:00:00.000Z'), shared: true }]));
+    await 저장본올리기(통로, 자료, [], 지금);
+    const 올림 = 건것들.filter((x) => x.method === 'PUT').map((x) => x.body as { url: string; crawledAt: string });
+    expect(올림.map((x) => `${x.url} ${x.crawledAt}`)).toEqual(['/ 2026-10-20T03:00:00.000Z', '/login 2026-10-04T09:00:00.000Z']);
+  });
+
   it('기록이 다른 기록을 파일 이름으로 가리키면 올릴 때 그 화면의 열쇠로 바꾼다 — 같음으로 재사용한 화면의 이름도 바뀐다', async () => {
     크롤쓰기([홈, { ...로그인화면, 저장본: '같음', 저장기록: 'out-x.md' }]);
     writeFileSync(join(자료, 'screens', 'out-001.md'), '# https://s.test/\n로그인은 out-002.md 와 같은 화면으로 이어진다');

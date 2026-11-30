@@ -16,6 +16,8 @@ export interface 화면 {
   structFp: string;
   record: string;
   crawledAt: string;
+  /** 같은 프로젝트 다른 애플리케이션에게서 빌린 로그아웃 기록 — 내려보낼 때만 단다(올리기가 자기 것으로 올리게) */
+  shared?: true;
 }
 type 링크 = { toUrl: string; via: string };
 type 들은API = { method: string; url: string };
@@ -122,7 +124,7 @@ export async function 화면들(서비스: number, env: string): Promise<{ scree
           )
         ).rows;
   return {
-    screens: 보낼화면들(s.rows.map(화면으로), 남의것.map(화면으로), 지금출처, new Date()),
+    screens: 보낼화면들(s.rows.map(화면으로), 남의것.map(화면으로), 지금출처),
     links: l.rows.map((r) => ({ state: r.state, fromUrl: r.from_url, toUrl: r.to_url, via: r.via })),
   };
 }
