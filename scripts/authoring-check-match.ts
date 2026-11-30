@@ -51,14 +51,15 @@ export function 케이스문장읽기(글: string): 케이스문장 | null {
   훑기(sf);
   const held = 글자(속성(명세, 'held')?.initializer);
   const name = 글자(속성(명세, 'name')?.initializer);
+  const 전제글 = 전제식 !== undefined && ts.isArrayLiteralExpression(전제식) ? 전제식.elements.flatMap((e) => 글자(e) ?? []) : [];
   return {
     tcId,
     name,
-    전제: 전제식 !== undefined && ts.isArrayLiteralExpression(전제식) ? 전제식.elements.flatMap((e) => 글자(e) ?? []) : [],
+    전제: 전제글,
     절차,
     판정,
     묶은판정,
-    모양: [...코드모양(sf), ...문구모양({ tcId, name, 판정 })],
+    모양: [...코드모양(sf), ...문구모양({ tcId, name, 전제: 전제글, 절차, 판정 })],
     ...(held === null ? {} : { held }),
   };
 }
@@ -90,8 +91,8 @@ const 칸 = (행: Record<string, string>, 이름: string) => (행[이름] ?? '')
 
 /**
  * 케이스와 요구 목록 맞춰 보기(관문 2) — 목록 기준 한 방향 글자 대조 (`tpx-cases` `references/6-gates.md` 「관문 2」).
- * 줄마다 전제 ∈ precondition · 조작 ∈ test.step 제목 · 결과 ∈ verify 문장, tcId 를 혼자 쓰는 줄은 name = 결과. 합친 케이스(R15)의 name 은 안 본다.
- * 결과 문장과 합친 이름은 서로 겹치면 안 된다. 케이스 파일이 없는 tcId 는 빠진 요구 검사 몫이라 건너뛴다. `볼` 이 있으면 그 tcId 만 본다(서브에이전트)
+ * 줄마다 전제 ∈ precondition · 조작 ∈ test.step 제목 · 결과 ∈ verify 문장, tcId 를 혼자 쓰는 줄은 name 이 결과로 끝난다(「<조작>하면 <결과>」). 합친 케이스(R15)의 name 은 안 본다.
+ * 전제 · 조작 · 결과가 모두 같은 줄과 케이스 이름은 서로 겹치면 안 된다. 케이스 파일이 없는 tcId 는 빠진 요구 검사 몫이라 건너뛴다. `볼` 이 있으면 그 tcId 만 본다(서브에이전트)
  */
 export function 맞춰보기(표글: string, 케이스들: readonly 케이스문장[], 볼?: ReadonlySet<string>): string[] {
   const 케이스 = new Map(케이스들.map((c) => [c.tcId, c]));
@@ -106,15 +107,25 @@ export function 맞춰보기(표글: string, 케이스들: readonly 케이스문
     if (줄.전제 !== '' && !c.전제.includes(줄.전제)) 틀림.push(`${머리} 전제 「${줄.전제}」 — precondition 에 없다`);
     if (줄.조작 !== '' && !c.절차.includes(줄.조작)) 틀림.push(`${머리} 조작 「${줄.조작}」 — test.step 제목에 없다`);
     if (줄.결과 !== '' && !(c.프로시저?.결과판정 ?? c.판정).includes(줄.결과)) 틀림.push(`${머리} 결과 「${줄.결과}」 — ${c.프로시저 === undefined ? '' : '그 케이스의 test.case 구간 '}verify 문장에 없다`);
-    if (몇줄.get(줄.tcId) === 1 && 줄.결과 !== '' && c.name !== 줄.결과) 틀림.push(`${머리} name 「${c.name ?? '(글자 아님)'}」 — 결과와 다르다`);
+    // 기능 케이스 이름은 「<조작>하면 <결과>」라 결과로 끝나기만 본다(조작이 붙었나는 케이스 모양 검사가 본다). 그 밖은 결과 그대로다
+    const 기능 = /-FN-\d{3}$/.test(줄.tcId);
+    if (몇줄.get(줄.tcId) === 1 && 줄.결과 !== '' && !(기능 ? (c.name ?? '').endsWith(줄.결과) : c.name === 줄.결과)) 틀림.push(`${머리} name 「${c.name ?? '(글자 아님)'}」 — ${기능 ? '결과로 끝나지 않는다' : '결과와 다르다'}`);
   }
-  // 결과 문장 · 합친 이름이 겹치면 실행 목록과 증적에 같은 줄이 둘씩 뜬다 — 합친 케이스 안의 두 줄끼리도
+  // 결과 칸은 결과만 쓰므로 「창이 닫힌다」는 여러 케이스에 나온다 — 케이스끼리는 전제 · 조작까지 같아야 같은 줄이다.
+  // 한 케이스 안에서는 결과 문장만 같아도 증적에 같은 확인 줄이 둘 떠서 어느 것이 무엇인지 모른다 — 주어를 적어 가른다(`wording.md` 「자리마다 꼴」 아래)
+  const 줄열쇠 = (줄: { 전제: string; 조작: string; 결과: string }) => `${줄.전제}\0${줄.조작}\0${줄.결과}`;
   const 안겹침 = new Map<string, number>();
   for (const 줄 of 줄들) if (줄.결과 !== '' && 케이스.has(줄.tcId)) 안겹침.set(`${줄.tcId}\0${줄.결과}`, (안겹침.get(`${줄.tcId}\0${줄.결과}`) ?? 0) + 1);
   for (const [열쇠, 수] of 안겹침) {
     const [tcId, 문장] = 열쇠.split('\0') as [string, string];
-    if (수 >= 2 && (볼 === undefined || 볼.has(tcId))) 틀림.push(`같은 케이스 안에서 결과 문장이 겹친다 「${문장}」 — ${tcId} ${수}줄`);
+    if (수 >= 2 && (볼 === undefined || 볼.has(tcId))) 틀림.push(`같은 케이스 안에서 결과 문장이 겹친다 「${문장}」 — ${tcId} ${수}줄 — 무엇의 결과인지 주어를 적는다`);
   }
+  const 줄주인 = new Map<string, Set<string>>();
+  for (const 줄 of 줄들) if (줄.결과 !== '' && 케이스.has(줄.tcId)) 줄주인.set(줄열쇠(줄), new Set([...(줄주인.get(줄열쇠(줄)) ?? []), 줄.tcId]));
+  // 실행 목록과 증적은 케이스 이름만 보여 준다 — 이름이 같으면 같은 케이스가 두 번 도는 줄 안다
+  const 이름주인 = new Map<string, Set<string>>();
+  for (const c of 케이스들) if (c.name) 이름주인.set(c.name, new Set([...(이름주인.get(c.name) ?? []), c.tcId]));
+  // 준비 판정 검사는 결과 문장 하나로 본다 — 합친 이름도 결과 문장처럼 센다
   const 문장주인 = new Map<string, Set<string>>();
   const 더하기 = (문장: string, tcId: string) => 문장주인.set(문장, new Set([...(문장주인.get(문장) ?? []), tcId]));
   for (const 줄 of 줄들) if (줄.결과 !== '' && 케이스.has(줄.tcId)) 더하기(줄.결과, 줄.tcId);
@@ -123,8 +134,11 @@ export function 맞춰보기(표글: string, 케이스들: readonly 케이스문
     if (수 >= 2 && 이름) 더하기(이름, tcId);
   }
   const 보나 = (tcIds: Iterable<string>) => 볼 === undefined || [...tcIds].some((t) => 볼.has(t));
-  for (const [문장, 주인] of 문장주인) {
-    if (주인.size >= 2 && 보나(주인)) 틀림.push(`결과 문장이 겹친다 「${문장}」 — ${[...주인].sort().join(' · ')}`);
+  for (const [열쇠, 주인] of 줄주인) {
+    if (주인.size >= 2 && 보나(주인)) 틀림.push(`전제 · 조작 · 결과가 모두 같은 줄이 겹친다 「${열쇠.split('\0')[2]}」 — ${[...주인].sort().join(' · ')}`);
+  }
+  for (const [이름, 주인] of 이름주인) {
+    if (주인.size >= 2 && 보나(주인)) 틀림.push(`케이스 이름이 겹친다 「${이름}」 — ${[...주인].sort().join(' · ')}`);
   }
   // 한 문장이 어디선 결과이고 어디선 준비 확인 판정이면 증적에서 「결과 FAIL」과 「전제 실행 중단」으로 갈린다 — 결과 쪽을 고친다.
   // 같은 프로시저 안에서는 걸지 않는다 — 앞 케이스의 결과가 뒤 케이스의 시작 상태인 것이 흐름이다 (작성 §3.6 「★ 테스트 프로시저 작성」 「관문」 2)
