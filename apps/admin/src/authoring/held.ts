@@ -27,8 +27,9 @@ export interface 보류 {
 
 export type 값 = string | number | boolean;
 export type 값들 = Record<string, 값>;
-export type 넣을것 = { params?: 값들; expected?: 값들 } | { removed: true };
-export type 입력한것 = { params?: 값들; expected?: 값들; removed?: true; by: string; at: string };
+// later — 반영에서는 제거와 똑같이 빼고, 다음 이어 작성이 그 요구를 다시 쓴다(「다음에 작성」 · 2026-11-30 사용자)
+export type 넣을것 = { params?: 값들; expected?: 값들 } | { removed: true; later?: true };
+export type 입력한것 = { params?: 값들; expected?: 값들; removed?: true; later?: true; by: string; at: string };
 export type 보류입력 = Record<string, 입력한것>;
 
 const 쪽들 = ['params', 'expected'] as const;
@@ -57,9 +58,10 @@ function 객체인가(v: unknown): v is Record<string, unknown> {
 export function 입력검사(보류: 보류, 입력: unknown): 넣을것 | string {
   if (!객체인가(입력)) return '입력이 객체가 아니다';
   const 키들 = Object.keys(입력);
-  if ('removed' in 입력) {
-    if (입력.removed !== true || 키들.length !== 1) return 'removed 는 true 하나만 온다';
-    return { removed: true };
+  if ('removed' in 입력 || 'later' in 입력) {
+    const 다음 = 'later' in 입력;
+    if (입력.removed !== true || (다음 && 입력.later !== true) || 키들.length !== (다음 ? 2 : 1)) return 'removed 는 true 하나만(다음에 작성이면 later: true 하나 더) 온다';
+    return 다음 ? { removed: true, later: true } : { removed: true };
   }
   if (키들.length === 0) return '넣을 값이 없다';
   const 모르는 = 키들.find((k) => !(쪽들 as readonly string[]).includes(k));
@@ -101,7 +103,7 @@ export function 입력옮기기(옛: 보류입력 | null, 새보류들: 보류[]
     const e = 옛?.[h.tcId];
     if (e === undefined) continue;
     if (e.removed === true) {
-      새[h.tcId] = { removed: true, by: e.by, at: e.at };
+      새[h.tcId] = { removed: true, ...(e.later === true ? { later: true as const } : {}), by: e.by, at: e.at };
       continue;
     }
     const 남김: 입력한것 = { by: e.by, at: e.at };
