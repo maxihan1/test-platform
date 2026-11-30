@@ -321,6 +321,7 @@ export type PrdStatus = 'CONFIRMED' | 'NEEDS_CHECK';   // 확정 · 확인 필�
 export interface PrdBasis {
   from: string;                                    // 자료 이름. 화면에서 본 것이면 '화면'
   ref?: string;                                    // 원본 번호('REQ-HOME-001') 또는 화면 주소. 없으면 키가 없다
+  place?: string;                                  // 사람이 보는 화면 이름 — 게임 화면 근거만('메인 메뉴 › 게임 가이드'). 없으면 키가 없다
   quote: string;                                   // 원본 문장 그대로
 }
 

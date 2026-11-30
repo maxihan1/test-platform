@@ -72,8 +72,9 @@ export function 항목검사(값: unknown, 접두사: string): { items: 들어�
       const from = 글자(b.from, 상한.근거자리);
       const quote = 글자(b.quote, 상한.근거문장);
       const ref = b.ref === undefined ? undefined : 글자(b.ref, 상한.근거자리);
-      if (from === null || quote === null || ref === null) return 틀림(`basis.${String(j)}`);
-      basis.push(ref === undefined ? { from, quote } : { from, ref, quote });
+      const place = b.place === undefined ? undefined : 글자(b.place, 상한.근거자리);
+      if (from === null || quote === null || ref === null || place === null) return 틀림(`basis.${String(j)}`);
+      basis.push({ from, ...(ref === undefined ? {} : { ref }), ...(place === undefined ? {} : { place }), quote });
     }
     const observed = x.observed === undefined || x.observed === null ? undefined : 본것읽기(x.observed);
     if (observed === null) return 틀림('observed');
@@ -91,7 +92,7 @@ export function 항목검사(값: unknown, 접두사: string): { items: 들어�
 
 // JSON 글자로 견주지 않는다 — JSONB 는 키 차례를 바꿔 저장해서 DB 에서 읽은 같은 근거가 다른 글자가 된다
 function 근거같나(a: PrdBasis[], b: PrdBasis[]): boolean {
-  return a.length === b.length && a.every((x, i) => x.from === b[i]!.from && x.ref === b[i]!.ref && x.quote === b[i]!.quote);
+  return a.length === b.length && a.every((x, i) => x.from === b[i]!.from && x.ref === b[i]!.ref && x.place === b[i]!.place && x.quote === b[i]!.quote);
 }
 
 /**

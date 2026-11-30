@@ -18,7 +18,7 @@ export const 빈요구 = (): PrdItemDraft => ({ feature: '', text: '', basis: []
 
 /** 빈 원본 번호는 키째 뺀다 — 서버는 빈 글자 칸을 BAD_PRD 로 거절한다 */
 function 다듬기(x: PrdItemDraft): PrdItemDraft {
-  return { ...x, basis: x.basis.map((b) => (b.ref === undefined || b.ref.trim() === '' ? { from: b.from, quote: b.quote } : b)) };
+  return { ...x, basis: x.basis.map(({ ref, ...나머지 }) => (ref === undefined || ref.trim() === '' ? 나머지 : { ...나머지, ref })) };
 }
 
 export function PrdItemForm({
