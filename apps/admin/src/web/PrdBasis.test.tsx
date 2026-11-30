@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 게임화면수, 근거목록 } from './PrdBasis.js';
+import { 근거칸바꾸기 } from './PrdItemForm.js';
 
 const 가이드북 = 'game:MainMenu/MainMenu UI Canvas/GuideBook';
 
@@ -49,6 +50,25 @@ describe('게임 화면 출처 상자', () => {
     expect(document.querySelectorAll('.prd-src-box')).toHaveLength(2);
     expect(screen.getByText('실제 화면에서 본 것')).toBeTruthy();
     expect(게임화면수(basis)).toBe(1);
+  });
+
+  it('화면 이름이 비었거나 주소에 장면이 없으면 주소를 머리에 두고, 꼬리뿐인 원문은 떼지 않는다', () => {
+    render(<근거목록 basis={[{ from: '화면', ref: 'game:', place: '›', quote: '(3번 · 빌드 59)' }]} />);
+    expect(document.querySelector('.prd-gsrc-path')!.textContent).toBe('game:');
+    expect(screen.getByText('화면 문구')).toBeTruthy();
+    expect(screen.getByText('(3번 · 빌드 59)')).toBeTruthy();
+  });
+
+  it('상자 차례는 근거를 적은 차례 그대로다', () => {
+    render(<근거목록 basis={[{ from: '기획서.docx', ref: 'REQ-1', quote: '원본' }, { from: '화면', ref: 가이드북, quote: '탭 7개' }]} />);
+    const 상자들 = [...document.querySelectorAll('.prd-src > div')].map((x) => x.className);
+    expect(상자들).toEqual(['prd-src-box', 'prd-gsrc-box']);
+  });
+
+  it('수정 폼에서 창 주소를 고치면 옛 화면 이름은 같이 빠진다', () => {
+    const 근거 = { from: '화면', ref: 가이드북, place: '메인 메뉴 › 게임 가이드', quote: '탭 7개' };
+    expect(근거칸바꾸기(근거, 'ref', 'game:Stage/HUD')).toEqual({ from: '화면', ref: 'game:Stage/HUD', quote: '탭 7개' });
+    expect(근거칸바꾸기(근거, 'quote', '탭 여덟')).toEqual({ ...근거, quote: '탭 여덟' });
   });
 
   it('주소 복사는 창 주소를 클립보드에 넣고 알린다', async () => {

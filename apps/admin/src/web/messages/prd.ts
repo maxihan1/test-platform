@@ -25,6 +25,10 @@ export const 기획서말: Record<string, string> = {
   '화면 문구': 'Screen text',
   '플레이 결과': 'Play result',
   '{횟수}회 확인': 'Checked {횟수} times',
+  // 창 주소는 링크가 아니라 화면 열쇠다 — 머리의 「주소 복사」(Copy link)와 영어가 다르다
+  '주소 복사§창 주소': 'Copy key',
+  '주소를 복사했습니다§창 주소': 'Key copied',
+  '주소를 복사하지 못했습니다§창 주소': 'Could not copy the key',
   '새 항목': 'New',
   오늘: 'today',
   '{일}일째': 'day {일}',

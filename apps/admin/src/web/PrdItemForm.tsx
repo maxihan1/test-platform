@@ -16,6 +16,13 @@ const 빈근거 = (): PrdBasis => ({ from: '', ref: '', quote: '' });
 // 새 요구는 사람이 직접 쓰는 것이라 확정으로 시작하고 근거는 저장할 때 자동으로 단다 (점검 8.11)
 export const 빈요구 = (): PrdItemDraft => ({ feature: '', text: '', basis: [], status: 'CONFIRMED' });
 
+/** 화면 이름(place)은 폼에 칸이 없다 — 창 주소를 고치면 옛 화면 이름이 다른 화면을 가리키게 되니 같이 뺀다 (공통/3 「게임 화면 이름」) */
+export function 근거칸바꾸기(b: PrdBasis, 칸: keyof PrdBasis, 값: string): PrdBasis {
+  if (칸 !== 'ref' || b.place === undefined) return { ...b, [칸]: 값 };
+  const { place: _옛이름, ...나머지 } = b;
+  return { ...나머지, ref: 값 };
+}
+
 /** 빈 원본 번호는 키째 뺀다 — 서버는 빈 글자 칸을 BAD_PRD 로 거절한다 */
 function 다듬기(x: PrdItemDraft): PrdItemDraft {
   return { ...x, basis: x.basis.map(({ ref, ...나머지 }) => (ref === undefined || ref.trim() === '' ? 나머지 : { ...나머지, ref })) };
@@ -95,7 +102,7 @@ export function PrdItemForm({
   }
 
   function 근거고침(i: number, 칸: keyof PrdBasis, 값: string) {
-    setX({ ...x, basis: x.basis.map((b, j) => (j === i ? { ...b, [칸]: 값 } : b)) });
+    setX({ ...x, basis: x.basis.map((b, j) => (j === i ? 근거칸바꾸기(b, 칸, 값) : b)) });
   }
 
   return (

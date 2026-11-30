@@ -48,6 +48,16 @@ describe('항목검사', () => {
     expect(항목검사([항목('MKT-REQ-001', { basis: [{ ...게임근거[0]!, place: '가'.repeat(201) }] })], 'MKT')).toEqual({ error: 'BAD_PRD', detail: '0.basis.0' });
   });
 
+  it('화면 이름은 게임 화면 근거에만 받는다 — 문서 · 웹 화면 · 주소 없는 근거에 달면 거절한다', () => {
+    for (const 근거하나 of [
+      { from: '기획서.docx', ref: 'REQ-1', place: '메인', quote: '원본' },
+      { from: '화면', ref: '/join', place: '가입', quote: '2자 이상' },
+      { from: '화면', place: '스테이지', quote: '깬다' },
+    ]) {
+      expect(항목검사([항목('MKT-REQ-001', { basis: [근거하나] })], 'MKT')).toEqual({ error: 'BAD_PRD', detail: '0.basis.0' });
+    }
+  });
+
   it('reqId 가 null 이면 새 항목이다', () => {
     expect(항목검사([{ ...새것(), reqId: null }], 'MKT')).toEqual({ items: [새것()] });
   });

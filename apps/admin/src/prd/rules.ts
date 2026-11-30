@@ -74,6 +74,8 @@ export function 항목검사(값: unknown, 접두사: string): { items: 들어�
       const ref = b.ref === undefined ? undefined : 글자(b.ref, 상한.근거자리);
       const place = b.place === undefined ? undefined : 글자(b.place, 상한.근거자리);
       if (from === null || quote === null || ref === null || place === null) return 틀림(`basis.${String(j)}`);
+      // 화면 이름은 게임 화면 근거만 단다 — 문서 근거에 붙으면 워드가 원본 번호 대신 그 이름을 적는다 (공통/3 「게임 화면 이름」)
+      if (place !== undefined && !(from === 화면에서 && (ref ?? '').startsWith('game:'))) return 틀림(`basis.${String(j)}`);
       basis.push({ from, ...(ref === undefined ? {} : { ref }), ...(place === undefined ? {} : { place }), quote });
     }
     const observed = x.observed === undefined || x.observed === null ? undefined : 본것읽기(x.observed);

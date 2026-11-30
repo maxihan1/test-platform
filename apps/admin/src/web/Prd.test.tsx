@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from './api.js';
 import { Prd } from './Prd.js';
-import { 판, 로그인실패 } from './prd.fixture.js';
+import { 판, 로그인실패, 아이디 } from './prd.fixture.js';
 import type { PrdNow } from './prdApi.js';
 import type { 판정 } from './role.js';
 
@@ -134,6 +134,15 @@ describe('PRD 관리 — 전체 요구', () => {
     expect(within(상자).getByText('1곳')).toBeTruthy();
     expect([...상자.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['REQ-MEM-001아이디: 영문 소문자·숫자 4~12자']);
     expect(within(서랍()).queryByText('자료')).toBeNull();
+  });
+
+  it('게임 화면 근거가 있으면 「출처」 옆에 서로 다른 창 수를 「게임 화면 N곳」으로 보인다 (2026-11-30)', async () => {
+    const 창 = (ref: string, quote: string) => ({ from: '화면', ref, quote });
+    const 게임항목 = { ...아이디, basis: [창('game:MainMenu/GuideBook', '탭 7개'), 창('game:MainMenu/GuideBook', 'Esc 로 닫기'), 창('game:BossRoom3', '고기 5')] };
+    지금.mockResolvedValue(판({ items: [게임항목] }));
+    render(<Prd service="MKT" 할수={쓰는사람} />);
+    fireEvent.click(await screen.findByRole('button', { name: /MKT-REQ-031/ }));
+    expect(within(서랍()).getByText('게임 화면 2곳')).toBeTruthy();
   });
 
   it('머리의 이전 · 다음은 목차 차례대로 옆 요구로 창을 바꾸고, 닫으면 지금 연 줄로 포커스가 돌아온다', async () => {
