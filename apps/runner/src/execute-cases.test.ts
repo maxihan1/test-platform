@@ -104,11 +104,13 @@ describe('execute 가 자식에게 넘기는 케이스 입력', () => {
   beforeEach(() => {
     폴더 = mkdtempSync(join(tmpdir(), 'runner-cases-'));
     process.env.PLATFORM_PARAMS = '{"params":{"셸에":"남은 값"}}';
-    스크립트.지금 = `printf %s "$PLATFORM_CASES" > '${join(폴더, 'cases.txt')}'; printf %s "$PLATFORM_PARAMS" > '${join(폴더, 'params.txt')}'`;
+    process.env.PLATFORM_START_CASE = 'TODO-002';
+    스크립트.지금 = `printf %s "$PLATFORM_CASES" > '${join(폴더, 'cases.txt')}'; printf %s "$PLATFORM_PARAMS" > '${join(폴더, 'params.txt')}'; printf %s "$PLATFORM_START_CASE" > '${join(폴더, 'start.txt')}'`;
   });
 
   afterEach(() => {
     delete process.env.PLATFORM_PARAMS;
+    delete process.env.PLATFORM_START_CASE;
     rmSync(폴더, { recursive: true, force: true });
   });
 
@@ -117,6 +119,8 @@ describe('execute 가 자식에게 넘기는 케이스 입력', () => {
 
     expect(JSON.parse(받은('cases.txt'))).toEqual(케이스들);
     expect(받은('params.txt')).toBe('');
+    // 가운데부터 돌기도 물려받지 않는다 — 러너가 돌리는 실행은 늘 처음부터다
+    expect(받은('start.txt')).toBe('');
   });
 
   it('옛 꼴 파일도 케이스 1건짜리 목록을 받는다', async () => {
