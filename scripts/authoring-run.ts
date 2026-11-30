@@ -28,6 +28,7 @@ import { type 박동, 박동손 } from './authoring-heartbeat.js';
 import { type 서비스설정 } from './authoring-token.js';
 import { 먼저가리기 } from './authoring-masking.js';
 import { 크롤끄기 } from './authoring-app-crawl.js';
+import { 뒤돌기끄기 } from './authoring-run3-bg.js';
 import { 앱번호달기, 앱시작적기 } from './authoring-app-compare.js';
 import { 앱탐색잇기 } from './authoring-app-explore.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
@@ -424,6 +425,7 @@ async function 사본에서(
   // 검사 전에 자식이 남긴 것을 전부 죽인다 — 살아 있으면 검사한 뒤에 파일을 바꿔치기한다
   if (!(await 자식거두기(자식))) return void (await 손.끝내기({ status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 올리지 않는다' }));
   if (자식 === null && 쥔다) 크롤끄기(자리.자료); // 맥은 자식 uid 가 없어 거두기가 뒤에 띄운 crawl 을 못 끈다 — 폰을 놓은 뒤에도 누르지 않게 (APP-F4-06)
+  if (자식 === null) 뒤돌기끄기(자리.임시); // 뒤에 띄운 폰 · PC 돌려 보기도 같다 (authoring-run3-bg)
   await 잡은폰놓기(자리.트리, 앱화면, 것.id, fetch, Date.now(), 자리.자료); // AI 가 release 를 잊었으면 — 거둔 뒤라야 살아남은 자식이 다시 잡지 못한다 (§3.6 「앱 화면」)
   if (판없음) return void (await 손.끝내기({ status: 'FAILED', error: 'fun QA 판을 하나도 하지 못했다 — 디바이스 · 게임 지도를 확인하고 다시 건다' }));
   if (안떴다) {

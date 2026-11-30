@@ -1,6 +1,6 @@
 // 돌려 보기 명령 — 다시 돌릴 케이스를 고르고, 10분 안쪽으로 나눠 차례로 돌린 뒤 빨간 것만 요약한다 (SPEC 도메인/작성 §3.6 「돌려 보기 명령」)
 // 자식이 grep 으로 케이스를 모으고 덩어리를 손으로 나누고 기록 번호를 붙이던 일이다. #303 마지막 돌려 보기는 명령 11번 · 기록 읽기 11번이었다
-// 실행: npm run authoring:run -- 보조 <묶음> <케이스 파일…> [--mobile]  |  마지막 <폴더> [--mobile]  |  한번 <묶음> <케이스 파일…> [--mobile-only] [--trace] (기기 하나 — 기본 PC)  |  게임|앱 <폴더> (잡은 팜 폰에서 1번씩)  |  앱서버 (잡은 폰이 대상 서버에 닿나) — authoring-run3-game
+// 실행: npm run authoring:run -- 보조 <묶음> <케이스 파일…> [--mobile]  |  마지막 <폴더> [--mobile]  |  한번 <묶음> <케이스 파일…> [--mobile-only] [--trace] (기기 하나 — 기본 PC)  |  게임|앱 <폴더> (잡은 팜 폰에서 1번씩 — 뒤에서 돈다 · authoring-run3-bg)  |  앱서버 (잡은 폰이 대상 서버에 닿나) — authoring-run3-game
 // Playwright 를 띄우기 전에 컨테이너 전체가 같이 세는 브라우저 자리를 받는다(authoring-slot) — 기다린 시간도 한 번 부를 때의 예산 안이다
 
 import { spawn } from 'node:child_process';
@@ -12,10 +12,11 @@ import { pathToFileURL } from 'node:url';
 import { type 돌린판, 돌린기록들, 앱케이스나누기, 케이스파일읽기, 살필케이스, 파일상태보기, 판들읽기 } from './authoring-gate3.js';
 import { 바뀐것 } from './authoring-base-list.js';
 import { 앱서버확인 } from './authoring-app-server.js';
+import { 뒤돌기 } from './authoring-run3-bg.js';
 import { 앱케이스말, 폰실행 } from './authoring-run3-game.js';
 import { 자리기다리기, 자리놓기 } from './authoring-slot.js';
 
-/** 한 번 부를 때 돌릴 시간 — Bash 도구 상한이 10분이고 백그라운드는 금지라 한 번에 다 못 돈다. Playwright 띄우고 닫는 몫을 남긴다 */
+/** 웹 돌려 보기를 한 번 부를 때 돌릴 시간 — Bash 도구 상한이 10분이라 나눠 돈다. 웹 케이스는 30초 한도라 잘리지 않고, 나눠야 브라우저 자리가 돌아간다(폰 · PC 는 뒤에서 케이스 한도까지 돈다 — authoring-run3-bg) */
 export const 차례예산 = 7.5 * 60_000;
 /** 앞 기록이 하나도 없을 때 한 회차 어림 — 응답 늦추기로 MKT 417건 × 3번을 65분에 돌았다(#303 · 회차당 약 3초) */
 export const 기본회차 = 4_000;
@@ -197,8 +198,14 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   const 휴대폰 = 인자.includes('--mobile');
   const 휴대폰만 = 인자.includes('--mobile-only');
   const 추적 = 인자.includes('--trace');
-  const [모드, 이름, ...나머지] = 인자.filter((a) => a !== '--mobile' && a !== '--mobile-only' && a !== '--trace');
-  if (모드 === '게임' || 모드 === '앱') return 폰실행(모드, 이름, 트리, env); // 디바이스 팜 폰에서 1번씩 (도메인/게임 §3.10 「작성 — 한 바퀴」 6 · 작성 §3.6 「앱 화면」)
+  const 바로 = 인자.includes('--바로');
+  const [모드, 이름, ...나머지] = 인자.filter((a) => a !== '--mobile' && a !== '--mobile-only' && a !== '--trace' && a !== '--바로');
+  // 디바이스 팜 폰에서 1번씩 (도메인/게임 §3.10 「작성 — 한 바퀴」 6 · 작성 §3.6 「앱 화면」). 뒤에 띄우고 기다린다 — 뒤에서 도는 몸(--바로)과 잘못 부른 것은 바로 돈다
+  if (모드 === '게임' || 모드 === '앱') {
+    const 기록자리 = env.AUTHORING_GATE3_DIR;
+    if (바로 || !기록자리 || 이름 === undefined) return 폰실행(모드, 이름, 트리, env);
+    return 뒤돌기(기록자리, 모드, 이름, [process.execPath, ...process.execArgv, process.argv[1] ?? '', 모드, 이름, '--바로'], `[${모드} 돌려 보기]`, { env, cwd: 트리 });
+  }
   if (모드 === '앱서버') return 앱서버확인(트리, env);
   const 결과폴더 = env.AUTHORING_GATE3_DIR;
   // 묶음 slug 는 기록 이름에 들어가 좁게, 폴더는 명세의 테스트 폴더 규칙(도메인/작성 §3.6 「테스트 폴더」)대로
