@@ -21,6 +21,8 @@ export interface 원본칸 {
   자료?: ('FILE' | 'FIGMA')[];
   specText?: string;
   params?: Record<string, unknown>;
+  /** 반영된 작성 실행(뿌리)의 보류 입력 */
+  heldInput?: Record<string, unknown>;
 }
 
 export interface 판 {
@@ -106,6 +108,7 @@ export async function 판차리기(접두사: string): Promise<판> {
         result: JSON.stringify(칸.coverage === undefined ? {} : { coverage: 칸.coverage }),
         spec_text: 칸.specText ?? null,
         params: JSON.stringify(칸.params ?? {}),
+        held_input: 칸.heldInput === undefined ? null : JSON.stringify(칸.heldInput),
         compare: 대조,
         env: 대조 ? 'qa' : null,
         start_url: 대조 ? `https://qa.${접두사.toLowerCase()}.test/start` : null,

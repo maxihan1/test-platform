@@ -6,7 +6,7 @@ import type { PoolClient } from 'pg';
 
 import { 남은수, 보류들, 보류모름, 입력검사, 입력넣기, 입력읽기, 입력지우기, tcId인가, type 보류입력 } from './held.js';
 import { 입력자이름으로 } from './byName.js';
-import { 뿌리, 뿌리잠그고, 사슬식, 최신실행 } from './history.js';
+import { 뿌리, 뿌리잠그고, 반영기준실행, 사슬식 } from './history.js';
 import { 번호 } from './params.js';
 import { type 대상, 계정있는줄, 대상줄읽기, 집기대상 } from './reverse.js';
 import { db, 한건, type 요청 } from './store.js';
@@ -113,8 +113,18 @@ async function 자리판정(id: number, 손: PoolClient): Promise<판정> {
   if (행 === null) return { code: 404, error: 'NOT_FOUND' };
   const 뿌리번호 = (await 뿌리(id, 손)) ?? id;
   if (await 머지도나(뿌리번호, 손)) return { code: 409, error: 'MERGE_ACTIVE' };
-  if (행.status !== 'DONE' || (await 최신실행(뿌리번호, 손)) !== id) return { code: 409, error: 'NOT_LATEST' };
+  if (행.status !== 'DONE' || (await 반영기준실행(뿌리번호, 손)) !== id) return { code: 409, error: 'NOT_LATEST' };
   return { 행 };
+}
+
+async function 이어작성될뿌리(뿌리번호: number, 손: PoolClient): Promise<boolean> {
+  const r = await 손.query(
+    `SELECT 1 FROM authoring_request r
+      WHERE r.id = $1 AND r.kind = 'AUTHOR' AND NOT (r.params ? 'prdApply')
+        AND (r.compare OR EXISTS (SELECT 1 FROM authoring_asset WHERE request_id = r.id AND role = 'INPUT'))`,
+    [뿌리번호],
+  );
+  return (r.rowCount ?? 0) > 0;
 }
 
 async function 보내기(reply: FastifyReply, 결과: 판정): Promise<FastifyReply> {
@@ -138,6 +148,8 @@ export async function 보류통로(app: FastifyInstance): Promise<void> {
         if (보류 === undefined) return { code: 400, error: 'BAD_HELD', detail: `보류가 아닌 케이스: ${tcId}` };
         const 넣을것 = 입력검사(보류, req.body);
         if (typeof 넣을것 === 'string') return { code: 400, error: 'BAD_HELD', detail: 넣을것 };
+        // 「다음에 작성」은 남은 요구로 이어 작성이 맡는다 — 이어 작성이 못 서는 뿌리(입력 자료 없음 · 반영 요청 · 고치기)면 제거와 같아져 거짓 약속이 된다 (continue.ts 막는까닭)
+        if ('later' in 넣을것 && !(await 이어작성될뿌리((await 뿌리(id, 손)) ?? id, 손))) return { code: 400, error: 'NO_CONTINUE' };
         await 입력넣기(id, tcId, 넣을것, req.user?.username ?? '', 손);
         return 자리;
       });

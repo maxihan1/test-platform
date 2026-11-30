@@ -52,7 +52,8 @@ export async function 기획서밖화면세우기(손: PoolClient, 뿌리번호:
   const 행 = 뿌리.rows[0];
   if (행 === undefined || !행.입력) return null;
   const 상태 = await 이어작성상태읽기(뿌리번호, 손);
-  if (!상태.병합됨 || 상태.남음 === '있음') return null;
+  // 「다음에 작성」 보류가 남았으면 이어 작성이 맡는다 — 여기서 열린 작성을 세우면 이어 작성이 AUTHORING_OPEN 으로 막힌다
+  if (!상태.병합됨 || 상태.남음 === '있음' || 상태.다시쓸.length > 0) return null;
   const 있음 = await 손.query(
     `SELECT 1 FROM authoring_request
       WHERE service_id = $1 AND discarded_at IS NULL AND params->>'uncoveredOf' = $2::text LIMIT 1`,

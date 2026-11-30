@@ -6,6 +6,12 @@ import { type 기준결정, 원장대조 } from './authoring-ledger-check.js';
 
 /** 자식에게 주는 남은 번호 사본 — 자료 폴더 안. 판정은 에이전트 메모리의 원장으로 한다(자식이 고쳐도 안 흔들린다) */
 export const 이어작성사본이름 = 'continue.json';
+
+/** 이어 작성 요청 params.heldLater — 서버가 원본 반영의 「다음에 작성」 보류 tcId 를 싣는다(재실행도 물려받는다). 모양이 틀린 값은 버린다 */
+export function 다시쓸읽기(것: { params?: unknown }): string[] {
+  const v = (것.params as { heldLater?: unknown } | undefined)?.heldLater;
+  return Array.isArray(v) ? v.filter((t): t is string => typeof t === 'string') : [];
+}
 /** 줄 프롬프트에 싣는 번호 수 — 나머지는 사본에서 읽는다. 124개를 다 실으면 프롬프트가 번호로 찬다 */
 const 절에싣는수 = 20;
 

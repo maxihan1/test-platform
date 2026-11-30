@@ -33,6 +33,7 @@ describe('입력검사', () => {
     expect(입력검사(쿠폰, { params: { wait: 3 }, expected: { grade: 'A' } })).toEqual({ params: { wait: 3 }, expected: { grade: 'A' } });
     expect(입력검사(쿠폰, { removed: true })).toEqual({ removed: true });
     expect(입력검사(날짜칸만, { removed: true })).toEqual({ removed: true });
+    expect(입력검사(날짜칸만, { removed: true, later: true })).toEqual({ removed: true, later: true });
   });
 
   it.each([
@@ -44,6 +45,8 @@ describe('입력검사', () => {
     ['빈 입력', {}],
     ['값과 제거를 같이', { params: { wait: 3 }, removed: true }],
     ['removed 가 true 가 아님', { removed: false }],
+    ['later 가 true 가 아님', { removed: true, later: false }],
+    ['later 만', { later: true }],
     ['모르는 뿌리 키', { params: { wait: 3 }, by: 'x' }],
     ['객체가 아님', 'x'],
     ['칸 묶음이 객체가 아님', { params: [3] }],
@@ -112,6 +115,11 @@ describe('입력옮기기', () => {
   it('제거 표시는 그 tcId 가 새 결과에도 보류로 있으면 옮긴다', () => {
     const 옛: 보류입력 = { 'XWL-002': { removed: true, ...누가 }, 'XWL-003': { removed: true, ...누가 } };
     expect(입력옮기기(옛, [날짜칸만])).toEqual({ 'XWL-002': { removed: true, ...누가 } });
+  });
+
+  it('다음에 작성 표시도 제거와 같이 옮긴다', () => {
+    const 옛: 보류입력 = { 'XWL-002': { removed: true, later: true, ...누가 } };
+    expect(입력옮기기(옛, [날짜칸만])).toEqual({ 'XWL-002': { removed: true, later: true, ...누가 } });
   });
 
   it('칸 타입이 바뀌어 값이 안 맞으면 버리고, 남는 것이 없으면 null', () => {

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { 남은번호, 이어작성막힘 } from './authoring-continue.js';
+import { 남은번호, 다시쓸읽기, 이어작성막힘 } from './authoring-continue.js';
 import { 기준결정만들기, 기준읽기, 원장과남은번호, 표준원장사본 } from './authoring-ledger-io.js';
 import { 칸번호 } from './authoring-slots.js';
 
@@ -169,6 +169,21 @@ describe('기준결정만들기 — 기준 표의 「제거함」 번호는 쓰�
     if (기준.칸재료 === null) return;
     const r = 칸번호([{ 번호: 'REQ-A-1' }, { 번호: 'REQ-A-2' }, { 번호: 'REQ-A-3' }], [{ 차례: 0, 출처: 'a REQ-A-2', 축: '정상', tcId: '' }], 기준.칸재료);
     expect(r.기대.get(0)).toBe('X-FN-010');
+  });
+});
+
+describe('기준결정만들기 — 반영 때 「다음에 작성」으로 뺀 보류', () => {
+  it('다시쓸읽기는 params.heldLater 의 글자만 읽는다', () => {
+    expect(다시쓸읽기({ params: { heldLater: ['X-FN-004', 3] } })).toEqual(['X-FN-004']);
+    expect(다시쓸읽기({ params: {} })).toEqual([]);
+  });
+
+  it('그 tcId 의 「제거함」 줄 요구는 사람이 뺀 것으로 안 쳐 남은 번호에 든다 — 번호는 새로 받는다', () => {
+    const 기준표 = 표([줄('REQ-A-1', 'X-001'), 줄('REQ-A-2', '제거함(X-FN-004)'), 줄('REQ-A-3', '제거함(X-FN-007)')], []);
+    const 기준 = 기준결정만들기({ 표글: 기준표, 있는케이스: new Set(['X-001']), 접두사: 'X', 다시쓸케이스: new Set(['X-FN-004']) }, 원장.항목.map((h) => h.번호));
+    expect([...(기준.제거함 ?? [])]).toEqual(['REQ-A-3']);
+    expect(기준.칸재료?.쓰인).toContain('X-FN-004');
+    expect(남은번호(원장, 기준표, new Set(['X-001']), 기준)).toEqual(['REQ-A-2', 'REQ-A-4', 'REQ-A-5', 'REQ-A-6']);
   });
 });
 

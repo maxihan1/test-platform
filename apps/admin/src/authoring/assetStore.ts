@@ -196,6 +196,8 @@ export async function 이어작성준비(
     대조?: { env: string; startUrl: string | null };
     /** API 애플리케이션 원본의 대상 서버 — 대조가 아니어도 env 를 물려받는다 */
     apiEnv?: string;
+    /** 원본 반영에서 「다음에 작성」으로 뺀 보류 tcId — 에이전트가 그 요구를 빠짐으로 센다 */
+    heldLater?: string[];
   },
   // 뿌리 잠금을 쥔 연결 — 주면 그 트랜잭션 안에서 넣는다(잠금 안에서 풀 연결을 또 잡지 않게). 안 주면 제 묶음을 연다
   손?: PoolClient,
@@ -212,7 +214,11 @@ export async function 이어작성준비(
         // 바뀐 API 만 다시 작성은 뿌리 한 번만이다 — 이어 작성이 물려받으면 누를 때 박아 둔 케이스로 다시 쓴다 (도메인/API §3.8).
         // 결정 진행 표시(decision)도 안 물려받는다 — 사람이 새로 시작한 작성이고, 물려받으면 집기가 옛 앞 일을 다시 기다린다 (작성 §7 「결정 목록 통로」)
         // 미룬 롤백 판(rollbackKeys)도 — 물려받으면 이어 작성을 집을 때 롤백 판이 뒤늦게 선다 (도메인/BTS 「새 기능 바퀴」 8)
-        JSON.stringify(Object.fromEntries(Object.entries(입력.원본.params).filter(([k]) => k !== 'apiApply' && k !== 'decision' && k !== 'rollbackKeys'))),
+        // 원본이 이어 작성이면 그 heldLater 는 이미 맡은 것이다 — 물려받지 않고 이번 원본 반영 것으로 갈아 끼운다
+        JSON.stringify({
+          ...Object.fromEntries(Object.entries(입력.원본.params).filter(([k]) => !['apiApply', 'decision', 'rollbackKeys', 'heldLater'].includes(k))),
+          ...(입력.heldLater === undefined || 입력.heldLater.length === 0 ? {} : { heldLater: 입력.heldLater }),
+        }),
         입력.누가,
         입력.이름,
         입력.대조 !== undefined,

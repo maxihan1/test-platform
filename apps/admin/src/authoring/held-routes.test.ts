@@ -237,6 +237,18 @@ describe.skipIf(연결 === undefined)('보류 통로', () => {
       expect(r.json()).toMatchObject({ error: 'BAD_HELD' });
     });
 
+    it('다음에 작성은 이어 작성할 입력 자료가 있는 작성 요청에서만 받는다 — 없으면 400 NO_CONTINUE', async () => {
+      const 자료없음 = await 넣기({ status: 'DONE', held: [날짜] });
+      expect((await 값넣기(자료없음, 'XWLR-002', { removed: true, later: true })).json()).toMatchObject({ error: 'NO_CONTINUE' });
+      const 자료있음 = await 넣기({ status: 'DONE', held: [날짜] });
+      await (await pool()).query(`INSERT INTO authoring_asset (request_id, position, kind, name, size) VALUES ($1, 1, 'FILE', '기획서.docx', 5)`, [자료있음]);
+      const 재실행 = await 넣기({ status: 'DONE', kind: 'RERUN', source: 자료있음, held: [날짜] });
+      const 화면만 = await 넣기({ status: 'DONE', held: [날짜], env: 'qa' });
+      expect((await 값넣기(화면만, 'XWLR-002', { removed: true, later: true })).statusCode).toBe(200);
+      expect((await 값넣기(재실행, 'XWLR-002', { removed: true, later: true })).statusCode).toBe(200);
+      expect((await 입력(재실행))?.['XWLR-002']).toMatchObject({ removed: true, later: true });
+    });
+
     it('번호 모양이 아니면 400 BAD_ID · 없는 번호면 404', async () => {
       expect((await 값넣기(Number.NaN, 'XWLR-001', { removed: true })).json()).toMatchObject({ error: 'BAD_ID' });
       expect((await 값넣기(9_999_999_999, 'XWLR-001', { removed: true })).statusCode).toBe(404);

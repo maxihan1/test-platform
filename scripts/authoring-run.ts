@@ -57,6 +57,7 @@ import { 학습프롬프트 } from './authoring-learn-prompt.js';
 import { PC기다리는실행, 빈PC기다리기, 쥐었나 } from './authoring-learn-device.js';
 import { type 바꾸기, 가이드받기, 가이드폴더 } from './authoring-guide.js';
 import { 새로쓰기, 원장과남은번호 } from './authoring-ledger-io.js';
+import { 다시쓸읽기 } from './authoring-continue.js';
 import { 기준목록이름 } from './authoring-base-list.js';
 import { 고친테스트파일들, 고치기전후 } from './authoring-fix-measure.js';
 import { API떼기, API반영줄, API원장항목, API점검, API환경, 판파일쓰기 } from './authoring-api.js';
@@ -266,7 +267,7 @@ async function 사본에서(
   // 삭제 작성은 마지막으로 반영한 판으로 돈다 — 아직 반영 안 된 요구까지 원장에 들면 자식이 그 케이스를 새로 쓴다 (§3.6 「★ 테스트 프로시저 작성」 「삭제 작성 행」)
   const 삭제 = 삭제요청읽기(것);
   const 요구판 = 삭제 === undefined ? 기획서.앞판 : (기획서.기준판 ?? 기획서.앞판);
-  const 원장 = 원장과남은번호({ 계획, 자료폴더: 자리.자료, 깃, 기준, 서비스, 폴더: 케이스자리, 이어작성원본, 지금: 요구판.items, 옮긴다, 옮긴몸: 옮긴다 ? 앞결과(자리, 기획서.앞판.items, 서비스) : undefined, 반영: 반영요청인가(것) ? { 지금판: 요구판.version, 기준판: 삭제 === undefined ? 기획서.기준판 : { version: 요구판.version, items: 요구판.items }, 화면이맞음: 화면이맞음읽기(것), 테스트고침: 테스트고침읽기(것), 삭제 } : undefined, 등록역할: 등록역할들(것), api: 것.api === undefined ? [] : API원장항목(것.api.문서, 것.api.반영?.operations), 게임: 설정.게임 === true });
+  const 원장 = 원장과남은번호({ 계획, 자료폴더: 자리.자료, 깃, 기준, 서비스, 폴더: 케이스자리, 이어작성원본, 다시쓸: 다시쓸읽기(것), 지금: 요구판.items, 옮긴다, 옮긴몸: 옮긴다 ? 앞결과(자리, 기획서.앞판.items, 서비스) : undefined, 반영: 반영요청인가(것) ? { 지금판: 요구판.version, 기준판: 삭제 === undefined ? 기획서.기준판 : { version: 요구판.version, items: 요구판.items }, 화면이맞음: 화면이맞음읽기(것), 테스트고침: 테스트고침읽기(것), 삭제 } : undefined, 등록역할: 등록역할들(것), api: 것.api === undefined ? [] : API원장항목(것.api.문서, 것.api.반영?.operations), 게임: 설정.게임 === true });
   if ('막힘' in 원장) return void (await 손.끝내기({ status: 'FAILED', error: 원장.막힘 }));
   // 자식은 bare git 을 못 읽는다 — 돌려 보기 · 빠른 검사 명령이 기준과의 차이를 셀 수 있게 기준 SHA 의 tests 목록을 둔다 (§3.6 「돌려 보기 명령」)
   const 기준목록 = 깃(['ls-tree', '-r', '-z', 기준, '--', 'tests']);

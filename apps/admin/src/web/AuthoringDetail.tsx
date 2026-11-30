@@ -1,7 +1,7 @@
 // 작성 요청 한 건 상세 페이지. 한 줄로 Status 카드 → 다음 단계 → 만든 케이스 → 차이 → 요청 정보 → 실행 기록이다
 // (도메인/작성 §3.6 · §7 · 도메인/인증 §7 「등급으로 갈리는 자리」 · DESIGN.md 「작성 상태」)
 
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { api, type AuthoringRow, type 앱종류 } from './api.js';
 import { 산출물설명, 자료고리 } from './AuthoringAssetParts.js';
@@ -13,7 +13,7 @@ import { AuthoringRuns } from './AuthoringRuns.js';
 import { AuthoringStatusCard } from './AuthoringStatusCard.js';
 import { AuthoringTodo } from './AuthoringTodo.js';
 import { 무슨테스트 } from './authoringSummary.js';
-import { 고칠것목록, 끝났나, 반영번호, 종류라벨, 차이목록, 펀QA행인가 } from './authoringView.js';
+import { 고칠것목록, 끝났나, 멈춤앞반영번호, 반영번호, 종류라벨, 차이목록, 펀QA행인가 } from './authoringView.js';
 import { Head } from './Head.js';
 import { use말, use언어 } from './i18n.js';
 import { 종류 } from './kind.js';
@@ -53,8 +53,12 @@ export function AuthoringDetail({
   // 차이 · 산출물은 머지가 아니라 그것을 만든 작성 실행에 붙어 있다 (2026-09-29 검사)
   const 것 = useAsync<AuthoringRow>(() => api.authoringRequest(service, id), [service, id]);
   const 뿌리 = 것.data;
-  const 버튼번호 = 뿌리?.runs?.find((r) => !(r.kind === 'MERGE' && r.status === 'FAILED'))?.id ?? id;
-  const 작성번호 = 뿌리?.runs?.find((r) => r.kind !== 'MERGE')?.id ?? id;
+  // 결과 없이 중단한 다시 작성이 최신이면 카드는 그 실행(이어하기)이고, 누르면 앞의 끝난 실행으로 바꿔 반영한다 (서버 `반영기준식`)
+  const [앞실행, set앞실행] = useState(false);
+  const 앞반영 = 멈춤앞반영번호(뿌리?.runs);
+  const 앞 = 앞실행 && 앞반영 !== null ? 앞반영 : null;
+  const 버튼번호 = 앞 ?? 뿌리?.runs?.find((r) => !(r.kind === 'MERGE' && r.status === 'FAILED'))?.id ?? id;
+  const 작성번호 = 앞 ?? 뿌리?.runs?.find((r) => r.kind !== 'MERGE')?.id ?? id;
   const 최신것 = useAsync<AuthoringRow | null>(
     () => (버튼번호 !== id ? api.authoringRequest(service, 버튼번호) : Promise.resolve(null)),
     [service, 버튼번호, id],
@@ -178,6 +182,14 @@ export function AuthoringDetail({
 
       {/* 한 줄로 놓는다 — 할 일이 맨 위에 오고 입력 · 중복 표가 그 단계 안에 펴진다. 두 칸일 때 좁은 화면에서 할 일이 맨 아래로 밀렸다 (시안 A · 점검 12.12) */}
       <div className="screen authoring-page">
+        {앞반영 === null ? null : (
+          <p className="hint">
+            {앞 === null ? t('중단한 다시 작성 앞의 #{번호} 실행은 PR 이 그대로라 반영할 수 있습니다', { 번호: 앞반영 }) : t('#{번호} 실행을 보고 있습니다', { 번호: 앞반영 })}{' '}
+            <button className="btn ghost" type="button" onClick={() => set앞실행(앞 === null)}>
+              {앞 === null ? t('그 실행 보기') : t('최신 실행 보기')}
+            </button>
+          </p>
+        )}
         {/* 셈은 차이 표처럼 머지를 뺀 최신 작성 실행 것이다 — 머지 행에는 셈이 없다 */}
         <AuthoringStatusCard
           요청={data}

@@ -7,7 +7,7 @@ import type { Pool, PoolClient } from 'pg';
 import { 가져갈결정, 겹침들, 겹침모양검사, 결정인가, 남은겹침수, type 겹침, type 겹침입력 } from './conflicts.js';
 import { 입력자이름으로 } from './byName.js';
 import { tcId인가 } from './held.js';
-import { 뿌리, 뿌리잠그고, 사슬식, 최신식 } from './history.js';
+import { 뿌리, 뿌리잠그고, 반영기준식, 사슬식 } from './history.js';
 import { 번호 } from './params.js';
 import { 프로시저파일인가 } from './procFile.js';
 import { db, type 요청 } from './store.js';
@@ -79,7 +79,7 @@ async function 자리판정(손: PoolClient, id: number, 뿌리번호: number, t
     [뿌리번호],
   );
   if ((머지.rowCount ?? 0) > 0) return { code: 409, error: 'MERGE_ACTIVE' };
-  const 최신 = await 손.query<{ id: string }>(`WITH RECURSIVE ${사슬식('id = $1')} SELECT ${최신식('사슬')} AS id`, [뿌리번호]);
+  const 최신 = await 손.query<{ id: string }>(`WITH RECURSIVE ${사슬식('id = $1')} SELECT ${반영기준식('사슬')} AS id`, [뿌리번호]);
   if (행.rows[0].status !== 'DONE' || Number(최신.rows[0]?.id) !== id) return { code: 409, error: 'NOT_LATEST' };
   if (!(await 최근겹침(손, id)).some((c) => c.tcId === tcId)) return { code: 400, error: 'BAD_CONFLICT', detail: tcId };
   return { ok: true };
