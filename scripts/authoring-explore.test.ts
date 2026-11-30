@@ -205,6 +205,21 @@ describe('맵올리기', () => {
     expect(판.틀림).toMatch(/^game-route\.json 에서 서버가 안 받을 행 1개를 뺐다 — rows\.0\.action .*action · toKey · helper 200자/);
   });
 
+  it('같은 행이 둘이면 뒤에 적은 것을 남기고, 남긴 행과 겹치는 remove 도 빼서 본문 전체 거절을 피한다', async () => {
+    서버({ 'PUT /game-route': { status: 204 } });
+    const 고친 = { ...상점행, toKey: 'game:Main/Canvas/Shop2' };
+    쓰기('game-route.json', { rows: [상점행, 고친], remove: [{ kind: 'MOVE', fromKey: 'game:Main', action: '상점 버튼' }] });
+    const 판 = await 맵올리기(통로, 자료, []);
+    expect(JSON.parse((부름.mock.calls[0] as [string, RequestInit])[1].body as string)).toEqual({ rows: [고친], remove: [] });
+    expect(판.줄).toBe('조작 맵: 행 1개 올림 · 서버가 안 받을 행 2개 뺌 (rows.0.action · remove.0)');
+  });
+
+  it('행을 뺀 뒤 올리기가 끊겨도 뺀 자리를 틀림으로 남긴다 — 체크포인트가 말없이 지나가지 않게', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new Error('끊김'))));
+    쓰기('game-route.json', { rows: [{ ...상점행, action: '가'.repeat(213) }, 상점행] });
+    expect((await 맵올리기(통로, 자료, [])).틀림).toMatch(/^game-route\.json 에서 서버가 안 받을 행 1개를 뺐다 — rows\.0\.action/);
+  });
+
   it('행에 계정 비밀번호가 들면 올리지 않고 틀림으로 짚는다', async () => {
     서버({ 'PUT /game-route': { status: 204 } });
     쓰기('game-route.json', { rows: [{ ...상점행, action: 'Secret#Pass1 넣기' }] });

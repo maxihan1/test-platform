@@ -12,8 +12,7 @@ import { type 맵행, 경로, 맵행읽기, 목표풀기, 출발고르기 } from
 import { type 돌린결과, type 보고손, 부른다 } from './authoring-io.js';
 import { 끝낼상태 } from './authoring-progress.js';
 import { 계정섞였나 } from './authoring-reverse.js';
-import { 조작행검사 } from '../apps/admin/src/prd/gameRoute.js';
-import { 게임맵거절행, 게임맵칸규칙, 자리줄, 팝업빼기 } from './authoring-route-reject.js';
+import { 게임맵거르기, 게임맵거절행, 게임맵칸규칙, 자리줄 } from './authoring-route-reject.js';
 import { type 화면통로, 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
 
 export interface 탐색목표 {
@@ -157,7 +156,7 @@ export function 팝업싣는손(손: 보고손, 행들: () => Record<string, unk
 /**
  * 이번 작성이 적은 행(game-route.json)을 올린다. 돌발 팝업 행은 넣지도 지우지도 않는다 — 올리는 순간 다음 정식 실행부터 kit 이 그 창을 닫아,
  * 오류 창을 팝업으로 잘못 적으면 PR 을 보기도 전에 실패가 통과가 된다(2026-11-20 사용자). 팝업 행은 끝 보고에 실려 PR 병합 뒤 서버가 올린다(위 병합팝업 · GAME-F5-15). 이 작성의 돌려 보기는 자료 폴더의 행으로 쓴다.
- * 꼴이 틀려 서버가 거절하면(400) `틀림` 에 자리를 — 체크포인트는 이것으로 멈춘다(고쳐야 다음 작성이 맵을 쓴다).
+ * 서버가 안 받을 행은 빼고 나머지를 올리며(authoring-route-reject 게임맵거르기) 뺀 자리를, 그래도 서버가 거절하면(400) 그 자리를 `틀림` 에 — 체크포인트는 이것으로 멈춘다(고쳐야 다음 작성이 맵을 쓴다).
  * 서버가 안 받는 그 밖의 경우는 줄에만 적고 간다 — 이 작성은 자료 폴더의 행으로 길을 찾는다(경로 검색이 같이 읽는다)
  */
 /**
@@ -179,23 +178,10 @@ export async function 맵올리기(통로: 화면통로, 자료: string, 비밀:
     const 행 = typeof r === 'object' && r !== null ? (r as Record<string, unknown>) : null;
     return 행 !== null && (행.status === 'OK' || 행.status === 'BLOCKED') && (typeof 행.buildNo !== 'string' || 행.buildNo.trim() === '');
   };
-  // 서버는 행 하나만 틀려도 PUT 전체를 거절해 같이 올릴 행까지 사라진다(#16129 · action 213자) — 서버 검사로 틀린 행만 빼고, 자리는 파일 차례로 짚는다
-  const 행들: unknown[] = [];
-  const 뺀자리: string[] = [];
-  let 단수 = 0;
-  for (const [i, r] of (Array.isArray(몸.rows) ? (몸.rows as unknown[]) : []).entries()) {
-    if ((r as { kind?: unknown } | null)?.kind === 'POPUP') continue;
-    const 채울 = 쓸빌드 !== undefined && 빌드없는행(r);
-    const 행 = 채울 ? { ...r, buildNo: 쓸빌드 } : r;
-    const 판 = 조작행검사({ rows: [행] });
-    if ('error' in 판) {
-      뺀자리.push(판.detail.replace(/^rows\.0/, `rows.${String(i)}`));
-      continue;
-    }
-    if (채울) 단수 += 1;
-    행들.push(행);
-  }
-  const 보낼 = { ...몸, rows: Array.isArray(몸.rows) ? 행들 : 몸.rows, ...(몸.remove === undefined ? {} : { remove: 팝업빼기(몸.remove) }) };
+  const 골라 = 게임맵거르기(몸, (r) => (쓸빌드 !== undefined && 빌드없는행(r) ? { ...r, buildNo: 쓸빌드 } : r));
+  const 뺀자리 = 골라.뺀자리;
+  const 단수 = 골라.다듬은수;
+  const 보낼 = { ...몸, rows: 골라.rows, ...(몸.remove === undefined ? {} : { remove: 골라.remove }) };
   const 뺀것 = 뺀자리.length === 0 ? null : { 줄: ` · 서버가 안 받을 행 ${String(뺀자리.length)}개 뺌 (${자리줄(뺀자리)})`, 틀림: `${게임자리.새맵행} 에서 서버가 안 받을 행 ${String(뺀자리.length)}개를 뺐다 — ${자리줄(뺀자리)} ${게임맵칸규칙}` };
   // 원문이 아니라 나가는 값을 본다 — 게임 지도 올리기(authoring-game 요소올리기)와 같다
   const 글자들 = (v: unknown): string[] => (typeof v === 'string' ? [v] : typeof v === 'object' && v !== null ? Object.entries(v).flatMap(([k, x]) => [k, ...글자들(x)]) : []);
@@ -206,9 +192,10 @@ export async function 맵올리기(통로: 화면통로, 자료: string, 비밀:
     if (답.status === 204) return { 줄: `조작 맵: 행 ${String(수(보낼.rows))}개 올림${수(보낼.remove) > 0 ? ` · ${String(수(보낼.remove))}개 지움` : ''}${단수 > 0 ? ` · 행 ${String(단수)}개에 빌드 ${쓸빌드 ?? ''}` : ''}${뺀것?.줄 ?? ''}`, 틀림: 뺀것?.틀림 ?? null };
     const 자리 = (답.몸 as { detail?: unknown } | null)?.detail;
     const 왜 = `서버 ${String(답.status)}${typeof 자리 === 'string' ? ` (${자리.slice(0, 100)})` : ''}`;
-    return { 줄: `조작 맵: 못 올림 — ${왜}`, 틀림: 답.status === 400 ? `${게임자리.새맵행} 을 서버가 거절했다 — ${왜}` : (뺀것?.틀림 ?? null) };
+    const 거절 = 답.status === 400 ? `${게임자리.새맵행} 을 서버가 거절했다 — ${왜}` : null;
+    return { 줄: `조작 맵: 못 올림 — ${왜}${뺀것?.줄 ?? ''}`, 틀림: [거절, 뺀것?.틀림].filter((x) => x != null).join(' / ') || null };
   } catch (e) {
-    return { 줄: `조작 맵: 못 올림 — ${e instanceof Error ? e.message : String(e)}`, 틀림: null };
+    return { 줄: `조작 맵: 못 올림 — ${e instanceof Error ? e.message : String(e)}${뺀것?.줄 ?? ''}`, 틀림: 뺀것?.틀림 ?? null };
   }
 }
 

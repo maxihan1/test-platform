@@ -54,7 +54,43 @@ export function 게임맵거절행(글: string | null): string | null {
 }
 
 // AI 가 action 에 긴 조작 설명을 적어 맵이 통째로 거절됐다(#16129 · 213자) — 어디에 무엇을 적어야 하는지까지 알려 준다
-export const 게임맵칸규칙 = `(글 칸 한도 fromKey · action · toKey · helper ${String(조작맵상한.열쇠)}자 · warning · reason ${String(조작맵상한.글)}자. action 은 짧은 동작 이름이고 키 · 누르는 차례 같은 긴 설명은 warning · fields 에 둔다. 줄바꿈 · 앞뒤 빈칸을 못 쓰고 같은 행(종류 · 출발 · 동작)은 한 번만. 칸 규칙은 docs/spec/도메인/게임.md §7 「조작 맵」)`;
+export const 게임맵칸규칙 = `(글 칸 한도 fromKey · action · toKey · helper ${String(조작맵상한.열쇠)}자 · warning · reason ${String(조작맵상한.글)}자. action 은 짧은 동작 이름이고 키 · 누르는 차례 같은 긴 설명은 warning 에 둔다. 줄바꿈 · 앞뒤 빈칸을 못 쓰고 같은 행(종류 · 출발 · 동작)은 한 번만. 칸 규칙은 docs/spec/도메인/게임.md §7 「조작 맵」)`;
 
 /** 「rows.3.action · rows.7.reason 외 N개」 — 서버는 첫 자리만 말해 에이전트가 모은 자리를 줄 하나로 */
 export const 자리줄 = (자리들: readonly string[]): string => 자리들.slice(0, 자리상한).join(' · ') + (자리들.length > 자리상한 ? ` 외 ${String(자리들.length - 자리상한)}개` : '');
+
+/**
+ * 맵올리기가 보낼 행을 고른다. 서버는 행 하나만 틀려도(칸 한도 · 겹친 행 · remove 와 겹침) PUT 전체를 거절해 같이 올릴 행까지 사라진다(#16129 · action 213자).
+ * 돌발 팝업 행은 넣지도 지우지도 않는다. 틀린 것은 빼고 자리를 파일 차례(rows.<i>.<칸> · remove.<j>)로 모은다. 같은 행이 둘이면 뒤에 적은 것을 남긴다.
+ * `다듬기` 는 서버 검사 전에 행을 고친다(빌드 달기). 다듬은수는 남긴 행 가운데 다듬기가 바꾼 것
+ */
+export function 게임맵거르기(몸: { rows?: unknown; remove?: unknown }, 다듬기: (r: unknown) => unknown): { rows: unknown; remove: unknown; 뺀자리: string[]; 다듬은수: number } {
+  const 뺀자리: string[] = [];
+  const 남길 = new Map<string, { 행: unknown; 다듬음: boolean; i: number }>();
+  for (const [i, r] of (Array.isArray(몸.rows) ? (몸.rows as unknown[]) : []).entries()) {
+    if ((r as { kind?: unknown } | null)?.kind === 'POPUP') continue;
+    const 행 = 다듬기(r);
+    const 판 = 조작행검사({ rows: [행] });
+    if ('error' in 판) {
+      뺀자리.push(판.detail.replace(/^rows\.0/, `rows.${String(i)}`));
+      continue;
+    }
+    const [k] = 판.rows;
+    const 열쇠 = JSON.stringify([k?.kind, k?.fromKey, k?.action]);
+    const 앞 = 남길.get(열쇠);
+    if (앞 !== undefined) 뺀자리.push(`rows.${String(앞.i)}.action`);
+    남길.delete(열쇠);
+    남길.set(열쇠, { 행, 다듬음: 행 !== r, i });
+  }
+  const remove = Array.isArray(몸.remove)
+    ? (몸.remove as unknown[]).flatMap((x, j) => {
+        const e = x as { kind?: unknown; fromKey?: unknown; action?: unknown } | null;
+        if (e?.kind === 'POPUP') return [];
+        if (!남길.has(JSON.stringify([e?.kind, e?.fromKey, e?.action]))) return [x];
+        뺀자리.push(`remove.${String(j)}`);
+        return [];
+      })
+    : 몸.remove;
+  const 남은 = [...남길.values()];
+  return { rows: Array.isArray(몸.rows) ? 남은.map((x) => x.행) : 몸.rows, remove, 뺀자리, 다듬은수: 남은.filter((x) => x.다듬음).length };
+}
