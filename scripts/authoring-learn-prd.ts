@@ -10,7 +10,7 @@ import { 본문상한 } from '../apps/admin/src/prd/rules.js';
 import { 게임자리, 요소상한 } from './authoring-game.js';
 import { type 지도줄, 근거들, 받는이유, 배움떼기, 안옮길종류, 지금지도 } from './authoring-game-find.js';
 import { type 판기록, 대볼기록들, 랜덤꼴 } from './authoring-learn-check.js';
-import { 곳가르기, 대봄검사, 대봄적은값, 대봄판수, 데이터만인가, 줄볼법 } from './authoring-learn-confirm.js';
+import { 곳가르기, 대봄결과, 대봄적은값, 데이터만인가, 줄볼법 } from './authoring-learn-confirm.js';
 import { type 지도, 자름 } from './authoring-learn-map.js';
 import { type 옮긴항목, 옮긴것읽기 } from './authoring-prd.js';
 import { type 옮김표, 글에있나, 옮김읽기 } from './authoring-learn-prd-table.js';
@@ -48,7 +48,7 @@ const 글인가 = (v: unknown): v is string => typeof v === 'string' && v.trim()
 const 한칸 = (글: string): string => 글.replace(/\s+/g, ' ').trim();
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
-/** 대봄이 값 파일 칸을 가리키는 줄 — CLI 로 읽은 고정값이라 fun QA 영역을 달아도 기능으로 본다(PRD 에서 빠져나가지 못하게) */
+/** 대봄이 값 파일 칸을 가리키는 줄 — fun QA 영역을 달아도 기능 쪽으로 가른다(값 파일만이면 가르기가 데이터끼리 비교로 지도에만 둔다) */
 const 값파일줄인가 = (x: 지도줄): boolean => JSON.stringify(객체(객체(x.learned?.data).대봄)).includes('"값파일"');
 /** 지도 줄에 AI 가 단 영역(data.영역) 이 fun QA 인 줄 — 값 파일 줄은 뺀다(결정 42) */
 export const funqa줄인가 = (x: 지도줄): boolean => 객체(x.learned?.data).영역 === 'funqa' && !값파일줄인가(x);
@@ -77,21 +77,25 @@ const 남긴번호 = (x: 지도줄): string[] => [객체(x.learned?.data).요구
 export function 가르기(x: 지도줄, 빌드?: string, 있는번호?: ReadonlySet<string>, 판수?: number | string | null): 가름 | null {
   const l = x.learned;
   const 지도에만 = (까닭: string): 가름 => ({ 갈래: '지도', 까닭 });
-  // 버그 후보는 정상 규칙이 아니라 판정 요청 카드로 간다 — 사람이 고르기 전에는 기대값이 되지 않는다(작성.md §3.6 「지도 확인 기준」 5)
-  if (x.kind === 'ODD' && l !== null && l.belief !== 'OVERTURNED' && !x.key.endsWith(':없음')) {
-    if (l.marks?.includes('CHEAT') === true) return 지도에만('치트로 봄');
-    return 빌드 !== undefined && l.build !== undefined && l.build !== 빌드 ? 지도에만(`빌드 ${l.build} 에서 봄 — 재확인 전`) : { 갈래: '버그' };
-  }
-  if (l === null || 안옮길종류.has(x.kind) || x.key.endsWith(':없음')) return null;
+  // 버그 후보는 요구가 될 수 없는 종류지만 판정 요청 카드로 간다 — 사람이 고르기 전에는 기대값이 되지 않는다(작성.md §3.6 「지도 확인 기준」 5)
+  const 버그 = x.kind === 'ODD';
+  if (l === null || (안옮길종류.has(x.kind) && !버그) || (버그 && l.belief === 'OVERTURNED') || x.key.endsWith(':없음')) return null;
   // fun QA 영역 줄은 PRD 가 아니라 fun QA 리포트가 읽는다 — 지도에만 줄(정리할 줄 · 지도에만 목록)로도 안 잡히게 null
   if (funqa줄인가(x)) return null;
   // 출현기 ↔ 웨이브 표처럼 값 파일끼리 비교하는 줄은 지도에만 — 게임 동작 ↔ 데이터는 남는다(계획 4-4 · 2026-11-30 DATA 29 → 357줄)
-  if (데이터만인가(l.data)) return 지도에만(데이터끼리);
+  if (!버그 && 데이터만인가(l.data)) return 지도에만(데이터끼리);
   const 안옮긴까닭 = 객체(l.data).안옮김;
   if (글인가(안옮긴까닭)) return 지도에만(받는이유(안옮긴까닭) ? `안 옮기기로 함 — ${안옮긴까닭}` : `${안받은안옮김} — ${안옮긴까닭}`);
   // 사람이 뺀 요구를 다시 올리지 않는다
   const 뺀 = 남긴번호(x);
   if (있는번호 !== undefined && 뺀.length > 0 && 근거들(x).length === 0 && !뺀.some((n) => 있는번호.has(n))) return 지도에만(`PRD 에서 뺀 요구 ${뺀.join(' · ')}`);
+  if (버그) {
+    // 버그 후보는 같은 조건으로 다시 해서 또 나온 것만 적는다 — 추측은 아직 후보가 아니다
+    if (l.belief === 'GUESS' || l.belief === undefined) return 지도에만(믿음.GUESS);
+    if (l.marks?.includes('CHEAT') === true) return 지도에만('치트로 봄');
+    if (l.marks?.includes('HUMAN') === true) return 지도에만('사람이 바로잡음 — 서비스 가이드를 따른다');
+    return 빌드 !== undefined && l.build !== undefined && l.build !== 빌드 ? 지도에만(`빌드 ${l.build} 에서 봄 — 재확인 전`) : { 갈래: '버그' };
+  }
   if (l.belief !== 'CONFIRMED' && l.belief !== 'GAME_TEXT') return 지도에만(믿음[l.belief ?? 'GUESS']);
   if (l.marks?.includes('CHEAT') === true) return 지도에만('치트로 봄');
   if (l.marks?.includes('HUMAN') === true) return 지도에만('사람이 바로잡음 — 서비스 가이드를 따른다');
@@ -122,15 +126,14 @@ export function 가른줄들(지금: 지도, 빌드?: string, 있는번호?: Rea
   const 곳 = 곳가르기(지금.줄들);
   const 치트뺌 = 기록들?.filter((r) => r.치트 !== true);
   return 지금.줄들.flatMap((줄) => {
-    const 법 = 줄볼법(줄, 곳);
-    const 걸림 = 치트뺌 === undefined || 줄.learned?.belief !== 'CONFIRMED' ? [] : 대봄검사(줄.learned.data, 치트뺌, 법);
-    const 판수 = 치트뺌 === undefined || 줄.learned?.belief !== 'CONFIRMED' ? null : 걸림.length > 0 ? 걸림[0]! : 대봄판수(줄.learned.data, 치트뺌, 법);
+    const 결과 = 치트뺌 === undefined || 줄.learned?.belief !== 'CONFIRMED' ? null : 대봄결과(줄.learned.data, 치트뺌, 줄볼법(줄, 곳));
+    const 판수 = 결과 === null ? null : '걸림' in 결과 ? 결과.걸림[0]! : 결과.판수;
     const 가름 = 가르기(줄, 빌드, 있는번호, 판수);
     return 가름 === null ? [] : [{ 줄, 가름 }];
   });
 }
 
-/** PRD 에 아직 안 이었고 옮김 표에도 없는 줄 — 확인 · 판정 갈래만 */
+/** PRD 에 아직 안 이었고 옮김 표에도 없는 줄 — 확인 · 판정 · 버그 후보 갈래만 */
 export const 빠진줄들 = (들: readonly 가른줄[], 표: 옮김표): 지도줄[] =>
   들.flatMap(({ 줄, 가름 }) => (가름.갈래 === '지도' || 이었나(줄) || 표.옮김.has(줄.key) || 표.안옮김.has(줄.key) ? [] : [줄]));
 

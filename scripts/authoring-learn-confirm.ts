@@ -27,7 +27,13 @@ type 곳줄 = { key: string; kind: string; learned: { data?: unknown; shape?: st
  */
 export function 곳가르기(줄들: readonly 곳줄[]): (r: 판기록, 곳: string) => boolean {
   const 칸들 = new Map(줄들.filter((x) => x.learned !== null).map((x) => [x.key, 객체(x.learned!.data)]));
-  return (r, 곳) => (r.값기록 !== undefined ? 칸들.get(r.값기록.계획)?.곳 === 곳 : 글인가(칸들.get(곳)?.장면) && (r.장면들 ?? []).includes(칸들.get(곳)!.장면 as string));
+  // 배우기 계획은 data.곳 을 안 적어도 된다(게임플레이만 요구) — 곳이 없는 계획 · 계획 없이 부른 판은 그 곳 장면을 불렀나로 가른다
+  return (r, 곳) => {
+    const 계획곳 = r.값기록 === undefined ? undefined : 칸들.get(r.값기록.계획)?.곳;
+    if (글인가(계획곳)) return 계획곳 === 곳;
+    const 장면 = 칸들.get(곳)?.장면;
+    return 글인가(장면) && (r.장면들 ?? []).includes(장면);
+  };
 }
 /** 지도 줄 하나의 볼법 — 곳은 지도마다 한 번 지은 곳가르기 */
 export const 줄볼법 = (줄: Pick<곳줄, 'kind' | 'learned'>, 곳: 볼법['곳']): 볼법 => ({ 종류: 줄.kind, 랜덤: 랜덤꼴.has(줄.learned?.shape ?? ''), ...(곳 === undefined ? {} : { 곳 }) });
@@ -138,11 +144,24 @@ export function 대봄적은값(data: unknown): (string | number)[] {
   return (대.기대 as unknown[]).flatMap((g) => [객체(g).값, 객체(g).조건값]).filter((v): v is string | number => 수인가(v) || 글인가(v));
 }
 
-/** 대봄이 맞으면 대 본 판 기록(치트 판 빼고), 안 맞거나 대봄이 없으면 null — 게임 파일 이어 받기가 이 판들을 안 지운다(작성.md §3.6 「지도 확인 기준」 3) */
-export function 대본기록들(data: unknown, 모든기록: readonly 판기록[], 법: 볼법): 판기록[] | null {
+/** 대봄 한 번 보기 — 걸린 까닭들이나 맞춘 판 기록과 본 횟수. 가르기가 검사를 두 번 돌리지 않게 한 손으로 준다 */
+export function 대봄결과(data: unknown, 모든기록: readonly 판기록[], 법: 볼법): { 걸림: string[] } | { 들: 판기록[]; 판수: number } {
   // 치트를 켜고 한 판은 PRD 근거가 아니다(가르기 「치트로 봄」)
   const 치트뺌 = 모든기록.filter((r) => r.치트 !== true);
-  if (대봄검사(data, 치트뺌, 법).length > 0) return null;
+  const 걸림 = 대봄검사(data, 치트뺌, 법);
+  if (걸림.length > 0) return { 걸림 };
+  const 들 = 맞춘판(data, 치트뺌, 법);
+  return { 들, 판수: 본횟수(data, 들, 법) };
+}
+
+/** 대봄이 맞으면 대 본 판 기록(치트 판 빼고), 안 맞거나 대봄이 없으면 null */
+export function 대본기록들(data: unknown, 모든기록: readonly 판기록[], 법: 볼법): 판기록[] | null {
+  const r = 대봄결과(data, 모든기록, 법);
+  return '걸림' in r ? null : r.들;
+}
+
+/** 검사를 지난 대봄이 읽은 판 — 자리 꼴은 맞다 */
+function 맞춘판(data: unknown, 치트뺌: readonly 판기록[], 법: 볼법): 판기록[] {
   // 검사를 지났으니 자리 꼴은 맞다
   const 대 = 객체(객체(data).대봄);
   const 기록들 = 곳기록(대, 치트뺌, 법) as readonly 판기록[];
@@ -162,8 +181,11 @@ export function 대본기록들(data: unknown, 모든기록: readonly 판기록[
  * 정적 줄 · 랜덤 줄은 대 본 판 수(정적 줄의 값 파일은 둘), 동작 줄은 다른 조건 수다 — 조건 형태는 본 조건값 수, 늘 · 셈은 다른 계획 수(같은 조건을 다시 본 것은 한 번)
  */
 export function 대봄판수(data: unknown, 모든기록: readonly 판기록[], 법: 볼법): number | null {
-  const 들 = 대본기록들(data, 모든기록, 법);
-  if (들 === null) return null;
+  const r = 대봄결과(data, 모든기록, 법);
+  return '걸림' in r ? null : r.판수;
+}
+
+function 본횟수(data: unknown, 들: readonly 판기록[], 법: 볼법): number {
   if (!조건따짐(법)) return 무게(들, 정적종류인가(법.종류));
   const 대 = 객체(객체(data).대봄);
   if (대.조건 === undefined) return 계획수(들);

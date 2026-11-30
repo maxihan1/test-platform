@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import { 게임자리 } from './authoring-game.js';
 import { type 지도읽기, 지금지도 } from './authoring-game-find.js';
-import { 대볼기록들 } from './authoring-learn-check.js';
+import { type 판기록, 대볼기록들 } from './authoring-learn-check.js';
 import { 곳가르기, 대본기록들, 줄볼법 } from './authoring-learn-confirm.js';
 import { 계정섞였나 } from './authoring-reverse.js';
 import { 새로쓰기, 안전히읽기, 폴더인가 } from './authoring-screens-keep-io.js';
@@ -80,13 +80,17 @@ export function 지킬파일(자리: string, 지도: ReturnType<typeof 지도읽
   if (지도 === null) return new Set();
   const 기록들 = 대볼기록들(자리);
   const 곳 = 곳가르기(지도.줄들);
-  return new Set(지도.줄들.filter((x) => x.learned?.belief === 'CONFIRMED' && x.kind !== 'KIND').flatMap((x) => 대본기록들(x.learned!.data, 기록들, 줄볼법(x, 곳)) ?? [])
+  // ponytail: 줄마다 다른 계획(없으면 판)마다 가장 새 것 하나, 열 개까지 — 2초 기록에 늘 있는 값은 판 전부가 근거라 다 지키면 상한이 무너진다. 랜덤 문턱(10)은 채운다
+  const 고름 = (들: readonly 판기록[]): 판기록[] => [...new Map([...들].reverse().map((r) => [r.값기록?.계획 ?? r.이름, r])).values()].slice(0, 근거상한);
+  return new Set(지도.줄들.filter((x) => x.learned?.belief === 'CONFIRMED' && x.kind !== 'KIND').flatMap((x) => 고름(대본기록들(x.learned!.data, 기록들, 줄볼법(x, 곳)) ?? []))
     .map((r) => (r.값파일 === undefined ? `${게임자리.조작기록}/${r.이름}.json` : `${게임자리.값파일}/${r.이름.slice('값파일 '.length)}`)));
 }
+const 근거상한 = 10;
 
 /** 오래된 것부터 버려 전체상한 안으로 — 확인 줄 근거는 남긴다 */
 function 잘라내기(o: 이어받기자리, 상한: number, 지킬: ReadonlySet<string>): void {
-  const 파일들 = 종류들.flatMap((k) => 이름들(join(둘곳(o), k.폴더), k).filter((n) => !지킬.has(`${k.폴더}/${n}`)).map((n) => {
+  // 계획 글은 계획 줄의 하나뿐인 사본이라 안 버린다
+  const 파일들 = 종류들.filter((k) => k.폴더 !== 게임자리.계획폴더).flatMap((k) => 이름들(join(둘곳(o), k.폴더), k).filter((n) => !지킬.has(`${k.폴더}/${n}`)).map((n) => {
     const 길 = join(둘곳(o), k.폴더, n);
     const 정보 = lstatSync(길);
     return { 길, 크기: 정보.size, 때: 정보.mtimeMs };

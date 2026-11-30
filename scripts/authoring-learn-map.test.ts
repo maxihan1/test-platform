@@ -263,6 +263,11 @@ describe('배운 줄 적기', () => {
     expect(합치기(지도([]), [], 이상('OVERTURNED'))).toContain('버그 후보(ODD)는 AI 가 뒤집지 못한다');
     expect(typeof 합치기(지도([]), [], 이상('SEEN'))).toBe('object');
     expect(typeof 합치기(지도([['ODD', 'odd:세계수', '세계수', { text: '세계수 체력이 0 아래', belief: 'OVERTURNED' }]]), [], 이상('OVERTURNED'))).toBe('object');
+    // 올라간 버그 후보를 지우거나 다른 종류로 바꾸는 것도 뒤집은 것과 같다 — 같은 글을 다른 ODD 열쇠로 옮기는 것만 된다
+    const 올라간 = 지도([['ODD', 'odd:세계수', '세계수', { text: '세계수 체력이 0 아래', belief: 'SEEN' }]]);
+    expect(합치기(올라간, [], { ...이상('SEEN'), learned: null })).toContain('지우거나 다른 종류로 바꾸지 못한다');
+    expect(합치기(올라간, [], { ...이상('SEEN'), kind: 'RULE', key: 'odd:세계수' })).toContain('지우거나 다른 종류로 바꾸지 못한다');
+    expect(typeof 합치기(올라간, [], [{ ...이상('SEEN'), learned: null }, { ...이상('SEEN'), key: 'odd:세계수-체력' }])).toBe('object');
   });
 
   it('게임이 만든 종류는 지도나 같은 세션에 정의가 있어야 받는다', () => {

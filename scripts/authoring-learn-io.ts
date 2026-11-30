@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { 맵올리기 } from './authoring-explore.js';
 import { type 배운것, 요소종류 } from '../apps/admin/src/prd/gameKinds.js';
-import { type 적은줄, 근거들, 바뀜, 적은줄들, 지금지도, 지도읽기 } from './authoring-game-find.js';
+import { type 적은줄, 계획얹기, 근거들, 바뀜, 적은줄들, 지금지도, 지도읽기 } from './authoring-game-find.js';
 import { 게임자리, 글받기, 요소상한, 지도상한 } from './authoring-game.js';
 import { 부른다 } from './authoring-io.js';
 import { 판기록들, 회고기록이름 } from './authoring-learn-check.js';
@@ -98,7 +98,9 @@ export async function 배움올리기(통로: 화면통로, 자료: string, 비�
   if (모두.length === 0) return { 열쇠: [], 못올림 };
   if (계정섞였나(글자들(모두), 비밀)) return { 열쇠: [], 못올림: [...못올림, '배운 줄에 테스트 계정 비밀번호가 들어 있다'] };
   // 계획(TRIAL)은 서버 지도에 안 올리고 작업 폴더에 둔다 — 서버 지도의 60% 가 판 일지 · 계획이었다(2026-11-30 CGP TRIAL 319줄 · AIM-F6-01)
-  const elements = 모두.filter((e) => e.kind !== 'TRIAL');
+  // 이 변경 전에 서버에 올라간 계획 줄(CGP 319줄)을 지우는 것만 서버로 보낸다 — 안 보내면 서버 줄이 계획 글 아래에서 되살아난다
+  const 서버열쇠 = new Set(지도읽기(안전히읽기(자료, 게임자리.지도, 지도상한) ?? '').줄들.map((x) => x.key));
+  const elements = 모두.filter((e) => e.kind !== 'TRIAL' || (e.learned === null && 서버열쇠.has(e.key)));
   if (elements.length > 0) {
     try {
       const 답 = await 부른다(통로.주소기지, 통로.토큰, `/authoring/requests/${통로.번호}/game-elements`, { method: 'PUT', body: { elements } });
@@ -145,7 +147,8 @@ export async function 번호달기(통로: 화면통로, 자료: string, 접두�
   const 왜 = await 글받기(통로, 자료, 'game-map', 게임자리.지도);
   const 글 = 왜 === null ? 안전히읽기(자료, 게임자리.지도, 지도상한) : null;
   if (글 === null) return 못달음(`지도를 다시 못 받았다${왜 === null ? '' : `(${왜})`}`);
-  const 지금 = 지도읽기(글);
+  // 계획 줄은 작업 폴더에만 있다 — 안 얹으면 대봄.곳 줄이 판을 못 찾아 번호를 못 단다
+  const 지금 = 계획얹기(자료, 지도읽기(글));
   const 이을 = 이을번호(자료, 접두사, 지금, 표);
   const elements = 지금.줄들.flatMap((x): { kind: string; key: string; name: string; learned: 배운것; reqIds?: string[] }[] => {
     const 번호들 = (이을.get(x.key) ?? []).filter((n) => 요구번호꼴.test(n));

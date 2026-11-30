@@ -627,6 +627,13 @@ describe('배움올리기', () => {
     await 배움올리기(통로, 자료, []);
     expect(올린것).toHaveLength(1);
     expect((JSON.parse(readFileSync(join(자료, 'game-trials', 'trials.json'), 'utf8')) as { elements: { key: string }[] }).elements.map((e) => e.key)).toEqual(['trial:나']);
+    // 이 변경 전에 서버에 올라간 계획 줄을 지우는 것은 서버로 보낸다 — 안 보내면 서버 줄이 되살아난다
+    서버지도 = [계획('trial:옛') as never];
+    쓰기('game-map.txt', 지도글(서버지도));
+    적기(계획('trial:옛', null));
+    await 배움올리기(통로, 자료, []);
+    expect(올린것.at(-1)).toEqual([계획('trial:옛', null)]);
+    expect(서버지도).toEqual([]);
   });
 
   it('비밀번호가 든 줄은 안 올린다', async () => {

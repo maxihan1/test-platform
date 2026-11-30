@@ -93,6 +93,11 @@ describe('게임 파일 이어 받기', () => {
     const 다음 = 새폴더();
     expect(게임파일가져오기({ 바탕, 접두사: 'CGP', 자료: 다음 }, '60', null)).toEqual(['game-trials 1']);
     expect(readFileSync(join(다음, 'game-trials', 'trials.json'), 'utf8')).toBe('{"elements":[]}');
+    // 계획 글은 하나뿐인 사본이라 상한을 넘어도 안 버린다
+    쓰기(join(앞, 'game-trials', 'trials.json'), 'x'.repeat(50), new Date('2026-11-01T00:00:00Z'));
+    쓰기(join(앞, 'game-calc', '새시뮬.json'), 'y'.repeat(50));
+    게임파일남기기({ 바탕, 접두사: 'CGP', 자료: 앞 }, [], '59', 60);
+    expect(없나(join(바탕, 'game-learn-files', 'CGP', 'game-trials', 'trials.json'))).toBe(false);
   });
 
   it('확인 줄이 대 본 판 기록은 빌드가 바뀌어도 · 상한을 넘어도 안 지운다 — 옛 빌드 것은 kept/<빌드> 에 두고 받아 오지 않는다 (작성.md §3.6 「지도 확인 기준」 3)', () => {

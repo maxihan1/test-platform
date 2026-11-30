@@ -48,8 +48,14 @@ function 기록대보기(서버지도: 지도, 앞: readonly { key: string }[], 
   const 곳 = 곳가르기(합);
   for (const x of 줄들) {
     const l = x.learned as 배운것 | null;
-    if (l === null || typeof l !== 'object') continue;
     const 열쇠 = x.key as string;
+    // 올라간 버그 후보를 지우거나 다른 종류로 바꾸면 뒤집은 것과 같다 — 같은 글을 다른 ODD 열쇠로 옮기는 것만 된다
+    const 서버줄 = 서버지도.줄들.find((y) => y.key === 열쇠);
+    if (서버줄?.kind === 'ODD' && 서버줄.learned !== null && 서버줄.learned.belief !== 'OVERTURNED') {
+      const 옮김 = 줄들.some((y) => y.key !== 열쇠 && y.kind === 'ODD' && 한칸((y.learned as 배운것 | null)?.text) === 한칸(서버줄.learned!.text));
+      if ((l === null && !옮김) || x.kind !== 'ODD') return `${열쇠} — 버그 후보(ODD)는 AI 가 지우거나 다른 종류로 바꾸지 못한다. 사람이 결정 목록에서 고른다`;
+    }
+    if (l === null || typeof l !== 'object') continue;
     // 버그 후보는 사람만 뒤집는다 — 이 약속 전에 뒤집혀 저장된 줄은 그대로 받는다(작성.md §3.6 「지도 확인 기준」 5)
     const 앞줄 = 지금.줄들.find((y) => y.key === 열쇠);
     if (x.kind === 'ODD' && l.belief === 'OVERTURNED' && !(앞줄?.kind === 'ODD' && 앞줄.learned?.belief === 'OVERTURNED')) return `${열쇠} — 버그 후보(ODD)는 AI 가 뒤집지 못한다. 덜 봄 · 확인으로 두면 사람이 결정 목록에서 고른다`;

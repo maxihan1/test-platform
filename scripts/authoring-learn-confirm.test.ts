@@ -76,6 +76,10 @@ describe('곳마다 판 기록 가르기', () => {
     expect(곳(맨판, 'stage:둘째 맵')).toBe(true);
     expect(곳(맨판, 'stage:첫 맵')).toBe(false);
     expect(곳(들[0]!, 'stage:첫 맵')).toBe(true);
+    // 배우기 계획은 data.곳 을 안 적어도 된다 — 그때도 장면으로 가른다
+    const 곳없는계획: 판기록 = { ...계획판(6, 'trial:곳없음', '8'), 장면들: ['Map2'] };
+    expect(곳(곳없는계획, 'stage:둘째 맵')).toBe(true);
+    expect(곳({ ...곳없는계획, 장면들: ['Map1'] }, 'stage:둘째 맵')).toBe(false);
   });
 
   it('줄볼법은 종류 · 랜덤 꼴 · 곳을 싣는다', () => {

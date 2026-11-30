@@ -143,6 +143,10 @@ describe('가르기', () => {
     expect(갈래(확인, 'ODD', 'odd:없음')).toBeNull();
     expect(갈래({ ...확인, marks: ['CHEAT'] }, 'ODD', 'odd:세계수-체력')).toEqual({ 갈래: '지도', 까닭: '치트로 봄' });
     expect(갈래({ ...확인, build: '58' }, 'ODD', 'odd:세계수-체력')).toEqual({ 갈래: '지도', 까닭: '빌드 58 에서 봄 — 재확인 전' });
+    // 안 옮기기로 한 줄 · 사람이 바로잡은 줄 · 추측은 카드가 안 된다
+    expect(갈래({ ...확인, data: { 안옮김: '화면에만 있다' } }, 'ODD', 'odd:세계수-체력')).toMatchObject({ 갈래: '지도', 까닭: expect.stringContaining('안 옮기기로 함') as string });
+    expect(갈래({ ...확인, marks: ['HUMAN'] }, 'ODD', 'odd:세계수-체력')).toMatchObject({ 갈래: '지도' });
+    expect(갈래({ ...확인, belief: 'GUESS' }, 'ODD', 'odd:세계수-체력')).toEqual({ 갈래: '지도', 까닭: '추측' });
   });
 });
 
@@ -337,6 +341,17 @@ describe('번호달기', () => {
     expect(보냄[0]!.elements).toEqual([{ kind: 'WEATHER', key: 'weather:비', name: '비', learned: 단것 }]);
     const 지도 = 지도읽기(지도글([['WEATHER', 'weather:비', 단것]]));
     expect(배울것고르기(지도, { 빌드: '59', 오늘: '2026-11-25', 게임글: null, 번호들: ['CGP-REQ-009'] }).번호).toEqual(['CGP-REQ-009']);
+  });
+
+  it('계획 줄은 작업 폴더에서 얹어 가른다 — 대봄.곳 을 단 확인 줄에도 번호를 단다 (AIM-F6-01)', async () => {
+    판쓰기('CGP-REQ-009');
+    const 곳줄 = { ...확인, data: { 대봄: { 값: { 주소: 'MeatText' }, 기대: [{ 값: 5 }], 곳: 'stage:둘째' } } };
+    const 보냄 = 서버(지도글([['RULE', 'rule:둘째', 곳줄]]));
+    mkdirSync(join(자료, 'game-trials'));
+    쓰기('game-trials/trials.json', { elements: ['a', 'b'].map((x) => ({ kind: 'TRIAL', key: `trial:${x}`, name: x, learned: { text: `${x} 계획`, belief: 'GUESS', data: { 곳: 'stage:둘째' } } })) });
+    쓰기('game-prd.json', { 옮김: { 'rule:둘째': ['CGP-REQ-009'] } });
+    expect(await 번호달기(통로, 자료, 'CGP', true)).toEqual([]);
+    expect(보냄[0]!.elements.map((e) => e.key)).toEqual(['rule:둘째']);
   });
 
   it('안 옮긴 까닭은 화면만 작성에서만 남긴다 — 대조가 적은 「기획서 밖 기능」이 화면만을 막지 않게', async () => {
