@@ -168,7 +168,7 @@ export async function 배운것받기(통로: 화면통로, 자료: string, 앞�
 export async function 배운것올리기(통로: 화면통로, 자료: string, 비밀: readonly string[]): Promise<{ 열쇠: string[]; 못올림: string[] }> {
   const 글 = 안전히읽기(자료, 앱배움자리.적은, 배움상한);
   if (글 === null) return { 열쇠: [], 못올림: existsSync(join(자료, 앱배움자리.적은)) ? [`${앱배움자리.적은} 이 4MB 를 넘거나 일반 파일이 아니다`] : [] };
-  const rows = 환경채우기(적은줄들(글), 환경읽기(자료));
+  const rows = 환경채우기(적은줄들(글), 환경읽기(자료), new Map(배운글읽기(안전히읽기(자료, 앱배움자리.글, 글상한)).map((x) => [x.key, x.learned])));
   if (rows.length === 0) return { 열쇠: [], 못올림: [] };
   if (계정섞였나([JSON.stringify(rows)], 비밀)) return { 열쇠: [], 못올림: ['배운 줄에 테스트 계정 비밀번호가 들어 있다'] };
   try {

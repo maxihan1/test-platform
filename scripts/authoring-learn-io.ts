@@ -100,8 +100,8 @@ export async function 배움올리기(통로: 화면통로, 자료: string, 비�
   if (계정섞였나(글자들(모두), 비밀)) return { 열쇠: [], 못올림: [...못올림, '배운 줄에 테스트 계정 비밀번호가 들어 있다'] };
   // 계획(TRIAL)은 서버 지도에 안 올리고 작업 폴더에 둔다 — 서버 지도의 60% 가 판 일지 · 계획이었다(2026-11-30 CGP TRIAL 319줄 · AIM-F6-01)
   // 이 변경 전에 서버에 올라간 계획 줄(CGP 319줄)을 지우는 것만 서버로 보낸다 — 안 보내면 서버 줄이 계획 글 아래에서 되살아난다
-  const 서버열쇠 = new Set(지도읽기(안전히읽기(자료, 게임자리.지도, 지도상한) ?? '').줄들.map((x) => x.key));
-  const elements = 환경채우기(모두.filter((e) => e.kind !== 'TRIAL' || (e.learned === null && 서버열쇠.has(e.key))), 환경읽기(자료));
+  const 서버줄 = new Map(지도읽기(안전히읽기(자료, 게임자리.지도, 지도상한) ?? '').줄들.map((x) => [x.key, x.learned]));
+  const elements = 환경채우기(모두.filter((e) => e.kind !== 'TRIAL' || (e.learned === null && 서버줄.has(e.key))), 환경읽기(자료), 서버줄);
   if (elements.length > 0) {
     try {
       const 답 = await 부른다(통로.주소기지, 통로.토큰, `/authoring/requests/${통로.번호}/game-elements`, { method: 'PUT', body: { elements } });

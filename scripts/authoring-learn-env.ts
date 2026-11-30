@@ -1,4 +1,4 @@
-// 지도 줄의 본 환경(learned.env) — 에이전트가 그 작성의 값(잡은 폰 · 대상 서버)을 자료 폴더에 남기고, 배운 줄을 올리기 직전에 env 가 없는 줄에 채운다 (도메인/작성 §3.6 「지도 확인 기준」 6)
+// 지도 줄의 본 환경(learned.env) — 에이전트가 그 작성의 값(잡은 폰 · 대상 서버)을 자료 폴더에 남기고, 배운 줄을 올리기 직전에 이번에 적은 줄에 덮어 단다 (도메인/작성 §3.6 「지도 확인 기준」 6)
 // AI 가 적지 않는다 — 어느 폰 · 서버에서 본 줄인지를 AI 가 짐작해 적으면 환경에 매인 값을 가를 근거가 또 AI 의 말이 된다
 import { join } from 'node:path';
 
@@ -38,10 +38,17 @@ export function 환경읽기(자료: string): 본환경 | null {
 
 /**
  * 이번 세션이 적은 줄에 이번 환경을 덮어 단다 — 적은 줄은 이번에 본 것이고, AI 가 칸을 옮겨 적었어도 에이전트 값이 이긴다.
+ * 서버에 있던 같은 열쇠 줄과 글 · 빌드가 같으면 다시 본 것이 아니라 덧단 다시 적기(기획서 맞대기의 요구 번호 같은)라 그때의 환경을 둔다.
  * 환경을 모르면 그대로 둔다(앞 환경을 지우지 않는다)
  */
-export function 환경채우기<T extends { kind: string; learned?: 배운것 | null }>(줄들: readonly T[], 환경: 본환경 | null): T[] {
+export function 환경채우기<T extends { kind: string; key: string; learned?: 배운것 | null }>(줄들: readonly T[], 환경: 본환경 | null, 앞: ReadonlyMap<string, 배운것 | null> = new Map()): T[] {
   if (환경 === null) return [...줄들];
-  return 줄들.map((x) => (x.learned === null || x.learned === undefined || 안채울종류.has(x.kind) ? x : { ...x, learned: { ...x.learned, env: 환경 } }));
+  const 한칸 = (v: string): string => v.replace(/\s+/g, ' ').trim();
+  return 줄들.map((x) => {
+    if (x.learned === null || x.learned === undefined || 안채울종류.has(x.kind)) return x;
+    const 옛 = 앞.get(x.key);
+    const 덧단것 = 옛?.env !== undefined && 옛.build === x.learned.build && 한칸(옛.text) === 한칸(x.learned.text);
+    return { ...x, learned: { ...x.learned, env: 덧단것 ? 옛.env : 환경 } };
+  });
 }
 

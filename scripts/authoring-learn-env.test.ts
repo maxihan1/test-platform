@@ -50,6 +50,13 @@ describe('환경 채우기', () => {
     expect(환경채우기(줄들, 환경).map((x) => x.learned?.env ?? null)).toEqual([환경, 환경, null, null, null]);
   });
 
+  it('서버 줄과 글 · 빌드가 같은 다시 적기(요구 번호 덧달기)는 그때의 환경을 둔다', () => {
+    const 앞 = new Map([['rule:a', { text: '규칙', belief: 'CONFIRMED' as const, build: '58', env: { device: '폰 A' } }]]);
+    const 덧단 = { kind: 'RULE', key: 'rule:a', learned: { text: '규칙', belief: 'CONFIRMED' as const, build: '58', data: { 요구: ['FN-3'] } } };
+    const 다시본 = { ...덧단, learned: { ...덧단.learned, build: '59' } };
+    expect(환경채우기([덧단, 다시본], 환경, 앞).map((x) => (x.learned as { env?: unknown }).env)).toEqual([{ device: '폰 A' }, 환경]);
+  });
+
   it('환경을 모르면 줄을 그대로 둔다', () => {
     const 줄 = { kind: 'RULE', key: 'rule:a', learned: { text: '규칙', belief: 'SEEN' as const, env: { server: '옛 서버' } } };
     expect(환경채우기([줄], null)).toEqual([줄]);
