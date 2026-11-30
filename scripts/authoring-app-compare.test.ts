@@ -80,6 +80,15 @@ describe('장치 ③ — 맞대기검사', () => {
     ]);
   });
 
+  it('앱에만은 덜 봄 줄도 고를 수 있고, 덜 봄 줄이 표에 없어도 빠짐으로 세지 않는다', () => {
+    const 화면항목 = 항목('MTA-REQ-009', { status: 'NEEDS_CHECK', basis: [{ from: '화면', ref: 'app:.A/글쓰기', quote: '501자째부터 안 들어간다' }] });
+    const 덜봄 = { ...확인, belief: 'SEEN' as const };
+    const 재 = 재료({ 표: { 항목: [], 앱에만: [{ 배운줄: 'rule:덜', 요구: 'MTA-REQ-009' }] }, 줄들: [줄('RULE', 'rule:덜', 덜봄), 줄('RULE', 'rule:안고름', 덜봄)], 결과: [화면항목], 범위: { 화면만: true } });
+    expect(맞대기검사(재)).toEqual([]);
+    expect(맞대기검사({ ...재, 표: { 항목: [], 앱에만: [{ 배운줄: 'rule:덜', 요구: 'MTA-REQ-009' }, { 배운줄: 'rule:추측', 안옮김: '아님' }] }, 줄들: [...재.줄들, 줄('RULE', 'rule:추측', { ...확인, belief: 'GUESS' })] }))
+      .toEqual([expect.stringMatching(/rule:추측 는 확인 줄이 아니다\(GUESS\)/)]);
+  });
+
   it('이어 작성 · 반영은 맡은 요구만 보고 빠짐을 세지 않으며 앱에만을 더하지 않는다', () => {
     const r = 맞대기검사(재료({ 표: { 항목: [], 앱에만: [{ 배운줄: 'rule:가', 요구: 'MTA-REQ-002' }] }, 줄들: [줄('RULE', 'rule:가'), 줄('RULE', 'rule:나')], 지금판: [항목('MTA-REQ-001'), 항목('MTA-REQ-002', { status: 'NEEDS_CHECK', basis: [{ from: '화면', quote: 'x' }] })], 범위: { 맡은요구: ['MTA-REQ-001'] } }));
     expect(r).toEqual([expect.stringMatching(/^MTA-REQ-001 — 갈래가 없다/), expect.stringMatching(/이어 작성 · 반영은 앱에만을/)]);

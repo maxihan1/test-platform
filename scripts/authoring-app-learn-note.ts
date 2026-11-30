@@ -7,19 +7,23 @@ import { pathToFileURL } from 'node:url';
 
 import { 배운줄검사 } from '../apps/admin/src/prd/appLearned.js';
 import { 환경비밀번호들 } from './authoring-accounts.js';
-import { type 적은앱줄, 끝내도되나, 배운글읽기, 배움상한, 앱배움자리, 적은줄들, 정리알림 } from './authoring-app-learned.js';
+import { 버그후보막기, 확인대보기 } from './authoring-app-confirm.js';
+import { type 적은앱줄, 끝내도되나, 배운글읽기, 배움상한, 앱배움자리, 적은줄들, 정리알림, 지금배운것 } from './authoring-app-learned.js';
 import { 계정섞였나 } from './authoring-reverse.js';
 import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
 
 /** 앞에 적은 줄에 합친다 — 같은 열쇠는 새것이 이긴다. 틀리면 까닭 글(한 줄이라도 틀리면 아무것도 안 적는다 — 서버가 통째로 거절한다) */
-export function 합치기(받은열쇠: ReadonlySet<string>, 앞: readonly 적은앱줄[], 새: unknown): { rows: 적은앱줄[]; 수: number } | string {
+export function 합치기(받은열쇠: ReadonlySet<string>, 앞: readonly 적은앱줄[], 새: unknown, 대보기?: (새줄들: readonly 적은앱줄[]) => string | null): { rows: 적은앱줄[]; 수: number } | string {
   const 줄들 = (Array.isArray(새) ? 새 : [새]) as Record<string, unknown>[];
   for (const x of 줄들) {
     if (typeof x !== 'object' || x === null || typeof x.key !== 'string') return '줄마다 kind · key · name · screen · learned 를 적는다';
     if (!Object.hasOwn(x, 'learned')) return `${x.key} — learned 가 없다(지우려면 null)`;
   }
   const 합 = new Map(앞.map((e) => [e.key, e]));
-  for (const x of 줄들) 합.set(x.key as string, { kind: x.kind, key: x.key, name: x.name, screen: x.screen ?? null, learned: x.learned } as 적은앱줄);
+  const 새줄들 = 줄들.map((x) => ({ kind: x.kind, key: x.key, name: x.name, screen: x.screen ?? null, learned: x.learned }) as 적은앱줄);
+  const 대본 = 대보기?.(새줄들);
+  if (대본 !== undefined && 대본 !== null) return 대본;
+  for (const x of 새줄들) 합.set(x.key, x);
   // 이 세션에서 적었다가 지운 줄은 서버에 없다 — 실어도 할 일이 없다
   const rows = [...합.values()].filter((e) => e.learned !== null || 받은열쇠.has(e.key));
   const 본 = 배운줄검사({ rows });
@@ -48,8 +52,9 @@ export function 실행(인자: string[], 입력: string, env: NodeJS.ProcessEnv 
     console.error('[배운 줄] 안 받음 — 테스트 계정 비밀번호가 들어 있다');
     return 1;
   }
-  const 받은열쇠 = new Set(배운글읽기(안전히읽기(자료, 앱배움자리.글, 64 * 1024 * 1024)).map((x) => x.key));
-  const r = 합치기(받은열쇠, 적은줄들(안전히읽기(자료, 앱배움자리.적은, 배움상한)), 새);
+  const 서버줄들 = 배운글읽기(안전히읽기(자료, 앱배움자리.글, 64 * 1024 * 1024));
+  const 받은열쇠 = new Set(서버줄들.map((x) => x.key));
+  const r = 합치기(받은열쇠, 적은줄들(안전히읽기(자료, 앱배움자리.적은, 배움상한)), 새, (줄들) => 버그후보막기(서버줄들, 줄들) ?? 확인대보기(줄들, 지금배운것(자료), 자료));
   if (typeof r === 'string') {
     console.error(`[배운 줄] 안 받음 — 아무것도 안 적었다: ${r}`);
     return 1;
@@ -60,8 +65,8 @@ export function 실행(인자: string[], 입력: string, env: NodeJS.ProcessEnv 
     return 1;
   }
   새로쓰기(join(자료, 앱배움자리.적은), 글);
-  const { 남은화면, 열린 } = 끝내도되나(자료);
-  console.log([`[배운 줄] ${String(r.수)}줄 적음 · 이번 세션에 적은 줄 ${String(r.rows.length)} · 배운 줄 없는 화면 ${String(남은화면.length)} · 열린 물음 ${String(열린.length)}`, ...정리알림(자료)].join('\n'));
+  const { 남은화면, 열린, 꼭배울 } = 끝내도되나(자료);
+  console.log([`[배운 줄] ${String(r.수)}줄 적음 · 이번 세션에 적은 줄 ${String(r.rows.length)} · 배운 줄 없는 화면 ${String(남은화면.length)} · 열린 물음 ${String(열린.length)} · 꼭 배울 것 빠짐 ${String(꼭배울.length)}`, ...정리알림(자료)].join('\n'));
   return 0;
 }
 

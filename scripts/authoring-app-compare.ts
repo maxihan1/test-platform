@@ -112,6 +112,8 @@ export const 댄기록 = (까닭: string, 이번: ReadonlySet<string>): string[]
 
 /** 확인 줄 — 확인 믿음이고 지금 빌드에서 본 줄(지금 빌드를 모르면 빌드로 가르지 않는다). 다른 빌드의 확인 줄은 다시 볼 것이다 */
 const 확인줄인가 = (x: 앱배운줄, 빌드: string | undefined): boolean => x.learned.belief === 'CONFIRMED' && (빌드 === undefined || x.learned.build === 빌드);
+/** 덜 봄 줄 — 기획서 맞대기 세션이 새로 적은 줄은 확인을 못 받아 덜 봄에 머문다(§3.6 「지도 확인 기준」 4). 앱에만 항목으로는 올릴 수 있다 */
+const 덜봄줄인가 = (x: 앱배운줄, 빌드: string | undefined): boolean => x.learned.belief === 'SEEN' && (빌드 === undefined || x.learned.build === 빌드);
 const 칸 = (x: 앱배운줄): Record<string, unknown> => (typeof x.learned.data === 'object' && x.learned.data !== null && !Array.isArray(x.learned.data) ? (x.learned.data as Record<string, unknown>) : {});
 
 export interface 맞대기재료 {
@@ -178,7 +180,9 @@ export function 맞대기검사(r: 맞대기재료): string[] {
   }
   for (const x of r.표.앱에만) {
     const 자리 = `앱에만 ${x.배운줄}`;
-    틀림.push(...확인줄틀림(x.배운줄, 자리));
+    // 덜 봄 줄도 고를 수 있다 — 요구가 되면 확인 필요 항목(미확정 · 기대값이 아니다)이다. 빠진 줄 검사는 확인 줄만 센다
+    const 덜봄 = 줄.get(x.배운줄);
+    if (덜봄 === undefined || !덜봄줄인가(덜봄, r.빌드)) 틀림.push(...확인줄틀림(x.배운줄, 자리));
     if (r.범위.맡은요구 !== undefined && x.요구 !== undefined) 틀림.push(`${자리} — 이어 작성 · 반영은 앱에만을 표준 기획서에 더하지 않는다 — 다음 새 작성 · 대조 때 올라간다`);
     if (x.요구 === undefined) {
       if (x.안옮김 === undefined) 틀림.push(`${자리} — 더한 항목 번호(요구)나 안 옮긴 까닭(안옮김)이 없다`);

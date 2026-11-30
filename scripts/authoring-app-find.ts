@@ -20,10 +20,10 @@ const 더 = (n: number): string[] => (n > 찾은상한 ? [`… 외 ${String(n - 
 export function 찾기(자료: string, 인자: readonly string[]): { 글: string; 코드: number } {
   const 줄들 = 지금배운것(자료);
   const 끝 = 끝내도되나(자료);
-  const 셈줄 = `배운 줄 없는 화면 ${String(끝.남은화면.length)}${끝.남은화면.length === 0 ? '' : ` — ${끝.남은화면.slice(0, 10).join(' · ')}${끝.남은화면.length > 10 ? ' …' : ''}`} / 열린 물음 ${String(끝.열린.length)}${끝.열린.length === 0 ? '' : ` — ${끝.열린.slice(0, 10).join(' · ')}${끝.열린.length > 10 ? ' …' : ''}`}`;
+  const 셈줄 = `배운 줄 없는 화면 ${String(끝.남은화면.length)}${끝.남은화면.length === 0 ? '' : ` — ${끝.남은화면.slice(0, 10).join(' · ')}${끝.남은화면.length > 10 ? ' …' : ''}`} / 열린 물음 ${String(끝.열린.length)}${끝.열린.length === 0 ? '' : ` — ${끝.열린.slice(0, 10).join(' · ')}${끝.열린.length > 10 ? ' …' : ''}`} / 꼭 배울 것 빠짐 ${String(끝.꼭배울.length)}${끝.꼭배울.length === 0 ? '' : ` — ${끝.꼭배울.join(' · ')}`}`;
   const 낸다 = (몸: string[], 코드 = 0) => ({ 글: [...몸, ...정리알림(자료)].join('\n'), 코드 });
   if (인자[0] === '--check') {
-    const 됨 = 끝.남은화면.length === 0 && 끝.열린.length === 0;
+    const 됨 = 끝.남은화면.length === 0 && 끝.열린.length === 0 && 끝.꼭배울.length === 0;
     return 낸다([`[앱 배우기] ${됨 ? '끝내도 된다' : '아직 끝내지 않는다'} — ${셈줄}`], 됨 ? 0 : 1);
   }
   if (인자.length === 0) {
