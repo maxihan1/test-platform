@@ -5,6 +5,7 @@
 import { tcId종류 } from '../apps/admin/src/catalog/rules.js';
 import { 케이스조각들 } from './authoring-proc-pieces.js';
 import { type 원장항목, 번호찾기 } from './authoring-ledger.js';
+import type { 얼린설계 } from './authoring-design-ai-types.js';
 import { 제거함읽기 } from './authoring-ledger-hold.js';
 import { 백틱벗기기, 칸채우기, 표읽기 } from './authoring-md-table.js';
 import { type 칸재료, type 표줄, 칸번호, 화면잡이줄인가 } from './authoring-slots.js';
@@ -72,6 +73,8 @@ export interface 기준결정 {
   칸재료: 칸재료 | null;
   /** 기준(main)의 프로시저 파일 · 절에 쓰인 프로시저 번호 — 번호 명령이 그 다음부터 매긴다 (작성 §3.6 「프로시저 절 · 프로시저 번호」) */
   쓰인프로시저?: string[];
+  /** 기준(main)의 docs/cases/<접두사>.design.json — 없으면 null. 안 주면(옛 호출) 올리기가 기준 대조를 못 한다 (작성 §3.6 「AI 구조화 설계」 「얼리기」) */
+  기준설계?: 얼린설계 | null;
 }
 
 /**
@@ -101,9 +104,12 @@ export function 덮는번호들(출처: string): string[] {
   return 화면잡이줄인가(출처) && 번호들.length > 1 ? 번호들.slice(1) : 번호들;
 }
 
-/** 「요구사항」 표 줄을 칸 계산 재료로 — 차례는 표읽기 차례다 */
-export function 요구줄들(표글: string): 표줄[] {
-  return 표읽기(표글, '요구사항').map((행, 차례) => ({ 차례, 출처: 행['출처'] ?? '', 축: (행['축'] ?? '').trim(), tcId: 백틱벗기기(행['tcId'] ?? '') }));
+/** 「요구사항」 표 줄을 칸 계산 재료로 — 차례는 표읽기 차례다. 「항목」 열(그 줄이 덮는 설계 항목 번호)이 없거나 빈 옛 표는 키를 안 싣는다 */
+export function 요구줄들(표글: string): (표줄 & { 항목?: string })[] {
+  return 표읽기(표글, '요구사항').map((행, 차례) => {
+    const 항목 = (행['항목'] ?? '').trim();
+    return { 차례, 출처: 행['출처'] ?? '', 축: (행['축'] ?? '').trim(), tcId: 백틱벗기기(행['tcId'] ?? ''), ...(항목 === '' ? {} : { 항목 }) };
+  });
 }
 
 /**

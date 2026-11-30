@@ -8,6 +8,8 @@ import type { PrdItem } from '@platform/kit/types';
 
 import { TCID } from '../apps/admin/src/catalog/rules.js';
 import type { 읽을자료 } from './authoring-assets.js';
+import type { 얼린설계 } from './authoring-design-ai-types.js';
+import { 기준설계읽기 } from './authoring-design-check.js';
 import { type 원장, type 원장항목, 번호바꾸기, 번호찾기, 원장만들기 } from './authoring-ledger.js';
 import { type 기준결정, tcId들, 사람이뺀번호, 요구줄들, 제외번호들 } from './authoring-ledger-check.js';
 import { 제거함번호들 } from './authoring-ledger-hold.js';
@@ -42,6 +44,8 @@ export interface 기준표 {
   지울케이스?: ReadonlySet<string>;
   /** 원본 반영에서 「다음에 작성」으로 뺀 보류(이어 작성 params.heldLater) — 그 「제거함」 줄 요구를 사람이 뺀 것으로 안 쳐 빠짐으로 센다 */
   다시쓸케이스?: ReadonlySet<string>;
+  /** 기준 버전의 docs/cases/<접두사>.design.json — 없으면 null. 올리기가 지문이 같은 요구의 설계를 자식이 바꿨는지 본다 (작성 §3.6 「AI 구조화 설계」 「얼리기」) */
+  기준설계?: 얼린설계 | null;
 }
 
 /**
@@ -64,7 +68,7 @@ export function 기준결정만들기(
   원장번호들: string[],
   옛번호?: ReadonlyMap<string, readonly string[]>,
 ): 기준결정 {
-  if (기준 === null) return { 사람이뺌: new Set(), 다음요청: new Set(), 제거함: new Set(), 칸재료: null };
+  if (기준 === null) return { 사람이뺌: new Set(), 다음요청: new Set(), 제거함: new Set(), 칸재료: null, 기준설계: null };
   // 요구 줄 tcId 도 넣는다 — 표tcId들 은 백틱 칸을 못 본다. 「제거함(…)」 안 번호도 쓰인 번호다
   const 줄tcId = 요구줄들(기준.표글).map((줄) => /^제거함\((.+)\)$/.exec(줄.tcId)?.[1] ?? 줄.tcId).filter((t) => TCID.test(t));
   const 지울번호 = 요구줄들(기준.표글).filter((줄) => 기준.지울케이스?.has(줄.tcId) === true).flatMap((줄) => 번호찾기(줄.출처).번호들);
@@ -76,6 +80,7 @@ export function 기준결정만들기(
     제거함: new Set([...제거함번호들(기준.표글), ...지울번호].filter((b) => !다시쓸번호.has(b))),
     칸재료: 칸재료만들기(기준.접두사, 요구줄들(기준.표글), 쓰인, 원장번호들, 옛번호),
     쓰인프로시저: [...new Set([...절번호들(기준.표글), ...(기준.있는프로시저 ?? [])])].sort(),
+    기준설계: 기준.기준설계 ?? null,
   };
 }
 
@@ -97,7 +102,7 @@ export function 표준원장사본(
   const 항목들 = 옮긴 === null || '사유' in 옮긴 ? 지금 : 판합치기(지금, 옮긴).items;
   const 원장값 = 표준원장(항목들, api, 게임);
   const 결정 = 기준결정만들기(기준 === null ? null : { ...기준, 접두사 }, '없음' in 원장값 ? [] : 원장값.항목.map((h) => h.번호), 옛번호지도(항목들));
-  const 사본 = '없음' in 원장값 ? 원장값 : { 원장: 원장값, 사람이뺌: [...결정.사람이뺌], 다음요청: [...결정.다음요청], 제거함: [...(결정.제거함 ?? [])], 칸재료: 결정.칸재료, 쓰인프로시저: 결정.쓰인프로시저 ?? [] };
+  const 사본 = '없음' in 원장값 ? 원장값 : { 원장: 원장값, 사람이뺌: [...결정.사람이뺌], 다음요청: [...결정.다음요청], 제거함: [...(결정.제거함 ?? [])], 칸재료: 결정.칸재료, 쓰인프로시저: 결정.쓰인프로시저 ?? [], ...(결정.기준설계 == null ? {} : { 기준설계: 결정.기준설계 }) };
   return { 원장: 원장값, 기준: 결정, 글: JSON.stringify(사본, null, 2) };
 }
 
@@ -135,7 +140,8 @@ export type 깃손 = (인자: string[]) => { ok: boolean; 낸것: string; 까닭
  */
 export function 기준읽기(깃: 깃손, 기준: string, 서비스: string, 폴더: string): 기준표 | { 까닭: string } {
   const 표 = `docs/cases/${서비스}.md`;
-  const 목록 = 깃(['ls-tree', '-r', '-z', '--name-only', 기준, '--', 표, `tests/${폴더}`]);
+  const 설계경로 = `docs/cases/${서비스}.design.json`;
+  const 목록 = 깃(['ls-tree', '-r', '-z', '--name-only', 기준, '--', 표, 설계경로, `tests/${폴더}`]);
   if (!목록.ok) return { 까닭: `기준 버전의 파일 목록을 못 읽었다: ${목록.까닭 ?? ''}` };
   const 파일들 = 목록.낸것.split('\0').filter((f) => f !== '');
   const 읽기 = (f: string): string | { 까닭: string } => {
@@ -148,6 +154,15 @@ export function 기준읽기(깃: 깃손, 기준: string, 서비스: string, 폴
     if (typeof 글 !== 'string') return 글;
     표글 = 글;
   }
+  // 깨진 기준 설계를 없는 것으로 치면 지문이 같은 요구의 설계를 자식이 새로 써도 못 잡는다 — 못 읽으면 까닭으로 돌려준다
+  let 기준설계: 얼린설계 | null = null;
+  if (파일들.includes(설계경로)) {
+    const 글 = 읽기(설계경로);
+    if (typeof 글 !== 'string') return 글;
+    const 읽은 = 기준설계읽기(글, 설계경로);
+    if ('까닭' in 읽은) return 읽은;
+    기준설계 = 읽은.설계;
+  }
   const 케이스글: string[] = [];
   const 프로시저파일: 기준프로시저[] = [];
   for (const f of 케이스글들(파일들, 폴더, (x) => x)) {
@@ -157,7 +172,7 @@ export function 기준읽기(깃: 깃손, 기준: string, 서비스: string, 폴
     const 프 = 프로시저값읽기(글);
     if (프 !== null && 프.procId !== null) 프로시저파일.push({ 파일: f, procId: 프.procId, 케이스: 프.케이스 });
   }
-  return { 표글, 있는케이스: tcId들(케이스글), 있는프로시저: new Set(프로시저파일.map((p) => p.procId)), 프로시저파일 };
+  return { 표글, 있는케이스: tcId들(케이스글), 있는프로시저: new Set(프로시저파일.map((p) => p.procId)), 프로시저파일, ...(기준설계 === null ? {} : { 기준설계 }) };
 }
 
 /**

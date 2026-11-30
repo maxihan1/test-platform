@@ -103,8 +103,16 @@ describe('기준읽기 — 기준 SHA 의 표 · 케이스를 git 에서 (이어
       'tests/mkt/helper.ts': 'x',
     });
     expect(기준읽기(깃, 'abc123', 'MKT', 'mkt')).toEqual({ 표글: '표', 있는케이스: new Set(['MKT-001', 'MKT-002']), 있는프로시저: new Set(), 프로시저파일: [] });
-    expect(부른것[0]).toEqual(['ls-tree', '-r', '-z', '--name-only', 'abc123', '--', 'docs/cases/MKT.md', 'tests/mkt']);
+    expect(부른것[0]).toEqual(['ls-tree', '-r', '-z', '--name-only', 'abc123', '--', 'docs/cases/MKT.md', 'docs/cases/MKT.design.json', 'tests/mkt']);
     expect(부른것.slice(1).every((a) => a[0] === 'show' && a[1]?.startsWith('abc123:'))).toBe(true);
+  });
+
+  it('기준 SHA 에 얼린 설계(design.json)가 있으면 읽어 싣고, 못 읽으면 까닭이다 — 깨진 기준을 없는 것으로 치면 지문이 같은 요구의 설계 바꿈을 못 잡는다', () => {
+    const 설계 = JSON.stringify({ 요구: [{ 번호: 'MKT-REQ-001', 지문: 'abc', 항목: [{ 번호: 'N1', 축: '정상', 값: '된다' }], 거절: [] }] });
+    const 읽음 = 기준읽기(가짜깃({ 'docs/cases/MKT.md': '표', 'docs/cases/MKT.design.json': 설계 }).깃, 'abc123', 'MKT', 'mkt');
+    expect('까닭' in 읽음 ? null : 읽음.기준설계?.요구.map((r) => [r.번호, r.지문, r.항목.length])).toEqual([['MKT-REQ-001', 'abc', 1]]);
+    expect(기준읽기(가짜깃({ 'docs/cases/MKT.design.json': '{' }).깃, 'abc123', 'MKT', 'mkt')).toEqual({ 까닭: expect.stringContaining('docs/cases/MKT.design.json 를 못 읽었다') });
+    expect(기준읽기(가짜깃({ 'docs/cases/MKT.design.json': '{"요구": [{"번호": "A"}]}' }).깃, 'abc123', 'MKT', 'mkt')).toEqual({ 까닭: expect.stringContaining('형식 오류') });
   });
 
   it('표가 없으면 빈 글이다 — 처음 작성하는 서비스', () => {

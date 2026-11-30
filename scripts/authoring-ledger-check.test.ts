@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { 원장뽑기 } from './authoring-ledger.js';
-import { tcId들, 사람이뺀번호, 셈글, 원장대조, 제외종류, 환경한계 } from './authoring-ledger-check.js';
+import { tcId들, 사람이뺀번호, 셈글, 요구줄들, 원장대조, 제외종류, 환경한계 } from './authoring-ledger-check.js';
 import { 원장판정 } from './authoring-ledger-verdict.js';
 
 const 옛표 = readFileSync(new URL('./fixtures/ledger/mkt-5877.md', import.meta.url), 'utf8');
@@ -260,6 +260,8 @@ describe('원장판정 — 에이전트가 올리기 직전에 부른다 · 빠�
     expect(원장판정(원장값, 표글, new Set(['X-001']))).toEqual({
       머리글: '원장: 요구 3 → 케이스 3 · 제외 0 · 빠짐 0 · 번호 가족 REQ-A 3',
       대조: 원장대조(원장, 표글, { 있는케이스: new Set(['X-001']), 에이전트: true }),
+      설계: null,
+      기법: [],
     });
   });
 
@@ -359,5 +361,28 @@ describe('미션 줄 — 게임 시나리오 (GAME-F3-04)', () => {
   it('미션 줄 tcId 가 칸 번호와 다르면 어긋남이다', () => {
     const r = 원장대조(원장, 표([미션줄('REQ-A-2 · 미션 M01', 'X-FN-001')]), { 에이전트: true, 칸재료: 재료 });
     expect(r.칸어긋남).toEqual(['요구 줄 1 tcId X-FN-001 — 칸 번호 X-GS-001']);
+  });
+});
+
+describe('요구줄들 — 「항목」 열 (커버리지 항목)', () => {
+  const 항목표 = [
+    '## 요구사항',
+    '',
+    '| 요구 | 축 | 항목 | 전제 | 조작 | 결과 | 출처 | tcId | 작성 시점 |',
+    '|---|---|---|---|---|---|---|---|---|',
+    '| 1 | 경계 | B1 | 전 | 조 | 결 | REQ-A-1 | `X-FN-001` | 2026-11-30 |',
+    '| 2 | 정상 |  | 전 | 조 | 결 | REQ-A-1 | X-FN-002 | 2026-11-30 |',
+    '',
+  ].join('\n');
+
+  it('항목 열이 있으면 그 줄이 덮는 항목 번호를 싣고 빈 칸은 키를 안 싣는다', () => {
+    expect(요구줄들(항목표)).toEqual([
+      { 차례: 0, 출처: 'REQ-A-1', 축: '경계', tcId: 'X-FN-001', 항목: 'B1' },
+      { 차례: 1, 출처: 'REQ-A-1', 축: '정상', tcId: 'X-FN-002' },
+    ]);
+  });
+
+  it('항목 열이 없는 옛 표는 항목 없이 읽는다', () => {
+    expect(요구줄들(표([줄('REQ-A-1', 'X-FN-001')]))).toEqual([{ 차례: 0, 출처: 'REQ-A-1', 축: '정상', tcId: 'X-FN-001' }]);
   });
 });

@@ -6,21 +6,7 @@ import { join } from 'node:path';
 
 import type { 집은것 } from './authoring-rules.js';
 import { 비밀번호들 } from './authoring-accounts.js';
-import {
-  PR만들기인자,
-  PR찾기인자,
-  PR본문고치기인자,
-  덮어쓸수없는까닭,
-  한줄,
-  비밀섞였나,
-  push실패,
-  커밋메시지, PR제목,
-  커밋뒤거부사유,
-  커밋수인자,
-  올린파일인자,
-  푸시거부사유,
-  푸시인자,
-} from './authoring-chain.js';
+import { PR만들기인자, PR찾기인자, PR본문고치기인자, 덮어쓸수없는까닭, 한줄, 비밀섞였나, push실패, 커밋메시지, PR제목, 커밋뒤거부사유, 커밋수인자, 올린파일인자, 푸시거부사유, 푸시인자 } from './authoring-chain.js';
 import { 바뀐파일들, 지운말, 치울새파일들 } from './authoring-status.js';
 import { 끝검사 } from './authoring-gate3.js';
 import { 폰끝검사 } from './authoring-run3-game.js';
@@ -31,6 +17,7 @@ import { 기준화면지도, 다덮음사유, 바뀐화면줄 } from './authorin
 import type { 원장 } from './authoring-ledger.js';
 import { type 기준결정, tcId들 } from './authoring-ledger-check.js';
 import { tcId별글, 원장판정, 케이스없음사유 } from './authoring-ledger-verdict.js';
+import { 설계막힘사유 } from './authoring-upload-design.js';
 import { 삭제요청읽기 } from './authoring-apply-proc.js';
 import { 케이스글들 } from './authoring-ledger-io.js';
 import { type 셈재료, 커버리지싣는손 } from './authoring-coverage.js';
@@ -44,16 +31,7 @@ import { 거절로 } from './authoring-progress.js';
 import { PR본문 } from './authoring-pr-body.js';
 import { 돌려보기싣는손, 받아들임거부사유, 숫자줄만들기 } from './authoring-accept.js';
 import { type 돌려보기결과, 돌려보기읽기 } from './authoring-trials.js';
-import {
-  가림표케이스,
-  계정섞였나,
-  글모두,
-  사유거르기,
-  올리기전검사,
-  보낼차이,
-  type 차이,
-  차이정리,
-} from './authoring-reverse.js';
+import { 가림표케이스, 계정섞였나, 글모두, 사유거르기, 올리기전검사, 보낼차이, type 차이, 차이정리 } from './authoring-reverse.js';
 
 /** 역방향일 때 올리기가 더 쓰는 것 (도메인/작성 §3.6 「★ 역방향」) */
 export interface 역방향올리기 {
@@ -182,7 +160,8 @@ export async function 올리기(
   const 추적 = 트리에서('git', ['ls-files', '-z', '--', `tests/${원장재료.폴더}`]);
   if (!추적.ok) return void (await 손.끝내기(거절(`원장 대조용 케이스 목록을 못 읽었다: ${추적.까닭}`)));
   const 글들 = 케이스글들(추적.낸것.split('\0'), 원장재료.폴더, 읽기);
-  const 원장결과 = 원장판정(원장재료.값, 읽기(표), tcId들(글들), 원장재료.기준, tcId별글(글들));
+  const 얼린 = 읽기(join('docs', 'cases', `${서비스}.design.json`));
+  const 원장결과 = 원장판정(원장재료.값, 읽기(표), tcId들(글들), 원장재료.기준, tcId별글(글들), 얼린 === '' ? null : 얼린);
   // 여기부터의 끝내기(DONE · 올리기 거절)에 셈이 실린다
   const 원장값 = 원장재료.값;
   // 삭제 작성의 셈은 기준 버전으로 센 것이라 싣지 않는다 — 실으면 대시보드 커버리지가 아직 반영 안 된 요구를 뺀 숫자로 덮인다 (§3.6 「★ 테스트 프로시저 작성」 「삭제 작성 행」)
@@ -190,6 +169,9 @@ export async function 올리기(
   // 케이스 0건 · 바뀐 파일 목록 · 보류 스캔을 못 읽음은 push 전에 거절로 닫는다 — DONE 이면 PR 이 서고 작업 폴더가 지워진다 (§3.6 「★ 원장」 「케이스 0건」 · #15285)
   const 영건 = 케이스없음사유(원장결과, 글들.length);
   if (영건 !== null) return void (await 손.끝내기(거절(영건)));
+  // 설계 칸 빠짐 · 설계 형식 오류 · 커버리지 · 기법 어긋남은 올리지 않는다 — 경고만 달면 그대로 병합됐다 (§3.6 「AI 구조화 설계」 「올리기 판정」)
+  const 설계막힘 = 설계막힘사유(원장결과);
+  if (설계막힘 !== null) return void (await 손.끝내기(거절(설계막힘)));
   const 바뀜표 = 트리에서('git', 변경상태인자(기준));
   if (!바뀜표.ok) return void (await 손.끝내기(거절(`바뀐 파일 목록을 못 읽었다: ${바뀜표.까닭}`)));
   if ('사유' in 스캔) return void (await 손.끝내기(거절(스캔.사유)));

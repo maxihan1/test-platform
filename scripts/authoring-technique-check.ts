@@ -6,6 +6,7 @@ import { TECHNIQUES, type Technique } from '@platform/kit/types';
 import { TCID, tcId종류, 게임시나리오인가 } from '../apps/admin/src/catalog/rules.js';
 import { 케이스기법 } from '../apps/admin/src/catalog/techniques.js';
 import type { 설계 } from './authoring-design.js';
+import type { 얼린설계 } from './authoring-design-ai-types.js';
 import { 번호찾기 } from './authoring-ledger.js';
 import { type 표줄, 오류추정줄인가 } from './authoring-slots.js';
 
@@ -17,14 +18,16 @@ export function 기대기법(축: string, 설계들: readonly (설계 | undefine
   return TECHNIQUES.filter((t) => 든.has(t));
 }
 
-/** 어긋남 `<tcId> — 「기대」이어야 한다(지금 「실제」)` — tcId 가 표에 처음 나온 줄 차례 */
+/** 어긋남 `<tcId> — 「기대」이어야 한다(지금 「실제」)` — tcId 가 표에 처음 나온 줄 차례. 얼림을 주면 항목 열이 찬 줄은 그 줄이 덮는 설계 항목의 기법과 견준다 */
 export function 기법대조(
   원장: readonly { 번호: string; 설계?: 설계 }[],
   줄들: readonly 표줄[],
   케이스글들: ReadonlyMap<string, string>,
   기준줄: ReadonlySet<string>,
+  얼림?: 얼린설계 | null,
 ): string[] {
   const 설계들 = new Map(원장.map((h) => [h.번호, h.설계]));
+  const 항목들 = new Map((얼림?.요구 ?? []).map((r) => [r.번호, new Map(r.항목.map((h) => [h.번호, h]))]));
   // 기준 줄의 케이스는 이 기능 전 것이라 다 어긋남이 된다 — 같은 칸에 새 줄이 붙어 기준 tcId 를 물려받아도 통째로 뺀다
   const 기준tcId = new Set([...기준줄].map((열쇠) => 열쇠.split('|')[0]));
   // 한 tcId 의 줄이 여럿이면 첫 줄의 칸으로 본다(작성 §3.6) — 다른 칸의 줄은 칸 번호 어긋남이 따로 잡는다.
@@ -42,10 +45,17 @@ export function 기법대조(
     const 적은 = 글 === undefined ? null : 케이스기법(글);
     if (적은 === null) continue;
     // 둘 다 TECHNIQUES 차례 · 중복 없이라 글로 견주면 집합 비교다. 오류 추정 줄은 설계가 아니라 점검 목록에서 왔다
+    const [요구] = 번호찾기(줄.출처).번호들;
+    const 항목번호 = (줄.항목 ?? '').trim();
+    const 항목 = 항목번호 === '' || 요구 === undefined || 오류추정줄인가(줄.출처) ? undefined : 항목들.get(요구)?.get(항목번호);
+    // 설계에 없는 항목 번호는 커버리지 검사가 따로 낸다 — 여기서 또 기법을 따지면 거짓 어긋남이다
+    if (항목번호 !== '' && 항목 === undefined && 항목들.size > 0 && !오류추정줄인가(줄.출처)) continue;
     const 기대: Technique[] =
       오류추정줄인가(줄.출처)
         ? ['오류 추정']
-        : 기대기법(줄.축.trim(), 번호찾기(줄.출처).번호들.map((번호) => 설계들.get(번호)));
+        : 항목 !== undefined
+          ? 항목.기법 === undefined ? [] : [항목.기법]
+          : 기대기법(줄.축.trim(), 번호찾기(줄.출처).번호들.map((번호) => 설계들.get(번호)));
     if (기대.join() !== 적은.join()) 어긋남.push(`${tcId} — 「${글로(기대)}」이어야 한다(지금 「${글로(적은)}」)`);
   }
   return 어긋남;

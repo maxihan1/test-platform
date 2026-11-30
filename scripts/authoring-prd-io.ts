@@ -14,6 +14,7 @@ import { type 원장, type 원장항목, 번호바꾸기 } from './authoring-led
 import type { 기준결정 } from './authoring-ledger-check.js';
 import { type 기준표, 기준결정만들기, 옛표줄들, 표번호바꾸기 } from './authoring-ledger-io.js';
 import { 제목밖묶음 } from './authoring-prd-feature.js';
+import { 설계잃음사유 } from './authoring-prd-numbers.js';
 import { type 옮긴것, 대조줄들, 보낼항목, 비밀번호꼴가리기, 새번호맞추기, 옛번호지도, 옮긴것읽기, 옮기기대조, 판줄들, 판합치기, 표준원장 } from './authoring-prd.js';
 import { 계정섞였나, 글모두, 비밀가리기 } from './authoring-reverse.js';
 import { 게임자리 } from './authoring-game.js';
@@ -188,10 +189,13 @@ export async function 옮기기올리기(
   if ('거절' in 읽음) return { 거절: 읽음.거절, 줄: [] };
   const { 글, 옮긴 } = 읽음;
   // 워드에 PDF · 피그마가 섞이면 원장은 있어도 그 자료 몫은 대조하지 못한다 — 그 사실도 남긴다. 화면만은 원본이 없어 대조할 것이 없다
+  const 대조결과 = '없음' in 원본원장 ? null : 옮기기대조(원본원장.항목, 옮긴, 게임);
   const 대조 = '없음' in 원본원장
     ? 대조줄들(원본원장)
-    : [...대조줄들(옮기기대조(원본원장.항목, 옮긴, 게임), 제목밖묶음(옮긴.items, 원본원장.제목)), ...(원본원장.빠진자료.length > 0 ? 대조줄들({ 없음: 원본원장.빠진자료.join(' · ') }) : [])];
+    : [...대조줄들(대조결과!, 제목밖묶음(옮긴.items, 원본원장.제목)), ...(원본원장.빠진자료.length > 0 ? 대조줄들({ 없음: 원본원장.빠진자료.join(' · ') }) : [])];
   const 못함 = (까닭: string) => ({ 거절: `표준 기획서를 못 올렸다 — ${까닭}`, 줄: 대조 });
+  // 설계 잃음은 2026-11-30 부터 막는다 — 원본의 숫자 · 조건이 바뀐 판이 올라가면 케이스가 틀린 값을 시험한다 (§3.6 「★ 표준 기획서」 「올리지 못할 때」)
+  if (대조결과 !== null && 대조결과.설계잃음.length > 0) return 못함(설계잃음사유(대조결과.설계잃음));
   try {
     // 자식 앞에서 받은 버전이 아니라 현재 버전에 합친다 — 자식이 도는 동안 같은 서비스의 다른 작성이 올린 항목 ·
     // 사람이 고친 항목을 이전 버전으로 덮어 지우지 않게. 서버는 보내지 않은 번호를 지운다(§7 에이전트 `POST …/:id/prd`).

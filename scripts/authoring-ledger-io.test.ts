@@ -117,6 +117,24 @@ describe('표준원장사본 — 옛 표 번호 물려받기 (PRD-F3-03)', () =>
   });
 });
 
+describe('표준원장사본 — 기준 설계 (AIM-F4-01)', () => {
+  const 기준설계 = { 요구: [{ 번호: 'MKT-REQ-001', 지문: 'abc', 항목: [{ 번호: 'N1', 축: '정상' as const, 값: '된다' }], 거절: [] }] };
+  const 기준 = (설계?: typeof 기준설계) => ({ 표글: '## 요구사항\n', 있는케이스: new Set<string>(), ...(설계 === undefined ? {} : { 기준설계: 설계 }) });
+  const 지금 = [{ reqId: 'MKT-REQ-001', feature: 'a', text: '아이디는 4자 이상', basis: [], status: 'CONFIRMED' as const }];
+
+  it('기준 SHA 의 얼린 설계를 원장 사본에 그대로 실어 자식의 얼리기가 기준으로 쓴다', () => {
+    const r = 표준원장사본(지금, undefined, 'MKT', 기준(기준설계));
+    expect(r.기준.기준설계).toEqual(기준설계);
+    expect((JSON.parse(r.글) as { 기준설계?: unknown }).기준설계).toEqual(기준설계);
+  });
+
+  it('기준에 설계가 없으면 사본에 키를 안 싣고(얼리기는 작업 폴더의 파일을 읽는다) 결정에는 null 이다', () => {
+    const r = 표준원장사본(지금, undefined, 'MKT', 기준());
+    expect(r.기준.기준설계).toBeNull();
+    expect(JSON.parse(r.글)).not.toHaveProperty('기준설계');
+  });
+});
+
 describe('표준원장사본 — 쓰인 프로시저 번호 (TP-F5-25)', () => {
   it('기준 절의 번호와 기준 프로시저 파일의 번호를 사본에 실어 번호 명령이 그 다음부터 매기게 한다', () => {
     const 기준 = {
