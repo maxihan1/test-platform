@@ -693,6 +693,8 @@ describe('학습프롬프트', () => {
   it('학습 — 지침 · 빌드 · 배울 것 · 계획으로 해 보기를 주고 놓지 말라고 한다. 시각 · 남은 분은 안 준다. 케이스 작성 스킬은 부르지 않는다', () => {
     const 글 = 학습프롬프트(재료, { 배울것, 남은분: 30, 빌드: '59', 놓음: true, 못올림: [], 부분: false, 차례: 1 });
     expect(글).toContain('references/game-learn.md');
+    expect(글).not.toContain('game-learn-play.md');
+    expect(학습프롬프트(재료, { 배울것, 남은분: 30, 빌드: '59', 놓음: true, 못올림: [], 부분: false, 차례: 1, 단계: '게임플레이' })).toContain('references/game-learn.md` 와 `.claude/skills/tpx-author/references/game-learn-play.md`');
     expect(글).not.toMatch(/\d+분이다|까지 · 한국 시간/);
     expect(글).toContain('--plan <계획 줄 열쇠>');
     expect(글).toContain('끝은 에이전트가 정한다');

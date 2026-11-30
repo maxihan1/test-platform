@@ -27,6 +27,8 @@ export interface 학습글재료 {
 const 지침 = '.claude/skills/tpx-author/references/game-learn.md';
 // 시험 세션은 배우는 법을 안 읽는다 — 한 파일이던 때는 시험 스무 줄을 보려고 지침 전체를 읽었다
 const 시험지침 = '.claude/skills/tpx-author/references/game-learn-exam.md';
+// 게임플레이(fun QA · 옛 작성 이어 하기)만 깰 곳 깨기 지침을 더 연다 — 배우기 세션이 안 쓰는 42KB 를 떼어 냈다(AIM-F6-01)
+const 놀이지침 = '.claude/skills/tpx-author/references/game-learn-play.md';
 
 /** 프롬프트에 싣는 물음 트리 줄 수 — 나머지는 명령으로 본다 */
 const 트리줄수 = 60;
@@ -48,7 +50,7 @@ export function 학습프롬프트(재료: 학습글재료, 거리: 세션거리
   ];
   const 머리 = [
     `게임 「${재료.서비스}」 를 ${거리.시험 === true ? '지도만 보고 시험 본다' : '직접 플레이하며 배운다'}. 테스트케이스 · 표준 기획서 · 요구사항 표는 쓰지 마라 — 뒤 세션이 한다.`,
-    `\`${거리.시험 === true ? 시험지침 : 지침}\` 를 Read 로 열고 그대로 따라라. 디바이스 · 명령 꼴은 \`.claude/skills/tpx-author/references/game.md\` §3, 움직이는 조작은 \`.claude/skills/tpx-cases/references/game-control.md\` 다.`,
+    `\`${거리.시험 === true ? 시험지침 : 지침}\` ${거리.시험 !== true && 거리.단계 === '게임플레이' ? `와 \`${놀이지침}\` ` : ''}를 Read 로 열고 그대로 따라라. 디바이스 · 명령 꼴은 \`.claude/skills/tpx-author/references/game.md\` §3, 움직이는 조작은 \`.claude/skills/tpx-cases/references/game-control.md\` 다.`,
     ...지킬것,
     '',
     `- 테스트 폴더 \`tests/${폴더}\` — 조작 도우미는 \`tests/${폴더}/helpers/\` 에만 쓴다.`,
