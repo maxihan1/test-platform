@@ -101,9 +101,7 @@ export async function 길위에서심어보기(game: GameDriver, 화면: 튜토�
   await 걸어가기(game, 25.1, 14.6, 8, 0.4);
   const 앞 = (await 화면.심긴식물들()).length;
   await game.key('X');
-  const 끝 = Date.now() + 2_500;
-  while (Date.now() < 끝 && (await 화면.때()) !== 'Card') await 쉬기(150);
-  if ((await 화면.때()) === 'Card') {
+  if (await 화면.카드떴나(4_000)) {
     await 화면.카드넘기기();
     await 쉬기(900);
   }
