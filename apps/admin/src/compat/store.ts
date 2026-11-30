@@ -55,7 +55,7 @@ export async function 재료읽기(serviceId: number, prefix: string): Promise<�
     ),
     pool.query<{ tc_id: string; name: string; proc_id: string | null; proc_name: string | null; proc_seq: number | null }>(
       `SELECT tc_id, name, proc_id, proc_name, proc_seq FROM test_case
-        WHERE is_active AND split_part(tc_id, '-', 1) = $1 AND tc_id !~ '-GS-[0-9]{3}$' AND (platforms ? 'android' OR platforms ? 'mobile')
+        WHERE is_active AND split_part(tc_id, '-', 1) = $1 AND tc_id !~ '^[^-]+-GS-([A-Z][A-Z0-9]{1,7}-)?[0-9]{3}$' AND (platforms ? 'android' OR platforms ? 'mobile')
         ORDER BY tc_id COLLATE "C"`,
       [prefix],
     ),

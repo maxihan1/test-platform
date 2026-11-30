@@ -1,7 +1,7 @@
 // 주소창의 해시를 화면 한 개로 푼다. 서버 라우팅을 건드리지 않으려고 해시를 쓴다
 // app.ts의 정적 서빙은 Phase 0가 고정한 공용 골격이라 history API용 되돌림 규칙을 넣을 수 없다
 
-import { 게임시나리오인가 } from '@platform/kit/protocol';
+import { 게임시나리오인가, UI케이스인가 } from '@platform/kit/protocol';
 
 import type { User } from './api.js';
 import { 기능보나, 케이스서비스, type 기능 } from './role.js';
@@ -73,8 +73,8 @@ export type Route =
   | { name: 'item'; runId: number; historyId: number }
   | { name: 'unknown'; hash: string };
 
-/** 케이스 번호가 말하는 종류 — 서버 catalog/rules `tcId종류` 와 같은 꼴이다 */
-export const UI케이스인가 = (tcId: string): boolean => /-UI-\d{3}$/.test(tcId);
+// 케이스 번호가 말하는 종류 — 서버 catalog/rules `tcId종류` 와 같은 함수다(kit 에 한 벌)
+export { UI케이스인가 };
 
 /**
  * 실행 결과 화면 주소. 결과 화면은 이 주소 하나다 — 실행 기록의 줄 · 알림 · 대시보드 · 다른 화면의 고리가 모두 이리로 온다 (도메인/실행 §8.7 「목록 화면과 결과 화면을 따로」).

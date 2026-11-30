@@ -201,16 +201,16 @@ export async function listCases(query: CaseQuery): Promise<CaseList> {
          FROM test_case c
         WHERE tc_id LIKE $1 AND is_active AND ${미확정사유SQL('c')} IS NOT NULL
           -- 종류는 검색 조건이 아니라 사이드바가 고른 범위라 따른다 — UI 목록 부제에 기능 미확정이 섞이지 않게 (PR #132)
-          AND ($2::text IS NULL OR (tc_id ~ '-UI-[0-9]{3}$') = ($2 = 'UI'))
-          AND ($3::boolean IS NULL OR (tc_id ~ '-GS-[0-9]{3}$') = $3)`,
+          AND ($2::text IS NULL OR (tc_id ~ '^[^-]+-UI-([A-Z][A-Z0-9]{1,7}-)?[0-9]{3}$') = ($2 = 'UI'))
+          AND ($3::boolean IS NULL OR (tc_id ~ '^[^-]+-GS-([A-Z][A-Z0-9]{1,7}-)?[0-9]{3}$') = $3)`,
       [`${query.service}-%`, query.kind ?? null, query.mission ?? null],
     ),
     pool.query<{ has: boolean }>(
       // 종류 · 활성 여부는 따른다 — 그 목록에서 늘 빈 목록만 내는 칩도, 꺼진 앱 케이스를 보는데 숨는 칩도 없게
       `SELECT EXISTS (SELECT 1 FROM test_case
                        WHERE tc_id LIKE $1 AND (NOT $3::boolean OR is_active) AND platforms @> '["android"]'::jsonb
-                         AND ($2::text IS NULL OR (tc_id ~ '-UI-[0-9]{3}$') = ($2 = 'UI'))
-                         AND ($4::boolean IS NULL OR (tc_id ~ '-GS-[0-9]{3}$') = $4)) AS has`,
+                         AND ($2::text IS NULL OR (tc_id ~ '^[^-]+-UI-([A-Z][A-Z0-9]{1,7}-)?[0-9]{3}$') = ($2 = 'UI'))
+                         AND ($4::boolean IS NULL OR (tc_id ~ '^[^-]+-GS-([A-Z][A-Z0-9]{1,7}-)?[0-9]{3}$') = $4)) AS has`,
       [`${query.service}-%`, query.kind ?? null, query.activeOnly, query.mission ?? null],
     ),
     query.마지막 === undefined ? new Map<string, 자동수정줄>() : 자동수정목록(query.service),
@@ -233,11 +233,11 @@ export async function listCases(query: CaseQuery): Promise<CaseList> {
         -- windows 는 윈도우 값 다섯 중 하나라도 선언한 케이스다 (?| 는 키 중 하나라도 배열 안에 있으면 참)
         AND ($5::text[] IS NULL OR platforms ?| $5::text[])
         -- UI 번호 꼴은 catalog/rules.ts tcId종류 와 같은 뜻이다
-        AND ($6::text IS NULL OR (tc_id ~ '-UI-[0-9]{3}$') = ($6 = 'UI'))
+        AND ($6::text IS NULL OR (tc_id ~ '^[^-]+-UI-([A-Z][A-Z0-9]{1,7}-)?[0-9]{3}$') = ($6 = 'UI'))
         AND ($7::text IS NULL OR ($7 = 'none' AND cardinality(techniques) = 0) OR $7 = ANY(techniques))
         AND ($9::boolean IS NULL OR COALESCE(smoke_set, smoke) = $9)
         -- 게임 시나리오 번호 꼴은 kit 게임시나리오인가 와 같은 뜻이다
-        AND ($10::boolean IS NULL OR (tc_id ~ '-GS-[0-9]{3}$') = $10)`,
+        AND ($10::boolean IS NULL OR (tc_id ~ '^[^-]+-GS-([A-Z][A-Z0-9]{1,7}-)?[0-9]{3}$') = $10)`,
     [
       `${query.service}-%`,
       query.q,

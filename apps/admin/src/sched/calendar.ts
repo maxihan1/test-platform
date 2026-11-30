@@ -139,8 +139,8 @@ export async function 후보들(projectId: number) {
     // UI 번호 꼴은 catalog/rules.ts tcId종류 와 같은 뜻이다
     pool.query<{ id: string; prefix: string; name: string; kind: 앱['kind']; procedure_mode: boolean; fn: number; ui: number }>(
       `SELECT s.id, s.prefix, s.name, s.kind, s.procedure_mode,
-              count(c.tc_id) FILTER (WHERE c.tc_id !~ '-UI-[0-9]{3}$')::int AS fn,
-              count(c.tc_id) FILTER (WHERE c.tc_id ~ '-UI-[0-9]{3}$')::int AS ui
+              count(c.tc_id) FILTER (WHERE c.tc_id !~ '^[^-]+-UI-([A-Z][A-Z0-9]{1,7}-)?[0-9]{3}$')::int AS fn,
+              count(c.tc_id) FILTER (WHERE c.tc_id ~ '^[^-]+-UI-([A-Z][A-Z0-9]{1,7}-)?[0-9]{3}$')::int AS ui
          FROM service s LEFT JOIN test_case c ON c.tc_id LIKE s.prefix || '-%' AND c.is_active
         WHERE s.project_id = $1 AND s.is_active
         GROUP BY s.id ORDER BY s.prefix`,

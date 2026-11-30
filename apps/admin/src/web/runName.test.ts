@@ -19,6 +19,7 @@ describe('무엇을 — 서버 자동제목이 짓는 꼴마다 종류와 건수
     expect(무엇을(런('MTA-FN-168 외 19건', 'MANUAL', 'FN'), 그대로)).toBe('기능 테스트 20건');
     expect(무엇을(런('MTA-UI-168 외 19건', 'MANUAL', 'UI'), 그대로)).toBe('UI 테스트 20건');
     expect(무엇을(런('MKT-FN-001 외 1건', 'MANUAL', 'FN'), 그대로)).toBe('기능 테스트 2건');
+    expect(무엇을(런('CGP-FN-PLANT-012 외 3건', 'MANUAL', 'FN'), 그대로)).toBe('기능 테스트 4건');
   });
 
   it('종류를 모르는 줄(옛 응답)은 기능 테스트로 읽는다', () => {

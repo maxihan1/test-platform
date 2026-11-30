@@ -52,6 +52,16 @@ describe('다음 번호', () => {
     expect(번호열머리('ARG-012')?.꼴).toBe('옛');
   });
 
+  it('번호열머리 · 다음번호 — 영역 형식은 (꼴, 영역)마다 따로 센다', () => {
+    expect(번호열머리('CGP-FN-PLANT-012')).toEqual({ 머리: 'CGP', 꼴: 'FN', 번호: 12, 영역: 'PLANT' });
+    expect(번호열머리('CGP-FN-TP-012')).toBeNull();
+    const 쓴 = new Set(['CGP-FN-PLANT-003', 'CGP-FN-SHOP-009', 'CGP-UI-PLANT-005', 'CGP-FN-044', 'CGP-GS-001']);
+    expect(다음번호(쓴, 'CGP', 2, 'FN', 'PLANT')).toEqual(['CGP-FN-PLANT-004', 'CGP-FN-PLANT-005']);
+    expect(다음번호(쓴, 'CGP', 1, 'UI', 'PLANT')).toEqual(['CGP-UI-PLANT-006']);
+    expect(다음번호(쓴, 'CGP', 1, 'GS', 'PLANT')).toEqual(['CGP-GS-PLANT-001']);
+    expect(다음번호(쓴, 'CGP', 1, 'FN')).toEqual(['CGP-FN-045']);
+  });
+
   it('FN 과 옛 꼴은 한 번호열 — 둘을 통틀어 가장 큰 것 다음, 꼴은 원래대로', () => {
     const 쓴 = new Set(['MKT-041', 'MKT-FN-043', 'MKT-UI-200']);
     expect(다음번호(쓴, 'MKT', 1, 'FN')).toEqual(['MKT-FN-044']);
