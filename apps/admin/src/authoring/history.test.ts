@@ -171,6 +171,14 @@ describe.skipIf(연결 === undefined)('작성 요청 실행 기록', () => {
     expect(머지.json()).toMatchObject({ error: 'NOT_LATEST' });
   });
 
+  it('결과 없이 멈춘 다시 작성 뒤에도 앞의 끝난 실행을 반영할 수 있다 — 멈춘 실행은 PR 을 안 건드렸다', async () => {
+    const 가 = await 행({ status: 'DONE', prUrl: 'https://github.com/acme/xwh/pull/7' });
+    await 행({ kind: 'RERUN', sourceId: 가, status: 'STOPPED' });
+    await 행({ kind: 'RERUN', sourceId: 가, status: 'STOPPED' });
+    const 머지 = await app.inject({ method: 'POST', url: `/api/authoring/merges?service=${접두사}`, payload: { sourceId: 가 } });
+    expect(머지.statusCode).toBe(201);
+  });
+
   it('폐기는 요청 통째 — 최신 실행을 버리면 그 뿌리의 실행이 모두 폐기되고 목록에서 함께 빠진다', async () => {
     const { pool } = await import('../db/index.js');
     await pool.query('DELETE FROM authoring_request WHERE service_id = $1', [서비스]);

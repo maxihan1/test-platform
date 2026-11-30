@@ -4,7 +4,7 @@ import type { PoolClient } from 'pg';
 
 import { 반영겹침판정 } from './conflict-routes.js';
 import { 머지보류판정 } from './held-routes.js';
-import { 도는실행있나, 뿌리, 최신실행 } from './history.js';
+import { 도는실행있나, 반영기준실행, 뿌리 } from './history.js';
 import { 줄세우기, type 요청 } from './store.js';
 
 export type 머지판정 = { error: string; code: number; detail?: string } | { id: number };
@@ -25,7 +25,7 @@ export async function 머지세우기(
   if (행.discardedAt !== null) return { error: 'BAD_SOURCE', code: 409, detail: 'DISCARDED' };
   const 뿌리번호 = (await 뿌리(행.id, 손)) ?? 행.id;
   if (await 도는실행있나(뿌리번호, 손)) return { error: 'RUN_ACTIVE', code: 409 };
-  if ((await 최신실행(뿌리번호, 손)) !== 행.id) return { error: 'NOT_LATEST', code: 409 };
+  if ((await 반영기준실행(뿌리번호, 손)) !== 행.id) return { error: 'NOT_LATEST', code: 409 };
   // 아직 안 끝났거나 실패한 요청은 머지할 것이 없다. PR 주소가 비어 있다
   if (행.status !== 'DONE' || 행.prUrl === null) return { error: 'NOT_MERGEABLE', code: 409, detail: 행.status };
   const 보류 = await 머지보류판정(행, 서비스, env, 손);

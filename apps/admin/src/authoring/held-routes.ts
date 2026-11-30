@@ -6,7 +6,7 @@ import type { PoolClient } from 'pg';
 
 import { 남은수, 보류들, 보류모름, 입력검사, 입력넣기, 입력읽기, 입력지우기, tcId인가, type 보류입력 } from './held.js';
 import { 입력자이름으로 } from './byName.js';
-import { 뿌리, 뿌리잠그고, 사슬식, 최신실행 } from './history.js';
+import { 뿌리, 뿌리잠그고, 반영기준실행, 사슬식 } from './history.js';
 import { 번호 } from './params.js';
 import { type 대상, 계정있는줄, 대상줄읽기, 집기대상 } from './reverse.js';
 import { db, 한건, type 요청 } from './store.js';
@@ -113,7 +113,7 @@ async function 자리판정(id: number, 손: PoolClient): Promise<판정> {
   if (행 === null) return { code: 404, error: 'NOT_FOUND' };
   const 뿌리번호 = (await 뿌리(id, 손)) ?? id;
   if (await 머지도나(뿌리번호, 손)) return { code: 409, error: 'MERGE_ACTIVE' };
-  if (행.status !== 'DONE' || (await 최신실행(뿌리번호, 손)) !== id) return { code: 409, error: 'NOT_LATEST' };
+  if (행.status !== 'DONE' || (await 반영기준실행(뿌리번호, 손)) !== id) return { code: 409, error: 'NOT_LATEST' };
   return { 행 };
 }
 

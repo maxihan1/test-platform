@@ -18,6 +18,15 @@ export function 사슬식(뿌리조건: string): string {
 export const 최신식 = (사슬이름: string) =>
   `(SELECT max(s.id) FROM ${사슬이름} s JOIN authoring_request x ON x.id = s.id WHERE NOT (x.kind = 'MERGE' AND x.status = 'FAILED'))`;
 
+/**
+ * 반영할 실행 — 최신에서 결과 없이 멈춘 다시 작성(PR 주소 없는 STOPPED RERUN)도 뺀다. 에이전트는 끝에서만 push 해
+ * 멈춘 실행 뒤에도 PR 은 앞 실행 그대로다. 「최신」 자체는 안 바꾼다 — 멈춘 실행의 이어하기 버튼이 카드에 남아야 한다
+ * (2026-11-30 사용자 · CGP 16124 뒤 멈춘 16125 · 16126 이 반영을 막았다)
+ */
+export const 반영기준식 = (사슬이름: string) =>
+  `(SELECT max(s.id) FROM ${사슬이름} s JOIN authoring_request x ON x.id = s.id
+     WHERE NOT (x.kind = 'MERGE' AND x.status = 'FAILED') AND NOT (x.kind = 'RERUN' AND x.status = 'STOPPED' AND x.pr_url IS NULL))`;
+
 /** 뿌리마다 최신 실행(`뿌리(root_id, latest)`). `WITH RECURSIVE` 안에 넣고 `사슬` 도 같이 생긴다 — 열린 반영 · 열린 작성(openRoots.ts)이 같은 「최신」을 쓴다 */
 export const 뿌리최신식 = (뿌리조건: string) => `${사슬식(뿌리조건)},
     뿌리(root_id, latest) AS (

@@ -2,14 +2,14 @@
 
 import type { PoolClient } from 'pg';
 
-import { 사슬식, 최신식 } from './chainSql.js';
+import { 반영기준식, 사슬식, 최신식 } from './chainSql.js';
 import { db, 빚기, 칸들, type 상태, type 요청, type 행 } from './store.js';
 import { 밖화면뿌리 } from './params.js';
 import { 목록요약들, type 목록요약 } from './listSummary.js';
 import { 남은손들, 반영할일, 할일남았나, 할일없음, type 할일 } from './listTodo.js';
 
 // 사슬 · 최신 SQL 은 chainSql.ts 로 옮겼다(집기가 가져오기 고리 없이 쓰게). 부르는 쪽 import 는 그대로 둔다
-export { 사슬식, 최신식 };
+export { 반영기준식, 사슬식, 최신식 };
 
 /** 실행 번호 → 뿌리 번호(`위`). 원본을 거슬러 원본 없는 행(AUTHOR · EDIT)까지 — `WITH RECURSIVE` 안에 넣는다 */
 export function 위로식(번호자리: string): string {
@@ -116,6 +116,14 @@ export async function 도는실행있나(뿌리번호: number, 손?: PoolClient)
 /** 그 뿌리의 가장 최근 실행 번호 — 실패한 머지는 건너뛴다 */
 export async function 최신실행(뿌리번호: number, 손?: PoolClient): Promise<number> {
   const r = await (손 ?? (await db())).query<{ id: string }>(`WITH RECURSIVE ${사슬식('id = $1')} SELECT ${최신식('사슬')} AS id`, [
+    뿌리번호,
+  ]);
+  return Number(r.rows[0]!.id);
+}
+
+/** 그 뿌리에서 반영 · 보류 입력 · 겹침 고르기를 받는 실행 번호 — 결과 없이 멈춘 다시 작성을 건너뛴다(`반영기준식`) */
+export async function 반영기준실행(뿌리번호: number, 손?: PoolClient): Promise<number> {
+  const r = await (손 ?? (await db())).query<{ id: string }>(`WITH RECURSIVE ${사슬식('id = $1')} SELECT ${반영기준식('사슬')} AS id`, [
     뿌리번호,
   ]);
   return Number(r.rows[0]!.id);
