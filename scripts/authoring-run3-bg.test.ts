@@ -1,0 +1,59 @@
+// 폰 · PC 돌려 보기를 뒤에 띄우고 기다리는 껍데기 검사 — 띄우기 · 아직 돎 · 끝난 출력과 코드 · 도중에 꺼짐
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { 뒤돌기, 뒤자리 } from './authoring-run3-bg.js';
+
+let 자리들: string[] = [];
+afterEach(() => {
+  for (const d of 자리들) rmSync(d, { recursive: true, force: true });
+  자리들 = [];
+  vi.restoreAllMocks();
+});
+
+const 폴더 = () => {
+  const d = mkdtempSync(join(tmpdir(), 'run3-bg-'));
+  자리들.push(d);
+  return d;
+};
+const 쉬기 = (ms: number) => new Promise<void>((r) => setTimeout(r, Math.min(ms, 50)));
+const 말들 = () => vi.spyOn(console, 'log').mockImplementation(() => {});
+
+describe('뒤돌기 — 명령 한 번 한도(10분)보다 오래 도는 돌려 보기', () => {
+  it('처음 부르면 띄우고, 기다림 안에 안 끝나면 3 「아직 돈다」, 끝난 뒤 부르면 뒤에서 낸 출력을 찍고 그 끝 코드를 돌려주며 자리를 지운다', async () => {
+    const 결과 = 폴더();
+    const 말 = 말들();
+    const 명령 = ['sh', '-c', 'echo 시작; sleep 1; echo "빨강 1줄"; exit 1'];
+    expect(await 뒤돌기(결과, '게임', 명령, '[게임 돌려 보기]', { 기다림_ms: 100, 쉬기 })).toBe(3);
+    expect(말.mock.calls.map((c) => String(c[0])).join('\n')).toMatch(/뒤에 띄웠다[\s\S]*아직 돈다/);
+
+    expect(await 뒤돌기(결과, '게임', 명령, '[게임 돌려 보기]', { 기다림_ms: 5_000, 쉬기: (ms) => new Promise((r) => setTimeout(r, Math.min(ms, 100))) })).toBe(1);
+    expect(String(말.mock.calls.at(-1)?.[0])).toBe('시작\n빨강 1줄');
+    expect(existsSync(뒤자리(결과, '게임').폴더)).toBe(false);
+  });
+
+  it('도는 중에 다시 부르면 새로 띄우지 않고 같은 것을 기다린다', async () => {
+    const 결과 = 폴더();
+    const 말 = 말들();
+    const 명령 = ['sh', '-c', 'sleep 1; echo 끝'];
+    expect(await 뒤돌기(결과, '앱', 명령, '[앱 돌려 보기]', { 기다림_ms: 50, 쉬기 })).toBe(3);
+    expect(await 뒤돌기(결과, '앱', ['sh', '-c', 'echo 다른것'], '[앱 돌려 보기]', { 기다림_ms: 5_000, 쉬기: (ms) => new Promise((r) => setTimeout(r, Math.min(ms, 100))) })).toBe(0);
+    expect(String(말.mock.calls.at(-1)?.[0])).toBe('끝');
+    expect(말.mock.calls.filter((c) => /뒤에 띄웠다/.test(String(c[0])))).toHaveLength(1);
+  });
+
+  it('도중에 꺼졌으면(에이전트가 자식 프로세스를 다 껐다) 3 으로 다시 부르게 하고 다음 부름이 새로 띄운다', async () => {
+    const 결과 = 폴더();
+    const 말 = 말들();
+    expect(await 뒤돌기(결과, '게임', ['sh', '-c', 'sleep 5'], '[게임 돌려 보기]', { 기다림_ms: 50, 쉬기 })).toBe(3);
+    const pid = Number(readFileSync(뒤자리(결과, '게임').pid, 'utf8'));
+    process.kill(-pid, 'SIGKILL');
+    await new Promise((r) => setTimeout(r, 100));
+    expect(await 뒤돌기(결과, '게임', ['sh', '-c', 'sleep 5'], '[게임 돌려 보기]', { 기다림_ms: 1_000, 쉬기 })).toBe(3);
+    expect(String(말.mock.calls.at(-1)?.[0])).toMatch(/도중에 꺼졌다 — 같은 명령을 다시 부르면 남은 것만 다시 띄운다/);
+    expect(existsSync(뒤자리(결과, '게임').폴더)).toBe(false);
+  });
+});

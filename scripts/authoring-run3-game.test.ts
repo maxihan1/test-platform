@@ -1,5 +1,5 @@
 // 돌려 보기 폰 갈래 검사 — 잡은 폰 읽기 · 돌릴 게임 · 앱 케이스 고르기 · 끝 검사 줄 · 폰 없이 끝나는 길 (도메인/게임 §3.10 「작성 — 한 바퀴」 6 · 도메인/작성 §3.6 「앱 화면」)
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -462,6 +462,44 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     상태 = 'OCCUPIED';
     expect(await 폰실행('게임', 'g', 트리, env, 팜 as unknown as typeof fetch)).toBe(1);
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts'])[0]).toMatch(/빨간 게임 케이스 1개/);
+  });
+
+  it('앞 기록이 케이스마다 10분 걸린 PC 케이스 둘도 한 번에 다 돌고, Playwright 전체 상한은 7분 30초가 아니라 케이스 수 × PC 케이스 한도이며, 도는 동안 잡은 PC 를 늘린다', async () => {
+    const { 트리, 결과폴더 } = 트리만들기();
+    writeFileSync(join(트리, 'tests', 'g', 'G-FN-001.spec.ts'), 게임케이스.replace("['android']", "['windows']"));
+    writeFileSync(join(트리, 'tests', 'g', 'G-FN-003.spec.ts'), 게임케이스.replace('G-FN-001', 'G-FN-003').replace("['android']", "['windows']"));
+    // 이번 대상이 아닌 케이스의 앞 기록 — 한 회차에 10분이 걸렸다
+    writeFileSync(join(결과폴더, 'gate3-game-1.json'), JSON.stringify({ config: {}, stats: { startTime: '2026-01-01T00:00:00.000Z' }, suites: [{ file: 'g/G-FN-009.spec.ts', specs: [{ tests: [{ projectName: 'windows', status: 'expected', results: [{ duration: 600_000 }] }] }] }] }));
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 가짜 = join(트리, 'bin');
+    mkdirSync(가짜);
+    writeFileSync(
+      join(가짜, 'pw.mjs'),
+      `import { appendFileSync, writeFileSync } from 'node:fs';
+const 상한 = process.argv.find((a) => a.startsWith('--global-timeout=')).slice(17);
+const 파일들 = process.argv.slice(2).filter((a) => a.startsWith('tests/')).map((a) => a.slice(6));
+appendFileSync(process.env.AUTHORING_GATE3_DIR + '/runs.txt', 상한 + ' ' + 파일들.join(',') + '\\n');
+writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: {}, stats: { startTime: new Date().toISOString() }, suites: 파일들.map((file) => ({ file, specs: [{ tests: [{ projectName: 'windows', status: 'expected', results: [{ duration: 1000 }] }] }] })) }));
+`,
+    );
+    writeFileSync(join(가짜, 'npx'), `#!/bin/sh\nshift\nshift\nexec node "${join(가짜, 'pw.mjs')}" "$@"\n`, { mode: 0o755 });
+    mkdirSync(join(트리, '.control-cli'));
+    writeFileSync(join(트리, '.control-cli', 'held'), 'pc-pc1\n');
+    const 옛때 = new Date(Date.now() - 40 * 60_000);
+    utimesSync(join(트리, '.control-cli', 'held'), 옛때, 옛때);
+    const 팜 = vi.fn(async (_주소: string, _설정?: RequestInit) => new Response(JSON.stringify({ value: { devices: [{ serial: 'pc-pc1', state: 'OCCUPIED', platform: 'windows' }] } }), { status: 200 }));
+    const env = {
+      PATH: `${가짜}:${process.env.PATH ?? ''}`, AUTHORING_GATE3_DIR: 결과폴더, AUTHORING_BASE_LIST: 기준목록(트리), AUTHORING_GAME_DIR: 트리, AUTHORING_GAME_PLATFORM: 'windows',
+      PLATFORM_APPIUM_URL: 'http://farm.test/wd/hub', PLATFORM_APP: '/zip/g.zip', PLATFORM_BASE_URL: 'http://qa.g.test', PLATFORM_PC_GAME: 'BossRoom', PLATFORM_APPIUM_TOKEN: 'farm-token',
+    };
+
+    expect(await 폰실행('게임', 'g', 트리, env, 팜 as unknown as typeof fetch)).toBe(0);
+    const [상한, 파일들] = readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split(' ');
+    expect(파일들).toBe('g/G-FN-001.spec.ts,g/G-FN-003.spec.ts');
+    expect(Number(상한)).toBeGreaterThanOrEqual(2 * 600_000);
+    const 늘림 = 팜.mock.calls.find(([주소]) => 주소.endsWith('/api/devices/pc-pc1/hold/extend'));
+    expect(늘림?.[1]?.headers).toEqual({ authorization: 'Bearer farm-token' });
+    expect(Date.now() - statSync(join(트리, '.control-cli', 'held')).mtimeMs).toBeLessThan(60_000);
   });
 
   it('이번에 닿은 게임 케이스가 없으면 폰 없이 0', async () => {

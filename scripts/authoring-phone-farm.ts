@@ -84,6 +84,12 @@ export async function 덤폰잡기(팜: 팜, 몇: number, 앱: string | undefine
   return 잡은;
 }
 
+/** 잡은 폰 · PC 의 잡기를 늘리고 늘린 번호를 돌려준다. 팜은 끝나기 10분 전부터만 30분을 더한다(그 전은 409). 던지지 않는다 — 못 늘리면 30분 뒤 팜이 푼다 */
+export async function 폰잡기늘리기(팜: 팜, 폰들: readonly string[]): Promise<string[]> {
+  const 늘림 = await Promise.all(폰들.map((폰) => 팜부르기(팜, 'POST', `/api/devices/${encodeURIComponent(폰)}/hold/extend`).then(() => true, () => false)));
+  return 폰들.filter((_, i) => 늘림[i]);
+}
+
 /** 덤 폰을 놓는다 — 실패해도 던지지 않는다(30분이면 팜이 스스로 푼다) */
 export async function 덤폰놓기(팜: 팜, 폰들: readonly string[], 폴더: string): Promise<void> {
   await Promise.all(

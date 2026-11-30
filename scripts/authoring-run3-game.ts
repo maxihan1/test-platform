@@ -5,13 +5,14 @@
 
 import { PC항목인가 } from '@platform/kit/types';
 import { spawn } from 'node:child_process';
-import { closeSync, existsSync, lstatSync, openSync, readdirSync, readFileSync, renameSync } from 'node:fs';
+import { closeSync, existsSync, lstatSync, openSync, readdirSync, readFileSync, renameSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { PC케이스한도, 케이스한도 } from '../apps/admin/src/scenario/procStep.js';
 import { type 돌린판, 돌린기록들, 케이스파일읽기, 판들읽기 } from './authoring-gate3.js';
 import { 바뀐것 } from './authoring-base-list.js';
 import { PC게임환경, 게임자료환경 } from './authoring-check-game.js';
-import { type 팜, 끊겼나, 덤폰놓기, 덤폰잡기, 빈폰질의, 폰목록, 폰이름 } from './authoring-phone-farm.js';
+import { type 팜, 끊겼나, 덤폰놓기, 덤폰잡기, 빈폰질의, 폰목록, 폰이름, 폰잡기늘리기 } from './authoring-phone-farm.js';
 import {
   type 일, type 판정, 계정번호들, 끈묶음읽기, 끈묶음적기, 다음기록번호, 덤폰수, 묶음계정글, 묶음기록이름, 묶음짜기, 초록유지말, 판정말들, 폰고르기, 표본말, 혼자도나,
 } from './authoring-phone-split.js';
@@ -28,10 +29,13 @@ const 갈래들 = {
 
 /** 폰 돌려 보기 기록 — 웹 3번 판정(`gate3-final` · `gate3-part-`)에 안 섞인다. 이어하기가 넘기는 꼴은 authoring-gate3 `기록남기며비우기` 에 따로 적혀 있다(그쪽이 이 파일을 못 부른다) */
 const 기록꼴 = (갈래: 폰갈래) => new RegExp(`^${갈래들[갈래].기록}-.*\\.json$`);
-/** 한 번 부를 때 돌릴 시간 — 웹 돌려 보기와 같다(Bash 10분 상한) */
-const 예산 = 7.5 * 60_000;
-/** 앞 기록이 없을 때 한 케이스 어림 — 앱을 깔거나 다시 켜고 상태를 만드는 몫 */
-export const 게임회차 = 60_000;
+/**
+ * Playwright 한 번의 전체 상한 — 정식 실행과 같은 케이스 한도(앱 · 게임 2분 · 윈도우 PC 10분 — admin scenario/procStep)를 케이스 수만큼, 띄우고 닫는 몫을 더한다.
+ * 케이스마다 끊는 것은 프로젝트 한도 · kit 이 한다. 이 값은 어디서 굳어도 끝나게 하는 안전판이다(명령은 뒤에서 돈다 — authoring-run3-bg)
+ */
+export const 돌림상한 = (케이스수: number, pc: boolean): number => 케이스수 * (pc ? PC케이스한도 : 케이스한도) + 5 * 60_000;
+/** 도는 동안 잡기를 늘리는 간격 — 팜은 끝나기 10분 전부터만 늘려 주어 5분마다 부르면 그 창을 놓치지 않는다 */
+const 늘리기_ms = 5 * 60_000;
 const 폰번호꼴 = /^[A-Za-z0-9._:-]{1,64}$/;
 /** 팜이 잡지 않은 폰 · PC 의 명령을 거절한 오류 — kit 게임 명령(「디바이스 팜이 게임 명령을 …」) · PC 명령(「<주소> 이 … 답했습니다」) 둘 다. 「아니다」는 control_cli 가짜 팜 문구 */
 const 잡기풀림꼴 = /HTTP 409 로 (?:답했|거절했)습니다: 잡은 (?:폰이|기기가) (?:아닙니다|아니다)/;
@@ -214,7 +218,7 @@ export async function 폰실행(갈래: 폰갈래, 폴더: string | undefined, �
     console.error(`${머리} 잡은 ${pc ? 'PC' : '폰'}이 없다 — \`npx ${도구} hold ${pc ? '--pc ' : ''}--minutes 30\` 으로 잡고, 열어 둔 CLI 세션은 \`npx ${도구} -s=${세션} close\` 로 닫은 뒤 다시 부른다(케이스가 같은 ${pc ? 'PC' : '폰'}에 새로 붙는다)`);
     return 2;
   }
-  // kit 은 VISION 게임 목록의 이름으로 켠다 — zip 을 깐 open 이 찍은 이름이다. 이 명령이 다시 깔지 않는다(1GB 까지라 부를 때마다 깔면 7분 30초를 다 쓴다)
+  // kit 은 VISION 게임 목록의 이름으로 켠다 — zip 을 깐 open 이 찍은 이름이다. 이 명령이 다시 깔지 않는다(1GB 까지라 부를 때마다 깔면 그만큼 늦다)
   const PC게임 = env.PLATFORM_PC_GAME;
   if (pc && !PC게임) {
     console.error(`${머리} PC 에 켤 게임 이름을 모른다 — \`npx control-cli open --app <zip>\` 이 찍은 「VISION PC ${폰} · <이름>」의 이름으로 \`PLATFORM_PC_GAME=<이름> npm run -s authoring:run -- 게임 ${폴더}\` 를 부른다`);
@@ -267,6 +271,20 @@ export async function 폰실행(갈래: 폰갈래, 폴더: string | undefined, �
   const 잡은덤 = pc ? [] : await 덤폰잡기(팜, Math.min(덤폰수(미리, 계정들, 주폰), 빈폰들.length), 앱, CLI폴더);
   const 덤 = 잡은덤.filter((p) => !끈것.폰들.has(p));
   const 폰들 = [...(주폰 === null ? [] : [주폰]), ...덤];
+  // 케이스 수만큼 도는 동안 30분 잡기가 풀리지 않게 늘린다. 토큰은 부를 때마다 읽는다(authoring-farm-token 이 1분마다 갈아 끼운다).
+  // AI 가 잡은 기록의 시각도 고친다 — 에이전트 · 10판 확인이 그 시각으로 잡기가 살아 있는지 본다
+  const 늘리기 = async () => {
+    const 늘린 = await 폰잡기늘리기({ ...팜, 토큰: env.PLATFORM_APPIUM_TOKEN }, 폰들);
+    if (주폰 !== null && 늘린.includes(주폰)) {
+      const 지금 = new Date();
+      try {
+        utimesSync(join(CLI폴더, 'held'), 지금, 지금);
+      } catch {
+        // AI 가 놓았다 — 다음 부름이 「잡은 폰 없음」으로 알린다
+      }
+    }
+  };
+  let 늘리기타이머: ReturnType<typeof setInterval> | undefined;
   try {
     // 팜이 고른 폰이 앞 차례에 끈 폰이면 바로 놓는다
     await 덤폰놓기(팜, 잡은덤.filter((p) => 끈것.폰들.has(p)), CLI폴더);
@@ -274,26 +292,24 @@ export async function 폰실행(갈래: 폰갈래, 폴더: string | undefined, �
       console.error(`${머리} 잡은 ${pc ? 'PC' : '폰'} ${폰} 이 끊겼고${pc ? '' : ' 빈 폰도 없다'} — \`npx ${도구} release\` 뒤 \`hold ${pc ? '--pc ' : ''}--minutes 30\` 으로 다시 잡고 부른다`);
       return 2;
     }
-    // 앞 기록의 평균으로 묶음마다 예산 안에 드는 만큼 — 처음엔 어림이 커서 적게 돌고, 다음 차례는 배운 값으로 늘린다
-    const 시간들 = [...앞판들.values()].flat().flatMap((p) => p.시간들);
-    const 어림 = 시간들.length === 0 ? 게임회차 : 시간들.reduce((a, b) => a + b, 0) / 시간들.length;
+    // 시간으로 나누지 않고 다 돈다 — 한도는 케이스마다 정식 실행과 같다(돌림상한)
     const 이번일 = 일고르기(앞판들, 다시볼폰들(폰들));
     const 먼저돎 = 이번일.some((j) => 끊긴.먼저.has(j.파일));
-    묶음들 = 묶음짜기(이번일, 폰들, 계정들, 먼저돎 ? 1 : Math.max(1, Math.floor(예산 / 어림)));
+    묶음들 = 묶음짜기(이번일, 폰들, 계정들, 먼저돎 ? 1 : Infinity);
     if (먼저돎) console.log(`${머리} 앞 부름 끝에 끊긴 프로시저 ${이번일.length}개 가운데 ${묶음들.length}개를 먼저 폰마다 하나씩 혼자 돌린다`);
     const 번호 = 다음기록번호(readdirSync(결과폴더), 기록);
     // 묶음마다 돌릴 차례 — 폰은 android 한 번, PC 는 선언한 윈도우 값마다 한 번(패드는 기록 이름의 PC 번호 꼬리로 가른다)
     const 차례들 = new Map(묶음들.map((b) => [b, 차례짜기(pc, b.파일들, (f) => 파일글(트리, f), b.폰, (자리) => 묶음기록이름(기록, 번호, 자리, b.계정))]));
+    await 늘리기();
+    늘리기타이머 = setInterval(() => void 늘리기(), 늘리기_ms);
     await Promise.all(
       묶음들.map(async (b) => {
         const 계정글 = 묶음계정글(env.PLATFORM_ACCOUNTS, 주소, b.계정);
         const 묶음env = { ...env, PLATFORM_BASE_URL: 주소, PLATFORM_APP: 앱, ...(계정글 === undefined ? {} : { PLATFORM_ACCOUNTS: 계정글 }) };
         // 한 PC 에서 값마다 차례로 돈다 — 게임 명령 포트가 PC 에 하나다
         for (const c of 차례들.get(b)!) {
-          const 남은시간 = 예산 - (Date.now() - 시작);
-          if (남은시간 <= 0) break;
           로그들.push(join(결과폴더, `${c.이름}.log`));
-          await 돌리기(트리, 결과폴더, c.이름, 폰차례(c.파일들, (f) => 데이터남기나(트리, f)), { ...폰환경(갈래, b.폰), PLATFORM_GAME_POPUPS: 갈래 === '게임' ? 돌발팝업값(env[게임자료환경]) : '', ...(pc ? PC환경(c.값, PC게임!) : {}) }, 남은시간, 묶음env, c.값);
+          await 돌리기(트리, 결과폴더, c.이름, 폰차례(c.파일들, (f) => 데이터남기나(트리, f)), { ...폰환경(갈래, b.폰), PLATFORM_GAME_POPUPS: 갈래 === '게임' ? 돌발팝업값(env[게임자료환경]) : '', ...(pc ? PC환경(c.값, PC게임!) : {}) }, 돌림상한(셈.수(c.파일들), pc), 묶음env, c.값);
         }
       }),
     );
@@ -315,6 +331,7 @@ export async function 폰실행(갈래: 폰갈래, 폴더: string | undefined, �
     // 결과를 못 낸 묶음 — 잡은 폰 · 원래 계정이 아니면 그 폰(덤)과 그 계정(「일반 회원 N」)을 이 작성에서 끈다. 잡은 폰 · 원래 계정이면 지금처럼 로그를 보라고 한다
     for (const b of 빈묶음들) 끈묶음적기(결과폴더, b.폰 === 주폰 ? null : b.폰, b.계정 === 1 ? null : b.계정);
   } finally {
+    clearInterval(늘리기타이머);
     await 덤폰놓기(팜, 덤, CLI폴더);
   }
   const 뒤기록 = 폰기록(결과폴더, 갈래);
@@ -350,7 +367,7 @@ export async function 폰실행(갈래: 폰갈래, 폴더: string | undefined, �
   // 막힌 케이스는 못 돌려 본 것이다 — 남긴 채 끝내지 않는다 (작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기」)
   const 막힘 = 막힘말(케이스판정들);
   if (막힘 !== null) console.log(막힘);
-  if (못끝냄.size > 0) console.log(`한 번에 못 끝낸 프로시저 ${못끝냄.size}개 — 혼자 돌아도 한 번 부름(7분 30초) 안에 못 끝났다. 케이스를 나눠 프로시저를 둘로 뗀 뒤 다시 부른다: ${[...못끝냄].join(' · ')}`);
+  if (못끝냄.size > 0) console.log(`한 번에 못 끝낸 프로시저 ${못끝냄.size}개 — 혼자 돌아도 케이스 수만큼의 한도 안에 못 끝났다. 케이스를 나눠 프로시저를 둘로 뗀 뒤 다시 부른다: ${[...못끝냄].join(' · ')}`);
   if (남은 > 0) {
     // 고르기는 파일(프로시저) 단위라 남은 수도 그 단위다
     console.log(`남은 것 ${남은}${프로시저수 > 0 ? '개 파일' : '건'}(다시 보기 포함) — 같은 명령을 다시 부른다(${갈래 === '앱' ? 'Android 앱 작성은 폰을 놓지 않는다 — 에이전트가 늘린다. 그 밖에는 ' : ''}30분이 지나면 폰을 놓고 다시 잡는다). 폰 연결이 끊긴 것 같으면 로그를 본다: ${로그들.join(' · ') || '이번에 안 돌림'}`);
