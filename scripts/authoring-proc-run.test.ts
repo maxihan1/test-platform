@@ -167,10 +167,17 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n')).toEqual(['g/XQ-TP-001.spec.ts,g/XQ-TP-002.spec.ts', 'g/XQ-TP-001.spec.ts']);
     expect(찍힌()).toMatch(/끊긴 프로시저 1개 가운데 1개를 먼저 폰마다 하나씩 혼자 돌린다/);
     expect(찍힌()).toMatch(/한 번에 못 끝낸 프로시저 1개 — [^\n]*: g\/XQ-TP-001\.spec\.ts/);
+    expect(찍힌()).toMatch(/끝 한 바퀴가 남은 프로시저 1개 — 빨간 것을 고쳤거나 빨간 채 두기로 했으면 같은 명령을 한 번 더 부른다/);
 
-    // 세 번째 부름은 못 끝낸 프로시저를 다시 안 돌린다
+    // 세 번째 부름은 끝 한 바퀴 — 못 끝낸 프로시저는 빼고, 빨간 채 둔 프로시저도 처음부터 다시 돈다
+    말.mockClear();
     expect(await 폰실행('앱', 'g', 트리, env, 팜 as unknown as typeof fetch)).toBe(1);
-    expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n')).toHaveLength(2);
+    expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n').at(-1)).toBe('g/XQ-TP-002.spec.ts');
+    expect(찍힌()).toMatch(/끝 한 바퀴 — 도중에 다시 돌 것이 없어 정식 실행처럼 닿은 프로시저 1개를 처음부터 돈다/);
+
+    // 네 번째 부름은 돌 것이 없다
+    expect(await 폰실행('앱', 'g', 트리, env, 팜 as unknown as typeof fetch)).toBe(1);
+    expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n')).toHaveLength(3);
 
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/XQ-TP-001.spec.ts', 'tests/g/XQ-TP-002.spec.ts'], '앱')).toEqual([
       '**⚠️ 폰에서 돌려 보지 않은 앱 케이스 4개 / 이번에 닿은 6개(프로시저 2개)** — 정식 실행에서 처음 돈다 · g/XQ-TP-001.spec.ts XQ-FN-101 · g/XQ-TP-001.spec.ts XQ-FN-102 · g/XQ-TP-001.spec.ts XQ-FN-103 · g/XQ-TP-002.spec.ts XQ-FN-203(XQ-FN-202 에 막힘)',

@@ -3,21 +3,25 @@
 
 import { stripVTControlCharacters } from 'node:util';
 
-import { BLOCKED, CASE_ATTACHMENT } from '@platform/kit/protocol';
+import { BLOCKED, CASE_ATTACHMENT, SKIPPED } from '@platform/kit/protocol';
 
 import type { 돌린판 } from './authoring-gate3.js';
 import { type 판정, 기록자리, 판정하기 } from './authoring-phone-split.js';
 import { 프로시저값읽기 } from './authoring-proc-pieces.js';
+import { 늦은판정 } from './authoring-proc-rerun.js';
 
 /** 색 글자를 빼고 첫 줄만 — 오류 글 전체는 길고 대화 토큰을 먹는다 */
 export function 첫줄(글: string): string {
   return (stripVTControlCharacters(글).split('\n').find((줄) => 줄.trim() !== '') ?? '').trim().slice(0, 200);
 }
 
-/** 통째로 돈 프로시저 한 판에서 케이스 하나. 보류로 건너뛴 케이스는 초록이다(「다 초록(보류 건너뜀 포함)」) */
+/**
+ * 통째로 돈 프로시저 한 판에서 케이스 하나. 보류로 건너뛴 케이스는 초록이다(「다 초록(보류 건너뜀 포함)」).
+ * 건너뜀은 가운데부터 돌 때(PLATFORM_START_CASE) 시작 케이스 앞이라 안 돈 것이다 — 판정이 아니라서 앞 기록의 판정을 물려받는다(프로시저판정)
+ */
 export interface 케이스판 {
   tcId: string;
-  상태: '초록' | '빨강' | '막힘';
+  상태: '초록' | '빨강' | '막힘' | '건너뜀';
   /** 막힘일 때 막은 케이스 */
   막은?: string;
   오류: string | null;
@@ -49,7 +53,7 @@ export function 케이스판읽기(회차들: readonly { attachments?: 첨부글
     if (typeof r.tcId !== 'string') continue;
     const 말 = typeof r.error?.message === 'string' ? r.error.message : null;
     const 틀린문장 = (r.steps ?? []).flatMap((s) => s.assertions ?? []).find((x) => x.status === 'FAIL' && typeof x.statement === 'string')?.statement;
-    const 상태 = r.status === 'PASS' || (말 !== null && 보류꼴.test(말)) ? '초록' : 말 === BLOCKED ? '막힘' : '빨강';
+    const 상태 = 말 === SKIPPED ? '건너뜀' : r.status === 'PASS' || (말 !== null && 보류꼴.test(말)) ? '초록' : 말 === BLOCKED ? '막힘' : '빨강';
     판들.set(r.tcId, {
       tcId: r.tcId,
       상태,
@@ -81,6 +85,7 @@ export type 케이스판정 = 판정 | { 상태: '막힘'; 막은: string };
 /**
  * 프로시저 파일의 케이스마다 판정과, 고르기에 쓰는 파일 판정. 빨간 케이스를 다른 폰 · 계정으로 다시 보는 것도 프로시저를 통째로 다시 돌려 케이스마다 견준다.
  * 막힌 판은 그 케이스가 안 돈 것으로 본다. 케이스 판을 못 남긴 판(폰 연결에서 죽음)은 모든 케이스에 그 판의 상태를 그대로 쓴다.
+ * 가운데부터 돌아 건너뛴 케이스는 고치기 전 기록까지 거슬러 가장 늦은 판정을 그대로 쓴다 — 건너뛴 케이스를 실패로 읽어 둘째 다시 돌기가 처음부터 돌지 않게
  * 파일 판정은 다시 볼 케이스가 있으면 그 「다시」, 다 초록이면 초록, 아니면 끝난 것이다 — 막힘만 남아도 다시 돌지 않는다(고치기 전에는 또 막힌다)
  */
 export function 프로시저판정(케이스들: readonly string[], 판들: readonly 돌린판[] | undefined, 수정: number, 있는폰들: readonly string[], 계정들: readonly number[]): { 파일: 판정; 케이스: [string, 케이스판정][] } {
@@ -93,11 +98,14 @@ export function 프로시저판정(케이스들: readonly string[], 판들: read
       const k = p.케이스들?.find((x) => x.tcId === tcId);
       // 그 케이스의 판정 첨부가 없으면(kit 이 판정 전에 죽음) 그 판의 파일 상태를 쓴다 — 안 돈 케이스가 초록으로 남지 않게
       if (k === undefined) return [{ ...자리, 빨강: p.상태들.includes('unexpected'), 오류: p.오류 }];
-      return k.상태 === '막힘' ? [] : [{ ...자리, 빨강: k.상태 === '빨강', 오류: k.오류 }];
+      return k.상태 === '막힘' || k.상태 === '건너뜀' ? [] : [{ ...자리, 빨강: k.상태 === '빨강', 오류: k.오류 }];
     });
     if (한판들.length > 0) return [tcId, 판정하기(한판들, 있는폰들, 계정들)];
-    const 막힌 = 늦은판.케이스들?.find((x) => x.tcId === tcId);
-    return [tcId, 막힌 === undefined ? { 상태: '안돎' } : { 상태: '막힘', 막은: 막힌.막은 ?? '앞 케이스' }];
+    const 늦은것 = 늦은판.케이스들?.find((x) => x.tcId === tcId);
+    if (늦은것?.상태 === '막힘') return [tcId, { 상태: '막힘', 막은: 늦은것.막은 ?? '앞 케이스' }];
+    if (!새판.some((p) => p.케이스들?.some((x) => x.tcId === tcId && x.상태 === '건너뜀'))) return [tcId, { 상태: '안돎' }];
+    const 앞 = 늦은판정(판들 ?? [], tcId);
+    return [tcId, 앞 === undefined ? { 상태: '안돎' } : 앞.상태 === '초록' ? { 상태: '초록' } : { 상태: '빨강', 오류: 앞.오류 ?? '오류 글 없음' }];
   });
   const 다시 = 케이스.find(([, p]) => p.상태 === '다시');
   if (다시 !== undefined) return { 파일: 다시[1] as 판정, 케이스 };
@@ -144,7 +152,8 @@ export function 끊긴프로시저들(대상: Record<string, number>, 판들: Ma
     if (!프로시저인가(파일)) continue;
     const 끊긴 = (끊김.get(파일) ?? []).filter((p) => p.시작 >= 수정).sort((a, b) => b.시작 - a.시작)[0];
     if (끊긴 === undefined || (판들.get(파일) ?? []).some((p) => p.시작 >= 끊긴.시작)) continue;
-    (끊긴.혼자 ? 못끝냄 : 먼저).add(파일);
+    // 가운데부터 돌려고 따로 띄운 판(`-12_1~`)은 파일이 하나여도 혼자 돈 것이 아니다 — 맨 먼저 혼자 다시 돌 기회를 준다
+    (끊긴.혼자 && !/-\d+_\d+~/.test(끊긴.기록) ? 못끝냄 : 먼저).add(파일);
   }
   return { 먼저, 못끝냄 };
 }
