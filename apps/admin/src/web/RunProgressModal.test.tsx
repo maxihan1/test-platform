@@ -370,3 +370,47 @@ describe('RunProgressModal (SPEC §8.9)', () => {
   });
 });
 
+describe('진행 창 왼쪽 목록은 프로시저 한 줄씩이다 (2026-11-30 시안 A)', () => {
+  const 안 = (n: number, procId: string, execSeq: number, finishedAt: string | null, status: ItemStatus = 'PASS'): RunItemSummary => ({
+    ...항목(n, finishedAt, status),
+    procId,
+    procName: `${procId} 이름`,
+    execId: Number(procId.slice(-1)) * 10,
+    execSeq,
+  });
+  const 프로시저실행 = 실행(
+    'RUNNING',
+    [안(1, 'ZZR-TP-1', 1, 분(1)), 안(2, 'ZZR-TP-1', 2, 분(1), 'FAIL'), 안(3, 'ZZR-TP-2', 1, null), 안(4, 'ZZR-TP-2', 2, null), 안(5, 'ZZR-TP-3', 1, null)],
+    { total: 5, pass: 1, fail: 1, na: 0, running: 3 },
+  );
+  const 그리기 = () => render(<RunProgressModal data={프로시저실행} 진행목록={[절차(4, 2, '보스에게 폭탄을 던진다', 1000)]} onClose={() => {}} />);
+  const 구획이름 = () => [...document.querySelectorAll('.rl-items .ih')].map((e) => e.textContent);
+  const 머리 = (procId: string) => [...document.querySelectorAll<HTMLButtonElement>('.rl-proc-head')].find((b) => b.textContent?.includes(procId))!;
+
+  it('구획은 그대로이고 줄 수와 항목 수를 같이 적는다', () => {
+    그리기();
+    expect(구획이름()).toEqual(['진행 중 1 · 2건', '종료 1 · 2건', '대기 1']);
+  });
+
+  it('도는 프로시저는 펼쳐져 케이스가 차례 번호와 함께 서고, 지나간 케이스는 「종료」 · 도는 케이스는 단계다', () => {
+    그리기();
+    expect(머리('ZZR-TP-2').getAttribute('aria-expanded')).toBe('true');
+    const 줄들 = [...document.querySelectorAll('.rl-proc.on li')];
+    expect(줄들.map((li) => li.querySelector('.mono')?.textContent)).toEqual(['ZZR-0003', 'ZZR-0004']);
+    expect(줄들.map((li) => li.querySelector('.rl-seq')?.textContent)).toEqual(['1', '2']);
+    expect(줄들[0]!.querySelector('.pill')?.textContent).toBe('종료');
+    expect(줄들[1]!.querySelector('.pill.run')).not.toBeNull();
+  });
+
+  it('끝난 프로시저는 결과 표 머리 줄로 접혀 있고 누르면 펼쳐진다', () => {
+    그리기();
+    const 끝난 = 머리('ZZR-TP-1');
+    expect(끝난.getAttribute('aria-expanded')).toBe('false');
+    expect(끝난.textContent).toContain('ZZR-TP-1 이름');
+    expect(끝난.textContent).toContain('2건 · Fail 1');
+    expect(screen.queryByText('ZZR-0002')).toBeNull();
+    fireEvent.click(끝난);
+    expect(screen.getByText('ZZR-0002').closest('li')?.querySelector('.pill.fail')?.textContent).toBe('Fail');
+  });
+});
+
