@@ -107,6 +107,8 @@ describe.skipIf(연결 === undefined)('작성 커버리지 패널 SQL', () => {
     await 넣기('MERGE', 'DONE', '5 minutes', null, 원본);
     await 넣기('AUTHOR', 'DONE', '6 minutes', [0, 0, 0, 0, 0]);
     await 넣기('AUTHOR', 'DONE', '31 days', [3, 3, 0, 0, 0]);
+    const 펀 = await 넣기('AUTHOR', 'DONE', '7 minutes', null);
+    await pool.query(`UPDATE authoring_request SET params = '{"funQa":true}' WHERE id = $1`, [펀]);
   });
 
   afterAll(async () => {
@@ -115,7 +117,7 @@ describe.skipIf(연결 === undefined)('작성 커버리지 패널 SQL', () => {
     await pool.end();
   });
 
-  it('최근 30일 끝난 작성 · 재실행만 최근 것부터 — 칸이 빈 실패와 반영은 안 나온다', async () => {
+  it('최근 30일 끝난 작성 · 재실행만 최근 것부터 — 칸이 빈 실패와 반영 · fun QA 는 안 나온다', async () => {
     const r = await 줄들();
     expect(r.map((줄) => [줄['방식'], 줄['결과'], 줄['요구사항']])).toEqual([
       ['보통', '완료', 10],
