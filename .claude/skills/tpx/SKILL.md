@@ -22,7 +22,7 @@ description: 테스트 자동화 플랫폼의 모든 코드 작업 진입점. �
 
 1. 메인 체크아웃이 낡았는지 본다. `git fetch -q origin main` 다음 `git rev-list --count main..origin/main` 을 돌린다.
    0 이 아니면 멈추고 사용자에게 `! cd <저장소 루트> && git pull` 을 부탁한다(낡은 스킬로 돌게 된다).
-2. 등급은 `node .claude/scripts/detect-tier.mjs <바꿀 경로들>` 로 잰다. 등급 · 차선 · `미분류` 를 PR 본문에 적는다.
+2. 등급은 `node .claude/scripts/detect-tier.mjs <바꿀 경로들>` 로 정한다. 등급 · 차선 · `미분류` 를 PR 본문에 적는다.
    애매하면 높은 쪽. 표면 → 등급 정본은 `.claude/scripts/surfaces.mjs`.
 3. 작업 폴더. 배경 세션은 `EnterWorktree` 를 쓴다. 아니면 `git worktree add .claude/worktrees/<이름> -b <이름> origin/main` 을 쓴다.
    브랜치 이름은 짐작하지 말고 `git rev-parse --abbrev-ref HEAD` 로 읽는다. **만든 직후 자기 패키지 연결을 건다.**
