@@ -1,8 +1,6 @@
 // 폰 돌려 보기의 프로시저 몫 — 통째로 돈 기록에서 케이스마다 판정을 읽고 견주며, 전체 상한에 걸리거나 도중에 꺼져 끊긴 프로시저를 가른다 (SPEC 도메인/작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기 — 프로시저 통째로 1번」)
 // 돌려 보기는 kit 리포터 없이 Playwright json 을 읽어서 케이스 판정은 kit 이 남긴 첨부(platform-case)에서 읽는다 (도메인/러너 §5.2 「프로시저 실행」)
 
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 
 import { BLOCKED, CASE_ATTACHMENT, SKIPPED } from '@platform/kit/protocol';
@@ -10,6 +8,7 @@ import { BLOCKED, CASE_ATTACHMENT, SKIPPED } from '@platform/kit/protocol';
 import type { 돌린판 } from './authoring-gate3.js';
 import { type 판정, 기록자리, 판정하기 } from './authoring-phone-split.js';
 import { 프로시저값읽기 } from './authoring-proc-pieces.js';
+import { 늦은판정 } from './authoring-proc-rerun.js';
 
 /** 색 글자를 빼고 첫 줄만 — 오류 글 전체는 길고 대화 토큰을 먹는다 */
 export function 첫줄(글: string): string {
@@ -153,114 +152,8 @@ export function 끊긴프로시저들(대상: Record<string, number>, 판들: Ma
     if (!프로시저인가(파일)) continue;
     const 끊긴 = (끊김.get(파일) ?? []).filter((p) => p.시작 >= 수정).sort((a, b) => b.시작 - a.시작)[0];
     if (끊긴 === undefined || (판들.get(파일) ?? []).some((p) => p.시작 >= 끊긴.시작)) continue;
-    (끊긴.혼자 ? 못끝냄 : 먼저).add(파일);
+    // 가운데부터 돌려고 따로 띄운 판(`-12_1~`)은 파일이 하나여도 혼자 돈 것이 아니다 — 맨 먼저 혼자 다시 돌 기회를 준다
+    (끊긴.혼자 && !/-\d+_\d+~/.test(끊긴.기록) ? 못끝냄 : 먼저).add(파일);
   }
   return { 먼저, 못끝냄 };
-}
-
-/** 기록 전체에서 그 케이스의 가장 늦은 판정(초록 · 빨강 · 막힘) — 건너뜀은 판정이 아니라 거른다 */
-function 늦은판정(판들: readonly 돌린판[], tcId: string): 케이스판 | undefined {
-  return [...판들]
-    .filter((p) => Number.isFinite(p.시작))
-    .sort((a, b) => b.시작 - a.시작)
-    .map((p) => p.케이스들?.find((k) => k.tcId === tcId && k.상태 !== '건너뜀'))
-    .find((k) => k !== undefined);
-}
-
-/**
- * 고친 프로시저를 어느 케이스부터 다시 도나 — 기록 전체에서 케이스마다 가장 늦은 판정을 보고, 보류 아닌 케이스 가운데 처음으로 초록이 아닌 것이다.
- * 그 케이스가 맨 앞이거나 다 초록이거나 가장 늦은 판이 케이스 판정을 하나도 못 남겼으면(공통 준비 구간에서 죽음) null — 처음부터 돈다.
- * 보류 번호를 주면 kit 이 던진다(공통/2 §4 「테스트 프로시저」) — 지금 파일의 보류 번호를 받아 건넌다 (작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기」)
- */
-export function 시작케이스(케이스들: readonly string[], 보류들: ReadonlySet<string>, 판들: readonly 돌린판[] | undefined): string | null {
-  const 늦은 = (판들 ?? []).filter((p) => Number.isFinite(p.시작)).reduce<돌린판 | undefined>((a, b) => (a === undefined || b.시작 > a.시작 ? b : a), undefined);
-  if (늦은 === undefined || 늦은.케이스들 === undefined) return null;
-  const 돌것 = 케이스들.filter((t) => !보류들.has(t));
-  const i = 돌것.findIndex((t) => 늦은판정(판들!, t)?.상태 !== '초록');
-  return i <= 0 ? null : 돌것[i]!;
-}
-
-/** 끝 한 바퀴 기록의 머리 — `gate3-game-끝-3~폰~1.json`. 바퀴 번호는 도중 기록과 따로 센다 */
-export const 끝머리 = (기록머리: string): string => `${기록머리}-끝`;
-
-/**
- * 끝 한 바퀴가 남은 프로시저 — 정식 실행처럼 처음부터 돈 끝 바퀴 기록이 고친 뒤에 없는 것. 같은 빨강으로 멈춘 것은 끝 바퀴를 한 번이라도 돌았으면 끝이다(고칠 때마다 다시 돌면 멈춘 뜻이 없다).
- * 혼자 돌고도 못 끝낸 것(`빼기`)과 옛 꼴 파일은 뺀다 — 옛 꼴은 가운데부터 도는 일이 없다 (작성 §3.6 「돌려 보기」 「맨 끝에 한 바퀴」)
- */
-export function 끝남은것들(대상: Record<string, number>, 판들: Map<string, 돌린판[]>, 기록머리: string, 프로시저인가: (파일: string) => boolean, 빼기: ReadonlySet<string>, 멈춤: ReadonlySet<string>): string[] {
-  const 머리 = `${끝머리(기록머리)}-`;
-  return Object.entries(대상)
-    .filter(([f, 수정]) => 프로시저인가(f) && !빼기.has(f) && !(판들.get(f) ?? []).some((p) => p.기록.startsWith(머리) && (멈춤.has(f) || p.시작 >= 수정)))
-    .map(([f]) => f)
-    .sort();
-}
-
-/** 같은 빨강으로 멈추는 판 수 — 처음 빨강 + 고쳐 본 두 번. MTA 는 같은 빨강을 다섯 바퀴(316분) 돌았다 (작성 계획 4단계 보탬) */
-export const 같은빨강판수 = 3;
-
-/** 부를 때마다 케이스 판정 한 줄 — 고친 때(`수정`)가 같은 줄은 한 판이다(같은 판을 다른 폰 · 계정으로 다시 본 것). 오류 null 은 초록 */
-export interface 빨강줄 {
-  파일: string;
-  /** 옛 꼴 파일은 null */
-  tcId: string | null;
-  수정: number;
-  오류: string | null;
-}
-
-/** 기록 자리의 판정 줄 파일 — `.json` 이 아니라 돌린 기록으로 안 읽힌다. 이어하기는 안 넘겨서 이어 작성에서는 처음부터 센다 */
-const 빨강파일 = (결과폴더: string, 기록머리: string) => join(결과폴더, `${기록머리}-빨강.jsonl`);
-
-export function 빨강줄읽기(결과폴더: string, 기록머리: string): 빨강줄[] {
-  const 파일 = 빨강파일(결과폴더, 기록머리);
-  if (!existsSync(파일)) return [];
-  return readFileSync(파일, 'utf8')
-    .split('\n')
-    .flatMap((l) => {
-      try {
-        const x = JSON.parse(l) as 빨강줄;
-        return typeof x.파일 === 'string' && typeof x.수정 === 'number' ? [x] : [];
-      } catch {
-        return [];
-      }
-    });
-}
-
-export function 빨강줄적기(결과폴더: string, 기록머리: string, 줄들: readonly 빨강줄[]): void {
-  if (줄들.length > 0) appendFileSync(빨강파일(결과폴더, 기록머리), 줄들.map((x) => `${JSON.stringify(x)}\n`).join(''));
-}
-
-/** 이번 부름(`시작` 뒤에 시작한 판)의 케이스 판정 줄 — 막힘 · 건너뜀은 판정이 아니라 뺀다 */
-export function 이번빨강줄들(파일들: readonly string[], 판들: Map<string, 돌린판[]>, 대상: Record<string, number>, 시작: number): 빨강줄[] {
-  return 파일들.flatMap((파일) =>
-    (판들.get(파일) ?? [])
-      .filter((p) => p.시작 >= 시작)
-      .flatMap((p): 빨강줄[] =>
-        p.케이스들 === undefined
-          ? [{ 파일, tcId: null, 수정: 대상[파일] ?? 0, 오류: p.상태들.includes('unexpected') ? (p.오류 ?? '오류 글 없음') : null }]
-          : p.케이스들
-              .filter((k) => k.상태 === '초록' || k.상태 === '빨강')
-              .map((k) => ({ 파일, tcId: k.tcId, 수정: 대상[파일] ?? 0, 오류: k.상태 === '빨강' ? (k.오류 ?? '오류 글 없음') : null })),
-      ),
-  );
-}
-
-/**
- * 같은 빨강이 고쳐도 안 줄어든 케이스 — 고친 때마다 마지막 판정을 보고 가장 늦은 `같은빨강판수` 판이 다 같은 오류 줄로 빨갰다.
- * 돌려 보기는 이 케이스가 든 파일을 도중에 다시 돌리지 않는다 — 값 다름이면 빨간 채 두고, 깨짐이면 보류로 넘긴다. 열쇠는 `<파일> <케이스 번호>`(옛 꼴은 파일)
- */
-export function 같은빨강들(줄들: readonly 빨강줄[]): Map<string, string> {
-  const 판마다 = new Map<string, Map<number, string | null>>();
-  for (const x of 줄들) {
-    const 열쇠 = x.tcId === null ? x.파일 : `${x.파일} ${x.tcId}`;
-    const 판 = 판마다.get(열쇠) ?? new Map<number, string | null>();
-    판.delete(x.수정);
-    판.set(x.수정, x.오류);
-    판마다.set(열쇠, 판);
-  }
-  const 멈춤 = new Map<string, string>();
-  for (const [열쇠, 판] of 판마다) {
-    const 끝 = [...판.values()].slice(-같은빨강판수);
-    if (끝.length === 같은빨강판수 && 끝[0] !== null && 끝.every((o) => o === 끝[0])) 멈춤.set(열쇠, 끝[0]!);
-  }
-  return 멈춤;
 }
