@@ -117,6 +117,16 @@ async function 자리판정(id: number, 손: PoolClient): Promise<판정> {
   return { 행 };
 }
 
+async function 이어작성될뿌리(뿌리번호: number, 손: PoolClient): Promise<boolean> {
+  const r = await 손.query(
+    `SELECT 1 FROM authoring_request r
+      WHERE r.id = $1 AND r.kind = 'AUTHOR' AND NOT (r.params ? 'prdApply')
+        AND (r.compare OR EXISTS (SELECT 1 FROM authoring_asset WHERE request_id = r.id AND role = 'INPUT'))`,
+    [뿌리번호],
+  );
+  return (r.rowCount ?? 0) > 0;
+}
+
 async function 보내기(reply: FastifyReply, 결과: 판정): Promise<FastifyReply> {
   if ('error' in 결과) return reply.code(결과.code).send({ error: 결과.error, detail: 결과.detail });
   return reply.send({ ok: true });
@@ -138,6 +148,8 @@ export async function 보류통로(app: FastifyInstance): Promise<void> {
         if (보류 === undefined) return { code: 400, error: 'BAD_HELD', detail: `보류가 아닌 케이스: ${tcId}` };
         const 넣을것 = 입력검사(보류, req.body);
         if (typeof 넣을것 === 'string') return { code: 400, error: 'BAD_HELD', detail: 넣을것 };
+        // 「다음에 작성」은 남은 요구로 이어 작성이 맡는다 — 이어 작성이 못 서는 뿌리(입력 자료 없음 · 반영 요청 · 고치기)면 제거와 같아져 거짓 약속이 된다 (continue.ts 막는까닭)
+        if ('later' in 넣을것 && !(await 이어작성될뿌리((await 뿌리(id, 손)) ?? id, 손))) return { code: 400, error: 'NO_CONTINUE' };
         await 입력넣기(id, tcId, 넣을것, req.user?.username ?? '', 손);
         return 자리;
       });

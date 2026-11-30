@@ -2,8 +2,9 @@
 
 import { Fragment, useState } from 'react';
 
-import { api, ApiError, type AuthoringHeld as 보류줄, type AuthoringHeldField, type AuthoringHeldValue } from './api.js';
+import { api, ApiError, type AuthoringHeld as 보류줄, type AuthoringHeldValue } from './api.js';
 import { 일 } from './authoringTodoParts.js';
+import { 값으로, 입력칸, 칸이름 } from './AuthoringHeldField.js';
 import { 확인창 } from './ConfirmBox.js';
 import { use말, use언어, type 언어, t as 번역 } from './i18n.js';
 import { message, when } from './ui.js';
@@ -12,6 +13,7 @@ import { message, when } from './ui.js';
 const 보류오류: Record<string, string> = {
   HELD_OPEN: '입력이 필요한 케이스가 남아 있어 아직 반영할 수 없습니다. 새로고침해 보세요',
   HELD_UNKNOWN: '입력이 필요한 케이스를 읽지 못했습니다. 같은 자료로 다시 작성하세요.',
+  NO_CONTINUE: '이 요청은 남은 요구사항으로 이어 작성할 수 없어 다음에 작성을 쓸 수 없습니다. 케이스 제외를 쓰세요',
   MERGE_ACTIVE: '반영이 대기 중이거나 진행 중이라 지금은 값을 변경할 수 없습니다',
   BAD_HELD: '넣은 값이 이 케이스의 칸과 맞지 않습니다',
 };
@@ -60,52 +62,6 @@ export function 보류진척({ 표, held, children }: { 표: string; held: 보�
 const 머리뗀 = (사유: string): string => 사유.replace(/^[^—]*—\s*/u, '');
 
 type 초안 = Record<string, string>;
-const 칸이름 = (f: AuthoringHeldField): string => `${f.side}.${f.key}`;
-
-/** 칸 글자를 서버가 받는 값으로. 빈 칸은 undefined, 숫자가 아니면 null */
-function 값으로(f: AuthoringHeldField, 글: string): AuthoringHeldValue | undefined | null {
-  if (글.trim() === '') return undefined;
-  if (f.type === 'number') return Number.isFinite(Number(글)) ? Number(글) : null;
-  if (f.type === 'boolean') return 글 === 'true';
-  return 글;
-}
-
-function 입력칸({ f, 값, 바꿈, 벗어남 }: { f: AuthoringHeldField; 값: string; 바꿈: (v: string) => void; 벗어남: (v: string) => void }) {
-  const t = use말();
-  const id = `held-${칸이름(f)}`;
-  // 고르기는 고르는 순간이 곧 벗어남이다 — blur 를 기다리면 고르고 딴 데를 누르기 전까지 저장이 안 된다
-  const 고르기 = (보기: { v: string; 글: string }[]) => (
-    <select id={id} value={값} onChange={(e) => { 바꿈(e.target.value); 벗어남(e.target.value); }}>
-      <option value="">—</option>
-      {보기.map((o) => (
-        <option key={o.v} value={o.v}>
-          {o.글}
-        </option>
-      ))}
-    </select>
-  );
-  return (
-    <div className="held-field">
-      <span className="held-side">{f.side === 'params' ? t('넣을 값') : t('기대 결과')}</span>
-      <label htmlFor={id}>{f.description}</label>
-      {f.type === 'boolean' ? (
-        고르기([{ v: 'true', 글: t('예') }, { v: 'false', 글: t('아니오') }])
-      ) : f.type === 'enum' ? (
-        고르기((f.options ?? []).map((o) => ({ v: o, 글: o })))
-      ) : (
-        <input
-          id={id}
-          value={값}
-          inputMode={f.type === 'number' ? 'decimal' : undefined}
-          placeholder={f.type === 'number' ? t('숫자') : t('글자')}
-          onChange={(e) => 바꿈(e.target.value)}
-          onBlur={(e) => 벗어남(e.target.value)}
-        />
-      )}
-    </div>
-  );
-}
-
 interface Props {
   service: string;
   /** 보류를 가진 실행(최신 끝난 작성 실행) 번호 — 서버가 그 행에만 입력을 받는다 */

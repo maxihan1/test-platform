@@ -117,6 +117,7 @@ export const 작성할일말: Record<string, string> = {
   '제외함': 'Dropped',
   '케이스 제외': 'Drop case',
   '다음에 작성': 'Write later',
+  '이 요청은 남은 요구사항으로 이어 작성할 수 없어 다음에 작성을 쓸 수 없습니다. 케이스 제외를 쓰세요': 'This request cannot be continued with remaining requirements, so Write later is not available. Use Drop case',
   '다음 이어 작성에서 작성': 'Written in the next follow-up',
   '케이스 {이름}을 다음 이어 작성으로 넘길까요?': 'Move {이름} to the next follow-up?',
   '이번 반영에서는 케이스를 빼고, 반영 뒤 「남은 요구사항으로 이어 작성」을 누르면 이 케이스의 요구사항을 새 번호로 다시 작성합니다. 같은 줄의 「복원」을 누르면 다시 넣습니다': 'The case is left out of this merge. After the merge, Continue with remaining requirements writes its requirement again under a new number. You can undo it with Restore on the same row',

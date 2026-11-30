@@ -130,7 +130,8 @@ export default async function authoringRoutes(app: FastifyInstance): Promise<voi
       if (Object.hasOwn(값, 'procDelete')) return reply.code(400).send({ error: 'BAD_EDIT', detail: 'params.procDelete' });
       // BTS 가 세우는 칸 — testFix 는 BTS 「테스트 수정」 맡기만 싣는다. 사람이 실으면 판정 없이 테스트 고침 요청이 서고 남의 이슈에 댓글이 간다 (도메인/BTS §7).
       // rollback* · redeployed 는 롤백 배포만 싣는다(rollbackKeys 는 집기가 미룬 롤백 판을 세운다) — 사람이 실으면 다음 배포가 그 작성을 거두고 PR 을 닫는다(bts/rollback.ts)
-      for (const 칸 of ['testFix', 'issueKey', 'repo', 'draft', 'rollbackDeploy', 'rollbackBuild', 'rollbackKeys', 'redeployed']) {
+      // heldLater 는 이어 작성 통로가 반영된 실행의 「다음에 작성」 보류에서만 싣는다 — 사람이 실으면 영영 제거한 요구가 다시 작성된다 (§3.6 「★ 보류 케이스」)
+      for (const 칸 of ['testFix', 'issueKey', 'repo', 'draft', 'rollbackDeploy', 'rollbackBuild', 'rollbackKeys', 'redeployed', 'heldLater']) {
         if (Object.hasOwn(값, 칸)) return reply.code(400).send({ error: 'BAD_EDIT', detail: `params.${칸}` });
       }
       // prdApply · screenRight 는 결정 진행(POST /api/authoring/decisions/run)만 싣는다 — 여기로 실으면 실행 검사 없이 반영 · 화면이 맞음 요청이 선다
