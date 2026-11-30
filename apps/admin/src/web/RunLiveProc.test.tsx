@@ -2,7 +2,7 @@
 // 진행 창의 테스트 프로시저 — 카드 발의 프로시저 줄 · 케이스 경과 / 제한 · Blocked 알약 (도메인/실행 §8.9 · §3.2)
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 
 import type { RunItemSummary } from './api.js';
 import { 실행, 절차, 카드들, 항목 } from './RunLiveCards.fixture.js';
@@ -80,15 +80,18 @@ describe('경과와 제한', () => {
 });
 
 describe('왼쪽 목록', () => {
-  it('지금 케이스보다 앞선 케이스는 「대기」가 아니라 「종료」에 서고 완료 수는 그대로다', async () => {
+  it('도는 프로시저 안에서 지금 케이스보다 앞선 케이스는 「대기」가 아니라 「종료」이고 완료 수는 그대로다', async () => {
     await 그린다([절차(3, { live: true })]);
 
     const 묶음들 = [...document.querySelectorAll('.rl-items .ih')].map((el) => el.textContent);
-    expect(묶음들).toEqual(['진행 중 1', '종료 2', '대기 2']);
-    const 종료줄 = [...document.querySelectorAll('.rl-items ul')][1]!;
-    expect([...종료줄.querySelectorAll('li')].map((li) => [li.querySelector('.mono')?.textContent, li.querySelector('.pill')?.textContent])).toEqual([
-      ['ZZL-002', '종료'],
+    expect(묶음들).toEqual(['진행 중 1 · 5건']);
+    const 케이스줄 = [...document.querySelectorAll('.rl-proc.on li')];
+    expect(케이스줄.map((li) => [li.querySelector('.mono')?.textContent, li.querySelector('.pill')?.textContent])).toEqual([
       ['ZZL-001', '종료'],
+      ['ZZL-002', '종료'],
+      ['ZZL-003', '6단계'],
+      ['ZZL-004', '대기'],
+      ['ZZL-005', '대기'],
     ]);
     expect(document.querySelector('.rl-row')?.textContent).toContain('0 / 5 완료');
   });
@@ -121,6 +124,8 @@ describe('Blocked 알약', () => {
   it('끝난 줄의 알약 글자는 막힌 줄만 Blocked 이고 그냥 미실행은 Not tested 다', () => {
     const 그냥 = { ...프로시저항목(5), status: 'NA' as const, error: null, finishedAt: '2026-11-05T00:01:00.000Z' };
     render(<RunProgressModal data={실행([막힌(4), 그냥])} 진행목록={[]} onClose={() => {}} />);
+    // 끝난 프로시저는 접혀 있다 — 펼쳐야 케이스 줄이 선다
+    fireEvent.click(document.querySelector('.rl-proc-head')!);
 
     const 알약들 = [...document.querySelectorAll('.rl-items li .pill')].map((el) => el.textContent);
     expect(알약들).toEqual(['Blocked', 'Not tested']);
