@@ -15,7 +15,7 @@ const 쿨타임숫자 = defineCase({
 
 const 폭탄쿨타임 = defineCase({
   tcId: 'CGP-FN-812',
-  name: '폭탄을 던지면 5초 쿨타임이 지나야 다시 던질 수 있다',
+  name: '폭탄을 던지면 폭탄 쿨타임이 약 5초 뒤에 끝난다',
   platforms: ['windows'],
   precondition: ['폭탄을 막 던졌다'],
   params: z.object({
@@ -37,7 +37,7 @@ const 폭탄기절 = defineCase({
 
 const 폭탄거리 = defineCase({
   tcId: 'CGP-FN-814',
-  name: '고양이 앞 7~9 거리의 악마에게 폭탄을 던지면 그 악마가 기절한다',
+  name: '고양이 앞으로 폭탄을 던지면 7~9 거리의 악마가 폭탄에 맞아 기절한다',
   platforms: ['windows'],
   precondition: ['1웨이브 악마가 다가오고 있다'],
   params: null,
@@ -46,7 +46,7 @@ const 폭탄거리 = defineCase({
 
 const 기절시간 = defineCase({
   tcId: 'CGP-FN-815',
-  name: '악마가 폭탄에 기절하면 기절은 약 3초 간다',
+  name: '악마가 폭탄에 맞아 기절하면 기절이 약 3초 이어진다',
   platforms: ['windows'],
   precondition: ['폭탄에 기절한 악마가 있다'],
   params: z.object({
@@ -70,7 +70,7 @@ const 폭탄피해없음 = defineCase({
 
 const 기절추가피해 = defineCase({
   tcId: 'CGP-FN-659',
-  name: '기절한 악마를 Z 로 치면 추가 피해를 받는다',
+  name: '기절한 악마를 Z 로 공격하면 평소보다 큰 피해를 받는다',
   platforms: ['windows'],
   precondition: ['폭탄에 기절한 악마가 있다'],
   params: null,
@@ -79,7 +79,7 @@ const 기절추가피해 = defineCase({
 
 const 기절배율 = defineCase({
   tcId: 'CGP-FN-813',
-  name: '폭탄에 기절한 악마를 Z 로 치면 Z 피해를 1.5배 받는다',
+  name: '폭탄에 기절한 악마를 Z 로 공격하면 Z 피해를 1.5배 받는다',
   platforms: ['windows'],
   precondition: ['폭탄에 기절한 악마와 기절하지 않은 악마가 있다'],
   params: null,
@@ -106,7 +106,7 @@ test(procedure, async ({ game }) => {
   let 첫폭탄때 = NaN;
   let 배율잰것 = { 평소: 0, 기절: 0, 배율: NaN };
 
-  await test.cleanup('치울 것이 없다', async () => undefined);
+  await test.cleanup('정리할 것이 없다', async () => undefined);
 
   await test.case(쿨타임숫자, async () => {
     await test.step('첫 맵 스테이지를 연다', async () => {
@@ -116,7 +116,7 @@ test(procedure, async ({ game }) => {
     await test.step('Q 로 폭탄을 던진다', async () => {
       await game.key('Q');
       첫폭탄때 = Date.now();
-      await verify('Q 로 폭탄을 던지면 스테이지 화면에 폭탄 쿨타임 숫자가 보인다', await 판.폭탄쿨타임떴나(3_000), true);
+      await verify('스테이지 화면에 폭탄 쿨타임 숫자가 보인다', await 판.폭탄쿨타임떴나(3_000), true);
     });
   });
 
@@ -125,7 +125,7 @@ test(procedure, async ({ game }) => {
       await game.key('Q');
       const 찬때 = await 된때(async () => (await 판.폭탄쿨타임값()) <= 0, 12, 100);
       const 걸린초 = (찬때 - 첫폭탄때) / 1000;
-      await verify('폭탄을 던지면 5초 쿨타임이 지나야 다시 던질 수 있다', 가까운수(걸린초, expected.쿨타임초, params.허용오차초), expected.쿨타임초);
+      await verify('폭탄 쿨타임이 약 5초 뒤에 끝난다', 가까운수(걸린초, expected.쿨타임초, params.허용오차초), expected.쿨타임초);
     });
   });
 
@@ -137,7 +137,7 @@ test(procedure, async ({ game }) => {
     await test.step('악마 쪽으로 폭탄을 던진다', async () => {
       const 기록 = await 폭탄으로기절시키기(game, 던질자리, [7, 9], 60);
       기록들.push(기록);
-      await verify('악마 쪽으로 폭탄을 던지면 맞은 악마가 기절한다', 기록.기절함, true);
+      await verify('맞은 악마가 기절한다', 기록.기절함, true);
     });
   });
 
@@ -145,21 +145,21 @@ test(procedure, async ({ game }) => {
     await test.step('고양이 앞 7~9 거리의 악마에게 폭탄을 던진다', async () => {
       const 기록 = await 폭탄으로기절시키기(game, 던질자리, [7, 9], 60);
       기록들.push(기록);
-      await verify('고양이 앞 7~9 거리의 악마에게 폭탄을 던지면 그 악마가 기절한다', 기록.던짐 && 기록.거리 >= 7 && 기록.거리 <= 9 && 기록.기절함, true);
+      await verify('7~9 거리의 악마가 폭탄에 맞아 기절한다', 기록.던짐 && 기록.거리 >= 7 && 기록.거리 <= 9 && 기록.기절함, true);
     });
   });
 
   await test.case(기절시간, async ({ params, expected }) => {
-    await test.step('기절한 악마의 기절 시간을 잰다', async () => {
+    await test.step('기절한 악마의 기절 시간을 측정한다', async () => {
       const 초 = [...기록들].reverse().find((기록) => 기록.기절함)?.기절초 ?? NaN;
-      await verify('악마가 폭탄에 기절하면 기절은 약 3초 간다', 가까운수(초, expected.기절초, params.허용오차초), expected.기절초);
+      await verify('기절이 약 3초 이어진다', 가까운수(초, expected.기절초, params.허용오차초), expected.기절초);
     });
   });
 
   await test.case(폭탄피해없음, async ({ expected }) => {
-    await test.step('폭탄에 맞은 악마 체력을 읽는다', async () => {
+    await test.step('폭탄에 맞은 악마의 체력을 확인한다', async () => {
       const 기록 = [...기록들].reverse().find((던진것) => 던진것.기절함);
-      await verify('폭탄이 악마에 맞으면 악마 체력이 줄지 않는다', 기록 === undefined ? NaN : 기록.체력앞 - 기록.체력뒤, expected.줄어든체력);
+      await verify('악마 체력이 줄지 않는다', 기록 === undefined ? NaN : 기록.체력앞 - 기록.체력뒤, expected.줄어든체력);
     });
   });
 
@@ -168,15 +168,15 @@ test(procedure, async ({ game }) => {
       await 다시판에들어가기(game, { 맵: 둘째맵 });
       await verify('1웨이브 악마가 다가오고 있다', Number.isNaN(await 웨이브시작때(game, 1, 30)), false, { blocker: true });
     });
-    await test.step('기절한 악마를 Z 로 친다', async () => {
+    await test.step('기절한 악마를 Z 로 공격한다', async () => {
       배율잰것 = await 기절배율읽기(game, 던질자리, 45);
-      await verify('기절한 악마를 Z 로 치면 추가 피해를 받는다', 배율잰것.평소 > 0 && 배율잰것.기절 > 배율잰것.평소, true);
+      await verify('평소보다 큰 피해를 받는다', 배율잰것.평소 > 0 && 배율잰것.기절 > 배율잰것.평소, true);
     });
   });
 
   await test.case(기절배율, async ({ expected }) => {
-    await test.step('기절한 악마와 기절하지 않은 악마를 Z 로 한 대씩 친다', async () => {
-      await verify('폭탄에 기절한 악마를 Z 로 치면 Z 피해를 1.5배 받는다', 배율잰것.배율, expected.배율);
+    await test.step('기절한 악마와 기절하지 않은 악마를 Z 로 한 번씩 공격한다', async () => {
+      await verify('Z 피해를 1.5배 받는다', 배율잰것.배율, expected.배율);
     });
   });
 });

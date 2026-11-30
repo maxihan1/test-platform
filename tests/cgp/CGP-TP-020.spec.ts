@@ -7,7 +7,7 @@ import type { 식물 } from './helpers/stage.helper.js';
 
 const 막심은회수 = defineCase({
   tcId: 'CGP-FN-741',
-  name: '고기 5 로 심은 레벨 1 식물을 바로 회수하면 쓴 고기 5 를 다 돌려받는다',
+  name: '고기 5 로 심은 레벨 1 식물을 바로 회수하면 쓴 고기 5 를 모두 돌려받는다',
   platforms: ['windows'],
   precondition: ['고기 5 로 레벨 1 식물을 막 심었다'],
   params: null,
@@ -18,7 +18,7 @@ const 막심은회수 = defineCase({
 
 const 회수사라짐 = defineCase({
   tcId: 'CGP-FN-666',
-  name: '식물에 다가가 회수하면 식물이 사라진다',
+  name: '식물에 다가가 F 로 회수하면 식물이 사라진다',
   platforms: ['windows'],
   precondition: ['심은 식물이 있다'],
   params: null,
@@ -39,9 +39,9 @@ const 레벨2회수 = defineCase({
 
 const 다친식물회수 = defineCase({
   tcId: 'CGP-FN-808',
-  name: '체력이 준 식물을 회수하면 식물 표의 회수 고기에 남은 체력 비율을 곱해 올림한 고기를 돌려받는다',
+  name: '체력이 줄어든 식물을 회수하면 회수 고기 5 에 남은 체력 비율을 곱해 올림한 만큼 고기를 돌려받는다',
   platforms: ['windows'],
-  precondition: ['체력이 준 식물이 있다'],
+  precondition: ['체력이 줄어든 식물이 있다'],
   params: null,
   expected: z.object({
     회수고기: z.number().describe('레벨 1 식물의 회수 고기(식물 표)').default(5),
@@ -63,7 +63,7 @@ test(procedure, async ({ game }) => {
 
   await test.case(막심은회수, async ({ expected }) => {
     const 보관: { 식물: 식물 | null } = { 식물: null };
-    await test.step('고기 5 로 레벨 1 식물을 막 심은 첫 맵 스테이지를 준비한다', async () => {
+    await test.step('첫 맵 스테이지에 들어가 고기 5 로 레벨 1 아기별꽃을 심는다', async () => {
       await 판에들어가기(game);
       const 심음 = await 자리에서심기(game, 모서리자리[0]!, 'Sniper');
       보관.식물 = 심음.식물;
@@ -72,13 +72,13 @@ test(procedure, async ({ game }) => {
     await test.step('막 심은 레벨 1 식물 옆에서 F 를 누른다', async () => {
       if (보관.식물 === null) throw new Error('방금 심은 식물이 없습니다');
       const 회수 = await 회수하기(game, 보관.식물);
-      await verify('고기 5 로 심은 레벨 1 식물을 바로 회수하면 쓴 고기 5 를 다 돌려받는다', 회수.돌려받음, expected.쓴고기);
+      await verify('쓴 고기 5 를 모두 돌려받는다', 회수.돌려받음, expected.쓴고기);
     });
   });
 
   await test.case(회수사라짐, async () => {
     const 보관: { 식물: 식물 | null; 사라짐: boolean; 돌려받음: number } = { 식물: null, 사라짐: false, 돌려받음: 0 };
-    await test.step('식물을 심어 준비한다', async () => {
+    await test.step('빈 자리에 아기별꽃을 심는다', async () => {
       const 심음 = await 자리에서심기(game, 모서리자리[0]!, 'Sniper');
       보관.식물 = 심음.식물;
       await verify('심은 식물이 있다', 심음.식물 !== null, true, { blocker: true });
@@ -88,16 +88,16 @@ test(procedure, async ({ game }) => {
       const 회수 = await 회수하기(game, 보관.식물);
       보관.사라짐 = 회수.사라짐;
       보관.돌려받음 = 회수.돌려받음;
-      await verify('식물에 다가가 회수하면 식물이 사라진다', 회수.사라짐, true);
+      await verify('식물이 사라진다', 회수.사라짐, true);
     });
-    await test.step('회수 전후 고기를 견준다', async () => {
-      await verify('회수한 뒤 사용한 고기 일부를 돌려받는다', 보관.돌려받음 > 0, true);
+    await test.step('회수 전과 후의 고기를 비교한다', async () => {
+      await verify('쓴 고기 일부를 돌려받는다', 보관.돌려받음 > 0, true);
     });
   });
 
   await test.case(레벨2회수, async ({ expected }) => {
     const 보관: { 식물: 식물 | null; 쓴고기: number } = { 식물: null, 쓴고기: 0 };
-    await test.step('레벨 2 식물을 준비한다', async () => {
+    await test.step('식물을 심고 고기를 먹여 레벨 2 로 키운다', async () => {
       const 만든 = await 레벨2식물만들기(game, 모서리자리[0]!);
       보관.식물 = 만든.식물;
       보관.쓴고기 = 만든.쓴고기;
@@ -106,22 +106,22 @@ test(procedure, async ({ game }) => {
     await test.step('레벨 2 식물 옆에서 F 를 누른다', async () => {
       if (보관.식물 === null) throw new Error('레벨 2 식물이 없습니다');
       const 회수 = await 회수하기(game, 보관.식물);
-      await verify('레벨 2 식물을 회수하면 쓴 고기의 70% 를 돌려받는다', 회수.돌려받음, Math.round(보관.쓴고기 * expected.환급비율));
+      await verify('쓴 고기의 70% 를 돌려받는다', 회수.돌려받음, Math.round(보관.쓴고기 * expected.환급비율));
     });
   });
 
   await test.case(다친식물회수, async ({ expected }) => {
     const 보관: { 식물: 식물 | null } = { 식물: null };
-    await test.step('체력이 준 식물을 준비한다', async () => {
+    await test.step('식물을 심고 체력이 85% 아래로 줄어들 때까지 기다린다', async () => {
       const 심음 = await 체력줄어든식물심기(game, 모서리자리[1]!, 0.85, 90);
       보관.식물 = 심음.식물;
-      await verify('체력이 준 식물이 있다', 심음.비율 < 0.9, true, { blocker: true });
+      await verify('체력이 줄어든 식물이 있다', 심음.비율 < 0.9, true, { blocker: true });
     });
-    await test.step('체력이 준 식물을 회수한다', async () => {
+    await test.step('체력이 줄어든 식물 옆에서 F 를 누른다', async () => {
       if (보관.식물 === null) throw new Error('체력이 준 식물이 없습니다');
       const 회수 = await 회수하기(game, 보관.식물);
       const 기대 = Math.ceil(expected.회수고기 * 회수.체력비 - 1e-9);
-      await verify('체력이 준 식물을 회수하면 식물 표의 회수 고기에 남은 체력 비율을 곱해 올림한 고기를 돌려받는다', 회수.돌려받음, 기대);
+      await verify('회수 고기 5 에 남은 체력 비율을 곱해 올림한 만큼 고기를 돌려받는다', 회수.돌려받음, 기대);
     });
   });
 });

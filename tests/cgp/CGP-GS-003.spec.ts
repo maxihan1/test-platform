@@ -5,15 +5,15 @@ import { 튜토리얼끝까지 } from './helpers/tutorial-full.helper.js';
 
 export const spec = defineCase({
   tcId: 'CGP-GS-003',
-  name: '튜토리얼 마지막 웨이브의 악마와 보스를 처치하면 보스 큰 유령이 나오고 「승 리」가 뜬다',
+  name: '튜토리얼 마지막 웨이브에서 보통 악마를 다 처치하면 보스 큰 유령이 나오고 보스까지 처치하면 「승 리」가 뜬다',
   platforms: ['windows'],
-  precondition: ['루미 · 튜토리얼 「악마의 습격」 단계 앞'],
+  precondition: ['루미 · 튜토리얼 「악마의 습격」 단계 앞에 있다'],
   params: null,
   expected: null,
 });
 
 test(spec, async ({ game }) => {
-  await test.cleanup('메인 메뉴로 돌아가기', async () => {
+  await test.cleanup('메인 메뉴로 돌아간다', async () => {
     await 메인메뉴로(game).catch(() => undefined);
   });
   await test.step('불꽃을 심고 Z · 폭탄으로 마지막 웨이브 악마와 보스를 처치한다', async () => {
@@ -28,8 +28,8 @@ test(spec, async ({ game }) => {
     } catch (e) {
       멈춤 = e;
     }
-    await verify('마지막 웨이브에서 보통 악마를 다 처치하면 보스 큰 유령이 나온다', /GhostBig/.test(보스이름), true);
-    await verify('마지막 웨이브 악마를 다 처치하면 「승 리」가 뜬다', 끝글, '승 리');
+    await verify('보스 큰 유령이 나온다', /GhostBig/.test(보스이름), true);
+    await verify('「승 리」가 뜬다', 끝글, '승 리');
     if (멈춤 !== undefined) throw 멈춤;
   });
 });

@@ -20,7 +20,7 @@ const 방향키 = defineCase({
 
 const 스태미나 = defineCase({
   tcId: 'CGP-FN-771',
-  name: 'Space 를 누른 채 달리면 스태미나가 준다',
+  name: 'Space 를 누른 채 달리면 스태미나가 줄어든다',
   platforms: ['windows'],
   precondition: ['스태미나가 가득 차 있다', '스태미나가 바닥났다'],
   elements: ['object:Player'],
@@ -30,7 +30,7 @@ const 스태미나 = defineCase({
 
 const 스태미나최대 = defineCase({
   tcId: 'CGP-FN-772',
-  name: '스태미나가 다 차면 10 이다',
+  name: '서서 스태미나가 다 찰 때까지 기다리면 스태미나 값이 10 이다',
   platforms: ['windows'],
   precondition: ['고양이가 서 있다', '스태미나가 다 차 있다'],
   techniques: ['경계값 분석'],
@@ -44,7 +44,7 @@ const 스태미나최대 = defineCase({
 
 const 다시누르기 = defineCase({
   tcId: 'CGP-FN-773',
-  name: '스태미나가 바닥나면 Space 를 떼었다가 다시 눌러야 달린다',
+  name: '스태미나가 바닥나면 Space 를 떼었다가 다시 눌러야 달리기가 된다',
   platforms: ['windows'],
   precondition: ['스태미나가 바닥났다'],
   params: null,
@@ -53,7 +53,7 @@ const 다시누르기 = defineCase({
 
 const 공격거리 = defineCase({
   tcId: 'CGP-FN-774',
-  name: '악마가 2 안에 있을 때 Z 를 누르면 그 악마가 맞는다',
+  name: '고양이가 Z 를 누르면 거리 2 안에 있는 악마는 Z 에 맞는다',
   platforms: ['windows'],
   precondition: ['1웨이브 악마가 다가오고 있다'],
   params: z.object({
@@ -68,7 +68,7 @@ const 공격거리 = defineCase({
 
 const 누르고있기 = defineCase({
   tcId: 'CGP-FN-775',
-  name: 'Z 를 누르고 있으면 떼기 전까지 공격 동작이 이어진다',
+  name: 'Z 를 누른 채로 두면 Z 를 떼기 전까지 공격 동작이 이어진다',
   platforms: ['windows'],
   precondition: ['첫 맵 스테이지가 열려 있다'],
   params: null,
@@ -86,7 +86,7 @@ export const procedure = defineProcedure({
 test(procedure, async ({ game }) => {
   const 판 = new 스테이지화면(game);
 
-  await test.cleanup('치울 것이 없다', async () => undefined);
+  await test.cleanup('정리할 것이 없다', async () => undefined);
 
   await test.case(방향키, async ({ expected }) => {
     await test.step('첫 맵에 식물을 심고 길 끝 옆으로 간다', async () => {
@@ -96,51 +96,51 @@ test(procedure, async ({ game }) => {
       await verify('첫 맵 스테이지가 열려 있다', await 판.열렸나(5_000), true, { blocker: true });
     });
     await test.step('↑ 를 누른다', async () => {
-      await verify('↑ 를 누르면 고양이가 위로 움직인다', await 움직인방향(game, 'UpArrow'), expected.위);
+      await verify('고양이가 위로 움직인다', await 움직인방향(game, 'UpArrow'), expected.위);
     });
     await test.step('↓ 를 누른다', async () => {
-      await verify('↓ 를 누를 때는 고양이가 아래로 움직인다', await 움직인방향(game, 'DownArrow'), expected.아래);
+      await verify('고양이가 아래로 움직인다', await 움직인방향(game, 'DownArrow'), expected.아래);
     });
     await test.step('← 를 누른다', async () => {
-      await verify('← 를 누를 때는 고양이가 왼쪽으로 움직인다', await 움직인방향(game, 'LeftArrow'), expected.왼쪽);
+      await verify('고양이가 왼쪽으로 움직인다', await 움직인방향(game, 'LeftArrow'), expected.왼쪽);
     });
     await test.step('→ 를 누른다', async () => {
-      await verify('→ 를 누를 때는 고양이가 오른쪽으로 움직인다', await 움직인방향(game, 'RightArrow'), expected.오른쪽);
+      await verify('고양이가 오른쪽으로 움직인다', await 움직인방향(game, 'RightArrow'), expected.오른쪽);
     });
   });
 
   await test.case(스태미나, async () => {
-    await test.step('스태미나가 가득 차기를 기다린다', async () => {
+    await test.step('스태미나가 가득 찰 때까지 기다린다', async () => {
       await verify('스태미나가 가득 차 있다', (await 스태미나가찰때까지(game, 9.9, 20)) >= 9.9, true, { blocker: true });
     });
     await test.step('Space 와 방향키를 같이 눌러 달린다', async () => {
       const 잰것 = await 달리며스태미나읽기(game, 'RightArrow', 1.5);
-      await verify('Space 를 누른 채 달리면 스태미나가 준다', 잰것.끝 < 잰것.처음, true);
+      await verify('스태미나가 줄어든다', 잰것.끝 < 잰것.처음, true);
     });
     await test.step('스태미나가 바닥날 때까지 달린다', async () => {
       const 바닥 = await 바닥까지달리기(game, 25);
-      await verify('스태미나가 바닥난 뒤에는 걷기 빠르기로 떨어진다', 바닥.바닥남 && 바닥.바닥뒤빠르기 <= 바닥.걷기빠르기 + 0.5, true);
+      await verify('스태미나가 바닥난 뒤 이동 속도가 걷기 속도로 떨어진다', 바닥.바닥남 && 바닥.바닥뒤빠르기 <= 바닥.걷기빠르기 + 0.5, true);
     });
-    await test.step('스태미나가 바닥난 뒤 스태미나를 다시 읽는다', async () => {
+    await test.step('스태미나가 바닥난 뒤 스태미나 값을 다시 확인한다', async () => {
       const 앞 = await 판.스태미나();
-      await verify('스태미나가 바닥난 뒤에는 스태미나가 다시 찬다', (await 스태미나가찰때까지(game, 앞 + 1, 10)) > 앞, true);
+      await verify('스태미나가 바닥난 뒤 다시 차오른다', (await 스태미나가찰때까지(game, 앞 + 1, 10)) > 앞, true);
     });
   });
 
   await test.case(스태미나최대, async ({ expected }) => {
     await test.step('스태미나가 다 찰 때까지 서서 기다린다', async () => {
       const 값 = await 스태미나가찰때까지(game, 9.95, 25);
-      await verify('스태미나가 다 차면 10 이다', Math.round(값 * 10) / 10, expected.최대);
+      await verify('스태미나 값이 10 이다', Math.round(값 * 10) / 10, expected.최대);
     });
-    await test.step('다 찬 뒤에도 더 기다려 스태미나를 읽는다', async () => {
+    await test.step('스태미나가 다 찬 뒤 조금 더 기다려 스태미나 값을 확인한다', async () => {
       const 최대 = await 가득찬뒤최대스태미나(game, 2);
-      await verify('스태미나는 다 찬 뒤에도 11 이 되지 않는다', 최대 >= expected.넘는값, false);
+      await verify('스태미나 값이 11 이 되지 않는다', 최대 >= expected.넘는값, false);
     });
   });
 
   await test.case(다시누르기, async () => {
     await test.step('Space 를 떼었다가 다시 눌러 달린다', async () => {
-      await verify('스태미나가 바닥나면 Space 를 떼었다가 다시 눌러야 달린다', await 다시눌러야달리나(game), true);
+      await verify('Space 를 떼었다가 다시 눌러야 달리기가 된다', await 다시눌러야달리나(game), true);
     });
   });
 
@@ -151,17 +151,17 @@ test(procedure, async ({ game }) => {
     await test.step('1웨이브 악마가 오기를 기다린다', async () => {
       await verify('1웨이브 악마가 다가오고 있다', Number.isNaN(await 웨이브시작때(game, 1, 30)), false, { blocker: true });
     });
-    await test.step('악마와 2 안에서 Z 를 누른다', async () => {
-      await verify('악마가 2 안에 있을 때 Z 를 누르면 그 악마가 맞는다', await Z거리로맞히기(game, params.안쪽거리, 40), expected.안);
+    await test.step('악마와 거리 2 안에서 Z 를 누른다', async () => {
+      await verify('거리 2 안에 있는 악마는 Z 에 맞는다', await Z거리로맞히기(game, params.안쪽거리, 40), expected.안);
     });
-    await test.step('악마와 2 밖에서 Z 를 누른다', async () => {
-      await verify('2 밖에 있는 악마는 Z 에 맞지 않는다', await Z거리로맞히기(game, params.바깥거리, 20), expected.밖);
+    await test.step('악마와 거리 2 밖에서 Z 를 누른다', async () => {
+      await verify('거리 2 밖에 있는 악마는 Z 에 맞지 않는다', await Z거리로맞히기(game, params.바깥거리, 20), expected.밖);
     });
   });
 
   await test.case(누르고있기, async () => {
     await test.step('Z 를 누른 채로 둔다', async () => {
-      await verify('Z 를 누르고 있으면 떼기 전까지 공격 동작이 이어진다', (await Z누르고있기(game, 2)) >= 0.9, true);
+      await verify('Z 를 떼기 전까지 공격 동작이 이어진다', (await Z누르고있기(game, 2)) >= 0.9, true);
     });
   });
 });
