@@ -12,11 +12,11 @@ const 길: Record<보류갈래, string> = {
 
 /**
  * 사유 머리로 가른다. 데이터 없음과 환경 한계는 사유가 자유 문장이라 「그 밖」 하나로 센다.
- * 서버 오류 · 끊김(환경 탓)과 자료 어긋남(사람이 둘 중 고른다)은 보류가 맞아 null
+ * 서버 오류 · 끊김(환경 탓)과 자료 어긋남 · 버그로 보임 · 데이터끼리 비교(사람이 고른다 — tpx-cases 2-requirements.md 「깨지면 무엇을 겪나」)는 보류가 맞아 null
  */
 export function 보류갈래(사유: string): 보류갈래 | null {
   const s = 사유.trim();
-  if ((s.startsWith('판정 불가') && s.includes('자료 어긋남')) || /^보류 — (서버 오류|끊김)/.test(s)) return null;
+  if (/^판정 불가\s*[—(]\s*(자료 어긋남|버그로 보임|데이터끼리 비교)/.test(s) || /^보류 — (서버 오류|끊김)/.test(s)) return null;
   if (s.startsWith('판정 불가')) return '판정 불가';
   // kit 이 판정이 틀린 케이스를 「검증 실패: <문장>」으로 던진다 — 같은 까닭 3회 빨강을 보류로 단 것이다. 에러 첫 줄을 그대로 옮기면 「Error: 」가 붙는다
   if (/^보류 — (Error: )?검증 실패/.test(s)) return '값 다름';
