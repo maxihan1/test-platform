@@ -5,15 +5,15 @@ import { 걸어가기, 보고먹이기, 심긴식물, 심기 } from './helpers/s
 
 export const spec = defineCase({
   tcId: 'CGP-GS-001',
-  name: '먹인 고기로 성장을 끝까지 시키면 불꽃이 레벨 2 로 오른다',
+  name: '불꽃에 C 로 고기를 먹여 성장을 끝까지 채우면 불꽃이 레벨 2 로 오른다',
   platforms: ['windows'],
-  precondition: ['루미 · 1P · 첫 맵 「소심한 눈사람」 · 불꽃 레벨 1 하나를 심음'],
+  precondition: ['루미 · 1P · 첫 맵 「소심한 눈사람」에 불꽃 레벨 1 하나가 심겨 있다'],
   params: null,
   expected: null,
 });
 
 test(spec, async ({ game }) => {
-  await test.cleanup('메인 메뉴로 돌아가기', async () => {
+  await test.cleanup('메인 메뉴로 돌아간다', async () => {
     await 메인메뉴로(game).catch(() => undefined);
   });
   await 판에들어가기(game, { 고양이: '루미', 식물들: ['불 꽃', '쌍둥이 꽃', '아기별꽃'] });
@@ -22,7 +22,7 @@ test(spec, async ({ game }) => {
   await 심기(game, 0);
   const 불꽃 = (await 심긴식물(game)).find((p) => p.종류 === 'RedFlower');
   if (불꽃 === undefined) throw new Error('첫 맵 (28,34.3) 에 불꽃을 심지 못했습니다');
-  await test.step('C 로 고기를 먹여 불꽃 성장을 끝까지 채운다', async () => {
+  await test.step('불꽃에 C 로 고기를 먹여 성장을 끝까지 채운다', async () => {
     let 레벨 = 불꽃.레벨;
     let 멈춤: unknown;
     try {
@@ -38,7 +38,7 @@ test(spec, async ({ game }) => {
     } catch (e) {
       멈춤 = e;
     }
-    await verify('먹인 고기로 성장을 끝까지 시키면 불꽃이 레벨 2 로 오른다', 레벨, 2);
+    await verify('불꽃에 C 로 고기를 먹여 성장을 끝까지 채우면 불꽃이 레벨 2 로 오른다', 레벨, 2);
     if (멈춤 !== undefined) throw 멈춤;
   });
 });

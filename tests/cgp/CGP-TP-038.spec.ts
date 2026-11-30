@@ -10,9 +10,9 @@ import { 튜토리얼화면 } from './pages/tutorial.page.js';
 
 const 지기 = defineCase({
   tcId: 'CGP-FN-764',
-  name: '튜토리얼에서 세계수 체력이 0 이 되면 「패 배」가 뜬다',
+  name: '튜토리얼 마지막 웨이브에서 악마를 막지 않으면 세계수 체력이 0 이 되고 「패 배」가 뜬다',
   platforms: ['windows'],
-  precondition: ['튜토리얼 마지막 웨이브에서 악마를 막지 않는다'],
+  precondition: ['튜토리얼 마지막 웨이브에 심은 식물이 없다'],
   params: null,
   expected: null,
 });
@@ -33,16 +33,16 @@ test(procedure, async ({ game }) => {
   });
 
   await test.case(지기, async () => {
-    await test.step('튜토리얼 마지막 웨이브를 막지 않는 것을 준비한다', async () => {
+    await test.step('튜토리얼 마지막 웨이브를 식물 없이 시작한다', async () => {
       await 새튜토리얼에들어가기(game);
       await 마지막웨이브시작까지(game);
-      await verify('튜토리얼 마지막 웨이브에서 악마를 막지 않는다', (await 화면.심긴식물들()).length, 0, { blocker: true });
+      await verify('튜토리얼 마지막 웨이브에 심은 식물이 없다', (await 화면.심긴식물들()).length, 0, { blocker: true });
     });
-    await test.step('튜토리얼 세계수 체력이 0 이 될 때까지 둔다', async () => {
+    await test.step('튜토리얼 세계수 체력이 0 이 될 때까지 기다린다', async () => {
       const 결과 = await 세계수가쓰러질때까지지켜보기(화면, 180_000);
-      const 체력 = await verify('튜토리얼 세계수 체력이 0 이 된다', 결과.최소체력, 0);
-      const 패배 = await verify('튜토리얼 끝에 「패 배」 글이 뜬다', 결과.패배글, '패 배');
-      await verify('튜토리얼에서 세계수 체력이 0 이 되면 「패 배」가 뜬다', 체력 && 패배, true);
+      const 체력 = await verify('세계수 체력이 0 이 된다', 결과.최소체력, 0);
+      const 패배 = await verify('「패 배」 글이 뜬다', 결과.패배글, '패 배');
+      await verify('세계수 체력이 0 이 되고 「패 배」가 뜬다', 체력 && 패배, true);
     });
   });
 });
