@@ -1,5 +1,5 @@
 // 게임 배우기의 판단 — 배울 것 고르기(빈 종류 · 궁금한 것 · 빌드 · 게임 글 · 요구 번호) · 사람이 볼 줄 · 시험감 · 예측 채점 · 답 적기 · 배운 줄 적기
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -161,6 +161,19 @@ describe('시험', () => {
     expect(시험감고르기(지도([]))).toEqual([]);
   });
 
+  it('자료 폴더를 주면 요구로 갈 확인 줄에서만 고른다 — 대봄이 판 기록과 안 맞거나 값 파일끼리 비교하는 줄은 빠진다 (AIM-F6-01)', () => {
+    const 폴더 = mkdtempSync(join(tmpdir(), 'exam-'));
+    try {
+      mkdirSync(join(폴더, 'game-play'));
+      for (const [n, c, v] of [[1, 'a', '1'], [2, 'b', '2']] as const) writeFileSync(join(폴더, 'game-play', `2026113000000000${n}-${c}.json`), JSON.stringify({ 끝글: [{ 주소: 'C', 경로: '/C', 글: c }, { 주소: 'V', 경로: '/V', 글: v }] }));
+      const 대봄 = { 대봄: { 값: { 주소: 'V' }, 조건: { 주소: 'C' }, 기대: [{ 조건값: 'a', 값: 1 }, { 조건값: 'b', 값: 2 }] } };
+      const m = 지도([확인('RULE', 1, { data: 대봄 }), 확인('RULE', 2, { data: { 대봄: { 값: { 주소: 'V' }, 기대: [{ 값: 9 }] } } }), 확인('CALC', 1, { data: { 대봄: { 값파일: 'Plant' } } })]);
+      expect(시험감고르기(m, 폴더, '59').map((x) => x.열쇠)).toEqual(['rule:1']);
+    } finally {
+      rmSync(폴더, { recursive: true, force: true });
+    }
+  });
+
   it('맞나 — 값 · 범위 · 목록', () => {
     expect([맞나({ 값: 5 }, 5), 맞나({ 값: 5 }, 6), 맞나({ 최소: 1, 최대: 3 }, 3), 맞나({ 최소: 1, 최대: 3 }, '2'), 맞나({ 목록: ['가', '나'] }, '나'), 맞나({ 목록: ['가'] }, '다')]).toEqual([true, false, true, false, true, false]);
   });
@@ -215,7 +228,7 @@ describe('시험', () => {
 
 describe('배운 줄 적기', () => {
   const 배움 = { text: 'ㄱ', belief: 'GUESS' };
-  const 규칙 = (key: string, learned: object | null = 배움) => ({ kind: 'RULE', key, name: '가', learned });
+  const 규칙 = (key: string, learned: object | null = { ...배움, text: `${key} 배움` }) => ({ kind: 'RULE', key, name: '가', learned });
 
   it('같은 열쇠는 새것이 이기고, 이 세션에서 적었다 지운 줄은 빠진다 — 서버에 있는 줄은 지움으로 남는다', () => {
     const m = 지도([['RULE', 'rule:서버', '서버', 배움]]);
@@ -236,6 +249,25 @@ describe('배운 줄 적기', () => {
     const r = 합치기(m, [], [{ ...규칙('item:검'), kind: 'DATA', reqIds: ['R-12'] }, { ...규칙('rule:가'), reqIds: ['R-2'] }, { ...규칙('rule:새'), reqIds: ['R-3'] }]);
     if (typeof r === 'string') throw new Error(r);
     expect(r.elements.map((e) => (e as { reqIds?: string[] }).reqIds)).toEqual([undefined, ['R-1', 'R-2'], ['R-3']]);
+  });
+
+  it('같은 종류에 글이 같은 줄은 안 받는다 — 지울 줄 · 다른 종류 · 계획 같은 요구가 못 되는 종류는 된다 (AIM-F6-01)', () => {
+    const m = 지도([['RULE', 'rule:서버', '서버', { text: '심으면  고기 5', belief: 'SEEN' }]]);
+    expect(합치기(m, [], 규칙('rule:새', { text: '심으면 고기 5', belief: 'SEEN' }))).toContain('rule:서버 와 글이 같다');
+    expect(typeof 합치기(m, [], [규칙('rule:새', { text: '심으면 고기 5', belief: 'SEEN' }), 규칙('rule:서버', null)])).toBe('object');
+    expect(typeof 합치기(m, [], { ...규칙('calc:새', { text: '심으면 고기 5', belief: 'SEEN' }), kind: 'CALC' })).toBe('object');
+  });
+
+  it('버그 후보(ODD)는 AI 가 뒤집지 못한다 — 이미 뒤집혀 저장된 옛 줄은 다시 올려도 받는다', () => {
+    const 이상 = (belief: string) => ({ kind: 'ODD', key: 'odd:세계수', name: '세계수', learned: { text: '세계수 체력이 0 아래', belief } });
+    expect(합치기(지도([]), [], 이상('OVERTURNED'))).toContain('버그 후보(ODD)는 AI 가 뒤집지 못한다');
+    expect(typeof 합치기(지도([]), [], 이상('SEEN'))).toBe('object');
+    expect(typeof 합치기(지도([['ODD', 'odd:세계수', '세계수', { text: '세계수 체력이 0 아래', belief: 'OVERTURNED' }]]), [], 이상('OVERTURNED'))).toBe('object');
+    // 올라간 버그 후보를 지우거나 다른 종류로 바꾸는 것도 뒤집은 것과 같다 — 같은 글을 다른 ODD 열쇠로 옮기는 것만 된다
+    const 올라간 = 지도([['ODD', 'odd:세계수', '세계수', { text: '세계수 체력이 0 아래', belief: 'SEEN' }]]);
+    expect(합치기(올라간, [], { ...이상('SEEN'), learned: null })).toContain('지우거나 다른 종류로 바꾸지 못한다');
+    expect(합치기(올라간, [], { ...이상('SEEN'), kind: 'RULE', key: 'odd:세계수' })).toContain('지우거나 다른 종류로 바꾸지 못한다');
+    expect(typeof 합치기(올라간, [], [{ ...이상('SEEN'), learned: null }, { ...이상('SEEN'), key: 'odd:세계수-체력' }])).toBe('object');
   });
 
   it('게임이 만든 종류는 지도나 같은 세션에 정의가 있어야 받는다', () => {

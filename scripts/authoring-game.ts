@@ -18,8 +18,8 @@ export const 게임자리 = {
   탐색: 'game-explore.json', 새맵행: 'game-route.json', 탐색지남: 'game-explore.done',
   // 게임 배우기 — 아직 안 올린 배운 줄(PUT game-elements 본문) · 게임 안 글(한 줄에 한 문장) · 쓴 시간과 끝낸 표시(에이전트가 쓴다) · 정리하라는 알림 · 시험감 · 시험 답 (도메인/게임 §3.10 「게임 배우기」)
   배운글: 'game-learned.json', 게임글: 'game-guide.txt', 학습: 'game-learn.json', 학습알림: 'game-learn.wrap', 시험감: 'game-exam.json', 시험답: 'game-exam-answer.json',
-  // 조작 도우미를 부를 때마다의 기록 (authoring-game-play)
-  조작기록: 'game-play',
+  // 조작 도우미를 부를 때마다의 기록 (authoring-game-play) · 올린 계획(TRIAL) 줄 — 서버 지도에 안 올리고 작업 폴더에 둔다(게임 파일 이어 받기가 넘긴다 · AIM-F6-01)
+  조작기록: 'game-play', 계획폴더: 'game-trials', 계획글: 'game-trials/trials.json',
   // 멈춰 가며 하기 — 함수가 끝나 게임을 멈춘 표시(다음에 부를 때 풀 배율) (authoring-game-freeze)
   멈춤: 'game-freeze.json',
   // 학습 세션(시험 아님)이 도는 동안만 있는 표시 — 조작 도우미가 앞 판의 새로 나온 것을 지도에 적기 전에는 다음 판을 안 돌린다 (authoring-learn · -game-play-spawns)

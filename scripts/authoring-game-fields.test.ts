@@ -11,7 +11,8 @@ import { 빌드인스턴스, 속성빠짐, 안펼친데이터, 필드빠짐 } fr
 import { 펼쳐읽기 } from './authoring-game-props.js';
 import { 지금원소거절 } from './authoring-game-values.js';
 import { 지도읽기 } from './authoring-game-find.js';
-import { type 판기록, 대봄검사, 대봄판수 } from './authoring-learn-check.js';
+import { type 판기록 } from './authoring-learn-check.js';
+import { 대봄검사, 대봄판수 } from './authoring-learn-confirm.js';
 import { 끝조건남은것, 남은목록글 } from './authoring-learn-left.js';
 
 let 자료 = '';
@@ -153,13 +154,13 @@ describe('속성빠짐', () => {
 describe('대봄 { 값파일 } — 줄 data 칸을 값 파일과 통째로', () => {
   it('같은 이름 칸을 다 대 보고 맞으면 본 횟수 둘이다 — 다르거나 겹친 칸이 없거나 값 파일이 없으면 걸린다', () => {
     const 대봄 = { 값파일: 'Hero' };
-    expect(대봄검사({ 'Stats.Speed': 5, 'Stats.Range': 2.5, 메모: 'x', 대봄 }, [영웅])).toEqual([]);
-    expect(대봄판수({ 'Stats.Speed': 5, 대봄 }, [영웅])).toBe(2);
-    expect(대봄검사({ 'Stats.Speed': 6, 대봄 }, [영웅])).toEqual(['값 파일 Hero 의 Stats.Speed 가 5 인데 6 로 적었다']);
-    expect(대봄검사({ 속도: 5, 대봄 }, [영웅])[0]).toContain('같은 이름으로 적는다');
-    expect(대봄검사({ 'Stats.Speed': 5, 대봄 }, [])[0]).toContain('값 파일 Hero 가 없다');
-    expect(대봄판수({ 'Stats.Speed': 6, 대봄 }, [영웅])).toBeNull();
-    expect(대봄검사({ 'Stats.Speed': 5, 대봄: { 값파일: 'Hero', 칸: 'Stats.Range' } }, [영웅])[0]).toContain('data.대봄 은');
+    expect(대봄검사({ 'Stats.Speed': 5, 'Stats.Range': 2.5, 메모: 'x', 대봄 }, [영웅], { 종류: 'DATA' })).toEqual([]);
+    expect(대봄판수({ 'Stats.Speed': 5, 대봄 }, [영웅], { 종류: 'DATA' })).toBe(2);
+    expect(대봄검사({ 'Stats.Speed': 6, 대봄 }, [영웅], { 종류: 'DATA' })).toEqual(['값 파일 Hero 의 Stats.Speed 가 5 인데 6 로 적었다']);
+    expect(대봄검사({ 속도: 5, 대봄 }, [영웅], { 종류: 'DATA' })[0]).toContain('같은 이름으로 적는다');
+    expect(대봄검사({ 'Stats.Speed': 5, 대봄 }, [], { 종류: 'DATA' })[0]).toContain('값 파일 Hero 가 없다');
+    expect(대봄판수({ 'Stats.Speed': 6, 대봄 }, [영웅], { 종류: 'DATA' })).toBeNull();
+    expect(대봄검사({ 'Stats.Speed': 5, 대봄: { 값파일: 'Hero', 칸: 'Stats.Range' } }, [영웅], { 종류: 'DATA' })[0]).toContain('data.대봄 은');
   });
 });
 

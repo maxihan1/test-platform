@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type 세션거리, type 학습손, 못뜬것은끊김, 학습번호들, 학습하기 } from './authoring-learn.js';
+import { 지금지도 } from './authoring-game-find.js';
 import { 배움올리기, 학습끝줄 } from './authoring-learn-io.js';
 import { 정리할줄 } from './authoring-learn-left.js';
 import { 맵종류, 넘김판 } from './authoring-learn-play.js';
@@ -17,7 +18,9 @@ import { 컨텍스트크기 } from './authoring-usage.js';
 const 분 = 60_000;
 const 통로 = { 주소기지: 'http://admin:3000', 토큰: 't', 번호: 7 };
 const 결과 = (x: Partial<돌린결과> = {}): 돌린결과 => ({ 코드: 0, 낸것: '낸것', 오류: '', 시간초과: false, 멈춤으로죽음: false, ...x });
-const 규칙 = (key: string, x: object = {}) => ({ kind: 'RULE', key, name: '가', learned: { text: 'ㄱ', belief: 'CONFIRMED', seen: 2, build: '59', data: 1, ...x } });
+// 확인 줄은 판 기록으로 대 본다 — 조건이 다른 판 둘(beforeEach 가 game-play 에 둔다)
+const 대봄 = { 대봄: { 값: { 주소: 'V' }, 조건: { 주소: 'C' }, 기대: [{ 조건값: 'a', 값: 1 }, { 조건값: 'b', 값: 2 }] } };
+const 규칙 = (key: string, x: object = {}) => ({ kind: 'RULE', key, name: '가', learned: { text: `${key} 배움`, belief: 'CONFIRMED', seen: 2, build: '59', data: 대봄, ...x } });
 const 지도글 = (줄들: { kind: string; key: string; name: string; learned: object }[]) =>
   ['# 게임 지도', '', ...[...new Set(줄들.map((x) => x.kind))].flatMap((k) => [`## ${k} (${k}) — ${줄들.filter((x) => x.kind === k).length}개`, ...줄들.filter((x) => x.kind === k).map((x) => `- ${x.key} · ${x.name} · 배움 ${JSON.stringify(x.learned)}`)])].join('\n');
 const 다배움 = 배울종류.map((k) => ({ ...규칙(`${k.toLowerCase()}:하나`), kind: k }));
@@ -39,6 +42,8 @@ beforeEach(() => {
   시계 = Date.UTC(2026, 10, 25, 3);
   거절 = null;
   쓰기('game-map.txt', 지도글([]));
+  mkdirSync(join(자료, 'game-play'));
+  for (const [x, v] of [['a', '1'], ['b', '2']] as const) 쓰기(`game-play/2026112500000000${x === 'a' ? 1 : 2}-${x}.json`, { 끝글: [{ 주소: 'C', 경로: '/C', 글: x }, { 주소: 'V', 경로: '/V', 글: v }] });
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     if (url.endsWith('/game-map')) return new Response(JSON.stringify({ text: 지도글(서버지도) }), { status: 200 });
@@ -207,7 +212,8 @@ describe('학습하기 — 세션을 잇는다', () => {
     rmSync(join(자료, 'game-learn.json'));
     const 곳 = { kind: 'STAGE', key: 'stage:첫 맵', name: '첫 맵', learned: { text: 'ㄱ', belief: 'SEEN', data: { 상태: '가봄', 장면: 'Map1', 맵: Object.fromEntries(맵종류.map((k) => [k, { 없음: '메뉴만 있다' }])), 안옮김: '진행 기록' } } };
     const 나아감 = { kind: 'GOAL', key: 'goal:나아감', name: '깬 맵 수', learned: { text: 'ㄱ', belief: 'SEEN', data: { 주소: 'ClearCount', 안옮김: '진행 기록' } } };
-    const 다 = 손([() => 적기(곳, 나아감), () => undefined]);
+    const 꼭 = ['GOAL', 'MOVE', 'FLOW', 'BOUND'].map((k) => ({ kind: k, key: `${k.toLowerCase()}:없음`, name: '없음', learned: { text: `${k} 없음`, belief: 'SEEN', data: { 까닭: '메뉴만 있다' } } }));
+    const 다 = 손([() => 적기(곳, 나아감, ...꼭), () => undefined]);
     await 학습하기(다.o);
     expect(vi.mocked(다.o.한번).mock.calls.map((c) => c[3] === true)).toEqual([false, false]);
     expect(다.거리들.map((x) => x.시험 === true)).toEqual([false, true]);
@@ -504,7 +510,7 @@ describe('학습하기 — 시험', () => {
   });
 
   it('첫 판은 시험 세션이 남긴 조작 기록이어야 간 것이다 — 앞 세션의 기록 · 폴더 이름은 안 친다. 까닭의 비밀번호는 자르기 전에 본다', async () => {
-    mkdirSync(join(자료, 'game-play'));
+    mkdirSync(join(자료, 'game-play'), { recursive: true });
     쓰기('game-play/옛것.json', '{}');
     utimesSync(join(자료, 'game-play', '옛것.json'), 1, 1);
     const 시험 = (판: object): 세션 => () => (쓰기('game-play/새것.json', '{}'), 쓰기('game-exam-answer.json', { 예측: [], 결과: [], 판 }));
@@ -537,7 +543,7 @@ describe('학습하기 — 덜 봄 · 추측 정리', () => {
   it('요구가 될 수 있는 덜 봄 · 추측 줄과 본 횟수가 모자란 확인 줄을 고른다 — 안 옮기기로 한 줄 · 치트 · 사람이 바로잡은 줄 · 요구가 될 수 없는 종류 · 횟수를 채운 확인 · 뒤집힘은 뺀다', () => {
     쓰기('game-map.txt', 지도글([
       덜('rule:덜'), { ...규칙('calc:셈', { belief: 'GUESS' }), kind: 'CALC' }, 안옮김('rule:안옮김'), 덜('rule:치트', { marks: ['CHEAT'] }), 덜('rule:사람', { marks: ['HUMAN'] }),
-      { ...덜('ask:물음'), kind: 'ASK' }, 규칙('rule:확인'), 규칙('rule:뒤집힘', { belief: 'OVERTURNED' }), 규칙('rule:한번', { seen: 1 }),
+      { ...덜('ask:물음'), kind: 'ASK' }, 규칙('rule:확인'), 규칙('rule:뒤집힘', { belief: 'OVERTURNED' }), 규칙('rule:한번', { seen: 1, data: { 대봄: { 값: { 주소: '없는자리' }, 기대: [{ 값: 1 }] } } }),
     ]));
     expect(정리할줄(자료)).toEqual(['rule:덜', 'rule:한번', 'calc:셈']);
   });
@@ -547,9 +553,9 @@ describe('학습하기 — 덜 봄 · 추측 정리', () => {
     expect(정리할줄(자료)).toEqual(['rule:기록없음', 'rule:빌드']);
   });
 
-  it('fun QA 영역 줄은 정리할 줄에서 빠진다 — 값 파일 칸을 대봄으로 단 줄은 영역이 funqa 여도 남는다', () => {
+  it('fun QA 영역 줄은 정리할 줄에서 빠진다 — 값 파일 칸만 대봄으로 단 줄은 데이터끼리 비교라 영역과 상관없이 안 든다', () => {
     쓰기('game-map.txt', 지도글([덜('rule:덜'), 덜('rule:재기', { data: { 영역: 'funqa' } }), 덜('rule:고정', { data: { 영역: 'funqa', 대봄: { 값파일: 'PlantTypeData' } } })]));
-    expect(정리할줄(자료)).toEqual(['rule:덜', 'rule:고정']);
+    expect(정리할줄(자료)).toEqual(['rule:덜']);
   });
 
   it('게임 배우기는 정리할 줄이 남으면 끝나지 않는다 — 계획으로 해 본 판이 없어도 정리가 줄면 헛이음으로 안 센다', async () => {
@@ -608,6 +614,26 @@ describe('배움올리기', () => {
     expect(r.열쇠).toEqual(['rule:1']);
     expect(r.못올림[0]).toContain('지도를 다시 못 받았다');
     expect(existsSync(join(자료, 'game-learned.json'))).toBe(true);
+  });
+
+  it('계획(TRIAL) 줄은 서버에 안 올리고 작업 폴더의 계획 글에 합친다 — 지금 지도에는 보이고 learned: null 은 지운다 (AIM-F6-01)', async () => {
+    const 계획 = (key: string, learned: object | null = { text: `${key} 계획`, belief: 'GUESS', data: { 곳: 'stage:첫 맵' } }) => ({ kind: 'TRIAL', key, name: key, learned });
+    적기(규칙('rule:1'), 계획('trial:가'), 계획('trial:나'));
+    expect((await 배움올리기(통로, 자료, [])).열쇠).toEqual(['rule:1', 'trial:가', 'trial:나']);
+    expect(올린것.flat().map((e) => e.key)).toEqual(['rule:1']);
+    expect(existsSync(join(자료, 'game-learned.json'))).toBe(false);
+    expect(지금지도(자료)!.줄들.filter((x) => x.kind === 'TRIAL').map((x) => x.key)).toEqual(['trial:가', 'trial:나']);
+    적기(계획('trial:가', null));
+    await 배움올리기(통로, 자료, []);
+    expect(올린것).toHaveLength(1);
+    expect((JSON.parse(readFileSync(join(자료, 'game-trials', 'trials.json'), 'utf8')) as { elements: { key: string }[] }).elements.map((e) => e.key)).toEqual(['trial:나']);
+    // 이 변경 전에 서버에 올라간 계획 줄을 지우는 것은 서버로 보낸다 — 안 보내면 서버 줄이 되살아난다
+    서버지도 = [계획('trial:옛') as never];
+    쓰기('game-map.txt', 지도글(서버지도));
+    적기(계획('trial:옛', null));
+    await 배움올리기(통로, 자료, []);
+    expect(올린것.at(-1)).toEqual([계획('trial:옛', null)]);
+    expect(서버지도).toEqual([]);
   });
 
   it('비밀번호가 든 줄은 안 올린다', async () => {
@@ -674,6 +700,8 @@ describe('학습프롬프트', () => {
   it('학습 — 지침 · 빌드 · 배울 것 · 계획으로 해 보기를 주고 놓지 말라고 한다. 시각 · 남은 분은 안 준다. 케이스 작성 스킬은 부르지 않는다', () => {
     const 글 = 학습프롬프트(재료, { 배울것, 남은분: 30, 빌드: '59', 놓음: true, 못올림: [], 부분: false, 차례: 1 });
     expect(글).toContain('references/game-learn.md');
+    expect(글).not.toContain('game-learn-play.md');
+    expect(학습프롬프트(재료, { 배울것, 남은분: 30, 빌드: '59', 놓음: true, 못올림: [], 부분: false, 차례: 1, 단계: '게임플레이' })).toContain('references/game-learn.md` 와 `.claude/skills/tpx-author/references/game-learn-play.md`');
     expect(글).not.toMatch(/\d+분이다|까지 · 한국 시간/);
     expect(글).toContain('--plan <계획 줄 열쇠>');
     expect(글).toContain('끝은 에이전트가 정한다');

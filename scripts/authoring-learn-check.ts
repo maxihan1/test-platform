@@ -6,6 +6,9 @@ import { join } from 'node:path';
 import { 게임자리 } from './authoring-game.js';
 import type { 시간표 } from './authoring-game-play-time.js';
 
+/** 값이 늘 같지 않은 꼴 — 한 번 빗나갔다고 내리지 않고, 같은 조건을 되풀이한 판이 표본이다 */
+export const 랜덤꼴: ReadonlySet<string> = new Set(['RANGE', 'RATE', 'LIST', 'DEPENDS']);
+
 /** 해 보는 동안 2초마다 읽는 값 — 칸이 있으면 오브젝트 값(`get`), 없으면 그 자리의 화면 글자(`text`). 화면은 같은 값을 보여 주는 글자 자리 */
 export interface 볼값 { 이름: string; 주소: string; 칸?: string; 화면?: string }
 export type 비교 = '>=' | '<=' | '==' | '>' | '<';
@@ -174,10 +177,6 @@ export function 값파일기록들(자료: string): 판기록[] {
 /** 대봄이 대 보는 기록 — 판 기록과 값 파일 */
 export const 대볼기록들 = (자료: string): 판기록[] => [...판기록들(자료), ...값파일기록들(자료)];
 
-/** 정해진 값을 기계가 한 번 정확히 읽은 값 파일은 두 번 본 것으로 센다 — 고정 문턱(2)은 채우고 랜덤 문턱(10)은 못 채운다. 「두 번 본다」는 동작을 볼 때의 규칙이다(2026-11-29 사용자) */
-const 값파일무게 = 2;
-const 무게 = (들: readonly 판기록[]): number => 들.reduce((n, r) => n + (r.값파일 === undefined ? 1 : 값파일무게), 0);
-
 /** 「확인」 줄이 가리키는 값 자리 — 오브젝트 값(주소 · 칸)은 2초 기록에서, 화면 글자(주소)는 끝 화면 글에서, 돌려준 값은 함수가 돌려준 값에서, 값 파일(종류 · 칸)은 펼쳐 남긴 값 파일에서 */
 export type 값자리 = { 주소: string; 칸?: string } | { 돌려준: string } | { 값파일: string; 칸: string };
 
@@ -195,93 +194,7 @@ export function 값찾기(기록: 판기록, 자리: 값자리): unknown {
   return undefined;
 }
 
-const 자리읽기 = (v: unknown): 값자리 | null => (글인가(객체(v).값파일) && 글인가(객체(v).칸) ? { 값파일: 객체(v).값파일 as string, 칸: 객체(v).칸 as string } : 글인가(객체(v).돌려준) ? { 돌려준: 객체(v).돌려준 as string } : 자리꼴(v) ? { 주소: v.주소, ...(v.칸 === undefined ? {} : { 칸: v.칸 }) } : null);
-const 자리글 = (z: 값자리): string => ('값파일' in z ? `값 파일 ${z.값파일} ${z.칸}` : '돌려준' in z ? `돌려준 ${z.돌려준}` : `${z.주소}${z.칸 === undefined ? '' : ` ${z.칸}`}`);
-type 기대값 = string | number | { 아님: string | number };
-const 기대값인가 = (v: unknown): v is 기대값 => typeof v === 'string' || 수인가(v) || (객체(v).아님 !== undefined && (typeof 객체(v).아님 === 'string' || 수인가(객체(v).아님)));
 export const 같나 = (본: unknown, 적은: string | number): boolean => (typeof 적은 === 'number' ? 수로(본) === 적은 : 태그뺌(String(본)).trim() === 태그뺌(적은).trim());
-const 맞나 = (본: unknown, 적은: 기대값): boolean => (typeof 적은 === 'object' ? !같나(본, 적은.아님) : 같나(본, 적은));
-const 값글 = (v: 기대값): string => (typeof v === 'object' ? `${JSON.stringify(v.아님)} 아님` : JSON.stringify(v));
-
-const 대봄꼴 = 'data.대봄 은 { 값: <자리>, 조건?: <자리>, 기대: [{ 조건값?, 값 }] } 이나 { 셈: { 항: [<자리>…], 합: <자리> } } 이나 { 값파일: "<종류>" }(줄 data 의 칸을 값 파일 칸과 통째로) 이다(자리는 { 주소, 칸? } · { 돌려준: "<점 경로 · 배열은 식물들.0.이름>" } · { 값파일: "<종류>", 칸: "<컴포넌트.칸>" }, 값에 { 아님: x } 도 된다)';
-
-/** 대봄 { 값파일: <종류> } — 대상 표 줄은 칸이 열댓 개라 칸마다 대봄을 달 수 없다. 줄 data 에 값 파일과 같은 이름으로 적은 칸을 다 대 본다 */
-const 통째인가 = (대: Record<string, unknown>): boolean => 글인가(대.값파일) && 대.칸 === undefined && 대.값 === undefined && 대.셈 === undefined;
-const 같은값 = (본: unknown, 적은: unknown): boolean => (typeof 적은 === 'number' || typeof 적은 === 'string' ? 같나(본, 적은) : JSON.stringify(본) === JSON.stringify(적은));
-function 통째검사(data: Record<string, unknown>, 종류: string, 기록들: readonly 판기록[]): string[] {
-  const 칸 = 기록들.find((r) => r.값파일?.종류 === 종류)?.값파일?.칸;
-  if (칸 === undefined) return [`값 파일 ${종류} 가 없다 — 그 오브젝트를 펼쳐(authoring-game-props) 남긴 뒤 적는다`];
-  const 겹친 = Object.keys(data).filter((k) => k !== '대봄' && Object.hasOwn(칸, k));
-  if (겹친.length === 0) return [`data 에 값 파일 ${종류} 의 칸을 같은 이름으로 적는다(예: ${Object.keys(칸).slice(0, 3).join(' · ')})`];
-  return 겹친.filter((k) => !같은값(칸[k], data[k])).map((k) => `값 파일 ${종류} 의 ${k} 가 ${JSON.stringify(칸[k])} 인데 ${JSON.stringify(data[k])} 로 적었다`);
-}
-
-/**
- * 「확인」 줄 검사 — 줄이 고른 판이 아니라 자료 폴더의 판 기록 전부에서 값을 직접 읽는다. 걸리는 까닭들(빈 목록이면 통과).
- * 조건을 적으면 조건값마다 기록이 있어야 하고 값이 갈려야 한다 · 조건이 없으면 「늘 이 값」 · 셈은 항마다 0 아닌 판이 있어야 한다
- */
-export function 대봄검사(data: unknown, 기록들: readonly 판기록[]): string[] {
-  const 대 = 객체(객체(data).대봄);
-  if (Object.keys(대).length === 0) return [`확인은 판 기록으로 대 볼 수 있어야 한다 — ${대봄꼴}`];
-  if (통째인가(대)) return 통째검사(객체(data), 대.값파일 as string, 기록들);
-  if (대.셈 !== undefined) {
-    const 셈 = 객체(대.셈);
-    const 항 = Array.isArray(셈.항) ? 셈.항.map(자리읽기) : [];
-    const 합 = 자리읽기(셈.합);
-    if (항.length < 2 || 항.some((x) => x === null) || 합 === null) return [대봄꼴];
-    const 판들 = 기록들.flatMap((r) => {
-      const 수들 = 항.map((z) => 수로(값찾기(r, z!)));
-      const 합수 = 수로(값찾기(r, 합));
-      return 수들.every((n) => n !== null) && 합수 !== null ? [{ 이름: r.이름, 수들: 수들 as number[], 합수 }] : [];
-    });
-    if (판들.length === 0) return [`셈의 항 · 합이 다 든 판 기록이 없다(${자리글(합)})`];
-    return [
-      ...판들.filter((p) => p.수들.reduce((a, b) => a + b, 0) !== p.합수).map((p) => `${p.이름} 에서 항의 합 ${p.수들.join('+')} 이 ${p.합수} 와 다르다`),
-      ...항.flatMap((z, i) => (판들.some((p) => p.수들[i] !== 0) ? [] : [`항 ${자리글(z!)} 이 0 아닌 판이 없다 — 더해진 적이 없는 항이다`])),
-    ];
-  }
-  const 값 = 자리읽기(대.값);
-  const 조건 = 대.조건 === undefined ? null : 자리읽기(대.조건);
-  const 기대들 = Array.isArray(대.기대) ? 대.기대.map(객체) : [];
-  if (값 === null || (대.조건 !== undefined && 조건 === null) || 기대들.length === 0 || 기대들.some((g) => !기대값인가(g.값) || (조건 !== null && !(typeof g.조건값 === 'string' || 수인가(g.조건값))))) return [대봄꼴];
-  if (조건 === null) {
-    if (기대들.length !== 1) return ['조건이 없으면 기대는 하나다(늘 이 값)'];
-    const 든 = 기록들.filter((r) => 값찾기(r, 값) !== undefined);
-    if (무게(든) < 2) return [`${자리글(값)} 값이 든 판 기록이 ${든.length}개다 — 판 기록 둘이나 값 파일 하나가 있어야 「늘」이라 한다`];
-    return 든.filter((r) => !맞나(값찾기(r, 값), 기대들[0]!.값 as 기대값)).map((r) => `${r.이름} 에서 ${자리글(값)} 이 ${JSON.stringify(값찾기(r, 값))} 이다(적은 것 ${값글(기대들[0]!.값 as 기대값)})`);
-  }
-  if (기대들.length < 2) return ['조건을 적으면 조건값을 둘 이상 적는다 — 다른 조건에서 값이 달라야 그 조건이 까닭이다'];
-  const 걸림: string[] = [];
-  for (const g of 기대들) {
-    const 든 = 기록들.filter((r) => 값찾기(r, 값) !== undefined && 값찾기(r, 조건) !== undefined && 같나(값찾기(r, 조건), g.조건값 as string | number));
-    if (든.length === 0) 걸림.push(`${자리글(조건)} 이 ${JSON.stringify(g.조건값)} 인 판 기록이 없다 — 그 조건으로 해 보기 전에는 덜 봄이다`);
-    for (const r of 든) if (!맞나(값찾기(r, 값), g.값 as 기대값)) 걸림.push(`${r.이름} 에서 ${자리글(조건)} ${JSON.stringify(g.조건값)} 인데 ${자리글(값)} 이 ${JSON.stringify(값찾기(r, 값))} 이다(적은 것 ${값글(g.값 as 기대값)})`);
-  }
-  const 값들 = 기대들.map((g) => JSON.stringify(g.값));
-  if (기대들.every((g) => typeof g.값 !== 'object') && new Set(값들).size === 1) 걸림.push('조건이 달라도 적은 값이 같다 — 그 조건은 까닭이 아니다');
-  return 걸림;
-}
-
-/**
- * 대봄이 판 기록 전부에서 맞으면 대 본 판 수(값이 든 판 · 조건이면 적은 조건값의 판 · 셈이면 항과 합이 다 수인 판), 안 맞거나 대봄이 없으면 null.
- * 본 횟수(seen)를 AI 가 손으로 세지 않아도 PRD 문턱을 이 수로 채운다(authoring-learn-prd 가르기 · 2026-11-29 사용자)
- */
-export function 대봄판수(data: unknown, 모든기록: readonly 판기록[]): number | null {
-  // 치트를 켜고 한 판은 PRD 근거가 아니다(가르기 「치트로 봄」)
-  const 기록들 = 모든기록.filter((r) => r.치트 !== true);
-  if (대봄검사(data, 기록들).length > 0) return null;
-  // 검사를 지났으니 자리 꼴은 맞다
-  const 대 = 객체(객체(data).대봄);
-  if (통째인가(대)) return 값파일무게;
-  if (대.셈 !== undefined) {
-    const 자리들 = [...(객체(대.셈).항 as unknown[]), 객체(대.셈).합].map((z) => 자리읽기(z)!);
-    return 무게(기록들.filter((r) => 자리들.every((z) => 수로(값찾기(r, z)) !== null)));
-  }
-  const 값 = 자리읽기(대.값)!;
-  const 조건 = 대.조건 === undefined ? null : 자리읽기(대.조건)!;
-  const 조건값들 = (대.기대 as unknown[]).map((g) => 객체(g).조건값 as string | number);
-  return 무게(기록들.filter((r) => 값찾기(r, 값) !== undefined && (조건 === null || (값찾기(r, 조건) !== undefined && 조건값들.some((c) => 같나(값찾기(r, 조건), c))))));
-}
 
 /** 회고 줄 열쇠의 판 기록 이름 — 쪽지 같은 다른 PLAY 줄이면 null */
 export const 회고기록이름 = (열쇠: string): string | null => (열쇠.startsWith(회고머리) && 기록이름꼴.test(열쇠.slice(회고머리.length)) ? 열쇠.slice(회고머리.length) : null);

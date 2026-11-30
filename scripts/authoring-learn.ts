@@ -278,7 +278,7 @@ async function 배우고(o: 학습손): Promise<학습결과> {
       상태.시험 = '시험을 못 봄(지도를 못 읽음)';
       return { 열쇠: [] };
     }
-    const 감들 = 시험감고르기(지도);
+    const 감들 = 시험감고르기(지도, o.자료, 빌드);
     새로쓰기(join(o.자료, 게임자리.시험감), JSON.stringify(감들, null, 1));
     rmSync(join(o.자료, 게임자리.시험답), { force: true });
     const 시험시작 = Date.now();

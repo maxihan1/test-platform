@@ -9,8 +9,9 @@ import { type 배운것, 기획서종류 } from '../apps/admin/src/prd/gameKinds
 import { 요소검사 } from '../apps/admin/src/prd/gameMap.js';
 import { 환경비밀번호들 } from './authoring-accounts.js';
 import { 게임자리, 요소상한, 지도상한 } from './authoring-game.js';
-import { 근거들, 얹기, 적은줄들, 정리알림, 지금지도, 지도읽기 } from './authoring-game-find.js';
-import { type 판기록, 계획읽기, 나아감자리, 나아감열쇠, 대봄검사, 값파일기록들, 판기록들, 회고기록이름 } from './authoring-learn-check.js';
+import { 계획얹기, 근거들, 안옮길종류, 얹기, 적은줄들, 정리알림, 지금지도, 지도읽기 } from './authoring-game-find.js';
+import { type 판기록, 계획읽기, 나아감자리, 나아감열쇠, 값파일기록들, 판기록들, 회고기록이름 } from './authoring-learn-check.js';
+import { 곳가르기, 대봄검사, 줄볼법 } from './authoring-learn-confirm.js';
 import { 결과읽기, 곳셈, 맵검사, 넘김판 } from './authoring-learn-play.js';
 import { 놀이시작뒤 } from './authoring-learn-io.js';
 import { 회고채우기 } from './authoring-learn-retro.js';
@@ -23,6 +24,7 @@ import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
 const 만든종류 = (지금: 지도): Map<string, string[]> =>
   new Map(지금.줄들.filter((x) => x.kind === 'KIND' && x.learned !== null).map((x) => [x.key.slice('kind:'.length), 지금.줄들.filter((y) => y.kind === x.key.slice('kind:'.length)).map((y) => y.key)]));
 
+const 한칸 = (글: unknown): string => (typeof 글 === 'string' ? 글.replace(/\s+/g, ' ').trim() : '');
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
 /**
@@ -43,12 +45,25 @@ function 기록대보기(서버지도: 지도, 앞: readonly { key: string }[], 
   };
   // 이번에 적는 줄까지 얹은 지도 — 못깸 · 시뮬불가가 깸 · 판 수를 셀 때 쓴다
   const 합 = [...지금.줄들.filter((y) => !이번.has(y.key)), ...줄들.map((y) => ({ kind: y.kind as string, key: y.key as string, learned: y.learned as 배운것 | null }))];
+  const 곳 = 곳가르기(합);
   for (const x of 줄들) {
     const l = x.learned as 배운것 | null;
-    if (l === null || typeof l !== 'object') continue;
     const 열쇠 = x.key as string;
+    // 올라간 버그 후보를 지우거나 다른 종류로 바꾸면 뒤집은 것과 같다 — 같은 글을 다른 ODD 열쇠로 옮기는 것만 된다
+    const 서버줄 = 서버지도.줄들.find((y) => y.key === 열쇠);
+    if (서버줄?.kind === 'ODD' && 서버줄.learned !== null && 서버줄.learned.belief !== 'OVERTURNED') {
+      const 옮김 = 줄들.some((y) => y.key !== 열쇠 && y.kind === 'ODD' && 한칸((y.learned as 배운것 | null)?.text) === 한칸(서버줄.learned!.text));
+      if ((l === null && !옮김) || x.kind !== 'ODD') return `${열쇠} — 버그 후보(ODD)는 AI 가 지우거나 다른 종류로 바꾸지 못한다. 사람이 결정 목록에서 고른다`;
+    }
+    if (l === null || typeof l !== 'object') continue;
+    // 버그 후보는 사람만 뒤집는다 — 이 약속 전에 뒤집혀 저장된 줄은 그대로 받는다(작성.md §3.6 「지도 확인 기준」 5)
+    const 앞줄 = 지금.줄들.find((y) => y.key === 열쇠);
+    if (x.kind === 'ODD' && l.belief === 'OVERTURNED' && !(앞줄?.kind === 'ODD' && 앞줄.learned?.belief === 'OVERTURNED')) return `${열쇠} — 버그 후보(ODD)는 AI 가 뒤집지 못한다. 덜 봄 · 확인으로 두면 사람이 결정 목록에서 고른다`;
+    // 같은 것을 두 열쇠로 적으면 지도가 불고 한쪽만 고쳐져 모순이 된다(2026-11-30 CGP 회수 환급 다섯 줄)
+    const 같은글 = 안옮길종류.has(x.kind as string) || 한칸(l.text) === '' ? undefined : 합.find((y) => y.key !== 열쇠 && y.kind === x.kind && y.learned !== null && 한칸(y.learned.text) === 한칸(l.text));
+    if (같은글 !== undefined) return `${열쇠} — ${같은글.key} 와 글이 같다. 그 열쇠로 고쳐 적는다(옮기려면 이 열쇠로 적고 ${같은글.key} 는 learned: null)`;
     if (l.belief === 'CONFIRMED' && x.kind !== 'KIND') {
-      const 걸림 = 대봄검사(l.data, [...기록들, ...값파일기록]);
+      const 걸림 = 대봄검사(l.data, [...기록들, ...값파일기록], 줄볼법({ kind: x.kind as string, learned: l }, 곳));
       if (걸림.length > 0) return `${열쇠} — 확인으로 못 받는다: ${걸림.slice(0, 5).join(' / ')}${걸림.length > 5 ? ` 외 ${걸림.length - 5}` : ''}. 덜 봄(SEEN)으로 적거나 모자란 조건으로 더 해 본다`;
     }
     if (x.kind === 'TRIAL' && 객체(l.data).볼값 !== undefined) {
@@ -129,7 +144,7 @@ export function 실행(인자: string[], 입력: string, env: NodeJS.ProcessEnv 
     return 1;
   }
   const 기록들 = 판기록들(자료);
-  const r = 합치기(지도읽기(지도글), 적은줄들(안전히읽기(자료, 게임자리.배운글, 요소상한)), 새, 기록들, 놀이시작뒤(자료, 기록들), (열쇠, data, 줄들) => 시뮬불가재현(열쇠, data, 줄들, 자료, 기록들), 값파일기록들(자료));
+  const r = 합치기(계획얹기(자료, 지도읽기(지도글)), 적은줄들(안전히읽기(자료, 게임자리.배운글, 요소상한)), 새, 기록들, 놀이시작뒤(자료, 기록들), (열쇠, data, 줄들) => 시뮬불가재현(열쇠, data, 줄들, 자료, 기록들), 값파일기록들(자료));
   if (typeof r === 'string') {
     console.error(`[배운 줄] 안 받음 — 아무것도 안 적었다: ${r}`);
     return 1;

@@ -85,9 +85,15 @@ describe('게임 지도 찾기', () => {
     expect(점검(지도)[0]).toContain('빌드 다름은 안 봄');
   });
 
+  it('점검은 같은 종류에 글이 같은 줄을 중복으로 짚는다 — 빈칸만 다른 것도 같고, 다른 종류 · 계획 같은 요구가 못 되는 종류는 안 짚는다 (AIM-F6-01)', () => {
+    const 글 = (key: string, text: string) => `- ${key} · ${key}${배움({ text, belief: 'SEEN' })}`;
+    const 지도 = 지도읽기(['# 게임 지도', '', '## 규칙 (RULE) — 2개', 글('rule:가', '회수하면 고기 절반'), 글('rule:나', '회수하면  고기 절반'), '## 계산 (CALC) — 1개', 글('calc:가', '회수하면 고기 절반'), '## 시험 (TRIAL) — 2개', 글('trial:가', '같은 계획'), 글('trial:나', '같은 계획')].join('\n'));
+    expect(점검(지도).filter((x) => x.startsWith('중복'))).toEqual(['중복: rule:나 — rule:가 와 글이 같다. 한 열쇠로 합치고 다른 쪽은 learned: null']);
+  });
+
   it('점검은 대봄이 판 기록 전부에서 맞은 판 수도 본 횟수로 친다 — PRD 가르기와 같다', () => {
     const 한번 = 지도읽기(['# 게임 지도', '', '## 규칙 (RULE) — 1개', `- rule:시작 · 시작${배움({ text: '고기 20', belief: 'CONFIRMED', seen: 1, build: '59', data: { 대봄: { 값: { 주소: 'MeatText' }, 기대: [{ 값: 20 }] } } })}`].join('\n'));
-    const 판 = (n: number) => ({ 이름: `2026112900${n}000000-판`, 끝글: [{ 주소: 'MeatText', 경로: '/C/MeatText', 글: '20' }] });
+    const 판 = (n: number) => ({ 이름: `2026112900${n}000000-판`, 끝글: [{ 주소: 'MeatText', 경로: '/C/MeatText', 글: '20' }], 값기록: { 계획: `trial:${n}`, 볼값: [], 간격ms: 2000, 때: [], 어긋남: null, 화면다름: [] } });
     expect(점검(한번, '59').join('\n')).toContain('확인인데 한 번 봄');
     expect(점검(한번, '59', [판(10), 판(11)]).join('\n')).not.toContain('근거 없음');
   });

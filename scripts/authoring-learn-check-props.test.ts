@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { 지도읽기 } from './authoring-game-find.js';
-import { type 판기록, 대봄검사, 대봄판수, 대볼기록들, 값파일기록들, 판기록들 } from './authoring-learn-check.js';
+import { type 판기록, 대볼기록들, 값파일기록들, 판기록들 } from './authoring-learn-check.js';
+import { 대봄검사, 대봄판수 } from './authoring-learn-confirm.js';
 import { 합치기 } from './authoring-learn-note.js';
 
 let 자료 = '';
@@ -43,8 +44,8 @@ describe('지도 검증 — CLI 로 펼쳐 남긴 값 파일', () => {
     });
     expect(값파일기록들(자료)).toEqual([{ 이름: '값파일 B1_Ghost_Wave3.json', 값파일: { 종류: 'B1_Ghost_Wave3', 칸: { 'AI.TypeData': 'B1_GhostData_Wave3 (Game.Config.MonsterTypeData)', 'AI.TypeData.MaxHP': 120 } } }]);
     const 들 = 대볼기록들(자료);
-    expect(대봄판수({ 대봄: { 값: { 값파일: 'B1_Ghost_Wave3', 칸: 'AI.TypeData.MaxHP' }, 기대: [{ 값: 120 }] } }, 들)).toBe(2);
-    expect(대봄판수({ 대봄: { 값: { 값파일: 'B1_Ghost_Wave3', 칸: 'HP.Value' }, 기대: [{ 값: 0 }] } }, 들)).toBeNull();
+    expect(대봄판수({ 대봄: { 값: { 값파일: 'B1_Ghost_Wave3', 칸: 'AI.TypeData.MaxHP' }, 기대: [{ 값: 120 }] } }, 들, { 종류: 'DATA' })).toBe(2);
+    expect(대봄판수({ 대봄: { 값: { 값파일: 'B1_Ghost_Wave3', 칸: 'HP.Value' }, 기대: [{ 값: 0 }] } }, 들, { 종류: 'DATA' })).toBeNull();
     값파일쓰기('Spawner', { 종류: 'Spawner', 진행만: true, call: ['/M|M.SkipWave'], 칸: { 'M.CurWave': 4 } });
     expect(값파일기록들(자료).map((r) => r.이름)).toEqual(['값파일 B1_Ghost_Wave3.json']);
   });
@@ -52,12 +53,12 @@ describe('지도 검증 — CLI 로 펼쳐 남긴 값 파일', () => {
   it('정해진 수치는 값 파일 한 번으로 「늘」을 채우고 본 횟수 둘로 센다 — 값이 다르면 걸리고, 치트 기록 · 파일에 없는 칸 이름은 안 센다', () => {
     값파일쓰기('RedFlower_Level1', { 종류: 'RedFlower_Level1', 칸: { 'TypeData.Damage': 30 } });
     const 들 = 대볼기록들(자료);
-    expect(대봄검사(불꽃(30), 들)).toEqual([]);
-    expect(대봄판수(불꽃(30), 들)).toBe(2);
-    expect(대봄검사(불꽃(40), 들)).toEqual(['값파일 RedFlower_Level1.json 에서 값 파일 RedFlower_Level1 TypeData.Damage 이 30 이다(적은 것 40)']);
-    expect(대봄검사({ 대봄: { 값: { 값파일: 'Sniper_Level1', 칸: 'TypeData.Damage' }, 기대: [{ 값: 10 }] } }, 들)[0]).toContain('0개다');
-    expect(대봄판수(불꽃(30), [{ ...들[0]!, 치트: true }])).toBeNull();
-    expect(대봄검사({ 대봄: { 값: { 값파일: 'RedFlower_Level1', 칸: 'constructor' }, 기대: [{ 값: 'x' }] } }, 들)[0]).toContain('0개다');
+    expect(대봄검사(불꽃(30), 들, { 종류: 'DATA' })).toEqual([]);
+    expect(대봄판수(불꽃(30), 들, { 종류: 'DATA' })).toBe(2);
+    expect(대봄검사(불꽃(40), 들, { 종류: 'DATA' })).toEqual(['값파일 RedFlower_Level1.json 에서 값 파일 RedFlower_Level1 TypeData.Damage 이 30 이다(적은 것 40)']);
+    expect(대봄검사({ 대봄: { 값: { 값파일: 'Sniper_Level1', 칸: 'TypeData.Damage' }, 기대: [{ 값: 10 }] } }, 들, { 종류: 'DATA' })[0]).toContain('0개다');
+    expect(대봄판수(불꽃(30), [{ ...들[0]!, 치트: true }], { 종류: 'DATA' })).toBeNull();
+    expect(대봄검사({ 대봄: { 값: { 값파일: 'RedFlower_Level1', 칸: 'constructor' }, 기대: [{ 값: 'x' }] } }, 들, { 종류: 'DATA' })[0]).toContain('0개다');
   });
 
   it('적는 명령은 값 파일로 대 본 확인 줄을 받는다 — 값 파일이 없으면 안 받는다', () => {

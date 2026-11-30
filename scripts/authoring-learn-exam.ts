@@ -6,14 +6,15 @@ import { pathToFileURL } from 'node:url';
 
 import { 게임자리, 요소상한 } from './authoring-game.js';
 import { 정리알림 } from './authoring-game-find.js';
+import { 대볼기록들, 랜덤꼴 } from './authoring-learn-check.js';
 import { type 지도, 목록글, 자름 } from './authoring-learn-map.js';
+import { 가른줄들 } from './authoring-learn-prd.js';
 import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
 
 /** 값을 맞혀 볼 종류 — 앞에 있을수록 승패에 가깝다 */
 const 시험종류 = ['GOAL', 'RULE', 'CALC', 'MATCH', 'BEHAVIOR', 'STAGE', 'TIME', 'GROWTH', 'BOUND', 'MOVE', 'FLOW', 'STATE', 'INPUT', 'SAVE', 'MULTI'];
 const 시험감수 = 8;
-/** 값이 늘 같지 않은 꼴 — 한 번 빗나갔다고 내리지 않는다 */
-export const 랜덤꼴: ReadonlySet<string> = new Set(['RANGE', 'RATE', 'LIST', 'DEPENDS']);
+export { 랜덤꼴 };
 const 랜덤틀림최소 = 3;
 
 export interface 시험감 {
@@ -26,9 +27,13 @@ export interface 시험감 {
   잰것: unknown;
 }
 
-/** 확인된 줄에서 종류를 돌아가며 고른다 — 한 종류(계산)만 시험하지 않게. 치트로 본 것은 뺀다 */
-export function 시험감고르기(지금: 지도): 시험감[] {
-  const 종류별 = 시험종류.map((k) => 지금.줄들.filter((x) => x.kind === k && x.learned?.belief === 'CONFIRMED' && x.learned.marks?.includes('CHEAT') !== true));
+/**
+ * 확인된 줄에서 종류를 돌아가며 고른다 — 한 종류(계산)만 시험하지 않게. 치트로 본 것은 뺀다.
+ * 자료 폴더를 주면 PRD 로 가 케이스 기대값이 될 확인 줄에서만 고른다 — 지도에만 남는 줄을 시험하느라 기대값이 될 줄을 못 따졌다(2026-11-30 확인 91줄 중 시험 8줄 · AIM-F6-01)
+ */
+export function 시험감고르기(지금: 지도, 자료?: string, 빌드?: string): 시험감[] {
+  const 요구줄 = 자료 === undefined ? undefined : new Set(가른줄들(지금, 빌드, undefined, 대볼기록들(자료)).filter((x) => x.가름.갈래 === '확인').map((x) => x.줄.key));
+  const 종류별 = 시험종류.map((k) => 지금.줄들.filter((x) => x.kind === k && x.learned?.belief === 'CONFIRMED' && x.learned.marks?.includes('CHEAT') !== true && (요구줄 === undefined || 요구줄.has(x.key))));
   const 차례 = Array.from({ length: Math.max(0, ...종류별.map((들) => 들.length)) }, (_, i) => 종류별.flatMap((들) => (들[i] === undefined ? [] : [들[i]]))).flat();
   return 차례.slice(0, 시험감수).map((x) => ({ 열쇠: x.key, 종류: x.kind, 이름: x.name, 문장: x.learned!.text, 랜덤: 랜덤꼴.has(x.learned!.shape ?? ''), 잰것: x.learned!.data ?? null }));
 }
