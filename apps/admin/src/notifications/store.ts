@@ -3,7 +3,7 @@
 
 import { 다섯단계인가, 작성예상 } from '../authoring/eta.js';
 import { 사슬식, 오류첫줄 } from '../authoring/history.js';
-import { 작성제목 } from '../authoring/notify.js';
+import { 작성제목, type 펀QA알림셈, 펀QA알림셈읽기 } from '../authoring/notify.js';
 import { 실행남은시간 } from '../execution/eta.js';
 import { RUN_COLUMNS, toRun, type RawRun } from '../execution/runRow.js';
 import { 케이스실행인가, 종류조건 } from '../execution/runKind.js';
@@ -79,6 +79,8 @@ export type NoticeRecent =
       prUrl: string | null;
       error: string | null;
       prdNeedsCheck: number;
+      /** fun QA DONE 줄만 — 클리어한 스테이지 · 스테이지 · 플레이 횟수 합 (공통/3-공유계약 §7.1). 그 밖은 null */
+      funQa: 펀QA알림셈 | null;
     });
 
 export interface 보이는서비스 {
@@ -132,6 +134,9 @@ interface 작성행 {
   service_id: string;
   latest_kind: string;
   params: unknown;
+  fun_qa: boolean;
+  /** fun QA DONE 행의 result — 그 밖은 null 이라 리포트 JSON 을 줄마다 읽지 않는다 */
+  funqa_result: unknown;
   status: 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED' | 'STOPPED' | 'DRAFT';
   stage: string | null;
   started_at: Date | null;
@@ -160,7 +165,8 @@ async function 작성들(서비스들: 보이는서비스[]): Promise<작성행[
      최신 AS (
        SELECT DISTINCT ON (사슬.root_id) 사슬.root_id,
               (SELECT r.kind FROM authoring_request r WHERE r.id = 사슬.root_id) AS root_kind,
-              a.kind AS latest_kind, a.params,
+              a.kind AS latest_kind, a.params, a.fun_qa,
+              CASE WHEN a.fun_qa AND a.status = 'DONE' THEN a.result END AS funqa_result,
               a.service_id, a.status, a.stage, a.started_at, a.finished_at, a.progress, a.pr_url, a.error, a.discarded_at
          FROM 사슬 JOIN authoring_request a ON a.id = 사슬.id
         ORDER BY 사슬.root_id, a.id DESC
@@ -199,15 +205,17 @@ export async function 알림(
   const 도는작성 = 작성줄.filter((줄) => 줄.status === 'PENDING' || 줄.status === 'RUNNING');
   const 끝난작성 = 작성줄.filter((줄) => 줄.status === 'DONE' || 줄.status === 'FAILED' || 줄.status === 'STOPPED');
 
-  // 실행마다 · 서비스마다 한 번씩만, 서로 기다리지 않고 한꺼번에 읽는다
-  const 예상할서비스 = [...new Set(도는작성.filter(다섯단계).map((줄) => Number(줄.service_id)))];
-  const 확인할서비스 = [...new Set(끝난작성.filter((줄) => 줄.status === 'DONE').map((줄) => Number(줄.service_id)))];
+  // 실행마다 · 서비스마다 한 번씩만, 서로 기다리지 않고 한꺼번에 읽는다. 예상은 fun QA 와 기능 작성을 따로 센다 (도메인/작성 §7 「남은 시간」)
+  const 예상열쇠 = (줄: 작성행) => `${줄.service_id}:${String(줄.fun_qa)}`;
+  const 예상할것 = [...new Map(도는작성.filter(다섯단계).map((줄) => [예상열쇠(줄), 줄])).values()];
+  // fun QA 는 PRD 를 안 만들어 확인 필요를 싣지 않는다
+  const 확인할서비스 = [...new Set(끝난작성.filter((줄) => 줄.status === 'DONE' && !줄.fun_qa).map((줄) => Number(줄.service_id)))];
   const [남은, 예상목록, 확인목록] = await Promise.all([
     Promise.all(도는실행.map((줄) => 실행남은시간(Number(줄.run_id)))),
-    Promise.all(예상할서비스.map((id) => 작성예상(id))),
+    Promise.all(예상할것.map((줄) => 작성예상(Number(줄.service_id), 줄.fun_qa))),
     Promise.all(확인할서비스.map((id) => 지금판(id))),
   ]);
-  const 예상 = new Map(예상할서비스.map((id, i) => [id, 예상목록[i]!]));
+  const 예상 = new Map(예상할것.map((줄, i) => [예상열쇠(줄), 예상목록[i]!]));
   // 지금 PRD 의 확인 필요 수 — 끝난 작성이 있는 서비스만
   const 확인수 = new Map(확인할서비스.map((id, i) => [id, 확인목록[i]! === null ? 0 : 확인필요(확인목록[i]!.items).count]));
 
@@ -245,12 +253,12 @@ export async function 알림(
         ...서비스칸(서비스맵, 서비스),
         kind: 'authoring',
         requestId: Number(줄.root_id),
-        title: 작성제목(줄.root_kind),
+        title: 작성제목(줄.root_kind, 줄.fun_qa),
         status: 줄.status as 'PENDING' | 'RUNNING',
         stage: 줄.stage,
         startedAt: 줄.started_at?.toISOString() ?? null,
         fiveSteps: 다섯,
-        expected: 다섯 ? (예상.get(서비스) ?? null) : null,
+        expected: 다섯 ? (예상.get(예상열쇠(줄)) ?? null) : null,
       };
     }),
   ];
@@ -278,13 +286,14 @@ export async function 알림(
         ...서비스칸(서비스맵, 서비스),
         kind: 'authoring',
         requestId: Number(줄.root_id),
-        title: 작성제목(줄.root_kind),
+        title: 작성제목(줄.root_kind, 줄.fun_qa),
         status: 줄.status as 'DONE' | 'FAILED' | 'STOPPED',
         finishedAt: 줄.finished_at!.toISOString(),
         caseFiles: typeof 줄.progress?.caseFiles === 'number' ? 줄.progress.caseFiles : null,
         prUrl: 줄.pr_url,
         error: 줄.error === null ? null : 오류첫줄(줄.error),
-        prdNeedsCheck: 확인수.get(서비스) ?? 0,
+        prdNeedsCheck: 줄.fun_qa ? 0 : (확인수.get(서비스) ?? 0),
+        funQa: 줄.funqa_result === null ? null : 펀QA알림셈읽기(줄.funqa_result, 서비스칸(서비스맵, 서비스).prefix),
       };
     }),
   ]

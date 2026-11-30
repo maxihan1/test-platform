@@ -68,7 +68,7 @@ describe.skipIf(연결 === undefined)('작성 예상 시간', () => {
 
   it('끝난 작성이 한 건도 없으면 null 이다', async () => {
     await 치우기();
-    expect(await 작성예상(서비스)).toBeNull();
+    expect(await 작성예상(서비스, false)).toBeNull();
   });
 
   it('최근 5건의 중간값이고 실패 · 고치기 · 남의 서비스는 세지 않는다', async () => {
@@ -79,7 +79,7 @@ describe.skipIf(연결 === undefined)('작성 예상 시간', () => {
     await 행({ kind: 'EDIT', 걸린분: 500, 끝난분전: 2 });
     await 행({ 서비스: 남의서비스, 걸린분: 500, 끝난분전: 3 });
 
-    expect(await 작성예상(서비스)).toEqual({ ms: 4 * 60_000, samples: 5 });
+    expect(await 작성예상(서비스, false)).toEqual({ ms: 4 * 60_000, samples: 5 });
   });
 
   it('이어서 작성한 것(resume_from)과 고치기 다시 적용(params.edits) · 프로시저 안 케이스 삭제(procDelete)는 표본에서 뺀다', async () => {
@@ -91,7 +91,20 @@ describe.skipIf(연결 === undefined)('작성 예상 시간', () => {
     await 행({ params: { procDelete: { cases: ['XWE-FN-001'] } }, 걸린분: 500, 끝난분전: 35 });
     await 행({ kind: 'RERUN', sourceId: 원본, 걸린분: 12, 끝난분전: 30 });
 
-    expect(await 작성예상(서비스)).toEqual({ ms: 10 * 60_000, samples: 2 });
+    expect(await 작성예상(서비스, false)).toEqual({ ms: 10 * 60_000, samples: 2 });
+  });
+
+  it('fun QA 와 기능 작성은 서로의 표본에 섞이지 않는다', async () => {
+    await 치우기();
+    await 행({ 걸린분: 10, 끝난분전: 90 });
+    await 행({ 걸린분: 20, 끝난분전: 80 });
+    const 펀 = await 행({ params: { funQa: true }, 걸린분: 360, 끝난분전: 70 });
+    const 다시펀 = await 행({ kind: 'RERUN', sourceId: 펀, params: { funQa: true }, 걸린분: 400, 끝난분전: 60 });
+
+    expect(await 작성예상(서비스, false)).toEqual({ ms: 15 * 60_000, samples: 2 });
+    expect(await 작성예상(서비스, true)).toEqual({ ms: 380 * 60_000, samples: 2 });
+    const 상세 = (await app.inject({ method: 'GET', url: `/api/authoring/requests/${다시펀}?service=${접두사}` })).json();
+    expect(상세.expected).toEqual({ ms: 380 * 60_000, samples: 2 });
   });
 
   it('상세의 expected 는 그 행이 머지 · 고치기 · 고치기 다시 적용이면 null 이다', async () => {

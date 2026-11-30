@@ -3,15 +3,32 @@
 import { 걸린시간, 슬랙으로 } from '../execution/notify.js';
 import { 확인필요 } from '../prd/rules.js';
 import { 지금판 } from '../prd/store.js';
+import { 펀QA셈 } from '../reporting/qaReportWords.js';
+import { 저장된리포트 } from './funQa.js';
 import { 오류첫줄 } from './history.js';
 import { db } from './store.js';
 
 // 목록 줄 제목은 상태 문구라 화면 언어를 따라가는 클라이언트 몫이다. 서버(알림 통로 · Slack)는 어떤 요청인지만 말한다
-export const 작성제목 = (뿌리종류: string): string => (뿌리종류 === 'EDIT' ? '케이스 수정' : '테스트 작성');
+export const 작성제목 = (뿌리종류: string, 펀QA = false): string => (펀QA ? 'fun QA' : 뿌리종류 === 'EDIT' ? '케이스 수정' : '테스트 작성');
+
+export interface 펀QA알림셈 {
+  cleared: number;
+  stages: number;
+  plays: number;
+}
+
+/** 끝난 fun QA 의 클리어 · 스테이지 · 플레이 횟수 — 리포트 첫 장과 같은 셈이다. 저장된 리포트가 모양 검사를 못 넘으면 null */
+export function 펀QA알림셈읽기(result: unknown, 접두사: string): 펀QA알림셈 | null {
+  const 리포트 = 저장된리포트(result, 접두사);
+  if (리포트 === null) return null;
+  const { cleared, stages, plays } = 펀QA셈(리포트.stages, 리포트.items.length);
+  return { cleared, stages, plays };
+}
 
 export interface 알릴것 {
   status: 'DONE' | 'FAILED' | 'STOPPED';
   서비스이름: string;
+  접두사: string;
   /** 화면에 보이는 번호(뿌리) */
   뿌리: number;
   제목: string;
@@ -21,6 +38,10 @@ export interface 알릴것 {
   ms: number | null;
   error: string | null;
   prUrl: string | null;
+  /** fun QA 작성인가 — 완료 줄 · 고리가 다르다 */
+  펀QA: boolean;
+  /** fun QA DONE 의 셈. 그 밖이거나 리포트를 못 읽으면 null */
+  펀QA셈: 펀QA알림셈 | null;
 }
 
 const 머리 = { DONE: '[완료]', FAILED: '[실패]', STOPPED: '[중단]' } as const;
@@ -29,7 +50,14 @@ export function 본문(a: 알릴것, publicUrl: string): string {
   const 줄 = [`${머리[a.status]} ${a.서비스이름} · 작성 요청 #${a.뿌리} · ${a.제목}`];
 
   // 칸이 없는 조각은 뺀다 — 없는 값을 0 이나 미상으로 적으면 틀린 말이 된다
-  if (a.status === 'DONE') {
+  // fun QA 는 케이스 · PRD 를 안 만든다 — 파일 수 · 확인 필요 대신 클리어 · 플레이를 싣는다 (도메인/작성 §7 「끝났을 때 알린다」)
+  if (a.status === 'DONE' && a.펀QA) {
+    const 조각 = [
+      ...(a.펀QA셈 === null ? [] : [`클리어 ${a.펀QA셈.cleared}/${a.펀QA셈.stages}`, `플레이 ${a.펀QA셈.plays}회`]),
+      ...(a.ms === null ? [] : [`소요 시간 ${걸린시간(a.ms)}`]),
+    ];
+    if (조각.length > 0) 줄.push(조각.join(' · '));
+  } else if (a.status === 'DONE') {
     const 조각 = [
       a.caseFiles === null ? null : `케이스 파일 ${a.caseFiles}개`,
       a.확인필요 === null ? null : `PRD 확인 필요 ${a.확인필요}건`,
@@ -41,12 +69,15 @@ export function 본문(a: 알릴것, publicUrl: string): string {
   if (a.prUrl !== null) 줄.push(`PR ${a.prUrl}`);
 
   // 주소를 모르면 링크 줄을 뺀다 — 틀린 주소를 보내는 것보다 없는 편이 낫다
-  if (publicUrl !== '') 줄.push('', `결과 보기 ${publicUrl.replace(/\/$/, '')}/#/authoring/${a.뿌리}`);
+  // 끝난 fun QA 는 리포트를 보러 간다. 실패 · 중단은 오류를 보러 작성 상세로 간다
+  const 고리 = a.status === 'DONE' && a.펀QA ? `#/funqa?service=${encodeURIComponent(a.접두사)}` : `#/authoring/${a.뿌리}`;
+  if (publicUrl !== '') 줄.push('', `결과 보기 ${publicUrl.replace(/\/$/, '')}/${고리}`);
   return 줄.join('\n');
 }
 
 interface 끝난행 {
   name: string;
+  prefix: string;
   service_id: string;
   slack_webhook: string | null;
   status: 알릴것['status'];
@@ -55,6 +86,8 @@ interface 끝난행 {
   error: string | null;
   ms: string | null;
   root_kind: string;
+  fun_qa: boolean;
+  funqa_result: unknown;
 }
 
 /**
@@ -64,7 +97,8 @@ interface 끝난행 {
 export async function 작성끝알림(id: number, 뿌리번호: number): Promise<boolean> {
   const pool = await db();
   const r = await pool.query<끝난행>(
-    `SELECT s.name, a.service_id, s.slack_webhook, a.status, a.progress, a.pr_url, a.error,
+    `SELECT s.name, s.prefix, a.service_id, s.slack_webhook, a.status, a.progress, a.pr_url, a.error, a.fun_qa,
+            CASE WHEN a.fun_qa AND a.status = 'DONE' THEN a.result END AS funqa_result,
             EXTRACT(EPOCH FROM (a.finished_at - a.started_at)) * 1000 AS ms,
             (SELECT kind FROM authoring_request WHERE id = $2) AS root_kind
        FROM authoring_request a JOIN service s ON s.id = a.service_id
@@ -74,18 +108,21 @@ export async function 작성끝알림(id: number, 뿌리번호: number): Promise
   const 행 = r.rows[0];
   if (행 === undefined || 행.slack_webhook === null || 행.slack_webhook === '') return false;
 
-  const 판 = 행.status === 'DONE' ? await 지금판(Number(행.service_id)) : null;
+  const 판 = 행.status === 'DONE' && !행.fun_qa ? await 지금판(Number(행.service_id)) : null;
   const 글 = 본문(
     {
       status: 행.status,
       서비스이름: 행.name,
+      접두사: 행.prefix,
       뿌리: 뿌리번호,
-      제목: 작성제목(행.root_kind),
+      제목: 작성제목(행.root_kind, 행.fun_qa),
       caseFiles: typeof 행.progress?.caseFiles === 'number' ? 행.progress.caseFiles : null,
       확인필요: 판 === null ? null : 확인필요(판.items).count,
       ms: 행.ms === null ? null : Number(행.ms),
       error: 행.error === null ? null : 오류첫줄(행.error),
       prUrl: 행.pr_url,
+      펀QA: 행.fun_qa,
+      펀QA셈: 행.funqa_result === null ? null : 펀QA알림셈읽기(행.funqa_result, 행.prefix),
     },
     process.env.PLATFORM_PUBLIC_URL ?? '',
   );

@@ -14,6 +14,7 @@ const 웹훅 = 'https://hooks.example.com/xwf';
 const 기본: 알릴것 = {
   status: 'DONE',
   서비스이름: '데모마켓',
+  접두사: 'DM',
   뿌리: 12,
   제목: '테스트 작성',
   caseFiles: 7,
@@ -21,6 +22,18 @@ const 기본: 알릴것 = {
   ms: 125_000,
   error: null,
   prUrl: 'https://github.com/acme/demo/pull/9',
+  펀QA: false,
+  펀QA셈: null,
+};
+
+const 펀QA리포트 = {
+  summary: '첫 맵은 못 깼어요',
+  stages: [
+    { key: 's1', name: '첫 맵', plays: 12, cleared: 0 },
+    { key: 's2', name: '둘째 맵', plays: 3, cleared: 1 },
+    { key: 's3', name: '셋째 맵', plays: 0, cleared: 0 },
+  ],
+  items: [{ id: 'XWF-FQ-001', stage: 's1', name: '버틴 시간', value: '37초', plays: 2, ai: '보스에서 졌어요', where: '세계수 체력', unit: '초', span: '6웨이브 → 0', agg: '판마다' }],
 };
 
 describe('작성 완료 알림 본문', () => {
@@ -45,6 +58,16 @@ describe('작성 완료 알림 본문', () => {
     );
   });
 
+  it('fun QA 완료는 클리어 · 플레이 · 시간을 싣고 fun QA 화면으로 잇는다', () => {
+    const 펀 = { ...기본, 제목: 'fun QA', caseFiles: null, 확인필요: null, prUrl: null, 펀QA: true, 펀QA셈: { cleared: 0, stages: 11, plays: 52 } };
+    expect(본문(펀, 'https://qa.example.com')).toBe(
+      ['[완료] 데모마켓 · 작성 요청 #12 · fun QA', '클리어 0/11 · 플레이 52회 · 소요 시간 2분 05초', '', '결과 보기 https://qa.example.com/#/funqa?service=DM'].join('\n'),
+    );
+    expect(본문({ ...펀, status: 'FAILED', error: '게임이 안 떠요' }, 'https://qa.example.com')).toBe(
+      ['[실패] 데모마켓 · 작성 요청 #12 · fun QA', '게임이 안 떠요', '', '결과 보기 https://qa.example.com/#/authoring/12'].join('\n'),
+    );
+  });
+
   it('실패는 파일 수 줄 대신 오류 첫 줄을 싣고 중단은 머리만 바뀐다', () => {
     expect(본문({ ...기본, status: 'FAILED', error: '러너가 응답하지 않았습니다', prUrl: null }, '')).toBe(
       ['[실패] 데모마켓 · 작성 요청 #12 · 테스트 작성', '러너가 응답하지 않았습니다'].join('\n'),
@@ -66,13 +89,14 @@ describe.skipIf(연결 === undefined)('끝내기 통로의 Slack 알림', () => 
     return pool.query(sql, 값);
   };
 
-  const 넣기 = async (칸: { 멈춤요청?: boolean } = {}): Promise<number> => {
+  const 넣기 = async (칸: { 멈춤요청?: boolean; 펀QA?: boolean } = {}): Promise<number> => {
     const r = await q(
-      `INSERT INTO authoring_request (service_id, kind, requested_by, requested_by_name, status, claimed_by, started_at, progress, stop_requested_at, stop_requested_by)
+      `INSERT INTO authoring_request (service_id, kind, requested_by, requested_by_name, status, claimed_by, started_at, progress, stop_requested_at, stop_requested_by, params)
        VALUES ($1, 'AUTHOR', 'xwf1', '요청자', 'RUNNING', $2, now() - interval '2 minutes', '{"caseFiles":3}',
-               CASE WHEN $3::boolean THEN now() ELSE NULL END, CASE WHEN $3::boolean THEN 'xwf1' ELSE NULL END)
+               CASE WHEN $3::boolean THEN now() ELSE NULL END, CASE WHEN $3::boolean THEN 'xwf1' ELSE NULL END,
+               CASE WHEN $4::boolean THEN '{"funQa":true}'::jsonb ELSE '{}'::jsonb END)
        RETURNING id`,
-      [서비스, 맥, 칸.멈춤요청 === true],
+      [서비스, 맥, 칸.멈춤요청 === true, 칸.펀QA === true],
     );
     return Number((r.rows[0] as { id: string }).id);
   };
@@ -87,6 +111,7 @@ describe.skipIf(연결 === undefined)('끝내기 통로의 Slack 알림', () => 
   };
   const 치우기 = async () => {
     await q('DELETE FROM prd_version WHERE service_id = $1', [서비스]);
+    await q('DELETE FROM qa_report WHERE service_id = $1', [서비스]);
     await q('DELETE FROM authoring_request WHERE service_id = $1', [서비스]);
   };
 
@@ -147,6 +172,27 @@ describe.skipIf(연결 === undefined)('끝내기 통로의 Slack 알림', () => 
     expect(text).toContain(`[완료] XWF 작성 알림 검사용 · 작성 요청 #${id} · 테스트 작성`);
     expect(text).toContain('케이스 파일 3개 · PRD 확인 필요 1건 · 소요 시간 2분');
     expect(text).toContain(`결과 보기 https://qa.example.com/#/authoring/${id}`);
+  });
+
+  it('fun QA 가 끝나면 클리어 · 플레이를 싣고 PRD 확인 필요는 안 싣는다', async () => {
+    await 치우기();
+    await 웹훅쓰기(웹훅);
+    await q(
+      `INSERT INTO prd_version (service_id, version, items, last_no, source, saved_by, saved_by_name)
+       VALUES ($1, 1, $2::jsonb, 1, 'PERSON', 'xwf', 'XWF')`,
+      [서비스, JSON.stringify([{ reqId: 'XWF-REQ-001', feature: '로그인', text: '규칙', basis: [], status: 'NEEDS_CHECK', checkSince: '2026-10-01T00:00:00.000Z' }])],
+    );
+    const id = await 넣기({ 펀QA: true });
+
+    const 응답 = await app.inject({ method: 'POST', url: `/api/authoring/requests/${id}/finish?service=${접두사}`, payload: { status: 'DONE', result: { funQa: 펀QA리포트 } } });
+    await 알림이끝나길기다린다();
+    expect(응답.statusCode).toBe(200);
+
+    const { text } = JSON.parse(보냄.mock.calls[0]![1].body) as { text: string };
+    expect(text).toContain(`[완료] XWF 작성 알림 검사용 · 작성 요청 #${id} · fun QA`);
+    expect(text).toContain('클리어 1/3 · 플레이 15회 · 소요 시간 2분');
+    expect(text).not.toContain('PRD 확인 필요');
+    expect(text).toContain(`결과 보기 https://qa.example.com/#/funqa?service=${접두사}`);
   });
 
   it('Slack 이 응답하지 않아도 끝내기는 바로 200 이다', async () => {
