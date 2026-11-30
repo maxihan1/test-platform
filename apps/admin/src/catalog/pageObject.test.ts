@@ -96,6 +96,22 @@ export async function 쉰다(): Promise<void> {
     ]);
   });
 
+  it('게임 드라이버를 가져오는 도우미의 쉬기는 조작 간격이라 안 잡고 waitForTimeout 은 잡는다', () => {
+    const 글 = `import type { GameDriver } from '@platform/kit';
+export function 쉬기(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms));
+}
+export async function 걷기(game: GameDriver): Promise<void> {
+  await game.keyDown('W');
+  await 쉬기(500);
+  await new Promise((r) => setTimeout(r, 300));
+  await game.keyUp('W');
+}
+`;
+    expect(checkNonCase('cgp/helpers/stage.helper.ts', 글)).toEqual([]);
+    expect(checkNonCase('cgp/helpers/stage.helper.ts', 글.replace("await game.keyUp('W');", 'await page.waitForTimeout(300);')).map((x) => [x.rule, x.line])).toEqual([['K15', 9]]);
+  });
+
   it('되풀이 조회 사이 쉬기 · route 안 응답 늦추기 · Promise.race 데드라인 · 인자 없는 pause 는 안 잡는다', () => {
     expect(k15줄('    for (;;) {\n      if (await this.page.isVisible("a")) return;\n      await new Promise((r) => setTimeout(r, 300));\n    }')).toEqual([]);
     expect(k15줄('    await this.page.route("**/api", async (r) => { await new Promise((f) => setTimeout(f, 300)); await r.continue(); });')).toEqual([]);

@@ -107,7 +107,20 @@ function sleepHelperName(promise: ts.NewExpression): string | undefined {
   return exported(decl.parent.parent) ? undefined : decl.name.text;
 }
 
-export function k15(file: string, sf: ts.SourceFile): Violation[] {
+// 게임 조작 도우미 — kit 의 GameDriver 를 가져오는 케이스 밖 파일. 키를 누르고 0.5초처럼 시간을 두는 것 자체가 조작이라 쉬기를 막지 않는다(2026-11-30 사용자)
+// ponytail: 파일 단위로 가른다 — 도우미 안에서 판정 직전에 쉬는 것은 못 가른다. 지침(5-stable-game.md)과 리뷰가 본다
+const 게임도우미인가 = (sf: ts.SourceFile): boolean =>
+  sf.statements.some(
+    (s) =>
+      ts.isImportDeclaration(s) &&
+      ts.isStringLiteral(s.moduleSpecifier) &&
+      s.moduleSpecifier.text === '@platform/kit' &&
+      s.importClause?.namedBindings !== undefined &&
+      ts.isNamedImports(s.importClause.namedBindings) &&
+      s.importClause.namedBindings.elements.some((e) => e.name.text === 'GameDriver'),
+  );
+
+export function k15(file: string, sf: ts.SourceFile, 조작간격허용 = false): Violation[] {
   const out: Violation[] = [];
   const at = (node: ts.Node, what: string): void => {
     out.push({ file, line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1, rule: 'K15', what, why: K15_WHY });
@@ -140,7 +153,7 @@ export function k15(file: string, sf: ts.SourceFile): Violation[] {
   };
   visit(sf);
   for (const c of calls) if (ts.isIdentifier(c.expression) && helpers.has(c.expression.text)) sleeps.push(c);
-  for (const s of sleeps) if (!allowedSleep(s)) at(s, '정해 둔 시간을 쉰다');
+  if (!조작간격허용) for (const s of sleeps) if (!allowedSleep(s)) at(s, '정해 둔 시간을 쉰다');
   return out;
 }
 
@@ -261,7 +274,7 @@ export function checkNonCase(file: string, text: string): Violation[] {
     return [{ file, line: 1, rule: 'K7', what: 'tests 아래 JS 파일이다', why: '타입 검사와 이 검사를 피한 채 import 로 불린다' }];
   }
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-  return [...k7(file, sf), ...k15(file, sf), ...k16(file, sf), ...k17(file, sf), ...k18(file, sf), ...stepOrVerify(file, sf), ...importRule(file, sf)].sort((a, b) => a.line - b.line);
+  return [...k7(file, sf), ...k15(file, sf, 게임도우미인가(sf)), ...k16(file, sf), ...k17(file, sf), ...k18(file, sf), ...stepOrVerify(file, sf), ...importRule(file, sf)].sort((a, b) => a.line - b.line);
 }
 
 // JS 파일도 모은다 — checkNonCase 가 그 자체로 위반으로 찍는다. 이름 꼴은 cases-only 가 따로 본다. 여기서 꼴로 거르면 꼴이 어긋난 파일이 K7 을 아예 안 받는다
