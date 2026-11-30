@@ -145,6 +145,8 @@ export const 결정말: Record<string, string> = {
   // 테스트가 확인하지 않은 화면 — 골라서 추가 · 제외 (2026-11-04)
   '테스트가 확인하지 않은 화면이 있습니다': 'There are screens no test checks',
   '테스트가 확인하지 않은 화면이 없습니다': 'Every screen is checked by a test',
+  '화면 기록이 아직 없습니다. 실제 화면 대조로 작성하면 테스트가 확인하지 않은 화면을 알 수 있습니다':
+    'No screen record yet. Write with a real-screen compare to find the screens no test checks',
   '테스트가 확인하지 않은 화면 {수}개입니다. 테스트를 만들 화면을 체크해 주세요': '{수} screens have no test. Check the screens to write tests for',
   제외: 'Exclude',
   '제외한 화면 {수}개': '{수} excluded screens',

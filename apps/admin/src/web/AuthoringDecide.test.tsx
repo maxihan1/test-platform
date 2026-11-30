@@ -297,6 +297,13 @@ describe('결정 목록', () => {
     expect(보낸).toEqual([{ prdVersion: 3, picks: [{ key: 'screens:ab', pick: 'FIX', screens: ['/coupons'], env: 'stg' }] }]);
   });
 
+  it('웹 서비스에 찾은 화면 기록이 하나도 없으면 「없다」가 아니라 「기록이 아직 없다」고 알린다', () => {
+    const 화면: 결정항목 = { key: 'screens:ab', group: 3, kind: 'SCREENS', picks: [], blockedBy: null, env: null, screens: [], skipped: [], noRecord: true };
+    render(<AuthoringDecide service="DMW" 목록={목록([화면])} envs={[]} 다시읽기={vi.fn()} />);
+    expect(screen.getByText('화면 기록이 아직 없습니다. 실제 화면 대조로 작성하면 테스트가 확인하지 않은 화면을 알 수 있습니다')).toBeTruthy();
+    expect(screen.queryByText('테스트가 확인하지 않은 화면이 없습니다')).toBeNull();
+  });
+
   it('[복원] 확인을 두 번 눌러도 한 번만 보내고, 실패하면 오류 줄이 상자 뒤에 숨지 않는다', async () => {
     제외답.값 = Promise.reject(new Error('복원 실패'));
     제외답.값.catch(() => {});

@@ -79,11 +79,13 @@ export function 화면고르기({
     <div className="decide-item">
       <div className="decide-qline">
         <span className="decide-q">
-          {x.screens === null
-            ? t('테스트가 확인하지 않은 화면이 있습니다')
-            : 화면별.size === 0
-              ? t('테스트가 확인하지 않은 화면이 없습니다')
-              : t('테스트가 확인하지 않은 화면 {수}개입니다. 테스트를 만들 화면을 체크해 주세요', { 수: 화면별.size })}
+          {x.noRecord === true
+            ? t('화면 기록이 아직 없습니다. 실제 화면 대조로 작성하면 테스트가 확인하지 않은 화면을 알 수 있습니다')
+            : x.screens === null
+              ? t('테스트가 확인하지 않은 화면이 있습니다')
+              : 화면별.size === 0
+                ? t('테스트가 확인하지 않은 화면이 없습니다')
+                : t('테스트가 확인하지 않은 화면 {수}개입니다. 테스트를 만들 화면을 체크해 주세요', { 수: 화면별.size })}
         </span>
         {!고르나 || 화면별.size < 2 ? null : (
           <button className="btn ghost small" type="button" onClick={() => 체크바꾸기(new Set(화면별.keys()))}>
