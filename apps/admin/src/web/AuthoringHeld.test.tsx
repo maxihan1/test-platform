@@ -138,6 +138,17 @@ describe('보류 케이스 표', () => {
     await vi.waitFor(() => expect(넣기).toHaveBeenCalledWith('MKT', 7, 'MKT-033', { removed: true }));
   });
 
+  it('다음에 작성은 확인 창을 거쳐 removed 와 later 를 보내고, 줄은 「다음에 작성」 상태로 보인다', async () => {
+    const { rerender } = render(<AuthoringHeld service="MKT" 요청번호={7} held={[배너]} 편집 reload={reload} />);
+    fireEvent.click(screen.getByRole('button', { name: '다음에 작성' }));
+    expect(넣기).not.toHaveBeenCalled();
+    물음누름('다음에 작성');
+    await vi.waitFor(() => expect(넣기).toHaveBeenCalledWith('MKT', 7, 'MKT-033', { removed: true, later: true }));
+    rerender(<AuthoringHeld service="MKT" 요청번호={7} held={[{ ...배너, input: { removed: true, later: true, by: 'maxi', at: '2026-11-30T05:16:00.000Z' } }]} 편집 reload={reload} />);
+    expect(screen.getByText('다음 이어 작성에서 작성')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '복원' })).toBeTruthy();
+  });
+
   it('복원은 확인 창을 거쳐 DELETE 를 부른다', async () => {
     render(<AuthoringHeld service="MKT" 요청번호={7} held={[삭제글]} 편집 reload={reload} />);
     fireEvent.click(screen.getByRole('button', { name: '복원' }));

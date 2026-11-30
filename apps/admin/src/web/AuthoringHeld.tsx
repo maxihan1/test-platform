@@ -23,18 +23,18 @@ export function 보류오류문장(err: unknown, 언어: 언어): string {
   return err instanceof ApiError && err.message !== '' ? `${옮긴말} — ${err.message}` : 옮긴말;
 }
 
-type 상태 = 'open' | 'filled' | 'removed';
+type 상태 = 'open' | 'filled' | 'removed' | 'later';
 
 /** 서버 `held.ts` 의 끝났나 와 같은 규칙 — 칸이 모두 차야 채운 것, 칸이 없으면 제거해야 끝난다 */
 function 상태(h: 보류줄): 상태 {
-  if (h.input?.removed === true) return 'removed';
+  if (h.input?.removed === true) return h.input.later === true ? 'later' : 'removed';
   const 다찼나 = h.fields.length > 0 && h.fields.every((f) => h.input?.[f.side]?.[f.key] !== undefined);
   return 다찼나 ? 'filled' : 'open';
 }
 
 export function 보류셈(held: 보류줄[]): { 전체: number; 채움: number; 제거: number } {
   const 상태들 = held.map(상태);
-  return { 전체: held.length, 채움: 상태들.filter((s) => s === 'filled').length, 제거: 상태들.filter((s) => s === 'removed').length };
+  return { 전체: held.length, 채움: 상태들.filter((s) => s === 'filled').length, 제거: 상태들.filter((s) => s === 'removed' || s === 'later').length };
 }
 
 /** 반영 때 대상 서버를 물어야 하나 — 제거만 했으면 돌릴 케이스가 없다 */
@@ -163,7 +163,7 @@ export function AuthoringHeld({ service, 요청번호, held, 편집, reload }: P
     보낸다(h.tcId, () => api.putAuthoringHeld(service, 요청번호, h.tcId, 몸), t('저장했습니다'));
   }
 
-  const 상태글: Record<상태, string> = { open: t('입력 전'), filled: t('입력 완료'), removed: t('제외함') };
+  const 상태글: Record<상태, string> = { open: t('입력 전'), filled: t('입력 완료'), removed: t('제외함'), later: t('다음 이어 작성에서 작성') };
 
   return (
     <section id="held" className="authoring-held" aria-label={t('입력이 필요한 케이스')}>
@@ -184,7 +184,8 @@ export function AuthoringHeld({ service, 요청번호, held, 편집, reload }: P
           <tbody>
             {held.map((h) => {
               const s = 상태(h);
-              const 펼침 = 열린 === h.tcId && s !== 'removed';
+              const 뺌 = s === 'removed' || s === 'later';
+              const 펼침 = 열린 === h.tcId && !뺌;
               return (
                 <Fragment key={h.tcId}>
                   <tr className={펼침 ? 'open' : undefined}>
@@ -195,13 +196,13 @@ export function AuthoringHeld({ service, 요청번호, held, 편집, reload }: P
                         {h.kind === 'UNDECIDABLE' ? t('기대 결과 없음') : t('테스트 데이터 없음')}
                       </span>
                     </td>
-                    <td className={s === 'removed' ? 'held-rm' : undefined}>
+                    <td className={뺌 ? 'held-rm' : undefined}>
                       {/* 파일 경로는 사람이 할 일과 상관없다 — 이름이 없는 옛 응답에만 쓴다 */}
                       {h.name ?? <span className="mono">{h.file}</span>}
                     </td>
                     <td>{머리뗀(h.reason)}</td>
                     <td className="held-state">
-                      <span className={s === 'removed' ? 'held-rm' : undefined}>{상태글[s]}</span>
+                      <span className={뺌 ? 'held-rm' : undefined}>{상태글[s]}</span>
                       {h.input === null ? null : (
                         <span className="hint">
                           <br />
@@ -211,7 +212,7 @@ export function AuthoringHeld({ service, 요청번호, held, 편집, reload }: P
                       {알림?.tcId === h.tcId && !펼침 ? <p className={알림.오류 ? 'error-text' : 'hint'}>{알림.글}</p> : null}
                     </td>
                     <td className="held-btns">
-                      {!편집 ? null : s === 'removed' ? (
+                      {!편집 ? null : 뺌 ? (
                         <button
                           className="btn ghost"
                           type="button"
@@ -248,6 +249,22 @@ export function AuthoringHeld({ service, 요청번호, held, 편집, reload }: P
                             }
                           >
                             {t('케이스 제외')}
+                          </button>
+                          {/* 이번 반영에서만 빼고 다음 이어 작성이 그 요구를 다시 쓴다 — 제외는 영영 뺀다 (작성 §3.6 「★ 보류 케이스」 · 2026-11-30 사용자) */}
+                          <button
+                            className="btn ghost"
+                            type="button"
+                            onClick={() =>
+                              set묻는것({
+                                제목: t('케이스 {이름}을 다음 이어 작성으로 넘길까요?', { 이름: h.name ?? h.tcId }),
+                                본문: t('이번 반영에서는 케이스를 빼고, 반영 뒤 「남은 요구사항으로 이어 작성」을 누르면 이 케이스의 요구사항을 새 번호로 다시 작성합니다. 같은 줄의 「복원」을 누르면 다시 넣습니다'),
+                                단추: t('다음에 작성'),
+                                tcId: h.tcId,
+                                일감: () => api.putAuthoringHeld(service, 요청번호, h.tcId, { removed: true, later: true }),
+                              })
+                            }
+                          >
+                            {t('다음에 작성')}
                           </button>
                         </>
                       )}

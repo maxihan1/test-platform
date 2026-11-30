@@ -978,6 +978,8 @@ export interface AuthoringHeldInput {
   params?: Record<string, AuthoringHeldValue>;
   expected?: Record<string, AuthoringHeldValue>;
   removed?: true;
+  /** 「다음에 작성」 — 반영에서는 제거처럼 빼고 다음 이어 작성이 그 요구를 다시 쓴다 */
+  later?: true;
   by: string;
   at: string;
 }
@@ -1582,7 +1584,7 @@ export const api = {
     service: string,
     id: number,
     tcId: string,
-    body: { params?: Record<string, AuthoringHeldValue>; expected?: Record<string, AuthoringHeldValue> } | { removed: true },
+    body: { params?: Record<string, AuthoringHeldValue>; expected?: Record<string, AuthoringHeldValue> } | { removed: true; later?: true },
   ) =>
     call<{ ok: true }>(`/authoring/requests/${id}/held/${encodeURIComponent(tcId)}?service=${encodeURIComponent(service)}`, {
       ...json(body),
