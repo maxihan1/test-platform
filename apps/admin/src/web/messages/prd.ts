@@ -20,6 +20,11 @@ export const 기획서말: Record<string, string> = {
   위치: 'Location',
   '실제 화면에서 본 것': 'Seen on the live screen',
   '사람이 직접 적은 것': 'Written by a person',
+  // 게임 화면 출처 상자 (2026-11-30 시안 A안)
+  '게임 화면 {건수}곳': '{건수} game screens',
+  '화면 문구': 'Screen text',
+  '플레이 결과': 'Play result',
+  '{횟수}회 확인': 'Checked {횟수} times',
   '새 항목': 'New',
   오늘: 'today',
   '{일}일째': 'day {일}',
