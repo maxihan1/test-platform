@@ -32,6 +32,8 @@ export interface 인자 {
   덮은틀: Set<string> | null;
   /** 같은 틀 → 그 화면을 쓰는 기존 케이스 — 저장본이 바뀐 줄에 `케이스` 를 단다. 인자가 없으면 null (PRD-F6-04) */
   케이스지도: Map<string, string[]> | null;
+  /** 웹 화면만(기획서 없음)일 때만 — 링크로 연 화면에서 입력칸 한도를 재고 폼을 한 번 제출한다(`--probe` · authoring-crawl-probe.ts) */
+  탐침: boolean;
 }
 
 /** 본 화면 — 크롤러가 화면마다 남기는 것 (authoring-crawl-state.ts 가 300줄을 넘어 여기로 옮겼다) */
@@ -47,6 +49,8 @@ export interface 본화면 extends 목록항목 {
   모바일?: 화면차이 | null;
   /** 크롤 파일 머리 「움직임」 줄 — API 줄과 같이 다 돈 뒤에 끼운다 */
   움직임?: string[];
+  /** 크롤 파일 머리 「넣어 보기」 · 「저장 해 보기」 줄 — 움직임 줄 뒤에 끼운다 */
+  탐침?: string[];
 }
 export interface 연결 { to: string; via: string }
 export interface 판 {

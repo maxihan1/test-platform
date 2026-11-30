@@ -344,6 +344,12 @@ describe('줄프롬프트 역방향 절 — 계정 값 없이 자리만 준다',
     }
   });
 
+  it('화면만일 때만 크롤러에 --probe(넣어 보기 · 저장 해 보기)를 준다 — 기획서가 있는 대조는 규칙을 기획서에서 가져온다', () => {
+    const 명령 = (화면만: boolean) => 역방향절({ 화면만, 산출물폴더: '/w/out', 요청번호: 9 }).find((l) => l.includes('authoring-crawl.ts'));
+    expect(명령(true)).toContain(' --probe ');
+    expect(명령(false)).not.toContain('--probe');
+  });
+
   it('역방향이 아니면 역방향 절이 없다', () => {
     const 글 = 줄프롬프트({ id: 3, kind: 'AUTHOR', specText: '본문' }, 'TODO', []);
     expect(글).not.toContain('역방향');
