@@ -16,11 +16,11 @@ export function 한눈에표({ 리포트, 열기 }: { 리포트: 펀QA리포트;
           <tr>
             <th scope="col">{t('스테이지')}</th>
             <th scope="col" className="num">{t('플레이 횟수')}</th>
-            <th scope="col" className="num">{t('깬 횟수')}</th>
+            <th scope="col" className="num">{t('클리어 횟수')}</th>
             {열.map((이름) => (
               <th key={이름} scope="col">{이름}</th>
             ))}
-            <th scope="col">{t('한 줄 설명')}</th>
+            <th scope="col">{t('요약')}</th>
           </tr>
         </thead>
         <tbody>
@@ -76,7 +76,7 @@ function 기록지({ 항목, 번호 }: { 항목: 리포트항목; 번호: number
       )}
       <dl className="fq-how">
         <div>
-          <dt>{t('어디서 읽나')}</dt>
+          <dt>{t('데이터 위치')}</dt>
           <dd>{항목.where}</dd>
         </div>
         <div>
@@ -84,17 +84,17 @@ function 기록지({ 항목, 번호 }: { 항목: 리포트항목; 번호: number
           <dd>{항목.unit}</dd>
         </div>
         <div>
-          <dt>{t('재는 구간')}</dt>
+          <dt>{t('측정 구간')}</dt>
           <dd>{항목.span}</dd>
         </div>
         <div>
-          <dt>{t('묶는 법')}</dt>
+          <dt>{t('집계 방식')}</dt>
           <dd>{항목.agg}</dd>
         </div>
       </dl>
       <p className="fq-plays">
-        {t('{수}회 플레이해서 잰 값입니다', { 수: 항목.plays })}
-        {적음 ? <span className="fq-few">{t('적음')}</span> : null}
+        {t('{수}회 플레이해서 측정한 값입니다', { 수: 항목.plays })}
+        {적음 ? <span className="fq-few">{t('횟수 적음')}</span> : null}
       </p>
       {적음 ? <p className="fq-warn">{t('플레이 횟수가 적어 값이 흔들릴 수 있습니다')}</p> : null}
       {항목.log === undefined ? null : (
