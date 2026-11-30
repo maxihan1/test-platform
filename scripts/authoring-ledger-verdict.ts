@@ -1,6 +1,7 @@
 // 올리기 판정 — 원장 대조 · 칸 번호 · 설계 칸 · 기법을 PR 머리 줄로 모은다. authoring-ledger-check.ts 가 300줄이라 뗐다 (2026-10-05)
 
-import { type 설계대조결과, 경고줄, 설계대조, 설계줄들 } from './authoring-design-check.js';
+import { 재료에영역싣기 } from './authoring-areas.js';
+import { type 설계대조결과, 경고줄, 기준설계읽기, 설계대조, 설계줄들 } from './authoring-design-check.js';
 import type { 원장 } from './authoring-ledger.js';
 import { type 기준결정, type 대조결과, 셈글, 설계거절행들, 요구줄들, 원장대조 } from './authoring-ledger-check.js';
 import { 케이스조각들 } from './authoring-proc-pieces.js';
@@ -39,7 +40,10 @@ export function 원장판정(
   얼린글: string | null = null,
 ): 원장판정결과 | { 머리글: string; 없음: string } {
   if ('없음' in 원장값) return { 머리글: `⚠️ 원장 없음 — ${원장값.없음}. 빠진 요구를 기계로 확인하지 못했다`, 없음: 원장값.없음 };
-  const 결과 = 원장대조(원장값.항목, 표글, { 있는케이스, 에이전트: true, 사람이뺌: 기준?.사람이뺌, 다음요청: 기준?.다음요청, 제거함: 기준?.제거함, 칸재료: 기준?.칸재료 });
+  // 영역 번호 애플리케이션은 칸 번호가 요구의 영역에 달렸다 — 올릴 트리의 설계에서 영역을 싣고 견준다. 설계를 못 읽으면 설계 대조가 형식 오류로 막는다
+  const 이번설계 = 기준?.칸재료?.영역번호 === true && 얼린글 !== null && 얼린글 !== '' ? 기준설계읽기(얼린글, '이번 설계') : null;
+  const 칸재료 = 기준?.칸재료 != null && 이번설계 !== null && '설계' in 이번설계 ? 재료에영역싣기(기준.칸재료, 이번설계.설계) : 기준?.칸재료;
+  const 결과 = 원장대조(원장값.항목, 표글, { 있는케이스, 에이전트: true, 사람이뺌: 기준?.사람이뺌, 다음요청: 기준?.다음요청, 제거함: 기준?.제거함, 칸재료 });
   const 못넣음 = 원장값.빠진자료.length > 0 ? ` · 원장에 못 넣은 자료 ${원장값.빠진자료.join(' · ')}` : '';
   // UI 로만 덮음은 경고가 아니라 보고다 — 원장은 그 요구가 동작 요구인지 모르므로 사람이 PR 에서 본다 (작성 §3.6 R19)
   const UI만줄 = 경고줄('UI 로만 덮음', 결과.UI만, 10, '');

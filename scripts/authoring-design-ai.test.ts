@@ -147,6 +147,37 @@ describe('설계검사', () => {
   });
 });
 
+describe('설계검사 — 영역 번호 애플리케이션은 요구마다 영역이 있어야 한다', () => {
+  const 정상 = [{ 번호: 'N1', 축: '정상', 값: '된다' }];
+  const 입력 = { 원장: [원장('R-1', '가')] };
+
+  it('영역이 빈 요구는 형식 오류다', () => {
+    const r = 설계검사({ 요구: [요구('R-1', 정상)] }, { ...입력, 영역번호: true });
+    expect(r.형식오류).toEqual(['R-1 — 영역이 없다. 영역 번호 애플리케이션은 요구마다 영역 코드를 적는다(목록의 코드를 쓰고, 맞는 영역이 없을 때만 새 코드)']);
+  });
+
+  it('영역이 있거나 영역 번호가 아니면 통과한다', () => {
+    expect(설계검사({ 요구: [요구('R-1', 정상, { 영역: 'PLANT' })] }, { ...입력, 영역번호: true }).형식오류).toEqual([]);
+    expect(설계검사({ 요구: [요구('R-1', 정상)] }, 입력).형식오류).toEqual([]);
+  });
+
+  it('얼리기는 원장 사본의 영역 번호 · caseAreas 로 판단하고 영역이 빠지면 파일을 안 쓴다', () => {
+    const 폴 = mkdtempSync(join(tmpdir(), 'design-ai-area-'));
+    try {
+      writeFileSync(join(폴, 'ai.json'), JSON.stringify({ 요구: [요구('R-1', 정상)] }));
+      for (const 덧 of [{ caseAreas: [{ code: 'PLANT', name: '식물' }] }, { 칸재료: { 영역번호: true } }]) {
+        writeFileSync(join(폴, '사본.json'), JSON.stringify({ 원장: { 항목: [원장('R-1', '가')] }, ...덧 }));
+        const r = 얼리기([join(폴, '사본.json'), join(폴, 'ai.json'), 'DEMO'], 폴);
+        expect(r.코드).toBe(1);
+        expect(r.줄[0]).toContain('R-1 — 영역이 없다');
+      }
+      expect(얼린파일읽기(얼린파일경로('DEMO', 폴))).toBeNull();
+    } finally {
+      rmSync(폴, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('얼린 파일', () => {
   const 폴더: string[] = [];
   afterEach(() => {

@@ -36,6 +36,9 @@ interface 원장사본 {
   다음요청?: string[];
   /** 에이전트가 기준 SHA 의 design.json 을 실어 줄 때 — 없으면 작업 폴더의 파일을 기준으로 읽는다 */
   기준설계?: unknown;
+  /** 영역 번호 여부는 사본을 만들 때 칸 재료에 정해 뒀다. 영역 목록이 있거나 기준 설계가 영역을 쓰면 그것도 영역 번호다 */
+  칸재료?: { 영역번호?: boolean } | null;
+  caseAreas?: unknown[];
 }
 
 const JSON읽기 = (경로: string): unknown => {
@@ -67,7 +70,8 @@ export function 얼리기(인자: string[], 루트 = 'docs/cases'): { 코드: nu
     기준 = 읽은.설계;
   }
   const 제외 = new Set([...(사본.사람이뺌 ?? []), ...(사본.다음요청 ?? []), ...(제외자리 < 0 ? [] : (인자[제외자리 + 1] ?? '').split(',').filter(Boolean))]);
-  const 결과 = 설계검사(JSON읽기(설계경로), { 원장: 사본.원장.항목, 제외번호: 제외, 기준 });
+  const 영역번호 = 사본.칸재료?.영역번호 === true || (사본.caseAreas?.length ?? 0) > 0 || (기준?.요구.some((r) => r.영역 !== undefined) ?? false);
+  const 결과 = 설계검사(JSON읽기(설계경로), { 원장: 사본.원장.항목, 제외번호: 제외, 기준, 영역번호 });
   if (결과.형식오류.length > 0 || 결과.빠짐.length > 0) {
     return { 코드: 1, 줄: [...결과.형식오류.map((m) => `설계 형식 오류: ${m}`), ...(결과.빠짐.length > 0 ? [`설계 칸 빠짐: ${결과.빠짐.join(' · ')}`] : [])] };
   }

@@ -1,5 +1,6 @@
 // 올리기 판정의 설계 막힘 — 설계 칸 빠짐 · 설계 형식 오류(값 단위 포함) · 커버리지 · 기법 어긋남이 남았으면 올리지 않고 이어 쓸 자식이 읽는 사유를 만든다 (도메인/작성 §3.6 「AI 구조화 설계」 「올리기 판정」)
 
+import { type 영역줄, 영역결과읽기, 영역머리줄, 영역목록파일 } from './authoring-areas.js';
 import type { 원장판정, 원장판정결과 } from './authoring-ledger-verdict.js';
 
 /** 자식이 앞에서부터 고치는 줄 수 — 끝없이 긴 사유가 화면과 프롬프트를 채우지 않게 */
@@ -21,4 +22,16 @@ export function 설계막힘사유(판정: ReturnType<typeof 원장판정>): str
   if (줄들.length === 0) return null;
   const 더 = 줄들.length > 앞줄수 ? `\n… 외 ${String(줄들.length - 앞줄수)}줄` : '';
   return `설계 검사에 걸려 올리지 않는다 — 아래 ${String(줄들.length)}건을 고치고 관문 0(npm run check:ledger -- … --agent --tests …)이 통과한 뒤 끝낸다. 설계를 바꾸면 npm run ledger:design -- 얼리기 … 로 다시 얼린다\n${줄들.slice(0, 앞줄수).join('\n')}${더}`;
+}
+
+/**
+ * 올리기 판정의 영역 줄과 막힘. 줄은 PR 본문 요약 맨 위에 싣는다(`영역:` 머리 + 경고).
+ * 영역 번호 애플리케이션인데 새 영역의 이름이 빠졌거나 이름 파일이 틀렸으면 막는다 — 병합되면 서버가 목록을 못 받아 다음 작성이 이름 없는 코드를 쓴다
+ */
+export function 영역올리기판정(입력: { 영역번호: boolean; 트리: string; 서비스: string; 자료: string; 기존: readonly 영역줄[] }): { 줄: string[]; 막힘: string | null } {
+  const { 새, 문제, 알림 } = 영역결과읽기(입력.트리, 입력.서비스, 입력.자료, 입력.기존);
+  const 머리 = 영역머리줄(입력.영역번호, 입력.기존, 새);
+  const 줄 = [...(머리 === null ? [] : [머리]), ...문제.map((m) => `⚠️ ${m}`), ...알림.map((m) => `⚠️ ${m}`)];
+  const 막힘 = 입력.영역번호 && 문제.length > 0 ? `새 영역의 이름이 올바르지 않아 올리지 않는다 — ${문제.slice(0, 5).join(' · ')}. ${영역목록파일} 에 [{"code":"PLANT","name":"식물"}] 꼴로 새 영역마다 이름을 적고 끝낸다` : null;
+  return { 줄, 막힘 };
 }

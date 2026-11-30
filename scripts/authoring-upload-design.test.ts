@@ -1,12 +1,16 @@
 // 올리기 판정의 설계 막힘 — 설계 칸 빠짐 · 설계 형식 오류 · 커버리지 · 기법 어긋남이 남으면 거절 사유를 돌려준다 (작성 §3.6 「AI 구조화 설계」 「올리기 판정」)
-import { describe, expect, it } from 'vitest';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, describe, expect, it } from 'vitest';
 
 import type { 설계 } from './authoring-design.js';
 import { 지문내기 } from './authoring-ledger.js';
 import { tcId별글, 원장판정 } from './authoring-ledger-verdict.js';
 import type { 얼린설계 } from './authoring-design-ai-types.js';
 import type { 칸재료 } from './authoring-slots.js';
-import { 설계막힘사유 } from './authoring-upload-design.js';
+import { 설계막힘사유, 영역올리기판정 } from './authoring-upload-design.js';
 
 const 경계설계: 설계 = { 경계: [{ 근거: '4자 이상', 값: ['3자', '4자'] }], 예외: [] };
 const 문장 = '아이디는 4자 이상이다';
@@ -74,5 +78,60 @@ describe('설계막힘사유', () => {
     const 줄들 = (사유 ?? '').split('\n');
     expect(줄들).toHaveLength(12);
     expect(줄들.at(-1)).toMatch(/^… 외 \d+줄$/);
+  });
+});
+
+describe('설계막힘사유 — 영역 번호 애플리케이션', () => {
+  const 영역설계 = JSON.stringify({ 요구: [{ 번호: 'REQ-A-1', 영역: 'PLANT', 지문: 지문내기(문장), 항목: [{ 번호: 'N1', 축: '정상', 값: '된다' }, 하한('B1', '3자'), 하한('B2', '4자')], 거절: [] }] });
+  const 영역표 = 표([칸줄('정상', 'N1', 'X-FN-PLANT-001'), 칸줄('경계', 'B1', 'X-FN-PLANT-002'), 칸줄('경계', 'B2', 'X-FN-PLANT-003')]);
+  const 영역케이스 = [케이스('X-FN-PLANT-001'), 케이스('X-FN-PLANT-002', "  techniques: ['경계값 분석'],\n"), 케이스('X-FN-PLANT-003', "  techniques: ['경계값 분석'],\n")];
+  const 영역있음 = new Set(['X-FN-PLANT-001', 'X-FN-PLANT-002', 'X-FN-PLANT-003']);
+  const 영역판정 = (글: string) => 원장판정(원장값(경계설계), 영역표, 영역있음, 기준({ ...재료, 영역번호: true }), tcId별글(영역케이스), 글);
+
+  it('이번 트리의 설계에서 요구 영역을 읽어 칸 번호를 견준다 — 영역 번호 줄이 어긋남이 아니다', () => {
+    const r = 영역판정(영역설계);
+    expect('대조' in r && r.대조.칸어긋남).toEqual([]);
+    expect(설계막힘사유(r)).toBeNull();
+  });
+
+  it('설계에 영역이 없으면 칸 번호가 어긋난다', () => {
+    const r = 영역판정(좋은설계);
+    expect('대조' in r && r.대조.칸어긋남.length).toBeGreaterThan(0);
+  });
+});
+
+describe('영역올리기판정 — 새 영역의 이름 파일', () => {
+  const 폴 = mkdtempSync(join(tmpdir(), 'area-upload-'));
+  afterEach(() => rmSync(폴, { recursive: true, force: true }));
+  const 차리기 = (영역: string | undefined, 이름?: unknown) => {
+    const 트리 = join(폴, 'tree');
+    const 자료 = join(폴, 'assets');
+    mkdirSync(join(트리, 'docs', 'cases'), { recursive: true });
+    mkdirSync(join(자료, 'out'), { recursive: true });
+    writeFileSync(join(트리, 'docs', 'cases', 'X.design.json'), JSON.stringify({ 요구: [{ 번호: 'REQ-A-1', 지문: 'a', ...(영역 === undefined ? {} : { 영역 }), 항목: [], 거절: [] }] }));
+    if (이름 !== undefined) writeFileSync(join(자료, 'out', 'case-areas.json'), JSON.stringify(이름));
+    return { 트리, 자료 };
+  };
+
+  it('새 영역의 이름이 있으면 영역 머리 줄을 싣고 막지 않는다', () => {
+    const r = 영역올리기판정({ 영역번호: true, 서비스: 'X', 기존: [], ...차리기('PLANT', [{ code: 'PLANT', name: '식물' }]) });
+    expect(r).toEqual({ 줄: ['영역: PLANT 식물(새로 1)'], 막힘: null });
+  });
+
+  it('영역 번호 애플리케이션인데 새 영역의 이름이 빠졌으면 올리지 않는다', () => {
+    const r = 영역올리기판정({ 영역번호: true, 서비스: 'X', 기존: [], ...차리기('PLANT') });
+    expect(r.막힘).toContain('out/case-areas.json');
+    expect(r.줄.join('\n')).toContain('새 영역 PLANT 의 이름 파일');
+  });
+
+  it('영역 번호가 아니면 경고 줄만 싣는다', () => {
+    const r = 영역올리기판정({ 영역번호: false, 서비스: 'X', 기존: [], ...차리기('PLANT') });
+    expect(r.막힘).toBeNull();
+    expect(r.줄).toHaveLength(1);
+  });
+
+  it('기존 영역만 쓰면 개수만 알린다', () => {
+    const r = 영역올리기판정({ 영역번호: true, 서비스: 'X', 기존: [{ code: 'PLANT', name: '식물' }], ...차리기('PLANT') });
+    expect(r).toEqual({ 줄: ['영역: 그대로 1개'], 막힘: null });
   });
 });

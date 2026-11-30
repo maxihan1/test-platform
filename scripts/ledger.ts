@@ -1,6 +1,6 @@
 // 원장 명령 — 사람 세션과 자식이 부른다. 판단은 authoring-ledger · authoring-ledger-check 의 순수 함수에 있다
 //   npm run ledger -- <글자본…>                                   원장 JSON 을 찍는다
-//   npm run check:ledger -- <ledger.json> <표.md> [--tests <폴더>] [--agent]   빠짐 · 형식 오류 · 칸 번호 어긋남(--agent 면 설계 칸 빠짐 · 설계 거절 형식 오류도, --tests 까지 주면 기법 어긋남도)이 있으면 종료 코드 1
+//   npm run check:ledger -- <ledger.json> <표.md> [--tests <폴더>] [--agent]   빠짐 · 형식 오류 · 칸 번호 어긋남(--agent 면 설계 칸 빠짐 · 설계 형식 오류 · 커버리지도, --tests 까지 주면 기법 어긋남도)이 있으면 종료 코드 1. 설계 거절은 줄로만 알린다
 //   npm run ledger:number -- <ledger.json> <표.md>                 칸마다 tcId 를, 프로시저 절의 빈 칸에 프로시저 번호를 매겨 표를 고쳐 쓴다. 칸 재료가 없으면 종료 코드 2
 //   npm run ledger:design -- <ledger.json>                         설계 목록(요구마다 경계 · 예외 칸)과 요약을 찍는다
 //   npm run ledger:design -- 얼리기 <원장 사본> <AI 설계 JSON> <접두사>   AI 설계를 검사 · 정리해 docs/cases/<접두사>.design.json 에 얼린다. 오류가 있으면 종료 코드 1
@@ -17,16 +17,28 @@ import { 옮긴것읽기 } from './authoring-prd.js';
 import { 제목밖묶음 } from './authoring-prd-feature.js';
 import { API원장읽기 } from './authoring-api.js';
 import { type 원장, 원장만들기 } from './authoring-ledger.js';
-import { 설계글, 설계요약 } from './authoring-design.js';
-import { 설계대조 } from './authoring-design-check.js';
-import { 얼리기 } from './authoring-design-ai-io.js';
-import { tcId들, 설계거절행들, 셈글, 요구줄들, 원장대조, 표번호채우기 } from './authoring-ledger-check.js';
+import { 설계글 } from './authoring-design.js';
+import { 설계관문 } from './authoring-design-gate.js';
+import { 얼리기, 얼린파일경로, 얼린파일읽기 } from './authoring-design-ai-io.js';
+import { type 영역줄, 재료에영역싣기 } from './authoring-areas.js';
+import { 얼린설계읽기 } from './authoring-design-ai.js';
+import { tcId들, 셈글, 요구줄들, 원장대조, 표번호채우기 } from './authoring-ledger-check.js';
 import { tcId별글 } from './authoring-ledger-verdict.js';
-import { 기법대조 } from './authoring-technique-check.js';
 import { type 칸재료, 칸번호 } from './authoring-slots.js';
 import { 프로시저번호채우기 } from './authoring-proc-table.js';
 
 const [명령, ...인자] = process.argv.slice(2);
+
+/** 영역 번호 애플리케이션이면 이번 트리의 얼린 설계에서 요구 영역을 싣는다 — 번호 명령과 대조가 같은 재료로 칸 번호를 견주게 */
+function 영역싣기(재료: 칸재료 | null | undefined): 칸재료 | null {
+  if (재료 == null || 재료.영역번호 !== true) return 재료 ?? null;
+  try {
+    return 재료에영역싣기(재료, 얼린파일읽기(얼린파일경로(재료.접두사)));
+  } catch (e) {
+    console.error(`얼린 설계를 못 읽어 영역을 모른다: ${e instanceof Error ? e.message : String(e)}`);
+    process.exit(1);
+  }
+}
 
 function 값(이름: string): string | undefined {
   const i = 인자.indexOf(이름);
@@ -50,7 +62,7 @@ if (명령 === '뽑기') {
   }
   // 사람이뺌 — 에이전트가 기준(main) 표에서 뽑아 사본에 실은 것. --agent 여도 이 번호의 「사람이 뺌」 줄은 인정한다 (2026-09-30 게이트 1)
   // 다음요청 · 칸재료 — 같은 자리에서 에이전트가 실었다 (2026-10-04 게이트 1 · 작성 §3.6 「칸과 번호」)
-  const 읽은 = JSON.parse(readFileSync(원장파일, 'utf8')) as { 원장?: 원장; 사람이뺌?: string[]; 다음요청?: string[]; 제거함?: string[]; 칸재료?: 칸재료 | null };
+  const 읽은 = JSON.parse(readFileSync(원장파일, 'utf8')) as { 원장?: 원장; 사람이뺌?: string[]; 다음요청?: string[]; 제거함?: string[]; 칸재료?: 칸재료 | null; 기준설계?: unknown };
   if (읽은.원장 === undefined) {
     console.log('원장 없음 — 대조를 건너뛴다');
     process.exit(0);
@@ -71,7 +83,7 @@ if (명령 === '뽑기') {
     사람이뺌: new Set(읽은.사람이뺌 ?? []),
     다음요청: new Set(읽은.다음요청 ?? []),
     제거함: new Set(읽은.제거함 ?? []),
-    칸재료: 읽은.칸재료 ?? null,
+    칸재료: 영역싣기(읽은.칸재료),
   });
   console.log(셈글(결과.셈, 읽은.원장.가족));
   for (const m of 결과.칸알림) console.log(m);
@@ -79,28 +91,17 @@ if (명령 === '뽑기') {
   for (const m of 결과.칸어긋남) console.log(`칸 번호 어긋남: ${m}`);
   for (const m of 결과.경고) console.log(`경고: ${m}`);
   if (결과.빠짐.length > 0) console.log(`빠짐: ${결과.빠짐.join(' · ')}`);
-  // 설계 칸은 작성 에이전트만 본다 — 사람 세션은 R18 로 판단한다 (작성 §3.6 「설계 기법」)
-  const 설계 =
-    에이전트 && 읽은.칸재료 != null
-      ? 설계대조(읽은.원장.항목, 요구줄들(표글), 설계거절행들(표글), new Set(결과.제외번호.keys()), new Set(읽은.칸재료.기준줄))
-      : null;
-  if (에이전트) console.log(설계요약(읽은.원장.항목));
+  // 설계 칸 · 커버리지 · 기법은 작성 에이전트만 본다 — 사람 세션은 R18 로 판단한다 (작성 §3.6 「설계 기법」). 기법은 케이스 파일을 읽어야 본다 — --tests 와 함께 부른다
+  let 설계막힘 = false;
   // 기준 표를 못 읽어 칸 재료가 없으면 설계 대조를 건너뛴다 — 건너뛴 것을 말해 둔다(올리기 판정의 PR 머리와 같은 말)
   if (에이전트 && 읽은.칸재료 == null) console.log('칸 번호 · 설계 칸 · 기법 — 기준 표를 못 읽어 안 봤다');
-  if (설계 !== null) {
-    if (설계.빠짐.length > 0) console.log(`설계 칸 빠짐: ${설계.빠짐.join(' · ')}`);
-    for (const m of 설계.형식오류) console.log(`설계 거절 형식 오류: ${m}`);
-    if (설계.거절.length > 0) console.log(`설계 거절: ${설계.거절.join(' · ')}`);
-    if (설계.밖.length > 0) console.log(`설계 밖 칸: ${설계.밖.join(' · ')}`);
+  if (에이전트 && 읽은.칸재료 != null) {
+    const 설계경로 = 얼린파일경로(읽은.칸재료.접두사);
+    const 관문 = 설계관문({ 원장: 읽은.원장.항목, 표글, 제외번호: new Set(결과.제외번호.keys()), 기준줄: 읽은.칸재료.기준줄, 설계글: existsSync(설계경로) ? readFileSync(설계경로, 'utf8') : null, 기준설계: 읽은.기준설계, 케이스글: 글들 === undefined ? undefined : tcId별글(글들) });
+    for (const m of 관문.줄) console.log(m);
+    설계막힘 = 관문.막힘;
   }
-  // 기법은 케이스 파일을 읽어야 본다 — 자식이 케이스를 쓴 뒤 --tests 와 함께 부른다 (작성 §3.6 「기법 어긋남」)
-  const 기법 =
-    에이전트 && 읽은.칸재료 != null && 글들 !== undefined
-      ? 기법대조(읽은.원장.항목, 요구줄들(표글), tcId별글(글들), new Set(읽은.칸재료.기준줄))
-      : [];
-  for (const m of 기법) console.log(`기법 어긋남: ${m}`);
-  const 설계막힘 = 설계 !== null && (설계.빠짐.length > 0 || 설계.형식오류.length > 0);
-  process.exit(결과.빠짐.length === 0 && 결과.형식오류.length === 0 && 결과.칸어긋남.length === 0 && !설계막힘 && 기법.length === 0 ? 0 : 1);
+  process.exit(결과.빠짐.length === 0 && 결과.형식오류.length === 0 && 결과.칸어긋남.length === 0 && !설계막힘 ? 0 : 1);
 } else if (명령 === '번호') {
   const [원장파일, 표파일] = 인자;
   if (원장파일 === undefined || 표파일 === undefined) {
@@ -115,7 +116,7 @@ if (명령 === '뽑기') {
   }
   const 표글 = readFileSync(표파일, 'utf8');
   const 앞줄 = 요구줄들(표글);
-  const 칸 = 칸번호(읽은.원장.항목, 앞줄, 읽은.칸재료);
+  const 칸 = 칸번호(읽은.원장.항목, 앞줄, 영역싣기(읽은.칸재료) ?? 읽은.칸재료);
   // 프로시저 절의 빈 프로시저 칸도 같이 채운다 — 절이 없으면 할 일이 없다 (작성 §3.6 「프로시저 절 · 프로시저 번호」)
   const 프 = 프로시저번호채우기(표번호채우기(표글, 칸.기대), 읽은.칸재료.접두사, 읽은.쓰인프로시저 ?? []);
   const 새글 = 프.글;
@@ -148,7 +149,7 @@ if (명령 === '뽑기') {
     process.exit(2);
   }
   const 지금 = JSON.parse(readFileSync(join(폴더, 'prd-current.json'), 'utf8')) as { items: PrdItem[] };
-  const 재료 = JSON.parse(readFileSync(join(폴더, 기준재료이름), 'utf8')) as { 접두사: string; 기준표: { 표글: string; 있는케이스: string[]; 있는프로시저?: string[]; 다시쓸케이스?: string[] } | null; 게임?: boolean };
+  const 재료 = JSON.parse(readFileSync(join(폴더, 기준재료이름), 'utf8')) as { 접두사: string; 기준표: { 표글: string; 있는케이스: string[]; 있는프로시저?: string[]; 다시쓸케이스?: string[]; 영역목록?: 영역줄[]; 기준설계?: unknown } | null; 게임?: boolean };
   const 결과자리 = join(폴더, 'out', 'prd.json');
   let 옮긴몸: unknown;
   try {
@@ -168,7 +169,13 @@ if (명령 === '뽑기') {
     writeFileSync(결과자리, `${JSON.stringify(옮긴몸, null, 2)}\n`);
     console.log(`번호 없던 새 항목 ${String(자동.length)}개에 임시 번호를 적었다: ${자동.map(([, n]) => n).join(' · ')}`);
   }
-  const 기준 = 재료.기준표 === null ? null : { 표글: 재료.기준표.표글, 있는케이스: new Set(재료.기준표.있는케이스), 있는프로시저: new Set(재료.기준표.있는프로시저 ?? []), 다시쓸케이스: new Set(재료.기준표.다시쓸케이스 ?? []) };
+  // 기준 설계 · 영역 목록도 처음 만들 때와 같아야 한다 — 영역 번호 여부와 다시 설계된 요구가 칸 번호를 정한다
+  const 기준설계 = 재료.기준표?.기준설계 == null ? { 설계: null, 오류: [] } : 얼린설계읽기(재료.기준표.기준설계);
+  if (기준설계.오류.length > 0) {
+    console.log(`기준 설계 형식 오류: ${기준설계.오류.join(' · ')}`);
+    process.exit(1);
+  }
+  const 기준 = 재료.기준표 === null ? null : { 표글: 재료.기준표.표글, 있는케이스: new Set(재료.기준표.있는케이스), 있는프로시저: new Set(재료.기준표.있는프로시저 ?? []), 다시쓸케이스: new Set(재료.기준표.다시쓸케이스 ?? []), 영역목록: 재료.기준표.영역목록, ...(기준설계.설계 === null ? {} : { 기준설계: 기준설계.설계 }) };
   // API 애플리케이션이면 자료 폴더의 판 파일로 API 줄을 붙인다 — 에이전트가 띄우기 전에 만든 원장과 같게 (도메인/API §3.8 「작성」)
   let api: ReturnType<typeof API원장읽기>;
   try {
