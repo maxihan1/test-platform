@@ -143,7 +143,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     const 게임경로 = 바뀐 !== null && !('까닭' in 바뀐) ? 바뀐.filter((f) => f.startsWith(`tests/${폴더}/`)) : 폴더경로들(트리, 폴더);
     const 게임 = 게임검사(트리, 게임경로, env, 처음 ? 폴더 : undefined);
     if (게임 !== null) 결과들.push(게임);
-    const 준비 = 준비함수검사(트리, 게임경로, env);
+    // 준비 함수는 폴더 전체를 본다 — 앞 작성이 쓴 도우미를 이번 케이스가 부르는데, 불러 본 함수 목록은 작성마다 다르다
+    const 준비 = 준비함수검사(트리, 폴더경로들(트리, 폴더), env);
     if (준비 !== null) 결과들.push(준비);
     const 자료 = env[게임자료환경];
     if (자료 && existsSync(join(트리, 표))) {

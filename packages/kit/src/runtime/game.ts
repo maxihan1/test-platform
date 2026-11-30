@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import type { Game, Link, WaitOptions } from 'control-cli';
 
-import { runScope } from './context.js';
+import { runScope, stepScope } from './context.js';
 import { 함수를적게건다 } from './gameFns.js';
 import { 돌발팝업읽기, 돌발팝업을건다, 인자오류 } from './gamePopups.js';
 
@@ -238,7 +238,7 @@ export async function openGame(
     setupCall: async (target: string, method: string, args: (string | number | boolean)[] = []): Promise<unknown> => {
       // 준비 구간을 모르는 자리(프로시저 · 시나리오 밖)도 막는다 — 판정 뒤에 부르면 처치 · 클리어를 함수로 끝낼 수 있다
       const phase = runScope.getStore()?.phase;
-      if (phase === undefined || phase.judged) throw new Error(`setupCall(${target}, ${method}) 은 준비 구간(케이스의 첫 판정 확인 전)에서만 부른다 — 판정을 게임 함수로 끝내지 않는다(도메인/게임 결정 37)`);
+      if (phase === undefined || phase.judged || stepScope.getStore()?.정리 === true) throw new Error(`setupCall(${target}, ${method}) 은 준비 구간(케이스의 첫 판정 확인 전 · 정리 밖)에서만 부른다 — 판정을 게임 함수로 끝내지 않는다(도메인/게임 결정 37)`);
       return game.callMethod(target, method, args);
     },
     다시켜기전오류를꺼낸다: (): 게임오류[][] => 다시켜기전오류.splice(0),

@@ -32,7 +32,21 @@ describe('배운준비함수', () => {
       '20261130004428070-정보모으기': 모음(0, ['/MonsterSpawner|MonsterSpawner.KillBoss']),
       '20261130004528070-판': { 함수: '판', call: ['/Cheat|Cheat.AddGold'], 값: {} },
     });
-    expect(배운준비함수(d)).toEqual(['/MonsterSpawner|MonsterSpawner.ClearLiveMonsters', '/MonsterSpawner|MonsterSpawner.SkipWave']);
+    expect(배운준비함수(d)).toEqual({ 배운: ['/MonsterSpawner|MonsterSpawner.ClearLiveMonsters', '/MonsterSpawner|MonsterSpawner.SkipWave'], 못읽음: [] });
+  });
+
+  it('돈 단계마다 실패한 함수는 같이 넘긴 함수가 먹혔어도 빼고, 못 읽은 기록은 이름을 남긴다', () => {
+    const d = 자료({
+      '20261130004328070-정보모으기': {
+        ...(모음(2, ['/MonsterSpawner|MonsterSpawner.SkipWave', '/MonsterSpawner|MonsterSpawner.KillBoss']) as object),
+        못한것: ['1단계 /MonsterSpawner|MonsterSpawner.KillBoss: 메서드가 없습니다', '2단계 /MonsterSpawner|MonsterSpawner.KillBoss: 메서드가 없습니다'],
+      },
+    });
+    writeFileSync(join(d, 'game-play', '20261130004428070-정보모으기.json'), '{ 잘린');
+    const r = 배운준비함수(d);
+    expect(r.배운).toEqual(['/MonsterSpawner|MonsterSpawner.SkipWave']);
+    expect(r.못읽음).toHaveLength(1);
+    expect(r.못읽음[0]).toContain('game-play/20261130004428070-정보모으기.json');
   });
 });
 
@@ -50,6 +64,11 @@ describe('준비함수틀림', () => {
       'tests/cgp/helpers/wave.helper.ts:2 — setupCall 로 부른 /MonsterSpawner|MonsterSpawner.KillBoss 는 게임 배우기의 웨이브 넘기기(정보 모으기)가 불러 본 함수가 아니다. 불러 본 것: /MonsterSpawner|MonsterSpawner.ClearLiveMonsters · /MonsterSpawner|MonsterSpawner.SkipWave|1',
       'tests/cgp/helpers/wave.helper.ts:3 — setupCall 의 주소 · 함수는 글자 리터럴로 적는다(변수 · 식이면 불러 본 함수인지 못 본다)',
     ]);
+  });
+
+  it('꺼내 담기 · 대괄호 · 함수째 넘기기는 무엇을 부르는지 못 봐서 걸린다', () => {
+    const 글 = 케이스('  const { setupCall } = game;', "  await game['setupCall']('/MonsterSpawner', 'MonsterSpawner.SkipWave');", '  const f = game.setupCall;');
+    expect(준비함수틀림([{ 경로: 'tests/cgp/x.spec.ts', 글 }], 배운).map((x) => x.split(' — ')[0])).toEqual(['tests/cgp/x.spec.ts:2', 'tests/cgp/x.spec.ts:3', 'tests/cgp/x.spec.ts:4']);
   });
 
   it('정보 모으기 기록이 없으면 setupCall 이 다 걸린다', () => {

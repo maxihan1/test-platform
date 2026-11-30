@@ -54,6 +54,14 @@ describe('setupCall', () => {
     expect(보낸).toEqual([]);
   });
 
+  it('정리(test.cleanup) 안이면 판정 전이라도 던진다 — 깨진 뒤 정리가 게임 진행을 바꾸지 않게', async () => {
+    const { game, 보낸 } = await 출현기게임();
+    const phase: ScenarioPhase = { started: true, inStep: 1, judged: false };
+    const 정리: StepScope = { assertions: [], 정리: true };
+    await expect(runScope.run(실행문맥(phase), () => stepScope.run(정리, () => game.setupCall('/MonsterSpawner', 'MonsterSpawner.SkipWave')))).rejects.toThrow('준비 구간');
+    expect(보낸).toEqual([]);
+  });
+
   it('프로시저 · 시나리오 밖이면(준비 구간을 모르면) 던진다', async () => {
     const { game, 보낸 } = await 출현기게임();
     await expect(runScope.run(실행문맥(), () => game.setupCall('/MonsterSpawner', 'MonsterSpawner.SkipWave'))).rejects.toThrow('준비 구간');
