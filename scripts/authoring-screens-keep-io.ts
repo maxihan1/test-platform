@@ -8,7 +8,7 @@ import { type 서비스판정, type 화면차이, 차이모양, 판정이름 } f
 import { 부른다 } from './authoring-io.js';
 import { 덮은틀읽기 } from './authoring-crawl-rules.js';
 import { 계정섞였나, 덮은파일이름 } from './authoring-reverse.js';
-import { type 목록칸, 날수, 받은저장본, 상태인가, 이번것들 } from './authoring-screens-keep.js';
+import { type 목록칸, 날수, 받은저장본, 상태인가, 이름을열쇠로, 이번것들 } from './authoring-screens-keep.js';
 
 const 기록상한 = 200_000;
 const 목록상한 = 64 * 1024 * 1024; // list.json — 앱 crawl 은 장수 상한 없이 돈다(APP-F4-06)
@@ -177,7 +177,10 @@ export async function 저장본올리기(통로: 화면통로, 자료: string, �
   const 오늘 = 지금.toISOString().slice(0, 10);
   const 같은것 = 목록.filter((x) => x.저장본 === '같음');
   const 같음키 = new Set(같은것.map((x) => `${x.상태} ${x.틀}`));
-  const 이번 = 이번것들(목록, 기록들, 오늘).filter((x) => !같음키.has(x.키));
+  const 본기록 = 이번것들(목록, 기록들, 오늘);
+  // 기록 글이 다른 기록을 파일 이름으로 가리키면 올릴 때 열쇠로 바꾼다 — 같음으로 재사용한 화면의 이름도 포함한다
+  const 열쇠로 = new Map(본기록.map((x) => [x.원본, x.키]));
+  const 이번 = 본기록.filter((x) => !같음키.has(x.키)).map((x) => ({ ...x, 글: 이름을열쇠로(x.글, 열쇠로) }));
   const { 연결들, 못읽음 } = 연결읽기(크롤);
   const 들은 = API읽기(크롤);
   // 본 화면은 목록을 추리기 전 전부다 — 목록만 보내면 두 상태에 다 있어 로그인 쪽만 남은 틀의 로그아웃 기록을 서버가 지운다 (PRD-F9-05)
