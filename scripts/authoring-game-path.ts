@@ -1,22 +1,23 @@
 // 게임 맵 격자 길찾기 — 지도의 걷기 · 막힘과 판 기록의 걸은 칸 · 못감으로 곳마다 격자를 칠하고 거쳐 갈 점을 낸다 (도메인/게임 §3.10 「맵 파악」)
 // 쓰는 법: npx tsx scripts/authoring-game-path.ts <자료 폴더> <곳 열쇠> <가로,세로> <가로,세로>(3D 는 x,z · 2D 는 x,y) — 거쳐 갈 점 JSON 한 줄([[x,z],…])과 요약 한 줄을 찍는다. 길이 없으면 1, 인자 · 지도가 틀리면 2
+// <자료 폴더> <곳 열쇠> --case 는 그 곳 격자를 케이스 도우미 파일에 둘 값(kit 격자자료 JSON 한 줄)으로 찍는다 — 케이스는 kit parts 의 격자길 · 순서자료.격자로 같은 길을 걷는다(2026-11-30 AIM-F2-01)
 // 판에서는 조작 도우미가 같은 격자의 거쳐 갈 점마다 판 함수 걷기를 부른다(kit followWalk). 격자는 저장하지 않고 부를 때마다 새로 지어, 새 못감과 새로 걸은 칸이 다음 부름부터 저절로 들어간다
 import { 지금지도 } from './authoring-game-find.js';
 import { type 판기록, 판기록들 } from './authoring-learn-check.js';
 import { 계획곳, 곳줄들 } from './authoring-learn-play.js';
-import { 걸음됨, 길찾기, 막힘, 모름, 안인가, 칸번호 } from './authoring-game-path-astar.js';
+import { 걸음됨, 격자자료로, 길내기, 막힘, 안인가, 칸번호, 칸크기, type 격자 } from '@platform/kit/gameplay';
 import { type 맵훑기, 훑기읽기 } from './authoring-game-nav-file.js';
 
-export { 걸음됨, 길찾기, 막힘, 모름 };
+// 격자 위 길 내기는 케이스도 같이 쓰도록 kit 에 있다(2026-11-30 AIM-F2-01) — 이 파일을 가져오던 곳이 그대로 쓰게 다시 내보낸다
+export { 걸음됨, 곧게펴기, 길내기, 길찾기, 맨쌍글, 막힘, 모름, 설수있나, 열린칸, 칸수, 칸크기, 꺾임점, type 격자, type 길결과 } from '@platform/kit/gameplay';
 
-/** 격자 한 칸의 한 변(게임 좌표 단위) — 곳마다 같다 */
-export const 칸크기 = 1;
 /** 격자가 이만큼 넘게 커지면 안 짓는다 — 걷기 값이 단위가 다른 좌표를 담았을 때 메모리를 다 쓰지 않게 */
 export const 격자상한 = 4_000_000;
 /** 범위 둘레에 더 두는 칸 — 가장자리 점에 붙은 길이 범위 밖으로 한 칸 돌아갈 자리 */
 export const 여백 = 2;
 
-export type 점 = readonly [number, number];
+export type { 점 } from '@platform/kit/gameplay';
+import type { 점 } from '@platform/kit/gameplay';
 
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const 수인가 = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -84,7 +85,6 @@ export function 막힘읽기(v: unknown, 면: 평면 = 'xz'): 막힘읽은것 {
   return r;
 }
 
-export interface 격자 { 최소i: number; 최소j: number; 너비: number; 높이: number; 칸: Uint8Array; 건너뜀: number; 맨쌍: number }
 /** 한 판 기록이 칠하는 것 — 걸은 칸(2초 위치)과 판 함수가 못 갔다고 돌려준 점 */
 export interface 칠 { 걸음: 점[]; 못감: 점[] }
 
@@ -153,93 +153,6 @@ export function 기록칠(r: 판기록, 줄들: Parameters<typeof 계획곳>[0],
   return { 걸음, 못감: Array.isArray(못) ? 못.flatMap((p) => { const q = 좌표읽기(p, 면); return q === null ? [] : [q]; }) : [] };
 }
 
-export const 칸수 = (g: 격자): { 전체: number; 걸음됨: number; 막힘: number; 모름: number } => {
-  const 센 = [0, 0, 0];
-  for (const v of g.칸) 센[v]! += 1;
-  return { 전체: g.칸.length, 걸음됨: 센[걸음됨]!, 막힘: 센[막힘]!, 모름: 센[모름]! };
-};
-
-const 가운데 = (i: number, j: number): 점 => [(i + 0.5) * 칸크기, (j + 0.5) * 칸크기];
-
-/** 맨 배열 두 점을 점으로 읽은 수 — 사각형이었으면 { 사각형 } 으로 고쳐 적으라고 알린다 */
-export const 맨쌍글 = (g: 격자): string[] => (g.맨쌍 > 0 ? [`맨 배열 [[x,z],[x,z]] ${g.맨쌍}개를 점 둘로 읽음(사각형이면 { 사각형: [[x1,z1],[x2,z2]] } 으로 고쳐 적는다)`] : []);
-
-/** 점이 든 칸 — 막힘이거나 범위 밖이면 가장 가까운 열린 칸. 옮겼으면 옮겼다고 같이 돌려준다. 열린 칸이 하나도 없으면 null */
-export function 열린칸(g: 격자, p: 점): { i: number; j: number; 옮김: boolean } | null {
-  const i = Math.floor(p[0] / 칸크기);
-  const j = Math.floor(p[1] / 칸크기);
-  if (안인가(g, i, j) && g.칸[칸번호(g, i, j)] !== 막힘) return { i, j, 옮김: false };
-  let 가장: { i: number; j: number; d: number } | null = null;
-  for (let b = 0; b < g.높이; b += 1) {
-    for (let a = 0; a < g.너비; a += 1) {
-      if (g.칸[b * g.너비 + a] === 막힘) continue;
-      const d = (g.최소i + a - i) ** 2 + (g.최소j + b - j) ** 2;
-      if (가장 === null || d < 가장.d) 가장 = { i: g.최소i + a, j: g.최소j + b, d };
-    }
-  }
-  return 가장 === null ? null : { i: 가장.i, j: 가장.j, 옮김: true };
-}
-
-/** 칸 길을 가운데 좌표로 바꾸고 곧은 구간은 꺾이는 점만 남긴다 */
-export function 꺾임점(길: ReadonlyArray<{ i: number; j: number }>): 점[] {
-  const 점들 = 길.map((c) => 가운데(c.i, c.j));
-  return 점들.filter((p, k) => {
-    if (k === 0 || k === 점들.length - 1) return true;
-    const a = 점들[k - 1]!;
-    const b = 점들[k + 1]!;
-    return (p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0]) !== 0;
-  });
-}
-
-/** 거쳐 갈 점 줄이기 — 앞 점에서 막힘 칸 · 격자 밖을 안 지나고 곧게 닿는 가장 먼 점으로 건너뛴다(8방향 격자 길은 비스듬히 가면 칸마다 꺾인다 · 판의 손이 칸마다 멈췄다) */
-export function 곧게펴기(g: 격자, 점들: readonly 점[]): 점[] {
-  const 트임 = (a: 점, b: 점): boolean => {
-    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (칸크기 / 4));
-    for (let k = 1; k < n; k += 1) {
-      const [i, j] = [Math.floor((a[0] + ((b[0] - a[0]) * k) / n) / 칸크기), Math.floor((a[1] + ((b[1] - a[1]) * k) / n) / 칸크기)];
-      if (!안인가(g, i, j) || g.칸[칸번호(g, i, j)] === 막힘) return false;
-    }
-    return true;
-  };
-  const 남긴: 점[] = 점들.length === 0 ? [] : [점들[0]!];
-  for (let k = 0; k < 점들.length - 1; ) {
-    let 먼 = k + 1;
-    for (let m = 점들.length - 1; m > k + 1; m -= 1) if (트임(점들[k]!, 점들[m]!)) { 먼 = m; break; }
-    남긴.push(점들[먼]!);
-    k = 먼;
-  }
-  return 남긴;
-}
-
-const 길이 = (점들: readonly 점[]): number => 점들.reduce((합, p, k) => (k === 0 ? 합 : 합 + Math.hypot(p[0] - 점들[k - 1]![0], p[1] - 점들[k - 1]![1])), 0);
-
-export type 길결과 = { 점들: 점[]; 길이: number; 요약: string } | { 틀림: string; 길없음?: true };
-
-/** 격자 위에서 출발 → 도착 거쳐 갈 점과 요약 한 줄 */
-export function 길내기(g: 격자, 출발: 점, 도착: 점): 길결과 {
-  const 시작 = 열린칸(g, 출발);
-  const 끝 = 열린칸(g, 도착);
-  if (시작 === null || 끝 === null) return { 틀림: '열린 칸이 하나도 없다', 길없음: true };
-  const 길 = 길찾기(g, 시작, 끝);
-  const 센 = 칸수(g);
-  const 옮김 = [...(시작.옮김 ? [`출발이 막혀 칸 ${시작.i},${시작.j} 로 옮김`] : []), ...(끝.옮김 ? [`도착이 막혀 칸 ${끝.i},${끝.j} 로 옮김`] : [])];
-  const 덧 = [...옮김, ...(g.건너뜀 > 0 ? [`형태를 모르는 막힘 ${g.건너뜀}개 건너뜀`] : []), ...맨쌍글(g)];
-  const 글 = `칸 ${센.전체} · 걸음됨 ${센.걸음됨} · 막힘 ${센.막힘} · 모름 ${센.모름}`;
-  if (길 === null) return { 틀림: `${글} · 길 없음 — 출발과 도착 사이가 막혀 있다${덧.length === 0 ? '' : ` · ${덧.join(' · ')}`}`, 길없음: true };
-  const 점들 = 꺾임점(길);
-  // 끝 점은 칸 가운데 대신 실제 출발 · 도착 — 가운데로 두면 반 칸 뒤로 갔다가 출발한다. 막혀 옮겼으면 옮긴 칸 가운데
-  if (!시작.옮김) 점들[0] = 출발;
-  if (!끝.옮김) 점들[점들.length - 1] = 도착;
-  const 잰 = Math.round(길이(점들) * 100) / 100;
-  return { 점들, 길이: 잰, 요약: `${글} · 길 길이 ${잰.toString()}${덧.length === 0 ? '' : ` · ${덧.join(' · ')}`}` };
-}
-
-/**
- * 그 자리에 설 수 있나 — 칸이 열렸고 격자 안이다. 길내기는 막힌 도착을 가까운 열린 칸으로 옮겨 길이를 내 주니, 시뮬이 기하로 계산해 서는 자리(지킬것 둘레 · 칠 자리)는
- * 이것으로 따로 본다(2026-11-29 16119 첫 맵 — 세계수 둘레 (18.5,40) 이 막힌 칸인데 걸을 수 있다고 골라 손이 그 점으로 가다 못 닿았다)
- */
-export const 설수있나 = (g: 격자, p: 점): boolean => 열린칸(g, p)?.옮김 === false;
-
 /** 범위에 넣을 맵의 다른 종류 점 — 지킬것 · 적 길 · 놓기 · 자원 · 출구가 걷기 값 밖에 있어도 격자에 든다 */
 export const 맵점들 = (맵: Record<string, unknown>, 면: 평면 = 'xz'): 점[] => ['놓기', '적', '지킬것', '자원', '출구'].flatMap((k) => 점들모으기(객체(맵[k]).값, 면));
 
@@ -264,11 +177,20 @@ const 점읽기 = (글: string): 점 | null => {
   return 조각.length === 2 && 수.every(수인가) ? [수[0]!, 수[1]!] : null;
 };
 
-const 쓰는법 = '쓰는 법: npx tsx scripts/authoring-game-path.ts <자료 폴더> <곳 열쇠> <가로,세로> <가로,세로> — 3D 게임은 x,z · 2D 게임은 x,y';
+const 쓰는법 = '쓰는 법: npx tsx scripts/authoring-game-path.ts <자료 폴더> <곳 열쇠> <가로,세로> <가로,세로> — 3D 게임은 x,z · 2D 게임은 x,y. 케이스에 둘 격자는 <자료 폴더> <곳 열쇠> --case';
 
-/** 명령 입출력 — 0 길을 찍었다 · 1 길이 없다 · 2 인자나 지도가 틀렸다 */
+/** 명령 입출력 — 0 길(또는 --case 격자)을 찍었다 · 1 길이 없다 · 2 인자나 지도가 틀렸다 */
 export function 실행(인자: string[]): number {
   const [자료, 곳, a, b, ...남은] = 인자;
+  if (자료 !== undefined && 곳 !== undefined && a === '--case' && b === undefined) {
+    const g = 곳격자(자료, 곳);
+    if (typeof g === 'string') {
+      console.error(`[길찾기] ${g}`);
+      return 2;
+    }
+    console.log(JSON.stringify(격자자료로(g)));
+    return 0;
+  }
   const 출발 = a === undefined ? null : 점읽기(a);
   const 도착 = b === undefined ? null : 점읽기(b);
   if (자료 === undefined || 곳 === undefined || 출발 === null || 도착 === null || 남은.length > 0) {
