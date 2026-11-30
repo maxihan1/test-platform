@@ -21,6 +21,7 @@ export const 밖화면뿌리 = (값: unknown): number | null => (typeof 값 === 
  * 프로시저 안 케이스의 삭제로 선 작성은 procDelete 를 물려받는다.
  * 결정 진행이 세운 요청(params.decision)은 count 만 물려받고 after 는 비운다 — 앞 일은 이미 끝났고 지금 열린 작성은 서버 막기가 본다 (§7 「결정 목록 통로」).
  * fun QA 요청의 funQa 도 물려받는다 — 다시 돌려도 fun QA 다 (도메인/작성 §7 params.funQa).
+ * 화면 기록을 처음부터 다시 훑는 요청의 rescanScreens 도 물려받는다 — 다시 돌려도 저장본 없이 전부 훑는다.
  * 화면만 요청의 skipScreens(결정 목록에서 고르지 않은 화면)도 물려받는다 — 다시 돌려도 사람이 고른 화면만 쓴다
  */
 export function 물려받을값(행: { kind: string; params: Record<string, unknown> }, 값: Record<string, unknown>): Record<string, unknown> {
@@ -32,7 +33,7 @@ export function 물려받을값(행: { kind: string; params: Record<string, unkn
     return { ...값, prdApply: true, ...(p.heldLater === undefined ? {} : { heldLater: p.heldLater }), ...(p.screenRight === undefined ? {} : { screenRight: p.screenRight }), ...(p.testFix === undefined ? {} : { testFix: p.testFix }), ...더할 };
   }
   // heldLater — 이어 작성 요청을 다시 작성해도 원본 반영의 「다음에 작성」 보류를 그대로 맡는다 (§3.6 「★ 보류 케이스」)
-  return { ...값, ...(p.heldLater === undefined ? {} : { heldLater: p.heldLater }), ...(p.funQa === undefined ? {} : { funQa: p.funQa }), ...(p.procDelete === undefined ? {} : { procDelete: p.procDelete }), ...(p.apiApply === undefined ? {} : { apiApply: p.apiApply }), ...(p.skipScreens === undefined ? {} : { skipScreens: p.skipScreens }), ...더할 };
+  return { ...값, ...(p.heldLater === undefined ? {} : { heldLater: p.heldLater }), ...(p.funQa === undefined ? {} : { funQa: p.funQa }), ...(p.procDelete === undefined ? {} : { procDelete: p.procDelete }), ...(p.apiApply === undefined ? {} : { apiApply: p.apiApply }), ...(p.skipScreens === undefined ? {} : { skipScreens: p.skipScreens }), ...(p.rescanScreens === true ? { rescanScreens: true } : {}), ...더할 };
 }
 
 /** params.decision 의 count — 결정 진행이 세운 요청이 아니면 null */

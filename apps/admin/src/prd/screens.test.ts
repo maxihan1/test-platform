@@ -9,8 +9,10 @@ import { 다봄검사, 화면검사 } from './screens.js';
 const 연결 = process.env.DATABASE_URL;
 const 접두사 = 'XHG';
 const 에이전트 = 'xhg-agent';
+// 내려보낼 때 30일 넘은 기록은 빼므로 검사 기록은 방금 훑은 것이다
+const 훑은때 = new Date().toISOString();
 const 화면 = (state: string, url: string, record = `# https://x.test${url.replace(':n', '1')}\n본 것`) => ({
-  state, url, name: `${url} 화면`, textFp: 'aaaaaaaaaaaa', structFp: 'bbbbbbbbbbbb', record, crawledAt: '2026-10-01T00:00:00.000Z',
+  state, url, name: `${url} 화면`, textFp: 'aaaaaaaaaaaa', structFp: 'bbbbbbbbbbbb', record, crawledAt: 훑은때,
 });
 
 describe('화면 기록 본문 검사', () => {
@@ -151,6 +153,14 @@ describe.skipIf(연결 === undefined)('화면 기록 에이전트 통로', () =>
     const 키들 = (xs: object[]) => xs.map((x) => Object.values(x).slice(0, 2).join(' ')).sort();
     expect(키들(남은것.screens)).toEqual(['로그아웃 /', '로그인:일반 회원 /', '로그인:일반 회원 /mypage']);
     expect(키들(남은것.links)).toEqual(['로그아웃 /', '로그인:일반 회원 /', '로그인:일반 회원 /mypage']);
+  });
+
+  it('params.rescanScreens 요청은 저장본을 안 준다 — 크롤러가 전부 새 화면으로 다시 훑는다', async () => {
+    const 보통 = await 요청넣기('RUNNING');
+    await 올리기(보통, 화면('로그아웃', '/'));
+    expect((await 읽기(보통)).screens).toHaveLength(1);
+    await q(`UPDATE authoring_request SET params = '{"rescanScreens": true}' WHERE id = $1`, [보통]);
+    expect(await 읽기(보통)).toEqual({ screens: [], links: [] });
   });
 
   it('done 은 본 화면을 찾은 화면으로 남기고, 같은 키는 이름만 바꾸고, 다 본 상태에서 못 본 줄만 지운다', async () => {

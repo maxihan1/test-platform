@@ -6,6 +6,7 @@ import { type 서비스판정, type 화면차이, 서비스가르기, 차이모�
 import { type 상태, 상태인가 } from '../../../../scripts/authoring-screens-keep.js';
 import { db, 한묶음 } from '../settings/store.js';
 import { type API줄, 지도상한, 지도줄들, 화면지도를넣는다 } from './apiMap.js';
+import { 보낼화면들, 옛기록지우기, 출처 } from './screenShare.js';
 
 export interface 화면 {
   state: 상태;
@@ -79,11 +80,20 @@ export function 다봄검사(몸: unknown): { seen: 본화면[]; complete: 상�
   return { seen, complete: [...new Set(b.complete)] };
 }
 
-/** 그 서비스 · 대상 서버의 화면 기록 전부와 화면 연결 — 에이전트가 자식 앞 `kept/` 를 만든다 */
+type 기록행 = { state: 상태; url: string; name: string; text_fp: string; struct_fp: string; record: string; crawled_at: Date };
+const 화면으로 = (r: 기록행): 화면 => ({
+  state: r.state, url: r.url, name: r.name, textFp: r.text_fp, structFp: r.struct_fp, record: r.record, crawledAt: r.crawled_at.toISOString(),
+});
+
+/**
+ * 그 서비스 · 대상 서버의 화면 기록과 화면 연결 — 에이전트가 자식 앞 `kept/` 를 만든다.
+ * 30일을 넘은 기록 · 옛 서버 기록은 내리지 않고, 같은 프로젝트에서 같은 대상 서버 주소(출처)를 쓰는 다른 서비스의 로그아웃 기록은 같이 내린다 (screenShare.ts).
+ * 읽기만 넓힌다 — 남의 서비스 기록을 고치거나 지우지는 않는다
+ */
 export async function 화면들(서비스: number, env: string): Promise<{ screens: 화면[]; links: ({ state: 상태; fromUrl: string } & 링크)[] }> {
   const p = await db();
-  const [s, l] = await Promise.all([
-    p.query<{ state: 상태; url: string; name: string; text_fp: string; struct_fp: string; record: string; crawled_at: Date }>(
+  const [s, l, 기준, 이웃] = await Promise.all([
+    p.query<기록행>(
       'SELECT state, url, name, text_fp, struct_fp, record, crawled_at FROM screen_record WHERE service_id = $1 AND env = $2 ORDER BY state, url',
       [서비스, env],
     ),
@@ -91,11 +101,28 @@ export async function 화면들(서비스: number, env: string): Promise<{ scree
       'SELECT state, from_url, to_url, via FROM screen_link WHERE service_id = $1 AND env = $2 ORDER BY state, from_url, to_url, via',
       [서비스, env],
     ),
+    p.query<{ base_url: string }>('SELECT base_url FROM service_env WHERE service_id = $1 AND env = $2', [서비스, env]),
+    p.query<{ service_id: string; env: string; base_url: string }>(
+      `SELECT e.service_id, e.env, e.base_url FROM service_env e JOIN service t ON t.id = e.service_id
+        WHERE e.service_id <> $1 AND t.project_id = (SELECT project_id FROM service WHERE id = $1)`,
+      [서비스],
+    ),
   ]);
+  const 지금출처 = 기준.rows[0] === undefined ? null : 출처(기준.rows[0].base_url);
+  const 이웃줄 = 지금출처 === null ? [] : 이웃.rows.filter((x) => 출처(x.base_url) === 지금출처);
+  const 남의것 =
+    이웃줄.length === 0
+      ? []
+      : (
+          await p.query<기록행>(
+            `SELECT r.state, r.url, r.name, r.text_fp, r.struct_fp, r.record, r.crawled_at
+               FROM screen_record r JOIN unnest($1::bigint[], $2::text[]) AS k(service_id, env) ON r.service_id = k.service_id AND r.env = k.env
+              WHERE r.state = '로그아웃'`,
+            [이웃줄.map((x) => x.service_id), 이웃줄.map((x) => x.env)],
+          )
+        ).rows;
   return {
-    screens: s.rows.map((r) => ({
-      state: r.state, url: r.url, name: r.name, textFp: r.text_fp, structFp: r.struct_fp, record: r.record, crawledAt: r.crawled_at.toISOString(),
-    })),
+    screens: 보낼화면들(s.rows.map(화면으로), 남의것.map(화면으로), 지금출처, new Date()),
     links: l.rows.map((r) => ({ state: r.state, fromUrl: r.from_url, toUrl: r.to_url, via: r.via })),
   };
 }
@@ -139,6 +166,7 @@ export async function 다봄(서비스: number, env: string, seen: 본화면[], 
   const 값 = [서비스, complete, seen.map((s) => s.state), seen.map((s) => s.url), env];
   const 판정 = complete.length === 0 ? null : 서비스가르기(seen.flatMap((s) => (s.viewport === null ? [] : [s.viewport])));
   return 한묶음(async (손) => {
+    await 옛기록지우기(손, 서비스, env);
     await 손.query(
       // 같은 키가 두 번 오면 ON CONFLICT 가 한 행을 두 번 고치려다 통째로 실패한다 — 하나로 줄인다. 이름은 있는 쪽, 차이도 있는 쪽을 고른다.
       // 빈 이름 · 빈 차이는 옛 값을 지우지 않는다(이름 없이 보낸 done · 제목 없는 화면 · 이번에 모바일로 못 연 화면)

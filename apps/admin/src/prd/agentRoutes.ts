@@ -90,7 +90,8 @@ export default async function prdAgentRoutes(app: FastifyInstance): Promise<void
     const 행 = await 도는집은요청(req, reply);
     if (행 === null) return reply;
     const env = await 화면줄(행);
-    return env === null ? { screens: [], links: [] } : 화면들(행.serviceId, env);
+    // params.rescanScreens 요청은 저장본을 안 준다 — 크롤러가 전부 「새 화면」으로 보고 다시 훑고, 올릴 때 못 본 화면을 지운다 (이 서비스 화면 기록을 처음부터 다시 훑는 길)
+    return env === null || 행.params.rescanScreens === true ? { screens: [], links: [] } : 화면들(행.serviceId, env);
   });
 
   app.put<경로 & { Body: unknown }>('/authoring/requests/:id/screens', async (req, reply) => {
