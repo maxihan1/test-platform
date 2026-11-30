@@ -68,6 +68,8 @@ export function 덩이로(d: 덩이): string {
       return 문단(빈글.추이워드, { 꾸밈: `<w:color w:val="${흐린글색}"/>` });
     case '표':
       return 표(d);
+    case 'AI상자':
+      return d.글들.map((g) => 덩이로({ 꼴: '글', ...g })).join('');
     case '흐름':
       return 문단(d.단계.map((s) => `${s.글} · ${s.판정}`).join(' → '));
   }

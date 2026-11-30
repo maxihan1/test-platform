@@ -1,6 +1,8 @@
 // fun QA 작성의 DB 질의와 끝내기 검사 — 시작 문턱 · 가장 늦게 끝난 리포트 · result.funQa 판정 (도메인/작성 §7 · 도메인/게임 §3.10 결정 42)
 
-import { 리포트검사, 펀QA인가, type 펀QA리포트 } from './funQa.js';
+import { 리포트검사, 펀QA인가 } from './funQa.js';
+
+export { 저장된리포트 } from './funQa.js';
 import { db } from './store.js';
 
 /** 게임 애플리케이션인가 — fun QA 는 게임만 받는다 */
@@ -28,27 +30,23 @@ export interface 최신펀QA {
   id: number;
   finishedAt: string | null;
   requestedByName: string;
+  /** 서버가 내준 게임 빌드 — 빌드 없이 앱 파일 경로로 갔으면 null */
+  buildNo: string | null;
   result: unknown;
 }
 
 /** 그 애플리케이션에서 가장 늦게 끝난 fun QA DONE(폐기 안 됨) 하나 */
 export async function 최신펀QA읽기(서비스: number): Promise<최신펀QA | null> {
-  const r = await (await db()).query<{ id: string; finished_at: Date | null; requested_by_name: string; result: unknown }>(
-    `SELECT id, finished_at, requested_by_name, result FROM authoring_request
+  const r = await (await db()).query<{ id: string; finished_at: Date | null; requested_by_name: string; build_no: string | null; result: unknown }>(
+    `SELECT id, finished_at, requested_by_name, build_no, result FROM authoring_request
       WHERE service_id = $1 AND params->>'funQa' = 'true' AND status = 'DONE' AND discarded_at IS NULL
       ORDER BY finished_at DESC NULLS LAST, id DESC LIMIT 1`,
     [서비스],
   );
   const 줄 = r.rows[0];
-  return 줄 === undefined ? null : { id: Number(줄.id), finishedAt: 줄.finished_at?.toISOString() ?? null, requestedByName: 줄.requested_by_name, result: 줄.result };
+  return 줄 === undefined ? null : { id: Number(줄.id), finishedAt: 줄.finished_at?.toISOString() ?? null, requestedByName: 줄.requested_by_name, buildNo: 줄.build_no, result: 줄.result };
 }
 
-/** 저장된 result 에서 리포트를 다시 읽는다 — 모양이 틀리면 null (옛 형태 · 손댄 값이 화면을 깨뜨리지 않게) */
-export function 저장된리포트(result: unknown, 접두사: string): 펀QA리포트 | null {
-  const v = typeof result === 'object' && result !== null ? (result as { funQa?: unknown }).funQa : undefined;
-  const 읽음 = 리포트검사(v, 접두사);
-  return '리포트' in 읽음 ? 읽음.리포트 : null;
-}
 
 /**
  * 끝내기 result.funQa 가 맞나 — fun QA 행이 아니면 없어야 하고, fun QA 행의 DONE 에는 있어야 하며, 있으면 모양이 맞아야 한다.

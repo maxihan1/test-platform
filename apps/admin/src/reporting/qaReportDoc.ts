@@ -26,6 +26,8 @@ export interface 리포트응답 {
   ai: 리포트AI;
   runIds: number[];
   perfRunIds: number[];
+  /** 이 버전이 담은 fun QA 작성 번호 (§3.17 결정 20) */
+  funqaIds: number[];
   performers: string[];
   approval: { by: string; byName: string | null; at: string; late: boolean; sha256: string | null } | null;
   updatedAt: string;
@@ -43,6 +45,7 @@ interface 리포트행 {
   version: number;
   run_ids: string[];
   perf_run_ids: string[];
+  funqa_ids: string[];
   performers: string[];
   summary: 첫장;
   ai: 리포트AI;
@@ -61,6 +64,12 @@ const 번호 = (v: string | null): number | null => (v === null ? null : Number(
 export async function 사후승인(pool: Pool | PoolClient, runIds: readonly (string | number)[], 승인때: Date): Promise<boolean> {
   const 배포 = (await pool.query<{ at: Date | null }>('SELECT min(created_at) AS at FROM bts_deploy WHERE run_ids && $1::bigint[]', [runIds])).rows[0]?.at ?? null;
   return 배포 !== null && 승인때 > 배포;
+}
+
+/** 첫 장 fun QA 줄이 가리키는 fun QA — 그 전에 굳힌 summary 에는 줄이 없다 */
+function 펀QA가리킴(응답: 리포트응답): { requestId: number; prefix: string | null } | null {
+  const 줄 = 응답.summary.results.nonFunctional.find((x) => x.kind === 'FUNQA');
+  return 줄?.kind === 'FUNQA' && 줄.result !== null ? { requestId: 줄.result.requestId, prefix: 응답.service } : null;
 }
 
 /** 리포트 한 버전 — 응답과 함께 문서가 쓸 애플리케이션 번호 · 승인 때 굳힌 PDF 경로를 낸다 */
@@ -92,6 +101,7 @@ export async function 리포트읽기(
       ai: q.ai ?? (q.ai_status === 'FAILED' ? { failed: true } : null),
       runIds: q.run_ids.map(Number),
       perfRunIds: q.perf_run_ids.map(Number),
+      funqaIds: q.funqa_ids.map(Number),
       performers: q.performers,
       approval,
       updatedAt: q.updated_at.toISOString(),
@@ -162,7 +172,7 @@ export async function 문서재료읽기(pool: Pool, 읽음: { 응답: 리포트
   // 비기능 재료는 시나리오 증적과 서로 안 기대 같이 읽는다
   const [시나리오들, 비기능] = await Promise.all([
     고른시나리오실행들(pool, 응답.runIds).then((ids) => Promise.all(ids.map((runId) => collectScenario(runId)))),
-    비기능재료읽기(pool, 응답),
+    비기능재료읽기(pool, { ...응답, funQa: 펀QA가리킴(응답) }),
   ]);
   const 시나리오 = 시나리오들.filter((d): d is E2E증적 => d !== null);
   return { 리포트: 응답, 항목, 종류, 요구, 화면, 시나리오, 비기능 };

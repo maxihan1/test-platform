@@ -33,6 +33,7 @@ const 리포트 = (덮: Partial<리포트응답> = {}): 리포트응답 => ({
   ai: { first: '기능 리스크\n- 결제 금액 회귀 실패 2건', current: '기능 리스크\n- 결제 금액 회귀 실패 2건', editedBy: null, editedAt: null },
   runIds: [812],
   perfRunIds: [],
+  funqaIds: [],
   performers: ['kim'],
   approval: null,
   updatedAt: '2026-11-14T01:45:00Z',

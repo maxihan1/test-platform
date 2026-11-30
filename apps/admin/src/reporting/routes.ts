@@ -13,7 +13,7 @@ import { 결정재료읽기 } from '../authoring/decisions.js';
 import { AI품질읽기 } from '../bts/quality.js';
 import { 정수 } from '../routeParams.js';
 import { 대시보드, 대시보드실행중, 좁힌다, 틀린시간대 } from './dashboardResults.js';
-import { 프로젝트요약읽기 } from './dashboardProjectRead.js';
+import { 펀QA요약읽기, 프로젝트요약읽기 } from './dashboardProjectRead.js';
 import { 허용날수 } from './dashboardShape.js';
 import { 실패카드 } from './failures.js';
 import { generate, 형식표 } from './generate.js';
@@ -210,7 +210,11 @@ export default async function reportingRoutes(app: FastifyInstance): Promise<voi
       const 요약서비스 = (req.user?.services ?? [])
         .filter((s) => 실행서비스.includes(s.id))
         .map((s) => ({ id: s.id, prefix: s.prefix, name: s.name, kind: s.kind }));
-      const [결과, 결정, aiQuality, project] = await Promise.all([
+      // fun QA 칸은 작성 read 인 게임 애플리케이션만 — fun QA 화면 통로와 같은 권한이다 (§8.12 「fun QA」)
+      const 펀QA서비스 = (req.user?.services ?? [])
+        .filter((s) => 작성서비스.includes(s.id) && s.kind === 'GAME')
+        .map((s) => ({ id: s.id, prefix: s.prefix, name: s.name, kind: s.kind }));
+      const [결과, 결정, aiQuality, project, funQa] = await Promise.all([
         대시보드(tz, 실행서비스, 작성서비스, { 서비스, 날수 }),
         결정수들(req, 작성서비스, 서비스),
         // 결정 필요 수처럼 깨져도 대시보드 전체를 500 으로 멈추지 않는다 — 줄만 안 보이고 서버 기록에 남는다
@@ -219,10 +223,11 @@ export default async function reportingRoutes(app: FastifyInstance): Promise<voi
           return null;
         }),
         프로젝트요약읽기(요약서비스, 작성서비스),
+        펀QA요약읽기(펀QA서비스),
       ]);
       // 결정 줄은 프로젝트 요약이라 service 로 좁히지 않는다 — 옛 주소가 service 를 실어 와도 다른 애플리케이션 줄이 사라지지 않게
       const 프로젝트결정 = 서비스 === undefined ? 결정 : await 결정수들(req, 작성서비스);
-      return { ...결과, decisions: 결정.counts, aiQuality, project: { ...project, decisionItems: 프로젝트결정.lines } };
+      return { ...결과, decisions: 결정.counts, aiQuality, project: { ...project, decisionItems: 프로젝트결정.lines, funQa } };
     } catch (err) {
       if (err instanceof 틀린시간대) return reply.code(400).send({ error: 'INVALID_REQUEST', detail: err.받은값 });
       throw err;
