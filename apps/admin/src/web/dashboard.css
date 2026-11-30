@@ -707,6 +707,41 @@
   line-height: 1.2;
 }
 
+/* fun QA 카드 — 숫자 뒤 단위 · 스테이지 격자 · AI 요약 두 줄 (리포팅 §8.12 「fun QA」) */
+.dash-fq-unit {
+  font-size: 0.55em;
+  font-weight: 500;
+}
+
+.dash-fq-go {
+  color: var(--link);
+}
+
+.dash-fq-cap {
+  margin: 14px 0 6px;
+}
+
+.dash-kv.dash-fq-grid {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+
+.dash-fq-grid > .off {
+  opacity: 0.45;
+}
+
+.dash-fq-sum {
+  margin: 14px 0 0;
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.dash-fq-sum b {
+  color: var(--ink);
+}
+
 .dash-devf {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

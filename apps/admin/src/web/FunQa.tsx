@@ -75,7 +75,7 @@ export function FunQa({ service }: { service: string }) {
                 <small>{s.cleared} / {s.plays}</small>
               </button>
             ))}
-            <small className="fq-hint">{t('깬 횟수 / 플레이 횟수')}</small>
+            <small className="fq-hint">{t('클리어 횟수 / 플레이 횟수')}</small>
           </nav>
           <section className="fq-main">
             {곳 === undefined ? <한눈에표 리포트={리포트} 열기={set고른} /> : <스테이지본문 리포트={리포트} 곳={곳} />}

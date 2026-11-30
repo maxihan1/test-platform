@@ -18,7 +18,7 @@ export interface 프로젝트리포트줄 {
 }
 export type 리포트형식 = 'PDF' | 'HTML' | 'DOCX';
 
-export type 리포트종류 = 'FN' | 'UI' | 'E2E' | 'COMPAT' | 'PERF';
+export type 리포트종류 = 'FN' | 'UI' | 'E2E' | 'COMPAT' | 'PERF' | 'FUNQA';
 
 /** GET /api/qa-reports 의 한 줄 — 묶음(빌드 · 실행 하나 · 성능 실행 하나)마다 마지막 버전 */
 export interface 리포트줄 {

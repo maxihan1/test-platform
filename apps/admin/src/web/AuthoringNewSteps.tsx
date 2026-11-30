@@ -266,7 +266,7 @@ export function 확인요약(p: {
   if (p.서버 !== null) 요약.push([t('대상 서버'), p.서버]);
   const 할일 =
     p.funQa === true
-      ? t('게임을 플레이해 지표를 잰 fun QA 리포트를 작성합니다')
+      ? t('게임을 플레이해 지표를 측정한 fun QA 리포트를 작성합니다')
       : p.API판 !== undefined
       ? t('엔드포인트별로 케이스를 작성해 검토용 PR 로 등록합니다')
       : p.방법값 === 'both'
