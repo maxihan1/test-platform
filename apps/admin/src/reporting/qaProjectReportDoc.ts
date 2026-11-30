@@ -124,13 +124,32 @@ function 결함추이(b: 몸): 덩이[] {
   ];
 }
 
+/** 게임 애플리케이션의 fun QA 줄 — 게임이 아니면(null) · 그 전에 굳힌 body(칸 없음)는 아무것도 안 선다 (§3.17 결정 20) */
+export function 펀QA표(f: 몸['nonFunctional'][number]['funQa']): 덩이[] {
+  if (f == null) return [];
+  if (f.length === 0) return [{ 꼴: '글', 글: '사용성 — 기간 안 기록 없음', 결: '흐림' }];
+  return [
+    { 꼴: '글', 글: 'fun QA (사용성)', 결: '머리' },
+    {
+      꼴: '표',
+      머리: ['날짜', 'fun QA · 빌드', '클리어한 스테이지', '플레이 횟수'],
+      줄: f.map((x) => ({
+        칸: [짧은날(x.day), `#${x.requestId}${x.buildNo === null ? '' : ` · 빌드 ${x.buildNo}`}`, `${x.cleared} / ${x.stages} (플레이한 스테이지 ${x.played})`, `${x.plays}회`],
+      })),
+    },
+    { 꼴: '글', 글: '스테이지별 지표는 그 빌드의 애플리케이션 QA 리포트와 fun QA 화면에서 볼 수 있습니다', 결: '흐림' },
+  ];
+}
+
 function 비기능품질(b: 몸): 덩이[] {
   const 성능종류 = { LOAD: '부하', PAGE: '페이지', DEVICE: '디바이스' } as const;
   return [
     { 꼴: '절', 글: '비기능 품질' },
     ...b.nonFunctional.flatMap((a): 덩이[] => {
       const 머리: 덩이 = { 꼴: '소절', 글: a.name };
-      if (a.perf.length === 0 && a.stab === null) return [머리, { 꼴: '글', 글: '기간 안 기록 없음', 결: '흐림' }];
+      // 게임은 성능 · 안정화 · fun QA 세 줄이 늘 서서 무엇이 비었는지 보이게 한다 (§3.17 「비기능 품질」 fun QA)
+      // 그 전에 굳힌 body(funQa 칸 없음)는 옛 모양 그대로 그린다
+      if ((a.kind !== 'GAME' || a.funQa === undefined) && a.perf.length === 0 && a.stab === null) return [머리, { 꼴: '글', 글: '기간 안 기록 없음', 결: '흐림' }];
       const 성능: 덩이[] =
         a.perf.length === 0
           ? [{ 꼴: '글', 글: '성능 효율성 — 기간 안 기록 없음', 결: '흐림' }]
@@ -158,7 +177,7 @@ function 비기능품질(b: 몸): 덩이[] {
               },
               { 꼴: '글', 글: `기간 안 신규 ${s.newErrors} · 재발 ${s.reopened} · 해결 확인 ${s.confirmed} — 날마다의 오류 종류는 안정화 지표 화면에서 봅니다`, 결: '흐림' },
             ];
-      return [머리, ...성능, ...안정화];
+      return [머리, ...성능, ...안정화, ...펀QA표(a.funQa)];
     }),
   ];
 }

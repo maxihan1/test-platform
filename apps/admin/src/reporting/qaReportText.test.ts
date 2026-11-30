@@ -32,7 +32,7 @@ const 첫장재료 = (changes: 변경사항 | null): 첫장 => ({
 
 const 리포트 = (summary: 첫장, approval: 리포트응답['approval'] = null): 리포트응답 => ({
   id: 1, service: 'DM', env: 'qa', buildNo: summary.overview.buildNo, runId: null, perfRunId: null, version: 1, versions: [],
-  summary, ai: null, runIds: [7], perfRunIds: [], performers: ['kim'], approval, updatedAt: '2026-11-12T02:31:00.000Z',
+  summary, ai: null, runIds: [7], perfRunIds: [], funqaIds: [], performers: ['kim'], approval, updatedAt: '2026-11-12T02:31:00.000Z',
 });
 
 const 절들 = (덩이들: 덩이[]) => 덩이들.flatMap((d) => (d.꼴 === '절' ? [d.글] : []));

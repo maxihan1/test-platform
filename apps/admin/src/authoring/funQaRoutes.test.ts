@@ -3,6 +3,7 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { QA리포트를맡긴다 } from '../reporting/qaReport.js';
 import authoringAgentRoutes from './agentRoutes.js';
 import authoringAssetRoutes from './assets.js';
 import funQaRoutes from './funQaRoutes.js';
@@ -47,6 +48,7 @@ describe.skipIf(연결 === undefined)('fun QA 작성 통로', () => {
   const 읽기 = (접 = 접두사) => app.inject({ method: 'GET', url: `/api/authoring/funqa?service=${접}` });
   const 상태 = async (id: number) => (await q<{ status: string }>('SELECT status FROM authoring_request WHERE id = $1', [id])).rows[0]!.status;
   const 치우기 = async () => {
+    await q('DELETE FROM qa_report WHERE service_id = ANY($1::bigint[])', [[서비스, 앱서비스]]);
     await q('DELETE FROM authoring_request WHERE service_id = ANY($1::bigint[])', [[서비스, 앱서비스]]);
   };
   // 끝났고 반영 전인 작성은 열린 작성이라 새 요청을 막는다 — 병합까지 끝난 기능 작성으로 차린다
@@ -171,6 +173,16 @@ describe.skipIf(연결 === undefined)('fun QA 작성 통로', () => {
       expect((await 끝내기(id, { status: 'DONE', result: { funQa: 리포트() } })).statusCode).toBe(200);
       const 행 = (await q<{ result: { funQa: unknown } }>('SELECT result FROM authoring_request WHERE id = $1', [id])).rows[0]!;
       expect(행.result.funQa).toEqual(리포트());
+    });
+
+    it('빌드를 받은 fun QA 가 DONE 으로 끝나면 그 빌드의 QA 리포트가 다시 만들어진다', async () => {
+      const id = await 넣기({ status: 'RUNNING', params: { funQa: true } });
+      await q(`UPDATE authoring_request SET build_no = '59', build_env = 'qa', started_at = now() WHERE id = $1`, [id]);
+      expect((await 끝내기(id, { status: 'DONE', result: { funQa: 리포트() } })).statusCode).toBe(200);
+      // 다시 만들기는 한 줄로 차례로 돈다 — 뒤에 하나를 더 맡겨 기다리면 앞 일이 끝났다
+      await QA리포트를맡긴다({ funqaId: 0 });
+      const 리포트줄 = (await q<{ funqa_ids: string[] }>('SELECT funqa_ids FROM qa_report WHERE bundle_key = $1', [`B:${서비스}:qa:59`])).rows;
+      expect(리포트줄.map((r) => r.funqa_ids.map(Number))).toEqual([[id]]);
     });
 
     it('fun QA 가 아닌 행에 실리면 400 BAD_RESULT funQa 다', async () => {

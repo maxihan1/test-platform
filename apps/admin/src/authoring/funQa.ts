@@ -122,5 +122,12 @@ export function 리포트검사(v: unknown, 접두사?: string): { 리포트: �
   return { 리포트: v as unknown as 펀QA리포트 };
 }
 
+/** 저장된 result 에서 리포트를 다시 읽는다 — 모양이 틀리면 null (옛 형태 · 손댄 값이 화면 · 리포트를 깨뜨리지 않게) */
+export function 저장된리포트(result: unknown, 접두사?: string): 펀QA리포트 | null {
+  const v = typeof result === 'object' && result !== null ? (result as { funQa?: unknown }).funQa : undefined;
+  const 읽음 = 리포트검사(v, 접두사);
+  return '리포트' in 읽음 ? 읽음.리포트 : null;
+}
+
 /** params 가 fun QA 요청인가 — 요청 · 제출 · 열린 작성 · 끝내기가 같은 뜻으로 읽는다 */
 export const 펀QA인가 = (params: unknown): boolean => 객체인가(params) && params.funQa === true;

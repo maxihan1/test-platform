@@ -10,7 +10,8 @@ async function db(): Promise<Pool> {
   return pool;
 }
 
-export type 대상 = { runId: number } | { perfRunId: number };
+/** funqaId 는 끝나거나 폐기된 fun QA 작성 — 그 작성이 받은 빌드의 묶음을 다시 만든다 (§3.17 결정 20) */
+export type 대상 = { runId: number } | { perfRunId: number } | { funqaId: number };
 
 /** 빌드 번호에 ':' 가 와도 두 묶음이 한 열쇠가 되지 않게 감싼다 (공통/4-데이터모델 「QA 리포트 표」 bundle_key) */
 export const 묶음열쇠 = (b: { serviceId: number; env: string; buildNo: string | null; runId?: number; perfRunId?: number }): string =>
@@ -29,6 +30,18 @@ export interface 방아쇠 {
 
 /** 끝난 실행이 어느 묶음을 다시 만들게 하나. 한 건 실행은 붙은 실행의 묶음이고, 빌드가 다르면 어느 묶음도 아니다 */
 async function 방아쇠읽기(pool: Pool, 대: 대상): Promise<방아쇠 | null> {
+  if ('funqaId' in 대) {
+    // 빌드 없이 앱 파일 경로로 간 fun QA 는 어느 리포트에도 안 든다 — 어느 빌드를 쟀는지 모른다
+    const r = (
+      await pool.query<{ service_id: string; build_env: string; build_no: string }>(
+        'SELECT service_id, build_env, build_no FROM authoring_request WHERE id = $1 AND fun_qa AND build_no IS NOT NULL AND service_id IS NOT NULL',
+        [대.funqaId],
+      )
+    ).rows[0];
+    if (r === undefined) return null;
+    const b = { serviceId: Number(r.service_id), env: r.build_env, buildNo: r.build_no };
+    return { ...b, key: 묶음열쇠(b), runId: null, perfRunId: null, scheduled: false };
+  }
   if ('perfRunId' in 대) {
     const r = (await pool.query<{ service_id: string; env: string; build_no: string | null; origin: string }>('SELECT service_id, env, build_no, origin FROM perf_run WHERE id = $1', [대.perfRunId])).rows[0];
     if (r === undefined) return null;
@@ -61,7 +74,7 @@ interface 실행줄 {
 }
 
 /** 묶음의 실행 — 한 건 실행은 붙은 실행으로 세므로 빼고, 도는 실행은 담지 않고 수만 센다 */
-async function 묶음실행들(c: PoolClient, t: 방아쇠): Promise<{ 실행: 실행줄[]; 성능: 실행줄[] }> {
+async function 묶음실행들(c: PoolClient, t: 방아쇠): Promise<{ 실행: 실행줄[]; 성능: 실행줄[]; 펀QA: number[] }> {
   // 빌드 없는 묶음은 실행 하나다 — 열쇠의 번호가 그 실행이다
   const 하나 = (앞: string) => (t.key.startsWith(앞) ? Number(t.key.slice(2)) : 0);
   const [곳, 값] = t.buildNo !== null ? ['service_id = $1 AND env = $2 AND build_no = $3', [t.serviceId, t.env, t.buildNo]] : ['', []];
@@ -79,7 +92,18 @@ async function 묶음실행들(c: PoolClient, t: 방아쇠): Promise<{ 실행: �
       곳 === '' ? [하나('P:')] : 값,
     )
   ).rows;
-  return { 실행, 성능 };
+  // 끝난 fun QA(폐기 안 됨) 전부를 끝난 차례로 — 정기 실행이 아니라 승인 뒤에도 끝나면 버전이 오른다 (§3.17 「fun QA — 묶음 · 결과 요약 · 구획」)
+  const 펀QA =
+    t.buildNo === null
+      ? []
+      : (
+          await c.query<{ id: string }>(
+            `SELECT id FROM authoring_request WHERE service_id = $1 AND build_env = $2 AND build_no = $3 AND fun_qa AND status = 'DONE' AND discarded_at IS NULL
+              ORDER BY finished_at, id`,
+            값,
+          )
+        ).rows.map((r) => Number(r.id));
+  return { 실행, 성능, 펀QA };
 }
 
 interface 버전줄 {
@@ -89,6 +113,7 @@ interface 버전줄 {
   created_at: Date;
   run_ids: string[];
   perf_run_ids: string[];
+  funqa_ids: string[];
 }
 
 /**
@@ -144,7 +169,7 @@ export async function 잠근채다시만든다(pool: Pool, c: PoolClient, t: 방
   const 서비스 = (await c.query<{ prefix: string; kind: 묶음['serviceKind'] }>('SELECT prefix, kind FROM service WHERE id = $1', [t.serviceId])).rows[0];
   if (서비스 === undefined) return null;
   const 버전들 = (
-    await c.query<버전줄>('SELECT id, version, approved_at, created_at, run_ids, perf_run_ids FROM qa_report WHERE bundle_key = $1 ORDER BY version DESC LIMIT 2', [t.key])
+    await c.query<버전줄>('SELECT id, version, approved_at, created_at, run_ids, perf_run_ids, funqa_ids FROM qa_report WHERE bundle_key = $1 ORDER BY version DESC LIMIT 2', [t.key])
   ).rows;
   const 마지막 = 버전들[0];
   if (마지막?.approved_at != null) {
@@ -157,10 +182,11 @@ export async function 잠근채다시만든다(pool: Pool, c: PoolClient, t: 방
   // 새 버전의 created_at 도 이 트랜잭션의 now() 라 같은 시계로 견준다
   const 지금 = (await c.query<{ n: Date }>('SELECT now() AS n')).rows[0]!.n;
   const 세운때 = 앞 === undefined ? null : 새로 ? 지금 : 마지막.created_at;
-  const { 실행, 성능 } = await 묶음실행들(c, t);
+  const { 실행, 성능, 펀QA: funqaIds } = await 묶음실행들(c, t);
   const runIds = 담을실행(실행, 앞?.run_ids ?? [], 세운때);
   const perfRunIds = 담을실행(성능, 앞?.perf_run_ids ?? [], 세운때);
-  if (runIds.length + perfRunIds.length === 0) return '그대로';
+  // 담았던 fun QA 를 모두 폐기했으면 빈 묶음으로라도 다시 만든다 — 그대로 두면 폐기한 결과가 리포트에 남는다
+  if (runIds.length + perfRunIds.length + funqaIds.length === 0 && !(마지막 !== undefined && 마지막.funqa_ids.length > 0)) return '그대로';
   const { summary, performers } = await 첫장을센다(pool, {
     serviceId: t.serviceId,
     prefix: 서비스.prefix,
@@ -169,15 +195,16 @@ export async function 잠근채다시만든다(pool: Pool, c: PoolClient, t: 방
     buildNo: t.buildNo,
     runIds,
     perfRunIds,
+    funqaIds,
     running: [...실행, ...성능].filter((r) => !r.finished).length,
   });
-  const 값 = [runIds, perfRunIds, performers, JSON.stringify(summary), summary.overview.serviceName];
+  const 값 = [runIds, perfRunIds, performers, JSON.stringify(summary), summary.overview.serviceName, funqaIds];
   // 승인 뒤 한 건 실행이 붙은 결과를 안 바꿨으면 버전을 올리지 않는다 — 같은 실행 · 같은 첫 장이면 승인한 버전이 그대로 맞다 (§3.17 「한 건 실행」)
   if (새로 && 마지막 !== undefined) {
     const 같음 = (
       await c.query<{ 같음: boolean }>(
-        'SELECT run_ids = $1::bigint[] AND perf_run_ids = $2::bigint[] AND performers = $3::text[] AND summary = $4::jsonb AS 같음 FROM qa_report WHERE id = $5',
-        [...값.slice(0, 4), 마지막.id],
+        'SELECT run_ids = $1::bigint[] AND perf_run_ids = $2::bigint[] AND performers = $3::text[] AND summary = $4::jsonb AND funqa_ids = $5::bigint[] AS 같음 FROM qa_report WHERE id = $6',
+        [...값.slice(0, 4), funqaIds, 마지막.id],
       )
     ).rows[0]?.같음;
     if (같음 === true) return '그대로';
@@ -185,8 +212,8 @@ export async function 잠근채다시만든다(pool: Pool, c: PoolClient, t: 방
   const 일도된다 = AI세우기 && summary.overview.running === 0;
   if (새로) {
     const 새줄 = await c.query<{ id: string }>(
-      `INSERT INTO qa_report (bundle_key, service_id, service_name, env, build_no, run_id, perf_run_id, version, run_ids, perf_run_ids, performers, summary)
-       VALUES ($6, $7, $5, $8, $9, $10, $11, $12, $1, $2, $3, $4) RETURNING id`,
+      `INSERT INTO qa_report (bundle_key, service_id, service_name, env, build_no, run_id, perf_run_id, version, run_ids, perf_run_ids, performers, summary, funqa_ids)
+       VALUES ($7, $8, $5, $9, $10, $11, $12, $13, $1, $2, $3, $4, $6) RETURNING id`,
       [
         ...값,
         t.key,
@@ -208,7 +235,7 @@ export async function 잠근채다시만든다(pool: Pool, c: PoolClient, t: 방
       [값[3], 마지막!.id],
     )
   ).rows[0]!;
-  await c.query('UPDATE qa_report SET run_ids = $1, perf_run_ids = $2, performers = $3, summary = $4, service_name = $5, updated_at = now() WHERE id = $6', [
+  await c.query('UPDATE qa_report SET run_ids = $1, perf_run_ids = $2, performers = $3, summary = $4, service_name = $5, funqa_ids = $6, updated_at = now() WHERE id = $7', [
     ...값,
     마지막!.id,
   ]);

@@ -3,6 +3,8 @@
 import type { Platform } from '@platform/kit/types';
 
 import { lastByCase } from '../execution/history.js';
+import { 저장된리포트 } from '../authoring/funQa.js';
+import { 최신펀QA읽기 } from '../authoring/funQaStore.js';
 import { 기기요약하기 } from '../perf/deviceStats.js';
 import { 줄읽기 as 기기줄읽기 } from '../perf/deviceStore.js';
 import { percentile } from '../perf/hist.js';
@@ -35,6 +37,47 @@ export interface 기기요약줄 {
   /** PC 게임이면 배터리 온도가 없어 화면이 그 칸에 스터터(분당)를 보인다 (2026-11-27 사용자) */
   jankPerMin: number | null; pc: boolean;
 }
+/** 대시보드 fun QA 칸 — 게임 애플리케이션마다 가장 늦게 끝난 fun QA 하나. 지표 이름 · 값 · 로그는 싣지 않는다(게임마다 달라서다 — §8.12 「fun QA」) */
+export interface 펀QA요약 {
+  serviceId: number;
+  name: string;
+  report: {
+    requestId: number;
+    buildNo: string | null;
+    finishedAt: string | null;
+    summary: string;
+    stages: { name: string; plays: number; cleared: number }[];
+    plays: number;
+    items: number;
+  } | null;
+}
+
+/** 서비스들은 작성 read 인 게임 애플리케이션(배정 차례) — fun QA 화면 통로와 같은 함수로 읽는다 */
+export async function 펀QA요약읽기(서비스들: 볼서비스[]): Promise<펀QA요약[]> {
+  return Promise.all(
+    서비스들.map(async (s): Promise<펀QA요약> => {
+      const 최신 = await 최신펀QA읽기(s.id);
+      const 리포트 = 최신 === null ? null : 저장된리포트(최신.result, s.prefix);
+      return {
+        serviceId: s.id,
+        name: s.name,
+        report:
+          최신 === null || 리포트 === null
+            ? null
+            : {
+                requestId: 최신.id,
+                buildNo: 최신.buildNo,
+                finishedAt: 최신.finishedAt,
+                summary: 리포트.summary,
+                stages: 리포트.stages.map((x) => ({ name: x.name, plays: x.plays, cleared: x.cleared })),
+                plays: 리포트.stages.reduce((a, x) => a + x.plays, 0),
+                items: 리포트.items.length,
+              },
+      };
+    }),
+  );
+}
+
 export interface 프로젝트요약 {
   apps: 앱요약[];
   e2e: E2E요약;

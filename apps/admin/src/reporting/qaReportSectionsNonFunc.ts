@@ -3,7 +3,7 @@
 
 import { percentile } from '../perf/hist.js';
 import { 값글 as 부하값글, 근거글, 실행번호글, 유형글, 지표글 as 부하지표글, 판정글 } from '../perf/pdfText.js';
-import type { 비기능재료, 성능목표, 성능재료, 호환성재료, 안정화재료 } from './qaReportNonFunc.js';
+import type { 비기능재료, 성능목표, 성능재료, 펀QA재료, 호환성재료, 안정화재료 } from './qaReportNonFunc.js';
 import type { 첫장 } from './qaReportSummary.js';
 import { 격자칸, 결과글, 빈글, 시각, 종류이름, 출처이름, 품질특성, type 덩이, type 표줄 } from './qaReportText.js';
 
@@ -187,6 +187,35 @@ function 안정화몸(a: 안정화재료): 덩이[] {
   ];
 }
 
+// fun QA 화면의 「횟수 적음」 기준(web/funQaView.ts 적은횟수)과 같은 수 — 서버가 화면 모듈을 부르지 않게 옮겨 적었다
+const 적은횟수 = 3;
+
+/** fun QA 구획 — 머리 · AI 요약 · 스테이지별 표 · 스테이지마다 지표 표. 로그와 측정 방법은 fun QA 화면에서 본다 (§3.17 「fun QA — 묶음 · 결과 요약 · 구획」) */
+function 펀QA몸(f: 펀QA재료): 덩이[] {
+  const 머리: 덩이 = { 꼴: '글', 글: [`fun QA #${f.requestId}`, `${f.startedAt === null ? 빈글.기록없음 : 시각(f.startedAt)} ~ ${f.finishedAt === null ? 빈글.진행중 : 시각(f.finishedAt)}`, ...(f.buildNo === null ? [] : [`빌드 ${f.buildNo}`])].join(' · ') };
+  const r = f.리포트;
+  if (r === null) return [머리, { 꼴: '글', 글: 빈글.펀QA못읽음 }];
+  return [
+    머리,
+    { 꼴: 'AI상자', 글들: [{ 글: 'AI 요약', 결: '머리' }, { 글: r.summary }, ...(r.caveat === undefined ? [] : [{ 글: r.caveat, 결: '흐림' as const }])] },
+    { 꼴: '소절', 글: '스테이지별' },
+    { 꼴: '표', 머리: ['스테이지', '플레이 횟수', '클리어 횟수', '요약'], 줄: r.stages.map((s) => ({ 칸: [s.name, `${s.plays}회`, `${s.cleared}회`, s.line ?? s.note ?? 빈글.기록없음] })) },
+    ...r.stages.flatMap((s): 덩이[] => {
+      const 항목 = r.items.filter((i) => i.stage === s.key);
+      if (항목.length === 0) return [];
+      return [
+        { 꼴: '소절', 글: s.name },
+        {
+          꼴: '표',
+          머리: ['번호', '항목', '값', 'AI 해석'],
+          줄: 항목.map((i) => ({ 칸: [i.id, i.name, `${i.value} (${i.plays}회 플레이${i.plays < 적은횟수 ? ' · 횟수 적음' : ''})`, i.ai] })),
+        },
+      ];
+    }),
+    { 꼴: '글', 글: '측정 방법과 로그는 Test Commander 「fun QA」 화면에서 볼 수 있습니다', 결: '흐림' },
+  ];
+}
+
 /** 「비기능 검증」 구분 머리 → 호환성 · 성능 · 안정화. 돈 종류(호환성 · 성능)와 늘 서는 안정화만. 서는 구획이 없으면 빈 배열 */
 export function 비기능구획(kinds: readonly string[], 줄들: 비기능줄[], 재료: 비기능재료): 덩이[] {
   const 선다 = 줄들.filter((x) => x.kind === 'STAB' || kinds.includes(x.kind));
@@ -196,7 +225,13 @@ export function 비기능구획(kinds: readonly string[], 줄들: 비기능줄[]
     ...선다.flatMap((x): 덩이[] => [
       { 꼴: '절', 글: `${x.kind === 'STAB' ? '안정화 · 오류 종류' : 종류이름[x.kind]} — 품질 특성 ${품질특성[x.quality]}` },
       { 꼴: '글', 글: 결과글(x) },
-      ...(x.kind === 'COMPAT' ? 재료.호환성.flatMap(호환성세트) : x.kind === 'PERF' ? 재료.성능.flatMap(성능실행) : x.result === null || 재료.안정화 === null ? [] : 안정화몸(재료.안정화)),
+      ...(x.kind === 'COMPAT'
+        ? 재료.호환성.flatMap(호환성세트)
+        : x.kind === 'PERF'
+          ? 재료.성능.flatMap(성능실행)
+          : x.kind === 'FUNQA'
+            ? 재료.펀QA == null ? [] : 펀QA몸(재료.펀QA)
+            : x.result === null || 재료.안정화 === null ? [] : 안정화몸(재료.안정화)),
     ]),
   ];
 }

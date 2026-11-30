@@ -97,7 +97,7 @@ function 재료(approval: 리포트응답['approval'] = null): 문서재료 {
     changes: null,
   };
   return {
-    리포트: { id: 4, service: 'XQ', env: 'qa', buildNo: '2.0', runId: null, perfRunId: null, version: 2, versions: [], summary, ai: null, runIds: [7, 8, 9], perfRunIds: [], performers: [], approval, updatedAt: '2026-11-12T03:00:00.000Z' },
+    리포트: { id: 4, service: 'XQ', env: 'qa', buildNo: '2.0', runId: null, perfRunId: null, version: 2, versions: [], summary, ai: null, runIds: [7, 8, 9], perfRunIds: [], funqaIds: [], performers: [], approval, updatedAt: '2026-11-12T03:00:00.000Z' },
     항목: [항목('XQ-FN-001', 'FAIL'), 항목('XQ-FN-002', 'PASS'), 항목('XQ-UI-001', 'PASS')],
     종류: new Map([['XQ-FN-001', 'FN'], ['XQ-FN-002', 'FN'], ['XQ-UI-001', 'UI']]),
     요구: [{ reqId: 'XQ-REQ-001', text: '로그인 <필수>', tcIds: ['XQ-FN-001'] }],

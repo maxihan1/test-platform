@@ -65,6 +65,17 @@ export interface 안정화점 {
   residual: number;
 }
 
+/** 기간 안에 끝난 fun QA 하나 — 셈은 애플리케이션 리포트 첫 장과 같다(qaReportWords.ts 펀QA셈). played 는 플레이한 스테이지 수 */
+export interface 펀QA점 {
+  requestId: number;
+  day: string;
+  buildNo: string | null;
+  stages: number;
+  cleared: number;
+  played: number;
+  plays: number;
+}
+
 export interface 비기능줄 {
   serviceId: number;
   name: string;
@@ -72,6 +83,8 @@ export interface 비기능줄 {
   perf: 성능점[];
   /** API 애플리케이션 · 기간 안 집계가 없으면 null */
   stab: { days: 안정화점[]; newErrors: number; reopened: number; confirmed: number } | null;
+  /** 게임이 아니면 null · 게임인데 기간 안 fun QA 가 없으면 []. 2026-11-30 전에 굳힌 body 에는 칸이 없다 (§3.17 결정 20) */
+  funQa?: 펀QA점[] | null;
 }
 
 export interface 커버리지점 {

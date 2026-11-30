@@ -2,9 +2,11 @@
 
 import type { Pool, PoolClient } from 'pg';
 
+import { 저장된리포트 } from '../authoring/funQa.js';
 import { 묶음잠금 } from './qaReport.js';
 import type { 리스크결과 } from './qaReportAiShape.js';
 import { 안정화읽기 } from './qaReportNonFunc.js';
+import type { 첫장 } from './qaReportSummary.js';
 
 // 성능 AI 일 · 흐름 후보 모듈은 쓸 때 불러온다 — 성능 실행 저장(perf/store.ts)이 QA 리포트를 부르고 perf/ai.ts 가 성능 시나리오를 불러 고리가 생긴다
 const 성능AI = () => import('../perf/ai.js');
@@ -83,6 +85,7 @@ export async function 리스크재료(jobId: number, input: unknown): Promise<{ 
   ).rows[0];
   if (q === undefined) return { error: '이 일을 가리키는 승인 전 리포트가 없습니다 — 다시 만들었거나 승인했습니다' };
   const 안정화 = await 안정화읽기(pool, q.run_ids.map(Number), q.build_no);
+  const 펀QA = await 펀QA재료(pool, q.summary as 첫장, q.prefix);
   const 표 = { 잘림: false };
   const 재료 = {
     reportId,
@@ -96,10 +99,25 @@ export async function 리스크재료(jobId: number, input: unknown): Promise<{ 
     summary: 줄이기(q.summary, 표),
     // 이 빌드의 신규 · 증가 · 재발 오류 종류(종류별 구획 「안정화 · 오류 종류」와 같은 줄) — 웹 · 앱 · 게임만 있다
     stability: 안정화 === null ? null : { errors: 줄이기(안정화.errors, 표) },
+    // 그 버전이 담은 가장 늦은 fun QA 의 요약과 스테이지 줄 — 지표 · 로그는 싣지 않는다. 담은 fun QA 가 없으면 칸이 없다 (§3.17 결정 20)
+    ...(펀QA === null ? {} : { funQa: 줄이기(펀QA, 표) }),
     truncated: 표.잘림,
   };
   await pool.query('UPDATE perf_ai_job SET input = $2 WHERE id = $1', [jobId, JSON.stringify(재료)]);
   return { input: 재료 };
+}
+
+async function 펀QA재료(pool: Pool, summary: 첫장, prefix: string): Promise<Record<string, unknown> | null> {
+  const 줄 = summary.results.nonFunctional.find((x) => x.kind === 'FUNQA');
+  if (줄?.kind !== 'FUNQA' || 줄.result === null) return null;
+  const r = (await pool.query<{ result: unknown }>('SELECT result FROM authoring_request WHERE id = $1', [줄.result.requestId])).rows[0];
+  const 리포트 = r === undefined ? null : 저장된리포트(r.result, prefix);
+  if (리포트 === null) return null;
+  return {
+    summary: 리포트.summary,
+    ...(리포트.caveat === undefined ? {} : { caveat: 리포트.caveat }),
+    stages: 리포트.stages.map((s) => ({ name: s.name, plays: s.plays, cleared: s.cleared, ...(s.line === undefined ? {} : { line: s.line }), ...(s.note === undefined ? {} : { note: s.note }) })),
+  };
 }
 
 /**

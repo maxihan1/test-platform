@@ -154,6 +154,38 @@ describe.skipIf(연결 === undefined)('게임 첫 화면 · 게임 화면 기록
     }
   });
 
+  it('fun QA 작성은 빌드를 처음 내줄 때 그 빌드 이름과 대상 서버 줄을 적고, 뒤에 새 빌드가 와도 안 바꾼다 — 다른 작성 · 앱 파일 경로는 안 적는다', async () => {
+    await 줄들([['dev', null, false], ['qa', 'https://builds/qa.apk', false]]);
+    const 펀QA = Number(
+      (await q<{ id: string }>(
+        `INSERT INTO authoring_request (service_id, kind, params, requested_by, requested_by_name, status, claimed_by) VALUES ($1, 'AUTHOR', '{"funQa":true}', 'xgs', '검사', 'RUNNING', $2) RETURNING id`,
+        [서비스, 에이전트],
+      )).rows[0]!.id,
+    );
+    const 기능 = await 요청넣기();
+    const 적은것 = async (id: number) => (await q<{ build_no: string | null; build_env: string | null }>('SELECT build_no, build_env FROM authoring_request WHERE id = $1', [id])).rows[0];
+
+    await 받기(펀QA, 'game-screen');
+    expect(await 적은것(펀QA)).toEqual({ build_no: null, build_env: null });
+
+    vi.stubEnv('PLATFORM_PUBLIC_URL', 'https://qahub.xgs.test');
+    vi.stubEnv('SESSION_SECRET', 'xgs-session-secret');
+    try {
+      const 올리기 = (번호: string, 언제: string) => q(`INSERT INTO app_build (service_id, env, build_no, file_path, uploaded_by, uploaded_at) VALUES ($1, 'qa', $2, '/tmp/xgs.apk', 'xgs', now() - $3::interval)`, [서비스, 번호, 언제]);
+      await 올리기('xgs-59', '1 hour');
+      await 받기(펀QA, 'game-screen');
+      await 받기(기능, 'game-screen');
+      expect(await 적은것(펀QA)).toEqual({ build_no: 'xgs-59', build_env: 'qa' });
+      expect(await 적은것(기능)).toEqual({ build_no: null, build_env: null });
+
+      await 올리기('xgs-60', '0 seconds');
+      expect((await 받기(펀QA, 'app-link')).buildNo).toBe('xgs-60');
+      expect(await 적은것(펀QA)).toEqual({ build_no: 'xgs-59', build_env: 'qa' });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('게임은 game-screen 이 앱 줄의 앱 파일로 읽으러 가고 app-screen 은 비운다', async () => {
     await 줄들([['dev', null, false], ['qa', 'https://builds/qa.apk', false]]);
     const id = await 요청넣기();

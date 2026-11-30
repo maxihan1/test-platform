@@ -326,7 +326,9 @@ describe.skipIf(연결 === undefined)('증적 API', () => {
     // 프로젝트 요약은 실행 read 인 애플리케이션마다 한 줄이고, 작성 칸이 없으면 PRD 칸과 결정 줄이 빈다
     expect(body.project.apps.map((a: { serviceId: number; prd: unknown }) => [a.serviceId, a.prd])).toEqual([[대시보드서비스, null]]);
     expect(body.project.decisionItems).toEqual([]);
-    expect(Object.keys(body.project).sort()).toEqual(['apps', 'decisionItems', 'e2e', 'perf']);
+    expect(Object.keys(body.project).sort()).toEqual(['apps', 'decisionItems', 'e2e', 'funQa', 'perf']);
+    // fun QA 칸은 작성 read 인 게임 애플리케이션만이라 작성 칸이 없으면 빈다 (§8.12 「fun QA」)
+    expect(body.project.funQa).toEqual([]);
     // 작성 칸이 없으면 결정 필요 수 · AI 품질을 셀 애플리케이션이 없고, 하나를 고르지 않아 종류별 칸도 없다
     expect(body.decisions).toEqual([]);
     expect(body.byKind).toBeNull();

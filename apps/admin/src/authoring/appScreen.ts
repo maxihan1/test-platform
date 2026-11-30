@@ -3,7 +3,7 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
-import { 깔앱, 깔앱파일 } from '../execution/buildFile.js';
+import { 깔앱 } from '../execution/buildFile.js';
 import { 거를패키지, 팜주소, 팜폰으로 } from '../execution/farm.js';
 import { 서버팜토큰 } from '../execution/farmToken.js';
 import { PC기다리는실행있나 } from '../execution/pcFarm.js';
@@ -12,8 +12,10 @@ import { runnerUrl, 러너머리 } from '../execution/runnerAddr.js';
 import { 도는집은요청 } from '../prd/agentRoutes.js';
 import { 게임서비스인가 } from '../prd/gameMap.js';
 
+import { 펀QA인가 } from './funQa.js';
 import { 게임칸읽기 } from './gamePads.js';
 import { PC빌드줄고르기, 대상줄들읽기, 앱줄고르기 } from './reverse.js';
+import { db } from './store.js';
 
 export type 앱화면답 = { screen: string | null; reason: string | null };
 /**
@@ -100,9 +102,13 @@ async function 작성앱줄(행: { serviceId: number; env: string | null }): Pro
   return 앱줄고르기(await 대상줄들읽기(행.serviceId), 행.env) ?? null;
 }
 
-async function 작성앱파일(행: { serviceId: number; env: string | null }, 고정?: number): Promise<string | null> {
-  const 줄 = await 작성앱줄(행);
-  return 줄 === null ? null : 깔앱파일(행.serviceId, 줄.env, 줄.appPath, 고정);
+/**
+ * fun QA 작성이 처음 받은 게임 빌드와 그 빌드를 고른 대상 서버 줄을 적는다 — 그 빌드의 QA 리포트에 드는 열쇠다.
+ * 한 번 적으면 안 바꾼다. 도중에 빌드가 지워져 다른 빌드로 넘어가도 플레이 대부분을 처음 빌드로 했다 (공통/4-데이터모델 「fun QA 를 리포트에 넣는 칸」)
+ */
+async function 펀QA빌드적기(행: { id: number; params: unknown }, env: string, buildNo: string | null): Promise<void> {
+  if (buildNo === null || !펀QA인가(행.params)) return;
+  await (await db()).query('UPDATE authoring_request SET build_no = $2, build_env = $3 WHERE id = $1 AND build_no IS NULL', [행.id, buildNo, env]);
 }
 
 /** PC 게임은 app_path 로 물러서지 않는다 — 빌드가 없으면 null 이다. 그 줄 최신 zip 의 서명 주소를 준다 (집기 계정과 같은 PC빌드줄고르기) */
@@ -118,7 +124,10 @@ export default async function appScreenAgentRoutes(app: FastifyInstance): Promis
     if (행 === null) return reply;
     if ((await 게임서비스인가(행.serviceId)) !== 게임만) return { ...비움, [칸]: null };
     const PC게임 = 게임만 && (await 게임칸읽기(행.serviceId))?.gamePlatform === 'windows';
-    const appPath = await 작성앱파일(행);
+    const 줄 = await 작성앱줄(행);
+    const 깐 = 줄 === null ? null : await 깔앱(행.serviceId, 줄.env, 줄.appPath);
+    if (게임만 && 줄 !== null && 깐 !== null) await 펀QA빌드적기(행, 줄.env, 깐.buildNo);
+    const appPath = 깐?.링크 ?? null;
     // 게임은 앱 파일이 없으면 켤 게임이 없다 — 앱처럼 「앱 없는 서비스」로 비우면 AI 가 까닭을 모른다. PC 게임은 에이전트가 이 까닭으로 PC 를 잡기 전에 멈춘다
     if (게임만 && appPath === null) return { screen: null, reason: PC게임 ? 'Windows 빌드가 없다 — 그 애플리케이션에 Windows 빌드 zip 을 업로드한 뒤 다시 작성한다' : '대상 서버 줄에 게임 앱 파일 경로가 없다', game: null };
     const 팜 = 팜주소();
@@ -143,6 +152,7 @@ export default async function appScreenAgentRoutes(app: FastifyInstance): Promis
     const 줄 = await 작성앱줄(행);
     // buildNo 는 링크가 까는 빌드의 이름 — 에이전트가 crawl 결과를 앱 조작 맵에 올릴 때 「어느 빌드에서 통과」로 단다. 빌드 없이 app_path 면 null (§3.6 「★ 앱 탐색」 · APP-F4-05)
     const { 링크, buildNo } = 줄 === null ? { 링크: null, buildNo: null } : await 깔앱(행.serviceId, 줄.env, 줄.appPath, 고정);
+    if (줄 !== null) await 펀QA빌드적기(행, 줄.env, buildNo);
     // 링크가 없어도(도중에 앱 줄이 바뀜) 준다 — 잡은 폰은 그 토큰으로 놓아야 한다
     const 토큰 = 팜주소() === undefined ? undefined : await 서버팜토큰();
     // 게임을 배우느라 PC 를 쥔 작성이 세션 경계에서 보고 비켜 준다 — 기다리는 실행이 있을 때만 싣는다 (도메인/게임 §3.10 「게임 배우기」 양보)

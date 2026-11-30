@@ -1,7 +1,7 @@
 // 프로젝트 QA 리포트 날짜 셈 · 문서 글 도우미
 import { describe, expect, it } from 'vitest';
 
-import { 다음예정, 바뀐날글, 반복글 } from './qaProjectReportDoc.js';
+import { 다음예정, 바뀐날글, 반복글, 펀QA표 } from './qaProjectReportDoc.js';
 import { 기간까닭, 날수, 다음기간, 빠른기간, 첫회차날, 회차수 } from './qaProjectReportShape.js';
 
 describe('프로젝트 QA 리포트 기간', () => {
@@ -53,5 +53,19 @@ describe('프로젝트 QA 리포트 기간', () => {
       { 꼴: '표', 머리: ['정기 실행 세트', '반복', '회차'], 줄: [{ 칸: ['전체 회귀', '매일 02:00 (Asia/Seoul)', '7회'] }] },
       { 꼴: '표', 머리: ['리포트 일정', '담을 기간', '다음 자동'], 줄: [{ 칸: ['주간 QA 리포트', '이번 주', '11/20 18:00 (Asia/Seoul)'] }] },
     ]);
+  });
+
+  it('게임의 fun QA 는 날짜 · 번호와 빌드 · 클리어한 스테이지 · 플레이 횟수 한 줄씩이고, 없으면 사용성 기록 없음 · 게임이 아니면 아무것도 없다', () => {
+    const 덩이들 = 펀QA표([{ requestId: 16054, day: '2026-11-26', buildNo: '59', stages: 11, cleared: 0, played: 2, plays: 52 }, { requestId: 16060, day: '2026-11-28', buildNo: null, stages: 3, cleared: 1, played: 3, plays: 9 }]);
+    expect(덩이들[0]).toEqual({ 꼴: '글', 글: 'fun QA (사용성)', 결: '머리' });
+    expect(덩이들[1]).toMatchObject({ 꼴: '표', 머리: ['날짜', 'fun QA · 빌드', '클리어한 스테이지', '플레이 횟수'] });
+    const 줄 = 덩이들[1]!.꼴 === '표' ? 덩이들[1]!.줄.map((x) => x.칸.slice(1)) : [];
+    expect(줄).toEqual([
+      ['#16054 · 빌드 59', '0 / 11 (플레이한 스테이지 2)', '52회'],
+      ['#16060', '1 / 3 (플레이한 스테이지 3)', '9회'],
+    ]);
+    expect(펀QA표([])).toEqual([{ 꼴: '글', 글: '사용성 — 기간 안 기록 없음', 결: '흐림' }]);
+    expect(펀QA표(null)).toEqual([]);
+    expect(펀QA표(undefined)).toEqual([]);
   });
 });
