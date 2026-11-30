@@ -9,9 +9,9 @@ export interface 낱말줄 {
   무늬: RegExp;
 }
 
-/** §1 표에서 백틱 무늬가 있는 줄만 읽는다. 칸 안의 `\|` 는 정규식의 `|` 다 */
-export function 낱말표(글: string): 낱말줄[] {
-  const 절 = 글.split(/^## /mu).find((s) => s.startsWith('1. 화면 낱말')) ?? '';
+/** §1 표(또는 `절제목` 으로 시작하는 절)에서 백틱 무늬가 있는 줄만 읽는다. 칸 안의 `\|` 는 정규식의 `|` 다 */
+export function 낱말표(글: string, 절제목 = '1. 화면 낱말'): 낱말줄[] {
+  const 절 = 글.split(/^## /mu).find((s) => s.startsWith(절제목)) ?? '';
   return 절.split('\n').flatMap((줄) => {
     if (!줄.startsWith('|')) return [];
     const 칸 = 줄.split(/(?<!\\)\|/u).slice(1, -1).map((c) => c.trim().replaceAll('\\|', '|'));

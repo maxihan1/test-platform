@@ -1,7 +1,11 @@
 // 작성 관문의 케이스 모양 검사 — 11-09 규칙 리뷰에서 자주 걸린 꼴(기다림 · 케이스 안 화면 요소 · 문구)을 이번에 바뀐 케이스에서 잡는다
 // 리뷰 지적 1,128건 가운데 783건이 관문 검사가 없는 규칙에서 나왔다(PR #697). 코드 모양으로 보이는 것만 본다 — 문장과 코드의 뜻이 같은지(R12)는 못 본다
 
+import { readFileSync } from 'node:fs';
+
 import ts from 'typescript';
+
+import { 낱말표, 정본 } from '../apps/admin/src/wordTable.fixture.js';
 
 export type 모양갈래 = '기다림' | '화면 요소' | '문구';
 export interface 모양지적 {
@@ -92,13 +96,29 @@ export function 코드모양(sf: ts.SourceFile): 모양지적[] {
 
 // 「~하면 · ~으면」 — 「화면 · 정면」처럼 「면」으로 끝나는 낱말은 뺀다(「사라지면」의 「지면」은 조건이라 두지 않는다)
 const 조건 = /(?<![화전측정표평장단양앞뒷겉옆])면[\s,]/;
+// 사람이 기억하는 일 · 할 수 있는 일은 다음 실행이 다시 만들 수 없는 전제다 (`wording.md` 「자리마다 꼴」 precondition)
+const 상태아닌전제 = /(?:알고 있다|알 수 있다|기억한다|기억하고 있다|기억해 둔다|비교할 수 있다|견줄 수 있다)\.?$/u;
+// 표 · 기획서를 가리키기만 하면 무엇을 기대하는지 문장에 없다 — 비교한 값을 적는다 (`wording.md` 「결과에 실제 값」)
+const 값없는결과 = /(?<![가-힣])(?:표|기획서|문서|설정)(?: 값|의 값)?(?:[와과] (?:같다|맞다|일치한다)|대로다)/u;
 
-/** 기능 케이스 문구 — 이름은 「<조작>하면 <결과>」, 이름 밖 판정 문장은 결과만 (`wording.md` 「자리마다 꼴」). 갈래 글자가 없는 옛 번호는 UI 인지 몰라 안 본다 */
-export function 문구모양(c: { tcId: string; name: string | null; 판정: readonly string[] }): 모양지적[] {
-  if (!/-FN-\d{3}$/.test(c.tcId) || c.name === null) return [];
+let 단어줄: ReturnType<typeof 낱말표> | undefined;
+/** docs/WORDS.md §3 — 처음 쓸 때 한 번 읽는다 */
+const 케이스단어 = () => (단어줄 ??= 낱말표(readFileSync(정본, 'utf8'), '3. 케이스 문장 단어'));
+
+/**
+ * 케이스 문구 (`wording.md` 「자리마다 꼴」) — 전제는 다시 만들 수 있는 상태 · 결과에 실제 값 · WORDS.md §3 단어.
+ * 기능 케이스는 더해서 이름이 「<조작>하면 <결과>」, 판정 문장은 결과만이다. 갈래 글자가 없는 옛 번호는 UI 인지 몰라 기능 쪽을 안 본다
+ */
+export function 문구모양(c: { tcId: string; name: string | null; 전제: readonly string[]; 절차: readonly string[]; 판정: readonly string[] }): 모양지적[] {
   const 지적: 모양지적[] = [];
-  if (!조건.test(c.name)) 지적.push({ 갈래: '문구', 줄: 0, 글: `name 「${c.name}」 — 기능 케이스 이름은 「<조작>하면 <결과>」 꼴이다` });
-  for (const 문장 of new Set(c.판정)) if (문장 !== c.name && 조건.test(문장)) 지적.push({ 갈래: '문구', 줄: 0, 글: `「${문장}」 — 이름 밖 판정 문장은 결과만 쓴다. 조작은 절차 제목에 있다` });
+  const 문구 = (글: string) => 지적.push({ 갈래: '문구', 줄: 0, 글 });
+  for (const 문장 of new Set(c.전제)) if (상태아닌전제.test(문장.trim())) 문구(`전제 「${문장}」 — 다시 만들 수 있는 상태로 쓴다(「~에 들어와 있다」 · 「~이 켜져 있다」)`);
+  for (const 문장 of new Set(c.판정)) if (값없는결과.test(문장)) 문구(`「${문장}」 — 비교한 값을 문장에 적는다(「길이 2개다」)`);
+  for (const 문장 of new Set([c.name ?? '', ...c.전제, ...c.절차, ...c.판정]))
+    for (const z of 케이스단어()) if (문장 !== '' && z.무늬.test(문장)) 문구(`「${문장}」 — 「${z.쓰는말.replace(/\s*\(.*\)$/u, '')}」으로 쓴다(docs/WORDS.md §3)`);
+  if (!/-FN-\d{3}$/.test(c.tcId) || c.name === null) return 지적;
+  if (!조건.test(c.name)) 문구(`name 「${c.name}」 — 기능 케이스 이름은 「<조작>하면 <결과>」 꼴이다`);
+  for (const 문장 of new Set(c.판정)) if (조건.test(문장)) 문구(`「${문장}」 — 판정 문장은 결과만 쓴다. 조작은 절차 제목과 name 에 있다`);
   return 지적;
 }
 
