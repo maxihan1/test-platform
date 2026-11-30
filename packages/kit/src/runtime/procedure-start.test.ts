@@ -1,4 +1,4 @@
-// 프로시저 공통 준비 구간 · 가운데부터 돌기(PLATFORM_START_CASE) · 이어 도는 케이스의 기다림 상한을 검사한다. Playwright · Appium 연결은 가짜로 바꿔 끼운다
+// 케이스 구간 안에서 깨진 뒤 이어 가기 · 프로시저 공통 준비 구간 · 가운데부터 돌기(PLATFORM_START_CASE) · 이어 도는 케이스의 기다림 상한을 검사한다. Playwright · Appium 연결은 가짜로 바꿔 끼운다
 // 케이스 판정 표는 procedure.test.ts 에 있다
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,7 +20,7 @@ vi.mock('@playwright/test', () => ({
 }));
 vi.mock('./app.js', () => app);
 
-const { 깨짐, 낸판정들, 돌린다, 장부를비운다, 절차들, 케이스, 판정들, 확인, 흐름 } = await import('./procedure-fake.js');
+const { 깨짐, 낸판정들, 돌린다, 장부를비운다, 장부를잡는다, 절차들, 케이스, 판정들, 확인, 흐름 } = await import('./procedure-fake.js');
 const { test } = await import('./test.js');
 const { runScope, 기다림한도, 이어도는기다림상한 } = await import('./context.js');
 
@@ -49,6 +49,58 @@ describe('공통 준비 구간', () => {
     await 돌린다(pw);
 
     expect(판정들()).toEqual([[a.tcId, 'FAIL', '로그인 화면이 안 뜬다'], [b.tcId, 'NA', 'BLOCKED', a.tcId]]);
+  });
+});
+
+describe('케이스 구간 안에서 깨진 뒤', () => {
+  it('앞 케이스가 다 통과면 케이스 구간 안에서 깨져도 그 케이스의 실패이고 다음 케이스는 돈다', async () => {
+    const [a, b, c] = [케이스(), 케이스(), 케이스()];
+    흐름([a, b, c], async () => {
+      await test.case(a, 확인('맞는 확인', 1, 1));
+      await test.case(b, 깨짐('화면을 연다', '요소를 찾지 못했다'));
+      await test.case(c, 확인('셋째 확인', 1, 1));
+    });
+
+    await 돌린다(pw);
+
+    expect(판정들()).toEqual([[a.tcId, 'PASS'], [b.tcId, 'FAIL', '요소를 찾지 못했다'], [c.tcId, 'PASS']]);
+  });
+
+  it('첫 판정 확인 뒤의 blocker 가 틀리면 앞에 실패가 있어도 그 케이스의 실패다', async () => {
+    const [a, b, c] = [케이스(), 케이스(), 케이스()];
+    흐름([a, b, c], async () => {
+      await test.case(a, 확인('틀린 확인', 1, 2));
+      await test.case(b, async () => {
+        await 확인('맞는 확인', 1, 1)();
+        await 확인('저장됐나', 1, 2, { blocker: true })();
+        await 확인('안 도는 확인', 1, 1)();
+      });
+      await test.case(c, 확인('셋째 확인', 1, 1));
+    });
+
+    const { testInfo } = await 돌린다(pw);
+
+    expect(판정들()).toEqual([[a.tcId, 'FAIL'], [b.tcId, 'FAIL'], [c.tcId, 'PASS']]);
+    expect(절차들(testInfo).map((s) => s[1])).not.toContain('안 도는 확인');
+  });
+
+  it('판정 확인만 틀린 실패 뒤에는 기다림을 줄이지 않는다 — 화면 상태는 맞을 수 있다', async () => {
+    const waitUntil = vi.fn(async () => true);
+    app.openApp.mockResolvedValue({ id: 'fake-driver', waitUntil });
+    const [a, b] = [케이스(), 케이스()];
+    흐름([a, b], async ({ driver }) => {
+      await test.case(a, 확인('틀린 확인', 1, 2));
+      await test.case(b, async () => {
+        await test.step('기다린다', async () => {
+          await driver.waitUntil(async () => true, { timeout: 120_000 });
+        });
+        await 확인('둘째 확인', 1, 1)();
+      });
+    });
+
+    await 돌린다(pw);
+
+    expect(waitUntil.mock.calls.map((c) => (c as unknown[])[1])).toEqual([{ timeout: 120_000 }]);
   });
 });
 
@@ -112,6 +164,20 @@ describe('가운데부터 돌기 — PLATFORM_START_CASE', () => {
     expect(판정들()).toEqual([[a.tcId, 'PASS'], [b.tcId, 'PASS']]);
     const 장부 = (await import('./procedure-fake.js')).장부();
     expect(장부?.results[0]?.steps.map((s) => [s.title, s.tcId])).toEqual([['시작 정리 — 지난 글을 지운다', a.tcId], ['첫 확인', a.tcId]]);
+  });
+
+  it('공통 준비 구간에 절차가 없는 옛 파일이 시작 전에 깨지면 첫 케이스의 실패다 — 앞 케이스를 건너뛰지 않는다', async () => {
+    const [a, b] = [케이스(), 케이스()];
+    vi.stubEnv('PLATFORM_START_CASE', b.tcId);
+    흐름([a, b], vi.fn());
+    app.openApp.mockImplementation(async () => {
+      장부를잡는다();
+      throw new Error('PLATFORM_APP 이 필요하다');
+    });
+
+    await 돌린다(pw);
+
+    expect(판정들()).toEqual([[a.tcId, 'FAIL', 'PLATFORM_APP 이 필요하다'], [b.tcId, 'NA', 'BLOCKED', a.tcId]]);
   });
 
   it('번호가 프로시저에 없거나 보류 케이스면 돌기 전에 던진다 — 다 건너뛰어 초록이 되지 않게', async () => {

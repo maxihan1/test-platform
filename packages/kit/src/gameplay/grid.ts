@@ -109,7 +109,7 @@ export const 격자자료로 = (g: 격자): 격자자료 => ({ 최소i: g.최소
 /** 도우미 파일의 값을 격자로 — 크기가 안 맞거나 모르는 칸 글자가 있으면 던진다(손으로 고친 값이 조용히 엉뚱한 길을 내지 않게) */
 export function 격자읽기(자료: 격자자료): 격자 {
   const { 최소i, 최소j, 너비, 높이, 칸 } = 자료;
-  if (!Number.isInteger(너비) || !Number.isInteger(높이) || 너비 <= 0 || 높이 <= 0 || 칸.length !== 너비 * 높이 || /[^012]/.test(칸)) {
+  if (![최소i, 최소j, 너비, 높이].every(Number.isInteger) || 너비 <= 0 || 높이 <= 0 || 칸.length !== 너비 * 높이 || /[^012]/.test(칸)) {
     throw new Error(`격자자료가 틀렸다 — 칸 글자 수가 너비 × 높이(${String(너비)}×${String(높이)})와 같고 0 · 1 · 2 만 써야 한다. authoring-game-path.ts --case 가 찍은 값을 그대로 둔다`);
   }
   return { 최소i, 최소j, 너비, 높이, 칸: Uint8Array.from(칸, Number), 건너뜀: 0, 맨쌍: 0 };

@@ -9,8 +9,8 @@ async function 막나(game: Pick<GameDriver, 'find' | 'get'>, 주소: string): P
   if ((await game.find(주소)) === null) return false;
   return game.get(주소, 'CanvasGroup.blocksRaycasts').then(
     (v) => String(v) !== 'false',
-    // CanvasGroup 이 없는 창은 켜져 있으면 막는다
-    () => true,
+    // CanvasGroup 이 없는 창은 켜져 있으면 막는다. 연결이 끊겨 못 읽은 것은 다시 찾기가 던져 그대로 올라간다 — 시간 초과로 덮지 않는다
+    async () => (await game.find(주소)) !== null,
   );
 }
 

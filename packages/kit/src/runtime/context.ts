@@ -74,6 +74,8 @@ export interface ProcScope {
   건너뜀까지?: number;
   // 처음 test.case 를 불렀다 — 그 전이 공통 준비 구간이다
   구간시작?: true;
+  // 처음 깨진 케이스(예외 · 한도 초과)의 오류 — Blocked 로 닫혀도 난 예외 글이다. E2E 단계의 error 가 된다(도메인/시나리오 §3.7 결정 17)
+  첫깨짐?: { message: string; stack?: string };
 }
 
 /** 지금 절차가 붙는 케이스의 차례 — 가운데부터 돌 때 건너뛰는 케이스 대신 시작 케이스다 */

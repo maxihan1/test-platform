@@ -15,7 +15,7 @@ import { 앱함수를적게건다 } from './gameFns.js';
 import { 끝정리 } from './gameScenario.js';
 import { injectedAccounts, injectedCases, resolveInputs, type RawInputs } from './inputs.js';
 import { 판정을알린다 } from './progress.js';
-import { 건너뛰기를정한다, 남은케이스를채운다, 다음케이스로, 멈춤을가른다, 보류인가, 케이스를닫는다, 통과아닌것이있나, 한도초과, 흘린다 } from './procedureJudge.js';
+import { 건너뛰기를정한다, 공통준비가있나, 남은케이스를채운다, 다음케이스로, 멈춤을가른다, 보류인가, 케이스를닫는다, 통과아닌것이있나, 한도초과, 흘린다 } from './procedureJudge.js';
 import { CASE_ATTACHMENT, PROCEDURE_CHANGED } from './protocol.js';
 import { StopTest } from './step.js';
 
@@ -24,6 +24,19 @@ import { StopTest } from './step.js';
 export function 입력값(받은: ProcScope['받은'], tcId: TcId): RawInputs {
   const 준 = 받은?.find((c) => c.tcId === tcId);
   return { params: 준?.params ?? {}, expected: 준?.expected ?? {}, accounts: injectedAccounts() };
+}
+
+/**
+ * 본문(공통 준비 구간)과 앱 켜기가 받는 첫 케이스의 입력값. 그 케이스가 보류거나 값이 스키마와 안 맞으면 없다 — 「값을 못 만들면 그냥 켠다」(K22).
+ * 안 맞는 값은 그 케이스의 test.case 가 다시 검증해 그 케이스만 깨진다 — 여기서 던지면 공통 준비 구간이 깨져 뒤 케이스가 다 Blocked 가 된다
+ */
+export function 첫케이스값(cases: readonly CaseHandle<unknown, unknown>[], 받은: ProcScope['받은']): unknown {
+  if (보류인가(cases[0]!)) return undefined;
+  try {
+    return resolveInputs(cases[0]!, 입력값(받은, cases[0]!.tcId)).params;
+  } catch {
+    return undefined;
+  }
 }
 
 /** 판정 한 건을 밖으로 낸다 — 러너가 읽는 stdout 줄과 Playwright 결과에 남는 첨부(작성의 돌려 보기가 읽는다). 남기다 깨져도 이미 난 판정과 흐름은 건드리지 않는다 */
@@ -40,7 +53,7 @@ const 상한건폰 = new WeakSet<object>();
  * 프로시저의 앱 연결에 건다 — 케이스 코드가 부르는 driver.waitUntil 도 이어 도는 케이스의 준비 구간에서는 30초를 넘지 않는다 (공통/2 §4 「케이스 판정」).
  * Browser 의 명령은 읽기 전용 속성이라 그 연결에만 다시 정의한다(gameFns.ts 앱함수를적게건다 와 같다). 요소에 붙는 기다림은 감싸지 않는다 — overwriteCommand(…, true) 는 모든 앱 케이스를 깬다
  */
-function 기다림상한을건다(driver: AppDriver): void {
+export function 기다림상한을건다(driver: AppDriver): void {
   // 명령이 없는 연결(검사의 가짜)은 그대로 둔다 — 앱함수를적게건다 와 같다
   if (상한건폰.has(driver) || typeof driver.waitUntil !== 'function') return;
   상한건폰.add(driver);
@@ -68,7 +81,7 @@ export async function testCase<P, E>(케이스: CaseHandle<P, E>, 본문: (args:
   if (stepScope.getStore() !== undefined) throw new Error(`test.case(${케이스.tcId})를 절차 안에서 불렀다. 본문 맨 바깥에서만 부른다`);
   if (run.stopped) throw new StopTest();
   // 여기까지가 공통 준비 구간이다. 거기 절차(정리 말고)가 있어야 가운데부터 돌 수 있다
-  if (proc.구간시작 === undefined) 건너뛰기를정한다(proc, proc.steps[붙는차례(proc)]!.length > (run.정리?.length ?? 0));
+  if (proc.구간시작 === undefined) 건너뛰기를정한다(proc, 공통준비가있나(run, proc));
   // 보류 케이스는 그 구간만 건너뛴다 — 미실행으로 남고 뒤 케이스는 그대로 돈다
   if (보류인가(케이스)) return;
   // 차례가 어긋난 채 돌면 절차와 판정이 다른 케이스에 붙는다 (K20)
@@ -199,7 +212,7 @@ export function 프로시저를등록한다(procedure: ProcedureSpec, body: Proc
       await runScope.run(run, async () => {
         // 폰 연결과 앱 켜기가 프로시저에 한 번이다. 로그인할 계정 칸은 첫 케이스에 있다 — 그 케이스가 보류면 값을 못 만들어 그냥 켠다 (K22).
         // 본문(공통 준비 구간)도 같은 값을 params 로 받는다 — 첫 케이스를 건너뛰어도 로그인한다
-        const 첫값 = 보류인가(cases[0]!) ? undefined : resolveInputs(cases[0]!, 입력값(받은, cases[0]!.tcId)).params;
+        const 첫값 = 첫케이스값(cases, 받은);
         const intent = 첫값 === undefined ? undefined : await 실어켤값(procedure, 첫값);
         const 연것 = await appSession.open(PC항목인가(디바이스) ? { pc: true } : { keepData: keepsAppData(procedure), ...(intent && { intent }) });
         side = 연것;

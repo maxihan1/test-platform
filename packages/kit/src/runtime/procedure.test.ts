@@ -95,19 +95,6 @@ describe('케이스 판정', () => {
     expect(String(던짐)).toContain('검증 실패');
   });
 
-  it('앞 케이스가 다 통과면 케이스 구간 안에서 깨져도 그 케이스의 실패이고 다음 케이스는 돈다', async () => {
-    const [a, b, c] = [케이스(), 케이스(), 케이스()];
-    흐름([a, b, c], async () => {
-      await test.case(a, 확인('맞는 확인', 1, 1));
-      await test.case(b, 깨짐('화면을 연다', '요소를 찾지 못했다'));
-      await test.case(c, 확인('셋째 확인', 1, 1));
-    });
-
-    await 돌린다(pw);
-
-    expect(판정들()).toEqual([[a.tcId, 'PASS'], [b.tcId, 'FAIL', '요소를 찾지 못했다'], [c.tcId, 'PASS']]);
-  });
-
   it('앞 케이스가 다 통과면 준비 구간에서 깨져도 그 케이스의 실패다 — 케이스 사이 절차는 다음 케이스 것이다', async () => {
     const [a, b, c] = [케이스(), 케이스(), 케이스()];
     흐름([a, b, c], async () => {
@@ -157,24 +144,6 @@ describe('케이스 판정', () => {
     await 돌린다(pw);
     // 판정이 난 것이라 error 는 없다
     expect(판정들()).toEqual([[d.tcId, 'FAIL'], [e.tcId, 'PASS']]);
-  });
-
-  it('첫 판정 확인 뒤의 blocker 가 틀리면 앞에 실패가 있어도 그 케이스의 실패다', async () => {
-    const [a, b, c] = [케이스(), 케이스(), 케이스()];
-    흐름([a, b, c], async () => {
-      await test.case(a, 확인('틀린 확인', 1, 2));
-      await test.case(b, async () => {
-        await 확인('맞는 확인', 1, 1)();
-        await 확인('저장됐나', 1, 2, { blocker: true })();
-        await 확인('안 도는 확인', 1, 1)();
-      });
-      await test.case(c, 확인('셋째 확인', 1, 1));
-    });
-
-    const { testInfo } = await 돌린다(pw);
-
-    expect(판정들()).toEqual([[a.tcId, 'FAIL'], [b.tcId, 'FAIL'], [c.tcId, 'PASS']]);
-    expect(절차들(testInfo).map((s) => s[1])).not.toContain('안 도는 확인');
   });
 
   it('본문이 절차의 예외를 삼키고 넘어가도 깨진 것으로 가른다 — 틀린 blocker 확인이 없는 멈춤은 판정이 아니다', async () => {

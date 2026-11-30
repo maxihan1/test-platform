@@ -30,11 +30,26 @@ describe('가림이걷힐때까지', () => {
   it('로딩 화면이 입력을 막지 않고 창이 꺼질 때까지 기다린다 — 늘 켜 둔 로딩 화면은 blocksRaycasts 로 본다', async () => {
     const game = 가짜게임({
       '/LoadingScreen': [[true, true], [true, true], [true, false]],
-      '/Popup': [[true, undefined], [false, undefined]],
+      '/Popup': [[true, undefined], [true, undefined], [false, undefined]],
     });
     await 가림이걷힐때까지(game, ['/LoadingScreen', '/Popup'], 30_000, 안쉼);
-    // 로딩 화면이 두 번 막고, 걷힌 뒤 창이 한 번 더 막았다
-    expect(game.물은).toEqual(['/LoadingScreen', '/LoadingScreen', '/LoadingScreen', '/Popup', '/LoadingScreen', '/Popup']);
+    // 로딩 화면이 두 번 막고, 걷힌 뒤 창이 한 번 더 막았다 — CanvasGroup 이 없는 창은 한 번 더 찾아 켜져 있나 본다
+    expect(game.물은).toEqual(['/LoadingScreen', '/LoadingScreen', '/LoadingScreen', '/Popup', '/Popup', '/LoadingScreen', '/Popup']);
+  });
+
+  it('연결이 끊겨 못 읽으면 시간 초과로 덮지 않고 그 오류를 그대로 올린다', async () => {
+    let 물음 = 0;
+    const game = {
+      find: async () => {
+        물음 += 1;
+        if (물음 > 1) throw new Error('게임 연결이 끊겼습니다');
+        return { path: '/LoadingScreen' };
+      },
+      get: async () => {
+        throw new Error('게임 연결이 끊겼습니다');
+      },
+    };
+    await expect(가림이걷힐때까지(game, ['/LoadingScreen'], 30_000, 안쉼)).rejects.toThrow('게임 연결이 끊겼습니다');
   });
 
   it('한도가 지나면 아직 막는 주소를 달아 시간 초과 문구로 던진다 — 가려진 채 넘어가지 않는다', async () => {
