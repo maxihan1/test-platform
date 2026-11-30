@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import type { Game, Link, WaitOptions } from 'control-cli';
 
-import { runScope, stepScope } from './context.js';
+import { runScope, stepScope, 기다림한도 } from './context.js';
 import { 함수를적게건다 } from './gameFns.js';
 import { 돌발팝업읽기, 돌발팝업을건다, 인자오류 } from './gamePopups.js';
 
@@ -112,7 +112,8 @@ export async function openGame(
   });
   // 문구는 waitFor 의 글자 기다림과 같은 꼴이라야 실패 유형이 「시간 초과」로 가른다 (reporting/failureType.ts)
   const waitForValue: GameDriver['waitForValue'] = async (target, prop, value, options = {}) => {
-    const timeoutMs = options.timeoutMs ?? WAIT.timeoutMs;
+    // 이어 도는 케이스의 준비 구간이면 30초를 넘지 않는다 (공통/2 §4 「케이스 판정」)
+    const timeoutMs = 기다림한도(options.timeoutMs ?? WAIT.timeoutMs);
     const 끝 = Date.now() + timeoutMs;
     for (;;) {
       // 오브젝트가 아직 안 떴으면 get 이 던진다 — 그것도 「아직 아님」이라 한도까지 다시 본다. 마지막 까닭은 문구에 남겨 실패 유형이 가른다
@@ -145,6 +146,7 @@ export async function openGame(
   const 마우스옮기기 = game.mouseMove.bind(game);
   const 바퀴 = game.scroll.bind(game);
   const 패드 = game.pad.bind(game);
+  const 기다리기 = game.waitFor.bind(game);
   // 게임이 ping 에 답할 때까지 기다리고 실행 창에서 고른 패드를 정한다 — 처음 열 때와 케이스 도중 다시 켠 뒤 (공통/3-공유계약 「윈도우 PC 게임」)
   const 켜질때까지 = async (): Promise<void> => {
     const 끝 = Date.now() + 켜짐.timeoutMs;
@@ -166,6 +168,7 @@ export async function openGame(
   };
   const 드라이버: KitGame = Object.assign(game, {
     waitForValue,
+    waitFor: (target: string, options: WaitOptions = {}): Promise<void> => 기다리기(target, { ...options, timeoutMs: 기다림한도(options.timeoutMs ?? WAIT.timeoutMs) }),
     touchDown: async (target: string, options?: Parameters<Game['touchDown']>[1]): Promise<number> => {
       // 타입만으로는 캐스트한 좌표가 지나간다 — 케이스는 좌표를 쓰지 않는다 (도메인/게임 결정 4)
       if (typeof target !== 'string') throw new 인자오류('touchDown 은 오브젝트 주소만 받는다 — 좌표로 누르지 않는다');

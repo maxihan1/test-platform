@@ -5,29 +5,38 @@ import { test as base, type TestInfo } from '@playwright/test';
 import { PC항목인가, type CaseResult, type ProcedureSpec, type StepResult, type TcId } from '../types.js';
 import { 어드민키, 인증목록 } from './apiAuth.js';
 import { 판읽기 } from './apiShape.js';
-import { captureApp } from './app.js';
+import { captureApp, type AppDriver } from './app.js';
 import { 앱테스트, type AppSide } from './appFixture.js';
 import { bodyArgs, emit, platformLabel, type ProcedureBody } from './bodyArgs.js';
-import { runScope, stepScope, type ProcScope, type RunScope } from './context.js';
+import { runScope, stepScope, 기다림한도, 붙는차례, type ProcScope, type RunScope } from './context.js';
 import { keepsAppData, 선언했나, 실어켤값, type CaseHandle } from './defineCase.js';
 import { captureGame, isGame } from './game.js';
 import { 앱함수를적게건다 } from './gameFns.js';
 import { 끝정리 } from './gameScenario.js';
 import { injectedAccounts, injectedCases, resolveInputs, type RawInputs } from './inputs.js';
 import { 판정을알린다 } from './progress.js';
-import { BLOCKED, CASE_ATTACHMENT, PROCEDURE_CHANGED } from './protocol.js';
+import { 건너뛰기를정한다, 공통준비가있나, 남은케이스를채운다, 다음케이스로, 멈춤을가른다, 보류인가, 케이스를닫는다, 통과아닌것이있나, 한도초과, 흘린다 } from './procedureJudge.js';
+import { CASE_ATTACHMENT, PROCEDURE_CHANGED } from './protocol.js';
 import { StopTest } from './step.js';
-
-// 본문이 케이스 한도에 끊겼다는 표시 — 예외와 같은 자리에서 가른다. E2E 프로시저 단계(procedureScenario.ts)도 같은 표시로 가른다
-export const 한도초과 = Symbol('한도 초과');
-
-export const 보류인가 = (c: { held?: string }): boolean => c.held !== undefined;
 
 // 러너가 넘긴 케이스별 입력에서 그 케이스 것을 꺼낸다. 사람이 손으로 돌리면 받은 것이 없어 케이스마다 스키마 기본값이다 — 계정 칸은 두 길 다 채운다.
 // PLATFORM_PARAMS 는 케이스 하나의 값이라 프로시저에 쓰지 않는다 (공통/3-공유계약 「테스트 프로시저 타입」)
 export function 입력값(받은: ProcScope['받은'], tcId: TcId): RawInputs {
   const 준 = 받은?.find((c) => c.tcId === tcId);
   return { params: 준?.params ?? {}, expected: 준?.expected ?? {}, accounts: injectedAccounts() };
+}
+
+/**
+ * 본문(공통 준비 구간)과 앱 켜기가 받는 첫 케이스의 입력값. 그 케이스가 보류거나 값이 스키마와 안 맞으면 없다 — 「값을 못 만들면 그냥 켠다」(K22).
+ * 안 맞는 값은 그 케이스의 test.case 가 다시 검증해 그 케이스만 깨진다 — 여기서 던지면 공통 준비 구간이 깨져 뒤 케이스가 다 Blocked 가 된다
+ */
+export function 첫케이스값(cases: readonly CaseHandle<unknown, unknown>[], 받은: ProcScope['받은']): unknown {
+  if (보류인가(cases[0]!)) return undefined;
+  try {
+    return resolveInputs(cases[0]!, 입력값(받은, cases[0]!.tcId)).params;
+  } catch {
+    return undefined;
+  }
 }
 
 /** 판정 한 건을 밖으로 낸다 — 러너가 읽는 stdout 줄과 Playwright 결과에 남는 첨부(작성의 돌려 보기가 읽는다). 남기다 깨져도 이미 난 판정과 흐름은 건드리지 않는다 */
@@ -38,96 +47,26 @@ async function 판정을낸다(testInfo: TestInfo, result: CaseResult): Promise<
     .catch((err: unknown) => console.error(`[kit] 케이스 판정을 남기지 못했다: ${err instanceof Error ? err.message : String(err)}`));
 }
 
-/** 난 판정을 난 차례대로 밖으로 낸다 */
-async function 흘린다(proc: ProcScope): Promise<void> {
-  while (proc.안낸.length > 0) await proc.낸다(proc.results[proc.안낸.shift()!]!);
-}
-
-/** 통과가 아닌 앞 케이스 가운데 가장 가까운 것. 그 케이스가 Blocked 면 막은 케이스를 물려받아 늘 스스로 깨지거나 틀린 케이스를 가리킨다 */
-function 막은케이스(proc: ProcScope, k: number): TcId | undefined {
-  for (let i = k - 1; i >= 0; i--) {
-    const r = proc.results[i];
-    // 보류로 건너뛴 케이스는 아무것도 깨뜨리지 않았다
-    if (r === undefined || r.status === 'PASS' || 보류인가(proc.cases[i]!)) continue;
-    return r.blockedBy ?? r.tcId;
-  }
-  return undefined;
-}
-
-/** at 케이스의 판정을 남긴다. 한도에 끊긴 케이스는 구간이 끝난 때가 없다 */
-function 케이스를닫는다(run: RunScope, proc: ProcScope, 판정: Pick<CaseResult, 'status' | 'error' | 'blockedBy'>, 끊겼나 = false): void {
-  const 끝 = Date.now();
-  proc.results[proc.at] = {
-    tcId: proc.cases[proc.at]!.tcId,
-    ...판정,
-    durationMs: 끝 - proc.시작,
-    startedAt: new Date(proc.시작).toISOString(),
-    ...(끊겼나 ? {} : { finishedAt: new Date(끝).toISOString() }),
-    steps: proc.steps[proc.at]!,
-    ...(run.elementChecks?.length ? { elementChecks: run.elementChecks } : {}),
-    ...(run.apiCalls?.length ? { apiCalls: run.apiCalls } : {}),
-  };
-  proc.열림 = false;
-  proc.안낸.push(proc.at);
-  // 게임 기록은 케이스마다 새로 모은다 — 준비 구간에서 남긴 것까지 그 케이스 것이다
-  if (run.elementChecks !== undefined) run.elementChecks = [];
-  if (run.apiCalls !== undefined) run.apiCalls = [];
-}
-
-/** 다음 케이스로 넘어가 그 케이스의 시계와 한도를 새로 건다. 보류 케이스는 건너뛴다 */
-function 다음케이스로(run: RunScope, proc: ProcScope): void {
-  const 다음 = proc.cases.findIndex((c, i) => i > proc.at && !보류인가(c));
-  if (다음 === -1) {
-    // 마지막 케이스 뒤 절차는 붙을 케이스가 없다 — 뒤에 남은 보류 케이스의 준비 절차도 돌리지 않는다
-    run.stopped = true;
-    return;
-  }
-  proc.at = 다음;
-  proc.열림 = true;
-  proc.시작 = Date.now();
-  if (run.phase) run.phase.judged = false;
-  proc.한도를건다();
-}
+const 상한건폰 = new WeakSet<object>();
 
 /**
- * 흐름을 멈춘 것을 at 케이스의 판정으로 가른다 (공통/2 §4 「케이스 판정」 표).
- * 판정이 이미 났으면 아무것도 안 한다 — 한도에 끊겨 정리 단계에서 가른 뒤에 본문의 예외가 뒤늦게 올라온다
+ * 프로시저의 앱 연결에 건다 — 케이스 코드가 부르는 driver.waitUntil 도 이어 도는 케이스의 준비 구간에서는 30초를 넘지 않는다 (공통/2 §4 「케이스 판정」).
+ * Browser 의 명령은 읽기 전용 속성이라 그 연결에만 다시 정의한다(gameFns.ts 앱함수를적게건다 와 같다). 요소에 붙는 기다림은 감싸지 않는다 — overwriteCommand(…, true) 는 모든 앱 케이스를 깬다
  */
-export function 멈춤을가른다(run: RunScope, proc: ProcScope, 까닭: unknown): void {
-  if (!proc.열림) return;
-  run.stopped = true;
-  const 절차들 = proc.steps[proc.at]!;
-  // 멈춤 신호는 blocker 확인이 틀렸을 때도, 본문이 삼킨 예외 뒤에 다음 절차를 돌리려 할 때도 온다.
-  // 틀린 blocker 문장이 있을 때만 판정이 난 것이다 — 깨진 것이 아니다. 나머지는 아래에서 깨진 것으로 가른다
-  if (까닭 instanceof StopTest && 절차들.some((s) => s.assertions.some((a) => a.blocker === true))) {
-    케이스를닫는다(run, proc, { status: 'FAIL' });
-    return;
-  }
-  const 막은 = 막은케이스(proc, proc.at);
-  // 준비 구간(첫 판정 확인 전)에서 깨졌고 앞에 통과가 아닌 케이스가 있으면 그 케이스 탓이다
-  if (run.phase?.judged !== true && 막은 !== undefined) {
-    케이스를닫는다(run, proc, { status: 'NA', error: { message: BLOCKED }, blockedBy: 막은 }, 까닭 === 한도초과);
-    return;
-  }
-  if (까닭 === 한도초과) {
-    // 옛 꼴 케이스의 제한 시간 초과와 같은 글이다 — 화면이 이 꼴을 읽는다. Playwright 가 내는 글의 숫자는 합친 값이라 케이스 한도로 적는다.
-    // E2E 단계는 그 단계의 글을 쓴다 (도메인/시나리오 §3.7 결정 17 「제한 시간은 케이스마다 건다」)
-    케이스를닫는다(run, proc, { status: 'NA', error: { message: proc.한도글 ?? `Test timeout of ${String(proc.한도)}ms exceeded.` } }, true);
-    return;
-  }
-  // 본문이 삼킨 예외는 멈춤 신호로만 올라온다 — 사유는 그 절차에 남은 오류다
-  const 삼킨 = 까닭 instanceof StopTest ? 절차들.filter((s) => s.status === 'FAIL' && s.error !== undefined).at(-1)?.error : undefined;
-  const err = 까닭 instanceof Error ? 까닭 : new Error(String(까닭));
-  케이스를닫는다(run, proc, { status: 'FAIL', error: 삼킨 ?? { message: err.message, ...(err.stack === undefined ? {} : { stack: err.stack }) } });
-}
-
-/** 흐름이 멈춰 못 간 케이스를 Blocked 로 채운다 — 보류 케이스는 시작할 때 이미 판정이 났다. Blocked 를 정하는 것은 kit 한 곳이다 */
-export function 남은케이스를채운다(proc: ProcScope): void {
-  proc.cases.forEach((c, i) => {
-    if (proc.results[i] !== undefined) return;
-    const 막은 = 막은케이스(proc, i);
-    proc.results[i] = { tcId: c.tcId, status: 'NA', durationMs: 0, steps: proc.steps[i]!, error: { message: BLOCKED }, ...(막은 !== undefined && { blockedBy: 막은 }) };
-    proc.안낸.push(i);
+export function 기다림상한을건다(driver: AppDriver): void {
+  // 명령이 없는 연결(검사의 가짜)은 그대로 둔다 — 앱함수를적게건다 와 같다
+  if (상한건폰.has(driver) || typeof driver.waitUntil !== 'function') return;
+  상한건폰.add(driver);
+  const 원래 = driver.waitUntil.bind(driver);
+  const 기본 = (driver as { options?: { waitforTimeout?: number } }).options?.waitforTimeout ?? 5_000;
+  Object.defineProperty(driver, 'waitUntil', {
+    configurable: true,
+    writable: true,
+    value: (조건: Parameters<AppDriver['waitUntil']>[0], 옵션?: Parameters<AppDriver['waitUntil']>[1]) => {
+      const 한도 = 옵션?.timeout ?? 기본;
+      const 줄인 = 기다림한도(한도);
+      return 원래(조건, 줄인 === 한도 ? 옵션 : { ...옵션, timeout: 줄인 });
+    },
   });
 }
 
@@ -141,16 +80,39 @@ export async function testCase<P, E>(케이스: CaseHandle<P, E>, 본문: (args:
   // 절차 안에서 부르면 케이스의 절차가 그 절차 밑으로 들어가 번호와 판정이 꼬인다 (K20)
   if (stepScope.getStore() !== undefined) throw new Error(`test.case(${케이스.tcId})를 절차 안에서 불렀다. 본문 맨 바깥에서만 부른다`);
   if (run.stopped) throw new StopTest();
+  // 여기까지가 공통 준비 구간이다. 거기 절차(정리 말고)가 있어야 가운데부터 돌 수 있다
+  if (proc.구간시작 === undefined) 건너뛰기를정한다(proc, 공통준비가있나(run, proc));
   // 보류 케이스는 그 구간만 건너뛴다 — 미실행으로 남고 뒤 케이스는 그대로 돈다
   if (보류인가(케이스)) return;
   // 차례가 어긋난 채 돌면 절차와 판정이 다른 케이스에 붙는다 (K20)
   const 차례 = proc.cases[proc.at]!;
   if (차례 !== 케이스) throw new Error(`test.case(${케이스.tcId})가 cases 차례와 다르다 — ${차례.tcId} 차례다`);
+  // 가운데부터 돌 때 시작 케이스 앞은 구간을 돌지 않는다 — 판정(SKIPPED)은 정할 때 났다. 시계 · 한도는 시작 케이스 것이라 그대로 둔다
+  if (proc.건너뜀까지 !== undefined && proc.at < proc.건너뜀까지) {
+    proc.at = proc.cases.findIndex((c, i) => i > proc.at && !보류인가(c));
+    await 흘린다(proc);
+    return;
+  }
 
-  await 본문(resolveInputs(케이스, 입력값(proc.받은, 케이스.tcId)));
-  // 한도에 끊긴 본문이 뒤늦게 끝나도 정리 단계에서 난 판정을 덮지 않는다
-  if (run.stopped) throw new StopTest();
-  케이스를닫는다(run, proc, { status: proc.steps[proc.at]!.some((s) => s.status === 'FAIL') ? 'FAIL' : 'PASS' });
+  let 깨짐: { 까닭: unknown } | undefined;
+  proc.구간안 = true;
+  try {
+    await 본문(resolveInputs(케이스, 입력값(proc.받은, 케이스.tcId)));
+  } catch (thrown) {
+    깨짐 = { 까닭: thrown };
+  } finally {
+    proc.구간안 = false;
+  }
+  // 한도에 끊겨 정리 단계가 이미 판정을 냈다 — 뒤늦게 끝난 본문이 그 판정을 덮지 않고 흐름도 거기서 끝난다
+  if (!proc.열림) throw new StopTest();
+  if (깨짐 !== undefined || run.stopped) {
+    // 케이스 구간 안에서 깨졌거나 blocker 가 틀렸다 — 그 케이스만 닫고 다음 케이스로 간다. 본문이 삼킨 예외는 멈춤 표시로만 남는다
+    멈춤을가른다(run, proc, 깨짐 === undefined ? new StopTest() : 깨짐.까닭, false);
+    run.stopped = false;
+    proc.이어돎 = true;
+  } else {
+    케이스를닫는다(run, proc, { status: proc.steps[proc.at]!.some((s) => s.status === 'FAIL') ? 'FAIL' : 'PASS' });
+  }
   // 다음 케이스의 시계와 한도를 먼저 걸고 낸다 — 내는 사이에 한도가 오면 그것은 다음 케이스 몫이다
   다음케이스로(run, proc);
   await 흘린다(proc);
@@ -172,6 +134,10 @@ export function 프로시저를등록한다(procedure: ProcedureSpec, body: Proc
     }
 
     const 첫 = cases.findIndex((c) => !보류인가(c));
+    // 작성의 돌려 보기만 주는 값이다 — 러너는 비워 넘긴다. 없거나 보류인 번호로 돌면 케이스가 다 건너뜀으로 끝나 조용히 초록이 된다 (공통/2 §4 「테스트 프로시저」)
+    const 시작번호 = process.env.PLATFORM_START_CASE || undefined;
+    const 시작 = 시작번호 === undefined ? 첫 : cases.findIndex((c) => c.tcId === 시작번호);
+    if (시작번호 !== undefined && (시작 === -1 || 보류인가(cases[시작]!))) throw new Error(`${procedure.procId}: PLATFORM_START_CASE=${시작번호 ?? ''} 는 이 프로시저에 없거나 보류 케이스다`);
     const steps = cases.map((): StepResult[] => []);
     // 보류 케이스의 판정은 시작할 때 난다 — 그 구간은 건너뛰어 돌려 봐야 달라질 것이 없다
     const results = cases.map((c, i): CaseResult | undefined =>
@@ -181,7 +147,8 @@ export function 프로시저를등록한다(procedure: ProcedureSpec, body: Proc
     const 한도 = testInfo.timeout;
     const proc: ProcScope = {
       cases,
-      at: 첫,
+      at: 시작,
+      ...(시작 > 첫 && { 건너뜀까지: 시작 }),
       열림: true,
       시작: 본문시작,
       steps,
@@ -214,8 +181,9 @@ export function 프로시저를등록한다(procedure: ProcedureSpec, body: Proc
         side === undefined ? Promise.resolve(undefined) : 'driver' in side ? captureApp(side.driver, seq, 요소) : captureGame(side.game, seq),
       // 절차는 그때 차례인 케이스에 붙는다 — 케이스 사이 절차는 다음 케이스 것이고 끝 정리는 마지막으로 돈 케이스 것이다
       emit: (result) => {
-        result.tcId = cases[proc.at]!.tcId;
-        proc.steps[proc.at]!.push(result);
+        const k = 붙는차례(proc);
+        result.tcId = cases[k]!.tcId;
+        proc.steps[k]!.push(result);
         return emit(testInfo, result);
       },
       ...(게임 && { elementChecks: [], apiCalls: [] }),
@@ -231,29 +199,34 @@ export function 프로시저를등록한다(procedure: ProcedureSpec, body: Proc
     // 끝 정리 절차는 판정이 난 뒤에 마지막으로 돈 케이스의 절차로 붙는다 — 정리 절차를 더한 판정을 한 번 더 낸다.
     // 앞 줄이 먼저 나가 있어 끝 정리 도중 프로세스가 끊겨도 그 케이스의 판정은 남는다 (도메인/러너 §5.2 「같은 케이스의 판정 줄이 다시 오면 뒤 것을 쓴다」)
     appSession.끝정리를건다(async () => {
-      const 앞 = proc.steps[proc.at]!.length;
+      const k = 붙는차례(proc);
+      const 앞 = proc.steps[k]!.length;
       await 끝정리(run);
-      if (proc.steps[proc.at]!.length === 앞 || proc.results[proc.at] === undefined) return;
-      proc.안낸.push(proc.at);
+      if (proc.steps[k]!.length === 앞 || proc.results[k] === undefined) return;
+      proc.안낸.push(k);
       await 흘린다(proc);
     });
 
     let 던진것: unknown;
     try {
       await runScope.run(run, async () => {
-        // 폰 연결과 앱 켜기가 프로시저에 한 번이다. 로그인할 계정 칸은 첫 케이스에 있다 — 그 케이스가 보류면 값을 못 만들어 그냥 켠다 (K22)
-        const intent = 보류인가(cases[0]!) ? undefined : await 실어켤값(procedure, resolveInputs(cases[0]!, 입력값(받은, cases[0]!.tcId)).params);
+        // 폰 연결과 앱 켜기가 프로시저에 한 번이다. 로그인할 계정 칸은 첫 케이스에 있다 — 그 케이스가 보류면 값을 못 만들어 그냥 켠다 (K22).
+        // 본문(공통 준비 구간)도 같은 값을 params 로 받는다 — 첫 케이스를 건너뛰어도 로그인한다
+        const 첫값 = 첫케이스값(cases, 받은);
+        const intent = 첫값 === undefined ? undefined : await 실어켤값(procedure, 첫값);
         const 연것 = await appSession.open(PC항목인가(디바이스) ? { pc: true } : { keepData: keepsAppData(procedure), ...(intent && { intent }) });
         side = 연것;
         // Android 앱 항목도 지난 화면 파일 함수를 적는다 — 옛 꼴 케이스와 같다 (test.ts)
         if (!게임 && 'driver' in 연것) 앱함수를적게건다(연것.driver);
+        // 이어 도는 케이스의 준비 구간에서는 driver.waitUntil 도 30초를 넘지 않는다 (공통/2 §4 「케이스 판정」)
+        if ('driver' in 연것) 기다림상한을건다(연것.driver);
         if (게임 || 'driver' in 연것) run.맵함수 = true;
 
         await body(
           bodyArgs(
             procedure.procId,
             request,
-            undefined,
+            { params: 첫값 ?? {} },
             연것,
             인증목록(process.env.PLATFORM_API_AUTHS),
             판읽기(process.env.PLATFORM_API_DOC_FILE),
@@ -276,6 +249,6 @@ export function 프로시저를등록한다(procedure: ProcedureSpec, body: Proc
 
     // 멈춤 신호는 여기서 끝낸다. 진짜 예외는 Playwright 가 위치까지 보여 주도록 그대로 올린다
     if (던진것 !== undefined && !(던진것 instanceof StopTest)) throw 던진것;
-    if (proc.results.some((r, i) => r?.status !== 'PASS' && !보류인가(cases[i]!))) throw new Error(`검증 실패: ${run.firstFailure ?? procedure.procId}`);
+    if (통과아닌것이있나(proc)) throw new Error(`검증 실패: ${run.firstFailure ?? procedure.procId}`);
   });
 }

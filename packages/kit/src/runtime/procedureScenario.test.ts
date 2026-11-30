@@ -107,6 +107,35 @@ describe('프로시저 단계', () => {
     ]);
   });
 
+  it('케이스 구간 안에서 깨지면 흐름은 이어 가고 단계 오류는 처음 깨진 케이스의 예외다 — Blocked 로 닫혀도 그 예외 글이다', async () => {
+    const [a, b, c, d] = [케이스(), 케이스(), 케이스(), 케이스()];
+    const waitUntil = vi.fn(async () => true);
+    const 본문: ProcedureBody = async ({ driver }) => {
+      await test.case(a, async () => {
+        await test.step('a 화면', async () => { throw new Error('a 버튼이 없다'); });
+      });
+      await test.case(b, async () => {
+        await test.step('b 기다림', async () => { await driver.waitUntil(async () => true, { timeout: 120_000 }); });
+        await test.step('b 준비', async () => { throw new Error('b 화면이 안 뜬다'); });
+      });
+      await test.case(c, 확인('c 확인', 1, 1));
+      await test.case(d, 확인('d 틀린 확인', 1, 2));
+    };
+
+    const 결과 = await 프로시저단계(프로시저([a, b, c, d]), 본문, a.tcId)(입력({ driver: { id: 'fake', waitUntil } as unknown as NonNullable<ScenarioCaseInput['driver']> }));
+
+    expect(결과.cases?.map((x) => [x.tcId, x.status, x.error?.message, x.blockedBy])).toEqual([
+      [a.tcId, 'FAIL', 'a 버튼이 없다', undefined],
+      [b.tcId, 'NA', 'BLOCKED', a.tcId],
+      [c.tcId, 'PASS', undefined, undefined],
+      [d.tcId, 'FAIL', undefined, undefined],
+    ]);
+    expect(결과.failed).toBe(true);
+    expect(결과.error?.message).toBe('a 버튼이 없다');
+    // 앞 케이스가 깨진 뒤 준비 구간의 driver.waitUntil 은 30초를 넘지 않는다 — 단독 실행과 같다
+    expect(waitUntil.mock.calls.map((x) => (x as unknown[])[1])).toEqual([{ timeout: 30_000 }]);
+  });
+
   it('케이스 한도는 케이스마다 다시 건다 — 넘은 케이스는 제한 시간 초과, 뒤는 Blocked 이고 본문을 기다리지 않는다', async () => {
     const [a, b, c] = [케이스(), 케이스(), 케이스()];
     const 본문: ProcedureBody = async () => {

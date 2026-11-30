@@ -26,8 +26,9 @@ export interface CaseBodyArgs<P, E> {
 
 export type CaseBody<P, E> = (args: CaseBodyArgs<P, E>) => Promise<void> | void;
 
-// 프로시저 본문에는 params · expected 가 없다 — 케이스마다 test.case 가 넘긴다. 웹은 프로시저를 쓰지 않아 page 도 없다 (SPEC 공통/2 §4 「테스트 프로시저」)
-export type ProcedureBody = (args: Pick<CaseBodyArgs<never, never>, 'driver' | 'game' | 'admin' | 'request' | 'api'>) => Promise<void> | void;
+// 프로시저 본문의 params 는 cases 첫 케이스의 입력값이다 — 공통 준비 구간의 로그인이 쓴다. expected 는 없다 — 케이스마다 test.case 가 넘긴다.
+// 웹은 프로시저를 쓰지 않아 page 도 없다 (SPEC 공통/2 §4 「테스트 프로시저」)
+export type ProcedureBody<P = unknown> = (args: Pick<CaseBodyArgs<P, never>, 'driver' | 'game' | 'admin' | 'request' | 'api' | 'params'>) => Promise<void> | void;
 
 // desktop·mobile은 코드 안에서만 쓰는 값이다. 사람이 읽는 자리에는 PC·모바일로 적는다 (SPEC §8)
 export function platformLabel(project: string): string {
@@ -42,11 +43,11 @@ export type Side = { page: Page } | { driver: AppDriver; game?: GameDriver } | {
 type AdminKey = { header: string; value: string };
 
 // 없는 칸(page / driver / game / admin)은 꺼내면 던진다. 열거되면 `{ ...args }` 나 `({ page, ...rest })` 만 써도 터지므로 숨긴다.
-// inputs 가 없으면 프로시저 본문이다 — params · expected 도 없는 칸이다
+// inputs 에 expected 가 없으면 프로시저 본문이다 — expected 도 없는 칸이다
 export function bodyArgs<P, E>(
   tcId: string,
   request: APIRequestContext,
-  inputs: { params: P; expected: E } | undefined,
+  inputs: { params: P; expected: E } | { params: P },
   side: Side,
   인증들: readonly ApiAuth[],
   문서: unknown,
@@ -68,9 +69,7 @@ export function bodyArgs<P, E>(
   if (키 === undefined) {
     없는칸.push(['admin', `${tcId}의 대상 서버 줄에 어드민 키가 없어 admin 을 쓸 수 없다 — 설정 › 대상 서버 줄의 어드민 키를 채운다`]);
   }
-  if (inputs === undefined) {
-    for (const 칸 of ['params', 'expected']) 없는칸.push([칸, `${tcId}은 프로시저라 본문에 ${칸} 가 없다 — 케이스마다 test.case 가 넘긴다`]);
-  }
+  if (!('expected' in inputs)) 없는칸.push(['expected', `${tcId}은 프로시저라 본문에 expected 가 없다 — 케이스마다 test.case 가 넘긴다`]);
   // 비밀값은 처음부터, 받은 토큰은 받는 대로 더해진다. 어드민 키 값도 기록 · 오류 글에서 가린다 (공통/3-공유계약 「게임 테스트 타입」 adminKey).
   // `Bearer <토큰>` 꼴이면 토큰만 따로 나와도 가리게 칸 뒤 마디도 넣는다 (도메인/인증 §7 adminKey)
   const 비밀 = new Set([...인증들.map((a) => a.clientSecret), ...(키 === undefined ? [] : [키.value, 키.value.slice(키.value.lastIndexOf(' ') + 1)])]);
@@ -80,7 +79,8 @@ export function bodyArgs<P, E>(
     request: 감싼,
     api: api만들기(인증들, 감싼, 토큰도구, 비밀),
     ...(키 === undefined ? {} : { admin: 어드민도구(감싼, 키) }),
-    ...(inputs === undefined ? {} : { params: inputs.params, expected: inputs.expected }),
+    params: inputs.params,
+    ...('expected' in inputs && { expected: inputs.expected }),
     // 케이스가 다룬 요소를 적는 판으로 넘긴다 — 실패 사진에 그 요소를 표시한다 (highlight.ts)
     ...('page' in side ? { page: 웹을지켜본다(side.page) } : 'driver' in side ? { ...side, driver: 앱을지켜본다(side.driver) } : side),
   };

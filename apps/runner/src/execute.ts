@@ -117,6 +117,8 @@ export async function execute(req: ExecuteRequest, specPath: string): Promise<Ex
         PLATFORM_CASES: JSON.stringify(req.cases),
         // 사람이 직접 돌릴 때 쓰는 값이다 — 러너를 켠 셸의 값을 자식이 물려받지 않게 비운다
         PLATFORM_PARAMS: '',
+        // 가운데부터 돌기는 작성의 돌려 보기만 쓴다 — 러너가 돌리는 실행은 늘 처음부터다 (도메인/러너 §5.2 「케이스별 입력」)
+        PLATFORM_START_CASE: '',
         // 러너는 어떤 대상 서버가 있는지 모른다. 주소 하나만 받아 그대로 넘기고
         // playwright.config.ts가 use.baseURL로 받는다 (SPEC §5.2)
         PLATFORM_BASE_URL: req.baseUrl,
