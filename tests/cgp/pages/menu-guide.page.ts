@@ -116,6 +116,16 @@ export class 게임가이드창 {
     return (await this.기본조작키글읽기()).map((줄) => (줄.키 === '' ? 줄.동작 : `${줄.동작} ${줄.키}`));
   }
 
+  async 장아래안내읽기(한도 = 10_000): Promise<{ 쪽넘기기: string; 목차키: string; 목차로: string }> {
+    const 안내 = `${뿌리}/ChapterLegend/ChapterLegendKeyboard`;
+    await this.game.waitFor(`${안내}/LegendPage/LegendPageLabel`, { timeoutMs: 한도 });
+    return {
+      쪽넘기기: await this.game.text(`${안내}/LegendPage/LegendPageLabel`),
+      목차키: await this.game.text(`${안내}/LegendBack//*[@name=KeyText]`),
+      목차로: await this.game.text(`${안내}/LegendBack//*[@name=LegendBackLabel]`),
+    };
+  }
+
   async Esc누르기(): Promise<void> {
     await this.game.key('Escape');
   }
