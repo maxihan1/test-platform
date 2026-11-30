@@ -239,3 +239,14 @@ export function 고칠것목록(params: unknown): 고칠줄[] | null {
       };
     });
 }
+
+/**
+ * 최신 실행이 결과 없이 멈춘 다시 작성이면 그 앞의 반영할 수 있는 끝난 실행 번호 — 서버 `반영기준식` 과 같은 규칙.
+ * 멈춘 실행은 PR 을 안 건드려 앞 실행 PR 을 그대로 반영할 수 있다. 아니면 null (2026-11-30 사용자 · CGP 16124)
+ */
+export function 멈춤앞반영번호(runs: AuthoringRow['runs']): number | null {
+  const 건너뜀 = (r: NonNullable<AuthoringRow['runs']>[number]) => (r.kind === 'MERGE' && r.status === 'FAILED') || (r.kind === 'RERUN' && r.status === 'STOPPED' && r.prUrl === null);
+  const 최신 = runs?.find((r) => !(r.kind === 'MERGE' && r.status === 'FAILED'));
+  const 반영 = runs?.find((r) => !건너뜀(r));
+  return 최신 === undefined || 반영 === undefined || 반영.id === 최신.id || 반영.kind === 'MERGE' || 반영.status !== 'DONE' || 반영.prUrl === null ? null : 반영.id;
+}

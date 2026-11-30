@@ -288,6 +288,10 @@ export const 작성말: Record<string, string> = {
   '남은 요구사항으로 이어 작성': 'Follow up on remaining requirements',
   '남은 요구사항은 #{번호} 요청이 맡았습니다.': 'Request #{번호} took the remaining requirements.',
   '#{번호} 요청 보기': 'View request #{번호}',
+  '중단한 다시 작성 앞의 #{번호} 실행은 PR 이 그대로라 반영할 수 있습니다': 'Run #{번호} before the cancelled rewrite still has its PR and can be merged',
+  '#{번호} 실행을 보고 있습니다': 'Viewing run #{번호}',
+  '그 실행 보기': 'View that run',
+  '최신 실행 보기': 'View latest run',
   '#{번호}의 남은 요구사항': 'Follow-up of #{번호}',
   '#{번호} 다음 · 미검증 화면': 'After #{번호} · unverified screens',
   '반영한 실행 기준으로 다음 요청 {다음}개 · 누락 {빠짐}개가 남았습니다.':

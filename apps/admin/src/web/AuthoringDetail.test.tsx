@@ -426,6 +426,18 @@ describe('작성 진척 · 중단 · 삭제', () => {
       expect(window.location.hash).toBe('');
     });
 
+    it('결과 없이 멈춘 다시 작성이 최신이면 카드는 그 실행이고, 「그 실행 보기」로 앞의 끝난 실행을 열어 반영한다', async () => {
+      const PR = 'https://github.com/x/y/pull/1008';
+      const 기록 = [실행({ id: 9, kind: 'RERUN', status: 'STOPPED', stopReason: 'USER' }), 실행({ id: 8, kind: 'RERUN', status: 'DONE', prUrl: PR }), 실행({ id: 5 })];
+      답들.set(5, 줄({ id: 5, status: 'FAILED', prUrl: null, rootId: 5, runs: 기록 }));
+      답들.set(9, 줄({ id: 9, kind: 'RERUN', sourceId: 5, status: 'STOPPED', stopReason: 'USER', prUrl: null, rootId: 5, runs: 기록 }));
+      답들.set(8, 줄({ id: 8, kind: 'RERUN', sourceId: 5, status: 'DONE', prUrl: PR, rootId: 5, runs: 기록 }));
+      render(<AuthoringDetail service="PAY" id={5} 할수={운영} />);
+      fireEvent.click(await screen.findByRole('button', { name: '그 실행 보기' }));
+      expect(await screen.findByRole('button', { name: '테스트 반영하기' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: '최신 실행 보기' })).toBeTruthy();
+    });
+
     it('실행 기록 표는 차마다 한 줄 — 방식 · 시작 · 결과 · 테스트. 토큰 칸은 없다 (⑫ 점검 12.9)', async () => {
       답 = 줄({
         id: 5,
