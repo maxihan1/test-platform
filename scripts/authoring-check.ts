@@ -11,6 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { 환경비밀번호들 } from './authoring-accounts.js';
 import { 게임검사, 게임자료환경 } from './authoring-check-game.js';
 import { 안해본보류 } from './authoring-check-game-held.js';
+import { 준비함수검사 } from './authoring-check-game-setup.js';
 import { 앱안해본보류, 앱자료환경 } from './authoring-check-app-held.js';
 import { type 케이스문장, 맞춰보기, 묶은확인들, 케이스문장들읽기 } from './authoring-check-match.js';
 import { 보류경고 } from './authoring-held-kinds.js';
@@ -90,6 +91,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     if (형식 !== null) 결과들.push({ 이름: '케이스 형식 검사(맡은 파일)', ok: 형식.ok, 줄들: 줄또는끝(형식, 형식.줄들.filter((l) => / — \[K\d+\] /.test(l))) });
     const 게임 = 게임검사(트리, 맡은, env);
     if (게임 !== null) 결과들.push(게임);
+    const 준비 = 준비함수검사(트리, 맡은, env);
+    if (준비 !== null) 결과들.push(준비);
     if (케이스파일.length > 0) {
       const 문장들 = 케이스파일.flatMap((f) => 케이스문장들읽기(readFileSync(resolve(트리, f), 'utf8')));
       // 목록은 tcId 접두사로, 폴더는 맡은 파일 경로(tests/<폴더>/…)로 — 새 서비스 폴더 이름은 접두사와 다를 수 있다
@@ -137,8 +140,11 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     // 게임 규칙도 이번에 바뀐 파일만 — 못 읽으면 폴더 전체(화면 객체 · 도우미의 좌표도 본다).
     // 스모크 0건은 폴더를 이번 작성이 다 쓴 때만 센다 — 고친 요구만 다시 쓰는 작성에 앞 작성 케이스를 고치게 하지 않는다
     const 처음 = 볼 === undefined || 문장들.every((c) => 볼.has(c.tcId));
-    const 게임 = 게임검사(트리, 바뀐 !== null && !('까닭' in 바뀐) ? 바뀐.filter((f) => f.startsWith(`tests/${폴더}/`)) : 폴더경로들(트리, 폴더), env, 처음 ? 폴더 : undefined);
+    const 게임경로 = 바뀐 !== null && !('까닭' in 바뀐) ? 바뀐.filter((f) => f.startsWith(`tests/${폴더}/`)) : 폴더경로들(트리, 폴더);
+    const 게임 = 게임검사(트리, 게임경로, env, 처음 ? 폴더 : undefined);
     if (게임 !== null) 결과들.push(게임);
+    const 준비 = 준비함수검사(트리, 게임경로, env);
+    if (준비 !== null) 결과들.push(준비);
     const 자료 = env[게임자료환경];
     if (자료 && existsSync(join(트리, 표))) {
       const 안함 = 안해본보류(readFileSync(join(트리, 표), 'utf8'), 자료, 볼);

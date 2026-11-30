@@ -1,0 +1,67 @@
+// 게임 케이스의 준비 함수(setupCall) 검사 — 게임 배우기의 웨이브 넘기기(정보 모으기)가 실제로 불러 본 함수만 받는다
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { 배운준비함수, 준비함수검사, 준비함수틀림 } from './authoring-check-game-setup.js';
+
+let 자리들: string[] = [];
+afterEach(() => {
+  for (const d of 자리들) rmSync(d, { recursive: true, force: true });
+  자리들 = [];
+});
+
+function 자료(기록들: Record<string, unknown>): string {
+  const d = mkdtempSync(join(tmpdir(), 'setup-'));
+  자리들.push(d);
+  mkdirSync(join(d, 'game-play'));
+  for (const [이름, 몸] of Object.entries(기록들)) writeFileSync(join(d, 'game-play', `${이름}.json`), JSON.stringify(몸));
+  return d;
+}
+
+const 모음 = (단계: number, call: string[]): unknown => ({ 함수: '정보모으기', 치트: true, call, 곳: 'stage:넷째', 값: { 정보모으기: { 곳: 'stage:넷째', 단계, 돈단계: 단계 } } });
+
+const 케이스 = (...줄: string[]): string => ['test(procedure, async ({ game }) => {', ...줄, '});'].join('\n');
+
+describe('배운준비함수', () => {
+  it('웨이브를 한 단계라도 넘긴 정보 모으기 기록의 call 만 받는다 — 하나도 안 먹힌 기록 · 다른 판 기록은 뺀다', () => {
+    const d = 자료({
+      '20261130004328070-정보모으기': 모음(6, ['/MonsterSpawner|MonsterSpawner.ClearLiveMonsters', '/MonsterSpawner|MonsterSpawner.SkipWave']),
+      '20261130004428070-정보모으기': 모음(0, ['/MonsterSpawner|MonsterSpawner.KillBoss']),
+      '20261130004528070-판': { 함수: '판', call: ['/Cheat|Cheat.AddGold'], 값: {} },
+    });
+    expect(배운준비함수(d)).toEqual(['/MonsterSpawner|MonsterSpawner.ClearLiveMonsters', '/MonsterSpawner|MonsterSpawner.SkipWave']);
+  });
+});
+
+describe('준비함수틀림', () => {
+  const 배운 = ['/MonsterSpawner|MonsterSpawner.ClearLiveMonsters', '/MonsterSpawner|MonsterSpawner.SkipWave|1'];
+
+  it('불러 본 주소 · 함수면 인자가 달라도 받는다', () => {
+    const 글 = 케이스("  await game.setupCall('/MonsterSpawner', 'MonsterSpawner.ClearLiveMonsters');", "  await game.setupCall('/MonsterSpawner', 'MonsterSpawner.SkipWave', [2]);");
+    expect(준비함수틀림([{ 경로: 'tests/cgp/CGP-TP-031.spec.ts', 글 }], 배운)).toEqual([]);
+  });
+
+  it('불러 본 적 없는 함수 · 글자가 아닌 주소는 걸린다', () => {
+    const 글 = 케이스("  await game.setupCall('/MonsterSpawner', 'MonsterSpawner.KillBoss');", '  await game.setupCall(주소, 함수);');
+    expect(준비함수틀림([{ 경로: 'tests/cgp/helpers/wave.helper.ts', 글 }], 배운)).toEqual([
+      'tests/cgp/helpers/wave.helper.ts:2 — setupCall 로 부른 /MonsterSpawner|MonsterSpawner.KillBoss 는 게임 배우기의 웨이브 넘기기(정보 모으기)가 불러 본 함수가 아니다. 불러 본 것: /MonsterSpawner|MonsterSpawner.ClearLiveMonsters · /MonsterSpawner|MonsterSpawner.SkipWave|1',
+      'tests/cgp/helpers/wave.helper.ts:3 — setupCall 의 주소 · 함수는 글자 리터럴로 적는다(변수 · 식이면 불러 본 함수인지 못 본다)',
+    ]);
+  });
+
+  it('정보 모으기 기록이 없으면 setupCall 이 다 걸린다', () => {
+    const 글 = 케이스("  await game.setupCall('/MonsterSpawner', 'MonsterSpawner.SkipWave');");
+    expect(준비함수틀림([{ 경로: 'tests/cgp/CGP-TP-031.spec.ts', 글 }], [])[0]).toContain('불러 본 것: 없음');
+  });
+});
+
+describe('준비함수검사', () => {
+  it('게임 작성이 아니거나 setupCall 이 없으면 줄을 안 낸다', () => {
+    expect(준비함수검사('/없음', [], {})).toBeNull();
+    const d = 자료({});
+    expect(준비함수검사('/없음', [], { AUTHORING_GAME_DIR: d })).toBeNull();
+  });
+});
