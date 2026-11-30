@@ -162,7 +162,7 @@ test(procedure, async ({ game }) => {
 
   await test.case(고기모자람, async () => {
     await test.step('식물을 심어 고기를 5 보다 적게 만든다', async () => {
-      const 남은고기 = await 고기를적게만들기(game, [모서리자리[3]!]);
+      const 남은고기 = await 고기를적게만들기(game, [모서리자리[3]!, [13.8, 31.4]]);
       await verify('고기가 5 보다 적다', 남은고기 < 5, true, { blocker: true });
     });
     await test.step('고기가 5 보다 적은 채로 빈 자리에서 X 를 두 번 누른다', async () => {

@@ -2,7 +2,7 @@ import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
 import {
-  고기가생길때까지,
+  고기가늘때까지,
   단계카드까지,
   미리보기닫기,
   새튜토리얼에들어가기,
@@ -11,6 +11,7 @@ import {
   진행자값읽기,
   카드넘기고과제시작까지,
   카드단계읽기,
+  제목카드까지넘기기,
 } from './helpers/case-tutorial.helper.js';
 import { 튜토리얼화면 } from './pages/tutorial.page.js';
 
@@ -116,6 +117,7 @@ export const procedure = defineProcedure({
 test(procedure, async ({ game }) => {
   const 화면 = 튜토리얼화면.잡기(game);
   let 회수뒤고기 = NaN;
+  let 성장앞고기 = NaN;
 
   await test.cleanup('열려 있는 심기 미리보기를 닫는다', async () => {
     await 미리보기닫기(game);
@@ -164,7 +166,7 @@ test(procedure, async ({ game }) => {
 
   await test.case(식물성장카드, async () => {
     await test.step('튜토리얼 「식물 체력」 과제를 끝낸다', async () => {
-      await 단계카드까지(game, 'UpgradePlant');
+      성장앞고기 = (await 단계카드까지(game, 'UpgradePlant')).고기;
     });
     await test.step('「식물 성장」 단계 카드를 확인한다', async () => {
       const 읽음 = await 카드단계읽기(화면, '식물 성장');
@@ -181,7 +183,7 @@ test(procedure, async ({ game }) => {
     });
     await test.step('「식물 성장」 과제에서 받은 고기를 확인한다', async () => {
       const 설정고기 = await verify.element('튜토리얼 진행자에 설정된 성장 고기가 55다', 'tutorial:TutorialDirector', await 진행자값읽기(game, 'm_UpgradeMeat'), expected.받는고기);
-      const 고기 = await verify('성장 과제에서 받은 고기가 55다', await 고기가생길때까지(화면), expected.받는고기);
+      const 고기 = await verify('성장 과제에서 받은 고기가 55다', (await 고기가늘때까지(화면, 성장앞고기)) - 성장앞고기, expected.받는고기);
       await verify('고기 55 를 받는다', 설정고기 && 고기, true);
     });
   });
@@ -223,7 +225,7 @@ test(procedure, async ({ game }) => {
 
   await test.case(악마습격카드, async () => {
     await test.step('튜토리얼 안내 카드를 「악마의 습격」 카드로 넘긴다', async () => {
-      await 화면.카드넘기고바뀔때까지();
+      await 제목카드까지넘기기(화면, '악마의 습격');
     });
     await test.step('「악마의 습격」 단계 카드를 확인한다', async () => {
       const 읽음 = await 카드단계읽기(화면, '악마의 습격');

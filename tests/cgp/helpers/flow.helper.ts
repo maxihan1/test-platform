@@ -4,7 +4,7 @@ import { 알림창 } from '../pages/alert.page.js';
 import { 캐릭터선택화면 } from '../pages/char-select.page.js';
 import { 메인메뉴화면 } from '../pages/main-menu.page.js';
 import { 결과창 } from '../pages/result.page.js';
-import { 스테이지화면 } from '../pages/stage.page.js';
+import { 로딩이걷힐때까지, 스테이지화면 } from '../pages/stage.page.js';
 import { 튜토리얼화면 } from '../pages/tutorial.page.js';
 
 type 장면드라이버 = GameDriver & { scenes(): Promise<{ active: string }> };
@@ -34,6 +34,7 @@ export async function 메인메뉴로(game: GameDriver, 한도ms = 60_000): Prom
   const 메뉴 = new 메인메뉴화면(game);
   const 끝 = Date.now() + 한도ms;
   while (Date.now() < 끝) {
+    await 로딩이걷힐때까지(game, Math.max(0, 끝 - Date.now()));
     const 장면 = await 지금장면(game).catch(() => '');
     if (장면 === 'MainMenu') {
       if (await 메뉴.메인메뉴인가(2_000)) return 메뉴;

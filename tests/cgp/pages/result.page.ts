@@ -80,6 +80,8 @@ export class 결과창 {
   }
 
   async 끝연출에서엔터(한도ms = 20_000): Promise<void> {
+    if (await this.결과창떴나(500)) return;
+    await this.끝연출떴나(30_000);
     const 끝 = Date.now() + 한도ms;
     while (!(await this.결과창떴나(1_500))) {
       if (Date.now() >= 끝) throw new Error(`끝 연출에서 Enter 를 쳐도 결과 창이 ${한도ms}ms 안에 뜨지 않았습니다`);
@@ -145,6 +147,7 @@ export class 결과창 {
   }
 
   async 캐릭터선택으로(한도ms = 30_000): Promise<void> {
+    if (!(await this.결과창떴나(500))) await this.끝연출에서엔터();
     await this.game.key('Return');
     await this.game.waitFor(캐릭터선택뿌리, { timeoutMs: 한도ms });
   }

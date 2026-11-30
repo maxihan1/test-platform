@@ -31,11 +31,11 @@ export async function 카드제목이될때까지(화면: 튜토리얼화면, �
   }
 }
 
-const 과제단계 = ['MoveToTarget', 'AttackDevil', 'BombDevil', 'KillDevil', 'PickUpMeat', 'PlantSeed', 'HealPlant', 'UpgradePlant', 'DismantlePlant', 'DefendLumikantle'];
+const 과제단계 = ['MoveToTarget', 'AttackDevil', 'BombDevil', 'KillDevil', 'PickUpMeat', 'PlantSeed', 'PlantAutoAttack', 'HealPlant', 'UpgradePlant', 'DismantlePlant', 'GrantFinalMeat', 'DefendLumikantle'];
 
 export async function 카드단계읽기(화면: 튜토리얼화면, 제목: string): Promise<{ 제목: string; 과제글: boolean; 키안내글: boolean }> {
   const 읽은제목 = await 카드제목이될때까지(화면, 제목, 10_000);
-  if (과제단계.includes(await 화면.과제이름())) await 카드넘기고과제시작까지(화면).catch(() => undefined);
+  if (과제단계.includes(await 화면.과제이름())) await 카드넘기고과제시작까지(화면);
   return { 제목: 읽은제목, 과제글: await 화면.과제글떴나(5_000), 키안내글: await 화면.키안내글떴나(5_000) };
 }
 
@@ -56,12 +56,35 @@ export async function 단계카드까지(game: GameDriver, 목표과제: string)
 }
 
 export async function 카드넘기고과제시작까지(화면: 튜토리얼화면, 한도ms = 10_000): Promise<string> {
-  await 화면.카드넘기기();
+  const 제목 = await 화면.카드제목();
   const 끝 = Date.now() + 한도ms;
+  let 누를때 = 0;
+  let 누른수 = 0;
   for (;;) {
     const 때 = await 화면.때();
     if (때 !== 'Card' && 때 !== '?') return 때;
-    if (Date.now() >= 끝) throw new Error(`카드를 넘겼는데 ${한도ms / 1000}초 안에 과제가 시작되지 않았습니다 (지금 ${때})`);
+    const 지금제목 = 누른수 > 0 ? await 화면.카드제목() : 제목;
+    if (지금제목 !== '' && 지금제목 !== 제목) return 때;
+    if (Date.now() >= 끝) throw new Error(`카드 「${제목}」를 ${누른수}번 넘겼는데 ${한도ms / 1000}초 안에 과제가 시작되지 않았습니다 (지금 ${때})`);
+    if (Date.now() >= 누를때) {
+      await 화면.카드넘기기();
+      누른수 += 1;
+      누를때 = Date.now() + 1_500;
+    }
+    await 쉬기(200);
+  }
+}
+
+export async function 제목카드까지넘기기(화면: 튜토리얼화면, 제목: string, 한도ms = 15_000): Promise<string> {
+  const 끝 = Date.now() + 한도ms;
+  let 누를때 = 0;
+  for (;;) {
+    const 지금 = await 화면.카드제목();
+    if (지금 === 제목 || Date.now() >= 끝) return 지금;
+    if ((await 화면.때()) === 'Card' && Date.now() >= 누를때) {
+      await 화면.카드넘기기();
+      누를때 = Date.now() + 1_500;
+    }
     await 쉬기(200);
   }
 }
@@ -78,9 +101,7 @@ export async function 길위에서심어보기(game: GameDriver, 화면: 튜토�
   await 걸어가기(game, 25.1, 14.6, 8, 0.4);
   const 앞 = (await 화면.심긴식물들()).length;
   await game.key('X');
-  const 끝 = Date.now() + 2_500;
-  while (Date.now() < 끝 && (await 화면.때()) !== 'Card') await 쉬기(150);
-  if ((await 화면.때()) === 'Card') {
+  if (await 화면.카드떴나(4_000)) {
     await 화면.카드넘기기();
     await 쉬기(900);
   }
@@ -108,11 +129,11 @@ export async function 식물체력과고기읽기(화면: 튜토리얼화면, �
   }
 }
 
-export async function 고기가생길때까지(화면: 튜토리얼화면, 한도ms = 5_000): Promise<number> {
+export async function 고기가늘때까지(화면: 튜토리얼화면, 앞고기: number, 한도ms = 5_000): Promise<number> {
   const 끝 = Date.now() + 한도ms;
   for (;;) {
     const 고기 = await 화면.고기();
-    if ((Number.isFinite(고기) && 고기 > 0) || Date.now() >= 끝) return 고기;
+    if ((Number.isFinite(고기) && 고기 > 앞고기) || Date.now() >= 끝) return 고기;
     await 쉬기(200);
   }
 }

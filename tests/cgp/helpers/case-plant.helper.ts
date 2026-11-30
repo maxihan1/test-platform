@@ -248,7 +248,8 @@ export async function 식물곁서기(game: GameDriver, 기준: 식물): Promise
 }
 
 export async function 식물있을때까지(game: GameDriver, 한도초: number): Promise<void> {
-  await game.waitFor("//*[contains(@name,'PlantUI(Clone)')]", { timeoutMs: 한도초 * 1_000 });
+  const 떴다 = await 기다리기(async () => (await game.findAll("//*[contains(@name,'PlantUI(Clone)')]").catch(() => [])).length > 0, 한도초 * 1_000, 200);
+  if (!떴다) throw new Error(`심은 식물의 이름표(PlantUI)가 ${한도초}초 안에 화면에 나타나지 않았습니다`);
 }
 
 export async function 카운트다운체력(game: GameDriver, 기준: 식물): Promise<{ 읽은수: number; 줄음: number }> {

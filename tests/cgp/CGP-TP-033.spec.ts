@@ -7,7 +7,7 @@ import {
   웨이브표기대,
   웨이브표읽기,
 } from './helpers/case-tutorial.helper.js';
-import { 판에들어가기 } from './helpers/flow.helper.js';
+import { 튜토리얼에들어가기, 판에들어가기 } from './helpers/flow.helper.js';
 import { 튜토리얼화면 } from './pages/tutorial.page.js';
 
 const 열째입장 = defineCase({
@@ -96,8 +96,9 @@ test(procedure, async ({ game }) => {
   });
 
   await test.case(튜토리얼웨이브표, async ({ expected }) => {
-    await test.step('튜토리얼 화면이 열려 있는지 확인한다', async () => {
-      await 화면.열렸나();
+    await test.step('튜토리얼에 들어간다', async () => {
+      await 튜토리얼에들어가기(game);
+      await verify('튜토리얼에 들어가 있다', await 화면.장면(), 'Tutorial', { blocker: true });
     });
     await test.step('튜토리얼 출현기의 웨이브 값을 확인한다', async () => {
       const 웨이브 = await 웨이브표읽기(game);

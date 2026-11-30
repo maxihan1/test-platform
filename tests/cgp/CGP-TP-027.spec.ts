@@ -21,8 +21,10 @@ import {
   폭탄씨앗봄,
   회수하기,
 } from './helpers/case-plant.helper.js';
+import { 다시판에들어가기 } from './helpers/case-stage.helper.js';
 import { 판에들어가기 } from './helpers/flow.helper.js';
 import type { 식물 } from './helpers/stage.helper.js';
+import { 스테이지화면 } from './pages/stage.page.js';
 
 const 식물표케이스 = defineCase({
   tcId: 'CGP-FN-846',
@@ -142,6 +144,7 @@ test(procedure, async ({ game }) => {
     return 보관.식물;
   };
   const 심어두기 = async (종류: string): Promise<boolean> => {
+    if (await new 스테이지화면(game).졌나().catch(() => true)) await 다시판에들어가기(game);
     보관.식물 = (await 자리에서심기(game, 심을자리, 종류)).식물;
     return 보관.식물 !== null;
   };

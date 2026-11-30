@@ -37,8 +37,8 @@ async function 읽으며(초: number, 읽기: () => Promise<number>): Promise<nu
 
 export async function 다시판에들어가기(game: GameDriver, 옵션: 판옵션 = {}): Promise<스테이지화면> {
   const 결과 = new 결과창(game);
-  if (await 결과.끝연출떴나(500)) await 결과.끝연출에서엔터();
-  if (await 결과.결과창떴나(500)) await 결과.캐릭터선택으로();
+  const 졌다 = await new 스테이지화면(game).졌나().catch(() => false);
+  if ((await 결과.끝연출떴나(졌다 ? 30_000 : 500)) || (await 결과.결과창떴나(500))) await 결과.캐릭터선택으로();
   return 판에들어가기(game, 옵션);
 }
 
@@ -161,7 +161,7 @@ export async function 세계수피해관찰(game: GameDriver, 닿을때까지초
 }
 
 export async function 길옆고양이관찰(game: GameDriver, 자리: 점, 기다릴초: number, 잴초: number): Promise<{ 곁초: number; 맞은수: number }> {
-  await 걸어가기(game, 자리[0], 자리[1], 8, 0.6);
+  if (!(await 걸어가기(game, 자리[0], 자리[1], 8, 0.6)).닿음) return { 곁초: 0, 맞은수: NaN };
   const 곁 = async () => (await 악마들(game)).some((m) => 거리([m.x, m.z], 자리) <= 3);
   const 닿음 = await 된때(곁, 기다릴초);
   if (Number.isNaN(닿음)) return { 곁초: 0, 맞은수: NaN };
