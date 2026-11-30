@@ -21,6 +21,7 @@ import { tsc인자, 앱tsc인자 } from './authoring-typecheck.js';
 import { 모양확인들 } from './authoring-case-shape.js';
 import { 케이스조각들 } from './authoring-proc-pieces.js';
 import { 절검사 } from './authoring-proc-table.js';
+import { 품질검사들 } from './authoring-check-quality.js';
 
 export { type 케이스문장, 맞춰보기, 묶은확인들, 케이스문장들읽기, 케이스문장읽기 } from './authoring-check-match.js';
 
@@ -158,6 +159,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       결과들.push({ 이름: '앱 보류에 해 본 기록', ok: 안함.length === 0, 줄들: 안함 });
     }
     결과들.push(...절결과(트리, 표, 폴더, 바뀐, env));
+    // 이번에 바뀐 케이스 · 도우미 코드의 구조 · 냄새 — 못 읽으면 폴더 전체를 경고로만 본다 (작성 §3.6 「프로시저 짜기」 · AIM-F4-01)
+    결과들.push(...품질검사들(트리, 폴더, 바뀐, env));
     const 가이드 = join('docs', 'cases', `${접두사}.guide.md`);
     결과들.push(비밀검사([`tests/${폴더}`, 표, ...(existsSync(join(트리, 가이드)) ? [가이드] : []), ...더]));
   } else {

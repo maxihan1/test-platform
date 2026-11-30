@@ -1,8 +1,23 @@
 // 빠른 검사 명령 검사 — 케이스 문장 읽기 · 케이스와 요구 목록 맞춰 보기 · 비밀번호 자리 (작성 §3.6 「빠른 검사 명령」)
-import { describe, expect, it } from 'vitest';
+import { EventEmitter } from 'node:events';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { describe, expect, it, vi } from 'vitest';
 
 import { type 케이스문장, 맞춰보기, 묶은확인들, 실행, 케이스문장읽기 } from './authoring-check.js';
 import { 비밀자리들 } from './authoring-secret-spots.js';
+
+// 마지막 모드는 타입 검사 · 형식 검사를 자식 프로세스로 돌린다 — 여기서는 곧바로 성공하는 가짜로 바꾼다
+vi.mock('node:child_process', async (원본) => ({
+  ...(await 원본<typeof import('node:child_process')>()),
+  spawn: () => {
+    const 자식 = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter() });
+    setTimeout(() => 자식.emit('close', 0, null), 0);
+    return 자식;
+  },
+}));
 
 const 케이스글 = `import { defineCase, test, verify } from '@platform/kit';
 export const spec = defineCase({
@@ -165,5 +180,40 @@ describe('실행 — 잘못 부르면 2', () => {
     expect(await 실행(['다시'], '/없는곳', {})).toBe(2);
     expect(await 실행(['마지막', 'ledger.json', 'MKT'], '/없는곳', {})).toBe(2);
     expect(await 실행(['보조'], '/없는곳', {})).toBe(2);
+  });
+});
+
+describe('실행 마지막 — 케이스 코드 품질 결과', () => {
+  it('정리 구간이 없는 프로시저 파일이 있으면 「정리 없는 프로시저」 결과를 어긋남으로 찍고 1 을 돌려준다', async () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'authoring-check-last-'));
+    try {
+      mkdirSync(join(트리, 'tests', 'x'), { recursive: true });
+      writeFileSync(
+        join(트리, 'tests', 'x', 'X-TP-001.spec.ts'),
+        `import { defineCase, defineProcedure, test, verify } from '@platform/kit';
+const 가 = defineCase({ tcId: 'X-FN-001', name: '가', platforms: ['android'], precondition: [], params: null, expected: null });
+export const procedure = defineProcedure({ procId: 'X-TP-001', name: '흐름', platforms: ['android'], precondition: [], cases: [가] });
+test(procedure, async ({ game }) => {
+  await test.case(가, async () => {
+    await test.step('연다', async () => {
+      await verify('열려 있다', await game.열렸나(), true, { blocker: true });
+    });
+  });
+});
+`,
+      );
+      const 찍은: string[] = [];
+      const 원래 = console.log;
+      console.log = (...a: unknown[]) => void 찍은.push(a.join(' '));
+      try {
+        // 바뀐 파일 목록이 없어(AUTHORING_BASE_LIST 없음) 폴더 전체를 경고로 본다 — 어긋남 줄은 못 좁힘 머리와 함께 경고다
+        expect(await 실행(['마지막', '없음', 'X', 'x'], 트리, { AUTHORING_GATE3_DIR: 트리 })).toBe(1);
+      } finally {
+        console.log = 원래;
+      }
+      expect(찍은.join('\n')).toMatch(/정리 없는 프로시저 경고 1줄/);
+    } finally {
+      rmSync(트리, { recursive: true, force: true });
+    }
   });
 });
