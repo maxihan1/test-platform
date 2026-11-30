@@ -44,6 +44,8 @@ export const Scout말: Record<string, string> = {
   '케이스 검색하는 중': 'Searching cases',
   '프로젝트 노트 확인': 'Read the project notes',
   '프로젝트 노트 확인하는 중': 'Reading the project notes',
+  'fun QA 결과 확인': 'Checked fun QA results',
+  'fun QA 결과 확인하는 중': 'Checking fun QA results',
   '데이터 확인': 'Checked data',
   '데이터 확인하는 중': 'Checking data',
   // 목록 답이 열 줄을 넘을 때

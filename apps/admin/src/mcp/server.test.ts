@@ -177,7 +177,7 @@ describe.skipIf(연결 === undefined)('MCP 창구', () => {
     expect(인사.statusCode).toBe(200);
     expect(인사.json()).toMatchObject({ result: { serverInfo: { name: 'qa-hub' }, instructions: expect.stringContaining('기대값의 근거는 사람이 확정한 PRD 요구 문장뿐이다') } });
     const 목록 = (await 부르기MCP(내토큰, 'tools/list')).json() as 답몸;
-    expect(목록.result!.tools!.map((t) => t.name).sort()).toEqual(['bts_search', 'compat_result', 'e2e_result', 'issue_list', 'map_search', 'note_read', 'perf_result', 'prd_search', 'run_list', 'run_result', 'run_search']);
+    expect(목록.result!.tools!.map((t) => t.name).sort()).toEqual(['bts_search', 'compat_result', 'e2e_result', 'funqa_result', 'issue_list', 'map_search', 'note_read', 'perf_result', 'prd_search', 'run_list', 'run_result', 'run_search']);
     expect(인사.json()).toMatchObject({ result: { instructions: expect.stringContaining('쓰는 쪽은 셋이다') } });
     expect(인사.json()).toMatchObject({ result: { instructions: expect.stringContaining('Blocked 는 실패가 아니다') } });
   });

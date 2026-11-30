@@ -29,6 +29,7 @@ const 화면주소: Record<string, string> = {
   scenarios: '#/scenarios',
   runs: '#/runs',
   perf: '#/perf/scenarios',
+  funqa: '#/funqa',
 };
 
 // 실행 결과 화면은 종류마다 다르다. UI · FN · E2E · 모르는 케이스 실행은 실행 결과 화면이 스스로 가른다(알림 링크와 같다 — noticeView 열기주소).
@@ -166,6 +167,8 @@ export function 단계글(s: 단계, t: (키: string, 값?: 값들) => string): 
       return 끝 ? t('케이스 검색§Scout') : t('케이스 검색하는 중');
     case 'note_read':
       return 끝 ? t('프로젝트 노트 확인') : t('프로젝트 노트 확인하는 중');
+    case 'funqa_result':
+      return 끝 ? t('fun QA 결과 확인') : t('fun QA 결과 확인하는 중');
   }
   return 끝 ? t('데이터 확인') : t('데이터 확인하는 중');
 }
