@@ -107,15 +107,18 @@ export function 맞춰보기(표글: string, 케이스들: readonly 케이스문
     if (줄.전제 !== '' && !c.전제.includes(줄.전제)) 틀림.push(`${머리} 전제 「${줄.전제}」 — precondition 에 없다`);
     if (줄.조작 !== '' && !c.절차.includes(줄.조작)) 틀림.push(`${머리} 조작 「${줄.조작}」 — test.step 제목에 없다`);
     if (줄.결과 !== '' && !(c.프로시저?.결과판정 ?? c.판정).includes(줄.결과)) 틀림.push(`${머리} 결과 「${줄.결과}」 — ${c.프로시저 === undefined ? '' : '그 케이스의 test.case 구간 '}verify 문장에 없다`);
-    if (몇줄.get(줄.tcId) === 1 && 줄.결과 !== '' && !(c.name ?? '').endsWith(줄.결과)) 틀림.push(`${머리} name 「${c.name ?? '(글자 아님)'}」 — 결과로 끝나지 않는다`);
+    // 기능 케이스 이름은 「<조작>하면 <결과>」라 결과로 끝나기만 본다(조작이 붙었나는 케이스 모양 검사가 본다). 그 밖은 결과 그대로다
+    const 기능 = /-FN-\d{3}$/.test(줄.tcId);
+    if (몇줄.get(줄.tcId) === 1 && 줄.결과 !== '' && !(기능 ? (c.name ?? '').endsWith(줄.결과) : c.name === 줄.결과)) 틀림.push(`${머리} name 「${c.name ?? '(글자 아님)'}」 — ${기능 ? '결과로 끝나지 않는다' : '결과와 다르다'}`);
   }
-  // 결과 칸은 결과만 쓰므로 「창이 닫힌다」는 여러 줄에 나온다 — 전제 · 조작까지 같아야 같은 줄이다. 같은 케이스 안의 두 줄끼리도
+  // 결과 칸은 결과만 쓰므로 「창이 닫힌다」는 여러 케이스에 나온다 — 케이스끼리는 전제 · 조작까지 같아야 같은 줄이다.
+  // 한 케이스 안에서는 결과 문장만 같아도 증적에 같은 확인 줄이 둘 떠서 어느 것이 무엇인지 모른다 — 주어를 적어 가른다(`wording.md` 「자리마다 꼴」 아래)
   const 줄열쇠 = (줄: { 전제: string; 조작: string; 결과: string }) => `${줄.전제}\0${줄.조작}\0${줄.결과}`;
   const 안겹침 = new Map<string, number>();
-  for (const 줄 of 줄들) if (줄.결과 !== '' && 케이스.has(줄.tcId)) 안겹침.set(`${줄.tcId}\0${줄열쇠(줄)}`, (안겹침.get(`${줄.tcId}\0${줄열쇠(줄)}`) ?? 0) + 1);
+  for (const 줄 of 줄들) if (줄.결과 !== '' && 케이스.has(줄.tcId)) 안겹침.set(`${줄.tcId}\0${줄.결과}`, (안겹침.get(`${줄.tcId}\0${줄.결과}`) ?? 0) + 1);
   for (const [열쇠, 수] of 안겹침) {
-    const [tcId, , , 문장] = 열쇠.split('\0') as [string, string, string, string];
-    if (수 >= 2 && (볼 === undefined || 볼.has(tcId))) 틀림.push(`같은 케이스 안에서 전제 · 조작 · 결과가 같은 줄이 겹친다 「${문장}」 — ${tcId} ${수}줄`);
+    const [tcId, 문장] = 열쇠.split('\0') as [string, string];
+    if (수 >= 2 && (볼 === undefined || 볼.has(tcId))) 틀림.push(`같은 케이스 안에서 결과 문장이 겹친다 「${문장}」 — ${tcId} ${수}줄 — 무엇의 결과인지 주어를 적는다`);
   }
   const 줄주인 = new Map<string, Set<string>>();
   for (const 줄 of 줄들) if (줄.결과 !== '' && 케이스.has(줄.tcId)) 줄주인.set(줄열쇠(줄), new Set([...(줄주인.get(줄열쇠(줄)) ?? []), 줄.tcId]));

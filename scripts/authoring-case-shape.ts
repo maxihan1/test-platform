@@ -97,9 +97,9 @@ export function 코드모양(sf: ts.SourceFile): 모양지적[] {
 // 「~하면 · ~으면」 — 「화면 · 정면」처럼 「면」으로 끝나는 낱말은 뺀다(「사라지면」의 「지면」은 조건이라 두지 않는다)
 const 조건 = /(?<![화전측정표평장단양앞뒷겉옆])면[\s,]/;
 // 사람이 기억하는 일 · 할 수 있는 일은 다음 실행이 다시 만들 수 없는 전제다 (`wording.md` 「자리마다 꼴」 precondition)
-const 상태아닌전제 = /(?:알고 있다|기억한다|기억해 둔다|비교할 수 있다|견줄 수 있다)$/u;
+const 상태아닌전제 = /(?:알고 있다|알 수 있다|기억한다|기억하고 있다|기억해 둔다|비교할 수 있다|견줄 수 있다)\.?$/u;
 // 표 · 기획서를 가리키기만 하면 무엇을 기대하는지 문장에 없다 — 비교한 값을 적는다 (`wording.md` 「결과에 실제 값」)
-const 값없는결과 = /(?:표|기획서 값|기획서|문서|설정)[와과] (?:같다|맞다)/u;
+const 값없는결과 = /(?<![가-힣])(?:표|기획서|문서|설정)(?: 값|의 값)?(?:[와과] (?:같다|맞다|일치한다)|대로다)/u;
 
 let 단어줄: ReturnType<typeof 낱말표> | undefined;
 /** docs/WORDS.md §3 — 처음 쓸 때 한 번 읽는다 */
@@ -112,10 +112,10 @@ const 케이스단어 = () => (단어줄 ??= 낱말표(readFileSync(정본, 'utf
 export function 문구모양(c: { tcId: string; name: string | null; 전제: readonly string[]; 절차: readonly string[]; 판정: readonly string[] }): 모양지적[] {
   const 지적: 모양지적[] = [];
   const 문구 = (글: string) => 지적.push({ 갈래: '문구', 줄: 0, 글 });
-  for (const 문장 of new Set(c.전제)) if (상태아닌전제.test(문장)) 문구(`전제 「${문장}」 — 다시 만들 수 있는 상태로 쓴다(「~에 들어와 있다」 · 「~이 켜져 있다」)`);
+  for (const 문장 of new Set(c.전제)) if (상태아닌전제.test(문장.trim())) 문구(`전제 「${문장}」 — 다시 만들 수 있는 상태로 쓴다(「~에 들어와 있다」 · 「~이 켜져 있다」)`);
   for (const 문장 of new Set(c.판정)) if (값없는결과.test(문장)) 문구(`「${문장}」 — 비교한 값을 문장에 적는다(「길이 2개다」)`);
   for (const 문장 of new Set([c.name ?? '', ...c.전제, ...c.절차, ...c.판정]))
-    for (const z of 케이스단어()) if (문장 !== '' && z.무늬.test(문장)) 문구(`「${문장}」 — 「${z.쓰는말}」으로 쓴다(docs/WORDS.md §3)`);
+    for (const z of 케이스단어()) if (문장 !== '' && z.무늬.test(문장)) 문구(`「${문장}」 — 「${z.쓰는말.replace(/\s*\(.*\)$/u, '')}」으로 쓴다(docs/WORDS.md §3)`);
   if (!/-FN-\d{3}$/.test(c.tcId) || c.name === null) return 지적;
   if (!조건.test(c.name)) 문구(`name 「${c.name}」 — 기능 케이스 이름은 「<조작>하면 <결과>」 꼴이다`);
   for (const 문장 of new Set(c.판정)) if (조건.test(문장)) 문구(`「${문장}」 — 판정 문장은 결과만 쓴다. 조작은 절차 제목과 name 에 있다`);
