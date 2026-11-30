@@ -124,7 +124,7 @@ export async function 실행단위를넣는다(client: 질의, 것: 넣을것): 
   const items: PendingItem[] = [];
   for (const 단위 of 단위로묶는다(것.items, 것.cases)) {
     for (const platform of new Set(단위.케이스들.flatMap((c) => c.platforms))) {
-      const 줄들 = 단위.케이스들.filter((c) => c.platforms.includes(platform)).map((item) => ({ item, timeoutMs: 항목제한ms(item.tcId, item.timeoutMs) }));
+      const 줄들 = 단위.케이스들.filter((c) => c.platforms.includes(platform)).map((item) => ({ item, timeoutMs: 항목제한ms(item.tcId, platform, item.timeoutMs) }));
       const 첫 = 것.cases.get(줄들[0]!.item.tcId)!;
       // 회차는 1부터다. 러너에는 보이지 않는다 — historyId 만 다른 같은 요청을 N번 보낼 뿐이다 (SPEC §5.2)
       for (let attempt = 1; attempt <= 것.repeat; attempt += 1) {

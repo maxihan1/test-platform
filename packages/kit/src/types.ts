@@ -84,7 +84,7 @@ export interface ExecuteRequest {  // 파일 하나 + 케이스 목록 (공통/3
   baseUrl: string;              // 이번 실행이 두드릴 주소. admin이 대상 서버 이름을 주소로 바꿔 싣는다 (§5.2)
   procId?: ProcId;              // 프로시저 파일이면 싣는다. 옛 꼴 파일은 없다
   cases: ExecuteCase[];         // 도는 차례대로. 프로시저는 그 프로시저의 케이스 전부, 옛 꼴 파일은 1건
-  timeoutMs: number;            // 기본 300000. 그 실행 단위 케이스 줄 한도의 합
+  timeoutMs: number;            // 기본 300000(윈도우 PC 900000). 그 실행 단위 케이스 줄 한도의 합
   app?: string;                 // windows* 는 admin 이 VISION 에 깔고 받은 게임 이름(꼭 온다). android 는 그 대상 서버의 앱 파일 경로나 http(s) 주소(받는 쪽은 Appium 이 도는 PC). 폰에 깔린 스토어 앱이면 패키지 이름(§5.2 「플레이스토어 앱 — 패키지 이름」 · APP-F2-04). 없으면 러너 환경값 PLATFORM_APP (§5.2 · APP-F1-03)
   previousApp?: string;         // android 만. 실행 앱이 빌드 목록의 빌드일 때 그 줄의 바로 앞 빌드 주소 — kit 옛판에서올리기 가 깐다. 러너는 PLATFORM_APP_PREVIOUS 로 넘기고 없으면 비운다 (§5.2 「범용 앱 부품」 · APP-F3-08)
   udid?: string;                // android · windows*(VISION 이 잡아 준 pc-<이름> · 꼭 온다) · 실제 폰 mobile(cdpUrl 이 올 때 꼭 같이). admin 이 디바이스 팜에서 잡은 폰. android 는 없으면 러너 환경값 PLATFORM_DEVICE_UDID (§5.2 · APP-F1-10 · TMO-F4-02)

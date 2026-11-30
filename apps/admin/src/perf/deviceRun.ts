@@ -6,6 +6,7 @@ import { join } from 'node:path';
 
 import { type 대상줄, 대상줄읽기 } from '../authoring/reverse.js';
 import { 엔진칸 } from '../execution/engineField.js';
+import { 기본제한ms } from '../execution/location.js';
 import { artifactsDir } from '../execution/routes.js';
 import { PC를놓는다 } from '../execution/phone.js';
 import { abortRunner, 보낸다 } from '../execution/runner.js';
@@ -20,7 +21,6 @@ import type { DeviceRunConfig } from './types.js';
 // 간격 · 제한은 한 곳에 둔다 — 검사가 짧게 줄여 쓴다
 export const 설정 = { 틱ms: 5000, 무소식ms: 30_000, 정리대기ms: 15_000 };
 const 잡기남은분 = 10;
-const 케이스제한ms = 300_000;
 
 interface 기기상태 {
   index: number;
@@ -232,7 +232,7 @@ async function 단위보내기(s: 도는기기, d: 기기상태, loop: number, u
       ...공통,
       ...(u.procId !== null && { procId: u.procId }),
       cases: u.케이스들.map(({ tcId, params, expected }) => ({ tcId, params, expected })),
-      timeoutMs: 케이스제한ms * u.케이스들.length,
+      timeoutMs: 기본제한ms(플랫폼) * u.케이스들.length,
     }));
   } finally {
     s.보낸것.delete(historyId);

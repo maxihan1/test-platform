@@ -28,8 +28,6 @@ import { 중단글, 팜폰에서돌린다, type 폰화면함수 } from './trialP
 import { 프로시저시험감, type 시험감 } from './trialProc.js';
 import { validate } from './validate.js';
 
-const 제한ms = 300_000;
-
 // 서버 러너를 여러 사람의 테스트 실행이 같이 쓴다 — 같은 밀리초에 눌러도 산출물 폴더(runs/0/<historyId>)가 겹치지 않게 늘 커지게 낸다.
 // ponytail: 성능 녹화(perf/record.ts)도 runs/0 에 Date.now() 를 쓴다 — 같은 밀리초면 겹칠 수 있다. 겹침이 보이면 번호 하나를 같이 쓴다
 let 앞번호 = 0;
@@ -220,7 +218,7 @@ export default async function trialRoutes(app: FastifyInstance): Promise<void> {
       filePath: 행.file_path,
       baseUrl: 줄.baseUrl,
       cases: [{ tcId, params, expected }],
-      timeoutMs: 항목제한ms(tcId, 제한ms),
+      timeoutMs: 항목제한ms(tcId, platform),
       // 정식 실행과 같은 규칙 — 게임 애플리케이션이면 엔진 · 조작 맵의 돌발 팝업을 싣는다 (도메인/게임 §3.10 결정 6 · 31)
       ...엔진칸(종류, platform, 줄.adminKey), ...(await 돌발팝업을싣는다(종류, platform, serviceId)),
       // 정식 실행과 같은 규칙 — 그 대상 서버 줄에 API 인증이 있으면 싣는다 (도메인/API §3.8)
