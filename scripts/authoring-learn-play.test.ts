@@ -46,7 +46,8 @@ describe('맵 파악', () => {
   it('가 본 곳의 맵 일곱 종류를 다 안 채웠거나 지도에 안 적은 오브젝트가 있으면 다 배운 것이 아니다', () => {
     const 나아감줄 = 줄('GOAL', 'goal:나아감', { 주소: 'ClearCount' });
     const 반맵 = 줄('STAGE', 'stage:셋째 맵', { 상태: '가봄', 장면: 'BossRoom3', 맵: { 걷기: 바닥 } });
-    const 지도 = (들: object[]) => ({ 줄들: 들 as never, 이름: new Map() });
+    const 꼭 = ['GOAL', 'MOVE', 'FLOW', 'BOUND'].map((k) => 줄(k, `${k.toLowerCase()}:없음`, {}));
+    const 지도 = (들: object[]) => ({ 줄들: [...들, ...꼭] as never, 이름: new Map() });
     expect(맵빈곳([반맵, 줄('STAGE', 'stage:넷째 맵', { 상태: '못감', 까닭: '잠김' })] as never)).toEqual(['stage:셋째 맵']);
     expect(남은배울것(지도([반맵, 나아감줄]), '2026-11-26')).toEqual([`맵 ${맵종류.length}종류를 다 안 채운 곳 1`]);
     expect(남은배울것(지도([줄('STAGE', 'stage:셋째 맵', { 상태: '가봄', 장면: 'BossRoom3', 맵: 다맵 }), 나아감줄]), '2026-11-26', undefined, ['NavMesh Surface'])).toEqual(['지도에 안 적은 오브젝트 1(NavMesh Surface)']);

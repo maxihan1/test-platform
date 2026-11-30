@@ -13,7 +13,7 @@ import { 값파일기록들, 대볼기록들, 판기록들 } from './authoring-l
 import { 놀이시작뒤 } from './authoring-learn-io.js';
 import { 목록글 } from './authoring-learn-map.js';
 import { 남은깰곳 } from './authoring-learn-play.js';
-import { 가른줄들, 빌드근거, 안받은안옮김, 있는번호들, 지금빌드 } from './authoring-learn-prd.js';
+import { 가른줄들, 대봄틀림, 빌드근거, 안받은안옮김, 있는번호들, 지금빌드 } from './authoring-learn-prd.js';
 import { 남은배울것 } from './authoring-learn-retro.js';
 
 /** 시험 뒤 다시 배우기에 정리할 줄이 남았으면 줄마다 더하는 시간과 상한 — 16116 은 15분 시험에서 예측 여덟도 못 쟀다(2026-11-29 사용자) */
@@ -29,8 +29,9 @@ export const 정리시간 = (기본_ms: number, 줄수: number): number => Math.
 export function 정리할줄(자료: string): string[] {
   const 지금 = 지금지도(자료);
   if (지금 === null) return [];
-  // 확인으로 올렸어도 대봄이 맞은 판이 모자라면(고정 2 · 랜덤 10) 아직 못 간다 — 목록에서 빠지면 그대로 끝났다
-  const 다시 = (까닭: string): boolean => 까닭 === 믿음.SEEN || 까닭 === 믿음.GUESS || 까닭 === 빌드근거 || 까닭.startsWith(안받은안옮김) || /^\d+번 봄 — /.test(까닭);
+  // 확인으로 올렸어도 대봄이 맞은 판이 모자라면(고정 2 · 랜덤 10) 아직 못 간다 — 목록에서 빠지면 그대로 끝났다.
+  // 대봄이 지금 판 기록과 안 맞는 확인 줄(새 판이 어긋난 모순 · 확인 기준에 못 미침)도 덜 봄으로 내리고 물음을 열 때까지 남는다(AIM-F6-01)
+  const 다시 = (까닭: string): boolean => 까닭 === 믿음.SEEN || 까닭 === 믿음.GUESS || 까닭 === 빌드근거 || 까닭.startsWith(안받은안옮김) || 까닭.startsWith(대봄틀림) || /^\d+번 봄 — /.test(까닭);
   return 가른줄들(지금, 지금빌드(자료), 있는번호들(자료, []), 대볼기록들(자료)).flatMap(({ 줄, 가름 }) =>
     가름.갈래 === '지도' && 다시(가름.까닭) && !(줄.learned?.marks ?? []).some((m) => m === 'CHEAT' || m === 'HUMAN') ? [줄.key] : []);
 }

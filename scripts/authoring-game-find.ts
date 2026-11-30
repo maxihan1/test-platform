@@ -6,7 +6,8 @@ import { pathToFileURL } from 'node:url';
 import { type 배운것, 기획서종류, 꼴, 믿음, 요소종류, 표시 } from '../apps/admin/src/prd/gameKinds.js';
 import { 게임자리, 요소상한, 지도상한 } from './authoring-game.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
-import { type 판기록, 대봄판수, 대볼기록들 } from './authoring-learn-check.js';
+import { type 판기록, 대볼기록들 } from './authoring-learn-check.js';
+import { 곳가르기, 대봄판수, 줄볼법 } from './authoring-learn-confirm.js';
 
 export interface 지도줄 {
   kind: string;
@@ -56,7 +57,7 @@ export function 지도읽기(글: string): { 줄들: 지도줄[]; 이름: Map<st
 /** 줄에 적힌 근거 요구 번호 — 배움 앞에서만 본다 */
 export const 근거들 = (x: 지도줄): string[] => / · 근거 (.+?)(?= · |$)/.exec(배움떼기(x.line).앞)?.[1]?.split(', ') ?? [];
 
-interface 적은줄 {
+export interface 적은줄 {
   kind: string;
   key: string;
   name: string;
@@ -101,10 +102,13 @@ export function 얹기(지도: ReturnType<typeof 지도읽기>, 적은: readonly
   return { 줄들: [...줄들.values()], 이름 };
 }
 
-/** 자료 폴더의 지도 글에 아직 안 올린 배운 줄을 얹어 읽는다. 지도 글이 없으면 null */
+/** 서버 지도에 작업 폴더에 둔 계획(TRIAL) 줄을 얹는다 — 계획은 서버 지도에 안 올린다(지도 60% 가 판 일지 · 계획이었다 · AIM-F6-01) */
+export const 계획얹기 = (자료: string, 지도: ReturnType<typeof 지도읽기>): ReturnType<typeof 지도읽기> => 얹기(지도, 적은줄들(안전히읽기(자료, 게임자리.계획글, 요소상한)));
+
+/** 자료 폴더의 지도 글에 작업 폴더의 계획 줄과 아직 안 올린 배운 줄을 얹어 읽는다. 지도 글이 없으면 null */
 export function 지금지도(자료: string): ReturnType<typeof 지도읽기> | null {
   const 글 = 안전히읽기(자료, 게임자리.지도, 지도상한);
-  return 글 === null ? null : 얹기(지도읽기(글), 적은줄들(안전히읽기(자료, 게임자리.배운글, 요소상한)));
+  return 글 === null ? null : 얹기(계획얹기(자료, 지도읽기(글)), 적은줄들(안전히읽기(자료, 게임자리.배운글, 요소상한)));
 }
 
 /** 학습 세션에 에이전트가 남긴 「정리하라」 알림 — 배우는 AI 는 자기 시계 · 컨텍스트를 못 봐 명령 출력으로 안다 */
@@ -186,6 +190,16 @@ export const 받는이유 = (v: unknown): v is string => typeof v === 'string' &
 export function 점검(지도: ReturnType<typeof 지도읽기>, 빌드?: string, 기록들?: readonly 판기록[]): string[] {
   const 열쇠들 = new Set(지도.줄들.map((x) => x.key));
   const 짚음: string[] = [];
+  const 곳 = 곳가르기(지도.줄들);
+  // 같은 종류에 글이 같은 줄 — 한쪽만 고쳐지면 모순이 된다. 하나로 합친다(2026-11-30 CGP 회수 환급 다섯 줄)
+  const 글자리 = new Map<string, string>();
+  for (const x of 지도.줄들) {
+    const 글 = x.learned?.text.replace(/\s+/g, ' ').trim() ?? '';
+    if (글 === '' || 안옮길종류.has(x.kind)) continue;
+    const 앞 = 글자리.get(`${x.kind}\n${글}`);
+    if (앞 === undefined) 글자리.set(`${x.kind}\n${글}`, x.key);
+    else 짚음.push(`중복: ${x.key} — ${앞} 와 글이 같다. 한 열쇠로 합치고 다른 쪽은 learned: null`);
+  }
   for (const x of 지도.줄들) {
     const 바뀐 = 바뀜(x);
     if (바뀐 !== null) 짚음.push(`기획서가 바뀜: ${x.key} — ${바뀐}`);
@@ -193,7 +207,7 @@ export function 점검(지도: ReturnType<typeof 지도읽기>, 빌드?: string,
     const l = x.learned;
     if (l === null || x.kind === 'KIND') continue;
     if (l.belief === 'SEEN' || l.belief === 'CONFIRMED') {
-      const 본 = Math.max(l.seen ?? 0, 기록들 === undefined || l.belief !== 'CONFIRMED' ? 0 : (대봄판수(l.data, 기록들) ?? 0));
+      const 본 = Math.max(l.seen ?? 0, 기록들 === undefined || l.belief !== 'CONFIRMED' ? 0 : (대봄판수(l.data, 기록들, 줄볼법(x, 곳)) ?? 0));
       const 빠짐 = [l.data === undefined ? '잰 값' : null, 본 === 0 ? '본 횟수' : null, l.build === undefined ? '빌드' : null].filter((v) => v !== null);
       if (빠짐.length > 0) 짚음.push(`근거 없음: ${x.key} — ${믿음[l.belief]}인데 ${빠짐.join(' · ')} 없음`);
       else if (l.belief === 'CONFIRMED' && 본 < 2) 짚음.push(`근거 없음: ${x.key} — 확인인데 한 번 봄`);

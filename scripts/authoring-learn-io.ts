@@ -1,16 +1,17 @@
 // 게임 배우기의 기록과 올리기 — 자료 폴더의 학습 기록 · 배운 줄과 조작 맵 행 올리기 · 작성 끝에 PR 머리에 싣는 줄 (도메인/게임 §3.10 「게임 배우기」)
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { 맵올리기 } from './authoring-explore.js';
 import { type 배운것, 요소종류 } from '../apps/admin/src/prd/gameKinds.js';
-import { 근거들, 바뀜, 적은줄들, 지금지도, 지도읽기 } from './authoring-game-find.js';
+import { type 적은줄, 근거들, 바뀜, 적은줄들, 지금지도, 지도읽기 } from './authoring-game-find.js';
 import { 게임자리, 글받기, 요소상한, 지도상한 } from './authoring-game.js';
 import { 부른다 } from './authoring-io.js';
 import { 판기록들, 회고기록이름 } from './authoring-learn-check.js';
 import { 글자들, 사람줄 } from './authoring-learn-map.js';
 import { 곳글, 곳셈 } from './authoring-learn-play.js';
-import { 영역셈, 옮김읽기, 이을번호 } from './authoring-learn-prd.js';
+import { 영역셈, 이을번호 } from './authoring-learn-prd.js';
+import { 옮김읽기 } from './authoring-learn-prd-table.js';
 import { 계정섞였나 } from './authoring-reverse.js';
 import { type 화면통로, 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
 
@@ -93,21 +94,38 @@ export async function 배움올리기(통로: 화면통로, 자료: string, 비�
   const 못올림 = 맵.틀림 === null ? [] : [맵.틀림];
   const 글 = 안전히읽기(자료, 게임자리.배운글, 요소상한);
   if (글 === null) return { 열쇠: [], 못올림: existsSync(join(자료, 게임자리.배운글)) ? [...못올림, `${게임자리.배운글} 이 4MB 를 넘거나 일반 파일이 아니다`] : 못올림 };
-  const elements = 적은줄들(글);
-  if (elements.length === 0) return { 열쇠: [], 못올림 };
-  if (계정섞였나(글자들(elements), 비밀)) return { 열쇠: [], 못올림: [...못올림, '배운 줄에 테스트 계정 비밀번호가 들어 있다'] };
-  try {
-    const 답 = await 부른다(통로.주소기지, 통로.토큰, `/authoring/requests/${통로.번호}/game-elements`, { method: 'PUT', body: { elements } });
-    if (답.status !== 204) {
-      const 자리 = (답.몸 as { detail?: unknown } | null)?.detail;
-      return { 열쇠: [], 못올림: [...못올림, `배운 줄을 서버가 안 받았다(${답.status}${typeof 자리 === 'string' ? ` ${자리.slice(0, 100)}` : ''})`] };
+  const 모두 = 적은줄들(글);
+  if (모두.length === 0) return { 열쇠: [], 못올림 };
+  if (계정섞였나(글자들(모두), 비밀)) return { 열쇠: [], 못올림: [...못올림, '배운 줄에 테스트 계정 비밀번호가 들어 있다'] };
+  // 계획(TRIAL)은 서버 지도에 안 올리고 작업 폴더에 둔다 — 서버 지도의 60% 가 판 일지 · 계획이었다(2026-11-30 CGP TRIAL 319줄 · AIM-F6-01)
+  const elements = 모두.filter((e) => e.kind !== 'TRIAL');
+  if (elements.length > 0) {
+    try {
+      const 답 = await 부른다(통로.주소기지, 통로.토큰, `/authoring/requests/${통로.번호}/game-elements`, { method: 'PUT', body: { elements } });
+      if (답.status !== 204) {
+        const 자리 = (답.몸 as { detail?: unknown } | null)?.detail;
+        return { 열쇠: [], 못올림: [...못올림, `배운 줄을 서버가 안 받았다(${답.status}${typeof 자리 === 'string' ? ` ${자리.slice(0, 100)}` : ''})`] };
+      }
+    } catch (e) {
+      return { 열쇠: [], 못올림: [...못올림, `배운 줄을 못 올렸다 — ${e instanceof Error ? e.message : String(e)}`] };
     }
-  } catch (e) {
-    return { 열쇠: [], 못올림: [...못올림, `배운 줄을 못 올렸다 — ${e instanceof Error ? e.message : String(e)}`] };
   }
-  const 왜 = await 글받기(통로, 자료, 'game-map', 게임자리.지도);
+  계획남기기(자료, 모두.filter((e) => e.kind === 'TRIAL'));
+  const 왜 = elements.length === 0 ? null : await 글받기(통로, 자료, 'game-map', 게임자리.지도);
   if (왜 === null) rmSync(join(자료, 게임자리.배운글), { force: true });
-  return { 열쇠: elements.map((e) => e.key), 못올림: 왜 === null ? 못올림 : [...못올림, `올린 뒤 지도를 다시 못 받았다 — ${왜}`] };
+  return { 열쇠: 모두.map((e) => e.key), 못올림: 왜 === null ? 못올림 : [...못올림, `올린 뒤 지도를 다시 못 받았다 — ${왜}`] };
+}
+
+/** 계획 줄을 작업 폴더의 계획 글에 합친다 — 같은 열쇠는 새것이 이기고 learned: null 은 지운다. 게임 파일 이어 받기가 다음 작성에 넘긴다 */
+export function 계획남기기(자료: string, 새: readonly 적은줄[]): void {
+  if (새.length === 0) return;
+  const 합 = new Map(적은줄들(안전히읽기(자료, 게임자리.계획글, 요소상한)).map((e) => [e.key, e]));
+  for (const e of 새) {
+    if (e.learned === null) 합.delete(e.key);
+    else 합.set(e.key, e);
+  }
+  mkdirSync(join(자료, 게임자리.계획폴더), { recursive: true, mode: 0o755 });
+  새로쓰기(join(자료, 게임자리.계획글), JSON.stringify({ elements: [...합.values()] }));
 }
 
 const 요구번호꼴 = /^[A-Z][A-Z0-9]*-REQ-\d{3}$/;
