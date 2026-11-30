@@ -1,0 +1,98 @@
+// 게임 케이스의 준비 함수(setupCall) 검사 — 게임 배우기의 웨이브 넘기기(정보 모으기)가 실제로 불러 본 함수만 받는다 (도메인/게임 결정 37 · 사용자 11-30 「배운 준비 함수만」)
+// kit 은 준비 구간인지만 본다. 어느 함수가 진행만 넘기는 함수인지는 배우기가 불러 본 기록만 안다 — 처치 · 값 바꾸기 치트를 준비라며 부르지 않게
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+import ts from 'typescript';
+
+import { 게임자료환경 } from './authoring-check-game.js';
+import { 게임자리 } from './authoring-game.js';
+import { 읽기 } from './authoring-held-apply.js';
+
+const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
+/**
+ * 웨이브를 한 단계라도 넘긴(먹힌) 정보 모으기 기록의 call — `<주소>|<컴포넌트.메서드>[|<인자,…>]` (authoring-game-info-args.ts 부름글).
+ * 돈 단계마다 실패한 함수(못한것 `<n>단계 <call>: …`)는 뺀다 — 같이 넘긴 다른 함수가 먹혀 단계가 셌을 뿐 그 함수는 불러 본 것이 아니다.
+ * 기록 폴더가 없으면 빈 목록이고, 못 읽은 기록은 못읽음에 이름과 까닭을 남긴다
+ */
+export function 배운준비함수(자료: string): { 배운: string[]; 못읽음: string[] } {
+  const 폴더 = join(자료, 게임자리.조작기록);
+  if (!existsSync(폴더)) return { 배운: [], 못읽음: [] };
+  const 이름들 = readdirSync(폴더).filter((x) => /^\d{17}-.+\.json$/.test(x));
+  const 배운 = new Set<string>();
+  const 못읽음: string[] = [];
+  for (const x of 이름들) {
+    let 몸: Record<string, unknown>;
+    try {
+      몸 = 객체(JSON.parse(readFileSync(join(폴더, x), 'utf8')));
+    } catch (e) {
+      못읽음.push(`${게임자리.조작기록}/${x}: ${까닭(e)}`);
+      continue;
+    }
+    const 모음 = 객체(객체(몸.값).정보모으기);
+    if (몸.함수 !== '정보모으기' || typeof 모음.단계 !== 'number' || 모음.단계 <= 0 || !Array.isArray(몸.call)) continue;
+    const 돈단계 = typeof 모음.돈단계 === 'number' ? 모음.돈단계 : 모음.단계;
+    const 못한것 = Array.isArray(몸.못한것) ? 몸.못한것.filter((v): v is string => typeof v === 'string') : [];
+    for (const c of 몸.call) {
+      if (typeof c !== 'string') continue;
+      const 실패 = 못한것.filter((v) => /^\d+단계 /.test(v) && v.replace(/^\d+단계 /, '').startsWith(`${c}: `)).length;
+      if (실패 < 돈단계) 배운.add(c);
+    }
+  }
+  return { 배운: [...배운], 못읽음 };
+}
+
+const 줄 = (sf: ts.SourceFile, n: ts.Node): number => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
+
+/**
+ * 파일들의 setupCall 가운데 불러 본 주소 · 함수가 아닌 것. 인자는 단계마다 다를 수 있어 안 견준다. 주소에 `|` 가 들 수 있어 기록 글을 가르지 않고 앞부분으로 맞춘다.
+ * `x.setupCall('주소', '함수')` 로 부르지 않은 것(꺼내 담기 · 대괄호 · 함수째 넘기기)은 무엇을 부르는지 못 봐서 걸린다
+ */
+export function 준비함수틀림(파일들: readonly { 경로: string; 글: string }[], 배운: readonly string[]): string[] {
+  const 틀림: string[] = [];
+  for (const f of 파일들) {
+    if (!f.글.includes('setupCall')) continue;
+    const sf = 읽기(f.글);
+    const 꼴틀림 = (n: ts.Node): void => {
+      틀림.push(`${f.경로}:${줄(sf, n)} — setupCall 은 game.setupCall('<주소>', '<컴포넌트.메서드>') 처럼 바로 부른다(꺼내 담기 · 대괄호 · 함수째 넘기기면 무엇을 부르는지 못 본다)`);
+    };
+    const 걷기 = (n: ts.Node): void => {
+      if (ts.isPropertyAccessExpression(n) && n.name.text === 'setupCall') {
+        const 부름 = n.parent;
+        if (!ts.isCallExpression(부름) || 부름.expression !== n) {
+          꼴틀림(n);
+        } else {
+          const [주소, 함수] = 부름.arguments;
+          if (주소 === undefined || 함수 === undefined || !ts.isStringLiteralLike(주소) || !ts.isStringLiteralLike(함수)) {
+            틀림.push(`${f.경로}:${줄(sf, n)} — setupCall 의 주소 · 함수는 글자 리터럴로 적는다(변수 · 식이면 불러 본 함수인지 못 본다)`);
+          } else {
+            const 열쇠 = `${주소.text}|${함수.text}`;
+            if (!배운.some((c) => c === 열쇠 || c.startsWith(`${열쇠}|`))) {
+              틀림.push(`${f.경로}:${줄(sf, n)} — setupCall 로 부른 ${열쇠} 는 게임 배우기의 웨이브 넘기기(정보 모으기)가 불러 본 함수가 아니다. 불러 본 것: ${배운.length === 0 ? '없음' : 배운.join(' · ')}`);
+            }
+          }
+        }
+      } else if (ts.isElementAccessExpression(n) && ts.isStringLiteralLike(n.argumentExpression) && n.argumentExpression.text === 'setupCall') {
+        꼴틀림(n);
+      } else if (ts.isBindingElement(n) && (n.propertyName ?? n.name).getText(sf) === 'setupCall') {
+        꼴틀림(n);
+      }
+      ts.forEachChild(n, 걷기);
+    };
+    걷기(sf);
+  }
+  return 틀림;
+}
+
+/** 빠른 검사가 부른다 — 게임 작성이 아니거나 setupCall 을 쓴 파일이 없으면 null */
+export function 준비함수검사(트리: string, 경로들: readonly string[], env: NodeJS.ProcessEnv): { 이름: string; ok: boolean; 줄들: string[]; 머리: string } | null {
+  const 자료 = env[게임자료환경];
+  if (!자료) return null;
+  const 파일들 = 경로들.filter((p) => p.startsWith('tests/') && p.endsWith('.ts') && existsSync(join(트리, p))).map((p) => ({ 경로: p, 글: readFileSync(join(트리, p), 'utf8') }));
+  if (!파일들.some((f) => f.글.includes('setupCall'))) return null;
+  const { 배운, 못읽음 } = 배운준비함수(자료);
+  const 틀림 = 준비함수틀림(파일들, 배운);
+  return { 이름: '준비 함수는 배운 것만', ok: 틀림.length === 0, 줄들: [...틀림, ...못읽음.map((x) => `정보 모으기 기록을 못 읽었다 — ${x}`)], 머리: `웨이브 넘기기로 불러 본 함수 ${배운.length}개` };
+}
