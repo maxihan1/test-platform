@@ -3,6 +3,7 @@
 import type { Link } from 'control-cli';
 import { describe, expect, it } from 'vitest';
 
+import { runScope } from './context.js';
 import { type GameDriver, gameLink, openGame, 팜원점 } from './game.js';
 
 describe('팜원점', () => {
@@ -251,6 +252,26 @@ describe('openGame', () => {
     await expect(game.waitForValue('Player', 'Wallet.gold', 200, { timeoutMs: 0 })).rejects.toThrow(
       'Player.Wallet.gold 이 0초 안에 「200」이 되지 않았습니다 (마지막: 150)',
     );
+  });
+
+  it('이어 도는 케이스의 test.case 안 준비 구간이면 waitFor · waitForValue 한도가 30초를 넘지 않는다', async () => {
+    const link: Link = async (c) => {
+      if (c.cmd === 'find') return { ok: true, found: true, path: '/Popup' };
+      return c.cmd === 'get' ? { ok: true, value: 1 } : { ok: true };
+    };
+    const game = await openGame({}, link, 안쉼);
+    const 런 = { seq: 0, failed: false, stopped: false, phase: { started: true, inStep: 0, judged: false }, proc: { 구간안: true, 이어돎: true }, capture: async () => undefined, emit: async () => {} } as never;
+    let 시계 = 0;
+    const 진짜 = Date.now;
+    Date.now = () => (시계 += 31_000);
+    try {
+      await runScope.run(런, async () => {
+        await expect(game.waitFor('Popup', { gone: true, timeoutMs: 600_000 })).rejects.toThrow('Popup 이 30초 안에 사라지지 않았습니다');
+        await expect(game.waitForValue('Player', 'Wallet.gold', 2, { timeoutMs: 600_000 })).rejects.toThrow('30초 안에');
+      });
+    } finally {
+      Date.now = 진짜;
+    }
   });
 
   it('waitForValue 가 끝까지 못 찾으면 그 까닭을 마지막에 단다', async () => {

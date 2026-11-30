@@ -156,7 +156,7 @@ function 문단들(글: string): string[] {
 }
 
 /** 빈칸을 하나로 모은 글의 SHA-256 앞 16자 — 서버 변환(pandoc)은 칸 너비가 바뀌면 모든 줄의 빈칸이 달라진다 */
-const 지문내기 = (글: string) => createHash('sha256').update(글.replace(/\s+/g, ' ').trim()).digest('hex').slice(0, 16);
+export const 지문내기 = (글: string) => createHash('sha256').update(글.replace(/\s+/g, ' ').trim()).digest('hex').slice(0, 16);
 
 // 장 제목 — 앞 장 마지막 요구에 붙이면 제목만 고쳐도 그 요구가 바뀐 것으로 나온다(2026-10-04 계획 검토 실측).
 // md 자료는 `#` 만 제목이다(번호 줄은 목록). 변환한 글자본은 「4. 회원」 · 「2.1 공통」처럼 점 번호 뒤 빈칸 **하나**인 짧은 줄이다 —

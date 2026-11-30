@@ -60,6 +60,32 @@ describe('verify', () => {
     expect(s.assertions[0].status).toBe('PASS');
   });
 
+  it('기대값이 있는데 읽은 값이 undefined · null · NaN 이면 견주지 않고 FAIL 이다 — 못 읽은 값끼리 같아 통과하지 않는다', async () => {
+    const s = scope();
+    await stepScope.run(s, async () => {
+      await verify('남은 수가 같다', NaN, NaN);
+      await verify('이름이 같다', undefined, '고양이');
+      await verify('레벨이 같다', null, 3);
+    });
+
+    expect(s.assertions.map((a) => [a.status, a.actual])).toEqual([
+      ['FAIL', NaN],
+      ['FAIL', undefined],
+      ['FAIL', null],
+    ]);
+  });
+
+  it('기대값이 null · undefined 인 확인(「없다」)과 객체 안의 빈 값은 지금처럼 값 비교다', async () => {
+    const s = scope();
+    await stepScope.run(s, async () => {
+      await verify('창이 없다', null, null);
+      await verify('값이 없다', undefined, undefined);
+      await verify('목록 안 빈 값', [null], [null]);
+    });
+
+    expect(s.assertions.map((a) => a.status)).toEqual(['PASS', 'PASS', 'PASS']);
+  });
+
   it('절차 밖에서 부르면 에러를 던진다', async () => {
     await expect(verify('절차 밖 문장', 1, 1)).rejects.toThrow(/절차/);
   });
@@ -100,6 +126,15 @@ describe('verify.element', () => {
       ['FAIL', 9, 8],
     ]);
     expect(s.line).toBeTypeOf('number');
+  });
+
+  it('기대값이 있는데 서버 값을 못 읽었으면(NaN · undefined) 같아도 FAIL 이다', async () => {
+    const s = scope();
+    const run = 게임실행();
+    await runScope.run(run, () => stepScope.run(s, () => verify.element('체력이 같다', 'demon:hp', NaN, NaN)));
+
+    expect(s.assertions[0]?.status).toBe('FAIL');
+    expect(run.elementChecks).toEqual([{ key: 'demon:hp', serverValue: NaN, same: false }]);
   });
 
   it('절차 밖에서 부르면 던지고 지도 줄을 남기지 않는다', async () => {

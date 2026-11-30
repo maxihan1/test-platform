@@ -4,6 +4,7 @@
 import ts from 'typescript';
 
 import type { CaseSpec, JsonSchema } from '@platform/kit';
+import { UI케이스인가 } from '@platform/kit/protocol';
 import { PC_PLATFORMS } from '@platform/kit/types';
 
 import { k17, K17_WHY } from './cssLocator.js';
@@ -186,11 +187,13 @@ export function checkSource(file: string, text: string): SourceResult {
 
 // 접두사는 자유 형식이다. 플랫폼은 뜻을 모르고 모양과 중복만 본다 (SPEC §2, 2026-09-17).
 // 소문자를 막는 이유 — Pay-001과 PAY-001이 서로 다른 케이스가 되면 중복 검출이 조용히 샌다
-export const TCID = /^[A-Z][A-Z0-9]{0,11}-(?:(?:UI|FN|GS)-)?\d{3}$/;
+// 영역 형식 `CGP-FN-PLANT-012` 은 종류가 있어야 하고, 영역은 종류 · TP 글자를 못 쓴다 (공통/1 §2 「tcId 형식」)
+export const TCID = /^[A-Z][A-Z0-9]{0,11}-(?:(?:UI|FN|GS)-(?:(?!(?:UI|FN|GS|TP)-)[A-Z][A-Z0-9]{1,7}-)?)?\d{3}$/;
 // 종류 글자가 없는 옛 꼴은 기능 테스트로 본다 (SPEC 도메인/작성 §3.6 「★ 테스트 두 갈래」)
-export const tcId종류 = (tcId: string): 'UI' | 'FN' => (/-UI-\d{3}$/.test(tcId) ? 'UI' : 'FN');
-export { 게임시나리오인가 } from '@platform/kit/protocol';
-// FN 과 옛 꼴은 한 번호열이다(MKT-044 = MKT-FN-044) — 글자로 견주면 같은 번호가 두 번 쓰여 실행 이력이 섞인다. UI · GS 는 따로 센다
+export const tcId종류 = (tcId: string): 'UI' | 'FN' => (UI케이스인가(tcId) ? 'UI' : 'FN');
+export { 게임시나리오인가, UI케이스인가 } from '@platform/kit/protocol';
+// FN 과 옛 꼴은 한 번호열이다(MKT-044 = MKT-FN-044) — 글자로 견주면 같은 번호가 두 번 쓰여 실행 이력이 섞인다. UI · GS 는 따로 센다.
+// 영역 형식은 (종류, 영역)마다 따로라 `-FN-` 바로 뒤가 세 자리일 때만 옛 꼴로 접힌다 — `CGP-FN-PLANT-012` 은 그대로 열쇠다
 export const 번호열쇠 = (tcId: string): string => tcId.replace(/-FN-(\d{3})$/, '-$1');
 // 프로시저 번호는 케이스 번호 꼴이 아니다 — 다시 작성하면 달라질 수 있어 DB · 설정은 케이스 번호로 가리킨다 (공통/2 §4 「테스트 프로시저」)
 export const PROCID = /^[A-Z][A-Z0-9]{0,11}-TP-\d{3}$/;
@@ -257,7 +260,7 @@ export function checkSpec(
   const out: Violation[] = [];
 
   if (!TCID.test(spec.tcId)) {
-    out.push(v(file, at('tcId'), 'K2', `tcId가 ${spec.tcId}이다. <접두사>-<3자리> · <접두사>-UI-<3자리> · <접두사>-FN-<3자리> · <접두사>-GS-<3자리> 중 하나여야 하고 접두사는 대문자로 시작해 대문자·숫자로 이어지는 1~12자다`));
+    out.push(v(file, at('tcId'), 'K2', `tcId가 ${spec.tcId}이다. <접두사>-<3자리> · <접두사>-UI-<3자리> · <접두사>-FN-<3자리> · <접두사>-GS-<3자리> · <접두사>-<종류>-<영역>-<3자리> 중 하나여야 하고 영역은 대문자로 시작하는 2~8자(UI · FN · GS · TP 는 못 씀)이며 접두사는 대문자로 시작해 대문자·숫자로 이어지는 1~12자다`));
   }
   if (spec.name.trim() === '') {
     out.push(v(file, at('name'), 'K3', 'name이 비어 있다'));

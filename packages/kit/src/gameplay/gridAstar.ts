@@ -1,6 +1,7 @@
-// 격자 길찾기의 A* — 여덟 방향 · 대각선은 양옆 두 칸이 다 열렸을 때만 · 걸음됨 비용 1 · 모름 2 (authoring-game-path.ts 가 300줄을 넘어 떼어 냈다)
-// 칸 값 · 칸 번호도 여기 둔다 — authoring-game-path.ts 가 이 파일을 import 하므로 거꾸로는 type 만 가져와 순환 import 를 만들지 않는다
-import type { 격자 } from './authoring-game-path.js';
+// 격자 길찾기의 A* — 여덟 방향 · 대각선은 양옆 두 칸이 다 열렸을 때만 · 걸음됨 비용 1 · 모름 2 (도메인/게임 §3.10 「맵 파악」 맵 격자 길찾기)
+// 칸 값 · 칸 번호도 여기 둔다 — grid.ts 가 이 파일을 import 하므로 거꾸로는 type 만 가져와 순환 import 를 만들지 않는다.
+// 학습(scripts/authoring-game-path.ts)과 케이스(@platform/kit/parts 격자길)가 같은 길을 내도록 kit 에 둔다(2026-11-30 AIM-F2-01)
+import type { 격자 } from './grid.js';
 
 export const 모름 = 0;
 export const 걸음됨 = 1;

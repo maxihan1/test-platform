@@ -11,6 +11,7 @@ import { saveShot } from './artifacts.js';
 import { bodyArgs, emit, platformLabel, type CaseBody, type ProcedureBody, type Side } from './bodyArgs.js';
 import { runScope, type RunScope, type 짚을요소 } from './context.js';
 import { keepsAppData, 선언했나, 실어켤값, type CaseHandle } from './defineCase.js';
+import type { ProcedureHandle } from './defineProcedure.js';
 import { captureGame, 게임증적을남긴다, isGame } from './game.js';
 import { 앱함수를적게건다 } from './gameFns.js';
 import { cleanup, 게임시나리오인가, 끝정리 } from './gameScenario.js';
@@ -100,8 +101,8 @@ function scenarioRunner<P, E>(spec: CaseHandle<P, E>, body: CaseBody<P, E>): Sce
 }
 
 function defineTest<P, E>(spec: CaseHandle<P, E>, body: CaseBody<P, E>): void;
-function defineTest(procedure: ProcedureSpec, body: ProcedureBody): void;
-function defineTest<P, E>(target: CaseHandle<P, E> | ProcedureSpec, body: CaseBody<P, E> | ProcedureBody): void {
+function defineTest<P>(procedure: ProcedureHandle<P>, body: ProcedureBody<P>): void;
+function defineTest<P, E>(target: CaseHandle<P, E> | ProcedureSpec, body: CaseBody<P, E> | ProcedureBody<P>): void {
   // 스캐너는 명세만 읽으려고 이 파일을 import 한다. 그때는 Playwright에 등록하지 않는다 (SPEC §3.1)
   if (process.env.PLATFORM_SCAN === '1') return;
 

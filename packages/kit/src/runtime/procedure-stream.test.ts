@@ -98,8 +98,9 @@ describe('판정 흘려보내기', () => {
     const [a, b, c] = [케이스(), 케이스(), 케이스()];
     흐름([a, b, c], async () => {
       await test.case(a, 확인('첫 확인', 1, 1));
-      await test.case(b, 깨짐('화면이 안 뜬다', '요소를 찾지 못했다'));
-      await test.case(c, 확인('안 도는 확인', 1, 1));
+      await 깨짐('화면이 안 뜬다', '요소를 찾지 못했다')();
+      await test.case(b, 확인('안 도는 확인', 1, 1));
+      await test.case(c, 확인('안 도는 확인 2', 1, 1));
     });
 
     const { testInfo } = await 돌린다(pw);

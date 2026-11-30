@@ -103,8 +103,16 @@ describe('기준읽기 — 기준 SHA 의 표 · 케이스를 git 에서 (이어
       'tests/mkt/helper.ts': 'x',
     });
     expect(기준읽기(깃, 'abc123', 'MKT', 'mkt')).toEqual({ 표글: '표', 있는케이스: new Set(['MKT-001', 'MKT-002']), 있는프로시저: new Set(), 프로시저파일: [] });
-    expect(부른것[0]).toEqual(['ls-tree', '-r', '-z', '--name-only', 'abc123', '--', 'docs/cases/MKT.md', 'tests/mkt']);
+    expect(부른것[0]).toEqual(['ls-tree', '-r', '-z', '--name-only', 'abc123', '--', 'docs/cases/MKT.md', 'docs/cases/MKT.design.json', 'tests/mkt']);
     expect(부른것.slice(1).every((a) => a[0] === 'show' && a[1]?.startsWith('abc123:'))).toBe(true);
+  });
+
+  it('기준 SHA 에 얼린 설계(design.json)가 있으면 읽어 싣고, 못 읽으면 까닭이다 — 깨진 기준을 없는 것으로 치면 지문이 같은 요구의 설계 바꿈을 못 잡는다', () => {
+    const 설계 = JSON.stringify({ 요구: [{ 번호: 'MKT-REQ-001', 지문: 'abc', 항목: [{ 번호: 'N1', 축: '정상', 값: '된다' }], 거절: [] }] });
+    const 읽음 = 기준읽기(가짜깃({ 'docs/cases/MKT.md': '표', 'docs/cases/MKT.design.json': 설계 }).깃, 'abc123', 'MKT', 'mkt');
+    expect('까닭' in 읽음 ? null : 읽음.기준설계?.요구.map((r) => [r.번호, r.지문, r.항목.length])).toEqual([['MKT-REQ-001', 'abc', 1]]);
+    expect(기준읽기(가짜깃({ 'docs/cases/MKT.design.json': '{' }).깃, 'abc123', 'MKT', 'mkt')).toEqual({ 까닭: expect.stringContaining('docs/cases/MKT.design.json 를 못 읽었다') });
+    expect(기준읽기(가짜깃({ 'docs/cases/MKT.design.json': '{"요구": [{"번호": "A"}]}' }).깃, 'abc123', 'MKT', 'mkt')).toEqual({ 까닭: expect.stringContaining('형식 오류') });
   });
 
   it('표가 없으면 빈 글이다 — 처음 작성하는 서비스', () => {
@@ -164,7 +172,7 @@ describe('기준결정만들기 — 기준 표의 「제거함」 번호는 쓰�
 
   it('지운 번호를 고정 번호로 다시 주지 않는다 — 옛 실행 이력이 새 케이스에 붙는다', () => {
     const 기준표 = 표([줄('REQ-A-2', '제거함(X-FN-004)')], []);
-    const 기준 = 기준결정만들기({ 표글: 기준표, 있는케이스: new Set(), 접두사: 'X' }, ['REQ-A-1', 'REQ-A-2', 'REQ-A-3']);
+    const 기준 = 기준결정만들기({ 표글: 기준표, 있는케이스: new Set(['X-FN-004']), 접두사: 'X' }, ['REQ-A-1', 'REQ-A-2', 'REQ-A-3']);
     expect(기준.칸재료?.쓰인).toEqual(['X-FN-004']);
     if (기준.칸재료 === null) return;
     const r = 칸번호([{ 번호: 'REQ-A-1' }, { 번호: 'REQ-A-2' }, { 번호: 'REQ-A-3' }], [{ 차례: 0, 출처: 'a REQ-A-2', 축: '정상', tcId: '' }], 기준.칸재료);
@@ -198,6 +206,24 @@ describe('원장과남은번호 — 자식 전 원장 준비 전부', () => {
   const 차리기 = (수: number) => ({ 폴더: mkdtempSync(join(tmpdir(), 'continue-io-')), 지금: Array.from({ length: 수 }, (_, i) => 항목(i + 1)) });
   const 부르기 = (폴더: string, 지금: ReturnType<typeof 항목>[], 망가짐: boolean, 이어작성원본: number | null, 기준표?: string) =>
     원장과남은번호({ 계획: [], 자료폴더: 폴더, 깃: 깃(망가짐, 기준표), 기준: 'abc', 서비스: 'X', 폴더: 'x', 이어작성원본, 지금, 옮긴다: 이어작성원본 === null });
+
+  it('claim 의 영역 목록을 원장 사본의 caseAreas · 다시 만들 재료 · 칸 재료의 영역 번호로 싣는다', () => {
+    const { 폴더, 지금 } = 차리기(2);
+    try {
+      const 영역목록 = [{ code: 'PLANT', name: '식물' }];
+      const r = 원장과남은번호({ 계획: [], 자료폴더: 폴더, 깃: 깃(), 기준: 'abc', 서비스: 'X', 폴더: 'x', 이어작성원본: null, 지금, 옮긴다: false, 영역목록 });
+      if ('막힘' in r) throw new Error(r.막힘);
+      expect(r.기준.칸재료?.영역번호).toBe(true);
+      expect(JSON.parse(readFileSync(join(폴더, 'ledger.json'), 'utf8')).caseAreas).toEqual(영역목록);
+      expect(JSON.parse(readFileSync(join(폴더, 'ledger-base.json'), 'utf8')).기준표.영역목록).toEqual(영역목록);
+      const 빔 = 원장과남은번호({ 계획: [], 자료폴더: 폴더, 깃: 깃(), 기준: 'abc', 서비스: 'X', 폴더: 'x', 이어작성원본: null, 지금, 옮긴다: false, 영역목록: [] });
+      if ('막힘' in 빔) throw new Error(빔.막힘);
+      expect(빔.기준.칸재료?.영역번호).toBeUndefined();
+      expect(JSON.parse(readFileSync(join(폴더, 'ledger.json'), 'utf8'))).not.toHaveProperty('caseAreas');
+    } finally {
+      rmSync(폴더, { recursive: true, force: true });
+    }
+  });
 
   it('이어 작성이면 남은 번호를 사본에 쓰고 절 재료를 준다 — 기준 표의 사람이 뺌은 빠진다', () => {
     const { 폴더, 지금 } = 차리기(4);

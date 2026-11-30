@@ -1,6 +1,7 @@
 // 요구사항 추적표의 셈 — 요구 하나를 덮는 케이스에서 기능 · UI 건수 · 종류 · 기법 숫자 · 마지막 결과를 낸다 (도메인/작성 §3.6 「메뉴가 곧 요구사항 추적표다」)
 // 「PRD 관리」 화면과 추적표 엑셀이 같이 쓴다 — 두 벌이면 화면과 엑셀 숫자가 갈린다
 
+import { UI케이스인가 } from '@platform/kit/protocol';
 // kit 묶음 입구는 러너 쪽(Playwright)까지 다시 내보낸다 — 화면 번들이 이 파일을 부르므로 타입 파일에서 바로 가져온다
 import { TECHNIQUES, type ItemStatus, type Platform, type Technique } from '@platform/kit/types';
 
@@ -45,16 +46,13 @@ export function 케이스판정(기기별: (ItemStatus | undefined)[]): ItemStat
   return 'NA';
 }
 
-// catalog/rules.ts tcId종류 와 같은 뜻이다. 그 파일은 typescript 를 통째로 불러 화면이 부를 수 없다
-const UI번호 = /-UI-\d{3}$/;
-
 export function 추적하기(덮는: 덮는케이스[], 결과: 결과읽기 | null): 추적 {
   const 종류: 추적['종류'] = { 정상: 0, 경계: 0, 예외: 0, UI: 0, 미션: 0 };
   for (const c of 덮는) if (c.axis in 종류) 종류[c.axis as keyof typeof 종류] += 1;
 
   // 지도 ① 은 (번호, 케이스, 축) 이 한 줄이라 같은 케이스가 축마다 다시 온다
   const 케이스 = [...new Map(덮는.map((c) => [c.tcId, c])).values()];
-  const 기능 = 케이스.filter((c) => !UI번호.test(c.tcId));
+  const 기능 = 케이스.filter((c) => !UI케이스인가(c.tcId));
   const 기법 = TECHNIQUES.map((t): [Technique, number] => [t, 기능.filter((c) => c.techniques.includes(t)).length]).filter(([, n]) => n > 0);
 
   let 셈: 결과셈 | null = null;
@@ -66,14 +64,14 @@ export function 추적하기(덮는: 덮는케이스[], 결과: 결과읽기 | n
       if (판정 === 'PASS') 셈.통과 += 1;
       else if (판정 === 'FAIL') {
         셈.실패 += 1;
-        실패갈래[UI번호.test(c.tcId) ? 'UI' : '기능'] += 1;
+        실패갈래[UI케이스인가(c.tcId) ? 'UI' : '기능'] += 1;
       } else 셈.미실행 += 1;
     }
   }
 
   return {
     기능: 기능.map((c) => c.tcId),
-    UI: 케이스.filter((c) => UI번호.test(c.tcId)).map((c) => c.tcId),
+    UI: 케이스.filter((c) => UI케이스인가(c.tcId)).map((c) => c.tcId),
     종류,
     기법,
     결과: 셈,

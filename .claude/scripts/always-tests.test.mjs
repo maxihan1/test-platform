@@ -82,6 +82,7 @@ const 면제 = new Map([
   ['scripts/authoring-app-try.test.ts', '테스트가 만든 임시 자료 폴더의 해 본 기록만 읽는다 (2026-11-26 PR #1013 — PR #1015 에서 더함)'],
   ['scripts/authoring-game-play-stop.test.ts', '테스트가 만든 임시 자료 폴더의 판 기록 · 멈춤 사진만 읽는다 (2026-11-26 PR #1020)'],
   ['scripts/authoring-run3-bg.test.ts', '테스트가 만든 임시 기록 폴더의 pid 파일만 읽는다 (2026-11-30 PR #1103)'],
+  ['scripts/authoring-design-ai.test.ts', '테스트가 만든 임시 폴더에 얼린 설계 파일만 읽는다 (2026-12-01 PR #1108)'],
 ]);
 
 function 테스트파일들(폴더) {

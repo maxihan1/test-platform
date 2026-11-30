@@ -116,7 +116,7 @@ export function 문구모양(c: { tcId: string; name: string | null; 전제: rea
   for (const 문장 of new Set(c.판정)) if (값없는결과.test(문장)) 문구(`「${문장}」 — 비교한 값을 문장에 적는다(「길이 2개다」)`);
   for (const 문장 of new Set([c.name ?? '', ...c.전제, ...c.절차, ...c.판정]))
     for (const z of 케이스단어()) if (문장 !== '' && z.무늬.test(문장)) 문구(`「${문장}」 — 「${z.쓰는말.replace(/\s*\(.*\)$/u, '')}」으로 쓴다(docs/WORDS.md §3)`);
-  if (!/-FN-\d{3}$/.test(c.tcId) || c.name === null) return 지적;
+  if (!/^[^-]+-FN-(?:[A-Z][A-Z0-9]{1,7}-)?\d{3}$/.test(c.tcId) || c.name === null) return 지적;
   if (!조건.test(c.name)) 문구(`name 「${c.name}」 — 기능 케이스 이름은 「<조작>하면 <결과>」 꼴이다`);
   for (const 문장 of new Set(c.판정)) if (조건.test(문장)) 문구(`「${문장}」 — 판정 문장은 결과만 쓴다. 조작은 절차 제목과 name 에 있다`);
   return 지적;

@@ -13,6 +13,12 @@ test('기존 폴더의 spec 과 docs/cases 의 md 뿐이면 참', () => {
   assert.equal(테스트만인가(['tests/demo/DEMO-012.spec.ts', 'docs/cases/DEMO.md']), true);
 });
 
+test('얼린 AI 설계(docs/cases/<접두사>.design.json)도 케이스와 같이 참', () => {
+  assert.equal(테스트만인가(['tests/todo/TODO-001.spec.ts', 'docs/cases/TODO.md', 'docs/cases/TODO.design.json']), true);
+  assert.equal(테스트만인가(['docs/cases/깊은/TODO.design.json']), false);
+  assert.equal(테스트만인가(['docs/cases/TODO.design.json.bak']), false);
+});
+
 test('코드가 하나라도 섞이면 거짓', () => {
   for (const 섞인것 of ['apps/admin/src/x.ts', 'scripts/a.ts', '.github/workflows/ci.yml', 'package.json']) {
     assert.equal(테스트만인가(['tests/todo/TODO-001.spec.ts', 섞인것]), false, 섞인것);
@@ -53,6 +59,7 @@ test('번호 네 꼴(-NNN · -UI-NNN · -FN-NNN · -GS-NNN) · 프로시저 파�
     'tests/mkt/MKT-UI-001.spec.ts',
     'tests/mkt/MKT-FN-049.spec.ts',
     'tests/mkt/MKT-GS-003.spec.ts',
+    'tests/mkt/MKT-FN-PLANT-012.spec.ts',
     'tests/mta/MTA-TP-012.spec.ts',
     'tests/mkt/pages/login.page.ts',
     'tests/mkt/components/site-header.component.ts',
@@ -77,6 +84,10 @@ test('Page Object 자리라도 꼴이 다르면 거짓 — 이름을 넓게 받�
     'tests/mkt/helpers/x.component.ts',
     'tests/mkt/helpers/x.ts',
     'tests/mkt/MKT-XX-001.spec.ts',
+    'tests/mkt/MKT-FN-UI-001.spec.ts',
+    'tests/mkt/MKT-UI-FN-001.spec.ts',
+    'tests/mkt/MKT-GS-GS-001.spec.ts',
+    'tests/mkt/MKT-FN-TP-001.spec.ts',
   ]) {
     assert.equal(테스트만인가([f]), false, f);
   }

@@ -75,11 +75,16 @@ export const 창하나글 = '실제 폰 Chrome 은 창을 하나만 쓴다 — �
 // Blocked 케이스 결과의 error.message — 판정값이 아니라 미실행(NA)의 사유다. kit 이 정하고 러너 · admin 이 같은 글로 알아본다 (공통/3-공유계약 「테스트 프로시저 타입」)
 export const BLOCKED = 'BLOCKED';
 
+// 가운데부터 돌 때(PLATFORM_START_CASE) 건너뛴 케이스 결과의 error.message — 판정이 아닌 결과다. 작성의 돌려 보기에서만 나고 러너는 그 환경값을 비운다 (공통/2 §4 「테스트 프로시저」)
+export const SKIPPED = 'SKIPPED';
+
 // 실행을 만든 뒤 프로시저의 케이스 목록이 바뀌어 돌지 않은 케이스 결과의 error.message — 판정이 아닌 결과다 (도메인/러너 §5.2 「프로시저 실행」 「케이스별 입력」)
 export const PROCEDURE_CHANGED = 'PROCEDURE_CHANGED';
 
 // 게임 시나리오 번호 — kit 은 이 번호로 전체 한도를 끄고 admin 은 제한 시간 0 을 싣는다. 두 쪽이 같은 꼴을 봐야 한다 (공통/3-공유계약 「게임 시나리오 도구」)
-export const 게임시나리오인가 = (tcId: string): boolean => /-GS-\d{3}$/.test(tcId);
+// 종류는 접두사 다음 마디에서 읽는다 — 영역 형식(`CGP-GS-PLANT-001`)은 끝 세 자리 앞 마디가 영역이다 (공통/1 §2 「tcId 형식」)
+export const 게임시나리오인가 = (tcId: string): boolean => /^[^-]+-GS-(?:[A-Z][A-Z0-9]{1,7}-)?\d{3}$/.test(tcId);
+export const UI케이스인가 = (tcId: string): boolean => /^[^-]+-UI-(?:[A-Z][A-Z0-9]{1,7}-)?\d{3}$/.test(tcId);
 
 // test.cleanup 절차 제목 — kit 이 짓고 리포팅 · 카탈로그 단계 제목이 같은 꼴로 알아본다
 export const 정리제목 = (때: '시작' | '끝', title: string): string => `${때} 정리 — ${title}`;

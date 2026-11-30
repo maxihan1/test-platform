@@ -144,7 +144,15 @@ export function 낱말이차례로있다(actual: string, expected: string): bool
 // 기대 · 화면 글은 넣지 않는다 — 결과에 actual · expected 가 이미 있고, 비밀값을 가리고 자르는 일은 보여 주는 쪽(admin)이 한다
 const 글자다름 = '기획서 문장과 글자가 다름';
 
+/**
+ * 기대값이 있는데 읽은 값이 비었나 — 못 읽은 값끼리(NaN === NaN) 견줘 통과가 나던 것을 막는다(CGP 정식 실행 21244). 맨 위 값만 본다.
+ * 기대값이 null · undefined 인 확인은 「없다」를 보는 것이라 그대로 값 비교로 간다 (공통/2 §4 「verify 실패 규칙」)
+ */
+const 못읽었나 = (actual: unknown, expected: unknown): boolean =>
+  expected !== null && expected !== undefined && (actual === null || actual === undefined || Number.isNaN(actual));
+
 async function 같다(statement: string, actual: unknown, expected: unknown, options?: VerifyOptions): Promise<boolean> {
+  if (못읽었나(actual, expected)) return 남긴다(statement, false, actual, expected, options, 같다);
   if (isDeepStrictEqual(actual, expected)) return 남긴다(statement, true, actual, expected, options, 같다);
   if (typeof actual === 'string' && typeof expected === 'string' && 낱말이차례로있다(actual, expected)) {
     return 남긴다(statement, true, actual, expected, options, 같다, 글자다름);
@@ -157,7 +165,7 @@ async function 같다(statement: string, actual: unknown, expected: unknown, opt
  * 판정은 글자까지 같아야 통과다 — verify 의 글 비교 규칙(통과 · 알림)은 서버 값 대조에 안 쓴다
  */
 async function element(statement: string, key: string, serverValue: unknown, expected: unknown, options?: VerifyOptions): Promise<boolean> {
-  const passed = isDeepStrictEqual(serverValue, expected);
+  const passed = !못읽었나(serverValue, expected) && isDeepStrictEqual(serverValue, expected);
   // 절차 밖이면 아래 남긴다 가 던진다 — 그 전에 지도 줄만 새지 않게 같은 조건을 본다
   if (stepScope.getStore()) runScope.getStore()?.elementChecks?.push({ key, serverValue, same: passed });
   return 남긴다(statement, passed, serverValue, expected, options, element);

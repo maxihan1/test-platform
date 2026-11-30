@@ -3,10 +3,14 @@
 import { type 손, 따라가기 } from './follow.js';
 import { 새기록, 손읽기 } from './followEntry.js';
 import { type 잰손, 손넣기 } from './hand.js';
+import { type 격자자료, 격자길 } from './grid.js';
 import { 입력읽기 } from './simInput.js';
 
-/** 계산기가 `--case` 로 찍는 것 — 시뮬 입력 그대로 · 고른 순서 · 버금 순서 · 판에서 잰 손. 도우미 파일에 값으로 둔다 */
-export interface 순서자료 { 입력: Record<string, unknown>; 정책: unknown; 버금?: unknown[]; 손?: Omit<잰손, '기록'> }
+/**
+ * 계산기가 `--case` 로 찍는 것 — 시뮬 입력 그대로 · 고른 순서 · 버금 순서 · 판에서 잰 손. 도우미 파일에 값으로 둔다.
+ * 격자 — 길찾기 명령이 `--case` 로 찍는 그 곳 격자. 있으면 배울 때처럼 막힌 곳을 돌아 걷는다(없으면 곧게 간다 · 2026-11-30 AIM-F2-01)
+ */
+export interface 순서자료 { 입력: Record<string, unknown>; 정책: unknown; 버금?: unknown[]; 손?: Omit<잰손, '기록'>; 격자?: 격자자료 }
 
 /** 순서자료의 순서를 규칙 목록으로 — 입력 읽기와 같은 검사를 거친다. 틀리면 무엇이 틀렸나 던진다 */
 function 순서읽기(입력: Record<string, unknown>, v: unknown) {
@@ -22,7 +26,7 @@ export async function 순서대로(손: 손, 자료: 순서자료): Promise<{ �
   const 읽은 = 손읽기(손, [본.정책들[0]!, ...버금]);
   if (typeof 읽은 === 'string') throw new Error(읽은);
   const 기록 = 새기록();
-  const r = await 따라가기(읽은, { 모델: 자료.손 === undefined ? 본 : 손넣기(본, 자료.손), 정책: 본.정책들[0]!, 버금 }, 기록);
+  const r = await 따라가기(읽은, { 모델: 자료.손 === undefined ? 본 : 손넣기(본, 자료.손), 정책: 본.정책들[0]!, 버금, ...(자료.격자 && { 길: 격자길(자료.격자) }) }, 기록);
   // 케이스는 판에 들어간 뒤에 부른다 — 판 상태를 못 읽으면 판 함수가 잘못 들어간 것이라 그대로 실패로 알린다
   if ('못들어감' in r) throw new Error(r.못들어감);
   // 놓기가 받은 자리에서 벗어나 멈췄으면 그 까닭으로 실패를 알린다 — 그냥 졌다고 하면 증거가 안 남는다

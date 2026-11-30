@@ -117,6 +117,52 @@ describe('표준원장사본 — 옛 표 번호 물려받기 (PRD-F3-03)', () =>
   });
 });
 
+describe('표준원장사본 — 기준 설계 (AIM-F4-01)', () => {
+  const 기준설계 = { 요구: [{ 번호: 'MKT-REQ-001', 지문: 'abc', 항목: [{ 번호: 'N1', 축: '정상' as const, 값: '된다' }], 거절: [] }] };
+  const 기준 = (설계?: typeof 기준설계) => ({ 표글: '## 요구사항\n', 있는케이스: new Set<string>(), ...(설계 === undefined ? {} : { 기준설계: 설계 }) });
+  const 지금 = [{ reqId: 'MKT-REQ-001', feature: 'a', text: '아이디는 4자 이상', basis: [], status: 'CONFIRMED' as const }];
+
+  it('기준 SHA 의 얼린 설계를 원장 사본에 그대로 실어 자식의 얼리기가 기준으로 쓴다', () => {
+    const r = 표준원장사본(지금, undefined, 'MKT', 기준(기준설계));
+    expect(r.기준.기준설계).toEqual(기준설계);
+    expect((JSON.parse(r.글) as { 기준설계?: unknown }).기준설계).toEqual(기준설계);
+  });
+
+  it('기준에 설계가 없으면 사본에 키를 안 싣고(얼리기는 작업 폴더의 파일을 읽는다) 결정에는 null 이다', () => {
+    const r = 표준원장사본(지금, undefined, 'MKT', 기준());
+    expect(r.기준.기준설계).toBeNull();
+    expect(JSON.parse(r.글)).not.toHaveProperty('기준설계');
+  });
+});
+
+describe('표준원장사본 — 케이스 영역 (AIM-F4-01)', () => {
+  const 지금 = [{ reqId: 'MKT-REQ-001', feature: 'a', text: '아이디는 4자 이상', basis: [], status: 'CONFIRMED' as const }];
+  const 기준 = (더: object = {}, 케이스 = ['MKT-FN-001']) => ({ 표글: '## 요구사항\n', 있는케이스: new Set(케이스), ...더 });
+
+  it('영역 목록이 있으면 영역 번호이고 원장 사본에 caseAreas 로 싣는다', () => {
+    const r = 표준원장사본(지금, undefined, 'MKT', 기준({ 영역목록: [{ code: 'PLANT', name: '식물' }] }));
+    expect(r.기준.칸재료?.영역번호).toBe(true);
+    expect((JSON.parse(r.글) as { caseAreas?: unknown }).caseAreas).toEqual([{ code: 'PLANT', name: '식물' }]);
+  });
+
+  it('영역 목록이 비고 기준에 케이스가 있으면 옛 번호 그대로이고 사본에 키가 없다', () => {
+    const r = 표준원장사본(지금, undefined, 'MKT', 기준());
+    expect(r.기준.칸재료?.영역번호).toBeUndefined();
+    expect(JSON.parse(r.글)).not.toHaveProperty('caseAreas');
+  });
+
+  it('기준 케이스가 0건인 처음 작성은 영역 번호다', () => {
+    expect(표준원장사본(지금, undefined, 'MKT', 기준({}, [])).기준.칸재료?.영역번호).toBe(true);
+  });
+
+  it('기준 설계와 지문이 다른 요구는 바뀐 요구로 칸 재료에 싣는다', () => {
+    const 기준설계 = { 요구: [{ 번호: 'MKT-REQ-001', 지문: '다른 지문', 영역: 'PLANT', 항목: [], 거절: [] }] };
+    const r = 표준원장사본(지금, undefined, 'MKT', 기준({ 기준설계 }));
+    expect(r.기준.칸재료?.영역번호).toBe(true);
+    expect(r.기준.칸재료?.바뀐요구).toEqual(['MKT-REQ-001']);
+  });
+});
+
 describe('표준원장사본 — 쓰인 프로시저 번호 (TP-F5-25)', () => {
   it('기준 절의 번호와 기준 프로시저 파일의 번호를 사본에 실어 번호 명령이 그 다음부터 매기게 한다', () => {
     const 기준 = {

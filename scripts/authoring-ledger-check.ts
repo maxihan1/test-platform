@@ -5,6 +5,7 @@
 import { tcId종류 } from '../apps/admin/src/catalog/rules.js';
 import { 케이스조각들 } from './authoring-proc-pieces.js';
 import { type 원장항목, 번호찾기 } from './authoring-ledger.js';
+import type { 얼린설계 } from './authoring-design-ai-types.js';
 import { 제거함읽기 } from './authoring-ledger-hold.js';
 import { 백틱벗기기, 칸채우기, 표읽기 } from './authoring-md-table.js';
 import { type 칸재료, type 표줄, 칸번호, 화면잡이줄인가 } from './authoring-slots.js';
@@ -12,7 +13,7 @@ import { type 칸재료, type 표줄, 칸번호, 화면잡이줄인가 } from '.
 export { 표읽기 };
 
 /** 제외 종류 — 닫힌 여덟. **목록의 정본은 여기다** — 명세 · 스킬은 이 목록을 가리킨다. 「만들 수 없는 응답」은 API 줄(만들 길 없는 4xx)에만 (도메인/API §3.8 「작성」) */
-export const 제외종류 = ['다음 요청', '되돌릴 수 없음', '자료 없음', '요구 아님', '사람이 뺌', '계정 미등록', '만들 수 없는 응답', '환경 한계'] as const;
+export const 제외종류 = ['다음 요청', '되돌릴 수 없음', '자료 없음', '요구 아님', '사람이 뺌', '계정 미등록', '만들 수 없는 응답', '환경 한계', '테스트 가치 없음'] as const;
 export type 제외종류 = (typeof 제외종류)[number];
 
 /**
@@ -34,7 +35,7 @@ export const 환경한계 = [
 
 /** 출처 칸 하나에 몰아 적을 수 있는 번호 수 — 한 줄에 원장을 통째로 적어 대조를 통과하지 못하게 */
 const 출처상한 = 10;
-const tcId꼴 = /^[A-Z][A-Z0-9]{0,11}-(?:(?:UI|FN|GS)-)?\d+$/;
+const tcId꼴 = /^[A-Z][A-Z0-9]{0,11}-(?:(?:UI|FN|GS)-(?:[A-Z][A-Z0-9]{1,7}-)?)?\d+$/;
 
 export interface 셈 {
   총: number;
@@ -72,6 +73,8 @@ export interface 기준결정 {
   칸재료: 칸재료 | null;
   /** 기준(main)의 프로시저 파일 · 절에 쓰인 프로시저 번호 — 번호 명령이 그 다음부터 매긴다 (작성 §3.6 「프로시저 절 · 프로시저 번호」) */
   쓰인프로시저?: string[];
+  /** 기준(main)의 docs/cases/<접두사>.design.json — 없으면 null. 안 주면(옛 호출) 올리기가 기준 대조를 못 한다 (작성 §3.6 「AI 구조화 설계」 「얼리기」) */
+  기준설계?: 얼린설계 | null;
 }
 
 /**
@@ -101,9 +104,12 @@ export function 덮는번호들(출처: string): string[] {
   return 화면잡이줄인가(출처) && 번호들.length > 1 ? 번호들.slice(1) : 번호들;
 }
 
-/** 「요구사항」 표 줄을 칸 계산 재료로 — 차례는 표읽기 차례다 */
-export function 요구줄들(표글: string): 표줄[] {
-  return 표읽기(표글, '요구사항').map((행, 차례) => ({ 차례, 출처: 행['출처'] ?? '', 축: (행['축'] ?? '').trim(), tcId: 백틱벗기기(행['tcId'] ?? '') }));
+/** 「요구사항」 표 줄을 칸 계산 재료로 — 차례는 표읽기 차례다. 「항목」 열(그 줄이 덮는 설계 항목 번호)이 없거나 빈 옛 표는 키를 안 싣는다 */
+export function 요구줄들(표글: string): (표줄 & { 항목?: string })[] {
+  return 표읽기(표글, '요구사항').map((행, 차례) => {
+    const 항목 = (행['항목'] ?? '').trim();
+    return { 차례, 출처: 행['출처'] ?? '', 축: (행['축'] ?? '').trim(), tcId: 백틱벗기기(행['tcId'] ?? ''), ...(항목 === '' ? {} : { 항목 }) };
+  });
 }
 
 /**
@@ -195,6 +201,10 @@ export function 원장대조(
     }
     if (종류 === '환경 한계' && !환경한계.some((h) => new RegExp(`^${h} — \\S`).test((행['사유'] ?? '').trim()))) {
       틀림(`「환경 한계」 사유는 「<${환경한계.join(' · ')}> — <한 문장>」 꼴이다`);
+      continue;
+    }
+    if (종류 === '테스트 가치 없음' && !/^겪는 것 없음 — \S/.test((행['사유'] ?? '').trim())) {
+      틀림('「테스트 가치 없음」 사유는 「겪는 것 없음 — <한 문장>」 꼴이다');
       continue;
     }
     제외로.set(번호들[0] ?? '', 종류 as 제외종류);

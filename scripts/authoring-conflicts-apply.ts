@@ -10,30 +10,32 @@ import { 명세글, 속성, 읽기 } from './authoring-held-apply.js';
 
 export type 번호꼴 = 'UI' | 'FN' | 'GS' | '옛';
 
-/** tcId 를 번호열 머리 · 꼴 · 번호로 가른다. 번호 꼴이 아니면 null */
-export function 번호열머리(tcId: string): { 머리: string; 꼴: 번호꼴; 번호: number } | null {
-  const m = /^(.+?)-(?:(UI|FN|GS)-)?(\d{3})$/.exec(tcId);
+/** tcId 를 번호열 머리 · 꼴 · 번호로 가른다. 영역 형식(`CGP-FN-PLANT-012`)이면 영역도 싣는다. 번호 꼴이 아니면 null */
+export function 번호열머리(tcId: string): { 머리: string; 꼴: 번호꼴; 번호: number; 영역?: string } | null {
+  const m = /^([^-]+)-(?:(UI|FN|GS)-(?:(?!(?:UI|FN|GS|TP)-)([A-Z][A-Z0-9]{1,7})-)?)?(\d{3})$/.exec(tcId);
   if (m === null) return null;
-  return { 머리: m[1] ?? '', 꼴: m[2] === 'UI' || m[2] === 'FN' || m[2] === 'GS' ? m[2] : '옛', 번호: Number(m[3]) };
+  return { 머리: m[1] ?? '', 꼴: m[2] === 'UI' || m[2] === 'FN' || m[2] === 'GS' ? m[2] : '옛', 번호: Number(m[4]), ...(m[3] !== undefined && { 영역: m[3] }) };
 }
 
-// FN 과 옛 꼴은 같은 번호열이다 — 같은 숫자를 두 번 쓰면 실행 이력이 섞인다. UI · GS 는 각자 따로 센다
-const 같은열 = (가: 번호꼴, 나: 번호꼴) => (가 === 나) || (가 !== 'UI' && 가 !== 'GS' && 나 !== 'UI' && 나 !== 'GS');
+// FN 과 옛 꼴은 같은 번호열이다 — 같은 숫자를 두 번 쓰면 실행 이력이 섞인다. UI · GS 는 각자 따로 센다.
+// 영역 형식은 (종류, 영역)마다 따로라 영역이 같고 꼴이 같을 때만 한 열이다
+const 같은열 = (가: 번호꼴, 나: 번호꼴, 가영역?: string, 나영역?: string) =>
+  가영역 !== 나영역 ? false : 가영역 !== undefined ? 가 === 나 : (가 === 나) || (가 !== 'UI' && 가 !== 'GS' && 나 !== 'UI' && 나 !== 'GS');
 
 /**
  * 같은 머리 · 같은 번호열의 가장 큰 번호 + 1 부터 `개수` 개를 `꼴` 로. 999 를 넘으면 null — 파일 이름 규칙(cases-only 의 `케이스파일꼴`)이 세 자리다.
  * `쓴번호` 에 지운 번호(표의 「제거함」)까지 넣는다 — 다시 쓰면 옛 실행 이력이 새 케이스에 붙는다
  */
-export function 다음번호(쓴번호: Set<string>, 접두사: string, 개수: number, 꼴: 번호꼴 = '옛'): string[] | null {
+export function 다음번호(쓴번호: Set<string>, 접두사: string, 개수: number, 꼴: 번호꼴 = '옛', 영역?: string): string[] | null {
   const 큰 = Math.max(
     0,
     ...[...쓴번호].map((id) => {
       const 갈래 = 번호열머리(id);
-      return 갈래 !== null && 갈래.머리 === 접두사 && 같은열(갈래.꼴, 꼴) ? 갈래.번호 : 0;
+      return 갈래 !== null && 갈래.머리 === 접두사 && 같은열(갈래.꼴, 꼴, 갈래.영역, 영역) ? 갈래.번호 : 0;
     }),
   );
   if (큰 + 개수 > 999) return null;
-  const 머리 = 꼴 === '옛' ? 접두사 : `${접두사}-${꼴}`;
+  const 머리 = 꼴 === '옛' ? 접두사 : 영역 === undefined ? `${접두사}-${꼴}` : `${접두사}-${꼴}-${영역}`;
   return Array.from({ length: 개수 }, (_, i) => `${머리}-${String(큰 + 1 + i).padStart(3, '0')}`);
 }
 
@@ -132,7 +134,7 @@ export function 결정계산(재료: 적용재료): 적용결과 | { 사유: str
     if (!바꿀.includes(c)) continue;
     const 갈래 = 번호열머리(c.tcId);
     if (갈래 === null) return { 사유: `${c.tcId} 의 새 번호를 못 정했다` };
-    const 새 = 다음번호(쓴, 갈래.머리, 1, 갈래.꼴)?.[0];
+    const 새 = 다음번호(쓴, 갈래.머리, 1, 갈래.꼴, 갈래.영역)?.[0];
     if (새 === undefined) return { 사유: `${c.tcId} 의 새 번호가 999 를 넘는다 — 파일 이름 규칙이 세 자리다` };
     쓴.add(새);
     const 이름 = c.file.split('/').pop() ?? '';

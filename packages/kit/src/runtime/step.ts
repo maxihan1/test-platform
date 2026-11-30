@@ -2,7 +2,7 @@
 
 import type { ItemStatus, ShapeCheck, StepResult } from '../types.js';
 import { callerLine } from './callsite.js';
-import { runScope, stepScope, type RunScope, type StepScope } from './context.js';
+import { runScope, stepScope, 붙는차례, type RunScope, type StepScope } from './context.js';
 import { 실패함수들, 함수상한 } from './gameFns.js';
 import { 알린다 } from './progress.js';
 import { BlockerStop } from './verify.js';
@@ -49,7 +49,7 @@ export async function runStep(
   options?: StepOptions,
 ): Promise<StepOutcome> {
   const seq = ++run.seq;
-  알린다(seq, title, run.proc?.cases[run.proc.at]?.tcId);
+  알린다(seq, title, run.proc === undefined ? undefined : run.proc.cases[붙는차례(run.proc)]?.tcId);
   const scope: StepScope = { assertions: [] };
   const startedAt = Date.now();
 
@@ -125,6 +125,9 @@ export async function step(
   // 정리 안의 절차는 순번 · 판정을 바꾼다 — 정리는 판정에 안 든다 (공통/3-공유계약 「게임 시나리오 도구」)
   if (stepScope.getStore()?.정리 === true) throw new Error(`절차 '${title}'을 정리 안에서 선언했다. 정리에는 절차를 두지 않는다`);
   if (run.stopped) throw new StopTest();
+  // 가운데부터 돌 때 건너뛰는 케이스 앞 절차(그 케이스의 준비)는 돌리지 않는다 — 공통 준비 구간은 돈다 (공통/2 §4 「테스트 프로시저」)
+  const p = run.proc;
+  if (p?.구간시작 === true && p.건너뜀까지 !== undefined && p.at < p.건너뜀까지) return;
   // 건너뛰어도 첫 절차로 친다. 체크를 푼 「만들기」 뒤에 오는 삭제도 시나리오 끝으로 미뤄야 한다
   if (run.phase) run.phase.started = true;
 

@@ -12,3 +12,6 @@ export * from './followEntry.js';
 export * from './followEyes.js';
 export * from './play.js';
 export * from './world.js';
+export * from './grid.js';
+// followWalk 의 타입 길내기(두 점 → 거쳐 갈 점 함수)와 이름이 겹친다 — 입구로는 격자 함수를 낸다. 그 타입은 follow.ts 가 followWalk 에서 바로 가져간다
+export { 길내기 } from './grid.js';

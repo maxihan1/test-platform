@@ -14,6 +14,7 @@ import { 미룬롤백판세우기 } from '../bts/rollback.js';
 import { 집기API칸 } from './apiDoc.js';
 import { 병합뒤훑기 } from '../catalog/scanRun.js';
 import { 일열쇠내기 } from '../mcp/jobKey.js';
+import { 끝내기영역맞나, 병합뒤영역더하기, 영역칸읽기 } from '../prd/caseAreasMerge.js';
 import { 끝내기팝업맞나, 병합뒤팝업올리기 } from '../prd/gamePopupMerge.js';
 import { 노트집기칸읽기 } from '../projectNote/claim.js';
 import { 남은사건있으면세우기, 앱노트사건쌓기 } from '../projectNote/events.js';
@@ -151,6 +152,8 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
         const 겹침칸 = await 집기겹침칸(집은것);
         // 게임 애플리케이션이면 플랫폼 · 지원 패드 · 코드 저장소를 싣는다 — 에이전트가 PC 를 잡을지 · 자식에게 넘길 패드 · 받아 둘 저장소를 이것으로 안다 (도메인/작성 §7)
         const 게임 = await 게임칸읽기(서비스);
+        // 영역 목록이 있으면 싣는다 — 자식이 새 케이스의 영역 번호를 이 목록에서 고른다 (도메인/작성 §3.6 「★ 원장」 「영역 번호」)
+        const 영역칸 = await 영역칸읽기(서비스);
         // PRD 초안은 자식이 MCP 로 노트 · 이슈를 찾을 프로젝트 번호와 맡은 이슈를 싣는다 (도메인/BTS §7 집기)
         const 초안칸 = 집은것.kind === 'PRD_DRAFT' ? { draft: await 초안집기칸(서비스, 대상칸.target?.env ?? null, 집은것.params) } : {};
         // 수정 AI 는 맡을 때 서버가 읽어 둔 이슈 글과 대상 저장소를 싣는다 — 자식은 BTS 열쇠를 안 갖는다 (도메인/BTS 「수정 AI」).
@@ -168,6 +171,7 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
           ...보류칸,
           ...겹침칸,
           ...(게임 === null ? {} : 게임),
+          ...영역칸,
           ...(edits === null ? {} : { edits }),
           ...초안칸,
           ...수정칸,
@@ -249,7 +253,7 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
     const 결과 = req.body?.result;
     const 결과칸 =
       typeof 결과 === 'object' && 결과 !== null
-        ? (결과 as { held?: unknown; heldUnknown?: unknown; coverage?: unknown; pulled?: unknown; conflicts?: unknown; cases?: unknown; testFix?: unknown; popupRows?: unknown; funQa?: unknown })
+        ? (결과 as { held?: unknown; heldUnknown?: unknown; coverage?: unknown; pulled?: unknown; conflicts?: unknown; cases?: unknown; testFix?: unknown; popupRows?: unknown; caseAreas?: unknown; funQa?: unknown })
         : {};
     const 보류 = 결과칸.held === undefined ? [] : 보류모양검사(결과칸.held);
     if (보류 === null || (결과칸.heldUnknown !== undefined && 결과칸.heldUnknown !== true)) {
@@ -264,6 +268,8 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
     if (결과칸.testFix !== undefined && !테스트수정결과맞나(행.params, 결과칸.testFix)) return reply.code(400).send({ error: 'BAD_RESULT', detail: 'testFix' });
     // 작성이 찾은 돌발 팝업 행은 병합 뒤에 맵에 오른다 — 꼴이 틀리면 에이전트가 이 칸만 빼고 다시 보낸다 (도메인/게임 §3.10 「돌발 팝업 자동 닫기」 · GAME-F5-15)
     if (!끝내기팝업맞나(행.kind, status, 행.params, 결과칸.popupRows)) return reply.code(400).send({ error: 'BAD_RESULT', detail: 'popupRows' });
+    // 케이스 영역 목록은 작성 DONE 만 싣고 병합 뒤에 서비스 설정에 오른다 — 형식이 틀리면 에이전트가 이 칸만 빼고 다시 보낸다 (도메인/작성 §3.6 「★ 원장」 「영역 번호」)
+    if (!끝내기영역맞나(행.kind, status, 행.params, 결과칸.caseAreas)) return reply.code(400).send({ error: 'BAD_RESULT', detail: 'caseAreas' });
     // fun QA 리포트는 fun QA 행의 DONE 만 싣는다 — 모양이 틀리면 에이전트가 이 칸만 고쳐 다시 보낸다 (도메인/게임 §3.10 결정 42)
     if (!끝내기펀QA맞나(행.params, status, 결과칸.funQa, req.query.service ?? '')) return reply.code(400).send({ error: 'BAD_RESULT', detail: 'funQa' });
     // PRD 초안은 결과 통로(bts/draftRoutes.ts)로 초안을 먼저 올려야 끝난다 — 빈 DONE 이면 카드가 설 자리가 없다
@@ -296,6 +302,7 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
         await 기획서밖화면세우기(손, 뿌리번호);
         await 반영한사람적기(손, 뿌리번호, 행.requestedBy);
         await 병합뒤팝업올리기(손, 행.sourceId);
+        await 병합뒤영역더하기(손, 행.sourceId, 행.id);
       }
       // 노트 밖 작성이 끝나면 노트 사건 — 같은 트랜잭션이라 끝내기가 롤백되면 사건도 안 남는다 (도메인/BTS 「맥락 — 프로젝트 노트」)
       if (됨 && status === 'DONE' && 행.serviceId !== null && 행.kind !== 'PRD_DRAFT') {
