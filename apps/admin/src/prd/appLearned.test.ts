@@ -45,6 +45,27 @@ describe('배운것틀림 — 앱 갈래', () => {
   });
 });
 
+describe('본 환경 · 버그 후보 뒤집기 (작성 §3.6 「지도 확인 기준」 5 · 6)', () => {
+  const 확인 = 글자수.learned;
+  const 버그 = { kind: 'ODD', key: 'odd:게시물-수-하나-적음', name: '게시물 수', screen: 'app:.MainActivity/프로필', learned: { text: '팔로우해도 숫자 그대로', belief: 'OVERTURNED' } };
+
+  it('env 는 네 칸 가운데 있는 것만, 글자 수 안에서 받고 빈 객체 · 모르는 칸은 틀린다', () => {
+    expect(배운것틀림({ ...확인, env: { device: 'SM-S918N', os: 'Android 14', server: 'qa', account: '일반 회원' } }, 'INPUT', '앱')).toBeNull();
+    expect(배운것틀림({ ...확인, env: { os: 'Android 14' } }, 'INPUT')).toBeNull();
+    for (const env of [{}, [], 'qa', { login: 'qa_user1' }, { os: '' }, { os: 'x'.repeat(51) }, { device: 'x'.repeat(101) }, { server: 1 }]) {
+      expect(배운것틀림({ ...확인, env }, 'INPUT', '앱')).toBe('env');
+    }
+    expect(배운것틀림({ ...확인, env: { device: 'x'.repeat(100) } }, 'INPUT', '앱')).toBeNull();
+  });
+
+  it('ODD 줄은 OVERTURNED 로 못 올리고, 이미 뒤집혀 저장된 같은 열쇠 줄만 받는다', () => {
+    expect(배운줄검사({ rows: [버그] })).toEqual({ error: 'BAD_LEARNED', detail: 'rows.0.learned.belief' });
+    expect(배운줄검사({ rows: [버그] }, new Set([버그.key]))).not.toHaveProperty('error');
+    expect(배운줄검사({ rows: [{ ...버그, learned: { ...버그.learned, belief: 'SEEN' } }] })).not.toHaveProperty('error');
+    expect(배운줄검사({ rows: [{ ...버그, kind: 'RULE', key: 'rule:게시물-수' }] })).not.toHaveProperty('error');
+  });
+});
+
 describe('앱 배운 것 본문 검사', () => {
   it('칸이 틀리면 그 자리를 돌려준다', () => {
     expect(배운줄검사({})).toEqual({ error: 'BAD_LEARNED', detail: 'rows' });
@@ -163,6 +184,15 @@ describe.skipIf(연결 === undefined)('앱 배운 것 에이전트 통로', () =
     await q(`UPDATE authoring_request SET status = 'DONE' WHERE id = $1`, [id]);
     const r = await 올리기(id, { rows: [물음] });
     expect([r.statusCode, r.json()]).toEqual([409, { error: 'NOT_RUNNING', detail: 'DONE' }]);
+  });
+
+  it('버그 후보 뒤집기는 400 이고, 이 약속 전에 뒤집혀 저장된 줄은 다시 올려도 받는다', async () => {
+    const id = await 요청넣기();
+    const 버그 = { kind: 'ODD', key: 'odd:게시물-수', name: '게시물 수', screen: 'app:.MainActivity/프로필', learned: { text: '하나 적다', belief: 'OVERTURNED' } };
+    const r = await 올리기(id, { rows: [버그] });
+    expect([r.statusCode, r.json()]).toEqual([400, { error: 'BAD_LEARNED', detail: 'rows.0.learned.belief' }]);
+    await q(`INSERT INTO app_learned (service_id, key, kind, name, screen_key, learned) VALUES ($1, $2, 'ODD', '옛 줄', $3, $4)`, [서비스, 버그.key, 버그.screen, 버그.learned]);
+    expect((await 올리기(id, { rows: [버그] })).statusCode).toBe(204);
   });
 
   it('올린 줄만 넣고, 같은 열쇠는 통째로 바꾸며, learned null 은 그 줄을 지운다', async () => {
