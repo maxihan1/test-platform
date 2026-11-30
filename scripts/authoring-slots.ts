@@ -6,6 +6,7 @@ import { TCID, tcId종류, 번호열쇠, 게임시나리오인가 } from '../app
 import { 번호열머리 } from './authoring-conflicts-apply.js';
 import { 번호찾기 } from './authoring-ledger.js';
 import { type 원장자리, 기능자리들 } from './authoring-slots-fn.js';
+import { 영역번호매기기, 영역찾기 } from './authoring-slots-area.js';
 
 /** 한 케이스(덩이)에 줄 몇 개까지 — R5 의 확인 10문장과 같은 값 */
 export const 칸줄상한 = 10;
@@ -17,6 +18,8 @@ export interface 표줄 {
   축: string;
   /** 백틱을 벗긴 글 */
   tcId: string;
+  /** 줄이 덮는 설계 항목 번호(`N1` · `B2` · `E1`). 정상 · 경계 · 예외 줄만 적고 UI · 미션 · 오류 추정 · 버튼 반응 줄과 옛 표는 빈다 (작성 §3.6 「커버리지 항목」) */
+  항목?: string;
 }
 
 export interface 칸재료 {
@@ -28,6 +31,12 @@ export interface 칸재료 {
   쓰인: string[];
   /** 기능 고정 자리를 세 칸씩 잡나 — 원장 사본을 처음 만들 때 정한다. 작성 중 항목이 붙어 333개를 넘어도 이미 매긴 번호가 안 바뀌게(spec-review) */
   기능셋씩?: boolean;
+  /** 영역 번호(`CGP-FN-PLANT-012`)로 매기는 애플리케이션인가 — 원장 사본을 처음 만들 때 정한다(작성 §3.6 「영역 번호」 「언제 갈아타나」) */
+  영역번호?: true;
+  /** 기준 design.json 의 지문과 달라 다시 설계된 요구 — 항목 번호가 다시 매겨져 그 요구의 항목 칸은 물려받지 않는다 */
+  바뀐요구?: string[];
+  /** 요구 번호 → 영역 코드 — 이번 트리의 얼린 설계에서 번호를 매길 때마다 싣는다(`재료에영역싣기`). 사본에는 없다 */
+  요구영역?: Record<string, string>;
 }
 
 export interface 칸결과 {
@@ -103,8 +112,8 @@ export function 기준줄열쇠(줄: Pick<표줄, 'tcId' | '축' | '출처'>): s
   return `${줄.tcId}|${줄.축.trim()}|${줄.출처.trim().replace(/\s+/g, ' ')}`;
 }
 
-interface 덩이 {
-  /** `${요구}|${갈래}|${축}|${상태}#${번째}` — 오류 추정 · 버튼 반응 칸은 상태 뒤에 `:${항목}` */
+export interface 덩이 {
+  /** `${요구}|${갈래}|${축}|${상태}#${번째}` — 오류 추정 · 버튼 반응 칸은 상태 뒤에 `:${항목}`, 설계 항목이 있으면 축 자리에 항목 번호 */
   열쇠: string;
   /** 원장 번호 · 원장 밖 번호 · 번호가 없으면 `#${줄 차례}` */
   요구: string;
@@ -115,6 +124,8 @@ interface 덩이 {
   상태: 상태;
   /** 오류 추정 칸의 점검 목록 항목 · 버튼 반응 칸의 화면 이름. 다른 상태는 빈 글 */
   항목: string;
+  /** 줄이 덮는 설계 항목 번호. 항목 칸이 아니면 빈 글 */
+  설계항목: string;
   /** 한 칸 안 몇째 덩이(0부터) */
   번째: number;
   줄들: 표줄[];
@@ -128,11 +139,14 @@ const 항목차례 = (항목: string) => {
   const i = 오류추정항목들.indexOf(항목);
   return i === -1 ? 오류추정항목들.length : i;
 };
+// 항목 번호는 축 글자 뒤 숫자 차례다(B2 < B10). 빈 글은 맨 앞
+const 항목수 = (항목: string) => Number(항목.slice(1)) || 0;
 const 칸차례 = (가: 덩이, 나: 덩이) =>
   무리(가) - 무리(나) ||
   무리안차례(가) - 무리안차례(나) ||
   글차례(가.요구, 나.요구) ||
   축차례.indexOf(가.축) - 축차례.indexOf(나.축) ||
+  항목수(가.설계항목) - 항목수(나.설계항목) ||
   상태차례.indexOf(가.상태) - 상태차례.indexOf(나.상태) ||
   항목차례(가.항목) - 항목차례(나.항목) ||
   글차례(가.항목, 나.항목) ||
@@ -159,7 +173,7 @@ function 덩이로묶기(줄들: 표줄[], 원장번호들: string[], 어긋남:
         continue;
       }
       const 열쇠 = `${미션}|GS|미션|정식`;
-      const 한칸 = 칸들.get(열쇠) ?? { 요구: 미션, 원장차례: undefined, 갈래: 'GS' as const, 축, 상태: '정식' as const, 항목: '', 줄들: [] };
+      const 한칸 = 칸들.get(열쇠) ?? { 요구: 미션, 원장차례: undefined, 갈래: 'GS' as const, 축, 상태: '정식' as const, 항목: '', 설계항목: '', 줄들: [] };
       한칸.줄들.push(줄);
       칸들.set(열쇠, 한칸);
       continue;
@@ -189,8 +203,10 @@ function 덩이로묶기(줄들: 표줄[], 원장번호들: string[], 어긋남:
     // 버튼 반응 칸은 화면 이름이 항목이다(「공통」은 머리 메뉴 · 바닥 링크)
     const 항목칸 = 상태 === '오류추정' || 상태 === '버튼반응';
     const 항목 = 상태 === '오류추정' ? 오류추정항목(줄.출처) : 상태 === '버튼반응' ? 표시뒤(버튼반응표시, 줄.출처) : '';
-    const 칸열쇠 = `${요구}|${갈래}|${축}|${상태}${항목칸 ? `:${항목}` : ''}`;
-    const 칸 = 칸들.get(칸열쇠) ?? { 요구, 원장차례: 앞?.원장차례, 갈래, 축, 상태, 항목, 줄들: [] };
+    // 설계 항목이 적힌 정상 · 경계 · 예외 줄은 항목 번호가 칸이다. 항목 칸(오류 추정 · 버튼 반응)과 항목이 빈 줄은 지금 열쇠 그대로 — 기준 표의 칸재료.칸 열쇠가 바이트까지 같아야 물려받기가 산다
+    const 설계항목 = !항목칸 && (축 === '정상' || 축 === '경계' || 축 === '예외') ? (줄.항목 ?? '').trim() : '';
+    const 칸열쇠 = 설계항목 !== '' ? `${요구}|${갈래}|${설계항목}|${상태}` : `${요구}|${갈래}|${축}|${상태}${항목칸 ? `:${항목}` : ''}`;
+    const 칸 = 칸들.get(칸열쇠) ?? { 요구, 원장차례: 앞?.원장차례, 갈래, 축, 상태, 항목, 설계항목, 줄들: [] };
     칸.줄들.push(줄);
     칸들.set(칸열쇠, 칸);
   }
@@ -219,6 +235,8 @@ export function 칸재료만들기(
   쓰인: Iterable<string>,
   원장번호들: string[],
   옛번호: ReadonlyMap<string, readonly string[]> = new Map(),
+  /** 영역 번호 여부와 다시 설계된 요구 — `영역재료만들기`(authoring-areas.ts)가 낸다 */
+  영역재료?: { 영역번호: boolean; 바뀐요구: readonly string[] },
 ): 칸재료 {
   const 칸: Record<string, string> = {};
   const 준번호 = new Set<string>();
@@ -255,6 +273,8 @@ export function 칸재료만들기(
     ...(Object.keys(옛칸).length > 0 ? { 옛칸 } : {}),
     쓰인: [...new Set(쓰인)].sort(),
     기능셋씩: 원장번호들.length * 3 <= 999,
+    ...(영역재료?.영역번호 === true ? { 영역번호: true as const } : {}),
+    ...((영역재료?.바뀐요구.length ?? 0) > 0 ? { 바뀐요구: [...new Set(영역재료?.바뀐요구)].sort() } : {}),
   };
 }
 
@@ -263,12 +283,13 @@ export function 칸번호(원장: readonly 원장자리[], 줄들: 표줄[], 재
   const 어긋남: string[] = [];
   const 알림: string[] = [];
   const { 접두사 } = 재료;
+  const 영역모드 = 재료.영역번호 === true;
   const n = 원장.length;
   const 기능 = 기능자리들(원장, 재료.기능셋씩);
   // 고정 범위 끝 — 이 번호까지는 원장 차례로 정해진 자리다. 세 자리를 넘으면 고정을 접고 칸 차례로 잇는다
   const 끝: Record<갈래, number> = { UI: n, FN: 기능.끝, GS: 0 };
   for (const 갈래 of ['UI', 'FN'] as const) {
-    if (끝[갈래] <= 999) continue;
+    if (영역모드 || 끝[갈래] <= 999) continue;
     끝[갈래] = 0;
     알림.push(`번호 상한 — 원장 ${n}개라 ${갈래 === 'UI' ? 'UI' : '기능'} 번호를 칸 차례로 매겼다`);
   }
@@ -286,10 +307,14 @@ export function 칸번호(원장: readonly 원장자리[], 줄들: 표줄[], 재
     번호.set(d, tcId);
     잡힌.add(번호열쇠(tcId));
   };
+  const 바뀐 = new Set(재료.바뀐요구);
+  // 항목 번호는 정리가 다시 매기므로 다시 설계된 요구의 항목 칸은 물려받지 않는다. 영역이 다른 번호도 안 받는다(옛 꼴은 영역이 없어 그대로 받는다)
+  const 물려줄만한가 = (d: 덩이, tcId: string) =>
+    !(d.설계항목 !== '' && 바뀐.has(d.요구)) && !(영역모드 && 번호열머리(tcId)?.영역 !== undefined && 번호열머리(tcId)?.영역 !== 영역찾기(d, 재료.요구영역));
   // 판정 차례가 결과를 바꾸지 않게 — 물려받기 · 고정을 모든 덩이에 먼저, 그다음 유지, 마지막에 새 번호
   for (const d of 덩이들) {
     const 물려 = 재료.칸[d.열쇠];
-    if (물려받는가(d) && 물려 !== undefined) 정하기(d, 물려);
+    if (물려받는가(d) && 물려 !== undefined && 물려줄만한가(d, 물려)) 정하기(d, 물려);
   }
   // 옛 표 번호는 후보 칸 여럿에 걸려 있다 — 칸 차례(원장 차례)로 아직 안 준 첫 후보를 받는다. 원장 칸 물려받기가 먼저다
   const 준 = new Set([...번호.values()].map(번호열쇠));
@@ -299,6 +324,16 @@ export function 칸번호(원장: readonly 원장자리[], 줄들: 표줄[], 재
     if (옛 === undefined) continue;
     정하기(d, 옛);
     준.add(번호열쇠(옛));
+  }
+  const 기대만들기 = () => {
+    const 기대 = new Map<number, string>();
+    for (const [d, tcId] of 번호) for (const 줄 of d.줄들) 기대.set(줄.차례, tcId);
+    return 기대;
+  };
+  // 영역 번호는 고정 자리 셈을 안 쓴다 — 지금 표 유지 · 쓰인 번호 재사용 금지 · 영역 끝 번호 다음(authoring-slots-area.ts)
+  if (영역모드) {
+    영역번호매기기(덩이들, 번호, 정하기, 잡힌, 재료, tcId갈래, 어긋남, 알림);
+    return { 기대: 기대만들기(), 어긋남, 알림 };
   }
   for (const d of 덩이들) {
     if (번호.has(d) || d.상태 !== '정식' || d.번째 !== 0 || d.원장차례 === undefined || 끝[d.갈래] === 0) continue;
@@ -350,7 +385,5 @@ export function 칸번호(원장: readonly 원장자리[], 줄들: 표줄[], 재
     }
     정하기(d, `${접두사}-${d.갈래}-${세자리(다음[d.갈래])}`);
   }
-  const 기대 = new Map<number, string>();
-  for (const [d, tcId] of 번호) for (const 줄 of d.줄들) 기대.set(줄.차례, tcId);
-  return { 기대, 어긋남, 알림 };
+  return { 기대: 기대만들기(), 어긋남, 알림 };
 }
