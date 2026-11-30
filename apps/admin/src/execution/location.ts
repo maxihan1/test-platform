@@ -6,7 +6,8 @@ import { z } from 'zod';
 import { 게임시나리오인가 } from '../catalog/rules.js';
 import { 팜주소 } from './farm.js';
 
-// 기본값이 곧 상한이다 — 더 길게 주면 디바이스 잠금을 그만큼 쥔다(2026-10-07 게이트 0). 줄이는 데만 쓴다
+// 요청이 실어 보내는 값의 상한이다 — 더 길게 주면 디바이스 잠금을 그만큼 쥔다(2026-10-07 게이트 0). 줄이는 데만 쓴다.
+// 안 실으면 기본제한ms 이고 윈도우 PC 만 이보다 길다(아래)
 export const DEFAULT_TIMEOUT_MS = 300_000;
 
 // 윈도우 PC 게임 케이스 한도(10분 · scenario/procStep.ts PC케이스한도)보다 길어야 kit 이 먼저 끊고 증적 · 판정 줄을 남긴다.
