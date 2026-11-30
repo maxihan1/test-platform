@@ -6,7 +6,9 @@ import { join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { 케이스빌린쉬기 } from './fixedWait.js';
 import { checkNonCase, nonCaseFiles } from './pageObject.js';
+import { checkSource } from './rules.js';
 import { caseFiles } from './scanner.js';
 
 const 깨끗한글 = `import type { Page } from '@playwright/test';
@@ -94,6 +96,51 @@ export async function 쉰다(): Promise<void> {
       ['K15', 1],
       ['K15', 3],
     ]);
+  });
+
+  it('게임 드라이버를 가져오는 도우미의 쉬기는 조작 간격이라 안 잡고 waitForTimeout 은 잡는다', () => {
+    const 글 = `import type { GameDriver } from '@platform/kit';
+export function 쉬기(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms));
+}
+export async function 걷기(game: GameDriver): Promise<void> {
+  await game.keyDown('W');
+  await 쉬기(500);
+  await new Promise((r) => setTimeout(r, 300));
+  await game.keyUp('W');
+}
+`;
+    expect(checkNonCase('cgp/helpers/stage.helper.ts', 글)).toEqual([]);
+    expect(checkNonCase('cgp/helpers/stage.helper.ts', 글.replace("await game.keyUp('W');", 'await page.waitForTimeout(300);')).map((x) => [x.rule, x.line])).toEqual([['K15', 9]]);
+    expect(checkNonCase('cgp/helpers/stage.helper.ts', 글.replace("await game.keyUp('W');", 'await driver.pause(300);')).map((x) => [x.rule, x.line])).toEqual([['K15', 9]]);
+    expect(checkNonCase('cgp/helpers/stage.helper.ts', 글.replace('{ GameDriver }', '{ GameDriver as GD }').replace('game: GameDriver', 'game: GD'))).toEqual([]);
+    const 웹 = `import type { Page } from '@playwright/test';\n${글}`;
+    expect(checkNonCase('mtw/pages/feed.page.ts', 웹).map((x) => [x.rule, x.line])).toEqual([
+      ['K15', 4],
+      ['K15', 9],
+    ]);
+  });
+
+  it('케이스 파일은 게임이어도 쉬기 약속과 게임 도우미에서 가져온 쉬기 함수를 부르는 자리가 K15 다', async () => {
+    const 폴더 = await mkdtemp(join(tmpdir(), 'k15-game-'));
+    try {
+      await mkdir(join(폴더, 'helpers'));
+      await writeFile(
+        join(폴더, 'helpers', 'stage.helper.ts'),
+        "import type { GameDriver } from '@platform/kit';\nexport function 쉬기(ms: number): Promise<void> {\n  return new Promise((r) => setTimeout(r, ms));\n}\n",
+      );
+      const 케이스 = `import { 쉬기 as 잠깐 } from './helpers/stage.helper.js';
+export async function 본문(): Promise<void> {
+  await 잠깐(3000);
+  while (Date.now() < 0) await 잠깐(100);
+}
+`;
+      expect(케이스빌린쉬기('cgp/CGP-GS-001.spec.ts', join(폴더, 'CGP-GS-001.spec.ts'), 케이스).map((x) => [x.rule, x.line])).toEqual([['K15', 3]]);
+    } finally {
+      await rm(폴더, { recursive: true, force: true });
+    }
+    const 직접 = "import type { GameDriver } from '@platform/kit';\nexport async function 본문(): Promise<void> {\n  await new Promise((r) => setTimeout(r, 500));\n}\n";
+    expect(checkSource('cgp/CGP-GS-001.spec.ts', 직접).violations.filter((x) => x.rule === 'K15').map((x) => x.line)).toEqual([3]);
   });
 
   it('되풀이 조회 사이 쉬기 · route 안 응답 늦추기 · Promise.race 데드라인 · 인자 없는 pause 는 안 잡는다', () => {
