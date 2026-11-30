@@ -133,5 +133,6 @@ describe('물려받을값 — 결정 진행이 세운 요청', () => {
     expect(물려받을값({ kind: 'AUTHOR', params: { prdApply: true, ...결정 } }, {})).toEqual({ prdApply: true, decision: { after: [], count: 3 } });
     expect(물려받을값({ kind: 'AUTHOR', params: 결정 }, { x: 1 })).toEqual({ x: 1, decision: { after: [], count: 3 } });
     expect(물려받을값({ kind: 'AUTHOR', params: {} }, { x: 1 })).toEqual({ x: 1 });
+    expect(물려받을값({ kind: 'AUTHOR', params: { heldLater: ['X-FN-001'] } }, {})).toEqual({ heldLater: ['X-FN-001'] });
   });
 });

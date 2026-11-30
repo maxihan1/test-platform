@@ -31,7 +31,8 @@ export function 물려받을값(행: { kind: string; params: Record<string, unkn
   if (p.prdApply === true) {
     return { ...값, prdApply: true, ...(p.screenRight === undefined ? {} : { screenRight: p.screenRight }), ...(p.testFix === undefined ? {} : { testFix: p.testFix }), ...더할 };
   }
-  return { ...값, ...(p.funQa === undefined ? {} : { funQa: p.funQa }), ...(p.procDelete === undefined ? {} : { procDelete: p.procDelete }), ...(p.apiApply === undefined ? {} : { apiApply: p.apiApply }), ...(p.skipScreens === undefined ? {} : { skipScreens: p.skipScreens }), ...더할 };
+  // heldLater — 이어 작성 요청을 다시 작성해도 원본 반영의 「다음에 작성」 보류를 그대로 맡는다 (§3.6 「★ 보류 케이스」)
+  return { ...값, ...(p.heldLater === undefined ? {} : { heldLater: p.heldLater }), ...(p.funQa === undefined ? {} : { funQa: p.funQa }), ...(p.procDelete === undefined ? {} : { procDelete: p.procDelete }), ...(p.apiApply === undefined ? {} : { apiApply: p.apiApply }), ...(p.skipScreens === undefined ? {} : { skipScreens: p.skipScreens }), ...더할 };
 }
 
 /** params.decision 의 count — 결정 진행이 세운 요청이 아니면 null */

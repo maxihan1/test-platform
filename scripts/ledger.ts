@@ -142,7 +142,7 @@ if (명령 === '뽑기') {
     process.exit(2);
   }
   const 지금 = JSON.parse(readFileSync(join(폴더, 'prd-current.json'), 'utf8')) as { items: PrdItem[] };
-  const 재료 = JSON.parse(readFileSync(join(폴더, 기준재료이름), 'utf8')) as { 접두사: string; 기준표: { 표글: string; 있는케이스: string[]; 있는프로시저?: string[] } | null; 게임?: boolean };
+  const 재료 = JSON.parse(readFileSync(join(폴더, 기준재료이름), 'utf8')) as { 접두사: string; 기준표: { 표글: string; 있는케이스: string[]; 있는프로시저?: string[]; 다시쓸케이스?: string[] } | null; 게임?: boolean };
   const 결과자리 = join(폴더, 'out', 'prd.json');
   let 옮긴몸: unknown;
   try {
@@ -162,7 +162,7 @@ if (명령 === '뽑기') {
     writeFileSync(결과자리, `${JSON.stringify(옮긴몸, null, 2)}\n`);
     console.log(`번호 없던 새 항목 ${String(자동.length)}개에 임시 번호를 적었다: ${자동.map(([, n]) => n).join(' · ')}`);
   }
-  const 기준 = 재료.기준표 === null ? null : { 표글: 재료.기준표.표글, 있는케이스: new Set(재료.기준표.있는케이스), 있는프로시저: new Set(재료.기준표.있는프로시저 ?? []) };
+  const 기준 = 재료.기준표 === null ? null : { 표글: 재료.기준표.표글, 있는케이스: new Set(재료.기준표.있는케이스), 있는프로시저: new Set(재료.기준표.있는프로시저 ?? []), 다시쓸케이스: new Set(재료.기준표.다시쓸케이스 ?? []) };
   // API 애플리케이션이면 자료 폴더의 판 파일로 API 줄을 붙인다 — 에이전트가 띄우기 전에 만든 원장과 같게 (도메인/API §3.8 「작성」)
   let api: ReturnType<typeof API원장읽기>;
   try {
