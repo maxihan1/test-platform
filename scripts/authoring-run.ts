@@ -35,6 +35,7 @@ import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 앱학습끝줄, 앱학습하기 } from './authoring-app-learn.js';
 import { 앱학습프롬프트 } from './authoring-app-learn-prompt.js';
 import { 배운것받기 } from './authoring-app-learned.js';
+import { 학습환경남기기 } from './authoring-learn-env-io.js';
 import { 저장본넣기 } from './authoring-screens-keep-io.js';
 import { 잡기늘리기 } from './authoring-app-hold.js';
 import { PC게임못함, 게임화면받기, 받은빌드이름, 빌드이름기다리기, 받은팜토큰, 앱링크갈기, 앱맵받기, 앱화면받기, 잡은폰놓기, 잡은폰토큰, 탐색환경, 팜주소 } from './authoring-app-screen.js';
@@ -360,6 +361,14 @@ async function 사본에서(
   };
   // 게임은 탐색 앞에 배운다 — 세션마다 디바이스를 쥔 채 잇고 다 배우면 놓는다 (도메인/게임 §3.10 「게임 배우기」 · GAME-F6-03)
   // Android 앱도 기획서를 보기 전에 배운다 — 케이스를 새로 쓰는 작성 · 대조 · 화면만은 전부, 이어 작성 · 반영은 맡은 요구에 닿는 줄만. 폰은 작성 끝까지 쥔 채다 (§3.6 「★ 앱 배우기」 · APP-F5-03)
+  // 배운 줄을 올리기 직전에 이번 환경(잡은 폰 · 대상 서버)을 남긴다 — 올리는 쪽이 줄에 채운다(§3.6 「지도 확인 기준」 6). 못 남겨도 배우기는 간다
+  const 환경남김 = async (갈래: '게임' | '앱', 화면: typeof 앱화면): Promise<void> => {
+    try {
+      await 학습환경남기기(자리.자료, 자리.트리, 갈래, 화면?.탐색 === undefined ? undefined : { 부르기: fetch, 주소: 팜주소(화면.탐색), 토큰: 잡은폰토큰(화면, 자리.자료) }, 것.target?.env);
+    } catch (e) {
+      알린다(`배운 줄의 본 환경을 못 남겼다 — ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
   const 배우기 = async () => {
     if (!탐색하나(것, true)) return { 앞낸것: [] };
     const 번호들 = 맡은요구;
@@ -368,7 +377,7 @@ async function 사본에서(
       return 앱학습하기({
         통로, 자료: 자리.자료, 비밀: 비밀번호들(것), 번호들, 못함: 쥔다 ? null : '디바이스 팜이 연결되지 않아 폰을 잡을 수 없다',
         빌드: () => 빌드이름기다리기(자리.자료, 앱화면), 프롬프트: (거리) => 앱학습프롬프트({ 서비스, 폴더: 케이스자리, 자료: 자리.자료 }, 거리),
-        한번: 학습한번, 거두기: () => 자식거두기(자식), 멈추라했다: () => 박동.멈추라했다() || 멈춤.까닭 !== null, 알린다,
+        한번: 학습한번, 거두기: async () => (await 자식거두기(자식)) && (await 환경남김('앱', 앱화면), true), 멈추라했다: () => 박동.멈추라했다() || 멈춤.까닭 !== null, 알린다,
       });
     }
     const 화면 = 앱화면!;
@@ -394,6 +403,7 @@ async function 사본에서(
       한번: 학습한번,
       거두기: async () => {
         const 거뒀다 = await 자식거두기(자식);
+        if (거뒀다) await 환경남김('게임', 화면);
         if (거뒀다) 이어쓰기(() => 도우미남기기(도우미, 비밀번호들(것)), '다음 작성이 이어 쓸 조작 도우미를 남겼다 —');
         if (거뒀다) 파일잇기(() => 게임파일남기기(이어받기, 비밀번호들(것), 지금빌드(자리.자료)), '다음 작성이 이어 받을 게임 파일을 남겼다 —');
         return 거뒀다;
