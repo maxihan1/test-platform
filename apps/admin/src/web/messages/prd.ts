@@ -65,7 +65,7 @@ export const 기획서말: Record<string, string> = {
   '테스트 작성 › 결정 필요에서 테스트를 다시 만들 수 있습니다 →': 'You can remake the tests in Test authoring › Decisions needed →',
   출처: 'Source',
   '설계 미리보기': 'Test design preview',
-  '요구사항 문장에서 잡힌 경계 · 예외가 없습니다': 'No boundaries or exceptions found in this requirement',
+  '요구사항 문장에서 찾은 경계 · 예외가 없습니다': 'No boundaries or exceptions found in this requirement',
   수정: 'Edit',
 
   // 보류 카드 — 계정이 없어 테스트를 못 쓴 요구 (도메인/작성 §3.6 「★ 역할별 계정」)
