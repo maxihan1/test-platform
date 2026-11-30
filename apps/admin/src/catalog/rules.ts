@@ -205,7 +205,7 @@ export function checkProcedure(file: string, procId: string, propLines: Map<stri
   return out;
 }
 
-// 윈도우 값 다섯은 PC 게임이 적는다 — 보통 케이스는 windows, 버튼 그림 케이스는 패드 값 (공통/2-명세선언 K5).
+// 윈도우 값 다섯은 PC 게임이 적는다 — 보통 케이스는 windows, 버튼 그림 · 패드 조작 케이스는 패드 값 (공통/2-명세선언 K5).
 // 섞어 적은 선언은 defineCase 가 던져 K8 로 찍힌다
 const PLATFORMS = new Set<string>(['desktop', 'mobile', 'android', ...PC_PLATFORMS]);
 

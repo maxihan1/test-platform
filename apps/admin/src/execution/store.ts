@@ -255,7 +255,7 @@ export async function createRun(
     const tcIds = [...new Set(input.items.map((i) => i.tcId))].sort();
     input = { ...input, items: 윈도우를펼친다(await 프로시저로펼친다(client, input.items, cases), cases, found서비스.game_pads, input.rerunOf !== undefined) };
     if (input.items.length === 0) {
-      throw new RunInputError(input.origin === 'MANUAL' ? 'INVALID_REQUEST' : 'NO_ITEMS', '실행할 케이스가 하나도 없다 — 버튼 그림 케이스의 패드가 지원 패드에 없다');
+      throw new RunInputError(input.origin === 'MANUAL' ? 'INVALID_REQUEST' : 'NO_ITEMS', '실행할 케이스가 하나도 없다 — 패드 값을 적은 케이스의 패드가 지원 패드에 없다');
     }
     const 펼친수 = input.items.reduce((n, i) => n + i.platforms.length, 0) * repeat;
     if (펼친수 > MAX_ITEMS) {

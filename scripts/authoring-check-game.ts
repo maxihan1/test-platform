@@ -129,7 +129,7 @@ export function 게임형식(파일들: readonly { 경로: string; 글: string }
       else for (const k of 요소.filter((k) => !지도.has(k))) 틀림.push(`${f.경로} — 요소 ${k} 가 게임 지도에 없다. game-elements.json 에 먼저 적거나 game-map.txt 의 열쇠를 쓴다`);
       let 기기 = 속성(명세, 'platforms')?.initializer;
       while (기기 !== undefined && (ts.isAsExpression(기기) || ts.isSatisfiesExpression(기기) || ts.isParenthesizedExpression(기기))) 기기 = 기기.expression;
-      // 게임 하나에 플랫폼 하나다 — 모바일 게임은 android 하나, PC 게임은 윈도우 값만(버튼 그림 케이스는 패드 값 여럿) (게임 §3.10 결정 27)
+      // 게임 하나에 플랫폼 하나다 — 모바일 게임은 android 하나, PC 게임은 윈도우 값만(버튼 그림 · 패드 조작 케이스는 패드 값) (게임 §3.10 결정 27)
       const 값들 = 기기 !== undefined && ts.isArrayLiteralExpression(기기) && 기기.elements.every(ts.isStringLiteralLike) ? 기기.elements.map((e) => (e as ts.StringLiteralLike).text) : null;
       if (플랫폼 === 'windows') {
         if (값들 === null || 값들.length === 0 || !값들.every(PC항목인가)) 틀림.push(`${f.경로} — PC 게임 케이스의 platforms 는 윈도우 값(${PC_PLATFORMS.join(' · ')})만이다`);

@@ -28,7 +28,7 @@ export function 패드칸({ pc, 고른, on고름, disabled }: { pc: PC게임; �
     <section className="wiz-new-pads" aria-labelledby="wiz-new-pads-h">
       <div className="wiz-new-pads-head">
         <strong id="wiz-new-pads-h">{t('지원 패드')}</strong>
-        <small>{t('체크한 패드마다 「버튼 그림이 화면에 뜨나」 케이스를 한 번씩 실행합니다. 나머지 케이스는 키보드로 한 번 실행합니다')}</small>
+        <small>{t('체크한 패드마다 「버튼 그림이 화면에 뜨나」 케이스를 한 번씩 실행합니다. 2P 참가 · 패드 버튼 케이스는 체크한 패드 하나로, 나머지 케이스는 키보드로 한 번 실행합니다')}</small>
       </div>
       <div className="wiz-new-pad-row">
         {패드차례.map((it) => (

@@ -188,8 +188,8 @@ export function PC게임줄(패드: readonly string[]): string[] {
   return [
     '이 애플리케이션은 PC 게임(Windows)이다. 첫 화면은 미리 받지 않았다 — 창 훑기 · 눌러 가며 읽기 · 케이스마다 1번 돌려 보기를 `npx control-cli hold --pc --minutes 30` 으로 잡은 Device VISION 의 Windows PC 한 대에서 한다(PLATFORM_APPIUM_URL 이 환경에 있다). 깔 빌드 zip 의 링크는 2시간이면 끝나 `$AUTHORING_APP_FILE` 파일에서 읽어 받는다 — 받기 · 깔기 · 켜기 꼴은 game.md 「PC 게임」 그대로. 단계 끝에 꼭 close · release 한다.',
     패드.length === 0
-      ? "지원 패드가 없다 — 패드 케이스를 쓰지 않는다. 모든 케이스는 platforms: ['windows'] 다."
-      : `지원 패드는 ${패드.join(' · ')} 다. 보통 케이스는 platforms: ['windows'] 이고, 「연결한 패드의 버튼 그림이 화면에 뜨나」 케이스 하나만 platforms: [${값들}] 로 선언한다.`,
+      ? "지원 패드가 없다 — 버튼 그림 케이스는 쓰지 않고 모든 케이스는 platforms: ['windows'] 다. 패드가 있어야 하는 조작 케이스(둘째 플레이어 참가 · 패드 버튼 반응)도 케이스로 쓰고 held: '보류 — 지원 패드가 없다' 를 단다."
+      : `지원 패드는 ${패드.join(' · ')} 다. 보통 케이스는 platforms: ['windows'] 이고, 「연결한 패드의 버튼 그림이 화면에 뜨나」 케이스 하나는 platforms: [${값들}] 로 선언한다. 패드가 있어야 하는 조작 케이스(둘째 플레이어 참가 · 패드 버튼 반응)는 패드 값 하나만 적는다. 요구가 지원 패드 가운데 하나를 말하면 그 패드, 패드를 말하지 않으면 'windows-${패드[0]}' 이고, 요구가 말한 패드가 지원 패드에 없으면 보류다(game.md §8).`,
   ];
 }
 

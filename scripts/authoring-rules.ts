@@ -179,7 +179,7 @@ export interface 집은것 {
   adminKey?: 어드민키줄;
   /** 게임 애플리케이션만 — 'windows' 면 PC 게임이다. 집을 때의 애플리케이션 값 (도메인/작성 §7 claim · 게임 §3.10 「윈도우 PC」 「작성」) */
   gamePlatform?: 'android' | 'windows';
-  /** PC 게임의 지원 패드('ps5' · 'ps4' · 'switch' · 'xbox') — 자식 프롬프트의 버튼 그림 케이스 선언에 쓴다. PC 게임이 아니면 [] */
+  /** PC 게임의 지원 패드('ps5' · 'ps4' · 'switch' · 'xbox') — 자식 프롬프트의 버튼 그림 · 패드 조작 케이스 선언에 쓴다. PC 게임이 아니면 [] */
   gamePads?: string[];
   /** 게임 애플리케이션이고 코드 저장소가 있을 때만 — 에이전트가 자료 폴더에 받아 두고 자식이 가이드와 맞춰 본다 (도메인/작성 §7 claim · §3.6 「가이드와 게임 코드 맞춰 보기」) */
   codeRepos?: { name: string; url: string }[];
