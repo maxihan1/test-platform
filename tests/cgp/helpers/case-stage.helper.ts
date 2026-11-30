@@ -37,8 +37,8 @@ async function 읽으며(초: number, 읽기: () => Promise<number>): Promise<nu
 
 export async function 다시판에들어가기(game: GameDriver, 옵션: 판옵션 = {}): Promise<스테이지화면> {
   const 결과 = new 결과창(game);
-  if (await 결과.끝연출떴나(500)) await 결과.끝연출에서엔터();
-  if (await 결과.결과창떴나(500)) await 결과.캐릭터선택으로();
+  const 졌다 = await new 스테이지화면(game).졌나().catch(() => false);
+  if ((await 결과.끝연출떴나(졌다 ? 30_000 : 500)) || (await 결과.결과창떴나(500))) await 결과.캐릭터선택으로();
   return 판에들어가기(game, 옵션);
 }
 

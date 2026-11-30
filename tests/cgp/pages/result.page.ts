@@ -145,6 +145,7 @@ export class 결과창 {
   }
 
   async 캐릭터선택으로(한도ms = 30_000): Promise<void> {
+    if (!(await this.결과창떴나(500))) await this.끝연출에서엔터();
     await this.game.key('Return');
     await this.game.waitFor(캐릭터선택뿌리, { timeoutMs: 한도ms });
   }
