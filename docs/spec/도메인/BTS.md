@@ -585,7 +585,7 @@ POST /mcp
 
   SCOUT-F1 이 더하는 것 (2026-11-11 SCOUT-F1-01 · 도구 다섯 반영 2026-11-11 SCOUT-F1-02 — apps/admin/src/mcp/scout.ts · tools.ts 최근이슈 · 키 mcq_ 반영 2026-11-11 SCOUT-F1-03 — apps/admin/src/mcp/questionKey.ts. 정본은 챗봇.md §3.14)
   — 열쇠에 mcq_… 가 는다 — 그 질문이 RUNNING 이고 그 프로젝트일 때만. 사람은 질문을 넣은 사람이다(위 「맥락 — MCP 조회 도구」)
-  — 도구 다섯: run_list { projectId, kind?, page? } · e2e_result { runId } · compat_result { runId } · perf_result { runId } · issue_list { projectId, page? }
+  — 도구 다섯: run_list { projectId, kind?, page? } · e2e_result { runId } · compat_result { runId } · perf_result { runId } · issue_list { projectId, page? } — 2026-11-30 에 funqa_result { service } 가 더해져 여섯이다(아래 funqa_result 줄)
     모두 화면이 읽는 함수를 감싼다 — 새 데이터를 만들지 않는다. 권한 · 30줄 · 긴 글 자르기 · 오류 이름은 위 도구들과 같다. 30줄에서 잘렸으면 truncated: true
   — run_list: 프로젝트의 최근 실행을 일곱 종류 섞어 시작 시각 늦은 것부터 30줄 — { runs: [{ kind, runId, title, serviceName, status, env, startedAt, finishedAt, summary }], truncated? }
     page 는 0 부터 5 까지(최근 180개 — 성능 실행 목록 통로가 200개까지만 주어 그보다 깊으면 섞은 차례가 틀어진다. 넘으면 MCP 입력 검증 오류 — 5 에서도 truncated 면 더 오래된 실행은 실행 기록 화면에서 본다). 시작 시각이 없는(대기 중인) 성능 실행은 맨 위다
@@ -597,6 +597,9 @@ POST /mcp
   — compat_result: 호환성 실행 하나 — 호환성 결과 통로의 요약(compat/runView.ts) { runId, title, status, startedAt, finishedAt, counts, devices: [{ seq, name, fold, state, skipReason }], rows: [{ key, name, cells: [{ seq, value, reason? }] }], cards: [{ key, seq, issues: [{ kind, note }], verdict }] } — rows · cards 는 30줄(어느 하나라도 넘으면 truncated), note 는 500자. rows 는 결과 화면처럼 이상 없는 칸만 있는 줄을 뺀다. 사진은 싣지 않는다
   — perf_result: 성능 실행 하나 — 종류에 맞는 통로를 감싸 숫자만 — 부하는 GET /api/perf/runs/:id 의 { kind, status, verdict, stopReason, summary(p95 · 오류율 · 처리량), targets(기준 넘음), ai(분석 글 2,000자) } · 페이지는 그 머리에 GET …/:id/pages 의 pages(페이지마다 지표) · 기기는 그 머리에 GET …/:id/devices 의 디바이스마다 요약. 1초 숫자 · 사진 · 영상은 싣지 않고 결과 화면 링크만 준다
     머리 칸은 { runId, kind, title(시나리오 이름), status, verdict, stopReason, env, startedAt, finishedAt, summary, targets, ai, link } — targets 는 perf_run.targets 에서 verdict 가 FAIL 인 것(판정 전 목표는 verdict 가 없어 안 싣는다), ai 는 perf_run.ai 의 { title, items } 를 JSON 글로 재어 2,000자, link 는 「#/perf/runs/<번호>」. 페이지는 pages: [{ url, name, device, network, lcpMs, fcpMs, cls, ttfbMs, verdict }](리소스 · 페이지 AI 글은 뺀다) · 기기는 devices: [{ serial, model, where, launchMs, summary, verdict }] — 둘 다 30줄(넘으면 truncated). 부하 중 페이지 측정은 싣지 않는다
+  — funqa_result { service } (2026-11-30 · 게임.md 결정 43 · 정본은 챗봇.md §3.14 「fun QA」): 그 애플리케이션에서 가장 늦게 끝난 fun QA 리포트 하나 — GET /api/authoring/funqa 와 같은 함수(authoring/funQaStore.ts 최신펀QA읽기 · 저장된리포트) · 같은 권한(작성 read — 없으면 FORBIDDEN)
+    { requestId, finishedAt, buildNo, summary, caveat, stages: [{ name, plays, cleared, line, note }], items: [{ id, stage(스테이지 이름), name, value, plays, ai, where, unit, span, agg }], truncated?, link } — items 는 30줄(넘으면 truncated) · ai 는 500자로 자른다 · bars · log · sub 는 싣지 않는다. link 는 「#/funqa?service=<접두사>」
+    게임이 아니거나 fun QA 가 없거나 저장된 리포트가 모양 검사를 못 넘으면 { empty: <이유 한 줄> }(「게임 애플리케이션이 아니다」 · 「끝난 fun QA 가 없다」 · 「fun QA 리포트를 읽지 못했다」) — BAD_INPUT 이면 AI 가 칸을 바꿔 가며 되풀이해서다. buildNo 는 서버가 적은 authoring_request.build_no 다(AI 글 build 가 아니다 — 리포팅.md §3.17 「fun QA — 묶음 · 결과 요약 · 구획」)
   — issue_list: 이은 Issue Bunker 프로젝트의 최근 이슈 30줄(만든 시각 늦은 것부터 · 닫힌 것도) — { items: [{ key, title, status, createdAt }], truncated? }. BTS 를 부르는 키 · 오류는 bts_search 와 같다
     BTS 쪽은 이슈 목록 GET /api/v1/issues?projectKey=<이은 BTS 프로젝트>&page=<page>&size=30 — 정렬을 안 주면 만든 시각 늦은 것부터다(Issue Bunker IssueRepository buildListOrderBy). 봉투 없이 Spring Page { content, totalElements } 로 온다 — totalElements 가 이 쪽 끝을 넘으면 truncated (2026-11-11 SCOUT-F1-02 — AQL 찾기 답에는 만든 시각이 없어 목록 통로를 쓴다)
 ```
