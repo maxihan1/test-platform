@@ -32,6 +32,8 @@ export interface 이어작성상태 {
   보류등록: boolean;
   /** 폐기 안 된 이어 작성 요청 번호 — 한 원본에 하나뿐이다(유일 색인) */
   이은것: number | null;
+  /** 반영 때 사람이 「다음에 작성」으로 뺀 보류 tcId — 셈은 「남은 것 없음」이어도 이어 작성이 그 요구를 다시 쓴다 (§3.6 「★ 보류 케이스」 · 2026-11-30 사용자) */
+  다시쓸: string[];
 }
 
 function 남은것(result: unknown): 남은요구 {
@@ -52,6 +54,7 @@ export async function 이어작성상태읽기(뿌리번호: number, 손?: PoolC
     반영결과: unknown;
     입력: boolean;
     이은것: string | null;
+    보류입력: Record<string, { later?: unknown }> | null;
     서비스: string;
     대조env: string | null;
     뿌리env: string | null;
@@ -59,7 +62,7 @@ export async function 이어작성상태읽기(뿌리번호: number, 손?: PoolC
   }>(
     // 최신은 실패한 머지를 뺀다(`최신식`). 셈은 반영된 그 실행(머지의 원본) 것이다 — 머지 행에는 셈이 없다 (LEARNINGS 2026-09-30)
     `WITH RECURSIVE ${사슬식('id = $1')}
-     SELECT l.kind, l.status, s.result AS "반영결과",
+     SELECT l.kind, l.status, s.result AS "반영결과", s.held_input AS "보류입력",
             EXISTS (SELECT 1 FROM authoring_asset WHERE request_id = $1 AND role = 'INPUT') AS "입력",
             (SELECT id FROM authoring_request WHERE continue_from = $1 AND discarded_at IS NULL) AS "이은것",
             l.service_id AS "서비스",
@@ -86,6 +89,7 @@ export async function 이어작성상태읽기(뿌리번호: number, 손?: PoolC
         await 계정줄env(Number(줄.서비스), { 대조env: 줄.대조env, 뿌리env: 줄.뿌리env }, 줄.종류, 손),
       ),
     이은것: 줄?.이은것 == null ? null : Number(줄.이은것),
+    다시쓸: 병합됨 ? Object.entries(줄.보류입력 ?? {}).flatMap(([tcId, e]) => (e.later === true ? [tcId] : [])).sort() : [],
   };
 }
 
@@ -114,7 +118,7 @@ export async function 보류재료읽기(서비스: number, 손?: PoolClient): P
 export function 막는까닭(상태: 이어작성상태): 'NOT_MERGED' | 'ALREADY_CONTINUED' | 'NOTHING_LEFT' | null {
   if (!상태.병합됨) return 'NOT_MERGED';
   if (상태.이은것 !== null) return 'ALREADY_CONTINUED';
-  if (!상태.입력있음 || (상태.남음 === '없음' && !상태.보류등록) || 상태.남음 === '원장없음') return 'NOTHING_LEFT';
+  if (!상태.입력있음 || (상태.남음 === '없음' && !상태.보류등록 && 상태.다시쓸.length === 0) || 상태.남음 === '원장없음') return 'NOTHING_LEFT';
   return null;
 }
 
@@ -156,7 +160,8 @@ export async function 이어작성세우기(
   // API 애플리케이션 원본은 대조가 아니어도 env 를 물려받는다 — 재실행과 같은 판정 (§7 「AUTHOR API 문서 버전」)
   const api = await 재실행API(입력.서비스, 원본);
   const 결과 = await 뿌리잠그고(원본.id, async (손): Promise<{ code: number; error: string; detail?: number[] } | Awaited<ReturnType<typeof 이어작성준비>>> => {
-    const 까닭 = 막는까닭(await 이어작성상태읽기(원본.id, 손));
+    const 상태 = await 이어작성상태읽기(원본.id, 손);
+    const 까닭 = 막는까닭(상태);
     if (까닭 !== null) return { code: 409, error: 까닭 };
     // 반영 안 된 다른 작성이 있으면 안 세운다 — 원본은 병합이 끝나 열린 것이 아니다 (§3.6 「★ 결정 목록」 「서버 막기」)
     const 열린 = await 열린작성(입력.서비스, 손);
@@ -173,6 +178,7 @@ export async function 이어작성세우기(
           이름: 입력.이름,
           ...(대조.compare ? { 대조: { env: 대조.env, startUrl: 대조.startUrl } } : {}),
           ...(api.env === undefined ? {} : { apiEnv: api.env }),
+          heldLater: 상태.다시쓸,
         },
         손,
       );

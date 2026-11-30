@@ -57,6 +57,19 @@ describe.skipIf(연결 === undefined)('이어 작성 — 자료 복사 · 줄 �
     expect(몸.continueFrom).toBe(뿌리);
   });
 
+  it('남은 요구가 없어도 「다음에 작성」한 보류가 있으면 서고 그 tcId 를 params.heldLater 로 싣는다', async () => {
+    const 누가 = { by: 'xcont', at: '2026-11-30T00:00:00.000Z' };
+    const { 뿌리 } = await 판.원본({
+      coverage: { ...셈있음, cased: 3, excluded: {}, missing: [], later: [] },
+      params: { 값: 1, heldLater: ['XWQ-FN-009'] },
+      heldInput: { 'XWQ-FN-002': { removed: true, later: true, ...누가 }, 'XWQ-FN-003': { removed: true, ...누가 }, 'XWQ-FN-001': { removed: true, later: true, ...누가 } },
+    });
+    const 답 = await 판.이어작성({ kind: 'AUTHOR', continueFrom: 뿌리 });
+    expect(답.statusCode).toBe(201);
+    expect((await 행(답.json<{ id: number }>().id)).params).toEqual({ 값: 1, heldLater: ['XWQ-FN-001', 'XWQ-FN-002'] });
+    expect(await 판.상세(뿌리)).toMatchObject({ canContinue: false });
+  });
+
   it('입력 자료(파일 · 피그마)만 새 번호로 복사되고 파일 바이트가 같다 — 표시 사본은 안 온다', async () => {
     const { 뿌리, 자료 } = await 판.원본({ coverage: 셈있음, 자료: ['FILE', 'FIGMA', 'FILE'] });
     const id = (await 판.이어작성({ kind: 'AUTHOR', continueFrom: 뿌리 })).json<{ id: number }>().id;
