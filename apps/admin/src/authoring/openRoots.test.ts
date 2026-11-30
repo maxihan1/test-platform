@@ -85,6 +85,15 @@ describe.skipIf(연결 === undefined)('서버 막기 — 열린 작성', () => {
     expect(await 열린작성(서비스, undefined, 끝남)).not.toContain(끝남);
   });
 
+  it('끝난 실행 뒤 결과 없이 중단한 다시 작성만 있으면 앞 실행의 PR 이 반영 대기라 열린 작성이다', async () => {
+    await 치우기();
+    const 끝남 = await 넣기({ status: 'DONE' });
+    await 넣기({ kind: 'RERUN', status: 'STOPPED', source: 끝남 });
+    const 실패뒤 = await 넣기({ status: 'FAILED' });
+    await 넣기({ kind: 'RERUN', status: 'STOPPED', source: 실패뒤 });
+    expect(await 열린작성(서비스)).toEqual([끝남]);
+  });
+
   it('새 작성 · 제출 · 다른 요청의 재실행을 거절하고, 그 요청 자신의 재실행은 받는다', async () => {
     const 열린 = await 넣기({ status: 'DONE' });
     const 실패 = await 넣기({ status: 'FAILED' });
