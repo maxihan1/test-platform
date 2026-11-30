@@ -8,6 +8,7 @@ import { 날짜글자 } from './dashboardView.js';
 import { 앱카드들 } from './DashboardApps.js';
 import { E2E칸, 결정칸 } from './DashboardE2E.js';
 import { 신규실패표 } from './DashboardFail.js';
+import { 펀QA칸 } from './DashboardFunQa.js';
 import { 성능칸 } from './DashboardPerf.js';
 import { 고르개, 조건을요청으로, 조건을주소로, 주소에서조건, type 대시보드조건, type 이동재료 } from './DashboardPick.js';
 import { 실행중줄, 안내판 } from './DashboardTables.js';
@@ -205,12 +206,14 @@ function 대시보드판({
   승인볼앱들: 승인볼앱[] | null;
 }) {
   const { project } = 값;
-  // 케이스 · PRD · 시나리오 · 성능 측정 · 결정할 것이 하나도 없는 프로젝트에 빈 칸 여럿을 늘어놓지 않는다 — PRD 초안만 있어도 결정 필요가 다음 할 일이라 칸을 보인다
+  // 케이스 · PRD · 시나리오 · 성능 측정 · fun QA 리포트 · 결정할 것이 하나도 없는 프로젝트에 빈 칸 여럿을 늘어놓지 않는다 — PRD 초안만 있어도 결정 필요가 다음 할 일이라 칸을 보인다.
+  // fun QA 만 돈 게임 프로젝트가 안내판만 보이면 그 결과를 볼 길이 없다 (§8.12 「빈 상태」)
   const { perf } = project;
   const 빈것 =
     project.apps.every((a) => a.cases.fn + a.cases.ui === 0 && (a.prd?.requirements ?? 0) === 0) &&
     project.e2e.total === 0 &&
     [perf.load, perf.pages, perf.app, perf.game].every((x) => x === null) &&
+    project.funQa.every((f) => f.report === null) &&
     project.decisionItems.length === 0;
   return (
     <div className="dash">
@@ -227,6 +230,7 @@ function 대시보드판({
           <앱카드들 값={값} 서비스열기={이동.서비스열기} />
           <E2E칸 값={값} />
           <성능칸 성능={project.perf} 종류들={new Set(project.apps.map((a) => a.kind))} 실패유형={<실패유형칸 값={값} 이동={이동} />} />
+          <펀QA칸 프로젝트={project} 서비스열기={이동.서비스열기} />
           <div className="dash-two">
             <신규실패표 값={값} 이동={이동} />
             <결정칸 값={값} 서비스열기={이동.서비스열기} />

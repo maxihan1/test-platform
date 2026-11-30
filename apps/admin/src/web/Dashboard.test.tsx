@@ -136,6 +136,7 @@ function 요약(고침: Partial<대시보드응답['project']> = {}): 대시보�
       game: null,
     },
     decisionItems: [{ serviceId: 1, kind: 'CHECK', text: '비회원이 담기를 누르면 로그인 화면으로 간다' }, { serviceId: 1, kind: 'SCREENS', text: null }],
+    funQa: [],
     ...고침,
   };
 }
@@ -457,6 +458,22 @@ describe('비어 있을 때', () => {
     render(<Dashboard 서비스열기={() => {}} {...기본재료} />);
     expect(await screen.findByRole('heading', { name: '요구사항 추적 (RTM)' })).toBeTruthy();
     expect(screen.queryByText('아직 테스트가 없습니다')).toBeNull();
+  });
+
+  it('케이스가 없어도 fun QA 리포트가 있으면 안내 대신 칸을 보인다', async () => {
+    const 빈것 = 빈응답();
+    const 리포트 = { requestId: 16054, buildNo: '59', finishedAt: '2026-11-26T03:00:00.000Z', summary: '두 맵 모두 클리어하지 못했어요', stages: [{ name: '첫 맵', plays: 12, cleared: 0 }], plays: 12, items: 3 };
+    읽기를({ ...빈것, project: { ...빈것.project, funQa: [{ serviceId: 1, name: 'ZDA 결제', report: 리포트 }] } });
+    render(<Dashboard 서비스열기={() => {}} {...기본재료} />);
+    expect(await screen.findByRole('heading', { name: 'fun QA' })).toBeTruthy();
+    expect(screen.queryByText('아직 테스트가 없습니다')).toBeNull();
+  });
+
+  it('게임 애플리케이션이 있어도 fun QA 리포트가 없으면 여전히 안내 한 장이다', async () => {
+    const 빈것 = 빈응답();
+    읽기를({ ...빈것, project: { ...빈것.project, funQa: [{ serviceId: 1, name: 'ZDA 결제', report: null }] } });
+    render(<Dashboard 서비스열기={() => {}} {...기본재료} />);
+    expect(await screen.findByText('아직 테스트가 없습니다')).toBeTruthy();
   });
 
   it('케이스 자리가 없는 사람에게는 「케이스 보기」 단추를 두지 않는다', async () => {

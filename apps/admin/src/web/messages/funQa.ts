@@ -31,6 +31,15 @@ export const 펀QA말: Record<string, string> = {
   '플레이 {수}회': '{수} plays',
   '스테이지 {수}개': '{수} stages',
   '항목 {수}건': '{수} items',
+  // 대시보드 fun QA 칸 (리포팅 §8.12 「fun QA」)
+  '게임마다 가장 최근 fun QA 리포트 · AI 가 직접 플레이해서 측정한 값': 'Latest fun QA report per game · values the AI measured by playing',
+  'fun QA #{번호}': 'fun QA #{번호}',
+  'fun QA 보기 →': 'View fun QA →',
+  'fun QA 기록 없음': 'No fun QA yet',
+  '클리어한 스테이지': 'Stages cleared',
+  '플레이한 스테이지': 'Stages played',
+  '측정한 지표': 'Metrics measured',
+  '스테이지별 클리어 / 플레이 횟수': 'Clears / plays by stage',
   // 새 작성 — 게임의 작성 종류
   '작성 종류': 'Request type',
   '기획서나 화면을 기준으로 케이스를 작성합니다': 'Writes cases from the spec or the screens',

@@ -79,6 +79,7 @@ function 응답(고침: Partial<대시보드응답> = {}, 일 = 14): 대시보�
       e2e: { pass: 0, fail: 0, notRun: 0, total: 0, recent: [] },
       perf: { load: null, pages: null, app: null, game: null },
       decisionItems: [],
+      funQa: [],
     },
     ...고침,
   };
