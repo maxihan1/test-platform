@@ -6,13 +6,14 @@ import { PC_PLATFORMS } from '@platform/kit/types';
 
 import 설정 from '../../../../playwright.config.js';
 import { 실제한도 } from './caseLimit.js';
+import { 기본제한ms } from './location.js';
 
 // timeout 을 안 적은 프로젝트는 Playwright 기본값이다
 const 설정한도 = (이름: string) => 설정.projects?.find((p) => p.name === 이름)?.timeout ?? 설정.timeout ?? 30_000;
 
 describe('실제한도', () => {
-  it.each(['desktop', 'mobile', 'android', ...PC_PLATFORMS] as const)('%s 는 테스트 설정의 한도와 같다', (platform) => {
-    expect(실제한도(platform, 300_000)).toBe(설정한도(platform));
+  it.each(['desktop', 'mobile', 'android', ...PC_PLATFORMS] as const)('%s 는 기본 항목 한도로 넣으면 테스트 설정의 한도와 같다', (platform) => {
+    expect(실제한도(platform, 기본제한ms(platform))).toBe(설정한도(platform));
   });
 
   it('실행 요청이 더 짧게 줄였으면 그 값이 먼저 끊는다', () => {

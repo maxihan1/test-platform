@@ -8,8 +8,10 @@ export interface 프로시저정보 {
   cases: { tcId: string; name: string }[];
 }
 
-/** 앱 · 게임 케이스가 실제로 끊기는 한도(android · 윈도우 PC 프로젝트의 timeout). 프로시저는 kit 이 케이스마다 건다 (도메인/러너 §5.2 「케이스별 한도」). 진행 카드의 제한도 이 값이다(execution/caseLimit.ts) */
+/** 앱 · 게임 케이스가 실제로 끊기는 한도(android 프로젝트의 timeout). 프로시저는 kit 이 케이스마다 건다 (도메인/러너 §5.2 「케이스별 한도」). 진행 카드의 제한도 이 값이다(execution/caseLimit.ts) */
 export const 케이스한도 = 120000;
+/** 윈도우 PC 게임 케이스가 실제로 끊기는 한도(윈도우 PC 프로젝트의 timeout). E2E 에는 PC 단계가 없어 프로시저 몫에는 안 쓴다 */
+export const PC케이스한도 = 600000;
 const 단계여유 = 180000;
 
 /** 프로시저 단계의 제한 시간 몫. 케이스가 하나면 300000 으로 케이스 부품 몫과 같다 */

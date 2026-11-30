@@ -6,7 +6,7 @@ import type { ExecuteRequest, ExecuteResponse, Platform } from '@platform/kit';
 import type { 대상줄 } from '../authoring/reverse.js';
 
 import { 돌발팝업을싣는다, 엔진칸 } from './engineField.js';
-import { DEFAULT_TIMEOUT_MS } from './location.js';
+import { 기본제한ms } from './location.js';
 import { 못간답 } from './runner.js';
 import { 저장값을채운다 } from './savedInput.js';
 import type { 시험결과, 시험명세 } from './trial.js';
@@ -100,7 +100,7 @@ export async function 프로시저시험감(
     procId: 재료.procId,
     cases: 채움.map((c) => ({ tcId: c.tcId, params: c.params, expected: c.expected })),
     // 러너에 줄 한도는 케이스 한도의 합이다 — 정식 실행의 실행 단위와 같다 (도메인/러너 §5.2 「케이스별 한도」)
-    timeoutMs: 줄들.length * DEFAULT_TIMEOUT_MS,
+    timeoutMs: 줄들.length * 기본제한ms(재료.platform),
     ...엔진칸(재료.종류, 재료.platform, 재료.줄.adminKey),
     ...(await 돌발팝업을싣는다(재료.종류, 재료.platform, 재료.serviceId)),
   };

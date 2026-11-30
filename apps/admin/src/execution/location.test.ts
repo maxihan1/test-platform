@@ -3,6 +3,7 @@
 import type { Platform } from '@platform/kit';
 import { describe, expect, it } from 'vitest';
 
+import { 실제한도 } from './caseLimit.js';
 import { DEFAULT_TIMEOUT_MS, runBody, 선언밖디바이스, 앱케이스를뺀다, 윈도우를펼친다, 팜을본다, 플랫폼밖인가, 항목제한ms } from './location.js';
 
 const 안드로이드 = [{ platforms: ['android'] }];
@@ -125,13 +126,18 @@ describe('runBody', () => {
 
 describe('항목제한ms', () => {
   it('게임 시나리오는 사람이 준 값과 상관없이 0(한도 없음)이다', () => {
-    expect(항목제한ms('ARG-GS-001', 5000)).toBe(0);
-    expect(항목제한ms('ARG-GS-001')).toBe(0);
+    expect(항목제한ms('ARG-GS-001', 'android', 5000)).toBe(0);
+    expect(항목제한ms('ARG-GS-001', 'android')).toBe(0);
   });
 
   it('그 밖은 준 값, 없으면 기본값이다', () => {
-    expect(항목제한ms('ARG-FN-001', 5000)).toBe(5000);
-    expect(항목제한ms('ARG-FN-001')).toBe(DEFAULT_TIMEOUT_MS);
+    expect(항목제한ms('ARG-FN-001', 'android', 5000)).toBe(5000);
+    expect(항목제한ms('ARG-FN-001', 'android')).toBe(DEFAULT_TIMEOUT_MS);
+  });
+
+  it('윈도우 PC 항목의 기본값은 PC 케이스 한도(10분)보다 길다 — 러너가 kit 보다 먼저 끊지 않는다', () => {
+    expect(항목제한ms('CGP-FN-794', 'windows')).toBeGreaterThan(실제한도('windows', Infinity));
+    expect(항목제한ms('CGP-FN-794', 'windows-ps5', 5000)).toBe(5000);
   });
 });
 

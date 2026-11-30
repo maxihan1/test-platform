@@ -9,8 +9,14 @@ import { 팜주소 } from './farm.js';
 // 기본값이 곧 상한이다 — 더 길게 주면 디바이스 잠금을 그만큼 쥔다(2026-10-07 게이트 0). 줄이는 데만 쓴다
 export const DEFAULT_TIMEOUT_MS = 300_000;
 
+// 윈도우 PC 게임 케이스 한도(10분 · scenario/procStep.ts PC케이스한도)보다 길어야 kit 이 먼저 끊고 증적 · 판정 줄을 남긴다.
+// PC 는 폰 줄과 따로 서고 도는 동안 VISION 잡기를 늘려 기본값이 길어도 폰을 오래 쥐지 않는다 (도메인/러너 §5.2 「케이스별 한도」)
+const PC_TIMEOUT_MS = 900_000;
+/** 사람이 한도를 안 줬을 때의 항목 한도 — 프로시저 안 케이스는 늘 이 값이다 */
+export const 기본제한ms = (platform: Platform): number => (PC항목인가(platform) ? PC_TIMEOUT_MS : DEFAULT_TIMEOUT_MS);
+
 /** 항목에 실을 제한 시간. 게임 시나리오는 0(한도 없음)이고 사람이 준 값도 안 쓴다 (공통/3-공유계약 「게임 시나리오 도구」) */
-export const 항목제한ms = (tcId: string, 준값?: number): number => (게임시나리오인가(tcId) ? 0 : (준값 ?? DEFAULT_TIMEOUT_MS));
+export const 항목제한ms = (tcId: string, platform: Platform, 준값?: number): number => (게임시나리오인가(tcId) ? 0 : (준값 ?? 기본제한ms(platform)));
 
 // routes.ts 가 300줄을 넘지 않게 여기로 뺐다
 export const runBody = z.object({
