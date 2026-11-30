@@ -2,6 +2,7 @@ import type { GameDriver } from '@platform/kit';
 
 import { 맵선택창 } from './map-select.page.js';
 import { 식물고르기창 } from './plant-pick.page.js';
+import { 로딩이걷힐때까지 } from './stage.page.js';
 
 type 찾은것 = Awaited<ReturnType<GameDriver['findAll']>>[number];
 type 장면읽는드라이버 = GameDriver & { scenes(): Promise<{ active: string }> };
@@ -55,6 +56,7 @@ export class 캐릭터선택화면 {
 
   async 열기(한도ms = 10_000): Promise<void> {
     await this.game.waitFor(캐릭터선택화면.조작.바꿈, { timeoutMs: 한도ms });
+    await 로딩이걷힐때까지(this.game, 한도ms);
   }
 
   async 장면읽기(): Promise<string> {

@@ -2,7 +2,7 @@ import type { GameDriver } from '@platform/kit';
 
 import { 일시정지창 } from './pause.page.js';
 
-async function 로딩이걷힐때까지(game: GameDriver, 한도ms = 30_000): Promise<void> {
+export async function 로딩이걷힐때까지(game: GameDriver, 한도ms = 30_000): Promise<void> {
   const 끝 = Date.now() + 한도ms;
   while (Date.now() < 끝) {
     const 가림 = await game.get('/LoadingScreen', 'CanvasGroup.blocksRaycasts').catch(() => false);
