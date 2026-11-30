@@ -1,7 +1,8 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
-import { 고기바뀔때까지, 미리보기닫기, 못심는자리시도, 자리판정, 헛회수시도 } from './helpers/case-plant.helper.js';
+import { 고기바뀔때까지, 미리보기닫기, 못심는자리시도, 자리에서심기, 자리판정, 헛회수시도 } from './helpers/case-plant.helper.js';
+import { 모서리자리 } from './helpers/case-stage.helper.js';
 import { 판에들어가기 } from './helpers/flow.helper.js';
 import { 스테이지화면 } from './pages/stage.page.js';
 
@@ -147,9 +148,13 @@ test(procedure, async ({ game }) => {
     await test.step('세계수 옆에서 X 로 심기 미리보기를 연다', async () => {
       await verify('세계수 옆에는 식물이 심기지 않는다', (await 자리판정(game, [22.9, 32.6])).심김, false);
     });
+    let 곳: [number, number] = [NaN, NaN];
+    await test.step('빈 자리에 식물을 하나 심는다', async () => {
+      const 심음 = await 자리에서심기(game, 모서리자리[2]!);
+      if (심음.식물 !== null) 곳 = [심음.식물.x, 심음.식물.z];
+      await verify('심은 식물이 하나 있다', 심음.식물 !== null, true, { blocker: true });
+    });
     await test.step('심은 식물과 겹치는 자리에서 X 로 심기 미리보기를 연다', async () => {
-      const 식물 = (await new 스테이지화면(game).심긴식물들())[0];
-      const 곳: [number, number] = 식물 === undefined ? [NaN, NaN] : [식물.x, 식물.z];
       await verify('심은 식물과 겹치는 자리에는 식물이 심기지 않는다', (await 자리판정(game, 곳)).빈자리, false);
     });
   });
