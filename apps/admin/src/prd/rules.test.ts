@@ -41,6 +41,23 @@ describe('항목검사', () => {
     });
   });
 
+  it('게임 화면 근거의 화면 이름은 지키고, 비었거나 200자를 넘으면 그 근거를 짚어 거절한다', () => {
+    const 게임근거 = [{ from: '화면', ref: 'game:MainMenu/MainMenu UI Canvas/GuideBook', place: '메인 메뉴 › 게임 가이드', quote: '상단 탭 7개' }];
+    expect(항목검사([항목('MKT-REQ-001', { basis: 게임근거 })], 'MKT')).toMatchObject({ items: [{ basis: 게임근거 }] });
+    expect(항목검사([항목('MKT-REQ-001', { basis: [{ ...게임근거[0]!, place: ' ' }] })], 'MKT')).toEqual({ error: 'BAD_PRD', detail: '0.basis.0' });
+    expect(항목검사([항목('MKT-REQ-001', { basis: [{ ...게임근거[0]!, place: '가'.repeat(201) }] })], 'MKT')).toEqual({ error: 'BAD_PRD', detail: '0.basis.0' });
+  });
+
+  it('화면 이름은 게임 화면 근거에만 받는다 — 문서 · 웹 화면 · 주소 없는 근거에 달면 거절한다', () => {
+    for (const 근거하나 of [
+      { from: '기획서.docx', ref: 'REQ-1', place: '메인', quote: '원본' },
+      { from: '화면', ref: '/join', place: '가입', quote: '2자 이상' },
+      { from: '화면', place: '스테이지', quote: '깬다' },
+    ]) {
+      expect(항목검사([항목('MKT-REQ-001', { basis: [근거하나] })], 'MKT')).toEqual({ error: 'BAD_PRD', detail: '0.basis.0' });
+    }
+  });
+
   it('reqId 가 null 이면 새 항목이다', () => {
     expect(항목검사([{ ...새것(), reqId: null }], 'MKT')).toEqual({ items: [새것()] });
   });
@@ -139,6 +156,12 @@ describe('사람판', () => {
     const 디비것 = 항목('MKT-REQ-003', { basis: [{ ref: 'REQ-1', from: '기획서.docx', quote: '비밀번호는 8자 이상' }] });
     const r = 사람판({ ...앞, items: [디비것] }, [항목('MKT-REQ-003')], 'MKT', 시각);
     expect('error' in r ? null : r.items[0]).not.toHaveProperty('byPerson');
+  });
+
+  it('근거의 화면 이름만 바뀌어도 바꾼 것이다', () => {
+    const 이름만 = 항목('MKT-REQ-003', { basis: [{ ...근거[0]!, place: '회원가입' }] });
+    const r = 사람판({ ...앞, items: [항목('MKT-REQ-003')] }, [이름만], 'MKT', 시각);
+    expect('error' in r ? null : r.items[0]).toMatchObject({ byPerson: true });
   });
 
   it('checkSince — 확인 필요로 바뀌면 이번 시각, 계속 확인 필요면 이전 버전 값, 확정이면 없다', () => {

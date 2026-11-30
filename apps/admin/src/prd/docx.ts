@@ -45,7 +45,8 @@ function 줄(x: PrdItem): string {
   const 근거 = x.basis
     .map(
       (b) =>
-        문단(b.ref === undefined ? b.from : `${b.from} · ${b.ref}`, { 꾸밈: `<w:color w:val="${흐린글색}"/>` }) +
+        // 게임 화면 근거는 창 주소 대신 사람이 읽는 화면 이름을 적는다 (도메인/작성 §3.6 「상세 창」 출처 · 공통/3 「게임 화면 이름」)
+        문단([b.from, b.place ?? b.ref].filter((x) => x !== undefined).join(' · '), { 꾸밈: `<w:color w:val="${흐린글색}"/>` }) +
         문단(`“${b.quote}”`),
     )
     .join('');
@@ -104,6 +105,7 @@ function 가린항목(items: PrdItem[], 비밀번호들: string[]): PrdItem[] {
     basis: x.basis.map((b) => ({
       from: 가림(b.from),
       ...(b.ref === undefined ? {} : { ref: 가림(b.ref) }),
+      ...(b.place === undefined ? {} : { place: 가림(b.place) }),
       quote: 가림(b.quote),
     })),
   }));

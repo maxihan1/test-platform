@@ -9,7 +9,7 @@ import { DetailModal, 상세상자 } from './DetailModal.js';
 import { use말 } from './i18n.js';
 import type { PrdItemDraft, 성능칸 } from './prdApi.js';
 import { 거치는API, type 거치는줄 } from './PrdApis.js';
-import { 근거목록 } from './PrdBasis.js';
+import { 게임화면수, 근거목록 } from './PrdBasis.js';
 import { PrdItemForm } from './PrdItemForm.js';
 import { 결과꼬리, prd줄아이디 } from './PrdRow.js';
 import { 설계미리보기, 추적칸, 테스트구획 } from './PrdTrace.js';
@@ -85,7 +85,10 @@ export function 요구서랍({
           ) : (
             <>
               <section>
-                <h3>{t('출처')}</h3>
+                <h3 className="prd-src-h3">
+                  {t('출처')}
+                  {게임화면수(x.basis) > 0 ? <small>{t('게임 화면 {건수}곳', { 건수: 게임화면수(x.basis) })}</small> : null}
+                </h3>
                 <근거목록 basis={x.basis} />
               </section>
               <거치는API 줄들={거치는} />

@@ -52,6 +52,13 @@ describe('표준 기획서 워드', () => {
     expect(글).toContain('|화면 · /cart|“담기”|피그마|“20개”');
   });
 
+  it('게임 화면 근거는 창 주소 대신 화면 이름을 적는다', async () => {
+    const 근거 = { from: '화면', ref: 'game:MainMenu/MainMenu UI Canvas/GuideBook', place: '메인 메뉴 › 게임 가이드', quote: '상단 탭 7개' };
+    const 글 = 글만(await 본문([항목('MKT-REQ-001', '가', { basis: [근거] })]));
+    expect(글).toContain('|화면 · 메인 메뉴 › 게임 가이드|“상단 탭 7개”');
+    expect(글).not.toContain('GuideBook');
+  });
+
   it('비밀번호는 모든 글 칸에서 가린다', async () => {
     const xml = await 본문(
       [
