@@ -244,6 +244,18 @@ describe('checkSpec', () => {
     expect(checkSpec('x.spec.ts', spec({ tcId: 'ARG-GS-1' }), lines)[0]?.what).toContain('<접두사>-GS-<3자리>');
   });
 
+  it('K2 — 영역 형식 <접두사>-<종류>-<영역>-<3자리> 를 받는다', () => {
+    for (const tcId of ['CGP-FN-PLANT-012', 'CGP-UI-PLANT-001', 'CGP-GS-W1-001', 'CGP-FN-AB-999']) {
+      expect(checkSpec('x.spec.ts', spec({ tcId }), lines)).toEqual([]);
+    }
+  });
+
+  it('K2 — 영역에 UI · FN · GS · TP 를 쓰거나 종류가 없거나 영역이 1자 · 9자 · 소문자이면 잡는다', () => {
+    for (const tcId of ['CGP-FN-UI-001', 'CGP-FN-FN-001', 'CGP-UI-GS-001', 'CGP-FN-TP-001', 'CGP-PLANT-012', 'CGP-FN-P-012', 'CGP-FN-ABCDEFGHI-012', 'CGP-FN-plant-012', 'CGP-FN-PLANT-12']) {
+      expect(checkSpec('x.spec.ts', spec({ tcId }), lines)[0]?.rule).toBe('K2');
+    }
+  });
+
   it('K2 — 모르는 종류 글자·두 자리 번호·소문자 종류 글자는 잡는다', () => {
     for (const tcId of ['PAY-XX-001', 'PAY-UI-1', 'PAY-ui-001']) {
       expect(checkSpec('x.spec.ts', spec({ tcId }), lines)[0]?.rule).toBe('K2');
@@ -254,6 +266,18 @@ describe('checkSpec', () => {
     expect(tcId종류('PAY-UI-001')).toBe('UI');
     expect(tcId종류('PAY-041')).toBe('FN');
     expect(tcId종류('PAY-FN-042')).toBe('FN');
+  });
+
+  it('tcId종류 · 번호열쇠 — 영역 형식은 종류를 접두사 다음 마디에서 읽고 (종류, 영역)마다 번호열이 따로다', () => {
+    expect(tcId종류('CGP-UI-PLANT-001')).toBe('UI');
+    expect(tcId종류('CGP-FN-PLANT-001')).toBe('FN');
+    expect(tcId종류('CGP-GS-PLANT-001')).toBe('FN');
+    expect(게임시나리오인가('CGP-GS-PLANT-001')).toBe(true);
+    expect(게임시나리오인가('CGP-FN-PLANT-001')).toBe(false);
+    expect(번호열쇠('CGP-FN-PLANT-012')).toBe('CGP-FN-PLANT-012');
+    expect(번호열쇠('CGP-FN-PLANT-012')).not.toBe(번호열쇠('CGP-FN-SHOP-012'));
+    expect(번호열쇠('CGP-FN-PLANT-012')).not.toBe(번호열쇠('CGP-UI-PLANT-012'));
+    expect(번호열쇠('CGP-FN-PLANT-012')).not.toBe(번호열쇠('CGP-012'));
   });
 
   it('번호열쇠 — FN 과 옛 꼴은 한 번호열이고 UI 는 따로다', () => {

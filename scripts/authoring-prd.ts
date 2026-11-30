@@ -6,10 +6,12 @@ import type { PrdItem } from '@platform/kit/types';
 
 // 서버와 같은 검사를 쓴다 — 항목 하나가 상한을 넘어 판 전체가 거절되지 않게 미리 그 항목만 거른다
 import { type 들어온항목, 번호수, 항목검사 } from '../apps/admin/src/prd/rules.js';
-import { type 설계, 설계하기 } from './authoring-design.js';
+import { 설계하기 } from './authoring-design.js';
 import { 경고줄 } from './authoring-design-check.js';
 import { type 원장, type 원장항목, 가족, 번호찾기 } from './authoring-ledger.js';
 import { 가림표 } from './authoring-reverse.js';
+
+export { type 옮기기대조결과, 대조줄들, 옮기기대조 } from './authoring-prd-check.js';
 
 /**
  * 결과 파일의 항목. `임시` 는 번호가 아직 없는 새 항목에 자식이 단 자리 번호(`<접두사>-NEW-001`)다 —
@@ -159,64 +161,6 @@ export function 판합치기(
     지운번호,
     모르는번호,
   };
-}
-
-export interface 옮기기대조결과 {
-  요구수: number;
-  빠짐: string[];
-  /** `번호(까닭)` */
-  요구아님: string[];
-  /** `번호 경계 「근거」` · `번호 예외 기법 「근거」` */
-  설계잃음: string[];
-}
-
-/**
- * ① 원장 번호마다 그 번호를 근거로 단 이번 항목이 있나 ② 원본 글의 경계 값 · 예외 기법이 그 항목 문장들의 설계에 다 있나.
- * 잃은 것만 본다 — 여러 번호를 한 항목에 합치면 남는 칸은 늘 생긴다. 이번 항목만 본다 — 남긴 기존 항목의 문단 번호(`P-001`)는 다른 자료 것일 수 있다
- */
-export function 옮기기대조(원장: readonly Pick<원장항목, '번호' | '설계'>[], 옮긴: 옮긴것, 게임 = false): 옮기기대조결과 {
-  // 항목 설계는 한 번만 계산한다 — 여러 번호를 근거로 단 항목이 번호마다 다시 판정되지 않게
-  const 덮은항목 = new Map<string, 설계[]>();
-  for (const i of 옮긴.items) {
-    const 설 = 설계하기(i.text, 게임);
-    for (const ref of new Set(i.basis.flatMap((b) => (b.ref === undefined ? [] : [b.ref])))) {
-      const 목록 = 덮은항목.get(ref);
-      if (목록 === undefined) 덮은항목.set(ref, [설]);
-      else 목록.push(설);
-    }
-  }
-  const 아님 = new Map(옮긴.notRequirements.map((r) => [r.ref, r.reason]));
-  const 결과: 옮기기대조결과 = { 요구수: 원장.length, 빠짐: [], 요구아님: [], 설계잃음: [] };
-  for (const { 번호, 설계: 원 } of 원장) {
-    const 설계들 = 덮은항목.get(번호);
-    if (설계들 === undefined) {
-      const 까닭 = 아님.get(번호);
-      if (까닭 === undefined) 결과.빠짐.push(번호);
-      else 결과.요구아님.push(`${번호}(${까닭})`);
-      continue;
-    }
-    if (원 === undefined) continue;
-    const 값들 = new Set(설계들.flatMap((s) => s.경계.flatMap((b) => b.값)));
-    // ponytail: 예외는 기법 이름으로만 견준다 — 같은 기법의 두 번째 근거만 잃으면 못 본다. 잦으면 판정 함수가 근거 갈래를 돌려주게 한다
-    const 기법들 = new Set(설계들.flatMap((s) => s.예외.map((e) => e.기법)));
-    for (const b of 원.경계) if (b.값.some((v) => !값들.has(v))) 결과.설계잃음.push(`${번호} 경계 「${b.근거}」`);
-    for (const 기법 of new Set(원.예외.map((e) => e.기법))) {
-      if (!기법들.has(기법)) 결과.설계잃음.push(`${번호} 예외 ${기법} 「${원.예외.find((e) => e.기법 === 기법)!.근거}」`);
-    }
-  }
-  return 결과;
-}
-
-/** PR 본문 머리의 대조 줄. 원장이 없는 원본(PDF · 피그마)은 대조를 건너뛴다. `제목밖` 은 자식의 `prd:ledger` 가 막는데도 남은 것이다 — 올리기는 안 막는다 */
-export function 대조줄들(r: 옮기기대조결과 | { 없음: string }, 제목밖: readonly string[] = []): string[] {
-  if ('없음' in r) return [`⚠️ 옮기기 대조 없음 — ${r.없음}`];
-  return [
-    `옮기기 대조: 요구 ${String(r.요구수)} 중 빠짐 ${String(r.빠짐.length)} · 요구 아님 ${String(r.요구아님.length)} · 설계 잃음 ${String(r.설계잃음.length)}`,
-    ...경고줄('옮기기 빠짐', r.빠짐, 10),
-    ...경고줄('설계 잃음', r.설계잃음, 10),
-    ...경고줄('기획서 제목에 없는 기능 묶음', [...제목밖], 10),
-    ...경고줄('요구 아님', r.요구아님, 10, ''),
-  ];
 }
 
 /** PR 본문 머리의 판 줄. 사람이 고쳐 서버가 남긴 번호(keptByPerson)는 사람이 문서와 맞춰 볼 것이다 (§3.6 「사람이 고친 항목」) */

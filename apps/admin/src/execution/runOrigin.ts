@@ -51,7 +51,7 @@ export async function 제목을짓는다(
     `SELECT count(*) FILTER (WHERE is_active AND NOT (tc_id = ANY($3::text[])))::int AS "빠진",
             count(*) FILTER (WHERE NOT is_active AND tc_id = ANY($3::text[]))::int AS "꺼진"
        FROM test_case
-      WHERE tc_id LIKE $1 AND ($4 OR (tc_id ~ '-UI-[0-9]{3}$') = $2)`,
+      WHERE tc_id LIKE $1 AND ($4 OR (tc_id ~ '^[^-]+-UI-([A-Z][A-Z0-9]{1,7}-)?[0-9]{3}$') = $2)`,
     [`${재료.prefix}-%`, 재료.kind === 'UI', 재료.케이스들.map((c) => c.tcId), 재료.한종류 === true],
   );
   const { prefix: _prefix, 한종류: _한종류, ...나머지 } = 재료;

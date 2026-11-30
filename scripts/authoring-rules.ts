@@ -164,6 +164,8 @@ export interface 집은것 {
   /** 옛 행만 있다. 새 작성 요청은 자료로 온다 */
   specText?: string | null;
   prUrl?: string | null;
+  /** 서비스의 케이스 영역 목록 — 서버가 비지 않을 때만 싣는다 */
+  caseAreas?: { code: string; name: string }[];
   /** 이 행 자기 자료. 재실행 행은 비어 있고 원본의 자료를 따로 읽는다 */
   assets?: 자료[];
   /** 피그마 자료가 있을 때만 온다. **자식 환경에만** 넘기고 어디에도 안 찍는다 */

@@ -1,0 +1,76 @@
+// 케이스 코드 냄새 검사(종류 공통) — 박아 넣은 계정 · 기기 주소 · 안 쓰는 도우미 · 늘어난 오류 삼키기 · 정해진 횟수 누르기 (도메인/작성 §3.6 「프로시저 짜기」)
+import { describe, expect, it } from 'vitest';
+
+import { 박은것, 삼키기자리, 안쓰는도우미, 품질경고, 환경계정아이디들, 횟수누르기자리 } from './authoring-check-smell.js';
+
+describe('환경계정아이디들', () => {
+  it('PLATFORM_ACCOUNTS 의 loginId 와 TARGET_LOGIN_ID 를 모으고 3글자 아래는 뺀다 · 깨진 JSON 은 빈 목록', () => {
+    expect(환경계정아이디들({ PLATFORM_ACCOUNTS: JSON.stringify([{ loginId: 'qa_user1' }, { loginId: 'ab' }]), TARGET_LOGIN_ID: 'tester9' })).toEqual(['qa_user1', 'tester9']);
+    expect(환경계정아이디들({ PLATFORM_ACCOUNTS: '{' })).toEqual([]);
+  });
+});
+
+describe('박은것', () => {
+  it('환경 계정 아이디가 든 글자와 제조사 전용 리소스 id 를 짚는다 — 아이디 값은 줄에 안 싣는다', () => {
+    const 글 = "await page.fill('#id', 'qa_user1');\nawait driver.$('id=com.sec.android.app:id/sem_title');\nawait driver.$('id=sem_chooser_main_title');\n";
+    const r = 박은것([{ 경로: 'tests/x/a.spec.ts', 글 }], ['qa_user1']);
+    expect(r).toHaveLength(3);
+    expect(r[0]).toMatch(/^tests\/x\/a\.spec\.ts:1 환경 계정 아이디가 글자로 들어 있다/);
+    expect(r.join('\n')).not.toContain('qa_user1');
+    expect(r[2]).toMatch(/:3 제조사 전용 주소 「sem_chooser_main_title」/);
+  });
+
+  it('params 로 받은 계정과 공통 id 는 안 짚는다', () => {
+    const 글 = "await page.fill('#id', params.loginId);\nawait driver.$('id=com.example.app:id/title');\n";
+    expect(박은것([{ 경로: 'tests/x/a.spec.ts', 글 }], ['qa_user1'])).toEqual([]);
+  });
+});
+
+describe('삼키기자리 · 횟수누르기자리', () => {
+  it('다시 던지지 않는 catch 와 던지지 않는 .catch(함수)를 센다 — 다시 던지면 안 센다', () => {
+    const 글 = [
+      'try { a(); } catch {}',
+      'try { a(); } catch (e) { return false; }',
+      'await b().catch(() => undefined);',
+      'await b().catch(() => {});',
+      "try { a(); } catch (e) { throw new Error('문맥', { cause: e }); }",
+      "await b().catch((e) => { throw new Error('문맥'); });",
+    ].join('\n');
+    expect(삼키기자리(글)).toEqual([1, 2, 3, 4]);
+  });
+
+  it('숫자 리터럴 횟수로 도는 for 안에서 누르면 센다 — 변수 횟수 · 누르지 않는 반복은 안 센다', () => {
+    const 글 = ['for (let i = 0; i < 5; i++) {', '  await 판.click();', '}', 'for (let i = 0; i < 목록.length; i++) {', '  await 판.click();', '}', 'for (let i = 0; i < 5; i++) {', '  await 판.읽기();', '}'].join('\n');
+    expect(횟수누르기자리(글)).toEqual([1]);
+  });
+});
+
+describe('안쓰는도우미', () => {
+  const 도우미 = { 경로: 'tests/x/helpers/a.helper.ts', 글: 'export function 쓰는것() {}\nexport const 안쓰는것 = () => 1;\n' };
+  const 케이스 = { 경로: 'tests/x/X-FN-001.spec.ts', 글: "import { 쓰는것 } from './helpers/a.helper.js';\n쓰는것();\n" };
+
+  it('폴더 어디서도 이름이 안 나오는 export 를 짚는다', () => {
+    expect(안쓰는도우미([도우미], [도우미, 케이스])).toEqual(['tests/x/helpers/a.helper.ts:2 안 쓰는 도우미 안쓰는것 — 어디서도 부르지 않는다. 지운다']);
+  });
+
+  it('아무도 가져다 쓰지 않는 파일을 짚는다 — 가져다 쓰는 파일이 있으면 안 짚는다', () => {
+    expect(안쓰는도우미([도우미], [도우미])).toEqual(['tests/x/helpers/a.helper.ts:1 아무 파일도 가져다 쓰지 않는 파일이다 — 지운다']);
+    expect(안쓰는도우미([케이스], [도우미, 케이스])).toEqual([]);
+  });
+});
+
+describe('품질경고', () => {
+  const 지금 = { 경로: 'tests/x/helpers/a.helper.ts', 글: 'export const 가 = async () => { await 나().catch(() => undefined); await 다().catch(() => undefined); };\n' };
+
+  it('기준 글보다 늘어난 삼키기만 짚고, 기준과 같으면 안 짚는다', () => {
+    const 케이스 = { 경로: 'tests/x/X-FN-001.spec.ts', 글: "import { 가 } from './helpers/a.helper.js';\n가();\n" };
+    const 기준 = new Map([[지금.경로, 'export const 가 = async () => { await 나().catch(() => undefined); await 다().catch(() => undefined); };\n']]);
+    expect(품질경고([지금], [지금, 케이스], 기준)).toEqual([]);
+    expect(품질경고([지금], [지금, 케이스], new Map([[지금.경로, 'export const 가 = async () => {};\n']]))[0]).toMatch(/오류 삼키기 — 기준보다 2곳 늘었다\(지금 2곳\)/);
+  });
+
+  it('기준 글을 못 읽으면(null) 지금 수 전체를 센다', () => {
+    const 케이스 = { 경로: 'tests/x/X-FN-001.spec.ts', 글: "import { 가 } from './helpers/a.helper.js';\n가();\n" };
+    expect(품질경고([지금], [지금, 케이스], null)[0]).toMatch(/오류 삼키기 — 지금 2곳이다/);
+  });
+});

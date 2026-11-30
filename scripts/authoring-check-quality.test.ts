@@ -1,0 +1,92 @@
+// 케이스 코드 품질 검사 묶음 — 바뀐 파일만 보기 · 못 읽으면 폴더 전체를 경고로 · 기준 글 읽기 · 서비스 종류 (도메인/작성 §3.6 「프로시저 짜기」)
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterAll, describe, expect, it } from 'vitest';
+
+import { 기준글읽기, 서비스종류읽기, 품질검사들 } from './authoring-check-quality.js';
+
+const 밖 = mkdtempSync(join(tmpdir(), 'authoring-quality-'));
+afterAll(() => rmSync(밖, { recursive: true, force: true }));
+
+const 절차글 = (정리: string) => `import { defineCase, defineProcedure, test, verify } from '@platform/kit';
+const 가 = defineCase({ tcId: 'X-FN-001', name: '가', platforms: ['android'], precondition: [], params: null, expected: null });
+export const procedure = defineProcedure({ procId: 'X-TP-001', name: '흐름', platforms: ['android'], precondition: [], cases: [가] });
+test(procedure, async ({ game }) => {
+  ${정리}
+  await test.case(가, async () => {
+    await test.step('연다', async () => {
+      await verify('열려 있다', await game.열렸나(), true, { blocker: true });
+      await verify('값이 맞다', await game.값(), 3);
+    });
+  });
+});
+`;
+
+function 트리만들기(이름: string, 파일들: Record<string, string>): string {
+  const 트리 = join(밖, 이름);
+  for (const [경로, 글] of Object.entries(파일들)) {
+    mkdirSync(join(트리, 경로, '..'), { recursive: true });
+    writeFileSync(join(트리, 경로), 글);
+  }
+  return 트리;
+}
+
+describe('품질검사들', () => {
+  const 정리없는글 = 절차글('');
+
+  it('바뀐 파일의 어긋남은 막는 결과로 낸다 — 안 바뀐 파일은 안 본다', () => {
+    const 트리 = 트리만들기('좁힘', { 'tests/x/X-TP-001.spec.ts': 정리없는글, 'tests/x/X-TP-002.spec.ts': 정리없는글.replace('X-TP-001', 'X-TP-002') });
+    const r = 품질검사들(트리, 'x', ['tests/x/X-TP-001.spec.ts'], {});
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ 이름: '정리 없는 프로시저', ok: false });
+    expect(r[0]!.줄들).toHaveLength(1);
+  });
+
+  it('고칠 것이 없으면 결과 줄을 안 낸다', () => {
+    const 트리 = 트리만들기('깨끗', { 'tests/x/X-TP-001.spec.ts': 절차글("await test.cleanup('치운다', async () => undefined);") });
+    expect(품질검사들(트리, 'x', ['tests/x/X-TP-001.spec.ts'], {})).toEqual([]);
+  });
+
+  it('바뀐 파일을 못 읽으면 폴더 전체를 보되 경고로만 낸다', () => {
+    const 트리 = 트리만들기('못좁힘', { 'tests/x/X-TP-001.spec.ts': 정리없는글 });
+    const r = 품질검사들(트리, 'x', { 까닭: '목록이 없다' }, {});
+    expect(r[0]).toMatchObject({ 이름: '정리 없는 프로시저', ok: true, 경고: true });
+    expect(r[0]!.머리).toMatch(/폴더 전체를 봤다 — 목록이 없다/);
+  });
+});
+
+describe('품질 경고 머리 — 기준 글을 못 읽은 이유', () => {
+  it('기준 목록이 없으면 그 이유를 경고 머리에 싣는다', () => {
+    const 트리 = 트리만들기('기준없음', { 'tests/x/X-TP-001.spec.ts': 절차글("await test.cleanup('치운다', async () => undefined);\n  try { await game.값(); } catch {}") });
+    const 경고 = 품질검사들(트리, 'x', ['tests/x/X-TP-001.spec.ts'], {}).find((r) => r.이름 === '품질 경고');
+    expect(경고?.머리).toContain('기준 글을 못 읽어');
+    expect(경고?.머리).toContain('기준 목록 파일이 없다');
+  });
+});
+
+describe('기준글읽기 · 서비스종류읽기', () => {
+  it('기준 목록의 blob 으로 기준 글을 읽고, 목록에 없는 파일은 새 파일이라 뺀다 · 목록이 없으면 null', () => {
+    const 트리 = 트리만들기('기준', { 'tests/x/a.ts': '옛 글\n' });
+    const git = (...인자: string[]) => execFileSync('git', ['-c', 'user.email=a@b.c', '-c', 'user.name=t', ...인자], { cwd: 트리, encoding: 'utf8' });
+    git('init', '-q');
+    git('add', '.');
+    git('commit', '-q', '-m', 'base');
+    const 목록 = join(밖, '기준-목록.z');
+    writeFileSync(목록, git('ls-tree', '-r', '-z', 'HEAD', '--', 'tests'));
+    const 읽음 = 기준글읽기(트리, 목록, ['tests/x/a.ts', 'tests/x/새것.ts']);
+    expect(읽음 instanceof Map && 읽음.get('tests/x/a.ts')).toBe('옛 글\n');
+    expect(읽음 instanceof Map && 읽음.has('tests/x/새것.ts')).toBe(false);
+    expect(기준글읽기(트리, undefined, ['tests/x/a.ts'])).toEqual({ 까닭: '기준 목록 파일이 없다' });
+    expect(기준글읽기(트리, join(밖, '없다'), ['tests/x/a.ts'])).toMatchObject({ 까닭: expect.stringContaining('기준 목록을 못 읽었다') });
+  });
+
+  it('환경으로 서비스 종류를 가른다 — 게임 · 앱 · API · 웹', () => {
+    expect(서비스종류읽기({ AUTHORING_GAME_DIR: '/g' })).toBe('게임');
+    expect(서비스종류읽기({ AUTHORING_APP_DIR: '/a' })).toBe('앱');
+    expect(서비스종류읽기({ PLATFORM_API_AUTHS: '[{}]' })).toBe('API');
+    expect(서비스종류읽기({})).toBe('웹');
+  });
+});

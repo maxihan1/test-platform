@@ -1,0 +1,135 @@
+// 작성 결과를 받아들이는 기준 · PR 머리 숫자 줄 · result.trials 싣기 검사
+import { describe, expect, it } from 'vitest';
+
+import { 늘어난도우미줄, 돌려보기싣는손, 돌려보기못읽음줄, 받아들임거부사유, 숫자줄, 숫자줄만들기, 오류삼킨수 } from './authoring-accept.js';
+import type { 끝판정, 돌려보기결과 } from './authoring-trials.js';
+
+const 시도 = (케이스: Record<string, 끝판정>, rounds = 2): 돌려보기결과 => ({
+  rounds,
+  cases: Object.fromEntries(
+    Object.entries(케이스).map(([id, last]) => [
+      id,
+      { runs: 1, pass: last === 'pass' ? 1 : 0, fail: last === 'broken' || last === 'mismatch' ? 1 : 0, blocked: last === 'blocked' ? 1 : 0, skipped: last === 'skipped' ? 1 : 0, mismatch: last === 'mismatch' ? 1 : 0, last },
+    ]),
+  ),
+});
+const 여럿 = (수: number, last: 끝판정) => Object.fromEntries(Array.from({ length: 수 }, (_, i) => [`T-${last}-${i}`, last])) as Record<string, 끝판정>;
+
+describe('받아들임거부사유', () => {
+  it('돈 케이스가 0건인데 자식이 3번 돌려 보기 EXIT=0 이라 적었으면 거절한다', () => {
+    const 말 = 받아들임거부사유(시도({}), '3번 돌려 보기: [돌려 보기] 마지막 · 돌릴 케이스가 없다 · EXIT=0\n');
+    expect(말).toContain('돌려 보기에서 실제로 돈 케이스가 0건이다');
+  });
+
+  it('0건이어도 EXIT=0 이라 적지 않았으면 거절하지 않는다 — 끝 검사 경고가 맡는다', () => {
+    expect(받아들임거부사유(시도({}), '3번 돌려 보기: 안 함')).toBeNull();
+    expect(받아들임거부사유(시도({}), '3번 돌려 보기: 빨강 3줄 · EXIT=1')).toBeNull();
+    expect(받아들임거부사유(시도({}), '3번 돌려 보기: 빨강 0줄 · EXIT=10')).toBeNull();
+  });
+
+  it('깨짐 + 막힘이 돈 케이스의 20% 를 넘으면 거절한다', () => {
+    const 말 = 받아들임거부사유(시도({ ...여럿(7, 'pass'), ...여럿(2, 'broken'), ...여럿(1, 'blocked') }), '');
+    expect(말).toContain('돈 케이스 10건 가운데 깨짐 2건 · 막힘 1건');
+  });
+
+  it('정확히 20% 는 걸리지 않는다', () => {
+    expect(받아들임거부사유(시도({ ...여럿(8, 'pass'), ...여럿(2, 'broken') }), '')).toBeNull();
+  });
+
+  it('비율이 낮아도 깨짐 + 막힘이 10건 이상이면 거절한다', () => {
+    const 말 = 받아들임거부사유(시도({ ...여럿(200, 'pass'), ...여럿(6, 'broken'), ...여럿(4, 'blocked') }), '');
+    expect(말).toContain('깨짐 6건 · 막힘 4건');
+    expect(받아들임거부사유(시도({ ...여럿(200, 'pass'), ...여럿(9, 'broken') }), '')).toBeNull();
+  });
+
+  it('기획서와 달라 일부러 빨간 값 다름은 아무리 많아도 세지 않는다', () => {
+    expect(받아들임거부사유(시도({ ...여럿(5, 'pass'), ...여럿(40, 'mismatch') }), '3번 돌려 보기: EXIT=1')).toBeNull();
+  });
+
+  it('건너뜀(보류)은 돈 케이스에 안 든다', () => {
+    expect(받아들임거부사유(시도({ ...여럿(9, 'pass'), ...여럿(1, 'broken'), ...여럿(30, 'skipped') }), '')).toBeNull();
+  });
+});
+
+describe('받아들임거부사유 — 지금 트리에 있는 케이스만 센다', () => {
+  it('이어하기로 남은 옛 기록의 지운 · 번호를 바꾼 tcId 는 기준에서 뺀다', () => {
+    const 옛 = 여럿(30, 'broken');
+    const 기록 = 시도({ ...여럿(8, 'pass'), ...옛 });
+    expect(받아들임거부사유(기록, '')).toContain('깨짐');
+    expect(받아들임거부사유(기록, '', new Set(Object.keys(여럿(8, 'pass'))))).toBeNull();
+  });
+  it('지금 트리에 남은 케이스가 하나도 안 돈 기록이면 돈 케이스 0건으로 본다', () => {
+    const 말 = 받아들임거부사유(시도(여럿(3, 'pass')), '3번 돌려 보기: 빨강 0줄 · EXIT=0\n', new Set(['T-new-1']));
+    expect(말).toContain('0건');
+  });
+});
+
+describe('돌려보기못읽음줄', () => {
+  it('이유를 붙여 한 줄로 알린다', () => {
+    expect(돌려보기못읽음줄('EACCES')).toBe('⚠️ 돌려 보기 기록을 못 읽어 받아들이는 기준을 안 봤다 — EACCES');
+  });
+});
+
+describe('숫자줄', () => {
+  it('늘어난 도우미 줄은 케이스(.spec.ts)가 아닌 파일의 순증가만 센다', () => {
+    const 낸것 = ['40\t0\ttests/mkt/MKT-FN-001.spec.ts', '30\t5\ttests/mkt/helpers/login.helper.ts', '12\t2\ttests/mkt/pages/cart.page.ts', '-\t-\ttests/mkt/assets/a.png', '1\t9\ttests/mkt/pages/old.page.ts', ''].join('\n');
+    expect(늘어난도우미줄(낸것)).toBe(25 + 10 - 8);
+    expect(늘어난도우미줄('0\t7\ttests/mkt/a.ts')).toBe(-7);
+    expect(늘어난도우미줄('')).toBe(0);
+  });
+
+  it('오류 삼키기는 빈 catch 와 .catch(() => {}) 를 센다', () => {
+    const 글 = ['try { a(); } catch {}', 'try { a(); } catch (e) { }', 'await p.catch(() => {});', 'await p.catch(() => undefined);', 'await p.catch((e) => console.log(e));', 'try { a(); } catch (e) { throw e; }'].join('\n');
+    expect(오류삼킨수([글])).toBe(4);
+    expect(오류삼킨수([])).toBe(0);
+  });
+
+  it('한 줄로 쓰고 못 센 칸은 알 수 없음이다', () => {
+    expect(숫자줄(27, 1, 3)).toBe('숫자: 늘어난 도우미 줄 27 · 오류 삼키기 1 · 돌려 보기 바퀴 3');
+    expect(숫자줄(null, 0, null)).toBe('숫자: 늘어난 도우미 줄 알 수 없음 · 오류 삼키기 0 · 돌려 보기 바퀴 알 수 없음');
+  });
+
+  it('숫자줄만들기는 git numstat · 바뀐 tests 파일 글 · 바퀴로 만든다', () => {
+    const 받은: string[][] = [];
+    const 줄 = 숫자줄만들기({
+      깃: (인자) => (받은.push(인자), { ok: true, 낸것: '10\t0\ttests/mkt/helpers/a.ts\n5\t0\ttests/mkt/MKT-FN-001.spec.ts' }),
+      기준: 'abc123',
+      폴더: 'mkt',
+      바뀐: ['tests/mkt/helpers/a.ts', 'tests/mkt/MKT-FN-001.spec.ts', 'docs/cases/mkt.md'],
+      읽기: (f) => (f.endsWith('a.ts') ? 'try {} catch {}' : 'x.catch(() => {})'),
+      시도: 시도({ A: 'pass' }, 4),
+    });
+    expect(줄).toBe('숫자: 늘어난 도우미 줄 10 · 오류 삼키기 2 · 돌려 보기 바퀴 4');
+    expect(받은[0]).toContain('abc123...HEAD');
+    expect(받은[0]).toContain('tests/mkt');
+    expect(숫자줄만들기({ 깃: () => ({ ok: false, 낸것: '' }), 기준: 'a', 폴더: 'm', 바뀐: [], 읽기: () => '', 시도: null })).toBe('숫자: 늘어난 도우미 줄 알 수 없음 · 오류 삼키기 0 · 돌려 보기 바퀴 알 수 없음');
+  });
+});
+
+describe('돌려보기싣는손', () => {
+  const 만들기 = (값: 돌려보기결과 | null) => {
+    const 받은: Record<string, unknown>[] = [];
+    const 손 = 돌려보기싣는손({ 단계: async () => undefined, 끝내기: async (몸) => void 받은.push(몸) }, () => 값);
+    return { 손, 받은 };
+  };
+
+  it('DONE 끝내기의 result 에 trials 를 더한다 — 있던 result 칸은 그대로다', async () => {
+    const 값 = 시도({ A: 'pass' }, 2);
+    const { 손, 받은 } = 만들기(값);
+    await 손.끝내기({ status: 'DONE', prUrl: 'p', result: { diffs: [] } });
+    await 손.끝내기({ status: 'DONE', prUrl: 'p' });
+    expect(받은).toEqual([
+      { status: 'DONE', prUrl: 'p', result: { diffs: [], trials: 값 } },
+      { status: 'DONE', prUrl: 'p', result: { trials: 값 } },
+    ]);
+  });
+
+  it('DONE 이 아니거나 못 읽었으면(null) 몸을 그대로 넘긴다', async () => {
+    const a = 만들기(시도({ A: 'pass' }));
+    await a.손.끝내기({ status: 'STOPPED', stopReason: 'REJECTED' });
+    const b = 만들기(null);
+    await b.손.끝내기({ status: 'DONE', prUrl: 'p' });
+    expect(a.받은).toEqual([{ status: 'STOPPED', stopReason: 'REJECTED' }]);
+    expect(b.받은).toEqual([{ status: 'DONE', prUrl: 'p' }]);
+  });
+});

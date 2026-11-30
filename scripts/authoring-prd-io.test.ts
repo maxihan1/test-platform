@@ -226,6 +226,16 @@ describe('옮기기올리기', () => {
     expect('원장' in r && !('없음' in r.원장) ? r.원장.항목.map((h) => h.번호) : null).toEqual(['MKT-REQ-001', 'MKT-REQ-002', 'MKT-REQ-004']);
   });
 
+  it('설계 잃음이 있으면 서버에 올리지 않고 거절한다 — 원본의 숫자가 바뀐 판이 올라가지 않게 (AIM-F4-01)', async () => {
+    const 건것 = vi.fn(async () => 답(200, { version: 1, items: [] }));
+    vi.stubGlobal('fetch', 건것);
+    결과쓰기({ items: [{ ...있던, reqId: undefined, text: '파일은 최대 20MB 까지 올린다', basis: [{ from: '기획서.docx', ref: 'REQ-1', quote: '최대 16MB' }] }] });
+    const 설계원장: 원장 = { ...원장하나, 항목: [{ 번호: 'REQ-1', 자료: '기획서.docx', 설계: { 경계: [{ 근거: '최대 16MB', 값: ['16MB', '16MB 초과'] }], 예외: [] } }] };
+    const r = await 올리기(설계원장);
+    expect(r).toMatchObject({ 거절: expect.stringMatching(/^표준 기획서를 못 올렸다 — 설계 잃음 1 — .*REQ-1 경계 「최대 16MB」/) as string });
+    expect((건것.mock.calls as unknown[][]).some(([, init]) => (init as RequestInit | undefined)?.method === 'POST')).toBe(false);
+  });
+
   it('원장에 못 넣은 자료가 섞였으면 그 몫은 대조 없음 줄로 남긴다', async () => {
     vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => (init?.method === 'POST' ? 답(200, { version: 3 }) : 답(200, { version: 3, items: [] })));
     결과쓰기({ items: [] });

@@ -1,5 +1,6 @@
 // 대시보드 프로젝트 요약(project)의 숫자를 재료에서 만드는 순수 함수 — 요구사항 추적 · 케이스 · 마지막 결과 · E2E (도메인/리포팅 §8.12 「프로젝트 요약」)
 
+import { UI케이스인가 } from '@platform/kit/protocol';
 import type { ItemStatus, Platform, PrdItem } from '@platform/kit/types';
 
 import { 요구판정, 추적하기, 케이스판정, type 덮는케이스, type 결과읽기 } from '../prd/trace.js';
@@ -30,7 +31,6 @@ export interface 앱요약 {
   extra: { pageLcp: { url: string; ms: number } | null; fps: number | null; p95Ms: number | null };
 }
 
-const UI번호 = /-UI-\d{3}$/;
 const 축이름: Record<string, keyof NonNullable<앱요약['prd']>['axis']> = { 정상: 'normal', 예외: 'error', UI: 'ui', 경계: 'boundary' };
 
 /** 판 하나와 지도 ① 로 PRD 칸을 센다. 판에 없는 번호의 연결(지도에만 있는 것)은 세지 않는다 */
@@ -69,7 +69,7 @@ export function 케이스셈(
   const cases = { fn: 0, ui: 0 };
   const last = { pass: 0, fail: 0, notRun: 0, blocked: 0 };
   for (const c of 케이스들) {
-    cases[UI번호.test(c.tcId) ? 'ui' : 'fn'] += 1;
+    cases[UI케이스인가(c.tcId) ? 'ui' : 'fn'] += 1;
     const 판정 = 케이스판정(c.platforms.map((p) => 결과(c.tcId, p)));
     if (판정 === 'PASS') last.pass += 1;
     else if (판정 === 'FAIL') last.fail += 1;

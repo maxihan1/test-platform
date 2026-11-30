@@ -1,0 +1,93 @@
+// 빠른 검사 `마지막` 모드의 케이스 코드 품질 검사 — 이번 작성이 바꾼 파일을 읽어 구조 · 냄새 검사를 돌리고 결과 줄로 묶는다 (도메인/작성 §3.6 「프로시저 짜기」 · AIM-F4-01)
+// 순수 검사는 authoring-check-proc.ts · -smell.ts · -smell-kind.ts 에 있고 여기는 파일 읽기 · 종류 가르기 · 막음 / 경고 정하기만 한다
+
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { 앱자료환경 } from './authoring-check-app-held.js';
+import { 게임자료환경 } from './authoring-check-game.js';
+import { type 파일글, 구조검사 } from './authoring-check-proc.js';
+import { 박은것, 품질경고, 환경계정아이디들 } from './authoring-check-smell.js';
+import { type 서비스종류, 종류냄새 } from './authoring-check-smell-kind.js';
+import { 친다 } from './authoring-io.js';
+
+export interface 품질결과 {
+  이름: string;
+  ok: boolean;
+  줄들: string[];
+  머리?: string;
+  경고?: boolean;
+}
+
+/** 에이전트가 넘긴 환경으로 서비스 종류를 안다 — 게임 · 앱은 자료 폴더, API 는 인증 목록. 아무것도 없으면 웹이다 */
+export function 서비스종류읽기(env: NodeJS.ProcessEnv): 서비스종류 {
+  if (env[게임자료환경]) return '게임';
+  if (env[앱자료환경]) return '앱';
+  return (env.PLATFORM_API_AUTHS ?? '').trim() !== '' ? 'API' : '웹';
+}
+
+/**
+ * 기준 목록(`git ls-tree -r -z` 글)에 든 blob 으로 기준 글을 읽는다. 목록에 없는 파일은 새 파일이라 빈 글이다.
+ * 하나라도 못 읽으면 이유를 돌려준다 — 자식은 bare git 을 못 읽을 수 있어서다(authoring-base-list.ts). 부르는 쪽이 경고 머리에 싣는다
+ */
+export function 기준글읽기(트리: string, 기준목록: string | undefined, 경로들: readonly string[]): Map<string, string> | { 까닭: string } {
+  if (기준목록 === undefined || 기준목록 === '') return { 까닭: '기준 목록 파일이 없다' };
+  let 목록글: string;
+  try {
+    목록글 = readFileSync(기준목록, 'utf8');
+  } catch (e) {
+    return { 까닭: `기준 목록을 못 읽었다: ${e instanceof Error ? e.message : String(e)}` };
+  }
+  const sha = new Map<string, string>();
+  for (const 항목 of 목록글.split('\0')) {
+    const 탭 = 항목.indexOf('\t');
+    if (탭 >= 0) sha.set(항목.slice(탭 + 1), 항목.slice(0, 탭).split(' ')[2] ?? '');
+  }
+  const 글들 = new Map<string, string>();
+  for (const 경로 of 경로들) {
+    const 기준 = sha.get(경로);
+    if (기준 === undefined) continue;
+    const r = 친다('git', ['cat-file', 'blob', 기준], 트리);
+    if (!r.ok) return { 까닭: `기준 글 ${경로}을 못 읽었다: ${r.까닭}` };
+    글들.set(경로, r.낸것);
+  }
+  return 글들;
+}
+
+const 폴더파일들 = (트리: string, 폴더: string): string[] =>
+  existsSync(join(트리, 'tests', 폴더)) ? readdirSync(join(트리, 'tests', 폴더), { recursive: true, encoding: 'utf8' }).filter((p) => p.endsWith('.ts')).map((p) => join('tests', 폴더, p)) : [];
+
+/**
+ * 바뀐 파일(저장소 기준 경로 목록 · 못 읽었으면 까닭 · 목록 없음은 null)로 품질 결과를 만든다.
+ * 못 읽으면 폴더 전체를 보되 막지 않고 경고로만 낸다 — 앞 작성의 파일이 이 검사 전에 쓴 것이라 이번 요청 밖이다
+ */
+export function 품질검사들(트리: string, 폴더: string, 바뀐: string[] | { 까닭: string } | null, env: NodeJS.ProcessEnv): 품질결과[] {
+  const 전체 = 폴더파일들(트리, 폴더);
+  const 읽음 = (p: string): 파일글 => ({ 경로: p, 글: readFileSync(join(트리, p), 'utf8') });
+  const 폴더글들 = 전체.map(읽음);
+  const 좁힘 = 바뀐 !== null && !('까닭' in 바뀐);
+  const 볼 = 좁힘 ? new Set(바뀐.filter((f) => f.startsWith(`tests/${폴더}/`) && f.endsWith('.ts'))) : new Set(전체);
+  const 바뀐글들 = 폴더글들.filter((f) => 볼.has(f.경로));
+  const 못좁힘 = 좁힘 ? undefined : `바뀐 파일을 못 읽어 폴더 전체를 봤다${바뀐 === null ? '' : ` — ${바뀐.까닭}`}`;
+
+  const 구조 = 구조검사(바뀐글들);
+  const 막는것: [string, string[]][] = [
+    ['시작 상태 확인', 구조.시작상태],
+    ['정리 없는 프로시저', 구조.정리없음],
+    ['케이스 사이 변수', 구조.케이스사이],
+    ['박아 넣은 계정 · 기기 주소', 박은것(바뀐글들, 환경계정아이디들(env))],
+  ];
+  const 결과들: 품질결과[] = 막는것
+    .filter(([, 줄들]) => 줄들.length > 0)
+    .map(([이름, 줄들]) => ({ 이름, ok: 못좁힘 !== undefined, 경고: 못좁힘 !== undefined, 줄들, 머리: 못좁힘 }));
+
+  // 「처음 값으로 돌아온다」처럼 정상인 비교도 같은 형태라 막지 않고 짚기만 한다 — 사람이 둘 다 빈 값일 수 있나 본다
+  if (구조.양쪽읽음.length > 0) 결과들.push({ 이름: '양쪽 다 읽은 값', ok: true, 경고: true, 줄들: 구조.양쪽읽음, 머리: 못좁힘 });
+
+  // 기준 글은 바뀐 파일만 읽는다. 못 읽으면 지금 수 전체를 센다
+  const 읽은기준 = 기준글읽기(트리, env.AUTHORING_BASE_LIST, [...볼]);
+  const 기준 = 읽은기준 instanceof Map ? 읽은기준 : null;
+  const 경고줄 = [...품질경고(바뀐글들, 폴더글들, 기준), ...종류냄새(서비스종류읽기(env), 바뀐글들, 폴더글들)];
+  if (경고줄.length > 0) 결과들.push({ 이름: '품질 경고', ok: true, 경고: true, 줄들: 경고줄, 머리: [못좁힘, 읽은기준 instanceof Map ? undefined : `기준 글을 못 읽어 오류 삼키기 · 누르기 반복은 지금 수 전체를 센다 — ${읽은기준.까닭}`].filter((x) => x !== undefined).join(' · ') || undefined });
+  return 결과들;
+}
