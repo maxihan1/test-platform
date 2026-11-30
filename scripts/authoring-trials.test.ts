@@ -1,0 +1,134 @@
+// 돌려 보기 기록을 케이스마다 세는 검사 — 바퀴 수 · 돈 횟수 · 깨짐과 값 다름 구분 · 프로시저 케이스 판정 · 가장 늦은 바퀴 판정
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { BLOCKED, CASE_ATTACHMENT } from '@platform/kit/protocol';
+import { describe, expect, it } from 'vitest';
+
+import { type 돌린기록, 판들읽기 } from './authoring-gate3.js';
+import { 돌려보기읽기, 시도세기 } from './authoring-trials.js';
+
+interface 시험 {
+  projectName?: string;
+  status: string;
+  error?: string;
+  첨부?: object[];
+}
+
+const 기록 = (파일들: Record<string, 시험[]>, 시작: string) =>
+  JSON.stringify({
+    config: { workers: 1 },
+    stats: { startTime: 시작 },
+    suites: Object.entries(파일들).map(([file, 시험들]) => ({
+      file,
+      specs: 시험들.map((t) => ({
+        tests: [
+          {
+            projectName: t.projectName ?? 'desktop',
+            status: t.status,
+            results: [
+              {
+                duration: 5,
+                ...(t.error === undefined ? {} : { error: { message: t.error } }),
+                attachments: (t.첨부 ?? []).map((a) => ({ name: CASE_ATTACHMENT, body: Buffer.from(JSON.stringify(a)).toString('base64') })),
+              },
+            ],
+          },
+        ],
+      })),
+    })),
+  });
+
+const 세기 = (기록들: Record<string, string>) => 시도세기(판들읽기(Object.entries(기록들).map(([이름, 글]): 돌린기록 => ({ 이름, 글 })), true)!.판들);
+
+const 아침 = '2026-12-01T09:00:00.000Z';
+const 낮 = '2026-12-01T12:00:00.000Z';
+
+describe('돌려 보기 세기', () => {
+  it('케이스마다 돈 판 수 · 통과 · 실패 · 건너뜀을 센다 — 한 기록에 3번이면 3판이다', () => {
+    const 결과 = 세기({
+      'gate3-final-1.json': 기록({ 'mkt/MKT-FN-001.spec.ts': [{ status: 'expected' }, { status: 'expected' }, { status: 'unexpected', error: 'Error: 타임아웃' }] }, 아침),
+    });
+    expect(결과.cases['MKT-FN-001']).toMatchObject({ runs: 3, pass: 2, fail: 1, blocked: 0, skipped: 0, mismatch: 0, last: 'broken' });
+  });
+
+  it('바퀴는 기록 이름에서 기기 · 폰 꼬리를 뗀 부름 수다', () => {
+    const 한판 = 기록({ 'mkt/MKT-FN-001.spec.ts': [{ status: 'expected' }] }, 아침);
+    const 결과 = 세기({
+      'gate3-part-a-1.json': 한판,
+      'gate3-final-1.json': 한판,
+      'gate3-final-1-mobile.json': 한판,
+      'gate3-game-2~pc1~1.json': 한판,
+      'gate3-game-2~pc2~2.json': 한판,
+    });
+    expect(결과.rounds).toBe(3);
+    expect(결과.cases['MKT-FN-001']!.runs).toBe(5);
+  });
+
+  it('기록이 없으면 바퀴 0 · 케이스 없음이다', () => {
+    expect(시도세기(new Map())).toEqual({ rounds: 0, cases: {} });
+  });
+
+  it('확인 문장만 틀린 빨강은 값 다름(mismatch)으로, 예외 · 한도 초과는 깨짐으로 가른다', () => {
+    const 결과 = 세기({
+      'gate3-final-1.json': 기록(
+        {
+          'mkt/MKT-FN-001.spec.ts': [{ status: 'unexpected', error: 'Error: 검증 실패: 총액이 12,000원이다' }],
+          'mkt/MKT-FN-002.spec.ts': [{ status: 'unexpected', error: 'Test timeout of 30000ms exceeded.' }],
+        },
+        아침,
+      ),
+    });
+    expect(결과.cases['MKT-FN-001']).toMatchObject({ fail: 1, mismatch: 1, last: 'mismatch' });
+    expect(결과.cases['MKT-FN-002']).toMatchObject({ fail: 1, mismatch: 0, last: 'broken' });
+  });
+
+  it('프로시저는 케이스 판정 첨부로 센다 — 막힘은 blocked 로', () => {
+    const 첨부 = [
+      { tcId: 'ARG-FN-001', status: 'PASS' },
+      { tcId: 'ARG-FN-002', status: 'FAIL', error: { message: 'locator 못 찾음' } },
+      { tcId: 'ARG-FN-003', status: 'FAIL', error: { message: BLOCKED }, blockedBy: 'ARG-FN-002' },
+      { tcId: 'ARG-FN-004', status: 'FAIL', error: { message: '검증 실패: 레벨이 다르다' } },
+    ];
+    const 결과 = 세기({ 'gate3-app-1.json': 기록({ 'arg/proc.spec.ts': [{ projectName: 'android', status: 'unexpected', 첨부 }] }, 아침) });
+    expect(Object.keys(결과.cases).sort()).toEqual(['ARG-FN-001', 'ARG-FN-002', 'ARG-FN-003', 'ARG-FN-004']);
+    expect(결과.cases['ARG-FN-001']).toMatchObject({ runs: 1, pass: 1, last: 'pass' });
+    expect(결과.cases['ARG-FN-002']).toMatchObject({ fail: 1, last: 'broken' });
+    expect(결과.cases['ARG-FN-003']).toMatchObject({ blocked: 1, fail: 0, last: 'blocked' });
+    expect(결과.cases['ARG-FN-004']).toMatchObject({ fail: 1, mismatch: 1, last: 'mismatch' });
+  });
+
+  it('last 는 가장 늦은 바퀴의 판정이다 — 앞 바퀴가 빨강이어도 고쳐 초록이면 pass, 같은 바퀴에서 기기가 갈리면 나쁜 쪽', () => {
+    const 앞 = 기록({ 'mkt/MKT-FN-001.spec.ts': [{ status: 'unexpected', error: 'x' }], 'mkt/MKT-FN-002.spec.ts': [{ status: 'expected' }] }, 아침);
+    const 뒤PC = 기록({ 'mkt/MKT-FN-001.spec.ts': [{ status: 'expected' }], 'mkt/MKT-FN-002.spec.ts': [{ status: 'expected' }] }, 낮);
+    const 뒤폰 = 기록({ 'mkt/MKT-FN-002.spec.ts': [{ projectName: 'mobile', status: 'unexpected', error: 'y' }] }, 낮);
+    const 결과 = 세기({ 'gate3-final-1.json': 앞, 'gate3-final-2.json': 뒤PC, 'gate3-final-2-mobile.json': 뒤폰 });
+    expect(결과.cases['MKT-FN-001']).toMatchObject({ runs: 2, pass: 1, fail: 1, last: 'pass' });
+    expect(결과.cases['MKT-FN-002']!.last).toBe('broken');
+  });
+
+  it('보류로 건너뛴 판은 skipped 로 센다', () => {
+    const 글 = JSON.stringify({
+      stats: { startTime: 아침 },
+      suites: [{ file: 'mkt/MKT-FN-009.spec.ts', specs: [{ tests: [{ projectName: 'desktop', status: 'skipped', annotations: [{ type: 'skip' }], results: [{ duration: 0 }] }] }] }],
+    });
+    expect(세기({ 'gate3-final-1.json': 글 }).cases['MKT-FN-009']).toMatchObject({ runs: 1, skipped: 1, pass: 0, last: 'skipped' });
+  });
+});
+
+describe('돌려보기읽기 — 결과 폴더', () => {
+  it('gate3-* 기록만 읽고 once- 기록 · 깨진 기록은 건너뛴다. 폴더가 없으면 빈 결과다', () => {
+    const 폴더 = mkdtempSync(join(tmpdir(), 'trials-'));
+    try {
+      const 한판 = 기록({ 'mkt/MKT-FN-001.spec.ts': [{ status: 'expected' }] }, 아침);
+      writeFileSync(join(폴더, 'gate3-final-1.json'), 한판);
+      writeFileSync(join(폴더, 'once-a-1.json'), 한판);
+      writeFileSync(join(폴더, 'gate3-part-a-1.json'), '{깨짐');
+      expect(돌려보기읽기(폴더)).toEqual({ rounds: 1, cases: { 'MKT-FN-001': { runs: 1, pass: 1, fail: 0, blocked: 0, skipped: 0, mismatch: 0, last: 'pass' } } });
+      expect(돌려보기읽기(join(폴더, '없음'))).toEqual({ rounds: 0, cases: {} });
+    } finally {
+      rmSync(폴더, { recursive: true, force: true });
+    }
+  });
+});
