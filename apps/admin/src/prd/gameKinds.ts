@@ -95,7 +95,8 @@ export function 배운것틀림(v: unknown, 종류: string, 갈래: '게임' | '
   if (l.seen !== undefined && !(Number.isInteger(l.seen) && (l.seen as number) >= 0 && (l.seen as number) <= 상한.횟수)) return 'seen';
   if (l.build !== undefined && !글인가(l.build, 상한.빌드)) return 'build';
   if (앱 && l.belief === 'CONFIRMED') {
-    if (l.seen === undefined || (l.seen as number) < 앱확인횟수) return 'seen';
+    // 화면 줄은 정적 줄이라 한 번 본 것이 확인이다 — 동작 줄만 조건을 바꾼 두 번이다(작성 §3.6 「지도 확인 기준」 1 · 2)
+    if (l.seen === undefined || (l.seen as number) < (종류 === 'SCREEN' ? 1 : 앱확인횟수)) return 'seen';
     if (l.build === undefined) return 'build';
     // 빈 값은 잰 것이 아니다 — {} · [] · '' 로 확인을 달면 장치 ④ 가 뚫린다
     if (l.data === undefined || l.data === null || l.data === '' || (typeof l.data === 'object' && Object.keys(l.data).length === 0)) return 'data';

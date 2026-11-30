@@ -152,6 +152,15 @@ describe('앱 배우기', () => {
     expect(거리들).toHaveLength(2);
   });
 
+  it('앞 작성이 남긴 맞대기 · 케이스 시작 표시를 지워 이번 배우기가 기획서를 본 세션으로 잡히지 않는다', async () => {
+    쓰기('app-compare.start', '');
+    쓰기('app-cases.start', '');
+    const { o } = 손([() => (crawl('app:.A/가'), 적기(줄('RULE', 'rule:가', 'app:.A/가'), ...꼭()))]);
+    await 앱학습하기(o);
+    expect(() => readFileSync(join(자료, 'app-compare.start'))).toThrow();
+    expect(() => readFileSync(join(자료, 'app-cases.start'))).toThrow();
+  });
+
   it('빌드를 모르면 앞 실행이 남긴 빌드 파일을 지운다', async () => {
     쓰기('app-learn-build.txt', '58');
     const { o, 거리들 } = 손([() => (crawl('app:.A/가'), 적기(줄('RULE', 'rule:가', 'app:.A/가'), ...꼭()))], { 빌드: async () => undefined });

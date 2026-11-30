@@ -42,6 +42,8 @@ describe('배운것틀림 — 앱 갈래', () => {
     expect(배운것틀림({ ...확인, data: 0 }, 'INPUT', '앱')).toBeNull();
     expect(배운것틀림({ ...확인, seen: 1, build: undefined, data: undefined }, 'INPUT')).toBeNull();
     expect(배운것틀림({ text: '한 번 봄', belief: 'SEEN', seen: 1 }, 'RULE', '앱')).toBeNull();
+    expect(배운것틀림({ ...확인, seen: 1 }, 'SCREEN', '앱')).toBeNull();
+    expect(배운것틀림({ ...확인, seen: 0 }, 'SCREEN', '앱')).toBe('seen');
   });
 });
 

@@ -4,6 +4,7 @@
 import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { 앱맞대기자리 } from './authoring-app-compare.js';
 import { type 앱배운줄, 끝내도되나, 꼭배울것빠짐, 배운것올리기, 사람줄, 앱배움자리, 적은줄들, 지금배운것, 쪽지열쇠 } from './authoring-app-learned.js';
 import type { 띄운결과 } from './authoring-explore.js';
 import { type 한번결과, type 학습결과, 못뜬것은끊김, 학습값 } from './authoring-learn.js';
@@ -77,6 +78,8 @@ export async function 앱학습하기(o: 앱학습손): Promise<학습결과> {
     return { 앞낸것 };
   };
   if (o.못함 !== null) return 건너뛴다(o.못함, true);
+  // 앞 작성이 이 폴더에 남긴 맞대기 시작 표시가 있으면 이번 배우기가 「기획서를 본 세션」으로 잡혀 확인을 못 준다. 맞대기 · 케이스 세션 직전에 에이전트가 다시 쓴다
+  for (const 표시 of [앱맞대기자리.시작, 앱맞대기자리.케이스시작]) rmSync(join(o.자료, 표시), { force: true });
   const 빌드 = await o.빌드();
   // 찾기 명령 `--check` 가 빌드가 바뀐 줄을 열린 물음으로 센다. 모르면 앞 실행이 남긴 빌드를 지운다 — 남기면 낡은 빌드로 모든 확인 줄이 열린 물음이 된다
   if (빌드 !== undefined) 새로쓰기(join(o.자료, 앱배움자리.빌드), 빌드);
