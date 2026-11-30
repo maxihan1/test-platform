@@ -1,7 +1,7 @@
 // 폰 돌려 보기가 디바이스 팜에서 덤 폰을 잡고 놓는다 — 목록 · 조건 잡기 · 놓기 (SPEC 도메인/작성 §3.6 「앱 화면」 「폰 여러 대로 나눠 돌린다」)
 // authoring-phone-split 에서 떼어 냈다 — 나누는 규칙(순수 함수)과 팜 부르기를 가른다
 
-import { rmSync, writeFileSync } from 'node:fs';
+import { rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { 패키지이름인가 } from '@platform/kit/protocol';
@@ -88,6 +88,37 @@ export async function 덤폰잡기(팜: 팜, 몇: number, 앱: string | undefine
 export async function 폰잡기늘리기(팜: 팜, 폰들: readonly string[]): Promise<string[]> {
   const 늘림 = await Promise.all(폰들.map((폰) => 팜부르기(팜, 'POST', `/api/devices/${encodeURIComponent(폰)}/hold/extend`).then(() => true, () => false)));
   return 폰들.filter((_, i) => 늘림[i]);
+}
+
+// 팜은 끝나기 10분 전부터만 늘려 준다 — 5분마다 부르면 그 창을 놓치지 않는다
+const 늘리기_ms = 5 * 60_000;
+
+/**
+ * 오래 도는 돌려 보기 동안 잡기를 바로 한 번, 그 뒤 5분마다 늘린다. 토큰은 부를 때마다 받는다(authoring-farm-token 이 1분마다 갈아 끼운다).
+ * 늘린 폰이 AI 가 잡은 폰이면 그 기록(`held`)의 시각도 고친다 — 에이전트 · 10판 확인이 그 시각으로 잡기가 살아 있는지 본다.
+ * 끄는 함수는 도는 중인 늘리기를 기다린다 — 끈 뒤에 AI 가 놓은 기록의 시각을 고치지 않게
+ */
+export function 잡기계속늘리기(팜: 팜, 토큰: () => string | undefined, 폰들: readonly string[], 주폰기록: { 폰: string; 기록: string } | null): () => Promise<void> {
+  let 도는중: Promise<void> | undefined;
+  const 한번 = () => {
+    도는중 ??= 폰잡기늘리기({ ...팜, 토큰: 토큰() }, 폰들)
+      .then((늘린) => {
+        if (주폰기록 === null || !늘린.includes(주폰기록.폰)) return;
+        const 지금 = new Date();
+        try {
+          utimesSync(주폰기록.기록, 지금, 지금);
+        } catch {
+          // AI 가 놓았다 — 다음 부름이 「잡은 폰 없음」으로 알린다
+        }
+      })
+      .finally(() => (도는중 = undefined));
+  };
+  한번();
+  const 타이머 = setInterval(한번, 늘리기_ms);
+  return async () => {
+    clearInterval(타이머);
+    await 도는중;
+  };
 }
 
 /** 덤 폰을 놓는다 — 실패해도 던지지 않는다(30분이면 팜이 스스로 푼다) */

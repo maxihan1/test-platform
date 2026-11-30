@@ -204,7 +204,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   if (모드 === '게임' || 모드 === '앱') {
     const 기록자리 = env.AUTHORING_GATE3_DIR;
     if (바로 || !기록자리 || 이름 === undefined) return 폰실행(모드, 이름, 트리, env);
-    return 뒤돌기(기록자리, 모드, [process.execPath, ...process.execArgv, process.argv[1] ?? '', 모드, 이름, '--바로'], `[${모드} 돌려 보기]`);
+    return 뒤돌기(기록자리, 모드, 이름, [process.execPath, ...process.execArgv, process.argv[1] ?? '', 모드, 이름, '--바로'], `[${모드} 돌려 보기]`, { env, cwd: 트리 });
   }
   if (모드 === '앱서버') return 앱서버확인(트리, env);
   const 결과폴더 = env.AUTHORING_GATE3_DIR;
