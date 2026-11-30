@@ -67,8 +67,10 @@ export function 진행묶음(items: RunItemSummary[], 지금: 진행): 진행구
   for (const [열쇠, 것] of 모음) {
     const 항목들 = [...것].sort((a, b) => (a.execId ?? 0) - (b.execId ?? 0) || (a.execSeq ?? 0) - (b.execSeq ?? 0));
     const b = { 열쇠, procId: 항목들[0]!.procId ?? null, procName: 항목들[0]!.procName ?? null, 항목들 };
-    if (항목들.some((i) => 도는id.has(i.historyId))) 구획.도는것.push(b);
-    else if (항목들.every((i) => i.finishedAt !== null)) 구획.끝난것.push(b);
+    const 끝난수 = 항목들.filter((i) => i.finishedAt !== null).length;
+    // 일부만 끝나고 지금 돌지 않는 프로시저(디바이스 하나만 끝났거나 러너 답이 잠깐 빈 순간)는 「대기」가 아니다 — 이미 시작했다
+    if (항목들.some((i) => 도는id.has(i.historyId)) || (끝난수 > 0 && 끝난수 < 항목들.length)) 구획.도는것.push(b);
+    else if (끝난수 === 항목들.length) 구획.끝난것.push(b);
     else 구획.대기것.push(b);
   }
   구획.끝난것.sort((a, b) => 마지막끝(b).localeCompare(마지막끝(a)));

@@ -197,6 +197,14 @@ describe('진행묶음 — 진행 창 왼쪽 목록을 프로시저로 묶는다
     expect(열쇠들(구획().대기것)).toEqual(['item:62', 'proc:ZZR-TP-004']);
   });
 
+  it('일부만 끝나고 지금 돌지 않는 프로시저는 대기가 아니라 진행 중이다', () => {
+    const 반쯤 = [안(81, 'ZZR-TP-006', 90, 1, 분(1)), { ...안(82, 'ZZR-TP-006', 91, 1, null), platform: 'mobile' as const }];
+    const 반쯤실행 = 실행(반쯤, { total: 2, pass: 1, fail: 0, na: 0, running: 1 });
+    const 구획 = 진행묶음(반쯤, 진행상황(반쯤실행, [절차(99, 1, '다른 실행의 것')]));
+    expect(열쇠들(구획.도는것)).toEqual(['proc:ZZR-TP-006']);
+    expect(구획.대기것).toEqual([]);
+  });
+
   it('반복 실행은 같은 프로시저의 실행 단위가 여럿이어도 한 줄이다', () => {
     const 두회 = [안(71, 'ZZR-TP-005', 80, 1, 분(4)), 안(72, 'ZZR-TP-005', 70, 1, 분(2))];
     const 두회실행 = 실행(두회, { total: 2, pass: 2, fail: 0, na: 0, running: 0 });
