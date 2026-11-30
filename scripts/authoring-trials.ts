@@ -35,15 +35,15 @@ const 값다름꼴 = /^(Error: )?검증 실패:/;
 /** 나쁜 쪽일수록 크다 — 같은 바퀴에서 기기 · 폰마다 갈리면 나쁜 쪽을 그 바퀴의 판정으로 둔다 */
 const 순위: Record<끝판정, number> = { pass: 0, skipped: 1, mismatch: 2, blocked: 3, broken: 4 };
 
-/** `gate3-game-3~폰~2.json` · `gate3-final-2-mobile.json` 은 같은 부름이다 — 기기 · 폰 꼬리를 떼면 바퀴 하나가 된다 */
-const 바퀴이름 = (기록: string) => 기록.replace(/\.json$/, '').replace(/~.*$/, '').replace(/-mobile$/, '');
+/** `gate3-game-3~폰~2.json` · `gate3-game-3_1~폰~1.json` · `gate3-final-2-mobile.json` 은 같은 부름이다 — 기기 · 폰 꼬리와 따로 띄운 차례(`_1`)를 떼면 바퀴 하나가 된다 */
+const 바퀴이름 = (기록: string) => 기록.replace(/\.json$/, '').replace(/~.*$/, '').replace(/_\d+$/, '').replace(/-mobile$/, '');
 
 const 케이스이름 = (파일: string) => basename(파일).replace(/\.spec\.ts$|\.ts$/, '');
 
-/** 판 하나가 케이스마다 남기는 판정들. 프로시저는 케이스 판정 첨부, 옛 꼴 파일은 회차 상태로 센다 */
+/** 판 하나가 케이스마다 남기는 판정들. 프로시저는 케이스 판정 첨부, 옛 꼴 파일은 회차 상태로 센다. 가운데부터 돌 때 건너뛴 케이스는 돈 것이 아니라 안 센다 */
 function 판정들(파일: string, 판: 돌린판): [tcId: string, 판정: 끝판정][] {
   if (판.케이스들 !== undefined) {
-    return 판.케이스들.map((c) => [c.tcId, c.상태 === '초록' ? 'pass' : c.상태 === '막힘' ? 'blocked' : c.오류 !== null && 값다름꼴.test(c.오류) ? 'mismatch' : 'broken']);
+    return 판.케이스들.filter((c) => c.상태 !== '건너뜀').map((c) => [c.tcId, c.상태 === '초록' ? 'pass' : c.상태 === '막힘' ? 'blocked' : c.오류 !== null && 값다름꼴.test(c.오류) ? 'mismatch' : 'broken']);
   }
   const id = 케이스이름(파일);
   return 판.상태들.map((s) => [id, s === 'skipped' ? 'skipped' : s === 'unexpected' ? (판.오류 !== null && 값다름꼴.test(판.오류) ? 'mismatch' : 'broken') : 'pass']);

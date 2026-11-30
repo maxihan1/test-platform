@@ -65,8 +65,11 @@ export function 혼자도나(글: string): boolean {
   });
 }
 
-/** 기록 이름 — 어느 폰 · 몇 번 계정으로 돌았는지 이름에 싣는다. 나란히 도는 묶음이 같은 번호를 나눠 쓴다 */
-export const 묶음기록이름 = (머리: string, 번호: number, 폰: string, 계정: number): string => `${머리}-${번호}~${폰}~${계정}`;
+/**
+ * 기록 이름 — 어느 폰 · 몇 번 계정으로 돌았는지 이름에 싣는다. 나란히 도는 묶음이 같은 번호를 나눠 쓴다.
+ * 조는 한 묶음 안에서 Playwright 를 따로 띄운 차례다(가운데부터 도는 프로시저는 파일마다 따로 — kit 의 시작 케이스가 부름 하나에 하나다). 0 이면 안 붙인다
+ */
+export const 묶음기록이름 = (머리: string, 번호: number, 폰: string, 계정: number, 조 = 0): string => `${머리}-${번호}${조 > 0 ? `_${조}` : ''}~${폰}~${계정}`;
 
 /** 기록 이름에서 폰 · 계정. 이 꼴 전의 기록(`gate3-app-3.json`)은 폰을 모르고 원래 계정이다 */
 export function 기록자리(기록: string): { 폰: string | null; 계정: number } {
@@ -74,9 +77,9 @@ export function 기록자리(기록: string): { 폰: string | null; 계정: numb
   return 맞음 === null ? { 폰: null, 계정: 1 } : { 폰: 맞음[1]!, 계정: Number(맞음[2]) };
 }
 
-/** 같은 머리 기록 가운데 다음 번호 — 옛 꼴 · 새 꼴 · 끊겨 버린 기록을 다 센다 */
+/** 같은 머리 기록 가운데 다음 번호 — 옛 꼴 · 새 꼴 · 따로 띄운 차례(`_1`) · 끊겨 버린 기록을 다 센다 */
 export function 다음기록번호(이름들: readonly string[], 머리: string): number {
-  const 꼴 = new RegExp(`^${머리}-(\\d+)(?:~[^/]*)?\\.json`);
+  const 꼴 = new RegExp(`^${머리}-(\\d+)(?:_\\d+)?(?:~[^/]*)?\\.json`);
   return Math.max(0, ...이름들.map((n) => Number(꼴.exec(n)?.[1] ?? 0))) + 1;
 }
 

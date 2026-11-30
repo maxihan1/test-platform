@@ -51,7 +51,8 @@ export function 다시돌림세기(결과폴더: string, tcIds: readonly string[
       const 케이스판 = (p: 돌린판) => p.케이스들?.find((k) => k.tcId === tcId);
       const 옛꼴 = 파일.split('/').pop() === `${tcId}.spec.ts`;
       if (!옛꼴 && !판목록.some((p) => 케이스판(p) !== undefined)) continue;
-      const 돈판 = 옛꼴 ? 판목록 : 판목록.filter((p) => (케이스판(p)?.상태 ?? '막힘') !== '막힘');
+      // 막힘 · 가운데부터 돌 때 건너뜀은 그 케이스가 안 돈 판이다
+      const 돈판 = 옛꼴 ? 판목록 : 판목록.filter((p) => !['막힘', '건너뜀'].includes(케이스판(p)?.상태 ?? '막힘'));
       const 끝판 = 돈판.filter((p) => p.끝);
       const 이후 = 고친때(결과폴더, 트리, 파일);
       const 횟수 = 끝판.length > 0 ? 끝판.reduce((a, b) => (b.시작 > a.시작 ? b : a)).상태들.length : 돈판.filter((p) => p.시작 >= 이후).reduce((n, p) => n + p.상태들.length, 0);
