@@ -2,6 +2,7 @@ import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
 import { 미리보기닫기, 웨이브시작까지, 원거리악마곁체력, 원거리악마길끝, 자리에서심기, 카운트다운중 } from './helpers/case-plant.helper.js';
+import { 다시판에들어가기 } from './helpers/case-stage.helper.js';
 import { 판에들어가기 } from './helpers/flow.helper.js';
 import { 걸어가기, type 식물 } from './helpers/stage.helper.js';
 import { 스테이지화면 } from './pages/stage.page.js';
@@ -81,6 +82,10 @@ test(procedure, async ({ game }) => {
   });
 
   await test.case(식물안쏨, async ({ params }) => {
+    await test.step('여섯째 맵 「고요한 유적지」를 다시 연다', async () => {
+      await 다시판에들어가기(game, { 맵: '고요한 유적지' });
+      await verify('여섯째 맵 「고요한 유적지」에 들어가 카운트다운 중이다', await 카운트다운중(game), true, { blocker: true });
+    });
     await test.step('여섯째 맵 길 옆에 식물을 심는다', async () => {
       await 걸어가기(game, 42, 30, 8, 0.6);
       const 심음 = await 자리에서심기(game, [46.9, 30.9], 'Sniper');
@@ -89,6 +94,7 @@ test(procedure, async ({ game }) => {
     });
     await test.step('원거리 악마가 식물 옆을 지나갈 때까지 기다린다', async () => {
       if (보관.식물 === null) throw new Error('길 옆에 심은 식물이 없습니다');
+      if (!(await 웨이브시작까지(game, 60))) throw new Error('여섯째 맵 1웨이브가 60초 안에 시작되지 않았습니다');
       const 결과 = await 원거리악마곁체력(game, 보관.식물, 5, 60);
       await verify('원거리 악마가 3초 넘게 식물 옆을 지나간다', 결과.곁초 >= 3, true, { blocker: true });
       await verify('옆을 지나가는 원거리 악마가 식물을 쏘지 않는다', 결과.초당줄음 >= params.허용, false);
