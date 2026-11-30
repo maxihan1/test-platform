@@ -2,7 +2,7 @@
 import { type Browser, chromium } from '@playwright/test';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { 긴글길이, 넣어보기줄, 넣을글, 빼는폼, 새기억, 안내거르기, 저장줄, 채울값, 탐침하기 } from './authoring-crawl-probe.js';
+import { 긴글길이, 검색칸인가, 넣어보기줄, 넣을글, 빼는폼, 새기억, 안내거르기, 저장줄, 채울값, 탐침하기 } from './authoring-crawl-probe.js';
 import { 새쪽 } from './authoring-crawl-session.js';
 
 const 칸 = { 종류: 'text', 이름: 'title', 라벨: '제목', 안내: '', 최대글자: null, 최소글자: null };
@@ -23,7 +23,7 @@ describe('넣을글 · 채울값', () => {
 });
 
 describe('빼는폼', () => {
-  const 폼 = { 제출이름: '등록', 액션: '/posts', 주소: 'https://m.test/write', 제목: '글쓰기', 비밀번호칸: 0 };
+  const 폼 = { 제출이름: '등록', 액션: '/posts', 주소: 'https://m.test/write', 제목: '글쓰기', 비밀번호칸: 0, 이메일칸: 0 };
 
   it('탈퇴 · 로그인 · 비밀번호 바꾸기는 뺀다', () => {
     expect(빼는폼(폼)).toBeNull();
@@ -34,8 +34,16 @@ describe('빼는폼', () => {
     expect(빼는폼({ ...폼, 제출이름: '변경하기', 제목: '비밀번호 변경', 비밀번호칸: 3 })).toBe('비밀번호');
   });
 
-  it('가입 폼은 비밀번호 칸이 있어도 한다', () => {
-    expect(빼는폼({ ...폼, 제출이름: '가입하기', 제목: '회원가입', 비밀번호칸: 2 })).toBeNull();
+  it('가입 폼은 비밀번호 · 이메일 칸이 있어도 한다', () => {
+    expect(빼는폼({ ...폼, 제출이름: '가입하기', 제목: '회원가입', 비밀번호칸: 2, 이메일칸: 1 })).toBeNull();
+  });
+
+  it('로그아웃 단추 폼과 계정 이메일을 바꾸는 폼은 뺀다', () => {
+    expect(빼는폼({ ...폼, 제출이름: '로그아웃', 액션: '/session' })).toBe('로그아웃');
+    expect(빼는폼({ ...폼, 제출이름: 'Sign out', 액션: '/session' })).toBe('로그아웃');
+    expect(빼는폼({ ...폼, 제출이름: '저장', 제목: '회원정보 수정', 주소: 'https://m.test/member/modify', 이메일칸: 1 })).toBe('계정 정보');
+    expect(빼는폼({ ...폼, 제출이름: '저장', 주소: 'https://m.test/settings/profile', 이메일칸: 1 })).toBe('계정 정보');
+    expect(빼는폼({ ...폼, 제출이름: '문의 보내기', 제목: '고객 문의', 주소: 'https://m.test/contact', 이메일칸: 1 })).toBeNull();
   });
 });
 
@@ -43,6 +51,14 @@ describe('줄 만들기', () => {
   it('넣어 보기 줄은 한도 · 넣은 길이 · 남은 길이를 적는다', () => {
     expect(넣어보기줄({ ...칸, 최대글자: 20 }, 21, 20, 20)).toBe('# 넣어 보기: 「제목」 text · 한도 20 → 21자 넣음 · fill 남은 길이 20 · 한 글자씩 남은 길이 20');
     expect(넣어보기줄(칸, 500, 5, 500)).toContain('한도 안 보임 → 500자 넣음 · fill 남은 길이 5 · 한 글자씩 남은 길이 500');
+  });
+
+  it('검색칸은 한 글자씩을 안 재고 줄에 그렇게 적는다', () => {
+    expect(검색칸인가({ ...칸, 종류: 'search' })).toBe(true);
+    expect(검색칸인가({ ...칸, 이름: 'q', 라벨: '' })).toBe(true);
+    expect(검색칸인가({ ...칸, 라벨: '검색어' })).toBe(true);
+    expect(검색칸인가(칸)).toBe(false);
+    expect(넣어보기줄({ ...칸, 종류: 'search' }, 500, 500, null)).toContain('fill 남은 길이 500 · 한 글자씩은 안 잼(검색칸)');
   });
 
   it('안내는 제출 전에 있던 것을 빼고 같은 글은 한 번 · 세 개까지', () => {
@@ -106,6 +122,23 @@ document.getElementById('글').addEventListener('submit', (e) => {
       // 같은 칸 · 같은 폼은 다시 하지 않는다
       await 쪽.goto('https://m.test/write');
       expect(await 탐침하기(쪽, { 주소: 'https://m.test/write', 제목: '글쓰기', 탈퇴흐름: false }, 설정)).toEqual([]);
+    } finally {
+      await 맥락.close();
+    }
+  });
+
+  it('가입하자마자 로그인시키는 폼을 제출해도 제출 전 쿠키로 되돌아온다', async () => {
+    const { 맥락, 쪽 } = await 새쪽(브라우저, undefined);
+    try {
+      await 맥락.addCookies([{ name: '방문', value: '1', url: 'https://m.test' }]);
+      await 맥락.route('https://m.test/**', async (r) => {
+        if (r.request().method() === 'POST') await r.fulfill({ status: 302, headers: { location: '/home', 'set-cookie': 'session=새계정; Path=/' } });
+        else await r.fulfill({ contentType: 'text/html; charset=utf-8', body: '<form action="/signup" method="post"><label>아이디 <input name="id"></label><button type="submit">가입하기</button></form>' });
+      });
+      await 쪽.goto('https://m.test/signup');
+      const 줄 = await 탐침하기(쪽, { 주소: 'https://m.test/signup', 제목: '회원가입', 탈퇴흐름: false }, { 출처: 'https://m.test', 허용: () => true, 기억: 새기억() });
+      expect(줄.some((x) => x.startsWith('# 저장 해 보기: 「가입하기」'))).toBe(true);
+      expect((await 맥락.cookies()).map((c) => `${c.name}=${c.value}`)).toEqual(['방문=1']);
     } finally {
       await 맥락.close();
     }

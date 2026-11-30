@@ -3,7 +3,7 @@
 import type { Page, Response } from '@playwright/test';
 
 import { 열기, type 입력칸 } from './authoring-crawl-page.js';
-import { 탈퇴말인가, 탈퇴주소인가 } from './authoring-crawl-press.js';
+import { 로그아웃인가, 탈퇴말인가, 탈퇴주소인가 } from './authoring-crawl-press.js';
 import { 풀기, 틀키 } from './authoring-crawl-rules.js';
 import { 뜬창 } from './authoring-crawl-session.js';
 
@@ -21,7 +21,7 @@ export interface 칸 extends Pick<입력칸, '종류' | '이름' | '라벨' | '�
   /** 속한 폼 번호. 폼 밖이면 -1 */
   폼: number;
 }
-export interface 폼 { 번호: number; 제출이름: string; 액션: string; 비밀번호칸: number }
+export interface 폼 { 번호: number; 제출이름: string; 액션: string; 비밀번호칸: number; 이메일칸: number }
 /** 같은 칸 · 같은 폼을 화면마다 되풀이하지 않게 — 머리 검색창이 화면마다 같다. 상태(로그아웃 · 로그인)마다 하나 */
 export interface 기억 { 칸: Set<string>; 폼: Set<string> }
 export const 새기억 = (): 기억 => ({ 칸: new Set(), 폼: new Set() });
@@ -31,10 +31,13 @@ const 칸이름 = (x: Pick<칸, '라벨' | '이름' | '안내'>): string => (x.�
 /** 넣어 볼 글 — 한도가 읽히면 한도 + 1 글자, 아니면 긴 글 */
 export const 넣을글 = (최대글자: number | null): string => 'a'.repeat(최대글자 !== null && 최대글자 <= 한도상한 ? 최대글자 + 1 : 긴글길이);
 
-export function 넣어보기줄(x: Pick<칸, '종류' | '이름' | '라벨' | '안내' | '최대글자'>, 넣은수: number, fill남음: number, 한글자씩남음: number): string {
+export function 넣어보기줄(x: Pick<칸, '종류' | '이름' | '라벨' | '안내' | '최대글자'>, 넣은수: number, fill남음: number, 한글자씩남음: number | null): string {
   const 한도 = x.최대글자 === null ? '한도 안 보임' : `한도 ${x.최대글자}`;
-  return `# 넣어 보기: 「${칸이름(x)}」 ${x.종류} · ${한도} → ${넣은수}자 넣음 · fill 남은 길이 ${fill남음} · 한 글자씩 남은 길이 ${한글자씩남음}`;
+  return `# 넣어 보기: 「${칸이름(x)}」 ${x.종류} · ${한도} → ${넣은수}자 넣음 · fill 남은 길이 ${fill남음} · ${한글자씩남음 === null ? '한 글자씩은 안 잼(검색칸)' : `한 글자씩 남은 길이 ${한글자씩남음}`}`;
 }
+
+// 검색 · 자동완성 칸은 글자마다 추천 요청이 나가 한 글자씩 500자를 치면 대상 서버에 수백 번 요청이 간다 — fill 한 번만 잰다
+export const 검색칸인가 = (x: Pick<칸, '종류' | '이름' | '라벨' | '안내'>): boolean => x.종류 === 'search' || /검색|search|query|keyword|^q$/i.test(`${x.이름} ${x.라벨} ${x.안내}`.trim());
 
 /** 한도 안에서 통과할 만한 값 — 칸 종류와 이름표로 고른다. 최소 · 최대 글자는 맞춘다 */
 export function 채울값(x: Pick<칸, '종류' | '이름' | '라벨' | '안내' | '최대글자' | '최소글자'>): string {
@@ -52,10 +55,14 @@ export function 채울값(x: Pick<칸, '종류' | '이름' | '라벨' | '안내'
 
 const 가입말 = /가입|sign\s?-?up|regist|join|create\s*account/i;
 const 로그인말 = /로그인|log\s?-?in|sign\s?-?in/i;
+// 로그인 계정의 이메일 · 프로필을 바꾸는 폼 — 테스트 계정의 로그인 이메일이 바뀌면 뒤 로그인 · 실행이 다 깨진다
+const 계정말 = /회원\s?정보|내\s?정보|프로필|계정|profile|account|settings?|설정|이메일\s?변경/i;
 
 /** 저장 해 보지 않을 폼인가 — 탈퇴 · 로그인 · 비밀번호 바꾸기(계정이 바뀌면 뒤 훑기가 깨진다). 이유를 돌려주고 해도 되면 null */
-export function 빼는폼(x: { 제출이름: string; 액션: string; 주소: string; 제목: string; 비밀번호칸: number }): string | null {
+export function 빼는폼(x: { 제출이름: string; 액션: string; 주소: string; 제목: string; 비밀번호칸: number; 이메일칸: number }): string | null {
   if (탈퇴말인가(x.제출이름) || 탈퇴말인가(x.제목) || 탈퇴주소인가(x.액션) || 탈퇴주소인가(x.주소)) return '탈퇴';
+  // 로그아웃 단추가 제출인 폼(머리의 로그아웃 폼)을 누르면 로그인 판 가운데 세션이 끊긴다
+  if (로그아웃인가(x.제출이름, x.액션 || null, x.주소)) return '로그아웃';
   let 액션경로 = '';
   try {
     액션경로 = 풀기(new URL(x.액션, x.주소).pathname);
@@ -65,6 +72,7 @@ export function 빼는폼(x: { 제출이름: string; 액션: string; 주소: str
   if (로그인말.test(x.제출이름) || 로그인말.test(액션경로)) return '로그인';
   // 가입 폼도 비밀번호 칸이 있다 — 가입은 새 계정을 만들 뿐 지금 계정을 안 건드려 한다
   if (x.비밀번호칸 > 0 && !가입말.test(`${x.제출이름} ${액션경로} ${x.제목}`)) return '비밀번호';
+  if (x.이메일칸 > 0 && !가입말.test(`${x.제출이름} ${액션경로} ${x.제목}`) && 계정말.test(`${x.제출이름} ${액션경로} ${x.제목} ${풀기(new URL(x.주소).pathname)}`)) return '계정 정보';
   return null;
 }
 
@@ -128,6 +136,7 @@ async function 읽기(쪽: Page): Promise<{ 칸들: 칸[]; 폼들: 폼[] }> {
           제출이름: [제출.innerText, 제출.getAttribute('aria-label'), 제출.value, 제출.getAttribute('title')].find((x) => typeof x === 'string' && x.trim() !== '')?.trim().slice(0, 60) ?? '',
           액션: f.getAttribute('action') ?? '',
           비밀번호칸: [...f.querySelectorAll<HTMLInputElement>('input[type="password"]')].filter((x) => x.getClientRects().length > 0).length,
+          이메일칸: [...f.querySelectorAll<HTMLInputElement>('input[type="email"], input[name*="mail" i], input[id*="mail" i]')].filter((x) => x.getClientRects().length > 0).length,
         },
       ];
     });
@@ -167,9 +176,12 @@ async function 넣어보기(쪽: Page, 칸들: 칸[], 기억: 기억): Promise<s
       await 칸.fill(글, { timeout: 3_000 });
       const fill남음 = (await 칸.inputValue()).length;
       await 칸.fill('');
-      await 칸.pressSequentially(글, { delay: 0, timeout: 10_000 });
-      const 한글자씩남음 = (await 칸.inputValue()).length;
-      await 칸.fill('');
+      let 한글자씩남음: number | null = null;
+      if (!검색칸인가(x)) {
+        await 칸.pressSequentially(글, { delay: 0, timeout: 10_000 });
+        한글자씩남음 = (await 칸.inputValue()).length;
+        await 칸.fill('');
+      }
       줄들.push(넣어보기줄(x, 글.length, fill남음, 한글자씩남음));
     } catch (e) {
       줄들.push(`# 넣어 보기: 「${칸이름(x)}」 ${x.종류} · 못 넣음 — ${(e instanceof Error ? e.message : String(e)).split('\n')[0]!.slice(0, 80)}`);
@@ -213,6 +225,9 @@ async function 제출하기(쪽: Page, 폼: 폼, 칸들: 칸[], 이전주소: st
       if (응답.at(-1) !== 말 && 응답.length < 4) 응답.push(말);
     }
   };
+  // 가입 뒤 바로 로그인시키는 사이트 · 세션을 바꾸는 폼이 있다 — 제출 전 쿠키로 되돌려 로그아웃 판이 로그인 상태로 이어지지 않게 한다
+  const 맥락 = 쪽.context();
+  const 쿠키 = await 맥락.cookies().catch(() => null);
   쪽.on('response', 듣기);
   try {
     // 새 창으로 열지 않게 target 을 뗀다
@@ -226,6 +241,11 @@ async function 제출하기(쪽: Page, 폼: 폼, 칸들: 칸[], 이전주소: st
     쪽.off('response', 듣기);
   }
   const 후 = await 안내읽기(쪽, 폼.번호);
+  if (쿠키 !== null) {
+    // ponytail: 쿠키만 되돌린다. localStorage 토큰으로 로그인을 잡는 사이트는 못 되돌린다 — 그런 사이트가 나오면 storageState 를 통째로 되돌린다
+    await 맥락.clearCookies().catch(() => undefined);
+    await 맥락.addCookies(쿠키).catch(() => undefined);
+  }
   const 창들 = 뜬창.get(쪽)?.splice(0) ?? [];
   const 뒤 = 쪽.url();
   return 저장줄({
