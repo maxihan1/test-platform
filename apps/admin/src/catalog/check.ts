@@ -8,6 +8,7 @@ import { basename, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
 import { checkProcedure, checkSource, checkSpec, formatViolation, RULES, type SourceResult, type Violation } from './rules.js';
+import { 케이스빌린쉬기 } from './fixedWait.js';
 import { checkNonCase, nonCaseFiles } from './pageObject.js';
 import { checkRegistration, k8, type ListReport } from './registration.js';
 import { caseFiles, duplicatesWith, scan, testsRoot } from './scanner.js';
@@ -65,7 +66,7 @@ async function main(): Promise<void> {
   for (const file of files) {
     const text = await readFile(file, 'utf8');
     const result = checkSource(rel(file), text);
-    violations.push(...result.violations);
+    violations.push(...result.violations, ...케이스빌린쉬기(rel(file), file, text));
     읽은.set(rel(file), result);
   }
 

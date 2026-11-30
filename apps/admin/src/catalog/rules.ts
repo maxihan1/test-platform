@@ -8,7 +8,8 @@ import { PC_PLATFORMS } from '@platform/kit/types';
 
 import { k17, K17_WHY } from './cssLocator.js';
 import { K18_WHY } from './loginHelper.js';
-import { k7, K7_WHY, k15, K15_WHY, k16, K16_WHY } from './pageObject.js';
+import { k15, K15_WHY } from './fixedWait.js';
+import { k7, K7_WHY, k16, K16_WHY } from './pageObject.js';
 import { 프로시저읽기 } from './procedure.js';
 import { K8_WHY } from './registration.js';
 import { caseSteps, isTestCase, isTestCleanup, isTestStep, isVerify as 판정호출 } from './steps.js';
