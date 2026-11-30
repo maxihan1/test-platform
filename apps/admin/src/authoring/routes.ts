@@ -24,6 +24,7 @@ import { 번호, 물려받을값 } from './params.js';
 import { 상세읽기, 중단통로 } from './stop.js';
 import { 밖화면뿌리읽기 } from './uncovered.js';
 import { 열린작성 } from './openRoots.js';
+import { 펀QA인가 } from './funQa.js';
 import { 게임인가, 시작할수있나 } from './funQaStore.js';
 import { 도는실행있나, 뿌리, 뿌리잠그고, 실행들, 최신실행, 한쪽 } from './history.js';
 import { 서비스프로젝트 } from '../projectNote/events.js';
@@ -315,7 +316,7 @@ export default async function authoringRoutes(app: FastifyInstance): Promise<voi
         uncoveredOf: await 밖화면뿌리읽기(뿌리번호),
         // 상세 머리 제목 — 목록 줄과 같은 summary 다 (§7 「목록 줄 summary」)
         summary: (await 목록요약들(서비스, [뿌리번호])).get(뿌리번호)!,
-        expected: 다섯단계인가(행) ? await 작성예상(서비스) : null,
+        expected: 다섯단계인가(행) ? await 작성예상(서비스, 펀QA인가(행.params)) : null,
       };
     },
   );

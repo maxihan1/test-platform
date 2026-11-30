@@ -20,6 +20,7 @@ describe('Scout 답의 링크 꼴 넷 (도메인/챗봇 §3.14 「링크 꼴」)
     expect(링크주소('case/MKW-FN-001', null)).toBe('#/cases/fn?q=MKW-FN-001&case=MKW-FN-001&service=MKW');
     expect(링크주소('screen/cases', null)).toBe('#/cases');
     expect(링크주소('screen/perf', null)).toBe('#/perf/scenarios');
+    expect(링크주소('screen/funqa', null)).toBe('#/funqa');
   });
 
   it('이슈는 그 프로젝트가 이은 Issue Bunker 주소로 가고, 잇지 않았으면 링크가 아니다', () => {
@@ -69,6 +70,7 @@ describe('Scout 진행 줄 (§8.18 「진행 줄」)', () => {
   it('도구 이름으로 글을 짓고 도는 줄은 「하는 중」 이 붙는다. 모르는 도구는 데이터 확인', () => {
     expect(단계글({ tool: 'run_result', ref: '12', done: true }, 한국어)).toBe('실행 #12 결과 확인');
     expect(단계글({ tool: 'perf_result', ref: '87', done: false }, 한국어)).toBe('성능 실행 #87 결과 확인하는 중');
+    expect(단계글({ tool: 'funqa_result', done: true }, 한국어)).toBe('fun QA 결과 확인');
     expect(단계글({ tool: 'bts_search', done: true }, 한국어)).toBe('이슈 검색');
     expect(단계글({ tool: 'map_search', done: true }, 한국어)).toBe('케이스 검색');
     expect(단계글({ tool: 'mystery', done: false }, 한국어)).toBe('데이터 확인하는 중');

@@ -88,6 +88,7 @@ export function 끝난작성(requestId: number, 덮을것: Partial<Extract<Notic
     prUrl: null,
     error: null,
     prdNeedsCheck: 0,
+    funQa: null,
     ...덮을것,
   };
 }

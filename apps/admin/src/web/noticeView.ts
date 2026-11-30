@@ -33,6 +33,8 @@ function 번호(n: 알림재료): number {
 // E2E 실행도 같은 주소다 — 실행 결과 화면이 시나리오 실행이면 E2E 결과로 갈라 그린다.
 // 호환성은 결과 화면이 따로다 — 실행 결과 통로가 404 COMPAT_RUN 을 낸다 (도메인/호환성 §7 · §8.17 ④)
 function 열기주소(n: 알림재료): string {
+  // 끝난 fun QA 는 리포트를 보러 간다. 실패 · 중단은 오류를 보러 작성 상세로 간다 (공통/5-화면공통 §8 「알림」)
+  if (n.kind === 'authoring' && n.status === 'DONE' && n.title === 'fun QA') return `#/funqa?service=${encodeURIComponent(n.prefix)}`;
   if (n.kind === 'authoring') return `#/authoring/${String(n.requestId)}`;
   if (n.kind === 'compat' || (n.kind === 'run' && n.testKind === 'COMPAT')) return `#/compat/runs/${String(n.runId)}?service=${encodeURIComponent(n.prefix)}`;
   return `#/runs/${String(n.runId)}`;
@@ -148,6 +150,18 @@ export function 끝난줄만들기(n: NoticeRecent, 언어: 언어): 끝난줄 {
 
   const 값 = { 번호: n.requestId };
   const 작성 = { ...바탕, 종류: 'authoring' as const, 열기라벨: t('작성 결과', 언어) };
+  if (n.status === 'DONE' && n.title === 'fun QA') {
+    // fun QA 는 케이스 · PRD 를 안 만든다 — 클리어 · 플레이만 싣고 결정 필요 고리는 달지 않는다
+    const 셈 = n.funQa;
+    return {
+      ...작성,
+      모양: 'pass',
+      머리: t('#{번호} fun QA 완료', 언어, 값),
+      집계: 셈 === null ? [] : [t('클리어 {클리어}/{전체}', 언어, { 클리어: 셈.cleared, 전체: 셈.stages }), t('플레이 {수}회', 언어, { 수: 셈.plays })],
+      확인필요: 0,
+      열기라벨: t('결과 보기', 언어),
+    };
+  }
   if (n.status === 'DONE') {
     return {
       ...작성,

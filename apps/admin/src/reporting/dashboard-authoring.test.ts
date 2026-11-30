@@ -97,6 +97,9 @@ describe.skipIf(연결 === undefined)('Grafana 작성 현황', () => {
     const 재실행실패 = await 요청('RERUN', 'FAILED', false, '1 day', '1 day - 5 minutes', '1 day - 30 minutes', 첫);
     const 시간초과 = await 요청('AUTHOR', 'STOPPED', false, '1 day', '1 day - 5 minutes', '1 day - 65 minutes', null, 'TIMEOUT');
     const 멈춤 = await 요청('AUTHOR', 'STOPPED', false, '1 day', '1 day - 5 minutes', '1 day - 15 minutes', null, 'USER');
+    const 펀 = await 요청('AUTHOR', 'DONE', false, '1 day', '1 day - 5 minutes', '1 day - 365 minutes');
+    const 다시펀 = await 요청('RERUN', 'DONE', false, '1 day', '1 day - 5 minutes', '1 day - 125 minutes', 펀);
+    await pool.query(`UPDATE authoring_request SET params = '{"funQa":true}' WHERE id = ANY($1)`, [[펀, 다시펀]]);
 
     const 사용량 = [
       [첫, 100, 50, 1000, 200, false, 1.0],
@@ -108,6 +111,8 @@ describe.skipIf(연결 === undefined)('Grafana 작성 현황', () => {
       [재실행실패, 7, 3, 0, 0, false, 0.05],
       [시간초과, 60, 20, 0, 0, true, null],
       [멈춤, 4, 1, 0, 0, false, 0.01],
+      [펀, 400, 100, 0, 0, false, 1],
+      [다시펀, 600, 200, 0, 0, false, 1],
     ] as const;
     for (const [id, 입력, 출력, 캐시읽기, 캐시쓰기, 끊김, 비용] of 사용량) {
       await pool.query(
@@ -196,6 +201,20 @@ describe.skipIf(연결 === undefined)('Grafana 작성 현황', () => {
     });
   });
 
+  describe('fun QA', () => {
+    it('fun QA 와 그 다시 실행은 보통 · 다시 실행 줄에 섞지 않고 소요 시간 · 토큰 모두 fun QA 한 줄이다', async () => {
+      const 시간 = (await 읽기전용.query<Record<string, string | number>>(패널SQL('작성 소요 시간'))).rows.find(
+        (r) => r['애플리케이션'] === 'XDH 작성 현황' && r['방식'] === 'fun QA',
+      );
+      expect(Number(시간!['완료'])).toBe(2);
+      expect(Number(시간!['작업 중간값 (분)'])).toBe(240);
+      const 토큰 = (await 읽기전용.query<Record<string, string | number | null>>(패널SQL('작성 토큰'))).rows.find(
+        (r) => r['애플리케이션'] === 'XDH 작성 현황' && r['방식'] === 'fun QA' && r['결과'] === '완료',
+      );
+      expect([Number(토큰!['실행 수']), Number(토큰!['입력 합계']), Number(토큰!['출력 합계'])]).toEqual([2, 1000, 300]);
+    });
+  });
+
   describe('작성 토큰', () => {
     const 줄 = async (방식: string, 결과: string) =>
       (await 읽기전용.query<Record<string, string | number | null>>(패널SQL('작성 토큰'))).rows.find(
@@ -238,8 +257,8 @@ describe.skipIf(연결 === undefined)('Grafana 작성 현황', () => {
         (r) => r['애플리케이션'] === 'XDH 작성 현황',
       );
       const 합 = (칸: string) => 전부.reduce((n, r) => n + Number(r[칸]), 0);
-      expect(합('입력 합계')).toBe(100 + 300 + 40 + 10 + 1000 + 7 + 60 + 4);
-      expect(합('출력 합계')).toBe(50 + 100 + 10 + 5 + 1000 + 3 + 20 + 1);
+      expect(합('입력 합계')).toBe(100 + 300 + 40 + 10 + 1000 + 7 + 60 + 4 + 400 + 600);
+      expect(합('출력 합계')).toBe(50 + 100 + 10 + 5 + 1000 + 3 + 20 + 1 + 100 + 200);
       expect(합('캐시 읽기 합계')).toBe(1000 + 3000 + 400);
       expect(합('캐시 쓰기 합계')).toBe(200);
     });

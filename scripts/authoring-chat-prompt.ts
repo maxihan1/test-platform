@@ -30,6 +30,7 @@ export const 화면키 = [
   ['scenarios', 'E2E 시나리오'],
   ['runs', '실행 기록'],
   ['perf', '성능 테스트'],
+  ['funqa', 'fun QA'],
 ] as const;
 
 /**

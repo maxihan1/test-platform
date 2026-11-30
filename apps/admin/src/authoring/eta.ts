@@ -12,17 +12,18 @@ export const 다섯단계인가 = (행: { kind: string; params: unknown }): bool
 
 /**
  * 같은 서비스에서 끝난 작성 · 다시 작성 최근 5건의 소요 중간값. 한 건도 없으면 null — 화면은 예상을 안 보인다.
- * 이어서 작성한 것(resume_from)과 고치기 다시 적용(params.edits)은 다섯 단계 한 번의 시간이 아니라 뺀다. 프로시저 안 케이스의 삭제(procDelete)는 케이스를 새로 안 써 짧다 — 섞이면 예상이 줄어 보인다
+ * 이어서 작성한 것(resume_from)과 고치기 다시 적용(params.edits)은 다섯 단계 한 번의 시간이 아니라 뺀다. 프로시저 안 케이스의 삭제(procDelete)는 케이스를 새로 안 써 짧다 — 섞이면 예상이 줄어 보인다.
+ * fun QA 는 몇 시간 플레이해서 기능 작성과 따로 센다. 섞으면 기능 작성 예상이 몇 배로 는다 (도메인/작성 §7 「남은 시간」)
  */
-export async function 작성예상(서비스: number): Promise<{ ms: number; samples: number } | null> {
+export async function 작성예상(서비스: number, 펀QA: boolean): Promise<{ ms: number; samples: number } | null> {
   const r = await (await db()).query<{ ms: string }>(
     `SELECT EXTRACT(EPOCH FROM (finished_at - started_at)) * 1000 AS ms
        FROM authoring_request
       WHERE service_id = $1 AND status = 'DONE' AND kind IN ('AUTHOR', 'RERUN')
         AND resume_from IS NULL AND NOT (params ? 'edits') AND NOT (params ? 'procDelete')
-        AND started_at IS NOT NULL AND finished_at IS NOT NULL
+        AND started_at IS NOT NULL AND finished_at IS NOT NULL AND fun_qa = $2
       ORDER BY finished_at DESC LIMIT 5`,
-    [서비스],
+    [서비스, 펀QA],
   );
   const ms = 중간값(r.rows.map((x) => Number(x.ms)));
   return ms === null ? null : { ms, samples: r.rows.length };
