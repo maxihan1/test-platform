@@ -66,6 +66,27 @@ export interface ProcScope {
   한도를건다(): void;
   // 한도에 끊긴 케이스의 사유. 없으면 Playwright 꼴 글이다 — E2E 단계만 그 단계의 글을 준다
   한도글?: string;
+  // test.case 본문이 도는 중이다 — 케이스 사이 절차와 가른다(이어 도는 케이스의 기다림 상한은 구간 안에서만 건다)
+  구간안?: boolean;
+  // 앞 케이스 가운데 깨졌거나 blocker 가 틀렸거나 Blocked 로 닫힌 것이 있다. 판정 확인만 틀린 FAIL 은 안 친다 — 화면 상태는 맞을 수 있다
+  이어돎?: boolean;
+  // 가운데부터 돌 때(PLATFORM_START_CASE) 시작 케이스의 차례. 그 앞 케이스는 건너뛰고, 그동안의 절차(정리 · 공통 준비 구간)는 이 케이스에 붙는다
+  건너뜀까지?: number;
+  // 처음 test.case 를 불렀다 — 그 전이 공통 준비 구간이다
+  구간시작?: true;
+}
+
+/** 지금 절차가 붙는 케이스의 차례 — 가운데부터 돌 때 건너뛰는 케이스 대신 시작 케이스다 */
+export const 붙는차례 = (p: ProcScope): number => (p.건너뜀까지 !== undefined && p.at < p.건너뜀까지 ? p.건너뜀까지 : p.at);
+
+// 이어 도는 케이스의 준비 구간 기다림 상한 (공통/2 §4 「케이스 판정」 「이어 도는 케이스의 기다림에는 30초 상한」)
+export const 이어도는기다림상한 = 30_000;
+
+/** kit 이 감싸는 기다림의 한도 — 이어 도는 케이스의 test.case 안 준비 구간이면 30초를 넘지 않는다. 그 밖에는 받은 그대로다 */
+export function 기다림한도(ms: number): number {
+  const run = runScope.getStore();
+  const p = run?.proc;
+  return p?.구간안 === true && p.이어돎 === true && run?.phase?.judged !== true ? Math.min(ms, 이어도는기다림상한) : ms;
 }
 
 export interface RunScope {

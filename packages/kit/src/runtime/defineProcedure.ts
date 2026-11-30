@@ -25,9 +25,14 @@ export interface DefineProcedureInput<C extends readonly [아무케이스, ...�
   launchIntent?: (params: 입력값<C[0]>) => Promise<AppLaunchIntent>;
 }
 
+/** 프로시저 선언 — 본문이 받는 params(첫 케이스의 입력값) 타입을 싣는다. 값은 안 들어가 JSON 으로 내보내도 안 나온다(CaseHandle 과 같다) */
+export interface ProcedureHandle<P> extends ProcedureSpec {
+  readonly __types?: { params: P };
+}
+
 const 같은디바이스 = (a: readonly Platform[], b: readonly Platform[]): boolean => [...a].sort().join() === [...b].sort().join();
 
-export function defineProcedure<C extends readonly [아무케이스, ...아무케이스[]]>(input: DefineProcedureInput<C>): ProcedureSpec {
+export function defineProcedure<C extends readonly [아무케이스, ...아무케이스[]]>(input: DefineProcedureInput<C>): ProcedureHandle<입력값<C[0]>> {
   // defineCase 와 같다 — 자신의 프레임을 지워야 첫 프레임이 프로시저 파일이 된다
   const here = new Error();
   Error.captureStackTrace(here, defineProcedure);

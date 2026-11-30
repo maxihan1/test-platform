@@ -2,6 +2,7 @@
 // dma · mta 도우미에서 서비스와 상관없는 것만 옮겼다. 앱 고유의 주소(id) · 화면 흐름은 여전히 서비스 폴더의 도우미가 맡는다
 
 import type { AppDriver } from './app.js';
+import { 기다림한도 } from './context.js';
 import { 네이티브에서, 네이티브전용 } from './webview.js';
 
 export type 앱요소 = WebdriverIO.Element;
@@ -26,17 +27,17 @@ const 참거짓 = (기다림: Promise<unknown>): Promise<boolean> =>
 
 /** 조건이 참이 될 때까지 기다리고 됐는지를 돌려준다 — 던지지 않으니 결과는 케이스가 verify 로 판정한다 */
 export function 될때까지(driver: AppDriver, 조건: () => Promise<boolean>, 시간 = 10_000): Promise<boolean> {
-  return 참거짓(driver.waitUntil(조건, { timeout: 시간, interval: 300 }));
+  return 참거짓(driver.waitUntil(조건, { timeout: 기다림한도(시간), interval: 300 }));
 }
 
 export async function 뜰때까지(driver: AppDriver, 선택자: string, 시간 = 10_000): Promise<boolean> {
   네이티브전용(driver, '뜰때까지');
-  return 참거짓(driver.$(선택자).waitForDisplayed({ timeout: 시간 }));
+  return 참거짓(driver.$(선택자).waitForDisplayed({ timeout: 기다림한도(시간) }));
 }
 
 export async function 사라질때까지(driver: AppDriver, 선택자: string, 시간 = 10_000): Promise<boolean> {
   네이티브전용(driver, '사라질때까지');
-  return 참거짓(driver.$(선택자).waitForDisplayed({ timeout: 시간, reverse: true }));
+  return 참거짓(driver.$(선택자).waitForDisplayed({ timeout: 기다림한도(시간), reverse: true }));
 }
 
 /** 기다리지 않고 지금 보이는지만 본다 — 없는 요소에 isDisplayed 를 물으면 던지는 판이 있어 있는지부터 본다 */

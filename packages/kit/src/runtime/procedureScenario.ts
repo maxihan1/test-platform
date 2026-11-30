@@ -7,9 +7,11 @@ import { captureApp } from './app.js';
 import { bodyArgs, emit, platformLabel, type ProcedureBody } from './bodyArgs.js';
 import { runScope, type ProcScope, type RunScope } from './context.js';
 import { 선언했나, type CaseHandle } from './defineCase.js';
+import { resolveInputs } from './inputs.js';
 import { 게임증적을남긴다 } from './game.js';
+import { 입력값 } from './procedure.js';
 import { 끝정리 } from './gameScenario.js';
-import { 남은케이스를채운다, 멈춤을가른다, 보류인가, 한도초과 } from './procedure.js';
+import { 남은케이스를채운다, 멈춤을가른다, 보류인가, 한도초과 } from './procedureJudge.js';
 import { BLOCKED, PROCEDURE_CHANGED, STEP_ATTACHMENT } from './protocol.js';
 import { registerScenarioCase, registerScenarioPhone, type ScenarioCaseInput, type ScenarioCaseOutcome, type ScenarioCaseRunner } from './scenario.js';
 import { StopTest } from './step.js';
@@ -99,7 +101,9 @@ export function 프로시저단계(procedure: ProcedureSpec, body: ProcedureBody
 
     proc.한도를건다();
     const 달림 = runScope.run(run, async () => {
-      await body(bodyArgs(procedure.procId, input.request, undefined, side, input.apiAuths ?? [], input.apiDoc, input.tokenRequest, input.adminKey));
+      // 본문(공통 준비 구간)은 첫 케이스의 입력값을 받는다 — 단독 실행과 같다. 첫 케이스가 보류면 비어 있다
+      const 첫값 = 보류인가(cases[0]!) ? {} : resolveInputs(cases[0]!, 입력값(받은, cases[0]!.tcId)).params;
+      await body(bodyArgs(procedure.procId, input.request, { params: 첫값 }, side, input.apiAuths ?? [], input.apiDoc, input.tokenRequest, input.adminKey));
       // test.case 를 빼먹은 채 끝나면 그 케이스가 판정 없이 초록으로 남는다 (K20)
       if (proc.열림) throw new Error(`${cases[proc.at]!.tcId}: test.case 를 부르지 않고 본문이 끝났다`);
     });

@@ -75,6 +75,9 @@ export const 창하나글 = '실제 폰 Chrome 은 창을 하나만 쓴다 — �
 // Blocked 케이스 결과의 error.message — 판정값이 아니라 미실행(NA)의 사유다. kit 이 정하고 러너 · admin 이 같은 글로 알아본다 (공통/3-공유계약 「테스트 프로시저 타입」)
 export const BLOCKED = 'BLOCKED';
 
+// 가운데부터 돌 때(PLATFORM_START_CASE) 건너뛴 케이스 결과의 error.message — 판정이 아닌 결과다. 작성의 돌려 보기에서만 나고 러너는 그 환경값을 비운다 (공통/2 §4 「테스트 프로시저」)
+export const SKIPPED = 'SKIPPED';
+
 // 실행을 만든 뒤 프로시저의 케이스 목록이 바뀌어 돌지 않은 케이스 결과의 error.message — 판정이 아닌 결과다 (도메인/러너 §5.2 「프로시저 실행」 「케이스별 입력」)
 export const PROCEDURE_CHANGED = 'PROCEDURE_CHANGED';
 

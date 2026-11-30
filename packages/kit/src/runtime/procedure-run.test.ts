@@ -178,13 +178,15 @@ describe('프로시저 본문과 케이스 구간', () => {
     expect(app.closeApp).toHaveBeenCalledTimes(1);
   });
 
-  it('케이스 구간은 그 케이스 선언의 스키마로 검증한 입력값 · 기대값을 받고 프로시저 본문에는 그 칸이 없다', async () => {
+  it('케이스 구간은 그 케이스 선언의 스키마로 검증한 입력값 · 기대값을 받고 프로시저 본문은 첫 케이스의 입력값만 받는다', async () => {
     const 글자수 = 케이스({ params: z.object({ 본문: z.string().default('가나다') }), expected: z.object({ 남은글자: z.string().default('497') }) });
     let 받은: unknown;
+    let 본문값: unknown;
     let 본문칸: unknown;
     흐름([글자수], async (args) => {
+      본문값 = args.params;
       try {
-        void (args as unknown as { params: unknown }).params;
+        void (args as unknown as { expected: unknown }).expected;
       } catch (err) {
         본문칸 = (err as Error).message;
       }
@@ -197,7 +199,8 @@ describe('프로시저 본문과 케이스 구간', () => {
     await 돌린다(pw);
 
     expect(받은).toEqual({ params: { 본문: '가나다' }, expected: { 남은글자: '497' } });
-    expect(본문칸).toMatch(/^DEMO-TP-\d{3}은 프로시저라 본문에 params 가 없다 — 케이스마다 test\.case 가 넘긴다$/);
+    expect(본문값).toEqual({ 본문: '가나다' });
+    expect(본문칸).toMatch(/^DEMO-TP-\d{3}은 프로시저라 본문에 expected 가 없다 — 케이스마다 test\.case 가 넘긴다$/);
   });
 
   it('게임 기록은 케이스마다 따로 모은다 — 준비 구간에서 남긴 것까지 그 케이스 것이다', async () => {
