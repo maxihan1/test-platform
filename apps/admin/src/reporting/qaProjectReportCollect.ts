@@ -4,8 +4,11 @@
 
 import type { Pool } from 'pg';
 
+import { 저장된리포트 } from '../authoring/funQa.js';
+
 import { 대시보드 } from './dashboardResults.js';
-import { 날수, 다음기간, 회차수, type 앱리포트고리, type 앱줄, type 프로젝트몸 } from './qaProjectReportShape.js';
+import { 날수, 다음기간, 회차수, type 앱리포트고리, type 앱줄, type 펀QA점, type 프로젝트몸 } from './qaProjectReportShape.js';
+import { 펀QA셈 } from './qaReportWords.js';
 
 // 기간 시각 경계 — 그 시간대의 from 0시 이상, to 다음 날 0시 미만. 질의마다 $2 · $3 · $4 가 from · to · tz 다($1 은 질의마다 다르다)
 const 시작 = `(($2::date)::timestamp AT TIME ZONE $4::text)`;
@@ -66,7 +69,7 @@ async function 커버리지(pool: Pool, 값: unknown[]) {
 }
 
 async function 비기능(pool: Pool, 값: unknown[]) {
-  const [성능, 안정화, 오류] = await Promise.all([
+  const [성능, 안정화, 오류, 펀QA] = await Promise.all([
     // 성능 목표 판정 수 — 판정이 난 실행만(도는 · 멈춘 측정은 반쪽 숫자다)
     pool.query<{ id: string; service_id: string; kind: 'LOAD' | 'PAGE' | 'DEVICE'; day: string; pass: number; fail: number }>(
       `SELECT r.id, r.service_id, r.kind, to_char((r.started_at AT TIME ZONE $4::text)::date, 'YYYY-MM-DD') AS day,
@@ -96,8 +99,27 @@ async function 비기능(pool: Pool, 값: unknown[]) {
          FROM stab_run r WHERE r.service_id = ANY($1::bigint[]) AND r.day BETWEEN $2::date AND $3::date GROUP BY r.service_id`,
       값.slice(0, 3),
     ),
+    // 기간 안에 끝난 fun QA(폐기 안 됨) — 기간 셈이라 빌드 묶음과 상관없이 빌드가 비어도 싣는다 (§3.17 결정 20)
+    pool.query<{ id: string; service_id: string; day: string; build_no: string | null; result: unknown }>(
+      `SELECT id, service_id, to_char((finished_at AT TIME ZONE $4::text)::date, 'YYYY-MM-DD') AS day, build_no, result FROM authoring_request
+        WHERE service_id = ANY($1::bigint[]) AND fun_qa AND status = 'DONE' AND discarded_at IS NULL AND ${기간안('finished_at')}
+        ORDER BY finished_at, id`,
+      값,
+    ),
   ]);
-  return { 성능: 성능.rows, 안정화: 안정화.rows, 오류: 오류.rows };
+  return { 성능: 성능.rows, 안정화: 안정화.rows, 오류: 오류.rows, 펀QA: 펀QA.rows };
+}
+
+/** 한 게임 애플리케이션의 fun QA 줄 — 저장된 리포트가 모양 검사를 못 넘으면 그 줄은 뺀다 */
+function 펀QA점들(줄들: { id: string; service_id: string; day: string; build_no: string | null; result: unknown }[], s: { id: number; prefix: string }): 펀QA점[] {
+  return 줄들
+    .filter((x) => Number(x.service_id) === s.id)
+    .flatMap((x) => {
+      const 리포트 = 저장된리포트(x.result, s.prefix);
+      if (리포트 === null) return [];
+      const 셈 = 펀QA셈(리포트.stages, 리포트.items.length);
+      return [{ requestId: Number(x.id), day: x.day, buildNo: x.build_no, stages: 셈.stages, cleared: 셈.cleared, played: 셈.stages - 셈.unplayed, plays: 셈.plays }];
+    });
 }
 
 /** 값 = [프로젝트, from, to, tz, 켜진 애플리케이션 번호들] — 꺼진 애플리케이션의 이슈는 안 센다 */
@@ -250,6 +272,7 @@ export async function 프로젝트숫자(pool: Pool, projectId: number, 기간: 
                 reopened: 오류?.reopened ?? 0,
                 confirmed: 오류?.confirmed ?? 0,
               },
+        funQa: s.kind === 'GAME' ? 펀QA점들(비.펀QA, s) : null,
       };
     }),
     blocked: 막힌

@@ -4,6 +4,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { PoolClient } from 'pg';
 
+import { QA리포트를맡긴다 } from '../reporting/qaReport.js';
+
 import { 고치기실행식, 고치기실행인가 } from './edit.js';
 import { 도는실행있나, 뿌리, 사슬식, 위로식, 최신실행, 최신식 } from './history.js';
 import { 번호 } from './params.js';
@@ -113,6 +115,16 @@ export async function 버리기(id: number, 손?: PoolClient): Promise<boolean> 
   return (r.rowCount ?? 0) > 0;
 }
 
+/** 폐기한 사슬의 끝난 fun QA 가운데 빌드를 받은 것 — 그 빌드 리포트에서 빼려고 다시 만든다 (도메인/리포팅 §3.17 「fun QA — 묶음 · 결과 요약 · 구획」) */
+async function 폐기한펀QA(id: number): Promise<number[]> {
+  const r = await (await db()).query<{ id: string }>(
+    `WITH RECURSIVE ${위로식('$1')}, ${사슬식('id = (SELECT id FROM 위 WHERE source_id IS NULL)')}
+     SELECT a.id FROM 사슬 s JOIN authoring_request a ON a.id = s.id WHERE a.fun_qa AND a.status = 'DONE' AND a.build_no IS NOT NULL`,
+    [id],
+  );
+  return r.rows.map((x) => Number(x.id));
+}
+
 /**
  * 상세 한 건을 한 번에 읽는다 — 행과 중단 칸을 따로 읽으면 그 사이에 상태가 바뀌어 버튼이 어긋난다.
  * 버튼 두 개는 부른 사람 기준으로 서버가 정한다 — 화면은 이것만 보고 그린다
@@ -193,6 +205,7 @@ export async function 중단통로(app: FastifyInstance): Promise<void> {
     const 행 = await 내행(req, reply, true);
     if (행 === null) return reply;
     if (!(await 버리기(행.id))) return reply.code(409).send({ error: 'NOT_DISCARDABLE' });
+    for (const funqaId of await 폐기한펀QA(행.id)) void QA리포트를맡긴다({ funqaId });
     return { ok: true };
   });
 }

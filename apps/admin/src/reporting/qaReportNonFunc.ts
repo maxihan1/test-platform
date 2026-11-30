@@ -3,6 +3,7 @@
 
 import type { Pool } from 'pg';
 
+import { 저장된리포트, type 펀QA리포트 } from '../authoring/funQa.js';
 import type { SecRow } from '../perf/judge.js';
 import { 요약모양, type 요약결과 } from '../stability/summaryShape.js';
 
@@ -54,9 +55,20 @@ export interface 안정화재료 {
   summary: { status: 'QUEUED' | 'RUNNING' | 'DONE' | 'FAILED'; 결과: 요약결과 | null; features: { name: string; errorCases: number }[]; changes: { state: string; text: string }[] } | null;
 }
 
+export interface 펀QA재료 {
+  requestId: number;
+  startedAt: string | null;
+  finishedAt: string | null;
+  buildNo: string | null;
+  /** 저장된 리포트가 모양 검사를 못 넘으면 null — 구획은 「fun QA 리포트를 읽지 못했습니다」 한 줄 */
+  리포트: 펀QA리포트 | null;
+}
+
 export interface 비기능재료 {
   호환성: 호환성재료[];
   성능: 성능재료[];
+  /** 첫 장 fun QA 줄이 가리키는 fun QA — 없으면 null (§3.17 결정 20) */
+  펀QA?: 펀QA재료 | null;
   /** 이 버전이 담은 정기 실행 집계가 없으면 null */
   안정화: 안정화재료 | null;
 }
@@ -189,7 +201,33 @@ export async function 안정화읽기(pool: Pool, runIds: number[], buildNo: str
   return { errors, summary };
 }
 
-export async function 비기능재료읽기(pool: Pool, b: { runIds: number[]; perfRunIds: number[]; buildNo: string | null }): Promise<비기능재료> {
-  const [호환성, 성능, 안정화] = await Promise.all([호환성읽기(pool, b.runIds), 성능읽기(pool, b.perfRunIds), 안정화읽기(pool, b.runIds, b.buildNo)]);
-  return { 호환성, 성능, 안정화 };
+/** 끝난 fun QA 의 리포트는 바뀌지 않아 받을 때마다 읽어 그린다 — 리포트에 굳히면 로그 · 지표가 summary 를 부풀린다 */
+async function 펀QA읽기(pool: Pool, f: { requestId: number; prefix: string | null }): Promise<펀QA재료 | null> {
+  const r = (
+    await pool.query<{ started_at: Date | null; finished_at: Date | null; build_no: string | null; result: unknown }>(
+      'SELECT started_at, finished_at, build_no, result FROM authoring_request WHERE id = $1',
+      [f.requestId],
+    )
+  ).rows[0];
+  if (r === undefined) return null;
+  return {
+    requestId: f.requestId,
+    startedAt: r.started_at?.toISOString() ?? null,
+    finishedAt: r.finished_at?.toISOString() ?? null,
+    buildNo: r.build_no,
+    리포트: 저장된리포트(r.result, f.prefix ?? ''),
+  };
+}
+
+export async function 비기능재료읽기(
+  pool: Pool,
+  b: { runIds: number[]; perfRunIds: number[]; buildNo: string | null; funQa?: { requestId: number; prefix: string | null } | null },
+): Promise<비기능재료> {
+  const [호환성, 성능, 안정화, 펀QA] = await Promise.all([
+    호환성읽기(pool, b.runIds),
+    성능읽기(pool, b.perfRunIds),
+    안정화읽기(pool, b.runIds, b.buildNo),
+    b.funQa == null ? null : 펀QA읽기(pool, b.funQa),
+  ]);
+  return { 호환성, 성능, 안정화, 펀QA };
 }

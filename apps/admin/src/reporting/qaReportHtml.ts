@@ -181,6 +181,8 @@ export function 덩이로(d: 덩이, 절꼴 = 'sec'): string[] {
       return [`<div class="trend">${d.rows.length === 0 ? `<p>${빈글.추이숫자없음}</p>` : 추이(d.rows)}</div>`];
     case '표':
       return 표(d);
+    case 'AI상자':
+      return ['<div class="box-ai">', ...d.글들.flatMap((g) => 덩이로({ 꼴: '글', ...g })), '</div>'];
     case '흐름':
       return [
         `<div class="flow">${d.단계

@@ -2,11 +2,13 @@
 
 import type { Pool } from 'pg';
 
+import { 저장된리포트 } from '../authoring/funQa.js';
 import { 기능재료읽기, type 실패갈래, type 실패줄, type 케이스계획, type 판정셈 } from './qaReportCases.js';
 import { 변경사항을센다, type 변경사항 } from './qaReportChanges.js';
 import { 고른호환성실행들 } from './qaReportNonFunc.js';
+import { 펀QA셈 } from './qaReportWords.js';
 
-export type 리포트종류 = 'FN' | 'UI' | 'E2E' | 'COMPAT' | 'PERF';
+export type 리포트종류 = 'FN' | 'UI' | 'E2E' | 'COMPAT' | 'PERF' | 'FUNQA';
 /** 출처별 발생 케이스. 게임의 크래시는 logcat 의 크래시 · ANR 을 합친 것이다(안정화 §3.15 결정 14) */
 export type 안정화출처 = 'WEB_PAGEERROR' | 'WEB_CONSOLE' | 'WEB_NETWORK' | 'APP_CRASH' | 'APP_ANR' | 'GAME_EXCEPTION' | 'GAME_CRASH';
 
@@ -22,6 +24,18 @@ export interface 안정화줄 {
   newErrors: number;
   reopened: number;
   confirmed: number;
+}
+
+/** 결과 요약의 fun QA 줄 — 묶음이 담은 fun QA 가운데 가장 늦게 끝난 하나 (§3.17 결정 20) */
+export interface 펀QA줄 {
+  requestId: number;
+  finishedAt: string | null;
+  stages: number;
+  cleared: number;
+  failed: number;
+  unplayed: number;
+  plays: number;
+  items: number;
 }
 
 export interface 첫장 {
@@ -44,6 +58,7 @@ export interface 첫장 {
     nonFunctional: (
       | { kind: 'COMPAT'; quality: 'COMPATIBILITY'; result: { devices: number; screens: number; suspect: number } | null }
       | { kind: 'PERF'; quality: 'PERFORMANCE_EFFICIENCY'; result: { runs: number; pass: number; fail: number } | null }
+      | { kind: 'FUNQA'; quality: 'USABILITY'; result: 펀QA줄 | null }
       | { kind: 'STAB'; quality: 'RELIABILITY'; result: 안정화줄 | null }
     )[];
   };
@@ -62,6 +77,8 @@ export interface 묶음 {
   buildNo: string | null;
   runIds: number[];
   perfRunIds: number[];
+  /** 담은 fun QA 작성 번호(끝난 차례) — 게임만 찬다 */
+  funqaIds: number[];
   running: number;
 }
 
@@ -146,11 +163,26 @@ export async function 첫장을센다(pool: Pool, b: 묶음): Promise<{ summary:
       [b.perfRunIds],
     )
   ).rows;
-  const 시작들 = [...실행.map((r) => r.started_at), ...성능.map((r) => r.s)].sort((x, y) => x.getTime() - y.getTime());
-  const 끝들 = [...실행, ...성능].flatMap((r) => (r.finished_at === null ? [] : [r.finished_at])).sort((x, y) => x.getTime() - y.getTime());
+  // fun QA 는 끝난 차례로 — 결과 요약 · 구획은 가장 늦게 끝난 하나로 그린다. 실행 수에는 안 세고 기간에만 든다 (§3.17 결정 20)
+  const 펀QA = (
+    await pool.query<{ id: string; started_at: Date | null; finished_at: Date | null; result: unknown }>(
+      'SELECT id, started_at, finished_at, result FROM authoring_request WHERE id = ANY($1::bigint[]) ORDER BY finished_at NULLS FIRST, id',
+      [b.funqaIds],
+    )
+  ).rows;
+  const 시작들 = [...실행.map((r) => r.started_at), ...성능.map((r) => r.s), ...펀QA.flatMap((r) => (r.started_at === null ? [] : [r.started_at]))].sort((x, y) => x.getTime() - y.getTime());
+  const 끝들 = [...실행, ...성능, ...펀QA].flatMap((r) => (r.finished_at === null ? [] : [r.finished_at])).sort((x, y) => x.getTime() - y.getTime());
   const 첫시작 = 시작들[0] ?? new Date();
-  // 머리의 이름 · 주소는 케이스 실행의 마지막 박제가 먼저다 — 성능 실행에는 이름 박제가 없다
-  const 마지막 = 실행.at(-1) ?? 성능.at(-1);
+  // 머리의 이름 · 주소는 케이스 실행의 마지막 박제가 먼저다 — 성능 실행에는 이름 박제가 없다. fun QA 만 돈 빌드는 지금 애플리케이션 칸에서 읽는다
+  const 마지막 =
+    실행.at(-1) ??
+    성능.at(-1) ??
+    (
+      await pool.query<{ service_name: string; base_url: string }>(
+        `SELECT s.name AS service_name, COALESCE(e.base_url, '') AS base_url FROM service s LEFT JOIN service_env e ON e.service_id = s.id AND e.env = $2 WHERE s.id = $1`,
+        [b.serviceId, b.env],
+      )
+    ).rows[0];
 
   // 사람 수행자 — 정기 · 빌드 실행은 그 사람이 누른 것이 아니다. 이 묶음에 센 한 건 실행의 실행자도 든다 (§3.17 「수행자」)
   const 수행자 = (
@@ -163,9 +195,11 @@ export async function 첫장을센다(pool: Pool, b: 묶음): Promise<{ summary:
           WHERE r.origin = 'SINGLE' AND r.rerun_of = ANY($1::bigint[]) AND r.status <> 'RUNNING' AND r.build_no IS NOT DISTINCT FROM a.build_no
          UNION ALL
          SELECT triggered_by, COALESCE(NULLIF(triggered_by_name, ''), triggered_by) FROM perf_run
-          WHERE id = ANY($2::bigint[]) AND origin = 'MANUAL' AND triggered_by IS NOT NULL) x
+          WHERE id = ANY($2::bigint[]) AND origin = 'MANUAL' AND triggered_by IS NOT NULL
+         UNION ALL
+         SELECT requested_by, COALESCE(NULLIF(requested_by_name, ''), requested_by) FROM authoring_request WHERE id = ANY($3::bigint[])) x
         WHERE username <> '' ORDER BY username, name`,
-      [b.runIds, b.perfRunIds],
+      [b.runIds, b.perfRunIds, b.funqaIds],
     )
   ).rows;
 
@@ -203,6 +237,19 @@ export async function 첫장을센다(pool: Pool, b: 묶음): Promise<{ summary:
     { kind: 'COMPAT', quality: 'COMPATIBILITY', result: 호환성 },
     { kind: 'PERF', quality: 'PERFORMANCE_EFFICIENCY', result: 성능셈 },
   ];
+  // fun QA 줄은 게임에만 선다. 앞 fun QA 와 더하지 않는다 — 리포트마다 지표를 AI 가 새로 골라 같은 이름이 같은 지표라는 약속이 없다
+  const 펀QA마지막 = 펀QA.at(-1);
+  let 펀QA셈값: 펀QA줄 | null = null;
+  if (펀QA마지막 !== undefined) {
+    // 끝내기가 모양을 본 리포트라 못 읽는 일은 손댄 값뿐이다 — 그때도 담은 fun QA 는 있으니 「없음」 대신 0 으로 센다
+    const 리포트 = 저장된리포트(펀QA마지막.result, b.prefix);
+    펀QA셈값 = {
+      requestId: Number(펀QA마지막.id),
+      finishedAt: 펀QA마지막.finished_at?.toISOString() ?? null,
+      ...펀QA셈(리포트?.stages ?? [], 리포트?.items.length ?? 0),
+    };
+  }
+  if (b.serviceKind === 'GAME') 비기능.push({ kind: 'FUNQA', quality: 'USABILITY', result: 펀QA셈값 });
   // 안정화 지표가 없는 API 애플리케이션에는 줄이 없다
   if (b.serviceKind !== 'API') 비기능.push({ kind: 'STAB', quality: 'RELIABILITY', result: await 안정화(pool, b) });
 
@@ -213,6 +260,7 @@ export async function 첫장을센다(pool: Pool, b: 묶음): Promise<{ summary:
     ...(['FN', 'UI', 'E2E'] as const).filter((k) => 기능.results[k] !== null),
     ...(호환성 === null ? [] : (['COMPAT'] as const)),
     ...(성능셈 === null ? [] : (['PERF'] as const)),
+    ...(b.serviceKind === 'GAME' && 펀QA셈값 !== null ? (['FUNQA'] as const) : []),
   ];
   const 저장소 = 실행.at(-1)?.tests_repo;
   const previous = await 이전빌드(pool, b, 첫시작);
