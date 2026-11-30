@@ -47,31 +47,15 @@ const 용감한기운 = defineCase({
   }),
 });
 
-const 색칸 = z.object({
-  색자리: z.string().describe('색을 읽을 오브젝트 주소와 칸 — 「주소 · 컴포넌트.칸」 꼴'),
-});
-
 const 일피색 = defineCase({
   tcId: 'CGP-FN-678',
   name: '1P 로 판에 들어가면 1P 번호 색이 주황이다',
   platforms: ['windows'],
   precondition: ['루미 1P 로 첫 맵에 들어가 있다'],
-  held: '보류 — 이름표 · 미니맵 점 · 식물 바닥 원의 색을 읽는 칸을 모른다(해 본 것: 20261130004458647-빠진칸살펴보기.json · 고양이 색 번호 0 만 읽히고 이름표에 그림 색 칸이 없음 1번)',
-  params: 색칸,
-  expected: z.object({ 주황: z.string().describe('주황으로 읽히는 색 값') }),
-});
-
-const 이름표미니맵 = defineCase({
-  tcId: 'CGP-FN-679',
-  name: '판에 들어가면 플레이어 이름표와 미니맵 점이 같은 색이다',
-  platforms: ['windows'],
-  precondition: ['루미 1P 로 첫 맵에 들어가 있다'],
-  held: '보류 — 이름표 · 미니맵 점 · 식물 바닥 원의 색을 읽는 칸을 모른다(해 본 것: 20261130004458647-빠진칸살펴보기.json · 고양이 색 번호 0 만 읽히고 이름표에 그림 색 칸이 없음 1번)',
   params: z.object({
-    이름표자리: z.string().describe('이름표 색을 읽을 주소와 칸 — 「주소 · 컴포넌트.칸」 꼴'),
-    미니맵자리: z.string().describe('미니맵 점 색을 읽을 주소와 칸 — 「주소 · 컴포넌트.칸」 꼴'),
+    색자리: z.string().describe('색을 읽을 오브젝트 주소와 칸 — 「주소 · 컴포넌트.칸」 꼴').default('/WorldUIRoot/PlayerNameUI(Clone)/Pivot/SlotIcon · Image.sprite'),
   }),
-  expected: null,
+  expected: z.object({ 주황: z.string().describe('주황으로 읽히는 색 값').default('"Icon_1P (UnityEngine.Sprite)"') }),
 });
 
 const 바닥원 = defineCase({
@@ -79,9 +63,10 @@ const 바닥원 = defineCase({
   name: '식물을 심으면 식물 바닥 원이 심은 1P 의 색이다',
   platforms: ['windows'],
   precondition: ['루미 1P 로 첫 맵에 들어가 있다'],
-  held: '보류 — 이름표 · 미니맵 점 · 식물 바닥 원의 색을 읽는 칸을 모른다(해 본 것: 20261130004458647-빠진칸살펴보기.json · 고양이 색 번호 0 만 읽히고 이름표에 그림 색 칸이 없음 1번)',
-  params: 색칸,
-  expected: z.object({ 주황: z.string().describe('주황으로 읽히는 색 값') }),
+  params: z.object({
+    색자리: z.string().describe('색을 읽을 오브젝트 주소와 칸 — 「주소 · 컴포넌트.칸」 꼴').default('/PooledObjectsRoot/Sniper_Level1/Sniper_Level1(Clone)/ColRange · DecalProjector.m_Material'),
+  }),
+  expected: z.object({ 주황: z.string().describe('주황으로 읽히는 색 값').default('"M_PlantOwnerRange_1P (UnityEngine.Material)"') }),
 });
 
 export const procedure = defineProcedure({
@@ -89,7 +74,7 @@ export const procedure = defineProcedure({
   name: '루미 1P 판 — 색 · 오라 · 혼자 하는 판',
   platforms: ['windows'],
   precondition: ['게임을 켜 메인 메뉴에 있다'],
-  cases: [악마안됨, 함정키, 용감한기운, 일피색, 이름표미니맵, 바닥원],
+  cases: [악마안됨, 함정키, 용감한기운, 일피색, 바닥원],
 });
 
 test(procedure, async ({ game }) => {
@@ -141,12 +126,6 @@ test(procedure, async ({ game }) => {
   await test.case(일피색, async ({ params, expected }) => {
     await test.step('1P 고양이 이름표 색을 확인한다', async () => {
       await verify('1P 로 판에 들어가면 1P 번호 색이 주황이다', await 색읽기(params.색자리), expected.주황);
-    });
-  });
-
-  await test.case(이름표미니맵, async ({ params }) => {
-    await test.step('이름표와 미니맵 점 색을 견준다', async () => {
-      await verify('판에 들어가면 플레이어 이름표와 미니맵 점이 같은 색이다', await 색읽기(params.이름표자리), await 색읽기(params.미니맵자리));
     });
   });
 

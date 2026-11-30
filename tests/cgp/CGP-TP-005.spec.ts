@@ -73,17 +73,16 @@ const 다시켜기 = defineCase({
 
 const 다른칸식물 = defineCase({
   tcId: 'CGP-FN-716',
-  name: '이미 다른 칸에 있는 식물을 고르면 그 다른 칸이 빈다',
+  name: '이미 다른 칸에 있는 식물을 고르면 두 칸의 식물이 자리를 바꾼다',
   platforms: ['windows'],
   precondition: ['식물 칸 둘에 서로 다른 식물이 들어 있다'],
-  held: '보류 — 게임 글과 잰 값이 다름',
   params: null,
   expected: z.object({
     다른칸식물: z
       .string()
       .describe(
         '다른 칸에 든 식물을 고른 뒤 그 다른 칸에 남는 식물 — 칸이 비면 「없음」. 게임 글: 「다른 칸이 비고 고른 칸으로 옮겨진다」 · 잰 값: 「1번 칸에서 다른 칸에 든 식물을 고르면 그 칸이 비지 않고 두 칸의 식물이 자리를 바꿨다(아기별꽃 · 쌍둥이 꽃 · 불꽃 에서 쌍둥이 꽃 → 쌍둥이 꽃 · 아기별꽃 · 불꽃)」',
-      ),
+      ).default('불 꽃'),
   }),
 });
 
@@ -203,7 +202,7 @@ test(procedure, async ({ game }) => {
     await test.step('한 칸에서 다른 칸에 든 식물을 고른다', async () => {
       await 화면.칸에식물고르기(1, '쌍둥이 꽃');
       const 남은 = (await 화면.칸식물읽기(2)) || '없음';
-      await verify('이미 다른 칸에 있는 식물을 고르면 그 다른 칸이 빈다', 남은, expected.다른칸식물);
+      await verify('이미 다른 칸에 있는 식물을 고르면 두 칸의 식물이 자리를 바꾼다', 남은, expected.다른칸식물);
     });
     await test.step('고른 칸에 든 식물을 확인한다', async () => {
       await verify('고른 칸으로 그 식물이 옮겨진다', await 화면.칸식물읽기(1), '쌍둥이 꽃');

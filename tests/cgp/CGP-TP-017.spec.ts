@@ -57,10 +57,9 @@ const 못심는곳 = defineCase({
   name: '길 위에서 X 로 심으려 하면 식물이 심기지 않는다',
   platforms: ['windows'],
   precondition: ['첫 맵 스테이지가 열려 있다', '심은 식물이 하나 있다'],
-  held: '보류 — 첫 맵의 물가와 바위 곁 자리를 모른다(해 본 것: 20261130004458647-빠진칸살펴보기.json · /Water 위치만 읽히고 심기 막는 범위는 못 읽음 1번)',
   params: z.object({
-    물가자리: z.string().describe('첫 맵 물가에서 심기를 해 볼 자리 — 「x,z」 꼴'),
-    바위자리: z.string().describe('첫 맵 바위 곁에서 심기를 해 볼 자리 — 「x,z」 꼴'),
+    물가자리: z.string().describe('첫 맵 물가에서 심기를 해 볼 자리 — 「x,z」 꼴').default('25.5,19.5'),
+    바위자리: z.string().describe('첫 맵 바위 곁에서 심기를 해 볼 자리 — 「x,z」 꼴').default('12.8,37.6'),
   }),
   expected: null,
 });
