@@ -13,7 +13,7 @@ import { 계정섞였나 } from './authoring-reverse.js';
 import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
 
 /** 앞에 적은 줄에 합친다 — 같은 열쇠는 새것이 이긴다. 틀리면 까닭 글(한 줄이라도 틀리면 아무것도 안 적는다 — 서버가 통째로 거절한다) */
-export function 합치기(받은열쇠: ReadonlySet<string>, 앞: readonly 적은앱줄[], 새: unknown, 대보기?: (새줄들: readonly 적은앱줄[]) => string | null): { rows: 적은앱줄[]; 수: number } | string {
+export function 합치기(받은열쇠: ReadonlySet<string>, 앞: readonly 적은앱줄[], 새: unknown, 대보기?: (새줄들: readonly 적은앱줄[]) => string | null, 뒤집힌: ReadonlySet<string> = new Set()): { rows: 적은앱줄[]; 수: number } | string {
   const 줄들 = (Array.isArray(새) ? 새 : [새]) as Record<string, unknown>[];
   for (const x of 줄들) {
     if (typeof x !== 'object' || x === null || typeof x.key !== 'string') return '줄마다 kind · key · name · screen · learned 를 적는다';
@@ -26,7 +26,8 @@ export function 합치기(받은열쇠: ReadonlySet<string>, 앞: readonly 적�
   for (const x of 새줄들) 합.set(x.key, x);
   // 이 세션에서 적었다가 지운 줄은 서버에 없다 — 실어도 할 일이 없다
   const rows = [...합.values()].filter((e) => e.learned !== null || 받은열쇠.has(e.key));
-  const 본 = 배운줄검사({ rows });
+  // 이 약속 전에 뒤집혀 저장된 버그 후보는 서버처럼 그대로 받는다
+  const 본 = 배운줄검사({ rows }, 뒤집힌);
   if ('error' in 본) {
     const 자리 = /^rows\.(\d+)/.exec(본.detail)?.[1];
     return `${자리 === undefined ? '' : `${rows[Number(자리)]?.key ?? ''} — `}${본.detail} 이 틀렸다(칸 꼴은 docs/spec/도메인/작성.md §7 「앱 배운 것 통로」)`;
@@ -54,7 +55,7 @@ export function 실행(인자: string[], 입력: string, env: NodeJS.ProcessEnv 
   }
   const 서버줄들 = 배운글읽기(안전히읽기(자료, 앱배움자리.글, 64 * 1024 * 1024));
   const 받은열쇠 = new Set(서버줄들.map((x) => x.key));
-  const r = 합치기(받은열쇠, 적은줄들(안전히읽기(자료, 앱배움자리.적은, 배움상한)), 새, (줄들) => 버그후보막기(서버줄들, 줄들) ?? 확인대보기(줄들, 지금배운것(자료), 자료));
+  const r = 합치기(받은열쇠, 적은줄들(안전히읽기(자료, 앱배움자리.적은, 배움상한)), 새, (줄들) => 버그후보막기(서버줄들, 줄들) ?? 확인대보기(줄들, 지금배운것(자료), 자료), new Set(서버줄들.filter((x) => x.kind === 'ODD' && x.learned.belief === 'OVERTURNED').map((x) => x.key)));
   if (typeof r === 'string') {
     console.error(`[배운 줄] 안 받음 — 아무것도 안 적었다: ${r}`);
     return 1;

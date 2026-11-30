@@ -116,6 +116,10 @@ describe('적기 명령 (장치 ④)', () => {
     expect(합치기(new Set(), [], [줄('RULE', 'rule:가', 'app:.A/x', { ...확인, seen: 1 })])).toContain('rows.0.learned.seen');
     expect(합치기(new Set(), [], [{ ...줄('RULE', 'rule:가', null) }])).toContain('rows.0.screen');
     expect(합치기(new Set(), [], [{ kind: 'RULE', key: 'rule:가' }])).toContain('learned 가 없다');
+    // 이 약속 전에 뒤집혀 저장된 버그 후보는 서버처럼 다시 적어도 받는다
+    const 뒤집힌 = { ...줄('ODD', 'odd:가', 'app:.A/x'), learned: { text: '하나 적다', belief: 'OVERTURNED' } };
+    expect(합치기(new Set(['odd:가']), [], [뒤집힌])).toContain('rows.0.learned.belief');
+    expect(typeof 합치기(new Set(['odd:가']), [], [뒤집힌], undefined, new Set(['odd:가']))).toBe('object');
   });
 
   it('앞에 적은 줄에 합치고, 받은 적 없는 줄의 지우기는 버린다', () => {

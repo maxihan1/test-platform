@@ -116,7 +116,8 @@ export function 합치기(서버지도: 지도, 앞: readonly { key: string }[],
   // 이 세션에서 적었다가 지운 줄은 서버에 없다 — 실으면 서버가 모르는 종류 · 열쇠로 볼 수 있다
   const 서버열쇠 = new Set(서버지도.줄들.map((x) => x.key));
   const elements = [...합.values()].filter((e) => (e as { learned?: unknown }).learned !== null || 서버열쇠.has(e.key));
-  const 본 = 요소검사({ elements }, 만든종류(서버지도));
+  // 이 약속 전에 뒤집혀 저장된 버그 후보는 서버처럼 그대로 받는다
+  const 본 = 요소검사({ elements }, 만든종류(서버지도), new Set(서버지도.줄들.filter((x) => x.kind === 'ODD' && x.learned?.belief === 'OVERTURNED').map((x) => x.key)));
   if ('error' in 본) {
     const 자리 = /^elements\.(\d+)/.exec(본.detail)?.[1];
     return `${자리 === undefined ? '' : `${elements[Number(자리)]?.key ?? ''} — `}${본.detail} 이 틀렸다(칸 꼴은 docs/spec/도메인/게임.md §7 PUT game-elements)`;
