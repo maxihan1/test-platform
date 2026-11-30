@@ -57,6 +57,14 @@ describe('돌기', () => {
     expect(existsSync(자리.폴더)).toBe(false);
   });
 
+  it('crawl 을 띄우기 앞에 앱 데이터를 비우는 명령을 한 번 돌린다 — 못 비워도 crawl 은 간다', async () => {
+    const 표 = join(자료, '비움');
+    expect(await 돌기(자료, undefined, { ...판('true'), 비우기: ['sh', '-c', `echo x >> ${표}`] })).toBe(0);
+    expect(readFileSync(표, 'utf8')).toBe('x\n');
+    rmSync(크롤자리(자료).폴더, { recursive: true });
+    expect(await 돌기(자료, undefined, { ...판('true'), 비우기: ['sh', '-c', 'exit 3'] })).toBe(0);
+  });
+
   it('크롤끄기는 띄운 crawl 을 묶음째 끈다', async () => {
     expect(await 돌기(자료, undefined, 판('sleep 30', 100))).toBe(3);
     const pid = Number(readFileSync(크롤자리(자료).pid, 'utf8'));
