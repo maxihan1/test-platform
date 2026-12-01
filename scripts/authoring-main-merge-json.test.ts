@@ -1,0 +1,150 @@
+// main 합치기의 design.json · device-plan.json 몫 — 임시 git 저장소로 실제 합치기를 돌려 본다 (AFX D3 · R12)
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { 얼린글 } from './authoring-design-ai.js';
+import { 열쇠별합치기 } from './authoring-json-merge.js';
+import { 합칠까, main합치기 } from './authoring-main-merge.js';
+import type { 부품합치기 } from './authoring-po-merge.js';
+
+// GIT_* 를 전부 뺀다 — pre-push 훅 안에서는 git 이 GIT_DIR 을 넣어 두어 이 저장소에 커밋한다 (HOOKS.md)
+const 깨끗한환경 = Object.fromEntries(Object.entries(process.env).filter(([키]) => !키.startsWith('GIT_')));
+const 자리들: string[] = [];
+
+function 판(): { 트리: string; 깃: (인자: string[]) => { ok: boolean; 낸것: string; 까닭?: string } } {
+  const 트리 = mkdtempSync(join(tmpdir(), 'main-merge-json-'));
+  자리들.push(트리);
+  const 깃 = (인자: string[]) => {
+    const r = spawnSync('git', ['-c', 'user.name=검사', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...인자], {
+      cwd: 트리,
+      encoding: 'utf8',
+      env: 깨끗한환경,
+    });
+    return { ok: r.status === 0, 낸것: r.stdout, 까닭: r.stderr };
+  };
+  깃(['init', '-q', '-b', 'main']);
+  return { 트리, 깃 };
+}
+
+function 쓰기(트리: string, 경로: string, 글: string): void {
+  mkdirSync(dirname(join(트리, 경로)), { recursive: true });
+  writeFileSync(join(트리, 경로), 글);
+}
+
+const 케이스 = (tcId: string) => `import { defineCase } from '@platform/kit';\n\nexport const spec = defineCase({ tcId: '${tcId}', name: 'n' });\n`;
+const 머리 = '| 요구 | 축 | 전제 | 조작 | 결과 | 출처 | tcId | 작성 시점 |\n|------|----|------|------|------|------|------|----------|';
+const 표 = ['# PAY — 결제', '', '## 요구사항', '', 머리, '| 1 | 정상 | 전제 | 조작 | 결과 | PAY-REQ-001 | PAY-FN-001 | 2026-10-01 |', ''].join('\n');
+const 설계경로 = 'docs/cases/PAY.design.json';
+const 계획경로 = 'tests/pay/device-plan.json';
+const 요구 = (번호: string, 값 = '된다') => ({ 번호, 지문: `지문-${번호}`, 항목: [{ 번호: 'N1', 축: '정상' as const, 값 }], 거절: [] });
+const 설계 = (...목록: ReturnType<typeof 요구>[]) => 얼린글({ 요구: 목록 });
+const 계획 = (data: string[], units: { id: string; writes: string[] }[]) =>
+  `${JSON.stringify({ data: data.map((name) => ({ name, note: name })), units: units.map((u) => ({ id: u.id, reads: [], writes: u.writes, seed: false })) }, null, 2)}\n`;
+
+/** 바탕 → 요청 브랜치(req)와 main 을 갈라 놓는다. 끝에 req 를 꺼내 둔다 */
+function 갈라놓기(요청: (트리: string) => void, main: (트리: string) => void, 바탕: (트리: string) => void = () => {}) {
+  const { 트리, 깃 } = 판();
+  쓰기(트리, 'tests/pay/PAY-FN-001.spec.ts', 케이스('PAY-FN-001'));
+  쓰기(트리, 'docs/cases/PAY.md', 표);
+  바탕(트리);
+  깃(['add', '-A']);
+  깃(['commit', '-q', '-m', '바탕']);
+  깃(['checkout', '-q', '-b', 'req']);
+  요청(트리);
+  깃(['add', '-A']);
+  깃(['commit', '-q', '-m', '요청']);
+  깃(['checkout', '-q', 'main']);
+  main(트리);
+  깃(['add', '-A']);
+  깃(['commit', '-q', '-m', 'main']);
+  const mainSha = 깃(['rev-parse', 'HEAD']).낸것.trim();
+  깃(['checkout', '-q', 'req']);
+  return { 트리, 깃, mainSha };
+}
+
+const 안부름: 부품합치기 = async () => ({ 사유: '부르면 안 된다' });
+const 판값 = { 표경로: 'docs/cases/PAY.md', 폴더: 'pay', 메시지: '[WS-작성] PAY 작성 요청 7번 케이스', 부품합치기: 안부름 };
+
+afterEach(() => {
+  for (const 자리 of 자리들.splice(0)) rmSync(자리, { recursive: true, force: true });
+});
+
+describe('열쇠별합치기', () => {
+  const 열쇠 = (x: { k: string }) => x.k;
+  it('한쪽만 바꾼 열쇠는 그쪽을, 둘 다 같게 바꿨으면 그대로, 한쪽이 지우고 다른 쪽이 안 바꿨으면 지운다', () => {
+    const 바탕 = [{ k: 'a', v: 1 }, { k: 'b', v: 1 }, { k: 'c', v: 1 }];
+    const main = [{ k: 'a', v: 2 }, { k: 'b', v: 1 }, { k: 'd', v: 1 }];
+    const 요청 = [{ k: 'a', v: 1 }, { k: 'b', v: 3 }, { k: 'c', v: 1 }, { k: 'd', v: 1 }, { k: 'e', v: 1 }];
+    expect(열쇠별합치기(바탕, main, 요청, 열쇠)).toEqual({ 목록: [{ k: 'a', v: 2 }, { k: 'b', v: 3 }, { k: 'd', v: 1 }, { k: 'e', v: 1 }] });
+  });
+
+  it('둘 다 다르게 바꾸거나 한쪽이 지우고 다른 쪽이 바꿨으면 충돌이다', () => {
+    expect(열쇠별합치기([{ k: 'a', v: 1 }], [{ k: 'a', v: 2 }], [{ k: 'a', v: 3 }], 열쇠)).toEqual({ 충돌: ['a'] });
+    expect(열쇠별합치기([{ k: 'a', v: 1 }], [], [{ k: 'a', v: 3 }], 열쇠)).toEqual({ 충돌: ['a'] });
+    expect(열쇠별합치기([], [{ k: 'a', v: 2 }], [{ k: 'a', v: 3 }], 열쇠)).toEqual({ 충돌: ['a'] });
+  });
+});
+
+describe('main 합치기 — design.json (AFX D3)', () => {
+  it('main 이 이 서비스의 design.json 만 바꿔도 합친다', () => {
+    expect(합칠까([설계경로], 'docs/cases/PAY.md', 'pay')).toBe(true);
+  });
+
+  it('두 요청이 각자 처음 얼린 설계(바탕에 파일 없음)를 요구사항 단위로 합친다', async () => {
+    const { 트리, 깃, mainSha } = 갈라놓기(
+      (t) => 쓰기(t, 설계경로, 설계(요구('PAY-REQ-002'))),
+      (t) => 쓰기(t, 설계경로, 설계(요구('PAY-REQ-003'))),
+    );
+    expect(await main합치기({ 트리, 깃, mainSha, ...판값 })).toEqual({ 합침: true });
+    expect(readFileSync(join(트리, 설계경로), 'utf8')).toBe(설계(요구('PAY-REQ-002'), 요구('PAY-REQ-003')));
+    expect(깃(['status', '--porcelain']).낸것).toBe('');
+  });
+
+  it('바탕 설계에 각자 요구사항을 더하면 둘 다 남는다', async () => {
+    const { 트리, 깃, mainSha } = 갈라놓기(
+      (t) => 쓰기(t, 설계경로, 설계(요구('PAY-REQ-001'), 요구('PAY-REQ-002'))),
+      (t) => 쓰기(t, 설계경로, 설계(요구('PAY-REQ-001'), 요구('PAY-REQ-003'))),
+      (t) => 쓰기(t, 설계경로, 설계(요구('PAY-REQ-001'))),
+    );
+    expect(await main합치기({ 트리, 깃, mainSha, ...판값 })).toEqual({ 합침: true });
+    expect(readFileSync(join(트리, 설계경로), 'utf8')).toBe(설계(요구('PAY-REQ-001'), 요구('PAY-REQ-002'), 요구('PAY-REQ-003')));
+  });
+
+  it('같은 요구사항을 둘이 다르게 얼렸으면 합치지 않고 그 번호를 사유에 싣는다 · 트리는 원래대로', async () => {
+    const { 트리, 깃, mainSha } = 갈라놓기(
+      (t) => 쓰기(t, 설계경로, 설계(요구('PAY-REQ-002', '요청 값'))),
+      (t) => 쓰기(t, 설계경로, 설계(요구('PAY-REQ-002', 'main 값'))),
+    );
+    const 머리전 = 깃(['rev-parse', 'HEAD']).낸것;
+    expect(await main합치기({ 트리, 깃, mainSha, ...판값 })).toEqual({ 사유: expect.stringContaining('PAY-REQ-002') });
+    expect(깃(['rev-parse', 'HEAD']).낸것).toBe(머리전);
+    expect(readFileSync(join(트리, 설계경로), 'utf8')).toBe(설계(요구('PAY-REQ-002', '요청 값')));
+  });
+});
+
+describe('main 합치기 — device-plan.json (AFX R12)', () => {
+  it('두 요청이 각자 더한 데이터 · 줄을 둘 다 살린다', async () => {
+    const { 트리, 깃, mainSha } = 갈라놓기(
+      (t) => 쓰기(t, 계획경로, 계획(['장바구니', '주문'], [{ id: 'PAY-FN-001', writes: ['장바구니'] }, { id: 'PAY-TP-002', writes: ['주문'] }])),
+      (t) => 쓰기(t, 계획경로, 계획(['장바구니', '쿠폰'], [{ id: 'PAY-FN-001', writes: ['장바구니'] }, { id: 'PAY-TP-003', writes: ['쿠폰'] }])),
+      (t) => 쓰기(t, 계획경로, 계획(['장바구니'], [{ id: 'PAY-FN-001', writes: ['장바구니'] }])),
+    );
+    expect(await main합치기({ 트리, 깃, mainSha, ...판값 })).toEqual({ 합침: true });
+    expect(readFileSync(join(트리, 계획경로), 'utf8')).toBe(
+      계획(['장바구니', '쿠폰', '주문'], [{ id: 'PAY-FN-001', writes: ['장바구니'] }, { id: 'PAY-TP-003', writes: ['쿠폰'] }, { id: 'PAY-TP-002', writes: ['주문'] }]),
+    );
+  });
+
+  it('같은 줄을 둘이 다르게 고쳤으면 합치지 않는다', async () => {
+    const { 트리, 깃, mainSha } = 갈라놓기(
+      (t) => 쓰기(t, 계획경로, 계획(['장바구니', '주문'], [{ id: 'PAY-FN-001', writes: ['주문'] }])),
+      (t) => 쓰기(t, 계획경로, 계획(['장바구니', '쿠폰'], [{ id: 'PAY-FN-001', writes: ['쿠폰'] }])),
+      (t) => 쓰기(t, 계획경로, 계획(['장바구니'], [{ id: 'PAY-FN-001', writes: ['장바구니'] }])),
+    );
+    expect(await main합치기({ 트리, 깃, mainSha, ...판값 })).toEqual({ 사유: expect.stringContaining('PAY-FN-001') });
+  });
+});

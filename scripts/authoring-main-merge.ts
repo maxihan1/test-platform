@@ -5,6 +5,7 @@ import { lstatSync, readFileSync, readdirSync, realpathSync, writeFileSync } fro
 import { join, sep } from 'node:path';
 
 import { 반영표시 } from './authoring-held-apply.js';
+import { 계획합치기, 설계합치기 } from './authoring-json-merge.js';
 import type { 깃손 } from './authoring-ledger-io.js';
 import type { 부품합치기 } from './authoring-po-merge.js';
 import { 케이스조각들 } from './authoring-proc-pieces.js';
@@ -27,10 +28,12 @@ export interface 합칠판 {
 
 /** 가이드 요약 `docs/cases/<접두사>.guide.md` — 표 옆에 둔다 (§3.6 「★ 서비스 가이드」) */
 const 요약경로 = (표경로: string) => 표경로.replace(/\.md$/, '.guide.md');
+/** 얼린 설계 `docs/cases/<접두사>.design.json` — 표 옆에 둔다 */
+const 설계경로 = (표경로: string) => 표경로.replace(/\.md$/, '.design.json');
 
-/** main 이 갈라진 뒤 이 서비스의 표 · 가이드 요약 · 테스트 폴더를 바꿨나 — 다른 서비스 반영으로 main 이 움직일 때마다 합치면 반영마다 CI 를 한 번 더 돈다 */
+/** main 이 갈라진 뒤 이 서비스의 표 · 가이드 요약 · 얼린 설계 · 테스트 폴더를 바꿨나 — 다른 서비스 반영으로 main 이 움직일 때마다 합치면 반영마다 CI 를 한 번 더 돈다 */
 export function 합칠까(main바뀐것: string[], 표경로: string, 폴더: string): boolean {
-  return main바뀐것.some((f) => f === 표경로 || f === 요약경로(표경로) || f.startsWith(`tests/${폴더}/`));
+  return main바뀐것.some((f) => f === 표경로 || f === 요약경로(표경로) || f === 설계경로(표경로) || f.startsWith(`tests/${폴더}/`));
 }
 
 const 배운구획 = '## 배운 것';
@@ -141,6 +144,9 @@ export async function main합치기(판: 합칠판): Promise<{ 합침: boolean }
   const 부품 = [`tests/${폴더}/pages/`, `tests/${폴더}/components/`, `tests/${폴더}/helpers/`];
   const 둘다 = new Set(내바뀐.낸것.split('\0').filter((f) => f !== ''));
   const 부품겹침 = main바뀐것.filter((f) => 둘다.has(f) && 부품.some((p) => f.startsWith(p)));
+  // 양쪽이 고친 얼린 설계 · 나누기 계획은 요구 · 줄 단위로 다시 쓴다 — 두 요청이 각자 처음 얼리면 늘 add/add 충돌이었다 (AFX D3 · R12)
+  const 합칠JSON = new Map<string, typeof 설계합치기>([[설계경로(표경로), 설계합치기], [`tests/${폴더}/device-plan.json`, 계획합치기]]);
+  const JSON겹침 = main바뀐것.filter((f) => 둘다.has(f) && 합칠JSON.has(f));
 
   const 되돌리기 = (사유: string) => (깃(['merge', '--abort']), { 사유 });
   const 합침 = 깃(['-c', 'merge.conflictStyle=diff3', 'merge', '--no-commit', '--no-ff', mainSha]);
@@ -148,7 +154,7 @@ export async function main합치기(판: 합칠판): Promise<{ 합침: boolean }
     const 충돌 = 깃(['diff', '--name-only', '-z', '--diff-filter=U']).낸것.split('\0').filter((f) => f !== '');
     if (충돌.length === 0) return 되돌리기(`main 을 반영하지 못했다: ${합침.까닭 ?? ''}`);
     const 요약 = 요약경로(표경로);
-    const 남의것 = 충돌.filter((f) => f !== 표경로 && f !== 요약 && !부품겹침.includes(f));
+    const 남의것 = 충돌.filter((f) => f !== 표경로 && f !== 요약 && !부품겹침.includes(f) && !JSON겹침.includes(f));
     if (남의것.length > 0) return 되돌리기(`main 과 같은 파일을 수정해 반영하지 못했다 — ${남의것.join(' · ')}. 다시 작성한다`);
     if (충돌.includes(요약)) {
       // 같은 가이드를 둘이 요약했다 — 판이 높은 쪽(같으면 먼저 들어간 main) 본문을 남긴다. 요약 때문에 케이스를 다시 쓰지 않는다
@@ -179,6 +185,19 @@ export async function main합치기(판: 합칠판): Promise<{ 합침: boolean }
     const r = await 부품쓰기(판, 바탕.낸것.trim(), 경로);
     if ('사유' in r) return 되돌리기(r.사유);
     if (r.AI) AI합친것.push(경로);
+  }
+  for (const 경로 of JSON겹침) {
+    const 판글 = (판이름: string) => {
+      const r = 깃(['show', `${판이름}:${경로}`]);
+      return r.ok ? r.낸것 : null;
+    };
+    const [main글, 요청글] = [판글(mainSha), 판글('HEAD')];
+    if (main글 === null || 요청글 === null) return 되돌리기(`한쪽이 삭제한 파일이라 반영하지 못했다 — ${경로}. 다시 작성한다`);
+    const 합친 = 합칠JSON.get(경로)!(판글(바탕.낸것.trim()), main글, 요청글);
+    if ('사유' in 합친) return 되돌리기(`${합친.사유}. 다시 작성한다`);
+    if (!안전한파일(트리, 경로)) return 되돌리기(`보통 파일이 아니다 — ${경로}. 다시 작성한다`);
+    writeFileSync(join(트리, 경로), 합친.글);
+    if (!깃(['add', '--', 경로]).ok) return 되돌리기(`합친 파일을 담지 못했다 — ${경로}`);
   }
 
   let 표있나 = true;
