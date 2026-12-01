@@ -69,3 +69,24 @@ export function 계획합치기(바탕: string | null, main: string, 요청: str
   const 문제 = 계획모양(합친, new Set(합친.units.map((u) => u.id))).문제;
   return 문제.length > 0 ? { 사유: `합친 나누기 계획이 깨졌다 — ${문제.slice(0, 3).join(' · ')}` } : { 글: `${JSON.stringify(합친, null, 2)}\n` };
 }
+
+/**
+ * 반영 겹침 처리가 이 요청의 케이스 · 프로시저 번호를 바꿨으면 나누기 계획의 줄 번호도 바꾸고 뺀 케이스 줄은 지운다.
+ * 안 바꾸면 main 줄과 같은 번호 · 다른 내용으로 부딪혀 다시 작성하거나, 새 번호 프로시저가 계획 줄 없이 병합된다. 못 읽는 계획은 그대로 둔다(K24 가 본다)
+ */
+export function 계획번호바꾸기(글: string, 바뀜: readonly { 옛: string; 새?: string }[]): string {
+  const 표 = new Map(바뀜.map((b) => [b.옛, b.새]));
+  try {
+    const 값 = JSON.parse(글) as { units?: unknown };
+    if (!Array.isArray(값.units) || !값.units.some((u) => 표.has(String((u as { id?: unknown }).id)))) return 글;
+    const units = 값.units.flatMap((u) => {
+      const id = String((u as { id?: unknown }).id);
+      if (!표.has(id)) return [u];
+      const 새 = 표.get(id);
+      return 새 === undefined ? [] : [{ ...(u as object), id: 새 }];
+    });
+    return `${JSON.stringify({ ...값, units }, null, 2)}\n`;
+  } catch {
+    return 글;
+  }
+}
