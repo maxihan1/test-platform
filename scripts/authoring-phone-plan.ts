@@ -1,0 +1,278 @@
+// 작성 디바이스 돌려 보기를 나누기 계획(device-plan.json)대로 묶고 디바이스에 담는다 — 묶음 계정 · 끝 한 바퀴 디바이스 바꾸기 · 계획 틀림 · 멀티 디바이스 · AI 가 만든 계정 (도메인/작성 §3.6 "★ 멀티 디바이스")
+// 묶기 규칙은 정식 실행과 같은 함수(admin catalog/devicePlan `묶기`)를 쓴다. 여기는 작성에만 있는 것 — 계정 칸 · 다시 보기 · 끝 한 바퀴 · 계획 고치기 — 만 둔다
+
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { 기본역할, 출처 } from '@platform/kit/accounts';
+
+import { type 계획줄, type 나누기계획, 묶기 } from '../apps/admin/src/catalog/devicePlan.js';
+import type { 돌린판 } from './authoring-gate3.js';
+import type { 일 } from './authoring-phone-split.js';
+import { 동시계정번호 } from './authoring-roles.js';
+
+/** AI 가 만든 계정 — 자료 폴더 `out/` 에 메인 AI 가 적고, 돌려 보기와 에이전트(역할 계정 등록)가 읽는다 */
+export const 만든계정파일 = (자료: string): string => join(자료, 'out', 'accounts-made.json');
+
+export interface 만든계정 {
+  loginId: string;
+  password: string;
+}
+
+/** 만든 계정 목록. 없거나 모양이 틀리면 빈 목록 — 줄 하나가 틀려도 나머지는 쓴다 */
+export function 만든계정읽기(자료: string | undefined): 만든계정[] {
+  if (자료 === undefined || 자료 === '') return [];
+  let 값: unknown;
+  try {
+    값 = JSON.parse(readFileSync(만든계정파일(자료), 'utf8'));
+  } catch {
+    return [];
+  }
+  const 줄들 = Array.isArray(값) ? 값 : [];
+  return 줄들.filter((a): a is 만든계정 => typeof a?.loginId === 'string' && a.loginId !== '' && typeof a.password === 'string' && a.password !== '');
+}
+
+/**
+ * 만든 계정을 그 앱 줄의 "일반 회원 N"(비어 있는 번호부터)으로 계정 글에 붙인다 — 나누는 쪽은 등록된 계정과 같은 길로 고른다.
+ * 서버 등록(role-accounts)과 번호가 다를 수 있다. 돌려 보기 안에서만 쓰는 이름이라 상관없다
+ */
+export function 만든계정붙이기(계정글: string | undefined, 주소: string, 만든: readonly 만든계정[]): string | undefined {
+  if (만든.length === 0) return 계정글;
+  let 줄들: { baseUrl?: unknown; role?: unknown; loginId?: unknown }[];
+  try {
+    const 값: unknown = JSON.parse(계정글 || '[]');
+    줄들 = Array.isArray(값) ? 값 : [];
+  } catch {
+    return 계정글;
+  }
+  const 같은줄 = 줄들.filter((a) => 출처(a.baseUrl) === 출처(주소));
+  const 쓴번호 = new Set(같은줄.map((a) => (typeof a.role === 'string' ? 동시계정번호(a.role) : null)));
+  const 쓴아이디 = new Set(같은줄.map((a) => a.loginId));
+  const 더할: unknown[] = [];
+  let n = 2;
+  for (const a of 만든) {
+    if (쓴아이디.has(a.loginId)) continue;
+    while (쓴번호.has(n)) n++;
+    쓴번호.add(n);
+    쓴아이디.add(a.loginId);
+    더할.push({ baseUrl: 주소, role: `${기본역할} ${n}`, loginId: a.loginId, loginPassword: a.password });
+  }
+  return JSON.stringify([...줄들, ...더할]);
+}
+
+/**
+ * 파일마다 묶음 번호와 묶음마다 시드 여부 — 계획에 줄이 있는 파일은 그 줄 번호로 묶고, 계획 밖(줄이 없거나 번호를 못 읽은 파일)은 모두 한 묶음이다.
+ * 이번에 돌릴 파일만이 아니라 이번 작성이 닿은 파일 전부로 묶어야 묶음 번호 · 계정이 부를 때마다 같다(계정이 묶음을 따라간다)
+ */
+export function 파일묶기(파일들: readonly string[], 번호: (파일: string) => string | null, 계획: 나누기계획 | null): { 묶음: Map<string, number>; 시드: boolean[] } {
+  const 줄들 = new Map((계획?.units ?? []).map((u) => [u.id, u]));
+  const 정렬 = [...파일들].sort();
+  const 안: 계획줄[] = [];
+  const 밖: string[] = [];
+  const 줄의파일 = new Map<string, string[]>();
+  for (const f of 정렬) {
+    const id = 번호(f);
+    const 줄 = id === null ? undefined : 줄들.get(id);
+    if (줄 === undefined) {
+      밖.push(f);
+      continue;
+    }
+    if (!줄의파일.has(줄.id)) 안.push(줄);
+    줄의파일.set(줄.id, [...(줄의파일.get(줄.id) ?? []), f]);
+  }
+  const 묶음들 = 묶기(안, 밖);
+  const 묶음 = new Map<string, number>();
+  묶음들.forEach((m, k) => {
+    for (const id of m.ids) for (const f of 줄의파일.get(id) ?? [id]) 묶음.set(f, k);
+  });
+  return { 묶음, 시드: 묶음들.map((m) => m.seed) };
+}
+
+/** 묶음마다 계정 번호 — 시드 묶음은 원래 일반 회원(1), 나머지는 남은 계정을 차례로 돌려 받는다. 계정이 하나뿐이면 모두 1 이다 (작성 §3.6 "묶기 · 배정 규칙" 8) */
+export function 묶음계정들(시드: readonly boolean[], 계정들: readonly number[]): number[] {
+  const 남은 = 시드.some(Boolean) ? 계정들.filter((k) => k !== 1) : [...계정들];
+  let j = 0;
+  return 시드.map((s) => (s || 남은.length === 0 ? 1 : 남은[j++ % 남은.length]!));
+}
+
+export interface 통일 {
+  파일: string;
+  계정: number;
+  뺄폰: string | null;
+}
+
+/**
+ * 한 디바이스에서 차례로 돌 일 덩어리. 같은 묶음 · 같은 계정을 쓰는 일은 한 덩어리다 — 덩어리끼리만 나란히 돌아 같은 데이터 · 같은 계정을 동시에 쓰지 않는다.
+ * 계정에 안 묶이면(로그인 없는 앱 · 게스트 로그인 게임) 묶음으로만 가른다. 일의 계정은 다시 보기가 정한 것, 없으면 묶음 계정이다
+ */
+export function 통짜기(일들: readonly { 파일: string; 계정: number | null; 뺄폰: string | null }[], 묶음: ReadonlyMap<string, number>, 묶음계정: readonly number[], 계정묶임: boolean): 통일[][] {
+  const 붙은 = 일들.map((j) => {
+    const k = 묶음.get(j.파일) ?? -1;
+    return { 파일: j.파일, 뺄폰: j.뺄폰, 묶음: k, 계정: j.계정 ?? 묶음계정[k] ?? 1 };
+  });
+  const 부모 = 붙은.map((_, i) => i);
+  const 뿌리 = (i: number): number => (부모[i] === i ? i : (부모[i] = 뿌리(부모[i]!)));
+  const 잇기 = (a: number, b: number) => void (부모[뿌리(b)] = 뿌리(a));
+  const 처음 = new Map<string, number>();
+  붙은.forEach((j, i) => {
+    for (const 열쇠 of [`묶음${j.묶음}`, ...(계정묶임 ? [`계정${j.계정}`] : [])]) {
+      if (처음.has(열쇠)) 잇기(처음.get(열쇠)!, i);
+      else 처음.set(열쇠, i);
+    }
+  });
+  const 통들 = new Map<number, 통일[]>();
+  붙은.forEach((j, i) => 통들.set(뿌리(i), [...(통들.get(뿌리(i)) ?? []), { 파일: j.파일, 계정: j.계정, 뺄폰: j.뺄폰 }]));
+  return [...통들.values()].map((t) => t.sort((a, b) => a.계정 - b.계정 || a.파일.localeCompare(b.파일)));
+}
+
+/**
+ * 긴 덩어리부터 담긴 시간이 가장 짧은 디바이스에 담되 피할 디바이스(다시 보기가 뺀 폰 · 끝 한 바퀴의 첫 디바이스)는 비켜 간다. 다 피해야 하면 그냥 담고 못피함에 센다.
+ * admin `담기`(정식 실행)와 같은 방식에 피하기만 더했다 (작성 §3.6 "묶기 · 배정 규칙" 7 · "검증" 3)
+ */
+export function 피해담기<T>(통들: readonly T[], 폰들: readonly string[], 시간: (t: T) => number, 피할: (t: T) => ReadonlySet<string>): { 담음: Map<string, T[]>; 못피함: T[] } {
+  const 합 = new Map(폰들.map((p) => [p, 0]));
+  const 담음 = new Map<string, T[]>(폰들.map((p) => [p, []]));
+  const 못피함: T[] = [];
+  const 차례 = 통들.map((t, i) => ({ t, 걸림: 시간(t), i })).sort((a, b) => b.걸림 - a.걸림 || a.i - b.i);
+  for (const { t, 걸림 } of 차례) {
+    const 가장빈 = (후보: readonly string[]) => 후보.reduce((a, b) => (합.get(b)! < 합.get(a)! ? b : a));
+    const 비킨 = 폰들.filter((p) => !피할(t).has(p));
+    if (비킨.length === 0 && 피할(t).size > 0) 못피함.push(t);
+    const 폰 = 가장빈(비킨.length > 0 ? 비킨 : 폰들);
+    담음.get(폰)!.push(t);
+    합.set(폰, 합.get(폰)! + 걸림);
+  }
+  return { 담음, 못피함 };
+}
+
+/** 같이 돌면 실패한 케이스를 그때 다른 디바이스에서 돌던 줄들과 한 묶음이 되게 계획을 고친다 — data 에 이름을 더하고 그 줄들의 writes 에 넣는다. 줄이 없는 번호는 새 줄로 더한다 (작성 §3.6 "검증" 2) */
+export function 계획틀림더하기(계획: 나누기계획 | null, 줄번호들: readonly string[], 실패: string, 요청: string | undefined): 나누기계획 {
+  const 앞 = 계획 ?? { data: [], units: [] };
+  const 번호 = 1 + Math.max(0, ...앞.data.map((d) => Number(/^같이 돌면 실패 (\d+)$/.exec(d.name)?.[1] ?? 0)));
+  const 이름 = `같이 돌면 실패 ${번호}`;
+  const ids = [...new Set(줄번호들)];
+  const units = 앞.units.map((u) => (ids.includes(u.id) ? { ...u, writes: [...u.writes, 이름] } : u));
+  for (const id of ids) if (!앞.units.some((u) => u.id === id)) units.push({ id, reads: [], writes: [이름], seed: false });
+  return { data: [...앞.data, { name: 이름, note: `${실패} 가 같이 돌다 실패하고 혼자 통과${요청 ? ` · 작성 #${요청}` : ''}` }], units };
+}
+
+/** 두 구간이 겹치나 — 같이 돈 줄을 실패한 회차 구간으로 고른다 */
+export const 겹치나 = (a: readonly [number, number], b: readonly [number, number]): boolean => a[0] < b[1] && b[0] < a[1];
+
+/** 멀티 디바이스 케이스 — 선언의 `devices: 2`. 글자로만 본다(데이터남기나와 같다) */
+export const 멀티인가 = (글: string): boolean => /\bdevices:\s*2\b/.test(글);
+
+/** 멀티 디바이스 케이스가 계정 칸에 쓴 역할 가운데 이 앱 줄에 아이디 · 비밀번호가 다 찬 계정이 없는 것 — 있으면 작성은 그 케이스를 안 돌린다 (작성 §3.6 "멀티 디바이스 케이스" 둘째 계정) */
+export function 없는역할들(글: string, 계정글: string | undefined, 주소: string): string[] {
+  let 줄들: { baseUrl?: unknown; role?: unknown; loginId?: unknown; loginPassword?: unknown }[] = [];
+  try {
+    const 값: unknown = JSON.parse(계정글 || '[]');
+    줄들 = Array.isArray(값) ? 값 : [];
+  } catch {
+    줄들 = [];
+  }
+  const 있는 = new Set(줄들.filter((a) => 출처(a.baseUrl) === 출처(주소) && typeof a.loginId === 'string' && a.loginId !== '' && typeof a.loginPassword === 'string' && a.loginPassword !== '').map((a) => a.role));
+  const 역할들 = [...new Set([...글.matchAll(/\baccount:\s*(['"`])(.*?)\1/g)].map(([, , r = '']) => r.trim()).filter((r) => r !== ''))];
+  return 역할들.filter((r) => !있는.has(r));
+}
+
+/** 멀티 디바이스 기록의 폰 자리 — 첫째 + 둘째. 판정은 이 글자를 폰 하나로 읽어 역할을 바꾼 쌍(B+A)을 다른 폰으로 센다 */
+export const 쌍이름 = (첫: string, 둘: string): string => `${첫}+${둘}`;
+
+/** 멀티 디바이스 케이스를 돌릴 두 대 — 끝 한 바퀴 · 다시 보기는 앞 쌍의 역할을 바꾼다(두 대가 지금도 있을 때). 두 대가 없으면 null */
+export function 두대고르기(폰들: readonly string[], 앞쌍: string | null, 바꾼다: boolean): [string, string] | null {
+  if (폰들.length < 2) return null;
+  const [a, b] = 앞쌍?.split('+') ?? [];
+  if (바꾼다 && a !== undefined && b !== undefined && 폰들.includes(a) && 폰들.includes(b)) return [b, a];
+  return [폰들[0]!, 폰들[1]!];
+}
+
+/** 이 앱 줄에 원래 일반 회원 계정이 있나 — 없으면 로그인 없는 앱 · 게스트 로그인 게임으로 보고 묶음을 계정 수에 묶지 않는다 (작성 §3.6 "묶기 · 배정 규칙" 6) */
+export function 일반회원있나(계정글: string | undefined, 주소: string): boolean {
+  try {
+    const 값: unknown = JSON.parse(계정글 || '[]');
+    return Array.isArray(값) && 값.some((a: { baseUrl?: unknown; role?: unknown; loginId?: unknown }) => 출처(a?.baseUrl) === 출처(주소) && a.role === 기본역할 && typeof a.loginId === 'string' && a.loginId !== '');
+  } catch {
+    return false;
+  }
+}
+
+export type 단계 = '같이' | '혼자' | '멀티';
+
+/**
+ * 이번 부름에 돌 단계와 덩어리 — 같이 도는 일이 다 끝난 뒤 혼자 도는 일(관리자 같은 역할 — 디바이스 한 대 · 원래 계정), 그 뒤 멀티 디바이스 케이스(두 대)다.
+ * 혼자 · 멀티는 덩어리 하나다 (작성 §3.6 "묶기 · 배정 규칙" 3 · 4)
+ */
+export function 통들짜기(일들: readonly 일[], 묶음: ReadonlyMap<string, number>, 시드: readonly boolean[], 계정들: readonly number[], 계정묶임: boolean): { 단계: 단계; 통들: 통일[][] } {
+  const 같이 = 일들.filter((j) => !j.혼자 && !j.멀티);
+  if (같이.length > 0) return { 단계: '같이', 통들: 통짜기(같이, 묶음, 묶음계정들(시드, 계정들), 계정묶임) };
+  const 혼자 = 일들.filter((j) => j.혼자 && !j.멀티);
+  const 단계: 단계 = 혼자.length > 0 ? '혼자' : '멀티';
+  const 고른 = 혼자.length > 0 ? 혼자 : 일들;
+  return { 단계, 통들: 고른.length === 0 ? [] : [고른.map((j) => ({ 파일: j.파일, 계정: j.계정 ?? 1, 뺄폰: j.뺄폰 }))] };
+}
+
+/** 덩어리가 비켜 갈 폰 — 다시 보기가 뺀 폰과 끝 한 바퀴의 첫 디바이스 */
+export const 통피할 = (통: readonly 통일[], 처음폰: (파일: string) => string | null): Set<string> =>
+  new Set(통.flatMap((j) => [j.뺄폰, 처음폰(j.파일)].filter((p): p is string => p !== null)));
+
+/**
+ * 덩어리를 디바이스에 담아 돌릴 차례로 — 한 디바이스에 덩어리가 여럿이면 차례로 돌고, 덩어리 안에서는 계정마다 따로 띄운다(계정을 갈아 끼운다).
+ * 하나씩이면 파일마다 따로 띄운다 — 앞 부름 끝에 끊긴 프로시저는 혼자 돌아야 케이스 수만큼의 한도를 다 쓴다
+ */
+export function 묶음으로(통들: readonly 통일[][], 폰들: readonly string[], 시간: (파일: string) => number, 처음폰: (파일: string) => string | null, 하나씩 = false): { 묶음들: { 폰: string; 계정: number; 파일들: string[] }[]; 못피함: string[] } {
+  const { 담음, 못피함 } = 피해담기(통들, 폰들, (t) => t.reduce((합, j) => 합 + 시간(j.파일), 0), (t) => 통피할(t, 처음폰));
+  const 묶음들 = 폰들.flatMap((폰) =>
+    (담음.get(폰) ?? []).flatMap((통) =>
+      하나씩 ? 통.map((j) => ({ 폰, 계정: j.계정, 파일들: [j.파일] })) : [...new Set(통.map((j) => j.계정))].map((계정) => ({ 폰, 계정, 파일들: 통.filter((j) => j.계정 === 계정).map((j) => j.파일) })),
+    ),
+  );
+  return { 묶음들, 못피함: 못피함.flatMap((t) => t.map((j) => j.파일)) };
+}
+
+/** 같이 돈 한 차례 — 한 디바이스 · 한 계정 · 한 Playwright 기록 */
+export interface 배치줄 {
+  폰: string;
+  계정: number;
+  기록: string;
+  파일들: readonly string[];
+  시작: string;
+}
+
+/** 같이 돌다 빨간 파일 — 디바이스 두 대 이상이 같이 돈 차례만 본다. 구간은 빨간 회차의 [시작, 끝](모르면 null — 같은 차례에 돈 줄을 다 같이 돈 것으로 본다) */
+export function 같이실패들(배치: readonly 배치줄[], 판들: ReadonlyMap<string, 돌린판[]>): { 줄: 배치줄; 파일: string; 구간: [number, number] | null }[] {
+  if (new Set(배치.map((b) => b.폰)).size < 2) return [];
+  return 배치.flatMap((줄) =>
+    줄.파일들.flatMap((파일) => {
+      const 판 = 판들.get(파일)?.find((p) => p.기록 === 줄.기록);
+      return 판 !== undefined && 판.상태들.includes('unexpected') ? [{ 줄, 파일, 구간: 판.구간들?.at(-1) ?? null }] : [];
+    }),
+  );
+}
+
+/** 빨간 회차 동안 다른 디바이스에서 돈 파일들 (작성 §3.6 "검증" 2 "그 케이스가 실패한 시각에 다른 디바이스에서 돌던 줄들") */
+export function 같이돈파일들(실패: { 줄: 배치줄; 구간: [number, number] | null }, 배치: readonly 배치줄[], 판들: ReadonlyMap<string, 돌린판[]>): string[] {
+  return 배치
+    .filter((b) => b.폰 !== 실패.줄.폰)
+    .flatMap((b) => b.파일들.filter((f) => {
+      const 판 = 판들.get(f)?.find((p) => p.기록 === b.기록);
+      return 판 !== undefined && (실패.구간 === null || (판.구간들 ?? []).some((g) => 겹치나(g, 실패.구간!)));
+    }));
+}
+
+/** 결과 요약에 남길 나누기 사건 — 결과 폴더 `phone-plan-notes.txt` 의 "<종류>\t<파일>" 줄. 끝 검사가 읽는다 */
+export type 나누기사건 = '계획틀림' | '멀티못함' | '둘째계정없음' | '끝같은폰';
+const 사건파일 = (결과폴더: string) => join(결과폴더, 'phone-plan-notes.txt');
+export const 사건적기 = (결과폴더: string, 종류: 나누기사건, 파일들: readonly string[]): void => {
+  if (파일들.length > 0) appendFileSync(사건파일(결과폴더), 파일들.map((f) => `${종류}\t${f}\n`).join(''));
+};
+export function 사건읽기(결과폴더: string): Map<나누기사건, Set<string>> {
+  const 모음 = new Map<나누기사건, Set<string>>();
+  if (!existsSync(사건파일(결과폴더))) return 모음;
+  for (const 줄 of readFileSync(사건파일(결과폴더), 'utf8').split('\n')) {
+    const [종류, 파일] = 줄.split('\t');
+    if (종류 === undefined || 파일 === undefined || 파일 === '') continue;
+    모음.set(종류 as 나누기사건, new Set([...(모음.get(종류 as 나누기사건) ?? []), 파일]));
+  }
+  return 모음;
+}

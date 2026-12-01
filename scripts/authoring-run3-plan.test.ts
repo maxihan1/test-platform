@@ -1,0 +1,179 @@
+// 폰 돌려 보기를 나누기 계획대로 — 고른 디바이스만 잡기 · AI 가 만든 계정 · 같이 돌면 실패하고 혼자 통과하면 계획 고치기 · 멀티 디바이스 케이스 두 대 (도메인/작성 §3.6 "★ 멀티 디바이스")
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { 폰끝검사, 폰실행 } from './authoring-run3-game.js';
+
+const 케이스 = (tcId: string, 더 = '') => `defineCase({ tcId: '${tcId}', platforms: ['android']${더} }, async ({ app }) => { await app.tap('Start'); });`;
+
+let 자리들: string[] = [];
+afterEach(() => {
+  for (const d of 자리들) rmSync(d, { recursive: true, force: true });
+  자리들 = [];
+  vi.restoreAllMocks();
+});
+
+/**
+ * 가짜 Playwright — 도는 동안 `running-<폰>` 표시를 두고, 다른 폰 표시가 보이면 `같이빨강` 에 적힌 파일을 빨갛게 낸다.
+ * 폰 번호 · 둘째 폰 · 일반 회원 아이디 · 파일을 runs.txt 에 남긴다
+ */
+function 트리만들기(파일들: Record<string, string>): { 트리: string; 결과폴더: string; 자료: string; env: Record<string, string> } {
+  const 트리 = mkdtempSync(join(tmpdir(), 'run3-plan-'));
+  자리들.push(트리);
+  mkdirSync(join(트리, 'tests', 'g'), { recursive: true });
+  for (const [이름, 글] of Object.entries(파일들)) writeFileSync(join(트리, 'tests', 'g', 이름), 글);
+  const 결과폴더 = join(트리, 'gate3');
+  const 자료 = join(트리, '자료');
+  mkdirSync(결과폴더);
+  mkdirSync(join(자료, 'out'), { recursive: true });
+  const 가짜 = join(트리, 'bin');
+  mkdirSync(가짜);
+  writeFileSync(
+    join(가짜, 'pw.mjs'),
+    `import { appendFileSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+const 폴더 = process.env.AUTHORING_GATE3_DIR;
+const 폰 = process.env.PLATFORM_DEVICE_UDID;
+const 아이디 = JSON.parse(process.env.PLATFORM_ACCOUNTS).find((a) => a.role === '일반 회원').loginId;
+const 파일들 = process.argv.slice(2).filter((a) => a.startsWith('tests/')).map((a) => a.slice(6));
+const 같이빨강 = existsSync(폴더 + '/같이빨강') ? readFileSync(폴더 + '/같이빨강', 'utf8') : '';
+writeFileSync(폴더 + '/running-' + 폰, '');
+const 시작 = Date.now();
+const 남이도나 = () => readdirSync(폴더).some((n) => n.startsWith('running-') && n !== 'running-' + 폰);
+let 같이 = 남이도나();
+while (같이빨강 !== '' && !같이 && Date.now() - 시작 < 2000) {
+  await new Promise((r) => setTimeout(r, 50));
+  같이 = 남이도나();
+}
+if (같이) await new Promise((r) => setTimeout(r, 500));
+appendFileSync(폴더 + '/runs.txt', [폰, process.env.PLATFORM_DEVICE_UDID2 || '-', 아이디, 파일들.join(',')].join(' ') + '\\n');
+const 빨강 = (f) => 같이 && 같이빨강.includes(f);
+writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: {}, stats: { startTime: new Date(시작).toISOString() }, suites: 파일들.map((file) => ({ file, specs: [{ tests: [{ projectName: 'android', status: 빨강(file) ? 'unexpected' : 'expected', results: [{ duration: Date.now() - 시작, startTime: new Date(시작).toISOString(), ...(빨강(file) ? { error: { message: '팔로우 수가 다르다' } } : {}) }] }] }] })) }));
+rmSync(폴더 + '/running-' + 폰);
+`,
+  );
+  writeFileSync(join(가짜, 'npx'), `#!/bin/sh\nshift\nshift\nexec node "${join(가짜, 'pw.mjs')}" "$@"\n`, { mode: 0o755 });
+  mkdirSync(join(트리, '.appium-cli'));
+  writeFileSync(join(트리, '.appium-cli', 'held'), 'R3CR10TCVCD\n');
+  const 기준목록 = join(트리, 'base.z');
+  writeFileSync(기준목록, '');
+  const env = {
+    PATH: `${가짜}:${process.env.PATH ?? ''}`, AUTHORING_GATE3_DIR: 결과폴더, AUTHORING_BASE_LIST: 기준목록, AUTHORING_APP_DIR: 자료,
+    PLATFORM_APPIUM_URL: 'http://farm.test/wd/hub', PLATFORM_APP: '/apk/g.apk',
+  };
+  return { 트리, 결과폴더, 자료, env };
+}
+
+/** 가짜 팜 — R3CR 는 AI 가 잡은 폰, 나머지는 빈 폰. 번호 잡기 · 조건 잡기 · 놓기를 센다 */
+function 팜만들기(빈것: string[]) {
+  const 잡힘 = new Set<string>();
+  const 불림: string[] = [];
+  const 부르기 = vi.fn(async (주소: string, 설정?: RequestInit) => {
+    const 방법 = 설정?.method ?? 'GET';
+    불림.push(`${방법} ${주소.replace('http://farm.test', '')}`);
+    if (주소.endsWith('/api/devices/acquire')) {
+      const 폰 = 빈것.find((p) => !잡힘.has(p));
+      if (폰 === undefined) return new Response('{"refused":"빈 폰 없음"}', { status: 409 });
+      잡힘.add(폰);
+      return new Response(JSON.stringify({ held: { serial: 폰 } }), { status: 200 });
+    }
+    const 폰 = /devices\/([^/]+)\/hold$/.exec(주소)?.[1];
+    if (폰 !== undefined && 방법 === 'DELETE') {
+      잡힘.delete(폰);
+      return new Response('{}', { status: 200 });
+    }
+    if (폰 !== undefined && 방법 === 'POST') {
+      if (잡힘.has(폰)) return new Response('{"refused":"사용 중"}', { status: 409 });
+      잡힘.add(폰);
+      return new Response('{"held":{}}', { status: 200 });
+    }
+    const 폰들 = [{ serial: 'R3CR10TCVCD', state: 'OCCUPIED' }, ...빈것.map((serial) => ({ serial, state: 잡힘.has(serial) ? 'OCCUPIED' : 'IDLE' }))];
+    return new Response(JSON.stringify({ value: { devices: 주소.includes('status=idle') ? 폰들.filter((p) => p.state === 'IDLE') : 폰들 } }), { status: 200 });
+  });
+  return { 부르기: 부르기 as unknown as typeof fetch, 잡힘, 불림 };
+}
+
+const 줄 = (id: string) => ({ id, reads: [], writes: [], seed: false });
+
+describe('폰실행 — 나누기 계획대로', () => {
+  it('고른 디바이스만 번호로 잡고 AI 가 만든 계정으로 둘째 묶음을 돌리며, 같이 돌면 빨갛고 혼자 초록이면 계획 틀림으로 계획을 고친다', async () => {
+    const { 트리, 결과폴더, 자료, env } = 트리만들기({ 'G-FN-001.spec.ts': 케이스('G-FN-001'), 'G-FN-003.spec.ts': 케이스('G-FN-003') });
+    writeFileSync(join(트리, 'tests', 'g', 'device-plan.json'), JSON.stringify({ data: [], units: [줄('G-FN-001'), 줄('G-FN-003')] }));
+    writeFileSync(join(자료, 'out', 'accounts-made.json'), JSON.stringify([{ loginId: 'ai_made1', password: 'pw-made-111' }]));
+    writeFileSync(join(결과폴더, '같이빨강'), 'g/G-FN-003.spec.ts');
+    const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 팜 = 팜만들기(['RZ8N00000AA', 'RF9R408GKRR']);
+
+    const 코드 = await 폰실행('앱', 'g', 트리, {
+      ...env, AUTHORING_DEVICES: 'RF9R408GKRR', AUTHORING_REQUEST: '77',
+      PLATFORM_ACCOUNTS: JSON.stringify([{ baseUrl: 'http://qa.g.test', role: '일반 회원', loginId: 'qa_user1', loginPassword: 'pw-123456' }]),
+    }, 팜.부르기);
+
+    expect(코드).toBe(0);
+    expect(팜.불림.filter((c) => c.startsWith('POST') && !c.endsWith('/extend'))).toEqual(['POST /api/devices/RF9R408GKRR/hold']);
+    expect(팜.잡힘.size).toBe(0);
+    expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n').sort()).toEqual([
+      'R3CR10TCVCD - qa_user1 g/G-FN-001.spec.ts',
+      'RF9R408GKRR - ai_made1 g/G-FN-003.spec.ts',
+      'RF9R408GKRR - ai_made1 g/G-FN-003.spec.ts',
+    ]);
+    expect(JSON.parse(readFileSync(join(트리, 'tests', 'g', 'device-plan.json'), 'utf8'))).toEqual({
+      data: [{ name: '같이 돌면 실패 1', note: 'G-FN-003 가 같이 돌다 실패하고 혼자 통과 · 작성 #77' }],
+      units: [{ ...줄('G-FN-001'), writes: ['같이 돌면 실패 1'] }, { ...줄('G-FN-003'), writes: ['같이 돌면 실패 1'] }],
+    });
+    expect(말.mock.calls.map((c) => String(c[0])).join('\n')).toMatch(/계획 틀림 1건\(묶음을 합침\)/);
+    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-003.spec.ts'], '앱')).toEqual([
+      '⚠️ 계획 틀림 1건(묶음을 합침) — 같이 돌면 빨갛고 혼자는 초록이라 device-plan.json 에 "같이 돌면 실패" 데이터를 더했다 · g/G-FN-003.spec.ts',
+    ]);
+  });
+
+  it('계정이 하나뿐이면 묶음이 둘이어도 한 대로 돌고 모자란 계정 수를 알린다', async () => {
+    const { 트리, env } = 트리만들기({ 'G-FN-001.spec.ts': 케이스('G-FN-001'), 'G-FN-003.spec.ts': 케이스('G-FN-003') });
+    writeFileSync(join(트리, 'tests', 'g', 'device-plan.json'), JSON.stringify({ data: [], units: [줄('G-FN-001'), 줄('G-FN-003')] }));
+    const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 팜 = 팜만들기(['RF9R408GKRR']);
+
+    expect(await 폰실행('앱', 'g', 트리, { ...env, PLATFORM_ACCOUNTS: JSON.stringify([{ baseUrl: 'http://qa.g.test', role: '일반 회원', loginId: 'qa_user1', loginPassword: 'pw-123456' }]) }, 팜.부르기)).toBe(0);
+    const 찍힌 = 말.mock.calls.map((c) => String(c[0])).join('\n');
+    expect(찍힌).toMatch(/계정이 모자라 묶음 2개 가운데 1개씩만 나란히 돈다 — 일반 회원 계정을 1개 더 만들어/);
+    expect(찍힌).toMatch(/디바이스 한 대로 돈다 — 계정이 모자란다/);
+    expect(팜.불림.some((c) => c.startsWith('POST') && !c.endsWith('/extend'))).toBe(false);
+  });
+
+  it('멀티 디바이스 케이스는 같이 도는 케이스가 끝난 뒤 빈 디바이스를 더 잡아 두 대로 돌고 둘째는 PLATFORM_DEVICE_UDID2 로 넘긴다', async () => {
+    const 두대 = 케이스('G-FN-004', ", devices: 2, params: z.object({ id2: z.string().meta({ secret: true, account: '일반 회원 2' }) })");
+    const { 트리, 결과폴더, env } = 트리만들기({ 'G-FN-001.spec.ts': 케이스('G-FN-001'), 'G-FN-004.spec.ts': 두대 });
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 팜 = 팜만들기(['RF9R408GKRR']);
+    const 계정들 = JSON.stringify([
+      { baseUrl: 'http://qa.g.test', role: '일반 회원', loginId: 'qa_user1', loginPassword: 'pw-123456' },
+      { baseUrl: 'http://qa.g.test', role: '일반 회원 2', loginId: 'qa_par2', loginPassword: 'pw-654321' },
+    ]);
+
+    expect(await 폰실행('앱', 'g', 트리, { ...env, PLATFORM_ACCOUNTS: 계정들 }, 팜.부르기)).toBe(3);
+    expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n')).toEqual(['R3CR10TCVCD - qa_user1 g/G-FN-001.spec.ts']);
+
+    expect(await 폰실행('앱', 'g', 트리, { ...env, PLATFORM_ACCOUNTS: 계정들 }, 팜.부르기)).toBe(0);
+    expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n').at(-1)).toBe('R3CR10TCVCD RF9R408GKRR qa_user1 g/G-FN-004.spec.ts');
+    expect(팜.불림).toContain('POST /api/devices/acquire');
+    expect(팜.잡힘.size).toBe(0);
+    expect(existsSync(join(결과폴더, 'gate3-app-2~R3CR10TCVCD+RF9R408GKRR~1.json'))).toBe(true);
+    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-004.spec.ts'], '앱')).toEqual([]);
+  });
+
+  it('둘째 계정이 그 앱 줄에 없는 멀티 디바이스 케이스는 안 돌리고 남은 것으로도 안 세며 결과 요약에 남긴다', async () => {
+    const 두대 = 케이스('G-FN-004', ", devices: 2, params: z.object({ id2: z.string().meta({ secret: true, account: '일반 회원 2' }) })");
+    const { 트리, 결과폴더, env } = 트리만들기({ 'G-FN-001.spec.ts': 케이스('G-FN-001'), 'G-FN-004.spec.ts': 두대 });
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 팜 = 팜만들기(['RF9R408GKRR']);
+
+    expect(await 폰실행('앱', 'g', 트리, { ...env, PLATFORM_ACCOUNTS: JSON.stringify([{ baseUrl: 'http://qa.g.test', role: '일반 회원', loginId: 'qa_user1', loginPassword: 'pw-123456' }]) }, 팜.부르기)).toBe(0);
+    expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n')).toEqual(['R3CR10TCVCD - qa_user1 g/G-FN-001.spec.ts']);
+    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-004.spec.ts'], '앱')).toEqual([
+      '**⚠️ 폰에서 돌려 보지 않은 앱 케이스 1개 / 이번에 닿은 2개** — 정식 실행에서 처음 돈다 · g/G-FN-004.spec.ts',
+      '⚠️ 두 대로 돌려 보지 않은 멀티 디바이스 케이스 1개 — 디바이스 두 대를 못 잡았거나 둘째 계정이 그 앱 줄에 없다 · g/G-FN-004.spec.ts',
+    ]);
+  });
+});

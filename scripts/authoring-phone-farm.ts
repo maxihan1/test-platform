@@ -84,6 +84,44 @@ export async function 덤폰잡기(팜: 팜, 몇: number, 앱: string | undefine
   return 잡은;
 }
 
+/**
+ * 작성에 쓸 디바이스를 골라 둔 작성(`params.devices` — 에이전트가 `AUTHORING_DEVICES` 로 넘긴다)은 그 가운데서만 잡는다. 조건 잡기는 번호를 못 받아 번호마다 잡아 본다(30분).
+ * 빈 줄 알았던 디바이스를 남이 먼저 잡았으면(409) 다음 번호로 간다. 기록 · 놓기는 덤폰잡기와 같다 (도메인/작성 §3.6 "★ 멀티 디바이스" "디바이스 고르기")
+ */
+export async function 고른폰잡기(팜: 팜, 후보: readonly string[], 몇: number, 폴더: string): Promise<string[]> {
+  const 잡은: string[] = [];
+  for (const 폰 of 후보) {
+    if (잡은.length >= 몇) break;
+    if (!폰번호꼴.test(폰)) continue;
+    try {
+      await 팜부르기(팜, 'POST', `/api/devices/${encodeURIComponent(폰)}/hold`, { minutes: 30 });
+    } catch {
+      continue;
+    }
+    try {
+      writeFileSync(join(폴더, `held-${폰}`), 폰);
+      잡은.push(폰);
+    } catch {
+      await 팜부르기(팜, 'DELETE', `/api/devices/${encodeURIComponent(폰)}/hold`).catch(() => undefined);
+      break;
+    }
+  }
+  return 잡은;
+}
+
+/**
+ * 고른 디바이스 가운데 지금 빈 첫 대 — AI 가 한 대로 하는 화면 훑기 · 배우기가 쥘 디바이스다. 안 골랐으면 null(지금처럼 아무 빈 디바이스를 잡는다).
+ * 목록을 못 읽었거나 다 바쁘면 첫 대 — 고른 것 밖은 잡지 않는다. 바쁘면 잡기가 거절돼 지금처럼 빈 디바이스가 없다고 끝나 다시 부른다 (작성 §3.6 "★ 멀티 디바이스" "디바이스 고르기")
+ */
+export async function 첫빈디바이스(팜: 팜, 고른: readonly string[], 앱: string | undefined): Promise<string | null> {
+  if (고른.length === 0) return null;
+  const 빈번호 = new Set(((await 폰목록(팜, 빈폰질의(앱))) ?? []).filter((p) => p.state === undefined || p.state === 'IDLE').map((p) => p.serial));
+  return 고른.find((p) => 빈번호.has(p)) ?? 고른[0]!;
+}
+
+/** 작성에 쓸 디바이스 목록 — 에이전트가 쉼표로 넘긴 값. 디바이스 번호 형태만 받는다. 안 골랐으면 빈 목록(팜의 아무 빈 디바이스나 쓴다) */
+export const 고른폰들 = (값: string | undefined): string[] => [...new Set((값 ?? '').split(',').map((x) => x.trim()).filter((x) => 폰번호꼴.test(x)))];
+
 /** 잡은 폰 · PC 의 잡기를 늘리고 늘린 번호를 돌려준다. 팜은 끝나기 10분 전부터만 30분을 더한다(그 전은 409). 던지지 않는다 — 못 늘리면 30분 뒤 팜이 푼다 */
 export async function 폰잡기늘리기(팜: 팜, 폰들: readonly string[]): Promise<string[]> {
   const 늘림 = await Promise.all(폰들.map((폰) => 팜부르기(팜, 'POST', `/api/devices/${encodeURIComponent(폰)}/hold/extend`).then(() => true, () => false)));
