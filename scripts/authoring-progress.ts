@@ -110,6 +110,8 @@ export function 진척누적기(limitSec: number, 비밀: 가릴것 = {}, 지금
       }
       return 로그;
     },
+    /** 표지 이름 차례대로 — 마지막이 지금 단계. 메인 AI 교대의 인수인계가 싣는다 (작성 §7 「메인 AI 교대」) */
+    단계이름들: (): string[] => 단계들.slice(1).map((s) => s.이름),
     /** 단계마다 시작(자식 시작부터)과 걸린 시간. 마지막 단계는 지금 끝난 것으로 본다. 표지가 없으면 빈 글 */
     단계표(): string {
       if (단계들.length === 1) return '';
@@ -149,11 +151,11 @@ export function 케이스파일들(폴더: string): Set<string> {
 }
 
 /** 자식 시작 때 본 목록에 없던 것 — 고친 옛 케이스는 안 센다 */
-export function 새케이스수(폴더: string, 전: ReadonlySet<string>): number {
-  let n = 0;
-  for (const p of 케이스파일들(폴더)) if (!전.has(p)) n += 1;
-  return n;
+export function 새케이스들(폴더: string, 전: ReadonlySet<string>): string[] {
+  return [...케이스파일들(폴더)].filter((p) => !전.has(p)).sort();
 }
+
+export const 새케이스수 = (폴더: string, 전: ReadonlySet<string>): number => 새케이스들(폴더, 전).length;
 
 /** 역방향이 본 화면 수 — 자식이 화면마다 .md 하나를 적는다 (authoring-reverse 의 프롬프트) */
 export function 화면수(폴더: string): number {

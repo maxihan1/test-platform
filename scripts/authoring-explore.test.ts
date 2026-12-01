@@ -252,7 +252,7 @@ describe('세션띄우기', () => {
   };
 
   it('게임이 아니면 한 번만 띄운다', async () => {
-    const 한번 = vi.fn(async () => ({ 돌린것: 결과('하나'), 크레딧으로: false, 앞낸것: '크레딧' }));
+    const 한번 = vi.fn(async () => ({ 돌린것: 결과('하나'), 크레딧으로: false, 앞낸것: ['크레딧'] }));
     expect(await 세션띄우기(판(한번, { 탐색: false }))).toMatchObject({ 앞낸것: ['크레딧'] });
     expect(한번.mock.calls).toEqual([[undefined]]);
   });
@@ -261,8 +261,8 @@ describe('세션띄우기', () => {
     탐색마침();
     서버({ 'PUT /game-route': { status: 204 }, 'GET /game-route': { status: 200, 몸: { text: 맵 } } });
     const 한번 = vi.fn()
-      .mockResolvedValueOnce({ 돌린것: 결과('탐색'), 크레딧으로: false, 앞낸것: null })
-      .mockResolvedValueOnce({ 돌린것: 결과('케이스'), 크레딧으로: false, 앞낸것: null });
+      .mockResolvedValueOnce({ 돌린것: 결과('탐색'), 크레딧으로: false, 앞낸것: [] })
+      .mockResolvedValueOnce({ 돌린것: 결과('케이스'), 크레딧으로: false, 앞낸것: [] });
 
     const 끝 = await 세션띄우기(판(한번));
 
@@ -277,7 +277,7 @@ describe('세션띄우기', () => {
   it('체크포인트를 못 지나면 새 세션을 띄우지 않고 거절 까닭을 돌려준다', async () => {
     쓰기('game-explore.json', { 목표: [목표({ 결과: null })] });
     서버({ 'GET /game-route': { status: 200, 몸: { text: 맵 } } });
-    const 한번 = vi.fn(async () => ({ 돌린것: 결과('탐색'), 크레딧으로: false, 앞낸것: null }));
+    const 한번 = vi.fn(async () => ({ 돌린것: 결과('탐색'), 크레딧으로: false, 앞낸것: [] }));
     const 끝 = await 세션띄우기(판(한번));
     expect(한번).toHaveBeenCalledTimes(1);
     expect(끝.거절).toBe('탐색 플레이 체크포인트를 못 지났다 — 「강화」 — 결과가 없다(「경로 확보」 또는 「진행 불가」와 까닭)');
@@ -285,7 +285,7 @@ describe('세션띄우기', () => {
   });
 
   it('탐색 세션이 멈추거나 끊기면 체크포인트 없이 그 결과로 끝낸다 — 폴더가 남아 이어하기가 탐색부터 잇는다', async () => {
-    const 한번 = vi.fn(async () => ({ 돌린것: 결과('탐색', { 코드: 1 }), 크레딧으로: false, 앞낸것: null }));
+    const 한번 = vi.fn(async () => ({ 돌린것: 결과('탐색', { 코드: 1 }), 크레딧으로: false, 앞낸것: [] }));
     expect((await 세션띄우기(판(한번))).돌린것.코드).toBe(1);
     expect(한번).toHaveBeenCalledTimes(1);
   });
@@ -293,7 +293,7 @@ describe('세션띄우기', () => {
   it('체크포인트 뒤 사람이 멈췄으면 새 세션을 안 띄우고 멈춤으로 끝낸다', async () => {
     탐색마침();
     서버({ 'PUT /game-route': { status: 204 }, 'GET /game-route': { status: 200, 몸: { text: 맵 } } });
-    const 한번 = vi.fn(async () => ({ 돌린것: 결과('탐색'), 크레딧으로: false, 앞낸것: null }));
+    const 한번 = vi.fn(async () => ({ 돌린것: 결과('탐색'), 크레딧으로: false, 앞낸것: [] }));
     expect((await 세션띄우기(판(한번, { 멈추라했다: () => true }))).돌린것.멈춤으로죽음).toBe(true);
     expect(한번).toHaveBeenCalledTimes(1);
   });
@@ -302,8 +302,8 @@ describe('세션띄우기', () => {
     탐색마침();
     서버({ 'PUT /game-route': { status: 204 }, 'GET /game-route': { status: 200, 몸: { text: 맵 } } });
     const 한번 = vi.fn()
-      .mockResolvedValueOnce({ 돌린것: 결과('탐색'), 크레딧으로: false, 앞낸것: null })
-      .mockResolvedValueOnce({ 돌린것: 결과('', { 코드: null, 오류: 'spawn claude ENOENT' }), 크레딧으로: false, 앞낸것: null });
+      .mockResolvedValueOnce({ 돌린것: 결과('탐색'), 크레딧으로: false, 앞낸것: [] })
+      .mockResolvedValueOnce({ 돌린것: 결과('', { 코드: null, 오류: 'spawn claude ENOENT' }), 크레딧으로: false, 앞낸것: [] });
     const 끝 = await 세션띄우기(판(한번));
     expect(끝.돌린것).toMatchObject({ 코드: 1, 낸것: '탐색', 오류: 'spawn claude ENOENT' });
     expect(existsSync(join(자료, 'game-explore.done'))).toBe(true);
@@ -312,7 +312,7 @@ describe('세션띄우기', () => {
   it('앱 갈래면 그 체크포인트 · 지남 표시 · 이름을 쓴다', async () => {
     const 체크 = vi.fn(async () => ({ 줄: '앱 탐색: 목표 1개' }));
     const 알린다 = vi.fn();
-    const 한번 = vi.fn(async () => ({ 돌린것: 결과('하나'), 크레딧으로: false, 앞낸것: null }));
+    const 한번 = vi.fn(async () => ({ 돌린것: 결과('하나'), 크레딧으로: false, 앞낸것: [] }));
     await 세션띄우기({ ...판(한번), 알린다, 갈래: { 지남: 'app-explore.done', 체크포인트: 체크, 이름: '앱 탐색' } });
     expect(체크).toHaveBeenCalledTimes(1);
     expect(알린다).toHaveBeenCalledWith('앱 탐색 체크포인트를 지났다(앱 탐색: 목표 1개) — 케이스 작성은 새 세션으로 띄운다');
@@ -325,7 +325,7 @@ describe('세션띄우기', () => {
 
   it('이미 체크포인트를 지난 폴더(이어받음)면 탐색 세션을 건너뛰고 결과 줄을 넘긴다', async () => {
     쓰기('game-explore.done', '탐색 플레이: 목표 1개 — 경로 확보 1 · 진행 불가 0\n');
-    const 한번 = vi.fn(async () => ({ 돌린것: 결과('케이스'), 크레딧으로: false, 앞낸것: null }));
+    const 한번 = vi.fn(async () => ({ 돌린것: 결과('케이스'), 크레딧으로: false, 앞낸것: [] }));
     await 세션띄우기({ ...판(한번), 이어하기: { 번호: 3, 이유: 'LIMIT', 까닭: null } });
     expect(한번.mock.calls).toEqual([[{ 번호: 3, 이유: 'LIMIT', 까닭: null }, { 끝: '탐색 플레이: 목표 1개 — 경로 확보 1 · 진행 불가 0' }]]);
   });

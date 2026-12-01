@@ -15,6 +15,7 @@ import { 앱서버확인 } from './authoring-app-server.js';
 import { 뒤돌기 } from './authoring-run3-bg.js';
 import { 앱케이스말, 폰실행 } from './authoring-run3-game.js';
 import { 자리기다리기, 자리놓기 } from './authoring-slot.js';
+import { 교대알림찍기 } from './authoring-main-handoff.js';
 
 /** 웹 돌려 보기를 한 번 부를 때 돌릴 시간 — Bash 도구 상한이 10분이라 나눠 돈다. 웹 케이스는 30초 한도라 잘리지 않고, 나눠야 브라우저 자리가 돌아간다(폰 · PC 는 뒤에서 케이스 한도까지 돈다 — authoring-run3-bg) */
 export const 차례예산 = 7.5 * 60_000;
@@ -200,6 +201,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   const 추적 = 인자.includes('--trace');
   const 바로 = 인자.includes('--바로');
   const [모드, 이름, ...나머지] = 인자.filter((a) => a !== '--mobile' && a !== '--mobile-only' && a !== '--trace' && a !== '--바로');
+  // 메인 AI 컨텍스트 55% 알림 — 보조 AI 의 한 판 · 뒤에서 도는 몸에는 안 찍는다 (작성 §7 「메인 AI 교대」)
+  if (모드 !== '보조' && !바로) 교대알림찍기(env);
   // 디바이스 팜 폰에서 1번씩 (도메인/게임 §3.10 「작성 — 한 바퀴」 6 · 작성 §3.6 「앱 화면」). 뒤에 띄우고 기다린다 — 뒤에서 도는 몸(--바로)과 잘못 부른 것은 바로 돈다
   if (모드 === '게임' || 모드 === '앱') {
     const 기록자리 = env.AUTHORING_GATE3_DIR;

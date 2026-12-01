@@ -286,7 +286,7 @@ describe('탐색 체크포인트', () => {
   it('더 볼 것이 남았으면 케이스 작성 세션을 띄우지 않고 그 까닭으로 멈춘다', async () => {
     vi.stubGlobal('fetch', async () => new Response('{}', { status: 404 }));
     쓰기('game-explore.json', { 목표: [{ 기능: '심기', 열쇠: ['game:Main'], 결과: '진행 불가', 까닭: '창을 못 엶' }] });
-    const 한번 = vi.fn(async () => ({ 돌린것: { 코드: 0, 낸것: '', 오류: '', 시간초과: false, 멈춤으로죽음: false }, 크레딧으로: false, 앞낸것: null }));
+    const 한번 = vi.fn(async () => ({ 돌린것: { 코드: 0, 낸것: '', 오류: '', 시간초과: false, 멈춤으로죽음: false }, 크레딧으로: false, 앞낸것: [] }));
     const o = { 탐색: true, 통로: { 주소기지: 'http://admin:3000', 토큰: 't', 번호: 7 }, 자료, 비밀: [], 한번, 거두기: async () => true, 멈추라했다: () => false, 알린다: () => undefined };
     const r = await 세션띄우기({ ...o, 더볼것: () => ['배운 줄 1개를 PRD 로 안 옮겼다 — rule:심기'] });
     expect(r.거절).toContain('배운 줄 1개를 PRD 로 안 옮겼다');
@@ -295,7 +295,7 @@ describe('탐색 체크포인트', () => {
   });
 
   it('화면만이 쓸 것이 하나도 없어 아무것도 안 썼으면 목표가 없어도 막지 않고 그 세션으로 끝낸다', async () => {
-    const 한번 = vi.fn(async () => ({ 돌린것: { 코드: 0, 낸것: '끝', 오류: '', 시간초과: false, 멈춤으로죽음: false }, 크레딧으로: false, 앞낸것: null }));
+    const 한번 = vi.fn(async () => ({ 돌린것: { 코드: 0, 낸것: '끝', 오류: '', 시간초과: false, 멈춤으로죽음: false }, 크레딧으로: false, 앞낸것: [] }));
     const r = await 세션띄우기({ 탐색: true, 통로: { 주소기지: 'http://admin:3000', 토큰: 't', 번호: 7 }, 자료, 비밀: [], 한번, 거두기: async () => true, 멈추라했다: () => false, 알린다: () => undefined, 쓸것없나: () => true });
     expect(r).toMatchObject({ 돌린것: { 낸것: '끝' } });
     expect(r.거절).toBeUndefined();

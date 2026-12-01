@@ -34,7 +34,7 @@ export function 줄프롬프트(
   /** `입구` 는 에이전트가 자식을 띄우기 전에 한 번 고른 종류 입구다 — 없으면 옛 입구다 (§3.6 「종류별 작성 AI」) */
   대상?: { 폴더: string; 서버들: { env: string; baseUrl: string }[]; 입구?: 입구; 프로시저?: boolean },
   역방향?: { 화면만: boolean; 산출물폴더: string; 제외?: readonly string[]; 앱?: boolean; 게임?: boolean },
-  이어하기?: { 번호: number; 이유: string | null; 까닭: string | null },
+  이어하기?: { 번호: number; 이유: string | null; 까닭: string | null; 인수?: readonly string[] },
   원장?: 원장입력,
   이어작성?: 이어작성입력,
   메모경로?: string,
@@ -264,10 +264,12 @@ const 이유말: Record<string, string> = {
   CREDIT: 'API 크레딧이 떨어짐',
   // 중단 이유가 아니다 — 게임 작성이 탐색 플레이 체크포인트를 지나 같은 요청 안에서 케이스 작성 세션을 띄울 때만 쓴다 (도메인/게임 §3.10 「탐색 플레이 · 조작 맵」 차례 6)
   EXPLORED: '탐색 플레이를 마침',
+  // 중단 이유가 아니다 — 메인 AI 컨텍스트가 60% 를 넘어 같은 요청 안에서 새 세션을 띄울 때만 쓴다 (작성 §7 「이어하기」 「메인 AI 교대」)
+  CONTEXT: '컨텍스트 교대',
 };
 
 /** 이어받은 실행에 붙는 절 (도메인/작성 §7 「이어하기」). 무엇을 어떻게 이어가는지는 스킬 참고 파일이 정본이다 */
-function 이어하기절(이어하기: { 번호: number; 이유: string | null; 까닭: string | null }, 메모경로?: string): string[] {
+function 이어하기절(이어하기: { 번호: number; 이유: string | null; 까닭: string | null; 인수?: readonly string[] }, 메모경로?: string): string[] {
   const 이유 = 이어하기.이유 === null ? '기록 없음' : (이유말[이어하기.이유] ?? 이어하기.이유);
   return [
     '',
@@ -277,6 +279,7 @@ function 이어하기절(이어하기: { 번호: number; 이유: string | null; 
     ...(메모경로 === undefined
       ? []
       : [`앞 실행의 진행 메모는 \`${메모경로}\` 다(없을 수 있다). 멈춘 까닭이 올리기 거절이면 그것부터 고친 뒤 읽고, 「다음 할 일」부터 하되, 관문 0 · 1 · 2 · 4 는 이어받은 케이스까지 전부 다시 돌고 3회 실행은 돌려 보기 명령이 앞 실행 기록으로 이어 간다(안 고친 · 이미 돈 케이스는 건너뛴다) — 메모의 「끝낸 것」은 관문 통과 기록이 아니다.`]),
+    ...(이어하기.인수 ?? []),
   ];
 }
 
