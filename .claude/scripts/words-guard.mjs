@@ -24,6 +24,38 @@ export function 시안파일(abs) {
 }
 
 // u 깃발을 쓰지 않는다 — 이모지 한 글자(UTF-16 둘)를 빈칸 하나로 바꾸면 길이가 줄어 <script> 자리가 어긋난다
+/**
+ * 꺾쇠 따옴표를 볼 저장소 파일 — 문서 · 코드 · 스크립트. 케이스(tests/**)는 "케이스 모양" 검사가 따로 본다.
+ * 2026-12-01 사용자: 기존 글은 두고 앞으로 쓰는 글에만 쓰지 않는다. 인용과 문구는 " ", 버튼 · 메뉴 · 화면 이름은 [ ]
+ */
+export const 꺾쇠볼파일 = (rel) =>
+  !rel.startsWith('..') && !rel.startsWith('/') && !/(?:^|\/)(?:node_modules|tests|docs\/archive)\//u.test(rel)
+  && /\.(?:md|mdx|ts|tsx|js|jsx|mjs|cjs|html?|css|sh|py|ya?ml)$/u.test(rel);
+
+// 감싼 조각 하나(짝이 안 맞으면 따옴표 글자 하나)를 한 단위로 센다
+const 꺾쇠조각 = /\u300c[^\u300c\u300d\n]*\u300d|[\u300c\u300d]/gu;
+
+/**
+ * 쓰기 전 글에 없던 꺾쇠 따옴표 조각이 든 줄 [줄 번호, 줄]. 조각 단위로 세서, 기존 줄을 수정해도 그 줄에 있던 조각은 넘긴다.
+ * 제외 표시를 단 줄은 뺀다
+ */
+export function 꺾쇠새줄(전, 글) {
+  const 있던 = new Map();
+  for (const [조각] of 전.matchAll(꺾쇠조각)) 있던.set(조각, (있던.get(조각) ?? 0) + 1);
+  const 새 = [];
+  글.split('\n').forEach((줄, i) => {
+    if (줄.includes(제외표시)) return;
+    let 걸림 = false;
+    for (const [조각] of 줄.matchAll(꺾쇠조각)) {
+      const 남은 = 있던.get(조각) ?? 0;
+      if (남은 > 0) 있던.set(조각, 남은 - 1);
+      else 걸림 = true;
+    }
+    if (걸림) 새.push([i + 1, 줄.trim()]);
+  });
+  return 새;
+}
+
 const 빈칸으로 = (s) => s.replace(/[^\n]/g, ' ');
 const 줄수 = (s) => s.split('\n').length - 1;
 
@@ -101,7 +133,7 @@ export function 쓴뒤(이름, 전, input) {
   return 글;
 }
 
-/** 훅 입력에서 볼 것 [{이름, 글, 전}] — 전이 있으면 새로 생긴 걸림만 알린다 */
+/** 훅 입력에서 볼 것 [{이름, abs, 글, 전, 단어, 꺾쇠}] — 단어는 WORDS.md §1 검사, 꺾쇠는 꺾쇠 따옴표 새 줄 검사를 할지다 */
 export function 볼것(ev) {
   const input = ev.tool_input ?? {};
   const cwd = ev.cwd ?? process.cwd();
@@ -116,22 +148,30 @@ export function 볼것(ev) {
     return [
       ...(input.file_path ? [resolve(cwd, input.file_path)] : []),
       ...원본.filter((p) => typeof p === 'string').map((p) => resolve(뿌리, p)),
-    ].filter(시안파일).map((abs) => ({ 이름: 표시이름(abs), abs, 글: 읽기(abs), 전: '' })).filter((x) => x.글 !== null);
+    ].filter(시안파일).map((abs) => ({ 이름: 표시이름(abs), abs, 글: 읽기(abs), 전: '', 단어: true, 꺾쇠: true })).filter((x) => x.글 !== null);
   }
   if (!['Write', 'Edit', 'MultiEdit'].includes(ev.tool_name) || !input.file_path) return [];
   const abs = resolve(cwd, input.file_path);
   const 이름 = 표시이름(abs);
-  if (!시안파일(abs) && !화면파일(abs)) return [];
+  const 단어 = 시안파일(abs) || 화면파일(abs);
+  const 꺾쇠 = 시안파일(abs) || 꺾쇠볼파일(relative(cwd, abs));
+  if (!단어 && !꺾쇠) return [];
   const 전 = 읽기(abs) ?? '';
   const 글 = 쓴뒤(ev.tool_name, 전, input);
-  return 글 === null ? [] : [{ 이름, abs, 글, 전 }];
+  return 글 === null ? [] : [{ 이름, abs, 글, 전, 단어, 꺾쇠 }];
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   let ev;
   try { ev = JSON.parse(readFileSync(0, 'utf8')); } catch { process.exit(0); }
   const 알림 = [];
-  for (const { 이름, abs, 글, 전 } of 볼것(ev)) {
+  const 꺾쇠알림 = [];
+  for (const { 이름, abs, 글, 전, 단어, 꺾쇠 } of 볼것(ev)) {
+    if (꺾쇠) {
+      const 새 = 꺾쇠새줄(전, 글);
+      if (새.length) 꺾쇠알림.push(`${이름}\n${새.slice(0, 20).map(([n, 줄]) => `  ${n}행  ${줄.slice(0, 120)}`).join('\n')}${새.length > 20 ? `\n  … ${새.length - 20}줄 더` : ''}`);
+    }
+    if (!단어) continue;
     // 같은 무늬 · 같은 걸린 글자의 수가 늘었을 때만 새로 생긴 것으로 본다. 조각 글 전체로 비교하면 기존 문장을 조금만 손대도 새 걸림이 된다
     const 있던 = new Map();
     for (const x of await 검사(전, abs)) 있던.set(x[3], (있던.get(x[3]) ?? 0) + 1);
@@ -141,16 +181,27 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
       return 남은 <= 0;
     });
     if (!걸림.length) continue;
-    const 목록 = 걸림.slice(0, 40).map(([n, 글자, 쓰는말]) => `  ${n}행  「${글자}」 → ${쓰는말}`);
+    const 목록 = 걸림.slice(0, 40).map(([n, 글자, 쓰는말]) => `  ${n}행  "${글자}" → ${쓰는말}`);
     if (걸림.length > 40) 목록.push(`  … ${걸림.length - 40}건 더`);
     알림.push(`${이름}\n${목록.join('\n')}`);
   }
-  if (!알림.length) process.exit(0);
-  console.error(`[차단] docs/WORDS.md §1 「쓰지 않는 말」이 있다. 화살표 오른쪽 말로 바꾼다.
+  if (!알림.length && !꺾쇠알림.length) process.exit(0);
+  const 글들 = [];
+  if (알림.length) {
+    글들.push(`[차단] docs/WORDS.md §1 "쓰지 않는 말"이 있다. 화살표 오른쪽 말로 바꾼다.
 
 ${알림.join('\n\n')}
 
 AI 기록 원문 · 옛 문구 비교처럼 일부러 남기는 줄은 그 줄에 \`${제외표시}\` 를 적는다(주석 안도 된다).
 코드 주석 · import 경로는 보지 않는다. 표에 없는 번역투는 이 검사가 못 잡으니 따로 살핀다.`);
+  }
+  if (꺾쇠알림.length) {
+    글들.push(`[차단] 앞으로 쓰는 글에는 꺾쇠 따옴표(U+300C · U+300D)를 쓰지 않는다. 인용과 문구는 " ", 버튼 · 메뉴 · 탭 · 팝업 · 화면 이름은 [ ] 로 쓴다(2026-12-01 사용자).
+
+${꺾쇠알림.join('\n\n')}
+
+기존 줄에 있던 꺾쇠 따옴표는 그대로 둬도 된다. 기존 문구를 그대로 읽어야 하는 코드처럼 꼭 필요한 줄은 그 줄에 \`${제외표시}\` 를 적는다.`);
+  }
+  console.error(글들.join('\n\n'));
   process.exit(2);
 }

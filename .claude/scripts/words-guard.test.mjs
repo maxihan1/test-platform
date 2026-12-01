@@ -30,7 +30,7 @@ function 돌려(tool_name, tool_input, 파일들 = {}) {
 test('시안 파일에 쓰지 않는 말을 쓰면 줄 번호와 쓰는 말을 알리고 막는다', () => {
   const r = 돌려('Write', { file_path: 'mock/a.js', content: "const a = 1;\nconst 글 = '1번 돌려 보기를 시작합니다';\n" });
   assert.equal(r.코드, 2);
-  assert.match(r.글, /2행 {2}「돌려」 → 실행/u);
+  assert.match(r.글, /2행 {2}"돌려" → 실행/u);
 });
 
 test('words-ok 를 단 줄 · 주석 · import 경로는 보지 않는다', () => {
@@ -48,7 +48,7 @@ test('HTML 은 주석 · CSS 주석을 빼고 글자와 <script> 안 문자열�
   assert.equal(돌려('Write', { file_path: 'mock/i.html', content: 깨끗 }).코드, 0);
   const r = 돌려('Write', { file_path: 'mock/i.html', content: `${깨끗}<script>\n// 요구\nconst t = '요구 목록';\n</script>\n` });
   assert.equal(r.코드, 2);
-  assert.match(r.글, /6행 {2}「요구」 → 요구사항/u);
+  assert.match(r.글, /6행 {2}"요구" → 요구사항/u);
 });
 
 test('말끝 줄은 화면 파일에만 건다 — 시안 설명 글과 Scout 문구는 해요체다', () => {
@@ -84,7 +84,7 @@ test('HTML 앞쪽에 이모지가 있어도 <script> 줄 번호와 words-ok 가 
   const 글 = `<!-- ${'😀'.repeat(12)} -->\n<script>\nconst t = "기기"; // words-ok\nconst u = "기기";\n</script>\n`;
   const r = 돌려('Write', { file_path: 'mock/e.html', content: 글 });
   assert.equal(r.코드, 2);
-  assert.match(r.글, /4행 {2}「기기」/u);
+  assert.match(r.글, /4행 {2}"기기"/u);
   assert.doesNotMatch(r.글, /3행/u);
 });
 
@@ -94,7 +94,7 @@ test('화면 파일은 이번 고침으로 새로 생긴 말만 막는다', () =
   assert.equal(돌려('Edit', { file_path: 'apps/admin/src/web/A.tsx', old_string: "t('저장')", new_string: "t('저장 완료')" }, 파일).코드, 0);
   const r = 돌려('Edit', { file_path: 'apps/admin/src/web/A.tsx', old_string: "t('저장')", new_string: "t('기기 선택')" }, 파일);
   assert.equal(r.코드, 2);
-  assert.match(r.글, /「기기」/u);
+  assert.match(r.글, /"기기"/u);
   assert.doesNotMatch(r.글, /깨짐/u);
 });
 
@@ -107,7 +107,7 @@ test('Artifact 올리기는 시안 자리의 page 와 files 를 본다', () => {
   const 파일 = { 'mock/i.html': '<p>요약</p>', 'mock/v.js': "const s = '기기 목록';" };
   const r = 돌려('Artifact', { file_path: 'mock/i.html', files: { 'v.js': 'mock/v.js' } }, 파일);
   assert.equal(r.코드, 2);
-  assert.match(r.글, /v\.js\n {2}1행 {2}「기기」/u);
+  assert.match(r.글, /v\.js\n {2}1행 {2}"기기"/u);
   assert.equal(돌려('Artifact', { action: 'read', url: 'x' }, 파일).코드, 0);
 });
 
@@ -116,4 +116,17 @@ test('저장소 안 일반 파일(진행판 · 문서 · 서버 코드)은 보�
     input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: '/repo/apps/admin/src/x.ts', content: "'기기'" }, cwd: '/repo' }), encoding: 'utf8',
   });
   assert.equal(r.status, 0);
+});
+
+test('저장소 문서 · 코드에 꺾쇠 따옴표가 든 새 줄이 생기면 막는다 — 기존 줄 · words-ok 줄 · tests/** 는 넘긴다', () => {
+  const 옛 = '# 제목\n기존 \u300c인용\u300d 줄\n';
+  const r = 돌려('Edit', { file_path: 'docs/a.md', old_string: '# 제목', new_string: '# 제목\n새 \u300c다른 인용\u300d 줄' }, { 'docs/a.md': 옛 });
+  assert.equal(r.코드, 2);
+  assert.match(r.글, /docs\/a\.md\n {2}2행 {2}새 \u300c다른 인용\u300d 줄/u);
+  assert.doesNotMatch(r.글, /기존 \u300c인용/u);
+  assert.equal(돌려('Edit', { file_path: 'docs/a.md', old_string: '# 제목', new_string: '# 큰 제목' }, { 'docs/a.md': 옛 }).코드, 0);
+  assert.equal(돌려('Edit', { file_path: 'docs/a.md', old_string: '기존 \u300c인용\u300d 줄', new_string: '기존 \u300c인용\u300d 줄에 설명 추가' }, { 'docs/a.md': 옛 }).코드, 0);
+  assert.equal(돌려('Edit', { file_path: 'docs/a.md', old_string: '# 제목', new_string: '# 제목\n새 "인용" 줄 · [저장] 버튼' }, { 'docs/a.md': 옛 }).코드, 0);
+  assert.equal(돌려('Write', { file_path: 'scripts/x.ts', content: "const 꼴 = /^\u300c(.+)\u300d$/; // words-ok 기존 문구 읽기\n" }).코드, 0);
+  assert.equal(돌려('Write', { file_path: 'tests/app/a.spec.ts', content: "name: '\u300c저장\u300d'\n" }).코드, 0);
 });
