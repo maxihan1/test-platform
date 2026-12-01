@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 describe('케이스판읽기 — kit 이 남긴 판정 첨부', () => {
-  it('통과 · 보류는 초록, BLOCKED 는 막힘(막은 케이스), 나머지는 빨강이고 오류 글이 없으면 틀린 확인 문장을 쓴다. 같은 케이스는 뒤 것이다', () => {
+  it('통과 · 보류는 초록(보류는 표시를 단다), BLOCKED 는 막힘(막은 케이스), 나머지는 빨강이고 오류 글이 없으면 틀린 확인 문장을 쓴다. 같은 케이스는 뒤 것이다 · 케이스 시각이 있으면 구간을 싣는다', () => {
     expect(
       케이스판읽기([
         {
@@ -35,7 +35,7 @@ describe('케이스판읽기 — kit 이 남긴 판정 첨부', () => {
             첨부({ tcId: 'B', status: 'NA', error: { message: 'BLOCKED' }, blockedBy: 'A' }),
             첨부({ tcId: 'C', status: 'NA', error: { message: '보류 — 쿠폰 코드를 모른다' } }),
             첨부({ tcId: 'D', status: 'NA', error: { message: 'Test timeout of 300000ms exceeded.\n자세히' } }),
-            첨부({ tcId: 'E', status: 'PASS' }),
+            첨부({ tcId: 'E', status: 'PASS', startedAt: '2026-12-01T09:00:00.000Z', finishedAt: '2026-12-01T09:00:05.000Z' }),
             { name: 'screenshot', body: 'eA==' },
           ],
         },
@@ -43,9 +43,9 @@ describe('케이스판읽기 — kit 이 남긴 판정 첨부', () => {
     ).toEqual([
       { tcId: 'A', 상태: '빨강', 오류: '검증 실패: 사진은 4장까지다' },
       { tcId: 'B', 상태: '막힘', 막은: 'A', 오류: null },
-      { tcId: 'C', 상태: '초록', 오류: null },
+      { tcId: 'C', 상태: '초록', 오류: null, 보류: true },
       { tcId: 'D', 상태: '빨강', 오류: 'Test timeout of 300000ms exceeded.' },
-      { tcId: 'E', 상태: '초록', 오류: null },
+      { tcId: 'E', 상태: '초록', 오류: null, 구간: [Date.parse('2026-12-01T09:00:00.000Z'), Date.parse('2026-12-01T09:00:05.000Z')] },
     ]);
   });
 

@@ -138,20 +138,24 @@ const 늘리기_ms = 5 * 60_000;
 
 /**
  * 오래 도는 돌려 보기 동안 잡기를 바로 한 번, 그 뒤 5분마다 늘린다. 토큰은 부를 때마다 받는다(authoring-farm-token 이 1분마다 갈아 끼운다).
- * 늘린 폰이 AI 가 잡은 폰이면 그 기록(`held`)의 시각도 고친다 — 에이전트 · 10판 확인이 그 시각으로 잡기가 살아 있는지 본다.
- * 끄는 함수는 도는 중인 늘리기를 기다린다 — 끈 뒤에 AI 가 놓은 기록의 시각을 고치지 않게
+ * 늘린 폰의 잡기 기록(AI 가 잡은 폰은 `held`, 더 잡은 폰은 `held-<번호>`)의 시각도 고친다 — 에이전트의 잡은폰놓기 · 10판 확인이 그 시각으로 잡기가 살아 있는지 본다.
+ * 더 잡은 폰 기록을 안 고치면 이 명령이 강제로 꺼졌을 때 에이전트가 30분 지난 기록으로 보고 놓지 않아 팜이 풀 때까지 남는다(AFX-F4-01).
+ * 끄는 함수는 도는 중인 늘리기를 기다린다 — 끈 뒤에 놓은 기록의 시각을 고치지 않게
  */
-export function 잡기계속늘리기(팜: 팜, 토큰: () => string | undefined, 폰들: readonly string[], 주폰기록: { 폰: string; 기록: string } | null): () => Promise<void> {
+export function 잡기계속늘리기(팜: 팜, 토큰: () => string | undefined, 폰들: readonly string[], 기록들: ReadonlyMap<string, string>): () => Promise<void> {
   let 도는중: Promise<void> | undefined;
   const 한번 = () => {
     도는중 ??= 폰잡기늘리기({ ...팜, 토큰: 토큰() }, 폰들)
       .then((늘린) => {
-        if (주폰기록 === null || !늘린.includes(주폰기록.폰)) return;
         const 지금 = new Date();
-        try {
-          utimesSync(주폰기록.기록, 지금, 지금);
-        } catch {
-          // AI 가 놓았다 — 다음 부름이 「잡은 폰 없음」으로 알린다
+        for (const 폰 of 늘린) {
+          const 기록 = 기록들.get(폰);
+          if (기록 === undefined) continue;
+          try {
+            utimesSync(기록, 지금, 지금);
+          } catch {
+            // 놓았다 — AI 가 잡은 폰이면 다음 부름이 "잡은 폰 없음"으로 알린다
+          }
         }
       })
       .finally(() => (도는중 = undefined));

@@ -54,22 +54,29 @@ export async function 나누기준비(재료: {
 export const 늦은판 = (판들: readonly 돌린판[]): 돌린판 | undefined => 판들.reduce<돌린판 | undefined>((a, b) => (a === undefined || b.시작 > a.시작 ? b : a), undefined);
 
 /**
- * 같이 돌다 빨간 케이스는 다른 디바이스가 쉬는 동안 혼자 한 번 더 돈다. 혼자 통과하면 계획 틀림이라 빨간 회차 동안 다른 디바이스에서 돈 줄과 한 묶음이 되게 계획 파일을 고친다.
- * 혼자도 빨가면 보통 빨강이다 — AI 가 고친다 (작성 §3.6 "검증" 2). 고친 파일 목록을 돌려준다
+ * 같이 돌다 빨간 케이스는 다른 디바이스가 쉬는 동안 혼자 한 번 더 돈다. 혼자 통과하면 계획 틀림이라 빨간 때 다른 디바이스에서 돈 줄과 한 묶음이 되게 계획 파일을 고친다.
+ * 그때 다른 디바이스에서 겹쳐 돈 줄이 없으면 혼자 통과해도 계획 틀림이 아니라 같은 묶음 앞 케이스 탓이다 — 순서 확인 판(`_순서`)으로 돌아 판정이 앞 빨강을 지우지 않는다(정식 실행도 같은 차례로 돌아 빨갛다 · AFX-F4-01 R2).
+ * 겹친 줄이 없고 그 차례에 이 파일 하나뿐이면 다시 돌아도 같은 판이라 안 돈다. 혼자도 빨가면 보통 빨강이다 — AI 가 고친다 (작성 §3.6 "검증" 2). 고친 파일과 앞 케이스 탓 파일을 돌려준다
  */
 export async function 혼자다시보기(재료: {
-  배치: readonly 배치줄[]; 판들: () => Map<string, 돌린판[]>; 돌리기: (줄: 배치줄, 파일: string) => Promise<string>;
+  배치: readonly 배치줄[]; 판들: () => Map<string, 돌린판[]>; 돌리기: (줄: 배치줄, 파일: string, 순서: boolean) => Promise<string>;
   줄번호읽기: (파일: string) => string | null; 계획: 나누기계획 | null; 계획자리: string; 요청: string | undefined; 결과폴더: string;
-}): Promise<{ 계획: 나누기계획 | null; 틀린: string[] }> {
+}): Promise<{ 계획: 나누기계획 | null; 틀린: string[]; 순서: string[] }> {
   const 같이판들 = 재료.판들();
   let 계획 = 재료.계획;
   const 틀린: string[] = [];
+  const 순서: string[] = [];
   for (const s of 같이실패들(재료.배치, 같이판들)) {
-    const 기록 = await 재료.돌리기(s.줄, s.파일);
+    const 줄들 = [s.파일, ...같이돈파일들(s, 재료.배치, 같이판들)].map(재료.줄번호읽기).filter((x): x is string => x !== null);
+    const 겹침 = new Set(줄들).size >= 2;
+    if (!겹침 && s.줄.파일들.length === 1) continue;
+    const 기록 = await 재료.돌리기(s.줄, s.파일, !겹침);
     const 혼자판 = 재료.판들().get(s.파일)?.find((p) => p.기록 === 기록);
     if (혼자판 === undefined || 혼자판.상태들.includes('unexpected')) continue;
-    const 줄들 = [s.파일, ...같이돈파일들(s, 재료.배치, 같이판들)].map(재료.줄번호읽기).filter((x): x is string => x !== null);
-    if (new Set(줄들).size < 2) continue;
+    if (!겹침) {
+      순서.push(s.파일);
+      continue;
+    }
     계획 = 계획틀림더하기(계획, 줄들, 줄들[0]!, 재료.요청);
     틀린.push(s.파일);
   }
@@ -77,7 +84,7 @@ export async function 혼자다시보기(재료: {
     writeFileSync(join(재료.계획자리, 계획파일), `${JSON.stringify(계획, null, 2)}\n`);
     사건적기(재료.결과폴더, '계획틀림', 틀린);
   }
-  return { 계획, 틀린 };
+  return { 계획, 틀린, 순서 };
 }
 
 /**

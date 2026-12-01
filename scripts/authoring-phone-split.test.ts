@@ -1,13 +1,13 @@
 // 폰 나눠 돌리기 검사 — 폰마다 계정 · 혼자 도는 케이스 · 다시 보기 판정 · 덤 폰 잡기 (도메인/작성 §3.6 「폰 여러 대로 나눠 돌린다」)
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { 고른폰잡기, 덤폰놓기, 덤폰잡기, 빈폰질의 } from './authoring-phone-farm.js';
+import { 고른폰잡기, 덤폰놓기, 덤폰잡기, 빈폰질의, 잡기계속늘리기 } from './authoring-phone-farm.js';
 import {
-  type 한판, 계정번호들, 기록자리, 끈묶음읽기, 끈묶음적기, 다음기록번호, 묶음계정글, 묶음기록이름, 판정하기, 표본고르기, 혼자도나,
+  type 한판, 계정번호들, 기록자리, 기록종류, 끈묶음읽기, 끈묶음적기, 다음기록번호, 묶음계정글, 묶음기록이름, 판정하기, 표본고르기, 혼자도나,
 } from './authoring-phone-split.js';
 
 const 주소 = 'http://qa.app.test';
@@ -96,6 +96,15 @@ describe('기록자리 · 다음기록번호 — 기록 이름에 폰 · 계정�
     expect(기록자리(`${묶음기록이름('gate3-app', 4, 'R3CR10TCVCD+RF9R408GKRR', 1)}.json`)).toEqual({ 폰: 'R3CR10TCVCD+RF9R408GKRR', 계정: 1 });
     expect(다음기록번호(['gate3-app-3.json', 'gate3-app-5~R3C~1.json', 'gate3-app-7~R3C~2.json.끊김', 'gate3-game-9.json'], 'gate3-app')).toBe(8);
   });
+
+  it('한 부름은 번호 하나 — 다시 띄운 차례(.회) · 가운데부터(_조) · 순서 확인(_순서)을 꼬리로 붙이고 다음 번호는 꼬리를 떼고 센다', () => {
+    expect(묶음기록이름('gate3-app', 4, 'A1', 1, { 회: 2, 조: 1 })).toBe('gate3-app-4.2_1~A1~1');
+    expect(묶음기록이름('gate3-app', 4, 'A1', 1, { 회: 3, 순서: true })).toBe('gate3-app-4.3_순서~A1~1');
+    expect(기록종류('gate3-app-4.2_1~A1~1.json')).toEqual({ 가운데: true, 순서: false });
+    expect(기록종류('gate3-app-4.3_1_순서~A1~1.json')).toEqual({ 가운데: true, 순서: true });
+    expect(기록종류('gate3-app-끝-4.1~A1~1.json')).toEqual({ 가운데: false, 순서: false });
+    expect(다음기록번호(['gate3-app-4.2_1~A1~1.json', 'gate3-app-4.3_순서~A1~1.json', 'gate3-app-끝-9~A1~1.json'], 'gate3-app')).toBe(5);
+  });
 });
 
 describe('판정하기 — 빨간 케이스는 다른 폰 · 원래 계정으로 두 번까지 다시 본다', () => {
@@ -123,6 +132,21 @@ describe('판정하기 — 빨간 케이스는 다른 폰 · 원래 계정으로
     const 옛빨강: 한판 = { 폰: null, 계정: 1, 빨강: true, 시작: 1, 오류: '요소를 못 찾았다' };
     expect(판정하기([옛빨강, 판('S21', 1, false, 2)], 둘, [1, 2]).상태).not.toBe('폰차이');
     expect(판정하기([옛빨강], 둘, [1, 2])).toEqual({ 상태: '다시', 계정: 1, 뺄폰: null });
+  });
+
+  it('순서 확인 판이 초록이면 앞 빨강을 지우지 않고 다른 폰 다시 보기 없이 보통 빨강이다 — 순서 확인 판도 빨가면 지금처럼 다른 폰으로', () => {
+    const 순서판 = (빨강: boolean, 시작: number): 한판 => ({ ...판('S21', 1, 빨강, 시작), 순서: true });
+    expect(판정하기([판('S21', 1, true, 1), 순서판(false, 2)], 둘, [1])).toEqual({ 상태: '빨강', 오류: '요소를 못 찾았다 (같은 디바이스에서 혼자는 초록 — 같은 묶음 앞 케이스 탓)' });
+    expect(판정하기([판('S21', 1, true, 1), 순서판(true, 2)], 둘, [1])).toEqual({ 상태: '다시', 계정: 1, 뺄폰: 'S21' });
+  });
+
+  it('폰끼리는 처음부터 돈 판끼리만 견준다 — 가운데부터 돈 초록 옆 처음부터 빨강은 그 폰에서 처음부터 다시, 가운데부터 돈 빨강은 처음부터 돈 초록이 있으면 안 센다', () => {
+    const 가운데 = (폰: string, 빨강: boolean, 시작: number): 한판 => ({ ...판(폰, 1, 빨강, 시작), 가운데: true });
+    expect(판정하기([가운데('S21', false, 1), 판('A32', 1, true, 2)], 둘, [1])).toEqual({ 상태: '다시', 계정: 1, 뺄폰: 'A32' });
+    expect(판정하기([가운데('S21', false, 1), 판('A32', 1, true, 2), 판('S21', 1, true, 3)], 둘, [1])).toEqual({ 상태: '빨강', 오류: '요소를 못 찾았다' });
+    expect(판정하기([가운데('S21', false, 1), 판('A32', 1, true, 2), 판('S21', 1, false, 3)], 둘, [1])).toEqual({ 상태: '폰차이', 빨간폰들: ['A32'], 오류: '요소를 못 찾았다' });
+    expect(판정하기([가운데('S21', true, 1), 판('A32', 1, false, 2)], 둘, [1])).toEqual({ 상태: '초록' });
+    expect(판정하기([가운데('S21', true, 1)], 둘, [1])).toEqual({ 상태: '다시', 계정: 1, 뺄폰: 'S21' });
   });
 
   it('원래 계정으로 두 폰 다 빨가면 빨강 — 지금 다른 폰이 없거나 그 계정을 이제 못 쓰면 폰 다시 보기를 건너뛴다', () => {
@@ -154,6 +178,20 @@ describe('덤폰잡기 · 덤폰놓기 — 팜에서 빈 폰을 더 잡고 기�
     expect(부름.mock.calls.at(-1)?.[0]).toBe('http://farm.test/api/devices/RF9R408GKRR/hold');
     expect(부름.mock.calls.at(-1)?.[1]?.method).toBe('DELETE');
     expect(existsSync(join(폴더, 'held-RF9R408GKRR'))).toBe(false);
+  });
+
+  it('잡기를 늘리면 늘린 폰마다 잡기 기록 시각을 고친다 — 더 잡은 폰(held-<번호>)도 고쳐야 명령이 강제로 꺼졌을 때 에이전트가 놓는다', async () => {
+    폴더 = mkdtempSync(join(tmpdir(), 'phone-split-'));
+    const 예전 = new Date(Date.now() - 45 * 60_000);
+    for (const f of ['held', 'held-B1']) {
+      writeFileSync(join(폴더, f), f === 'held' ? 'A1' : 'B1');
+      utimesSync(join(폴더, f), 예전, 예전);
+    }
+    const 부름 = vi.fn(async (_주소: string, _설정?: RequestInit) => new Response('{}', { status: 200 }));
+    const 끝 = 잡기계속늘리기({ 부르기: 부름 as unknown as typeof fetch, 주소: 'http://farm.test' }, () => 'pat_x', ['A1', 'B1'], new Map([['A1', join(폴더, 'held')], ['B1', join(폴더, 'held-B1')]]));
+    await 끝();
+    expect(부름.mock.calls.map((c) => String(c[0]))).toEqual(['http://farm.test/api/devices/A1/hold/extend', 'http://farm.test/api/devices/B1/hold/extend']);
+    for (const f of ['held', 'held-B1']) expect(Date.now() - statSync(join(폴더, f)).mtimeMs).toBeLessThan(60_000);
   });
 
   it('표시가 있으면 조건 잡기 · 고른 디바이스 잡기 본문에 요청한 사람 · 용도를 싣는다 (러너 §5.2 "요청한 사람 · 용도")', async () => {

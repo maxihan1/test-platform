@@ -240,24 +240,29 @@ export interface 배치줄 {
   시작: string;
 }
 
-/** 같이 돌다 빨간 파일 — 디바이스 두 대 이상이 같이 돈 차례만 본다. 구간은 첫 빨간 시험의 빨간 회차 [시작, 끝](모르면 null — 같은 차례에 돈 줄을 다 같이 돈 것으로 본다) */
-export function 같이실패들(배치: readonly 배치줄[], 판들: ReadonlyMap<string, 돌린판[]>): { 줄: 배치줄; 파일: string; 구간: [number, number] | null }[] {
+/**
+ * 같이 돌다 빨간 파일 — 디바이스 두 대 이상이 같이 돈 차례만 본다. 구간은 빨간 때 [시작, 끝]들이다.
+ * 프로시저는 kit 이 남긴 빨간 케이스의 구간이고(프로시저 전체 시간으로 보면 상관없는 줄까지 묶음을 합친다 — AFX-F4-01), 없으면 첫 빨간 시험의 빨간 회차다. 모르면 null — 같은 차례에 돈 줄을 다 같이 돈 것으로 본다
+ */
+export function 같이실패들(배치: readonly 배치줄[], 판들: ReadonlyMap<string, 돌린판[]>): { 줄: 배치줄; 파일: string; 구간: [number, number][] | null }[] {
   if (new Set(배치.map((b) => b.폰)).size < 2) return [];
   return 배치.flatMap((줄) =>
     줄.파일들.flatMap((파일) => {
       const 판 = 판들.get(파일)?.find((p) => p.기록 === 줄.기록);
-      return 판 !== undefined && 판.상태들.includes('unexpected') ? [{ 줄, 파일, 구간: 판.빨간구간 ?? null }] : [];
+      if (판 === undefined || !판.상태들.includes('unexpected')) return [];
+      const 케이스구간 = (판.케이스들 ?? []).filter((k) => k.상태 === '빨강' && k.구간 !== undefined).map((k) => k.구간!);
+      return [{ 줄, 파일, 구간: 케이스구간.length > 0 ? 케이스구간 : 판.빨간구간 === undefined ? null : [판.빨간구간] }];
     }),
   );
 }
 
-/** 빨간 회차 동안 다른 디바이스에서 돈 파일들 (작성 §3.6 "검증" 2 "그 케이스가 실패한 시각에 다른 디바이스에서 돌던 줄들") */
-export function 같이돈파일들(실패: { 줄: 배치줄; 구간: [number, number] | null }, 배치: readonly 배치줄[], 판들: ReadonlyMap<string, 돌린판[]>): string[] {
+/** 빨간 때 다른 디바이스에서 돈 파일들 (작성 §3.6 "검증" 2 "그 케이스가 실패한 시각에 다른 디바이스에서 돌던 줄들") */
+export function 같이돈파일들(실패: { 줄: 배치줄; 구간: [number, number][] | null }, 배치: readonly 배치줄[], 판들: ReadonlyMap<string, 돌린판[]>): string[] {
   return 배치
     .filter((b) => b.폰 !== 실패.줄.폰)
     .flatMap((b) => b.파일들.filter((f) => {
       const 판 = 판들.get(f)?.find((p) => p.기록 === b.기록);
-      return 판 !== undefined && (실패.구간 === null || (판.구간들 ?? []).some((g) => 겹치나(g, 실패.구간!)));
+      return 판 !== undefined && (실패.구간 === null || (판.구간들 ?? []).some((g) => 실패.구간!.some((r) => 겹치나(g, r))));
     }));
 }
 
