@@ -231,7 +231,7 @@ describe('실행 계획 — 나누기 계획 검사 (작성 §3.6 "★ 멀티 �
       writeFileSync(join(트리, 'base.z'), '');
       const env = { AUTHORING_GATE3_DIR: 트리, AUTHORING_BASE_LIST: join(트리, 'base.z') };
       expect(await 실행(['계획', 'x'], 트리, env)).toBe(1);
-      expect(찍은.join('\n')).toMatch(/device-plan\.json 이 없다 — 이번에 쓰거나 고친 X-TP-001 의 줄을 적는다/);
+      expect(찍은.join('\n')).toMatch(/device-plan\.json 이 없다. 이번에 쓰거나 수정한 X-TP-001 의 줄을 적는다/);
       writeFileSync(join(트리, 'tests', 'x', 'device-plan.json'), JSON.stringify({ data: [], units: [{ id: 'X-TP-001', reads: [], writes: [], seed: false }] }));
       expect(await 실행(['계획', 'x'], 트리, env)).toBe(0);
     } finally {

@@ -56,7 +56,7 @@ export function 계획모양(값: unknown, 번호들: ReadonlySet<string>): 계�
     }
     if (본번호.has(u.id)) 문제.push(`units 에 ${u.id} 가 둘이다`);
     본번호.add(u.id);
-    if (!번호들.has(u.id)) 문제.push(`units 의 ${u.id} 는 이 폴더의 프로시저 번호도 프로시저에 안 든 케이스 번호도 아니다 — 지운 프로시저 줄이면 뺀다`);
+    if (!번호들.has(u.id)) 문제.push(`units 의 ${u.id} 는 이 폴더의 프로시저 번호도 프로시저에 안 든 케이스 번호도 아니다. 삭제한 프로시저 줄이면 뺀다`);
     for (const 칸 of ['reads', 'writes'] as const) {
       for (const 이름 of u[칸] as string[]) if (!이름들.has(이름)) 문제.push(`${u.id} 의 ${칸} "${이름}" 이 data 에 없다`);
     }
@@ -155,7 +155,7 @@ export function 묶음겹침(줄들: readonly 계획줄[], 묶음들: readonly �
   }
   return [...다루는곳]
     .filter(([, x]) => x.바꿈 && x.묶음.size > 1)
-    .map(([이름, x]) => `"${이름}" 을 바꾸는 줄과 다루는 줄이 묶음 ${[...x.묶음].map((k) => 묶음들[k]!.ids.join(' · ')).join(' / ')} 로 갈렸다`);
+    .map(([이름, x]) => `"${이름}" 을 변경하는 줄과 다루는 줄이 묶음 ${[...x.묶음].map((k) => 묶음들[k]!.ids.join(' · ')).join(' / ')} 로 갈렸다`);
 }
 
 /**
@@ -164,13 +164,13 @@ export function 묶음겹침(줄들: readonly 계획줄[], 묶음들: readonly �
  */
 export function 계획검사(결과: 계획결과 | null, 바꾼번호들: readonly string[] | null): string[] {
   // 바뀐 파일을 못 읽었으면 이번에 쓴 줄이 있는지 모른다. 그때 계획이 없으면 통과시키지 않는다
-  if (결과 === null && 바꾼번호들 === null) return [`${계획파일} 이 없다. 케이스 리뷰에서 이번에 쓰거나 고친 줄을 적는다`];
-  if (결과 === null) return 바꾼번호들!.length > 0 ? [`${계획파일} 이 없다 — 이번에 쓰거나 고친 ${바꾼번호들!.join(' · ')} 의 줄을 적는다`] : [];
+  if (결과 === null && 바꾼번호들 === null) return [`${계획파일} 이 없다. 케이스 리뷰에서 이번에 쓰거나 수정한 줄을 적는다`];
+  if (결과 === null) return 바꾼번호들!.length > 0 ? [`${계획파일} 이 없다. 이번에 쓰거나 수정한 ${바꾼번호들!.join(' · ')} 의 줄을 적는다`] : [];
   if (결과.계획 === null) return 결과.문제;
   const 있는 = new Set(결과.계획.units.map((u) => u.id));
   const 빠짐 = (바꾼번호들 ?? []).filter((id) => !있는.has(id));
   return [
-    ...(빠짐.length > 0 ? [`이번에 쓰거나 고친 ${빠짐.join(' · ')} 의 줄이 계획에 없다`] : []),
+    ...(빠짐.length > 0 ? [`이번에 쓰거나 수정한 ${빠짐.join(' · ')} 의 줄이 계획에 없다`] : []),
     ...묶음겹침(결과.계획.units, 묶기(결과.계획.units)),
   ];
 }

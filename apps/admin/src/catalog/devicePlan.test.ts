@@ -44,7 +44,7 @@ describe('계획모양 — K24', () => {
       'data 에 "게임 방" 이 둘이다 — 같은 데이터는 한 이름으로 적는다',
       'data[2] 가 { name, note } 글자 둘이 아니다',
       'A-TP-001 의 reads "우편함" 이 data 에 없다',
-      'units 의 A-TP-009 는 이 폴더의 프로시저 번호도 프로시저에 안 든 케이스 번호도 아니다 — 지운 프로시저 줄이면 뺀다',
+      'units 의 A-TP-009 는 이 폴더의 프로시저 번호도 프로시저에 안 든 케이스 번호도 아니다. 삭제한 프로시저 줄이면 뺀다',
       'units 에 A-TP-001 가 둘이다',
       'units[3] 가 { id, reads: [], writes: [], seed: 참 · 거짓 } 모양이 아니다',
     ]);
@@ -100,16 +100,16 @@ describe('묶기 — 규칙 1 · 2 · 5', () => {
 describe('묶음겹침 · 계획검사 — 작성 "검증" 1', () => {
   it('바꾸는 데이터를 다른 묶음이 다루면 짚고, 묶기 결과에는 겹침이 없다', () => {
     const 줄들 = [줄('A', [], ['우편함']), 줄('B', ['우편함']), 줄('C', ['우편함'])];
-    expect(묶음겹침(줄들, [{ ids: ['A', 'B'], seed: false }, { ids: ['C'], seed: false }])).toEqual(['"우편함" 을 바꾸는 줄과 다루는 줄이 묶음 A · B / C 로 갈렸다']);
+    expect(묶음겹침(줄들, [{ ids: ['A', 'B'], seed: false }, { ids: ['C'], seed: false }])).toEqual(['"우편함" 을 변경하는 줄과 다루는 줄이 묶음 A · B / C 로 갈렸다']);
     expect(묶음겹침(줄들, 묶기(줄들))).toEqual([]);
   });
 
   it('계획이 없는데 바꾼 줄이 있으면 · 바꾼 줄이 계획에 없으면 · 모양이 틀리면 짚는다', () => {
-    expect(계획검사(null, ['A-TP-001'])).toEqual(['device-plan.json 이 없다 — 이번에 쓰거나 고친 A-TP-001 의 줄을 적는다']);
+    expect(계획검사(null, ['A-TP-001'])).toEqual(['device-plan.json 이 없다. 이번에 쓰거나 수정한 A-TP-001 의 줄을 적는다']);
     expect(계획검사(null, [])).toEqual([]);
-    expect(계획검사(null, null)).toEqual(['device-plan.json 이 없다. 케이스 리뷰에서 이번에 쓰거나 고친 줄을 적는다']);
+    expect(계획검사(null, null)).toEqual(['device-plan.json 이 없다. 케이스 리뷰에서 이번에 쓰거나 수정한 줄을 적는다']);
     const 계획 = { data: [], units: [줄('A-TP-001')] };
-    expect(계획검사({ 계획, 문제: [] }, ['A-TP-001', 'A-TP-002'])).toEqual(['이번에 쓰거나 고친 A-TP-002 의 줄이 계획에 없다']);
+    expect(계획검사({ 계획, 문제: [] }, ['A-TP-001', 'A-TP-002'])).toEqual(['이번에 쓰거나 수정한 A-TP-002 의 줄이 계획에 없다']);
     expect(계획검사({ 계획, 문제: [] }, null)).toEqual([]);
     expect(계획검사({ 계획: null, 문제: ['모양 틀림'] }, [])).toEqual(['모양 틀림']);
   });
