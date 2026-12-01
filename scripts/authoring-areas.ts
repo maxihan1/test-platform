@@ -74,12 +74,13 @@ export function 영역재료만들기(입력: {
 export const 재료에영역싣기 = (재료: 칸재료, 설계: 얼린설계 | null): 칸재료 => (재료.영역번호 === true ? { ...재료, 요구영역: 설계영역들(설계) } : 재료);
 
 /**
- * 이번 작성이 끝 보고(result.caseAreas)에 실을 영역 — 얼린 설계가 쓴 코드 가운데 claim 의 영역 목록(기존)에 없는 것.
+ * 이번 작성이 끝 보고(result.caseAreas)에 실을 영역 — 얼린 설계가 쓴 코드 가운데 claim 의 영역 목록(기존)에도 main 설계(기준설계)에도 없는 것.
+ * main 설계에만 있는 코드(반영 때 50줄 상한에 걸림 · 웹에서 바로 병합)는 이름 없이 코드로 둔다(작성 §3.6 「언제 갈아타나」 · AFX D10).
  * 이름은 자식이 낸 목록(이름원문)에서 찾는다. 이름이 없거나 목록 형식이 틀리면 그 영역은 빼고 문제에 싣는다 — 서버는 형식이 틀린 목록을 통째로 거절한다
  */
-export function 영역결과(설계: 얼린설계 | null, 이름원문: unknown, 기존: readonly 영역줄[]): { 새: 영역줄[]; 문제: string[]; 알림: string[] } {
+export function 영역결과(설계: 얼린설계 | null, 이름원문: unknown, 기존: readonly 영역줄[], 기준설계: 얼린설계 | null = null): { 새: 영역줄[]; 문제: string[]; 알림: string[] } {
   const 쓴코드 = [...new Set((설계?.요구 ?? []).flatMap((r) => (r.영역 === undefined ? [] : [r.영역])))];
-  const 있음 = new Set(기존.map((r) => r.code));
+  const 있음 = new Set([...기존.map((r) => r.code), ...Object.values(설계영역들(기준설계))]);
   const 새코드 = 쓴코드.filter((c) => !있음.has(c));
   if (새코드.length === 0) return { 새: [], 문제: [], 알림: [] };
   const 문제: string[] = [];
@@ -101,7 +102,7 @@ export function 영역결과(설계: 얼린설계 | null, 이름원문: unknown,
  * 트리의 얼린 설계 · 자료 폴더의 이름 파일을 읽어 `영역결과` 를 낸다. 못 읽은 것은 문제로 싣고 영역은 비운다.
  * 영역 번호 애플리케이션이 아니면 영역을 정하지 않는다 — 새 영역이 병합되면 그 애플리케이션이 영역 번호 모드로 넘어간다 (「언제 갈아타나」)
  */
-export function 영역결과읽기(트리: string, 접두사: string, 자료: string, 기존: readonly 영역줄[], 영역번호: boolean): { 새: 영역줄[]; 문제: string[]; 알림: string[] } {
+export function 영역결과읽기(트리: string, 접두사: string, 자료: string, 기존: readonly 영역줄[], 영역번호: boolean, 기준설계: 얼린설계 | null = null): { 새: 영역줄[]; 문제: string[]; 알림: string[] } {
   if (!영역번호) return { 새: [], 문제: [], 알림: [] };
   let 설계: 얼린설계 | null;
   try {
@@ -116,7 +117,7 @@ export function 영역결과읽기(트리: string, 접두사: string, 자료: st
   } catch (e) {
     return { 새: [], 문제: [`${영역목록파일} 을 못 읽었다: ${e instanceof Error ? e.message : String(e)}`], 알림: [] };
   }
-  return 영역결과(설계, 이름원문, 기존);
+  return 영역결과(설계, 이름원문, 기존, 기준설계);
 }
 
 /** 서버 `끝내기영역맞나` 와 같은 쪽 — 테스트 고침 · 화면이 맞음 작성은 영역을 못 정하고, 실으면 서버가 400 으로 거절해 PR 이 사라진다 */
