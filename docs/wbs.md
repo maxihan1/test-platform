@@ -131,7 +131,8 @@
   - 근거 PR #1145 · 2026-12-01
 
 ### ⑩ 같은 주인 디바이스 중복 할당
-- [ ] `AFX-F8-01` 같은 주인 디바이스 중복 할당 — Device VISION 사용 시작에 같은 주인이어도 거절 옵션 · appium-cli · control_cli · test_platform 이 늘 보냄. AFX-F4-01 반영 뒤 시작(R4 · S2 · 정할 것 4, 여러 저장소) (계획 AFX-F8-01 절)
+- [x] `AFX-F8-01` 같은 주인 디바이스 중복 할당 — Device VISION 사용 시작에 같은 주인이어도 거절 옵션 · appium-cli · control_cli · test_platform 이 늘 보냄. AFX-F4-01 반영 뒤 시작(R4 · S2 · 정할 것 4, 여러 저장소) (계획 AFX-F8-01 절)
+  - 근거 PR #1150 · 2026-12-01
 
 ## LEFT — 이어 달리기 PR 에서 넘어온 남은 일
 
