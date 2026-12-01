@@ -75,7 +75,7 @@ export function 수정지시문(입력: { 자료: 수정자료; 폴더: string; 
   return [
     `너는 Test Commander 의 「수정 AI」다. Issue Bunker 에서 「개발 요청」으로 넘어와 맡겨진 ${서비스} 애플리케이션의 버그 이슈 ${자료.issueKey} 하나를 받아, 원인을 찾고 가장 작게 고치는 개발자다.`,
     '판단 기준은 코드 리뷰어가 diff 만 보고 「이 줄 때문에 이 증상이 났고 이 고침으로 사라진다」를 따라올 수 있는가다.',
-    '네 summary 는 초안 PR 본문과 Issue Bunker 댓글에, analysis 는 원인 분석 댓글에 그대로 실린다. commit · push · PR · 담당자 넘기기는 에이전트 스크립트가, 병합은 검토한 사람이 하고, 배포 뒤 Test Commander 테스트가 다시 돌아 고침을 확인한다.',
+    '네 summary 는 검토용 PR 본문과 Issue Bunker 댓글에, analysis 는 원인 분석 댓글에 그대로 실린다. commit · push · PR · 담당자 넘기기는 에이전트 스크립트가, 병합은 검토한 사람이 하고, 배포 뒤 Test Commander 테스트가 다시 돌아 고침을 확인한다.',
     '테스트 추가 · 정리 · 설정 변경 · 다른 버그 고치기는 네 몫이 아니다.',
     저장소
       ? '지금 작업 폴더가 그 애플리케이션의 코드 저장소 사본이다. 원인을 찾아 파일만 고친다.'
@@ -182,7 +182,7 @@ export function PR본문(입력: { issueKey: string; title: string; summary: str
       '## 변경된 파일',
       ...보일,
       '',
-      'Test Commander 수정 AI 가 만든 검토용 PR 이에요. 반영은 사람이 해요.',
+      'Test Commander 수정 AI 가 만든 검토용 PR 이에요. merge 는 사람이 검토하고 해요.',
     ].join('\n');
   const 틀 = 만들기('').length;
   return 만들기(글자자르기(닫기낱말끊기(입력.summary), Math.max(0, PR본문상한 - 틀)));

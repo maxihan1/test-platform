@@ -27,7 +27,8 @@ export function 시안파일(abs) {
  * 명세 · 문서 — 저장소 `docs/` 의 마크다운(2026-12-01 사용자). 보관함과 단어 표 자신(쓰지 않는 말을 적어 두는 곳)은 뺀다.
  * 결정 기록에 남은 옛 말이 많아 이번에 늘어난 말만 막는다(아래 실행부의 수 비교)
  */
-export const 문서파일 = (rel) => /^docs\/.+\.md$/u.test(rel) && !/^docs\/(?:archive\/|WORDS\.md$)/u.test(rel);
+export const 문서파일 = (rel) =>
+  !rel.startsWith('..') && /(?:^|\/)docs\/.+\.md$/u.test(rel) && !/(?:^|\/)(?:node_modules\/|docs\/(?:archive\/|WORDS\.md$))/u.test(rel);
 
 /**
  * 꺾쇠 따옴표를 볼 저장소 파일 — 문서 · 코드 · 스크립트. 케이스(tests/**)는 "케이스 모양" 검사가 따로 본다.
@@ -105,11 +106,20 @@ function html조각(src, ts) {
  * 마크다운은 줄마다 본다. 코드 블록 · HTML 주석 · 백틱 · 인용(" " · [ ] · 옛 꺾쇠 인용) · 주소 · 경로 · "옛말 → 새말" 표시는 빼고 본다 —
  * 화면 문구 · 코드 이름 · 바꿈 기록을 원문 그대로 옮긴 자리다(scripts/authoring-words.ts 인용빼기와 같다)
  */
-function md조각(src) {
+function md조각(src, 표) {
   const 남은 = src.replace(/```[\s\S]*?```/gu, 빈칸으로).replace(/<!--[\s\S]*?-->/gu, 빈칸으로);
+  const 쓰지않는말 = (글) => 표.some((z) => z.무늬.test(글));
+  // 경로는 영문이 섞였거나 명세 장 이름(도메인/ · 공통/)으로 시작하는 것만 뺀다 — "기기/폰" 같은 글은 본다
+  const 경로 = (토막) => (/[A-Za-z]/u.test(토막) || /^\(?(?:도메인|공통)\//u.test(토막) ? ' ' : 토막);
   return 남은.split('\n').map((줄, i) => [
     i + 1,
-    줄.replace(/`[^`\n]*`|"[^"\n]*"|“[^”\n]*”|\[[^\]\n]*\]|\u300c[^\u300d\n]*\u300d|https?:\/\/\S+|\S*\/\S*/gu, ' ').replace(/\S+ → \S+/gu, ' '),
+    줄
+      // [ ] 는 버튼 · 화면 이름이다. 뒤에 (주소) 가 붙은 링크 글은 본다
+      .replace(/`[^`\n]*`|"[^"\n]*"|“[^”\n]*”|\[[^\]\n]*\](?!\()|\u300c[^\u300d\n]*\u300d|https?:\/\/\S+/gu, ' ')
+      .replace(/\]\([^)\n]*\)/gu, ']')
+      .replace(/\S*\/\S*/gu, 경로)
+      // "옛말 → 새말" 기록만 뺀다 — 왼쪽이 쓰지 않는 말이고 오른쪽은 아닐 때. 클릭 경로(로그인 → 기기 선택)는 본다
+      .replace(/(\S+) → (\S+)/gu, (전체, 왼, 오) => (쓰지않는말(왼) && !쓰지않는말(오) ? ' ' : 전체)),
   ]);
 }
 
@@ -120,7 +130,7 @@ function md조각(src) {
  */
 export async function 검사(src, 이름, 표 = 낱말표(readFileSync(정본, 'utf8'))) {
   const ts = (await import('typescript')).default;
-  const 조각 = /\.md$/u.test(이름) ? md조각(src) : /\.html?$/u.test(이름) ? html조각(src, ts) : 스크립트조각(src, 이름, ts);
+  const 조각 = /\.md$/u.test(이름) ? md조각(src, 표) : /\.html?$/u.test(이름) ? html조각(src, ts) : 스크립트조각(src, 이름, ts);
   const 화면 = 화면파일(이름);
   const 원문줄 = src.split('\n');
   const 걸림 = [];
@@ -195,10 +205,14 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     // 같은 무늬 · 같은 걸린 글자의 수가 늘었을 때만 새로 생긴 것으로 본다. 조각 글 전체로 비교하면 기존 문장을 조금만 손대도 새 걸림이 된다
     const 있던 = new Map();
     for (const x of await 검사(전, abs)) 있던.set(x[3], (있던.get(x[3]) ?? 0) + 1);
-    // 전에도 있던 줄의 걸림부터 기존 몫으로 센다 — 그래야 이번에 쓴 줄이 걸린 줄로 나온다
-    const 전줄 = new Set(전.split('\n'));
+    // 전에도 있던 줄(그대로이거나 조금 고친 줄)의 걸림부터 기존 몫으로 센다 — 그래야 이번에 쓴 줄이 걸린 줄로 나온다
+    const 전줄 = 전.split('\n').map((줄) => 줄.trim()).filter((줄) => 줄.length >= 4);
+    const 전줄들 = new Set(전줄);
     const 글줄 = 글.split('\n');
-    const 있던줄 = (x) => 전줄.has(글줄[x[0] - 1]);
+    const 있던줄 = (x) => {
+      const 줄 = (글줄[x[0] - 1] ?? '').trim();
+      return 전줄들.has(줄) || 전줄.some((옛) => 줄.includes(옛) || (줄.length >= 4 && 옛.includes(줄)));
+    };
     const 후보 = await 검사(글, abs);
     const 걸림 = [...후보.filter(있던줄), ...후보.filter((x) => !있던줄(x))]
       .filter((x) => {

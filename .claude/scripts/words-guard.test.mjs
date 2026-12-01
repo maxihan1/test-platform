@@ -123,6 +123,25 @@ test('docs/ 문서는 이번에 늘어난 쓰지 않는 말만 막는다 — 기
   assert.equal(돌려('Write', { file_path: 'docs/WORDS.md', content: '| 기기 · 폰 |' }).코드, 0);
 });
 
+test('문서의 클릭 경로 화살표 · 링크 글 · 한글 빗금 짝은 본다 — 빼는 것은 옛말 → 새말 기록 · 버튼 이름 · 영문 경로뿐이다', () => {
+  for (const 줄 of ['확인: 로그인 → 기기 선택 → 저장', '자세한 건 [기기 관리](./x.md) 참고', '기기/폰 선택']) {
+    assert.equal(돌려('Write', { file_path: 'docs/b.md', content: 줄 }).코드, 2, 줄);
+  }
+  assert.equal(돌려('Write', { file_path: 'docs/b.md', content: '도메인/러너 §3 · [기기 관리] 버튼' }).코드, 0);
+});
+
+test('작업 폴더(.claude/worktrees/…) 안의 docs/ 도 본다', () => {
+  assert.equal(돌려('Write', { file_path: '.claude/worktrees/x/docs/spec/a.md', content: '기기를 선택한다' }).코드, 2);
+});
+
+test('있던 줄을 조금 고치고 같은 말이 든 줄을 더하면 더한 줄을 알린다', () => {
+  const 옛 = '# 명세\n기존 기기 줄\n';
+  const r = 돌려('Edit', { file_path: 'docs/a.md', old_string: '기존 기기 줄', new_string: '기존 기기 줄입니다\n\n신규 기기 줄' }, { 'docs/a.md': 옛 });
+  assert.equal(r.코드, 2);
+  assert.match(r.글, /4행 {2}"기기"/u);
+  assert.doesNotMatch(r.글, /2행/u);
+});
+
 test('저장소 안 일반 파일(진행판 · 서버 코드)은 단어 검사를 하지 않는다 — 꺾쇠 따옴표 검사만 한다', () => {
   const r = spawnSync('node', ['--experimental-strip-types', '--no-warnings', 훅], {
     input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: '/repo/apps/admin/src/x.ts', content: "'기기'" }, cwd: '/repo' }), encoding: 'utf8',
