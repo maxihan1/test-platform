@@ -104,6 +104,28 @@ describe('RunPickModal 디바이스 선택', () => {
     expect(onRun).not.toHaveBeenCalled();
   });
 
+  it('나눌 수 있는 최대보다 많이 선택하면 쓸 대수와 케이스 묶음 수를 따로 알린다 — 멀티 디바이스 케이스 때문에 2대를 써도 묶음은 1개다', async () => {
+    vi.spyOn(api, 'deviceRange').mockResolvedValue({ min: 2, max: 2, groups: 1, multiDevice: true });
+    vi.spyOn(compatApi, 'devices').mockResolvedValue({ devices: [...폰들, 폰('R5CT21ABCDE', 'SM-S921N', 'Galaxy S24')] });
+    render(<RunPickModal 케이스들={[케이스('ZMV-003', { devices: 2 })]} service={서비스} onRun={vi.fn()} onClose={vi.fn()} 초기디바이스={['R3CR10TCVCD', 'RF9R408GKRR', 'R5CT21ABCDE']} />);
+
+    expect(await screen.findByText('선택한 3대 가운데 2대에 나눠 실행합니다 · 나눌 수 있는 케이스 묶음이 1개입니다')).toBeTruthy();
+  });
+
+  it('20대보다 많이 선택하면 안내가 빨간 글자가 되고 [실행]을 눌러도 걸지 않는다 — 서버가 받는 상한이다', async () => {
+    const 스물하나 = Array.from({ length: 21 }, (_, i) => 폰(`R3CR${String(i).padStart(7, '0')}`, 'SM-G996N', `폰 ${String(i)}`));
+    vi.spyOn(api, 'deviceRange').mockResolvedValue({ min: 1, max: 20, groups: 30, multiDevice: false });
+    vi.spyOn(compatApi, 'devices').mockResolvedValue({ devices: 스물하나 });
+    const onRun = vi.fn();
+    render(<RunPickModal 케이스들={[케이스('ZMV-001')]} service={서비스} onRun={onRun} onClose={vi.fn()} 초기디바이스={스물하나.map((d) => d.serial)} />);
+
+    expect(await screen.findByText('디바이스는 20대까지 선택할 수 있습니다')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '실행' }));
+
+    expect(screen.queryByRole('button', { name: '실행 시작' })).toBeNull();
+    expect(onRun).not.toHaveBeenCalled();
+  });
+
   it('다시 실행 창은 원래 실행에서 선택한 디바이스를 미리 선택하고 Device VISION 에서 빠진 디바이스는 뺀다', async () => {
     const { onRun } = 그리기([케이스('ZMV-001'), 케이스('ZMV-002')], { min: 1, max: 2, groups: 2, multiDevice: false }, ['RF9R408GKRR', 'GONE0000']);
 

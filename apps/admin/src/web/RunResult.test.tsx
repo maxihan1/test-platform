@@ -152,7 +152,7 @@ describe('RunResult 화면 머리 (2026-09-22)', () => {
     expect(부제).not.toMatch(/\d{2}:\d{2}/);
   });
 
-  it('부제에 실행 디바이스 모델을 적는다 — 한 대는 모델만, 여러 대는 대수와 모델이고 앱 항목이 없으면 없다', async () => {
+  it('부제에 실행 디바이스 모델을 적는다 — 대수는 적지 않고(같은 모델 두 대면 모델이 하나다) 앱 항목이 없으면 없다', async () => {
     const 부제 = async (devices: string[] | undefined) => {
       vi.spyOn(api, 'run').mockResolvedValue({ ...실행, status: 'FINISHED', items: [], evidence: [], ...(devices !== undefined && { devices }) });
       const { container, unmount } = render(<RunResult runId={실행.runId} 판정하기={() => 실행까지} />);
@@ -161,7 +161,7 @@ describe('RunResult 화면 머리 (2026-09-22)', () => {
       unmount();
       return 글;
     };
-    expect(await 부제(['SM-A325N', 'SM-G996N'])).toContain(' · 디바이스 2대(SM-A325N, SM-G996N)');
+    expect(await 부제(['SM-A325N', 'SM-G996N'])).toContain(' · 디바이스 SM-A325N, SM-G996N');
     expect(await 부제(['SM-G996N'])).toContain(' · 디바이스 SM-G996N');
     expect(await 부제(undefined)).not.toContain('디바이스');
   });

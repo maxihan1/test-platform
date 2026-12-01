@@ -8,6 +8,9 @@ import { CompatDevicePick } from './CompatDevicePick.js';
 import { use말 } from './i18n.js';
 import { useAsync } from './ui.js';
 
+// 서버가 받는 상한이다(execution/multiDevice.ts 최대대수) — 넘기면 서버가 이유 없이 RANGE 로 거절한다
+const 최대대수 = 20;
+
 export interface 디바이스선택 {
   /** Android 앱 · 모바일 게임 항목이 없으면 거짓 — 칸을 그리지 않고 요청에도 안 싣는다 */
   보임: boolean;
@@ -17,7 +20,7 @@ export interface 디바이스선택 {
   목록오류: boolean;
   고른: string[];
   바꾸기: (고른: string[]) => void;
-  /** 이대로는 걸 수 없는 까닭 — 멀티 디바이스 케이스가 있는데 1대만 골랐다 */
+  /** 이대로는 걸 수 없는 까닭 — 멀티 디바이스 케이스가 있는데 1대만 골랐거나 상한보다 많이 골랐다 */
   막힘: string | null;
 }
 
@@ -43,7 +46,12 @@ export function use디바이스(env: string, tcIds: string[], android: boolean, 
     목록오류: 팜.error !== null,
     고른,
     바꾸기,
-    막힘: 범위?.multiDevice === true && 고른.length === 1 ? '멀티 디바이스 케이스가 있어 디바이스를 2대 이상 선택해야 합니다' : null,
+    막힘:
+      범위?.multiDevice === true && 고른.length === 1
+        ? '멀티 디바이스 케이스가 있어 디바이스를 2대 이상 선택해야 합니다'
+        : 고른.length > 최대대수
+          ? '디바이스는 20대까지 선택할 수 있습니다'
+          : null,
   };
 }
 
@@ -58,7 +66,11 @@ export function 디바이스안내(t: ReturnType<typeof use말>, 선택: 디바�
   }
   if (고른.length === 1) return t('선택한 디바이스 1대에서 차례로 실행합니다');
   if (범위 !== null && 범위.groups <= 1 && !범위.multiDevice) return t('서로 겹치지 않게 나눌 수 있는 케이스가 없어 선택한 디바이스 가운데 1대에서 차례로 실행합니다');
-  if (범위 !== null && 고른.length > 범위.max) return t('선택한 {수}대 가운데 {쓸}대에 나눠 실행합니다 · 나눌 수 있는 케이스 묶음이 {쓸}개입니다', { 수: 고른.length, 쓸: 범위.max });
+  if (범위 !== null && 고른.length > 범위.max) {
+    // 쓸 대수와 묶음 수는 다를 수 있다 — 멀티 디바이스 케이스는 묶음이 하나여도 2대를 쓴다
+    const 앞 = t('선택한 {수}대 가운데 {쓸}대에 나눠 실행합니다', { 수: 고른.length, 쓸: 범위.max });
+    return 범위.groups > 0 ? [앞, t('나눌 수 있는 케이스 묶음이 {수}개입니다', { 수: 범위.groups })].join(' · ') : 앞;
+  }
   return t('선택한 {수}대에 케이스를 나눠 동시에 실행합니다', { 수: 고른.length });
 }
 
