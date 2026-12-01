@@ -228,7 +228,7 @@ export function 머지끝몸(상태: string, prUrl: string, 까닭: string, 당�
     const mergedAs = Object.fromEntries(바뀐것.map((b) => [b.옛, '새' in b ? b.새 : null]));
     return { status: 'DONE', prUrl, result: { pulled: 당김 === true, ...(바뀐것.length > 0 ? { mergedAs } : {}) } };
   }
-  return { status: 'FAILED', error: `병합이 안 됐다 (${상태}): ${까닭 || '충돌이나 보호 규칙을 봐라'}` };
+  return { status: 'FAILED', error: `반영이 안 됐다 (${상태}): ${까닭 || '충돌이나 보호 규칙을 봐라'}` };
 }
 
 /**

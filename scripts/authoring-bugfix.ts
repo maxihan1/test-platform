@@ -58,7 +58,7 @@ async function 수정건(주소기지: string, 토큰: string, 서비스: string
   const 자료 = 것.bugfix;
   // 이슈 글은 note 에 이미 있다. MCP 는 맥락을 더 찾는 용도지만 BTS 를 이은 프로젝트면 늘 열쇠가 온다(mcp/jobKey.ts)
   const 설정글 = MCP설정글(주소기지, 것.mcpKey);
-  if (설정글 === undefined) return void (await 손.끝내기({ status: 'FAILED', error: 'MCP 열쇠가 없어 맥락을 못 읽는다 — Issue Bunker 연결을 확인해라' }));
+  if (설정글 === undefined) return void (await 손.끝내기({ status: 'FAILED', error: 'MCP 키가 없어 맥락을 못 읽는다 — Issue Bunker 연결을 확인해라' }));
   const 계정비밀 = 비밀번호들(것);
   // 피그마 · 팜 토큰도 자식 환경에 있을 수 있다 — 저장소는 공개일 수 있어 올라가면 그대로 공개된다
   const 비밀들 = [...계정비밀, ...[것.figmaToken, process.env.PLATFORM_APPIUM_TOKEN].filter((v): v is string => typeof v === 'string' && v !== '')];
@@ -122,14 +122,14 @@ async function 수정건(주소기지: string, 토큰: string, 서비스: string
     // 토큰은 끝내기보다 먼저 알린다 — 끝난 행에는 서버가 409 라 시간초과 건의 토큰이 버려진다
     const 풀린 = 안떴다 ? null : await 사용량보고({ 주소기지, 토큰 }, 서비스, 것.id, 돌린것.낸것);
     // 읽기 전에 자식을 전부 거둔다 — 살아 있으면 읽은 뒤에 파일을 바꿔치기한다
-    if (!(await 자식거두기(자식))) return void (await 손.끝내기({ status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 수정을 올리지 않는다' }));
+    if (!(await 자식거두기(자식))) return void (await 손.끝내기({ status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 수정을 푸시하지 않는다' }));
     if (안떴다) {
       const 끝줄 = 돌린것.오류.trim().split('\n').pop() ?? '';
       return void (await 손.끝내기({ status: 'FAILED', error: 사유거르기(`claude 를 못 띄웠다: ${끝줄}`, 비밀들) }));
     }
     const 끝낼것 = 끝낼상태(돌린것, 한도걸렸나(풀린?.글 ?? '', 돌린것.오류));
     if (끝낼것 !== null && 끝낼것.stopReason !== 'CRASH') return void (await 손.끝내기(끝낼것));
-    if (돌린것.코드 !== 0) return void (await 손.끝내기({ status: 'FAILED', error: `버그를 고치다 claude 가 ${돌린것.코드 ?? '못 띄움'} 로 끝났다. 에이전트 기록을 봐라.` }));
+    if (돌린것.코드 !== 0) return void (await 손.끝내기({ status: 'FAILED', error: `결함을 수정하다 claude 가 ${돌린것.코드 ?? '못 띄움'} 로 종료됐다. 에이전트 기록을 봐라.` }));
 
     const 글 = 출력파일읽기(자리.자료);
     if (typeof 글 !== 'string') return void (await 손.끝내기({ status: 'FAILED', error: 글.까닭 }));
@@ -141,7 +141,7 @@ async function 수정건(주소기지: string, 토큰: string, 서비스: string
     const 트리에서 = (명령: string, 인자2: string[]) => 친다(명령, 인자2, 자리.트리, undefined, 120_000, { env: 깃 });
     // -z 로 읽는다 — 공백 · 따옴표가 든 이름이 따옴표로 싸여 와 깨지지 않게
     const 상태 = 저장소있음 ? 트리에서('git', ['status', '--porcelain', '-z', '-uall']) : null;
-    if (상태 !== null && !상태.ok) return void (await 손.끝내기({ status: 'FAILED', error: `바뀐 파일을 못 읽었다: ${상태.까닭}` }));
+    if (상태 !== null && !상태.ok) return void (await 손.끝내기({ status: 'FAILED', error: `변경된 파일을 못 읽었다: ${상태.까닭}` }));
     const 파일들 = 상태 === null ? [] : 상태파일들(상태.낸것);
     const 주인들 = 파일들.length === 0 ? [] : 넘길사람(자리, 파일들);
 
@@ -157,7 +157,7 @@ async function 수정건(주소기지: string, 토큰: string, 서비스: string
     const 담기 = 트리에서('git', ['add', '--', ...파일들]);
     if (!담기.ok) return void (await 손.끝내기({ status: 'FAILED', error: `파일을 담지 못했다: ${담기.까닭}` }));
     const 차이 = 트리에서('git', ['diff', '--cached', '--no-ext-diff', 'HEAD']);
-    if (!차이.ok) return void (await 손.끝내기({ status: 'FAILED', error: `바뀐 내용을 읽지 못했다: ${차이.까닭}` }));
+    if (!차이.ok) return void (await 손.끝내기({ status: 'FAILED', error: `변경된 내용을 읽지 못했다: ${차이.까닭}` }));
     const 제목 = 닫기낱말끊기(자료.title.replace(/\s+/g, ' ').trim());
     const 본문 = PR본문({ issueKey: 자료.issueKey, title: 제목, summary: 몸.summary, files: 파일들 });
     const 커밋글 = `[Test Commander] ${자료.issueKey} 수정 — ${제목}`;
@@ -177,10 +177,10 @@ async function 수정건(주소기지: string, 토큰: string, 서비스: string
       const 머리 = 원격머리풀기(묻기.낸것);
       if ('까닭' in 머리) return { 까닭: 머리.까닭, 그만: true };
       if (머리.머리 !== null) {
-        if (!트리에서('git', ['fetch', '--quiet', 'origin', 머리.머리]).ok) return { 까닭: `원격 ${브랜치} 머리를 못 받았다` };
+        if (!트리에서('git', ['fetch', '--quiet', 'origin', 머리.머리]).ok) return { 까닭: `원격 ${브랜치} 헤드를 못 받았다` };
         const 머리제목 = 트리에서('git', ['log', '-1', '--format=%s', 머리.머리]);
-        if (!머리제목.ok) return { 까닭: `원격 ${브랜치} 머리 커밋을 못 읽었다: ${머리제목.까닭}` };
-        if (!수정커밋제목인가(머리제목.낸것, 자료.issueKey)) return { 까닭: `${브랜치} 에 사람 커밋이 있어 덮어쓰지 않는다`, 그만: true };
+        if (!머리제목.ok) return { 까닭: `원격 ${브랜치} 헤드 커밋을 못 읽었다: ${머리제목.까닭}` };
+        if (!수정커밋제목인가(머리제목.낸것, 자료.issueKey)) return { 까닭: `${브랜치} 에 사람 커밋이 있어 대체하지 않는다`, 그만: true };
       }
       const r = 트리에서('git', 푸시인자(브랜치, 머리.머리));
       return r.ok ? { 값: true } : { 까닭: r.까닭 || r.오류.trim().split('\n').pop() || 'push 가 실패했다' };

@@ -21,7 +21,7 @@ export function 기록읽기(기록: string): { serial: string; mtimeMs: number 
     const 정보 = lstatSync(기록);
     if (!정보.isFile() || 정보.size > 100) return { 까닭: '보통 파일이 아니라' };
     const serial = readFileSync(기록, 'utf8').trim();
-    return 폰번호꼴.test(serial) ? { serial, mtimeMs: 정보.mtimeMs } : { 까닭: '폰 번호 꼴이 아니라' };
+    return 폰번호꼴.test(serial) ? { serial, mtimeMs: 정보.mtimeMs } : { 까닭: '디바이스 번호 형태가 아니라' };
   } catch {
     return null;
   }

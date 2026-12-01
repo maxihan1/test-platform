@@ -90,7 +90,7 @@ export function 계산(
   const 남음 = 모두
     .filter((f) => !지우기.includes(f.경로))
     .flatMap((f) => 보류남은번호들(쓰기.get(f.경로) ?? f.글).map((t) => t ?? f.경로));
-  if (남음.length > 0) return { 사유: `보류 표시가 남아 병합하지 않는다: ${남음.join(' · ')}` };
+  if (남음.length > 0) return { 사유: `보류 표시가 남아 반영하지 않는다: ${남음.join(' · ')}` };
   if (계정섞였나([...쓰기.values()], 비밀)) return { 사유: 비밀거절 };
   return { 쓰기, 지우기 };
 }
@@ -159,7 +159,7 @@ export async function 반영작업방(
   const 그만 = async (까닭: string) => (await 반영치우기(자리, 준비.것.id, 준비.자식), 실패(까닭));
 
   const 자식커밋 = 겹침?.자식커밋 ?? 자식커밋찾기(깃, 'HEAD');
-  if (자식커밋 === null) return 그만('머리에서 자식이 끝낸 커밋을 못 찾았다');
+  if (자식커밋 === null) return 그만('헤드에서 자식이 끝낸 커밋을 못 찾았다');
   if (자식커밋 !== 머리 && !깃(['-c', 'core.hooksPath=/dev/null', 'checkout', '-q', '--detach', '-f', 자식커밋]).ok) {
     return 그만('앞 반영 커밋을 거슬러 자식이 끝낸 커밋으로 못 갔다');
   }
@@ -176,7 +176,7 @@ export async function 반영작업방(
   if (계정섞였나([메시지], 비밀)) return 그만(비밀거절);
   const 담을것 = [...쓸.쓰기.keys(), ...쓸.지우기, ...(고른?.쓰기.keys() ?? []), ...(고른?.지우기 ?? [])];
   if (담을것.length > 0) {
-    if (!깃(['add', '-A', '--', ...new Set(담을것)]).ok) return 그만('바꾼 파일을 담지 못했다');
+    if (!깃(['add', '-A', '--', ...new Set(담을것)]).ok) return 그만('변경한 파일을 담지 못했다');
     // 다시 반영해 같은 글이 나오면 담을 것이 없다 — 빈 커밋은 안 만든다
     if (!깃(['diff', '--cached', '--quiet']).ok) {
       // 제목은 에이전트 커밋 모양 그대로 — 이어하기·덮어쓰기 검사가 에이전트 것으로 읽는다
@@ -242,8 +242,8 @@ async function 보류관문(
   }
 
   // 커밋 전에 케이스 코드가 남긴 것을 모두 죽이고 트리를 되돌린 뒤 계산한 글만 다시 쓴다
-  if (!(await 자식거두기(준비.자식))) return { 사유: '3회 실행이 남긴 프로세스를 거두지 못했다 — 올리지 않는다' };
-  if (!깃(['reset', '-q', '--hard']).ok) return { 사유: '트리를 되돌리지 못했다' };
+  if (!(await 자식거두기(준비.자식))) return { 사유: '3회 실행이 남긴 프로세스를 거두지 못했다 — 푸시하지 않는다' };
+  if (!깃(['reset', '-q', '--hard']).ok) return { 사유: '트리를 복원하지 못했다' };
   const 다시 = 적용(자리, 쓸);
   return 다시 === null ? 쓸 : { 사유: 다시 };
 }
@@ -269,7 +269,7 @@ export async function 반영올리기(
   const 남의것 = 덮어쓸수없는까닭(깃, 뿌리);
   if (남의것 !== null) return 실패(남의것.까닭);
   const r = 깃('git', 반영푸시인자(뿌리, 옛머리));
-  if (!r.ok) return 실패(`값 커밋을 못 올렸다: ${r.까닭}`);
+  if (!r.ok) return 실패(`값 커밋을 푸시하지 못했다: ${r.까닭}`);
   for (let 시도 = 0; 시도 < 10; 시도 += 1) {
     const 뷰 = 친다('gh', ['pr', 'view', prUrl, '--json', 'headRefOid'], cwd);
     if (뷰.ok) {
@@ -282,7 +282,7 @@ export async function 반영올리기(
     }
     await 쉬기(3_000);
   }
-  return 실패('올린 뒤 PR 머리가 새 커밋으로 안 바뀌었다 — 옛 커밋으로 병합하지 않는다');
+  return 실패('푸시한 뒤 PR 헤드가 신규 커밋으로 변경되지 않았다 — 옛 커밋으로 반영하지 않는다');
 }
 
 /** 관문 3 기록이 옛 tc_id 를 가리키지 않게 PR 본문에 「겹침 처리」 줄을 단다. 못 달아도 반영은 막지 않는다 — 커밋에 이미 들었다 */

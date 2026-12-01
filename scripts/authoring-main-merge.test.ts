@@ -245,7 +245,7 @@ describe('main 합치기', () => {
       );
       const 머리전 = 깃(['rev-parse', 'HEAD']).낸것;
       const 결과 = await main합치기({ 트리, 깃, mainSha, ...mkt값, 부품합치기: async () => ({ 사유: 'submit 을 양쪽이 다르게 찾는다' }) });
-      expect(결과).toEqual({ 사유: `AI 가 Page Object 를 합치지 못했다 — ${경로}: submit 을 양쪽이 다르게 찾는다. 다시 작성한다` });
+      expect(결과).toEqual({ 사유: `AI 가 Page Object 를 하나로 만들지 못했다 — ${경로}: submit 을 양쪽이 다르게 찾는다. 다시 작성한다` });
       expect(깃(['rev-parse', 'HEAD']).낸것).toBe(머리전);
       expect(깃(['status', '--porcelain']).낸것).toBe('');
     });
@@ -258,7 +258,7 @@ describe('main 합치기', () => {
       );
       const 머리전 = 깃(['rev-parse', 'HEAD']).낸것;
       const 결과 = await main합치기({ 트리, 깃, mainSha, ...mkt값, 부품합치기: 합쳐줌 });
-      expect(결과).toEqual({ 사유: `한쪽이 지운 Page Object 라 합치지 못했다 — ${경로}. 다시 작성한다` });
+      expect(결과).toEqual({ 사유: `한쪽이 삭제한 Page Object 라 하나로 만들지 못했다 — ${경로}. 다시 작성한다` });
       expect(받은판).toEqual([]);
       expect(깃(['rev-parse', 'HEAD']).낸것).toBe(머리전);
       expect(깃(['status', '--porcelain']).낸것).toBe('');

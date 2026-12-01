@@ -133,7 +133,7 @@ describe('나풀기 — /api/auth/me 로 이름·서비스·대상 서버·테�
   ])('테스트 폴더가 %s — 그 서비스만 폴더 대신 사유를 낸다', (_이름, 값) => {
     const 풀린것 = 나풀기({ user: { ...몸.user, services: [{ prefix: 'PAY', testsDir: 값, permissions: { authoring: 'write' } }, 몸.user.services[0]] } });
     if (typeof 풀린것 === 'string') throw new Error(풀린것);
-    expect(풀린것.설정표.PAY?.폴더).toEqual({ 사유: 'PAY 의 테스트 폴더 설정이 비었거나 한 칸 이름이 아니다 (설정 화면에서 고친다)' });
+    expect(풀린것.설정표.PAY?.폴더).toEqual({ 사유: 'PAY 의 테스트 폴더 설정이 비었거나 한 칸 이름이 아니다 (설정 화면에서 수정한다)' });
     expect(풀린것.설정표.DEMO?.폴더).toEqual({ 폴더: 'demo' });
   });
 

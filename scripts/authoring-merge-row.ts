@@ -29,7 +29,7 @@ export async function 머지행처리(
     고치기 = Array.isArray((원본 as { params?: { edits?: unknown } } | null)?.params?.edits);
   }
   if (주소 === null) {
-    await 손.끝내기({ status: 'FAILED', error: '머지할 초안 PR 주소가 없다' });
+    await 손.끝내기({ status: 'FAILED', error: '반영할 검토용 PR 주소가 없다' });
     return;
   }
   // 브랜치는 author-<뿌리> — 그 전에 선 PR 은 prUrl 을 가진 원본 행(sourceId)의 author-<실행 번호> 다 (§7 「실행 기록」)

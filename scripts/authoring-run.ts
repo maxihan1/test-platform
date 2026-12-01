@@ -223,7 +223,7 @@ async function 사본에서(
     if (c.변환 === null) continue;
     const 바꾼것 = 바꾸기(c.변환, 자리.자료);
     if (!바꾼것.ok) {
-      await 손.끝내기({ status: 'FAILED', error: `자료 「${c.name}」 을 글자로 못 바꿨다: ${바꾼것.까닭}` });
+      await 손.끝내기({ status: 'FAILED', error: `자료 "${c.name}" 을 글자로 변환하지 못했다: ${바꾼것.까닭}` });
       return;
     }
   }
@@ -446,11 +446,11 @@ async function 사본에서(
   const 안떴다 = 돌린것.코드 === null && !돌린것.시간초과 && !돌린것.멈춤으로죽음;
   const 풀린 = 안떴다 ? 흐름풀기(돌린것.낸것) : await 사용량보고({ 주소기지, 토큰 }, 서비스, 것.id, 돌린것.낸것, 앞낸것);
   // 검사 전에 자식이 남긴 것을 전부 죽인다 — 살아 있으면 검사한 뒤에 파일을 바꿔치기한다
-  if (!(await 자식거두기(자식))) return void (await 손.끝내기({ status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 올리지 않는다' }));
+  if (!(await 자식거두기(자식))) return void (await 손.끝내기({ status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 푸시하지 않는다' }));
   if (자식 === null && 쥔다) 크롤끄기(자리.자료); // 맥은 자식 uid 가 없어 거두기가 뒤에 띄운 crawl 을 못 끈다 — 폰을 놓은 뒤에도 누르지 않게 (APP-F4-06)
   if (자식 === null) 뒤돌기끄기(자리.임시); // 뒤에 띄운 폰 · PC 돌려 보기도 같다 (authoring-run3-bg)
   await 잡은폰놓기(자리.트리, 앱화면, 것.id, fetch, Date.now(), 자리.자료); // AI 가 release 를 잊었으면 — 거둔 뒤라야 살아남은 자식이 다시 잡지 못한다 (§3.6 「앱 화면」)
-  if (판없음) return void (await 손.끝내기({ status: 'FAILED', error: 'fun QA 판을 하나도 하지 못했다 — 디바이스 · 게임 지도를 확인하고 다시 건다' }));
+  if (판없음) return void (await 손.끝내기({ status: 'FAILED', error: 'fun QA 플레이를 하나도 하지 못했다 — 디바이스 · 게임 지도를 확인하고 다시 건다' }));
   if (안떴다) {
     // 자식 stderr 에 계정 원문이 섞일 수 있다 — 사유는 화면과 서버 기록에 남는다
     const 끝줄 = 돌린것.오류.trim().split('\n').pop() ?? '';
@@ -465,7 +465,7 @@ async function 사본에서(
   if (펀QA) {
     const 몸 = await 펀QA끝몸(자리.자료, 서비스, 비밀번호들(것), async (글) => {
       const r = await 리포트세션(글, true);
-      if (!(await 자식거두기(자식))) return { status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 올리지 않는다' };
+      if (!(await 자식거두기(자식))) return { status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 푸시하지 않는다' };
       return 끝낼상태(r.돌린것, 한도걸렸나(흐름풀기(r.돌린것.낸것).글, r.돌린것.오류));
     });
     if (멈춤.까닭 === null) await 손.끝내기(몸);
@@ -491,7 +491,7 @@ async function 사본에서(
   // 테스트 고침 되묻기를 이미 했으면(빈 답이어도) 또 묻지 않는다 — 두 번 물으면 앞 호출의 결과 · 실패 처리를 덮어쓴다
   const 되물은 = 되물음 === undefined ? await 요약단어되받기(풀린.글, 세션번호(돌린것.낸것), 되묻는다) : 고침되물은;
   if (멈춤.까닭 !== null) return;
-  if (되물음 !== undefined && !(await 자식거두기(자식))) return void (await 손.끝내기({ status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 올리지 않는다' }));
+  if (되물음 !== undefined && !(await 자식거두기(자식))) return void (await 손.끝내기({ status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 푸시하지 않는다' }));
   if (되물음?.멈춤으로죽음 === true) return void (await 손.끝내기(끝낼상태(되물음, false) ?? {}));
   if (되물음?.코드 === 0 && !되물음.시간초과 && 되물은 !== '' && !한도걸렸나(되물은, 되물음.오류)) 풀린.글 = 되물은; // 요약을 처음부터 다시 적게 했다 — 붙이면 두 벌이 된다
   // 보류 케이스와 원장 셈은 자식의 말이 아니라 코드에서 계산해 끝내기에 싣는다 — 싣는 손은 올리기가 건다 (작성 §3.6)

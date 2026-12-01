@@ -266,7 +266,7 @@ describe('실행', () => {
     const 오류 = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
       expect(실행([두장면, 'game:Battle/Canvas/Menu'])).toBe(2);
-      expect(오류.mock.calls.at(-1)?.[0]).toBe('[경로 검색] 장면 첫 화면(game:<장면>)이 여럿이다 — game:Main · game:Battle — 로그인 직후 화면 열쇠를 --from 으로 준다');
+      expect(오류.mock.calls.at(-1)?.[0]).toBe('[경로 검색] 장면 첫 화면(game:<장면>)이 여럿이다 — game:Main · game:Battle — 로그인 직후 화면 키를 --from 으로 준다');
       expect(실행([두장면, 'game:Battle/Canvas/Menu', '--from', 'game:Main'])).toBe(0);
       expect(찍음.mock.calls.at(-1)?.[0]).toContain('1. [이동 · 조작] game:Main → 게임 시작 → game:Battle');
       writeFileSync(join(빈폴더, 'game-route.txt'), 맵글짓기([행({ kind: 'MOVE', from_key: 'zone:A', action: '걷기', to_key: 'zone:B' })]));

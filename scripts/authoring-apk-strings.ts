@@ -24,7 +24,7 @@ const UTF8 = 0x100;
  */
 export function 문자열표읽기(바이트: Uint8Array): string[] {
   const 뷰 = new DataView(바이트.buffer, 바이트.byteOffset, 바이트.byteLength);
-  if (바이트.byteLength < 12 || 뷰.getUint16(0, true) !== 표머리) throw new Error('resources.arsc 머리가 아니다');
+  if (바이트.byteLength < 12 || 뷰.getUint16(0, true) !== 표머리) throw new Error('resources.arsc 헤더가 아니다');
   let 자리 = 뷰.getUint16(2, true);
   while (자리 + 8 <= 바이트.byteLength) {
     const 크기 = 뷰.getUint32(자리 + 4, true);

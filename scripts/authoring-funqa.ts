@@ -71,7 +71,7 @@ export async function 펀QA끝몸(자료: string, 서비스: string, 비밀: rea
     읽음 = 리포트읽기(자료, 서비스);
   }
   if ('까닭' in 읽음) return { status: 'FAILED', error: 사유거르기(`fun QA 리포트가 틀렸다 — ${읽음.까닭}`, 비밀) };
-  if (계정섞였나([JSON.stringify(읽음.리포트)], 비밀)) return { status: 'FAILED', error: 'fun QA 리포트에 계정 원문이 섞였다 — 올리지 않는다' };
+  if (계정섞였나([JSON.stringify(읽음.리포트)], 비밀)) return { status: 'FAILED', error: 'fun QA 리포트에 계정 원문이 섞였다 — 업로드하지 않는다' };
   return { status: 'DONE', result: { funQa: 읽음.리포트 } };
 }
 

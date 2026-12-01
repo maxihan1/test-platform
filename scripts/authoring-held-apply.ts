@@ -187,7 +187,7 @@ export function 반영푸시인자(뿌리: number, 옛머리: string): string[] 
 export function 새머리판정(옛: string, 올린: string, 지금: string): { sha: string } | { 아직: true } | { 사유: string } {
   if (지금 === 올린) return { sha: 올린 };
   if (지금 === 옛) return { 아직: true };
-  return { 사유: `PR 머리(${지금.slice(0, 7)})가 올린 커밋(${올린.slice(0, 7)})이 아니다 — 누가 그 사이 얹었다. 병합하지 않는다` };
+  return { 사유: `PR 헤드(${지금.slice(0, 7)})가 푸시한 커밋(${올린.slice(0, 7)})이 아니다 — 누가 그 사이 얹었다. 반영하지 않는다` };
 }
 
 interface 보고묶음 {

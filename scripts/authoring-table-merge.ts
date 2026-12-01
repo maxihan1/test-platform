@@ -35,7 +35,7 @@ export function 표덩이풀기(글: string): { 글: string } | { 사유: string
       else if (l.startsWith('>>>>>>> ')) break;
       else 자리.push(l);
     }
-    if (i >= 줄들.length) return { 사유: '요구사항 표의 충돌 표시가 끝나지 않았다' };
+    if (i >= 줄들.length) return { 사유: '요구사항 표의 충돌 표시가 닫히지 않았다' };
     i += 1;
     if (바탕.length === 0) {
       // 같은 절(프로시저 절)을 양쪽이 처음 만들면 표 줄과 절이 한 덩이로 와서 이어 붙이면 이 요청의 요구 줄이 main 절 밑에 들어간다 (TP-F5-27)

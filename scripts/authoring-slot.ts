@@ -30,7 +30,7 @@ export function 자리폴더열기(폴더 = 자리폴더, root = false): void {
     if (!root폴더()) {
       rmSync(폴더, { recursive: true, force: true });
       mkdirSync(폴더, { recursive: true }); // 다른 건이 막 만들었어도 된다
-      if (!root폴더()) throw new Error(`${폴더} 를 지운 사이에 누가 다른 것을 심었다`);
+      if (!root폴더()) throw new Error(`${폴더} 를 삭제한 사이에 누가 다른 것을 심었다`);
     }
   } else mkdirSync(폴더, { recursive: true });
   try {

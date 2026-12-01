@@ -158,7 +158,7 @@ export function 계정들(
   const 챗봇 = Array.from({ length: 챗봇수 }, (_, j) => ({ uid: 기본 + 상한 + j, gid: 기본 + 상한 + j }));
   const 겹침 = [...자식, ...챗봇].find((c) => c.uid === 0 || c.uid === 호스트.uid);
   if (겹침 !== undefined) {
-    return { 까닭: `자식 uid(${겹침.uid})가 root(0) 나 HOST_UID(${호스트.uid}) 와 겹친다 — AUTHORING_CHILD_UID 를 바꿔라` };
+    return { 까닭: `자식 uid(${겹침.uid})가 root(0) 나 HOST_UID(${호스트.uid}) 와 겹친다 — AUTHORING_CHILD_UID 를 변경해라` };
   }
   const 그룹겹침 = [...자식, ...챗봇].find((c) => c.gid === 0 || c.gid === 호스트.gid);
   if (그룹겹침 !== undefined) {

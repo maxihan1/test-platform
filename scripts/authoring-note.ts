@@ -181,7 +181,7 @@ async function 노트건(
     // 토큰은 끝내기보다 먼저 알린다 — 끝난 행에는 서버가 409 라 시간초과 건의 토큰이 버려진다. claude 가 안 떴으면 쓴 토큰이 없다
     const 풀린 = 안떴다 ? null : await 사용량보고({ 주소기지, 토큰 }, 서비스, 것.id, 돌린것.낸것);
     // 읽기 전에 자식을 전부 거둔다 — 살아 있으면 읽은 뒤에 파일을 바꿔치기한다
-    if (!(await 자식거두기(자식))) return void (await 손.끝내기({ status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 노트를 올리지 않는다' }));
+    if (!(await 자식거두기(자식))) return void (await 손.끝내기({ status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 노트를 푸시하지 않는다' }));
     if (안떴다) {
       const 끝줄 = 돌린것.오류.trim().split('\n').pop() ?? '';
       return void (await 손.끝내기({ status: 'FAILED', error: `claude 를 못 띄웠다: ${끝줄}` }));
@@ -189,7 +189,7 @@ async function 노트건(
     // 멈춤 · 시간 초과 · 한도는 STOPPED — 쌓인 사건이 다음 노트 고치기로 간다. 그 밖의 비정상 종료는 FAILED
     const 끝낼것 = 끝낼상태(돌린것, 한도걸렸나(풀린?.글 ?? '', 돌린것.오류));
     if (끝낼것 !== null && 끝낼것.stopReason !== 'CRASH') return void (await 손.끝내기(끝낼것));
-    if (돌린것.코드 !== 0) return void (await 손.끝내기({ status: 'FAILED', error: `노트를 고치다 claude 가 ${돌린것.코드 ?? '못 띄움'} 로 끝났다. 에이전트 기록을 봐라.` }));
+    if (돌린것.코드 !== 0) return void (await 손.끝내기({ status: 'FAILED', error: `노트를 수정하다 claude 가 ${돌린것.코드 ?? '못 띄움'} 로 종료됐다. 에이전트 기록을 봐라.` }));
 
     const 글 = 출력파일읽기(자리.자료);
     if (typeof 글 !== 'string') return void (await 손.끝내기({ status: 'FAILED', error: 글.까닭 }));

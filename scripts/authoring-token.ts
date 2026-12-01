@@ -22,7 +22,7 @@ export function 토큰읽기(자리: string): string | null {
   if (!existsSync(자리)) return null;
   const 값 = readFileSync(자리, 'utf8').trim();
   if (!토큰모양인가(값)) {
-    throw new Error(`${자리} 의 값이 에이전트 토큰 모양이 아니다. 그 파일을 지우고 다시 켜면 새로 묻는다.`);
+    throw new Error(`${자리} 의 값이 에이전트 토큰 형태가 아니다. 그 파일을 삭제하고 다시 켜면 다시 묻는다.`);
   }
   return 값;
 }
@@ -92,7 +92,7 @@ export type 폴더자리 = { 폴더: string } | { 사유: string };
  */
 function 폴더고르기(prefix: string, 값: unknown): 폴더자리 {
   if (typeof 값 === 'string' && /^[A-Za-z0-9._-]+$/.test(값) && 값 !== '.' && 값 !== '..') return { 폴더: 값 };
-  return { 사유: `${prefix} 의 테스트 폴더 설정이 비었거나 한 칸 이름이 아니다 (설정 화면에서 고친다)` };
+  return { 사유: `${prefix} 의 테스트 폴더 설정이 비었거나 한 칸 이름이 아니다 (설정 화면에서 수정한다)` };
 }
 
 /**
