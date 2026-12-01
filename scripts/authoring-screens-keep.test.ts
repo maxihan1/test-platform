@@ -127,6 +127,18 @@ describe('받은저장본 — 서버 화면 기록을 kept/ 저장본으로', ()
     expect(이번것들(목록, [{ 이름: 'out-003.md', 글: `# ${열쇠}\n로그인 화면` }], '2026-11-04').map((x) => x.키)).toEqual([`로그아웃 ${열쇠}`]);
   });
 
+  it('다른 애플리케이션에게서 빌린 기록은 이번 크롤이 안 닿아도 못 본 화면으로 세지 않는다 (AFX-F6-01)', () => {
+    const r = 받은저장본({
+      screens: [
+        행({ state: '로그아웃', url: '/auth/sign_in', record: '# https://s.test/auth/sign_in\n로그인' }),
+        행({ state: '로그아웃', url: '/public/local', record: '# https://s.test/public/local\n공개', shared: true }),
+        행({ state: '로그아웃', url: '/old', record: '# https://s.test/old\n옛 화면' }),
+      ],
+    });
+    const 목록 = [{ 주소: 'https://s.test/auth/sign_in', 상태: '로그아웃' as const, 틀: '/auth/sign_in', 지문: 'a', 글자지문: 'g' }];
+    expect(견주기(목록, 저장본모양(JSON.parse(JSON.stringify(r.저장))), '2026-10-04').못본.map((x) => x.키)).toEqual(['로그아웃 /old']);
+  });
+
   it('첫 줄이 주소가 아니거나 모양이 틀린 행은 뺀다 · 몸이 틀리면 빈 저장본', () => {
     expect(받은저장본({ screens: [행({ state: '로그인:관리자', url: '/admin' }), 행({ state: '로그인', url: '/old' })] }).저장.항목.map((x) => x.키)).toEqual(['로그인:관리자 /admin']);
     expect(받은저장본({ screens: [행({ record: '주소 없음' }), 행({ state: '손님' }), 행({ structFp: 7 }), 행({ url: '/' })] }).저장.항목.map((x) => x.틀)).toEqual(['/']);

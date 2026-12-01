@@ -22,6 +22,8 @@ export interface 저장항목 {
   기록: string;
   /** 훑은 날 YYYY-MM-DD */
   훑은날: string;
+  /** 같은 사이트 다른 애플리케이션에게서 빌린 기록(서버 `shared`) — 이번 크롤이 안 닿아도 못 본 화면으로 세지 않는다 (AFX-F6-01) */
+  빌림?: true;
 }
 
 export interface 저장본 {
@@ -113,7 +115,8 @@ export function 견주기(
       표시.set(줄키(x), { 저장본: '바뀜' });
     }
   }
-  const 못본 = 저장.항목.filter((x) => !본키.has(x.키));
+  // 빌린 기록은 빌려 준 애플리케이션이 훑은 화면이라 이번 크롤 시작점에서 안 닿는 것이 보통이다 — 세면 요약 수가 부푼다
+  const 못본 = 저장.항목.filter((x) => !본키.has(x.키) && x.빌림 !== true);
   return { 표시, 못본, 가장오래된 };
 }
 
@@ -166,7 +169,7 @@ export function 받은저장본(몸: unknown): { 저장: 저장본; 기록들: M
     const 주소 = 기록주소(x.record);
     if (주소 === null) continue;
     const 기록 = 저장이름(x.state, x.url);
-    항목.push({ 키: `${x.state} ${x.url}`, 상태: x.state, 틀: x.url, 주소, 지문: x.structFp, 글자지문: x.textFp, 기록, 훑은날: x.crawledAt.slice(0, 10) });
+    항목.push({ 키: `${x.state} ${x.url}`, 상태: x.state, 틀: x.url, 주소, 지문: x.structFp, 글자지문: x.textFp, 기록, 훑은날: x.crawledAt.slice(0, 10), ...(x.shared === true ? { 빌림: true } : {}) });
     기록들.set(기록, x.record);
   }
   return { 저장: 저장본모양({ 판: 1, 항목 }), 기록들 };
