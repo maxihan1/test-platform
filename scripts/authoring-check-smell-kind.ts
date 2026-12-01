@@ -57,7 +57,8 @@ function 웹냄새(파일들: readonly 파일글[]): string[] {
 // ── 앱 ──────────────────────────────────────────────────────────
 
 const 기기분기 = /samsung|삼성|xiaomi|huawei|\boppo\b|\bvivo\b|pixel|galaxy|제조사|기기\s*모델|manufacturer|deviceModel|getDeviceModel|SM-[A-Z]\d{3}/i;
-const 앱초기화 = /clearApp|pm\s+clear|clear-data|resetApp|앱\s*데이터\s*(초기화|지우)|앱초기화|데이터초기화/;
+// kit 앱비우기 · 앱다시깔기가 지침이 정한 길이다(tpx-author app.md §3 「앱 생명 주기」 — clearApp 을 직접 쓰지 않는다)
+const 앱초기화 = /앱비우기|앱다시깔기|clearApp|pm\s+clear|clear-data|resetApp|앱\s*데이터\s*(초기화|지우)|앱초기화|데이터초기화/;
 const 눌러서짝 = new Set(['sort', 'toSorted', 'findIndex', 'reduce']);
 const 누르기 = /^(tap|click|press|longPress|doubleTap|touch|touchAction|swipe|drag)$/i;
 
@@ -85,7 +86,7 @@ function 앱냄새(파일들: readonly 파일글[], 폴더글들: readonly 파�
       // 앱 데이터 초기화는 가져다 쓰는 도우미 안에 있어도 된다 — 한 단계만 따라간다
       const 가져온것 = sf.statements.flatMap((s) => (ts.isImportDeclaration(s) && ts.isStringLiteral(s.moduleSpecifier) ? [s.moduleSpecifier.text.replace(/\.(js|ts)$/, '').split('/').pop()!] : []));
       const 들 = [f, ...폴더글들.filter((o) => 가져온것.some((이름) => o.경로.replace(/\.ts$/, '').endsWith(`/${이름}`)))];
-      if (!들.some((o) => 앱초기화.test(o.글))) 줄들.push(`${f.경로}:1 케이스 앞 앱 데이터 초기화(clearApp · pm clear)가 없다 — 앞 실행이 남긴 로그인 · 설정에 기대지 않게 시작 상태를 비운다`);
+      if (!들.some((o) => 앱초기화.test(o.글))) 줄들.push(`${f.경로}:1 케이스 앞 앱 데이터 초기화(kit "앱비우기")가 없다 — 앞 실행이 남긴 로그인 · 설정에 기대지 않게 시작 상태를 비운다`);
     }
   }
   // 한 줄에 `.y` 가 둘이면(a.y - b.y) 같은 줄이 두 번 나온다

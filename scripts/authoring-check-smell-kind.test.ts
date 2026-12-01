@@ -40,8 +40,15 @@ describe('앱', () => {
 
   it('프로시저에 앱 데이터 초기화가 없으면 짚고, 가져다 쓰는 도우미에 있으면 안 짚는다', () => {
     const 글 = 프로시저글('회원', "import { 시작 } from './helpers/start.helper.js';");
-    expect(종류냄새('앱', [파일('tests/x/X-TP-001.spec.ts', 글)], [])[0]).toMatch(/앱 데이터 초기화\(clearApp · pm clear\)가 없다/);
+    expect(종류냄새('앱', [파일('tests/x/X-TP-001.spec.ts', 글)], [])[0]).toMatch(/앱 데이터 초기화\(kit "앱비우기"\)가 없다/);
     expect(종류냄새('앱', [파일('tests/x/X-TP-001.spec.ts', 글)], [파일('tests/x/helpers/start.helper.ts', "await driver.execute('mobile: clearApp', {});")])).toEqual([]);
+  });
+
+  it('kit 앱비우기 · 앱다시깔기로 시작 상태를 비운 프로시저는 안 짚는다', () => {
+    for (const 부름 of ['await 앱비우기(driver);', 'await 앱다시깔기(driver);']) {
+      const 글 = 프로시저글('회원', `import { 앱비우기, 앱다시깔기 } from '@platform/kit';\n${부름}`);
+      expect(종류냄새('앱', [파일('tests/x/X-TP-001.spec.ts', 글)], [])).toEqual([]);
+    }
   });
 
   it('화면 y 좌표 견주기와 좌표 누르기를 짚는다 — 요소로 누르면 안 짚는다', () => {
