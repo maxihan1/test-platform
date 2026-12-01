@@ -147,8 +147,8 @@ describe('앱 배우기', () => {
     crawl('app:.A/가', 'app:.A/나');
     await 앱학습하기(o);
     const 알린것 = vi.mocked(o.알린다).mock.calls.map((c) => c[0]).join('\n');
-    expect(알린것).toMatch(/세션 1 끝\(※ 정리 알림 뒤 끝냄/);
-    expect(알린것).toMatch(/세션 2 끝\(스스로 끝냄/);
+    expect(알린것).toMatch(/세션 1 종료\(※ 정리 알림 뒤 종료/);
+    expect(알린것).toMatch(/세션 2 종료\(스스로 종료/);
     expect(거리들).toHaveLength(2);
   });
 

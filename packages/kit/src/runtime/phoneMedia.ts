@@ -49,7 +49,7 @@ async function 넣는다(driver: AppDriver, 종류: 폰파일종류, 선택: { �
     } catch (err) {
       // 넣은 작은 파일을 남기면 다음 케이스 사진첩에 섞인다 — 지우고 까닭을 붙여 던진다
       await 지운다(driver, 경로);
-      throw new Error(`폰에파일넣기: ${경로} 를 ${String(선택.크기)}바이트로 못 늘렸다(Appium adb_shell 허용 · 폰 저장 공간) — ${글(err)}`);
+      throw new Error(`폰에파일넣기: ${경로} 를 ${String(선택.크기)}바이트로 못 늘렸다(Appium adb_shell 허용 · 디바이스 저장 공간) — ${글(err)}`);
     }
   }
   await 훑기(driver, 경로);
@@ -76,7 +76,7 @@ const 글 = (err: unknown): string => (err instanceof Error ? err.message : Stri
  * 받기가 안 된 것과 못 본 것이 섞인다. 이름은 글자 그대로 맞춘다. 웹뷰 구간 안에서 불러도 잠깐 네이티브로 가서 본다
  */
 export function 폰파일있나(driver: AppDriver, 폴더: string, 이름: string, 시간 = 0): Promise<boolean> {
-  if (!폴더.startsWith('/')) return Promise.reject(new Error(`폰파일있나: 폴더는 폰 안 절대 경로다 — ${폴더}`));
+  if (!폴더.startsWith('/')) return Promise.reject(new Error(`폰파일있나: 폴더는 디바이스 안 절대 경로다 — ${폴더}`));
   return 네이티브에서(driver, async () => {
     if (시간 <= 0) return 한번본다(driver, 폴더, 이름);
     let 막힘: unknown;
@@ -109,7 +109,7 @@ async function 한번본다(driver: AppDriver, 폴더: string, 이름: string): 
   } catch (err) {
     // 묻는 폴더 자체가 없을 때만 없음이다 — 다른 항목의 오류 글까지 없음으로 읽지 않는다
     if (글(err).includes(`${폴더}: No such file or directory`)) return false;
-    throw new Error(`폰파일있나: ${폴더} 를 못 읽었다(폰 셸 — Appium adb_shell 이 닫혔거나 폰이 그 폴더 읽기를 막았다) — ${글(err)}`);
+    throw new Error(`폰파일있나: ${폴더} 를 못 읽었다(디바이스 셸 — Appium adb_shell 이 닫혔거나 디바이스가 그 폴더 읽기를 막았다) — ${글(err)}`);
   }
   return 목록.split(/\r?\n/).includes(이름);
 }

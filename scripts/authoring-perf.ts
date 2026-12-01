@@ -74,9 +74,9 @@ export async function 성능일하기(일: 성능일, 손: 성능손 = 기본손
         신호,
       });
     const 답 = await 부르기(프롬프트);
-    if (답.멈춤으로죽음) return { error: '멈춤 신호로 끊겼다' };
-    if (답.시간초과) return { error: 'claude 가 15분 안에 끝내지 못했다' };
-    if (답.코드 !== 0) return { error: `claude 가 ${답.코드 ?? '못 띄움'} 로 끝났다: ${답.오류.slice(0, 200)}` };
+    if (답.멈춤으로죽음) return { error: '중단 신호로 끊겼다' };
+    if (답.시간초과) return { error: 'claude 가 15분 안에 마치지 못했다' };
+    if (답.코드 !== 0) return { error: `claude 가 ${답.코드 ?? '못 띄움'} 로 종료됐다: ${답.오류.slice(0, 200)}` };
     const 몸 = 답에서JSON(답.낸것);
     if (몸 === null) return { error: '답에서 JSON 객체를 읽지 못했다' };
     // 화면 · 리포트에 그대로 나가는 글이라 단어를 본다. 도구 없는 단발이라 세션을 잇지 않고 앞 답을 실어 한 번 더 부른다

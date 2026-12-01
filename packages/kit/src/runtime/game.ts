@@ -215,7 +215,7 @@ export async function openGame(
       await 바퀴(dy, 옵션 as { at?: string; duration?: number });
     },
     restart: async (): Promise<void> => {
-      if (끄고켜기 === undefined) throw new Error('이 연결은 게임을 다시 켤 길이 없다 — PC · 폰 항목에서만 쓴다');
+      if (끄고켜기 === undefined) throw new Error('이 연결은 게임을 다시 켤 방법이 없다 — PC · 디바이스 항목에서만 쓴다');
       // 끄면 그 게임의 오류 기록도 사라진다 — 못 읽어도 다시 켜기는 한다(증적은 「다시 켜졌다」 머리 줄로 남는다)
       try {
         다시켜기전오류.push((await game.errors(0)).errors ?? []);
@@ -241,7 +241,7 @@ export async function openGame(
     setupCall: async (target: string, method: string, args: (string | number | boolean)[] = []): Promise<unknown> => {
       // 준비 구간을 모르는 자리(프로시저 · 시나리오 밖)도 막는다 — 판정 뒤에 부르면 처치 · 클리어를 함수로 끝낼 수 있다
       const phase = runScope.getStore()?.phase;
-      if (phase === undefined || phase.judged || stepScope.getStore()?.정리 === true) throw new Error(`setupCall(${target}, ${method}) 은 준비 구간(케이스의 첫 판정 확인 전 · 정리 밖)에서만 부른다 — 판정을 게임 함수로 끝내지 않는다(도메인/게임 결정 37)`);
+      if (phase === undefined || phase.judged || stepScope.getStore()?.정리 === true) throw new Error(`setupCall(${target}, ${method}) 은 준비 구간(케이스의 첫 판정 확인 전 · 정리 밖)에서만 부른다 — 판정을 게임 함수로 마치지 않는다(도메인/게임 결정 37)`);
       return game.callMethod(target, method, args);
     },
     다시켜기전오류를꺼낸다: (): 게임오류[][] => 다시켜기전오류.splice(0),

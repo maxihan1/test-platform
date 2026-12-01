@@ -180,7 +180,7 @@ export function 출발고르기(행들: 맵행[], 준것?: string): { 출발: st
   if (준것 !== undefined) return { 출발: 준것 };
   const 첫화면들 = 장면첫화면들(행들);
   if (첫화면들.length === 1) return { 출발: 첫화면들[0]! };
-  return { 까닭: `장면 첫 화면(game:<장면>)이 ${첫화면들.length === 0 ? '맵에 없다' : `여럿이다 — ${첫화면들.join(' · ')}`} — 로그인 직후 화면 열쇠를 출발로 준다` };
+  return { 까닭: `장면 첫 화면(game:<장면>)이 ${첫화면들.length === 0 ? '맵에 없다' : `여럿이다 — ${첫화면들.join(' · ')}`} — 로그인 직후 화면 키를 출발로 준다` };
 }
 
 const 쓰는법 = '쓰는 법: npx tsx scripts/authoring-game-route.ts <자료 폴더> <목표 열쇠…> [--from <출발 열쇠>] — 목표 열쇠는 state:<이름>=<값>,… 와 창 · 구역 열쇠 하나';

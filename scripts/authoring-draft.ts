@@ -99,7 +99,7 @@ async function 초안건(
 ): Promise<void> {
   // 이슈 글은 MCP 로만 읽는다 — 열쇠가 없으면 근거 없이 쓰게 된다. BTS 를 이은 프로젝트의 초안이면 늘 온다(mcp/jobKey.ts)
   const 설정글 = MCP설정글(주소기지, 것.mcpKey);
-  if (설정글 === undefined) return void (await 손.끝내기({ status: 'FAILED', error: 'MCP 열쇠가 없어 이슈 글을 못 읽는다 — Issue Bunker 연결을 확인해라' }));
+  if (설정글 === undefined) return void (await 손.끝내기({ status: 'FAILED', error: 'MCP 키가 없어 이슈 글을 못 읽는다 — Issue Bunker 연결을 확인해라' }));
   const 비밀들 = 비밀번호들(것);
   const 화면 = 화면보나(설정?.종류, 것.target?.baseUrl ?? undefined);
 
@@ -179,7 +179,7 @@ async function 초안건(
     // 토큰은 끝내기보다 먼저 알린다 — 끝난 행에는 서버가 409 라 시간초과 건의 토큰이 버려진다
     const 풀린 = 안떴다 ? null : await 사용량보고({ 주소기지, 토큰 }, 서비스, 것.id, 돌린것.낸것);
     // 읽기 전에 자식을 전부 거둔다 — 살아 있으면 읽은 뒤에 파일을 바꿔치기한다(브라우저도 같이 거둔다)
-    if (!(await 자식거두기(자식))) return void (await 손.끝내기({ status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 초안을 올리지 않는다' }));
+    if (!(await 자식거두기(자식))) return void (await 손.끝내기({ status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 초안을 저장하지 않는다' }));
     if (안떴다) {
       const 끝줄 = 돌린것.오류.trim().split('\n').pop() ?? '';
       return void (await 손.끝내기({ status: 'FAILED', error: 사유거르기(`claude 를 못 띄웠다: ${끝줄}`, 비밀들) }));
@@ -187,7 +187,7 @@ async function 초안건(
     // 멈춤 · 시간 초과 · 한도는 STOPPED, 그 밖의 비정상 종료는 FAILED
     const 끝낼것 = 끝낼상태(돌린것, 한도걸렸나(풀린?.글 ?? '', 돌린것.오류));
     if (끝낼것 !== null && 끝낼것.stopReason !== 'CRASH') return void (await 손.끝내기(끝낼것));
-    if (돌린것.코드 !== 0) return void (await 손.끝내기({ status: 'FAILED', error: `초안을 쓰다 claude 가 ${돌린것.코드 ?? '못 띄움'} 로 끝났다. 에이전트 기록을 봐라.` }));
+    if (돌린것.코드 !== 0) return void (await 손.끝내기({ status: 'FAILED', error: `초안을 쓰다 claude 가 ${돌린것.코드 ?? '못 띄움'} 로 종료됐다. 에이전트 기록을 봐라.` }));
 
     const 글 = 출력파일읽기(자리.자료);
     if (typeof 글 !== 'string') return void (await 손.끝내기({ status: 'FAILED', error: 글.까닭 }));
@@ -200,8 +200,8 @@ async function 초안건(
       return 몸만(typeof 또글 === 'string' ? 출력읽기(또글) : null);
     });
     if (멈춤.까닭 !== null) return;
-    if (몸 === null) return void (await 손.끝내기({ status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 초안을 올리지 않는다' }));
-    if (비밀섞였나(몸, 비밀들)) return void (await 손.끝내기({ status: 'FAILED', error: '초안에 테스트 계정 비밀번호가 들어 있다 — 올리지 않는다' }));
+    if (몸 === null) return void (await 손.끝내기({ status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 초안을 저장하지 않는다' }));
+    if (비밀섞였나(몸, 비밀들)) return void (await 손.끝내기({ status: 'FAILED', error: '초안에 테스트 계정 비밀번호가 들어 있다 — 저장하지 않는다' }));
 
     await 손.단계('PRD 초안 쓰는 중 — 초안을 저장하는 중');
     const 보내기 = (실을것: object) => 부른다(주소기지, 토큰, `/authoring/requests/${것.id}/draft`, { method: 'POST', body: { ...실을것, prdVersion: 판번호 } });

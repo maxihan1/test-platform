@@ -142,7 +142,7 @@ describe('보류싣는손', () => {
     명세들 = [보류케이스, 정식케이스];
     await 손.끝내기({ status: 'DONE', prUrl: 'p' });
     await 손.끝내기({ status: 'STOPPED', stopReason: 'REJECTED', error: 'x' });
-    expect(받은[0]).toMatchObject({ error: '보류 케이스를 못 읽었다 (스캔 전에 끝냈다)', result: { heldUnknown: true } });
+    expect(받은[0]).toMatchObject({ error: '입력이 필요한 케이스를 못 읽었다 (스캔 전에 종료했다)', result: { heldUnknown: true } });
     expect(받은[1]?.result).toMatchObject({ held: [{ tcId: 'MKT-041' }] });
     expect(받은[2]).toEqual({ status: 'STOPPED', stopReason: 'REJECTED', error: 'x' });
   });

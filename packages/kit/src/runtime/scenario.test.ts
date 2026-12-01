@@ -262,7 +262,7 @@ describe('시나리오 모드', () => {
 
     it('창도 폰 연결도 없으면 실패로 돌려준다', async () => {
       const 결과 = await scenarioCase('XKS-008')!(입력({ page: undefined, platform: 'android' }));
-      expect(결과.error?.message).toBe('XKS-008에 줄 창도 폰 연결도 없다');
+      expect(결과.error?.message).toBe('XKS-008에 줄 창도 디바이스 연결도 없다');
     });
 
     it('앱 케이스를 올리면 폰 여는 함수도 등록부에 오른다 — 러너 고정 spec 이 꺼내 쓴다', () => {

@@ -191,7 +191,7 @@ export class Agent {
       const exitCode = await exited;
       if (this.cfg.signal?.aborted && !stopping) return { status: 'ERROR', reason: '에이전트가 꺼졌습니다' };
       if (exitCode === 0 || stopping) return { status: 'OK' };
-      return { status: 'ERROR', reason: `k6 가 ${String(exitCode)} 로 끝났습니다${errTail.length ? ` — ${errTail.join(' / ').slice(-1000)}` : ''}` };
+      return { status: 'ERROR', reason: `k6 가 ${String(exitCode)} 로 종료됐습니다${errTail.length ? ` — ${errTail.join(' / ').slice(-1000)}` : ''}` };
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -204,7 +204,7 @@ export class Agent {
     // 늦게 받았으면 첫 읽기 간격이 0.5초는 되게 반올림한다
     const 지난초 = () => (Date.now() - startMs) / 1000;
     const first = Math.max(0, Math.round(지난초()));
-    if (first >= job.durationSec) return { status: 'ERROR', reason: '실행 시간이 끝난 뒤에 일을 받았습니다' };
+    if (first >= job.durationSec) return { status: 'ERROR', reason: '실행 시간이 종료된 뒤에 일을 받았습니다' };
     let prev = readSnapshot(this.cfg.procRoot);
     for (let sec = first; sec < job.durationSec && !this.cfg.signal?.aborted; sec = Math.max(sec + 1, Math.floor(지난초()))) {
       await this.pause(startMs + (sec + 1) * 1000 - Date.now());

@@ -74,7 +74,7 @@ function scenarioRunner<P, E>(spec: CaseHandle<P, E>, body: CaseBody<P, E>): Sce
       if (!선언했나(spec.platforms, platform)) {
         throw new Error(`${spec.tcId}은 ${platformLabel(platform)} 환경을 선언하지 않았다`);
       }
-      if (side === undefined) throw new Error(`${spec.tcId}에 줄 창도 폰 연결도 없다`);
+      if (side === undefined) throw new Error(`${spec.tcId}에 줄 창도 디바이스 연결도 없다`);
       // 시나리오의 폰 연결은 하나다 — 본문이 driver2 를 꺼내 엉뚱한 사유로 깨지기 전에 막는다 (도메인/시나리오 §3.7 「멀티 디바이스 케이스는 부품으로 못 고른다」)
       if (spec.devices === 2) throw new Error(`${spec.tcId}은 멀티 디바이스 케이스라 E2E 시나리오 단계로 실행하지 못한다`);
       const inputs = resolveInputs(spec, { params, expected });

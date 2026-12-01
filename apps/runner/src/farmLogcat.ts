@@ -25,7 +25,7 @@ export async function logcat만받는다(폴더: string, raw: string, sessionId:
   const { base, headers } = appium주소(raw, 토큰);
   const 받기 = async (주소: string, 제한: number): Promise<Response> => {
     // 토큰을 다른 곳에 보내지 않는다
-    if (new URL(주소).origin !== new URL(base).origin) throw new Error(`팜 밖 주소다: ${주소}`);
+    if (new URL(주소).origin !== new URL(base).origin) throw new Error(`Device VISION 밖 주소다: ${주소}`);
     const res = await fetch(주소, { headers, signal: AbortSignal.timeout(제한) });
     if (!res.ok) throw new Error(`HTTP ${res.status} — ${주소}`);
     return res;
@@ -36,11 +36,11 @@ export async function logcat만받는다(폴더: string, raw: string, sessionId:
   for (;;) {
     목록 = ((await (await 받기(목록주소, 목록_제한_ms)).json()) as { value?: typeof 목록 }).value;
     if (목록?.ready !== false) break;
-    if (Date.now() >= 끝) throw new Error(`팜이 세션 ${sessionId} 산출물을 ${준비_기다림_ms / 1000}초 안에 다 만들지 못했다(ready:false)`);
+    if (Date.now() >= 끝) throw new Error(`Device VISION 이 세션 ${sessionId} 산출물을 ${준비_기다림_ms / 1000}초 안에 다 만들지 못했다(ready:false)`);
     await 쉬기(준비_간격_ms);
   }
   const 파일 = (목록?.files ?? []).find((f) => f.name === LOGCAT_FILE);
-  if (typeof 파일?.url !== 'string') throw new Error(`팜이 세션 ${sessionId} 의 ${LOGCAT_FILE} 을 주지 않는다`);
+  if (typeof 파일?.url !== 'string') throw new Error(`Device VISION 이 세션 ${sessionId} 의 ${LOGCAT_FILE} 을 주지 않는다`);
   const 글 = Buffer.from(await (await 받기(new URL(파일.url, `${base}/`).href, 받기_제한_ms)).arrayBuffer());
   // 다 받은 뒤 옮긴다 — admin 이 덜 받은 logcat 으로 집계하지 않게. 이름은 받기 줄의 farm.part · 점검의 farm.ui.part 와 따로 둔다
   const 받는곳 = join(폴더, `${FARM_EVIDENCE_DIR}.logcat.part`);

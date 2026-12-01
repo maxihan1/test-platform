@@ -112,11 +112,11 @@ async function 부품쓰기(판: 합칠판, 바탕: string, 경로: string): Pro
   const 요청글 = 판글('HEAD');
   // 같은 글이면(같이 지운 것 포함) git 이 이미 그 글로 합쳤다 — AI 를 부르면 실패할 길만 는다
   if (main글 === 요청글) return { AI: false };
-  if (main글 === null || 요청글 === null) return { 사유: `한쪽이 지운 Page Object 라 합치지 못했다 — ${경로}. 다시 작성한다` };
+  if (main글 === null || 요청글 === null) return { 사유: `한쪽이 삭제한 Page Object 라 하나로 만들지 못했다 — ${경로}. 다시 작성한다` };
   // 합침 중 트리의 그 자리가 링크면 따라가 쓰지 않는다 (위 안전한파일)
   if (!안전한파일(판.트리, 경로)) return { 사유: `Page Object 가 보통 파일이 아니다 — ${경로}. 다시 작성한다` };
   const 답 = await 판.부품합치기(경로, { 바탕: 판글(바탕), main: main글, 요청: 요청글 });
-  if ('사유' in 답) return { 사유: `AI 가 Page Object 를 합치지 못했다 — ${경로}: ${답.사유}. 다시 작성한다` };
+  if ('사유' in 답) return { 사유: `AI 가 Page Object 를 하나로 만들지 못했다 — ${경로}: ${답.사유}. 다시 작성한다` };
   writeFileSync(join(판.트리, 경로), 답.글);
   return 판.깃(['add', '--', 경로]).ok ? { AI: true } : { 사유: `합친 Page Object 를 담지 못했다 — ${경로}` };
 }
@@ -132,12 +132,12 @@ export async function main합치기(판: 합칠판): Promise<{ 합침: boolean }
   if (!바탕.ok) return { 사유: `main 과 갈라진 자리를 못 찾았다: ${바탕.까닭 ?? ''}` };
   // -z — 한글 · 특수 문자 이름을 git 이 따옴표로 감싸 내면 이름이 안 맞는다
   const 바뀐 = 깃(['diff', '--name-only', '-z', 바탕.낸것.trim(), mainSha]);
-  if (!바뀐.ok) return { 사유: `main 에서 바뀐 파일을 못 읽었다: ${바뀐.까닭 ?? ''}` };
+  if (!바뀐.ok) return { 사유: `main 에서 변경된 파일을 못 읽었다: ${바뀐.까닭 ?? ''}` };
   const main바뀐것 = 바뀐.낸것.split('\0').filter((f) => f !== '');
   if (!합칠까(main바뀐것, 표경로, 폴더)) return { 합침: false };
 
   const 내바뀐 = 깃(['diff', '--name-only', '-z', 바탕.낸것.trim(), 'HEAD']);
-  if (!내바뀐.ok) return { 사유: `요청에서 바뀐 파일을 못 읽었다: ${내바뀐.까닭 ?? ''}` };
+  if (!내바뀐.ok) return { 사유: `요청에서 변경된 파일을 못 읽었다: ${내바뀐.까닭 ?? ''}` };
   const 부품 = [`tests/${폴더}/pages/`, `tests/${폴더}/components/`, `tests/${폴더}/helpers/`];
   const 둘다 = new Set(내바뀐.낸것.split('\0').filter((f) => f !== ''));
   const 부품겹침 = main바뀐것.filter((f) => 둘다.has(f) && 부품.some((p) => f.startsWith(p)));

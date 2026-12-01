@@ -219,7 +219,7 @@ describe('케이스 판정', () => {
       await test.case(a, 확인('맞는 확인', 1, 1));
     });
     await 돌린다(pw);
-    expect(판정들()).toEqual([[a.tcId, 'PASS'], [b.tcId, 'FAIL', `${b.tcId}: test.case 를 부르지 않고 본문이 끝났다`]]);
+    expect(판정들()).toEqual([[a.tcId, 'PASS'], [b.tcId, 'FAIL', `${b.tcId}: test.case 를 부르지 않고 본문이 종료됐다`]]);
 
     const [c, d] = [케이스(), 케이스()];
     흐름([c, d], async () => {
