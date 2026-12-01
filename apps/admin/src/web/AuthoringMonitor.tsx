@@ -37,19 +37,25 @@ export function AuthoringMonitor({
   stage,
   log,
   시작,
+  저장,
   지금,
+  디바이스 = false,
 }: {
   진척: AuthoringProgress;
   /** 새 칸이 일부만 와서 세부 단계가 없을 때 쓰는 지금 단계 글 */
   stage: string | null;
   log: AuthoringLogLine[] | undefined;
   시작: Date | null;
+  /** 진척을 저장한 시각(stageAt) — 세션 시간은 이때까지다 */
+  저장: Date | null;
   지금: number;
+  /** 앱 · 게임 애플리케이션 — 디바이스 표지가 아직 없어도 단계 순서를 디바이스 순서로 */
+  디바이스?: boolean;
 }) {
   const t = use말();
   const 언어 = use언어();
   const { sessions, steps, contextPct, lastSaid, lastSaidAt, requirements: 요구, run, waiting } = 진척;
-  const 판 = steps === undefined ? null : 단계판만들기(steps);
+  const 판 = steps === undefined ? null : 단계판만들기(steps, 디바이스);
   const 이어받음 = steps === undefined || sessions === undefined ? null : 이어받음찾기(steps, sessions);
   const 지금표지 = 판?.지금.name ?? null;
   // 자식이 끝났으면(올리는 중 · PC 를 비켜 준 동안) 마지막 표지는 지난 일이다 — 에이전트 단계 글을 쓴다
@@ -59,12 +65,17 @@ export function AuthoringMonitor({
       : stage === null
         ? '—'
         : 단계글라벨(stage, 언어);
-  const 합계초 = sessions === undefined ? (시작 === null ? null : (지금 - 시작.getTime()) / 1000) : sessions.reduce((합, 초) => 합 + 초, 0);
+  // 소요 시간은 시작부터다 — 첫 세션 전(작업 폴더 · 자료 · 앱 첫 화면 받기)도 든다. 알림 줄의 지난 시간과 같은 기준이다 (AFX-F5-01)
+  const 세션합 = sessions?.reduce((합, 초) => 합 + 초, 0) ?? null;
+  const 합계초 = 시작 !== null ? (지금 - 시작.getTime()) / 1000 : 세션합;
   const 합계글 = 합계초 === null ? null : 시간글(합계초, t);
-  const 세션들 =
-    sessions !== undefined && sessions.length > 1
-      ? sessions.map((초, i) => t('세션 {번호} {시간}', { 번호: i + 1, 시간: 세션분글(초, t) })).join(' · ')
-      : null;
+  // 세션 시간은 진척을 저장한 때까지라 그때까지 지난 시간에서 빼면 첫 세션 전 시간이다
+  const 앞초 = 시작 === null || 저장 === null || 세션합 === null ? 0 : (저장.getTime() - 시작.getTime()) / 1000 - 세션합;
+  const 조각 = [
+    ...(앞초 >= 60 ? [t('세션 시작 전 {시간}', { 시간: 세션분글(앞초, t) })] : []),
+    ...(sessions ?? []).map((초, i) => t('세션 {번호} {시간}', { 번호: i + 1, 시간: 세션분글(초, t) })),
+  ];
+  const 세션들 = 조각.length > 1 ? 조각.join(' · ') : null;
   const 최근대기 = log?.find((줄) => 줄.kind === 'WAIT');
   const 꼬리표 = { SAID: '', WAIT: t('대기'), RESULT: t('결과'), SESSION: t('세션'), STOP: t('중단'), SILENT: t('응답 없음') };
   const 분석중 = run !== undefined && run.fail > 0 && 지금표지 !== null && 실행확인단계인가(지금표지);

@@ -78,6 +78,7 @@ export function AuthoringStatusCard({
   운영자 = false,
   세로단계 = false,
   한종류 = false,
+  디바이스 = false,
 }: {
   요청: AuthoringRow;
   지금: number;
@@ -90,6 +91,8 @@ export function AuthoringStatusCard({
   한종류?: boolean;
   /** 시작 모달은 좁은 창 · 휴대폰 아래 판이라 단계를 세로로 쌓고 도는 칸에 맥박을 단다 (11차 시안 「새 작성 · 접수」) */
   세로단계?: boolean;
+  /** 앱 · 게임 애플리케이션 — 모니터링의 남은 단계를 디바이스 순서로 */
+  디바이스?: boolean;
 }) {
   const t = use말();
   const 언어 = use언어();
@@ -162,7 +165,7 @@ export function AuthoringStatusCard({
         </div>
       ) : null}
 
-      {모니터 && 요청.progress ? <AuthoringMonitor 진척={요청.progress} stage={요청.stage} log={요청.log} 시작={시간.시작} 지금={지금} /> : null}
+      {모니터 && 요청.progress ? <AuthoringMonitor 진척={요청.progress} stage={요청.stage} log={요청.log} 시작={시간.시작} 저장={요청.stageAt === null ? null : new Date(요청.stageAt)} 지금={지금} 디바이스={디바이스} /> : null}
 
       {시간.시작 === null || 모니터 ? null : (
         <div className="status-row">
