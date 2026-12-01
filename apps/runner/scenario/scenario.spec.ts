@@ -40,7 +40,7 @@ const 시나리오 = !실제폰
     ],
   });
 
-// 창 하나 · 탭 하나를 직접 열어 끝까지 쓴다. 단계 request 와 단계 끝 되돌리기를 러너가 쥐어야 해서 page · request fixture 를 안 쓴다 (SPEC 도메인/시나리오 §3.7 결정 3)
+// 창 하나 · 탭 하나를 직접 열어 끝까지 쓴다. 단계 request 와 단계 끝 복원를 러너가 쥐어야 해서 page · request fixture 를 안 쓴다 (SPEC 도메인/시나리오 §3.7 결정 3)
 시나리오('E2E 시나리오', async ({ browser }, testInfo) => {
   const baseUrl = process.env.PLATFORM_BASE_URL ?? '';
   const 이음 = 새이음(목록, baseUrl, 삭제코드);

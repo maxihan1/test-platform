@@ -27,7 +27,7 @@ export function 새폰자리(
       if (여는중 !== undefined) return 여는중;
       여는것 = 꺼낸다();
       if (여는것 === undefined) {
-        return Promise.reject(new Error('앱 · 게임 단계 케이스가 폰 연결을 올리지 않았다 — 그 케이스가 android 를 선언했는지 본다'));
+        return Promise.reject(new Error('앱 · 게임 단계 케이스가 디바이스 연결을 띄우지 않았다 — 그 케이스가 android 를 선언했는지 본다'));
       }
       여는중 = 여는것.open(env).then((폰) => {
         if (폰.device !== undefined) 기기를적는다(폰.device);
@@ -48,7 +48,7 @@ export function 새폰자리(
       ]).finally(() => clearTimeout(타이머));
       if (폰 === undefined) return;
       // 못 닫아도 판정은 그대로다. 러너가 연결 번호 파일로 다시 닫는다
-      await 여는것.close(폰).catch(남김('폰 연결을 닫지 못했다'));
+      await 여는것.close(폰).catch(남김('디바이스 연결을 닫지 못했다'));
     },
   };
 }

@@ -82,11 +82,11 @@ export function 파일들(dir: string): string[] {
 
 
 const 사유이름 = new Set(['까닭', 'reason', 'error', 'detail', '사유']);
-const 사유함수 = /실패|끝낸다|그만|알린다/u;
+const 사유함수 = /실패|끝낸다|그만|알린다|되돌리기/u;
 
 const 함수이름 = (e: ts.Expression): string => (ts.isIdentifier(e) ? e.text : ts.isPropertyAccessExpression(e) ? e.name.text : '');
 
-/** 사람에게 나가는 사유 자리 — 사유 이름 속성 · `new XxxError(…)` 인자 · 이름에 실패 · 끝낸다 · 그만 · 알린다 가 든 함수 호출의 인자. 글에서 4단계 위까지 본다 */
+/** 사람에게 나가는 사유 자리 — 사유 이름 속성 · `new XxxError(…)` 인자 · 이름에 실패 · 끝낸다 · 그만 · 알린다 · 되돌리기 가 든 함수 호출의 인자. 글에서 4단계 위까지 본다 */
 export function 사유자리(n: ts.Node): boolean {
   let a: ts.Node | undefined = n.parent;
   for (let i = 0; i < 4 && a; i += 1, a = a.parent) {

@@ -77,7 +77,7 @@ describe('앱 · 게임 단계', () => {
     await runParts(parts, deps);
 
     expect(줄).toHaveLength(1);
-    expect(줄[0]).toMatchObject({ status: 'FAIL', error: { message: '이 실행은 앱 · 게임 단계를 돌릴 수 없다' } });
+    expect(줄[0]).toMatchObject({ status: 'FAIL', error: { message: '이 실행은 앱 · 게임 단계를 실행할 수 없다' } });
   });
 });
 
@@ -160,6 +160,6 @@ describe('폰 자리', () => {
     await 못연자리.닫기();
 
     expect(여는것.close).not.toHaveBeenCalled();
-    await expect(새폰자리(() => undefined, {}, vi.fn()).얻기()).rejects.toThrow('폰 연결을 올리지 않았다');
+    await expect(새폰자리(() => undefined, {}, vi.fn()).얻기()).rejects.toThrow('디바이스 연결을 띄우지 않았다');
   });
 });

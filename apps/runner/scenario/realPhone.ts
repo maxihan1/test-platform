@@ -39,12 +39,12 @@ export interface 폰창 {
  */
 export async function 폰창을연다(browser: Browser, baseUrl: string, 영상경로: string): Promise<폰창> {
   const context = browser.contexts()[0];
-  if (context === undefined) throw new Error('폰 Chrome 에 열린 창이 없다 — VISION 이 Chrome 을 켰는지 본다');
+  if (context === undefined) throw new Error('디바이스 Chrome 에 열린 창이 없다 — VISION 이 Chrome 을 켰는지 본다');
   기준바꾸기(context, baseUrl);
   const 탭 = context.pages()[0] ?? (await context.newPage());
   // ponytail: 첫 탭이 닫혀 새 탭으로 바뀌면 영상은 거기서 끊긴다 — 탭이 바뀌는 시나리오가 잦으면 새 탭에 이어 찍는다
   const 찍기 = await 장면걸기(탭, process.env.PLATFORM_LIVE_FILE || undefined, 영상경로 || undefined).catch((err: unknown) => {
-    남김('폰 화면 영상을 못 걸었다')(err);
+    남김('디바이스 화면 영상을 못 걸었다')(err);
     return undefined;
   });
   return {
@@ -53,8 +53,8 @@ export async function 폰창을연다(browser: Browser, baseUrl: string, 영상�
     장면걸림: 찍기 !== undefined,
     async 닫기() {
       // 장면 파일은 남긴다 — 러너가 실행이 끝날 때 지운다(케이스 단독과 같다). 끄기는 파일까지 지워 마지막 장면이 끝나기 전에 사라진다
-      await 찍기?.멈추기().catch(남김('폰 화면 영상을 못 마쳤다'));
-      for (const p of context.pages()) await p.close().catch(남김('폰 Chrome 탭을 못 닫았다'));
+      await 찍기?.멈추기().catch(남김('디바이스 화면 영상을 못 마쳤다'));
+      for (const p of context.pages()) await p.close().catch(남김('디바이스 Chrome 탭을 못 닫았다'));
     },
   };
 }

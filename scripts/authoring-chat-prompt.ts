@@ -246,14 +246,14 @@ export function 끝몸만들기(입력: {
   usage: 끝사용량;
 }): 끝몸 {
   const { usage } = 입력;
-  if (입력.잃음 === true) return { status: 'FAILED', error: '답 조각을 서버에 보내지 못해 답을 멈췄다', usage };
+  if (입력.잃음 === true) return { status: 'FAILED', error: '답 조각을 서버에 보내지 못해 답을 중단했다', usage };
   if (입력.멈췄나) return { status: 'DONE', usage };
   if (입력.시간초과) return { status: 'TIMEOUT', usage };
   if (입력.코드 === 0 && !입력.턴넘침) return { status: 'DONE', usage };
-  if (입력.한도) return { status: 'FAILED', error: 'Claude 구독 한도에 걸려 답을 끝내지 못했다', usage };
-  if (입력.턴넘침) return { status: 'FAILED', error: `도구를 ${최대턴}턴 안에 끝내지 못해 답을 멈췄다`, usage };
+  if (입력.한도) return { status: 'FAILED', error: 'Claude 구독 한도에 걸려 답을 완료하지 못했다', usage };
+  if (입력.턴넘침) return { status: 'FAILED', error: `도구를 ${최대턴}턴 안에 완료하지 못해 답을 중단했다`, usage };
   if (입력.코드 === null) return { status: 'FAILED', error: 'claude 를 띄우지 못했다', usage };
-  return { status: 'FAILED', error: `claude 가 ${String(입력.코드)} 로 끝났다`, usage };
+  return { status: 'FAILED', error: `claude 가 ${String(입력.코드)} 로 종료됐다`, usage };
 }
 
 /** 턴 상한에 걸려 끝났나 — result 사건의 subtype 으로 본다 */

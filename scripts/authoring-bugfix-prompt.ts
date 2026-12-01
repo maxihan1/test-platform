@@ -199,7 +199,7 @@ export function 수정커밋제목인가(제목: string, issueKey: string): bool
 export function 원격머리풀기(글: string): { 머리: string | null } | { 까닭: string } {
   const 머리 = 글.split('\t')[0]?.trim() ?? '';
   if (머리 === '') return { 머리: null };
-  return /^[0-9a-f]{40}$/.test(머리) ? { 머리 } : { 까닭: '원격 머리가 커밋 번호 모양이 아니다' };
+  return /^[0-9a-f]{40}$/.test(머리) ? { 머리 } : { 까닭: '원격 헤드가 커밋 번호 형태가 아니다' };
 }
 
 /** 푸시 인자 — 원격에 브랜치가 없으면 그냥, 있으면 본 머리가 그대로일 때만 덮어쓴다(`--force` 는 쓰지 않는다) */

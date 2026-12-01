@@ -20,6 +20,7 @@ interface 범위 {
 
 const 범위들: 범위[] = [
   { 폴더: 'apps/runner/src', 안보는곳: {} },
+  { 폴더: 'apps/runner/scenario', 안보는곳: { 'fixtures/': '시험 재료 케이스 파일이다' } },
   {
     폴더: 'packages/kit/src',
     안보는곳: { 'gameplay/': '게임 세계 코드를 쓰는 AI 와 플레이 기록이 읽는 글이다("[순서]" 줄 등) — 사람 화면 문구가 아니다' },
@@ -63,7 +64,7 @@ function 본파일들(r: 범위): string[] {
   const 이름 = (p: string) => relative(폴더, p);
   if (!r.사유만) return 파일들(폴더).filter((p) => !Object.keys(r.안보는곳).some((머리) => 이름(p).startsWith(머리)));
   return 파일들(폴더).filter(
-    (p) => /^authoring-[^/]*\.ts$/u.test(이름(p)) && !/-prompt\.ts$|-fake\.ts$/u.test(p) && !(이름(p) in r.안보는곳),
+    (p) => /^authoring-[^/]*\.ts$/u.test(이름(p)) && !/-fake\.ts$/u.test(p) && !(이름(p) in r.안보는곳),
   );
 }
 

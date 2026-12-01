@@ -39,7 +39,7 @@ export interface 감싸기설정 {
   // 앱 · 게임 단계가 같이 쓰는 폰 연결과 게임 단계에 넘길 어드민 키. 앱 단계가 없는 시나리오는 안 연다 (SPEC 도메인/시나리오 §3.7 결정 16)
   폰?: 폰자리;
   adminKey?: { header: string; value: string };
-  // 단계가 머리글 · 망 · 흉내를 바꿨을 때 되돌릴 프로젝트 use 값 (SPEC 도메인/시나리오 §3.7 결정 3 「단계 끝 되돌리기」)
+  // 단계가 머리글 · 망 · 흉내를 바꿨을 때 되돌릴 프로젝트 use 값 (SPEC 도메인/시나리오 §3.7 결정 3 「단계 끝 복원」)
   처음?: 창처음값;
   실제폰?: { 영상: string };                     // 폰 Chrome 의 기본 창 · 탭을 쓴다. 영상은 남길 폰 화면 경로(아니면 빈 값) (realPhone.ts 폰창을연다)
 }
@@ -88,7 +88,7 @@ export function 감싸기걸기(browser: Browser, 요청도구: APIRequest, 이�
   // 한도에 걸린 부품이 늦게 만든 것은 받자마자 닫는다
   const 늦은것 = async (닫기: () => Promise<void>): Promise<never> => {
     await 닫기().catch(남김('한도에 걸린 부품이 늦게 만든 창 · 연결을 못 닫았다'));
-    throw new Error('단계 제한 시간이 지난 단계가 창 · 연결을 새로 만들려 했다');
+    throw new Error('단계 제한 시간이 지난 단계가 창 · 연결을 신규로 만들려 했다');
   };
 
   // Browser.newPage 도 안에서 this.newContext 를 부른다 — 이것 하나로 둘 다 잡힌다. 로그인 상태는 안 옮긴다 — 다른 계정으로 들어가려고 여는 창이다

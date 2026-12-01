@@ -155,6 +155,39 @@ describe('성능일하기 · 성능일돌기', () => {
     expect(await 성능일하기(일, { 돌린다 } as unknown as 성능손)).toEqual({ output: JSON.parse(처음) });
   });
 
+  it('처음 답에 시간을 많이 써 서버 20분 한도 안에 다시 물을 여유가 없으면 묻지 않고 처음 답을 쓴다 · 다시 물을 때는 남은 시간만 준다', async () => {
+    const 처음 = '{"dailyVisitors": 10, "basis": ["팜 기록 기준"]}';
+    const 시각 = vi.spyOn(Date, 'now');
+    try {
+      시각.mockReturnValueOnce(0).mockReturnValue(16 * 60_000);
+      const 늦음 = 돌림({ 낸것: 처음 });
+      expect(await 성능일하기(일, { 돌린다: 늦음 } as unknown as 성능손)).toEqual({ output: JSON.parse(처음) });
+      expect(늦음).toHaveBeenCalledTimes(1);
+
+      시각.mockReset();
+      시각.mockReturnValueOnce(0).mockReturnValue(10 * 60_000);
+      const 넉넉 = 돌림({ 낸것: 처음 });
+      await 성능일하기(일, { 돌린다: 넉넉 } as unknown as 성능손);
+      expect((넉넉.mock.calls[1] as unknown as [string, string[], { 제한: number }])[2].제한).toBe(8 * 60_000);
+    } finally {
+      시각.mockRestore();
+    }
+  });
+
+  it('다시 묻는 중에 중단 신호가 오면 처음 답을 보내지 않고 중단으로 끝낸다', async () => {
+    const 돌린다 = vi
+      .fn()
+      .mockResolvedValueOnce({ 코드: 0, 낸것: '{"basis": ["팜 기록"]}', 오류: '', 시간초과: false, 멈춤으로죽음: false })
+      .mockResolvedValueOnce({ 코드: null, 낸것: '', 오류: '', 시간초과: false, 멈춤으로죽음: true });
+    expect(await 성능일하기(일, { 돌린다 } as unknown as 성능손)).toEqual({ error: '중단 신호로 끊겼다' });
+  });
+
+  it('초안 종류의 트랜잭션 이름은 notes 키라 단어를 보지 않는다', async () => {
+    const 돌린다 = 돌림({ 낸것: '{"transactions": [{"name": "새로 만들기", "method": "POST", "url": "/a"}], "notes": {"새로 만들기": "글 하나를 만든다"}}' });
+    await 성능일하기({ id: 4, kind: 'DRAFT_RECORD', input: {} }, { 돌린다 } as unknown as 성능손);
+    expect(돌린다).toHaveBeenCalledTimes(1);
+  });
+
   it('url · body 같은 대상 서버 값은 단어를 보지 않는다', async () => {
     const 돌린다 = 돌림({ 낸것: '{"transactions": [{"name": "로그인", "method": "POST", "url": "/api/login", "body": "{\\"메모\\":\\"새로 만든 판\\"}"}], "notes": {}}' });
     await 성능일하기({ id: 3, kind: 'DRAFT_RECORD', input: {} }, { 돌린다 } as unknown as 성능손);

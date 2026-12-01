@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, type AuthoringConflict, type AuthoringRow, type AuthoringRun } from './api.js';
 import { AuthoringConflicts } from './AuthoringConflicts.js';
 import { 물음누름 } from './startConfirm.fixture.js';
-import { AuthoringMergeFailed } from './AuthoringMergeFailed.js';
+import { AuthoringMergeFailed, 반영실패까닭of } from './AuthoringMergeFailed.js';
 import { AuthoringTodo } from './AuthoringTodo.js';
 import type { 판정 } from './role.js';
 
@@ -241,6 +241,12 @@ describe('반영 실패 안내', () => {
     expect(screen.getByText('원문 보기')).toBeTruthy();
     expect(screen.getByRole('button', { name: '중복 케이스 선택' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: '같은 자료로 다시 작성' })).toBeNull();
+  });
+
+  it('옛 글 · 새 글 모두 고를 것이 남은 겹침만 CONFLICT 로 읽는다', () => {
+    expect(반영실패까닭of('겹치는 케이스 2건을 고르지 않았다')).toBe('CONFLICT');
+    expect(반영실패까닭of('중복 케이스 2건 — 케이스마다 선택한 뒤 다시 반영한다')).toBe('CONFLICT');
+    expect(반영실패까닭of('중복 케이스의 번호나 이름 형태가 규칙과 다르다 — PAY-FN-001. 다시 작성한다')).toBe('CLASH');
   });
 
   it('겹침 글인데 고를 목록이 안 실렸으면 고르기 대신 같은 자료로 다시 작성을 낸다', () => {

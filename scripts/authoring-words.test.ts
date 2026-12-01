@@ -17,11 +17,10 @@ describe('결과걸림', () => {
     expect(결과걸림([{ key: '견준 값', name: '두 값을 견준다' }], { '*': '케이스', key: null })).toEqual(['[0].name "두 값을 견준다" — "견준" → 비교']);
   });
 
-  it('배운 줄은 §3 으로 보고 키 · 종류 · 화면 키 · 요구사항 번호는 안 본다', () => {
-    expect(배운줄걸림([{ kind: 'ODD', key: '둘레', screen: '빠르기', reqIds: ['잰다'], name: '설치물 둘레', learned: { data: { 근거: '세 번 잰 값' } } }])).toEqual([
-      '[0].name "설치물 둘레" — "둘레" → 주변',
-      '[0].learned.data.근거 "세 번 잰 값" — "잰" → 측정',
-    ]);
+  it('배운 줄은 글(text)만 §3 으로 본다 — 이름 · 키 · 플레이 기록과 맞춰 보는 data 는 안 본다', () => {
+    expect(
+      배운줄걸림([{ kind: 'ODD', key: '둘레', screen: '빠르기', reqIds: ['잰다'], name: '설치물 둘레', learned: { text: '두 값을 견준다', data: { 근거: '세 번 잰 값', text: '빠르기' } } }]),
+    ).toEqual(['[0].learned.text "두 값을 견준다" — "견준" → 비교']);
   });
 });
 

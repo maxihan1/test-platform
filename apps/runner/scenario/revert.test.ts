@@ -1,4 +1,4 @@
-// 단계 끝 되돌리기 검사 — 가짜 탭 · 창으로 표의 줄마다 단계가 부른 것을 적고 거꾸로 되돌리는지 본다. 시계 · 주입 스크립트 · 가로채기 · 새 탭은 e2e.test 가 진짜 브라우저로 본다 (SPEC 도메인/시나리오 §3.7 결정 3 「단계 끝 되돌리기」)
+// 단계 끝 복원 검사 — 가짜 탭 · 창으로 표의 줄마다 단계가 부른 것을 적고 거꾸로 되돌리는지 본다. 시계 · 주입 스크립트 · 가로채기 · 새 탭은 e2e.test 가 진짜 브라우저로 본다 (SPEC 도메인/시나리오 §3.7 결정 3 「단계 끝 복원」)
 
 import type { BrowserContext, Page } from '@playwright/test';
 import { describe, expect, it, vi } from 'vitest';
@@ -29,7 +29,7 @@ function 판(처음: 창처음값 = {}, 덧: 단계덧 = {}) {
   return { 탭, 창, 시계, 차례, 감시, page: 감시.page };
 }
 
-describe('단계감시 — 단계 끝 되돌리기 표 (Playwright 1.63)', () => {
+describe('단계감시 — 단계 끝 복원 표 (Playwright 1.63)', () => {
   it('떼기를 돌려받는 것(주입 스크립트 · 노출 함수 · 가로채기)과 듣기는 탭 · 창 모두 거꾸로 뗀다', async () => {
     const { 탭, 창, 차례, 감시, page } = 판();
     const 들음 = () => {};

@@ -17,6 +17,8 @@ export { 답에서JSON, 성능프롬프트 };
 // 막을 목록이 아니라 빈 허용 목록이다 — 막을 목록은 새 도구 이름이 생기면 뚫린다
 const 도구없음 = ['--tools', '', '--strict-mcp-config', '--disable-slash-commands'];
 const 제한 = 15 * 60_000;
+/** 한 번 더 묻기를 포함한 전체 시간 — 서버 일제한분(20분)보다 2분 앞에서 끊어 결과를 보낼 여유를 둔다 */
+const 다시묻기한도 = 18 * 60_000;
 // 예외는 QA 리포트 남은 리스크 하나다 — 읽기 도구 셋만 이름으로 연다. 재료에 남이 쓴 글(이슈 제목)이 들어도 쓰는 도구가 없어 바꿀 것이 없다
 // (도메인/리포팅 §3.17 「남은 리스크 — AI」). 사용자 설정은 안 읽는다 — 거기 넓은 허용이 있으면 허용 목록이 무력해진다(authoring-draft.ts 와 같다)
 export const 리스크도구 = ['mcp__qa-hub__map_search', 'mcp__qa-hub__run_result', 'mcp__qa-hub__bts_search'];
@@ -65,12 +67,13 @@ export async function 성능일하기(일: 성능일, 손: 성능손 = 기본손
     const 설정글 = 일.kind === 'REPORT_RISK' && 주소 !== undefined ? MCP설정글(주소, 일.mcpKey) : undefined;
     const 설정파일 = 설정글 === undefined ? null : join(폴더, 'mcp.json');
     if (설정파일 !== null) writeFileSync(설정파일, 설정글!, { mode: 0o600 });
-    const 부르기 = (입력: string) =>
+    const 시작 = Date.now();
+    const 부르기 = (입력: string, 이번제한 = 제한) =>
       손.돌린다('claude', ['-p', ...모델인자(모델), '--output-format', 'text', ...성능도구인자(설정파일)], {
         cwd: 폴더,
         env: 자식환경(process.env, 폴더),
         input: 입력,
-        제한,
+        제한: 이번제한,
         신호,
       });
     const 답 = await 부르기(프롬프트);
@@ -79,12 +82,20 @@ export async function 성능일하기(일: 성능일, 손: 성능손 = 기본손
     if (답.코드 !== 0) return { error: `claude 가 ${답.코드 ?? '못 띄움'} 로 종료됐다: ${답.오류.slice(0, 200)}` };
     const 몸 = 답에서JSON(답.낸것);
     if (몸 === null) return { error: '답에서 JSON 객체를 읽지 못했다' };
-    // 화면 · 리포트에 그대로 나가는 글이라 단어를 본다. 도구 없는 단발이라 세션을 잇지 않고 앞 답을 실어 한 번 더 부른다
+    // 화면 · 리포트에 그대로 나가는 글이라 단어를 본다. 도구 없는 단발이라 세션을 잇지 않고 앞 답을 실어 한 번 더 부른다.
+    // 서버는 집은 지 20분이 지난 일을 Fail 로 닫는다(apps/admin/src/perf/ai.ts 일제한분) — 남은 시간이 3분이 안 되면 묻지 않고 처음 답을 쓴다
+    let 끊김 = false;
     const 다시 = async (걸린것: readonly string[]) => {
-      const 또 = await 부르기(`${프롬프트}\n\n[앞서 낸 답]\n${JSON.stringify(몸)}\n\n${단어다시글(걸린것, 'JSON')}`);
+      const 남은 = 다시묻기한도 - (Date.now() - 시작);
+      if (남은 < 3 * 60_000) return null;
+      const 또 = await 부르기(`${프롬프트}\n\n[앞서 낸 답]\n${JSON.stringify(몸)}\n\n${단어다시글(걸린것, 'JSON')}`, Math.min(제한, 남은));
+      끊김 = 또.멈춤으로죽음;
       return 또.코드 === 0 ? 답에서JSON(또.낸것) : null;
     };
-    return { output: await 걸리면한번더(몸, (b) => 결과걸림(b, 성능글필드), 다시, `성능 AI 일 ${String(일.id)}번(${일.kind})`) };
+    // 초안 종류의 트랜잭션 이름은 notes 의 키라 바꾸면 메모가 떨어진다
+    const 필드 = 일.kind.startsWith('DRAFT_') ? { ...성능글필드, name: null } : 성능글필드;
+    const 고친몸 = await 걸리면한번더(몸, (b) => 결과걸림(b, 필드), 다시, `성능 AI 일 ${String(일.id)}번(${일.kind})`);
+    return 끊김 ? { error: '중단 신호로 끊겼다' } : { output: 고친몸 };
   } finally {
     rmSync(폴더, { recursive: true, force: true });
   }

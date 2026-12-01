@@ -193,9 +193,9 @@ async function 초안건(
     if (typeof 글 !== 'string') return void (await 손.끝내기({ status: 'FAILED', error: 글.까닭 }));
     const 첫몸 = 출력읽기(글);
     if ('까닭' in 첫몸) return void (await 손.끝내기({ status: 'FAILED', error: `초안 출력이 맞지 않는다 — ${첫몸.까닭}` }));
-    // 요구사항 문장은 대상 앱 동작이라 §3, 근거 · E2E 제목은 §1 (2026-12-01 사용자). 두 번째 토큰은 서버가 한 번만 받아 따로 알리지 않는다
+    // 요구사항 문장은 대상 앱 동작이라 §3, 근거 · E2E 제목 · 단계 글은 §1 (2026-12-01 사용자). 두 번째 토큰은 서버가 한 번만 받아 따로 알리지 않는다
     const 단발 = { 낸것: 돌린것.낸것, 인자, 부르기: 자식부르기, 거두기: () => 자식거두기(자식) };
-    const 몸 = await 출력단어되묻기(첫몸, { text: '케이스', basis: '화면', title: '화면' }, `PRD 초안 ${것.id}번`, 단발, () => {
+    const 몸 = await 출력단어되묻기(첫몸, { text: '케이스', basis: '화면', title: '화면', steps: '화면' }, `PRD 초안 ${것.id}번`, 단발, () => {
       const 또글 = 출력파일읽기(자리.자료);
       return 몸만(typeof 또글 === 'string' ? 출력읽기(또글) : null);
     });
