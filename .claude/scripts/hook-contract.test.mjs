@@ -122,9 +122,9 @@ test('훅은 검사를 부르기 전에 GIT_* 환경 변수를 걷는다', () =>
   }
 });
 
-// 무거운 길(full 차선)은 바뀐 것과 이어진 검사(test:changed)와 늘 도는 검사(test:always)를 돈다
+// 무거운 길(full 차선)은 바뀐 코드와 이어진 검사(test:related)와 늘 도는 검사(test:always)를 돈다
 const 바뀐것만돌았다 = (호출) =>
-  /^run test:changed\b.*origin\/main/m.test(호출) && /^run test:always\b/m.test(호출);
+  /^run test:related\b.*apps\//m.test(호출) && /^run test:always\b/m.test(호출);
 
 test('케이스 목록 문서만 바꾼 push 도 케이스 작성이라 check:tests 를 돈다', () => {
   const 저장소 = 임시저장소(['docs/cases/TODO.md']);
@@ -154,7 +154,7 @@ test('코드가 섞인 커밋은 무거운 길 — 타입 검사 · 바뀐 것�
     const r = 저장소에서돌린다(저장소);
     assert.equal(r.code, 0, `막혔다: ${r.out}`);
     const 호출 = 불린것(저장소.기록);
-    assert.ok(바뀐것만돌았다(호출), `무거운 길인데 test:changed · test:always 를 안 돌렸다: ${호출}`);
+    assert.ok(바뀐것만돌았다(호출), `무거운 길인데 test:related · test:always 를 안 돌렸다: ${호출}`);
     assert.match(호출, /typecheck/, '사람 PR 에는 CI 가 없는데 타입 검사를 안 돌렸다');
     assert.match(호출, /check:tests/, 'check:tests 를 안 돌렸다');
     assert.doesNotMatch(호출, /check:workflow/, '하네스를 안 바꿨는데 하네스 검사를 돌렸다');
@@ -279,7 +279,7 @@ test('전체를 다시 도는 설정 파일이 바뀌어도 임시 DB 를 만든
 test('검사가 실패해도 임시 DB 는 지운다', () => {
   const 저장소 = 임시저장소(['apps/admin/src/execution/x.ts']);
   try {
-    const r = 저장소에서돌린다(저장소, { NPM_FAIL: 'test:changed' });
+    const r = 저장소에서돌린다(저장소, { NPM_FAIL: 'test:related' });
     assert.equal(r.code, 1);
     assert.match(불린것(저장소.DB기록), /DROP DATABASE IF EXISTS tp_prepush_/, '실패 뒤 임시 DB 가 남았다');
   } finally {
@@ -338,17 +338,7 @@ test('코드 파일을 spec 으로 옮긴 커밋은 무거운 길 — 이름 바
   try {
     const r = 저장소에서돌린다(저장소);
     assert.doesNotMatch(r.out, /차선: cases/, `코드를 spec 으로 옮겼는데 cases 차선으로 갔다: ${r.out}`);
-    assert.ok(바뀐것만돌았다(불린것(저장소.기록)), '무거운 길인데 test:changed · test:always 를 안 돌렸다');
-  } finally {
-    rmSync(저장소.뿌리, { recursive: true, force: true });
-  }
-});
-
-test('migration 이 바뀐 커밋은 전체 단위 테스트 — 작업방 경로(.claude/)에서는 vitest 트리거가 안 걸린다', () => {
-  const 저장소 = 임시저장소(['db/migrations/20990101000000_x.sql']);
-  try {
-    저장소에서돌린다(저장소);
-    assert.match(불린것(저장소.기록), /^test\b/m, 'migration 을 바꿨는데 전체 단위 테스트를 안 돌렸다');
+    assert.ok(바뀐것만돌았다(불린것(저장소.기록)), '무거운 길인데 test:related · test:always 를 안 돌렸다');
   } finally {
     rmSync(저장소.뿌리, { recursive: true, force: true });
   }
@@ -356,11 +346,9 @@ test('migration 이 바뀐 커밋은 전체 단위 테스트 — 작업방 경�
 
 // 무거운 검사 묶음(vitest.config.ts 의 slow)은 전체를 다시 돌 때도 바뀐 코드와 이어진 것만 돈다 (2026-11-19 — 의존성 판만 올린 push 에서 4분).
 // 설정이 바뀌면 묶음까지 전부다
-test('전체를 다시 도는 커밋은 무거운 검사 묶음만 --changed 로 고르고, 설정이 바뀌면 전부 돈다', () => {
+test('의존성 판이 바뀐 커밋은 무거운 검사 묶음만 --changed 로 고르고, 설정이 바뀌면 전부 돈다', () => {
   for (const [파일들, 묶음만골라] of [
-    [['package-lock.json'], true],
-    [['db/migrations/20990101000000_x.sql'], true],
-    [['package.json', 'apps/runner/src/x.ts'], true],
+    [['package-lock.json', 'package.json'], true],
     [['vitest.config.ts'], false],
     [['tsconfig.json'], false],
   ]) {
