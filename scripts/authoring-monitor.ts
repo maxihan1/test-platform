@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { 컨텍스트크기 } from './authoring-usage.js';
+import { 글자자르기, 컨텍스트크기 } from './authoring-usage.js';
 
 export type 기록종류 = 'SAID' | 'WAIT' | 'RESULT' | 'SESSION' | 'STOP' | 'SILENT';
 /** 서버 authoring_log 한 줄 — 모양은 서버가 가둔다(text 1~300자 · until 은 SILENT 만) */
@@ -23,7 +23,11 @@ const 한번에 = 50;
 /** 신호를 오래 못 보내도 메모리가 끝없이 늘지 않게 — 넘으면 오래된 줄부터 버린다 */
 const 쌓기상한 = 2_000;
 
-const 자름 = (글: string, n: number): string => (글.length > n ? `${글.slice(0, n - 1)}…` : 글);
+/** 이모지 같은 두 칸 글자를 반으로 자르거나 NUL 을 남기면 Postgres jsonb 가 거절해 신호가 500 으로 끊긴다 — 글자 단위로 자르고 NUL 을 뺀다 */
+const 자름 = (글: string, n: number): string => {
+  const 깨끗 = 글.split('\u0000').join('');
+  return 깨끗.length > n ? `${글자자르기(깨끗, n - 1)}…` : 깨끗;
+};
 const 때글 = (ms: number): string => new Date(ms).toISOString();
 const 백분 = (토큰: number): number => Math.min(100, Math.max(0, Math.round((토큰 / 창) * 100)));
 /** 단계 표지만인 줄 — 기록에 「[단계] 빠른 검사」가 말처럼 남지 않게. 따옴표로 감싼 표지도 같다(authoring-progress 표지 읽기) */
@@ -71,7 +75,9 @@ export function 모니터(o: { 가리기: (글: string) => string; 지금?: () =
   let 다음이유: string | null = o.처음이유 ?? null;
 
   const 쌓기 = (kind: 기록종류, text: string, at = 지금(), until?: number): void => {
-    줄들.push({ at: 때글(at), kind, text: 자름(o.가리기(text).replace(/\s+/g, ' ').trim(), 300), ...(until === undefined ? {} : { until: 때글(until) }) });
+    const 글 = 자름(o.가리기(text).replace(/\s+/g, ' ').trim(), 300);
+    if (글 === '') return; // 서버는 빈 글을 BAD_LOG 로 거절하고 그 신호의 줄을 다 버린다
+    줄들.push({ at: 때글(at), kind, text: 글, ...(until === undefined ? {} : { until: 때글(until) }) });
     if (줄들.length > 쌓기상한) 줄들 = 줄들.slice(-쌓기상한);
   };
   const 새세션 = (때: number): 세션 => {
@@ -129,7 +135,8 @@ export function 모니터(o: { 가리기: (글: string) => string; 지금?: () =
         const 말 = 말줄.join(' ');
         if (말 === 앞말) continue;
         앞말 = 말;
-        마지막말 = { 글: 자름(o.가리기(말줄[0]!), 160), 때: 때글(때) };
+        const 첫줄 = 자름(o.가리기(말줄[0]!), 160);
+        if (첫줄 !== '') 마지막말 = { 글: 첫줄, 때: 때글(때) };
         쌓기('SAID', 말, 때);
       }
     },
@@ -160,7 +167,8 @@ export function 모니터(o: { 가리기: (글: string) => string; 지금?: () =
       })();
       const 세 = 세션들.at(-1);
       return {
-        ...(세션들.length === 0 ? {} : { sessions: 세션들.slice(-50).map((s, i, 다) => Math.max(0, Math.round(((i === 다.length - 1 ? 끝 : s.끝) - s.시작) / 1000))) }),
+        // 세션 시간은 다음 세션이 뜰 때까지다(세션 사이 대기 포함) — 화면이 단계 시간(벽시계)과 맞대어 어느 세션에서 이어받았는지 셈한다
+        ...(세션들.length === 0 ? {} : { sessions: 세션들.map((s, i, 다) => Math.max(0, Math.round(((다[i + 1]?.시작 ?? 끝) - s.시작) / 1000))).slice(-50) }),
         ...(세 === undefined ? {} : { contextPct: 백분(세.컨텍스트) }),
         ...(마지막말 === null ? {} : { lastSaid: 마지막말.글, lastSaidAt: 마지막말.때 }),
         ...(자리 === null ? {} : { waiting: { what: 자름(자리.what, 80), since: 자리.since } }),

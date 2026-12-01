@@ -26,7 +26,7 @@ function 시계(처음 = Date.parse('2026-12-01T00:00:00Z')) {
 const 그대로 = (글: string) => 글;
 
 describe('모니터 — 자식 흐름 줄로 진척 칸과 기록 줄을 모은다', () => {
-  it('세션마다 걸린 초를 차례대로 · 스스로 안 끝난 앞 세션은 STOP 에 컨텍스트 사용량을 남긴다', () => {
+  it('세션마다 걸린 초는 다음 세션이 뜰 때까지(세션 사이 포함) · 스스로 안 끝난 앞 세션은 STOP 에 컨텍스트 사용량을 남긴다', () => {
     const c = 시계();
     const m = 모니터({ 가리기: 그대로, 지금: c.지금 });
     m.먹기(시작줄());
@@ -37,7 +37,7 @@ describe('모니터 — 자식 흐름 줄로 진척 칸과 기록 줄을 모은�
     c.흐름(30);
     m.먹기(결과줄());
     c.흐름(10);
-    expect(m.진척()).toMatchObject({ sessions: [100, 40], contextPct: 0 });
+    expect(m.진척()).toMatchObject({ sessions: [120, 40], contextPct: 0 });
     const 줄들 = m.꺼내기();
     expect(줄들.map((x) => [x.kind, x.text])).toEqual([
       ['SESSION', '세션 1 시작'],
@@ -93,6 +93,19 @@ describe('모니터 — 자식 흐름 줄로 진척 칸과 기록 줄을 모은�
     expect(줄.text.startsWith('*** 로 로그인')).toBe(true);
     expect(줄.text).toHaveLength(300);
     expect(m.진척().lastSaid).toHaveLength(160);
+  });
+
+  it('이모지를 반으로 자르지 않고 NUL 을 뺀다 · 가린 뒤 빈 글이면 기록 · 마지막 말에 안 싣는다 — jsonb 가 거절하면 신호가 500 으로 끊긴다', () => {
+    const m = 모니터({ 가리기: (글) => 글.split('지움').join('') });
+    m.먹기(시작줄());
+    m.먹기(말(`${'가'.repeat(298)}🔍뒤\u0000`));
+    m.먹기(말('지움'));
+    const 말들 = m.꺼내기().filter((x) => x.kind === 'SAID');
+    expect(말들).toHaveLength(1);
+    expect(말들[0]!.text).toBe(`${'가'.repeat(298)}…`);
+    expect(m.진척().lastSaid).toBe(`${'가'.repeat(159)}…`);
+    m.먹기(말('a\u0000b'));
+    expect(m.꺼내기()[0]?.text).toBe('ab');
   });
 
   it('꺼내기는 50줄씩 · 못 보낸 줄은 되돌리면 다음 꺼내기 앞에 온다', () => {

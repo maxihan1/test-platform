@@ -336,7 +336,7 @@ export const 작성말: Record<string, string> = {
   '케이스 작성 세부 단계': 'Case writing steps',
   '1분 미만': 'Under 1 min',
   '방금 시작': 'Just started',
-  '세션 {시작} 에서 {시간} 실행 후 중단되어, 세션 {지금} 가 이어서 진행하는 중입니다':
+  '세션 {시작} 에서 {시간} 실행 후 중단되어, 세션 {지금} 에서 이어서 진행하는 중입니다':
     'Session {시작} ran this for {시간} and stopped, so session {지금} is continuing it',
   '요구사항 목록이 없는 작성': 'This request has no requirement list',
   '이번 작성 대상 모두 케이스 작성 완료': 'Cases written for every requirement in this request',

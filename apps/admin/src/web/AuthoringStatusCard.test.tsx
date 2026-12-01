@@ -218,7 +218,7 @@ describe('작성 모니터링 (시안 A안)', () => {
     expect(단계?.querySelectorAll('li.done')).toHaveLength(10);
     expect(within(단계 as HTMLElement).getByText('디바이스 실행 확인').closest('li')?.className).toBe('now');
     expect(단계?.querySelector('li.now .tm')?.textContent).toBe('26분째');
-    expect(단계?.textContent).toContain('세션 1 에서 25분 실행 후 중단되어, 세션 2 가 이어서 진행하는 중입니다');
+    expect(단계?.textContent).toContain('세션 1 에서 25분 실행 후 중단되어, 세션 2 에서 이어서 진행하는 중입니다');
     expect(단계?.textContent).toContain('결과 요약 작성');
 
     expect(container.querySelector('.mon-big')?.textContent).toBe('디바이스에서 케이스를 실행하고, 실패한 11건을 수정하는 중입니다');
