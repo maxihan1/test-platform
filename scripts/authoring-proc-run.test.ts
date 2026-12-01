@@ -111,6 +111,14 @@ describe('끊긴프로시저들 — 한 번 부름의 끝에 끊긴 프로시저
     const 대상 = { 'p/A.spec.ts': 0, 'p/B.spec.ts': 0, 'p/C.spec.ts': 0, 'p/D.spec.ts': 0, 'p/E.spec.ts': 300 };
     expect(끊긴프로시저들(대상, 판들, 끊김, (f) => f !== 'p/D.spec.ts')).toEqual({ 먼저: new Set(['p/A.spec.ts']), 못끝냄: new Set(['p/B.spec.ts']) });
   });
+
+  it('가운데부터 따로 띄운 판은 다시 띄운 차례(.1) · 순서 확인(_순서) 꼬리가 붙어도 혼자 돈 판으로 안 센다', () => {
+    const 끊김 = new Map([
+      ['p/A.spec.ts', [{ 기록: 'gate3-app-3.1_1_순서~A1~1.json', 시작: 100, 혼자: true }]],
+      ['p/B.spec.ts', [{ 기록: 'gate3-app-3.1_순서~A1~1.json', 시작: 100, 혼자: true }]],
+    ]);
+    expect(끊긴프로시저들({ 'p/A.spec.ts': 0, 'p/B.spec.ts': 0 }, new Map(), 끊김, () => true)).toEqual({ 먼저: new Set(['p/A.spec.ts']), 못끝냄: new Set(['p/B.spec.ts']) });
+  });
 });
 
 describe('폰실행 · 폰끝검사 — 프로시저는 통째로 돌고 케이스로 센다', () => {

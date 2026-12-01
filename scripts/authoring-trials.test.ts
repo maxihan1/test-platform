@@ -134,6 +134,13 @@ describe('돌려 보기 세기', () => {
     expect(결과.cases['G-002']).toMatchObject({ runs: 2, pass: 1, fail: 1, last: 'mismatch' });
   });
 
+  it('케이스 목록을 아는 프로시저 판에 첨부가 하나도 없으면 그 판의 상태를 케이스마다 쓴다 — 판이 집계에서 빠지지 않게', () => {
+    const 판들 = 판들읽기([{ 이름: 'gate3-app-1~A1~1.json', 글: 기록({ 'g/XQ-TP-001.spec.ts': [{ projectName: 'android', status: 'expected' }] }, 아침) }], true)!.판들;
+    const 결과 = 시도세기(판들, (f) => (f === 'g/XQ-TP-001.spec.ts' ? ['XQ-FN-101', 'XQ-FN-102'] : null));
+    expect(Object.keys(결과.cases)).toEqual(['XQ-FN-101', 'XQ-FN-102']);
+    expect(결과.cases['XQ-FN-102']).toMatchObject({ runs: 1, pass: 1, last: 'pass' });
+  });
+
   it('보류로 건너뛴 판은 skipped 로 센다', () => {
     const 글 = JSON.stringify({
       stats: { startTime: 아침 },

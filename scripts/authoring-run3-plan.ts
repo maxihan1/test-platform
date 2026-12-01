@@ -67,8 +67,8 @@ export async function 혼자다시보기(재료: {
   const 틀린: string[] = [];
   const 순서: string[] = [];
   for (const s of 같이실패들(재료.배치, 같이판들)) {
-    const 줄들 = [s.파일, ...같이돈파일들(s, 재료.배치, 같이판들)].map(재료.줄번호읽기).filter((x): x is string => x !== null);
-    const 겹침 = new Set(줄들).size >= 2;
+    const 같이 = 같이돈파일들(s, 재료.배치, 같이판들);
+    const 겹침 = 같이.length > 0;
     if (!겹침 && s.줄.파일들.length === 1) continue;
     const 기록 = await 재료.돌리기(s.줄, s.파일, !겹침);
     const 혼자판 = 재료.판들().get(s.파일)?.find((p) => p.기록 === 기록);
@@ -77,6 +77,9 @@ export async function 혼자다시보기(재료: {
       순서.push(s.파일);
       continue;
     }
+    // 계획을 고치려면 줄 번호가 둘 이상이어야 한다 — 번호를 못 읽는 파일이면 계획은 그대로 두고 혼자 통과를 지금처럼 초록으로 둔다
+    const 줄들 = [s.파일, ...같이].map(재료.줄번호읽기).filter((x): x is string => x !== null);
+    if (new Set(줄들).size < 2) continue;
     계획 = 계획틀림더하기(계획, 줄들, 줄들[0]!, 재료.요청);
     틀린.push(s.파일);
   }

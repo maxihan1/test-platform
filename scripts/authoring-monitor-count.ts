@@ -9,7 +9,7 @@ import { 돌린기록들, 케이스파일읽기, 판들읽기 } from './authorin
 import type { 원장 } from './authoring-ledger.js';
 import { type 기준결정, tcId들, 원장대조 } from './authoring-ledger-check.js';
 import type { 진척 } from './authoring-progress.js';
-import { 바퀴이름, 시도세기 } from './authoring-trials.js';
+import { 바퀴이름, 시도세기, 케이스목록읽기 } from './authoring-trials.js';
 
 const 다시세기_ms = 60_000;
 const 한줄 = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -76,13 +76,14 @@ interface 기록 {
  * 회차는 명령을 부른 수다 — 기록 이름의 바퀴(부름 하나에 번호 하나 · 끝 한 바퀴도 한 부름)를 센다(돌려 보기 결과 trials.rounds 와 같은 기준 · AFX-F4-01 R6).
  * 가장 늦게 고친 기록의 바퀴가 지금 회차다. 그 바퀴 기록을 다 읽어 케이스마다 마지막 판정을 센다
  */
-function 회차값(임시: string, 기록들: 기록[]): 진척['run'] {
+function 회차값(임시: string, 기록들: 기록[], 목록: ((파일: string) => string[] | null) | undefined): 진척['run'] {
   if (기록들.length === 0) return undefined;
   const 최근 = 기록들.reduce((a, b) => (b.때 > a.때 ? b : a));
   const 이름들 = new Set(기록들.filter((r) => r.바퀴 === 최근.바퀴).map((r) => r.이름));
-  const 판들 = 판들읽기(돌린기록들(임시, /^gate3-.*\.json$/).filter((r) => 이름들.has(r.이름)), true)?.판들;
+  // 그 회차 기록만 읽는다 — 이름을 꼴로 걸러 다른 회차 기록의 글을 열지 않는다
+  const 판들 = 판들읽기(돌린기록들(임시, { test: (이름) => 이름들.has(이름) }), true)?.판들;
   if (판들 === undefined) return undefined;
-  const 마지막들 = Object.values(시도세기(판들).cases).map((c) => c.last);
+  const 마지막들 = Object.values(시도세기(판들, 목록).cases).map((c) => c.last);
   return {
     round: new Set(기록들.map((r) => r.바퀴)).size,
     pass: 마지막들.filter((l) => l === 'pass').length,
@@ -95,7 +96,9 @@ function 회차값(임시: string, 기록들: 기록[]): 진척['run'] {
  * 실행 확인 칸 — 명령이 끝났을 때(`한가함`)만 새 값을 싣고 RESULT 줄을 남긴다. 명령 도중에는 PC · 폰 기록이 하나씩 떨어져 반쪽 회차가 「완료」로 보이고 같은 회차가 여러 줄로 찍힌다.
  * 처음 본 값은 이어받은 앞 실행 기록이라 줄을 안 남기고 그대로 싣는다
  */
-export function 실행집계기(임시: string, o: { 결과: (글: string) => void; 한가함: () => boolean }): () => 진척['run'] {
+export function 실행집계기(임시: string, o: { 결과: (글: string) => void; 한가함: () => boolean; 트리?: string }): () => 진척['run'] {
+  // 올리기의 trials 와 같은 손으로 센다 — 판정을 못 남기고 Fail 이 난 프로시저의 케이스도 센다
+  const 목록 = o.트리 === undefined ? undefined : 케이스목록읽기(o.트리);
   let 열쇠: string | null = null;
   let 값: 진척['run'];
   let 보인: 진척['run'];
@@ -109,7 +112,7 @@ export function 실행집계기(임시: string, o: { 결과: (글: string) => vo
       });
       const 새열쇠 = 기록들.map((r) => `${r.이름}:${String(r.크기)}:${String(r.때)}`).sort().join('|');
       if (새열쇠 !== 열쇠) {
-        값 = 회차값(임시, 기록들);
+        값 = 회차값(임시, 기록들, 목록);
         열쇠 = 새열쇠;
       }
     } catch (e) {

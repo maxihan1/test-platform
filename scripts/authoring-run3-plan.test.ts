@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 사건적기 } from './authoring-phone-plan.js';
 import { 폰끝검사, 폰실행 } from './authoring-run3-game.js';
-import { 나누기사건줄 } from './authoring-run3-plan.js';
+import { 나누기사건줄, 혼자다시보기 } from './authoring-run3-plan.js';
 
 const 케이스 = (tcId: string, 더 = '') => `defineCase({ tcId: '${tcId}', platforms: ['android']${더} }, async ({ app }) => { await app.tap('Start'); });`;
 
@@ -210,5 +210,30 @@ describe('나누기사건줄 — 뒤 부름에서 풀린 사건은 남기지 않
       '⚠️ 두 대로 돌려 보지 않은 멀티 디바이스 케이스 1개 — 디바이스 두 대를 못 잡았거나 둘째 계정이 그 앱 줄에 없다 · m2',
       '⚠️ 끝 한 바퀴를 첫 바퀴와 같은 디바이스에서 돈 앱 케이스 1개 / 5개 — 다른 디바이스가 없어 화면 차이를 확인하지 못했다 · b',
     ]);
+  });
+});
+
+describe('혼자다시보기 — 같이 돌다 빨간 케이스', () => {
+  const 판 = (기록: string, 빨강: boolean, 구간: [number, number]) => ({ 기록, 시작: 구간[0], 느림: false, 끝: false, 상태들: [빨강 ? 'unexpected' : 'expected'], 시간들: [1], 오류: null, 구간들: [구간], ...(빨강 ? { 빨간구간: 구간 } : {}) });
+  const 배치 = [
+    { 폰: 'A1', 계정: 1, 기록: 'a.json', 파일들: ['f1', 'f2'], 시작: '' },
+    { 폰: 'B1', 계정: 1, 기록: 'b.json', 파일들: ['f3'], 시작: '' },
+  ];
+
+  it('그 시각 다른 디바이스에서 실행된 줄이 있으면 계획 줄 번호를 못 읽어도 순서 확인 판으로 돌지 않는다 — 혼자 통과는 지금처럼 초록이고 계획은 그대로다', async () => {
+    const 결과폴더 = mkdtempSync(join(tmpdir(), 'run3-plan-혼자-'));
+    자리들.push(결과폴더);
+    const 판들 = new Map([['f1', [판('a.json', false, [0, 10])]], ['f2', [판('a.json', true, [10, 20])]], ['f3', [판('b.json', false, [5, 15])]]]);
+    const 불림: boolean[] = [];
+    const r = await 혼자다시보기({
+      배치, 판들: () => new Map([...판들, ['f2', [...판들.get('f2')!, 판('solo.json', false, [30, 40])]]]),
+      돌리기: async (_줄, _파일, 순서) => {
+        불림.push(순서);
+        return 'solo.json';
+      },
+      줄번호읽기: () => null, 계획: null, 계획자리: 결과폴더, 요청: undefined, 결과폴더,
+    });
+    expect(불림).toEqual([false]);
+    expect(r).toEqual({ 계획: null, 틀린: [], 순서: [] });
   });
 });

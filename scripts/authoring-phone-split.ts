@@ -141,7 +141,7 @@ export function 판정하기(돈것: readonly 한판[], 있는폰들: readonly s
   if (빨간.length === 0) return { 상태: '초록' };
   const 오류 = (p: 한판) => p.오류 ?? '오류 글 없음';
   const 순서빨강 = 빨간.find((r) => 순서초록.some((s) => s.폰 === r.폰 && s.계정 === r.계정 && s.시작 > r.시작));
-  if (순서빨강 !== undefined) return { 상태: '빨강', 오류: `${오류(순서빨강)} (같은 디바이스에서 혼자는 초록 — 같은 묶음 앞 케이스 탓)` };
+  if (순서빨강 !== undefined) return { 상태: '빨강', 오류: `${오류(순서빨강)} (같은 디바이스에서 혼자는 초록 — 같은 묶음 앞 케이스 탓이거나 가끔 흔들리는 케이스)` };
   // 이 꼴 전 기록은 어느 폰인지 모른다 — 다른 폰으로 세지 않는다(같은 폰이었을 수 있다)
   const 다른폰인가 = (a: string | null, b: string | null) => a !== null && b !== null && a !== b;
   for (const r of 빨간.filter(견줄)) {
