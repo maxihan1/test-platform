@@ -1,4 +1,4 @@
-// 디바이스 나누기 계획(tests/<폴더>/device-plan.json)을 읽고 모양을 보고 묶고 디바이스에 담는다 — 작성 스크립트 · 카탈로그 스캔 · 정식 실행이 같은 함수를 쓴다 (도메인/작성 §3.6 "★ 멀티 디바이스")
+// 디바이스 나누기 계획(tests/<폴더>/device-plan.json)을 읽고 모양을 보고 묶고 디바이스에 담는다. 작성 스크립트 · 카탈로그 스캔은 파일을, 정식 실행은 DB 계획 칸을 같은 묶기 · 담기 함수에 넣는다 (도메인/작성 §3.6 "★ 멀티 디바이스")
 
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
