@@ -85,7 +85,7 @@ description: 작성 에이전트(scripts/authoring-agent.ts — 서버 author �
 - AskUserQuestion(답할 사람이 없다. 사람은 PR 본문에서 표를 본다)
 - **다른 서비스의 테스트 폴더 읽기 · 베끼기** — 프롬프트의 테스트 폴더 말고 `tests/<다른 폴더>` 의 Page Object · 부품 · 도우미를 열거나 복사해 출발하지 않는다.
   같은 앱처럼 보여도 고객사 서비스끼리는 다른 제품이라 틀린 부품이 섞인다(R8 MKF 가 `tests/mku` 를 복사했다 · PRD-F9-32). 부품은 이번 서비스 화면에서 새로 만든다. 형식은 `tpx-cases` 의 `references/example.md` 본보기 하나만 본다. `tests/demo` · `tests/todo` 도 본보기가 아니다(`tests/todo` 는 케이스에서 locator 를 바로 쓴다 · 2026-11-02)
-- **작업 폴더 밖 파일 수정** — 바꾸는 것은 `tests/<폴더>/*.spec.ts` · `tests/<폴더>/pages/*.page.ts` · `tests/<폴더>/components/*.component.ts` · `tests/<폴더>/helpers/*.helper.ts` 와 `docs/cases/<접두사>.md` · 가이드 요약 `docs/cases/<접두사>.guide.md` 뿐이다.
+- **작업 폴더 밖 파일 수정** — 바꾸는 것은 `tests/<폴더>/*.spec.ts` · `tests/<폴더>/pages/*.page.ts` · `tests/<폴더>/components/*.component.ts` · `tests/<폴더>/helpers/*.helper.ts` · 나누기 계획 `tests/<폴더>/device-plan.json` 와 `docs/cases/<접두사>.md` · 가이드 요약 `docs/cases/<접두사>.guide.md` · 얼린 설계 `docs/cases/<접두사>.design.json`(얼리기 명령이 쓴다) 뿐이다.
   표준 기획서 절이 있으면 자료 폴더의 결과 파일(`out/prd.json`)과 원장 사본(`npm run prd:ledger` 가 쓰는 `ledger.json`)도 바뀐다. 저장소 밖이라 커밋되지 않는다.
   다른 파일이 바뀌면 에이전트 스크립트가 push 를 거부한다. `tests/` · `docs/` 밖에 새로 만든 파일(실행 로그 등)은 에이전트가 지우고 올린다.
   필요한 출력은 `$TMPDIR` 에 둔다 (2026-10-03, 11203 이 `$로그` 파일 하나로 멈췄다)
@@ -117,8 +117,8 @@ description: 작성 에이전트(scripts/authoring-agent.ts — 서버 author �
    2 부터는 표준 기획서만 읽는다. 원본 자료를 다시 열어 표를 쓰지 않는다(`references/prd.md` §5)
 2. §2 요구사항 표 — `references/2-requirements.md`. `docs/cases/<접두사>.md` 에 쓴다. 중간에 멈추지 않는다.
    프롬프트의 원장 절을 먼저 읽고 사본을 연다. 원장의 번호(표준 기획서 번호)마다 케이스 줄 또는 「제외」 한 줄을 둔다(같은 파일 「원장」). 표를 다 쓰면 관문 0 을 `--tests` 없이 한 번 돌려 빠짐을 일찍 본다
-   경계 · 예외 칸은 설계 목록이 정한다 (2026-10-05 · 정본 도메인/작성 §3.6 「설계 기법」). 표를 쓰기 전에 `npm run ledger:design -- <원장 사본>` 으로 요구마다 칸과 시험 값을 보고 그 칸을 다 쓴다.
-   목록의 칸은 빼지 않는다. 기법별로 줄 쓰는 법 · 0건 · 「설계 거절」은 `references/test-design.md` 에 있다. 기능 케이스의 `techniques` 도 같은 파일 「기법 표시」대로 적는다
+   경계 · 예외는 내가 낸 설계가 정한다 (2026-12-01 AIM-F4-01 · 정본 도메인/작성 §3.6 "AI 구조화 설계"). 표를 쓰기 전에 요구사항마다 설계 JSON 을 내고 `npm run ledger:design -- 얼리기 <원장 사본> <설계 JSON> <접두사>` 로 얼린다. 정규식 목록(`npm run ledger:design -- <원장 사본>`)은 최소 기준이라 그 축은 항목이나 거절로 다 다룬다.
+   얼린 설계 항목 하나가 케이스 하나다. 설계 JSON 필드 · 기법별 줄 쓰는 법 · 0건 · 설계 거절은 `tpx-cases` `references/test-design.md` 에 있다. 기능 케이스의 `techniques` 도 같은 파일 "기법 표시"대로 적는다
    오류 추정 점검 목록 줄도 이때 더한다 (2026-10-10). 목록은 기획서가 결과를 안 적은 흔한 오류 자리다. 항목은 애플리케이션 종류마다 다르고(종류 「API」는 안 쓴다) 형식은 `two-kinds.md` 「오류 추정 점검 목록」이다.
    이어 작성은 더하지 않는다. 결과 파일을 안 써서 `확인 필요` 항목을 못 올린다(`references/prd.md` §5 · 2026-10-11 PRD-F4-05)
    tcId 는 손으로 정하지 않는다 (2026-10-04 · 정본 도메인/작성 §3.6 「칸과 번호」). 케이스 하나는 칸(요구 × 종류 × 축 × 상태) 하나이고 번호는 명령이 매긴다.
