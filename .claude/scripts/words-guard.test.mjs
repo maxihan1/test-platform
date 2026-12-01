@@ -1,0 +1,88 @@
+// words-guard.mjs 훅을 실제로 돌려 시안 · 화면 문구의 「쓰지 않는 말」을 막는지 본다
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const 훅 = fileURLToPath(new URL('./words-guard.mjs', import.meta.url));
+
+/** 훅에 도구 호출 하나를 넣고 종료 코드와 stderr 를 받는다. 시안 파일은 tmpdir 아래에 둔다 */
+function 돌려(tool_name, tool_input, 파일들 = {}) {
+  const cwd = mkdtempSync(join(tmpdir(), 'words-guard-'));
+  try {
+    for (const [경로, 글] of Object.entries(파일들)) {
+      mkdirSync(dirname(join(cwd, 경로)), { recursive: true });
+      writeFileSync(join(cwd, 경로), 글);
+    }
+    const 입력 = { ...tool_input, ...(tool_input.file_path ? { file_path: join(cwd, tool_input.file_path) } : {}) };
+    const r = spawnSync('node', ['--experimental-strip-types', '--no-warnings', 훅], {
+      input: JSON.stringify({ tool_name, tool_input: 입력, cwd }), encoding: 'utf8',
+    });
+    return { 코드: r.status, 글: r.stderr };
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+}
+
+test('시안 파일에 쓰지 않는 말을 쓰면 줄 번호와 쓰는 말을 알리고 막는다', () => {
+  const r = 돌려('Write', { file_path: 'mock/a.js', content: "const a = 1;\nconst 글 = '1번 돌려 보기를 시작합니다';\n" });
+  assert.equal(r.코드, 2);
+  assert.match(r.글, /2행 {2}「돌려」 → 실행/u);
+});
+
+test('words-ok 를 단 줄 · 주석 · import 경로는 보지 않는다', () => {
+  const 글 = [
+    "import 돌려 from './돌려.js';",
+    '// 기기에서 돌려 본다',
+    "const 기록 = ['도우미를 스틱으로 바꿀게요']; // words-ok AI 기록 원문",
+    "const 이름 = '디바이스 실행 확인';",
+  ].join('\n');
+  assert.equal(돌려('Write', { file_path: 'mock/a.js', content: 글 }).코드, 0);
+});
+
+test('HTML 은 주석 · CSS 주석을 빼고 글자와 <script> 안 문자열을 본다', () => {
+  const 깨끗 = '<!-- 기기 -->\n<style>/* 바꾼 문구 */ .a::after { content: "전체 보기"; }</style>\n<p>디바이스 실행 확인</p>\n';
+  assert.equal(돌려('Write', { file_path: 'mock/i.html', content: 깨끗 }).코드, 0);
+  const r = 돌려('Write', { file_path: 'mock/i.html', content: `${깨끗}<script>\n// 요구\nconst t = '요구 목록';\n</script>\n` });
+  assert.equal(r.코드, 2);
+  assert.match(r.글, /6행 {2}「요구」 → 요구사항/u);
+});
+
+test('말끝 줄은 화면 파일에만 건다 — 시안 설명 글과 Scout 문구는 해요체다', () => {
+  assert.equal(돌려('Write', { file_path: 'mock/a.html', content: '<p>이 시안은 2차예요</p>' }).코드, 0);
+  assert.equal(돌려('Write', { file_path: 'apps/admin/src/web/A.tsx', content: 'export const A = () => <p>저장했어요</p>;' }).코드, 2);
+  assert.equal(돌려('Write', { file_path: 'apps/admin/src/web/ScoutA.tsx', content: 'export const A = () => <p>저장했어요</p>;' }).코드, 0);
+});
+
+test('화면 파일은 이번 고침으로 새로 생긴 말만 막는다', () => {
+  const 전 = "const 값 = '새로깨짐';\nexport const A = () => <p>{t('저장')}</p>;\n";
+  const 파일 = { 'apps/admin/src/web/A.tsx': 전 };
+  assert.equal(돌려('Edit', { file_path: 'apps/admin/src/web/A.tsx', old_string: "t('저장')", new_string: "t('저장 완료')" }, 파일).코드, 0);
+  const r = 돌려('Edit', { file_path: 'apps/admin/src/web/A.tsx', old_string: "t('저장')", new_string: "t('기기 선택')" }, 파일);
+  assert.equal(r.코드, 2);
+  assert.match(r.글, /「기기」/u);
+  assert.doesNotMatch(r.글, /깨짐/u);
+});
+
+test('messages 표의 영어 값 · 자리표시 이름은 보지 않는다', () => {
+  const 글 = "export const 표 = {\n  '{기기} 녹화 화면': 'Failed {기기} recording',\n};\n";
+  assert.equal(돌려('Write', { file_path: 'apps/admin/src/web/messages/x.ts', content: 글 }).코드, 0);
+});
+
+test('Artifact 올리기는 시안 자리의 page 와 files 를 본다', () => {
+  const 파일 = { 'mock/i.html': '<p>요약</p>', 'mock/v.js': "const s = '기기 목록';" };
+  const r = 돌려('Artifact', { file_path: 'mock/i.html', files: { 'v.js': 'mock/v.js' } }, 파일);
+  assert.equal(r.코드, 2);
+  assert.match(r.글, /v\.js\n {2}1행 {2}「기기」/u);
+  assert.equal(돌려('Artifact', { action: 'read', url: 'x' }, 파일).코드, 0);
+});
+
+test('저장소 안 일반 파일(진행판 · 문서 · 서버 코드)은 보지 않는다', () => {
+  const r = spawnSync('node', ['--experimental-strip-types', '--no-warnings', 훅], {
+    input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: '/repo/apps/admin/src/x.ts', content: "'기기'" }, cwd: '/repo' }), encoding: 'utf8',
+  });
+  assert.equal(r.status, 0);
+});

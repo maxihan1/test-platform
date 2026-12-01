@@ -18,6 +18,15 @@
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/scripts/guard.mjs\" fanout"
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|Artifact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node --experimental-strip-types --no-warnings \"$CLAUDE_PROJECT_DIR/.claude/scripts/words-guard.mjs\""
+          }
+        ]
       }
     ],
     "PostToolUse": [
