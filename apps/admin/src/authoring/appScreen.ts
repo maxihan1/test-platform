@@ -4,7 +4,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { 깔앱 } from '../execution/buildFile.js';
-import { 거를패키지, 팜주소, 팜폰으로 } from '../execution/farm.js';
+import { 거를패키지, 팜주소, 팜폰으로, 표시본문 } from '../execution/farm.js';
 import { 서버팜토큰 } from '../execution/farmToken.js';
 import { PC기다리는실행있나 } from '../execution/pcFarm.js';
 import { 폰을놓는다, 폰을바로잡는다 } from '../execution/phone.js';
@@ -136,7 +136,9 @@ export default async function appScreenAgentRoutes(app: FastifyInstance): Promis
     // PC 게임은 폰을 안 잡는다 — AI 가 그 팜 주소 · 토큰으로 PC 를 잡고 zip 을 깐 뒤 control-cli 로 첫 화면을 읽는다 (도메인/게임 §3.10 「작성 — PC 게임은 PC 에서 읽고 돌려 본다」)
     if (PC게임) return { screen: null, reason: 'PC 게임은 작성 AI 가 PC 에서 읽는다', game: 앱탐색주소(appPath, 팜, 토큰) };
     // 스토어 앱(패키지 이름)이면 그 앱이 깔린 폰만 잡는다 — 깔지 않고 켜서다 (러너 §5.2 「플레이스토어 앱 — 패키지 이름」)
-    const 잡기: 폰잡기 | undefined = 팜 === undefined ? undefined : (일, 못잡음) => 팜폰으로(팜, 일, 못잡음, fetch, undefined, undefined, 토큰, 거를패키지(appPath));
+    // VISION 목록에 작성을 요청한 사람과 "테스트 작성" 을 보인다 — AI 가 뒤에 hold 로 잡는 디바이스도 같은 값이다(자식 환경값 · 러너 §5.2 "요청한 사람 · 용도")
+    const 표시 = 표시본문(행.requestedByName, 'authoring');
+    const 잡기: 폰잡기 | undefined = 팜 === undefined ? undefined : (일, 못잡음) => 팜폰으로(팜, 일, 못잡음, fetch, undefined, undefined, 토큰, 거를패키지(appPath), 표시);
     const 답 = await 앱화면읽기(appPath, runnerUrl(), 잡기, fetch, 곳, 토큰);
     return { ...답, [칸]: 앱탐색주소(appPath, 팜, 토큰) };
   };

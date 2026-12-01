@@ -10,8 +10,8 @@ import { 주소틀 } from '../../../../scripts/authoring-crawl-rules.js';
 import type { 엔진칸 } from '../execution/engineField.js';
 import { 대상줄읽기 } from '../authoring/reverse.js';
 import { testsRoot } from '../catalog/scanner.js';
-import { 잡기를늘린다, 잡는다, 팜주소, 폰을돌려준다 } from '../execution/farm.js';
-import { 실행팜토큰 } from '../execution/farmToken.js';
+import { type 요청표시, 잡기를늘린다, 잡는다, 팜주소, 폰을돌려준다 } from '../execution/farm.js';
+import { 실행팜토큰, 실행표시 } from '../execution/farmToken.js';
 import { abortRunner, 보낸다, 한건 } from '../execution/runner.js';
 import { 저장값을채운다 } from '../execution/savedInput.js';
 import { db } from '../settings/store.js';
@@ -56,6 +56,8 @@ export interface 실행재료 extends 팜곳 {
   serviceKind: string;
   adminKey: Parameters<typeof 엔진칸>[2];
   onePerModel: boolean;
+  // 사용 시작 본문의 요청한 사람 · 용도 (러너 §5.2 "요청한 사람 · 용도")
+  표시: 요청표시;
   케이스: Map<string, 케이스재료>;
   // 그 애플리케이션 활성 케이스들이 쓰는 화면 파일 전부 — 케이스 화면 파일에서 단서를 못 찾을 때 한 번 더 본다 (§3.13 「화면 찾기」)
   앱파일들: 화면파일[];
@@ -126,7 +128,7 @@ async function 재료읽기(runId: number): Promise<실행재료 | { 까닭: str
   }
   // 같은 파일에 화면 주소가 둘이면(다시 훑기 사이) 질의 차례(파일 · tc_id)에서 처음 것이다 — 실행마다 같은 열쇠가 나오게
   const 앱파일들 = [...new Map(화면.rows.flatMap(파일꼴).reverse().map((f) => [f.file, f])).values()];
-  return { runId, 팜, 토큰, baseUrl: 줄.baseUrl, app: 줄.appPath, serviceKind: 머리.serviceKind, adminKey: 줄.adminKey, onePerModel: 머리.onePerModel, 케이스, 앱파일들 };
+  return { runId, 팜, 토큰, baseUrl: 줄.baseUrl, app: 줄.appPath, serviceKind: 머리.serviceKind, adminKey: 줄.adminKey, onePerModel: 머리.onePerModel, 표시: await 실행표시(runId), 케이스, 앱파일들 };
 }
 
 async function 돌기(runId: number, s: 도는실행): Promise<void> {
@@ -191,7 +193,7 @@ async function 잡아보기(재: 실행재료, serial: string, model: string, �
   const 후보 = [serial, ...(재.onePerModel ? (목록 ?? []).filter((d) => d.serial !== serial && d.model === model && d.state === 'IDLE').map((d) => d.serial) : [])];
   for (const x of 후보) {
     try {
-      const 잡음 = await 잡는다(재.팜, x, fetch, 잡을분(케이스수), 재.토큰);
+      const 잡음 = await 잡는다(재.팜, x, fetch, 잡을분(케이스수), 재.토큰, 재.표시);
       if ('화면' in 잡음) return { serial: x, 기기: 목록?.find((d) => d.serial === x), 화면: 잡음.화면 };
     } catch (e) {
       // 답이 늦게 왔을 뿐 팜은 잡았을 수 있다 — 놓고 다음 차례에 다시 본다

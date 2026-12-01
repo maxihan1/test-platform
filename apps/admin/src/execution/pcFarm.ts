@@ -4,7 +4,7 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 
-import { 팜머리, 폰을돌려준다 } from './farm.js';
+import { type 요청표시, 팜머리, 폰을돌려준다 } from './farm.js';
 
 // 회귀 실행이 몇 시간이어도 끊기지 않게 팜이 받는 가장 긴 잡기로 잡고 항목마다 늘린다 — 폰 게임 실행과 같다
 const 잡는_분 = 120;
@@ -31,11 +31,11 @@ const 웹주소 = (값: unknown): string | undefined => (typeof 값 === 'string'
  * 409 는 모두 잡힘 · 정리 중 · 남의 예약 · PC 가 끊김이라 기다리면 풀릴 수 있다(다시). 그 밖은 기다려도 안 풀린다.
  * 답을 못 받으면(끊김 · 제한 시간) 던진다 — 다시 부르면 PC 를 하나 더 잡는다(VISION 안내서 4절)
  */
-async function 잡는다(팜: string, 토큰: string | undefined, 부르기: typeof fetch): Promise<잡기답> {
+async function 잡는다(팜: string, 토큰: string | undefined, 부르기: typeof fetch, 표시: 요청표시 | undefined): Promise<잡기답> {
   const res = await 부르기(`${팜}/api/devices/acquire`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...팜머리(process.env, 토큰) },
-    body: JSON.stringify({ minutes: 잡는_분, filter: 'platform=windows' }),
+    body: JSON.stringify({ minutes: 잡는_분, filter: 'platform=windows', ...표시 }),
     signal: AbortSignal.timeout(팜_제한_ms),
   });
   const 몸 = ((await res.json().catch(() => null)) as { value?: { refused?: unknown; held?: { serial?: unknown; screen?: unknown } } } | null)?.value;
@@ -92,6 +92,8 @@ export interface PC잡기설정 {
   멈췄나: () => boolean;
   // 놓을 때 다시 고른다 — 몇 시간 도는 실행은 잡을 때 받은 대신 PC 가 놓을 때 끝났을 수 있다(주인은 같다)
   토큰: () => Promise<string | undefined>;
+  /** 사용 시작 본문의 요청한 사람 · 용도 (러너 §5.2 "요청한 사람 · 용도") */
+  표시?: 요청표시;
   부르기?: typeof fetch;
   쉬기?: (ms: number) => Promise<void>;
 }
@@ -111,7 +113,7 @@ export async function PC로<T>(팜: string, zip: string, 설정: PC잡기설정,
     let 답: 잡기답;
     try {
       // 120분까지 기다리는 사이 대신 PAT 가 끝날 수 있다 — 잡을 때마다 다시 고른다(주인은 같다)
-      답 = await 잡는다(팜, await 설정.토큰().catch(() => 처음), 부르기);
+      답 = await 잡는다(팜, await 설정.토큰().catch(() => 처음), 부르기, 설정.표시);
     } catch (err) {
       // ponytail: 답을 못 받은 잡기는 VISION 이 잡았을 수 있어 그 PC 가 120분 묶일 수 있다. 자주 나면 기기 목록에서 내 api 잡기를 찾아 놓는다(VISION 안내서 4절)
       return 못잡음(`Device VISION 에 닿지 못했습니다: ${err instanceof Error ? err.message : String(err)}`);

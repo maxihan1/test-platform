@@ -4,7 +4,7 @@ import type { ScenarioCleanup, ScenarioExecuteRequest, ScenarioExecuteResponse, 
 import type { Pool, PoolClient } from 'pg';
 
 import { enqueue } from '../execution/dispatcher.js';
-import { 실행팜토큰 } from '../execution/farmToken.js';
+import { 실행팜토큰, 실행표시 } from '../execution/farmToken.js';
 import { 시나리오화면 } from '../execution/live.js';
 import { Chrome차례, 폰차례 } from '../execution/phone.js';
 import { 준비실패로닫는다, 준비하고돌린다 } from '../execution/prep.js';
@@ -44,7 +44,7 @@ export async function 시나리오분배(runId: number, 요청: ScenarioExecuteR
         응답 =
           폰 === undefined
             ? await 보내기(실은)
-            : await 팜폰으로돌린다(실은, 폰, () => 실행팜토큰(runId), (url, 이름) => 시나리오화면.폰(runId, url, 이름), 보내기);
+            : await 팜폰으로돌린다(실은, 폰, () => 실행팜토큰(runId), (url, 이름) => 시나리오화면.폰(runId, url, 이름), 보내기, await 실행표시(runId));
       } finally {
         // 폰을 놓았다 — 결과를 적는 동안 닫힌 링크 · 끝난 장면을 내지 않는다
         시나리오화면.닫는다(runId);
