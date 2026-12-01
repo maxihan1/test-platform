@@ -1,8 +1,10 @@
 // 작성 요청 한 건의 Status 카드 — 단계 막대 · 진척 · 시간 막대 · 숫자 칸 · 방금 한 일. 상세 페이지와 시작 모달이 같이 쓴다 (DESIGN.md 「작성 상태」)
 
 import type { AuthoringCoverage, AuthoringRow } from './api.js';
+import { AuthoringMonitor } from './AuthoringMonitor.js';
 import { 실패글 } from './authoringFailText.js';
 import { 단계글라벨, 단계라벨, 단계이름들, 단계자리, 시간판, 진척이찼나 } from './authoringStatus.js';
+import { 모니터진척인가 } from './authoringSteps.js';
 import { 반영보임, 반영할일, 줄보임, 중단이유라벨, 칩글 as 칩글자, type 보임 } from './authoringView.js';
 import { use말, use언어 } from './i18n.js';
 import { PRD항목주소 } from './route.js';
@@ -103,6 +105,8 @@ export function AuthoringStatusCard({
   const 남은글 = 요청.status === 'RUNNING' ? 작성남은글(시간.걸린ms ?? 0, 지금, 요청.expected, 언어) : null;
   const p = 진척이찼나(요청.progress) ? 요청.progress : null;
   const 도는중 = 요청.status === 'RUNNING';
+  // 새 칸이 온 작성 중 요청만 모니터링 영역을 쓴다 — 시간 · 파일 수 · 요구사항 집계 · 지금 하는 일을 거기서 보인다. 끝난 요청과 옛 진척은 지금 카드 그대로다
+  const 모니터 = 도는중 && 모니터진척인가(요청.progress);
   // 머지 · 고치기도 같은 상태 칩을 쓰되 「작성 중」은 거짓말이다 — 반영하는 중 · 고치는 중이다
   const 칩글 = 칩글자(요청, 보, 언어, 반영);
   const 실패 = 요청.error === null ? null : 실패글(요청.error, 언어, 운영자);
@@ -121,7 +125,7 @@ export function AuthoringStatusCard({
   ].filter((x): x is string => x !== null && x !== undefined);
 
   return (
-    <div className="status-card">
+    <div className={모니터 ? 'status-card mon-card' : 'status-card'}>
       <div className="status-top">
         <span className="status-sum">{요약.join(' · ')}</span>
         <span className={칩모양(반영보임(보, 반영))}>
@@ -158,7 +162,9 @@ export function AuthoringStatusCard({
         </div>
       ) : null}
 
-      {시간.시작 === null ? null : (
+      {모니터 && 요청.progress ? <AuthoringMonitor 진척={요청.progress} stage={요청.stage} log={요청.log} 시작={시간.시작} 지금={지금} /> : null}
+
+      {시간.시작 === null || 모니터 ? null : (
         <div className="status-row">
           <span className="status-label">{시간.끝 === null ? t('시간') : 요청.status === 'DONE' ? t('완료') : t('종료')}</span>
           <div className="status-v">
@@ -210,7 +216,7 @@ export function AuthoringStatusCard({
         </div>
       ) : null}
 
-      {p === null || 자리 === null ? null : (
+      {p === null || 자리 === null || 모니터 ? null : (
         <div className="status-facts">
           <div>
             <span className="status-label">{t('작성한 케이스 파일')}</span>
@@ -226,7 +232,7 @@ export function AuthoringStatusCard({
 
       {/* 숫자 칸 조건과 따로 — 진척 기록이 없는 끝난 실행에도 셈은 있다.
           계정이 없어 못 쓴 요구는 역할 이름 · 넣을 곳과 함께 「다음 단계」가 말한다 (점검 12.4) */}
-      {셈글 === null ? null : (
+      {셈글 === null || 모니터 ? null : (
         <div className="status-row">
           <span className="status-label">{t('PRD 요구사항')}</span>
           <span className="status-sub">
@@ -254,7 +260,7 @@ export function AuthoringStatusCard({
       )}
 
       {/* 에이전트 기록 줄(마지막 활동)은 개발자 말이라 뺐다 — 지금 하는 일만 적는다 (점검 12.8) */}
-      {도는중 && 요청.stage !== null ? (
+      {도는중 && 요청.stage !== null && !모니터 ? (
         <div className="status-now">
           <span className="status-label">{t('지금 하는 일')}</span>
           <span className="one-line">{단계글라벨(요청.stage, 언어)}</span>
