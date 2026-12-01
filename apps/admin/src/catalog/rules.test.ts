@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { CaseSpec } from '@platform/kit';
 
 import { checkRegistration } from './registration.js';
-import { checkSource, checkSpec, formatViolation, k23, tcId종류, 번호열쇠, 게임시나리오인가 } from './rules.js';
+import { checkSource, checkSpec, formatViolation, k23, k24, tcId종류, 번호열쇠, 게임시나리오인가 } from './rules.js';
 
 const 정상 = `import { defineCase, test, verify } from '@platform/kit';
 import { z } from 'zod';
@@ -318,6 +318,14 @@ describe('checkSpec', () => {
     expect(checkSpec('x.spec.ts', spec({ platforms: ['android'], devices: 2, procId: 'DEMO-TP-001', paramSchema: 둘째케이스 }), lines)).toEqual([]);
     expect(k23('p.spec.ts', 4, [첫케이스, 둘째케이스])).toEqual([]);
     expect(k23('p.spec.ts', 4, [둘째케이스, 둘째케이스]).map((x) => [x.file, x.line, x.rule])).toEqual([['p.spec.ts', 4, 'K23']]);
+  });
+
+  it('K24 — 계획 파일의 문제 글마다 그 파일 첫 줄의 위반 하나다 (글은 devicePlan.ts 계획읽기)', () => {
+    expect(k24('mta/device-plan.json', ['가', '나']).map((x) => [x.file, x.line, x.rule, x.what])).toEqual([
+      ['mta/device-plan.json', 1, 'K24', '가'],
+      ['mta/device-plan.json', 1, 'K24', '나'],
+    ]);
+    expect(k24('mta/device-plan.json', [])).toEqual([]);
   });
 
   it('K5 — 선언에 없는 환경이 있으면 잡는다', () => {

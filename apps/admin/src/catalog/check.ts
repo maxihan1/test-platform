@@ -3,13 +3,14 @@
 
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
-import { basename, relative, resolve } from 'node:path';
+import { readdir, readFile } from 'node:fs/promises';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
 import type { JsonSchema } from '@platform/kit';
 
-import { checkProcedure, checkSource, checkSpec, formatViolation, k23, RULES, type SourceResult, type Violation } from './rules.js';
+import { 계획읽기, 계획파일 } from './devicePlan.js';
+import { checkProcedure, checkSource, checkSpec, formatViolation, k23, k24, RULES, type SourceResult, type Violation } from './rules.js';
 import { 케이스빌린쉬기 } from './fixedWait.js';
 import { checkNonCase, nonCaseFiles } from './pageObject.js';
 import { checkRegistration, k8, type ListReport } from './registration.js';
@@ -72,10 +73,16 @@ async function main(): Promise<void> {
     읽은.set(rel(file), result);
   }
 
-  // 케이스가 아닌 .ts 는 K7 만 진다. registration 쪽에 섞으면 테스트가 없다고 K8 로 잘못 찍힌다
-  for (const file of scoped ? only.filter((f) => !f.endsWith('.spec.ts')) : await nonCaseFiles(root)) {
+  // 케이스가 아닌 .ts 는 K7 만 진다. registration 쪽에 섞으면 테스트가 없다고 K8 로 잘못 찍힌다. 나누기 계획은 아래 K24 가 본다
+  for (const file of scoped ? only.filter((f) => !f.endsWith('.spec.ts') && basename(f) !== 계획파일) : await nonCaseFiles(root)) {
     violations.push(...checkNonCase(rel(file), await readFile(file, 'utf8')));
   }
+
+  // 맡은 파일만 볼 때는 넘겨받은 계획만 본다 — 보조 AI 가 케이스를 고쳐 남의 계획 줄이 어긋나도 계획은 메인 AI 가 케이스 리뷰 때 고친다
+  const 계획들 = scoped
+    ? only.filter((f) => basename(f) === 계획파일)
+    : (await readdir(root, { recursive: true })).filter((p) => basename(p) === 계획파일 && !p.split(/[\\/]/).includes('node_modules')).map((p) => join(root, p));
+  for (const file of 계획들) violations.push(...k24(rel(file), (await 계획읽기(dirname(file)))?.문제 ?? []));
 
   const scanned = await scan(root, scoped ? files : undefined);
   const { specs, failures } = scanned;

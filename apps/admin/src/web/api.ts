@@ -73,6 +73,8 @@ export interface CaseRow {
   procSeq?: number | null;
   procName?: string | null;
   procCount?: number | null;
+  /** 멀티 디바이스 케이스만 2 다. 없으면 한 대다 — E2E 조립 목록이 이것으로 뺀다 (도메인/시나리오 §3.7 · 카탈로그 §7) */
+  devices?: 2;
 }
 
 // FLAKY 는 게임 실패 자동 수정의 「다시 돌리니 통과」 — 고칠 곳이 없어 고치지 않고 끝났다 (도메인/게임 §3.10 「실패 자동 수정」 3)

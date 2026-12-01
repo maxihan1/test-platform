@@ -34,6 +34,10 @@ test('서비스폴더인가는 에이전트가 만든 케이스 모양만 참이
   assert.equal(판정(['MTA-TP-001.spec.ts', 'MTA-TP-002.spec.ts', 'pages/compose.page.ts']), true);
   assert.equal(판정(['MTA-TP-001.spec.ts', 'MTA-GS-001.spec.ts']), true);
   assert.equal(판정(['MTA-TP-001.spec.ts', 'PAY-TP-001.spec.ts']), false);
+  // 나누기 계획은 받되 그것만 있는 폴더는 서비스 폴더가 아니다
+  assert.equal(판정(['MTA-TP-001.spec.ts', 'device-plan.json']), true);
+  assert.equal(판정(['device-plan.json']), false);
+  assert.equal(판정(['MTA-TP-001.spec.ts', 'pages/device-plan.json']), false);
   assert.equal(판정(['MTA-TP-01.spec.ts']), false);
   assert.equal(판정(['MKT-001.spec.ts', 'helpers/login.page.ts']), false);
   assert.equal(판정(['MKT-001.spec.ts', 'helpers/a/b.helper.ts']), false);

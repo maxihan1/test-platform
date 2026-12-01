@@ -8,6 +8,7 @@ import { join } from 'node:path';
 
 import { 칸되는서비스 } from '../auth/permissions.js';
 import type { 사용자 } from '../auth/store.js';
+import { 계획읽기, 계획파일, 케이스계획, type 나누기계획 } from './devicePlan.js';
 import { 게임밖요소, 게임플랫폼어긋남, 요소지도채우기 } from './elementMap.js';
 import { 지도채우기 } from './reqMap.js';
 import { scanApart, testsRoot, type Duplicate } from './scanner.js';
@@ -136,7 +137,16 @@ export async function runScan(log: 스캔로그, 고르기?: (s: ServiceRow) => 
       // 읽지 못한 파일이 있으면 무엇이 정말 사라졌는지 가릴 수 없다. 비활성 처리는 건너뛰고 읽은 것만 갱신한다
       const 단계 = await 단계제목들(root, 내것);
       결과.problems.push(...단계.문제);
-      const saved = await save(내것, found.failures.length === 0, service.prefix, 단계.제목들, 단계.문장들);
+      // 나누기 계획 — 모양이 틀리거나 못 읽으면 그 폴더의 계획 칸을 다 비우고 짚는다. 활성으로 올리는 것은 안 막는다 (카탈로그 §3.1 "멀티 디바이스 · 나누기 계획")
+      let 계획: 나누기계획 | null = null;
+      try {
+        const 읽은 = await 계획읽기(폴더);
+        if (읽은 !== null && 읽은.계획 === null) 결과.problems.push(`${어디(계획파일)}의 모양이 틀려 나누기 계획을 비웠다: ${읽은.문제.join(' · ')}`);
+        계획 = 읽은?.계획 ?? null;
+      } catch (err) {
+        결과.problems.push(`${어디(계획파일)}을 읽지 못해 나누기 계획을 비웠다: ${err instanceof Error ? err.message : String(err)}`);
+      }
+      const saved = await save(내것, found.failures.length === 0, service.prefix, 단계.제목들, 단계.문장들, 케이스계획(계획, 내것));
       결과.added = saved.added;
       결과.updated = saved.updated;
       결과.deactivated = saved.deactivated;

@@ -1,6 +1,6 @@
 // 빠른 검사 명령 — 빠진 요구 · 타입 · 케이스 형식 · 케이스와 요구 목록 맞춰 보기 · 확인 하나에 값 하나 · 케이스 모양 · 비밀번호 노출 점검을 한 번에 돌리고 틀린 것만 찍는다 (SPEC 도메인/작성 §3.6 「빠른 검사 명령」)
 // 자식이 검사 명령을 하나씩 부르고 긴 로그를 읽고, 맞춰 보기는 417건을 눈으로 하던 일이다. 비밀번호 점검은 문서의 프로그램을 매번 베껴 만들었다
-// 실행: npm run authoring:check -- 마지막 <원장 사본> <접두사> <폴더> [더 볼 경로…] | 보조 <케이스 파일…> | 비밀번호 <경로…>
+// 실행: npm run authoring:check -- 마지막 <원장 사본> <접두사> <폴더> [더 볼 경로…] | 보조 <케이스 파일…> | 비밀번호 <경로…> | 계획 <폴더>
 
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -24,6 +24,7 @@ import { 케이스조각들 } from './authoring-proc-pieces.js';
 import { 절검사 } from './authoring-proc-table.js';
 import { 기준글읽기, 품질검사들 } from './authoring-check-quality.js';
 import { 교대알림찍기 } from './authoring-main-handoff.js';
+import { 계획검사, 계획읽기, 계획파일, 줄번호 } from '../apps/admin/src/catalog/devicePlan.js';
 
 export { type 케이스문장, 맞춰보기, 묶은확인들, 케이스문장들읽기, 케이스문장읽기 } from './authoring-check-match.js';
 
@@ -75,6 +76,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   };
 
   if (모드 === '비밀번호' && 나머지.length > 0) 결과들.push(비밀검사(나머지));
+  else if (모드 === '계획' && 나머지.length === 1) 결과들.push(await 계획결과(트리, 나머지[0]!, env));
   else if (모드 === '보조' && 나머지.length > 0) {
     const 맡은 = 나머지.map((f) => relative(트리, resolve(트리, f)));
     // 틀린 경로는 tsc 가 말없이 건너뛴다 — 먼저 막는다
@@ -177,7 +179,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     const 가이드 = join('docs', 'cases', `${접두사}.guide.md`);
     결과들.push(비밀검사([`tests/${폴더}`, 표, ...(existsSync(join(트리, 가이드)) ? [가이드] : []), ...더]));
   } else {
-    console.error('쓰는 법: npm run authoring:check -- 마지막 <원장 사본 | 없음> <접두사> <폴더> [더 볼 경로…] | 보조 <케이스 · 화면 파일…> | 비밀번호 <경로…>');
+    console.error('쓰는 법: npm run authoring:check -- 마지막 <원장 사본 | 없음> <접두사> <폴더> [더 볼 경로…] | 보조 <케이스 · 화면 파일…> | 비밀번호 <경로…> | 계획 <폴더>');
     return 2;
   }
 
@@ -201,6 +203,23 @@ export function 절결과(트리: string, 표: string, 폴더: string, 바뀐: s
     .map((f) => ({ 경로: f, 글: readFileSync(join(트리, f), 'utf8'), 기준에있었나: 기준 === null ? null : 기준.has(f) }));
   const 틀림 = 절검사(existsSync(join(트리, 표)) ? readFileSync(join(트리, 표), 'utf8') : '', 파일들, 켬);
   return 켬 || 틀림.length > 0 ? [{ 이름: '프로시저 절', ok: 틀림.length === 0, 줄들: 틀림 }] : [];
+}
+
+/**
+ * 나누기 계획 검사 — 케이스 리뷰 뒤 메인 AI 가 쓴 device-plan.json 을 폰에서 실행하기 전에 본다. 이번 작성이 쓰거나 고친 줄은 기준 목록과 견준 바뀐 케이스 파일로 센다
+ * (작성 §3.6 "★ 멀티 디바이스" "검증" 1)
+ */
+async function 계획결과(트리: string, 폴더: string, env: NodeJS.ProcessEnv): Promise<결과> {
+  const 바뀐 = 바뀐것(트리, env.AUTHORING_BASE_LIST);
+  const 바꾼번호들 =
+    '까닭' in 바뀐
+      ? null
+      : 바뀐
+          .filter((f) => f.startsWith(`tests/${폴더}/`) && f.endsWith('.spec.ts') && existsSync(join(트리, f)))
+          .flatMap((f) => 줄번호(readFileSync(join(트리, f), 'utf8')) ?? []);
+  const 줄들 = 계획검사(await 계획읽기(join(트리, 'tests', 폴더)), 바꾼번호들);
+  const 머리 = '까닭' in 바뀐 ? `바뀐 파일을 못 읽어 이번에 쓴 줄이 다 있는지는 건너뛰었다 — ${바뀐.까닭}` : `tests/${폴더}/${계획파일} · 이번에 쓰거나 고친 줄 ${바꾼번호들!.length}개`;
+  return { 이름: '나누기 계획', ok: 줄들.length === 0, 줄들, 머리 };
 }
 
 /** 폴더 아래 파일 경로(저장소 뿌리 기준) — 글은 안 읽는다 */

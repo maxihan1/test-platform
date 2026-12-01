@@ -19,6 +19,13 @@ test('얼린 AI 설계(docs/cases/<접두사>.design.json)도 케이스와 같�
   assert.equal(테스트만인가(['docs/cases/TODO.design.json.bak']), false);
 });
 
+test('폴더 바로 아래 나누기 계획(device-plan.json)도 케이스와 같이 참', () => {
+  assert.equal(테스트만인가(['tests/mta/MTA-TP-001.spec.ts', 'tests/mta/device-plan.json']), true);
+  assert.equal(테스트만인가(['tests/mta/pages/device-plan.json']), false);
+  assert.equal(테스트만인가(['tests/device-plan.json']), false);
+  assert.equal(테스트만인가(['tests/mta/plan.json']), false);
+});
+
 test('코드가 하나라도 섞이면 거짓', () => {
   for (const 섞인것 of ['apps/admin/src/x.ts', 'scripts/a.ts', '.github/workflows/ci.yml', 'package.json']) {
     assert.equal(테스트만인가(['tests/todo/TODO-001.spec.ts', 섞인것]), false, 섞인것);

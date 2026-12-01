@@ -18,7 +18,7 @@ import { caseSteps, isTestCase, isTestCleanup, isTestStep, isVerify as 판정호
 import { badTechniques } from './techniques.js';
 import { badTag } from './tags.js';
 
-export type RuleId = 'K1' | 'K2' | 'K3' | 'K4' | 'K5' | 'K6' | 'K7' | 'K8' | 'K9' | 'K10' | 'K12' | 'K13' | 'K14' | 'K15' | 'K16' | 'K17' | 'K18' | 'K19' | 'K20' | 'K23';
+export type RuleId = 'K1' | 'K2' | 'K3' | 'K4' | 'K5' | 'K6' | 'K7' | 'K8' | 'K9' | 'K10' | 'K12' | 'K13' | 'K14' | 'K15' | 'K16' | 'K17' | 'K18' | 'K19' | 'K20' | 'K23' | 'K24';
 
 export interface Violation {
   file: string;
@@ -58,6 +58,8 @@ const WHY: Record<RuleId, string> = {
   K19: '스캐너가 글자로 케이스 차례와 구간을 못 읽는다',
   K20: '조건에 따라 도는 케이스는 결과 줄이 생겼다 사라졌다 하고, 마지막 케이스 뒤 코드는 깨져도 어느 케이스 결과에도 안 남는다',
   K23: K23_WHY,
+  // devicePlan.ts 에서 가져오지 않는다 — 그 파일이 scanner.ts 를 거쳐 이 파일을 다시 불러 먼저 읽히면 이 표가 초기화 전 값을 읽는다
+  K24: '계획이 틀린 채 반영되면 정식 실행이 같은 데이터를 건드리는 묶음을 두 디바이스에 나눠 실행해 서로 깨뜨린다',
 };
 
 // check.ts 통과 줄이 이 목록에서 범위를 만든다. 손으로 적은 숫자는 규칙이 늘 때 조용히 틀린다
@@ -257,6 +259,9 @@ export function k23(file: string, line: number, schemas: readonly JsonSchema[]):
   const 글 = 두대계정위반(schemas);
   return 글 === null ? [] : [v(file, line, 'K23', 글)];
 }
+
+/** K24 — 폴더의 나누기 계획(device-plan.json) 모양. 문제 글은 devicePlan.ts 계획읽기가 만든다 */
+export const k24 = (file: string, 문제들: readonly string[]): Violation[] => 문제들.map((글) => v(file, 1, 'K24', 글));
 
 export function checkSpec(
   file: string,

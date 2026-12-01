@@ -72,6 +72,12 @@ export async function 케이스재료(
     if (tcId종류(tcId) === 'UI' || 게임시나리오인가(tcId)) continue;
     const 행 = await findCase(tcId);
     if (행 === null || !행.isActive) continue;
+    // 멀티 디바이스 케이스는 E2E 부품이 아니다. 시나리오의 디바이스 연결은 하나다. 저장된 부품은 UI 테스트처럼 CASE_INACTIVE 로 드러나고
+    // 저장 요청은 조립 검사가 이유를 적어 거절한다 (§3.7 "멀티 디바이스 케이스는 부품으로 못 고른다")
+    if (행.devices === 2) {
+      카탈로그재료.set(tcId, { platforms: 행.platforms, isActive: false, skippable: [], titles: [], params: [], devices: 2 });
+      continue;
+    }
 
     const 경로 = resolve(뿌리, 행.filePath);
     // file_path 는 DB 를 거쳐 오지만 결국 파일을 여는 자리다 (catalog/source.ts readExcerpt 와 같은 규칙)

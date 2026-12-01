@@ -181,6 +181,15 @@ describe.skipIf(연결 === undefined)('GET /api/scenarios/next-cases', () => {
     expect((await 읽기(`service=${접두사}&after=XNC-FN-002`)).body.items).toEqual([{ tcId: 'XNC-FN-003', screen: '/order' }]);
   });
 
+  it('멀티 디바이스 케이스(devices = 2)는 부품이 될 수 없어 추천하지 않는다', async () => {
+    await q("UPDATE test_case SET devices = 2 WHERE tc_id = 'XNC-FN-002'");
+    try {
+      expect((await 읽기(`service=${접두사}&after=XNC-FN-001`)).body.items).toEqual([]);
+    } finally {
+      await q("UPDATE test_case SET devices = NULL WHERE tc_id = 'XNC-FN-002'");
+    }
+  });
+
   it('남의 서비스 케이스 · 빈 after · 두 번 붙인 after 는 빈 목록이고, 서비스가 없으면 400 이다', async () => {
     expect((await 읽기(`service=${접두사}&after=MKT-FN-001`)).body.items).toEqual([]);
     expect((await 읽기(`service=${접두사}&after=`)).body.items).toEqual([]);

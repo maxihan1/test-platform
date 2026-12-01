@@ -62,6 +62,14 @@ describe('ScenarioPalette 불러오기', () => {
     ]);
   });
 
+  it('멀티 디바이스 케이스(devices: 2)는 목록에 안 보인다 — 시나리오의 디바이스 연결은 하나다', async () => {
+    쪽들([케이스('ZSP-0001'), 케이스('ZSP-0002', { devices: 2 })]);
+    그리기();
+
+    await screen.findByRole('button', { name: 'ZSP-0001 추가' });
+    expect(screen.queryByRole('button', { name: 'ZSP-0002 추가' })).toBeNull();
+  });
+
   it('20쪽이 다 꽉 차면 21쪽을 부르지 않고 앞 건수만 보인다는 문장을 단다', async () => {
     const spy = 쪽들(꽉(1100));
     그리기();

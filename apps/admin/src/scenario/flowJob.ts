@@ -95,7 +95,7 @@ async function 재료읽기(서비스: number, prefix: string, platform: Platfor
     pool.query<{ tc_id: string; name: string; platforms: string[]; techniques: string[]; file_path: string; param_schema: { properties?: unknown } | null; proc_id: string | null; proc_seq: number | null; proc_count: number | null }>(
       `SELECT tc_id, name, platforms, techniques, file_path, param_schema, proc_id, proc_seq,
               (SELECT count(*)::int FROM test_case t WHERE t.proc_id = c.proc_id AND t.is_active) AS proc_count
-         FROM test_case c WHERE tc_id LIKE $1 AND is_active ORDER BY tc_id COLLATE "C"`,
+         FROM test_case c WHERE tc_id LIKE $1 AND is_active AND devices IS NULL ORDER BY tc_id COLLATE "C"`,
       [`${prefix}-%`],
     ),
     화면연결들(서비스),
@@ -103,7 +103,8 @@ async function 재료읽기(서비스: number, prefix: string, platform: Platfor
   ]);
   const game = 종류.rows[0]?.kind === 'GAME';
   const 케이스들 = [];
-  // 수천 건을 한꺼번에 열지 않게 하나씩 읽는다(stepTitles.ts 와 같다). 게임이 아니면 파일을 열지 않는다
+  // 수천 건을 한꺼번에 열지 않게 하나씩 읽는다(stepTitles.ts 와 같다). 게임이 아니면 파일을 열지 않는다.
+  // 멀티 디바이스 케이스는 위 질의가 뺀다. 부품이 될 수 없어 후보에 들면 저장이 400 이다 (§3.7 "멀티 디바이스 케이스는 부품으로 못 고른다")
   for (const r of 케이스.rows) {
     if (tcId종류(r.tc_id) === 'UI' || 게임시나리오인가(r.tc_id)) continue;
     const 칸들 = r.param_schema?.properties;

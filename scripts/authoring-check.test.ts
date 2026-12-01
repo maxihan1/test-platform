@@ -227,3 +227,26 @@ test(procedure, async ({ game }) => {
     }
   });
 });
+
+describe('실행 계획 — 나누기 계획 검사 (작성 §3.6 "★ 멀티 디바이스" "검증" 1)', () => {
+  it('이번에 쓴 프로시저 줄이 계획에 없으면 1, 적으면 0 을 돌려준다', async () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'authoring-check-plan-'));
+    const 찍은: string[] = [];
+    const 원래 = console.log;
+    console.log = (...a: unknown[]) => void 찍은.push(a.join(' '));
+    try {
+      mkdirSync(join(트리, 'tests', 'x'), { recursive: true });
+      writeFileSync(join(트리, 'tests', 'x', 'X-TP-001.spec.ts'), "export const procedure = defineProcedure({ procId: 'X-TP-001', cases: [] });");
+      // 기준 목록이 비어 있으니 폴더의 파일이 다 이번 작성이 쓴 것이다
+      writeFileSync(join(트리, 'base.z'), '');
+      const env = { AUTHORING_GATE3_DIR: 트리, AUTHORING_BASE_LIST: join(트리, 'base.z') };
+      expect(await 실행(['계획', 'x'], 트리, env)).toBe(1);
+      expect(찍은.join('\n')).toMatch(/device-plan\.json 이 없다. 이번에 쓰거나 수정한 X-TP-001 의 줄을 적는다/);
+      writeFileSync(join(트리, 'tests', 'x', 'device-plan.json'), JSON.stringify({ data: [], units: [{ id: 'X-TP-001', reads: [], writes: [], seed: false }] }));
+      expect(await 실행(['계획', 'x'], 트리, env)).toBe(0);
+    } finally {
+      console.log = 원래;
+      rmSync(트리, { recursive: true, force: true });
+    }
+  });
+});
