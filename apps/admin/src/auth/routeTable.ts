@@ -221,6 +221,8 @@ export const 등급표: Record<string, 표값> = {
   'GET /api/authoring/requests/:id/game-screen': 작성쓰기,
   // 앱 링크만 다시 받기 — 서명 링크가 2시간이라 작성 동안 에이전트가 30분마다 부른다. 폰은 안 잡는다
   'GET /api/authoring/requests/:id/app-link': 작성쓰기,
+  // AI 가 만든 계정을 역할 계정으로 등록한다. 작성 에이전트가 끝내기 앞에 부른다. 라우트가 맥 계정 · 집은 쪽 · 도는 중을 다시 본다 (작성 §7 role-accounts)
+  'POST /api/authoring/requests/:id/role-accounts': 작성쓰기,
 
   // ★ 저장소를 영구히 바꾸는 일 — admin. 작성 쓰기와 같으면 「실행할 수 있는 사람 = 저장소를 고칠 수 있는 사람」이 된다
   'POST /api/authoring/merges': 'admin',
@@ -399,6 +401,7 @@ export const 토큰통로 = new Set([
   'GET /api/authoring/requests/:id/app-screen',
   'GET /api/authoring/requests/:id/game-screen',
   'GET /api/authoring/requests/:id/app-link',
+  'POST /api/authoring/requests/:id/role-accounts',
   'POST /api/perf/ai-jobs/claim',
   'POST /api/perf/ai-jobs/:id/finish',
   'POST /api/chat/agent/claim',
