@@ -7,7 +7,9 @@ import { readFile } from 'node:fs/promises';
 import { basename, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
-import { checkProcedure, checkSource, checkSpec, formatViolation, RULES, type SourceResult, type Violation } from './rules.js';
+import type { JsonSchema } from '@platform/kit';
+
+import { checkProcedure, checkSource, checkSpec, formatViolation, k23, RULES, type SourceResult, type Violation } from './rules.js';
 import { 케이스빌린쉬기 } from './fixedWait.js';
 import { checkNonCase, nonCaseFiles } from './pageObject.js';
 import { checkRegistration, k8, type ListReport } from './registration.js';
@@ -94,11 +96,15 @@ async function main(): Promise<void> {
   }
   // 프로시저 파일은 케이스 여럿이 한 파일이다 — 키 줄을 케이스 번호로 찾는다
   const 프로시저 = new Map<string, string>();
+  // 멀티 디바이스 프로시저의 안 케이스 입력값 — K23 은 프로시저마다 한 번 본다
+  const 두대프로시저 = new Map<string, JsonSchema[]>();
   for (const spec of specs) {
     const 줄 = 읽은.get(spec.filePath);
     violations.push(...checkSpec(spec.filePath, spec, (spec.procId === undefined ? 줄?.propLines : 줄?.caseLines.get(spec.tcId)) ?? new Map(), { noHeld }));
     if (spec.procId !== undefined) 프로시저.set(spec.filePath, spec.procId);
+    if (spec.procId !== undefined && spec.devices === 2) 두대프로시저.set(spec.filePath, [...(두대프로시저.get(spec.filePath) ?? []), spec.paramSchema]);
   }
+  for (const [file, schemas] of 두대프로시저) violations.push(...k23(file, 읽은.get(file)?.propLines.get('devices') ?? 1, schemas));
   // 프로시저 번호가 곧 파일 이름이라 맡은 파일만 볼 때도 같은 이름의 다른 파일로 겹침을 본다
   const 모든파일 = scoped ? (await caseFiles(root)).map(rel) : files.map(rel);
   for (const [file, procId] of 프로시저) {
