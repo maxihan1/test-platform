@@ -181,7 +181,8 @@ async function 닿는서비스(req: FastifyRequest): Promise<string[] | typeof �
     if (서비스 !== null) 모인것.push(서비스);
   }
 
-  if (틀 === '/api/runs' && req.method === 'POST') {
+  // 대수 범위도 실행 요청과 같은 본문이다 — 남의 케이스로 묶음 수를 셀 수 없게 (도메인/실행 §7 device-range)
+  if ((틀 === '/api/runs' || 틀 === '/api/runs/device-range') && req.method === 'POST') {
     const 본문 = 본문의서비스(req);
     if (본문 === 막는다) return 막는다;
     모인것.push(...본문);

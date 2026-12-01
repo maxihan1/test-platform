@@ -45,7 +45,7 @@ const 답없음 = '러너 답에 이 케이스의 결과가 없습니다';
 /** 케이스 하나짜리 실행 단위(옛 꼴 파일)의 답을 케이스 줄 하나의 결과로 푼다 — 기기 정보 · FPS 도 그 줄 것이다 */
 export function 한건(답: ExecuteResponse): 줄결과 {
   const { tcId: _번호, ...것 } = 답.results[0] ?? { tcId: '', status: 'NA', durationMs: 답.durationMs, steps: [], error: 답.error ?? { message: 답없음 } };
-  return { ...것, historyId: 답.historyId, ...(답.device !== undefined && { device: 답.device }), ...(답.fps !== undefined && { fps: 답.fps }) };
+  return { ...것, historyId: 답.historyId, ...(답.device !== undefined && { device: 답.device }), ...(답.device2 !== undefined && { device2: 답.device2 }), ...(답.fps !== undefined && { fps: 답.fps }) };
 }
 
 // 돌고 있는 자식 프로세스를 그룹째 끊어 달라고 한다. 이미 끝났거나 러너가 모르는 historyId면 false다 —
@@ -130,6 +130,7 @@ export interface 잡은폰 {
   이름?: string | undefined;
   // 윈도우 PC 만 — 디스패처가 깐 게임 이름(exe 이름). 러너에 app 으로 싣는다 (도메인/게임 §3.10 「실행 하나의 흐름」 3)
   게임?: string;
+  udid2?: string; // 멀티 디바이스 케이스만 — 같이 잡은 둘째 디바이스. 토큰은 두 대에 같다 (공통/3 "멀티 디바이스 타입")
 }
 
 /** 요청에 그대로 싣는 칸 — 실행 단위에 한 벌이라 옛 꼴 케이스와 프로시저가 같은 것을 싣는다 */
@@ -215,12 +216,12 @@ export async function 폰에보낸다(runId: number, 것: 보낼것, 멈췄나: 
   // 항목은 abortRun 이 이미 닫았다 — 이 NA 는 닫는 쪽이 덮지 않는다(finished_at IS NULL). 폰을 잡는 몇 초 사이에 멈췄는지 잡은 뒤 본다
   const 멈춤 = (): ExecuteResponse | null => (멈췄나() ? 못감('중단된 실행이라 러너에 보내지 않았습니다') : null);
   // 폰을 잡은 토큰을 러너도 써야 팜이 연결을 받는다. 서버 몫이면 안 싣는다 — 러너가 자기 환경값으로 같은 값을 든다
-  const 보낸다폰 = async (udid: string, 토큰: string | undefined): Promise<ExecuteResponse> => {
+  const 보낸다폰 = async (udid: string, 토큰: string | undefined, udid2?: string): Promise<ExecuteResponse> => {
     const 멈춘 = 멈춤();
     if (멈춘 !== null) return 멈춘;
     // 앞 빌드도 이 설치 한 번에만 쓰는 서명 주소다. 못 만들면 빼고 보낸다 — 옛판에서올리기 만 「앞 빌드가 없다」로 던진다
     const 앞 = item.previousBuildId === undefined ? null : 서명주소(item.previousBuildId);
-    const 폰body: ExecuteRequest = { ...body, udid, ...(토큰 !== undefined && { farmToken: 토큰 }), ...(앞 !== null && { previousApp: 앞 }) };
+    const 폰body: ExecuteRequest = { ...body, udid, ...(udid2 !== undefined && { udid2 }), ...(토큰 !== undefined && { farmToken: 토큰 }), ...(앞 !== null && { previousApp: 앞 }) };
     if (item.buildId === undefined) return 보낸다(폰body);
     // 올린 APK 는 폰을 잡은 뒤 서명 주소를 만든다 — 저장하지 않고 이 설치 한 번에만 쓴다 (도메인/실행 §3.11)
     const app = 서명주소(item.buildId);
@@ -236,8 +237,8 @@ export async function 폰에보낸다(runId: number, 것: 보낼것, 멈췄나: 
       항목폰화면(번호, undefined);
     }
   };
-  if (잡은폰 !== undefined) return 폰화면과(잡은폰.화면, () => 보낸다폰(잡은폰.udid, 잡은폰.토큰), 잡은폰.이름);
-  // 앱 항목 · 실제 폰 모바일 항목은 서버 러너가 팜에 붙어 돈다. 폰은 실행 단위마다 잡고 놓는다 — 놓을 때 팜이 깐 앱 · Chrome 데이터를 지워 다음 것이 깨끗한 폰에서 연다 (러너 §5.2 「디바이스 팜 접속 방식」).
+  if (잡은폰 !== undefined) return 폰화면과(잡은폰.화면, () => 보낸다폰(잡은폰.udid, 잡은폰.토큰, 잡은폰.udid2), 잡은폰.이름);
+  // 실제 폰 모바일 항목은 서버 러너가 팜에 붙어 돈다. 폰은 실행 단위마다 잡고 놓는다 — 놓을 때 팜이 Chrome 데이터를 지워 다음 것이 깨끗한 폰에서 연다 (러너 §5.2 「디바이스 팜 접속 방식」). 정식 실행의 앱 · 게임 항목은 디스패처가 잡은 디바이스를 넘긴다(devicesRun.ts).
   // 팜 주소가 없는데 여기까지 왔다면 요청을 받은 뒤 서버를 다시 띄우며 값을 지웠을 때뿐이다 — 실행 요청 통로가 FARM_OFF 로 거절한다
   const 팜 = 팜주소();
   if (팜 === undefined) return 못감('이 서버에는 Device VISION(DEVICE_FARM_URL)이 연결되어 있지 않습니다');

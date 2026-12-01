@@ -13,12 +13,13 @@ import { QA리포트를맡긴다 } from '../reporting/qaReport.js';
 import { 안정화집계를맡긴다 } from '../stability/aggregate.js';
 
 import { 스모크뒤 } from './buildRun.js';
+import { 디바이스로돌린다 } from './devicesRun.js';
 import { 단위로묶는다, 단위를닫는다, 단위를돌린다, 도는동안늘린다, type 실행단위 } from './execUnit.js';
-import { 잡기를늘린다, 팜주소, 팜폰으로 } from './farm.js';
+import { 잡기를늘린다, 팜주소 } from './farm.js';
 import { 실행팜토큰 } from './farmToken.js';
 import { notifyRun } from './notify.js';
 import { PC로, PC기다림_ms } from './pcFarm.js';
-import { Chrome차례, PC차례, 폰차례 } from './phone.js';
+import { Chrome차례, PC차례 } from './phone.js';
 import { 준비를끊는다, 준비실패로닫는다, 준비하고돌린다 } from './prep.js';
 import type { 잡은폰 } from './runner.js';
 import { finishRun, type PendingItem } from './store.js';
@@ -70,51 +71,6 @@ export function markAborted(runId: number): void {
 }
 
 const runOne = (runId: number, 단위: 실행단위, 잡은폰?: 잡은폰): Promise<void> => 단위를돌린다(runId, 단위, () => 멈춘실행.has(runId), 잡은폰);
-
-// 게임 항목은 실행 하나 동안 폰을 한 번 잡고 한 번 깐다 — 앱은 항목마다 놓으면 지워져 APK 가 큰 게임은 항목마다 다시 깐다 (도메인/게임 §3.10 결정 12).
-// 120분은 팜이 받는 가장 긴 잡기고, 항목을 시작할 때마다 늘려 회귀 실행이 몇 시간이어도 끊기지 않게 한다
-const 게임잡는_분 = 120;
-
-async function 게임실행(runId: number, 단위들: 실행단위[]): Promise<void> {
-  const 닫는다 = async (까닭: string, stack?: string): Promise<void> => {
-    for (const 단위 of 단위들) if (!멈춘실행.has(runId)) await 단위를닫는다(단위, 까닭, stack);
-  };
-  await 폰차례(async () => {
-    const 팜 = 팜주소();
-    // 팜 주소가 없으면 러너 호출이 실행 단위마다 NA 로 닫는다
-    if (팜 === undefined) {
-      for (const 단위 of 단위들) await runOne(runId, 단위);
-      return;
-    }
-    // 실행 하나의 주인은 처음 고른 사람이다. 대신 PAT 는 3시간이라 항목마다 · 놓을 때 다시 받는다 — 기억이 남은 시간 2시간 밑이면 같은 주인의 새 토큰을 준다.
-    // 다시 받기가 실패하면 처음 토큰을 그대로 쓴다 (러너 §5.2 「기억 · 수명」)
-    let 토큰: string | undefined;
-    try {
-      토큰 = await 실행팜토큰(runId);
-    } catch (err) {
-      await 닫는다('누른 사람의 Device VISION 토큰을 받지 못했습니다', err instanceof Error ? err.message : String(err));
-      return;
-    }
-    const 처음토큰 = 토큰;
-    const 다시받기 = (): Promise<string | undefined> => 실행팜토큰(runId).catch(() => 처음토큰);
-    await 팜폰으로(
-      팜,
-      async (udid, 화면, 이름) => {
-        for (const 단위 of 단위들) {
-          if (멈춘실행.has(runId)) return;
-          const 지금 = await 다시받기();
-          await 잡기를늘린다(팜, udid, fetch, 지금);
-          await 도는동안늘린다(단위, async () => 잡기를늘린다(팜, udid, fetch, await 다시받기()), () => runOne(runId, 단위, { udid, 토큰: 지금, 화면, 이름 }));
-        }
-      },
-      (까닭) => 닫는다(까닭),
-      undefined,
-      undefined,
-      게임잡는_분,
-      다시받기,
-    );
-  });
-}
 
 async function 빌드파일(buildId: number): Promise<string | null> {
   const { pool } = await import('../db/index.js');
@@ -176,18 +132,18 @@ export async function dispatch(runId: number, items: PendingItem[]): Promise<voi
   // 돌리는 단위는 실행 단위다 — 프로시저는 케이스 줄 여럿이 차례 하나이고 같은 프로시저의 실행 단위도 하나씩 돈다 (SPEC 실행 §3.2 「테스트 프로시저 실행」)
   const 단위들 = 단위로묶는다(items);
   const 첫 = (단위: 실행단위): PendingItem => 단위.케이스들[0]!;
-  const 게임인가 = (단위: 실행단위): boolean => 첫(단위).engine === 'GAME' && 첫(단위).platform === 'android';
+  const 폰인가 = (단위: 실행단위): boolean => 첫(단위).platform === 'android';
   const PC인가 = (단위: 실행단위): boolean => PC항목인가(첫(단위).platform);
   const 케이스줄 = new Map<string, 실행단위[]>();
-  for (const 단위 of 단위들.filter((u) => !게임인가(u) && !PC인가(u))) {
+  for (const 단위 of 단위들.filter((u) => !폰인가(u) && !PC인가(u))) {
     const 열쇠 = 단위.procId ?? 첫(단위).tcId;
     const 줄 = 케이스줄.get(열쇠);
     if (줄 === undefined) 케이스줄.set(열쇠, [단위]);
     else 줄.push(단위);
   }
-  // android 는 전역 상한 밖의 디바이스 줄이다. 같은 디바이스에 연결 둘이 겹치면 뒤 연결이 앞을 가로채고,
-  // 전역 상한은 컨테이너 러너의 CPU 를 지키는 값이라 그 러너에서 돌지 않는 앱 항목이 자리를 쓸 이유가 없다 (SPEC 실행 §3.2)
-  const 게임들 = 단위들.filter(게임인가);
+  // android(앱 · 게임)는 전역 상한 밖이다 — 상한은 컨테이너 러너의 CPU 를 지키는 값이라 디바이스에서 도는 항목이 자리를 쓸 이유가 없다.
+  // 잡은 디바이스마다 묶음을 차례로 돈다 — 같은 케이스 · 같은 묶음은 한 디바이스에서 하나씩이다 (SPEC 실행 §3.2 「멀티 디바이스 실행」)
+  const 폰들 = 단위들.filter(폰인가);
   const PC들 = 단위들.filter(PC인가);
   const 항목을돌린다 = async (): Promise<void> => {
     await Promise.all([
@@ -195,10 +151,10 @@ export async function dispatch(runId: number, items: PendingItem[]): Promise<voi
         for (const 단위 of 줄) {
           // 실제 폰 모바일 항목은 Chrome 줄 → 동시성 자리 차례다 — 줄에서 기다리는 동안 웹 실행 자리를 묶지 않게 (도메인/실행 §3.2 「모바일 웹 실행 위치」)
           const 돌기 = () => enqueue(() => runOne(runId, 단위));
-          await (첫(단위).platform === 'android' ? 폰차례(() => runOne(runId, 단위)) : 첫(단위).실제폰 === true ? Chrome차례(돌기) : 돌기());
+          await (첫(단위).실제폰 === true ? Chrome차례(돌기) : 돌기());
         }
       }),
-      ...(게임들.length > 0 ? [게임실행(runId, 게임들)] : []),
+      ...(폰들.length > 0 ? [디바이스로돌린다(폰들, { runId, 멈췄나: () => 멈춘실행.has(runId), 돌기: (단위, 폰) => runOne(runId, 단위, 폰) })] : []),
       ...(PC들.length > 0 ? [PC실행(runId, PC들)] : []),
     ]);
   };

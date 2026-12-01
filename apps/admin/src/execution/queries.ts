@@ -6,7 +6,7 @@
 // 화면은 `web/mask.ts` 가 라벨을 붙이고 비밀값을 가린 뒤 한 줄로 만든다.
 // 안 실으면 화면이 항목마다 상세를 부르게 되고 그것이 §8.1 이 이름 붙여 금지한 N+1 이다
 
-import type { ItemStatus, StepResult } from '@platform/kit';
+import type { DeviceInfo, ItemStatus, StepResult } from '@platform/kit';
 
 import type { Pool } from 'pg';
 
@@ -158,12 +158,12 @@ export interface 폰에깔린앱 {
 
 export async function findRun(
   runId: number,
-): Promise<(RunSummary & RunApiDoc & { items: (RunItemSummary & { rerun: 다시실행칸 | null; failure: 항목실패 | null })[]; evidence: EvidenceSummary[]; installedApps: 폰에깔린앱[]; mobileDevices: string[]; autoFixedCases: string[] }) | null> {
+): Promise<(RunSummary & RunApiDoc & { deviceCount: number; items: (RunItemSummary & { rerun: 다시실행칸 | null; failure: 항목실패 | null; device2: DeviceInfo | null })[]; evidence: EvidenceSummary[]; installedApps: 폰에깔린앱[]; mobileDevices: string[]; autoFixedCases: string[] }) | null> {
   const pool = await db();
   // 시나리오 실행은 run_item 이 없어 케이스 모양이 비어 나온다. 번호가 맞아도 없는 실행으로 본다 (도메인/시나리오 §3.7 결정 10)
   // 폰 모델은 목록 줄과 같은 칸이다 — 화면이 「실패 다시 실행」 창에 그 실행의 모바일 실행 위치를 미리 고른다 (도메인/실행 §8.10)
-  const runs = await pool.query<RawRun & { api_doc_version: number | null; api_doc_note: RunApiDoc['apiDocNote']; mobile_devices: string[] }>(
-    `SELECT ${RUN_COLUMNS}, r.api_doc_version, r.api_doc_note, ${DEVICE_COLUMN} FROM test_run r LEFT JOIN LATERAL ${지금항목('o.run_id = r.run_id', 자동수정실행빼기)} i ON true
+  const runs = await pool.query<RawRun & { api_doc_version: number | null; api_doc_note: RunApiDoc['apiDocNote']; mobile_devices: string[]; device_count: number }>(
+    `SELECT ${RUN_COLUMNS}, r.api_doc_version, r.api_doc_note, r.device_count, ${DEVICE_COLUMN} FROM test_run r LEFT JOIN LATERAL ${지금항목('o.run_id = r.run_id', 자동수정실행빼기)} i ON true
       WHERE r.run_id = $1 AND ${종류조건('case')} GROUP BY r.run_id`,
     [runId],
   );
@@ -171,8 +171,8 @@ export async function findRun(
   if (row === undefined) return null;
 
   // 한 건 실행이 덮은 항목은 그 한 건 항목으로 바꿔 끼워 싣는다 — 원래 결과는 rerun.original 로 연다 (도메인/실행 §7)
-  const items = await pool.query<RawItem & 다시실행원재료>(
-    `SELECT ${ITEM_COLUMNS}, ${다시실행칸들} FROM ${지금항목('o.run_id = $1', 자동수정실행빼기)} i ${단위붙이기} ORDER BY i.tc_id, i.platform`,
+  const items = await pool.query<RawItem & 다시실행원재료 & { device2: DeviceInfo | null }>(
+    `SELECT ${ITEM_COLUMNS}, i.device2, ${다시실행칸들} FROM ${지금항목('o.run_id = $1', 자동수정실행빼기)} i ${단위붙이기} ORDER BY i.tc_id, i.platform`,
     [runId],
   );
   // 프로시저 줄의 사유 글은 그 실행 단위의 모든 케이스 비밀값으로 가린다 — 가릴 글이 있는 줄(사유가 있거나 Fail 이유를 싣는 줄)만 읽는다 (공통/4 「테스트 프로시저 표」)
@@ -195,7 +195,9 @@ export async function findRun(
     // API 애플리케이션 실행만 찬다 — 실행 시작 때 견준 문서 버전 · 한 줄 (도메인/API §3.8 「실행 시작 때 견주기」)
     apiDocVersion: row.api_doc_version,
     apiDocNote: row.api_doc_note,
-    items: items.rows.map((r) => ({ ...toItem(r, 비밀들.get(Number(r.exec_id))), rerun: 다시실행칸으로(r), failure: 이유.get(Number(r.history_id)) ?? null })),
+    // 실행을 만들 때 고른 디바이스 대수 · 멀티 디바이스 케이스의 둘째 디바이스 — 「Fail N건 다시 실행」 창이 대수를 미리 고른다 (도메인/실행 §7 · §3.2 "멀티 디바이스 실행")
+    deviceCount: row.device_count,
+    items: items.rows.map((r) => ({ ...toItem(r, 비밀들.get(Number(r.exec_id))), rerun: 다시실행칸으로(r), failure: 이유.get(Number(r.history_id)) ?? null, device2: r.device2 })),
     // 「수정 후 통과」 카드의 케이스 — 항목은 고치기 전 결과라 [실패 N건 다시 실행]이 이것을 뺀다 (도메인/BTS §8.15 B)
     autoFixedCases: (await 자동수정케이스들([runId])).get(runId) ?? [],
     evidence: await 증적목록(runId),

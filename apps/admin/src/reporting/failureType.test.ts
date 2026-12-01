@@ -60,6 +60,11 @@ describe('원인을가른다', () => {
     expect(미실행('Device VISION 에 com.shop.app 가 설치된 디바이스가 없습니다')).toBe('environment');
   });
 
+  it('멀티 디바이스 케이스가 디바이스 두 대를 할당받지 못한 미실행은 환경 오류다 (2026-12-01 MDV-F7-01)', () => {
+    expect(미실행('멀티 디바이스 케이스에 필요한 디바이스 2대를 할당받지 못했습니다')).toBe('environment');
+    expect(미실행('Device VISION 에 빈 디바이스가 없습니다 — 모두 사용 중(kim)')).toBe('environment');
+  });
+
   it('앱(Appium) 이 요소를 못 찾아 누르지 못한 오류도 요소 미검출이다', () => {
     expect(실패('Error: Can\'t call click on element with selector "id=buy_now_button" because element wasn\'t found')).toBe('notFound');
   });

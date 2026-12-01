@@ -26,11 +26,16 @@ export interface CaseRow {
   proc_seq: number | null;
   proc_name: string | null;
   verify_statements: string[] | null;
+  // 멀티 디바이스 칸 — 정식 실행이 묶음 · 최소 대수를 정한다 (공통/4 "멀티 디바이스 칸" · 실행 §3.2 "멀티 디바이스 실행")
+  devices: number | null;
+  plan_reads: string[] | null;
+  plan_writes: string[] | null;
+  plan_seed: boolean | null;
 }
 
 // 케이스명·사전조건·파일 경로는 카탈로그가 채운 캐시에서 SQL로 읽는다. 카탈로그 코드를 import 하지 않는다.
 // 미확정 사유도 여기서 박제한다 — 확인 필요 항목이 나중에 확정돼도 그날 확정이 아니었다는 사실은 남아야 한다 (SPEC 실행 §3.2)
-const 케이스칸 = `tc_id, name, precondition, file_path, param_schema, expected_schema, ${미확정사유SQL('c')} AS unconfirmed, platforms, is_active, proc_id, proc_seq, proc_name, verify_statements`;
+const 케이스칸 = `tc_id, name, precondition, file_path, param_schema, expected_schema, ${미확정사유SQL('c')} AS unconfirmed, platforms, is_active, proc_id, proc_seq, proc_name, verify_statements, devices, plan_reads, plan_writes, plan_seed`;
 
 export async function 케이스를읽는다(client: 질의, tcIds: string[]): Promise<Map<string, CaseRow>> {
   const found = await client.query<CaseRow>(`SELECT ${케이스칸} FROM test_case c WHERE tc_id = ANY($1::text[])`, [tcIds]);

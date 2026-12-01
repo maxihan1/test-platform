@@ -150,6 +150,7 @@ describe.skipIf(연결 === undefined)('인증 미들웨어', () => {
         scope.get('/catalog/cases', async (req) => ({ 지나감: true, 누구: req.user?.username }));
         scope.post('/catalog/scan', async () => ({ 지나감: true }));
         scope.post('/runs', async () => ({ 지나감: true }));
+        scope.post('/runs/device-range', async () => ({ 지나감: true }));
         scope.get('/settings/services', async () => ({ 지나감: true }));
         scope.get('/settings/users', async () => ({ 지나감: true }));
         scope.get('/authoring/requests', async () => ({ 지나감: true }));
@@ -285,6 +286,16 @@ describe.skipIf(연결 === undefined)('인증 미들웨어', () => {
       cookies: 쿠키,
       payload: { items: [{ tcId: 'XFS3A-001' }, { tcId: 'XFS3B-001' }] },
     });
+    expect(남의것.statusCode).toBe(403);
+    expect(남의것.json()).toEqual({ error: 'SERVICE_FORBIDDEN', detail: 'XFS3B' });
+  });
+
+  it('멀티 디바이스 대수 범위도 실행 요청처럼 tcId 접두사로 애플리케이션을 본다 (2026-12-01 MDV-F7-01)', async () => {
+    const 쿠키 = { platform_session: await 출입증('xfu3-operator') };
+    const 묻는다 = (tcIds: string[]) => app.inject({ method: 'POST', url: '/api/runs/device-range', cookies: 쿠키, payload: { env: 'qa', items: tcIds.map((tcId) => ({ tcId })) } });
+
+    expect((await 묻는다(['XFS3A-001'])).statusCode).toBe(200);
+    const 남의것 = await 묻는다(['XFS3A-001', 'XFS3B-001']);
     expect(남의것.statusCode).toBe(403);
     expect(남의것.json()).toEqual({ error: 'SERVICE_FORBIDDEN', detail: 'XFS3B' });
   });

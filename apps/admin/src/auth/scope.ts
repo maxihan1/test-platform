@@ -80,6 +80,7 @@ export const 라우트표: Record<string, 원천> = {
   '/api/catalog/cases': { 종류: '질의' }, // ?service= 를 필수로 요구한다
   '/api/catalog/export': { 종류: '질의' },
   '/api/runs': { 종류: '질의' }, // GET 은 ?service=, POST 는 아래 본문 갈래가 같이 본다
+  '/api/runs/device-range': { 종류: '질의' }, // POST /api/runs 와 같은 본문 갈래(items[].tcId)가 본다 (도메인/실행 §7)
 
   '/api/catalog/cases/:tcId': { 종류: '케이스', 칸: 'tcId' },
   '/api/cases/:tcId/source': { 종류: '케이스', 칸: 'tcId' },

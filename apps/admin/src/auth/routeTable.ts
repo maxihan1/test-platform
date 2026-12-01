@@ -92,6 +92,8 @@ export const 등급표: Record<string, 표값> = {
   'GET /api/runs/:runId/items/:historyId/pc-screen': 실행읽기,
   'GET /api/screenshots/:runId/:historyId/:seq.png': 실행읽기,
   'POST /api/runs': 실행쓰기,
+  // 실행 창의 멀티 디바이스 대수 범위 — 실행을 만들지 않지만 실행 창을 여는 사람만 부른다. POST /api/runs 와 같다 (도메인/실행 §7)
+  'POST /api/runs/device-range': 실행쓰기,
   'POST /api/runs/:runId/abort': 실행쓰기,
   'POST /api/runs/:runId/evidence': 실행쓰기,
   'POST /api/runs/:runId/bts/resend': 실행쓰기,

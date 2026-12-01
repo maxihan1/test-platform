@@ -1,0 +1,242 @@
+// 정식 실행의 앱 · 게임 항목을 디바이스 n대로 — 조건 잡기 · 묶음 담기 · 덜 잡힘 · 혼자 도는 줄 · 멀티 디바이스 케이스 두 대 · 미리 닫을 까닭 (도메인/실행 §3.2 "멀티 디바이스 실행")
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { 두대못받음, 디바이스로돌린다 } from './devicesRun.js';
+import { 단위를닫는다, type 실행단위 } from './execUnit.js';
+import { 디바이스를놓는다, 디바이스를바로잡는다 } from './phone.js';
+import type { 나눔표 } from './multiDevice.js';
+import type { 잡은폰 } from './runner.js';
+import type { PendingItem } from './store.js';
+
+vi.mock('./execUnit.js', async (원본) => ({ ...(await 원본<typeof import('./execUnit.js')>()), 단위를닫는다: vi.fn(async () => undefined) }));
+vi.mock('./farmToken.js', () => ({ 실행팜토큰: vi.fn(async () => undefined) }));
+
+const 팜 = 'http://farm.test';
+const 답 = (status: number, value: unknown): Response => new Response(JSON.stringify({ value }), { status });
+
+/** 빈 디바이스 목록을 앞에서부터 내주는 가짜 팜 — 놓은 디바이스는 다시 내주지 않는다 */
+function 가짜팜(빈: string[], 거절 = '모두 사용 중(kim)') {
+  const 불림: string[] = [];
+  const 부르기 = vi.fn(async (주소: string | URL | Request, 설정?: RequestInit) => {
+    const 길 = String(주소).replace(팜, '');
+    const 방법 = 설정?.method ?? 'GET';
+    불림.push(`${방법} ${길}${방법 === 'POST' && 설정?.body !== undefined ? ` ${String(설정.body)}` : ''}`);
+    if (길 === '/api/devices/acquire') {
+      const 폰 = 빈.shift();
+      return 폰 === undefined ? 답(409, { refused: 거절 }) : 답(200, { held: { serial: 폰, screen: `https://vision.test/#${폰}` } });
+    }
+    if (길 === '/api/devices') return 답(200, { devices: [{ serial: 'P1', model: 'Galaxy S24' }] });
+    return 답(200, {});
+  });
+  return { 부르기: 부르기 as unknown as typeof fetch, 불림, 놓은: () => 불림.filter((x) => x.startsWith('DELETE')).map((x) => x.split('/')[3]) };
+}
+
+const 항목 = (번호: number, 나눔?: 나눔표, 더: Partial<PendingItem> = {}): PendingItem => ({
+  historyId: 번호,
+  execId: 번호,
+  tcId: `XT-FN-${번호}`,
+  platform: 'android',
+  filePath: 'xt/x.spec.ts',
+  baseUrl: 'https://qa.example.com',
+  params: {},
+  expected: {},
+  timeoutMs: 300_000,
+  ...(나눔 !== undefined && { 나눔 }),
+  ...더,
+});
+const 단위 = (item: PendingItem): 실행단위 => ({ execId: item.execId, 케이스들: [item] });
+
+function 보류(): { 약속: Promise<void>; 풀기: () => void } {
+  let 풀기 = (): void => undefined;
+  const 약속 = new Promise<void>((done) => (풀기 = done));
+  return { 약속, 풀기 };
+}
+
+describe('디바이스로돌린다', () => {
+  const 돈것: [number, 잡은폰 | undefined][] = [];
+  const 돌기 = vi.fn(async (u: 실행단위, 폰: 잡은폰 | undefined) => {
+    돈것.push([u.execId, 폰]);
+  });
+  const 설정 = (부르기: typeof fetch, 더 = {}) => ({ runId: 1, 멈췄나: () => false, 돌기, 부르기, 쉬기: vi.fn(async () => undefined), ...더 });
+
+  beforeEach(() => {
+    process.env.DEVICE_FARM_URL = 팜;
+  });
+
+  afterEach(() => {
+    delete process.env.DEVICE_FARM_URL;
+    돈것.length = 0;
+    돌기.mockClear();
+    vi.mocked(단위를닫는다).mockClear();
+  });
+
+  it('고른 대수와 묶음 수 가운데 작은 수만큼 조건 잡기로 잡고 묶음마다 다른 디바이스에서 돈 뒤 모두 놓는다', async () => {
+    const 팜가짜 = 가짜팜(['P1', 'P2', 'P3', 'P4']);
+    const 표 = (묶음: number, 시간: number): 나눔표 => ({ 대수: 5, 묶음, 시간 });
+    await 디바이스로돌린다([항목(1, 표(0, 300)), 항목(2, 표(1, 200)), 항목(3, 표(0, 300)), 항목(4, 표(2, 100))].map(단위), 설정(팜가짜.부르기));
+
+    // 묶음 셋이라 다섯 대를 골랐어도 셋만 잡는다. 앱은 30분 잡기다
+    expect(팜가짜.불림.filter((x) => x.startsWith('POST /api/devices/acquire'))).toEqual(Array(3).fill('POST /api/devices/acquire {"minutes":30}'));
+    const 어디 = new Map(돈것.map(([번호, 폰]) => [번호, 폰?.udid]));
+    expect(어디.get(1)).toBe(어디.get(3));
+    expect(new Set([어디.get(1), 어디.get(2), 어디.get(4)]).size).toBe(3);
+    expect(돈것.find(([번호]) => 번호 === 1)?.[1]).toMatchObject({ 화면: `https://vision.test/#${어디.get(1)!}` });
+    expect(팜가짜.놓은().sort()).toEqual(['P1', 'P2', 'P3']);
+  });
+
+  it('빈 디바이스가 고른 대수보다 적으면 잡힌 만큼으로 돌고 한 디바이스가 묶음 여럿을 차례로 돈다', async () => {
+    const 팜가짜 = 가짜팜(['P1']);
+    const 표 = (묶음: number): 나눔표 => ({ 대수: 3, 묶음, 시간: 1 });
+    await 디바이스로돌린다([항목(1, 표(0)), 항목(2, 표(1)), 항목(3, 표(2))].map(단위), 설정(팜가짜.부르기));
+
+    expect(돈것.map(([번호, 폰]) => [번호, 폰?.udid])).toEqual([
+      [1, 'P1'],
+      [2, 'P1'],
+      [3, 'P1'],
+    ]);
+    expect(단위를닫는다).not.toHaveBeenCalled();
+  });
+
+  it('한 대도 못 잡으면 러너에 안 보내고 팜의 까닭으로 닫는다', async () => {
+    const 팜가짜 = 가짜팜([]);
+    await 디바이스로돌린다([항목(1), 항목(2)].map(단위), 설정(팜가짜.부르기));
+
+    expect(돌기).not.toHaveBeenCalled();
+    expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 까닭]) => [u.execId, 까닭])).toEqual([
+      [1, 'Device VISION 에 빈 디바이스가 없습니다 — 모두 사용 중(kim)'],
+      [2, 'Device VISION 에 빈 디바이스가 없습니다 — 모두 사용 중(kim)'],
+    ]);
+  });
+
+  it('나눔표가 없으면(대수 1) 한 대를 잡아 차례로 돌린다 — 게임은 120분 잡기에 항목마다 늘린다', async () => {
+    const 팜가짜 = 가짜팜(['P1', 'P2']);
+    await 디바이스로돌린다([항목(1, undefined, { engine: 'GAME' }), 항목(2, undefined, { engine: 'GAME' })].map(단위), 설정(팜가짜.부르기));
+
+    expect(팜가짜.불림.filter((x) => x.startsWith('POST /api/devices/acquire'))).toEqual(['POST /api/devices/acquire {"minutes":120}']);
+    expect(팜가짜.불림.filter((x) => x === 'POST /api/devices/P1/hold/extend')).toHaveLength(2);
+    expect(돈것.map(([번호, 폰]) => [번호, 폰?.udid, 폰?.이름])).toEqual([
+      [1, 'P1', 'Galaxy S24'],
+      [2, 'P1', 'Galaxy S24'],
+    ]);
+    expect(팜가짜.놓은()).toEqual(['P1']);
+  });
+
+  it('스토어 앱이면 그 앱 조건으로 잡는다', async () => {
+    const 팜가짜 = 가짜팜(['P1']);
+    await 디바이스로돌린다([단위(항목(1, undefined, { app: 'com.shop.app' }))], 설정(팜가짜.부르기));
+    expect(팜가짜.불림[0]).toBe('POST /api/devices/acquire {"minutes":30,"app":"com.shop.app"}');
+  });
+
+  it('혼자 도는 줄은 묶음이 끝난 뒤 첫 디바이스에서, 멀티 디바이스 케이스는 마지막에 두 대로 돌고 남는 디바이스는 그 전에 놓는다', async () => {
+    const 팜가짜 = 가짜팜(['P1', 'P2', 'P3']);
+    const 표 = (더: Partial<나눔표>): 나눔표 => ({ 대수: 3, ...더 });
+    let 멀티때놓은: (string | undefined)[] = [];
+    const 보는돌기 = vi.fn(async (u: 실행단위, 폰: 잡은폰 | undefined) => {
+      돈것.push([u.execId, 폰]);
+      if (u.execId === 1) 멀티때놓은 = 팜가짜.놓은();
+    });
+    await 디바이스로돌린다(
+      [항목(1, 표({ 멀티: true })), 항목(2, 표({ 혼자: true })), 항목(3, 표({ 묶음: 0, 시간: 1 })), 항목(4, 표({ 묶음: 1, 시간: 1 })), 항목(5, 표({ 묶음: 2, 시간: 1 }))].map(단위),
+      설정(팜가짜.부르기, { 돌기: 보는돌기 }),
+    );
+
+    expect(돈것.map(([번호]) => 번호).slice(-2)).toEqual([2, 1]);
+    expect(돈것.find(([번호]) => 번호 === 2)?.[1]?.udid).toBe('P1');
+    expect(돈것.find(([번호]) => 번호 === 1)?.[1]).toMatchObject({ udid: 'P1', udid2: 'P2' });
+    // 셋째 디바이스는 멀티 디바이스 케이스를 돌리기 전에 놓는다
+    expect(멀티때놓은).toEqual(['P3']);
+    expect(팜가짜.놓은().sort()).toEqual(['P1', 'P2', 'P3']);
+  });
+
+  it('멀티 디바이스 케이스만 있으면 두 대를 잡고, 끝내 한 대뿐이면 1분마다 30분까지 다시 잡아 본 뒤 그 케이스만 닫는다', async () => {
+    const 팜가짜 = 가짜팜(['P1']);
+    const 쉬기 = vi.fn(async (_ms: number) => undefined);
+    await 디바이스로돌린다([항목(1, { 대수: 2, 멀티: true }), 항목(2, { 대수: 2, 멀티: true })].map(단위), 설정(팜가짜.부르기, { 쉬기 }));
+
+    expect(돌기).not.toHaveBeenCalled();
+    expect(쉬기.mock.calls.filter(([ms]) => ms === 60_000)).toHaveLength(30);
+    expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 까닭]) => [u.execId, 까닭])).toEqual([
+      [1, 두대못받음],
+      [2, 두대못받음],
+    ]);
+    expect(팜가짜.놓은()).toEqual(['P1']);
+  });
+
+  it('멀티 디바이스 케이스는 기다려도 안 풀리는 거절(조건에 맞는 디바이스 0대)이면 기다리지 않고 그 까닭으로 닫는다', async () => {
+    const 팜가짜 = 가짜팜(['P1'], 'app=com.shop.app 에서 0대');
+    const 쉬기 = vi.fn(async (_ms: number) => undefined);
+    await 디바이스로돌린다([단위(항목(1, { 대수: 2, 멀티: true }, { app: 'com.shop.app' }))], 설정(팜가짜.부르기, { 쉬기 }));
+
+    expect(쉬기).not.toHaveBeenCalledWith(60_000);
+    expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 까닭]) => [u.execId, 까닭])).toEqual([[1, 'Device VISION 에 빈 디바이스가 없습니다 — app=com.shop.app 에서 0대']]);
+  });
+
+  it('한 대도 못 잡았는데 이 서버의 다른 실행이 디바이스를 쥐었으면 놓일 때까지 다시 잡아 본다 — 옛 전역 줄에서 기다리던 것과 같다', async () => {
+    const 빈: string[] = [];
+    const 팜가짜 = 가짜팜(빈);
+    expect(디바이스를바로잡는다('P0')).toBe(true);
+    // 두 번째 기다림 뒤에 다른 실행이 디바이스를 놓는다
+    const 쉬기 = vi.fn(async (_ms: number) => {
+      if (쉬기.mock.calls.length === 2) {
+        디바이스를놓는다('P0');
+        빈.push('P0');
+      }
+    });
+    await 디바이스로돌린다([단위(항목(1))], 설정(팜가짜.부르기, { 쉬기 }));
+
+    expect(쉬기.mock.calls.map(([ms]) => ms)).toEqual([10_000, 10_000]);
+    expect(돈것.map(([번호, 폰]) => [번호, 폰?.udid])).toEqual([[1, 'P0']]);
+    expect(단위를닫는다).not.toHaveBeenCalled();
+  });
+
+  it('묶음을 다 돈 디바이스는 뒤에 쓸 일이 없으면 다른 디바이스가 도는 동안 먼저 놓는다', async () => {
+    const 팜가짜 = 가짜팜(['P1', 'P2']);
+    const 느림 = 보류();
+    const 느린돌기 = vi.fn(async (u: 실행단위, 폰: 잡은폰 | undefined) => {
+      돈것.push([u.execId, 폰]);
+      if (u.execId === 1) await 느림.약속;
+    });
+    const 끝 = 디바이스로돌린다([항목(1, { 대수: 2, 묶음: 0, 시간: 10 }), 항목(2, { 대수: 2, 묶음: 1, 시간: 1 })].map(단위), 설정(팜가짜.부르기, { 돌기: 느린돌기 }));
+    await vi.waitFor(() => expect(팜가짜.놓은()).toEqual(['P2']));
+    느림.풀기();
+    await 끝;
+    expect(팜가짜.놓은()).toEqual(['P2', 'P1']);
+  });
+
+  it('실행을 만들 때 정한 까닭이 있는 줄은 러너에 안 보내고 그 까닭으로 닫는다', async () => {
+    const 팜가짜 = 가짜팜(['P1', 'P2']);
+    await 디바이스로돌린다([단위(항목(1, { 대수: 2, 멀티: true, 닫을까닭: '멀티 디바이스 케이스의 두 계정 아이디가 같습니다' }))], 설정(팜가짜.부르기));
+
+    expect(팜가짜.불림).toEqual([]);
+    expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 까닭]) => [u.execId, 까닭])).toEqual([[1, '멀티 디바이스 케이스의 두 계정 아이디가 같습니다']]);
+  });
+
+  it('제 몫을 다 돈 디바이스는 남은 시간이 가장 긴 디바이스의 맨 뒤 묶음을 가져간다', async () => {
+    const 팜가짜 = 가짜팜(['P1', 'P2']);
+    const 느림 = 보류();
+    const 느린돌기 = vi.fn(async (u: 실행단위, 폰: 잡은폰 | undefined) => {
+      돈것.push([u.execId, 폰]);
+      if (u.execId === 2) await 느림.약속;
+    });
+    const 표 = (묶음: number, 시간: number): 나눔표 => ({ 대수: 2, 묶음, 시간 });
+    // 담기 — P1: 묶음 0(10), P2: 묶음 1(9) · 묶음 2(1). P2 가 묶음 1 에 묶인 사이 P1 이 묶음 2 를 가져간다
+    const 끝 = 디바이스로돌린다([항목(1, 표(0, 10)), 항목(2, 표(1, 9)), 항목(3, 표(2, 1))].map(단위), 설정(팜가짜.부르기, { 돌기: 느린돌기 }));
+    await vi.waitFor(() => expect(돈것.map(([번호]) => 번호)).toContain(3));
+    느림.풀기();
+    await 끝;
+
+    const 어디 = new Map(돈것.map(([번호, 폰]) => [번호, 폰?.udid]));
+    expect(어디.get(3)).toBe(어디.get(1));
+    expect(어디.get(3)).not.toBe(어디.get(2));
+  });
+
+  it('팜 주소가 없으면 디바이스 없이 단위마다 러너 호출로 간다 — 러너 호출이 NA 로 닫는다', async () => {
+    delete process.env.DEVICE_FARM_URL;
+    await 디바이스로돌린다([항목(1), 항목(2)].map(단위), 설정(가짜팜([]).부르기));
+    expect(돈것).toEqual([
+      [1, undefined],
+      [2, undefined],
+    ]);
+  });
+});
