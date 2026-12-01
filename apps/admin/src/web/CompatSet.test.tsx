@@ -168,6 +168,29 @@ describe('저장한 호환성 세트', () => {
     expect(고치기.mock.calls[0]![1]).toMatchObject({ addedCases: ['MKA-FN-050'], devices: [{ serial: 's1' }, { serial: 's4' }] });
   });
 
+  it('케이스 추가 창은 멀티 디바이스 케이스와 그 케이스가 든 프로시저의 케이스를 보이지 않는다 — 호환성은 디바이스 한 대로 실행한다', async () => {
+    차림();
+    vi.spyOn(api, 'cases').mockResolvedValue({
+      items: [
+        { tcId: 'MKA-FN-050', name: '주문 취소' },
+        { tcId: 'MKA-FN-060', name: '둘이서 채팅', devices: 2 },
+        { tcId: 'MKA-FN-061', name: '방 만들기', procId: 'MKA-TP-001' },
+        { tcId: 'MKA-FN-062', name: '방 같이 쓰기', procId: 'MKA-TP-001', devices: 2 },
+      ],
+      total: 4,
+      page: 1,
+      pageSize: 50,
+    } as unknown as CasePage);
+    render(<CompatSet envs={[]} id={3} serviceId={7} service="MKA" kind="APP" 쓰나 />);
+    fireEvent.click(await screen.findByRole('button', { name: '케이스 추가' }));
+    const 창 = within(screen.getByRole('dialog', { name: '케이스 추가' }));
+
+    expect(await 창.findByText('주문 취소')).toBeTruthy();
+    expect(창.queryByText('둘이서 채팅')).toBeNull();
+    expect(창.queryByText('방 만들기')).toBeNull();
+    expect(창.queryByText('방 같이 쓰기')).toBeNull();
+  });
+
   it('지워진 직접 추가는 건너뜀으로 보이고 미리 셈에 안 보낸다', async () => {
     const { 미리셈 } = 차림();
     vi.spyOn(compatApi, 'set').mockResolvedValue({ ...상세, addedCases: ['MKA-FN-046', 'MKA-FN-099'] });

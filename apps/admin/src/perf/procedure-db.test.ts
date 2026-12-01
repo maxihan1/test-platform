@@ -12,6 +12,7 @@ vi.mock('../execution/farmToken.js', async (원래) => ({ ...(await 원래<typeo
 
 const 연결 = process.env.DATABASE_URL;
 const 프로시저케이스 = ['XQDP-FN-101', 'XQDP-FN-102', 'XQDP-FN-103', 'XQDP-FN-104'];
+const 멀티케이스 = ['XQDP-FN-201', 'XQDP-FN-202', 'XQDP-FN-203'];
 
 describe.skipIf(연결 === undefined)('기기 성능 — 테스트 프로시저', { timeout: 90_000 }, () => {
   let f: 기기차림타입;
@@ -26,12 +27,29 @@ describe.skipIf(연결 === undefined)('기기 성능 — 테스트 프로시저'
         [tcId, i + 1, i < 3],
       );
     }
+    // 201 은 멀티 디바이스 케이스, 202 · 203 은 멀티 디바이스 케이스(203)가 든 프로시저다
+    await f.판.pool.query(
+      `INSERT INTO test_case (tc_id, name, platforms, precondition, file_path, param_schema, expected_schema, devices, proc_id, proc_seq, proc_name) VALUES
+         ('XQDP-FN-201', '둘이서', '["android"]', '[]', 'x/two.spec.ts', '{}', '{}', 2, NULL, NULL, NULL),
+         ('XQDP-FN-202', '혼자 준비', '["android"]', '[]', 'x/two-proc.spec.ts', '{}', '{}', NULL, 'XQDP-TP-002', 1, '같이 하기'),
+         ('XQDP-FN-203', '같이 하기', '["android"]', '[]', 'x/two-proc.spec.ts', '{}', '{}', 2, 'XQDP-TP-002', 2, '같이 하기')`,
+    );
   }, 60_000);
 
   afterAll(async () => {
-    await f.판.pool.query('DELETE FROM test_case WHERE tc_id = ANY($1::text[])', [프로시저케이스]);
+    await f.판.pool.query('DELETE FROM test_case WHERE tc_id = ANY($1::text[])', [[...프로시저케이스, ...멀티케이스]]);
     await f.정리();
   }, 60_000);
+
+  it('멀티 디바이스 케이스와 그 케이스가 든 프로시저의 케이스로는 측정을 만들지 않는다 — 측정은 디바이스마다 한 대로 돈다', async () => {
+    f.상태.프로시저 = true;
+    const 거절 = async (tcId: string) => {
+      const r = await f.측정({ drive: 'APPIUM', durationSec: undefined, caseIds: [tcId], repeat: 1 });
+      return [r.statusCode, r.json()];
+    };
+    expect(await 거절('XQDP-FN-201')).toEqual([400, { error: 'INVALID_REQUEST', detail: '멀티 디바이스 케이스는 디바이스 성능에 쓰지 않습니다: XQDP-FN-201' }]);
+    expect(await 거절('XQDP-FN-202')).toEqual([400, { error: 'INVALID_REQUEST', detail: '멀티 디바이스 케이스가 든 테스트 프로시저의 케이스는 디바이스 성능에 쓰지 않습니다: XQDP-FN-202' }]);
+  });
 
   it('러너가 프로시저를 못 돌리면 프로시저 안 케이스로 측정을 만들지 않는다(409 RUNNER_NO_PROCEDURE)', async () => {
     f.상태.프로시저 = false;

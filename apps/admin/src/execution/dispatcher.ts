@@ -109,7 +109,6 @@ async function PC실행(runId: number, 단위들: 실행단위[]): Promise<void>
           const 지금 = await 다시받기();
           await 잡기를늘린다(팜, pc.serial, fetch, 지금);
           await 도는동안늘린다(
-            단위,
             async () => 잡기를늘린다(팜, pc.serial, fetch, await 다시받기()),
             () => runOne(runId, 단위, { udid: pc.serial, 토큰: 지금, 화면: pc.화면, 이름: pc.serial, 게임: pc.게임 }),
           );
@@ -159,8 +158,10 @@ export async function dispatch(runId: number, items: PendingItem[]): Promise<voi
     ]);
   };
   // 돌리기 전에 대상 서버 줄의 준비 주소를 한 번 부른다 — 같은 준비 주소의 실행이 도는 중이면 끝날 때까지 기다린다.
+  // 같은 애플리케이션(tc_id 접두사) · 같은 대상 서버의 같은 아이디로 로그인하는 앱 · 게임 실행도 기다린다 — 한 계정이 두 디바이스에 접속하면 게임이 막는다.
   // 실패하면 항목을 안 돌리고 PREP_FAILED 로 닫는다. 아래 뒷일(스모크 판정 · 알림 · Issue Bunker)은 끝난 실행처럼 그대로 탄다 (도메인/실행 §3.2 「실행 전 준비」)
-  const 준비 = await 준비하고돌린다(runId, () => 멈춘실행.has(runId), 항목을돌린다);
+  const 계정열쇠 = [...new Set(폰들.flatMap((u) => u.케이스들.flatMap((c) => (c.로그인 ?? []).map((아이디) => `계정 ${c.tcId.split('-')[0]!} ${c.baseUrl} ${아이디}`))))];
+  const 준비 = await 준비하고돌린다(runId, () => 멈춘실행.has(runId), 항목을돌린다, 계정열쇠);
   if (준비.결과 === '실패') {
     // 닫기가 깨져도 아래 뒷일은 탄다. 실행은 RUNNING 으로 남고 재기동 복구가 닫는다
     await 준비실패로닫는다(runId, 준비.note).catch((err: unknown) => {

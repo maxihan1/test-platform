@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { api, type CaseRow, type Platform } from './api.js';
 import { use말 } from './i18n.js';
 import { Modal } from './Modal.js';
+import { 한대케이스들 } from './perfDeviceCases.js';
 import { Failed, Loading, useAsync } from './ui.js';
 
 export function CompatCasePick({
@@ -32,7 +33,7 @@ export function CompatCasePick({
   }, [찾기]);
   const [고른, set고른] = useState<CaseRow[]>([]);
   const 목록 = useAsync(() => api.cases({ service, platform, q: 찾을말, page: 1 }), [service, platform, 찾을말]);
-  const 줄들 = (목록.data?.items ?? []).filter((c) => !이미.has(c.tcId));
+  const 줄들 = 한대케이스들(목록.data?.items ?? []).filter((c) => !이미.has(c.tcId));
   const 골랐나 = (tcId: string) => 고른.some((c) => c.tcId === tcId);
 
   return (

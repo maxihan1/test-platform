@@ -51,4 +51,14 @@ describe('실행 전 준비', () => {
     expect(callRunner).not.toHaveBeenCalled();
     expect(준비실패로닫는다).not.toHaveBeenCalled();
   });
+
+  it('앱 · 게임 항목이 로그인하는 아이디를 애플리케이션 접두사 · 대상 서버와 묶어 차례 열쇠로 넘긴다 — 같은 아이디는 한 번이다', async () => {
+    vi.mocked(준비하고돌린다).mockClear();
+    vi.mocked(준비하고돌린다).mockResolvedValueOnce({ 결과: '멈춤' });
+    const 폰 = (historyId: number, 로그인?: string[]): PendingItem => ({ ...항목(historyId), platform: 'android', ...(로그인 !== undefined && { 로그인 }) });
+
+    await dispatch(9303, [폰(1, ['qa_user']), 폰(2, ['qa_user', 'qa_user2']), 폰(3), 항목(4)]);
+
+    expect(vi.mocked(준비하고돌린다).mock.calls[0]?.[3]).toEqual(['계정 XDP https://qa.example.com qa_user', '계정 XDP https://qa.example.com qa_user2']);
+  });
 });
