@@ -77,16 +77,28 @@ export function 작성글검사(기준목록: string | undefined, 보류: readon
       짚기(`diffs.json ${글자(d.no) ?? ''} screen`, 글자(d.screen), '케이스');
     }
   }
+  const prd걸림 = 줄.some((x) => x.startsWith('prd.json'));
   for (const c of 보류) 짚기(`${c.tcId} held`, c.held ?? null, '화면');
+  // 결과 파일을 수정하면 요구 목록 사본도 다시 만들어야 빠진 요구 검사가 같은 글을 본다(tpx-author references/prd.md §2)
+  if (prd걸림) 줄.push('prd.json 을 수정했으면 `npm run prd:ledger -- <자료 폴더>` 로 요구 목록 사본을 다시 만든다');
   return 줄;
 }
 
 /** PR 본문에 싣는 결과 요약 — 올리기가 자식 출력 꼬리 40줄을 싣는다(authoring-upload.ts) */
 const 요약꼬리 = (자식글: string) => 자식글.split('\n').slice(-40).join('\n');
 
+// 프로그램이 읽는 줄 — 줄 맨 앞 이름("원장:" · "3번 돌려 보기:")과 테스트 고침 · 고친 곳 · 단계 표지 줄은 글자가 정해져 있다(tpx-author 결과 요약 · authoring-accept.ts · authoring-test-fix.ts)
+const 줄이름 = /^[\s>*-]*([^:\n]{1,30}):/u;
+const 기계줄 = /^[\s>*-]*(?:테스트 고침|고친 곳|\[단계\])/u;
+/** 단어를 볼 글 — 정해진 줄 이름과 기계줄은 뺀다 */
+const 볼글 = (글: string) => 글.split('\n').filter((줄) => !기계줄.test(줄)).map((줄) => 줄.replace(줄이름, '')).join('\n');
+/** 정해진 글자 — 줄 이름 차례와 기계줄 전체. 다시 받은 요약에서 이것이 달라지면 버린다 */
+const 정해진글자 = (글: string) => 글.split('\n').flatMap((줄) => (기계줄.test(줄) ? [줄.trim()] : 줄이름.exec(줄)?.[1]?.trim() ?? [])).join('\n');
+
 /**
  * 결과 요약에 §1 "쓰지 않는 말"이 있으면 같은 세션을 한 번 이어 불러 요약만 다시 받는다(2026-12-01 사용자 — 작성 AI 글에도 단어 검사).
- * 돌려준 글은 새 결과 요약이다. 안 걸렸거나 세션이 없으면 빈 글. 다시 받은 요약이 또 걸려도 그대로 쓴다 — 작업을 막지는 않는다
+ * 돌려준 글은 새 결과 요약이다. 안 걸렸거나 세션이 없으면 빈 글이다.
+ * 다시 받은 요약에서 줄 이름이나 기계줄이 하나라도 달라지면 버리고 빈 글을 돌려준다 — 받아들임 거부 · 테스트 고침 판정이 그 글자를 읽는다
  */
 export async function 요약단어되받기(
   자식글: string,
@@ -94,11 +106,13 @@ export async function 요약단어되받기(
   부르기: (인자고치기: (인자: readonly string[]) => string[], 글: string) => Promise<string>,
 ): Promise<string> {
   if (세션 === undefined) return '';
-  const 걸림 = 걸린말(요약꼬리(자식글), '화면');
+  const 걸림 = 걸린말(볼글(요약꼬리(자식글)), '화면');
   if (걸림.length === 0) return '';
   const 글 = [
     `방금 쓴 결과 요약에 docs/WORDS.md §1 에서 쓰지 않는 말이 있다: ${걸림.join(' · ')}.`,
     '작업은 다시 하지 않는다. 같은 결과 요약을 처음부터 다시 적되 걸린 말만 화살표 오른쪽 말로 쓴다. 화면 문구 · 앱 안의 말은 " " 안에 원문 그대로 둔다. 결과 요약 말고 다른 글은 쓰지 않는다.',
+    '줄 맨 앞 이름(":" 앞 글자)과 "테스트 고침" · "고친 곳" · "[단계]" 로 시작하는 줄은 한 글자도 바꾸지 않고 그대로 옮긴다. 프로그램이 그 글자를 읽는다.',
   ].join('\n');
-  return 흐름풀기(await 부르기((인자) => 되묻기인자(인자, 세션), 글)).글;
+  const 새글 = 흐름풀기(await 부르기((인자) => 되묻기인자(인자, 세션), 글)).글;
+  return 정해진글자(요약꼬리(새글)) === 정해진글자(요약꼬리(자식글)) ? 새글 : '';
 }

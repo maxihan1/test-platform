@@ -483,7 +483,9 @@ async function 사본에서(
   let 되물음: 돌린결과 | undefined;
   const 되묻는다 = async (고치기: (인자: readonly string[]) => string[], 글: string) => (되물음 = await 띄운다(undefined, undefined, { 인자: 고치기(인자), 글 })).낸것;
   // 결과 요약에 WORDS.md §1 쓰지 않는 말이 있으면 한 번 다시 받는다(authoring-words.ts) — 테스트 고침 되묻기가 이미 새 요약을 받았으면 건너뛴다
-  const 되물은 = (await 요약되받기(것, 풀린.글, 세션번호(돌린것.낸것), 단계.includes('일부러 고장 내 보기'), 되묻는다)) || (await 요약단어되받기(풀린.글, 세션번호(돌린것.낸것), 되묻는다));
+  const 고침되물은 = await 요약되받기(것, 풀린.글, 세션번호(돌린것.낸것), 단계.includes('일부러 고장 내 보기'), 되묻는다);
+  // 테스트 고침 되묻기를 이미 했으면(빈 답이어도) 또 묻지 않는다 — 두 번 물으면 앞 호출의 결과 · 실패 처리를 덮어쓴다
+  const 되물은 = 되물음 === undefined ? await 요약단어되받기(풀린.글, 세션번호(돌린것.낸것), 되묻는다) : 고침되물은;
   if (멈춤.까닭 !== null) return;
   if (되물음 !== undefined && !(await 자식거두기(자식))) return void (await 손.끝내기({ status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 올리지 않는다' }));
   if (되물음?.멈춤으로죽음 === true) return void (await 손.끝내기(끝낼상태(되물음, false) ?? {}));

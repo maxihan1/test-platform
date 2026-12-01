@@ -35,6 +35,7 @@ describe('작성글검사', () => {
         'prd.json notRequirements SCR-001 "화면 ID 라서 지웠다" — "지웠" → 삭제',
         'diffs.json D1 screen "두 값을 견준다" — "견준" → 비교',
         'X-FN-001 held "보류 — 결제 대기 주문을 고를 수 없다" — "고를" → 선택',
+        'prd.json 을 수정했으면 `npm run prd:ledger -- <자료 폴더>` 로 요구 목록 사본을 다시 만든다',
       ]);
     } finally {
       rmSync(자료, { recursive: true, force: true });
@@ -61,5 +62,20 @@ describe('요약단어되받기', () => {
     expect(await 요약단어되받기('결과 요약: 케이스 3건을 실행했다', 's-1', 부르기)).toBe('');
     expect(await 요약단어되받기('케이스를 돌려 봤다', undefined, 부르기)).toBe('');
     expect(받은).toHaveLength(2);
+  });
+
+  it('정해진 줄 이름("3번 돌려 보기:" 등)은 단어 검사 밖이고, 다시 받은 요약이 줄 이름 · 기계줄을 바꾸면 버린다', async () => {
+    const 받은: string[] = [];
+    const 부르기 = (답: string) => async (_고치기: (인자: readonly string[]) => string[], 글: string) => {
+      받은.push(글);
+      return 흐름(답);
+    };
+    const 요약 = '원장: 12건\n3번 돌려 보기: 12건 · EXIT=0\n테스트 고침 끝: X-FN-001 FIXED';
+    expect(await 요약단어되받기(요약, 's-1', 부르기('x'))).toBe('');
+    expect(받은).toHaveLength(0);
+    const 걸린요약 = `${요약}\n남은 일: 실패 2건을 다시 돌려 봐야 한다`;
+    expect(await 요약단어되받기(걸린요약, 's-1', 부르기('원장: 12건\n3번 실행: 12건 · EXIT=0\n테스트 고침 끝: X-FN-001 FIXED\n남은 일: 실패 2건을 다시 실행해야 한다'))).toBe('');
+    const 맞는답 = `${요약}\n남은 일: 실패 2건을 다시 실행해야 한다`;
+    expect(await 요약단어되받기(걸린요약, 's-1', 부르기(맞는답))).toBe(맞는답);
   });
 });
