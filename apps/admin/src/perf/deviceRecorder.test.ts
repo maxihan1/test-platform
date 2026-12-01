@@ -105,6 +105,20 @@ describe('팜기록기 · VISION 응답은 { value } 로 감싸져 온다', () =
     expect(rec.잡음끝()).toBe(T0 + 150 * 60_000);
   });
 
+  it('연장 답에서 할당 끝을 못 읽으면 VISION 이 한 번에 더하는 30분만 더한다', async () => {
+    vi.stubEnv('DEVICE_FARM_URL', 'http://farm.test');
+    const T0 = Date.UTC(2026, 11, 1);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(T0);
+    const 가짜 = vi.fn(async (url: string | URL | Request) =>
+      Response.json(String(url).endsWith('/hold/extend') ? { value: {} } : { value: { held: { until: T0 + 120 * 60_000, now: T0 } } }),
+    ) as unknown as typeof fetch;
+    const rec = 팜기록기('R3CR', 가짜);
+    await rec.켜기({ ...켜기, holdMinutes: 120 });
+    await rec.늘리기();
+    expect(rec.잡음끝()).toBe(T0 + 150 * 60_000);
+  });
+
   it('할당 거절 · 측정 거절이면 VISION 이 준 이유를 그대로 보인다', async () => {
     vi.stubEnv('DEVICE_FARM_URL', 'http://farm.test');
     const 사용중 = 'R3CR: 이미 사용 중입니다(사용 계정 qahub-runner)';
