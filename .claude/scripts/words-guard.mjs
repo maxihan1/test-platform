@@ -6,14 +6,15 @@ import { tmpdir } from 'node:os';
 import { relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { 낱말표, 정본 } from '../../apps/admin/src/wordTable.fixture.ts';
+import { Scout말 } from '../../apps/admin/src/web/messages/scout.ts';
+import { 낱말표, 정본, 화면예외 } from '../../apps/admin/src/wordTable.fixture.ts';
 
 // 일부러 남기는 줄(AI 기록 원문 · 옛 문구 비교)에 적는 표시. 주석 안에 적어도 된다 (WORDS.md 「어디」 표)
 export const 제외표시 = 'words-ok';
 
-/** 화면 문구 — 화면 테스트 · fixture 는 옛 문구가 없는지 찾는 글이 있어 뺀다 */
-export const 화면파일 = (rel) =>
-  /^apps\/admin\/src\/web\/(?:.+\.tsx|messages\/[^/]+\.ts)$/u.test(rel) && !/\.(?:test|fixture)\.tsx?$/u.test(rel);
+/** 화면 문구 — 세션 폴더가 어디든(앱 폴더 · 다른 작업 폴더) 경로로 본다. 화면 테스트 · fixture 는 옛 문구가 없는지 찾는 글이 있어 뺀다 */
+export const 화면파일 = (경로) =>
+  /(?:^|\/)apps\/admin\/src\/web\/(?:.+\.tsx|messages\/[^/]+\.ts)$/u.test(경로) && !/\.(?:test|fixture)\.tsx?$/u.test(경로);
 
 /** 시안 자리 — 배경 세션 임시 폴더 · scratchpad · 시스템 임시 폴더 · 저장소 루트의 `.○○-canvas/` */
 export function 시안파일(abs) {
@@ -22,7 +23,8 @@ export function 시안파일(abs) {
     || /^\/(?:private\/)?tmp\//u.test(abs) || abs.startsWith(`${tmpdir()}/`);
 }
 
-const 빈칸으로 = (s) => s.replace(/[^\n]/gu, ' ');
+// u 깃발을 쓰지 않는다 — 이모지 한 글자(UTF-16 둘)를 빈칸 하나로 바꾸면 길이가 줄어 <script> 자리가 어긋난다
+const 빈칸으로 = (s) => s.replace(/[^\n]/g, ' ');
 const 줄수 = (s) => s.split('\n').length - 1;
 
 /** JS · TS 의 문자열 · 템플릿 · JSX 글 조각 [줄 번호, 글]. 코드 · 주석 · import 경로는 안 나온다 */
@@ -63,22 +65,25 @@ function html조각(src, ts) {
 
 /**
  * 걸린 곳 [줄 번호, 걸린 글자, 쓰는 말, 비교 열쇠]. 한글이 든 조각만 본다 — messages 표의 영어 값은 화면 낱말이 아니다.
- * 말끝 줄(「~합니다」)은 화면에만 건다. 시안은 사용자에게 하는 설명 글이 해요체이고, Scout 문구도 해요체다 (words.test.ts 와 같다)
+ * words.test.ts 와 같은 예외를 쓴다 — API 값(화면예외)은 안 보고, 말끝 줄(「~합니다」)은 Scout 문구(Scout말 키)에 걸지 않는다.
+ * 시안은 사용자에게 하는 설명 글이 해요체라 말끝 줄을 아예 걸지 않는다
  */
 export async function 검사(src, 이름, 표 = 낱말표(readFileSync(정본, 'utf8'))) {
   const ts = (await import('typescript')).default;
   const 조각 = /\.html?$/u.test(이름) ? html조각(src, ts) : 스크립트조각(src, 이름, ts);
-  const 말끝도 = 화면파일(이름) && !/(?:^|\/)Scout[^/]*\.tsx$|\/messages\/scout\.ts$/u.test(이름);
+  const 화면 = 화면파일(이름);
   const 원문줄 = src.split('\n');
   const 걸림 = [];
   for (const [n, 조각글] of 조각) {
+    const 안글 = 조각글.trim().replace(/^['"`}]|(?:['"`]|\$\{)$/gu, '');
+    if (화면예외.has(안글)) continue;
     // 자리표시 이름(`{덮음}`)은 화면에 안 나온다 (words.test.ts 「보이는글」)
     const 글 = 조각글.replace(/\{[^}]*\}/gu, '');
     if (!/[가-힣]/u.test(글) || 원문줄[n - 1]?.includes(제외표시)) continue;
     표.forEach((z, i) => {
-      if (z.쓰는말 === '~합니다' && !말끝도) return;
+      if (z.쓰는말 === '~합니다' && !(화면 && !(안글 in Scout말))) return;
       const m = z.무늬.exec(글);
-      if (m) 걸림.push([n, m[0], z.쓰는말, `${i}\n${글.trim()}`]);
+      if (m) 걸림.push([n, m[0], z.쓰는말, `${i}\n${m[0]}`]);
     });
   }
   return 걸림;
@@ -111,24 +116,30 @@ export function 볼것(ev) {
     return [
       ...(input.file_path ? [resolve(cwd, input.file_path)] : []),
       ...원본.filter((p) => typeof p === 'string').map((p) => resolve(뿌리, p)),
-    ].filter(시안파일).map((abs) => ({ 이름: 표시이름(abs), 글: 읽기(abs), 전: '' })).filter((x) => x.글 !== null);
+    ].filter(시안파일).map((abs) => ({ 이름: 표시이름(abs), abs, 글: 읽기(abs), 전: '' })).filter((x) => x.글 !== null);
   }
   if (!['Write', 'Edit', 'MultiEdit'].includes(ev.tool_name) || !input.file_path) return [];
   const abs = resolve(cwd, input.file_path);
   const 이름 = 표시이름(abs);
-  if (!시안파일(abs) && !화면파일(이름)) return [];
+  if (!시안파일(abs) && !화면파일(abs)) return [];
   const 전 = 읽기(abs) ?? '';
   const 글 = 쓴뒤(ev.tool_name, 전, input);
-  return 글 === null ? [] : [{ 이름, 글, 전 }];
+  return 글 === null ? [] : [{ 이름, abs, 글, 전 }];
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   let ev;
   try { ev = JSON.parse(readFileSync(0, 'utf8')); } catch { process.exit(0); }
   const 알림 = [];
-  for (const { 이름, 글, 전 } of 볼것(ev)) {
-    const 있던 = new Set((await 검사(전, 이름)).map((x) => x[3]));
-    const 걸림 = (await 검사(글, 이름)).filter((x) => !있던.has(x[3]));
+  for (const { 이름, abs, 글, 전 } of 볼것(ev)) {
+    // 같은 무늬 · 같은 걸린 글자의 수가 늘었을 때만 새로 생긴 것으로 본다. 조각 글 전체로 비교하면 기존 문장을 조금만 손대도 새 걸림이 된다
+    const 있던 = new Map();
+    for (const x of await 검사(전, abs)) 있던.set(x[3], (있던.get(x[3]) ?? 0) + 1);
+    const 걸림 = (await 검사(글, abs)).filter((x) => {
+      const 남은 = 있던.get(x[3]) ?? 0;
+      있던.set(x[3], 남은 - 1);
+      return 남은 <= 0;
+    });
     if (!걸림.length) continue;
     const 목록 = 걸림.slice(0, 40).map(([n, 글자, 쓰는말]) => `  ${n}행  「${글자}」 → ${쓰는말}`);
     if (걸림.length > 40) 목록.push(`  … ${걸림.length - 40}건 더`);

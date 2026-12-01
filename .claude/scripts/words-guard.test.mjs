@@ -54,7 +54,38 @@ test('HTML 은 주석 · CSS 주석을 빼고 글자와 <script> 안 문자열�
 test('말끝 줄은 화면 파일에만 건다 — 시안 설명 글과 Scout 문구는 해요체다', () => {
   assert.equal(돌려('Write', { file_path: 'mock/a.html', content: '<p>이 시안은 2차예요</p>' }).코드, 0);
   assert.equal(돌려('Write', { file_path: 'apps/admin/src/web/A.tsx', content: 'export const A = () => <p>저장했어요</p>;' }).코드, 2);
-  assert.equal(돌려('Write', { file_path: 'apps/admin/src/web/ScoutA.tsx', content: 'export const A = () => <p>저장했어요</p>;' }).코드, 0);
+  assert.equal(돌려('Write', { file_path: 'apps/admin/src/web/Chat.tsx', content: "export const A = () => <p>{t('답이 도착했어요')}</p>;" }).코드, 0);
+});
+
+test('API 값(words.test.ts 와 같은 예외)은 화면 파일에 새로 써도 막지 않는다', () => {
+  const 글 = "export const n = (판정: string) => (판정 === '새로깨짐' ? 1 : 0);\n";
+  assert.equal(돌려('Write', { file_path: 'apps/admin/src/web/Zz.tsx', content: 글 }).코드, 0);
+});
+
+test('세션 폴더가 저장소 루트가 아니어도 화면 파일을 알아본다', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'words-guard-'));
+  try {
+    const r = spawnSync('node', ['--experimental-strip-types', '--no-warnings', 훅], {
+      input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: '/repo/apps/admin/src/web/Zz.tsx', content: '<p>기기 선택</p>' }, cwd }), encoding: 'utf8',
+    });
+    assert.equal(r.status, 2);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('이미 걸려 있던 문장을 조금 고쳐도 새로 막지 않는다', () => {
+  const 파일 = { 'apps/admin/src/web/A.tsx': "console.error('[설정] 고친 뒤 다시 읽지 못했다');\n" };
+  const r = 돌려('Edit', { file_path: 'apps/admin/src/web/A.tsx', old_string: '다시 읽지', new_string: '다시 불러오지' }, 파일);
+  assert.equal(r.코드, 0);
+});
+
+test('HTML 앞쪽에 이모지가 있어도 <script> 줄 번호와 words-ok 가 맞는다', () => {
+  const 글 = `<!-- ${'😀'.repeat(12)} -->\n<script>\nconst t = "기기"; // words-ok\nconst u = "기기";\n</script>\n`;
+  const r = 돌려('Write', { file_path: 'mock/e.html', content: 글 });
+  assert.equal(r.코드, 2);
+  assert.match(r.글, /4행 {2}「기기」/u);
+  assert.doesNotMatch(r.글, /3행/u);
 });
 
 test('화면 파일은 이번 고침으로 새로 생긴 말만 막는다', () => {
