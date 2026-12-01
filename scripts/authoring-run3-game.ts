@@ -236,7 +236,9 @@ export async function 폰실행(갈래: 폰갈래, 폴더: string | undefined, �
   const pc = 갈래 === '게임' && env[PC게임환경] === 'windows';
   const 폰 = 잡은폰(트리, 갈래);
   if (폰 === null) {
-    console.error(`${머리} 잡은 ${pc ? 'PC' : '폰'}이 없다 — \`npx ${도구} hold ${pc ? '--pc ' : ''}--minutes 30\` 으로 잡고, 열어 둔 CLI 세션은 \`npx ${도구} -s=${세션} close\` 로 닫은 뒤 다시 부른다(케이스가 같은 ${pc ? 'PC' : '폰'}에 새로 붙는다)`);
+    // 게임은 선택한 디바이스를 차례로 할당해 보는 명령으로 잡는다 (authoring-game-hold · AFX-F10-01 3-2)
+    const 잡기명령 = 갈래 === '게임' ? `npx tsx scripts/authoring-game-hold.ts${pc ? ' --pc' : ''}` : `npx ${도구} hold --minutes 30`;
+    console.error(`${머리} 잡은 ${pc ? 'PC' : '폰'}이 없다 — \`${잡기명령}\` 으로 잡고, 열어 둔 CLI 세션은 \`npx ${도구} -s=${세션} close\` 로 닫은 뒤 다시 부른다(케이스가 같은 ${pc ? 'PC' : '폰'}에 새로 붙는다)`);
     return 2;
   }
   // kit 은 VISION 게임 목록의 이름으로 켠다 — zip 을 깐 open 이 찍은 이름이다. 이 명령이 다시 깔지 않는다(1GB 까지라 부를 때마다 깔면 그만큼 늦다)

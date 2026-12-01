@@ -109,7 +109,7 @@ export async function 부를준비(명령: string, 머리: string, 인자: strin
   const { 초 } = 깃발;
   const 폰 = 잡은폰(트리);
   if (폰 === null) {
-    console.error(`${머리} 잡은 디바이스가 없다 — \`npx control-cli hold --minutes 30\`(PC 게임은 \`--pc\`)으로 잡고 게임을 켠 뒤 다시 부른다`);
+    console.error(`${머리} 잡은 디바이스가 없다 — \`npx tsx scripts/authoring-game-hold.ts\`(PC 게임은 \`--pc\`)으로 잡고 게임을 켠 뒤 다시 부른다`);
     return null;
   }
   let 넘길: unknown[];

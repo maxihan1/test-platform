@@ -291,12 +291,13 @@ async function 사본에서(
   // 환경은 **통째로** 준다. 피그마 토큰은 자식에게만, GitHub 자격증명과 에이전트 토큰은 뺀다.
   // 임시 자리는 작업마다 따로 — 공용 /tmp 면 같은 자리 uid 를 받은 다음 건이 앞 건이 심은 캐시를 돌린다.
   // 집을 바꾸는 것은 자리 uid 로 돌 때만 — 맥에서 바꾸면 Playwright 가 ~/Library/Caches 의 브라우저를 못 찾는다 (2026-09-24 코드 검토)
-  // 작성에 쓸 디바이스를 골랐으면 돌려 보기는 그 가운데서만 나누고, AI 가 한 대로 쥘 디바이스는 그 가운데 빈 첫 대다(appium-cli · control-cli 의 hold 가 PLATFORM_DEVICE_UDID 를 읽는다).
+  // 작성에 쓸 디바이스를 골랐으면 돌려 보기는 그 가운데서만 나누고, AI 가 한 대로 쥘 디바이스는 그 가운데 빈 첫 대다(appium-cli 의 hold 가 PLATFORM_DEVICE_UDID 를 읽는다).
+  // 게임은 단계마다 할당 · 반납해 한 대로 정해 두지 않는다 — 할당 명령이 고른 것 가운데 빈 것을 차례로 할당한다(authoring-game-hold · AFX-F10-01 3-2)
   // 이어받은 폴더에 잡은 기록이 있으면 그 디바이스를 그대로 쓴다. 30분 넘은 기록은 VISION 이 이미 푼 할당이라 지우고 다시 고른다(AFX-F10-01 3-1) (§3.6 "★ 멀티 디바이스" "디바이스 고르기")
   const 디바이스글 = 작성디바이스글(것.params);
   const 기록폴더 = join(자리.트리, 앱화면?.게임 === true ? '.control-cli' : '.appium-cli');
   const 쥔기록 = 잡은기록들(기록폴더)?.includes('held') === true && 살아있는기록(join(기록폴더, 'held')) !== null;
-  const 쥘디바이스 = 앱화면?.탐색 === undefined || PC !== undefined || 쥔기록 ? null : await 첫빈디바이스({ 부르기: fetch, 주소: 팜주소(앱화면.탐색), 토큰: 잡은폰토큰(앱화면, 자리.자료) }, 고른폰들(디바이스글), 앱화면.탐색.app);
+  const 쥘디바이스 = 앱화면?.탐색 === undefined || 앱화면.게임 === true || 쥔기록 ? null : await 첫빈디바이스({ 부르기: fetch, 주소: 팜주소(앱화면.탐색), 토큰: 잡은폰토큰(앱화면, 자리.자료) }, 고른폰들(디바이스글), 앱화면.탐색.app);
   const 환경 = {
     ...자식환경(process.env, 자리.gh, 것.figmaToken),
     ...어드민키환경(것.adminKey), // 게임 · API 행만 · 앞에 둔다 — 그 줄 주소(PLATFORM_BASE_URL)보다 아래 대조 · API 대상 서버가 이긴다 (도메인/게임 §3.10 「작성 — 한 바퀴」 6 · 도메인/API §3.8)

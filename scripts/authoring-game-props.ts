@@ -197,7 +197,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   }
   const 폰 = 잡은폰(트리);
   if (폰 === null) {
-    console.error('[펼치기] 잡은 디바이스가 없다 — `npx control-cli hold --minutes 30`(PC 게임은 `--pc`)으로 잡고 게임을 켠 뒤 다시 부른다');
+    console.error('[펼치기] 잡은 디바이스가 없다 — `npx tsx scripts/authoring-game-hold.ts`(PC 게임은 `--pc`)으로 잡고 게임을 켠 뒤 다시 부른다');
     return 2;
   }
   const 자료 = env[게임자료환경];

@@ -176,7 +176,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   }
   const 폰 = 잡은폰(트리);
   if (길 === undefined && 폰 === null) {
-    console.error('[맵 훑기] 잡은 디바이스가 없다 — `npx control-cli hold --minutes 30`(PC 게임은 `--pc`)으로 잡고 맵에 들어간 뒤 부른다');
+    console.error('[맵 훑기] 잡은 디바이스가 없다 — `npx tsx scripts/authoring-game-hold.ts`(PC 게임은 `--pc`)으로 잡고 맵에 들어간 뒤 부른다');
     return 2;
   }
   let r: 맵훑기 | { 틀림: string };

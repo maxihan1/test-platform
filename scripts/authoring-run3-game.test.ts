@@ -270,7 +270,7 @@ describe('폰실행 — 폰에서 돌릴 수 없으면 Playwright 를 띄우기 
     expect(await 폰실행('게임', 'g', 트리, env)).toBe(2);
     expect(오류.mock.calls.at(-1)?.[0]).toMatch(/디바이스 팜이 안 붙어/);
     expect(await 폰실행('게임', 'g', 트리, { ...env, PLATFORM_APPIUM_URL: 'http://farm.test/wd/hub', PLATFORM_APP: '/apk/g.apk', PLATFORM_BASE_URL: 'http://qa.g.test' })).toBe(2);
-    expect(오류.mock.calls.at(-1)?.[0]).toMatch(/잡은 폰이 없다 — `npx control-cli hold/);
+    expect(오류.mock.calls.at(-1)?.[0]).toMatch(/잡은 폰이 없다 — `npx tsx scripts\/authoring-game-hold.ts` 으로/);
     const { AUTHORING_GAME_DIR: _, ...앱env } = env;
     expect(await 폰실행('앱', 'g', 트리, { ...앱env, PLATFORM_APPIUM_URL: 'http://farm.test/wd/hub', PLATFORM_APP: '/apk/g.apk', PLATFORM_BASE_URL: 'http://qa.g.test' })).toBe(2);
     expect(오류.mock.calls.at(-1)?.[0]).toMatch(/잡은 폰이 없다 — `npx appium-cli hold/);
