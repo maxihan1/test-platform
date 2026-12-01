@@ -3,7 +3,7 @@
 import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { APPIUM_SESSION_FILE, PHONE_STATE_FILE, runDir, type 폰요청 } from '@platform/kit';
+import { APPIUM_SESSION_FILE, APPIUM_SESSION_FILE2, PHONE_STATE_FILE, PHONE_STATE_FILE2, runDir, type 폰요청 } from '@platform/kit';
 
 // admin 이 러너를 기다리는 유예가 30초다. 그 안에 답해야 부분 결과가 남는다
 const 닫기_제한_ms = 10_000;
@@ -61,17 +61,19 @@ async function 폰상태를되돌린다(파일: string, 주소: string, headers:
 
 // 자식이 죽었든 정상 종료했든 kit 이 못 닫았으면 번호 파일이 남아 있다. 팜의 디바이스를 붙들고 있는 연결이라 반드시 닫는다
 // 시나리오는 폴더 열쇠가 글자다(trial · scenario · trialId)
-// 토큰은 그 연결을 연 것이어야 팜이 닫아 준다. 없으면 러너 환경값이다 (러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」)
+// 토큰은 그 연결을 연 것이어야 팜이 닫아 준다. 없으면 러너 환경값이다 (러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」).
+// 멀티 디바이스 케이스는 둘째 폰 몫 파일도 있다 — 두 대를 같은 토큰으로 잡았다 (러너 §5.2 「멀티 디바이스 케이스」)
 export async function 앱연결을닫는다(runId: number | string, historyId: number | string, 토큰?: string): Promise<void> {
   // 경로를 여기서 따로 계산하면 kit 이 적은 곳과 어긋나도 아무것도 못 닫고 조용히 넘어간다. kit 의 것을 그대로 쓴다
   const 폴더 = runDir(String(runId), String(historyId));
-  const file = join(폴더, APPIUM_SESSION_FILE);
-  const 상태파일 = join(폴더, PHONE_STATE_FILE);
-  try {
-    await 닫는다(file, 상태파일, 토큰);
-  } finally {
-    // kit 이 연결을 닫았으면(번호 파일 없음) 되돌릴 길이 없다 — 남은 요청이 다음 항목에 섞이지 않게 늘 지운다
-    await rm(상태파일, { force: true }).catch((err: unknown) => console.error(`[runner] 폰 상태 파일을 지우지 못했다: ${오류글(err)}`));
+  for (const [번호파일, 상태] of [[APPIUM_SESSION_FILE, PHONE_STATE_FILE], [APPIUM_SESSION_FILE2, PHONE_STATE_FILE2]] as const) {
+    const 상태파일 = join(폴더, 상태);
+    try {
+      await 닫는다(join(폴더, 번호파일), 상태파일, 토큰);
+    } finally {
+      // kit 이 연결을 닫았으면(번호 파일 없음) 되돌릴 길이 없다 — 남은 요청이 다음 항목에 섞이지 않게 늘 지운다
+      await rm(상태파일, { force: true }).catch((err: unknown) => console.error(`[runner] 폰 상태 파일을 지우지 못했다: ${오류글(err)}`));
+    }
   }
 }
 

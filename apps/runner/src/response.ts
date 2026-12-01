@@ -92,6 +92,8 @@ export function 케이스응답(historyId: number, cases: readonly ExecuteCase[]
     durationMs: 지금 - 자식.startedAt,
     // 앱 항목의 폰 · 앱 판. 증적 머리에 싣는다 (도메인/리포팅 §8.4 · APP-F1-05)
     ...(파일.device === undefined ? {} : { device: 파일.device }),
+    // 멀티 디바이스 케이스의 둘째 폰 (공통/3-공유계약 「멀티 디바이스 타입」)
+    ...(파일.device2 === undefined ? {} : { device2: 파일.device2 }),
     ...fps칸,
   };
   const 끊김 = 자식.killedBy === null ? {} : { error: { message: 자식.killedBy } };

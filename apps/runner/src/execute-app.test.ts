@@ -8,6 +8,7 @@ import type { ExecuteRequest } from '@platform/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { execute } from './execute.js';
+import { executeRequest } from './schema.js';
 
 // playwright 대신 받은 환경값을 파일에 적는 셸을 띄운다 (execute.test.ts 와 같은 방식)
 const 스크립트 = vi.hoisted(() => ({ 지금: 'exit 0' }));
@@ -137,6 +138,40 @@ describe('execute 가 자식에게 넘기는 폰 번호 (APP-F1-10)', () => {
   });
 });
 
+describe('execute 가 자식에게 넘기는 둘째 폰 번호 (MDV-F2-01)', () => {
+  let 폴더: string;
+
+  beforeEach(() => {
+    폴더 = mkdtempSync(join(tmpdir(), 'runner-udid2-'));
+    vi.stubEnv('PLATFORM_DEVICE_UDID2', 'SHELL-PHONE');
+    스크립트.지금 = `printf %s "$PLATFORM_DEVICE_UDID2" > '${join(폴더, 'udid2.txt')}'`;
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    rmSync(폴더, { recursive: true, force: true });
+  });
+
+  const 요청 = (udid2?: string): ExecuteRequest => ({
+    runId: 5, historyId: 12, platform: 'android', filePath: 'a.spec.ts', baseUrl: '', cases: [{ tcId: 'AND-001', params: {}, expected: {} }], timeoutMs: 10_000,
+    udid: 'R3CR10TCVCD', ...(udid2 !== undefined && { udid2 }),
+  });
+  const 받은폰 = () => readFileSync(join(폴더, 'udid2.txt'), 'utf8');
+
+  it('요청의 udid2 를 넘기고, 없으면 러너를 켠 셸의 값 대신 빈 값을 넘긴다', async () => {
+    await execute(요청('R5CW20XYZ'), 'a.spec.ts');
+    expect(받은폰()).toBe('R5CW20XYZ');
+    await execute(요청(), 'a.spec.ts');
+    expect(받은폰()).toBe('');
+  });
+
+  it('udid2 는 android 항목에만 오고 udid 와 달라야 한다 — 같은 폰에 연결 둘이 겹치면 뒤가 앞을 가로챈다', () => {
+    expect(executeRequest.safeParse(요청('R5CW20XYZ')).success).toBe(true);
+    expect(executeRequest.safeParse(요청('R3CR10TCVCD')).success).toBe(false);
+    expect(executeRequest.safeParse({ ...요청('R5CW20XYZ'), platform: 'desktop' }).success).toBe(false);
+  });
+});
+
 describe('execute 가 결과 줄의 기기 정보를 응답에 넘긴다 (APP-F1-05)', () => {
   it('device 를 그대로 싣는다', async () => {
     const 기기 = { model: 'SM-G996N', osVersion: '14', appVersion: '1.4.2' };
@@ -147,6 +182,19 @@ describe('execute 가 결과 줄의 기기 정보를 응답에 넘긴다 (APP-F1
       'a.spec.ts',
     );
     expect(응답.device).toEqual(기기);
+    expect('device2' in 응답).toBe(false);
+  });
+
+  it('멀티 디바이스 케이스의 둘째 폰 기기 정보는 device2 로 싣는다', async () => {
+    const 첫째 = { model: 'SM-G996N', osVersion: '14', appVersion: '1.4.2' };
+    const 둘째 = { model: 'SM-S911N', osVersion: '15', appVersion: '1.4.2' };
+    const 줄 = `@@RESULT@@${JSON.stringify({ status: 'PASS', durationMs: 5, steps: [], device: 첫째, device2: 둘째 })}`;
+    스크립트.지금 = `printf '%s\\n' '${줄}'`;
+    const 응답 = await execute(
+      { runId: 5, historyId: 10, platform: 'android', filePath: 'a.spec.ts', baseUrl: '', cases: [{ tcId: 'AND-001', params: {}, expected: {} }], timeoutMs: 10_000 },
+      'a.spec.ts',
+    );
+    expect(응답).toMatchObject({ device: 첫째, device2: 둘째 });
   });
 });
 

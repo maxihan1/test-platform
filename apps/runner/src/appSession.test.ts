@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { APPIUM_SESSION_FILE, PHONE_STATE_FILE, runDir } from '@platform/kit';
+import { APPIUM_SESSION_FILE, APPIUM_SESSION_FILE2, PHONE_STATE_FILE, PHONE_STATE_FILE2, runDir } from '@platform/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { 앱연결을닫는다 } from './appSession.js';
@@ -185,6 +185,24 @@ describe('앱연결을닫는다', () => {
     await expect(앱연결을닫는다(3, 9)).resolves.toBeUndefined();
 
     expect(existsSync(file)).toBe(false);
+  });
+});
+
+describe('앱연결을닫는다 — 멀티 디바이스 케이스의 둘째 폰', () => {
+  it('둘째 폰 번호 파일도 있으면 그 폰이 바꾼 상태를 그 연결로 되돌린 뒤 둘 다 닫고 파일을 지운다', async () => {
+    const 첫째 = 번호를_적는다(3, 9, 'abc-123');
+    const 폴더 = runDir('3', '9');
+    writeFileSync(join(폴더, APPIUM_SESSION_FILE2), 'def-456\n');
+    writeFileSync(join(폴더, PHONE_STATE_FILE2), JSON.stringify([{ 경로: 'orientation', 본문: { orientation: 'PORTRAIT' } }]));
+
+    await 앱연결을닫는다(3, 9);
+
+    expect((fetchMock.mock.calls as [string, RequestInit][]).map(([u, i]) => `${String(i.method)} ${u}`)).toEqual([
+      'DELETE http://farm:4723/session/abc-123',
+      'POST http://farm:4723/session/def-456/orientation',
+      'DELETE http://farm:4723/session/def-456',
+    ]);
+    expect([첫째, join(폴더, APPIUM_SESSION_FILE2), join(폴더, PHONE_STATE_FILE2)].map(existsSync)).toEqual([false, false, false]);
   });
 });
 
