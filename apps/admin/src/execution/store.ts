@@ -12,7 +12,7 @@ import { API인증읽기, type 어드민키, 어드민키읽기 } from '../setti
 import { 실행빌드, 앞빌드, 앱칸 } from './buildFile.js';
 import { 엔진칸 } from './engineField.js';
 import { 선언밖디바이스, 윈도우를펼친다, 플랫폼밖인가 } from './location.js';
-import { 디바이스정하기, 묶음계정으로채운다, 나눔을붙인다, 실행나누기, type 나눔표 } from './multiDevice.js';
+import { 디바이스정하기, 묶음계정으로채운다, 나눔을붙인다, 실행나누기, 폰항목표시, type 나눔표 } from './multiDevice.js';
 import { 대상서버계정 } from './savedInput.js';
 import { 케이스를읽는다, 프로시저로펼친다, 프로시저에서빠졌나, 실행단위를넣는다 } from './runExec.js';
 import { 프로시저못도는러너인가 } from './runnerAddr.js';
@@ -129,6 +129,8 @@ export interface PendingItem {
   나눔?: 나눔표;
   // android 항목만 · 실행 창에서 디바이스를 선택했을 때만 — 디스패처가 이 디바이스들만 할당한다 (도메인/실행 §3.2 "멀티 디바이스 실행")
   고른?: string[];
+  // android 항목만 · 계정 칸이 있을 때만 — 로그인하는 아이디. 같은 애플리케이션의 같은 아이디를 쓰는 실행끼리 하나씩 돈다 (도메인/실행 §3.2 「실행 전 준비」)
+  로그인?: string[];
 }
 
 // tcId 접두사가 곧 서비스다. 요청이 서비스를 따로 싣게 두면 번호와 서비스가 어긋날 수 있다 (SPEC §7)
@@ -380,7 +382,7 @@ export async function createRun(
     const 나눈항목 = await 나눔을붙인다(client, items, cases, 나눔, repeat);
 
     await client.query('COMMIT');
-    return { runId, attachedTo, items: 고른디바이스.length === 0 ? 나눈항목 : 나눈항목.map((i) => (i.platform === 'android' ? { ...i, 고른: 고른디바이스 } : i)), procSkipped };
+    return { runId, attachedTo, items: 폰항목표시(나눈항목, cases, 고른디바이스), procSkipped };
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;

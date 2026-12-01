@@ -2,7 +2,9 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { 계정목록들, 나누기, 디바이스정하기, 멀티계정까닭, 줄정보들, type 줄정보 } from './multiDevice.js';
+import { 계정목록들, 나누기, 디바이스정하기, 멀티계정까닭, 줄정보들, 폰항목표시, type 줄정보 } from './multiDevice.js';
+import type { CaseRow } from './runExec.js';
+import type { PendingItem } from './store.js';
 
 const 칸 = (account?: string) => ({ type: 'string', secret: true, ...(account !== undefined && { account }) });
 const 회원스키마 = { type: 'object', properties: { loginId: 칸(), password: 칸() } };
@@ -134,5 +136,24 @@ describe('멀티계정까닭', () => {
 
   it('두 역할의 아이디가 같으면 그 까닭이다', () => {
     expect(멀티계정까닭(스키마, { loginId: 'kim', password: 'a', id2: 'kim', pw2: 'b' })).toBe('멀티 디바이스 케이스의 두 계정 아이디가 같습니다');
+  });
+});
+
+describe('폰항목표시', () => {
+  const 스키마 = { type: 'object', properties: { loginId: 칸(), password: 칸(), id2: 칸('일반 회원 2'), pw2: 칸('일반 회원 2'), note: { type: 'string' } } };
+  const 항목 = (tcId: string, platform: PendingItem['platform'], params: Record<string, unknown>) =>
+    ({ historyId: 1, execId: 1, tcId, platform, filePath: 'x.spec.ts', baseUrl: 'https://qa.example.com', params, expected: {}, timeoutMs: 1000 }) as PendingItem;
+  const 케이스들 = new Map<string, Pick<CaseRow, 'param_schema'>>([['XME-001', { param_schema: 스키마 }]]);
+
+  it('android 항목에 선택한 디바이스와 로그인하는 아이디(계정 칸 가운데 아이디 칸의 값)를 붙이고 다른 항목은 그대로 둔다', () => {
+    const 웹 = 항목('XME-001', 'desktop', { loginId: 'kim' });
+    expect(폰항목표시([항목('XME-001', 'android', { loginId: 'kim', password: 'a', id2: 'lee', pw2: 'b', note: 'x' }), 웹], 케이스들, ['R1'])).toEqual([
+      { ...항목('XME-001', 'android', { loginId: 'kim', password: 'a', id2: 'lee', pw2: 'b', note: 'x' }), 고른: ['R1'], 로그인: ['kim', 'lee'] },
+      웹,
+    ]);
+  });
+
+  it('선택한 디바이스가 없고 빈 아이디면 붙이지 않는다', () => {
+    expect(폰항목표시([항목('XME-001', 'android', { loginId: '' })], 케이스들, [])).toEqual([항목('XME-001', 'android', { loginId: '' })]);
   });
 });

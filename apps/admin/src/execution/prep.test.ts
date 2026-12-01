@@ -3,9 +3,12 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { 준비열쇠, 준비를부른다, 차례를잡는다 } from './prep.js';
+import { 준비열쇠, 준비를부른다, 준비하고돌린다, 차례를잡는다 } from './prep.js';
+
+// 준비 주소를 읽는 DB — 실행 줄이 없어 준비 주소도 없다
+vi.mock('../db/index.js', () => ({ pool: { query: vi.fn(async () => ({ rows: [] })) } }));
 
 let 서버: Server;
 let 주소 = '';
@@ -137,5 +140,28 @@ describe('차례를잡는다', () => {
     const 둘 = 차례를잡는다(['x', 'y'], 안끊김());
     (await 하나).놓기();
     (await 둘).놓기();
+  });
+});
+
+describe('준비하고돌린다', () => {
+  // 실행은 하나씩 시작한다 — 가짜 DB 모듈을 동시에 처음 부르면 vitest 가 첫 부름에만 가짜를 건다
+  it('준비 주소가 없어도 같은 계정 열쇠를 든 실행끼리는 하나씩 돌고 다른 계정은 기다리지 않는다', async () => {
+    const 차례: string[] = [];
+    let 첫을끝낸다 = (): void => undefined;
+    const 첫 = 준비하고돌린다(1, () => false, async () => {
+      차례.push('첫 시작');
+      await new Promise<void>((끝) => (첫을끝낸다 = 끝));
+      차례.push('첫 끝');
+    }, ['계정 XPT qa_user']);
+    await vi.waitFor(() => expect(차례).toEqual(['첫 시작']));
+    expect(await 준비하고돌린다(3, () => false, async () => void 차례.push('남 시작'), ['계정 XPT other'])).toEqual({ 결과: '돎' });
+    const 둘 = 준비하고돌린다(2, () => false, async () => void 차례.push('둘 시작'), ['계정 XPT qa_user']);
+    await new Promise((끝) => setTimeout(끝, 20));
+    expect(차례).toEqual(['첫 시작', '남 시작']);
+
+    첫을끝낸다();
+    await 첫;
+    await 둘;
+    expect(차례).toEqual(['첫 시작', '남 시작', '첫 끝', '둘 시작']);
   });
 });

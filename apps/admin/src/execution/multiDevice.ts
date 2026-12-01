@@ -260,3 +260,18 @@ export async function 나눔을붙인다(client: 질의, items: PendingItem[], c
     return { ...i, 나눔: 표 };
   });
 }
+
+/**
+ * android 항목에 디스패처가 읽을 표시를 붙인다 — 실행 창에서 선택한 디바이스와 이 항목이 로그인하는 아이디(계정 칸 가운데 아이디 칸에 채운 값).
+ * 아이디는 같은 애플리케이션의 같은 계정으로 로그인하는 실행끼리 하나씩 돌게 하는 차례 열쇠다 — 한 계정이 두 디바이스에 접속하면 게임이 막는다 (실행 §3.2 "실행 전 준비")
+ */
+export function 폰항목표시(items: readonly PendingItem[], cases: ReadonlyMap<string, Pick<CaseRow, 'param_schema'>>, 고른: readonly string[]): PendingItem[] {
+  return items.map((i) => {
+    if (i.platform !== 'android') return i;
+    const 로그인 = 계정자리들(cases.get(i.tcId)!.param_schema).flatMap((자리) => {
+      const 값 = i.params[자리.이름];
+      return 자리.칸 === 'loginId' && typeof 값 === 'string' && 값 !== '' ? [값] : [];
+    });
+    return { ...i, ...(고른.length > 0 && { 고른: [...고른] }), ...(로그인.length > 0 && { 로그인 }) };
+  });
+}

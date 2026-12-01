@@ -1,4 +1,4 @@
-// 실행 전 테스트 데이터 준비 — 준비 주소를 한 번 부르고, 준비 주소가 같은 실행끼리 하나씩 돌린다 (도메인/실행 §3.2 「실행 전 준비」)
+// 실행 전 테스트 데이터 준비 — 준비 주소를 한 번 부르고, 준비 주소가 같은 실행끼리 · 같은 계정으로 로그인하는 앱 · 게임 실행끼리 하나씩 돌린다 (도메인/실행 §3.2 「실행 전 준비」)
 
 import type { Pool } from 'pg';
 
@@ -154,10 +154,11 @@ export type 준비결과 = { 결과: '돎' } | { 결과: '멈춤' } | { 결과: 
 
 /**
  * 준비 주소마다 차례를 잡고 한 번씩 부른 뒤, 다 성공하면 그 잠금 안에서 돌리기를 부른다 — 잠금은 모든 항목이 끝날 때까지 쥔다.
- * 준비 주소가 없으면 잠금 없이 바로 돌린다. 하나라도 실패하면 돌리지 않고 까닭을 돌려준다 — 닫는 것은 부르는 쪽이다.
+ * 계정열쇠(같은 애플리케이션의 같은 계정으로 로그인하는 앱 · 게임 실행 — dispatcher.ts)도 같은 잠금에 같이 잡는다. 열쇠를 한 번에 글자 차례로 잡아야 서로 기다리며 멈추지 않는다.
+ * 준비 주소도 계정열쇠도 없으면 잠금 없이 바로 돌린다. 하나라도 실패하면 돌리지 않고 까닭을 돌려준다 — 닫는 것은 부르는 쪽이다.
  * 멈췄나는 등록 전에 온 멈추기를 잡는다(dispatch 가 막 시작했을 때 누른 멈춤)
  */
-export async function 준비하고돌린다(runId: number, 멈췄나: () => boolean, 돌리기: () => Promise<void>): Promise<준비결과> {
+export async function 준비하고돌린다(runId: number, 멈췄나: () => boolean, 돌리기: () => Promise<void>, 계정열쇠: readonly string[] = []): Promise<준비결과> {
   let 읽은것: Awaited<ReturnType<typeof 부를준비들>>;
   try {
     읽은것 = await 부를준비들(runId);
@@ -168,17 +169,14 @@ export async function 준비하고돌린다(runId: number, 멈췄나: () => bool
     return { 결과: '실패', note: `준비 주소를 읽지 못했습니다 · ${글.slice(0, 200)}` };
   }
   const { 준비들, env, origin } = 읽은것;
-  if (준비들.length === 0) {
+  if (준비들.length === 0 && 계정열쇠.length === 0) {
     await 돌리기();
     return { 결과: '돎' };
   }
   const 끊개 = new AbortController();
   도는준비.set(runId, 끊개);
   if (멈췄나()) 끊개.abort();
-  const { 잡음, 놓기 } = await 차례를잡는다(
-    준비들.map((p) => p.열쇠),
-    끊개.signal,
-  );
+  const { 잡음, 놓기 } = await 차례를잡는다([...준비들.map((p) => p.열쇠), ...계정열쇠], 끊개.signal);
   try {
     if (!잡음) return { 결과: '멈춤' };
     for (const p of 준비들) {
