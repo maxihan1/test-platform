@@ -58,13 +58,13 @@ describe('사용 시작 본문', () => {
     await 팜폰으로(팜, async () => '돌림', (까닭) => 까닭, 부르기, async () => {}, 30, undefined, undefined, 표시);
     await 폰Chrome으로(팜, async () => '돌림', (까닭) => 까닭, undefined, 30, 부르기, 표시);
 
-    const 잡기 = { 경로: '/api/devices/R3CR10TCVCD/hold', minutes: 30, requestedBy: '김QA', purpose: 'run' };
+    const 잡기 = { 경로: '/api/devices/R3CR10TCVCD/hold', minutes: 30, exclusive: true, requestedBy: '김QA', purpose: 'run' };
     expect(본문.filter((b) => (b as { 경로: string }).경로.endsWith('/hold'))).toEqual([잡기, 잡기, 잡기]);
   });
 
-  it('표시를 안 넘기면 본문은 지금과 같다', async () => {
+  it('표시를 안 넘기면 본문은 사용 시간과 exclusive 뿐이다', async () => {
     const { 본문, 부르기 } = 가짜팜();
     await 잡는다(팜, 'R3CR10TCVCD', 부르기, 30, undefined);
-    expect(본문).toEqual([{ 경로: '/api/devices/R3CR10TCVCD/hold', minutes: 30 }]);
+    expect(본문).toEqual([{ 경로: '/api/devices/R3CR10TCVCD/hold', minutes: 30, exclusive: true }]);
   });
 });

@@ -29,7 +29,14 @@ const 안풀리는거절 = /지금 연결돼 있지 않습니다|제외된 디�
  * 토큰 거절 · 끊긴 디바이스 · 제외된 디바이스는 기다려도 안 풀린다 — 조건잡기의 다시와 같은 기준이다. 답을 못 받으면 던진다 (도메인/실행 §3.2 "멀티 디바이스 실행" "디바이스 선택")
  */
 async function 번호잡기(팜: string, serial: string, 분: number, 토큰: string | undefined, 부르기: typeof fetch = fetch, 표시?: 요청표시): Promise<잡은디바이스 | { 거절: string; 다시: boolean }> {
-  const 답 = await 잡는다(팜, serial, 부르기, 분, 토큰, 표시);
+  let 답: Awaited<ReturnType<typeof 잡는다>>;
+  try {
+    답 = await 잡는다(팜, serial, 부르기, 분, 토큰, 표시);
+  } catch (err) {
+    // 답이 늦었을 뿐 VISION 은 할당했을 수 있다. exclusive 라 남겨 두면 이 실행이 그 번호를 다시 요청할 때 자기 할당에 거절된다 — 팜폰으로처럼 반납을 한 번 보낸다 (AFX-F8-01)
+    await 폰을돌려준다(팜, serial, 부르기, 토큰);
+    throw err;
+  }
   if ('거절' in 답) return { 거절: 답.거절, 다시: 답.상태 === 409 && !안풀리는거절.test(답.거절) };
   return { serial, 화면: 답.화면, 이름: await 모델이름(팜, serial, 부르기, 토큰) };
 }

@@ -236,7 +236,7 @@ describe.skipIf(연결 === undefined)('게임 첫 화면 · 게임 화면 기록
     expect(러너몸들).toEqual([{ app: 'https://builds/qa.apk', udid: 'XGS1', farmToken: 'pat_xgs' }]);
     expect(팜머리들).toEqual(['Bearer pat_xgs', 'Bearer pat_xgs', 'Bearer pat_xgs']);
     // 작성을 요청한 사람과 테스트 작성을 VISION 에 보인다 (러너 §5.2 "요청한 사람 · 용도")
-    expect(잡기몸들).toEqual([{ minutes: 30, requestedBy: '검사', purpose: 'authoring' }]);
+    expect(잡기몸들).toEqual([{ minutes: 30, exclusive: true, requestedBy: '검사', purpose: 'authoring' }]);
     expect(서버팜토큰).toHaveBeenCalledOnce();
   });
 

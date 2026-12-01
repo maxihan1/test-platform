@@ -80,12 +80,13 @@ function 웹주소(값: unknown): string | undefined {
   }
 }
 
-// 거절이면 그 문장, 잡았으면 그 폰 화면 보기 링크(held.screen — 옛 팜은 없다). 닿지 못하면 던진다
+// 거절이면 그 문장, 잡았으면 그 폰 화면 보기 링크(held.screen — 옛 팜은 없다). 닿지 못하면 던진다.
+// exclusive 는 늘 싣는다. 정기 실행 · 호환성 · 디바이스 성능 · 작성이 한 계정(qahub-runner)이라, 안 실으면 VISION 이 서로 쓰는 디바이스를 내줘 반납 때 상대를 끊는다 (AFX-F8-01 · Devicefarm ADR-066)
 export async function 잡는다(팜: string, serial: string, 부르기: typeof fetch, 분: number, 토큰: string | undefined, 표시?: 요청표시): Promise<{ 거절: string; 상태: number } | { 화면: string | undefined }> {
   const 잡기 = await 부르기(`${팜}/api/devices/${encodeURIComponent(serial)}/hold`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...팜머리(process.env, 토큰) },
-    body: JSON.stringify({ minutes: 분, ...표시 }),
+    body: JSON.stringify({ minutes: 분, exclusive: true, ...표시 }),
     signal: AbortSignal.timeout(팜_제한_ms),
   });
   // 팜은 기기 목록처럼 잡기 답도 { value } 로 감싼다(WebDriver 꼴). 감싸지 않은 꼴로 읽어 링크를 늘 놓쳤다 (2026-11-06 운영 시험 F9-19 T1 · T2)
@@ -225,7 +226,7 @@ export async function 팜폰으로<T>(
     await 폰을돌려준다(팜, serial, 부르기, 처음);
     return 못잡음(닿지못함(err));
   }
-  // 번호로 잡기는 같은 주인이 이미 잡은 폰도 내준다 — 목록을 본 뒤 이 서버의 정식 실행이 조건 잡기로 그 폰을 가져갔을 수 있다.
+  // exclusive 를 모르는 옛 VISION 은 번호로 잡기에 같은 주인이 이미 잡은 폰도 내준다 — 목록을 본 뒤 이 서버의 정식 실행이 조건 잡기로 그 폰을 가져갔을 수 있다.
   // 이 서버의 디바이스마다 잠금을 먼저 쥔 쪽만 쓴다. 놓지 않는다 — 잡기가 그 실행과 한 벌이라 놓으면 그 실행의 잡기가 풀린다 (실행 §3.2 "디바이스 줄이 디바이스마다로 바뀐다")
   if (!디바이스를바로잡는다(serial)) return 못잡음(이서버가쓰는중);
   try {
