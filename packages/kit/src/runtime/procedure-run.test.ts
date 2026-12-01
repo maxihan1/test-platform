@@ -1,6 +1,10 @@
 // 프로시저 실행 — 케이스별 한도 · 한도에 끊긴 본문의 마감 · 프로시저 단위 앱 켜기 · 케이스 구간 인자 · 케이스별 게임 기록을 검사한다. Playwright · Appium · 게임 연결은 가짜로 바꿔 끼운다
 // 케이스 판정 표는 procedure.test.ts 에 있다
 
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
@@ -176,6 +180,40 @@ describe('프로시저 본문과 케이스 구간', () => {
     expect(app.openApp).toHaveBeenCalledTimes(1);
     expect(app.openApp.mock.calls[0]?.[1]).toEqual({ keepData: true, intent: { activity: '.Main', extras: { id: 'qa1' } } });
     expect(app.closeApp).toHaveBeenCalledTimes(1);
+  });
+
+  it('멀티 디바이스 프로시저는 둘째 폰(udid2)도 열어 본문에 driver2 로 주고 기기 정보를 따로 남기고 둘 다 닫는다', async () => {
+    vi.stubEnv('PLATFORM_DEVICE_UDID', 'R58M');
+    vi.stubEnv('PLATFORM_DEVICE_UDID2', 'R3CW');
+    const 첫째폰 = { id: 'fake-driver' };
+    const 둘째폰 = { id: 'fake-driver-2', saveScreenshot: vi.fn(async () => {}) };
+    app.openApp.mockImplementation(async (env: Record<string, string | undefined>) => (env.PLATFORM_DEVICE_UDID === 'R3CW' ? 둘째폰 : 첫째폰));
+    app.readDevice.mockImplementation(async (d: unknown) => ({ model: d === 둘째폰 ? 'SM-S911N' : 'SM-G996N', osVersion: '14', appVersion: null }));
+    const 산출물 = mkdtempSync(join(tmpdir(), 'kit-two-'));
+    vi.stubEnv('PLATFORM_ARTIFACTS_DIR', 산출물);
+    const a = 케이스();
+    let 받은: unknown;
+    흐름(
+      [a],
+      async ({ driver2 }) => {
+        받은 = driver2;
+        await test.case(a, 확인('상대가 보인다', 1, 2));
+      },
+      { devices: 2 },
+    );
+
+    try {
+      const { testInfo } = await 돌린다(pw);
+      expect(받은).toBe(둘째폰);
+      expect(app.openApp.mock.calls.map((c) => [(c[0] as Record<string, string>).PLATFORM_DEVICE_UDID, c[2]])).toEqual([['R58M', 1], ['R3CW', 2]]);
+      const 기기 = testInfo.attach.mock.calls.filter((c) => String(c[0]).startsWith('platform-device')).map((c) => [c[0], JSON.parse((c[1] as { body: string }).body).model]);
+      expect(기기).toEqual([['platform-device', 'SM-G996N'], ['platform-device2', 'SM-S911N']]);
+      expect(app.captureApp).toHaveBeenCalledWith(첫째폰, 1, undefined);
+      expect(둘째폰.saveScreenshot).toHaveBeenCalledWith(join(산출물, 'runs', '0', '0', '1-2.png'));
+      expect(app.closeApp.mock.calls.map((c) => c[0])).toEqual([첫째폰, 둘째폰]);
+    } finally {
+      rmSync(산출물, { recursive: true, force: true });
+    }
   });
 
   it('케이스 구간은 그 케이스 선언의 스키마로 검증한 입력값 · 기대값을 받고 프로시저 본문은 첫 케이스의 입력값만 받는다', async () => {

@@ -2,17 +2,18 @@
 
 import { test as base } from '@playwright/test';
 
+import type { DeviceInfo } from '../types.js';
 import { closeApp, type AppDriver, type AppOpenOptions } from './app.js';
 import { 게임증적을남긴다, type KitGame } from './game.js';
 import { 폰장면걸기, type 장면 } from './live.js';
-import { 폰을연다 } from './phone.js';
+import { 두대를연다, 폰을연다 } from './phone.js';
 import { PC를끈다, PC를연다 } from './pc.js';
-import { DEVICE_ATTACHMENT } from './protocol.js';
+import { DEVICE2_ATTACHMENT, DEVICE_ATTACHMENT } from './protocol.js';
 
-// 윈도우 PC 항목에는 Appium 연결이 없다 — VISION 의 /wd/hub 는 PC 에 400 이다
-export type AppSide = { driver: AppDriver; game?: KitGame } | { game: KitGame };
-// pc — 그 항목의 프로젝트가 windows* 다. 본문이 프로젝트 이름을 보고 고른다(test.ts)
-type 여는값 = AppOpenOptions & { pc?: true };
+// 윈도우 PC 항목에는 Appium 연결이 없다 — VISION 의 /wd/hub 는 PC 에 400 이다. driver2 · game2 는 멀티 디바이스 케이스의 둘째 폰이다
+export type AppSide = { driver: AppDriver; game?: KitGame; driver2?: AppDriver; game2?: KitGame } | { game: KitGame };
+// pc — 그 항목의 프로젝트가 windows* 다. 본문이 프로젝트 이름을 보고 고른다(test.ts). 두대 — 멀티 디바이스 케이스(devices: 2)라 둘째 폰도 연다
+type 여는값 = AppOpenOptions & { pc?: true; 두대?: true };
 
 // 케이스마다 만든다 — 이전 버전처럼 defineTest 가 부를 때 extend 한다
 export const 앱테스트 = () =>
@@ -22,19 +23,28 @@ export const 앱테스트 = () =>
       let opening: Promise<AppSide> | undefined;
       // 폰 장면 — 연 직후 걸고 닫기 전에 끈다. 러너가 장면 파일을 준 실행(테스트 모드 · 정식 실행)에만 걸린다
       let 폰장면: 장면 | undefined;
-      // 기기 정보는 연 직후 한 번 남긴다 — 리포터가 결과 줄 device 로 싣는다 (도메인/리포팅 §8.4 · APP-F1-05)
-      const 열고남긴다 = async ({ pc, ...options }: 여는값 = {}): Promise<AppSide> => {
-        const { device, ...side } = pc ? await PC를연다(process.env) : await 폰을연다(process.env, options);
+      // 기기 정보는 연 직후 한 번 남긴다 — 리포터가 결과 줄 device(둘째 폰은 device2)로 싣는다 (도메인/리포팅 §8.4 · APP-F1-05)
+      const 기기를남긴다 = async (이름: string, device: DeviceInfo | undefined): Promise<void> => {
+        if (device === undefined) return;
         // 여기서 던지면 열린 연결을 아무도 못 닫는다(opening 이 실패로 끝난다). 남기지 못한 것만 알린다
-        if (device !== undefined) {
-          try {
-            await testInfo.attach(DEVICE_ATTACHMENT, { body: JSON.stringify(device), contentType: 'application/json' });
-          } catch (err) {
-            console.error(`[kit] 기기 정보를 남기지 못했다: ${err instanceof Error ? err.message : String(err)}`);
-          }
+        try {
+          await testInfo.attach(이름, { body: JSON.stringify(device), contentType: 'application/json' });
+        } catch (err) {
+          console.error(`[kit] 기기 정보를 남기지 못했다: ${err instanceof Error ? err.message : String(err)}`);
         }
+      };
+      const 열고남긴다 = async ({ pc, 두대, ...options }: 여는값 = {}): Promise<AppSide> => {
+        let 첫: Awaited<ReturnType<typeof PC를연다 | typeof 폰을연다>>;
+        let 둘: Awaited<ReturnType<typeof 폰을연다>> | undefined;
+        if (pc) 첫 = await PC를연다(process.env);
+        else if (두대) [첫, 둘] = await 두대를연다(process.env, options);
+        else 첫 = await 폰을연다(process.env, options);
+        const { device, ...side } = 첫;
+        await 기기를남긴다(DEVICE_ATTACHMENT, device);
+        await 기기를남긴다(DEVICE2_ATTACHMENT, 둘?.device);
+        // 실시간 장면은 첫째 폰만 본다 (도메인/러너 §5.2 「멀티 디바이스 케이스」)
         if ('driver' in side) 폰장면 = await 폰장면걸기(side.driver);
-        return side;
+        return 둘 === undefined ? side : { ...side, driver2: 둘.driver, ...(둘.game && { game2: 둘.game }) };
       };
       // test.cleanup 의 끝 정리 — 실패 증적 뒤 · 연결을 닫기 전에 돈다 (공통/3-공유계약 「게임 시나리오 도구」)
       let 끝: (() => Promise<void>) | undefined;
@@ -72,6 +82,8 @@ export const 앱테스트 = () =>
         // 케이스가 눌러 둔 손가락(touchDown) · 키(keyDown)를 떼지 않고 끝났으면 거둔다 — 실패 순간의 오브젝트 목록(누른 동안 뜬 말풍선)이 남게 증적 뒤에
         await side.game.입력을거둔다();
       }
+      // 둘째 폰 게임도 눌러 둔 입력을 거둔다 — 게임 증적은 첫째 폰 것만 남긴다
+      if ('driver' in side) await side.game2?.입력을거둔다();
       // 정리 절차는 실패해도 NA 로 남고 던지지 않는다 — 남기기(attach)가 터진 것만 알린다
       await 끝?.().catch((err: unknown) => console.error(`[kit] 끝 정리를 남기지 못했다: ${err instanceof Error ? err.message : String(err)}`));
       // 본문 안 finally 는 제한 시간에 걸리면 안 돈다. 정리 단계는 그 뒤에도 돈다
@@ -79,11 +91,14 @@ export const 앱테스트 = () =>
         await PC를끈다(process.env);
         return;
       }
-      try {
-        await closeApp(side.driver);
-      } catch (err) {
-        // 닫기 실패로 이미 난 판정을 덮으면 안 된다. 대신 폰에 세션이 남았을 수 있다는 것은 알린다
-        console.error(`[kit] Appium 연결을 닫지 못했다: ${err instanceof Error ? err.message : String(err)}`);
+      for (const driver of [side.driver, side.driver2]) {
+        if (driver === undefined) continue;
+        try {
+          await closeApp(driver);
+        } catch (err) {
+          // 닫기 실패로 이미 난 판정을 덮으면 안 된다. 대신 폰에 세션이 남았을 수 있다는 것은 알린다
+          console.error(`[kit] Appium 연결을 닫지 못했다: ${err instanceof Error ? err.message : String(err)}`);
+        }
       }
     },
   });

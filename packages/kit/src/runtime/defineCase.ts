@@ -38,6 +38,8 @@ export interface DefineCaseInput<P extends CaseSchema, E extends CaseSchema> {
   keepAppData?: boolean;
   // 앱 케이스만 · 켤 때 실을 값을 그 케이스의 입력값으로 만든다 — 디버그 앱의 테스트 입구로 로그인된 채 켠다. E2E 단계는 보지 않는다 (도메인/러너 §5.2 「값을 실어 켜기」)
   launchIntent?: (params: Shape<P>) => Promise<AppLaunchIntent>;
+  // 디바이스 두 대가 같이 있어야 하는 케이스 — 본문이 driver2 · game2 를 더 받는다 (공통/3-공유계약 「멀티 디바이스 타입」)
+  devices?: 2;
 }
 
 // 선언에 쓴 zod 스키마 원본. 실행 시점에 주입값을 검증하려면 JSON Schema가 아니라 원본이 필요하다.
@@ -88,6 +90,16 @@ export function schemasOf(spec: CaseSpec): { params: CaseSchema; expected: CaseS
   return schemas.get(spec) ?? { params: null, expected: null };
 }
 
+/**
+ * 멀티 디바이스 선언을 본다 — 2 밖의 값은 없다. 두 대를 잡는 것은 팜 폰뿐이라 platforms 가 android 하나일 때만 된다.
+ * 한 대짜리 플랫폼에 두 대 선언이 섞이면 실행이 대수를 잘못 잡는다 (공통/2 K23)
+ */
+export function 대수를본다(id: string, devices: unknown, platforms: readonly Platform[] | undefined): void {
+  if (devices === undefined) return;
+  if (devices !== 2) throw new Error(`${id}: devices 는 2 만 된다 — ${String(devices)}를 적었다`);
+  if (platforms?.length !== 1 || platforms[0] !== 'android') throw new Error(`${id}: devices: 2 는 platforms 가 ['android'] 일 때만 단다`);
+}
+
 function toJsonSchema(schema: CaseSchema): JsonSchema {
   // 없다고 적은 자리는 빈 객체 스키마가 된다. 화면은 입력칸을 만들지 않고 문서는 '입력 없음'으로 쓴다 (SPEC §4)
   if (schema === null) return { type: 'object', properties: {} };
@@ -126,6 +138,8 @@ export function defineCase<P extends CaseSchema, E extends CaseSchema>(
     throw new Error(`${input.tcId}: launchIntent 는 android 케이스에만 단다`);
   }
 
+  대수를본다(input.tcId, input.devices, input.platforms);
+
   if (input.apiDoc !== undefined) {
     if (!Number.isInteger(input.apiDoc) || input.apiDoc < 1) throw new Error(`${input.tcId}: apiDoc 은 1 이상의 정수여야 한다`);
     // 같은 API 를 디바이스마다 두 번 부르는 항목이 생기지 않게 (도메인/API §3.8 「꼬리표와 다르다」)
@@ -153,6 +167,7 @@ export function defineCase<P extends CaseSchema, E extends CaseSchema>(
   const elements = [...new Set(input.elements ?? [])].filter((e) => e !== '').sort();
   if (elements.length > 0) spec.elements = elements;
   if (input.smoke === true) spec.smoke = true;
+  if (input.devices === 2) spec.devices = 2;
 
   schemas.set(spec, { params: input.params, expected: input.expected });
   켜기설정을적는다(spec, input);

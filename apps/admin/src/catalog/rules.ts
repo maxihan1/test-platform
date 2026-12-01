@@ -10,6 +10,7 @@ import { PC_PLATFORMS } from '@platform/kit/types';
 import { k17, K17_WHY } from './cssLocator.js';
 import { K18_WHY } from './loginHelper.js';
 import { k15, K15_WHY } from './fixedWait.js';
+import { 두대계정위반, K23_WHY } from './multiDevice.js';
 import { k7, K7_WHY, k16, K16_WHY } from './pageObject.js';
 import { 프로시저읽기 } from './procedure.js';
 import { K8_WHY } from './registration.js';
@@ -17,7 +18,7 @@ import { caseSteps, isTestCase, isTestCleanup, isTestStep, isVerify as 판정호
 import { badTechniques } from './techniques.js';
 import { badTag } from './tags.js';
 
-export type RuleId = 'K1' | 'K2' | 'K3' | 'K4' | 'K5' | 'K6' | 'K7' | 'K8' | 'K9' | 'K10' | 'K12' | 'K13' | 'K14' | 'K15' | 'K16' | 'K17' | 'K18' | 'K19' | 'K20';
+export type RuleId = 'K1' | 'K2' | 'K3' | 'K4' | 'K5' | 'K6' | 'K7' | 'K8' | 'K9' | 'K10' | 'K12' | 'K13' | 'K14' | 'K15' | 'K16' | 'K17' | 'K18' | 'K19' | 'K20' | 'K23';
 
 export interface Violation {
   file: string;
@@ -56,6 +57,7 @@ const WHY: Record<RuleId, string> = {
   // K21 · K22 와 K19 의 개수 · 겹침 · 미션은 defineProcedure 가 던져 K8 로 찍힌다 — 여기는 글자로 봐야 아는 것만 본다
   K19: '스캐너가 글자로 케이스 차례와 구간을 못 읽는다',
   K20: '조건에 따라 도는 케이스는 결과 줄이 생겼다 사라졌다 하고, 마지막 케이스 뒤 코드는 깨져도 어느 케이스 결과에도 안 남는다',
+  K23: K23_WHY,
 };
 
 // check.ts 통과 줄이 이 목록에서 범위를 만든다. 손으로 적은 숫자는 규칙이 늘 때 조용히 틀린다
@@ -250,6 +252,12 @@ function requiredFields(file: string, line: number, schema: JsonSchema, key: str
   return [v(file, line, 'K10', `${key}의 ${names}에 .default()나 .optional()이 없다`)];
 }
 
+/** K23 — 멀티 디바이스 케이스의 계정 칸 (multiDevice.ts) */
+export function k23(file: string, line: number, schemas: readonly JsonSchema[]): Violation[] {
+  const 글 = 두대계정위반(schemas);
+  return 글 === null ? [] : [v(file, line, 'K23', 글)];
+}
+
 export function checkSpec(
   file: string,
   spec: CaseSpec,
@@ -284,6 +292,8 @@ export function checkSpec(
   } else if (noHeld) {
     out.push(v(file, at('held'), 'K13', `held가 남아 있다(${spec.held}). 값을 채우거나 케이스를 제거해야 한다`));
   }
+  // 프로시저 안 케이스는 check.ts 가 프로시저마다 한 번 본다 — 계정 칸이 첫 케이스에만 있어도 된다
+  if (spec.devices === 2 && spec.procId === undefined) out.push(...k23(file, at('devices'), [spec.paramSchema]));
 
   return out;
 }

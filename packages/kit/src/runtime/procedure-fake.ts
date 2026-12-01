@@ -40,7 +40,7 @@ export function 케이스(extra: { held?: string; params?: CaseSchema; expected?
   return defineCase({ tcId: `DEMO-FN-${String(번호).padStart(3, '0')}`, name: `케이스 ${String(번호)}`, platforms: ['android'], precondition: [], params: null, expected: null, ...extra });
 }
 
-type 켜기설정 = Pick<DefineProcedureInput<[케이스선언]>, 'keepAppData' | 'launchIntent'>;
+type 켜기설정 = Pick<DefineProcedureInput<[케이스선언]>, 'keepAppData' | 'launchIntent' | 'devices'>;
 
 export function 흐름(cases: 케이스선언[], 본문: ProcedureBody, 머리: 켜기설정 = {}): void {
   번호 += 1;

@@ -29,6 +29,8 @@ export function 프로시저단계(procedure: ProcedureSpec, body: ProcedureBody
     const 못돈다 = (message: string): ScenarioCaseOutcome => ({ seq, steps: [], failed: true, error: { message } });
     if (!선언했나(procedure.platforms, input.platform)) return 못돈다(`${procedure.procId}은 ${platformLabel(input.platform)} 환경을 선언하지 않았다`);
     if (driver === undefined) return 못돈다(`${procedure.procId}에 디바이스 연결이 없다`);
+    // 시나리오의 폰 연결은 하나다 — 본문이 driver2 를 꺼내 엉뚱한 사유로 깨지기 전에 막는다 (도메인/시나리오 §3.7 「멀티 디바이스 케이스는 부품으로 못 고른다」)
+    if (procedure.devices === 2) return 못돈다(`${procedure.procId}은 멀티 디바이스 케이스라 E2E 시나리오 단계로 실행하지 못한다`);
     // 실행을 만든 뒤 프로시저가 바뀌었다 — 단독 실행과 같이 돌지 않고 케이스마다 알린다
     if (input.cases !== undefined && (input.cases.length !== cases.length || input.cases.some((c, i) => c.tcId !== cases[i]!.tcId))) {
       return {

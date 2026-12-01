@@ -112,7 +112,8 @@ export interface RunScope {
   // test.cleanup 으로 건 정리 — 몸통이 끝나면 끝 정리로 한 번 더 돈다 (gameScenario.ts)
   정리?: { title: string; fn: () => Promise<void> }[];
   // 스크린샷과 결과 전달은 Playwright에 닿는 일이라 문맥에는 함수로만 담는다. 이 파일이 Playwright를 몰라야 단위 테스트가 가능하다
-  capture(seq: number, 요소?: 짚을요소): Promise<string | undefined>;
+  // 실패 — 그 절차가 실패해 찍는다. 멀티 디바이스 케이스는 그때 둘째 폰도 찍는다 (app.ts 폰을찍는다)
+  capture(seq: number, 요소?: 짚을요소, 실패?: boolean): Promise<string | undefined>;
   emit(result: StepResult): Promise<void>;
 }
 

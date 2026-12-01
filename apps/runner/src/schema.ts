@@ -60,6 +60,10 @@ const PC는셋이다글 = '윈도우 PC 항목(windows*)은 engine GAME · udid(
 // 폰 항목의 app 은 파일 경로 · 주소 · 패키지 이름이고 PC 항목은 VISION 게임 이름이다 — 자식 환경값으로 가니 제어 문자만 막는다
 const 앱값 = (r: { platform: string; app?: string }): boolean => r.app === undefined || (PC항목인가(r.platform) ? r.app.length <= 200 && ![...r.app].some((c) => c < ' ') : 앱파일값인가(r.app));
 const 앱값글 = 'app 은 파일 경로나 http(s) 주소여야 한다(윈도우 PC 항목은 VISION 게임 이름)';
+// 멀티 디바이스 케이스의 둘째 폰은 android 항목에만 온다. 같은 폰에 연결 둘이 겹치면 뒤 연결이 앞 연결을 가로챈다 — 러너는 케이스 선언을 몰라
+// devices: 2 가 아닌 케이스에 와도 거절하지 않는다. 둘째 연결을 열지는 kit 이 선언을 보고 정한다 (도메인/러너 §5.2 「멀티 디바이스 케이스」)
+const 둘째폰 = (r: { platform: string; udid?: string; udid2?: string }): boolean => r.udid2 === undefined || (r.platform === 'android' && r.udid2 !== r.udid);
+const 둘째폰글 = '둘째 폰(udid2)은 android 항목에만 오고 첫째 폰(udid)과 달라야 한다';
 
 // 실행 단위에 한 벌인 칸
 const 실행칸 = {
@@ -74,6 +78,8 @@ const 실행칸 = {
   // 빌드 목록의 앞 빌드 — 안 적으면 z.object 가 버려 옛판에서올리기 가 「앞 빌드가 없다」로 던진다 (도메인/러너 §5.2 「범용 앱 부품」 APP-F3-08)
   previousApp: 앱파일경로.optional(),
   udid: z.string().min(1).optional(),
+  // 안 적으면 z.object 가 버려 멀티 디바이스 케이스가 둘째 폰 없이 실패한다
+  udid2: z.string().min(1).optional(),
   // 누른 사람의 팜 토큰. 안 적으면 버려져 서버 몫 토큰으로 붙고, 그 사람이 잡은 폰을 팜이 거절한다 (도메인/러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」)
   farmToken: 팜토큰.optional(),
   // z.object 는 모르는 칸을 버린다 — 여기 안 적으면 게임 항목이 앱처럼 돈다 (도메인/러너 §5.2 종류 결정 3)
@@ -100,7 +106,12 @@ const 케이스목록 = z
   .refine((cases) => new Set(cases.map((c) => c.tcId)).size === cases.length, 'cases 에 같은 tcId 가 둘 이상이다');
 
 // 파일 하나 + 케이스 목록 — 옛 꼴 파일은 케이스 1건짜리 목록이다
-export const executeRequest = z.object({ ...실행칸, procId: z.string().min(1).optional(), cases: 케이스목록 }).refine(실제폰은모바일만, 실제폰은모바일만글).refine(PC는셋이다, PC는셋이다글).refine(앱값, 앱값글);
+export const executeRequest = z
+  .object({ ...실행칸, procId: z.string().min(1).optional(), cases: 케이스목록 })
+  .refine(실제폰은모바일만, 실제폰은모바일만글)
+  .refine(PC는셋이다, PC는셋이다글)
+  .refine(앱값, 앱값글)
+  .refine(둘째폰, 둘째폰글);
 
 // farmToken 은 admin 이 그 폰을 잡은 팜 토큰이다 — 연결 열기 · 닫기 · 게임 명령이 같은 주인이어야 팜이 받는다 (러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」)
 export const appScreenRequest = z.object({ app: 앱파일경로.optional(), udid: z.string().min(1).optional(), farmToken: 팜토큰.optional() });
