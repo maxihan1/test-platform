@@ -118,7 +118,7 @@ export async function 기기차림(접두사: string, api: boolean) {
     const 뒤 = m?.[2] ?? '';
     if (h.method === 'POST' && 뒤 === '/hold') {
       팜시작.set(serial, Date.now());
-      return 응답(200, { held: { until: Date.now() + 30 * 60_000, now: Date.now() } });
+      return 응답(200, { value: { held: { until: Date.now() + 30 * 60_000, now: Date.now() } } });
     }
     if (h.method === 'DELETE' && 뒤 === '/hold') return 응답(200, {});
     if (뒤.startsWith('/perf?')) {

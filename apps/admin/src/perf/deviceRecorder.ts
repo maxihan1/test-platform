@@ -94,9 +94,12 @@ function 시각ms(v: unknown): number | null {
   return null;
 }
 
+// VISION 은 답을 { value } 로 감싸고(거절 { refused } · 오류 { error: 코드, message: 문장 }) 내 컴퓨터 러너는 감싸지 않는다 ({ error: 코드, detail: 문장 })
+const 풀기 = (몸: unknown): unknown => (몸 as { value?: unknown } | null)?.value ?? 몸;
+
 async function 거절문장(res: Response): Promise<string> {
-  const 몸 = (await res.json().catch(() => null)) as { refused?: unknown; detail?: unknown; error?: unknown } | null;
-  const 까닭 = [몸?.refused, 몸?.detail, 몸?.error].find((x) => typeof x === 'string');
+  const 몸 = 풀기(await res.json().catch(() => null)) as { refused?: unknown; detail?: unknown; message?: unknown; error?: unknown } | null;
+  const 까닭 = [몸?.refused, 몸?.detail, 몸?.message, 몸?.error].find((x) => typeof x === 'string');
   return typeof 까닭 === 'string' ? 까닭 : `HTTP ${res.status}`;
 }
 
@@ -151,7 +154,7 @@ export function 팜기록기(serial: string, 부르기: typeof fetch = fetch): �
       // 거절이면 남이 잡은 폰이다. 그 폰에 놓기를 보내면 쓰던 사람이 쫓겨난다
       if (res.ok) 시도함 = true;
       if (!res.ok) throw new Error(`Device VISION 이 디바이스를 할당하지 않았습니다: ${await 거절문장(res)}`);
-      잡음읽기(await res.json().catch(() => null));
+      잡음읽기(풀기(await res.json().catch(() => null)));
     },
     async 새줄(since) {
       const res = await 부르기(`${주소()}/perf?since=${since}`, { headers: await 머리(), signal: AbortSignal.timeout(팜제한ms) });
@@ -164,7 +167,7 @@ export function 팜기록기(serial: string, 부르기: typeof fetch = fetch): �
         method: 'POST', headers: { 'content-type': 'application/json', ...(await 머리()) }, body: JSON.stringify({ minutes: 분 }), signal: AbortSignal.timeout(팜제한ms),
       });
       if (!res.ok) throw new Error(`Device VISION 이 할당 시간을 늘려 주지 않았습니다: ${await 거절문장(res)}`);
-      const 몸 = await res.json().catch(() => null);
+      const 몸 = 풀기(await res.json().catch(() => null));
       if ((몸 as { held?: unknown } | null)?.held !== undefined) 잡음읽기(몸);
       else 끝 = (끝 ?? Date.now()) + 분 * 60_000;
     },
