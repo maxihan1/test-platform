@@ -256,6 +256,10 @@ describe('작성 모니터링 (시안 A안)', () => {
       render(<AuthoringStatusCard 요청={{ ...모니터줄, stageAt: 저장, progress: 진척 }} 지금={Date.parse(저장) + 20_000} />).container.querySelector('.mon-time')?.textContent;
     expect(시간줄(모니터진척)).toContain('1시간 58분 (세션 시작 전 6분 · 세션 1 84분 · 세션 2 28분) · 시작 15:28');
     expect(시간줄({ ...모니터진척, sessions: [112 * 분] })).toContain('1시간 58분 (세션 시작 전 6분 · 세션 1 112분) · 시작 15:28');
+    // 자식이 끝난 뒤 단계 글만 올리면 저장 시각만 늘고 세션은 그대로다 — 그 차이를 첫 세션 전으로 세지 않는다
+    expect(시간줄({ ...모니터진척, childRunning: false })).toContain('1시간 58분 (세션 1 84분 · 세션 2 28분) · 시작 15:28');
+    // 세션이 50개면 에이전트가 앞 세션을 잘랐을 수 있다
+    expect(시간줄({ ...모니터진척, sessions: Array<number>(50).fill(60) })).not.toContain('세션 시작 전');
   });
 
   it('앱 · 게임은 디바이스 표지 전에도 남은 단계에 디바이스 실행 확인이 서고 전체 실행 확인은 없다 (AFX-F5-01)', () => {

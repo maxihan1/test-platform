@@ -69,8 +69,12 @@ export function AuthoringMonitor({
   const 세션합 = sessions?.reduce((합, 초) => 합 + 초, 0) ?? null;
   const 합계초 = 시작 !== null ? (지금 - 시작.getTime()) / 1000 : 세션합;
   const 합계글 = 합계초 === null ? null : 시간글(합계초, t);
-  // 세션 시간은 진척을 저장한 때까지라 그때까지 지난 시간에서 빼면 첫 세션 전 시간이다
-  const 앞초 = 시작 === null || 저장 === null || 세션합 === null ? 0 : (저장.getTime() - 시작.getTime()) / 1000 - 세션합;
+  // 세션 시간은 진척을 저장한 때까지라 그때까지 지난 시간에서 빼면 첫 세션 전 시간이다.
+  // 자식이 끝난 뒤 단계 글만 올리면 저장 시각만 늘고 세션은 그대로라 안 센다. 에이전트는 세션을 50개까지만 보내 넘으면 앞 세션이 빠진다
+  const 앞초 =
+    시작 === null || 저장 === null || sessions === undefined || 세션합 === null || !진척.childRunning || sessions.length >= 50
+      ? 0
+      : (저장.getTime() - 시작.getTime()) / 1000 - 세션합;
   const 조각 = [
     ...(앞초 >= 60 ? [t('세션 시작 전 {시간}', { 시간: 세션분글(앞초, t) })] : []),
     ...(sessions ?? []).map((초, i) => t('세션 {번호} {시간}', { 번호: i + 1, 시간: 세션분글(초, t) })),

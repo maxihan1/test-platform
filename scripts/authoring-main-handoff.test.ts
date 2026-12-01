@@ -163,20 +163,29 @@ describe('교대하며', () => {
     expect(r.돌린것).toMatchObject({ 코드: 1, 오류: expect.stringContaining('컨텍스트 교대를 2번') });
   });
 
-  it('케이스를 고치거나 돌려 보기를 부른 세션은 단계 · 만든 케이스가 그대로여도 헛교대로 세지 않는다 — 진행 메모 · 쪽지 쓰기와 읽기만은 센다 (AFX-F5-01)', async () => {
+  it('케이스를 고치거나(보조 AI 가 고친 것도) 새 실행 기록을 남긴 세션은 단계 · 만든 케이스가 그대로여도 헛교대로 세지 않는다 — 고치지 않고 다시 실행만 부른 세션 · 진행 메모 쓰기는 센다 (AFX-F5-01)', async () => {
+    const 임시 = mkdtempSync(join(tmpdir(), 'handoff-'));
     const 고침 = { type: 'tool_use', id: 'e1', name: 'Edit', input: { file_path: '/work/author-16131/tree/tests/cgp/A.spec.ts' } };
     const 메모 = { type: 'tool_use', id: 'w1', name: 'Write', input: { file_path: '/work/author-16131/assets/resume-memo.md' } };
-    const 세션들 = [[고침], [도구('r1', 'Bash', 'npm run -s authoring:run -- 게임 cgp')], [고침], [메모], [메모]];
+    const 실행 = 도구('r1', 'Bash', 'npm run -s authoring:run -- 게임 cgp');
+    const 보조고침 = JSON.stringify({ type: 'assistant', parent_tool_use_id: 'toolu_x', message: { content: [{ ...고침, id: 'e2' }] } });
+    const 세션들: ((감: 감시) => unknown)[] = [
+      (감) => 감.먹기(턴(610, [고침])),
+      (감) => (writeFileSync(join(임시, 'gate3-game-2~폰~1.json'), '{}'), 감.먹기(턴(610, [실행]))),
+      (감) => (감.먹기(보조고침), 감.먹기(턴(610, [실행]))),
+      (감) => 감.먹기(턴(610, [실행])),
+      (감) => 감.먹기(턴(610, [메모])),
+    ];
     let 차례 = 0;
     const 띄우기 = vi.fn(async (_이어: 이어하기 | undefined, 새감시: () => 감시) => {
       const 감 = 새감시();
-      const 쪽들 = 세션들[차례++];
-      if (쪽들 === undefined) return { 돌린것: 끝('끝냄'), 앞낸것: [] };
-      감.먹기(턴(610, 쪽들));
-      감.먹기(결과줄((쪽들[0] as { id: string }).id, '[게임 돌려 보기] Fail 11건 — 케이스를 수정하고 다시 부른다'));
+      const 세션 = 세션들[차례++];
+      if (세션 === undefined) return { 돌린것: 끝('끝냄'), 앞낸것: [] };
+      세션(감);
+      for (const id of ['e1', 'r1', 'w1']) 감.먹기(결과줄(id, '[게임 돌려 보기] Fail 11건 — 케이스를 수정하고 다시 부른다'));
       return { 돌린것: { ...끝('고침'), 코드: null, 마감으로끊김: true as const }, 앞낸것: [] };
     });
-    const r = await 교대하며(판(mkdtempSync(join(tmpdir(), 'handoff-')), 띄우기));
+    const r = await 교대하며(판(임시, 띄우기));
     expect(띄우기).toHaveBeenCalledTimes(5);
     expect(r.돌린것).toMatchObject({ 코드: 1, 오류: expect.stringContaining('컨텍스트 교대를 2번') });
   });

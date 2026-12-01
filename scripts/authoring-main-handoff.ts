@@ -60,13 +60,13 @@ export function 교대감시(값: { 정리토큰: number; 교대토큰: number }
   const 결과: 마지막결과 = {};
   let 알렸나 = false;
   let 넘음 = false;
-  let 일함 = false;
+  let 고침 = false;
   return {
     끊기: 끊기.signal,
     교대했나: (): boolean => 끊기.signal.aborted,
     결과: (): 마지막결과 => ({ ...결과 }),
-    /** 케이스를 고치거나 돌려 보기를 불렀나 — 헛교대 판정이 읽기만 한 세션과 가른다 */
-    일했나: (): boolean => 일함,
+    /** 케이스 · 요구사항 표를 고쳤나(보조 AI 가 고친 것도) — 헛교대 판정이 읽기만 한 세션과 가른다 */
+    고쳤나: (): boolean => 고침,
     먹기(줄: string): void {
       let e: { type?: unknown; parent_tool_use_id?: unknown; message?: { content?: unknown } } | null;
       try {
@@ -74,8 +74,11 @@ export function 교대감시(값: { 정리토큰: number; 교대토큰: number }
       } catch {
         return; // 경고 글 · 잘린 줄은 이벤트가 아니다
       }
-      if (typeof e !== 'object' || e === null || typeof e.parent_tool_use_id === 'string') return;
+      if (typeof e !== 'object' || e === null) return;
       const 쪽들 = Array.isArray(e.message?.content) ? (e.message.content as 쪽[]) : [];
+      // 메인이 Fail 케이스 고치기를 보조 AI 에게 맡기기도 한다 — 보조 줄은 고친 것만 보고 크기 · 열린 호출은 안 센다
+      if (e.type === 'assistant' && 쪽들.some((c) => c.type === 'tool_use' && 케이스고침(c))) 고침 = true;
+      if (typeof e.parent_tool_use_id === 'string') return;
       for (const c of 쪽들) {
         if (e.type === 'assistant' && c.type === 'tool_use' && typeof c.id === 'string') {
           열린.add(c.id);
@@ -83,7 +86,6 @@ export function 교대감시(값: { 정리토큰: number; 교대토큰: number }
           // 보조 AI 묶음을 메인이 대신 부른 것(`-- 보조`)은 마지막 검사 결과가 아니다
           const 종류 = /--\s+보조(?=\s|$)/.test(명령) ? undefined : /\bauthoring:check\b/.test(명령) ? '빠른 검사' : /\bauthoring:run\b/.test(명령) ? '돌려 보기' : undefined;
           if (종류 !== undefined) 명령들.set(c.id, 종류);
-          if (종류 === '돌려 보기' || 케이스고침(c)) 일함 = true;
         } else if (e.type === 'user' && c.type === 'tool_result' && typeof c.tool_use_id === 'string') {
           열린.delete(c.tool_use_id);
           const 종류 = 명령들.get(c.tool_use_id);
@@ -158,8 +160,12 @@ function 쪽지가져오기(임시: string): string | null {
   return 글.trim() === '' ? null : 글;
 }
 
-/** 단계 · 만든 케이스가 그대로이고 케이스 수정 · 돌려 보기도 없는 교대가 이만큼 이어지면 그친다 — 읽기만 하다 60% 에 닿는 세션이 끝없이 바뀌며 한도를 쓴다 */
+/** 단계 · 만든 케이스가 그대로이고 케이스 수정 · 새 실행 기록도 없는 교대가 이만큼 이어지면 그친다 — 읽기만 하다 60% 에 닿는 세션이 끝없이 바뀌며 한도를 쓴다 */
 const 헛교대상한 = 2;
+
+/** 임시 자리의 실행 기록 이름(`gate3-*.json` — 웹 마지막 · 보조 한 판 · 폰 · PC 돌려 보기), 이름 차례 */
+const 실행기록들 = (임시: string): string[] =>
+  existsSync(임시) ? readdirSync(임시).filter((n) => n.startsWith('gate3-') && n.endsWith('.json')).sort() : [];
 
 /**
  * 메인 세션을 띄우고, 60% 로 끊겼으면 거둔 뒤 같은 폴더에서 새 세션을 이어하기(CONTEXT) · 인수인계 절로 띄운다.
@@ -216,13 +222,14 @@ export async function 교대하며<R extends { 돌린것: 돌린결과; 앞낸�
     for (const 감 of 감시들) Object.assign(결과, 감.결과());
     앞.push(...r.앞낸것, 넘긴세션(r.돌린것.낸것));
     const 재료 = await o.재료();
-    const 진도 = `${재료.단계들.join('\n')}|${String(재료.새케이스.length)}`;
-    // 돌려 보기 단계에서 Fail 케이스를 고치고 다시 돌리는 세션은 단계 · 새 케이스 수가 그대로다 — 그 일도 진척이다 (AFX-F5-01)
-    헛교대 = 진도 === 앞진도 && !감시들.some((감) => 감.일했나()) ? 헛교대 + 1 : 0;
+    // 돌려 보기 단계에서 Fail 케이스를 고치고 다시 돌리는 세션은 단계 · 새 케이스 수가 그대로다 — 케이스 수정과 새 실행 기록도 진척이다 (AFX-F5-01).
+    // 돌려 보기 명령은 안 고친 케이스를 다시 돌리지 않아 고치지 않고 다시 부르기만 하면 새 기록이 안 생긴다 — 그 되풀이는 여전히 헛교대다
+    const 진도 = `${재료.단계들.join('\n')}|${String(재료.새케이스.length)}|${실행기록들(o.임시).join('\n')}`;
+    헛교대 = 진도 === 앞진도 && !감시들.some((감) => 감.고쳤나()) ? 헛교대 + 1 : 0;
     앞진도 = 진도;
     if (헛교대 >= 헛교대상한) {
-      o.알린다(`메인 AI 교대를 그친다 — 세션 ${String(헛교대상한 + 1)}개가 이어 단계 · 만든 케이스 · 케이스 수정 · 돌려 보기 없이 컨텍스트 60% 에 닿았다`);
-      return 끊김(`컨텍스트 교대를 ${String(헛교대상한)}번 이어 했는데 단계와 만든 케이스가 그대로이고 케이스 수정 · 돌려 보기도 없었다`);
+      o.알린다(`메인 AI 교대를 그친다 — 세션 ${String(헛교대상한 + 1)}개가 이어 단계 · 만든 케이스 · 케이스 수정 · 새 실행 기록 없이 컨텍스트 60% 에 닿았다`);
+      return 끊김(`컨텍스트 교대를 ${String(헛교대상한)}번 이어 했는데 단계와 만든 케이스가 그대로이고 케이스 수정 · 새 실행 기록도 없었다`);
     }
     const 인수 = 인수인계줄({ ...재료, 결과, 쪽지: 쪽지가져오기(o.임시), 차례: 차례 + 1 }).map(o.가리기);
     o.알린다(`메인 AI 컨텍스트가 60% 를 넘어 신규 세션으로 변경한다(${String(차례 + 1)}번째 세션)`);
