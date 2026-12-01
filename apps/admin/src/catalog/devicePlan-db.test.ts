@@ -1,4 +1,4 @@
-// 스캔이 케이스 선언의 devices 와 폴더 device-plan.json 을 test_case 에 싣는지 본다 (카탈로그 §3.1 "멀티 디바이스 · 나누기 계획")
+// 스캔이 케이스 선언의 devices 와 폴더 device-plan.json 을 test_case 에 싣고, E2E 조립이 멀티 디바이스 케이스를 거절하는지 본다 (카탈로그 §3.1 "멀티 디바이스 · 나누기 계획" · 시나리오 §3.7)
 // DB 검사는 DATABASE_URL 이 있을 때만 돈다
 
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -6,6 +6,8 @@ import { join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { 케이스재료 } from '../scenario/parts.js';
+import { 조립검사 } from '../scenario/validate.js';
 import { runScan } from './scanRun.js';
 import { findCase } from './store.js';
 
@@ -27,7 +29,7 @@ test(spec, async () => {
 });
 `;
 
-describe.skipIf(연결 === undefined)('멀티 디바이스 칸 스캔', () => {
+describe.skipIf(연결 === undefined)('멀티 디바이스 칸 스캔과 E2E 거절', () => {
   let 뿌리 = '';
   const 앞뿌리 = process.env.PLATFORM_TESTS_DIR;
   const 조용히 = { warn: () => undefined, error: () => undefined };
@@ -86,6 +88,16 @@ describe.skipIf(연결 === undefined)('멀티 디바이스 칸 스캔', () => {
       ['XMV-001', true, null, null],
       ['XMV-FN-101', true, 2, null],
       ['XMV-FN-102', true, 2, null],
+    ]);
+  });
+
+  it('E2E 조립은 멀티 디바이스 케이스를 이유를 적어 거절하고 케이스 고르기 재료에서도 뺀다', async () => {
+    const { 카탈로그, 부품재료 } = await 케이스재료(['XMV-FN-101'], 'XMV');
+    expect(부품재료.has('XMV-FN-101')).toBe(false);
+    expect(카탈로그.get('XMV-FN-101')).toMatchObject({ isActive: false, devices: 2 });
+    const 부품 = { kind: 'case' as const, tcId: 'XMV-FN-101', params: {}, expected: {}, skipSteps: [] };
+    expect(조립검사([부품], 'android', 'XMV', 카탈로그, ['XMV'], new Map([['XMV', 'APP']]))).toEqual([
+      '1번 단계: XMV-FN-101 는 멀티 디바이스 케이스라 E2E 단계가 될 수 없다. 시나리오의 디바이스 연결은 하나다',
     ]);
   });
 });

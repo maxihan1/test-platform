@@ -23,8 +23,8 @@ async function 모으기(service: string, 끊겼나: () => boolean): Promise<읽
   let PRD씀 = false;
   for (let page = 1; page <= 쪽상한; page += 1) {
     const 쪽 = await api.cases({ service, kind: 'FN', page });
-    // 게임 시나리오(-GS-)는 E2E 단계가 될 수 없다 — 조립 검사도 막는다
-    목록.push(...쪽.items.filter((c) => !게임시나리오인가(c.tcId)));
+    // 게임 시나리오(-GS-)와 멀티 디바이스 케이스는 E2E 단계가 될 수 없다 — 조립 검사도 막는다. 시나리오의 디바이스 연결은 하나다
+    목록.push(...쪽.items.filter((c) => !게임시나리오인가(c.tcId) && c.devices !== 2));
     PRD씀 ||= 쪽.hasFeatures === true;
     if (끊겼나() || 쪽.items.length === 0 || 쪽.items.length < 쪽.pageSize) return { 목록, 잘림: false, PRD씀 };
   }

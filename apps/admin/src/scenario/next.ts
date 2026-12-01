@@ -147,9 +147,10 @@ export async function 첫케이스읽기(서비스: number, prefix: string): Pro
   return 프로시저로줄인다(첫케이스들(출발틀들(대상.rows.map((r) => r.base_url), 기록틀), 기록틀, 화면들, 연결들), await 프로시저소속(prefix));
 }
 
+// 멀티 디바이스 케이스는 부품이 될 수 없어 추천하지 않는다 (§3.7 "멀티 디바이스 케이스는 부품으로 못 고른다")
 async function 케이스화면들(prefix: string): Promise<화면줄[]> {
   const 화면 = await (await db()).query<{ tc_id: string; screen_url: string }>(
-    `SELECT cs.tc_id, cs.screen_url FROM case_screen cs JOIN test_case t ON t.tc_id = cs.tc_id AND t.is_active
+    `SELECT cs.tc_id, cs.screen_url FROM case_screen cs JOIN test_case t ON t.tc_id = cs.tc_id AND t.is_active AND t.devices IS NULL
       WHERE cs.tc_id LIKE $1 AND cs.screen_url IS NOT NULL
       ORDER BY cs.tc_id COLLATE "C", cs.screen_url COLLATE "C"`,
     [`${prefix}-%`],

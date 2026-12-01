@@ -84,7 +84,7 @@ type 이어주기<K> = Extract<z.infer<typeof 이어주기모양>, { kind: K }>;
  */
 export type 카탈로그 = Map<
   string,
-  { platforms: Platform[]; isActive: boolean; skippable: string[]; titles: string[]; params: string[]; proc?: 프로시저정보 }
+  { platforms: Platform[]; isActive: boolean; skippable: string[]; titles: string[]; params: string[]; proc?: 프로시저정보; devices?: 2 }
 >;
 
 /** 프로시저 단계의 제한 시간 몫을 셀 재료 — 카탈로그에서 프로시저 안 케이스만 뽑는다 */
@@ -198,6 +198,10 @@ export function 조립검사(
         return;
       }
       const 케이스 = 재료.get(p.tcId);
+      if (케이스?.devices === 2) {
+        오류.push(`${자리}: ${p.tcId} 는 멀티 디바이스 케이스라 E2E 단계가 될 수 없다. 시나리오의 디바이스 연결은 하나다`);
+        return;
+      }
       if (케이스 === undefined || !케이스.isActive) {
         오류.push(`${자리}: ${p.tcId} 는 없거나 비활성인 케이스다`);
         return;
