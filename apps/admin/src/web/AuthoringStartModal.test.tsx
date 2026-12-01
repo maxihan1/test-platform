@@ -72,6 +72,14 @@ describe('테스트 작성 시작 모달', () => {
     expect(단계들.querySelectorAll('.live')).toHaveLength(1);
   });
 
+  it('게임 · 앱이면 모니터의 남은 단계가 디바이스 순서다 (AFX-F5-01)', async () => {
+    const steps = ['요구별 케이스 목록 쓰기', '빠진 요구 미리 검사', '케이스 쓰기', '빠른 검사', '케이스 리뷰'].map((name) => ({ name, sec: 60 }));
+    답 = 줄({ status: 'RUNNING', stage: '케이스를 만드는 중', startedAt: new Date().toISOString(), progress: { childRunning: true, elapsedSec: 300, limitSec: 0, caseFiles: 0, tokens: 0, sessions: [300], steps } });
+    render(<AuthoringStartModal service="MKT" id={5872} 디바이스 onClose={() => undefined} />);
+    expect(await screen.findByText('디바이스 실행 확인')).toBeTruthy();
+    expect(screen.queryByText('전체 실행 확인')).toBeNull();
+  });
+
   it('반영을 기다리는 끝난 요청은 맥박이 없다', async () => {
     답 = 줄({ status: 'DONE', startedAt: new Date().toISOString(), finishedAt: new Date().toISOString() });
     render(<AuthoringStartModal service="MKT" id={5872} onClose={() => undefined} />);

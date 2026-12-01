@@ -226,6 +226,14 @@ describe('작성 진척 · 중단 · 삭제', () => {
     expect(screen.queryByText('작성 에이전트')).toBeNull();
   });
 
+  it('게임 · 앱 애플리케이션은 디바이스 표지가 아직 없어도 남은 단계가 디바이스 순서다 — 전체 실행 확인이 없다 (AFX-F5-01)', async () => {
+    const steps = ['요구별 케이스 목록 쓰기', '빠진 요구 미리 검사', '케이스 쓰기', '빠른 검사', '케이스 리뷰'].map((name) => ({ name, sec: 60 }));
+    답 = 줄({ status: 'RUNNING', stage: '케이스를 만드는 중', prUrl: null, finishedAt: null, progress: { ...도는진척, sessions: [300], steps } });
+    render(<AuthoringDetail service="PAY" id={7} 할수={실행까지} 앱종류="GAME" />);
+    expect(await screen.findByText('디바이스 실행 확인')).toBeTruthy();
+    expect(screen.queryByText('전체 실행 확인')).toBeNull();
+  });
+
   it('진척이 없으면 자식 전이다 — 올리는 중이라고 하지 않는다', async () => {
     답 = 줄({ status: 'RUNNING', prUrl: null, finishedAt: null, progress: null });
     render(<AuthoringDetail service="PAY" id={7} 할수={실행까지} />);
