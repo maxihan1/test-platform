@@ -160,6 +160,15 @@ export function 탐색환경(앱: 앱화면 | undefined, 자료: string, 부모N
   return { PLATFORM_APPIUM_URL: url, PLATFORM_APP: app, AUTHORING_APP_FILE: 앱링크파일(자료), ...토큰칸 };
 }
 
+/**
+ * VISION 목록에 작성을 요청한 사람과 "테스트 작성" 을 보이게 하는 자식 환경값. appium-cli · control-cli 의 hold 와 폰 돌려 보기가
+ * 사용 시작 본문(requestedBy · purpose)에 싣는다. 이름은 세 저장소가 같이 쓴다 (러너 §5.2 "요청한 사람 · 용도")
+ */
+export const 요청표시환경 = (요청한사람: string | undefined): Record<string, string> => ({
+  PLATFORM_APPIUM_PURPOSE: 'authoring',
+  ...(요청한사람 !== undefined && 요청한사람 !== '' && { PLATFORM_APPIUM_REQUESTED_BY: 요청한사람 }),
+});
+
 // 서명 링크는 받을 때 1~2시간 남는다(admin execution/buildFile.ts 서명주소). 30분마다 갈면 파일의 링크는 늘 30분 넘게 남는다
 const 링크갈기_ms = 30 * 60_000;
 const 링크_제한_ms = 30_000;

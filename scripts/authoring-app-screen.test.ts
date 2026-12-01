@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PC게임못함, 게임화면받기, 게임화면파일, 받은빌드이름, 받은팜토큰, 앱링크갈기, 앱링크파일, 앱맵받기, 앱맵파일, 앱화면받기, 앱화면파일, 잡은폰놓기, 탐색환경, 팜토큰파일 } from './authoring-app-screen.js';
+import { PC게임못함, 게임화면받기, 게임화면파일, 받은빌드이름, 받은팜토큰, 앱링크갈기, 앱링크파일, 앱맵받기, 앱맵파일, 앱화면받기, 앱화면파일, 요청표시환경, 잡은폰놓기, 탐색환경, 팜토큰파일 } from './authoring-app-screen.js';
 import { 줄프롬프트 } from './authoring-prompt.js';
 
 const 서버 = { 주소기지: 'http://admin:3000', 토큰: 't' };
@@ -238,6 +238,12 @@ describe('눌러 가며 읽기 — 탐색 주소 · 폰 놓기 (도메인/작성
 
   it('환경값은 appium-cli 가 읽는 이름이다 — 폰 번호는 안 주고 갈아 끼울 링크 파일 자리를 준다', () => {
     expect(탐색환경({ 글: 'x', 탐색 }, 자료)).toEqual({ PLATFORM_APPIUM_URL: 탐색.url, PLATFORM_APP: 탐색.app, AUTHORING_APP_FILE: 앱링크파일(자료) });
+  });
+
+  it('요청한 사람 · 용도는 appium-cli · control-cli 와 같이 쓰는 이름으로 넘긴다 — 이름이 없으면 용도만', () => {
+    expect(요청표시환경('김QA')).toEqual({ PLATFORM_APPIUM_PURPOSE: 'authoring', PLATFORM_APPIUM_REQUESTED_BY: '김QA' });
+    expect(요청표시환경(undefined)).toEqual({ PLATFORM_APPIUM_PURPOSE: 'authoring' });
+    expect(요청표시환경('')).toEqual({ PLATFORM_APPIUM_PURPOSE: 'authoring' });
   });
 
   it('서버가 준 팜 토큰을 탐색에 담아 자식의 PLATFORM_APPIUM_TOKEN 으로 넘긴다 — 빈 값은 안 담는다', async () => {
