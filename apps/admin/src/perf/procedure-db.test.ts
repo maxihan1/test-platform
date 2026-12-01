@@ -43,10 +43,12 @@ describe.skipIf(연결 === undefined)('기기 성능 — 테스트 프로시저'
 
   it('멀티 디바이스 케이스와 그 케이스가 든 프로시저의 케이스로는 측정을 만들지 않는다 — 측정은 디바이스마다 한 대로 돈다', async () => {
     f.상태.프로시저 = true;
-    for (const tcId of ['XQDP-FN-201', 'XQDP-FN-202']) {
+    const 거절 = async (tcId: string) => {
       const r = await f.측정({ drive: 'APPIUM', durationSec: undefined, caseIds: [tcId], repeat: 1 });
-      expect([r.statusCode, r.json()]).toEqual([400, { error: 'INVALID_REQUEST', detail: `멀티 디바이스 케이스는 디바이스 성능에 쓰지 않습니다: ${tcId}` }]);
-    }
+      return [r.statusCode, r.json()];
+    };
+    expect(await 거절('XQDP-FN-201')).toEqual([400, { error: 'INVALID_REQUEST', detail: '멀티 디바이스 케이스는 디바이스 성능에 쓰지 않습니다: XQDP-FN-201' }]);
+    expect(await 거절('XQDP-FN-202')).toEqual([400, { error: 'INVALID_REQUEST', detail: '멀티 디바이스 케이스가 든 테스트 프로시저의 케이스는 디바이스 성능에 쓰지 않습니다: XQDP-FN-202' }]);
   });
 
   it('러너가 프로시저를 못 돌리면 프로시저 안 케이스로 측정을 만들지 않는다(409 RUNNER_NO_PROCEDURE)', async () => {

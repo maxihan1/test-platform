@@ -14,7 +14,7 @@ export async function 폰케이스들(prefix: string, platform: 'android' | 'win
   }
   // 게임 시나리오(-GS-)는 기기 성능에 안 쓴다 — 서버도 거절한다 (공통/3-공유계약 「게임 시나리오 도구」)
   // 멀티 디바이스 케이스와 그 케이스가 든 프로시저도 안 쓴다 — 측정은 디바이스마다 한 대로 돌고 프로시저는 통째로 돈다. 서버도 거절한다 (도메인/성능 §3.9 "기기 성능")
-  const 멀티프로시저 = new Set(모음.filter((c) => c.devices === 2 && c.procId != null).map((c) => c.procId));
+  const 멀티프로시저 = new Set(모음.filter((c) => c.devices === 2 && c.procId != null && c.isActive !== false).map((c) => c.procId));
   return 모음.filter((c) => !게임시나리오인가(c.tcId) && c.devices !== 2 && !(c.procId != null && 멀티프로시저.has(c.procId)));
 }
 

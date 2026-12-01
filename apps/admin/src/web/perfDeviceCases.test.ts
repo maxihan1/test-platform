@@ -19,9 +19,12 @@ describe('폰케이스들', () => {
       케이스('XPD-003', { procId: 'XPD-TP-001' }),
       케이스('XPD-004', { procId: 'XPD-TP-001', devices: 2 }),
       케이스('XPD-005', { procId: 'XPD-TP-002' }),
+      // 프로시저에서 빠져 내려간 멀티 디바이스 케이스는 그 프로시저를 막지 않는다 — 서버도 활성 케이스만 본다
+      케이스('XPD-006', { procId: 'XPD-TP-003' }),
+      케이스('XPD-007', { procId: 'XPD-TP-003', devices: 2, isActive: false }),
     ];
     vi.spyOn(api, 'cases').mockResolvedValue({ items: 목록, total: 목록.length } as Awaited<ReturnType<typeof api.cases>>);
 
-    expect((await 폰케이스들('XPD')).map((c) => c.tcId)).toEqual(['XPD-001', 'XPD-005']);
+    expect((await 폰케이스들('XPD')).map((c) => c.tcId)).toEqual(['XPD-001', 'XPD-005', 'XPD-006']);
   });
 });
