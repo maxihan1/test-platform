@@ -199,7 +199,7 @@ export async function 질문답하기(주소: string, 토큰: string, q: 챗봇�
     if (거절인가(err) || 끝보냄) throw err;
     // 가져간 질문이 RUNNING 으로 150초 서 있지 않게 실패로 닫는다. 끝을 이미 보냈으면 다시 보내지 않는다 — 두 번째가 사용량을 0 으로 덮는다
     console.error(`[Scout] ${String(q.id)}번을 끝까지 못 돌려 실패로 닫는다: ${err instanceof Error ? err.message : String(err)}`);
-    await 끝알리기({ status: 'FAILED', error: '작성 서버가 답을 만들다 멈췄다', usage: 빈사용량(가져간때) });
+    await 끝알리기({ status: 'FAILED', error: '작성 서버가 답을 만들다 중단됐다', usage: 빈사용량(가져간때) });
     return true;
   } finally {
     도는질문 -= 1;

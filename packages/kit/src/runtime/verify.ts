@@ -32,7 +32,7 @@ function 남긴다(
   const scope = stepScope.getStore();
   if (!scope) {
     throw new Error(
-      `verify('${statement}')를 절차 밖에서 불렀다. 화면과 증적 문서가 절차 아래에 검증 문장을 보여주므로 ` +
+      `verify('${statement}')를 절차 밖에서 불렀다. 화면과 QA 리포트가 절차 아래에 검증 문장을 보여주므로 ` +
         'test.step() 안에서만 부를 수 있다 (SPEC §4)',
     );
   }

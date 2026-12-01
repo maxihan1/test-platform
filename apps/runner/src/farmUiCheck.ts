@@ -36,7 +36,7 @@ export async function 점검없음을남긴다(폴더: string): Promise<void> {
 async function 한번받는다(폴더: string, base: string, headers: Record<string, string>, sessionId: string): Promise<'checking' | 'saved' | 'none'> {
   const 받기 = async (주소: string): Promise<Response> => {
     // 토큰을 다른 곳에 보내지 않는다
-    if (new URL(주소).origin !== new URL(base).origin) throw new Error(`팜 밖 주소다: ${주소}`);
+    if (new URL(주소).origin !== new URL(base).origin) throw new Error(`Device VISION 밖 주소다: ${주소}`);
     const res = await fetch(주소, { headers, signal: AbortSignal.timeout(부르기_제한_ms) });
     if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status} — ${주소}`), { status: res.status });
     return res;
@@ -91,7 +91,7 @@ async function 한번받는다(폴더: string, base: string, headers: Record<str
     // 점검 파일은 맨 끝에 옮긴다 — admin 이 그것을 보고 PNG 를 찾는다
     for (const 이름 of [...그림들, UI_CHECK_FILE]) await rename(join(받는곳, 이름), join(둘곳, 이름));
   } finally {
-    await rm(받는곳, { recursive: true, force: true }).catch((e: unknown) => 알림('반쯤 받은 AI 점검 결과를 지우지 못했다', e));
+    await rm(받는곳, { recursive: true, force: true }).catch((e: unknown) => 알림('반쯤 받은 AI 점검 결과를 삭제하지 못했다', e));
   }
   return 'saved';
 }

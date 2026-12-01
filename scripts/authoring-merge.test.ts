@@ -95,14 +95,14 @@ describe('머지끝몸 — 병합 끝내기에 서버 체크아웃을 당겼는�
   it('병합이 안 됐으면 FAILED 이고 result 를 싣지 않는다', () => {
     expect(머지끝몸('OPEN', 주소, 'merge conflict', null)).toEqual({
       status: 'FAILED',
-      error: '병합이 안 됐다 (OPEN): merge conflict',
+      error: '반영이 안 됐다 (OPEN): merge conflict',
     });
   });
 
   it('병합이 안 됐고 까닭이 비면 기본 안내를 붙인다', () => {
     expect(머지끝몸('못 읽음', 주소, '', null)).toEqual({
       status: 'FAILED',
-      error: '병합이 안 됐다 (못 읽음): 충돌이나 보호 규칙을 봐라',
+      error: '반영이 안 됐다 (못 읽음): 충돌이나 보호 규칙을 봐라',
     });
   });
 });

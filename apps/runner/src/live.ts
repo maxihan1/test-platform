@@ -44,7 +44,7 @@ export async function 장면폴더를비운다(): Promise<void> {
 export function registerLive(app: FastifyInstance): void {
   app.get<{ Params: { key: string } }>('/live/:key', async (request, reply) => {
     const { key } = request.params;
-    if (!도는열쇠.has(key)) return reply.code(404).send({ error: 'LIVE_NOT_FOUND', detail: '도는 실행의 장면 열쇠가 아니다' });
+    if (!도는열쇠.has(key)) return reply.code(404).send({ error: 'LIVE_NOT_FOUND', detail: '실행 중인 장면 키가 아니다' });
     let 장: Buffer;
     try {
       장 = await readFile(장면파일(key));

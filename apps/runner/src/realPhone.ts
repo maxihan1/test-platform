@@ -74,7 +74,7 @@ export function 폰기기를묻는다(req: 폰요청 & { cdpUrl: string; udid: s
     const 값 = (await res.json()) as { value?: { devices?: Array<{ serial?: unknown; model?: unknown; osVersion?: unknown }> } };
     return 값.value?.devices?.find((d) => d.serial === req.udid);
   })().catch((err: unknown) => {
-    알림('VISION 에서 폰 모델을 못 읽었다', err);
+    알림('VISION 에서 디바이스 모델을 못 읽었다', err);
     return undefined;
   });
   return async (받은) => {
@@ -118,7 +118,7 @@ export function 폰로그를받는다(req: 폰요청 & { cdpUrl: string; udid: s
     await mkdir(dirname(파일), { recursive: true });
     const 쓰기 = createWriteStream(파일);
     // 듣는 곳이 없으면 디스크가 찼을 때 쓰기 오류가 러너 프로세스째 죽인다
-    쓰기.on('error', (err) => 알림('폰 logcat 을 파일에 못 썼다', err));
+    쓰기.on('error', (err) => 알림('디바이스 logcat 을 파일에 못 썼다', err));
     let 남은 = '';
     try {
       const 읽개 = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -136,7 +136,7 @@ export function 폰로그를받는다(req: 폰요청 & { cdpUrl: string; udid: s
       });
     }
   })().catch((err: unknown) => {
-    if (!끊기.signal.aborted) 알림('VISION 에서 폰 logcat 을 못 받았다', err);
+    if (!끊기.signal.aborted) 알림('VISION 에서 디바이스 logcat 을 못 받았다', err);
   });
   return async () => {
     // 마지막 동작의 줄이 VISION 을 거쳐 오는 틈
@@ -158,7 +158,7 @@ export async function 폰증적을둔다(폴더: string, status: ItemStatus): Pr
       await mkdir(join(폴더, FARM_EVIDENCE_DIR), { recursive: true });
       await rename(원래, join(폴더, FARM_EVIDENCE_DIR, 둘이름));
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') 알림(`폰 증적을 옮기지 못했다 (${이름})`, err);
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') 알림(`디바이스 증거 파일을 옮기지 못했다 (${이름})`, err);
     }
   }
 }

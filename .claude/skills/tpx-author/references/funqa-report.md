@@ -68,3 +68,4 @@ fun QA 리포트 세션만 이 파일을 연다. 정본은 명세 `docs/spec/도
 ## 끝
 
 `npx tsx scripts/authoring-funqa.ts <자료 폴더> <접두사>` 가 「리포트 맞음」을 내면 「리포트 끝」 한 줄만 쓰고 끝낸다. 틀렸다고 나오면 그 이유대로 고쳐 다시 본다.
+글 필드(summary · caveat · line · note · sub · ai · where · span · agg · bars 의 label · text)에 `docs/WORDS.md` §1 에서 쓰지 않는 말이 있어도 틀렸다고 나온다. 걸린 말만 오른쪽 말로 바꾸고, 게임 화면 문구 원문이면 " " 안에 둔다(2026-12-01 사용자).

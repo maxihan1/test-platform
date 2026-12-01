@@ -166,7 +166,7 @@ describe('기다림에 상한 (2026-10-06 게이트 2)', () => {
 
     expect(vi.mocked(deps.sendDelete).mock.calls.map(([d, 한도]) => [d.fromSeq, 한도])).toEqual([[2, 1000], [1, 1000]]);
     expect(뒷정리).toEqual([[
-      { fromSeq: 2, method: 'DELETE', url: 'https://qa.example.com/api/posts/2', error: '미룬 삭제가 1000ms 안에 끝나지 않았다' },
+      { fromSeq: 2, method: 'DELETE', url: 'https://qa.example.com/api/posts/2', error: '미룬 삭제가 1000ms 안에 완료되지 않았다' },
       { fromSeq: 1, method: 'DELETE', url: 'https://qa.example.com/api/posts/1', status: 200 },
     ]]);
   });
@@ -183,7 +183,7 @@ describe('기다림에 상한 (2026-10-06 게이트 2)', () => {
     await 돌림;
 
     expect(vi.mocked(deps.sendDelete).mock.calls[0]![1]).toBe(30_000);
-    expect(뒷정리[0]).toEqual([{ fromSeq: 1, method: 'DELETE', url: 'https://qa.example.com/api/posts/1', error: '미룬 삭제가 30000ms 안에 끝나지 않았다' }]);
+    expect(뒷정리[0]).toEqual([{ fromSeq: 1, method: 'DELETE', url: 'https://qa.example.com/api/posts/1', error: '미룬 삭제가 30000ms 안에 완료되지 않았다' }]);
   });
 
   it('한도에 걸린 뒤 창 상태 읽기가 안 끝나도 창을 닫고 FAIL 로 멈춘다 — 부품 한도가 무력해지지 않게', async () => {

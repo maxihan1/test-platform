@@ -258,6 +258,6 @@ describe('옮기기올리기', () => {
     expect(await 올리기({ 없음: '글자본이 있는 자료가 없다' })).toMatchObject({ 거절: expect.stringContaining('다시 못 읽어 새 번호를 모른다') as string });
     결과쓰기({ items: [{ ...있던, reqId: 'MKT-NEW-001', text: '새 규칙' }] });
     vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => (init?.method === 'POST' ? 답(200, { version: 2 }) : 답(200, { version: 1, items: [] })));
-    expect(await 올리기({ 없음: '글자본이 있는 자료가 없다' })).toMatchObject({ 거절: expect.stringContaining('올린 버전에서 못 찾았다') as string });
+    expect(await 올리기({ 없음: '글자본이 있는 자료가 없다' })).toMatchObject({ 거절: expect.stringContaining('제출한 버전에서 못 찾았다') as string });
   });
 });

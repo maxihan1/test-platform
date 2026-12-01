@@ -46,7 +46,7 @@ function unzip(ctx: DummyCtx, zip: string, to: string): Promise<string | null> {
     const child = spawn(cmd, [...pre, '-q', '-o', zip, '-d', to], { stdio: ['ignore', 'ignore', 'pipe'] });
     child.stderr.on('data', (c: Buffer) => err.push(String(c)));
     child.on('error', (e) => resolve(e.message));
-    child.on('close', (code) => resolve(code === 0 || code === 1 ? null : `unzip 이 ${String(code)} 로 끝났습니다 — ${err.join('').trim().slice(-500)}`));
+    child.on('close', (code) => resolve(code === 0 || code === 1 ? null : `unzip 이 ${String(code)} 로 종료됐습니다 — ${err.join('').trim().slice(-500)}`));
   });
 }
 
@@ -111,7 +111,7 @@ export async function runDummy(ctx: DummyCtx, job: Job): Promise<DoneBody> {
       if (ctx.cfg.signal?.aborted) return { status: 'ERROR', reason: '에이전트가 꺼졌습니다' };
       if (준비오류 !== null) return { status: 'ERROR', reason: 준비오류 };
       // 실행 시간이 다 지나서야 받았으면 대상 서버에 부하를 걸지 않는다
-      if (Date.now() >= startMs + job.durationSec * 1000) return { status: 'ERROR', reason: '더미 클라이언트를 받는 동안 실행 시간이 끝났습니다' };
+      if (Date.now() >= startMs + job.durationSec * 1000) return { status: 'ERROR', reason: '더미 클라이언트를 받는 동안 실행 시간이 종료됐습니다' };
       if (job.accountsCsv) {
         env.QAHUB_ACCOUNTS_CSV = join(dir, 'accounts.csv');
         await writeFile(env.QAHUB_ACCOUNTS_CSV, job.accountsCsv, { mode: 0o600 });
@@ -157,7 +157,7 @@ export async function runDummy(ctx: DummyCtx, job: Job): Promise<DoneBody> {
     const exitCode = await exited;
     if (ctx.cfg.signal?.aborted && !stopping) return { status: 'ERROR', reason: '에이전트가 꺼졌습니다' };
     if (stopping || timedOut || exitCode === 0) return { status: 'OK' };
-    return { status: 'ERROR', reason: `더미 클라이언트가 ${String(exitCode)} 로 끝났습니다${errTail.length ? ` — ${errTail.join(' / ').slice(-1000)}` : ''}` };
+    return { status: 'ERROR', reason: `더미 클라이언트가 ${String(exitCode)} 로 종료됐습니다${errTail.length ? ` — ${errTail.join(' / ').slice(-1000)}` : ''}` };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

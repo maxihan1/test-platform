@@ -46,7 +46,7 @@ export async function 두대를연다(env: Record<string, string | undefined>, o
   // 첫째 번호가 없으면 Appium 이 연결된 아무 폰이나 골라 둘째와 같은 폰일 수 있다 — 같은 폰에 연결 둘이 겹치면 뒤 연결이 앞 연결을 가로챈다
   if (!env.PLATFORM_DEVICE_UDID || env.PLATFORM_DEVICE_UDID === udid2) throw new Error(`멀티 디바이스 케이스는 첫째 디바이스(udid)를 정해 주고 둘째(${udid2})와 달라야 한다`);
   // 내 컴퓨터 USB 길은 두 폰이 같은 컴퓨터 포트로 게임에 닿아 뒤 폰이 앞 폰의 길을 덮는다
-  if (isGame(env) && env.PLATFORM_GAME_LINK === 'usb') throw new Error('멀티 디바이스 게임 케이스는 USB 로 실행하지 못한다 — 두 폰이 같은 게임 포트를 쓴다. Device VISION 디바이스로 실행한다');
+  if (isGame(env) && env.PLATFORM_GAME_LINK === 'usb') throw new Error('멀티 디바이스 게임 케이스는 USB 로 실행하지 못한다 — 두 디바이스가 같은 게임 포트를 쓴다. Device VISION 디바이스로 실행한다');
   const 둘째설정: AppOpenOptions = { ...options };
   delete 둘째설정.intent;
   const [첫, 둘] = await Promise.allSettled([폰을연다(env, options), 폰을연다({ ...env, PLATFORM_DEVICE_UDID: udid2 }, 둘째설정, 2)]);

@@ -73,7 +73,7 @@ export async function 덤폰잡기(팜: 팜, 몇: number, 앱: string | undefine
     }
     if (typeof 폰 !== 'string') break;
     try {
-      if (!폰번호꼴.test(폰)) throw new Error('폰 번호 꼴이 아니다');
+      if (!폰번호꼴.test(폰)) throw new Error('디바이스 번호 형태가 아니다');
       writeFileSync(join(폴더, `held-${폰}`), 폰);
       잡은.push(폰);
     } catch {

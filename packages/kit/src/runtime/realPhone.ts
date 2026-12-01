@@ -83,7 +83,7 @@ export function 실제폰테스트() {
     ],
     context: async ({ browser }, use) => {
       const context = browser.contexts()[0];
-      if (context === undefined) throw new Error('폰 Chrome 에 열린 창이 없다 — VISION 이 Chrome 을 켰는지 본다');
+      if (context === undefined) throw new Error('디바이스 Chrome 에 열린 창이 없다 — VISION 이 Chrome 을 켰는지 본다');
       await use(context);
     },
     page: async ({ browser, context, baseURL }, use, testInfo) => {

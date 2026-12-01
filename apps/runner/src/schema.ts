@@ -52,18 +52,18 @@ const live = z.string().uuid().optional();
 const cdpUrl = z.string().max(2000).regex(/^wss?:\/\/\S+$/, 'cdpUrl 은 ws(s) 주소여야 한다').optional();
 // 기기 칸 · logcat 을 그 폰 번호로 VISION 에서 받는다
 const 실제폰은모바일만 = (r: { cdpUrl?: string; platform: string; udid?: string }): boolean => r.cdpUrl === undefined || (r.platform === 'mobile' && r.udid !== undefined);
-const 실제폰은모바일만글 = '폰 Chrome 주소(cdpUrl)는 mobile 항목에 그 폰 번호(udid)와 같이 온다';
+const 실제폰은모바일만글 = '디바이스 Chrome 주소(cdpUrl)는 mobile 항목에 그 디바이스 번호(udid)와 같이 온다';
 // 윈도우 PC 항목은 VISION 이 잡아 준 PC · 거기 깐 게임 이름 · 게임 엔진이 다 있어야 돈다 — 내 컴퓨터 러너의 USB 길이 PC 에는 없다 (도메인/러너 §5.2 「윈도우 PC 게임 항목」)
 const PC는셋이다 = (r: { platform: string; engine?: string; udid?: string; app?: string }): boolean =>
   !PC항목인가(r.platform) || (r.engine === 'GAME' && r.udid !== undefined && r.app !== undefined);
-const PC는셋이다글 = '윈도우 PC 항목(windows*)은 engine GAME · udid(VISION 이 잡은 PC) · app(VISION 에 깐 게임 이름)이 같이 온다';
+const PC는셋이다글 = '윈도우 PC 항목(windows*)은 engine GAME · udid(VISION 이 할당한 PC) · app(VISION 에 설치한 게임 이름)이 같이 온다';
 // 폰 항목의 app 은 파일 경로 · 주소 · 패키지 이름이고 PC 항목은 VISION 게임 이름이다 — 자식 환경값으로 가니 제어 문자만 막는다
 const 앱값 = (r: { platform: string; app?: string }): boolean => r.app === undefined || (PC항목인가(r.platform) ? r.app.length <= 200 && ![...r.app].some((c) => c < ' ') : 앱파일값인가(r.app));
 const 앱값글 = 'app 은 파일 경로나 http(s) 주소여야 한다(윈도우 PC 항목은 VISION 게임 이름)';
 // 멀티 디바이스 케이스의 둘째 폰은 android 항목에만 온다. 같은 폰에 연결 둘이 겹치면 뒤 연결이 앞 연결을 가로챈다 — 러너는 케이스 선언을 몰라
 // devices: 2 가 아닌 케이스에 와도 거절하지 않는다. 둘째 연결을 열지는 kit 이 선언을 보고 정한다 (도메인/러너 §5.2 「멀티 디바이스 케이스」)
 const 둘째폰 = (r: { platform: string; udid?: string; udid2?: string }): boolean => r.udid2 === undefined || (r.platform === 'android' && r.udid2 !== r.udid);
-const 둘째폰글 = '둘째 폰(udid2)은 android 항목에만 오고 첫째 폰(udid)과 달라야 한다';
+const 둘째폰글 = '두 번째 디바이스(udid2)는 android 항목에만 오고 첫 번째 디바이스(udid)와 달라야 한다';
 
 // 실행 단위에 한 벌인 칸
 const 실행칸 = {
@@ -240,7 +240,7 @@ export const scenarioRequest = z
   .refine((r) => r.runId !== null || r.trialId !== undefined, '시험 실행에는 trialId 가 있어야 한다')
   .refine(실제폰은모바일만, 실제폰은모바일만글)
   // 앱 단계의 Appium 연결과 폰 Chrome 연결이 한 폰을 같이 못 쓴다 — VISION 이 둘 중 하나를 거절한다
-  .refine((r) => r.cdpUrl === undefined || !r.parts.some((p) => p.kind === 'case' && p.appStep === true), '폰 Chrome 시나리오(cdpUrl)에는 앱 · 게임 단계를 넣지 못한다')
+  .refine((r) => r.cdpUrl === undefined || !r.parts.some((p) => p.kind === 'case' && p.appStep === true), '디바이스 Chrome 시나리오(cdpUrl)에는 앱 · 게임 단계를 넣지 못한다')
   .superRefine((r, ctx) => {
     const 까닭 = 앱단계에못거는것(r.parts);
     if (까닭 !== undefined) ctx.addIssue({ code: 'custom', message: 까닭 });

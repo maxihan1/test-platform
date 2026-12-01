@@ -187,7 +187,7 @@ export function registerPerfDeviceRoutes(app: FastifyInstance, deps: PerfDeviceD
       // 빈 출력만 「앱 없음」으로 본다. package: 줄이 없는 글(패키지 서비스가 아직 안 떴다 등)과 폰 연결 오류는 500 이다
       const 경로 = (await adb(['-s', serial, 'shell', 'pm', 'path', pkg, '2>&1', '||', 'true'])).trim();
       if (경로 === '') {
-        return reply.code(400).send({ error: 'INVALID_REQUEST', detail: `폰에 ${pkg} 앱이 없다` });
+        return reply.code(400).send({ error: 'INVALID_REQUEST', detail: `디바이스에 ${pkg} 앱이 없다` });
       }
       if (!/^package:/m.test(경로)) throw new Error(`pm path ${pkg}: ${경로}`);
 

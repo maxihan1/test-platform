@@ -1,4 +1,4 @@
-// 웹 단계 하나가 탭 · 창에 건 것을 적어 두었다가 단계 끝에 거꾸로 되돌린다 (SPEC 도메인/시나리오 §3.7 결정 3 「단계 끝 되돌리기」 표)
+// 웹 단계 하나가 탭 · 창에 건 것을 적어 두었다가 단계 끝에 거꾸로 되돌린다 (SPEC 도메인/시나리오 §3.7 결정 3 「단계 끝 복원」 표)
 // 창 하나 · 탭 하나로 시나리오 끝까지 돌기 때문이다 — 이전 버전(2026-10-06)은 단계마다 새 창이라 샌 것이 창과 함께 버려졌다
 
 import type { BrowserContext, Page, PlaywrightTestOptions, ViewportSize } from '@playwright/test';
@@ -117,7 +117,7 @@ export function 단계감시(page: Page, context: BrowserContext, 처음: 창처
     page: 탭,
     async 되돌리기() {
       const 한다 = async (무엇: string, 일: () => Promise<unknown>) => {
-        await 일().catch(남김(`단계 끝 되돌리기 — ${무엇}`));
+        await 일().catch(남김(`단계 끝 복원 — ${무엇}`));
       };
       // 단계가 연 탭 · 팝업을 닫는다 — 첫 탭만 남긴다. 첫 탭이 닫혔으면 다음 단계가 새로 연다(window.ts)
       for (const p of context.pages()) if (p !== page) await 한다('단계가 연 탭', () => p.close());
@@ -126,8 +126,8 @@ export function 단계감시(page: Page, context: BrowserContext, 처음: 창처
       const 탭있음 = !page.isClosed();
       for (const 이칸 of 건드림) {
         switch (이칸) {
-          case '창머리': await 한다('창 머리글', () => context.setExtraHTTPHeaders(처음.extraHTTPHeaders ?? {})); break;
-          case '탭머리': if (탭있음) await 한다('탭 머리글', () => page.setExtraHTTPHeaders({})); break;
+          case '창머리': await 한다('창 헤더', () => context.setExtraHTTPHeaders(처음.extraHTTPHeaders ?? {})); break;
+          case '탭머리': if (탭있음) await 한다('탭 헤더', () => page.setExtraHTTPHeaders({})); break;
           case '망': await 한다('망 끊김', () => context.setOffline(처음.offline ?? false)); break;
           case '위치': await 한다('위치', () => context.setGeolocation(처음.geolocation ?? null)); break;
           case '권한':

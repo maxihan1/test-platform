@@ -112,11 +112,11 @@ async function 부품쓰기(판: 합칠판, 바탕: string, 경로: string): Pro
   const 요청글 = 판글('HEAD');
   // 같은 글이면(같이 지운 것 포함) git 이 이미 그 글로 합쳤다 — AI 를 부르면 실패할 길만 는다
   if (main글 === 요청글) return { AI: false };
-  if (main글 === null || 요청글 === null) return { 사유: `한쪽이 지운 Page Object 라 합치지 못했다 — ${경로}. 다시 작성한다` };
+  if (main글 === null || 요청글 === null) return { 사유: `한쪽이 삭제한 Page Object 라 하나로 만들지 못했다 — ${경로}. 다시 작성한다` };
   // 합침 중 트리의 그 자리가 링크면 따라가 쓰지 않는다 (위 안전한파일)
   if (!안전한파일(판.트리, 경로)) return { 사유: `Page Object 가 보통 파일이 아니다 — ${경로}. 다시 작성한다` };
   const 답 = await 판.부품합치기(경로, { 바탕: 판글(바탕), main: main글, 요청: 요청글 });
-  if ('사유' in 답) return { 사유: `AI 가 Page Object 를 합치지 못했다 — ${경로}: ${답.사유}. 다시 작성한다` };
+  if ('사유' in 답) return { 사유: `AI 가 Page Object 를 하나로 만들지 못했다 — ${경로}: ${답.사유}. 다시 작성한다` };
   writeFileSync(join(판.트리, 경로), 답.글);
   return 판.깃(['add', '--', 경로]).ok ? { AI: true } : { 사유: `합친 Page Object 를 담지 못했다 — ${경로}` };
 }
@@ -132,12 +132,12 @@ export async function main합치기(판: 합칠판): Promise<{ 합침: boolean }
   if (!바탕.ok) return { 사유: `main 과 갈라진 자리를 못 찾았다: ${바탕.까닭 ?? ''}` };
   // -z — 한글 · 특수 문자 이름을 git 이 따옴표로 감싸 내면 이름이 안 맞는다
   const 바뀐 = 깃(['diff', '--name-only', '-z', 바탕.낸것.trim(), mainSha]);
-  if (!바뀐.ok) return { 사유: `main 에서 바뀐 파일을 못 읽었다: ${바뀐.까닭 ?? ''}` };
+  if (!바뀐.ok) return { 사유: `main 에서 변경된 파일을 못 읽었다: ${바뀐.까닭 ?? ''}` };
   const main바뀐것 = 바뀐.낸것.split('\0').filter((f) => f !== '');
   if (!합칠까(main바뀐것, 표경로, 폴더)) return { 합침: false };
 
   const 내바뀐 = 깃(['diff', '--name-only', '-z', 바탕.낸것.trim(), 'HEAD']);
-  if (!내바뀐.ok) return { 사유: `요청에서 바뀐 파일을 못 읽었다: ${내바뀐.까닭 ?? ''}` };
+  if (!내바뀐.ok) return { 사유: `요청에서 변경된 파일을 못 읽었다: ${내바뀐.까닭 ?? ''}` };
   const 부품 = [`tests/${폴더}/pages/`, `tests/${폴더}/components/`, `tests/${폴더}/helpers/`];
   const 둘다 = new Set(내바뀐.낸것.split('\0').filter((f) => f !== ''));
   const 부품겹침 = main바뀐것.filter((f) => 둘다.has(f) && 부품.some((p) => f.startsWith(p)));
@@ -146,27 +146,27 @@ export async function main합치기(판: 합칠판): Promise<{ 합침: boolean }
   const 합침 = 깃(['-c', 'merge.conflictStyle=diff3', 'merge', '--no-commit', '--no-ff', mainSha]);
   if (!합침.ok) {
     const 충돌 = 깃(['diff', '--name-only', '-z', '--diff-filter=U']).낸것.split('\0').filter((f) => f !== '');
-    if (충돌.length === 0) return 되돌리기(`main 을 합치지 못했다: ${합침.까닭 ?? ''}`);
+    if (충돌.length === 0) return 되돌리기(`main 을 반영하지 못했다: ${합침.까닭 ?? ''}`);
     const 요약 = 요약경로(표경로);
     const 남의것 = 충돌.filter((f) => f !== 표경로 && f !== 요약 && !부품겹침.includes(f));
-    if (남의것.length > 0) return 되돌리기(`main 과 같은 파일을 고쳐 합치지 못했다 — ${남의것.join(' · ')}. 다시 작성한다`);
+    if (남의것.length > 0) return 되돌리기(`main 과 같은 파일을 수정해 반영하지 못했다 — ${남의것.join(' · ')}. 다시 작성한다`);
     if (충돌.includes(요약)) {
       // 같은 가이드를 둘이 요약했다 — 판이 높은 쪽(같으면 먼저 들어간 main) 본문을 남긴다. 요약 때문에 케이스를 다시 쓰지 않는다
       // 「배운 것」은 두 요청이 각자 쌓은 줄이라 진 쪽 줄도 살린다 (PRD-F11-05)
       const 요청 = 깃(['show', `HEAD:${요약}`]);
       const 메인 = 깃(['show', `${mainSha}:${요약}`]);
       // 한쪽이 요약을 지웠으면 어느 쪽이 맞는지 글만으로 모른다 — 조용히 되살리지 않는다
-      if (!요청.ok || !메인.ok) return 되돌리기(`한쪽이 지운 가이드 요약이라 합치지 못했다 — ${요약}. 다시 작성한다`);
+      if (!요청.ok || !메인.ok) return 되돌리기(`한쪽이 삭제한 가이드 요약이라 반영하지 못했다 — ${요약}. 다시 작성한다`);
       const 판 = (글: string) => Number(/^<!-- guide-version: (\d+) -->/.exec(글)?.[1] ?? -1);
       const 남길 = 판(요청.낸것) > 판(메인.낸것) ? 배운것합치기(요청.낸것, 메인.낸것) : 배운것합치기(메인.낸것, 요청.낸것);
       if (!안전한파일(트리, 요약)) return 되돌리기(`가이드 요약이 보통 파일이 아니다 — ${요약}. 다시 작성한다`);
       writeFileSync(join(트리, 요약), 남길);
-      if (!깃(['add', '--', 요약]).ok) return 되돌리기(`가이드 요약을 합치지 못했다 — ${요약}. 다시 작성한다`);
+      if (!깃(['add', '--', 요약]).ok) return 되돌리기(`가이드 요약을 반영하지 못했다 — ${요약}. 다시 작성한다`);
     }
     if (충돌.includes(표경로)) {
       // 바탕(1번 자리)이 없으면 양쪽이 표를 처음 만든 것이다 — 덩이로 풀면 표 둘이 통째로 섞인다
       if (!깃(['ls-files', '-u', '--', 표경로]).낸것.split('\n').some((l) => /\s1\t/.test(l))) {
-        return 되돌리기('새 서비스의 첫 요청 둘이 요구사항 표를 각자 만들었다 — 뒤 요청을 다시 작성한다');
+        return 되돌리기('신규 애플리케이션의 첫 요청 둘이 요구사항 표를 각자 만들었다 — 뒤 요청을 다시 작성한다');
       }
       if (!안전한파일(트리, 표경로)) return 되돌리기(`요구사항 표가 보통 파일이 아니다 — ${표경로}. 다시 작성한다`);
       const 풀림 = 표덩이풀기(readFileSync(join(트리, 표경로), 'utf8'));

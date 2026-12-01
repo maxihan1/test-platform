@@ -105,7 +105,7 @@ export async function 가이드받기(
         rmSync(c.받을자리, { force: true });
         if (!바꾼것.ok) {
           rmSync(c.읽을자리, { force: true });
-          첨부.push({ 구획, 이름: c.name, 자리: null, 까닭: `글자로 못 바꿨다 — ${바꾼것.까닭}` });
+          첨부.push({ 구획, 이름: c.name, 자리: null, 까닭: `글자로 변환하지 못했다 — ${바꾼것.까닭}` });
           continue;
         }
       }

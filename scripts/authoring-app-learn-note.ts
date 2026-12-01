@@ -11,6 +11,7 @@ import { 버그후보막기, 확인대보기 } from './authoring-app-confirm.js'
 import { type 적은앱줄, 끝내도되나, 배운글읽기, 배움상한, 앱배움자리, 적은줄들, 정리알림, 지금배운것 } from './authoring-app-learned.js';
 import { 계정섞였나 } from './authoring-reverse.js';
 import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
+import { 배운줄걸림, 배운줄걸림안내 } from './authoring-words.js';
 
 /** 앞에 적은 줄에 합친다 — 같은 열쇠는 새것이 이긴다. 틀리면 까닭 글(한 줄이라도 틀리면 아무것도 안 적는다 — 서버가 통째로 거절한다) */
 export function 합치기(받은열쇠: ReadonlySet<string>, 앞: readonly 적은앱줄[], 새: unknown, 대보기?: (새줄들: readonly 적은앱줄[]) => string | null, 뒤집힌: ReadonlySet<string> = new Set()): { rows: 적은앱줄[]; 수: number } | string {
@@ -51,6 +52,11 @@ export function 실행(인자: string[], 입력: string, env: NodeJS.ProcessEnv 
   // 올릴 때 섞여 있으면 그 세션 것이 통째로 안 올라간다
   if (계정섞였나([입력, JSON.stringify(새)], 환경비밀번호들(env))) {
     console.error('[배운 줄] 안 받음 — 테스트 계정 비밀번호가 들어 있다');
+    return 1;
+  }
+  const 걸림 = 배운줄걸림(새);
+  if (걸림.length > 0) {
+    console.error(`[배운 줄] 안 받음 — 아무것도 안 적었다: ${배운줄걸림안내} ${걸림.join(' / ')}`);
     return 1;
   }
   const 서버줄들 = 배운글읽기(안전히읽기(자료, 앱배움자리.글, 64 * 1024 * 1024));

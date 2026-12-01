@@ -201,7 +201,7 @@ describe('openGame', () => {
 
   it('끄고 켜기를 못 받은 연결의 restart 는 던진다', async () => {
     const { game, 보낸 } = await 손가락게임();
-    await expect(game.restart()).rejects.toThrow('게임을 다시 켤 길이 없다');
+    await expect(game.restart()).rejects.toThrow('게임을 다시 켤 방법이 없다');
     expect(보낸).toEqual([]);
   });
 

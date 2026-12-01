@@ -34,7 +34,7 @@ export function 프로시저단계(procedure: ProcedureSpec, body: ProcedureBody
     // 실행을 만든 뒤 프로시저가 바뀌었다 — 단독 실행과 같이 돌지 않고 케이스마다 알린다
     if (input.cases !== undefined && (input.cases.length !== cases.length || input.cases.some((c, i) => c.tcId !== cases[i]!.tcId))) {
       return {
-        ...못돈다(`${procedure.procId}의 케이스 목록이 요청과 다르다 — 실행을 만든 뒤 프로시저가 바뀌었다`),
+        ...못돈다(`${procedure.procId}의 케이스 목록이 요청과 다르다 — 실행을 만든 뒤 프로시저가 변경됐다`),
         cases: input.cases.map((c) => ({ tcId: c.tcId, status: 'NA', durationMs: 0, error: { message: PROCEDURE_CHANGED } })),
       };
     }
@@ -102,7 +102,7 @@ export function 프로시저단계(procedure: ProcedureSpec, body: ProcedureBody
       // 본문(공통 준비 구간)은 첫 케이스의 입력값을 받는다 — 단독 실행과 같다. 못 만들면 비어 있다
       await body(bodyArgs(procedure.procId, input.request, { params: 첫케이스값(cases, 받은) ?? {} }, side, input.apiAuths ?? [], input.apiDoc, input.tokenRequest, input.adminKey));
       // test.case 를 빼먹은 채 끝나면 그 케이스가 판정 없이 초록으로 남는다 (K20)
-      if (proc.열림) throw new Error(`${cases[proc.at]!.tcId}: test.case 를 부르지 않고 본문이 끝났다`);
+      if (proc.열림) throw new Error(`${cases[proc.at]!.tcId}: test.case 를 부르지 않고 본문이 종료됐다`);
     });
     // 한도에 끊기면 본문을 기다리지 않는다 — 멈춤 표시를 세워 두면 본문의 다음 절차가 스스로 멈춘다. 폰은 러너가 시나리오 끝에 닫는다
     const 끝: { thrown?: unknown } = await Promise.race([달림.then(() => ({}), (thrown: unknown) => ({ thrown })), 끊김]);
@@ -115,7 +115,7 @@ export function 프로시저단계(procedure: ProcedureSpec, body: ProcedureBody
       // 흐름이 다 끝난 뒤에 온 멈춤 신호는 마지막 케이스 뒤에 둔 절차나 한 번 더 부른 test.case 다 — 단독 실행과 같이 초록으로 넘기지 않는다
       끝난뒤 = thrown instanceof StopTest && !proc.열림 && !cases.some((c, i) => i > proc.at && 보류인가(c));
       멈춤을가른다(run, proc, thrown);
-      if (끝난뒤) error = { message: `${procedure.procId}: 마지막 케이스 뒤에 절차를 두었거나 test.case 를 다시 불렀다 — 그 뒤는 돌지 않았다` };
+      if (끝난뒤) error = { message: `${procedure.procId}: 마지막 케이스 뒤에 절차를 두었거나 test.case 를 다시 불렀다 — 그 뒤는 실행되지 않았다` };
     }
     // 단계 오류는 처음 깨진 케이스(예외 · 한도 초과)의 것이다 — 케이스 구간 안에서 깨지면 흐름이 안 멈춰 여럿일 수 있다. 판정 확인 · blocker 만 틀렸으면 없다.
     // 준비 구간에서 깨져 그 케이스가 Blocked 로 남아도 난 예외를 싣는다 — 안 그러면 왜 멈췄는지가 사라진다 (도메인/시나리오 §3.7 결정 17)

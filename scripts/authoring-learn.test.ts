@@ -185,7 +185,7 @@ describe('학습하기 — 세션을 잇는다', () => {
     await 학습하기(o);
     expect(vi.mocked(o.한번).mock.calls.map((c) => c[3] === true)).toEqual([false, true, false]);
     expect(거리들).toMatchObject([{ 남은분: 0 }, { 시험: true, 남은분: 10 }]);
-    expect(vi.mocked(o.알린다).mock.calls.map((c) => c[0]).join('\n')).toMatch(/이어 돌린다[\s\S]*그친다[\s\S]*시험으로 간다/);
+    expect(vi.mocked(o.알린다).mock.calls.map((c) => c[0]).join('\n')).toMatch(/이어서 실행한다[\s\S]*그친다[\s\S]*시험으로 간다/);
   });
 
   it('※ 정리 알림 뒤 끝낸 세션은 꽉 찬 대화를 다시 열지 않고 새 세션이 인수인계로 잇는다 · 그 세션이 다섯 번 안 늚을 남겼으면 끝 조건은 그대로 본다', async () => {
@@ -198,7 +198,7 @@ describe('학습하기 — 세션을 잇는다', () => {
     expect(거리들.map((x) => (x.시험 === true ? '시험' : `${x.차례}${x.단계 ?? ''}`))).toEqual(['1', '2', '3', '시험']);
     const 알린것 = vi.mocked(o.알린다).mock.calls.map((c) => c[0]).join('\n');
     expect(알린것).not.toContain('그친다');
-    expect(알린것.match(/※ 정리 알림 뒤 끝냄/g)).toHaveLength(3);
+    expect(알린것.match(/※ 정리 알림 뒤 종료/g)).toHaveLength(3);
   });
 
   it('이어 돌린 세션이 계획으로 해 봤으면 다시 이어 돌린다 · 다 배웠으면(열린 물음 0 · 갈 곳마다 가 봄 · 나아감 줄 · 가 본 곳의 맵) 이어 돌리지 않는다', async () => {
@@ -562,7 +562,7 @@ describe('학습하기 — 덜 봄 · 추측 정리', () => {
     const { o, 거리들 } = 손([() => 적기(덜('rule:가'), 덜('rule:나')), () => 적기(안옮김('rule:가')), () => 적기(안옮김('rule:나')), 그만, () => undefined]);
     await 학습하기(o);
     expect(단계들(거리들)).toEqual(['배우기', '시험']);
-    const 알림 = vi.mocked(o.알린다).mock.calls.map((c) => c[0]).filter((x) => x.includes('이어 돌린다'));
+    const 알림 = vi.mocked(o.알린다).mock.calls.map((c) => c[0]).filter((x) => x.includes('이어서 실행한다'));
     expect(알림.map((x) => /덜 봄 · 추측 정리 \d/.exec(x)?.[0] ?? '없음')).toEqual(['덜 봄 · 추측 정리 2', '덜 봄 · 추측 정리 1', '없음']);
     expect(vi.mocked(o.한번).mock.calls.map((c) => c[3] === true)).toEqual([false, true, true, true, false]);
   });

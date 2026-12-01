@@ -21,7 +21,7 @@ export interface 단계창 {
   runCase(part: CasePart, seq: number, phase: ScenarioPhase, params: Record<string, unknown>, 케이스한도?: number): Promise<ScenarioCaseOutcome>;
   // 창 쿠키 · localStorage 에 그 단계 request 의 쿠키를 합친 것 — 한도에 걸린 단계의 늦은 미룬 삭제가 이것으로 나간다
   state(): Promise<상태>;
-  // 단계 끝 — 단계 request · 그 단계가 직접 만든 창과 연결을 닫고, 웹 단계는 단계가 건 것을 되돌린다(시나리오 §3.7 결정 3 「단계 끝 되돌리기」).
+  // 단계 끝 — 단계 request · 그 단계가 직접 만든 창과 연결을 닫고, 웹 단계는 단계가 건 것을 되돌린다(시나리오 §3.7 결정 3 「단계 끝 복원」).
   // 끊음은 한도에 걸렸을 때다 — 웹 단계는 케이스가 아직 탭을 쥐고 돌아 공용 창째 닫는다. 두 번 불러도 된다
   close(끊음?: boolean): Promise<void>;
 }
@@ -167,7 +167,7 @@ export async function runParts(parts: readonly Part[], deps: PartDeps): Promise<
             let 한도 = deps.partTimeoutMs;
             if (part.appStep === true) {
               // 앱 · 게임 단계는 창을 안 연다 — 웹 창과 그 로그인 상태는 그대로 두어 다음 웹 단계가 이어받는다 (SPEC 도메인/시나리오 §3.7 결정 16)
-              if (deps.appWindow === undefined) throw new Error('이 실행은 앱 · 게임 단계를 돌릴 수 없다');
+              if (deps.appWindow === undefined) throw new Error('이 실행은 앱 · 게임 단계를 실행할 수 없다');
               단계 = await deps.appWindow(부품, await 지금창.state());
               한도 = deps.appPartTimeoutMs ?? 한도;
             } else {
@@ -286,7 +286,7 @@ async function 뒷정리(deps: PartDeps): Promise<ScenarioCleanup[]> {
     try {
       // 요청 한도(상한)가 먼저 끝나 Playwright 오류가 남는다. 바깥은 연결 만들기 · 닫기가 멈출 때만 잡는다
       const 끝 = await 늦어도(deps.sendDelete(d, 상한).then((status) => ({ status })), 상한 + 늦은절차유예);
-      보냄.push(끝 === undefined ? { ...줄, error: `미룬 삭제가 ${상한}ms 안에 끝나지 않았다` } : { ...줄, status: 끝.status });
+      보냄.push(끝 === undefined ? { ...줄, error: `미룬 삭제가 ${상한}ms 안에 완료되지 않았다` } : { ...줄, status: 끝.status });
     } catch (thrown) {
       보냄.push({ ...줄, error: errorOf(thrown).message });
     }

@@ -72,7 +72,7 @@ function 가리기(번호: number, 계획: 읽을자료[], 자리: 사본, 본�
   const 상태 = 친다('git', ['-c', 'core.quotePath=false', 'status', '--porcelain', '-uall'], 자리.트리, undefined, 120_000, {
     env: 사본환경(자리),
   });
-  if (!상태.ok) throw new Error(`바뀐 파일을 못 읽었다: ${상태.까닭}`);
+  if (!상태.ok) throw new Error(`변경된 파일을 못 읽었다: ${상태.까닭}`);
   const 트리울타리 = realpathSync(자리.트리);
   for (const f of 가릴트리파일(바뀐파일들(상태.낸것))) 수 += 파일가리기(join(자리.트리, f), 트리울타리, (글) => 비밀가리기(글, 비밀));
   if (수 > 0) console.log(`[작성] ${번호}번 — 비밀번호를 가린 파일 ${수}개`);

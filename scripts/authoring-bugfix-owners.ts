@@ -33,6 +33,15 @@ function 패턴정규식(패턴: string): RegExp {
   return new RegExp(`^${뿌리부터 ? '' : '(?:.*/)?'}${식}${끝}$`);
 }
 
+/** CODEOWNERS 글 — 세 자리 중 처음 읽힌 것. 읽기는 부르는 쪽이 준다(이 파일은 순수 함수만 둔다) */
+export function 코드주인글(읽기: (경로: string) => { ok: boolean; 낸것: string }): string {
+  for (const 경로 of ['.github/CODEOWNERS', 'CODEOWNERS', 'docs/CODEOWNERS']) {
+    const r = 읽기(경로);
+    if (r.ok) return r.낸것;
+  }
+  return '';
+}
+
 /** CODEOWNERS 글을 규칙 목록으로 푼다. 주석(#)과 빈 줄은 건너뛴다 */
 export function 코드주인풀기(글: string): 주인규칙[] {
   const 규칙: 주인규칙[] = [];

@@ -4,7 +4,8 @@ import { dirname, join } from 'node:path';
 
 import { 낱말표, 정본 } from '../apps/admin/src/wordTable.fixture.js';
 import { 되묻기인자 } from './authoring-test-fix.js';
-import { 흐름풀기 } from './authoring-usage.js';
+import { 멈춤 } from './authoring-io.js';
+import { 세션번호, 흐름풀기 } from './authoring-usage.js';
 
 type 표종류 = '화면' | '케이스';
 const 표들 = new Map<표종류, ReturnType<typeof 낱말표>>();
@@ -115,4 +116,99 @@ export async function 요약단어되받기(
   ].join('\n');
   const 새글 = 흐름풀기(await 부르기((인자) => 되묻기인자(인자, 세션), 글)).글;
   return 정해진글자(요약꼬리(새글)) === 정해진글자(요약꼬리(자식글)) ? 새글 : '';
+}
+
+/** 필드 이름 → 볼 표. "*" 는 이름이 정해지지 않은 필드의 기본값이고 null 은 그 필드 아래를 안 본다(키 · 번호 · 경로 · 원본 값) */
+export type 글필드 = Readonly<Record<string, 표종류 | null>>;
+
+/**
+ * JSON 결과의 사람이 읽는 글 필드에서 걸린 말을 모은다. 필드 아래의 목록 · 객체도 같은 표로 본다(notes 처럼 이름이 정해지지 않은 맵).
+ * 단발 AI(성능 AI 일 · PRD 초안 · 노트 · 수정 AI)와 fun QA · 배운 줄 검사가 쓴다
+ */
+export function 결과걸림(값: unknown, 필드: 글필드): string[] {
+  const 줄: string[] = [];
+  const 걷기 = (v: unknown, 종류: 표종류 | undefined, 어디: string): void => {
+    if (typeof v === 'string') {
+      const 걸림 = 종류 === undefined ? [] : 걸린말(v, 종류);
+      if (걸림.length > 0) 줄.push(`${어디} "${v.slice(0, 80)}" — ${걸림.join(' · ')}`);
+    } else if (Array.isArray(v)) v.forEach((x, i) => 걷기(x, 종류, `${어디}[${String(i)}]`));
+    else if (typeof v === 'object' && v !== null) {
+      for (const [k, x] of Object.entries(v)) {
+        const 다음 = Object.hasOwn(필드, k) ? 필드[k] : (종류 ?? 필드['*']);
+        if (다음 !== null) 걷기(x, 다음, 어디 === '' ? k : `${어디}.${k}`);
+      }
+    }
+  };
+  걷기(값, undefined, '');
+  return 줄;
+}
+
+/**
+ * 앱 배운 것 · 게임 지도에 적는 줄 — 대상 앱의 동작을 적는 글이라 §3 으로 본다(2026-12-01 사용자). 사람이 읽는 글(`text`)만 본다.
+ * 이름(name)은 게임 · 앱 안의 이름이고 `data` 는 플레이 기록과 맞춰 보는 값이라 바꾸면 기록과 어긋난다.
+ * AI 가 스스로 부르는 적기 명령이 막는다 — 적을 때마다 부르니 걸리면 그 자리에서 고쳐 다시 적는다
+ */
+const 배운줄필드: 글필드 = { text: '케이스', data: null };
+export const 배운줄걸림 = (새: unknown): string[] => 결과걸림(새, 배운줄필드);
+export const 배운줄걸림안내 = 'docs/WORDS.md §3 에서 쓰지 않는 말이 있다. 걸린 말만 화살표 오른쪽 말로 쓰고, 앱 · 게임 화면 문구 원문이면 " " 안에 둔다 —';
+
+/** 걸린 말을 짚어 같은 내용으로 다시 내 달라는 말 — 단발 AI 에게 준다 */
+export function 단어다시글(걸림: readonly string[], 무엇: string): string {
+  return [
+    `방금 낸 ${무엇}에 docs/WORDS.md 에서 쓰지 않는 말이 있다.`,
+    ...걸림.map((x) => `- ${x}`),
+    `내용과 모양은 그대로 두고 걸린 말만 화살표 오른쪽 말로 써서 ${무엇}을 다시 낸다. 대상 앱 화면의 문구 · 앱 안의 말이면 " " 안에 원문 그대로 둔다. 다른 파일 · 필드는 건드리지 않는다.`,
+  ].join('\n');
+}
+
+/** 같은 세션을 잇는 인자 — 단발 자식 인자는 `-p` 로 시작한다 */
+export function 이어묻기인자(인자: readonly string[], 세션: string): string[] {
+  if (인자[0] !== '-p') throw new Error(`자식 인자가 -p 로 시작하지 않아 세션을 이을 자리를 모른다: ${인자.slice(0, 3).join(' ')}`);
+  return ['-p', '--resume', 세션, ...인자.slice(1)];
+}
+
+/** 출력 파일을 쓰는 단발 자식(PRD 초안 · 노트 · 수정 AI) — 처음 띄운 출력 · 인자와 다시 띄우기 · 거두기 */
+export interface 단발자식 {
+  낸것: string;
+  인자: readonly string[];
+  부르기: (인자: readonly string[], 글: string) => Promise<{ 코드: number | null }>;
+  거두기: () => Promise<boolean>;
+}
+
+/** 출력 파일 읽기 결과에서 몸만 — 못 읽었거나 모양이 틀리면 null */
+export const 몸만 = <T extends object>(b: T | { 까닭: string } | null): T | null => (b === null || '까닭' in b ? null : (b as T));
+
+/**
+ * 단발 자식의 결과에 걸린 말이 있으면 같은 세션으로 한 번 더 묻는다. 읽기는 출력 파일을 다시 읽는다(못 읽으면 null).
+ * null 을 돌려주면 다시 띄운 자식을 거두지 못한 것이다 — 살아 있는 자식이 파일을 바꿀 수 있어 올리지 않는다
+ */
+export async function 출력단어되묻기<T>(처음: T, 필드: 글필드, 이름: string, 자식: 단발자식, 읽기: () => T | null): Promise<T | null> {
+  const 세션 = 세션번호(자식.낸것);
+  let 못거둠 = false;
+  const 다시 = async (걸린것: readonly string[]): Promise<T | null> => {
+    if (세션 === undefined) return null;
+    const 또 = await 자식.부르기(이어묻기인자(자식.인자, 세션), 단어다시글(걸린것, '출력 파일의 글'));
+    못거둠 = !(await 자식.거두기());
+    return 못거둠 || 멈춤.까닭 !== null || 또.코드 !== 0 ? null : 읽기();
+  };
+  const 몸 = await 걸리면한번더(처음, (b) => 결과걸림(b, 필드), 다시, 이름);
+  return 못거둠 ? null : 몸;
+}
+
+/**
+ * 걸린 말이 있으면 한 번만 다시 받는다(2026-12-01 사용자). 다시 받은 결과가 읽히고 덜 걸리면 그것을, 아니면 처음 것을 쓴다.
+ * 두 번째도 걸리면 그대로 쓰고 로그에 남긴다 — 단어 때문에 작성 · 리포트가 멈추면 안 된다
+ */
+export async function 걸리면한번더<T>(처음: T, 걸림: (값: T) => string[], 다시: (걸린것: readonly string[]) => Promise<T | null>, 이름: string): Promise<T> {
+  const 앞 = 걸림(처음);
+  if (앞.length === 0) return 처음;
+  console.log(`[단어] ${이름} 쓰지 않는 말 ${String(앞.length)}곳 — 한 번 다시 받는다`);
+  const 뒤값 = await 다시(앞);
+  if (뒤값 === null) {
+    console.error(`[단어] ${이름} 다시 받지 못해 처음 글을 쓴다: ${앞.join(' / ')}`);
+    return 처음;
+  }
+  const 뒤 = 걸림(뒤값);
+  if (뒤.length > 0) console.error(`[단어] ${이름} 다시 받아도 쓰지 않는 말이 남았다: ${뒤.join(' / ')}`);
+  return 뒤.length <= 앞.length ? 뒤값 : 처음;
 }

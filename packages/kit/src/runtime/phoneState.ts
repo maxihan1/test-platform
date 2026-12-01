@@ -133,7 +133,7 @@ interface 구간 {
 }
 
 const 닫을때_제한_ms = 15_000;
-const 거둔말 = '연결을 닫는 중이라 폰 상태를 더 바꾸지 않는다';
+const 거둔말 = '연결을 닫는 중이라 디바이스 상태를 더 변경하지 않는다';
 
 /**
  * 아직 구간 안인 연결을 닫기 전에 그 구간이 되돌릴 것을 보낸다(closeApp 이 부른다).
@@ -167,7 +167,7 @@ async function 닫을때되돌린다(driver: AppDriver, 구간: 구간): Promise
  */
 export async function 폰상태에서<값>(driver: AppDriver, 바꿀: 폰상태, 할일: () => Promise<값>): Promise<값> {
   네이티브전용(driver, '폰상태에서');
-  if (구간중.has(driver)) throw new Error('폰상태에서 구간 안에서 폰상태에서 를 또 부를 수 없다 — 바꿀 것을 한 구간에 모아 적는다');
+  if (구간중.has(driver)) throw new Error('폰상태에서 구간 안에서 폰상태에서 를 또 부를 수 없다 — 변경할 것을 한 구간에 모아 적는다');
   살핀다(바꿀);
   구간중.add(driver);
   const 구간: 구간 = { 거둠: false, 목록: [] };
@@ -220,6 +220,6 @@ export async function 폰시각(driver: AppDriver, 꼴?: string): Promise<string
   try {
     return String(await driver.execute('mobile: getDeviceTime', 꼴 === undefined ? {} : { format: 꼴 })).trim();
   } catch (err) {
-    throw new Error(`폰 시각을 못 읽었다 — ${오류글(err)}`);
+    throw new Error(`디바이스 시각을 못 읽었다 — ${오류글(err)}`);
   }
 }
