@@ -31,12 +31,17 @@ export function 인용빼기(글: string): string {
     .replace(/\S+ → \S+/gu, ' ');
 }
 
-/** 걸린 말 목록 — "걸린 글자" → 쓰는 말 */
+/**
+ * 걸린 말 목록 — "걸린 글자" → 쓰는 말. 쓰는 말이 여럿인 줄(Pass · Fail …)은 목록 전체를 싣는다 — 첫 말만 주면 "실패" → Pass 처럼 뜻이 뒤집힌다.
+ * 목록 안은 " / " 로 잇는다. 걸린 말끼리는 " · " 로 이어 붙이는 곳이 많아서다
+ */
 export function 걸린말(글: string, 종류: 표종류): string[] {
   const t = 인용빼기(글);
   return 표(종류).flatMap((z) => {
     const m = z.무늬.exec(t);
-    return m === null ? [] : [`"${m[0]}" → ${z.쓰는말.split(/ \(| — /u)[0].split(' · ')[0]}`];
+    if (m === null) return [];
+    const 말들 = z.쓰는말.split(/ \(| — /u)[0].trim().split(' · ');
+    return [`"${m[0]}" → ${말들.length === 1 ? 말들[0] : `${말들.join(' / ')} (뜻이 맞는 것 하나)`}`];
   });
 }
 
