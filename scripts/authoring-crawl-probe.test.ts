@@ -51,6 +51,8 @@ describe('빼는폼', () => {
     expect(빼는폼(역할)).toBe('남의 계정');
     expect(빼는폼({ 제출이름: '조치 취하기', 액션: '/admin/accounts/42/action', 주소: 'https://m.test/admin/accounts/42/action/new?type=suspend', 제목: '@bob@remote.example 계정에 중재 취하기', 비밀번호칸: 0, 이메일칸: 0 })).toBe('남의 계정');
     expect(빼는폼({ ...역할, 액션: '', 주소: 'https://m.test/manage/members/qa_member/edit' })).toBe('남의 계정');
+    expect(빼는폼({ ...역할, 제출이름: '변경 사항을 저장', 액션: '/admin/roles/3', 주소: 'https://m.test/admin/roles/3/edit', 제목: '역할 수정' })).toBe('남의 계정');
+    expect(빼는폼({ ...폼, 주소: '주소 아님' })).toBeNull();
     expect(빼는폼({ ...역할, 제출이름: '검색', 액션: '/admin/accounts', 주소: 'https://m.test/admin/accounts?origin=local', 제목: '계정' })).toBeNull();
     expect(빼는폼({ ...역할, 제출이름: '신고', 액션: '/users/5/report', 주소: 'https://m.test/@bob', 제목: '신고하기' })).toBeNull();
   });

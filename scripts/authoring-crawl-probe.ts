@@ -57,9 +57,9 @@ const 가입말 = /가입|sign\s?-?up|regist|join|create\s*account/i;
 const 로그인말 = /로그인|log\s?-?in|sign\s?-?in/i;
 // 로그인 계정의 이메일 · 프로필을 바꾸는 폼 — 테스트 계정의 로그인 이메일이 바뀌면 뒤 로그인 · 실행이 다 깨진다
 const 계정말 = /회원\s?정보|내\s?정보|프로필|계정|profile|account|settings?|설정|이메일\s?변경/i;
-// 관리자 화면에서 남의 계정 하나에 거는 폼(역할 변경 · 정지 · 메모) — 테스트 회원이 중재자가 되거나 정지되면 그 계정으로 도는 훑기 · 케이스가 깨진다 (AFX-F6-01)
+// 관리자 화면에서 남의 계정 하나나 역할 하나에 거는 폼(역할 변경 · 정지 · 메모 · 역할 권한 편집) — 테스트 회원이 중재자가 되거나 정지되거나 역할 권한이 바뀌면 그 계정으로 도는 훑기 · 케이스가 깨진다 (AFX-F6-01)
 // ponytail: 관리자 영역을 주소 마디로만 가른다. 관리자 전용 도메인(admin.<호스트>)은 못 가른다 — 그런 대상이 나오면 출처 호스트도 본다
-const 남의계정경로 = /(?:^|\/)(?:admin|manage|management|backoffice|관리자?)\/(?:[^/]+\/)*(?:users?|accounts?|members?|회원|사용자)\/[^/]+/i;
+const 남의계정경로 = /(?:^|\/)(?:admin|manage|management|backoffice|관리자?)\/(?:[^/]+\/)*(?:users?|accounts?|members?|roles?|permissions?|회원|사용자|역할|권한)\/[^/]+/i;
 
 /** 저장 해 보지 않을 폼인가 — 탈퇴 · 로그인 · 비밀번호 바꾸기(계정이 바뀌면 뒤 훑기가 깨진다) · 관리자 화면의 남의 계정 폼. 이유를 돌려주고 해도 되면 null */
 export function 빼는폼(x: { 제출이름: string; 액션: string; 주소: string; 제목: string; 비밀번호칸: number; 이메일칸: number }): string | null {
@@ -75,9 +75,15 @@ export function 빼는폼(x: { 제출이름: string; 액션: string; 주소: str
   if (로그인말.test(x.제출이름) || 로그인말.test(액션경로)) return '로그인';
   // 가입 폼도 비밀번호 칸이 있다 — 가입은 새 계정을 만들 뿐 지금 계정을 안 건드려 한다
   if (x.비밀번호칸 > 0 && !가입말.test(`${x.제출이름} ${액션경로} ${x.제목}`)) return '비밀번호';
-  if (x.이메일칸 > 0 && !가입말.test(`${x.제출이름} ${액션경로} ${x.제목}`) && 계정말.test(`${x.제출이름} ${액션경로} ${x.제목} ${풀기(new URL(x.주소).pathname)}`)) return '계정 정보';
+  let 화면경로 = '';
+  try {
+    화면경로 = 풀기(new URL(x.주소).pathname);
+  } catch {
+    // 못 읽는 화면 주소는 경로 없이 판정한다 — 폼마다 부르는 함수라 던지면 그 화면 탐침이 통째로 멈춘다
+  }
+  if (x.이메일칸 > 0 && !가입말.test(`${x.제출이름} ${액션경로} ${x.제목}`) && 계정말.test(`${x.제출이름} ${액션경로} ${x.제목} ${화면경로}`)) return '계정 정보';
   // 화면 주소도 본다 — 계정 상세 화면의 메모 폼처럼 액션에는 계정 번호가 없고 숨은 칸으로 보내는 폼이 있다
-  if (남의계정경로.test(액션경로) || 남의계정경로.test(풀기(new URL(x.주소).pathname))) return '남의 계정';
+  if (남의계정경로.test(액션경로) || 남의계정경로.test(화면경로)) return '남의 계정';
   return null;
 }
 
