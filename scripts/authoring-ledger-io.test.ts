@@ -128,9 +128,14 @@ describe('표준원장사본 — 기준 설계 (AIM-F4-01)', () => {
     expect((JSON.parse(r.글) as { 기준설계?: unknown }).기준설계).toEqual(기준설계);
   });
 
-  it('기준에 설계가 없으면 사본에 키를 안 싣고(얼리기는 작업 폴더의 파일을 읽는다) 결정에는 null 이다', () => {
+  it('기준 표를 읽었는데 설계가 없으면 사본에 기준설계 null 을 싣는다. 얼리기가 작업 폴더의 자기 설계를 기준으로 삼지 않게 (AFX D2)', () => {
     const r = 표준원장사본(지금, undefined, 'MKT', 기준());
     expect(r.기준.기준설계).toBeNull();
+    expect(JSON.parse(r.글)).toHaveProperty('기준설계', null);
+  });
+
+  it('기준 표를 못 읽었으면 사본에 키를 안 싣는다. 얼리기는 작업 폴더의 파일(기준 SHA 에서 꺼낸 것)을 기준으로 읽는다', () => {
+    const r = 표준원장사본(지금, undefined, 'MKT', null);
     expect(JSON.parse(r.글)).not.toHaveProperty('기준설계');
   });
 });

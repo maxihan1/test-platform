@@ -235,10 +235,29 @@ describe('얼린 파일', () => {
   it('오류가 있으면 종료 코드 1 이고 파일을 쓰지 않는다', () => {
     const 폴 = 임시();
     writeFileSync(join(폴, '사본.json'), JSON.stringify(사본));
-    writeFileSync(join(폴, 'ai.json'), JSON.stringify({ 요구: [요구('R-2', [], { 영역: 'PLANT' })] }));
+    writeFileSync(join(폴, 'ai.json'), JSON.stringify({ 요구: [요구('R-2', [{ 번호: 'N1', 축: '정상', 값: '보인다' }])] }));
     const r = 얼리기([join(폴, '사본.json'), join(폴, 'ai.json'), 'DEMO'], 폴);
     expect(r.코드).toBe(1);
-    expect(r.줄).toEqual(['설계 형식 오류: R-10 — 설계가 없다']);
+    expect(r.줄[0]).toContain('설계 형식 오류: R-2 — 영역이 없다');
     expect(얼린파일읽기(얼린파일경로('DEMO', 폴))).toBeNull();
+  });
+
+  it('설계를 안 낸 요구사항은 막지 않고 알려만 준다. 이번에 표에 줄을 쓰는 요구사항인지는 관문 0 이 본다 (AFX D4)', () => {
+    const 폴 = 임시();
+    writeFileSync(join(폴, '사본.json'), JSON.stringify(사본));
+    writeFileSync(join(폴, 'ai.json'), JSON.stringify({ 요구: [낸설계.요구[1]] }));
+    const r = 얼리기([join(폴, '사본.json'), join(폴, 'ai.json'), 'DEMO'], 폴);
+    expect(r).toEqual({ 코드: 0, 줄: ['설계 얼림: 요구 1 · 항목 1', '설계를 안 낸 요구사항 1 — R-10. 이번에 표에 줄을 쓰는 요구사항이면 설계를 내어 다시 얼린다'] });
+    expect(얼린파일읽기(얼린파일경로('DEMO', 폴))?.요구.map((x) => x.번호)).toEqual(['R-2']);
+  });
+
+  it('사본의 기준설계가 null(main 에 설계 없음)이면 같은 실행 안에서 자기가 얼린 설계에 항목을 더해 다시 얼린다 (AFX D2)', () => {
+    const 폴 = 임시();
+    writeFileSync(join(폴, '사본.json'), JSON.stringify({ ...사본, 기준설계: null }));
+    writeFileSync(join(폴, 'ai.json'), JSON.stringify(낸설계));
+    expect(얼리기([join(폴, '사본.json'), join(폴, 'ai.json'), 'DEMO'], 폴).코드).toBe(0);
+    const 더함 = { 요구: [낸설계.요구[0], 요구('R-2', [{ 번호: 'N1', 축: '정상', 값: '보인다' }, { 번호: 'N2', 축: '정상', 값: '목록에 뜬다' }], { 영역: 'PLANT' })] };
+    writeFileSync(join(폴, 'ai.json'), JSON.stringify(더함));
+    expect(얼리기([join(폴, '사본.json'), join(폴, 'ai.json'), 'DEMO'], 폴)).toEqual({ 코드: 0, 줄: ['설계 얼림: 요구 2 · 항목 5'] });
   });
 });
