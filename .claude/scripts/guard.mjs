@@ -88,7 +88,7 @@ export function isBanned(command) {
 // 묶음 이름은 tpx-author fanout.md §4 뼈대 첫 줄에서 뽑는다. 뼈대가 아닌 보조(화면 훑기)는 세지 않는다.
 // 프로시저로 쓰는 작성은 화면 파일 · 프로시저 두 단계로 나눠 띄운다 — 이름 머리로 단계를 갈라 단계마다 넷을 센다 (fanout-procedure.md · 2026-11-25 TP-F5-31)
 const 묶음넷 = 4;
-const 묶음줄 = /「([^」]+)」 묶음을 만든다/;
+const 묶음줄 = /[「"]([^」"]+)[」"] 묶음을 만든다/; // words-ok 옛 뼈대(꺾쇠 따옴표)와 새 뼈대(" ") 둘 다 읽는다
 const 단계 = (이름) => /^(화면 단계|프로시저 단계) — /.exec(이름)?.[1] ?? '';
 export function fanoutVerdict(기록, 프롬프트) {
   const 이름 = 묶음줄.exec(String(프롬프트 ?? ''))?.[1] ?? null;

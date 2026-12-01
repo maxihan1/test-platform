@@ -111,7 +111,7 @@ test('Artifact 올리기는 시안 자리의 page 와 files 를 본다', () => {
   assert.equal(돌려('Artifact', { action: 'read', url: 'x' }, 파일).코드, 0);
 });
 
-test('저장소 안 일반 파일(진행판 · 문서 · 서버 코드)은 보지 않는다', () => {
+test('저장소 안 일반 파일(진행판 · 문서 · 서버 코드)은 단어 검사를 하지 않는다 — 꺾쇠 따옴표 검사만 한다', () => {
   const r = spawnSync('node', ['--experimental-strip-types', '--no-warnings', 훅], {
     input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: '/repo/apps/admin/src/x.ts', content: "'기기'" }, cwd: '/repo' }), encoding: 'utf8',
   });
@@ -129,4 +129,8 @@ test('저장소 문서 · 코드에 꺾쇠 따옴표가 든 새 줄이 생기면
   assert.equal(돌려('Edit', { file_path: 'docs/a.md', old_string: '# 제목', new_string: '# 제목\n새 "인용" 줄 · [저장] 버튼' }, { 'docs/a.md': 옛 }).코드, 0);
   assert.equal(돌려('Write', { file_path: 'scripts/x.ts', content: "const 꼴 = /^\u300c(.+)\u300d$/; // words-ok 기존 문구 읽기\n" }).코드, 0);
   assert.equal(돌려('Write', { file_path: 'tests/app/a.spec.ts', content: "name: '\u300c저장\u300d'\n" }).코드, 0);
+});
+
+test('Artifact 올리기는 꺾쇠 따옴표를 보지 않는다 — 다시 올리는 옛 페이지 글은 그대로 둔다', () => {
+  assert.equal(돌려('Artifact', { file_path: 'mock/i.html' }, { 'mock/i.html': '<p>\u300c저장\u300d 버튼</p>' }).코드, 0);
 });

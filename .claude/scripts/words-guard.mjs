@@ -23,7 +23,6 @@ export function 시안파일(abs) {
     || /^\/(?:private\/)?tmp\//u.test(abs) || abs.startsWith(`${tmpdir()}/`);
 }
 
-// u 깃발을 쓰지 않는다 — 이모지 한 글자(UTF-16 둘)를 빈칸 하나로 바꾸면 길이가 줄어 <script> 자리가 어긋난다
 /**
  * 꺾쇠 따옴표를 볼 저장소 파일 — 문서 · 코드 · 스크립트. 케이스(tests/**)는 "케이스 모양" 검사가 따로 본다.
  * 2026-12-01 사용자: 기존 글은 두고 앞으로 쓰는 글에만 쓰지 않는다. 인용과 문구는 " ", 버튼 · 메뉴 · 화면 이름은 [ ]
@@ -56,6 +55,7 @@ export function 꺾쇠새줄(전, 글) {
   return 새;
 }
 
+// u 깃발을 쓰지 않는다 — 이모지 한 글자(UTF-16 둘)를 빈칸 하나로 바꾸면 길이가 줄어 <script> 자리가 어긋난다
 const 빈칸으로 = (s) => s.replace(/[^\n]/g, ' ');
 const 줄수 = (s) => s.split('\n').length - 1;
 
@@ -148,13 +148,14 @@ export function 볼것(ev) {
     return [
       ...(input.file_path ? [resolve(cwd, input.file_path)] : []),
       ...원본.filter((p) => typeof p === 'string').map((p) => resolve(뿌리, p)),
-    ].filter(시안파일).map((abs) => ({ 이름: 표시이름(abs), abs, 글: 읽기(abs), 전: '', 단어: true, 꺾쇠: true })).filter((x) => x.글 !== null);
+    ].filter(시안파일).map((abs) => ({ 이름: 표시이름(abs), abs, 글: 읽기(abs), 전: '', 단어: true, 꺾쇠: false })).filter((x) => x.글 !== null);
   }
   if (!['Write', 'Edit', 'MultiEdit'].includes(ev.tool_name) || !input.file_path) return [];
   const abs = resolve(cwd, input.file_path);
   const 이름 = 표시이름(abs);
   const 단어 = 시안파일(abs) || 화면파일(abs);
-  const 꺾쇠 = 시안파일(abs) || 꺾쇠볼파일(relative(cwd, abs));
+  // 저장소 기준 경로로 본다 — 세션 폴더(apps/admin 등)가 저장소 루트가 아닐 때도 같은 파일을 본다
+  const 꺾쇠 = 시안파일(abs) || 꺾쇠볼파일(relative(process.env.CLAUDE_PROJECT_DIR || cwd, abs));
   if (!단어 && !꺾쇠) return [];
   const 전 = 읽기(abs) ?? '';
   const 글 = 쓴뒤(ev.tool_name, 전, input);
