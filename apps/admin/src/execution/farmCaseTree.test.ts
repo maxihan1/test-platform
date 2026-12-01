@@ -8,7 +8,7 @@ import { FARM_EVIDENCE_DIR, runDir } from '@platform/kit';
 import Fastify from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { 실행단위자리 } from './execRead.js';
+import { 실행단위번호, 실행단위자리 } from './execRead.js';
 import { 팜증적경로, 팜증적목록, 항목팜증적 } from './farmEvidence.js';
 
 vi.mock('./farmToken.js', () => ({ 실행팜토큰: vi.fn(async () => undefined), 서버팜토큰: vi.fn(async () => undefined), 실행표시: vi.fn(async () => ({})) }));
@@ -28,6 +28,7 @@ beforeEach(() => {
   vi.mocked(실행단위자리).mockImplementation(async (_runId, historyId) =>
     historyId === 11 ? { 번호: 9, 통과: false, tcId: 'DEMO-FN-002' } : historyId === 12 ? { 번호: 9, 통과: false, tcId: 'DEMO-FN-003' } : null,
   );
+  vi.mocked(실행단위번호).mockImplementation(async (_runId, historyId) => (historyId === 11 || historyId === 12 ? 9 : null));
 });
 
 afterEach(() => {
@@ -48,11 +49,12 @@ describe('케이스 줄의 오브젝트 목록', () => {
     expect((await 팜증적목록(3, 9)).map((f) => f.name)).toEqual(['game-tree.txt', 'logcat.txt']);
   });
 
-  it('다운로드 경로도 그 케이스가 남긴 것을 주고, 없으면 실행 단위 끝의 것을 준다', async () => {
+  it('다운로드 경로도 그 케이스가 남긴 것을 주고, 없으면 실행 단위 끝의 것을 준다. 케이스 파일 이름으로는 내주지 않는다', async () => {
     const app = Fastify();
     await app.register(팜증적경로, { prefix: '/api' });
 
     expect((await app.inject({ method: 'GET', url: '/api/runs/3/items/11/farm/game-tree.txt' })).body).toBe('/Canvas/가방 창');
     expect((await app.inject({ method: 'GET', url: '/api/runs/3/items/12/farm/game-tree.txt' })).body).toBe('/Canvas/상점 창');
+    expect((await app.inject({ method: 'GET', url: '/api/runs/3/items/12/farm/game-tree-DEMO-FN-002.txt' })).statusCode).toBe(404);
   });
 });

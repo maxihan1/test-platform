@@ -7,7 +7,7 @@ import { captureApp } from './app.js';
 import { bodyArgs, emit, platformLabel, type ProcedureBody } from './bodyArgs.js';
 import { runScope, type ProcScope, type RunScope } from './context.js';
 import { 선언했나, type CaseHandle } from './defineCase.js';
-import { 게임증적을남긴다 } from './game.js';
+import { 게임오류를남긴다, 오브젝트목록을남긴다 } from './gameEvidence.js';
 import { 기다림상한을건다, 첫케이스값 } from './procedure.js';
 import { 끝정리 } from './gameScenario.js';
 import { 남은케이스를채운다, 멈춤을가른다, 보류인가, 한도초과 } from './procedureJudge.js';
@@ -49,6 +49,9 @@ export function 프로시저단계(procedure: ProcedureSpec, body: ProcedureBody
     const 끊김 = new Promise<{ thrown: unknown }>((done) => {
       끊는다 = () => done({ thrown: 한도초과 });
     });
+    const 실행번호 = process.env.PLATFORM_RUN_ID ?? '0';
+    const 항목번호 = process.env.PLATFORM_HISTORY_ID ?? '0';
+    let 목록남김 = false;
     const proc: ProcScope = {
       cases,
       at: cases.findIndex((c) => !보류인가(c)),
@@ -67,9 +70,15 @@ export function 프로시저단계(procedure: ProcedureSpec, body: ProcedureBody
         clearTimeout(타이머);
         if (한도 > 0) 타이머 = setTimeout(끊는다, 한도);
       },
-      // 케이스 사이에도 눌러 둔 입력을 거둔다(단독 실행과 같다). 오브젝트 목록은 시나리오에 한 벌이라 단계 끝에 남긴다
-      케이스뒤: async () => {
-        await game?.입력을거둔다();
+      // 케이스 사이에도 눌러 둔 입력을 거둔다(단독 실행과 같다). 오브젝트 목록은 시나리오에 한 벌이라 처음 Pass 가 아닌 케이스에서만,
+      // 누른 동안 뜬 말풍선이 남게 거두기 전에 남긴다. 단계 오류도 처음 깨진 케이스 것이다
+      케이스뒤: async (_tcId, 통과) => {
+        if (game === undefined) return;
+        if (!통과 && !목록남김) {
+          목록남김 = true;
+          await 오브젝트목록을남긴다(game, 실행번호, 항목번호);
+        }
+        await game.입력을거둔다();
       },
     };
     // 보류 케이스는 main 에 못 들어온다(K13). 그래도 다 보류면 돌린 것이 없다 — 단계는 다 통과해야 통과라 초록으로 두지 않는다 (결정 17)
@@ -127,7 +136,11 @@ export function 프로시저단계(procedure: ProcedureSpec, body: ProcedureBody
     남은케이스를채운다(proc);
 
     const failed = 끝난뒤 || proc.results.some((r, i) => r?.status !== 'PASS' && !보류인가(cases[i]!));
-    if (failed && game !== undefined) await 게임증적을남긴다(game, process.env.PLATFORM_RUN_ID ?? '0', process.env.PLATFORM_HISTORY_ID ?? '0', 오류시작);
+    if (failed && game !== undefined) {
+      // 케이스가 모두 Pass 인데 단계가 실패했으면(한도 · 마지막 케이스 뒤 절차) 지금 화면이 실패 순간이다
+      if (!목록남김) await 오브젝트목록을남긴다(game, 실행번호, 항목번호);
+      await 게임오류를남긴다(game, 실행번호, 항목번호, 오류시작);
+    }
     // 끝 정리 절차는 마지막으로 돈 케이스에 붙는다 — 판정 줄의 steps 가 같은 배열이라 따로 안 옮긴다
     await 끝정리(run);
     await game?.입력을거둔다();

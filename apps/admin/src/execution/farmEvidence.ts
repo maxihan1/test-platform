@@ -246,10 +246,12 @@ export async function 팜증적경로(app: FastifyInstance): Promise<void> {
       const runId = 정수(req.params.runId);
       const historyId = 정수(req.params.historyId);
       if (runId === null || historyId === null) return reply.code(400).send({ error: 'INVALID_REQUEST', detail: req.url });
-      // 증적 폴더는 실행 단위에 하나다 (도메인/러너 §5.2 「프로시저 실행」 「폴더」). 오브젝트 목록만 그 케이스가 따로 남긴 것이 먼저다
-      const 자리 = await 실행단위자리(runId, historyId);
-      const 곳 = 폴더(runId, 자리?.번호 ?? historyId);
-      return 내준다(reply, req.url, 곳, await 케이스파일이름(곳, req.params.name, 자리?.tcId));
+      // 케이스 파일은 그 케이스 줄의 game-tree.txt 로만 내준다. 이름으로 물으면 다른 케이스 줄에서도 꺼낼 수 있다
+      if (케이스오브젝트목록인가(req.params.name)) return reply.code(404).send({ error: 'FARM_FILE_NOT_FOUND', detail: req.url });
+      // 증적 폴더는 실행 단위에 하나다 (도메인/러너 §5.2 「프로시저 실행」 「폴더」). 오브젝트 목록만 그 케이스가 따로 남긴 것이 먼저라 그때만 케이스를 읽는다
+      const 곳 = 폴더(runId, (await 실행단위번호(runId, historyId)) ?? historyId);
+      const tcId = req.params.name === GAME_TREE_FILE ? (await 실행단위자리(runId, historyId))?.tcId : undefined;
+      return 내준다(reply, req.url, 곳, await 케이스파일이름(곳, req.params.name, tcId));
     },
   );
 

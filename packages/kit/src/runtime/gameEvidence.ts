@@ -30,8 +30,9 @@ async function 남긴다(폴더: string, 이름: string, 만든다: () => Promis
 export async function 오브젝트목록을남긴다(game: Game, runId: string, historyId: string, 이름: string = GAME_TREE_FILE): Promise<void> {
   // 내 컴퓨터 테스트 실행은 admin 이 이 폴더를 못 본다
   if (runId === '0') return;
-  const { flatten } = await import('control-cli');
   await 남긴다(join(runDir(runId, historyId), FARM_EVIDENCE_DIR), 이름, async () => {
+    // 프로시저 도중에도 부르므로 불러오기 실패까지 남기기 안에서 삼킨다. 밖으로 던지면 다음 케이스가 깨진 것으로 남는다
+    const { flatten } = await import('control-cli');
     const t = await game.tree();
     const 줄들 = flatten(t.tree).map(
       (e) => `${e.path}${e.node.text === undefined ? '' : ` ${JSON.stringify(e.node.text)}`}${e.node.interactable === false ? ' 잠김' : ''}`,
@@ -54,9 +55,14 @@ export function captureGame(game: Game, seq: number): Promise<string | undefined
 // 오류가 없어도 머리 줄만 있는 파일을 만든다 — 안정화 집계가 「못 읽음」과 「없음」을 가른다 (도메인/안정화 §3.15 결정 3 · 「집계」 분모)
 // 다시켜기전오류를꺼낸다 — 케이스 도중 game.restart() 앞 게임의 오류. 있으면 앞 게임 것은 since 뒤만, 그 뒤 게임 것은 전부 합친다
 export async function 게임증적을남긴다(game: Game & { 다시켜기전오류를꺼낸다?(): 게임오류[][] }, runId: string, historyId: string, since = 0, 안정화?: { 통과: boolean }): Promise<void> {
+  if (안정화?.통과 !== true) await 오브젝트목록을남긴다(game, runId, historyId);
+  await 게임오류를남긴다(game, runId, historyId, since, 안정화);
+}
+
+/** 위 두 파일 중 게임 오류만 남긴다. E2E 프로시저 단계는 오브젝트 목록을 처음 Pass 가 아닌 케이스에서 먼저 남겨 이것만 부른다(procedureScenario.ts) */
+export async function 게임오류를남긴다(game: Game & { 다시켜기전오류를꺼낸다?(): 게임오류[][] }, runId: string, historyId: string, since = 0, 안정화?: { 통과: boolean }): Promise<void> {
   // 내 컴퓨터 테스트 실행은 admin 이 이 폴더를 못 본다
   if (runId === '0') return;
-  if (안정화?.통과 !== true) await 오브젝트목록을남긴다(game, runId, historyId);
   // 항목마다 앱을 끄고 다시 켜서(app.ts 앱을켠다 — 게임 연결은 noReset) 0 부터 읽으면 이 케이스 동안의 것만 온다. 없으면 파일을 안 만든다(안정화는 머리 줄만)
   await 남긴다(join(runDir(runId, historyId), FARM_EVIDENCE_DIR), GAME_ERRORS_FILE, async () => {
     const 앞 = game.다시켜기전오류를꺼낸다?.() ?? [];
