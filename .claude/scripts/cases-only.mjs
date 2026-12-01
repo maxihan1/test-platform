@@ -15,7 +15,7 @@ export const 케이스파일꼴 = /^tests\/[^/]+\/[A-Z][A-Z0-9]{0,11}-(?:(?:UI|F
 export const 페이지파일꼴 = /^tests\/[^/]+\/pages\/[a-z][a-z0-9-]{0,40}\.page\.ts$/;
 export const 부품파일꼴 = /^tests\/[^/]+\/components\/[a-z][a-z0-9-]{0,40}\.component\.ts$/;
 export const 도우미파일꼴 = /^tests\/[^/]+\/helpers\/[a-z][a-z0-9-]{0,40}\.helper\.ts$/;
-// 디바이스 나누기 계획 — 작성 AI 가 케이스와 같은 PR 로 올리고 정식 실행이 읽는다 (도메인/작성 §3.6 「★ 멀티 디바이스」 「계획 파일」)
+// 디바이스 나누기 계획 — 작성 AI 가 케이스와 같은 PR 로 올리고 정식 실행이 읽는다 (도메인/작성 §3.6 "★ 멀티 디바이스" "계획 파일")
 export const 계획파일꼴 = /^tests\/[^/]+\/device-plan\.json$/;
 
 /**

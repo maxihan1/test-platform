@@ -196,7 +196,7 @@ export function 절결과(트리: string, 표: string, 폴더: string, 바뀐: s
 
 /**
  * 나누기 계획 검사 — 케이스 리뷰 뒤 메인 AI 가 쓴 device-plan.json 을 폰에서 실행하기 전에 본다. 이번 작성이 쓰거나 고친 줄은 기준 목록과 견준 바뀐 케이스 파일로 센다
- * (작성 §3.6 「★ 멀티 디바이스」 「검증」 1)
+ * (작성 §3.6 "★ 멀티 디바이스" "검증" 1)
  */
 async function 계획결과(트리: string, 폴더: string, env: NodeJS.ProcessEnv): Promise<결과> {
   const 바뀐 = 바뀐것(트리, env.AUTHORING_BASE_LIST);

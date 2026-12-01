@@ -51,7 +51,7 @@ const UPSERT = `
 
 /**
  * 제목들 — tcId 마다 케이스 코드에서 읽은 단계 제목(catalog/steps.ts `caseSteps`). 없거나 null 이면 NULL 로 덮는다 (카탈로그 §3.1 「단계 제목」). 문장들은 확인 문장(verifyLines.ts)이고 같다.
- * 계획들 — tcId 마다 나누기 계획 줄(프로시저 안 케이스는 그 프로시저 줄). 없으면 계획 세 칸을 NULL 로 덮는다 (카탈로그 §3.1 「멀티 디바이스 · 나누기 계획」)
+ * 계획들 — tcId 마다 나누기 계획 줄(프로시저 안 케이스는 그 프로시저 줄). 없으면 계획 세 칸을 NULL 로 덮는다 (카탈로그 §3.1 "멀티 디바이스 · 나누기 계획")
  */
 export async function save(
   specs: ScannedSpec[],

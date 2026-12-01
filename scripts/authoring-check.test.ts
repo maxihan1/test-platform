@@ -218,7 +218,7 @@ test(procedure, async ({ game }) => {
   });
 });
 
-describe('실행 계획 — 나누기 계획 검사 (작성 §3.6 「★ 멀티 디바이스」 「검증」 1)', () => {
+describe('실행 계획 — 나누기 계획 검사 (작성 §3.6 "★ 멀티 디바이스" "검증" 1)', () => {
   it('이번에 쓴 프로시저 줄이 계획에 없으면 1, 적으면 0 을 돌려준다', async () => {
     const 트리 = mkdtempSync(join(tmpdir(), 'authoring-check-plan-'));
     const 찍은: string[] = [];

@@ -110,7 +110,7 @@ function toCase(row: RawRow): CaseRow {
     // 내려간 케이스는 지금 그 프로시저의 케이스가 아니다 — 칸에 옛 번호가 남아 있어도 「0건 중 3번째」를 내지 않는다
     procCount: row.proc_id === null || !row.is_active ? null : row.proc_count,
     verifyStatements: row.verify_statements, savedInput: toSaved(row),
-    // 멀티 디바이스 케이스만 싣는다 — 케이스 선언처럼 없으면 한 대다. E2E 조립 목록이 이것으로 뺀다 (도메인/시나리오 §3.7 「멀티 디바이스 케이스는 부품으로 못 고른다」)
+    // 멀티 디바이스 케이스만 싣는다 — 케이스 선언처럼 없으면 한 대다. E2E 조립 목록이 이것으로 뺀다 (도메인/시나리오 §3.7 "멀티 디바이스 케이스는 부품으로 못 고른다")
     ...(row.devices === 2 ? { devices: 2 as const } : {}),
   };
 }
