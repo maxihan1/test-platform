@@ -111,8 +111,8 @@ describe('기준읽기 — 기준 SHA 의 표 · 케이스를 git 에서 (이어
     const 설계 = JSON.stringify({ 요구: [{ 번호: 'MKT-REQ-001', 지문: 'abc', 항목: [{ 번호: 'N1', 축: '정상', 값: '된다' }], 거절: [] }] });
     const 읽음 = 기준읽기(가짜깃({ 'docs/cases/MKT.md': '표', 'docs/cases/MKT.design.json': 설계 }).깃, 'abc123', 'MKT', 'mkt');
     expect('까닭' in 읽음 ? null : 읽음.기준설계?.요구.map((r) => [r.번호, r.지문, r.항목.length])).toEqual([['MKT-REQ-001', 'abc', 1]]);
-    expect(기준읽기(가짜깃({ 'docs/cases/MKT.design.json': '{' }).깃, 'abc123', 'MKT', 'mkt')).toEqual({ 까닭: expect.stringContaining('docs/cases/MKT.design.json 를 못 읽었다') });
-    expect(기준읽기(가짜깃({ 'docs/cases/MKT.design.json': '{"요구": [{"번호": "A"}]}' }).깃, 'abc123', 'MKT', 'mkt')).toEqual({ 까닭: expect.stringContaining('형식 오류') });
+    expect(기준읽기(가짜깃({ 'docs/cases/MKT.design.json': '{' }).깃, 'abc123', 'MKT', 'mkt')).toEqual({ 까닭: expect.stringContaining('docs/cases/MKT.design.json 를 못 읽었다'), 설계깨짐: true });
+    expect(기준읽기(가짜깃({ 'docs/cases/MKT.design.json': '{"요구": [{"번호": "A"}]}' }).깃, 'abc123', 'MKT', 'mkt')).toEqual({ 까닭: expect.stringContaining('형식 오류'), 설계깨짐: true });
   });
 
   it('표가 없으면 빈 글이다 — 처음 작성하는 서비스', () => {
@@ -220,6 +220,22 @@ describe('원장과남은번호 — 자식 전 원장 준비 전부', () => {
       if ('막힘' in 빔) throw new Error(빔.막힘);
       expect(빔.기준.칸재료?.영역번호).toBeUndefined();
       expect(JSON.parse(readFileSync(join(폴더, 'ledger.json'), 'utf8'))).not.toHaveProperty('caseAreas');
+    } finally {
+      rmSync(폴더, { recursive: true, force: true });
+    }
+  });
+
+  it('main 의 design.json 이 깨졌으면 보통 작성도 막는다. 경고만 하고 가면 업로드 판정이 설계 · 칸 번호를 통째로 건너뛴다 (AFX-F2-01)', () => {
+    const { 폴더, 지금 } = 차리기(1);
+    try {
+      const 깨진깃 = (인자: string[]) => {
+        if (인자[0] === 'ls-tree') return { ok: true, 낸것: 'docs/cases/X.md\0docs/cases/X.design.json\0' };
+        return { ok: true, 낸것: 인자[1]?.endsWith('.design.json') === true ? '{' : 표글 };
+      };
+      const r = 원장과남은번호({ 계획: [], 자료폴더: 폴더, 깃: 깃(true), 기준: 'abc', 서비스: 'X', 폴더: 'x', 이어작성원본: null, 지금, 옮긴다: false });
+      expect('막힘' in r).toBe(false);
+      const 깨짐 = 원장과남은번호({ 계획: [], 자료폴더: 폴더, 깃: 깨진깃, 기준: 'abc', 서비스: 'X', 폴더: 'x', 이어작성원본: null, 지금, 옮긴다: false });
+      expect(깨짐).toEqual({ 막힘: expect.stringContaining('docs/cases/X.design.json') });
     } finally {
       rmSync(폴더, { recursive: true, force: true });
     }

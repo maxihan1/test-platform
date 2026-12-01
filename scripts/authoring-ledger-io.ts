@@ -149,7 +149,7 @@ export type 깃손 = (인자: string[]) => { ok: boolean; 낸것: string; 까닭
  * 기준(main) 판의 요구사항 표와 그 서비스 케이스 tcId 들. **트리가 아니라 기준 SHA 에서 읽는다** — 이어받은 트리는 앞 실행이 바꿨을 수 있다.
  * 표가 없으면(처음 작성하는 서비스) 빈 글이다. 그 밖의 git 실패는 까닭 — 빈 표로 뭉개면 이어 작성이 덮은 번호까지 다시 맡는다
  */
-export function 기준읽기(깃: 깃손, 기준: string, 서비스: string, 폴더: string): 기준표 | { 까닭: string } {
+export function 기준읽기(깃: 깃손, 기준: string, 서비스: string, 폴더: string): 기준표 | { 까닭: string; 설계깨짐?: true } {
   const 표 = `docs/cases/${서비스}.md`;
   const 설계경로 = `docs/cases/${서비스}.design.json`;
   const 목록 = 깃(['ls-tree', '-r', '-z', '--name-only', 기준, '--', 표, 설계경로, `tests/${폴더}`]);
@@ -165,13 +165,14 @@ export function 기준읽기(깃: 깃손, 기준: string, 서비스: string, 폴
     if (typeof 글 !== 'string') return 글;
     표글 = 글;
   }
-  // 깨진 기준 설계를 없는 것으로 치면 지문이 같은 요구의 설계를 자식이 새로 써도 못 잡는다 — 못 읽으면 까닭으로 돌려준다
+  // 깨진 기준 설계를 없는 것으로 치면 지문이 같은 요구의 설계를 자식이 새로 써도 못 잡는다 — 못 읽으면 까닭으로 돌려준다.
+  // 형식이 깨진 것은 git 이 아니라 main 의 파일 탓이라 다시 해도 같다 — 부르는 쪽이 어떤 작성이든 막는다
   let 기준설계: 얼린설계 | null = null;
   if (파일들.includes(설계경로)) {
     const 글 = 읽기(설계경로);
     if (typeof 글 !== 'string') return 글;
     const 읽은 = 기준설계읽기(글, 설계경로);
-    if ('까닭' in 읽은) return 읽은;
+    if ('까닭' in 읽은) return { 까닭: 읽은.까닭, 설계깨짐: true };
     기준설계 = 읽은.설계;
   }
   const 케이스글: string[] = [];
@@ -221,6 +222,8 @@ export function 원장과남은번호(입력: {
   | { 막힘: string } {
   const 기준 = 기준읽기(입력.깃, 입력.기준, 입력.서비스, 입력.폴더);
   if ('까닭' in 기준) {
+    // main 의 design.json 이 깨졌으면 보통 작성도 막는다 — 경고만 하고 가면 업로드 판정이 설계 · 칸 번호를 통째로 건너뛰고, 고칠 때까지 모든 작성이 그렇다(AFX-F2-01)
+    if (기준.설계깨짐 === true) return { 막힘: `${기준.까닭} — 사람이 design.json 을 고쳐 병합한 뒤 다시 작성한다` };
     if (입력.이어작성원본 !== null || 입력.반영 !== undefined) return { 막힘: 기준.까닭 };
     console.error(`[작성] ${기준.까닭} — 기준 표의 「사람이 뺌」 · 「다음 요청」 · 칸 재료 없이 대조한다`);
   }
