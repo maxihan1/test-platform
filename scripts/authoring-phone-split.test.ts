@@ -203,7 +203,7 @@ describe('덤폰잡기 · 덤폰놓기 — 팜에서 빈 폰을 더 잡고 기�
     await 고른폰잡기(팜값, ['R58N'], 1, 폴더);
     expect(부름.mock.calls.map((c) => JSON.parse(String(c[1]?.body)))).toEqual([
       { minutes: 30, requestedBy: '김QA', purpose: 'authoring' },
-      { minutes: 30, requestedBy: '김QA', purpose: 'authoring' },
+      { minutes: 30, exclusive: true, requestedBy: '김QA', purpose: 'authoring' },
     ]);
   });
 

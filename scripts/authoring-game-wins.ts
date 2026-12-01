@@ -63,7 +63,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     for (let 첫 = true; !다채웠나(판); 첫 = false) {
       // 일꾼은 잡기가 끝나기 전에 끝날 판만 시작한다 — 잡기가 끝나면 팜이 명령을 거절해 그 판을 못 센다
       if (일꾼 !== undefined && 지금() + 초 * 1000 + 붙고거두기ms > 일꾼.잡기끝) {
-        console.log(`${끝말()} — 잡기 남은 시간 안에 다음 판이 안 들어간다. 다시 잡고(\`npx control-cli hold --minutes 30\` · PC 는 \`--pc\`) 같은 명령을 다시 부른다`);
+        console.log(`${끝말()} — 잡기 남은 시간 안에 다음 판이 안 들어간다. 놓고 다시 잡은 뒤(\`npx control-cli release\` → \`npx control-cli hold --minutes 30\` · PC 는 \`--pc\` → 게임을 다시 연다) 같은 명령을 다시 부른다. 잡은 채 hold 를 부르면 이미 사용 중이라 거절된다`);
         return 3;
       }
       if (일꾼 === undefined && !첫 && 지금() - 시작 + 초 * 1000 + 붙고거두기ms > 부름ms) {

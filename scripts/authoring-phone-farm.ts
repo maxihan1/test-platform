@@ -91,7 +91,8 @@ export async function 덤폰잡기(팜: 팜, 몇: number, 앱: string | undefine
 
 /**
  * 작성에 쓸 디바이스를 골라 둔 작성(`params.devices` — 에이전트가 `AUTHORING_DEVICES` 로 넘긴다)은 그 가운데서만 잡는다. 조건 잡기는 번호를 못 받아 번호마다 잡아 본다(30분).
- * 빈 줄 알았던 디바이스를 남이 먼저 잡았으면(409) 다음 번호로 간다. 기록 · 놓기는 덤폰잡기와 같다 (도메인/작성 §3.6 "★ 멀티 디바이스" "디바이스 고르기")
+ * 빈 줄 알았던 디바이스를 남이 먼저 잡았으면(409) 다음 번호로 간다. 기록 · 놓기는 덤폰잡기와 같다 (도메인/작성 §3.6 "★ 멀티 디바이스" "디바이스 고르기").
+ * exclusive 를 실어 같은 계정(qahub-runner)의 정기 실행 · 다른 작성이 쓰는 디바이스도 409 로 받는다. 안 실으면 VISION 이 그 디바이스를 내줘 끝에 반납할 때 그쪽이 끊긴다 (AFX-F8-01 · Devicefarm ADR-066)
  */
 export async function 고른폰잡기(팜: 팜, 후보: readonly string[], 몇: number, 폴더: string): Promise<string[]> {
   const 잡은: string[] = [];
@@ -99,7 +100,7 @@ export async function 고른폰잡기(팜: 팜, 후보: readonly string[], 몇: 
     if (잡은.length >= 몇) break;
     if (!폰번호꼴.test(폰)) continue;
     try {
-      await 팜부르기(팜, 'POST', `/api/devices/${encodeURIComponent(폰)}/hold`, { minutes: 30, ...팜.표시 });
+      await 팜부르기(팜, 'POST', `/api/devices/${encodeURIComponent(폰)}/hold`, { minutes: 30, exclusive: true, ...팜.표시 });
     } catch {
       continue;
     }
@@ -116,7 +117,8 @@ export async function 고른폰잡기(팜: 팜, 후보: readonly string[], 몇: 
 
 /**
  * 고른 디바이스 가운데 지금 빈 첫 대 — AI 가 한 대로 하는 화면 훑기 · 배우기가 쥘 디바이스다. 안 골랐으면 null(지금처럼 아무 빈 디바이스를 잡는다).
- * 목록을 못 읽었거나 다 바쁘면 첫 대 — 고른 것 밖은 잡지 않는다. 바쁘면 잡기가 거절돼 지금처럼 빈 디바이스가 없다고 끝나 다시 부른다 (작성 §3.6 "★ 멀티 디바이스" "디바이스 고르기")
+ * 목록을 못 읽었거나 다 바쁘면 첫 대 — 고른 것 밖은 잡지 않는다. 바쁘면 잡기가 거절돼 지금처럼 빈 디바이스가 없다고 끝나 다시 부른다 (작성 §3.6 "★ 멀티 디바이스" "디바이스 고르기").
+ * 같은 계정의 정기 실행이 쓰는 디바이스여도 거절된다. appium-cli(v0.18.0~) · control-cli(v0.19.0~)의 hold 가 exclusive 를 싣는다 (AFX-F8-01)
  */
 export async function 첫빈디바이스(팜: 팜, 고른: readonly string[], 앱: string | undefined): Promise<string | null> {
   if (고른.length === 0) return null;
