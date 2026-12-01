@@ -25,10 +25,11 @@ export function 시안파일(abs) {
 
 /**
  * 명세 · 문서 — 저장소 `docs/` 의 마크다운(2026-12-01 사용자). 보관함과 단어 표 자신(쓰지 않는 말을 적어 두는 곳)은 뺀다.
+ * 케이스 목록 `docs/cases/` 도 뺀다. 표 칸은 대상 앱 말을 적는 §3 이고(WORDS.md 적용 범위 표), 헤더 · 제외 종류는 코드가 이름으로 읽어서 바꿀 수 없다
  * 결정 기록에 남은 옛 말이 많아 이번에 늘어난 말만 막는다(아래 실행부의 수 비교)
  */
 export const 문서파일 = (rel) =>
-  !rel.startsWith('..') && /(?:^|\/)docs\/.+\.md$/u.test(rel) && !/(?:^|\/)(?:node_modules\/|docs\/(?:archive\/|WORDS\.md$))/u.test(rel);
+  !rel.startsWith('..') && /(?:^|\/)docs\/.+\.md$/u.test(rel) && !/(?:^|\/)(?:node_modules\/|docs\/(?:archive\/|cases\/|WORDS\.md$))/u.test(rel);
 
 /**
  * 꺾쇠 따옴표를 볼 저장소 파일 — 문서 · 코드 · 스크립트. 케이스(tests/**)는 "케이스 모양" 검사가 따로 본다.

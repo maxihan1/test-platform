@@ -162,6 +162,24 @@ test('저장소 문서 · 코드에 꺾쇠 따옴표가 든 새 줄이 생기면
   assert.equal(돌려('Write', { file_path: 'tests/app/a.spec.ts', content: "name: '\u300c저장\u300d'\n" }).코드, 0);
 });
 
+test('요구사항 표(docs/cases/*.md)는 단어 검사를 하지 않는다 — 표 헤더 · 제외 종류 · 대상 앱 말을 코드가 이름으로 읽는다', () => {
+  const 표 = [
+    '**덮는 범위** — 원장: 요구 3 → 케이스 2 · 제외 1 · 빠짐 0',
+    '',
+    '| 요구 | 축 | 전제 | 조작 | 결과 | 출처 | tcId | 작성 시점 |',
+    '|---|---|---|---|---|---|---|---|',
+    '| 1 | 정상 | 상점 화면이 떠 있다 | 쿠폰 받기를 누른다 | 쿠폰함에 쿠폰이 하나 들어간다 | NEW-REQ-001 | NEW-FN-001 | 2026-12-01 |',
+    '',
+    '| 요구 | 종류 | 사유 |',
+    '|---|---|---|',
+    '| NEW-REQ-003 | 요구 아님 | 머리말이다 |',
+  ].join('\n');
+  assert.equal(돌려('Write', { file_path: 'docs/cases/NEW.md', content: 표 }).코드, 0);
+  assert.equal(돌려('Write', { file_path: '.claude/worktrees/x/docs/cases/NEW.md', content: 표 }).코드, 0);
+  const 꺾쇠줄 = `새 ${String.fromCharCode(0x300c)}인용${String.fromCharCode(0x300d)} 줄`;
+  assert.equal(돌려('Write', { file_path: 'docs/cases/NEW.md', content: 꺾쇠줄 }).코드, 2);
+});
+
 test('Artifact 올리기는 꺾쇠 따옴표를 보지 않는다 — 다시 올리는 옛 페이지 글은 그대로 둔다', () => {
   assert.equal(돌려('Artifact', { file_path: 'mock/i.html' }, { 'mock/i.html': '<p>\u300c저장\u300d 버튼</p>' }).코드, 0);
 });
