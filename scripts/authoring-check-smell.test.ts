@@ -34,6 +34,11 @@ describe('박은것', () => {
     const 글 = "await page.goto('/@qa_user1');\nawait page.goto('/users/qa_user1');\nawait page.fill('#email', 'qa_user1@mastodon.local');\n";
     expect(박은것([{ 경로: 'tests/x/a.spec.ts', 글 }], ['qa_user1'])).toHaveLength(3);
   });
+
+  it('뒤에 경로가 붙은 프로필 주소도 짚는다 — 아이디 뒤 `/` 는 앞이 `@` · `/users/` 일 때만 허용', () => {
+    const 글 = "await page.goto('/@qa_user1/113456789');\nawait page.goto('/users/qa_user1/followers');\nawait page.goto('https://mastodon.example/@qa_user1/with_replies');\nawait page.goto('/qa_user1/settings');\n";
+    expect(박은것([{ 경로: 'tests/x/a.spec.ts', 글 }], ['qa_user1']).map((x) => x.split(' ')[0])).toEqual(['tests/x/a.spec.ts:1', 'tests/x/a.spec.ts:2', 'tests/x/a.spec.ts:3']);
+  });
 });
 
 describe('삼키기자리 · 횟수누르기자리', () => {
