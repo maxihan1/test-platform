@@ -126,6 +126,15 @@ describe.skipIf(연결 === undefined)('E2E AI 흐름 후보', { timeout: 60_000 
     }
   });
 
+  it('멀티 디바이스 케이스(devices = 2)는 재료에 안 든다 — 둘이 멀티 디바이스면 도는 케이스가 하나라 409 다', async () => {
+    await pool.query('UPDATE test_case SET devices = 2 WHERE tc_id = ANY($1)', [['XFL-FN-001', 'XFL-FN-002']]);
+    try {
+      expect((await 맡기기({ service: 접두사, platform: 'desktop', wish: '멀티 디바이스 검사' })).json()).toMatchObject({ error: 'NO_DATA' });
+    } finally {
+      await pool.query('UPDATE test_case SET devices = NULL WHERE tc_id = ANY($1)', [번호들]);
+    }
+  });
+
   it('집기는 먼저 온 성능 일보다 흐름 추천 일을 먼저 주고, 성능 통로는 흐름 일에 404 다', async () => {
     const job = await 집기();
     expect(job).toMatchObject({ id: 흐름일, kind: 'SUGGEST_FLOWS' });
