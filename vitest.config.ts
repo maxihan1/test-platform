@@ -28,7 +28,7 @@ const DB파일 = ['apps', 'packages', 'scripts']
   .map((f) => relative(루트, f));
 
 // 혼자 14~72초씩 걸려 전체 5분 46초 중 4분 가까이를 먹던 검사(2026-11-19 실측). 시나리오 실행 · 작성 에이전트 git 흐름을 실제처럼 돌린다.
-// pre-push 가 전체를 다시 돌 때(의존성 판 · migration)도 이 묶음은 --changed 로 바뀐 코드와 이어진 것만 돈다(.claude/hooks/pre-push).
+// pre-push 가 전체를 다시 실행할 때(package-lock.json 변경)도 이 묶음은 --changed 로 변경된 코드와 이어진 것만 실행한다(.claude/hooks/pre-push).
 // DB 검사는 이 묶음에 안 든다(아래 걸러 냄) — DB 묶음에 남아야 한 프로세스에서 차례로 돈다
 const 무거운검사목록 = [
   'apps/runner/scenario/e2e.test.ts',
@@ -43,10 +43,11 @@ const 무거운검사 = 무거운검사목록.filter((f) => !DB파일.includes(f
 
 export default defineConfig({
   test: {
-    // CI·훅은 `--changed` 로 바뀐 것과 이어진 검사만 돈다. migration · lockfile · tsconfig 는 어떤 코드도 import 하지 않아
-    // 바꿔도 검사가 안 골라진다 — 이것들이 바뀌면 전체를 돈다.
-    // 패턴은 절대 경로에 대므로 `**/` 로 시작해야 걸린다. 경로에 점 폴더(.claude/worktrees)가 끼면 그래도 안 걸린다 —
-    // 그래서 작업방에서 도는 pre-push 는 이것에 기대지 않고 파일 이름을 직접 본다 (2026-09-25 실측)
+    // `vitest --changed` · `related` 는 변경된 것과 이어진 검사만 실행한다. migration · lockfile · tsconfig 는 어떤 코드도 import 하지 않아
+    // 변경해도 검사가 선택되지 않는다. 이것들이 변경되면 전체를 실행한다.
+    // 패턴은 절대 경로에 대므로 `**/` 로 시작해야 걸린다. 경로에 점 폴더(.claude/worktrees)가 끼면 그래도 안 걸린다.
+    // 그래서 pre-push 는 이것에 기대지 않고 파일 이름을 직접 본다(2026-09-25 실측). migration 이면 DB 묶음만 전부 실행하고
+    // related 에는 코드 파일만 넘긴다(.claude/hooks/pre-push · 2026-12-01)
     forceRerunTriggers: [
       ...configDefaults.forceRerunTriggers,
       '**/db/migrations/**',
