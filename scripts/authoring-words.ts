@@ -40,6 +40,9 @@ export function 걸린말(글: string, 종류: 표종류): string[] {
   });
 }
 
+/** 보류 사유의 고정 접두어. `판정 불가 — ` 와 뒤에 붙는 종류 이름(명세 작성.md §3.6 보류 케이스 표 · authoring-held-kinds.ts), `보류 — ` */
+const 보류접두어 = /^\s*(?:판정 불가\s*[—(]\s*(?:버그로 보임|자료 어긋남|데이터끼리 비교)?|보류\s*—)/u;
+
 const 읽은JSON = (파일: string): unknown => {
   try {
     return existsSync(파일) ? (JSON.parse(readFileSync(파일, 'utf8')) as unknown) : null;
@@ -79,7 +82,12 @@ export function 작성글검사(기준목록: string | undefined, 보류: readon
     }
   }
   const prd걸림 = 줄.some((x) => x.startsWith('prd.json'));
-  for (const c of 보류) 짚기(`${c.tcId} held`, c.held ?? null, '화면');
+  for (const c of 보류) {
+    if (c.held === undefined) continue;
+    // 지침이 정한 접두어는 보류 종류를 가르는 글자라 바꾸면 분류가 틀어진다(authoring-held.ts 보류목록 · authoring-held-kinds.ts). 뒤 설명만 본다
+    const 걸림 = 걸린말(c.held.replace(보류접두어, ''), '화면');
+    if (걸림.length > 0) 줄.push(`${c.tcId} held "${c.held.slice(0, 80)}" — ${걸림.join(' · ')}`);
+  }
   // 결과 파일을 수정하면 요구 목록 사본도 다시 만들어야 빠진 요구 검사가 같은 글을 본다(tpx-author references/prd.md §2)
   if (prd걸림) 줄.push('prd.json 을 수정했으면 `npm run prd:ledger -- <자료 폴더>` 로 요구 목록 사본을 다시 만든다');
   return 줄;

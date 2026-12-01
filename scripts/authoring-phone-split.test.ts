@@ -143,7 +143,7 @@ describe('덤폰잡기 · 덤폰놓기 — 팜에서 빈 폰을 더 잡고 기�
     const 부름 = vi.fn(async (주소값: string, _설정?: RequestInit) => {
       if (!주소값.endsWith('/acquire')) return new Response('{}', { status: 200 });
       const 폰 = 남은.shift();
-      return 폰 === undefined ? new Response('{"refused":"빈 폰 없음"}', { status: 409 }) : new Response(JSON.stringify({ held: { serial: 폰 } }), { status: 200 });
+      return 폰 === undefined ? new Response('{"value":{"refused":"빈 폰 없음"}}', { status: 409 }) : new Response(JSON.stringify({ value: { held: { serial: 폰 } } }), { status: 200 });
     });
     const 팜값 = { 부르기: 부름 as unknown as typeof fetch, 주소: 'http://farm.test', 토큰: 'pat_x' };
     expect(await 덤폰잡기(팜값, 3, 'com.shop.app', 폴더)).toEqual(['RF9R408GKRR']);
@@ -158,7 +158,7 @@ describe('덤폰잡기 · 덤폰놓기 — 팜에서 빈 폰을 더 잡고 기�
 
   it('표시가 있으면 조건 잡기 · 고른 디바이스 잡기 본문에 요청한 사람 · 용도를 싣는다 (러너 §5.2 "요청한 사람 · 용도")', async () => {
     폴더 = mkdtempSync(join(tmpdir(), 'phone-split-'));
-    const 부름 = vi.fn(async (주소값: string, _설정?: RequestInit) => new Response(주소값.endsWith('/acquire') ? JSON.stringify({ held: { serial: 'RF9R408GKRR' } }) : '{}', { status: 200 }));
+    const 부름 = vi.fn(async (주소값: string, _설정?: RequestInit) => new Response(주소값.endsWith('/acquire') ? JSON.stringify({ value: { held: { serial: 'RF9R408GKRR' } } }) : '{}', { status: 200 }));
     const 팜값 = { 부르기: 부름 as unknown as typeof fetch, 주소: 'http://farm.test', 표시: { requestedBy: '김QA', purpose: 'authoring' as const } };
     await 덤폰잡기(팜값, 1, undefined, 폴더);
     await 고른폰잡기(팜값, ['R58N'], 1, 폴더);
@@ -170,7 +170,7 @@ describe('덤폰잡기 · 덤폰놓기 — 팜에서 빈 폰을 더 잡고 기�
 
   it('팜이 준 번호가 폰 번호 꼴이 아니면 기록을 안 쓰고 바로 놓는다', async () => {
     폴더 = mkdtempSync(join(tmpdir(), 'phone-split-'));
-    const 부름 = vi.fn(async (주소값: string, _설정?: RequestInit) => new Response(주소값.endsWith('/acquire') ? JSON.stringify({ held: { serial: 'a/../x' } }) : '{}', { status: 200 }));
+    const 부름 = vi.fn(async (주소값: string, _설정?: RequestInit) => new Response(주소값.endsWith('/acquire') ? JSON.stringify({ value: { held: { serial: 'a/../x' } } }) : '{}', { status: 200 }));
     expect(await 덤폰잡기({ 부르기: 부름 as unknown as typeof fetch, 주소: 'http://farm.test' }, 1, undefined, 폴더)).toEqual([]);
     expect(부름.mock.calls.at(-1)?.[1]?.method).toBe('DELETE');
   });

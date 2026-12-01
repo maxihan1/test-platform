@@ -81,9 +81,9 @@ function 팜만들기(빈것: string[]) {
     불림.push(`${방법} ${주소.replace('http://farm.test', '')}`);
     if (주소.endsWith('/api/devices/acquire')) {
       const 폰 = 빈것.find((p) => !잡힘.has(p));
-      if (폰 === undefined) return new Response('{"refused":"빈 폰 없음"}', { status: 409 });
+      if (폰 === undefined) return new Response('{"value":{"refused":"빈 폰 없음"}}', { status: 409 });
       잡힘.add(폰);
-      return new Response(JSON.stringify({ held: { serial: 폰 } }), { status: 200 });
+      return new Response(JSON.stringify({ value: { held: { serial: 폰 } } }), { status: 200 });
     }
     const 폰 = /devices\/([^/]+)\/hold$/.exec(주소)?.[1];
     if (폰 !== undefined && 방법 === 'DELETE') {
@@ -91,7 +91,7 @@ function 팜만들기(빈것: string[]) {
       return new Response('{}', { status: 200 });
     }
     if (폰 !== undefined && 방법 === 'POST') {
-      if (잡힘.has(폰)) return new Response('{"refused":"사용 중"}', { status: 409 });
+      if (잡힘.has(폰)) return new Response('{"value":{"refused":"사용 중"}}', { status: 409 });
       잡힘.add(폰);
       return new Response('{"held":{}}', { status: 200 });
     }
