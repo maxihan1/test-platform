@@ -50,14 +50,14 @@ echo '{"tool_input":{"command":"git push --force origin main"}}' | node .claude/
 - `package-lock.json` · `vitest.config.*` · `tsconfig` 가 변경되면 `npm test` 전체를 실행한다. 다만 무거운 검사 묶음(`vitest.config.ts` 의 `slow`. 시나리오 실행 · 작성 에이전트 git 흐름)은 lockfile 만 변경됐으면 `--changed` 로 변경된 코드와 import 로 이어진 것만 실행한다(`unit` · `db` 묶음은 전부). `vitest.config.*` · `tsconfig` 가 변경되면 묶음까지 전부다. 그래서 의존성 버전만 변경한 push 는 이 묶음을 거의 실행하지 않는다. 이 묶음이 직접 쓰는 의존성(Playwright · TypeScript)을 변경했으면 `npx vitest run --project slow` 를 손으로 한 번 실행한다 (2026-11-19)
 - `package.json` 만 변경된 push(`test:always` 목록 수정)는 전체를 실행하지 않는다. 의존성이 변경되면 `package-lock.json` 도 같이 변경된다 (2026-12-01 · 2주에 7번 전체가 실행됐다)
 - `db/` 가 변경되면 `db` 묶음(DB 검사)만 전부 실행하고, 단위 · 무거운 묶음은 `test:related` 로 변경된 코드와 이어진 것만 실행한다. migration 은 어떤 코드도 import 하지 않아 related 가 선택하지 못하는데, 표를 읽는 것은 DB 검사다. migration 파일을 직접 읽는 검사는 `test:always` 에 있다 (2026-12-01 · 전에는 마이그레이션 PR 마다 단위 테스트 800건이 더 실행됐다)
-- 테스트가 Fail 나면 vitest json 보고서에서 Fail 난 파일만 읽어 worker 하나로 한 번 더 실행한다. Pass 면 넘어가고 `[pre-push] 다시 실행해서 Pass 난 파일` 줄과 `.git/pre-push-flaky`(날짜 · 파일)에 남긴다. 같은 파일이 자주 남으면 그 테스트를 따로 수정한다. 다시 실행해도 Fail 이거나 어느 파일인지 못 읽으면 막는다 (2026-12-01 사용자 · 맥 부하로 흔들린 Fail 로 3주에 123번 막혔다)
-- 무거운 검사(`cases` · `full` 차선)는 맥에서 한 번에 하나만 실행한다. 다른 작업 폴더의 검사가 실행 중이면 `.git/pre-push.lock` 이 풀릴 때까지 대기한다(5초마다 확인). 잠금 주인 프로세스가 없으면(강제 종료) 남은 잠금이라 가져간다 (2026-12-01 사용자 · 세션 여럿이 동시에 push 하면 CPU 를 나눠 써서 흔들렸다)
+- 테스트가 Fail 나면 vitest json 보고서에서 Fail 난 파일만 읽어 worker 하나로 한 번 더 실행한다. Pass 면 넘어가고 `[pre-push] 다시 실행해서 Pass 난 파일` 줄(파일마다 누적 횟수)과 `.git/pre-push-flaky`(날짜 · 파일)에 남긴다. 누적이 쌓이는 파일은 진짜 결함(순서 · 경쟁)일 수 있어 따로 본다. 다시 실행해도 Fail 이거나, 어느 파일인지 못 읽거나, 출력에 Unhandled Errors 가 있으면(json 보고서에 안 실리고 어느 파일 것인지 모른다) 막는다 (2026-12-01 사용자 · 맥 부하로 흔들린 Fail 로 3주에 123번 막혔다)
+- 무거운 검사(`cases` · `full` 차선)는 맥에서 한 번에 하나만 실행한다. 잠금은 훅 pid 를 가리키는 심볼릭 링크 `.git/pre-push.lock` 이다. 다른 작업 폴더의 검사가 실행 중이면 풀릴 때까지 대기하고(5초마다 확인), 30분이 넘으면 막는다. 잠금 주인이 pre-push 프로세스가 아니면(강제 종료 · pid 재사용) 남은 잠금이라 가져간다. 대기자 둘이 같이 가져가지 않게 `.git/pre-push.lock.takeover` 로 한 번에 하나만 가져간다 (2026-12-01 사용자 · 세션 여럿이 동시에 push 하면 CPU 를 나눠 써서 흔들렸다)
 - **서버 · DB 코드(`apps/` 의 화면 밖 · `packages/` · `scripts/` · `db/`)나 위 설정 파일이 바뀌면 임시 DB 에서 DB 검사도 돈다** (2026-10-09). 개발 postgres(127.0.0.1 — 포트는 main 체크아웃 `.env` 의 `POSTGRES_PORT`, 비면 5434)에 `tp_prepush_<번호>` 를 만들고 `db/init` 의 `*.sh` · `*.sql`(postgres 이미지처럼 이름 차례로, 실패하면 막는다)과 마이그레이션을 건 뒤 `DATABASE_URL` 로 넘기고, 끝나면(실패해도) 지운다. 비밀번호는 main 체크아웃 `.env` 의 `POSTGRES_PASSWORD` · `GRAFANA_RO_PASSWORD` 이고 비면 `platform` · `grafana_ro` 다(docker compose 와 같다). **도커가 꺼져 있으면 막는다** — `docker compose up -d postgres` 뒤 다시 push. DB 검사는 `DATABASE_URL` 이 없으면 조용히 건너뛰므로 건너뛰지 않고 막는 쪽을 골랐다
 - 단위 테스트는 동시에 돈다. `DATABASE_URL` 을 읽는 검사 파일만 한 프로세스에서 차례로 돈다(`vitest.config.ts` 의 `db` 묶음 — 저절로 고른다). 걸리는 시간은 여기 적지 않는다 — 검사가 늘며 조용히 틀려진다. 재려면 `npx vitest run --reporter=json --outputFile=<파일>` 의 파일별 시간을 본다
 - 브랜치 삭제 push · 빈 시작 커밋은 검사 없이 지나간다. 입력이 비거나 diff 를 못 읽으면 `full` 이다(보수적)
 - 원격 브랜치 머리가 이 훅을 통과한 커밋이고 그 뒤 바뀐 파일이 진행판(`docs/wbs.md`) 하나뿐이면 검사 없이 지나간다 — `/tpx` 4단계가 검사를 마친 브랜치에 진행판 체크만 더해 올릴 때 `full` 을 다시 돌지 않게 (2026-11-19 사용자). 통과한 커밋 번호는 `.git/pre-push-passed` 에 적는다. GitHub 「Update branch」 · `--no-verify` 로 올라간 머리 · 새 브랜치 · 다른 파일이 섞인 push 는 그대로 검사한다
 - 훅은 검사 전에 git 이 넣어 준 `GIT_*` 환경 변수를 걷는다 — 임시 저장소를 만드는 검사가 이 저장소에 커밋한 사고가 두 번 있었다
-- 동작은 `.claude/scripts/hook-contract.test.mjs` 가 임시 저장소에서 훅을 실제로 돌려 본다
+- 동작은 `.claude/scripts/hook-contract.test.mjs` 가 임시 저장소에서 훅을 실제로 돌려 본다. 부하 대응(다시 실행 · 잠금 · 테스트 선택 규칙)은 `hook-load.test.mjs` 가 본다
 - 급할 때 사람만 `git push --no-verify`
 
 ---
