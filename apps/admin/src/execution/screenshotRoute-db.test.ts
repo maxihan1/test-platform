@@ -68,6 +68,7 @@ describe.skipIf(연결 === undefined)('실패 사진 통로', () => {
     for (const 번호 of [execId, 옛줄]) {
       mkdirSync(join(뿌리, 'runs', String(runId), String(번호)), { recursive: true });
       writeFileSync(join(뿌리, 'runs', String(runId), String(번호), '4.png'), `${String(번호)} 사진`);
+      writeFileSync(join(뿌리, 'runs', String(runId), String(번호), '4-2.png'), `${String(번호)} 둘째 사진`);
     }
   });
 
@@ -86,6 +87,16 @@ describe.skipIf(연결 === undefined)('실패 사진 통로', () => {
 
     expect((await 사진(프로시저줄)).body).toBe(`${String(execId)} 사진`);
     expect((await 사진(옛줄)).body).toBe(`${String(옛줄)} 사진`);
+    await app.close();
+  });
+
+  it('?device=2 는 같은 폴더의 -2.png 를 내주고, 2 밖의 값은 400 이다 (도메인/실행 §3.2 "멀티 디바이스 실행")', async () => {
+    const app = Fastify();
+    await app.register(사진경로, { prefix: '/api' });
+    const 사진 = (질의: string) => app.inject({ method: 'GET', url: `/api/screenshots/${String(runId)}/${String(옛줄)}/4.png${질의}` });
+
+    expect((await 사진('?device=2')).body).toBe(`${String(옛줄)} 둘째 사진`);
+    expect([(await 사진('?device=3')).statusCode, (await 사진('?device=')).statusCode]).toEqual([400, 400]);
     await app.close();
   });
 });

@@ -77,6 +77,16 @@ describe('증적 엑셀의 「기기」 칸', () => {
   });
 });
 
+describe('증적 엑셀의 둘째 디바이스', () => {
+  it('멀티 디바이스 항목은 기기 칸에 두 디바이스를 ", " 로 잇는다', async () => {
+    const doc: EvidenceDocument = { runId: 7, header: 머리, items: [{ ...항목('SM-G996N · Android 14 · 앱 1.4.2'), device2: 'SM-S918N · Android 15 · 앱 1.4.2' }] };
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(new Uint8Array(await renderXlsx(doc, { generatedAt: '2026-10-19T02:00:00.000Z' })).buffer);
+    const ws = wb.worksheets[0]!;
+    expect(ws.getRow(2).getCell(ws.getRow(1).cellCount - 2).value).toBe('SM-G996N · Android 14 · 앱 1.4.2, SM-S918N · Android 15 · 앱 1.4.2');
+  });
+});
+
 describe('증적 HTML 의 「팜 기록」 줄', () => {
   it('팜 기록이 있으면 절차 뒤에 한 줄 선다 — 없으면 줄도 없다', () => {
     const 팜 = '화면 영상 1개 · logcat.txt — 실행 화면의 이 항목에서 받는다';

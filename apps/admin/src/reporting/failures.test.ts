@@ -174,6 +174,14 @@ describe.skipIf(연결 === undefined)('실패 카드 질의', () => {
     expect(결과).toMatchObject({ total: 3, page: 1, pageSize: 20 });
   });
 
+  it('멀티 디바이스 케이스는 카드 디바이스에 둘째 디바이스가 실리고, 그 밖은 null 이다 (도메인/실행 §3.2 "멀티 디바이스 실행")', async () => {
+    const 둘째 = { model: 'SM-S918N', osVersion: '15', appVersion: null };
+    await pool.query('UPDATE run_item SET device2 = $2 WHERE history_id = $1', [항목번호['RT|XFC-002|mobile|1'], JSON.stringify(둘째)]);
+    const 결과 = await 실패카드(실행번호['XFC RT 이번']!, 1);
+    expect(결과.items[1]!.devices[0]!.device2).toEqual(둘째);
+    expect(결과.items[0]!.devices[0]!.device2).toBeNull();
+  });
+
   it('item 은 항목 조회와 같은 함수로 읽은 것이라 비밀값이 가려진다', async () => {
     const 결과 = await 실패카드(실행번호['XFC RT 이번']!, 1);
     const 데스크톱 = 결과.items[0]!.devices[0]!;
