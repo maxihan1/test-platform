@@ -1,0 +1,156 @@
+#!/usr/bin/env node
+// 시안 파일 · 화면 문구에 docs/WORDS.md §1 「쓰지 않는 말」이 들어가면 막는 훅. Write/Edit 직전과 Artifact 올리기 직전에 돈다
+// .ts 인 표 읽기(wordTable.fixture.ts)를 같이 쓰려고 `node --experimental-strip-types` 로 부른다(settings.json)
+import { readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { relative, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+import { Scout말 } from '../../apps/admin/src/web/messages/scout.ts';
+import { 낱말표, 정본, 화면예외 } from '../../apps/admin/src/wordTable.fixture.ts';
+
+// 일부러 남기는 줄(AI 기록 원문 · 옛 문구 비교)에 적는 표시. 주석 안에 적어도 된다 (WORDS.md 「어디」 표)
+export const 제외표시 = 'words-ok';
+
+/** 화면 문구 — 세션 폴더가 어디든(앱 폴더 · 다른 작업 폴더) 경로로 본다. 화면 테스트 · fixture 는 옛 문구가 없는지 찾는 글이 있어 뺀다 */
+export const 화면파일 = (경로) =>
+  /(?:^|\/)apps\/admin\/src\/web\/(?:.+\.tsx|messages\/[^/]+\.ts)$/u.test(경로) && !/\.(?:test|fixture)\.tsx?$/u.test(경로);
+
+/** 시안 자리 — 배경 세션 임시 폴더 · scratchpad · 시스템 임시 폴더 · 저장소 루트의 `.○○-canvas/` */
+export function 시안파일(abs) {
+  if (!/\.(?:html?|jsx?|tsx)$/u.test(abs)) return false;
+  return /\/\.claude\/jobs\/[^/]+\/tmp\/|\/scratchpad\/|(?:^|\/)\.[\w-]*canvas\//u.test(abs)
+    || /^\/(?:private\/)?tmp\//u.test(abs) || abs.startsWith(`${tmpdir()}/`);
+}
+
+// u 깃발을 쓰지 않는다 — 이모지 한 글자(UTF-16 둘)를 빈칸 하나로 바꾸면 길이가 줄어 <script> 자리가 어긋난다
+const 빈칸으로 = (s) => s.replace(/[^\n]/g, ' ');
+const 줄수 = (s) => s.split('\n').length - 1;
+
+/** JS · TS 의 문자열 · 템플릿 · JSX 글 조각 [줄 번호, 글]. 코드 · 주석 · import 경로는 안 나온다 */
+function 스크립트조각(src, 이름, ts, 앞줄 = 0) {
+  const 종류 = /\.[jt]sx$/u.test(이름) ? ts.ScriptKind.TSX : /\.tsx?$/u.test(이름) ? ts.ScriptKind.TS : ts.ScriptKind.JS;
+  const sf = ts.createSourceFile(이름, src, ts.ScriptTarget.Latest, true, 종류);
+  const 조각 = [];
+  const 담기 = (a, b) => {
+    const 첫줄 = sf.getLineAndCharacterOfPosition(a).line;
+    src.slice(a, b).split('\n').forEach((글, i) => 조각.push([앞줄 + 첫줄 + i + 1, 글]));
+  };
+  const 걷기 = (n) => {
+    if ((ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) && n.moduleSpecifier) {
+      n.forEachChild((c) => c !== n.moduleSpecifier && 걷기(c));
+      return;
+    }
+    if (ts.isCallExpression(n) && (n.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(n.expression) && n.expression.text === 'require'))) return;
+    if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n)) 담기(n.getStart(sf), n.end);
+    else if (ts.isJsxText(n)) 담기(n.pos, n.end);
+    n.forEachChild(걷기);
+  };
+  걷기(sf);
+  return 조각;
+}
+
+/** HTML 은 주석을 빼고 줄마다 본다. <script> 안은 스크립트로 읽고 <style> 안은 CSS 주석만 뺀다. 태그 · 속성 이름은 영문이라 그대로 둔다 */
+function html조각(src, ts) {
+  const 스크립트 = [];
+  const 남은 = src
+    .replace(/<!--[\s\S]*?-->/gu, 빈칸으로)
+    .replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script>)/giu, (전체, 열기, 안, 닫기, 자리) => {
+      스크립트.push(...스크립트조각(안, 'x.js', ts, 줄수(src.slice(0, 자리 + 열기.length))));
+      return 열기 + 빈칸으로(안) + 닫기;
+    })
+    .replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/giu, (_, 열기, 안, 닫기) => 열기 + 안.replace(/\/\*[\s\S]*?\*\//gu, 빈칸으로) + 닫기);
+  return [...남은.split('\n').map((글, i) => [i + 1, 글]), ...스크립트];
+}
+
+/**
+ * 걸린 곳 [줄 번호, 걸린 글자, 쓰는 말, 비교 열쇠]. 한글이 든 조각만 본다 — messages 표의 영어 값은 화면 낱말이 아니다.
+ * words.test.ts 와 같은 예외를 쓴다 — API 값(화면예외)은 안 보고, 말끝 줄(「~합니다」)은 Scout 문구(Scout말 키)에 걸지 않는다.
+ * 시안은 사용자에게 하는 설명 글이 해요체라 말끝 줄을 아예 걸지 않는다
+ */
+export async function 검사(src, 이름, 표 = 낱말표(readFileSync(정본, 'utf8'))) {
+  const ts = (await import('typescript')).default;
+  const 조각 = /\.html?$/u.test(이름) ? html조각(src, ts) : 스크립트조각(src, 이름, ts);
+  const 화면 = 화면파일(이름);
+  const 원문줄 = src.split('\n');
+  const 걸림 = [];
+  for (const [n, 조각글] of 조각) {
+    const 안글 = 조각글.trim().replace(/^['"`}]|(?:['"`]|\$\{)$/gu, '');
+    if (화면예외.has(안글)) continue;
+    // 자리표시 이름(`{덮음}`)은 화면에 안 나온다 (words.test.ts 「보이는글」)
+    const 글 = 조각글.replace(/\{[^}]*\}/gu, '');
+    if (!/[가-힣]/u.test(글) || 원문줄[n - 1]?.includes(제외표시)) continue;
+    표.forEach((z, i) => {
+      if (z.쓰는말 === '~합니다' && !(화면 && !(안글 in Scout말))) return;
+      const m = z.무늬.exec(글);
+      if (m) 걸림.push([n, m[0], z.쓰는말, `${i}\n${m[0]}`]);
+    });
+  }
+  return 걸림;
+}
+
+/** Write · Edit · MultiEdit 가 쓰고 난 뒤의 글. 고칠 글을 못 찾으면 null — 도구가 스스로 실패한다 */
+export function 쓴뒤(이름, 전, input) {
+  if (이름 === 'Write') return input.content ?? '';
+  const 고침들 = 이름 === 'MultiEdit' ? input.edits ?? [] : [input];
+  let 글 = 전;
+  for (const { old_string: 옛, new_string: 새, replace_all: 전부 } of 고침들) {
+    if (!옛 || !글.includes(옛)) return null;
+    글 = 전부 ? 글.split(옛).join(새) : 글.replace(옛, () => 새);
+  }
+  return 글;
+}
+
+/** 훅 입력에서 볼 것 [{이름, 글, 전}] — 전이 있으면 새로 생긴 걸림만 알린다 */
+export function 볼것(ev) {
+  const input = ev.tool_input ?? {};
+  const cwd = ev.cwd ?? process.cwd();
+  const 표시이름 = (abs) => (relative(cwd, abs).startsWith('..') ? abs : relative(cwd, abs));
+  const 읽기 = (abs) => { try { return readFileSync(abs, 'utf8'); } catch { return null; } };
+  if (ev.tool_name === 'Artifact') {
+    if ((input.action ?? 'publish') !== 'publish' || input.asset) return [];
+    const 뿌리 = input.root ? resolve(cwd, input.root) : cwd;
+    const 원본 = Array.isArray(input.files)
+      ? input.files.map((f) => f?.path)
+      : Object.values(input.files ?? {}).map((v) => (typeof v === 'string' ? v : v?.from));
+    return [
+      ...(input.file_path ? [resolve(cwd, input.file_path)] : []),
+      ...원본.filter((p) => typeof p === 'string').map((p) => resolve(뿌리, p)),
+    ].filter(시안파일).map((abs) => ({ 이름: 표시이름(abs), abs, 글: 읽기(abs), 전: '' })).filter((x) => x.글 !== null);
+  }
+  if (!['Write', 'Edit', 'MultiEdit'].includes(ev.tool_name) || !input.file_path) return [];
+  const abs = resolve(cwd, input.file_path);
+  const 이름 = 표시이름(abs);
+  if (!시안파일(abs) && !화면파일(abs)) return [];
+  const 전 = 읽기(abs) ?? '';
+  const 글 = 쓴뒤(ev.tool_name, 전, input);
+  return 글 === null ? [] : [{ 이름, abs, 글, 전 }];
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  let ev;
+  try { ev = JSON.parse(readFileSync(0, 'utf8')); } catch { process.exit(0); }
+  const 알림 = [];
+  for (const { 이름, abs, 글, 전 } of 볼것(ev)) {
+    // 같은 무늬 · 같은 걸린 글자의 수가 늘었을 때만 새로 생긴 것으로 본다. 조각 글 전체로 비교하면 기존 문장을 조금만 손대도 새 걸림이 된다
+    const 있던 = new Map();
+    for (const x of await 검사(전, abs)) 있던.set(x[3], (있던.get(x[3]) ?? 0) + 1);
+    const 걸림 = (await 검사(글, abs)).filter((x) => {
+      const 남은 = 있던.get(x[3]) ?? 0;
+      있던.set(x[3], 남은 - 1);
+      return 남은 <= 0;
+    });
+    if (!걸림.length) continue;
+    const 목록 = 걸림.slice(0, 40).map(([n, 글자, 쓰는말]) => `  ${n}행  「${글자}」 → ${쓰는말}`);
+    if (걸림.length > 40) 목록.push(`  … ${걸림.length - 40}건 더`);
+    알림.push(`${이름}\n${목록.join('\n')}`);
+  }
+  if (!알림.length) process.exit(0);
+  console.error(`[차단] docs/WORDS.md §1 「쓰지 않는 말」이 있다. 화살표 오른쪽 말로 바꾼다.
+
+${알림.join('\n\n')}
+
+AI 기록 원문 · 옛 문구 비교처럼 일부러 남기는 줄은 그 줄에 \`${제외표시}\` 를 적는다(주석 안도 된다).
+코드 주석 · import 경로는 보지 않는다. 표에 없는 번역투는 이 검사가 못 잡으니 따로 살핀다.`);
+  process.exit(2);
+}

@@ -4,13 +4,13 @@
 
 | 어디 | 무엇을 따르나 | 막는 장치 |
 |------|---------------|-----------|
-| 화면 문구 (`apps/admin/src/web/messages/*.ts` 의 한글 키) | §1 · §2 | `apps/admin/src/web/words.test.ts` — 늘 도는 검사(`test:always`)라 문서만 고친 push 를 빼고 매번 돈다 |
+| 화면 문구 (`apps/admin/src/web/messages/*.ts` 의 한글 키) | §1 · §2 | `apps/admin/src/web/words.test.ts` — 늘 도는 검사(`test:always`)라 문서만 고친 push 를 빼고 매번 돈다. 그보다 먼저 세션이 `apps/admin/src/web/` 의 `.tsx` · `messages/*.ts` 를 쓰기 직전에 `.claude/scripts/words-guard.mjs` 훅이 이번에 새로 들어온 말만 막는다(아래 「명세 · 문서 · 시안」 줄과 같은 훅) |
 | Grafana 대시보드 (`infra/grafana/provisioning/dashboards/*.json` 의 패널 제목 · 설명 · 표 칸 이름 · 표에 찍히는 값) | §1 · §2 | 같은 `words.test.ts` |
 | 서버가 사람에게 내보내는 글 — API 오류 · 실행 결과 사유 · 리포트(PDF · 엑셀 · HTML) · 워드 · 엑셀 내보내기 · Issue Bunker 이슈와 댓글 · Slack 알림 (`apps/admin/src` 의 서버 코드) | §1 · §2. 서버 문장 속 「러너」와 「~다」 말끝(도메인/시나리오 §8.11), Issue Bunker 댓글과 그 까닭의 해요체(도메인/BTS 「테스트 수정 바퀴」가 글자를 정했다)는 그대로 둔다 | `apps/admin/src/serverWords.test.ts` — 늘 도는 검사(`test:always`). 코드를 읽어 로그 호출 · 타입 · 열쇠 · 비교 · SQL · 낱말 하나를 뺀 한글 글을 §1 무늬에 댄다. 안 고치는 파일 · 글은 그 검사의 예외 목록에 까닭과 같이 적는다. 러너 · kit(`apps/runner` · `packages/kit`)의 실행 결과 사유는 같은 낱말을 따르지만 아직 검사가 없다 |
 | AI 에이전트 글 — 단발 AI(수정 AI · PRD 초안 · 노트 · 성능 AI · E2E 흐름 후보. Page Object 합치기는 코드만 내서 뺀다) | §1 · §2 | 없음 — 지시문을 만들 때마다 이 표에서 무늬가 있는 줄을 읽어 싣는다(`scripts/authoring-prompt-common.ts` 「낱말」). 무늬가 없는 줄(「근거」처럼 뜻에 따라 갈리는 말)은 싣지 않는다 |
 | AI 에이전트 글 — 작성 에이전트 자식(PRD 문장 · 결과 요약) | §1 · §2 | 없음 — 처음 여는 `korean-ai-tells.md` 가 이 표를 가리킨다 |
 | 케이스 문장 — `name` · `precondition` · 절차 제목 · `verify` 문장과 케이스 목록 표의 전제 · 조작 · 결과 칸 | §3 (§1 은 걸지 않는다) | `npm run authoring:check` 「케이스 모양」 — 작성 에이전트가 이번에 바꾼 케이스만 본다(`scripts/authoring-case-shape.ts`) |
-| 명세 · 문서 · 시안 | §1 · §2. 결정 기록에 남은 옛 말은 그대로 둔다. 다만 「판」(버전 뜻)은 결정 기록까지 「버전」으로 바꿨다(2026-11-27 사용자 「버전으로 전체 다 수정해」) | 없음 |
+| 명세 · 문서 · 시안 | §1 · §2. 결정 기록에 남은 옛 말은 그대로 둔다. 다만 「판」(버전 뜻)은 결정 기록까지 「버전」으로 바꿨다(2026-11-27 사용자 「버전으로 전체 다 수정해」) | 시안만 `.claude/scripts/words-guard.mjs` 훅(2026-12-01 사용자). 작업 임시 폴더(`~/.claude/jobs/*/tmp` · scratchpad · 시스템 임시 폴더)와 저장소 루트 `.○○-canvas/` 의 `.html` · `.js` · `.jsx` · `.tsx` 를 쓰기 직전과 Artifact 로 올리기 직전에 문자열 · JSX 글 · HTML 글자를 §1 무늬에 댄다. 주석 · import 경로는 안 보고, 말끝 줄(「~합니다」)은 설명 글이 해요체라 걸지 않는다. AI 기록 원문 · 옛 문구 비교처럼 일부러 남기는 줄은 그 줄에 `words-ok` 를 적으면(주석 안도 된다) 넘어간다. 명세 · 문서는 없음 |
 | 대화 · 커밋 · PR | §2 + CLAUDE.md §4 「저장소에서만 쓰는 말은 흔한 말로」. §1 의 「저장할 때마다 쌓이는 묶음」 줄도 따른다 — 「앞 판」 말고 「이전 버전」, 「시안 2판」 말고 「2차 시안」(2026-11-27 사용자) | 없음 |
 
 ## 1. 화면 낱말
