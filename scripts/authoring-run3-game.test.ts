@@ -321,7 +321,7 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     const 잡힘 = new Set<string>();
     const 팜 = vi.fn(async (주소: string, 설정?: RequestInit) => {
       if (주소.endsWith('/api/devices/acquire')) {
-        if (잡힘.has('RF9R408GKRR')) return new Response('{"refused":"빈 폰 없음"}', { status: 409 });
+        if (잡힘.has('RF9R408GKRR')) return new Response('{"value":{"refused":"빈 폰 없음"}}', { status: 409 });
         잡힘.add('RF9R408GKRR');
         return new Response(JSON.stringify({ value: { held: { serial: 'RF9R408GKRR' } } }), { status: 200 });
       }

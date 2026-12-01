@@ -40,8 +40,8 @@ export function 걸린말(글: string, 종류: 표종류): string[] {
   });
 }
 
-/** 보류 사유의 고정 접두어(tpx-author SKILL.md · reverse.md · case-review.md) */
-const 보류접두어 = /^\s*(?:판정 불가\s*[—(]\s*(?:버그로 보임|자료 어긋남|데이터끼리 비교)|보류\s*—)/u;
+/** 보류 사유의 고정 접두어. `판정 불가 — ` 와 뒤에 붙는 종류 이름(명세 작성.md §3.6 보류 케이스 표 · authoring-held-kinds.ts), `보류 — ` */
+const 보류접두어 = /^\s*(?:판정 불가\s*[—(]\s*(?:버그로 보임|자료 어긋남|데이터끼리 비교)?|보류\s*—)/u;
 
 const 읽은JSON = (파일: string): unknown => {
   try {
