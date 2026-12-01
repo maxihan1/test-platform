@@ -1,4 +1,4 @@
-// 새 작성 마법사 — 가운데 창에서 가이드 → 작성 방법 → 자료 → 대상 서버 → 확인을 한 단계씩 넘기고 작성을 요청한다
+// 새 작성 마법사 — 가운데 창에서 가이드 → 작성 방법 → 자료 → 대상 서버 → 디바이스 → 확인을 한 단계씩 넘기고 작성을 요청한다
 // (도메인/작성 §3.6 · §7 「자료」 · 2026-11-11 사용자 시안 WizardB). 이전 버전은 오른쪽 서랍 한 폼에 칸이 다 있어 무엇부터 채울지 몰랐다
 //
 // **경로가 아니라 파일 자체를 올린다.** 맥은 다른 기계라 이 서버의 파일 경로를 못 읽는다.
@@ -9,16 +9,17 @@ import { useState } from 'react';
 import { api, ApiError, type EnvRow, type 패드, type 앱종류 } from './api.js';
 import { ApiDocFields, useApiDocs } from './AuthoringNewApi.js';
 import { 가이드저장다음, 작성시작 } from './AuthoringNewConfirm.js';
+import { 디바이스단계, 디바이스상한, type 고른디바이스 } from './AuthoringNewDevices.js';
 import { 빌드없음말, 패드칸, type PC게임 } from './AuthoringNewPads.js';
 import { 단계띠, 단계머리, 방법칸, 서버칸, 파일칸, 확인요약, 확인칸, type 단계, type 방법 } from './AuthoringNewSteps.js';
-import { 거절사유, 자료상한, 작성오류말, 피그마거절말, 가이드까닭 } from './authoringNewText.js';
+import { 거절묶음, 자료상한, 요청오류말, 피그마거절말, 가이드까닭 } from './authoringNewText.js';
 import { GuideBody, useGuideEdit } from './GuideBody.js';
 import { 구획들 } from './GuideSection.js';
 import { use말, use언어 } from './i18n.js';
 import { 종류 } from './kind.js';
 import { 떠나기상자 } from './leaveGuard.js';
 import { Modal } from './Modal.js';
-import { Failed, Loading, message, useAsync } from './ui.js';
+import { Failed, Loading, useAsync } from './ui.js';
 
 export { 가이드받는종류, 거절사유, 받는종류 } from './authoringNewText.js';
 
@@ -75,6 +76,7 @@ export function AuthoringNew({
   const 펀QA문턱 = useAsync(async () => (앱종류 === 'GAME' ? (await api.getFunQa(service)).canStart : false), [service, 앱종류]);
   const 펀QA가능 = 펀QA문턱.data === true;
   const 펀QA = 앱종류 === 'GAME' && 고른펀QA && 펀QA가능;
+  const [디바이스들, set디바이스들] = useState<고른디바이스[]>([]);
 
   // API 애플리케이션은 화면이 없다 — 대조도 피그마도 없다 (도메인/작성 §7).
   // 「실서비스 서버」 표시는 /auth/me 에 안 와서 거를 수 없다 — 대신 기본값을 기준 서버(보통 stg)로 둔다. 실서비스를 고르면 서버가 BAD_ENV 로 막는다
@@ -88,6 +90,8 @@ export function AuthoringNew({
   const 대조 = 대조칸 && !펀QA && 방법값 !== 'prd';
   // 「화면을 훑어서」 · fun QA 는 자료 없이 간다 — 앞 단계에서 넣어 둔 파일이 있어도 싣지 않는다
   const 자료없음 = 방법값 === 'screen' || 펀QA;
+  // Android 앱 · 모바일 게임만 작성에 쓸 디바이스를 고른다. PC 게임은 VISION PC 한 대 · fun QA 는 나눠 돌릴 케이스가 없다 (§3.6 "★ 멀티 디바이스")
+  const 디바이스고름 = 대조칸 && 줄.대조 === 'app' && pc === undefined && !펀QA;
   const 보낼파일 = 자료없음 ? [] : 파일들;
   const 주소들 = (api모드 || 자료없음 ? '' : 피그마)
     .split('\n')
@@ -101,16 +105,13 @@ export function AuthoringNew({
     ...(자료없음 ? [] : (['material'] as const)),
     // 방법을 고르기 전에도 대상 서버 칸을 보여 둔다 — 고르는 순간 단계 수가 바뀌면 막대가 흔들린다. 「기획서로」를 고르면 빠진다
     ...(대조칸 && 고른방법 !== 'prd' && !펀QA ? (['server'] as const) : []),
+    ...(디바이스고름 ? (['device'] as const) : []),
     'confirm',
   ];
   const 지금 = Math.min(칸, 단계들.length - 1);
   const 단계 = 단계들[지금]!;
 
-  const 거절 = new Map<string, string[]>();
-  for (const f of 보낼파일) {
-    const 이유 = 거절사유(f);
-    if (이유 !== null) 거절.set(이유, [...(거절.get(이유) ?? []), f.name]);
-  }
+  const 거절 = 거절묶음(보낼파일);
   // API 요청은 만들 때 서버가 API 문서 자료 한 행을 먼저 붙인다 — 그 한 칸도 상한에 센다 (도메인/작성 §7 「자료」)
   const 너무많다 = 보낼파일.length + 주소들.length + (api모드 ? 1 : 0) > 자료상한;
   const 토큰없는주소 = !피그마토큰 && 주소들.length > 0; // 칸은 잠그지 않고 적었을 때만 알린다 — 늘 뜨던 빨간 글이 피그마 없는 게임에 오류로 읽혔다 (GAME-F2-17)
@@ -131,6 +132,8 @@ export function AuthoringNew({
         return 보낼파일.length === 0 && 주소들.length === 0 ? t('PRD 파일 또는 피그마 주소를 1건 이상 입력하세요') : null;
       case 'server':
         return 서버 === null ? t('대상 서버를 선택하세요') : null;
+      case 'device':
+        return 디바이스들.length > 디바이스상한 ? t('디바이스는 {수}대까지 선택할 수 있습니다', { 수: 디바이스상한 }) : null;
       case 'confirm':
         return pc?.빌드 === null ? t(빌드없음말) : null;
     }
@@ -138,15 +141,7 @@ export function AuthoringNew({
   const 막힘 = 막는이유(단계);
   const 못보낸다 = 단계들.some((s) => 막는이유(s) !== null);
 
-  function 사유(err: unknown): string {
-    if (err instanceof ApiError && err.status === 413) return t('20MB 를 넘는 파일은 업로드할 수 없습니다');
-    // 까닭이 세 꼴이 아니면(프록시가 본문을 지운 경우 등) 빈 주소를 단 파일 문장을 지어내지 않고 공통 번역으로 넘긴다
-    if (err instanceof ApiError && err.code === 'FIGMA_DENIED' && /^(NO_TOKEN|TOKEN|FILE:.+)$/.test(err.message)) {
-      return 피그마거절말(err.message, 운영자, t);
-    }
-    const 말 = err instanceof ApiError ? 작성오류말(err.code, 운영자, 줄.대조 === 'app') : undefined;
-    return 말 === undefined ? message(err, 언어) : t(말);
-  }
+  const 사유 = (err: unknown) => 요청오류말(err, 운영자, 줄.대조 === 'app', t, 언어);
 
   async function 보낸다() {
     if (못보낸다 || 보내는중) return;
@@ -163,7 +158,7 @@ export function AuthoringNew({
           ? { kind: 'AUTHOR', params: { funQa: true } }
           : api모드 && 판 !== null && 서버 !== null
             ? { kind: 'AUTHOR', figma: [], apiDoc: 판, env: 서버 }
-            : { kind: 'AUTHOR', figma: 주소들, ...역방향, ...(pc === undefined ? {} : { gamePads: 패드들 }) },
+            : { kind: 'AUTHOR', figma: 주소들, ...역방향, ...(pc === undefined ? {} : { gamePads: 패드들 }), ...(디바이스고름 && 디바이스들.length > 0 ? { params: { devices: 디바이스들.map((d) => d.serial) } } : {}) },
       ));
     } catch (err) {
       set오류(사유(err));
@@ -214,7 +209,7 @@ export function AuthoringNew({
 
   const 자료 = 자료없음 ? undefined : { 파일들: 보낼파일.map((f) => f.name), 피그마수: 주소들.length };
   const 요약서버 = (대조 || api모드) && 서버 !== null ? (대조 && 줄.대조 === 'web' && 주소 !== '' ? `${서버} · ${주소}` : 서버) : null;
-  const { 요약, 할일 } = 확인요약({ 가이드버전: 가이드.now?.version ?? 0, 가이드이름: t(줄.가이드), 패드: pc === undefined || 펀QA ? undefined : 패드들, funQa: 펀QA, 대조칸: 대조칸 && !펀QA, 방법값, API판: api모드 ? 판 : undefined, 자료, 서버: 요약서버, t });
+  const { 요약, 할일 } = 확인요약({ 가이드버전: 가이드.now?.version ?? 0, 가이드이름: t(줄.가이드), 패드: pc === undefined || 펀QA ? undefined : 패드들, funQa: 펀QA, 대조칸: 대조칸 && !펀QA, 방법값, API판: api모드 ? 판 : undefined, 자료, 서버: 요약서버, 디바이스: 디바이스고름 ? 디바이스들.map((d) => d.이름) : undefined, t });
   // 확인 단계에서 시작이 꺼졌으면 앞 단계의 까닭을 보인다 — 말없이 꺼져 있으면 무엇을 고칠지 모른다
   const 첫막힘 = 단계들.map(막는이유).find((이유) => 이유 !== null) ?? null;
 
@@ -288,6 +283,8 @@ export function AuthoringNew({
           </>
         ) : 단계 === 'server' ? (
           <서버칸 envs={envs} 서버={서버} on서버={set고른서버} 웹={줄.대조 === 'web'} 화면만={방법값 === 'screen'} 시작주소={시작주소} on시작주소={set시작주소} 운영자={운영자} />
+        ) : 단계 === 'device' ? (
+          <디바이스단계 고른={디바이스들} on고름={set디바이스들} disabled={보내는중} />
         ) : (
           <확인칸 줄들={요약} 할일={할일} />
         )}

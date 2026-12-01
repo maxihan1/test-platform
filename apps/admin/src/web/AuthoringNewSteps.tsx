@@ -9,10 +9,10 @@ import { 받는종류 } from './authoringNewText.js';
 import { 크기글 } from './GuideSection.js';
 import { use말, type 값들 } from './i18n.js';
 
-export type 단계 = 'guide' | 'method' | 'material' | 'server' | 'confirm';
+export type 단계 = 'guide' | 'method' | 'material' | 'server' | 'device' | 'confirm';
 export type 방법 = 'prd' | 'screen' | 'both';
 
-export const 단계이름: Record<단계, string> = { guide: '가이드', method: '작성 방식', material: '자료', server: '대상 서버', confirm: '확인' };
+export const 단계이름: Record<단계, string> = { guide: '가이드', method: '작성 방식', material: '자료', server: '대상 서버', device: '디바이스', confirm: '확인' };
 
 export const 방법표: { 값: 방법; 제목: string; 설명: string }[] = [
   { 값: 'prd', 제목: 'PRD 기준', 설명: 'PRD · 피그마의 요구사항별로 케이스를 작성합니다' },
@@ -251,6 +251,8 @@ export function 확인요약(p: {
   funQa?: boolean;
   자료: { 파일들: string[]; 피그마수: number } | undefined;
   서버: string | null;
+  /** 디바이스를 고르는 애플리케이션(Android 앱 · 폰 게임)만 온다 — 고른 디바이스 이름 */
+  디바이스?: string[];
   t: (키: string, 값?: 값들) => string;
 }): { 요약: [string, string][]; 할일: string } {
   const { t } = p;
@@ -264,6 +266,7 @@ export function 확인요약(p: {
     요약.push([t('자료'), [...p.자료.파일들, ...피그마수].join(' · ') || '—']);
   }
   if (p.서버 !== null) 요약.push([t('대상 서버'), p.서버]);
+  if (p.디바이스 !== undefined) 요약.push([t('디바이스'), p.디바이스.join(' · ') || t('선택 안 함 · 비어 있는 디바이스 한 대')]);
   const 할일 =
     p.funQa === true
       ? t('게임을 플레이해 지표를 측정한 fun QA 리포트를 작성합니다')

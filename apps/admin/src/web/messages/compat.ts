@@ -58,6 +58,9 @@ export const 호환성말: Record<string, string> = {
   '사용 중': 'In use',
   '점검 중': 'Maintenance',
   '{대}대 선택 · 점검 상태 {상태}개': '{대} devices selected · {상태} check states',
+  // 새 작성에서 열 때 (도메인/작성 §3.6 "★ 멀티 디바이스")
+  '{대}대 선택': '{대} devices selected',
+  '같은 모델이면 화면 차이를 확인할 수 없습니다': 'Devices of the same model cannot reveal screen differences',
   '선택 완료': 'Done',
 
   // 케이스 추가

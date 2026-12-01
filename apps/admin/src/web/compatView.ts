@@ -85,6 +85,9 @@ export function 같은모델들(목록: readonly CompatDevice[], 고른: Readonl
   return new Set(목록.filter((d) => 대표.get(d.model) !== d.serial).map((d) => d.serial));
 }
 
+/** 같은 모델이 둘 이상 들었나 — 작성은 막지 않고 알리기만 한다 (도메인/작성 §3.6 "★ 멀티 디바이스" 정한 것의 세부) */
+export const 같은모델있나 = (목록: readonly Pick<CompatDevice, 'model'>[]): boolean => new Set(목록.map((d) => d.model)).size < 목록.length;
+
 /** 「같은 모델은 1대만」을 켜면 고른 것에서 같은 모델의 두 번째부터를 뺀다 — 서버도 같은 모델 둘을 거절한다 */
 export function 모델별하나만(목록: readonly Pick<CompatDevice, 'serial' | 'model'>[], 고른: readonly string[]): string[] {
   const 모델 = new Map(목록.map((d) => [d.serial, d.model]));

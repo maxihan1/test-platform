@@ -91,6 +91,7 @@ describe('새 작성 — PC 게임 지원 패드 (도메인/게임 §3.10 「윈
     await screen.findByText('Boss Room PC');
     expect(screen.queryByText('지원 패드')).toBeNull();
     확인까지();
+    다음(); // 모바일 게임은 자료 뒤에 디바이스 단계가 선다 (도메인/작성 §3.6 "★ 멀티 디바이스")
     fireEvent.click(시작단추());
     물음누름('작성 시작');
 

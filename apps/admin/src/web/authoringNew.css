@@ -91,6 +91,13 @@
 .wiz-new-note small,
 .wiz-new-hint { margin: 0; font-size: 13px; color: var(--ink-muted); }
 
+/* 작성에 쓸 디바이스 — 고른 것을 한 줄씩 보이고 고르기는 호환성의 선택 창을 띄운다 */
+.wiz-new-dev { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; }
+.wiz-new-dev-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.wiz-new-dev-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.wiz-new-dev-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 8px 12px; border-radius: 8px; background: var(--well); }
+.wiz-new-dev-list .mono { color: var(--ink-muted); font-size: 12px; }
+
 /* 칸 — 이름표를 위에 얹는다 */
 .wiz-new .authoring-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .wiz-new .authoring-field > span { color: var(--ink-muted); font-size: 13px; font-weight: 600; }
