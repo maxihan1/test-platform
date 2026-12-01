@@ -4,7 +4,7 @@
 import { 담기 } from '../catalog/devicePlan.js';
 
 import { 도는동안늘린다, 단위를닫는다, type 실행단위 } from './execUnit.js';
-import { 거를패키지, 잡기를늘린다, 조건잡기, 팜주소, 폰을돌려준다, type 잡은디바이스 } from './farm.js';
+import { 거를패키지, 이서버가쓰는중, 잡기를늘린다, 조건잡기, 팜주소, 폰을돌려준다, type 잡은디바이스 } from './farm.js';
 import { 실행팜토큰 } from './farmToken.js';
 import { 디바이스를놓는다, 디바이스를바로잡는다, 이서버가쥐었나 } from './phone.js';
 import type { 잡은폰 } from './runner.js';
@@ -101,11 +101,8 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
       return { 까닭: `Device VISION 에 닿지 못했습니다: ${글(err)}`, 다시: false };
     }
     if ('거절' in 답) return { 까닭: 답.거절, 다시: 답.다시 };
-    // 팜이 한 주인에게만 주므로 늘 비어 있다. 그래도 쓰이는 중이면 겹쳐 붙지 않게 놓는다 (실행 §3.2 "디바이스 줄이 디바이스마다로 바뀐다")
-    if (!디바이스를바로잡는다(답.serial)) {
-      await 폰을돌려준다(팜, 답.serial, 부르기, await 다시받기());
-      return { 까닭: 'Device VISION 이 이 서버에서 쓰는 중인 디바이스를 할당했습니다', 다시: true };
-    }
+    // 같은 주인의 시험 실행 · 화면 읽기가 번호로 잡기를 겹쳐 먼저 잠갔으면 그쪽이 쓴다 — 잡기가 한 벌이라 놓지 않는다 (실행 §3.2 "디바이스 줄이 디바이스마다로 바뀐다")
+    if (!디바이스를바로잡는다(답.serial)) return { 까닭: 이서버가쓰는중, 다시: true };
     잡은.push(답);
     return null;
   };

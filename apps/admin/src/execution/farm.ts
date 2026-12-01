@@ -2,6 +2,8 @@
 
 import { 패키지이름인가 } from '@platform/kit/protocol';
 
+import { 디바이스를놓는다, 디바이스를바로잡는다 } from './phone.js';
+
 // 팜이 받는 가장 짧은 잡기다. 항목 하나의 상한(5분 · DEFAULT_TIMEOUT_MS)보다 넉넉해서 앱 항목은 늘리기(/extend)가 필요 없다
 const 잡는_분 = 30;
 /** 실행 단위 하나를 돌릴 동안 잡을 시간 — 러너 한도보다 긴 30 · 60 · 120분 가운데 가장 짧은 값. 케이스 하나(5분)면 30분, 케이스 10개(50분)면 60분이다 (러너 §5.2 「케이스별 한도」) */
@@ -112,6 +114,8 @@ export async function 잡기를늘린다(팜: string, serial: string, 부르기:
 }
 
 const 닿지못함 = (err: unknown): string => `Device VISION 에 닿지 못했습니다: ${err instanceof Error ? err.message : String(err)}`;
+/** 이 서버가 디바이스마다 잠금을 쥔 디바이스를 Device VISION 이 다시 내줬다 — 같은 주인의 잡기가 겹쳤다. 환경 오류로 집계되게 Device VISION 으로 시작한다 */
+export const 이서버가쓰는중 = 'Device VISION 이 이 서버에서 쓰는 중인 디바이스를 할당했습니다';
 
 /** 조건 잡기로 잡은 디바이스 — 러너에 udid 로 보낸다. 이름은 진행 창 카드 머리의 모델 이름이다(목록에서 읽고 못 읽으면 없다) */
 export interface 잡은디바이스 {
@@ -206,9 +210,13 @@ export async function 팜폰으로<T>(
     await 폰을돌려준다(팜, serial, 부르기, 처음);
     return 못잡음(닿지못함(err));
   }
+  // 번호로 잡기는 같은 주인이 이미 잡은 폰도 내준다 — 목록을 본 뒤 이 서버의 정식 실행이 조건 잡기로 그 폰을 가져갔을 수 있다.
+  // 이 서버의 디바이스마다 잠금을 먼저 쥔 쪽만 쓴다. 놓지 않는다 — 잡기가 그 실행과 한 벌이라 놓으면 그 실행의 잡기가 풀린다 (실행 §3.2 "디바이스 줄이 디바이스마다로 바뀐다")
+  if (!디바이스를바로잡는다(serial)) return 못잡음(이서버가쓰는중);
   try {
     return await 일(serial, 화면, 이름);
   } finally {
+    디바이스를놓는다(serial);
     await 폰을돌려준다(팜, serial, 부르기, await 지금토큰().catch(() => 처음));
   }
 }

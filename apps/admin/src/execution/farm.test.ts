@@ -2,7 +2,8 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { 거를패키지, 잡기를늘린다, 팜머리, 팜주소, 팜폰으로, 폰Chrome으로 } from './farm.js';
+import { 거를패키지, 이서버가쓰는중, 잡기를늘린다, 팜머리, 팜주소, 팜폰으로, 폰Chrome으로 } from './farm.js';
+import { 디바이스를놓는다, 디바이스를바로잡는다 } from './phone.js';
 
 const 팜 = 'http://farm.test/wd/hub';
 
@@ -160,6 +161,21 @@ describe('팜폰으로', () => {
     const 부르기 = (async () => { throw new Error('connect ECONNREFUSED'); }) as typeof fetch;
 
     expect(await 팜폰으로(팜, async () => '돌림', (까닭) => 까닭, 부르기, 안쉼)).toBe('Device VISION 에 닿지 못했습니다: connect ECONNREFUSED');
+  });
+
+  it('이 서버의 정식 실행이 막 가져간 폰을 같은 주인 잡기로 받으면 쓰지도 놓지도 않는다 — 놓으면 그 실행의 잡기가 풀린다 (2026-12-01 MDV-F7-01)', async () => {
+    const { 받음, 부르기 } = 가짜팜({ 목록: [빈폰하나] });
+    expect(디바이스를바로잡는다('R3CR10TCVCD')).toBe(true);
+    try {
+      const 일 = vi.fn(async () => '돌림');
+      expect(await 팜폰으로(팜, 일, (까닭) => 까닭, 부르기, 안쉼)).toBe(이서버가쓰는중);
+      expect(일).not.toHaveBeenCalled();
+      expect(받음.some((줄) => 줄.startsWith('DELETE'))).toBe(false);
+    } finally {
+      디바이스를놓는다('R3CR10TCVCD');
+    }
+    // 그 실행이 놓은 뒤에는 다시 쓴다
+    expect(await 팜폰으로(팜, async () => '돌림', (까닭) => 까닭, 부르기, 안쉼)).toBe('돌림');
   });
 
   it('놓기가 실패해도 일의 결과를 그대로 돌려준다', async () => {

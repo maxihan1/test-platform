@@ -106,6 +106,18 @@ describe.skipIf(연결 === undefined)('정식 실행 멀티 디바이스 — 실
     expect(items.every((i) => typeof i.나눔?.시간 === 'number')).toBe(true);
   });
 
+  it('묶음 시간은 그 케이스가 가장 최근에 판정까지 간 항목의 duration_ms 다 — 기다린 시간이 든 finished_at - started_at 이 아니다', async () => {
+    const 앞 = await createRun(요청(['XME-FN-001']));
+    await q(
+      `UPDATE run_item SET status = 'PASS', duration_ms = 1000, started_at = now() - interval '1 hour', finished_at = now() WHERE run_id = $1`,
+      [앞.runId],
+    );
+    const { items } = await createRun(요청(['XME-FN-001', 'XME-FN-002'], { deviceCount: 2, repeat: 2 }));
+    const 표 = Object.fromEntries(items.map((i) => [i.tcId, i.나눔]));
+    // 회차 2 를 곱한다. 지난 시간이 없는 XME-FN-002 는 아는 줄의 케이스 하나당 시간으로 어림한다
+    expect([표['XME-FN-001']?.시간, 표['XME-FN-002']?.시간]).toEqual([2000, 2000]);
+  });
+
   it('대수가 1~20 정수가 아니거나 멀티 디바이스 케이스가 들었는데 1 이면 BAD_DEVICES 로 거절한다 — 실행을 만들지 않는다', async () => {
     for (const deviceCount of [0, 21, 1.5, '2']) {
       await expect(createRun(요청(['XME-FN-001'], { deviceCount }))).rejects.toMatchObject({ code: 'BAD_DEVICES', detail: undefined });
@@ -176,6 +188,8 @@ describe.skipIf(연결 === undefined)('정식 실행 멀티 디바이스 — 실
       expect(await 묻는다(['XME-FN-001', 'XME-FN-003'])).toEqual({ min: 2, max: 2, groups: 1, multiDevice: true });
       const 없는 = await app.inject({ method: 'POST', url: '/api/runs/device-range', payload: { env: 'qa', items: [{ tcId: 'XME-FN-999' }] } });
       expect(없는.statusCode).toBe(404);
+      const 없는줄 = await app.inject({ method: 'POST', url: '/api/runs/device-range', payload: { env: 'stage', items: [{ tcId: 'XME-FN-001' }] } });
+      expect([없는줄.statusCode, 없는줄.json<{ error: string }>().error]).toEqual([400, 'ENV_NOT_FOUND']);
     });
 
     it('GET /api/runs/:runId 는 고른 대수와 항목의 둘째 디바이스를 싣는다', async () => {

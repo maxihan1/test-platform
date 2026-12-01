@@ -38,6 +38,9 @@ export function 디바이스범위통로(app: FastifyInstance, 디바이스수: 
     const { pool } = await import('../db/index.js');
     const 서비스 = (await pool.query<{ id: string }>('SELECT id FROM service WHERE prefix = $1 AND is_active', [접두사들[0]])).rows[0];
     if (서비스 === undefined) return reply.code(403).send({ error: 'SERVICE_FORBIDDEN', detail: 접두사들[0] });
+    // 대상 서버 줄이 없으면 계정 0개로 묶음을 세게 된다 — POST /api/runs 와 같은 400 이다
+    const 줄 = await pool.query('SELECT 1 FROM service_env WHERE service_id = $1 AND env = $2 AND base_url IS NOT NULL', [서비스.id, env]);
+    if (줄.rowCount === 0) return reply.code(400).send({ error: 'ENV_NOT_FOUND', detail: `${접두사들[0]!} 애플리케이션에 ${env} 대상 서버가 없다` });
     const cases = await 케이스를읽는다(pool, items.map((i) => i.tcId));
     const 없는 = items.filter((i) => !cases.has(i.tcId)).map((i) => i.tcId);
     if (없는.length > 0) return reply.code(404).send({ error: 'CASE_NOT_FOUND', detail: 없는.join(', ') });
