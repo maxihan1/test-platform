@@ -86,6 +86,8 @@ const 면제 = new Map([
   ['scripts/authoring-run3-bg.test.ts', '테스트가 만든 임시 기록 폴더의 pid 파일만 읽는다 (2026-11-30 PR #1103)'],
   ['scripts/authoring-design-ai.test.ts', '테스트가 만든 임시 폴더에 얼린 설계 파일만 읽는다 (2026-12-01 PR #1108)'],
   ['scripts/authoring-run3-plan.test.ts', '테스트가 만든 임시 작업 바탕의 계획 파일과 가짜 npx 가 남긴 실행 기록만 읽는다 (2026-12-01 PR #1128 — PR #1132 에서 더함)'],
+  ['scripts/authoring-run3-order.test.ts', '테스트가 만든 임시 작업 바탕에 가짜 npx 가 남긴 실행 기록 · 같은 빨강 줄만 읽는다 (2026-12-01 AFX-F4-01 PR #1148)'],
+  ['packages/kit/src/runtime/procedure-case-end.test.ts', '테스트가 만든 임시 산출 폴더에 남긴 오브젝트 목록 파일만 읽는다 (2026-12-01 AFX-F9-01 PR #1145 — PR #1148 에서 더함)'],
 ]);
 
 function 테스트파일들(폴더) {
