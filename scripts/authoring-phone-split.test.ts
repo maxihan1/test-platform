@@ -206,6 +206,15 @@ describe('덤폰잡기 · 덤폰놓기 — 팜에서 빈 폰을 더 잡고 기�
     for (const f of ['held', 'held-B1']) expect(Date.now() - statSync(join(폴더, f)).mtimeMs).toBeLessThan(60_000);
   });
 
+  it('늘리면 기록 시각을 VISION 할당 끝의 30분 전으로 맞춘다 — 연장 응답의 until · now(VISION 시계)로 센다', async () => {
+    폴더 = mkdtempSync(join(tmpdir(), 'phone-split-'));
+    writeFileSync(join(폴더, 'held'), 'A1');
+    const 부름 = vi.fn(async (_주소: string, _설정?: RequestInit) => Response.json({ value: { held: { until: 5_000 + 37 * 60_000, now: 5_000 } } }));
+    const 끝 = 잡기계속늘리기({ 부르기: 부름 as unknown as typeof fetch, 주소: 'http://farm.test' }, () => 'pat_x', ['A1'], new Map([['A1', join(폴더, 'held')]]));
+    await 끝();
+    expect(Math.abs(statSync(join(폴더, 'held')).mtimeMs - (Date.now() + 7 * 60_000))).toBeLessThan(5_000);
+  });
+
   it('기록 시각이 30분을 넘었거나 기록이 없는 디바이스는 늘리지 않는다 — VISION 이 이미 풀어 다른 일이 할당했을 수 있다. 묵은 기록은 삭제한다', async () => {
     폴더 = mkdtempSync(join(tmpdir(), 'phone-split-'));
     writeFileSync(join(폴더, 'held'), 'A1');

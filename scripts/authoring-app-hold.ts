@@ -35,6 +35,26 @@ export const 잡기_수명_ms = 30 * 60_000;
  * 살아 있는 잡기 기록의 디바이스 번호. 30분 넘은 기록은 지우고 null — 작성 컨테이너를 다시 켠 뒤 이어 걸면 기록이 남아 남의 할당을 늘리고 반납했다(AFX-F10-01 3-1).
  * 이어 걸기 · 에이전트 연장 · 돌려 보기 명령 · 도우미 명령 · 게임 할당 명령이 모두 이 기준을 본다. 지우면 AI 의 release 도 그 디바이스를 반납하지 않는다
  */
+/** 할당 · 연장 응답(`{ value: { held: { until, now } } }` — 둘 다 VISION 시계)에서 할당 끝까지 남은 ms. 못 읽으면 null */
+export function 남은할당(답: unknown): number | null {
+  const 잡음 = (답 as { value?: { held?: { until?: unknown; now?: unknown } } } | null)?.value?.held;
+  return typeof 잡음?.until === 'number' && typeof 잡음.now === 'number' ? 잡음.until - 잡음.now : null;
+}
+
+/**
+ * 늘린 뒤 기록 시각을 할당 끝의 30분 전으로 맞춘다 — 기록 시각 + 30분이 VISION 의 할당 끝이라 어디서 보든 30분 기준이 「VISION 이 풀었나」와 같다.
+ * 늘린 때로 찍으면 끝나기 10분 전에 늘린 할당은 다음 연장이 정확히 30분 뒤라 타이머가 조금만 늦어도 살아 있는 기록을 지웠다(AFX-F10-01 코드 리뷰).
+ * 남은 시간을 모르면 지금 — 늘린 할당은 적어도 30분 산다. 그 사이 놓아 기록이 없으면 넘긴다. 링크는 따라가지 않는다(자식 파일)
+ */
+export function 기록시각맞추기(기록: string, 지금: number, 남은: number | null): void {
+  const 때 = (남은 === null ? 지금 : 지금 + 남은 - 잡기_수명_ms) / 1000;
+  try {
+    lutimesSync(기록, 때, 때);
+  } catch {
+    // 그 사이 AI 가 놓아 기록을 지웠다
+  }
+}
+
 export function 살아있는기록(기록: string, 지금 = Date.now()): string | null {
   const 읽음 = 기록읽기(기록);
   if (읽음 === null || '까닭' in 읽음) return null;
@@ -60,14 +80,9 @@ export async function 잡기한번늘리기(트리: string, 팜: string, 토큰:
       headers: 토큰 ? { authorization: `Bearer ${토큰}` } : {},
       signal: AbortSignal.timeout(10_000),
     });
-    // 늘린 때를 기록 시각으로 남긴다 — 에이전트를 다시 켜도 놓기 · 이어 걸기가 같은 시각을 본다. 링크는 따라가지 않는다(자식 파일)
-    if (res.ok) {
-      try {
-        lutimesSync(기록, 지금 / 1000, 지금 / 1000);
-      } catch {
-        // 그 사이 AI 가 놓아 기록을 지웠다
-      }
-    } else if (res.status !== 409) console.error(`[작성] ${번호}번 — 잡아 둔 폰 ${serial} 을 더 쥐지 못했다: HTTP ${res.status}`);
+    // 할당 끝을 기록 시각으로 남긴다 — 에이전트를 다시 켜도 놓기 · 이어 걸기가 같은 시각을 본다
+    if (res.ok) 기록시각맞추기(기록, 지금, 남은할당(await res.json().catch(() => null)));
+    else if (res.status !== 409) console.error(`[작성] ${번호}번 — 잡아 둔 폰 ${serial} 을 더 쥐지 못했다: HTTP ${res.status}`);
   } catch (err) {
     console.error(`[작성] ${번호}번 — 잡아 둔 폰 ${serial} 을 더 쥐지 못했다: ${err instanceof Error ? err.name : '알 수 없는 오류'}`);
   }

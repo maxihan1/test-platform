@@ -38,6 +38,14 @@ describe('게임할당', () => {
     expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/선택한 디바이스 2대/));
   });
 
+  it('--pc 밖의 인자는 받지 않고 2 — --udid 를 조용히 버리고 다른 디바이스를 할당하지 않게', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const 부름 = 할당([]);
+    expect(게임할당({ AUTHORING_DEVICES: 'R58N,R3CR' }, ['--udid', 'R3CR'], 부름)).toBe(2);
+    expect(부름).not.toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/npx control-cli hold --udid/));
+  });
+
   it('PC 는 --pc 를 넘기고 --udid 없이 한 번', () => {
     const 부름 = 할당([]);
     expect(게임할당({ AUTHORING_DEVICES: 'R58N' }, ['--pc'], 부름)).toBe(0);

@@ -63,6 +63,18 @@ describe('잡기한번늘리기', () => {
     expect(console.error).not.toHaveBeenCalled();
   });
 
+  it('연장하면 기록 시각을 VISION 할당 끝의 30분 전으로 맞춘다 — 다음 연장이 정확히 30분 뒤에 와도 기록을 지우지 않는다', async () => {
+    기록('held', 'R58N');
+    const E = Date.now();
+    const 남음 = (분: number) => vi.fn(async (_주소: string, _설정?: RequestInit) => Response.json({ value: { held: { until: 7_000 + 분 * 60_000, now: 7_000 } } }));
+    await 잡기한번늘리기(트리, 팜, undefined, 7, 남음(38) as unknown as typeof fetch, E);
+    expect(Math.abs(시각('held') - (E + 8 * 60_000))).toBeLessThan(1_000);
+    const 다음 = 남음(38);
+    await 잡기한번늘리기(트리, 팜, undefined, 7, 다음 as unknown as typeof fetch, E + 30 * 60_000 + 5);
+    expect(다음).toHaveBeenCalledTimes(1);
+    expect(existsSync(join(트리, '.appium-cli', 'held'))).toBe(true);
+  });
+
   it('기록 시각이 30분을 넘었으면 VISION 이 이미 푼 할당이다 — 연장하지 않고 기록을 삭제한다(그 사이 다른 일이 할당했을 수 있다)', async () => {
     기록('held', 'R58N');
     묵히기('held', 31);

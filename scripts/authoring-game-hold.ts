@@ -18,6 +18,11 @@ export function 할당차례(env: 할당환경, pc: boolean): (string | undefine
 
 /** 할당한다 — 0 이면 할당했다. 거절은 control-cli 가 이유를 찍는다. 할당 기록이 있는지는 지침대로 AI 가 먼저 본다(control-cli hold 와 같다) */
 export function 게임할당(env: 할당환경, 인자: readonly string[], 부르기: (인자: string[]) => number): number {
+  // --udid · --minutes 를 조용히 버리면 AI 가 고른 것과 다른 디바이스 · 시간으로 할당한다
+  if (인자.some((x) => x !== '--pc')) {
+    console.error('이 명령은 --pc 만 받는다 — 디바이스를 정해 할당할 때는 `npx control-cli hold --udid <번호> --minutes 30` 을 부른다');
+    return 2;
+  }
   const pc = 인자.includes('--pc');
   const 차례 = 할당차례(env, pc);
   let 코드 = 1;
@@ -25,7 +30,7 @@ export function 게임할당(env: 할당환경, 인자: readonly string[], 부�
     코드 = 부르기(['hold', '--minutes', '30', ...(pc ? ['--pc'] : []), ...(폰 === undefined ? [] : ['--udid', 폰])]);
     if (코드 === 0) return 0;
   }
-  if (차례.length > 1) console.error(`선택한 디바이스 ${차례.length}대 모두 할당하지 못했다 — 다른 실행이 쓰는 중이거나 끊겼다`);
+  if (차례.length > 1) console.error(`선택한 디바이스 ${차례.length}대 모두 할당하지 못했다 — 위 거절 이유를 본다`);
   return 코드;
 }
 
