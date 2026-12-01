@@ -66,7 +66,7 @@ import { 글쓰기화면 } from './pages/compose.page.js';
 
 const 본문없음 = defineCase({
   tcId: 'MTA-FN-901',
-  name: '글쓰기 화면 본문 입력칸 비움 시 [게시] 버튼이 비활성화된다',
+  name: '[글쓰기] 화면 본문 입력칸 비움 시 [게시] 버튼이 비활성화된다',
   platforms: ['android'],
   precondition: [],
   params: z.object({
@@ -88,7 +88,7 @@ const 글자수초과 = defineCase({
 
 const 게시확인 = defineCase({
   tcId: 'MTA-FN-903',
-  name: '글쓰기 화면 [게시] 버튼 선택 시 홈 맨 위에 입력한 글이 표시된다',
+  name: '[글쓰기] 화면 [게시] 버튼 선택 시 홈 맨 위에 입력한 글이 표시된다',
   platforms: ['android'],
   precondition: ['본문에 글 입력 상태'],
   params: z.object({ 본문: z.string().min(1).max(500).describe('올릴 글 — "QA TP 901"로 시작하는 500자까지').default('QA TP 901') }),
