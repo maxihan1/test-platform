@@ -154,7 +154,7 @@ describe('폰파일있나', () => {
     const { driver, execute } = 셸폰(async () => {
       throw new Error('Potentially insecure feature adb_shell has not been enabled');
     });
-    await expect(폰파일있나(driver, '/sdcard/Download', 'a.pdf')).rejects.toThrow('폰파일있나: /sdcard/Download 를 못 읽었다(폰 셸 — Appium adb_shell 이 닫혔거나 폰이 그 폴더 읽기를 막았다) — Potentially insecure');
+    await expect(폰파일있나(driver, '/sdcard/Download', 'a.pdf')).rejects.toThrow('폰파일있나: /sdcard/Download 를 못 읽었다(디바이스 셸 — Appium adb_shell 이 닫혔거나 디바이스가 그 폴더 읽기를 막았다) — Potentially insecure');
     execute.mockClear();
     await expect(폰파일있나(driver, 'Download', 'a.pdf')).rejects.toThrow('절대 경로');
     expect(execute).not.toHaveBeenCalled();

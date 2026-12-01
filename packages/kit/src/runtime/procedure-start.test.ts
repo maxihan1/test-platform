@@ -186,7 +186,7 @@ describe('가운데부터 돌기 — PLATFORM_START_CASE', () => {
     흐름([a, h], 본문);
 
     vi.stubEnv('PLATFORM_START_CASE', 'DEMO-FN-999');
-    expect(String((await 돌린다(pw)).던짐)).toContain('PLATFORM_START_CASE=DEMO-FN-999 는 이 프로시저에 없거나 보류 케이스다');
+    expect(String((await 돌린다(pw)).던짐)).toContain('PLATFORM_START_CASE=DEMO-FN-999 는 이 프로시저에 없거나 입력이 필요한 케이스다');
     vi.stubEnv('PLATFORM_START_CASE', h.tcId);
     expect(String((await 돌린다(pw)).던짐)).toContain(`PLATFORM_START_CASE=${h.tcId}`);
     expect(본문).not.toHaveBeenCalled();

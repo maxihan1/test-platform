@@ -292,6 +292,10 @@ describe('배운 줄 적기', () => {
     expect(적기실행([자료], JSON.stringify(규칙('rule:가', { text: '비번은 pw-secret-1', belief: 'GUESS' })), env)).toBe(1);
     expect(적기실행([자료], JSON.stringify(규칙('rule:가', { text: 'ㄱ', belief: 'GUESS', data: { 'pw-secret-1': '됨' } })), env)).toBe(1);
     expect(existsSync(join(자료, 'game-learned.json'))).toBe(false);
+    // 게임 지도 글은 §3 단어를 본다 — 게임 안 글 원문은 " " 로 싸면 넘긴다
+    expect(적기실행([자료], JSON.stringify(규칙('rule:가', { text: '설치물 둘레에 적이 오면 진다', belief: 'GUESS' })), {})).toBe(1);
+    expect(existsSync(join(자료, 'game-learned.json'))).toBe(false);
+    expect(적기실행([자료], JSON.stringify(규칙('rule:가', { text: '"설치물 둘레" 안내가 나온다', belief: 'GAME_TEXT' })), {})).toBe(0);
     expect(적기실행([join(자료, '없음')], '[]', {})).toBe(2);
     expect(적기실행([자료], '{', {})).toBe(1);
   });

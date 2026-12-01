@@ -487,7 +487,7 @@ describe('같은 PR 을 이어 갱신한다 — 브랜치는 요청 하나에 au
       [`git log -1 --format=%s ${'b'.repeat(40)}`]: { ok: true, 낸것: '리뷰 반영\n' },
     });
     expect(덮어쓸수없는까닭(러너, 5)).toMatchObject({ 그만: true });
-    expect(덮어쓸수없는까닭(러너, 5)?.까닭).toContain('사람이 올린');
+    expect(덮어쓸수없는까닭(러너, 5)?.까닭).toContain('사람이 푸시한');
   });
   it('원격을 못 읽으면 덮어쓰지 않는다 — 네트워크일 수 있어 다시 해 본다', () => {
     expect(덮어쓸수없는까닭(가짜({}), 5)).toMatchObject({ 그만: false });

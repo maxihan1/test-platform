@@ -49,5 +49,5 @@ export function 거절된보고대신(
   }
   if (상태 !== 400) return null;
   const pr = typeof 보낸것.prUrl === 'string' ? ` — PR ${보낸것.prUrl}` : '';
-  return { status: 'FAILED', error: `끝났다는 보고를 서버가 거절했다 (${String(까닭 ?? 400)})${pr}` };
+  return { status: 'FAILED', error: `종료 보고가 서버에서 거절됐다 (${String(까닭 ?? 400)})${pr}` };
 }

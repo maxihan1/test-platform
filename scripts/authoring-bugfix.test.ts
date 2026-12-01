@@ -153,7 +153,7 @@ describe('덮어쓰기 판정', () => {
     const 해시 = 'a'.repeat(40);
     expect(원격머리풀기('')).toEqual({ 머리: null });
     expect(원격머리풀기(`${해시}\trefs/heads/qahub-bugfix-1\n`)).toEqual({ 머리: 해시 });
-    expect(원격머리풀기('--upload-pack=x\trefs/heads/b')).toEqual({ 까닭: '원격 머리가 커밋 번호 모양이 아니다' });
+    expect(원격머리풀기('--upload-pack=x\trefs/heads/b')).toEqual({ 까닭: '원격 헤드가 커밋 번호 형태가 아니다' });
   });
 
   it('이 스크립트의 커밋 제목 꼴일 때만 덮어써도 된다', () => {

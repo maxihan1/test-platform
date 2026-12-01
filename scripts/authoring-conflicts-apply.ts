@@ -111,12 +111,12 @@ export interface 적용결과 {
 export function 결정계산(재료: 적용재료): 적용결과 | { 사유: string } {
   const 고른 = new Map(재료.결정.map((d) => [d.tcId, d.action]));
   const 모자람 = 재료.겹침.filter((c) => !고른.has(c.tcId));
-  if (모자람.length > 0) return { 사유: `겹치는 케이스 ${String(모자람.length)}건 — 케이스마다 고른 뒤 다시 반영한다` };
+  if (모자람.length > 0) return { 사유: `중복 케이스 ${String(모자람.length)}건 — 케이스마다 선택한 뒤 다시 반영한다` };
 
   const 차례 = [...재료.겹침].sort((a, b) => a.tcId.localeCompare(b.tcId));
   // 서버가 막지만 옛 결정이 남았을 수 있다 — 파일을 지우면 그 프로시저의 다른 케이스까지 사라진다
   const 못뺌 = 차례.filter((c) => 고른.get(c.tcId) === 'DROP' && 프로시저파일인가(c.file));
-  if (못뺌.length > 0) return { 사유: `프로시저 안 케이스는 「새 케이스 제외」를 고를 수 없다 — ${못뺌.map((c) => c.tcId).join(' · ')}. 「둘 다 유지」로 고른 뒤 다시 반영한다` };
+  if (못뺌.length > 0) return { 사유: `프로시저 안 케이스는 [새 케이스 제외]를 선택할 수 없다 — ${못뺌.map((c) => c.tcId).join(' · ')}. [둘 다 유지]를 선택한 뒤 다시 반영한다` };
   const 바꿀 = 차례.filter((c) => 고른.get(c.tcId) === 'KEEP' && c.kinds.includes('TCID'));
   // 한 프로시저 파일에 바꿀 케이스가 여럿이다 — 앞 고침 위에 이어 적는다
   const 글들 = new Map<string, string>();

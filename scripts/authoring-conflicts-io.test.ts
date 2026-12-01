@@ -208,7 +208,7 @@ describe('가져가기의 결정 · 끝내기 몸 · PR 본문 줄', () => {
     const 겹친: 겹침 = { tcId: 'PAY-002', name: '쿠폰', file: 'f', kinds: ['TCID'], with: [] };
     expect(겹침끝몸([겹친, { ...겹친, tcId: 'PAY-003' }], [{ tcId: 'PAY-003', action: 'KEEP' }])).toEqual({
       status: 'FAILED',
-      error: '겹치는 케이스 1건 — 케이스마다 고른 뒤 다시 반영한다',
+      error: '중복 케이스 1건 — 케이스마다 선택한 뒤 다시 반영한다',
       result: { conflicts: [겹친, { ...겹친, tcId: 'PAY-003' }] },
     });
   });

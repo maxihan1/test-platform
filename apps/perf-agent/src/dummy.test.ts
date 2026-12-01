@@ -146,7 +146,7 @@ describe('Agent 더미 클라이언트', { timeout: 30_000 }, () => {
   it('실행 시간 전에 0 이 아닌 코드로 끝나면 끝 코드와 오류 줄을 이유로 보낸다', async () => {
     const r = await runOnce({}, { mode: 'fail' });
     expect(r.done?.status).toBe('ERROR');
-    expect(r.done?.reason).toMatch(/3 로 끝났습니다.*첫 오류.*boom/);
+    expect(r.done?.reason).toMatch(/3 로 종료됐습니다.*첫 오류.*boom/);
   });
 
   it('끝나지 않는 클라이언트는 실행 시간이 다 되면 우리가 끊고 OK 다', async () => {

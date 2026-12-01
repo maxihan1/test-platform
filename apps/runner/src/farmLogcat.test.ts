@@ -55,7 +55,7 @@ describe('logcat만받는다', () => {
   it('팜이 다른 출처를 가리키면 토큰을 보내지 않고 던진다', async () => {
     const fetch = vi.fn(async () => 답({ ready: true, files: [{ name: 'logcat.txt', url: 'http://evil.example/logcat.txt' }] }));
     vi.stubGlobal('fetch', fetch);
-    await expect(logcat만받는다(폴더, 'http://farm:4723/wd/hub', 'sess-1', 'pat_kim', 쉬기)).rejects.toThrow('팜 밖 주소다');
+    await expect(logcat만받는다(폴더, 'http://farm:4723/wd/hub', 'sess-1', 'pat_kim', 쉬기)).rejects.toThrow('Device VISION 밖 주소다');
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 

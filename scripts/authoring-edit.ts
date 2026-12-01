@@ -140,7 +140,7 @@ export async function 편집처리(
 ): Promise<void> {
   const edits = 편집들(것);
   if (edits === null) {
-    await 손.끝내기({ status: 'FAILED', error: '고칠 내용(edits)의 모양이 틀렸다 — 서버와 에이전트의 판이 어긋났을 수 있다' });
+    await 손.끝내기({ status: 'FAILED', error: '수정할 내용(edits)의 형태가 틀렸다 — 서버와 에이전트의 버전이 어긋났을 수 있다' });
     return;
   }
   await 손.단계('케이스를 고치는 중');
@@ -204,7 +204,7 @@ async function 고치고올리기(손: 보고손, 판: 고칠자리, edits: 고�
   }
 
   // 검사가 남긴 것을 거두고 계산한 글만 다시 쓴다 — 검사 도중 바뀐 글을 올리지 않는다
-  if (!(await 자식거두기(판.자식))) return 실패('검사가 남긴 프로세스를 거두지 못했다 — 올리지 않는다');
+  if (!(await 자식거두기(판.자식))) return 실패('검사가 남긴 프로세스를 거두지 못했다 — 푸시하지 않는다');
   const 다시 = 적용(자리, 적을것);
   if (다시 !== null) return 실패(다시);
   await 손.단계('올리는 중');
@@ -239,7 +239,7 @@ async function 고치고올리기(손: 보고손, 판: 고칠자리, edits: 고�
     const 있는것 = 있나.ok ? (JSON.parse(있나.낸것 || '[]') as { url: string }[])[0]?.url : undefined;
     if (있는것 !== undefined) {
       // 본문이 고칠 내용의 정본이다 — 옛 본문(옛 값 → 새 값)이 남은 채 끝나면 사람이 틀린 근거로 반영한다
-      if (!트리에서('gh', PR본문고치기인자(있는것, 본문)).ok) return { 까닭: 'PR 본문을 고치지 못했다' };
+      if (!트리에서('gh', PR본문고치기인자(있는것, 본문)).ok) return { 까닭: 'PR 본문을 수정하지 못했다' };
       return { 값: 있는것 };
     }
     const r = 트리에서('gh', PR만들기인자(판.뿌리, 편집PR제목(판.뿌리, 판.서비스), 본문));

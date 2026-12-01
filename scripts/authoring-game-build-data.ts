@@ -135,7 +135,7 @@ export async function 게임빌드데이터꺼내기(입력: 꺼내기입력): P
       if (캐시에서가져오기(캐시자리, 자료, 열쇠)) return 알린다(`게임 빌드 데이터는 빌드 ${빌드} 것을 작업 바탕의 캐시에서 가져왔다`);
     } catch (e) {
       지울것(자료);
-      알린다(`게임 빌드 데이터 캐시를 못 읽었다(새로 받는다): ${e instanceof Error ? e.message : String(e)}`);
+      알린다(`게임 빌드 데이터 캐시를 못 읽었다(다시 받는다): ${e instanceof Error ? e.message : String(e)}`);
     }
   }
   const 파이썬 = 입력.파이썬 ?? 파이썬길;

@@ -67,7 +67,7 @@ describe('문자열표읽기', () => {
   });
 
   it('문자열 표가 아니면 던진다', () => {
-    expect(() => 문자열표읽기(new Uint8Array(16))).toThrow('머리가 아니다');
+    expect(() => 문자열표읽기(new Uint8Array(16))).toThrow('헤더가 아니다');
   });
 });
 

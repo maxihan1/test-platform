@@ -40,8 +40,8 @@ export function 산출물읽기(자리: 사본, 이름: string, 상한: number):
     return { 몸: null };
   }
   if (!정보.isFile() || 정보.nlink !== 1 || realpathSync(파일) !== join(realpathSync(자리.자료), 'out', 이름)) {
-    return { 사유: `산출물 ${이름} 이 일반 파일이 아니거나 산출물 폴더 밖을 가리킨다 — 올리지 않는다` };
+    return { 사유: `산출물 ${이름} 이 일반 파일이 아니거나 산출물 폴더 밖을 가리킨다 — 업로드하지 않는다` };
   }
-  if (정보.size > 상한) return { 사유: `산출물 ${이름} 이 너무 크다 — 올리지 않는다` };
+  if (정보.size > 상한) return { 사유: `산출물 ${이름} 이 너무 크다 — 업로드하지 않는다` };
   return { 몸: readFileSync(파일) };
 }

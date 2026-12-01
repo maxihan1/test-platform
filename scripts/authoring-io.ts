@@ -108,7 +108,7 @@ export function 보고손만들기(주소기지: string, 토큰: string, 서비�
             답 = await 부른다(주소기지, 토큰, `/authoring/requests/${id}/finish${뒤}`, { method: 'POST', body: 대신 });
           }
           if (!기다렸다다시인가(답.status)) return 답;
-          실패 = new Error(`끝났다는 보고에 서버가 ${답.status} 를 냈다`);
+          실패 = new Error(`종료 보고에 서버가 ${답.status} 를 냈다`);
         } catch (err) {
           if (err instanceof Error && err.message.includes('서버가 거절했다')) throw err;
           실패 = err;

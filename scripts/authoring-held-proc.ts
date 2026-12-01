@@ -94,7 +94,7 @@ function 안쓰는가져오기(전: string, 후: string): string {
 export function 케이스걷기(글: string, tcId: string): { 글: string; 남은: number } | { 사유: string } {
   const 읽은 = 프로시저글읽기(글);
   if (읽은 === null) return { 사유: '프로시저 파일이 아니다' };
-  if (읽은.구간 === null) return { 사유: '케이스 구간을 못 갈랐다 — 프로시저 파일의 K19 · K20 어긋남을 먼저 고쳐야 한다' };
+  if (읽은.구간 === null) return { 사유: '케이스 구간을 못 갈랐다 — 프로시저 파일의 K19 · K20 어긋남을 먼저 수정해야 한다' };
   const sf = 읽은.sf;
   const 번째 = 읽은.구간.findIndex((c) => {
     const 값 = c.선언.declarationList.declarations.find((d) => ts.isIdentifier(d.name) && d.name.text === c.이름)?.initializer;

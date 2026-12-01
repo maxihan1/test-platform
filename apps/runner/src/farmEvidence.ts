@@ -55,7 +55,7 @@ export async function 팜증적을받는다(
     sessionId = (await readFile(idFile, 'utf8')).trim();
   } catch (err) {
     // 연결을 못 열었으면 파일이 없다
-    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') 알림('팜 증적을 받을 연결 번호를 읽지 못했다', err);
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') 알림('Device VISION 증거 파일을 받을 연결 번호를 읽지 못했다', err);
     await 점검없음();
     return;
   }
@@ -97,10 +97,10 @@ export async function 팜증적을받는다(
       await rm(받는곳, { recursive: true, force: true });
     } catch (err) {
       // 팜이 아닌 Appium 은 이 주소가 없다(404). 반쯤 받은 것은 버린다
-      알림('팜 증적을 받지 못했다', err);
-      await rm(받는곳, { recursive: true, force: true }).catch((e: unknown) => 알림('반쯤 받은 팜 증적을 지우지 못했다', e));
+      알림('Device VISION 증거 파일을 받지 못했다', err);
+      await rm(받는곳, { recursive: true, force: true }).catch((e: unknown) => 알림('반쯤 받은 Device VISION 증거 파일을 삭제하지 못했다', e));
     }
   } finally {
-    await rm(idFile, { force: true }).catch((err: unknown) => 알림('팜 증적 연결 번호 파일을 지우지 못했다', err));
+    await rm(idFile, { force: true }).catch((err: unknown) => 알림('Device VISION 증거 파일 연결 번호 파일을 삭제하지 못했다', err));
   }
 }

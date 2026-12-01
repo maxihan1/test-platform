@@ -162,7 +162,7 @@ describe('끝몸만들기', () => {
     expect(끝몸만들기(기본)).toEqual({ status: 'DONE', usage });
     expect(끝몸만들기({ ...기본, 코드: null, 시간초과: true })).toEqual({ status: 'TIMEOUT', usage });
     expect(끝몸만들기({ ...기본, 코드: null, 멈췄나: true }).status).toBe('DONE');
-    expect(끝몸만들기({ ...기본, 코드: 1 })).toEqual({ status: 'FAILED', error: 'claude 가 1 로 끝났다', usage });
+    expect(끝몸만들기({ ...기본, 코드: 1 })).toEqual({ status: 'FAILED', error: 'claude 가 1 로 종료됐다', usage });
     expect(끝몸만들기({ ...기본, 코드: 1, 한도: true }).error).toContain('한도');
     expect(끝몸만들기({ ...기본, 턴넘침: true }).error).toContain('턴 안에');
     expect(끝몸만들기({ ...기본, 코드: null }).error).toBe('claude 를 띄우지 못했다');

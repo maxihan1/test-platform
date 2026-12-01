@@ -106,7 +106,7 @@ describe('가이드받기', () => {
     );
     expect(await 가이드받기(서버, 'MKT', 7, 자료, () => ({ ok: false, 까닭: '깨진 파일' }), null, 'linux')).toBe(3);
     expect(readdirSync(join(자료, 'guide'))).toEqual(['guide.md']);
-    expect(글('guide.md')).toContain('- 「a.pdf」 — 못 읽었다: 서버 404\n- 「b.docx」 — 못 읽었다: 글자로 못 바꿨다 — 깨진 파일\n- 「c.doc」 — 못 읽었다: 옛 워드(.doc)라 서버가 못 읽는다');
+    expect(글('guide.md')).toContain('- 「a.pdf」 — 못 읽었다: 서버 404\n- 「b.docx」 — 못 읽었다: 글자로 변환하지 못했다 — 깨진 파일\n- 「c.doc」 — 못 읽었다: 옛 워드(.doc)라 서버가 못 읽는다');
   });
 
   it('가이드를 못 받으면 0 이고 앞 실행이 남긴 guide/ 도 지운다 — 작성은 간다', async () => {

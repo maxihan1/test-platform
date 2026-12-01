@@ -61,7 +61,7 @@ export function 겹침판읽기(
 ): 겹침판 | { 사유: string } {
   const { mainSha, 폴더, 표경로 } = 입력;
   const 자식 = 자식커밋찾기(깃, 입력.머리);
-  if (자식 === null) return { 사유: 'PR 머리에서 자식이 끝낸 커밋을 못 찾았다' };
+  if (자식 === null) return { 사유: 'PR 헤드에서 자식이 끝낸 커밋을 못 찾았다' };
   const 바탕 = 깃(['merge-base', 자식, mainSha]);
   if (!바탕.ok) return { 사유: `main 과 갈라진 자리를 못 찾았다: ${바탕.까닭 ?? ''}` };
   const 갈래점 = 바탕.낸것.trim();
@@ -74,7 +74,7 @@ export function 겹침판읽기(
   const main길 = 목록(['ls-tree', '-r', '--name-only', '-z', mainSha, '--', 폴더길]);
   const 새로온길 = 목록(['diff', '--name-only', '-z', '--no-renames', '--diff-filter=A', 갈래점, mainSha, '--', 폴더길]);
   const main바뀐 = 목록(['diff', '--name-only', '-z', 갈래점, mainSha]);
-  if (더한길 === null || main길 === null || 새로온길 === null || main바뀐 === null) return { 사유: '바뀐 케이스 파일 목록을 못 읽었다' };
+  if (더한길 === null || main길 === null || 새로온길 === null || main바뀐 === null) return { 사유: '변경된 케이스 파일 목록을 못 읽었다' };
 
   // 없는 파일(표가 아직 없는 새 서비스)은 빈 글자다
   const 글 = (판: string, 길: string) => {
@@ -96,7 +96,7 @@ export function 겹침판읽기(
   const 겹침 = 겹침찾기({ 더한, main케이스, 새로들어온: new Set(새로온길), 요청표, main표, 표경로, 뺀것: 입력.뺀것, 바탕표: 글(갈래점, 표경로), 바탕케이스 });
   // 서버가 끝내기 목록의 모양을 가둔다 — 모양이 틀린 줄이 하나라도 있으면 목록이 통째로 400 이라 사람이 고를 길도 없다
   const 틀림 = 겹침.find((c) => !겹침상한모양인가(c));
-  if (틀림 !== undefined) return { 사유: `겹친 케이스의 번호나 이름 모양이 규칙과 다르다 — ${틀림.tcId}. 다시 작성한다` };
+  if (틀림 !== undefined) return { 사유: `중복 케이스의 번호나 이름 형태가 규칙과 다르다 — ${틀림.tcId}. 다시 작성한다` };
   // 같은 main 에서 출발한 두 요청은 새 프로시저에 같은 번호를 받는다 — 파일 이름이 곧 번호라 이름으로 견준다
   const main프로시저 = new Set(main길.flatMap((f) => 파일프로시저번호(f) ?? []));
   // 보류 「제거」로 케이스가 다 빠지는 파일은 반영이 지운다 — 남겨 두면 새 번호를 줄 파일이 없어 반영이 늘 실패한다
@@ -144,7 +144,7 @@ export function 반영길(입력: {
 export function 겹침끝몸(겹침: 겹침[], 결정: { tcId: string; action: 결정 }[]): { status: 'FAILED'; error: string; result: { conflicts: 겹침[] } } {
   const 고른 = new Set(결정.map((d) => d.tcId));
   const 남은 = 겹침.filter((c) => !고른.has(c.tcId)).length;
-  return { status: 'FAILED', error: `겹치는 케이스 ${String(남은)}건 — 케이스마다 고른 뒤 다시 반영한다`, result: { conflicts: 겹침 } };
+  return { status: 'FAILED', error: `중복 케이스 ${String(남은)}건 — 케이스마다 선택한 뒤 다시 반영한다`, result: { conflicts: 겹침 } };
 }
 
 /** PR 본문 끝의 「겹침 처리:」 줄을 하나로 — 다시 반영하면 앞 줄을 바꾼다 */
@@ -186,7 +186,7 @@ export async function 겹침보기(
     if (!친다('git', ['cat-file', '-e', `${머리}^{commit}`], 원천).ok) {
       // 서버 저장소에 쓰므로 호스트 계정으로 받는다 — root 로 받으면 사람이 git pull 을 못 한다
       const 받기 = 친다('git', ['fetch', 'origin', 머리], 원천, undefined, 120_000, 호스트로);
-      if (!받기.ok) return { 사유: `PR 머리를 못 받았다: ${받기.까닭}` };
+      if (!받기.ok) return { 사유: `PR 헤드를 못 받았다: ${받기.까닭}` };
     }
     return 겹침판읽기((인자) => 친다('git', 인자, 원천), { 머리, mainSha: 메인.sha, 폴더, 표경로: `docs/cases/${준비.서비스}.md`, 뺀것 });
   });
@@ -214,7 +214,7 @@ export function 겹침쓸것(
   const 없는 = [...판.겹침.map((c) => ({ 이름: c.tcId, file: c.file })), ...판.프로시저겹침.map((file) => ({ 이름: file, file }))]
     .filter((c) => !안전한파일(트리, c.file))
     .map((c) => c.이름);
-  if (없는.length > 0) return { 사유: `겹친 케이스 파일이 작업 폴더에 없거나 보통 파일이 아니다 — ${없는.join(' · ')}` };
+  if (없는.length > 0) return { 사유: `중복 케이스 파일이 작업 폴더에 없거나 보통 파일이 아니다 — ${없는.join(' · ')}` };
   const 표 = join('docs', 'cases', `${서비스}.md`);
   const 표있나 = existsSync(join(트리, 표));
   if (표있나 && !안전한파일(트리, 표)) return { 사유: `요구사항 표가 보통 파일이 아니다 — ${표}` };
