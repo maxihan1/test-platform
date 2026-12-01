@@ -1,5 +1,5 @@
 // 게임 학습의 디바이스 — 쥐었나 · 기다리는 정식 실행 묻기 · 비켜 준 뒤 기다리기
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PC기다리는실행, 빈PC기다리기, 쥐었나 } from './authoring-learn-device.js';
 
 describe('쥐었나', () => {
-  it('control-cli 의 잡기 기록이 있을 때만 — 덤 폰 기록 · 앱 기록은 아니다', () => {
+  it('control-cli 의 잡기 기록이 있을 때만 — 덤 폰 기록 · 앱 기록은 아니다 · 30분 넘은 기록은 지우고 없는 것으로 본다', () => {
     const 트리 = mkdtempSync(join(tmpdir(), 'learn-dev-'));
     expect(쥐었나(트리)).toBe(false);
     for (const 폴더 of ['.control-cli', '.appium-cli']) mkdirSync(join(트리, 폴더));
@@ -17,6 +17,10 @@ describe('쥐었나', () => {
     expect(쥐었나(트리)).toBe(false);
     writeFileSync(join(트리, '.control-cli', 'held'), 'pc-pc1');
     expect(쥐었나(트리)).toBe(true);
+    const 옛날 = new Date(Date.now() - 31 * 60_000);
+    utimesSync(join(트리, '.control-cli', 'held'), 옛날, 옛날);
+    expect(쥐었나(트리)).toBe(false);
+    expect(existsSync(join(트리, '.control-cli', 'held'))).toBe(false);
     rmSync(트리, { recursive: true, force: true });
   });
 });

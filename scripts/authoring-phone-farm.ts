@@ -8,6 +8,8 @@ import { 패키지이름인가 } from '@platform/kit/protocol';
 
 import type { 요청표시 } from '../apps/admin/src/execution/farm.js';
 
+import { 살아있는기록 } from './authoring-app-hold.js';
+
 // 잡기 주소는 Appium 주소에서 /wd/hub 를 뗀 곳이다(Devicefarm docs/guides/test-platform.md §4 · §11)
 
 export interface 팜 {
@@ -156,12 +158,17 @@ const 늘리기_ms = 5 * 60_000;
  * 오래 도는 돌려 보기 동안 잡기를 바로 한 번, 그 뒤 5분마다 늘린다. 토큰은 부를 때마다 받는다(authoring-farm-token 이 1분마다 갈아 끼운다).
  * 늘린 폰의 잡기 기록(AI 가 잡은 폰은 `held`, 더 잡은 폰은 `held-<번호>`)의 시각도 고친다 — 에이전트의 잡은폰놓기 · 10판 확인이 그 시각으로 잡기가 살아 있는지 본다.
  * 더 잡은 폰 기록을 안 고치면 이 명령이 강제로 꺼졌을 때 에이전트가 30분 지난 기록으로 보고 놓지 않아 팜이 풀 때까지 남는다(AFX-F4-01).
+ * 기록이 없거나 30분 넘은 디바이스는 늘리지 않는다 — VISION 이 이미 풀어 같은 계정의 다른 일이 할당했을 수 있다(AFX-F10-01 3-1). 묵은 기록은 지운다.
  * 끄는 함수는 도는 중인 늘리기를 기다린다 — 끈 뒤에 놓은 기록의 시각을 고치지 않게
  */
 export function 잡기계속늘리기(팜: 팜, 토큰: () => string | undefined, 폰들: readonly string[], 기록들: ReadonlyMap<string, string>): () => Promise<void> {
   let 도는중: Promise<void> | undefined;
   const 한번 = () => {
-    도는중 ??= 폰잡기늘리기({ ...팜, 토큰: 토큰() }, 폰들)
+    const 살아있는 = 폰들.filter((폰) => {
+      const 기록 = 기록들.get(폰);
+      return 기록 !== undefined && 살아있는기록(기록) !== null;
+    });
+    도는중 ??= 폰잡기늘리기({ ...팜, 토큰: 토큰() }, 살아있는)
       .then((늘린) => {
         const 지금 = new Date();
         for (const 폰 of 늘린) {

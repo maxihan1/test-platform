@@ -109,6 +109,16 @@ describe('잡은폰 — AI 가 잡은 폰 번호(게임 .control-cli/held · 앱
     writeFileSync(join(트리, '.appium-cli', 'held'), 'R3CR10TCVCD\n');
     expect(잡은폰(트리, '앱')).toBe('R3CR10TCVCD');
   });
+
+  it('기록 시각이 30분을 넘었으면 VISION 이 이미 푼 할당이다 — null 이고 기록을 삭제해 늘리기 · release 가 남의 할당을 건드리지 않는다', () => {
+    const { 트리 } = 트리만들기();
+    mkdirSync(join(트리, '.control-cli'));
+    writeFileSync(join(트리, '.control-cli', 'held'), 'R5CT1234ABC');
+    const 옛날 = new Date(Date.now() - 31 * 60_000);
+    utimesSync(join(트리, '.control-cli', 'held'), 옛날, 옛날);
+    expect(잡은폰(트리)).toBeNull();
+    expect(existsSync(join(트리, '.control-cli', 'held'))).toBe(false);
+  });
 });
 
 describe('폰끝검사 · 끝검사줄들 — 게임 · 앱 케이스는 웹 경고 대신 폰 돌려 보기 줄', () => {
@@ -486,7 +496,7 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     writeFileSync(join(가짜, 'npx'), `#!/bin/sh\nshift\nshift\nexec node "${join(가짜, 'pw.mjs')}" "$@"\n`, { mode: 0o755 });
     mkdirSync(join(트리, '.control-cli'));
     writeFileSync(join(트리, '.control-cli', 'held'), 'pc-pc1\n');
-    const 옛때 = new Date(Date.now() - 40 * 60_000);
+    const 옛때 = new Date(Date.now() - 20 * 60_000);
     utimesSync(join(트리, '.control-cli', 'held'), 옛때, 옛때);
     const 팜 = vi.fn(async (_주소: string, _설정?: RequestInit) => new Response(JSON.stringify({ value: { devices: [{ serial: 'pc-pc1', state: 'OCCUPIED', platform: 'windows' }] } }), { status: 200 }));
     const env = {

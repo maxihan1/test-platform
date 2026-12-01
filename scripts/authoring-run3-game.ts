@@ -5,7 +5,7 @@
 
 import { PC항목인가 } from '@platform/kit/types';
 import { spawn } from 'node:child_process';
-import { closeSync, existsSync, lstatSync, openSync, readdirSync, readFileSync, renameSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { 계획파일, 줄시간 } from '../apps/admin/src/catalog/devicePlan.js';
@@ -20,6 +20,7 @@ import {
   type 묶음, type 일, type 판정, 기록자리, 기록종류, 끈묶음읽기, 끈묶음적기, 다음기록번호, 묶음계정글, 묶음기록이름, 초록유지말, 판정말들, 폰고르기, 표본말, 혼자도나,
 } from './authoring-phone-split.js';
 import { 나누기사건줄, 나누기준비, 늦은판, 혼자다시보기 } from './authoring-run3-plan.js';
+import { 살아있는기록 } from './authoring-app-hold.js';
 import { 보류남은번호들 } from './authoring-held-apply.js';
 import {
   type 끊긴판, type 케이스판정, type 판정줄, 끊긴프로시저들, 막힌꼬리, 막힘말, 케이스세기, 케이스줄들,
@@ -44,7 +45,6 @@ const 기록꼴 = (갈래: 폰갈래) => new RegExp(`^${갈래들[갈래].기록
  * 케이스마다 끊는 것은 프로젝트 한도 · kit 이 한다. 이 값은 어디서 굳어도 끝나게 하는 안전판이다(명령은 뒤에서 돈다 — authoring-run3-bg)
  */
 export const 돌림상한 = (케이스수: number, pc: boolean): number => 케이스수 * (pc ? PC케이스한도 : 케이스한도) + 5 * 60_000;
-const 폰번호꼴 = /^[A-Za-z0-9._:-]{1,64}$/;
 /** 팜이 잡지 않은 폰 · PC 의 명령을 거절한 오류 — kit 게임 명령(「디바이스 팜이 게임 명령을 …」) · PC 명령(「<주소> 이 … 답했습니다」) 둘 다. 「아니다」는 control_cli 가짜 팜 문구 */
 const 잡기풀림꼴 = /HTTP 409 로 (?:답했|거절했)습니다: 잡은 (?:폰이|기기가) (?:아닙니다|아니다)/;
 
@@ -92,15 +92,10 @@ function 멈춘것읽기(결과폴더: string, 기록머리: string, 대상: Rec
 
 /**
  * AI 가 `npx control-cli hold`(게임) · `npx appium-cli hold`(앱)로 잡은 폰 번호 — 작업 폴더 `.<도구>/held`. 없거나 꼴이 아니면 null.
- * 자식이 쓴 파일이지만 이 명령도 자식이 돌린다 — 링크만 따라가지 않는다(에이전트의 잡은폰놓기와 같은 검사)
+ * 자식이 쓴 파일이지만 이 명령도 자식이 돌린다 — 링크만 따라가지 않는다(에이전트의 잡은폰놓기와 같은 검사).
+ * 30분 넘은 기록은 지우고 null — VISION 이 이미 푼 할당을 늘리거나 AI 의 release 가 반납하지 않게 한다(AFX-F10-01 3-1)
  */
-export function 잡은폰(트리: string, 갈래: 폰갈래 = '게임'): string | null {
-  const 기록 = join(트리, `.${갈래들[갈래].도구}`, 'held');
-  const 정보 = lstatSync(기록, { throwIfNoEntry: false });
-  if (정보 === undefined || !정보.isFile() || 정보.size > 100) return null;
-  const 번호 = readFileSync(기록, 'utf8').trim();
-  return 폰번호꼴.test(번호) ? 번호 : null;
-}
+export const 잡은폰 = (트리: string, 갈래: 폰갈래 = '게임'): string | null => 살아있는기록(join(트리, `.${갈래들[갈래].도구}`, 'held'));
 
 /**
  * 폰 기록을 파일마다 — 깨진 기록은 빼고 본다(그 파일을 다시 돌리면 된다).

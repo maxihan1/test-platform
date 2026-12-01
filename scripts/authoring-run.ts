@@ -41,7 +41,7 @@ import { 앱학습프롬프트 } from './authoring-app-learn-prompt.js';
 import { 배운것받기 } from './authoring-app-learned.js';
 import { 학습환경남기기 } from './authoring-learn-env-io.js';
 import { 저장본넣기 } from './authoring-screens-keep-io.js';
-import { 잡기늘리기, 잡은기록들 } from './authoring-app-hold.js';
+import { 살아있는기록, 잡기늘리기, 잡은기록들 } from './authoring-app-hold.js';
 import { 고른폰들, 첫빈디바이스 } from './authoring-phone-farm.js';
 import { 만든계정읽기 } from './authoring-phone-plan.js';
 import { 등록할줄, 만든계정가리기, 만든계정등록, 작성디바이스글 } from './authoring-role-accounts.js';
@@ -292,9 +292,10 @@ async function 사본에서(
   // 임시 자리는 작업마다 따로 — 공용 /tmp 면 같은 자리 uid 를 받은 다음 건이 앞 건이 심은 캐시를 돌린다.
   // 집을 바꾸는 것은 자리 uid 로 돌 때만 — 맥에서 바꾸면 Playwright 가 ~/Library/Caches 의 브라우저를 못 찾는다 (2026-09-24 코드 검토)
   // 작성에 쓸 디바이스를 골랐으면 돌려 보기는 그 가운데서만 나누고, AI 가 한 대로 쥘 디바이스는 그 가운데 빈 첫 대다(appium-cli · control-cli 의 hold 가 PLATFORM_DEVICE_UDID 를 읽는다).
-  // 이어받은 폴더에 잡은 기록이 있으면 그 디바이스를 그대로 쓴다 (§3.6 "★ 멀티 디바이스" "디바이스 고르기")
+  // 이어받은 폴더에 잡은 기록이 있으면 그 디바이스를 그대로 쓴다. 30분 넘은 기록은 VISION 이 이미 푼 할당이라 지우고 다시 고른다(AFX-F10-01 3-1) (§3.6 "★ 멀티 디바이스" "디바이스 고르기")
   const 디바이스글 = 작성디바이스글(것.params);
-  const 쥔기록 = 잡은기록들(join(자리.트리, 앱화면?.게임 === true ? '.control-cli' : '.appium-cli'))?.includes('held') === true;
+  const 기록폴더 = join(자리.트리, 앱화면?.게임 === true ? '.control-cli' : '.appium-cli');
+  const 쥔기록 = 잡은기록들(기록폴더)?.includes('held') === true && 살아있는기록(join(기록폴더, 'held')) !== null;
   const 쥘디바이스 = 앱화면?.탐색 === undefined || PC !== undefined || 쥔기록 ? null : await 첫빈디바이스({ 부르기: fetch, 주소: 팜주소(앱화면.탐색), 토큰: 잡은폰토큰(앱화면, 자리.자료) }, 고른폰들(디바이스글), 앱화면.탐색.app);
   const 환경 = {
     ...자식환경(process.env, 자리.gh, 것.figmaToken),
@@ -349,7 +350,7 @@ async function 사본에서(
   const 링크끄기 = 앱링크갈기({ 주소기지, 토큰 }, 것.id, 자리.자료, 앱화면); // 서명 링크는 2시간이다 — 자식이 도는 동안 갈아 끼운다 (§3.6 「앱 화면」)
   // Android 앱은 폰을 작성이 끝날 때까지 쥔다 — 늘리고, 세션 사이 · 크레딧→구독 이어 띄울 때는 안 놓는다 (§3.6 「★ 앱 탐색」 결정 7)
   const 쥔다 = 설정.종류 === 'APP' && 앱화면?.탐색 !== undefined && 앱화면.게임 !== true;
-  const 늘리기끄기 = 쥔다 ? 잡기늘리기(자리.트리, 팜주소(앱화면.탐색!), () => 잡은폰토큰(앱화면, 자리.자료), 것.id, 자리.자료) : () => undefined;
+  const 늘리기끄기 = 쥔다 ? 잡기늘리기(자리.트리, 팜주소(앱화면.탐색!), () => 잡은폰토큰(앱화면, 자리.자료), 것.id) : () => undefined;
   const 알린다 = (글: string) => (모니터손.알림(글), console.log(`[작성] ${것.id}번 ${사유거르기(글, 비밀번호들(것))}`));
   const 거두기 = async () => (await 자식거두기(자식)) && (쥔다 || (await 잡은폰놓기(자리.트리, 앱화면, 것.id, fetch, Date.now(), 자리.자료), true));
   // 기획서 맞대기 · 케이스 세션을 띄우기 직전에 시작 표시를 쓴다 — 그 뒤에 바뀐 해 본 기록만 장치 ② ③ 의 근거다. 한 세션뿐인 작성은 둘 다 그 앞에 쓴다 (§3.6 「★ 앱 배우기」 「시작 표시」)
@@ -430,7 +431,7 @@ async function 사본에서(
         if (거뒀다) 파일잇기(() => 게임파일남기기(이어받기, 비밀번호들(것), 지금빌드(자리.자료)), '다음 작성이 이어 받을 게임 파일을 남겼다 —');
         return 거뒀다;
       },
-      늘리기: () => 잡기늘리기(자리.트리, 팜주소(화면.탐색!), () => 잡은폰토큰(화면, 자리.자료), 것.id, 자리.자료, '.control-cli'),
+      늘리기: () => 잡기늘리기(자리.트리, 팜주소(화면.탐색!), () => 잡은폰토큰(화면, 자리.자료), 것.id, '.control-cli'),
       쥐었나: () => 쥐었나(자리.트리),
       놓기, 양보: () => PC기다리는실행({ 주소기지, 토큰 }, 것.id, 화면), 빈것기다리기: () => 빈PC기다리기(() => ({ 부르기: fetch, 주소: 팜주소(화면.탐색!), 토큰: 잡은폰토큰(화면, 자리.자료) }), 그만두나), 멈추라했다: 그만두나, 알린다,
     });
