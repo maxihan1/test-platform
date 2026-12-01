@@ -147,11 +147,18 @@ export function 피해담기<T>(통들: readonly T[], 폰들: readonly string[],
   return { 담음, 못피함 };
 }
 
-/** 같이 돌면 실패한 케이스를 그때 다른 디바이스에서 돌던 줄들과 한 묶음이 되게 계획을 고친다 — data 에 이름을 더하고 그 줄들의 writes 에 넣는다. 줄이 없는 번호는 새 줄로 더한다 (작성 §3.6 "검증" 2) */
+/** 계획 틀림이 자동으로 지은 이름인가 — 요청 번호 없는 옛 형태(`같이 돌면 실패 3`)도 든다. 반영이 두 요청의 이름을 같은 줄에 둘 다 남길 때 본다 */
+export const 계획틀림이름인가 = (이름: string): boolean => /^같이 돌면 실패 (#\d+-)?\d+$/.test(이름);
+
+/**
+ * 같이 돌면 실패한 케이스를 그때 다른 디바이스에서 돌던 줄들과 한 묶음이 되게 계획을 고친다 — data 에 이름을 더하고 그 줄들의 writes 에 넣는다. 줄이 없는 번호는 새 줄로 더한다 (작성 §3.6 "검증" 2).
+ * 이름에 요청 번호를 넣는다 — 같은 main 에서 출발한 두 작성이 둘 다 "같이 돌면 실패 1" 을 지어 반영 때 충돌했다(AFX 2-1)
+ */
 export function 계획틀림더하기(계획: 나누기계획 | null, 줄번호들: readonly string[], 실패: string, 요청: string | undefined): 나누기계획 {
   const 앞 = 계획 ?? { data: [], units: [] };
-  const 번호 = 1 + Math.max(0, ...앞.data.map((d) => Number(/^같이 돌면 실패 (\d+)$/.exec(d.name)?.[1] ?? 0)));
-  const 이름 = `같이 돌면 실패 ${번호}`;
+  const 머리 = `같이 돌면 실패 ${요청 ? `#${요청}-` : ''}`;
+  const 번호 = 1 + Math.max(0, ...앞.data.map((d) => (d.name.startsWith(머리) && /^\d+$/.test(d.name.slice(머리.length)) ? Number(d.name.slice(머리.length)) : 0)));
+  const 이름 = `${머리}${번호}`;
   const ids = [...new Set(줄번호들)];
   const units = 앞.units.map((u) => (ids.includes(u.id) ? { ...u, writes: [...u.writes, 이름] } : u));
   for (const id of ids) if (!앞.units.some((u) => u.id === id)) units.push({ id, reads: [], writes: [이름], seed: false });

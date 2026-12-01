@@ -126,8 +126,8 @@ describe('폰실행 — 나누기 계획대로', () => {
       'RF9R408GKRR - ai_made1 g/G-FN-003.spec.ts',
     ]);
     expect(JSON.parse(readFileSync(join(트리, 'tests', 'g', 'device-plan.json'), 'utf8'))).toEqual({
-      data: [{ name: '같이 돌면 실패 1', note: 'G-FN-003 가 같이 돌다 실패하고 혼자 통과 · 작성 #77' }],
-      units: [{ ...줄('G-FN-001'), writes: ['같이 돌면 실패 1'] }, { ...줄('G-FN-003'), writes: ['같이 돌면 실패 1'] }],
+      data: [{ name: '같이 돌면 실패 #77-1', note: 'G-FN-003 가 같이 돌다 실패하고 혼자 통과 · 작성 #77' }],
+      units: [{ ...줄('G-FN-001'), writes: ['같이 돌면 실패 #77-1'] }, { ...줄('G-FN-003'), writes: ['같이 돌면 실패 #77-1'] }],
     });
     expect(말.mock.calls.map((c) => String(c[0])).join('\n')).toMatch(/계획 틀림 1건\(묶음을 합침\)/);
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-003.spec.ts'], '앱')).toEqual([

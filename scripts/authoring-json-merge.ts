@@ -1,19 +1,23 @@
 // 반영 때 design.json · device-plan.json 을 열쇠(요구 번호 · 데이터 이름 · 줄 번호)별 세 판으로 합친다 — 같은 애플리케이션의 두 요청이 각자 더한 것을 둘 다 살린다 (AFX D3 · R12)
 // git 의 줄 단위 합치기는 같은 자리에 더한 두 요구를 충돌로 보고, 깨끗이 합쳐도 JSON 이 깨질 수 있어 늘 다시 쓴다
 
-import { type 나누기계획, 계획모양 } from '../apps/admin/src/catalog/devicePlan.js';
+import { type 계획줄, type 나누기계획, 계획모양 } from '../apps/admin/src/catalog/devicePlan.js';
 import { 얼린글, 얼린설계읽기 } from './authoring-design-ai.js';
+import { 계획틀림이름인가 } from './authoring-phone-plan.js';
 
-/** 한쪽만 바꾼 열쇠는 그쪽, 양쪽이 같게 바꿨으면 그대로, 다르게 바꿨으면 충돌. 지운 것도 바꾼 것이다. 차례는 main 차례 뒤에 요청에만 있는 것 */
-export function 열쇠별합치기<T>(바탕: readonly T[], main: readonly T[], 요청: readonly T[], 열쇠: (x: T) => string): { 목록: T[] } | { 충돌: string[] } {
+/** 한쪽만 바꾼 열쇠는 그쪽, 양쪽이 같게 바꿨으면 그대로, 다르게 바꿨으면 `풀기` 가 푼 것이고 못 풀면 충돌. 지운 것도 바꾼 것이다(지운 쪽이 있으면 풀지 않는다). 차례는 main 차례 뒤에 요청에만 있는 것 */
+export function 열쇠별합치기<T>(
+  바탕: readonly T[], main: readonly T[], 요청: readonly T[], 열쇠: (x: T) => string, 풀기: (바탕: T | undefined, main: T, 요청: T) => T | null = () => null,
+): { 목록: T[] } | { 충돌: string[] } {
   const 글 = (목록: readonly T[]) => new Map(목록.map((x) => [열쇠(x), JSON.stringify(x)] as const));
   const [바, 메, 요] = [글(바탕), 글(main), 글(요청)];
-  const [메것, 요것] = [new Map(main.map((x) => [열쇠(x), x] as const)), new Map(요청.map((x) => [열쇠(x), x] as const))];
+  const 것 = (목록: readonly T[]) => new Map(목록.map((x) => [열쇠(x), x] as const));
+  const [바것, 메것, 요것] = [것(바탕), 것(main), 것(요청)];
   const 목록: T[] = [];
   const 충돌: string[] = [];
   for (const k of new Set([...메.keys(), ...요.keys(), ...바.keys()])) {
     const [b, m, r] = [바.get(k), 메.get(k), 요.get(k)];
-    const 고른 = m === r || r === b ? 메것.get(k) : m === b ? 요것.get(k) : null;
+    const 고른 = m === r || r === b ? 메것.get(k) : m === b ? 요것.get(k) : m === undefined || r === undefined ? null : 풀기(바것.get(k), 메것.get(k)!, 요것.get(k)!);
     if (고른 === null) 충돌.push(k);
     else if (고른 !== undefined) 목록.push(고른);
   }
@@ -36,6 +40,18 @@ export function 설계합치기(바탕: string | null, main: string, 요청: str
   if (바 === null || 메 === null || 요 === null) return { 사유: '설계(design.json)를 못 읽어 반영하지 못했다' };
   const r = 열쇠별합치기(바, 메, 요, (x) => x.번호);
   return '충돌' in r ? { 사유: `main 과 이 요청이 같은 요구사항의 설계를 다르게 얼렸다 — ${r.충돌.slice(0, 5).join(' · ')}` } : { 글: 얼린글({ 요구: r.목록 }) };
+}
+
+/**
+ * 작성 중 실행 확인은 두 요청이 같은 줄의 writes 에 각자 계획 틀림 이름을 더할 수 있다(그 줄이 두 작성에서 다 같이 돌았다). 그 이름을 뺀 줄끼리 합쳐지면
+ * 고른 쪽 줄에 다른 쪽의 계획 틀림 이름을 더해 둘 다 남긴다 (AFX 2-1). 공통 조상은 모양 검사를 안 해 writes 가 배열이 아닐 수 있다
+ */
+function 틀림이름합치기(바탕: 계획줄 | undefined, main: 계획줄, 요청: 계획줄): 계획줄 | null {
+  const 뺀글 = (u: 계획줄 | undefined) => JSON.stringify(u !== undefined && Array.isArray(u.writes) ? { ...u, writes: u.writes.filter((w) => !계획틀림이름인가(w)) } : u);
+  const [b, m, r] = [뺀글(바탕), 뺀글(main), 뺀글(요청)];
+  if (m !== r && r !== b && m !== b) return null;
+  const [고른, 다른] = m === b && r !== b ? [요청, main] : [main, 요청];
+  return { ...고른, writes: [...new Set([...고른.writes, ...다른.writes.filter(계획틀림이름인가)])] };
 }
 
 /** 나누기 계획 세 판 → 데이터는 이름 · 줄은 번호 단위로 합친 글. 합친 뒤 줄이 없는 데이터를 가리키면 사유 */
@@ -62,7 +78,7 @@ export function 계획합치기(바탕: string | null, main: string, 요청: str
   const [바, 메, 요] = [바탕읽기(바탕), 읽기(main), 읽기(요청)];
   if (메 === null || 요 === null) return { 사유: '나누기 계획(device-plan.json)을 못 읽어 반영하지 못했다' };
   const data = 열쇠별합치기(바.data, 메.data, 요.data, (d) => d.name);
-  const units = 열쇠별합치기(바.units, 메.units, 요.units, (u) => u.id);
+  const units = 열쇠별합치기(바.units, 메.units, 요.units, (u) => u.id, 틀림이름합치기);
   const 충돌 = [...('충돌' in data ? data.충돌 : []), ...('충돌' in units ? units.충돌 : [])];
   if ('충돌' in data || '충돌' in units) return { 사유: `main 과 이 요청이 나누기 계획의 같은 줄을 다르게 고쳤다 — ${충돌.slice(0, 5).join(' · ')}` };
   const 합친 = { data: data.목록, units: units.목록 };

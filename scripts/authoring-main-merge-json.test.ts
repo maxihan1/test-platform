@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { 얼린글 } from './authoring-design-ai.js';
 import { 열쇠별합치기 } from './authoring-json-merge.js';
 import { 합칠까, main합치기 } from './authoring-main-merge.js';
+import { 계획틀림더하기 } from './authoring-phone-plan.js';
 import type { 부품합치기 } from './authoring-po-merge.js';
 
 // GIT_* 를 전부 뺀다 — pre-push 훅 안에서는 git 이 GIT_DIR 을 넣어 두어 이 저장소에 커밋한다 (HOOKS.md)
@@ -159,6 +160,19 @@ describe('main 합치기 — device-plan.json (AFX R12)', () => {
     const 바탕 = 깃(['merge-base', 'HEAD', mainSha]).낸것.trim();
     const 망가진깃 = (인자: string[]) => (인자[0] === 'show' && 인자[1] === `${바탕}:${설계경로}` ? { ok: false, 낸것: '', 까닭: '망가짐' } : 깃(인자));
     expect(await main합치기({ 트리, 깃: 망가진깃, mainSha, ...판값 })).toEqual({ 사유: expect.stringContaining(설계경로) });
+  });
+
+  it('두 요청이 작성 중 실행 확인에서 각자 더한 계획 틀림을 둘 다 살린다. 같은 줄의 writes 에 더했어도 (AFX 2-1)', async () => {
+    const 글 = (x: unknown) => `${JSON.stringify(x, null, 2)}\n`;
+    const 바탕계획 = { data: [{ name: '장바구니', note: '담은 상품' }], units: ['PAY-FN-001', 'PAY-TP-002', 'PAY-TP-003'].map((id) => ({ id, reads: [], writes: [], seed: false })) };
+    const main계획 = 계획틀림더하기(바탕계획, ['PAY-TP-002', 'PAY-FN-001'], 'PAY-TP-002', '101');
+    const 요청계획 = 계획틀림더하기(바탕계획, ['PAY-TP-003', 'PAY-FN-001'], 'PAY-TP-003', '102');
+    const { 트리, 깃, mainSha } = 갈라놓기((t) => 쓰기(t, 계획경로, 글(요청계획)), (t) => 쓰기(t, 계획경로, 글(main계획)), (t) => 쓰기(t, 계획경로, 글(바탕계획)));
+    expect(await main합치기({ 트리, 깃, mainSha, ...판값 })).toEqual({ 합침: true });
+    const [가, 나] = ['같이 돌면 실패 #101-1', '같이 돌면 실패 #102-1'];
+    const 합친 = JSON.parse(readFileSync(join(트리, 계획경로), 'utf8')) as { data: { name: string }[]; units: { id: string; writes: string[] }[] };
+    expect(합친.data.map((d) => d.name)).toEqual(['장바구니', 가, 나]);
+    expect(합친.units.map((u) => [u.id, u.writes])).toEqual([['PAY-FN-001', [가, 나]], ['PAY-TP-002', [가]], ['PAY-TP-003', [나]]]);
   });
 
   it('같은 줄을 둘이 다르게 고쳤으면 합치지 않는다', async () => {
