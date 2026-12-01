@@ -40,9 +40,10 @@ export async function 기획서밖화면세우기(손: PoolClient, 뿌리번호:
     requested_by_name: string;
     env: string | null;
     start_url: string | null;
+    devices: unknown;
     입력: boolean;
   }>(
-    `SELECT service_id, requested_by, requested_by_name, env, start_url,
+    `SELECT service_id, requested_by, requested_by_name, env, start_url, params->'devices' AS devices,
             EXISTS (SELECT 1 FROM authoring_asset WHERE request_id = $1 AND role = 'INPUT') AS "입력"
        FROM authoring_request
       WHERE id = $1 AND kind = 'AUTHOR' AND compare AND discarded_at IS NULL
@@ -70,7 +71,8 @@ export async function 기획서밖화면세우기(손: PoolClient, 뿌리번호:
        (service_id, kind, params, requested_by, requested_by_name, status, compare, env, start_url)
      VALUES ($1, 'AUTHOR', $2, $3, $4, 'PENDING', true, $5, $6)
      RETURNING id`,
-    [행.service_id, JSON.stringify({ uncoveredOf: 뿌리번호 }), 행.requested_by, 행.requested_by_name, 행.env, 행.start_url],
+    // 뿌리에서 고른 디바이스도 물려받는다 — 같은 사람이 시작한 작성의 이어짐이다 (§3.6 "★ 멀티 디바이스" "디바이스 고르기")
+    [행.service_id, JSON.stringify({ uncoveredOf: 뿌리번호, ...(행.devices == null ? {} : { devices: 행.devices }) }), 행.requested_by, 행.requested_by_name, 행.env, 행.start_url],
   );
   return { id: Number(r.rows[0]!.id) };
 }

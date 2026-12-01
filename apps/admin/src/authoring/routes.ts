@@ -144,8 +144,9 @@ export default async function authoringRoutes(app: FastifyInstance): Promise<voi
       if (Object.hasOwn(값, 'decision')) return reply.code(400).send({ error: 'BAD_DECISION' });
       // fun QA 는 새 작성(AUTHOR)만 연다 — 재실행 · 이어하기 행은 원본의 funQa 를 물려받는다 (params.ts `물려받을값`)
       if (kind === 'RERUN' && Object.hasOwn(값, 'funQa')) return reply.code(400).send({ error: 'BAD_FUNQA' });
-      // 작성에 쓸 디바이스도 새 작성만 고른다 — 재실행 · 이어하기 · 이어 작성은 원본의 devices 를 물려받는다 (params.ts `물려받을값` · assetStore.ts `이어작성준비`)
-      if (Object.hasOwn(값, 'devices') && (kind === 'RERUN' || req.body?.continueFrom !== undefined)) return reply.code(400).send({ error: 'BAD_DEVICES' });
+      // 작성에 쓸 디바이스는 새 작성만 고른다 — 재실행 · 이어하기 · 이어 작성은 원본 것을 물려받는다 (devices.ts)
+      const 디바이스 = await 디바이스판정(값, kind === 'AUTHOR' && req.body?.continueFrom === undefined, 서비스);
+      if (디바이스 !== null) return reply.code(400).send(디바이스);
       // 부른 사람은 요청에 안 싣는다. 로그인한 세션에서 채운다 — 실행이 triggeredBy 를 그렇게 한다
       const 누가 = req.user?.username ?? '';
       const 이름 = req.user?.displayName ?? '';
@@ -166,7 +167,7 @@ export default async function authoringRoutes(app: FastifyInstance): Promise<voi
         if (받은것.length > 자료상한) return reply.code(400).send({ error: 'TOO_MANY_ASSETS' });
         // fun QA 는 기획서 없이 앞 작성이 남긴 게임 파일로 돈다 — 자료 · 대조 · 패드와 같이 못 온다. 시작 문턱은 GET /authoring/funqa 의 canStart 와 같은 함수다 (게임.md §3.10 결정 42)
         if (Object.hasOwn(값, 'funQa')) {
-          if (값.funQa !== true || 받은것.length > 0 || req.body?.compare === true || req.body?.gamePads !== undefined) return reply.code(400).send({ error: 'BAD_FUNQA' });
+          if (값.funQa !== true || 받은것.length > 0 || req.body?.compare === true || req.body?.gamePads !== undefined || Object.hasOwn(값, 'devices')) return reply.code(400).send({ error: 'BAD_FUNQA' });
           if (!(await 게임인가(서비스))) return reply.code(400).send({ error: 'NOT_GAME_SERVICE' });
           if (!(await 시작할수있나(서비스))) return reply.code(409).send({ error: 'FUNQA_NEEDS_FEATURE' });
         }
@@ -179,8 +180,6 @@ export default async function authoringRoutes(app: FastifyInstance): Promise<voi
         // 지원 패드는 PC 게임만 받는다 — 값은 DRAFT 를 세울 때 같은 묶음으로 애플리케이션에 남긴다 (도메인/작성 §7)
         const 패드 = await 패드판정(req.body?.gamePads, 서비스);
         if (패드.error !== undefined) return reply.code(400).send({ error: 패드.error });
-        const 디바이스 = await 디바이스판정(값.devices, 서비스);
-        if (디바이스 !== null) return reply.code(400).send(디바이스);
         // API 애플리케이션은 판 하나와 대상 서버를 받고 역방향 칸을 안 받는다 (§7 「AUTHOR API 문서 버전」)
         const api = await API칸판정(req.body, 서비스);
         if ('error' in api) return reply.code(400).send({ error: api.error });

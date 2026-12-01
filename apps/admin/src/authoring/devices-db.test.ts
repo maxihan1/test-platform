@@ -88,14 +88,20 @@ describe.skipIf(연결 === undefined)('작성에 쓸 디바이스', () => {
     expect((await q('SELECT 1 FROM authoring_request WHERE service_id = $1', [서비스])).rowCount).toBe(0);
   });
 
-  it('빈 배열 · 문자열이 아닌 값 · 겹친 값 · 20개 넘음 · 배열이 아닌 값은 400 BAD_DEVICES 이고 20개는 받는다', async () => {
+  it('빈 배열 · 문자열이 아닌 값 · serial 형식이 아닌 값 · 겹친 값 · 20개 넘음 · 배열이 아닌 값은 400 BAD_DEVICES 이고 20개는 받는다', async () => {
     const 스물하나 = Array.from({ length: 21 }, (_, i) => `xmd-${String(i)}`);
-    for (const devices of [[], [5], ['A', 'A'], 스물하나, 'R3CR10TCVCD', null]) {
+    for (const devices of [[], [5], [''], [' '], ['x'.repeat(65)], ['A', 'A'], 스물하나, 'R3CR10TCVCD', null]) {
       const r = await 보내기({ kind: 'AUTHOR', figma: [], params: { devices } });
       expect([r.statusCode, r.json()]).toEqual([400, { error: 'BAD_DEVICES' }]);
     }
     expect((await q('SELECT 1 FROM authoring_request WHERE service_id = $1', [서비스])).rowCount).toBe(0);
     expect((await 보내기({ kind: 'AUTHOR', figma: [], params: { devices: 스물하나.slice(0, 20) } })).statusCode).toBe(201);
+  });
+
+  it('fun QA 와 같이 오면 400 BAD_FUNQA — fun QA 는 나눠 실행할 케이스가 없어 디바이스 단계가 없다', async () => {
+    await 종류로('GAME', 'android');
+    const r = await 보내기({ kind: 'AUTHOR', figma: [], params: { funQa: true, devices: 두대 } });
+    expect([r.statusCode, r.json()]).toEqual([400, { error: 'BAD_FUNQA' }]);
   });
 
   it('다시 실행 · 이어 작성 본문에 devices 가 오면 400 BAD_DEVICES — 원본 것을 물려받는다', async () => {
