@@ -1,8 +1,8 @@
 // 설계 대조 — 얼린 설계(docs/cases/<접두사>.design.json)가 기준이다. 형식 · 값 단위 · 최소 기준 · 기준(main)과의 대조에 표의 커버리지 항목 대조를 더해 PR 머리 줄을 만든다
 // 표 글은 모른다 — 읽기는 authoring-ledger-check.ts 가 하고 읽은 줄을 넘긴다(거꾸로 import 하면 순환이 생긴다)
 
-import { 값없는거절, 값없이되는머리, 얼린설계읽기 } from './authoring-design-ai.js';
-import { 지문얻기, type 검사원장항목, 설계검사 } from './authoring-design-ai-check.js';
+import { 값없이되는머리, 얼린설계읽기 } from './authoring-design-ai.js';
+import { 기준물려받기, 지문얻기, type 검사원장항목, 설계검사 } from './authoring-design-ai-check.js';
 import { type 얼린설계, 거절머리 } from './authoring-design-ai-types.js';
 import { type 항목줄, 커버리지검사 } from './authoring-design-cover.js';
 import { 번호찾기 } from './authoring-ledger.js';
@@ -101,7 +101,8 @@ export function 설계대조(
       // 이번에 안 보는 요구사항의 줄은 머리를 안 본다. main 표에 머리 없는 옛 거절 줄이 149줄 남아 있어 상관없는 작성마다 그 줄을 수정하게 했다(AFX-F3-01 D8)
       if (안봄.has(번호)) 거절칸.add(`${번호} ${축}`);
       else if (머리 === undefined) 틀림(`까닭은 「${거절머리.join(' · ')}」 가운데 하나로 시작하고 「<머리> — <이유>」 꼴이다`);
-      else if (값 === '' && !값없이되는머리.has(머리)) 틀림(값없는거절);
+      // 표 줄의 값은 설계 항목을 빼지 않는다(옛 표 호환) — 시험 값 하나를 빼려면 설계 JSON 거절로 보낸다
+      else if (값 === '' && !값없이되는머리.has(머리)) 틀림('값이 빈 거절 줄(그 축 전체)은 "오판 —" · "같은 한도 —" 만 쓴다. 시험 값 하나를 빼려면 표가 아니라 설계 JSON 의 거절에 값과 같이 적고 다시 얼린다');
       else 거절칸.add(`${번호} ${축}`);
     }
   }
@@ -135,7 +136,9 @@ export function 설계대조(
   // design.json 안 거절도 거절 목록에 든다 — 빠짐을 면하는 것은 최소 기준검사가 이미 본다
   for (const r of 검사.얼림.요구) for (const g of r.거절) 거절칸.add(`${r.번호} ${g.축}`);
   const 빠짐 = 검사.빠짐.filter((칸) => !거절칸.has(칸));
-  const 커버리지 = 커버리지검사(검사.얼림, 줄들, 기준줄);
+  // main 에 얼린 설계를 물려받은 요구는 AI 가 못 바꾼다 — 정상 항목이 없어도 막으면 빠져나갈 길이 없다
+  const 물려받음 = new Set(기준물려받기(원장, 얼림재료.기준).map((r) => r.번호));
+  const 커버리지 = 커버리지검사(검사.얼림, 줄들, 기준줄, 물려받음);
   return 결과({ 빠짐, 커버리지, 얼림: 검사.얼림 });
 }
 

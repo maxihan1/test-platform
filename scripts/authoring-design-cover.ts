@@ -23,9 +23,9 @@ const 항목줄인가 = (줄: 항목줄): boolean =>
  * ① 항목마다 줄이 있어야 한다 ② 케이스(tcId) 하나가 항목 둘 이상을 덮으면 안 된다
  * ③ 정식 비기준 경계 · 예외 줄은 항목 열이 차 있어야 하고, 어느 줄이든 설계에 없는 번호를 적으면 안 된다.
  * 상태 표시 줄 · 기준 줄은 ③ 을 안 받는다(지금 칸 규칙 그대로) — 그래도 ① ② 는 그 줄도 센다
- * ④ 새로 쓴 정식 정상 줄이 있는 요구는 설계에 정상 항목이 하나는 있어야 한다
+ * ④ 새로 쓴 정식 정상 줄이 있는 요구는 설계에 정상 항목이 하나는 있어야 한다. 물려받음(main 에 얼린 설계를 그대로 쓰는 요구)은 AI 가 설계를 못 바꿔서 안 본다
  */
-export function 커버리지검사(얼림: 얼린설계, 줄들: readonly 항목줄[], 기준줄: ReadonlySet<string>): string[] {
+export function 커버리지검사(얼림: 얼린설계, 줄들: readonly 항목줄[], 기준줄: ReadonlySet<string>, 물려받음: ReadonlySet<string> = new Set()): string[] {
   const 설계 = new Map(얼림.요구.map((r) => [r.번호, new Map(r.항목.map((h) => [h.번호, h]))]));
   const 오류: string[] = [];
   const 덮음 = new Map<string, Set<string>>();
@@ -36,13 +36,19 @@ export function 커버리지검사(얼림: 얼린설계, 줄들: readonly 항목
     if (!항목줄인가(줄)) continue;
     const 오류추정 = 오류추정줄인가(줄.출처);
     const [요구, ...뒤번호] = 번호찾기(줄.출처).번호들;
-    // API 줄은 요구사항 번호 뒤에 같이 적는다(tpx-cases api.md). 그 API 줄의 항목은 이 줄이 커버하고, 케이스의 항목 수에는 안 센다(AFX-F3-01 D9)
-    if (!오류추정) for (const 번호 of 뒤번호) if (번호.startsWith('API ')) for (const h of 설계.get(번호)?.keys() ?? []) 덮기(번호, h);
+    // API 줄은 요구사항 번호 뒤에 같이 적는다(tpx-cases api.md). 응답 코드 하나가 항목 하나라 그 API 줄의 항목은 이 줄이 커버하고, 케이스의 항목 수에는 안 센다(AFX-F3-01 D9).
+    // 항목이 둘 이상인 API 줄은 어느 것을 커버했는지 몰라 안 친다. 그 API 줄을 첫 번호로 적은 줄이 항목 열로 커버한다
+    if (!오류추정) {
+      for (const 번호 of 뒤번호) {
+        const 항목번호 = 번호.startsWith('API ') ? [...(설계.get(번호)?.keys() ?? [])] : [];
+        if (항목번호.length === 1) 덮기(번호, 항목번호[0] ?? '');
+      }
+    }
     const 항목들 = 설계.get(요구 ?? '');
     if (요구 === undefined || 항목들 === undefined) continue;
     const 번호들 = 항목번호들(줄.항목);
     const 새줄 = 줄상태(줄.출처) === '정식' && !기준줄.has(기준줄열쇠(줄));
-    if (새줄 && 줄.축.trim() === '정상') 정상줄요구.add(요구);
+    if (새줄 && 줄.축.trim() === '정상' && !물려받음.has(요구)) 정상줄요구.add(요구);
     if (새줄 && 번호들.length === 0 && (줄.축.trim() === '경계' || 줄.축.trim() === '예외')) {
       오류.push(`${요구} — ${줄.축.trim()} 줄(${줄.tcId === '' ? `표 ${String(줄.차례 + 1)}째 줄` : 줄.tcId})의 항목 열이 비었다. 그 줄이 덮는 설계 항목 번호를 적는다`);
     }
