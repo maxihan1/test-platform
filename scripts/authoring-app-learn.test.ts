@@ -10,6 +10,7 @@ import { type 앱세션거리, type 앱학습손, 맡은줄, 앱학습끝줄, �
 import { 앱학습프롬프트 } from './authoring-app-learn-prompt.js';
 import { 꼭배울것, 배운글읽기 } from './authoring-app-learned.js';
 import type { 돌린결과 } from './authoring-spawn.js';
+import { 흐름풀기 } from './authoring-usage.js';
 
 const 분 = 60_000;
 const 통로 = { 주소기지: 'http://admin:3000', 토큰: 't', 번호: 7 };
@@ -127,9 +128,10 @@ describe('앱 배우기', () => {
       () => 적기(줄('RULE', 'rule:나', 'app:.A/나')),
     ]);
     crawl('app:.A/가', 'app:.A/나');
-    await 앱학습하기(o);
+    const r = await 앱학습하기(o);
     expect(알림).toContain('note:쪽지');
     expect(끊김).toBe(true);
+    expect(r.앞낸것.map((x) => 흐름풀기(x).사용량.partial)).toEqual([false, true]);
     expect(거리들).toHaveLength(2);
     expect(거리들[1]!.차례).toBe(2);
   });

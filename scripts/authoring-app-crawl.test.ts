@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { 돌기, 실행, 크롤끄기, 크롤인자, 크롤자리 } from './authoring-app-crawl.js';
+import { 돌기, 실행, 크롤끄기, 크롤도나, 크롤인자, 크롤자리 } from './authoring-app-crawl.js';
 
 let 자료: string;
 beforeEach(() => {
@@ -65,12 +65,15 @@ describe('돌기', () => {
     expect(await 돌기(자료, undefined, { ...판('true'), 비우기: ['sh', '-c', 'exit 3'] })).toBe(0);
   });
 
-  it('크롤끄기는 띄운 crawl 을 묶음째 끈다', async () => {
+  it('크롤끄기는 띄운 crawl 을 묶음째 끈다 · 크롤도나는 띄운 crawl 이 살아 있고 끝 기록이 없을 때만 참이다', async () => {
+    expect(크롤도나(자료)).toBe(false);
     expect(await 돌기(자료, undefined, 판('sleep 30', 100))).toBe(3);
+    expect(크롤도나(자료)).toBe(true);
     const pid = Number(readFileSync(크롤자리(자료).pid, 'utf8'));
     크롤끄기(자료);
     await new Promise((r) => setTimeout(r, 200));
     expect(() => process.kill(pid, 0)).toThrow();
+    expect(크롤도나(자료)).toBe(false);
   });
 });
 

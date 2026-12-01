@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { 돌린결과 } from './authoring-spawn.js';
 import { 교대감시, 교대알림찍기, 알림글, 교대자리, 교대하며, 인수인계줄, type 감시, type 이어하기 } from './authoring-main-handoff.js';
 import { 모니터 } from './authoring-monitor.js';
+import { 넘긴세션, 흐름더하기, 흐름풀기 } from './authoring-usage.js';
 
 const 값 = { 정리토큰: 550, 교대토큰: 600 };
 const 턴 = (크기: number, 쪽들: unknown[] = [{ type: 'text', text: '일한다' }], 보조 = false) =>
@@ -134,7 +135,7 @@ describe('교대하며', () => {
     expect(인수).toContain('  > 비밀번호 •••••• 로 들어간다');
     expect(existsSync(join(임시, 교대자리.쪽지))).toBe(false);
     expect(existsSync(join(임시, 교대자리.알림))).toBe(false);
-    expect(r).toMatchObject({ 돌린것: { 낸것: '둘' }, 앞낸것: ['크레딧', '첫'] });
+    expect(r).toMatchObject({ 돌린것: { 낸것: '둘' }, 앞낸것: ['크레딧', 넘긴세션('첫')] });
     const m = 모니터({ 가리기: (글: string) => 글 });
     const 시작 = JSON.stringify({ type: 'system', subtype: 'init' });
     m.먹기(시작);
@@ -160,6 +161,52 @@ describe('교대하며', () => {
     const r = await 교대하며(판(mkdtempSync(join(tmpdir(), 'handoff-')), 띄우기, async () => ({ 단계들: ['케이스 쓰기'], 새케이스: [], 보류: [] })));
     expect(띄우기).toHaveBeenCalledTimes(3);
     expect(r.돌린것).toMatchObject({ 코드: 1, 오류: expect.stringContaining('컨텍스트 교대를 2번') });
+  });
+
+  it('케이스를 고치거나 돌려 보기를 부른 세션은 단계 · 만든 케이스가 그대로여도 헛교대로 세지 않는다 — 진행 메모 · 쪽지 쓰기와 읽기만은 센다 (AFX-F5-01)', async () => {
+    const 고침 = { type: 'tool_use', id: 'e1', name: 'Edit', input: { file_path: '/work/author-16131/tree/tests/cgp/A.spec.ts' } };
+    const 메모 = { type: 'tool_use', id: 'w1', name: 'Write', input: { file_path: '/work/author-16131/assets/resume-memo.md' } };
+    const 세션들 = [[고침], [도구('r1', 'Bash', 'npm run -s authoring:run -- 게임 cgp')], [고침], [메모], [메모]];
+    let 차례 = 0;
+    const 띄우기 = vi.fn(async (_이어: 이어하기 | undefined, 새감시: () => 감시) => {
+      const 감 = 새감시();
+      const 쪽들 = 세션들[차례++];
+      if (쪽들 === undefined) return { 돌린것: 끝('끝냄'), 앞낸것: [] };
+      감.먹기(턴(610, 쪽들));
+      감.먹기(결과줄((쪽들[0] as { id: string }).id, '[게임 돌려 보기] Fail 11건 — 케이스를 수정하고 다시 부른다'));
+      return { 돌린것: { ...끝('고침'), 코드: null, 마감으로끊김: true as const }, 앞낸것: [] };
+    });
+    const r = await 교대하며(판(mkdtempSync(join(tmpdir(), 'handoff-')), 띄우기));
+    expect(띄우기).toHaveBeenCalledTimes(5);
+    expect(r.돌린것).toMatchObject({ 코드: 1, 오류: expect.stringContaining('컨텍스트 교대를 2번') });
+  });
+
+  it('뒤에서 앱 crawl 이 돌면 교대를 미룬다 — 끊으면 거두기가 crawl 을 꺼 처음부터 다시 돈다 (AFX-F5-01)', async () => {
+    const 자료 = mkdtempSync(join(tmpdir(), 'handoff-asset-'));
+    mkdirSync(join(자료, 'crawl-run'));
+    writeFileSync(join(자료, 'crawl-run', 'pid'), String(process.pid));
+    const 띄우기 = vi.fn(async (_이어: 이어하기 | undefined, 새감시: () => 감시) => {
+      const 감 = 새감시();
+      감.먹기(턴(610, [도구('b1', 'Bash', 'npx tsx scripts/authoring-app-crawl.ts /work/자료')]));
+      감.먹기(결과줄('b1', '[앱 crawl] 아직 돈다'));
+      expect(감.교대했나()).toBe(false);
+      return { 돌린것: 끝('하나'), 앞낸것: [] };
+    });
+    await 교대하며({ ...판(mkdtempSync(join(tmpdir(), 'handoff-')), 띄우기), 자료 });
+    expect(띄우기).toHaveBeenCalledTimes(1);
+  });
+
+  it('교대로 끊은 세션 출력은 사용량에서 끊김(partial)으로 세지 않는다 — 크레딧 자식 출력은 그대로 둔다 (AFX-F5-01)', async () => {
+    const 띄우기 = vi.fn(async (이어: 이어하기 | undefined, 새감시: () => 감시) => {
+      const 감 = 새감시();
+      if (이어 !== undefined) return { 돌린것: 끝(JSON.stringify({ type: 'result', result: '요약', total_cost_usd: 1 })), 앞낸것: [] };
+      감.먹기(턴(610, [도구('b1', 'Bash', 'ls')]));
+      감.먹기(결과줄('b1', 'x'));
+      return { 돌린것: { ...끝(턴(610)), 코드: null, 마감으로끊김: true as const }, 앞낸것: [턴(5)] };
+    });
+    const r = await 교대하며(판(mkdtempSync(join(tmpdir(), 'handoff-')), 띄우기));
+    expect(r.앞낸것.map((x) => 흐름풀기(x).사용량.partial)).toEqual([true, false]);
+    expect([...r.앞낸것, r.돌린것.낸것].map(흐름풀기).reduce(흐름더하기).사용량).toMatchObject({ partial: true, input: 615 });
   });
 
   it('교대 뒤 앞 세션을 못 거두면 끊김(코드 1)으로 낸다 — 「못 띄웠다」로 읽히지 않게', async () => {

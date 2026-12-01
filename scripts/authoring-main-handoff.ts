@@ -4,9 +4,10 @@
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { 크롤도나 } from './authoring-app-crawl.js';
 import { 뒤자리 } from './authoring-run3-bg.js';
 import type { 돌린결과 } from './authoring-spawn.js';
-import { 컨텍스트크기 } from './authoring-usage.js';
+import { 넘긴세션, 컨텍스트크기 } from './authoring-usage.js';
 
 /** 임시 자리(AUTHORING_GATE3_DIR) 안의 파일 — 같은 요청의 세션들이 같은 임시 자리를 쓴다 */
 export const 교대자리 = { 알림: 'main-wrap.txt', 쪽지: 'handoff-note.md' } as const;
@@ -18,7 +19,11 @@ const 보류상한 = 20;
 export type 이어하기 = { 번호: number; 이유: string | null; 까닭: string | null; 인수?: readonly string[] };
 export type 마지막결과 = Partial<Record<'빠른 검사' | '돌려 보기', string>>;
 
-type 쪽 = { type?: string; id?: string; input?: { command?: unknown }; tool_use_id?: string; content?: unknown };
+type 쪽 = { type?: string; id?: string; name?: string; input?: { command?: unknown; file_path?: unknown }; tool_use_id?: string; content?: unknown };
+
+/** 케이스 · 요구사항 표를 고친 도구 호출 — 진행 메모 · 쪽지를 고쳐 쓰는 것은 읽기만 하는 세션도 해서 진척이 아니다 */
+const 케이스고침 = (c: 쪽): boolean =>
+  (c.name === 'Edit' || c.name === 'Write' || c.name === 'MultiEdit') && typeof c.input?.file_path === 'string' && /(^|\/)(tests|docs\/cases)\//.test(c.input.file_path);
 
 /** 도구 결과의 끝 세 줄 — 명령이 맨 끝에 요약 줄을 찍는다 */
 function 끝줄(내용: unknown): string {
@@ -28,8 +33,12 @@ function 끝줄(내용: unknown): string {
   return 끝.length > 결과상한 ? `${끝.slice(0, 결과상한)}…` : 끝 || '(출력 없음)';
 }
 
-/** 뒤에 띄운 폰 · PC 돌려 보기가 아직 도나 — 명령은 7분 30초마다 「아직 돈다」로 돌아오지만 뒤의 몸은 계속 돈다(authoring-run3-bg) */
-export function 뒤에도나(임시: string): boolean {
+/**
+ * 뒤에 띄운 폰 · PC 돌려 보기(authoring-run3-bg)나 앱 crawl(authoring-app-crawl)이 아직 도나 — 명령은 7분 30초마다 「아직 돈다」로 돌아오지만 뒤의 몸은 계속 돈다.
+ * 교대 때 거두기가 crawl 을 끄면 다음 부름이 처음부터 다시 돈다 (AFX-F5-01)
+ */
+export function 뒤에도나(임시: string, 자료?: string): boolean {
+  if (자료 !== undefined && 크롤도나(자료)) return true;
   if (!existsSync(임시)) return false;
   return readdirSync(임시)
     .filter((n) => n.startsWith('bg-'))
@@ -51,10 +60,13 @@ export function 교대감시(값: { 정리토큰: number; 교대토큰: number }
   const 결과: 마지막결과 = {};
   let 알렸나 = false;
   let 넘음 = false;
+  let 일함 = false;
   return {
     끊기: 끊기.signal,
     교대했나: (): boolean => 끊기.signal.aborted,
     결과: (): 마지막결과 => ({ ...결과 }),
+    /** 케이스를 고치거나 돌려 보기를 불렀나 — 헛교대 판정이 읽기만 한 세션과 가른다 */
+    일했나: (): boolean => 일함,
     먹기(줄: string): void {
       let e: { type?: unknown; parent_tool_use_id?: unknown; message?: { content?: unknown } } | null;
       try {
@@ -71,6 +83,7 @@ export function 교대감시(값: { 정리토큰: number; 교대토큰: number }
           // 보조 AI 묶음을 메인이 대신 부른 것(`-- 보조`)은 마지막 검사 결과가 아니다
           const 종류 = /--\s+보조(?=\s|$)/.test(명령) ? undefined : /\bauthoring:check\b/.test(명령) ? '빠른 검사' : /\bauthoring:run\b/.test(명령) ? '돌려 보기' : undefined;
           if (종류 !== undefined) 명령들.set(c.id, 종류);
+          if (종류 === '돌려 보기' || 케이스고침(c)) 일함 = true;
         } else if (e.type === 'user' && c.type === 'tool_result' && typeof c.tool_use_id === 'string') {
           열린.delete(c.tool_use_id);
           const 종류 = 명령들.get(c.tool_use_id);
@@ -145,7 +158,7 @@ function 쪽지가져오기(임시: string): string | null {
   return 글.trim() === '' ? null : 글;
 }
 
-/** 단계 · 만든 케이스가 그대로인 교대가 이만큼 이어지면 그친다 — 읽기만 하다 60% 에 닿는 세션이 끝없이 바뀌며 한도를 쓴다 */
+/** 단계 · 만든 케이스가 그대로이고 케이스 수정 · 돌려 보기도 없는 교대가 이만큼 이어지면 그친다 — 읽기만 하다 60% 에 닿는 세션이 끝없이 바뀌며 한도를 쓴다 */
 const 헛교대상한 = 2;
 
 /**
@@ -156,6 +169,8 @@ const 헛교대상한 = 2;
 export async function 교대하며<R extends { 돌린것: 돌린결과; 앞낸것: string[] }>(o: {
   번호: number;
   임시: string;
+  /** 자료 폴더 — 뒤에 띄운 앱 crawl 이 도나 본다 */
+  자료?: string;
   처음: 이어하기 | undefined;
   값: { 정리토큰: number; 교대토큰: number };
   띄우기: (이어: 이어하기 | undefined, 새감시: () => 감시) => Promise<R>;
@@ -186,7 +201,7 @@ export async function 교대하며<R extends { 돌린것: 돌린결과; 앞낸�
             o.알린다(`정리하라는 알림을 못 남겼다 — ${e instanceof Error ? e.message : String(e)}`);
           }
         },
-        () => 뒤에도나(o.임시),
+        () => 뒤에도나(o.임시, o.자료),
       );
       감시들.push(감);
       return 감;
@@ -199,14 +214,15 @@ export async function 교대하며<R extends { 돌린것: 돌린결과; 앞낸�
     if (o.멈추라했다()) return { ...모은, 돌린것: { ...r.돌린것, 멈춤으로죽음: true } };
     if (!(await o.거두기())) return 끊김('컨텍스트 교대 뒤 앞 세션의 프로세스를 거두지 못했다');
     for (const 감 of 감시들) Object.assign(결과, 감.결과());
-    앞.push(...r.앞낸것, r.돌린것.낸것);
+    앞.push(...r.앞낸것, 넘긴세션(r.돌린것.낸것));
     const 재료 = await o.재료();
     const 진도 = `${재료.단계들.join('\n')}|${String(재료.새케이스.length)}`;
-    헛교대 = 진도 === 앞진도 ? 헛교대 + 1 : 0;
+    // 돌려 보기 단계에서 Fail 케이스를 고치고 다시 돌리는 세션은 단계 · 새 케이스 수가 그대로다 — 그 일도 진척이다 (AFX-F5-01)
+    헛교대 = 진도 === 앞진도 && !감시들.some((감) => 감.일했나()) ? 헛교대 + 1 : 0;
     앞진도 = 진도;
     if (헛교대 >= 헛교대상한) {
-      o.알린다(`메인 AI 교대를 그친다 — 세션 ${String(헛교대상한 + 1)}개가 이어 단계 · 만든 케이스 없이 컨텍스트 60% 에 닿았다`);
-      return 끊김(`컨텍스트 교대를 ${String(헛교대상한)}번 이어 했는데 단계와 만든 케이스가 그대로다`);
+      o.알린다(`메인 AI 교대를 그친다 — 세션 ${String(헛교대상한 + 1)}개가 이어 단계 · 만든 케이스 · 케이스 수정 · 돌려 보기 없이 컨텍스트 60% 에 닿았다`);
+      return 끊김(`컨텍스트 교대를 ${String(헛교대상한)}번 이어 했는데 단계와 만든 케이스가 그대로이고 케이스 수정 · 돌려 보기도 없었다`);
     }
     const 인수 = 인수인계줄({ ...재료, 결과, 쪽지: 쪽지가져오기(o.임시), 차례: 차례 + 1 }).map(o.가리기);
     o.알린다(`메인 AI 컨텍스트가 60% 를 넘어 신규 세션으로 변경한다(${String(차례 + 1)}번째 세션)`);
