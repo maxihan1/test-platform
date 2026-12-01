@@ -2,7 +2,11 @@
 // 자식이 도는 동안만 진척을 싣고, 응답의 stop 으로 자식을 멈춘다. 자식 밖에서 받은 stop 은 띄우기 직전에 부르는 쪽이 본다
 
 import { type 보고손, 도는자식, 멈춤 } from './authoring-io.js';
+import type { 기록줄 } from './authoring-monitor.js';
 import { type 진척, 멈추라했나 } from './authoring-progress.js';
+
+/** AI 작업 기록을 쌓는 쪽 — authoring-monitor 의 모니터 */
+type 기록원 = { 꺼내기(): 기록줄[]; 되돌리기(줄들: 기록줄[]): void };
 
 export function 박동손(손: 보고손, 간격 = 30_000) {
   let 글: string | null = null;
@@ -10,15 +14,28 @@ export function 박동손(손: 보고손, 간격 = 30_000) {
   let 멈출: AbortController | null = null;
   let 멈추라 = false;
   let 떠있음: Promise<void> | null = null;
+  // 자식이 없는 동안(게임 학습이 PC 를 비켜 줄 때)에도 신호는 가므로 기록은 자식 밖에서도 싣는다
+  let 기록: 기록원 | null = null;
 
   const 응답보기 = (답: unknown) => {
     if (멈추라했나(답)) 멈추라 = true;
     return 답;
   };
 
+  /** 서버가 받았으면 끝. BAD_LOG 는 다시 보내도 같아 버리고, 그 밖의 실패는 다음 신호에 다시 싣는다 (작성 §7 「작성 모니터링」) */
+  const 기록마무리 = (줄들: 기록줄[], 답: unknown) => {
+    if (줄들.length === 0) return;
+    const r = 답 as { status?: unknown; 몸?: { error?: unknown } } | null;
+    if (r?.status === 200) return;
+    if (r?.status === 400 && r.몸?.error === 'BAD_LOG') console.error(`[남김] 서버가 AI 작업 기록 ${String(줄들.length)}줄을 거절해 버린다`);
+    else 기록?.되돌리기(줄들);
+  };
+
   const 한번 = async (보낼글: string) => {
+    const 줄들 = 기록?.꺼내기() ?? [];
+    let 답: unknown = null;
     try {
-      const 답 = 응답보기(await 손.단계(보낼글, 재기?.()));
+      답 = 응답보기(await 손.단계(보낼글, 재기?.(), 줄들));
       const status = (답 as { status?: unknown } | null)?.status;
       if (멈추라했나(답)) 멈출?.abort();
       else if (status === 409) {
@@ -34,6 +51,8 @@ export function 박동손(손: 보고손, 간격 = 30_000) {
         멈출?.abort();
         for (const 자식 of 도는자식) 자식.kill('SIGKILL');
       } else console.error(`[남김] 신호를 못 올렸다: ${까닭}`);
+    } finally {
+      기록마무리(줄들, 답);
     }
   };
 
@@ -61,12 +80,21 @@ export function 박동손(손: 보고손, 간격 = 30_000) {
     // 끝낸 뒤의 신호는 409 만 받는다 — 떠 있는 것을 기다리고 시계를 먼저 끈다
     끝내기: async (몸) => {
       await 멈추기();
+      // 마지막 신호 뒤에 쌓인 기록(결과 요약 말 · 마지막 세션)을 행을 닫기 전에 한 번 싣는다. 못 실어도 끝내기는 보낸다
+      const 줄들 = 기록?.꺼내기() ?? [];
+      if (줄들.length > 0 && 글 !== null) {
+        await 손.단계(글, undefined, 줄들).catch((e: unknown) => console.error(`[남김] 마지막 AI 작업 기록을 못 올렸다: ${e instanceof Error ? e.message : String(e)}`));
+      }
       return 손.끝내기(몸);
     },
   };
 
   return {
     손: 감싼손,
+    /** AI 작업 기록을 이 뒤 신호마다 싣는다 — 한 건 처리가 자식을 띄우기 전에 한 번 건다 */
+    기록붙이기: (원: 기록원) => {
+      기록 = 원;
+    },
     /** 마지막 신호 응답에 멈추라는 말이 있었나 — 자식을 띄우기 직전에 본다. 참이면 안 돌렸으니 사용량보고 없이 STOPPED USER */
     멈추라했다: () => 멈추라,
     /** 자식이 도는 동안 진척을 싣는다. 띄운 직후 한 번은 기다리지 않고 곧바로 보낸다 */

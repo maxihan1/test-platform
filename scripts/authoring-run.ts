@@ -23,8 +23,11 @@ import { 자료받기 } from './authoring-marking.js';
 import { 올리기 } from './authoring-upload.js';
 import { 게임쓸것없나 } from './authoring-upload-reverse.js';
 import { 사용량보고, 세션번호, 흐름풀기 } from './authoring-usage.js';
-import { 거절로, 끝낼상태, 자식제한, 진척누적기, 진척재기, 케이스파일들, 새케이스들 } from './authoring-progress.js';
-import { type 이어하기, 교대하며 } from './authoring-main-handoff.js';
+import { type 진척, 가리기, 거절로, 끝낼상태, 자식제한, 진척누적기, 진척재기, 케이스파일들, 새케이스들 } from './authoring-progress.js';
+import { type 이어하기, 교대하며, 뒤에도나 } from './authoring-main-handoff.js';
+import { 모니터, 자리대기 } from './authoring-monitor.js';
+import { 실행집계기, 요구집계기 } from './authoring-monitor-count.js';
+import { 자리폴더 } from './authoring-slot.js';
 import { 거두며스캔, 보류목록 } from './authoring-held.js';
 import { type 박동, 박동손 } from './authoring-heartbeat.js';
 import { type 서비스설정 } from './authoring-token.js';
@@ -306,9 +309,20 @@ async function 사본에서(
   const 입구 = 입구고르기(자리.트리, 설정.종류, (글) => console.error(`[작성] ${것.id}번 ${글}`)); // 띄우기 전에 한 번 — 이어 띄워도 같은 입구다 (§3.6 「종류별 작성 AI」)
   const 인자 = MCP붙이기(클로드인자(자리.자료, 판.모델, 자리.임시), MCP설정쓰기(자리.임시, MCP설정글(주소기지, 것.mcpKey), 자식));
   // 진척 — 케이스는 자식 시작 뒤 새로 생긴 것만, 화면은 역방향만 센다. limitSec 0 — 전체 상한이 없어 화면이 시간 막대를 안 그린다 (작성 §7)
-  const 누적 = 진척누적기(0, { 비밀번호들: 비밀번호들(것), figmaToken: 것.figmaToken, 팜토큰: 앱화면?.탐색?.token ?? process.env.PLATFORM_APPIUM_TOKEN, 팜토큰들: 받은팜토큰 });
+  const 비밀 = { 비밀번호들: 비밀번호들(것), figmaToken: 것.figmaToken, 팜토큰: 앱화면?.탐색?.token ?? process.env.PLATFORM_APPIUM_TOKEN, 팜토큰들: 받은팜토큰 };
+  const 누적 = 진척누적기(0, 비밀);
   const 처음케이스 = 방.옛케이스 ?? 케이스파일들(join(자리.트리, 'tests', 케이스자리));
-  const 재기 = 진척재기(누적, 자리.트리, 케이스자리, 역방향 === undefined ? undefined : join(자리.자료, 'screens'), 처음케이스);
+  const 기본재기 = 진척재기(누적, 자리.트리, 케이스자리, 역방향 === undefined ? undefined : join(자리.자료, 'screens'), 처음케이스);
+  // 작성 모니터링 — 세션 · 컨텍스트 · 마지막 말 · 대기 · AI 작업 기록과 요구사항 · 실행 확인 집계를 진척과 신호에 싣는다 (작성 §7 「작성 모니터링」)
+  const 모니터손 = 모니터({ 가리기: (글) => 가리기(글, 비밀), 자리대기: () => 자리대기(자리.트리, 자리폴더), ...(방.이어하기 === undefined ? {} : { 처음이유: '이어서 작성' }) });
+  박동.기록붙이기(모니터손);
+  const 맡은요구 = 학습번호들({ 반영: 원장.반영?.계획, 이어작성: 원장.이어작성 });
+  const 요구 = 요구집계기({ 트리: 자리.트리, 서비스, 폴더: 케이스자리, 원장: 원장.원장, 기준: 원장.기준, ...(맡은요구 === undefined ? {} : { 맡은: 맡은요구 }) });
+  const 실행 = 실행집계기(자리.임시, { 결과: 모니터손.결과, 한가함: () => 모니터손.한가함() && !뒤에도나(자리.임시) });
+  const 재기 = (): 진척 => {
+    const [steps, requirements, run] = [누적.단계초들(), 요구(), 실행()];
+    return { ...기본재기(), ...모니터손.진척(), ...(steps.length === 0 ? {} : { steps }), ...(requirements === undefined ? {} : { requirements }), ...(run === undefined ? {} : { run }) };
+  };
   // 되묻기(요약되받기)는 같은 자리 · 환경으로 인자 · 프롬프트만 바꿔 띄운다
   const 띄운다 = (키: string | undefined, 이어하기: 이어하기 | undefined = 방.이어하기, 되묻기?: { 인자: string[]; 글: string }, 탐색?: 탐색단계, 학습?: { 끊기: AbortSignal; 먹기: (줄: string) => void }) => 박동.자식동안(재기, (신호) =>
     돌린다(자식 === null ? 'claude' : 'sh', 자식 === null ? (되묻기?.인자 ?? 인자) : ['-c', 'umask 077 && exec claude "$@"', 'sh', ...(되묻기?.인자 ?? 인자)], {
@@ -324,6 +338,7 @@ async function 사본에서(
       // 이벤트 줄을 그대로 흘리면 훑은 화면 글·계정 원문이 로그에 남는다 — 도구 이름과 글 첫 줄(한글일 때)만
       흘림줄: (줄) => {
         const 글 = 누적.먹기(줄);
+        모니터손.먹기(줄);
         학습?.먹기(줄);
         return 글 === null ? null : `[작성] ${것.id}번 ${글}`;
       },
@@ -335,9 +350,11 @@ async function 사본에서(
   // Android 앱은 폰을 작성이 끝날 때까지 쥔다 — 늘리고, 세션 사이 · 크레딧→구독 이어 띄울 때는 안 놓는다 (§3.6 「★ 앱 탐색」 결정 7)
   const 쥔다 = 설정.종류 === 'APP' && 앱화면?.탐색 !== undefined && 앱화면.게임 !== true;
   const 늘리기끄기 = 쥔다 ? 잡기늘리기(자리.트리, 팜주소(앱화면.탐색!), () => 잡은폰토큰(앱화면, 자리.자료), 것.id, 자리.자료) : () => undefined;
-  const 알린다 = (글: string) => console.log(`[작성] ${것.id}번 ${사유거르기(글, 비밀번호들(것))}`);
+  const 알린다 = (글: string) => {
+    모니터손.알림(글);
+    console.log(`[작성] ${것.id}번 ${사유거르기(글, 비밀번호들(것))}`);
+  };
   const 거두기 = async () => (await 자식거두기(자식)) && (쥔다 || (await 잡은폰놓기(자리.트리, 앱화면, 것.id, fetch, Date.now(), 자리.자료), true));
-  const 맡은요구 = 학습번호들({ 반영: 원장.반영?.계획, 이어작성: 원장.이어작성 });
   // 기획서 맞대기 · 케이스 세션을 띄우기 직전에 시작 표시를 쓴다 — 그 뒤에 바뀐 해 본 기록만 장치 ② ③ 의 근거다. 한 세션뿐인 작성은 둘 다 그 앞에 쓴다 (§3.6 「★ 앱 배우기」 「시작 표시」)
   const 앱시작 = (탐색?: 탐색단계): void => void (설정.종류 === 'APP' && 게임화면 === undefined && 앱시작적기(자리.자료, 탐색, { ...(맡은요구 === undefined ? {} : { 맡은요구 }), ...(역방향?.화면만 === true ? { 화면만: true } : {}) }));
   // 메인 AI 는 컨텍스트 60% 에서 같은 폴더의 새 세션으로 바꾼다 — 시작 표시는 첫 세션 앞에만 (작성 §7 「메인 AI 교대」)

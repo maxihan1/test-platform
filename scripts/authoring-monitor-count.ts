@@ -1,0 +1,123 @@
+// 작성 모니터링 집계 — 요구사항 진척(표 · 케이스 폴더)과 실행 확인 회차(임시 자리의 돌려 본 기록)를 센다 (도메인/작성 §7 「작성 모니터링」)
+// 30초 신호마다 불린다. 요구사항은 60초에 한 번만 다시 세고 케이스 파일 파싱은 고친 때로, 돌려 본 기록은 이름 · 크기 · 고친 때로 캐시한다
+
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { 모양보기 } from './authoring-child.js';
+import { 돌린기록들, 케이스파일읽기, 판들읽기 } from './authoring-gate3.js';
+import type { 원장 } from './authoring-ledger.js';
+import { type 기준결정, tcId들, 원장대조 } from './authoring-ledger-check.js';
+import type { 진척 } from './authoring-progress.js';
+import { 시도세기 } from './authoring-trials.js';
+
+const 다시세기_ms = 60_000;
+const 한줄 = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/**
+ * 요구사항 칸 — 올리기 판정과 같은 대조(에이전트 모드)로 센다. 원장이 없으면 안 싣는다.
+ * 집계가 던지면 앞 값을 싣는다 — 신호가 같이 죽으면 서버는 3분 뒤 에이전트가 죽었다고 본다
+ */
+export function 요구집계기(o: {
+  트리: string;
+  서비스: string;
+  폴더: string;
+  원장: 원장 | { 없음: string };
+  기준: Pick<기준결정, '사람이뺌' | '다음요청' | '제거함'>;
+  맡은?: readonly string[];
+  지금?: () => number;
+}): () => 진척['requirements'] {
+  const 지금 = o.지금 ?? Date.now;
+  const 캐시 = new Map<string, { 때: number; id들: Set<string> }>();
+  let 센때 = -Infinity;
+  let 값: 진척['requirements'];
+  return () => {
+    if ('없음' in o.원장 || 지금() - 센때 < 다시세기_ms) return 값;
+    센때 = 지금();
+    try {
+      const 표 = join('docs', 'cases', `${o.서비스}.md`);
+      const 표글 = 모양보기(o.트리, 표).종류 === '파일' ? readFileSync(join(o.트리, 표), 'utf8') : '';
+      const 있는케이스 = new Set<string>();
+      const 본 = new Set<string>();
+      for (const f of 케이스파일읽기(o.트리, o.폴더)) {
+        본.add(f.경로);
+        let c = 캐시.get(f.경로);
+        if (c?.때 !== f.때) 캐시.set(f.경로, (c = { 때: f.때, id들: tcId들([f.글]) }));
+        for (const id of c.id들) 있는케이스.add(id);
+      }
+      for (const 경로 of 캐시.keys()) if (!본.has(경로)) 캐시.delete(경로);
+      const r = 원장대조(o.원장.항목, 표글, { 있는케이스, 에이전트: true, 사람이뺌: o.기준.사람이뺌, 다음요청: o.기준.다음요청, 제거함: o.기준.제거함 });
+      const 대상 = o.맡은 ?? o.원장.항목.map((h) => h.번호);
+      값 = {
+        target: 대상.length,
+        done: 대상.filter((b) => r.덮음.has(b) || r.제외번호.has(b)).length,
+        total: r.셈.총,
+        covered: r.셈.케이스,
+        excluded: Object.values(r.셈.제외).reduce((a, n) => a + n, 0),
+      };
+    } catch (e) {
+      console.error(`[남김] 요구사항 집계를 못 했다 — 앞 값을 싣는다: ${한줄(e)}`);
+    }
+    return 값;
+  };
+}
+
+/** 실행 확인 기록 — 웹 마지막 전체(`gate3-final-2-mobile.json`) · 폰 돌려 보기(`gate3-game-3_1~폰~1.json` · 끝 한 바퀴 `gate3-app-끝-1…`). 보조 한 판(`gate3-part-`) · 한 번(`once-`)은 안 센다 */
+const 회차꼴 = /^(gate3-(?:final|game|app)(?:-끝)?)-(\d+)(?=[-_~.]).*\.json$/;
+
+interface 기록 {
+  이름: string;
+  머리: string;
+  번: number;
+  때: number;
+  크기: number;
+}
+
+/** 가장 늦게 고친 기록의 종류에서 가장 큰 번호가 지금 회차다. 그 회차 기록만 읽어 케이스마다 마지막 판정을 센다 */
+function 회차값(임시: string, 기록들: 기록[]): 진척['run'] {
+  if (기록들.length === 0) return undefined;
+  const 최근 = 기록들.reduce((a, b) => (b.때 > a.때 ? b : a));
+  const 번 = Math.max(...기록들.filter((r) => r.머리 === 최근.머리).map((r) => r.번));
+  const 판들 = 판들읽기(돌린기록들(임시, new RegExp(`^${최근.머리}-${String(번)}(?=[-_~.])`)), true)?.판들;
+  if (판들 === undefined) return undefined;
+  const 마지막들 = Object.values(시도세기(판들).cases).map((c) => c.last);
+  return {
+    round: 번,
+    pass: 마지막들.filter((l) => l === 'pass').length,
+    fail: 마지막들.filter((l) => l === 'broken' || l === 'mismatch').length,
+    total: 마지막들.length,
+  };
+}
+
+/**
+ * 실행 확인 칸 — 값이 바뀌고 실행 명령이 끝났을 때(`한가함`) RESULT 줄을 남긴다. 도중에 남기면 PC · 폰 기록이 하나씩 떨어질 때마다 같은 회차가 여러 줄로 찍힌다.
+ * 처음 본 값은 이어받은 앞 실행 기록이라 안 남긴다
+ */
+export function 실행집계기(임시: string, o: { 결과: (글: string) => void; 한가함: () => boolean }): () => 진척['run'] {
+  let 열쇠: string | null = null;
+  let 값: 진척['run'];
+  let 남긴: string | null = null;
+  return () => {
+    try {
+      const 기록들 = readdirSync(임시).flatMap((이름): 기록[] => {
+        const m = 회차꼴.exec(이름);
+        const s = m === null ? undefined : statSync(join(임시, 이름), { throwIfNoEntry: false });
+        return m === null || s === undefined ? [] : [{ 이름, 머리: m[1]!, 번: Number(m[2]), 때: s.mtimeMs, 크기: s.size }];
+      });
+      const 새열쇠 = 기록들.map((r) => `${r.이름}:${String(r.크기)}:${String(r.때)}`).sort().join('|');
+      if (새열쇠 !== 열쇠) {
+        값 = 회차값(임시, 기록들);
+        열쇠 = 새열쇠;
+      }
+    } catch (e) {
+      console.error(`[남김] 실행 확인 집계를 못 했다 — 앞 값을 싣는다: ${한줄(e)}`);
+    }
+    const 글 = 값 === undefined ? '' : `${String(값.round)}회차 실행 완료 · Pass ${String(값.pass)} · Fail ${String(값.fail)}`;
+    if (남긴 === null) 남긴 = 글;
+    else if (글 !== '' && 글 !== 남긴 && o.한가함()) {
+      남긴 = 글;
+      o.결과(글);
+    }
+    return 값;
+  };
+}

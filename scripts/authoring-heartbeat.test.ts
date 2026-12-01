@@ -5,6 +5,7 @@ import type { 보고손 } from './authoring-io.js';
 import { 멈춤 } from './authoring-io.js';
 import type { 돌린결과 } from './authoring-spawn.js';
 import { 박동손 } from './authoring-heartbeat.js';
+import type { 기록줄 } from './authoring-monitor.js';
 import type { 진척 } from './authoring-progress.js';
 
 const 쉬자 = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -143,5 +144,84 @@ describe('박동손 — 집은 뒤부터 끝내기 전까지 신호를 보낸다
     await 쉬자(100);
     await 박동.멈추기();
     expect(보낸것.length).toBeLessThanOrEqual(3);
+  });
+});
+
+describe('박동손 — AI 작업 기록 싣기 (도메인/작성 §7 「작성 모니터링」)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const 줄 = (text: string): 기록줄 => ({ at: '2026-12-01T00:00:00.000Z', kind: 'SAID', text });
+  function 쌓는곳(처음: 기록줄[]) {
+    let 줄들 = [...처음];
+    return {
+      원: { 꺼내기: () => 줄들.splice(0, 50), 되돌리기: (앞: 기록줄[]) => void (줄들 = [...앞, ...줄들]) },
+      남은: () => 줄들,
+    };
+  }
+  function 기록손(답: (n: number) => { status: number; 몸: unknown } | Error) {
+    const 실은것: (기록줄[] | undefined)[] = [];
+    const 손: 보고손 = {
+      단계: async (_글, _진척, 기록) => {
+        실은것.push(기록);
+        const r = 답(실은것.length);
+        if (r instanceof Error) throw r;
+        return r;
+      },
+      끝내기: async () => undefined,
+    };
+    return { 손, 실은것 };
+  }
+  const 될때까지 = async (조건: () => boolean) => {
+    for (let i = 0; i < 100 && !조건(); i++) await 쉬자(10);
+  };
+
+  it('신호가 쌓인 줄을 싣고 200 이면 비운다 · 자식이 없는 동안에도 싣는다', async () => {
+    const { 손, 실은것 } = 기록손(괜찮음);
+    const 박동 = 박동손(손, 10);
+    const 곳 = 쌓는곳([줄('a'), 줄('b')]);
+    박동.기록붙이기(곳.원);
+    await 박동.손.단계('PC 를 기다리는 중');
+    await 될때까지(() => 실은것.length >= 2);
+    await 박동.멈추기();
+    expect(실은것[0]).toBeUndefined();
+    expect(실은것[1]).toEqual([줄('a'), 줄('b')]);
+    expect(곳.남은()).toEqual([]);
+  });
+
+  it('5xx · 던짐이면 다음 신호에 같은 줄을 다시 싣고 · BAD_LOG 면 버린다', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { 손, 실은것 } = 기록손((n) =>
+      n === 2 ? { status: 500, 몸: null } : n === 3 ? new Error('fetch failed') : n === 4 ? { status: 400, 몸: { error: 'BAD_LOG' } } : 괜찮음(),
+    );
+    const 박동 = 박동손(손, 10);
+    const 곳 = 쌓는곳([줄('a')]);
+    박동.기록붙이기(곳.원);
+    await 박동.손.단계('케이스를 만드는 중');
+    await 될때까지(() => 실은것.length >= 5);
+    await 박동.멈추기();
+    expect(실은것.slice(1, 4)).toEqual([[줄('a')], [줄('a')], [줄('a')]]);
+    expect(실은것[4]).toEqual([]);
+    expect(곳.남은()).toEqual([]);
+  });
+
+  it('끝내기 전에 남은 줄을 한 번 더 싣는다 · 남은 줄이 없으면 안 보낸다', async () => {
+    const 순서: string[] = [];
+    const 손: 보고손 = {
+      단계: async (_글, _진척, 기록) => {
+        순서.push(`단계 ${String(기록?.length ?? 0)}`);
+        return 괜찮음();
+      },
+      끝내기: async () => void 순서.push('끝'),
+    };
+    const 박동 = 박동손(손, 60_000);
+    박동.기록붙이기(쌓는곳([줄('a')]).원);
+    await 박동.손.단계('결과를 올리는 중');
+    await 박동.손.끝내기({ status: 'DONE' });
+    expect(순서).toEqual(['단계 0', '단계 1', '끝']);
+    const 빈 = 박동손(손, 60_000);
+    빈.기록붙이기(쌓는곳([]).원);
+    await 빈.손.단계('결과를 올리는 중');
+    await 빈.손.끝내기({ status: 'DONE' });
+    expect(순서.slice(3)).toEqual(['단계 0', '끝']);
   });
 });

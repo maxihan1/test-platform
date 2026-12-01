@@ -56,7 +56,8 @@ export function 자리대기(트리: string, 폴더: string): { since: string } 
   return 때들.length === 0 ? null : { since: 때글(Math.min(...때들)) };
 }
 
-export function 모니터(o: { 가리기: (글: string) => string; 지금?: () => number; 자리대기?: () => { since: string } | null }) {
+/** `처음이유` — 첫 세션 줄에 붙일 이유(이어서 작성이면 그것). 그다음 세션 이유는 에이전트 알림 글에서 읽는다 */
+export function 모니터(o: { 가리기: (글: string) => string; 지금?: () => number; 자리대기?: () => { since: string } | null; 처음이유?: string }) {
   const 지금 = o.지금 ?? Date.now;
   const 세션들: 세션[] = [];
   let 줄들: 기록줄[] = [];
@@ -64,7 +65,10 @@ export function 모니터(o: { 가리기: (글: string) => string; 지금?: () =
   let 앞말 = '';
   let 마지막출력: number | null = null;
   let 도구중 = false;
+  // 마지막 도구 결과가 온 때 — 결과는 다음 말보다 먼저 와서, 말이 다시 나올 때 도구중은 이미 거짓이다
+  let 도구끝: number | null = null;
   let 대기: { what: string; since: string } | null = null;
+  let 다음이유: string | null = o.처음이유 ?? null;
 
   const 쌓기 = (kind: 기록종류, text: string, at = 지금(), until?: number): void => {
     줄들.push({ at: 때글(at), kind, text: 자름(o.가리기(text).replace(/\s+/g, ' ').trim(), 300), ...(until === undefined ? {} : { until: 때글(until) }) });
@@ -79,7 +83,9 @@ export function 모니터(o: { 가리기: (글: string) => string; 지금?: () =
     대기 = null;
     마지막출력 = null;
     도구중 = false;
-    쌓기('SESSION', `세션 ${String(세션들.length)} 시작`, 때);
+    도구끝 = null;
+    쌓기('SESSION', `세션 ${String(세션들.length)} 시작${다음이유 === null ? '' : ` · ${다음이유}`}`, 때);
+    다음이유 = null;
     return s;
   };
 
@@ -102,7 +108,7 @@ export function 모니터(o: { 가리기: (글: string) => string; 지금?: () =
       if (e.type === 'result') return void (세.결과 = true);
       const 쪽들 = Array.isArray(e.message?.content) ? (e.message.content as 쪽[]) : [];
       if (e.type === 'user') {
-        if (쪽들.some((c) => c.type === 'tool_result')) 도구중 = false;
+        if (쪽들.some((c) => c.type === 'tool_result')) [도구중, 도구끝] = [false, 때];
         return;
       }
       if (e.type !== 'assistant') return;
@@ -110,7 +116,9 @@ export function 모니터(o: { 가리기: (글: string) => string; 지금?: () =
       if (크기 !== null) 세.컨텍스트 = 크기;
       // 메인 AI 가 한참 말이 없다가 다시 나오면 그 구간을 한 줄로 남긴다
       if (마지막출력 !== null && 때 - 마지막출력 >= 말없음_ms) {
-        쌓기('SILENT', `${String(Math.round((때 - 마지막출력) / 60_000))}분간 AI 출력 없음${도구중 ? ' · 실행 명령 진행 중' : ''}`, 마지막출력, 때);
+        // 그 구간 대부분을 명령이 돌았으면(결과가 말없음 기준보다 늦게 왔으면) 명령을 기다린 것이다
+        const 명령 = 도구중 || (도구끝 !== null && 도구끝 - 마지막출력 >= 말없음_ms);
+        쌓기('SILENT', `${String(Math.round((때 - 마지막출력) / 60_000))}분간 AI 출력 없음${명령 ? ' · 실행 명령 진행 중' : ''}`, 마지막출력, 때);
       }
       마지막출력 = 때;
       for (const c of 쪽들) {
@@ -125,18 +133,24 @@ export function 모니터(o: { 가리기: (글: string) => string; 지금?: () =
         쌓기('SAID', 말, 때);
       }
     },
-    /** 에이전트 알림 한 줄 — 기다림만 골라 기록에 남긴다. 알림 글이 정본이라 여기서 글을 본다(크레딧 · 학습 PC 비켜 주기) */
+    /** 에이전트 알림 한 줄 — 기다림과 새 세션 이유만 골라 기록에 남긴다. 알림 글이 정본이라 여기서 글을 본다(authoring-billing · authoring-main-handoff · authoring-explore · authoring-learn) */
     알림(글: string): void {
-      if (/API 크레딧/.test(글)) 쌓기('WAIT', 'API 크레딧 부족으로 구독 계정으로 다시 시작');
+      if (/API 크레딧/.test(글)) {
+        다음이유 = 'API 크레딧 부족으로 구독 계정';
+        쌓기('WAIT', 'API 크레딧 부족으로 구독 계정으로 다시 시작');
+      } else if (/컨텍스트가 60% 를 넘어 새 세션으로/.test(글)) 다음이유 = '컨텍스트 교대';
+      else if (/체크포인트를 지났다/.test(글)) 다음이유 = '케이스 작성';
       else if (/PC 를 기다리는 정식 실행이 있어 비켜 준다/.test(글)) {
         대기 = { what: '정식 실행이 PC 를 쓰는 동안 대기', since: 때글(지금()) };
         쌓기('WAIT', 대기.what);
       }
     },
-    /** 단계 표지 · 실행 확인 집계가 새 결과를 낼 때 */
+    /** 실행 확인 집계가 새 결과를 낼 때 */
     결과(글: string): void {
       쌓기('RESULT', 글);
     },
+    /** 메인 AI 가 부른 명령이 결과를 받았나 — 돌려 보기 명령 도중의 반쪽 기록을 RESULT 로 남기지 않게 (authoring-monitor-count) */
+    한가함: (): boolean => !도구중,
     /** 진척에 얹을 칸 — 세션 · 컨텍스트 · 마지막 말 · 대기 */
     진척(): { sessions?: number[]; contextPct?: number; lastSaid?: string; lastSaidAt?: string; waiting?: { what: string; since: string } } {
       const 끝 = 지금();
