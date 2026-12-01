@@ -295,9 +295,10 @@ describe('폰실행 — 폰에서 돌릴 수 없으면 Playwright 를 띄우기 
     expect(readFileSync(join(결과폴더, 'app.txt'), 'utf8')).toBe('https://qa.test/api/builds/1/apk?exp=2&sig=new');
   });
 
-  it('폰마다 계정이 있으면 빈 폰을 더 잡아 나눠 돌고, 한 폰에서만 빨간 케이스는 같은 계정으로 다른 폰에서 다시 돌려 폰 차이로 가른다', async () => {
+  it('계획으로 묶음이 둘이고 폰마다 계정이 있으면 빈 폰을 더 잡아 묶음마다 계정을 나눠 돌고, 같이 돌다 빨간 케이스는 혼자 한 번 더 돈 뒤 같은 계정으로 다른 폰에서 다시 돌려 폰 차이로 가른다', async () => {
     const { 트리, 결과폴더 } = 트리만들기();
     writeFileSync(join(트리, 'tests', 'g', 'G-FN-003.spec.ts'), 게임케이스.replace('G-FN-001', 'G-FN-003'));
+    writeFileSync(join(트리, 'tests', 'g', 'device-plan.json'), JSON.stringify({ data: [], units: [{ id: 'G-FN-001', reads: [], writes: [], seed: false }, { id: 'G-FN-003', reads: [], writes: [], seed: false }] }));
     const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});
     // 가짜 Playwright — 받은 케이스마다 결과를 쓰고, 폰 번호 · 일반 회원 아이디를 남긴다. red-<폰> 파일에 적힌 케이스는 그 폰에서 빨갛다
     const 가짜 = join(트리, 'bin');
@@ -345,7 +346,7 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     };
 
     expect(await 폰실행('앱', 'g', 트리, env, 팜 as unknown as typeof fetch)).toBe(3);
-    expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n').sort()).toEqual(['R3CR10TCVCD qa_user1 g/G-FN-001.spec.ts', 'RF9R408GKRR qa_par2 g/G-FN-003.spec.ts']);
+    expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n').sort()).toEqual(['R3CR10TCVCD qa_user1 g/G-FN-001.spec.ts', 'RF9R408GKRR qa_par2 g/G-FN-003.spec.ts', 'RF9R408GKRR qa_par2 g/G-FN-003.spec.ts']);
     expect(잡힘.size).toBe(0);
     expect(existsSync(join(트리, '.appium-cli', 'held-RF9R408GKRR'))).toBe(false);
 
@@ -355,7 +356,7 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-003.spec.ts'], '앱')).toEqual(['⚠️ 폰마다 결과가 다른 앱 케이스 1개 — g/G-FN-003.spec.ts(RF9R408GKRR 에서만 빨강)']);
   });
 
-  it('도중에 끊긴 폰의 기록은 버리고, 폰마다 계정이 없으면 한 대로 돈다', async () => {
+  it('도중에 끊긴 폰의 기록은 버리고, 계획이 없으면 한 묶음이라 한 대로 돈다', async () => {
     const { 트리, 결과폴더 } = 트리만들기();
     const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});
     const 가짜 = join(트리, 'bin');
@@ -376,7 +377,7 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
 
     expect(await 폰실행('앱', 'g', 트리, env, 팜 as unknown as typeof fetch)).toBe(3);
     const 찍힌 = 말.mock.calls.map((c) => String(c[0])).join('\n');
-    expect(찍힌).toMatch(/폰 한 대로 돈다/);
+    expect(찍힌).toMatch(/디바이스 한 대로 돈다/);
     expect(찍힌).toMatch(/도중에 끊긴 폰 R3CR10TCVCD — 그 폰 기록은 버렸다/);
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts'], '앱')).toEqual(['**⚠️ 폰에서 돌려 보지 않은 앱 케이스 1개 / 이번에 닿은 1개** — 정식 실행에서 처음 돈다 · g/G-FN-001.spec.ts']);
   });

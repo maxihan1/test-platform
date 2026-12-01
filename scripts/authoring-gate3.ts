@@ -145,7 +145,7 @@ interface 시험글 {
   projectName?: unknown;
   status?: unknown;
   annotations?: 표시글[];
-  results?: { duration?: unknown; error?: { message?: unknown }; annotations?: 표시글[]; attachments?: { name?: unknown; body?: unknown }[] }[];
+  results?: { duration?: unknown; startTime?: unknown; error?: { message?: unknown }; annotations?: 표시글[]; attachments?: { name?: unknown; body?: unknown }[] }[];
 }
 
 /**
@@ -177,6 +177,10 @@ export interface 돌린판 {
   상태들: unknown[];
   /** 돌린 회차마다 걸린 시간(ms) — 돌려 보기 명령이 다음 차례 길이를 어림한다 */
   시간들: number[];
+  /** 돌린 회차마다 [시작, 끝](epoch ms) — 같이 돌다 실패한 케이스와 그때 다른 디바이스에서 돈 줄을 맞춘다 (작성 §3.6 "★ 멀티 디바이스" "검증" 2) */
+  구간들?: [number, number][];
+  /** 첫 빨간 시험의 빨간 회차 구간 — 한 파일에 시험이 여럿이면 구간들의 마지막이 빨간 회차가 아닐 수 있다 */
+  빨간구간?: [number, number];
   /** 빨간 회차의 첫 오류 줄 */
   오류: string | null;
   /** 프로시저 파일만 — kit 이 남긴 케이스마다 판정 (작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기」) */
@@ -219,7 +223,14 @@ export function 판들읽기(기록들: 돌린기록[], 깨진것빼기 = false)
         }
         const 판 = 이번.get(t.projectName) ?? { ...머리, 상태들: [], 시간들: [], 오류: null };
         판.상태들.push(t.status);
-        for (const 회 of t.results ?? []) if (typeof 회.duration === 'number') 판.시간들.push(회.duration);
+        for (const 회 of t.results ?? []) {
+          if (typeof 회.duration !== 'number') continue;
+          판.시간들.push(회.duration);
+          const 시작 = Date.parse(String(회.startTime));
+          if (!Number.isFinite(시작)) continue;
+          판.구간들 = [...(판.구간들 ?? []), [시작, 시작 + 회.duration]];
+          if (t.status === 'unexpected' && 판.빨간구간 === undefined && 회.error !== undefined) 판.빨간구간 = [시작, 시작 + 회.duration];
+        }
         const 말 = t.results?.find((회) => typeof 회.error?.message === 'string')?.error?.message;
         if (판.오류 === null && t.status === 'unexpected' && typeof 말 === 'string') 판.오류 = 첫줄(말);
         const 케이스들 = 케이스판읽기(t.results);

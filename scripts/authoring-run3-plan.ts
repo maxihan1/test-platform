@@ -1,0 +1,98 @@
+// 디바이스 돌려 보기 명령(authoring-run3-game `폰실행`)이 나누기 계획대로 돌 때 쓰는 손 — 계정 · 계획 준비, 같이 돌다 빨간 케이스 혼자 다시 돌리기, 끝 검사 사건 줄 (도메인/작성 §3.6 "★ 멀티 디바이스")
+// 폰실행이 길어 떼어 냈다. 묶기 · 담기 규칙은 authoring-phone-plan 이다
+
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { type 나누기계획, 계획읽기, 계획파일, 줄번호 } from '../apps/admin/src/catalog/devicePlan.js';
+import { 앱자료환경 } from './authoring-check-app-held.js';
+import { 게임자료환경 } from './authoring-check-game.js';
+import type { 돌린판 } from './authoring-gate3.js';
+import {
+  type 배치줄, 같이돈파일들, 같이실패들, 계획틀림더하기, 만든계정붙이기, 만든계정읽기, 멀티인가, 사건읽기, 사건적기, 없는역할들, 일반회원있나, 파일묶기,
+} from './authoring-phone-plan.js';
+import { 계정번호들 } from './authoring-phone-split.js';
+
+export interface 나누기재료 {
+  계정글: string | undefined;
+  계정들: number[];
+  계정묶임: boolean;
+  계획: 나누기계획 | null;
+  줄번호읽기: (파일: string) => string | null;
+  파일묶음: Map<string, number>;
+  시드: boolean[];
+  멀티맵: Map<string, boolean>;
+  /** 이번 부름에 안 돌리고 남은 것으로도 안 세는 파일 — 둘째 계정이 없거나 두 대를 못 잡은 멀티 디바이스 케이스 */
+  못돌림: Set<string>;
+  /** 계획을 못 읽었을 때 찍을 글 */
+  알림: string | null;
+}
+
+/**
+ * 나눠 돌 계정과 계획. AI 가 만든 계정도 "일반 회원 N" 계정처럼 쓴다. 이번 작성이 닿은 파일 전부로 묶어야 묶음 계정이 부를 때마다 같다.
+ * 계획이 없거나 모양이 틀렸으면 모두 한 묶음이다(PC 는 한 대라 안 나눈다). 둘째 계정이 그 앱 줄에 없는 멀티 디바이스 케이스는 안 돌린다 (작성 §3.6 "★ 멀티 디바이스")
+ */
+export async function 나누기준비(재료: {
+  트리: string; 폴더: string; 대상: Record<string, number>; env: NodeJS.ProcessEnv; 주소: string; pc: boolean; 결과폴더: string; 끈계정들: ReadonlySet<number>; 글: (파일: string) => string;
+}): Promise<나누기재료> {
+  const { 트리, 폴더, 대상, env, 주소, pc, 결과폴더, 글 } = 재료;
+  const 계정글 = 만든계정붙이기(env.PLATFORM_ACCOUNTS, 주소, 만든계정읽기(env[앱자료환경] || env[게임자료환경]));
+  const 읽은계획 = pc ? null : await 계획읽기(join(트리, 'tests', 폴더));
+  const 계획 = 읽은계획?.계획 ?? null;
+  const 줄번호읽기 = (f: string) => 줄번호(글(f));
+  const { 묶음: 파일묶음, 시드 } = 파일묶기(Object.keys(대상), 줄번호읽기, 계획);
+  const 멀티맵 = new Map(Object.keys(대상).map((f) => [f, !pc && 멀티인가(글(f))]));
+  const 계정없는멀티 = Object.keys(대상).filter((f) => 멀티맵.get(f) === true && 없는역할들(글(f), 계정글, 주소).length > 0);
+  사건적기(결과폴더, '둘째계정없음', 계정없는멀티);
+  return {
+    계정글, 계정들: 계정번호들(계정글, 주소).filter((k) => !재료.끈계정들.has(k)), 계정묶임: 일반회원있나(계정글, 주소), 계획, 줄번호읽기, 파일묶음, 시드, 멀티맵, 못돌림: new Set(계정없는멀티),
+    알림: 읽은계획 !== null && 읽은계획.계획 === null ? `${계획파일} 을 못 읽어 모두 한 묶음으로 돈다 — ${읽은계획.문제.slice(0, 3).join(' · ')}. \`npm run -s authoring:check -- 계획 ${폴더}\` 로 수정한다` : null,
+  };
+}
+
+/** 늦은 판 하나 */
+export const 늦은판 = (판들: readonly 돌린판[]): 돌린판 | undefined => 판들.reduce<돌린판 | undefined>((a, b) => (a === undefined || b.시작 > a.시작 ? b : a), undefined);
+
+/**
+ * 같이 돌다 빨간 케이스는 다른 디바이스가 쉬는 동안 혼자 한 번 더 돈다. 혼자 통과하면 계획 틀림이라 빨간 회차 동안 다른 디바이스에서 돈 줄과 한 묶음이 되게 계획 파일을 고친다.
+ * 혼자도 빨가면 보통 빨강이다 — AI 가 고친다 (작성 §3.6 "검증" 2). 고친 파일 목록을 돌려준다
+ */
+export async function 혼자다시보기(재료: {
+  배치: readonly 배치줄[]; 판들: () => Map<string, 돌린판[]>; 돌리기: (줄: 배치줄, 파일: string) => Promise<string>;
+  줄번호읽기: (파일: string) => string | null; 계획: 나누기계획 | null; 계획자리: string; 요청: string | undefined; 결과폴더: string;
+}): Promise<{ 계획: 나누기계획 | null; 틀린: string[] }> {
+  const 같이판들 = 재료.판들();
+  let 계획 = 재료.계획;
+  const 틀린: string[] = [];
+  for (const s of 같이실패들(재료.배치, 같이판들)) {
+    const 기록 = await 재료.돌리기(s.줄, s.파일);
+    const 혼자판 = 재료.판들().get(s.파일)?.find((p) => p.기록 === 기록);
+    if (혼자판 === undefined || 혼자판.상태들.includes('unexpected')) continue;
+    const 줄들 = [s.파일, ...같이돈파일들(s, 재료.배치, 같이판들)].map(재료.줄번호읽기).filter((x): x is string => x !== null);
+    if (new Set(줄들).size < 2) continue;
+    계획 = 계획틀림더하기(계획, 줄들, 줄들[0]!, 재료.요청);
+    틀린.push(s.파일);
+  }
+  if (틀린.length > 0) {
+    writeFileSync(join(재료.계획자리, 계획파일), `${JSON.stringify(계획, null, 2)}\n`);
+    사건적기(재료.결과폴더, '계획틀림', 틀린);
+  }
+  return { 계획, 틀린 };
+}
+
+/**
+ * 끝 검사에 싣는 나누기 사건 — 계획 틀림 · 두 대로 못 돈 멀티 디바이스 케이스 · 끝 한 바퀴를 같은 디바이스에서 돈 케이스 (작성 §3.6 "묶기 · 배정 규칙" 4 · "검증" 2 · 3).
+ * 멀티 디바이스 줄은 지금도 안 돈 파일만, 끝 한 바퀴 줄은 지금도 마지막 끝 바퀴가 첫 바퀴와 같은 디바이스인 파일만 센다 — 뒤 부름에서 풀렸으면 남기지 않는다
+ */
+export function 나누기사건줄(결과폴더: string, 갈래: string, 안돈: ReadonlySet<string>, 전체: number, 끝같은가: (파일: string) => boolean): string[] {
+  const 사건 = 사건읽기(결과폴더);
+  const 목록 = (들: readonly string[]) => [...들.slice(0, 10), ...(들.length > 10 ? [`외 ${들.length - 10}개`] : [])].join(' · ');
+  const 틀림 = [...(사건.get('계획틀림') ?? [])];
+  const 멀티 = [...new Set([...(사건.get('멀티못함') ?? []), ...(사건.get('둘째계정없음') ?? [])])].filter((f) => 안돈.has(f));
+  const 같은폰 = [...(사건.get('끝같은폰') ?? [])].filter(끝같은가);
+  return [
+    ...(틀림.length === 0 ? [] : [`⚠️ 계획 틀림 ${틀림.length}건(묶음을 합침) — 같이 돌면 빨갛고 혼자는 초록이라 device-plan.json 에 "같이 돌면 실패" 데이터를 더했다 · ${목록(틀림)}`]),
+    ...(멀티.length === 0 ? [] : [`⚠️ 두 대로 돌려 보지 않은 멀티 디바이스 케이스 ${멀티.length}개 — 디바이스 두 대를 못 잡았거나 둘째 계정이 그 앱 줄에 없다 · ${목록(멀티)}`]),
+    ...(같은폰.length === 0 ? [] : [`⚠️ 끝 한 바퀴를 첫 바퀴와 같은 디바이스에서 돈 ${갈래} 케이스 ${같은폰.length}개 / ${전체}개 — 다른 디바이스가 없어 화면 차이를 확인하지 못했다 · ${목록(같은폰)}`]),
+  ];
+}

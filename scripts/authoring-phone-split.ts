@@ -71,9 +71,9 @@ export function 혼자도나(글: string): boolean {
  */
 export const 묶음기록이름 = (머리: string, 번호: number, 폰: string, 계정: number, 조 = 0): string => `${머리}-${번호}${조 > 0 ? `_${조}` : ''}~${폰}~${계정}`;
 
-/** 기록 이름에서 폰 · 계정. 이 꼴 전의 기록(`gate3-app-3.json`)은 폰을 모르고 원래 계정이다 */
+/** 기록 이름에서 폰 · 계정. 이 꼴 전의 기록(`gate3-app-3.json`)은 폰을 모르고 원래 계정이다. 멀티 디바이스 케이스는 폰 자리가 두 대(`첫+둘`)다 */
 export function 기록자리(기록: string): { 폰: string | null; 계정: number } {
-  const 맞음 = /~([A-Za-z0-9._:-]{1,64})~(\d{1,2})\.json$/.exec(기록);
+  const 맞음 = /~([A-Za-z0-9._:+-]{1,129})~(\d{1,2})\.json$/.exec(기록);
   return 맞음 === null ? { 폰: null, 계정: 1 } : { 폰: 맞음[1]!, 계정: Number(맞음[2]) };
 }
 
@@ -236,57 +236,20 @@ export function 판정말들(빨강: [string, 판정][], 폰차이: [string, 판
   ];
 }
 
-/** 이번에 돌릴 일 — 처음 도는 것은 계정 · 폰을 가리지 않고, 다시 보기는 계정이 정해지고 한 폰을 뺀다 */
+/** 이번에 돌릴 일 — 처음 도는 것은 계정 · 폰을 가리지 않고, 다시 보기는 계정이 정해지고 한 폰을 뺀다. 멀티는 디바이스 두 대로 도는 케이스다 */
 export interface 일 {
   파일: string;
   계정: number | null;
   뺄폰: string | null;
   혼자: boolean;
+  멀티: boolean;
 }
 
+/** 디바이스 한 대 · 계정 하나로 띄울 파일들 — 짜는 것은 authoring-phone-plan `묶음으로` 다. 멀티 디바이스 케이스는 폰 자리가 두 대(`첫+둘`)다 */
 export interface 묶음 {
   폰: string;
   계정: number;
   파일들: string[];
-}
-
-/**
- * 이번 차례 묶음 — 폰 하나에 계정 하나. 혼자 도는 케이스는 같이 도는 케이스가 다 끝난 뒤 폰 하나 · 원래 계정으로만 돈다.
- * 다시 보기가 많은 계정이 먼저 폰을 고르고, 그 계정의 다시 보기를 가장 많이 받는 폰을 고른다(같으면 앞 폰 — AI 가 잡은 폰이 맨 앞이다).
- * 처음 도는 케이스는 덜 찬 묶음에 하나씩. 묶음마다 `칸` 건까지다
- */
-export function 묶음짜기(일들: readonly 일[], 폰들: readonly string[], 계정들: readonly number[], 칸: number): 묶음[] {
-  const 같이 = 일들.filter((j) => !j.혼자);
-  const 고를일 = 같이.length > 0 ? 같이 : 일들;
-  const 쓸계정 = 같이.length > 0 ? 계정들 : [1];
-  const 정해진 = (k: number) => 고를일.filter((j) => (j.계정 ?? 0) === k);
-  const 차례 = [...쓸계정].sort((a, b) => 정해진(b).length - 정해진(a).length || a - b).slice(0, 폰들.length);
-  const 남은폰 = [...폰들];
-  const 묶음들: 묶음[] = 차례.map((k) => {
-    const 받음 = (폰: string) => 정해진(k).filter((j) => j.뺄폰 !== 폰).length;
-    const 폰 = 남은폰.reduce((a, b) => (받음(b) > 받음(a) ? b : a));
-    남은폰.splice(남은폰.indexOf(폰), 1);
-    return { 폰, 계정: k, 파일들: [] };
-  });
-  for (const j of 고를일.filter((j) => j.계정 !== null)) {
-    const b = 묶음들.find((x) => x.계정 === j.계정 && x.폰 !== j.뺄폰 && x.파일들.length < 칸);
-    b?.파일들.push(j.파일);
-  }
-  for (const j of 고를일.filter((j) => j.계정 === null)) {
-    const b = 묶음들.filter((x) => x.파일들.length < 칸).sort((x, y) => x.파일들.length - y.파일들.length)[0];
-    b?.파일들.push(j.파일);
-  }
-  return 묶음들.filter((b) => b.파일들.length > 0);
-}
-
-/** 이번에 더 잡을 폰 수 — 같이 도는 일이면 계정 수만큼(일보다 많이는 안), 다시 보기가 잡은 폰을 빼야 하면 적어도 하나. 잡은 폰이 끊겼으면 그 자리도 */
-export function 덤폰수(일들: readonly 일[], 계정들: readonly number[], 주폰: string | null): number {
-  const 같이 = 일들.filter((j) => !j.혼자);
-  const 볼일 = 같이.length > 0 ? 같이 : 일들;
-  if (볼일.length === 0) return 0;
-  const 나란히 = 같이.length > 0 ? Math.min(계정들.length, 같이.length) : 1;
-  const 뺌 = 볼일.some((j) => j.뺄폰 !== null && j.뺄폰 === 주폰) ? 1 : 0;
-  return 주폰 === null ? 나란히 : Math.max(나란히 - 1, 뺌);
 }
 
 /** 결과를 못 낸 덤 폰 · 폰마다 계정 목록 — 결과 폴더 `phone-split-off.txt` 의 「폰 계정」 줄(없는 쪽은 -) */

@@ -14,6 +14,7 @@ import authoringAssetRoutes from './authoring/assets.js';
 import authoringEditRoutes from './authoring/edit-routes.js';
 import authoringDecisionRoutes from './authoring/decisionRoutes.js';
 import authoringFunQaRoutes from './authoring/funQaRoutes.js';
+import authoringRoleAccountRoutes from './authoring/roleAccounts.js';
 import authoringRoutes from './authoring/routes.js';
 import btsDeployRoutes from './bts/deploy.js';
 import { 늦은이슈켜기 } from './bts/deployLate.js';
@@ -96,6 +97,7 @@ export function buildApp(sessionSecret = process.env.SESSION_SECRET ?? '') {
   app.register(apiDocRoutes, { prefix: '/api' });
   app.register(guideAgentRoutes, { prefix: '/api' });
   app.register(appScreenAgentRoutes, { prefix: '/api' });
+  app.register(authoringRoleAccountRoutes, { prefix: '/api' });
   app.register(trialRoutes, { prefix: '/api' });
   app.register(reportingRoutes, { prefix: '/api' });
   app.register(qaReportRoutes, { prefix: '/api' });
