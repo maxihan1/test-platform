@@ -158,6 +158,7 @@ describe('새 작성 마법사 — 실제 화면과 대조', () => {
     expect(screen.queryByLabelText('시작 주소')).toBeNull();
     expect(screen.getByText('디바이스에서 앱을 실행한 첫 화면부터 시작합니다')).toBeTruthy();
     expect(screen.getByText('이 서버의 화면을 탐색합니다')).toBeTruthy();
+    다음(); // Android 앱은 대상 서버 뒤에 디바이스 단계가 선다 (도메인/작성 §3.6 "★ 멀티 디바이스")
     시작한다();
     await waitFor(() => expect(부름.map((b) => b.무엇)).toEqual(['만들기', '세우기']));
     expect(부름[0]?.값).toEqual({ service: 'MKA', body: { kind: 'AUTHOR', figma: [], compare: true, env: 'qa' } });
@@ -238,6 +239,7 @@ describe('새 작성 마법사 — 실제 화면과 대조', () => {
       만들기답 = Promise.reject(new ApiError(400, 'BAD_ENV', ''));
       render(<AuthoringNew service="MKA" envs={서버들} 운영자={운영자} 앱종류="APP" on넣었다={() => {}} />);
       방법을('화면 대조');
+      다음(); // 대상 서버 → 디바이스 단계
       시작한다();
       const 뒤 = 운영자 ? '설정 › 애플리케이션에서 확인하세요' : '관리자에게 확인을 요청하세요';
       expect(await screen.findByText(`대상 서버에 디바이스에서 실행할 앱(앱 파일 경로 또는 업로드한 빌드)이 없거나 실서비스 서버로 지정되어 있습니다. ${뒤}`)).toBeTruthy();
