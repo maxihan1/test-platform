@@ -1,5 +1,5 @@
 // authoring-words.ts — 작성 AI 가 쓴 글의 단어 검사와 결과 요약 다시 받기
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -127,6 +127,10 @@ describe('작성글검사', () => {
       'X-FN-009 held "판정 불가 — 버그로 보임: 기기를 고르면 꺼진다" — "기기" → 디바이스 · "고르" → 선택',
     ]);
   });
+
+  it('이기기 · 매기기 · 당기기 같은 동사는 디바이스 말로 보지 않는다', () => {
+    expect(작성글검사(undefined, [{ tcId: 'X-FN-010', held: '판정 불가 — 값을 모른다: 보스를 이기기 전에 번호 매기기와 당기기로 새로고침이 필요하다' }])).toEqual([]);
+  });
 });
 
 describe('요약단어되받기', () => {
@@ -186,5 +190,33 @@ describe('요약단어되받기', () => {
     expect(await 요약단어되받기(`${요약}\n남은 일: 케이스를 고쳐 다시 돌려 봐야 한다`, 's-1', 부르기)).toBe('');
     expect(받은[0]).toContain('"돌려" →');
     expect(받은[0]).toContain('3번 돌려 보기:');
+  });
+
+  it('다른 지침이 결과 요약에 더하라는 고정 줄은 틀 그대로 써도 다시 묻지 않는다 — 역방향 줄은 crawl 요약을 옮기는 기계줄', async () => {
+    const 틀 = (파일: string, 머리: string) => {
+      const 줄 = new RegExp(`\`(${머리}[^\`]*)\``, 'u').exec(readFileSync(new URL(`../.claude/skills/${파일}`, import.meta.url), 'utf8'))?.[1];
+      if (줄 === undefined) throw new Error(`${파일} 에 "${머리}" 틀이 없다`);
+      return 줄;
+    };
+    const 줄들 = [
+      틀('tpx-author/references/resume.md', '이어받음: 작성 요청'),
+      틀('tpx-author/references/continue.md', '이어 작성: 작성 요청'),
+      틀('tpx-author/references/apply.md', '반영: 다시 씀'),
+      틀('tpx-author/references/apply.md', '화면이 맞음: RUN'),
+      틀('tpx-author/references/apply.md', '지우기 제안 —'),
+      틀('tpx-author/references/apply.md', 'API 반영:'),
+      틀('tpx-author/references/apply.md', '프로시저 케이스 삭제:'),
+      틀('tpx-author/references/game.md', '게임 지도: 요소'),
+      틀('tpx-cases/references/game.md', '게임 서버 고장:'),
+      '역방향: 화면만 · 차이 3건(다름 1 · 화면에만 2 · 문서에만 0) · 저장본 같음 5 · 바뀜 2 · 새 화면 1 · 못 본 화면 1 · 바뀐 화면 케이스 3건 돌림(깨짐 1 · 고침 1 · 값 다름 1 · 못 고침 0) · 예산으로 멈춤 · 비밀번호 점검 깨끗',
+    ];
+    const 물은: string[] = [];
+    for (const 줄 of 줄들) {
+      await 요약단어되받기(줄, 's-1', async () => {
+        물은.push(줄);
+        return '';
+      });
+    }
+    expect(물은).toEqual([]);
   });
 });
