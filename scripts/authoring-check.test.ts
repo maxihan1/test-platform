@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import { type 케이스문장, 맞춰보기, 묶은확인들, 실행, 케이스문장읽기 } from './authoring-check.js';
+import { 문장그대로 } from './authoring-check-match.js';
 import { 비밀자리들 } from './authoring-secret-spots.js';
 
 // 마지막 모드는 타입 검사 · 형식 검사를 자식 프로세스로 돌린다 — 여기서는 곧바로 성공하는 가짜로 바꾼다
@@ -22,29 +23,38 @@ vi.mock('node:child_process', async (원본) => ({
 const 케이스글 = `import { defineCase, test, verify } from '@platform/kit';
 export const spec = defineCase({
   tcId: 'MKT-FN-105',
-  name: '4번 틀리면 안내가 보인다',
+  name: '비밀번호 4회 오입력 시 안내 문구가 노출된다',
   platforms: ['desktop'],
-  precondition: ['새로 가입한 회원이 있다', '로그인 화면이 열려 있다'],
+  precondition: ['신규 가입 회원 보유', '로그인 화면'],
   params: null,
   expected: null,
 });
 test(spec, async ({ page }) => {
-  await test.step('새 회원을 만든다', async () => {});
-  await test.step('비밀번호를 4번 틀린다', async () => {
-    await verify('안내가 보인다', await page.title(), 'x');
+  await test.step('신규 회원 생성', async () => {});
+  await test.step('비밀번호 4회 오입력', async () => {
+    await verify('안내 문구가 노출된다', await page.title(), 'x');
   });
   await test.step(\`템플릿 \${1} 제목\`, async () => {});
 });
 `;
 
+describe('문장그대로 — 문장을 안 건드린 케이스', () => {
+  it('기준 글과 name · 전제 · 절차 · 판정이 같은 tcId 만 돌려준다 — 기준에 없는 신규 케이스는 빠진다', () => {
+    const 옛글 = 케이스글;
+    const 지금 = [케이스문장읽기(케이스글), 케이스문장읽기(케이스글.replace('안내 문구가 노출된다', '안내 팝업이 노출된다')), 케이스문장읽기(케이스글.replace("'MKT-FN-105'", "'MKT-FN-106'"))].filter((c) => c !== null);
+    expect([...문장그대로(지금.slice(0, 1), new Map([['a.spec.ts', 옛글]]))]).toEqual(['MKT-FN-105']);
+    expect([...문장그대로(지금.slice(1), new Map([['a.spec.ts', 옛글]]))]).toEqual([]);
+  });
+});
+
 describe('케이스문장읽기', () => {
   it('defineCase 의 tcId · name · precondition 과 test.step 제목 · verify 첫 인자를 읽는다 — 글자가 아닌 제목은 빠진다', () => {
     expect(케이스문장읽기(케이스글)).toEqual({
       tcId: 'MKT-FN-105',
-      name: '4번 틀리면 안내가 보인다',
-      전제: ['새로 가입한 회원이 있다', '로그인 화면이 열려 있다'],
-      절차: ['새 회원을 만든다', '비밀번호를 4번 틀린다'],
-      판정: ['안내가 보인다'],
+      name: '비밀번호 4회 오입력 시 안내 문구가 노출된다',
+      전제: ['신규 가입 회원 보유', '로그인 화면'],
+      절차: ['신규 회원 생성', '비밀번호 4회 오입력'],
+      판정: ['안내 문구가 노출된다'],
       묶은판정: [],
       모양: [],
     });
@@ -52,7 +62,7 @@ describe('케이스문장읽기', () => {
 
   it('실제 값을 배열 · 객체로 묶거나 묶은 배열을 every 로 줄인 verify 를 묶은판정에 넣는다 — 화면에서 읽은 목록 하나는 아니다', () => {
     const 글 = 케이스글.replace(
-      "await verify('안내가 보인다', await page.title(), 'x');",
+      "await verify('안내 문구가 노출된다', await page.title(), 'x');",
       [
         "await verify('배열', [await a(), b], [true, true]);",
         "await verify('객체', { 상태: 1, 본문: 2 }, { 상태: 1, 본문: 2 });",
@@ -70,8 +80,8 @@ describe('케이스문장읽기', () => {
   });
 
   it('held 가 글자면 같이 읽는다 — 남은 보류 경고의 재료', () => {
-    const 글 = 케이스글.replace("tcId: 'MKT-FN-105',", "tcId: 'MKT-FN-105',\n  held: '보류 — 검증 실패: 안내가 보인다',");
-    expect(케이스문장읽기(글)?.held).toBe('보류 — 검증 실패: 안내가 보인다');
+    const 글 = 케이스글.replace("tcId: 'MKT-FN-105',", "tcId: 'MKT-FN-105',\n  held: '보류 — 검증 실패: 안내 문구가 노출된다',");
+    expect(케이스문장읽기(글)?.held).toBe('보류 — 검증 실패: 안내 문구가 노출된다');
     expect(케이스문장읽기(케이스글)?.held).toBeUndefined();
   });
 
@@ -114,7 +124,7 @@ describe('맞춰보기 — 관문 2 (6-gates.md 「관문 2」)', () => {
     expect(맞춰보기(표, [c])).toEqual(['T-1 (목록 2번째 줄) 결과 「B 가 사라진다」 — verify 문장에 없다']);
   });
 
-  it('혼자 쓰는 tcId 의 name 이 「<조작>하면 <결과>」로 결과에서 끝나면 어긋남 없음', () => {
+  it('혼자 쓰는 tcId 의 name 이 「<어디> <조작> 시 <결과>」로 결과에서 끝나면 어긋남 없음', () => {
     const 표 = 머리 + 줄(1, '회원이다', '「열기」를 누른다', '창이 뜬다', 'T-FN-001');
     expect(맞춰보기(표, [케이스({ tcId: 'T-FN-001', name: '「열기」를 누르면 창이 뜬다', 전제: ['회원이다'], 절차: ['「열기」를 누른다'], 판정: ['창이 뜬다'] })])).toEqual([]);
   });
