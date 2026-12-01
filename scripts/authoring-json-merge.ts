@@ -33,7 +33,7 @@ export function 설계합치기(바탕: string | null, main: string, 요청: str
     }
   };
   const [바, 메, 요] = [바탕 === null ? [] : 읽기(바탕), 읽기(main), 읽기(요청)];
-  if (바 === null || 메 === null || 요 === null) return { 사유: '설계(design.json)를 못 읽어 합치지 못했다' };
+  if (바 === null || 메 === null || 요 === null) return { 사유: '설계(design.json)를 못 읽어 반영하지 못했다' };
   const r = 열쇠별합치기(바, 메, 요, (x) => x.번호);
   return '충돌' in r ? { 사유: `main 과 이 요청이 같은 요구사항의 설계를 다르게 얼렸다 — ${r.충돌.slice(0, 5).join(' · ')}` } : { 글: 얼린글({ 요구: r.목록 }) };
 }
@@ -60,7 +60,7 @@ export function 계획합치기(바탕: string | null, main: string, 요청: str
     }
   };
   const [바, 메, 요] = [바탕읽기(바탕), 읽기(main), 읽기(요청)];
-  if (메 === null || 요 === null) return { 사유: '나누기 계획(device-plan.json)을 못 읽어 합치지 못했다' };
+  if (메 === null || 요 === null) return { 사유: '나누기 계획(device-plan.json)을 못 읽어 반영하지 못했다' };
   const data = 열쇠별합치기(바.data, 메.data, 요.data, (d) => d.name);
   const units = 열쇠별합치기(바.units, 메.units, 요.units, (u) => u.id);
   const 충돌 = [...('충돌' in data ? data.충돌 : []), ...('충돌' in units ? units.충돌 : [])];
