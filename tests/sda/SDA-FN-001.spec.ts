@@ -1,7 +1,7 @@
 import { defineCase, test, verify } from '@platform/kit';
 
 export const spec = defineCase({
-  tcId: 'MDA-FN-001',
+  tcId: 'SDA-FN-001',
   name: '상품 하나를 장바구니에 담으면 장바구니 수가 1이 된다',
   platforms: ['android'],
   precondition: ['My Demo App 이 설치될 Android 폰이 연결돼 있다', '앱을 새로 연 상태라 장바구니가 비어 있다'],

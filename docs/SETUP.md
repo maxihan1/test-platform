@@ -712,7 +712,7 @@ curl -s -X POST -H 'content-type: application/json' --data @<요청.json> http:/
 
 Android 앱을 조작하는 케이스(`platforms: ['android']`)를 **맥에 USB 로 꽂은 폰**에서 돌리는 법이다.
 앱을 조작하는 일은 Appium(앱 화면을 대신 눌러 주는 서버 프로그램)이 맡고, 러너가 그 서버에 붙는다.
-연습용 케이스는 `tests/mda/MDA-FN-001.spec.ts` 하나다(Sauce Labs 의 My Demo App 에서 장바구니 담기). 규칙은 SPEC 도메인/러너 §5.2 「앱 실행」이 정본이다.
+연습용 케이스는 `tests/sda/SDA-FN-001.spec.ts` 하나다(Sauce Labs 의 My Demo App 에서 장바구니 담기). 규칙은 SPEC 도메인/러너 §5.2 「앱 실행」이 정본이다.
 
 돌리는 길은 둘이다 — 직접 실행 · 러너 호출. 관리 화면의 「시험 실행」은 2026-11-03 TMO-F3-02 부터 이 길이 아니라 서버 러너 + 디바이스 팜이다 → §16.
 **결과가 실행 기록과 증적에 남는 정식 실행은 디바이스 팜에서 돈다 → §16** (2026-10-20 · 이전 버전은 이 맥의 로컬 러너에서 돌렸다).
@@ -746,12 +746,12 @@ Android 앱을 조작하는 케이스(`platforms: ['android']`)를 **맥에 USB 
    ```
 2. **직접 실행** — 저장소 루트에서 친다.
    ```bash
-   PLATFORM_APPIUM_URL=http://127.0.0.1:4723 PLATFORM_APP=<apk 경로> npx playwright test tests/mda --project=android
+   PLATFORM_APPIUM_URL=http://127.0.0.1:4723 PLATFORM_APP=<apk 경로> npx playwright test tests/sda --project=android
    ```
 3. **러너를 거쳐 실행** — 러너를 `PLATFORM_APP` 을 준 채 켜고(`npm run runner:local` 이 `PLATFORM_APPIUM_URL` 은 알아서 싣는다), 다른 창에서 요청을 보낸다.
    ```bash
    PLATFORM_APP=<apk 경로> npm run runner:local
-   curl -X POST http://127.0.0.1:4001/execute -H 'Content-Type: application/json' -d '{"runId":999,"historyId":1,"platform":"android","filePath":"mda/MDA-FN-001.spec.ts","baseUrl":"http://example.invalid","cases":[{"tcId":"MDA-FN-001","params":{},"expected":{}}],"timeoutMs":120000}'
+   curl -X POST http://127.0.0.1:4001/execute -H 'Content-Type: application/json' -d '{"runId":999,"historyId":1,"platform":"android","filePath":"sda/SDA-FN-001.spec.ts","baseUrl":"http://example.invalid","cases":[{"tcId":"SDA-FN-001","params":{},"expected":{}}],"timeoutMs":120000}'
    ```
 
 4. **스크린샷을 컨테이너가 바로 읽게 하기 (선택)** — 2026-11-03 TMO-F3-02 부터 관리 화면의 「시험 실행」은 이 러너를 쓰지 않는다(서버 러너 + 디바이스 팜 → §16). 아래 1~3 은 이 러너가 만든 파일을 컨테이너가 바로 읽게 하는 절차로만 남는다. 이 러너를 직접 부를 때는 늘 `PLATFORM_APP` 을 준다 — 대상 서버 줄의 「앱 파일 경로」(아래 4번)는 관리 화면이 부르는 실행에만 실린다.
