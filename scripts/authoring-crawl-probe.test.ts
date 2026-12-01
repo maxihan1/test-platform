@@ -45,6 +45,15 @@ describe('빼는폼', () => {
     expect(빼는폼({ ...폼, 제출이름: '저장', 주소: 'https://m.test/settings/profile', 이메일칸: 1 })).toBe('계정 정보');
     expect(빼는폼({ ...폼, 제출이름: '문의 보내기', 제목: '고객 문의', 주소: 'https://m.test/contact', 이메일칸: 1 })).toBeNull();
   });
+
+  it('관리자 화면에서 남의 계정에 거는 폼(역할 변경 · 계정 정지)은 뺀다 — 관리자 목록 검색 폼은 한다 (AFX-F6-01)', () => {
+    const 역할 = { 제출이름: '변경 사항을 저장', 액션: '/admin/users/5/role', 주소: 'https://m.test/admin/users/5/role', 제목: 'qa_member의 역할 변경 - Mastodon QA', 비밀번호칸: 0, 이메일칸: 0 };
+    expect(빼는폼(역할)).toBe('남의 계정');
+    expect(빼는폼({ 제출이름: '조치 취하기', 액션: '/admin/accounts/42/action', 주소: 'https://m.test/admin/accounts/42/action/new?type=suspend', 제목: '@bob@remote.example 계정에 중재 취하기', 비밀번호칸: 0, 이메일칸: 0 })).toBe('남의 계정');
+    expect(빼는폼({ ...역할, 액션: '', 주소: 'https://m.test/manage/members/qa_member/edit' })).toBe('남의 계정');
+    expect(빼는폼({ ...역할, 제출이름: '검색', 액션: '/admin/accounts', 주소: 'https://m.test/admin/accounts?origin=local', 제목: '계정' })).toBeNull();
+    expect(빼는폼({ ...역할, 제출이름: '신고', 액션: '/users/5/report', 주소: 'https://m.test/@bob', 제목: '신고하기' })).toBeNull();
+  });
 });
 
 describe('줄 만들기', () => {
