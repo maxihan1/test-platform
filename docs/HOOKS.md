@@ -15,7 +15,7 @@
 | `tests` | 수정 후 | 작업 폴더 안 `tests/**` 의 주석 · `expect` 직접 호출 |
 | `fanout` | 보조(Agent) 띄우기 전 | **작성 자식에서만**(`AUTHORING_GATE3_DIR` 이 있을 때) 케이스 작성 보조의 다섯 번째 묶음 · 같은 묶음 세 번째 띄우기(도메인/작성 §3.6 팬아웃). 프로시저로 쓰는 작성은 묶음 이름 머리(`화면 단계 — ` · `프로시저 단계 — `)로 갈라 단계마다 센다 |
 
-단어 검사는 따로 `.claude/scripts/words-guard.mjs` 가 Write · Edit · MultiEdit · Artifact 직전에 돈다. 시안 파일과 화면 문구에 docs/WORDS.md §1 「쓰지 않는 말」이 들어가면 막는다(대상 · 제외 표시는 WORDS.md 「어디」 표).
+단어 검사는 따로 `.claude/scripts/words-guard.mjs` 가 Write · Edit · MultiEdit · Artifact 직전에 돈다. 저장소 문서 · 코드(`tests/**` 제외)에 꺾쇠 따옴표가 든 줄이 추가되면 그것도 막는다(2026-12-01 사용자 — 기존 줄은 둔다). 시안 파일과 화면 문구에 docs/WORDS.md §1 「쓰지 않는 말」이 들어가면 막는다(대상 · 제외 표시는 WORDS.md 「어디」 표).
 
 exit 2 로 막고, stderr 에 적은 이유와 대안을 Claude 가 읽고 스스로 고친다.
 배선과 구현이 어긋나면 `.claude/scripts/guard-wiring.test.mjs` 가 잡는다. 금지 명령 판정 정본은 `guard.mjs` 의 `isBanned()`.

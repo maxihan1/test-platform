@@ -75,7 +75,7 @@ describe('수정지시문', () => {
   it('역할 · 공통 블록(제품 이름 · 해요체 · 끝내기 전 점검) · 출력 예시가 들어간다', () => {
     const 글 = 수정지시문({ 자료, 폴더: '/w/assets', 서비스: 'MKW' });
     expect(글.split('\n')[0]).toContain('너는 Test Commander 의 「수정 AI」다');
-    expect(글).toContain('「QA Hub」 · 「BTS」라고 부르지 않는다');
+    expect(글).toContain('"QA Hub" · "BTS"라고 부르지 않는다');
     expect(글).toContain('해요체');
     expect(글).toContain('■ 끝내기 전 점검');
     expect(글).toContain('예: { "fixed": true');

@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { 거절된보고대신 } from './authoring-io-reject.js';
+import type { 기록줄 } from './authoring-monitor.js';
 import type { 진척 } from './authoring-progress.js';
 import { 거절인가, 기다렸다다시인가, 보고간격 } from './authoring-rules.js';
 import { 진짜main인자, 진짜main풀기, 한줄 } from './authoring-chain.js';
@@ -74,7 +75,8 @@ export async function 부른다(
  * `단계` 는 `부른다` 의 답을 그대로 낸다 — 자식이 도는 동안 응답 몸의 `stop` 을 본다 (작성 §7 「중단 · 폐기 · 진척」)
  */
 export type 보고손 = {
-  단계(글: string, 진척?: 진척): Promise<unknown>;
+  /** `기록` — AI 작업 기록 줄(50줄까지). 30초 신호만 싣는다 (작성 §7 「작성 모니터링」) */
+  단계(글: string, 진척?: 진척, 기록?: 기록줄[]): Promise<unknown>;
   끝내기(몸: Record<string, unknown>): Promise<unknown>;
 };
 
@@ -83,10 +85,10 @@ export const 쉬기 = (ms: number) => new Promise((resolve) => setTimeout(resolv
 export function 보고손만들기(주소기지: string, 토큰: string, 서비스: string, id: number): 보고손 {
   const 뒤 = `?service=${encodeURIComponent(서비스)}`;
   return {
-    단계: (글, 진척) =>
+    단계: (글, 진척, 기록) =>
       부른다(주소기지, 토큰, `/authoring/requests/${id}/stage${뒤}`, {
         method: 'PATCH',
-        body: { stage: 글, ...(진척 === undefined ? {} : { progress: 진척 }) },
+        body: { stage: 글, ...(진척 === undefined ? {} : { progress: 진척 }), ...(기록 === undefined || 기록.length === 0 ? {} : { log: 기록 }) },
       }),
     // 보고 한 번을 잃으면 요청이 영원히 RUNNING 이다. 거절(401·403)만 빼고 몇 번 다시 보낸다.
     // `부른다` 가 끊긴 연결에 한 번씩 더 걸므로 최악이면 fetch 12번·약 8분이다 — 그동안 다음 건을 못 집는다
@@ -255,7 +257,7 @@ export async function 다시하며<T>(설명: string, 한번: () => { 값: T } |
 export async function 닫으며(손: 보고손, 일: (손: 보고손) => Promise<void>): Promise<void> {
   let 끝냄 = false;
   const 감싼손: 보고손 = {
-    단계: (글, 진척) => 손.단계(글, 진척),
+    단계: (글, 진척, 기록) => 손.단계(글, 진척, 기록),
     끝내기: (몸) => {
       끝냄 = true;
       return 손.끝내기(몸);

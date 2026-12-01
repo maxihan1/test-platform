@@ -201,6 +201,7 @@ test('훅이 세는 문구가 fanout.md §4 뼈대 첫 줄과 맞는다 — 뼈�
     .split('\n').find((줄) => 줄.includes('묶음을 만든다') && 줄.startsWith('>'));
   assert.ok(뼈대, 'fanout.md §4 뼈대 첫 줄을 못 찾았다');
   assert.deepEqual(fanoutVerdict([], 뼈대.replace('<묶음 이름>', '장바구니')), { 셈: '장바구니' });
+  assert.deepEqual(fanoutVerdict([], '"결제" 묶음을 만든다'), { 셈: '결제' });
 });
 
 test('프로시저 팬아웃은 단계마다 따로 센다 — 화면 단계 넷을 띄운 뒤에도 프로시저 단계 넷을 띄운다 (2026-11-25 TP-F5-31)', () => {

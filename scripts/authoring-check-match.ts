@@ -81,6 +81,19 @@ export function 케이스문장들읽기(글: string): 케이스문장[] {
   });
 }
 
+/**
+ * 기준 글과 name · 전제 · 절차 · 판정이 글자 그대로 같은 tcId — 이번 작성이 문장을 건드리지 않은 케이스다.
+ * 케이스 문장 형태가 2026-12-01 에 개조식으로 변경됐다. 같은 파일에 케이스 하나를 더했다고 옛 케이스까지 다시 쓰게 하지 않는다(`wording.md` 「자리마다 형태」)
+ */
+export function 문장그대로(
+  지금: readonly 케이스문장[],
+  기준글: ReadonlyMap<string, string>,
+  열쇠: (c: 케이스문장) => string = (c) => JSON.stringify([c.name, c.전제, c.절차, c.판정]),
+): Set<string> {
+  const 옛 = new Map([...기준글.values()].flatMap((글) => 케이스문장들읽기(글)).map((c) => [c.tcId, 열쇠(c)] as const));
+  return new Set(지금.filter((c) => 옛.get(c.tcId) === 열쇠(c)).map((c) => c.tcId));
+}
+
 /** 확인 하나에 값 하나(`tpx-cases` `references/5-writing.md` 「확인 하나에 값 하나」) — `볼` 이 있으면 그 tcId 만 본다 */
 export function 묶은확인들(케이스들: readonly 케이스문장[], 볼?: ReadonlySet<string>): string[] {
   const 볼것 = 케이스들.filter((c) => 볼 === undefined || 볼.has(c.tcId));
@@ -91,7 +104,7 @@ const 칸 = (행: Record<string, string>, 이름: string) => (행[이름] ?? '')
 
 /**
  * 케이스와 요구 목록 맞춰 보기(관문 2) — 목록 기준 한 방향 글자 대조 (`tpx-cases` `references/6-gates.md` 「관문 2」).
- * 줄마다 전제 ∈ precondition · 조작 ∈ test.step 제목 · 결과 ∈ verify 문장, tcId 를 혼자 쓰는 줄은 name 이 결과로 끝난다(「<조작>하면 <결과>」). 합친 케이스(R15)의 name 은 안 본다.
+ * 줄마다 전제 ∈ precondition · 조작 ∈ test.step 제목 · 결과 ∈ verify 문장, tcId 를 혼자 쓰는 줄은 name 이 결과로 끝난다(「<조작> 시 <결과>」). 합친 케이스(R15)의 name 은 안 본다.
  * 전제 · 조작 · 결과가 모두 같은 줄과 케이스 이름은 서로 겹치면 안 된다. 케이스 파일이 없는 tcId 는 빠진 요구 검사 몫이라 건너뛴다. `볼` 이 있으면 그 tcId 만 본다(서브에이전트)
  */
 export function 맞춰보기(표글: string, 케이스들: readonly 케이스문장[], 볼?: ReadonlySet<string>): string[] {
@@ -107,12 +120,12 @@ export function 맞춰보기(표글: string, 케이스들: readonly 케이스문
     if (줄.전제 !== '' && !c.전제.includes(줄.전제)) 틀림.push(`${머리} 전제 「${줄.전제}」 — precondition 에 없다`);
     if (줄.조작 !== '' && !c.절차.includes(줄.조작)) 틀림.push(`${머리} 조작 「${줄.조작}」 — test.step 제목에 없다`);
     if (줄.결과 !== '' && !(c.프로시저?.결과판정 ?? c.판정).includes(줄.결과)) 틀림.push(`${머리} 결과 「${줄.결과}」 — ${c.프로시저 === undefined ? '' : '그 케이스의 test.case 구간 '}verify 문장에 없다`);
-    // 기능 케이스 이름은 「<조작>하면 <결과>」라 결과로 끝나기만 본다(조작이 붙었나는 케이스 모양 검사가 본다). 그 밖은 결과 그대로다
+    // 기능 케이스 이름은 「<조작> 시 <결과>」라 결과로 끝나기만 본다(조작이 붙었나는 케이스 모양 검사가 본다). 그 밖은 결과 그대로다
     const 기능 = /^[^-]+-FN-(?:[A-Z][A-Z0-9]{1,7}-)?\d{3}$/.test(줄.tcId);
     if (몇줄.get(줄.tcId) === 1 && 줄.결과 !== '' && !(기능 ? (c.name ?? '').endsWith(줄.결과) : c.name === 줄.결과)) 틀림.push(`${머리} name 「${c.name ?? '(글자 아님)'}」 — ${기능 ? '결과로 끝나지 않는다' : '결과와 다르다'}`);
   }
   // 결과 칸은 결과만 쓰므로 「창이 닫힌다」는 여러 케이스에 나온다 — 케이스끼리는 전제 · 조작까지 같아야 같은 줄이다.
-  // 한 케이스 안에서는 결과 문장만 같아도 증적에 같은 확인 줄이 둘 떠서 어느 것이 무엇인지 모른다 — 주어를 적어 가른다(`wording.md` 「자리마다 꼴」 아래)
+  // 한 케이스 안에서는 결과 문장만 같아도 증적에 같은 확인 줄이 둘 떠서 어느 것이 무엇인지 모른다 — 주어를 적어 가른다(`wording.md` 「자리마다 형태」 아래)
   const 줄열쇠 = (줄: { 전제: string; 조작: string; 결과: string }) => `${줄.전제}\0${줄.조작}\0${줄.결과}`;
   const 안겹침 = new Map<string, number>();
   for (const 줄 of 줄들) if (줄.결과 !== '' && 케이스.has(줄.tcId)) 안겹침.set(`${줄.tcId}\0${줄.결과}`, (안겹침.get(`${줄.tcId}\0${줄.결과}`) ?? 0) + 1);

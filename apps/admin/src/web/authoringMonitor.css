@@ -1,0 +1,64 @@
+/* 작성 중인 요청의 모니터링 영역 (DESIGN.md 「작성 상태」 「모니터링」 · 2026-12-01 시안 A안). 토큰은 styles.css 의 것만 쓴다.
+   색은 판정(Pass · Fail · 중단)에만 쓴다 — 나머지는 잉크다 (원칙 1) */
+
+.mon { display: grid; gap: 14px; min-width: 0; }
+.mon .mon-l { font-size: 12px; color: var(--ink-muted); }
+.mon .mon-s { font-size: 12px; color: var(--ink-muted); line-height: 1.5; font-weight: 400; }
+.mon .mon-h { margin: 4px 0 0; font-size: 14px; font-weight: 600; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.mon .mon-time { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; font-size: 14px; }
+.mon .mon-time .mon-s { margin-left: auto; font-variant-numeric: tabular-nums; }
+.mon .mon-now { background: var(--well); border-left: 3px solid var(--ink); border-radius: 0 6px 6px 0; padding: 12px 16px; display: grid; gap: 4px; }
+.mon .mon-big { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.45; }
+.mon .mon-last { margin: 0; font-size: 13px; color: var(--ink-muted); }
+.mon time { font-variant-numeric: tabular-nums; color: var(--ink-faint); margin-right: 8px; font-size: 12px; white-space: nowrap; }
+.mon .mon-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.mon .mon-facts > div { padding: 12px 14px; display: grid; gap: 2px; align-content: start; border-right: 1px solid var(--line); }
+.mon .mon-facts > div:last-child { border-right: 0; }
+.mon .mon-facts b { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mon .mon-facts b.what { font-size: 14px; line-height: 1.45; }
+.mon .mon-facts small { font-size: 14px; color: var(--ink-muted); font-weight: 400; }
+.mon .mon-facts em { font-style: normal; font-weight: 600; }
+.mon .mon-facts em.p { color: var(--pass-text); }
+.mon .mon-facts em.f { color: var(--fail-text); }
+.mon .mon-ctx { display: block; position: relative; height: 6px; background: var(--well); border-radius: 3px; margin: 4px 0 6px; }
+.mon .mon-ctx > i:first-child { position: absolute; inset: 0 auto 0 0; background: var(--ink); border-radius: 3px; }
+.mon .mon-ctx .cut { position: absolute; left: 60%; top: -3px; bottom: -3px; width: 2px; background: var(--ink-faint); }
+.mon .mon-log { list-style: none; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--line); }
+.mon .mon-log li { display: flex; gap: 4px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; line-height: 1.5; }
+.mon .mon-log li time { min-width: 44px; padding-top: 1px; }
+.mon .mon-log li.sys span { color: var(--ink-muted); }
+.mon .mon-log code { font-size: 12px; background: var(--well); border-radius: 3px; padding: 0 4px; }
+.mon .mon-tag { font-style: normal; font-size: 11px; font-weight: 600; padding: 0 7px; border-radius: 999px; background: var(--well); border: 1px solid var(--line); margin-right: 6px; white-space: nowrap; color: var(--ink-muted); }
+
+/* 왼쪽 세부 단계 · 오른쪽 지금 하는 일 · 숫자 · 기록 */
+.mon .mon-a { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.mon .mon-a-right { display: grid; gap: 12px; min-width: 0; }
+.mon .mon-steps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; }
+.mon .mon-steps li { display: grid; grid-template-columns: 20px 1fr auto; gap: 10px; padding: 6px 0; position: relative; font-size: 13px; color: var(--ink-faint); }
+.mon .mon-steps li::before { content: ''; position: absolute; left: 9px; top: 26px; bottom: -6px; width: 2px; background: var(--line-2); }
+.mon .mon-steps li:last-child::before { display: none; }
+.mon .mon-steps li.done::before { background: var(--ink); }
+.mon .mk { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line-2); display: grid; place-items: center; font-style: normal; font-size: 11px; background: var(--panel); position: relative; z-index: 1; }
+.mon li.done .mk { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+.mon li.now .mk { border-color: var(--ink); box-shadow: inset 0 0 0 4px var(--panel), inset 0 0 0 10px var(--ink); }
+.mon .nm { display: grid; gap: 1px; color: var(--ink-muted); }
+.mon li:not(.done) .nm { color: var(--ink-faint); }
+.mon li.now .nm { color: var(--ink); font-weight: 600; }
+.mon .ds { font-size: 12px; font-weight: 400; color: var(--ink-faint); }
+.mon .mon-sub { font-size: 12px; font-weight: 400; color: var(--ink-muted); background: var(--well); border-radius: 4px; padding: 4px 8px; margin-top: 4px; }
+.mon .tm { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+.mon li.now .tm { color: var(--ink); font-weight: 600; }
+
+/* 휴대폰 — 지금 하는 일 · 숫자 칸을 세부 단계보다 먼저 */
+@media (max-width: 720px) {
+  .mon .mon-a { grid-template-columns: 1fr; }
+  .mon .mon-a-right { display: contents; }
+  .mon .mon-now { order: 1; }
+  .mon .mon-facts { order: 2; grid-template-columns: 1fr 1fr; }
+  .mon .mon-a-left { order: 3; }
+  .mon .mon-a-right > .mon-h { order: 4; }
+  .mon .mon-log { order: 5; }
+  .mon .mon-facts > div:nth-child(2) { border-right: 0; }
+  .mon .mon-facts > div:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+  .mon-card .status-steps li { font-size: 10px; }
+}

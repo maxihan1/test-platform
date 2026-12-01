@@ -13,15 +13,16 @@ import { 게임검사, 게임자료환경 } from './authoring-check-game.js';
 import { 안해본보류 } from './authoring-check-game-held.js';
 import { 준비함수검사 } from './authoring-check-game-setup.js';
 import { 앱안해본보류, 앱자료환경 } from './authoring-check-app-held.js';
-import { type 케이스문장, 맞춰보기, 묶은확인들, 케이스문장들읽기 } from './authoring-check-match.js';
+import { type 케이스문장, 맞춰보기, 묶은확인들, 문장그대로, 케이스문장들읽기 } from './authoring-check-match.js';
 import { 보류경고 } from './authoring-held-kinds.js';
 import { 비밀자리들, 파일모으기 } from './authoring-secret-spots.js';
 import { 기준경로들, 바뀐것 } from './authoring-base-list.js';
 import { tsc인자, 앱tsc인자 } from './authoring-typecheck.js';
 import { 모양확인들 } from './authoring-case-shape.js';
+import { 작성글검사 } from './authoring-words.js';
 import { 케이스조각들 } from './authoring-proc-pieces.js';
 import { 절검사 } from './authoring-proc-table.js';
-import { 품질검사들 } from './authoring-check-quality.js';
+import { 기준글읽기, 품질검사들 } from './authoring-check-quality.js';
 import { 교대알림찍기 } from './authoring-main-handoff.js';
 import { 계획검사, 계획읽기, 계획파일, 줄번호 } from '../apps/admin/src/catalog/devicePlan.js';
 
@@ -139,8 +140,18 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     const 묶음 = 묶은확인들(문장들, 볼);
     결과들.push({ 이름: '확인 하나에 값 하나', ok: 묶음.length === 0, 줄들: 묶음 });
     // 바뀐 파일을 못 읽으면 앞 작성 케이스까지 섞여 경고만 — 이 검사가 생기기 전 케이스를 이번 작성에 고치게 하지 않는다
-    const 모양 = 모양확인들(문장들, 볼);
+    // 문장이 기준과 같은 케이스는 문구 형태를 보지 않는다 — 같은 파일의 옛 케이스까지 새 형태로 다시 쓰게 하지 않는다. 기준 글을 못 읽으면 다 본다
+    const 바뀐파일 = 바뀐 === null || '까닭' in 바뀐 ? [] : 바뀐.filter((f) => f.startsWith(`tests/${폴더}/`) && f.endsWith('.spec.ts'));
+    const 기준글 = 바뀐파일.length === 0 ? null : 기준글읽기(트리, env.AUTHORING_BASE_LIST, 바뀐파일);
+    const 그대로 = 기준글 instanceof Map ? 문장그대로(문장들, 기준글) : new Set<string>();
+    const 모양 = 모양확인들(문장들.map((c) => (그대로.has(c.tcId) ? { ...c, 모양: c.모양.filter((x) => x.갈래 !== '문구') } : c)), 볼);
     결과들.push({ 이름: '케이스 모양', ok: 모양.length === 0 || 못좁힘 !== undefined, 경고: 모양.length > 0 && 못좁힘 !== undefined, 줄들: 모양 });
+    // 작성 AI 가 쓴 글의 단어 — 기획서 결과 파일 · 차이 목록은 §3, 요구가 아닌 이유 · 보류 사유는 §1 (docs/WORDS.md · 2026-12-01 사용자)
+    // 보류 사유는 기준과 글자가 달라진 것만 본다 — 문장은 그대로 두고 held 만 더한 케이스도 본다
+    const 보류그대로 = 기준글 instanceof Map ? 문장그대로(문장들, 기준글, (c) => c.held ?? '') : new Set<string>();
+    const 글단어 = 작성글검사(env.AUTHORING_BASE_LIST, 문장들.filter((c) => (볼 === undefined || 볼.has(c.tcId)) && !보류그대로.has(c.tcId)));
+    // 바뀐 파일을 못 읽으면 앞 작성의 보류 사유까지 섞여 경고만 한다(케이스 모양과 같다)
+    결과들.push({ 이름: '작성 글 단어', ok: 글단어.length === 0 || 못좁힘 !== undefined, 경고: 글단어.length > 0 && 못좁힘 !== undefined, 줄들: 글단어 });
     남은보류(결과들, 보류경고(문장들, 볼));
     // 게임 규칙도 이번에 바뀐 파일만 — 못 읽으면 폴더 전체(화면 객체 · 도우미의 좌표도 본다).
     // 스모크 0건은 폴더를 이번 작성이 다 쓴 때만 센다 — 고친 요구만 다시 쓰는 작성에 앞 작성 케이스를 고치게 하지 않는다

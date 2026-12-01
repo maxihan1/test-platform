@@ -8,6 +8,7 @@ import { QA리포트를맡긴다 } from '../reporting/qaReport.js';
 
 import { 고치기실행식, 고치기실행인가 } from './edit.js';
 import { 도는실행있나, 뿌리, 사슬식, 위로식, 최신실행, 최신식 } from './history.js';
+import { 깨진글 } from './log.js';
 import { 번호 } from './params.js';
 import { db, 보관일, 빚기, 이어받기되나, 칸들, 폴더남기나, 한건, type 요청, type 행 } from './store.js';
 
@@ -16,7 +17,27 @@ const 묵음 = `COALESCE(stage_at, started_at) < now() - interval '3 minutes'`;
 
 const 정수칸 = ['elapsedSec', 'limitSec', 'caseFiles', 'tokens', 'screens'] as const;
 const 필수칸 = new Set(['childRunning', 'elapsedSec', 'limitSec', 'caseFiles', 'tokens']);
-const 아는칸 = new Set([...필수칸, 'screens', 'lastAction', 'lastActionAt']);
+
+const 정수 = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
+const 글 = (v: unknown, 상한: number): boolean => typeof v === 'string' && v.length >= 1 && v.length <= 상한 && !깨진글.test(v);
+const 시각 = (v: unknown): boolean => typeof v === 'string' && !Number.isNaN(Date.parse(v));
+/** 정확히 이 키들만 가진 객체인가 — 모르는 키를 받으면 JSONB 에 아무 것이나 쌓인다 */
+const 꼭맞는칸 = (v: unknown, 키들: string[]): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v) && Object.keys(v).length === 키들.length && 키들.every((k) => k in v);
+
+// 작성 모니터링 선택 칸 (도메인/작성 §7 「작성 모니터링」) — 옛 에이전트는 안 보내므로 전부 선택이다
+const 새칸검사: Record<string, (v: unknown) => boolean> = {
+  sessions: (v) => Array.isArray(v) && v.length <= 50 && v.every(정수),
+  steps: (v) =>
+    Array.isArray(v) && v.length <= 100 && v.every((s) => 꼭맞는칸(s, ['name', 'sec']) && 글(s.name, 60) && 정수(s.sec)),
+  contextPct: (v) => 정수(v) && v <= 100,
+  lastSaid: (v) => 글(v, 160),
+  lastSaidAt: 시각,
+  requirements: (v) => 꼭맞는칸(v, ['target', 'done', 'total', 'covered', 'excluded']) && Object.values(v).every(정수),
+  run: (v) => 꼭맞는칸(v, ['round', 'pass', 'fail', 'total']) && Object.values(v).every(정수),
+  waiting: (v) => 꼭맞는칸(v, ['what', 'since']) && 글(v.what, 80) && 시각(v.since),
+};
+const 아는칸 = new Set([...필수칸, 'screens', 'lastAction', 'lastActionAt', ...Object.keys(새칸검사)]);
 
 /**
  * 에이전트가 올린 진척이 정해진 모양인가. 아니면 null.
@@ -36,6 +57,9 @@ export function 진척검사(값: unknown): Record<string, unknown> | null {
   if (동작 !== undefined && (typeof 동작 !== 'string' || 동작.length < 1 || 동작.length > 160)) return null;
   const 때 = 진척.lastActionAt;
   if (때 !== undefined && (typeof 때 !== 'string' || Number.isNaN(Date.parse(때)))) return null;
+  for (const [칸, 검사] of Object.entries(새칸검사)) {
+    if (칸 in 진척 && !검사(진척[칸])) return null;
+  }
   return 진척;
 }
 
