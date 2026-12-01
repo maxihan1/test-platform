@@ -123,6 +123,7 @@ function 케이스결과({ runId, 판정하기, on시나리오 }: 결과바깥 &
   if (data === null || 한건) return <Loading />;
 
   const 디바이스들 = 실행디바이스들(data.items);
+  const 모델들 = data.devices ?? [];
   // 몇 건 끝났고 얼마 남았나는 머리에 늘 둔다 — 누르면 진행 상자가 무엇이 도는지까지 편다 (도메인/실행 §8.9 · 점검 2.14).
   // 이전 버전은 이 수가 저절로 뜨는 상자에만 있었고 머리에는 「진행 중 98건」(안 끝난 전부)이 있었다
   const 진행 = running ? 진행상황(data, 진행목록) : null;
@@ -151,6 +152,13 @@ function 케이스결과({ runId, 판정하기, on시나리오 }: 결과바깥 &
       <span> · {t('실행자 {이름}', { 이름: 실행자이름(data, 언어) })}</span>
       {소요 === null ? null : <span className="rm-key"> · {소요}</span>}
       {디바이스들.length === 0 ? null : <span> · {디바이스들.map((p) => PLATFORM_LABEL[p]).join(' · ')}</span>}
+      {/* 실행 디바이스 — Android 앱 · 모바일 게임 항목이 실행된 디바이스 모델(멀티 디바이스 케이스의 둘째 디바이스까지) (도메인/실행 §3.2 "멀티 디바이스 실행") */}
+      {모델들.length === 0 ? null : (
+        <span>
+          {' · '}
+          {모델들.length === 1 ? t('디바이스 {모델}', { 모델: 모델들[0] }) : t('디바이스 {수}대({모델})', { 수: 모델들.length, 모델: 모델들.join(', ') })}
+        </span>
+      )}
       {/* 도는 동안의 상태는 바로 아래 진행 글이 맡는다 — 「진행 중」을 또 적지 않는다 */}
       {/* 휴대폰의 한 줄에는 끝까지 못 돈 상태(중단 · 준비 실패)만 남긴다 — 「완료」는 소요 시간이 말한다 */}
       {running ? null : <span className={data.status === 'FINISHED' ? undefined : 'rm-key'}> · {상태라벨(data.status, 언어)}</span>}

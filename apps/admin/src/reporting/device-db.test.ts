@@ -94,6 +94,22 @@ describe.skipIf(연결 === undefined)('증적의 기기 정보', () => {
     expect([빌드없이, (await findRun(실행))?.installedApps]).toEqual([[], [{ appVersion: '1.4.2', appBuild: '123' }]]);
   });
 
+  it('멀티 디바이스 항목은 증적 항목에 둘째 디바이스 글이, 머리와 실행 상세 devices 에 두 모델이 다 들고, 실행 상세는 선택한 serial 을 싣는다 (도메인/실행 §3.2 "멀티 디바이스 실행")', async () => {
+    const 첫째 = { model: 'SM-G996N', osVersion: '14', appVersion: null };
+    const 둘째 = { model: 'SM-S918N', osVersion: '15', appVersion: null };
+    const 멀티 = await 항목('XDM-031', 'android');
+    await finishItem(멀티, { historyId: 멀티, status: 'PASS', durationMs: 5, steps: [], device: 첫째 });
+    await pool.query('UPDATE run_item SET device2 = $2 WHERE history_id = $1', [멀티, JSON.stringify(둘째)]);
+    await pool.query("UPDATE test_run SET device_serials = ARRAY['P1', 'P2'] WHERE run_id = $1", [실행]);
+
+    const 문서 = await collectRun(실행);
+    expect(문서?.items.find((i) => i.tcId === 'XDM-031')).toMatchObject({ device: 'SM-G996N · Android 14 · 앱 버전 모름', device2: 'SM-S918N · Android 15 · 앱 버전 모름' });
+    expect(문서?.header.devices).toContain('SM-S918N · Android 15 · 앱 버전 모름');
+    const 상세 = await findRun(실행);
+    expect(상세?.devices).toEqual(['SM-G996N', 'SM-S918N']);
+    expect(상세?.deviceSerials).toEqual(['P1', 'P2']);
+  });
+
   it('실제 폰 Chrome 에서 돈 모바일 항목은 기기 줄에 Chrome 판을 적고 러너가 받은 .webm 을 팜 기록 줄로 센다 — 흉내 모바일 항목은 둘 다 없다', async () => {
     const 폴더 = mkdtempSync(join(tmpdir(), 'xdm-'));
     vi.stubEnv('PLATFORM_ARTIFACTS_DIR', 폴더);

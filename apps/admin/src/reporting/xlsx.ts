@@ -135,7 +135,8 @@ export async function renderXlsx(doc: EvidenceDocument, options: RenderOptions):
   const 끝칸 = (item: EvidenceItem, 다시: string | null) => (행: 칸값[]): 칸값[] => [
     ...행,
     doc.header.kind,
-    item.device ?? null,
+    // 멀티 디바이스 케이스는 두 디바이스를 한 칸에 잇는다 (도메인/리포팅 §8.4)
+    [item.device, item.device2].filter((x) => x != null).join(', ') || null,
     item.farm ?? null,
     다시,
     // 번호 · 차례만 — 이름은 거르기 · 피벗에 걸림돌이다(같은 번호에 이름이 다시 작성마다 바뀔 수 있다)

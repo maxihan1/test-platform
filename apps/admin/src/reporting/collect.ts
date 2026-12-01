@@ -54,6 +54,8 @@ export interface EvidenceItem {
   platform: Platform;
   /** 앱 항목을 돌린 폰 · 앱 판을 한 줄로(기기글). 브라우저 항목과 연결이 안 열린 앱 항목은 null (APP-F1-05) */
   device?: string | null;
+  /** 멀티 디바이스 케이스의 둘째 디바이스 한 줄. 그 밖의 항목에는 칸이 없다 (도메인/리포팅 §8.4 「증적 문서 머리말」 · MDV-F8) */
+  device2?: string;
   /** 팜이 찍은 화면 영상 · logcat 이 실행 화면에 있다는 한 줄. 문서에는 영상을 못 넣는다 (도메인/러너 §5.2 · APP-F1-12) */
   farm?: string | null;
   attempt: number;
@@ -137,6 +139,7 @@ export interface RawItem {
   param_schema: unknown;
   expected_schema: unknown;
   device: DeviceInfo | null;
+  device2?: DeviceInfo | null;
   verify_statements?: string[] | null;
   /** 실행 단위 칸(2026-11-24 TP-F2-10 · 11) — 그 전의 줄은 비어 있다 */
   exec_id?: string | null;
@@ -207,6 +210,7 @@ export async function collectRun(runId: number, 고른?: string[]): Promise<Evid
       tcName: row.tc_name,
       platform: row.platform,
       device: row.device === null ? null : 기기글(row.device),
+      ...(row.device2 == null ? {} : { device2: 기기글(row.device2) }),
       // 실제 폰에서 돈 모바일 항목도 러너가 폰 영상 · logcat 을 받아 둔다 — 기기 칸이 찬 것이 그 표시다
       farm: row.platform === 'android' || row.device !== null ? await 팜글(돈실행, row, 단위?.통과) : null,
       attempt: row.attempt,
@@ -254,7 +258,8 @@ export async function collectRun(runId: number, 고른?: string[]): Promise<Evid
           : run.triggered_by_name,
       env: run.env === '' ? 기록없음 : run.env,
       baseUrl: run.base_url === '' ? 기록없음 : run.base_url,
-      devices: [...new Set(증적항목들.flatMap((i) => (i.device == null ? [] : [i.device])))],
+      // 멀티 디바이스 케이스의 둘째 디바이스도 같은 줄에 모은다 (도메인/리포팅 §8.4 「증적 문서 머리말」)
+      devices: [...new Set(증적항목들.flatMap((i) => [i.device, i.device2].filter((x): x is string => x != null)))],
     },
     // Blocked 사유는 막은 케이스가 이 문서에서 어떻게 끝났는지로 적는다 — 항목이 다 모인 뒤에 채운다
     items: 막힘을채운다(증적항목들),

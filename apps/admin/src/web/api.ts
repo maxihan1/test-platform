@@ -238,6 +238,14 @@ export type RunListRow = RunSummary & {
   autoFixed?: number;
 };
 
+/** 실행 창의 디바이스 대수 범위. min 은 멀티 디바이스 케이스가 들면 2, max 는 Device VISION 디바이스 수와 묶음 수 가운데 작은 수다 (도메인/실행 §7 `POST /api/runs/device-range`) */
+export interface 대수범위 {
+  min: number;
+  max: number;
+  groups: number;
+  multiDevice: boolean;
+}
+
 /** 모바일 웹 실행 위치 — 서버 러너의 iPhone 14 흉내 · Device VISION 실제 폰 Chrome (도메인/실행 §3.2 「모바일 웹 실행 위치」) */
 export type 모바일위치 = 'server' | 'vision';
 
@@ -536,6 +544,8 @@ export interface FailureDevice {
   rerun?: 다시실행 | null;
   /** 그 회차를 돌린 폰과 앱의 판 — android 만 온다. 선택으로 둔 것은 이 칸을 모르는 기존 가짜 응답을 안 고치려고다 */
   device?: DeviceInfo | null;
+  /** 멀티 디바이스 케이스의 둘째 디바이스 — 그 밖에는 null (도메인/실행 §3.2 "멀티 디바이스 실행") */
+  device2?: DeviceInfo | null;
   /** 그 회차가 데이터 대조로 읽은 게임 서버 값 — 게임 항목만 찬다. 「오브젝트」 탭이 읽는다 */
   elementChecks?: ElementCheck[];
   /** 그 회차 동안 러너가 1초마다 읽은 FPS — 게임 정식 실행 항목만 찬다. 시간축 띠 아래 FPS 선이 읽는다 */
@@ -1443,7 +1453,7 @@ export const api = {
   },
 
   run: (runId: number) =>
-    call<RunSummary & { items: RunItemSummary[]; evidence: EvidenceRow[]; apiDocVersion?: number | null; apiDocNote?: 'DIFFERS' | 'FETCH_FAILED' | null; installedApps?: 폰에깔린앱[]; mobileDevices?: string[]; autoFixedCases?: string[] }>(
+    call<RunSummary & { items: RunItemSummary[]; evidence: EvidenceRow[]; apiDocVersion?: number | null; apiDocNote?: 'DIFFERS' | 'FETCH_FAILED' | null; installedApps?: 폰에깔린앱[]; mobileDevices?: string[]; devices?: string[]; deviceSerials?: string[]; autoFixedCases?: string[] }>(
       `/runs/${runId}`,
     ),
 
@@ -1491,6 +1501,8 @@ export const api = {
     notifySlack?: boolean;
     /** 「실패 N건 다시 실행」의 원래 실행. 그 실행에서 실패한 케이스만 담아야 한다 — 아니면 400 BAD_RERUN (도메인/실행 §7) */
     rerunOf?: number;
+    /** android 항목을 나눠 실행할 Device VISION 디바이스(serial). 안 실으면 서버가 비어 있는 디바이스 1대(멀티 디바이스 케이스가 들면 2대)를 쓴다 (도메인/실행 §7) */
+    devices?: string[];
     items: RunRequestItem[];
     // 실행자는 싣지 않는다. 로그인한 세션에서 서버가 채운다 —
     // 보내는 쪽이 정할 수 있으면 아무 이름이나 적을 수 있어 증적이 증적이 아니게 된다 (SPEC §3.5)
@@ -1509,6 +1521,9 @@ export const api = {
   /** 시작한 사람만 멈춘다. 이미 끝났으면 오류가 아니라 false — 끝나는 것과 누르는 것이 겹친다 (도메인/실행 §7 「케이스 테스트 실행」) */
   abortTrial: (tcId: string, trialId: string) =>
     call<{ aborted: boolean }>(`/cases/${encodeURIComponent(tcId)}/test-run/${encodeURIComponent(trialId)}/abort`, { method: 'POST' }),
+
+  /** 실행 창의 디바이스 대수 범위 — 고른 케이스로 묶음을 세기만 하고 실행을 만들지 않는다 (도메인/실행 §7 `POST /api/runs/device-range`) */
+  deviceRange: (env: string, tcIds: string[]) => call<대수범위>('/runs/device-range', json({ env, items: tcIds.map((tcId) => ({ tcId })) })),
 
   /** 지금 이 케이스 한 건을 걸면 붙을 실행 — 정식 실행 시작 확인 창 (도메인/실행 §7 `rerun-target` · §8.10) */
   rerunTarget: (tcId: string, env: string, platforms: Platform[], mobileOn: 모바일위치 = 'server') =>
@@ -1533,7 +1548,8 @@ export const api = {
 
   clearInput: (tcId: string) => call<void>(`/cases/${encodeURIComponent(tcId)}/saved-input`, { method: 'DELETE' }),
 
-  screenshot: (runId: number, historyId: number, seq: number) => `/api/screenshots/${runId}/${historyId}/${seq}.png`,
+  /** device 2 는 멀티 디바이스 케이스가 실패한 절차에서 둘째 디바이스를 찍은 사진이다 (도메인/러너 §5.2 "멀티 디바이스 케이스") */
+  screenshot: (runId: number, historyId: number, seq: number, device?: 2) => `/api/screenshots/${runId}/${historyId}/${seq}.png${device === 2 ? '?device=2' : ''}`,
   farmFile: (runId: number, historyId: number, name: string) =>
     `/api/runs/${runId}/items/${historyId}/farm/${encodeURIComponent(name)}`,
   farmVideo: (runId: number, historyId: number) => `/api/runs/${runId}/items/${historyId}/farm-video`,

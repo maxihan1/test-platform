@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { 계정목록들, 나누기, 대수정하기, 멀티계정까닭, 줄정보들, type 줄정보 } from './multiDevice.js';
+import { 계정목록들, 나누기, 디바이스정하기, 멀티계정까닭, 줄정보들, type 줄정보 } from './multiDevice.js';
 
 const 칸 = (account?: string) => ({ type: 'string', secret: true, ...(account !== undefined && { account }) });
 const 회원스키마 = { type: 'object', properties: { loginId: 칸(), password: 칸() } };
@@ -18,17 +18,18 @@ const 케이스 = (tc_id: string, 더: Partial<Parameters<typeof 줄정보들>[0
 });
 const 줄 = (열쇠: string, 더: Partial<줄정보> = {}): 줄정보 => ({ 열쇠, 계획: null, 회원칸: false, 혼자: false, 멀티: false, ...더 });
 
-describe('대수정하기', () => {
-  it('안 오면 1 이고 멀티 디바이스 케이스가 들면 2 다', () => {
-    expect(대수정하기(undefined, false)).toBe(1);
-    expect(대수정하기(undefined, true)).toBe(2);
+describe('디바이스정하기', () => {
+  it('안 오면 선택 없이 1대이고 멀티 디바이스 케이스가 들면 2대다', () => {
+    expect(디바이스정하기(undefined, false)).toEqual({ 대수: 1, 고른: [] });
+    expect(디바이스정하기(undefined, true)).toEqual({ 대수: 2, 고른: [] });
   });
 
-  it('1~20 정수가 아니면 RANGE, 멀티 디바이스 케이스가 들었는데 1 이면 MIN_2 다', () => {
-    expect([0, 21, 1.5, '3', null].map((x) => 대수정하기(x, false))).toEqual(['RANGE', 'RANGE', 'RANGE', 'RANGE', 'RANGE']);
-    expect(대수정하기(1, true)).toBe('MIN_2');
-    expect(대수정하기(3, true)).toBe(3);
-    expect(대수정하기(20, false)).toBe(20);
+  it('선택한 serial 수가 대수다 — 빈 목록 · 20대 넘음 · serial 형식 아님 · 중복은 RANGE, 멀티 디바이스 케이스가 들었는데 1대면 MIN_2 다', () => {
+    const 스물하나 = Array.from({ length: 21 }, (_, i) => `R${String(i)}`);
+    expect([[], 스물하나, ['R1', 'R1'], ['R1', 3], ['a b'], 'R1', 2].map((x) => 디바이스정하기(x, false))).toEqual(Array(7).fill('RANGE'));
+    expect(디바이스정하기(['R3CR10TCVCD'], true)).toBe('MIN_2');
+    expect(디바이스정하기(['R3CR10TCVCD', 'RF9R408GKRR'], true)).toEqual({ 대수: 2, 고른: ['R3CR10TCVCD', 'RF9R408GKRR'] });
+    expect(디바이스정하기(['R3CR10TCVCD'], false)).toEqual({ 대수: 1, 고른: ['R3CR10TCVCD'] });
   });
 });
 

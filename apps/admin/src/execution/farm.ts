@@ -81,7 +81,7 @@ function 웹주소(값: unknown): string | undefined {
 }
 
 // 거절이면 그 문장, 잡았으면 그 폰 화면 보기 링크(held.screen — 옛 팜은 없다). 닿지 못하면 던진다
-export async function 잡는다(팜: string, serial: string, 부르기: typeof fetch, 분: number, 토큰: string | undefined, 표시?: 요청표시): Promise<{ 거절: string } | { 화면: string | undefined }> {
+export async function 잡는다(팜: string, serial: string, 부르기: typeof fetch, 분: number, 토큰: string | undefined, 표시?: 요청표시): Promise<{ 거절: string; 상태: number } | { 화면: string | undefined }> {
   const 잡기 = await 부르기(`${팜}/api/devices/${encodeURIComponent(serial)}/hold`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...팜머리(process.env, 토큰) },
@@ -92,7 +92,7 @@ export async function 잡는다(팜: string, serial: string, 부르기: typeof f
   const 몸 = ((await 잡기.json().catch(() => null)) as { value?: { refused?: unknown; held?: { screen?: unknown } } } | null)?.value;
   if (잡기.ok) return { 화면: 웹주소(몸?.held?.screen) };
   // 목록을 본 사이에 남이 잡았을 때가 흔하다. 팜의 거절 문장이 까닭을 다 말한다
-  return { 거절: `Device VISION 이 디바이스를 할당하지 않았습니다: ${typeof 몸?.refused === 'string' ? 몸.refused : `HTTP ${잡기.status}`}` };
+  return { 거절: `Device VISION 이 디바이스를 할당하지 않았습니다: ${typeof 몸?.refused === 'string' ? 몸.refused : `HTTP ${잡기.status}`}`, 상태: 잡기.status };
 }
 
 // 놓아야 팜이 깐 앱 · 앱 데이터를 정리한다. 실패해도 던지지 않는다 — 이미 난 판정을 덮지 않고, 잡기는 30분 뒤 팜이 스스로 푼다
@@ -137,7 +137,7 @@ export interface 잡은디바이스 {
   이름: string | undefined;
 }
 
-async function 모델이름(팜: string, serial: string, 부르기: typeof fetch, 토큰: string | undefined): Promise<string | undefined> {
+export async function 모델이름(팜: string, serial: string, 부르기: typeof fetch, 토큰: string | undefined): Promise<string | undefined> {
   try {
     const 목록 = await 부르기(`${팜}/api/devices`, { headers: 팜머리(process.env, 토큰), signal: AbortSignal.timeout(팜_제한_ms) });
     const 기기들 = ((await 목록.json().catch(() => null)) as { value?: { devices?: 기기[] } } | null)?.value?.devices ?? [];

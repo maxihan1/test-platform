@@ -12,7 +12,7 @@ import { API인증읽기, type 어드민키, 어드민키읽기 } from '../setti
 import { 실행빌드, 앞빌드, 앱칸 } from './buildFile.js';
 import { 엔진칸 } from './engineField.js';
 import { 선언밖디바이스, 윈도우를펼친다, 플랫폼밖인가 } from './location.js';
-import { 대수정하기, 묶음계정으로채운다, 나눔을붙인다, 실행나누기, type 나눔표 } from './multiDevice.js';
+import { 디바이스정하기, 묶음계정으로채운다, 나눔을붙인다, 실행나누기, type 나눔표 } from './multiDevice.js';
 import { 대상서버계정 } from './savedInput.js';
 import { 케이스를읽는다, 프로시저로펼친다, 프로시저에서빠졌나, 실행단위를넣는다 } from './runExec.js';
 import { 프로시저못도는러너인가 } from './runnerAddr.js';
@@ -37,7 +37,7 @@ export class RunInputError extends Error {
       | 'SERVICE_FORBIDDEN'
       | 'TOO_MANY_ITEMS'
       | 'BAD_RERUN'
-      // 디바이스 대수가 1~20 정수가 아니거나 멀티 디바이스 케이스가 들었는데 1 이다 (도메인/실행 §7 deviceCount)
+      // 선택한 디바이스 목록이 틀렸거나(빈 목록 · 20대 넘음 · serial 형식 아님 · 중복) 멀티 디바이스 케이스가 들었는데 1대다 (도메인/실행 §7 devices)
       | 'BAD_DEVICES'
       // 러너가 프로시저를 못 돈다 — 사람이 건 실행만 거절한다(자동 실행은 프로시저 안 케이스만 뺀다). 도메인/실행 §3.2 「러너 능력」
       | 'RUNNER_NO_PROCEDURE'
@@ -87,8 +87,8 @@ export interface CreateRunInput {
   mobileOn?: 'server' | 'vision';
   // 정기 실행 세트의 회차가 만든 실행만. 제목에 세트 이름 · 실행에 회차 번호를 달고, 통과 항목 logcat 은 안정화 기준 세트만 받는다 (도메인/정기실행 §3.16 「실행 만들기」)
   sched?: { occurrenceId: number; setName: string; base: boolean };
-  // android 항목을 나눠 돌 디바이스 대수 — 사람이 건 실행만 싣고 검사는 createRun 이 한다(본문 그대로 받는다). 안 오면 1 · 멀티 디바이스 케이스가 들면 2 (도메인/실행 §3.2 "멀티 디바이스 실행")
-  deviceCount?: unknown;
+  // android 항목을 나눠 실행할 Device VISION 디바이스(serial) — 사람이 건 실행만 싣고 검사는 createRun 이 한다(본문 그대로 받는다). 안 오면 비어 있는 디바이스 1대 · 멀티 디바이스 케이스가 들면 2대 (도메인/실행 §3.2 "멀티 디바이스 실행")
+  devices?: unknown;
   items: RunItemInput[];
 }
 
@@ -127,6 +127,8 @@ export interface PendingItem {
   stability?: true;
   // android 항목만 · 대수가 2 이상일 때만 — 디스패처가 디바이스 자리를 정하는 표시 (도메인/실행 §3.2 "멀티 디바이스 실행")
   나눔?: 나눔표;
+  // android 항목만 · 실행 창에서 디바이스를 선택했을 때만 — 디스패처가 이 디바이스들만 할당한다 (도메인/실행 §3.2 "멀티 디바이스 실행")
+  고른?: string[];
 }
 
 // tcId 접두사가 곧 서비스다. 요청이 서비스를 따로 싣게 두면 번호와 서비스가 어긋날 수 있다 (SPEC §7)
@@ -264,12 +266,13 @@ export async function createRun(
     if (input.items.length === 0) {
       throw new RunInputError(input.origin === 'MANUAL' ? 'INVALID_REQUEST' : 'NO_ITEMS', '실행할 케이스가 하나도 없다 — 패드 값을 적은 케이스의 패드가 지원 패드에 없다');
     }
-    // 펼친 뒤에 본다 — 멀티 디바이스 프로시저의 케이스가 펼쳐져 들어온다. android 항목이 없으면 대수는 버린다
+    // 펼친 뒤에 본다 — 멀티 디바이스 프로시저의 케이스가 펼쳐져 들어온다. android 항목이 없으면 선택한 디바이스는 버린다
     const 폰항목 = input.items.filter((i) => i.platforms.includes('android'));
-    const 대수 = 대수정하기(input.deviceCount, 폰항목.some((i) => cases.get(i.tcId)?.devices === 2));
-    if (대수 === 'RANGE') throw new RunInputError('BAD_DEVICES', '디바이스 대수는 1~20 의 정수여야 한다');
-    if (대수 === 'MIN_2') throw new RunInputError('BAD_DEVICES', '멀티 디바이스 케이스가 들어 있어 디바이스가 2대 이상이어야 한다', { detail: 'MIN_2' });
-    const 실행대수 = 폰항목.length === 0 ? 1 : 대수;
+    const 정한 = 디바이스정하기(input.devices, 폰항목.some((i) => cases.get(i.tcId)?.devices === 2));
+    if (정한 === 'RANGE') throw new RunInputError('BAD_DEVICES', '디바이스는 Device VISION serial 1~20개를 겹치지 않게 보내야 한다');
+    if (정한 === 'MIN_2') throw new RunInputError('BAD_DEVICES', '멀티 디바이스 케이스가 들어 있어 디바이스가 2대 이상이어야 한다', { detail: 'MIN_2' });
+    const 실행대수 = 폰항목.length === 0 ? 1 : 정한.대수;
+    const 고른디바이스 = 폰항목.length === 0 ? [] : 정한.고른;
     const 펼친수 = input.items.reduce((n, i) => n + i.platforms.length, 0) * repeat;
     if (펼친수 > MAX_ITEMS) {
       throw new RunInputError('TOO_MANY_ITEMS', `한 번에 ${MAX_ITEMS}건까지 만들 수 있는데 ${펼친수}건을 요청했다`, { limit: MAX_ITEMS, requested: 펼친수 });
@@ -312,8 +315,8 @@ export async function createRun(
     // 서비스 이름·저장소·대상 주소는 실행 하나에 하나뿐인 사실이라 test_run에 박제한다 (SPEC §6)
     const run = await client.query<{ run_id: string }>(
       `INSERT INTO test_run (title, triggered_by, triggered_by_name, status, env, service_id, service_name, tests_repo, base_url, notify_slack, kind, origin, rerun_of,
-                             build_id, build_no, build_stage, sched_occurrence_id, device_count)
-       VALUES ($1, $2, $3, 'RUNNING', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) RETURNING run_id`,
+                             build_id, build_no, build_stage, sched_occurrence_id, device_count, device_serials)
+       VALUES ($1, $2, $3, 'RUNNING', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18) RETURNING run_id`,
       [
         title,
         input.triggeredBy,
@@ -334,6 +337,8 @@ export async function createRun(
         input.build?.stage ?? null,
         input.sched?.occurrenceId ?? null,
         실행대수,
+        // 디바이스 할당이 이 목록에서만 하고, 다시 실행 창이 미리 선택한다 (도메인/실행 §3.2 "멀티 디바이스 실행")
+        고른디바이스,
       ],
     );
     const runId = Number(run.rows[0]!.run_id);
@@ -375,7 +380,7 @@ export async function createRun(
     const 나눈항목 = await 나눔을붙인다(client, items, cases, 나눔, repeat);
 
     await client.query('COMMIT');
-    return { runId, attachedTo, items: 나눈항목, procSkipped };
+    return { runId, attachedTo, items: 고른디바이스.length === 0 ? 나눈항목 : 나눈항목.map((i) => (i.platform === 'android' ? { ...i, 고른: 고른디바이스 } : i)), procSkipped };
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;

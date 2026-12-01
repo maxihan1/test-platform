@@ -12,6 +12,7 @@ import { Modal } from './Modal.js';
 import { type 글자표, type 실행요청, 몇건, 실행항목, 안드로이드있나, 모바일있나 } from './pickRun.js';
 import { 마지막서버 } from './layout.js';
 import { RunLocation } from './RunLocation.js';
+import { use디바이스, 디바이스요약, 디바이스창 } from './RunPickDevices.js';
 import { use닫기묻기, 바닥한줄, 반복과알림, 실행버튼들 } from './RunPickFoot.js';
 import { 한건머리 } from './RunPickOne.js';
 import { 저장한값줄 } from './RunPickSaved.js';
@@ -64,9 +65,11 @@ interface Props {
   정식?: boolean;
   /** 「실패 1건 다시 실행」의 원래 실행 — 정식 실행 시작 확인 창이 그 실행에 붙는지 읽는다 */
   원래실행?: number;
+  /** 미리 고를 Device VISION 디바이스(serial). 다시 실행은 원래 실행에서 고른 디바이스다 (도메인/실행 §3.2 "멀티 디바이스 실행") */
+  초기디바이스?: string[];
 }
 
-export function RunPickModal({ 케이스들, service, 초기글자, 초기서버, user, 사유, 안내, 거는중, onClose, on값고침, on다시읽기, onRun, 초기모바일, 정식 = true, 원래실행 }: Props) {
+export function RunPickModal({ 케이스들, service, 초기글자, 초기서버, user, 사유, 안내, 거는중, onClose, on값고침, on다시읽기, onRun, 초기모바일, 정식 = true, 원래실행, 초기디바이스 }: Props) {
   const t = use말();
   const 언어 = use언어();
   // **기본값을 두지 않는다.** 안 고르면 빈 칸이 아니라 틀린 값이 증적에 남는다 (SPEC §8.2).
@@ -123,6 +126,7 @@ export function RunPickModal({ 케이스들, service, 초기글자, 초기서버
   const 너무많나 = 넘었나(건수);
   const [android, 모바일] = [안드로이드있나(돌릴것), 모바일있나(돌릴것)];
   // 「시험 실행」 — 기록 없이 한 건씩 차례로 (도메인/실행 §8.10)
+  const 선택 = use디바이스(env, 돌릴것.filter((c) => c.자동포함 !== true).map((c) => c.tcId), 정식 && android, 초기디바이스);
   const 시험 = use여러건시험({ 케이스들: 돌릴것, 고친값: 값.고친값, env, mobileOn, 알림: setNotice });
   const { 줄, 빨갛나 } = 바닥한줄(t, { notice, 정식, 너무많나, 건수, 사유 });
 
@@ -161,6 +165,7 @@ export function RunPickModal({ 케이스들, service, 초기글자, 초기서버
   /** 「실행」 — 걸기 전에 시작 확인 창을 띄운다. 결과 창의 「재실행」도 같은 길이다 (§8.16 ② ④) */
   function 실행() {
     if (다껐나 || !값이맞나()) return;
+    if (선택.막힘 !== null) return setNotice(t(선택.막힘)); // 멀티 디바이스 케이스에 1대 — 서버가 BAD_DEVICES 로 거절할 것을 먼저 막는다
     if (서버골랐나(t('대상 서버를 선택하세요. 리포트에는 어느 서버에서 실행했는지가 꼭 남아야 합니다.'))) 시험.정식묻기();
   }
 
@@ -175,6 +180,7 @@ export function RunPickModal({ 케이스들, service, 초기글자, 초기서버
       notifySlack,
       items: 실행항목(돌릴것.filter((c) => c.자동포함 !== true), 값.고친값),
       ...(모바일 ? { mobileOn } : {}),
+      ...(선택.보임 && 선택.고른.length > 0 ? { devices: 선택.고른 } : {}),
     });
   }
 
@@ -221,7 +227,7 @@ export function RunPickModal({ 케이스들, service, 초기글자, 초기서버
       {시험.확인 === null ? null : (
         <시작확인 종류={시험.확인} 케이스들={시험.확인할것} env={env} 반복수={시험.확인 === 'trial' ? 1 : 반복수}
           slack={service?.hasSlackWebhook === true && !한건실행 ? notifySlack : null}
-          mobileOn={모바일 ? mobileOn : null} 원래실행={원래실행} onClose={시험.확인닫기} on시작={시험.확인 === 'trial' ? 시험.시작 : 건다} />
+          mobileOn={모바일 ? mobileOn : null} 원래실행={원래실행} 디바이스글={시험.확인 === 'formal' && 선택.보임 ? 디바이스요약(t, 선택) : null} onClose={시험.확인닫기} on시작={시험.확인 === 'trial' ? 시험.시작 : 건다} />
       )}
       <중단확인 시험={시험} />
       {시험.보기 !== 'edit' ? <시험화면 시험={시험} 케이스들={돌릴것} env={env} /> : (
@@ -229,7 +235,7 @@ export function RunPickModal({ 케이스들, service, 초기글자, 초기서버
       <div ref={상자} style={{ display: 'contents' }}>
       <머리줄 디바이스={디바이스} service={service} env={env} 서버사유={서버사유} on서버={(값) => { 손댐(); setEnv(값); }}
         mobileOn={mobileOn} on모바일={(값) => { 손댐(); setMobileOn(값); }} />
-      <RunLocation android={android} 앱종류={service?.kind} 게임플랫폼={service?.gamePlatform} />
+      <RunLocation android={android} 앱종류={service?.kind} 게임플랫폼={service?.gamePlatform} 디바이스={선택.보임 ? <디바이스창 선택={선택} /> : null} />
       {한건 === null ? null : <한건머리 케이스={한건} />}
 
       {/* 고른 것이 왜 줄었는지. 제목의 건수만 보면 어디서 사라졌는지 아무 데도 안 적힌다 */}

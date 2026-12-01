@@ -153,36 +153,45 @@ function 증거칸({ devices, seq, 상세, 읽기 }: { devices: FailureDevice[];
 
   let 본문;
   if (탭 === 'shot') {
-    const 사진들 = devices.flatMap((d) => {
+    // 멀티 디바이스 케이스는 실패한 절차에서 둘째 디바이스 화면도 한 장 더 남는다 — 첫째 사진 옆에 둔다 (도메인/러너 §5.2 "멀티 디바이스 케이스")
+    const 사진들 = devices.flatMap((d): { d: FailureDevice; s: StepResult; 몇째: 1 | 2 | null }[] => {
       const s = 단계(d);
-      return s?.screenshotPath === undefined ? [] : [{ d, s }];
+      if (s?.screenshotPath === undefined) return [];
+      return d.device2 != null && s.status === 'FAIL' ? [{ d, s, 몇째: 1 }, { d, s, 몇째: 2 }] : [{ d, s, 몇째: null }];
     });
     본문 =
       사진들.length === 0 ? (
         <p className="fc-faint">{t('이 단계에서 찍은 화면이 없습니다')}</p>
       ) : (
-        사진들.map(({ d, s }) => (
-          <figure key={d.platform} className="ev-shot">
-            <a href={api.screenshot(d.item.runId, d.item.historyId, s.seq)} target="_blank" rel="noreferrer">
+        <div className={사진들.some((x) => x.몇째 !== null) ? 'ev-shots-2' : 'ev-shots'}>
+        {사진들.map(({ d, s, 몇째 }) => {
+          // 멀티 디바이스 케이스는 첫째 · 둘째를 이름과 모델로 가른다 — 두 사진의 대체 글이 같으면 화면 읽기가 둘을 못 가른다
+          const 몇째글 = 몇째 === null ? null : [t(몇째 === 1 ? '첫째 디바이스' : '둘째 디바이스'), (몇째 === 1 ? d.device : d.device2)?.model].filter((x) => x != null).join(' ');
+          const 앞 = [묶임 ? PLATFORM_LABEL[d.platform] : null, 몇째글].filter((x) => x !== null).join(' · ');
+          return (
+          <figure key={`${d.platform}-${몇째 ?? 0}`} className="ev-shot">
+            <a href={api.screenshot(d.item.runId, d.item.historyId, s.seq, 몇째 === 2 ? 2 : undefined)} target="_blank" rel="noreferrer">
               <img
-                src={api.screenshot(d.item.runId, d.item.historyId, s.seq)}
+                src={api.screenshot(d.item.runId, d.item.historyId, s.seq, 몇째 === 2 ? 2 : undefined)}
+                // 둘째 화면은 결과 줄에 칸이 없어 남았는지 모른다 — 둘째 연결 전에 깨졌거나 찍기가 실패했으면 깨진 그림 대신 그 칸을 숨긴다 (러너 §5.2 "멀티 디바이스 케이스")
+                onError={몇째 === 2 ? (e) => { const 칸 = e.currentTarget.closest('figure'); if (칸 !== null) 칸.hidden = true; } : undefined}
                 // capture:true 로 찍은 통과 단계 화면을 「실패 시점 화면」이라 부르지 않는다 (실행 §8.3)
                 alt={t(
                   s.status === 'FAIL'
-                    ? 묶임 ? '{디바이스} {절차} 실패 시점 화면' : '{절차} 실패 시점 화면'
-                    : 묶임 ? '{디바이스} {절차} 화면' : '{절차} 화면',
-                  { 디바이스: PLATFORM_LABEL[d.platform], 절차: s.title },
+                    ? 앞 !== '' ? '{디바이스} {절차} 실패 시점 화면' : '{절차} 실패 시점 화면'
+                    : 앞 !== '' ? '{디바이스} {절차} 화면' : '{절차} 화면',
+                  { 디바이스: 앞, 절차: s.title },
                 )}
                 loading="lazy"
               />
             </a>
             <figcaption>
-              {[묶임 ? PLATFORM_LABEL[d.platform] : null, t('{번호}단계', { 번호: s.seq }), s.status === 'FAIL' ? t('실패 시점') : null]
-                .filter((x) => x !== null)
-                .join(' · ')}
+              {[앞 === '' ? null : 앞, t('{번호}단계', { 번호: s.seq }), s.status === 'FAIL' ? t('실패 시점') : null].filter((x) => x !== null).join(' · ')}
             </figcaption>
           </figure>
-        ))
+          );
+        })}
+        </div>
       );
   } else if (탭 === 'net' || 탭 === 'con') {
     본문 =
@@ -222,7 +231,18 @@ function 증거칸({ devices, seq, 상세, 읽기 }: { devices: FailureDevice[];
     );
   } else if (탭 === 'dev') {
     // 판을 읽은 디바이스만 — 웹 묶음의 PC 칸은 폰이 없어 「모름」만 늘어선다
-    본문 = devices.filter((d) => d.device != null).map((d) => <기기정보 key={d.platform} device={d.device ?? null} 이름={묶임 ? PLATFORM_LABEL[d.platform] : null} />);
+    // 멀티 디바이스 케이스는 두 대를 차례로 — 첫째 · 둘째는 케이스가 선언한 차례다
+    본문 = devices
+      .filter((d) => d.device != null)
+      .flatMap((d) => {
+        const 앞 = 묶임 ? `${PLATFORM_LABEL[d.platform]} · ` : '';
+        return d.device2 == null
+          ? [<기기정보 key={d.platform} device={d.device ?? null} 이름={묶임 ? PLATFORM_LABEL[d.platform] : null} />]
+          : [
+              <기기정보 key={`${d.platform}-1`} device={d.device ?? null} 이름={`${앞}${t('첫째 디바이스')}`} />,
+              <기기정보 key={`${d.platform}-2`} device={d.device2} 이름={`${앞}${t('둘째 디바이스')}`} />,
+            ];
+      });
   } else {
     본문 = <API증거 step={단계(devices[0]!)} 탭={탭} />;
   }

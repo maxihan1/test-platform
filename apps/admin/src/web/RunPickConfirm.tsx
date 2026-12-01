@@ -42,11 +42,13 @@ export interface 시작확인속성 {
   mobileOn: 모바일위치 | null;
   /** 「실패 1건 다시 실행」의 원래 실행 */
   원래실행?: number;
+  /** 정식 실행에 Android 앱 · 모바일 게임 항목이 있을 때 고른 디바이스 이름들. 없으면 null */
+  디바이스글?: string | null;
   onClose: () => void;
   on시작: () => void;
 }
 
-export function 시작확인({ 종류, 케이스들, env, 반복수, slack, mobileOn, 원래실행, onClose, on시작 }: 시작확인속성) {
+export function 시작확인({ 종류, 케이스들, env, 반복수, slack, mobileOn, 원래실행, 디바이스글: 고른디바이스 = null, onClose, on시작 }: 시작확인속성) {
   const t = use말();
   const 시험 = 종류 === 'trial';
   // 디바이스마다 몇 건인지 — 「PC 3 · 모바일 2 (가상 기기)」. 반복은 따로 적는다
@@ -93,7 +95,7 @@ export function 시작확인({ 종류, 케이스들, env, 반복수, slack, mobi
         {/* 1건이면 차례가 없다 — 이전 버전은 1건에도 「한 건씩 차례로」가 붙었다 (도메인/실행 §8.16 ② · 점검표 B15c). 프로시저는 케이스가 여럿이어도 한 번에 돈다 */}
         <dd>{t(!시험 || 단위수 < 2 ? '{수}건' : 프로시저있음 ? '{수}건 · 차례로 실행' : '{수}건 · 한 건씩 차례로', { 수: 케이스들.length })}</dd>
         <dt>{t('디바이스')}</dt>
-        <dd>{디바이스글}</dd>
+        <dd>{고른디바이스 === null ? 디바이스글 : `${디바이스글} · ${고른디바이스}`}</dd>
         <dt>{t('대상 서버')}</dt>
         <dd>{env}</dd>
         {시험 ? null : (

@@ -13,6 +13,8 @@ export interface 실행요청 {
   items: RunRequestItem[];
   /** 고른 케이스에 모바일이 있을 때만 싣는다. 없으면 서버가 서버 흉내로 돈다 (도메인/실행 §7 `POST /api/runs`) */
   mobileOn?: 모바일위치;
+  /** 나눠 실행할 Device VISION 디바이스(serial). Android 앱 · 모바일 게임 항목이 있고 골랐을 때만 싣는다 — 안 실으면 서버가 비어 있는 디바이스를 쓴다 (도메인/실행 §3.2 "멀티 디바이스 실행") */
+  devices?: string[];
 }
 
 /** 모달에서 케이스마다 고쳐 넣은 값. 안 고친 케이스는 아예 없다 */

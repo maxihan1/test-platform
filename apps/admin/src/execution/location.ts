@@ -36,8 +36,8 @@ export const runBody = z.object({
   // 실행 위치(location)는 받지 않는다 — android 정식 실행은 늘 디바이스 팜이다(2026-10-20 APP-F1-10). 옛 화면이 실어 보내면 zod 가 버린다
   // 모바일 웹 실행 위치 — 서버 흉내 · Device VISION 실제 폰 Chrome. 기본은 흉내다 — 폰이 적다 (도메인/실행 §3.2 「모바일 웹 실행 위치」)
   mobileOn: z.enum(['server', 'vision']).default('server'),
-  // android 항목을 나눠 돌 디바이스 대수 — 1~20 정수인지 · 멀티 디바이스 케이스의 최소 2 는 createRun 이 보고 BAD_DEVICES 로 거절한다(여기서 막으면 INVALID_REQUEST 가 된다) (SPEC 실행 §7)
-  deviceCount: z.unknown().optional(),
+  // android 항목을 나눠 실행할 Device VISION 디바이스(serial) — 형식 · 개수 · 멀티 디바이스 케이스의 최소 2대는 createRun 이 보고 BAD_DEVICES 로 거절한다(여기서 막으면 INVALID_REQUEST 가 된다) (SPEC 실행 §7)
+  devices: z.unknown().optional(),
   items: z
     .array(
       z.object({
