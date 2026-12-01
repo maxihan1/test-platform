@@ -8,7 +8,7 @@ import type { Browser, BrowserContext, BrowserType, Page } from '@playwright/tes
 import { 기준바꾸기 } from './browser.js';
 import { 남김 } from './parts.js';
 
-export const 창하나글 = '실제 폰 Chrome 은 창을 하나만 쓴다 — 케이스가 창을 새로 만들었다(browser.newContext)';
+export const 창하나글 = '실제 디바이스 Chrome 은 창을 하나만 쓴다 — 케이스가 창을 하나 더 만들었다(browser.newContext)';
 
 export async function 폰Chrome에붙는다(chromium: BrowserType, env: Record<string, string | undefined>): Promise<Browser> {
   const 토큰 = env.PLATFORM_APPIUM_TOKEN;

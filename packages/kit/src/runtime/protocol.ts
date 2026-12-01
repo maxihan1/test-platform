@@ -77,7 +77,7 @@ export const 값주입이름 = /^[A-Za-z0-9_가-힣]{1,20}$/;
 
 // 폰 Chrome 은 창(브라우저 컨텍스트)을 새로 못 만든다. 폰이 내는 오류는 Chrome 판마다 달라 미리 같은 글로 막는다 (SPEC 도메인/실행 §3.2 「실제 폰에서 안 되는 것」).
 // 러너 고정 spec(apps/runner/scenario/realPhone.ts)이 옮겨 적는다
-export const 창하나글 = '실제 폰 Chrome 은 창을 하나만 쓴다 — 케이스가 창을 새로 만들었다(browser.newContext)';
+export const 창하나글 = '실제 디바이스 Chrome 은 창을 하나만 쓴다 — 케이스가 창을 하나 더 만들었다(browser.newContext)';
 
 // Blocked 케이스 결과의 error.message — 판정값이 아니라 미실행(NA)의 사유다. kit 이 정하고 러너 · admin 이 같은 글로 알아본다 (공통/3-공유계약 「테스트 프로시저 타입」)
 export const BLOCKED = 'BLOCKED';

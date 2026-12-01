@@ -284,6 +284,6 @@ describe('폰시각', () => {
     const { driver } = 가짜폰();
     expect(await 폰시각(driver)).toBe('2026-11-16T09:30:00+09:00');
     expect(await 폰시각(driver, 'YYYY-MM-DD')).toBe('2026-11-16');
-    await expect(폰시각(가짜폰({}, () => true).driver)).rejects.toThrow('폰 시각을 못 읽었다 — 팜이 막았다');
+    await expect(폰시각(가짜폰({}, () => true).driver)).rejects.toThrow('디바이스 시각을 못 읽었다 — 팜이 막았다');
   });
 });
