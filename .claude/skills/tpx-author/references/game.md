@@ -55,7 +55,7 @@ npx control-cli release                  # 반드시 — 놓아야 팜이 깐 �
 - 팜의 다른 폰 · 다른 앱을 건드리지 않는다. `instrument` 는 쓰지 않는다. `tap <x> <y>`(좌표)는 살펴볼 때만 쓰고 케이스에는 좌표를 쓰지 않는다.
 - **계정 값은 환경값으로만 넣는다.** 에이전트가 앱 줄 계정을 `PLATFORM_ACCOUNTS` 맨 앞에 넘긴다(첫 「일반 회원」 줄이다). `type` 명령 안에 `"$(node -p 'JSON.parse(process.env.PLATFORM_ACCOUNTS || "[]").find((a) => a.role === "일반 회원")?.loginId ?? ""')"` 형태로 그대로 쓴다(비밀번호는 `loginPassword`). 값을 명령 · 파일 · 결과 요약에 글자로 적지 않는다. 비밀번호 필드는 SDK 가 `***` 로 가린다. 아이디 필드의 `Ran:` 줄과 「칸 글자」는 넣은 값을 찍는다. 케이스에는 주소만 옮긴다. 그 식의 결과가 빈 문자열이면 로그인 뒤 화면은 읽지 않는다
 - 못 쓰면 첫 화면만으로 쓴다. `hold` 가 거절되거나(빈 폰 없음) 팜에 못 닿으면 결과 요약 `못 읽은 자료` 줄에 `게임 탐색 — <까닭>` 을 적는다. 같은 거절로 세 번 넘게 다시 걸지 않는다.
-- 만든 케이스는 마지막에 이 폰에서 1번씩 돌린다(프로시저로 쓰는 작성이면 프로시저마다 통째로 1번). 방법은 `tpx-cases` `game.md` §7(`authoring:run -- 게임`)에 있다. 그 전에 `-s=g close` 로 CLI 세션을 닫는다. 케이스가 같은 폰에 새로 붙기 때문이다.
+- 만든 케이스는 케이스 리뷰 · 나누기 계획을 마친 뒤(`multi-device.md` §1 · 2026-12-01 MDV-F6-01) 이 폰에서 1번씩 돌린다(프로시저로 쓰는 작성이면 프로시저마다 통째로 1번). 방법은 `tpx-cases` `game.md` §7(`authoring:run -- 게임`)에 있다. 그 전에 `-s=g close` 로 CLI 세션을 닫는다. 케이스가 같은 폰에 새로 붙기 때문이다.
 - 조작 도우미(첫 인자 `game`)는 `npx tsx scripts/authoring-game-play.ts` 로 부른다(`tpx-cases` `game-control.md` §2). GM 명령 형태의 도우미도 이 명령이다
 - 상태 도우미는 부르기 명령으로 부른다. `npx tsx scripts/authoring-game-state.ts <폴더> <함수> '<인자 JSON 배열>'`(`tpx-cases` `game.md` §3). 어드민 키도 계정처럼 환경값(`PLATFORM_ADMIN_KEY`)에만 있다. 글자로 적지 않는다. 키가 없으면(앱 줄에 어드민 키가 없다) 명령이 2 로 끝난다.
 
