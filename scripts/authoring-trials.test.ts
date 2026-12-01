@@ -1,12 +1,15 @@
 // 돌려 보기 기록을 케이스마다 세는 검사 — 바퀴 수 · 돈 횟수 · 깨짐과 값 다름 구분 · 프로시저 케이스 판정 · 가장 늦은 바퀴 판정
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { BLOCKED, CASE_ATTACHMENT } from '@platform/kit/protocol';
+
+import { 프로시저글, 정상본문 } from '../apps/admin/src/catalog/procedure-fixture.js';
 import { describe, expect, it } from 'vitest';
 
 import { type 돌린기록, 판들읽기 } from './authoring-gate3.js';
+import { 받아들임거부사유 } from './authoring-accept.js';
 import { 돌려보기읽기, 시도세기 } from './authoring-trials.js';
 
 interface 시험 {
@@ -108,6 +111,36 @@ describe('돌려 보기 세기', () => {
     expect(결과.cases['MKT-FN-002']!.last).toBe('broken');
   });
 
+  it('프로시저 안 입력이 필요한 케이스는 옛 꼴처럼 skipped 로 세어 받아들이는 기준의 돈 케이스에 안 든다', () => {
+    const 첨부 = [
+      ...Array.from({ length: 40 }, (_, i) => ({ tcId: `XQ-FN-${String(100 + i)}`, status: 'NA', error: { message: '보류 — 한도 금액이 기획서에 없다' } })),
+      ...Array.from({ length: 9 }, (_, i) => ({ tcId: `XQ-FN-${String(200 + i)}`, status: 'FAIL', error: { message: 'TimeoutError: 요소를 못 찾았다' } })),
+      { tcId: 'XQ-FN-300', status: 'PASS' },
+    ];
+    const 결과 = 세기({ 'gate3-app-1~A1~1.json': 기록({ 'g/XQ-TP-001.spec.ts': [{ projectName: 'android', status: 'unexpected', error: 'TimeoutError', 첨부 }] }, 아침) });
+    expect(결과.cases['XQ-FN-100']).toMatchObject({ runs: 1, pass: 0, skipped: 1, last: 'skipped' });
+    expect(받아들임거부사유(결과, '')).toMatch(/돈 케이스 10건 가운데 깨짐 9건/);
+  });
+
+  it('한 부름에 같은 디바이스로 다시 띄운 판(.1 · _1 · _순서)은 한 바퀴다 — 같은 자리는 늦은 판이 이기고 순서 확인 판은 last 를 안 바꾼다', () => {
+    const 결과 = 세기({
+      'gate3-app-1~A1~1.json': 기록({ 'g/G-001.spec.ts': [{ projectName: 'android', status: 'unexpected', error: '검증 실패: 맞다' }], 'g/G-002.spec.ts': [{ projectName: 'android', status: 'unexpected', error: '검증 실패: 맞다' }] }, 아침),
+      'gate3-app-1.1~A1~1.json': 기록({ 'g/G-001.spec.ts': [{ projectName: 'android', status: 'expected' }] }, '2026-12-01T09:10:00.000Z'),
+      'gate3-app-1.2_순서~A1~1.json': 기록({ 'g/G-002.spec.ts': [{ projectName: 'android', status: 'expected' }] }, '2026-12-01T09:20:00.000Z'),
+      'gate3-app-1_1~B1~1.json': 기록({ 'g/G-003.spec.ts': [{ projectName: 'android', status: 'expected' }] }, 아침),
+    });
+    expect(결과.rounds).toBe(1);
+    expect(결과.cases['G-001']).toMatchObject({ runs: 2, pass: 1, fail: 1, last: 'pass' });
+    expect(결과.cases['G-002']).toMatchObject({ runs: 2, pass: 1, fail: 1, last: 'mismatch' });
+  });
+
+  it('케이스 목록을 아는 프로시저 판에 첨부가 하나도 없으면 그 판의 상태를 케이스마다 쓴다 — 판이 집계에서 빠지지 않게', () => {
+    const 판들 = 판들읽기([{ 이름: 'gate3-app-1~A1~1.json', 글: 기록({ 'g/XQ-TP-001.spec.ts': [{ projectName: 'android', status: 'expected' }] }, 아침) }], true)!.판들;
+    const 결과 = 시도세기(판들, (f) => (f === 'g/XQ-TP-001.spec.ts' ? ['XQ-FN-101', 'XQ-FN-102'] : null));
+    expect(Object.keys(결과.cases)).toEqual(['XQ-FN-101', 'XQ-FN-102']);
+    expect(결과.cases['XQ-FN-102']).toMatchObject({ runs: 1, pass: 1, last: 'pass' });
+  });
+
   it('보류로 건너뛴 판은 skipped 로 센다', () => {
     const 글 = JSON.stringify({
       stats: { startTime: 아침 },
@@ -129,6 +162,23 @@ describe('돌려보기읽기 — 결과 폴더', () => {
       expect(돌려보기읽기(join(폴더, '없음'))).toEqual({ rounds: 0, cases: {} });
     } finally {
       rmSync(폴더, { recursive: true, force: true });
+    }
+  });
+
+  it('프로시저가 케이스 판정을 못 남기고 빨갛게 끝난 판은 판정을 못 남긴 케이스마다 그 판의 판정으로 센다 — 파일 이름 하나로 세면 받아들이는 기준에서 빠진다', () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'trials-'));
+    try {
+      mkdirSync(join(트리, 'tests', 'g'), { recursive: true });
+      mkdirSync(join(트리, 'gate3'));
+      writeFileSync(join(트리, 'tests', 'g', 'XQ-TP-001.spec.ts'), 프로시저글(정상본문));
+      const 첨부 = [{ tcId: 'XQ-FN-101', status: 'PASS' }];
+      writeFileSync(join(트리, 'gate3', 'gate3-app-1~A1~1.json'), 기록({ 'g/XQ-TP-001.spec.ts': [{ projectName: 'android', status: 'unexpected', error: 'Error: 앱이 꺼졌다', 첨부 }] }, 아침));
+      const 결과 = 돌려보기읽기(join(트리, 'gate3'), 트리);
+      expect('cases' in 결과 && Object.keys(결과.cases).sort()).toEqual(['XQ-FN-101', 'XQ-FN-102', 'XQ-FN-103']);
+      expect('cases' in 결과 && 결과.cases['XQ-FN-102']).toMatchObject({ runs: 1, fail: 1, last: 'broken' });
+      expect('cases' in 결과 && 받아들임거부사유(결과, '', new Set(['XQ-FN-101', 'XQ-FN-102', 'XQ-FN-103']))).toMatch(/돈 케이스 3건 가운데 깨짐 2건/);
+    } finally {
+      rmSync(트리, { recursive: true, force: true });
     }
   });
 });

@@ -73,10 +73,10 @@ describe('요구집계기', () => {
   });
 });
 
-const 기록글 = (파일들: Record<string, string[]>) =>
+const 기록글 = (파일들: Record<string, string[]>, 시작 = '2026-12-01T09:00:00.000Z') =>
   JSON.stringify({
     config: { workers: 1 },
-    stats: { startTime: '2026-12-01T09:00:00.000Z' },
+    stats: { startTime: 시작 },
     suites: Object.entries(파일들).map(([file, 상태들]) => ({
       file,
       specs: [{ tests: 상태들.map((status) => ({ projectName: 'desktop', status, results: [{ duration: 5 }] })) }],
@@ -89,7 +89,7 @@ describe('실행집계기', () => {
     utimesSync(join(임시, 이름), 초, 초);
   };
 
-  it('가장 늦게 고친 기록 종류의 가장 큰 번호가 회차 · 그 회차 기록만 케이스별 마지막 판정으로 센다 · 보조 한 판은 안 센다', () => {
+  it('회차는 부른 수 · 가장 늦게 고친 기록의 부름 기록만 케이스별 마지막 판정으로 센다 · 보조 한 판은 안 센다', () => {
     const 임시 = 새폴더();
     쓰기(임시, 'gate3-final-1.json', 기록글({ 'x/A.spec.ts': ['unexpected'], 'x/B.spec.ts': ['unexpected'] }), 1_000);
     쓰기(임시, 'gate3-final-2.json', 기록글({ 'x/A.spec.ts': ['expected'], 'x/B.spec.ts': ['unexpected'] }), 2_000);
@@ -99,14 +99,23 @@ describe('실행집계기', () => {
     expect(실행집계기(임시, { 결과: () => undefined, 한가함: () => true })()).toEqual({ round: 2, pass: 2, fail: 1, total: 3 });
   });
 
-  it('폰 기록은 차례 · 폰 꼬리를 떼고 같은 회차로 · 끝 한 바퀴는 따로 센다', () => {
+  it('폰 기록은 차례 · 폰 꼬리를 떼고 같은 회차로 · 끝 한 바퀴도 한 번 부른 것으로 센다', () => {
     const 임시 = 새폴더();
     쓰기(임시, 'gate3-final-3.json', 기록글({ 'x/A.spec.ts': ['expected'] }), 1_000);
     쓰기(임시, 'gate3-game-2~폰~1.json', 기록글({ 'x/A.spec.ts': ['unexpected'] }), 2_000);
     쓰기(임시, 'gate3-game-2_1~폰~2.json', 기록글({ 'x/B.spec.ts': ['expected'] }), 2_100);
     expect(실행집계기(임시, { 결과: () => undefined, 한가함: () => true })()).toEqual({ round: 2, pass: 1, fail: 1, total: 2 });
     쓰기(임시, 'gate3-game-끝-1~폰~1.json', 기록글({ 'x/A.spec.ts': ['expected'] }), 3_000);
-    expect(실행집계기(임시, { 결과: () => undefined, 한가함: () => true })()).toEqual({ round: 1, pass: 1, fail: 0, total: 1 });
+    expect(실행집계기(임시, { 결과: () => undefined, 한가함: () => true })()).toEqual({ round: 3, pass: 1, fail: 0, total: 1 });
+  });
+
+  it('한 번 부른 게임 돌려 보기가 한 디바이스에 묶음 여럿 · 혼자 다시 돌기로 기록을 여럿 남겨도 한 회차이고 그 기록을 다 센다', () => {
+    const 임시 = 새폴더();
+    쓰기(임시, 'gate3-game-1~폰A~1.json', 기록글({ 'g/TP-001.spec.ts': ['expected'], 'g/TP-002.spec.ts': ['unexpected'], 'g/TP-003.spec.ts': ['unexpected'] }, '2026-12-01T09:00:00Z'), 1_000);
+    쓰기(임시, 'gate3-game-1.1~폰A~1.json', 기록글({ 'g/TP-004.spec.ts': ['unexpected'], 'g/TP-005.spec.ts': ['expected'] }, '2026-12-01T09:10:00Z'), 2_000);
+    쓰기(임시, 'gate3-game-1.2~폰A~1.json', 기록글({ 'g/TP-002.spec.ts': ['expected'] }, '2026-12-01T09:20:00Z'), 3_000);
+    쓰기(임시, 'gate3-game-1.3_순서~폰A~1.json', 기록글({ 'g/TP-003.spec.ts': ['expected'] }, '2026-12-01T09:30:00Z'), 4_000);
+    expect(실행집계기(임시, { 결과: () => undefined, 한가함: () => true })()).toEqual({ round: 1, pass: 3, fail: 2, total: 5 });
   });
 
   it('기록이 없으면 안 싣는다 · 처음 본 회차는 RESULT 없이 싣고, 바뀐 값은 명령이 끝난 뒤에만 싣고 RESULT 를 한 번 남긴다', () => {

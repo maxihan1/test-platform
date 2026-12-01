@@ -6,7 +6,7 @@ import { stripVTControlCharacters } from 'node:util';
 import { BLOCKED, CASE_ATTACHMENT, SKIPPED } from '@platform/kit/protocol';
 
 import type { 돌린판 } from './authoring-gate3.js';
-import { type 판정, 기록자리, 판정하기 } from './authoring-phone-split.js';
+import { type 판정, 기록자리, 기록종류, 판정하기 } from './authoring-phone-split.js';
 import { 프로시저값읽기 } from './authoring-proc-pieces.js';
 import { 늦은판정 } from './authoring-proc-rerun.js';
 
@@ -25,6 +25,10 @@ export interface 케이스판 {
   /** 막힘일 때 막은 케이스 */
   막은?: string;
   오류: string | null;
+  /** 입력이 필요한 케이스(kit 이 보류 사유를 달아 건너뜀) — 판정은 초록이지만 돌려 보기 집계에서는 돈 케이스로 안 센다 (AFX-F4-01 R5) */
+  보류?: true;
+  /** 그 케이스가 돈 [시작, 끝](epoch ms) — 같이 돌다 빨간 케이스와 그때 다른 디바이스에서 돈 줄을 맞춘다. kit 이 시각을 안 남겼으면 없다 */
+  구간?: [number, number];
 }
 
 // kit 이 보류 케이스에 다는 사유의 머리 — 공유 타입 `held` 칸
@@ -43,7 +47,7 @@ export function 케이스판읽기(회차들: readonly { attachments?: 첨부글
   const 판들 = new Map<string, 케이스판>();
   for (const a of 회차들?.at(-1)?.attachments ?? []) {
     if (a.name !== CASE_ATTACHMENT || typeof a.body !== 'string') continue;
-    let r: { tcId?: unknown; status?: unknown; blockedBy?: unknown; error?: { message?: unknown }; steps?: { assertions?: { statement?: unknown; status?: unknown }[] }[] };
+    let r: { tcId?: unknown; status?: unknown; blockedBy?: unknown; startedAt?: unknown; finishedAt?: unknown; error?: { message?: unknown }; steps?: { assertions?: { statement?: unknown; status?: unknown }[] }[] };
     try {
       // Playwright json 리포터는 첨부 몸을 base64 로 싣는다
       r = JSON.parse(Buffer.from(a.body, 'base64').toString('utf8')) as typeof r;
@@ -53,11 +57,15 @@ export function 케이스판읽기(회차들: readonly { attachments?: 첨부글
     if (typeof r.tcId !== 'string') continue;
     const 말 = typeof r.error?.message === 'string' ? r.error.message : null;
     const 틀린문장 = (r.steps ?? []).flatMap((s) => s.assertions ?? []).find((x) => x.status === 'FAIL' && typeof x.statement === 'string')?.statement;
-    const 상태 = 말 === SKIPPED ? '건너뜀' : r.status === 'PASS' || (말 !== null && 보류꼴.test(말)) ? '초록' : 말 === BLOCKED ? '막힘' : '빨강';
+    const 보류 = r.status !== 'PASS' && 말 !== null && 보류꼴.test(말);
+    const 상태 = 말 === SKIPPED ? '건너뜀' : r.status === 'PASS' || 보류 ? '초록' : 말 === BLOCKED ? '막힘' : '빨강';
+    const [처음, 끝] = [Date.parse(String(r.startedAt)), Date.parse(String(r.finishedAt))];
     판들.set(r.tcId, {
       tcId: r.tcId,
       상태,
       ...(상태 === '막힘' && typeof r.blockedBy === 'string' ? { 막은: r.blockedBy } : {}),
+      ...(보류 ? { 보류: true as const } : {}),
+      ...(Number.isFinite(처음) && Number.isFinite(끝) ? { 구간: [처음, 끝] as [number, number] } : {}),
       오류: 상태 !== '빨강' ? null : 말 !== null ? 첫줄(말) : typeof 틀린문장 === 'string' ? `검증 실패: ${틀린문장}` : null,
     });
   }
@@ -94,7 +102,7 @@ export function 프로시저판정(케이스들: readonly string[], 판들: read
   const 늦은판 = 새판.reduce((a, b) => (b.시작 > a.시작 ? b : a));
   const 케이스 = 케이스들.map((tcId): [string, 케이스판정] => {
     const 한판들 = 새판.flatMap((p) => {
-      const 자리 = { ...기록자리(p.기록), 시작: p.시작 };
+      const 자리 = { ...기록자리(p.기록), ...기록종류(p.기록), 시작: p.시작 };
       const k = p.케이스들?.find((x) => x.tcId === tcId);
       // 그 케이스의 판정 첨부가 없으면(kit 이 판정 전에 죽음) 그 판의 파일 상태를 쓴다 — 안 돈 케이스가 초록으로 남지 않게
       if (k === undefined) return [{ ...자리, 빨강: p.상태들.includes('unexpected'), 오류: p.오류 }];
@@ -152,8 +160,8 @@ export function 끊긴프로시저들(대상: Record<string, number>, 판들: Ma
     if (!프로시저인가(파일)) continue;
     const 끊긴 = (끊김.get(파일) ?? []).filter((p) => p.시작 >= 수정).sort((a, b) => b.시작 - a.시작)[0];
     if (끊긴 === undefined || (판들.get(파일) ?? []).some((p) => p.시작 >= 끊긴.시작)) continue;
-    // 가운데부터 돌려고 따로 띄운 판(`-12_1~`)은 파일이 하나여도 혼자 돈 것이 아니다 — 맨 먼저 혼자 다시 돌 기회를 준다
-    (끊긴.혼자 && !/-\d+_\d+~/.test(끊긴.기록) ? 못끝냄 : 먼저).add(파일);
+    // 가운데부터 돌려고 따로 띄운 판(`-12_1~` · `-12.1_1_순서~`)은 파일이 하나여도 혼자 돈 것이 아니다 — 맨 먼저 혼자 다시 돌 기회를 준다
+    (끊긴.혼자 && !기록종류(끊긴.기록).가운데 ? 못끝냄 : 먼저).add(파일);
   }
   return { 먼저, 못끝냄 };
 }

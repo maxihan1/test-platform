@@ -99,16 +99,18 @@ export interface 통일 {
   파일: string;
   계정: number;
   뺄폰: string | null;
+  /** 이 폰에서 돈다 — 끝 한 바퀴에서 빨간 케이스를 첫 디바이스에서 처음부터 다시 볼 때 */
+  쓸폰?: string;
 }
 
 /**
  * 한 디바이스에서 차례로 돌 일 덩어리. 같은 묶음 · 같은 계정을 쓰는 일은 한 덩어리다 — 덩어리끼리만 나란히 돌아 같은 데이터 · 같은 계정을 동시에 쓰지 않는다.
  * 계정에 안 묶이면(로그인 없는 앱 · 게스트 로그인 게임) 묶음으로만 가른다. 일의 계정은 다시 보기가 정한 것, 없으면 묶음 계정이다
  */
-export function 통짜기(일들: readonly { 파일: string; 계정: number | null; 뺄폰: string | null }[], 묶음: ReadonlyMap<string, number>, 묶음계정: readonly number[], 계정묶임: boolean): 통일[][] {
+export function 통짜기(일들: readonly { 파일: string; 계정: number | null; 뺄폰: string | null; 쓸폰?: string }[], 묶음: ReadonlyMap<string, number>, 묶음계정: readonly number[], 계정묶임: boolean): 통일[][] {
   const 붙은 = 일들.map((j) => {
     const k = 묶음.get(j.파일) ?? -1;
-    return { 파일: j.파일, 뺄폰: j.뺄폰, 묶음: k, 계정: j.계정 ?? 묶음계정[k] ?? 1 };
+    return { 파일: j.파일, 뺄폰: j.뺄폰, ...(j.쓸폰 === undefined ? {} : { 쓸폰: j.쓸폰 }), 묶음: k, 계정: j.계정 ?? 묶음계정[k] ?? 1 };
   });
   const 부모 = 붙은.map((_, i) => i);
   const 뿌리 = (i: number): number => (부모[i] === i ? i : (부모[i] = 뿌리(부모[i]!)));
@@ -121,7 +123,7 @@ export function 통짜기(일들: readonly { 파일: string; 계정: number | nu
     }
   });
   const 통들 = new Map<number, 통일[]>();
-  붙은.forEach((j, i) => 통들.set(뿌리(i), [...(통들.get(뿌리(i)) ?? []), { 파일: j.파일, 계정: j.계정, 뺄폰: j.뺄폰 }]));
+  붙은.forEach((j, i) => 통들.set(뿌리(i), [...(통들.get(뿌리(i)) ?? []), { 파일: j.파일, 계정: j.계정, 뺄폰: j.뺄폰, ...(j.쓸폰 === undefined ? {} : { 쓸폰: j.쓸폰 }) }]));
   return [...통들.values()].map((t) => t.sort((a, b) => a.계정 - b.계정 || a.파일.localeCompare(b.파일)));
 }
 
@@ -210,19 +212,22 @@ export function 통들짜기(일들: readonly 일[], 묶음: ReadonlyMap<string,
   const 혼자 = 일들.filter((j) => j.혼자 && !j.멀티);
   const 단계: 단계 = 혼자.length > 0 ? '혼자' : '멀티';
   const 고른 = 혼자.length > 0 ? 혼자 : 일들;
-  return { 단계, 통들: 고른.length === 0 ? [] : [고른.map((j) => ({ 파일: j.파일, 계정: j.계정 ?? 1, 뺄폰: j.뺄폰 }))] };
+  return { 단계, 통들: 고른.length === 0 ? [] : [고른.map((j) => ({ 파일: j.파일, 계정: j.계정 ?? 1, 뺄폰: j.뺄폰, ...(j.쓸폰 === undefined ? {} : { 쓸폰: j.쓸폰 }) }))] };
 }
 
-/** 덩어리가 비켜 갈 폰 — 다시 보기가 뺀 폰과 끝 한 바퀴의 첫 디바이스 */
-export const 통피할 = (통: readonly 통일[], 처음폰: (파일: string) => string | null): Set<string> =>
-  new Set(통.flatMap((j) => [j.뺄폰, 처음폰(j.파일)].filter((p): p is string => p !== null)));
+/** 덩어리가 비켜 갈 폰 — 다시 보기가 뺀 폰과 끝 한 바퀴의 첫 디바이스. 쓸폰이 지금 폰들 가운데 있으면 그 밖의 폰을 다 비켜 간다 */
+export function 통피할(통: readonly 통일[], 처음폰: (파일: string) => string | null, 폰들: readonly string[] = []): Set<string> {
+  const 쓸 = 통.find((j) => j.쓸폰 !== undefined && 폰들.includes(j.쓸폰))?.쓸폰;
+  if (쓸 !== undefined) return new Set(폰들.filter((p) => p !== 쓸));
+  return new Set(통.flatMap((j) => [j.뺄폰, 처음폰(j.파일)].filter((p): p is string => p !== null)));
+}
 
 /**
  * 덩어리를 디바이스에 담아 돌릴 차례로 — 한 디바이스에 덩어리가 여럿이면 차례로 돌고, 덩어리 안에서는 계정마다 따로 띄운다(계정을 갈아 끼운다).
  * 하나씩이면 파일마다 따로 띄운다 — 앞 부름 끝에 끊긴 프로시저는 혼자 돌아야 케이스 수만큼의 한도를 다 쓴다
  */
 export function 묶음으로(통들: readonly 통일[][], 폰들: readonly string[], 시간: (파일: string) => number, 처음폰: (파일: string) => string | null, 하나씩 = false): { 묶음들: { 폰: string; 계정: number; 파일들: string[] }[]; 못피함: string[] } {
-  const { 담음, 못피함 } = 피해담기(통들, 폰들, (t) => t.reduce((합, j) => 합 + 시간(j.파일), 0), (t) => 통피할(t, 처음폰));
+  const { 담음, 못피함 } = 피해담기(통들, 폰들, (t) => t.reduce((합, j) => 합 + 시간(j.파일), 0), (t) => 통피할(t, 처음폰, 폰들));
   const 묶음들 = 폰들.flatMap((폰) =>
     (담음.get(폰) ?? []).flatMap((통) =>
       하나씩 ? 통.map((j) => ({ 폰, 계정: j.계정, 파일들: [j.파일] })) : [...new Set(통.map((j) => j.계정))].map((계정) => ({ 폰, 계정, 파일들: 통.filter((j) => j.계정 === 계정).map((j) => j.파일) })),
@@ -240,24 +245,29 @@ export interface 배치줄 {
   시작: string;
 }
 
-/** 같이 돌다 빨간 파일 — 디바이스 두 대 이상이 같이 돈 차례만 본다. 구간은 첫 빨간 시험의 빨간 회차 [시작, 끝](모르면 null — 같은 차례에 돈 줄을 다 같이 돈 것으로 본다) */
-export function 같이실패들(배치: readonly 배치줄[], 판들: ReadonlyMap<string, 돌린판[]>): { 줄: 배치줄; 파일: string; 구간: [number, number] | null }[] {
+/**
+ * 같이 돌다 빨간 파일 — 디바이스 두 대 이상이 같이 돈 차례만 본다. 구간은 빨간 때 [시작, 끝]들이다.
+ * 프로시저는 kit 이 남긴 빨간 케이스의 구간이고(프로시저 전체 시간으로 보면 상관없는 줄까지 묶음을 합친다 — AFX-F4-01), 없으면 첫 빨간 시험의 빨간 회차다. 모르면 null — 같은 차례에 돈 줄을 다 같이 돈 것으로 본다
+ */
+export function 같이실패들(배치: readonly 배치줄[], 판들: ReadonlyMap<string, 돌린판[]>): { 줄: 배치줄; 파일: string; 구간: [number, number][] | null }[] {
   if (new Set(배치.map((b) => b.폰)).size < 2) return [];
   return 배치.flatMap((줄) =>
     줄.파일들.flatMap((파일) => {
       const 판 = 판들.get(파일)?.find((p) => p.기록 === 줄.기록);
-      return 판 !== undefined && 판.상태들.includes('unexpected') ? [{ 줄, 파일, 구간: 판.빨간구간 ?? null }] : [];
+      if (판 === undefined || !판.상태들.includes('unexpected')) return [];
+      const 케이스구간 = (판.케이스들 ?? []).filter((k) => k.상태 === '빨강' && k.구간 !== undefined).map((k) => k.구간!);
+      return [{ 줄, 파일, 구간: 케이스구간.length > 0 ? 케이스구간 : 판.빨간구간 === undefined ? null : [판.빨간구간] }];
     }),
   );
 }
 
-/** 빨간 회차 동안 다른 디바이스에서 돈 파일들 (작성 §3.6 "검증" 2 "그 케이스가 실패한 시각에 다른 디바이스에서 돌던 줄들") */
-export function 같이돈파일들(실패: { 줄: 배치줄; 구간: [number, number] | null }, 배치: readonly 배치줄[], 판들: ReadonlyMap<string, 돌린판[]>): string[] {
+/** 빨간 때 다른 디바이스에서 돈 파일들 (작성 §3.6 "검증" 2 "그 케이스가 실패한 시각에 다른 디바이스에서 돌던 줄들") */
+export function 같이돈파일들(실패: { 줄: 배치줄; 구간: [number, number][] | null }, 배치: readonly 배치줄[], 판들: ReadonlyMap<string, 돌린판[]>): string[] {
   return 배치
     .filter((b) => b.폰 !== 실패.줄.폰)
     .flatMap((b) => b.파일들.filter((f) => {
       const 판 = 판들.get(f)?.find((p) => p.기록 === b.기록);
-      return 판 !== undefined && (실패.구간 === null || (판.구간들 ?? []).some((g) => 겹치나(g, 실패.구간!)));
+      return 판 !== undefined && (실패.구간 === null || (판.구간들 ?? []).some((g) => 실패.구간!.some((r) => 겹치나(g, r))));
     }));
 }
 
