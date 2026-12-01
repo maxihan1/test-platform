@@ -173,6 +173,8 @@ function 증거칸({ devices, seq, 상세, 읽기 }: { devices: FailureDevice[];
             <a href={api.screenshot(d.item.runId, d.item.historyId, s.seq, 몇째 === 2 ? 2 : undefined)} target="_blank" rel="noreferrer">
               <img
                 src={api.screenshot(d.item.runId, d.item.historyId, s.seq, 몇째 === 2 ? 2 : undefined)}
+                // 둘째 화면은 결과 줄에 칸이 없어 남았는지 모른다 — 둘째 연결 전에 깨졌거나 찍기가 실패했으면 깨진 그림 대신 그 칸을 숨긴다 (러너 §5.2 "멀티 디바이스 케이스")
+                onError={몇째 === 2 ? (e) => { const 칸 = e.currentTarget.closest('figure'); if (칸 !== null) 칸.hidden = true; } : undefined}
                 // capture:true 로 찍은 통과 단계 화면을 「실패 시점 화면」이라 부르지 않는다 (실행 §8.3)
                 alt={t(
                   s.status === 'FAIL'

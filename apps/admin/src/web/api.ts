@@ -1522,10 +1522,10 @@ export const api = {
   abortTrial: (tcId: string, trialId: string) =>
     call<{ aborted: boolean }>(`/cases/${encodeURIComponent(tcId)}/test-run/${encodeURIComponent(trialId)}/abort`, { method: 'POST' }),
 
-  /** 지금 이 케이스 한 건을 걸면 붙을 실행 — 정식 실행 시작 확인 창 (도메인/실행 §7 `rerun-target` · §8.10) */
   /** 실행 창의 디바이스 대수 범위 — 고른 케이스로 묶음을 세기만 하고 실행을 만들지 않는다 (도메인/실행 §7 `POST /api/runs/device-range`) */
   deviceRange: (env: string, tcIds: string[]) => call<대수범위>('/runs/device-range', json({ env, items: tcIds.map((tcId) => ({ tcId })) })),
 
+  /** 지금 이 케이스 한 건을 걸면 붙을 실행 — 정식 실행 시작 확인 창 (도메인/실행 §7 `rerun-target` · §8.10) */
   rerunTarget: (tcId: string, env: string, platforms: Platform[], mobileOn: 모바일위치 = 'server') =>
     call<{ target: { runId: number; title: string; startedAt: string } | null }>(
       `/cases/${encodeURIComponent(tcId)}/rerun-target?${new URLSearchParams({ env, platforms: platforms.join(','), mobileOn }).toString()}`,

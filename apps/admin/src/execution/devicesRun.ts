@@ -4,7 +4,7 @@
 import { 담기 } from '../catalog/devicePlan.js';
 
 import { 도는동안늘린다, 단위를닫는다, type 실행단위 } from './execUnit.js';
-import { 거를패키지, 고른것잡기, 이서버가쓰는중, 잡기를늘린다, 조건잡기, 팜주소, 폰을돌려준다, type 잡은디바이스 } from './farm.js';
+import { 거를패키지, 번호잡기, 이서버가쓰는중, 잡기를늘린다, 조건잡기, 팜주소, 폰을돌려준다, type 잡은디바이스 } from './farm.js';
 import { 실행팜토큰 } from './farmToken.js';
 import { 디바이스를놓는다, 디바이스를바로잡는다, 이서버가쥐었나 } from './phone.js';
 import type { 잡은폰 } from './runner.js';
@@ -93,15 +93,11 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
   // 실행 창에서 선택한 디바이스 — 있으면 이 가운데서만 번호로 할당하고 앱 거르기는 하지 않는다(사람이 선택했다) (실행 §3.2 "디바이스 고르기")
   const 고른 = 첫(남은[0]!).고른 ?? [];
 
-  // 못 잡으면 까닭과 기다리면 풀릴 수 있는지(빈 디바이스가 없을 뿐인지)
-  const 하나잡기 = async (): Promise<{ 까닭: string; 다시: boolean } | null> => {
+  // 할당 한 번 — 답을 못 받으면 닿지 못한 까닭이고, 할당했는데 이 서버의 다른 실행이 먼저 잠갔으면 그쪽이 쓴다
+  const 한번 = async (부름: () => ReturnType<typeof 조건잡기>): Promise<{ 까닭: string; 다시: boolean } | null> => {
     let 답: Awaited<ReturnType<typeof 조건잡기>>;
     try {
-      const 분 = 게임 ? 게임잡는_분 : 앱잡는_분;
-      답 =
-        고른.length > 0
-          ? await 고른것잡기(팜, 고른.filter((s) => !잡은.some((d) => d.serial === s)), 분, await 다시받기(), 부르기)
-          : await 조건잡기(팜, 분, await 다시받기(), 패키지, 부르기, 쉬기);
+      답 = await 부름();
     } catch (err) {
       // ponytail: 답을 못 받은 잡기는 팜이 잡았을 수 있어 그 디바이스가 잡은 시간 동안 묶일 수 있다. 자주 나면 목록에서 내 api 잡기를 찾아 놓는다(VISION 안내서 4절)
       return { 까닭: `Device VISION 에 닿지 못했습니다: ${글(err)}`, 다시: false };
@@ -111,6 +107,20 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
     if (!디바이스를바로잡는다(답.serial)) return { 까닭: 이서버가쓰는중, 다시: true };
     잡은.push(답);
     return null;
+  };
+  // 못 잡으면 까닭과 기다리면 풀릴 수 있는지(빈 디바이스가 없을 뿐인지)
+  const 하나잡기 = async (): Promise<{ 까닭: string; 다시: boolean } | null> => {
+    const 분 = 게임 ? 게임잡는_분 : 앱잡는_분;
+    if (고른.length === 0) return 한번(async () => 조건잡기(팜, 분, await 다시받기(), 패키지, 부르기, 쉬기));
+    // 선택한 디바이스를 차례로 할당해 본다 — 사용 중이거나 이 서버의 다른 실행이 쥔 디바이스는 건너뛰고 다음 것으로 간다.
+    // 다 안 되면 기다리면 풀릴 거절(사용 중)을 먼저 알린다 — 빠진 디바이스 하나 때문에 쓰는 중인 다른 디바이스를 안 기다리면 안 된다 (실행 §3.2 "디바이스 선택")
+    let 못: { 까닭: string; 다시: boolean } | null = null;
+    for (const s of 고른.filter((x) => !잡은.some((d) => d.serial === x))) {
+      const 이번 = await 한번(async () => 번호잡기(팜, s, 분, await 다시받기(), 부르기));
+      if (이번 === null) return null;
+      if (못 === null || (이번.다시 && !못.다시)) 못 = 이번;
+    }
+    return 못 ?? { 까닭: 'Device VISION 이 디바이스를 할당하지 않았습니다: 선택한 디바이스를 모두 쓰고 있습니다', 다시: false };
   };
   const 놓기 = async (d: 잡은디바이스): Promise<void> => {
     const 자리 = 잡은.indexOf(d);

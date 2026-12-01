@@ -115,6 +115,20 @@ describe('RunPickModal 디바이스 선택', () => {
     expect(onRun.mock.calls[0]?.[0]).toMatchObject({ devices: ['RF9R408GKRR'] });
   });
 
+  it('Device VISION 목록을 못 읽으면 미리 선택한 디바이스를 보내지 않는다 — 이름으로 안 보이는 디바이스로 실행하지 않는다', async () => {
+    vi.spyOn(api, 'deviceRange').mockResolvedValue({ min: 1, max: 2, groups: 2, multiDevice: false });
+    vi.spyOn(compatApi, 'devices').mockRejectedValue(new Error('연결 안 됨'));
+    const onRun = vi.fn();
+    render(<RunPickModal 케이스들={[케이스('ZMV-001')]} service={서비스} onRun={onRun} onClose={vi.fn()} 초기디바이스={['RF9R408GKRR']} />);
+
+    expect(await screen.findByText('Device VISION 디바이스 목록을 불러오지 못했습니다')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '실행' }));
+    expect(screen.getByText('Android 앱 1 · 비어 있는 디바이스')).toBeTruthy();
+    시작누름();
+
+    expect(onRun.mock.calls[0]?.[0]).not.toHaveProperty('devices');
+  });
+
   it('[Fail N건 다시 실행] 창은 원래 실행에서 선택한 디바이스를 미리 선택해 연다', async () => {
     vi.spyOn(api, 'deviceRange').mockResolvedValue({ min: 1, max: 2, groups: 2, multiDevice: false });
     vi.spyOn(compatApi, 'devices').mockResolvedValue({ devices: 폰들 });

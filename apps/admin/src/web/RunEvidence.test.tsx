@@ -103,6 +103,8 @@ describe('실패 카드의 시간축 증거 (WEB-F7-13)', () => {
       ['둘째 디바이스 SM-A325N 수량을 0으로 바꾼다 실패 시점 화면', api.screenshot(RUN_ID, 11, 2, 2)],
     ]);
     expect(api.screenshot(RUN_ID, 11, 2, 2)).toMatch(/\/2\.png\?device=2$/);
+    fireEvent.error(사진들[1]!);
+    expect([사진들[0]!.closest('figure')?.hidden, 사진들[1]!.closest('figure')?.hidden]).toEqual([false, true]);
     fireEvent.click(within(await screen.findByRole('group', { name: '단계 선택' })).getByRole('button', { name: '1단계 장바구니 화면을 연다' }));
     expect(within(screen.getByRole('tabpanel')).getAllByRole('img')).toHaveLength(1);
 

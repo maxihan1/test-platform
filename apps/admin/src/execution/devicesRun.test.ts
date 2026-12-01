@@ -98,8 +98,8 @@ describe('디바이스로돌린다', () => {
     expect(단위를닫는다).not.toHaveBeenCalled();
   });
 
-  /** 번호로 할당(POST /api/devices/:serial/hold)만 받는 가짜 팜 — 바쁜 번호는 409 다 */
-  function 번호팜(바쁜: string[]) {
+  /** 번호로 할당(POST /api/devices/:serial/hold)만 받는 가짜 팜 — 바쁜 번호는 409, 목록에서 빠진 번호는 404 다 */
+  function 번호팜(바쁜: string[], 없는: string[] = []) {
     const 불림: string[] = [];
     const 부르기 = vi.fn(async (주소: string | URL | Request, 설정?: RequestInit) => {
       const 길 = String(주소).replace(팜, '');
@@ -107,6 +107,7 @@ describe('디바이스로돌린다', () => {
       불림.push(`${방법} ${길}`);
       const 번호 = /^\/api\/devices\/([^/]+)\/hold$/.exec(길)?.[1];
       if (방법 === 'POST' && 번호 !== undefined && 바쁜.includes(번호)) return 답(409, { refused: '사용 중(lee)' });
+      if (방법 === 'POST' && 번호 !== undefined && 없는.includes(번호)) return 답(404, { refused: '등록되지 않은 디바이스' });
       return 답(200, {});
     });
     return { 부르기: 부르기 as unknown as typeof fetch, 불림 };
@@ -129,6 +130,28 @@ describe('디바이스로돌린다', () => {
 
     expect(돌기).not.toHaveBeenCalled();
     expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 까닭]) => [u.execId, 까닭])).toEqual([[1, 'Device VISION 이 디바이스를 할당하지 않았습니다: 사용 중(lee)']]);
+  });
+
+  it('선택한 디바이스를 이 서버의 다른 실행이 먼저 잠갔으면 같은 디바이스를 다시 기다리지 않고 다음 선택 디바이스를 할당한다', async () => {
+    const 팜가짜 = 번호팜([]);
+    디바이스를바로잡는다('A');
+    try {
+      await 디바이스로돌린다([항목(1, undefined, { 고른: ['A', 'B'] })].map(단위), 설정(팜가짜.부르기));
+    } finally {
+      디바이스를놓는다('A');
+    }
+
+    expect(돈것.map(([번호, 폰]) => [번호, 폰?.udid])).toEqual([[1, 'B']]);
+  });
+
+  it('선택한 디바이스가 Device VISION 에서 빠졌으면(404) 멀티 디바이스 케이스가 30분을 기다리지 않고 그 까닭으로 닫는다', async () => {
+    const 팜가짜 = 번호팜([], ['B']);
+    const 쉬기 = vi.fn(async () => undefined);
+    await 디바이스로돌린다([항목(1, { 대수: 2, 멀티: true }, { 고른: ['A', 'B'] })].map(단위), 설정(팜가짜.부르기, { 쉬기 }));
+
+    expect(쉬기).not.toHaveBeenCalled();
+    expect(돌기).not.toHaveBeenCalled();
+    expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 까닭]) => [u.execId, 까닭])).toEqual([[1, 'Device VISION 이 디바이스를 할당하지 않았습니다: 등록되지 않은 디바이스']]);
   });
 
   it('한 대도 못 잡으면 러너에 안 보내고 팜의 까닭으로 닫는다', async () => {

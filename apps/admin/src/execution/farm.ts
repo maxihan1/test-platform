@@ -68,7 +68,7 @@ function 웹주소(값: unknown): string | undefined {
 }
 
 // 거절이면 그 문장, 잡았으면 그 폰 화면 보기 링크(held.screen — 옛 팜은 없다). 닿지 못하면 던진다
-export async function 잡는다(팜: string, serial: string, 부르기: typeof fetch, 분: number, 토큰: string | undefined): Promise<{ 거절: string } | { 화면: string | undefined }> {
+export async function 잡는다(팜: string, serial: string, 부르기: typeof fetch, 분: number, 토큰: string | undefined): Promise<{ 거절: string; 상태: number } | { 화면: string | undefined }> {
   const 잡기 = await 부르기(`${팜}/api/devices/${encodeURIComponent(serial)}/hold`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...팜머리(process.env, 토큰) },
@@ -79,7 +79,7 @@ export async function 잡는다(팜: string, serial: string, 부르기: typeof f
   const 몸 = ((await 잡기.json().catch(() => null)) as { value?: { refused?: unknown; held?: { screen?: unknown } } } | null)?.value;
   if (잡기.ok) return { 화면: 웹주소(몸?.held?.screen) };
   // 목록을 본 사이에 남이 잡았을 때가 흔하다. 팜의 거절 문장이 까닭을 다 말한다
-  return { 거절: `Device VISION 이 디바이스를 할당하지 않았습니다: ${typeof 몸?.refused === 'string' ? 몸.refused : `HTTP ${잡기.status}`}` };
+  return { 거절: `Device VISION 이 디바이스를 할당하지 않았습니다: ${typeof 몸?.refused === 'string' ? 몸.refused : `HTTP ${잡기.status}`}`, 상태: 잡기.status };
 }
 
 // 놓아야 팜이 깐 앱 · 앱 데이터를 정리한다. 실패해도 던지지 않는다 — 이미 난 판정을 덮지 않고, 잡기는 30분 뒤 팜이 스스로 푼다
@@ -136,27 +136,13 @@ async function 모델이름(팜: string, serial: string, 부르기: typeof fetch
 }
 
 /**
- * 실행 창에서 선택한 디바이스 가운데 아직 할당 안 한 것을 차례로 번호로 할당해 본다. 하나라도 되면 그것이고, 모두 거절이면 마지막 거절 문장이다.
- * 다시는 늘 참이다 — 선택한 디바이스는 다른 실행이 반납하면 빈다. 거절 문장은 잡는다 그대로라 실패 유형이 환경 오류로 읽는다.
- * 답을 못 받으면 던진다 (도메인/실행 §3.2 "멀티 디바이스 실행" "디바이스 고르기")
+ * 실행 창에서 선택한 디바이스 하나를 번호로 할당한다. 거절이면 그 문장이고, 다시는 409(다른 쪽이 쓰는 중 — 반납되면 빈다)일 때만 참이다.
+ * 토큰 거절 · 목록에서 빠진 디바이스(404)는 기다려도 안 풀린다 — 조건잡기의 다시와 같은 기준이다. 답을 못 받으면 던진다 (도메인/실행 §3.2 "멀티 디바이스 실행" "디바이스 선택")
  */
-export async function 고른것잡기(
-  팜: string,
-  후보: readonly string[],
-  분: number,
-  토큰: string | undefined,
-  부르기: typeof fetch = fetch,
-): Promise<잡은디바이스 | { 거절: string; 다시: boolean }> {
-  let 거절 = 'Device VISION 이 디바이스를 할당하지 않았습니다: 선택한 디바이스를 모두 할당했습니다';
-  for (const serial of 후보) {
-    const 답 = await 잡는다(팜, serial, 부르기, 분, 토큰);
-    if ('거절' in 답) {
-      거절 = 답.거절;
-      continue;
-    }
-    return { serial, 화면: 답.화면, 이름: await 모델이름(팜, serial, 부르기, 토큰) };
-  }
-  return { 거절, 다시: true };
+export async function 번호잡기(팜: string, serial: string, 분: number, 토큰: string | undefined, 부르기: typeof fetch = fetch): Promise<잡은디바이스 | { 거절: string; 다시: boolean }> {
+  const 답 = await 잡는다(팜, serial, 부르기, 분, 토큰);
+  if ('거절' in 답) return { 거절: 답.거절, 다시: 답.상태 === 409 };
+  return { serial, 화면: 답.화면, 이름: await 모델이름(팜, serial, 부르기, 토큰) };
 }
 
 /**

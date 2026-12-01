@@ -32,9 +32,9 @@ export function use디바이스(env: string, tcIds: string[], android: boolean, 
   const 팜 = useAsync(() => (android ? compatApi.devices().then((r) => r.devices) : Promise.resolve(null)), [android]);
   const [고른값, 바꾸기] = useState<string[]>(초기);
   const 범위 = 읽음.data?.키 === 키 ? 읽음.data.범위 : null;
-  // Device VISION 에서 빠진 디바이스는 다시 실행 창이 미리 선택했어도 뺀다 — 이름으로 안 보이는데 보내지 않게
+  // 이름으로 보이는 디바이스만 보낸다 — 목록을 아직 못 읽었거나 못 읽었으면 선택 없음(비어 있는 디바이스)이고, Device VISION 에서 빠진 디바이스는 다시 실행 창이 미리 선택했어도 뺀다
   const 목록 = 팜.data;
-  const 고른 = 목록 === null ? 고른값 : 고른값.filter((s) => 목록.some((d) => d.serial === s));
+  const 고른 = 목록 === null ? [] : 고른값.filter((s) => 목록.some((d) => d.serial === s));
   return {
     보임: android,
     범위,
