@@ -20,8 +20,8 @@ describe('프로시저 파일 — 규칙을 지킨 파일', () => {
     expect(위반(프로시저글(본문))).toEqual([]);
   });
 
-  it('통과 줄의 규칙 범위는 K1 부터 K20 까지다 — K21 · K22 는 defineProcedure 가 던져 K8 로 찍힌다', () => {
-    expect([RULES[0], RULES.at(-1)]).toEqual(['K1', 'K20']);
+  it('통과 줄의 규칙 범위는 K1 부터 K23 까지다 — K21 · K22 는 defineProcedure 가 던져 K8 로 찍힌다', () => {
+    expect([RULES[0], RULES.at(-1)]).toEqual(['K1', 'K23']);
   });
 
   it('케이스마다 키 줄을 케이스 번호로 남기고 프로시저 키 줄은 따로 남긴다', () => {

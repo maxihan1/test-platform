@@ -22,9 +22,9 @@ import { 강화창 } from './pages/enhance.page.js';
 
 export const spec = defineCase({
   tcId: 'ASH-FN-012',
-  name: '강화 결과를 파괴로 고정하고 +7 강화를 하면 장검이 가방에서 사라진다',
+  name: '[강화] 창 장검 +7 강화 선택 시 가방에 장검이 노출되지 않는다',
   platforms: ['android'],
-  precondition: ['+6 장검을 가진 새 캐릭터로 마을에 있다', '강화 결과가 파괴로 고정돼 있다'],
+  precondition: ['마을에 +6 장검 보유 새 캐릭터', '강화 결과 파괴 고정 상태'],
   techniques: ['결정 테이블'],
   elements: ['item:sword_long', 'rate:enchant_7'],
   params: null,
@@ -32,17 +32,17 @@ export const spec = defineCase({
 });
 
 test(spec, async ({ game, admin }) => {
-  await test.cleanup('강화 결과 고정 풀기 · 케이스 캐릭터 지우기', async () => {
+  await test.cleanup('강화 결과 고정 해제 · 케이스 캐릭터 삭제', async () => {
     await 결과고정(admin, 'enchant', null);
     await 캐릭터지우기(admin, 'qa012');
   });
   const 캐릭터 = await 새캐릭터(admin, 'qa012');
   await 아이템주기(admin, 캐릭터, 'sword_long', { 강화: 6 });
   await 결과고정(admin, 'enchant', '파괴');
-  await test.step('강화사에게 장검 +7 강화를 맡긴다', async () => {
+  await test.step('[강화] 창 장검 +7 강화 선택', async () => {
     const 창 = await 강화창.열기(game);
     await 창.강화하기('sword_long');
-    await verify('장검이 가방에서 사라진다', await game.find('/HudCanvas/Inventory/Grid/sword_long'), null);
+    await verify('가방에 장검이 노출되지 않는다', await game.find('/HudCanvas/Inventory/Grid/sword_long'), null);
   });
 });
 ```
@@ -184,7 +184,7 @@ export class 강화창 {
 
 ```ts
 const 배치 = await game.layout('/HudCanvas/EnhancePanel');
-await verify('강화 창의 누를 수 있는 것이 화면 안에 있고 서로 겹치지 않는다', 배치.problems, []);
+await verify('[강화] 창의 선택 가능한 요소가 화면 안에 노출되고 서로 겹치지 않는다', 배치.problems, []);
 ```
 
 이 `verify` 문장은 표의 줄 결과 칸이 아니라 덧붙인 판정이다(`wording.md` 첫 표 「그 밖의 판정 문장」 형식). 창 하나에 한 번만 넣는다.

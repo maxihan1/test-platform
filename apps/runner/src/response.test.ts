@@ -79,6 +79,15 @@ describe('케이스응답 — 받은 판정 줄', () => {
 
     expect(r).toMatchObject({ device: 기기, fps: [{ seq: 1, fps: 60 }] });
   });
+
+  it('멀티 디바이스 케이스는 둘째 폰 기기 정보를 device2 로 싣는다 — 없으면 칸이 없다', () => {
+    const 첫째 = { model: 'SM-G996N', osVersion: '14', appVersion: '1.2.0' };
+    const 둘째 = { model: 'SM-S911N', osVersion: '15', appVersion: '1.2.0' };
+    const 자식: 끝난자식 = { killedBy: null, code: 0, startedAt: 시작, stdout: 줄(통과('A-1', 10)) + 결과줄({ device: 첫째, device2: 둘째 }), stderr: '' };
+
+    expect(케이스응답(9, 케이스들('A-1'), 자식, {}, 지금)).toMatchObject({ device: 첫째, device2: 둘째 });
+    expect('device2' in 케이스응답(9, 케이스들('A-1'), { ...자식, stdout: 줄(통과('A-1', 10)) + 결과줄({ device: 첫째 }) }, {}, 지금)).toBe(false);
+  });
 });
 
 describe('케이스응답 — 못 간 케이스 채우기', () => {

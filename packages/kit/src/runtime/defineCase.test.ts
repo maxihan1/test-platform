@@ -101,6 +101,16 @@ describe('defineCase', () => {
     expect(() => defineCase({ ...기본, tcId: 'DEMO-032', keepAppData: true })).toThrow('DEMO-032: keepAppData 는 android 케이스에만 단다');
   });
 
+  it('devices: 2 는 android 하나인 케이스에만 달고 명세에 싣는다 — 안 적으면 키가 없다', () => {
+    const 기본 = { name: '멀티 디바이스 케이스', precondition: [], params: null, expected: null };
+    expect(defineCase({ ...기본, tcId: 'DEMO-040', platforms: ['android'], devices: 2 }).devices).toBe(2);
+    expect('devices' in defineCase({ ...기본, tcId: 'DEMO-041', platforms: ['android'] })).toBe(false);
+    const 안드로이드만 = "devices: 2 는 platforms 가 ['android'] 일 때만 단다";
+    expect(() => defineCase({ ...기본, tcId: 'DEMO-042', devices: 2 })).toThrow(`DEMO-042: ${안드로이드만}`);
+    expect(() => defineCase({ ...기본, tcId: 'DEMO-043', platforms: ['windows'], devices: 2 })).toThrow(`DEMO-043: ${안드로이드만}`);
+    expect(() => defineCase({ ...기본, tcId: 'DEMO-044', platforms: ['android'], devices: 3 as 2 })).toThrow('DEMO-044: devices 는 2 만 된다 — 3를 적었다');
+  });
+
   it('apiDoc 을 주면 명세에 싣고, 안 주면 키가 없다', () => {
     const 기본 = { name: 'API 케이스', precondition: [], params: null, expected: null };
     expect(defineCase({ ...기본, tcId: 'DEMO-020', apiDoc: 3 }).apiDoc).toBe(3);

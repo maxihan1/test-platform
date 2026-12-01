@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { CaseSpec } from '@platform/kit';
 
 import { checkRegistration } from './registration.js';
-import { checkSource, checkSpec, formatViolation, tcId종류, 번호열쇠, 게임시나리오인가 } from './rules.js';
+import { checkSource, checkSpec, formatViolation, k23, tcId종류, 번호열쇠, 게임시나리오인가 } from './rules.js';
 
 const 정상 = `import { defineCase, test, verify } from '@platform/kit';
 import { z } from 'zod';
@@ -295,6 +295,29 @@ describe('checkSpec', () => {
 
   it('K3 — name이 비면 잡는다', () => {
     expect(checkSpec('x.spec.ts', spec({ name: '  ' }), lines)[0].rule).toBe('K3');
+  });
+
+  it('K23 — devices: 2 케이스는 서로 다른 역할의 계정 칸이 둘 이상이다. 아이디 · 비밀번호는 한 역할이고 계정 채우기가 안 채우는 비밀값(토큰)은 세지 않는다', () => {
+    const 칸 = (account?: string) => ({ type: 'string', description: '계정', secret: true, ...(account !== undefined && { account }) });
+    const 두대 = (properties: Record<string, unknown>) => spec({ platforms: ['android'], devices: 2, paramSchema: { type: 'object', properties } });
+    const 줄 = new Map([...lines, ['devices', 9]]);
+
+    expect(checkSpec('x.spec.ts', 두대({ loginId: 칸(), loginPassword: 칸(), id2: 칸('일반 회원 2'), pw2: 칸('일반 회원 2') }), 줄)).toEqual([]);
+    const 하나 = checkSpec('x.spec.ts', 두대({ loginId: 칸(), loginPassword: 칸(), otpToken: 칸() }), 줄);
+    expect(하나.map((x) => [x.rule, x.line])).toEqual([['K23', 9]]);
+    expect(하나[0]?.what).toContain('일반 회원 하나다');
+    expect(checkSpec('x.spec.ts', 두대({ 이름: { type: 'string', description: '이름' } }), 줄)[0]?.what).toContain('역할이 없다');
+    expect(checkSpec('x.spec.ts', spec({ platforms: ['android'] }), 줄)).toEqual([]);
+  });
+
+  it('K23 — 프로시저 안 케이스는 케이스마다 보지 않고 프로시저의 케이스 입력값을 합쳐 본다', () => {
+    const 칸 = (account?: string) => ({ type: 'string', description: '계정', secret: true, ...(account !== undefined && { account }) });
+    const 첫케이스 = { type: 'object', properties: { loginId: 칸(), id2: 칸('일반 회원 2') } };
+    const 둘째케이스 = { type: 'object', properties: {} };
+
+    expect(checkSpec('x.spec.ts', spec({ platforms: ['android'], devices: 2, procId: 'DEMO-TP-001', paramSchema: 둘째케이스 }), lines)).toEqual([]);
+    expect(k23('p.spec.ts', 4, [첫케이스, 둘째케이스])).toEqual([]);
+    expect(k23('p.spec.ts', 4, [둘째케이스, 둘째케이스]).map((x) => [x.file, x.line, x.rule])).toEqual([['p.spec.ts', 4, 'K23']]);
   });
 
   it('K5 — 선언에 없는 환경이 있으면 잡는다', () => {

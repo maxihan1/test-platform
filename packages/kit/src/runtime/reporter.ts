@@ -14,6 +14,7 @@ import type { ApiCallSeen, CaseResult, DeviceInfo, ElementCheck, ExecuteResponse
 export const RESULT_MARKER = '@@RESULT@@';
 export const STEP_ATTACHMENT = 'platform-step';
 export const DEVICE_ATTACHMENT = 'platform-device';
+export const DEVICE2_ATTACHMENT = 'platform-device2';
 export const GAME_ATTACHMENT = 'platform-game';
 // 진행 표시자(PROGRESS_MARKER)는 **여기 두지 않는다.** onStdOut 이 거르지 않아 쓸 일이 없고,
 // 상수가 서 있으면 「골라 쓰는 자리가 있나 보다」로 읽혀 아래 주석이 막으려는 실수를 유도한다
@@ -65,9 +66,9 @@ function attachmentText(a: TestResult['attachments'][number]): string | undefine
   return a.body?.toString() ?? (a.path === undefined ? undefined : readFileSync(a.path, 'utf8'));
 }
 
-// 앱 항목에서 연결이 열렸을 때만 있다 (APP-F1-05)
-function deviceOf(result: TestResult): DeviceInfo | undefined {
-  const a = result.attachments.find((x) => x.name === DEVICE_ATTACHMENT);
+// 앱 항목에서 연결이 열렸을 때만 있다 (APP-F1-05). 둘째 폰은 멀티 디바이스 케이스만이다
+function deviceOf(result: TestResult, 이름 = DEVICE_ATTACHMENT): DeviceInfo | undefined {
+  const a = result.attachments.find((x) => x.name === 이름);
   const raw = a === undefined ? undefined : attachmentText(a);
   if (raw === undefined) return undefined;
   // 곁들이는 값이다 — 깨졌다고 결과 줄(절차 · 판정)까지 잃으면 안 된다
@@ -141,15 +142,17 @@ class PlatformReporter implements Reporter {
     const status = statusOf(result, steps);
     const error = errorOf(result, steps, status, skipReason(test, result));
     const device = deviceOf(result);
+    const device2 = deviceOf(result, DEVICE2_ATTACHMENT);
 
     // 테스트 하나의 결과다 — 옛 꼴 파일은 러너가 이 줄을 케이스 한 건으로 옮겨 담는다 (도메인/러너 §5.2 「프로시저 실행」)
-    const payload: Omit<CaseResult, 'tcId'> & Pick<ExecuteResponse, 'historyId' | 'device'> = {
+    const payload: Omit<CaseResult, 'tcId'> & Pick<ExecuteResponse, 'historyId' | 'device' | 'device2'> = {
       historyId: Number(process.env.PLATFORM_HISTORY_ID ?? 0),
       status,
       durationMs: result.duration,
       steps,
       ...(error === undefined ? {} : { error }),
       ...(device === undefined ? {} : { device }),
+      ...(device2 === undefined ? {} : { device2 }),
       ...gameOf(result),
     };
 

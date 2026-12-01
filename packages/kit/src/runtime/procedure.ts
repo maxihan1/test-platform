@@ -5,7 +5,7 @@ import { test as base, type TestInfo } from '@playwright/test';
 import { PC항목인가, type CaseResult, type ProcedureSpec, type StepResult, type TcId } from '../types.js';
 import { 어드민키, 인증목록 } from './apiAuth.js';
 import { 판읽기 } from './apiShape.js';
-import { captureApp, type AppDriver } from './app.js';
+import type { AppDriver } from './app.js';
 import { 앱테스트, type AppSide } from './appFixture.js';
 import { bodyArgs, emit, platformLabel, type ProcedureBody } from './bodyArgs.js';
 import { runScope, stepScope, 기다림한도, 붙는차례, type ProcScope, type RunScope } from './context.js';
@@ -15,6 +15,7 @@ import { 앱함수를적게건다 } from './gameFns.js';
 import { 끝정리 } from './gameScenario.js';
 import { injectedAccounts, injectedCases, resolveInputs, type RawInputs } from './inputs.js';
 import { 판정을알린다 } from './progress.js';
+import { 폰을찍는다 } from './phone.js';
 import { 건너뛰기를정한다, 공통준비가있나, 남은케이스를채운다, 다음케이스로, 멈춤을가른다, 보류인가, 케이스를닫는다, 통과아닌것이있나, 한도초과, 흘린다 } from './procedureJudge.js';
 import { CASE_ATTACHMENT, PROCEDURE_CHANGED } from './protocol.js';
 import { StopTest } from './step.js';
@@ -177,8 +178,8 @@ export function 프로시저를등록한다(procedure: ProcedureSpec, body: Proc
       // 준비 구간 표시 — verify 가 첫 판정에서 켜고 케이스가 바뀔 때 되돌린다
       phase: { started: false, inStep: 0, judged: false },
       proc,
-      capture: (seq, 요소) =>
-        side === undefined ? Promise.resolve(undefined) : 'driver' in side ? captureApp(side.driver, seq, 요소) : captureGame(side.game, seq),
+      capture: (seq, 요소, 실패) =>
+        side === undefined ? Promise.resolve(undefined) : 'driver' in side ? 폰을찍는다(side, seq, 요소, 실패 === true) : captureGame(side.game, seq),
       // 절차는 그때 차례인 케이스에 붙는다 — 케이스 사이 절차는 다음 케이스 것이고 끝 정리는 마지막으로 돈 케이스 것이다
       emit: (result) => {
         const k = 붙는차례(proc);
@@ -214,12 +215,15 @@ export function 프로시저를등록한다(procedure: ProcedureSpec, body: Proc
         // 본문(공통 준비 구간)도 같은 값을 params 로 받는다 — 첫 케이스를 건너뛰어도 로그인한다
         const 첫값 = 첫케이스값(cases, 받은);
         const intent = 첫값 === undefined ? undefined : await 실어켤값(procedure, 첫값);
-        const 연것 = await appSession.open(PC항목인가(디바이스) ? { pc: true } : { keepData: keepsAppData(procedure), ...(intent && { intent }) });
+        const 연것 = await appSession.open(
+          PC항목인가(디바이스) ? { pc: true } : { keepData: keepsAppData(procedure), ...(intent && { intent }), ...(procedure.devices === 2 && { 두대: true as const }) },
+        );
         side = 연것;
         // Android 앱 항목도 지난 화면 파일 함수를 적는다 — 옛 꼴 케이스와 같다 (test.ts)
         if (!게임 && 'driver' in 연것) 앱함수를적게건다(연것.driver);
         // 이어 도는 케이스의 준비 구간에서는 driver.waitUntil 도 30초를 넘지 않는다 (공통/2 §4 「케이스 판정」)
         if ('driver' in 연것) 기다림상한을건다(연것.driver);
+        if ('driver' in 연것 && 연것.driver2 !== undefined) 기다림상한을건다(연것.driver2);
         if (게임 || 'driver' in 연것) run.맵함수 = true;
 
         await body(

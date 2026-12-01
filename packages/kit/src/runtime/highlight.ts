@@ -89,6 +89,18 @@ interface 명령기록 {
 // WebdriverIO 는 요소가 내는 명령 이벤트도 폰 연결로 올린다(요소의 emit 이 연결의 것이다).
 // 요소 주소로 가는 명령(누르기 · 글 읽기 · 보이나 …)은 그 요소 번호를 적는다 — $$ 목록 · 이어 찾은 요소도 짚는다.
 // 찾기를 시작하면 비우고 찾으면 적는다 — 못 찾은 요소 자리에 앞 요소를 잘못 짚지 않게
+/**
+ * 멀티 디바이스 케이스의 둘째 폰. 실패 사진은 첫째 폰만 찍으니 둘째 폰을 다룬 뒤 실패하면 첫째 폰의 앞 요소를 짚지 않게 적은 것을 비운다
+ * (도메인/러너 §5.2 「멀티 디바이스 케이스」)
+ */
+export function 둘째폰을지켜본다(driver: AppDriver): AppDriver {
+  if (지켜보는폰.has(driver)) return driver;
+  지켜보는폰.add(driver);
+  const 폰 = driver as unknown as { on?: (event: string, fn: () => void) => void };
+  if (typeof 폰.on === 'function') 폰.on('command', () => 적는다(undefined));
+  return driver;
+}
+
 export function 앱을지켜본다(driver: AppDriver): AppDriver {
   if (지켜보는폰.has(driver)) return driver;
   지켜보는폰.add(driver);

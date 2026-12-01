@@ -6,7 +6,7 @@ import { PC항목인가 } from '../types.js';
 import type { Platform, ProcId, ProcedureSpec } from '../types.js';
 import type { AppLaunchIntent } from './app.js';
 import { callerFile } from './callsite.js';
-import { testsRoot, 켜기설정을적는다, 켜기설정을적었나, type CaseHandle } from './defineCase.js';
+import { testsRoot, 대수를본다, 켜기설정을적는다, 켜기설정을적었나, type CaseHandle } from './defineCase.js';
 import { 게임시나리오인가 } from './protocol.js';
 
 type 아무케이스 = CaseHandle<unknown, unknown>;
@@ -23,6 +23,8 @@ export interface DefineProcedureInput<C extends readonly [아무케이스, ...�
   keepAppData?: boolean;
   // 첫 케이스의 입력값을 받는다 — 로그인할 계정 칸은 첫 케이스의 params 에 둔다
   launchIntent?: (params: 입력값<C[0]>) => Promise<AppLaunchIntent>;
+  // 멀티 디바이스 프로시저 — 폰 연결이 프로시저에 한 번이라 대수도 여기에만 적고 안 케이스는 물려받는다 (공통/2 K23)
+  devices?: 2;
 }
 
 /** 프로시저 선언 — 본문이 받는 params(첫 케이스의 입력값) 타입을 싣는다. 값은 안 들어가 JSON 으로 내보내도 안 나온다(CaseHandle 과 같다) */
@@ -46,6 +48,7 @@ export function defineProcedure<C extends readonly [아무케이스, ...아무�
   }
   if (input.keepAppData === true && !앱) throw new Error(`${id}: keepAppData 는 android 프로시저에만 단다`);
   if (input.launchIntent !== undefined && !앱) throw new Error(`${id}: launchIntent 는 android 프로시저에만 단다`);
+  대수를본다(id, input.devices, input.platforms);
 
   // 10개를 넘으면 앞 케이스 하나가 깨질 때 가려지는 케이스가 너무 많고 폰을 오래 잡는다 (K19)
   if (input.cases.length < 1 || input.cases.length > 10) {
@@ -67,11 +70,15 @@ export function defineProcedure<C extends readonly [아무케이스, ...아무�
     if (!같은디바이스(c.platforms, input.platforms)) throw new Error(`${id}: ${c.tcId} 의 platforms 가 프로시저와 다르다`);
     // 케이스에 적은 값은 쓰이지 않는다 — 적혀 있으면 읽는 사람이 그 값으로 켜지는 줄 안다 (K22)
     if (켜기설정을적었나(c)) throw new Error(`${id}: ${c.tcId} 의 keepAppData · launchIntent 는 프로시저에 적는다`);
+    // 케이스마다 대수가 다르면 한 실행 단위에 한 대 · 두 대가 섞인다 — 연결은 프로시저에 한 번이다 (K23)
+    if (c.devices !== undefined) throw new Error(`${id}: ${c.tcId} 의 devices 는 프로시저에 적는다`);
   }
   // 같은 객체에 싣는다 — test.case 가 받는 케이스 선언과 스캐너가 읽는 cases 가 한 몸이어야 스키마 원본을 찾는다
   input.cases.forEach((c, i) => {
     c.procId = id;
     c.procSeq = i + 1;
+    // 스캐너가 케이스마다 대수를 싣고 정식 실행이 그 칸으로 두 대를 잡는다 (공통/3-공유계약 「멀티 디바이스 타입」)
+    if (input.devices === 2) c.devices = 2;
   });
 
   const procedure: ProcedureSpec = {
@@ -82,6 +89,7 @@ export function defineProcedure<C extends readonly [아무케이스, ...아무�
     filePath,
     cases: [...input.cases],
   };
+  if (input.devices === 2) procedure.devices = 2;
   켜기설정을적는다(procedure, input);
   return procedure;
 }

@@ -139,6 +139,8 @@ export async function execute(req: ExecuteRequest, specPath: string): Promise<Ex
         PLATFORM_APP_PREVIOUS: req.platform === 'android' ? req.previousApp : undefined,
         // admin 이 팜에서 잡은 폰이다. 안 주면 팜이 잡힌 폰 아무것에나 붙인다 (러너 §5.2 「디바이스 팜 접속 방식」)
         ...(기기항목인가(req.platform) && req.udid !== undefined && { PLATFORM_DEVICE_UDID: req.udid }),
+        // 늘 적는다 — 러너를 켠 셸의 값을 물려받지 않게. 멀티 디바이스 케이스만 kit 이 이 폰에 둘째 연결을 연다 (러너 §5.2 「멀티 디바이스 케이스」)
+        PLATFORM_DEVICE_UDID2: req.udid2 ?? '',
         // 팜 토큰은 앱 · 게임 항목만 받는다 — 웹 · API 케이스(AI 가 쓴 코드)는 쓸 일이 없는데 읽을 수는 있다. undefined 는 spawn 이 빼고 넘긴다.
         // admin 이 누른 사람 토큰으로 폰을 잡았으면 그것이다 — 잡은 사람과 붙는 사람이 다르면 팜이 거절한다 (러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」)
         PLATFORM_APPIUM_TOKEN: 기기항목인가(req.platform) ? (req.farmToken ?? process.env.PLATFORM_APPIUM_TOKEN) : undefined,

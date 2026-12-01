@@ -18,6 +18,7 @@ import { cleanup, 게임시나리오인가, 끝정리 } from './gameScenario.js'
 import { 웹사진 } from './highlight.js';
 import { injectedInputs, resolveInputs } from './inputs.js';
 import { 장면걸기 } from './live.js';
+import { 폰을찍는다 } from './phone.js';
 import { testCase, 프로시저를등록한다 } from './procedure.js';
 import { 프로시저를시나리오에올린다 } from './procedureScenario.js';
 import { GAME_ATTACHMENT, STEP_ATTACHMENT } from './protocol.js';
@@ -74,6 +75,8 @@ function scenarioRunner<P, E>(spec: CaseHandle<P, E>, body: CaseBody<P, E>): Sce
         throw new Error(`${spec.tcId}은 ${platformLabel(platform)} 환경을 선언하지 않았다`);
       }
       if (side === undefined) throw new Error(`${spec.tcId}에 줄 창도 폰 연결도 없다`);
+      // 시나리오의 폰 연결은 하나다 — 본문이 driver2 를 꺼내 엉뚱한 사유로 깨지기 전에 막는다 (도메인/시나리오 §3.7 「멀티 디바이스 케이스는 부품으로 못 고른다」)
+      if (spec.devices === 2) throw new Error(`${spec.tcId}은 멀티 디바이스 케이스라 E2E 시나리오 단계로 실행하지 못한다`);
       const inputs = resolveInputs(spec, { params, expected });
       await runScope.run(run, async () => {
         try {
@@ -213,9 +216,14 @@ function 케이스를등록한다<P, E>(spec: CaseHandle<P, E>, body: CaseBody<P
       const side = await appSession.open(
         PC항목인가(testInfo.project.name)
           ? { pc: true }
-          : { keepData: keepsAppData(spec), ...(intent && { intent }), ...(게임시나리오인가(spec.tcId) && { noCommandTimeout: true }) },
+          : {
+              keepData: keepsAppData(spec),
+              ...(intent && { intent }),
+              ...(게임시나리오인가(spec.tcId) && { noCommandTimeout: true }),
+              ...(spec.devices === 2 && { 두대: true as const }),
+            },
       );
-      const 찍기: RunScope['capture'] = 'driver' in side ? (seq, 요소) => captureApp(side.driver, seq, 요소) : (seq) => captureGame(side.game, seq);
+      const 찍기: RunScope['capture'] = 'driver' in side ? (seq, 요소, 실패) => 폰을찍는다(side, seq, 요소, 실패 === true) : (seq) => captureGame(side.game, seq);
       await execute(testInfo, request, side, 찍기, inputs, appSession.끝정리를건다);
     });
     return;

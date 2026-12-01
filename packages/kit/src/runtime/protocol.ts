@@ -5,6 +5,8 @@ export const STEP_ATTACHMENT = 'platform-step';
 
 // 앱 항목의 기기 정보(DeviceInfo)를 리포터에 넘길 때 쓰는 첨부 이름
 export const DEVICE_ATTACHMENT = 'platform-device';
+// 멀티 디바이스 케이스의 둘째 폰 기기 정보 첨부 — 결과 줄 device2 로 간다 (공통/3-공유계약 「멀티 디바이스 타입」)
+export const DEVICE2_ATTACHMENT = 'platform-device2';
 
 // 러너가 stdout에서 결과 줄을 찾을 때 쓰는 표시자
 export const RESULT_MARKER = '@@RESULT@@';
@@ -35,6 +37,11 @@ export const APPIUM_SESSION_ID_FILE = 'appium-session-id';
 // 케이스가 폰상태에서 구간에서 바꾼 폰 상태를 되돌릴 요청 목록(JSON). 바꾸기 전에 위 파일 옆에 적고 되돌리면 지운다.
 // 구간 도중에 케이스 프로세스가 죽으면 러너가 연결을 닫기 전에 이대로 되돌린다 (러너 §5.2 「범용 앱 부품」 「되돌리기 둘째 길」)
 export const PHONE_STATE_FILE = 'appium-phone-state';
+
+// 멀티 디바이스 케이스의 둘째 폰 몫 — 첫째 것 옆에 이름만 달리 둬 러너가 둘 다 닫고 되돌린다.
+// 팜 증적 번호(APPIUM_SESSION_ID_FILE)는 첫째 폰 것만 남긴다 — 영상 · logcat 은 첫째 폰만 받는다 (러너 §5.2 「멀티 디바이스 케이스」)
+export const APPIUM_SESSION_FILE2 = 'appium-session-2';
+export const PHONE_STATE_FILE2 = 'appium-phone-state-2';
 
 /** 위 파일의 한 줄 — Appium 연결 아래 경로(`/session/<id>/<경로>`)에 POST 할 본문. kit 의 되돌리기와 러너가 같은 목록을 보낸다 */
 export interface 폰요청 {

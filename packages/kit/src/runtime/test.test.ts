@@ -140,9 +140,31 @@ describe('test', () => {
     await runApp('android');
 
     expect(app.openApp).toHaveBeenCalledTimes(1);
-    const args = body.mock.calls[0][0] as { driver: unknown; page: unknown };
+    const args = body.mock.calls[0][0] as { driver: unknown; page: unknown; driver2: unknown; game2: unknown };
     expect(args.driver).toBe(driver);
     expect(() => args.page).toThrow('DEMO-A01은 Android 앱 케이스라 page 가 없다 — driver 를 쓴다');
+    expect(() => args.driver2).toThrow('DEMO-A01은 멀티 디바이스 케이스가 아니라 driver2 가 없다 — devices: 2 를 선언한다');
+    expect(() => args.game2).toThrow('DEMO-A01은 멀티 디바이스 게임 항목이 아니라 game2 가 없다');
+  });
+
+  it('멀티 디바이스 케이스는 둘째 폰도 열어 본문에 driver2 로 주고 정리 단계가 둘 다 닫는다', async () => {
+    vi.stubEnv('PLATFORM_DEVICE_UDID', 'R58M');
+    vi.stubEnv('PLATFORM_DEVICE_UDID2', 'R3CW');
+    const 둘째 = { id: 'fake-driver-2' };
+    app.openApp.mockImplementation(async (env: Record<string, string | undefined>) => (env.PLATFORM_DEVICE_UDID === 'R3CW' ? 둘째 : driver));
+    const body = vi.fn();
+    test(defineCase({ tcId: 'DEMO-A02', name: '두 대 케이스', precondition: [], params: null, expected: null, platforms: ['android'], devices: 2 }), body);
+
+    try {
+      await runApp('android');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+
+    const args = body.mock.calls[0][0] as { driver: unknown; driver2: unknown };
+    expect(args.driver).toBe(driver);
+    expect(args.driver2).toBe(둘째);
+    expect(app.closeApp.mock.calls.map((c) => c[0])).toEqual([driver, 둘째]);
   });
 
   it('데이터 남기기를 고른 케이스만 그 설정으로 연결을 연다', async () => {
@@ -324,6 +346,21 @@ describe('test', () => {
       seq: 0,
     });
     expect(차례).toEqual(['비우기', '시작 번호']);
+  });
+
+  it('멀티 디바이스 케이스는 시나리오 부품으로 본문을 돌지 않고 실패로 돌려준다 — 시나리오의 디바이스 연결은 하나다', async () => {
+    const body = vi.fn();
+    process.env.PLATFORM_SCENARIO_MODE = '1';
+    try {
+      test(defineCase({ tcId: 'DEMO-A03', name: '두 대 부품', precondition: [], params: null, expected: null, platforms: ['android'], devices: 2 }), body);
+    } finally {
+      delete process.env.PLATFORM_SCENARIO_MODE;
+    }
+
+    const 결과 = await scenarioCase('DEMO-A03')?.({ driver: driver as never, request: {} as never, platform: 'android', params: null, expected: null, skipSteps: [], seq: 0 });
+
+    expect(결과?.error?.message).toBe('DEMO-A03은 멀티 디바이스 케이스라 E2E 시나리오 단계로 실행하지 못한다');
+    expect(body).not.toHaveBeenCalled();
   });
 
   it('시나리오 부품 본문이 driver 를 꺼내면 던진다', async () => {
