@@ -1,4 +1,4 @@
-// 정식 실행을 디바이스 n대로 나눌 준비 — 대수 정하기 · 묶음 · 묶음마다 계정 · 멀티 디바이스 케이스의 두 계정 검사 (도메인/실행 §3.2 "멀티 디바이스 실행")
+// 정식 실행을 디바이스 n대로 나눌 준비 — 선택한 디바이스 · 대수 정하기 · 묶음 · 묶음마다 계정 · 멀티 디바이스 케이스의 두 계정 검사 (도메인/실행 §3.2 "멀티 디바이스 실행")
 // 묶기 · 줄시간은 작성과 같은 코드(catalog/devicePlan.ts)다. 담기는 디스패처가 잡힌 대수로 한다
 
 import type { Platform } from '@platform/kit';
@@ -7,6 +7,7 @@ import type { PoolClient } from 'pg';
 
 import { 동시계정번호, 일회용역할 } from '../../../../scripts/authoring-roles.js';
 import { type 계획줄, 묶기, 줄시간 } from '../catalog/devicePlan.js';
+import { 시리얼 } from '../perf/devices.js';
 
 import type { CaseRow } from './runExec.js';
 import { 저장값을채운다 } from './savedInput.js';
@@ -28,11 +29,16 @@ export interface 나눔표 {
   닫을까닭?: string;
 }
 
-/** 요청의 deviceCount 를 대수로. 정수 1~20 이 아니면 'RANGE', 멀티 디바이스 케이스가 들었는데 1 이면 'MIN_2'. 안 오면 1 이고 멀티 디바이스 케이스가 들면 2 */
-export function 대수정하기(요청: unknown, 멀티: boolean): number | 'RANGE' | 'MIN_2' {
-  if (요청 === undefined) return 멀티 ? 2 : 1;
-  if (typeof 요청 !== 'number' || !Number.isInteger(요청) || 요청 < 1 || 요청 > 최대대수) return 'RANGE';
-  return 멀티 && 요청 < 2 ? 'MIN_2' : 요청;
+/**
+ * 요청의 devices(실행 창에서 선택한 Device VISION serial)를 대수와 선택 목록으로. 안 오면 선택 없이 1대 · 멀티 디바이스 케이스가 들면 2대다.
+ * 빈 목록 · 20대 넘음 · serial 형식이 아님 · 중복이면 'RANGE', 멀티 디바이스 케이스가 들었는데 1대면 'MIN_2'. VISION 에 있는지는 안 본다 — 실행할 때 못 할당하면 그 까닭으로 닫는다
+ */
+export function 디바이스정하기(요청: unknown, 멀티: boolean): { 대수: number; 고른: string[] } | 'RANGE' | 'MIN_2' {
+  if (요청 === undefined) return { 대수: 멀티 ? 2 : 1, 고른: [] };
+  const 좋다 = Array.isArray(요청) && 요청.length > 0 && 요청.length <= 최대대수 && 요청.every((s) => typeof s === 'string' && 시리얼.test(s)) && new Set(요청).size === 요청.length;
+  if (!좋다) return 'RANGE';
+  const 고른 = 요청 as string[];
+  return 멀티 && 고른.length < 2 ? 'MIN_2' : { 대수: 고른.length, 고른 };
 }
 
 type 칸꼬리표 = { secret?: unknown; account?: unknown };

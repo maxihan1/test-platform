@@ -121,7 +121,7 @@ export default async function executionRoutes(app: FastifyInstance): Promise<voi
         if (err.detail !== undefined) {
           return reply.code(code).send({ error: err.code, ...err.detail });
         }
-        // detail 을 싣지 않는다 — 화면 문장이 사유를 다 말하고, 같은 말을 실으면 두 번 뜬다(케이스 테스트 실행 통로와 같다). 대수가 범위 밖인 것도 같다 (SPEC 실행 §7 deviceCount)
+        // detail 을 싣지 않는다 — 화면 문장이 사유를 다 말하고, 같은 말을 실으면 두 번 뜬다(케이스 테스트 실행 통로와 같다). 디바이스 목록이 틀린 것도 같다 (SPEC 실행 §7 devices)
         if (err.code === 'RUNNER_NO_PROCEDURE' || err.code === 'BAD_DEVICES') return reply.code(code).send({ error: err.code });
         return reply.code(code).send({ error: err.code, detail: err.message });
       }

@@ -98,6 +98,39 @@ describe('디바이스로돌린다', () => {
     expect(단위를닫는다).not.toHaveBeenCalled();
   });
 
+  /** 번호로 할당(POST /api/devices/:serial/hold)만 받는 가짜 팜 — 바쁜 번호는 409 다 */
+  function 번호팜(바쁜: string[]) {
+    const 불림: string[] = [];
+    const 부르기 = vi.fn(async (주소: string | URL | Request, 설정?: RequestInit) => {
+      const 길 = String(주소).replace(팜, '');
+      const 방법 = 설정?.method ?? 'GET';
+      불림.push(`${방법} ${길}`);
+      const 번호 = /^\/api\/devices\/([^/]+)\/hold$/.exec(길)?.[1];
+      if (방법 === 'POST' && 번호 !== undefined && 바쁜.includes(번호)) return 답(409, { refused: '사용 중(lee)' });
+      return 답(200, {});
+    });
+    return { 부르기: 부르기 as unknown as typeof fetch, 불림 };
+  }
+
+  it('실행 창에서 선택한 디바이스가 있으면 조건 잡기 대신 그 번호로 할당하고 사용 중인 번호는 건너뛴다', async () => {
+    const 팜가짜 = 번호팜(['B']);
+    const 고른 = ['A', 'B', 'C'];
+    const 표 = (묶음: number): 나눔표 => ({ 대수: 3, 묶음, 시간: 1 });
+    await 디바이스로돌린다([항목(1, 표(0), { 고른 }), 항목(2, 표(1), { 고른 }), 항목(3, 표(2), { 고른 })].map(단위), 설정(팜가짜.부르기));
+
+    expect(팜가짜.불림.some((x) => x.includes('acquire'))).toBe(false);
+    expect(new Set(돈것.map(([, 폰]) => 폰?.udid))).toEqual(new Set(['A', 'C']));
+    expect(팜가짜.불림.filter((x) => x.startsWith('DELETE')).map((x) => x.split('/')[3]).sort()).toEqual(['A', 'C']);
+  });
+
+  it('선택한 디바이스가 모두 사용 중이면 러너에 안 보내고 Device VISION 의 거절 까닭으로 닫는다', async () => {
+    const 팜가짜 = 번호팜(['A', 'B']);
+    await 디바이스로돌린다([항목(1, undefined, { 고른: ['A', 'B'] })].map(단위), 설정(팜가짜.부르기));
+
+    expect(돌기).not.toHaveBeenCalled();
+    expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 까닭]) => [u.execId, 까닭])).toEqual([[1, 'Device VISION 이 디바이스를 할당하지 않았습니다: 사용 중(lee)']]);
+  });
+
   it('한 대도 못 잡으면 러너에 안 보내고 팜의 까닭으로 닫는다', async () => {
     const 팜가짜 = 가짜팜([]);
     await 디바이스로돌린다([항목(1), 항목(2)].map(단위), 설정(팜가짜.부르기));

@@ -61,6 +61,8 @@ describe.skipIf(연결 === undefined)('정식 실행 멀티 디바이스 — 실
       (await q<{ tc_id: string; params: Record<string, unknown> }>('SELECT tc_id, params FROM run_item WHERE run_id = $1', [runId])).rows.map((r) => [r.tc_id, r.params]),
     );
   const 대수 = async (runId: number) => (await q<{ device_count: number }>('SELECT device_count FROM test_run WHERE run_id = $1', [runId])).rows[0]!.device_count;
+  const 고른것 = async (runId: number) => (await q<{ device_serials: string[] }>('SELECT device_serials FROM test_run WHERE run_id = $1', [runId])).rows[0]!.device_serials;
+  const 두대 = ['R3CR10TCVCD', 'RF9R408GKRR'];
 
   beforeAll(async () => {
     await 치운다();
@@ -84,17 +86,18 @@ describe.skipIf(연결 === undefined)('정식 실행 멀티 디바이스 — 실
     await pool.end();
   });
 
-  it('대수를 안 주면 1 대로 박제하고 나누지 않는다 — 계정은 모두 원래 일반 회원이다', async () => {
+  it('디바이스를 선택하지 않으면 1 대로 박제하고 나누지 않는다 — 선택 목록은 비고 계정은 모두 원래 일반 회원이다', async () => {
     const { runId, items } = await createRun(요청(['XME-FN-001', 'XME-FN-002']));
-    expect(await 대수(runId)).toBe(1);
-    expect(items.every((i) => i.나눔 === undefined)).toBe(true);
+    expect([await 대수(runId), await 고른것(runId)]).toEqual([1, []]);
+    expect(items.every((i) => i.나눔 === undefined && i.고른 === undefined)).toBe(true);
     const 값 = await 박제(runId);
     expect([값['XME-FN-001']!.loginId, 값['XME-FN-002']!.loginId]).toEqual(['kim', 'kim']);
   });
 
-  it('2대면 데이터가 안 겹치는 줄을 다른 묶음으로 나누고 묶음마다 다른 계정을 박제한다', async () => {
-    const { runId, items } = await createRun(요청(['XME-FN-001', 'XME-FN-002'], { deviceCount: 2 }));
-    expect(await 대수(runId)).toBe(2);
+  it('2대를 선택하면 데이터가 안 겹치는 줄을 다른 묶음으로 나누고 묶음마다 다른 계정을 박제한다 — 선택한 serial 을 실행에 저장하고 항목에 싣는다', async () => {
+    const { runId, items } = await createRun(요청(['XME-FN-001', 'XME-FN-002'], { devices: 두대 }));
+    expect([await 대수(runId), await 고른것(runId)]).toEqual([2, 두대]);
+    expect(items.every((i) => i.고른?.join(',') === 두대.join(','))).toBe(true);
     const 값 = await 박제(runId);
     expect([값['XME-FN-001'], 값['XME-FN-002']]).toEqual([
       { loginId: 'kim', password: 'pw-kim' },
@@ -112,17 +115,17 @@ describe.skipIf(연결 === undefined)('정식 실행 멀티 디바이스 — 실
       `UPDATE run_item SET status = 'PASS', duration_ms = 1000, started_at = now() - interval '1 hour', finished_at = now() WHERE run_id = $1`,
       [앞.runId],
     );
-    const { items } = await createRun(요청(['XME-FN-001', 'XME-FN-002'], { deviceCount: 2, repeat: 2 }));
+    const { items } = await createRun(요청(['XME-FN-001', 'XME-FN-002'], { devices: 두대, repeat: 2 }));
     const 표 = Object.fromEntries(items.map((i) => [i.tcId, i.나눔]));
     // 회차 2 를 곱한다. 지난 시간이 없는 XME-FN-002 는 아는 줄의 케이스 하나당 시간으로 어림한다
     expect([표['XME-FN-001']?.시간, 표['XME-FN-002']?.시간]).toEqual([2000, 2000]);
   });
 
-  it('대수가 1~20 정수가 아니거나 멀티 디바이스 케이스가 들었는데 1 이면 BAD_DEVICES 로 거절한다 — 실행을 만들지 않는다', async () => {
-    for (const deviceCount of [0, 21, 1.5, '2']) {
-      await expect(createRun(요청(['XME-FN-001'], { deviceCount }))).rejects.toMatchObject({ code: 'BAD_DEVICES', detail: undefined });
+  it('디바이스 목록이 틀렸거나 멀티 디바이스 케이스가 들었는데 1대면 BAD_DEVICES 로 거절한다 — 실행을 만들지 않는다', async () => {
+    for (const devices of [[], ['R1', 'R1'], ['a b'], 2]) {
+      await expect(createRun(요청(['XME-FN-001'], { devices }))).rejects.toMatchObject({ code: 'BAD_DEVICES', detail: undefined });
     }
-    const 거절 = await createRun(요청(['XME-FN-003'], { deviceCount: 1 })).catch((e: unknown) => e);
+    const 거절 = await createRun(요청(['XME-FN-003'], { devices: ['R3CR10TCVCD'] })).catch((e: unknown) => e);
     expect(거절).toBeInstanceOf(RunInputError);
     expect(거절).toMatchObject({ code: 'BAD_DEVICES', detail: { detail: 'MIN_2' } });
     expect((await q(`SELECT 1 FROM test_run WHERE service_id IN ${서비스}`)).rowCount).toBe(0);
@@ -164,17 +167,17 @@ describe.skipIf(연결 === undefined)('정식 실행 멀티 디바이스 — 실
     });
     afterAll(() => app.close());
 
-    it('POST /api/runs 는 대수 거절을 BAD_DEVICES 로 내고 멀티 디바이스 최소만 detail MIN_2 를 싣는다', async () => {
+    it('POST /api/runs 는 디바이스 목록 거절을 BAD_DEVICES 로 내고 멀티 디바이스 최소만 detail MIN_2 를 싣는다', async () => {
       // 팜이 없으면 그 앞의 FARM_OFF 로 거절된다 — 분배는 막아 두어 팜에 닿지 않는다
       vi.stubEnv('DEVICE_FARM_URL', 'http://farm.test');
       try {
-        const 보낸다 = (tcId: string, deviceCount: unknown) =>
-          app.inject({ method: 'POST', url: '/api/runs', payload: { env: 'qa', deviceCount, items: [{ tcId, platforms: ['android'] }] } });
-        const 범위밖 = await 보낸다('XME-FN-001', 'x');
-        expect([범위밖.statusCode, 범위밖.json()]).toEqual([400, { error: 'BAD_DEVICES' }]);
-        const 최소 = await 보낸다('XME-FN-003', 1);
+        const 보낸다 = (tcId: string, devices: unknown) =>
+          app.inject({ method: 'POST', url: '/api/runs', payload: { env: 'qa', devices, items: [{ tcId, platforms: ['android'] }] } });
+        const 틀림 = await 보낸다('XME-FN-001', 'x');
+        expect([틀림.statusCode, 틀림.json()]).toEqual([400, { error: 'BAD_DEVICES' }]);
+        const 최소 = await 보낸다('XME-FN-003', ['R3CR10TCVCD']);
         expect([최소.statusCode, 최소.json()]).toEqual([400, { error: 'BAD_DEVICES', detail: 'MIN_2' }]);
-        const 받음 = await 보낸다('XME-FN-001', 3);
+        const 받음 = await 보낸다('XME-FN-001', [...두대, 'R5CT30ABCDE']);
         expect(받음.statusCode).toBe(200);
         expect(await 대수(받음.json<{ runId: number }>().runId)).toBe(3);
       } finally {
@@ -192,7 +195,7 @@ describe.skipIf(연결 === undefined)('정식 실행 멀티 디바이스 — 실
       expect([없는줄.statusCode, 없는줄.json<{ error: string }>().error]).toEqual([400, 'ENV_NOT_FOUND']);
     });
 
-    it('GET /api/runs/:runId 는 고른 대수와 항목의 둘째 디바이스를 싣는다', async () => {
+    it('GET /api/runs/:runId 는 대수와 항목의 둘째 디바이스를 싣는다', async () => {
       const { runId } = await createRun(요청(['XME-FN-003']));
       await q(`UPDATE run_item SET device2 = '{"model":"Galaxy S24","osVersion":"14"}' WHERE run_id = $1`, [runId]);
       const 상세 = (await app.inject({ method: 'GET', url: `/api/runs/${String(runId)}` })).json<{ deviceCount: number; items: { tcId: string; device2: unknown }[] }>();
