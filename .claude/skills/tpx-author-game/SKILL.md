@@ -30,6 +30,7 @@ description: 작성 에이전트(scripts/authoring-agent.ts)의 자식 세션이
 | `tpx-author/references/apply-game.md` | `apply.md` §7 테스트 고침에서 이어서 — 게임 케이스 고치기 |
 | `tpx-cases/references/procedure.md` | 프롬프트 머리에 「이 애플리케이션은 테스트 프로시저로 쓴다.」 줄이 있으면 표를 쓰기 전 — 기능 갈래의 흐름 짜기 · 프로시저 절 · 파일 꼴 · 돌려 보기(게임에서 더 볼 것은 `game.md` §9) |
 | `tpx-author/references/fanout-procedure.md` | 그 줄이 있고 케이스 쓰기를 나눠 맡길 때 `fanout-game.md` 에 이어서 — 화면 파일 먼저, 그다음 프로시저 |
+| `tpx-author/references/multi-device.md` | 모바일 게임만. 케이스 리뷰 단계에 들어갈 때(나누기 계획 · 계정 만들기) · 협동 · PvP 같은 두 디바이스 요구를 쓸 때(§4) |
 
 ## 열지 않는 파일
 

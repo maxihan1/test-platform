@@ -23,6 +23,7 @@ description: 작성 에이전트(scripts/authoring-agent.ts)의 자식 세션이
 | `tpx-cases/references/5-writing-app.md` | `5-writing.md` 를 열 때 이어서 — `keepAppData` · `launchIntent` |
 | `tpx-cases/references/procedure.md` | 프롬프트 머리에 「이 애플리케이션은 테스트 프로시저로 쓴다.」 줄이 있으면 표를 쓰기 전 — 흐름 짜기 · 프로시저 절 · 파일 꼴 · 돌려 보기 |
 | `tpx-author/references/fanout-procedure.md` | 그 줄이 있고 케이스 쓰기를 나눠 맡길 때 `fanout.md` 에 이어서 — 화면 파일 먼저, 그다음 프로시저 |
+| `tpx-author/references/multi-device.md` | 케이스 리뷰 단계에 들어갈 때(나누기 계획 · 계정 만들기) · 두 디바이스가 필요한 요구나 시스템 화면 주소를 쓸 때(§4 · §5) |
 
 ## 열지 않는 파일
 
