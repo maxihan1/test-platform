@@ -39,13 +39,16 @@ describe('줄정보들', () => {
       케이스('X-FN-1', { proc_id: 'X-TP-1', plan_reads: ['피드'], plan_writes: ['글'], plan_seed: false, param_schema: 회원스키마 }),
       케이스('X-FN-2', { proc_id: 'X-TP-1', plan_reads: ['피드'], plan_writes: ['글'], plan_seed: false, param_schema: 관리자스키마 }),
       케이스('X-FN-3', { devices: 2 }),
-      // 일회용 · "일반 회원 N" 역할은 혼자 도는 까닭이 아니다
-      케이스('X-FN-4', { param_schema: { type: 'object', properties: { a: 칸('일회용 회원'), b: 칸('일반 회원 2') } } }),
+      // 일회용 역할은 혼자 도는 까닭이 아니다
+      케이스('X-FN-4', { param_schema: { type: 'object', properties: { a: 칸('일회용 회원') } } }),
+      // 멀티 디바이스 케이스가 아닌데 "일반 회원 N" 을 쓰면 혼자 돈다 — 그 계정을 받은 묶음과 나란히 돌지 않게
+      케이스('X-FN-5', { param_schema: { type: 'object', properties: { b: 칸('일반 회원 2') } } }),
     ]);
     expect(줄들).toEqual([
       { 열쇠: 'X-TP-1', 계획: { reads: ['피드'], writes: ['글'], seed: false }, 회원칸: true, 혼자: true, 멀티: false },
       { 열쇠: 'X-FN-3', 계획: null, 회원칸: false, 혼자: false, 멀티: true },
       { 열쇠: 'X-FN-4', 계획: null, 회원칸: false, 혼자: false, 멀티: false },
+      { 열쇠: 'X-FN-5', 계획: null, 회원칸: false, 혼자: true, 멀티: false },
     ]);
   });
 });
