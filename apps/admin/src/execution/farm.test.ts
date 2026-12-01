@@ -42,7 +42,7 @@ describe('팜폰으로', () => {
     expect(결과).toBe('돌림 R3CR10TCVCD');
     expect(받음).toEqual([
       'GET /api/devices',
-      'POST /api/devices/R3CR10TCVCD/hold {"minutes":30}',
+      'POST /api/devices/R3CR10TCVCD/hold {"minutes":30,"exclusive":true}',
       'DELETE /api/devices/R3CR10TCVCD/hold',
     ]);
   });
@@ -76,7 +76,7 @@ describe('팜폰으로', () => {
 
     await 팜폰으로(팜, async () => '돌림', (까닭) => 까닭, 부르기, 안쉼, 120);
 
-    expect(받음[1]).toBe('POST /api/devices/R3CR10TCVCD/hold {"minutes":120}');
+    expect(받음[1]).toBe('POST /api/devices/R3CR10TCVCD/hold {"minutes":120,"exclusive":true}');
   });
 
   it('일이 던져도 폰을 놓는다', async () => {

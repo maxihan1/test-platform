@@ -139,7 +139,8 @@ export function 팜기록기(serial: string, 부르기: typeof fetch = fetch): �
       try {
         res = await 부르기(`${주소()}/hold`, {
           method: 'POST', headers: { 'content-type': 'application/json', ...(await 머리()) },
-          body: JSON.stringify({ minutes: o.holdMinutes, perf: { ...(o.package === '' ? {} : { package: o.package }), intervalSec: o.intervalSec, record: o.record }, ...o.표시 }),
+          // 같은 계정(qahub-runner)의 정기 실행 · 작성이 쓰는 디바이스는 VISION 이 거절하게 exclusive 를 싣는다 (AFX-F8-01 · Devicefarm ADR-066)
+          body: JSON.stringify({ minutes: o.holdMinutes, exclusive: true, perf: { ...(o.package === '' ? {} : { package: o.package }), intervalSec: o.intervalSec, record: o.record }, ...o.표시 }),
           signal: AbortSignal.timeout(팜제한ms),
         });
       } catch (e) {
