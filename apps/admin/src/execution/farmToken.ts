@@ -91,7 +91,8 @@ export async function 실행표시(runId: number, 표: keyof typeof 실행표시
 export async function 사람표시(username: string): Promise<요청표시> {
   try {
     const 이름 = (await (await db()).query<{ display_name: string }>('SELECT display_name FROM app_user WHERE username = $1', [username])).rows[0]?.display_name;
-    return 표시본문(이름 ?? username, 'run');
+    // 빈 이름이면 표시본문이 이름을 빼므로 계정 이름으로 대신한다 — 요청한사람의 빈 triggered_by_name 과 같다
+    return 표시본문(이름?.trim() ? 이름 : username, 'run');
   } catch (err) {
     console.error(`[farm-token] ${username} 의 표시 이름을 못 읽어 계정 이름으로 사용을 시작한다: ${왜(err)}`);
     return 표시본문(username, 'run');

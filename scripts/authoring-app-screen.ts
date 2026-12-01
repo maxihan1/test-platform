@@ -5,6 +5,7 @@ import { existsSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { 표시본문 } from '../apps/admin/src/execution/farm.js';
 import { 기록읽기, 늘림잊기, 마지막늘림, 잡은기록들 } from './authoring-app-hold.js';
 import { 부른다, 인증헤더 } from './authoring-io.js';
 import { 비밀번호꼴가리기 } from './authoring-prd.js';
@@ -162,12 +163,13 @@ export function 탐색환경(앱: 앱화면 | undefined, 자료: string, 부모N
 
 /**
  * VISION 목록에 작성을 요청한 사람과 "테스트 작성" 을 보이게 하는 자식 환경값. appium-cli · control-cli 의 hold 와 폰 돌려 보기가
- * 사용 시작 본문(requestedBy · purpose)에 싣는다. 이름은 세 저장소가 같이 쓴다 (러너 §5.2 "요청한 사람 · 용도")
+ * 사용 시작 본문(requestedBy · purpose)에 싣는다. 이름은 세 저장소가 같이 쓴다 (러너 §5.2 "요청한 사람 · 용도").
+ * 넘기기 전에 서버와 같은 규칙으로 다듬는다 — CLI 가 다듬지 않는 판이어도 VISION 이 400 으로 사용 시작을 막지 않게
  */
-export const 요청표시환경 = (요청한사람: string | undefined): Record<string, string> => ({
-  PLATFORM_APPIUM_PURPOSE: 'authoring',
-  ...(요청한사람 !== undefined && 요청한사람 !== '' && { PLATFORM_APPIUM_REQUESTED_BY: 요청한사람 }),
-});
+export function 요청표시환경(요청한사람: string | undefined): Record<string, string> {
+  const 이름 = 표시본문(요청한사람, 'authoring').requestedBy;
+  return { PLATFORM_APPIUM_PURPOSE: 'authoring', ...(이름 !== undefined && { PLATFORM_APPIUM_REQUESTED_BY: 이름 }) };
+}
 
 // 서명 링크는 받을 때 1~2시간 남는다(admin execution/buildFile.ts 서명주소). 30분마다 갈면 파일의 링크는 늘 30분 넘게 남는다
 const 링크갈기_ms = 30 * 60_000;

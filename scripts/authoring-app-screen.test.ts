@@ -244,6 +244,9 @@ describe('눌러 가며 읽기 — 탐색 주소 · 폰 놓기 (도메인/작성
     expect(요청표시환경('김QA')).toEqual({ PLATFORM_APPIUM_PURPOSE: 'authoring', PLATFORM_APPIUM_REQUESTED_BY: '김QA' });
     expect(요청표시환경(undefined)).toEqual({ PLATFORM_APPIUM_PURPOSE: 'authoring' });
     expect(요청표시환경('')).toEqual({ PLATFORM_APPIUM_PURPOSE: 'authoring' });
+    // VISION 이 400 으로 막는 이름은 넘기지 않고, 긴 이름은 40자로 자른다 — CLI 가 다듬지 않아도 사용 시작이 실패하지 않게
+    expect(요청표시환경('김​QA')).toEqual({ PLATFORM_APPIUM_PURPOSE: 'authoring' });
+    expect(요청표시환경(` ${'가'.repeat(45)} `).PLATFORM_APPIUM_REQUESTED_BY).toBe('가'.repeat(40));
   });
 
   it('서버가 준 팜 토큰을 탐색에 담아 자식의 PLATFORM_APPIUM_TOKEN 으로 넘긴다 — 빈 값은 안 담는다', async () => {
