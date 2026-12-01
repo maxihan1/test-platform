@@ -116,9 +116,9 @@ describe('편집계산 — 고칠 것을 사본 글에 적는다', () => {
 describe('편집PR본문 — 케이스마다 한 줄', () => {
   it('머리 · 줄 · 병합 근거 문장 순서다', () => {
     const 본문 = 편집PR본문(['- XEE-002 삭제', '- XEE-001 기대값 count: 없음 → 2']);
-    expect(본문.startsWith('## 케이스 고치기\n\n- XEE-002 삭제\n- XEE-001 기대값 count: 없음 → 2\n\n')).toBe(true);
+    expect(본문.startsWith('## 케이스 수정\n\n- XEE-002 삭제\n- XEE-001 기대값 count: 없음 → 2\n\n')).toBe(true);
     expect(본문).toContain('어드민');
-    expect(본문).toContain('「반영」');
+    expect(본문).toContain('[반영]');
     expect(본문).toContain('CI');
   });
 });

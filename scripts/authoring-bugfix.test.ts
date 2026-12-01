@@ -180,7 +180,7 @@ describe('PR본문', () => {
   it('요약이 아주 길어도 본문 전체가 상한 안이고 맺음말이 남는다', () => {
     const 글 = PR본문({ issueKey: 'DM-1', title: 't', summary: '가'.repeat(100_000), files: ['a.ts'] });
     expect(글.length).toBeLessThanOrEqual(PR본문상한);
-    expect(글).toContain('병합은 사람이 해요');
+    expect(글).toContain('merge 는 사람이 검토하고 해요');
   });
 
   it('이슈 · 고친 내용 · 바뀐 파일 · 사람이 병합한다는 말을 해요체로 담는다', () => {
@@ -189,7 +189,7 @@ describe('PR본문', () => {
     expect(글).toContain('Test Commander 가 맡아 고쳤어요');
     expect(글).toContain('중복 검사를 더했어요');
     expect(글).toContain('- `src/coupon.ts`');
-    expect(글).toContain('병합은 사람이 해요');
+    expect(글).toContain('merge 는 사람이 검토하고 해요');
   });
 
   it('첫 줄이 Closes <이슈 키> 라 병합하면 Issue Bunker 가 이슈를 배포 대기로 옮긴다', () => {
@@ -210,6 +210,6 @@ describe('PR본문', () => {
     const 파일들 = Array.from({ length: 53 }, (_, k) => `f${k}.ts`);
     const 글 = PR본문({ issueKey: 'DM-1', title: 't', summary: '', files: 파일들 });
     expect(글).toContain('- 외 3개');
-    expect(글).toContain('고친 내용 설명이 비어 있어요');
+    expect(글).toContain('수정 내용 설명이 비어 있어요');
   });
 });

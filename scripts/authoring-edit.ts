@@ -79,7 +79,7 @@ export function 편집들(것: unknown): 고칠것[] | null {
 }
 
 export function 편집PR제목(뿌리: number, 서비스: string): string {
-  return `[WS-작성] ${서비스} 케이스 고치기 ${뿌리}번`;
+  return `[WS-작성] ${서비스} 케이스 수정 ${뿌리}번`;
 }
 
 /**

@@ -154,11 +154,11 @@ async function 수정건(주소기지: string, 토큰: string, 서비스: string
     const 분석 = (앞말: string, 본문넣기 = true) =>
       분석보내기(주소기지, 토큰, 것.id, 손, 비밀들, 주인들, 본문넣기 ? [앞말, 몸.analysis, 몸.fixed ? 몸.summary : ''].filter((x) => x.trim() !== '').join('\n\n') : 앞말);
     if (!저장소있음) return await 분석(자료.repo === null ? '코드 저장소가 없어 원인 분석만 했어요.' : '코드 저장소 주소를 받을 수 없어 원인 분석만 했어요.');
-    if (!몸.fixed) return await 분석(파일들.length === 0 ? '' : '자식이 파일을 바꿨지만 고치지 못했다고 해서 올리지 않았어요.');
-    if (파일들.length === 0) return await 분석('고쳤다고 했지만 바뀐 파일이 없어요.');
+    if (!몸.fixed) return await 분석(파일들.length === 0 ? '' : '자식이 파일을 변경했지만 수정하지 못했다고 해서 푸시하지 않았어요.');
+    if (파일들.length === 0) return await 분석('수정했다고 했지만 변경된 파일이 없어요.');
     const 설정바꿈 = 올릴수없는파일(파일들);
     if (설정바꿈 !== null) return await 분석(설정바꿈);
-    if (파일거부사유(파일들.map((f) => 모양보기(자리.트리, f)), realpathSync(자리.트리)) !== null) return await 분석('링크나 폴더(서브모듈 포함)를 바꿔 올리지 않았어요.');
+    if (파일거부사유(파일들.map((f) => 모양보기(자리.트리, f)), realpathSync(자리.트리)) !== null) return await 분석('링크나 폴더(서브모듈 포함)를 변경해서 푸시하지 않았어요.');
 
     const 담기 = 트리에서('git', ['add', '--', ...파일들]);
     if (!담기.ok) return void (await 손.끝내기({ status: 'FAILED', error: `파일을 담지 못했다: ${담기.까닭}` }));
@@ -169,7 +169,7 @@ async function 수정건(주소기지: string, 토큰: string, 서비스: string
     const 커밋글 = `[Test Commander] ${자료.issueKey} 수정 — ${제목}`;
     // diff · 본문 · 커밋 글 · 요약 · 분석 어디든 비밀이 섞였으면 push 하지 않는다
     if (계정섞였나([차이.낸것, 본문, 커밋글, ...글모두(몸)], 비밀들)) {
-      return await 분석(`고친 내용에 비밀값이 섞여 올리지 않았어요. 바뀐 파일은 ${파일들.slice(0, 20).join(' · ')} 이에요.`, false);
+      return await 분석(`수정 내용에 비밀값이 섞여 푸시하지 않았어요. 변경된 파일은 ${파일들.slice(0, 20).join(' · ')} 이에요.`, false);
     }
 
     await 손.단계('버그 고치는 중 — 초안 PR 을 올리는 중');
