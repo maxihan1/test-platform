@@ -1,6 +1,6 @@
 // 앱 작성이 잡은 폰을 작성이 끝날 때까지 쥐게 팜 잡기를 늘린다 (도메인/작성 §3.6 「★ 앱 탐색」 결정 7 · APP-F4-06)
 // appium-cli hold 는 30 · 60 · 120분만 받는다. 놓았다 다시 잡으면 팜이 앱 데이터를 지우고 그 사이 다른 실행이 폰을 가져갈 수 있어 늘린다
-import { lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { lstatSync, lutimesSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 const 폰번호꼴 = /^[A-Za-z0-9._:-]{1,64}$/;
@@ -27,33 +27,64 @@ export function 기록읽기(기록: string): { serial: string; mtimeMs: number 
   }
 }
 
-/** 작성(자료 폴더) · 폰마다 마지막으로 늘린 때. 팜은 끝나기 10분 전부터만 30분을 더하므로 늘린 때부터 30분은 산다 */
-const 늘린때 = new Map<string, number>();
-const 열쇠 = (자료: string, serial: string) => `${자료}\n${serial}`;
-export const 마지막늘림 = (자료: string | undefined, serial: string): number => (자료 === undefined ? 0 : (늘린때.get(열쇠(자료, serial)) ?? 0));
-export const 늘림잊기 = (자료: string | undefined, serial: string): void => void (자료 !== undefined && 늘린때.delete(열쇠(자료, serial)));
+// 지침이 잡는 시간으로 정한 30분(references/app.md §5 · game.md 「폰 잡기」). 기록 시각 + 30분이 할당 끝이다 — 할당하면 할당한 때, 늘리면 기록시각맞추기가 연장 응답으로 맞춘다.
+// 그보다 오래된 기록의 할당은 VISION 이 이미 풀었다 — 그 디바이스를 지금 같은 계정의 다른 일이 할당했을 수 있고 VISION 은 계정만 보고 연장 · 반납 · 세션을 받아 준다
+export const 잡기_수명_ms = 30 * 60_000;
+
+/**
+ * 살아 있는 잡기 기록의 디바이스 번호. 30분 넘은 기록은 지우고 null — 작성 컨테이너를 다시 켠 뒤 이어 걸면 기록이 남아 남의 할당을 늘리고 반납했다(AFX-F10-01 3-1).
+ * 이어 걸기 · 에이전트 연장 · 돌려 보기 명령 · 도우미 명령 · 게임 할당 명령이 모두 이 기준을 본다. 지우면 AI 의 release 도 그 디바이스를 반납하지 않는다
+ */
+/** 할당 · 연장 응답(`{ value: { held: { until, now } } }` — 둘 다 VISION 시계)에서 할당 끝까지 남은 ms. 못 읽으면 null */
+export function 남은할당(답: unknown): number | null {
+  const 잡음 = (답 as { value?: { held?: { until?: unknown; now?: unknown } } } | null)?.value?.held;
+  return typeof 잡음?.until === 'number' && typeof 잡음.now === 'number' ? 잡음.until - 잡음.now : null;
+}
+
+/**
+ * 늘린 뒤 기록 시각을 할당 끝의 30분 전으로 맞춘다 — 기록 시각 + 30분이 VISION 의 할당 끝이라 어디서 보든 30분 기준이 곧 VISION 이 할당을 풀었는지다.
+ * 늘린 때로 찍으면 끝나기 10분 전에 늘린 할당은 다음 연장이 정확히 30분 뒤라 타이머가 조금만 늦어도 살아 있는 기록을 지웠다(AFX-F10-01 코드 리뷰).
+ * 남은 시간을 모르면 지금 — 늘린 할당은 적어도 30분 산다. 그 사이 놓아 기록이 없으면 넘긴다. 링크는 따라가지 않는다(자식 파일)
+ */
+export function 기록시각맞추기(기록: string, 지금: number, 남은: number | null): void {
+  const 때 = (남은 === null ? 지금 : 지금 + 남은 - 잡기_수명_ms) / 1000;
+  try {
+    lutimesSync(기록, 때, 때);
+  } catch {
+    // 그 사이 AI 가 놓아 기록을 지웠다
+  }
+}
+
+export function 살아있는기록(기록: string, 지금 = Date.now()): string | null {
+  const 읽음 = 기록읽기(기록);
+  if (읽음 === null || '까닭' in 읽음) return null;
+  if (지금 - 읽음.mtimeMs <= 잡기_수명_ms) return 읽음.serial;
+  rmSync(기록, { force: true });
+  return null;
+}
 
 /**
  * 한 번 — 작업 폴더 `.appium-cli/held`(AI 가 잡은 폰 · 게임 학습은 `.control-cli/held` 의 폰이나 PC)만 팜 `/hold/extend`. 409(아직 10분 넘게 남음 · 이미 풀림)는 조용히 넘긴다.
  * `held-<번호>`(폰 돌려 보기가 더 잡은 폰)는 그 명령이 죽어 남은 것이라 늘리지 않는다 — 30분 뒤 팜이 풀어 다른 실행이 쓴다.
  * 던지지 않는다 — 못 늘리면 30분 뒤 팜이 풀고, AI 의 다음 명령이 「잡은 폰 없음」으로 알게 된다
  */
-export async function 잡기한번늘리기(트리: string, 팜: string, 토큰: string | undefined, 번호: number, 자료: string, 부르기: typeof fetch = fetch, 지금 = Date.now(), 기록폴더 = '.appium-cli'): Promise<void> {
+export async function 잡기한번늘리기(트리: string, 팜: string, 토큰: string | undefined, 번호: number, 부르기: typeof fetch = fetch, 지금 = Date.now(), 기록폴더 = '.appium-cli'): Promise<void> {
   const 폴더 = join(트리, 기록폴더);
-  for (const 이름 of (잡은기록들(폴더) ?? []).filter((n) => n === 'held')) {
-    const 기록 = 기록읽기(join(폴더, 이름));
-    if (기록 === null || '까닭' in 기록) continue;
-    try {
-      const res = await 부르기(`${팜}/api/devices/${encodeURIComponent(기록.serial)}/hold/extend`, {
-        method: 'POST',
-        headers: 토큰 ? { authorization: `Bearer ${토큰}` } : {},
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (res.ok) 늘린때.set(열쇠(자료, 기록.serial), 지금);
-      else if (res.status !== 409) console.error(`[작성] ${번호}번 — 잡아 둔 폰 ${기록.serial} 을 더 쥐지 못했다: HTTP ${res.status}`);
-    } catch (err) {
-      console.error(`[작성] ${번호}번 — 잡아 둔 폰 ${기록.serial} 을 더 쥐지 못했다: ${err instanceof Error ? err.name : '알 수 없는 오류'}`);
-    }
+  if (잡은기록들(폴더)?.includes('held') !== true) return;
+  const 기록 = join(폴더, 'held');
+  const serial = 살아있는기록(기록, 지금);
+  if (serial === null) return;
+  try {
+    const res = await 부르기(`${팜}/api/devices/${encodeURIComponent(serial)}/hold/extend`, {
+      method: 'POST',
+      headers: 토큰 ? { authorization: `Bearer ${토큰}` } : {},
+      signal: AbortSignal.timeout(10_000),
+    });
+    // 할당 끝을 기록 시각으로 남긴다 — 에이전트를 다시 켜도 놓기 · 이어 걸기가 같은 시각을 본다
+    if (res.ok) 기록시각맞추기(기록, 지금, 남은할당(await res.json().catch(() => null)));
+    else if (res.status !== 409) console.error(`[작성] ${번호}번 — 잡아 둔 폰 ${serial} 을 더 쥐지 못했다: HTTP ${res.status}`);
+  } catch (err) {
+    console.error(`[작성] ${번호}번 — 잡아 둔 폰 ${serial} 을 더 쥐지 못했다: ${err instanceof Error ? err.name : '알 수 없는 오류'}`);
   }
 }
 
@@ -61,7 +92,7 @@ export async function 잡기한번늘리기(트리: string, 팜: string, 토큰:
 const 늘리기_ms = 5 * 60_000;
 
 /** 자식이 도는 동안(세션 사이 · 크레딧→구독 이어 띄우기 포함) 5분마다 늘린다 — 끄는 함수를 돌려준다. 토큰은 부를 때마다 받는다(30분마다 갈아 끼운다) */
-export function 잡기늘리기(트리: string, 팜: string, 토큰: () => string | undefined, 번호: number, 자료: string, 기록폴더?: string): () => void {
-  const 타이머 = setInterval(() => void 잡기한번늘리기(트리, 팜, 토큰(), 번호, 자료, fetch, Date.now(), 기록폴더), 늘리기_ms);
+export function 잡기늘리기(트리: string, 팜: string, 토큰: () => string | undefined, 번호: number, 기록폴더?: string): () => void {
+  const 타이머 = setInterval(() => void 잡기한번늘리기(트리, 팜, 토큰(), 번호, fetch, Date.now(), 기록폴더), 늘리기_ms);
   return () => clearInterval(타이머);
 }

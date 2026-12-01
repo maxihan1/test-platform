@@ -194,7 +194,7 @@ describe('덤폰잡기 · 덤폰놓기 — 팜에서 빈 폰을 더 잡고 기�
 
   it('잡기를 늘리면 늘린 폰마다 잡기 기록 시각을 고친다 — 더 잡은 폰(held-<번호>)도 고쳐야 명령이 강제로 꺼졌을 때 에이전트가 놓는다', async () => {
     폴더 = mkdtempSync(join(tmpdir(), 'phone-split-'));
-    const 예전 = new Date(Date.now() - 45 * 60_000);
+    const 예전 = new Date(Date.now() - 20 * 60_000);
     for (const f of ['held', 'held-B1']) {
       writeFileSync(join(폴더, f), f === 'held' ? 'A1' : 'B1');
       utimesSync(join(폴더, f), 예전, 예전);
@@ -204,6 +204,28 @@ describe('덤폰잡기 · 덤폰놓기 — 팜에서 빈 폰을 더 잡고 기�
     await 끝();
     expect(부름.mock.calls.map((c) => String(c[0]))).toEqual(['http://farm.test/api/devices/A1/hold/extend', 'http://farm.test/api/devices/B1/hold/extend']);
     for (const f of ['held', 'held-B1']) expect(Date.now() - statSync(join(폴더, f)).mtimeMs).toBeLessThan(60_000);
+  });
+
+  it('늘리면 기록 시각을 VISION 할당 끝의 30분 전으로 맞춘다 — 연장 응답의 until · now(VISION 시계)로 센다', async () => {
+    폴더 = mkdtempSync(join(tmpdir(), 'phone-split-'));
+    writeFileSync(join(폴더, 'held'), 'A1');
+    const 부름 = vi.fn(async (_주소: string, _설정?: RequestInit) => Response.json({ value: { held: { until: 5_000 + 37 * 60_000, now: 5_000 } } }));
+    const 끝 = 잡기계속늘리기({ 부르기: 부름 as unknown as typeof fetch, 주소: 'http://farm.test' }, () => 'pat_x', ['A1'], new Map([['A1', join(폴더, 'held')]]));
+    await 끝();
+    expect(Math.abs(statSync(join(폴더, 'held')).mtimeMs - (Date.now() + 7 * 60_000))).toBeLessThan(5_000);
+  });
+
+  it('기록 시각이 30분을 넘었거나 기록이 없는 디바이스는 늘리지 않는다 — VISION 이 이미 풀어 다른 일이 할당했을 수 있다. 묵은 기록은 삭제한다', async () => {
+    폴더 = mkdtempSync(join(tmpdir(), 'phone-split-'));
+    writeFileSync(join(폴더, 'held'), 'A1');
+    writeFileSync(join(폴더, 'held-B1'), 'B1');
+    const 예전 = new Date(Date.now() - 31 * 60_000);
+    utimesSync(join(폴더, 'held'), 예전, 예전);
+    const 부름 = vi.fn(async (_주소: string, _설정?: RequestInit) => new Response('{}', { status: 200 }));
+    const 끝 = 잡기계속늘리기({ 부르기: 부름 as unknown as typeof fetch, 주소: 'http://farm.test' }, () => 'pat_x', ['A1', 'B1', 'C1'], new Map([['A1', join(폴더, 'held')], ['B1', join(폴더, 'held-B1')], ['C1', join(폴더, 'held-C1')]]));
+    await 끝();
+    expect(부름.mock.calls.map((c) => String(c[0]))).toEqual(['http://farm.test/api/devices/B1/hold/extend']);
+    expect(existsSync(join(폴더, 'held'))).toBe(false);
   });
 
   it('표시가 있으면 조건 잡기 · 고른 디바이스 잡기 본문에 요청한 사람 · 용도를 싣는다 (러너 §5.2 "요청한 사람 · 용도")', async () => {

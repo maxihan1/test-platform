@@ -76,7 +76,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
           남음 = await 일꾼.남은ms();
         }
         if (남음 === null || 남음 < 판ms) {
-          console.log(`${끝말()} — ${남음 === null ? '할당 남은 시간을 못 읽었다' : '할당이 늘지 않았다'}. 같은 명령을 한 번 더 부른다. 또 이 줄이면 할당이 풀린 것이니 다시 할당한 뒤(\`npx control-cli hold --minutes 30\` · PC 는 \`--pc\` → 게임을 다시 연다) 같은 명령을 부른다. 할당 중에 hold 를 다시 부르면 이미 사용 중이라 거절된다`);
+          console.log(`${끝말()} — ${남음 === null ? '할당 남은 시간을 못 읽었다' : '할당이 늘지 않았다'}. 같은 명령을 한 번 더 부른다. 또 이 줄이면 할당이 풀린 것이니 다시 할당한 뒤(\`npx tsx scripts/authoring-game-hold.ts\` · PC 는 \`--pc\` → 게임을 다시 연다) 같은 명령을 부른다. 할당 중에 hold 를 다시 부르면 이미 사용 중이라 거절된다`);
           return 3;
         }
       }

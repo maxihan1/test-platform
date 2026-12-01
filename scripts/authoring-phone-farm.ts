@@ -1,12 +1,14 @@
 // 폰 돌려 보기가 디바이스 팜에서 덤 폰을 잡고 놓는다 — 목록 · 조건 잡기 · 놓기 (SPEC 도메인/작성 §3.6 「앱 화면」 「폰 여러 대로 나눠 돌린다」)
 // authoring-phone-split 에서 떼어 냈다 — 나누는 규칙(순수 함수)과 팜 부르기를 가른다
 
-import { rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { 패키지이름인가 } from '@platform/kit/protocol';
 
 import type { 요청표시 } from '../apps/admin/src/execution/farm.js';
+
+import { 기록시각맞추기, 남은할당, 살아있는기록 } from './authoring-app-hold.js';
 
 // 잡기 주소는 Appium 주소에서 /wd/hub 를 뗀 곳이다(Devicefarm docs/guides/test-platform.md §4 · §11)
 
@@ -143,10 +145,10 @@ export async function 남은할당ms(팜: 팜, 폰: string): Promise<number | nu
   }
 }
 
-/** 잡은 폰 · PC 의 잡기를 늘리고 늘린 번호를 돌려준다. 팜은 끝나기 10분 전부터만 30분을 더한다(그 전은 409). 던지지 않는다 — 못 늘리면 30분 뒤 팜이 푼다 */
-export async function 폰잡기늘리기(팜: 팜, 폰들: readonly string[]): Promise<string[]> {
-  const 늘림 = await Promise.all(폰들.map((폰) => 팜부르기(팜, 'POST', `/api/devices/${encodeURIComponent(폰)}/hold/extend`).then(() => true, () => false)));
-  return 폰들.filter((_, i) => 늘림[i]);
+/** 잡은 폰 · PC 의 잡기를 늘리고 늘린 번호와 할당 끝까지 남은 ms(못 읽으면 null)를 돌려준다. 팜은 끝나기 10분 전부터만 30분을 더한다(그 전은 409). 던지지 않는다 — 못 늘리면 30분 뒤 팜이 푼다 */
+export async function 폰잡기늘리기(팜: 팜, 폰들: readonly string[]): Promise<[string, number | null][]> {
+  const 늘림 = await Promise.all(폰들.map((폰) => 팜부르기(팜, 'POST', `/api/devices/${encodeURIComponent(폰)}/hold/extend`).then((답) => ({ 남은: 남은할당(답) }), () => null)));
+  return 폰들.flatMap((폰, i): [string, number | null][] => (늘림[i] === null ? [] : [[폰, 늘림[i]!.남은]]));
 }
 
 // 팜은 끝나기 10분 전부터만 늘려 준다 — 5분마다 부르면 그 창을 놓치지 않는다
@@ -156,23 +158,21 @@ const 늘리기_ms = 5 * 60_000;
  * 오래 도는 돌려 보기 동안 잡기를 바로 한 번, 그 뒤 5분마다 늘린다. 토큰은 부를 때마다 받는다(authoring-farm-token 이 1분마다 갈아 끼운다).
  * 늘린 폰의 잡기 기록(AI 가 잡은 폰은 `held`, 더 잡은 폰은 `held-<번호>`)의 시각도 고친다 — 에이전트의 잡은폰놓기 · 10판 확인이 그 시각으로 잡기가 살아 있는지 본다.
  * 더 잡은 폰 기록을 안 고치면 이 명령이 강제로 꺼졌을 때 에이전트가 30분 지난 기록으로 보고 놓지 않아 팜이 풀 때까지 남는다(AFX-F4-01).
+ * 기록이 없거나 30분 넘은 디바이스는 늘리지 않는다 — VISION 이 이미 풀어 같은 계정의 다른 일이 할당했을 수 있다(AFX-F10-01 3-1). 묵은 기록은 지운다.
  * 끄는 함수는 도는 중인 늘리기를 기다린다 — 끈 뒤에 놓은 기록의 시각을 고치지 않게
  */
 export function 잡기계속늘리기(팜: 팜, 토큰: () => string | undefined, 폰들: readonly string[], 기록들: ReadonlyMap<string, string>): () => Promise<void> {
   let 도는중: Promise<void> | undefined;
   const 한번 = () => {
-    도는중 ??= 폰잡기늘리기({ ...팜, 토큰: 토큰() }, 폰들)
+    const 살아있는 = 폰들.filter((폰) => {
+      const 기록 = 기록들.get(폰);
+      return 기록 !== undefined && 살아있는기록(기록) !== null;
+    });
+    도는중 ??= 폰잡기늘리기({ ...팜, 토큰: 토큰() }, 살아있는)
       .then((늘린) => {
-        const 지금 = new Date();
-        for (const 폰 of 늘린) {
-          const 기록 = 기록들.get(폰);
-          if (기록 === undefined) continue;
-          try {
-            utimesSync(기록, 지금, 지금);
-          } catch {
-            // 놓았다 — AI 가 잡은 폰이면 다음 부름이 "잡은 폰 없음"으로 알린다
-          }
-        }
+        // 할당 끝의 30분 전으로 맞춘다 — 놓았으면 넘기고, AI 가 잡은 폰이면 다음 부름이 "잡은 폰 없음"으로 알린다
+        const 지금 = Date.now();
+        for (const [폰, 남은] of 늘린) 기록시각맞추기(기록들.get(폰)!, 지금, 남은);
       })
       .finally(() => (도는중 = undefined));
   };

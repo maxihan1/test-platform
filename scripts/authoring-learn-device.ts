@@ -1,13 +1,13 @@
 // 게임 학습이 디바이스를 쥐고 비켜 주는 손 — 쥐었나 · PC 를 기다리는 정식 실행이 있나 · 다시 빌 때까지 기다리기 (도메인/게임 §3.10 「게임 배우기」 디바이스 · 양보)
 import { join } from 'node:path';
 
-import { 잡은기록들 } from './authoring-app-hold.js';
+import { 살아있는기록, 잡은기록들 } from './authoring-app-hold.js';
 import type { 앱화면 } from './authoring-app-screen.js';
 import { 인증헤더 } from './authoring-io.js';
 import { type 팜, 폰목록 } from './authoring-phone-farm.js';
 
-/** control-cli 가 남긴 잡기 기록이 있나 — 못 잡고 끝난 세션 뒤에 「쥐고 있다」고 알리지 않게 세션마다 다시 본다 */
-export const 쥐었나 = (트리: string): boolean => 잡은기록들(join(트리, '.control-cli'))?.includes('held') === true;
+/** control-cli 가 남긴 잡기 기록이 있나 — 못 잡고 끝난 세션 뒤에 「쥐고 있다」고 알리지 않게 세션마다 다시 본다. 30분 넘은 기록은 VISION 이 이미 푼 할당이라 지우고 없는 것으로 본다(AFX-F10-01) */
+export const 쥐었나 = (트리: string): boolean => 잡은기록들(join(트리, '.control-cli'))?.includes('held') === true && 살아있는기록(join(트리, '.control-cli', 'held')) !== null;
 
 /**
  * PC 게임 — 빈 PC 를 기다리는 정식 실행이 있나(app-link 의 pcWaiting). 폰은 안 본다 — 정식 실행이 빈 폰을 기다리지 않는다.

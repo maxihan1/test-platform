@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { 표시본문 } from '../apps/admin/src/execution/farm.js';
-import { 기록읽기, 늘림잊기, 마지막늘림, 잡은기록들 } from './authoring-app-hold.js';
+import { 기록읽기, 잡기_수명_ms, 잡은기록들 } from './authoring-app-hold.js';
 import { 부른다, 인증헤더 } from './authoring-io.js';
 import { 비밀번호꼴가리기 } from './authoring-prd.js';
 import { 거절말고 } from './authoring-prd-io.js';
@@ -235,10 +235,6 @@ function 링크쓰기(파일: string, 링크: string): boolean {
   }
 }
 
-// 지침이 잡는 시간으로 정한 30분(references/app.md §5 · game.md 「폰 잡기」). 그보다 오래된 기록의 잡기는 팜이 이미 풀었다 —
-// 그 폰을 지금 다른 실행이 잡았을 수 있고 인증 없는 팜은 누구의 잡기든 놓아 준다. 에이전트가 늘린 잡기(앱)는 늘린 때부터 센다
-const 잡기_수명_ms = 30 * 60_000;
-
 /** 잡은 폰을 놓거나 늘릴 팜 토큰 — AI 는 자식 환경의 PLATFORM_APPIUM_TOKEN(서버가 준 토큰 — 갈아 끼운 파일 것, 없으면 이 컨테이너 것)으로 잡았다. 잡은 계정과 같아야 팜이 받는다 */
 export const 잡은폰토큰 = (앱: 앱화면 | undefined, 자료?: string): string | undefined =>
   (자료 === undefined ? undefined : 최신팜토큰.get(자료)) ?? 앱?.탐색?.token ?? process.env.PLATFORM_APPIUM_TOKEN;
@@ -272,9 +268,8 @@ export async function 잡은폰놓기(트리: string, 앱: 앱화면 | undefined
     }
     const serial = 기록.serial;
     rmSync(join(폴더, 이름), { force: true });
-    const 늘림 = 마지막늘림(자료, serial);
-    늘림잊기(자료, serial);
-    if (지금 - Math.max(기록.mtimeMs, 늘림) > 잡기_수명_ms) continue;
+    // 30분 넘은 기록의 할당은 VISION 이 이미 풀었다 — 에이전트 · 돌려 보기 명령이 늘리면 기록 시각을 다시 찍는다(authoring-app-hold 잡기_수명_ms)
+    if (지금 - 기록.mtimeMs > 잡기_수명_ms) continue;
     try {
       const res = await 부르기(`${팜}/api/devices/${encodeURIComponent(serial)}/hold`, {
         method: 'DELETE',
