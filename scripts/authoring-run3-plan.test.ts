@@ -5,7 +5,9 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { 사건적기 } from './authoring-phone-plan.js';
 import { 폰끝검사, 폰실행 } from './authoring-run3-game.js';
+import { 나누기사건줄 } from './authoring-run3-plan.js';
 
 const 케이스 = (tcId: string, 더 = '') => `defineCase({ tcId: '${tcId}', platforms: ['android']${더} }, async ({ app }) => { await app.tap('Start'); });`;
 
@@ -49,6 +51,10 @@ while (같이빨강 !== '' && !같이 && Date.now() - 시작 < 2000) {
 }
 if (같이) await new Promise((r) => setTimeout(r, 500));
 appendFileSync(폴더 + '/runs.txt', [폰, process.env.PLATFORM_DEVICE_UDID2 || '-', 아이디, 파일들.join(',')].join(' ') + '\\n');
+if (process.env.PLATFORM_DEVICE_UDID2 && existsSync(폴더 + '/둘째안붙음')) {
+  rmSync(폴더 + '/running-' + 폰);
+  process.exit(1);
+}
 const 빨강 = (f) => 같이 && 같이빨강.includes(f);
 writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: {}, stats: { startTime: new Date(시작).toISOString() }, suites: 파일들.map((file) => ({ file, specs: [{ tests: [{ projectName: 'android', status: 빨강(file) ? 'unexpected' : 'expected', results: [{ duration: Date.now() - 시작, startTime: new Date(시작).toISOString(), ...(빨강(file) ? { error: { message: '팔로우 수가 다르다' } } : {}) }] }] }] })) }));
 rmSync(폴더 + '/running-' + 폰);
@@ -174,6 +180,35 @@ describe('폰실행 — 나누기 계획대로', () => {
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-004.spec.ts'], '앱')).toEqual([
       '**⚠️ 폰에서 돌려 보지 않은 앱 케이스 1개 / 이번에 닿은 2개** — 정식 실행에서 처음 돈다 · g/G-FN-004.spec.ts',
       '⚠️ 두 대로 돌려 보지 않은 멀티 디바이스 케이스 1개 — 디바이스 두 대를 못 잡았거나 둘째 계정이 그 앱 줄에 없다 · g/G-FN-004.spec.ts',
+    ]);
+  });
+
+  it('두 대로 돌린 멀티 디바이스 케이스가 결과를 못 내면 같은 쌍으로 곧바로 다시 부르게 하지 않고 덤 디바이스를 끈다', async () => {
+    const 두대 = 케이스('G-FN-004', ", devices: 2, params: z.object({ id2: z.string().meta({ secret: true, account: '일반 회원 2' }) })");
+    const { 트리, 결과폴더, env } = 트리만들기({ 'G-FN-004.spec.ts': 두대 });
+    writeFileSync(join(결과폴더, '둘째안붙음'), '');
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 팜 = 팜만들기(['RF9R408GKRR']);
+    const 계정들 = JSON.stringify([
+      { baseUrl: 'http://qa.g.test', role: '일반 회원', loginId: 'qa_user1', loginPassword: 'pw-123456' },
+      { baseUrl: 'http://qa.g.test', role: '일반 회원 2', loginId: 'qa_par2', loginPassword: 'pw-654321' },
+    ]);
+
+    expect(await 폰실행('앱', 'g', 트리, { ...env, PLATFORM_ACCOUNTS: 계정들 }, 팜.부르기)).toBe(0);
+    expect(readFileSync(join(결과폴더, 'phone-split-off.txt'), 'utf8')).toBe('RF9R408GKRR -\n');
+    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-004.spec.ts'], '앱').at(-1)).toMatch(/^⚠️ 두 대로 돌려 보지 않은 멀티 디바이스 케이스 1개/);
+  });
+});
+
+describe('나누기사건줄 — 뒤 부름에서 풀린 사건은 남기지 않는다', () => {
+  it('끝 한 바퀴 줄은 지금도 같은 디바이스인 파일만, 멀티 디바이스 줄은 지금도 안 돈 파일만 싣는다', () => {
+    const 결과폴더 = mkdtempSync(join(tmpdir(), 'run3-plan-사건-'));
+    자리들.push(결과폴더);
+    사건적기(결과폴더, '끝같은폰', ['a', 'b']);
+    사건적기(결과폴더, '멀티못함', ['m1', 'm2']);
+    expect(나누기사건줄(결과폴더, '앱', new Set(['m2']), 5, (f) => f === 'b')).toEqual([
+      '⚠️ 두 대로 돌려 보지 않은 멀티 디바이스 케이스 1개 — 디바이스 두 대를 못 잡았거나 둘째 계정이 그 앱 줄에 없다 · m2',
+      '⚠️ 끝 한 바퀴를 첫 바퀴와 같은 디바이스에서 돈 앱 케이스 1개 / 5개 — 다른 디바이스가 없어 화면 차이를 확인하지 못했다 · b',
     ]);
   });
 });

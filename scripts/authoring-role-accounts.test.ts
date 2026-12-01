@@ -38,6 +38,8 @@ describe('작성디바이스글 · 등록할줄 · 만든계정가리기', () =>
     expect(등록할줄(것, false)).toBe('qa');
     expect(등록할줄(것, true)).toBe('gm');
     expect(등록할줄({}, false)).toBeUndefined();
+    expect(등록할줄({ ...것, target: { env: 'qa2' } }, true)).toBe('qa2');
+    expect(등록할줄({ target: { env: 'qa2' } }, false)).toBe('qa2');
   });
 
   it('만든 계정 비밀번호도 가릴 목록에 든다', () => {

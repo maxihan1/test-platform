@@ -205,7 +205,8 @@ export type 단계 = '같이' | '혼자' | '멀티';
  */
 export function 통들짜기(일들: readonly 일[], 묶음: ReadonlyMap<string, number>, 시드: readonly boolean[], 계정들: readonly number[], 계정묶임: boolean): { 단계: 단계; 통들: 통일[][] } {
   const 같이 = 일들.filter((j) => !j.혼자 && !j.멀티);
-  if (같이.length > 0) return { 단계: '같이', 통들: 통짜기(같이, 묶음, 묶음계정들(시드, 계정들), 계정묶임) };
+  // 돌 일이 없으면 같이 단계 · 덩어리 0 — 멀티로 읽혀 디바이스 두 대를 괜히 잡지 않게
+  if (같이.length > 0 || 일들.length === 0) return { 단계: '같이', 통들: 통짜기(같이, 묶음, 묶음계정들(시드, 계정들), 계정묶임) };
   const 혼자 = 일들.filter((j) => j.혼자 && !j.멀티);
   const 단계: 단계 = 혼자.length > 0 ? '혼자' : '멀티';
   const 고른 = 혼자.length > 0 ? 혼자 : 일들;
@@ -239,13 +240,13 @@ export interface 배치줄 {
   시작: string;
 }
 
-/** 같이 돌다 빨간 파일 — 디바이스 두 대 이상이 같이 돈 차례만 본다. 구간은 빨간 회차의 [시작, 끝](모르면 null — 같은 차례에 돈 줄을 다 같이 돈 것으로 본다) */
+/** 같이 돌다 빨간 파일 — 디바이스 두 대 이상이 같이 돈 차례만 본다. 구간은 첫 빨간 시험의 빨간 회차 [시작, 끝](모르면 null — 같은 차례에 돈 줄을 다 같이 돈 것으로 본다) */
 export function 같이실패들(배치: readonly 배치줄[], 판들: ReadonlyMap<string, 돌린판[]>): { 줄: 배치줄; 파일: string; 구간: [number, number] | null }[] {
   if (new Set(배치.map((b) => b.폰)).size < 2) return [];
   return 배치.flatMap((줄) =>
     줄.파일들.flatMap((파일) => {
       const 판 = 판들.get(파일)?.find((p) => p.기록 === 줄.기록);
-      return 판 !== undefined && 판.상태들.includes('unexpected') ? [{ 줄, 파일, 구간: 판.구간들?.at(-1) ?? null }] : [];
+      return 판 !== undefined && 판.상태들.includes('unexpected') ? [{ 줄, 파일, 구간: 판.빨간구간 ?? null }] : [];
     }),
   );
 }

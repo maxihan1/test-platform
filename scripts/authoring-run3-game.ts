@@ -5,22 +5,20 @@
 
 import { PC항목인가 } from '@platform/kit/types';
 import { spawn } from 'node:child_process';
-import { closeSync, existsSync, lstatSync, openSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, lstatSync, openSync, readdirSync, readFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { 계획읽기, 계획파일, 줄번호, 줄시간 } from '../apps/admin/src/catalog/devicePlan.js';
+import { 계획파일, 줄시간 } from '../apps/admin/src/catalog/devicePlan.js';
 import { PC케이스한도, 케이스한도 } from '../apps/admin/src/scenario/procStep.js';
 import { type 돌린판, 돌린기록들, 케이스파일읽기, 판들읽기 } from './authoring-gate3.js';
 import { 바뀐것 } from './authoring-base-list.js';
-import { 앱자료환경 } from './authoring-check-app-held.js';
 import { PC게임환경, 게임자료환경 } from './authoring-check-game.js';
 import { type 팜, 고른폰들, 고른폰잡기, 끊겼나, 덤폰놓기, 덤폰잡기, 빈폰질의, 잡기계속늘리기, 폰목록, 폰이름 } from './authoring-phone-farm.js';
+import { 두대고르기, 묶음으로, 사건적기, 쌍이름, 통들짜기, 통피할 } from './authoring-phone-plan.js';
 import {
-  같이돈파일들, 같이실패들, 계획틀림더하기, 두대고르기, 만든계정붙이기, 만든계정읽기, 멀티인가, 묶음으로, 사건읽기, 사건적기, 쌍이름, 없는역할들, 일반회원있나, 통들짜기, 통피할, 파일묶기,
-} from './authoring-phone-plan.js';
-import {
-  type 묶음, type 일, type 판정, 계정번호들, 기록자리, 끈묶음읽기, 끈묶음적기, 다음기록번호, 묶음계정글, 묶음기록이름, 초록유지말, 판정말들, 폰고르기, 표본말, 혼자도나,
+  type 묶음, type 일, type 판정, 기록자리, 끈묶음읽기, 끈묶음적기, 다음기록번호, 묶음계정글, 묶음기록이름, 초록유지말, 판정말들, 폰고르기, 표본말, 혼자도나,
 } from './authoring-phone-split.js';
+import { 나누기사건줄, 나누기준비, 늦은판, 혼자다시보기 } from './authoring-run3-plan.js';
 import { 보류남은번호들 } from './authoring-held-apply.js';
 import {
   type 끊긴판, type 케이스판정, type 판정줄, 끊긴프로시저들, 막힌꼬리, 막힘말, 케이스세기, 케이스줄들,
@@ -165,29 +163,16 @@ export function 폰끝검사(결과폴더: string, 트리: string, 폴더: strin
       ...(멈춘.length === 0 ? [] : [`⚠️ 같은 빨강이 고쳐 돈 ${같은빨강판수}판 내내 그대로라 더 고치지 않은 ${갈래} 케이스 ${멈춘.length}개 — ${멈춘.slice(0, 10).map(멈춘이름).join(' · ')}${멈춘.length > 10 ? ` · 외 ${멈춘.length - 10}개` : ''}`]),
       ...줄('폰마다 결과가 다른', 모음('폰차이'), (p) => (p.상태 === '폰차이' ? `(${p.빨간폰들.join(' · ')} 에서만 빨강)` : '')),
       ...줄('폰마다 계정(「일반 회원 N」)으로만 빨간', 모음('계정차이'), (p) => (p.상태 === '계정차이' ? `(일반 회원 ${p.계정})` : '')).map((l) => `${l} — 케이스 탓이 아니라 그 계정에 시드가 없을 수 있다(준비 주소를 본다)`),
-      // 프로시저 줄은 "파일 케이스번호" 라 파일로 맞춘다
-      ...나누기사건줄(결과폴더, 갈래, new Set(안돈.map(([f]) => f.split(' ')[0]!)), 판정들.length),
+      // 프로시저 줄은 "파일 케이스번호" 라 파일로 맞춘다. 끝 한 바퀴 줄은 마지막 끝 바퀴와 첫 바퀴의 디바이스가 지금도 같은 파일만이다
+      ...나누기사건줄(결과폴더, 갈래, new Set(안돈.map(([f]) => f.split(' ')[0]!)), 판정들.length, (f) => {
+        const 끝바퀴 = (끝: boolean) => 늦은판((판들.get(f) ?? []).filter((p) => p.기록.startsWith(`${끝머리(갈래들[갈래].기록)}-`) === 끝));
+        const [끝판, 첫판] = [끝바퀴(true), 끝바퀴(false)];
+        return 끝판 !== undefined && 첫판 !== undefined && 기록자리(끝판.기록).폰 === 기록자리(첫판.기록).폰;
+      }),
     ];
   } catch (e) {
     return [`⚠️ ${갈래} 끝 검사를 못 했다 — ${e instanceof Error ? e.message.split('\n')[0] : String(e)}`];
   }
-}
-
-/**
- * 나눠 돌리며 남긴 사건 — 계획 틀림 · 두 대로 못 돈 멀티 디바이스 케이스 · 끝 한 바퀴를 같은 디바이스에서 돈 케이스 (작성 §3.6 "★ 멀티 디바이스" "묶기 · 배정 규칙" 4 · "검증" 2 · 3).
- * 멀티 디바이스 줄은 지금도 안 돈 파일만 센다 — 뒤 부름에서 두 대로 돌았으면 남기지 않는다
- */
-function 나누기사건줄(결과폴더: string, 갈래: 폰갈래, 안돈: ReadonlySet<string>, 전체: number): string[] {
-  const 사건 = 사건읽기(결과폴더);
-  const 목록 = (들: readonly string[]) => [...들.slice(0, 10), ...(들.length > 10 ? [`외 ${들.length - 10}개`] : [])].join(' · ');
-  const 틀림 = [...(사건.get('계획틀림') ?? [])];
-  const 멀티 = [...new Set([...(사건.get('멀티못함') ?? []), ...(사건.get('둘째계정없음') ?? [])])].filter((f) => 안돈.has(f));
-  const 같은폰 = [...(사건.get('끝같은폰') ?? [])];
-  return [
-    ...(틀림.length === 0 ? [] : [`⚠️ 계획 틀림 ${틀림.length}건(묶음을 합침) — 같이 돌면 빨갛고 혼자는 초록이라 device-plan.json 에 "같이 돌면 실패" 데이터를 더했다 · ${목록(틀림)}`]),
-    ...(멀티.length === 0 ? [] : [`⚠️ 두 대로 돌려 보지 않은 멀티 디바이스 케이스 ${멀티.length}개 — 디바이스 두 대를 못 잡았거나 둘째 계정이 그 앱 줄에 없다 · ${목록(멀티)}`]),
-    ...(같은폰.length === 0 ? [] : [`⚠️ 끝 한 바퀴를 첫 바퀴와 같은 디바이스에서 돈 ${갈래} 케이스 ${같은폰.length}개 / ${전체}개 — 디바이스가 한 대라 다른 디바이스로 돌리지 못해 화면 차이를 확인하지 못했다 · ${목록(같은폰)}`]),
-  ];
 }
 
 /** 돌려 보기 마지막 모드가 앱 케이스를 뺄 때 찍는 줄 — 게임 작성이면 게임 갈래, 팜이 붙은 앱 작성이면 앱 갈래를 가리킨다 */
@@ -281,22 +266,10 @@ export async function 폰실행(갈래: 폰갈래, 폴더: string | undefined, �
   const CLI폴더 = join(트리, `.${도구}`);
   // 앞 차례에 결과를 하나도 못 낸 덤 폰 · 폰마다 계정은 이 작성에서 다시 안 쓴다 — 같은 묶음을 끝없이 다시 부르지 않게
   const 끈것 = 끈묶음읽기(결과폴더);
-  // AI 가 만든 계정도 "일반 회원 N" 계정처럼 나눠 쓴다 (작성 §3.6 "★ 멀티 디바이스" "AI 가 계정을 만들고 등록한다")
-  const 계정글 = 만든계정붙이기(env.PLATFORM_ACCOUNTS, 주소, 만든계정읽기(env[앱자료환경] || env[게임자료환경]));
-  const 계정들 = 계정번호들(계정글, 주소).filter((k) => !끈것.계정들.has(k));
-  const 계정묶임 = 일반회원있나(계정글, 주소);
-  // 계획대로 묶는다 — 이번 작성이 닿은 파일 전부로 묶어야 묶음 계정이 부를 때마다 같다. 계획이 없거나 모양이 틀렸으면 모두 한 묶음이다(PC 는 한 대라 안 나눈다)
-  const 계획자리 = join(트리, 'tests', 폴더);
-  const 읽은계획 = pc ? null : await 계획읽기(계획자리);
-  if (읽은계획 !== null && 읽은계획.계획 === null) console.log(`${머리} ${계획파일} 을 못 읽어 모두 한 묶음으로 돈다 — ${읽은계획.문제.slice(0, 3).join(' · ')}. \`npm run -s authoring:check -- 계획 ${폴더}\` 로 수정한다`);
-  let 계획 = 읽은계획?.계획 ?? null;
-  const 줄번호읽기 = (f: string) => 줄번호(파일글(트리, f));
-  const { 묶음: 파일묶음, 시드 } = 파일묶기(Object.keys(대상), 줄번호읽기, 계획);
-  const 멀티맵 = new Map(Object.keys(대상).map((f) => [f, !pc && 멀티인가(파일글(트리, f))]));
-  // 둘째 계정이 이 앱 줄에 없는 멀티 디바이스 케이스는 안 돌리고 남은 것으로도 안 센다. 두 대를 못 잡은 것도 이번 부름에서는 같다 (작성 §3.6 "멀티 디바이스 케이스")
-  const 계정없는멀티 = Object.keys(대상).filter((f) => 멀티맵.get(f) === true && 없는역할들(파일글(트리, f), 계정글, 주소).length > 0);
-  사건적기(결과폴더, '둘째계정없음', 계정없는멀티);
-  const 못돌림 = new Set(계정없는멀티);
+  // 계정 · 계획대로 묶음 — AI 가 만든 계정도 쓰고, 계획이 없으면 한 묶음이다 (작성 §3.6 "★ 멀티 디바이스")
+  const 나누기 = await 나누기준비({ 트리, 폴더, 대상, env, 주소, pc, 결과폴더, 끈계정들: 끈것.계정들, 글: (f) => 파일글(트리, f) });
+  const { 계정글, 계정들, 계정묶임, 파일묶음, 시드, 멀티맵, 못돌림 } = 나누기;
+  if (나누기.알림 !== null) console.log(`${머리} ${나누기.알림}`);
   const 팜목록 = await 폰목록(팜);
   // 잡은 폰이 끊겼으면 덤 폰으로만 돈다 — AI 가 놓고 다시 잡을 때까지 기다리지 않는다
   const 주폰 = 끊겼나(팜목록, 폰) ? null : 폰;
@@ -329,16 +302,15 @@ export async function 폰실행(갈래: 폰갈래, 폴더: string | undefined, �
   // PC 는 다른 PC 로 다시 보지 않는다 — 패드마다 갈린 기록(`pc-pc1:ps5`)이 다른 폰으로 읽혀 같은 PC 에서 끝없이 다시 돌지 않게
   const 다시볼폰들 = (폰들: readonly string[]) => (pc ? [] : 폰들);
   // 담기는 지난 시간으로 — 모르는 파일은 아는 파일의 케이스당 평균으로 어림한다 (작성 §3.6 "묶기 · 배정 규칙" 7)
-  const 늦은판 = (f: string) => (앞판들.get(f) ?? []).reduce<돌린판 | undefined>((a, b) => (a === undefined || b.시작 > a.시작 ? b : a), undefined);
   const 시간표 = 줄시간(Object.keys(대상).map((f) => {
-    const 들 = 늦은판(f)?.시간들 ?? [];
+    const 들 = 늦은판(앞판들.get(f) ?? [])?.시간들 ?? [];
     return { id: f, 케이스수: 셈.수([f]), ms: 들.length > 0 ? 들.reduce((a, b) => a + b, 0) : null };
   }));
   const 시간 = (f: string) => 시간표.get(f) ?? 1;
   // 끝 한 바퀴는 묶음마다 첫 바퀴에서 마지막으로 돈 디바이스를 비켜 간다 (작성 §3.6 "검증" 3). 디바이스를 고른 작성만 — 안 고른 작성은 지금처럼 잡은 디바이스로 끝내 바퀴마다 디바이스를 더 잡지 않는다
   const 끝기록머리 = `${끝머리(기록)}-`;
   const 처음폰 = (f: string): string | null => {
-    const 판 = (앞판들.get(f) ?? []).filter((p) => !p.기록.startsWith(끝기록머리) && p.시작 >= (대상[f] ?? 0)).reduce<돌린판 | undefined>((a, b) => (a === undefined || b.시작 > a.시작 ? b : a), undefined);
+    const 판 = 늦은판((앞판들.get(f) ?? []).filter((p) => !p.기록.startsWith(끝기록머리) && p.시작 >= (대상[f] ?? 0)));
     return 판 === undefined ? null : 기록자리(판.기록).폰;
   };
   const 미리일 = 일고르기(앞판들, 다시볼폰들([...(주폰 === null ? [] : [주폰]), ...빈폰들]));
@@ -449,35 +421,37 @@ export async function 폰실행(갈래: 폰갈래, 폴더: string | undefined, �
     const 풀린기록들 = new Set(남은판들.filter((p) => 잡기풀림꼴.test(p.오류 ?? '')).map((p) => p.기록));
     for (const b of 묶음들) {
       const 이름들 = 차례들.get(b)!.map((c) => c.이름);
-      const 풀림 = 갈래 === '게임' && b.폰 === 주폰 && 뒤목록?.find((p) => p.serial === b.폰)?.state === 'IDLE' && 이름들.some((이름) => 풀린기록들.has(`${이름}.json`));
-      if (풀림 || b.폰.split('+').some((p) => 끊겼나(뒤목록, p))) {
-        (풀림 ? 풀린폰들 : 끊긴폰들).push(b.폰);
+      // 멀티 디바이스 묶음은 두 대를 따로 본다 — 한 대라도 끊기거나 잡은 폰의 잡기가 풀렸으면 그 묶음 기록을 버린다
+      const 쌍 = b.폰.split('+');
+      const 풀림 = 갈래 === '게임' && 주폰 !== null && 쌍.includes(주폰) && 뒤목록?.find((p) => p.serial === 주폰)?.state === 'IDLE' && 이름들.some((이름) => 풀린기록들.has(`${이름}.json`));
+      if (풀림 || 쌍.some((p) => 끊겼나(뒤목록, p))) {
+        (풀림 ? 풀린폰들 : 끊긴폰들).push(...쌍);
         for (const 이름 of 이름들) if (existsSync(join(결과폴더, `${이름}.json`))) renameSync(join(결과폴더, `${이름}.json`), join(결과폴더, `${이름}.json.끊김`));
-      } else if (!이름들.some((이름) => 남은기록들.has(`${이름}.json`))) 빈묶음들.push({ 폰: b.폰, 계정: b.계정, 로그: join(결과폴더, `${이름들[0]}.log`) });
+      } else if (!이름들.some((이름) => 남은기록들.has(`${이름}.json`))) {
+        빈묶음들.push({ 폰: b.폰, 계정: b.계정, 로그: join(결과폴더, `${이름들[0]}.log`) });
+        // 두 대가 결과를 못 낸 멀티 디바이스 케이스는 이번 부름에서 안 돈 것으로 두고 남은 것으로 안 센다 — 같은 쌍으로 곧바로 다시 부르지 않게
+        if (쌍.length > 1) {
+          for (const f of b.파일들) 못돌림.add(f);
+          사건적기(결과폴더, '멀티못함', b.파일들);
+        }
+      }
     }
-    // 결과를 못 낸 묶음 — 잡은 폰 · 원래 계정이 아니면 그 폰(덤)과 그 계정(「일반 회원 N」)을 이 작성에서 끈다. 잡은 폰 · 원래 계정이면 지금처럼 로그를 보라고 한다
-    for (const b of 빈묶음들) 끈묶음적기(결과폴더, b.폰 === 주폰 ? null : b.폰, b.계정 === 1 ? null : b.계정);
+    // 결과를 못 낸 묶음 — 잡은 폰 · 원래 계정이 아니면 그 폰(덤)과 그 계정(「일반 회원 N」)을 이 작성에서 끈다. 잡은 폰 · 원래 계정이면 지금처럼 로그를 보라고 한다. 멀티 디바이스는 두 대를 따로 끈다
+    for (const b of 빈묶음들) for (const p of b.폰.split('+')) 끈묶음적기(결과폴더, p === 주폰 ? null : p, b.계정 === 1 ? null : b.계정);
     // 같이 돌다 빨간 케이스는 다른 디바이스가 쉬는 동안 혼자 한 번 더 돈다. 혼자 통과하면 계획 틀림이라 그때 다른 디바이스에서 돈 줄과 한 묶음이 되게 계획을 고친다 (작성 §3.6 "검증" 2)
     if (단계 === '같이' && !pc) {
-      const 배치 = 묶음들.flatMap((b) => 차례들.get(b)!.map((c) => ({ 폰: b.폰, 계정: b.계정, 기록: `${c.이름}.json`, 파일들: c.파일들, 시작: c.시작 })));
-      const 지금판들 = 폰판들(결과폴더, 갈래);
-      const 틀린: string[] = [];
-      for (const s of 같이실패들(배치, 지금판들)) {
-        const 이름 = 묶음기록이름(기록머리, 다음기록번호(readdirSync(결과폴더), 기록머리), s.줄.폰, s.줄.계정);
-        로그들.push(join(결과폴더, `${이름}.log`));
-        await 돌리기(트리, 결과폴더, 이름, [s.파일], 차례값들(s.줄.폰, s.줄.시작, 'android'), 돌림상한(셈.수([s.파일]), false), 묶음env(s.줄.계정));
-        const 혼자판 = 폰판들(결과폴더, 갈래).get(s.파일)?.find((p) => p.기록 === `${이름}.json`);
-        if (혼자판 === undefined || 혼자판.상태들.includes('unexpected')) continue;
-        const 줄들 = [s.파일, ...같이돈파일들(s, 배치, 지금판들)].map(줄번호읽기).filter((x): x is string => x !== null);
-        if (new Set(줄들).size < 2) continue;
-        계획 = 계획틀림더하기(계획, 줄들, 줄들[0]!, env.AUTHORING_REQUEST);
-        틀린.push(s.파일);
-      }
-      if (틀린.length > 0) {
-        writeFileSync(join(계획자리, 계획파일), `${JSON.stringify(계획, null, 2)}\n`);
-        사건적기(결과폴더, '계획틀림', 틀린);
-        console.log(`${머리} ⚠️ 계획 틀림 ${틀린.length}건(묶음을 합침) — 같이 돌면 빨갛고 혼자는 초록이다. ${계획파일} 에 "같이 돌면 실패" 데이터를 더해 다음부터 한 묶음으로 돈다: ${틀린.join(' · ')}`);
-      }
+      const { 틀린 } = await 혼자다시보기({
+        배치: 묶음들.flatMap((b) => 차례들.get(b)!.map((c) => ({ 폰: b.폰, 계정: b.계정, 기록: `${c.이름}.json`, 파일들: c.파일들, 시작: c.시작 }))),
+        판들: () => 폰판들(결과폴더, 갈래),
+        돌리기: async (줄, 파일) => {
+          const 이름 = 묶음기록이름(기록머리, 다음기록번호(readdirSync(결과폴더), 기록머리), 줄.폰, 줄.계정);
+          로그들.push(join(결과폴더, `${이름}.log`));
+          await 돌리기(트리, 결과폴더, 이름, [파일], 차례값들(줄.폰, 줄.시작, 'android'), 돌림상한(셈.수([파일]), false), 묶음env(줄.계정));
+          return `${이름}.json`;
+        },
+        줄번호읽기: 나누기.줄번호읽기, 계획: 나누기.계획, 계획자리: join(트리, 'tests', 폴더), 요청: env.AUTHORING_REQUEST, 결과폴더,
+      });
+      if (틀린.length > 0) console.log(`${머리} ⚠️ 계획 틀림 ${틀린.length}건(묶음을 합침) — 같이 돌면 빨갛고 혼자는 초록이다. ${계획파일} 에 "같이 돌면 실패" 데이터를 더해 다음부터 한 묶음으로 돈다: ${틀린.join(' · ')}`);
     }
   } finally {
     await 늘리기끝?.();

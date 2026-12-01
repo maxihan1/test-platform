@@ -103,7 +103,7 @@ describe('통짜기 · 통들짜기 — 같은 묶음 · 같은 계정은 한 �
     expect(통들짜기(들, 묶음, [false, false, false], [1, 2], true)).toMatchObject({ 단계: '같이', 통들: [[{ 파일: 'a' }]] });
     expect(통들짜기(들.slice(0, 2), 묶음, [false], [1, 2], true)).toEqual({ 단계: '혼자', 통들: [[{ 파일: '관리', 계정: 1, 뺄폰: null }]] });
     expect(통들짜기(들.slice(1, 2), 묶음, [false], [1, 2], true)).toEqual({ 단계: '멀티', 통들: [[{ 파일: '두대', 계정: 1, 뺄폰: null }]] });
-    expect(통들짜기([], 묶음, [], [1], true)).toEqual({ 단계: '멀티', 통들: [] });
+    expect(통들짜기([], 묶음, [], [1], true)).toEqual({ 단계: '같이', 통들: [] });
   });
 });
 
@@ -138,14 +138,14 @@ describe('피해담기 · 묶음으로 — 긴 덩어리부터 비켜 갈 디바
 });
 
 describe('같이실패들 · 같이돈파일들 · 계획틀림더하기 — 같이 돌면 실패하고 혼자 통과하면 계획을 고친다', () => {
-  const 판 = (기록: string, 빨강: boolean, 구간?: [number, number]) => ({ 기록, 시작: 0, 느림: false, 끝: false, 상태들: [빨강 ? 'unexpected' : 'expected'], 시간들: [1], 오류: null, ...(구간 === undefined ? {} : { 구간들: [구간] }) });
+  const 판 = (기록: string, 빨강: boolean, 구간?: [number, number]) => ({ 기록, 시작: 0, 느림: false, 끝: false, 상태들: [빨강 ? 'unexpected' : 'expected'], 시간들: [1], 오류: null, ...(구간 === undefined ? {} : { 구간들: [구간], ...(빨강 ? { 빨간구간: 구간 } : {}) }) });
   const 배치 = [
     { 폰: 'S21', 계정: 1, 기록: 's.json', 파일들: ['a', 'b'], 시작: '' },
     { 폰: 'A32', 계정: 2, 기록: 'x.json', 파일들: ['c', 'd'], 시작: '' },
   ];
   const 판들 = new Map([
     ['a', [판('s.json', false, [0, 10])]],
-    ['b', [판('s.json', true, [10, 20])]],
+    ['b', [{ ...판('s.json', true, [10, 20]), 구간들: [[10, 20], [40, 50]] as [number, number][] }]],
     ['c', [판('x.json', false, [0, 12])]],
     ['d', [판('x.json', false, [25, 30])]],
   ]);
