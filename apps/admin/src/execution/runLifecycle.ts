@@ -96,7 +96,7 @@ export function 받은API(steps: readonly StepResult[]): { method: string; path:
 }
 
 /** 케이스 줄 하나에 적을 결과 — 러너 답의 케이스 한 건에 실행 단위에 한 벌인 것(기기 · FPS)을 붙인 것이다 */
-export type 줄결과 = Omit<CaseResult, 'tcId'> & Pick<ExecuteResponse, 'historyId' | 'device' | 'fps'>;
+export type 줄결과 = Omit<CaseResult, 'tcId'> & Pick<ExecuteResponse, 'historyId' | 'device' | 'device2' | 'fps'>;
 
 // kit 이 ISO 로 적지만 러너 답은 밖에서 온 값이다 — 날짜가 아닌 글이 오면 그 칸만 비운다. 그대로 넣으면 형 변환 오류로 실행 단위의 판정이 통째로 되돌려진다
 const 시각 = (v: string | undefined): string | null => (v !== undefined && !Number.isNaN(Date.parse(v)) ? v : null);
@@ -110,7 +110,7 @@ export async function 케이스줄을닫는다(client: PoolClient, historyId: nu
   // 사람이 멈춘 직후에는 그 항목의 러너 호출이 이미 나가 있어 응답이 뒤늦게 도착한다
   const closed = await client.query(
     `UPDATE run_item SET status = $2, duration_ms = $3, error = $4, device = $5, element_checks = $6, fps = $7,
-            blocked_by = $8, case_started_at = $9, case_finished_at = $10, finished_at = now()
+            blocked_by = $8, case_started_at = $9, case_finished_at = $10, device2 = $11, finished_at = now()
       WHERE history_id = $1 AND finished_at IS NULL`,
     [
       historyId,
@@ -124,6 +124,8 @@ export async function 케이스줄을닫는다(client: PoolClient, historyId: nu
       판정아닌까닭을가른다(result.status, result.error?.message) === 'BLOCKED' ? (result.blockedBy ?? null) : null,
       시각(result.startedAt),
       시각(result.finishedAt),
+      // 멀티 디바이스 케이스의 둘째 디바이스 (공통/4 "멀티 디바이스 칸")
+      기기칸(result.device2),
     ],
   );
   // 절차 기록도 넣지 않는다 — 묶음은 ABORTED인데 절차만 PASS로 쌓이면 증적이 어긋난다

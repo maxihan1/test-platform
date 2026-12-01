@@ -83,12 +83,18 @@ describe('dispatch 의 프로시저 실행 단위', () => {
   const 팜 = 'http://farm.test';
   const 받음: string[] = [];
 
-  function 가짜팜(기기들: unknown[]): void {
+  // 조건 잡기는 목록의 첫 디바이스를 내주고 비었으면 409 다 (도메인/실행 §3.2 「멀티 디바이스 실행」 「디바이스 잡기」)
+  function 가짜팜(기기들: { serial: string }[]): void {
     vi.stubGlobal('fetch', async (주소: string | URL | Request, 설정?: RequestInit) => {
-      받음.push(`${설정?.method ?? 'GET'} ${String(주소).replace(팜, '')}${설정?.body ? ` ${String(설정.body)}` : ''}`);
-      return new Response(JSON.stringify({ value: { devices: 기기들 }, held: {}, released: true }), { status: 200 });
+      const 길 = String(주소).replace(팜, '');
+      받음.push(`${설정?.method ?? 'GET'} ${길}${설정?.body ? ` ${String(설정.body)}` : ''}`);
+      if (길 === '/api/devices/acquire') {
+        return 기기들.length === 0 ? new Response('{"value":{}}', { status: 409 }) : new Response(JSON.stringify({ value: { held: { serial: 기기들[0]!.serial } } }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ value: { devices: 기기들 } }), { status: 200 });
     });
   }
+  const 잡고놓기 = (): string[] => 받음.filter((줄) => 줄.startsWith('POST /api/devices/acquire') || 줄.startsWith('DELETE '));
 
   beforeEach(() => {
     process.env.DEVICE_FARM_URL = 팜;
@@ -106,8 +112,8 @@ describe('dispatch 의 프로시저 실행 단위', () => {
     받음.length = 0;
   });
 
-  it('케이스 줄 셋을 요청 하나로 보내고 답을 실행 단위 하나로 저장한다 — 폰은 한 번 잡는다', async () => {
-    가짜팜([{ serial: 'R3CR10TCVCD', state: 'IDLE', detail: 'ready' }]);
+  it('케이스 줄 셋을 요청 하나로 보내고 답을 실행 단위 하나로 저장한다 — 디바이스는 조건 잡기로 한 번 잡는다', async () => {
+    가짜팜([{ serial: 'R3CR10TCVCD' }]);
 
     await dispatch(9301, 셋());
 
@@ -129,20 +135,21 @@ describe('dispatch 의 프로시저 실행 단위', () => {
         { tcId: 'XDP-FN-103', params: { 본문: 'XDP-FN-103' }, expected: {} },
       ],
     });
-    // 15분짜리 실행 단위는 30분을 잡는다
-    expect(받음.filter((줄) => 줄.includes('/hold'))).toEqual(['POST /api/devices/R3CR10TCVCD/hold {"minutes":30}', 'DELETE /api/devices/R3CR10TCVCD/hold']);
+    // 앱은 30분을 잡고 보내기 전 · 도는 동안 늘린다
+    expect(잡고놓기()).toEqual(['POST /api/devices/acquire {"minutes":30}', 'DELETE /api/devices/R3CR10TCVCD/hold']);
+    expect(받음).toContain('POST /api/devices/R3CR10TCVCD/hold/extend');
     expect(실행단위를시작한다).toHaveBeenCalledWith(50);
     expect(vi.mocked(finishExec).mock.calls.map(([번호, 받은답]) => [번호, 받은답.results.map((r) => r.status)])).toEqual([[50, ['PASS', 'PASS', 'PASS']]]);
     expect(finishItem).not.toHaveBeenCalled();
     expect(vi.mocked(trace적재를맡긴다).mock.calls.map(([번호]) => 번호)).toEqual([51, 52, 53]);
   });
 
-  it('케이스가 일곱이면 러너 한도가 35분이라 폰을 60분 잡는다', async () => {
-    가짜팜([{ serial: 'R3CR10TCVCD', state: 'IDLE', detail: 'ready' }]);
+  it('케이스가 일곱이라 35분 도는 실행 단위도 30분을 잡는다 — 길게 잡지 않고 도는 동안 늘린다(도는동안늘린다)', async () => {
+    가짜팜([{ serial: 'R3CR10TCVCD' }]);
 
     await dispatch(9302, Array.from({ length: 7 }, (_, k) => 케이스(60 + k, `XDP-FN-11${String(k)}`)));
 
-    expect(받음.filter((줄) => 줄.endsWith('/hold {"minutes":60}'))).toHaveLength(1);
+    expect(잡고놓기()).toEqual(['POST /api/devices/acquire {"minutes":30}', 'DELETE /api/devices/R3CR10TCVCD/hold']);
   });
 
   it('폰을 못 잡으면 러너에 안 보내고 케이스 줄마다 그 까닭의 미실행으로 한 번에 닫는다', async () => {
@@ -163,7 +170,7 @@ describe('dispatch 의 프로시저 실행 단위', () => {
 
   it('저장이 깨지면 그 실행 단위의 케이스 줄을 미실행으로 닫아 실행이 RUNNING 에 남지 않게 한다', async () => {
     const 로그 = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    가짜팜([{ serial: 'R3CR10TCVCD', state: 'IDLE', detail: 'ready' }]);
+    가짜팜([{ serial: 'R3CR10TCVCD' }]);
     vi.mocked(finishExec).mockRejectedValueOnce(new Error('unsupported Unicode escape sequence'));
 
     await dispatch(9304, 셋());
@@ -176,7 +183,7 @@ describe('dispatch 의 프로시저 실행 단위', () => {
   });
 
   it('같은 프로시저의 실행 단위(반복 회차)는 앞 것이 끝난 뒤에 간다', async () => {
-    가짜팜([{ serial: 'R3CR10TCVCD', state: 'IDLE', detail: 'ready' }]);
+    가짜팜([{ serial: 'R3CR10TCVCD' }]);
     let 첫회차를끝낸다 = (): void => undefined;
     const 시작: number[] = [];
     러너.mockImplementation(async (요청) => {
@@ -194,7 +201,7 @@ describe('dispatch 의 프로시저 실행 단위', () => {
   });
 
   it('옛 꼴 케이스와 섞인 실행은 옛 꼴은 케이스 줄 하나로, 프로시저는 실행 단위 하나로 저장한다', async () => {
-    가짜팜([{ serial: 'R3CR10TCVCD', state: 'IDLE', detail: 'ready' }]);
+    가짜팜([{ serial: 'R3CR10TCVCD' }]);
     vi.mocked(callRunner).mockImplementation(async (_runId, item) => ({ historyId: item.historyId, status: 'PASS', durationMs: 1, steps: [] }));
     const 옛 = 케이스(9, 'XDP-FN-201', { execId: 9, platform: 'desktop' });
     delete 옛.procId;

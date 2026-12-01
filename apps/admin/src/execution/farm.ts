@@ -113,6 +113,59 @@ export async function 잡기를늘린다(팜: string, serial: string, 부르기:
 
 const 닿지못함 = (err: unknown): string => `Device VISION 에 닿지 못했습니다: ${err instanceof Error ? err.message : String(err)}`;
 
+/** 조건 잡기로 잡은 디바이스 — 러너에 udid 로 보낸다. 이름은 진행 창 카드 머리의 모델 이름이다(목록에서 읽고 못 읽으면 없다) */
+export interface 잡은디바이스 {
+  serial: string;
+  화면: string | undefined;
+  이름: string | undefined;
+}
+
+async function 모델이름(팜: string, serial: string, 부르기: typeof fetch, 토큰: string | undefined): Promise<string | undefined> {
+  try {
+    const 목록 = await 부르기(`${팜}/api/devices`, { headers: 팜머리(process.env, 토큰), signal: AbortSignal.timeout(팜_제한_ms) });
+    const 기기들 = ((await 목록.json().catch(() => null)) as { value?: { devices?: 기기[] } } | null)?.value?.devices ?? [];
+    const 모델 = 기기들.find((d) => d.serial === serial)?.model;
+    return typeof 모델 === 'string' && 모델 !== '' ? 모델 : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * 팜이 빈 디바이스를 골라 바로 잡는다(조건 잡기) — 고르기와 잡기가 한 번이라 실행 여럿과 작성이 같은 디바이스를 두고 다투지 않는다.
+ * 패키지는 거를패키지 값이다 — 스토어 앱이면 그 앱이 남는 디바이스만. 빈 디바이스가 없으면(409) 거절 문장이고, 정리 중이라 곧 빈다(soon)면 정리_기다림 동안 다시 잡아 본다.
+ * 답을 못 받으면 던진다 — 다시 부르면 하나를 더 잡을 수 있다 (도메인/실행 §3.2 "멀티 디바이스 실행" "디바이스 잡기")
+ */
+export async function 조건잡기(
+  팜: string,
+  분: number,
+  토큰: string | undefined,
+  패키지: string | undefined,
+  부르기: typeof fetch = fetch,
+  쉬기: (ms: number) => Promise<void> = (ms) => new Promise((깨운다) => setTimeout(깨운다, ms)),
+): Promise<잡은디바이스 | { 거절: string }> {
+  const 끝 = Date.now() + 정리_기다림_ms;
+  for (;;) {
+    const res = await 부르기(`${팜}/api/devices/acquire`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...팜머리(process.env, 토큰) },
+      body: JSON.stringify({ minutes: 분, ...(패키지 !== undefined && { app: 패키지 }) }),
+      signal: AbortSignal.timeout(팜_제한_ms),
+    });
+    const 몸 = ((await res.json().catch(() => null)) as { value?: { refused?: unknown; soon?: unknown; held?: { serial?: unknown; screen?: unknown } } } | null)?.value;
+    const serial = 몸?.held?.serial;
+    if (res.ok && typeof serial === 'string' && serial !== '') return { serial, 화면: 웹주소(몸?.held?.screen), 이름: await 모델이름(팜, serial, 부르기, 토큰) };
+    if (res.status === 409 && 몸?.soon === true && Date.now() < 끝) {
+      await 쉬기(다시_볼_ms);
+      continue;
+    }
+    // 409 는 빈 디바이스가 없는 것이다 — 옛 길(목록 보고 잡기)과 같은 머리라 실패 유형이 그대로 읽는다. 팜의 까닭(모두 사용 중 · 그 앱이 남는 디바이스 0대)을 뒤에 붙인다
+    const 까닭 = typeof 몸?.refused === 'string' && 몸.refused !== '' ? 몸.refused : undefined;
+    if (res.status === 409) return { 거절: `Device VISION 에 빈 디바이스가 없습니다${까닭 === undefined ? '' : ` — ${까닭}`}` };
+    return { 거절: `Device VISION 이 디바이스를 할당하지 않았습니다: ${까닭 ?? `HTTP ${res.status}`}` };
+  }
+}
+
 /**
  * 빈 폰 하나를 잡아 그 번호로 일을 맡기고, 일이 어떻게 끝나든 놓는다. 못 잡으면 까닭을 넘긴다 — 던지지 않는다. 분은 팜이 받는 30 · 60 · 120.
  * 토큰은 고른 대신 PAT 다(farmToken.ts). 없으면 DEVICE_FARM_TOKEN — 고르기 · 잡기 · 놓기가 같은 주인이어야 팜이 받는다.

@@ -252,11 +252,16 @@ describe('dispatch 의 게임 항목 (GAME-F1-09)', () => {
   const 받음: string[] = [];
   const 받은토큰: (string | undefined)[] = [];
 
-  function 가짜팜(기기들: unknown[]): void {
+  // 조건 잡기는 목록의 첫 디바이스를 내주고 비었으면 409 다 (도메인/실행 §3.2 「멀티 디바이스 실행」 「디바이스 잡기」)
+  function 가짜팜(기기들: { serial: string }[]): void {
     vi.stubGlobal('fetch', async (주소: string | URL | Request, 설정?: RequestInit) => {
-      받음.push(`${설정?.method ?? 'GET'} ${String(주소).replace(팜, '')}${설정?.body ? ` ${String(설정.body)}` : ''}`);
+      const 길 = String(주소).replace(팜, '');
+      받음.push(`${설정?.method ?? 'GET'} ${길}${설정?.body ? ` ${String(설정.body)}` : ''}`);
       받은토큰.push((설정?.headers as Record<string, string> | undefined)?.authorization);
-      return new Response(JSON.stringify({ value: { devices: 기기들 }, held: {}, released: true }), { status: 200 });
+      if (길 === '/api/devices/acquire') {
+        return 기기들.length === 0 ? new Response('{"value":{}}', { status: 409 }) : new Response(JSON.stringify({ value: { held: { serial: 기기들[0]!.serial } } }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ value: { devices: 기기들 } }), { status: 200 });
     });
   }
 
@@ -278,7 +283,7 @@ describe('dispatch 의 게임 항목 (GAME-F1-09)', () => {
 
   it('폰을 한 번만 잡아 120분으로 쥐고 항목마다 늘리며, 세 항목이 같은 폰으로 돈 뒤 한 번 놓는다', async () => {
     process.env.DEVICE_FARM_URL = 팜;
-    가짜팜([{ serial: 'R3CR10TCVCD', state: 'IDLE', detail: 'ready' }]);
+    가짜팜([{ serial: 'R3CR10TCVCD' }]);
     const 폰들: (잡은폰 | undefined)[] = [];
     vi.mocked(callRunner).mockImplementation(async (_runId, item, _멈췄나, 잡은폰) => {
       폰들.push(잡은폰);
@@ -288,18 +293,18 @@ describe('dispatch 의 게임 항목 (GAME-F1-09)', () => {
     await dispatch(9101, [게임항목(1, 'XDP-G1'), 게임항목(2, 'XDP-G2'), 게임항목(3, 'XDP-G3')]);
 
     expect(폰들).toEqual([1, 2, 3].map(() => ({ udid: 'R3CR10TCVCD', 토큰: undefined })));
-    expect(받음.filter((줄) => 줄.startsWith('POST /api/devices/R3CR10TCVCD/hold '))).toEqual(['POST /api/devices/R3CR10TCVCD/hold {"minutes":120}']);
+    expect(받음.filter((줄) => 줄.startsWith('POST /api/devices/acquire'))).toEqual(['POST /api/devices/acquire {"minutes":120}']);
     expect(받음.filter((줄) => 줄 === 'POST /api/devices/R3CR10TCVCD/hold/extend')).toHaveLength(3);
     expect(받음.filter((줄) => 줄 === 'DELETE /api/devices/R3CR10TCVCD/hold')).toHaveLength(1);
     expect(받음.at(-1)).toBe('DELETE /api/devices/R3CR10TCVCD/hold');
     expect(finishItem).toHaveBeenCalledTimes(3);
   });
 
-  it('누른 사람 토큰이 있으면 고르기 · 잡기 · 늘리기 · 놓기를 그 토큰으로 하고 러너 호출에도 같은 토큰을 넘긴다', async () => {
+  it('누른 사람 토큰이 있으면 잡기 · 늘리기 · 놓기를 그 토큰으로 하고 러너 호출에도 같은 토큰을 넘긴다', async () => {
     process.env.DEVICE_FARM_URL = 팜;
     vi.stubEnv('DEVICE_FARM_TOKEN', 'pat_server');
     vi.mocked(실행팜토큰).mockResolvedValue('pat_kim');
-    가짜팜([{ serial: 'R3CR10TCVCD', state: 'IDLE', detail: 'ready' }]);
+    가짜팜([{ serial: 'R3CR10TCVCD' }]);
     const 폰들: (잡은폰 | undefined)[] = [];
     vi.mocked(callRunner).mockImplementation(async (_runId, item, _멈췄나, 잡은폰) => {
       폰들.push(잡은폰);

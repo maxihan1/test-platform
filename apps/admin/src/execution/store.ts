@@ -12,7 +12,8 @@ import { API인증읽기, type 어드민키, 어드민키읽기 } from '../setti
 import { 실행빌드, 앞빌드, 앱칸 } from './buildFile.js';
 import { 엔진칸 } from './engineField.js';
 import { 선언밖디바이스, 윈도우를펼친다, 플랫폼밖인가 } from './location.js';
-import { 대상서버계정, 저장값을채운다 } from './savedInput.js';
+import { 대수정하기, 묶음계정으로채운다, 나눔을붙인다, 실행나누기, type 나눔표 } from './multiDevice.js';
+import { 대상서버계정 } from './savedInput.js';
 import { 케이스를읽는다, 프로시저로펼친다, 프로시저에서빠졌나, 실행단위를넣는다 } from './runExec.js';
 import { 프로시저못도는러너인가 } from './runnerAddr.js';
 import { 실행종류 } from './runKind.js';
@@ -36,6 +37,8 @@ export class RunInputError extends Error {
       | 'SERVICE_FORBIDDEN'
       | 'TOO_MANY_ITEMS'
       | 'BAD_RERUN'
+      // 디바이스 대수가 1~20 정수가 아니거나 멀티 디바이스 케이스가 들었는데 1 이다 (도메인/실행 §7 deviceCount)
+      | 'BAD_DEVICES'
       // 러너가 프로시저를 못 돈다 — 사람이 건 실행만 거절한다(자동 실행은 프로시저 안 케이스만 뺀다). 도메인/실행 §3.2 「러너 능력」
       | 'RUNNER_NO_PROCEDURE'
       // 정기 · 빌드 · 배포 신호 실행에서 플랫폼 밖 값 · 지원 패드 밖 패드 · 못 보내는 프로시저 케이스를 빼고 나니 돌 항목이 없다 — 실패가 아니다(그 종류 실행만 안 선다)
@@ -43,7 +46,7 @@ export class RunInputError extends Error {
     message: string,
     // TOO_MANY_ITEMS 는 응답에 상한과 요청 건수를 같이 싣는다 (SPEC §8.2).
     // 러너가 프로시저를 못 돌아 비운 NO_ITEMS 는 뺀 수를 싣는다 — 정기 실행이 회차 기록에 까닭을 남긴다 (도메인/정기실행 §3.16 「테스트 프로시저」)
-    readonly detail: { limit: number; requested: number } | { procSkipped: number } | undefined = undefined,
+    readonly detail: { limit: number; requested: number } | { procSkipped: number } | { detail: 'MIN_2' } | undefined = undefined,
   ) {
     super(message);
     this.name = 'RunInputError';
@@ -84,6 +87,8 @@ export interface CreateRunInput {
   mobileOn?: 'server' | 'vision';
   // 정기 실행 세트의 회차가 만든 실행만. 제목에 세트 이름 · 실행에 회차 번호를 달고, 통과 항목 logcat 은 안정화 기준 세트만 받는다 (도메인/정기실행 §3.16 「실행 만들기」)
   sched?: { occurrenceId: number; setName: string; base: boolean };
+  // android 항목을 나눠 돌 디바이스 대수 — 사람이 건 실행만 싣고 검사는 createRun 이 한다(본문 그대로 받는다). 안 오면 1 · 멀티 디바이스 케이스가 들면 2 (도메인/실행 §3.2 "멀티 디바이스 실행")
+  deviceCount?: unknown;
   items: RunItemInput[];
 }
 
@@ -120,6 +125,8 @@ export interface PendingItem {
   실제폰?: true;
   // 정기 실행 android 항목 — 러너가 통과해도 logcat 을 받아 안정화 지표가 크래시 · ANR 을 센다 (도메인/안정화 §3.15 결정 3)
   stability?: true;
+  // android 항목만 · 대수가 2 이상일 때만 — 디스패처가 디바이스 자리를 정하는 표시 (도메인/실행 §3.2 "멀티 디바이스 실행")
+  나눔?: 나눔표;
 }
 
 // tcId 접두사가 곧 서비스다. 요청이 서비스를 따로 싣게 두면 번호와 서비스가 어긋날 수 있다 (SPEC §7)
@@ -257,6 +264,12 @@ export async function createRun(
     if (input.items.length === 0) {
       throw new RunInputError(input.origin === 'MANUAL' ? 'INVALID_REQUEST' : 'NO_ITEMS', '실행할 케이스가 하나도 없다 — 패드 값을 적은 케이스의 패드가 지원 패드에 없다');
     }
+    // 펼친 뒤에 본다 — 멀티 디바이스 프로시저의 케이스가 펼쳐져 들어온다. android 항목이 없으면 대수는 버린다
+    const 폰항목 = input.items.filter((i) => i.platforms.includes('android'));
+    const 대수 = 대수정하기(input.deviceCount, 폰항목.some((i) => cases.get(i.tcId)?.devices === 2));
+    if (대수 === 'RANGE') throw new RunInputError('BAD_DEVICES', '디바이스 대수는 1~20 의 정수여야 한다');
+    if (대수 === 'MIN_2') throw new RunInputError('BAD_DEVICES', '멀티 디바이스 케이스가 들어 있어 디바이스가 2대 이상이어야 한다', { detail: 'MIN_2' });
+    const 실행대수 = 폰항목.length === 0 ? 1 : 대수;
     const 펼친수 = input.items.reduce((n, i) => n + i.platforms.length, 0) * repeat;
     if (펼친수 > MAX_ITEMS) {
       throw new RunInputError('TOO_MANY_ITEMS', `한 번에 ${MAX_ITEMS}건까지 만들 수 있는데 ${펼친수}건을 요청했다`, { limit: MAX_ITEMS, requested: 펼친수 });
@@ -299,8 +312,8 @@ export async function createRun(
     // 서비스 이름·저장소·대상 주소는 실행 하나에 하나뿐인 사실이라 test_run에 박제한다 (SPEC §6)
     const run = await client.query<{ run_id: string }>(
       `INSERT INTO test_run (title, triggered_by, triggered_by_name, status, env, service_id, service_name, tests_repo, base_url, notify_slack, kind, origin, rerun_of,
-                             build_id, build_no, build_stage, sched_occurrence_id)
-       VALUES ($1, $2, $3, 'RUNNING', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING run_id`,
+                             build_id, build_no, build_stage, sched_occurrence_id, device_count)
+       VALUES ($1, $2, $3, 'RUNNING', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) RETURNING run_id`,
       [
         title,
         input.triggeredBy,
@@ -320,14 +333,17 @@ export async function createRun(
         빌드?.buildNo ?? null,
         input.build?.stage ?? null,
         input.sched?.occurrenceId ?? null,
+        실행대수,
       ],
     );
     const runId = Number(run.rows[0]!.run_id);
 
     // 요청에 없는 칸은 케이스 저장값으로, 그래도 빈 계정 칸은 이 실행 대상 서버 줄의 계정으로 채운다.
     // 채운 값도 run_item 에 박제된다 — 계정이 나중에 바뀌어도 지난 실행은 그대로다 (도메인/실행 §3.2)
+    // 대수가 2 이상이면 android 항목은 그 묶음의 계정으로 채운다 — 같은 계정으로 두 디바이스가 나란히 돌지 않게 (도메인/실행 §3.2 "계정 박제")
     const 계정들 = await 대상서버계정(client, Number(found서비스.id), input.env);
-    const 채운항목 = await 저장값을채운다(client, input.items, cases, 계정들);
+    const 나눔 = 실행나누기(실행대수, input.items, cases, 계정들);
+    const 채운항목 = await 묶음계정으로채운다(client, input.items, cases, 계정들, 나눔);
     // 테스트 버전도 박제한다 — QA 리포트가 앞 빌드와 케이스 신규 · 수정 · 삭제를 견준다 (도메인/리포팅 §3.17 「변경 사항」)
     const 커밋 = await 테스트커밋();
     const 지문들 = new Map(await Promise.all([...cases.values()].map(async (c) => [c.tc_id, await 케이스지문(c.file_path)] as const)));
@@ -356,8 +372,10 @@ export async function createRun(
       }),
     });
 
+    const 나눈항목 = await 나눔을붙인다(client, items, cases, 나눔, repeat);
+
     await client.query('COMMIT');
-    return { runId, attachedTo, items, procSkipped };
+    return { runId, attachedTo, items: 나눈항목, procSkipped };
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;

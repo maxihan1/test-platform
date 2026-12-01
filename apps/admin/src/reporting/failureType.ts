@@ -31,7 +31,8 @@ const 요소대기 = /waiting for (locator|getBy|selector)|element\(s\) not foun
 // 「로컬 러너」는 2026-10-20 APP-F1-10 전 기록에 남은 글이다. 글 머리만 본다 —
 // 어디든 「러너」가 들어 있나로 보면 「러너 상태」 같은 요소를 기다린 케이스까지 러너 고장이 된다
 // 2026-11-02 「디바이스 팜」이 「Device VISION」이 됐다 — 이미 저장된 옛 문장도 같은 유형으로 가른다
-const 러너사유 = /^(러너에 닿지 못했습니다|러너가 |이 서버에는 .*(로컬 러너|디바이스 팜|Device VISION)|디바이스 팜|Device VISION)/;
+// 멀티 디바이스 케이스가 디바이스 두 대를 못 받은 것도 팜이 못 내준 것이다 (도메인/실행 §3.2 "멀티 디바이스 실행" — execution/devicesRun.ts 두대못받음)
+const 러너사유 = /^(러너에 닿지 못했습니다|러너가 |이 서버에는 .*(로컬 러너|디바이스 팜|Device VISION)|디바이스 팜|Device VISION|멀티 디바이스 케이스에 필요한 디바이스)/;
 // 기다리던 요소를 찾고 나서(보이지 않음 · 누를 수 없음) 시간이 다 된 것은 「못 찾음」이 아니다
 const 요소찾음 = /resolved to/;
 // 앱(WebdriverIO) 기다리기 — waitForDisplayed · waitForClickable 류와 waitUntil 이 끝난 글. 그 밖으로 빠지면 앱 조작 맵의 「다시 확인」을 놓친다 (2026-11-20 APP-F4-09)

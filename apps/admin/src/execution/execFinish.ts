@@ -66,6 +66,7 @@ export async function finishExec(execId: number, 받은답: ExecuteResponse): Pr
         ...것,
         historyId,
         ...(답.device !== undefined && { device: 답.device }),
+        ...(답.device2 !== undefined && { device2: 답.device2 }),
         ...(표본들.has(줄.tc_id) && { fps: 표본들.get(줄.tc_id)! }),
       });
       if (닫힘) 닫은 += 1;

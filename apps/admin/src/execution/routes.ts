@@ -18,6 +18,7 @@ import { 실행머리읽기 } from '../compat/runRead.js';
 import { abortRunner } from './runner.js';
 import { caseSchemas, createParamSet, deleteParamSet, listParamSets } from './paramSets.js';
 import { caseHistory, lastByCase } from './history.js';
+import { 디바이스범위통로 } from './deviceRange.js';
 import { 붙을실행 } from './single.js';
 import { 저장값통로 } from './savedInput.js';
 import { findItem, findRun, listRuns, serviceExists } from './queries.js';
@@ -120,13 +121,15 @@ export default async function executionRoutes(app: FastifyInstance): Promise<voi
         if (err.detail !== undefined) {
           return reply.code(code).send({ error: err.code, ...err.detail });
         }
-        // detail 을 싣지 않는다 — 화면 문장이 사유를 다 말하고, 같은 말을 실으면 두 번 뜬다(케이스 테스트 실행 통로와 같다)
-        if (err.code === 'RUNNER_NO_PROCEDURE') return reply.code(code).send({ error: err.code });
+        // detail 을 싣지 않는다 — 화면 문장이 사유를 다 말하고, 같은 말을 실으면 두 번 뜬다(케이스 테스트 실행 통로와 같다). 대수가 범위 밖인 것도 같다 (SPEC 실행 §7 deviceCount)
+        if (err.code === 'RUNNER_NO_PROCEDURE' || err.code === 'BAD_DEVICES') return reply.code(code).send({ error: err.code });
         return reply.code(code).send({ error: err.code, detail: err.message });
       }
       throw err;
     }
   });
+
+  디바이스범위통로(app);
 
   app.post<{ Params: { runId: string } }>('/runs/:runId/abort', async (req, reply) => {
     const runId = 정수(req.params.runId);
