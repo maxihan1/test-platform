@@ -93,7 +93,7 @@ describe('PC · 게임 (PERF-F2-05)', () => {
     }) as unknown as typeof fetch;
     const rec = 팜기록기('pc-pc1', 가짜);
     await rec.켜기({ ...켜기, package: '', game: true });
-    expect(받은[0]).toEqual({ minutes: 30, perf: { intervalSec: 1, record: true } });
+    expect(받은[0]).toEqual({ minutes: 30, exclusive: true, perf: { intervalSec: 1, record: true } });
     expect(await rec.새줄(0)).toEqual({ rows: [], launchMs: 54000, spec: { cpu: 'Intel i5', gpu: 'RTX 3060', resolution: '1920x1080' } });
     사양 = { cpu: 'Intel i5' };
     expect((await rec.새줄(0)).spec).toBeNull();

@@ -240,4 +240,20 @@ describe('고른폰들 · 고른폰잡기 — 작성에 쓸 디바이스 가운�
     expect(부르기.mock.calls.map((c) => c[0])).toEqual(['http://farm.test/api/devices/BUSY/hold', 'http://farm.test/api/devices/R3CR10TCVCD/hold']);
     expect(rmSync(join(폴더, 'held-R3CR10TCVCD'))).toBeUndefined();
   });
+
+  it('답을 못 받은 번호에는 반납을 한 번 보내고 다음 번호로 간다 — 거절(409)된 번호는 남의 할당이라 반납하지 않는다 (AFX-F8-01)', async () => {
+    const 폴더 = 새폴더();
+    const 부르기 = vi.fn(async (주소값: string, _설정?: RequestInit) => {
+      if (주소값.includes('/SLOW/') && _설정?.method === 'POST') throw new Error('The operation was aborted due to timeout');
+      return 주소값.includes('/BUSY/') ? new Response('{"refused":"사용 중"}', { status: 409 }) : new Response('{"held":{}}', { status: 200 });
+    });
+    const 잡은 = await 고른폰잡기({ 부르기: 부르기 as unknown as typeof fetch, 주소: 'http://farm.test' }, ['SLOW', 'BUSY', 'R3CR10TCVCD'], 1, 폴더);
+    expect(잡은).toEqual(['R3CR10TCVCD']);
+    expect(부르기.mock.calls.map((c) => `${c[1]?.method} ${c[0]}`)).toEqual([
+      'POST http://farm.test/api/devices/SLOW/hold',
+      'DELETE http://farm.test/api/devices/SLOW/hold',
+      'POST http://farm.test/api/devices/BUSY/hold',
+      'POST http://farm.test/api/devices/R3CR10TCVCD/hold',
+    ]);
+  });
 });

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { 고른폰잡기, 덤폰놓기, 덤폰잡기, 빈폰질의, 잡기계속늘리기 } from './authoring-phone-farm.js';
+import { 고른폰잡기, 남은할당ms, 덤폰놓기, 덤폰잡기, 빈폰질의, 잡기계속늘리기 } from './authoring-phone-farm.js';
 import {
   type 한판, 계정번호들, 기록자리, 기록종류, 끈묶음읽기, 끈묶음적기, 다음기록번호, 묶음계정글, 묶음기록이름, 판정하기, 표본고르기, 혼자도나,
 } from './authoring-phone-split.js';
@@ -158,6 +158,17 @@ describe('판정하기 — 빨간 케이스는 다른 폰 · 원래 계정으로
   });
 });
 
+describe('남은할당ms — 10판 확인 일꾼이 다음 판을 시작할지 보는 실제 남은 할당', () => {
+  it('VISION 목록의 할당 끝에서 VISION 시계를 빼고, 할당이 없거나 못 읽으면 null', async () => {
+    const 목록 = { value: { now: 1_000, devices: [{ serial: 'A1', session: { until: 61_000 } }, { serial: 'B1' }] } };
+    const 팜값 = (답: () => Promise<Response>) => ({ 부르기: vi.fn(답) as unknown as typeof fetch, 주소: 'http://farm.test' });
+    expect(await 남은할당ms(팜값(async () => new Response(JSON.stringify(목록))), 'A1')).toBe(60_000);
+    expect(await 남은할당ms(팜값(async () => new Response(JSON.stringify(목록))), 'B1')).toBeNull();
+    expect(await 남은할당ms(팜값(async () => new Response('{}', { status: 401 })), 'A1')).toBeNull();
+    expect(await 남은할당ms(팜값(async () => { throw new Error('끊김'); }), 'A1')).toBeNull();
+  });
+});
+
 describe('덤폰잡기 · 덤폰놓기 — 팜에서 빈 폰을 더 잡고 기록을 남긴다', () => {
   let 폴더 = '';
   afterEach(() => rmSync(폴더, { recursive: true, force: true }));
@@ -203,7 +214,7 @@ describe('덤폰잡기 · 덤폰놓기 — 팜에서 빈 폰을 더 잡고 기�
     await 고른폰잡기(팜값, ['R58N'], 1, 폴더);
     expect(부름.mock.calls.map((c) => JSON.parse(String(c[1]?.body)))).toEqual([
       { minutes: 30, requestedBy: '김QA', purpose: 'authoring' },
-      { minutes: 30, requestedBy: '김QA', purpose: 'authoring' },
+      { minutes: 30, exclusive: true, requestedBy: '김QA', purpose: 'authoring' },
     ]);
   });
 

@@ -131,7 +131,8 @@
   - 근거 PR #1145 · 2026-12-01
 
 ### ⑩ 같은 주인 디바이스 중복 할당
-- [ ] `AFX-F8-01` 같은 주인 디바이스 중복 할당 — Device VISION 사용 시작에 같은 주인이어도 거절 옵션 · appium-cli · control_cli · test_platform 이 늘 보냄. AFX-F4-01 반영 뒤 시작(R4 · S2 · 정할 것 4, 여러 저장소) (계획 AFX-F8-01 절)
+- [x] `AFX-F8-01` 같은 주인 디바이스 중복 할당 — Device VISION 사용 시작에 같은 주인이어도 거절 옵션 · appium-cli · control_cli · test_platform 이 늘 보냄. AFX-F4-01 반영 뒤 시작(R4 · S2 · 정할 것 4, 여러 저장소) (계획 AFX-F8-01 절)
+  - 근거 PR #1150 · 2026-12-01
 
 ## LEFT — 이어 달리기 PR 에서 넘어온 남은 일
 
@@ -145,6 +146,8 @@
 - [ ] `LEFT-F1-05` 앱 · 웹 지도 처음부터 다시 훑기 버튼 — 지금은 요청 통로를 직접 불러야 함(새 화면이라 안 함) (PR #1111 안 한 것)
 - [ ] `LEFT-F1-06` 웹 마지막 전체 실행 확인은 PC · 모바일 기록 번호를 브라우저 자리를 받은 뒤 정해, 자리가 하나인 컨테이너에서는 한 부름이 두 회차로 세진다(`scripts/authoring-run3.ts` 기록이름 · 디바이스 실행만 한 부름 한 번호로 맞춤) (PR #1148 넘긴 것)
 - [ ] `LEFT-F1-07` `scripts/authoring-run3-game.ts` 가 526줄로 300줄을 넘는다. 묶음 · 다시 보기 기록 이름 짓기를 `authoring-run3-plan.ts` 로 나눈다 (PR #1148 넘긴 것)
+- [ ] `LEFT-F1-08` Device VISION 배포 뒤 이 서버 잠금을 잃은 번호 할당은 반납한다. exclusive 를 아는 VISION 이 내줬으면 다른 일의 할당은 없는데, 지금은 옛 VISION 에 대비해 반납하지 않아 30~120분 묶인다(`apps/admin/src/execution/devicesRun.ts` `한번` · `farm.ts` `팜폰으로`) (PR #1150 남은 것)
+- [ ] `LEFT-F1-09` 번호 할당의 답을 못 받아 보내는 반납이, 거절(409) 답이 10초 넘게 늦은 때에는 같은 계정의 다른 일이 쓰던 디바이스를 반납할 수 있다. 목록으로 내 할당인지 확인한 뒤 반납하게 한다(`farm.ts` `팜폰으로` · `devicesRun.ts` `번호잡기` · 호환성 `잡아보기` · `deviceRecorder` 켜기 · `authoring-phone-farm.ts` `고른폰잡기`) (PR #1150 남은 것)
 
 ## OPS — 운영 이전 (Mac + 클라우드 1대 · 위에서부터 차례로)
 
