@@ -113,7 +113,7 @@ export type 판정 =
   | { 상태: '빨강'; 오류: string }
   | { 상태: '폰차이'; 빨간폰들: string[]; 오류: string }
   | { 상태: '계정차이'; 계정: number; 오류: string }
-  | { 상태: '다시'; 계정: number; 뺄폰: string | null };
+  | { 상태: '다시'; 계정: number; 뺄폰: string | null; 쓸폰?: string };
 
 /**
  * 한 케이스의 지금 판정. 빨갛게 돈 것은 두 번까지 다시 본다 —
@@ -157,7 +157,11 @@ export function 판정하기(돈것: readonly 한판[], 있는폰들: readonly s
   const r = 빨간.reduce((a, b) => (b.시작 > a.시작 ? b : a));
   const 다른폰 = 있는폰들.some((p) => p !== r.폰);
   // 어느 계정으로든 다른 폰에서 처음부터 돌아 이미 빨갰으면 폰 탓이 아니다 — 폰 다시 보기는 한 폰에서만 처음부터 돈 케이스만. 다시 보기는 처음부터 돈다
-  if (다른폰 && 계정들.includes(r.계정) && !판들.some((p) => 견줄(p) && 다른폰인가(p.폰, r.폰))) return { 상태: '다시', 계정: r.계정, 뺄폰: r.폰 };
+  if (다른폰 && 계정들.includes(r.계정) && !판들.some((p) => 견줄(p) && 다른폰인가(p.폰, r.폰))) {
+    // 다른 폰에서 가운데부터 돌아 초록이었으면 그 폰에서 처음부터 다시 본다 — 끝 한 바퀴의 첫 디바이스다(작성 §3.6 "검증" 3 · 정할 것 5)
+    const 첫폰 = 판들.find((p) => !p.빨강 && !견줄(p) && p.계정 === r.계정 && 다른폰인가(p.폰, r.폰))?.폰 ?? null;
+    return { 상태: '다시', 계정: r.계정, 뺄폰: r.폰, ...(첫폰 === null ? {} : { 쓸폰: 첫폰 }) };
+  }
   if (r.계정 !== 1 && !판들.some((p) => 견줄(p) && p.계정 === 1)) return { 상태: '다시', 계정: 1, 뺄폰: null };
   return { 상태: '빨강', 오류: 오류(r) };
 }
@@ -210,8 +214,8 @@ export function 폰고르기(트리: string, 폴더: string, 바뀐: readonly st
   const 케이스들 = 케이스파일읽기(트리, 폴더, 결과폴더);
   const 바뀐테스트 = new Set(바뀐.filter((p) => p.startsWith('tests/')).map((p) => p.slice('tests/'.length)));
   const 볼것 = 살필케이스(케이스들, 바뀐테스트);
-  // 앞서 폰에서 빨갰던 기존 케이스는 꼭 돌고, 고친 뒤 이미 돈 케이스를 표본으로 먼저 쓴다
-  const 늦은 = (f: string) => (판들.get(f) ?? []).reduce<돌린판 | undefined>((a, b) => (a === undefined || b.시작 > a.시작 ? b : a), undefined);
+  // 앞서 폰에서 빨갰던 기존 케이스는 꼭 돌고, 고친 뒤 이미 돈 케이스를 표본으로 먼저 쓴다. 순서 확인 판의 초록은 앞 빨강을 지우지 않는다(판정하기와 같다)
+  const 늦은 = (f: string) => (판들.get(f) ?? []).filter((p) => !기록종류(p.기록).순서).reduce<돌린판 | undefined>((a, b) => (a === undefined || b.시작 > a.시작 ? b : a), undefined);
   const { 표본, 뺀 } = 표본고르기(앱케이스나누기(케이스들, 볼것).앱, 바뀐테스트, 닿는파일(케이스들), 바로닿는파일(케이스들), {
     꼭: (f) => 늦은(f)?.상태들.includes('unexpected') === true,
     돈것: (f) => (늦은(f)?.시작 ?? -Infinity) >= (볼것[f] ?? Infinity),
@@ -257,11 +261,12 @@ export function 판정말들(빨강: [string, 판정][], 폰차이: [string, 판
   ];
 }
 
-/** 이번에 돌릴 일 — 처음 도는 것은 계정 · 폰을 가리지 않고, 다시 보기는 계정이 정해지고 한 폰을 뺀다. 멀티는 디바이스 두 대로 도는 케이스다 */
+/** 이번에 돌릴 일 — 처음 도는 것은 계정 · 폰을 가리지 않고, 다시 보기는 계정이 정해지고 한 폰을 뺀다(쓸폰이 있으면 그 폰에서 돈다). 멀티는 디바이스 두 대로 도는 케이스다 */
 export interface 일 {
   파일: string;
   계정: number | null;
   뺄폰: string | null;
+  쓸폰?: string;
   혼자: boolean;
   멀티: boolean;
 }
