@@ -13,6 +13,7 @@ describe('줄프롬프트 — 진행 글 단어', () => {
     const 글 = 줄프롬프트({ id: 1, kind: 'AUTHOR', specText: '본문' }, 'MKT', [], { 폴더: 'mkt', 서버들: [] });
     expect(글).toContain('[AI 작업 기록] 화면에 그대로 보인다');
     expect(글).toContain('→ "Device VISION"');
+    expect(글).toContain('"[단계] <이름>" 의 이름, 결과 요약의 줄 이름(":" 앞 글자), "테스트 고침:" · "테스트 고침 끝:" · "고친 곳:" 은 tpx-author 에 적힌 글자 그대로 쓴다');
   });
 });
 
