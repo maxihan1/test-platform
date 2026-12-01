@@ -11,13 +11,15 @@ import { bodyArgs, emit, platformLabel, type ProcedureBody } from './bodyArgs.js
 import { runScope, stepScope, 기다림한도, 붙는차례, type ProcScope, type RunScope } from './context.js';
 import { keepsAppData, 선언했나, 실어켤값, type CaseHandle } from './defineCase.js';
 import { captureGame, isGame } from './game.js';
+// game.js 를 가짜로 바꾼 검사가 많아 따로 둔 파일에서 바로 가져온다
+import { 오브젝트목록을남긴다 } from './gameEvidence.js';
 import { 앱함수를적게건다 } from './gameFns.js';
 import { 끝정리 } from './gameScenario.js';
 import { injectedAccounts, injectedCases, resolveInputs, type RawInputs } from './inputs.js';
 import { 판정을알린다 } from './progress.js';
 import { 폰을찍는다 } from './phone.js';
 import { 건너뛰기를정한다, 공통준비가있나, 남은케이스를채운다, 다음케이스로, 멈춤을가른다, 보류인가, 케이스를닫는다, 통과아닌것이있나, 한도초과, 흘린다 } from './procedureJudge.js';
-import { CASE_ATTACHMENT, PROCEDURE_CHANGED } from './protocol.js';
+import { CASE_ATTACHMENT, PROCEDURE_CHANGED, 케이스오브젝트목록파일 } from './protocol.js';
 import { StopTest } from './step.js';
 
 // 러너가 넘긴 케이스별 입력에서 그 케이스 것을 꺼낸다. 사람이 손으로 돌리면 받은 것이 없어 케이스마다 스키마 기본값이다 — 계정 칸은 두 길 다 채운다.
@@ -114,9 +116,12 @@ export async function testCase<P, E>(케이스: CaseHandle<P, E>, 본문: (args:
   } else {
     케이스를닫는다(run, proc, { status: proc.steps[proc.at]!.some((s) => s.status === 'FAIL') ? 'FAIL' : 'PASS' });
   }
+  const 통과 = proc.results[proc.at]?.status === 'PASS';
   // 다음 케이스의 시계와 한도를 먼저 걸고 낸다 — 내는 사이에 한도가 오면 그것은 다음 케이스 몫이다
   다음케이스로(run, proc);
   await 흘린다(proc);
+  // 다음 케이스가 이 케이스의 입력 · 화면을 물려받지 않게 정리한다. 정리도 낸 뒤라 다음 케이스 시계에 든다
+  await proc.케이스뒤?.(케이스.tcId, 통과);
 }
 
 export function 프로시저를등록한다(procedure: ProcedureSpec, body: ProcedureBody): void {
@@ -171,6 +176,17 @@ export function 프로시저를등록한다(procedure: ProcedureSpec, body: Proc
 
     const 게임 = isGame(process.env);
     let side: AppSide | undefined;
+    // 케이스가 예외로 중단돼도 눌러 둔 손가락 · 키가 다음 케이스까지 남지 않게 거둔다. 번호를 모르는 누르기 · 떼기 실패는 kit 만 거둘 수 있다.
+    // Pass 가 아니면 다음 케이스가 화면을 바꾸기 전에 오브젝트 목록을 그 케이스 파일로 먼저 남긴다 (공통/3 "게임 테스트 타입" touchUp · 도메인/게임 §3.10 "실행 결과")
+    proc.케이스뒤 = async (tcId, 통과) => {
+      const s = side;
+      if (s === undefined) return;
+      if (!통과 && s.game !== undefined) {
+        await 오브젝트목록을남긴다(s.game, process.env.PLATFORM_RUN_ID ?? '0', process.env.PLATFORM_HISTORY_ID ?? '0', 케이스오브젝트목록파일(tcId));
+      }
+      await s.game?.입력을거둔다();
+      if ('driver' in s) await s.game2?.입력을거둔다();
+    };
     const run: RunScope = {
       seq: 0,
       failed: false,
@@ -219,8 +235,11 @@ export function 프로시저를등록한다(procedure: ProcedureSpec, body: Proc
           PC항목인가(디바이스) ? { pc: true } : { keepData: keepsAppData(procedure), ...(intent && { intent }), ...(procedure.devices === 2 && { 두대: true as const }) },
         );
         side = 연것;
-        // Android 앱 항목도 지난 화면 파일 함수를 적는다 — 옛 꼴 케이스와 같다 (test.ts)
-        if (!게임 && 'driver' in 연것) 앱함수를적게건다(연것.driver);
+        // Android 앱 항목도 지난 화면 파일 함수를 적는다 — 옛 꼴 케이스와 같다 (test.ts). 멀티 디바이스 케이스는 둘째 연결로 부른 것도 적는다
+        if (!게임 && 'driver' in 연것) {
+          앱함수를적게건다(연것.driver);
+          if (연것.driver2 !== undefined) 앱함수를적게건다(연것.driver2);
+        }
         // 이어 도는 케이스의 준비 구간에서는 driver.waitUntil 도 30초를 넘지 않는다 (공통/2 §4 「케이스 판정」)
         if ('driver' in 연것) 기다림상한을건다(연것.driver);
         if ('driver' in 연것 && 연것.driver2 !== undefined) 기다림상한을건다(연것.driver2);

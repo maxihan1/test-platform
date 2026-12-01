@@ -7,7 +7,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 
 import fastifyStatic from '@fastify/static';
 import { APPIUM_SESSION_ID_FILE, FARM_EVIDENCE_DIR, GAME_ERRORS_FILE, runDir } from '@platform/kit';
-import type { GAME_TREE_FILE } from '@platform/kit/protocol';
+import { GAME_TREE_FILE, 케이스오브젝트목록인가, 케이스오브젝트목록파일 } from '@platform/kit/protocol';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 
 import { 정수 } from '../routeParams.js';
@@ -32,20 +32,32 @@ const 차례 = new Intl.Collator('en', { numeric: true });
  * 없으면 빈 목록이다 — 통과 항목 · 브라우저 항목 · 팜이 아닌 Appium · 아직 받는 중. 'scenario' 는 E2E 시나리오 한 벌이다 (도메인/시나리오 §3.7 결정 16).
  * 통과 항목이면 logcat · 게임 오류 파일을 뺀다 — 정기 실행 통과 항목의 것은 안정화 지표 몫이고 화면에는 지금처럼 「영상 보기」만 보인다 (도메인/안정화 §7 러너 · kit 블록)
  */
-export async function 팜증적목록(runId: number, historyId: number | 'scenario', 통과 = false): Promise<팜파일[]> {
+export async function 팜증적목록(runId: number, historyId: number | 'scenario', 통과 = false, tcId?: string): Promise<팜파일[]> {
   const 곳 = 폴더(runId, historyId);
   // 정식 실행을 터널로 이은 맥 러너가 돌렸으면 그 러너의 것도 합친다 — 이름과 크기만 받고 내용은 내려받을 때 받는다 (SPEC 공통/3 §5.3 「러너 여러 대」).
   // 바로가기 · 폴더는 볼륨목록이 뺀다 — 통로가 이 목록에 있는 이름만 내준다
-  return (await 볼륨목록(곳)).filter((f) => !(통과 && (f.name === 'logcat.txt' || f.name === GAME_ERRORS_FILE))).sort((a, b) => 차례.compare(a.name, b.name));
+  const 들 = await 볼륨목록(곳);
+  // 프로시저 케이스가 따로 남긴 오브젝트 목록은 그 케이스 줄에만, 실행 단위 끝의 목록 자리에 같은 이름으로 싣는다. 화면은 이름 하나만 안다 (도메인/게임 §3.10 "실행 결과")
+  const 케이스것 = tcId === undefined ? undefined : 들.find((f) => f.name === 케이스오브젝트목록파일(tcId));
+  const 보일것 = 들.filter((f) => !케이스오브젝트목록인가(f.name) && !(케이스것 !== undefined && f.name === GAME_TREE_FILE));
+  if (케이스것 !== undefined) 보일것.push({ name: GAME_TREE_FILE, bytes: 케이스것.bytes });
+  return 보일것.filter((f) => !(통과 && (f.name === 'logcat.txt' || f.name === GAME_ERRORS_FILE))).sort((a, b) => 차례.compare(a.name, b.name));
 }
 
 /**
- * 항목 상세에 싣는 팜 증적 — 폴더는 실행 단위에 하나라 프로시저의 케이스 줄들이 같은 목록을 본다.
+ * 항목 상세에 싣는 팜 증적 — 폴더는 실행 단위에 하나라 프로시저의 케이스 줄들이 같은 목록을 본다. 오브젝트 목록만 그 케이스 것이 있으면 그것이다.
  * 그 실행 단위에 통과가 아닌 케이스가 하나라도 있으면 logcat 까지 싣는다 (공통/4 「테스트 프로시저 표」 「증적은 실행 단위에 단다」)
  */
 export async function 항목팜증적(runId: number, historyId: number): Promise<팜파일[]> {
   const 자리 = await 실행단위자리(runId, historyId);
-  return 자리 === null ? [] : 팜증적목록(runId, 자리.번호, 자리.통과);
+  return 자리 === null ? [] : 팜증적목록(runId, 자리.번호, 자리.통과, 자리.tcId);
+}
+
+/** 케이스 줄이 오브젝트 목록을 물으면 그 케이스가 따로 남긴 파일 이름을, 없으면 묻은 이름 그대로 준다. 가운데 Fail 케이스가 프로시저 끝 화면을 받지 않게 한다 */
+async function 케이스파일이름(곳: string, 이름: string, tcId: string | undefined): Promise<string> {
+  if (이름 !== GAME_TREE_FILE || tcId === undefined) return 이름;
+  const 케이스것 = 케이스오브젝트목록파일(tcId);
+  return (await 볼륨파일(join(곳, 케이스것))) === null ? 이름 : 케이스것;
 }
 
 /** 증적 문서용 한 줄. 문서에는 영상을 넣을 수 없어 어디서 보는지만 적는다. 받은 것이 없으면 null */
@@ -97,10 +109,11 @@ export async function 게임오류읽기(runId: number, historyId: number): Prom
   return (await 볼륨파일읽기(곳)).toString('utf8');
 }
 
-/** 실패한 게임 항목의 실패 순간 오브젝트 목록 · 게임 오류 로그 — 작성 에이전트의 실패 자료 통로가 읽는다. 없는 파일은 null */
-export async function 게임실패파일읽기(runId: number, historyId: number, 이름: typeof GAME_TREE_FILE | typeof GAME_ERRORS_FILE): Promise<string | null> {
+/** 실패한 게임 항목의 실패 순간 오브젝트 목록 · 게임 오류 로그 — 작성 에이전트의 실패 자료 통로가 읽는다. 프로시저 케이스(tcId)는 그 케이스가 남긴 목록이 먼저다. 없는 파일은 null */
+export async function 게임실패파일읽기(runId: number, historyId: number, 이름: typeof GAME_TREE_FILE | typeof GAME_ERRORS_FILE, tcId?: string): Promise<string | null> {
+  const 곳 = 폴더(runId, historyId);
   try {
-    return (await 볼륨파일읽기(join(폴더(runId, historyId), 이름))).toString('utf8');
+    return (await 볼륨파일읽기(join(곳, await 케이스파일이름(곳, 이름, tcId)))).toString('utf8');
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
     throw new Error(`게임 실패 파일 ${이름} 을 읽지 못했다: ${err instanceof Error ? err.message : String(err)}`);
@@ -233,8 +246,12 @@ export async function 팜증적경로(app: FastifyInstance): Promise<void> {
       const runId = 정수(req.params.runId);
       const historyId = 정수(req.params.historyId);
       if (runId === null || historyId === null) return reply.code(400).send({ error: 'INVALID_REQUEST', detail: req.url });
-      // 증적 폴더는 실행 단위에 하나다 (도메인/러너 §5.2 「프로시저 실행」 「폴더」)
-      return 내준다(reply, req.url, 폴더(runId, (await 실행단위번호(runId, historyId)) ?? historyId), req.params.name);
+      // 케이스 파일은 그 케이스 줄의 game-tree.txt 로만 내준다. 이름으로 물으면 다른 케이스 줄에서도 꺼낼 수 있다
+      if (케이스오브젝트목록인가(req.params.name)) return reply.code(404).send({ error: 'FARM_FILE_NOT_FOUND', detail: req.url });
+      // 증적 폴더는 실행 단위에 하나다 (도메인/러너 §5.2 「프로시저 실행」 「폴더」). 오브젝트 목록만 그 케이스가 따로 남긴 것이 먼저라 그때만 케이스를 읽는다
+      const 곳 = 폴더(runId, (await 실행단위번호(runId, historyId)) ?? historyId);
+      const tcId = req.params.name === GAME_TREE_FILE ? (await 실행단위자리(runId, historyId))?.tcId : undefined;
+      return 내준다(reply, req.url, 곳, await 케이스파일이름(곳, req.params.name, tcId));
     },
   );
 

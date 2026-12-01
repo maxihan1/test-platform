@@ -184,7 +184,7 @@ describe.skipIf(연결 === undefined)('프로시저 안 케이스의 Issue Bunke
     expect(글).not.toContain('XPB-PW-');
   });
 
-  it('게임 고침의 실패 자료는 실행 단위 폴더에서 읽고 같은 프로시저 앞 케이스의 비밀값도 가린다', async () => {
+  it('게임 고침의 실패 자료는 실행 단위 폴더에서 읽고 같은 프로시저 앞 케이스의 비밀값도 가린다. 그 케이스가 따로 남긴 오브젝트 목록이 있으면 그것이 먼저다', async () => {
     const runId = await 실행([
       { tcId: 'XPB-FN-101', status: 'PASS' },
       { tcId: 'XPB-FN-102', status: 'FAIL' },
@@ -196,6 +196,8 @@ describe.skipIf(연결 === undefined)('프로시저 안 케이스의 Issue Bunke
     const 자료 = await 게임실패자료(서비스, runId, 'XPB-FN-102');
     expect(자료).toMatchObject({ game: { tree: '/Canvas/Login/********', errors: null } });
     expect(JSON.stringify(자료)).not.toContain('XPB-PW-');
+    writeFileSync(join(폴더, 'game-tree-XPB-FN-102.txt'), '/Canvas/가방 창');
+    expect(await 게임실패자료(서비스, runId, 'XPB-FN-102')).toMatchObject({ game: { tree: '/Canvas/가방 창' } });
   });
 
   it('한 건에서 Blocked 로 끝난 케이스는 붙는 실행의 옛 Fail 로 「또 실패」 댓글을 달지 않고, 그 한 건에서 실패한 케이스만 올린다', async () => {

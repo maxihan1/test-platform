@@ -46,8 +46,9 @@ export async function 게임실패자료(
   const 단위 = 행.exec_id === null ? null : Number(행.exec_id);
   const 비밀 = 긴것부터([...new Set([...항목비밀(행), ...(단위 === null ? [] : ((await 단위비밀들([단위])).get(단위) ?? []))])]);
   // 가린 뒤에 자른다 — 먼저 자르면 잘린 자리에 걸친 비밀값 조각이 가림 무늬에 안 걸린다
+  // 프로시저 케이스는 그 케이스 구간이 닫힌 순간의 오브젝트 목록이 먼저다. 실행 단위 끝 목록은 뒤 케이스가 바꾼 화면이다
   const 읽기 = async (이름: typeof GAME_TREE_FILE | typeof GAME_ERRORS_FILE): Promise<string | null> => {
-    const 글 = await 게임실패파일읽기(runId, 단위 ?? historyId, 이름);
+    const 글 = await 게임실패파일읽기(runId, 단위 ?? historyId, 이름, tcId);
     return 글 === null ? null : 글가린다(글, 비밀).slice(0, 파일상한);
   };
   const 가린글 = (글: string | null | undefined): string | null => (글 == null ? null : 글가린다(글, 비밀));

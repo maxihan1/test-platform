@@ -76,6 +76,8 @@ export interface ProcScope {
   구간시작?: true;
   // 처음 깨진 케이스(예외 · 한도 초과)의 오류 — Blocked 로 닫혀도 난 예외 글이다. E2E 단계의 error 가 된다(도메인/시나리오 §3.7 결정 17)
   첫깨짐?: { message: string; stack?: string };
+  // 케이스 구간이 닫히고 판정을 낸 뒤에 부른다. 눌러 둔 손가락 · 키를 거두고(Pass 케이스도), Pass 가 아니면 그 전에 오브젝트 목록을 남긴다. 게임 연결을 아는 쪽(procedure.ts · procedureScenario.ts)이 건다
+  케이스뒤?(tcId: string, 통과: boolean): Promise<void>;
 }
 
 /** 지금 절차가 붙는 케이스의 차례 — 가운데부터 돌 때 건너뛰는 케이스 대신 시작 케이스다 */

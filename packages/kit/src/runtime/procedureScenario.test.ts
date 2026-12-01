@@ -1,5 +1,9 @@
 // E2E 프로시저 단계 — 프로시저를 통째로 돌고 케이스마다의 판정 · 케이스마다의 한도 · 단계 오류를 검사한다. Appium 은 가짜로 바꿔 끼운다
 
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
@@ -187,6 +191,36 @@ describe('프로시저 단계', () => {
     expect(본문).not.toHaveBeenCalled();
     expect(결과).toMatchObject({ failed: true, error: { message: 'DEMO-TP-701의 케이스가 모두 보류다' } });
     expect(결과.cases).toEqual([{ tcId: 보류.tcId, status: 'NA', durationMs: 0, error: { message: '값이 비었다' } }]);
+  });
+
+  it('게임 단계는 케이스 구간이 닫힐 때마다 눌러 둔 입력을 거둔다. 오브젝트 목록은 처음 Pass 가 아닌 케이스에서 거두기 전에 한 번만 남긴다', async () => {
+    const 폴더 = mkdtempSync(join(tmpdir(), 'kit-proc-step-'));
+    vi.stubEnv('PLATFORM_RUN_ID', '5');
+    vi.stubEnv('PLATFORM_HISTORY_ID', 'scenario');
+    vi.stubEnv('PLATFORM_ARTIFACTS_DIR', 폴더);
+    const 차례: string[] = [];
+    const game = {
+      입력을거둔다: vi.fn(async () => { 차례.push('거둠'); }),
+      tree: async () => { 차례.push('목록'); return { scene: 'Main', screen: [1, 1], tree: [] }; },
+      다시켜기전오류를꺼낸다: () => [],
+      errors: async () => ({ last: 0, errors: [] }),
+    };
+    const [a, b, c] = [케이스(), 케이스(), 케이스()];
+    const 본문: ProcedureBody = async () => {
+      await test.case(a, () => { 차례.push('a'); throw new Error('목적지에 닿지 않았다'); });
+      await test.case(b, async () => { 차례.push('b'); await 확인('b 확인', 1, 1)(); });
+      await test.case(c, async () => { 차례.push('c'); await 확인('c 확인', 1, 2)(); });
+    };
+
+    try {
+      const 결과 = await 프로시저단계(프로시저([a, b, c]), 본문, a.tcId)(입력({ game: game as unknown as ScenarioCaseInput['game'] }));
+
+      expect(결과.cases?.map((r) => r.status)).toEqual(['FAIL', 'PASS', 'FAIL']);
+      expect(차례).toEqual(['a', '목록', '거둠', 'b', '거둠', 'c', '거둠', '거둠']);
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(폴더, { recursive: true, force: true });
+    }
   });
 
   it('폰 연결이 없으면 케이스를 안 돌아 판정 줄이 없다', async () => {
