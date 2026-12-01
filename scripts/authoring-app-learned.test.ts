@@ -133,6 +133,8 @@ describe('적기 명령 (장치 ④)', () => {
     expect(적기([자료], JSON.stringify([줄('RULE', 'rule:나', 'app:.A/x', { ...덜봄, text: 'secret!' })]), { PLATFORM_ACCOUNTS: JSON.stringify([{ loginPassword: 'secret!' }]) })).toBe(1);
     expect(적기([자료], '{')).toBe(1);
     expect(적기([], '[]')).toBe(2);
+    // 앱 배운 것은 §3 단어를 본다
+    expect(적기([자료], JSON.stringify([줄('RULE', 'rule:다', 'app:.A/x', { ...덜봄, text: '두 화면 값을 견준다' })]))).toBe(1);
   });
 });
 

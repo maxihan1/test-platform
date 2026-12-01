@@ -19,6 +19,7 @@ import { 시뮬불가검사, 시뮬불가재현 } from './authoring-learn-sim.js
 import { type 지도, 글자들, 빠진게임글 } from './authoring-learn-map.js';
 import { 계정섞였나 } from './authoring-reverse.js';
 import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
+import { 배운줄걸림, 배운줄걸림안내 } from './authoring-words.js';
 
 /** 지도의 게임이 만든 종류 → 그 종류를 쓰는 열쇠 (서버 만든종류읽기와 같은 꼴) */
 const 만든종류 = (지금: 지도): Map<string, string[]> =>
@@ -142,6 +143,11 @@ export function 실행(인자: string[], 입력: string, env: NodeJS.ProcessEnv 
   // 올릴 때 섞여 있으면 그 세션 것이 통째로 안 올라간다
   if (계정섞였나(글자들(새), 환경비밀번호들(env))) {
     console.error('[배운 줄] 안 받음 — 테스트 계정 비밀번호가 들어 있다');
+    return 1;
+  }
+  const 걸림 = 배운줄걸림(새);
+  if (걸림.length > 0) {
+    console.error(`[배운 줄] 안 받음 — 아무것도 안 적었다: ${배운줄걸림안내} ${걸림.join(' / ')}`);
     return 1;
   }
   const 기록들 = 판기록들(자료);

@@ -10,6 +10,7 @@ import { 놀이시작뒤, 상태읽기 } from './authoring-learn-io.js';
 import { 남은깰곳 } from './authoring-learn-play.js';
 import { 계정섞였나, 사유거르기 } from './authoring-reverse.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
+import { type 글필드, 결과걸림 } from './authoring-words.js';
 
 /** 리포트 세션 한 번의 마감 — 판 기록을 읽고 세기만 한다 */
 export const 리포트마감ms = 30 * 60_000;
@@ -42,8 +43,18 @@ export function 리포트프롬프트(서비스: string, 자료: string): string
   ].join('\n');
 }
 
-/** AI 가 쓴 리포트를 읽는다 — 없거나 · JSON 이 아니거나 · 모양이 틀리면 고칠 수 있는 까닭 */
-export function 리포트읽기(자료: string, 서비스: string): { 리포트: 펀QA리포트 } | { 까닭: string } {
+/**
+ * QA 리포트에 그대로 나가는 글 필드 — §1 로 본다(2026-12-01 사용자). 스테이지 · 항목 이름(name)은 게임 안의 이름이라 안 본다.
+ * value · unit 은 값, log 는 플레이 기록 원문이다
+ */
+const 리포트글필드: 글필드 = { summary: '화면', caveat: '화면', line: '화면', note: '화면', sub: '화면', ai: '화면', where: '화면', span: '화면', agg: '화면', text: '화면', label: '화면' };
+export const 리포트걸림 = (r: 펀QA리포트): string[] => 결과걸림(r, 리포트글필드);
+
+/**
+ * AI 가 쓴 리포트를 읽는다 — 없거나 · JSON 이 아니거나 · 모양이 틀리면 고칠 수 있는 까닭.
+ * 단어가 참이면 쓰지 않는 말도 까닭으로 낸다 — AI 가 스스로 보는 명령과 첫 끝내기가 쓴다
+ */
+export function 리포트읽기(자료: string, 서비스: string, 단어 = true): { 리포트: 펀QA리포트 } | { 까닭: string } {
   const 글 = 안전히읽기(자료, 리포트자리, 요소상한);
   if (글 === null || 글.trim() === '') return { 까닭: `${리포트자리} 가 없다` };
   let 값: unknown;
@@ -52,7 +63,9 @@ export function 리포트읽기(자료: string, 서비스: string): { 리포트:
   } catch (e) {
     return { 까닭: `${리포트자리} 가 JSON 이 아니다 — ${e instanceof Error ? e.message : String(e)}` };
   }
-  return 리포트검사(값, 서비스);
+  const 본 = 리포트검사(값, 서비스);
+  const 걸림 = 단어 && '리포트' in 본 ? 리포트걸림(본.리포트) : [];
+  return 걸림.length === 0 ? 본 : { 까닭: `docs/WORDS.md 에서 쓰지 않는 말이 있다(게임 화면 문구면 " " 안에 원문 그대로 둔다) — ${걸림.join(' / ')}` };
 }
 
 /** 리포트를 다시 쓰라고 같은 대화에 줄 글 */
@@ -68,7 +81,10 @@ export async function 펀QA끝몸(자료: string, 서비스: string, 비밀: rea
   if ('까닭' in 읽음) {
     const 끝 = await 되묻기(리포트다시글(읽음.까닭));
     if (끝 !== null) return 끝;
-    읽음 = 리포트읽기(자료, 서비스);
+    // 두 번째는 모양만 본다 — 단어만 남았으면 로그에 남기고 올린다
+    읽음 = 리포트읽기(자료, 서비스, false);
+    const 남은 = '리포트' in 읽음 ? 리포트걸림(읽음.리포트) : [];
+    if (남은.length > 0) console.error(`[단어] fun QA 리포트를 다시 받아도 쓰지 않는 말이 남았다: ${남은.join(' / ')}`);
   }
   if ('까닭' in 읽음) return { status: 'FAILED', error: 사유거르기(`fun QA 리포트가 틀렸다 — ${읽음.까닭}`, 비밀) };
   if (계정섞였나([JSON.stringify(읽음.리포트)], 비밀)) return { status: 'FAILED', error: 'fun QA 리포트에 계정 원문이 섞였다 — 올리지 않는다' };

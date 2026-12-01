@@ -18,8 +18,9 @@ import { 값가리기 } from './authoring-draft-prompt.js';
 import { 계정섞였나, 글모두, 사유거르기 } from './authoring-reverse.js';
 import { type 집은것, MCP설정글 } from './authoring-rules.js';
 import { 글자자르기, 사용량보고 } from './authoring-usage.js';
+import { 몸만, 출력단어되묻기 } from './authoring-words.js';
 import type { 판 } from './authoring-run.js';
-import { type 사람, blame풀기, 넘길사람모으기, 옛범위풀기, 코드주인풀기, 파일주인 } from './authoring-bugfix-owners.js';
+import { type 사람, blame풀기, 넘길사람모으기, 옛범위풀기, 코드주인글, 코드주인풀기, 파일주인 } from './authoring-bugfix-owners.js';
 import {
   type 수정자료,
   PR본문,
@@ -98,24 +99,26 @@ async function 수정건(주소기지: string, 토큰: string, 서비스: string
     const 시작 = Date.now();
     const 인자 = 수정자식인자(모델인자(판.모델), 자리.자료, 자리.임시, 설정파일);
     const 환경 = 결제환경({ ...자식환경(process.env, 자리.gh), ...(자식 === null ? {} : { HOME: 자리.집, TMPDIR: 자리.임시 }) }, undefined);
-    const 돌린것 = await 박동.자식동안(
-      () => 누적.스냅샷({ elapsedSec: Math.floor((Date.now() - 시작) / 1000), caseFiles: 0 }),
-      (신호) =>
-        돌린다(자식 === null ? 'claude' : 'sh', 자식 === null ? 인자 : ['-c', 'umask 077 && exec claude "$@"', 'sh', ...인자], {
-          cwd: 저장소있음 ? 자리.트리 : 자리.자료,
-          input: 수정지시문({ 자료, 폴더: 자리.자료, 서비스 }),
-          env: 환경,
-          uid: 자식?.uid,
-          gid: 자식?.gid,
-          조용한제한: 자식제한,
-          신호,
-          흘림: true,
-          흘림줄: (줄) => {
-            const 글 = 누적.먹기(줄);
-            return 글 === null ? null : `[수정] ${것.id}번 ${글}`;
-          },
-        }),
-    );
+    const 자식부르기 = (인자2: readonly string[], 입력: string) =>
+      박동.자식동안(
+        () => 누적.스냅샷({ elapsedSec: Math.floor((Date.now() - 시작) / 1000), caseFiles: 0 }),
+        (신호) =>
+          돌린다(자식 === null ? 'claude' : 'sh', 자식 === null ? [...인자2] : ['-c', 'umask 077 && exec claude "$@"', 'sh', ...인자2], {
+            cwd: 저장소있음 ? 자리.트리 : 자리.자료,
+            input: 입력,
+            env: 환경,
+            uid: 자식?.uid,
+            gid: 자식?.gid,
+            조용한제한: 자식제한,
+            신호,
+            흘림: true,
+            흘림줄: (줄) => {
+              const 글 = 누적.먹기(줄);
+              return 글 === null ? null : `[수정] ${것.id}번 ${글}`;
+            },
+          }),
+      );
+    const 돌린것 = await 자식부르기(인자, 수정지시문({ 자료, 폴더: 자리.자료, 서비스 }));
     // 서버가 거절해 멈추는 중이면 자식을 죽인 것이다 — 서버도 받지 않으니 보고하지 않는다
     if (멈춤.까닭 !== null) return;
     const 안떴다 = 돌린것.코드 === null && !돌린것.시간초과 && !돌린것.멈춤으로죽음;
@@ -131,10 +134,13 @@ async function 수정건(주소기지: string, 토큰: string, 서비스: string
     if (끝낼것 !== null && 끝낼것.stopReason !== 'CRASH') return void (await 손.끝내기(끝낼것));
     if (돌린것.코드 !== 0) return void (await 손.끝내기({ status: 'FAILED', error: `버그를 고치다 claude 가 ${돌린것.코드 ?? '못 띄움'} 로 끝났다. 에이전트 기록을 봐라.` }));
 
-    const 글 = 출력파일읽기(자리.자료);
-    if (typeof 글 !== 'string') return void (await 손.끝내기({ status: 'FAILED', error: 글.까닭 }));
-    const 몸 = 출력읽기(글);
-    if ('까닭' in 몸) return void (await 손.끝내기({ status: 'FAILED', error: `수정 출력이 맞지 않는다 — ${몸.까닭}` }));
+    const 첫몸 = 출력몸읽기(자리.자료);
+    if ('까닭' in 첫몸) return void (await 손.끝내기({ status: 'FAILED', error: 첫몸.까닭 }));
+    // summary · analysis 는 PR 본문과 Issue Bunker 댓글로 나가 §1 로 본다(2026-12-01 사용자). 다시 묻는 동안 바꾼 코드 파일도 아래 검사를 똑같이 거친다
+    const 단발 = { 낸것: 돌린것.낸것, 인자, 부르기: 자식부르기, 거두기: () => 자식거두기(자식) };
+    const 몸 = await 출력단어되묻기(첫몸, { summary: '화면', analysis: '화면' }, `수정 ${것.id}번`, 단발, () => 몸만(출력몸읽기(자리.자료)));
+    if (멈춤.까닭 !== null) return;
+    if (몸 === null) return void (await 손.끝내기({ status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 수정을 올리지 않는다' }));
 
     await 손.단계('버그 고치는 중 — 고친 내용을 검사하는 중');
     const 깃 = 사본환경(자리);
@@ -257,7 +263,8 @@ function 넘길사람(자리: 사본, 파일들: string[]): 사람[] {
   const 깃 = 사본환경(자리);
   const 트리에서 = (인자: string[]) => 친다('git', 인자, 자리.트리, undefined, 60_000, { env: 깃 });
   try {
-    const 규칙 = 코드주인풀기(코드주인글(자리));
+    // 기본 브랜치의 저장소 사본(HEAD)에서 읽어 자식이 바꾼 것을 믿지 않는다
+    const 규칙 = 코드주인풀기(코드주인글((경로) => 친다('git', ['--git-dir', 자리.git, 'show', `HEAD:${경로}`], 자리.뿌리)));
     const 코드주인 = 파일들.flatMap((f) => 파일주인(규칙, f));
     const 바꾼이: 사람[] = [];
     for (const f of 파일들.slice(0, 파일한도)) {
@@ -276,21 +283,13 @@ function 넘길사람(자리: 사본, 파일들: string[]): 사람[] {
   }
 }
 
-/** CODEOWNERS 글 — 세 자리 중 처음 것. 기본 브랜치의 저장소 사본(HEAD)에서 읽어 자식이 바꾼 것을 믿지 않는다 */
-function 코드주인글(자리: 사본): string {
-  for (const 경로 of ['.github/CODEOWNERS', 'CODEOWNERS', 'docs/CODEOWNERS']) {
-    const r = 친다('git', ['--git-dir', 자리.git, 'show', `HEAD:${경로}`], 자리.뿌리);
-    if (r.ok) return r.낸것;
-  }
-  return '';
-}
-
-/** 자식이 쓴 출력 파일을 읽는다 — 일반 파일이고 작업 폴더 안일 때만(링크로 서버 파일을 읽게 하는 것을 막는다) */
-function 출력파일읽기(자료폴더: string): string | { 까닭: string } {
+/** 자식이 쓴 출력 파일을 읽어 칸 셋을 본다 — 일반 파일이고 작업 폴더 안일 때만(링크로 서버 파일을 읽게 하는 것을 막는다) */
+function 출력몸읽기(자료폴더: string): ReturnType<typeof 출력읽기> {
   const 모양 = 모양보기(자료폴더, 수정파일.출력);
   if (모양.종류 === '없음') return { 까닭: `자식이 ${수정파일.출력} 을 쓰지 않았다` };
   const 거부 = 파일거부사유([모양], realpathSync(자료폴더));
   if (모양.종류 !== '파일' || 거부 !== null) return { 까닭: '수정 출력 파일이 일반 파일이 아니다' };
   if (statSync(join(자료폴더, 수정파일.출력)).size > 출력상한) return { 까닭: '수정 출력 파일이 너무 크다' };
-  return readFileSync(join(자료폴더, 수정파일.출력), 'utf8');
+  const 몸 = 출력읽기(readFileSync(join(자료폴더, 수정파일.출력), 'utf8'));
+  return '까닭' in 몸 ? { 까닭: `수정 출력이 맞지 않는다 — ${몸.까닭}` } : 몸;
 }

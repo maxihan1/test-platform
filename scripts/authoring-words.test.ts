@@ -3,9 +3,73 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { 걸린말, 요약단어되받기, 작성글검사 } from './authoring-words.js';
+import { 걸리면한번더, 걸린말, 결과걸림, 배운줄걸림, 요약단어되받기, 이어묻기인자, 작성글검사, 출력단어되묻기 } from './authoring-words.js';
+
+describe('결과걸림', () => {
+  it('정한 필드 아래 글만 보고, 맵 · 목록은 같은 표로 내려가며, null 필드 아래는 안 본다', () => {
+    const 값 = { notes: { 로그인: '새로 만든 판' }, url: '/api/새로', items: ['돌려 본 페이지'], basis: null, key: '판' };
+    expect(결과걸림(값, { notes: '화면', items: '화면' })).toEqual([
+      'notes.로그인 "새로 만든 판" — "판" → 버전 · "새로" → 신규',
+      'items[0] "돌려 본 페이지" — "돌려" → 실행',
+    ]);
+    expect(결과걸림([{ key: '견준 값', name: '두 값을 견준다' }], { '*': '케이스', key: null })).toEqual(['[0].name "두 값을 견준다" — "견준" → 비교']);
+  });
+
+  it('배운 줄은 §3 으로 보고 키 · 종류 · 화면 키 · 요구사항 번호는 안 본다', () => {
+    expect(배운줄걸림([{ kind: 'ODD', key: '둘레', screen: '빠르기', reqIds: ['잰다'], name: '설치물 둘레', learned: { data: { 근거: '세 번 잰 값' } } }])).toEqual([
+      '[0].name "설치물 둘레" — "둘레" → 주변',
+      '[0].learned.data.근거 "세 번 잰 값" — "잰" → 측정',
+    ]);
+  });
+});
+
+describe('걸리면한번더', () => {
+  const 걸림 = (s: string) => 걸린말(s, '화면');
+
+  it('안 걸리면 다시 묻지 않는다', async () => {
+    const 다시 = vi.fn();
+    expect(await 걸리면한번더('실행했다', 걸림, 다시, 't')).toBe('실행했다');
+    expect(다시).not.toHaveBeenCalled();
+  });
+
+  it('걸리면 걸린 말을 실어 한 번만 묻고, 덜 걸린 쪽을 쓴다 — 못 받거나 더 걸리면 처음 것', async () => {
+    const 다시 = vi.fn(async () => '실행했다');
+    expect(await 걸리면한번더('돌려 봤다', 걸림, 다시, 't')).toBe('실행했다');
+    expect(다시).toHaveBeenCalledWith(['"돌려" → 실행']);
+    expect(await 걸리면한번더('돌려 봤다', 걸림, async () => null, 't')).toBe('돌려 봤다');
+    expect(await 걸리면한번더('돌려 봤다', 걸림, async () => '새로 돌려 본 판', 't')).toBe('돌려 봤다');
+  });
+});
+
+describe('출력단어되묻기', () => {
+  const 흐름 = '{"type":"system","session_id":"s-1"}\n';
+  const 자식 = (코드: number | null, 거둠 = true) => ({ 낸것: 흐름, 인자: ['-p', '--model', 'x'], 부르기: vi.fn(async () => ({ 코드 })), 거두기: vi.fn(async () => 거둠) });
+
+  it('같은 세션을 이어 부르고 거둔 뒤 다시 읽은 몸을 쓴다', async () => {
+    const 손 = 자식(0);
+    const 몸 = await 출력단어되묻기({ summary: '돌려 봤어요' }, { summary: '화면' }, 't', 손, () => ({ summary: '실행했어요' }));
+    expect(몸).toEqual({ summary: '실행했어요' });
+    expect(손.부르기).toHaveBeenCalledWith(['-p', '--resume', 's-1', '--model', 'x'], expect.stringContaining('"돌려" → 실행'));
+    expect(손.거두기).toHaveBeenCalled();
+  });
+
+  it('다시 띄운 자식을 거두지 못하면 null — 부르는 쪽이 올리지 않는다. 자식이 실패하면 처음 몸', async () => {
+    expect(await 출력단어되묻기({ summary: '돌려 봤어요' }, { summary: '화면' }, 't', 자식(0, false), () => ({ summary: '실행' }))).toBeNull();
+    expect(await 출력단어되묻기({ summary: '돌려 봤어요' }, { summary: '화면' }, 't', 자식(1), () => ({ summary: '실행' }))).toEqual({ summary: '돌려 봤어요' });
+  });
+
+  it('세션 번호가 없으면 부르지 않는다', async () => {
+    const 손 = { ...자식(0), 낸것: '' };
+    expect(await 출력단어되묻기({ summary: '돌려 봤어요' }, { summary: '화면' }, 't', 손, () => null)).toEqual({ summary: '돌려 봤어요' });
+    expect(손.부르기).not.toHaveBeenCalled();
+  });
+
+  it('이어묻기인자는 -p 로 시작하지 않는 인자를 거절한다', () => {
+    expect(() => 이어묻기인자(['--model', 'x'], 's')).toThrow('-p');
+  });
+});
 
 describe('걸린말', () => {
   it('§1 은 플랫폼 말을, §3 은 앱 동작 문장의 말을 짚는다 — 인용 · 코드 · 경로 안은 넘긴다', () => {

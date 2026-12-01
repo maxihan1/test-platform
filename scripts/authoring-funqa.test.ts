@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { 리포트자리, 리포트읽기, 리포트프롬프트, 이번판수, 펀QA끝몸 } from './authoring-funqa.js';
 
 let 자료 = '';
-const 맞는리포트 = { summary: '첫 맵을 3판 만에 깼어요', stages: [{ key: 's1', name: '첫 맵', plays: 3, cleared: 1 }], items: [{ id: 'CGP-FQ-001', stage: 's1', name: '깬 비율', value: '33%', plays: 3, ai: '세 판 중 한 판', where: '결과 화면', unit: '%', span: '판 하나', agg: '깬 판 ÷ 판' }] };
+const 맞는리포트 = { summary: '첫 맵을 플레이 3회 만에 클리어했어요', stages: [{ key: 's1', name: '첫 맵', plays: 3, cleared: 1 }], items: [{ id: 'CGP-FQ-001', stage: 's1', name: '클리어 비율', value: '33%', plays: 3, ai: '플레이 3회 중 1회 클리어', where: '결과 화면', unit: '%', span: '플레이 1회', agg: '클리어 횟수 ÷ 플레이 횟수' }] };
 const 쓰기 = (값: unknown) => writeFileSync(join(자료, 리포트자리), typeof 값 === 'string' ? 값 : JSON.stringify(값));
 
 beforeEach(() => {
@@ -29,6 +29,16 @@ describe('리포트읽기', () => {
     쓰기(맞는리포트);
     expect(리포트읽기(자료, 'CGP')).toEqual({ 리포트: 맞는리포트 });
   });
+
+  it('글 필드에 쓰지 않는 말이 있으면 까닭으로 내고, 단어를 끄면 모양만 본다. 이름 · 따옴표 안 원문은 안 본다', () => {
+    const 걸린 = { ...맞는리포트, summary: '첫 맵을 3판 만에 깼어요', stages: [{ ...맞는리포트.stages[0], name: '판 고르기' }] };
+    쓰기(걸린);
+    expect(리포트읽기(자료, 'CGP')).toMatchObject({ 까닭: expect.stringMatching(/WORDS[\s\S]*summary[\s\S]*"판" → 버전/) });
+    expect(리포트읽기(자료, 'CGP')).not.toMatchObject({ 까닭: expect.stringContaining('stages[0].name') });
+    expect(리포트읽기(자료, 'CGP', false)).toEqual({ 리포트: 걸린 });
+    쓰기({ ...맞는리포트, summary: '게임 안 "새로 시작" 버튼으로 다시 했어요' });
+    expect(리포트읽기(자료, 'CGP')).toHaveProperty('리포트');
+  });
 });
 
 describe('펀QA끝몸', () => {
@@ -46,6 +56,14 @@ describe('펀QA끝몸', () => {
     expect(고침).toHaveBeenCalledWith(expect.stringContaining('summary'));
     쓰기({ ...맞는리포트, summary: '' });
     expect(await 펀QA끝몸(자료, 'CGP', [], async () => null)).toMatchObject({ status: 'FAILED', error: expect.stringContaining('fun QA 리포트가 틀렸다') });
+  });
+
+  it('쓰지 않는 말은 한 번 되묻고, 다시 받아도 남으면 Fail 로 닫지 않고 올린다', async () => {
+    const 걸린 = { ...맞는리포트, summary: '첫 맵을 3판 만에 깼어요' };
+    쓰기(걸린);
+    const 되묻기 = vi.fn(async () => null);
+    expect(await 펀QA끝몸(자료, 'CGP', [], 되묻기)).toEqual({ status: 'DONE', result: { funQa: 걸린 } });
+    expect(되묻기).toHaveBeenCalledWith(expect.stringContaining('"판" → 버전'));
   });
 
   it('되묻다 멈춤 · 한도로 끝나면 그 몸으로 끝낸다', async () => {

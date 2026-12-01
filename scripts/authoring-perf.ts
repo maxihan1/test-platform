@@ -9,6 +9,7 @@ import { 돌린다, 멈춤, 부른다, 쉬기 } from './authoring-io.js';
 import { 모델설정, 모델인자 } from './authoring-model.js';
 import { 답에서JSON, 성능프롬프트 } from './authoring-perf-prompt.js';
 import { MCP설정글 } from './authoring-rules.js';
+import { type 글필드, 걸리면한번더, 결과걸림, 단어다시글 } from './authoring-words.js';
 
 export { 답에서JSON, 성능프롬프트 };
 
@@ -25,6 +26,14 @@ export function 성능도구인자(설정파일: string | null): string[] {
   if (설정파일 === null) return 도구없음;
   return ['--tools', '', '--disable-slash-commands', '--setting-sources', 'project,local', '--strict-mcp-config', '--mcp-config', 설정파일, '--allowedTools', 리스크도구.join(',')];
 }
+
+/**
+ * 사람이 읽는 글 필드 — 화면 · QA 리포트에 그대로 나간다(authoring-perf-prompt.ts 종류별 "내는 모양"). 모두 §1 로 본다.
+ * url · method · body · headers · 변수 · 번호 · 경로는 대상 서버의 값이라 안 본다
+ */
+export const 성능글필드: 글필드 = Object.fromEntries(
+  ['name', 'reason', 'why', 'notes', 'basis', 'title', 'items', 'label', 'headline', 'text', 'verified', 'trend', 'impact', 'previous', 'cause'].map((k) => [k, '화면']),
+);
 
 export interface 성능손 {
   부른다: typeof 부른다;
@@ -56,18 +65,26 @@ export async function 성능일하기(일: 성능일, 손: 성능손 = 기본손
     const 설정글 = 일.kind === 'REPORT_RISK' && 주소 !== undefined ? MCP설정글(주소, 일.mcpKey) : undefined;
     const 설정파일 = 설정글 === undefined ? null : join(폴더, 'mcp.json');
     if (설정파일 !== null) writeFileSync(설정파일, 설정글!, { mode: 0o600 });
-    const 답 = await 손.돌린다('claude', ['-p', ...모델인자(모델), '--output-format', 'text', ...성능도구인자(설정파일)], {
-      cwd: 폴더,
-      env: 자식환경(process.env, 폴더),
-      input: 프롬프트,
-      제한,
-      신호,
-    });
+    const 부르기 = (입력: string) =>
+      손.돌린다('claude', ['-p', ...모델인자(모델), '--output-format', 'text', ...성능도구인자(설정파일)], {
+        cwd: 폴더,
+        env: 자식환경(process.env, 폴더),
+        input: 입력,
+        제한,
+        신호,
+      });
+    const 답 = await 부르기(프롬프트);
     if (답.멈춤으로죽음) return { error: '멈춤 신호로 끊겼다' };
     if (답.시간초과) return { error: 'claude 가 15분 안에 끝내지 못했다' };
     if (답.코드 !== 0) return { error: `claude 가 ${답.코드 ?? '못 띄움'} 로 끝났다: ${답.오류.slice(0, 200)}` };
     const 몸 = 답에서JSON(답.낸것);
-    return 몸 === null ? { error: '답에서 JSON 객체를 읽지 못했다' } : { output: 몸 };
+    if (몸 === null) return { error: '답에서 JSON 객체를 읽지 못했다' };
+    // 화면 · 리포트에 그대로 나가는 글이라 단어를 본다. 도구 없는 단발이라 세션을 잇지 않고 앞 답을 실어 한 번 더 부른다
+    const 다시 = async (걸린것: readonly string[]) => {
+      const 또 = await 부르기(`${프롬프트}\n\n[앞서 낸 답]\n${JSON.stringify(몸)}\n\n${단어다시글(걸린것, 'JSON')}`);
+      return 또.코드 === 0 ? 답에서JSON(또.낸것) : null;
+    };
+    return { output: await 걸리면한번더(몸, (b) => 결과걸림(b, 성능글필드), 다시, `성능 AI 일 ${String(일.id)}번(${일.kind})`) };
   } finally {
     rmSync(폴더, { recursive: true, force: true });
   }

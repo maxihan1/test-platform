@@ -15,6 +15,7 @@ import { type 모델, 모델인자, 한도걸렸나 } from './authoring-model.js
 import { 진척누적기, 끝낼상태, 자식제한 } from './authoring-progress.js';
 import { type 집은것, MCP설정글 } from './authoring-rules.js';
 import { 사용량보고 } from './authoring-usage.js';
+import { 몸만, 출력단어되묻기 } from './authoring-words.js';
 import type { 판 } from './authoring-run.js';
 import {
   type 노트자료,
@@ -157,24 +158,26 @@ async function 노트건(
     const 시작 = Date.now();
     const 인자 = 노트자식인자(판.모델, 자리.자료, 자리.임시, 설정파일);
     const 환경 = 결제환경({ ...자식환경(process.env, 자리.gh), ...(자식 === null ? {} : { HOME: 자리.집, TMPDIR: 자리.임시 }) }, undefined);
-    const 돌린것 = await 박동.자식동안(
-      () => 누적.스냅샷({ elapsedSec: Math.floor((Date.now() - 시작) / 1000), caseFiles: 0 }),
-      (신호) =>
-        돌린다(자식 === null ? 'claude' : 'sh', 자식 === null ? 인자 : ['-c', 'umask 077 && exec claude "$@"', 'sh', ...인자], {
-          cwd: 자리.자료,
-          input: 노트지시문(자료, 자리.자료, 설정파일 !== undefined),
-          env: 환경,
-          uid: 자식?.uid,
-          gid: 자식?.gid,
-          조용한제한: 자식제한,
-          신호,
-          흘림: true,
-          흘림줄: (줄) => {
-            const 글 = 누적.먹기(줄);
-            return 글 === null ? null : `[노트] ${것.id}번 ${글}`;
-          },
-        }),
-    );
+    const 자식부르기 = (인자2: readonly string[], 입력: string) =>
+      박동.자식동안(
+        () => 누적.스냅샷({ elapsedSec: Math.floor((Date.now() - 시작) / 1000), caseFiles: 0 }),
+        (신호) =>
+          돌린다(자식 === null ? 'claude' : 'sh', 자식 === null ? [...인자2] : ['-c', 'umask 077 && exec claude "$@"', 'sh', ...인자2], {
+            cwd: 자리.자료,
+            input: 입력,
+            env: 환경,
+            uid: 자식?.uid,
+            gid: 자식?.gid,
+            조용한제한: 자식제한,
+            신호,
+            흘림: true,
+            흘림줄: (줄) => {
+              const 글 = 누적.먹기(줄);
+              return 글 === null ? null : `[노트] ${것.id}번 ${글}`;
+            },
+          }),
+      );
+    const 돌린것 = await 자식부르기(인자, 노트지시문(자료, 자리.자료, 설정파일 !== undefined));
     // 서버가 거절해 멈추는 중이면 자식을 죽인 것이다 — 서버도 받지 않으니 보고하지 않는다
     if (멈춤.까닭 !== null) return;
     const 안떴다 = 돌린것.코드 === null && !돌린것.시간초과 && !돌린것.멈춤으로죽음;
@@ -193,8 +196,16 @@ async function 노트건(
 
     const 글 = 출력파일읽기(자리.자료);
     if (typeof 글 !== 'string') return void (await 손.끝내기({ status: 'FAILED', error: 글.까닭 }));
-    const 몸 = 출력읽기(글);
-    if ('까닭' in 몸) return void (await 손.끝내기({ status: 'FAILED', error: `노트 출력이 맞지 않는다 — ${몸.까닭}` }));
+    const 첫몸 = 출력읽기(글);
+    if ('까닭' in 첫몸) return void (await 손.끝내기({ status: 'FAILED', error: `노트 출력이 맞지 않는다 — ${첫몸.까닭}` }));
+    // 노트는 대상 프로젝트의 기능 · 코드를 적는 글이라 §3 (2026-12-01 사용자). 문서 이름은 저장 키라 안 본다
+    const 단발 = { 낸것: 돌린것.낸것, 인자, 부르기: 자식부르기, 거두기: () => 자식거두기(자식) };
+    const 몸 = await 출력단어되묻기(첫몸, { summary: '케이스', body: '케이스' }, `노트 ${것.id}번`, 단발, () => {
+      const 또글 = 출력파일읽기(자리.자료);
+      return 몸만(typeof 또글 === 'string' ? 출력읽기(또글) : null);
+    });
+    if (멈춤.까닭 !== null) return;
+    if (몸 === null) return void (await 손.끝내기({ status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 노트를 올리지 않는다' }));
 
     await 손.단계('노트 고치는 중 — 새 버전을 저장하는 중');
     const 답 = await 부른다(주소기지, 토큰, `/authoring/requests/${것.id}/note`, { method: 'POST', body: 몸 });
