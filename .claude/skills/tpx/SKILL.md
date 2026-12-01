@@ -77,6 +77,8 @@ pre-push 는 PR 마다 한 번만 돈다(2026-11-28 사용자 「한번만해」
 
 1. `git status --porcelain` 이 비고 `git log origin/<브랜치>..HEAD` 가 0 인지 본다
 2. 진행판 줄은 3단계 1 에서 달았다. 빠졌을 때만 여기서 달고 커밋 · push 한다
+   PR 본문에 남은 것 · 안 한 것 · 넘긴 것이 있으면 진행판 `## LEFT` 영역 끝에 `- [ ]` 줄로 더한다(번호는 이어서, 줄 끝에 `(PR #<번호> 남은 것)`). 진행판의 다른 줄이 이미 맡은 일은 뺀다.
+   PR 본문에만 두면 진행판 줄이 [x] 라 아무도 다시 안 본다(2026-12-01 AIM · MDV PR 의 남은 일 다섯 건이 이렇게 빠졌다). 진행판만 바뀐 push 는 pre-push 가 검사 없이 통과한다
 3. 케이스 파일(`tests/` · `docs/cases/`)을 변경한 PR 만 `npm run check:tests -- --no-held` 를 실행한다. 값을 안 채운 입력이 필요한 케이스(`held`)가 남았으면 merge 하지 않고 보고한다. 케이스를 변경하지 않았으면 건너뛴다(2026-11-24 사용자 「케이스를 작성한 이후에만」). 초안 push 에는 보류가 정상이라 pre-push 는 안 막는다(K13 · 2026-10-24 사용자).
    그다음 `gh pr ready <번호>` → `gh pr edit <번호> --title "<[작업중] 을 뗀 제목>" --body "<최종 본문 — 한 일 · 확인 방법 · 검사 결과 한 줄>"` 순서로 간다
 4. `gh pr view <번호> --json headRefOid -q .headRefOid` 로 헤드를 읽고 `gh pr merge <번호> --merge --delete-branch --match-head-commit <헤드>` →
