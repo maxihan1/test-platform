@@ -52,8 +52,9 @@ export function AuthoringMonitor({
   const 판 = steps === undefined ? null : 단계판만들기(steps);
   const 이어받음 = steps === undefined || sessions === undefined ? null : 이어받음찾기(steps, sessions);
   const 지금표지 = 판?.지금.name ?? null;
+  // 자식이 끝났으면(올리는 중 · PC 를 비켜 준 동안) 마지막 표지는 지난 일이다 — 에이전트 단계 글을 쓴다
   const 지금글 =
-    지금표지 !== null
+    지금표지 !== null && 진척.childRunning
       ? 단계화면찾기(지금표지, 언어, run?.fail ?? 0).지금
       : stage === null
         ? '—'

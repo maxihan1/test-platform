@@ -256,6 +256,11 @@ describe('작성 모니터링 (시안 A안)', () => {
     expect(screen.queryByText('PRD 요구사항')).toBeNull();
   });
 
+  it('자식이 끝났으면 지금 하는 일은 마지막 표지가 아니라 에이전트 단계 글이다 — 올리는 동안 옛 단계가 보이지 않게', () => {
+    const { container } = render(<AuthoringStatusCard 요청={{ ...모니터줄, stage: '올리는 중', progress: { ...모니터진척, childRunning: false } }} 지금={지금} />);
+    expect(container.querySelector('.mon-big')?.textContent).toBe('저장하고 PR 을 만드는 중');
+  });
+
   it('값이 없는 칸은 — 와 이유를 적고 대기 중이면 무엇 · 언제부터를 적는다', () => {
     const { container } = render(
       <AuthoringStatusCard

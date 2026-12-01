@@ -8,6 +8,7 @@ import { QA리포트를맡긴다 } from '../reporting/qaReport.js';
 
 import { 고치기실행식, 고치기실행인가 } from './edit.js';
 import { 도는실행있나, 뿌리, 사슬식, 위로식, 최신실행, 최신식 } from './history.js';
+import { 깨진글 } from './log.js';
 import { 번호 } from './params.js';
 import { db, 보관일, 빚기, 이어받기되나, 칸들, 폴더남기나, 한건, type 요청, type 행 } from './store.js';
 
@@ -18,7 +19,7 @@ const 정수칸 = ['elapsedSec', 'limitSec', 'caseFiles', 'tokens', 'screens'] a
 const 필수칸 = new Set(['childRunning', 'elapsedSec', 'limitSec', 'caseFiles', 'tokens']);
 
 const 정수 = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
-const 글 = (v: unknown, 상한: number): boolean => typeof v === 'string' && v.length >= 1 && v.length <= 상한;
+const 글 = (v: unknown, 상한: number): boolean => typeof v === 'string' && v.length >= 1 && v.length <= 상한 && !깨진글.test(v);
 const 시각 = (v: unknown): boolean => typeof v === 'string' && !Number.isNaN(Date.parse(v));
 /** 정확히 이 키들만 가진 객체인가 — 모르는 키를 받으면 JSONB 에 아무 것이나 쌓인다 */
 const 꼭맞는칸 = (v: unknown, 키들: string[]): v is Record<string, unknown> =>

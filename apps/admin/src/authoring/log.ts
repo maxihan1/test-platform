@@ -6,6 +6,8 @@ import { db } from './store.js';
 const 종류 = new Set(['SAID', 'WAIT', 'RESULT', 'SESSION', 'STOP', 'SILENT']);
 const 한번에 = 50;
 const 시각 = (v: unknown): v is string => typeof v === 'string' && !Number.isNaN(Date.parse(v));
+/** NUL · 짝 없는 서로게이트 — jsonb · text 가 거절해 400 대신 500 이 된다. 진척 글 칸(stop.ts)도 같이 쓴다 */
+export const 깨진글 = /\u0000|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
 
 export interface 로그줄 {
   at: string;
@@ -25,7 +27,7 @@ export function 로그검사(값: unknown): 로그줄[] | null {
     if (typeof 줄 !== 'object' || 줄 === null || Array.isArray(줄)) return null;
     const { at, kind, text, until, ...남은 } = 줄 as Record<string, unknown>;
     if (Object.keys(남은).length > 0 || !시각(at) || typeof kind !== 'string' || !종류.has(kind)) return null;
-    if (typeof text !== 'string' || text.length < 1 || text.length > 300) return null;
+    if (typeof text !== 'string' || text.length < 1 || text.length > 300 || 깨진글.test(text)) return null;
     if (until !== undefined && (kind !== 'SILENT' || !시각(until))) return null;
     줄들.push({
       at: new Date(Date.parse(at)).toISOString(),

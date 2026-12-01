@@ -70,6 +70,8 @@ describe('진척 모양 — 작성 모니터링 선택 칸', () => {
     ['컨텍스트 소수', { contextPct: 5.5 }],
     ['말 빈 글', { lastSaid: '' }],
     ['말 161자', { lastSaid: 'a'.repeat(161) }],
+    ['말에 반쪽 이모지', { lastSaid: `a${'🔍'.slice(0, 1)}` }],
+    ['단계 이름에 NUL', { steps: [{ name: 'a\u0000', sec: 1 }] }],
     ['말 시각 아님', { lastSaidAt: '어제' }],
     ['요구사항 칸 빠짐', { requirements: { target: 1, done: 1, total: 1, covered: 1 } }],
     ['요구사항 다른 키', { requirements: { ...새칸.requirements, extra: 1 } }],

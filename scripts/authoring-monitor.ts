@@ -34,7 +34,7 @@ const 백분 = (토큰: number): number => Math.min(100, Math.max(0, Math.round(
 const 표지줄 = (줄: string): boolean => /^\s*[`"'「]?\s*\[단계\]/.test(줄);
 
 type 쪽 = { type?: string; text?: string };
-type 흐름 = { type?: unknown; subtype?: unknown; parent_tool_use_id?: unknown; message?: { content?: unknown } };
+type 흐름 = { type?: unknown; subtype?: unknown; is_error?: unknown; parent_tool_use_id?: unknown; message?: { content?: unknown } };
 
 interface 세션 {
   시작: number;
@@ -80,9 +80,15 @@ export function 모니터(o: { 가리기: (글: string) => string; 지금?: () =
     줄들.push({ at: 때글(at), kind, text: 글, ...(until === undefined ? {} : { until: 때글(until) }) });
     if (줄들.length > 쌓기상한) 줄들 = 줄들.slice(-쌓기상한);
   };
-  const 새세션 = (때: number): 세션 => {
+  /** 스스로 끝나지 않은(result 가 없거나 오류 result 인) 마지막 세션을 STOP 으로 남긴다 — 한 번만 */
+  const 중단적기 = (): void => {
     const 앞 = 세션들.at(-1);
-    if (앞 !== undefined && !앞.결과) 쌓기('STOP', `세션 ${String(세션들.length)} 중단 · 컨텍스트 사용량 ${String(백분(앞.컨텍스트))}%`, 앞.끝);
+    if (앞 === undefined || 앞.결과) return;
+    앞.결과 = true;
+    쌓기('STOP', `세션 ${String(세션들.length)} 중단 · 컨텍스트 사용량 ${String(백분(앞.컨텍스트))}%`, 앞.끝);
+  };
+  const 새세션 = (때: number): 세션 => {
+    중단적기();
     const s = { 시작: 때, 끝: 때, 결과: false, 컨텍스트: 0 };
     세션들.push(s);
     // 비켜 준 PC 를 다시 받아 새 세션이 떴으면 기다림이 끝났다
@@ -111,7 +117,8 @@ export function 모니터(o: { 가리기: (글: string) => string; 지금?: () =
       const 세 = 세션들.at(-1) ?? 새세션(때);
       세.끝 = 때;
       if (보조) return;
-      if (e.type === 'result') return void (세.결과 = true);
+      // 크레딧 바닥 · API 오류로 끝난 세션은 오류 result 를 낸다 — 스스로 끝낸 것이 아니라 중단으로 본다
+      if (e.type === 'result') return void (세.결과 = e.is_error !== true);
       const 쪽들 = Array.isArray(e.message?.content) ? (e.message.content as 쪽[]) : [];
       if (e.type === 'user') {
         if (쪽들.some((c) => c.type === 'tool_result')) [도구중, 도구끝] = [false, 때];
@@ -174,6 +181,8 @@ export function 모니터(o: { 가리기: (글: string) => string; 지금?: () =
         ...(자리 === null ? {} : { waiting: { what: 자름(자리.what, 80), since: 자리.since } }),
       };
     },
+    /** 행을 닫기 직전 — 사람 중단 · 시간 초과 · 끊김으로 끝난 마지막 세션도 STOP 을 남긴다 */
+    마감: 중단적기,
     /** 신호에 실을 줄 — 50줄까지 꺼낸다. 못 보냈으면 `되돌리기` */
     꺼내기(): 기록줄[] {
       return 줄들.splice(0, 한번에);

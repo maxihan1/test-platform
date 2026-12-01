@@ -29,8 +29,6 @@
 .mon .mon-log li.sys span { color: var(--ink-muted); }
 .mon .mon-log code { font-size: 12px; background: var(--well); border-radius: 3px; padding: 0 4px; }
 .mon .mon-tag { font-style: normal; font-size: 11px; font-weight: 600; padding: 0 7px; border-radius: 999px; background: var(--well); border: 1px solid var(--line); margin-right: 6px; white-space: nowrap; color: var(--ink-muted); }
-.mon .mon-tag.stop { background: var(--fail-soft); color: var(--fail-text); border-color: transparent; }
-.mon .mon-tag.session { background: var(--accent-soft); color: var(--link); border-color: transparent; }
 
 /* 왼쪽 세부 단계 · 오른쪽 지금 하는 일 · 숫자 · 기록 */
 .mon .mon-a { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }

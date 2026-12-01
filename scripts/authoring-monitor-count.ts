@@ -90,13 +90,15 @@ function 회차값(임시: string, 기록들: 기록[]): 진척['run'] {
 }
 
 /**
- * 실행 확인 칸 — 값이 바뀌고 실행 명령이 끝났을 때(`한가함`) RESULT 줄을 남긴다. 도중에 남기면 PC · 폰 기록이 하나씩 떨어질 때마다 같은 회차가 여러 줄로 찍힌다.
- * 처음 본 값은 이어받은 앞 실행 기록이라 안 남긴다
+ * 실행 확인 칸 — 명령이 끝났을 때(`한가함`)만 새 값을 싣고 RESULT 줄을 남긴다. 명령 도중에는 PC · 폰 기록이 하나씩 떨어져 반쪽 회차가 「완료」로 보이고 같은 회차가 여러 줄로 찍힌다.
+ * 처음 본 값은 이어받은 앞 실행 기록이라 줄을 안 남기고 그대로 싣는다
  */
 export function 실행집계기(임시: string, o: { 결과: (글: string) => void; 한가함: () => boolean }): () => 진척['run'] {
   let 열쇠: string | null = null;
   let 값: 진척['run'];
-  let 남긴: string | null = null;
+  let 보인: 진척['run'];
+  let 처음 = true;
+  const 글 = (v: 진척['run']) => (v === undefined ? '' : `${String(v.round)}회차 실행 완료 · Pass ${String(v.pass)} · Fail ${String(v.fail)}`);
   return () => {
     try {
       const 기록들 = readdirSync(임시).flatMap((이름): 기록[] => {
@@ -112,12 +114,11 @@ export function 실행집계기(임시: string, o: { 결과: (글: string) => vo
     } catch (e) {
       console.error(`[남김] 실행 확인 집계를 못 했다 — 앞 값을 싣는다: ${한줄(e)}`);
     }
-    const 글 = 값 === undefined ? '' : `${String(값.round)}회차 실행 완료 · Pass ${String(값.pass)} · Fail ${String(값.fail)}`;
-    if (남긴 === null) 남긴 = 글;
-    else if (글 !== '' && 글 !== 남긴 && o.한가함()) {
-      남긴 = 글;
-      o.결과(글);
+    if (처음) [처음, 보인] = [false, 값];
+    else if (글(값) !== 글(보인) && o.한가함()) {
+      보인 = 값;
+      if (값 !== undefined) o.결과(글(값));
     }
-    return 값;
+    return 보인;
   };
 }

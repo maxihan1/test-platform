@@ -33,6 +33,8 @@ describe('로그 모양', () => {
     ['모르는 종류', [{ at: 때, kind: 'NOPE', text: 'a' }]],
     ['빈 글', [{ at: 때, kind: 'WAIT', text: '' }]],
     ['301자', [{ at: 때, kind: 'WAIT', text: 'a'.repeat(301) }]],
+    ['NUL 이 든 글', [{ at: 때, kind: 'SAID', text: 'a\u0000b' }]],
+    ['반쪽 이모지', [{ at: 때, kind: 'SAID', text: `a${'🔍'.slice(0, 1)}` }]],
     ['시각 아님', [{ at: '어제', kind: 'WAIT', text: 'a' }]],
     ['SILENT 아닌데 until', [{ at: 때, kind: 'WAIT', text: 'a', until: 때 }]],
     ['until 시각 아님', [{ at: 때, kind: 'SILENT', text: 'a', until: '곧' }]],

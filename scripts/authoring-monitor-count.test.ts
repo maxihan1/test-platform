@@ -109,7 +109,7 @@ describe('실행집계기', () => {
     expect(실행집계기(임시, { 결과: () => undefined, 한가함: () => true })()).toEqual({ round: 1, pass: 1, fail: 0, total: 1 });
   });
 
-  it('기록이 없으면 안 싣는다 · 처음 본 회차는 RESULT 를 안 남기고, 바뀐 값은 명령이 끝난 뒤 한 번만 남긴다', () => {
+  it('기록이 없으면 안 싣는다 · 처음 본 회차는 RESULT 없이 싣고, 바뀐 값은 명령이 끝난 뒤에만 싣고 RESULT 를 한 번 남긴다', () => {
     const 임시 = 새폴더();
     쓰기(임시, 'gate3-final-1.json', 기록글({ 'x/A.spec.ts': ['unexpected'] }), 1_000);
     const 결과들: string[] = [];
@@ -117,10 +117,10 @@ describe('실행집계기', () => {
     const 세기 = 실행집계기(임시, { 결과: (글) => 결과들.push(글), 한가함: () => 한가 });
     expect(세기()).toEqual({ round: 1, pass: 0, fail: 1, total: 1 });
     쓰기(임시, 'gate3-final-2.json', 기록글({ 'x/A.spec.ts': ['expected'] }), 2_000);
-    expect(세기()).toEqual({ round: 2, pass: 1, fail: 0, total: 1 });
+    expect(세기()).toEqual({ round: 1, pass: 0, fail: 1, total: 1 });
     expect(결과들).toEqual([]);
     한가 = true;
-    세기();
+    expect(세기()).toEqual({ round: 2, pass: 1, fail: 0, total: 1 });
     세기();
     expect(결과들).toEqual(['2회차 실행 완료 · Pass 1 · Fail 0']);
     expect(실행집계기(새폴더(), { 결과: () => undefined, 한가함: () => true })()).toBeUndefined();

@@ -5,8 +5,8 @@ import { type 보고손, 도는자식, 멈춤 } from './authoring-io.js';
 import type { 기록줄 } from './authoring-monitor.js';
 import { type 진척, 멈추라했나 } from './authoring-progress.js';
 
-/** AI 작업 기록을 쌓는 쪽 — authoring-monitor 의 모니터 */
-type 기록원 = { 꺼내기(): 기록줄[]; 되돌리기(줄들: 기록줄[]): void };
+/** AI 작업 기록을 쌓는 쪽 — authoring-monitor 의 모니터. `마감` 은 행을 닫기 직전에 마지막 줄(세션 중단)을 쌓는다 */
+type 기록원 = { 꺼내기(): 기록줄[]; 되돌리기(줄들: 기록줄[]): void; 마감?(): void };
 
 export function 박동손(손: 보고손, 간격 = 30_000) {
   let 글: string | null = null;
@@ -90,6 +90,7 @@ export function 박동손(손: 보고손, 간격 = 30_000) {
     끝내기: async (몸) => {
       await 멈추기();
       // 마지막 신호 뒤에 쌓인 기록(결과 요약 말 · 마지막 세션)을 행을 닫기 전에 다 싣는다. 한 번이라도 못 실으면 그만두고 끝내기는 보낸다
+      기록?.마감?.();
       for (let 줄들 = 기록?.꺼내기() ?? []; 줄들.length > 0 && 글 !== null; 줄들 = 기록?.꺼내기() ?? []) {
         const 답 = await 손.단계(글, undefined, 줄들).catch((e: unknown) => (e instanceof Error ? e.message : String(e)));
         if ((답 as { status?: unknown } | null)?.status === 200) continue;
