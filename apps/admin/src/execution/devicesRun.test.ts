@@ -100,19 +100,31 @@ describe('디바이스로돌린다', () => {
   });
 
   /** 번호로 할당(POST /api/devices/:serial/hold)만 받는 가짜 팜 — 바쁜 번호도, 연결이 끊긴 번호도 Device VISION 처럼 409 다 */
-  function 번호팜(바쁜: string[], 없는: string[] = []) {
+  function 번호팜(바쁜: string[], 없는: string[] = [], 끊김: string[] = []) {
     const 불림: string[] = [];
     const 부르기 = vi.fn(async (주소: string | URL | Request, 설정?: RequestInit) => {
       const 길 = String(주소).replace(팜, '');
       const 방법 = 설정?.method ?? 'GET';
       불림.push(`${방법} ${길}`);
       const 번호 = /^\/api\/devices\/([^/]+)\/hold$/.exec(길)?.[1];
+      if (방법 === 'POST' && 번호 !== undefined && 끊김.includes(번호)) throw new Error('The operation was aborted due to timeout');
       if (방법 === 'POST' && 번호 !== undefined && 바쁜.includes(번호)) return 답(409, { refused: '사용 중(lee)' });
       if (방법 === 'POST' && 번호 !== undefined && 없는.includes(번호)) return 답(409, { refused: '디바이스가 지금 연결돼 있지 않습니다' });
       return 답(200, {});
     });
     return { 부르기: 부르기 as unknown as typeof fetch, 불림 };
   }
+
+  // exclusive 라 내가 못 받은 할당이 남으면 같은 실행이 그 번호를 다시 요청할 때 자기 할당에 거절된다 (AFX-F8-01 명세 리뷰)
+  it('선택한 디바이스 할당의 답을 못 받으면 그 번호에 반납을 한 번 보내고 다음 번호로 간다', async () => {
+    const 팜가짜 = 번호팜([], [], ['A']);
+    const 고른 = ['A', 'B'];
+    const 표 = (묶음: number): 나눔표 => ({ 대수: 2, 묶음, 시간: 1 });
+    await 디바이스로돌린다([항목(1, 표(0), { 고른 }), 항목(2, 표(1), { 고른 })].map(단위), 설정(팜가짜.부르기));
+
+    expect(팜가짜.불림.indexOf('DELETE /api/devices/A/hold')).toBeGreaterThan(팜가짜.불림.indexOf('POST /api/devices/A/hold'));
+    expect(돈것.map(([, 폰]) => 폰?.udid)).toContain('B');
+  });
 
   it('실행 창에서 선택한 디바이스가 있으면 조건 잡기 대신 그 번호로 할당하고 사용 중인 번호는 건너뛴다', async () => {
     const 팜가짜 = 번호팜(['B']);

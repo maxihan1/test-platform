@@ -102,11 +102,6 @@ export function 잡은폰(트리: string, 갈래: 폰갈래 = '게임'): string 
   return 폰번호꼴.test(번호) ? 번호 : null;
 }
 
-/** 잡은 때(epoch ms) — 잡기 기록 파일을 쓴 시각. 잡기 끝을 따로 안 적어 10판 확인 일꾼이 이것에 잡기 길이를 더해 다음 판을 시작할지 본다. 없으면 null */
-export function 잡은때(트리: string, 갈래: 폰갈래 = '게임'): number | null {
-  return lstatSync(join(트리, `.${갈래들[갈래].도구}`, 'held'), { throwIfNoEntry: false })?.mtimeMs ?? null;
-}
-
 /**
  * 폰 기록을 파일마다 — 깨진 기록은 빼고 본다(그 파일을 다시 돌리면 된다).
  * PC 게임의 윈도우 값(패드마다 프로젝트 하나)은 한 파일로 모은다 — 패드는 기록 이름의 PC 번호 꼬리(`pc-pc1:ps5`)로 갈려 판정에서 섞이지 않는다

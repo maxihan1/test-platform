@@ -101,7 +101,9 @@ export async function 고른폰잡기(팜: 팜, 후보: readonly string[], 몇: 
     if (!폰번호꼴.test(폰)) continue;
     try {
       await 팜부르기(팜, 'POST', `/api/devices/${encodeURIComponent(폰)}/hold`, { minutes: 30, exclusive: true, ...팜.표시 });
-    } catch {
+    } catch (err) {
+      // 답을 못 받았으면 VISION 은 할당했을 수 있다 — 기록이 없어 에이전트도 못 반납하니 반납을 한 번 보낸다. 거절(HTTP 409)은 남의 할당이라 보내지 않는다
+      if (!(err instanceof Error && err.message.startsWith('HTTP '))) await 팜부르기(팜, 'DELETE', `/api/devices/${encodeURIComponent(폰)}/hold`).catch(() => undefined);
       continue;
     }
     try {
@@ -128,6 +130,18 @@ export async function 첫빈디바이스(팜: 팜, 고른: readonly string[], �
 
 /** 작성에 쓸 디바이스 목록 — 에이전트가 쉼표로 넘긴 값. 디바이스 번호 형태만 받는다. 안 골랐으면 빈 목록(팜의 아무 빈 디바이스나 쓴다) */
 export const 고른폰들 = (값: string | undefined): string[] => [...new Set((값 ?? '').split(',').map((x) => x.trim()).filter((x) => 폰번호꼴.test(x)))];
+
+/** 그 디바이스 할당이 끝나기까지 남은 ms — VISION 목록의 할당 끝(session.until)에서 VISION 시계(now)를 뺀다. 할당이 없거나 못 읽으면 null */
+export async function 남은할당ms(팜: 팜, 폰: string): Promise<number | null> {
+  try {
+    const v = (await 팜부르기(팜, 'GET', '/api/devices')) as { value?: { now?: unknown; devices?: { serial?: unknown; session?: { until?: unknown } }[] } } | null;
+    const 끝 = v?.value?.devices?.find((p) => p.serial === 폰)?.session?.until;
+    const 지금 = v?.value?.now;
+    return typeof 끝 === 'number' && typeof 지금 === 'number' ? 끝 - 지금 : null;
+  } catch {
+    return null;
+  }
+}
 
 /** 잡은 폰 · PC 의 잡기를 늘리고 늘린 번호를 돌려준다. 팜은 끝나기 10분 전부터만 30분을 더한다(그 전은 409). 던지지 않는다 — 못 늘리면 30분 뒤 팜이 푼다 */
 export async function 폰잡기늘리기(팜: 팜, 폰들: readonly string[]): Promise<string[]> {

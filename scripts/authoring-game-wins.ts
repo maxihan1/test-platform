@@ -2,6 +2,7 @@
 // 함수는 어디서 불려도 그 판의 시작 조건을 맞추고 한 판을 끝까지 한 뒤 { 이김: true | false } 를 돌려준다
 // 쓰는 법: npx tsx scripts/authoring-game-wins.ts <테스트 폴더> <도우미 파일 이름> <함수> ['<인자 JSON 배열>'] [--max <한 판 초 — 1800까지>] — 0 다 이김 · 1 졌다 · 2 부를 수 없음(판을 안 셈) · 3 남음(같은 명령을 다시)
 // 작성 자식이 부르면 판은 셸과 떨어진 일꾼이 돈다(authoring-game-wins-bg.ts) — 이 명령은 8분까지 기다리고 3 으로 돌아간다. 일꾼은 부름 예산 없이 판마다 끝까지 돈다
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { gameLink } from '@platform/kit/game';
@@ -10,7 +11,8 @@ import type { Link } from 'control-cli';
 import { 게임자료환경 } from './authoring-check-game.js';
 import { 부를준비 } from './authoring-game-play-call.js';
 import { 기본손잡이, 끝적기, 뒤에서돌리기, 일꾼깃발 } from './authoring-game-wins-bg.js';
-import { 잡은때 } from './authoring-run3-game.js';
+import { 남은할당ms, 잡기계속늘리기 } from './authoring-phone-farm.js';
+import { 잡은폰 } from './authoring-run3-game.js';
 import { 기록남기기 } from './authoring-game-play-log.js';
 import { type 조작결과, 돌린다 } from './authoring-game-play.js';
 import { type 판수, 다채웠나, 이긴판읽기, 이긴판적기, 채울판 } from './authoring-game-wins-log.js';
@@ -24,11 +26,15 @@ const 부름ms = 9 * 60_000;
 const 붙고거두기ms = 60_000;
 /** 일꾼의 판 하나 한도(초) — 셸에 안 묶여 긴 맵(16116 첫 맵 약 11분)도 끝까지 돈다 */
 export const 일꾼최대초 = 1800;
-/** 잡기 길이 — 잡기 끝을 따로 안 적어 잡은 때에 이만큼 더한다(지침의 `hold --minutes 30`) */
-export const 잡기ms = 30 * 60_000;
+/** 할당이 이만큼 안으로 끝나 가는데 안 늘었으면 더 기다리지 않는다 — 일꾼이 5분마다 늘리고 VISION 은 끝나기 10분 전부터 늘려 준다 */
+const 늘림포기ms = 5 * 60_000;
+const 다시볼ms = 60_000;
 
-/** 판을 직접 돌린다 — 일꾼이면 판 하나 한도가 30분이고, 부름 예산(9분) 대신 잡기 끝(epoch ms) 안에 다음 판이 들어갈 때만 시작한다 */
-export async function 실행(인자: string[], 트리 = process.cwd(), env: NodeJS.ProcessEnv = process.env, 길?: Link, 지금: () => number = Date.now, 일꾼?: { 잡기끝: number }): Promise<number> {
+/**
+ * 판을 직접 돌린다 — 일꾼이면 판 하나 한도가 30분이고, 부름 예산(9분) 대신 남은 할당 안에 다음 판이 들어갈 때만 시작한다.
+ * 안 들어가면 일꾼이 할당을 늘릴 때까지 기다린다. 도중에 반납하면 게임 · 저장 데이터가 지워지고, 할당 중에 hold 를 다시 부르면 거절된다(exclusive · AFX-F8-01)
+ */
+export async function 실행(인자: string[], 트리 = process.cwd(), env: NodeJS.ProcessEnv = process.env, 길?: Link, 지금: () => number = Date.now, 일꾼?: { 남은ms: () => Promise<number | null>; 쉬기?: (ms: number) => Promise<void> }): Promise<number> {
   const 것 = await 부를준비('authoring-game-wins', 머리, 인자, 트리, env, 일꾼 === undefined ? undefined : 일꾼최대초);
   if (것 === null) return 2;
   const { 폴더, 파일, 이름, 넘길, 초, 비밀들, 자료 } = 것;
@@ -61,10 +67,18 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   try {
     const 시작 = 지금();
     for (let 첫 = true; !다채웠나(판); 첫 = false) {
-      // 일꾼은 잡기가 끝나기 전에 끝날 판만 시작한다 — 잡기가 끝나면 팜이 명령을 거절해 그 판을 못 센다
-      if (일꾼 !== undefined && 지금() + 초 * 1000 + 붙고거두기ms > 일꾼.잡기끝) {
-        console.log(`${끝말()} — 잡기 남은 시간 안에 다음 판이 안 들어간다. 놓고 다시 잡은 뒤(\`npx control-cli release\` → \`npx control-cli hold --minutes 30\` · PC 는 \`--pc\` → 게임을 다시 연다) 같은 명령을 다시 부른다. 잡은 채 hold 를 부르면 이미 사용 중이라 거절된다`);
-        return 3;
+      // 일꾼은 할당이 끝나기 전에 끝날 판만 시작한다 — 할당이 끝나면 팜이 명령을 거절해 그 판을 못 센다. 모자라면 일꾼이 늘릴 때까지 기다린다
+      if (일꾼 !== undefined) {
+        const 판ms = 초 * 1000 + 붙고거두기ms;
+        let 남음 = await 일꾼.남은ms();
+        while (남음 !== null && 남음 < 판ms && 남음 > 늘림포기ms) {
+          await (일꾼.쉬기 ?? ((ms: number) => new Promise<void>((깨운다) => setTimeout(깨운다, ms))))(다시볼ms);
+          남음 = await 일꾼.남은ms();
+        }
+        if (남음 === null || 남음 < 판ms) {
+          console.log(`${끝말()} — ${남음 === null ? '할당 남은 시간을 못 읽었다' : '할당이 늘지 않았다'}. 같은 명령을 한 번 더 부른다. 또 이 줄이면 할당이 풀린 것이니 다시 할당한 뒤(\`npx control-cli hold --minutes 30\` · PC 는 \`--pc\` → 게임을 다시 연다) 같은 명령을 부른다. 할당 중에 hold 를 다시 부르면 이미 사용 중이라 거절된다`);
+          return 3;
+        }
       }
       if (일꾼 === undefined && !첫 && 지금() - 시작 + 초 * 1000 + 붙고거두기ms > 부름ms) {
         console.log(`${끝말()} — 남았다. 같은 명령을 다시 부른다(디바이스를 새로 잡았으면 함수가 그 자리까지 다시 간다)`);
@@ -114,10 +128,17 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   const 자료 = process.env[게임자료환경];
   if (인자.includes(일꾼깃발)) {
     let 코드 = 2;
+    // 판을 도는 동안 할당을 5분마다 늘린다 — 돌려 보기 명령(authoring-run3-game)과 같다. 늘면 held 시각도 새로 찍힌다
+    const 폰 = 잡은폰(process.cwd());
+    const 팜 = { 부르기: fetch, 주소: (process.env.PLATFORM_APPIUM_URL ?? '').replace(/\/wd\/hub\/?$/, '') };
+    const 토큰 = () => process.env.PLATFORM_APPIUM_TOKEN;
+    const 늘리기끝 = 폰 === null || 팜.주소 === '' ? async () => {} : 잡기계속늘리기(팜, 토큰, [폰], new Map([[폰, join(process.cwd(), '.control-cli', 'held')]]));
     try {
-      코드 = await 실행(인자.filter((x) => x !== 일꾼깃발), process.cwd(), process.env, undefined, Date.now, { 잡기끝: (잡은때(process.cwd()) ?? Date.now()) + 잡기ms });
+      코드 = await 실행(인자.filter((x) => x !== 일꾼깃발), process.cwd(), process.env, undefined, Date.now, { 남은ms: () => (폰 === null || 팜.주소 === '' ? Promise.resolve(null) : 남은할당ms({ ...팜, 토큰: 토큰() }, 폰)) });
     } catch (e) {
       console.error(`${머리} 일꾼이 멈췄다 — ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      await 늘리기끝();
     }
     if (자료 !== undefined) 끝적기(자료, 코드);
     process.exit(코드);
