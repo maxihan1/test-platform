@@ -95,7 +95,7 @@ describe('체크포인트', () => {
     expect(체크포인트([목표({ 열쇠: ['game:A', 'game:B'] })], 행들)[0]).toMatch(/열쇠가 틀렸다/);
     expect(체크포인트([목표({})], null)[0]).toMatch(/조작 맵이 없어/);
     const 두장면 = 맵읽기(맵글짓기([행({ kind: 'MOVE', from_key: 'game:Main', action: '가기', to_key: 'game:Lobby' })]));
-    expect(체크포인트([목표({ 열쇠: ['game:Lobby'] })], 두장면)[0]).toMatch(/여럿이다 — game:Main · game:Lobby — 로그인 직후 화면 열쇠를 목표의 「출발」 칸에 적는다/);
+    expect(체크포인트([목표({ 열쇠: ['game:Lobby'] })], 두장면)[0]).toMatch(/여럿이다 — game:Main · game:Lobby — 로그인 직후 화면 키를 목표의 「출발」 칸에 적는다/);
     expect(체크포인트([목표({ 열쇠: ['game:Lobby'], 출발: 'game:Main' })], 두장면)).toEqual([]);
   });
 });
