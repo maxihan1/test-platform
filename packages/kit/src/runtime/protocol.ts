@@ -56,6 +56,11 @@ export const FARM_EVIDENCE_DIR = 'farm';
 // 정기 실행은 통과 항목도 오류 파일을 남기고 admin 안정화 집계가 읽는다 (도메인/안정화 §3.15 결정 3)
 export const GAME_TREE_FILE = 'game-tree.txt';
 export const GAME_ERRORS_FILE = 'game-errors.txt';
+// 프로시저는 Pass 가 아닌 케이스마다 구간이 닫힌 순간의 오브젝트 목록을 따로 남긴다. 위 GAME_TREE_FILE 은 프로시저 끝 화면이라 가운데 케이스 것이 아니다.
+// admin 은 케이스 줄에 이 파일을 먼저, 없으면 GAME_TREE_FILE 을 보인다 (도메인/게임 §3.10 "실행 결과")
+const 케이스목록머리 = 'game-tree-';
+export const 케이스오브젝트목록파일 = (tcId: string): string => `${케이스목록머리}${tcId}.txt`;
+export const 케이스오브젝트목록인가 = (name: string): boolean => name.startsWith(케이스목록머리) && name.endsWith('.txt');
 
 // 게임 항목의 데이터 대조 줄 · 부른 서버 API 를 리포터에 넘길 때 쓰는 첨부 이름 (공통/3-공유계약 「게임 테스트 타입」)
 export const GAME_ATTACHMENT = 'platform-game';

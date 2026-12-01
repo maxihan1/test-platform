@@ -189,6 +189,21 @@ describe('프로시저 단계', () => {
     expect(결과.cases).toEqual([{ tcId: 보류.tcId, status: 'NA', durationMs: 0, error: { message: '값이 비었다' } }]);
   });
 
+  it('게임 단계는 케이스 구간이 닫힐 때마다 눌러 둔 입력을 거둔다. 다음 케이스가 앞 케이스의 키를 물려받지 않는다', async () => {
+    const 차례: string[] = [];
+    const game = { 입력을거둔다: vi.fn(async () => { 차례.push('거둠'); }), 다시켜기전오류를꺼낸다: () => [], errors: async () => ({ last: 0, errors: [] }) };
+    const [a, b] = [케이스(), 케이스()];
+    const 본문: ProcedureBody = async () => {
+      await test.case(a, () => { 차례.push('a'); throw new Error('목적지에 닿지 않았다'); });
+      await test.case(b, async () => { 차례.push('b'); await 확인('b 확인', 1, 1)(); });
+    };
+
+    const 결과 = await 프로시저단계(프로시저([a, b]), 본문, a.tcId)(입력({ game: game as unknown as ScenarioCaseInput['game'] }));
+
+    expect(결과.cases?.map((c) => c.status)).toEqual(['FAIL', 'PASS']);
+    expect(차례).toEqual(['a', '거둠', 'b', '거둠', '거둠']);
+  });
+
   it('폰 연결이 없으면 케이스를 안 돌아 판정 줄이 없다', async () => {
     const a = 케이스();
 

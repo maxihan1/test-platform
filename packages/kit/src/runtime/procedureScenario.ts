@@ -67,6 +67,10 @@ export function 프로시저단계(procedure: ProcedureSpec, body: ProcedureBody
         clearTimeout(타이머);
         if (한도 > 0) 타이머 = setTimeout(끊는다, 한도);
       },
+      // 케이스 사이에도 눌러 둔 입력을 거둔다(단독 실행과 같다). 오브젝트 목록은 시나리오에 한 벌이라 단계 끝에 남긴다
+      케이스뒤: async () => {
+        await game?.입력을거둔다();
+      },
     };
     // 보류 케이스는 main 에 못 들어온다(K13). 그래도 다 보류면 돌린 것이 없다 — 단계는 다 통과해야 통과라 초록으로 두지 않는다 (결정 17)
     if (proc.at === -1) return { ...못돈다(`${procedure.procId}의 케이스가 모두 보류다`), cases: proc.results.map((r) => 판정줄(r!)) };
