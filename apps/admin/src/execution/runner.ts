@@ -10,7 +10,7 @@ import { 케이스판 } from '../apidoc/caseDoc.js';
 
 import { 서명주소 } from './buildFile.js';
 import { 거를패키지, 단위잡는분, 팜주소, 팜폰으로, 폰Chrome으로 } from './farm.js';
-import { 실행팜토큰 } from './farmToken.js';
+import { 실행팜토큰, 실행표시 } from './farmToken.js';
 import { 항목을보냈다, 항목폰화면, 항목화면을닫는다, 항목화면을연다 } from './live.js';
 import { PC화면을단다 } from './pcScreen.js';
 import type { 줄결과 } from './runLifecycle.js';
@@ -249,17 +249,18 @@ export async function 폰에보낸다(runId: number, 것: 보낼것, 멈췄나: 
   } catch (err) {
     return 못감('누른 사람의 Device VISION 토큰을 받지 못했습니다', err instanceof Error ? err.message : String(err));
   }
+  const 표시 = await 실행표시(runId); // VISION 목록의 요청한 사람 · 용도 (러너 §5.2 "요청한 사람 · 용도")
   if (폰Chrome) {
     return 폰Chrome으로(
       팜,
       async (칸, 화면, 이름) => 폰화면과(화면, async () => 멈춤() ?? 보낸다({ ...body, ...칸 }), 이름),
       (까닭) => 못감(까닭),
-      토큰,
+      토큰, undefined, undefined, 표시,
     );
   }
   // 올린 빌드는 앱 값 없이 번호만 온다 — 빌드가 앞서 APK 를 까니 거르지 않는다 (러너 §5.2 「플레이스토어 앱 — 패키지 이름」).
   // 잡는 시간은 러너 한도보다 긴 가장 짧은 값이다 — 케이스 하나면 30분, 프로시저는 케이스 수만큼 는다 (러너 §5.2 「케이스별 한도」)
-  return 팜폰으로(팜, (udid, 화면, 이름) => 폰화면과(화면, () => 보낸다폰(udid, 토큰), 이름), (까닭) => 못감(까닭), undefined, undefined, 단위잡는분(body.timeoutMs), 토큰, 거를패키지(item.app));
+  return 팜폰으로(팜, (udid, 화면, 이름) => 폰화면과(화면, () => 보낸다폰(udid, 토큰), 이름), (까닭) => 못감(까닭), undefined, undefined, 단위잡는분(body.timeoutMs), 토큰, 거를패키지(item.app), 표시);
 }
 
 // 러너가 거절하거나 못 닿으면 그 실행 단위의 케이스만 NA 로 접는다 — 정식 실행 · 케이스 테스트 실행 · 호환성 · 기기 성능이 같은 문장으로 접는다

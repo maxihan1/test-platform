@@ -15,7 +15,7 @@ import { 러너답 } from './runnerFixture.js';
 
 // 화면 애플리케이션 케이스로 둔다 — 판 읽기는 runner.test.ts 가 본다
 vi.mock('../apidoc/caseDoc.js', () => ({ 케이스판: vi.fn(async () => ({})) }));
-vi.mock('./farmToken.js', () => ({ 실행팜토큰: vi.fn(async () => undefined) }));
+vi.mock('./farmToken.js', () => ({ 실행팜토큰: vi.fn(async () => undefined), 실행표시: vi.fn(async () => ({})) }));
 
 const 항목: PendingItem = {
   historyId: 42,

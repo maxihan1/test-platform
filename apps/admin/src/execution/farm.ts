@@ -160,13 +160,14 @@ export async function 조건잡기(
   패키지: string | undefined,
   부르기: typeof fetch = fetch,
   쉬기: (ms: number) => Promise<void> = (ms) => new Promise((깨운다) => setTimeout(깨운다, ms)),
+  표시?: 요청표시,
 ): Promise<잡은디바이스 | { 거절: string; 다시: boolean }> {
   const 끝 = Date.now() + 정리_기다림_ms;
   for (;;) {
     const res = await 부르기(`${팜}/api/devices/acquire`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...팜머리(process.env, 토큰) },
-      body: JSON.stringify({ minutes: 분, ...(패키지 !== undefined && { app: 패키지 }) }),
+      body: JSON.stringify({ minutes: 분, ...(패키지 !== undefined && { app: 패키지 }), ...표시 }),
       signal: AbortSignal.timeout(팜_제한_ms),
     });
     const 몸 = ((await res.json().catch(() => null)) as { value?: { refused?: unknown; soon?: unknown; held?: { serial?: unknown; screen?: unknown } } } | null)?.value;
