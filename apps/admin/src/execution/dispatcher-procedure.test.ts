@@ -223,7 +223,7 @@ describe('도는동안늘린다', () => {
     vi.useFakeTimers();
     const 늘린다 = vi.fn(async () => undefined);
     let 끝낸다 = (): void => undefined;
-    const 일 = 도는동안늘린다({ execId: 50, procId: 프로시저, 케이스들: 셋() }, 늘린다, () => new Promise<void>((done) => { 끝낸다 = done; }));
+    const 일 = 도는동안늘린다(늘린다, () => new Promise<void>((done) => { 끝낸다 = done; }));
 
     await vi.advanceTimersByTimeAsync(11 * 60_000);
     expect(늘린다).toHaveBeenCalledTimes(2);
@@ -232,19 +232,5 @@ describe('도는동안늘린다', () => {
     await 일;
     await vi.advanceTimersByTimeAsync(20 * 60_000);
     expect(늘린다).toHaveBeenCalledTimes(2);
-  });
-
-  it('옛 꼴 케이스는 도는 동안 늘리지 않는다 — 보내기 전 한 번이면 된다', async () => {
-    vi.useFakeTimers();
-    const 늘린다 = vi.fn(async () => undefined);
-    let 끝낸다 = (): void => undefined;
-    const 옛 = 케이스(9, 'XDP-FN-201', { execId: 9 });
-    delete 옛.procId;
-    const 일 = 도는동안늘린다({ execId: 9, 케이스들: [옛] }, 늘린다, () => new Promise<void>((done) => { 끝낸다 = done; }));
-
-    await vi.advanceTimersByTimeAsync(11 * 60_000);
-    끝낸다();
-    await 일;
-    expect(늘린다).not.toHaveBeenCalled();
   });
 });

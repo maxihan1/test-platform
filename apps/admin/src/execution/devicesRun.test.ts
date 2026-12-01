@@ -213,6 +213,45 @@ describe('디바이스로돌린다', () => {
     expect(팜가짜.놓은().sort()).toEqual(['P1', 'P2', 'P3']);
   });
 
+  it('혼자 도는 줄이 도는 동안 멀티 디바이스 케이스에 쓸 둘째 디바이스도 5분마다 늘린다 — 안 늘리면 30분에 Device VISION 이 반납한다', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const 팜가짜 = 가짜팜(['P1', 'P2']);
+      const 표 = (더: Partial<나눔표>): 나눔표 => ({ 대수: 2, ...더 });
+      let 멀티전늘림 = -1;
+      const 보는돌기 = vi.fn(async (u: 실행단위) => {
+        if (u.execId === 9) 멀티전늘림 = 팜가짜.불림.filter((x) => x === 'POST /api/devices/P2/hold/extend').length;
+        // 혼자 도는 케이스 하나가 5분 걸린다
+        else if (u.execId >= 3) await vi.advanceTimersByTimeAsync(5 * 60_000);
+      });
+      await 디바이스로돌린다(
+        [항목(1, 표({ 묶음: 0, 시간: 1 })), 항목(2, 표({ 묶음: 1, 시간: 1 })), 항목(3, 표({ 혼자: true })), 항목(4, 표({ 혼자: true })), 항목(9, 표({ 멀티: true }))].map(단위),
+        설정(팜가짜.부르기, { 돌기: 보는돌기 }),
+      );
+
+      // 묶음을 보내기 전 1번 · 혼자 줄 10분 동안 5분마다 2번 · 멀티 디바이스 케이스를 보내기 전 1번
+      expect(멀티전늘림).toBe(4);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('게임 시나리오처럼 한도가 없는 옛 꼴 케이스가 오래 도는 동안에도 두 디바이스를 5분마다 늘린다', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const 팜가짜 = 가짜팜(['P1', 'P2']);
+      const 긴돌기 = vi.fn(async () => {
+        await vi.advanceTimersByTimeAsync(150 * 60_000);
+      });
+      await 디바이스로돌린다([단위(항목(1, { 대수: 2, 멀티: true }, { tcId: 'XT-GS-001', engine: 'GAME', timeoutMs: 0 }))], 설정(팜가짜.부르기, { 돌기: 긴돌기 }));
+
+      const 늘림 = (s: string) => 팜가짜.불림.filter((x) => x === `POST /api/devices/${s}/hold/extend`).length;
+      expect([늘림('P1'), 늘림('P2')]).toEqual([31, 31]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('멀티 디바이스 케이스만 있으면 두 대를 잡고, 끝내 한 대뿐이면 1분마다 30분까지 다시 잡아 본 뒤 그 케이스만 닫는다', async () => {
     const 팜가짜 = 가짜팜(['P1']);
     const 쉬기 = vi.fn(async (_ms: number) => undefined);

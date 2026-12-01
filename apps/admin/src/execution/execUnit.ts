@@ -121,10 +121,10 @@ const 늘리는_ms = 5 * 60_000;
 
 /**
  * 게임 실행은 폰 · PC 를 실행 하나에 한 번 잡고 실행 단위를 보내기 전에 늘린다. 프로시저 하나는 20분까지 돌 수 있어(케이스 10개 × 2분)
- * 보내기 전 한 번으로는 모자란다 — 도는 동안에도 늘리기를 부른다. 옛 꼴 케이스는 2분이라 전과 같다 (도메인/러너 §5.2 「케이스별 한도」)
+ * 보내기 전 한 번으로는 모자란다 — 도는 동안에도 늘리기를 부른다. 옛 꼴 케이스도 같다 — 게임 시나리오(-GS-)는 한도가 없어 120분을 넘길 수 있다 (도메인/러너 §5.2 「케이스별 한도」)
  */
-export async function 도는동안늘린다(단위: 실행단위, 늘린다: () => Promise<void>, 일: () => Promise<void>): Promise<void> {
-  const 주기 = 단위.procId === undefined ? undefined : setInterval(() => void 늘린다(), 늘리는_ms);
+export async function 도는동안늘린다(늘린다: () => Promise<void>, 일: () => Promise<void>): Promise<void> {
+  const 주기 = setInterval(() => void 늘린다(), 늘리는_ms);
   try {
     await 일();
   } finally {
