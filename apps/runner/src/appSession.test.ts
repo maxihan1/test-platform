@@ -197,12 +197,24 @@ describe('앱연결을닫는다 — 멀티 디바이스 케이스의 둘째 폰'
 
     await 앱연결을닫는다(3, 9);
 
-    expect((fetchMock.mock.calls as [string, RequestInit][]).map(([u, i]) => `${String(i.method)} ${u}`)).toEqual([
-      'DELETE http://farm:4723/session/abc-123',
-      'POST http://farm:4723/session/def-456/orientation',
-      'DELETE http://farm:4723/session/def-456',
-    ]);
+    const 부른 = (fetchMock.mock.calls as [string, RequestInit][]).map(([u, i]) => `${String(i.method)} ${u}`);
+    expect(부른.filter((x) => x.includes('abc-123'))).toEqual(['DELETE http://farm:4723/session/abc-123']);
+    expect(부른.filter((x) => x.includes('def-456'))).toEqual(['POST http://farm:4723/session/def-456/orientation', 'DELETE http://farm:4723/session/def-456']);
     expect([첫째, join(폴더, APPIUM_SESSION_FILE2), join(폴더, PHONE_STATE_FILE2)].map(existsSync)).toEqual([false, false, false]);
+  });
+
+  it('두 폰을 같이 닫는다 — 하나가 오래 걸려도 다른 하나의 닫기를 기다리게 하지 않는다', async () => {
+    번호를_적는다(3, 9, 'abc-123');
+    writeFileSync(join(runDir('3', '9'), APPIUM_SESSION_FILE2), 'def-456\n');
+    let 풀기 = (): void => {};
+    fetchMock.mockImplementation((url: string) =>
+      url.endsWith('abc-123') ? new Promise((done) => (풀기 = () => done(new Response(null, { status: 200 })))) : Promise.resolve(new Response(null, { status: 200 })),
+    );
+
+    const 닫기 = 앱연결을닫는다(3, 9);
+    await vi.waitFor(() => expect(fetchMock.mock.calls.map((c) => c[0])).toContain('http://farm:4723/session/def-456'));
+    풀기();
+    await 닫기;
   });
 });
 

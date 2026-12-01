@@ -44,6 +44,13 @@ describe('두대를연다', () => {
     expect(판.연것).toEqual([]);
   });
 
+  it('첫째 번호가 없거나 둘째와 같으면 아무 연결도 열지 않고 던진다 — 같은 폰에 연결 둘이 겹친다', async () => {
+    const 글 = '멀티 디바이스 케이스는 첫째 디바이스(udid)를 정해 주고 둘째(R3CW)와 달라야 한다';
+    await expect(두대를연다({ PLATFORM_DEVICE_UDID2: 'R3CW' })).rejects.toThrow(글);
+    await expect(두대를연다({ PLATFORM_DEVICE_UDID: 'R3CW', PLATFORM_DEVICE_UDID2: 'R3CW' })).rejects.toThrow(글);
+    expect(판.연것).toEqual([]);
+  });
+
   it('게임을 USB 길로 열면 두 폰이 같은 포트를 써서 열기 전에 던진다', async () => {
     const env = { PLATFORM_DEVICE_UDID: 'R58M', PLATFORM_DEVICE_UDID2: 'R3CW', PLATFORM_ENGINE: 'GAME', PLATFORM_GAME_LINK: 'usb' };
     await expect(두대를연다(env)).rejects.toThrow('멀티 디바이스 게임 케이스는 USB 로 실행하지 못한다');

@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import type { AppDriver } from './app.js';
 import { stepScope, type RunScope, type StepScope, type 짚을요소 } from './context.js';
-import { PNG, 앱을지켜본다, 웹사진, 웹을지켜본다, 표시를그린다 } from './highlight.js';
+import { PNG, 둘째폰을지켜본다, 앱을지켜본다, 웹사진, 웹을지켜본다, 표시를그린다 } from './highlight.js';
 import { runStep } from './step.js';
 import { verify } from './verify.js';
 
@@ -153,6 +153,21 @@ describe('앱 — 마지막으로 다룬 요소 번호', () => {
       쏜다('result', { command: 'findElement', result: { error: new Error('no such element') } });
     });
     expect(못찾음.마지막요소).toBeUndefined();
+  });
+
+  it('멀티 디바이스 케이스의 둘째 폰을 다루면 첫째 폰에서 적은 요소를 비운다 — 실패 사진은 첫째 폰이다', () => {
+    const 첫째 = 가짜폰();
+    const 둘째 = 가짜폰();
+    앱을지켜본다(첫째.driver);
+    둘째폰을지켜본다(둘째.driver);
+    둘째폰을지켜본다(둘째.driver);
+    expect(둘째.듣기.command).toHaveLength(1);
+
+    const 절차 = 절차안(() => {
+      첫째.쏜다('command', { command: 'elementClick', endpoint: '/session/s/element/btn-1/click' });
+      둘째.쏜다('command', { command: 'elementClick', endpoint: '/session/t/element/btn-9/click' });
+    });
+    expect(절차.마지막요소).toBeUndefined();
   });
 
   it('$$ 목록의 줄 안에서 이어 찾아 읽은 요소를 짚는다 — 요소 주소로 간 명령의 번호다', () => {

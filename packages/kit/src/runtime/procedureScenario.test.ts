@@ -41,6 +41,17 @@ beforeEach(() => {
 });
 
 describe('프로시저 단계', () => {
+  it('멀티 디바이스 프로시저는 본문을 돌지 않고 단계 실패로 돌려준다 — 시나리오의 디바이스 연결은 하나다', async () => {
+    const a = 케이스();
+    const 본문 = vi.fn();
+    const 두대 = defineProcedure({ procId: 'DEMO-TP-702', name: '두 대', platforms: ['android'], precondition: [], devices: 2, cases: [a] });
+
+    const 결과 = await 프로시저단계(두대, 본문, a.tcId)(입력());
+
+    expect(결과).toEqual({ seq: 4, steps: [], failed: true, error: { message: 'DEMO-TP-702은 멀티 디바이스 케이스라 E2E 시나리오 단계로 실행하지 못한다' } });
+    expect(본문).not.toHaveBeenCalled();
+  });
+
   it('케이스를 차례로 다 돌고 판정을 케이스마다 낸다 — 절차는 든 케이스가 붙고 번호는 앞 부품에서 이어진다', async () => {
     const [a, b] = [케이스(), 케이스()];
     const 본문: ProcedureBody = async () => {

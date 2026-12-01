@@ -297,13 +297,13 @@ describe('checkSpec', () => {
     expect(checkSpec('x.spec.ts', spec({ name: '  ' }), lines)[0].rule).toBe('K3');
   });
 
-  it('K23 — devices: 2 케이스는 서로 다른 역할의 계정 칸이 둘 이상이다. 아이디 · 비밀번호는 한 역할이고 꼬리표 없는 비밀값은 일반 회원이다', () => {
+  it('K23 — devices: 2 케이스는 서로 다른 역할의 계정 칸이 둘 이상이다. 아이디 · 비밀번호는 한 역할이고 계정 채우기가 안 채우는 비밀값(토큰)은 세지 않는다', () => {
     const 칸 = (account?: string) => ({ type: 'string', description: '계정', secret: true, ...(account !== undefined && { account }) });
     const 두대 = (properties: Record<string, unknown>) => spec({ platforms: ['android'], devices: 2, paramSchema: { type: 'object', properties } });
     const 줄 = new Map([...lines, ['devices', 9]]);
 
     expect(checkSpec('x.spec.ts', 두대({ loginId: 칸(), loginPassword: 칸(), id2: 칸('일반 회원 2'), pw2: 칸('일반 회원 2') }), 줄)).toEqual([]);
-    const 하나 = checkSpec('x.spec.ts', 두대({ loginId: 칸(), loginPassword: 칸() }), 줄);
+    const 하나 = checkSpec('x.spec.ts', 두대({ loginId: 칸(), loginPassword: 칸(), otpToken: 칸() }), 줄);
     expect(하나.map((x) => [x.rule, x.line])).toEqual([['K23', 9]]);
     expect(하나[0]?.what).toContain('일반 회원 하나다');
     expect(checkSpec('x.spec.ts', 두대({ 이름: { type: 'string', description: '이름' } }), 줄)[0]?.what).toContain('역할이 없다');

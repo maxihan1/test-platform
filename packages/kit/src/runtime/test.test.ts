@@ -348,6 +348,21 @@ describe('test', () => {
     expect(차례).toEqual(['비우기', '시작 번호']);
   });
 
+  it('멀티 디바이스 케이스는 시나리오 부품으로 본문을 돌지 않고 실패로 돌려준다 — 시나리오의 디바이스 연결은 하나다', async () => {
+    const body = vi.fn();
+    process.env.PLATFORM_SCENARIO_MODE = '1';
+    try {
+      test(defineCase({ tcId: 'DEMO-A03', name: '두 대 부품', precondition: [], params: null, expected: null, platforms: ['android'], devices: 2 }), body);
+    } finally {
+      delete process.env.PLATFORM_SCENARIO_MODE;
+    }
+
+    const 결과 = await scenarioCase('DEMO-A03')?.({ driver: driver as never, request: {} as never, platform: 'android', params: null, expected: null, skipSteps: [], seq: 0 });
+
+    expect(결과?.error?.message).toBe('DEMO-A03은 멀티 디바이스 케이스라 E2E 시나리오 단계로 실행하지 못한다');
+    expect(body).not.toHaveBeenCalled();
+  });
+
   it('시나리오 부품 본문이 driver 를 꺼내면 던진다', async () => {
     const body = vi.fn();
     process.env.PLATFORM_SCENARIO_MODE = '1';

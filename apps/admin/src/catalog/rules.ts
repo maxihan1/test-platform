@@ -4,13 +4,13 @@
 import ts from 'typescript';
 
 import type { CaseSpec, JsonSchema } from '@platform/kit';
-import { 기본역할 } from '@platform/kit/accounts';
 import { UI케이스인가 } from '@platform/kit/protocol';
 import { PC_PLATFORMS } from '@platform/kit/types';
 
 import { k17, K17_WHY } from './cssLocator.js';
 import { K18_WHY } from './loginHelper.js';
 import { k15, K15_WHY } from './fixedWait.js';
+import { 두대계정위반, K23_WHY } from './multiDevice.js';
 import { k7, K7_WHY, k16, K16_WHY } from './pageObject.js';
 import { 프로시저읽기 } from './procedure.js';
 import { K8_WHY } from './registration.js';
@@ -57,8 +57,7 @@ const WHY: Record<RuleId, string> = {
   // K21 · K22 와 K19 의 개수 · 겹침 · 미션은 defineProcedure 가 던져 K8 로 찍힌다 — 여기는 글자로 봐야 아는 것만 본다
   K19: '스캐너가 글자로 케이스 차례와 구간을 못 읽는다',
   K20: '조건에 따라 도는 케이스는 결과 줄이 생겼다 사라졌다 하고, 마지막 케이스 뒤 코드는 깨져도 어느 케이스 결과에도 안 남는다',
-  // K23 의 값 · 플랫폼 · 프로시저 안 케이스는 defineCase · defineProcedure 가 던져 K8 로 찍힌다 — 여기는 계정 칸만 본다
-  K23: '두 대를 할당했는데 한 계정으로 두 디바이스에 접속하면 게임이 막는다',
+  K23: K23_WHY,
 };
 
 // check.ts 통과 줄이 이 목록에서 범위를 만든다. 손으로 적은 숫자는 규칙이 늘 때 조용히 틀린다
@@ -253,23 +252,10 @@ function requiredFields(file: string, line: number, schema: JsonSchema, key: str
   return [v(file, line, 'K10', `${key}의 ${names}에 .default()나 .optional()이 없다`)];
 }
 
-// 비밀값 칸의 역할. account 꼬리표가 없으면 일반 회원이다 — 아이디 · 비밀번호 두 칸은 한 역할로 센다 (공통/2 §4.1 「계정 칸에는 역할 이름을 단다」)
-function 계정역할들(schema: JsonSchema): string[] {
-  const properties = schema.properties;
-  if (typeof properties !== 'object' || properties === null) return [];
-  return Object.values(properties as Record<string, unknown>).flatMap((field) => {
-    if (typeof field !== 'object' || field === null) return [];
-    const { secret, account } = field as { secret?: unknown; account?: unknown };
-    if (secret !== true) return [];
-    return [typeof account === 'string' && account.trim() !== '' ? account.trim() : 기본역할];
-  });
-}
-
-/** K23 — 멀티 디바이스 케이스는 서로 다른 역할의 계정이 둘 이상이다. 프로시저는 안 케이스들의 입력값을 합쳐 본다(로그인 칸은 첫 케이스에 둔다) */
+/** K23 — 멀티 디바이스 케이스의 계정 칸 (multiDevice.ts) */
 export function k23(file: string, line: number, schemas: readonly JsonSchema[]): Violation[] {
-  const 역할 = [...new Set(schemas.flatMap(계정역할들))];
-  if (역할.length >= 2) return [];
-  return [v(file, line, 'K23', `devices: 2 인데 계정 칸의 역할이 ${역할.length === 0 ? '없다' : `${역할[0]!} 하나다`}. 계정 칸 둘에 서로 다른 역할(.meta({ secret: true, account: '…' }))을 단다`)];
+  const 글 = 두대계정위반(schemas);
+  return 글 === null ? [] : [v(file, line, 'K23', 글)];
 }
 
 export function checkSpec(

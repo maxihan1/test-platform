@@ -6,7 +6,7 @@ import { PC_PLATFORM_LABEL, PC항목인가, type ApiAuth, type StepResult } from
 import { api만들기, 어드민도구 } from './apiAuth.js';
 import type { AppDriver } from './app.js';
 import type { GameDriver } from './game.js';
-import { 앱을지켜본다, 웹을지켜본다 } from './highlight.js';
+import { 둘째폰을지켜본다, 앱을지켜본다, 웹을지켜본다 } from './highlight.js';
 import { traced } from './http.js';
 import { STEP_ATTACHMENT } from './protocol.js';
 
@@ -86,8 +86,12 @@ export function bodyArgs<P, E>(
     ...(키 === undefined ? {} : { admin: 어드민도구(감싼, 키) }),
     params: inputs.params,
     ...('expected' in inputs && { expected: inputs.expected }),
-    // 케이스가 다룬 요소를 적는 판으로 넘긴다 — 실패 사진에 그 요소를 표시한다 (highlight.ts). 둘째 폰은 감싸지 않는다 — 실패 사진은 첫째 폰이라 둘째의 요소를 짚으면 엉뚱한 자리에 표시한다
-    ...('page' in side ? { page: 웹을지켜본다(side.page) } : 'driver' in side ? { ...side, driver: 앱을지켜본다(side.driver) } : side),
+    // 케이스가 다룬 요소를 적는 판으로 넘긴다 — 실패 사진에 그 요소를 표시한다 (highlight.ts). 둘째 폰은 적은 요소를 비우기만 한다 — 실패 사진은 첫째 폰이다
+    ...('page' in side
+      ? { page: 웹을지켜본다(side.page) }
+      : 'driver' in side
+        ? { ...side, driver: 앱을지켜본다(side.driver), ...(side.driver2 !== undefined && { driver2: 둘째폰을지켜본다(side.driver2) }) }
+        : side),
   };
   for (const [칸, message] of 없는칸) {
     Object.defineProperty(args, 칸, {
