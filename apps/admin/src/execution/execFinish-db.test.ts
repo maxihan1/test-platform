@@ -244,9 +244,9 @@ describe.skipIf(연결 === undefined)('실행 단위 저장 — 테스트 프로
     await finishExec(execId, 답(execId, [통과('XEU-FN-101', 1), { tcId: 'XEU-FN-102', status: 'FAIL', durationMs: 1, steps: [] }, 통과('XEU-FN-103', 3)]));
     await finishItem(옛.historyId, { historyId: 옛.historyId, status: 'PASS', durationMs: 5, steps: [] });
 
-    expect(await 실행단위자리(runId, 줄['XEU-FN-101']!)).toEqual({ 번호: execId, 통과: false });
+    expect(await 실행단위자리(runId, 줄['XEU-FN-101']!)).toEqual({ 번호: execId, 통과: false, tcId: 'XEU-FN-101' });
     expect(await 실행단위번호(runId, 줄['XEU-FN-103']!)).toBe(execId);
-    expect(await 실행단위자리(runId, 옛.historyId)).toEqual({ 번호: 옛.historyId, 통과: true });
+    expect(await 실행단위자리(runId, 옛.historyId)).toEqual({ 번호: 옛.historyId, 통과: true, tcId: 'XEU-FN-201' });
     // 남의 실행 번호로는 못 찾는다
     expect(await 실행단위자리(runId + 1, 줄['XEU-FN-101']!)).toBeNull();
     expect(await 실행단위번호(runId + 1, 줄['XEU-FN-101']!)).toBeNull();
