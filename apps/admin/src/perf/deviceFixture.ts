@@ -118,9 +118,9 @@ export async function 기기차림(접두사: string, api: boolean) {
     const 뒤 = m?.[2] ?? '';
     if (h.method === 'POST' && 뒤 === '/hold') {
       팜시작.set(serial, Date.now());
-      return 응답(200, { held: { until: Date.now() + 30 * 60_000, now: Date.now() } });
+      return 응답(200, { value: { held: { until: Date.now() + 30 * 60_000, now: Date.now() } } });
     }
-    if (h.method === 'DELETE' && 뒤 === '/hold') return 응답(200, {});
+    if (h.method === 'DELETE' && 뒤 === '/hold') return 응답(200, { value: { released: true } });
     if (뒤.startsWith('/perf?')) {
       const since = Number(new URL(h.path, 'http://x').searchParams.get('since'));
       const PC = serial.startsWith('pc-');
@@ -130,7 +130,7 @@ export async function 기기차림(접두사: string, api: boolean) {
     if (h.method === 'POST' && 뒤 === '/launch') return 응답(200, { value: { pid: 4321 } });
     if (뒤 === '/perf/files') return 응답(200, { files: [{ name: 'rec-0.mp4', bytes: 8 }, { name: '../evil.mp4', bytes: 1 }, { name: 'perf-metrics.jsonl', bytes: 5 }] });
     if (뒤 === '/perf/files/rec-0.mp4') return void 원본.writeHead(200, { 'content-type': 'video/mp4' }).end(Buffer.from('FAKEMP4!'));
-    return 응답(404, { error: 'x' });
+    return 응답(404, { value: { error: 'no such element', message: 'x', stacktrace: '' } });
   });
   const 러너 = await 서버(async (h, 응답) => {
     if (h.path === '/abort') return 응답(200, { aborted: true });

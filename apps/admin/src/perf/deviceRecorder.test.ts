@@ -44,7 +44,7 @@ describe('팜기록기 · 토큰', () => {
       const 글 = String(url);
       if (글.includes('/perf?since=')) return Response.json({ rows: [], launchMs: null });
       if (글.endsWith('/perf/files')) return Response.json({ files: [] });
-      return Response.json({ held: { until: 2, now: 1 } });
+      return Response.json({ value: { held: { until: 2, now: 1 } } });
     }) as unknown as typeof fetch;
     const rec = 팜기록기('R3CR', 가짜);
     await rec.켜기(켜기);
@@ -72,13 +72,62 @@ describe('팜기록기 · 토큰', () => {
   it('케이스 요청에 실을 팜 토큰은 폰을 잡은 토큰이다 — 서버 몫을 못 받으면 앞 토큰, 처음부터 없으면 DEVICE_FARM_TOKEN', async () => {
     vi.stubEnv('DEVICE_FARM_URL', 'http://farm.test/wd/hub');
     vi.stubEnv('DEVICE_FARM_TOKEN', 'pat_abc');
-    const 가짜 = vi.fn(async () => Response.json({ held: { until: 2, now: 1 } })) as unknown as typeof fetch;
+    const 가짜 = vi.fn(async () => Response.json({ value: { held: { until: 2, now: 1 } } })) as unknown as typeof fetch;
     vi.mocked(서버팜토큰).mockResolvedValueOnce('pat_dlg1').mockResolvedValue(undefined);
     const rec = 팜기록기('R3CR', 가짜);
     await rec.켜기(켜기);
     expect(await rec.팜토큰()).toBe('pat_dlg1');
     expect(await 팜기록기('R3CS', 가짜).팜토큰()).toBe('pat_abc');
     expect(await 로컬기록기('LC1', 'http://127.0.0.1:1', 부르기({})).팜토큰()).toBeUndefined();
+  });
+});
+
+describe('팜기록기 · VISION 응답은 { value } 로 감싸져 온다', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('연장 뒤 할당 끝을 VISION 이 준 끝으로 본다 — 120분 할당을 111분에 연장하면 150분이다', async () => {
+    vi.stubEnv('DEVICE_FARM_URL', 'http://farm.test');
+    const T0 = Date.UTC(2026, 11, 1);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(T0);
+    let 끝 = T0 + 120 * 60_000;
+    const 가짜 = vi.fn(async (url: string | URL | Request) => {
+      if (String(url).endsWith('/hold/extend')) 끝 += 30 * 60_000;
+      return Response.json({ value: { held: { until: 끝, now: Date.now() } } });
+    }) as unknown as typeof fetch;
+    const rec = 팜기록기('R3CR', 가짜);
+    await rec.켜기({ ...켜기, holdMinutes: 120 });
+    expect(rec.잡음끝()).toBe(T0 + 120 * 60_000);
+    vi.setSystemTime(T0 + 111 * 60_000);
+    await rec.늘리기();
+    expect(rec.잡음끝()).toBe(T0 + 150 * 60_000);
+  });
+
+  it('연장 답에서 할당 끝을 못 읽으면 VISION 이 한 번에 더하는 30분만 더한다', async () => {
+    vi.stubEnv('DEVICE_FARM_URL', 'http://farm.test');
+    const T0 = Date.UTC(2026, 11, 1);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(T0);
+    const 가짜 = vi.fn(async (url: string | URL | Request) =>
+      Response.json(String(url).endsWith('/hold/extend') ? { value: {} } : { value: { held: { until: T0 + 120 * 60_000, now: T0 } } }),
+    ) as unknown as typeof fetch;
+    const rec = 팜기록기('R3CR', 가짜);
+    await rec.켜기({ ...켜기, holdMinutes: 120 });
+    await rec.늘리기();
+    expect(rec.잡음끝()).toBe(T0 + 150 * 60_000);
+  });
+
+  it('할당 거절 · 측정 거절이면 VISION 이 준 이유를 그대로 보인다', async () => {
+    vi.stubEnv('DEVICE_FARM_URL', 'http://farm.test');
+    const 사용중 = 'R3CR: 이미 사용 중입니다(사용 계정 qahub-runner)';
+    const 측정중 = '이 사용에 성능 측정이 이미 실행 중입니다. 반납한 뒤 다시 사용을 시작하세요';
+    let 답 = Response.json({ value: { refused: 사용중 } }, { status: 409 });
+    const 가짜 = vi.fn(async () => 답) as unknown as typeof fetch;
+    await expect(팜기록기('R3CR', 가짜).켜기(켜기)).rejects.toThrow(`Device VISION 이 디바이스를 할당하지 않았습니다: ${사용중}`);
+    답 = Response.json({ value: { error: 'invalid argument', message: 측정중, stacktrace: '' } }, { status: 409 });
+    await expect(팜기록기('R3CR', 가짜).켜기(켜기)).rejects.toThrow(`Device VISION 이 디바이스를 할당하지 않았습니다: ${측정중}`);
   });
 });
 
@@ -89,7 +138,7 @@ describe('PC · 게임 (PERF-F2-05)', () => {
     let 사양: unknown = { cpu: 'Intel i5', gpu: 'RTX 3060', resolution: '1920x1080' };
     const 가짜 = vi.fn(async (url: string | URL | Request, 설정?: RequestInit) => {
       if (설정?.body !== undefined) 받은.push(JSON.parse(String(설정.body)));
-      return String(url).includes('/perf?since=') ? Response.json({ rows: [], launchMs: 54000, spec: 사양 }) : Response.json({ held: { until: 2, now: 1 } });
+      return String(url).includes('/perf?since=') ? Response.json({ rows: [], launchMs: 54000, spec: 사양 }) : Response.json({ value: { held: { until: 2, now: 1 } } });
     }) as unknown as typeof fetch;
     const rec = 팜기록기('pc-pc1', 가짜);
     await rec.켜기({ ...켜기, package: '', game: true });

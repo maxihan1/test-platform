@@ -94,9 +94,13 @@ function 시각ms(v: unknown): number | null {
   return null;
 }
 
+// VISION 은 할당 · 연장 · 반납 답과 오류를 { value } 로 감싼다(거절 { refused } · 오류 { error: 코드, message: 문장 }). 측정값 · 녹화(/perf · /perf/files)의 200 답만 감싸지 않는다.
+// 내 컴퓨터 러너는 감싸지 않는다 ({ error: 코드, detail: 문장 })
+const 풀기 = (몸: unknown): unknown => (몸 as { value?: unknown } | null)?.value ?? 몸;
+
 async function 거절문장(res: Response): Promise<string> {
-  const 몸 = (await res.json().catch(() => null)) as { refused?: unknown; detail?: unknown; error?: unknown } | null;
-  const 까닭 = [몸?.refused, 몸?.detail, 몸?.error].find((x) => typeof x === 'string');
+  const 몸 = 풀기(await res.json().catch(() => null)) as { refused?: unknown; detail?: unknown; message?: unknown; error?: unknown } | null;
+  const 까닭 = [몸?.refused, 몸?.detail, 몸?.message, 몸?.error].find((x) => typeof x === 'string');
   return typeof 까닭 === 'string' ? 까닭 : `HTTP ${res.status}`;
 }
 
@@ -117,11 +121,12 @@ export function 팜기록기(serial: string, 부르기: typeof fetch = fetch): �
     return 팜머리(process.env, 토큰);
   };
 
-  function 잡음읽기(몸: unknown): void {
+  // 할당 끝을 VISION 시계 차이로 이 서버 시각에 옮긴다. 못 읽으면 null
+  function 끝읽기(몸: unknown): number | null {
     const held = (몸 as { held?: { until?: unknown; now?: unknown } } | null)?.held;
     const until = 시각ms(held?.until);
     const now = 시각ms(held?.now);
-    끝 = until !== null && now !== null ? Date.now() + (until - now) : Date.now() + 분 * 60_000;
+    return until !== null && now !== null ? Date.now() + (until - now) : null;
   }
 
   return {
@@ -151,7 +156,7 @@ export function 팜기록기(serial: string, 부르기: typeof fetch = fetch): �
       // 거절이면 남이 잡은 폰이다. 그 폰에 놓기를 보내면 쓰던 사람이 쫓겨난다
       if (res.ok) 시도함 = true;
       if (!res.ok) throw new Error(`Device VISION 이 디바이스를 할당하지 않았습니다: ${await 거절문장(res)}`);
-      잡음읽기(await res.json().catch(() => null));
+      끝 = 끝읽기(풀기(await res.json().catch(() => null))) ?? Date.now() + 분 * 60_000;
     },
     async 새줄(since) {
       const res = await 부르기(`${주소()}/perf?since=${since}`, { headers: await 머리(), signal: AbortSignal.timeout(팜제한ms) });
@@ -164,9 +169,8 @@ export function 팜기록기(serial: string, 부르기: typeof fetch = fetch): �
         method: 'POST', headers: { 'content-type': 'application/json', ...(await 머리()) }, body: JSON.stringify({ minutes: 분 }), signal: AbortSignal.timeout(팜제한ms),
       });
       if (!res.ok) throw new Error(`Device VISION 이 할당 시간을 늘려 주지 않았습니다: ${await 거절문장(res)}`);
-      const 몸 = await res.json().catch(() => null);
-      if ((몸 as { held?: unknown } | null)?.held !== undefined) 잡음읽기(몸);
-      else 끝 = (끝 ?? Date.now()) + 분 * 60_000;
+      // VISION 은 연장 한 번에 30분만 더한다(Devicefarm EXTEND_MIN). 할당 분만큼 더하면 다음 연장을 놓친다
+      끝 = 끝읽기(풀기(await res.json().catch(() => null))) ?? (끝 ?? Date.now()) + 30 * 60_000;
     },
     async 파일받기(폴더, 오프셋) {
       const 목록 = await 부르기(`${주소()}/perf/files`, { headers: await 머리(), signal: AbortSignal.timeout(팜제한ms) });
