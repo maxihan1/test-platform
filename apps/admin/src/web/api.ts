@@ -1555,7 +1555,7 @@ export const api = {
   createAuthoringRequest: (
     service: string,
     body:
-      | { kind: 'AUTHOR'; figma: string[]; compare?: true; env?: string; startUrl?: string; gamePads?: 패드[] }
+      | { kind: 'AUTHOR'; figma: string[]; compare?: true; env?: string; startUrl?: string; gamePads?: 패드[]; params?: { devices: string[] } }
       | { kind: 'AUTHOR'; figma: string[]; apiDoc: number; env: string }
       | { kind: 'RERUN'; sourceId: number; resume?: true }
       | { kind: 'AUTHOR'; continueFrom: number }

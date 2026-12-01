@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 import type { CompatDevice, CompatSetDevice } from './compatApi.js';
-import { 같은모델들, 디바이스요약글, 모델별하나만, 상태글자, 안드로이드, 요약, 인치글, 잠겼나, 해상도글, 형태글자, 형태로, type 형태 } from './compatView.js';
+import { 같은모델들, 같은모델있나, 디바이스요약글, 모델별하나만, 상태글자, 안드로이드, 요약, 인치글, 잠겼나, 해상도글, 형태글자, 형태로, type 형태 } from './compatView.js';
 import { use말 } from './i18n.js';
 import { Modal } from './Modal.js';
 
@@ -34,7 +34,10 @@ export function CompatDevicePick({
   처음모델별,
   닫기,
   완료,
+  작성 = false,
 }: {
+  /** 새 작성에서 연다 — 같은 모델 두 대를 막지 않아 토글이 없고, 점검 상태 대신 대수만 센다 (도메인/작성 §3.6 "★ 멀티 디바이스") */
+  작성?: boolean;
   목록: CompatDevice[];
   처음고른: string[];
   /** 세트에 있지만 팜 등록에서 빠진 디바이스. 목록에 없어도 여기서 뺄 수 있어야 한다 — 안 그러면 세트에서 영영 못 지운다 */
@@ -83,8 +86,9 @@ export function CompatDevicePick({
         <>
           <span className="compat-pick-sum">
             {/* 원격 접기가 없어 폴더블도 상태 하나다 — 점검 상태 수 = 디바이스 수 (§3.13 「디바이스 · 점검 상태」) */}
-            <b>{t('{대}대 선택 · 점검 상태 {상태}개', { 대: 고른.length, 상태: 고른.length })}</b>
+            <b>{작성 ? t('{대}대 선택', { 대: 고른.length }) : t('{대}대 선택 · 점검 상태 {상태}개', { 대: 고른.length, 상태: 고른.length })}</b>
             {고른.length === 0 ? null : <span className="compat-faint"> {디바이스요약글(요약(고른디바이스), t).join(' · ')}</span>}
+            {작성 && 같은모델있나(고른디바이스) ? <span className="compat-faint"> · {t('같은 모델이면 화면 차이를 확인할 수 없습니다')}</span> : null}
           </span>
           <button type="button" className="btn ghost" onClick={닫기}>
             {t('취소')}
@@ -99,6 +103,7 @@ export function CompatDevicePick({
         <p className="compat-faint">{t('Device VISION 등록 디바이스 {수}대', { 수: 목록.length })}</p>
         <div className="compat-pick-tools">
           <input type="search" aria-label={t('기종 · 모델 검색')} placeholder={t('기종 · 모델 검색')} value={찾기} onChange={(e) => set찾기(e.target.value)} />
+          {작성 ? null : (
           <label>
             <input
               type="checkbox"
@@ -110,6 +115,7 @@ export function CompatDevicePick({
             />
             {t('같은 모델은 1대만')}
           </label>
+          )}
           <label>
             <input type="checkbox" checked={가능만} onChange={(e) => set가능만(e.target.checked)} />
             {t('사용 가능만')}

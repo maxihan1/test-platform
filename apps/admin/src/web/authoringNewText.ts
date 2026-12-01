@@ -1,6 +1,8 @@
 // 새 작성 요청 폼이 쓰는 파일 검사와 서버 거절 문구 — AuthoringNew.tsx 가 300줄을 넘어 뗐다 (2026-10-21 API-F1-08)
 
-import type { use말 } from './i18n.js';
+import { ApiError } from './api.js';
+import type { use말, 언어 } from './i18n.js';
+import { message } from './ui.js';
 
 // 서버의 받는 종류와 같다. 값의 정본은 도메인/작성 §7 「자료」 표다. 서비스 가이드 첨부는 엑셀 · CSV 를 안 받는다(서버 받는확장자)
 export const 가이드받는종류 = '.pdf,.docx,.doc,.md,.txt';
@@ -72,6 +74,27 @@ const 토큰없음 = '피그마 토큰이 등록되지 않아 피그마 주소�
 const 토큰안내 = ['설정 › 애플리케이션에서 피그마 토큰을 등록하세요', '관리자에게 피그마 토큰 등록을 요청하세요'] as const;
 const 토큰틀림 = '피그마 토큰 인증에 실패했습니다. 토큰이 잘못됐거나 만료됐거나 읽기 권한이 없습니다.';
 const 토큰다시 = ['설정 › 애플리케이션에서 피그마 토큰을 다시 등록하세요', '관리자에게 피그마 토큰 재등록을 요청하세요'] as const;
+
+/** 파일 거절 사유별로 이름을 묶는다 — 같은 사유는 한 줄로 보인다 */
+export function 거절묶음(파일들: readonly File[]): Map<string, string[]> {
+  const 거절 = new Map<string, string[]>();
+  for (const f of 파일들) {
+    const 이유 = 거절사유(f);
+    if (이유 !== null) 거절.set(이유, [...(거절.get(이유) ?? []), f.name]);
+  }
+  return 거절;
+}
+
+/** 요청을 못 세운 까닭 문장 — 413 · 피그마 거절 · 이 폼의 서버 코드 순이고, 모르면 공통 번역이다 */
+export function 요청오류말(err: unknown, 운영자: boolean, 앱: boolean, t: ReturnType<typeof use말>, 언어: 언어): string {
+  if (err instanceof ApiError && err.status === 413) return t('20MB 를 넘는 파일은 업로드할 수 없습니다');
+  // 까닭이 세 꼴이 아니면(프록시가 본문을 지운 경우 등) 빈 주소를 단 파일 문장을 지어내지 않고 공통 번역으로 넘긴다
+  if (err instanceof ApiError && err.code === 'FIGMA_DENIED' && /^(NO_TOKEN|TOKEN|FILE:.+)$/.test(err.message)) {
+    return 피그마거절말(err.message, 운영자, t);
+  }
+  const 말 = err instanceof ApiError ? 작성오류말(err.code, 운영자, 앱) : undefined;
+  return 말 === undefined ? message(err, 언어) : t(말);
+}
 
 /** 서버가 피그마를 못 열어 거절한 까닭(`FIGMA_DENIED` 의 detail — 도메인/작성 §7 「자료」 「미리 열어 보기」)을 문장으로 */
 export function 피그마거절말(까닭: string, 운영자: boolean, t: ReturnType<typeof use말>): string {

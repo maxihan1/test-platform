@@ -76,6 +76,12 @@ describe.skipIf(연결 === undefined)('기획서에 없는 화면 — 두 번째
     expect(자료.rowCount).toBe(0);
   });
 
+  it('뿌리에서 고른 디바이스(params.devices)를 물려받는다 — 같은 사람이 시작한 작성의 이어짐이다', async () => {
+    const { 뿌리, 머지 } = await 원본({ params: { devices: ['R3CR10TCVCD', 'RF9R408GKRR'] } });
+    await 병합끝내기(머지!);
+    expect((await 세운것(뿌리))[0]?.params).toEqual({ uncoveredOf: 뿌리, devices: ['R3CR10TCVCD', 'RF9R408GKRR'] });
+  });
+
   it.each([
     ['셈이 없는 옛 요청', { coverage: undefined }],
     ['원장이 없는 셈', { coverage: { none: 'PDF 뿐이다' } }],

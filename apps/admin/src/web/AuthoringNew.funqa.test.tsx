@@ -67,6 +67,7 @@ describe('새 작성 — 게임의 작성 종류 (도메인/게임 §3.10 결정
     다음();
     expect(screen.getByText('작성 내용 확인')).toBeTruthy();
     expect(screen.queryByText(/지원 패드/)).toBeNull();
+    expect(screen.getByRole('list', { name: '단계' }).textContent).not.toContain('디바이스');
     fireEvent.click(screen.getByRole('button', { name: '테스트 작성 시작' }));
     물음누름('작성 시작');
 
