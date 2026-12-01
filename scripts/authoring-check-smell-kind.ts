@@ -57,8 +57,8 @@ function 웹냄새(파일들: readonly 파일글[]): string[] {
 // ── 앱 ──────────────────────────────────────────────────────────
 
 const 기기분기 = /samsung|삼성|xiaomi|huawei|\boppo\b|\bvivo\b|pixel|galaxy|제조사|기기\s*모델|manufacturer|deviceModel|getDeviceModel|SM-[A-Z]\d{3}/i;
-// kit 앱비우기 · 앱다시깔기가 지침이 정한 길이다(tpx-author app.md §3 「앱 생명 주기」 — clearApp 을 직접 쓰지 않는다)
-const 앱초기화 = /앱비우기|앱다시깔기|clearApp|pm\s+clear|clear-data|resetApp|앱\s*데이터\s*(초기화|지우)|앱초기화|데이터초기화/;
+// kit 앱비우기 · 앱다시깔기가 지침이 정한 길이다(tpx-author app.md §3 「앱 생명 주기」 — clearApp 을 직접 쓰지 않는다). import 만 하고 안 부르면 안 비운다
+const 앱초기화 = /(?:앱비우기|앱다시깔기)\s*\(|clearApp|pm\s+clear|clear-data|resetApp|앱\s*데이터\s*(초기화|지우)|앱초기화|데이터초기화/;
 const 눌러서짝 = new Set(['sort', 'toSorted', 'findIndex', 'reduce']);
 const 누르기 = /^(tap|click|press|longPress|doubleTap|touch|touchAction|swipe|drag)$/i;
 

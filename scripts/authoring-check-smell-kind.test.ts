@@ -49,6 +49,8 @@ describe('앱', () => {
       const 글 = 프로시저글('회원', `import { 앱비우기, 앱다시깔기 } from '@platform/kit';\n${부름}`);
       expect(종류냄새('앱', [파일('tests/x/X-TP-001.spec.ts', 글)], [])).toEqual([]);
     }
+    const 가져오기만 = 프로시저글('회원', "import { 앱비우기 } from '@platform/kit';");
+    expect(종류냄새('앱', [파일('tests/x/X-TP-001.spec.ts', 가져오기만)], [])).toHaveLength(1);
   });
 
   it('화면 y 좌표 견주기와 좌표 누르기를 짚는다 — 요소로 누르면 안 짚는다', () => {

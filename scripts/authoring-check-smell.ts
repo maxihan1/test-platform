@@ -38,10 +38,11 @@ export function 환경계정아이디들(env: NodeJS.ProcessEnv): string[] {
 }
 
 /**
- * 아이디가 단어 하나로 선 자리 — 앞뒤가 영문 · 숫자 · `_` · 주소 글자(`. / @ -`)가 아니다.
- * 부분 일치로 보면 아이디가 admin · user 같은 흔한 말일 때 `/admin/users` · `username` 도 막는다
+ * 아이디가 단어 하나로 선 자리 — 앞에 영문 · 숫자 · `_` · `.` · `-` 가 없고, 뒤에 그 글자나 `/` 가 이어지지 않는다.
+ * 부분 일치로 보면 아이디가 admin · user 같은 흔한 말일 때 `/admin/users` · `username` 도 막는다.
+ * 앞의 `/` · `@` 와 뒤의 `@` 는 허용한다 — 프로필 주소(`/@아이디` · `/users/아이디`)와 이메일은 박아 넣은 계정이다
  */
-const 아이디자리 = (x: string) => new RegExp(`(?<![\\w./@-])${x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w./@-])`, 'u');
+const 아이디자리 = (x: string) => new RegExp(`(?<![\\w.-])${x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w./-])`, 'u');
 
 /** 계정 아이디가 글자로 박힌 곳 · 제조사 전용 리소스 id. 아이디 값은 줄에 싣지 않는다 */
 export function 박은것(파일들: readonly 파일글[], 아이디들: readonly string[]): string[] {

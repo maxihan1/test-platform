@@ -123,8 +123,8 @@ test('docs/ 문서는 이번에 늘어난 쓰지 않는 말만 막는다 — 기
   assert.equal(돌려('Write', { file_path: 'docs/WORDS.md', content: '| 기기 · 폰 |' }).코드, 0);
 });
 
-test('맡기기 · 남기기 · 숨기기는 디바이스 뜻의 기기로 보지 않는다', () => {
-  assert.equal(돌려('Write', { file_path: 'docs/b.md', content: '보조 AI 에게 나눠 맡기기를 한다. 기록 남기기와 버튼 숨기기도 한다.\n' }).코드, 0);
+test('맡기기 · 남기기 · 숨기기 · 넘기기 · 벗기기는 디바이스 뜻의 기기로 보지 않는다', () => {
+  assert.equal(돌려('Write', { file_path: 'docs/b.md', content: '보조 AI 에게 나눠 맡기기를 한다. 기록 남기기와 버튼 숨기기도 한다. 페이지 넘기기 · 포장 벗기기도 있다.\n' }).코드, 0);
   assert.equal(돌려('Write', { file_path: 'docs/b.md', content: '남은 기기를 할당한다\n' }).코드, 2);
 });
 
