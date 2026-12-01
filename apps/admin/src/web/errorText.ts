@@ -39,6 +39,8 @@ export const 오류말: Record<string, string> = {
   RUNNER_NO_PROCEDURE: '서버 테스트 실행기가 테스트 프로시저를 실행하지 못하는 버전입니다',
   // 「실패 N건 다시 실행」 — 그 실행이 지워졌거나 · 아직 돌거나 · 그 실행에서 실패 안 한 케이스가 섞이면 만난다. 까닭은 서버가 detail 로 짚는다 (도메인/실행 §7)
   BAD_RERUN: '이 실행으로는 Fail 다시 실행을 걸 수 없습니다',
+  // 실행 창의 디바이스 선택 — 화면이 먼저 막아도 그사이 케이스가 바뀌면 만난다 (도메인/실행 §7 devices)
+  BAD_DEVICES: '선택한 디바이스로는 실행할 수 없습니다. 디바이스를 다시 선택합니다',
   ENV_NOT_FOUND: '그 대상 서버가 이 애플리케이션에 없습니다. 설정에서 먼저 넣습니다',
   // 대조 요청을 다시 작성할 때 물려받은 대상 서버를 다시 판정한다 — 작성 화면(AuthoringNew)과 같은 문장
   BAD_ENV: '대상 서버에 테스트 계정이 없거나 실서비스 서버로 지정되어 있습니다. 설정 › 애플리케이션에서 확인하세요',
@@ -189,6 +191,7 @@ function 등급문장(need: string, 언어: 언어): string {
  */
 export function 요청오류문장(code: string, 언어: 언어, detail?: string): string {
   if (code === 'FORBIDDEN') return 등급문장(detail ?? '', 언어);
+  if (code === 'BAD_DEVICES' && detail === 'MIN_2') return t('멀티 디바이스 케이스가 있어 디바이스를 2대 이상 선택해야 합니다', 언어);
 
   const 있는말 = 오류말[code];
   if (있는말 === undefined) {

@@ -27,6 +27,8 @@ interface 연것 {
   /** 기준시각 뒤에 저장값이 바뀐 케이스 */
   바뀐저장값: string[];
   모바일: 모바일위치;
+  /** 원래 실행에서 선택한 Device VISION 디바이스 — 다시 실행 창이 미리 선택한다 (도메인/실행 §3.2 "멀티 디바이스 실행") */
+  디바이스: string[];
   /** 원래 실행을 못 읽어 모바일 실행 위치를 서버 흉내로 골라 둔 까닭. 창은 그대로 연다 — 미리 고르기는 편의라서다 */
   위치못읽음: string | null;
 }
@@ -130,6 +132,7 @@ export function RunWindow({
       service: user.services.find((it) => it.prefix === 접두사) ?? null,
       초기글자,
       모바일: 원래 !== null && typeof 원래 !== 'string' && (원래.mobileDevices ?? []).length > 0 ? 'vision' : 'server',
+      디바이스: 원래 !== null && typeof 원래 !== 'string' ? (원래.deviceSerials ?? []) : [],
       위치못읽음: typeof 원래 === 'string' ? 원래 : null,
     };
   }, [tcIds.join(','), 위치실행]);
@@ -187,6 +190,7 @@ export function RunWindow({
       onClose={onClose}
       원래실행={rerunOf}
       초기모바일={연.모바일}
+      초기디바이스={연.디바이스}
       on값고침={걸기.사유지우기}
       on다시읽기={(tcId) => {
         // 저장은 이미 됐다. 다시 읽기만 실패하면 「저장값 · 누가 · 언제」가 옛것이라는 사실을 창에 적는다

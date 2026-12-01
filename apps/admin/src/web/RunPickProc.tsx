@@ -68,6 +68,8 @@ export function 케이스줄({
           <span>
             {c.name}
             {자동 ? <span className="case-tag">{t('자동 포함')}</span> : null}
+            {/* 디바이스 2대가 있어야 하는 케이스 — 대수 선택이 2대 아래로 안 내려가는 이유다 (도메인/실행 §3.2 "멀티 디바이스 실행") */}
+            {c.devices === 2 ? <span className="case-tag">{t('멀티 디바이스')}</span> : null}
           </span>
           <시험배지 칸들={시험줄} />
         </span>

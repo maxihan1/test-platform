@@ -3114,6 +3114,41 @@ input[type='file']::file-selector-button {
   display: block;
 }
 
+/* 디바이스 선택 — [디바이스 선택] 버튼 · 선택한 디바이스 이름 · 안내 한 줄 (도메인/실행 §3.2 "멀티 디바이스 실행") */
+.run-dev {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.run-dev-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.run-dev-chosen small {
+  display: block;
+  color: var(--ink-faint);
+}
+
+.run-dev-chosen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.run-dev .hint {
+  margin-top: 0;
+}
+
+.run-dev .run-dev-stop {
+  color: var(--fail-text);
+}
+
 /* 「테스트 실행」의 케이스 줄마다 붙는 결과 (2026-09-30). 기록이 아니라 임시 결과라 판정 배지만 쓰고 색은 판정에서만 온다 */
 .trial-badge {
   display: inline-flex;

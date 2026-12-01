@@ -220,6 +220,16 @@
   display: grid;
   gap: 4px;
 }
+.ev-shots {
+  display: contents;
+}
+/* 멀티 디바이스 케이스의 실패 시점 — 첫째 · 둘째 디바이스 화면을 나란히 (도메인/러너 §5.2 "멀티 디바이스 케이스") */
+.ev-shots-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: start;
+}
 .ev-shot img {
   max-width: 100%;
   border: 1px solid var(--line);

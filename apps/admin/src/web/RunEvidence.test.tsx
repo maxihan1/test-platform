@@ -92,6 +92,24 @@ describe('실패 카드의 시간축 증거 (WEB-F7-13)', () => {
     expect(screen.getByRole('tabpanel').textContent).toBe('디바이스SM-S911NAndroid14앱 버전빌드 241');
   });
 
+  it('멀티 디바이스 케이스는 실패 단계에 첫째 · 둘째 디바이스 화면을 나란히 두고 디바이스 정보도 두 대를 차례로 보인다', async () => {
+    const 첫째 = { model: 'SM-G996N', osVersion: '15', appVersion: '2.13.5', appBuild: '160' };
+    const 둘째 = { model: 'SM-A325N', osVersion: '13', appVersion: '2.13.5', appBuild: '160' };
+    그리기(쪽([케이스('ZZI-0001', '파티 초대', [장치('android', 11, { device: 첫째, device2: 둘째 }, { steps: 화면단계들() })])]), [줄(11, 'ZZI-0001', 'android', 'FAIL')]);
+
+    const 사진들 = within(await screen.findByRole('tabpanel')).getAllByRole('img');
+    expect(사진들.map((p) => [p.getAttribute('alt'), p.getAttribute('src')])).toEqual([
+      ['첫째 디바이스 SM-G996N 수량을 0으로 바꾼다 실패 시점 화면', api.screenshot(RUN_ID, 11, 2)],
+      ['둘째 디바이스 SM-A325N 수량을 0으로 바꾼다 실패 시점 화면', api.screenshot(RUN_ID, 11, 2, 2)],
+    ]);
+    expect(api.screenshot(RUN_ID, 11, 2, 2)).toMatch(/\/2\.png\?device=2$/);
+    fireEvent.click(within(await screen.findByRole('group', { name: '단계 선택' })).getByRole('button', { name: '1단계 장바구니 화면을 연다' }));
+    expect(within(screen.getByRole('tabpanel')).getAllByRole('img')).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('tab', { name: '디바이스 정보' }));
+    expect(screen.getByRole('tabpanel').textContent).toBe('첫째 디바이스디바이스SM-G996NAndroid15앱 버전2.13.5 · 빌드 160둘째 디바이스디바이스SM-A325NAndroid13앱 버전2.13.5 · 빌드 160');
+  });
+
   it('판을 못 읽은 앱 항목 · 웹 항목에는 「기기 정보」 탭이 없다', async () => {
     그리기(
       쪽([

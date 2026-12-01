@@ -1,6 +1,6 @@
 // 실행 위치 덩이 — 디바이스마다 어디서 도는지 한 줄. 모바일 웹만 가상 기기 · 실제 기기를 고른다 (도메인/실행 §8.2 「실행할 때 같이 고르는 것」 · 시안 A)
 
-import { useId } from 'react';
+import { type ReactNode, useId } from 'react';
 
 import type { 게임플랫폼, 모바일위치, 앱종류 } from './api.js';
 import { use말, use언어 } from './i18n.js';
@@ -20,7 +20,7 @@ export interface 모바일고르개 {
  * Android 앱 · 게임 애플리케이션은 고른 케이스와 상관없이 늘 띄운다 (도메인/러너 §5.2 종류 표).
  * 모바일 웹은 기본이 가상 기기다 — 폰이 적어 기본을 실제 폰으로 두면 앱 · 게임 실행이 줄줄이 기다린다 (도메인/실행 §3.2 「모바일 웹 실행 위치」)
  */
-export function RunLocation({ android, 앱종류, 게임플랫폼, 모바일 }: { android: boolean; 앱종류?: 앱종류; 게임플랫폼?: 게임플랫폼 | null; 모바일?: 모바일고르개 }) {
+export function RunLocation({ android, 앱종류, 게임플랫폼, 모바일, 디바이스 }: { android: boolean; 앱종류?: 앱종류; 게임플랫폼?: 게임플랫폼 | null; 모바일?: 모바일고르개; 디바이스?: ReactNode }) {
   const t = use말();
   const 언어 = use언어();
   // 한 화면에 둘이 서도(E2E 목록 · 실행 창) 라디오 묶음이 섞이지 않게 이름을 따로 짓는다
@@ -63,7 +63,8 @@ export function RunLocation({ android, 앱종류, 게임플랫폼, 모바일 }: 
         <>
           <span className="run-loc-k">{늘 ? 종류이름(앱종류, 언어, 게임플랫폼) : t(PLATFORM_LABEL.android)}</span>
           <div className="run-loc-v">
-            <span>Device VISION</span>
+            {/* 정식 실행은 같은 줄에서 나눠 실행할 Device VISION 디바이스를 고른다 (도메인/실행 §3.2 "멀티 디바이스 실행") */}
+            {디바이스 ?? <span>Device VISION</span>}
           </div>
         </>
       )}

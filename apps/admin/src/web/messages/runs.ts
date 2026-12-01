@@ -524,4 +524,19 @@ export const 실행말: Record<string, string> = {
   '초기화': 'Clear',
   '팀이 함께 쓰는 이 케이스의 저장값을 초기화하고 다음 실행부터 코드 기본값을 씁니다. 복원할 수 없습니다':
     'Clears the saved values your team shares for this case; later runs use the code defaults. This cannot be undone',
+  // 정식 실행의 디바이스 선택 · 실행 디바이스 (도메인/실행 §3.2 "멀티 디바이스 실행" · MDV-F8)
+  '멀티 디바이스': 'Multi-device',
+  '멀티 디바이스 케이스가 있어 디바이스를 2대 이상 선택해야 합니다': 'This run has multi-device cases. Select at least 2 devices',
+  '선택하지 않으면 비어 있는 디바이스 {수}대로 실행합니다': 'If you select none, the run uses {수} free device(s)',
+  '최대 {수}대까지 나눌 수 있습니다': 'Can be split across up to {수} devices',
+  '선택한 디바이스 1대에서 차례로 실행합니다': 'Runs one after another on the selected device',
+  '서로 겹치지 않게 나눌 수 있는 케이스가 없어 선택한 디바이스 가운데 1대에서 차례로 실행합니다': 'No cases can be split without overlap, so the run uses one of the selected devices',
+  '선택한 {수}대 가운데 {쓸}대에 나눠 실행합니다 · 나눌 수 있는 케이스 묶음이 {쓸}개입니다': 'Splits across {쓸} of the {수} selected devices · there are {쓸} case groups',
+  '선택한 {수}대에 케이스를 나눠 동시에 실행합니다': 'Splits the cases across the {수} selected devices and runs them at the same time',
+  '비어 있는 디바이스': 'Free device',
+  '디바이스 {모델}': 'Device {모델}',
+  '디바이스 {수}대({모델})': '{수} devices ({모델})',
+  '첫째 디바이스': 'First device',
+  '둘째 디바이스': 'Second device',
+  '선택한 디바이스로는 실행할 수 없습니다. 디바이스를 다시 선택합니다': 'Cannot run with the selected devices. Select the devices again',
 };
