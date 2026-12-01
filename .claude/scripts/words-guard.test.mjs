@@ -111,7 +111,19 @@ test('Artifact 올리기는 시안 자리의 page 와 files 를 본다', () => {
   assert.equal(돌려('Artifact', { action: 'read', url: 'x' }, 파일).코드, 0);
 });
 
-test('저장소 안 일반 파일(진행판 · 문서 · 서버 코드)은 단어 검사를 하지 않는다 — 꺾쇠 따옴표 검사만 한다', () => {
+test('docs/ 문서는 이번에 늘어난 쓰지 않는 말만 막는다 — 기존 말 · 코드 · 인용 · 경로 · 바꿈 표시 · 보관함 · WORDS.md 는 넘긴다', () => {
+  const 옛 = '# 명세\n기존 줄에 기기가 있다\n';
+  const r = 돌려('Edit', { file_path: 'docs/spec/a.md', old_string: '# 명세', new_string: '# 명세\n신규 줄에서 기기를 선택한다' }, { 'docs/spec/a.md': 옛 });
+  assert.equal(r.코드, 2);
+  assert.match(r.글, /docs\/spec\/a\.md\n {2}2행 {2}"기기" → 디바이스/u);
+  assert.equal(돌려('Edit', { file_path: 'docs/spec/a.md', old_string: '기존 줄에', new_string: '기존 줄 끝에' }, { 'docs/spec/a.md': 옛 }).코드, 0);
+  const 인용 = ['```', '기기 돌려', '```', '`기기` · "기기 선택" · [기기] 버튼 · apps/기기/a.ts · 기기 → 디바이스 <!-- 기기 -->', '말끝은 해요체여도 된다고 했어요'].join('\n');
+  assert.equal(돌려('Write', { file_path: 'docs/b.md', content: 인용 }).코드, 0);
+  assert.equal(돌려('Write', { file_path: 'docs/archive/c.md', content: '기기' }).코드, 0);
+  assert.equal(돌려('Write', { file_path: 'docs/WORDS.md', content: '| 기기 · 폰 |' }).코드, 0);
+});
+
+test('저장소 안 일반 파일(진행판 · 서버 코드)은 단어 검사를 하지 않는다 — 꺾쇠 따옴표 검사만 한다', () => {
   const r = spawnSync('node', ['--experimental-strip-types', '--no-warnings', 훅], {
     input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: '/repo/apps/admin/src/x.ts', content: "'기기'" }, cwd: '/repo' }), encoding: 'utf8',
   });

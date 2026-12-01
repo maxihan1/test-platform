@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 시안 파일 · 화면 문구에 docs/WORDS.md §1 「쓰지 않는 말」이 들어가면 막는 훅. Write/Edit 직전과 Artifact 올리기 직전에 돈다
+// 시안 파일 · 화면 문구 · 명세와 문서(docs/)에 docs/WORDS.md §1 "쓰지 않는 말"이 들어가면 막는 훅. Write/Edit 직전과 Artifact 올리기 직전에 돈다
 // .ts 인 표 읽기(wordTable.fixture.ts)를 같이 쓰려고 `node --experimental-strip-types` 로 부른다(settings.json)
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -22,6 +22,12 @@ export function 시안파일(abs) {
   return /\/\.claude\/jobs\/[^/]+\/tmp\/|\/scratchpad\/|(?:^|\/)\.[\w-]*canvas\//u.test(abs)
     || /^\/(?:private\/)?tmp\//u.test(abs) || abs.startsWith(`${tmpdir()}/`);
 }
+
+/**
+ * 명세 · 문서 — 저장소 `docs/` 의 마크다운(2026-12-01 사용자). 보관함과 단어 표 자신(쓰지 않는 말을 적어 두는 곳)은 뺀다.
+ * 결정 기록에 남은 옛 말이 많아 이번에 늘어난 말만 막는다(아래 실행부의 수 비교)
+ */
+export const 문서파일 = (rel) => /^docs\/.+\.md$/u.test(rel) && !/^docs\/(?:archive\/|WORDS\.md$)/u.test(rel);
 
 /**
  * 꺾쇠 따옴표를 볼 저장소 파일 — 문서 · 코드 · 스크립트. 케이스(tests/**)는 "케이스 모양" 검사가 따로 본다.
@@ -96,13 +102,25 @@ function html조각(src, ts) {
 }
 
 /**
+ * 마크다운은 줄마다 본다. 코드 블록 · HTML 주석 · 백틱 · 인용(" " · [ ] · 옛 꺾쇠 인용) · 주소 · 경로 · "옛말 → 새말" 표시는 빼고 본다 —
+ * 화면 문구 · 코드 이름 · 바꿈 기록을 원문 그대로 옮긴 자리다(scripts/authoring-words.ts 인용빼기와 같다)
+ */
+function md조각(src) {
+  const 남은 = src.replace(/```[\s\S]*?```/gu, 빈칸으로).replace(/<!--[\s\S]*?-->/gu, 빈칸으로);
+  return 남은.split('\n').map((줄, i) => [
+    i + 1,
+    줄.replace(/`[^`\n]*`|"[^"\n]*"|“[^”\n]*”|\[[^\]\n]*\]|\u300c[^\u300d\n]*\u300d|https?:\/\/\S+|\S*\/\S*/gu, ' ').replace(/\S+ → \S+/gu, ' '),
+  ]);
+}
+
+/**
  * 걸린 곳 [줄 번호, 걸린 글자, 쓰는 말, 비교 열쇠]. 한글이 든 조각만 본다 — messages 표의 영어 값은 화면 낱말이 아니다.
  * words.test.ts 와 같은 예외를 쓴다 — API 값(화면예외)은 안 보고, 말끝 줄(「~합니다」)은 Scout 문구(Scout말 키)에 걸지 않는다.
  * 시안은 사용자에게 하는 설명 글이 해요체라 말끝 줄을 아예 걸지 않는다
  */
 export async function 검사(src, 이름, 표 = 낱말표(readFileSync(정본, 'utf8'))) {
   const ts = (await import('typescript')).default;
-  const 조각 = /\.html?$/u.test(이름) ? html조각(src, ts) : 스크립트조각(src, 이름, ts);
+  const 조각 = /\.md$/u.test(이름) ? md조각(src) : /\.html?$/u.test(이름) ? html조각(src, ts) : 스크립트조각(src, 이름, ts);
   const 화면 = 화면파일(이름);
   const 원문줄 = src.split('\n');
   const 걸림 = [];
@@ -153,9 +171,10 @@ export function 볼것(ev) {
   if (!['Write', 'Edit', 'MultiEdit'].includes(ev.tool_name) || !input.file_path) return [];
   const abs = resolve(cwd, input.file_path);
   const 이름 = 표시이름(abs);
-  const 단어 = 시안파일(abs) || 화면파일(abs);
   // 저장소 기준 경로로 본다 — 세션 폴더(apps/admin 등)가 저장소 루트가 아닐 때도 같은 파일을 본다
-  const 꺾쇠 = 시안파일(abs) || 꺾쇠볼파일(relative(process.env.CLAUDE_PROJECT_DIR || cwd, abs));
+  const 저장소경로 = relative(process.env.CLAUDE_PROJECT_DIR || cwd, abs);
+  const 단어 = 시안파일(abs) || 화면파일(abs) || 문서파일(저장소경로);
+  const 꺾쇠 = 시안파일(abs) || 꺾쇠볼파일(저장소경로);
   if (!단어 && !꺾쇠) return [];
   const 전 = 읽기(abs) ?? '';
   const 글 = 쓴뒤(ev.tool_name, 전, input);
@@ -176,11 +195,18 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     // 같은 무늬 · 같은 걸린 글자의 수가 늘었을 때만 새로 생긴 것으로 본다. 조각 글 전체로 비교하면 기존 문장을 조금만 손대도 새 걸림이 된다
     const 있던 = new Map();
     for (const x of await 검사(전, abs)) 있던.set(x[3], (있던.get(x[3]) ?? 0) + 1);
-    const 걸림 = (await 검사(글, abs)).filter((x) => {
-      const 남은 = 있던.get(x[3]) ?? 0;
-      있던.set(x[3], 남은 - 1);
-      return 남은 <= 0;
-    });
+    // 전에도 있던 줄의 걸림부터 기존 몫으로 센다 — 그래야 이번에 쓴 줄이 걸린 줄로 나온다
+    const 전줄 = new Set(전.split('\n'));
+    const 글줄 = 글.split('\n');
+    const 있던줄 = (x) => 전줄.has(글줄[x[0] - 1]);
+    const 후보 = await 검사(글, abs);
+    const 걸림 = [...후보.filter(있던줄), ...후보.filter((x) => !있던줄(x))]
+      .filter((x) => {
+        const 남은 = 있던.get(x[3]) ?? 0;
+        있던.set(x[3], 남은 - 1);
+        return 남은 <= 0;
+      })
+      .sort((a, b) => a[0] - b[0]);
     if (!걸림.length) continue;
     const 목록 = 걸림.slice(0, 40).map(([n, 글자, 쓰는말]) => `  ${n}행  "${글자}" → ${쓰는말}`);
     if (걸림.length > 40) 목록.push(`  … ${걸림.length - 40}건 더`);
@@ -194,7 +220,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
 ${알림.join('\n\n')}
 
 AI 기록 원문 · 옛 문구 비교처럼 일부러 남기는 줄은 그 줄에 \`${제외표시}\` 를 적는다(주석 안도 된다).
-코드 주석 · import 경로는 보지 않는다. 표에 없는 번역투는 이 검사가 못 잡으니 따로 살핀다.`);
+코드 주석 · import 경로는 보지 않는다. 문서는 코드 · 백틱 · " " · [ ] 인용 · 경로 · "옛말 → 새말" 표시를 보지 않고, 이번에 늘어난 말만 막는다.
+표에 없는 번역투는 이 검사가 못 잡으니 따로 살핀다.`);
   }
   if (꺾쇠알림.length) {
     글들.push(`[차단] 앞으로 쓰는 글에는 꺾쇠 따옴표(U+300C · U+300D)를 쓰지 않는다. 인용과 문구는 " ", 버튼 · 메뉴 · 탭 · 팝업 · 화면 이름은 [ ] 로 쓴다(2026-12-01 사용자).
