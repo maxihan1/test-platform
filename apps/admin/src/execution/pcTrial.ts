@@ -4,7 +4,7 @@ import type { ExecuteRequest, ExecuteResponse } from '@platform/kit';
 
 import { 최신빌드 } from './buildFile.js';
 import { 팜주소 } from './farm.js';
-import { 사람팜토큰 } from './farmToken.js';
+import { 사람팜토큰, 사람표시 } from './farmToken.js';
 import { PC로 } from './pcFarm.js';
 import { PC화면을단다 } from './pcScreen.js';
 import type { 못감함수, 폰화면함수 } from './trialPhone.js';
@@ -44,7 +44,7 @@ export async function PC에서돌린다(
     return await PC로(
       팜,
       zip,
-      { 기다림ms: 0, 멈췄나, 토큰: async () => 토큰 },
+      { 기다림ms: 0, 멈췄나, 토큰: async () => 토큰, 표시: await 사람표시(사람) },
       async (pc) => {
         폰화면(pc.화면, pc.serial);
         PC화면을단다(영상열쇠, { serial: pc.serial, 토큰 });

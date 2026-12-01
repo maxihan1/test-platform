@@ -4,13 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { 두대못받음, 디바이스로돌린다 } from './devicesRun.js';
 import { 단위를닫는다, type 실행단위 } from './execUnit.js';
+import { 실행표시 } from './farmToken.js';
 import { 디바이스를놓는다, 디바이스를바로잡는다 } from './phone.js';
 import type { 나눔표 } from './multiDevice.js';
 import type { 잡은폰 } from './runner.js';
 import type { PendingItem } from './store.js';
 
 vi.mock('./execUnit.js', async (원본) => ({ ...(await 원본<typeof import('./execUnit.js')>()), 단위를닫는다: vi.fn(async () => undefined) }));
-vi.mock('./farmToken.js', () => ({ 실행팜토큰: vi.fn(async () => undefined) }));
+vi.mock('./farmToken.js', () => ({ 실행팜토큰: vi.fn(async () => undefined), 실행표시: vi.fn(async () => ({})) }));
 
 const 팜 = 'http://farm.test';
 const 답 = (status: number, value: unknown): Response => new Response(JSON.stringify({ value }), { status });
@@ -182,6 +183,13 @@ describe('디바이스로돌린다', () => {
     const 팜가짜 = 가짜팜(['P1']);
     await 디바이스로돌린다([단위(항목(1, undefined, { app: 'com.shop.app' }))], 설정(팜가짜.부르기));
     expect(팜가짜.불림[0]).toBe('POST /api/devices/acquire {"minutes":30,"app":"com.shop.app"}');
+  });
+
+  it('조건 잡기 본문에 실행을 요청한 사람 · 용도를 싣는다 (러너 §5.2 "요청한 사람 · 용도")', async () => {
+    vi.mocked(실행표시).mockResolvedValueOnce({ requestedBy: '정기 실행', purpose: 'run' });
+    const 팜가짜 = 가짜팜(['P1']);
+    await 디바이스로돌린다([단위(항목(1))], 설정(팜가짜.부르기));
+    expect(팜가짜.불림[0]).toBe('POST /api/devices/acquire {"minutes":30,"requestedBy":"정기 실행","purpose":"run"}');
   });
 
   it('혼자 도는 줄은 묶음이 끝난 뒤 첫 디바이스에서, 멀티 디바이스 케이스는 마지막에 두 대로 돌고 남는 디바이스는 그 전에 놓는다', async () => {

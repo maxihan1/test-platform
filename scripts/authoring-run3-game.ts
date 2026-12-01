@@ -9,6 +9,7 @@ import { closeSync, existsSync, lstatSync, openSync, readdirSync, readFileSync, 
 import { join } from 'node:path';
 
 import { 계획파일, 줄시간 } from '../apps/admin/src/catalog/devicePlan.js';
+import { 표시본문 } from '../apps/admin/src/execution/farm.js';
 import { PC케이스한도, 케이스한도 } from '../apps/admin/src/scenario/procStep.js';
 import { type 돌린판, 돌린기록들, 케이스파일읽기, 판들읽기 } from './authoring-gate3.js';
 import { 바뀐것 } from './authoring-base-list.js';
@@ -261,7 +262,8 @@ export async function 폰실행(갈래: 폰갈래, 폴더: string | undefined, �
     console.error(`${머리} PC 게임인데 platforms 에 윈도우 값이 없는 케이스 ${값없음.length}건 — ${값없음.join(' · ')}. 빠른 검사대로 platforms 를 고친 뒤 다시 부른다`);
     return 2;
   }
-  const 팜: 팜 = { 부르기, 주소: env.PLATFORM_APPIUM_URL.replace(/\/wd\/hub\/?$/, ''), 토큰: env.PLATFORM_APPIUM_TOKEN };
+  // 덤 디바이스도 AI 가 hold 로 잡은 디바이스처럼 VISION 에 요청한 사람과 테스트 작성을 보인다 (러너 §5.2 "요청한 사람 · 용도")
+  const 팜: 팜 = { 부르기, 주소: env.PLATFORM_APPIUM_URL.replace(/\/wd\/hub\/?$/, ''), 토큰: env.PLATFORM_APPIUM_TOKEN, 표시: 표시본문(env.PLATFORM_APPIUM_REQUESTED_BY, env.PLATFORM_APPIUM_PURPOSE) };
   const 앱 = 폰앱링크(env);
   const CLI폴더 = join(트리, `.${도구}`);
   // 앞 차례에 결과를 하나도 못 낸 덤 폰 · 폰마다 계정은 이 작성에서 다시 안 쓴다 — 같은 묶음을 끝없이 다시 부르지 않게

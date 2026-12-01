@@ -46,6 +46,12 @@ describe('PC로', () => {
     expect(호출[1]!.type).toBe('application/zip');
   });
 
+  it('표시를 넘기면 조건 잡기 본문에 요청한 사람 · 용도를 싣는다 (러너 §5.2 "요청한 사람 · 용도")', async () => {
+    const { 호출, 부르기 } = 가짜팜([잡음]);
+    await PC로(팜, zip, { 기다림ms: 0, 멈췄나: () => false, 토큰: async () => undefined, 표시: { requestedBy: '김QA', purpose: 'run' }, 부르기 }, async () => null, () => null);
+    expect(JSON.parse(호출[0]!.body!)).toEqual({ minutes: 120, filter: 'platform=windows', requestedBy: '김QA', purpose: 'run' });
+  });
+
   it('정식 실행은 빈 PC 가 없으면 1분마다 다시 잡는다', async () => {
     const { 호출, 부르기 } = 가짜팜([없음, 없음, 잡음]);
     const 쉼: [number, boolean][] = [];

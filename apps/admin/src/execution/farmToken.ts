@@ -5,6 +5,7 @@ import type { Pool } from 'pg';
 
 import { 대신PAT } from '../auth/delegatedPat.js';
 import { SSO설정읽기 } from '../auth/oidc.js';
+import { type 요청표시, 표시본문 } from './farm.js';
 
 async function db(): Promise<Pool> {
   const { pool } = await import('../db/index.js');
@@ -58,4 +59,42 @@ export async function 실행팜토큰(runId: number): Promise<string | undefined
   );
   const 누가 = rows[0]?.username;
   return 누가 === undefined ? 서버팜토큰() : 사람팜토큰(누가);
+}
+
+/** 실행을 요청한 사람 — 사람이 누른 실행은 누를 때 적어 둔 이름(옛 줄은 계정 이름), 정기 · 빌드 실행은 그 말이다 (러너 §5.2 "요청한 사람 · 용도" · 2026-12-01 사용자) */
+export function 요청한사람(origin: string, 이름: string | null, 계정: string | null): string | null {
+  if (origin === 'SCHEDULED') return '정기 실행';
+  if (origin === 'BUILD') return '빌드 실행';
+  return 이름 === null || 이름 === '' ? 계정 : 이름;
+}
+
+const 실행표시질의 = {
+  test_run: 'SELECT origin, triggered_by_name, triggered_by FROM test_run WHERE run_id = $1',
+  perf_run: 'SELECT origin, triggered_by_name, triggered_by FROM perf_run WHERE id = $1',
+} as const;
+
+/**
+ * 실행이 Device VISION 사용 시작에 싣는 표시. 표시일 뿐이라 못 읽어도 사용 시작은 간다(이름 없이 용도만).
+ * 기기 성능 실행은 perf_run 의 같은 칸을 읽는다
+ */
+export async function 실행표시(runId: number, 표: keyof typeof 실행표시질의 = 'test_run'): Promise<요청표시> {
+  try {
+    const 줄 = (await (await db()).query<{ origin: string; triggered_by_name: string | null; triggered_by: string | null }>(실행표시질의[표], [runId])).rows[0];
+    return 표시본문(줄 === undefined ? undefined : 요청한사람(줄.origin, 줄.triggered_by_name, 줄.triggered_by), 'run');
+  } catch (err) {
+    console.error(`[farm-token] ${표} ${runId} 을 요청한 사람을 못 읽어 이름 없이 사용을 시작한다: ${왜(err)}`);
+    return 표시본문(undefined, 'run');
+  }
+}
+
+/** 사람이 누른 테스트 실행(테스트 모드) — 그 계정의 표시 이름. 못 읽으면 계정 이름이다 */
+export async function 사람표시(username: string): Promise<요청표시> {
+  try {
+    const 이름 = (await (await db()).query<{ display_name: string }>('SELECT display_name FROM app_user WHERE username = $1', [username])).rows[0]?.display_name;
+    // 빈 이름이면 표시본문이 이름을 빼므로 계정 이름으로 대신한다 — 요청한사람의 빈 triggered_by_name 과 같다
+    return 표시본문(이름?.trim() ? 이름 : username, 'run');
+  } catch (err) {
+    console.error(`[farm-token] ${username} 의 표시 이름을 못 읽어 계정 이름으로 사용을 시작한다: ${왜(err)}`);
+    return 표시본문(username, 'run');
+  }
 }

@@ -202,6 +202,7 @@ describe.skipIf(연결 === undefined)('게임 첫 화면 · 게임 화면 기록
     // 팜과 러너를 한 가짜 서버로 — 팜은 빈 폰 하나를 내주고 러너는 받은 몸을 남긴다
     const 팜머리들: (string | undefined)[] = [];
     const 러너몸들: unknown[] = [];
+    const 잡기몸들: unknown[] = [];
     const 가짜 = Fastify();
     가짜.get('/api/devices', async (req) => {
       팜머리들.push(req.headers.authorization);
@@ -209,6 +210,7 @@ describe.skipIf(연결 === undefined)('게임 첫 화면 · 게임 화면 기록
     });
     가짜.route({ method: ['POST', 'DELETE'], url: '/api/devices/XGS1/hold', handler: async (req) => {
       팜머리들.push(req.headers.authorization);
+      if (req.method === 'POST') 잡기몸들.push(req.body);
       return { held: {} };
     } });
     가짜.post('/app-screen', async (req) => {
@@ -233,6 +235,8 @@ describe.skipIf(연결 === undefined)('게임 첫 화면 · 게임 화면 기록
     }
     expect(러너몸들).toEqual([{ app: 'https://builds/qa.apk', udid: 'XGS1', farmToken: 'pat_xgs' }]);
     expect(팜머리들).toEqual(['Bearer pat_xgs', 'Bearer pat_xgs', 'Bearer pat_xgs']);
+    // 작성을 요청한 사람과 테스트 작성을 VISION 에 보인다 (러너 §5.2 "요청한 사람 · 용도")
+    expect(잡기몸들).toEqual([{ minutes: 30, requestedBy: '검사', purpose: 'authoring' }]);
     expect(서버팜토큰).toHaveBeenCalledOnce();
   });
 

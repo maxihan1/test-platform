@@ -4,8 +4,8 @@
 import { 담기 } from '../catalog/devicePlan.js';
 
 import { 도는동안늘린다, 단위를닫는다, type 실행단위 } from './execUnit.js';
-import { 거를패키지, 번호잡기, 이서버가쓰는중, 잡기를늘린다, 조건잡기, 팜주소, 폰을돌려준다, type 잡은디바이스 } from './farm.js';
-import { 실행팜토큰 } from './farmToken.js';
+import { 거를패키지, 모델이름, 이서버가쓰는중, 잡기를늘린다, 잡는다, 조건잡기, 팜주소, 폰을돌려준다, type 요청표시, type 잡은디바이스 } from './farm.js';
+import { 실행팜토큰, 실행표시 } from './farmToken.js';
 import { 디바이스를놓는다, 디바이스를바로잡는다, 이서버가쥐었나 } from './phone.js';
 import type { 잡은폰 } from './runner.js';
 
@@ -20,6 +20,16 @@ const 차례_기다림_ms = 10_000;
 // 묶음을 다 돌고 쉬는 디바이스도 잡기가 안 끝나게 이 틈으로 늘린다 — 팜은 끝나기 10분 전부터만 늘리기를 받는다
 const 쉬는동안_늘리는_ms = 5 * 60_000;
 export const 두대못받음 = '멀티 디바이스 케이스에 필요한 디바이스 2대를 할당받지 못했습니다';
+
+/**
+ * 실행 창에서 선택한 디바이스 하나를 번호로 할당한다(farm.ts 가 300줄에 닿아 여기 둔다). 거절이면 그 문장이고, 다시는 409(다른 쪽이 쓰는 중 — 반납되면 빈다)일 때만 참이다.
+ * 토큰 거절 · 목록에서 빠진 디바이스(404)는 기다려도 안 풀린다 — 조건잡기의 다시와 같은 기준이다. 답을 못 받으면 던진다 (도메인/실행 §3.2 "멀티 디바이스 실행" "디바이스 선택")
+ */
+async function 번호잡기(팜: string, serial: string, 분: number, 토큰: string | undefined, 부르기: typeof fetch = fetch, 표시?: 요청표시): Promise<잡은디바이스 | { 거절: string; 다시: boolean }> {
+  const 답 = await 잡는다(팜, serial, 부르기, 분, 토큰, 표시);
+  if ('거절' in 답) return { 거절: 답.거절, 다시: 답.상태 === 409 };
+  return { serial, 화면: 답.화면, 이름: await 모델이름(팜, serial, 부르기, 토큰) };
+}
 
 export interface 디바이스실행설정 {
   runId: number;
@@ -85,6 +95,8 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
     return 닫는다(남은, '누른 사람의 Device VISION 토큰을 받지 못했습니다', 글(err));
   }
   const 다시받기 = (): Promise<string | undefined> => 실행팜토큰(runId).catch(() => 처음토큰);
+  // VISION 목록에 요청한 사람 · 용도를 보인다 (러너 §5.2 "요청한 사람 · 용도")
+  const 표시 = await 실행표시(runId);
 
   const 게임 = 첫(남은[0]!).engine === 'GAME';
   // 스토어 앱이면 그 앱이 남는 디바이스만 잡는다. 올린 빌드는 앱 값 없이 번호만 와 거르지 않는다 — 게임은 옛 길처럼 거르지 않는다
@@ -111,12 +123,12 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
   // 못 잡으면 까닭과 기다리면 풀릴 수 있는지(빈 디바이스가 없을 뿐인지)
   const 하나잡기 = async (): Promise<{ 까닭: string; 다시: boolean } | null> => {
     const 분 = 게임 ? 게임잡는_분 : 앱잡는_분;
-    if (고른.length === 0) return 한번(async () => 조건잡기(팜, 분, await 다시받기(), 패키지, 부르기, 쉬기));
+    if (고른.length === 0) return 한번(async () => 조건잡기(팜, 분, await 다시받기(), 패키지, 부르기, 쉬기, 표시));
     // 선택한 디바이스를 차례로 할당해 본다 — 사용 중이거나 이 서버의 다른 실행이 쥔 디바이스는 건너뛰고 다음 것으로 간다.
     // 다 안 되면 기다리면 풀릴 거절(사용 중)을 먼저 알린다 — 빠진 디바이스 하나 때문에 쓰는 중인 다른 디바이스를 안 기다리면 안 된다 (실행 §3.2 "디바이스 선택")
     let 못: { 까닭: string; 다시: boolean } | null = null;
     for (const s of 고른.filter((x) => !잡은.some((d) => d.serial === x))) {
-      const 이번 = await 한번(async () => 번호잡기(팜, s, 분, await 다시받기(), 부르기));
+      const 이번 = await 한번(async () => 번호잡기(팜, s, 분, await 다시받기(), 부르기, 표시));
       if (이번 === null) return null;
       if (못 === null || (이번.다시 && !못.다시)) 못 = 이번;
     }

@@ -712,7 +712,7 @@ curl -s -X POST -H 'content-type: application/json' --data @<요청.json> http:/
 
 Android 앱을 조작하는 케이스(`platforms: ['android']`)를 **맥에 USB 로 꽂은 폰**에서 돌리는 법이다.
 앱을 조작하는 일은 Appium(앱 화면을 대신 눌러 주는 서버 프로그램)이 맡고, 러너가 그 서버에 붙는다.
-연습용 케이스는 `tests/mda/MDA-FN-001.spec.ts` 하나다(Sauce Labs 의 My Demo App 에서 장바구니 담기). 규칙은 SPEC 도메인/러너 §5.2 「앱 실행」이 정본이다.
+연습용 케이스는 `tests/sda/SDA-FN-001.spec.ts` 하나다(Sauce Labs 의 My Demo App 에서 장바구니 담기). 규칙은 SPEC 도메인/러너 §5.2 「앱 실행」이 정본이다.
 
 돌리는 길은 둘이다 — 직접 실행 · 러너 호출. 관리 화면의 「시험 실행」은 2026-11-03 TMO-F3-02 부터 이 길이 아니라 서버 러너 + 디바이스 팜이다 → §16.
 **결과가 실행 기록과 증적에 남는 정식 실행은 디바이스 팜에서 돈다 → §16** (2026-10-20 · 이전 버전은 이 맥의 로컬 러너에서 돌렸다).
@@ -746,12 +746,12 @@ Android 앱을 조작하는 케이스(`platforms: ['android']`)를 **맥에 USB 
    ```
 2. **직접 실행** — 저장소 루트에서 친다.
    ```bash
-   PLATFORM_APPIUM_URL=http://127.0.0.1:4723 PLATFORM_APP=<apk 경로> npx playwright test tests/mda --project=android
+   PLATFORM_APPIUM_URL=http://127.0.0.1:4723 PLATFORM_APP=<apk 경로> npx playwright test tests/sda --project=android
    ```
 3. **러너를 거쳐 실행** — 러너를 `PLATFORM_APP` 을 준 채 켜고(`npm run runner:local` 이 `PLATFORM_APPIUM_URL` 은 알아서 싣는다), 다른 창에서 요청을 보낸다.
    ```bash
    PLATFORM_APP=<apk 경로> npm run runner:local
-   curl -X POST http://127.0.0.1:4001/execute -H 'Content-Type: application/json' -d '{"runId":999,"historyId":1,"platform":"android","filePath":"mda/MDA-FN-001.spec.ts","baseUrl":"http://example.invalid","cases":[{"tcId":"MDA-FN-001","params":{},"expected":{}}],"timeoutMs":120000}'
+   curl -X POST http://127.0.0.1:4001/execute -H 'Content-Type: application/json' -d '{"runId":999,"historyId":1,"platform":"android","filePath":"sda/SDA-FN-001.spec.ts","baseUrl":"http://example.invalid","cases":[{"tcId":"SDA-FN-001","params":{},"expected":{}}],"timeoutMs":120000}'
    ```
 
 4. **스크린샷을 컨테이너가 바로 읽게 하기 (선택)** — 2026-11-03 TMO-F3-02 부터 관리 화면의 「시험 실행」은 이 러너를 쓰지 않는다(서버 러너 + 디바이스 팜 → §16). 아래 1~3 은 이 러너가 만든 파일을 컨테이너가 바로 읽게 하는 절차로만 남는다. 이 러너를 직접 부를 때는 늘 `PLATFORM_APP` 을 준다 — 대상 서버 줄의 「앱 파일 경로」(아래 4번)는 관리 화면이 부르는 실행에만 실린다.
@@ -947,7 +947,7 @@ docker run -d --init --restart unless-stopped --network host --name qahub-monito
    BTS_URLS=<설정 › 프로젝트 › Issue Bunker 연결 탭에 적는 Issue Bunker 주소>
    AUTHORING_AGENT_USER=<맥 .env 와 같은 아이디>
    ```
-   - **`DEVICE_FARM_RUN_AS` 는 사람이 안 누른 일(정기 · 빌드 실행 · 작성 AI · 기기 성능 · 기기 목록)이 팜에 보일 전용 Auth 계정 이름(username)이다 — 운영은 `qahub-runner`** (2026-11-04 토큰 정책 · 이전 버전은 `maxi`). admin 이 그 이름의 「대신 PAT」(3시간)를 Auth 에서 받아 팜에 싣는다. 사람이 누른 실행은 누른 사람 이름이다 — 아무도 토큰을 붙여 넣지 않는다(SPEC 도메인/러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」 · 도메인/인증 §7 「대신 PAT」)
+   - **`DEVICE_FARM_RUN_AS` 는 사람이 안 누른 일(정기 · 빌드 실행 · 작성 AI · 기기 성능 · 기기 목록)이 팜에서 토큰 주인이 될 전용 Auth 계정 이름(username)이다 — 운영은 `qahub-runner`** (2026-11-04 토큰 정책 · 이전 버전은 `maxi`). admin 이 그 이름의 「대신 PAT」(3시간)를 Auth 에서 받아 팜에 싣는다. VISION 목록에는 요청한 사람 이름이 보이고 이 계정은 상세의 사용 계정에 남는다(SPEC 도메인/러너 §5.2 "요청한 사람 · 용도"). 사람이 누른 실행은 누른 사람 이름이다 — 아무도 토큰을 붙여 넣지 않는다(SPEC 도메인/러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」 · 도메인/인증 §7 「대신 PAT」)
    - 개인 계정을 적지 않는다 — 팜은 같은 주인의 잡기 요청에 이미 잡힌 폰을 내줘서, 그 사람이 손으로 쓰던 폰과 섞이고 기록 · 사용률도 섞인다. 전용 계정은 Auth 관리자 화면 › 사용자에서 만들고 그 계정으로 브라우저 로그인하지 않는다. 토큰 규칙의 원본은 Auth_platform `docs/token-policy.md` 다
    - 대신 PAT 는 로그인과 같은 `AUTH_ISSUER` · `AUTH_CLIENT_ID` · `AUTH_CLIENT_SECRET` 로 받는다. Auth 운영 설정의 `auth.delegated-pats.clients` 에 `AUTH_CLIENT_ID`(`test-platform`)가 있어야 한다 — 없으면 403 이라 Auth 에 묶인 사람이 누른 실행은 그 항목이 NA 로 닫히고, 서버 몫(Auth 에 안 묶인 계정이 누른 실행도)은 (아래대로 `DEVICE_FARM_TOKEN` 을 비워 두었으니) 팜 토큰 없이 가서 인증 켠 팜이 401 을 준다
    - **`BTS_BOT_USERNAMES` 는 설정 › 프로젝트 › Issue Bunker 연결 탭의 「QA Hub AI 계정 이름」으로 받을 Auth 계정 이름, `BTS_URLS` 는 열쇠를 보낼 Issue Bunker 주소다**(둘 다 쉼표로 여럿) — 밖의 이름 · 주소는 저장 · 불러오기 · 부르기를 거절한다. 비면 Issue Bunker 를 못 잇는다(SPEC 도메인/BTS 「열쇠 표」)

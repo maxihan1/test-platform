@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import { 대신PAT } from '../auth/delegatedPat.js';
 
-import { 사람팜토큰, 서버팜토큰, 실행팜토큰 } from './farmToken.js';
+import { 사람팜토큰, 사람표시, 서버팜토큰, 실행팜토큰, 실행표시 } from './farmToken.js';
 
 vi.mock('../auth/delegatedPat.js', () => ({
   대신PAT: vi.fn(async (누구: { userId: string } | { username: string }) => ('userId' in 누구 ? `pat_id_${누구.userId}` : `pat_name_${누구.username}`)),
@@ -111,5 +111,18 @@ describe.skipIf(연결 === undefined)('실행팜토큰 · 사람팜토큰 · 서
     expect(await 사람팜토큰('xftr-on')).toBeUndefined();
     expect(await 서버팜토큰()).toBeUndefined();
     expect(vi.mocked(대신PAT)).not.toHaveBeenCalled();
+  });
+
+  it('VISION 에 보일 요청한 사람 — 누른 실행은 누를 때 이름(비면 계정), 정기 · 빌드는 그 말, 테스트 모드는 계정의 표시 이름(비면 계정) (러너 §5.2 "요청한 사람 · 용도")', async () => {
+    const { pool } = await import('../db/index.js');
+    await pool.query(`UPDATE test_run SET triggered_by_name = '누른 사람' WHERE run_id = $1`, [실행.MANUAL]);
+    await pool.query(`UPDATE app_user SET display_name = '  ' WHERE username = 'xftr-local'`);
+    expect(await 실행표시(실행.MANUAL)).toEqual({ requestedBy: '누른 사람', purpose: 'run' });
+    expect(await 실행표시(실행.RERUN)).toEqual({ requestedBy: 'xftr-on', purpose: 'run' });
+    expect(await 실행표시(실행.SCHEDULED)).toEqual({ requestedBy: '정기 실행', purpose: 'run' });
+    expect(await 실행표시(실행.BUILD)).toEqual({ requestedBy: '빌드 실행', purpose: 'run' });
+    expect(await 실행표시(-1)).toEqual({ purpose: 'run' });
+    expect(await 사람표시('xftr-on')).toEqual({ requestedBy: '켜진 사람', purpose: 'run' });
+    expect(await 사람표시('xftr-local')).toEqual({ requestedBy: 'xftr-local', purpose: 'run' });
   });
 });
