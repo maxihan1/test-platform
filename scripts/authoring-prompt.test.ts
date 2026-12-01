@@ -8,6 +8,14 @@ import { describe, expect, it } from 'vitest';
 
 import { 줄프롬프트 } from './authoring-prompt.js';
 
+describe('줄프롬프트 — 진행 글 단어', () => {
+  it('진행 글이 [AI 작업 기록] 화면에 나간다고 알리고 WORDS 단어 목록을 싣는다', () => {
+    const 글 = 줄프롬프트({ id: 1, kind: 'AUTHOR', specText: '본문' }, 'MKT', [], { 폴더: 'mkt', 서버들: [] });
+    expect(글).toContain('[AI 작업 기록] 화면에 그대로 보인다');
+    expect(글).toContain('→ "Device VISION"');
+  });
+});
+
 describe('줄프롬프트 — 대상 서버 목록의 계정 줄 (도메인/작성 §3.6 「★ 역할별 계정」)', () => {
   const 서버들 = [
     { env: 'dev', baseUrl: 'https://dev.mkt.test' },

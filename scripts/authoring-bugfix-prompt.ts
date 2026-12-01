@@ -176,13 +176,13 @@ export function PR본문(입력: { issueKey: string; title: string; summary: str
       `${입력.issueKey} — ${닫기낱말끊기(입력.title.replace(/\s+/g, ' '))}`,
       `Issue Bunker 이슈 ${입력.issueKey} 를 Test Commander 가 맡아 고쳤어요.`,
       '',
-      '## 고친 내용',
-      요약.trim() === '' ? '고친 내용 설명이 비어 있어요. 바뀐 파일을 직접 봐 주세요.' : 요약.trim(),
+      '## 수정 내용',
+      요약.trim() === '' ? '수정 내용 설명이 비어 있어요. 변경된 파일을 직접 봐 주세요.' : 요약.trim(),
       '',
-      '## 바뀐 파일',
+      '## 변경된 파일',
       ...보일,
       '',
-      'Test Commander 수정 AI 가 만든 초안 PR 이에요. 병합은 사람이 해요.',
+      'Test Commander 수정 AI 가 만든 검토용 PR 이에요. 반영은 사람이 해요.',
     ].join('\n');
   const 틀 = 만들기('').length;
   return 만들기(글자자르기(닫기낱말끊기(입력.summary), Math.max(0, PR본문상한 - 틀)));

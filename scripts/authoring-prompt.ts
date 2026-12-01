@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import type { 앱화면 } from './authoring-app-screen.js';
 import type { 받은저장소 } from './authoring-code-repos.js';
 import { 게임자리 } from './authoring-game.js';
+import { 낱말 } from './authoring-prompt-common.js';
 import { type 읽을자료, 자료목록글, 자료출처 } from './authoring-assets.js';
 import type { 집은것 } from './authoring-rules.js';
 import { type 이어작성입력, 이어작성절 } from './authoring-continue.js';
@@ -71,6 +72,9 @@ export function 줄프롬프트(
     ...(입구.종류 === 'web' && 앱화면 !== undefined ? [`- 아래에 「앱 화면」 절이 붙었다. 기획서가 앱 케이스를 요구하면 ${입구.스킬} 스킬이 앱 화면 절이 붙었을 때 더 열라고 적은 파일도 열어라.`] : []),
     // ⑧ 시험에서 진행 글이 매번 달랐다 — R2 · 화면만 14626 은 영어, 14629 는 「本 화면」 한자가 섞였다 (PRD-F9-15)
     '- 진행 글 · 결과 요약은 한국어 해요체로 써라. 영어 문장이나 한자를 섞지 마라. 영어를 옮긴 번역 말투도 쓰지 마라.',
+    // 진행 글은 [AI 작업 기록] 화면에 그대로 나간다(AIM-F1) — 실시간으로 쌓여 다시 받을 수 없어 단어 목록을 미리 싣는다(2026-12-01 사용자)
+    '- 진행 글은 [AI 작업 기록] 화면에 그대로 보인다. 진행 글 · 결과 요약에는 아래 단어 목록을 따른다.',
+    ...낱말(),
     '',
     '이 실행에는 답할 사람이 없다. 그래서 이것을 지켜라.',
     '',
