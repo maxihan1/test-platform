@@ -6,6 +6,7 @@ import { join } from 'node:path';
 
 import { type 대상줄, 대상줄읽기 } from '../authoring/reverse.js';
 import { 엔진칸 } from '../execution/engineField.js';
+import { 실행표시 } from '../execution/farmToken.js';
 import { 기본제한ms } from '../execution/location.js';
 import { artifactsDir } from '../execution/routes.js';
 import { PC를놓는다 } from '../execution/phone.js';
@@ -126,9 +127,10 @@ async function 시작하기(run: 표.실행행, s: 도는기기): Promise<void> 
   const { 게임, PC } = await 종류읽기(run.serviceId);
   if (PC) s.pc = await PC잡기(run, () => void (s.PC잡음 = true));
   const 재료 = cfg.drive === 'MANUAL' ? null : await 조작재료읽기(run, cfg, s.pc !== null);
+  const 표시 = await 실행표시(run.id, 'perf_run');
   if (s.ending) return;
   const 결과 = await Promise.allSettled(s.devices.map(async (d) => {
-    await d.rec.켜기({ runId: run.id, package: cfg.package, game: 게임, intervalSec: cfg.intervalSec, record: cfg.record, holdMinutes: 잡을분(cfg) });
+    await d.rec.켜기({ runId: run.id, package: cfg.package, game: 게임, intervalSec: cfg.intervalSec, record: cfg.record, holdMinutes: 잡을분(cfg), 표시 });
     d.켰음 = true;
     d.오프셋 = Math.max(0, Math.round((Date.now() - s.startMs) / 1000));
     if (s.pc !== null) await PC준비(s.runId, s.cfg.drive, s.pc, d);

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { 덤폰놓기, 덤폰잡기, 빈폰질의 } from './authoring-phone-farm.js';
+import { 고른폰잡기, 덤폰놓기, 덤폰잡기, 빈폰질의 } from './authoring-phone-farm.js';
 import {
   type 한판, 계정번호들, 기록자리, 끈묶음읽기, 끈묶음적기, 다음기록번호, 묶음계정글, 묶음기록이름, 판정하기, 표본고르기, 혼자도나,
 } from './authoring-phone-split.js';
@@ -154,6 +154,18 @@ describe('덤폰잡기 · 덤폰놓기 — 팜에서 빈 폰을 더 잡고 기�
     expect(부름.mock.calls.at(-1)?.[0]).toBe('http://farm.test/api/devices/RF9R408GKRR/hold');
     expect(부름.mock.calls.at(-1)?.[1]?.method).toBe('DELETE');
     expect(existsSync(join(폴더, 'held-RF9R408GKRR'))).toBe(false);
+  });
+
+  it('표시가 있으면 조건 잡기 · 고른 디바이스 잡기 본문에 요청한 사람 · 용도를 싣는다 (러너 §5.2 "요청한 사람 · 용도")', async () => {
+    폴더 = mkdtempSync(join(tmpdir(), 'phone-split-'));
+    const 부름 = vi.fn(async (주소값: string, _설정?: RequestInit) => new Response(주소값.endsWith('/acquire') ? JSON.stringify({ held: { serial: 'RF9R408GKRR' } }) : '{}', { status: 200 }));
+    const 팜값 = { 부르기: 부름 as unknown as typeof fetch, 주소: 'http://farm.test', 표시: { requestedBy: '김QA', purpose: 'authoring' as const } };
+    await 덤폰잡기(팜값, 1, undefined, 폴더);
+    await 고른폰잡기(팜값, ['R58N'], 1, 폴더);
+    expect(부름.mock.calls.map((c) => JSON.parse(String(c[1]?.body)))).toEqual([
+      { minutes: 30, requestedBy: '김QA', purpose: 'authoring' },
+      { minutes: 30, requestedBy: '김QA', purpose: 'authoring' },
+    ]);
   });
 
   it('팜이 준 번호가 폰 번호 꼴이 아니면 기록을 안 쓰고 바로 놓는다', async () => {

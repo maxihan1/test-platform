@@ -16,7 +16,7 @@ import { 스모크뒤 } from './buildRun.js';
 import { 디바이스로돌린다 } from './devicesRun.js';
 import { 단위로묶는다, 단위를닫는다, 단위를돌린다, 도는동안늘린다, type 실행단위 } from './execUnit.js';
 import { 잡기를늘린다, 팜주소 } from './farm.js';
-import { 실행팜토큰 } from './farmToken.js';
+import { 실행팜토큰, 실행표시 } from './farmToken.js';
 import { notifyRun } from './notify.js';
 import { PC로, PC기다림_ms } from './pcFarm.js';
 import { Chrome차례, PC차례 } from './phone.js';
@@ -102,7 +102,7 @@ async function PC실행(runId: number, 단위들: 실행단위[]): Promise<void>
     await PC로(
       팜,
       zip,
-      { 기다림ms: PC기다림_ms, 멈췄나: () => 멈춘실행.has(runId), 토큰: 다시받기 },
+      { 기다림ms: PC기다림_ms, 멈췄나: () => 멈춘실행.has(runId), 토큰: 다시받기, 표시: await 실행표시(runId) },
       async (pc) => {
         for (const 단위 of 단위들) {
           if (멈춘실행.has(runId)) return;

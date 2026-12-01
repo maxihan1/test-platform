@@ -8,7 +8,7 @@ import { pipeline } from 'node:stream/promises';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 
 import { 볼륨파일 } from '../artifactFile.js';
-import { 팜머리, 팜주소 } from '../execution/farm.js';
+import { type 요청표시, 팜머리, 팜주소 } from '../execution/farm.js';
 import { 서버팜토큰 } from '../execution/farmToken.js';
 import { 러너머리 } from '../execution/runnerAddr.js';
 
@@ -60,6 +60,8 @@ export interface 켜기옵션 {
   record: boolean;
   /** 팜이 폰을 잡아 둘 분 */
   holdMinutes: number;
+  /** 팜만 — 사용 시작 본문의 요청한 사람 · 용도 (러너 §5.2 "요청한 사람 · 용도") */
+  표시?: 요청표시;
 }
 
 export interface 기록기 {
@@ -137,7 +139,7 @@ export function 팜기록기(serial: string, 부르기: typeof fetch = fetch): �
       try {
         res = await 부르기(`${주소()}/hold`, {
           method: 'POST', headers: { 'content-type': 'application/json', ...(await 머리()) },
-          body: JSON.stringify({ minutes: o.holdMinutes, perf: { ...(o.package === '' ? {} : { package: o.package }), intervalSec: o.intervalSec, record: o.record } }),
+          body: JSON.stringify({ minutes: o.holdMinutes, perf: { ...(o.package === '' ? {} : { package: o.package }), intervalSec: o.intervalSec, record: o.record }, ...o.표시 }),
           signal: AbortSignal.timeout(팜제한ms),
         });
       } catch (e) {

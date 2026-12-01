@@ -43,7 +43,7 @@ describe.skipIf(연결 === undefined)('기기 성능 실행', { timeout: 90_000 
       expect(보냄[0]).toMatchObject({ runId: 0, cases: [{ tcId: 'XQDR-001' }], platform: 'android', app: '/apps/demo.apk', baseUrl: 'http://shop.xqdr.test', filePath: 'x/x.spec.ts' });
       expect('engine' in 보냄[0]!).toBe(false);
       expect(보냄.map((b) => b.farmToken)).toEqual(['pat_runas', 'pat_runas', 'pat_runas', 'pat_runas']);
-      expect(팜.호출들.filter((h) => h.method === 'POST' && h.path === '/api/devices/FA1/hold').at(-1)?.body).toMatchObject({ minutes: 120 });
+      expect(팜.호출들.filter((h) => h.method === 'POST' && h.path === '/api/devices/FA1/hold').at(-1)?.body).toMatchObject({ minutes: 120, requestedBy: 'xqd', purpose: 'run' });
       const r = await 결과(runId);
       for (const serial of ['FA1', 'FA2']) {
         const 구간 = r.segments.filter((x) => x.serial === serial);

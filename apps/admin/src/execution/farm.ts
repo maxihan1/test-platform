@@ -23,6 +23,19 @@ export function 팜머리(env: Record<string, string | undefined> = process.env,
   return 토큰 === '' ? {} : { authorization: `Bearer ${토큰}` };
 }
 
+/** 사용 시작 본문의 표시 값 — VISION 목록에 누가 무엇으로 쓰는지 보인다. 권한 · 반납은 토큰 주인 그대로다 (러너 §5.2 "요청한 사람 · 용도" · Devicefarm ADR-065) */
+export type 요청표시 = { requestedBy?: string; purpose?: 'run' | 'authoring' };
+
+/**
+ * VISION 은 앞뒤 공백을 지운 1~40자(코드포인트)만 받고 줄바꿈 · 제어 · 보이지 않는 문자가 있으면 사용 시작을 400 으로 거절한다.
+ * 표시 값 하나로 사용 시작이 실패하지 않게 보내기 전에 다듬고, 못 쓰는 값은 뺀다. 작성 스크립트도 이 함수로 다듬는다
+ */
+export function 표시본문(사람: string | null | undefined, 용도: string | undefined): 요청표시 {
+  const 이름 = 사람?.trim() ?? '';
+  const 쓸이름 = 이름 !== '' && !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(이름) ? [...이름].slice(0, 40).join('') : undefined;
+  return { ...(쓸이름 !== undefined && { requestedBy: 쓸이름 }), ...((용도 === 'run' || 용도 === 'authoring') && { purpose: 용도 }) };
+}
+
 type 기기 = { serial?: unknown; state?: unknown; detail?: unknown; model?: unknown; platform?: unknown };
 
 // VISION 목록에는 윈도우 PC(pc-<이름>)도 IDLE 로 온다 — 폰 자리에 잡으면 /wd/hub 가 400 이라 폰 고르기 · 기기 목록은 뺀다 (도메인/게임 §3.10 「폰을 고르는 길은 PC 를 거른다」)
@@ -68,11 +81,11 @@ function 웹주소(값: unknown): string | undefined {
 }
 
 // 거절이면 그 문장, 잡았으면 그 폰 화면 보기 링크(held.screen — 옛 팜은 없다). 닿지 못하면 던진다
-export async function 잡는다(팜: string, serial: string, 부르기: typeof fetch, 분: number, 토큰: string | undefined): Promise<{ 거절: string } | { 화면: string | undefined }> {
+export async function 잡는다(팜: string, serial: string, 부르기: typeof fetch, 분: number, 토큰: string | undefined, 표시?: 요청표시): Promise<{ 거절: string } | { 화면: string | undefined }> {
   const 잡기 = await 부르기(`${팜}/api/devices/${encodeURIComponent(serial)}/hold`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...팜머리(process.env, 토큰) },
-    body: JSON.stringify({ minutes: 분 }),
+    body: JSON.stringify({ minutes: 분, ...표시 }),
     signal: AbortSignal.timeout(팜_제한_ms),
   });
   // 팜은 기기 목록처럼 잡기 답도 { value } 로 감싼다(WebDriver 꼴). 감싸지 않은 꼴로 읽어 링크를 늘 놓쳤다 (2026-11-06 운영 시험 F9-19 T1 · T2)
@@ -147,13 +160,14 @@ export async function 조건잡기(
   패키지: string | undefined,
   부르기: typeof fetch = fetch,
   쉬기: (ms: number) => Promise<void> = (ms) => new Promise((깨운다) => setTimeout(깨운다, ms)),
+  표시?: 요청표시,
 ): Promise<잡은디바이스 | { 거절: string; 다시: boolean }> {
   const 끝 = Date.now() + 정리_기다림_ms;
   for (;;) {
     const res = await 부르기(`${팜}/api/devices/acquire`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...팜머리(process.env, 토큰) },
-      body: JSON.stringify({ minutes: 분, ...(패키지 !== undefined && { app: 패키지 }) }),
+      body: JSON.stringify({ minutes: 분, ...(패키지 !== undefined && { app: 패키지 }), ...표시 }),
       signal: AbortSignal.timeout(팜_제한_ms),
     });
     const 몸 = ((await res.json().catch(() => null)) as { value?: { refused?: unknown; soon?: unknown; held?: { serial?: unknown; screen?: unknown } } } | null)?.value;
@@ -186,6 +200,7 @@ export async function 팜폰으로<T>(
   분: number = 잡는_분,
   토큰?: string | (() => Promise<string | undefined>),
   패키지?: string,
+  표시?: 요청표시,
 ): Promise<T> {
   // 함수면 놓을 때 다시 고른다 — 몇 시간 도는 게임 실행은 잡을 때 받은 대신 PAT 가 놓을 때 끝났을 수 있다(주인은 같다, 러너 §5.2 「기억 · 수명」)
   const 지금토큰 = typeof 토큰 === 'function' ? 토큰 : async () => 토큰;
@@ -202,7 +217,7 @@ export async function 팜폰으로<T>(
   }
   let 화면: string | undefined;
   try {
-    const 잡음 = await 잡는다(팜, serial, 부르기, 분, 처음);
+    const 잡음 = await 잡는다(팜, serial, 부르기, 분, 처음, 표시);
     if ('거절' in 잡음) return 못잡음(잡음.거절);
     화면 = 잡음.화면;
   } catch (err) {
@@ -262,6 +277,7 @@ export function 폰Chrome으로<T>(
   토큰?: string,
   분?: number,
   부르기: typeof fetch = fetch,
+  표시?: 요청표시,
 ): Promise<T> {
   const farmToken = 토큰 ?? (process.env.DEVICE_FARM_TOKEN || undefined);
   return 팜폰으로(
@@ -275,5 +291,7 @@ export function 폰Chrome으로<T>(
     undefined,
     분,
     토큰,
+    undefined,
+    표시,
   );
 }

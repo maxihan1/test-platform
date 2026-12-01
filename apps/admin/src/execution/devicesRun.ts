@@ -5,7 +5,7 @@ import { 담기 } from '../catalog/devicePlan.js';
 
 import { 도는동안늘린다, 단위를닫는다, type 실행단위 } from './execUnit.js';
 import { 거를패키지, 이서버가쓰는중, 잡기를늘린다, 조건잡기, 팜주소, 폰을돌려준다, type 잡은디바이스 } from './farm.js';
-import { 실행팜토큰 } from './farmToken.js';
+import { 실행팜토큰, 실행표시 } from './farmToken.js';
 import { 디바이스를놓는다, 디바이스를바로잡는다, 이서버가쥐었나 } from './phone.js';
 import type { 잡은폰 } from './runner.js';
 
@@ -85,6 +85,8 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
     return 닫는다(남은, '누른 사람의 Device VISION 토큰을 받지 못했습니다', 글(err));
   }
   const 다시받기 = (): Promise<string | undefined> => 실행팜토큰(runId).catch(() => 처음토큰);
+  // VISION 목록에 요청한 사람 · 용도를 보인다 (러너 §5.2 "요청한 사람 · 용도")
+  const 표시 = await 실행표시(runId);
 
   const 게임 = 첫(남은[0]!).engine === 'GAME';
   // 스토어 앱이면 그 앱이 남는 디바이스만 잡는다. 올린 빌드는 앱 값 없이 번호만 와 거르지 않는다 — 게임은 옛 길처럼 거르지 않는다
@@ -95,7 +97,7 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
   const 하나잡기 = async (): Promise<{ 까닭: string; 다시: boolean } | null> => {
     let 답: Awaited<ReturnType<typeof 조건잡기>>;
     try {
-      답 = await 조건잡기(팜, 게임 ? 게임잡는_분 : 앱잡는_분, await 다시받기(), 패키지, 부르기, 쉬기);
+      답 = await 조건잡기(팜, 게임 ? 게임잡는_분 : 앱잡는_분, await 다시받기(), 패키지, 부르기, 쉬기, 표시);
     } catch (err) {
       // ponytail: 답을 못 받은 잡기는 팜이 잡았을 수 있어 그 디바이스가 잡은 시간 동안 묶일 수 있다. 자주 나면 목록에서 내 api 잡기를 찾아 놓는다(VISION 안내서 4절)
       return { 까닭: `Device VISION 에 닿지 못했습니다: ${글(err)}`, 다시: false };

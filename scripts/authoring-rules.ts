@@ -168,6 +168,8 @@ export interface 집은것 {
   caseAreas?: { code: string; name: string }[];
   /** 이 행 자기 자료. 재실행 행은 비어 있고 원본의 자료를 따로 읽는다 */
   assets?: 자료[];
+  /** 요청한 사람의 표시 이름(행의 requested_by_name) — 자식 환경 PLATFORM_APPIUM_REQUESTED_BY 로 넘겨 VISION 에 보인다 (러너 §5.2 "요청한 사람 · 용도") */
+  requestedByName?: string;
   /** 피그마 자료가 있을 때만 온다. **자식 환경에만** 넘기고 어디에도 안 찍는다 */
   figmaToken?: string;
   /** 대조 행이면 온다 — 대상 서버와 테스트 계정 (도메인/작성 §7). 피그마 토큰과 같은 규칙: 자식 환경에만 */

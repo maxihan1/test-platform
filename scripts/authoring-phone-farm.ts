@@ -6,12 +6,16 @@ import { join } from 'node:path';
 
 import { 패키지이름인가 } from '@platform/kit/protocol';
 
+import type { 요청표시 } from '../apps/admin/src/execution/farm.js';
+
 // 잡기 주소는 Appium 주소에서 /wd/hub 를 뗀 곳이다(Devicefarm docs/guides/test-platform.md §4 · §11)
 
 export interface 팜 {
   부르기: typeof fetch;
   주소: string;
   토큰?: string | undefined;
+  /** 사용 시작 본문의 요청한 사람 · 용도 — 자식 환경값에서 다듬어 온다 (러너 §5.2 "요청한 사람 · 용도") */
+  표시?: 요청표시;
 }
 
 export interface 팜폰 {
@@ -63,7 +67,7 @@ export const 폰번호꼴 = /^[A-Za-z0-9._:-]{1,64}$/;
  */
 export async function 덤폰잡기(팜: 팜, 몇: number, 앱: string | undefined, 폴더: string): Promise<string[]> {
   const 잡은: string[] = [];
-  const 조건 = { minutes: 30, ...(앱 !== undefined && 패키지이름인가(앱) ? { app: 앱 } : {}) };
+  const 조건 = { minutes: 30, ...(앱 !== undefined && 패키지이름인가(앱) ? { app: 앱 } : {}), ...팜.표시 };
   while (잡은.length < 몇) {
     let 폰: unknown;
     try {
@@ -94,7 +98,7 @@ export async function 고른폰잡기(팜: 팜, 후보: readonly string[], 몇: 
     if (잡은.length >= 몇) break;
     if (!폰번호꼴.test(폰)) continue;
     try {
-      await 팜부르기(팜, 'POST', `/api/devices/${encodeURIComponent(폰)}/hold`, { minutes: 30 });
+      await 팜부르기(팜, 'POST', `/api/devices/${encodeURIComponent(폰)}/hold`, { minutes: 30, ...팜.표시 });
     } catch {
       continue;
     }
