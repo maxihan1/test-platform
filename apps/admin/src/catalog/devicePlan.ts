@@ -21,8 +21,6 @@ export interface 나누기계획 {
 
 export type 계획결과 = { 계획: 나누기계획; 문제: [] } | { 계획: null; 문제: string[] };
 
-export const K24_WHY = '계획이 틀린 채 반영되면 정식 실행이 같은 데이터를 건드리는 묶음을 두 디바이스에 나눠 실행해 서로 깨뜨린다';
-
 const PROCID_LITERAL = /\bprocId:\s*(['"`])([^'"`]+)\1/;
 const TCID_LITERAL = /\btcId:\s*(['"`])([^'"`]+)\1/;
 
