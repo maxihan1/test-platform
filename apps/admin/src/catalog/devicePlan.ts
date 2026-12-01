@@ -88,6 +88,12 @@ export async function 계획읽기(폴더: string): Promise<계획결과 | null>
   return 계획모양(값, await 폴더줄번호들(폴더));
 }
 
+/** 케이스마다 계획 줄 — 프로시저 안 케이스는 그 프로시저 줄을 같이 든다. 줄이 없는 케이스는 빠진다 (카탈로그 §3.1 「멀티 디바이스 · 나누기 계획」) */
+export function 케이스계획(계획: 나누기계획 | null, specs: readonly { tcId: string; procId?: string }[]): Map<string, 계획줄> {
+  const 줄들 = new Map((계획?.units ?? []).map((u) => [u.id, u]));
+  return new Map(specs.flatMap((s) => (줄들.has(s.procId ?? s.tcId) ? [[s.tcId, 줄들.get(s.procId ?? s.tcId)!] as const] : [])));
+}
+
 export interface 묶음 {
   ids: string[];
   // 원래 일반 회원으로 도는 묶음 — seed 줄은 모두 이 하나에 든다

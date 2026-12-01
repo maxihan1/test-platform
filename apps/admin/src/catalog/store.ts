@@ -69,6 +69,7 @@ interface RawRow {
   proc_name: string | null;
   proc_count: number;
   verify_statements: string[] | null;
+  devices: number | null;
   saved_params: Record<string, unknown> | null;
   saved_expected: Record<string, unknown> | null;
   saved_by: string | null;
@@ -109,13 +110,15 @@ function toCase(row: RawRow): CaseRow {
     // 내려간 케이스는 지금 그 프로시저의 케이스가 아니다 — 칸에 옛 번호가 남아 있어도 「0건 중 3번째」를 내지 않는다
     procCount: row.proc_id === null || !row.is_active ? null : row.proc_count,
     verifyStatements: row.verify_statements, savedInput: toSaved(row),
+    // 멀티 디바이스 케이스만 싣는다 — 케이스 선언처럼 없으면 한 대다. E2E 조립 목록이 이것으로 뺀다 (도메인/시나리오 §3.7 「멀티 디바이스 케이스는 부품으로 못 고른다」)
+    ...(row.devices === 2 ? { devices: 2 as const } : {}),
   };
 }
 
 const COLUMNS = 'tc_id, name, platforms, precondition, file_path, param_schema, expected_schema, is_active, scanned_at, '
   + `${미확정사유SQL('test_case')} AS unconfirmed, techniques, COALESCE(smoke_set, smoke) AS smoke, smoke_set, `
   // 화면의 「5건 중 4번째」가 쓴다 — 칸으로 두지 않고 그때 센다(다시 스캔하면 달라진다). ponytail: 줄마다 test_case 를 한 번 더 훑는다 — 케이스 수만 건에서 느려지면 proc_id 색인
-  + 'verify_statements, proc_id, proc_seq, proc_name, (SELECT count(*)::int FROM test_case p WHERE p.proc_id = test_case.proc_id AND p.is_active) AS proc_count, '
+  + 'verify_statements, devices, proc_id, proc_seq, proc_name, (SELECT count(*)::int FROM test_case p WHERE p.proc_id = test_case.proc_id AND p.is_active) AS proc_count, '
   // 사람 눈에는 아이디(maxi)보다 이름(맥시)이다. 계정이 지워졌으면 적힌 아이디를 그대로 둔다
   + 'ci.params AS saved_params, ci.expected AS saved_expected, '
   + 'COALESCE((SELECT u.display_name FROM app_user u WHERE u.username = ci.saved_by), ci.saved_by) AS saved_by, ci.saved_at';
