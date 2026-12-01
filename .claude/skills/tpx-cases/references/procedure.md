@@ -24,7 +24,7 @@
 6. **준비는 지름길로** — 로그인된 채 켜기 · 딥링크 · API · 시드 · GM 명령 · 어드민 API. 케이스 사이에서 다음 시작 상태를 맞출 때도 같다. 화면 조작으로 가는 것은 그 조작을 확인할 때뿐이다
 7. **케이스 하나는 준비까지 한도 안에(앱 · 폰 게임 120초 · PC 게임 600초)** — 한도는 케이스마다 걸리고 첫 케이스에는 폰 연결 · 앱 켜기 · 로그인까지 든다. 그래서 첫 케이스는 화면 요소 확인처럼 가벼운 것으로 고른다. 한도에 걸리면 남은 케이스가 다 Blocked 다
 8. **일회용 역할 계정을 쓰는 케이스**(`5-data.md`)는 케이스 하나짜리 프로시저로 둔다 — 계정 하나를 케이스 하나만 쓴다
-9. **같은 프로시저에 드는 케이스는 `조작` 칸 문장이 서로 달라야 한다** — 절차 제목은 조작 칸 글자 그대로인데(R11) 프로시저 안에서 제목이 겹치면 K12 에 걸린다(준비 절차 제목도 같이 센다). 겹치면 무엇이 다른지를 조작 칸에 적거나(「본문을 비운 채 「게시」를 누른다」) 다른 프로시저에 둔다. 조작 칸을 고치면 케이스 `name` 의 「<조작>하면」 도 같이 맞춘다. 케이스 번호는 조작 칸으로 매기지 않아 안 바뀐다. 이미 반영된 줄(main 표)은 고치지 않으니 다른 프로시저에 둔다
+9. **같은 프로시저에 드는 케이스는 `조작` 칸 문장이 서로 달라야 한다** — 절차 제목은 조작 칸 글자 그대로인데(R11) 프로시저 안에서 제목이 겹치면 K12 에 걸린다(준비 절차 제목도 같이 센다). 겹치면 무엇이 다른지를 조작 칸에 적거나(「본문 입력칸 비움 상태에서 [게시] 버튼 선택」) 다른 프로시저에 둔다. 조작 칸을 고치면 케이스 `name` 의 「<어디> <조작> 시」 도 같이 맞춘다. 케이스 번호는 조작 칸으로 매기지 않아 안 바뀐다. 이미 반영된 줄(main 표)은 고치지 않으니 다른 프로시저에 둔다
 10. **묶은 뒤 한 문장으로 적어 본다** (2026-11-30 사용자 · AIM-F8-01) — 프로시저마다 사용자(게임은 플레이어)가 하는 일을 한 문장으로 쓴다. §3 절의 「흐름」 칸이 그 문장이다. 아래 셋 가운데 하나면 나눈다.
     - 문장에 「나와서 다시 들어간다」가 낀다. 앱을 다시 켠다 · 로그아웃했다 들어간다 · 판에서 나와 다른 맵에 들어간다 같은 것이다
     - 문장이 주제를 늘어놓는다. CGP TP-015 「스테이지 · 튜토리얼 일시정지」, TP-033 「열째 맵 + 튜토리얼」이 그랬다
@@ -66,7 +66,7 @@ import { 글쓰기화면 } from './pages/compose.page.js';
 
 const 본문없음 = defineCase({
   tcId: 'MTA-FN-901',
-  name: '글쓰기 화면에서 본문을 비우면 「게시」 버튼이 꺼진다',
+  name: '글쓰기 화면 본문 입력칸 비움 시 [게시] 버튼이 비활성화된다',
   platforms: ['android'],
   precondition: [],
   params: z.object({
@@ -78,7 +78,7 @@ const 본문없음 = defineCase({
 
 const 글자수초과 = defineCase({
   tcId: 'MTA-FN-902',
-  name: '본문에 501자를 넣으면 남은 글자 수가 「-1」이다',
+  name: '본문 입력칸에 501자 입력 시 남은 글자 수가 기대값과 일치한다',
   platforms: ['android'],
   precondition: [],
   techniques: ['경계값 분석'],
@@ -88,10 +88,10 @@ const 글자수초과 = defineCase({
 
 const 게시확인 = defineCase({
   tcId: 'MTA-FN-903',
-  name: '본문을 적고 「게시」를 누르면 홈 맨 위에 그 글이 보인다',
+  name: '글쓰기 화면 [게시] 버튼 선택 시 홈 맨 위에 입력한 글이 표시된다',
   platforms: ['android'],
-  precondition: ['본문에 글이 적혀 있다'],
-  params: z.object({ 본문: z.string().min(1).max(500).describe('올릴 글 — 「QA TP 901」로 시작하는 500자까지').default('QA TP 901') }),
+  precondition: ['본문에 글 입력 상태'],
+  params: z.object({ 본문: z.string().min(1).max(500).describe('올릴 글 — "QA TP 901"로 시작하는 500자까지').default('QA TP 901') }),
   expected: null,
 });
 
@@ -99,7 +99,7 @@ export const procedure = defineProcedure({
   procId: 'MTA-TP-901',
   name: '글쓰기 — 입력 제한부터 게시까지',
   platforms: ['android'],
-  precondition: ['일반 회원으로 로그인해 있다'],
+  precondition: ['일반 회원 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   cases: [본문없음, 글자수초과, 게시확인],
 });
@@ -108,39 +108,39 @@ test(procedure, async ({ driver, params }) => {
   const 글쓰기 = new 글쓰기화면(driver);
   const 회원: 계정 = 계정꺼내기(params.loginId, params.loginPassword);
 
-  await test.cleanup('올린 글을 지운다', async () => {
+  await test.cleanup('올린 글 삭제', async () => {
     await 내글지우기(회원, 'QA TP 901');
   });
 
-  await test.step('일반 회원으로 홈에 들어가 글쓰기 화면을 연다', async () => {
+  await test.step('[글쓰기] 화면 진입', async () => {
     await 홈에들어가기(driver, 회원);
     await 글쓰기.열기();
   });
 
   await test.case(본문없음, async () => {
-    await test.step('글쓰기 화면에서 본문을 비운다', async () => {
-      await verify('글쓰기 화면이 보인다', await 글쓰기.떴나(), true, { blocker: true });
+    await test.step('본문 입력칸 비움', async () => {
+      await verify('[글쓰기] 화면이 노출된다', await 글쓰기.떴나(), true, { blocker: true });
       await 글쓰기.본문넣기('');
-      await verify('글쓰기 화면에서 본문을 비우면 「게시」 버튼이 꺼진다', await 글쓰기.게시버튼꺼질때까지(), true);
+      await verify('[게시] 버튼이 비활성화된다', await 글쓰기.게시버튼꺼질때까지(), true);
     });
   });
 
   await test.case(글자수초과, async ({ params, expected }) => {
-    await test.step('본문에 501자를 넣는다', async () => {
-      await verify('글쓰기 화면이 떠 있다', await 글쓰기.떴나(), true, { blocker: true });
+    await test.step('본문 입력칸에 501자 입력', async () => {
+      await verify('[글쓰기] 화면이 노출된다', await 글쓰기.떴나(), true, { blocker: true });
       await 글쓰기.본문넣기(params.본문);
-      await verify('본문에 501자를 넣으면 남은 글자 수가 「-1」이다', await 글쓰기.남은글자(), expected.남은글자);
+      await verify('남은 글자 수가 기대값과 일치한다', await 글쓰기.남은글자(), expected.남은글자);
     });
   });
 
   await test.case(게시확인, async ({ params }) => {
-    await test.step('본문에 올릴 글을 적는다', async () => {
-      await verify('글쓰기 화면의 본문 칸이 보인다', await 글쓰기.본문칸보이나(), true, { blocker: true });
+    await test.step('본문 입력칸에 올릴 글 입력', async () => {
+      await verify('[글쓰기] 화면에 본문 입력칸이 노출된다', await 글쓰기.본문칸보이나(), true, { blocker: true });
       await 글쓰기.본문넣기(params.본문);
     });
-    await test.step('「게시」를 누른다', async () => {
+    await test.step('[게시] 버튼 선택', async () => {
       const 홈 = await 글쓰기.게시하기();
-      await verify('본문을 적고 「게시」를 누르면 홈 맨 위에 그 글이 보인다', await 홈.맨위글보일때까지(params.본문), true);
+      await verify('홈 맨 위에 입력한 글이 표시된다', await 홈.맨위글보일때까지(params.본문), true);
     });
   });
 });

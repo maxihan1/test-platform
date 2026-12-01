@@ -111,20 +111,20 @@ import { 던전 } from './pages/dungeon.page.js';
 
 export const spec = defineCase({
   tcId: 'ARG-GS-001',
-  name: '레벨 1 탱커가 임프 3마리를 잡는 동안 받은 피해 · 처치 경험치가 기획서 값이다',
+  name: '레벨 1 탱커 임프 3마리 처치 시 받은 피해 6 · 처치 경험치 12가 기록된다',
   platforms: ['android'],
-  precondition: ['탱커 · 레벨 1 · 전투 망치 · 사슬 갑옷으로 혼자 던전에 있다', '곁에 임프 3마리만 있다'],
+  precondition: ['던전 단독 진입 상태 · 탱커 · 레벨 1 · 전투 망치 · 사슬 갑옷', '주변 임프 3마리만 존재 상태'],
   params: null,
   expected: null,
 });
 
 test(spec, async ({ game, admin }) => {
-  await test.cleanup('부른 임프 치우기', () => 임프치우기(game));
+  await test.cleanup('소환한 임프 제거', () => 임프치우기(game));
   await 임프부르기(game, 3);
   await 시작조건맞추기(game, { 직업: '탱커', 레벨: 1, 무기: '전투 망치', 갑옷: '사슬 갑옷' });
   const 로그 = await gameLog((since) => 로그읽기(admin, since));
   const 창 = await 던전.열기(game);
-  await test.step('임프 3마리를 잡는 동안 쌓인 로그를 기획서 값과 비교한다', async () => {
+  await test.step('임프 3마리 처치', async () => {
     let 줄들: 로그줄[] = [];
     let 멈춤: unknown;
     try {
@@ -136,8 +136,8 @@ test(spec, async ({ game, admin }) => {
     } catch (e) {
       멈춤 = e;
     }
-    await verify.log('ARG-REQ-041 임프에게 받은 피해는 6이다', 받은피해(줄들).map((줄) => 줄.value), 6);
-    await verify.log('ARG-REQ-052 임프 처치 경험치는 12이다', 처치줄(줄들).map((줄) => 줄.exp), 12, { least: 3 });
+    await verify.log('ARG-REQ-041 임프에게 받은 피해가 6으로 기록된다', 받은피해(줄들).map((줄) => 줄.value), 6);
+    await verify.log('ARG-REQ-052 임프 처치 경험치가 12로 기록된다', 처치줄(줄들).map((줄) => 줄.exp), 12, { least: 3 });
     for (const 줄 of 설명안되는줄(줄들)) await verify.note('설명 안 되는 줄', 줄);
     if (멈춤 !== undefined) throw 멈춤;
   });

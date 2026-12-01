@@ -20,32 +20,32 @@ import { 관리자화면 } from './pages/admin.page.js';
 
 export const spec = defineCase({
   tcId: 'DMW-FN-999',
-  name: '관리자가 아이디로 회원을 찾으면 그 회원 줄 하나만 보인다',
+  name: '관리자 화면 아이디 검색칸에 아이디 입력 시 검색 결과 회원 줄 수가 기대값과 일치한다',
   platforms: ['desktop', 'mobile'],
-  precondition: ['관리자 계정으로 로그인해 있다', '찾을 아이디의 회원이 있다'],
+  precondition: ['관리자 계정 로그인 상태', '찾을 아이디의 회원 등록 상태'],
   params: z.object({
     adminId: z.string().describe('관리자 아이디').optional().meta({ secret: true, account: '관리자' }),
     adminPassword: z.string().describe('관리자 비밀번호').optional().meta({ secret: true, account: '관리자' }),
     찾을아이디: z.string().min(1).describe('찾을 회원 아이디').default('user001'),
   }),
   expected: z.object({
-    보이는줄수: z.number().describe('검색 뒤 보이는 회원 줄 수').default(1),
+    보이는줄수: z.number().describe('검색 결과 회원 줄 수').default(1),
   }),
 });
 
 test(spec, async ({ page, params, expected }) => {
   const 화면 = new 관리자화면(page);
 
-  await test.step('관리자 계정으로 로그인하고 관리자 화면을 연다', async () => {
+  await test.step('관리자 화면 진입', async () => {
     await 안내창막기(page);
     await 계정으로로그인(page, params.adminId, params.adminPassword);
     await 화면.열기();
-    await verify('회원 관리 표가 보인다', await 화면.회원표.isVisible(), true, { blocker: true });
+    await verify('회원 관리 표가 노출된다', await 화면.회원표.isVisible(), true, { blocker: true });
   });
 
-  await test.step('아이디 검색 칸에 찾을 아이디를 넣는다', async () => {
+  await test.step('아이디 검색칸에 찾을 아이디 입력', async () => {
     await 화면.아이디검색(params.찾을아이디);
-    await verify('검색 뒤 보이는 회원 줄 수가 기대와 같다', await 화면.아이디들.count(), expected.보이는줄수);
+    await verify('검색 결과 회원 줄 수가 기대값과 일치한다', await 화면.아이디들.count(), expected.보이는줄수);
   });
 });
 ```
@@ -139,29 +139,29 @@ import { z } from 'zod';
 
 export const spec = defineCase({
   tcId: 'DMW-FN-998',
-  name: '공지 목록 API 를 부르면 비어 있지 않은 목록이 돌아온다',
-  precondition: ['대상 서버에 접근할 수 있다'],
+  name: '공지 목록 API 호출 시 목록이 1건 이상 반환된다',
+  precondition: ['대상 서버 접속 가능 상태'],
   params: z.object({
     쪽: z.number().int().min(1).describe('불러올 쪽').default(1),
   }),
   expected: z.object({
     응답코드: z.number().describe('응답 코드').default(200),
-    비어있지않음: z.boolean().describe('목록이 비어 있지 않은지').default(true),
+    비어있지않음: z.boolean().describe('목록 1건 이상 여부').default(true),
   }),
 });
 
 test(spec, async ({ request, params, expected }) => {
   let 줄들: unknown[] = [];
 
-  await test.step('공지 목록 API 를 부른다', async () => {
+  await test.step('공지 목록 API 호출', async () => {
     const 응답 = await request.get(`/api/notices?page=${params.쪽}`);
-    await verify('응답 코드가 기대와 같다', 응답.status(), expected.응답코드, { blocker: true });
+    await verify('응답 코드가 기대값과 일치한다', 응답.status(), expected.응답코드, { blocker: true });
     줄들 = ((await 응답.json()) as { items: unknown[] }).items;
   });
 
-  await test.step('돌아온 목록을 확인한다', async () => {
-    await verify('목록이 배열로 돌아온다', Array.isArray(줄들), true);
-    await verify('목록이 비어 있지 않다', 줄들.length > 0, expected.비어있지않음);
+  await test.step('응답 목록 조회', async () => {
+    await verify('목록이 배열로 반환된다', Array.isArray(줄들), true);
+    await verify('목록이 1건 이상 반환된다', 줄들.length > 0, expected.비어있지않음);
   });
 });
 ```
