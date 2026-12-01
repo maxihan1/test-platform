@@ -25,7 +25,7 @@ export const spec = defineCase({
   name: '[강화] 창 장검 +7 강화 선택 시 가방에 장검이 노출되지 않는다',
   platforms: ['android'],
   precondition: ['마을에 +6 장검 보유 새 캐릭터', '강화 결과 파괴 고정 상태'],
-  techniques: ['결정 테이블'],
+  techniques: ['동등 분할'],
   elements: ['item:sword_long', 'rate:enchant_7'],
   params: null,
   expected: null,
