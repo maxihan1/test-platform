@@ -12,7 +12,7 @@ import { 상태쓰기, 상태읽기 } from './authoring-learn-io.js';
 import { 끝낼상태 } from './authoring-progress.js';
 import { 계정섞였나 } from './authoring-reverse.js';
 import { type 화면통로, 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
-import { 컨텍스트크기 } from './authoring-usage.js';
+import { 넘긴세션, 컨텍스트크기 } from './authoring-usage.js';
 
 const 분 = 60_000;
 
@@ -141,7 +141,8 @@ export async function 앱학습하기(o: 앱학습손): Promise<학습결과> {
     for (const 왜 of 못올림) o.알린다(`앱 배우기 — ${왜}`);
     if (r.돌린것.마감으로끊김 !== true && (r.돌린것.코드 === null || 끝낼상태(r.돌린것, false) !== null)) return 끝으로();
     if (o.멈추라했다()) return 끝으로({ ...r.돌린것, 멈춤으로죽음: true });
-    앞낸것.push(...(r.앞낸것 === null ? [] : [r.앞낸것]), r.돌린것.낸것);
+    // 컨텍스트 60% · 마감으로 끊고 다음 세션으로 넘긴 세션은 사용량에서 끊김이 아니다 (AFX-F5-01)
+    앞낸것.push(...(r.앞낸것 === null ? [] : [r.앞낸것]), r.돌린것.마감으로끊김 === true ? 넘긴세션(r.돌린것.낸것) : r.돌린것.낸것);
     // 끝까지 간 세션만 센다 — 끊긴 세션을 세면 이어받았을 때 한 번도 안 배우고 끝난다
     상태.세션 += 1;
     상태쓰기(o.자료, 상태, 앱배움자리.상태);

@@ -33,6 +33,18 @@ const 살았나 = (pid: number): boolean => {
   }
 };
 
+/** 띄운 crawl 이 아직 도나 — 메인 AI 교대가 이것을 보고 끊기를 미룬다(authoring-main-handoff `뒤에도나`). 꺼진 채 남은 pid 는 안 돈다 */
+export function 크롤도나(자료: string): boolean {
+  const 자리 = 크롤자리(자료);
+  if (!existsSync(자리.pid) || existsSync(자리.끝)) return false;
+  try {
+    const pid = Number(readFileSync(자리.pid, 'utf8').trim());
+    return Number.isInteger(pid) && pid > 1 && 살았나(pid);
+  } catch {
+    return false; // 그새 crawl 이 실패해 자리를 지웠다
+  }
+}
+
 const 끝줄 = (로그: string, n: number) => (existsSync(로그) ? readFileSync(로그, 'utf8').trimEnd().split('\n').slice(-n).join('\n') : '(로그 없음)');
 
 export interface 돌기판 {

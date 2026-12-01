@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { 글자자르기, 사용량보고, 흐름더하기, 흐름풀기, 흘릴줄 } from './authoring-usage.js';
+import { 글자자르기, 넘긴세션, 사용량보고, 흐름더하기, 흐름풀기, 흘릴줄 } from './authoring-usage.js';
 
 const 샘플 = readFileSync(new URL('./fixtures/stream-json-sample.jsonl', import.meta.url), 'utf8');
 const 결과빼고 = 샘플
@@ -107,6 +107,14 @@ describe('흐름풀기 — 끊김 (result 없음)', () => {
   it('JSON 이 아닌 줄과 잘린 마지막 줄은 건너뛴다', () => {
     const 풀린 = 흐름풀기(`경고 한 줄\n${턴('m1', 7)}\n{"type":"assist`);
     expect(풀린.사용량.output).toBe(7);
+  });
+
+  it('에이전트가 일부러 끊고 넘긴 세션(메인 AI 교대 · 배우기 마감)은 result 가 없어도 끊김이 아니다 — 턴 합으로 세고 비용은 모른다 (AFX-F5-01)', () => {
+    const 넘김 = 흐름풀기(넘긴세션([턴('m1', 7), 턴('m2', 3)].join('\n')));
+    expect(넘김.사용량).toMatchObject({ input: 20, output: 10, partial: false, costUsd: null });
+    expect(넘김.글).toBe('글\n글');
+    const 끝 = JSON.stringify({ type: 'result', result: '요약', total_cost_usd: 2, usage: { input_tokens: 4, output_tokens: 1 } });
+    expect(흐름더하기(넘김, 흐름풀기(끝)).사용량).toMatchObject({ input: 24, partial: false, costUsd: null });
   });
 
   it('빈 입력은 0 이고 모델이 없다', () => {

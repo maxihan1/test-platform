@@ -260,7 +260,7 @@ export function Authoring({ service, serviceId, envs = [], 피그마토큰 = tru
         />
       ) : null}
 
-      {방금 === null ? null : <AuthoringStartModal service={service} id={방금} 한종류={한종류} onClose={() => set방금(null)} />}
+      {방금 === null ? null : <AuthoringStartModal service={service} id={방금} 한종류={한종류} 디바이스={앱종류 === 'APP' || 앱종류 === 'GAME'} onClose={() => set방금(null)} />}
     </>
   );
 }

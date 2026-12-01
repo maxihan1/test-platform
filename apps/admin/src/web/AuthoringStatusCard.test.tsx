@@ -208,11 +208,13 @@ describe('작성 모니터링 (시안 A안)', () => {
   });
 
   it('소요 시간 · 세부 단계 · 지금 하는 일 · 숫자 네 칸 · AI 작업 기록을 보인다', () => {
-    const { container } = render(<AuthoringStatusCard 요청={모니터줄} 지금={지금} />);
+    // 세션 합(112분)이 시작부터 진척 저장까지와 같다 — 첫 세션 전 시간이 없다
+    const 저장 = '2026-09-28T08:20:00Z';
+    const { container } = render(<AuthoringStatusCard 요청={{ ...모니터줄, stageAt: 저장 }} 지금={Date.parse(저장)} />);
     const 시간줄 = container.querySelector('.mon-time')?.textContent;
     expect(시간줄).toContain('소요 시간');
     expect(시간줄).toContain('1시간 52분 (세션 1 84분 · 세션 2 28분) · 시작 15:28');
-    expect(시간줄).toContain('11 / 15 단계');
+    expect(시간줄).toContain('11 / 14 단계');
 
     const 단계 = container.querySelector('.mon-steps');
     expect(단계?.querySelectorAll('li.done')).toHaveLength(10);
@@ -246,6 +248,26 @@ describe('작성 모니터링 (시안 A안)', () => {
     expect(기록[2]?.querySelector('.mon-tag')?.textContent).toBe('결과');
     expect(기록[3]?.querySelector('time')?.textContent).toBe('16:27~16:51');
     expect(기록[3]?.querySelector('.mon-tag')?.textContent).toBe('응답 없음');
+  });
+
+  it('소요 시간은 시작부터이고 첫 세션 전 시간(작업 폴더 · 자료 받기)을 따로 보인다 — 알림 줄의 지난 시간과 맞는다 (AFX-F5-01)', () => {
+    const 저장 = '2026-09-28T08:26:00Z';
+    const 시간줄 = (진척: AuthoringProgress) =>
+      render(<AuthoringStatusCard 요청={{ ...모니터줄, stageAt: 저장, progress: 진척 }} 지금={Date.parse(저장) + 20_000} />).container.querySelector('.mon-time')?.textContent;
+    expect(시간줄(모니터진척)).toContain('1시간 58분 (세션 시작 전 6분 · 세션 1 84분 · 세션 2 28분) · 시작 15:28');
+    expect(시간줄({ ...모니터진척, sessions: [112 * 분] })).toContain('1시간 58분 (세션 시작 전 6분 · 세션 1 112분) · 시작 15:28');
+    // 자식이 끝난 뒤 단계 글만 올리면 저장 시각만 늘고 세션은 그대로다 — 그 차이를 첫 세션 전으로 세지 않는다
+    expect(시간줄({ ...모니터진척, childRunning: false })).toContain('1시간 58분 (세션 1 84분 · 세션 2 28분) · 시작 15:28');
+    // 세션이 50개면 에이전트가 앞 세션을 잘랐을 수 있다
+    expect(시간줄({ ...모니터진척, sessions: Array<number>(50).fill(60) })).not.toContain('세션 시작 전');
+  });
+
+  it('앱 · 게임은 디바이스 표지 전에도 남은 단계에 디바이스 실행 확인이 서고 전체 실행 확인은 없다 (AFX-F5-01)', () => {
+    const 앞 = ['요구별 케이스 목록 쓰기', '빠진 요구 미리 검사', '케이스 쓰기', '빠른 검사', '케이스 리뷰'].map((name) => ({ name, sec: 60 }));
+    const { container } = render(<AuthoringStatusCard 요청={{ ...모니터줄, progress: { ...모니터진척, steps: 앞 } }} 지금={지금} 디바이스 />);
+    const 단계 = container.querySelector('.mon-steps')?.textContent ?? '';
+    expect(단계).toContain('디바이스 실행 확인');
+    expect(단계).not.toContain('전체 실행 확인');
   });
 
   it('탐색한 화면 · 작성한 케이스 파일 · 옛 시간 막대는 새 카드에 없다', () => {

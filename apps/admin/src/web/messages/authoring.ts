@@ -358,6 +358,7 @@ export const 작성말: Record<string, string> = {
   // 작성 모니터링 (DESIGN.md 「작성 상태」 「모니터링」 · authoringSteps.ts · AuthoringMonitor.tsx)
   '{합계} ({세션들})': '{합계} ({세션들})',
   '세션 {번호} {시간}': 'Session {번호} {시간}',
+  '세션 시작 전 {시간}': 'Before session 1 {시간}',
   '{차례} / {전체} 단계': 'Step {차례} of {전체}',
   '케이스 작성 세부 단계': 'Case writing steps',
   '1분 미만': 'Under 1 min',

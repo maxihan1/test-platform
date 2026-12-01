@@ -8,7 +8,7 @@ export interface 사용량 {
   output: number;
   cacheRead: number;
   cacheWrite: number;
-  /** 끊겨서 result 가 없었다 — 턴 이벤트로 센 하한값이다 */
+  /** 끊겨서 result 가 없었다 — 턴 이벤트로 센 하한값이다. 에이전트가 일부러 끊고 넘긴 세션(`넘긴세션`)은 끊김이 아니다 */
   partial: boolean;
   /** API 요금으로 친 참고값. 구독이라 청구액이 아니다. 끊기면 없다 */
   costUsd: number | null;
@@ -89,17 +89,30 @@ function 가장많이쓴(출력: Map<string, number>): string | null {
   return 이름;
 }
 
+const 넘김표지 = 'handoff';
+
+/**
+ * 에이전트가 일부러 끊고 다음 세션으로 넘긴 자식의 출력(메인 AI 교대 · 게임 · 앱 배우기의 컨텍스트 60% · 마감)에 표지 줄을 붙인다.
+ * result 가 없어도 끊김(partial)으로 세지 않는다. 교대가 한 번이라도 있으면 정상 완료가 대시보드에 "끊김"으로 보였다 (작성 §7 "토큰 사용량" · AFX-F5-01)
+ */
+export const 넘긴세션 = (낸것: string): string => `${낸것}\n${JSON.stringify({ type: 넘김표지 })}`;
+
 export function 흐름풀기(낸것: string): 풀린흐름 {
   // 같은 메시지가 콘텐츠 블록마다 되풀이된다. 앞 사본의 출력은 스트리밍 중간값이라 마지막 사본을 쓴다
   const 턴들 = new Map<string, { model: string; usage: 턴사용 }>();
   const 글들: string[] = [];
   let 결과: 이벤트 | null = null;
+  let 넘김 = false;
 
   for (const 줄 of 낸것.split('\n')) {
     const e = 읽기(줄);
     if (e === null) continue;
     if (e.type === 'result') {
       결과 = e;
+      continue;
+    }
+    if (e.type === 넘김표지) {
+      넘김 = true;
       continue;
     }
     if (e.type !== 'assistant' || e.message === undefined) continue;
@@ -121,7 +134,8 @@ export function 흐름풀기(낸것: string): 풀린흐름 {
   const 턴모델 = 가장많이쓴(턴출력);
 
   if (결과 === null) {
-    return { 글: 글들.join('\n'), 사용량: { ...턴합, partial: true, costUsd: null, model: 턴모델 } };
+    // 넘긴 세션도 비용은 모른다 — result 가 없다. 출력은 스트리밍 중간값이라 조금 적게 센다
+    return { 글: 글들.join('\n'), 사용량: { ...턴합, partial: !넘김, costUsd: null, model: 턴모델 } };
   }
 
   // result 가 왔으면 끝까지 돈 것이다 — 사용량 칸이 판마다 달라도 끊김으로 세지 않는다

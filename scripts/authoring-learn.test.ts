@@ -13,7 +13,7 @@ import { 맵종류, 넘김판 } from './authoring-learn-play.js';
 import { 배울종류 } from './authoring-learn-map.js';
 import { 학습프롬프트 } from './authoring-learn-prompt.js';
 import type { 돌린결과 } from './authoring-spawn.js';
-import { 컨텍스트크기 } from './authoring-usage.js';
+import { 넘긴세션, 컨텍스트크기 } from './authoring-usage.js';
 
 const 분 = 60_000;
 const 통로 = { 주소기지: 'http://admin:3000', 토큰: 't', 번호: 7 };
@@ -154,7 +154,7 @@ describe('학습하기 — 세션을 잇는다', () => {
     expect(거리들.map((x) => (x.시험 === true ? '시험' : x.차례))).toEqual([1, 2, 3, '시험']);
     expect(거리들.map((x) => (x.시험 === true ? undefined : x.단계))).toEqual([undefined, undefined, undefined, undefined]);
     expect(거리들.map((x) => x.놓음)).toEqual([true, false, false, false]);
-    expect(r).toEqual({ 앞낸것: Array(4).fill('낸것') });
+    expect(r).toEqual({ 앞낸것: [넘긴세션('낸것'), 넘긴세션('낸것'), '낸것', '낸것'] });
     expect(읽기('game-learn.json')).toMatchObject({ 세션: 4, 끝: true, 쓴ms: 40 * 분, 열쇠: ['rule:1', 'rule:2', 'rule:3'] });
     expect(읽기('game-learn.json')).not.toHaveProperty('단계');
     // 세션 사이에는 쥔 채이고 다 배운 뒤 한 번 놓는다
@@ -405,7 +405,7 @@ describe('학습하기 — 세션을 잇는다', () => {
   it('앞 세션이 돈 뒤 다음 세션이 못 뜨면 실패가 아니라 끊김이다 — 배운 폴더와 토큰을 지킨다', async () => {
     const r = await 학습하기(손([() => (적기(규칙('rule:1')), 교대), () => ({ 코드: null, 오류: 'spawn claude EAGAIN' })]).o);
     expect(r.끝?.돌린것).toMatchObject({ 코드: 1, 오류: 'spawn claude EAGAIN' });
-    expect(r.앞낸것).toEqual(['낸것']);
+    expect(r.앞낸것).toEqual([넘긴세션('낸것')]);
     expect(못뜬것은끊김(결과({ 코드: null }), [])).toMatchObject({ 코드: null });
     expect(못뜬것은끊김(결과({ 코드: null, 멈춤으로죽음: true }), ['x'])).toMatchObject({ 코드: null });
   });
