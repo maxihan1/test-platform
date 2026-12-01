@@ -38,6 +38,7 @@ export interface CaseSpec {
   smoke?: true;                 // 스모크 표시. 웹 · 앱 · 게임 다 쓴다. 없으면 키가 없다 (도메인/게임 §3.10 「빌드마다 돌리기」)
   procId?: ProcId;              // 프로시저 안 케이스만 · 그 케이스가 든 프로시저. defineProcedure 가 싣는다. 옛 꼴 케이스는 키가 없다 (공통/3-공유계약 「테스트 프로시저 타입」)
   procSeq?: number;             // 프로시저 안 케이스만 · 프로시저 안 차례(1부터)
+  devices?: 2;                  // 멀티 디바이스 케이스만 · android 만. 프로시저 안 케이스는 프로시저 것을 물려받는다 (공통/3-공유계약 「멀티 디바이스 타입」)
 }
 
 export interface ProcedureSpec {                   // 프로시저 파일 하나의 선언 — 스캐너가 export const procedure 로 읽는다
@@ -47,6 +48,7 @@ export interface ProcedureSpec {                   // 프로시저 파일 하나
   precondition: string[];
   filePath: string;
   cases: CaseSpec[];            // 도는 차례대로. 케이스마다 procId · procSeq 가 실려 있다
+  devices?: 2;                  // 멀티 디바이스 프로시저만. 안 케이스에 같은 값을 싣는다 (공통/3-공유계약 「멀티 디바이스 타입」)
 }
 
 export interface AssertionResult {
@@ -88,6 +90,7 @@ export interface ExecuteRequest {  // 파일 하나 + 케이스 목록 (공통/3
   app?: string;                 // windows* 는 admin 이 VISION 에 깔고 받은 게임 이름(꼭 온다). android 는 그 대상 서버의 앱 파일 경로나 http(s) 주소(받는 쪽은 Appium 이 도는 PC). 폰에 깔린 스토어 앱이면 패키지 이름(§5.2 「플레이스토어 앱 — 패키지 이름」 · APP-F2-04). 없으면 러너 환경값 PLATFORM_APP (§5.2 · APP-F1-03)
   previousApp?: string;         // android 만. 실행 앱이 빌드 목록의 빌드일 때 그 줄의 바로 앞 빌드 주소 — kit 옛판에서올리기 가 깐다. 러너는 PLATFORM_APP_PREVIOUS 로 넘기고 없으면 비운다 (§5.2 「범용 앱 부품」 · APP-F3-08)
   udid?: string;                // android · windows*(VISION 이 잡아 준 pc-<이름> · 꼭 온다) · 실제 폰 mobile(cdpUrl 이 올 때 꼭 같이). admin 이 디바이스 팜에서 잡은 폰. android 는 없으면 러너 환경값 PLATFORM_DEVICE_UDID (§5.2 · APP-F1-10 · TMO-F4-02)
+  udid2?: string;               // android 의 멀티 디바이스 케이스만 · admin 이 팜에서 같이 잡은 둘째 폰. farmToken 은 두 대에 같다. 러너는 PLATFORM_DEVICE_UDID2 로 넘긴다 (공통/3-공유계약 「멀티 디바이스 타입」)
   farmToken?: string;           // android · windows* · 실제 폰 mobile. 그 폰을 잡은 팜 토큰 — 누른 사람이나 서버 몫의 Auth 대신 PAT(2026-11-04 S25). 없으면 러너 환경값 PLATFORM_APPIUM_TOKEN(실제 폰 mobile 은 cdpUrl 이 러너 팜과 같은 호스트일 때만 — 도메인/러너 §5.2 「모바일 웹 — 실제 폰 Chrome」). 기록 · 로그에 안 넣는다 (§5.2 「팜 토큰은 누른 사람 것이 먼저다」 · APP-F1-13)
   cdpUrl?: string;              // mobile 만. VISION 이 깨끗이 켜 준 그 폰 Chrome 의 DevTools 연결 주소(ws · wss). 오면 서버 흉내 대신 그 폰 Chrome 에서 돈다 (§5.2 「모바일 웹 — 실제 폰 Chrome」 · TMO-F4-02)
   engine?: 'GAME';              // 게임 애플리케이션의 android · windows* 항목만(windows* 는 꼭 온다). admin 이 애플리케이션 종류를 보고 싣는다. 없으면 platform 으로 엔진을 고른다(android → Appium) (도메인/게임 §3.10 결정 6 · GAME-F1-07)
@@ -132,6 +135,7 @@ export interface ExecuteResponse {  // 묶은 판정은 없다 — 케이스 결
   results: CaseResult[];        // 요청 cases 와 같은 수 · 같은 차례. 못 간 케이스도 한 건씩 있다
   error?: { message: string; stack?: string };     // 케이스 판정 밖의 사유 — 프로세스가 통째로 끊겼거나(TIMEOUT · ABORTED) 판정이 다 난 뒤에 실패로 끝났다
   device?: DeviceInfo;          // android 는 Appium 연결이 열렸을 때 · 실제 폰 mobile 은 늘 싣는다 (도메인/리포팅 §8.4 「증적 문서 머리말」 · APP-F1-05 · TMO-F4-02)
+  device2?: DeviceInfo;         // 멀티 디바이스 케이스의 둘째 폰 연결이 열렸을 때. 모양은 device 와 같다 (공통/3-공유계약 「멀티 디바이스 타입」)
   fps?: FpsSample[];            // 게임 정식 실행 항목만 · 러너가 1초마다 읽은 FPS. 하나도 못 읽었으면 키가 없다. admin 이 표본의 seq(절차 번호)로 케이스에 갈라 run_item.fps 에 쓴다 (WEB-F7-25)
 }
 

@@ -12,7 +12,7 @@ import { runDir, saveShot } from './artifacts.js';
 import { 앱사진 } from './highlight.js';
 import { 키보드창기다리기 } from './keyboardWindow.js';
 import { 화면켜기인자 } from './lifecycleParts.js';
-import { APPIUM_SESSION_FILE, APPIUM_SESSION_ID_FILE, PHONE_STATE_FILE, 패키지이름인가 } from './protocol.js';
+import { APPIUM_SESSION_FILE, APPIUM_SESSION_FILE2, APPIUM_SESSION_ID_FILE, PHONE_STATE_FILE, PHONE_STATE_FILE2, 패키지이름인가 } from './protocol.js';
 import { 웹뷰사진, 웹맥락인가, 웹요소인가 } from './webview.js';
 
 export type AppDriver = Browser;
@@ -77,7 +77,8 @@ export function appCapabilities(env: Env, options: AppOpenOptions = {}): Record<
   return caps;
 }
 
-export async function openApp(env: Env, options: AppOpenOptions = {}): Promise<AppDriver> {
+/** 자리 2 — 멀티 디바이스 케이스의 둘째 폰. 연결 번호 파일을 첫째 것과 다른 이름으로 남긴다 (도메인/러너 §5.2 「멀티 디바이스 케이스」) */
+export async function openApp(env: Env, options: AppOpenOptions = {}, 자리: 1 | 2 = 1): Promise<AppDriver> {
   // 연결을 열기 전에 두 값을 다 확인해야 반쯤 열린 세션이 남지 않는다
   const url = new URL(required(env, 'PLATFORM_APPIUM_URL'));
   const capabilities = appCapabilities(env, options);
@@ -102,7 +103,8 @@ export async function openApp(env: Env, options: AppOpenOptions = {}): Promise<A
         }),
     capabilities,
   });
-  await writeSessionFile(driver.sessionId);
+  if (자리 === 2) 둘째연결.add(driver);
+  await writeSessionFile(driver);
   try {
     키보드창기다리기(driver);
     const 앱 = required(env, 'PLATFORM_APP');
@@ -201,22 +203,29 @@ export async function 앱을켠다(
   return 앞;
 }
 
-function sessionFile(): string {
-  return join(runDir(process.env.PLATFORM_RUN_ID ?? '0', process.env.PLATFORM_HISTORY_ID ?? '0'), APPIUM_SESSION_FILE);
+// 멀티 디바이스 케이스의 둘째 폰 연결 — 두 연결이 한 폴더에 번호 파일을 쓰니 이름으로 가른다
+const 둘째연결 = new WeakSet<AppDriver>();
+
+const 실행폴더 = (): string => runDir(process.env.PLATFORM_RUN_ID ?? '0', process.env.PLATFORM_HISTORY_ID ?? '0');
+
+function sessionFile(driver: AppDriver): string {
+  return join(실행폴더(), 둘째연결.has(driver) ? APPIUM_SESSION_FILE2 : APPIUM_SESSION_FILE);
 }
 
-/** 폰상태에서 가 되돌릴 요청을 적는 파일 — 연결 번호 파일 옆이라 러너가 같은 폴더에서 찾는다 */
-export function phoneStateFile(): string {
-  return join(sessionFile(), '..', PHONE_STATE_FILE);
+/** 폰상태에서 가 되돌릴 요청을 적는 파일 — 연결 번호 파일 옆이라 러너가 같은 폴더에서 찾는다. 연결을 안 주면 첫째 폰 것이다 */
+export function phoneStateFile(driver?: AppDriver): string {
+  return join(실행폴더(), driver !== undefined && 둘째연결.has(driver) ? PHONE_STATE_FILE2 : PHONE_STATE_FILE);
 }
 
 // 러너가 케이스 프로세스를 죽여도 남은 연결을 닫을 수 있게 번호를 적어 둔다
-async function writeSessionFile(sessionId: string): Promise<void> {
+async function writeSessionFile(driver: AppDriver): Promise<void> {
+  const { sessionId } = driver;
   try {
-    const file = sessionFile();
+    const file = sessionFile(driver);
     await mkdir(join(file, '..'), { recursive: true });
     await writeFile(file, `${sessionId}\n`);
-    await writeFile(join(file, '..', APPIUM_SESSION_ID_FILE), `${sessionId}\n`);
+    // 팜 증적(영상 · logcat)은 첫째 폰 것만 받는다 — 둘째가 덮으면 첫째 폰 영상을 잃는다
+    if (!둘째연결.has(driver)) await writeFile(join(file, '..', APPIUM_SESSION_ID_FILE), `${sessionId}\n`);
   } catch (err) {
     // 던지면 이미 열린 연결을 아무도 못 닫는다. 케이스는 그대로 돌고, 번호를 못 적었다는 것만 알린다
     console.error(`[kit] Appium 연결 번호를 적지 못했다: ${err instanceof Error ? err.message : String(err)}`);
@@ -237,7 +246,7 @@ export function 닫기전에(driver: AppDriver, 일: (() => Promise<void>) | und
 export async function closeApp(driver: AppDriver): Promise<void> {
   await 닫기전.get(driver)?.();
   await driver.deleteSession();
-  await rm(sessionFile(), { force: true });
+  await rm(sessionFile(driver), { force: true });
 }
 
 const 글자 = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);

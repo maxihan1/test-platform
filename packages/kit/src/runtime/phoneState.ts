@@ -120,7 +120,7 @@ async function 되돌린다(driver: AppDriver, 목록: 할것[], 못해도지운
   // 되돌리기를 마쳤으면 성공 · 실패 없이 지운다 — 케이스가 끝나면 kit 이 연결을 닫아 러너가 다시 보낼 연결이 없고,
   // 남겨 두면 같은 폴더를 쓰는 다음 구간(E2E 의 다음 단계)이 덮어 그 실패가 묻힌다. 실패는 던져서 알린다.
   // 닫는 쪽이 대신 되돌리다 실패했으면 남긴다 — 닫기까지 실패하면 러너가 이 파일로 다시 보낸다
-  if (못한.length === 0 || 못해도지운다) await rm(phoneStateFile(), { force: true }).catch((err: unknown) => console.error(`[kit] 폰 상태 파일을 지우지 못했다: ${오류글(err)}`));
+  if (못한.length === 0 || 못해도지운다) await rm(phoneStateFile(driver), { force: true }).catch((err: unknown) => console.error(`[kit] 폰 상태 파일을 지우지 못했다: ${오류글(err)}`));
   return 못한.length > 0 ? 못한.join(' · ') : null;
 }
 
@@ -176,7 +176,7 @@ export async function 폰상태에서<값>(driver: AppDriver, 바꿀: 폰상태,
     const 목록 = await 짓는다(driver, 바꿀);
     구간.목록 = 목록;
     try {
-      const 파일 = phoneStateFile();
+      const 파일 = phoneStateFile(driver);
       await mkdir(dirname(파일), { recursive: true });
       await writeFile(파일, JSON.stringify(목록.flatMap((x) => x.되돌리기)));
     } catch (err) {

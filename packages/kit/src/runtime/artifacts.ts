@@ -19,7 +19,8 @@ export function runDir(runId: string, historyId: string): string {
   return resolve(artifactsDir(), 'runs', runId, historyId);
 }
 
-export async function shotPath(seq: number): Promise<ShotPath> {
+// 이름은 절차 번호다. 멀티 디바이스 케이스의 둘째 폰 사진은 `<번호>-2` 다
+export async function shotPath(seq: number | string): Promise<ShotPath> {
   const runId = process.env.PLATFORM_RUN_ID ?? '0';
   const historyId = process.env.PLATFORM_HISTORY_ID ?? '0';
   const recorded = `artifacts/runs/${runId}/${historyId}/${seq}.png`;
@@ -29,7 +30,7 @@ export async function shotPath(seq: number): Promise<ShotPath> {
 }
 
 // 스크린샷이 실패해도 판정은 남겨야 한다. 대신 왜 없는지는 알린다. 브라우저·앱이 저장 방법만 다르게 넘긴다
-export async function saveShot(seq: number, save: (absolute: string) => Promise<unknown>): Promise<string | undefined> {
+export async function saveShot(seq: number | string, save: (absolute: string) => Promise<unknown>): Promise<string | undefined> {
   try {
     const { absolute, recorded } = await shotPath(seq);
     await save(absolute);

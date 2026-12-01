@@ -8,9 +8,10 @@ import type { TestCase, TestResult } from '@playwright/test/reporter';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { runDir } from './artifacts.js';
-import { DEVICE_ATTACHMENT, GAME_ATTACHMENT, PROGRESS_MARKER, RESULT_MARKER, STEP_ATTACHMENT } from './protocol.js';
+import { DEVICE2_ATTACHMENT, DEVICE_ATTACHMENT, GAME_ATTACHMENT, PROGRESS_MARKER, RESULT_MARKER, STEP_ATTACHMENT } from './protocol.js';
 import PlatformReporter, {
   DEVICE_ATTACHMENT as REPORTER_DEVICE,
+  DEVICE2_ATTACHMENT as REPORTER_DEVICE2,
   GAME_ATTACHMENT as REPORTER_GAME,
   moveTrace,
   RESULT_MARKER as REPORTER_MARKER,
@@ -23,6 +24,7 @@ describe('리포터가 들고 있는 표시자', () => {
     expect(REPORTER_MARKER).toBe(RESULT_MARKER);
     expect(REPORTER_ATTACHMENT).toBe(STEP_ATTACHMENT);
     expect(REPORTER_DEVICE).toBe(DEVICE_ATTACHMENT);
+    expect(REPORTER_DEVICE2).toBe(DEVICE2_ATTACHMENT);
     expect(REPORTER_GAME).toBe(GAME_ATTACHMENT);
   });
 });
@@ -173,6 +175,18 @@ describe('결과 줄의 기기 정보 (APP-F1-05)', () => {
     const 기기 = { model: 'SM-G996N', osVersion: '14', appVersion: null };
     const body = Buffer.from(JSON.stringify(기기));
     expect(끝줄([{ name: DEVICE_ATTACHMENT, contentType: 'application/json', body }]).device).toEqual(기기);
+  });
+
+  it('둘째 폰 기기 첨부가 있으면 device2 로 싣는다 — 멀티 디바이스 케이스', () => {
+    const 첫째 = { model: 'SM-G996N', osVersion: '14', appVersion: null };
+    const 둘째 = { model: 'SM-S911N', osVersion: '15', appVersion: null };
+    const 줄 = 끝줄([
+      { name: DEVICE_ATTACHMENT, contentType: 'application/json', body: Buffer.from(JSON.stringify(첫째)) },
+      { name: DEVICE2_ATTACHMENT, contentType: 'application/json', body: Buffer.from(JSON.stringify(둘째)) },
+    ]);
+    expect(줄.device).toEqual(첫째);
+    expect(줄.device2).toEqual(둘째);
+    expect('device2' in 끝줄([{ name: DEVICE_ATTACHMENT, contentType: 'application/json', body: Buffer.from(JSON.stringify(첫째)) }])).toBe(false);
   });
 
   it('기기 첨부가 깨졌으면 device 만 빼고 결과 줄은 낸다', () => {

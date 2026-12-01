@@ -15,6 +15,9 @@ export interface CaseBodyArgs<P, E> {
   page: Page;
   driver: AppDriver;
   game: GameDriver;
+  // 멀티 디바이스 케이스(devices: 2)의 둘째 폰 — 첫째 폰은 driver · game 그대로다. 둘째 계정 로그인은 케이스가 이 연결로 한다 (공통/3-공유계약 「멀티 디바이스 타입」)
+  driver2: AppDriver;
+  game2: GameDriver;
   // 대상 서버 줄의 어드민 키를 머리로 붙인 요청 도구 — 게임 케이스의 준비 · 서버 값 읽기 (도메인/게임 §3.10 「케이스 꼴」)
   admin: APIRequestContext;
   request: APIRequestContext;
@@ -28,7 +31,7 @@ export type CaseBody<P, E> = (args: CaseBodyArgs<P, E>) => Promise<void> | void;
 
 // 프로시저 본문의 params 는 cases 첫 케이스의 입력값이다 — 공통 준비 구간의 로그인이 쓴다. expected 는 없다 — 케이스마다 test.case 가 넘긴다.
 // 웹은 프로시저를 쓰지 않아 page 도 없다 (SPEC 공통/2 §4 「테스트 프로시저」)
-export type ProcedureBody<P = unknown> = (args: Pick<CaseBodyArgs<P, never>, 'driver' | 'game' | 'admin' | 'request' | 'api' | 'params'>) => Promise<void> | void;
+export type ProcedureBody<P = unknown> = (args: Pick<CaseBodyArgs<P, never>, 'driver' | 'game' | 'driver2' | 'game2' | 'admin' | 'request' | 'api' | 'params'>) => Promise<void> | void;
 
 // desktop·mobile은 코드 안에서만 쓰는 값이다. 사람이 읽는 자리에는 PC·모바일로 적는다 (SPEC §8)
 export function platformLabel(project: string): string {
@@ -39,7 +42,7 @@ export function platformLabel(project: string): string {
   return project;
 }
 
-export type Side = { page: Page } | { driver: AppDriver; game?: GameDriver } | { game: GameDriver };
+export type Side = { page: Page } | { driver: AppDriver; game?: GameDriver; driver2?: AppDriver; game2?: GameDriver } | { game: GameDriver };
 type AdminKey = { header: string; value: string };
 
 // 없는 칸(page / driver / game / admin)은 꺼내면 던진다. 열거되면 `{ ...args }` 나 `({ page, ...rest })` 만 써도 터지므로 숨긴다.
@@ -66,6 +69,8 @@ export function bodyArgs<P, E>(
   if (!('game' in side && side.game !== undefined)) {
     없는칸.push(['game', `${tcId}은 게임 애플리케이션 항목이 아니라 game 이 없다`]);
   }
+  if (!('driver2' in side && side.driver2 !== undefined)) 없는칸.push(['driver2', `${tcId}은 멀티 디바이스 케이스가 아니라 driver2 가 없다 — devices: 2 를 선언한다`]);
+  if (!('game2' in side && side.game2 !== undefined)) 없는칸.push(['game2', `${tcId}은 멀티 디바이스 게임 항목이 아니라 game2 가 없다`]);
   if (키 === undefined) {
     없는칸.push(['admin', `${tcId}의 대상 서버 줄에 어드민 키가 없어 admin 을 쓸 수 없다 — 설정 › 대상 서버 줄의 어드민 키를 채운다`]);
   }
@@ -81,7 +86,7 @@ export function bodyArgs<P, E>(
     ...(키 === undefined ? {} : { admin: 어드민도구(감싼, 키) }),
     params: inputs.params,
     ...('expected' in inputs && { expected: inputs.expected }),
-    // 케이스가 다룬 요소를 적는 판으로 넘긴다 — 실패 사진에 그 요소를 표시한다 (highlight.ts)
+    // 케이스가 다룬 요소를 적는 판으로 넘긴다 — 실패 사진에 그 요소를 표시한다 (highlight.ts). 둘째 폰은 감싸지 않는다 — 실패 사진은 첫째 폰이라 둘째의 요소를 짚으면 엉뚱한 자리에 표시한다
     ...('page' in side ? { page: 웹을지켜본다(side.page) } : 'driver' in side ? { ...side, driver: 앱을지켜본다(side.driver) } : side),
   };
   for (const [칸, message] of 없는칸) {

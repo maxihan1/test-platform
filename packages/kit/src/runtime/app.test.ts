@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const remote = vi.hoisted(() => vi.fn());
 vi.mock('webdriverio', () => ({ remote }));
 
-import { appCapabilities, captureApp, closeApp, openApp, type AppDriver } from './app.js';
+import { appCapabilities, captureApp, closeApp, openApp, phoneStateFile, type AppDriver } from './app.js';
 
 /** 연결이 연 가짜 폰 — 앱이 바로 앞에 뜬다. 켜기는 app-launch.test.ts 가 본다 */
 const 가짜연결 = () => ({ sessionId: 'sess-1', capabilities: { appPackage: 'com.shop' }, execute: vi.fn(async () => 'com.shop'), deleteSession: vi.fn().mockResolvedValue(undefined), overwriteCommand: vi.fn() });
@@ -230,6 +230,22 @@ describe('openApp 연결 번호 파일', () => {
     const driver = await openApp(OPEN_ENV);
     await closeApp(driver);
     expect((await readFile(join(artifacts, 'runs/7/9/appium-session-id'), 'utf8')).trim()).toBe('sess-1');
+  });
+
+  it('둘째 폰 연결은 번호를 appium-session-2 에 적고 팜 증적 번호는 첫째 것을 덮지 않는다 — 닫으면 제 파일만 지운다', async () => {
+    const 첫째 = await openApp(OPEN_ENV);
+    remote.mockImplementation(async () => ({ ...가짜연결(), sessionId: 'sess-2' }));
+    const 둘째 = await openApp(OPEN_ENV, {}, 2);
+    const 둘째파일 = join(artifacts, 'runs/7/9/appium-session-2');
+    expect((await readFile(둘째파일, 'utf8')).trim()).toBe('sess-2');
+    expect((await readFile(join(artifacts, 'runs/7/9/appium-session-id'), 'utf8')).trim()).toBe('sess-1');
+    expect(phoneStateFile(둘째)).toBe(join(artifacts, 'runs/7/9/appium-phone-state-2'));
+    expect(phoneStateFile(첫째)).toBe(join(artifacts, 'runs/7/9/appium-phone-state'));
+
+    await closeApp(둘째);
+    expect(await exists(둘째파일)).toBe(false);
+    expect(await exists(file())).toBe(true);
+    await closeApp(첫째);
   });
 
   it('closeApp 은 파일이 없어도 조용히 끝난다', async () => {

@@ -196,6 +196,24 @@ describe('defineProcedure', () => {
     await expect(실어켤값(procedure, {})).resolves.toBeUndefined();
   });
 
+  it('devices: 2 프로시저는 안 케이스마다 대수를 싣는다 — 안 적은 프로시저 케이스에는 키가 없다', () => {
+    const 첫째 = defineCase({ tcId: 'DEMO-FN-401', name: '둘이 마주친다', platforms: ['android'], precondition: [], params: null, expected: null });
+    const 둘째 = defineCase({ tcId: 'DEMO-FN-402', name: '둘이 헤어진다', platforms: ['android'], precondition: [], params: null, expected: null });
+    const procedure = defineProcedure({ ...머리, procId: 'DEMO-TP-008', devices: 2, cases: [첫째, 둘째] });
+
+    expect(procedure.devices).toBe(2);
+    expect(procedure.cases.map((c) => c.devices)).toEqual([2, 2]);
+    expect('devices' in defineProcedure({ ...머리, procId: 'DEMO-TP-009', cases: [케이스()] }).cases[0]!).toBe(false);
+  });
+
+  it('devices 를 안 케이스에 적거나 android 밖 프로시저에 적으면 던진다', () => {
+    const 적은것 = defineCase({ tcId: 'DEMO-FN-403', name: '케이스', platforms: ['android'], precondition: [], params: null, expected: null, devices: 2 });
+    expect(() => defineProcedure({ ...머리, devices: 2, cases: [적은것] })).toThrow('DEMO-TP-001: DEMO-FN-403 의 devices 는 프로시저에 적는다');
+    expect(() => defineProcedure({ ...머리, platforms: ['windows'], devices: 2, cases: [케이스({ platforms: ['windows'] })] })).toThrow(
+      "DEMO-TP-001: devices: 2 는 platforms 가 ['android'] 일 때만 단다",
+    );
+  });
+
   it.each([
     [{ keepAppData: true }, 'DEMO-TP-001: keepAppData 는 android 프로시저에만 단다'],
     [{ launchIntent: () => Promise.resolve({ activity: '.Main', extras: {} }) }, 'DEMO-TP-001: launchIntent 는 android 프로시저에만 단다'],
