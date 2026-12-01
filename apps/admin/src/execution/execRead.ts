@@ -23,17 +23,18 @@ export async function 실행단위번호(runId: number, historyId: number): Prom
 
 /**
  * 실행 단위 번호와, 그 실행 단위의 케이스가 모두 통과했나 — 통과가 아닌 케이스가 하나라도 있으면 러너가 영상 · logcat 을 남긴다.
+ * tcId 는 그 줄의 케이스다. 프로시저 케이스가 따로 남긴 오브젝트 목록을 고를 때 쓴다(farmEvidence.ts).
  * run_item 에는 exec_id 색인이 없다 — 같은 실행의 줄로 좁혀(run_id 색인) 찾는다
  */
-export async function 실행단위자리(runId: number, historyId: number): Promise<{ 번호: number; 통과: boolean } | null> {
-  const r = await (await db()).query<{ 번호: string; 통과: boolean }>(
-    `SELECT COALESCE(i.exec_id, i.history_id) AS "번호",
+export async function 실행단위자리(runId: number, historyId: number): Promise<{ 번호: number; 통과: boolean; tcId: string } | null> {
+  const r = await (await db()).query<{ 번호: string; 통과: boolean; tc_id: string }>(
+    `SELECT COALESCE(i.exec_id, i.history_id) AS "번호", i.tc_id,
             i.status = 'PASS' AND NOT EXISTS (SELECT 1 FROM run_item x WHERE x.run_id = i.run_id AND x.exec_id = i.exec_id AND x.status <> 'PASS') AS "통과"
        FROM run_item i WHERE i.run_id = $1 AND i.history_id = $2`,
     [runId, historyId],
   );
   const 줄 = r.rows[0];
-  return 줄 === undefined ? null : { 번호: Number(줄.번호), 통과: 줄.통과 };
+  return 줄 === undefined ? null : { 번호: Number(줄.번호), 통과: 줄.통과, tcId: 줄.tc_id };
 }
 
 /**
