@@ -19,6 +19,7 @@ import { 목록요약들 } from './listSummary.js';
 import { 보류상세, 보류통로 } from './held-routes.js';
 import { 머지세우기 } from './merge.js';
 import { API칸판정, 재실행API } from './apiDoc.js';
+import { 디바이스판정 } from './devices.js';
 import { 패드판정 } from './gamePads.js';
 import { 역방향칸판정 } from './reverse.js';
 import { 번호, 물려받을값 } from './params.js';
@@ -143,6 +144,8 @@ export default async function authoringRoutes(app: FastifyInstance): Promise<voi
       if (Object.hasOwn(값, 'decision')) return reply.code(400).send({ error: 'BAD_DECISION' });
       // fun QA 는 새 작성(AUTHOR)만 연다 — 재실행 · 이어하기 행은 원본의 funQa 를 물려받는다 (params.ts `물려받을값`)
       if (kind === 'RERUN' && Object.hasOwn(값, 'funQa')) return reply.code(400).send({ error: 'BAD_FUNQA' });
+      // 작성에 쓸 디바이스도 새 작성만 고른다 — 재실행 · 이어하기 · 이어 작성은 원본의 devices 를 물려받는다 (params.ts `물려받을값` · assetStore.ts `이어작성준비`)
+      if (Object.hasOwn(값, 'devices') && (kind === 'RERUN' || req.body?.continueFrom !== undefined)) return reply.code(400).send({ error: 'BAD_DEVICES' });
       // 부른 사람은 요청에 안 싣는다. 로그인한 세션에서 채운다 — 실행이 triggeredBy 를 그렇게 한다
       const 누가 = req.user?.username ?? '';
       const 이름 = req.user?.displayName ?? '';
@@ -176,6 +179,8 @@ export default async function authoringRoutes(app: FastifyInstance): Promise<voi
         // 지원 패드는 PC 게임만 받는다 — 값은 DRAFT 를 세울 때 같은 묶음으로 애플리케이션에 남긴다 (도메인/작성 §7)
         const 패드 = await 패드판정(req.body?.gamePads, 서비스);
         if (패드.error !== undefined) return reply.code(400).send({ error: 패드.error });
+        const 디바이스 = await 디바이스판정(값.devices, 서비스);
+        if (디바이스 !== null) return reply.code(400).send(디바이스);
         // API 애플리케이션은 판 하나와 대상 서버를 받고 역방향 칸을 안 받는다 (§7 「AUTHOR API 문서 버전」)
         const api = await API칸판정(req.body, 서비스);
         if ('error' in api) return reply.code(400).send({ error: api.error });
