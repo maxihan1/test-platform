@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { 얼린글 } from './authoring-design-ai.js';
-import { 열쇠별합치기 } from './authoring-json-merge.js';
+import { 계획합치기, 열쇠별합치기 } from './authoring-json-merge.js';
 import { 합칠까, main합치기 } from './authoring-main-merge.js';
 import { 계획틀림더하기 } from './authoring-phone-plan.js';
 import type { 부품합치기 } from './authoring-po-merge.js';
@@ -173,6 +173,13 @@ describe('main 합치기 — device-plan.json (AFX R12)', () => {
     const 합친 = JSON.parse(readFileSync(join(트리, 계획경로), 'utf8')) as { data: { name: string }[]; units: { id: string; writes: string[] }[] };
     expect(합친.data.map((d) => d.name)).toEqual(['장바구니', 가, 나]);
     expect(합친.units.map((u) => [u.id, u.writes])).toEqual([['PAY-FN-001', [가, 나]], ['PAY-TP-002', [가]], ['PAY-TP-003', [나]]]);
+  });
+
+  it('바탕에 있던 계획 틀림 이름을 한쪽이 data 와 같이 지웠으면, 다른 쪽이 같은 줄에 이름을 더했어도 되살리지 않는다', () => {
+    const 글 = (data: string[], writes: string[]) => `${JSON.stringify({ data: data.map((name) => ({ name, note: name })), units: [{ id: 'PAY-FN-001', reads: [], writes, seed: false }] }, null, 2)}\n`;
+    const [옛, 새] = ['같이 돌면 실패 1', '같이 돌면 실패 #102-1'];
+    expect(계획합치기(글([옛], [옛]), 글([], []), 글([옛, 새], [옛, 새]))).toEqual({ 글: 글([새], [새]) });
+    expect(계획합치기(글([옛], [옛]), 글([옛, 새], [옛, 새]), 글([], []))).toEqual({ 글: 글([새], [새]) });
   });
 
   it('같은 줄을 둘이 다르게 고쳤으면 합치지 않는다', async () => {

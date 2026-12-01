@@ -43,15 +43,19 @@ export function 설계합치기(바탕: string | null, main: string, 요청: str
 }
 
 /**
- * 작성 중 실행 확인은 두 요청이 같은 줄의 writes 에 각자 계획 틀림 이름을 더할 수 있다(그 줄이 두 작성에서 다 같이 돌았다). 그 이름을 뺀 줄끼리 합쳐지면
- * 고른 쪽 줄에 다른 쪽의 계획 틀림 이름을 더해 둘 다 남긴다 (AFX 2-1). 공통 조상은 모양 검사를 안 해 writes 가 배열이 아닐 수 있다
+ * 작성 중 실행 확인은 두 요청이 같은 줄의 writes 에 각자 계획 틀림 이름을 더할 수 있다(그 줄이 두 작성에서 다 같이 돌았다). 그 이름을 뺀 줄끼리 합쳐지면 둘 다 남긴다 (AFX 2-1).
+ * 계획 틀림 이름도 세 버전으로 본다. 한쪽이 더한 이름은 남기고, 바탕에 있던 이름은 양쪽에 다 남았을 때만 둔다. 한쪽이 data 와 같이 지운 이름이 살아나면 합친 계획이 깨진다.
+ * 공통 조상은 모양 검사를 안 해 writes 가 배열이 아닐 수 있다
  */
 function 틀림이름합치기(바탕: 계획줄 | undefined, main: 계획줄, 요청: 계획줄): 계획줄 | null {
   const 뺀글 = (u: 계획줄 | undefined) => JSON.stringify(u !== undefined && Array.isArray(u.writes) ? { ...u, writes: u.writes.filter((w) => !계획틀림이름인가(w)) } : u);
   const [b, m, r] = [뺀글(바탕), 뺀글(main), 뺀글(요청)];
   if (m !== r && r !== b && m !== b) return null;
-  const [고른, 다른] = m === b && r !== b ? [요청, main] : [main, 요청];
-  return { ...고른, writes: [...new Set([...고른.writes, ...다른.writes.filter(계획틀림이름인가)])] };
+  const 고른 = m === b && r !== b ? 요청 : main;
+  const 자동 = (u: 계획줄 | undefined) => (u !== undefined && Array.isArray(u.writes) ? u.writes.filter(계획틀림이름인가) : []);
+  const [바자, 메자, 요자] = [자동(바탕), 자동(main), 자동(요청)];
+  const 남길 = new Set([...메자, ...요자].filter((w) => !바자.includes(w) || (메자.includes(w) && 요자.includes(w))));
+  return { ...고른, writes: [...고른.writes.filter((w) => !계획틀림이름인가(w) || 남길.has(w)), ...[...남길].filter((w) => !고른.writes.includes(w))] };
 }
 
 /** 나누기 계획 세 판 → 데이터는 이름 · 줄은 번호 단위로 합친 글. 합친 뒤 줄이 없는 데이터를 가리키면 사유 */
