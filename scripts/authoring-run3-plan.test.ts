@@ -83,7 +83,7 @@ function 팜만들기(빈것: string[]) {
       const 폰 = 빈것.find((p) => !잡힘.has(p));
       if (폰 === undefined) return new Response('{"refused":"빈 폰 없음"}', { status: 409 });
       잡힘.add(폰);
-      return new Response(JSON.stringify({ held: { serial: 폰 } }), { status: 200 });
+      return new Response(JSON.stringify({ value: { held: { serial: 폰 } } }), { status: 200 });
     }
     const 폰 = /devices\/([^/]+)\/hold$/.exec(주소)?.[1];
     if (폰 !== undefined && 방법 === 'DELETE') {

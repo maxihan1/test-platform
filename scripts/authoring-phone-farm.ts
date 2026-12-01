@@ -71,7 +71,8 @@ export async function 덤폰잡기(팜: 팜, 몇: number, 앱: string | undefine
   while (잡은.length < 몇) {
     let 폰: unknown;
     try {
-      폰 = ((await 팜부르기(팜, 'POST', '/api/devices/acquire', 조건)) as { held?: { serial?: unknown } } | null)?.held?.serial;
+      // 팜은 잡기 답을 { value } 로 감싼다(admin farm.ts 와 같다). 감싸지 않은 형태로 읽어 받은 디바이스를 못 받은 것으로 처리했다 (AFX-F0-01 R1)
+      폰 = ((await 팜부르기(팜, 'POST', '/api/devices/acquire', 조건)) as { value?: { held?: { serial?: unknown } } } | null)?.value?.held?.serial;
     } catch {
       break;
     }
