@@ -14,6 +14,7 @@ import { 행케이스 } from './cases.js';
 import { 행커버리지 } from './coverage.js';
 import { 피그마주소정규화 } from './figma.js';
 import { 피그마막힘 } from './figmaCheck.js';
+import { 로그읽기 } from './log.js';
 import { 목록요약들 } from './listSummary.js';
 import { 보류상세, 보류통로 } from './held-routes.js';
 import { 머지세우기 } from './merge.js';
@@ -303,12 +304,13 @@ export default async function authoringRoutes(app: FastifyInstance): Promise<voi
       const 뿌리번호 = (await 뿌리(행.id)) ?? 행.id;
       // 노트 고치기 줄은 애플리케이션 칸(보류 · 겹침 · 셈 · 요약)이 없다 — 에이전트가 작업 폴더를 남길지 묻는 칸까지만
       const 서비스 = 행.serviceId;
-      if (서비스 === null) return { ...행, assets: [], rootId: 뿌리번호, runs: await 실행들(뿌리번호) };
+      if (서비스 === null) return { ...행, assets: [], rootId: 뿌리번호, runs: await 실행들(뿌리번호), log: await 로그읽기(뿌리번호) };
       return {
         ...행,
         assets: await 자료목록(행.id),
         rootId: 뿌리번호,
         runs: await 실행들(뿌리번호),
+        log: await 로그읽기(뿌리번호),
         ...(await 보류상세({ ...행, serviceId: 서비스 })),
         ...(await 겹침상세(행.id)),
         coverage: 행커버리지(행.result),

@@ -4,6 +4,7 @@ import type { PoolClient } from 'pg';
 
 import { 열린반영식, 열린뿌리식 } from './chainSql.js';
 import { type 셈칸, 커버리지칸 } from './coverage.js';
+import type { 로그줄 } from './log.js';
 import { db, 빚기, 칸들, type 요청, type 행 } from './store.js';
 
 /**
@@ -80,16 +81,27 @@ export async function 단계올리기(
   id: number,
   단계: string,
   진척?: Record<string, unknown>,
+  기록: 로그줄[] = [],
 ): Promise<false | { stop: boolean }> {
   const pool = await db();
+  // 한 문장이라 진척 UPDATE 와 기록 INSERT 가 같이 서거나 같이 안 선다 — 행이 RUNNING 이 아니면 기록도 안 들어간다
   const r = await pool.query<{ stop: boolean }>(
-    `UPDATE authoring_request
-        SET stage = $2, stage_at = now(),
-            progress = COALESCE($3::jsonb, progress || '{"childRunning": false}'::jsonb)
-      WHERE id = $1 AND status = 'RUNNING'
-      RETURNING (stop_requested_at IS NOT NULL
-                 AND (progress IS NULL OR progress->>'childRunning' = 'true')) AS stop`,
-    [id, 단계, 진척 === undefined ? null : JSON.stringify(진척)],
+    `WITH 올림 AS (
+       UPDATE authoring_request
+          SET stage = $2, stage_at = now(),
+              progress = COALESCE($3::jsonb, progress || '{"childRunning": false}'::jsonb)
+        WHERE id = $1 AND status = 'RUNNING'
+        RETURNING (stop_requested_at IS NOT NULL
+                   AND (progress IS NULL OR progress->>'childRunning' = 'true')) AS stop
+     ), 넣기 AS (
+       INSERT INTO authoring_log (request_id, at, kind, text, until_at)
+       SELECT $1, (e->>'at')::timestamptz, e->>'kind', e->>'text', (e->>'until')::timestamptz
+         FROM jsonb_array_elements($4::jsonb) WITH ORDINALITY AS t(e, n)
+        WHERE EXISTS (SELECT 1 FROM 올림)
+        ORDER BY n
+     )
+     SELECT stop FROM 올림`,
+    [id, 단계, 진척 === undefined ? null : JSON.stringify(진척), JSON.stringify(기록)],
   );
   const 행 = r.rows[0];
   return 행 === undefined ? false : { stop: 행.stop };

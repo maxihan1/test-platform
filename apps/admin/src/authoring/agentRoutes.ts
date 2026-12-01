@@ -33,6 +33,7 @@ import { 게임칸읽기 } from './gamePads.js';
 import { 펀QA인가 } from './funQa.js';
 import { 끝내기펀QA맞나 } from './funQaStore.js';
 import { 집기대상칸 } from './reverse.js';
+import { 로그검사 } from './log.js';
 import { 진척검사 } from './stop.js';
 import { 사용량통로 } from './usage.js';
 import { 기획서밖화면세우기 } from './uncovered.js';
@@ -190,7 +191,7 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
     },
   );
 
-  app.patch<{ Querystring: { service?: string }; Params: { id: string }; Body: { stage?: unknown; progress?: unknown } }>(
+  app.patch<{ Querystring: { service?: string }; Params: { id: string }; Body: { stage?: unknown; progress?: unknown; log?: unknown } }>(
     '/authoring/requests/:id/stage',
     async (req, reply) => {
       const 행 = await 집은쪽인가(req, reply);
@@ -203,8 +204,10 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
       const 받은진척 = req.body?.progress;
       const 진척 = 받은진척 === undefined ? undefined : 진척검사(받은진척);
       if (진척 === null) return reply.code(400).send({ error: 'BAD_PROGRESS' });
+      const 기록 = req.body?.log === undefined ? [] : 로그검사(req.body.log);
+      if (기록 === null) return reply.code(400).send({ error: 'BAD_LOG' });
       // 상태 전이 표 밖이면 409 다. 끝난 행의 단계를 올리면 화면이 끝난 것을 도는 중으로 그린다
-      const 올림 = await 단계올리기(행.id, 단계, 진척);
+      const 올림 = await 단계올리기(행.id, 단계, 진척, 기록);
       if (올림 === false) {
         return reply.code(409).send({ error: 'NOT_RUNNING', detail: 행.status });
       }
