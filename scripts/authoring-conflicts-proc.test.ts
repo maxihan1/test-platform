@@ -115,4 +115,28 @@ describe('고른 대로 바꿀 것 — 프로시저', () => {
     expect(새글).toContain("tcId: 'PAY-FN-103'");
     expect(r.쓰기.get('docs/cases/PAY.md')).toContain('| PAY-TP-005 | 흐름 | PAY-FN-101 → PAY-FN-103 |');
   });
+
+  it('나누기 계획의 줄 번호도 같이 바꾸고 뺀 케이스 줄은 지운다. 안 바꾸면 반영 때 main 줄과 같은 번호로 부딪힌다 (AFX-F2-01 spec-review)', () => {
+    const { 트리, 쓰기 } = 판();
+    쓰기('tests/pay/PAY-TP-001.spec.ts', 프로시저('PAY-TP-001', [['PAY-FN-101', '글쓰기']]));
+    쓰기('tests/pay/PAY-GS-001.spec.ts', 케이스('PAY-GS-001', '미션'));
+    const 계획 = { data: [{ name: '글', note: '글' }], units: [{ id: 'PAY-TP-001', reads: [], writes: ['글'], seed: false }, { id: 'PAY-GS-001', reads: ['글'], writes: [], seed: false }] };
+    쓰기('tests/pay/device-plan.json', `${JSON.stringify(계획, null, 2)}\n`);
+    const r = 겹침쓸것(
+      트리,
+      'PAY',
+      {
+        자식커밋: 'a',
+        mainSha: 'b',
+        합칠까: true,
+        겹침: [{ tcId: 'PAY-GS-001', name: '미션', file: 'tests/pay/PAY-GS-001.spec.ts', kinds: ['TCID'], with: [] }],
+        쓴번호: new Set(['PAY-FN-101', 'PAY-GS-001']),
+        프로시저겹침: ['tests/pay/PAY-TP-001.spec.ts'],
+        쓴프로시저: new Set(['PAY-TP-001']),
+      },
+      [{ tcId: 'PAY-GS-001', action: 'DROP' }],
+    );
+    if ('사유' in r) throw new Error(r.사유);
+    expect(JSON.parse(r.쓰기.get('tests/pay/device-plan.json') ?? '{}')).toEqual({ ...계획, units: [{ ...계획.units[0], id: 'PAY-TP-002' }] });
+  });
 });

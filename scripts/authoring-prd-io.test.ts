@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { 사본 } from './authoring-copy.js';
-import type { 원장 } from './authoring-ledger.js';
+import { type 원장, 지문내기 } from './authoring-ledger.js';
 import { 목록지문 } from './authoring-game-crawl.js';
 import { 앞결과, 옮기기올리기, 판받기 } from './authoring-prd-io.js';
 
@@ -127,6 +127,15 @@ describe('앞결과 — 이어받은 폴더의 결과 파일', () => {
     expect(readFileSync(join(자리.트리, 'docs', 'cases', 'MKT.md'), 'utf8')).toContain('| MKT-REQ-009 |');
     expect(readFileSync(join(자리.자료, 'out', 'prd.json'), 'utf8')).not.toContain('MKT-NEW-001');
   });
+
+  it('얼린 설계(design.json)의 임시 번호도 같이 바꾼다. 설계만 임시 번호로 남으면 다음 업로드가 "설계가 없다"로 막는다 (AFX D1)', () => {
+    const 올라간 = { ...있던, reqId: 'MKT-REQ-009', text: '닉네임은 필수' };
+    결과쓰기({ items: [{ ...올라간, reqId: 'MKT-NEW-001' }] });
+    writeFileSync(join(자리.트리, 'docs', 'cases', 'MKT.md'), '| 1 | 정상 | 전 | 조 | 결 | MKT-NEW-001 | MKT-FN-010 |\n');
+    writeFileSync(join(자리.트리, 'docs', 'cases', 'MKT.design.json'), '{"요구":[{"번호":"MKT-NEW-001","지문":"a","항목":[{"번호":"N1","축":"정상","값":"된다"}],"거절":[]}]}\n');
+    앞결과(자리, [올라간 as never], 'MKT');
+    expect(readFileSync(join(자리.트리, 'docs', 'cases', 'MKT.design.json'), 'utf8')).toContain('"번호":"MKT-REQ-009"');
+  });
 });
 
 describe('옮기기올리기', () => {
@@ -224,6 +233,46 @@ describe('옮기기올리기', () => {
       ],
     });
     expect('원장' in r && !('없음' in r.원장) ? r.원장.항목.map((h) => h.번호) : null).toEqual(['MKT-REQ-001', 'MKT-REQ-002', 'MKT-REQ-004']);
+  });
+
+  it('올린 뒤 얼린 설계(design.json)의 임시 번호도 받은 번호로 바꾸고, 받은 번호가 없는 임시 번호 요구는 뺀다 (AFX D1)', async () => {
+    const 새것 = { reqId: 'MKT-REQ-004', feature: '회원가입', text: '닉네임은 필수', basis: [{ from: '기획서.docx', ref: 'REQ-2', quote: '닉네임 필수' }], status: 'CONFIRMED' };
+    let 올렸다 = false;
+    vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
+      if (init?.method !== 'POST') return 올렸다 ? 답(200, { version: 6, items: [있던, 새것] }) : 답(200, { version: 5, items: [있던] });
+      올렸다 = true;
+      return 답(200, { version: 6 });
+    });
+    결과쓰기({ items: [{ ...새것, reqId: 'MKT-NEW-001' }] });
+    writeFileSync(join(자리.트리, 'docs', 'cases', 'MKT.md'), '| 1 | 정상 | 전 | 조 | 결 | MKT-NEW-001 | MKT-FN-010 |\n');
+    const 설계자리 = join(자리.트리, 'docs', 'cases', 'MKT.design.json');
+    const 설계 = (번호들: string[]) => `${JSON.stringify({ 요구: 번호들.map((번호) => ({ 번호, 지문: 'a', 항목: [{ 번호: 'N1', 축: '정상', 값: '된다' }], 거절: [] })) })}\n`;
+    writeFileSync(설계자리, 설계(['MKT-NEW-001']));
+    const r = await 올리기(원장하나, {}, { ...앞, items: [있던] as never[] });
+    expect('거절' in r ? r.거절 : null).toBeNull();
+    expect(readFileSync(설계자리, 'utf8')).toBe(설계(['MKT-REQ-004']));
+
+    올렸다 = false;
+    writeFileSync(join(자리.트리, 'docs', 'cases', 'MKT.md'), '| 1 | 정상 | 전 | 조 | 결 | MKT-NEW-001 | MKT-FN-010 |\n');
+    writeFileSync(설계자리, 설계(['MKT-NEW-001', 'MKT-NEW-002']));
+    const 남음 = await 올리기(원장하나, {}, { ...앞, items: [있던] as never[] });
+    expect('거절' in 남음 ? 남음.거절 : null).toBeNull();
+    expect((JSON.parse(readFileSync(설계자리, 'utf8')) as { 요구: { 번호: string }[] }).요구.map((r) => r.번호)).toEqual(['MKT-REQ-004']);
+  });
+
+  it('문장이 바뀐 요구사항을 기준 결정의 바뀐요구에 싣는다. 자식 쪽 사본과 같아야 그 요구사항의 새 번호를 칸 번호 어긋남으로 안 본다', async () => {
+    const 새문장 = { ...있던, text: '아이디는 6자 이상' };
+    let 올렸다 = false;
+    vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
+      if (init?.method !== 'POST') return 답(200, { version: 올렸다 ? 6 : 5, items: [올렸다 ? 새문장 : 있던] });
+      올렸다 = true;
+      return 답(200, { version: 6 });
+    });
+    결과쓰기({ items: [새문장] });
+    const 기준설계 = { 요구: [{ 번호: 'MKT-REQ-001', 지문: 지문내기(있던.text), 항목: [{ 번호: 'N1', 축: '정상' as const, 값: '된다' }], 거절: [] }] };
+    const 기준 = { 표글: '## 요구사항\n', 있는케이스: new Set<string>(), 기준설계 };
+    const r = await 옮기기올리기(서버, 'MKT', 7, 자리, { ...앞, items: [있던] as never[] }, 원장하나, {}, 기준, 'mkt');
+    expect('기준' in r ? r.기준.칸재료?.바뀐요구 : null).toEqual(['MKT-REQ-001']);
   });
 
   it('설계 잃음이 있으면 서버에 올리지 않고 거절한다 — 원본의 숫자가 바뀐 판이 올라가지 않게 (AIM-F4-01)', async () => {

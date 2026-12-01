@@ -1,0 +1,92 @@
+// 반영 때 design.json · device-plan.json 을 열쇠(요구 번호 · 데이터 이름 · 줄 번호)별 세 판으로 합친다 — 같은 애플리케이션의 두 요청이 각자 더한 것을 둘 다 살린다 (AFX D3 · R12)
+// git 의 줄 단위 합치기는 같은 자리에 더한 두 요구를 충돌로 보고, 깨끗이 합쳐도 JSON 이 깨질 수 있어 늘 다시 쓴다
+
+import { type 나누기계획, 계획모양 } from '../apps/admin/src/catalog/devicePlan.js';
+import { 얼린글, 얼린설계읽기 } from './authoring-design-ai.js';
+
+/** 한쪽만 바꾼 열쇠는 그쪽, 양쪽이 같게 바꿨으면 그대로, 다르게 바꿨으면 충돌. 지운 것도 바꾼 것이다. 차례는 main 차례 뒤에 요청에만 있는 것 */
+export function 열쇠별합치기<T>(바탕: readonly T[], main: readonly T[], 요청: readonly T[], 열쇠: (x: T) => string): { 목록: T[] } | { 충돌: string[] } {
+  const 글 = (목록: readonly T[]) => new Map(목록.map((x) => [열쇠(x), JSON.stringify(x)] as const));
+  const [바, 메, 요] = [글(바탕), 글(main), 글(요청)];
+  const [메것, 요것] = [new Map(main.map((x) => [열쇠(x), x] as const)), new Map(요청.map((x) => [열쇠(x), x] as const))];
+  const 목록: T[] = [];
+  const 충돌: string[] = [];
+  for (const k of new Set([...메.keys(), ...요.keys(), ...바.keys()])) {
+    const [b, m, r] = [바.get(k), 메.get(k), 요.get(k)];
+    const 고른 = m === r || r === b ? 메것.get(k) : m === b ? 요것.get(k) : null;
+    if (고른 === null) 충돌.push(k);
+    else if (고른 !== undefined) 목록.push(고른);
+  }
+  return 충돌.length > 0 ? { 충돌 } : { 목록 };
+}
+
+type 합친글 = { 글: string } | { 사유: string };
+
+/** 얼린 설계 세 판 → 요구 단위로 합친 글. 바탕이 없으면(두 요청이 각자 처음 얼림) 빈 설계다 */
+export function 설계합치기(바탕: string | null, main: string, 요청: string): 합친글 {
+  const 읽기 = (글: string) => {
+    try {
+      const r = 얼린설계읽기(JSON.parse(글));
+      return r.오류.length > 0 ? null : r.설계.요구;
+    } catch {
+      return null;
+    }
+  };
+  const [바, 메, 요] = [바탕 === null ? [] : 읽기(바탕), 읽기(main), 읽기(요청)];
+  if (바 === null || 메 === null || 요 === null) return { 사유: '설계(design.json)를 못 읽어 반영하지 못했다' };
+  const r = 열쇠별합치기(바, 메, 요, (x) => x.번호);
+  return '충돌' in r ? { 사유: `main 과 이 요청이 같은 요구사항의 설계를 다르게 얼렸다 — ${r.충돌.slice(0, 5).join(' · ')}` } : { 글: 얼린글({ 요구: r.목록 }) };
+}
+
+/** 나누기 계획 세 판 → 데이터는 이름 · 줄은 번호 단위로 합친 글. 합친 뒤 줄이 없는 데이터를 가리키면 사유 */
+export function 계획합치기(바탕: string | null, main: string, 요청: string): 합친글 {
+  const 읽기 = (글: string): 나누기계획 | null => {
+    try {
+      const 값 = JSON.parse(글) as unknown;
+      // 줄 번호는 폴더 케이스와 안 견준다 — 그 검사는 카탈로그 스캔 · 계획 검사가 한다
+      const ids = new Set(Array.isArray((값 as { units?: unknown }).units) ? (값 as { units: { id?: unknown }[] }).units.map((u) => String(u.id)) : []);
+      return 계획모양(값, ids).계획;
+    } catch {
+      return null;
+    }
+  };
+  // 공통 조상은 견줄 재료일 뿐이라 모양 검사를 하지 않는다 — 옛 계획이 틀렸다고 양쪽이 고친 것까지 못 합치면 그 애플리케이션의 반영이 손으로 고칠 때까지 막힌다
+  const 바탕읽기 = (글: string | null): 나누기계획 => {
+    try {
+      const 값 = (글 === null ? {} : JSON.parse(글)) as { data?: unknown; units?: unknown };
+      return { data: Array.isArray(값.data) ? (값.data as 나누기계획['data']) : [], units: Array.isArray(값.units) ? (값.units as 나누기계획['units']) : [] };
+    } catch {
+      return { data: [], units: [] };
+    }
+  };
+  const [바, 메, 요] = [바탕읽기(바탕), 읽기(main), 읽기(요청)];
+  if (메 === null || 요 === null) return { 사유: '나누기 계획(device-plan.json)을 못 읽어 반영하지 못했다' };
+  const data = 열쇠별합치기(바.data, 메.data, 요.data, (d) => d.name);
+  const units = 열쇠별합치기(바.units, 메.units, 요.units, (u) => u.id);
+  const 충돌 = [...('충돌' in data ? data.충돌 : []), ...('충돌' in units ? units.충돌 : [])];
+  if ('충돌' in data || '충돌' in units) return { 사유: `main 과 이 요청이 나누기 계획의 같은 줄을 다르게 고쳤다 — ${충돌.slice(0, 5).join(' · ')}` };
+  const 합친 = { data: data.목록, units: units.목록 };
+  const 문제 = 계획모양(합친, new Set(합친.units.map((u) => u.id))).문제;
+  return 문제.length > 0 ? { 사유: `합친 나누기 계획이 깨졌다 — ${문제.slice(0, 3).join(' · ')}` } : { 글: `${JSON.stringify(합친, null, 2)}\n` };
+}
+
+/**
+ * 반영 겹침 처리가 이 요청의 케이스 · 프로시저 번호를 바꿨으면 나누기 계획의 줄 번호도 바꾸고 뺀 케이스 줄은 지운다.
+ * 안 바꾸면 main 줄과 같은 번호 · 다른 내용으로 부딪혀 다시 작성하거나, 새 번호 프로시저가 계획 줄 없이 병합된다. 못 읽는 계획은 그대로 둔다(K24 가 본다)
+ */
+export function 계획번호바꾸기(글: string, 바뀜: readonly { 옛: string; 새?: string }[]): string {
+  const 표 = new Map(바뀜.map((b) => [b.옛, b.새]));
+  try {
+    const 값 = JSON.parse(글) as { units?: unknown };
+    if (!Array.isArray(값.units) || !값.units.some((u) => 표.has(String((u as { id?: unknown }).id)))) return 글;
+    const units = 값.units.flatMap((u) => {
+      const id = String((u as { id?: unknown }).id);
+      if (!표.has(id)) return [u];
+      const 새 = 표.get(id);
+      return 새 === undefined ? [] : [{ ...(u as object), id: 새 }];
+    });
+    return `${JSON.stringify({ ...값, units }, null, 2)}\n`;
+  } catch {
+    return 글;
+  }
+}

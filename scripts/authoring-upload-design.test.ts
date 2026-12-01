@@ -140,4 +140,11 @@ describe('영역올리기판정 — 새 영역의 이름 파일', () => {
     const r = 영역올리기판정({ 영역번호: true, 서비스: 'X', 기존: [{ code: 'PLANT', name: '식물' }], ...차리기('PLANT') });
     expect(r).toEqual({ 줄: ['영역: 그대로 1개'], 막힘: null });
   });
+
+  it('main 설계에 이미 있는 코드는 목록에 없어도 새 영역이 아니다. 이름 없이 코드로 두고 50줄 셈에도 안 넣는다 (AFX D10)', () => {
+    const 기존 = Array.from({ length: 50 }, (_, i) => ({ code: `A${String(i).padStart(2, '0')}`, name: 'x' }));
+    const 기준설계 = { 요구: [{ 번호: 'REQ-A-1', 지문: 'a', 영역: 'PLANT', 항목: [], 거절: [] }] };
+    expect(영역올리기판정({ 영역번호: true, 서비스: 'X', 기존, 기준설계, ...차리기('PLANT') })).toEqual({ 줄: ['영역: 그대로 50개'], 막힘: null });
+    expect(영역올리기판정({ 영역번호: true, 서비스: 'X', 기존, 기준설계, ...차리기('PLANT', [{ code: 'PLANT', name: '식물' }]) }).막힘).toBeNull();
+  });
 });

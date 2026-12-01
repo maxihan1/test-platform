@@ -15,6 +15,7 @@ import { 번호열쇠 } from '../apps/admin/src/catalog/rules.js';
 import type { 반영준비 } from './authoring-held-merge.js';
 import { type 보고손, type 칠때, 진짜main받기, 친다 } from './authoring-io.js';
 import type { 깃손 } from './authoring-ledger-io.js';
+import { 계획번호바꾸기 } from './authoring-json-merge.js';
 import { 안전한파일, 합칠까 } from './authoring-main-merge.js';
 
 /** 자식이 남긴 커밋 사슬이 이보다 길 일은 없다 — 반영 한 번에 커밋이 둘(값 · 합침)이고 다시 반영하면 자식 커밋부터 다시 짓는다 */
@@ -231,5 +232,14 @@ export function 겹침쓸것(
   if ('사유' in r) return r;
   const 쓰기 = new Map(r.쓰기.map((w) => [w.file, w.글]));
   if (표있나 && r.표 !== 요청표) 쓰기.set(표, r.표);
+  // 나누기 계획의 줄 번호도 같이 바꾼다 — 반영 때 계획은 줄 번호로 합친다(AFX-F2-01)
+  const 폴더 = [...판.겹침.map((c) => c.file), ...판.프로시저겹침][0]?.split('/')[1];
+  const 계획 = 폴더 === undefined ? null : join('tests', 폴더, 'device-plan.json');
+  if (계획 !== null && existsSync(join(트리, 계획))) {
+    if (!안전한파일(트리, 계획)) return { 사유: `나누기 계획이 보통 파일이 아니다 — ${계획}` };
+    const 글 = readFileSync(join(트리, 계획), 'utf8');
+    const 새글 = 계획번호바꾸기(글, [...r.바뀐것.map((b) => ('새' in b ? { 옛: b.옛, 새: b.새 } : { 옛: b.옛 })), ...r.프로시저바뀜]);
+    if (새글 !== 글) 쓰기.set(계획, 새글);
+  }
   return { 쓰기, 지우기: r.지우기, 처리줄: 처리줄(r.바뀐것, r.프로시저바뀜), 바뀐것: r.바뀐것 };
 }

@@ -111,8 +111,8 @@ describe('기준읽기 — 기준 SHA 의 표 · 케이스를 git 에서 (이어
     const 설계 = JSON.stringify({ 요구: [{ 번호: 'MKT-REQ-001', 지문: 'abc', 항목: [{ 번호: 'N1', 축: '정상', 값: '된다' }], 거절: [] }] });
     const 읽음 = 기준읽기(가짜깃({ 'docs/cases/MKT.md': '표', 'docs/cases/MKT.design.json': 설계 }).깃, 'abc123', 'MKT', 'mkt');
     expect('까닭' in 읽음 ? null : 읽음.기준설계?.요구.map((r) => [r.번호, r.지문, r.항목.length])).toEqual([['MKT-REQ-001', 'abc', 1]]);
-    expect(기준읽기(가짜깃({ 'docs/cases/MKT.design.json': '{' }).깃, 'abc123', 'MKT', 'mkt')).toEqual({ 까닭: expect.stringContaining('docs/cases/MKT.design.json 를 못 읽었다') });
-    expect(기준읽기(가짜깃({ 'docs/cases/MKT.design.json': '{"요구": [{"번호": "A"}]}' }).깃, 'abc123', 'MKT', 'mkt')).toEqual({ 까닭: expect.stringContaining('형식 오류') });
+    expect(기준읽기(가짜깃({ 'docs/cases/MKT.design.json': '{' }).깃, 'abc123', 'MKT', 'mkt')).toEqual({ 까닭: expect.stringContaining('docs/cases/MKT.design.json 를 못 읽었다'), 설계깨짐: true });
+    expect(기준읽기(가짜깃({ 'docs/cases/MKT.design.json': '{"요구": [{"번호": "A"}]}' }).깃, 'abc123', 'MKT', 'mkt')).toEqual({ 까닭: expect.stringContaining('형식 오류'), 설계깨짐: true });
   });
 
   it('표가 없으면 빈 글이다 — 처음 작성하는 서비스', () => {
@@ -166,13 +166,13 @@ describe('표준원장사본 — 표준 기획서 항목이 원장이고 기준 
 describe('기준결정만들기 — 기준 표의 「제거함」 번호는 쓰인 번호다', () => {
   it('백틱으로 감싼 기준 tcId 도 쓰인 번호다 (2026-10-04 코드 검토)', () => {
     const 기준표 = 표([줄('REQ-A-3', '`X-FN-004`')], []);
-    const 기준 = 기준결정만들기({ 표글: 기준표, 있는케이스: new Set(), 접두사: 'X' }, ['REQ-A-1', 'REQ-A-2', 'REQ-A-3']);
+    const 기준 = 기준결정만들기({ 표글: 기준표, 있는케이스: new Set(), 접두사: 'X' }, ['REQ-A-1', 'REQ-A-2', 'REQ-A-3'].map((번호) => ({ 번호 })));
     expect(기준.칸재료?.쓰인).toEqual(['X-FN-004']);
   });
 
   it('지운 번호를 고정 번호로 다시 주지 않는다 — 옛 실행 이력이 새 케이스에 붙는다', () => {
     const 기준표 = 표([줄('REQ-A-2', '제거함(X-FN-004)')], []);
-    const 기준 = 기준결정만들기({ 표글: 기준표, 있는케이스: new Set(['X-FN-004']), 접두사: 'X' }, ['REQ-A-1', 'REQ-A-2', 'REQ-A-3']);
+    const 기준 = 기준결정만들기({ 표글: 기준표, 있는케이스: new Set(['X-FN-004']), 접두사: 'X' }, ['REQ-A-1', 'REQ-A-2', 'REQ-A-3'].map((번호) => ({ 번호 })));
     expect(기준.칸재료?.쓰인).toEqual(['X-FN-004']);
     if (기준.칸재료 === null) return;
     const r = 칸번호([{ 번호: 'REQ-A-1' }, { 번호: 'REQ-A-2' }, { 번호: 'REQ-A-3' }], [{ 차례: 0, 출처: 'a REQ-A-2', 축: '정상', tcId: '' }], 기준.칸재료);
@@ -188,7 +188,7 @@ describe('기준결정만들기 — 반영 때 「다음에 작성」으로 뺀 
 
   it('그 tcId 의 「제거함」 줄 요구는 사람이 뺀 것으로 안 쳐 남은 번호에 든다 — 번호는 새로 받는다', () => {
     const 기준표 = 표([줄('REQ-A-1', 'X-001'), 줄('REQ-A-2', '제거함(X-FN-004)'), 줄('REQ-A-3', '제거함(X-FN-007)')], []);
-    const 기준 = 기준결정만들기({ 표글: 기준표, 있는케이스: new Set(['X-001']), 접두사: 'X', 다시쓸케이스: new Set(['X-FN-004']) }, 원장.항목.map((h) => h.번호));
+    const 기준 = 기준결정만들기({ 표글: 기준표, 있는케이스: new Set(['X-001']), 접두사: 'X', 다시쓸케이스: new Set(['X-FN-004']) }, 원장.항목);
     expect([...(기준.제거함 ?? [])]).toEqual(['REQ-A-3']);
     expect(기준.칸재료?.쓰인).toContain('X-FN-004');
     expect(남은번호(원장, 기준표, new Set(['X-001']), 기준)).toEqual(['REQ-A-2', 'REQ-A-4', 'REQ-A-5', 'REQ-A-6']);
@@ -220,6 +220,22 @@ describe('원장과남은번호 — 자식 전 원장 준비 전부', () => {
       if ('막힘' in 빔) throw new Error(빔.막힘);
       expect(빔.기준.칸재료?.영역번호).toBeUndefined();
       expect(JSON.parse(readFileSync(join(폴더, 'ledger.json'), 'utf8'))).not.toHaveProperty('caseAreas');
+    } finally {
+      rmSync(폴더, { recursive: true, force: true });
+    }
+  });
+
+  it('main 의 design.json 이 깨졌으면 보통 작성도 막는다. 경고만 하고 가면 업로드 판정이 설계 · 칸 번호를 통째로 건너뛴다 (AFX-F2-01)', () => {
+    const { 폴더, 지금 } = 차리기(1);
+    try {
+      const 깨진깃 = (인자: string[]) => {
+        if (인자[0] === 'ls-tree') return { ok: true, 낸것: 'docs/cases/X.md\0docs/cases/X.design.json\0' };
+        return { ok: true, 낸것: 인자[1]?.endsWith('.design.json') === true ? '{' : 표글 };
+      };
+      const r = 원장과남은번호({ 계획: [], 자료폴더: 폴더, 깃: 깃(true), 기준: 'abc', 서비스: 'X', 폴더: 'x', 이어작성원본: null, 지금, 옮긴다: false });
+      expect('막힘' in r).toBe(false);
+      const 깨짐 = 원장과남은번호({ 계획: [], 자료폴더: 폴더, 깃: 깨진깃, 기준: 'abc', 서비스: 'X', 폴더: 'x', 이어작성원본: null, 지금, 옮긴다: false });
+      expect(깨짐).toEqual({ 막힘: expect.stringContaining('docs/cases/X.design.json') });
     } finally {
       rmSync(폴더, { recursive: true, force: true });
     }
