@@ -235,8 +235,11 @@ export function 프로시저를등록한다(procedure: ProcedureSpec, body: Proc
           PC항목인가(디바이스) ? { pc: true } : { keepData: keepsAppData(procedure), ...(intent && { intent }), ...(procedure.devices === 2 && { 두대: true as const }) },
         );
         side = 연것;
-        // Android 앱 항목도 지난 화면 파일 함수를 적는다 — 옛 꼴 케이스와 같다 (test.ts)
-        if (!게임 && 'driver' in 연것) 앱함수를적게건다(연것.driver);
+        // Android 앱 항목도 지난 화면 파일 함수를 적는다 — 옛 꼴 케이스와 같다 (test.ts). 멀티 디바이스 케이스는 둘째 연결로 부른 것도 적는다
+        if (!게임 && 'driver' in 연것) {
+          앱함수를적게건다(연것.driver);
+          if (연것.driver2 !== undefined) 앱함수를적게건다(연것.driver2);
+        }
         // 이어 도는 케이스의 준비 구간에서는 driver.waitUntil 도 30초를 넘지 않는다 (공통/2 §4 「케이스 판정」)
         if ('driver' in 연것) 기다림상한을건다(연것.driver);
         if ('driver' in 연것 && 연것.driver2 !== undefined) 기다림상한을건다(연것.driver2);

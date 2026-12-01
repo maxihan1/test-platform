@@ -161,6 +161,8 @@ function 케이스를등록한다<P, E>(spec: CaseHandle<P, E>, body: CaseBody<P
     // Android 앱 항목도 지난 화면 파일 함수를 적는다 — 정식 실행이 앱 조작 맵 줄을 이 이름으로 맞춘다 (도메인/작성 §3.6 「★ 앱 탐색」 결정 10)
     const 앱 = !게임 && 'driver' in side;
     if (앱) 앱함수를적게건다(side.driver);
+    // 멀티 디바이스 케이스는 둘째 연결로 부른 화면 파일 함수도 적는다
+    if (앱 && side.driver2 !== undefined) 앱함수를적게건다(side.driver2);
     const run: RunScope = {
       seq: 0,
       failed: false,

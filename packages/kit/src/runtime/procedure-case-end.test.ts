@@ -1,4 +1,4 @@
-// 프로시저 케이스 구간이 닫힐 때의 정리를 본다. 눌러 둔 입력 거두기 · Pass 가 아닌 케이스의 오브젝트 목록 (공통/3 "게임 테스트 타입" · 도메인/게임 §3.10 "실행 결과").
+// 프로시저 케이스 구간이 닫힐 때의 정리를 본다. 눌러 둔 입력 거두기 · Pass 가 아닌 케이스의 오브젝트 목록 · 둘째 디바이스 함수 기록 (공통/3 "게임 테스트 타입" · 도메인/게임 §3.10 "실행 결과").
 // 게임은 kit 의 진짜 openGame 을 가짜 게임 연결에 붙여 쓴다. 입력 거두기가 실제로 보내는 명령까지 본다
 
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -11,7 +11,7 @@ import type { Body, Fixture } from './procedure-fake.js';
 
 const pw = vi.hoisted(() => ({ appRegistered: [] as Body[], fixtures: {} as Record<string, Fixture> }));
 const 기록 = vi.hoisted(() => [] as string[]);
-const 연결 = vi.hoisted(() => ({ 화면: '가방 창', 터치답: true }));
+const 연결 = vi.hoisted(() => ({ 화면: '가방 창', 터치답: true, 앱: undefined as object | undefined, 앱2: undefined as object | undefined }));
 
 vi.mock('@playwright/test', () => ({
   test: Object.assign(() => {}, {
@@ -23,7 +23,7 @@ vi.mock('@playwright/test', () => ({
   }),
 }));
 vi.mock('./app.js', () => ({ closeApp: vi.fn(async () => {}), captureApp: vi.fn(async () => undefined), openApp: vi.fn(), readDevice: vi.fn() }));
-// 폰 연결만 가짜로 바꾼다. 게임은 진짜 openGame 을 가짜 게임 연결에 붙인 것을 준다
+// 폰 연결만 가짜로 바꾼다. 앱 항목은 받은 가짜 연결을, 게임 항목은 진짜 openGame 을 가짜 게임 연결에 붙인 것을 준다
 vi.mock('./phone.js', async () => {
   const { openGame } = await import('./game.js');
   const 길 = async (cmd: Record<string, unknown>): Promise<Record<string, unknown>> => {
@@ -37,20 +37,36 @@ vi.mock('./phone.js', async () => {
     return { ok: true };
   };
   return {
-    폰을연다: async () => ({ driver: { sessionId: 'x' }, game: await openGame({ PLATFORM_ENGINE: 'GAME' }, 길 as never) }),
-    두대를연다: async () => { throw new Error('안 씀'); },
+    폰을연다: async () => (연결.앱 !== undefined ? { driver: 연결.앱 } : { driver: { sessionId: 'x' }, game: await openGame({ PLATFORM_ENGINE: 'GAME' }, 길 as never) }),
+    두대를연다: async () => [{ driver: 연결.앱 }, { driver: 연결.앱2 }],
     폰을찍는다: async () => undefined,
   };
 });
 
 const { 가짜정보, 돌린다, 장부를비운다, 케이스, 판정들, 확인, 흐름 } = await import('./procedure-fake.js');
+const { defineCase } = await import('./defineCase.js');
+const { 홈화면 } = await import('./fixtures/pages/home.page.js');
 const { test } = await import('./test.js');
 const { verify } = await import('./verify.js');
+
+/** 찾기 · 누르기가 바로 되는 가짜 앱 연결. 화면 파일 함수가 부르는 $ 사슬만 받는다 */
+const 가짜앱 = (): object => {
+  const 요소 = { elementId: 'e1', click: async () => {} };
+  return { $: () => Object.assign(Promise.resolve(요소), { click: async () => {} }) };
+};
+
+/** 리포터로 흘린 절차마다 [제목, 지난 함수] */
+function 절차함수(testInfo: ReturnType<typeof 가짜정보>): unknown[][] {
+  return testInfo.attach.mock.calls
+    .filter(([이름]) => 이름 === 'platform-step')
+    .map(([, 첨부]) => JSON.parse((첨부 as { body: string }).body) as { title: string; gameFns?: string[] })
+    .map((s) => [s.title, s.gameFns]);
+}
 
 beforeEach(() => {
   pw.appRegistered.length = 0;
   기록.length = 0;
-  Object.assign(연결, { 화면: '가방 창', 터치답: true });
+  Object.assign(연결, { 화면: '가방 창', 터치답: true, 앱: undefined, 앱2: undefined });
   장부를비운다();
   vi.stubEnv('PLATFORM_ENGINE', 'GAME');
 });
@@ -141,5 +157,44 @@ describe('Pass 가 아닌 케이스의 오브젝트 목록', () => {
     } finally {
       rmSync(폴더, { recursive: true, force: true });
     }
+  });
+});
+
+describe('둘째 디바이스 함수 기록', () => {
+  beforeEach(() => {
+    vi.stubEnv('PLATFORM_ENGINE', '');
+    연결.앱 = 가짜앱();
+    연결.앱2 = 가짜앱();
+  });
+
+  it('멀티 디바이스 앱 프로시저는 driver2 로 부른 화면 파일 함수도 절차 기록에 남긴다', async () => {
+    const a = 케이스();
+    흐름(
+      [a],
+      async ({ driver2 }) => {
+        await test.case(a, async () => {
+          await test.step('상대 디바이스에서 홈을 연다', async () => {
+            await 홈화면.열기(driver2);
+          });
+        });
+      },
+      { devices: 2 },
+    );
+
+    const { testInfo } = await 돌린다(pw);
+
+    expect(절차함수(testInfo)).toEqual([['상대 디바이스에서 홈을 연다', ['홈화면.열기']]]);
+  });
+
+  it('멀티 디바이스 단일 케이스도 driver2 로 부른 화면 파일 함수를 남긴다', async () => {
+    test(defineCase({ tcId: 'DEMO-A90', name: '두 대 케이스', precondition: [], params: null, expected: null, platforms: ['android'], devices: 2 }), async ({ driver2 }) => {
+      await test.step('상대 디바이스에서 홈을 연다', async () => {
+        await 홈화면.열기(driver2);
+      });
+    });
+
+    const { testInfo } = await 돌린다(pw);
+
+    expect(절차함수(testInfo)).toEqual([['상대 디바이스에서 홈을 연다', ['홈화면.열기']]]);
   });
 });
