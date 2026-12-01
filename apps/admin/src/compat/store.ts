@@ -35,6 +35,7 @@ const 기록구역 = (url: string): string | undefined => /^game:[^/]+\/(zone:[^
 /**
  * 고를 수 있는 케이스는 그 애플리케이션의 활성 케이스 가운데 폰에서 도는 것(android · mobile)이다.
  * 게임 시나리오(-GS-)는 호환성 점검에 안 쓰니 뺀다 — 저장할 때도 후보 밖이라 UNKNOWN_CASE 400 이다.
+ * 멀티 디바이스 케이스(devices 2)도 뺀다 — 호환성은 디바이스 한 대로 돌아 그 케이스가 든 프로시저는 통째로 못 돈다(실행의 멀티 디바이스 줄과 같다).
  * 보류 케이스는 거르지 않는다 — 값을 안 채운 보류 케이스는 main 에 못 들어간다(K13 `check:tests --no-held`)
  */
 export async function 재료읽기(serviceId: number, prefix: string): Promise<재료> {
@@ -54,8 +55,9 @@ export async function 재료읽기(serviceId: number, prefix: string): Promise<�
       [serviceId],
     ),
     pool.query<{ tc_id: string; name: string; proc_id: string | null; proc_name: string | null; proc_seq: number | null }>(
-      `SELECT tc_id, name, proc_id, proc_name, proc_seq FROM test_case
+      `SELECT tc_id, name, proc_id, proc_name, proc_seq FROM test_case c
         WHERE is_active AND split_part(tc_id, '-', 1) = $1 AND tc_id !~ '^[^-]+-GS-([A-Z][A-Z0-9]{1,7}-)?[0-9]{3}$' AND (platforms ? 'android' OR platforms ? 'mobile')
+          AND NOT EXISTS (SELECT 1 FROM test_case m WHERE m.is_active AND m.devices IS NOT NULL AND (m.tc_id = c.tc_id OR m.proc_id = c.proc_id))
         ORDER BY tc_id COLLATE "C"`,
       [prefix],
     ),

@@ -35,7 +35,7 @@ describe.skipIf(연결 === undefined)('호환성 세트 · 디바이스 통로',
   let 테스트실행 = 0;
   const 계정들 = ['xcp-reader', 'xcp-writer', 'xcp-none'];
   const 쿠키 = new Map<string, string>();
-  const 케이스들 = ['XCP-001', 'XCP-002', 'XCP-003', 'XCP-004', 'XCP-GS-001', 'XCPB-001'];
+  const 케이스들 = ['XCP-001', 'XCP-002', 'XCP-003', 'XCP-004', 'XCP-005', 'XCP-006', 'XCP-007', 'XCP-GS-001', 'XCPB-001'];
 
   const 부르기 = (누구: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, payload?: object) =>
     app.inject({ method, url, headers: { cookie: 쿠키.get(누구) ?? '' }, ...(payload === undefined ? {} : { payload }) });
@@ -80,6 +80,13 @@ describe.skipIf(연결 === undefined)('호환성 세트 · 디바이스 통로',
     for (const [tc, platforms] of [['XCP-001', '["mobile"]'], ['XCP-002', '["mobile"]'], ['XCP-003', '["android"]'], ['XCP-004', '["desktop"]'], ['XCP-GS-001', '["mobile"]'], ['XCPB-001', '["mobile"]']]) {
       await pool.query(`INSERT INTO test_case (tc_id, name, platforms, file_path, param_schema, expected_schema) VALUES ($1, $1 || ' 이름', $2, 'tests/xcp/a.spec.ts', '{}', '{}')`, [tc, platforms]);
     }
+    // 멀티 디바이스 케이스 하나와, 멀티 디바이스 케이스가 든 프로시저(006 · 007)
+    await pool.query(
+      `INSERT INTO test_case (tc_id, name, platforms, file_path, param_schema, expected_schema, devices, proc_id, proc_seq, proc_name) VALUES
+         ('XCP-005', '둘이서', '["android"]', 'tests/xcp/b.spec.ts', '{}', '{}', 2, NULL, NULL, NULL),
+         ('XCP-006', '혼자 준비', '["android"]', 'tests/xcp/c.spec.ts', '{}', '{}', NULL, 'XCP-TP-001', 1, '같이 하기'),
+         ('XCP-007', '같이 하기', '["android"]', 'tests/xcp/c.spec.ts', '{}', '{}', 2, 'XCP-TP-001', 2, '같이 하기')`,
+    );
     await pool.query(
       `INSERT INTO case_screen (tc_id, file, screen_url, name, open_urls) VALUES
          ('XCP-001', 'tests/xcp/pages/home.page.ts', '/home', '홈화면', '{/cart,/my}'),
@@ -172,6 +179,9 @@ describe.skipIf(연결 === undefined)('호환성 세트 · 디바이스 통로',
     });
     expect((await 부르기('xcp-reader', 'POST', '/api/compat-sets/preview', { serviceId: 앱, addedCases: ['XCP-004', 'XCPB-001', 'XCP-999', 'XCP-GS-001'] })).json())
       .toEqual({ error: 'UNKNOWN_CASE', tcIds: ['XCP-004', 'XCPB-001', 'XCP-999', 'XCP-GS-001'] });
+    // 멀티 디바이스 케이스는 디바이스 한 대로 돌 수 없다 — 그 케이스가 든 프로시저도 통째로 후보 밖이다 (호환성 §3.13)
+    expect((await 부르기('xcp-reader', 'POST', '/api/compat-sets/preview', { serviceId: 앱, addedCases: ['XCP-005', 'XCP-006'] })).json())
+      .toEqual({ error: 'UNKNOWN_CASE', tcIds: ['XCP-005', 'XCP-006'] });
   });
 
   // 게임 요소 열쇠(game:…/Leaf)는 그 자체가 화면이 아니고 요소가 든 찾은 창(game:Main/Canvas/Panel)을 센다. 장소는 장면 없이 구역 이름으로 찾은 줄(game:BossRoom/zone:Town)에 맞춘다

@@ -153,8 +153,11 @@ async function 앱없는폰(팜: string, 패키지: string, serials: string[]): 
 async function 케이스검사(serviceId: number, caseIds: string[], 이름: string, 플랫폼: 'android' | 'windows'): Promise<string | null> {
   const 접두사 = (await (await 표.풀()).query<{ prefix: string }>('SELECT prefix FROM service WHERE id = $1', [serviceId])).rows[0]?.prefix;
   if (접두사 === undefined) return '애플리케이션이 없습니다';
-  const r = await (await 표.풀()).query<{ tc_id: string; platforms: string[]; dropped: boolean }>(
-    `SELECT tc_id, platforms, proc_id IS NOT NULL AND NOT is_active AS dropped FROM test_case WHERE tc_id = ANY($1::text[]) AND split_part(tc_id, '-', 1) = $2`,
+  // multi 는 멀티 디바이스 케이스이거나 그 케이스가 든 프로시저의 케이스다 — 프로시저는 통째로 돈다(deviceProc.ts)
+  const r = await (await 표.풀()).query<{ tc_id: string; platforms: string[]; dropped: boolean; multi: boolean }>(
+    `SELECT tc_id, platforms, proc_id IS NOT NULL AND NOT is_active AS dropped,
+            EXISTS (SELECT 1 FROM test_case m WHERE m.is_active AND m.devices IS NOT NULL AND (m.tc_id = c.tc_id OR m.proc_id = c.proc_id)) AS multi
+       FROM test_case c WHERE tc_id = ANY($1::text[]) AND split_part(tc_id, '-', 1) = $2`,
     [caseIds, 접두사],
   );
   const 행 = new Map(r.rows.map((x) => [x.tc_id, x]));
@@ -166,6 +169,8 @@ async function 케이스검사(serviceId: number, caseIds: string[], 이름: str
     if (!x.platforms.includes(플랫폼)) return `${이름} 케이스가 아닙니다: ${id}`;
     // 프로시저에서 빠져 내려간 케이스는 같이 돌 수도 혼자 돌 수도 없다 (실행 §3.2 「반영」)
     if (x.dropped) return `테스트 프로시저에서 빠진 케이스입니다: ${id}`;
+    // 측정은 디바이스마다 한 대로 돈다 — 둘째 디바이스가 없으면 kit 이 던져 모든 디바이스에서 실패한다 (실행 §3.2 "멀티 디바이스 실행")
+    if (x.multi) return `멀티 디바이스 케이스는 디바이스 성능에 쓰지 않습니다: ${id}`;
   }
   return null;
 }
