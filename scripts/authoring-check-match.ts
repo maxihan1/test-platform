@@ -85,8 +85,11 @@ export function 케이스문장들읽기(글: string): 케이스문장[] {
  * 기준 글과 name · 전제 · 절차 · 판정이 글자 그대로 같은 tcId — 이번 작성이 문장을 건드리지 않은 케이스다.
  * 케이스 문장 형태가 2026-12-01 에 개조식으로 변경됐다. 같은 파일에 케이스 하나를 더했다고 옛 케이스까지 다시 쓰게 하지 않는다(`wording.md` 「자리마다 형태」)
  */
-export function 문장그대로(지금: readonly 케이스문장[], 기준글: ReadonlyMap<string, string>): Set<string> {
-  const 열쇠 = (c: 케이스문장) => JSON.stringify([c.name, c.전제, c.절차, c.판정]);
+export function 문장그대로(
+  지금: readonly 케이스문장[],
+  기준글: ReadonlyMap<string, string>,
+  열쇠: (c: 케이스문장) => string = (c) => JSON.stringify([c.name, c.전제, c.절차, c.판정]),
+): Set<string> {
   const 옛 = new Map([...기준글.values()].flatMap((글) => 케이스문장들읽기(글)).map((c) => [c.tcId, 열쇠(c)] as const));
   return new Set(지금.filter((c) => 옛.get(c.tcId) === 열쇠(c)).map((c) => c.tcId));
 }

@@ -19,6 +19,7 @@ import { 비밀자리들, 파일모으기 } from './authoring-secret-spots.js';
 import { 기준경로들, 바뀐것 } from './authoring-base-list.js';
 import { tsc인자, 앱tsc인자 } from './authoring-typecheck.js';
 import { 모양확인들 } from './authoring-case-shape.js';
+import { 작성글검사 } from './authoring-words.js';
 import { 케이스조각들 } from './authoring-proc-pieces.js';
 import { 절검사 } from './authoring-proc-table.js';
 import { 기준글읽기, 품질검사들 } from './authoring-check-quality.js';
@@ -143,6 +144,12 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     const 그대로 = 기준글 instanceof Map ? 문장그대로(문장들, 기준글) : new Set<string>();
     const 모양 = 모양확인들(문장들.map((c) => (그대로.has(c.tcId) ? { ...c, 모양: c.모양.filter((x) => x.갈래 !== '문구') } : c)), 볼);
     결과들.push({ 이름: '케이스 모양', ok: 모양.length === 0 || 못좁힘 !== undefined, 경고: 모양.length > 0 && 못좁힘 !== undefined, 줄들: 모양 });
+    // 작성 AI 가 쓴 글의 단어 — 기획서 결과 파일 · 차이 목록은 §3, 요구가 아닌 이유 · 보류 사유는 §1 (docs/WORDS.md · 2026-12-01 사용자)
+    // 보류 사유는 기준과 글자가 달라진 것만 본다 — 문장은 그대로 두고 held 만 더한 케이스도 본다
+    const 보류그대로 = 기준글 instanceof Map ? 문장그대로(문장들, 기준글, (c) => c.held ?? '') : new Set<string>();
+    const 글단어 = 작성글검사(env.AUTHORING_BASE_LIST, 문장들.filter((c) => (볼 === undefined || 볼.has(c.tcId)) && !보류그대로.has(c.tcId)));
+    // 바뀐 파일을 못 읽으면 앞 작성의 보류 사유까지 섞여 경고만 한다(케이스 모양과 같다)
+    결과들.push({ 이름: '작성 글 단어', ok: 글단어.length === 0 || 못좁힘 !== undefined, 경고: 글단어.length > 0 && 못좁힘 !== undefined, 줄들: 글단어 });
     남은보류(결과들, 보류경고(문장들, 볼));
     // 게임 규칙도 이번에 바뀐 파일만 — 못 읽으면 폴더 전체(화면 객체 · 도우미의 좌표도 본다).
     // 스모크 0건은 폴더를 이번 작성이 다 쓴 때만 센다 — 고친 요구만 다시 쓰는 작성에 앞 작성 케이스를 고치게 하지 않는다

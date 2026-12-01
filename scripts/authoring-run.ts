@@ -23,6 +23,7 @@ import { 자료받기 } from './authoring-marking.js';
 import { 올리기 } from './authoring-upload.js';
 import { 게임쓸것없나 } from './authoring-upload-reverse.js';
 import { 사용량보고, 세션번호, 흐름풀기 } from './authoring-usage.js';
+import { 요약단어되받기 } from './authoring-words.js';
 import { 거절로, 끝낼상태, 자식제한, 진척누적기, 진척재기, 케이스파일들, 새케이스들 } from './authoring-progress.js';
 import { type 이어하기, 교대하며 } from './authoring-main-handoff.js';
 import { 거두며스캔, 보류목록 } from './authoring-held.js';
@@ -480,7 +481,11 @@ async function 사본에서(
   // 테스트 고침 자식이 요약을 빠뜨렸으면 같은 세션을 한 번 되묻는다 — 고장 내 보기 단계에 들어간 자식만(안 했으면 숫자를 지어 적는다). 멈춤 · 거절 · 거두기 실패는 위처럼 끝낸다.
   // ponytail: 되물은 몫 토큰은 안 센다(서버가 사용량을 한 번만 받는다) — 세려면 사용량보고 앞으로 옮긴다
   let 되물음: 돌린결과 | undefined;
-  const 되물은 = await 요약되받기(것, 풀린.글, 세션번호(돌린것.낸것), 단계.includes('일부러 고장 내 보기'), async (고치기, 글) => (되물음 = await 띄운다(undefined, undefined, { 인자: 고치기(인자), 글 })).낸것);
+  const 되묻는다 = async (고치기: (인자: readonly string[]) => string[], 글: string) => (되물음 = await 띄운다(undefined, undefined, { 인자: 고치기(인자), 글 })).낸것;
+  // 결과 요약에 WORDS.md §1 쓰지 않는 말이 있으면 한 번 다시 받는다(authoring-words.ts) — 테스트 고침 되묻기가 이미 새 요약을 받았으면 건너뛴다
+  const 고침되물은 = await 요약되받기(것, 풀린.글, 세션번호(돌린것.낸것), 단계.includes('일부러 고장 내 보기'), 되묻는다);
+  // 테스트 고침 되묻기를 이미 했으면(빈 답이어도) 또 묻지 않는다 — 두 번 물으면 앞 호출의 결과 · 실패 처리를 덮어쓴다
+  const 되물은 = 되물음 === undefined ? await 요약단어되받기(풀린.글, 세션번호(돌린것.낸것), 되묻는다) : 고침되물은;
   if (멈춤.까닭 !== null) return;
   if (되물음 !== undefined && !(await 자식거두기(자식))) return void (await 손.끝내기({ status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 올리지 않는다' }));
   if (되물음?.멈춤으로죽음 === true) return void (await 손.끝내기(끝낼상태(되물음, false) ?? {}));

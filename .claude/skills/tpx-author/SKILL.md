@@ -18,6 +18,7 @@ description: 작성 에이전트(scripts/authoring-agent.ts — 서버 author �
 ## 사람이 읽는 글
 
 **자료를 읽기 전에 `.claude/skills/tpx-cases/references/korean-ai-tells.md` 를 Read 로 연다.** PRD 항목 문장(1단계) · 차이 목록의 `doc` · `screen`(`references/reverse.md`) · 보류 사유 · 요구사항 표 · 케이스 코드의 한글(절차 제목 · 필드 설명 · 판정 문장) · 결과 요약이 모두 화면이나 PR 에 그대로 나간다.
+단어는 `docs/WORDS.md` 를 따른다 — PRD 항목 문장 · 차이 목록은 §3, 요구가 아닌 이유 · 보류 사유 · 결과 요약은 §1(말끝 줄 빼고). `npm run authoring:check` 마지막 모드의 "작성 글 단어"가 앞의 셋을 막고, 결과 요약은 걸리면 에이전트가 한 번 다시 묻는다(2026-12-01 사용자).
 요구 문장은 「~한다」체, 결과 요약 · 진행 글은 해요체다. 「」 안의 화면 글자와 제품 용어(케이스 · 애플리케이션 · 실행) · API 가 주는 값은 바꾸지 않는다.
 
 ## 체인
