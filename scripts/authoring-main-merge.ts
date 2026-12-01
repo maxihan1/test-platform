@@ -193,7 +193,10 @@ export async function main합치기(판: 합칠판): Promise<{ 합침: boolean }
     };
     const [main글, 요청글] = [판글(mainSha), 판글('HEAD')];
     if (main글 === null || 요청글 === null) return 되돌리기(`한쪽이 삭제한 파일이라 반영하지 못했다 — ${경로}. 다시 작성한다`);
-    const 합친 = 합칠JSON.get(경로)!(판글(바탕.낸것.trim()), main글, 요청글);
+    const 바탕글 = 판글(바탕.낸것.trim());
+    // 공통 조상에 있는 파일을 못 읽었으면 빈 바탕으로 치지 않는다 — 한쪽이 지운 요구 · 줄이 다른 쪽에서 되살아난다
+    if (바탕글 === null && 깃(['cat-file', '-e', `${바탕.낸것.trim()}:${경로}`]).ok) return 되돌리기(`공통 조상의 ${경로} 를 못 읽어 반영하지 못했다. 다시 작성한다`);
+    const 합친 = 합칠JSON.get(경로)!(바탕글, main글, 요청글);
     if ('사유' in 합친) return 되돌리기(`${합친.사유}. 다시 작성한다`);
     if (!안전한파일(트리, 경로)) return 되돌리기(`보통 파일이 아니다 — ${경로}. 다시 작성한다`);
     writeFileSync(join(트리, 경로), 합친.글);

@@ -50,8 +50,17 @@ export function 계획합치기(바탕: string | null, main: string, 요청: str
       return null;
     }
   };
-  const [바, 메, 요] = [바탕 === null ? { data: [], units: [] } : 읽기(바탕), 읽기(main), 읽기(요청)];
-  if (바 === null || 메 === null || 요 === null) return { 사유: '나누기 계획(device-plan.json)을 못 읽어 합치지 못했다' };
+  // 공통 조상은 견줄 재료일 뿐이라 모양 검사를 하지 않는다 — 옛 계획이 틀렸다고 양쪽이 고친 것까지 못 합치면 그 애플리케이션의 반영이 손으로 고칠 때까지 막힌다
+  const 바탕읽기 = (글: string | null): 나누기계획 => {
+    try {
+      const 값 = (글 === null ? {} : JSON.parse(글)) as { data?: unknown; units?: unknown };
+      return { data: Array.isArray(값.data) ? (값.data as 나누기계획['data']) : [], units: Array.isArray(값.units) ? (값.units as 나누기계획['units']) : [] };
+    } catch {
+      return { data: [], units: [] };
+    }
+  };
+  const [바, 메, 요] = [바탕읽기(바탕), 읽기(main), 읽기(요청)];
+  if (메 === null || 요 === null) return { 사유: '나누기 계획(device-plan.json)을 못 읽어 합치지 못했다' };
   const data = 열쇠별합치기(바.data, 메.data, 요.data, (d) => d.name);
   const units = 열쇠별합치기(바.units, 메.units, 요.units, (u) => u.id);
   const 충돌 = [...('충돌' in data ? data.충돌 : []), ...('충돌' in units ? units.충돌 : [])];

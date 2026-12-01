@@ -139,6 +139,28 @@ describe('main 합치기 — device-plan.json (AFX R12)', () => {
     );
   });
 
+  it('공통 조상의 계획이 모양 검사에 걸려도 양쪽이 고친 것을 합친다 (AFX-F2-01 리뷰)', async () => {
+    const 바탕계획 = `${JSON.stringify({ data: [], units: [{ id: 'PAY-FN-001', reads: ['없는 데이터'], writes: [], seed: false }] }, null, 2)}\n`;
+    const { 트리, 깃, mainSha } = 갈라놓기(
+      (t) => 쓰기(t, 계획경로, 계획(['주문'], [{ id: 'PAY-FN-001', writes: ['주문'] }])),
+      (t) => 쓰기(t, 계획경로, 계획(['주문'], [{ id: 'PAY-FN-001', writes: ['주문'] }, { id: 'PAY-TP-003', writes: [] }])),
+      (t) => 쓰기(t, 계획경로, 바탕계획),
+    );
+    expect(await main합치기({ 트리, 깃, mainSha, ...판값 })).toEqual({ 합침: true });
+    expect(readFileSync(join(트리, 계획경로), 'utf8')).toBe(계획(['주문'], [{ id: 'PAY-FN-001', writes: ['주문'] }, { id: 'PAY-TP-003', writes: [] }]));
+  });
+
+  it('공통 조상에 있는 파일을 git 이 못 읽으면 빈 바탕으로 치지 않고 합치지 않는다. 한쪽이 지운 줄이 되살아나지 않게 (AFX-F2-01 리뷰)', async () => {
+    const { 트리, 깃, mainSha } = 갈라놓기(
+      (t) => 쓰기(t, 설계경로, 설계(요구('PAY-REQ-001'), 요구('PAY-REQ-002'))),
+      (t) => 쓰기(t, 설계경로, 설계(요구('PAY-REQ-002'))),
+      (t) => 쓰기(t, 설계경로, 설계(요구('PAY-REQ-001'))),
+    );
+    const 바탕 = 깃(['merge-base', 'HEAD', mainSha]).낸것.trim();
+    const 망가진깃 = (인자: string[]) => (인자[0] === 'show' && 인자[1] === `${바탕}:${설계경로}` ? { ok: false, 낸것: '', 까닭: '망가짐' } : 깃(인자));
+    expect(await main합치기({ 트리, 깃: 망가진깃, mainSha, ...판값 })).toEqual({ 사유: expect.stringContaining(설계경로) });
+  });
+
   it('같은 줄을 둘이 다르게 고쳤으면 합치지 않는다', async () => {
     const { 트리, 깃, mainSha } = 갈라놓기(
       (t) => 쓰기(t, 계획경로, 계획(['장바구니', '주문'], [{ id: 'PAY-FN-001', writes: ['주문'] }])),

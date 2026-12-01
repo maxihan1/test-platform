@@ -86,7 +86,15 @@ const 같은설계 = (가: 요구설계, 나: 요구설계) => JSON.stringify(�
  */
 export function 설계검사(
   AI원문: unknown,
-  입력: { 원장: readonly 검사원장항목[]; 제외번호?: ReadonlySet<string>; 기준?: 얼린설계 | null; 영역번호?: boolean; 안낸것허용?: boolean },
+  입력: {
+    원장: readonly 검사원장항목[];
+    제외번호?: ReadonlySet<string>;
+    기준?: 얼린설계 | null;
+    영역번호?: boolean;
+    안낸것허용?: boolean;
+    /** 같은 실행에서 앞서 얼린 설계(작업 폴더의 design.json) — AI 가 이번에 안 낸 요구는 지문이 같을 때 이것을 그대로 둔다 */
+    앞얼림?: 얼린설계 | null;
+  },
 ): 설계검사결과 {
   const 읽은 = 읽기(AI원문);
   const 비어 = { 요구: [] };
@@ -97,6 +105,7 @@ export function 설계검사(
   const 원장번호 = new Set(입력.원장.map((h) => h.번호));
   for (const 번호 of 낸것.keys()) if (!원장번호.has(번호)) 형식오류.push(`${번호} — 원장에 없는 요구다`);
   const 물려받음 = new Map(기준물려받기(입력.원장, 입력.기준 ?? null).map((r) => [r.번호, r]));
+  const 앞것 = new Map(기준물려받기(입력.원장, 입력.앞얼림 ?? null).map((r) => [r.번호, r]));
   const 새것: 얼린요구[] = [];
   const 빠짐: string[] = [];
   const 안냄: string[] = [];
@@ -106,7 +115,10 @@ export function 설계검사(
     if (앞 !== undefined) {
       if (AI !== undefined && !같은설계(AI, 앞)) 형식오류.push(`${h.번호} — 지문이 같은 요구의 설계는 바꾸지 않는다 — 사람이 design.json 을 고쳐 병합한다`);
     } else if (AI === undefined) {
-      if (입력.안낸것허용 === true) 안냄.push(h.번호);
+      // 다시 얼릴 때 낸 요구만 남기면 앞서 얼린 설계가 말없이 사라진다 — 지문이 같으면 그대로 둔다(AFX-F2-01 리뷰)
+      const 앞 = 앞것.get(h.번호);
+      if (앞 !== undefined) 새것.push(앞);
+      else if (입력.안낸것허용 === true) 안냄.push(h.번호);
       else 형식오류.push(`${h.번호} — 설계가 없다`);
     } else {
       // 영역 번호 애플리케이션은 요구의 영역이 tcId 를 정한다 — 비면 번호를 매길 수 없다 (작성 §3.6 「영역 번호」)

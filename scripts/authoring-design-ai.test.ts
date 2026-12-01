@@ -260,4 +260,16 @@ describe('얼린 파일', () => {
     writeFileSync(join(폴, 'ai.json'), JSON.stringify(더함));
     expect(얼리기([join(폴, '사본.json'), join(폴, 'ai.json'), 'DEMO'], 폴)).toEqual({ 코드: 0, 줄: ['설계 얼림: 요구 2 · 항목 5'] });
   });
+
+  it('다시 얼릴 때 이번에 안 낸 요구사항은 앞서 얼린 설계를 그대로 둔다. 지문이 바뀐 것만 뺀다 (AFX-F2-01 리뷰)', () => {
+    const 폴 = 임시();
+    writeFileSync(join(폴, '사본.json'), JSON.stringify({ ...사본, 기준설계: null }));
+    writeFileSync(join(폴, 'ai.json'), JSON.stringify({ 요구: [낸설계.요구[1]] }));
+    expect(얼리기([join(폴, '사본.json'), join(폴, 'ai.json'), 'DEMO'], 폴).코드).toBe(0);
+    writeFileSync(join(폴, 'ai.json'), JSON.stringify({ 요구: [낸설계.요구[0]] }));
+    expect(얼리기([join(폴, '사본.json'), join(폴, 'ai.json'), 'DEMO'], 폴)).toEqual({ 코드: 0, 줄: ['설계 얼림: 요구 2 · 항목 4'] });
+    const 바뀐사본 = { ...사본, 기준설계: null, 원장: { 항목: [{ ...원장('R-2', '가'), 지문: '새 지문' }, 원장('R-10', '나')] } };
+    writeFileSync(join(폴, '사본.json'), JSON.stringify(바뀐사본));
+    expect(얼리기([join(폴, '사본.json'), join(폴, 'ai.json'), 'DEMO'], 폴).줄).toEqual(['설계 얼림: 요구 1 · 항목 3', '설계를 안 낸 요구사항 1 — R-2. 이번에 표에 줄을 쓰는 요구사항이면 설계를 내어 다시 얼린다']);
+  });
 });

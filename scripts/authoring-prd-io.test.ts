@@ -235,7 +235,7 @@ describe('옮기기올리기', () => {
     expect('원장' in r && !('없음' in r.원장) ? r.원장.항목.map((h) => h.번호) : null).toEqual(['MKT-REQ-001', 'MKT-REQ-002', 'MKT-REQ-004']);
   });
 
-  it('올린 뒤 얼린 설계(design.json)의 임시 번호도 받은 번호로 바꾸고, 받은 번호가 없는 임시 번호가 남으면 거절한다 (AFX D1)', async () => {
+  it('올린 뒤 얼린 설계(design.json)의 임시 번호도 받은 번호로 바꾸고, 받은 번호가 없는 임시 번호 요구는 뺀다 (AFX D1)', async () => {
     const 새것 = { reqId: 'MKT-REQ-004', feature: '회원가입', text: '닉네임은 필수', basis: [{ from: '기획서.docx', ref: 'REQ-2', quote: '닉네임 필수' }], status: 'CONFIRMED' };
     let 올렸다 = false;
     vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
@@ -256,7 +256,8 @@ describe('옮기기올리기', () => {
     writeFileSync(join(자리.트리, 'docs', 'cases', 'MKT.md'), '| 1 | 정상 | 전 | 조 | 결 | MKT-NEW-001 | MKT-FN-010 |\n');
     writeFileSync(설계자리, 설계(['MKT-NEW-001', 'MKT-NEW-002']));
     const 남음 = await 올리기(원장하나, {}, { ...앞, items: [있던] as never[] });
-    expect('거절' in 남음 ? 남음.거절 : '').toContain('MKT-NEW-002');
+    expect('거절' in 남음 ? 남음.거절 : null).toBeNull();
+    expect((JSON.parse(readFileSync(설계자리, 'utf8')) as { 요구: { 번호: string }[] }).요구.map((r) => r.번호)).toEqual(['MKT-REQ-004']);
   });
 
   it('문장이 바뀐 요구사항을 기준 결정의 바뀐요구에 싣는다. 자식 쪽 사본과 같아야 그 요구사항의 새 번호를 칸 번호 어긋남으로 안 본다', async () => {
