@@ -40,6 +40,52 @@ describe('진척 모양', () => {
   });
 });
 
+describe('진척 모양 — 작성 모니터링 선택 칸', () => {
+  const 새칸 = {
+    sessions: [120, 0],
+    steps: [{ name: '(첫 표지 전)', sec: 3 }],
+    contextPct: 54,
+    lastSaid: '실행 확인을 시작합니다',
+    lastSaidAt: '2026-12-01T00:00:00.000Z',
+    requirements: { target: 10, done: 4, total: 12, covered: 5, excluded: 1 },
+    run: { round: 1, pass: 46, fail: 11, total: 57 },
+    waiting: { what: '디바이스 기다리는 중', since: '2026-12-01T00:00:00.000Z' },
+  };
+
+  it('새 칸을 전부 받고 옛 모양도 그대로 받는다', () => {
+    const 전부 = { ...좋은진척, ...새칸 };
+    expect(진척검사(전부)).toEqual(전부);
+    expect(진척검사({ ...좋은진척, contextPct: 0 })).not.toBeNull();
+    expect(진척검사({ ...좋은진척, contextPct: 100 })).not.toBeNull();
+  });
+
+  it.each([
+    ['세션 50개 넘음', { sessions: Array.from({ length: 51 }, () => 1) }],
+    ['세션 음수', { sessions: [-1] }],
+    ['단계 100개 넘음', { steps: Array.from({ length: 101 }, () => ({ name: 'a', sec: 1 })) }],
+    ['단계 다른 키', { steps: [{ name: 'a', sec: 1, extra: 1 }] }],
+    ['단계 이름 61자', { steps: [{ name: 'a'.repeat(61), sec: 1 }] }],
+    ['단계 sec 소수', { steps: [{ name: 'a', sec: 1.5 }] }],
+    ['컨텍스트 101', { contextPct: 101 }],
+    ['컨텍스트 소수', { contextPct: 5.5 }],
+    ['말 빈 글', { lastSaid: '' }],
+    ['말 161자', { lastSaid: 'a'.repeat(161) }],
+    ['말에 반쪽 이모지', { lastSaid: `a${'🔍'.slice(0, 1)}` }],
+    ['단계 이름에 NUL', { steps: [{ name: 'a\u0000', sec: 1 }] }],
+    ['말 시각 아님', { lastSaidAt: '어제' }],
+    ['요구사항 칸 빠짐', { requirements: { target: 1, done: 1, total: 1, covered: 1 } }],
+    ['요구사항 다른 키', { requirements: { ...새칸.requirements, extra: 1 } }],
+    ['요구사항 음수', { requirements: { ...새칸.requirements, done: -1 } }],
+    ['실행 확인 다른 키', { run: { ...새칸.run, extra: 1 } }],
+    ['실행 확인 문자', { run: { ...새칸.run, pass: '1' } }],
+    ['대기 81자', { waiting: { what: 'a'.repeat(81), since: '2026-12-01T00:00:00.000Z' } }],
+    ['대기 시각 아님', { waiting: { what: '기다림', since: '어제' } }],
+    ['대기 null', { waiting: null }],
+  ])('%s 는 거절한다', (_이름, 칸) => {
+    expect(진척검사({ ...좋은진척, ...칸 })).toBeNull();
+  });
+});
+
 describe('등급과 경계', () => {
   it('stop·discard 는 (작성, write) · 번호로 서비스를 찾는다 · 토큰 통로에 없다', () => {
     for (const 끝 of ['stop', 'discard']) {

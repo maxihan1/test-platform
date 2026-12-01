@@ -2,7 +2,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import type { AuthoringRow } from './api.js';
+import type { AuthoringProgress, AuthoringRow } from './api.js';
 import { AuthoringStatusCard } from './AuthoringStatusCard.js';
 
 const 지금 = Date.parse('2026-09-28T13:32:00Z');
@@ -163,5 +163,137 @@ describe('작성 Status 카드', () => {
   it('칸이 덜 찬 진척이어도 죽지 않는다', () => {
     render(<AuthoringStatusCard 요청={줄({ progress: { childRunning: false } as AuthoringRow['progress'] })} 지금={지금} />);
     expect(screen.getByText('작성 중')).toBeTruthy();
+  });
+});
+
+// 16129 → 16131 운영 기록 순간(2026-11-30 20:12 KST)의 값
+const 분 = 60;
+const 모니터진척: AuthoringProgress = {
+  childRunning: true,
+  elapsedSec: 6720,
+  limitSec: 0,
+  caseFiles: 57,
+  tokens: 9_000_000,
+  sessions: [84 * 분, 28 * 분],
+  steps: [
+    { name: '게임 배우기', sec: 12 * 분 },
+    { name: '자료 읽기', sec: 2 * 분 },
+    { name: '창 훑기', sec: 7 * 분 },
+    { name: '표준 기획서로 옮기기', sec: 1 * 분 },
+    { name: '게임 지도 만들기', sec: 18 },
+    { name: '탐색 플레이', sec: 10 * 분 },
+    { name: '요구별 케이스 목록 쓰기', sec: 870 },
+    { name: '빠진 요구 미리 검사', sec: 12 },
+    { name: '케이스 쓰기', sec: 8 * 분 },
+    { name: '빠른 검사', sec: 4 * 분 },
+    { name: '폰에서 돌려 보기', sec: 26 * 분 },
+  ],
+  contextPct: 27,
+  lastSaid: '스틱이 돼요. 도우미를 스틱으로 바꿀게요.',
+  lastSaidAt: '2026-09-28T11:11:00Z',
+  requirements: { target: 22, done: 22, total: 215, covered: 208, excluded: 7 },
+  run: { round: 1, pass: 46, fail: 11, total: 57 },
+};
+
+describe('작성 모니터링 (시안 A안)', () => {
+  const 모니터줄 = 줄({
+    startedAt: '2026-09-28T06:28:00Z',
+    progress: 모니터진척,
+    log: [
+      { at: '2026-09-28T11:11:00Z', kind: 'SAID', text: '1P 심기 케이스가 쓰는 목록(`모서리자리`)이 있어요.', until: null },
+      { at: '2026-09-28T11:04:00Z', kind: 'WAIT', text: 'PC 할당 시간 만료로 반납 후 다시 할당', until: null },
+      { at: '2026-09-28T11:01:00Z', kind: 'RESULT', text: '1회차 실행 완료 · Pass 46 · Fail 11', until: null },
+      { at: '2026-09-28T07:27:00Z', kind: 'SILENT', text: '24분간 AI 출력 없음 · 실행 명령 진행 중', until: '2026-09-28T07:51:00Z' },
+    ],
+  });
+
+  it('소요 시간 · 세부 단계 · 지금 하는 일 · 숫자 네 칸 · AI 작업 기록을 보인다', () => {
+    const { container } = render(<AuthoringStatusCard 요청={모니터줄} 지금={지금} />);
+    const 시간줄 = container.querySelector('.mon-time')?.textContent;
+    expect(시간줄).toContain('소요 시간');
+    expect(시간줄).toContain('1시간 52분 (세션 1 84분 · 세션 2 28분) · 시작 15:28');
+    expect(시간줄).toContain('11 / 15 단계');
+
+    const 단계 = container.querySelector('.mon-steps');
+    expect(단계?.querySelectorAll('li.done')).toHaveLength(10);
+    expect(within(단계 as HTMLElement).getByText('디바이스 실행 확인').closest('li')?.className).toBe('now');
+    expect(단계?.querySelector('li.now .tm')?.textContent).toBe('26분째');
+    expect(단계?.textContent).toContain('세션 1 에서 25분 실행 후 중단되어, 세션 2 에서 이어서 진행하는 중입니다');
+    expect(단계?.textContent).toContain('결과 요약 작성');
+
+    expect(container.querySelector('.mon-big')?.textContent).toBe('디바이스에서 케이스를 실행하고, 실패한 11건을 수정하는 중입니다');
+    expect(container.querySelector('.mon-last')?.textContent).toBe('20:11스틱이 돼요. 도우미를 스틱으로 바꿀게요.');
+
+    const 숫자 = container.querySelector('.mon-facts')?.textContent ?? '';
+    expect(숫자).toContain('22 / 22건');
+    expect(숫자).toContain('이번 작성 대상 모두 케이스 작성 완료');
+    expect(숫자).toContain('전체 215건 중 208건 커버 · 제외 7건');
+    expect(숫자).toContain('1회차 완료');
+    expect(숫자).toContain('Pass 46 · Fail 11 / 57건');
+    expect(숫자).toContain('실패 원인 분석 중');
+    expect(숫자).toContain('27%');
+    expect(숫자).toContain('60% 에 도달하면 새 세션으로 교체합니다');
+    expect(container.querySelector('.mon-ctx')?.getAttribute('aria-valuenow')).toBe('27');
+    expect(숫자).toContain('없음');
+    expect(숫자).toContain('최근 대기 20:04');
+    expect(숫자).toContain('PC 할당 시간 만료로 반납 후 다시 할당');
+
+    const 기록 = container.querySelectorAll('.mon-log li');
+    expect(기록).toHaveLength(4);
+    expect(기록[0]?.querySelector('code')?.textContent).toBe('모서리자리');
+    expect(기록[0]?.querySelector('.mon-tag')).toBeNull();
+    expect(기록[1]?.querySelector('.mon-tag')?.textContent).toBe('대기');
+    expect(기록[2]?.querySelector('.mon-tag')?.textContent).toBe('결과');
+    expect(기록[3]?.querySelector('time')?.textContent).toBe('16:27~16:51');
+    expect(기록[3]?.querySelector('.mon-tag')?.textContent).toBe('응답 없음');
+  });
+
+  it('탐색한 화면 · 작성한 케이스 파일 · 옛 시간 막대는 새 카드에 없다', () => {
+    render(<AuthoringStatusCard 요청={모니터줄} 지금={지금} />);
+    expect(screen.queryByText('탐색한 화면')).toBeNull();
+    expect(screen.queryByText('작성한 케이스 파일')).toBeNull();
+    expect(screen.queryByRole('progressbar', { name: '시간' })).toBeNull();
+    expect(screen.queryByText('PRD 요구사항')).toBeNull();
+  });
+
+  it('자식이 끝났으면 지금 하는 일은 마지막 표지가 아니라 에이전트 단계 글이다 — 올리는 동안 옛 단계가 보이지 않게', () => {
+    const { container } = render(<AuthoringStatusCard 요청={{ ...모니터줄, stage: '올리는 중', progress: { ...모니터진척, childRunning: false } }} 지금={지금} />);
+    expect(container.querySelector('.mon-big')?.textContent).toBe('저장하고 PR 을 만드는 중');
+  });
+
+  it('값이 없는 칸은 — 와 이유를 적고 대기 중이면 무엇 · 언제부터를 적는다', () => {
+    const { container } = render(
+      <AuthoringStatusCard
+        요청={줄({ progress: { childRunning: true, elapsedSec: 60, limitSec: 0, caseFiles: 0, tokens: 0, sessions: [60], steps: [{ name: '창 훑기', sec: 60 }], waiting: { what: 'PC 할당', since: '2026-09-28T11:04:00Z' } } })}
+        지금={지금}
+      />,
+    );
+    const 숫자 = container.querySelector('.mon-facts')?.textContent ?? '';
+    expect(숫자).toContain('요구사항 목록이 없는 작성');
+    expect(숫자).toContain('아직 실행 전');
+    expect(숫자).toContain('아직 측정 전');
+    expect(숫자).toContain('PC 할당');
+    expect(숫자).toContain('20:04부터');
+    expect(container.querySelector('.mon-time')?.textContent).toContain('1 / 10 단계');
+    expect(container.querySelector('.mon-log')).toBeNull();
+  });
+
+  it('새 칸이 없는 옛 진척은 지금 카드 그대로다 — 탐색한 화면과 작성한 케이스 파일이 보인다', () => {
+    const { container } = render(<AuthoringStatusCard 요청={줄({})} 지금={지금} />);
+    expect(container.querySelector('.mon')).toBeNull();
+    expect(screen.getByText('탐색한 화면')).toBeTruthy();
+    expect(screen.getByText('작성한 케이스 파일')).toBeTruthy();
+  });
+
+  it('끝난 요청은 새 칸이 있어도 지금 카드 그대로다 — 요구사항 집계 줄이 보인다', () => {
+    const { container } = render(
+      <AuthoringStatusCard
+        요청={줄({ status: 'DONE', stage: '끝', finishedAt: '2026-09-28T13:24:33Z', progress: 모니터진척 })}
+        커버리지={{ total: 215, cased: 208, held: 0, excluded: { 비대상: 7 }, later: [], missing: [], casedFn: 100, casedUi: 108 }}
+        지금={지금}
+      />,
+    );
+    expect(container.querySelector('.mon')).toBeNull();
+    expect(screen.getByText('PRD 요구사항')).toBeTruthy();
   });
 });

@@ -18,6 +18,15 @@ export interface 진척 {
   screens?: number;
   lastAction?: string;
   lastActionAt?: string;
+  // 아래는 작성 모니터링 칸 (작성 §7 「작성 모니터링」) — authoring-monitor · authoring-monitor-count 가 채운다
+  sessions?: number[];
+  steps?: { name: string; sec: number }[];
+  contextPct?: number;
+  lastSaid?: string;
+  lastSaidAt?: string;
+  requirements?: { target: number; done: number; total: number; covered: number; excluded: number };
+  run?: { round: number; pass: number; fail: number; total: number };
+  waiting?: { what: string; since: string };
 }
 
 /**
@@ -39,7 +48,7 @@ export interface 가릴것 {
   팜토큰들?: ReadonlySet<string>;
 }
 
-function 가리기(글: string, 비밀: 가릴것): string {
+export function 가리기(글: string, 비밀: 가릴것): string {
   // 짧은 값은 아무 글에나 걸린다 — 올릴 것 검사(비밀섞였나)와 같은 8자 하한
   const 토큰뺀 = [비밀.figmaToken, 비밀.팜토큰, ...(비밀.팜토큰들 ?? [])].reduce<string>((g, 토큰) => (토큰 !== undefined && 토큰.length >= 8 ? g.split(토큰).join('***') : g), 글);
   return 사유거르기(토큰뺀, 비밀.비밀번호들 ?? []);
@@ -112,6 +121,14 @@ export function 진척누적기(limitSec: number, 비밀: 가릴것 = {}, 지금
     },
     /** 표지 이름 차례대로 — 마지막이 지금 단계. 메인 AI 교대의 인수인계가 싣는다 (작성 §7 「메인 AI 교대」) */
     단계이름들: (): string[] => 단계들.slice(1).map((s) => s.이름),
+    /** 진척 steps 칸 — 단계마다 머문 초, 마지막은 지금까지. 첫 표지 전이 0초면 뺀다(단계표와 같다) · 서버 상한 100개라 최근 것만 (작성 §7 「작성 모니터링」) */
+    단계초들(): { name: string; sec: number }[] {
+      const 끝 = 지금();
+      return 단계들
+        .map((s, i, 다) => ({ name: s.이름, sec: Math.max(0, Math.round(((다[i + 1]?.때 ?? 끝) - s.때) / 1000)) }))
+        .filter((s, i) => i > 0 || s.sec > 0)
+        .slice(-100);
+    },
     /** 단계마다 시작(자식 시작부터)과 걸린 시간. 마지막 단계는 지금 끝난 것으로 본다. 표지가 없으면 빈 글 */
     단계표(): string {
       if (단계들.length === 1) return '';

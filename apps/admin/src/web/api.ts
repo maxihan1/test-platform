@@ -899,6 +899,8 @@ export interface AuthoringRow {
   /** 목록에만 — 뿌리의 종류. 줄의 kind 는 최신 실행 것이라 다시 적용 · 반영 뒤에는 고치기인지 안 보인다 */
   rootKind?: AuthoringRow['kind'];
   runs?: AuthoringRun[];
+  /** 상세에만 — 그 뿌리 실행 전부의 AI 작업 기록 최신 50줄, 최신 먼저 */
+  log?: AuthoringLogLine[];
   /** 보류 케이스 (도메인/작성 §3.6 「★ 보류 케이스」 · §7). 상세에만 — 끝난 결과의 held[] 에 사람 입력을 붙인 것 */
   held?: AuthoringHeld[];
   /** 값도 제거도 안 된 보류 수. 0 보다 크면 서버가 반영을 막는다(HELD_OPEN) */
@@ -1024,6 +1026,29 @@ export interface AuthoringProgress {
   screens?: number;
   lastAction?: string;
   lastActionAt?: string;
+  /** 아래는 2026-12-01 작성 모니터링 (도메인/작성 §7 「작성 모니터링」) — 옛 에이전트는 안 보낸다 */
+  /** 세션마다 걸린 초, 마지막이 지금 세션 */
+  sessions?: number[];
+  /** 단계 표지 차례대로(에이전트 이름 그대로), 마지막이 지금 단계 */
+  steps?: { name: string; sec: number }[];
+  /** 지금 세션 메인 AI 컨텍스트 사용량 0~100 */
+  contextPct?: number;
+  /** 메인 AI 마지막 말 첫 줄 */
+  lastSaid?: string;
+  lastSaidAt?: string;
+  requirements?: { target: number; done: number; total: number; covered: number; excluded: number };
+  /** 실행 확인 끝낸 회차와 마지막 회차 결과 */
+  run?: { round: number; pass: number; fail: number; total: number };
+  waiting?: { what: string; since: string };
+}
+
+/** AI 작업 기록 한 줄 (도메인/작성 §7 「작성 모니터링」). SAID 만 메인 AI 의 말이고 나머지는 에이전트 기록이다 */
+export interface AuthoringLogLine {
+  at: string;
+  kind: 'SAID' | 'WAIT' | 'RESULT' | 'SESSION' | 'STOP' | 'SILENT';
+  text: string;
+  /** SILENT 만 — 출력이 다시 나온 때 */
+  until: string | null;
 }
 
 /** 작성 요청의 자료 한 건. 피그마 자료의 `name` 은 정규화한 주소다 (도메인/작성 §7 「자료」) */
