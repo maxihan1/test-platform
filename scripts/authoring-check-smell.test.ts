@@ -24,6 +24,16 @@ describe('박은것', () => {
     const 글 = "await page.fill('#id', params.loginId);\nawait driver.$('id=com.example.app:id/title');\n";
     expect(박은것([{ 경로: 'tests/x/a.spec.ts', 글 }], ['qa_user1'])).toEqual([]);
   });
+
+  it('아이디가 흔한 말이어도 주소 · 선택자 속 글자는 안 짚고, 아이디 하나로 선 글자만 짚는다', () => {
+    const 글 = "await page.goto('/admin/users');\nawait page.getByTestId('username');\nawait page.fill('#id', 'admin');\nawait page.fill('#pw', `user`);\n";
+    expect(박은것([{ 경로: 'tests/x/a.spec.ts', 글 }], ['admin', 'user']).map((x) => x.split(' ')[0])).toEqual(['tests/x/a.spec.ts:3', 'tests/x/a.spec.ts:4']);
+  });
+
+  it('프로필 주소 · 이메일 속 아이디는 짚는다', () => {
+    const 글 = "await page.goto('/@qa_user1');\nawait page.goto('/users/qa_user1');\nawait page.fill('#email', 'qa_user1@mastodon.local');\n";
+    expect(박은것([{ 경로: 'tests/x/a.spec.ts', 글 }], ['qa_user1'])).toHaveLength(3);
+  });
 });
 
 describe('삼키기자리 · 횟수누르기자리', () => {

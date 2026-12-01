@@ -1,4 +1,5 @@
 // 빠른 검사 명령 검사 — 케이스 문장 읽기 · 케이스와 요구 목록 맞춰 보기 · 비밀번호 자리 (작성 §3.6 「빠른 검사 명령」)
+import { execFileSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -223,6 +224,36 @@ test(procedure, async ({ game }) => {
       }
       expect(찍은.join('\n')).toMatch(/정리 없는 프로시저 경고 1줄/);
     } finally {
+      rmSync(트리, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('실행 보조 — 케이스 모양은 이번에 문장을 바꾼 케이스만', () => {
+  it('맡은 파일의 옛 케이스는 문장이 기준과 같으면 문구 형태를 안 보고, 문장을 바꾸면 본다', async () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'authoring-check-assist-'));
+    const 찍은: string[] = [];
+    const 원래 = console.log;
+    console.log = (...a: unknown[]) => void 찍은.push(a.join(' '));
+    try {
+      const 깃 = (...a: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: 트리, encoding: 'utf8' });
+      mkdirSync(join(트리, 'tests', 'x'), { recursive: true });
+      const 파일 = join('tests', 'x', 'a.spec.ts');
+      const 옛글 = 케이스글.replace('오입력 시 안내 문구가', '오입력 시 「안내」 문구가');
+      writeFileSync(join(트리, 파일), 옛글);
+      깃('init', '-q');
+      깃('add', '.');
+      깃('commit', '-qm', '기준');
+      writeFileSync(join(트리, 'base.z'), 깃('ls-tree', '-r', '-z', 'HEAD', '--', 'tests'));
+      const env = { AUTHORING_GATE3_DIR: 트리, AUTHORING_BASE_LIST: join(트리, 'base.z') };
+      await 실행(['보조', 파일], 트리, env);
+      expect(찍은[0]).toMatch(/케이스 모양 통과/);
+      찍은.length = 0;
+      writeFileSync(join(트리, 파일), 옛글.replace("'로그인 화면'", "'로그인 화면 진입'"));
+      await 실행(['보조', 파일], 트리, env);
+      expect(찍은[0]).toMatch(/케이스 모양 어긋남/);
+    } finally {
+      console.log = 원래;
       rmSync(트리, { recursive: true, force: true });
     }
   });

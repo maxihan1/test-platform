@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { 돌린결과 } from './authoring-spawn.js';
 import { 교대감시, 교대알림찍기, 알림글, 교대자리, 교대하며, 인수인계줄, type 감시, type 이어하기 } from './authoring-main-handoff.js';
+import { 모니터 } from './authoring-monitor.js';
 
 const 값 = { 정리토큰: 550, 교대토큰: 600 };
 const 턴 = (크기: number, 쪽들: unknown[] = [{ type: 'text', text: '일한다' }], 보조 = false) =>
@@ -106,7 +107,7 @@ describe('교대하며', () => {
     거두기: vi.fn(async () => true), 멈추라했다: () => false, 알린다: vi.fn(), 가리기: (글: string) => 글.replaceAll('pw1234567', '••••••'),
   });
 
-  it('60% 로 끊긴 세션은 거둔 뒤 같은 폴더에서 컨텍스트 교대 · 인수인계로 다시 띄우고, 쪽지는 싣고 지운다', async () => {
+  it('60% 로 끊긴 세션은 거둔 뒤 같은 폴더에서 컨텍스트 교대 · 인수인계로 다시 띄우고, 쪽지는 싣고 지운다 · 교대 알림은 모니터가 새 세션 이유로 읽는다', async () => {
     const 임시 = mkdtempSync(join(tmpdir(), 'handoff-'));
     const 받은: (이어하기 | undefined)[] = [];
     const 띄우기 = vi.fn(async (이어: 이어하기 | undefined, 새감시: () => 감시) => {
@@ -134,6 +135,12 @@ describe('교대하며', () => {
     expect(existsSync(join(임시, 교대자리.쪽지))).toBe(false);
     expect(existsSync(join(임시, 교대자리.알림))).toBe(false);
     expect(r).toMatchObject({ 돌린것: { 낸것: '둘' }, 앞낸것: ['크레딧', '첫'] });
+    const m = 모니터({ 가리기: (글: string) => 글 });
+    const 시작 = JSON.stringify({ type: 'system', subtype: 'init' });
+    m.먹기(시작);
+    for (const [글] of vi.mocked(o.알린다).mock.calls) m.알림(글);
+    m.먹기(시작);
+    expect(m.꺼내기().filter((x) => x.kind === 'SESSION').map((x) => x.text)).toContain('세션 2 시작 · 컨텍스트 교대');
   });
 
   it('60% 전에 끝난 세션은 그대로 낸다', async () => {
