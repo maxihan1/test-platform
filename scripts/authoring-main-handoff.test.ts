@@ -1,11 +1,11 @@
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
 
 import type { 돌린결과 } from './authoring-spawn.js';
-import { 교대감시, 교대알림찍기, 교대자리, 교대하며, 인수인계줄, type 감시, type 이어하기 } from './authoring-main-handoff.js';
+import { 교대감시, 교대알림찍기, 알림글, 교대자리, 교대하며, 인수인계줄, type 감시, type 이어하기 } from './authoring-main-handoff.js';
 
 const 값 = { 정리토큰: 550, 교대토큰: 600 };
 const 턴 = (크기: number, 쪽들: unknown[] = [{ type: 'text', text: '일한다' }], 보조 = false) =>
@@ -114,7 +114,8 @@ describe('교대하며', () => {
       const 감 = 새감시();
       if (받은.length === 1) {
         감.먹기(턴(560));
-        expect(readFileSync(join(임시, 교대자리.알림), 'utf8')).toContain(join(임시, 교대자리.쪽지));
+        expect(existsSync(join(임시, 교대자리.알림))).toBe(true);
+        expect(알림글(임시)).toContain(join(임시, 교대자리.쪽지));
         writeFileSync(join(임시, 교대자리.쪽지), '비밀번호 pw1234567 로 들어간다');
         감.먹기(턴(610, [도구('b1', 'Bash', 'ls')]));
         감.먹기(결과줄('b1', 'x'));
