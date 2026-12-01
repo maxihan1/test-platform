@@ -1,0 +1,177 @@
+// 작성 메인 AI 교대 — 컨텍스트 55% 에 ※ 알림, 60% 를 넘으면 열린 도구 호출이 다 돌아온 뒤 새 세션으로 바꾸고 인수인계를 싣는다 (도메인/작성 §7 「이어하기」 「메인 AI 교대」)
+// 값과 알림 방식은 게임 배우기(authoring-learn)와 같다. 보조 AI 는 그대로다. 빠른 검사 · 돌려 보기 명령이 이 파일의 알림을 찍으므로 무거운 모듈을 import 하지 않는다
+
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import type { 돌린결과 } from './authoring-spawn.js';
+import { 컨텍스트크기 } from './authoring-usage.js';
+
+/** 임시 자리(AUTHORING_GATE3_DIR) 안의 파일 — 같은 요청의 세션들이 같은 임시 자리를 쓴다 */
+export const 교대자리 = { 알림: 'main-wrap.txt', 쪽지: 'handoff-note.md' } as const;
+const 쪽지상한 = 1_000;
+const 결과상한 = 300;
+const 파일상한 = 40;
+const 보류상한 = 20;
+
+export type 이어하기 = { 번호: number; 이유: string | null; 까닭: string | null; 인수?: readonly string[] };
+export type 마지막결과 = Partial<Record<'빠른 검사' | '돌려 보기', string>>;
+
+type 쪽 = { type?: string; id?: string; input?: { command?: unknown }; tool_use_id?: string; content?: unknown };
+
+/** 도구 결과의 끝 세 줄 — 명령이 맨 끝에 요약 줄을 찍는다 */
+function 끝줄(내용: unknown): string {
+  const 글 = typeof 내용 === 'string' ? 내용 : Array.isArray(내용) ? 내용.map((c: { text?: unknown }) => (typeof c?.text === 'string' ? c.text : '')).join('\n') : '';
+  const 줄들 = 글.split('\n').map((x) => x.trim()).filter((x) => x !== '');
+  const 끝 = 줄들.slice(-3).join(' / ');
+  return 끝.length > 결과상한 ? `${끝.slice(0, 결과상한)}…` : 끝 || '(출력 없음)';
+}
+
+/**
+ * 세션 하나의 컨텍스트 감시. 줄을 먹다가 55% 에 한 번 `알림` 을 부르고, 60% 를 넘은 뒤 열린 도구 호출이 0 이 되면 끊는다.
+ * 보조 AI 가 도는 중에 끊으면 보조가 한 일이 사라지고, 돌려 보기 도중에 끊으면 기록이 반쪽으로 남는다
+ */
+export function 교대감시(값: { 정리토큰: number; 교대토큰: number }, 알림: () => void) {
+  const 끊기 = new AbortController();
+  const 열린 = new Set<string>();
+  const 명령들 = new Map<string, keyof 마지막결과>();
+  const 결과: 마지막결과 = {};
+  let 알렸나 = false;
+  let 넘음 = false;
+  return {
+    끊기: 끊기.signal,
+    교대했나: (): boolean => 끊기.signal.aborted,
+    결과: (): 마지막결과 => ({ ...결과 }),
+    먹기(줄: string): void {
+      let e: { type?: unknown; parent_tool_use_id?: unknown; message?: { content?: unknown } } | null;
+      try {
+        e = JSON.parse(줄) as typeof e;
+      } catch {
+        return; // 경고 글 · 잘린 줄은 이벤트가 아니다
+      }
+      if (typeof e !== 'object' || e === null || typeof e.parent_tool_use_id === 'string') return;
+      const 쪽들 = Array.isArray(e.message?.content) ? (e.message.content as 쪽[]) : [];
+      for (const c of 쪽들) {
+        if (e.type === 'assistant' && c.type === 'tool_use' && typeof c.id === 'string') {
+          열린.add(c.id);
+          const 명령 = typeof c.input?.command === 'string' ? c.input.command : '';
+          const 종류 = /\bauthoring:check\b/.test(명령) ? '빠른 검사' : /\bauthoring:run\b/.test(명령) ? '돌려 보기' : undefined;
+          if (종류 !== undefined) 명령들.set(c.id, 종류);
+        } else if (e.type === 'user' && c.type === 'tool_result' && typeof c.tool_use_id === 'string') {
+          열린.delete(c.tool_use_id);
+          const 종류 = 명령들.get(c.tool_use_id);
+          if (종류 !== undefined) 결과[종류] = 끝줄(c.content);
+        }
+      }
+      const 크기 = 컨텍스트크기(줄);
+      if (크기 !== null && 크기 >= 값.교대토큰) 넘음 = true;
+      if (크기 !== null && 크기 >= 값.정리토큰 && !알렸나) {
+        알렸나 = true;
+        알림();
+      }
+      if (넘음 && 열린.size === 0 && !끊기.signal.aborted) 끊기.abort();
+    },
+  };
+}
+export type 감시 = ReturnType<typeof 교대감시>;
+
+export interface 인수재료 {
+  /** 단계 표지 이름 차례대로 — 마지막이 지금 단계 */
+  단계들: readonly string[];
+  새케이스: readonly string[];
+  결과: 마지막결과;
+  보류: readonly { tcId: string; reason: string }[] | { 사유: string };
+  쪽지: string | null;
+  /** 새로 띄우는 세션이 몇 번째인가 */
+  차례: number;
+}
+
+/** 새 세션 프롬프트의 이어하기 절 아래에 싣는 인수인계 절 */
+export function 인수인계줄(r: 인수재료): string[] {
+  const 지금 = r.단계들.at(-1);
+  const 끝낸 = r.단계들.slice(0, -1);
+  const 파일 = r.새케이스.slice(0, 파일상한).join(' · ') + (r.새케이스.length > 파일상한 ? ` …외 ${String(r.새케이스.length - 파일상한)}개` : '');
+  const 보류 = '사유' in r.보류
+    ? `- 보류로 돌린 케이스: 못 읽었다 — ${r.보류.사유}`
+    : `- 보류로 돌린 케이스 ${String(r.보류.length)}: ${r.보류.slice(0, 보류상한).map((h) => `${h.tcId}(${h.reason.replace(/\s+/g, ' ').slice(0, 80)})`).join(' · ') || '없음'}`;
+  const 쪽지 = r.쪽지 === null ? [] : r.쪽지.trim().slice(0, 쪽지상한).split('\n').map((x) => `  > ${x}`);
+  return [
+    '',
+    `--- 인수인계 (컨텍스트 60% 로 바뀐 ${String(r.차례)}번째 세션) ---`,
+    '앞 세션은 멈추지 않았다. 대화만 새것이고 작업 폴더 · 임시 자리 · 돌려 본 기록은 그대로다. 아래는 에이전트가 모은 것이다.',
+    `- 끝낸 단계: ${끝낸.join(' · ') || '없음'}`,
+    `- 지금 단계: ${지금 ?? '표지 없음'} — 이 단계부터 잇는다. 단계에 들어가며 그 표지를 다시 말한다`,
+    `- 만든 케이스 파일 ${String(r.새케이스.length)}: ${파일 || '없음'}`,
+    `- 마지막 빠른 검사: ${r.결과['빠른 검사'] ?? '안 돌림'}`,
+    `- 마지막 돌려 보기: ${r.결과['돌려 보기'] ?? '안 돌림'}`,
+    보류,
+    ...(쪽지.length === 0 ? ['- 앞 AI 쪽지: 없음'] : ['- 앞 AI 쪽지(앞 AI 의 짐작이다 — 파일과 다르면 파일을 믿는다):', ...쪽지]),
+  ];
+}
+
+/** 55% 알림 글 — 빠른 검사 · 돌려 보기 출력 맨 위에 ※ 로 찍힌다 */
+export const 알림글 = (임시: string): string =>
+  `메인 AI 에게: 컨텍스트를 곧 다 쓴다(60% 에서 새 세션으로 바뀐다). 하던 일은 그대로 하되, 다음 세션에 넘길 쪽지를 \`${join(임시, 교대자리.쪽지)}\` 에 ${String(쪽지상한)}자 안으로 남긴다. 단계 · 만든 파일 · 검사 결과 · 보류는 에이전트가 넘기니 적지 말고 짐작 · 믿지 말 것 · 바로 다음 할 일만 적는다. 보조 AI 는 이 줄을 무시하고 맡은 일을 끝낸다`;
+
+/** 빠른 검사 · 돌려 보기가 출력 맨 위에 찍는다 — 메인 AI 는 자기 컨텍스트를 못 봐 명령 출력으로 안다 */
+export function 교대알림찍기(env: NodeJS.ProcessEnv): void {
+  const 자리 = env.AUTHORING_GATE3_DIR;
+  if (!자리 || !existsSync(join(자리, 교대자리.알림))) return;
+  const 글 = readFileSync(join(자리, 교대자리.알림), 'utf8').trim();
+  if (글 !== '') console.log(`※ ${글}`);
+}
+
+/** 쪽지를 읽고 지운다 — 다음 교대에 낡은 쪽지가 안 가게 */
+function 쪽지가져오기(임시: string): string | null {
+  const 파일 = join(임시, 교대자리.쪽지);
+  if (!existsSync(파일)) return null;
+  const 글 = readFileSync(파일, 'utf8');
+  rmSync(파일, { force: true });
+  return 글.trim() === '' ? null : 글;
+}
+
+/**
+ * 메인 세션을 띄우고, 60% 로 끊겼으면 거둔 뒤 같은 폴더에서 새 세션을 이어하기(CONTEXT) · 인수인계 절로 띄운다.
+ * 멈춤 · 시간초과 · 스스로 끝냄 · 거두기 실패는 그 결과를 그대로 낸다. 앞 세션 출력은 `앞낸것` 에 모아 토큰을 다 더한다
+ */
+export async function 교대하며<R extends { 돌린것: 돌린결과; 앞낸것: string[] }>(o: {
+  번호: number;
+  임시: string;
+  처음: 이어하기 | undefined;
+  값: { 정리토큰: number; 교대토큰: number };
+  띄우기: (이어: 이어하기 | undefined, 감시: 감시) => Promise<R>;
+  /** 거둔 뒤 부른다 — 단계 · 새 케이스 · 보류 */
+  재료: () => Promise<Pick<인수재료, '단계들' | '새케이스' | '보류'>>;
+  거두기: () => Promise<boolean>;
+  멈추라했다: () => boolean;
+  알린다: (글: string) => void;
+  /** 인수인계 글에 싣기 전에 비밀번호를 가린다 */
+  가리기: (글: string) => string;
+}): Promise<R> {
+  const 알림파일 = join(o.임시, 교대자리.알림);
+  const 앞: string[] = [];
+  const 결과: 마지막결과 = {};
+  let 이어 = o.처음;
+  for (let 차례 = 1; ; 차례 += 1) {
+    rmSync(알림파일, { force: true });
+    const 감시 = 교대감시(o.값, () => {
+      try {
+        writeFileSync(알림파일, 알림글(o.임시));
+      } catch (e) {
+        o.알린다(`정리하라는 알림을 못 남겼다 — ${e instanceof Error ? e.message : String(e)}`);
+      }
+    });
+    const r = await o.띄우기(이어, 감시);
+    rmSync(알림파일, { force: true });
+    const 모은 = { ...r, 앞낸것: [...앞, ...r.앞낸것] };
+    if (!감시.교대했나() || r.돌린것.멈춤으로죽음 || r.돌린것.시간초과) return 모은;
+    if (o.멈추라했다()) return { ...모은, 돌린것: { ...r.돌린것, 멈춤으로죽음: true } };
+    if (!(await o.거두기())) return 모은;
+    Object.assign(결과, 감시.결과());
+    앞.push(...r.앞낸것, r.돌린것.낸것);
+    const 재료 = await o.재료();
+    const 인수 = 인수인계줄({ ...재료, 결과, 쪽지: 쪽지가져오기(o.임시), 차례: 차례 + 1 }).map(o.가리기);
+    o.알린다(`메인 AI 컨텍스트가 60% 를 넘어 새 세션으로 바꾼다(${String(차례 + 1)}번째 세션)`);
+    이어 = { 번호: o.번호, 이유: 'CONTEXT', 까닭: null, 인수 };
+  }
+}

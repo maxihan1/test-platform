@@ -10,6 +10,7 @@ import { 테스트고침읽기, 화면이맞음읽기 } from './authoring-apply.
 import { 게임자리, 글받기 } from './authoring-game.js';
 import { type 맵행, 경로, 맵행읽기, 목표풀기, 출발고르기 } from './authoring-game-route.js';
 import { type 돌린결과, type 보고손, 부른다 } from './authoring-io.js';
+import type { 이어하기 } from './authoring-main-handoff.js';
 import { 끝낼상태 } from './authoring-progress.js';
 import { 계정섞였나 } from './authoring-reverse.js';
 import { 게임맵거르기, 게임맵거절행, 게임맵칸규칙, 자리줄 } from './authoring-route-reject.js';
@@ -244,8 +245,7 @@ export interface 띄운결과 {
   /** 체크포인트를 못 지났다 — 올리기 거절처럼 멈춘다 */
   거절?: string;
 }
-type 이어하기 = { 번호: number; 이유: string | null; 까닭: string | null };
-type 한번결과 = { 돌린것: 돌린결과; 크레딧으로: boolean; 앞낸것: string | null };
+type 한번결과 = { 돌린것: 돌린결과; 크레딧으로: boolean; 앞낸것: string[] };
 
 /**
  * 자식을 띄운다. 게임 작성(탐색)은 둘로 나눈다 — 첫 세션은 탐색 플레이까지, 체크포인트를 지나면 케이스 작성은 새 세션(이어하기 절 「탐색 플레이를 마침」)이 맵과 파일만 받아 쓴다.
@@ -268,7 +268,7 @@ export async function 세션띄우기(o: {
   멈추라했다: () => boolean;
   알린다: (글: string) => void;
 }): Promise<띄운결과> {
-  const 펴기 = (r: 한번결과, 앞: string[] = []): 띄운결과 => ({ ...r, 앞낸것: [...앞, ...(r.앞낸것 === null ? [] : [r.앞낸것])] });
+  const 펴기 = (r: 한번결과, 앞: string[] = []): 띄운결과 => ({ ...r, 앞낸것: [...앞, ...r.앞낸것] });
   if (!o.탐색) return 펴기(await o.한번(o.이어하기));
   const 지난줄 = 안전히읽기(o.자료, o.갈래?.지남 ?? 게임자리.탐색지남, 파일상한)?.trim();
   if (지난줄) return 펴기(await o.한번(o.이어하기, { 끝: 지난줄 }));
@@ -281,7 +281,7 @@ export async function 세션띄우기(o: {
   if (o.멈추라했다()) return 펴기({ ...첫, 돌린것: { ...첫.돌린것, 멈춤으로죽음: true } });
   o.알린다(`${o.갈래?.이름 ?? '탐색 플레이'} 체크포인트를 지났다(${판.줄}) — 케이스 작성은 새 세션으로 띄운다`);
   const 둘 = await o.한번({ 번호: o.통로.번호, 이유: 'EXPLORED', 까닭: null }, { 끝: 판.줄 });
-  const 앞 = [...(첫.앞낸것 === null ? [] : [첫.앞낸것]), 첫.돌린것.낸것];
+  const 앞 = [...첫.앞낸것, 첫.돌린것.낸것];
   // 새 세션이 아예 안 떴으면 실패(폴더 지움)가 아니라 끊김으로 멈춘다 — 탐색한 것이 남아 이어하기가 케이스 작성부터 잇고, 첫 세션 토큰도 알린다
   if (둘.돌린것.코드 === null && !둘.돌린것.시간초과 && !둘.돌린것.멈춤으로죽음) return 펴기({ ...첫, 돌린것: { ...첫.돌린것, 코드: 1, 오류: 둘.돌린것.오류 } });
   return 펴기(둘, 앞);

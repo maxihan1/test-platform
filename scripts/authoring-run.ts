@@ -23,7 +23,9 @@ import { 자료받기 } from './authoring-marking.js';
 import { 올리기 } from './authoring-upload.js';
 import { 게임쓸것없나 } from './authoring-upload-reverse.js';
 import { 사용량보고, 세션번호, 흐름풀기 } from './authoring-usage.js';
-import { 거절로, 끝낼상태, 자식제한, 진척누적기, 진척재기 } from './authoring-progress.js';
+import { 거절로, 끝낼상태, 자식제한, 진척누적기, 진척재기, 케이스파일들, 새케이스들 } from './authoring-progress.js';
+import { type 이어하기, 교대하며 } from './authoring-main-handoff.js';
+import { 거두며스캔, 보류목록 } from './authoring-held.js';
 import { type 박동, 박동손 } from './authoring-heartbeat.js';
 import { type 서비스설정 } from './authoring-token.js';
 import { 먼저가리기 } from './authoring-masking.js';
@@ -48,7 +50,7 @@ import { 캐시자리만들기 } from './authoring-game-build-data.js';
 import { 게임가린뒤받기 } from './authoring-run-game.js';
 import { 미션줄 } from './authoring-missions.js';
 import { type 띄운결과, type 탐색단계, 병합팝업행, 세션띄우기, 탐색끝줄, 탐색하나, 팝업싣는손 } from './authoring-explore.js';
-import { 못뜬것은끊김, 학습번호들, 학습하기 } from './authoring-learn.js';
+import { 못뜬것은끊김, 학습값, 학습번호들, 학습하기 } from './authoring-learn.js';
 import { 도우미가져오기, 도우미남기기 } from './authoring-learn-helpers.js';
 import { 번호달기, 학습끝줄 } from './authoring-learn-io.js';
 import { 지금빌드, 화면만못옮김 } from './authoring-learn-prd.js';
@@ -305,9 +307,10 @@ async function 사본에서(
   const 인자 = MCP붙이기(클로드인자(자리.자료, 판.모델, 자리.임시), MCP설정쓰기(자리.임시, MCP설정글(주소기지, 것.mcpKey), 자식));
   // 진척 — 케이스는 자식 시작 뒤 새로 생긴 것만, 화면은 역방향만 센다. limitSec 0 — 전체 상한이 없어 화면이 시간 막대를 안 그린다 (작성 §7)
   const 누적 = 진척누적기(0, { 비밀번호들: 비밀번호들(것), figmaToken: 것.figmaToken, 팜토큰: 앱화면?.탐색?.token ?? process.env.PLATFORM_APPIUM_TOKEN, 팜토큰들: 받은팜토큰 });
-  const 재기 = 진척재기(누적, 자리.트리, 케이스자리, 역방향 === undefined ? undefined : join(자리.자료, 'screens'), 방.옛케이스);
+  const 처음케이스 = 방.옛케이스 ?? 케이스파일들(join(자리.트리, 'tests', 케이스자리));
+  const 재기 = 진척재기(누적, 자리.트리, 케이스자리, 역방향 === undefined ? undefined : join(자리.자료, 'screens'), 처음케이스);
   // 되묻기(요약되받기)는 같은 자리 · 환경으로 인자 · 프롬프트만 바꿔 띄운다
-  const 띄운다 = (키: string | undefined, 이어하기 = 방.이어하기, 되묻기?: { 인자: string[]; 글: string }, 탐색?: 탐색단계, 학습?: { 끊기: AbortSignal; 먹기: (줄: string) => void }) => 박동.자식동안(재기, (신호) =>
+  const 띄운다 = (키: string | undefined, 이어하기: 이어하기 | undefined = 방.이어하기, 되묻기?: { 인자: string[]; 글: string }, 탐색?: 탐색단계, 학습?: { 끊기: AbortSignal; 먹기: (줄: string) => void }) => 박동.자식동안(재기, (신호) =>
     돌린다(자식 === null ? 'claude' : 'sh', 자식 === null ? (되묻기?.인자 ?? 인자) : ['-c', 'umask 077 && exec claude "$@"', 'sh', ...(되묻기?.인자 ?? 인자)], {
       cwd: 자리.트리,
       input: 되묻기?.글 ?? 줄프롬프트({ ...것, specText: 가림.본문 }, 서비스, 계획, { 폴더: 케이스자리, 서버들: 설정.서버들, 입구, 프로시저: 설정.프로시저 === true }, 역방향, 이어하기, 원장.입력, 원장.이어작성, join(자리.자료, 'resume-memo.md'), 옮긴다 ? { ...기획서.입력, 원본: 원장.원본입력, 자료폴더: 자리.자료 } : undefined, 원장.반영, { 판: 가이드판, 글: join(가이드폴더(자리.자료), 'guide.md') }, 앱화면 && { ...앱화면, ...(앱문구 !== undefined && { 문구: 앱문구 }), ...(코드 !== undefined && { 코드 }) }, 자리.자료, 탐색),
@@ -337,8 +340,19 @@ async function 사본에서(
   const 맡은요구 = 학습번호들({ 반영: 원장.반영?.계획, 이어작성: 원장.이어작성 });
   // 기획서 맞대기 · 케이스 세션을 띄우기 직전에 시작 표시를 쓴다 — 그 뒤에 바뀐 해 본 기록만 장치 ② ③ 의 근거다. 한 세션뿐인 작성은 둘 다 그 앞에 쓴다 (§3.6 「★ 앱 배우기」 「시작 표시」)
   const 앱시작 = (탐색?: 탐색단계): void => void (설정.종류 === 'APP' && 게임화면 === undefined && 앱시작적기(자리.자료, 탐색, { ...(맡은요구 === undefined ? {} : { 맡은요구 }), ...(역방향?.화면만 === true ? { 화면만: true } : {}) }));
-  const 한번 = (이어하기: typeof 방.이어하기, 탐색?: 탐색단계) => (앱시작(탐색), 크레딧먼저(process.env[크레딧키이름] || undefined, (키) => 띄운다(키, 이어하기, undefined, 탐색), 알린다, {
-    멈추라했다: 박동.멈추라했다, 거두기, 띄운다: () => 띄운다(undefined, 이어하기?.이유 === 'EXPLORED' || 이어하기 === undefined ? { 번호: 것.id, 이유: 'CREDIT', 까닭: null } : 이어하기, undefined, 탐색),
+  // 메인 AI 는 컨텍스트 60% 에서 같은 폴더의 새 세션으로 바꾼다 — 시작 표시는 첫 세션 앞에만 (작성 §7 「메인 AI 교대」)
+  const 한번 = (이어하기: 이어하기 | undefined, 탐색?: 탐색단계) => (앱시작(탐색), 교대하며({
+    번호: 것.id, 임시: 자리.임시, 처음: 이어하기, 값: 학습값, 거두기, 멈추라했다: 박동.멈추라했다, 알린다, 가리기: (글) => 사유거르기(글, 비밀번호들(것)),
+    재료: async () => {
+      const 스캔 = await 거두며스캔(자리, 자식, 케이스자리);
+      return { 단계들: 누적.단계이름들(), 새케이스: 새케이스들(join(자리.트리, 'tests', 케이스자리), 처음케이스), 보류: Array.isArray(스캔) ? 보류목록(스캔) : 스캔 };
+    },
+    띄우기: async (이어, 감시) => {
+      const r = await 크레딧먼저(process.env[크레딧키이름] || undefined, (키) => 띄운다(키, 이어, undefined, 탐색, 감시), 알린다, {
+        멈추라했다: 박동.멈추라했다, 거두기, 띄운다: () => 띄운다(undefined, 이어?.이유 === 'EXPLORED' || 이어 === undefined ? { 번호: 것.id, 이유: 'CREDIT', 까닭: null } : 이어, undefined, 탐색, 감시),
+      });
+      return { ...r, 앞낸것: r.앞낸것 === null ? [] : [r.앞낸것] };
+    },
   }));
   // 게임은 탐색 플레이 세션 → 체크포인트 → 케이스 작성 세션으로 나눠 띄운다. 케이스를 새로 쓰지 않는 작성은 빼고 (도메인/게임 §3.10 「탐색 플레이 · 조작 맵」)
   // Android 앱도 케이스를 새로 쓰면 탐색 · 기획서 맞대기 세션 → 체크포인트 → 케이스 세션이다. 대조 · 화면만도 기획서 맞대기를 거친다 (§3.6 「★ 앱 탐색」 · 「★ 앱 배우기」 · APP-F5-04)

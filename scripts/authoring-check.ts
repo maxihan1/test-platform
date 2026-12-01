@@ -22,6 +22,7 @@ import { 모양확인들 } from './authoring-case-shape.js';
 import { 케이스조각들 } from './authoring-proc-pieces.js';
 import { 절검사 } from './authoring-proc-table.js';
 import { 품질검사들 } from './authoring-check-quality.js';
+import { 교대알림찍기 } from './authoring-main-handoff.js';
 
 export { type 케이스문장, 맞춰보기, 묶은확인들, 케이스문장들읽기, 케이스문장읽기 } from './authoring-check-match.js';
 
@@ -55,6 +56,7 @@ function 남은보류(결과들: 결과[], 줄들: string[]): void {
 }
 
 export async function 실행(인자: string[], 트리 = process.cwd(), env: NodeJS.ProcessEnv = process.env): Promise<number> {
+  교대알림찍기(env); // 메인 AI 컨텍스트 55% 알림 (작성 §7 「메인 AI 교대」)
   const [모드, ...나머지] = 인자;
   const 자리 = env.AUTHORING_GATE3_DIR || tmpdir();
   const 로그 = (이름: string) => join(자리, `check-${이름}.log`);
