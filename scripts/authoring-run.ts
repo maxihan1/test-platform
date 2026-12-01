@@ -347,9 +347,10 @@ async function 사본에서(
       const 스캔 = await 거두며스캔(자리, 자식, 케이스자리);
       return { 단계들: 누적.단계이름들(), 새케이스: 새케이스들(join(자리.트리, 'tests', 케이스자리), 처음케이스), 보류: Array.isArray(스캔) ? 보류목록(스캔) : 스캔 };
     },
-    띄우기: async (이어, 감시) => {
-      const r = await 크레딧먼저(process.env[크레딧키이름] || undefined, (키) => 띄운다(키, 이어, undefined, 탐색, 감시), 알린다, {
-        멈추라했다: 박동.멈추라했다, 거두기, 띄운다: () => 띄운다(undefined, 이어?.이유 === 'EXPLORED' || 이어 === undefined ? { 번호: 것.id, 이유: 'CREDIT', 까닭: null } : 이어, undefined, 탐색, 감시),
+    // 크레딧 → 구독 이어 띄우기는 새 대화라 감시도 새로. 교대로 뜬 세션이 크레딧을 다 쓰면 인수인계는 낡았다 — 진행 메모로 잇는다
+    띄우기: async (이어, 새감시) => {
+      const r = await 크레딧먼저(process.env[크레딧키이름] || undefined, (키) => 띄운다(키, 이어, undefined, 탐색, 새감시()), 알린다, {
+        멈추라했다: 박동.멈추라했다, 거두기, 띄운다: () => 띄운다(undefined, 이어 === undefined || 이어.이유 === 'EXPLORED' || 이어.이유 === 'CONTEXT' ? { 번호: 것.id, 이유: 'CREDIT', 까닭: null } : 이어, undefined, 탐색, 새감시()),
       });
       return { ...r, 앞낸것: r.앞낸것 === null ? [] : [r.앞낸것] };
     },

@@ -1,9 +1,10 @@
 // 작성 메인 AI 교대 — 컨텍스트 55% 에 ※ 알림, 60% 를 넘으면 열린 도구 호출이 다 돌아온 뒤 새 세션으로 바꾸고 인수인계를 싣는다 (도메인/작성 §7 「이어하기」 「메인 AI 교대」)
 // 값과 알림 방식은 게임 배우기(authoring-learn)와 같다. 보조 AI 는 그대로다. 빠른 검사 · 돌려 보기 명령이 이 파일의 알림을 찍으므로 무거운 모듈을 import 하지 않는다
 
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { 뒤자리 } from './authoring-run3-bg.js';
 import type { 돌린결과 } from './authoring-spawn.js';
 import { 컨텍스트크기 } from './authoring-usage.js';
 
@@ -27,11 +28,23 @@ function 끝줄(내용: unknown): string {
   return 끝.length > 결과상한 ? `${끝.slice(0, 결과상한)}…` : 끝 || '(출력 없음)';
 }
 
+/** 뒤에 띄운 폰 · PC 돌려 보기가 아직 도나 — 명령은 7분 30초마다 「아직 돈다」로 돌아오지만 뒤의 몸은 계속 돈다(authoring-run3-bg) */
+export function 뒤에도나(임시: string): boolean {
+  if (!existsSync(임시)) return false;
+  return readdirSync(임시)
+    .filter((n) => n.startsWith('bg-'))
+    .some((n) => {
+      const 자리 = 뒤자리(임시, n.slice(3));
+      return existsSync(자리.pid) && !existsSync(자리.끝);
+    });
+}
+
 /**
- * 세션 하나의 컨텍스트 감시. 줄을 먹다가 55% 에 한 번 `알림` 을 부르고, 60% 를 넘은 뒤 열린 도구 호출이 0 이 되면 끊는다.
- * 보조 AI 가 도는 중에 끊으면 보조가 한 일이 사라지고, 돌려 보기 도중에 끊으면 기록이 반쪽으로 남는다
+ * 세션 하나의 컨텍스트 감시. 줄을 먹다가 55% 에 한 번 `알림` 을 부르고, 60% 를 넘은 뒤 끊을 때를 본다.
+ * 끊는 것은 도구 결과 줄에서만이다 — 도구 결과 뒤에는 늘 다음 턴이 오고, 도구 없이 끝낸 마지막 턴은 스스로 끝나게 둔다(끝낸 일을 새 세션이 되풀이하지 않게).
+ * 열린 도구 호출(보조 AI · 명령)이 남았거나 뒤에서 돌려 보기가 돌면 미룬다 — 보조가 한 일이 사라지고 돌려 보기 기록이 반쪽으로 남는다
  */
-export function 교대감시(값: { 정리토큰: number; 교대토큰: number }, 알림: () => void) {
+export function 교대감시(값: { 정리토큰: number; 교대토큰: number }, 알림: () => void, 뒤도나: () => boolean = () => false) {
   const 끊기 = new AbortController();
   const 열린 = new Set<string>();
   const 명령들 = new Map<string, keyof 마지막결과>();
@@ -55,7 +68,8 @@ export function 교대감시(값: { 정리토큰: number; 교대토큰: number }
         if (e.type === 'assistant' && c.type === 'tool_use' && typeof c.id === 'string') {
           열린.add(c.id);
           const 명령 = typeof c.input?.command === 'string' ? c.input.command : '';
-          const 종류 = /\bauthoring:check\b/.test(명령) ? '빠른 검사' : /\bauthoring:run\b/.test(명령) ? '돌려 보기' : undefined;
+          // 보조 AI 묶음을 메인이 대신 부른 것(`-- 보조`)은 마지막 검사 결과가 아니다
+          const 종류 = /--\s+보조(?=\s|$)/.test(명령) ? undefined : /\bauthoring:check\b/.test(명령) ? '빠른 검사' : /\bauthoring:run\b/.test(명령) ? '돌려 보기' : undefined;
           if (종류 !== undefined) 명령들.set(c.id, 종류);
         } else if (e.type === 'user' && c.type === 'tool_result' && typeof c.tool_use_id === 'string') {
           열린.delete(c.tool_use_id);
@@ -69,7 +83,8 @@ export function 교대감시(값: { 정리토큰: number; 교대토큰: number }
         알렸나 = true;
         알림();
       }
-      if (넘음 && 열린.size === 0 && !끊기.signal.aborted) 끊기.abort();
+      const 결과줄 = e.type === 'user' && 쪽들.some((c) => c.type === 'tool_result');
+      if (넘음 && 결과줄 && 열린.size === 0 && !끊기.signal.aborted && !뒤도나()) 끊기.abort();
     },
   };
 }
@@ -130,16 +145,20 @@ function 쪽지가져오기(임시: string): string | null {
   return 글.trim() === '' ? null : 글;
 }
 
+/** 단계 · 만든 케이스가 그대로인 교대가 이만큼 이어지면 그친다 — 읽기만 하다 60% 에 닿는 세션이 끝없이 바뀌며 한도를 쓴다 */
+const 헛교대상한 = 2;
+
 /**
  * 메인 세션을 띄우고, 60% 로 끊겼으면 거둔 뒤 같은 폴더에서 새 세션을 이어하기(CONTEXT) · 인수인계 절로 띄운다.
- * 멈춤 · 시간초과 · 스스로 끝냄 · 거두기 실패는 그 결과를 그대로 낸다. 앞 세션 출력은 `앞낸것` 에 모아 토큰을 다 더한다
+ * 감시는 자식을 띄울 때마다 새로 만든다(`새감시`) — 크레딧이 떨어져 구독으로 이어 띄운 자식은 컨텍스트가 새것이다.
+ * 멈춤 · 시간초과 · 스스로 끝냄은 그 결과를 그대로 낸다. 거두기 실패 · 헛교대는 끊김(코드 1)으로 낸다 — 폴더가 남아 이어하기가 잇는다. 앞 세션 출력은 `앞낸것` 에 모아 토큰을 다 더한다
  */
 export async function 교대하며<R extends { 돌린것: 돌린결과; 앞낸것: string[] }>(o: {
   번호: number;
   임시: string;
   처음: 이어하기 | undefined;
   값: { 정리토큰: number; 교대토큰: number };
-  띄우기: (이어: 이어하기 | undefined, 감시: 감시) => Promise<R>;
+  띄우기: (이어: 이어하기 | undefined, 새감시: () => 감시) => Promise<R>;
   /** 거둔 뒤 부른다 — 단계 · 새 케이스 · 보류 */
   재료: () => Promise<Pick<인수재료, '단계들' | '새케이스' | '보류'>>;
   거두기: () => Promise<boolean>;
@@ -152,24 +171,43 @@ export async function 교대하며<R extends { 돌린것: 돌린결과; 앞낸�
   const 앞: string[] = [];
   const 결과: 마지막결과 = {};
   let 이어 = o.처음;
+  let 앞진도: string | null = null;
+  let 헛교대 = 0;
   for (let 차례 = 1; ; 차례 += 1) {
-    rmSync(알림파일, { force: true });
-    const 감시 = 교대감시(o.값, () => {
-      try {
-        writeFileSync(알림파일, 알림글(o.임시));
-      } catch (e) {
-        o.알린다(`정리하라는 알림을 못 남겼다 — ${e instanceof Error ? e.message : String(e)}`);
-      }
-    });
-    const r = await o.띄우기(이어, 감시);
+    const 감시들: 감시[] = [];
+    const 새감시 = (): 감시 => {
+      rmSync(알림파일, { force: true });
+      const 감 = 교대감시(
+        o.값,
+        () => {
+          try {
+            writeFileSync(알림파일, 알림글(o.임시));
+          } catch (e) {
+            o.알린다(`정리하라는 알림을 못 남겼다 — ${e instanceof Error ? e.message : String(e)}`);
+          }
+        },
+        () => 뒤에도나(o.임시),
+      );
+      감시들.push(감);
+      return 감;
+    };
+    const r = await o.띄우기(이어, 새감시);
     rmSync(알림파일, { force: true });
     const 모은 = { ...r, 앞낸것: [...앞, ...r.앞낸것] };
-    if (!감시.교대했나() || r.돌린것.멈춤으로죽음 || r.돌린것.시간초과) return 모은;
+    const 끊김 = (오류: string): R => ({ ...모은, 돌린것: { ...r.돌린것, 코드: 1, 오류 } });
+    if (감시들.at(-1)?.교대했나() !== true || r.돌린것.멈춤으로죽음 || r.돌린것.시간초과) return 모은;
     if (o.멈추라했다()) return { ...모은, 돌린것: { ...r.돌린것, 멈춤으로죽음: true } };
-    if (!(await o.거두기())) return 모은;
-    Object.assign(결과, 감시.결과());
+    if (!(await o.거두기())) return 끊김('컨텍스트 교대 뒤 앞 세션의 프로세스를 거두지 못했다');
+    for (const 감 of 감시들) Object.assign(결과, 감.결과());
     앞.push(...r.앞낸것, r.돌린것.낸것);
     const 재료 = await o.재료();
+    const 진도 = `${재료.단계들.join('\n')}|${String(재료.새케이스.length)}`;
+    헛교대 = 진도 === 앞진도 ? 헛교대 + 1 : 0;
+    앞진도 = 진도;
+    if (헛교대 >= 헛교대상한) {
+      o.알린다(`메인 AI 교대를 그친다 — 세션 ${String(헛교대상한 + 1)}개가 이어 단계 · 만든 케이스 없이 컨텍스트 60% 에 닿았다`);
+      return 끊김(`컨텍스트 교대를 ${String(헛교대상한)}번 이어 했는데 단계와 만든 케이스가 그대로다`);
+    }
     const 인수 = 인수인계줄({ ...재료, 결과, 쪽지: 쪽지가져오기(o.임시), 차례: 차례 + 1 }).map(o.가리기);
     o.알린다(`메인 AI 컨텍스트가 60% 를 넘어 새 세션으로 바꾼다(${String(차례 + 1)}번째 세션)`);
     이어 = { 번호: o.번호, 이유: 'CONTEXT', 까닭: null, 인수 };

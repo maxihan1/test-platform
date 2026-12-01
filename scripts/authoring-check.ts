@@ -56,8 +56,8 @@ function 남은보류(결과들: 결과[], 줄들: string[]): void {
 }
 
 export async function 실행(인자: string[], 트리 = process.cwd(), env: NodeJS.ProcessEnv = process.env): Promise<number> {
-  교대알림찍기(env); // 메인 AI 컨텍스트 55% 알림 (작성 §7 「메인 AI 교대」)
   const [모드, ...나머지] = 인자;
+  if (모드 !== '보조') 교대알림찍기(env); // 메인 AI 컨텍스트 55% 알림 — 보조 AI 묶음 검사에는 안 찍는다 (작성 §7 「메인 AI 교대」)
   const 자리 = env.AUTHORING_GATE3_DIR || tmpdir();
   const 로그 = (이름: string) => join(자리, `check-${이름}.log`);
   const 결과들: 결과[] = [];

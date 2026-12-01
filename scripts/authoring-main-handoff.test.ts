@@ -14,15 +14,34 @@ const 도구 = (id: string, name: string, command?: string) => ({ type: 'tool_us
 const 결과줄 = (id: string, 글: string) => JSON.stringify({ type: 'user', parent_tool_use_id: null, message: { content: [{ type: 'tool_result', tool_use_id: id, content: 글 }] } });
 
 describe('교대감시', () => {
-  it('55% 에 한 번 알리고, 60% 를 넘으면 끊는다', () => {
+  it('55% 에 한 번 알리고, 60% 를 넘으면 다음 도구 결과에서 끊는다', () => {
     const 알림 = vi.fn();
     const 감 = 교대감시(값, 알림);
     감.먹기(턴(100));
     감.먹기(턴(560));
     감.먹기(턴(570));
     expect(알림).toHaveBeenCalledTimes(1);
+    감.먹기(턴(610, [도구('b1', 'Bash', 'ls')]));
     expect(감.교대했나()).toBe(false);
-    감.먹기(턴(610));
+    감.먹기(결과줄('b1', 'a.spec.ts'));
+    expect(감.교대했나()).toBe(true);
+  });
+
+  it('60% 를 넘긴 뒤 도구 없이 끝내는 마지막 턴은 끊지 않는다', () => {
+    const 감 = 교대감시(값, () => undefined);
+    감.먹기(턴(620, [{ type: 'text', text: '결과 요약' }]));
+    expect(감.교대했나()).toBe(false);
+  });
+
+  it('뒤에서 폰 · PC 돌려 보기가 돌면 도구 결과가 와도 미룬다', () => {
+    let 뒤 = true;
+    const 감 = 교대감시(값, () => undefined, () => 뒤);
+    감.먹기(턴(610, [도구('r1', 'Bash', 'npm run -s authoring:run -- 게임 cgp')]));
+    감.먹기(결과줄('r1', '[게임 돌려 보기] 아직 돈다'));
+    expect(감.교대했나()).toBe(false);
+    뒤 = false;
+    감.먹기(턴(615, [도구('r2', 'Bash', 'npm run -s authoring:run -- 게임 cgp')]));
+    감.먹기(결과줄('r2', 'Pass 46 · Fail 11'));
     expect(감.교대했나()).toBe(true);
   });
 
@@ -46,6 +65,8 @@ describe('교대감시', () => {
     expect(감.교대했나()).toBe(false);
     감.먹기(결과줄('r1', '…\n[돌려 보기] 게임 · Pass 46 · Fail 11'));
     expect(감.교대했나()).toBe(true);
+    감.먹기(턴(611, [도구('s1', 'Bash', 'npm run -s authoring:check -- 보조 묶음1 a.spec.ts')]));
+    감.먹기(결과줄('s1', '보조 통과'));
     expect(감.결과()).toEqual({ '빠른 검사': '형식 통과 / [빠른 검사] 통과 · 케이스 47', '돌려 보기': '… / [돌려 보기] 게임 · Pass 46 · Fail 11' });
   });
 });
@@ -80,22 +101,23 @@ describe('인수인계줄', () => {
 
 describe('교대하며', () => {
   const 끝 = (낸것: string): 돌린결과 => ({ 코드: 0, 낸것, 오류: '', 시간초과: false, 멈춤으로죽음: false });
-  const 판 = (임시: string, 띄우기: (이어: 이어하기 | undefined, 감: 감시) => Promise<{ 돌린것: 돌린결과; 앞낸것: string[] }>) => ({
-    번호: 16131, 임시, 처음: undefined, 값, 띄우기,
-    재료: async () => ({ 단계들: ['케이스 쓰기', '폰에서 돌려 보기'], 새케이스: ['cgp/A.spec.ts'], 보류: [] }),
+  const 판 = (임시: string, 띄우기: (이어: 이어하기 | undefined, 새감시: () => 감시) => Promise<{ 돌린것: 돌린결과; 앞낸것: string[] }>, 재료 = async () => ({ 단계들: ['케이스 쓰기', '폰에서 돌려 보기'], 새케이스: ['cgp/A.spec.ts'], 보류: [] })) => ({
+    번호: 16131, 임시, 처음: undefined, 값, 띄우기, 재료,
     거두기: vi.fn(async () => true), 멈추라했다: () => false, 알린다: vi.fn(), 가리기: (글: string) => 글.replaceAll('pw1234567', '••••••'),
   });
 
   it('60% 로 끊긴 세션은 거둔 뒤 같은 폴더에서 컨텍스트 교대 · 인수인계로 다시 띄우고, 쪽지는 싣고 지운다', async () => {
     const 임시 = mkdtempSync(join(tmpdir(), 'handoff-'));
     const 받은: (이어하기 | undefined)[] = [];
-    const 띄우기 = vi.fn(async (이어: 이어하기 | undefined, 감: 감시) => {
+    const 띄우기 = vi.fn(async (이어: 이어하기 | undefined, 새감시: () => 감시) => {
       받은.push(이어);
+      const 감 = 새감시();
       if (받은.length === 1) {
         감.먹기(턴(560));
         expect(readFileSync(join(임시, 교대자리.알림), 'utf8')).toContain(join(임시, 교대자리.쪽지));
         writeFileSync(join(임시, 교대자리.쪽지), '비밀번호 pw1234567 로 들어간다');
-        감.먹기(턴(610));
+        감.먹기(턴(610, [도구('b1', 'Bash', 'ls')]));
+        감.먹기(결과줄('b1', 'x'));
         return { 돌린것: { ...끝('첫'), 코드: null, 마감으로끊김: true as const }, 앞낸것: ['크레딧'] };
       }
       return { 돌린것: 끝('둘'), 앞낸것: [] };
@@ -114,10 +136,35 @@ describe('교대하며', () => {
   });
 
   it('60% 전에 끝난 세션은 그대로 낸다', async () => {
-    const 띄우기 = vi.fn(async (_이어: 이어하기 | undefined, 감: 감시) => (감.먹기(턴(100)), { 돌린것: 끝('하나'), 앞낸것: [] }));
+    const 띄우기 = vi.fn(async (_이어: 이어하기 | undefined, 새감시: () => 감시) => (새감시().먹기(턴(100)), { 돌린것: 끝('하나'), 앞낸것: [] }));
     const r = await 교대하며(판(mkdtempSync(join(tmpdir(), 'handoff-')), 띄우기));
     expect(띄우기).toHaveBeenCalledTimes(1);
     expect(r.돌린것.낸것).toBe('하나');
+  });
+
+  it('단계 · 만든 케이스가 그대로인 교대가 두 번 이어지면 그치고 끊김(코드 1)으로 낸다', async () => {
+    const 띄우기 = vi.fn(async (_이어: 이어하기 | undefined, 새감시: () => 감시) => {
+      const 감 = 새감시();
+      감.먹기(턴(610, [도구('b1', 'Bash', 'cat 큰파일')]));
+      감.먹기(결과줄('b1', '…'));
+      return { 돌린것: { ...끝('읽기만'), 코드: null, 마감으로끊김: true as const }, 앞낸것: [] };
+    });
+    const r = await 교대하며(판(mkdtempSync(join(tmpdir(), 'handoff-')), 띄우기, async () => ({ 단계들: ['케이스 쓰기'], 새케이스: [], 보류: [] })));
+    expect(띄우기).toHaveBeenCalledTimes(3);
+    expect(r.돌린것).toMatchObject({ 코드: 1, 오류: expect.stringContaining('컨텍스트 교대를 2번') });
+  });
+
+  it('교대 뒤 앞 세션을 못 거두면 끊김(코드 1)으로 낸다 — 「못 띄웠다」로 읽히지 않게', async () => {
+    const 띄우기 = vi.fn(async (_이어: 이어하기 | undefined, 새감시: () => 감시) => {
+      const 감 = 새감시();
+      감.먹기(턴(610, [도구('b1', 'Bash', 'ls')]));
+      감.먹기(결과줄('b1', 'x'));
+      return { 돌린것: { ...끝('첫'), 코드: null, 마감으로끊김: true as const }, 앞낸것: [] };
+    });
+    const o = { ...판(mkdtempSync(join(tmpdir(), 'handoff-')), 띄우기), 거두기: vi.fn(async () => false) };
+    const r = await 교대하며(o);
+    expect(띄우기).toHaveBeenCalledTimes(1);
+    expect(r.돌린것.코드).toBe(1);
   });
 
 });
