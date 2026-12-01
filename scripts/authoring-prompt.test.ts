@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { 줄프롬프트 } from './authoring-prompt.js';
+import { 인수인계줄 } from './authoring-main-handoff.js';
 
 describe('줄프롬프트 — 진행 글 단어', () => {
   it('진행 글이 [AI 작업 기록] 화면에 나간다고 알리고 WORDS 단어 목록을 싣는다', () => {
@@ -128,6 +129,17 @@ describe('줄프롬프트 — 진행 메모 (도메인/작성 §7 「이어하�
     expect(절).toContain(메모);
     expect(절).toMatch(/관문 0 · 1 · 2 · 4 는 .*다시/);
     expect(절).toMatch(/3회 실행은 .*기록으로 이어/);
+  });
+
+  it('컨텍스트 교대는 멈춘 것이 아니라 이어하기 절(멈춘 자리 · 관문 다시) 없이 인수인계 절과 진행 메모만 싣는다 (AFX-F5-01)', () => {
+    const 인수 = 인수인계줄({ 단계들: ['케이스 쓰기', '빠른 검사'], 새케이스: ['MKT-FN-001.spec.ts'], 결과: {}, 보류: [], 쪽지: null, 차례: 2 });
+    const 글 = 줄프롬프트(것, 'MKT', [], undefined, undefined, { 번호: 7, 이유: 'CONTEXT', 까닭: null, 인수 }, undefined, undefined, 메모);
+    expect(글).not.toContain('--- 이어하기 ---');
+    expect(글).not.toContain('멈춘 자리');
+    const 절 = 글.slice(글.indexOf('--- 인수인계'));
+    expect(절).toContain('- 지금 단계: 빠른 검사');
+    expect(절).toContain(메모);
+    expect(절).toContain('`이어받음:`');
   });
 
   it('메모 경로가 없으면 메모 줄이 없다', () => {
