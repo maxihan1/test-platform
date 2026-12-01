@@ -22,16 +22,16 @@ vi.mock('node:child_process', async (원본) => ({
 const 케이스글 = `import { defineCase, test, verify } from '@platform/kit';
 export const spec = defineCase({
   tcId: 'MKT-FN-105',
-  name: '4번 틀리면 안내가 보인다',
+  name: '비밀번호 4회 오입력 시 안내 문구가 노출된다',
   platforms: ['desktop'],
-  precondition: ['새로 가입한 회원이 있다', '로그인 화면이 열려 있다'],
+  precondition: ['신규 가입 회원 보유', '로그인 화면'],
   params: null,
   expected: null,
 });
 test(spec, async ({ page }) => {
-  await test.step('새 회원을 만든다', async () => {});
-  await test.step('비밀번호를 4번 틀린다', async () => {
-    await verify('안내가 보인다', await page.title(), 'x');
+  await test.step('신규 회원 생성', async () => {});
+  await test.step('비밀번호 4회 오입력', async () => {
+    await verify('안내 문구가 노출된다', await page.title(), 'x');
   });
   await test.step(\`템플릿 \${1} 제목\`, async () => {});
 });
@@ -41,10 +41,10 @@ describe('케이스문장읽기', () => {
   it('defineCase 의 tcId · name · precondition 과 test.step 제목 · verify 첫 인자를 읽는다 — 글자가 아닌 제목은 빠진다', () => {
     expect(케이스문장읽기(케이스글)).toEqual({
       tcId: 'MKT-FN-105',
-      name: '4번 틀리면 안내가 보인다',
-      전제: ['새로 가입한 회원이 있다', '로그인 화면이 열려 있다'],
-      절차: ['새 회원을 만든다', '비밀번호를 4번 틀린다'],
-      판정: ['안내가 보인다'],
+      name: '비밀번호 4회 오입력 시 안내 문구가 노출된다',
+      전제: ['신규 가입 회원 보유', '로그인 화면'],
+      절차: ['신규 회원 생성', '비밀번호 4회 오입력'],
+      판정: ['안내 문구가 노출된다'],
       묶은판정: [],
       모양: [],
     });
@@ -52,7 +52,7 @@ describe('케이스문장읽기', () => {
 
   it('실제 값을 배열 · 객체로 묶거나 묶은 배열을 every 로 줄인 verify 를 묶은판정에 넣는다 — 화면에서 읽은 목록 하나는 아니다', () => {
     const 글 = 케이스글.replace(
-      "await verify('안내가 보인다', await page.title(), 'x');",
+      "await verify('안내 문구가 노출된다', await page.title(), 'x');",
       [
         "await verify('배열', [await a(), b], [true, true]);",
         "await verify('객체', { 상태: 1, 본문: 2 }, { 상태: 1, 본문: 2 });",
@@ -70,8 +70,8 @@ describe('케이스문장읽기', () => {
   });
 
   it('held 가 글자면 같이 읽는다 — 남은 보류 경고의 재료', () => {
-    const 글 = 케이스글.replace("tcId: 'MKT-FN-105',", "tcId: 'MKT-FN-105',\n  held: '보류 — 검증 실패: 안내가 보인다',");
-    expect(케이스문장읽기(글)?.held).toBe('보류 — 검증 실패: 안내가 보인다');
+    const 글 = 케이스글.replace("tcId: 'MKT-FN-105',", "tcId: 'MKT-FN-105',\n  held: '보류 — 검증 실패: 안내 문구가 노출된다',");
+    expect(케이스문장읽기(글)?.held).toBe('보류 — 검증 실패: 안내 문구가 노출된다');
     expect(케이스문장읽기(케이스글)?.held).toBeUndefined();
   });
 
