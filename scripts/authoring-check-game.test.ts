@@ -107,7 +107,7 @@ describe('게임형식 — 게임 작성', () => {
   });
 
   it('작성 때 남긴 값 파일 · 지도 · 빌드 데이터를 읽는 케이스 · 도우미를 짚는다 — 판정 값은 실행 때 게임에서 읽는다', () => {
-    const 도우미 = "import { readFileSync } from 'node:fs';\n\nexport const 표 = () => JSON.parse(readFileSync('assets/game-props/Walker.json', 'utf8'));\n";
+    const 도우미 = "import { readFile } from 'node:fs';\n\nexport const 표 = async () => JSON.parse(String(await readFile('assets/game-props/Walker.json')));\n";
     expect(본다(도우미, 'tests/ash/helpers/walker.helper.ts')).toEqual([
       'tests/ash/helpers/walker.helper.ts:1 — 파일을 읽는다(node:fs). 판정 값은 실행 때 game.findAll → game.members → game.get 으로 게임에서 읽고 기대 결과는 요구사항 항목 값만 쓴다',
       'tests/ash/helpers/walker.helper.ts:3 — 작성 자료(assets/game-props/Walker.json)를 가리킨다. 판정 값은 실행 때 game.findAll → game.members → game.get 으로 게임에서 읽고 기대 결과는 요구사항 항목 값만 쓴다',
