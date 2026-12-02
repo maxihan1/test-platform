@@ -11,6 +11,7 @@ import { type 기대, type 볼값, type 판기록, 가장큰, 결과이름, 계�
 import { 멈춤표시읽기 } from './authoring-game-freeze.js';
 import { 놀이시작뒤, 놀이회고뒤, 상태읽기 } from './authoring-learn-io.js';
 import { 결과읽기, 계산안고침, 계산찍기, 곳안늚, 맵빈곳, 맵종류, 놀이막기 } from './authoring-learn-play.js';
+import { 목록글 } from './authoring-learn-map.js';
 import type { 따라갈 } from '@platform/kit/gameplay';
 import { 시뮬막기 } from './authoring-learn-sim.js';
 import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
@@ -154,7 +155,7 @@ export function 남은배울것(지도: { 줄들: 지도줄[]; 이름: Map<strin
   const 안간 = 곳들.filter((x) => !(칸(x).상태 === '가봄' || ((칸(x).상태 === '못감' || 칸(x).상태 === '못깸') && 글인가(칸(x).까닭)))).map((x) => x.key);
   const 맵빈 = 맵빈곳(지도.줄들);
   // 수만 찍으면 다음 세션이 어느 곳인지 코드를 뒤졌다(16136) — 곳 열쇠를 다섯까지 붙인다
-  const 몇곳 = (들: readonly string[]): string => `${들.length}(${들.slice(0, 5).join(' · ')}${들.length > 5 ? ` 외 ${들.length - 5}` : ''})`;
+  const 몇곳 = (들: readonly string[]): string => `${들.length}(${목록글(들, 5)})`;
   return [
     ...(열린.length === 0 ? [] : [`열린 물음 ${열린.length}`]),
     ...(곳들.length === 0 ? ['갈 곳(STAGE) 줄이 없다'] : 안간.length === 0 ? [] : [`가 봤거나 못 가는 까닭이 안 적힌 곳 ${몇곳(안간)}`]), // words-ok 도구가 찍는 문구
