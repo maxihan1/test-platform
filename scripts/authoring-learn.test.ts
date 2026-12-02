@@ -261,6 +261,18 @@ describe('학습하기 — 세션을 잇는다', () => {
     expect(끝.거리들).toMatchObject([{ 남은분: 0 }, { 시험: true, 남은분: 15 }, { 틀림: true, 남은분: 15 }]);
   });
 
+  it('시험 뒤 틀린 줄을 다시 배우는 세션은 안 늚 집계 · 그만 표시를 처음부터 시작한다(16136 은 앞 배우기의 안 늚 5 를 물려받아 첫 계획부터 막혔다)', async () => {
+    쓰기('game-map.txt', 지도글([규칙('rule:1')]));
+    const 안늚 = () => (쓰기('game-learn-grow.json', { 셈: { 확인: 1, 가봄: 0, 나아감: {} }, 안늚: 5, 기록: null }), 그만());
+    const 답 = () => 쓰기('game-exam-answer.json', { 예측: [{ 열쇠: 'rule:1', 조건: 'ㄱ', 예측: { 값: 1 } }], 결과: [{ 열쇠: 'rule:1', 잰값: [9] }] });
+    let 남은표시: string[] = [];
+    const 다시 = () => void (남은표시 = ['game-learn-grow.json', 'game-learn.done'].filter((f) => existsSync(join(자료, f))));
+    const 끝 = 손([안늚, 답, 다시]);
+    await 학습하기(끝.o);
+    expect(끝.거리들.at(-1)).toMatchObject({ 틀림: true });
+    expect(남은표시).toEqual([]);
+  });
+
   it('시험 시간은 첫 판 10분에 예측마다 5분을 더하고, 마감 5분 전 알림은 잰 것을 결과로 적으라는 글이다 — 16124 는 15분 안에 예측 여덟을 못 쟀다', async () => {
     vi.useFakeTimers();
     쓰기('game-map.txt', 지도글([규칙('rule:1'), 규칙('rule:2'), 규칙('rule:3')]));

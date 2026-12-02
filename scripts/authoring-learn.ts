@@ -9,7 +9,7 @@ import { 게임자리, 요소상한 } from './authoring-game.js';
 import { 적은줄들, 지금지도 } from './authoring-game-find.js';
 import { 멈춤표시읽기, 멈춤표시지우기 } from './authoring-game-freeze.js';
 import { 시험감고르기, 시험답읽기, 시험줄, 채점하기 } from './authoring-learn-exam.js';
-import { 배우는중에, 배우는중지우기, 배움올리기, 놀이시작뒤, 상태쓰기, 상태읽기, 케이스시작적기 } from './authoring-learn-io.js';
+import { 배우는중에, 배우는중지우기, 배움올리기, 놀이시작뒤, 상태쓰기, 상태읽기, 안늚지우기, 케이스시작적기 } from './authoring-learn-io.js';
 import { 물음트리, 오늘글 } from './authoring-game-tree.js';
 import { type 배울것, 배울것고르기, 배울것없나, 쪽지글, 쪽지열쇠 } from './authoring-learn-map.js';
 import { 판기록들 } from './authoring-learn-check.js';
@@ -58,8 +58,7 @@ async function 배우고(o: 학습손): Promise<학습결과> {
   const 알림지우기 = (): void => rmSync(join(o.자료, 게임자리.학습알림), { force: true });
   알림지우기();
   // 「다섯 번 안 늚」은 이번 실행에서 다시 센다
-  rmSync(join(o.자료, 게임자리.그만), { force: true });
-  rmSync(join(o.자료, 게임자리.늚), { force: true });
+  안늚지우기(o.자료);
   // 앞 실행이 끊겨 남긴 표시가 케이스를 쓰는 세션의 판을 막지 않게
   배우는중지우기(o.자료);
   const 지금 = o.지금 ?? Date.now;
@@ -251,6 +250,8 @@ async function 배우고(o: 학습손): Promise<학습결과> {
       if ('끝' in 틀린) return 끝내며(틀린.끝);
       // 틀린 줄과 남은 정리만 — 나머지 궁금한 것은 다음 작성이 이어 배운다(2026-11-25 · 11-29 사용자)
       if (틀린.열쇠.length > 0 || 정리할줄(o.자료).length + 지도빠짐수(o.자료) > 0) {
+        // "다섯 번 안 늚"은 다시 배우기에서도 처음부터 센다. 앞 배우기의 5 를 물려받아 첫 계획부터 막혔다(16136)
+        안늚지우기(o.자료);
         const r = await 배우기({ 빈종류: [], 궁금: 틀린.열쇠, 안잰글: [], 안써봄: [], 빌드다름: [], 게임글: [], 번호: [] }, true);
         if ('끝' in r) return 끝내며(r.끝);
       }
