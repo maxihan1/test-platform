@@ -9,9 +9,12 @@ import ts from 'typescript';
 
 import { 기획서종류 } from '../apps/admin/src/prd/gameKinds.js';
 import { 가림직접자리 } from './authoring-check-game-cover.js';
+import { 꺼진읽기자리, 요구필드표, 값표빠짐자리 } from './authoring-check-game-value.js';
 import { 곧게걷는자리 } from './authoring-check-game-walk.js';
 import { 웨이브직접자리 } from './authoring-check-game-wave.js';
 import { 게임자리 } from './authoring-game.js';
+import { 지도읽기 } from './authoring-game-find.js';
+import { 값파일기록들 } from './authoring-learn-check.js';
 import { 속성, 읽기 } from './authoring-held-apply.js';
 import { 명세글들 } from './authoring-proc-pieces.js';
 
@@ -138,9 +141,9 @@ export function 케이스요소들(글: string): string[] {
 
 /**
  * 파일들(저장소 뿌리 기준 경로와 글)을 본다. 지도가 null 이면 게임 작성이 아니다 — 케이스가 elements 를 적었는지만 본다.
- * 케이스(`.spec.ts`)는 요소 · 디바이스 · 몸통을, 모든 파일(화면 객체 · 도우미 포함)은 좌표를 본다
+ * 케이스(`.spec.ts`)는 요소 · 디바이스 · 몸통을, 모든 파일(화면 객체 · 도우미 포함)은 좌표를 본다. 요구필드(값 파일 종류 → 요구사항 필드)를 주면 값 표 누락도 본다
  */
-export function 게임형식(파일들: readonly { 경로: string; 글: string }[], 지도: Set<string> | null, 플랫폼: 'android' | 'windows' = 'android'): string[] {
+export function 게임형식(파일들: readonly { 경로: string; 글: string }[], 지도: Set<string> | null, 플랫폼: 'android' | 'windows' = 'android', 요구필드: ReadonlyMap<string, ReadonlySet<string>> = new Map()): string[] {
   const 틀림: string[] = [];
   for (const f of 파일들) {
     // 게임 아닌 작성은 웹 폴더 전체(1,000건 넘게)를 받을 수 있다 — 낱말이 없으면 파서를 안 돌린다
@@ -169,6 +172,8 @@ export function 게임형식(파일들: readonly { 경로: string; 글: string }
     for (const 줄 of 자료읽는자리(sf)) 틀림.push(`${f.경로}:${줄}`);
     for (const 줄 of 곧게걷는자리(sf)) 틀림.push(`${f.경로}:${줄}`);
     for (const 줄 of 웨이브직접자리(sf)) 틀림.push(`${f.경로}:${줄}`);
+    for (const 줄 of 값표빠짐자리(sf, 요구필드)) 틀림.push(`${f.경로}:${줄}`);
+    for (const 줄 of 꺼진읽기자리(sf)) 틀림.push(`${f.경로}:${줄}`);
     for (const 줄 of 가림직접자리(sf, f.경로.endsWith('.spec.ts'))) 틀림.push(`${f.경로}:${줄}`);
   }
   return 틀림;
@@ -192,9 +197,11 @@ export function 스모크틀림(폴더: string, 글들: readonly string[]): { �
 export function 게임검사(트리: string, 경로들: readonly string[], env: NodeJS.ProcessEnv, 폴더?: string): { 이름: string; ok: boolean; 줄들: string[]; 머리?: string } | null {
   const 자료 = env[게임자료환경];
   const 읽음 = (p: string) => (existsSync(p) ? readFileSync(p, 'utf8') : null);
-  const 지도 = 자료 ? 지도열쇠들(읽음(join(자료, 'game-map.txt')), 읽음(join(자료, 'game-elements.json'))) : null;
+  const 지도글 = 자료 ? 읽음(join(자료, 게임자리.지도)) : null;
+  const 지도 = 자료 ? 지도열쇠들(지도글, 읽음(join(자료, 'game-elements.json'))) : null;
   const 파일들 = 경로들.filter((p) => p.startsWith('tests/') && p.endsWith('.ts') && existsSync(join(트리, p))).map((p) => ({ 경로: p, 글: readFileSync(join(트리, p), 'utf8') }));
-  const 틀림 = 게임형식(파일들, 지도?.열쇠 ?? null, env[PC게임환경] === 'windows' ? 'windows' : 'android');
+  const 요구필드 = 자료 ? 요구필드표(지도읽기(지도글 ?? '').줄들, 값파일기록들(자료)) : new Map<string, Set<string>>();
+  const 틀림 = 게임형식(파일들, 지도?.열쇠 ?? null, env[PC게임환경] === 'windows' ? 'windows' : 'android', 요구필드);
   if (지도 === null && 틀림.length === 0) return null;
   const 케이스글들 = (자리: string) => (existsSync(자리) ? readdirSync(자리).filter((n) => n.endsWith('.spec.ts')).map((n) => readFileSync(join(자리, n), 'utf8')) : []);
   const 스모크 = 지도 === null || 폴더 === undefined ? null : 스모크틀림(폴더, 케이스글들(join(트리, 'tests', 폴더)));
