@@ -241,7 +241,7 @@ async function note(statement: string, actual: unknown): Promise<void> {
 
 /**
  * 값을 못 읽어 확인을 못 했다 — 문장을 NA 로 남기고 그 케이스를 그 자리에서 NA(사유 UNREAD)로 끝낸다. 남은 절차는 돌지 않는다.
- * 값이 틀린 것(Fail)이 아니고, 문장만 NA 인 note 처럼 항목이 Pass · 커버로 숨지도 않는다 (공통/2 §4 「케이스 판정」 · 2026-12-03 사용자)
+ * 값이 틀린 것(Fail)이 아니고, 문장만 NA 인 note 처럼 항목이 Pass · 커버로 숨지도 않는다 (공통/2 §4 "케이스 판정" · 2026-12-03 사용자)
  */
 async function unread(statement: string, reason: string): Promise<never> {
   const scope = stepScope.getStore();

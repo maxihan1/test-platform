@@ -318,4 +318,19 @@ describe('보류 케이스', () => {
     expect(판정들()).toEqual([[a.tcId, 'NA', 'UNREAD'], [b.tcId, 'FAIL'], [c.tcId, 'PASS']]);
     expect(남은).not.toHaveBeenCalled();
   });
+
+  it('공통 준비 구간에서 verify.unread 를 부르면 처음 도는 케이스가 NA · UNREAD 이고 흐름이 멈춰 남은 케이스는 Blocked 다', async () => {
+    const [a, b] = [케이스(), 케이스()];
+    흐름([a, b], async () => {
+      await test.step('공통 준비에서 값을 읽는다', async () => {
+        await verify.unread('값 비교', '값 오브젝트를 못 찾았다');
+      });
+      await test.case(a, 확인('첫 확인', 1, 1));
+      await test.case(b, 확인('둘째 확인', 1, 1));
+    });
+
+    await 돌린다(pw);
+
+    expect(판정들()).toEqual([[a.tcId, 'NA', 'UNREAD'], [b.tcId, 'NA', 'BLOCKED', a.tcId]]);
+  });
 });

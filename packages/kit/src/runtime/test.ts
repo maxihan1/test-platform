@@ -91,6 +91,8 @@ function scenarioRunner<P, E>(spec: CaseHandle<P, E>, body: CaseBody<P, E>): Sce
       error = errorOf(thrown);
     }
 
+    // 부품 결과는 통과 · 실패 둘뿐이다 — 값을 못 읽은 부품은 통과가 아니라 사유 UNREAD 로 실패에 넣는다(앞 판정이 틀렸거나 깨졌으면 그 사유가 먼저다)
+    if (run.unread === true && !run.failed && error === undefined) error = { message: UNREAD };
     const failed = run.failed || error !== undefined;
     // 실패한 게임 단계 — 그 순간 오브젝트 목록 · 게임 오류 기록을 시나리오 폴더에 둔다. 단독 항목은 정리 단계(appFixture)가 하는 일이다 (도메인/시나리오 §3.7 결정 16 「결과」)
     if (failed && game !== undefined) {
