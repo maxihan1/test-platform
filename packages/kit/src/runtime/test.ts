@@ -21,7 +21,7 @@ import { 장면걸기 } from './live.js';
 import { 폰을찍는다 } from './phone.js';
 import { testCase, 프로시저를등록한다 } from './procedure.js';
 import { 프로시저를시나리오에올린다 } from './procedureScenario.js';
-import { GAME_ATTACHMENT, STEP_ATTACHMENT } from './protocol.js';
+import { GAME_ATTACHMENT, STEP_ATTACHMENT, UNREAD } from './protocol.js';
 import { 실제폰테스트 } from './realPhone.js';
 import { registerScenarioCase, registerScenarioPhone, type ScenarioCaseRunner } from './scenario.js';
 import { 느린망 } from './slowApi.js';
@@ -207,6 +207,8 @@ function 케이스를등록한다<P, E>(spec: CaseHandle<P, E>, body: CaseBody<P
     }
 
     if (run.failed) throw new Error(`검증 실패: ${run.firstFailure ?? spec.tcId}`);
+    // 값을 못 읽어 확인을 못 했다 — 판정 대신 건너뛰기로 끝내 리포터가 NA · 사유 UNREAD 로 적는다
+    base.skip(run.unread === true, UNREAD);
   };
 
   if (appTest) {

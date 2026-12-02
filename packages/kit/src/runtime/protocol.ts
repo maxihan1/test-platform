@@ -93,6 +93,9 @@ export const SKIPPED = 'SKIPPED';
 // 실행을 만든 뒤 프로시저의 케이스 목록이 바뀌어 돌지 않은 케이스 결과의 error.message — 판정이 아닌 결과다 (도메인/러너 §5.2 「프로시저 실행」 「케이스별 입력」)
 export const PROCEDURE_CHANGED = 'PROCEDURE_CHANGED';
 
+// 케이스가 verify.unread 로 값을 못 읽었다고 알리고 끝난 결과의 error.message — 판정이 아니라 확인을 못 한 것이라 NA 다. 커버로 세지 않는다 (공통/2 §4 「케이스 판정」 · 2026-12-03 사용자)
+export const UNREAD = 'UNREAD';
+
 // 게임 시나리오 번호 — kit 은 이 번호로 전체 한도를 끄고 admin 은 제한 시간 0 을 싣는다. 두 쪽이 같은 꼴을 봐야 한다 (공통/3-공유계약 「게임 시나리오 도구」)
 // 종류는 접두사 다음 마디에서 읽는다 — 영역 형식(`CGP-GS-PLANT-001`)은 끝 세 자리 앞 마디가 영역이다 (공통/1 §2 「tcId 형식」)
 export const 게임시나리오인가 = (tcId: string): boolean => /^[^-]+-GS-(?:[A-Z][A-Z0-9]{1,7}-)?\d{3}$/.test(tcId);

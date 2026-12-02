@@ -43,6 +43,7 @@ vi.mock('./app.js', () => app);
 const { defineCase } = await import('./defineCase.js');
 const { defineProcedure } = await import('./defineProcedure.js');
 const { test } = await import('./test.js');
+const { verify } = await import('./verify.js');
 const { scenarioCase } = await import('./scenario.js');
 
 const driver = { id: 'fake-driver' };
@@ -92,6 +93,30 @@ describe('test', () => {
     await expect(pw.registered[0]({ page: {}, request: {} }, { project: { name: 'desktop' } })).rejects.toThrow('skipped');
     expect(pw.skip).toHaveBeenCalledWith(true, '보류 — 값이 없다');
     expect(body).not.toHaveBeenCalled();
+  });
+
+  it('verify.unread 를 부르면 남은 절차 없이 사유 UNREAD 로 건너뛴다(NA) · 앞 절차가 틀렸으면 Fail 이다', async () => {
+    const 남은 = vi.fn();
+    const 정보 = () => ({ project: { name: 'desktop' }, attach: vi.fn(async () => {}), setTimeout: vi.fn() });
+    test(defineCase({ tcId: 'DEMO-U01', name: '못 읽음', precondition: [], params: null, expected: null }), async () => {
+      await test.step('값을 읽는다', async () => {
+        await verify.unread('값 비교', '값 오브젝트를 못 찾았다');
+      });
+      await test.step('남은 절차', 남은);
+    });
+    await expect(pw.registered.at(-1)!({ page: {}, request: {} }, 정보())).rejects.toThrow('skipped');
+    expect(pw.skip).toHaveBeenLastCalledWith(true, 'UNREAD');
+    expect(남은).not.toHaveBeenCalled();
+
+    test(defineCase({ tcId: 'DEMO-U02', name: '틀린 뒤 못 읽음', precondition: [], params: null, expected: null }), async () => {
+      await test.step('틀린 확인', async () => {
+        await verify('값이 같다', 1, 2);
+      });
+      await test.step('값을 읽는다', async () => {
+        await verify.unread('값 비교', '값 오브젝트를 못 찾았다');
+      });
+    });
+    await expect(pw.registered.at(-1)!({ page: { isClosed: () => true }, request: {} }, 정보())).rejects.toThrow('검증 실패');
   });
 
   it('동작마다 쉬는 테스트 모드는 웹 케이스의 시험 한도를 다섯 배로 늘린다 — 정식 실행은 그대로다', async () => {

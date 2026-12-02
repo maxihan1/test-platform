@@ -95,6 +95,8 @@ describe('checkSource', () => {
     expect(rules(로그.replace("'접속 시간이 기준 안이다'", '문장'))).toContain('K6');
     const 기록 = 정상.replace("await verify('제목이 보인다', true, true);", "verify.note('접속 시간', 12);");
     expect(rules(기록)).toContain('K6');
+    const 못읽음 = 정상.replace("await verify('제목이 보인다', true, true);", "await verify.unread('값 비교', '값 오브젝트를 못 찾았다');");
+    expect(rules(못읽음)).toContain('K6');
   });
 
   it('K6 — test.cleanup 제목은 비지 않은 문자열 리터럴이어야 한다', () => {
