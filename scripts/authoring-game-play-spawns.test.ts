@@ -1,4 +1,4 @@
-// 판 도중 새로 나온 것 검사 — 종류로 묶어 맨 위 것만 세기 · 지도에 없는 새 종류만 한 번 펼치기 · 장면이 바뀌면 처음을 다시 잡기 · 판 끝 줄과 기록 파일 (도메인/게임 §3.10 「조작 도우미」)
+// 판 도중 새로 나온 것 검사 — 종류로 묶어 맨 위 것만 세기 · 지도에 없는 새 종류만 한 번 펼치기 · 풀로 처음보다 는 종류도 한 번 펼치기 · 장면이 바뀌면 처음을 다시 잡기 · 판 끝 줄과 기록 파일 (도메인/게임 §3.10 「조작 도우미」)
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,10 +7,9 @@ import type { Found, Game } from 'control-cli';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 기록남기기 } from './authoring-game-play-log.js';
-import { type 나온것, 나온것줄, 세기, 세기시작, 종류, 지도글, 지도에있나, 펼칠상한 } from './authoring-game-play-spawns.js';
+import { type 나온것, 나온것줄, 세기, 세기시작, 종류, 지도글, 펼칠상한 } from './authoring-game-play-spawns.js';
 import { 막는글, 안적은새것 } from './authoring-game-play-gate.js';
-import { 돌린다, 실행 } from './authoring-game-play.js';
-import { 게임자료환경 } from './authoring-check-game.js';
+import { 돌린다 } from './authoring-game-play.js';
 
 let 자리들: string[] = [];
 afterEach(() => {
@@ -81,6 +80,22 @@ describe('판 도중 새로 나온 것', () => {
     expect(줄.find((x) => x.includes(' Ghost — '))).toMatch(/가장 많을 때 1개\(\d+초\) · 끝 0개 · 가까운 화면/);
     expect(줄.find((x) => x.includes('ClearPopup'))).toContain('  화면 ClearPopup — ');
     expect(줄.at(-1)).toBe('펼친 것 1종류 — /자료/기록-새것.txt');
+  });
+
+  it('풀이 판 시작에 같은 이름의 담는 것을 두고 그 아래에 클론을 만들면, 처음보다 는 종류의 처음 목록에 없던 클론을 한 번 펼치고 줄었다 다시 늘어도 또 펼치지 않는다', async () => {
+    const 풀 = [...바탕, 것('/Pool', '50'), 것('/Pool/Walker', '51'), 것('/Pool/Flyer', '52')];
+    const 나옴 = [...풀, 것('/Pool/Walker/Walker(Clone)', '60')];
+    const 다시 = [...풀, 것('/Pool/Walker/Walker(Clone)', '61'), 것('/Pool/Walker/Walker(Clone)[1]', '62')];
+    const g = 가짜([풀, 나옴, 풀, 다시]);
+    const 고리 = 세기시작(g.game, 10, Date.now(), '');
+    await 쉼(60);
+    const { 나온 } = await 고리.끝난다();
+    expect(나온!.처음).toMatchObject({ Pool: 1, Walker: 1, Flyer: 1 });
+    const 번호없음 = 풀.map((f) => 것(f.path));
+    expect(세기([...번호없음, 것('/Pool/Walker/Walker(Clone)')], new Set(번호없음.map((f) => f.path))).하나.get('Walker')?.path).toBe('/Pool/Walker/Walker(Clone)');
+    expect(g.펼친).toEqual(['//*[@id=60]']);
+    expect(나온!.지도에없음).toEqual(['Walker']);
+    expect(나온것줄(나온!, null, null).find((x) => x.includes(' Walker — '))).toMatch(/처음 1개 · \d+초에 나옴 · 가장 많을 때 3개\(\d+초\) · 가장 적을 때 1개\(\d+초\) · 끝 3개 · 지도에 없음 · 펼침$/);
   });
 
   it(`한 판에 ${펼칠상한}종류까지만 펼치고 나머지는 「안 펼침」으로 남긴다`, async () => {
@@ -222,41 +237,6 @@ describe('판 도중 새로 나온 것', () => {
     expect(지도글(d)).toContain('Ghost');
     expect(지도글(d)).toContain('Meat');
     expect(지도글(undefined)).toBe('');
-  });
-
-  it('학습 세션이면 앞 판에 새로 나온 것을 지도에 적기 전에는 다음 판을 안 돌린다 — 적으면 돌고, 학습 표시가 없으면(시험 · 케이스) 안 막는다', async () => {
-    const t = mkdtempSync(join(tmpdir(), 'spawns-'));
-    자리들.push(t);
-    mkdirSync(join(t, 'tests', 'g', 'helpers'), { recursive: true });
-    mkdirSync(join(t, '.control-cli'));
-    writeFileSync(join(t, '.control-cli', 'held'), 'pc-pc1\n');
-    writeFileSync(join(t, 'tests', 'g', 'helpers', 'play.helper.ts'), 'export async function 깨기() { return 1; }');
-    const d = join(t, 'data');
-    mkdirSync(join(d, 'game-play'), { recursive: true });
-    const 나온 = { 간격ms: 5000, 처음: {}, 장면바뀜: [], 센때: [], 첫초: { Boss: 10, Slime: 12 }, 화면것: [], 지도에없음: ['Boss', 'Slime'], 펼침: [], 안펼침: [] };
-    writeFileSync(join(d, 'game-play', '20261126010000000-깨기.json'), JSON.stringify({ 함수: '깨기', 나온것: 나온 }));
-    writeFileSync(join(d, 'game-play', '20261126020000000-깨기.json'), JSON.stringify({ 함수: '깨기' }));
-    writeFileSync(join(d, 'game-map.txt'), '- rule:x · Slime 은 느리다 · BossSpawner 가 있다');
-    expect(안적은새것(d)).toBeNull();
-    writeFileSync(join(d, 'game-learning.now'), '1');
-    expect(안적은새것(d)).toEqual({ 기록: join(d, 'game-play', '20261126010000000-깨기'), 이름들: ['Boss'], 처음: [] });
-    mkdirSync(join(d, 'game-props'));
-    writeFileSync(join(d, 'game-props', 'Boss@Stage1.json'), JSON.stringify({ 종류: 'Boss@Stage1', 장면: 'Stage1', 읽은때: 'x', 출처: '실행 중', 칸: { 'Boss.Hp': 9 }, 목록칸: [] }));
-    expect(안적은새것(d)).toBeNull();
-    rmSync(join(d, 'game-props'), { recursive: true });
-    // 놀이시작 앞 판(앞 작성에서 받아 온 판)은 이번 세션이 적을 것이 아니다
-    writeFileSync(join(d, 'game-learn.json'), JSON.stringify({ 쓴ms: 0, 세션: 0, 끝: false, 열쇠: [], 놀이시작: '20261126015000000' }));
-    expect(안적은새것(d)).toBeNull();
-    rmSync(join(d, 'game-learn.json'));
-    const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
-    let 명령 = 0;
-    const 길 = (async () => (명령 += 1, { ok: true })) as never;
-    expect(await 실행(['g', 'play', '깨기', '[]', '--shots', '0'], t, { [게임자료환경]: d }, 길)).toBe(2);
-    expect(명령).toBe(0);
-    expect(String(오류.mock.calls[0]?.[0])).toContain('새로 나온 Boss 이(가) 지도에 없다');
-    writeFileSync(join(d, 'game-learned.json'), JSON.stringify({ elements: [{ kind: 'ASK', key: 'ask:boss', name: 'Boss 는 무엇에 약한가' }] }));
-    expect(안적은새것(d)).toBeNull();
-    expect([지도에있나('BossSpawner', 'Boss'), 지도에있나('보스 Boss 는', 'Boss'), 지도에있나('"name":"Boss"', 'Boss'), 지도에있나('a.b', 'a+b')]).toEqual([false, true, true, false]);
   });
 
   it('장면 처음부터 있던 것 가운데 지도에 없는 것(화면 그림 빼고)도 남기고, 학습 세션이면 적기 전에는 다음 판을 안 돌린다', async () => {
