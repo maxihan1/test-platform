@@ -72,8 +72,8 @@ describe('못 심는 곳 모양', () => {
 
 describe('게임에 묻기', () => {
   // 가짜 게임 — 걸을 수 없는 목적지는 가장 가까운 걸을 곳으로 옮기고, 멈춤 값을 기억한다.
-  // 시간 배율이 0 이면 엔진처럼 길 계산이 진행되지 않는다 — 캐릭터 옆 칸만 바로 답이 나오고 먼 칸은 pathPending 이 안 풀린다
-  const 가짜게임 = (덧: { 자리?: number[]; 멈춤됨?: boolean; 늦음?: boolean; 풀기?: number; 열림?: (i: number, j: number) => boolean; 배율?: number; 배율고정?: boolean } = {}) => {
+  // 시간 배율이 0 이면 엔진처럼 길 계산이 진행되지 않는다. 캐릭터 옆 칸만 바로 답이 나오고 먼 칸은 pathPending 이 안 풀린다
+  const 가짜게임 = (덧: { 자리?: number[]; 멈춤됨?: boolean; 늦음?: boolean; 풀기?: number; 열림?: (i: number, j: number) => boolean; 배율?: number; 배율고정?: boolean; 배율모름?: boolean } = {}) => {
     const 부름: string[] = [];
     const 물은배율: number[] = [];
     let 멈춤 = false;
@@ -100,7 +100,7 @@ describe('게임에 묻기', () => {
         return { ok: true, value: 값[String(c.prop)] };
       },
       findAll: async () => [{ path: '/막음' }],
-      timeScale: async () => 배율,
+      timeScale: async () => (덧.배율모름 === true ? undefined : 배율),
       setTimeScale: async (s: number) => {
         if (덧.배율고정 !== true) 배율 = s;
       },
@@ -155,7 +155,7 @@ describe('게임에 묻기', () => {
     expect(await 게임훑기(가짜게임({ 늦음: true }).game, '곳', '/고양이', [])).toMatchObject({ 틀림: expect.stringContaining('둘레 칸') });
   }, 30_000);
 
-  it('시간 배율 0 인 게임도 묻는 동안은 작은 양수 배율로 두어 끝까지 묻고, 마치면 0 으로 복원한다 — 0 그대로 물으면 옆 칸만 열린 지도를 다 물었다로 남겼다(#16133)', async () => {
+  it('시간 배율 0 인 게임도 묻는 동안은 작은 양수 배율로 두어 끝까지 묻고, 마치면 0 으로 복원한다. 0 그대로 물으면 옆 칸만 열린 지도를 다 물었다로 남겼다(#16133)', async () => {
     const { game, 물은배율, 배율 } = 가짜게임({ 배율: 0 });
     const r = (await 게임훑기(game, '곳', '/고양이', [])) as 맵훑기;
     expect(r.열림).toHaveLength(13);
@@ -170,10 +170,25 @@ describe('게임에 묻기', () => {
     expect(배율()).toBe(1);
   });
 
-  it('배율을 양수로 설정하지 못하면 한 칸도 묻지 않고 틀림으로 마친다', async () => {
-    const { game, 물은배율 } = 가짜게임({ 배율: 0, 배율고정: true });
-    expect(await 게임훑기(game, '곳', '/고양이', [])).toMatchObject({ 틀림: expect.stringContaining('시간 배율') });
-    expect(물은배율).toEqual([]);
+  it('배율을 양수로 설정하지 못하거나 읽지 못하면 한 칸도 묻지 않고 틀림으로 마치고, 읽지 못했으면 배율을 건드리지 않는다', async () => {
+    const 고정 = 가짜게임({ 배율: 0, 배율고정: true });
+    expect(await 게임훑기(고정.game, '곳', '/고양이', [])).toMatchObject({ 틀림: expect.stringContaining('시간 배율') });
+    expect(고정.물은배율).toEqual([]);
+    const 모름 = 가짜게임({ 배율모름: true });
+    expect(await 게임훑기(모름.game, '곳', '/고양이', [])).toMatchObject({ 틀림: expect.stringContaining('못 읽었다') });
+    expect(모름.물은배율).toEqual([]);
+    expect(모름.배율()).toBe(1);
+  });
+
+  it('끊음 신호가 오면 묻기와 못 심는 곳 읽기를 그만두고 끊김으로 남기고 배율을 복원한다', async () => {
+    const { game, 부름, 배율 } = 가짜게임({ 배율: 0 });
+    const 끊기 = new AbortController();
+    끊기.abort();
+    const r = (await 게임훑기(game, '곳', '/고양이', ['//*[@name=막음]'], undefined, undefined, undefined, 끊기.signal)) as 맵훑기;
+    expect(r.끊김).toBe(true);
+    expect(r.못심음).toEqual([]);
+    expect(부름.some((x) => x.startsWith('get Collider'))).toBe(false);
+    expect(배율()).toBe(0);
   });
 });
 
