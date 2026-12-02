@@ -18,7 +18,7 @@ import { 기록남기기, 덧줄, 몇줄 } from './authoring-game-play-log.js';
 import { 간격정하기, 찍기시작 } from './authoring-game-play-shots.js';
 import { 세기시작, 지도글 } from './authoring-game-play-spawns.js';
 import { 막힘글 } from './authoring-game-play-gate.js';
-import { 심기지도검사 } from './authoring-game-plant-gate.js';
+import { 장면심기검사 } from './authoring-game-plant-gate.js';
 import { 시간재기 } from './authoring-game-play-time.js';
 import { 멈춤보기시작 } from './authoring-game-play-stop.js';
 import { 값읽기시작 } from './authoring-game-play-values.js';
@@ -215,9 +215,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     console.error(`[조작 도우미] 게임에 못 붙었다 — ${비밀가리기(까닭(e), 비밀들)}`);
     return 2;
   }
-  // 학습 세션만 — 놓기가 있는 맵 장면은 심기 지도를 만든 뒤에 연다. 옛 SDK 처럼 장면을 못 읽으면 안 본다
-  const 장면 = 자료 === undefined || !배우는중인가(자료) ? null : await new Game(링크).scenes().then((x) => (typeof x.active === 'string' ? x.active : null), () => null);
-  const 심기 = 장면 === null ? null : 심기지도검사(자료!, 지도줄, 장면);
+  // 학습 세션만 — 놓기가 있는 맵 장면은 심기 지도를 만든 뒤에 연다
+  const 심기 = await 장면심기검사(자료, 링크, 막?.곳);
   if (심기?.막음 != null) {
     console.error(심기.막음);
     return 2;

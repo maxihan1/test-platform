@@ -28,9 +28,10 @@ export function 훑기읽기(자료: string, 곳: string): 맵훑기 | null {
 
 /**
  * 게임에 물어 만든 그 곳의 심기 지도(authoring-game-plant-ask.ts --맵) — 맵 훑기의 열린 칸을 간격 칸마다 하나씩 골라 미리보기를 그 칸 가운데로 옮겨 판정을 읽은 것.
- * 칸은 [i, j, 됨] · 칸크기는 맵 훑기와 같다. 끊김이면 한도에 닿아 다 못 물었다(다시 부르면 안 물은 칸부터 잇는다)
+ * 칸은 [i, j, 됨] · 칸크기는 맵 훑기와 같다. 끊김이면 한도에 닿아 다 못 물었다(다시 부르면 안 물은 칸부터 잇는다).
+ * 미리보기는 찾은 오브젝트 이름, 선택자는 부를 때 준 주소다(다른 곳의 심기 지도 명령을 채운다 · 옛 파일은 없다)
  */
-export interface 심기지도 { 곳: string; 칸크기: number; 간격: number; 미리보기: string; 판정: string; 칸들: Array<[number, number, boolean]>; 끊김: boolean; 때: string }
+export interface 심기지도 { 곳: string; 칸크기: number; 간격: number; 미리보기: string; 판정: string; 칸들: Array<[number, number, boolean]>; 끊김: boolean; 때: string; 선택자?: string }
 export const 심기지도파일 = (자료: string, 곳: string): string => 훑기파일(자료, 곳).replace(/\.json$/, '-심기지도.json');
 
 /** 그 곳의 심기 지도 — 없거나 꼴이 틀리면 null */
@@ -144,10 +145,12 @@ function 아는인자(자료: string, 곳: string): { 캐릭터?: string; 미리
       return {};
     }
   };
-  const 글 = (v: unknown): string | undefined => (typeof v === 'string' && v !== '' ? v : undefined);
+  // 셸이 큰따옴표 안에서도 푸는 글자가 든 값은 채우지 않는다 — 찍은 명령을 그대로 붙여 넣는다
+  const 글 = (v: unknown): string | undefined => (typeof v === 'string' && v !== '' && !/["$`\\]/.test(v) ? v : undefined);
   const 캐릭터 = 글(훑기읽기(자료, 곳)?.캐릭터) ?? 파일들.filter((f) => /-[0-9a-f]{8}\.json$/.test(f)).map((f) => 글(읽기(f).캐릭터)).find((x) => x !== undefined);
-  const 지도 = 파일들.filter((f) => f.endsWith('-심기지도.json')).map(읽기).find((x) => 글(x.미리보기) !== undefined && 글(x.판정) !== undefined);
-  return { ...(캐릭터 === undefined ? {} : { 캐릭터 }), ...(지도 === undefined ? {} : { 미리보기: 글(지도.미리보기)!, 판정: 글(지도.판정)! }) };
+  // 미리보기 칸은 오브젝트 이름이라 부를 때 쓴 선택자(옛 파일에는 없다)로 채운다
+  const 지도 = [심기지도파일(자료, 곳).split('/').pop()!, ...파일들.filter((f) => f.endsWith('-심기지도.json'))].map(읽기).find((x) => 글(x.선택자) !== undefined && 글(x.판정) !== undefined);
+  return { ...(캐릭터 === undefined ? {} : { 캐릭터 }), ...(지도 === undefined ? {} : { 미리보기: 글(지도.선택자)!, 판정: 글(지도.판정)! }) };
 }
 
 /** 심기 지도를 만드는 명령 — 계산 출력 · 판 여는 검사 · 조작 도우미 장면 검사가 같은 글을 찍는다. 앞서 쓴 캐릭터 · 미리보기 · 판정 칸이 있으면 채운다 */

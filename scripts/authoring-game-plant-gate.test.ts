@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { 게임자료환경 } from './authoring-check-game.js';
 import { 심기지도파일, 훑기파일 } from './authoring-game-nav-file.js';
 import { 실행 } from './authoring-game-play.js';
+import { 실행 as 지켜보기 } from './authoring-game-watch.js';
 
 let 자리들: string[] = [];
 afterEach(() => {
@@ -21,7 +22,7 @@ const 곳줄 = (열쇠: string, data: unknown): string => `- ${열쇠} · 맵 ·
 const 놓기있음 = { 값: { 뜻: '바닥에 심는다' }, 주소: '/Ground', 본때: '20261202010000000-들어가기' };
 const 맵 = (놓기: unknown) => ({ 걷기: { 없음: 'x' }, 막힘: { 없음: 'x' }, 놓기, 적: { 없음: 'x' }, 지킬것: { 없음: 'x' }, 자원: { 없음: 'x' }, 출구: { 없음: 'x' } });
 const 훑음 = (곳: string) => ({ 곳, 칸크기: 1, 열림: [[0, 0]], 막힘: [], 끊김: false, 못심음: [], 캐릭터: '/Hero', 때: '2026-12-02T01:00:00.000Z' });
-const 심기지도 = (곳: string, 끊김 = false) => ({ 곳, 칸크기: 1, 간격: 2, 미리보기: '/Pool/Preview', 판정: 'Preview.IsFree', 칸들: [[0, 0, true]], 끊김, 때: '2026-12-02T02:00:00.000Z' });
+const 심기지도 = (곳: string, 끊김 = false) => ({ 곳, 칸크기: 1, 간격: 2, 미리보기: 'Preview(Clone)', 선택자: '/Pool/Preview', 판정: 'Preview.IsFree', 칸들: [[0, 0, true]], 끊김, 때: '2026-12-02T02:00:00.000Z' });
 
 function 준비(): { t: string; d: string } {
   const t = mkdtempSync(join(tmpdir(), 'plant-gate-'));
@@ -39,8 +40,8 @@ function 준비(): { t: string; d: string } {
   return { t, d };
 }
 
-const 지도쓰기 = (d: string, x: Record<string, unknown> = {}): void =>
-  writeFileSync(join(d, 'game-map.txt'), ['## 진행 (STAGE) — 2개', 곳줄('stage:SceneX', { 장면: 'SceneX', 상태: '가봄', 맵: 맵(놓기있음), ...x }), 곳줄('stage:Menu', { 장면: 'Menu', 상태: '가봄', 맵: 맵({ 없음: '메뉴라 놓을 자리가 없다' }) })].join('\n'));
+const 지도쓰기 = (d: string, x: Record<string, unknown> = {}, 더: string[] = []): void =>
+  writeFileSync(join(d, 'game-map.txt'), ['## 진행 (STAGE) — 2개', 곳줄('stage:SceneX', { 장면: 'SceneX', 상태: '가봄', 맵: 맵(놓기있음), ...x }), 곳줄('stage:Menu', { 장면: 'Menu', 상태: '가봄', 맵: 맵({ 없음: '메뉴라 놓을 자리가 없다' }) }), ...더].join('\n'));
 
 function 가짜(장면: string): { 길: Link; 명령: string[] } {
   const 명령: string[] = [];
@@ -100,5 +101,39 @@ describe('심기 지도가 없는 맵에서 플레이 막기', () => {
     expect(await 부르기(t, d, 가짜('SceneX').길)).toBe(0);
     const 기록 = readdirSync(join(d, 'game-play')).find((x) => x.endsWith('.json'))!;
     expect(JSON.parse(readFileSync(join(d, 'game-play', 기록), 'utf8')).심기지도못만듦).toEqual([{ 곳: 'stage:SceneX', 이유: '스크립트로 진행하는 장면이라 맵 훑기가 캐릭터를 못 세운다' }]);
+  });
+  it('맵 훑기를 한 곳이 하나도 없는 게임의 첫 맵도 막는다 — 앞서 쓴 인자가 없으면 자리 표시로 찍는다', async () => {
+    const { t, d } = 준비();
+    rmSync(join(d, 'game-nav'), { recursive: true });
+    지도쓰기(d);
+    const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    expect(await 부르기(t, d, 가짜('SceneX').길)).toBe(2);
+    expect(찍은글(오류)).toContain('맵 훑기와 심기 지도가 없다');
+    expect(찍은글(오류)).toContain('"stage:SceneX" <캐릭터 주소>');
+    expect(찍은글(오류)).toContain('<미리보기 선택자> <컴포넌트.칸>');
+  });
+
+  it('한 장면을 여러 곳이 쓰면 한 곳이라도 심기 지도가 다 됐으면 열고, 계획의 곳이 있으면 그 곳만 본다', async () => {
+    const { t, d } = 준비();
+    지도쓰기(d, {}, [곳줄('stage:SceneY', { 장면: 'SceneX', 상태: '가봄', 맵: 맵(놓기있음) })]);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    expect(await 부르기(t, d, 가짜('SceneX').길)).toBe(0);
+    const { 심기지도검사 } = await import('./authoring-game-plant-gate.js');
+    expect(심기지도검사(d, 'SceneX', 'stage:SceneX').막음).toContain('stage:SceneX: 심기 지도가 없다');
+    expect(심기지도검사(d, 'SceneX', 'stage:SceneY').막음).toBeNull();
+  });
+
+  it('지켜보기 --do 도 같은 장면 검사로 막는다 — 지켜보기만 하면 안 막는다', async () => {
+    const { t, d } = 준비();
+    지도쓰기(d);
+    const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const g = 가짜('SceneX');
+    expect(await 지켜보기(['--shots', '0', '--do', 'g', 'play', '심기', '[]'], t, { [게임자료환경]: d }, g.길)).toBe(2);
+    expect(g.명령).not.toContain('key-down');
+    expect(찍은글(오류)).toContain('stage:SceneX');
+    expect(await 지켜보기(['--sec', '1', '--shots', '0'], t, { [게임자료환경]: d }, 가짜('SceneX').길)).toBe(0);
   });
 });

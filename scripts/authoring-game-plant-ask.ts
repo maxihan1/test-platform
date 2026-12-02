@@ -143,6 +143,7 @@ export async function 지도묻기(game: 묻는게임, 자료: string, 곳: stri
     간격,
     미리보기: r.답[0]?.미리보기 ?? 이어!.미리보기,
     판정: 칸,
+    선택자,
     칸들: [...(이어?.칸들 ?? []), ...새],
     끊김: 새.length < 칸들.length,
     때: new Date().toISOString(),
