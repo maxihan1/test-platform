@@ -252,8 +252,8 @@ describe('판 도중 새로 나온 것', () => {
     const 고리 = 세기시작(g.game, 10, Date.now(), '- probe:메뉴 · MenuRoot 는 첫 화면 · Stage 바닥');
     await 쉼(60);
     const { 나온 } = await 고리.끝난다();
-    expect(나온!.처음지도에없음).toEqual(['NavMesh Surface', 'Main Camera', 'Tree', 'Enemies']);
-    expect(나온것줄(나온!, null, null).join('\n')).toContain('장면 처음부터 있던 것 가운데 지도에 없는 것 4종류 — 펼쳐 보고 지도에 적어야 다음 판이 돈다: NavMesh Surface · Main Camera · Tree · Enemies');
+    expect(나온!.처음지도에없음).toEqual(['NavMesh Surface', 'Main Camera', 'Enemies']);
+    expect(나온것줄(나온!, null, null).join('\n')).toContain('장면 처음부터 있던 것 가운데 지도에 없는 것 3종류 — 펼쳐 보고 지도에 적어야 다음 판이 돈다: NavMesh Surface · Main Camera · Enemies');
     const d = mkdtempSync(join(tmpdir(), 'spawns-'));
     자리들.push(d);
     mkdirSync(join(d, 'game-play'));
@@ -263,6 +263,18 @@ describe('판 도중 새로 나온 것', () => {
     expect(안적은새것(d, false)).toEqual({ 기록: join(d, 'game-play', '20261126010000000-깨기'), 이름들: [], 처음: ['NavMesh Surface', 'Enemies'] });
     writeFileSync(join(d, 'game-learning.now'), '1');
     expect(막는글(안적은새것(d)!)).toContain('장면에 처음부터 있던 NavMesh Surface · Enemies 이(가) 지도에 없다');
+  });
+
+  it('장면 처음 목록에서 조상이 지도에 있거나 값 파일이 있는 오브젝트 아래 뼈대 · 부품은 지도에 없음으로 안 센다 — 부모가 없는 맨 위 신규 오브젝트는 그대로 센다', async () => {
+    const d = mkdtempSync(join(tmpdir(), 'spawns-'));
+    자리들.push(d);
+    mkdirSync(join(d, 'game-props'));
+    writeFileSync(join(d, 'game-props', 'Bag.json'), JSON.stringify({ 종류: 'Bag', 칸: {} }));
+    const 처음 = [것('/Pool'), 것('/Pool/Walker'), 것('/Pool/Walker/Rig'), 것('/Pool/Walker/Rig/Bone1'), 것('/Bag'), 것('/Bag/Strap'), 것('/Hero'), 것('/Hero/Rig')];
+    const 고리 = 세기시작(가짜([처음]).game, 10, Date.now(), '- probe:적 · Walker 는 걷는 적', d);
+    await 쉼(30);
+    const { 나온 } = await 고리.끝난다();
+    expect(나온!.처음지도에없음).toEqual(['Pool', 'Hero', 'Rig']);
   });
 
   it('판 돌리기는 도중 화면을 켰을 때만 세고, 기록 json 에는 펼친 글 없이 · 펼친 글은 -새것.txt 로 남긴다', async () => {
