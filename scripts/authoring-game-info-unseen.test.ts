@@ -1,9 +1,14 @@
 // 끝까지 넘긴 맵이라도 출현기가 부르는 프리팹 가운데 안 본 것이 있으면 웨이브 넘기기를 한 번 더 여는지 본다
-import { describe, expect, it } from 'vitest';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { 열림조건 } from './authoring-game-info.js';
-import { type 펼친파일, 안본프리팹 } from './authoring-game-info-unseen.js';
+import { type 펼친파일, 안본프리팹, 웨이브데이터있나 } from './authoring-game-info-unseen.js';
 import type { 판기록 } from './authoring-learn-check.js';
+import { 남은목록글, 정리남은것 } from './authoring-learn-left.js';
 
 describe('안본프리팹', () => {
   const 출현기: 펼친파일 = { 종류: 'SpawnerA@SceneX', 장면: 'SceneX', 칸: { 'SpawnerA.Count': 3, 'SpawnerA.Waves[0]': 'WaveA (Game.Config.WaveData)', 'SpawnerA.Waves[0].Spawns[0]': 'SpawnA (Game.Config.SpawnData)' } };
@@ -40,6 +45,17 @@ describe('안본프리팹', () => {
   });
 });
 
+describe('웨이브데이터있나', () => {
+  it('참조 표기 칸과 그 아래 칸이 있거나 웨이브 넘기기가 남긴 파일(진행만)이면 있다 · 숫자 칸만 있는 손 펼치기 파일은 없다', () => {
+    const 참조: 펼친파일 = { 종류: 'SpawnerA@SceneX', 장면: 'SceneX', 칸: { 'SpawnerA.Waves[0]': 'WaveA (Game.WaveData)', 'SpawnerA.Waves[0].Count': 2 } };
+    const 숫자만: 펼친파일 = { 종류: 'SpawnerA@SceneX', 장면: 'SceneX', 칸: { 'SpawnerA.Waves[0].Count': 2 } };
+    expect(웨이브데이터있나([참조], ['SpawnerA'], 'SceneX')).toBe(true);
+    expect(웨이브데이터있나([숫자만], ['SpawnerA'], 'SceneX')).toBe(false);
+    expect(웨이브데이터있나([{ ...숫자만, 진행만: true }], ['SpawnerA'], 'SceneX')).toBe(true);
+    expect(웨이브데이터있나([참조], ['/Pool/Walker'], 'SceneX')).toBe(false);
+  });
+});
+
 describe('열림조건 · 안 본 프리팹', () => {
   const 곳줄 = { kind: 'STAGE', key: 'stage:둘째', name: 's', line: '', learned: { text: 'ㄱ', belief: 'SEEN', data: { 상태: '가봄', 장면: 'S', 결과: { 주소: 'ResultText', 깸: '승 리', 짐: '패 배' }, 끝웨이브: { 수: 3, 출처: '빌드 데이터' } } } };
   const 계획줄 = { kind: 'TRIAL', key: 'trial:둘째', name: 't', line: '', learned: { text: 'ㄱ', belief: 'SEEN', data: { 곳: 'stage:둘째' } } };
@@ -64,5 +80,61 @@ describe('열림조건 · 안 본 프리팹', () => {
     const r = 열림조건(줄들, [끝까지(1), 끝까지(2, ['Walker', 'Hero'])], 'stage:둘째', 있음, 남음);
     expect(r).toEqual({ 열림: false, 까닭: expect.stringContaining('다시 넘겼는데도 안 본 프리팹 2건(Walker · Hero)') });
     expect(r).toEqual({ 열림: false, 까닭: expect.stringContaining('data.안펼침') });
+  });
+});
+
+describe('남은 일 목록 · 다시 넘길 맵', () => {
+  let 자료 = '';
+  beforeEach(() => {
+    자료 = mkdtempSync(join(tmpdir(), 'game-reopen-'));
+  });
+  afterEach(() => rmSync(자료, { recursive: true, force: true }));
+  const 쓰기 = (이름: string, 글: string) => writeFileSync(join(자료, 이름), 글);
+  const 지도 = (안펼침: object) => ['# 게임 지도', '',
+    '## STAGE (STAGE) — 1개', `- stage:둘째 · 둘째 · 배움 ${JSON.stringify({ text: '둘째 맵', belief: 'SEEN', data: { 상태: '가봄', 장면: 'SceneX', 끝웨이브: { 수: 3, 출처: '빌드 데이터' } } })}`,
+    '## PROBE (PROBE) — 1개', `- probe:펼치기 · 펼치기 · 배움 ${JSON.stringify({ text: '펼치기', belief: 'SEEN', data: { 안펼침 } })}`].join('\n');
+  const 모음 = (이름: string, 덧: object = {}) => 쓰기(`game-play/${이름}-정보모으기.json`, JSON.stringify({
+    함수: '정보모으기', 인자: [자료, 'stage:둘째', '--wave', '/Root/SpawnerA|SpawnerA.Wave', '--call', '/Root/SpawnerA|SpawnerA.Skip'], 값: { 정보모으기: { 곳: 'stage:둘째', 단계: 3, 끝까지: true, ...덧 } }, 치트: true,
+  }));
+  const 자료만들기 = () => {
+    mkdirSync(join(자료, 'game-props'));
+    mkdirSync(join(자료, 'game-play'));
+    쓰기('game-props/SpawnerA@SceneX.json', JSON.stringify({ 종류: 'SpawnerA@SceneX', 장면: 'SceneX', 진행만: true, 칸: { 'SpawnerA.Waves[0]': 'WaveA (Game.WaveData)', 'SpawnerA.Waves[0].Count': 2 } }));
+    쓰기('game-props/Walker.json', JSON.stringify({ 종류: 'Walker', 장면: 'SceneX', 칸: { 'Walker.Speed': 1 } }));
+    쓰기('game-types.txt', 'WaveData Count:int\nUnitStats Hp:int\n');
+    쓰기('game-build-data.json', JSON.stringify({ WaveData: { WaveA: { Count: 2, Units: [{ 이름: 'GameObject/Walker' }, { 이름: 'GameObject/Runner' }, { 이름: 'GameObject/Hero' }] } }, UnitStats: { RunnerStats: { Hp: 3 }, HeroStats: { Hp: 9 } } }));
+    쓰기('game-map.txt', 지도({ 'UnitStats/Runner*': '넘기기 명령이 끝까지 넘긴 맵을 다시 안 연다', 'UnitStats/Hero*': '넘기기 명령이 끝까지 넘긴 맵을 다시 안 연다' }));
+  };
+
+  it('끝까지 넘긴 맵에 안 본 프리팹이 남았으면 안펼침 이유와 상관없이 다시 넘길 맵으로 띄운다', () => {
+    자료만들기();
+    모음('20261202010000000');
+    const 글 = 남은목록글(자료);
+    expect(글).toContain('# 안 펼친 빌드 데이터 0');
+    expect(글).toContain('# 다시 넘길 맵 1');
+    expect(글).toContain('stage:둘째 는 출현기가 부르는 프리팹 2건(Hero · Runner)을 아직 못 봤다');
+    expect(정리남은것(자료).join('\n')).toContain('다시 넘길 맵 1(stage:둘째)');
+  });
+
+  it('진행만 표시 없는 손 펼치기 출현기 파일이어도 웨이브 데이터 참조 칸이 있으면 펼치기만이 아니라 다시 넘길 맵이다', () => {
+    자료만들기();
+    쓰기('game-props/SpawnerA@SceneX.json', JSON.stringify({ 종류: 'SpawnerA@SceneX', 장면: 'SceneX', 칸: { 'SpawnerA.Waves[0]': 'WaveA (Game.WaveData)', 'SpawnerA.Waves[0].Count': 2 } }));
+    모음('20261202010000000');
+    expect(남은목록글(자료)).toContain('# 다시 넘길 맵 1');
+  });
+
+  it('웨이브 데이터 참조 칸이 빈 출현기 파일(목록 원소를 못 읽음)은 여전히 펼치기만이라 다시 넘길 맵이 아니다', () => {
+    자료만들기();
+    쓰기('game-props/SpawnerA@SceneX.json', JSON.stringify({ 종류: 'SpawnerA@SceneX', 장면: 'SceneX', 칸: { 'SpawnerA.Delay': 1 }, 목록칸: ['SpawnerA.Waves — 원소 [i] 를 못 읽음'] }));
+    모음('20261202010000000');
+    expect(남은목록글(자료)).toContain('# 다시 넘길 맵 0');
+  });
+
+  it('다시 넘겨 끝까지 간 기록이 생기면 목록에서 사라진다', () => {
+    자료만들기();
+    모음('20261202010000000');
+    모음('20261202020000000', { 다시넘김: ['Hero', 'Runner'] });
+    expect(남은목록글(자료)).toContain('# 다시 넘길 맵 0');
+    expect(정리남은것(자료).join('\n')).not.toContain('다시 넘길 맵');
   });
 });

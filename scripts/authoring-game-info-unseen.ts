@@ -5,10 +5,11 @@ import { join } from 'node:path';
 
 import { 게임자리 } from './authoring-game.js';
 import { 종류 } from './authoring-game-bundles.js';
-import { 참조글 } from './authoring-learn-check.js';
+import { 깃발읽기 } from './authoring-game-info-args.js';
+import { 정적칸, 참조글 } from './authoring-learn-check.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
-export interface 펼친파일 { 종류: string; 장면: string | null; 칸: Record<string, unknown> }
+export interface 펼친파일 { 종류: string; 장면: string | null; 칸: Record<string, unknown>; 진행만?: true }
 
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 /** 값 파일 종류 · 프리팹 이름을 같은 형태로. 장면 꼬리(@장면) · 경로 · (Clone) · 순번((1) · [0])을 뗀다 */
@@ -23,6 +24,17 @@ function 빌드값(빌드: Record<string, unknown>, 타입: string, 이름: stri
   return 열쇠 === undefined ? undefined : 표[열쇠];
 }
 
+/** 장면 꼬리가 붙은 파일은 장면 칸이 비어도 그 장면 것이다 */
+const 출현기파일인가 = (f: 펼친파일, 출현기: readonly string[], 장면: string): boolean => 출현기.some((k) => f.종류 === `${k}@${장면}` || (f.종류 === k && f.장면 === 장면));
+
+/**
+ * 그 장면 출현기 값 파일에 웨이브 데이터가 있나 — 엔진 참조 표기("<인스턴스> (<이름공간>.<타입>)") 칸과 그 아래 칸이 있거나, 웨이브 넘기기가 남긴 파일(진행만)이다.
+ * 진행만도 받는 것은 웨이브 설정을 참조 없이 출현기 안에 바로 두는 게임 때문이다(그 게임은 참조 표기 칸이 없다).
+ * 없으면(옛 SDK 가 목록 원소를 못 읽음) 웨이브 넘기기가 펼치기만 한다. 16134 는 손 펼치기로 웨이브 데이터가 다 있는 출현기 파일이 진행만 표시가 없어 펼치기만에 갇혔다
+ */
+export const 웨이브데이터있나 = (파일들: readonly 펼친파일[], 출현기: readonly string[], 장면: string): boolean =>
+  파일들.some((f) => 출현기파일인가(f, 출현기, 장면) && (f.진행만 === true || Object.keys(정적칸(f.칸)).length > 0));
+
 /**
  * 출현기(넘기기가 부르는 오브젝트 종류)의 그 장면 값 파일 참조 칸에서 시작해 빌드 데이터의 `{ 이름: "<타입>/<인스턴스>" }` 참조를 따라간다.
  * GameObject 참조는 프리팹이다. 프리팹 가운데 어느 값 파일 종류와도 안 맞는 것을 이름 차례로 돌려준다. 칸 이름은 안 본다(게임마다 다르다)
@@ -31,9 +43,8 @@ function 빌드값(빌드: Record<string, unknown>, 타입: string, 이름: stri
 export function 안본프리팹(파일들: readonly 펼친파일[], 빌드: Record<string, unknown>, 출현기: readonly string[], 장면: string): string[] {
   const 할것: [string, string, unknown][] = [];
   const 프리팹 = new Set<string>();
-  // 장면 꼬리가 붙은 파일은 장면 칸이 비어도 그 장면 것이다(장면값파일있나와 같은 기준)
   for (const f of 파일들) {
-    if (!출현기.some((k) => f.종류 === `${k}@${장면}` || (f.종류 === k && f.장면 === 장면))) continue;
+    if (!출현기파일인가(f, 출현기, 장면)) continue;
     for (const v of Object.values(f.칸)) {
       const m = typeof v === 'string' ? 참조글.exec(v) : null;
       if (m === null) continue;
@@ -64,28 +75,68 @@ export function 안본프리팹(파일들: readonly 펼친파일[], 빌드: Reco
   return [...프리팹].filter((p) => !본.has(맞춤(p))).sort();
 }
 
-/** 자료 폴더의 값 파일 · 빌드 데이터를 읽어 안본프리팹. 빌드 데이터가 없거나 깨졌으면 빈 목록(다시 열 근거가 없다) */
-export function 자료안본프리팹(자료: string, 출현기: readonly string[], 장면: string): string[] {
-  let 빌드: Record<string, unknown>;
-  try {
-    빌드 = 객체(JSON.parse(안전히읽기(자료, 게임자리.빌드데이터, 200_000_000) ?? '{}'));
-  } catch {
-    return [];
-  }
-  const 폴더 = join(자료, 게임자리.값파일);
+function 값파일읽기(자료: string): 펼친파일[] | null {
   let 이름들: string[];
+  const 폴더 = join(자료, 게임자리.값파일);
   try {
     이름들 = readdirSync(폴더).filter((x) => x.endsWith('.json'));
   } catch {
-    return [];
+    return null;
   }
-  const 파일들 = 이름들.flatMap((이름): 펼친파일[] => {
+  return 이름들.flatMap((이름): 펼친파일[] => {
     try {
       const x = 객체(JSON.parse(안전히읽기(폴더, 이름, 2_000_000) ?? 'null'));
-      return typeof x.종류 === 'string' && x.종류 !== '' ? [{ 종류: x.종류, 장면: typeof x.장면 === 'string' ? x.장면 : null, 칸: 객체(x.칸) }] : [];
+      return typeof x.종류 === 'string' && x.종류 !== '' ? [{ 종류: x.종류, 장면: typeof x.장면 === 'string' ? x.장면 : null, 칸: 객체(x.칸), ...(x.진행만 === true ? { 진행만: true as const } : {}) }] : [];
     } catch {
       return [];
     }
   });
-  return 안본프리팹(파일들, 빌드, 출현기, 장면);
+}
+
+/** 자료 폴더의 출현기 값 파일에 웨이브 데이터가 있나 — 부를 때마다 다시 읽는다(펼치기만 뒤에 새 파일을 본다) */
+export const 자료웨이브데이터있나 = (자료: string, 출현기: readonly string[]) => (장면: string): boolean => 웨이브데이터있나(값파일읽기(자료) ?? [], 출현기, 장면);
+
+function 자료읽기(자료: string): { 빌드: Record<string, unknown>; 파일들: 펼친파일[] } | null {
+  const 파일들 = 값파일읽기(자료);
+  if (파일들 === null) return null;
+  try {
+    return { 빌드: 객체(JSON.parse(안전히읽기(자료, 게임자리.빌드데이터, 200_000_000) ?? '{}')), 파일들 };
+  } catch {
+    return null;
+  }
+}
+
+/** 장면마다 안본프리팹. 값 파일 · 빌드 데이터는 처음 부를 때 한 번 읽는다(빌드 데이터가 수백 MB 일 수 있다). 없거나 깨졌으면 빈 목록(다시 열 근거가 없다) */
+export function 자료안본프리팹(자료: string, 출현기: readonly string[]): (장면: string) => string[] {
+  let 읽음: ReturnType<typeof 자료읽기> | undefined;
+  return (장면) => {
+    if (읽음 === undefined) 읽음 = 자료읽기(자료);
+    return 읽음 === null ? [] : 안본프리팹(읽음.파일들, 읽음.빌드, 출현기, 장면);
+  };
+}
+
+/** 앞서 웨이브 넘기기가 부른 출현기 종류를 곳마다 — 정보 모으기 기록 인자를 깃발읽기로 다시 읽는다. 그 곳 기록이 없으면 모든 기록을 합친 것(클리어만 한 맵). 남은 일 목록이 다시 넘길 맵을 셀 때 쓴다 */
+export function 넘기기출현기(자료: string): (곳: string) => string[] {
+  const 폴더 = join(자료, 게임자리.조작기록);
+  let 이름들: string[] = [];
+  try {
+    이름들 = readdirSync(폴더).filter((x) => x.endsWith('-정보모으기.json'));
+  } catch {
+    // 기록이 없으면 출현기 단서가 없다
+  }
+  const 곳마다 = new Map<string, Set<string>>();
+  const 모두 = new Set<string>();
+  for (const 이름 of 이름들) {
+    try {
+      const 인자 = 객체(JSON.parse(안전히읽기(폴더, 이름, 2_000_000) ?? 'null')).인자;
+      const 깃발 = Array.isArray(인자) && 인자.every((x) => typeof x === 'string') ? 깃발읽기(인자) : '인자 없음';
+      if (typeof 깃발 === 'string') continue;
+      const 들 = 곳마다.get(깃발.곳) ?? new Set<string>();
+      for (const 주소 of [깃발.웨이브.주소, ...깃발.부름들.map((x) => x.주소)]) [들, 모두].forEach((x) => x.add(종류(주소)));
+      곳마다.set(깃발.곳, 들);
+    } catch {
+      // 깨진 기록은 출현기 단서가 없는 것과 같다
+    }
+  }
+  return (곳) => [...(곳마다.get(곳) ?? 모두)];
 }
