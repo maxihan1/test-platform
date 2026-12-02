@@ -166,7 +166,7 @@ export function 옮김검사(들: readonly 가른줄[], 표: 옮김표, 결과: 
   }
   for (const [번호, 줄들] of 항목줄) {
     const 항목 = 모두.get(번호)!;
-    const 여럿 = 화면뿐(항목) ? 여러대상(번호, 줄들.map((x) => x.줄.learned?.data)) : null;
+    const 여럿 = 화면뿐(항목) ? 여러대상(번호, 항목.text, 줄들.map((x) => x.줄.learned?.data)) : null;
     if (여럿 !== null) 틀림.push(여럿);
     const 판정들 = 줄들.filter((x) => x.가름.갈래 === '판정');
     const 버그들 = 줄들.filter((x) => x.가름.갈래 === '버그');
