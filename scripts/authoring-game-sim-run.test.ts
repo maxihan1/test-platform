@@ -19,7 +19,7 @@ describe('못 심는 곳 자리후보 빼기', () => {
     if ('틀림' in m) throw new Error(m.틀림);
     expect(못심는곳빼기(자료, m)).toMatchObject({ 뺀: 0 });
     mkdirSync(join(자료, 'game-nav'), { recursive: true });
-    const 훑음: 맵훑기 = { 곳: 'stage:시험', 칸크기: 1, 열림: [], 막힘: [], 끊김: false, 못심음: [{ 중심: [3, 3], 반: [1, 1], 각: 0 }, { 중심: [8, 2], 반지름: 0.5 }], 캐릭터: '/고양이', 때: '2026-11-29' };
+    const 훑음: 맵훑기 = { 곳: 'stage:시험', 칸크기: 1, 열림: [], 막힘: [], 끊김: false, 못심음: [{ 중심: [3, 3], 반: [1, 1], 각: 0 }, { 중심: [8, 2], 반지름: 0.5 }], 캐릭터: '/Hero', 때: '2026-11-29' };
     writeFileSync(훑기파일(자료, 'stage:시험'), JSON.stringify(훑음));
     const r = 못심는곳빼기(자료, m);
     expect(r.뺀).toBe(2);
