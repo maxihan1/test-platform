@@ -2,7 +2,7 @@
 
 import ts from 'typescript';
 
-const 부른이름 = (c: ts.CallExpression): string => (ts.isPropertyAccessExpression(c.expression) ? c.expression.name.text : ts.isIdentifier(c.expression) ? c.expression.text : '');
+export const 부른이름 = (c: ts.CallExpression): string => (ts.isPropertyAccessExpression(c.expression) ? c.expression.name.text : ts.isIdentifier(c.expression) ? c.expression.text : '');
 // 걷는 입력 — 끌기 · 터치(조이스틱)와, 방향을 셈해 누르는 키(key · keyDown 의 첫 인자가 글자 그대로가 아니다). key('Q') 같은 던지기 · 공격 키는 아니다. pad 는 패드 종류만 정해 안 움직인다
 const 걷는입력 = (x: ts.Node): boolean => {
   if (!ts.isCallExpression(x)) return false;
@@ -11,7 +11,7 @@ const 걷는입력 = (x: ts.Node): boolean => {
   const 첫 = x.arguments[0];
   return (이름 === 'key' || 이름 === 'keyDown') && 첫 !== undefined && !ts.isStringLiteralLike(첫);
 };
-const 반복인가 = (n: ts.Node): boolean => ts.isWhileStatement(n) || ts.isDoStatement(n) || ts.isForStatement(n) || ts.isForOfStatement(n) || ts.isForInStatement(n);
+export const 반복인가 = (n: ts.Node): boolean => ts.isWhileStatement(n) || ts.isDoStatement(n) || ts.isForStatement(n) || ts.isForOfStatement(n) || ts.isForInStatement(n);
 const 함수인가 = (n: ts.Node): n is ts.FunctionLikeDeclaration => ts.isFunctionDeclaration(n) || ts.isMethodDeclaration(n) || ts.isArrowFunction(n) || ts.isFunctionExpression(n);
 const 함수이름 = (n: ts.FunctionLikeDeclaration): string | undefined => {
   if ((ts.isFunctionDeclaration(n) || ts.isMethodDeclaration(n)) && n.name !== undefined) return n.name.getText();
@@ -19,7 +19,7 @@ const 함수이름 = (n: ts.FunctionLikeDeclaration): string | undefined => {
   return ts.isVariableDeclaration(위) || ts.isPropertyDeclaration(위) || ts.isPropertyAssignment(위) ? 위.name.getText() : undefined;
 };
 /** 안 어딘가에 조건에 맞는 노드가 있나. 깊이가 false 면 안쪽 함수 몸통은 안 본다 */
-const 들었나 = (n: ts.Node, f: (x: ts.Node) => boolean, 깊이 = true): boolean =>
+export const 들었나 = (n: ts.Node, f: (x: ts.Node) => boolean, 깊이 = true): boolean =>
   f(n) || (ts.forEachChild(n, (c) => (!깊이 && 함수인가(c) ? undefined : 들었나(c, f, 깊이) ? true : undefined)) ?? false);
 const 이름들 = (n: ts.Node): string[] => (ts.isIdentifier(n) ? [n.text] : ts.isObjectBindingPattern(n) || ts.isArrayBindingPattern(n) ? n.elements.flatMap((e) => (ts.isBindingElement(e) ? 이름들(e.name) : [])) : []);
 // 좌표가 될 수 있는 인자 — 수 · 점 · 배열 타입이나 수 · 배열 기본값. 주소 · 키 이름(글자) 인자는 아니다
@@ -46,8 +46,8 @@ const 거리인가 = (x: ts.Node): boolean =>
   (ts.isCallExpression(x) && (/^Math\.(hypot|sqrt)$/.test(x.expression.getText()) || /거리|dist/i.test(부른이름(x)))) ||
   (ts.isBinaryExpression(x) && (x.operatorToken.kind === ts.SyntaxKind.AsteriskAsteriskToken || (x.operatorToken.kind === ts.SyntaxKind.AsteriskToken && x.left.getText() === x.right.getText())));
 
-/** kit 에서 가져온 길따라걷기 · 순서대로(안에서 격자길로 걷는다)를 부르는 이름 → 원래 이름. import 별칭까지 본다. 같은 이름의 다른 함수는 안 본다 */
-function 따라걷기이름들(sf: ts.SourceFile): Map<string, string> {
+/** kit 에서 가져온 원래들(길따라걷기 · 순서대로 · 가림이걷힐때까지 …)을 부르는 이름 → 원래 이름. import 별칭까지 본다. 같은 이름의 다른 함수는 안 본다 */
+export function kit에서가져온(sf: ts.SourceFile, 원래들: ReadonlySet<string>): Map<string, string> {
   const 이름 = new Map<string, string>();
   for (const s of sf.statements) {
     if (!ts.isImportDeclaration(s) || !ts.isStringLiteral(s.moduleSpecifier) || !s.moduleSpecifier.text.startsWith('@platform/kit')) continue;
@@ -55,7 +55,7 @@ function 따라걷기이름들(sf: ts.SourceFile): Map<string, string> {
     if (묶음 === undefined || !ts.isNamedImports(묶음)) continue;
     for (const x of 묶음.elements) {
       const 원래 = (x.propertyName ?? x.name).text;
-      if (원래 === '길따라걷기' || 원래 === '순서대로') 이름.set(x.name.text, 원래);
+      if (원래들.has(원래)) 이름.set(x.name.text, 원래);
     }
   }
   return 이름;
@@ -132,7 +132,8 @@ const 내보냄 = (f: ts.FunctionLikeDeclaration): boolean => {
  * 이름이 아니라 모양으로 본다. ponytail: 클래스 메서드는 export 를 안 본다 — 메서드로 곧게 걷기를 내보내는 일이 생기면 private 을 본다
  */
 export function 곧게걷는자리(sf: ts.SourceFile): string[] {
-  const 따라 = 따라걷기이름들(sf);
+  // 순서대로는 안에서 격자길로 걷는다
+  const 따라 = kit에서가져온(sf, new Set(['길따라걷기', '순서대로']));
   const 넘긴이름 = new Set<string>();
   const 틀림: string[] = [];
   const 줄 = (n: ts.Node) => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
