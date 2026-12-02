@@ -17,12 +17,14 @@ describe('게임형식 — 웨이브 넘기기를 직접 만든 자리', () => {
       "  await game.waitForValue(출현기, 'Spawner.waveIndex', 앞 + 1, { timeoutMs: 25_000 });",
       '}',
     ].join('\n');
-    expect(본다(따로)).toEqual([expect.stringMatching(/^tests\/x\/helpers\/wave\.helper\.ts:8 — 넘기기 call 뒤 waitForValue 로 번호가 앞\+N 과 같아지길 기다린다\. .*웨이브넘기기/)]);
-    const 한함수 = `${머리}export async function 넘기기(game: GameDriver, 앞: number) {\n  await game.setupCall(출현기, 'Spawner.SkipWave');\n  await game.waitForValue(출현기, 'Spawner.waveIndex', 앞 + 2);\n}\n`;
-    expect(본다(한함수)).toHaveLength(1);
+    expect(본다(따로)).toEqual([expect.stringMatching(/^tests\/x\/helpers\/wave\.helper\.ts:8 — 넘기기 call 뒤 waitForValue 로 번호가 앞\+1 과 같아지길 기다린다\. .*웨이브넘기기/)]);
+    const 한함수 = (기다림: string) =>
+      `${머리}export async function 넘기기(game: GameDriver) {\n  const 앞 = Number(await game.get(출현기, 'Spawner.waveIndex'));\n  await game.setupCall(출현기, 'Spawner.SkipWave');\n  ${기다림}\n}\n`;
+    expect(본다(한함수("await game.waitForValue(출현기, 'Spawner.waveIndex', 1 + 앞);"))).toHaveLength(1);
+    expect(본다(한함수("const 다음 = 앞 + 1;\n  await game.waitForValue(출현기, 'Spawner.waveIndex', 다음);"))).toHaveLength(1);
   });
 
-  it('넘기기 없이 값이 하나 늘길 기다리거나 · 넘긴 뒤 정해진 값을 기다리거나 · kit 웨이브넘기기를 쓰면 안 짚는다', () => {
+  it('넘기기 없이 값이 하나 늘길 기다리거나 · 골드를 더하고 기다리거나 · 넘긴 뒤에 앞 값을 읽거나 · 정해진 값을 기다리거나 · kit 웨이브넘기기를 쓰면 안 짚는다', () => {
     const 글 = [
       머리,
       "import { 웨이브넘기기 } from '@platform/kit/parts';",
@@ -30,10 +32,20 @@ describe('게임형식 — 웨이브 넘기기를 직접 만든 자리', () => {
       "  await game.click('/Item');",
       "  await game.waitForValue('/Bag', 'Bag.count', 앞 + 1);",
       '}',
+      'export async function 골드준비(game: GameDriver) {',
+      "  const 앞 = Number(await game.get('/HUD', 'Gold.amount'));",
+      "  await game.setupCall('/Shop', 'Shop.AddGold', [100]);",
+      "  await game.waitForValue('/HUD', 'Gold.amount', 앞 + 100);",
+      '}',
+      'export async function 넘기고줍기(game: GameDriver) {',
+      "  await game.setupCall(출현기, 'Spawner.SkipWave');",
+      "  const 앞 = Number(await game.get(출현기, 'Spawner.waveIndex'));",
+      "  await game.waitForValue(출현기, 'Spawner.waveIndex', 앞 + 1);",
+      '}',
       'export async function 보스까지(game: GameDriver) {',
       "  await game.setupCall(출현기, 'Spawner.KillAll');",
       "  await game.waitForValue(출현기, 'Spawner.alive', 0);",
-      "  return 웨이브넘기기(game, { 넘기기: [{ 주소: 출현기, 메서드: 'Spawner.SkipWave' }], 웨이브: { 주소: 출현기, 칸: 'Spawner.waveIndex' } }, async () => (await game.find('/Boss')) !== null);",
+      "  return 웨이브넘기기(game, { 넘기기: [{ 주소: 출현기, 메서드: 'Spawner.SkipWave' }], 웨이브: { 주소: 출현기, 칸: 'Spawner.waveIndex' }, 적수: async () => 0 }, async () => (await game.find('/Boss')) !== null);",
       '}',
     ].join('\n');
     expect(본다(글)).toEqual([]);

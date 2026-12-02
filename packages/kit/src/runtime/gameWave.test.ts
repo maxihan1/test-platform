@@ -35,7 +35,7 @@ const 넘기기 = [
   { 주소: '/Pool/Spawner', 메서드: 'Spawner.ClearLive' },
   { 주소: '/Pool/Spawner', 메서드: 'Spawner.SkipWave' },
 ];
-const 자리 = (적수?: () => Promise<number>) => ({ 넘기기, 웨이브: { 주소: '/Pool/Spawner', 칸: 'Spawner.waveIndex' }, 적수 });
+const 자리 = (적수: () => Promise<number> = async () => 0) => ({ 넘기기, 웨이브: { 주소: '/Pool/Spawner', 칸: 'Spawner.waveIndex' }, 적수 });
 
 describe('웨이브넘기기', () => {
   it('출현이 끝나야 번호가 오르는 출현기도 번호가 앞+1 이상이 될 때까지 기다렸다가 다음을 넘긴다 · 투표 웨이브로 2 올라도 된다', async () => {
@@ -76,8 +76,35 @@ describe('웨이브넘기기', () => {
     await expect(웨이브넘기기(멈춘, 자리(), async () => false, { 쉬기, 시계, 변화없음ms: 1_000 })).rejects.toThrow('웨이브 2 이 1초 안에 넘어가지 않았습니다');
   });
 
-  it('웨이브 번호를 수로 못 읽으면 칸 이름을 달아 던진다', async () => {
-    const 이상 = { get: async () => 'abc', setupCall: async () => undefined };
-    await expect(웨이브넘기기(이상, 자리(), async () => false, { 쉬기: 안쉼 })).rejects.toThrow('/Pool/Spawner Spawner.waveIndex 를 수로 못 읽었습니다');
+  it('웨이브 번호를 수로 못 읽으면(글자 · null · 빈 글자) 칸 이름을 달아 던진다', async () => {
+    for (const 값 of ['abc', null, '']) {
+      const 이상 = { get: async () => 값, setupCall: async () => undefined };
+      await expect(웨이브넘기기(이상, 자리(), async () => false, { 쉬기: 안쉼 })).rejects.toThrow('/Pool/Spawner Spawner.waveIndex 를 수로 못 읽었습니다');
+    }
+  });
+
+  it('넘긴 직후 적 수를 잠깐 못 읽어도 기다린다 · 상한까지 못 읽으면 마지막 오류를 단다', async () => {
+    const 출현 = 가짜출현기(5);
+    let 번째 = 0;
+    const 흔들림 = async () => {
+      번째 += 1;
+      if (번째 <= 2) throw new Error('/Pool/Enemies 가 없습니다');
+      return 출현.적수();
+    };
+    await expect(웨이브넘기기(출현.game, 자리(흔들림), async () => 출현.웨이브 >= 3, { 쉬기: 안쉼 })).resolves.toBe(true);
+    let 지금 = 0;
+    const 멈춘 = { get: async () => 2, setupCall: async () => undefined };
+    const 늘없음 = async (): Promise<number> => {
+      throw new Error('/Pool/Enemies 가 없습니다');
+    };
+    await expect(
+      웨이브넘기기(멈춘, 자리(늘없음), async () => false, { 쉬기: async (ms) => void (지금 += ms), 시계: () => 지금, 변화없음ms: 1_000 }),
+    ).rejects.toThrow('마지막 읽기 오류: /Pool/Enemies 가 없습니다');
+  });
+
+  it('넘긴 뒤 웨이브 번호가 내려가면 시간 초과가 아니라 내려갔다고 던진다', async () => {
+    let 읽음 = 0;
+    const 처음으로 = { get: async () => ((읽음 += 1) === 1 ? 5 : 1), setupCall: async () => undefined };
+    await expect(웨이브넘기기(처음으로, 자리(), async () => false, { 쉬기: 안쉼 })).rejects.toThrow('웨이브 번호가 5 에서 1 으로 내려갔습니다');
   });
 });

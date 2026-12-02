@@ -9,8 +9,8 @@ export interface 웨이브자리 {
   넘기기: readonly { 주소: string; 메서드: string; 인자?: (string | number | boolean)[] }[];
   /** 웨이브 번호 칸 */
   웨이브: { 주소: string; 칸: string };
-  /** 살아 있는 적 수. 주면 번호가 그대로여도 적 수가 바뀌는 동안은 출현 중으로 보고 기다린다 */
-  적수?: () => Promise<number>;
+  /** 살아 있는 적 수(출현기 칸 · 적 묶음 findAll 수). 번호가 그대로여도 적 수가 움직이는 동안은 출현 중으로 보고 기다린다. 없으면 번호가 늦게 오르는 출현기에서 30초에 끊긴다 */
+  적수: () => Promise<number>;
 }
 
 export interface 웨이브넘기기설정 {
@@ -36,7 +36,9 @@ export async function 웨이브넘기기(
   const { 최대넘김 = 16, 쉬기 = (ms) => new Promise((깨운다) => setTimeout(깨운다, ms)), 시계 = Date.now } = 설정;
   const 한도 = 기다림한도(설정.변화없음ms ?? 30_000);
   const 번호 = async (): Promise<number> => {
-    const v = Number(await game.get(자리.웨이브.주소, 자리.웨이브.칸));
+    const 읽음 = await game.get(자리.웨이브.주소, 자리.웨이브.칸);
+    // null · 빈 글자를 0 으로 읽으면 "웨이브 0 이 안 넘어갔다"로 엉뚱하게 끝난다
+    const v = typeof 읽음 === 'number' ? 읽음 : typeof 읽음 === 'string' && 읽음.trim() !== '' ? Number(읽음) : Number.NaN;
     if (Number.isNaN(v)) throw new Error(`${자리.웨이브.주소} ${자리.웨이브.칸} 를 수로 못 읽었습니다`);
     return v;
   };
@@ -46,14 +48,24 @@ export async function 웨이브넘기기(
     for (const 부 of 자리.넘기기) await game.setupCall(부.주소, 부.메서드, 부.인자 ?? []);
     let 지난 = '';
     let 바뀐때 = 시계();
+    let 못읽음: string | undefined;
     for (;;) {
       if (await 나왔나()) return true;
-      const 지금 = await 번호();
-      if (지금 >= 앞 + 1) break;
-      const 상태 = `${지금}|${자리.적수 === undefined ? '' : await 자리.적수()}`;
+      // 넘긴 직후 출현기 · 적 묶음을 잠깐 못 읽는 것은 waitForValue 처럼 아직으로 본다. 상한까지 이어지면 마지막 오류를 단다
+      let 상태 = 지난;
+      let 지금: number | undefined;
+      try {
+        지금 = await 번호();
+        상태 = `${지금}|${await 자리.적수()}`;
+        못읽음 = undefined;
+      } catch (e) {
+        못읽음 = e instanceof Error ? e.message : String(e);
+      }
+      if (지금 !== undefined && 지금 >= 앞 + 1) break;
+      if (지금 !== undefined && 지금 < 앞) throw new Error(`웨이브 번호가 ${앞} 에서 ${지금} 으로 내려갔습니다 (판이 끝났거나 처음으로 돌아갔다)`);
       if (상태 !== 지난) [지난, 바뀐때] = [상태, 시계()];
       // 문구는 waitFor 의 "초 안에 … 않았습니다" 형태라야 실패 유형이 시간 초과로 간다 (reporting/failureType.ts)
-      else if (시계() - 바뀐때 >= 한도) throw new Error(`웨이브 ${앞} 이 ${한도 / 1000}초 안에 넘어가지 않았습니다 (그동안 웨이브 번호 · 적 수가 그대로)`);
+      else if (시계() - 바뀐때 >= 한도) throw new Error(`웨이브 ${앞} 이 ${한도 / 1000}초 안에 넘어가지 않았습니다 (그동안 웨이브 번호 · 적 수가 그대로${못읽음 === undefined ? '' : ` · 마지막 읽기 오류: ${못읽음}`})`);
       await 쉬기(300);
     }
   }
