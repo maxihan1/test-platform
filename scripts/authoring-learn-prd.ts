@@ -189,7 +189,8 @@ export function 옮김검사(들: readonly 가른줄[], 표: 옮김표, 결과: 
     const x = 가른.get(열쇠);
     const 새항목 = 번호들.filter((n) => 이번.has(n)).map((n) => 모두.get(n)!);
     if (x === undefined || x.가름.갈래 !== '확인' || 새항목.length === 0 || 랜덤꼴.has(x.줄.learned?.shape ?? '')) continue;
-    const 빠진 = 대봄적은값(x.줄.learned?.data).filter((v) => !새항목.some((i) => 글에있나(i.text, v)));
+    // 대상 표 항목은 값이 길면 근거 quote 에 싣는다(prd-game.md) — 문장 · 인용 어디든 있으면 된다
+    const 빠진 = 대봄적은값(x.줄.learned?.data).filter((v) => !새항목.some((i) => [i.text, ...i.basis.map((b) => b.quote)].some((글) => 글에있나(글, v))));
     if (빠진.length > 0) 틀림.push(`${새항목.map((i) => i.reqId ?? i.임시).join(' · ')} — 확인 줄 ${열쇠} 의 값 · 조건(${빠진.map((v) => JSON.stringify(v)).join(' · ')})이 요구 문장에 없다. 지도의 숫자 · 조건 낱말을 그대로 옮긴다`);
   }
   return 틀림;

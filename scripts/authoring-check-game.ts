@@ -8,6 +8,7 @@ import { PC_PLATFORMS, PC항목인가 } from '@platform/kit/types';
 import ts from 'typescript';
 
 import { 기획서종류 } from '../apps/admin/src/prd/gameKinds.js';
+import { 게임자리 } from './authoring-game.js';
 import { 속성, 읽기 } from './authoring-held-apply.js';
 import { 명세글들 } from './authoring-proc-pieces.js';
 
@@ -77,8 +78,13 @@ function 좌표자리(sf: ts.SourceFile): number[] {
 }
 
 const 게임에서읽기 = '판정 값은 실행 때 game.findAll → game.members → game.get 으로 게임에서 읽고 기대 결과는 요구사항 항목 값만 쓴다';
-// 작성 자료 폴더의 값 파일 · 지도 · 빌드 데이터 · 요소 · 타입 파일(authoring-game.ts 게임자리). 실행 때 테스트 실행기에는 없고, 있어도 게임이 아니라 작성 때 읽은 값이다
-const 작성자료 = /game-(?:props|map|build-data|elements|types)\b/;
+// 작성 자료 폴더의 파일 · 폴더 이름(게임자리 — 값 파일 · 지도 · 빌드 데이터 · 판 기록 …). 실행 때 테스트 실행기에는 없고, 있어도 게임이 아니라 작성 때 읽은 값이다.
+// 경로 마디 하나가 그 이름일 때만 — 「/UI/endgame-map」 같은 오브젝트 이름은 안 걸린다. authoring-game 이 이 파일을 가져와 부를 때 만든다(순환 import 초기화 순서)
+let 작성자료: RegExp | undefined;
+const 작성자료글 = (): RegExp => {
+  const 이름들 = [...new Set(Object.values(게임자리).map((v) => v.split('/')[0]!.replace(/\.[a-z]+$/, '')))];
+  return (작성자료 ??= new RegExp(`(?:^|[\\\\/])(?:${이름들.join('|')})(?=$|[\\\\/.])`));
+};
 const 파일모듈 = new Set(['fs', 'node:fs', 'fs/promises', 'node:fs/promises']);
 
 /** 작성 때 남긴 자료를 읽는 자리 — 파일 모듈 가져오기 · 작성 자료 경로 글. 값 파일 숫자를 파일에서 다시 읽어 비교하면 게임이 아니라 작성 기록을 판정한다(2026-12-02 사용자 · 감시 세션) */
@@ -86,9 +92,10 @@ function 자료읽는자리(sf: ts.SourceFile): string[] {
   const 줄 = (n: ts.Node) => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
   const 틀림: string[] = [];
   const 걷기 = (n: ts.Node): void => {
-    if (ts.isImportDeclaration(n) && ts.isStringLiteral(n.moduleSpecifier) && 파일모듈.has(n.moduleSpecifier.text)) return void 틀림.push(`${줄(n)} — 파일을 읽는다(${n.moduleSpecifier.text}). ${게임에서읽기}`);
     const 글 = ts.isStringLiteralLike(n) ? n.text : ts.isTemplateExpression(n) ? n.getText(sf).slice(1, -1) : null;
-    if (글 !== null && 작성자료.test(글)) return void 틀림.push(`${줄(n)} — 작성 자료(${글})를 가리킨다. ${게임에서읽기}`);
+    // import · require · import() · export from 어느 형태든 모듈 이름 글자로 잡는다
+    if (글 !== null && 파일모듈.has(글)) return void 틀림.push(`${줄(n)} — 파일을 읽는다(${글}). ${게임에서읽기}`);
+    if (글 !== null && 작성자료글().test(글)) return void 틀림.push(`${줄(n)} — 작성 자료(${글})를 가리킨다. ${게임에서읽기}`);
     ts.forEachChild(n, 걷기);
   };
   걷기(sf);

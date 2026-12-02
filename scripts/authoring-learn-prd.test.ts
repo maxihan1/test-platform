@@ -193,6 +193,13 @@ describe('옮김검사', () => {
     expect(옮김검사(줄들, 표({ 'rule:체력': ['CGP-REQ-001'] }), [], [있던])).toEqual([]);
   });
 
+  it('값 파일 통째를 대 본 확인 줄은 data 에 옮긴 칸 값이 요구 문장이나 근거 인용에 있어야 한다 — 대상 표는 값이 길면 근거 quote 에 싣는다', () => {
+    const 줄들 = 들([['DATA', 'data:Walker_Level1', { ...확인, data: { 'Stats.Speed': 30, 'Stats.Range': 7, 대봄: { 값파일: 'Walker_Level1' } } }]]);
+    const 본 = (x: Partial<옮긴항목>) => 옮김검사(줄들, 표({ 'data:Walker_Level1': ['CGP-NEW-001'] }), [항목(x)], []);
+    expect(본({ text: 'Walker 표의 값대로 움직인다' })[0]).toContain('30 · 7');
+    expect(본({ text: 'Walker 표의 값대로 움직인다', basis: [{ from: '화면', quote: 'Walker L1 속도 30 · 사거리 7' }] })).toEqual([]);
+  });
+
   it('기획서가 적은 확정 항목과 다른 값은 observed 를 달라고 하지 않는다 — 테스트가 기획서 값으로 판정해 실패로 남는다', () => {
     expect(옮김검사(들([['RULE', 'rule:심기', 다름]]), 표({ 'rule:심기': ['CGP-REQ-001'] }), [], [{ reqId: 'CGP-REQ-001', feature: 'a', text: 'b', basis: [{ from: '기획서.docx', quote: 'b' }], status: 'CONFIRMED' }])).toEqual([]);
   });

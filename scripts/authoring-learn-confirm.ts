@@ -128,10 +128,12 @@ export function 대봄검사(data: unknown, 모든기록: readonly 판기록[], 
   return 걸림;
 }
 
-/** 확인 줄 대봄이 적은 고정 값 · 조건값 — 요구 문장에 그대로 있어야 한다(지도 → 요구 맞대기). 값 파일 통째 · 셈 · 「아님」은 안 낸다 */
+/** 확인 줄 대봄이 적은 고정 값 · 조건값 — 요구 문장에 그대로 있어야 한다(지도 → 요구 맞대기). 값 파일 통째는 data 에 옮긴 칸의 수(통째검사가 값 파일과 맞춘 것). 셈 · 「아님」은 안 낸다 */
 export function 대봄적은값(data: unknown): (string | number)[] {
   const 대 = 객체(객체(data).대봄);
-  if (통째인가(대) || 대.셈 !== undefined || !Array.isArray(대.기대)) return [];
+  // ponytail: 통째는 data 의 수를 다 칸으로 본다 — 수로 된 다른 메모 칸이 생기면 값 파일 칸 이름으로 거른다
+  if (통째인가(대)) return Object.entries(객체(data)).flatMap(([k, v]) => (k !== '대봄' && 수인가(v) ? [v] : []));
+  if (대.셈 !== undefined || !Array.isArray(대.기대)) return [];
   return (대.기대 as unknown[]).flatMap((g) => [객체(g).값, 객체(g).조건값]).filter((v): v is string | number => 수인가(v) || 글인가(v));
 }
 
