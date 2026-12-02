@@ -128,6 +128,37 @@ describe('게임형식 — 게임 작성', () => {
     expect(본다(케이스("platforms: ['android'],", '{ game }', "await game.tap('/UI/endgame-map'); await game.tap('/UI/game-over/Button');"))).toEqual([]);
   });
 
+  it('좌표로 곧게 걷는 함수(반복 안에서 키 · 끌기 입력 + 거리 계산)를 만들고 같은 파일에서 kit 길따라걷기에 넘기지 않으면 짚는다', () => {
+    const 곧게 = [
+      "import type { GameDriver } from '@platform/kit';",
+      '',
+      'export async function 가기(game: GameDriver, x: number, z: number): Promise<boolean> {',
+      '  const 끝 = Date.now() + 8000;',
+      '  const 누르기 = async (키: string) => game.keyDown(키);',
+      '  try {',
+      '    while (Date.now() < 끝) {',
+      "      const [px, pz] = (await game.get('/Hero', 'transform.position')) as [number, number];",
+      '      if (Math.hypot(x - px, z - pz) < 0.5) return true;',
+      "      await 누르기(x > px ? 'RightArrow' : 'LeftArrow');",
+      '    }',
+      '    return false;',
+      '  } finally {',
+      "    await game.keyUp('RightArrow');",
+      '  }',
+      '}',
+      '',
+    ].join('\n');
+    expect(본다(곧게, 'tests/ash/helpers/walk.helper.ts')).toEqual([
+      'tests/ash/helpers/walk.helper.ts:3 — 좌표로 곧게 걷는 함수 가기 를 직접 만들었다. 물 · 벽 앞에서 막힌다. 이 함수를 kit `@platform/kit/parts` 의 길따라걷기에 넘겨(길은 격자길) 같은 파일에서 걷는다',
+    ]);
+    const 길로 = `${곧게.replace("import type { GameDriver } from '@platform/kit';", "import type { GameDriver } from '@platform/kit';\nimport { 길따라걷기 } from '@platform/kit/parts';")}export const 걸어가기 = (game: GameDriver, 길: Parameters<typeof 길따라걷기>[1], 지금: [number, number], 목표: [number, number]) => 길따라걷기((p) => 가기(game, p[0], p[1]), 길, 지금, 목표, () => undefined);\n`;
+    expect(본다(길로, 'tests/ash/helpers/walk.helper.ts')).toEqual([]);
+    const 누른채로 = "export async function 누른채로(game: GameDriver, 키: string, 됐나: () => Promise<boolean>) {\n  await game.keyDown(키);\n  try {\n    for (;;) if (await 됐나()) return;\n  } finally {\n    await game.keyUp(키);\n  }\n}\n";
+    expect(본다(누른채로, 'tests/ash/helpers/press.helper.ts')).toEqual([]);
+    const 막힐때까지 = "export async function 끝까지(game: GameDriver, 키: string) {\n  let 앞 = await 자리(game);\n  await game.keyDown(키);\n  while (true) {\n    const 지금 = await 자리(game);\n    if (Math.hypot(지금[0] - 앞[0], 지금[1] - 앞[1]) < 0.05) break;\n    앞 = 지금;\n  }\n  await game.keyUp(키);\n}\n";
+    expect(본다(막힐때까지, 'tests/ash/helpers/edge.helper.ts')).toEqual([]);
+  });
+
   it('platforms 는 따옴표 꼴과 상관없이 android 하나만 받는다', () => {
     expect(본다(케이스('platforms: ["android"],'))).toEqual([]);
     expect(본다(케이스("platforms: ['android',] as const,"))).toEqual([]);
