@@ -9,7 +9,7 @@ import ts from 'typescript';
 
 import { 기획서종류 } from '../apps/admin/src/prd/gameKinds.js';
 import { 가림직접자리 } from './authoring-check-game-cover.js';
-import { 요구필드표, 값표빠짐자리 } from './authoring-check-game-value.js';
+import { 꺼진읽기자리, 요구필드표, 값표빠짐자리 } from './authoring-check-game-value.js';
 import { 곧게걷는자리 } from './authoring-check-game-walk.js';
 import { 웨이브직접자리 } from './authoring-check-game-wave.js';
 import { 게임자리 } from './authoring-game.js';
@@ -173,6 +173,7 @@ export function 게임형식(파일들: readonly { 경로: string; 글: string }
     for (const 줄 of 곧게걷는자리(sf)) 틀림.push(`${f.경로}:${줄}`);
     for (const 줄 of 웨이브직접자리(sf)) 틀림.push(`${f.경로}:${줄}`);
     for (const 줄 of 값표빠짐자리(sf, 요구필드)) 틀림.push(`${f.경로}:${줄}`);
+    for (const 줄 of 꺼진읽기자리(sf)) 틀림.push(`${f.경로}:${줄}`);
     for (const 줄 of 가림직접자리(sf, f.경로.endsWith('.spec.ts'))) 틀림.push(`${f.경로}:${줄}`);
   }
   return 틀림;
@@ -196,9 +197,10 @@ export function 스모크틀림(폴더: string, 글들: readonly string[]): { �
 export function 게임검사(트리: string, 경로들: readonly string[], env: NodeJS.ProcessEnv, 폴더?: string): { 이름: string; ok: boolean; 줄들: string[]; 머리?: string } | null {
   const 자료 = env[게임자료환경];
   const 읽음 = (p: string) => (existsSync(p) ? readFileSync(p, 'utf8') : null);
-  const 지도 = 자료 ? 지도열쇠들(읽음(join(자료, 'game-map.txt')), 읽음(join(자료, 'game-elements.json'))) : null;
+  const 지도글 = 자료 ? 읽음(join(자료, 게임자리.지도)) : null;
+  const 지도 = 자료 ? 지도열쇠들(지도글, 읽음(join(자료, 'game-elements.json'))) : null;
   const 파일들 = 경로들.filter((p) => p.startsWith('tests/') && p.endsWith('.ts') && existsSync(join(트리, p))).map((p) => ({ 경로: p, 글: readFileSync(join(트리, p), 'utf8') }));
-  const 요구필드 = 자료 ? 요구필드표(지도읽기(읽음(join(자료, 게임자리.지도)) ?? '').줄들, 값파일기록들(자료)) : new Map<string, Set<string>>();
+  const 요구필드 = 자료 ? 요구필드표(지도읽기(지도글 ?? '').줄들, 값파일기록들(자료)) : new Map<string, Set<string>>();
   const 틀림 = 게임형식(파일들, 지도?.열쇠 ?? null, env[PC게임환경] === 'windows' ? 'windows' : 'android', 요구필드);
   if (지도 === null && 틀림.length === 0) return null;
   const 케이스글들 = (자리: string) => (existsSync(자리) ? readdirSync(자리).filter((n) => n.endsWith('.spec.ts')).map((n) => readFileSync(join(자리, n), 'utf8')) : []);
