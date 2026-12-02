@@ -13,7 +13,7 @@ import { 항목비밀 } from '../execution/trial.js';
 import type { EvidenceTrace } from './apiTrace.js';
 import { toFields, toStep, 기기글, type RawStep } from './collectFields.js';
 import { 막힘을채운다, 실행단위들읽기 } from './collectProc.js';
-import { Blocked인가, 돈항목사유, 미실행사유를찾는다, type RunStatus } from './collectReason.js';
+import { Blocked인가, 돈항목사유, 못읽음인가, 미실행사유를찾는다, type RunStatus } from './collectReason.js';
 import { 원래항목읽기, 지금열 } from './collectRerun.js';
 
 export { 돈항목사유 } from './collectReason.js';
@@ -78,6 +78,8 @@ export interface EvidenceItem {
   procedure?: { id: string; name: string; seq: number; count: number } | null;
   /** Blocked 로 끝난 줄만 — 막은 케이스 번호(kit 이 못 정했으면 null). 판정은 Not tested 그대로다 (실행 §3.2 「판정이 아닌 결과」) */
   blocked?: { by: string | null };
+  /** 값을 못 읽어(verify.unread) 끝난 줄만 true — 판정은 Not tested 그대로이고 결함도 커버도 아니다 */
+  unread?: true;
   /** 한 건 실행이 덮은 항목만 — 이 항목이 다시 돈 결과이고 원래 항목이 여기 남는다 (도메인/리포팅 §8.4 「다시 실행이 붙은 실행」) */
   rerun?: { finishedAt: string; triggeredBy: string; original: EvidenceItem };
 }
@@ -226,6 +228,7 @@ export async function collectRun(runId: number, 고른?: string[]): Promise<Evid
       steps: 절차들.map((s) => toStep(s, 비밀, run.service_kind === 'API')),
       procedure: 프로시저,
       ...(못돈사유 === null && Blocked인가(row) ? { blocked: { by: row.blocked_by ?? null } } : {}),
+      ...(못돈사유 === null && 못읽음인가(row) ? { unread: true as const } : {}),
     };
   };
 

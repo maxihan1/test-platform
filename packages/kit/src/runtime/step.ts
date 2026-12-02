@@ -5,7 +5,7 @@ import { callerLine } from './callsite.js';
 import { runScope, stepScope, 붙는차례, type RunScope, type StepScope } from './context.js';
 import { 실패함수들, 함수상한 } from './gameFns.js';
 import { 알린다 } from './progress.js';
-import { BlockerStop } from './verify.js';
+import { BlockerStop, UnreadStop } from './verify.js';
 
 // 멈춘 절차 뒤로는 돌지 않는다는 내부 신호. 케이스 본문을 빠져나가는 용도로만 쓴다 (SPEC §4)
 export class StopTest extends Error {
@@ -56,6 +56,7 @@ export async function runStep(
   let error: StepResult['error'];
   let fatal: unknown;
   let stopped = false;
+  let 못읽음 = false;
 
   if (run.phase) run.phase.inStep++;
   try {
@@ -64,8 +65,9 @@ export async function runStep(
     });
   } catch (thrown) {
     stopped = true;
-    // blocker 실패는 이미 검증 문장에 표시가 남았다. 예외가 아니므로 error를 채우지 않는다
-    if (!(thrown instanceof BlockerStop)) {
+    // blocker 실패는 이미 검증 문장에 표시가 남았다. 못 읽음도 문장에 남았다. 예외가 아니므로 error를 채우지 않는다
+    if (thrown instanceof UnreadStop) 못읽음 = run.unread = true;
+    else if (!(thrown instanceof BlockerStop)) {
       fatal = thrown;
       const err = thrown instanceof Error ? thrown : new Error(String(thrown));
       error = { message: err.message, ...(err.stack === undefined ? {} : { stack: err.stack }) };
@@ -82,7 +84,7 @@ export async function runStep(
   const 케이스실패 = scope.assertions.find((a) => a.status === 'FAIL')?.statement ?? error?.message;
   서버오류를적는다(scope);
   const failed = error !== undefined || scope.assertions.some((a) => a.status === 'FAIL');
-  const status: ItemStatus = failed ? 'FAIL' : 'PASS';
+  const status: ItemStatus = failed ? 'FAIL' : 못읽음 ? 'NA' : 'PASS';
   if (failed) run.failed = true;
   if (stopped) run.stopped = true;
   if (failed && run.firstFailure === undefined) {

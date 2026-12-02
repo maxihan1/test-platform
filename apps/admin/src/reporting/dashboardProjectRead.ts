@@ -10,6 +10,7 @@ import { 줄읽기 as 기기줄읽기 } from '../perf/deviceStore.js';
 import { percentile } from '../perf/hist.js';
 import type { DeviceRunConfig } from '../perf/types.js';
 import { 지금판, 케이스지도 } from '../prd/store.js';
+import { 읽은결과 } from '../prd/trace.js';
 import { 목록 as 시나리오목록 } from '../scenario/store.js';
 import { E2E셈, PRD셈, 케이스셈, 솎기, type E2E요약, type 앱요약, type 앱종류 } from './dashboardProject.js';
 import { db } from './insights.js';
@@ -176,7 +177,7 @@ export async function 프로젝트요약읽기(서비스들: 볼서비스[], 작
     Promise.all(서비스들.map((s) => 시나리오목록(s.id))),
     Promise.all(서비스들.map(async (s) => (작성ids.includes(s.id) ? { 판: await 지금판(s.id), 지도: await 케이스지도(s.id) } : null))),
   ]);
-  const 결과표 = new Map(결과들.map((l) => [`${l.tcId}:${l.platform}`, l.status]));
+  const 결과표 = new Map(결과들.map((l) => [`${l.tcId}:${l.platform}`, 읽은결과(l)]));
   const 결과 = (tcId: string, p: Platform) => 결과표.get(`${tcId}:${p}`);
   const 막힌 = new Set(결과들.filter((l) => l.blocked).map((l) => `${l.tcId}:${l.platform}`));
 

@@ -123,6 +123,21 @@ describe('QA 리포트 HTML', () => {
     expect([...차례].sort((a, b) => a - b)).toEqual(차례);
   });
 
+  it('값을 못 읽은 케이스는 판정 글자가 Unread 이고 그 케이스뿐인 요구사항은 줄을 남기되 미커버(못 읽음)로 적는다', () => {
+    const 읽기못함 = 재료();
+    읽기못함.항목 = [항목('XQ-FN-001', 'NA', { unread: true }), 항목('XQ-FN-002', 'PASS'), 항목('XQ-FN-003', 'NA', { unread: true }), 항목('XQ-UI-001', 'PASS')];
+    읽기못함.종류.set('XQ-FN-003', 'FN');
+    읽기못함.요구 = [
+      { reqId: 'XQ-REQ-001', text: '로그인 <필수>', tcIds: ['XQ-FN-001'] },
+      { reqId: 'XQ-REQ-002', text: '로그아웃', tcIds: ['XQ-FN-002', 'XQ-FN-003'] },
+    ];
+    const 글 = renderQaReportHtml(읽기못함, 'HTML');
+    expect(글).toContain('<span>XQ-FN-001</span><span class="chip c-na">미커버(못 읽음)</span>');
+    expect(글).toContain('<span>XQ-FN-003</span><span class="chip c-na">Unread</span>');
+    expect(글).toContain('로그인 &lt;필수&gt;');
+    expect(글).not.toContain('요구사항에 안 걸린 케이스');
+  });
+
   it('HTML 은 계획 대비 차이 절을 접어 두고 다음 절 앞에서 닫는다 — PDF 는 다 펼친다', () => {
     expect(html).toMatch(/<details class="fold-sec"><summary>\s*<h2 class="sec">3\. 계획 대비 차이<\/h2>\s*<span class="fold-sum">차이 없음<\/span><\/summary>[\s\S]*?<\/details>\s*<h2 class="sec">4\. 실패 분류<\/h2>/);
     expect(html.match(/<details class="fold-sec">/g)).toHaveLength(1);

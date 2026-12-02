@@ -352,3 +352,25 @@ describe('step — 제목으로 건너뛰기 (E2E 시나리오)', () => {
     expect(쓰기).not.toHaveBeenCalled();
   });
 });
+
+describe('verify.unread', () => {
+  it('문장을 NA 로 남기고 절차를 NA 로 닫으며 멈춘다 · 오류와 실패 화면은 남기지 않는다', async () => {
+    const { run, emitted } = makeRun();
+
+    const outcome = await runStep(run, '값을 읽는다', async () => {
+      await verify.unread('값 비교', '값 오브젝트를 못 찾았다');
+      throw new Error('여기까지 오면 안 된다');
+    });
+
+    expect(outcome).toEqual({ stopped: true });
+    expect(run.failed).toBe(false);
+    expect(run.unread).toBe(true);
+    expect(emitted[0]).toMatchObject({ status: 'NA', assertions: [{ statement: '값 비교', status: 'NA', actual: '값 오브젝트를 못 찾았다', expected: null }] });
+    expect(emitted[0].error).toBeUndefined();
+    expect(emitted[0].screenshotPath).toBeUndefined();
+  });
+
+  it('절차 밖에서 부르면 던진다', async () => {
+    await expect(verify.unread('값 비교', '못 찾았다')).rejects.toThrow('절차 밖');
+  });
+});

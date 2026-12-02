@@ -194,6 +194,8 @@ export interface LastResult {
   /** Blocked — 판정값은 미실행(NA) 그대로이고 사유만 다르다. blockedBy 는 막은 케이스 번호인데 드물게 번호 없이 Blocked 인 줄이 있어 blocked 로 가른다. 이 칸 전 가짜 응답을 안 고치려고 선택으로 둔다 (도메인/실행 §7) */
   blockedBy?: string | null;
   blocked?: boolean;
+  /** 마지막 결과가 못 읽음(UNREAD) — 판정값은 NA 그대로다. 선택으로 둔 까닭은 blocked 와 같다 */
+  unread?: boolean;
 }
 
 export interface RunSummary {

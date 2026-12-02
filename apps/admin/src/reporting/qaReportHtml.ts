@@ -120,7 +120,7 @@ export const 리포트스타일 = `<style>
 }
 </style>`;
 
-const 판정꼴: Record<string, string> = { Pass: 'c-pass', Fail: 'c-fail', 미달: 'c-fail', 'Not tested': 'c-na', '실행 안 함': 'c-na', 적용됨: 'c-na' };
+const 판정꼴: Record<string, string> = { Pass: 'c-pass', Fail: 'c-fail', 미달: 'c-fail', 'Not tested': 'c-na', Unread: 'c-na', '미커버(못 읽음)': 'c-na', '실행 안 함': 'c-na', 적용됨: 'c-na' };
 const 격자꼴: Record<string, string> = { [격자칸.OK]: 'g-ok', [격자칸.PENDING]: 'g-sus', [격자칸.CONFIRMED]: 'g-def', [격자칸.NOT_DEFECT]: 'g-faint', [격자칸.UNCHECKED]: 'g-faint', [빈글.기록없음]: 'g-faint' };
 
 // 판정 칸의 줄은 「<케이스> <판정>」 이거나 판정 하나다 — 판정 낱말만 색 칩으로 뗀다

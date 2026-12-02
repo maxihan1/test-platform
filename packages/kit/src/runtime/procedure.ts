@@ -19,7 +19,7 @@ import { injectedAccounts, injectedCases, resolveInputs, type RawInputs } from '
 import { 판정을알린다 } from './progress.js';
 import { 폰을찍는다 } from './phone.js';
 import { 건너뛰기를정한다, 공통준비가있나, 남은케이스를채운다, 다음케이스로, 멈춤을가른다, 보류인가, 케이스를닫는다, 통과아닌것이있나, 한도초과, 흘린다 } from './procedureJudge.js';
-import { CASE_ATTACHMENT, PROCEDURE_CHANGED, 케이스오브젝트목록파일 } from './protocol.js';
+import { CASE_ATTACHMENT, PROCEDURE_CHANGED, UNREAD, 케이스오브젝트목록파일 } from './protocol.js';
 import { StopTest } from './step.js';
 
 // 러너가 넘긴 케이스별 입력에서 그 케이스 것을 꺼낸다. 사람이 손으로 돌리면 받은 것이 없어 케이스마다 스키마 기본값이다 — 계정 칸은 두 길 다 채운다.
@@ -108,13 +108,21 @@ export async function testCase<P, E>(케이스: CaseHandle<P, E>, 본문: (args:
   }
   // 한도에 끊겨 정리 단계가 이미 판정을 냈다 — 뒤늦게 끝난 본문이 그 판정을 덮지 않고 흐름도 거기서 끝난다
   if (!proc.열림) throw new StopTest();
-  if (깨짐 !== undefined || run.stopped) {
+  const 실패있음 = proc.steps[proc.at]!.some((s) => s.status === 'FAIL');
+  if (run.unread === true) {
+    // 값을 못 읽어 멈췄다 — 깨진 것이 아니라 흐름은 그대로 다음 케이스로 간다. 앞 절차가 틀렸으면 그 실패가 판정이다
+    run.unread = false;
+    run.stopped = false;
+    // 남은 절차를 건너뛰어 화면이 어디서 멈췄는지 모른다 — 깨진 케이스 뒤처럼 이어 도는 케이스로 본다
+    proc.이어돎 = true;
+    케이스를닫는다(run, proc, 실패있음 ? { status: 'FAIL' } : { status: 'NA', error: { message: UNREAD } });
+  } else if (깨짐 !== undefined || run.stopped) {
     // 케이스 구간 안에서 깨졌거나 blocker 가 틀렸다 — 그 케이스만 닫고 다음 케이스로 간다. 본문이 삼킨 예외는 멈춤 표시로만 남는다
     멈춤을가른다(run, proc, 깨짐 === undefined ? new StopTest() : 깨짐.까닭, false);
     run.stopped = false;
     proc.이어돎 = true;
   } else {
-    케이스를닫는다(run, proc, { status: proc.steps[proc.at]!.some((s) => s.status === 'FAIL') ? 'FAIL' : 'PASS' });
+    케이스를닫는다(run, proc, { status: 실패있음 ? 'FAIL' : 'PASS' });
   }
   const 통과 = proc.results[proc.at]?.status === 'PASS';
   // 다음 케이스의 시계와 한도를 먼저 걸고 낸다 — 내는 사이에 한도가 오면 그것은 다음 케이스 몫이다

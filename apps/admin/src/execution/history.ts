@@ -6,7 +6,7 @@ import type { ItemStatus, Platform } from '@platform/kit';
 import type { Pool } from 'pg';
 
 import type { 시작방식 } from './runOrigin.js';
-import { Blocked줄, 멈춰닫힌항목아님 } from './notVerdict.js';
+import { Blocked줄, 멈춰닫힌항목아님, 못읽은줄 } from './notVerdict.js';
 
 export interface HistoryRow {
   historyId: number;
@@ -42,6 +42,8 @@ export interface LastResult {
   blockedBy: string | null;
   /** 마지막 결과가 Blocked 면 true — 막은 케이스 번호가 없는 Blocked 도 잡는다 */
   blocked: boolean;
+  /** 마지막 결과가 못 읽음(UNREAD)이면 true — 판정값은 NA 그대로이고 결함도 커버도 아니다 */
+  unread: boolean;
 }
 
 /**
@@ -134,6 +136,7 @@ export async function lastByCase(배정받은서비스: string[]): Promise<LastR
     finished_at: Date;
     blocked_by: string | null;
     blocked: boolean | null;
+    unread: boolean | null;
   }>(
     // 이 질의는 케이스 전체를 훑으므로 문(auth/gate.ts)이 막을 번호가 없다.
     // 서비스 경계를 여기서 직접 건다 — 안 걸면 남의 케이스 번호와 판정이 그대로 나간다 (§7)
@@ -141,9 +144,9 @@ export async function lastByCase(배정받은서비스: string[]): Promise<LastR
     //
     // DISTINCT ON 을 창 함수로 바꿨다 (2026-09-21). 배지는 여전히 1번 줄 하나이고,
     // 흐름 막대가 쓰는 나머지 넷이 같은 왕복에 실려 온다 — 케이스마다 이력을 따로 부르지 않는다 (§8.1)
-    `SELECT tc_id, platform, status, history_id, run_id, duration_ms, finished_at, blocked_by, blocked
+    `SELECT tc_id, platform, status, history_id, run_id, duration_ms, finished_at, blocked_by, blocked, unread
        FROM (
-         SELECT tc_id, platform, status, history_id, run_id, duration_ms, finished_at, blocked_by, ${Blocked줄()} AS blocked,
+         SELECT tc_id, platform, status, history_id, run_id, duration_ms, finished_at, blocked_by, ${Blocked줄()} AS blocked, ${못읽은줄()} AS unread,
                 ROW_NUMBER() OVER (PARTITION BY tc_id, platform
                                        ORDER BY started_at DESC, history_id DESC) AS 몇번째
            FROM run_item
@@ -174,6 +177,7 @@ export async function lastByCase(배정받은서비스: string[]): Promise<LastR
         recent: [row.status],
         blockedBy: row.blocked_by,
         blocked: row.blocked === true,
+        unread: row.unread === true,
       });
       continue;
     }

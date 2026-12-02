@@ -22,6 +22,7 @@ vi.mock('./app.js', () => app);
 
 const { 깨짐, 돌린다, 장부, 장부를비운다, 장부를잡는다, 절차들, 케이스, 판정들, 확인, 흐름 } = await import('./procedure-fake.js');
 const { test } = await import('./test.js');
+const { verify } = await import('./verify.js');
 
 beforeEach(() => {
   pw.appRegistered.length = 0;
@@ -292,5 +293,44 @@ describe('보류 케이스', () => {
     expect(판정들()).toEqual([[a.tcId, 'PASS'], [h.tcId, 'NA', '보류 — 값이 없다']]);
     expect(준비).not.toHaveBeenCalled();
     expect(던짐).toBeUndefined();
+  });
+
+  it('verify.unread 를 부른 케이스는 NA · UNREAD 로 닫히고 남은 절차 없이 다음 케이스로 간다 · 앞 절차가 틀렸으면 Fail 이다', async () => {
+    const [a, b, c] = [케이스(), 케이스(), 케이스()];
+    const 남은 = vi.fn();
+    const 못읽음 = async (): Promise<void> => {
+      await test.step('값을 읽는다', async () => {
+        await verify.unread('값 비교', '값 오브젝트를 못 찾았다');
+      });
+      await test.step('남은 절차', 남은);
+    };
+    흐름([a, b, c], async () => {
+      await test.case(a, 못읽음);
+      await test.case(b, async () => {
+        await 확인('틀린 확인', 1, 2)();
+        await 못읽음();
+      });
+      await test.case(c, 확인('셋째 확인', 1, 1));
+    });
+
+    await 돌린다(pw);
+
+    expect(판정들()).toEqual([[a.tcId, 'NA', 'UNREAD'], [b.tcId, 'FAIL'], [c.tcId, 'PASS']]);
+    expect(남은).not.toHaveBeenCalled();
+  });
+
+  it('공통 준비 구간에서 verify.unread 를 부르면 처음 도는 케이스가 NA · UNREAD 이고 흐름이 멈춰 남은 케이스는 Blocked 다', async () => {
+    const [a, b] = [케이스(), 케이스()];
+    흐름([a, b], async () => {
+      await test.step('공통 준비에서 값을 읽는다', async () => {
+        await verify.unread('값 비교', '값 오브젝트를 못 찾았다');
+      });
+      await test.case(a, 확인('첫 확인', 1, 1));
+      await test.case(b, 확인('둘째 확인', 1, 1));
+    });
+
+    await 돌린다(pw);
+
+    expect(판정들()).toEqual([[a.tcId, 'NA', 'UNREAD'], [b.tcId, 'NA', 'BLOCKED', a.tcId]]);
   });
 });

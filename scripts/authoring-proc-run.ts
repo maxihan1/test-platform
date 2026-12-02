@@ -3,7 +3,7 @@
 
 import { stripVTControlCharacters } from 'node:util';
 
-import { BLOCKED, CASE_ATTACHMENT, SKIPPED } from '@platform/kit/protocol';
+import { BLOCKED, CASE_ATTACHMENT, SKIPPED, UNREAD } from '@platform/kit/protocol';
 
 import type { 돌린판 } from './authoring-gate3.js';
 import { type 판정, 기록자리, 기록종류, 판정하기 } from './authoring-phone-split.js';
@@ -47,7 +47,7 @@ export function 케이스판읽기(회차들: readonly { attachments?: 첨부글
   const 판들 = new Map<string, 케이스판>();
   for (const a of 회차들?.at(-1)?.attachments ?? []) {
     if (a.name !== CASE_ATTACHMENT || typeof a.body !== 'string') continue;
-    let r: { tcId?: unknown; status?: unknown; blockedBy?: unknown; startedAt?: unknown; finishedAt?: unknown; error?: { message?: unknown }; steps?: { assertions?: { statement?: unknown; status?: unknown }[] }[] };
+    let r: { tcId?: unknown; status?: unknown; blockedBy?: unknown; startedAt?: unknown; finishedAt?: unknown; error?: { message?: unknown }; steps?: { assertions?: { statement?: unknown; status?: unknown; actual?: unknown }[] }[] };
     try {
       // Playwright json 리포터는 첨부 몸을 base64 로 싣는다
       r = JSON.parse(Buffer.from(a.body, 'base64').toString('utf8')) as typeof r;
@@ -57,6 +57,10 @@ export function 케이스판읽기(회차들: readonly { attachments?: 첨부글
     if (typeof r.tcId !== 'string') continue;
     const 말 = typeof r.error?.message === 'string' ? r.error.message : null;
     const 틀린문장 = (r.steps ?? []).flatMap((s) => s.assertions ?? []).find((x) => x.status === 'FAIL' && typeof x.statement === 'string')?.statement;
+    // 값을 못 읽은 케이스(verify.unread)는 상태 NA · 사유 UNREAD 다. 확인을 못 한 것이라 Fail 처럼 "수정할 케이스" 빨강으로 센다 —
+    // 다른 NA(보류 · 막힘 · 건너뜀)는 아래 갈래 그대로다. 오류 글은 읽기를 고칠 자리가 보이게 문장과 이유를 싣는다
+    // verify.unread 가 마지막 NA 문장이다 — 앞의 verify.note(NA)를 고르면 엉뚱한 문장이 보인다
+    const 못읽은 = (r.steps ?? []).flatMap((s) => s.assertions ?? []).filter((x) => x.status === 'NA' && typeof x.statement === 'string').at(-1);
     const 보류 = r.status !== 'PASS' && 말 !== null && 보류꼴.test(말);
     const 상태 = 말 === SKIPPED ? '건너뜀' : r.status === 'PASS' || 보류 ? '초록' : 말 === BLOCKED ? '막힘' : '빨강';
     const [처음, 끝] = [Date.parse(String(r.startedAt)), Date.parse(String(r.finishedAt))];
@@ -66,7 +70,7 @@ export function 케이스판읽기(회차들: readonly { attachments?: 첨부글
       ...(상태 === '막힘' && typeof r.blockedBy === 'string' ? { 막은: r.blockedBy } : {}),
       ...(보류 ? { 보류: true as const } : {}),
       ...(Number.isFinite(처음) && Number.isFinite(끝) ? { 구간: [처음, 끝] as [number, number] } : {}),
-      오류: 상태 !== '빨강' ? null : 말 !== null ? 첫줄(말) : typeof 틀린문장 === 'string' ? `검증 실패: ${틀린문장}` : null,
+      오류: 상태 !== '빨강' ? null : 말 === UNREAD ? 첫줄(`못 읽음: ${String(못읽은?.statement ?? '')}${typeof 못읽은?.actual === 'string' ? ` — ${못읽은.actual}` : ''}`) : 말 !== null ? 첫줄(말) : typeof 틀린문장 === 'string' ? `검증 실패: ${틀린문장}` : null,
     });
   }
   return 판들.size === 0 ? undefined : [...판들.values()];

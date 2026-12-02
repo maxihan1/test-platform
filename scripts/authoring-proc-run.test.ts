@@ -49,6 +49,22 @@ describe('케이스판읽기 — kit 이 남긴 판정 첨부', () => {
     ]);
   });
 
+  it('값을 못 읽어 NA · UNREAD 로 끝난 케이스는 Fail 과 같이 빨강이고 오류 글에 문장과 이유가 실린다', () => {
+    expect(
+      케이스판읽기([
+        {
+          attachments: [
+            첨부({ tcId: 'U', status: 'NA', error: { message: 'UNREAD' }, steps: [{ assertions: [{ statement: '참고 문장', status: 'NA' }, { statement: '잔액이 보인다', status: 'NA', actual: '화면에서 값을 못 찾았다' }] }] }),
+            첨부({ tcId: 'S', status: 'NA', error: { message: 'SKIPPED' } }),
+          ],
+        },
+      ]),
+    ).toEqual([
+      { tcId: 'U', 상태: '빨강', 오류: '못 읽음: 잔액이 보인다 — 화면에서 값을 못 찾았다' },
+      { tcId: 'S', 상태: '건너뜀', 오류: null },
+    ]);
+  });
+
   it('재시도가 있으면 마지막 회차 첨부만 읽는다 — 앞 회차 판정이 남지 않게', () => {
     expect(케이스판읽기([{ attachments: [첨부({ tcId: 'A', status: 'FAIL', steps: [] }), 첨부({ tcId: 'B', status: 'PASS' })] }, { attachments: [첨부({ tcId: 'A', status: 'PASS' })] }])).toEqual([
       { tcId: 'A', 상태: '초록', 오류: null },

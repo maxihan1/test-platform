@@ -21,7 +21,7 @@ import { 장면걸기 } from './live.js';
 import { 폰을찍는다 } from './phone.js';
 import { testCase, 프로시저를등록한다 } from './procedure.js';
 import { 프로시저를시나리오에올린다 } from './procedureScenario.js';
-import { GAME_ATTACHMENT, STEP_ATTACHMENT } from './protocol.js';
+import { GAME_ATTACHMENT, STEP_ATTACHMENT, UNREAD } from './protocol.js';
 import { 실제폰테스트 } from './realPhone.js';
 import { registerScenarioCase, registerScenarioPhone, type ScenarioCaseRunner } from './scenario.js';
 import { 느린망 } from './slowApi.js';
@@ -91,6 +91,8 @@ function scenarioRunner<P, E>(spec: CaseHandle<P, E>, body: CaseBody<P, E>): Sce
       error = errorOf(thrown);
     }
 
+    // 부품 결과는 통과 · 실패 둘뿐이다 — 값을 못 읽은 부품은 통과가 아니라 사유 UNREAD 로 실패에 넣는다(앞 판정이 틀렸거나 깨졌으면 그 사유가 먼저다)
+    if (run.unread === true && !run.failed && error === undefined) error = { message: UNREAD };
     const failed = run.failed || error !== undefined;
     // 실패한 게임 단계 — 그 순간 오브젝트 목록 · 게임 오류 기록을 시나리오 폴더에 둔다. 단독 항목은 정리 단계(appFixture)가 하는 일이다 (도메인/시나리오 §3.7 결정 16 「결과」)
     if (failed && game !== undefined) {
@@ -207,6 +209,8 @@ function 케이스를등록한다<P, E>(spec: CaseHandle<P, E>, body: CaseBody<P
     }
 
     if (run.failed) throw new Error(`검증 실패: ${run.firstFailure ?? spec.tcId}`);
+    // 값을 못 읽어 확인을 못 했다 — 판정 대신 건너뛰기로 끝내 리포터가 NA · 사유 UNREAD 로 적는다
+    base.skip(run.unread === true, UNREAD);
   };
 
   if (appTest) {

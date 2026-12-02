@@ -2,7 +2,7 @@
 
 import type { CaseResult, TcId } from '../types.js';
 import { 붙는차례, type ProcScope, type RunScope } from './context.js';
-import { BLOCKED, SKIPPED } from './protocol.js';
+import { BLOCKED, SKIPPED, UNREAD } from './protocol.js';
 import { StopTest } from './step.js';
 
 // 본문이 케이스 한도에 끊겼다는 표시 — 예외와 같은 자리에서 가른다. E2E 프로시저 단계도 같은 표시로 가른다
@@ -100,6 +100,12 @@ export function 멈춤을가른다(run: RunScope, proc: ProcScope, 까닭: unkno
   if (멈춘다) run.stopped = true;
   const k = 붙는차례(proc);
   const 절차들 = proc.steps[k]!;
+  // 공통 준비 구간 · 케이스 사이 절차에서 값을 못 읽어 멈췄다 — 깨진 것이 아니라 그 케이스를 못 읽음으로 닫는다. 흐름은 위 멈춘다 대로다
+  if (run.unread === true) {
+    run.unread = false;
+    케이스를닫는다(run, proc, 절차들.some((s) => s.status === 'FAIL') ? { status: 'FAIL' } : { status: 'NA', error: { message: UNREAD } });
+    return;
+  }
   const 막은 = 막은케이스(proc, k);
   const blocker틀림 = 까닭 instanceof StopTest && 절차들.some((s) => s.assertions.some((a) => a.blocker === true));
   // 판정이 아니라 깨진 것이면 그 오류를 처음 것 하나만 남긴다 — 본문이 삼킨 예외는 그 절차에 남은 오류다

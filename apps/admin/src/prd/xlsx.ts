@@ -10,7 +10,7 @@ import { 제어빼기 } from '../../../../scripts/authoring-docx.js';
 import { 비밀번호가리기 } from './docx.js';
 import { 줄보류of, type 보류모양 } from './heldText.js';
 import type { 요구성능 } from './perf.js';
-import { 추적하기, type 결과읽기, type 덮는케이스 } from './trace.js';
+import { 요구판정, 추적하기, type 결과읽기, type 덮는케이스 } from './trace.js';
 
 export interface 추적표자료 {
   /** 함수 안에서 new Date() 를 부르면 같은 입력이 다른 바이트가 된다 (SPEC §3.3) */
@@ -69,10 +69,12 @@ export async function 추적표만들기(자료: 추적표자료, 비밀번호�
       추적.종류.UI,
       추적.종류.미션,
       추적.기법.map(([기법, 수]) => `${기법} ${String(수)}`).join(' · ') || null,
-      추적.결과 === null || !덮나 ? null : `Pass ${String(추적.결과.통과)} · Fail ${String(추적.결과.실패)} · Not tested ${String(추적.결과.미실행)}`,
+      추적.결과 === null || !덮나 ? null : `Pass ${String(추적.결과.통과)} · Fail ${String(추적.결과.실패)} · Not tested ${String(추적.결과.미실행)}${추적.결과.못읽음 > 0 ? ` · Unread ${String(추적.결과.못읽음)}` : ''}`,
       성능글(자료.perf?.[x.reqId]),
     ]);
-    if (!덮나) {
+    // 케이스가 전부 못 읽음이면 확인을 못 한 것이라 커버로 세지 않는다 — 케이스가 없는 줄과 같은 바탕을 칠한다 (요구판정 null)
+    const 미커버 = !덮나 || (추적.결과 !== null && 요구판정(추적.결과) === null);
+    if (미커버) {
       for (let i = 1; i <= 머리.length; i += 1) 줄.getCell(i).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 안덮임바탕 } };
     }
   }

@@ -3,7 +3,7 @@
 
 import { useMemo, useState } from 'react';
 
-import type { 결과읽기 } from '../prd/trace.js';
+import { 읽은결과, type 결과읽기 } from '../prd/trace.js';
 import { api, ApiError } from './api.js';
 import { Head } from './Head.js';
 import { use말, use언어 } from './i18n.js';
@@ -50,7 +50,7 @@ export function Prd({
   const last = useAsync(() => (결과보나 ? api.lastByCase() : Promise.resolve(null)), [결과보나]);
   const 결과 = useMemo((): 결과읽기 | null => {
     if (last.data === null) return null;
-    const 표 = new Map(last.data.items.map((l) => [`${l.tcId}:${l.platform}`, l.status]));
+    const 표 = new Map(last.data.items.map((l) => [`${l.tcId}:${l.platform}`, 읽은결과(l)]));
     return (tcId, platform) => 표.get(`${tcId}:${platform}`);
   }, [last.data]);
 

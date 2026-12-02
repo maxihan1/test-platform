@@ -132,6 +132,12 @@ describe.skipIf(연결 === undefined)('결정 목록 · 설명 안 되는 줄', 
     expect(await 설명들()).toEqual([]);
   });
 
+  it('verify.unread 로 남은 못 읽음 문장은 설명 안 되는 줄이 아니다', async () => {
+    const runId = await 실행넣기(미션, [설명], 'NA');
+    await q(`UPDATE run_item SET error = '{"message":"UNREAD"}'::jsonb WHERE run_id = $1`, [runId]);
+    expect(await 설명들()).toEqual([]);
+  });
+
   it('이슈 등록은 판정 기록만 남기고 항목이 빠진다. 같은 것을 또 고르면 낡음이다', async () => {
     const runId = await 실행넣기(미션, [설명]);
     const key = `note:${String(runId)}:${미션}`;

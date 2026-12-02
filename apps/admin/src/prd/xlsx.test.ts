@@ -63,6 +63,18 @@ describe('추적표만들기', () => {
     ]);
   });
 
+  it('못 읽은 케이스가 있으면 마지막 결과 칸에 Unread 건수를 붙인다', async () => {
+    const 결과표: Record<string, 'PASS' | 'FAIL' | 'UNREAD'> = { 'MKT-FN-001:desktop': 'PASS', 'MKT-FN-002:desktop': 'UNREAD', 'MKT-UI-001:desktop': 'UNREAD' };
+    const { 줄 } = await 읽기(await 추적표만들기(자료((tc: string, p: Platform) => 결과표[`${tc}:${p}`]), []));
+    expect(줄(2)[12]).toBe('Pass 1 · Fail 0 · Not tested 2 · Unread 2');
+  });
+
+  it('케이스가 전부 못 읽음이면 미커버라 케이스 없는 줄과 같은 바탕을 칠하고 결과 칸에는 Unread 가 남는다', async () => {
+    const { sheet, 줄 } = await 읽기(await 추적표만들기(자료(() => 'UNREAD'), []));
+    expect(줄(2)[12]).toBe('Pass 0 · Fail 0 · Not tested 0 · Unread 5');
+    expect(sheet.getRow(2).getCell(12).fill).toMatchObject({ fgColor: { argb: 'FFFFF1E4' } });
+  });
+
   it('테스트 없는 요구는 「미작성」에 바탕색을 칠하고 결과 칸을 비운다', async () => {
     const { sheet, 줄 } = await 읽기(await 추적표만들기(자료(() => undefined), []));
     expect(줄(3).slice(0, 11)).toEqual(['MKT-REQ-003', '회원가입', '약관에 동의해야 가입된다', '확인 필요', 0, '미작성', 0, 0, 0, 0, 0]);

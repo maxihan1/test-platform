@@ -85,7 +85,8 @@ export function 추적칸({ reqId, 추적, 보류, 성능, 케이스보나 }: { 
             <a href={`${케이스주소('ui', reqId)}?last=FAIL`}>{t('UI Fail {건수}건 보기', { 건수: 추적.실패갈래.UI })}</a>
           ) : null}
         </>
-      ) : (
+      ) : 판정 === 'NA' && 셈.미실행 === 0 ? null : (
+        // 못 읽음만으로 Not tested 가 된 요구사항은 아래 못 읽음 꼬리표 하나만 보인다 — "Not tested 0 / N" 이 나오지 않게
         <span className={`verdict ${판정꼴[판정]}`}>
           {판정 === 'FAIL'
             ? t('Fail {건수} / {전체}', { 건수: 셈.실패, 전체 })
@@ -95,6 +96,11 @@ export function 추적칸({ reqId, 추적, 보류, 성능, 케이스보나 }: { 
                 ? t('Not tested')
                 : t('Not tested {건수} / {전체}', { 건수: 셈.미실행, 전체 })}
         </span>
+      )}
+      {셈 === null || 셈.못읽음 === 0 ? null : 판정 === null ? (
+        <span className="case-tag prd-uncovered">{t('미커버(못 읽음)')}</span>
+      ) : (
+        <span className="verdict v-na">{t('못 읽음 {건수}', { 건수: 셈.못읽음 })}</span>
       )}
       <성능줄 성능={성능} />
     </span>

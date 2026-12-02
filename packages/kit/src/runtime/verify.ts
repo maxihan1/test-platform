@@ -14,6 +14,14 @@ export class BlockerStop extends Error {
   }
 }
 
+// verify.unread 가 케이스를 멈추는 내부 신호. 실패도 예외도 아니라서 절차는 NA 로 닫히고 케이스는 UNREAD 로 끝난다
+export class UnreadStop extends Error {
+  constructor(statement: string) {
+    super(`못 읽음: '${statement}'`);
+    this.name = 'UnreadStop';
+  }
+}
+
 export interface VerifyOptions {
   // 이 문장이 실패하면 뒤 절차의 전제가 무너지는 경우에만 붙인다 (SPEC §4)
   blocker?: boolean;
@@ -231,5 +239,18 @@ async function note(statement: string, actual: unknown): Promise<void> {
   scope.assertions.push({ statement, status: 'NA', actual, expected: null });
 }
 
+/**
+ * 값을 못 읽어 확인을 못 했다 — 문장을 NA 로 남기고 그 케이스를 그 자리에서 NA(사유 UNREAD)로 끝낸다. 남은 절차는 돌지 않는다.
+ * 값이 틀린 것(Fail)이 아니고, 문장만 NA 인 note 처럼 항목이 Pass · 커버로 숨지도 않는다 (공통/2 §4 "케이스 판정" · 2026-12-03 사용자)
+ */
+async function unread(statement: string, reason: string): Promise<never> {
+  const scope = stepScope.getStore();
+  if (!scope) {
+    throw new Error(`verify.unread('${statement}')를 절차 밖에서 불렀다. test.step() 안에서만 부를 수 있다 (SPEC §4)`);
+  }
+  scope.assertions.push({ statement, status: 'NA', actual: reason, expected: null });
+  throw new UnreadStop(statement);
+}
+
 // 테스트 코드는 verify 하나만 import 한다 — 도우미는 그 밑에 단다(test.step 과 같은 꼴)
-export const verify = Object.assign(같다, { element, rates, log, note });
+export const verify = Object.assign(같다, { element, rates, log, note, unread });

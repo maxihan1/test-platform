@@ -64,6 +64,13 @@ beforeAll(() => {
     });
   });
 
+  test(defineCase({ tcId: 'XKS-009', name: '값을 못 읽는다', precondition: [], params: null, expected: null }), async () => {
+    await test.step('값을 읽는다', async () => {
+      await verify.unread('값 비교', '값 오브젝트를 못 찾았다');
+    });
+    await test.step('남은 절차', async () => {});
+  });
+
   test(defineCase({ tcId: 'XKS-004', name: '절차를 겹쳐 돈다', precondition: [], params: null, expected: null }), async () => {
     찍는다('처음');
     await test.step('만든다', async () => {
@@ -177,6 +184,14 @@ describe('시나리오 모드', () => {
 
     expect(실패.failed).toBe(true);
     expect(다음.failed).toBe(false);
+  });
+
+  it('verify.unread 를 부른 부품은 통과가 아니다 — 실패 · 사유 UNREAD 로 돌려주고 남은 절차는 안 남는다', async () => {
+    const 결과 = await scenarioCase('XKS-009')!(입력());
+
+    expect(결과.failed).toBe(true);
+    expect(결과.error?.message).toBe('UNREAD');
+    expect(결과.steps.map((s) => [s.title, s.status])).toEqual([['값을 읽는다', 'NA']]);
   });
 
   it('본체 예외는 던지지 않고 실패와 사유로 돌려준다 — 그 전 절차도 남는다', async () => {

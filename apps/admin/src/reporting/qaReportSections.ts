@@ -24,13 +24,22 @@ function 가장나쁜(items: EvidenceItem[]): EvidenceItem['status'] {
   return items.length > 0 && items.every((i) => i.status === 'PASS') ? 'PASS' : 'NA';
 }
 
+const 못읽음글 = 'Unread';
+const 미커버글 = '미커버(못 읽음)';
+
+// 실패가 먼저다. 그 밖에 값을 못 읽은 줄이 있으면 확인을 못 한 것이라 통과도 미실행도 아니다
+function 판정글(items: EvidenceItem[]): string {
+  const 가장 = 가장나쁜(items);
+  return 가장 !== 'FAIL' && items.some((i) => i.unread === true) ? 못읽음글 : 판정말[가장];
+}
+
 /** 케이스마다 (번호, 이름, 판정) — 번호 차례. 로캘을 못박아 서버마다 차례가 갈리지 않게 한다 */
 function 케이스판정(items: EvidenceItem[]): { tcId: string; name: string; 판정: string }[] {
   const 표 = new Map<string, EvidenceItem[]>();
   for (const i of items) 표.set(i.tcId, [...(표.get(i.tcId) ?? []), i]);
   return [...표]
     .sort(([a], [b]) => a.localeCompare(b, 'en'))
-    .map(([tcId, 들]) => ({ tcId, name: 들[0]!.tcName, 판정: 판정말[가장나쁜(들)] }));
+    .map(([tcId, 들]) => ({ tcId, name: 들[0]!.tcName, 판정: 판정글(들) }));
 }
 
 /** 워드의 케이스 목록 — 케이스 × 디바이스 한 줄. 회차는 접고 사유는 처음 나온 것 */
@@ -40,7 +49,7 @@ export function 케이스목록(items: EvidenceItem[]): 덩이 {
   const 줄: 표줄[] = [...표.values()]
     .sort((a, b) => a[0]!.tcId.localeCompare(b[0]!.tcId, 'en') || a[0]!.platform.localeCompare(b[0]!.platform, 'en'))
     .map((들) => ({
-      칸: [`${들[0]!.tcId} ${들[0]!.tcName}`, 디바이스이름[들[0]!.platform] ?? 들[0]!.platform, 판정말[가장나쁜(들)], 들.find((i) => i.notRunReason !== null)?.notRunReason ?? '—'],
+      칸: [`${들[0]!.tcId} ${들[0]!.tcName}`, 디바이스이름[들[0]!.platform] ?? 들[0]!.platform, 판정글(들), 들.find((i) => i.notRunReason !== null)?.notRunReason ?? '—'],
     }));
   return 줄.length === 0 ? 실행없음 : { 꼴: '표', 머리: ['케이스', '디바이스', '판정', '사유'], 줄, 판정칸: 2 };
 }
@@ -50,10 +59,12 @@ function 요구사항추적표(재료: 문서재료, items: EvidenceItem[]): 덩
   const 판정 = new Map(케이스판정(items).map((c) => [c.tcId, c]));
   const 걸린 = new Set<string>();
   const 줄: 표줄[] = 재료.요구.flatMap((r) => {
-    const 덮음 = r.tcIds.filter((t) => 판정.has(t));
-    if (덮음.length === 0) return [];
-    for (const t of 덮음) 걸린.add(t);
-    return [{ 칸: [r.reqId, r.text ?? 'PRD 에 없음', 덮음.map((t) => `${t} ${판정.get(t)!.판정}`).join('\n')] }];
+    const 돈 = r.tcIds.filter((t) => 판정.has(t));
+    if (돈.length === 0) return [];
+    for (const t of 돈) 걸린.add(t);
+    // 못 읽은 케이스는 확인을 못 한 것이라 커버로 세지 않는다. 케이스가 전부 못 읽음이어도 줄은 남기고 판정 칸에 미커버라고 적는다
+    const 전부못읽음 = 돈.every((t) => 판정.get(t)!.판정 === 못읽음글);
+    return [{ 칸: [r.reqId, r.text ?? 'PRD 에 없음', 돈.map((t) => `${t} ${전부못읽음 ? 미커버글 : 판정.get(t)!.판정}`).join('\n')] }];
   });
   const 안걸린 = [...판정.values()].filter((c) => !걸린.has(c.tcId));
   if (안걸린.length > 0) 줄.push({ 칸: ['—', '요구사항에 안 걸린 케이스', 안걸린.map((c) => `${c.tcId} ${c.판정}`).join('\n')] });
