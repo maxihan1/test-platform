@@ -783,7 +783,7 @@ describe('학습프롬프트', () => {
     const 다시 = 학습프롬프트(재료, { 배울것: { ...배울것, 궁금: [] }, 남은분: 16, 놓음: false, 못올림: [], 부분: false, 차례: 6, 틀림: true, 정리 });
     expect(다시).toContain('덜 봄 · 추측 정리 2');
     expect(다시).not.toContain('시험에서 틀린 줄');
-    expect(학습프롬프트(재료, { 배울것, 남은분: 0, 놓음: false, 못올림: [], 부분: false, 차례: 4, 필드: 3 })).toContain('지도에 남길 것 3** (값 파일 필드 · 안 펼친 빌드 데이터 · 속성 규칙) — 목록은 `npx tsx scripts/authoring-learn-left.ts /자료`');
+    expect(학습프롬프트(재료, { 배울것, 남은분: 0, 놓음: false, 못올림: [], 부분: false, 차례: 4, 필드: 3 })).toContain('지도에 남길 것 3** (값 파일 필드 · 안 펼친 빌드 데이터 · 속성 규칙 · 다시 넘길 맵) — 목록은 `npx tsx scripts/authoring-learn-left.ts /자료`');
   });
 
   it('반영 — 맡은 번호만', () => {
