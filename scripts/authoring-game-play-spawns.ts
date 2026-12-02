@@ -8,15 +8,16 @@ import type { Found, Game } from 'control-cli';
 import { 게임자리 } from './authoring-game.js';
 import { 값파일있나, 넘겨본값다시읽을까, 종류 } from './authoring-game-bundles.js';
 import { 새종류펼치기, 펼칠상한 } from './authoring-game-play-expand.js';
+import { 값파일들 } from './authoring-game-values.js';
 import { 화면그림인가 } from './authoring-game-watch-report.js';
 
 export { 종류, 펼칠상한 };
+export { 나온것줄, 맨위만, 펼친파일글 } from './authoring-game-play-spawns-lines.js';
 const 이어실패한도 = 3;
 /** 판이 끝난 뒤 돌던 세기 · 펼치기를 기다리는 한도 */
 const 끝기다림ms = 10_000;
 /** 함수를 부르기 전에 처음 목록을 기다리는 한도 — 판 첫 순간에 나온 것이 처음에 섞이지 않게 */
 const 준비한도ms = 3_000;
-const 찍을줄 = 15;
 
 export interface 센때 {
   초: number;
@@ -43,6 +44,8 @@ export interface 나온것 {
   지도에없음: string[];
   /** 판 시작(장면이 바뀌었으면 바뀐 뒤 첫) 목록에 있던 종류 가운데 지도에 없는 것 — NavMesh 처럼 처음부터 있던 것은 새것으로 안 세져 한 번도 안 열었다(#16053) */
   처음지도에없음: string[];
+  /** 처음지도에없음 종류를 남긴 오브젝트의 조상 종류(맨 위부터). 조상을 나중에 지도에 적으면 막기가 그 아래 이름을 뺀다 */
+  처음조상?: Record<string, string[]>;
   펼침: 펼친기록[];
   안펼침: string[];
   /** 앞 판에서 이미 값 파일을 남겨 이번에는 안 펼친 종류 */
@@ -98,7 +101,16 @@ export function 지도에있나(지도: string, 이름: string): boolean {
   return new RegExp(`(?<![A-Za-z0-9_])${꼴}(?![A-Za-z0-9_])`).test(지도);
 }
 
-type 셀게임 = Pick<Game, 'findAll' | 'scenes' | 'components' | 'members' | 'get'>;
+/** 값 파일이 있는 종류와 그 가운데 몸체(Animator · SkinnedMeshRenderer 를 가리키는 것)인 종류. 장면별 값 파일(`<종류>@<장면>`)은 어느 장면 것이든 그 종류로 친다 */
+export function 값종류들(자료: string | undefined): { 값: Set<string>; 몸체: Set<string> } {
+  const 들 = 자료 === undefined ? [] : 값파일들(자료);
+  const 뗌 = (k: string): string => k.replace(/@[^@]*$/, '');
+  return { 값: new Set(들.flatMap((x) => [x.종류, 뗌(x.종류)])), 몸체: new Set(들.filter((x) => x.몸체 === true).map((x) => 뗌(x.종류))) };
+}
+/** 처음지도에없음을 남길 때와 다음 플레이를 막을 때 같은 기준으로 아는 종류인지 본다 */
+export const 아는종류 = (지도: string, 값: ReadonlySet<string>) => (k: string): boolean => 값.has(k) || 지도에있나(지도, k);
+
+type 셀게임 =Pick<Game, 'findAll' | 'scenes' | 'components' | 'members' | 'get'>;
 
 export interface 세는고리 {
   /** 처음 목록을 셌다(한도 3초) — 함수는 이 뒤에 부른다 */
@@ -159,9 +171,20 @@ export function 세기시작(게임: 셀게임, 간격ms: number, 시작: number
       // 메뉴에서 판으로 들어가면 판의 모든 것이 새것이 된다 — 바뀐 장면의 첫 목록을 처음으로 다시 잡는다
       처음경로 = new Set(들.map((f) => f.path));
       처음번호 = new Set(들.flatMap((f) => (f.id === undefined ? [] : [f.id])));
-      const 첫 = 세기(들, 처음경로, 처음번호);
-      나온.처음 = 첫.수;
-      for (const [k, f] of 첫.하나) if (!화면그림인가(f.path) && !지도에있나(지도, k) && !나온.처음지도에없음.includes(k)) 나온.처음지도에없음.push(k);
+      나온.처음 = 세기(들, 처음경로, 처음번호).수;
+      // 값 파일로 몸체임을 본 오브젝트 아래의 뼈대 · 부품 · LOD 는 따로 적을 것이 아니다(처음 목록은 부모가 다 처음에 있어 세기가 그것까지 센다).
+      // 몸체가 없는 묶음(맵 · 길찾기 묶음) 아래는 진짜 맵 오브젝트라 남긴다(#16053). 장면 전체를 훑어 종류마다 한 번만 지도 글을 본다
+      const { 값, 몸체 } = 값종류들(자료);
+      const 아는 = 아는종류(지도, 값);
+      const 앎 = new Map<string, boolean>();
+      const 아나 = (k: string): boolean => 앎.get(k) ?? 앎.set(k, 아는(k)).get(k)!;
+      for (const f of 들) {
+        const k = 종류(f.path);
+        const 조상 = f.path.split('/').slice(1, -1).map((이름) => 종류(`/${이름}`)).filter((a) => a !== '');
+        if (k === '' || 나온.처음지도에없음.includes(k) || 화면그림인가(f.path) || 아나(k) || 조상.some((a) => 몸체.has(a))) continue;
+        나온.처음지도에없음.push(k);
+        if (조상.length > 0) (나온.처음조상 ??= {})[k] = 조상;
+      }
       나온.센때 = [];
       if (바뀜) 나온.장면바뀜.push({ 초, 장면: 지금장면!, 다시잡음: true });
       장면 = 지금장면;
@@ -254,47 +277,3 @@ export function 세기시작(게임: 셀게임, 간격ms: number, 시작: number
     },
   };
 }
-
-/** 종류 하나의 수 — 그때 센 값이 없으면 처음과 같다 */
-const 그때수 = (나온: 나온것, 때: 센때, k: string): number => 때.수[k] ?? 나온.처음[k] ?? 0;
-
-/** 판 끝 출력 줄 — 새 종류(처음 보인 차례) 다음 수가 바뀐 종류. 화면이름은 그 초에 가까운 도중 화면 파일 이름 */
-export function 나온것줄(나온: 나온것, 화면이름: ((초: number) => string) | null, 펼친파일: string | null): string[] {
-  const 바뀐 = [...new Set(나온.센때.flatMap((때) => Object.keys(때.수)))];
-  const 장면줄 = [
-    ...나온.장면바뀜.map((x) => `장면이 바뀜 ${x.초.toFixed(0)}초 ${x.장면} — ${x.다시잡음 ? '그때 목록을 처음으로 다시 잡았다' : '앞 장면에서 새것을 셌으니 그 뒤는 세지 않았다'}`),
-    ...(나온.처음지도에없음.length === 0 ? [] : [`장면 처음부터 있던 것 가운데 지도에 없는 것 ${나온.처음지도에없음.length}종류 — 펼쳐 보고 지도에 적어야 다음 판이 돈다: ${나온.처음지도에없음.join(' · ')}`]),
-  ];
-  if (바뀐.length === 0) return [...장면줄, `새로 나온 것 없음 — ${나온.간격ms / 1000}초마다 센 오브젝트 수가 처음과 같다`];
-  const 새것 = 바뀐.filter((k) => k in 나온.첫초).sort((a, b) => 나온.첫초[a]! - 나온.첫초[b]!);
-  const 줄 = [...새것, ...바뀐.filter((k) => !(k in 나온.첫초))].map((k) => {
-    const 수들 = 나온.센때.map((때) => ({ 초: 때.초, 수: 그때수(나온, 때, k) }));
-    const 많 = 수들.reduce((a, b) => (b.수 > a.수 ? b : a));
-    const 적 = 수들.reduce((a, b) => (b.수 < a.수 ? b : a));
-    const 첫 = 나온.첫초[k];
-    const 표 = [
-      `처음 ${나온.처음[k] ?? 0}개`,
-      ...(첫 === undefined ? [] : [`${첫.toFixed(0)}초에 나옴`]),
-      `가장 많을 때 ${많.수}개(${많.초.toFixed(0)}초)`,
-      ...(첫 === undefined || (나온.처음[k] ?? 0) > 0 ? [`가장 적을 때 ${적.수}개(${적.초.toFixed(0)}초)`] : []),
-      `끝 ${수들.at(-1)!.수}개`,
-      ...(나온.지도에없음.includes(k) ? ['지도에 없음'] : []),
-      ...(나온.이미펼침?.includes(k) ? ['값 파일 있음'] : []),
-      ...(나온.펼침.some((x) => x.종류 === k && x.글 !== undefined) ? ['펼침'] : 나온.펼침.some((x) => x.종류 === k) ? ['펼치다 실패'] : 나온.안펼침.includes(k) ? ['안 펼침'] : []),
-      ...(첫 === undefined || 화면이름 === null ? [] : [`가까운 화면 ${화면이름(첫)}`]),
-    ];
-    return `  ${나온.화면것.includes(k) ? '화면 ' : ''}${k} — ${표.join(' · ')}`;
-  });
-  return [
-    ...장면줄,
-    `새로 나온 것 · 수가 바뀐 것 ${줄.length}종류 — 판 시작 목록과 견줌 · ${나온.간격ms / 1000}초마다 센 값(그 사이에 나왔다 사라진 것은 빠질 수 있다)`,
-    ...줄.slice(0, 찍을줄),
-    ...(줄.length > 찍을줄 ? [`  … 나머지 ${줄.length - 찍을줄}종류는 기록 json 의 나온것에 있다`] : []),
-    ...(나온.펼침.length === 0 ? [] : [`펼친 것 ${나온.펼침.length}종류 — ${펼친파일 ?? '자료 폴더가 없어 파일로 남기지 못했다'}`]),
-    ...(나온.안펼침.length === 0 ? [] : [`안 펼친 것(한 판 ${펼칠상한}종류 상한 · 판이 끝난 뒤 처음 보임) — 다음 판에서 보일 때 손으로 펼친다: ${나온.안펼침.join(' · ')}`]),
-  ];
-}
-
-/** 펼친 글 파일 내용 */
-export const 펼친파일글 = (나온: 나온것): string =>
-  나온.펼침.map((x) => [`## ${x.종류} — ${x.초.toFixed(0)}초에 처음 보임 · ${x.주소}`, ...(x.글 ?? [`펼치다 실패: ${x.못함 ?? ''}`])].join('\n')).join('\n\n');

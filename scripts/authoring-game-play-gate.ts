@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { 게임자리 } from './authoring-game.js';
 import { 지금지도 } from './authoring-game-find.js';
-import { type 나온것, 지도글, 지도에있나 } from './authoring-game-play-spawns.js';
+import { type 나온것, 맨위만, 아는종류, 값종류들, 지도글 } from './authoring-game-play-spawns.js';
 import { 값막는글, 값빠짐찾기, 값파일들 } from './authoring-game-values.js';
 
 /** 앞 판을 볼 기록 수 — 최근 것부터 이만큼에서 「새로 나온 것」을 센 기록을 찾는다 */
@@ -45,10 +45,12 @@ export function 안적은새것(자료: string | undefined, 학습만 = true): �
     const 지도 = 지도글(자료);
     // 값 파일이 있는 종류는 이름 글자로 통과하지 않는다 — 값 줄을 보는 값빠짐찾기가 맡는다
     // 장면별 값 파일(<종류>@<장면> — 출현기)도 그 종류로 친다
-    const 값종류 = new Set(값파일들(자료).flatMap((x) => [x.종류, x.종류.replace(/@[^@]*$/, '')]));
-    const 안적은 = 나온.지도에없음.filter((k) => !값종류.has(k) && !지도에있나(지도, k));
+    const { 값, 몸체 } = 값종류들(자료);
+    const 아는 = 아는종류(지도, 값);
+    const 안적은 = 나온.지도에없음.filter((k) => !아는(k));
     // 옛 기록에는 처음지도에없음이 없다. 풀 종류는 담는 것이 처음에 있어 둘에 다 든다 — 한 번만 알린다
-    const 처음 = (나온.처음지도에없음 ?? []).filter((k) => !안적은.includes(k) && !값종류.has(k) && !지도에있나(지도, k));
+    // 기록 뒤에 조상을 펼쳐 몸체로 보였으면 그 아래 뼈대는 뺀다. 조상이 아직 목록에 있으면 조상만 알린다
+    const 처음 = 맨위만(나온, (나온.처음지도에없음 ?? []).filter((k) => !안적은.includes(k) && !아는(k) && !(나온.처음조상?.[k] ?? []).some((a) => 몸체.has(a))));
     return 안적은.length + 처음.length === 0 ? null : { 기록: join(폴더, 이름.replace(/\.json$/, '')), 이름들: 안적은, 처음 };
   }
   return null;
