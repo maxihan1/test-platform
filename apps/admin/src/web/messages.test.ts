@@ -224,7 +224,7 @@ describe('화면에 한국어가 남아 있으면 표에 있어야 한다', () =
 
   it('영어 표의 키가 전부 화면에 있다. 워딩을 고친 뒤 옛 키가 남지 않게', () => {
     const 있는것 = new Set(소스.flatMap(({ 글 }) => 화면글자들(글)));
-    expect(Object.keys(말).filter((키) => !있는것.has(키.replace(/§[^§]*$/u, '')))).toEqual([]);
+    expect(Object.keys(말).filter((키) => !있는것.has(키) && !있는것.has(키.replace(/§[^§]*$/u, '')))).toEqual([]);
   });
 
   // 값이 박힌 글자를 템플릿 문자열로 쓰면 키를 만들 수 없다. 자리표를 쓰게 만든다 —

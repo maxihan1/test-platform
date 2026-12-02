@@ -1,4 +1,4 @@
-// 작성 요청의 실행 기록 표 — 번호는 하나, 이어서 작성 · 다시 작성은 차로 쌓인다 (도메인/작성 §7 「실행 기록」 · 시안 A)
+// 작성 요청의 실행 기록 표 — 번호는 하나, 이어서 작성 · 다시 작성은 회차로 쌓인다 (도메인/작성 §7 「실행 기록」 · 시안 A)
 
 import type { AuthoringRun } from './api.js';
 import { 실패글 } from './authoringFailText.js';
@@ -17,9 +17,9 @@ export function 방식(
 ): string {
   if (실행.kind === 'MERGE') return t('반영');
   if (실행.kind === 'EDIT') return t('케이스 수정');
-  if (실행.kind === 'AUTHOR') return t('처음');
+  if (실행.kind === 'AUTHOR') return t('신규 작성');
   if (뿌리종류 === 'EDIT') return t('다시 적용');
-  return 실행.resumeFrom == null ? t('처음부터') : t('이어서');
+  return 실행.resumeFrom == null ? t('다시 작성') : t('이어서 작성');
 }
 
 function 상태보임(status: AuthoringRun['status']): 보임 {
@@ -42,15 +42,15 @@ export function AuthoringRuns({ runs, 뿌리종류, 운영자 = false }: { runs:
     if (r.status === 'RUNNING' && r.kind === 'MERGE') return t('반영 중');
     if (r.status === 'RUNNING' && 뿌리종류 === 'EDIT') return t('수정 중');
     const 이름 = 보임라벨(상태보임(r.status), 언어);
-    if (r.status === 'STOPPED') return `${이름} — ${중단이유라벨(r.stopReason, 언어)}`;
-    if (r.status === 'FAILED' && r.error !== null) return `${이름} — ${실패글(r.error, 언어, 운영자).글}`;
+    if (r.status === 'STOPPED') return `${이름} · ${중단이유라벨(r.stopReason, 언어)}`;
+    if (r.status === 'FAILED' && r.error !== null) return `${이름} · ${실패글(r.error, 언어, 운영자).글}`;
     return 이름;
   };
 
   return (
     <section className="authoring-panel authoring-runs" aria-label={t('실행 기록')}>
       <h3>
-        {t('실행 기록')} · {t('{차}차', { 차: runs.length })}
+        {t('실행 기록')} · {t('{차}회차', { 차: runs.length })}
       </h3>
       {/* 좁은 화면에서 칸이 쪼개지지 않게 표만 옆으로 구른다 (DESIGN.md 「반응형」).
           토큰 네 칸은 사람이 할 일과 상관없어 뺐다 — Grafana 「작성 토큰」이 본다 (점검 12.9) */}
@@ -58,17 +58,17 @@ export function AuthoringRuns({ runs, 뿌리종류, 운영자 = false }: { runs:
         <table className="dhist" aria-label={t('실행 기록')}>
           <thead>
             <tr>
-              <th>{t('차')}</th>
-              <th>{t('방식')}</th>
-              <th>{t('시작')}</th>
-              <th>{t('결과')}</th>
-              <th>{t('테스트')}</th>
+              <th>{t('회차')}</th>
+              <th>{t('작성 방식')}</th>
+              <th>{t('시작 일시')}</th>
+              <th>{t('상태')}</th>
+              <th>{t('생성된 케이스 파일')}</th>
             </tr>
           </thead>
           <tbody>
             {runs.map((r, i) => (
               <tr key={r.id} className={i === 0 ? 'now' : undefined}>
-                <td>{t('{차}차', { 차: runs.length - i })}</td>
+                <td>{t('{차}회차', { 차: runs.length - i })}</td>
                 <td>{방식(r, t, 뿌리종류)}</td>
                 <td>{when(r.startedAt ?? r.createdAt, 언어)}</td>
                 <td>{결과(r)}</td>
