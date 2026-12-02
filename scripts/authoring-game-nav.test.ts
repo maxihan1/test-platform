@@ -7,7 +7,7 @@ import { 입력읽기 } from '@platform/kit/gameplay';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { 막음안, 훑기파일, type 맵훑기 } from './authoring-game-nav-file.js';
-import { 게임훑기, 막음다시읽기, 모양읽기, 번져채우기, 실행 } from './authoring-game-nav.js';
+import { 게임훑기, 막음다시읽기, 모양읽기, 번져채우기, 실행, 훑기배율 } from './authoring-game-nav.js';
 import { 걸음됨, 격자짓기, 곧게펴기, 길내기, 막힘, 모름, type 격자 } from './authoring-game-path.js';
 import { 순서자료 } from './authoring-game-calc.js';
 import { 못심는곳빼기 } from './authoring-game-sim-run.js';
@@ -71,17 +71,24 @@ describe('못 심는 곳 모양', () => {
 });
 
 describe('게임에 묻기', () => {
-  // 가짜 게임 — 걸을 수 없는 목적지는 가장 가까운 걸을 곳으로 옮기고, 멈춤 값을 기억한다
-  const 가짜게임 = (덧: { 자리?: number[]; 멈춤됨?: boolean; 늦음?: boolean; 풀기?: number; 열림?: (i: number, j: number) => boolean } = {}) => {
+  // 가짜 게임 — 걸을 수 없는 목적지는 가장 가까운 걸을 곳으로 옮기고, 멈춤 값을 기억한다.
+  // 시간 배율이 0 이면 엔진처럼 길 계산이 진행되지 않는다. 캐릭터 옆 칸만 바로 답이 나오고 먼 칸은 pathPending 이 안 풀린다
+  const 가짜게임 = (덧: { 자리?: number[]; 멈춤됨?: boolean; 늦음?: boolean; 풀기?: number; 열림?: (i: number, j: number) => boolean; 배율?: number; 배율고정?: boolean; 배율모름?: boolean } = {}) => {
     const 부름: string[] = [];
+    const 물은배율: number[] = [];
     let 멈춤 = false;
+    let 배율 = 덧.배율 ?? 1;
+    let 먼곳 = false;
+    const 자리 = 덧.자리 ?? [0.5, 1, 0.5];
     const game = {
       call: async (c: Record<string, unknown>) => {
         부름.push(`${String(c.cmd)} ${String(c.prop ?? c.method ?? '')}`);
         if (c.cmd === 'set' && c.prop === 'NavMeshAgent.destination') {
           // 풀기 번째 목적지에서 게임이 멈춤을 푼다
           if (부름.filter((x) => x.endsWith('destination')).length === 덧.풀기) 멈춤 = false;
+          물은배율.push(배율);
           const [x, y, z] = JSON.parse(String(c.value)) as number[];
+          먼곳 = Math.max(Math.abs(Math.floor(x!) - Math.floor(자리[0]!)), Math.abs(Math.floor(z!) - Math.floor(자리[2]!))) > 1;
           return { ok: true, value: (덧.열림 ?? 열림인가)(Math.floor(x!), Math.floor(z!)) ? [x!, y!, z!] : [Math.min(4.5, Math.max(0.5, x!)), y!, 2.5] };
         }
         if (c.cmd === 'set') {
@@ -89,12 +96,16 @@ describe('게임에 묻기', () => {
           return { ok: true, value: 멈춤 };
         }
         if (c.cmd !== 'get') return { ok: true };
-        const 값: Record<string, unknown> = { 'Transform.position': 덧.자리 ?? [0.5, 1, 0.5], 'NavMeshAgent.isStopped': 멈춤, 'NavMeshAgent.pathPending': 덧.늦음 === true, 'NavMeshAgent.pathStatus': 'PathComplete', 'Collider.bounds.center': [3, 0, 3], 'Collider.bounds.size': [2, 1, 2] };
+        const 값: Record<string, unknown> = { 'Transform.position': 자리, 'NavMeshAgent.isStopped': 멈춤, 'NavMeshAgent.pathPending': 덧.늦음 === true || (배율 === 0 && 먼곳), 'NavMeshAgent.pathStatus': 'PathComplete', 'Collider.bounds.center': [3, 0, 3], 'Collider.bounds.size': [2, 1, 2] };
         return { ok: true, value: 값[String(c.prop)] };
       },
       findAll: async () => [{ path: '/막음' }],
+      timeScale: async () => (덧.배율모름 === true ? undefined : 배율),
+      setTimeScale: async (s: number) => {
+        if (덧.배율고정 !== true) 배율 = s;
+      },
     };
-    return { game: game as never, 부름 };
+    return { game: game as never, 부름, 물은배율, 배율: () => 배율 };
   };
 
   it('캐릭터를 멈춰 두고 칸 가운데를 목적지로 넣어 묻고, 끝나면 길을 지우고 멈춤을 되돌린다 · 캐릭터는 안 움직인다', async () => {
@@ -143,6 +154,42 @@ describe('게임에 묻기', () => {
     expect(await 게임훑기(가짜게임({ 멈춤됨: false }).game, '곳', '/고양이', [])).toMatchObject({ 틀림: expect.stringContaining('isStopped') });
     expect(await 게임훑기(가짜게임({ 늦음: true }).game, '곳', '/고양이', [])).toMatchObject({ 틀림: expect.stringContaining('둘레 칸') });
   }, 30_000);
+
+  it('시간 배율 0 인 게임도 묻는 동안은 작은 양수 배율로 두어 끝까지 묻고, 마치면 0 으로 복원한다. 0 그대로 물으면 옆 칸만 열린 지도를 다 물었다로 남겼다(#16133)', async () => {
+    const { game, 물은배율, 배율 } = 가짜게임({ 배율: 0 });
+    const r = (await 게임훑기(game, '곳', '/고양이', [])) as 맵훑기;
+    expect(r.열림).toHaveLength(13);
+    expect(new Set(물은배율)).toEqual(new Set([훑기배율]));
+    expect(배율()).toBe(0);
+  }, 30_000);
+
+  it('배율 1 에서 불러도 묻는 동안은 작은 배율이라 게임이 혼자 진행되지 않고, 마치면 1 로 복원한다', async () => {
+    const { game, 물은배율, 배율 } = 가짜게임();
+    expect(((await 게임훑기(game, '곳', '/고양이', [])) as 맵훑기).열림).toHaveLength(13);
+    expect(new Set(물은배율)).toEqual(new Set([훑기배율]));
+    expect(배율()).toBe(1);
+  });
+
+  it('배율을 양수로 설정하지 못하거나 읽지 못하면 한 칸도 묻지 않고 틀림으로 마치고, 읽지 못했으면 배율을 건드리지 않는다', async () => {
+    const 고정 = 가짜게임({ 배율: 0, 배율고정: true });
+    expect(await 게임훑기(고정.game, '곳', '/고양이', [])).toMatchObject({ 틀림: expect.stringContaining('시간 배율') });
+    expect(고정.물은배율).toEqual([]);
+    const 모름 = 가짜게임({ 배율모름: true });
+    expect(await 게임훑기(모름.game, '곳', '/고양이', [])).toMatchObject({ 틀림: expect.stringContaining('못 읽었다') });
+    expect(모름.물은배율).toEqual([]);
+    expect(모름.배율()).toBe(1);
+  });
+
+  it('끊음 신호가 오면 묻기와 못 심는 곳 읽기를 그만두고 끊김으로 남기고 배율을 복원한다', async () => {
+    const { game, 부름, 배율 } = 가짜게임({ 배율: 0 });
+    const 끊기 = new AbortController();
+    끊기.abort();
+    const r = (await 게임훑기(game, '곳', '/고양이', ['//*[@name=막음]'], undefined, undefined, undefined, 끊기.signal)) as 맵훑기;
+    expect(r.끊김).toBe(true);
+    expect(r.못심음).toEqual([]);
+    expect(부름.some((x) => x.startsWith('get Collider'))).toBe(false);
+    expect(배율()).toBe(0);
+  });
 });
 
 describe('훑기가 있는 격자', () => {
