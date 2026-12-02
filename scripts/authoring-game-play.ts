@@ -18,7 +18,7 @@ import { 기록남기기, 덧줄, 몇줄 } from './authoring-game-play-log.js';
 import { 간격정하기, 찍기시작 } from './authoring-game-play-shots.js';
 import { 세기시작, 지도글 } from './authoring-game-play-spawns.js';
 import { 막힘글 } from './authoring-game-play-gate.js';
-import { 장면심기검사 } from './authoring-game-plant-gate.js';
+import { 놓는곳들, 장면심기검사, 장면읽기 as 장면한도읽기 } from './authoring-game-plant-gate.js';
 import { 시간재기 } from './authoring-game-play-time.js';
 import { 멈춤보기시작 } from './authoring-game-play-stop.js';
 import { 값읽기시작 } from './authoring-game-play-values.js';
@@ -129,7 +129,9 @@ export async function 돌린다(길: Link, 함수: (game: unknown) => unknown, �
   세기?.그친다();
   읽기?.그친다();
   멈춰보기?.그친다();
-  const 멈춤 = 돌릴까 ? await 끝에멈추기(맨게임, 덧?.자료, 배율, 배율바꿈, 해본다, { 판중: 한도끝 || 덧?.볼 !== undefined, 멈추라: 덧?.멈춤 === true || 멈춘까닭 !== null }) : null;
+  // 계획 없이 스스로 끝난 함수도 끝난 장면이 플레이 장면(놓기가 있는 곳)이면 멈춘다. 메뉴 · 로딩 장면은 놓기가 없어 안 멈춘다(16133 로딩이 안 넘어감 · 16136 혼자 흘러 세 번 졌다)
+  const 판중 = 한도끝 || 덧?.볼 !== undefined || (돌릴까 && 배우는중인가(덧?.자료) && await 장면한도읽기(맨게임).then((장면) => 장면 !== null && 놓는곳들(덧!.자료!, 장면).length > 0));
+  const 멈춤 = 돌릴까 ? await 끝에멈추기(맨게임, 덧?.자료, 배율, 배율바꿈, 해본다, { 판중, 멈추라: 덧?.멈춤 === true || 멈춘까닭 !== null }) : null;
   막음 = true;
   for (const 끝 = Date.now() + 답기다림ms; 보내는중 > 0 && Date.now() < 끝; ) await 쉼(50);
   try {
