@@ -27,6 +27,8 @@ describe('심을 자리 도우미', () => {
     // 다가가는 쪽 자리가 막혔으면 다른 방향 가운데 열린 칸에 선다
     const 옆만 = 가까운심을칸(지도, 훑음([[0, 0], [2, 0], [2, 1]]), [0.5, 0.5], 1);
     expect(옆만).toEqual([{ 칸: [2.5, 0.5], 거리: 2, 설자리: [2.5, 1.5], 방향: [0, -1] }]);
+    // 여덟 방향 모두 설 자리가 막힌 칸은 빼고 그다음 칸을 낸다
+    expect(가까운심을칸(지도, 훑음([[0, 0], [5, 0]]), [0.5, 0.5], 1)).toEqual([{ 칸: [4.5, 0.5], 거리: 4, 설자리: [5.5, 0.5], 방향: [-1, 0] }]);
   });
 
   it('미리보기 거리를 모르는 옛 지도면 칸만 낸다', () => {
@@ -50,6 +52,8 @@ describe('심을 자리 도우미', () => {
     expect(글).toContain('(1.5,0.5)');
     expect(글).toContain('캐릭터 앞 1');
     expect(await 실행([d, 곳, 'x'])).toBe(2);
+    expect(await 실행([d, 곳, ','])).toBe(2);
+    expect(await 실행([d, 곳, ' ,5'])).toBe(2);
   });
 
   it('심기 지도를 만들 때 미리보기와 캐릭터의 바닥 거리를 재 남기고, 거리 없이 다 만든 지도는 다시 묻지 않고 거리만 더한다', async () => {
@@ -68,5 +72,25 @@ describe('심을 자리 도우미', () => {
     expect(await 지도묻기(game as never, d, 곳, '/Pool/Preview', 'Preview.IsFree', 2, 60_000, async () => undefined)).toMatchObject({ 물음: 0, 지도: { 앞거리: 1, 칸들: [[0, 0, true]] } });
     expect(부름).not.toContain('set');
     expect(심기지도읽기(d, 곳)?.앞거리).toBe(1);
+  });
+
+  it('거리 없이 다 만든 지도에서 거리를 못 재거나 다섯 칸을 넘으면 다시 묻지 않고 이유를 돌려주며 지도는 그대로 둔다', async () => {
+    const d = mkdtempSync(join(tmpdir(), 'plant-spot-'));
+    지울곳.push(d);
+    mkdirSync(dirname(훑기파일(d, 곳)), { recursive: true });
+    writeFileSync(훑기파일(d, 곳), JSON.stringify(훑음([[0, 0]])));
+    const { 앞거리: _앞, ...옛 } = { ...지도, 칸들: [[0, 0, true]] as 심기지도['칸들'] };
+    writeFileSync(심기지도파일(d, 곳), JSON.stringify(옛));
+    for (const 캐릭터 of [undefined, [40, 0, 5]]) {
+      const 부름: string[] = [];
+      const game = {
+        call: async (c: Record<string, unknown>) => (부름.push(String(c.cmd)), { ok: true, value: c.target === '/Hero' ? 캐릭터 : [4, 0.5, 5] }),
+        findAll: async () => [{ path: '/Pool/Preview(Clone)' }],
+      };
+      const r = await 지도묻기(game as never, d, 곳, '/Pool/Preview', 'Preview.IsFree', 2, 60_000, async () => undefined);
+      expect(r).toMatchObject({ 물음: 0, 틀림: expect.stringContaining('거리를 못 쟀다') });
+      expect(부름).not.toContain('set');
+      expect(심기지도읽기(d, 곳)?.앞거리).toBeUndefined();
+    }
   });
 });
