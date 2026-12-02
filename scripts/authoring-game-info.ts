@@ -13,7 +13,7 @@ import { 종류 } from './authoring-game-bundles.js';
 import { 치트표시쓰기 } from './authoring-game-cheat-mark.js';
 import { 정리알림, 지금지도 } from './authoring-game-find.js';
 import { 멈춘채읽기 } from './authoring-game-info-frozen.js';
-import { 자료안본프리팹, 자료웨이브데이터있나 } from './authoring-game-info-unseen.js';
+import { 다시넘김단계상한초, 더기다릴까, 자료안본프리팹, 자료출현프리팹, 자료웨이브데이터있나 } from './authoring-game-info-unseen.js';
 import { 기록남기기 } from './authoring-game-play-log.js';
 import { 곳셈, 곳줄들 } from './authoring-learn-play.js';
 import { 끝에멈추기, 풀기 } from './authoring-game-play-freeze.js';
@@ -52,6 +52,7 @@ export const 끝까지간 = (기록들: readonly 판기록[], 곳: string): bool
  * 판이 져서 끝에 못 닿았으면 다시 연다. 이미 깼거나 · 끝 웨이브까지 넘겼거나 · 못 넘기는 이유를 적었으면 안 연다.
  * 다만 끝까지 봤어도 그 장면의 출현기 값 파일(<종류>@<장면>)에 웨이브 데이터가 없으면 넘기지 않고 펼치기만 연다 — 16123 은 옛 SDK 에서 넘긴 맵이라 웨이브 데이터를 다시 펼칠 길이 없었다
  * 웨이브 데이터가 있어도 출현기가 부르는 프리팹 가운데 값 파일이 없는 것이 남았으면 처음부터 다시 넘긴다. 다시 넘겨 끝까지 간 기록(다시넘김)이 있으면 남아도 닫는다.
+ * 다만 마지막 다시 넘기기에서 하나라도 펼쳤으면 한 번 더 연다. 16135 겨울 맵은 웨이브마다 3초만 기다려 늦게 나오는 적을 못 보고 11건 중 5건만 펼친 채 닫혔다(2026-12-02 감시 세션).
  * 16133 은 풀 세기 결함(#1160 전)으로 끝까지 넘기고도 풀에서 나온 적 · 보스를 못 셌다(2026-12-02 감시 세션 이슈 5)
  */
 export function 열림조건(줄들: Parameters<typeof 곳셈>[0], 기록들: readonly 판기록[], 곳: string, 장면값파일있나?: (장면: string) => boolean, 안본프리팹?: (장면: string) => string[]): 열림 {
@@ -67,7 +68,9 @@ export function 열림조건(줄들: Parameters<typeof 곳셈>[0], 기록들: re
   if (장면값파일있나 !== undefined && !장면값파일있나(d.장면)) return { 열림: true, 끝웨이브: 끝, 펼치기만: true, 장면: d.장면 };
   const 안본 = 안본프리팹?.(d.장면) ?? [];
   if (안본.length === 0) return { 열림: false, 까닭: 다봄 };
-  if (!기록들.some((r) => 모은것(r).곳 === 곳 && 모은것(r).끝까지 === true && 모은것(r).다시넘김 !== undefined)) return { 열림: true, 끝웨이브: 끝, 안본 };
+  const 앞목록 = 기록들.filter((r) => 모은것(r).곳 === 곳 && 모은것(r).끝까지 === true && Array.isArray(모은것(r).다시넘김)).map((r) => 모은것(r).다시넘김 as unknown[]).at(-1);
+  // 마지막 다시 넘기기 목록 가운데 지금 안본에서 빠진 것이 있으면 진전이 있었다 — 한 번 더 연다. 진전 0 이면 닫혀 끝난다
+  if (앞목록 === undefined || 앞목록.some((p) => typeof p === 'string' && !안본.includes(p))) return { 열림: true, 끝웨이브: 끝, 장면: d.장면, 안본 };
   return { 열림: false, 까닭: `${다봄} · 다시 넘겼는데도 안 본 프리팹 ${안본.length}건(${안본.join(' · ')}) — 아무 줄 data.안펼침 { "GameObject/<프리팹>": "<못 본 이유>" } 에 프리팹마다 옮긴다` };
 }
 
@@ -127,7 +130,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   // 놀이 시작 앞 기록도 본다 — 게임 배우기에서 끝까지 넘긴 맵을 다시 열지 않게
   const 출현기 = [...new Set([웨이브.주소, ...부름들.map((x) => x.주소)].map(종류))];
   const 출현기파일있나 = 자료웨이브데이터있나(자료, 출현기);
-  const 열림 = 열림조건(지도.줄들, 판기록들(자료), 곳, 출현기파일있나, 자료안본프리팹(자료, 출현기));
+  const 프리팹 = 자료출현프리팹(자료, 출현기);
+  const 열림 = 열림조건(지도.줄들, 판기록들(자료), 곳, 출현기파일있나, (장면) => 프리팹(장면).안본);
   if (!열림.열림) {
     console.error(`[정보 모으기] 안 연다 — ${열림.까닭}`);
     return 2;
@@ -180,7 +184,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       return 2;
     }
   }
-  if (열림.안본 !== undefined) console.log(`[정보 모으기] ${곳} 는 끝까지 봤지만 출현기가 부르는 프리팹 가운데 안 본 ${열림.안본.length}건(${열림.안본.slice(0, 8).join(' · ')}) 때문에 처음부터 다시 넘긴다`);
+  if (열림.안본 !== undefined) console.log(`[정보 모으기] ${곳} 는 끝까지 봤지만 출현기가 부르는 프리팹 가운데 안 본 ${열림.안본.length}건(${열림.안본.slice(0, 8).join(' · ')}) 때문에 처음부터 다시 넘긴다 · 웨이브마다 출현기 프리팹이 그치거나 안 본 것을 다 볼 때까지 최대 ${다시넘김단계상한초}초 기다린다`);
   const 시작 = Date.now();
   const 마감 = 시작 + 최대초 * 1000;
   const 표시 = 치트표시(부름들);
@@ -218,8 +222,12 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   let 본웨이브 = 처음.웨이브수;
   let 못읽음연속 = 0;
   const 한도글 = `${최대초}초 한도에 닿았다 — 같은 명령을 다시 부르면 이 판에서 이어 넘긴다`;
+  const 전부 = 열림.안본 === undefined ? [] : 프리팹(열림.장면!).전부;
+  // 기다리는 동안 판이 끝났으면(장면이 바뀜 · 지킬 값 0 이하) 그만 기다린다 — 아래에서 판끝으로 그친다
+  const 판중 = async (): Promise<boolean> => (세기.지금()?.장면바뀜.length ?? 0) === 0 && 판끝까닭(0, (await 지금값()).값) === null;
   for (let n = 1; n <= 단계 && 이어실패 < 이어실패한도; n += 1) {
     if (Date.now() > 마감) { 멈춤 = 한도글; break; }
+    const 단계초 = (Date.now() - 시작) / 1000;
     let 먹힘 = 0;
     for (const 부 of 부름들) {
       try {
@@ -233,6 +241,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     if (먹힘 > 0) 먹힌단계 += 1;
     이어실패 = 먹힘 === 0 ? 이어실패 + 1 : 0;
     await 쉼(대기초 * 1000);
+    // 다시 넘길 때는 웨이브 안에서 늦게 나오는 적까지 본다(더기다릴까)
+    if (열림.안본 !== undefined) while (Date.now() < 마감 && 더기다릴까(세기.지금(), 전부, 열림.안본, 단계초, (Date.now() - 시작) / 1000) && (await 판중())) await 쉼(세는간격ms);
     // 돌던 펼치기가 끝나고 한 번 더 센 뒤에 다음 단계로 간다 — 다음 단계의 치우기가 펼치는 중인 적을 없애지 않게
     const 다셈 = await 길어야(세기.한바퀴(), 마감 - Date.now());
     const { 웨이브수, 값 } = await 지금값();
