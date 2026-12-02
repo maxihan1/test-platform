@@ -7,7 +7,7 @@ import type { Command, Link } from 'control-cli';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 게임자료환경 } from './authoring-check-game.js';
-import { 멈춤표시읽기, 멈춤표시쓰기 } from './authoring-game-freeze.js';
+import { 멈춤표시읽기, 멈춤표시쓰기, 멈춤표시지우기 } from './authoring-game-freeze.js';
 import { 멈춤줄 } from './authoring-game-play-log.js';
 import { 돌린다, 실행 } from './authoring-game-play.js';
 
@@ -24,7 +24,9 @@ const 새자료 = (): string => {
 };
 
 /** 가짜 게임 — 시간 배율을 기억하고 명령을 `이름 값` 꼴로 적는다. 멈춤 명령(0)만 거절하거나 무시하게 할 수 있다 */
-function 가짜(처음 = 1, 멈춤막기: 'throw' | 'ignore' | null = null): { 길: Link; 명령: string[]; 배율: () => number } {
+function 가짜(처음 = 1, 멈춤막기: 'throw' | 'ignore' | null = null, 장면들?: string | string[]): { 길: Link; 명령: string[]; 배율: () => number } {
+  // 장면을 여럿 주면 부를 때마다 다음 것을 준다(마지막은 그대로) · 함수 도중 장면이 바뀐 것을 흉내 낸다
+  const 차례 = 장면들 === undefined ? undefined : [장면들].flat();
   const 명령: string[] = [];
   let 배율 = 처음;
   const 길 = (async (c: Command) => {
@@ -38,6 +40,7 @@ function 가짜(처음 = 1, 멈춤막기: 'throw' | 'ignore' | null = null): { �
         if (!(Number(cmd.scale) === 0 && 멈춤막기 === 'ignore')) 배율 = Number(cmd.scale);
         return { ok: true };
       case 'get': return { ok: true, value: 1 };
+      case 'scenes': return 차례 === undefined ? { ok: false, error: '없는 명령' } : { ok: true, active: 차례.length > 1 ? 차례.shift() : 차례[0], loaded: [], loads: 0, unloads: 0 };
       case 'logs': return { ok: true, last: 0, logs: [] };
       case 'errors': return { ok: true, last: 0, errors: [] };
       case 'events': return { ok: true, last: 0, events: [] };
@@ -105,12 +108,12 @@ describe('멈춰 가며 하기', () => {
     const 학습 = 새자료();
     writeFileSync(join(학습, 'game-learning.now'), '1');
     const g = 가짜(1);
-    const r = await 돌린다(g.길, 오래, {}, 100, undefined, { 자료: 학습 });
+    const r = await 돌린다(g.길, 오래, {}, 100, undefined, { 자료: 학습, 판장면멈춤: true });
     expect(r.오류).toContain('제한 시간');
     expect(g.배율()).toBe(0);
     expect(멈춤표시읽기(학습)?.배율).toBe(1);
     const 끝남 = 가짜(1);
-    await 돌린다(끝남.길, 읽기만, {}, 5_000, undefined, { 자료: 학습 });
+    await 돌린다(끝남.길, 읽기만, {}, 5_000, undefined, { 자료: 학습, 판장면멈춤: true });
     expect(끝남.배율()).toBe(1);
     const 시험 = 새자료();
     const 시험판 = 가짜(1);
@@ -126,6 +129,36 @@ describe('멈춰 가며 하기', () => {
     expect(r.오류).toBeUndefined();
     expect(g.배율()).toBe(0);
     expect(멈춤표시읽기(학습)?.배율).toBe(1);
+  });
+
+  it('학습 세션에서 계획 없이 부른 함수도 끝난 장면이 놓기가 있는 곳(플레이 장면)이면 멈춘 채 돌려주고, 메뉴처럼 놓기가 없는 장면이면 안 멈춘다(16136 세 번 혼자 흘러 졌다)', async () => {
+    const 학습 = 새자료();
+    writeFileSync(join(학습, 'game-learning.now'), '1');
+    const 맵 = (놓기: unknown) => ({ 걷기: { 없음: 'x' }, 막힘: { 없음: 'x' }, 놓기, 적: { 없음: 'x' }, 지킬것: { 없음: 'x' }, 자원: { 없음: 'x' }, 출구: { 없음: 'x' } });
+    const 줄 = (열쇠: string, data: unknown) => `- ${열쇠} · 곳 · 배움 ${JSON.stringify({ env: {}, data, text: '곳', build: '1', belief: 'SEEN' })}`;
+    writeFileSync(join(학습, 'game-map.txt'), ['## 진행 (STAGE) — 2개', 줄('stage:SceneX', { 장면: 'SceneX', 상태: '가봄', 맵: 맵({ 값: { 뜻: '바닥' }, 주소: '/Ground', 본때: 'x' }) }), 줄('stage:Menu', { 장면: 'Menu', 상태: '가봄', 맵: 맵({ 없음: '메뉴' }) })].join('\n'));
+    const 판 = 가짜(1, null, 'SceneX');
+    expect((await 돌린다(판.길, 읽기만, {}, 5_000, undefined, { 자료: 학습, 판장면멈춤: true })).오류).toBeUndefined();
+    expect(판.배율()).toBe(0);
+    expect(멈춤표시읽기(학습)?.배율).toBe(1);
+    멈춤표시지우기(학습);
+    const 메뉴 = 가짜(1, null, 'Menu');
+    await 돌린다(메뉴.길, 읽기만, {}, 5_000, undefined, { 자료: 학습, 판장면멈춤: true });
+    expect(메뉴.배율()).toBe(1);
+    // 맵 들어가기처럼 메뉴에서 시작해 플레이 장면에서 끝난 함수는 로딩이 넘어가게 안 멈춘다(16133)
+    const 들어감 = 가짜(1, null, ['Menu', 'SceneX']);
+    await 돌린다(들어감.길, 읽기만, {}, 5_000, undefined, { 자료: 학습, 판장면멈춤: true });
+    expect(들어감.배율()).toBe(1);
+    // 놓기가 없는 게임도 적 · 지킬것 값이 있는 장면이면 플레이 장면이다
+    writeFileSync(join(학습, 'game-map.txt'), ['## 진행 (STAGE) — 1개', 줄('stage:SceneY', { 장면: 'SceneY', 상태: '가봄', 맵: { ...맵({ 없음: '놓을 것이 없는 게임' }), 적: { 값: [[1, 1]], 주소: '/Enemy', 본때: 'x' } } })].join('\n'));
+    const 싸움 = 가짜(1, null, 'SceneY');
+    await 돌린다(싸움.길, 읽기만, {}, 5_000, undefined, { 자료: 학습, 판장면멈춤: true });
+    expect(싸움.배율()).toBe(0);
+    // 지켜보기 · 10판 확인처럼 판장면멈춤 없이 부르면 이 조건을 안 본다
+    멈춤표시지우기(학습);
+    const 보기 = 가짜(1, null, 'SceneY');
+    await 돌린다(보기.길, 읽기만, {}, 5_000, undefined, { 자료: 학습 });
+    expect(보기.배율()).toBe(1);
   });
 
   it('표시의 풀 값이 0 이면 풀 것이 없다 — 표시를 지우고 판이 안 흐른다고 알린다', async () => {
