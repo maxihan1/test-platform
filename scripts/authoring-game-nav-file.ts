@@ -110,3 +110,50 @@ export function 막음안(모양: 막음모양, p: 점): boolean {
   const [c, s] = [Math.cos(r), Math.sin(r)];
   return Math.abs(dx * c - dz * s) <= 모양.반[0] && Math.abs(dx * s + dz * c) <= 모양.반[1];
 }
+
+/**
+ * 그 곳의 심기 지도가 판을 열기에 모자란 이유 글(아니면 null) — 이 게임에서 맵 훑기를 한 곳이 하나도 없으면(물을 길이 없는 게임) null.
+ * 시뮬 계산 · 판 여는 검사(authoring-game-sim-run 못심는곳빼기)와 조작 도우미의 장면 검사(authoring-game-plant-gate)가 같이 부른다
+ */
+export function 지도없음까닭(자료: string, 곳: string): string | null {
+  const 훑음 = 훑기읽기(자료, 곳);
+  if (훑음 === null && !훑은곳있나(자료)) return null;
+  const 지도 = 심기지도읽기(자료, 곳);
+  // 끊긴 맵 훑기 · 훑기가 늘어 안 물은 심기 지도 칸도 같다 — 안 물은 칸이 모름이라 길 · 못 심는 곳을 모른 채 판을 연다(2026-11-29 16119 다섯째 맵)
+  return 훑음?.끊김 === true ? '맵 훑기가 끊겼다(같은 맵 훑기 명령을 다시 부르면 이어 묻는다)'
+    : 지도 === null ? '심기 지도가 없다'
+    : 지도.끊김 ? '심기 지도가 끊겼다'
+    : 훑음 !== null && 지도.칸크기 !== 훑음.칸크기 ? '심기 지도의 칸 크기가 맵 훑기와 다르다(심기 지도 명령을 다시 부르면 새로 묻는다)'
+    : 훑음 !== null && 지도낡음(지도, 훑음) ? '맵 훑기를 처음부터 다시 해 심기 지도가 낡았다(심기 지도 명령을 다시 부르면 새로 묻는다)'
+    : 훑음 !== null && 물을칸고르기(훑음.열림, 지도.간격, 지도.칸들).length > 0 ? '맵 훑기가 늘어 심기 지도에 안 물은 칸이 남았다(심기 지도 명령을 다시 부르면 남은 칸만 묻는다)'
+    : null;
+}
+
+/** 이 게임에서 앞서 쓴 캐릭터 주소(그 곳 것이 먼저) · 미리보기 선택자 · 판정 칸 — 명령 글을 AI 가 손으로 다시 짜지 않게 채운다 */
+function 아는인자(자료: string, 곳: string): { 캐릭터?: string; 미리보기?: string; 판정?: string } {
+  let 파일들: string[];
+  try {
+    파일들 = readdirSync(join(자료, 'game-nav')).sort();
+  } catch {
+    return {};
+  }
+  const 읽기 = (f: string): Record<string, unknown> => {
+    try {
+      return JSON.parse(readFileSync(join(자료, 'game-nav', f), 'utf8')) as Record<string, unknown>;
+    } catch {
+      return {};
+    }
+  };
+  const 글 = (v: unknown): string | undefined => (typeof v === 'string' && v !== '' ? v : undefined);
+  const 캐릭터 = 글(훑기읽기(자료, 곳)?.캐릭터) ?? 파일들.filter((f) => /-[0-9a-f]{8}\.json$/.test(f)).map((f) => 글(읽기(f).캐릭터)).find((x) => x !== undefined);
+  const 지도 = 파일들.filter((f) => f.endsWith('-심기지도.json')).map(읽기).find((x) => 글(x.미리보기) !== undefined && 글(x.판정) !== undefined);
+  return { ...(캐릭터 === undefined ? {} : { 캐릭터 }), ...(지도 === undefined ? {} : { 미리보기: 글(지도.미리보기)!, 판정: 글(지도.판정)! }) };
+}
+
+/** 심기 지도를 만드는 명령 — 계산 출력 · 판 여는 검사 · 조작 도우미 장면 검사가 같은 글을 찍는다. 앞서 쓴 캐릭터 · 미리보기 · 판정 칸이 있으면 채운다 */
+export function 지도명령(자료: string, 곳: string): string {
+  const 앎 = 아는인자(자료, 곳);
+  const 캐릭터 = 앎.캐릭터 === undefined ? '<캐릭터 주소>' : `"${앎.캐릭터}"`;
+  const 미리 = 앎.미리보기 === undefined ? '<미리보기 선택자> <컴포넌트.칸>' : `"${앎.미리보기}" ${앎.판정}`;
+  return `맵 훑기(\`npx tsx scripts/authoring-game-nav.ts ${자료} "${곳}" ${캐릭터}\` · 「다 못 물었다」면 같은 명령을 다시 불러 끝까지)를 한 뒤 그 맵에서 웨이브 전에 심기 준비로 가장 크게 막는 종류의 미리보기를 띄우고 \`npx tsx scripts/authoring-game-plant-ask.ts ${자료} --맵 "${곳}" ${미리}\`(끊기면 다시 불러 끝까지)`; // words-ok 도구가 찍는 문구를 그대로 쓴다
+}

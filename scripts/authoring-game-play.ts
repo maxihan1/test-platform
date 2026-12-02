@@ -6,6 +6,8 @@ import { pathToFileURL } from 'node:url';
 
 import { gameLink, openGame } from '@platform/kit/game';
 import { type 따라간기록, 새기록, 순서대로함수 } from '@platform/kit/gameplay';
+
+import type { 조작결과 } from './authoring-game-play-result.js';
 import { Game, flatten, type Command, type Link } from 'control-cli';
 
 import { 판에치트달기 } from './authoring-game-cheat-mark.js';
@@ -13,15 +15,16 @@ import { 멈춤표시읽기 } from './authoring-game-freeze.js';
 import { type 덧, 기본화면초, 부를준비 } from './authoring-game-play-call.js';
 import { 끝에멈추기, 풀기 } from './authoring-game-play-freeze.js';
 import { 기록남기기, 덧줄, 몇줄 } from './authoring-game-play-log.js';
-import { type 도중화면, 간격정하기, 찍기시작 } from './authoring-game-play-shots.js';
-import { type 나온것, 세기시작, 지도글 } from './authoring-game-play-spawns.js';
+import { 간격정하기, 찍기시작 } from './authoring-game-play-shots.js';
+import { 세기시작, 지도글 } from './authoring-game-play-spawns.js';
 import { 막힘글 } from './authoring-game-play-gate.js';
-import { type 시간표, 시간재기 } from './authoring-game-play-time.js';
-import { type 멈춤보고, 멈춤보기시작 } from './authoring-game-play-stop.js';
+import { 심기지도검사 } from './authoring-game-plant-gate.js';
+import { 시간재기 } from './authoring-game-play-time.js';
+import { 멈춤보기시작 } from './authoring-game-play-stop.js';
 import { 값읽기시작 } from './authoring-game-play-values.js';
 import { 결과글 } from './authoring-game-state.js';
 import { 정리알림, 지금지도 } from './authoring-game-find.js';
-import { type 값기록, type 끝글줄, 수로, 판기록들 } from './authoring-learn-check.js';
+import { 수로, 판기록들 } from './authoring-learn-check.js';
 import { 곳맵줄 } from './authoring-learn-play.js';
 import { 계획없이초, 배우는중인가, 배움막기 } from './authoring-learn-retro.js';
 import { 비밀가리기 } from './authoring-reverse.js';
@@ -32,52 +35,7 @@ const 답기다림ms = 20_000;
 const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const 쉼 = (ms: number): Promise<void> => new Promise((깨운다) => setTimeout(깨운다, ms));
 
-export interface 조작결과 {
-  값?: unknown;
-  오류?: string;
-  걸린ms: number;
-  로그: string[];
-  게임오류: string[];
-  알림: string[];
-  화면?: Buffer;
-  못한것: string[];
-  /** 함수가 돈 시간 배율(못 읽으면 null) — 멈춘 게임을 풀었으면 푼 뒤 값이다. 함수가 배율을 바꿨나와 함께 10판 확인(authoring-game-wins)이 원래 속도만 센다 */
-  배율: number | null;
-  배율바꿈: boolean;
-  /** 명령의 답을 못 받은 일 — 게임이 실패로 답한 것과 다르다(팜 거절 · 시간 초과 · 끊김) */
-  통신오류: string | null;
-  입력못놓음: boolean;
-  /** 함수가 도는 동안 남긴 화면 — 초는 함수 시작부터. 안 켜면 빈 목록 */
-  도중화면: 도중화면[];
-  /** 실제로 쓴 도중 화면 간격(ms) — 한도 안에 40장이 다 들어가게 넓혔을 수 있다. 안 켰으면 0 */
-  도중간격ms: number;
-  /** 멈춰 가며 하기 — 멈추고 되읽은 배율(멈추기를 안 했으면 없다) */
-  멈춘뒤배율?: number | null;
-  /** 멈춤 · 풀기에서 AI 가 알아야 할 줄 */
-  알림말: string[];
-  /** 멈춤 표시가 있는데 못 풀었다 — 10판 확인은 이 판을 안 센다 */
-  멈춘채: boolean;
-  /** 판 도중 새로 나온 것 · 수가 바뀐 것 — 도중 화면을 켰을 때만 센다 */
-  나온것?: 나온것;
-  /** 계획으로 해 봤을 때 — 2초마다 읽은 볼값과 처음 어긋난 때 · 그 순간 사진 */
-  값기록?: 값기록;
-  어긋난사진?: Buffer;
-  /** 함수가 끝난 순간 화면의 글자 — 「확인」 줄 검사가 읽는다 */
-  끝글?: 끝글줄[];
-  /** 함수를 부르기 직전의 나아감(덧.출발을 줬을 때) — 못 읽으면 null */
-  출발?: number | null;
-  /** 부르기 직전 · 도중에 바뀐 · 끝난 순간의 장면 이름 — 맵 정보는 본 장면에만 적는다(authoring-learn-play 맵검사) */
-  장면들?: string[];
-  /** 정보 모으기(authoring-game-info)가 웨이브를 넘긴 판에서 이어 부른 기록 — 곳셈이 판으로 안 센다 */
-  치트?: true;
-  /** 판 중간 멈춤 — 계획의 기대가 깨졌거나 처음 보는 오브젝트가 나와 함수를 끊고 게임을 멈췄다 */
-  멈춤?: 멈춤보고;
-  멈춤사진?: Buffer;
-  /** 판 함수가 보낸 명령의 종류별 시간과 기다림 — 함수가 돌았으면 명령이 0 이어도 남는다 */
-  시간표?: 시간표;
-  /** 시뮬 순서대로 한 판 — 조작 도우미가 남긴 행동기록 · 다시 계산. 함수가 끊겨도(멈춤 · 한도) 여기까지 한 것이 남는다 */
-  따라감?: 따라간기록;
-}
+export type { 조작결과 } from './authoring-game-play-result.js';
 
 /**
  * 함수를 돌리고 거둔다. 끝나면(끝까지 · 던짐 · 한도 · 밖에서 끊음) 함수가 보내는 명령부터 막고 보낸 것의 답을 기다렸다 입력을 놓는다.
@@ -250,6 +208,20 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     return 2;
   }
   if (막 === null && 것.계획 !== undefined) console.error('[조작 도우미] 학습 세션이 아니라 --plan 을 안 쓴다 — 볼값을 안 읽는다');
+  let 링크: Link;
+  try {
+    링크 = 길 ?? (await gameLink(환경));
+  } catch (e) {
+    console.error(`[조작 도우미] 게임에 못 붙었다 — ${비밀가리기(까닭(e), 비밀들)}`);
+    return 2;
+  }
+  // 학습 세션만 — 놓기가 있는 맵 장면은 심기 지도를 만든 뒤에 연다. 옛 SDK 처럼 장면을 못 읽으면 안 본다
+  const 장면 = 자료 === undefined || !배우는중인가(자료) ? null : await new Game(링크).scenes().then((x) => (typeof x.active === 'string' ? x.active : null), () => null);
+  const 심기 = 장면 === null ? null : 심기지도검사(자료!, 지도줄, 장면);
+  if (심기?.막음 != null) {
+    console.error(심기.막음);
+    return 2;
+  }
   // 시뮬이 고른 순서가 있으면 판은 조작 도우미가 그 순서대로 한다 — 판 함수는 손동작만 돌려준다. 행동기록은 여기 것이라 함수가 끊겨도 남는다
   // 멈춰 둔 판을 같은 계획으로 이어 부르면 앞 기록에 이어 붙인다(시간 한도를 넘는 판은 여러 번에 나눠 돈다)
   const 따라감: 따라간기록 | undefined = 막?.따라갈 === undefined ? undefined : 새기록(자료 !== undefined && 멈춤표시읽기(자료) !== null ? 판기록들(자료).filter((r) => r.값기록?.계획 === 것.계획).at(-1) : undefined);
@@ -261,7 +233,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   process.once('SIGTERM', 끊음);
   process.once('SIGINT', 끊음);
   try {
-    r = await 돌린다(길 ?? (await gameLink(환경)), 함수, 환경, 초 * 1000, 끊기.signal, { 도중화면ms: (것.화면초 ?? 기본화면초) * 1000, 멈춤: 것.멈춤, 자료, ...(막 === null ? {} : { 볼: 막 }) });
+    r = await 돌린다(링크, 함수, 환경, 초 * 1000, 끊기.signal, { 도중화면ms: (것.화면초 ?? 기본화면초) * 1000, 멈춤: 것.멈춤, 자료, ...(막 === null ? {} : { 볼: 막 }) });
   } catch (e) {
     console.error(`[조작 도우미] 게임에 못 붙었다 — ${비밀가리기(까닭(e), 비밀들)}`);
     return 2;
@@ -270,6 +242,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     process.off('SIGINT', 끊음);
   }
   if (따라감 !== undefined) r.따라감 = 따라감;
+  if ((심기?.못만듦.length ?? 0) > 0) r.심기지도못만듦 = 심기!.못만듦;
   판에치트달기(자료, r);
   const 기록 = 기록남기기(자료, 이름, 넘길, r, 비밀들);
   const 글 = [
