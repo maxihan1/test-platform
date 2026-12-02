@@ -46,29 +46,75 @@ const 거리인가 = (x: ts.Node): boolean =>
   (ts.isCallExpression(x) && (/^Math\.(hypot|sqrt)$/.test(x.expression.getText()) || /거리|dist/i.test(부른이름(x)))) ||
   (ts.isBinaryExpression(x) && (x.operatorToken.kind === ts.SyntaxKind.AsteriskAsteriskToken || (x.operatorToken.kind === ts.SyntaxKind.AsteriskToken && x.left.getText() === x.right.getText())));
 
-/** 파일에서 kit 길따라걷기 · 순서대로(안에서 격자길로 걷는다)를 부르는 이름 → 원래 이름. import 별칭까지 */
+/** kit 에서 가져온 길따라걷기 · 순서대로(안에서 격자길로 걷는다)를 부르는 이름 → 원래 이름. import 별칭까지 본다. 같은 이름의 다른 함수는 안 본다 */
 function 따라걷기이름들(sf: ts.SourceFile): Map<string, string> {
-  const 이름 = new Map([['길따라걷기', '길따라걷기'], ['순서대로', '순서대로']]);
-  들었나(sf, (x) => (ts.isImportSpecifier(x) && 이름.has((x.propertyName ?? x.name).text) && 이름.set(x.name.text, 이름.get((x.propertyName ?? x.name).text)!), false));
+  const 이름 = new Map<string, string>();
+  for (const s of sf.statements) {
+    if (!ts.isImportDeclaration(s) || !ts.isStringLiteral(s.moduleSpecifier) || !s.moduleSpecifier.text.startsWith('@platform/kit')) continue;
+    const 묶음 = s.importClause?.namedBindings;
+    if (묶음 === undefined || !ts.isNamedImports(묶음)) continue;
+    for (const x of 묶음.elements) {
+      const 원래 = (x.propertyName ?? x.name).text;
+      if (원래 === '길따라걷기' || 원래 === '순서대로') 이름.set(x.name.text, 원래);
+    }
+  }
   return 이름;
 }
 
-/** 길이 비었나. 길따라걷기는 길이 없으면 목표로 곧게 한 번 가서 직선 걷기와 같다(2026-12-02 16139 — 길에 undefined 를 넘겨 검사만 지났다) */
-const 빈값 = (e: ts.Expression): boolean => e.kind === ts.SyntaxKind.NullKeyword || (ts.isIdentifier(e) && e.text === 'undefined') || ts.isVoidExpression(e);
-function 빈길(e: ts.Expression | undefined): boolean {
-  if (e === undefined || 빈값(e)) return true;
-  if (!ts.isArrowFunction(e) && !ts.isFunctionExpression(e)) return false;
-  if (!ts.isBlock(e.body)) return 빈값(e.body);
-  const 돌려줌 = e.body.statements.filter(ts.isReturnStatement);
-  return 돌려줌.every((r) => r.expression === undefined || 빈값(r.expression));
-}
-/** 순서대로의 자료 객체 글자에 격자가 없나. 변수로 넘긴 자료는 못 본다 */
-const 격자없음 = (e: ts.Expression | undefined): boolean => {
-  if (e === undefined || !ts.isObjectLiteralExpression(e)) return false;
-  const 칸 = e.properties.find((p) => p.name?.getText() === '격자');
-  if (칸 === undefined) return !e.properties.some(ts.isSpreadAssignment);
-  return ts.isPropertyAssignment(칸) && 빈값(칸.initializer);
+const 벗기기 = (e: ts.Expression): ts.Expression => {
+  let n = e;
+  while (ts.isAsExpression(n) || ts.isParenthesizedExpression(n) || ts.isNonNullExpression(n) || ts.isSatisfiesExpression(n) || ts.isTypeAssertionExpression(n)) n = n.expression;
+  return n;
 };
+const 이름글 = (n: ts.PropertyName | undefined): string | undefined => (n !== undefined && (ts.isIdentifier(n) || ts.isStringLiteral(n)) ? n.text : undefined);
+
+/**
+ * 길이 비었나 본다. 길따라걷기는 길이 없으면 목표로 곧게 한 번 가서 직선 걷기와 같다(2026-12-02 16139. 길에 undefined 를 넘겨 검사만 지났다).
+ * 변수는 파일 안 초깃값 한 단계까지, 감싼 함수의 선택 인자(`길?`)로 넘긴 길도 빈 길로 본다
+ */
+function 길보기(sf: ts.SourceFile) {
+  const 초깃값 = new Map<string, ts.Expression>();
+  들었나(sf, (x) => (ts.isVariableDeclaration(x) && ts.isIdentifier(x.name) && x.initializer !== undefined && 초깃값.set(x.name.text, x.initializer), false));
+  const 선택인자 = (자리: ts.Node, 이름: string): boolean => {
+    for (let n: ts.Node | undefined = 자리.parent; n !== undefined; n = n.parent) {
+      if (!함수인가(n)) continue;
+      const p = n.parameters.find((q) => ts.isIdentifier(q.name) && q.name.text === 이름);
+      if (p !== undefined) return p.questionToken !== undefined || (p.initializer !== undefined && 빈값(p.initializer, 0));
+    }
+    return false;
+  };
+  const 풀기 = (e: ts.Expression, 깊이: number): ts.Expression => {
+    const n = 벗기기(e);
+    return 깊이 < 3 && ts.isIdentifier(n) && 초깃값.has(n.text) ? 풀기(초깃값.get(n.text)!, 깊이 + 1) : n;
+  };
+  // 조건식은 어느 한쪽이라도 비면 빈 값이다(격자 ? 길 : undefined 도 곧게 갈 수 있다)
+  function 빈값(e: ts.Expression, 깊이: number): boolean {
+    const n = 풀기(e, 깊이);
+    if (n.kind === ts.SyntaxKind.NullKeyword || ts.isVoidExpression(n) || (ts.isIdentifier(n) && n.text === 'undefined')) return true;
+    if (ts.isArrayLiteralExpression(n)) return n.elements.length === 0;
+    if (ts.isConditionalExpression(n)) return 빈값(n.whenTrue, 깊이) || 빈값(n.whenFalse, 깊이);
+    return ts.isIdentifier(n) && 선택인자(e, n.text);
+  }
+  const 빈길 = (e: ts.Expression | undefined): boolean => {
+    if (e === undefined || 빈값(e, 0)) return true;
+    const n = 풀기(e, 0);
+    if (!ts.isArrowFunction(n) && !ts.isFunctionExpression(n)) return false;
+    if (!ts.isBlock(n.body)) return 빈값(n.body, 0);
+    const 돌려줌: ts.ReturnStatement[] = [];
+    들었나(n.body, (x) => (ts.isReturnStatement(x) && 돌려줌.push(x), false), false);
+    return 돌려줌.every((r) => r.expression === undefined || 빈값(r.expression, 0));
+  };
+  /** 순서대로 자료에 격자가 없나. 객체 글자나 그 글자를 담은 변수만 본다. 펼친 객체(...)가 든 글자는 못 본다 */
+  const 격자없음 = (e: ts.Expression | undefined): boolean => {
+    const n = e === undefined ? undefined : 풀기(e, 0);
+    if (n === undefined || !ts.isObjectLiteralExpression(n)) return false;
+    const 칸 = n.properties.find((p) => 이름글(p.name) === '격자');
+    if (칸 === undefined) return !n.properties.some(ts.isSpreadAssignment);
+    if (ts.isShorthandPropertyAssignment(칸)) return 빈값(칸.name, 0);
+    return ts.isPropertyAssignment(칸) && 빈값(칸.initializer, 0);
+  };
+  return { 초깃값, 빈길, 격자없음 };
+}
 /** 손동작 객체의 걷기(`{ 걷기([x, z]) {…} }`) — 조작 도우미 · kit 순서대로가 격자길로 거쳐 갈 점마다 부르는 약속이다(game-learn-play.md 판 함수) */
 const 손걷기인가 = (n: ts.Node): boolean =>
   (ts.isMethodDeclaration(n) && ts.isObjectLiteralExpression(n.parent) && n.name.getText() === '걷기') ||
@@ -92,15 +138,15 @@ export function 곧게걷는자리(sf: ts.SourceFile): string[] {
   const 줄 = (n: ts.Node) => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
   const 담기 = (n: ts.Node): boolean => 들었나(n, (y) => (ts.isIdentifier(y) && 넘긴이름.add(y.text), false));
   // 넘긴 인자가 변수면(const 손 = { 걷기: … }) 그 초깃값까지 본다
-  const 초깃값 = new Map<string, ts.Expression>();
-  들었나(sf, (x) => (ts.isVariableDeclaration(x) && ts.isIdentifier(x.name) && x.initializer !== undefined && 초깃값.set(x.name.text, x.initializer), false));
+  const { 초깃값, 빈길, 격자없음 } = 길보기(sf);
   들었나(sf, (x) => {
     const 원래 = ts.isCallExpression(x) ? 따라.get(부른이름(x)) : undefined;
     if (원래 !== undefined && ts.isCallExpression(x)) {
       for (const a of x.arguments) (담기(a), ts.isIdentifier(a) && 초깃값.has(a.text) && 담기(초깃값.get(a.text)!));
       const 길 = x.arguments[1];
       if (원래 === '길따라걷기' ? 빈길(길) : 격자없음(길)) {
-        틀림.push(`${줄(x)} — ${원래}에 길을 안 넘겼다(${길?.getText(sf).slice(0, 40) ?? '없음'}). 길이 없으면 목표로 곧게 가서 물 · 벽 앞에서 막힌다. ${원래 === '길따라걷기' ? '둘째 인자에' : '자료의 격자 칸에'} kit 격자길(격자자료)로 만든 길을 넘긴다. 격자자료는 authoring-game-path.ts <자료 폴더> <곳> --case 가 찍는다`);
+        const 넣기 = 원래 === '길따라걷기' ? '둘째 인자에 kit 격자길(격자자료)로 만든 길을 넘긴다' : '자료의 격자 칸에 격자자료를 그대로 넣는다(순서대로가 격자길을 만든다)';
+        틀림.push(`${줄(x)} — ${원래}에 길을 안 넘겼다(${길?.getText(sf).slice(0, 40) ?? '없음'}). 길이 없으면 목표로 곧게 가서 물 · 벽 앞에서 막힌다. ${넣기}. 격자자료는 authoring-game-path.ts <자료 폴더> <곳> --case 가 찍는다`);
       }
     }
     if (손걷기인가(x)) 담기(x);

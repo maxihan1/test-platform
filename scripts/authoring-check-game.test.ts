@@ -159,7 +159,24 @@ describe('게임형식 — 게임 작성', () => {
       expect(본다(길로('', "import { 길따라걷기 as 따라 } from '@platform/kit/parts';", '따라').replace('typeof 길따라걷기', 'typeof 따라'), 'tests/ash/helpers/walk.helper.ts')).toEqual([]);
     });
 
-    it('길따라걷기에 길(격자길)을 안 넘기면 짚는다 — undefined · null · 빈 함수 · 누락. 순서대로는 자료 객체에 격자가 없으면 짚는다', () => {
+    it('길을 변수 · 형 변환 · 조건식 · 선택 인자로 한 번 옮겨도 빈 길이면 짚고, 안쪽 return 으로 길을 돌려주면 지난다. kit 에서 안 가져온 같은 이름은 안 본다', () => {
+      const 길없이 = (길: string, 앞 = '') => 본다(`${앞}${길로('').replace('(p) => 가기(game, p[0], p[1]), 길, 지금', `(p) => 가기(game, p[0], p[1]), ${길}, 지금`)}`, 'tests/ash/helpers/walk.helper.ts');
+      expect(길없이('빈', 'const 빈 = undefined;\n')[0]).toContain('길따라걷기에 길을 안 넘겼다');
+      expect(길없이('undefined as never')[0]).toContain('길따라걷기에 길을 안 넘겼다');
+      expect(길없이('격자 ? 격자길(격자) : undefined', 'const 격자 = 1;\n')[0]).toContain('길따라걷기에 길을 안 넘겼다');
+      expect(길없이('(a, b) => { try { return 격자길(격자자료)(a, b); } catch { return null; } }')).toEqual([]);
+      expect(길없이('(a, b) => { const p = 격자길(격자자료)(a, b); if (p) return p; }')).toEqual([]);
+      const 선택 = 본다(길로('').replace('길: Parameters<typeof 길따라걷기>[1]', '길?: Parameters<typeof 길따라걷기>[1]'), 'tests/ash/helpers/walk.helper.ts');
+      expect(선택[0]).toContain('길따라걷기에 길을 안 넘겼다');
+      const 순서 = (앞: string, 자료: string) => 본다(`${머리}import { 순서대로 } from '@platform/kit/parts';\n${앞}export const 판 = (손: Parameters<typeof 순서대로>[0], 입력: unknown) => 순서대로(손, ${자료});\n`, 'tests/ash/helpers/plan.helper.ts');
+      expect(순서('const 자료 = { 입력: 1 };\n', '자료')[0]).toContain('순서대로에 길을 안 넘겼다');
+      expect(순서('const 자료 = { 입력: 1 };\n', '자료')[0]).toContain('격자 칸에 격자자료를 그대로 넣는다');
+      expect(순서('const 격자 = undefined;\n', '{ 입력, 격자 }')[0]).toContain('순서대로에 길을 안 넘겼다');
+      expect(순서('', "{ 입력, '격자': 입력 }")).toEqual([]);
+      expect(본다(`${머리}const 순서대로 = (a: unknown, b: unknown) => [a, b];\nexport const 판 = () => 순서대로(1, { 입력: 2 });\n`, 'tests/ash/helpers/plan.helper.ts')).toEqual([]);
+    });
+
+    it('길따라걷기에 길(격자길)을 안 넘기면 짚는다. undefined · null · 빈 함수 · 누락이 그렇다. 순서대로는 자료 객체에 격자가 없으면 짚는다', () => {
       const 길없이 = (길: string) => 본다(길로('').replace('(p) => 가기(game, p[0], p[1]), 길, 지금', `(p) => 가기(game, p[0], p[1]), ${길}, 지금`), 'tests/ash/helpers/walk.helper.ts');
       for (const 빈길 of ['undefined', 'null', '() => null', '() => undefined', 'void 0']) expect(길없이(빈길)[0]).toMatch(/:17 — 길따라걷기에 길을 안 넘겼다/);
       expect(길없이('격자길(격자자료)')).toEqual([]);
