@@ -446,7 +446,7 @@ describe('작성 진척 · 중단 · 삭제', () => {
       expect(screen.getByRole('button', { name: '최신 실행 보기' })).toBeTruthy();
     });
 
-    it('실행 기록 표는 차마다 한 줄 — 방식 · 시작 · 결과 · 테스트. 토큰 칸은 없다 (⑫ 점검 12.9)', async () => {
+    it('실행 기록 표는 차수마다 한 줄 — 작성 방식 · 시작 일시 · 상태 · 케이스 파일. 토큰 칸은 없다 (⑫ 점검 12.9)', async () => {
       답 = 줄({
         id: 5,
         status: 'FAILED',
@@ -463,7 +463,8 @@ describe('작성 진척 · 중단 · 삭제', () => {
       답들.set(9, 줄({ id: 9, kind: 'RERUN', sourceId: 5, status: 'DONE', rootId: 5 }));
       render(<AuthoringDetail service="PAY" id={5} 할수={실행까지} />);
       const 표 = await screen.findByRole('table', { name: '실행 기록' });
-      const 줄들 = Array.from(표.querySelectorAll('tbody tr')).map((r) => Array.from(r.querySelectorAll('td')).map((c) => c.textContent));
+      expect(Array.from(표.querySelectorAll('th')).map((h) => h.textContent)).toEqual(['차수', '작성 방식', '시작 일시', '상태', '케이스 파일']);
+      const 줄들 =Array.from(표.querySelectorAll('tbody tr')).map((r) => Array.from(r.querySelectorAll('td')).map((c) => c.textContent));
       expect(줄들).toHaveLength(3);
       expect(줄들[0]).toEqual(['3차', '이어서', expect.any(String), '완료', '29']);
       expect(줄들[1]!.slice(0, 2)).toEqual(['2차', '처음부터']);

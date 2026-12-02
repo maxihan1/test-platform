@@ -58,11 +58,11 @@ export function AuthoringRuns({ runs, 뿌리종류, 운영자 = false }: { runs:
         <table className="dhist" aria-label={t('실행 기록')}>
           <thead>
             <tr>
-              <th>{t('차')}</th>
-              <th>{t('방식')}</th>
-              <th>{t('시작')}</th>
-              <th>{t('결과')}</th>
-              <th>{t('테스트')}</th>
+              <th>{t('차수')}</th>
+              <th>{t('작성 방식')}</th>
+              <th>{t('시작 일시')}</th>
+              <th>{t('상태')}</th>
+              <th>{t('케이스 파일')}</th>
             </tr>
           </thead>
           <tbody>
