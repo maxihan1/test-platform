@@ -46,7 +46,7 @@ const 읽기를 = (game: Pick<Game, 'call'>) => async (target: string, prop: str
  * 답을 남기지 않고 맨 뒤에 한 번 더 묻고, 그래도 안 돌면 모름이다. 바뀜은 게임이 배율을 바꿔 다시 둔 횟수다.
  * 중간에 틀리면 그때까지 읽은 답을 같이 돌려준다(라이브 기기에서 다 다시 묻지 않게). 그만이 참이 되거나 모름이 남으면 끊김을 단다
  */
-export async function 심기묻기(game: 묻는게임, 선택자: string, 칸글: string, 자리들: readonly 점[], 쉼: (ms: number) => Promise<void> = 쉬기, 그만?: () => boolean): Promise<{ 답: 심기답[]; 모름?: 점[]; 바뀜?: number; 틀림?: string; 끊김?: true }> {
+export async function 심기묻기(game: 묻는게임, 선택자: string, 칸글: string, 자리들: readonly 점[], 쉼: (ms: number) => Promise<void> = 쉬기, 그만?: () => boolean, 자료?: string): Promise<{ 답: 심기답[]; 모름?: 점[]; 바뀜?: number; 틀림?: string; 끊김?: true }> {
   const 읽기 = 읽기를(game);
   const 칸들 = 칸글.split(',').map((x) => x.trim()).filter((x) => x !== '');
   const 다됨 = async (target: string): Promise<boolean | null> => {
@@ -57,7 +57,7 @@ export async function 심기묻기(game: 묻는게임, 선택자: string, 칸글
   if (미리 === undefined) return { 답: [], 틀림: `${선택자} 로 켜진 미리보기를 못 찾았다 — 그 맵에서 웨이브 전에 심기 준비(Cats Go 는 X)로 미리보기를 띄운 뒤 부른다` };
   const [처음, 높이] = [벡(await 읽기(미리.path, 'Transform.localPosition')), 벡(await 읽기(미리.path, 'Transform.position'))?.[1]];
   if (처음 === null || 높이 === undefined || 칸들.length === 0 || (await 다됨(미리.path)) === null) return { 답: [], 틀림: `${미리.path} 의 자리나 ${칸글} 을 못 읽었다 — 칸은 참거짓이어야 한다(Cats Go 는 PlantPreview.IsPositionFree)` };
-  const 느림 = await 느리게(game, 심기배율, { 물리: true, 이름: '심기 묻기' });
+  const 느림 = await 느리게(game, 심기배율, { 물리: true, 이름: '심기 묻기', 자료 });
   if ('틀림' in 느림) return { 답: [], 틀림: 느림.틀림 };
   // 물리 고정 간격이 없는 엔진이면 FixedUpdate 세 번(0.02초 × 3 ÷ 배율)까지 기다린다.
   // ponytail: Godot 은 물리 tick 이 실제 시간 기준이라 기다림ms 로 넉넉한데 엔진을 가리지 않아 칸마다 6초를 기다린다. Godot 게임에 심기 묻기를 쓰면 ping 의 engine 으로 가린다
@@ -131,7 +131,7 @@ export async function 지도묻기(game: 묻는게임, 자료: string, 곳: stri
   const 이어 = 앞 !== null && 앞.칸크기 === 훑음.칸크기 && !지도낡음(앞, 훑음) && 앞.간격 === 간격 && 앞.미리보기 === 이름 && 앞.판정 === 칸 && (앞.끊김 || 물을칸고르기(훑음.열림, 간격, 앞.칸들).length > 0) ? 앞 : null;
   const 칸들 = 물을칸고르기(훑음.열림, 간격, 이어?.칸들 ?? []);
   const 시작 = Date.now();
-  const r = await 심기묻기(game, 선택자, 칸, 칸들.map(([i, j]) => [(i + 0.5) * 훑음.칸크기, (j + 0.5) * 훑음.칸크기] as const), 쉼, () => 끊음?.aborted === true || Date.now() - 시작 > 한도ms);
+  const r = await 심기묻기(game, 선택자, 칸, 칸들.map(([i, j]) => [(i + 0.5) * 훑음.칸크기, (j + 0.5) * 훑음.칸크기] as const), 쉼, () => 끊음?.aborted === true || Date.now() - 시작 > 한도ms, 자료);
   // 모름은 다시 묻느라 답 차례가 칸 차례와 다르다. 답 자리(칸 가운데)로 칸을 찾는다
   const 새: 심기지도['칸들'] = r.답.map((a) => [Math.floor(a.자리[0] / 훑음.칸크기), Math.floor(a.자리[1] / 훑음.칸크기), a.됨]);
   const 덧 = { ...(r.모름 === undefined ? {} : { 모름: r.모름.length }), ...(r.바뀜 === undefined ? {} : { 바뀜: r.바뀜 }), ...(r.틀림 === undefined ? {} : { 틀림: r.틀림 }) };
@@ -218,7 +218,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   }
   let r: Awaited<ReturnType<typeof 심기묻기>>;
   try {
-    r = await 끊김받기((끊음) => 심기묻기(game, 선택자, 칸, 자리들, undefined, () => 끊음.aborted));
+    r = await 끊김받기((끊음) => 심기묻기(game, 선택자, 칸, 자리들, undefined, () => 끊음.aborted, 자료));
   } catch (e) {
     r = { 답: [], 틀림: `게임에 못 물었다 — ${e instanceof Error ? e.message : String(e)}` };
   }

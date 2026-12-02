@@ -1,6 +1,11 @@
 // 게임에 묻는 도구가 같이 쓰는 느린 시간 · 모름 다시 묻기 — 배율 두기 · 물리 간격 · 복원 · 게임이 바꾼 배율 다시 두기 · 모름은 맨 뒤 · 연달아 모름이면 그만 · 셸 끊김 신호
-import { describe, expect, it } from 'vitest';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
+import { describe, expect, it, vi } from 'vitest';
+
+import { 멈춤표시읽기, 멈춤표시쓰기 } from './authoring-game-freeze.js';
 import { 끊김받기, 느리게, 모름그만, 차례로묻기 } from './authoring-game-slow.js';
 
 const 가짜 = (덧: { 배율?: number; 간격?: number; 고정?: boolean; 못읽음?: boolean } = {}) => {
@@ -70,6 +75,31 @@ describe('느린 시간', () => {
     expect(await 느리게(고정.game, 0.01, { 물리: true, 이름: '시험' })).toMatchObject({ 틀림: expect.stringContaining('못 두었다') });
     expect(고정.배율()).toBe(0);
     expect(고정.간격()).toBe(0.02);
+  });
+
+  it('배우는 중이면 부를 때 흐르던 게임은 멈춘 채 돌려주고 표시에 부를 때 배율을 남기며, 부를 때 0 이었으면 표시를 건드리지 않는다', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 자료 = mkdtempSync(join(tmpdir(), 'game-slow-'));
+    try {
+      writeFileSync(join(자료, 'game-learning.now'), '1');
+      const 흐름 = 가짜({ 배율: 1.5, 간격: 0.02 });
+      const a = await 느리게(흐름.game, 0.01, { 물리: true, 이름: '시험', 자료 });
+      if ('틀림' in a) throw new Error(a.틀림);
+      await a.복원();
+      expect(흐름.배율()).toBe(0);
+      expect(흐름.간격()).toBe(0.02);
+      expect(멈춤표시읽기(자료)?.배율).toBe(1.5);
+      멈춤표시쓰기(자료, 2);
+      const 멈춤 = 가짜({ 배율: 0, 간격: 0.02 });
+      const b = await 느리게(멈춤.game, 0.01, { 물리: true, 이름: '시험', 자료 });
+      if ('틀림' in b) throw new Error(b.틀림);
+      await b.복원();
+      expect(멈춤.배율()).toBe(0);
+      expect(멈춤표시읽기(자료)?.배율).toBe(2);
+    } finally {
+      rmSync(자료, { recursive: true, force: true });
+      vi.restoreAllMocks();
+    }
   });
 });
 

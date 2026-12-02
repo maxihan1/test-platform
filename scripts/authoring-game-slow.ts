@@ -3,6 +3,8 @@
 // 웨이브 넘기기 · 승리 집계 · 조작 도우미는 게임이 제 속도로 흘러야 하고, 멈춘 채 읽기(info-frozen)는 시간이 안 흘러도 답이 나와 쓰지 않는다
 import type { Game } from 'control-cli';
 
+import { 끝에멈추기 } from './authoring-game-play-freeze.js';
+
 /** Unity 물리 고정 간격(게임 시간 초). 배율만 낮추면 FixedUpdate 도 그만큼 드물어진다(0.01 배면 0.02초 간격이 실제 2초). Godot 은 물리 tick 이 실제 시간 기준이라 이 필드가 없다 */
 const 고정간격 = 'UnityEngine.Time.fixedDeltaTime';
 /** 마지막 FixedUpdate 의 게임 시각. 옮긴 뒤 물리가 실제로 돌았나 보는 데 쓴다 */
@@ -22,16 +24,16 @@ export interface 느린시간 {
   확인(): Promise<number | null>;
   /** 마지막 FixedUpdate 의 게임 시각. 못 읽으면 null */
   물리때(): Promise<number | null>;
-  /** 부를 때 배율 · 물리 간격으로 되돌린다. 못 되돌리면 오류 줄을 찍는다 */
+  /** 부를 때 배율 · 물리 간격으로 되돌린다. 배우는 중이고 부를 때 흐르던 게임이면 멈춘 채 돌려준다(끝에멈추기). 못 되돌리면 오류 줄을 찍는다 */
   복원(): Promise<void>;
 }
 
 /**
  * 묻는 동안 게임 시간 배율을 배율로 둔다. 값은 도구가 필요한 만큼 정한다(길 계산은 0 만 아니면 프레임마다 진행돼 아주 작아도 된다).
  * 물리가 참이면(FixedUpdate 로 답이 나오는 도구) 물리 고정 간격도 배율만큼 줄여 FixedUpdate 가 부를 때와 같은 실제 간격으로 돈다.
- * 배율을 못 읽으면 건드리지 않고, 양수로 못 두면 부를 때 값으로 되돌리고 틀림이다(0 이면 게임이 답을 셈하지 않는다)
+ * 배율을 못 읽으면 건드리지 않고, 양수로 못 두면 부를 때 값으로 되돌리고 틀림이다(0 이면 게임이 답을 셈하지 않는다). 자료는 배우는 중인지 보고 멈춤 표시를 둘 자료 폴더다
  */
-export async function 느리게(game: Pick<Game, 'timeScale' | 'setTimeScale' | 'getStatic' | 'setStatic'>, 배율: number, o: { 물리: boolean; 이름: string }): Promise<느린시간 | { 틀림: string }> {
+export async function 느리게(game: Pick<Game, 'timeScale' | 'setTimeScale' | 'getStatic' | 'setStatic'>, 배율: number, o: { 물리: boolean; 이름: string; 자료?: string }): Promise<느린시간 | { 틀림: string }> {
   const 앞배율 = await game.timeScale().catch(() => NaN);
   if (!Number.isFinite(앞배율)) return { 틀림: `시간 배율을 못 읽었다(${String(앞배율)}). 묻는 동안 둘 배율을 정할 수 없어 묻지 않는다` };
   const 앞간격 = o.물리 ? 수(await game.getStatic(고정간격).catch(() => null)) : null;
@@ -39,9 +41,14 @@ export async function 느리게(game: Pick<Game, 'timeScale' | 'setTimeScale' | 
     await game.setTimeScale(배율);
     if (앞간격 !== null) await game.setStatic(고정간격, String(앞간격 * 배율));
   };
+  const 해본다 = async <T,>(무엇: string, 일: () => Promise<T>): Promise<T | null> => 일().catch((e: unknown) => (console.error(`[${o.이름}] ${무엇}: ${글(e)}`), null));
   const 복원 = async (): Promise<void> => {
-    await game.setTimeScale(앞배율).catch((e: unknown) => console.error(`[${o.이름}] 시간 배율을 ${앞배율} 로 못 되돌렸다(${글(e)}). 게임이 ${배율} 배로 남았으니 손으로 되돌린다`));
     if (앞간격 !== null) await game.setStatic(고정간격, String(앞간격)).catch((e: unknown) => console.error(`[${o.이름}] 물리 고정 간격을 ${앞간격} 로 못 되돌렸다(${글(e)}). 손으로 되돌린다`));
+    // 부를 때 0 이었으면 멈춤 표시를 건드리지 않고 0 으로 둔다(앞 도구가 남긴 풀 값을 0 으로 덮지 않게)
+    const 멈춤 = 앞배율 > 0 ? await 끝에멈추기(game, o.자료, 앞배율, true, 해본다) : null;
+    for (const 줄 of 멈춤?.알림말 ?? []) console.error(`[${o.이름}] ${줄}`);
+    if (멈춤?.멈춘뒤배율 === 0) console.log(`[${o.이름}] 배우는 중이라 게임을 멈춰 뒀다(시간 배율 0). 다음 도구가 부를 때 푼다`);
+    else await game.setTimeScale(앞배율).catch((e: unknown) => console.error(`[${o.이름}] 시간 배율을 ${앞배율} 로 못 되돌렸다(${글(e)}). 게임이 ${배율} 배로 남았으니 손으로 되돌린다`));
   };
   try {
     await 두기();

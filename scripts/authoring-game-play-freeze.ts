@@ -2,6 +2,7 @@
 import type { Game } from 'control-cli';
 
 import { 멈춤표시읽기, 멈춤표시쓰기, 멈춤표시지우기 } from './authoring-game-freeze.js';
+import { 배우는중인가 } from './authoring-learn-retro.js';
 
 /** 돌린다의 해본다 — 던지면 못한것에 적고 null */
 export type 해보기 = <T>(무엇: string, 일: () => Promise<T>) => Promise<T | null>;
@@ -73,4 +74,13 @@ export async function 멈추기(게임: Pick<Game, 'timeScale' | 'setTimeScale'>
   // 못 멈췄으면 표시가 거짓이다 — 남기면 다음에 0배가 아닌 게임에서 헛되이 지워질 뿐이지만 깨끗이 치운다
   if (뒤 !== null && 뒤 !== 0) 멈춤표시지우기(자료);
   return { 멈춘뒤배율: 뒤, 알림말: [] };
+}
+
+/**
+ * 게임 시간을 건드리는 도구(멈춘 게임을 풀어 움직이는 도구 · 배율을 변경해 묻는 도구)는 끝날 때 이것을 부른다. 새 도구도 따로 쓰지 말고 이것을 부른다.
+ * 배우는 중이면 끝난 이유와 상관없이 멈춘 채 돌려주고 다음 도구가 풀기로 푼다. AI 가 결과를 읽고 생각하는 몇 분 동안 판이 혼자 흘러 졌다
+ * (16054 조작 도우미가 한도로 끝난 뒤 · 16098 계획으로 부른 판 · 16133 정보 모으기 뒤). 배우는 중이 아니면 멈추라(--freeze · 판 중간 멈춤)고 받았을 때만 멈추고 아니면 null
+ */
+export async function 끝에멈추기(게임: Pick<Game, 'timeScale' | 'setTimeScale'>, 자료: string | undefined, 풀린배율: number | null, 배율바꿈: boolean, 해본다: 해보기, 멈추라 = false): Promise<멈춤 | null> {
+  return 멈추라 || 배우는중인가(자료) ? 멈추기(게임, 자료, 풀린배율, 배율바꿈, 해본다) : null;
 }

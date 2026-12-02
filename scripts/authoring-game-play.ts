@@ -11,7 +11,7 @@ import { Game, flatten, type Command, type Link } from 'control-cli';
 import { 판에치트달기 } from './authoring-game-cheat-mark.js';
 import { 멈춤표시읽기 } from './authoring-game-freeze.js';
 import { type 덧, 기본화면초, 부를준비 } from './authoring-game-play-call.js';
-import { 멈추기, 풀기 } from './authoring-game-play-freeze.js';
+import { 끝에멈추기, 풀기 } from './authoring-game-play-freeze.js';
 import { 기록남기기, 덧줄, 몇줄 } from './authoring-game-play-log.js';
 import { type 도중화면, 간격정하기, 찍기시작 } from './authoring-game-play-shots.js';
 import { type 나온것, 세기시작, 지도글 } from './authoring-game-play-spawns.js';
@@ -146,15 +146,13 @@ export async function 돌린다(길: Link, 함수: (game: unknown) => unknown, �
   // 계획으로 해 볼 때만 — 걸리면 넘음을 거절해 함수를 끊고 아래에서 멈춘다
   let 판멈춤: (왜: string) => void = () => {};
   let 멈춘까닭: string | null = null;
-  // 한도로 끝난 뒤 AI 가 회고를 쓰는 동안 판이 흘러 졌다(16054) — 학습 세션이면 --freeze 가 없어도 멈춘 채 돌려준다. 계획으로 부른 판은 함수가 스스로 끝나도 멈춘다(16098 첫 맵 5/6 세계수 49 판이 35초 동안 흘러 졌다)
-  let 한도끝 = false;
   const 멈춰보기 = 읽기 === null ? null : 멈춤보기시작(맨게임, 시작, { 값: 읽기.지금, 나온: () => 세기?.지금() ?? null, 로그앞: 앞.로그 }, (왜) => ((멈춘까닭 = 왜), 판멈춤(왜)), undefined, 덧?.볼?.따라갈 === undefined);
   let 값: unknown;
   let 오류: string | undefined = 돌릴까 ? undefined : '멈춰 둔 게임을 못 풀어 함수를 부르지 않았다 — `npx control-cli -s=g timescale-set 1` 로 풀고 다시 부른다';
   let 시계: NodeJS.Timeout | undefined;
   try {
     const 넘음 = new Promise<never>((_, 거절) => {
-      시계 = setTimeout(() => ((한도끝 = true), 거절(new Error(`제한 시간 ${한도ms / 1000}초를 넘겼습니다 — 함수를 나누거나 --max 를 늘립니다`))), 한도ms);
+      시계 = setTimeout(() => 거절(new Error(`제한 시간 ${한도ms / 1000}초를 넘겼습니다 — 함수를 나누거나 --max 를 늘립니다`)), 한도ms);
       const 끊음 = (): void => 거절(new Error('밖에서 명령을 끊었습니다'));
       판멈춤 = (왜) => 거절(new Error(`판 중간 멈춤 — ${왜}. 게임을 멈춰 뒀다(아래 멈춤 보고)`));
       if (끊김?.aborted === true) 끊음();
@@ -171,7 +169,8 @@ export async function 돌린다(길: Link, 함수: (game: unknown) => unknown, �
   세기?.그친다();
   읽기?.그친다();
   멈춰보기?.그친다();
-  const 멈춤 = (덧?.멈춤 === true || 멈춘까닭 !== null || ((한도끝 || 덧?.볼 !== undefined) && 배우는중인가(덧?.자료))) && 돌릴까 ? await 멈추기(맨게임, 덧?.자료, 배율, 배율바꿈, 해본다) : null;
+  // 학습 세션이면 끝난 이유와 상관없이 멈춘 채 돌려준다(끝에멈추기)
+  const 멈춤 = 돌릴까 ? await 끝에멈추기(맨게임, 덧?.자료, 배율, 배율바꿈, 해본다, 덧?.멈춤 === true || 멈춘까닭 !== null) : null;
   막음 = true;
   for (const 끝 = Date.now() + 답기다림ms; 보내는중 > 0 && Date.now() < 끝; ) await 쉼(50);
   try {

@@ -116,7 +116,7 @@ export async function 막음다시읽기(game: Pick<Game, 'call' | 'findAll'>, �
  * 끊음 신호가 오면(셸이 한도에서 끊을 때) 묻기와 못 심는 곳 읽기를 그만두고 끊김으로 남긴 뒤 되돌린다.
  * 판을 하는 것이 아니라 지도를 보는 것이다 — 그래도 캐릭터가 옮겨지거나 게임이 배율을 바꾸면 풀림에 남긴다
  */
-export async function 게임훑기(game: Pick<Game, 'call' | 'findAll' | 'timeScale' | 'setTimeScale' | 'getStatic' | 'setStatic'>, 곳: string, 캐릭터: string, 막음들: readonly string[], 상한 = Infinity, 한도ms = 훑기한도ms, 앞?: 맵훑기, 끊음?: AbortSignal): Promise<맵훑기 | { 틀림: string }> {
+export async function 게임훑기(game: Pick<Game, 'call' | 'findAll' | 'timeScale' | 'setTimeScale' | 'getStatic' | 'setStatic'>, 곳: string, 캐릭터: string, 막음들: readonly string[], 상한 = Infinity, 한도ms = 훑기한도ms, 앞?: 맵훑기, 끊음?: AbortSignal, 자료?: string): Promise<맵훑기 | { 틀림: string }> {
   const 읽기 = async (target: string, prop: string): Promise<unknown> => ((await game.call({ cmd: 'get', target, prop }).catch(() => ({ ok: false }))) as { value?: unknown }).value;
   const 쓰기 = async (prop: string, value: string): Promise<unknown> => ((await game.call({ cmd: 'set', target: 캐릭터, prop, value })) as { value?: unknown }).value;
   const 처음 = 벡(await 읽기(캐릭터, 'Transform.position'));
@@ -128,7 +128,7 @@ export async function 게임훑기(game: Pick<Game, 'call' | 'findAll' | 'timeSc
   if ((await 읽기(캐릭터, 'NavMeshAgent.isStopped')) !== true) return { 틀림: `${캐릭터} 의 NavMeshAgent.isStopped 를 못 켰다 — 캐릭터가 움직이므로 묻지 않는다` };
   let 느림: 느린시간 | undefined;
   try {
-    const 둠 = await 느리게(game, 훑기배율, { 물리: false, 이름: '맵 훑기' });
+    const 둠 = await 느리게(game, 훑기배율, { 물리: false, 이름: '맵 훑기', 자료 });
     if ('틀림' in 둠) return { 틀림: 둠.틀림 };
     느림 = 둠;
     // 멈춤이 풀리거나 캐릭터가 옮겨지거나 게임이 배율을 바꾸면(히트스톱 · 일시정지) 다시 두고 기록한다 — 11-29 둘째 맵 5분 훑기 두 번에 멈춤은 안 풀렸는데 캐릭터가 15 쯤 옮겨져 있었다(이유 모름 · 두 번의 맵 결과는 칸 하나까지 같았다)
@@ -224,7 +224,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     const game = new Game(길 ?? (await gameLink({ ...env, ...게임환경(폰!) })));
     // 셸이 한도에서 끊으면 묻기를 그만두고 시간 배율 · 멈춤을 되돌린 뒤 끊김으로 남긴다.
     // ponytail: SIGKILL 로 바로 죽으면 배율이 훑기배율로 남는다. 그런 셸이 나오면 멈춤 표시처럼 파일로 남겨 다음 부르기가 되돌린다
-    r = 막음만 && 앞 !== null ? await 막음다시읽기(game, 앞, 캐릭터, 막음들) : await 끊김받기((끊음) => 게임훑기(game, 곳, 캐릭터, 막음들, 상한, 훑기한도ms, 이어, 끊음));
+    r = 막음만 && 앞 !== null ? await 막음다시읽기(game, 앞, 캐릭터, 막음들) : await 끊김받기((끊음) => 게임훑기(game, 곳, 캐릭터, 막음들, 상한, 훑기한도ms, 이어, 끊음, 자료));
   } catch (e) {
     r = { 틀림: `게임에 못 물었다 — ${e instanceof Error ? e.message : String(e)}` };
   }
