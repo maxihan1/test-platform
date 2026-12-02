@@ -16,6 +16,13 @@ import { 잡은폰 } from './authoring-run3-game.js';
 export const 훑기한도ms = 8 * 60_000;
 /** 이만큼 물을 때마다 멈춤이 풀렸나 본다(첫 값) */
 export const 멈춤보기칸 = 20;
+/**
+ * 묻는 동안 둘 시간 배율 — 0 이면 엔진이 길 계산을 진행하지 않아 캐릭터 옆 칸만 열리고 나머지는 막힘이 된다(11-29 시험 13초에 열린 칸 4 · #16133 열린 칸 3 을 다 물었다로 남김).
+ * 1 이면 훑는 5분 동안 게임이 혼자 진행돼 진다(#16133 웨이브 1/6 에서 패배). 길 계산은 배율이 0 만 아니면 프레임마다 진행된다
+ * (2026-12-02 Unity 6000.3.10f1 빈 장면 실측 · 배율 1 · 0.05 · 0.01 · 0.001 · 0.0001 은 먼 목적지 25곳이 모두 1프레임 안에 PathComplete, 0 은 120프레임 기다려도 0곳).
+ * 0.01 이면 5분 훑기에 게임 시간은 3초만 흐른다
+ */
+export const 훑기배율 = 0.01;
 /** 목적지를 게임이 이보다 멀리 옮기면 그 칸은 걸을 곳이 아니다(칸 반 변) */
 const 옮김한도 = 칸크기 / 2;
 
@@ -98,9 +105,10 @@ export async function 막음다시읽기(game: Pick<Game, 'call' | 'findAll'>, �
 
 /**
  * 게임에 맵을 묻는다 — 캐릭터의 NavMeshAgent 를 멈춰 두고 칸 가운데를 목적지로 넣어, 게임이 옮긴 목적지가 칸 안이고 길이 끝까지 나면 열린 칸.
- * 끝나면 길을 지우고 멈춤을 처음 값으로 되돌린다. 판을 하는 것이 아니라 지도를 보는 것이다 — 그래도 캐릭터가 옮겨지면 풀림에 남긴다
+ * 묻는 동안은 시간 배율을 훑기배율로 둔다. 끝나면 길을 지우고 멈춤 · 시간 배율을 처음 값으로 되돌린다(0 이었으면 0 — 멈춤 표시와 어긋나지 않게).
+ * 판을 하는 것이 아니라 지도를 보는 것이다 — 그래도 캐릭터가 옮겨지면 풀림에 남긴다
  */
-export async function 게임훑기(game: Pick<Game, 'call' | 'findAll'>, 곳: string, 캐릭터: string, 막음들: readonly string[], 상한 = Infinity, 한도ms = 훑기한도ms, 앞?: 맵훑기): Promise<맵훑기 | { 틀림: string }> {
+export async function 게임훑기(game: Pick<Game, 'call' | 'findAll' | 'timeScale' | 'setTimeScale'>,곳: string, 캐릭터: string, 막음들: readonly string[], 상한 = Infinity, 한도ms = 훑기한도ms, 앞?: 맵훑기): Promise<맵훑기 | { 틀림: string }> {
   const 읽기 = async (target: string, prop: string): Promise<unknown> => ((await game.call({ cmd: 'get', target, prop }).catch(() => ({ ok: false }))) as { value?: unknown }).value;
   const 쓰기 = async (prop: string, value: string): Promise<unknown> => ((await game.call({ cmd: 'set', target: 캐릭터, prop, value })) as { value?: unknown }).value;
   const 처음 = 벡(await 읽기(캐릭터, 'Transform.position'));
@@ -110,9 +118,13 @@ export async function 게임훑기(game: Pick<Game, 'call' | 'findAll'>, 곳: st
   await 쓰기('NavMeshAgent.isStopped', 'true').catch(() => undefined);
   // 멈추지 않았으면 캐릭터가 목적지마다 걸어가 판을 바꾼다 — 묻지 않는다
   if ((await 읽기(캐릭터, 'NavMeshAgent.isStopped')) !== true) return { 틀림: `${캐릭터} 의 NavMeshAgent.isStopped 를 못 켰다 — 캐릭터가 움직이므로 묻지 않는다` };
+  let 앞배율: number | undefined;
   try {
-    // 멈춤이 풀리거나 캐릭터가 옮겨지면 몇 칸마다 보고 다시 멈추고 기록한다 — 11-29 둘째 맵 5분 훑기 두 번에 멈춤은 안 풀렸는데 캐릭터가 15 쯤 옮겨져 있었다(이유 모름 · 두 번의 맵 결과는 칸 하나까지 같았다).
-    // 게임 시간을 0 으로 멈추면 길 계산도 멈춰 안 된다(같은 날 시험 · 13초에 열린 칸 4)
+    앞배율 = await game.timeScale();
+    await game.setTimeScale(훑기배율);
+    const 둔배율 = await game.timeScale();
+    if (!(둔배율 > 0)) return { 틀림: `시간 배율을 ${훑기배율} 로 못 두었다(지금 ${둔배율}) — 0 이면 길 계산이 진행되지 않아 먼 칸이 다 막힘이 되므로 묻지 않는다` };
+    // 멈춤이 풀리거나 캐릭터가 옮겨지면 몇 칸마다 보고 다시 멈추고 기록한다 — 11-29 둘째 맵 5분 훑기 두 번에 멈춤은 안 풀렸는데 캐릭터가 15 쯤 옮겨져 있었다(이유 모름 · 두 번의 맵 결과는 칸 하나까지 같았다)
     const 풀림: 맵훑기['풀림'] = [];
     let 물은수 = 0;
     const 묻기 = async (i: number, j: number): Promise<boolean> => {
@@ -146,6 +158,7 @@ export async function 게임훑기(game: Pick<Game, 'call' | 'findAll'>, 곳: st
   } finally {
     await game.call({ cmd: 'call', target: 캐릭터, method: 'NavMeshAgent.ResetPath' }).catch(() => undefined);
     await 쓰기('NavMeshAgent.isStopped', String(멈춤)).catch(() => undefined);
+    if (앞배율 !== undefined) await game.setTimeScale(앞배율).catch(() => undefined);
   }
 }
 
