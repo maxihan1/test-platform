@@ -102,7 +102,7 @@ describe('PRD 관리 — 요구사항 추적표 칸', () => {
     expect(열기('MKT-REQ-041').querySelector('.prd-trace .verdict')?.className).toBe('verdict v-na');
   });
 
-  it('못 읽은 케이스는 결과 숫자 옆에 못 읽음 건수로 따로 보이고, 케이스가 다 못 읽음이면 안 덮임이다', async () => {
+  it('못 읽은 케이스는 결과 숫자 옆에 못 읽음 건수로 따로 보이고, 케이스가 다 못 읽음이면 미커버다 · 못 읽음만으로 Not tested 면 Not tested 0 을 안 보인다', async () => {
     vi.spyOn(api, 'lastByCase').mockResolvedValue({
       items: [
         결과('MKT-FN-001', 'desktop', 'PASS'),
@@ -114,9 +114,12 @@ describe('PRD 관리 — 요구사항 추적표 칸', () => {
     });
     render(<Prd service="MKT" 할수={보는사람} 결과보나 케이스보나 />);
     await screen.findByRole('button', { name: /MKT-REQ-031/ });
-    await vi.waitFor(() => expect(줄of('MKT-REQ-031').querySelector('.prd-res')?.textContent).toBe('Not tested · 못 읽음 1'));
+    await vi.waitFor(() => expect(줄of('MKT-REQ-031').querySelector('.prd-res')?.textContent).toBe('못 읽음 1'));
     expect(줄of('MKT-REQ-040').querySelector('.prd-res')?.textContent).toBe('미커버(못 읽음)');
-    expect(within(열기('MKT-REQ-031')).getByText('못 읽음 1').className).toBe('verdict v-na');
+    const 서랍안 = 열기('MKT-REQ-031');
+    const 추적안 = 서랍안.querySelector<HTMLElement>('.prd-trace')!;
+    expect(within(추적안).getByText('못 읽음 1').className).toBe('verdict v-na');
+    expect(within(추적안).queryByText(/Not tested/)).toBeNull();
     expect(within(열기('MKT-REQ-040')).getAllByText('미커버(못 읽음)').length).toBeGreaterThan(0);
   });
 

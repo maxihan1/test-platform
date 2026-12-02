@@ -9,13 +9,13 @@ import { 실패유형칸 } from './DashboardTypes.js';
 
 type 유형 = 대시보드응답['failureTypes']['types'][number]['type'];
 
-function 칸을그린다(나눔: Partial<Record<유형, [number, number]>>, stopped = 0, blocked = 0) {
+function 칸을그린다(나눔: Partial<Record<유형, [number, number]>>, stopped = 0, blocked = 0, unread = 0) {
   const 차례 = ['mismatch', 'notFound', 'timeout', 'environment', 'other'] as const;
   const 값 = {
     window: { tz: 'UTC', today: '2026-10-12', days: 14, from: '2026-09-29', previousFrom: '2026-09-15' },
     passRate: { current: { pass: 0, fail: 10, notRun: 0 }, previous: { pass: 0, fail: 0, notRun: 0 } },
     daily: [] as 대시보드응답['daily'],
-    failureTypes: { types: 차례.map((type) => ({ type, fail: 나눔[type]?.[0] ?? 0, notRun: 나눔[type]?.[1] ?? 0 })), stopped, blocked },
+    failureTypes: { types: 차례.map((type) => ({ type, fail: 나눔[type]?.[0] ?? 0, notRun: 나눔[type]?.[1] ?? 0 })), stopped, blocked, unread },
   } as 대시보드응답;
   render(<실패유형칸 값={값} />);
   return screen.getByText('실패 유형', { selector: 'h2' }).closest('section')!;
@@ -53,6 +53,12 @@ describe('실패 유형 칸', () => {
     const 칸 = 칸을그린다({}, 3);
     expect(칸.textContent).not.toContain('미실행이 없습니다');
     expect(within(칸).getByText('실행 중단되어 실행하지 못한 3건은 집계하지 않았습니다')).toBeTruthy();
+  });
+
+  it('못 읽음 미실행뿐이어도 "없습니다"를 띄우지 않고 아래 줄에도 적지 않는다', () => {
+    const 칸 = 칸을그린다({}, 0, 0, 2);
+    expect(within(칸).queryByText('최근 14일 동안 Fail · Not tested 가 없습니다')).toBeNull();
+    expect(칸.querySelectorAll('p.dash-lab')).toHaveLength(0);
   });
 
   it('Blocked 는 유형에 넣지 않고 아래 줄에도 적지 않는다 — Blocked 뿐이면 「없습니다」를 띄우지 않는다', () => {

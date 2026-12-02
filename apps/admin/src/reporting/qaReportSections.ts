@@ -25,6 +25,7 @@ function 가장나쁜(items: EvidenceItem[]): EvidenceItem['status'] {
 }
 
 const 못읽음글 = 'Unread';
+const 미커버글 = '미커버(못 읽음)';
 
 // 실패가 먼저다. 그 밖에 값을 못 읽은 줄이 있으면 확인을 못 한 것이라 통과도 미실행도 아니다
 function 판정글(items: EvidenceItem[]): string {
@@ -59,10 +60,11 @@ function 요구사항추적표(재료: 문서재료, items: EvidenceItem[]): 덩
   const 걸린 = new Set<string>();
   const 줄: 표줄[] = 재료.요구.flatMap((r) => {
     const 돈 = r.tcIds.filter((t) => 판정.has(t));
-    // 못 읽은 케이스는 확인을 못 한 것이라 요구사항을 커버로 세지 않는다 — 읽은 케이스가 하나도 없으면 줄을 안 세우고 아래 「안 걸린 케이스」에 못 읽음으로 남는다
-    if (!돈.some((t) => 판정.get(t)!.판정 !== 못읽음글)) return [];
+    if (돈.length === 0) return [];
     for (const t of 돈) 걸린.add(t);
-    return [{ 칸: [r.reqId, r.text ?? 'PRD 에 없음', 돈.map((t) => `${t} ${판정.get(t)!.판정}`).join('\n')] }];
+    // 못 읽은 케이스는 확인을 못 한 것이라 커버로 세지 않는다. 케이스가 전부 못 읽음이어도 줄은 남기고 판정 칸에 미커버라고 적는다
+    const 전부못읽음 = 돈.every((t) => 판정.get(t)!.판정 === 못읽음글);
+    return [{ 칸: [r.reqId, r.text ?? 'PRD 에 없음', 돈.map((t) => `${t} ${전부못읽음 ? 미커버글 : 판정.get(t)!.판정}`).join('\n')] }];
   });
   const 안걸린 = [...판정.values()].filter((c) => !걸린.has(c.tcId));
   if (안걸린.length > 0) 줄.push({ 칸: ['—', '요구사항에 안 걸린 케이스', 안걸린.map((c) => `${c.tcId} ${c.판정}`).join('\n')] });

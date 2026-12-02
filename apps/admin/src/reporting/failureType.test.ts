@@ -166,7 +166,7 @@ describe('원인을가른다', () => {
 });
 
 describe('유형을센다', () => {
-  it('유형마다 실패 · 미실행을 나눠 세고, 통과 줄과 원인 없는 줄은 건너뛰고, 멈춤과 막힘은 따로 센다', () => {
+  it('유형마다 실패 · 미실행을 나눠 세고, 통과 줄과 원인 없는 줄은 건너뛰고, 멈춤 · 막힘 · 못 읽음은 따로 센다', () => {
     const 셈 = 유형을센다([
       { verdict: 'FAIL', cause: 'mismatch' },
       { verdict: 'FAIL', cause: 'notFound' },
@@ -175,6 +175,7 @@ describe('유형을센다', () => {
       { verdict: 'NA', cause: 'stopped' },
       { verdict: 'NA', cause: 'blocked' },
       { verdict: 'NA', cause: 'blocked' },
+      { verdict: 'NA', cause: 'unread' },
       { verdict: 'FAIL', cause: null },
       { verdict: 'PASS', cause: null },
     ]);
@@ -188,6 +189,7 @@ describe('유형을센다', () => {
       ],
       멈춤: 1,
       막힘: 2,
+      못읽음: 1,
     });
   });
 });

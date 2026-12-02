@@ -75,19 +75,24 @@ export interface 유형셈 {
   유형별: { type: 실패유형; 실패: number; 미실행: number }[];
   멈춤: number;
   막힘: number;
+  못읽음: number;
 }
 
 export function 유형을센다(줄들: { verdict: 'PASS' | 'FAIL' | 'NA'; cause: 원인 | null }[]): 유형셈 {
   const 셈 = new Map(실패유형들.map((type) => [type, { type, 실패: 0, 미실행: 0 }]));
   let 멈춤 = 0;
   let 막힘 = 0;
+  let 못읽음 = 0;
   for (const 줄 of 줄들) {
     if (줄.verdict === 'PASS' || 줄.cause === null) continue;
     if (줄.cause === 'stopped') {
       멈춤 += 1;
       continue;
     }
-    if (줄.cause === 'unread') continue;
+    if (줄.cause === 'unread') {
+      못읽음 += 1;
+      continue;
+    }
     if (줄.cause === 'blocked') {
       막힘 += 1;
       continue;
@@ -96,7 +101,7 @@ export function 유형을센다(줄들: { verdict: 'PASS' | 'FAIL' | 'NA'; cause
     if (줄.verdict === 'FAIL') 칸.실패 += 1;
     else 칸.미실행 += 1;
   }
-  return { 유형별: [...셈.values()], 멈춤, 막힘 };
+  return { 유형별: [...셈.values()], 멈춤, 막힘, 못읽음 };
 }
 
 /**

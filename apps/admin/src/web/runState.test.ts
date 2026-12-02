@@ -86,7 +86,7 @@ describe('돌지 못한 항목의 사유 (SPEC §8.3)', () => {
     expect(미실행사유({ message: 'ABORTED' }, 'ko')).toBe('사용자가 중단');
   });
 
-  it('값을 못 읽은 줄(UNREAD)은 못 읽음이다 — 「테스트 실행기에 닿지 못했습니다」로 읽히면 안 된다', () => {
+  it('값을 못 읽은 줄(UNREAD)은 못 읽음이다 — "테스트 실행기에 닿지 못했습니다"로 읽히면 안 된다', () => {
     expect(미실행사유({ message: 'UNREAD' }, 'ko')).toBe('못 읽음');
     expect(미실행사유({ message: 'UNREAD' }, 'en')).toBe('Unread');
   });

@@ -57,9 +57,10 @@ export function 케이스판읽기(회차들: readonly { attachments?: 첨부글
     if (typeof r.tcId !== 'string') continue;
     const 말 = typeof r.error?.message === 'string' ? r.error.message : null;
     const 틀린문장 = (r.steps ?? []).flatMap((s) => s.assertions ?? []).find((x) => x.status === 'FAIL' && typeof x.statement === 'string')?.statement;
-    // 값을 못 읽은 케이스(verify.unread)는 상태 NA · 사유 UNREAD 다. 확인을 못 한 것이라 Fail 처럼 「수정할 케이스」 빨강으로 센다 —
+    // 값을 못 읽은 케이스(verify.unread)는 상태 NA · 사유 UNREAD 다. 확인을 못 한 것이라 Fail 처럼 "수정할 케이스" 빨강으로 센다 —
     // 다른 NA(보류 · 막힘 · 건너뜀)는 아래 갈래 그대로다. 오류 글은 읽기를 고칠 자리가 보이게 문장과 이유를 싣는다
-    const 못읽은 = (r.steps ?? []).flatMap((s) => s.assertions ?? []).find((x) => x.status === 'NA' && typeof x.statement === 'string');
+    // verify.unread 가 마지막 NA 문장이다 — 앞의 verify.note(NA)를 고르면 엉뚱한 문장이 보인다
+    const 못읽은 = (r.steps ?? []).flatMap((s) => s.assertions ?? []).filter((x) => x.status === 'NA' && typeof x.statement === 'string').at(-1);
     const 보류 = r.status !== 'PASS' && 말 !== null && 보류꼴.test(말);
     const 상태 = 말 === SKIPPED ? '건너뜀' : r.status === 'PASS' || 보류 ? '초록' : 말 === BLOCKED ? '막힘' : '빨강';
     const [처음, 끝] = [Date.parse(String(r.startedAt)), Date.parse(String(r.finishedAt))];

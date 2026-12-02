@@ -69,6 +69,12 @@ describe('추적표만들기', () => {
     expect(줄(2)[12]).toBe('Pass 1 · Fail 0 · Not tested 2 · Unread 2');
   });
 
+  it('케이스가 전부 못 읽음이면 미커버라 케이스 없는 줄과 같은 바탕을 칠하고 결과 칸에는 Unread 가 남는다', async () => {
+    const { sheet, 줄 } = await 읽기(await 추적표만들기(자료(() => 'UNREAD'), []));
+    expect(줄(2)[12]).toBe('Pass 0 · Fail 0 · Not tested 0 · Unread 5');
+    expect(sheet.getRow(2).getCell(12).fill).toMatchObject({ fgColor: { argb: 'FFFFF1E4' } });
+  });
+
   it('테스트 없는 요구는 「미작성」에 바탕색을 칠하고 결과 칸을 비운다', async () => {
     const { sheet, 줄 } = await 읽기(await 추적표만들기(자료(() => undefined), []));
     expect(줄(3).slice(0, 11)).toEqual(['MKT-REQ-003', '회원가입', '약관에 동의해야 가입된다', '확인 필요', 0, '미작성', 0, 0, 0, 0, 0]);

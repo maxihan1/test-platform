@@ -4,7 +4,7 @@ import type { PrdItem } from '@platform/kit';
 
 import { 종류조건 } from '../execution/runKind.js';
 import { findItem } from '../execution/queries.js';
-import { 멈춰닫힌항목아님 } from '../execution/notVerdict.js';
+import { 멈춰닫힌항목아님, 못읽은줄 } from '../execution/notVerdict.js';
 import { 지금항목 } from '../execution/single.js';
 import { 케이스지도 } from '../prd/store.js';
 import type { 결정항목, 고르기 } from './decisionItems.js';
@@ -33,7 +33,7 @@ async function 판정없는설명들(서비스: number): Promise<설명줄[]> {
          FROM test_run r JOIN LATERAL ${지금항목('o.run_id = r.run_id')} i ON true
          CROSS JOIN LATERAL (
            SELECT EXISTS (SELECT 1 FROM run_item_step s CROSS JOIN LATERAL jsonb_array_elements(s.assertions) a
-                           WHERE s.history_id = i.history_id AND a->>'status' = 'NA') AS 있음
+                           WHERE s.history_id = i.history_id AND a->>'status' = 'NA') AND NOT ${못읽은줄('i')} AS 있음
          ) n
         WHERE r.service_id = $1 AND ${종류조건('case', 'r')} AND r.status NOT IN ('RUNNING', 'PREP_FAILED') AND r.origin <> 'SINGLE' AND i.finished_at IS NOT NULL
           AND ${멈춰닫힌항목아님('i')} AND i.tc_id LIKE '%-GS-%'

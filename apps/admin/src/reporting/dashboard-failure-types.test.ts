@@ -99,10 +99,10 @@ describe.skipIf(연결 === undefined)('대시보드 실패 유형 질의', () =>
     expect(결과.failureTypes.blocked).toBe(1);
   });
 
-  it('유형 합계가 통과율 칸의 실패 · 미실행 수와 같다 — 멈춘 것과 막힌 것은 미실행 쪽에 따로 있다', async () => {
+  it('유형 합계가 통과율 칸의 실패 · 미실행 수와 같다 — 멈춘 것 · 막힌 것 · 못 읽은 것은 미실행 쪽에 따로 있다', async () => {
     const 결과 = await 대시보드('UTC', [F], []);
     const 합 = (칸: 'fail' | 'notRun') => 결과.failureTypes.types.reduce((n, t) => n + t[칸], 0);
     expect(합('fail')).toBe(결과.passRate.current.fail);
-    expect(합('notRun') + 결과.failureTypes.stopped + 결과.failureTypes.blocked).toBe(결과.passRate.current.notRun);
+    expect(합('notRun') + 결과.failureTypes.stopped + 결과.failureTypes.blocked + 결과.failureTypes.unread).toBe(결과.passRate.current.notRun);
   });
 });

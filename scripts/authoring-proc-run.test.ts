@@ -54,7 +54,7 @@ describe('케이스판읽기 — kit 이 남긴 판정 첨부', () => {
       케이스판읽기([
         {
           attachments: [
-            첨부({ tcId: 'U', status: 'NA', error: { message: 'UNREAD' }, steps: [{ assertions: [{ statement: '잔액이 보인다', status: 'NA', actual: '화면에서 값을 못 찾았다' }] }] }),
+            첨부({ tcId: 'U', status: 'NA', error: { message: 'UNREAD' }, steps: [{ assertions: [{ statement: '참고 문장', status: 'NA' }, { statement: '잔액이 보인다', status: 'NA', actual: '화면에서 값을 못 찾았다' }] }] }),
             첨부({ tcId: 'S', status: 'NA', error: { message: 'SKIPPED' } }),
           ],
         },
