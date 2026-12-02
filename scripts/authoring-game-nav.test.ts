@@ -86,13 +86,15 @@ describe('게임에 묻기', () => {
   // 가짜 게임 — 걸을 수 없는 목적지는 가장 가까운 걸을 곳으로 옮기고, 멈춤 값을 기억한다.
   // 시간 배율이 0 이면 엔진처럼 길 계산이 진행되지 않는다. 캐릭터 옆 칸만 바로 답이 나오고 먼 칸은 pathPending 이 안 풀린다.
   // 늦은칸은 배율과 상관없이 길 계산이 안 끝나는 칸(장면을 여는 중 · 느린 디바이스), 배율0번째는 그 번째 목적지에서 게임이 스스로 배율을 0 으로 두는 것(히트스톱 · 일시정지)
-  const 가짜게임 = (덧: { 자리?: number[]; 멈춤됨?: boolean; 늦음?: boolean; 풀기?: number; 열림?: (i: number, j: number) => boolean; 배율?: number; 배율고정?: boolean; 배율모름?: boolean; 늦은칸?: string; 배율0번째?: number } = {}) => {
+  // 못읽음은 그 칸에서 그 값 읽기가 실패하는 것(통신 오류), 상태칸은 칸마다 게임이 답하는 pathStatus
+  const 가짜게임 = (덧: { 자리?: number[]; 멈춤됨?: boolean; 늦음?: boolean; 풀기?: number; 열림?: (i: number, j: number) => boolean; 배율?: number; 배율고정?: boolean; 배율모름?: boolean; 늦은칸?: string; 배율0번째?: number; 못읽음?: { 칸: string; prop: string }; 상태칸?: Record<string, string> } = {}) => {
     const 부름: string[] = [];
     const 물은배율: number[] = [];
     let 멈춤 = false;
     let 배율 = 덧.배율 ?? 1;
     let 먼곳 = false;
     let 늦은곳 = false;
+    let 지금칸 = '';
     const 자리 = 덧.자리 ?? [0.5, 1, 0.5];
     const game = {
       call: async (c: Record<string, unknown>) => {
@@ -105,7 +107,8 @@ describe('게임에 묻기', () => {
           물은배율.push(배율);
           const [x, y, z] = JSON.parse(String(c.value)) as number[];
           먼곳 = Math.max(Math.abs(Math.floor(x!) - Math.floor(자리[0]!)), Math.abs(Math.floor(z!) - Math.floor(자리[2]!))) > 1;
-          늦은곳 = `${Math.floor(x!)},${Math.floor(z!)}` === 덧.늦은칸;
+          지금칸 = `${Math.floor(x!)},${Math.floor(z!)}`;
+          늦은곳 = 지금칸 === 덧.늦은칸;
           return { ok: true, value: (덧.열림 ?? 열림인가)(Math.floor(x!), Math.floor(z!)) ? [x!, y!, z!] : [Math.min(4.5, Math.max(0.5, x!)), y!, 2.5] };
         }
         if (c.cmd === 'set') {
@@ -113,7 +116,8 @@ describe('게임에 묻기', () => {
           return { ok: true, value: 멈춤 };
         }
         if (c.cmd !== 'get') return { ok: true };
-        const 값: Record<string, unknown> = { 'Transform.position': 자리, 'NavMeshAgent.isStopped': 멈춤, 'NavMeshAgent.pathPending': 덧.늦음 === true || 늦은곳 || (배율 === 0 && 먼곳), 'NavMeshAgent.pathStatus': 'PathComplete', 'Collider.bounds.center': [3, 0, 3], 'Collider.bounds.size': [2, 1, 2] };
+        if (덧.못읽음?.칸 === 지금칸 && c.prop === `NavMeshAgent.${덧.못읽음.prop}`) return { ok: false, error: '연결이 끊겼습니다' };
+        const 값: Record<string, unknown> = { 'Transform.position': 자리, 'NavMeshAgent.isStopped': 멈춤, 'NavMeshAgent.pathPending': 덧.늦음 === true || 늦은곳 || (배율 === 0 && 먼곳), 'NavMeshAgent.pathStatus': 덧.상태칸?.[지금칸] ?? 'PathComplete', 'Collider.bounds.center': [3, 0, 3], 'Collider.bounds.size': [2, 1, 2] };
         return { ok: true, value: 값[String(c.prop)] };
       },
       findAll: async () => [{ path: '/막음' }],
@@ -205,6 +209,18 @@ describe('게임에 묻기', () => {
     const 이어 = (await 게임훑기(가짜게임().game, '곳', '/Hero', [], undefined, undefined, r)) as 맵훑기;
     expect(이어).toMatchObject({ 끊김: false, 모름: 0 });
     expect(이어.열림).toHaveLength(13);
+  }, 30_000);
+
+  it('길 계산 결과(pathPending · pathStatus)를 못 읽은 칸은 막힘도 열림도 아니라 모름이다 · 막힘은 게임이 PathPartial · PathInvalid 를 답했을 때만이다', async () => {
+    for (const prop of ['pathPending', 'pathStatus']) {
+      const r = (await 게임훑기(가짜게임({ 못읽음: { 칸: '3,1', prop } }).game, '곳', '/Hero', [])) as 맵훑기;
+      expect(r, prop).toMatchObject({ 끊김: true, 모름: 1 });
+      expect(r.열림, prop).toHaveLength(12);
+      expect(r.막힘, prop).not.toContainEqual([3, 1]);
+    }
+    const 답함 = (await 게임훑기(가짜게임({ 상태칸: { '3,1': 'PathPartial', '4,1': 'PathInvalid' } }).game, '곳', '/Hero', [])) as 맵훑기;
+    expect(답함).toMatchObject({ 끊김: false, 모름: 0 });
+    expect(답함.막힘).toEqual(expect.arrayContaining([[3, 1], [4, 1]]));
   }, 30_000);
 
   it('묻는 동안 게임이 스스로 배율을 0 으로 두면(히트스톱 · 일시정지) 다시 두고 풀림에 남기고, 그동안 답이 안 나온 칸은 다시 물어 끝까지 묻는다 · 마치면 부를 때 배율로 복원한다', async () => {
