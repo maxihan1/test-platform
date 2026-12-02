@@ -118,7 +118,8 @@ describe('판 도중 새로 나온 것', () => {
   it('장면이 바뀌면 바뀐 장면의 첫 목록을 처음으로 다시 잡는다 — 메뉴에서 판으로 들어가도 판의 모든 것이 새것이 되지 않는다', async () => {
     const 메뉴 = [것('/MenuRoot'), 것('/MenuRoot/Start')];
     const 판 = [...바탕, 것('/Enemies/Ghost(Clone)', '7')];
-    const g = 가짜([메뉴, 메뉴, 바탕, 판], ['Menu', 'Menu', 'Stage', 'Stage']);
+    const 메뉴더 = [...메뉴, 것('/MenuRoot/Start (1)', '3')];
+    const g = 가짜([메뉴, 메뉴더, 바탕, 판], ['Menu', 'Menu', 'Stage', 'Stage']);
     const 고리 = 세기시작(g.game, 10, Date.now(), '');
     await 쉼(60);
     const { 나온 } = await 고리.끝난다();
