@@ -28,6 +28,9 @@ const recordHar = process.env.PLATFORM_RECORD_HAR
 export default defineConfig({
   testDir: testsDir,
   outputDir,
+  // 테스트 실행기 없이 돈 실행(작성 실행 확인 · 손으로 실행)은 kit 이 케이스 회차 출력 폴더에 사진 · Fail 기록을 둔다.
+  // 통과한 회차 폴더는 Playwright 가 지워 기록이 쌓이지 않게 한다. 테스트 실행기 실행은 리포터가 trace 를 옮겨야 해서 그대로 둔다 (도메인/작성 §3.6 "Fail 기록")
+  preserveOutput: process.env.PLATFORM_HISTORY_ID === undefined ? 'failures-only' : 'always',
   // 케이스 1건 = Playwright 프로세스 1개. 동시 실행은 Execution의 동시성(2)으로만 제어한다 (SPEC §5.2)
   workers: 1,
   // 자동 재시도를 쓰지 않는다. 실패를 가려서 초록불을 만드는 것과, 불안정한지 보려고 일부러
