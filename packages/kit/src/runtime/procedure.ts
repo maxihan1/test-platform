@@ -113,6 +113,8 @@ export async function testCase<P, E>(케이스: CaseHandle<P, E>, 본문: (args:
     // 값을 못 읽어 멈췄다 — 깨진 것이 아니라 흐름은 그대로 다음 케이스로 간다. 앞 절차가 틀렸으면 그 실패가 판정이다
     run.unread = false;
     run.stopped = false;
+    // 남은 절차를 건너뛰어 화면이 어디서 멈췄는지 모른다 — 깨진 케이스 뒤처럼 이어 도는 케이스로 본다
+    proc.이어돎 = true;
     케이스를닫는다(run, proc, 실패있음 ? { status: 'FAIL' } : { status: 'NA', error: { message: UNREAD } });
   } else if (깨짐 !== undefined || run.stopped) {
     // 케이스 구간 안에서 깨졌거나 blocker 가 틀렸다 — 그 케이스만 닫고 다음 케이스로 간다. 본문이 삼킨 예외는 멈춤 표시로만 남는다
