@@ -75,7 +75,9 @@ export function 새집(자리: 사본): void {
   }
   mkdirSync(join(자리.집, '.claude'));
   // 자식이 관문(테스트 3회)을 돌리려면 셸이 열려 있어야 한다. 집이 작업마다 새것이라 매번 쓴다.
-  // 자동 압축 기준은 1M 창에 맞춘다(2026-12-02 사용자 · 맥 전역 설정과 같은 값). 교대(authoring-learn 컨텍스트창 60%)가 압축보다 먼저 온다
+  // 자동 압축 기준은 1M 창에 맞춘다(2026-12-02 사용자 · 맥 전역 설정과 같은 값). 교대(authoring-learn 컨텍스트창 60%)가 압축보다 먼저 온다.
+  // 사용자 설정을 읽는 자식만 받는다(--setting-sources project,local 로 띄우는 초안 · Scout · 성능 자식은 안 읽는다).
+  // ponytail: 예비 모델(AUTHORING_FALLBACK_MODEL)의 창이 1M 보다 작으면 이 값이 그 창에 맞지 않는다. 예비 모델로 넘어간 세션이 길어지면 모델별로 나눈다
   writeFileSync(join(자리.집, '.claude', 'settings.json'), `${JSON.stringify({ permissions: { allow: ['Bash(*)'] }, autoCompactWindow: 1_000_000 })}\n`);
 }
 
