@@ -13,13 +13,12 @@ import { 종류 } from './authoring-game-bundles.js';
 import { 치트표시쓰기 } from './authoring-game-cheat-mark.js';
 import { 정리알림, 지금지도 } from './authoring-game-find.js';
 import { 멈춘채읽기 } from './authoring-game-info-frozen.js';
-import { 자료안본프리팹 } from './authoring-game-info-unseen.js';
+import { 자료안본프리팹, 자료웨이브데이터있나 } from './authoring-game-info-unseen.js';
 import { 기록남기기 } from './authoring-game-play-log.js';
 import { 곳셈, 곳줄들 } from './authoring-learn-play.js';
 import { 끝에멈추기, 풀기 } from './authoring-game-play-freeze.js';
 import { type 조작결과 } from './authoring-game-play.js';
 import { 나온것줄, 세기시작, 지도글 } from './authoring-game-play-spawns.js';
-import { 값파일들 } from './authoring-game-values.js';
 import { 판기록들, type 판기록, 수로 } from './authoring-learn-check.js';
 import { 비밀가리기 } from './authoring-reverse.js';
 import { 게임환경, 돌발팝업값 } from './authoring-run3-env.js';
@@ -72,6 +71,17 @@ export function 열림조건(줄들: Parameters<typeof 곳셈>[0], 기록들: re
   return { 열림: false, 까닭: `${다봄} · 다시 넘겼는데도 안 본 프리팹 ${안본.length}건(${안본.join(' · ')}) — 아무 줄 data.안펼침 { "GameObject/<프리팹>": "<못 본 이유>" } 에 프리팹마다 옮긴다` };
 }
 
+/** 다시 넘길 맵 — 클리어했거나 끝까지 넘겼는데 출현기가 부르는 프리팹 가운데 안 본 것이 남아 열림조건이 다시 여는 곳. 안펼침 이유로는 안 닫힌다 */
+export function 다시넘길곳들(자료: string, 줄들: Parameters<typeof 곳셈>[0], 기록들: readonly 판기록[], 출현기: readonly string[]): { 곳: string; 안본: string[] }[] {
+  if (출현기.length === 0) return [];
+  const 있나 = 자료웨이브데이터있나(자료, 출현기);
+  const 안본 = 자료안본프리팹(자료, 출현기);
+  return 곳줄들(줄들).flatMap((x) => {
+    const r = 열림조건(줄들, 기록들, x.key, 있나, 안본);
+    return r.열림 && r.안본 !== undefined ? [{ 곳: x.key, 안본: r.안본 }] : [];
+  });
+}
+
 /** 값 파일 · 기록에 붙는 치트 표시 */
 export const 치트표시 = (부름들: readonly 부름[]): { 치트: true; call: string[] } => ({ 치트: true, call: 부름들.map(부름글) });
 
@@ -110,12 +120,11 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     console.error('[정보 모으기] 게임 지도를 못 읽었다 — 자료 폴더가 맞는지 본다');
     return 2;
   }
+  // 출현기 = 넘기기가 부르는 오브젝트들. 그 장면 값 파일에 웨이브 데이터가 없으면 펼치기만 하고, 있으면 빌드 데이터 참조를 따라 프리팹을 모은다
   // 놀이 시작 앞 기록도 본다 — 게임 배우기에서 끝까지 넘긴 맵을 다시 열지 않게
-  // 웨이브 넘기기가 남긴 출현기 파일만 본다(진행만) — 손 펼치기 --장면별 파일로 닫히지 않게
-  const 장면값파일있나 = (장면: string): boolean => 값파일들(자료).some((x) => x.진행만 === true && x.종류.endsWith(`@${장면}`));
-  // 출현기 = 넘기기가 부르는 오브젝트들. 그 장면 값 파일에서 빌드 데이터 참조를 따라 프리팹을 모은다
   const 출현기 = [...new Set([웨이브.주소, ...부름들.map((x) => x.주소)].map(종류))];
-  const 열림 = 열림조건(지도.줄들, 판기록들(자료), 곳, 장면값파일있나, (장면) => 자료안본프리팹(자료, 출현기, 장면));
+  const 출현기파일있나 = 자료웨이브데이터있나(자료, 출현기);
+  const 열림 = 열림조건(지도.줄들, 판기록들(자료), 곳, 출현기파일있나, 자료안본프리팹(자료, 출현기));
   if (!열림.열림) {
     console.error(`[정보 모으기] 안 연다 — ${열림.까닭}`);
     return 2;
@@ -184,7 +193,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   }
   if (열림.펼치기만 === true) {
     const 끝멈춤 = await 끝에멈추기(game, 자료, 풀림.배율, false, 해본다, { 판중: true });
-    const 됨 = 멈춘채.펼침.some((k) => k.endsWith(`@${열림.장면!}`)) || 장면값파일있나(열림.장면!);
+    const 됨 = 멈춘채.펼침.some((k) => k.endsWith(`@${열림.장면!}`)) || 출현기파일있나(열림.장면!);
     console.log(비밀가리기([
       `[정보 모으기] ${곳} 는 이미 끝까지 봤다 — 넘기지 않고 멈춘 채 펼치기만 했다(${멈춘채.펼침.length}종류)`,
       됨 ? `출현기 값 파일(…@${열림.장면!})을 남겼다 — 맵마다 웨이브 · 스폰 값 줄을 적는다` : `출현기 값 파일(…@${열림.장면!})을 못 남겼다 — --wave · --call 자리가 출현기인지, 맵 안인지 본다`,

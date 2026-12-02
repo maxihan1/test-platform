@@ -6,6 +6,8 @@ import { pathToFileURL } from 'node:url';
 import { 믿음 } from '../apps/admin/src/prd/gameKinds.js';
 import { type 지도줄, 지금지도 } from './authoring-game-find.js';
 import { 빌드인스턴스, 속성빠짐, 안펼친데이터, 안펼친요약, 필드빠짐 } from './authoring-game-fields.js';
+import { 다시넘길곳들 } from './authoring-game-info.js';
+import { 넘기기출현기 } from './authoring-game-info-unseen.js';
 import { 안적은새것 } from './authoring-game-play-gate.js';
 import { 곳정보남음, 이름글, 값빠짐찾기, 값파일들, 지금원소거절 } from './authoring-game-values.js';
 import { 열린물음, 오늘글 } from './authoring-game-tree.js';
@@ -36,26 +38,33 @@ export function 정리할줄(자료: string): string[] {
     가름.갈래 === '지도' && 다시(가름.까닭) && !(줄.learned?.marks ?? []).some((m) => m === 'CHEAT' || m === 'HUMAN') ? [줄.key] : []);
 }
 
-/** 지도에 남길 것 — 값 파일 필드 · 안 펼친 빌드 데이터 · 속성 규칙. 지도를 못 읽으면 빈 것 */
-function 지도빠짐(자료: string): { 필드: string[]; 펼침: string[]; 속성: string[]; 인스턴스: Map<string, string[]> } {
+/** 지도에 남길 것 — 값 파일 필드 · 안 펼친 빌드 데이터 · 속성 규칙 · 다시 넘길 맵. 지도를 못 읽으면 빈 것 */
+function 지도빠짐(자료: string): { 필드: string[]; 펼침: string[]; 속성: string[]; 인스턴스: Map<string, string[]>; 다시: { 곳: string; 안본: string[] }[] } {
   const 지도 = 지금지도(자료);
   const 값파일 = 값파일기록들(자료);
   const 인스턴스 = 지도 === null ? new Map<string, string[]>() : 빌드인스턴스(자료);
-  return 지도 === null ? { 필드: [], 펼침: [], 속성: [], 인스턴스 } : { 필드: 필드빠짐(지도.줄들, 값파일), 펼침: 안펼친데이터(인스턴스, 지도.줄들, 값파일, 지금원소거절(자료)), 속성: 속성빠짐(자료, 지도.줄들, 값파일), 인스턴스 };
+  return 지도 === null
+    ? { 필드: [], 펼침: [], 속성: [], 인스턴스, 다시: [] }
+    : { 필드: 필드빠짐(지도.줄들, 값파일), 펼침: 안펼친데이터(인스턴스, 지도.줄들, 값파일, 지금원소거절(자료)), 속성: 속성빠짐(자료, 지도.줄들, 값파일), 인스턴스, 다시: 다시넘길곳들(자료, 지도.줄들, 판기록들(자료), 넘기기출현기(자료)) };
 }
 
 /** 지도에 남길 것의 수 — 헛이음 · 시험 뒤 다시 배우기가 정리할 줄과 같이 센다 */
 export function 지도빠짐수(자료: string): number {
   const 빠짐 = 지도빠짐(자료);
-  return 빠짐.필드.length + 빠짐.펼침.length + 빠짐.속성.length;
+  return 빠짐.필드.length + 빠짐.펼침.length + 빠짐.속성.length + 빠짐.다시.length;
 }
+
+/** 다시 넘길 맵 한 줄 — 안펼침 이유로 닫히지 않는다. 다시 넘겨 끝까지 간 기록이 생겨야 빠진다 */
+const 다시줄 = (x: { 곳: string; 안본: string[] }): string =>
+  `${x.곳} 는 출현기가 부르는 프리팹 ${x.안본.length}건(${목록글(x.안본, 5)})을 아직 못 봤다. 그 맵에서 npx tsx scripts/authoring-game-info.ts 를 다시 부른다(한 번 더 처음부터 넘긴다). 앞서 적은 data.안펼침 이유 가운데 이번에 펼친 것은 지운다`;
 
 /** 정리 · 지도에 남길 것 — 게임 작성의 마지막 학습 단계(게임 배우기)가 끝나기 전에 다 채워야 한다 */
 export function 정리남은것(자료: string): string[] {
   const 정리 = 정리할줄(자료);
-  const { 필드, 펼침, 속성, 인스턴스 } = 지도빠짐(자료);
+  const { 필드, 펼침, 속성, 인스턴스, 다시 } = 지도빠짐(자료);
   return [
     ...(정리.length === 0 ? [] : [`덜 봄 · 추측 정리 ${정리.length}(${목록글(정리, 5)})`]),
+    ...(다시.length === 0 ? [] : [`다시 넘길 맵 ${다시.length}(${목록글(다시.map((x) => x.곳), 5)})`]),
     ...(필드.length === 0 ? [] : [`지도에 없는 값 파일 필드 ${필드.length}(${목록글(필드, 5)})`]),
     ...(펼침.length === 0 ? [] : [`안 펼친 빌드 데이터 ${펼침.length}(${목록글(안펼친요약(인스턴스, 펼침), 5)})`]),
     ...(속성.length === 0 ? [] : [`속성 규칙 빠짐 ${속성.length}(${목록글(속성, 5)})`]),
@@ -85,9 +94,10 @@ export function 끝조건남은것(자료: string, 게임플레이: boolean, 지
 /** 목록 명령이 찍는 글 */
 export function 남은목록글(자료: string): string {
   const 정리 = 정리할줄(자료);
-  const { 필드, 펼침, 속성, 인스턴스 } = 지도빠짐(자료);
+  const { 필드, 펼침, 속성, 인스턴스, 다시 } = 지도빠짐(자료);
   return [
     `# 덜 봄 · 추측 정리 ${정리.length}`, ...정리,
+    `# 다시 넘길 맵 ${다시.length} — 클리어했거나 끝까지 넘긴 맵이어도 출현기가 부르는 프리팹을 못 본 것이 남았다`, ...다시.map(다시줄),
     `# 지도에 없는 값 파일 필드 ${필드.length} — 그 종류 값 줄 data 에 같은 이름 칸으로 적거나 data.안옮김칸 { "<칸>": "<이유>" } 에 적는다`, ...필드,
     `# 안 펼친 빌드 데이터 ${펼침.length}(${안펼친요약(인스턴스, 펼침).join(' · ')}) — 그 인스턴스를 쓰는 오브젝트를 실행 중에 펼친다(판 안에만 생기면 그 상태를 만든다). 못 펼치면 아무 줄 data.안펼침 { "<타입>/<인스턴스>": "<이유>" } 에 적는다. 「목록 원소라 못 펼친다」 이유는 값 파일 목록칸에 「원소 [i] 를 못 읽음」(지금 빌드에서 옛 SDK 가 거절한 기록)이 남았을 때만 받는다 — 지금 빌드에서 그 목록을 가진 오브젝트(출현기)를 다시 펼친다(깼거나 끝까지 넘긴 맵도 그 맵에서 npx tsx scripts/authoring-game-info.ts 를 다시 부른다. 출현기 값 파일이 없으면 펼치기만 하고, 출현기가 부르는 프리팹 가운데 안 본 것이 남았으면 처음부터 한 번 더 넘긴다)`, ...펼침,
     `# 속성 규칙 빠짐 ${속성.length} — 판정 칸 · 막는 물체 묶음 · 비용 칸마다 규칙 줄 하나(data.속성 에 이 이름 · 대봄 · data.표본). 규칙이 아닌 칸은 data.안옮김칸 에 이유`, ...속성,
