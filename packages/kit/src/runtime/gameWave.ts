@@ -62,7 +62,7 @@ export async function 웨이브넘기기(
         못읽음 = e instanceof Error ? e.message : String(e);
       }
       if (지금 !== undefined && 지금 >= 앞 + 1) break;
-      if (지금 !== undefined && 지금 < 앞) throw new Error(`웨이브 번호가 ${앞} 에서 ${지금} 으로 내려갔습니다 (판이 끝났거나 처음으로 돌아갔다)`);
+      if (지금 !== undefined && 지금 < 앞) throw new Error(`웨이브 번호가 ${앞} 에서 ${지금} 으로 내려갔습니다 (게임에서 졌거나 처음 웨이브로 돌아갔다)`);
       if (상태 !== 지난) [지난, 바뀐때] = [상태, 시계()];
       // 문구는 waitFor 의 "초 안에 … 않았습니다" 형태라야 실패 유형이 시간 초과로 간다 (reporting/failureType.ts)
       else if (시계() - 바뀐때 >= 한도) throw new Error(`웨이브 ${앞} 이 ${한도 / 1000}초 안에 넘어가지 않았습니다 (그동안 웨이브 번호 · 적 수가 그대로${못읽음 === undefined ? '' : ` · 마지막 읽기 오류: ${못읽음}`})`);
