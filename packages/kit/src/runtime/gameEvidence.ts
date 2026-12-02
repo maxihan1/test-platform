@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import type { Game } from 'control-cli';
 
-import { runDir, saveShot } from './artifacts.js';
+import { runDir, saveShot, 로컬실행폴더 } from './artifacts.js';
 import type { 게임오류 } from './game.js';
 import { FARM_EVIDENCE_DIR, GAME_ERRORS_FILE, GAME_TREE_FILE } from './protocol.js';
 
@@ -23,14 +23,19 @@ async function 남긴다(폴더: string, 이름: string, 만든다: () => Promis
   }
 }
 
+/** 증적 두 파일을 둘 폴더. 테스트 실행기 없이 돈 실행은 사진 옆(그 케이스 회차 폴더)이다. 서버 테스트 실행(runId 0)은 admin 이 안 보여 줘서 null 이다 */
+function 증적폴더(runId: string, historyId: string): string | null {
+  return 로컬실행폴더() ?? (runId === '0' ? null : join(runDir(runId, historyId), FARM_EVIDENCE_DIR));
+}
+
 /**
  * 지금 켜진 오브젝트 목록을 팜 증적 폴더에 둔다. 케이스가 쓰는 주소(경로) 그대로라 "이름이 바뀌었나 · 창이 안 열렸나"를 바로 본다.
  * 이름은 항목이면 GAME_TREE_FILE, 프로시저 케이스면 그 케이스 파일이다(procedure.ts). 던지지 않는다
  */
 export async function 오브젝트목록을남긴다(game: Game, runId: string, historyId: string, 이름: string = GAME_TREE_FILE): Promise<void> {
-  // 내 컴퓨터 테스트 실행은 admin 이 이 폴더를 못 본다
-  if (runId === '0') return;
-  await 남긴다(join(runDir(runId, historyId), FARM_EVIDENCE_DIR), 이름, async () => {
+  const 폴더 = 증적폴더(runId, historyId);
+  if (폴더 === null) return;
+  await 남긴다(폴더, 이름, async () => {
     // 프로시저 도중에도 부르므로 불러오기 실패까지 남기기 안에서 삼킨다. 밖으로 던지면 다음 케이스가 깨진 것으로 남는다
     const { flatten } = await import('control-cli');
     const t = await game.tree();
@@ -61,10 +66,10 @@ export async function 게임증적을남긴다(game: Game & { 다시켜기전오
 
 /** 위 두 파일 중 게임 오류만 남긴다. E2E 프로시저 단계는 오브젝트 목록을 처음 Pass 가 아닌 케이스에서 먼저 남겨 이것만 부른다(procedureScenario.ts) */
 export async function 게임오류를남긴다(game: Game & { 다시켜기전오류를꺼낸다?(): 게임오류[][] }, runId: string, historyId: string, since = 0, 안정화?: { 통과: boolean }): Promise<void> {
-  // 내 컴퓨터 테스트 실행은 admin 이 이 폴더를 못 본다
-  if (runId === '0') return;
+  const 폴더 = 증적폴더(runId, historyId);
+  if (폴더 === null) return;
   // 항목마다 앱을 끄고 다시 켜서(app.ts 앱을켠다 — 게임 연결은 noReset) 0 부터 읽으면 이 케이스 동안의 것만 온다. 없으면 파일을 안 만든다(안정화는 머리 줄만)
-  await 남긴다(join(runDir(runId, historyId), FARM_EVIDENCE_DIR), GAME_ERRORS_FILE, async () => {
+  await 남긴다(폴더, GAME_ERRORS_FILE, async () => {
     const 앞 = game.다시켜기전오류를꺼낸다?.() ?? [];
     // 다시 켰으면 지금 게임은 번호가 1 부터라 since 로 거르면 앞 줄이 빠진다 — 지금 게임 것은 처음부터 읽는다
     const r = await game.errors(앞.length > 0 ? 0 : since);

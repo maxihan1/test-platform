@@ -7,7 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 사건적기 } from './authoring-phone-plan.js';
 import { 폰끝검사, 폰실행 } from './authoring-run3-game.js';
-import { 나누기사건줄, 혼자다시보기 } from './authoring-run3-plan.js';
+import type { 돌린판 } from './authoring-gate3.js';
+import { Fail기록말, 나누기사건줄, 혼자다시보기 } from './authoring-run3-plan.js';
 
 const 케이스 = (tcId: string, 더 = '') => `defineCase({ tcId: '${tcId}', platforms: ['android']${더} }, async ({ app }) => { await app.tap('Start'); });`;
 
@@ -235,5 +236,27 @@ describe('혼자다시보기 — 같이 돌다 빨간 케이스', () => {
     });
     expect(불림).toEqual([false]);
     expect(r).toEqual({ 계획: null, 틀린: [], 순서: [] });
+  });
+});
+
+describe('Fail기록말', () => {
+  const 판 = (기록: string, 시작: number, 상태들: unknown[], 케이스들?: 돌린판['케이스들']): 돌린판 => ({ 기록, 시작, 느림: false, 끝: false, 상태들, 시간들: [], 오류: null, ...(케이스들 && { 케이스들 }) });
+
+  it('이번 부름의 가장 늦은 기록이 빨간 파일마다 그 출력 폴더를 한 번씩 적고, 뒤에 초록이 된 파일은 뺀다', () => {
+    const 판들 = new Map<string, 돌린판[]>([
+      ['g/a.spec.ts', [판('gate3-game-1~p1~1.json', 50, ['unexpected']), 판('gate3-game-2~p1~1.json', 200, ['unexpected']), 판('gate3-game-3~p1~1.json', 300, ['expected'])]],
+      ['g/b.spec.ts', [판('gate3-game-2~p1~1.json', 200, ['expected'], [{ tcId: 'T-1', 상태: '빨강', 오류: 'x' }])]],
+      ['g/c.spec.ts', [판('gate3-game-2~p1~1.json', 200, ['expected'])]],
+    ]);
+    const 말 = Fail기록말(판들, ['g/a.spec.ts', 'g/b.spec.ts', 'g/c.spec.ts'], 100, '/w/artifacts');
+    expect(말).toBe([
+      'Fail 기록 1곳. 수정하기 전에 먼저 본다. 케이스 회차 폴더마다 단계 사진(<절차 번호>.png)이 있고 게임이면 game-tree.txt · game-errors.txt 도 있다',
+      '- /w/artifacts/playwright/gate3-game-2~p1~1',
+    ].join('\n'));
+  });
+
+  it('이번 부름에 빨강이 없으면 null 이다', () => {
+    const 판들 = new Map([['g/a.spec.ts', [판('gate3-game-1~p1~1.json', 50, ['unexpected'])]]]);
+    expect(Fail기록말(판들, ['g/a.spec.ts'], 100, '/w/artifacts')).toBeNull();
   });
 });
