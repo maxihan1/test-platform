@@ -12,7 +12,7 @@ export type 세션거리 =
   | { 시험: true; 남은분: number; 빌드?: string; 놓음: boolean; 멈춤?: true }
   /** 틀림 — 시험에서 틀린 줄만 다시 배운다 */
   /** 쪽지 — 앞 AI 가 지도에 남긴 말(authoring-game-tree `쪽지열쇠`) · 트리 — 열린 물음이 어디서 나왔나(authoring-game-tree) · 인수 — 기계가 모은 인수인계(authoring-learn-handoff) */
-  /** 단계 — 게임 배우기가 끝나 곳마다 깨 보는 중(authoring-learn-io 학습상태) · 정리 — 덜 봄 · 추측이라 PRD 로 못 가는 줄(authoring-learn-left 정리할줄) · 필드 — 지도에 남길 값 파일 필드 · 빌드 데이터 · 속성 규칙 수(지도빠짐수) */
+  /** 단계 — 게임 배우기가 끝나 곳마다 깨 보는 중(authoring-learn-io 학습상태) · 정리 — 덜 봄 · 추측이라 PRD 로 못 가는 줄(authoring-learn-left 정리할줄) · 필드 — 지도에 남길 값 파일 필드 · 빌드 데이터 · 속성 규칙 · 다시 넘길 맵 수(지도빠짐수) */
   | { 시험?: undefined; 배울것: 배울것; 남은분: number; 빌드?: string; 놓음: boolean; 못올림: string[]; 부분: boolean; 차례: number; 단계?: '게임플레이'; 펀QA?: true; 틀림?: true; 쪽지?: string; 트리?: readonly string[]; 인수?: readonly string[]; 멈춤?: true; 정리?: readonly string[]; 필드?: number };
 
 export interface 학습손 {

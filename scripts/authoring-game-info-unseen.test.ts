@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { 열림조건 } from './authoring-game-info.js';
-import { type 펼친파일, 안본프리팹 } from './authoring-game-info-unseen.js';
+import { type 펼친파일, 안본프리팹, 웨이브데이터있나 } from './authoring-game-info-unseen.js';
 import type { 판기록 } from './authoring-learn-check.js';
 import { 남은목록글, 정리남은것 } from './authoring-learn-left.js';
 
@@ -42,6 +42,17 @@ describe('안본프리팹', () => {
   it('같은 이름 애셋은 참조의 m_PathID 로 고른다', () => {
     const 두개 = { WaveData: { WaveA: { Spawns: [{ m_PathID: 20, 이름: 'SpawnData/Spawn' }] } }, SpawnData: { 'Spawn#10': { Unit: { 이름: 'GameObject/Walker' } }, 'Spawn#20': { Unit: { 이름: 'GameObject/Hero' } } } };
     expect(안본프리팹([출현기], 두개, ['SpawnerA'], 'SceneX')).toEqual(['Hero']);
+  });
+});
+
+describe('웨이브데이터있나', () => {
+  it('참조 표기 칸과 그 아래 칸이 있거나 웨이브 넘기기가 남긴 파일(진행만)이면 있다 · 숫자 칸만 있는 손 펼치기 파일은 없다', () => {
+    const 참조: 펼친파일 = { 종류: 'SpawnerA@SceneX', 장면: 'SceneX', 칸: { 'SpawnerA.Waves[0]': 'WaveA (Game.WaveData)', 'SpawnerA.Waves[0].Count': 2 } };
+    const 숫자만: 펼친파일 = { 종류: 'SpawnerA@SceneX', 장면: 'SceneX', 칸: { 'SpawnerA.Waves[0].Count': 2 } };
+    expect(웨이브데이터있나([참조], ['SpawnerA'], 'SceneX')).toBe(true);
+    expect(웨이브데이터있나([숫자만], ['SpawnerA'], 'SceneX')).toBe(false);
+    expect(웨이브데이터있나([{ ...숫자만, 진행만: true }], ['SpawnerA'], 'SceneX')).toBe(true);
+    expect(웨이브데이터있나([참조], ['/Pool/Walker'], 'SceneX')).toBe(false);
   });
 });
 
