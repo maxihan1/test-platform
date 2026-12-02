@@ -13,6 +13,7 @@ import { type 판기록, 대볼기록들, 랜덤꼴 } from './authoring-learn-ch
 import { 곳가르기, 대봄결과, 대봄적은값, 줄볼법 } from './authoring-learn-confirm.js';
 import { type 지도, 자름 } from './authoring-learn-map.js';
 import { type 옮긴항목, 옮긴것읽기 } from './authoring-prd.js';
+import { 두표묶음, 여러대상 } from './authoring-learn-prd-row.js';
 import { type 옮김표, 글에있나, 옮김읽기 } from './authoring-learn-prd-table.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
@@ -165,6 +166,8 @@ export function 옮김검사(들: readonly 가른줄[], 표: 옮김표, 결과: 
   }
   for (const [번호, 줄들] of 항목줄) {
     const 항목 = 모두.get(번호)!;
+    const 여럿 = 화면뿐(항목) ? 여러대상(번호, 줄들.map((x) => x.줄.learned?.data)) : null;
+    if (여럿 !== null) 틀림.push(여럿);
     const 판정들 = 줄들.filter((x) => x.가름.갈래 === '판정');
     const 버그들 = 줄들.filter((x) => x.가름.갈래 === '버그');
     if (버그들.length > 0 && 항목.status !== 'NEEDS_CHECK') 틀림.push(`${번호} — 버그 후보(${버그들.map((x) => x.줄.key).join(' · ')})는 확인 필요 항목으로만 옮긴다(사람이 고르기 전에는 기대값이 아니다)`);
@@ -229,13 +232,14 @@ export function 안옮긴열쇠(자료: string): string[] {
 }
 
 /** 자료 폴더를 읽어 다 본다 — 자식이 부르는 명령과 탐색 체크포인트가 같은 손을 쓴다. 지도가 없으면 null */
-export function 옮김보기(자료: string, 접두사: string): { 지금: 지도; 들: 가른줄[]; 빠짐: 지도줄[]; 틀림: string[] } | null {
+export function 옮김보기(자료: string, 접두사: string): { 지금: 지도; 들: 가른줄[]; 빠짐: 지도줄[]; 틀림: string[]; 경고: string[] } | null {
   const 지금 = 지금지도(자료);
   if (지금 === null) return null;
   const 결과 = 결과항목(자료, 접두사);
   const 들 = 가른줄들(지금, 지금빌드(자료), 있는번호들(자료, 결과), 대볼기록들(자료));
   const 표 = 표읽기(자료);
-  return { 지금, 들, 빠짐: 빠진줄들(들, 표), 틀림: 옮김검사(들, 표, 결과, 지금판항목(자료) ?? []) };
+  const 경고 = 결과.filter(화면뿐).flatMap((i) => 두표묶음(i.reqId ?? i.임시 ?? '?', i.text) ?? []);
+  return { 지금, 들, 빠짐: 빠진줄들(들, 표), 틀림: 옮김검사(들, 표, 결과, 지금판항목(자료) ?? []), 경고 };
 }
 
 /** 배운 줄에 달 번호 — 옮김 표에서 표준 기획서에 있는 번호만, 지도에만 둘 줄을 화면 항목에 이은 것은 빼고 (authoring-learn-io 번호달기) */
@@ -287,6 +291,7 @@ export function 실행(인자: string[]): number {
     ...묶음글(옮길, r.지금),
     ...(지도에만.length === 0 ? [] : ['## 지도에만 — PRD 에 쓰지 않는다', ...지도에만]),
     ...r.틀림.map((s) => `고칠 것: ${s}`),
+    ...r.경고.map((s) => `살펴볼 것: ${s}`),
   ].join('\n'));
   return r.틀림.length > 0 || (갈래 === '화면만' && 옮길.length > 0) ? 1 : 0;
 }

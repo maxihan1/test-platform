@@ -128,6 +128,14 @@ export function 대봄검사(data: unknown, 모든기록: readonly 판기록[], 
   return 걸림;
 }
 
+/** 확인 줄이 값을 대 본 대상 — 값 파일 통째나 값 자리의 값 파일 종류. 값 파일이 아니면 null(요구사항 하나 = 대상 하나 검사가 쓴다) */
+export function 대봄대상(data: unknown): string | null {
+  const 대 = 객체(객체(data).대봄);
+  if (통째인가(대)) return 대.값파일 as string;
+  const 값 = 자리읽기(대.값);
+  return 값 !== null && '값파일' in 값 ? 값.값파일 : null;
+}
+
 /** 확인 줄 대봄이 적은 고정 값 · 조건값 — 요구 문장에 그대로 있어야 한다(지도 → 요구 맞대기). 값 파일 통째는 data 에 옮긴 칸의 수(통째검사가 값 파일과 맞춘 것). 셈 · 「아님」은 안 낸다 */
 export function 대봄적은값(data: unknown): (string | number)[] {
   const 대 = 객체(객체(data).대봄);

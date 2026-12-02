@@ -193,6 +193,16 @@ describe('옮김검사', () => {
     expect(옮김검사(줄들, 표({ 'rule:체력': ['CGP-REQ-001'] }), [], [있던])).toEqual([]);
   });
 
+  it('서로 다른 대상(값 파일 종류)의 줄을 한 화면 항목으로 옮기면 짚는다 — 대상 하나 = 요구사항 하나 · 한 대상의 여러 칸 줄은 한 항목이어도 된다', () => {
+    const 줄 = (열쇠: string, 종류: string, 칸: Record<string, number>) => ['DATA', 열쇠, { ...확인, data: { ...칸, 대봄: { 값파일: 종류 } } }] as 줄재료;
+    const 줄들 = 들([줄('data:Walker_Level1', 'Walker_Level1', { 'Stats.Speed': 30 }), 줄('data:Runner_Level1', 'Runner_Level1', { 'Stats.Speed': 50 }), 줄('data:Walker_Level1 사거리', 'Walker_Level1', { 'Stats.Range': 7 })]);
+    const 둘 = [항목({ 임시: 'CGP-NEW-001', text: 'Walker L1 이동 속도 30 · 사거리 7' }), 항목({ 임시: 'CGP-NEW-002', text: 'Runner L1 이동 속도 50' })];
+    expect(옮김검사(줄들, 표({ 'data:Walker_Level1': ['CGP-NEW-001'], 'data:Runner_Level1': ['CGP-NEW-001'], 'data:Walker_Level1 사거리': ['CGP-NEW-001'] }), [항목({ text: '이동 속도 30 · 50 · 사거리 7' })], [])).toEqual([
+      'CGP-NEW-001 — 서로 다른 대상 2개(Runner_Level1 · Walker_Level1)의 줄을 한 항목으로 옮겼다. 대상(행) 하나 = 요구사항 하나로 나눈다(tpx-cases references/requirement-granularity.md)',
+    ]);
+    expect(옮김검사(줄들, 표({ 'data:Walker_Level1': ['CGP-NEW-001'], 'data:Runner_Level1': ['CGP-NEW-002'], 'data:Walker_Level1 사거리': ['CGP-NEW-001'] }), 둘, [])).toEqual([]);
+  });
+
   it('값 파일 통째를 대 본 확인 줄은 data 에 옮긴 칸 값이 요구 문장이나 근거 인용에 있어야 한다 — 대상 표는 값이 길면 근거 quote 에 싣는다', () => {
     const 줄들 = 들([['DATA', 'data:Walker_Level1', { ...확인, data: { 'Stats.Speed': 30, 'Stats.Range': 7, 대봄: { 값파일: 'Walker_Level1' } } }]]);
     const 본 = (x: Partial<옮긴항목>) => 옮김검사(줄들, 표({ 'data:Walker_Level1': ['CGP-NEW-001'] }), [항목(x)], []);
