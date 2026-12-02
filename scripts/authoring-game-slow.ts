@@ -1,0 +1,110 @@
+// 게임에 묻는 도구가 같이 쓰는 처리. 묻는 동안 게임 시간을 아주 느리게 두고 게임이 배율을 바꾸면 다시 두며 마치면 부를 때 값으로 되돌린다. 답이 안 나온 것은 모름으로 다시 묻는다 (도메인/게임 §3.10 "맵 파악")
+// 게임 시간이 흘러야 답이 나오는 도구가 쓴다. 맵 훑기(길 계산 · 프레임마다) · 심기 묻기(겹침 판정 · FixedUpdate 마다).
+// 웨이브 넘기기 · 승리 집계 · 조작 도우미는 게임이 제 속도로 흘러야 하고, 멈춘 채 읽기(info-frozen)는 시간이 안 흘러도 답이 나와 쓰지 않는다
+import type { Game } from 'control-cli';
+
+/** Unity 물리 고정 간격(게임 시간 초). 배율만 낮추면 FixedUpdate 도 그만큼 드물어진다(0.01 배면 0.02초 간격이 실제 2초). Godot 은 물리 tick 이 실제 시간 기준이라 이 필드가 없다 */
+const 고정간격 = 'UnityEngine.Time.fixedDeltaTime';
+/** 마지막 FixedUpdate 의 게임 시각. 옮긴 뒤 물리가 실제로 돌았나 보는 데 쓴다 */
+const 고정때 = 'UnityEngine.Time.fixedTime';
+/** 모름이 이만큼 이어지면 게임이 멈춘 것(장면을 여는 중 · 일시정지 창)으로 보고 그만둔다(첫 값). 한도를 다 쓰지 않고 끊김으로 남겨 다시 부를 때 잇는다 */
+export const 모름그만 = 20;
+
+const 글 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const 수 = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+export interface 느린시간 {
+  /** 부를 때 배율 */
+  readonly 앞배율: number;
+  /** 줄인 물리 고정 간격(게임 시간 초). 물리를 맞추지 않았거나 그런 필드가 없는 엔진이면 null 이고, 그러면 FixedUpdate 가 배율만큼 드물다 */
+  readonly 물리간격: number | null;
+  /** 게임이 배율을 바꿨으면 다시 두고 게임이 둔 값을 돌려준다. 그대로거나 못 읽었으면 null */
+  확인(): Promise<number | null>;
+  /** 마지막 FixedUpdate 의 게임 시각. 못 읽으면 null */
+  물리때(): Promise<number | null>;
+  /** 부를 때 배율 · 물리 간격으로 되돌린다. 못 되돌리면 오류 줄을 찍는다 */
+  복원(): Promise<void>;
+}
+
+/**
+ * 묻는 동안 게임 시간 배율을 배율로 둔다. 값은 도구가 필요한 만큼 정한다(길 계산은 0 만 아니면 프레임마다 진행돼 아주 작아도 된다).
+ * 물리가 참이면(FixedUpdate 로 답이 나오는 도구) 물리 고정 간격도 배율만큼 줄여 FixedUpdate 가 부를 때와 같은 실제 간격으로 돈다.
+ * 배율을 못 읽으면 건드리지 않고, 양수로 못 두면 부를 때 값으로 되돌리고 틀림이다(0 이면 게임이 답을 셈하지 않는다)
+ */
+export async function 느리게(game: Pick<Game, 'timeScale' | 'setTimeScale' | 'getStatic' | 'setStatic'>, 배율: number, o: { 물리: boolean; 이름: string }): Promise<느린시간 | { 틀림: string }> {
+  const 앞배율 = await game.timeScale().catch(() => NaN);
+  if (!Number.isFinite(앞배율)) return { 틀림: `시간 배율을 못 읽었다(${String(앞배율)}). 묻는 동안 둘 배율을 정할 수 없어 묻지 않는다` };
+  const 앞간격 = o.물리 ? 수(await game.getStatic(고정간격).catch(() => null)) : null;
+  const 두기 = async (): Promise<void> => {
+    await game.setTimeScale(배율);
+    if (앞간격 !== null) await game.setStatic(고정간격, String(앞간격 * 배율));
+  };
+  const 복원 = async (): Promise<void> => {
+    await game.setTimeScale(앞배율).catch((e: unknown) => console.error(`[${o.이름}] 시간 배율을 ${앞배율} 로 못 되돌렸다(${글(e)}). 게임이 ${배율} 배로 남았으니 손으로 되돌린다`));
+    if (앞간격 !== null) await game.setStatic(고정간격, String(앞간격)).catch((e: unknown) => console.error(`[${o.이름}] 물리 고정 간격을 ${앞간격} 로 못 되돌렸다(${글(e)}). 손으로 되돌린다`));
+  };
+  try {
+    await 두기();
+  } catch (e) {
+    await 복원();
+    return { 틀림: `시간 배율을 ${배율} 로 못 두었다(${글(e)}). 묻지 않는다` };
+  }
+  const 둔 = await game.timeScale().catch(() => NaN);
+  if (!(둔 > 0)) {
+    await 복원();
+    return { 틀림: `시간 배율을 ${배율} 로 못 두었다(지금 ${String(둔)}). 0 이면 게임이 답을 셈하지 않아 묻지 않는다` };
+  }
+  const 물리간격 = 앞간격 === null ? null : 수(await game.getStatic(고정간격).catch(() => null));
+  return {
+    앞배율,
+    물리간격,
+    확인: async () => {
+      const 지금 = await game.timeScale().catch(() => NaN);
+      if (!Number.isFinite(지금) || 지금 === 둔) return null;
+      await 두기().catch(() => undefined);
+      return 지금;
+    },
+    물리때: async () => 수(await game.getStatic(고정때).catch(() => null)),
+    복원,
+  };
+}
+
+/**
+ * 줄의 것을 차례로 묻는다. 묻기가 null(모름)이면 맨 뒤에 한 번 더 묻고, 그래도 모르면 모름에 남긴다. 묻는 중에 줄에 더한 것도 묻는다(번지며 묻기).
+ * 모름이 모름그만 번 이어지거나 그만이 참이면 남은 것을 안 묻는다. 모름이 남거나 그만두면 끊김이다. 다 물었다로 남기지 않는다
+ */
+export async function 차례로묻기<T>(줄: T[], 열쇠: (x: T) => string, 묻기: (x: T) => Promise<boolean | null>, 그만?: () => boolean): Promise<{ 모름: T[]; 끊김: boolean }> {
+  const 다시 = new Set<string>();
+  const 모름: T[] = [];
+  let 이어모름 = 0;
+  while (줄.length > 0) {
+    // 그만둘 때 다시 묻으려고 줄에 넣어 둔 것도 모름으로 센다
+    if (그만?.() === true || 이어모름 >= 모름그만) return { 모름: [...모름, ...줄.filter((x) => 다시.has(열쇠(x)))], 끊김: true };
+    const x = 줄.shift()!;
+    if ((await 묻기(x)) !== null) {
+      이어모름 = 0;
+      continue;
+    }
+    이어모름 += 1;
+    if (다시.has(열쇠(x))) 모름.push(x);
+    else {
+      다시.add(열쇠(x));
+      줄.push(x);
+    }
+  }
+  return { 모름, 끊김: 모름.length > 0 };
+}
+
+/** 셸이 한도에서 끊으면 SIGTERM 이 온다. 받으면 신호를 켜서 묻기를 그만두고 배율을 되돌릴 틈을 만든다 */
+export async function 끊김받기<T>(f: (끊음: AbortSignal) => Promise<T>): Promise<T> {
+  const 끊기 = new AbortController();
+  const 끊음 = (): void => 끊기.abort();
+  process.once('SIGTERM', 끊음);
+  process.once('SIGINT', 끊음);
+  try {
+    return await f(끊기.signal);
+  } finally {
+    process.off('SIGTERM', 끊음);
+    process.off('SIGINT', 끊음);
+  }
+}
