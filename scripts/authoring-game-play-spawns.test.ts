@@ -82,9 +82,9 @@ describe('판 도중 새로 나온 것', () => {
     expect(줄.at(-1)).toBe('펼친 것 1종류 — /자료/기록-새것.txt');
   });
 
-  it('풀이 판 시작에 같은 이름의 담는 것을 두고 그 아래에 클론을 만들면, 처음보다 는 종류의 처음 목록에 없던 클론을 한 번 펼치고 줄었다 다시 늘어도 또 펼치지 않는다', async () => {
+  it('풀이 판 시작에 같은 이름의 담는 것을 두고 그 아래에 클론을 만들면, 처음 목록에 없던 클론을 한 번 펼치고 줄었다 다시 나와도 또 펼치지 않는다 · 처음부터 있던 종류가 다른 자리에서 늘기만 한 것은 펼치지 않는다', async () => {
     const 풀 = [...바탕, 것('/Pool', '50'), 것('/Pool/Walker', '51'), 것('/Pool/Flyer', '52')];
-    const 나옴 = [...풀, 것('/Pool/Walker/Walker(Clone)', '60')];
+    const 나옴 = [...풀, 것('/Pool/Walker/Walker(Clone)', '60'), 것('/Stage/Tree (3)', '70')];
     const 다시 = [...풀, 것('/Pool/Walker/Walker(Clone)', '61'), 것('/Pool/Walker/Walker(Clone)[1]', '62')];
     const g = 가짜([풀, 나옴, 풀, 다시]);
     const 고리 = 세기시작(g.game, 10, Date.now(), '');
@@ -96,6 +96,12 @@ describe('판 도중 새로 나온 것', () => {
     expect(g.펼친).toEqual(['//*[@id=60]']);
     expect(나온!.지도에없음).toEqual(['Walker']);
     expect(나온것줄(나온!, null, null).find((x) => x.includes(' Walker — '))).toMatch(/처음 1개 · \d+초에 나옴 · 가장 많을 때 3개\(\d+초\) · 가장 적을 때 1개\(\d+초\) · 끝 3개 · 지도에 없음 · 펼침$/);
+    const 미리 = [...풀, 것('/Pool/Walker/Walker(Clone)', '59')];
+    const 교체 = 가짜([미리, [...풀, 것('/Pool/Walker/Walker(Clone)', '63')]]);
+    const 둘째 = 세기시작(교체.game, 10, Date.now(), '');
+    await 쉼(40);
+    await 둘째.끝난다();
+    expect(교체.펼친).toEqual(['//*[@id=63]']);
   });
 
   it(`한 판에 ${펼칠상한}종류까지만 펼치고 나머지는 「안 펼침」으로 남긴다`, async () => {

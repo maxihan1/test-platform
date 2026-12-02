@@ -18,6 +18,15 @@ afterEach(() => {
 });
 
 describe('지도에 적기 전 다음 플레이 막기', () => {
+  it('풀 종류는 담는 것이 처음 목록에도 있어 둘에 다 들어도 한 번만 알린다', () => {
+    const d = mkdtempSync(join(tmpdir(), 'gate-'));
+    자리들.push(d);
+    mkdirSync(join(d, 'game-play'));
+    const 나온 = { 간격ms: 5000, 처음: {}, 장면바뀜: [], 센때: [], 첫초: { Walker: 3 }, 화면것: [], 지도에없음: ['Walker'], 처음지도에없음: ['Pool', 'Walker'], 펼침: [], 안펼침: [] };
+    writeFileSync(join(d, 'game-play', '20261202010000000-깨기.json'), JSON.stringify({ 함수: '깨기', 나온것: 나온 }));
+    expect(안적은새것(d, false)).toMatchObject({ 이름들: ['Walker'], 처음: ['Pool'] });
+  });
+
   it('학습 세션이면 앞 판에 새로 나온 것을 지도에 적기 전에는 다음 판을 안 돌린다 — 적으면 돌고, 학습 표시가 없으면(시험 · 케이스) 안 막는다', async () => {
     const t = mkdtempSync(join(tmpdir(), 'spawns-'));
     자리들.push(t);
