@@ -10,7 +10,7 @@ import { 본문상한 } from '../apps/admin/src/prd/rules.js';
 import { 게임자리, 요소상한 } from './authoring-game.js';
 import { type 지도줄, 근거들, 받는이유, 배움떼기, 안옮길종류, 지금지도 } from './authoring-game-find.js';
 import { type 판기록, 대볼기록들, 랜덤꼴 } from './authoring-learn-check.js';
-import { 곳가르기, 대봄결과, 대봄적은값, 데이터만인가, 줄볼법 } from './authoring-learn-confirm.js';
+import { 곳가르기, 대봄결과, 대봄적은값, 줄볼법 } from './authoring-learn-confirm.js';
 import { type 지도, 자름 } from './authoring-learn-map.js';
 import { type 옮긴항목, 옮긴것읽기 } from './authoring-prd.js';
 import { type 옮김표, 글에있나, 옮김읽기 } from './authoring-learn-prd-table.js';
@@ -26,8 +26,6 @@ const 숫자들 = (글: string): string[] => [...글.matchAll(확률숫자)].map
 /** 확인 필요 항목으로 옮긴다 · 게임 글과 잰 값이 달라 판정 요청 카드 · 버그 후보(ODD)라 판정 요청 카드(기대값이 되지 않는다) · 지도에만 */
 export type 가름 = { 갈래: '확인' | '판정' | '버그' } | { 갈래: '지도'; 까닭: string };
 
-/** 값 파일끼리 비교하는 줄 — 정리할 줄에 다시 넣지 않는다(확인이어도 요구가 안 된다) */
-export const 데이터끼리 = '데이터끼리 비교 — 게임 동작으로 본 값만 요구가 된다';
 /** 확인 줄 대봄이 지금 판 기록과 안 맞음 — 새 판이 앞 확인과 어긋났거나(모순) 확인 기준에 못 미친다. 정리할 줄에 다시 든다 */
 export const 대봄틀림 = '대봄이 지금 판 기록과 안 맞음';
 
@@ -48,7 +46,7 @@ const 글인가 = (v: unknown): v is string => typeof v === 'string' && v.trim()
 const 한칸 = (글: string): string => 글.replace(/\s+/g, ' ').trim();
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
-/** 대봄이 값 파일 칸을 가리키는 줄 — fun QA 영역을 달아도 기능 쪽으로 가른다(값 파일만이면 가르기가 데이터끼리 비교로 지도에만 둔다) */
+/** 대봄이 값 파일 칸을 가리키는 줄 — fun QA 영역을 달아도 기능 쪽으로 가른다 */
 const 값파일줄인가 = (x: 지도줄): boolean => JSON.stringify(객체(객체(x.learned?.data).대봄)).includes('"값파일"');
 /** 지도 줄에 AI 가 단 영역(data.영역) 이 fun QA 인 줄 — 값 파일 줄은 뺀다(결정 42) */
 export const funqa줄인가 = (x: 지도줄): boolean => 객체(x.learned?.data).영역 === 'funqa' && !값파일줄인가(x);
@@ -82,8 +80,6 @@ export function 가르기(x: 지도줄, 빌드?: string, 있는번호?: Readonly
   if (l === null || (안옮길종류.has(x.kind) && !버그) || (버그 && l.belief === 'OVERTURNED') || x.key.endsWith(':없음')) return null;
   // fun QA 영역 줄은 PRD 가 아니라 fun QA 리포트가 읽는다 — 지도에만 줄(정리할 줄 · 지도에만 목록)로도 안 잡히게 null
   if (funqa줄인가(x)) return null;
-  // 출현기 ↔ 웨이브 표처럼 값 파일끼리 비교하는 줄은 지도에만 — 게임 동작 ↔ 데이터는 남는다(계획 4-4 · 2026-11-30 DATA 29 → 357줄)
-  if (!버그 && 데이터만인가(l.data)) return 지도에만(데이터끼리);
   const 안옮긴까닭 = 객체(l.data).안옮김;
   if (글인가(안옮긴까닭)) return 지도에만(받는이유(안옮긴까닭) ? `안 옮기기로 함 — ${안옮긴까닭}` : `${안받은안옮김} — ${안옮긴까닭}`);
   // 사람이 뺀 요구를 다시 올리지 않는다

@@ -10,7 +10,8 @@ import { 목록지문 } from './authoring-game-crawl.js';
 import { 지도읽기 } from './authoring-game-find.js';
 import { 번호달기 } from './authoring-learn-io.js';
 import { 배울것고르기 } from './authoring-learn-map.js';
-import { 가른줄들, 가르기, 대봄틀림, 데이터끼리, 빌드근거, 안받은안옮김, 안옮긴열쇠, 옮김검사, 화면만못옮김, 실행 } from './authoring-learn-prd.js';
+import { 믿음 } from '../apps/admin/src/prd/gameKinds.js';
+import { 가른줄들, 가르기, 대봄틀림, 빌드근거, 안받은안옮김, 안옮긴열쇠, 옮김검사, 화면만못옮김, 실행 } from './authoring-learn-prd.js';
 import { 옮김읽기 } from './authoring-learn-prd-table.js';
 import type { 옮긴항목 } from './authoring-prd.js';
 import { 게임쓸것없나, 화면만다덮음 } from './authoring-upload-reverse.js';
@@ -53,12 +54,12 @@ describe('가르기', () => {
     expect(갈래({ text: '글', belief: 'GAME_TEXT', data: { 글: '심으면 고기 5를 씁니다' } })).toEqual({ 갈래: '확인' });
   });
 
-  it('fun QA 영역 줄은 PRD 로 안 간다 — 가른 줄에도 안 잡힌다. 값 파일 칸을 대봄으로 단 줄은 funqa 여도 지도에만(데이터끼리 비교)으로 남는다', () => {
+  it('fun QA 영역 줄은 PRD 로 안 간다 — 가른 줄에도 안 잡힌다. 값 파일 칸을 대봄으로 단 줄은 funqa 여도 기능 줄로 가른다', () => {
     expect(갈래({ ...확인, data: { 영역: 'funqa' } })).toBeNull();
     expect(갈래({ ...확인, belief: 'GUESS', data: { 영역: 'funqa' } })).toBeNull();
     expect(들([['RULE', 'rule:기능', 확인], ['RULE', 'rule:재기', { ...확인, data: { 영역: 'funqa' } }]]).map((x) => x.줄.key)).toEqual(['rule:기능']);
-    expect(갈래({ ...확인, data: { 영역: 'funqa', 대봄: { 값파일: 'PlantTypeData' } } })).toEqual({ 갈래: '지도', 까닭: 데이터끼리 });
-    expect(갈래({ ...확인, data: { 영역: 'funqa', 대봄: { 값: { 값파일: 'PlantTypeData', 칸: 'A.b' }, 기대: [{ 값: 5 }] } } })).toEqual({ 갈래: '지도', 까닭: 데이터끼리 });
+    expect(갈래({ ...확인, data: { 영역: 'funqa', 대봄: { 값파일: 'PlantTypeData' } } })).toEqual({ 갈래: '확인' });
+    expect(갈래({ ...확인, data: { 영역: 'funqa', 대봄: { 값: { 값파일: 'PlantTypeData', 칸: 'A.b' }, 기대: [{ 값: 5 }] } } })).toEqual({ 갈래: '확인' });
     expect(갈래({ ...확인, data: { 영역: '기능' } })).toEqual({ 갈래: '확인' });
   });
 
@@ -121,13 +122,16 @@ describe('가르기', () => {
     expect(가른줄들(지도읽기(지도글([['RULE', 'rule:시작 고기', { ...대봄, seen: 5 }]])), '59', undefined, [결과(10, '20', '가'), 결과(11, '20', '가'), 결과(12, '20', '가')])[0]!.가름).toMatchObject({ 까닭: expect.stringContaining('다른 계획(TRIAL)') as string });
   });
 
-  it('값 파일만 대 본 줄은 데이터끼리 비교라 확인 · 덜 봄 모두 지도에만 둔다 — 정리할 줄에도 안 든다 · 판에서 본 값을 같이 대면 요구가 된다', () => {
-    const 값파일 = [{ 이름: '값파일 RedFlower_Level1.json', 값파일: { 종류: 'RedFlower_Level1', 칸: { 'TypeData.Damage': 30 } } }];
-    const 대봄 = { 대봄: { 값: { 값파일: 'RedFlower_Level1', 칸: 'TypeData.Damage' }, 기대: [{ 값: 30 }] } };
-    const 고정 = 지도읽기(지도글([['DATA', 'plant:RedFlower_Level1', { ...확인, seen: 1, data: 대봄 }]]));
-    expect(가른줄들(고정, '59', undefined, 값파일)[0]!.가름).toEqual({ 갈래: '지도', 까닭: 데이터끼리 });
-    expect(갈래({ ...확인, belief: 'SEEN', data: { 대봄: { 값파일: 'Spawner' } } }, 'DATA', 'data:출현기')).toEqual({ 갈래: '지도', 까닭: 데이터끼리 });
-    const 동작 = { 대봄: { 값: { 주소: 'DamageText' }, 조건: { 값파일: 'RedFlower_Level1', 칸: 'TypeData.Damage' }, 기대: [{ 조건값: 30, 값: 30 }, { 조건값: 40, 값: 40 }] } };
+  it('실행 중 CLI 로 펼친 값 파일만 대 본 줄도 확인 필요 항목이 된다 — 덜 봄은 지도에만(정리할 줄로 다시) · 빌드 데이터 근거는 지금처럼 지도에만', () => {
+    const 값파일 = [{ 이름: '값파일 Walker_Level1.json', 값파일: { 종류: 'Walker_Level1', 칸: { 'Stats.Speed': 30 } } }];
+    const 대봄 = { 대봄: { 값: { 값파일: 'Walker_Level1', 칸: 'Stats.Speed' }, 기대: [{ 값: 30 }] } };
+    const 한칸줄 = 지도읽기(지도글([['DATA', 'data:Walker_Level1', { ...확인, seen: 1, data: 대봄 }]]));
+    expect(가른줄들(한칸줄, '59', undefined, 값파일)[0]!.가름).toEqual({ 갈래: '확인' });
+    const 통째 = 지도읽기(지도글([['DATA', 'data:Walker_Level1', { ...확인, seen: 1, data: { 'Stats.Speed': 30, 대봄: { 값파일: 'Walker_Level1' } } }]]));
+    expect(가른줄들(통째, '59', undefined, 값파일)[0]!.가름).toEqual({ 갈래: '확인' });
+    expect(갈래({ ...확인, belief: 'SEEN', data: { 대봄: { 값파일: 'Walker_Level1' } } }, 'DATA', 'data:Walker_Level1')).toEqual({ 갈래: '지도', 까닭: 믿음.SEEN });
+    expect(갈래({ ...확인, text: '빌드 데이터에서 속도 30', data: 대봄 }, 'DATA', 'data:Walker_Level1')).toEqual({ 갈래: '지도', 까닭: 빌드근거 });
+    const 동작 = { 대봄: { 값: { 주소: 'SpeedText' }, 조건: { 값파일: 'Walker_Level1', 칸: 'Stats.Speed' }, 기대: [{ 조건값: 30, 값: 30 }, { 조건값: 40, 값: 40 }] } };
     expect(갈래({ ...확인, data: 동작 })).toEqual({ 갈래: '확인' });
   });
 

@@ -128,15 +128,6 @@ export function 대봄검사(data: unknown, 모든기록: readonly 판기록[], 
   return 걸림;
 }
 
-/** 대봄이 값 파일만 읽는 줄 — 데이터와 데이터를 비교한다(값 파일 통째 · 자리가 다 값 파일). 게임 동작으로 본 값이 아니라 요구가 되지 않는다(계획 4-4 · AIM-F6-01) */
-export function 데이터만인가(data: unknown): boolean {
-  const 대 = 객체(객체(data).대봄);
-  if (Object.keys(대).length === 0) return false;
-  if (통째인가(대)) return true;
-  const 자리들 = 대봄자리들(대);
-  return 자리들.length > 0 && 자리들.every((z) => z !== null && '값파일' in z);
-}
-
 /** 확인 줄 대봄이 적은 고정 값 · 조건값 — 요구 문장에 그대로 있어야 한다(지도 → 요구 맞대기). 값 파일 통째 · 셈 · 「아님」은 안 낸다 */
 export function 대봄적은값(data: unknown): (string | number)[] {
   const 대 = 객체(객체(data).대봄);
