@@ -10,6 +10,7 @@ import ts from 'typescript';
 import { 기획서종류 } from '../apps/admin/src/prd/gameKinds.js';
 import { 가림직접자리 } from './authoring-check-game-cover.js';
 import { 곧게걷는자리 } from './authoring-check-game-walk.js';
+import { 웨이브직접자리 } from './authoring-check-game-wave.js';
 import { 게임자리 } from './authoring-game.js';
 import { 속성, 읽기 } from './authoring-held-apply.js';
 import { 명세글들 } from './authoring-proc-pieces.js';
@@ -167,6 +168,7 @@ export function 게임형식(파일들: readonly { 경로: string; 글: string }
     for (const 줄 of 좌표자리(sf)) 틀림.push(`${f.경로}:${줄} — 좌표({ x, y })를 쓴다. 오브젝트 이름이나 / 경로로 찾는다`);
     for (const 줄 of 자료읽는자리(sf)) 틀림.push(`${f.경로}:${줄}`);
     for (const 줄 of 곧게걷는자리(sf)) 틀림.push(`${f.경로}:${줄}`);
+    for (const 줄 of 웨이브직접자리(sf)) 틀림.push(`${f.경로}:${줄}`);
     for (const 줄 of 가림직접자리(sf, f.경로.endsWith('.spec.ts'))) 틀림.push(`${f.경로}:${줄}`);
   }
   return 틀림;
