@@ -128,35 +128,59 @@ describe('게임형식 — 게임 작성', () => {
     expect(본다(케이스("platforms: ['android'],", '{ game }', "await game.tap('/UI/endgame-map'); await game.tap('/UI/game-over/Button');"))).toEqual([]);
   });
 
-  it('좌표로 곧게 걷는 함수(반복 안에서 키 · 끌기 입력 + 거리 계산)를 만들고 같은 파일에서 kit 길따라걷기에 넘기지 않으면 짚는다', () => {
-    const 곧게 = [
-      "import type { GameDriver } from '@platform/kit';",
-      '',
-      'export async function 가기(game: GameDriver, x: number, z: number): Promise<boolean> {',
-      '  const 끝 = Date.now() + 8000;',
-      '  const 누르기 = async (키: string) => game.keyDown(키);',
-      '  try {',
-      '    while (Date.now() < 끝) {',
-      "      const [px, pz] = (await game.get('/Hero', 'transform.position')) as [number, number];",
-      '      if (Math.hypot(x - px, z - pz) < 0.5) return true;',
-      "      await 누르기(x > px ? 'RightArrow' : 'LeftArrow');",
-      '    }',
-      '    return false;',
-      '  } finally {',
-      "    await game.keyUp('RightArrow');",
-      '  }',
-      '}',
-      '',
-    ].join('\n');
-    expect(본다(곧게, 'tests/ash/helpers/walk.helper.ts')).toEqual([
-      'tests/ash/helpers/walk.helper.ts:3 — 좌표로 곧게 걷는 함수 가기 를 직접 만들었다. 물 · 벽 앞에서 막힌다. 이 함수를 kit `@platform/kit/parts` 의 길따라걷기에 넘겨(길은 격자길) 같은 파일에서 걷는다',
-    ]);
-    const 길로 = `${곧게.replace("import type { GameDriver } from '@platform/kit';", "import type { GameDriver } from '@platform/kit';\nimport { 길따라걷기 } from '@platform/kit/parts';")}export const 걸어가기 = (game: GameDriver, 길: Parameters<typeof 길따라걷기>[1], 지금: [number, number], 목표: [number, number]) => 길따라걷기((p) => 가기(game, p[0], p[1]), 길, 지금, 목표, () => undefined);\n`;
-    expect(본다(길로, 'tests/ash/helpers/walk.helper.ts')).toEqual([]);
-    const 누른채로 = "export async function 누른채로(game: GameDriver, 키: string, 됐나: () => Promise<boolean>) {\n  await game.keyDown(키);\n  try {\n    for (;;) if (await 됐나()) return;\n  } finally {\n    await game.keyUp(키);\n  }\n}\n";
-    expect(본다(누른채로, 'tests/ash/helpers/press.helper.ts')).toEqual([]);
-    const 막힐때까지 = "export async function 끝까지(game: GameDriver, 키: string) {\n  let 앞 = await 자리(game);\n  await game.keyDown(키);\n  while (true) {\n    const 지금 = await 자리(game);\n    if (Math.hypot(지금[0] - 앞[0], 지금[1] - 앞[1]) < 0.05) break;\n    앞 = 지금;\n  }\n  await game.keyUp(키);\n}\n";
-    expect(본다(막힐때까지, 'tests/ash/helpers/edge.helper.ts')).toEqual([]);
+  describe('좌표로 곧게 걷는 함수', () => {
+    const 머리 = "import type { GameDriver } from '@platform/kit';\n";
+    const 곧게 = (앞 = 'export ') =>
+      [
+        `${앞}async function 가기(game: GameDriver, x: number, z: number): Promise<boolean> {`,
+        '  const 끝 = Date.now() + 8000;',
+        '  const 누르기 = async (키: string) => game.keyDown(키);',
+        '  try {',
+        '    while (Date.now() < 끝) {',
+        "      const [px, pz] = (await game.get('/Hero', 'transform.position')) as [number, number];",
+        '      if (Math.hypot(x - px, z - pz) < 0.5) return true;',
+        "      await 누르기(x > px ? 'RightArrow' : 'LeftArrow');",
+        '    }',
+        '    return false;',
+        '  } finally {',
+        "    await game.keyUp('RightArrow');",
+        '  }',
+        '}',
+        '',
+      ].join('\n');
+    const 안내 = '물 · 벽 앞에서 막힌다. 이 함수는 export 하지 않고 같은 파일에서 kit `@platform/kit/parts` 의 길따라걷기에 넘겨(길은 격자길) 걷는다';
+    const 길로 = (앞: string, 가져오기 = "import { 길따라걷기 } from '@platform/kit/parts';", 부름 = '길따라걷기') =>
+      `${머리}${가져오기}\n${곧게(앞)}export const 걸어가기 = (game: GameDriver, 길: Parameters<typeof 길따라걷기>[1], 지금: [number, number], 목표: [number, number]) => ${부름}((p) => 가기(game, p[0], p[1]), 길, 지금, 목표, () => undefined);\n`;
+
+    it('길따라걷기에 안 넘기면 짚고, 넘겨도 export 하면 짚는다(다른 파일이 곧게 걷기를 바로 부른다) · 넘기고 안 내보내면 지난다 · import 별칭도 본다', () => {
+      expect(본다(머리 + 곧게(), 'tests/ash/helpers/walk.helper.ts')).toEqual([`tests/ash/helpers/walk.helper.ts:2 — 좌표로 곧게 걷는 함수 가기 를 직접 만들었다. ${안내}`]);
+      expect(본다(길로('export '), 'tests/ash/helpers/walk.helper.ts')).toEqual([`tests/ash/helpers/walk.helper.ts:3 — 좌표로 곧게 걷는 함수 가기 를 내보냈다. 다른 파일이 바로 부르면 ${안내}`]);
+      expect(본다(길로(''), 'tests/ash/helpers/walk.helper.ts')).toEqual([]);
+      expect(본다(길로('', "import { 길따라걷기 as 따라 } from '@platform/kit/parts';", '따라').replace('typeof 길따라걷기', 'typeof 따라'), 'tests/ash/helpers/walk.helper.ts')).toEqual([]);
+    });
+
+    it('손동작 객체의 걷기와 그 안에서 부르는 함수는 조작 도우미 · kit 순서대로가 격자길로 부르니 안 짚는다', () => {
+      const 손 = `${머리}${곧게('')}export async function 판(game: GameDriver) {\n  return { 걷기: (p: [number, number]) => 가기(game, p[0], p[1]), 상태: async () => ({}) };\n}\n`;
+      expect(본다(손, 'tests/ash/helpers/hand.helper.ts')).toEqual([]);
+      const 메서드 = `${머리}export const 손 = (game: GameDriver) => ({\n  async 걷기([x, z]: [number, number]) {\n    while (true) {\n      const [px, pz] = (await game.get('/Hero', 'p')) as [number, number];\n      if (Math.hypot(x - px, z - pz) < 0.5) return true;\n      await game.keyDown(x > px ? 'D' : 'A');\n    }\n  },\n});\n`;
+      expect(본다(메서드, 'tests/ash/helpers/hand.helper.ts')).toEqual([]);
+    });
+
+    it('key 걸음 · for…of · 거리 함수 · 클래스 속성 화살표도 본다', () => {
+      const 걸음 = `${머리}export class 조작 {\n  constructor(private game: GameDriver) {}\n  가기 = async (x: number, z: number) => {\n    for (const _ of Array(40)) {\n      const 나 = (await this.game.get('/Hero', 'p')) as [number, number];\n      if (거리(나, [x, z]) < 0.5) return;\n      await this.game.key(x > 나[0] ? 'RightArrow' : 'LeftArrow', { duration: 0.06 });\n    }\n  };\n}\n`;
+      expect(본다(걸음, 'tests/ash/helpers/walk.helper.ts')[0]).toContain('좌표로 곧게 걷는 함수 가기 를 직접 만들었다');
+    });
+
+    it('거리 계산 없는 누르기 · 막힐 때까지 한 방향 걷기 · 반복 밖에서만 잰 거리는 안 짚는다', () => {
+      const 누른채로 = "export async function 누른채로(game: GameDriver, 키: string, 됐나: () => Promise<boolean>) {\n  await game.keyDown(키);\n  try {\n    for (;;) if (await 됐나()) return;\n  } finally {\n    await game.keyUp(키);\n  }\n}\n";
+      expect(본다(누른채로, 'tests/ash/helpers/press.helper.ts')).toEqual([]);
+      const 막힐때까지 = "export async function 끝까지(game: GameDriver, 누구: string, 키: string) {\n  let 앞 = await 자리(game, 누구);\n  await game.keyDown(키);\n  while (true) {\n    const 지금 = await 자리(game, 누구);\n    if (Math.hypot(지금[0] - 앞[0], 지금[1] - 앞[1]) < 0.05) break;\n    앞 = 지금;\n  }\n  await game.keyUp(키);\n}\n";
+      expect(본다(막힐때까지, 'tests/ash/helpers/edge.helper.ts')).toEqual([]);
+      const 공격 = "export async function 공격(game: GameDriver, 적x: number, 적z: number) {\n  for (let i = 0; i < 5; i++) await game.key('Z');\n  const 나 = (await game.get('/Hero', 'p')) as [number, number];\n  return Math.hypot(적x - 나[0], 적z - 나[1]) < 2;\n}\n";
+      expect(본다(공격, 'tests/ash/helpers/fight.helper.ts')).toEqual([]);
+      const 던지기 = "export async function 던지기(game: GameDriver, 적x: number, 적z: number) {\n  while (true) {\n    const 나 = (await game.get('/Hero', 'p')) as [number, number];\n    if (Math.hypot(적x - 나[0], 적z - 나[1]) < 2) return;\n    await game.key('Q');\n  }\n}\n";
+      expect(본다(던지기, 'tests/ash/helpers/fight.helper.ts')).toEqual([]);
+    });
   });
 
   it('platforms 는 따옴표 꼴과 상관없이 android 하나만 받는다', () => {

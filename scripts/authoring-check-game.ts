@@ -8,6 +8,7 @@ import { PC_PLATFORMS, PC항목인가 } from '@platform/kit/types';
 import ts from 'typescript';
 
 import { 기획서종류 } from '../apps/admin/src/prd/gameKinds.js';
+import { 곧게걷는자리 } from './authoring-check-game-walk.js';
 import { 게임자리 } from './authoring-game.js';
 import { 속성, 읽기 } from './authoring-held-apply.js';
 import { 명세글들 } from './authoring-proc-pieces.js';
@@ -96,56 +97,6 @@ function 자료읽는자리(sf: ts.SourceFile): string[] {
     // import · require · import() · export from 어느 형태든 모듈 이름 글자로 잡는다
     if (글 !== null && 파일모듈.has(글)) return void 틀림.push(`${줄(n)} — 파일을 읽는다(${글}). ${게임에서읽기}`);
     if (글 !== null && 작성자료글().test(글)) return void 틀림.push(`${줄(n)} — 작성 자료(${글})를 가리킨다. ${게임에서읽기}`);
-    ts.forEachChild(n, 걷기);
-  };
-  걷기(sf);
-  return 틀림;
-}
-
-const 입력이름 = new Set(['keyDown', 'pad', 'drag', 'touchDown']);
-const 부른이름 = (c: ts.CallExpression): string => (ts.isPropertyAccessExpression(c.expression) ? c.expression.name.text : ts.isIdentifier(c.expression) ? c.expression.text : '');
-const 반복인가 = (n: ts.Node): boolean => ts.isWhileStatement(n) || ts.isDoStatement(n) || ts.isForStatement(n);
-const 함수이름 = (n: ts.Node): string | undefined =>
-  (ts.isFunctionDeclaration(n) || ts.isMethodDeclaration(n)) && n.name !== undefined ? n.name.getText()
-  : (ts.isArrowFunction(n) || ts.isFunctionExpression(n)) && ts.isVariableDeclaration(n.parent) ? n.parent.name.getText()
-  : undefined;
-/** 안 어딘가에 조건에 맞는 노드가 있나 — 안쪽 함수(누르기 감싸기)까지 본다 */
-const 들었나 = (n: ts.Node, f: (x: ts.Node) => boolean): boolean => f(n) || (ts.forEachChild(n, (c) => (들었나(c, f) ? true : undefined)) ?? false);
-const 이름들 = (n: ts.Node): string[] => (ts.isIdentifier(n) ? [n.text] : ts.isObjectBindingPattern(n) || ts.isArrayBindingPattern(n) ? n.elements.flatMap((e) => (ts.isBindingElement(e) ? 이름들(e.name) : [])) : []);
-const 드라이버 = /^(game|driver|admin|page)$/;
-/** 목표 좌표 — 함수 인자(드라이버 빼고)와 그 인자로 셈한 변수. 「막힐 때까지 한 방향으로 걷기」처럼 움직였나만 재는 거리는 안 걸린다 */
-function 목표값들(f: ts.SignatureDeclaration): Set<string> {
-  const 값 = new Set(f.parameters.flatMap((p) => (p.type?.getText().includes('GameDriver') === true ? [] : 이름들(p.name))).filter((x) => !드라이버.test(x)));
-  const 선언들: ts.VariableDeclaration[] = [];
-  들었나(f, (x) => (ts.isVariableDeclaration(x) && x.initializer !== undefined && 선언들.push(x), false));
-  for (let 늘었다 = true; 늘었다; ) {
-    늘었다 = false;
-    for (const d of 선언들) {
-      if (!들었나(d.initializer!, (x) => ts.isIdentifier(x) && 값.has(x.text))) continue;
-      for (const 이름 of 이름들(d.name)) if (!값.has(이름)) (값.add(이름), (늘었다 = true));
-    }
-  }
-  return 값;
-}
-
-/**
- * 좌표로 곧게 걷는 함수 — 반복 안에서 키 · 끌기를 누르며 목표까지 거리를 잰다. 같은 파일에서 kit 길따라걷기에 넘기지 않으면 물 · 벽 앞에서 막힌다.
- * 이름이 아니라 모양으로 본다(2026-12-02 16138 — 도우미 14개가 직선 걷기를 그대로 불렀고 kit 걷기를 쓴 파일은 0개)
- */
-function 곧게걷는자리(sf: ts.SourceFile): string[] {
-  if (들었나(sf, (x) => ts.isCallExpression(x) && 부른이름(x) === '길따라걷기')) return [];
-  const 틀림: string[] = [];
-  const 걷기 = (n: ts.Node): void => {
-    const 이름 = 함수이름(n);
-    if (
-      이름 !== undefined &&
-      들었나(n, 반복인가) &&
-      들었나(n, (x) => ts.isCallExpression(x) && 입력이름.has(부른이름(x))) &&
-      들었나(n, (x) => ts.isCallExpression(x) && /^Math\.(hypot|sqrt)$/.test(x.expression.getText(sf)) && x.arguments.some((a) => 들었나(a, (y) => ts.isIdentifier(y) && 목표값들(n as ts.SignatureDeclaration).has(y.text))))
-    ) {
-      틀림.push(`${sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1} — 좌표로 곧게 걷는 함수 ${이름} 를 직접 만들었다. 물 · 벽 앞에서 막힌다. 이 함수를 kit \`@platform/kit/parts\` 의 길따라걷기에 넘겨(길은 격자길) 같은 파일에서 걷는다`);
-      return;
-    }
     ts.forEachChild(n, 걷기);
   };
   걷기(sf);
