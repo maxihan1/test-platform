@@ -88,7 +88,9 @@ describe('심기 지도가 없는 맵에서 플레이 막기', () => {
     expect(await 부르기(t, d, 가짜('SceneX').길)).toBe(2);
     expect(찍은글(오류)).toContain('심기 지도가 끊겼다');
     writeFileSync(심기지도파일(d, 'stage:SceneX'), JSON.stringify(심기지도('stage:SceneX')));
+    오류.mockClear();
     expect(await 부르기(t, d, 가짜('SceneX').길)).toBe(0);
+    expect(찍은글(오류)).toContain(`npx tsx scripts/authoring-game-plant-spot.ts ${d} "stage:SceneX" <가로,세로>`);
   });
 
   it('STAGE 줄에 심기지도못만듦 이유를 적으면 열고 판 기록에 그 이유를 남긴다 — 빈 이유는 안 받는다', async () => {

@@ -29,9 +29,10 @@ export function 훑기읽기(자료: string, 곳: string): 맵훑기 | null {
 /**
  * 게임에 물어 만든 그 곳의 심기 지도(authoring-game-plant-ask.ts --맵) — 맵 훑기의 열린 칸을 간격 칸마다 하나씩 골라 미리보기를 그 칸 가운데로 옮겨 판정을 읽은 것.
  * 칸은 [i, j, 됨] · 칸크기는 맵 훑기와 같다. 끊김이면 한도에 닿아 다 못 물었다(다시 부르면 안 물은 칸부터 잇는다).
- * 미리보기는 찾은 오브젝트 이름, 선택자는 부를 때 준 주소다(다른 곳의 심기 지도 명령을 채운다 · 옛 파일은 없다)
+ * 미리보기는 찾은 오브젝트 이름, 선택자는 부를 때 준 주소다(다른 곳의 심기 지도 명령을 채운다 · 옛 파일은 없다).
+ * 앞거리는 미리보기와 캐릭터의 바닥 거리다(심을 자리 도우미가 설 자리를 구한다 · 옛 파일은 없다)
  */
-export interface 심기지도 { 곳: string; 칸크기: number; 간격: number; 미리보기: string; 판정: string; 칸들: Array<[number, number, boolean]>; 끊김: boolean; 때: string; 선택자?: string }
+export interface 심기지도 { 곳: string; 칸크기: number; 간격: number; 미리보기: string; 판정: string; 칸들: Array<[number, number, boolean]>; 끊김: boolean; 때: string; 선택자?: string; 앞거리?: number }
 export const 심기지도파일 = (자료: string, 곳: string): string => 훑기파일(자료, 곳).replace(/\.json$/, '-심기지도.json');
 
 /** 그 곳의 심기 지도 — 없거나 꼴이 틀리면 null */
