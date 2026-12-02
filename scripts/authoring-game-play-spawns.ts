@@ -1,4 +1,4 @@
-// 판 도중 새로 나온 것 — 도중 화면 간격마다 켜진 오브젝트를 종류별로 세고, 지도에 없는 새 종류는 처음 보일 때 한 번 펼친다 (도메인/게임 §3.10 「조작 도우미」)
+// 판 도중 새로 나온 것 — 도중 화면 간격마다 켜진 오브젝트를 종류별로 세고, 지도에 없는 새 종류(처음부터 있던 종류는 풀에서 나온 것)는 처음 보일 때 한 번 펼친다 (도메인/게임 §3.10 「조작 도우미」)
 // 판이 끝나면 보스 · 웨이브의 적이 사라져 펼칠 것이 없다 — 보이는 그 자리에서 펼친다. 숨겨 뒀다 켠 것도 find-all(꺼진 것은 뺀다)에 켜지는 순간 나온다
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -6,8 +6,7 @@ import { join } from 'node:path';
 import type { Found, Game } from 'control-cli';
 
 import { 게임자리 } from './authoring-game.js';
-import { 종류 } from './authoring-game-bundles.js';
-import { 값파일있나, 넘겨본값다시읽을까 } from './authoring-game-bundles.js';
+import { 값파일있나, 넘겨본값다시읽을까, 종류 } from './authoring-game-bundles.js';
 import { 새종류펼치기, 펼칠상한 } from './authoring-game-play-expand.js';
 import { 화면그림인가 } from './authoring-game-watch-report.js';
 
@@ -38,7 +37,7 @@ export interface 나온것 {
   /** 다시잡음 — 앞 장면에서 센 새것이 없어 바뀐 장면의 첫 목록을 처음으로 다시 잡았다. 아니면 그 뒤는 세지 않았다 */
   장면바뀜: { 초: number; 장면: string; 다시잡음: boolean }[];
   센때: 센때[];
-  /** 처음에 없던 종류가 처음 보인 초 */
+  /** 처음에 없던 종류가 처음 보인 초 · 처음부터 있던 종류는 풀에서 나온 것(세기 주석)이 처음 보인 초 */
   첫초: Record<string, number>;
   화면것: string[];
   지도에없음: string[];
@@ -54,10 +53,11 @@ const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(
 
 /** 판이 끝나 세기를 그쳤다 — 돌던 펼치기가 판 뒤에 명령을 더 보내지 않게 다음 명령에서 멈춘다. 실패로 세지 않는다 */
 class 그침 extends Error {}
+const 풀에서나옴 = (f: Found, 처음경로: ReadonlySet<string>, 처음번호: ReadonlySet<string>): boolean => (f.id !== undefined && 처음번호.size > 0 ? !처음번호.has(f.id) : !처음경로.has(f.path)) && 종류(f.path.slice(0, f.path.lastIndexOf('/'))) === 종류(f.path);
 
 /**
  * 맨 위 것만 센다 — 뿌리에 있거나 부모가 처음 목록에 있던 것. 새로 나온 것 안의 뼈 · 부품은 부모가 처음에 없어 빠진다.
- * 경로 순번은 형제가 사라지면 당겨진다 — 부모 자리가 처음과 같아도 부모 번호가 처음에 없던 것이면 새것 안의 부품이다.
+ * 경로 순번은 형제가 사라지면 당겨진다 — 부모 자리가 처음과 같아도 부모 번호가 처음에 없던 것이면 새것 안의 부품이다. 하나는 종류마다 풀에서 나온 것(처음 목록에 없고 부모가 같은 종류)을 앞세운다 — 풀은 클론과 같은 이름의 담는 것을 판 시작에 두고 그 아래에 클론을 만들어 둘이 한 종류로 세진다(#16133).
  * ponytail: 새 묶음 오브젝트 아래에 적을 만드는 게임이면 묶음만 세진다 — 그런 게임이 나오면 부모의 종류가 「담는 것」인지 보고 한 칸 더 내려간다
  */
 export function 세기(들: readonly Found[], 처음경로: ReadonlySet<string>, 처음번호: ReadonlySet<string> = new Set()): { 수: Record<string, number>; 하나: Map<string, Found> } {
@@ -72,7 +72,7 @@ export function 세기(들: readonly Found[], 처음경로: ReadonlySet<string>,
     const k = 종류(f.path);
     if (k === '') continue;
     수[k] = (수[k] ?? 0) + 1;
-    if (!하나.has(k)) 하나.set(k, f);
+    if (!하나.has(k) || (!풀에서나옴(하나.get(k)!, 처음경로, 처음번호) && 풀에서나옴(f, 처음경로, 처음번호))) 하나.set(k, f);
   }
   return { 수, 하나 };
 }
@@ -173,7 +173,7 @@ export function 세기시작(게임: 셀게임, 간격ms: number, 시작: number
     for (const k of new Set([...Object.keys(수), ...Object.keys(나온.처음)])) if ((수[k] ?? 0) !== (나온.처음[k] ?? 0)) 다른[k] = 수[k] ?? 0;
     나온.센때.push({ 초, 수: 다른 });
     for (const [k, f] of 하나) {
-      if ((나온.처음[k] ?? 0) > 0 || k in 나온.첫초) continue;
+      if (k in 나온.첫초 || ((나온.처음[k] ?? 0) > 0 && !풀에서나옴(f, 처음경로, 처음번호))) continue; // 처음부터 있던 종류는 풀에서 나온 것만 펼친다 — 다른 자리에서 수만 는 것(효과 · 탄환)이 지도에 없음 · 판 중간 멈춤 · 펼칠 상한을 쓰지 않게. 줄었다 다시 나와도(반납 · 재사용) 첫초가 있어 또 안 펼친다
       나온.첫초[k] = 초;
       if (화면그림인가(f.path)) {
         나온.화면것.push(k);
@@ -276,7 +276,7 @@ export function 나온것줄(나온: 나온것, 화면이름: ((초: number) => 
       `처음 ${나온.처음[k] ?? 0}개`,
       ...(첫 === undefined ? [] : [`${첫.toFixed(0)}초에 나옴`]),
       `가장 많을 때 ${많.수}개(${많.초.toFixed(0)}초)`,
-      ...(첫 === undefined ? [`가장 적을 때 ${적.수}개(${적.초.toFixed(0)}초)`] : []),
+      ...(첫 === undefined || (나온.처음[k] ?? 0) > 0 ? [`가장 적을 때 ${적.수}개(${적.초.toFixed(0)}초)`] : []),
       `끝 ${수들.at(-1)!.수}개`,
       ...(나온.지도에없음.includes(k) ? ['지도에 없음'] : []),
       ...(나온.이미펼침?.includes(k) ? ['값 파일 있음'] : []),

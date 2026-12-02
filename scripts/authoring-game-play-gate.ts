@@ -47,8 +47,8 @@ export function 안적은새것(자료: string | undefined, 학습만 = true): �
     // 장면별 값 파일(<종류>@<장면> — 출현기)도 그 종류로 친다
     const 값종류 = new Set(값파일들(자료).flatMap((x) => [x.종류, x.종류.replace(/@[^@]*$/, '')]));
     const 안적은 = 나온.지도에없음.filter((k) => !값종류.has(k) && !지도에있나(지도, k));
-    // 옛 기록에는 처음지도에없음이 없다
-    const 처음 = (나온.처음지도에없음 ?? []).filter((k) => !값종류.has(k) && !지도에있나(지도, k));
+    // 옛 기록에는 처음지도에없음이 없다. 풀 종류는 담는 것이 처음에 있어 둘에 다 든다 — 한 번만 알린다
+    const 처음 = (나온.처음지도에없음 ?? []).filter((k) => !안적은.includes(k) && !값종류.has(k) && !지도에있나(지도, k));
     return 안적은.length + 처음.length === 0 ? null : { 기록: join(폴더, 이름.replace(/\.json$/, '')), 이름들: 안적은, 처음 };
   }
   return null;
