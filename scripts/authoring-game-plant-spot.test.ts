@@ -119,6 +119,13 @@ describe('심을 자리까지 경로 · 도착 뒤 미리보기 확인', () => {
     const 찍음 = vi.spyOn(console, 'log').mockImplementation(() => {});
     expect(await 실행([d, 곳, '0.5,0.5', '--수', '1'])).toBe(0);
     expect(찍음.mock.calls.map((c) => String(c[0])).join('\n')).toContain(`거쳐 갈 점 ${JSON.stringify(길)}`);
+    // 캐릭터가 다른 데 있으면 --출발 에서 길을 낸다 · 좌표 뒤에 붙인 --지금 은 조용히 넘기지 않는다
+    찍음.mockClear();
+    expect(await 실행([d, 곳, '2.5,0.5', '--출발', '0.5,0.5', '--수', '1'])).toBe(0);
+    expect(찍음.mock.calls.map((c) => String(c[0])).join('\n')).toContain(`거쳐 갈 점 ${JSON.stringify(길)}`);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await 실행([d, 곳, '0.5,0.5', '--지금'])).toBe(2);
+    expect(await 실행([d, 곳, '0.5,0.5', '--출발', ','])).toBe(2);
   });
 
   it('--지금 은 게임에서 미리보기 자리를 읽어 심기 지도로 심을 수 있나 보고, 아니면 가장 가까운 심을 수 있는 칸까지 옮길 만큼을 찍는다', async () => {
@@ -135,7 +142,8 @@ describe('심을 자리까지 경로 · 도착 뒤 미리보기 확인', () => {
     const 글 = 찍음.mock.calls.map((c) => String(c[0])).join('\n');
     expect(글).toContain('미리보기가 (0.6,0.4)');
     expect(글).toContain('심을 수 없다');
-    expect(글).toContain('(4.5,0.5) 까지 (3.9,0.1)');
+    expect(글).toContain('(4.5,0.5) 까지 지금 방향 그대로 (3.9,0.1) 만큼');
+    expect(글).toContain('설 자리 (3.5,0.5) 에서 방향 (1,0)');
     찍음.mockClear();
     expect(await 실행([d, 곳, '--지금'], d, {}, 가짜([4.4, 0.2, 0.6]))).toBe(0);
     expect(찍음.mock.calls.map((c) => String(c[0])).join('\n')).toContain('심을 수 있다');
