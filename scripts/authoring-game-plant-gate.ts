@@ -44,19 +44,23 @@ export function 심기지도검사(자료: string, 장면: string, 곳?: string)
   return { 막음, 못만듦 };
 }
 
-/** 그 장면을 쓰는 곳 가운데 놓기가 있는 곳(data.맵.놓기 에 값). 있으면 플레이 장면이다(메뉴 · 캐릭터 선택 · 로딩 장면은 놓기가 없음이다) */
-export const 놓는곳들 = (자료: string, 장면: string) =>
+/** 그 장면을 쓰는 곳 가운데 data.맵 의 종류들 중 하나라도 값이 있는 곳 */
+const 값있는곳들 = (자료: string, 장면: string, 종류들: readonly string[]) =>
   곳줄들(지금지도(자료)?.줄들 ?? []).filter((x) => {
     const data = 객체(x.learned?.data);
-    return data.장면 === 장면 && 객체(객체(data.맵).놓기).값 !== undefined;
+    return data.장면 === 장면 && 종류들.some((k) => 객체(객체(data.맵)[k]).값 !== undefined);
   });
+/** 놓기가 있는 곳(data.맵.놓기 에 값). 심기 지도 검사가 본다 */
+export const 놓는곳들 = (자료: string, 장면: string) => 값있는곳들(자료, 장면, ['놓기']);
+/** 플레이 장면의 곳. 놓기 · 적 · 지킬것 가운데 하나라도 값이 있다(메뉴 · 캐릭터 선택 · 로딩 장면은 모두 없음이다 · 놓기가 없는 게임도 든다) */
+export const 플레이곳들 = (자료: string, 장면: string) => 값있는곳들(자료, 장면, ['놓기', '적', '지킬것']);
 
-/** 지금 장면 이름 — 5초 안에 못 읽으면(옛 SDK · 장면을 여는 중) null */
-export async function 장면읽기(게임: Pick<Game, 'scenes'>): Promise<string | null> {
+/** 지금 장면 이름. 한도 안에 못 읽으면(옛 SDK · 장면을 여는 중) null */
+export async function 장면읽기(게임: Pick<Game, 'scenes'>, 한도ms = 장면기다림ms): Promise<string | null> {
   let 시계: NodeJS.Timeout | undefined;
   const 장면 = await Promise.race([
     게임.scenes().then((x) => (typeof x.active === 'string' ? x.active : null), () => null),
-    new Promise<null>((끝) => (시계 = setTimeout(() => 끝(null), 장면기다림ms))),
+    new Promise<null>((끝) => (시계 = setTimeout(() => 끝(null), 한도ms))),
   ]);
   clearTimeout(시계);
   return 장면;

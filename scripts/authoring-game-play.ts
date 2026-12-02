@@ -18,7 +18,7 @@ import { 기록남기기, 덧줄, 몇줄 } from './authoring-game-play-log.js';
 import { 간격정하기, 찍기시작 } from './authoring-game-play-shots.js';
 import { 세기시작, 지도글 } from './authoring-game-play-spawns.js';
 import { 막힘글 } from './authoring-game-play-gate.js';
-import { 놓는곳들, 장면심기검사, 장면읽기 as 장면한도읽기 } from './authoring-game-plant-gate.js';
+import { 장면심기검사, 장면읽기 as 장면한도읽기, 플레이곳들 } from './authoring-game-plant-gate.js';
 import { 시간재기 } from './authoring-game-play-time.js';
 import { 멈춤보기시작 } from './authoring-game-play-stop.js';
 import { 값읽기시작 } from './authoring-game-play-values.js';
@@ -97,8 +97,8 @@ export async function 돌린다(길: Link, 함수: (game: unknown) => unknown, �
   await 세기?.준비;
   const 출발자리 = 덧?.출발;
   const 출발 = 출발자리 === undefined ? undefined : 수로(await 해본다('나아감 읽기', () => (출발자리.칸 === undefined ? 맨게임.text(출발자리.주소) : 맨게임.get(출발자리.주소, 출발자리.칸))));
-  // 옛 SDK 는 장면을 못 읽는다 — 못 읽어도 조작은 하고 못한것에도 안 적는다
-  const 장면읽기 = (): Promise<string | null> => 맨게임.scenes().then((x) => (typeof x.active === 'string' ? x.active : null), () => null);
+  // 옛 SDK 는 장면을 못 읽는다. 못 읽어도 조작은 하고 못한것에도 안 적는다(5초 안에 답이 없어도 같다)
+  const 장면읽기 = (): Promise<string | null> => 장면한도읽기(맨게임);
   const 첫장면 = await 장면읽기();
   const 읽기 = !돌릴까 || 덧?.볼 === undefined ? null : 값읽기시작(맨게임, 덧.볼.계획, 덧.볼.볼값, 덧.볼.기대, 시작, undefined, 덧.볼.위치, 첫장면);
   // 계획으로 해 볼 때만 — 걸리면 넘음을 거절해 함수를 끊고 아래에서 멈춘다
@@ -129,8 +129,11 @@ export async function 돌린다(길: Link, 함수: (game: unknown) => unknown, �
   세기?.그친다();
   읽기?.그친다();
   멈춰보기?.그친다();
-  // 계획 없이 스스로 끝난 함수도 끝난 장면이 플레이 장면(놓기가 있는 곳)이면 멈춘다. 메뉴 · 로딩 장면은 놓기가 없어 안 멈춘다(16133 로딩이 안 넘어감 · 16136 혼자 흘러 세 번 졌다)
-  const 판중 = 한도끝 || 덧?.볼 !== undefined || (돌릴까 && 배우는중인가(덧?.자료) && await 장면한도읽기(맨게임).then((장면) => 장면 !== null && 놓는곳들(덧!.자료!, 장면).length > 0));
+  // 계획 없이 스스로 끝난 함수도 시작부터 끝까지 같은 플레이 장면(놓기 · 적 · 지킬것 값이 있는 곳)에 있었으면 멈춘다. 16136 은 그런 짧은 함수 뒤에 혼자 흘러 세 번 졌다.
+  // 장면이 바뀐 함수(맵 들어가기 · 메뉴 이동)와 메뉴 · 로딩 장면은 로딩 · 카운트다운이 게임 시간으로 흘러야 해서 안 멈춘다(16133). 끝 장면은 판이 흐르는 동안 읽으니 1초만 기다린다
+  // ponytail: 아직 STAGE 줄이 없는 새 맵 장면은 플레이 장면인지 몰라 안 멈춘다. 맵을 적으면 그다음 부르기부터 멈춘다
+  const 끝장면 = 돌릴까 && 덧?.판장면멈춤 === true ? await 장면한도읽기(맨게임, 1000) : null;
+  const 판중 = 한도끝 || 덧?.볼 !== undefined || (덧?.판장면멈춤 === true && 배우는중인가(덧?.자료) && 끝장면 !== null && 끝장면 === 첫장면 && 플레이곳들(덧!.자료!, 끝장면).length > 0);
   const 멈춤 = 돌릴까 ? await 끝에멈추기(맨게임, 덧?.자료, 배율, 배율바꿈, 해본다, { 판중, 멈추라: 덧?.멈춤 === true || 멈춘까닭 !== null }) : null;
   막음 = true;
   for (const 끝 = Date.now() + 답기다림ms; 보내는중 > 0 && Date.now() < 끝; ) await 쉼(50);
@@ -156,7 +159,7 @@ export async function 돌린다(길: Link, 함수: (game: unknown) => unknown, �
   const 트리 = await 해본다('끝 화면 글 읽기', () => 맨게임.tree());
   // 옛 SDK · 가짜 게임은 트리 꼴이 다를 수 있다 — 못 읽으면 끝 글 없이 간다
   const 끝글 = !Array.isArray(트리?.tree) ? undefined : flatten(트리.tree).flatMap((e) => (e.node.text === undefined || e.node.text === '' ? [] : [{ 주소: e.address, 경로: e.path, 글: e.node.text }]));
-  const 장면들 = [...new Set([첫장면, ...(셈?.나온?.장면바뀜.map((x) => x.장면) ?? []), await 장면읽기()].filter((x): x is string => x !== null))];
+  const 장면들 = [...new Set([첫장면, ...(셈?.나온?.장면바뀜.map((x) => x.장면) ?? []), 끝장면 ?? (await 장면읽기())].filter((x): x is string => x !== null))];
   const 화면 = await 해본다('화면 찍기', () => 맨게임.screenshot());
   process.off('unhandledRejection', 버려진);
   for (const [이름, 답] of [['게임 로그', 로그], ['게임 오류', 게임오류], ['알림', 알림]] as const) {
@@ -235,7 +238,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   process.once('SIGTERM', 끊음);
   process.once('SIGINT', 끊음);
   try {
-    r = await 돌린다(링크, 함수, 환경, 초 * 1000, 끊기.signal, { 도중화면ms: (것.화면초 ?? 기본화면초) * 1000, 멈춤: 것.멈춤, 자료, ...(막 === null ? {} : { 볼: 막 }) });
+    r = await 돌린다(링크, 함수, 환경, 초 * 1000, 끊기.signal, { 도중화면ms: (것.화면초 ?? 기본화면초) * 1000, 멈춤: 것.멈춤, 자료, 판장면멈춤: true, ...(막 === null ? {} : { 볼: 막 }) });
   } catch (e) {
     console.error(`[조작 도우미] 게임에 못 붙었다 — ${비밀가리기(까닭(e), 비밀들)}`);
     return 2;
