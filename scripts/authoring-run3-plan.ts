@@ -54,6 +54,19 @@ export async function 나누기준비(재료: {
 export const 늦은판 = (판들: readonly 돌린판[]): 돌린판 | undefined => 판들.reduce<돌린판 | undefined>((a, b) => (a === undefined || b.시작 > a.시작 ? b : a), undefined);
 
 /**
+ * 이번 부름(시작 뒤)의 가장 늦은 기록이 빨간 파일마다 그 기록의 Playwright 출력 폴더 한 줄. kit 이 테스트 실행기 없는 실행의 단계 사진 ·
+ * 게임 오브젝트 목록 · 게임 오류를 그 안 케이스 회차 폴더에 남긴다 — AI 가 수정하기 전에 실패 순간을 보게 (작성 §3.6 "Fail 기록")
+ */
+export function Fail기록말(판들: Map<string, 돌린판[]>, 파일들: readonly string[], 시작: number, 산출물: string): string | null {
+  const 빨강인가 = (p: 돌린판) => p.상태들.includes('unexpected') || (p.케이스들 ?? []).some((k) => k.상태 === '빨강');
+  const 폴더들 = [...new Set(파일들.flatMap((f) => {
+    const 판 = 늦은판((판들.get(f) ?? []).filter((p) => p.시작 >= 시작));
+    return 판 === undefined || !빨강인가(판) ? [] : [join(산출물, 'playwright', 판.기록.replace(/\.json$/, ''))];
+  }))];
+  return 폴더들.length === 0 ? null : `Fail 기록 — 수정하기 전에 먼저 본다. 케이스 회차 폴더마다 단계 사진(<절차 번호>.png)과 게임이면 game-tree.txt · game-errors.txt 가 있다: ${폴더들.join(' · ')}`;
+}
+
+/**
  * 같이 돌다 빨간 케이스는 다른 디바이스가 쉬는 동안 혼자 한 번 더 돈다. 혼자 통과하면 계획 틀림이라 빨간 때 다른 디바이스에서 돈 줄과 한 묶음이 되게 계획 파일을 고친다.
  * 그때 다른 디바이스에서 겹쳐 돈 줄이 없으면 혼자 통과해도 계획 틀림이 아니라 같은 묶음 앞 케이스 탓이다 — 순서 확인 판(`_순서`)으로 돌아 판정이 앞 빨강을 지우지 않는다(정식 실행도 같은 차례로 돌아 빨갛다 · AFX-F4-01 R2).
  * 겹친 줄이 없고 그 차례에 이 파일 하나뿐이면 다시 돌아도 같은 판이라 안 돈다. 혼자도 빨가면 보통 빨강이다 — AI 가 고친다 (작성 §3.6 "검증" 2). 고친 파일과 앞 케이스 탓 파일을 돌려준다

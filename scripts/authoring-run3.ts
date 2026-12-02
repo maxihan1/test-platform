@@ -14,6 +14,7 @@ import { 바뀐것 } from './authoring-base-list.js';
 import { 앱서버확인 } from './authoring-app-server.js';
 import { 뒤돌기 } from './authoring-run3-bg.js';
 import { 앱케이스말, 폰실행 } from './authoring-run3-game.js';
+import { Fail기록말 } from './authoring-run3-plan.js';
 import { 자리기다리기, 자리놓기 } from './authoring-slot.js';
 import { 교대알림찍기 } from './authoring-main-handoff.js';
 
@@ -180,6 +181,8 @@ async function 한번(트리: string, 결과폴더: string, 이름: string, 파�
     const trace = 추적 ? ` · trace ${돈.map((d) => join(산출물, 'playwright', d.이름)).join(' · ')}` : '';
     console.log(`[1번 돌려 보기] 케이스 ${파일들.length}건 · ${Math.round((Date.now() - 시작) / 1000)}초 · 로그 ${기록}${trace}`);
     if (빨강.length > 0) console.log([`빨강 ${빨강.length}줄`, ...빨강].join('\n'));
+    const 기록말 = Fail기록말(판들, [...판들.keys()], 시작, resolve(트리, 산출물));
+    if (기록말 !== null) console.log(기록말);
   }
   if (기다림들.includes(null)) {
     console.log('브라우저 자리가 안 나 못 돌린 기기가 있다 — 같은 명령을 다시 부른다');
@@ -262,7 +265,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
 
   const 읽기 = () => {
     const 판들 = 판들읽기(돌린기록들(결과폴더), true)?.판들 ?? new Map<string, 돌린판[]>();
-    return { 찾기: (파일: string, 기기: string) => 판들.get(`${파일}\0${기기}`), 전체: [...판들.values()].flat() };
+    return { 판들, 찾기: (파일: string, 기기: string) => 판들.get(`${파일}\0${기기}`), 전체: [...판들.values()].flat() };
   };
   const 앞 = 읽기();
   const 할일들 = new Map(기기들.map((기기) => [기기, 할일고르기(대상, (파일) => 앞.찾기(파일, 기기), 모드)]));
@@ -307,6 +310,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   }
   const 빨강 = 빨강줄들(남은수 === 0 ? 대상 : Object.fromEntries([...이번파일].map((f) => [f, 대상[f]!])), 뒤.찾기, 기기들);
   if (빨강.length > 0) console.log([`빨강 ${빨강.length}줄${남은수 === 0 ? ' (전체)' : ' (이번 차례)'}`, ...빨강].join('\n'));
+  const 기록말 = Fail기록말(뒤.판들, [...뒤.판들.keys()], 시작, resolve(트리, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts'));
+  if (기록말 !== null) console.log(기록말);
   if (남은수 > 0) {
     console.log(`남은 것 ${남은수}건 — 같은 명령을 다시 부른다`);
     return 3;
