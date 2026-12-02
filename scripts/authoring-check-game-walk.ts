@@ -12,8 +12,8 @@ const 걷는입력 = (x: ts.Node): boolean => {
   return (이름 === 'key' || 이름 === 'keyDown') && 첫 !== undefined && !ts.isStringLiteralLike(첫);
 };
 export const 반복인가 = (n: ts.Node): boolean => ts.isWhileStatement(n) || ts.isDoStatement(n) || ts.isForStatement(n) || ts.isForOfStatement(n) || ts.isForInStatement(n);
-const 함수인가 = (n: ts.Node): n is ts.FunctionLikeDeclaration => ts.isFunctionDeclaration(n) || ts.isMethodDeclaration(n) || ts.isArrowFunction(n) || ts.isFunctionExpression(n);
-const 함수이름 = (n: ts.FunctionLikeDeclaration): string | undefined => {
+export const 함수인가 = (n: ts.Node): n is ts.FunctionLikeDeclaration => ts.isFunctionDeclaration(n) || ts.isMethodDeclaration(n) || ts.isArrowFunction(n) || ts.isFunctionExpression(n);
+export const 함수이름 = (n: ts.FunctionLikeDeclaration): string | undefined => {
   if ((ts.isFunctionDeclaration(n) || ts.isMethodDeclaration(n)) && n.name !== undefined) return n.name.getText();
   const 위 = n.parent;
   return ts.isVariableDeclaration(위) || ts.isPropertyDeclaration(위) || ts.isPropertyAssignment(위) ? 위.name.getText() : undefined;

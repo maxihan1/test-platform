@@ -31,6 +31,7 @@ export { 순서대로, type 순서자료 } from './gameplay/play.js';
 export { 격자길, type 격자자료 } from './gameplay/grid.js';
 export { 길따라걷기 } from './gameplay/followWalk.js';
 export { 가림이걷힐때까지 } from './runtime/gameCover.js';
+export { 웨이브넘기기, type 웨이브자리, type 웨이브넘기기설정 } from './runtime/gameWave.js';
 export { 폰파일있나 } from './runtime/phoneMedia.js';
 export { 폰상태에서, 폰시각, type 폰상태 } from './runtime/phoneState.js';
 export { 웹뷰에서 } from './runtime/webview.js';

@@ -121,6 +121,7 @@ describe('원인을가른다', () => {
   it('게임 드라이버의 기다림 초과와 답 없음은 타임아웃이다 (GAME-F1-09)', () => {
     expect(실패('/Canvas/Result 이 10초 안에 뜨지 않았습니다 (마지막: 없음)')).toBe('timeout');
     expect(실패('/Canvas/Loading 이 10초 안에 사라지지 않았습니다')).toBe('timeout');
+    expect(실패('웨이브 2 이 30초 안에 넘어가지 않았습니다 (그동안 웨이브 번호 · 적 수가 그대로)')).toBe('timeout');
     expect(실패('/Canvas/Gold 이 5초 안에 「120」이 되지 않았습니다 (마지막: 100)')).toBe('timeout');
     expect(실패('게임이 10초 안에 답하지 않았습니다')).toBe('timeout');
     expect(실패('미션이 90초 동안 나아가지 않았습니다 (진행 1 / 목표 3)')).toBe('timeout');
