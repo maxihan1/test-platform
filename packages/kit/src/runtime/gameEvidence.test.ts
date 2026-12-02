@@ -4,8 +4,9 @@ import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { test, type TestInfo } from '@playwright/test';
 import { Game } from 'control-cli';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { 게임증적을남긴다 } from './gameEvidence.js';
 
@@ -51,6 +52,23 @@ describe('게임증적을남긴다', () => {
 
     await 게임증적을남긴다(게임([]), '0', '44');
     await expect(readdir(join(곳, 'runs', '0'))).rejects.toThrow();
+  });
+
+  it('테스트 실행기 없이 돈 실행(작성 중 실행)은 runId 0 이어도 케이스 회차마다 Playwright 출력 폴더에 남겨 다음 케이스가 덮지 않는다', async () => {
+    const 정보 = vi.spyOn(test, 'info');
+    try {
+      const 오류 = [{ seq: 1, time: '12:00:01', type: 'Exception', message: 'NullReferenceException', stack: 'at Enhance()' }];
+      정보.mockReturnValue({ outputDir: join(곳, 'pw', '첫-케이스') } as TestInfo);
+      await 게임증적을남긴다(게임(오류), '0', '0');
+      정보.mockReturnValue({ outputDir: join(곳, 'pw', '둘째-케이스') } as TestInfo);
+      await 게임증적을남긴다(게임([]), '0', '0');
+
+      expect((await readdir(join(곳, 'pw', '첫-케이스'))).sort()).toEqual(['game-errors.txt', 'game-tree.txt']);
+      expect(await readdir(join(곳, 'pw', '둘째-케이스'))).toEqual(['game-tree.txt']);
+      await expect(readdir(join(곳, 'runs'))).rejects.toThrow();
+    } finally {
+      정보.mockRestore();
+    }
   });
 
   it('정기 실행 통과 항목은 오브젝트 목록 없이 Exception 만 남기고, 시각은 occurredAt 을 앞세우고 메시지를 한 줄로 접는다', async () => {

@@ -4,6 +4,8 @@
 import { mkdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 
+import { test } from '@playwright/test';
+
 export function artifactsDir(): string {
   return process.env.PLATFORM_ARTIFACTS_DIR ?? resolve(process.cwd(), 'artifacts');
 }
@@ -19,8 +21,29 @@ export function runDir(runId: string, historyId: string): string {
   return resolve(artifactsDir(), 'runs', runId, historyId);
 }
 
+/**
+ * 테스트 실행기 없이 돈 실행(작성 중 실행 · 손으로 실행)이면 그 케이스 회차의 Playwright 출력 폴더, 아니면 null.
+ * runs/0/0 하나를 모든 케이스가 같이 써서 다음 케이스가 앞 Fail 사진을 덮었다(2026-12-03 · 도메인/작성 §3.6 "Fail 기록").
+ * 출력 폴더는 작성 실행 확인이 기록마다 가르고(PLATFORM_OUTPUT_ID) Playwright 가 케이스 · 회차마다 가른다
+ */
+export function 로컬실행폴더(): string | null {
+  if (process.env.PLATFORM_HISTORY_ID !== undefined) return null;
+  try {
+    return test.info().outputDir;
+  } catch {
+    // Playwright 테스트 밖(단위 테스트 · 스캐너)이다
+    return null;
+  }
+}
+
 // 이름은 절차 번호다. 멀티 디바이스 케이스의 둘째 폰 사진은 `<번호>-2` 다
 export async function shotPath(seq: number | string): Promise<ShotPath> {
+  const 로컬 = 로컬실행폴더();
+  if (로컬 !== null) {
+    const absolute = resolve(로컬, `${seq}.png`);
+    await mkdir(로컬, { recursive: true });
+    return { absolute, recorded: absolute };
+  }
   const runId = process.env.PLATFORM_RUN_ID ?? '0';
   const historyId = process.env.PLATFORM_HISTORY_ID ?? '0';
   const recorded = `artifacts/runs/${runId}/${historyId}/${seq}.png`;
