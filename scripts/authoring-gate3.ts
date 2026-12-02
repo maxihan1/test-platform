@@ -3,6 +3,8 @@
 import { lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 
+import { UNREAD } from '@platform/kit/protocol';
+
 import { 내용때, 내용때표 } from './authoring-file-times.js';
 import { type 끊긴판, type 케이스판, 첫줄, 케이스판읽기 } from './authoring-proc-run.js';
 import { type 파일글, 품질숫자, 품질줄 } from './authoring-quality.js';
@@ -140,6 +142,7 @@ export function 끝검사(결과폴더: string, 트리: string, 폴더: string, 
 
 interface 표시글 {
   type?: unknown;
+  description?: unknown;
 }
 interface 시험글 {
   projectName?: unknown;
@@ -222,7 +225,10 @@ export function 판들읽기(기록들: 돌린기록[], 깨진것빼기 = false)
           return;
         }
         const 판 = 이번.get(t.projectName) ?? { ...머리, 상태들: [], 시간들: [], 오류: null };
-        판.상태들.push(t.status);
+        // 값을 못 읽어 끝난 단일 케이스(verify.unread)는 kit 이 test.skip(UNREAD) 로 끝낸다. 보류의 skipped 와 달리 확인을 못 한 것이라 빨강(수정할 케이스)으로 센다
+        const 못읽음 = t.status === 'skipped' && [...(t.annotations ?? []), ...(t.results ?? []).flatMap((회) => 회.annotations ?? [])].some((a) => a.type === 'skip' && a.description === UNREAD);
+        판.상태들.push(못읽음 ? 'unexpected' : t.status);
+        if (못읽음 && 판.오류 === null) 판.오류 = '못 읽음: verify.unread 로 끝났다';
         for (const 회 of t.results ?? []) {
           if (typeof 회.duration !== 'number') continue;
           판.시간들.push(회.duration);
