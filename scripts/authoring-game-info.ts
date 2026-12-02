@@ -9,9 +9,11 @@ import { Game, type Link } from 'control-cli';
 
 import { 환경비밀번호들 } from './authoring-accounts.js';
 import { type 부름, type 자리, 부름글, 깃발읽기, 최대단계, 최대대기초 } from './authoring-game-info-args.js';
+import { 종류 } from './authoring-game-bundles.js';
 import { 치트표시쓰기 } from './authoring-game-cheat-mark.js';
 import { 정리알림, 지금지도 } from './authoring-game-find.js';
 import { 멈춘채읽기 } from './authoring-game-info-frozen.js';
+import { 자료안본프리팹 } from './authoring-game-info-unseen.js';
 import { 기록남기기 } from './authoring-game-play-log.js';
 import { 곳셈, 곳줄들 } from './authoring-learn-play.js';
 import { 끝에멈추기, 풀기 } from './authoring-game-play-freeze.js';
@@ -37,7 +39,8 @@ const 멈춤줄 = (m: { 멈춘뒤배율?: number | null; 알림말: string[] } |
   m === null ? [] : [...(m.멈춘뒤배율 === 0 ? ['배우는 중이라 게임을 멈춰 뒀다(시간 배율 0). 다음 도구가 부를 때 푼다'] : []), ...m.알림말];
 
 /** 펼치기만 — 끝까지 봤지만 그 장면의 출현기 값 파일이 없다. 넘기지 않고 멈춘 채 펼치기만 한다 */
-export type 열림 = { 열림: true; 끝웨이브: number; 펼치기만?: true; 장면?: string } | { 열림: false; 까닭: string };
+/** 안본 — 끝까지 봤지만 출현기가 부르는 프리팹 가운데 값 파일이 없는 것이 있어 처음부터 다시 넘긴다 */
+export type 열림 = { 열림: true; 끝웨이브: number; 펼치기만?: true; 장면?: string; 안본?: string[] } | { 열림: false; 까닭: string };
 
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const 모은것 = (r: 판기록): Record<string, unknown> => 객체(객체(r.값).정보모으기);
@@ -49,8 +52,10 @@ export const 끝까지간 = (기록들: readonly 판기록[], 곳: string): bool
  * 열림 조건 — 맵(STAGE)마다 끝 웨이브까지 한 번. 판 수는 안 본다(2026-11-29 사용자 — 열 판 못 깬 뒤에만 열어서는 뒤 웨이브 데이터를 게임 배우기에서 못 펼친다).
  * 판이 져서 끝에 못 닿았으면 다시 연다. 이미 깼거나 · 끝 웨이브까지 넘겼거나 · 못 넘기는 이유를 적었으면 안 연다.
  * 다만 끝까지 봤어도 그 장면의 출현기 값 파일(<종류>@<장면>)이 없으면 넘기지 않고 펼치기만 연다 — 16123 은 옛 SDK 에서 넘긴 맵이라 웨이브 데이터를 다시 펼칠 길이 없었다
+ * 출현기 값 파일이 있어도 출현기가 부르는 프리팹 가운데 값 파일이 없는 것이 남았으면 처음부터 다시 넘긴다. 끝까지 기록이 2건이면(한 번 더 넘겼으면) 남아도 닫는다.
+ * 16133 은 풀 세기 결함(#1160 전)으로 끝까지 넘기고도 풀에서 나온 적 · 보스를 못 셌다(2026-12-02 감시 세션 이슈 5)
  */
-export function 열림조건(줄들: Parameters<typeof 곳셈>[0], 기록들: readonly 판기록[], 곳: string, 장면값파일있나?: (장면: string) => boolean): 열림 {
+export function 열림조건(줄들: Parameters<typeof 곳셈>[0], 기록들: readonly 판기록[], 곳: string, 장면값파일있나?: (장면: string) => boolean, 안본프리팹?: (장면: string) => string[]): 열림 {
   const 줄 = 곳줄들(줄들).find((x) => x.key === 곳);
   if (줄 === undefined) return { 열림: false, 까닭: `${곳} 는 갈 곳(STAGE) 줄이 아니다` };
   const d = 객체(줄.learned!.data);
@@ -59,8 +64,12 @@ export function 열림조건(줄들: Parameters<typeof 곳셈>[0], 기록들: re
   if (typeof 끝 !== 'number' || !Number.isInteger(끝) || 끝 < 1) return { 열림: false, 까닭: `${곳} STAGE 줄에 data.끝웨이브 { 수, 출처 } 가 없다 — 어디까지 넘길지 알게 끝 웨이브 수를 먼저 적는다` };
   const 다봄 = (곳셈(줄들, 기록들).find((x) => x.열쇠 === 곳)?.깸 ?? 0) > 0 ? `${곳} 는 이미 깼다 — 판에서 끝 웨이브까지 봤다` : 끝까지간(기록들, 곳) ? `${곳} 는 이미 끝 웨이브(${끝})까지 넘겼다 — 맵마다 한 번이다. 다음 맵을 넘긴다` : null;
   if (다봄 === null) return { 열림: true, 끝웨이브: 끝 };
-  if (typeof d.장면 === 'string' && d.장면 !== '' && 장면값파일있나 !== undefined && !장면값파일있나(d.장면)) return { 열림: true, 끝웨이브: 끝, 펼치기만: true, 장면: d.장면 };
-  return { 열림: false, 까닭: 다봄 };
+  if (typeof d.장면 !== 'string' || d.장면 === '') return { 열림: false, 까닭: 다봄 };
+  if (장면값파일있나 !== undefined && !장면값파일있나(d.장면)) return { 열림: true, 끝웨이브: 끝, 펼치기만: true, 장면: d.장면 };
+  const 안본 = 안본프리팹?.(d.장면) ?? [];
+  if (안본.length === 0) return { 열림: false, 까닭: 다봄 };
+  if (기록들.filter((r) => 모은것(r).곳 === 곳 && 모은것(r).끝까지 === true).length < 2) return { 열림: true, 끝웨이브: 끝, 안본 };
+  return { 열림: false, 까닭: `${다봄} · 다시 넘겼는데도 안 본 프리팹 ${안본.length}건(${안본.slice(0, 8).join(' · ')}) — 아무 줄 data.안펼침 에 프리팹마다 못 본 이유를 적는다` };
 }
 
 /** 값 파일 · 기록에 붙는 치트 표시 */
@@ -104,7 +113,9 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   // 놀이 시작 앞 기록도 본다 — 게임 배우기에서 끝까지 넘긴 맵을 다시 열지 않게
   // 웨이브 넘기기가 남긴 출현기 파일만 본다(진행만) — 손 펼치기 --장면별 파일로 닫히지 않게
   const 장면값파일있나 = (장면: string): boolean => 값파일들(자료).some((x) => x.진행만 === true && x.종류.endsWith(`@${장면}`));
-  const 열림 = 열림조건(지도.줄들, 판기록들(자료), 곳, 장면값파일있나);
+  // 출현기 = 넘기기가 부르는 오브젝트들. 그 장면 값 파일에서 빌드 데이터 참조를 따라 프리팹을 모은다
+  const 출현기 = [...new Set([웨이브.주소, ...부름들.map((x) => x.주소)].map(종류))];
+  const 열림 = 열림조건(지도.줄들, 판기록들(자료), 곳, 장면값파일있나, (장면) => 자료안본프리팹(자료, 출현기, 장면));
   if (!열림.열림) {
     console.error(`[정보 모으기] 안 연다 — ${열림.까닭}`);
     return 2;
@@ -157,6 +168,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       return 2;
     }
   }
+  if (열림.안본 !== undefined) console.log(`[정보 모으기] ${곳} 는 끝까지 봤지만 출현기가 부르는 프리팹 가운데 안 본 ${열림.안본.length}건(${열림.안본.slice(0, 8).join(' · ')}) 때문에 처음부터 다시 넘긴다`);
   const 시작 = Date.now();
   const 마감 = 시작 + 최대초 * 1000;
   const 표시 = 치트표시(부름들);
@@ -243,7 +255,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     if (표시못씀 !== null) 못한것.push(`치트 표시 파일 쓰기: ${표시못씀}`);
   }
   const r: 조작결과 & { 치트: true; call: string[]; 곳: string } = {
-    값: { 정보모으기: { 곳, 단계: 먹힌단계, 돈단계, 끝웨이브: 열림.끝웨이브, 때, 멈춘채펼침: 멈춘채.펼침, ...(끝까지 ? { 끝까지: true } : {}), ...(멈춤 === null ? {} : { 멈춤 }) } }, 걸린ms: Date.now() - 시작, 로그: [], 게임오류: [], 알림: [], 못한것, 배율: 풀림.배율, 배율바꿈: false, 통신오류: null, 입력못놓음: false,
+    값: { 정보모으기: { 곳, 단계: 먹힌단계, 돈단계, 끝웨이브: 열림.끝웨이브, 때, 멈춘채펼침: 멈춘채.펼침, ...(열림.안본 === undefined ? {} : { 다시넘김: 열림.안본 }), ...(끝까지 ? { 끝까지: true } : {}), ...(멈춤 === null ? {} : { 멈춤 }) } }, 걸린ms: Date.now() - 시작, 로그: [], 게임오류: [], 알림: [], 못한것, 배율: 풀림.배율, 배율바꿈: false, 통신오류: null, 입력못놓음: false,
     도중화면: [], 도중간격ms: 0, 알림말: [...멈춘채.알림말, ...풀림.알림말, ...(끝멈춤?.알림말 ?? [])], 멈춘채: false, ...(끝멈춤?.멈춘뒤배율 === undefined ? {} : { 멈춘뒤배율: 끝멈춤.멈춘뒤배율 }), ...(셈.나온 === null ? {} : { 나온것: 셈.나온 }), ...표시, 곳,
   };
   const 기록 = 기록남기기(자료, '정보모으기', 인자, r, 비밀들);
