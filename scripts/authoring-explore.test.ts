@@ -309,6 +309,18 @@ describe('세션띄우기', () => {
     expect(existsSync(join(자료, 'game-explore.done'))).toBe(true);
   });
 
+  it('탐색을 이미 지난 폴더로 이어서 작성하면 탐색은 건너뛰되 PRD 로 안 옮긴 줄을 케이스 작성 세션에 넘긴다', async () => {
+    쓰기('game-explore.done', '탐색 플레이: 목표 1개 — 경로 확보 1 · 진행 불가 0');
+    const 한번 = vi.fn(async () => ({ 돌린것: 결과('케이스'), 크레딧으로: false, 앞낸것: [] }));
+    const 이어하기 = { 번호: 7, 이유: 'STOPPED', 까닭: null };
+    await 세션띄우기({ ...판(한번), 이어하기, 더볼것: () => ['배운 줄 2개를 PRD 로 안 옮겼다 — data:Walker_Level1 · data:Walker_Level2'] });
+    await 세션띄우기({ ...판(한번), 이어하기, 더볼것: () => [] });
+    expect(한번.mock.calls).toEqual([
+      [이어하기, { 끝: '탐색 플레이: 목표 1개 — 경로 확보 1 · 진행 불가 0', 빠진: ['배운 줄 2개를 PRD 로 안 옮겼다 — data:Walker_Level1 · data:Walker_Level2'] }],
+      [이어하기, { 끝: '탐색 플레이: 목표 1개 — 경로 확보 1 · 진행 불가 0' }],
+    ]);
+  });
+
   it('앱 갈래면 그 체크포인트 · 지남 표시 · 이름을 쓴다', async () => {
     const 체크 = vi.fn(async () => ({ 줄: '앱 탐색: 목표 1개' }));
     const 알린다 = vi.fn();

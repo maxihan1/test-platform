@@ -229,7 +229,7 @@ describe('줄프롬프트 — 서비스 지도 절 (§3.6 「서비스 지도」
 describe('줄프롬프트 — 탐색 플레이 (도메인/게임 §3.10 「탐색 플레이 · 조작 맵」 · GAME-F5-05)', () => {
   const 것 = { id: 1, kind: 'AUTHOR' as const, specText: '본문' };
   const 게임 = { 글: '/w/자료/game-screen.txt', 게임: true as const };
-  const 부르기 = (탐색?: { 까지: true } | { 끝: string }, 이어하기?: { 번호: number; 이유: string | null; 까닭: string | null }) =>
+  const 부르기 = (탐색?: { 까지: true } | { 끝: string; 빠진?: string[] }, 이어하기?: { 번호: number; 이유: string | null; 까닭: string | null }) =>
     줄프롬프트(것, 'ASH', [], undefined, undefined, 이어하기, undefined, undefined, undefined, undefined, undefined, undefined, 게임, '/w/자료', 탐색);
 
   it('첫 세션은 탐색 플레이까지만 — 목표 파일을 먼저 적고 경로 검색 · 맵 행 · 스스로 검사 뒤 케이스 없이 끝내라고 싣는다', () => {
@@ -250,6 +250,14 @@ describe('줄프롬프트 — 탐색 플레이 (도메인/게임 §3.10 「탐�
     expect(절).toContain('창 훑기 · 탐색 플레이를 다시 하지 말고 「요구별 케이스 목록 쓰기」부터');
     expect(절).toContain('fields.fn');
     expect(절).toContain('결과 요약에 이 줄을 그대로 넣어라: 탐색 플레이: 목표 2개 — 경로 확보 2 · 진행 불가 0');
+  });
+
+  it('탐색을 지난 이어서 작성에 PRD 로 안 옮긴 줄이 있으면 케이스보다 먼저 옮기고 늘어난 요구사항의 설계 · 케이스를 더 쓰라고 싣는다', () => {
+    const 절 = 부르기({ 끝: '탐색 플레이: 목표 1개', 빠진: ['배운 줄 2개를 PRD 로 안 옮겼다 — data:a · data:b'] }, { 번호: 1, 이유: 'STOPPED', 까닭: null }).split('--- 탐색 플레이 ---')[1] ?? '';
+    expect(절).toContain('배운 줄 2개를 PRD 로 안 옮겼다 — data:a · data:b');
+    expect(절).toContain('`npx tsx scripts/authoring-learn-prd.ts /w/자료 ASH 화면만` 이 0 으로 끝날 때까지');
+    expect(절).toContain('늘어난 요구사항의 설계 · 케이스');
+    expect(부르기({ 끝: '탐색 플레이: 목표 1개' }).split('--- 탐색 플레이 ---')[1]).not.toContain('authoring-learn-prd.ts');
   });
 
   it('탐색을 안 하는 작성에는 절이 없다', () => {
