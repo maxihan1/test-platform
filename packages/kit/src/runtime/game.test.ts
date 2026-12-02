@@ -280,6 +280,42 @@ describe('openGame', () => {
     await expect(game.waitForValue('Popup', 'Text.text', '100', { timeoutMs: 0 })).rejects.toThrow('(마지막: 켜진 오브젝트 중에 Popup 이 없습니다)');
   });
 
+  describe('get 이 static 칸을 읽는다', () => {
+    const 정적게임 = async (): Promise<{ game: Awaited<ReturnType<typeof openGame>>; 보낸: Record<string, unknown>[] }> => {
+      const 보낸: Record<string, unknown>[] = [];
+      const statics: Record<string, unknown> = { 'Sim.Walker.k_Cooldown': 4.5, 'Sim.Walker.Table.speed': 2 };
+      const link: Link = async (c) => {
+        if (c.cmd === 'ping') return { ok: true, app: 'Sim', version: '1' };
+        보낸.push(c);
+        if (c.cmd === 'components') return { ok: true, components: [{ name: 'Walker', type: 'Sim.Walker' }] };
+        if (c.cmd === 'static-get') return String(c.prop) in statics ? { ok: true, value: statics[String(c.prop)] } : { ok: false, error: `${String(c.prop)} 칸이 없습니다` };
+        if (c.cmd !== 'get') return { ok: true };
+        if (c.prop === 'Walker.hp') return { ok: true, value: 10 };
+        if (c.prop === 'Walker.stats.armor') return { ok: false, error: 'Walker.stats 에 armor 칸이 없습니다' };
+        const 칸 = String(c.prop).split('.')[1];
+        return { ok: false, error: `Walker 에 ${칸} 칸이 없습니다 — 있는 칸: hp, stats` };
+      };
+      return { game: await openGame({}, link, 안쉼), 보낸 };
+    };
+
+    it('인스턴스 칸에 없으면 그 컴포넌트의 전체 타입 이름으로 static 을 읽는다', async () => {
+      const { game, 보낸 } = await 정적게임();
+      const 케이스: GameDriver = game;
+      expect(await 케이스.get('/Pool/Walker', 'Walker.k_Cooldown')).toBe(4.5);
+      expect(await 케이스.get('/Pool/Walker', 'Walker.Table.speed')).toBe(2);
+      expect(보낸.filter((c) => c.cmd === 'static-get').map((c) => c.prop)).toEqual(['Sim.Walker.k_Cooldown', 'Sim.Walker.Table.speed']);
+      await game.waitForValue('/Pool/Walker', 'Walker.k_Cooldown', 4.5);
+    });
+
+    it('인스턴스 칸은 static 을 보지 않고, static 에도 없으면 처음 오류를 그대로 던진다', async () => {
+      const { game, 보낸 } = await 정적게임();
+      expect(await game.get('/Pool/Walker', 'Walker.hp')).toBe(10);
+      await expect(game.get('/Pool/Walker', 'Walker.stats.armor')).rejects.toThrow('Walker.stats 에 armor 칸이 없습니다');
+      expect(보낸.some((c) => c.cmd === 'static-get')).toBe(false);
+      await expect(game.get('/Pool/Walker', 'Walker.mana')).rejects.toThrow('Walker 에 mana 칸이 없습니다 — 있는 칸: hp, stats');
+    });
+  });
+
   it('디바이스 팜이 잠깐 막는 429 는 기다린다', async () => {
     let 번 = 0;
     const link: Link = async () => {
