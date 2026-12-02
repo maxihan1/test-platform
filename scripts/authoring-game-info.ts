@@ -14,7 +14,7 @@ import { 정리알림, 지금지도 } from './authoring-game-find.js';
 import { 멈춘채읽기 } from './authoring-game-info-frozen.js';
 import { 기록남기기 } from './authoring-game-play-log.js';
 import { 곳셈, 곳줄들 } from './authoring-learn-play.js';
-import { 풀기 } from './authoring-game-play-freeze.js';
+import { 끝에멈추기, 풀기 } from './authoring-game-play-freeze.js';
 import { type 조작결과 } from './authoring-game-play.js';
 import { 나온것줄, 세기시작, 지도글 } from './authoring-game-play-spawns.js';
 import { 값파일들 } from './authoring-game-values.js';
@@ -32,6 +32,9 @@ const 세는간격ms = 1_000;
 
 const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const 쉼 = (ms: number): Promise<void> => new Promise((깨운다) => setTimeout(깨운다, ms));
+/** 끝에멈추기가 멈췄으면 다음 도구가 푼다고 알린다 */
+const 멈춤줄 = (m: { 멈춘뒤배율?: number | null; 알림말: string[] } | null): string[] =>
+  m === null ? [] : [...(m.멈춘뒤배율 === 0 ? ['배우는 중이라 게임을 멈춰 뒀다(시간 배율 0). 다음 도구가 부를 때 푼다'] : []), ...m.알림말];
 
 /** 펼치기만 — 끝까지 봤지만 그 장면의 출현기 값 파일이 없다. 넘기지 않고 멈춘 채 펼치기만 한다 */
 export type 열림 = { 열림: true; 끝웨이브: number; 펼치기만?: true; 장면?: string } | { 열림: false; 까닭: string };
@@ -168,10 +171,12 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     return 2;
   }
   if (열림.펼치기만 === true) {
+    const 끝멈춤 = await 끝에멈추기(game, 자료, 풀림.배율, false, 해본다, { 판중: true });
     const 됨 = 멈춘채.펼침.some((k) => k.endsWith(`@${열림.장면!}`)) || 장면값파일있나(열림.장면!);
     console.log(비밀가리기([
       `[정보 모으기] ${곳} 는 이미 끝까지 봤다 — 넘기지 않고 멈춘 채 펼치기만 했다(${멈춘채.펼침.length}종류)`,
       됨 ? `출현기 값 파일(…@${열림.장면!})을 남겼다 — 맵마다 웨이브 · 스폰 값 줄을 적는다` : `출현기 값 파일(…@${열림.장면!})을 못 남겼다 — --wave · --call 자리가 출현기인지, 맵 안인지 본다`,
+      ...멈춤줄(끝멈춤),
       ...(못한것.length === 0 ? [] : [`못 한 것: ${못한것.slice(0, 8).join(' · ')}`]),
     ].join('\n'), 비밀들));
     return 됨 ? 0 : 2;
@@ -226,6 +231,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       break;
     }
   }
+  // 넘기기가 끝난 바로 뒤에 멈춘다. 학습 세션이면 AI 가 결과를 읽는 동안 판이 흐르지 않게 한다(끝에멈추기). 판이 끝났으면(장면이 바뀜 · 짐) 메뉴 · 로딩이 게임 시간으로 기다리니 안 멈춘다
+  const 끝멈춤 = await 끝에멈추기(game, 자료, 풀림.배율, false, 해본다, { 판중: !판끝 });
   const 셈 = await 세기.끝난다();
   if (셈.못함 !== null) 못한것.push(셈.못함);
   await 해본다('입력 놓기', () => game.resetInput());
@@ -237,7 +244,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   }
   const r: 조작결과 & { 치트: true; call: string[]; 곳: string } = {
     값: { 정보모으기: { 곳, 단계: 먹힌단계, 돈단계, 끝웨이브: 열림.끝웨이브, 때, 멈춘채펼침: 멈춘채.펼침, ...(끝까지 ? { 끝까지: true } : {}), ...(멈춤 === null ? {} : { 멈춤 }) } }, 걸린ms: Date.now() - 시작, 로그: [], 게임오류: [], 알림: [], 못한것, 배율: 풀림.배율, 배율바꿈: false, 통신오류: null, 입력못놓음: false,
-    도중화면: [], 도중간격ms: 0, 알림말: [...멈춘채.알림말, ...풀림.알림말], 멈춘채: false, ...(셈.나온 === null ? {} : { 나온것: 셈.나온 }), ...표시, 곳,
+    도중화면: [], 도중간격ms: 0, 알림말: [...멈춘채.알림말, ...풀림.알림말, ...(끝멈춤?.알림말 ?? [])], 멈춘채: false, ...(끝멈춤?.멈춘뒤배율 === undefined ? {} : { 멈춘뒤배율: 끝멈춤.멈춘뒤배율 }), ...(셈.나온 === null ? {} : { 나온것: 셈.나온 }), ...표시, 곳,
   };
   const 기록 = 기록남기기(자료, '정보모으기', 인자, r, 비밀들);
   const 새 = (셈.나온?.펼침.filter((x) => x.글 !== undefined).length ?? 0) + 멈춘채.펼침.length;
@@ -246,6 +253,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     끝까지 ? `끝 웨이브(${열림.끝웨이브})까지 넘겼다 — 이 맵은 끝났다. 다음 맵을 넘긴다` : `아직 끝 웨이브(${열림.끝웨이브})에 못 닿았다 — ${멈춤 ?? '--steps 를 늘려 다시 부른다'}${때.some((x) => x.웨이브 === 열림.끝웨이브 - 1) && 멈춤 === null ? ` · 웨이브가 ${열림.끝웨이브 - 1} 에서 멈췄으면 --wave 칸이 0 부터 센다 — 끝 웨이브에서 ${열림.끝웨이브} 가 되는 칸을 고른다` : ''}`,
     '값 파일에는 진행만 표시가 붙었다 — 데이터 참조 칸과 그 아래 칸(정적 데이터)은 대봄 · PRD 근거가 되고, 이 판은 승패 · 판 수 근거가 아니다. 이 판에서 이어 부르는 조작 도우미 기록도 치트로 적히고 판 수에 안 센다(장면을 떠나면 풀린다)',
     ...(셈.나온 === null ? [] : 나온것줄(셈.나온, null, 기록 === null ? null : `${기록}-새것.txt`)),
+    ...멈춤줄(끝멈춤),
     ...(못한것.length === 0 ? [] : [`못 한 것: ${못한것.slice(0, 8).join(' · ')}`]),
   ].join('\n'), 비밀들));
   for (const 줄 of 정리알림(자료)) console.log(줄);

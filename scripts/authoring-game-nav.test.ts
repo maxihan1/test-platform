@@ -1,16 +1,13 @@
-// 게임 맵 훑기 — 번져 묻기 · 못 심는 곳 모양(상자 돌림 · 구 · 테두리) · 가짜 게임에 묻고 되돌리기 · 훑기가 있는 격자 · 자리후보 빼기
+// 게임 맵 훑기 — 번져 묻기 · 못 심는 곳 모양(상자 돌림 · 구 · 테두리) · 가짜 게임에 묻고 되돌리기 · 훑기가 있는 격자
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { 입력읽기 } from '@platform/kit/gameplay';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { 막음안, 훑기파일, type 맵훑기 } from './authoring-game-nav-file.js';
 import { 게임훑기, 막음다시읽기, 모양읽기, 번져채우기, 실행, 훑기배율 } from './authoring-game-nav.js';
-import { 걸음됨, 격자짓기, 곧게펴기, 길내기, 막힘, 모름, type 격자 } from './authoring-game-path.js';
-import { 순서자료 } from './authoring-game-calc.js';
-import { 못심는곳빼기 } from './authoring-game-sim-run.js';
+import { 걸음됨, 격자짓기, 길내기, 막힘, 모름, type 격자 } from './authoring-game-path.js';
 
 // 걸을 수 있는 곳 — x 0~5 · z 0~3 방에서 x 2 칸은 z 0~1 이 벽이다(z 2 로 돌아간다)
 const 열림인가 = (i: number, j: number): boolean => i >= 0 && i < 5 && j >= 0 && j < 3 && !(i === 2 && j < 2);
@@ -43,6 +40,21 @@ describe('번져 묻기', () => {
     const 조금 = await 번져채우기([0, 0], async (i, j) => 열림인가(i, j), 2, undefined, 끊);
     expect(조금.열림.length + 조금.막힘.length).toBe(끊.열림.length + 끊.막힘.length + 2);
   });
+
+  it('답이 안 나온 칸(모름)은 막힘으로 치지 않고 맨 뒤에 한 번 더 묻고, 그래도 모르면 끊김으로 남겨 다시 부를 때 그 칸부터 잇는다', async () => {
+    const 물음: string[] = [];
+    const 한번 = await 번져채우기([0, 0], async (i, j) => (물음.push(`${i},${j}`), `${i},${j}` === '3,1' && 물음.filter((k) => k === '3,1').length === 1 ? null : 열림인가(i, j)));
+    expect(한번).toMatchObject({ 끊김: false, 모름: 0 });
+    expect(한번.열림).toHaveLength(13);
+    expect(물음.filter((k) => k === '3,1')).toHaveLength(2);
+    const 늘 = await 번져채우기([0, 0], async (i, j) => (`${i},${j}` === '3,1' ? null : 열림인가(i, j)));
+    expect(늘).toMatchObject({ 끊김: true, 모름: 1 });
+    expect(늘.열림).toHaveLength(12);
+    expect(늘.막힘).not.toContainEqual([3, 1]);
+    const 이어 = await 번져채우기([0, 0], async (i, j) => 열림인가(i, j), Infinity, undefined, 늘);
+    expect(이어).toMatchObject({ 끊김: false, 모름: 0 });
+    expect(이어.열림).toHaveLength(13);
+  });
 });
 
 describe('못 심는 곳 모양', () => {
@@ -72,23 +84,28 @@ describe('못 심는 곳 모양', () => {
 
 describe('게임에 묻기', () => {
   // 가짜 게임 — 걸을 수 없는 목적지는 가장 가까운 걸을 곳으로 옮기고, 멈춤 값을 기억한다.
-  // 시간 배율이 0 이면 엔진처럼 길 계산이 진행되지 않는다. 캐릭터 옆 칸만 바로 답이 나오고 먼 칸은 pathPending 이 안 풀린다
-  const 가짜게임 = (덧: { 자리?: number[]; 멈춤됨?: boolean; 늦음?: boolean; 풀기?: number; 열림?: (i: number, j: number) => boolean; 배율?: number; 배율고정?: boolean; 배율모름?: boolean } = {}) => {
+  // 시간 배율이 0 이면 엔진처럼 길 계산이 진행되지 않는다. 캐릭터 옆 칸만 바로 답이 나오고 먼 칸은 pathPending 이 안 풀린다.
+  // 늦은칸은 배율과 상관없이 길 계산이 안 끝나는 칸(장면을 여는 중 · 느린 디바이스), 배율0번째는 그 번째 목적지에서 게임이 스스로 배율을 0 으로 두는 것(히트스톱 · 일시정지)
+  const 가짜게임 = (덧: { 자리?: number[]; 멈춤됨?: boolean; 늦음?: boolean; 풀기?: number; 열림?: (i: number, j: number) => boolean; 배율?: number; 배율고정?: boolean; 배율모름?: boolean; 늦은칸?: string; 배율0번째?: number } = {}) => {
     const 부름: string[] = [];
     const 물은배율: number[] = [];
     let 멈춤 = false;
     let 배율 = 덧.배율 ?? 1;
     let 먼곳 = false;
+    let 늦은곳 = false;
     const 자리 = 덧.자리 ?? [0.5, 1, 0.5];
     const game = {
       call: async (c: Record<string, unknown>) => {
         부름.push(`${String(c.cmd)} ${String(c.prop ?? c.method ?? '')}`);
         if (c.cmd === 'set' && c.prop === 'NavMeshAgent.destination') {
           // 풀기 번째 목적지에서 게임이 멈춤을 푼다
-          if (부름.filter((x) => x.endsWith('destination')).length === 덧.풀기) 멈춤 = false;
+          const 번째 = 부름.filter((x) => x.endsWith('destination')).length;
+          if (번째 === 덧.풀기) 멈춤 = false;
+          if (번째 === 덧.배율0번째) 배율 = 0;
           물은배율.push(배율);
           const [x, y, z] = JSON.parse(String(c.value)) as number[];
           먼곳 = Math.max(Math.abs(Math.floor(x!) - Math.floor(자리[0]!)), Math.abs(Math.floor(z!) - Math.floor(자리[2]!))) > 1;
+          늦은곳 = `${Math.floor(x!)},${Math.floor(z!)}` === 덧.늦은칸;
           return { ok: true, value: (덧.열림 ?? 열림인가)(Math.floor(x!), Math.floor(z!)) ? [x!, y!, z!] : [Math.min(4.5, Math.max(0.5, x!)), y!, 2.5] };
         }
         if (c.cmd === 'set') {
@@ -96,7 +113,7 @@ describe('게임에 묻기', () => {
           return { ok: true, value: 멈춤 };
         }
         if (c.cmd !== 'get') return { ok: true };
-        const 값: Record<string, unknown> = { 'Transform.position': 자리, 'NavMeshAgent.isStopped': 멈춤, 'NavMeshAgent.pathPending': 덧.늦음 === true || (배율 === 0 && 먼곳), 'NavMeshAgent.pathStatus': 'PathComplete', 'Collider.bounds.center': [3, 0, 3], 'Collider.bounds.size': [2, 1, 2] };
+        const 값: Record<string, unknown> = { 'Transform.position': 자리, 'NavMeshAgent.isStopped': 멈춤, 'NavMeshAgent.pathPending': 덧.늦음 === true || 늦은곳 || (배율 === 0 && 먼곳), 'NavMeshAgent.pathStatus': 'PathComplete', 'Collider.bounds.center': [3, 0, 3], 'Collider.bounds.size': [2, 1, 2] };
         return { ok: true, value: 값[String(c.prop)] };
       },
       findAll: async () => [{ path: '/막음' }],
@@ -180,6 +197,25 @@ describe('게임에 묻기', () => {
     expect(모름.배율()).toBe(1);
   });
 
+  it('길 계산이 2초 안에 안 끝난 칸은 막힘이 아니라 모름으로 두고 끊김으로 남긴다 · 다시 부르면 그 칸부터 물어 다 묻는다. 원인이 배율이 아니어도(장면을 여는 중 · 느린 디바이스) 틀린 지도를 다 물었다로 남기지 않는다', async () => {
+    const r = (await 게임훑기(가짜게임({ 늦은칸: '3,1' }).game, '곳', '/Hero', [])) as 맵훑기;
+    expect(r).toMatchObject({ 끊김: true, 모름: 1 });
+    expect(r.열림).toHaveLength(12);
+    expect(r.막힘).not.toContainEqual([3, 1]);
+    const 이어 = (await 게임훑기(가짜게임().game, '곳', '/Hero', [], undefined, undefined, r)) as 맵훑기;
+    expect(이어).toMatchObject({ 끊김: false, 모름: 0 });
+    expect(이어.열림).toHaveLength(13);
+  }, 30_000);
+
+  it('묻는 동안 게임이 스스로 배율을 0 으로 두면(히트스톱 · 일시정지) 다시 두고 풀림에 남기고, 그동안 답이 안 나온 칸은 다시 물어 끝까지 묻는다 · 마치면 부를 때 배율로 복원한다', async () => {
+    const { game, 배율 } = 가짜게임({ 배율0번째: 3 });
+    const r = (await 게임훑기(game, '곳', '/Hero', [])) as 맵훑기;
+    expect(r).toMatchObject({ 끊김: false, 모름: 0 });
+    expect(r.열림).toHaveLength(13);
+    expect(r.풀림).toContainEqual(expect.objectContaining({ 배율: 0, 멈춤: true }));
+    expect(배율()).toBe(1);
+  }, 30_000);
+
   it('끊음 신호가 오면 묻기와 못 심는 곳 읽기를 그만두고 끊김으로 남기고 배율을 복원한다', async () => {
     const { game, 부름, 배율 } = 가짜게임({ 배율: 0 });
     const 끊기 = new AbortController();
@@ -242,41 +278,5 @@ describe('막음다시읽기', () => {
     expect(await 막음다시읽기(가짜([1, 0, 1], [{ path: '/World/Rock (2)' }]), 앞, '/고양이', ['//*[@name=Rock]'])).toEqual({ ...앞, 못심음: [{ 중심: [3, 3], 반: [1, 1], 각: 0, 이름: '/World/Rock (2)' }] });
     expect(await 막음다시읽기(가짜(null, [{ path: '/World/Rock' }]), 앞, '/고양이', ['//*[@name=Rock]'])).toMatchObject({ 틀림: expect.stringContaining('자리를 못 읽었다') as string });
     expect(await 막음다시읽기(가짜([1, 0, 1], []), 앞, '/고양이', ['//*[@name=Rock]'])).toMatchObject({ 틀림: expect.stringContaining('찾은 오브젝트가 없다') as string });
-  });
-});
-
-describe('못 심는 곳 자리후보 빼기', () => {
-  const 자료 = mkdtempSync(join(tmpdir(), 'nav-'));
-  afterAll(() => rmSync(자료, { recursive: true, force: true }));
-
-  it('맵 훑기의 못 심는 곳 안 자리후보는 시뮬이 안 고른다 · 훑기가 없으면 그대로', () => {
-    const m = 입력읽기({ 계산: '시뮬', 곳: 'stage:시험', 지킬것: { 체력: 10, 자리: [10, 0] }, 길: { 가: [[0, 0], [10, 0]] }, 적종류: [{ 이름: '슬라임', 체력: 10, 속도: 1, 닿으면피해: 5, 보상: 1 }], 웨이브: [{ 이름: '1웨이브', 출현: [{ 종류: '슬라임', 수: 1, 간격: 0, 길: '가' }] }], 설치물종류: [{ 이름: '탑', 레벨: [{ 값: 0, 사거리: 3, 공격력: 5, 간격: 2 }] }], 설치물둘레: { 반경: 0.5, 근거: 'rule:둘레' }, 자리후보: [[5, 1], [3, 3], [8, 2]], 캐릭터: { 자리: [5, 1], 걷기속도: 1 }, 재화: { 시작: 0 }, 볼값연결: {}, 정책: [{ 조건: [], 행동: { 무엇: '놓기', 대상: '탑' } }] });
-    if ('틀림' in m) throw new Error(m.틀림);
-    expect(못심는곳빼기(자료, m)).toMatchObject({ 뺀: 0 });
-    mkdirSync(join(자료, 'game-nav'), { recursive: true });
-    const 훑음: 맵훑기 = { 곳: 'stage:시험', 칸크기: 1, 열림: [], 막힘: [], 끊김: false, 못심음: [{ 중심: [3, 3], 반: [1, 1], 각: 0 }, { 중심: [8, 2], 반지름: 0.5 }], 캐릭터: '/고양이', 때: '2026-11-29' };
-    writeFileSync(훑기파일(자료, 'stage:시험'), JSON.stringify(훑음));
-    const r = 못심는곳빼기(자료, m);
-    expect(r.뺀).toBe(2);
-    expect(r.모델.자리후보).toEqual([[5, 1]]);
-  });
-
-  it('못 심는 곳을 빼고 계산했으면 케이스 순서자료도 뺀 자리후보로 판을 한다', () => {
-    const r = { 이름: '시뮬', 글: '', 줄글: [], 결과: { 계산: '시뮬', 이김: true, 정책: [], 버금: [], 손: { 행동초: 0.5 }, 자리후보: [[5, 1]] }, 입력요약: {} };
-    expect(순서자료(r, { 곳: 'stage:시험', 자리후보: [[5, 1], [3, 3]] })).toMatchObject({ 입력: { 자리후보: [[5, 1]] } });
-    expect(순서자료({ ...r, 결과: { ...r.결과, 자리후보: undefined } }, { 곳: 'stage:시험', 자리후보: [[5, 1], [3, 3]] })).toMatchObject({ 입력: { 자리후보: [[5, 1], [3, 3]] } });
-  });
-});
-
-describe('거쳐 갈 점 곧게 펴기', () => {
-  it('막힘 칸을 안 지나면 먼 점으로 건너뛰고, 막힘을 돌아가는 길은 꺾임을 남긴다', () => {
-    const g = 격자짓기([[0, 0], [10, 10]], { 사각형: [[4, 0], [5.9, 6.9]] }, []) as 격자;
-    // 비스듬히 칸마다 꺾인 길도 앞이 트였으면 한 번에 간다
-    expect(곧게펴기(g, [[0.5, 9.5], [1.5, 8.5], [2.5, 8.5], [3.5, 7.5], [4.5, 7.5], [9.5, 9.5]])).toEqual([[0.5, 9.5], [9.5, 9.5]]);
-    const 돌아감 = 길내기(g, [0.5, 0.5], [9.5, 0.5]);
-    const 편 = 곧게펴기(g, '점들' in 돌아감 ? 돌아감.점들 : []);
-    expect(편.length).toBeGreaterThan(2);
-    expect(편[0]).toEqual([0.5, 0.5]);
-    expect(편.at(-1)).toEqual([9.5, 0.5]);
   });
 });

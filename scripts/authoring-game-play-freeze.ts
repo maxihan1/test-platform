@@ -2,6 +2,7 @@
 import type { Game } from 'control-cli';
 
 import { 멈춤표시읽기, 멈춤표시쓰기, 멈춤표시지우기 } from './authoring-game-freeze.js';
+import { 배우는중인가 } from './authoring-learn-retro.js';
 
 /** 돌린다의 해본다 — 던지면 못한것에 적고 null */
 export type 해보기 = <T>(무엇: string, 일: () => Promise<T>) => Promise<T | null>;
@@ -73,4 +74,16 @@ export async function 멈추기(게임: Pick<Game, 'timeScale' | 'setTimeScale'>
   // 못 멈췄으면 표시가 거짓이다 — 남기면 다음에 0배가 아닌 게임에서 헛되이 지워질 뿐이지만 깨끗이 치운다
   if (뒤 !== null && 뒤 !== 0) 멈춤표시지우기(자료);
   return { 멈춘뒤배율: 뒤, 알림말: [] };
+}
+
+/**
+ * 게임 시간을 건드리는 도구(멈춘 게임을 풀어 움직이는 도구 · 배율을 변경해 묻는 도구)는 끝날 때 이것을 부른다. 새 도구도 따로 쓰지 말고 이것을 부른다.
+ * 배우는 중이고 판이 진행 중이면(그냥 두면 질 수 있다) 멈춘 채 돌려주고 다음 도구가 풀기로 푼다. AI 가 결과를 읽고 생각하는 몇 분 동안 판이 혼자 흘러 졌다
+ * (16054 조작 도우미가 한도로 끝난 뒤 · 16098 계획으로 부른 판 · 16133 정보 모으기 뒤).
+ * 판중은 도구가 정한다. 늘 판 안에서 부르는 도구(정보 모으기 · 맵 훑기 · 심기 묻기)는 참이고, 조작 도우미는 한도로 끝났거나 계획으로 부른 판만 참이다.
+ * 메뉴 이동 · 맵 들어가기처럼 계획 없이 스스로 끝난 함수 뒤에 멈추면 게임 시간으로 기다리는 로딩 · 장면 전환이 안 넘어가고, AI 가 control-cli 로 직접 누를 때 0 배인 줄 모른다(16133).
+ * 멈추라(--freeze · 판 중간 멈춤)면 배우는 중이 아니어도 멈춘다. 안 멈추면 null
+ */
+export async function 끝에멈추기(게임: Pick<Game, 'timeScale' | 'setTimeScale'>, 자료: string | undefined, 풀린배율: number | null, 배율바꿈: boolean, 해본다: 해보기, o: { 판중: boolean; 멈추라?: boolean }): Promise<멈춤 | null> {
+  return o.멈추라 === true || (o.판중 && 배우는중인가(자료)) ? 멈추기(게임, 자료, 풀린배율, 배율바꿈, 해본다) : null;
 }

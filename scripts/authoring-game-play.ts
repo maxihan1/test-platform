@@ -11,7 +11,7 @@ import { Game, flatten, type Command, type Link } from 'control-cli';
 import { 판에치트달기 } from './authoring-game-cheat-mark.js';
 import { 멈춤표시읽기 } from './authoring-game-freeze.js';
 import { type 덧, 기본화면초, 부를준비 } from './authoring-game-play-call.js';
-import { 멈추기, 풀기 } from './authoring-game-play-freeze.js';
+import { 끝에멈추기, 풀기 } from './authoring-game-play-freeze.js';
 import { 기록남기기, 덧줄, 몇줄 } from './authoring-game-play-log.js';
 import { type 도중화면, 간격정하기, 찍기시작 } from './authoring-game-play-shots.js';
 import { type 나온것, 세기시작, 지도글 } from './authoring-game-play-spawns.js';
@@ -171,7 +171,7 @@ export async function 돌린다(길: Link, 함수: (game: unknown) => unknown, �
   세기?.그친다();
   읽기?.그친다();
   멈춰보기?.그친다();
-  const 멈춤 = (덧?.멈춤 === true || 멈춘까닭 !== null || ((한도끝 || 덧?.볼 !== undefined) && 배우는중인가(덧?.자료))) && 돌릴까 ? await 멈추기(맨게임, 덧?.자료, 배율, 배율바꿈, 해본다) : null;
+  const 멈춤 = 돌릴까 ? await 끝에멈추기(맨게임, 덧?.자료, 배율, 배율바꿈, 해본다, { 판중: 한도끝 || 덧?.볼 !== undefined, 멈추라: 덧?.멈춤 === true || 멈춘까닭 !== null }) : null;
   막음 = true;
   for (const 끝 = Date.now() + 답기다림ms; 보내는중 > 0 && Date.now() < 끝; ) await 쉼(50);
   try {

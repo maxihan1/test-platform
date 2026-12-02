@@ -7,6 +7,7 @@ import type { Command, Link } from 'control-cli';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 실행, 열림조건, 치트표시 } from './authoring-game-info.js';
+import { 멈춤표시읽기 } from './authoring-game-freeze.js';
 import { 깃발읽기 } from './authoring-game-info-args.js';
 import type { 판기록 } from './authoring-learn-check.js';
 
@@ -270,6 +271,48 @@ describe('실행', () => {
     const 차례 = (명령 as unknown as Record<string, unknown>[]).map((c) => (c.cmd === 'timescale-set' ? `배율${c.scale}` : c.cmd === 'components' ? `펼침${c.target}` : String(c.cmd))).filter((x) => /^(배율|펼침|call$)/.test(x));
     expect(차례).toEqual(['배율0', '펼침//*[@id=9]', '배율1', 'call']);
     expect(JSON.parse(readFileSync(join(자료, 'game-props', 'Boss.json'), 'utf8'))).toMatchObject({ 진행만: true, 칸: { 'Boss.Hp': 900 } });
+  }, 15_000);
+
+  it('학습 세션이면 넘기기를 마친 뒤 게임을 멈춘 채 돌려주고 멈춤 표시에 넘기던 배율을 남긴다', async () => {
+    const { 자료, 트리 } = 자료만들기(0);
+    writeFileSync(join(자료, 'game-learning.now'), '1');
+    const 찍힘 = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 명령: Command[] = [];
+    let 배율 = 1;
+    const 길 = 가짜(명령, (c) => {
+      if (c.cmd === 'timescale-get') return { ok: true, timeScale: 배율 };
+      if (c.cmd === 'timescale-set') return ((배율 = c.scale as number), { ok: true });
+      if (c.cmd === 'get') return { ok: true, value: 1 };
+      if (c.cmd === 'find-all') return { ok: true, found: [{ path: '/Stage' }] };
+      if (c.cmd === 'scenes') return { ok: true, active: 'S', loaded: [], loads: 0, unloads: 0 };
+      return { ok: true };
+    });
+    expect(await 실행([자료, 'stage:둘째', ...웨, '--call', '/M|M.Skip', '--steps', '1', '--wait', '1'], 트리, {}, 길)).toBe(0);
+    expect(배율).toBe(0);
+    expect(멈춤표시읽기(자료)?.배율).toBe(1);
+    expect(찍힘.mock.calls.map((x) => String(x[0])).join('\n')).toContain('다음 도구가 부를 때 푼다');
+  }, 15_000);
+
+  it('학습 세션이라도 넘기다 장면이 바뀌어 판이 끝났으면 멈추지 않는다 · 메뉴 · 로딩이 게임 시간으로 기다린다', async () => {
+    const { 자료, 트리 } = 자료만들기(0);
+    writeFileSync(join(자료, 'game-learning.now'), '1');
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const 명령: Command[] = [];
+    let 배율 = 1;
+    let 보냄 = 0;
+    const 길 = 가짜(명령, (c) => {
+      if (c.cmd === 'timescale-get') return { ok: true, timeScale: 배율 };
+      if (c.cmd === 'timescale-set') return ((배율 = c.scale as number), { ok: true });
+      if (c.cmd === 'call') return ((보냄 += 1), { ok: true });
+      if (c.cmd === 'get') return { ok: true, value: 1 };
+      if (c.cmd === 'find-all') return { ok: true, found: [{ path: '/Stage' }] };
+      if (c.cmd === 'scenes') return { ok: true, active: 보냄 > 0 ? 'Menu' : 'S', loaded: [], loads: 0, unloads: 0 };
+      return { ok: true };
+    });
+    expect(await 실행([자료, 'stage:둘째', ...웨, '--call', '/M|M.Skip', '--steps', '3', '--wait', '1'], 트리, {}, 길)).toBe(3);
+    expect(배율).toBe(1);
+    expect(멈춤표시읽기(자료)).toBeNull();
   }, 15_000);
 
   it('끝까지 넘긴 맵이라도 출현기 값 파일이 그 장면에 없으면 넘기지 않고 멈춘 채 펼치기만 하고, 남기면 0 · 다음에는 안 연다', async () => {

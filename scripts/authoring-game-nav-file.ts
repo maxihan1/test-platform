@@ -8,9 +8,10 @@ type 점 = readonly [number, number];
 /** 못 심는 곳 하나 — 돌린 상자(중심 · 반 변 · y 축 각도) 또는 원. 이름 — 그 오브젝트 경로(속성 규칙 줄을 막는 물체 묶음마다 세는 데 쓴다 · 옛 파일은 없다) */
 export type 막음모양 = ({ 중심: 점; 반: 점; 각: number } | { 중심: 점; 반지름: number }) & { 이름?: string };
 /** 자료 폴더에 남기는 맵 훑기 — 열림 · 막힘은 칸 번호(i, j · 칸크기 단위), 끊김이면 다 못 물은 것(나머지는 모름으로 둔다) */
-/** 풀림 — 묻는 동안 멈춤이 풀렸거나 캐릭터가 옮겨진 때(몇 번째 물음 · 초 · 그때 캐릭터 자리 x,y,z · 멈춤이 그대로였나) */
+/** 풀림 — 묻는 동안 멈춤이 풀렸거나 캐릭터가 옮겨졌거나 게임이 시간 배율을 바꾼 때(몇 번째 물음 · 초 · 그때 캐릭터 자리 x,y,z · 멈춤이 그대로였나 · 게임이 둔 배율. 배율은 다시 두었다) */
 /** 처음때 — 처음부터 묻기 시작한 때(이어 묻기는 물려받는다). 심기 지도가 이보다 앞서 만들어졌으면 처음부터 다시 훑은 맵이라 그 답을 잇지 않는다. 옛 파일은 없다(때로 본다) */
-export interface 맵훑기 { 곳: string; 칸크기: number; 열림: Array<[number, number]>; 막힘: Array<[number, number]>; 끊김: boolean; 못심음: 막음모양[]; 캐릭터: string; 때: string; 처음때?: string; 풀림?: Array<{ 물은수: number; 초: number; 자리: readonly number[]; 멈춤: boolean }> }
+/** 모름 — 이번 부르기에서 길 계산이 시간 안에 안 끝나 열림도 막힘도 아닌 칸 수. 있으면 끊김이고 다시 부르면 그 칸부터 묻는다. 옛 파일은 없다 */
+export interface 맵훑기 { 곳: string; 칸크기: number; 열림: Array<[number, number]>; 막힘: Array<[number, number]>; 끊김: boolean; 못심음: 막음모양[]; 캐릭터: string; 때: string; 처음때?: string; 풀림?: Array<{ 물은수: number; 초: number; 자리: readonly number[]; 멈춤: boolean; 배율?: number }>; 모름?: number }
 
 /** 곳 열쇠를 파일 이름으로 — 바꾼 글자가 겹쳐도(stage:1 · stage 1) 다른 파일이 되게 열쇠 해시를 붙인다 */
 export const 훑기파일 = (자료: string, 곳: string): string => join(자료, 'game-nav', `${곳.replace(/[^\p{L}\p{N}_-]+/gu, '_')}-${createHash('sha256').update(곳).digest('hex').slice(0, 8)}.json`);
