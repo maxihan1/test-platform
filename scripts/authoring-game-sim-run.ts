@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { 막음안, 물을칸고르기, 지도낡음, 심기답들, 심기지도답, 심기지도읽기, 자리열쇠, 훑기읽기, 훑은곳있나 } from './authoring-game-nav-file.js';
+import { 막음안, 심기답들, 심기지도답, 심기지도읽기, 자리열쇠, 지도명령, 지도없음까닭, 훑기읽기 } from './authoring-game-nav-file.js';
 import { 곧게펴기, 곳격자, 길내기, 맨쌍글, 설수있나 } from './authoring-game-path.js';
 import { type 걷는거리, type 모델, type 시뮬결과, type 잰손, type 점, type 행동, 느린손배, 돌리기, 빌드머리, 손넣기, 손셈, 순서표, 엔진판, 입력읽기, 기본세계글, 정책글, 세계오류면, 찾기, 표글, 행동초첫값 } from '@platform/kit/gameplay';
 import { type 지도줄, 지금지도 } from './authoring-game-find.js';
@@ -99,10 +99,6 @@ export function 손재기(자료: string, 곳: string): 잰손 {
  * 지도없음 — 이 게임에서 맵 훑기를 한 곳이 있는데(물을 길이 있는 게임) 자리후보가 있는 이 곳의 맵 훑기가 끊겼거나 심기 지도가 없거나 · 끊겼거나 · 안 물은 묶음이 남았거나 · 칸 크기가 다르거나 · 낡았으면 그 이유 글(아니면 null). 판 여는 검사가 막는다
  * (16116 둘째 맵은 훑기 · 답이 다 없어 검사를 지나갔고 (26,24) 놓기가 안 됐다 · 2026-11-29 사용자 「빌드 데이터가 아니라 cli 로 확인한 데이터!!」로 빌드 충돌체 지도를 이것으로 바꿨다). 계산기 · 판 여는 검사가 같이 부른다
  */
-/** 심기 지도를 만드는 명령 — 계산 출력과 판 여는 검사가 같은 글을 찍는다 */
-export const 지도명령 = (자료: string, 곳: string): string =>
-  `맵 훑기(\`npx tsx scripts/authoring-game-nav.ts ${자료} "${곳}" <캐릭터 주소>\` · 「다 못 물었다」면 같은 명령을 다시 불러 끝까지)를 한 뒤 그 맵에서 웨이브 전에 심기 준비로 가장 크게 막는 종류의 미리보기를 띄우고 \`npx tsx scripts/authoring-game-plant-ask.ts ${자료} --맵 "${곳}" <미리보기 선택자> <컴포넌트.칸>\`(끊기면 다시 불러 끝까지)`;
-
 export function 못심는곳빼기(자료: string, m: 모델): { 모델: 모델; 뺀: number; 안물음: 점[]; 지도없음: string | null } {
   const 훑음 = 훑기읽기(자료, m.곳);
   const 지도 = 심기지도읽기(자료, m.곳);
@@ -116,15 +112,7 @@ export function 못심는곳빼기(자료: string, m: 모델): { 모델: 모델;
   });
   const 종류수 = Object.keys(m.설치물종류).length;
   const 안물음 = 훑음 === null && 답.length === 0 ? [] : 남은.filter((p) => new Set(답.filter((a) => 자리열쇠(a.자리) === 자리열쇠(p)).map((a) => a.미리보기)).size < 종류수);
-  // 끊긴 맵 훑기 · 훑기가 늘어 안 물은 심기 지도 칸도 같다 — 안 물은 칸이 모름이라 길 · 못 심는 곳을 모른 채 판을 연다(2026-11-29 16119 다섯째 맵)
-  const 지도없음 = m.자리후보.length === 0 || (훑음 === null && !훑은곳있나(자료)) ? null
-    : 훑음?.끊김 === true ? '맵 훑기가 끊겼다(같은 맵 훑기 명령을 다시 부르면 이어 묻는다)'
-    : 지도 === null ? '심기 지도가 없다'
-    : 지도.끊김 ? '심기 지도가 끊겼다'
-    : 훑음 !== null && 지도.칸크기 !== 훑음.칸크기 ? '심기 지도의 칸 크기가 맵 훑기와 다르다(심기 지도 명령을 다시 부르면 새로 묻는다)'
-    : 훑음 !== null && 지도낡음(지도, 훑음) ? '맵 훑기를 처음부터 다시 해 심기 지도가 낡았다(심기 지도 명령을 다시 부르면 새로 묻는다)'
-    : 훑음 !== null && 물을칸고르기(훑음.열림, 지도.간격, 지도.칸들).length > 0 ? '맵 훑기가 늘어 심기 지도에 안 물은 칸이 남았다(심기 지도 명령을 다시 부르면 남은 칸만 묻는다)'
-    : null;
+  const 지도없음 = m.자리후보.length === 0 ? null : 지도없음까닭(자료, m.곳);
   return { 모델: 남은.length === m.자리후보.length ? m : { ...m, 자리후보: 남은 }, 뺀: m.자리후보.length - 남은.length, 안물음, 지도없음 };
 }
 

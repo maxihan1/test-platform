@@ -7,8 +7,8 @@ import { dirname, join } from 'node:path';
 
 import type { 지도줄 } from './authoring-game-find.js';
 import { type 규칙, type 따라갈, type 모델, 기대여유, 돌리기, 엔진판, 입력읽기, 입력정책인가, 세계오류면 } from '@platform/kit/gameplay';
-import { 격자걷기, 근거틀림, 못심는곳빼기, 빌드글, 지도명령, 세계넣기, 손넣기, 손재기, 판재현, 판조각들, 해시, 행동기록읽기 } from './authoring-game-sim-run.js';
-import { 자리열쇠 } from './authoring-game-nav-file.js';
+import { 격자걷기, 근거틀림, 못심는곳빼기, 빌드글, 세계넣기, 손넣기, 손재기, 판재현, 판조각들, 해시, 행동기록읽기 } from './authoring-game-sim-run.js';
+import { 자리열쇠, 지도명령 } from './authoring-game-nav-file.js';
 import { 어긋남글, 지속초, 판값들 } from './authoring-game-sim-compare.js';
 import { 줄맞춘입력 } from './authoring-game-sim-fit.js';
 import { type 기대, type 볼값, type 값기록, type 판기록, 계산머리, 판기록들 } from './authoring-learn-check.js';
