@@ -66,7 +66,7 @@ describe('게임에 심기 묻기', () => {
 
   it('켜진 미리보기가 없거나 시간 배율을 못 읽으면 안 묻고, 옮긴 미리보기를 게임이 도로 옮기면 그 자리 답은 안 남기고 앞 답만 돌려준다 · 되돌리기는 한다', async () => {
     expect(await 심기묻기(가짜게임({ 없음: true }).game, '//*', 'PlantPreview.IsPositionFree', [[3, 4]], 안쉼)).toMatchObject({ 답: [], 틀림: expect.stringContaining('심기 준비') });
-    expect(await 심기묻기(가짜게임({ 배율모름: true }).game, '//*', 'PlantPreview.IsPositionFree', [[3, 4]], 안쉼)).toMatchObject({ 답: [], 틀림: expect.stringContaining('시간 배율을 못 읽었다') });
+    expect(await 심기묻기(가짜게임({ 배율모름: true }).game, '//*', 'Placer.CanPlace', [[3, 4]], 안쉼)).toMatchObject({ 답: [], 틀림: expect.stringContaining('시간 배율을 못 읽었다') });
     const { game, 부름 } = 가짜게임({ 되돌림: true });
     const r = await 심기묻기(game, '//*', 'PlantPreview.IsPositionFree', [[3, 4], [50, 31.5]], 안쉼);
     expect(r).toMatchObject({ 답: [{ 자리: [3, 4], 됨: true }], 틀림: expect.stringContaining('도로 옮겼') });
