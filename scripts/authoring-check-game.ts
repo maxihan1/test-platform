@@ -167,7 +167,7 @@ export function 게임형식(파일들: readonly { 경로: string; 글: string }
     for (const 줄 of 좌표자리(sf)) 틀림.push(`${f.경로}:${줄} — 좌표({ x, y })를 쓴다. 오브젝트 이름이나 / 경로로 찾는다`);
     for (const 줄 of 자료읽는자리(sf)) 틀림.push(`${f.경로}:${줄}`);
     for (const 줄 of 곧게걷는자리(sf)) 틀림.push(`${f.경로}:${줄}`);
-    for (const 줄 of 가림직접자리(sf)) 틀림.push(`${f.경로}:${줄}`);
+    for (const 줄 of 가림직접자리(sf, f.경로.endsWith('.spec.ts'))) 틀림.push(`${f.경로}:${줄}`);
   }
   return 틀림;
 }
