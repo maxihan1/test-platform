@@ -1,4 +1,4 @@
-// 빠른 검사의 게임 갈래 — 케이스가 적은 게임 요소가 지도에 있나 · 몸통이 게임 꼴인가 · 좌표를 안 쓰나 (도메인/게임 §3.10 「작성 — 한 바퀴」 6 · 공통/3 「게임 테스트 타입」 elements)
+// 빠른 검사의 게임 갈래 — 케이스가 적은 게임 요소가 지도에 있나 · 몸통이 게임 꼴인가 · 좌표를 안 쓰나 · 작성 자료 파일을 안 읽나 (도메인/게임 §3.10 「작성 — 한 바퀴」 6 · 공통/3 「게임 테스트 타입」 elements)
 // 어느 케이스가 게임인지는 작성 에이전트만 안다(kit 은 종류를 모른다) — 그래서 저장소 전체 형식 검사(K 표)가 아니라 여기서 본다
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -76,6 +76,25 @@ function 좌표자리(sf: ts.SourceFile): number[] {
   return [...줄들].sort((a, b) => a - b);
 }
 
+const 게임에서읽기 = '판정 값은 실행 때 game.findAll → game.members → game.get 으로 게임에서 읽고 기대 결과는 요구사항 항목 값만 쓴다';
+// 작성 자료 폴더의 값 파일 · 지도 · 빌드 데이터 · 요소 · 타입 파일(authoring-game.ts 게임자리). 실행 때 테스트 실행기에는 없고, 있어도 게임이 아니라 작성 때 읽은 값이다
+const 작성자료 = /game-(?:props|map|build-data|elements|types)\b/;
+const 파일모듈 = new Set(['fs', 'node:fs', 'fs/promises', 'node:fs/promises']);
+
+/** 작성 때 남긴 자료를 읽는 자리 — 파일 모듈 가져오기 · 작성 자료 경로 글. 값 파일 숫자를 파일에서 다시 읽어 비교하면 게임이 아니라 작성 기록을 판정한다(2026-12-02 사용자 · 감시 세션) */
+function 자료읽는자리(sf: ts.SourceFile): string[] {
+  const 줄 = (n: ts.Node) => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
+  const 틀림: string[] = [];
+  const 걷기 = (n: ts.Node): void => {
+    if (ts.isImportDeclaration(n) && ts.isStringLiteral(n.moduleSpecifier) && 파일모듈.has(n.moduleSpecifier.text)) return void 틀림.push(`${줄(n)} — 파일을 읽는다(${n.moduleSpecifier.text}). ${게임에서읽기}`);
+    const 글 = ts.isStringLiteralLike(n) ? n.text : ts.isTemplateExpression(n) ? n.getText(sf).slice(1, -1) : null;
+    if (글 !== null && 작성자료.test(글)) return void 틀림.push(`${줄(n)} — 작성 자료(${글})를 가리킨다. ${게임에서읽기}`);
+    ts.forEachChild(n, 걷기);
+  };
+  걷기(sf);
+  return 틀림;
+}
+
 /** `test(spec, async ({ … }) => …)` 몸통이 꺼내는 이름들. 꺼내지 않고 통째로 받으면 빈 목록 */
 function 몸통이름들(sf: ts.SourceFile): string[] {
   const 이름들: string[] = [];
@@ -137,6 +156,7 @@ export function 게임형식(파일들: readonly { 경로: string; 글: string }
     }
     if (명세들.length > 0 && 몸통이름들(sf).includes('page')) 틀림.push(`${f.경로} — 게임 케이스 몸통에는 page 가 없다. game · admin · driver 를 쓴다`);
     for (const 줄 of 좌표자리(sf)) 틀림.push(`${f.경로}:${줄} — 좌표({ x, y })를 쓴다. 오브젝트 이름이나 / 경로로 찾는다`);
+    for (const 줄 of 자료읽는자리(sf)) 틀림.push(`${f.경로}:${줄}`);
   }
   return 틀림;
 }
