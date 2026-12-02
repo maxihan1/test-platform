@@ -7,6 +7,7 @@ import type { Game, Link, WaitOptions } from 'control-cli';
 import { runScope, stepScope, 기다림한도 } from './context.js';
 import { 함수를적게건다 } from './gameFns.js';
 import { 돌발팝업읽기, 돌발팝업을건다, 인자오류 } from './gamePopups.js';
+import { static도읽는get } from './gameStatic.js';
 
 // 실패 증적은 따로 둔 파일에 있다 — 가져다 쓰는 곳(test.ts · appFixture.ts)과 테스트 가짜가 game.js 를 보므로 여기서 다시 내보낸다
 export { captureGame, 게임증적을남긴다 } from './gameEvidence.js';
@@ -147,7 +148,6 @@ export async function openGame(
   const 바퀴 = game.scroll.bind(game);
   const 패드 = game.pad.bind(game);
   const 기다리기 = game.waitFor.bind(game);
-  const 읽기 = game.get.bind(game);
   // 게임이 ping 에 답할 때까지 기다리고 실행 창에서 고른 패드를 정한다 — 처음 열 때와 케이스 도중 다시 켠 뒤 (공통/3-공유계약 「윈도우 PC 게임」)
   const 켜질때까지 = async (): Promise<void> => {
     const 끝 = Date.now() + 켜짐.timeoutMs;
@@ -169,24 +169,7 @@ export async function openGame(
   };
   const 드라이버: KitGame = Object.assign(game, {
     waitForValue,
-    // SDK get 은 인스턴스 칸만 본다. 학습의 members 는 static 칸도 펼쳐 값 파일 · 요구사항에 들어가는데 케이스가 get 으로 못 읽었다(2026-12-03 작성 16139 · static 칸 185건).
-    // 첫 칸이 없을 때만 그 오브젝트에 붙은 컴포넌트의 전체 타입 이름으로 static 을 읽는다. 짧은 이름은 타입이 여럿이면 SDK 가 고르지 않는다
-    get: async (target: string, prop: string, options?: Parameters<Game['get']>[2]): Promise<unknown> => {
-      try {
-        return await 읽기(target, prop, options);
-      } catch (err) {
-        const [컴포넌트, 칸 = '', ...나머지] = prop.split('.');
-        const 없음 = `${칸.replace(/\[.*$/, '')} 칸이 없습니다`;
-        if (!(글(err).includes(` ${없음}`) || 글(err).includes(`.${없음}`))) throw err;
-        const 타입 = (await game.components(target, options)).find((c) => c.name === 컴포넌트)?.type;
-        if (타입 === undefined) throw err;
-        try {
-          return await game.getStatic([타입, 칸, ...나머지].join('.'));
-        } catch {
-          throw err;
-        }
-      }
-    },
+    get: static도읽는get(game),
     waitFor: (target: string, options: WaitOptions = {}): Promise<void> => 기다리기(target, { ...options, timeoutMs: 기다림한도(options.timeoutMs ?? WAIT.timeoutMs) }),
     touchDown: async (target: string, options?: Parameters<Game['touchDown']>[1]): Promise<number> => {
       // 타입만으로는 캐스트한 좌표가 지나간다 — 케이스는 좌표를 쓰지 않는다 (도메인/게임 결정 4)

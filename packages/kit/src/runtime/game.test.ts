@@ -287,7 +287,7 @@ describe('openGame', () => {
       const link: Link = async (c) => {
         if (c.cmd === 'ping') return { ok: true, app: 'Sim', version: '1' };
         보낸.push(c);
-        if (c.cmd === 'components') return { ok: true, components: [{ name: 'Walker', type: 'Sim.Walker' }] };
+        if (c.cmd === 'components') return c.target === '/Pool/Gone' ? { ok: false, error: '켜진 오브젝트 중에 /Pool/Gone 이 없습니다' } : { ok: true, components: [{ name: 'Walker', type: 'Sim.Walker' }] };
         if (c.cmd === 'static-get') return String(c.prop) in statics ? { ok: true, value: statics[String(c.prop)] } : { ok: false, error: `${String(c.prop)} 칸이 없습니다` };
         if (c.cmd !== 'get') return { ok: true };
         if (c.prop === 'Walker.hp') return { ok: true, value: 10 };
@@ -307,12 +307,13 @@ describe('openGame', () => {
       await game.waitForValue('/Pool/Walker', 'Walker.k_Cooldown', 4.5);
     });
 
-    it('인스턴스 칸은 static 을 보지 않고, static 에도 없으면 처음 오류를 그대로 던진다', async () => {
+    it('인스턴스 칸은 static 을 보지 않고, static 에도 없거나 다시 읽는 사이 오브젝트가 사라지면 처음 오류를 그대로 던진다', async () => {
       const { game, 보낸 } = await 정적게임();
       expect(await game.get('/Pool/Walker', 'Walker.hp')).toBe(10);
       await expect(game.get('/Pool/Walker', 'Walker.stats.armor')).rejects.toThrow('Walker.stats 에 armor 칸이 없습니다');
       expect(보낸.some((c) => c.cmd === 'static-get')).toBe(false);
       await expect(game.get('/Pool/Walker', 'Walker.mana')).rejects.toThrow('Walker 에 mana 칸이 없습니다 — 있는 칸: hp, stats');
+      await expect(game.get('/Pool/Gone', 'Walker.k_Cooldown')).rejects.toThrow('Walker 에 k_Cooldown 칸이 없습니다');
     });
   });
 
