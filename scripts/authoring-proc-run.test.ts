@@ -183,8 +183,8 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     expect(await 폰실행('앱', 'g', 트리, env, 팜 as unknown as typeof fetch)).toBe(3);
     expect(찍힌()).toMatch(/앱 파일 2개\(프로시저 2개 · 케이스 6건\) 가운데 이번 2개/);
     expect(찍힌()).toMatch(/빨강 1건\n- g\/XQ-TP-002\.spec\.ts XQ-FN-202: 검증 실패: 글자 수 초과 안내가 보인다/);
-    expect(찍힌()).toContain(`Fail 기록 — 수정하기 전에 먼저 본다`);
-    expect(찍힌()).toMatch(new RegExp(`: ${join(트리, 'artifacts', 'playwright', 'gate3-app-')}[^ \\n]+$`, 'm'));
+    expect(찍힌()).toContain('Fail 기록 1곳. 수정하기 전에 먼저 본다.');
+    expect(찍힌()).toMatch(new RegExp(`^- ${join(트리, 'artifacts', 'playwright', 'gate3-app-')}[^ \\n]+$`, 'm'));
     expect(찍힌()).toMatch(/막힘 1건 — 앞 케이스에 막혀 못 돌았다[^\n]*\n- g\/XQ-TP-002\.spec\.ts XQ-FN-203 \(XQ-FN-202 에 막힘\)/);
     expect(찍힌()).toMatch(/남은 것 1개 파일/);
 

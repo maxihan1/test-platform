@@ -249,7 +249,10 @@ describe('Fail기록말', () => {
       ['g/c.spec.ts', [판('gate3-game-2~p1~1.json', 200, ['expected'])]],
     ]);
     const 말 = Fail기록말(판들, ['g/a.spec.ts', 'g/b.spec.ts', 'g/c.spec.ts'], 100, '/w/artifacts');
-    expect(말).toMatch(/: \/w\/artifacts\/playwright\/gate3-game-2~p1~1$/);
+    expect(말).toBe([
+      'Fail 기록 1곳. 수정하기 전에 먼저 본다. 케이스 회차 폴더마다 단계 사진(<절차 번호>.png)이 있고 게임이면 game-tree.txt · game-errors.txt 도 있다',
+      '- /w/artifacts/playwright/gate3-game-2~p1~1',
+    ].join('\n'));
   });
 
   it('이번 부름에 빨강이 없으면 null 이다', () => {

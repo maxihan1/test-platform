@@ -23,7 +23,7 @@ async function 남긴다(폴더: string, 이름: string, 만든다: () => Promis
   }
 }
 
-/** 증적 두 파일을 둘 폴더. 테스트 실행기 없이 돈 실행은 사진 옆(그 케이스 회차 폴더), 서버 테스트 실행(runId 0)은 null — admin 이 안 보여 준다 */
+/** 증적 두 파일을 둘 폴더. 테스트 실행기 없이 돈 실행은 사진 옆(그 케이스 회차 폴더)이다. 서버 테스트 실행(runId 0)은 admin 이 안 보여 줘서 null 이다 */
 function 증적폴더(runId: string, historyId: string): string | null {
   return 로컬실행폴더() ?? (runId === '0' ? null : join(runDir(runId, historyId), FARM_EVIDENCE_DIR));
 }

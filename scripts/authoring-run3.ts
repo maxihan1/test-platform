@@ -308,9 +308,10 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     console.log(`돌렸지만 끝난 케이스가 없다 — 로그를 본다: ${차례들.flatMap((c) => c.로그).join(' · ')}`);
     return 2;
   }
-  const 빨강 = 빨강줄들(남은수 === 0 ? 대상 : Object.fromEntries([...이번파일].map((f) => [f, 대상[f]!])), 뒤.찾기, 기기들);
+  const 볼파일들 = 남은수 === 0 ? Object.keys(대상) : [...이번파일];
+  const 빨강 = 빨강줄들(Object.fromEntries(볼파일들.map((f) => [f, 대상[f]!])), 뒤.찾기, 기기들);
   if (빨강.length > 0) console.log([`빨강 ${빨강.length}줄${남은수 === 0 ? ' (전체)' : ' (이번 차례)'}`, ...빨강].join('\n'));
-  const 기록말 = Fail기록말(뒤.판들, [...뒤.판들.keys()], 시작, resolve(트리, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts'));
+  const 기록말 = Fail기록말(뒤.판들, 볼파일들.flatMap((f) => 기기들.map((기기) => `${f}\0${기기}`)), 시작, resolve(트리, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts'));
   if (기록말 !== null) console.log(기록말);
   if (남은수 > 0) {
     console.log(`남은 것 ${남은수}건 — 같은 명령을 다시 부른다`);

@@ -495,7 +495,7 @@ export async function 폰실행(갈래: 폰갈래, 폴더: string | undefined, �
   const 폰차이 = 모음('폰차이');
   const 계정차이 = 모음('계정차이');
   for (const 말 of 판정말들(빨강, 폰차이, 계정차이, (x) => (pc ? 패드자리이름(x) : 폰이름(팜목록, x)))) console.log(말);
-  const 기록말 = Fail기록말(뒤판들, Object.keys(대상), 시작, resolve(트리, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts'));
+  const 기록말 = Fail기록말(순서뺀판들, Object.keys(대상), 시작, resolve(트리, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts'));
   if (기록말 !== null) console.log(기록말);
   // 막힌 케이스는 못 돌려 본 것이다 — 남긴 채 끝내지 않는다 (작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기」)
   const 막힘 = 막힘말(케이스판정들);

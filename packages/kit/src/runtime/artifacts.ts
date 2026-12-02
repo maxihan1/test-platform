@@ -12,7 +12,7 @@ export function artifactsDir(): string {
 
 export interface ShotPath {
   absolute: string;
-  // StepResult.screenshotPath에 남길 값. 어드민이 같은 볼륨에서 이 경로로 찾는다
+  // StepResult.screenshotPath에 남길 값. 어드민이 같은 볼륨에서 이 경로로 찾는다. 테스트 실행기 없이 돈 실행은 어드민에 안 가서 절대 경로다
   recorded: string;
 }
 
