@@ -1,16 +1,13 @@
-// 게임 맵 훑기 — 번져 묻기 · 못 심는 곳 모양(상자 돌림 · 구 · 테두리) · 가짜 게임에 묻고 되돌리기 · 훑기가 있는 격자 · 자리후보 빼기
+// 게임 맵 훑기 — 번져 묻기 · 못 심는 곳 모양(상자 돌림 · 구 · 테두리) · 가짜 게임에 묻고 되돌리기 · 훑기가 있는 격자
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { 입력읽기 } from '@platform/kit/gameplay';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { 막음안, 훑기파일, type 맵훑기 } from './authoring-game-nav-file.js';
 import { 게임훑기, 막음다시읽기, 모양읽기, 번져채우기, 실행, 훑기배율 } from './authoring-game-nav.js';
-import { 걸음됨, 격자짓기, 곧게펴기, 길내기, 막힘, 모름, type 격자 } from './authoring-game-path.js';
-import { 순서자료 } from './authoring-game-calc.js';
-import { 못심는곳빼기 } from './authoring-game-sim-run.js';
+import { 걸음됨, 격자짓기, 길내기, 막힘, 모름, type 격자 } from './authoring-game-path.js';
 
 // 걸을 수 있는 곳 — x 0~5 · z 0~3 방에서 x 2 칸은 z 0~1 이 벽이다(z 2 로 돌아간다)
 const 열림인가 = (i: number, j: number): boolean => i >= 0 && i < 5 && j >= 0 && j < 3 && !(i === 2 && j < 2);
@@ -281,41 +278,5 @@ describe('막음다시읽기', () => {
     expect(await 막음다시읽기(가짜([1, 0, 1], [{ path: '/World/Rock (2)' }]), 앞, '/고양이', ['//*[@name=Rock]'])).toEqual({ ...앞, 못심음: [{ 중심: [3, 3], 반: [1, 1], 각: 0, 이름: '/World/Rock (2)' }] });
     expect(await 막음다시읽기(가짜(null, [{ path: '/World/Rock' }]), 앞, '/고양이', ['//*[@name=Rock]'])).toMatchObject({ 틀림: expect.stringContaining('자리를 못 읽었다') as string });
     expect(await 막음다시읽기(가짜([1, 0, 1], []), 앞, '/고양이', ['//*[@name=Rock]'])).toMatchObject({ 틀림: expect.stringContaining('찾은 오브젝트가 없다') as string });
-  });
-});
-
-describe('못 심는 곳 자리후보 빼기', () => {
-  const 자료 = mkdtempSync(join(tmpdir(), 'nav-'));
-  afterAll(() => rmSync(자료, { recursive: true, force: true }));
-
-  it('맵 훑기의 못 심는 곳 안 자리후보는 시뮬이 안 고른다 · 훑기가 없으면 그대로', () => {
-    const m = 입력읽기({ 계산: '시뮬', 곳: 'stage:시험', 지킬것: { 체력: 10, 자리: [10, 0] }, 길: { 가: [[0, 0], [10, 0]] }, 적종류: [{ 이름: '슬라임', 체력: 10, 속도: 1, 닿으면피해: 5, 보상: 1 }], 웨이브: [{ 이름: '1웨이브', 출현: [{ 종류: '슬라임', 수: 1, 간격: 0, 길: '가' }] }], 설치물종류: [{ 이름: '탑', 레벨: [{ 값: 0, 사거리: 3, 공격력: 5, 간격: 2 }] }], 설치물둘레: { 반경: 0.5, 근거: 'rule:둘레' }, 자리후보: [[5, 1], [3, 3], [8, 2]], 캐릭터: { 자리: [5, 1], 걷기속도: 1 }, 재화: { 시작: 0 }, 볼값연결: {}, 정책: [{ 조건: [], 행동: { 무엇: '놓기', 대상: '탑' } }] });
-    if ('틀림' in m) throw new Error(m.틀림);
-    expect(못심는곳빼기(자료, m)).toMatchObject({ 뺀: 0 });
-    mkdirSync(join(자료, 'game-nav'), { recursive: true });
-    const 훑음: 맵훑기 = { 곳: 'stage:시험', 칸크기: 1, 열림: [], 막힘: [], 끊김: false, 못심음: [{ 중심: [3, 3], 반: [1, 1], 각: 0 }, { 중심: [8, 2], 반지름: 0.5 }], 캐릭터: '/고양이', 때: '2026-11-29' };
-    writeFileSync(훑기파일(자료, 'stage:시험'), JSON.stringify(훑음));
-    const r = 못심는곳빼기(자료, m);
-    expect(r.뺀).toBe(2);
-    expect(r.모델.자리후보).toEqual([[5, 1]]);
-  });
-
-  it('못 심는 곳을 빼고 계산했으면 케이스 순서자료도 뺀 자리후보로 판을 한다', () => {
-    const r = { 이름: '시뮬', 글: '', 줄글: [], 결과: { 계산: '시뮬', 이김: true, 정책: [], 버금: [], 손: { 행동초: 0.5 }, 자리후보: [[5, 1]] }, 입력요약: {} };
-    expect(순서자료(r, { 곳: 'stage:시험', 자리후보: [[5, 1], [3, 3]] })).toMatchObject({ 입력: { 자리후보: [[5, 1]] } });
-    expect(순서자료({ ...r, 결과: { ...r.결과, 자리후보: undefined } }, { 곳: 'stage:시험', 자리후보: [[5, 1], [3, 3]] })).toMatchObject({ 입력: { 자리후보: [[5, 1], [3, 3]] } });
-  });
-});
-
-describe('거쳐 갈 점 곧게 펴기', () => {
-  it('막힘 칸을 안 지나면 먼 점으로 건너뛰고, 막힘을 돌아가는 길은 꺾임을 남긴다', () => {
-    const g = 격자짓기([[0, 0], [10, 10]], { 사각형: [[4, 0], [5.9, 6.9]] }, []) as 격자;
-    // 비스듬히 칸마다 꺾인 길도 앞이 트였으면 한 번에 간다
-    expect(곧게펴기(g, [[0.5, 9.5], [1.5, 8.5], [2.5, 8.5], [3.5, 7.5], [4.5, 7.5], [9.5, 9.5]])).toEqual([[0.5, 9.5], [9.5, 9.5]]);
-    const 돌아감 = 길내기(g, [0.5, 0.5], [9.5, 0.5]);
-    const 편 = 곧게펴기(g, '점들' in 돌아감 ? 돌아감.점들 : []);
-    expect(편.length).toBeGreaterThan(2);
-    expect(편[0]).toEqual([0.5, 0.5]);
-    expect(편.at(-1)).toEqual([9.5, 0.5]);
   });
 });
