@@ -254,6 +254,18 @@ describe('빠진 줄', () => {
     expect(화면만못옮김(자료, 'CGP')).toEqual([]);
   });
 
+  it('이어서 작성 — 서로 다른 대상 줄을 한 항목으로 옮겨 둔 자료면 화면만못옮김이 나누라고 내민다(탐색을 지난 세션 프롬프트 · 체크포인트가 쓴다)', () => {
+    mkdirSync(join(자료, 'game-props'));
+    for (const [종류, 속도] of [['Walker_Level1', 30], ['Runner_Level1', 50]] as const) {
+      writeFileSync(join(자료, 'game-props', `${종류}.json`), JSON.stringify({ 종류, 칸: { 'Stats.Speed': 속도 } }));
+    }
+    const 줄 = (종류: string, 속도: number) => ({ ...확인, data: { 'Stats.Speed': 속도, 대봄: { 값파일: 종류 } } });
+    쓰기('game-map.txt', 지도글([['DATA', 'data:Walker_Level1', 줄('Walker_Level1', 30)], ['DATA', 'data:Runner_Level1', 줄('Runner_Level1', 50)]]));
+    결과쓰기([새항목({ reqId: undefined, 임시: 'CGP-NEW-001', text: '유닛 표대로 속도 30 · 50' })]);
+    쓰기('game-prd.json', { 옮김: { 'data:Walker_Level1': ['CGP-NEW-001'], 'data:Runner_Level1': ['CGP-NEW-001'] } });
+    expect(화면만못옮김(자료, 'CGP')).toEqual(['CGP-NEW-001 — 서로 다른 대상 2개(Runner_Level1 · Walker_Level1)의 줄을 한 항목으로 옮겼다. 대상(행) 하나 = 요구사항 하나로 나눈다(tpx-cases references/requirement-granularity.md)']);
+  });
+
   it('사람이 PRD 에서 뺀 요구의 줄과 앞 작성이 안 옮기기로 한 줄은 다시 올리지 않는다', () => {
     const 뺀 = { ...확인, data: { ...확인.data, 요구: ['CGP-REQ-012'] } };
     쓰기('game-map.txt', 지도글([['RULE', 'rule:창닫기', 뺀], ['WEATHER', 'weather:비', 뺀], ['RULE', 'rule:덮음', { ...확인, data: { 안옮김: '창 항목이 덮음' } }]]));
