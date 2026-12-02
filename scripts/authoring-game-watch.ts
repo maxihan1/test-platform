@@ -17,6 +17,7 @@ import { 계획없이초, 배우는중인가, 배움막기 } from './authoring-l
 import { 기록남기기, 덧줄 } from './authoring-game-play-log.js';
 import { type 조작결과, 돌린다 } from './authoring-game-play.js';
 import { 정리알림 } from './authoring-game-find.js';
+import { type 심기검사, 장면심기검사 } from './authoring-game-plant-gate.js';
 import { 결과글 } from './authoring-game-state.js';
 import { 새본것, 본다 } from './authoring-game-watch-look.js';
 import { 요약 } from './authoring-game-watch-report.js';
@@ -109,9 +110,16 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   const 다시멈춤 = 배우는중인가(자료) && 자료 !== undefined && 멈춤표시읽기(자료) !== null;
   let 그만 = false;
   let r: 조작결과;
+  let 심기: 심기검사 | null = null;
   const 본 = 새본것();
   try {
     const 연결 = 길 ?? (await gameLink(환경));
+    // --do 는 판 함수를 돌린다 — 조작 도우미와 같이 놓기가 있는 맵 장면은 심기 지도를 만든 뒤에 연다
+    심기 = 것 === null ? null : await 장면심기검사(자료, 연결);
+    if (심기?.막음 != null) {
+      console.error(심기.막음);
+      return 2;
+    }
     let 보기: Promise<void> | undefined;
     // 행동 앞의 모습을 먼저 본다 — 함수가 짧아도 앞뒤를 견준다
     await Promise.race([new Promise<void>((봤다) => {
@@ -131,7 +139,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   }
   const 줄 = 요약(본.표본들, 본.칸, a.곁);
   const 이름 = 것 === null ? '지켜보기' : `지켜보기-${것.이름}`;
-  const 기록 = 기록남기기(자료, 이름, 것?.넘길 ?? [], { ...r, 값: { 지켜본것: 줄, ...(r.값 === undefined ? {} : { 함수값: r.값 }) } }, 비밀들);
+  const 기록 = 기록남기기(자료, 이름, 것?.넘길 ?? [], { ...r, ...((심기?.못만듦.length ?? 0) > 0 ? { 심기지도못만듦: 심기!.못만듦 } : {}), 값: { 지켜본것: 줄, ...(r.값 === undefined ? {} : { 함수값: r.값 }) } }, 비밀들);
   console.log(비밀가리기([
     `[지켜보기] ${본.표본들.length}번 봄 · ${(r.걸린ms / 1000).toFixed(1)}초${기록 === null ? '' : ` · 기록 ${기록}.json${r.화면 === undefined ? '' : ' · 끝 화면 .jpg'}`}`,
     ...덧줄(r, 기록),
