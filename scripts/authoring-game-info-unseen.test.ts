@@ -3,10 +3,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { 열림조건 } from './authoring-game-info.js';
-import { type 펼친파일, 안본프리팹, 웨이브데이터있나 } from './authoring-game-info-unseen.js';
+import { type 펼친파일, 기다릴안본, 다시넘김기다리기, 다시넘김단계상한초, 더기다릴까, 안본프리팹, 웨이브데이터있나 } from './authoring-game-info-unseen.js';
 import type { 판기록 } from './authoring-learn-check.js';
 import { 남은목록글, 정리남은것 } from './authoring-learn-left.js';
 
@@ -66,8 +66,8 @@ describe('열림조건 · 안 본 프리팹', () => {
   const 남음 = (): string[] => ['Walker', 'Hero'];
 
   it('끝까지 넘겼거나 깬 맵이어도 출현기가 부르는 프리팹 가운데 안 본 것이 있으면 처음부터 다시 넘기게 연다', () => {
-    expect(열림조건(줄들, [끝까지(1)], 'stage:둘째', 있음, 남음)).toEqual({ 열림: true, 끝웨이브: 3, 안본: ['Walker', 'Hero'] });
-    expect(열림조건(줄들, [깬판], 'stage:둘째', 있음, 남음)).toEqual({ 열림: true, 끝웨이브: 3, 안본: ['Walker', 'Hero'] });
+    expect(열림조건(줄들, [끝까지(1)], 'stage:둘째', 있음, 남음)).toEqual({ 열림: true, 끝웨이브: 3, 장면: 'S', 안본: ['Walker', 'Hero'] });
+    expect(열림조건(줄들, [깬판], 'stage:둘째', 있음, 남음)).toEqual({ 열림: true, 끝웨이브: 3, 장면: 'S', 안본: ['Walker', 'Hero'] });
   });
 
   it('다 봤으면 지금처럼 닫는다', () => {
@@ -76,10 +76,82 @@ describe('열림조건 · 안 본 프리팹', () => {
 
   it('한 번 더 넘겨 끝까지 간 기록이 있으면 안 본 프리팹이 남아도 닫고 남은 이름을 안펼침 이유로 옮기게 알린다', () => {
     expect(열림조건(줄들, [끝까지(1), 끝까지(2)], 'stage:둘째', 있음, 남음)).toMatchObject({ 열림: true });
-    expect(열림조건(줄들, [깬판, 끝까지(1, ['Walker'])], 'stage:둘째', 있음, 남음)).toMatchObject({ 열림: false });
+    expect(열림조건(줄들, [깬판, 끝까지(1, ['Hero', 'Walker'])], 'stage:둘째', 있음, 남음)).toMatchObject({ 열림: false });
     const r = 열림조건(줄들, [끝까지(1), 끝까지(2, ['Walker', 'Hero'])], 'stage:둘째', 있음, 남음);
     expect(r).toEqual({ 열림: false, 까닭: expect.stringContaining('다시 넘겼는데도 안 본 프리팹 2건(Walker · Hero)') });
     expect(r).toEqual({ 열림: false, 까닭: expect.stringContaining('data.안펼침') });
+  });
+
+  it('마지막으로 다시 넘긴 기록에서 일부라도 펼쳤으면 남은 것으로 한 번 더 연다 · 그다음 다시 넘기기에서 펼친 것이 없으면 닫는다 · 새 값 파일 참조로 처음 나온 것이 있어도 연다', () => {
+    const 진전 = [끝까지(1), 끝까지(2, ['Walker', 'Hero', 'Runner'])];
+    expect(열림조건(줄들, 진전, 'stage:둘째', 있음, 남음)).toEqual({ 열림: true, 끝웨이브: 3, 장면: 'S', 안본: ['Walker', 'Hero'] });
+    expect(열림조건(줄들, [끝까지(1), 끝까지(2, ['Walker'])], 'stage:둘째', 있음, 남음)).toEqual({ 열림: true, 끝웨이브: 3, 장면: 'S', 안본: ['Walker', 'Hero'] });
+    const r = 열림조건(줄들, [...진전, 끝까지(3, ['Walker', 'Hero'])], 'stage:둘째', 있음, 남음);
+    expect(r).toEqual({ 열림: false, 까닭: expect.stringContaining('다시 넘겼는데도 안 본 프리팹 2건(Walker · Hero)') });
+  });
+});
+
+describe('더기다릴까 · 다시 넘길 때 한 웨이브', () => {
+  const 나온 = (첫초: Record<string, number>, 센때: { 초: number; 수: Record<string, number> }[]) => ({ 처음: { '/Pool': 1 }, 첫초, 센때 });
+  const 전부 = ['Walker', 'Runner', 'Hero'];
+  const 안본 = ['Runner', 'Hero'];
+
+  it('출현기 프리팹이 계속 나오는 동안은 기다리고, 같은 종류를 몇 초 간격으로 연달아 내도 늚으로 본다', () => {
+    const 걷기 = 나온({ Walker: 2 }, [{ 초: 2, 수: { Walker: 1 } }, { 초: 5, 수: { Walker: 2 } }, { 초: 8, 수: { Walker: 3 } }]);
+    expect(더기다릴까(걷기, 전부, 안본, 0, 15)).toBe(true);
+    expect(더기다릴까(걷기, 전부, 안본, 0, 19)).toBe(false);
+  });
+
+  it('출현기 프리팹이 아닌 것(탄환 · 효과)이 늘어도 기다림을 늘리지 않는다', () => {
+    const 탄환 = 나온({ Walker: 2 }, [{ 초: 2, 수: { Walker: 1 } }, { 초: 15, 수: { Walker: 1, Bullet: 4 } }]);
+    expect(더기다릴까(탄환, 전부, 안본, 0, 16)).toBe(false);
+  });
+
+  it('이 단계에서 아직 아무것도 안 나왔으면 웨이브 시작 지연은 기다리되 30초에서 그친다', () => {
+    expect(더기다릴까(나온({}, [{ 초: 20, 수: {} }]), 전부, 안본, 0, 20)).toBe(true);
+    expect(더기다릴까(나온({ Walker: 2 }, [{ 초: 2, 수: { Walker: 1 } }]), 전부, 안본, 10, 39)).toBe(true);
+    expect(더기다릴까(나온({}, [{ 초: 30, 수: {} }]), 전부, 안본, 0, 30)).toBe(false);
+  });
+
+  it('안 본 것을 다 봤거나 · 단계 상한에 닿으면 그친다', () => {
+    expect(더기다릴까(나온({ Runner: 3, 'Hero(Clone)': 4 }, [{ 초: 4, 수: { Runner: 1, 'Hero(Clone)': 1 } }]), 전부, 안본, 0, 5)).toBe(false);
+    expect(더기다릴까(나온({}, []), 전부, 안본, 0, 다시넘김단계상한초)).toBe(false);
+    expect(더기다릴까(null, 전부, 안본, 0, 6)).toBe(false);
+  });
+
+  it('멈춘 채 펼친 종류는 기다릴 대상에서 뺀다', () => {
+    expect(기다릴안본(['Runner', 'Hero'], ['Hero(Clone)'])).toEqual(['Runner']);
+  });
+
+  it('기다리는 동안 치우기 간격마다 한 바퀴 센 뒤 앞 call 로 치우고, 출현이 그치면 그친다', async () => {
+    let 지금 = 0;
+    const 센때: { 초: number; 수: Record<string, number> }[] = [];
+    const 차례: string[] = [];
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    const 일 = 다시넘김기다리기({
+      나온: () => 나온({ Walker: 1 }, 센때), 전부, 안본, 시작: 0, 단계시작: 0, 마감: 1_000_000,
+      판중: async () => {
+        지금 = Date.now();
+        if (지금 <= 12_000) 센때.push({ 초: 지금 / 1000, 수: { Walker: 지금 / 1000 + 1 } });
+        return true;
+      },
+      한바퀴: async () => { 차례.push(`셈${Date.now() / 1000}`); },
+      치우기: async () => { 차례.push(`치움${Date.now() / 1000}`); },
+      간격ms: 1_000, 치우기간격ms: 5_000,
+    });
+    await vi.runAllTimersAsync();
+    await 일;
+    vi.useRealTimers();
+    expect(차례.slice(0, 4)).toEqual(['셈5', '치움5', '셈10', '치움10']);
+    expect(지금).toBeGreaterThanOrEqual(21_000);
+    expect(지금).toBeLessThan(23_000);
+  });
+
+  it('판이 끝났으면 바로 그친다', async () => {
+    let 물음 = 0;
+    await 다시넘김기다리기({ 나온: () => 나온({}, []), 전부, 안본, 시작: 0, 단계시작: Date.now(), 마감: Date.now() + 60_000, 판중: async () => { 물음 += 1; return false; }, 한바퀴: async () => {}, 치우기: null, 간격ms: 1_000, 치우기간격ms: 5_000 });
+    expect(물음).toBe(1);
   });
 });
 
