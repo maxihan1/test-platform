@@ -8,10 +8,11 @@ import type { Found, Game } from 'control-cli';
 import { 게임자리 } from './authoring-game.js';
 import { 값파일있나, 넘겨본값다시읽을까, 종류 } from './authoring-game-bundles.js';
 import { 새종류펼치기, 펼칠상한 } from './authoring-game-play-expand.js';
+import { 값파일들 } from './authoring-game-values.js';
 import { 화면그림인가 } from './authoring-game-watch-report.js';
 
 export { 종류, 펼칠상한 };
-export { 나온것줄, 펼친파일글 } from './authoring-game-play-spawns-lines.js';
+export { 나온것줄, 맨위만, 펼친파일글 } from './authoring-game-play-spawns-lines.js';
 const 이어실패한도 = 3;
 /** 판이 끝난 뒤 돌던 세기 · 펼치기를 기다리는 한도 */
 const 끝기다림ms = 10_000;
@@ -43,6 +44,8 @@ export interface 나온것 {
   지도에없음: string[];
   /** 판 시작(장면이 바뀌었으면 바뀐 뒤 첫) 목록에 있던 종류 가운데 지도에 없는 것 — NavMesh 처럼 처음부터 있던 것은 새것으로 안 세져 한 번도 안 열었다(#16053) */
   처음지도에없음: string[];
+  /** 처음지도에없음 종류를 남긴 오브젝트의 조상 종류(맨 위부터). 조상을 나중에 지도에 적으면 막기가 그 아래 이름을 뺀다 */
+  처음조상?: Record<string, string[]>;
   펼침: 펼친기록[];
   안펼침: string[];
   /** 앞 판에서 이미 값 파일을 남겨 이번에는 안 펼친 종류 */
@@ -98,7 +101,16 @@ export function 지도에있나(지도: string, 이름: string): boolean {
   return new RegExp(`(?<![A-Za-z0-9_])${꼴}(?![A-Za-z0-9_])`).test(지도);
 }
 
-type 셀게임 = Pick<Game, 'findAll' | 'scenes' | 'components' | 'members' | 'get'>;
+/** 값 파일이 있는 종류와 그 가운데 몸체(Animator · SkinnedMeshRenderer 를 가리키는 것)인 종류. 장면별 값 파일(`<종류>@<장면>`)은 어느 장면 것이든 그 종류로 친다 */
+export function 값종류들(자료: string | undefined): { 값: Set<string>; 몸체: Set<string> } {
+  const 들 = 자료 === undefined ? [] : 값파일들(자료);
+  const 뗌 = (k: string): string => k.replace(/@[^@]*$/, '');
+  return { 값: new Set(들.flatMap((x) => [x.종류, 뗌(x.종류)])), 몸체: new Set(들.filter((x) => x.몸체 === true).map((x) => 뗌(x.종류))) };
+}
+/** 처음지도에없음을 남길 때와 다음 플레이를 막을 때 같은 기준으로 아는 종류인지 본다 */
+export const 아는종류 = (지도: string, 값: ReadonlySet<string>) => (k: string): boolean => 값.has(k) || 지도에있나(지도, k);
+
+type 셀게임 =Pick<Game, 'findAll' | 'scenes' | 'components' | 'members' | 'get'>;
 
 export interface 세는고리 {
   /** 처음 목록을 셌다(한도 3초) — 함수는 이 뒤에 부른다 */
@@ -160,12 +172,18 @@ export function 세기시작(게임: 셀게임, 간격ms: number, 시작: number
       처음경로 = new Set(들.map((f) => f.path));
       처음번호 = new Set(들.flatMap((f) => (f.id === undefined ? [] : [f.id])));
       나온.처음 = 세기(들, 처음경로, 처음번호).수;
-      // 지도에 적었거나 값 파일로 펼쳐 본 오브젝트 아래의 뼈대 · 부품 · LOD 는 따로 적을 것이 아니다(처음 목록은 부모가 다 처음에 있어 세기가 그것까지 센다). 장면 전체 × 조상 깊이만큼 물어 종류마다 한 번만 본다
+      // 값 파일로 몸체임을 본 오브젝트 아래의 뼈대 · 부품 · LOD 는 따로 적을 것이 아니다(처음 목록은 부모가 다 처음에 있어 세기가 그것까지 센다).
+      // 몸체가 없는 묶음(맵 · 길찾기 묶음) 아래는 진짜 맵 오브젝트라 남긴다(#16053). 장면 전체를 훑어 종류마다 한 번만 지도 글을 본다
+      const { 값, 몸체 } = 값종류들(자료);
+      const 아는 = 아는종류(지도, 값);
       const 앎 = new Map<string, boolean>();
-      const 아는 = (k: string): boolean => 앎.get(k) ?? 앎.set(k, 지도에있나(지도, k) || (자료 !== undefined && (값파일있나(자료, k) || (지금장면 !== null && 값파일있나(자료, `${k}@${지금장면}`))))).get(k)!;
+      const 아나 = (k: string): boolean => 앎.get(k) ?? 앎.set(k, 아는(k)).get(k)!;
       for (const f of 들) {
         const k = 종류(f.path);
-        if (k !== '' && !나온.처음지도에없음.includes(k) && !화면그림인가(f.path) && !아는(k) && !f.path.split('/').slice(1, -1).some((이름) => 아는(종류(`/${이름}`)))) 나온.처음지도에없음.push(k);
+        const 조상 = f.path.split('/').slice(1, -1).map((이름) => 종류(`/${이름}`)).filter((a) => a !== '');
+        if (k === '' || 나온.처음지도에없음.includes(k) || 화면그림인가(f.path) || 아나(k) || 조상.some((a) => 몸체.has(a))) continue;
+        나온.처음지도에없음.push(k);
+        if (조상.length > 0) (나온.처음조상 ??= {})[k] = 조상;
       }
       나온.센때 = [];
       if (바뀜) 나온.장면바뀜.push({ 초, 장면: 지금장면!, 다시잡음: true });
