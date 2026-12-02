@@ -159,6 +159,17 @@ describe('게임형식 — 게임 작성', () => {
       expect(본다(길로('', "import { 길따라걷기 as 따라 } from '@platform/kit/parts';", '따라').replace('typeof 길따라걷기', 'typeof 따라'), 'tests/ash/helpers/walk.helper.ts')).toEqual([]);
     });
 
+    it('길따라걷기에 길(격자길)을 안 넘기면 짚는다 — undefined · null · 빈 함수 · 누락. 순서대로는 자료 객체에 격자가 없으면 짚는다', () => {
+      const 길없이 = (길: string) => 본다(길로('').replace('(p) => 가기(game, p[0], p[1]), 길, 지금', `(p) => 가기(game, p[0], p[1]), ${길}, 지금`), 'tests/ash/helpers/walk.helper.ts');
+      for (const 빈길 of ['undefined', 'null', '() => null', '() => undefined', 'void 0']) expect(길없이(빈길)[0]).toMatch(/:17 — 길따라걷기에 길을 안 넘겼다/);
+      expect(길없이('격자길(격자자료)')).toEqual([]);
+      const 순서 = (자료: string) => 본다(`${머리}import { 순서대로 } from '@platform/kit/parts';\nexport const 판 = (손: Parameters<typeof 순서대로>[0], 입력: unknown, 격자: unknown) => 순서대로(손, ${자료});\n`, 'tests/ash/helpers/plan.helper.ts');
+      expect(순서('{ 입력 }')[0]).toMatch(/:3 — 순서대로에 길을 안 넘겼다/);
+      expect(순서('{ 입력, 격자: undefined }')[0]).toMatch(/순서대로에 길을 안 넘겼다/);
+      expect(순서('{ 입력, 격자 }')).toEqual([]);
+      expect(순서('자료')).toEqual([]);
+    });
+
     it('손동작 객체의 걷기와 그 안에서 부르는 함수는 조작 도우미 · kit 순서대로가 격자길로 부르니 안 짚는다', () => {
       const 손 = `${머리}${곧게('')}export async function 판(game: GameDriver) {\n  return { 걷기: (p: [number, number]) => 가기(game, p[0], p[1]), 상태: async () => ({}) };\n}\n`;
       expect(본다(손, 'tests/ash/helpers/hand.helper.ts')).toEqual([]);
