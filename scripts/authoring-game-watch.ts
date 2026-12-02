@@ -11,6 +11,7 @@ import { 환경비밀번호들 } from './authoring-accounts.js';
 import { 게임자료환경 } from './authoring-check-game.js';
 import { 기본화면초, 부를준비 } from './authoring-game-play-call.js';
 import { 지금지도 } from './authoring-game-find.js';
+import { 멈춤표시읽기 } from './authoring-game-freeze.js';
 import { 판기록들 } from './authoring-learn-check.js';
 import { 계획없이초, 배우는중인가, 배움막기 } from './authoring-learn-retro.js';
 import { 기록남기기, 덧줄 } from './authoring-game-play-log.js';
@@ -104,7 +105,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   const 끊음 = (): void => 끊기.abort();
   process.once('SIGTERM', 끊음);
   process.once('SIGINT', 끊음);
-  // 지켜보기는 시작할 때 멈춘 게임을 풀고 끝나도 흐르게 둔다. 학습 세션이면 돌린다가 끝에 멈춘다(끝에멈추기)
+  // 지켜보기는 시작할 때 멈춘 게임을 풀고 끝나도 흐르게 둔다 — 학습 세션이면 멈춰 있던 판은 끝에 다시 멈춘다
+  const 다시멈춤 = 배우는중인가(자료) && 자료 !== undefined && 멈춤표시읽기(자료) !== null;
   let 그만 = false;
   let r: 조작결과;
   const 본 = 새본것();
@@ -116,7 +118,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       보기 = 본다(new Game(연결), a, () => 그만, 본, 봤다);
       보기.then(봤다, 봤다);
     }), 쉼(거둠ms)]);
-    r = await 돌린다(연결, 것?.함수 ?? (() => 쉼(a.초 * 1000)), 환경, (것 === null ? a.초 + 5 : 할초) * 1000, 끊기.signal, { 도중화면ms: (것?.화면초 ?? a.화면초) * 1000, 멈춤: 것?.멈춤 === true, 자료 });
+    r = await 돌린다(연결, 것?.함수 ?? (() => 쉼(a.초 * 1000)), 환경, (것 === null ? a.초 + 5 : 할초) * 1000, 끊기.signal, { 도중화면ms: (것?.화면초 ?? a.화면초) * 1000, 멈춤: 것?.멈춤 === true || 다시멈춤, 자료 });
     그만 = true;
     await Promise.race([보기, 쉼(거둠ms)]);
   } catch (e) {

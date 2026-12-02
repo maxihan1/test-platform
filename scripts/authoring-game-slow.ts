@@ -45,7 +45,7 @@ export async function 느리게(game: Pick<Game, 'timeScale' | 'setTimeScale' | 
   const 복원 = async (): Promise<void> => {
     if (앞간격 !== null) await game.setStatic(고정간격, String(앞간격)).catch((e: unknown) => console.error(`[${o.이름}] 물리 고정 간격을 ${앞간격} 로 못 되돌렸다(${글(e)}). 손으로 되돌린다`));
     // 부를 때 0 이었으면 멈춤 표시를 건드리지 않고 0 으로 둔다(앞 도구가 남긴 풀 값을 0 으로 덮지 않게)
-    const 멈춤 = 앞배율 > 0 ? await 끝에멈추기(game, o.자료, 앞배율, true, 해본다) : null;
+    const 멈춤 = 앞배율 > 0 ? await 끝에멈추기(game, o.자료, 앞배율, true, 해본다, { 판중: true }) : null;
     for (const 줄 of 멈춤?.알림말 ?? []) console.error(`[${o.이름}] ${줄}`);
     if (멈춤?.멈춘뒤배율 === 0) console.log(`[${o.이름}] 배우는 중이라 게임을 멈춰 뒀다(시간 배율 0). 다음 도구가 부를 때 푼다`);
     else await game.setTimeScale(앞배율).catch((e: unknown) => console.error(`[${o.이름}] 시간 배율을 ${앞배율} 로 못 되돌렸다(${글(e)}). 게임이 ${배율} 배로 남았으니 손으로 되돌린다`));

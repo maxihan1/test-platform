@@ -171,7 +171,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     return 2;
   }
   if (열림.펼치기만 === true) {
-    const 끝멈춤 = await 끝에멈추기(game, 자료, 풀림.배율, false, 해본다);
+    const 끝멈춤 = await 끝에멈추기(game, 자료, 풀림.배율, false, 해본다, { 판중: true });
     const 됨 = 멈춘채.펼침.some((k) => k.endsWith(`@${열림.장면!}`)) || 장면값파일있나(열림.장면!);
     console.log(비밀가리기([
       `[정보 모으기] ${곳} 는 이미 끝까지 봤다 — 넘기지 않고 멈춘 채 펼치기만 했다(${멈춘채.펼침.length}종류)`,
@@ -232,7 +232,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     }
   }
   // 넘기기가 끝난 바로 뒤에 멈춘다. 학습 세션이면 AI 가 결과를 읽는 동안 판이 흐르지 않게 한다(끝에멈추기)
-  const 끝멈춤 = await 끝에멈추기(game, 자료, 풀림.배율, false, 해본다);
+  const 끝멈춤 = await 끝에멈추기(game, 자료, 풀림.배율, false, 해본다, { 판중: true });
   const 셈 = await 세기.끝난다();
   if (셈.못함 !== null) 못한것.push(셈.못함);
   await 해본다('입력 놓기', () => game.resetInput());

@@ -167,13 +167,13 @@ describe('실행', () => {
 
   it('학습 세션이면 멈춰 있던 판을 풀고 보고 끝에 다시 멈추고, 학습 세션이 아니면 흐르게 둔다', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
-    const 판 = (학습: boolean, 멈춰있음 = true): { 길: Link; 배율: () => number; 자료: string } => {
+    const 판 = (학습: boolean): { 길: Link; 배율: () => number; 자료: string } => {
       const t = 트리();
       const d = join(t, 'data');
       mkdirSync(d);
       if (학습) writeFileSync(join(d, 'game-learning.now'), '1');
-      if (멈춰있음) 멈춤표시쓰기(d, 1);
-      let 배율 = 멈춰있음 ? 0 : 1;
+      멈춤표시쓰기(d, 1);
+      let 배율 = 0;
       const 길 = (async (c: Command) => {
         const cmd = c as unknown as Record<string, unknown>;
         if (cmd.cmd === 'timescale-get') return { ok: true, timeScale: 배율 };
@@ -193,10 +193,6 @@ describe('실행', () => {
     expect(await 실행(['--sec', '1'], 시험.자료, { [게임자료환경]: join(시험.자료, 'data') }, 시험.길)).toBe(0);
     expect(시험.배율()).toBe(1);
     expect(멈춤표시읽기(join(시험.자료, 'data'))).toBeNull();
-    const 흐르던 = 판(true, false);
-    expect(await 실행(['--sec', '1'], 흐르던.자료, { [게임자료환경]: join(흐르던.자료, 'data') }, 흐르던.길)).toBe(0);
-    expect(흐르던.배율()).toBe(0);
-    expect(멈춤표시읽기(join(흐르던.자료, 'data'))?.배율).toBe(1);
   });
 
   it('잡은 디바이스가 없으면 2', async () => {
