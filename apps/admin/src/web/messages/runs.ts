@@ -326,6 +326,7 @@ export const 실행말: Record<string, string> = {
   '테스트 데이터 준비 실패': 'Test data prep failed',
   '테스트 데이터 준비에 실패해 테스트를 실행하지 않았습니다': 'Test data prep failed, so no tests were run',
   '제한 시간 초과': 'Timed out',
+  '못 읽음': 'Unread',
   '테스트 실행기에 닿지 못했습니다': 'Could not reach the test runner',
   // 서버가 저장해 둔 옛 낱말(러너)을 화면 낱말로 바꾸는 runState.ts 의 짝이다
   러너: 'runner',

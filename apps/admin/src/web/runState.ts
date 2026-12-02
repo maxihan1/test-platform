@@ -1,6 +1,8 @@
 // 실행 묶음의 상태 하나를 화면 두 곳이 같은 규칙으로 읽는다 (SPEC §8.3 · §8.7)
 // 자동 갱신을 멈출지도, 멈춤 버튼을 보일지도 전부 이 값으로 정한다 — 화면이 따로 상태를 들지 않는다
 
+import { UNREAD } from '@platform/kit/protocol';
+
 import { t, type 언어 } from './i18n.js';
 import { 읽음들, 읽음으로적는다 } from './noticeRead.js';
 import type { 판정 } from './role.js';
@@ -66,6 +68,8 @@ export function 미실행사유(error: { message: string } | null, 언어: 언�
   const 글 = error.message.replace(/\u001b\[[0-9;]*m/g, '');
   // 앞 케이스에 막힌 줄의 사유는 막은 케이스 번호로 적는다(proc.tsx `use막힘사유글`) — 여기서 「테스트 실행기에 닿지 못했습니다」로 읽히면 안 된다
   if (글 === 'BLOCKED') return null;
+  // 값을 못 읽어 확인을 못 한 줄 — 결함도 러너 고장도 아니다
+  if (글 === UNREAD) return t('못 읽음', 언어);
   if (글 === 사람이멈춤) return t('사용자가 중단', 언어);
   if (글 === 준비실패) return t('테스트 데이터 준비 실패', 언어);
   // Playwright 테스트 제한 시간 초과도 사람에게는 같은 말이다. 러너의 TIMEOUT(러너가 끊음)과 값은 다르게 둔다 — trace 사유가 그 값으로 갈린다

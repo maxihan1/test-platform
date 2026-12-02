@@ -69,7 +69,7 @@ export async function 추적표만들기(자료: 추적표자료, 비밀번호�
       추적.종류.UI,
       추적.종류.미션,
       추적.기법.map(([기법, 수]) => `${기법} ${String(수)}`).join(' · ') || null,
-      추적.결과 === null || !덮나 ? null : `Pass ${String(추적.결과.통과)} · Fail ${String(추적.결과.실패)} · Not tested ${String(추적.결과.미실행)}`,
+      추적.결과 === null || !덮나 ? null : `Pass ${String(추적.결과.통과)} · Fail ${String(추적.결과.실패)} · Not tested ${String(추적.결과.미실행)}${추적.결과.못읽음 > 0 ? ` · Unread ${String(추적.결과.못읽음)}` : ''}`,
       성능글(자료.perf?.[x.reqId]),
     ]);
     if (!덮나) {

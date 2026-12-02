@@ -8,7 +8,8 @@ export const 실패유형들 = ['mismatch', 'notFound', 'timeout', 'environment'
 export type 실패유형 = (typeof 실패유형들)[number];
 /** 실행이 멈춰 닫힌 미실행(ABORTED)은 유형에 넣지 않고 따로 센다 — 사람이 멈춘 것인지 서버가 다시 뜨며 닫은 것인지 DB 가 못 가른다(reporting/collect.ts 와 같은 판단) */
 /** 앞 케이스에 막힌 미실행(Blocked)도 유형 밖이고 멈춤과 따로 센다 — 사람이 멈춘 것과 앞 케이스에 막힌 것은 할 일이 다르다 (도메인/리포팅 §3.3 「테스트 프로시저」) */
-export type 원인 = 실패유형 | 'stopped' | 'blocked';
+/** 값을 못 읽어 끝난 미실행(UNREAD)도 유형 밖이다 — 결함이 아니라 확인을 못 한 것이라 실패 유형에 넣지 않는다 */
+export type 원인 = 실패유형 | 'stopped' | 'blocked' | 'unread';
 
 export interface 원인재료 {
   /** 접은 판정이 고른 항목의 판정 — 실패가 있으면 실패 항목, 없으면 미실행 항목 */
@@ -60,6 +61,7 @@ export function 원인을가른다(재료: 원인재료): 원인 {
   // Blocked 를 맨 먼저 가른다 — 막힌 케이스의 깨진 준비 절차 글(「waiting for locator …」)을 읽으면 고칠 곳 없는 케이스가 「요소를 찾지 못함」이 된다.
   // 어느 줄이 Blocked 인지는 실행의 한 곳이 정한다 (도메인/실행 §3.2 「판정이 아닌 결과」)
   if (판정아닌까닭을가른다(재료.status, 항목) === 'BLOCKED') return 'blocked';
+  if (판정아닌까닭을가른다(재료.status, 항목) === 'UNREAD') return 'unread';
   // STOPPED 는 사람이 멈춘 E2E 부품이다 — ABORTED 와 같은 갈래로 센다 (도메인/시나리오 §8.11). 준비 실패로 안 돈 항목도 결함이 아니라 같은 갈래다 (도메인/실행 §3.2 「실행 전 준비」)
   if (재료.status === 'NA' && /^(ABORTED|STOPPED|PREP_FAILED)\b/.test(항목)) return 'stopped';
   if (재료.assertFailed) return 'mismatch';
@@ -85,6 +87,7 @@ export function 유형을센다(줄들: { verdict: 'PASS' | 'FAIL' | 'NA'; cause
       멈춤 += 1;
       continue;
     }
+    if (줄.cause === 'unread') continue;
     if (줄.cause === 'blocked') {
       막힘 += 1;
       continue;

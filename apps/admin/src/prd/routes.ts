@@ -26,6 +26,7 @@ import {
   type 저장결과,
   type 저장하는사람,
 } from './store.js';
+import { 읽은결과 } from './trace.js';
 import { 추적표만들기 } from './xlsx.js';
 
 type 질의 = { Querystring: { service?: string } };
@@ -140,7 +141,7 @@ async function 추적표보내기(
   결과보나: boolean,
 ) {
   const [cases, 결과들, held, perf] = await Promise.all([케이스지도(서비스), 결과보나 ? lastByCase([접두사]) : Promise.resolve(null), 보류읽기(서비스), 결과보나 ? 성능목표읽기(서비스) : Promise.resolve({})]);
-  const 결과표 = 결과들 === null ? null : new Map(결과들.map((l) => [`${l.tcId}:${l.platform}`, l.status]));
+  const 결과표 = 결과들 === null ? null : new Map(결과들.map((l) => [`${l.tcId}:${l.platform}`, 읽은결과(l)]));
   const generatedAt = new Date().toISOString();
   const 파일 = await 추적표만들기(
     { generatedAt, items: 판.items, cases, held, perf, 결과: 결과표 === null ? null : (tcId, platform) => 결과표.get(`${tcId}:${platform}`) },

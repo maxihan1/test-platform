@@ -195,7 +195,7 @@ async function 유형으로묶는다(pool: Pool, runId: number): Promise<비교[
       itemMessage: row.item_message,
       stepMessage: row.step_message,
     });
-    if (원인 === 'stopped' || 원인 === 'blocked') continue;
+    if (원인 === 'stopped' || 원인 === 'blocked' || 원인 === 'unread') continue;
     묶음.set(원인, [...(묶음.get(원인) ?? []), row.tc_id]);
   }
   return 실패유형들.flatMap((type) => {

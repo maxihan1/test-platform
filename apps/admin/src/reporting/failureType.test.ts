@@ -109,6 +109,11 @@ describe('원인을가른다', () => {
     expect(미실행('BLOCKED', '켜진 오브젝트 중에 /Canvas/StartButton 이 없습니다')).toBe('blocked');
   });
 
+  it('값을 못 읽어 끝난 미실행(UNREAD)은 유형이 아니라 못 읽음이고 실패 유형 집계에 안 든다', () => {
+    expect(미실행('UNREAD')).toBe('unread');
+    expect(유형을센다([{ verdict: 'NA', cause: 'unread' }]).유형별.every((칸) => 칸.실패 === 0 && 칸.미실행 === 0)).toBe(true);
+  });
+
   it('실패한 테스트가 던진 글이 BLOCKED 여도 실패는 막힘이 아니다', () => {
     expect(실패('BLOCKED')).toBe('other');
   });

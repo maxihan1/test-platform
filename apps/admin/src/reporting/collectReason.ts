@@ -44,6 +44,9 @@ export const 오류글 = (error: unknown): string => (isPlainObject(error) && ty
 /** 앞 케이스에 막혀 끝난 줄인가 — 실행 쪽 한 곳의 판단이다 */
 export const Blocked인가 = (row: Pick<사유재료, 'status' | 'error'>): boolean => 판정아닌까닭을가른다(row.status, 오류글(row.error)) === 'BLOCKED';
 
+/** 값을 못 읽어 끝난 줄인가 — Blocked 와 같이 실행 쪽 한 곳의 판단이다 */
+export const 못읽음인가 = (row: Pick<사유재료, 'status' | 'error'>): boolean => 판정아닌까닭을가른다(row.status, 오류글(row.error)) === 'UNREAD';
+
 // 돌지 못한 항목을 가려낸다. 사유를 돌려주면 미실행, null 이면 그대로 담는다.
 // 판별이 두 갈래인 것은 닫는 쪽이 둘이기 때문이다 — 아무도 안 닫은 행과 중단 처리가 닫은 행
 export function 미실행사유를찾는다(row: 사유재료, 실행상태: RunStatus): string | null {
@@ -67,6 +70,8 @@ export function 돈항목사유(row: Pick<사유재료, 'status' | 'error'>, 절
     const 원문 = 오류글(row.error);
     const 까닭 = 판정아닌까닭을가른다(row.status, 원문);
     if (까닭 === 'BLOCKED') return null;
+    // 원문이 사유 글자(UNREAD) 뿐이라 사람이 읽는 한 줄로 바꾼다. 읽지 못한 값의 이유는 확인 문장 쪽에 있다
+    if (까닭 === 'UNREAD') return '값을 읽지 못해 확인하지 못했습니다';
     // 러너가 끊은 TIMEOUT 과 kit 이 케이스 한도에서 끊은 「Test timeout of …」는 사람에게 같은 말이다 — 화면 미실행 사유와 같은 글자다(web/runState.ts)
     if (까닭 === 'TIMEOUT') return 시간초과글;
     return 원문 === '' ? null : (가린다(원문, 비밀) as string);

@@ -89,6 +89,8 @@ export const 기획서말: Record<string, string> = {
   'UI {건수}건': '{건수} UI',
   'Fail {건수} / {전체}': 'Fail {건수} / {전체}',
   'Not tested {건수} / {전체}': 'Not tested {건수} / {전체}',
+  '못 읽음 {건수}': 'Unread {건수}',
+  '미커버(못 읽음)': 'Not covered (unread)',
   '마지막 결과를 못 읽었습니다 — {까닭}': 'Could not load the latest results — {까닭}',
 
   // 고치기 · 더하기 칸

@@ -63,6 +63,12 @@ describe('추적표만들기', () => {
     ]);
   });
 
+  it('못 읽은 케이스가 있으면 마지막 결과 칸에 Unread 건수를 붙인다', async () => {
+    const 결과표: Record<string, 'PASS' | 'FAIL' | 'UNREAD'> = { 'MKT-FN-001:desktop': 'PASS', 'MKT-FN-002:desktop': 'UNREAD', 'MKT-UI-001:desktop': 'UNREAD' };
+    const { 줄 } = await 읽기(await 추적표만들기(자료((tc: string, p: Platform) => 결과표[`${tc}:${p}`]), []));
+    expect(줄(2)[12]).toBe('Pass 1 · Fail 0 · Not tested 2 · Unread 2');
+  });
+
   it('테스트 없는 요구는 「미작성」에 바탕색을 칠하고 결과 칸을 비운다', async () => {
     const { sheet, 줄 } = await 읽기(await 추적표만들기(자료(() => undefined), []));
     expect(줄(3).slice(0, 11)).toEqual(['MKT-REQ-003', '회원가입', '약관에 동의해야 가입된다', '확인 필요', 0, '미작성', 0, 0, 0, 0, 0]);

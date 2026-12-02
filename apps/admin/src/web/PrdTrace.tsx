@@ -96,6 +96,11 @@ export function 추적칸({ reqId, 추적, 보류, 성능, 케이스보나 }: { 
                 : t('Not tested {건수} / {전체}', { 건수: 셈.미실행, 전체 })}
         </span>
       )}
+      {셈 === null || 셈.못읽음 === 0 ? null : 판정 === null ? (
+        <span className="case-tag prd-uncovered">{t('미커버(못 읽음)')}</span>
+      ) : (
+        <span className="verdict v-na">{t('못 읽음 {건수}', { 건수: 셈.못읽음 })}</span>
+      )}
       <성능줄 성능={성능} />
     </span>
   );

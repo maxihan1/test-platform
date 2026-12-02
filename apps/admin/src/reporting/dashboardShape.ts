@@ -287,7 +287,7 @@ function 신규실패를뽑는다(
     if (본것.has(케이스키(줄))) continue;
     본것.add(케이스키(줄));
     const { runId, serviceId, serviceName, env, kind, tcId, tcName, platform, finishedAt, reason, cause } = 줄;
-    const type = cause === null || cause === 'stopped' || cause === 'blocked' ? 'other' : cause;
+    const type = cause === null || cause === 'stopped' || cause === 'blocked' || cause === 'unread' ? 'other' : cause;
     결과.push({ runId, serviceId, serviceName, env, kind, tcId, tcName, platform, finishedAt, reason, type });
   }
   return 결과;

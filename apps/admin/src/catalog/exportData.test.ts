@@ -16,6 +16,7 @@ const 결과 = (platform: LastResult['platform'], status: LastResult['status'], 
   recent: [],
   blockedBy: null,
   blocked: false,
+  unread: false,
 });
 
 describe('결과칸', () => {

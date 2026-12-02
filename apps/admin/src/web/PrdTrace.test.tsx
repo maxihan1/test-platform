@@ -102,6 +102,24 @@ describe('PRD 관리 — 요구사항 추적표 칸', () => {
     expect(열기('MKT-REQ-041').querySelector('.prd-trace .verdict')?.className).toBe('verdict v-na');
   });
 
+  it('못 읽은 케이스는 결과 숫자 옆에 못 읽음 건수로 따로 보이고, 케이스가 다 못 읽음이면 안 덮임이다', async () => {
+    vi.spyOn(api, 'lastByCase').mockResolvedValue({
+      items: [
+        결과('MKT-FN-001', 'desktop', 'PASS'),
+        결과('MKT-FN-002', 'desktop', 'PASS'),
+        결과('MKT-FN-002', 'mobile', 'PASS'),
+        { ...결과('MKT-UI-001', 'desktop', 'NA'), unread: true },
+        { ...결과('MKT-FN-010', 'desktop', 'NA'), unread: true },
+      ],
+    });
+    render(<Prd service="MKT" 할수={보는사람} 결과보나 케이스보나 />);
+    await screen.findByRole('button', { name: /MKT-REQ-031/ });
+    await vi.waitFor(() => expect(줄of('MKT-REQ-031').querySelector('.prd-res')?.textContent).toBe('Not tested · 못 읽음 1'));
+    expect(줄of('MKT-REQ-040').querySelector('.prd-res')?.textContent).toBe('미커버(못 읽음)');
+    expect(within(열기('MKT-REQ-031')).getByText('못 읽음 1').className).toBe('verdict v-na');
+    expect(within(열기('MKT-REQ-040')).getAllByText('미커버(못 읽음)').length).toBeGreaterThan(0);
+  });
+
   it('실패가 UI 케이스에만 있으면 실패 숫자가 UI 목록으로 연다 (점검 8.7)', async () => {
     vi.spyOn(api, 'lastByCase').mockResolvedValue({
       items: [결과('MKT-FN-001', 'desktop', 'PASS'), 결과('MKT-FN-002', 'desktop', 'PASS'), 결과('MKT-UI-001', 'desktop', 'FAIL')],
