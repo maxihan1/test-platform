@@ -13,7 +13,7 @@ import { 종류 } from './authoring-game-bundles.js';
 import { 치트표시쓰기 } from './authoring-game-cheat-mark.js';
 import { 정리알림, 지금지도 } from './authoring-game-find.js';
 import { 멈춘채읽기 } from './authoring-game-info-frozen.js';
-import { 다시넘김단계상한초, 더기다릴까, 자료안본프리팹, 자료출현프리팹, 자료웨이브데이터있나 } from './authoring-game-info-unseen.js';
+import { 기다릴안본, 다시넘김기다리기, 다시넘김단계상한초, 자료안본프리팹, 자료출현프리팹, 자료웨이브데이터있나 } from './authoring-game-info-unseen.js';
 import { 기록남기기 } from './authoring-game-play-log.js';
 import { 곳셈, 곳줄들 } from './authoring-learn-play.js';
 import { 끝에멈추기, 풀기 } from './authoring-game-play-freeze.js';
@@ -69,8 +69,8 @@ export function 열림조건(줄들: Parameters<typeof 곳셈>[0], 기록들: re
   const 안본 = 안본프리팹?.(d.장면) ?? [];
   if (안본.length === 0) return { 열림: false, 까닭: 다봄 };
   const 앞목록 = 기록들.filter((r) => 모은것(r).곳 === 곳 && 모은것(r).끝까지 === true && Array.isArray(모은것(r).다시넘김)).map((r) => 모은것(r).다시넘김 as unknown[]).at(-1);
-  // 마지막 다시 넘기기 목록 가운데 지금 안본에서 빠진 것이 있으면 진전이 있었다 — 한 번 더 연다. 진전 0 이면 닫혀 끝난다
-  if (앞목록 === undefined || 앞목록.some((p) => typeof p === 'string' && !안본.includes(p))) return { 열림: true, 끝웨이브: 끝, 장면: d.장면, 안본 };
+  // 마지막 다시 넘기기 목록과 지금 안본이 다르면(펼쳐 빠졌거나 · 새 값 파일 참조로 처음 나온 것) 한 번 더 연다. 같으면 닫혀 끝난다
+  if (앞목록 === undefined || 앞목록.some((p) => typeof p === 'string' && !안본.includes(p)) || 안본.some((p) => !앞목록.includes(p))) return { 열림: true, 끝웨이브: 끝, 장면: d.장면, 안본 };
   return { 열림: false, 까닭: `${다봄} · 다시 넘겼는데도 안 본 프리팹 ${안본.length}건(${안본.join(' · ')}) — 아무 줄 data.안펼침 { "GameObject/<프리팹>": "<못 본 이유>" } 에 프리팹마다 옮긴다` };
 }
 
@@ -222,12 +222,14 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   let 본웨이브 = 처음.웨이브수;
   let 못읽음연속 = 0;
   const 한도글 = `${최대초}초 한도에 닿았다 — 같은 명령을 다시 부르면 이 판에서 이어 넘긴다`;
-  const 전부 = 열림.안본 === undefined ? [] : 프리팹(열림.장면!).전부;
-  // 기다리는 동안 판이 끝났으면(장면이 바뀜 · 지킬 값 0 이하) 그만 기다린다 — 아래에서 판끝으로 그친다
-  const 판중 = async (): Promise<boolean> => (세기.지금()?.장면바뀜.length ?? 0) === 0 && 판끝까닭(0, (await 지금값()).값) === null;
+  // 다시 넘길 때는 웨이브 안에서 늦게 나오는 적까지 기다린다. 기다리며 부르는 것은 마지막(웨이브 넘기기)을 뺀 앞 call(남은 적 치우기)이고, 하나뿐이면 안 부른다. 판이 끝났으면(장면이 바뀜 · 지킬 값 0 이하) 그만 기다린다
+  const 지킴 = 부름들.slice(0, -1);
+  const 다시 = 열림.안본 === undefined ? null : { 전부: 프리팹(열림.장면!).전부, 안본: 기다릴안본(열림.안본, 멈춘채.펼침), 시작, 마감, 나온: 세기.지금, 간격ms: 세는간격ms, 치우기간격ms: 대기초 * 1000, 한바퀴: () => 길어야(세기.한바퀴(), 마감 - Date.now()),
+    판중: async () => (세기.지금()?.장면바뀜.length ?? 0) === 0 && 판끝까닭(0, (await 지금값()).값) === null,
+    치우기: 지킴.length === 0 ? null : async () => { for (const 부 of 지킴) await 해본다(`기다리며 ${부름글(부)}`, () => game.callMethod(부.주소, 부.메서드, 부.인자 ?? [])); } };
   for (let n = 1; n <= 단계 && 이어실패 < 이어실패한도; n += 1) {
     if (Date.now() > 마감) { 멈춤 = 한도글; break; }
-    const 단계초 = (Date.now() - 시작) / 1000;
+    const 단계때ms = Date.now();
     let 먹힘 = 0;
     for (const 부 of 부름들) {
       try {
@@ -241,8 +243,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     if (먹힘 > 0) 먹힌단계 += 1;
     이어실패 = 먹힘 === 0 ? 이어실패 + 1 : 0;
     await 쉼(대기초 * 1000);
-    // 다시 넘길 때는 웨이브 안에서 늦게 나오는 적까지 본다(더기다릴까)
-    if (열림.안본 !== undefined) while (Date.now() < 마감 && 더기다릴까(세기.지금(), 전부, 열림.안본, 단계초, (Date.now() - 시작) / 1000) && (await 판중())) await 쉼(세는간격ms);
+    if (다시 !== null && 먹힘 > 0) await 다시넘김기다리기({ ...다시, 단계시작: 단계때ms });
     // 돌던 펼치기가 끝나고 한 번 더 센 뒤에 다음 단계로 간다 — 다음 단계의 치우기가 펼치는 중인 적을 없애지 않게
     const 다셈 = await 길어야(세기.한바퀴(), 마감 - Date.now());
     const { 웨이브수, 값 } = await 지금값();
