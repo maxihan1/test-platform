@@ -161,7 +161,8 @@ export async function 게임훑기(game: Pick<Game, 'call' | 'findAll' | 'timeSc
   } finally {
     await game.call({ cmd: 'call', target: 캐릭터, method: 'NavMeshAgent.ResetPath' }).catch(() => undefined);
     await 쓰기('NavMeshAgent.isStopped', String(멈춤)).catch(() => undefined);
-    if (앞배율 !== undefined) await game.setTimeScale(앞배율).catch(() => undefined);
+    // 못 되돌리면 게임이 훑기배율로 남아 다음 판이 거의 안 흐른다. 말없이 넘기지 않는다
+    if (앞배율 !== undefined) await game.setTimeScale(앞배율).catch((e: unknown) => console.error(`[맵 훑기] 시간 배율을 ${앞배율} 로 못 되돌렸다(${e instanceof Error ? e.message : String(e)}). 게임이 ${훑기배율} 배로 남았으니 손으로 되돌린다`));
   }
 }
 
