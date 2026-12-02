@@ -446,7 +446,7 @@ describe('작성 진척 · 중단 · 삭제', () => {
       expect(screen.getByRole('button', { name: '최신 실행 보기' })).toBeTruthy();
     });
 
-    it('실행 기록 표는 차수마다 한 줄 — 작성 방식 · 시작 일시 · 상태 · 케이스 파일. 토큰 칸은 없다 (⑫ 점검 12.9)', async () => {
+    it('실행 기록 표는 회차마다 한 줄 — 작성 방식 · 시작 일시 · 상태 · 생성된 케이스 파일. 토큰 칸은 없다 (⑫ 점검 12.9)', async () => {
       답 = 줄({
         id: 5,
         status: 'FAILED',
@@ -463,14 +463,14 @@ describe('작성 진척 · 중단 · 삭제', () => {
       답들.set(9, 줄({ id: 9, kind: 'RERUN', sourceId: 5, status: 'DONE', rootId: 5 }));
       render(<AuthoringDetail service="PAY" id={5} 할수={실행까지} />);
       const 표 = await screen.findByRole('table', { name: '실행 기록' });
-      expect(Array.from(표.querySelectorAll('th')).map((h) => h.textContent)).toEqual(['차수', '작성 방식', '시작 일시', '상태', '케이스 파일']);
+      expect(Array.from(표.querySelectorAll('th')).map((h) => h.textContent)).toEqual(['회차', '작성 방식', '시작 일시', '상태', '생성된 케이스 파일']);
       const 줄들 =Array.from(표.querySelectorAll('tbody tr')).map((r) => Array.from(r.querySelectorAll('td')).map((c) => c.textContent));
       expect(줄들).toHaveLength(3);
-      expect(줄들[0]).toEqual(['3차', '이어서', expect.any(String), '완료', '29']);
-      expect(줄들[1]!.slice(0, 2)).toEqual(['2차', '처음부터']);
-      expect(줄들[1]![3]).toBe('중단 — 사용자가 중단');
-      expect(줄들[2]!.slice(0, 2)).toEqual(['1차', '처음']);
-      expect(줄들[2]![3]).toBe('실패 — 비밀번호가 들어 있다');
+      expect(줄들[0]).toEqual(['3회차', '이어서 작성', expect.any(String), '완료', '29']);
+      expect(줄들[1]!.slice(0, 2)).toEqual(['2회차', '다시 작성']);
+      expect(줄들[1]![3]).toBe('중단 · 사용자가 중단');
+      expect(줄들[2]!.slice(0, 2)).toEqual(['1회차', '신규 작성']);
+      expect(줄들[2]![3]).toBe('실패 · 비밀번호가 들어 있다');
     });
 
     it('머지가 실패했으면 끝난 작성 실행을 보여 반영 버튼이 다시 나온다 — 차이 · 산출물도 그 실행 것이다', async () => {
@@ -479,7 +479,7 @@ describe('작성 진척 · 중단 · 삭제', () => {
       답들.set(9, 줄({ id: 9, kind: 'RERUN', sourceId: 5, status: 'DONE', rootId: 5, runs: 기록 }));
       render(<AuthoringDetail service="PAY" id={5} 할수={운영} />);
       fireEvent.click(await screen.findByRole('button', { name: '테스트 반영하기' }));
-      expect(screen.getAllByText('실패 — CI 빨강').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('실패 · CI 빨강').length).toBeGreaterThan(0);
     });
 
     it('실행이 하나뿐이면 기록 표를 그리지 않는다', async () => {
