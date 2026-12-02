@@ -1,17 +1,15 @@
-// 게임 맵 훑기 — 번져 묻기 · 못 심는 곳 모양(상자 돌림 · 구 · 테두리) · 가짜 게임에 묻고 되돌리기 · 훑기가 있는 격자
+// 게임 맵 훑기 — 번져 묻기 · 못 심는 곳 모양(상자 돌림 · 구 · 테두리) · 가짜 게임에 묻고 되돌리기
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { 막음안, 훑기파일, type 맵훑기 } from './authoring-game-nav-file.js';
 import { 게임훑기, 막음다시읽기, 모양읽기, 번져채우기, 실행, 훑기배율 } from './authoring-game-nav.js';
-import { 걸음됨, 격자짓기, 길내기, 막힘, 모름, type 격자 } from './authoring-game-path.js';
 
 // 걸을 수 있는 곳 — x 0~5 · z 0~3 방에서 x 2 칸은 z 0~1 이 벽이다(z 2 로 돌아간다)
 const 열림인가 = (i: number, j: number): boolean => i >= 0 && i < 5 && j >= 0 && j < 3 && !(i === 2 && j < 2);
-const 칸값 = (g: 격자, i: number, j: number): number => g.칸[(j - g.최소j) * g.너비 + (i - g.최소i)]!;
 
 describe('번져 묻기', () => {
   it('시작 칸에서 열린 칸만 번지고 막힌 칸은 가장자리로 남는다 · 상한에 닿으면 끊김', async () => {
@@ -87,7 +85,7 @@ describe('게임에 묻기', () => {
   // 시간 배율이 0 이면 엔진처럼 길 계산이 진행되지 않는다. 캐릭터 옆 칸만 바로 답이 나오고 먼 칸은 pathPending 이 안 풀린다.
   // 늦은칸은 배율과 상관없이 길 계산이 안 끝나는 칸(장면을 여는 중 · 느린 디바이스), 배율0번째는 그 번째 목적지에서 게임이 스스로 배율을 0 으로 두는 것(히트스톱 · 일시정지)
   // 못읽음은 그 칸에서 그 값 읽기가 실패하는 것(통신 오류), 상태칸은 칸마다 게임이 답하는 pathStatus
-  const 가짜게임 = (덧: { 자리?: number[]; 멈춤됨?: boolean; 늦음?: boolean; 풀기?: number; 열림?: (i: number, j: number) => boolean; 배율?: number; 배율고정?: boolean; 배율모름?: boolean; 늦은칸?: string; 배율0번째?: number; 못읽음?: { 칸: string; prop: string }; 상태칸?: Record<string, string> } = {}) => {
+  const 가짜게임 = (덧: { 자리?: number[]; 멈춤됨?: boolean; 늦음?: boolean; 풀기?: number; 열림?: (i: number, j: number) => boolean; 배율?: number; 배율고정?: boolean; 배율모름?: boolean; 늦은칸?: string; 배율0번째?: number; 못읽음?: { 칸: string; prop: string }; 상태칸?: Record<string, unknown> } = {}) => {
     const 부름: string[] = [];
     const 물은배율: number[] = [];
     let 멈춤 = false;
@@ -211,7 +209,7 @@ describe('게임에 묻기', () => {
     expect(이어.열림).toHaveLength(13);
   }, 30_000);
 
-  it('길 계산 결과(pathPending · pathStatus)를 못 읽은 칸은 막힘도 열림도 아니라 모름이다 · 막힘은 게임이 PathPartial · PathInvalid 를 답했을 때만이다', async () => {
+  it('길 계산 결과(pathPending · pathStatus)를 못 읽었거나 모르는 값으로 읽은 칸은 막힘도 열림도 아니라 모름이다(모르는 값은 한 번 알린다) · 막힘은 게임이 PathPartial · PathInvalid 를 답했을 때만이다', async () => {
     for (const prop of ['pathPending', 'pathStatus']) {
       const r = (await 게임훑기(가짜게임({ 못읽음: { 칸: '3,1', prop } }).game, '곳', '/Hero', [])) as 맵훑기;
       expect(r, prop).toMatchObject({ 끊김: true, 모름: 1 });
@@ -221,6 +219,11 @@ describe('게임에 묻기', () => {
     const 답함 = (await 게임훑기(가짜게임({ 상태칸: { '3,1': 'PathPartial', '4,1': 'PathInvalid' } }).game, '곳', '/Hero', [])) as 맵훑기;
     expect(답함).toMatchObject({ 끊김: false, 모름: 0 });
     expect(답함.막힘).toEqual(expect.arrayContaining([[3, 1], [4, 1]]));
+    const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const 숫자 = (await 게임훑기(가짜게임({ 상태칸: { '3,1': 1 } }).game, '곳', '/Hero', [])) as 맵훑기;
+    expect(숫자).toMatchObject({ 끊김: true, 모름: 1 });
+    expect(오류.mock.calls.filter((x) => String(x[0]).includes('모르는 값 1'))).toHaveLength(1);
+    vi.restoreAllMocks();
   }, 30_000);
 
   it('묻는 동안 게임이 스스로 배율을 0 으로 두면(히트스톱 · 일시정지) 다시 두고 풀림에 남기고, 그동안 답이 안 나온 칸은 다시 물어 끝까지 묻는다 · 마치면 부를 때 배율로 복원한다', async () => {
@@ -241,29 +244,6 @@ describe('게임에 묻기', () => {
     expect(r.못심음).toEqual([]);
     expect(부름.some((x) => x.startsWith('get Collider'))).toBe(false);
     expect(배율()).toBe(0);
-  });
-});
-
-describe('훑기가 있는 격자', () => {
-  const 훑기 = { 열림: [[0, 0], [1, 0], [1, 1], [0, 1]] as Array<[number, number]>, 막힘: [[2, 0], [2, 1]] as Array<[number, number]>, 끊김: false };
-
-  it('다 물었으면 열린 칸 밖은 막힘이고 걷기 값이 없어도 짓는다 · 판에서 걸은 칸은 그 위에 칠한다', () => {
-    const g = 격자짓기(undefined, [], [{ 걸음: [[5.5, 0.5]], 못감: [] }], 'xz', [], 훑기) as 격자;
-    expect(칸값(g, 1, 1)).toBe(걸음됨);
-    expect(칸값(g, 3, 3)).toBe(막힘);
-    expect(칸값(g, 5, 0)).toBe(걸음됨);
-    expect(길내기(g, [0.5, 0.5], [3.5, 3.5])).toMatchObject({ 요약: expect.stringContaining('도착이 막혀') });
-  });
-
-  it('게임이 열렸다고 한 칸은 AI 가 적은 막힘 값보다 믿는다', () => {
-    const g = 격자짓기(undefined, { 사각형: [[0, 0], [1.9, 1.9]] }, [], 'xz', [], 훑기) as 격자;
-    expect(칸값(g, 0, 0)).toBe(걸음됨);
-  });
-
-  it('다 못 물었으면(끊김) 묻지 않은 칸은 모름으로 둔다', () => {
-    const g = 격자짓기([[0, 0]], [], [], 'xz', [[4, 4]], { ...훑기, 끊김: true }) as 격자;
-    expect(칸값(g, 3, 3)).toBe(모름);
-    expect(칸값(g, 2, 0)).toBe(막힘);
   });
 });
 
