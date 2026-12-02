@@ -16,7 +16,8 @@ const 장면기다림ms = 5000;
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const 글인가 = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
 
-export interface 심기검사 { 막음: string | null; 못만듦: Array<{ 곳: string; 이유: string }> }
+/** 안내 — 심기 지도가 다 된 곳이면 심을 자리 도우미 쓰는 법(막지 않는다) */
+export interface 심기검사 { 막음: string | null; 못만듦: Array<{ 곳: string; 이유: string }>; 안내?: string }
 
 /**
  * 그 장면의 곳 가운데 놓기가 있는 곳(data.맵.놓기 에 값 · 맵검사가 값을 강제한다)을 본다. 계획의 곳이 그 가운데 있으면 그 곳만 본다.
@@ -34,7 +35,10 @@ export function 심기지도검사(자료: string, 장면: string, 곳?: string)
     return 글인가(이유) ? [{ 곳: x.key, 이유: 이유.trim() }] : [];
   });
   const 모자람 = 볼곳.filter((x) => !못만듦.some((y) => y.곳 === x.key)).map((x) => ({ 곳: x.key, 까닭: 지도없음까닭(자료, x.key) ?? (심기지도읽기(자료, x.key) === null ? '맵 훑기와 심기 지도가 없다' : null) }));
-  if (볼곳.length === 0 || 못만듦.length > 0 || 모자람.some((x) => x.까닭 === null)) return { 막음: null, 못만듦 };
+  // 지도가 있어도 앞 기록 자리 · 들어간 자리에 그대로 심다 세 번 졌다(16136) — 막지 않고 자리 구하는 명령을 알린다
+  const 다됨 = 모자람.find((x) => x.까닭 === null);
+  const 안내 = 다됨 === undefined ? undefined : `[조작 도우미] ${다됨.곳} 은 심기 지도가 있다 — 심을 자리는 \`npx tsx scripts/authoring-game-plant-spot.ts ${자료} "${다됨.곳}" <가로,세로>\` 로 지도에서 구한다(미리보기는 캐릭터 앞에 떠 서는 자리와 심기는 자리가 다르다 · 앞 기록 자리나 들어간 자리에 그대로 심지 않는다)`;
+  if (볼곳.length === 0 || 못만듦.length > 0 || 다됨 !== undefined) return { 막음: null, 못만듦, ...(안내 === undefined ? {} : { 안내 }) };
   const 막음 = [
     `[조작 도우미] 장면 ${장면} 은 놓기가 있는 곳인데 심기 지도가 모자라 플레이를 안 연다(지도가 나오기 전에는 그 맵에서 플레이하지 않는다 · 학습 세션만). 지금 들어와 있는 곳의 명령을 순서대로 끝까지 부른 뒤 다시 부른다`,
     ...모자람.map((x) => `- ${x.곳}: ${x.까닭}. ${지도명령(자료, x.곳)}`),

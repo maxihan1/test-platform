@@ -120,6 +120,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       console.error(심기.막음);
       return 2;
     }
+    if (심기?.안내 !== undefined) console.error(심기.안내);
     let 보기: Promise<void> | undefined;
     // 행동 앞의 모습을 먼저 본다 — 함수가 짧아도 앞뒤를 견준다
     await Promise.race([new Promise<void>((봤다) => {

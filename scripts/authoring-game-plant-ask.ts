@@ -129,7 +129,18 @@ export async function 지도묻기(game: 묻는게임, 자료: string, 곳: stri
   const 미리 = (await game.findAll(선택자).catch(() => [])).find((o) => o.active !== false);
   const 이름 = 미리?.path.split('/').pop();
   // 끊겼거나 맵 훑기가 늘어 안 물은 묶음이 남았으면 잇는다 — 다 물은 지도는 처음부터 새로 묻는다(빌드 · 맵이 바뀌었을 때 다시 만들 수 있게)
-  const 이어 = 앞 !== null && 앞.칸크기 === 훑음.칸크기 && !지도낡음(앞, 훑음) && 앞.간격 === 간격 && 앞.미리보기 === 이름 && 앞.판정 === 칸 && (앞.끊김 || 물을칸고르기(훑음.열림, 간격, 앞.칸들).length > 0) ? 앞 : null;
+  const 같은조건 = 앞 !== null && 앞.칸크기 === 훑음.칸크기 && !지도낡음(앞, 훑음) && 앞.간격 === 간격 && 앞.미리보기 === 이름 && 앞.판정 === 칸;
+  const 이어 = 같은조건 && (앞.끊김 || 물을칸고르기(훑음.열림, 간격, 앞.칸들).length > 0) ? 앞 : null;
+  // 미리보기는 캐릭터 앞에 붙어 뜬다 — 옮기기 전에 둘 사이 바닥 거리를 재 둔다(서는 자리와 심기는 자리가 다르다 · authoring-game-plant-spot 이 쓴다)
+  const 읽기 = 읽기를(game);
+  const [미리자리, 캐릭터자리] = 미리 === undefined ? [null, null] : [벡(await 읽기(미리.path, 'Transform.position')), 벡(await 읽기(훑음.캐릭터, 'Transform.position'))];
+  const 앞거리 = 미리자리 === null || 캐릭터자리 === null ? undefined : Math.round(Math.hypot(미리자리[0] - 캐릭터자리[0], 미리자리[2] - 캐릭터자리[2]) * 100) / 100;
+  // 앞거리를 재기 전에 다 만든 지도는 다시 묻지 않고 거리만 더한다(맵 하나에 4~12분)
+  if (같은조건 && 이어 === null && 앞.앞거리 === undefined && 앞거리 !== undefined) {
+    const 더함: 심기지도 = { ...앞, 선택자, 앞거리 };
+    writeFileSync(심기지도파일(자료, 곳), JSON.stringify(더함));
+    return { 지도: 더함, 물음: 0 };
+  }
   const 칸들 = 물을칸고르기(훑음.열림, 간격, 이어?.칸들 ?? []);
   const 시작 = Date.now();
   const r = await 심기묻기(game, 선택자, 칸, 칸들.map(([i, j]) => [(i + 0.5) * 훑음.칸크기, (j + 0.5) * 훑음.칸크기] as const), 쉼, () => 끊음?.aborted === true || Date.now() - 시작 > 한도ms, 자료);
@@ -144,6 +155,7 @@ export async function 지도묻기(game: 묻는게임, 자료: string, 곳: stri
     미리보기: r.답[0]?.미리보기 ?? 이어!.미리보기,
     판정: 칸,
     선택자,
+    ...((앞거리 ?? 이어?.앞거리) === undefined ? {} : { 앞거리: (앞거리 ?? 이어?.앞거리)! }),
     칸들: [...(이어?.칸들 ?? []), ...새],
     끊김: 새.length < 칸들.length,
     때: new Date().toISOString(),

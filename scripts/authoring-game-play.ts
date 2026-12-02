@@ -221,6 +221,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     console.error(심기.막음);
     return 2;
   }
+  if (심기?.안내 !== undefined) console.error(심기.안내);
   // 시뮬이 고른 순서가 있으면 판은 조작 도우미가 그 순서대로 한다 — 판 함수는 손동작만 돌려준다. 행동기록은 여기 것이라 함수가 끊겨도 남는다
   // 멈춰 둔 판을 같은 계획으로 이어 부르면 앞 기록에 이어 붙인다(시간 한도를 넘는 판은 여러 번에 나눠 돈다)
   const 따라감: 따라간기록 | undefined = 막?.따라갈 === undefined ? undefined : 새기록(자료 !== undefined && 멈춤표시읽기(자료) !== null ? 판기록들(자료).filter((r) => r.값기록?.계획 === 것.계획).at(-1) : undefined);
