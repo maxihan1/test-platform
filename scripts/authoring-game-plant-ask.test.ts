@@ -108,6 +108,13 @@ describe('게임에 심기 묻기', () => {
     expect(b.답.map((x) => x.자리)).toEqual([[3, 4], [9, 4]]);
   });
 
+  it('같은 자리를 두 번 주면 한 번만 묻는다(두 번 물으면 다시 묻기가 한 자리에 한 번만 돌아 둘째가 바로 모름이 된다)', async () => {
+    const g = 가짜게임({ 미리: '/Builder/Ghost', 간격: 0.02 });
+    const r = await 심기묻기(g.game, '//*', 'Placer.CanPlace', [[3, 4], [3, 4]], async (ms) => g.흘리기(ms));
+    expect(r).toMatchObject({ 답: [{ 자리: [3, 4], 됨: true }], 모름: [] });
+    expect(g.물은배율).toHaveLength(1);
+  });
+
   it('같은 자리 · 같은 미리보기 답은 새 답으로 바꾸고, 다른 종류 미리보기 답은 둔다', () => {
     const 답 = (x: number, 됨: boolean, 미리보기: string) => ({ 자리: [x, 1] as const, 됨, 미리보기, 때: 'ㄱ' });
     expect(답합치기([답(1, true, '가'), 답(1, true, '나'), 답(2, true, '가')], [답(1, false, '가')])).toEqual([답(1, true, '나'), 답(2, true, '가'), 답(1, false, '가')]);

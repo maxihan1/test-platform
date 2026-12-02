@@ -7,8 +7,10 @@ import { 끝에멈추기 } from './authoring-game-play-freeze.js';
 
 /** Unity 물리 고정 간격(게임 시간 초). 배율만 낮추면 FixedUpdate 도 그만큼 드물어진다(0.01 배면 0.02초 간격이 실제 2초). Godot 은 물리 tick 이 실제 시간 기준이라 이 필드가 없다 */
 const 고정간격 = 'UnityEngine.Time.fixedDeltaTime';
-/** 마지막 FixedUpdate 의 게임 시각. 옮긴 뒤 물리가 실제로 돌았나 보는 데 쓴다 */
-const 고정때 = 'UnityEngine.Time.fixedTime';
+/** 마지막 FixedUpdate 의 게임 시각. 옮긴 뒤 물리가 실제로 돌았나 보는 데 쓴다. float 인 fixedTime 은 게임 시간 몇 시간 뒤 0.0002초 차이를 못 담아 double 을 읽는다(Unity 2020.2 부터 · SDK 는 2021.3 부터) */
+const 고정때 = 'UnityEngine.Time.fixedTimeAsDouble';
+/** 부를 때 물리 고정 간격이 이보다 작으면 앞 묻기가 되돌리지 못하고 꺼진 것으로 본다(1000Hz · 보통 게임은 0.02 · 0.01). 그 값을 기준으로 또 줄이면 물리가 더 잦아진다 */
+const 간격하한 = 0.001;
 /** 모름이 이만큼 이어지면 게임이 멈춘 것(장면을 여는 중 · 일시정지 창)으로 보고 그만둔다(첫 값). 한도를 다 쓰지 않고 끊김으로 남겨 다시 부를 때 잇는다 */
 export const 모름그만 = 20;
 
@@ -37,6 +39,7 @@ export async function 느리게(game: Pick<Game, 'timeScale' | 'setTimeScale' | 
   const 앞배율 = await game.timeScale().catch(() => NaN);
   if (!Number.isFinite(앞배율)) return { 틀림: `시간 배율을 못 읽었다(${String(앞배율)}). 묻는 동안 둘 배율을 정할 수 없어 묻지 않는다` };
   const 앞간격 = o.물리 ? 수(await game.getStatic(고정간격).catch(() => null)) : null;
+  if (앞간격 !== null && 앞간격 < 간격하한) return { 틀림: `물리 고정 간격이 ${앞간격} 초로 아주 작다. 앞 묻기가 되돌리지 못하고 꺼졌을 수 있어 묻지 않는다. 게임을 다시 켜거나 원래 간격(Unity 기본 0.02)을 알면 control-cli 로 UnityEngine.Time.fixedDeltaTime 을 되돌린 뒤 부른다` };
   const 두기 = async (): Promise<void> => {
     await game.setTimeScale(배율);
     if (앞간격 !== null) await game.setStatic(고정간격, String(앞간격 * 배율));
@@ -44,6 +47,11 @@ export async function 느리게(game: Pick<Game, 'timeScale' | 'setTimeScale' | 
   const 해본다 = async <T,>(무엇: string, 일: () => Promise<T>): Promise<T | null> => 일().catch((e: unknown) => (console.error(`[${o.이름}] ${무엇}: ${글(e)}`), null));
   const 복원 = async (): Promise<void> => {
     if (앞간격 !== null) await game.setStatic(고정간격, String(앞간격)).catch((e: unknown) => console.error(`[${o.이름}] 물리 고정 간격을 ${앞간격} 로 못 되돌렸다(${글(e)}). 손으로 되돌린다`));
+    // 마칠 때 게임이 스스로 0 으로 두었으면(일시정지 창 · 판 끝 화면) 그대로 두고 멈춤 표시도 안 남긴다. 남기면 다음 도구가 게임의 멈춤을 푼다
+    if (앞배율 > 0 && (await game.timeScale().catch(() => NaN)) === 0) {
+      console.log(`[${o.이름}] 마칠 때 게임이 시간 배율을 0 으로 두어 그대로 둔다(일시정지 창 · 판 끝 화면일 수 있다)`);
+      return;
+    }
     // 부를 때 0 이었으면 멈춤 표시를 건드리지 않고 0 으로 둔다(앞 도구가 남긴 풀 값을 0 으로 덮지 않게)
     const 멈춤 = 앞배율 > 0 ? await 끝에멈추기(game, o.자료, 앞배율, true, 해본다, { 판중: true }) : null;
     for (const 줄 of 멈춤?.알림말 ?? []) console.error(`[${o.이름}] ${줄}`);
@@ -68,7 +76,7 @@ export async function 느리게(game: Pick<Game, 'timeScale' | 'setTimeScale' | 
     확인: async () => {
       const 지금 = await game.timeScale().catch(() => NaN);
       if (!Number.isFinite(지금) || 지금 === 둔) return null;
-      await 두기().catch(() => undefined);
+      await 두기().catch((e: unknown) => console.error(`[${o.이름}] 게임이 바꾼 시간 배율 ${지금} 을 ${배율} 로 다시 못 두었다(${글(e)}). 다음 확인에서 다시 둔다`));
       return 지금;
     },
     물리때: async () => 수(await game.getStatic(고정때).catch(() => null)),
@@ -85,8 +93,9 @@ export async function 차례로묻기<T>(줄: T[], 열쇠: (x: T) => string, 묻
   const 모름: T[] = [];
   let 이어모름 = 0;
   while (줄.length > 0) {
-    // 그만둘 때 다시 묻으려고 줄에 넣어 둔 것도 모름으로 센다
-    if (그만?.() === true || 이어모름 >= 모름그만) return { 모름: [...모름, ...줄.filter((x) => 다시.has(열쇠(x)))], 끊김: true };
+    // 한도 · 끊음으로 그만두면 두 번 모른 것만 모름이다(다시 물으려던 것은 안 물은 것이라 다시 부르면 묻는다). 모름이 이어져 그만두면 다시 물으려던 것도 모름으로 센다
+    if (그만?.() === true) return { 모름, 끊김: true };
+    if (이어모름 >= 모름그만) return { 모름: [...모름, ...줄.filter((x) => 다시.has(열쇠(x)))], 끊김: true };
     const x = 줄.shift()!;
     if ((await 묻기(x)) !== null) {
       이어모름 = 0;

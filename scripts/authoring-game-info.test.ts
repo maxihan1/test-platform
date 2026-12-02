@@ -293,6 +293,28 @@ describe('실행', () => {
     expect(찍힘.mock.calls.map((x) => String(x[0])).join('\n')).toContain('다음 도구가 부를 때 푼다');
   }, 15_000);
 
+  it('학습 세션이라도 넘기다 장면이 바뀌어 판이 끝났으면 멈추지 않는다 · 메뉴 · 로딩이 게임 시간으로 기다린다', async () => {
+    const { 자료, 트리 } = 자료만들기(0);
+    writeFileSync(join(자료, 'game-learning.now'), '1');
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const 명령: Command[] = [];
+    let 배율 = 1;
+    let 보냄 = 0;
+    const 길 = 가짜(명령, (c) => {
+      if (c.cmd === 'timescale-get') return { ok: true, timeScale: 배율 };
+      if (c.cmd === 'timescale-set') return ((배율 = c.scale as number), { ok: true });
+      if (c.cmd === 'call') return ((보냄 += 1), { ok: true });
+      if (c.cmd === 'get') return { ok: true, value: 1 };
+      if (c.cmd === 'find-all') return { ok: true, found: [{ path: '/Stage' }] };
+      if (c.cmd === 'scenes') return { ok: true, active: 보냄 > 0 ? 'Menu' : 'S', loaded: [], loads: 0, unloads: 0 };
+      return { ok: true };
+    });
+    expect(await 실행([자료, 'stage:둘째', ...웨, '--call', '/M|M.Skip', '--steps', '3', '--wait', '1'], 트리, {}, 길)).toBe(3);
+    expect(배율).toBe(1);
+    expect(멈춤표시읽기(자료)).toBeNull();
+  }, 15_000);
+
   it('끝까지 넘긴 맵이라도 출현기 값 파일이 그 장면에 없으면 넘기지 않고 멈춘 채 펼치기만 하고, 남기면 0 · 다음에는 안 연다', async () => {
     const { 자료, 트리 } = 자료만들기(0);
     writeFileSync(join(자료, 'game-play', '20261129000000000-정보모으기.json'), JSON.stringify({ 함수: '정보모으기', 값: { 정보모으기: { 곳: 'stage:둘째', 단계: 3, 끝까지: true } }, 치트: true }));

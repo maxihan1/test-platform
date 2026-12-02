@@ -77,6 +77,46 @@ describe('느린 시간', () => {
     expect(고정.간격()).toBe(0.02);
   });
 
+  it('부를 때 물리 간격이 아주 작으면(앞 묻기가 되돌리지 못하고 꺼짐) 그 값을 기준으로 또 줄이지 않고 아무것도 안 건드리고 틀림이다', async () => {
+    const g = 가짜({ 배율: 0.01, 간격: 0.0002 });
+    expect(await 느리게(g.game, 0.01, { 물리: true, 이름: '시험' })).toMatchObject({ 틀림: expect.stringContaining('아주 작다') });
+    expect(g.간격()).toBe(0.0002);
+    expect(await 느리게(g.game, 0.01, { 물리: false, 이름: '시험' })).toMatchObject({ 앞배율: 0.01 });
+  });
+
+  it('다시 두기가 안 먹히면 오류 줄을 찍고 게임이 둔 값은 돌려준다', async () => {
+    const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const g = 가짜({ 간격: 0.02 });
+    const 느림 = await 느리게(g.game, 0.01, { 물리: true, 이름: '시험' });
+    if ('틀림' in 느림) throw new Error(느림.틀림);
+    g.game.setTimeScale = async () => {
+      throw new Error('연결 끊김');
+    };
+    g.게임이둠(0);
+    expect(await 느림.확인()).toBe(0);
+    expect(오류.mock.calls.map((x) => String(x[0])).join('\n')).toContain('다시 못 두었다(연결 끊김)');
+    vi.restoreAllMocks();
+  });
+
+  it('마칠 때 게임이 스스로 배율 0 으로 두었으면(일시정지 창 · 판 끝 화면) 배우는 중이어도 그대로 두고 멈춤 표시를 안 남긴다 · 물리 간격은 되돌린다', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 자료 = mkdtempSync(join(tmpdir(), 'game-slow-'));
+    try {
+      writeFileSync(join(자료, 'game-learning.now'), '1');
+      const g = 가짜({ 배율: 1, 간격: 0.02 });
+      const 느림 = await 느리게(g.game, 0.01, { 물리: true, 이름: '시험', 자료 });
+      if ('틀림' in 느림) throw new Error(느림.틀림);
+      g.게임이둠(0);
+      await 느림.복원();
+      expect(g.배율()).toBe(0);
+      expect(g.간격()).toBe(0.02);
+      expect(멈춤표시읽기(자료)).toBeNull();
+    } finally {
+      rmSync(자료, { recursive: true, force: true });
+      vi.restoreAllMocks();
+    }
+  });
+
   it('배우는 중이면 부를 때 흐르던 게임은 멈춘 채 돌려주고 표시에 부를 때 배율을 남기며, 부를 때 0 이었으면 표시를 건드리지 않는다', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     const 자료 = mkdtempSync(join(tmpdir(), 'game-slow-'));
@@ -127,10 +167,12 @@ describe('모름 다시 묻기', () => {
     expect(본).toEqual([0, 1, 2, 3]);
   });
 
-  it('그만이 참이면 거기서 끊김이다', async () => {
+  it('그만이 참이면 거기서 끊김이다 · 다시 물으려던 것은 안 물은 것이라 모름에 안 넣는다', async () => {
     let 물음 = 0;
     expect(await 차례로묻기([1, 2, 3], String, async () => ((물음 += 1), true), () => 물음 >= 1)).toEqual({ 모름: [], 끊김: true });
     expect(물음).toBe(1);
+    물음 = 0;
+    expect(await 차례로묻기([1, 2, 3], String, async (x) => ((물음 += 1), x === 1 ? null : true), () => 물음 >= 3)).toEqual({ 모름: [], 끊김: true });
   });
 });
 

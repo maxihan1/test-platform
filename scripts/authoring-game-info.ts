@@ -231,8 +231,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       break;
     }
   }
-  // 넘기기가 끝난 바로 뒤에 멈춘다. 학습 세션이면 AI 가 결과를 읽는 동안 판이 흐르지 않게 한다(끝에멈추기)
-  const 끝멈춤 = await 끝에멈추기(game, 자료, 풀림.배율, false, 해본다, { 판중: true });
+  // 넘기기가 끝난 바로 뒤에 멈춘다. 학습 세션이면 AI 가 결과를 읽는 동안 판이 흐르지 않게 한다(끝에멈추기). 판이 끝났으면(장면이 바뀜 · 짐) 메뉴 · 로딩이 게임 시간으로 기다리니 안 멈춘다
+  const 끝멈춤 = await 끝에멈추기(game, 자료, 풀림.배율, false, 해본다, { 판중: !판끝 });
   const 셈 = await 세기.끝난다();
   if (셈.못함 !== null) 못한것.push(셈.못함);
   await 해본다('입력 놓기', () => game.resetInput());

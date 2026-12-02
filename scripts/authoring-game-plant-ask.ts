@@ -72,8 +72,9 @@ export async function 심기묻기(game: 묻는게임, 선택자: string, 칸글
   let 틀림: string | undefined;
   let r: { 모름: 점[]; 끊김: boolean };
   try {
+    // 같은 자리를 두 번 주면 다시 묻기가 한 번만 돌아 둘째가 바로 모름이 된다. 한 번만 묻는다
     r = await 차례로묻기(
-      [...자리들],
+      [...new Map(자리들.map((p) => [자리열쇠(p), p])).values()],
       자리열쇠,
       async (p) => {
         if ((await 느림.확인()) !== null) 바뀜 += 1;
@@ -236,7 +237,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     return 1;
   }
   const 못 = r.답.filter((a) => !a.됨);
-  console.log(`[심기 묻기] ${곳} · ${r.답[0]?.미리보기} — 자리후보 ${r.답.length}개 중 못 심음 ${못.length}개${못.length === 0 ? '' : `: ${못.map((a) => `(${a.자리.join(',')})`).join(' ')} — 시뮬 계산이 뺀다`} → ${심기파일(자료, 곳!)}`);
+  console.log(`[심기 묻기] ${곳} · ${r.답[0]?.미리보기} — 자리후보 ${r.답.length}개 중 못 심음 ${못.length}개${못.length === 0 ? '' : `: ${못.map((a) => `(${a.자리.join(',')})`).join(' ')} — 시뮬 계산이 뺀다`}${(r.바뀜 ?? 0) > 0 ? ` · 묻는 동안 게임이 시간 배율을 ${r.바뀜}번 바꿔 다시 두었다` : ''} → ${심기파일(자료, 곳!)}`);
   return 0;
 }
 
