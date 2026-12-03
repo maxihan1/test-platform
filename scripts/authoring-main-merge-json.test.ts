@@ -191,3 +191,34 @@ describe('main 합치기 — device-plan.json (AFX R12)', () => {
     expect(await main합치기({ 트리, 깃, mainSha, ...판값 })).toEqual({ 사유: expect.stringContaining('PAY-FN-001') });
   });
 });
+
+describe('main 합치기 — 도우미 가이드 (PRP-F0-01)', () => {
+  const 가이드경로 = 'docs/cases/PAY.helpers.md';
+  const 항목 = (이름: string, 완료 = '장바구니가 빈다') => `## ${이름}\n- 언제: 준비\n- 어디서: 로그인 뒤 아무 화면\n- 완료: ${완료}\n`;
+  const 가이드 = (...항목들: string[]) => ['# PAY 도우미 가이드', '', ...항목들].join('\n');
+
+  it('main 이 이 애플리케이션의 도우미 가이드만 바꿔도 합친다', () => {
+    expect(합칠까([가이드경로], 'docs/cases/PAY.md', 'pay')).toBe(true);
+  });
+
+  it('두 요청이 같은 가이드에 각자 더한 도우미를 둘 다 남긴다', async () => {
+    const { 트리, 깃, mainSha } = 갈라놓기(
+      (t) => 쓰기(t, 가이드경로, 가이드(항목('로그인'), 항목('장바구니비우기'))),
+      (t) => 쓰기(t, 가이드경로, 가이드(항목('로그인'), 항목('주문지우기'))),
+      (t) => 쓰기(t, 가이드경로, 가이드(항목('로그인'))),
+    );
+    expect(await main합치기({ 트리, 깃, mainSha, ...판값 })).toEqual({ 합침: true });
+    expect(readFileSync(join(트리, 가이드경로), 'utf8')).toBe(가이드(항목('로그인'), 항목('주문지우기'), 항목('장바구니비우기')));
+    expect(깃(['status', '--porcelain']).낸것).toBe('');
+  });
+
+  it('같은 도우미 항목을 둘이 다르게 고쳤으면 합치지 않고 그 이름을 사유에 싣는다', async () => {
+    const { 트리, 깃, mainSha } = 갈라놓기(
+      (t) => 쓰기(t, 가이드경로, 가이드(항목('로그인', '요청 완료'))),
+      (t) => 쓰기(t, 가이드경로, 가이드(항목('로그인', 'main 완료'))),
+      (t) => 쓰기(t, 가이드경로, 가이드(항목('로그인'))),
+    );
+    expect(await main합치기({ 트리, 깃, mainSha, ...판값 })).toEqual({ 사유: expect.stringContaining('로그인') });
+    expect(readFileSync(join(트리, 가이드경로), 'utf8')).toBe(가이드(항목('로그인', '요청 완료')));
+  });
+});

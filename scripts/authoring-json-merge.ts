@@ -1,4 +1,4 @@
-// 반영 때 design.json · device-plan.json 을 열쇠(요구 번호 · 데이터 이름 · 줄 번호)별 세 판으로 합친다 — 같은 애플리케이션의 두 요청이 각자 더한 것을 둘 다 살린다 (AFX D3 · R12)
+// 반영 때 design.json · device-plan.json · 도우미 가이드를 열쇠(요구 번호 · 데이터 이름 · 줄 번호 · 도우미 이름)별 세 판으로 합친다 — 같은 애플리케이션의 두 요청이 각자 더한 것을 둘 다 살린다 (AFX D3 · R12 · PRP-F0-01)
 // git 의 줄 단위 합치기는 같은 자리에 더한 두 요구를 충돌로 보고, 깨끗이 합쳐도 JSON 이 깨질 수 있어 늘 다시 쓴다
 
 import { type 계획줄, type 나누기계획, 계획모양 } from '../apps/admin/src/catalog/devicePlan.js';
@@ -40,6 +40,17 @@ export function 설계합치기(바탕: string | null, main: string, 요청: str
   if (바 === null || 메 === null || 요 === null) return { 사유: '설계(design.json)를 못 읽어 반영하지 못했다' };
   const r = 열쇠별합치기(바, 메, 요, (x) => x.번호);
   return '충돌' in r ? { 사유: `main 과 이 요청이 같은 요구사항의 설계를 다르게 얼렸다 — ${r.충돌.slice(0, 5).join(' · ')}` } : { 글: 얼린글({ 요구: r.목록 }) };
+}
+
+/**
+ * 도우미 가이드 세 판 → `## <도우미 이름>` 항목 단위로 합친 글. 첫 항목 앞 머리말도 한 항목으로 본다 (PRP-F0-01 · tpx-cases helpers.md).
+ * 두 요청이 같은 자리 뒤에 각자 도우미를 더하면 git 이 충돌로 봐서 케이스를 다시 작성했다. 항목 끝 빈 줄은 견주지 않는다
+ */
+export function 도우미가이드합치기(바탕: string | null, main: string, 요청: string): 합친글 {
+  const 항목들 = (글: string) => 글.split(/^(?=## )/m).map((덩이) => ({ 이름: /^## (.*)/.exec(덩이)?.[1]?.trim() ?? '', 글: 덩이.trimEnd() }));
+  const r = 열쇠별합치기(바탕 === null ? [] : 항목들(바탕), 항목들(main), 항목들(요청), (x) => x.이름);
+  if ('충돌' in r) return { 사유: `main 과 이 요청이 도우미 가이드의 같은 항목을 다르게 고쳤다 — ${r.충돌.slice(0, 5).join(' · ')}` };
+  return { 글: `${r.목록.map((x) => x.글).filter((x) => x !== '').join('\n\n')}\n` };
 }
 
 /**
