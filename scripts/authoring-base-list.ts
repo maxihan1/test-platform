@@ -9,6 +9,39 @@ import { 바뀐파일들 } from './authoring-status.js';
 /** 에이전트가 자료 폴더에 두는 기준 목록 — `git ls-tree -r -z <기준> -- tests` 가 낸 글 그대로 */
 export const 기준목록이름 = 'tests-base.z';
 
+/** 에이전트가 기준 목록 옆에 두는 기준 글 — 케이스 폴더 .ts 파일의 경로 → 기준 SHA 의 글(JSON) */
+export const 기준글이름 = 'tests-base-text.json';
+
+/**
+ * 기준 목록에서 tests/<폴더>/ 의 .ts 글을 모은다. 작성 트리에는 .git 이 없고 자식은 bare git 을 못 읽어
+ * 빠른 검사가 기준 글(키 목록 막음 · 옛 문구 빼기)을 직접 못 읽는다. 그래서 에이전트가 자식을 띄우기 전에 읽어 둔다.
+ * `git cat-file --batch` 한 번으로 읽는다. 파일마다 git 을 띄우면 500개에 27초가 걸렸다
+ */
+export function 기준글묶기(목록글: string, 폴더: string, 배치: (입력: string) => { ok: boolean; 낸것: string; 까닭: string }): Record<string, string> | { 까닭: string } {
+  const 항목들 = 목록글.split('\0').flatMap((항목) => {
+    const 탭 = 항목.indexOf('\t');
+    const 경로 = 항목.slice(탭 + 1);
+    const [, 종류, sha] = 항목.slice(0, 탭).split(' ');
+    return 탭 >= 0 && 종류 === 'blob' && sha !== undefined && 경로.startsWith(`tests/${폴더}/`) && 경로.endsWith('.ts') ? [{ 경로, sha }] : [];
+  });
+  if (항목들.length === 0) return {};
+  const r = 배치(항목들.map((x) => x.sha).join('\n') + '\n');
+  if (!r.ok) return { 까닭: `기준 글을 못 읽었다: ${r.까닭}` };
+  // 크기는 바이트라 바이트로 자른다. utf8 이 아닌 글은 글자가 바뀌어 다음 머리가 어긋나므로 그때 못 읽은 것으로 본다
+  const 몸 = Buffer.from(r.낸것, 'utf8');
+  const 글들: Record<string, string> = {};
+  let 자리 = 0;
+  for (const { 경로, sha } of 항목들) {
+    const 줄끝 = 몸.indexOf(0x0a, 자리);
+    const [머리sha, 종류, 크기] = 몸.subarray(자리, 줄끝).toString('utf8').split(' ');
+    if (줄끝 < 0 || 머리sha !== sha || 종류 !== 'blob') return { 까닭: `기준 글 ${경로}을 못 읽었다` };
+    const 끝 = 줄끝 + 1 + Number(크기);
+    글들[경로] = 몸.subarray(줄끝 + 1, 끝).toString('utf8');
+    자리 = 끝 + 1;
+  }
+  return 글들;
+}
+
 /** git 의 blob 지문 — 고쳤다 되돌린 파일은 `git diff` 처럼 안 바뀐 것으로 본다 */
 const 지문 = (몸: Buffer) => createHash('sha1').update(`blob ${몸.length}\0`).update(몸).digest('hex');
 

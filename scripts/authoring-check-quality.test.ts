@@ -1,11 +1,12 @@
 // 케이스 코드 품질 검사 묶음 — 바뀐 파일만 보기 · 못 읽으면 폴더 전체를 경고로 · 기준 글 읽기 · 서비스 종류 (도메인/작성 §3.6 「프로시저 짜기」)
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
+import { 기준글묶기, 기준글이름, 기준목록이름 } from './authoring-base-list.js';
 import { 기준글읽기, 서비스종류읽기, 품질검사들 } from './authoring-check-quality.js';
 
 const 밖 = mkdtempSync(join(tmpdir(), 'authoring-quality-'));
@@ -32,6 +33,22 @@ function 트리만들기(이름: string, 파일들: Record<string, string>): str
     writeFileSync(join(트리, 경로), 글);
   }
   return 트리;
+}
+
+/** 실제 작성처럼 기준은 트리 밖 git 에 두고(작성 트리에는 .git 이 없다) 에이전트가 자료 폴더에 두는 기준 목록 자리를 돌려준다 */
+function 기준자료(이름: string, 파일들: Record<string, string>): string {
+  const 저장소 = 트리만들기(이름, 파일들);
+  const git = (...인자: string[]) => execFileSync('git', ['-c', 'user.email=a@b.c', '-c', 'user.name=t', ...인자], { cwd: 저장소, encoding: 'utf8' });
+  git('init', '-q');
+  git('add', '.');
+  git('commit', '-q', '-m', 'base');
+  const 자료 = join(밖, `${이름}-자료`);
+  mkdirSync(자료, { recursive: true });
+  const 목록 = join(자료, 기준목록이름);
+  const 목록글 = git('ls-tree', '-r', '-z', 'HEAD', '--', 'tests');
+  writeFileSync(목록, 목록글);
+  writeFileSync(join(자료, 기준글이름), JSON.stringify(기준글묶기(목록글, 'x', (입력) => ({ ok: true, 낸것: execFileSync('git', ['cat-file', '--batch'], { cwd: 저장소, input: 입력, encoding: 'utf8' }), 까닭: '' }))));
+  return 목록;
 }
 
 describe('품질검사들', () => {
@@ -74,14 +91,8 @@ describe('키 목록 누르기 — 이번 작성이 신규로 쓰거나 변경�
   const 케이스 = { 'tests/x/X-TP-001.spec.ts': 절차글("await test.cleanup('치운다', async () => undefined);\n  await 들어가기(game);").replace("import {", "import { 들어가기 } from './helpers/menu.helper.js';\nimport {") };
 
   function 기준두고(이름: string, 기준글: string, 지금글: string) {
-    const 트리 = 트리만들기(이름, { ...케이스, [도우미경로]: 기준글 });
-    const git = (...인자: string[]) => execFileSync('git', ['-c', 'user.email=a@b.c', '-c', 'user.name=t', ...인자], { cwd: 트리, encoding: 'utf8' });
-    git('init', '-q');
-    git('add', '.');
-    git('commit', '-q', '-m', 'base');
-    const 목록 = join(밖, `${이름}-목록.z`);
-    writeFileSync(목록, git('ls-tree', '-r', '-z', 'HEAD', '--', 'tests'));
-    writeFileSync(join(트리, 도우미경로), 지금글);
+    const 트리 = 트리만들기(이름, { ...케이스, [도우미경로]: 지금글 });
+    const 목록 = 기준자료(`${이름}-기준`, { ...케이스, [도우미경로]: 기준글 });
     return 품질검사들(트리, 'x', [도우미경로], { AUTHORING_BASE_LIST: 목록 });
   }
 
@@ -122,19 +133,17 @@ describe('키 목록 누르기 — 이번 작성이 신규로 쓰거나 변경�
 });
 
 describe('기준글읽기 · 서비스종류읽기', () => {
-  it('기준 목록의 blob 으로 기준 글을 읽고, 목록에 없는 파일은 새 파일이라 뺀다 · 목록이 없으면 null', () => {
-    const 트리 = 트리만들기('기준', { 'tests/x/a.ts': '옛 글\n' });
-    const git = (...인자: string[]) => execFileSync('git', ['-c', 'user.email=a@b.c', '-c', 'user.name=t', ...인자], { cwd: 트리, encoding: 'utf8' });
-    git('init', '-q');
-    git('add', '.');
-    git('commit', '-q', '-m', 'base');
-    const 목록 = join(밖, '기준-목록.z');
-    writeFileSync(목록, git('ls-tree', '-r', '-z', 'HEAD', '--', 'tests'));
-    const 읽음 = 기준글읽기(트리, 목록, ['tests/x/a.ts', 'tests/x/새것.ts']);
+  it('에이전트가 둔 기준 글 파일에서 읽고, 목록에 없는 파일은 새 파일이라 뺀다 · 못 읽으면 이유를 돌려준다', () => {
+    const 목록 = 기준자료('기준-git', { 'tests/x/a.ts': '옛 글\n', 'tests/x/d.ts': '둘째 글 한글 ✓\n', 'tests/y/b.ts': '다른 폴더\n', 'tests/x/c.png': 'png' });
+    expect(JSON.parse(readFileSync(join(밖, '기준-git-자료', 기준글이름), 'utf8'))).toEqual({ 'tests/x/a.ts': '옛 글\n', 'tests/x/d.ts': '둘째 글 한글 ✓\n' });
+    const 읽음 = 기준글읽기(목록, ['tests/x/a.ts', 'tests/x/새것.ts']);
     expect(읽음 instanceof Map && 읽음.get('tests/x/a.ts')).toBe('옛 글\n');
     expect(읽음 instanceof Map && 읽음.has('tests/x/새것.ts')).toBe(false);
-    expect(기준글읽기(트리, undefined, ['tests/x/a.ts'])).toEqual({ 까닭: '기준 목록 파일이 없다' });
-    expect(기준글읽기(트리, join(밖, '없다'), ['tests/x/a.ts'])).toMatchObject({ 까닭: expect.stringContaining('기준 목록을 못 읽었다') });
+    expect(기준글읽기(목록, ['tests/y/b.ts'])).toEqual({ 까닭: '기준 글 파일에 tests/y/b.ts이 없다' });
+    expect(기준글읽기(undefined, ['tests/x/a.ts'])).toEqual({ 까닭: '기준 목록 파일이 없다' });
+    expect(기준글읽기(join(밖, '없다'), ['tests/x/a.ts'])).toMatchObject({ 까닭: expect.stringContaining('기준 목록을 못 읽었다') });
+    rmSync(join(밖, '기준-git-자료', 기준글이름));
+    expect(기준글읽기(목록, ['tests/x/a.ts'])).toMatchObject({ 까닭: expect.stringContaining('기준 글 파일을 못 읽었다') });
   });
 
   it('환경으로 서비스 종류를 가른다 — 게임 · 앱 · API · 웹', () => {

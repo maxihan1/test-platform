@@ -2,14 +2,14 @@
 // 순수 검사는 authoring-check-proc.ts · -smell.ts · -smell-kind.ts 에 있고 여기는 파일 읽기 · 종류 가르기 · 막음 / 경고 정하기만 한다
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
+import { 기준글이름 } from './authoring-base-list.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 게임자료환경 } from './authoring-check-game.js';
 import { type 파일글, 구조검사 } from './authoring-check-proc.js';
 import { 박은것, 키목록새자리, 품질경고, 환경계정아이디들 } from './authoring-check-smell.js';
 import { type 서비스종류, 종류냄새 } from './authoring-check-smell-kind.js';
-import { 친다 } from './authoring-io.js';
 
 export interface 품질결과 {
   이름: string;
@@ -27,10 +27,10 @@ export function 서비스종류읽기(env: NodeJS.ProcessEnv): 서비스종류 {
 }
 
 /**
- * 기준 목록(`git ls-tree -r -z` 글)에 든 blob 으로 기준 글을 읽는다. 목록에 없는 파일은 새 파일이라 빈 글이다.
- * 하나라도 못 읽으면 이유를 돌려준다 — 자식은 bare git 을 못 읽을 수 있어서다(authoring-base-list.ts). 부르는 쪽이 경고 머리에 싣는다
+ * 기준 글을 에이전트가 기준 목록 옆에 둔 기준 글 파일에서 읽는다. 목록에 없는 파일은 새 파일이라 뺀다.
+ * 작성 트리에는 .git 이 없어 git 으로는 못 읽는다(authoring-base-list.ts 기준글묶기). 하나라도 못 읽으면 이유를 돌려주고 부르는 쪽이 경고 머리에 싣는다
  */
-export function 기준글읽기(트리: string, 기준목록: string | undefined, 경로들: readonly string[]): Map<string, string> | { 까닭: string } {
+export function 기준글읽기(기준목록: string | undefined, 경로들: readonly string[]): Map<string, string> | { 까닭: string } {
   if (기준목록 === undefined || 기준목록 === '') return { 까닭: '기준 목록 파일이 없다' };
   let 목록글: string;
   try {
@@ -38,18 +38,20 @@ export function 기준글읽기(트리: string, 기준목록: string | undefined
   } catch (e) {
     return { 까닭: `기준 목록을 못 읽었다: ${e instanceof Error ? e.message : String(e)}` };
   }
-  const sha = new Map<string, string>();
-  for (const 항목 of 목록글.split('\0')) {
-    const 탭 = 항목.indexOf('\t');
-    if (탭 >= 0) sha.set(항목.slice(탭 + 1), 항목.slice(0, 탭).split(' ')[2] ?? '');
+  const 목록경로 = new Set(목록글.split('\0').map((항목) => 항목.slice(항목.indexOf('\t') + 1)));
+  const 볼 = 경로들.filter((p) => 목록경로.has(p));
+  if (볼.length === 0) return new Map();
+  let 묶음: Record<string, string | undefined>;
+  try {
+    묶음 = JSON.parse(readFileSync(join(dirname(기준목록), 기준글이름), 'utf8')) as Record<string, string | undefined>;
+  } catch (e) {
+    return { 까닭: `기준 글 파일을 못 읽었다: ${e instanceof Error ? e.message : String(e)}` };
   }
   const 글들 = new Map<string, string>();
-  for (const 경로 of 경로들) {
-    const 기준 = sha.get(경로);
-    if (기준 === undefined) continue;
-    const r = 친다('git', ['cat-file', 'blob', 기준], 트리);
-    if (!r.ok) return { 까닭: `기준 글 ${경로}을 못 읽었다: ${r.까닭}` };
-    글들.set(경로, r.낸것);
+  for (const 경로 of 볼) {
+    const 글 = 묶음[경로];
+    if (typeof 글 !== 'string') return { 까닭: `기준 글 파일에 ${경로}이 없다` };
+    글들.set(경로, 글);
   }
   return 글들;
 }
@@ -71,7 +73,7 @@ export function 품질검사들(트리: string, 폴더: string, 바뀐: string[]
   const 못좁힘 = 좁힘 ? undefined : `바뀐 파일을 못 읽어 폴더 전체를 봤다${바뀐 === null ? '' : ` — ${바뀐.까닭}`}`;
 
   // 기준 글은 바뀐 파일만 읽는다. 못 읽으면 늘어난 수를 못 가려 지금 수 전체를 경고로 센다
-  const 읽은기준 = 기준글읽기(트리, env.AUTHORING_BASE_LIST, [...볼]);
+  const 읽은기준 = 기준글읽기(env.AUTHORING_BASE_LIST, [...볼]);
   const 기준 = 읽은기준 instanceof Map ? 읽은기준 : null;
   // 누가 쓴 반복인지 가릴 수 있을 때만 막는다. 기준이나 변경 목록을 못 읽으면 품질 경고에서 센다
   const 키목록막음 = 기준 !== null && 못좁힘 === undefined;
