@@ -86,7 +86,7 @@ description: 작성 에이전트(scripts/authoring-agent.ts — 서버 author �
 - AskUserQuestion(답할 사람이 없다. 사람은 PR 본문에서 표를 본다)
 - **다른 서비스의 테스트 폴더 읽기 · 베끼기** — 프롬프트의 테스트 폴더 말고 `tests/<다른 폴더>` 의 Page Object · 부품 · 도우미를 열거나 복사해 출발하지 않는다.
   같은 앱처럼 보여도 고객사 서비스끼리는 다른 제품이라 틀린 부품이 섞인다(R8 MKF 가 `tests/mku` 를 복사했다 · PRD-F9-32). 부품은 이번 서비스 화면에서 새로 만든다. 형식은 `tpx-cases` 의 `references/example.md` 본보기 하나만 본다. `tests/demo` · `tests/todo` 도 본보기가 아니다(`tests/todo` 는 케이스에서 locator 를 바로 쓴다 · 2026-11-02)
-- **작업 폴더 밖 파일 수정** — 바꾸는 것은 `tests/<폴더>/*.spec.ts` · `tests/<폴더>/pages/*.page.ts` · `tests/<폴더>/components/*.component.ts` · `tests/<폴더>/helpers/*.helper.ts` · 나누기 계획 `tests/<폴더>/device-plan.json` 와 `docs/cases/<접두사>.md` · 가이드 요약 `docs/cases/<접두사>.guide.md` · 얼린 설계 `docs/cases/<접두사>.design.json`(얼리기 명령이 쓴다) 뿐이다.
+- **작업 폴더 밖 파일 수정** — 바꾸는 것은 `tests/<폴더>/*.spec.ts` · `tests/<폴더>/pages/*.page.ts` · `tests/<폴더>/components/*.component.ts` · `tests/<폴더>/helpers/*.helper.ts` · 나누기 계획 `tests/<폴더>/device-plan.json` 와 `docs/cases/<접두사>.md` · 가이드 요약 `docs/cases/<접두사>.guide.md` · 도우미 가이드 `docs/cases/<접두사>.helpers.md`(`tpx-cases` `helpers.md`) · 얼린 설계 `docs/cases/<접두사>.design.json`(얼리기 명령이 쓴다) 뿐이다.
   표준 기획서 절이 있으면 자료 폴더의 결과 파일(`out/prd.json`)과 원장 사본(`npm run prd:ledger` 가 쓰는 `ledger.json`)도 바뀐다. 저장소 밖이라 커밋되지 않는다.
   다른 파일이 바뀌면 에이전트 스크립트가 push 를 거부한다. `tests/` · `docs/` 밖에 새로 만든 파일(실행 로그 등)은 에이전트가 지우고 올린다.
   필요한 출력은 `$TMPDIR` 에 둔다 (2026-10-03, 11203 이 `$로그` 파일 하나로 멈췄다)
@@ -135,6 +135,7 @@ description: 작성 에이전트(scripts/authoring-agent.ts — 서버 author �
    무엇을 실을지는 `references/3-gate.md` 를 읽고 정한다
 4. §4 selector 확정 → §5 케이스 작성 — `references/4-selector.md` → `references/5-writing.md`.
    `4-selector.md` 는 웹 요소 찾기 규칙이다. Android 앱은 그 대신 이 스킬의 `references/app.md` §2(요소 주소) · §5(눌러 가며 읽기)를, 게임은 종류 입구가 정한 파일을 연다. 둘 다 `4-selector-common.md`(R9 · R10)는 연다
+   도우미(`helpers/*.helper.ts`)를 쓰거나 손보기 전에는 `references/helpers.md` 를 연다. 도우미 목록을 먼저 실행하고, 쓴 도우미는 도우미 가이드에 언제 · 어디서 · 완료를 적는다. 종류와 상관없다(2026-12-03)
    케이스는 UI Test 와 Functional Test 두 종류다(R17). 예외 · 경계는 근거 넷에 적힌 것만 만든다(R18). 설계 목록의 칸은 빼지 않는다(2단계). 동작 요구는 Functional 케이스로 덮는다(R19).
    UI Test · Functional Test 둘 다 Page Object 를 쓴다(`two-kinds.md` 「Page Object」).
    §4 에서 기획서에 없는 화면 입력 규칙을 보면 표에 미확정 줄을 더해 케이스로 쓴다(`two-kinds.md` 「화면에만 있는 입력 규칙」). 이어 작성은 더하지 않고 결과 요약에 적는다(`references/prd.md` §5).
@@ -155,7 +156,7 @@ npm run -s authoring:run -- 마지막 <폴더>; echo "EXIT=$?"
 
 **돌려 보기 명령 앞에는 대상 서버 주소를 붙인다.** `PLATFORM_BASE_URL=<프롬프트 대상 서버 목록의 운영 아닌 주소> npm run -s authoring:run -- …` 형태다. 역방향 · API 는 에이전트가 이미 넣어 두어 붙이지 않는다. 앱 디바이스 모드(`앱` · `앱서버`)도 붙이지 않는다. 명령이 계정 맨 앞의 앱 줄 주소로 간다(`references/app.md` §4). 주소가 없으면 명령이 「PLATFORM_BASE_URL 이 없다」를 찍고 `EXIT` 2 로 멈춘다(명령이 서버를 저절로 고르지 않는다. 목록에 운영 서버가 섞일 수 있다. 2026-10-22 PRD-F14-02)
 
-빠른 검사 명령 (`scripts/authoring-check.ts` · 2026-10-19)은 빠진 요구 검사(`check:ledger --tests --agent`) · 타입 검사 · 케이스 형식 검사 · 케이스와 요구 목록 맞춰 보기(관문 2. 프로그램이 글자로 비교한다. 눈으로 하지 않는다) · 확인 하나에 값 하나(`tpx-cases` `5-writing.md` R12 아래. 이번에 바꾼 케이스만) · 케이스 모양(기다림 · 케이스 안 화면 요소 · 문구 형식. `tpx-cases` `6-gates.md`. 이번에 바꾼 케이스만) · 비밀번호 노출 점검(`tests/<폴더>` · 목록 · 가이드 요약 · 더 준 경로)을 차례로 돈다.
+빠른 검사 명령 (`scripts/authoring-check.ts` · 2026-10-19)은 빠진 요구 검사(`check:ledger --tests --agent`) · 타입 검사 · 케이스 형식 검사 · 케이스와 요구 목록 맞춰 보기(관문 2. 프로그램이 글자로 비교한다. 눈으로 하지 않는다) · 확인 하나에 값 하나(`tpx-cases` `5-writing.md` R12 아래. 이번에 바꾼 케이스만) · 케이스 모양(기다림 · 케이스 안 화면 요소 · 문구 형식. `tpx-cases` `6-gates.md`. 이번에 바꾼 케이스만) · 도우미 인수인계(목록을 안 보고 도우미를 손봄 · 남은 draft 도우미 · 도우미 가이드 누락. `tpx-cases` `helpers.md` 의 "빠른 검사가 보는 것") · 비밀번호 노출 점검(`tests/<폴더>` · 목록 · 가이드 요약 · 더 준 경로)을 차례로 돈다.
 첫 줄이 검사마다의 통과 / 어긋남이고 어긋난 것만 줄마다 찍는다. 원장 줄(`원장: …`)도 찍는다. `EXIT` 0 = 다 통과 · 1 = 어긋남 있음 · 2 = 잘못 불렀다. 긴 로그는 기록 자리의 `check-*.log`. 「관문 0 일찍」은 지금처럼 `check:ledger` 를 `--tests` 없이 돈다. 원장이 없으면(프롬프트 원장 절이 「원장 없음」) 원장 자리에 `없음` 을 넣는다. 빠진 요구 검사가 「건너뜀」으로 찍힌다
 
 돌려 보기 명령 (`scripts/authoring-run3.ts` · 2026-10-19)은 돌릴 케이스를 고르고 실패한 케이스의 첫 오류 줄만 찍는다. 출력이 짧아 로그로 돌리지 않는다.
