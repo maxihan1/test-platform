@@ -81,6 +81,25 @@ describe('웨이브넘기기', () => {
     expect(부름).toEqual(['Spawner.ClearLive', 'Spawner.SkipWave', 'Spawner.ClearLive', 'Spawner.SkipWave']);
   });
 
+  it('번호가 오른 뒤 처치로 적 수만 줄면 10초에 다음을 넘기고 · 적 수가 오르내리길 그치지 않아도 120초에서 넘긴다', async () => {
+    const 넘김 = (적수: () => number) => {
+      let 웨이브 = 2;
+      return { get: async () => 웨이브, setupCall: async (_주소: string, 메서드: string) => void (메서드.endsWith('SkipWave') && (웨이브 += 1)), 적수: async () => 적수() };
+    };
+    const 줄기 = 가짜시간();
+    let 남은 = 50;
+    const 잡힘 = 넘김(() => (남은 = Math.max(0, 남은 - 1)));
+    await expect(웨이브넘기기(잡힘, 자리(잡힘.적수), async () => false, { ...줄기, 최대넘김: 1 })).resolves.toBe(false);
+    expect(줄기.시계()).toBeGreaterThanOrEqual(10_000);
+    expect(줄기.시계()).toBeLessThan(11_000);
+    const 출렁 = 가짜시간();
+    let 읽음 = 0;
+    const 오르내림 = 넘김(() => ((읽음 += 1) % 2) + 1);
+    await expect(웨이브넘기기(오르내림, 자리(오르내림.적수), async () => false, { ...출렁, 최대넘김: 1 })).resolves.toBe(false);
+    expect(출렁.시계()).toBeGreaterThanOrEqual(120_000);
+    expect(출렁.시계()).toBeLessThan(121_000);
+  });
+
   it('최대 넘김까지 안 보이면 거짓을 돌려준다', async () => {
     const 출현 = 가짜출현기(2);
     await expect(웨이브넘기기(출현.game, 자리(), async () => false, { 최대넘김: 3, ...가짜시간() })).resolves.toBe(false);
