@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { 게임기록줄이기, 기록글, 기록모으기, 목록, 쓰는곳, 쓰는곳글, 앱기록줄이기, 줄이기 } from './authoring-helper-list.js';
+import { 게임기록줄이기, 기록글, 기록모으기, 목록, 빈목록, 쓰는곳, 쓰는곳글, 앱기록줄이기, 줄이기 } from './authoring-helper-list.js';
 
 const 자리들: string[] = [];
 const 임시 = () => {
@@ -106,7 +106,7 @@ describe('목록', () => {
     mkdirSync(join(뿌리, 'tests', 'app', 'helpers'), { recursive: true });
     writeFileSync(join(뿌리, 'tests', 'app', 'helpers', 'api.helper.ts'), 'export async function 로그인(id: string) { return id; }');
     expect(목록(뿌리, 'app')).toContain(':1 로그인 (id: string) => Promise<string> · 케이스 0\n      가이드 없음.');
-    expect(목록(뿌리, 'none')).toBe('tests/none 에 helpers · components 파일이 없다');
+    expect(목록(뿌리, 'none')).toBe(빈목록('none'));
     const 설정없음 = 임시();
     mkdirSync(join(설정없음, 'tests', 'app', 'helpers'), { recursive: true });
     writeFileSync(join(설정없음, 'tests', 'app', 'helpers', 'api.helper.ts'), 'export const a = 1;');

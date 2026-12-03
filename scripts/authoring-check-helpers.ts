@@ -88,10 +88,11 @@ export function 가이드읽기(글: string): Map<string, 가이드칸> {
   const 결과 = new Map<string, 가이드칸>();
   let 지금: 가이드칸 | undefined;
   for (const 줄 of 글.split('\n')) {
-    const 머리 = /^##\s+([\p{L}\p{N}_$]+)\s*$/u.exec(줄);
-    if (머리 !== null) {
-      지금 = {};
-      결과.set(머리[1]!, 지금);
+    // 제목 줄이면 앞 항목을 닫는다. 이름 형식이 아닌 제목(띄어쓰기 · 괄호 · 백틱) 아래 칸이 앞 항목을 덮지 않게
+    if (줄.startsWith('#')) {
+      const 머리 = /^##\s+([\p{L}\p{N}_$]+)\s*$/u.exec(줄);
+      지금 = 머리 === null ? undefined : {};
+      if (머리 !== null) 결과.set(머리[1]!, 지금!);
       continue;
     }
     const 칸 = /^-\s*(언제|어디서|완료)\s*:\s*(.*\S)\s*$/u.exec(줄);
@@ -100,11 +101,19 @@ export function 가이드읽기(글: string): Map<string, 가이드칸> {
   return 결과;
 }
 
-/** helpers 파일이 내보내는 함수 이름(함수 선언과 화살표 · 함수 식을 담은 const). 상수 · 타입 · 클래스는 빼서 가이드를 안 바란다 */
+/**
+ * helpers 파일에서 가이드를 바라는 함수 이름(함수 선언과 화살표 · 함수 식을 담은 const). 상수 · 타입 · 클래스는 빼고 오버로드는 한 번만 센다.
+ * 도우미 목록도 이 함수로 가이드 줄을 붙일지 정해 둘이 같은 것을 바란다. 감싼 함수(재시도(async …))는 못 알아본다
+ */
 export function 내보낸함수들(f: 파일글): { 이름: string; 줄: number }[] {
+  const 본 = new Set<string>();
   return 읽기(f).statements.flatMap((s) => {
     if (!ts.getModifiers(s as ts.HasModifiers)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) return [];
-    if (ts.isFunctionDeclaration(s) && s.name !== undefined) return [{ 이름: s.name.text, 줄: 줄번호(s) }];
+    if (ts.isFunctionDeclaration(s) && s.name !== undefined) {
+      if (본.has(s.name.text)) return [];
+      본.add(s.name.text);
+      return [{ 이름: s.name.text, 줄: 줄번호(s) }];
+    }
     if (ts.isVariableStatement(s))
       return s.declarationList.declarations.flatMap((d) => (ts.isIdentifier(d.name) && d.initializer !== undefined && (ts.isArrowFunction(d.initializer) || ts.isFunctionExpression(d.initializer)) ? [{ 이름: d.name.text, 줄: 줄번호(d) }] : []));
     return [];
@@ -127,7 +136,8 @@ export function 가이드빠짐(바뀐: readonly 파일글[], 폴더글들: read
       if (빈칸.length > 0) 줄들.push(`${f.경로}:${함수.줄} 도우미 ${함수.이름} 의 가이드 ${칸 === undefined ? '항목이 없다' : `칸(${빈칸.join(' · ')})이 비었다`}. ${가이드자리} 에 "## ${함수.이름}" 아래 언제 · 어디서 · 완료를 적는다`);
     }
   }
-  const 있는함수 = new Set(폴더글들.filter((f) => 함수도우미파일(f.경로)).flatMap((f) => 내보낸함수들(f).map((x) => x.이름)));
-  for (const 이름 of 가이드.keys()) if (!있는함수.has(이름)) 줄들.push(`${가이드자리}:1 가이드의 ${이름} 은 helpers 에 없는 함수다. 코드에서 지웠으면 가이드에서도 지운다`);
+  // 사라진 이름은 넓게 본다. helpers · components · draft 가 내보낸 이름 어디에도 없을 때만 막는다(감싼 함수 · 옮기는 중인 draft 를 막지 않게)
+  const 있는이름 = new Set(폴더글들.filter((f) => 도우미파일(f.경로)).flatMap((f) => 내보낸이름들(읽기(f)).map((x) => x.이름)));
+  for (const 이름 of 가이드.keys()) if (!있는이름.has(이름)) 줄들.push(`${가이드자리}:1 가이드의 ${이름} 은 helpers · components 에 없는 이름이다. 코드에서 지웠으면 가이드에서도 지운다`);
   return 줄들;
 }

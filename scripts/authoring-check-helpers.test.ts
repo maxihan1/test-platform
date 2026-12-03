@@ -85,9 +85,24 @@ describe('도우미 가이드', () => {
     expect(가이드빠짐([{ 경로: 'tests/cat/helpers/draft-x.helper.ts', 글: 'export async function x() {}' }], [], null, 'docs/cases/CAT.helpers.md')).toEqual([]);
   });
 
+  it('이름 형식이 아닌 제목 아래 칸은 앞 항목을 덮지 않는다', () => {
+    const 글 = `${가이드}\n## \`보스찾기\`\n- 언제: 단계\n`;
+    expect(가이드읽기(글).get('맵들어가기')?.언제).toBe('준비');
+    expect(가이드읽기(글).has('보스찾기')).toBe(false);
+  });
+
+  it('오버로드는 한 번만 바라고, 감싼 함수 · draft 이름이 가이드에 있어도 사라진 이름으로 막지 않는다', () => {
+    const 오버로드 = { 경로: 'tests/cat/helpers/map.helper.ts', 글: 'export function 맵들어가기(): void;\nexport function 맵들어가기(n: number): void;\nexport function 맵들어가기(n?: number) { void n; }' };
+    expect(가이드빠짐([오버로드], [오버로드], null, 'docs/cases/CAT.helpers.md')).toHaveLength(1);
+    const 감싼 = { 경로: 'tests/cat/helpers/retry.helper.ts', 글: 'export const 다시맵들어가기 = 재시도(async () => {});' };
+    const 초안 = { 경로: 'tests/cat/helpers/draft-a.helper.ts', 글: 'export async function 심기() {}' };
+    const 넓은가이드 = `${가이드}\n## 다시맵들어가기\n- 언제: 준비\n- 어디서: x\n- 완료: y\n\n## 심기\n- 언제: 단계\n- 어디서: x\n- 완료: y\n`;
+    expect(가이드빠짐([도우미], [도우미, 감싼, 초안], 넓은가이드, 'docs/cases/CAT.helpers.md')).toEqual([]);
+  });
+
   it('가이드에만 있고 코드에서 사라진 이름은 막고, 도우미도 가이드도 안 건드리면 안 본다', () => {
     const 옛가이드 = `${가이드}\n## 지운함수\n- 언제: 준비\n- 어디서: x\n- 완료: y\n`;
-    expect(가이드빠짐([도우미], [도우미], 옛가이드, 'docs/cases/CAT.helpers.md')).toEqual(['docs/cases/CAT.helpers.md:1 가이드의 지운함수 은 helpers 에 없는 함수다. 코드에서 지웠으면 가이드에서도 지운다']);
+    expect(가이드빠짐([도우미], [도우미], 옛가이드, 'docs/cases/CAT.helpers.md')).toEqual(['docs/cases/CAT.helpers.md:1 가이드의 지운함수 은 helpers · components 에 없는 이름이다. 코드에서 지웠으면 가이드에서도 지운다']);
     expect(가이드빠짐([케이스], [도우미], 옛가이드, 'docs/cases/CAT.helpers.md')).toEqual([]);
     expect(가이드빠짐([], [도우미], 옛가이드, 'docs/cases/CAT.helpers.md', true)).toHaveLength(1);
   });

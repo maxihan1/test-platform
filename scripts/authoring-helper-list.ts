@@ -11,7 +11,7 @@ import ts from 'typescript';
 import { 앱기록자리 } from './authoring-app-state.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 게임자료환경 } from './authoring-check-game.js';
-import { type 가이드칸, 가이드경로, 가이드읽기, 가이드칸이름, 목록표시남기기 } from './authoring-check-helpers.js';
+import { type 가이드칸, 가이드경로, 가이드읽기, 가이드칸이름, 내보낸함수들, 목록표시남기기 } from './authoring-check-helpers.js';
 import { 게임자리 } from './authoring-game.js';
 
 /** 실행 기록 한 건을 줄인 것. 게임은 플레이 기록(game-play), 앱은 준비 도우미 불러 보기 기록(app-state) */
@@ -103,7 +103,6 @@ interface 내보낸것 {
   이름: string;
   줄: number;
   모양: string;
-  함수: boolean;
 }
 
 /** 파일이 내보내는 값마다 모양. 함수는 서명, 클래스는 메서드 이름들, 그 밖은 타입. 타입만 내보낸 것은 뺀다 */
@@ -119,17 +118,15 @@ function 내보낸것들(검사기: ts.TypeChecker, 파일: ts.SourceFile): 내�
     const 줄 = 선언.getSourceFile().getLineAndCharacterOfPosition(선언.getStart()).line + 1;
     const 타입 = 검사기.getTypeOfSymbolAtLocation(진짜, 선언);
     let 모양: string;
-    let 함수 = false;
     if (진짜.flags & ts.SymbolFlags.Class) {
       const 인스턴스 = 검사기.getDeclaredTypeOfSymbol(진짜);
       const 메서드 = 인스턴스.getProperties().filter((p) => p.flags & ts.SymbolFlags.Method && !p.name.startsWith('#')).map((p) => p.name);
       모양 = `클래스 · 메서드 ${메서드.join(', ') || '없음'}`;
     } else {
       const 서명 = 타입.getCallSignatures()[0];
-      함수 = 서명 !== undefined;
       모양 = 서명 === undefined ? 검사기.typeToString(타입) : 검사기.signatureToString(서명, undefined, ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.WriteArrowStyleSignature);
     }
-    결과.push({ 이름: 기호.name, 줄, 모양: 줄이기(모양), 함수 });
+    결과.push({ 이름: 기호.name, 줄, 모양: 줄이기(모양) });
   }
   return 결과.sort((a, b) => a.줄 - b.줄);
 }
@@ -139,7 +136,6 @@ function 파일들(폴더길: string, 아래: string, 끝: string): string[] {
   return existsSync(자리) ? readdirSync(자리).filter((f) => f.endsWith(끝)).sort().map((f) => join(자리, f)) : [];
 }
 
-/** 목록 글. 저장소 뿌리 · 테스트 폴더 이름 · 자료 폴더(없으면 실행 기록 칸은 비운다) */
 /** 목록 줄 밑에 붙는 가이드 한 줄 */
 export function 가이드글(칸: 가이드칸 | undefined): string {
   if (칸 === undefined) return '가이드 없음. 정의를 열어 무엇을 기다리고 언제 완료되는지 본다';
@@ -148,11 +144,14 @@ export function 가이드글(칸: 가이드칸 | undefined): string {
 
 /** 목록이 제대로 나왔을 때 첫 줄 머리. 목록 명령은 이 머리로 나왔을 때만 목록을 봤다는 표시를 남긴다 */
 export const 목록머리 = '# 도우미 목록.';
+/** helpers · components 가 아직 없는 폴더의 목록 글. 첫 도우미를 쓰기 전에 본 것이라 이것도 목록을 본 것으로 센다 */
+export const 빈목록 = (폴더: string) => `tests/${폴더} 에 helpers · components 파일이 없다`;
 
+/** 목록 글. 저장소 뿌리 · 테스트 폴더 이름 · 자료 폴더(없으면 실행 기록 칸은 비운다) */
 export function 목록(뿌리: string, 폴더: string, 자료?: string): string {
   const 폴더길 = join(뿌리, 'tests', 폴더);
   const 대상 = [...파일들(폴더길, 'helpers', '.ts'), ...파일들(폴더길, 'components', '.ts')].filter((f) => !f.endsWith('.test.ts'));
-  if (대상.length === 0) return `tests/${폴더} 에 helpers · components 파일이 없다`;
+  if (대상.length === 0) return 빈목록(폴더);
   const 읽은설정 = ts.readConfigFile(join(뿌리, 'tsconfig.json'), ts.sys.readFile);
   if (읽은설정.error !== undefined) return `${뿌리}/tsconfig.json 을 못 읽었다. 저장소 뿌리에서 실행한다`;
   const 설정 = ts.parseJsonConfigFileContent(읽은설정.config, ts.sys, 뿌리);
@@ -170,12 +169,13 @@ export function 목록(뿌리: string, 폴더: string, 자료?: string): string 
     if (원본 === undefined) continue;
     const 것들 = 내보낸것들(검사기, 원본);
     if (것들.length === 0) continue;
+    const 가이드바람 = /\/helpers\//.test(파일) && !/\/helpers\/draft-/.test(파일) ? new Set(내보낸함수들({ 경로: 파일, 글: 파일글.get(파일) ?? '' }).map((x) => x.이름)) : new Set<string>();
     줄들.push(relative(뿌리, 파일));
     for (const 것 of 것들) {
       const 기록 = 게임기록.get(것.이름) ?? 앱기록.get(것.이름);
       const 실행칸 = 자료 === undefined ? '' : ` · ${기록글(기록)}`;
       줄들.push(`  :${것.줄} ${것.이름} ${것.모양}${실행칸} · ${쓰는곳글(쓰는곳(것.이름, 파일, 파일글))}`);
-      if (것.함수 && /\/helpers\//.test(파일)) 줄들.push(`      ${가이드글(가이드.get(것.이름))}`);
+      if (가이드바람.has(것.이름)) 줄들.push(`      ${가이드글(가이드.get(것.이름))}`);
     }
   }
   return 줄들.join('\n');
@@ -191,7 +191,7 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
     const 글 = 목록(process.cwd(), 폴더, 자료인자 || 환경자료);
     console.log(글);
     // 빠른 검사가 이 작성에서 목록을 봤나 확인한다(authoring-check-helpers 목록안봄). 검사가 보는 환경 자료 폴더에만, 목록이 제대로 나왔을 때만 남긴다
-    const 못남김 = 글.startsWith(목록머리) ? 목록표시남기기(환경자료, 폴더) : null;
+    const 못남김 = 글.startsWith(목록머리) || 글 === 빈목록(폴더) ? 목록표시남기기(환경자료, 폴더) : null;
     if (못남김 !== null) console.error(`[도우미 목록] 목록을 봤다는 표시를 못 남겼다. ${못남김}`);
   }
 }
