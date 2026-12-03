@@ -41,6 +41,8 @@ describe('해 보는 줄', () => {
     expect(해보는줄인가('cat /etc/hosts')).toBe(false);
     expect(해보는줄인가('npx appium-cli -s probe tap e1')).toBe(true);
     expect(해보는줄인가('cd x && npx tsx ./tests/demo/helpers/seed.ts')).toBe(true);
+    expect(해보는줄인가("npx tsx scripts/authoring-app-state.ts mta 글올리기 '[\"가\"]' --admin")).toBe(true);
+    expect(해보는줄인가('npx tsx scripts/authoring-app-find.ts /x --screen app:.A/홈')).toBe(false);
   });
 
   it('17자리 시각', () => {

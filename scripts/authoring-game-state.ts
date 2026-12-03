@@ -36,7 +36,7 @@ export function 결과글(값: unknown, 비밀들: readonly string[]): string {
 }
 
 /** 에이전트가 넘긴 PLATFORM_ADMIN_KEY — 깨졌으면 없는 것으로 본다(값을 글에 싣지 않는다) */
-function 어드민키(글: string | undefined): { header: string; value: string } | null {
+export function 어드민키(글: string | undefined): { header: string; value: string } | null {
   try {
     const 키 = JSON.parse(글 || 'null') as { header?: unknown; value?: unknown } | null;
     return typeof 키?.header === 'string' && typeof 키.value === 'string' ? { header: 키.header, value: 키.value } : null;

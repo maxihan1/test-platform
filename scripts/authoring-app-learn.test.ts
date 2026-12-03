@@ -228,6 +228,14 @@ describe('프롬프트', () => {
     expect(글).not.toMatch(/표준 기획서 현재 버전|prd-current/);
   });
 
+  it('배우려면 모든 수단을 쓰고 준비 도우미는 해 보기 명령 안에서 불러 보기 명령으로 부른다 — 관리 API 는 --admin', () => {
+    const 글 = 앱학습프롬프트({ 서비스: 'MTA', 폴더: 'mta', 자료: '/자료' }, 거리);
+    expect(글).toContain("npx tsx scripts/authoring-app-state.ts mta <함수> '<인자 JSON 배열>'");
+    expect(글).toContain('`--admin`');
+    expect(글).toContain('디버그 메뉴');
+    expect(글).toContain('데이터 세팅 줄');
+  });
+
   it('다음 세션은 쪽지를, 이어 작성은 맡은 줄만 싣는다', () => {
     const 다음 = 앱학습프롬프트({ 서비스: 'MTA', 폴더: 'mta', 자료: '/자료' }, { ...거리, 차례: 2, 쪽지: '설정 화면 볼 것' });
     expect(다음).toContain('> 설정 화면 볼 것');

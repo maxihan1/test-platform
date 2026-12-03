@@ -16,8 +16,8 @@ const 명령상한 = 50;
 const 한명령_ms = 5 * 60_000;
 // 화면 읽기만 하는 appium-cli 명령은 「본 기록」이다 · 실패로 멈춰 안 돈 줄은 안 센다 — 누르기 · 적기 · 밀기 · 딥링크가 있어야 해 본 기록이다(장치 ② ③)
 const 해보는명령 = new Set(['tap', 'click', 'long-press', 'double-tap', 'swipe-in', 'drag', 'pinch-open', 'pinch-close', 'tap-xy', 'draw', 'fill', 'clear', 'swipe', 'press', 'type', 'back', 'deeplink', 'scroll-to']);
-// 서비스 도우미는 테스트 폴더의 파일을 tsx 로 부른다(`cd x && npx tsx ./tests/…` 꼴도)
-const 도우미꼴 = /(^|[\s;&|])npx\s+tsx\s+(\.\/)?tests\//;
+// 서비스 도우미는 테스트 폴더의 파일을 tsx 로 부르거나(`cd x && npx tsx ./tests/…` 꼴도) 준비 도우미 불러 보기 명령으로 부른다(2026-12-04 PRP-F3-01)
+const 도우미꼴 = /(^|[\s;&|])npx\s+tsx\s+(\.\/)?(tests\/|scripts\/authoring-app-state\.ts\s)/;
 // 값을 띄어 쓰는 appium-cli 옵션 — 그 값을 명령으로 읽지 않게 건너뛴다
 const 값옵션 = new Set(['-s', '--session']);
 
