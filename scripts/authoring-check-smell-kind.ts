@@ -1,5 +1,5 @@
 // 케이스 코드 냄새 검사(종류별 경고) — 웹 · 앱 · 게임이 각자 잘 빠지는 꼴을 짚는다 (도메인/작성 §3.6 「프로시저 짜기」 · AIM-F4-01)
-// 줄만 낸다. 확신이 없는 꼴이라 종료 코드에는 넣지 않고 경고로만 쓴다
+// 줄만 낸다. 확신이 없는 꼴이라 종료 코드에는 넣지 않고 경고로만 쓴다. 앱의 좌표 누르기 · XPath 같은 확실한 꼴은 authoring-check-app.ts 가 오류로 막는다
 
 import ts from 'typescript';
 
@@ -60,10 +60,6 @@ const 기기분기 = /samsung|삼성|xiaomi|huawei|\boppo\b|\bvivo\b|pixel|galax
 // kit 앱비우기 · 앱다시깔기가 지침이 정한 길이다(tpx-author app.md §3 「앱 생명 주기」 — clearApp 을 직접 쓰지 않는다). import 만 하고 안 부르면 안 비운다
 const 앱초기화 = /(?:앱비우기|앱다시깔기)\s*\(|clearApp|pm\s+clear|clear-data|resetApp|앱\s*데이터\s*(초기화|지우)|앱초기화|데이터초기화/;
 const 눌러서짝 = new Set(['sort', 'toSorted', 'findIndex', 'reduce']);
-const 누르기 = /^(tap|click|press|longPress|doubleTap|touch|touchAction|swipe|drag)$/i;
-
-/** 숫자나 x · y 이름 — 좌표 자리에 흔히 오는 것 */
-const 좌표값 = (e: ts.Expression): boolean => ts.isNumericLiteral(e) || (ts.isIdentifier(e) && /^[xy]$/i.test(e.text));
 
 function 앱냄새(파일들: readonly 파일글[], 폴더글들: readonly 파일글[]): string[] {
   const 줄들: string[] = [];
@@ -76,10 +72,6 @@ function 앱냄새(파일들: readonly 파일글[], 폴더글들: readonly 파�
       if (ts.isPropertyAccessExpression(n) && n.name.text === 'y') {
         const 짝 = ts.findAncestor(n, (a) => (ts.isBinaryExpression(a) && [ts.SyntaxKind.LessThanToken, ts.SyntaxKind.GreaterThanToken, ts.SyntaxKind.LessThanEqualsToken, ts.SyntaxKind.GreaterThanEqualsToken, ts.SyntaxKind.MinusToken].includes(a.operatorToken.kind)) || (ts.isCallExpression(a) && 눌러서짝.has(부른이름(a))));
         if (짝 !== undefined) 줄들.push(`${f.경로}:${줄번호(n)} 화면 y 좌표로 요소를 견주거나 짝짓는다 — 요소의 접근성 이름 · 글자로 찾는다`);
-      }
-      if (ts.isCallExpression(n) && 누르기.test(부른이름(n))) {
-        const 객체좌표 = n.arguments.some((a) => ts.isObjectLiteralExpression(a) && ['x', 'y'].every((k) => a.properties.some((p) => (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) && ts.isIdentifier(p.name) && p.name.text === k)));
-        if (객체좌표 || (n.arguments.length >= 2 && 좌표값(n.arguments[0]!) && 좌표값(n.arguments[1]!))) 줄들.push(`${f.경로}:${줄번호(n)} 좌표로 누른다 — 요소를 찾아 누른다`);
       }
     });
     if (f.글.includes('defineProcedure')) {

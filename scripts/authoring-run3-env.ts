@@ -100,6 +100,9 @@ export function 폰판정들(
 /** 테스트 고침이 맡긴 케이스(tcId 를 쉼표로) — 에이전트가 넘긴다. 고치기 전에 「그대로 한 번」 돌려 보려면 안 바뀐 케이스도 돌아야 한다 (도메인/게임 §3.10 「실패 자동 수정」 3 의 1) */
 export const 고칠케이스환경 = 'AUTHORING_FIX_CASES';
 
+/** 폰에서 도는 작성(게임 · 앱)만 맡긴 케이스를 자식 환경에 넘긴다. 웹은 폰 갈래를 안 타 쓸 데가 없다 */
+export const 고칠케이스값 = (tcIds: readonly string[] | undefined, 폰작성: boolean): Record<string, string> => (tcIds === undefined || tcIds.length === 0 || !폰작성 ? {} : { [고칠케이스환경]: tcIds.join(',') });
+
 /** 바뀐 파일 목록에 맡긴 케이스가 든 파일(`tests/<폴더 안 경로>`)을 더한다 — 폰고르기가 바뀐 케이스처럼 고른다. 프로시저 안 케이스는 그 프로시저 파일이다. 값이 없으면 목록 그대로고 케이스 파일도 안 읽는다 */
 export function 고칠케이스더하기(바뀐: readonly string[], 값: string | undefined, 파일들: () => readonly { 경로: string; 글: string }[]): string[] {
   const tcIds = new Set((값 ?? '').split(',').map((x) => x.trim()).filter((x) => x !== ''));

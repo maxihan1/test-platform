@@ -10,7 +10,7 @@ import { PR제목 } from './authoring-chain.js';
 import { 맵올리기 } from './authoring-explore.js';
 import type { 보고손 } from './authoring-io.js';
 import { 자동병합재기 } from './authoring-fix-measure.js';
-import { 고칠케이스더하기 } from './authoring-run3-env.js';
+import { 고칠케이스값, 고칠케이스더하기 } from './authoring-run3-env.js';
 import { 실패trace받기 } from './authoring-screen-right.js';
 import { 고친곳읽기, 다시돌림글, 다시돌림세기, 되묻기인자, 요약되받기, 케이스끝들읽기, 테스트고침싣는손 } from './authoring-test-fix.js';
 
@@ -147,6 +147,15 @@ describe('맡긴 케이스를 그대로 한 번', () => {
     경로들.mockClear();
     expect(고칠케이스더하기(['a'], undefined, 경로들)).toEqual(['a']);
     expect(경로들).not.toHaveBeenCalled();
+  });
+});
+
+describe('맡긴 케이스를 자식 환경으로 — 폰에서 도는 작성(게임 · 앱)만', () => {
+  it('폰 작성이면 tcId 를 쉼표로 넘기고 웹 작성이나 맡긴 케이스가 없으면 아무것도 안 넘긴다', () => {
+    expect(고칠케이스값(['MTA-FN-001', 'MTA-FN-002'], true)).toEqual({ AUTHORING_FIX_CASES: 'MTA-FN-001,MTA-FN-002' });
+    expect(고칠케이스값(['MTA-FN-001'], false)).toEqual({});
+    expect(고칠케이스값(undefined, true)).toEqual({});
+    expect(고칠케이스값([], true)).toEqual({});
   });
 });
 

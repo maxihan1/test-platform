@@ -9,6 +9,7 @@ import type { PrdItem } from '@platform/kit/types';
 
 import { 본문상한 } from '../apps/admin/src/prd/rules.js';
 import { type 앱배운줄, type 적은앱줄, 배운것올리기, 배움상한, 앱배움자리, 적은줄들, 지금배운것, 지금빌드 } from './authoring-app-learned.js';
+import { 앱에만근거글, 여러화면묶음 } from './authoring-app-compare-check.js';
 import { 자름 } from './authoring-learn-map.js';
 import { type 옮긴항목, 옮긴것읽기 } from './authoring-prd.js';
 import { type 화면통로, 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
@@ -191,7 +192,9 @@ export function 맞대기검사(r: 맞대기재료): string[] {
     const 항목 = 모두.get(x.요구);
     if (항목 === undefined) 틀림.push(`${자리} — 표준 기획서에 없는 번호다(${x.요구})`);
     else if (항목.status !== 'NEEDS_CHECK' || !항목.basis.some((b) => b.from === '화면')) 틀림.push(`${자리} — ${x.요구} 는 근거 「화면」을 단 확인 필요 항목이어야 한다(배운 줄의 화면 키와 문장)`);
+    else if (r.범위.맡은요구 === undefined) 틀림.push(...앱에만근거글(자리, x.요구, x.배운줄, 덜봄, 항목.basis));
   }
+  틀림.push(...여러화면묶음(r.표.항목, 줄, (번호) => 모두.get(번호)?.text ?? ''));
   const 빠짐 = 빠진줄들(r);
   if (빠짐.length > 0) 틀림.push(`요구가 될 수 있는 확인 줄 ${String(빠짐.length)}개가 표에 없다 — 같음 · 다름의 배운줄이나 앱에만으로 적는다: ${빠짐.slice(0, 10).map((x) => x.key).join(' · ')}${빠짐.length > 10 ? ` 외 ${String(빠짐.length - 10)}개` : ''}`);
   return 틀림;
