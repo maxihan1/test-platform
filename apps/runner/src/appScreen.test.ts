@@ -128,6 +128,7 @@ describe('앱화면을읽는다', () => {
           'appium:autoLaunch': false,
           'appium:app': '/apk/dev.apk',
           'appium:udid': 'R5CT',
+          'appium:disableWindowAnimation': true,
         },
       },
     });

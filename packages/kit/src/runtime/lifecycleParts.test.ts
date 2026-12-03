@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { AppDriver } from './app.js';
-import { 딥링크열기, 뒤로보냈다오기, 앱다시깔기, 앱비우기, 옛판에서올리기, 인자로켜기, 화면껐다켜기 } from './lifecycleParts.js';
+import { 꺼진뒤다시열기, 딥링크열기, 뒤로보냈다오기, 앱다시깔기, 앱비우기, 옛판에서올리기, 인자로켜기, 화면껐다켜기 } from './lifecycleParts.js';
 import { 웹뷰에서 } from './webview.js';
 
 /** 보낸 명령을 차례대로 모으는 가짜 폰. 실패할 명령 · 깔 파일을 정할 수 있다 */
@@ -52,6 +52,43 @@ describe('뒤로보냈다오기 · 딥링크열기 · 화면껐다켜기', () =>
     await expect(딥링크열기(폰.driver, 'item/7')).rejects.toThrow('주소는 myapp://… · https://… 꼴이다');
     await expect(딥링크열기(가짜폰({}).driver, 'shop://a')).rejects.toThrow('연결 설정에 시험 대상 앱 꾸러미(appPackage)가 없다');
     expect(폰.보낸).toEqual([]);
+  });
+});
+
+describe('꺼진뒤다시열기', () => {
+  /** 셸 ps 목록에 처음 몇 번은 앱이 남아 있는 가짜 폰 — 홈 키 뒤 앱이 아직 앞이라 am kill 이 무시되는 디바이스 */
+  function 꺼지는폰(남는번수: number) {
+    const 보낸 = [] as [string, unknown][];
+    let 물은번수 = 0;
+    const driver = {
+      execute: async (명령: string, 인자: { command?: string }) => {
+        보낸.push([명령, 인자]);
+        if (명령 === 'mobile: shell' && 인자.command === 'ps') return `NAME\nsystem_server\ncom.shop:push\n${물은번수++ < 남는번수 ? 'com.shop\n' : ''}`;
+        return undefined;
+      },
+      activateApp: async (꾸러미: string) => void 보낸.push(['activateApp', 꾸러미]),
+      waitUntil: async (조건: () => Promise<boolean>) => {
+        for (let i = 0; i < 3; i++) if (await 조건()) return;
+        throw new Error('timeout');
+      },
+      getContexts: async () => ['NATIVE_APP'],
+      capabilities: { appPackage: 'com.shop' },
+    } as unknown as AppDriver;
+    return { driver, 보낸 };
+  }
+
+  it('홈으로 보낸 뒤 앱 프로세스가 목록에서 사라질 때까지 끄기를 다시 보내고, 꺼진 뒤 다시 앞에 둔다 — 하위 프로세스 이름은 앱으로 안 센다', async () => {
+    const 폰 = 꺼지는폰(1);
+    await 꺼진뒤다시열기(폰.driver);
+    const 끄기 = ['mobile: shell', { command: 'am', args: ['kill', 'com.shop'] }];
+    const 목록 = ['mobile: shell', { command: 'ps', args: ['-A', '-o', 'NAME'] }];
+    expect(폰.보낸).toEqual([['mobile: pressKey', { keycode: 3 }], 끄기, 목록, 끄기, 목록, ['activateApp', 'com.shop']]);
+  });
+
+  it('끝내 안 꺼지면 다시 열지 않고 원인을 실어 던진다', async () => {
+    const 폰 = 꺼지는폰(99);
+    await expect(꺼진뒤다시열기(폰.driver)).rejects.toThrow('5초 안에 com.shop 프로세스를 끄지 못했다. 디바이스 셸이 막혔으면 Device VISION 이 adb_shell 을 열어야 한다: timeout');
+    expect(폰.보낸.some(([명령]) => 명령 === 'activateApp')).toBe(false);
   });
 });
 

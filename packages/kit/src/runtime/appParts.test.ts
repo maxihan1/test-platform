@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AppDriver } from './app.js';
-import { 권한상태에서, 권한창답하기, 두번누르기, 먼저뜨는것, 스크롤해서찾기, 알림창열기, 움직이는화면에서, 칸에적기, 토스트글, type 앱요소 } from './appParts.js';
+import { 권한상태에서, 권한창답하기, 두번누르기, 먼저뜨는것, 알림창열기, 움직이는화면에서, 칸에적기, 토스트글, type 앱요소 } from './appParts.js';
 
 /** 선택자마다 보이는지 · 글을 정해 주는 가짜 폰. waitUntil 은 시간 안에 몇 번 되풀이하다 못 되면 던진다 */
 function 가짜폰(화면: () => Record<string, string | (() => string)>) {
@@ -102,15 +102,6 @@ describe('움직이는화면에서', () => {
     await expect(움직이는화면에서(폰.driver, async () => Promise.reject(new Error('본문 실패')))).rejects.toThrow('본문 실패');
     expect(알림).toHaveBeenCalledWith('[kit] 화면 멈춤 기다림을 되돌리지 못했다: 연결이 끊겼다');
     알림.mockRestore();
-  });
-});
-
-describe('스크롤해서찾기', () => {
-  it('한 번만 묻고, 못 찾으면 던진다 — 이 선택자는 물을 때마다 목록을 다시 굴린다', async () => {
-    const 물음 = vi.fn();
-    const driver = { $: (선택자: string) => ({ getElement: async () => (물음(선택자), { elementId: undefined }) }) } as unknown as AppDriver;
-    await expect(스크롤해서찾기(driver, '없는 글')).rejects.toThrow('「없는 글」가 든 요소를 굴려도 찾지 못했다');
-    expect(물음).toHaveBeenCalledTimes(1);
   });
 });
 
