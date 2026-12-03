@@ -242,5 +242,13 @@ describe('못읽음장면말 — 못 읽은 값의 값 파일이 생긴 장면',
   it('값 파일이 없거나 이름이 안 맞으면 붙이지 않는다', () => {
     expect(못읽음장면말([['g/a.spec.ts', '못 읽음: 식물 값 비교 — 못 찾았다']], 값자료([{ 종류: 'Walker', 장면: 'Stage2' }]))).toBeNull();
     expect(못읽음장면말([['g/a.spec.ts', '못 읽음: Walker 값 비교']], undefined)).toBeNull();
+    expect(못읽음장면말([['g/a.spec.ts', '못 읽음: Walker 값 비교']], 값자료([{ 종류: '@Stage3', 장면: 'Stage3' }]))).toBeNull();
+  });
+
+  it('한글 종류도 앞 글자가 붙은 더 긴 이름 안에서는 안 맞고, 뒤에 붙은 조사는 맞는다', () => {
+    const d = 값자료([{ 종류: '포탑', 장면: 'Menu' }, { 종류: '대포탑', 장면: 'Stage2' }]);
+    const 말 = 못읽음장면말([['g/a.spec.ts', '못 읽음: 대포탑의 값 비교']], d);
+    expect(말).toContain('대포탑 값 파일은 장면 Stage2');
+    expect(말).not.toContain('Menu');
   });
 });
