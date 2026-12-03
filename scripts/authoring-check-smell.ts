@@ -1,4 +1,4 @@
-// 케이스 코드 냄새 검사(종류 공통) — 박아 넣은 계정 · 기기 주소(막음)와 안 쓰는 도우미 · 늘어난 오류 삼키기 · 정해진 횟수 누르기(경고) (도메인/작성 §3.6 「프로시저 짜기」 · AIM-F4-01)
+// 케이스 코드 냄새 검사(종류 공통) — 박아 넣은 계정 · 기기 주소(막음)와 안 쓰는 도우미 · 늘어난 오류 삼키기 · 정해진 횟수 누르기 · 화면 확인 없이 키 목록 누르기(경고) (도메인/작성 §3.6 「프로시저 짜기」 · AIM-F4-01)
 // 파일 글 목록을 받아 줄 목록만 돌려주는 순수 함수다. 종류마다 다른 냄새는 authoring-check-smell-kind.ts 가 본다
 
 import ts from 'typescript';
@@ -115,6 +115,56 @@ export function 횟수누르기자리(글: string): number[] {
   return 줄들;
 }
 
+// 게임 키 누르기(`key` · `keyDown`)와 `눌러` 로 지은 도우미도 누르기다
+const 키누르기이름 = /^key|눌/;
+// 반복 안에서 이것을 부르면 누를 때마다 화면 · 상태를 본 것으로 친다
+const 상태보기이름 = /^(waitFor\w*|find\w*|get|text|members|exists|isVisible)$|기다|확인|장면|나왔|걷힐/;
+
+/**
+ * 키 · 주소 글자 배열(같은 파일 상수 포함)을 for…of 로 돌며 누르고, 반복 안에서 화면 · 상태를 기다리거나 읽지 않는 곳 — 줄 번호.
+ * 16144 는 2인 진입 키 15개를 1~1.5초 간격으로 누르기만 해 한 번 어긋나면 뒤가 다 틀어졌고 [캐릭터 선택]에서 3번 막혔다
+ * ponytail: 같은 파일 함수만 따라간다. 다른 파일에서 가져온 도우미 안의 누르기 · 확인은 이름으로만 본다
+ */
+export function 키목록누르기자리(글: string): number[] {
+  const sf = 읽기({ 경로: 'x.ts', 글 });
+  const 몸통 = new Map<string, ts.Node>();
+  const 글배열 = new Set<string>();
+  const 벗기기 = (e: ts.Expression): ts.Expression => (ts.isAsExpression(e) || ts.isParenthesizedExpression(e) || ts.isSatisfiesExpression(e) ? 벗기기(e.expression) : e);
+  const 글배열인가 = (e: ts.Expression): boolean => {
+    const n = 벗기기(e);
+    return ts.isIdentifier(n) ? 글배열.has(n.text) : ts.isArrayLiteralExpression(n) && n.elements.length > 0 && n.elements.every(ts.isStringLiteralLike);
+  };
+  const 모으기 = (n: ts.Node): void => {
+    if (ts.isFunctionDeclaration(n) && n.name !== undefined && n.body !== undefined) 몸통.set(n.name.text, n.body);
+    if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer !== undefined) {
+      const 값 = 벗기기(n.initializer);
+      if (ts.isArrowFunction(값) || ts.isFunctionExpression(값)) 몸통.set(n.name.text, 값.body);
+      else if (글배열인가(값)) 글배열.add(n.name.text);
+    }
+    ts.forEachChild(n, 모으기);
+  };
+  모으기(sf);
+  // 기다리거나 읽는 이름을 부르거나, await 한 결과를 쓰면(`const 끝 = await 위치(game)`) 화면 · 상태를 본 것이다. 다른 파일 도우미로 읽는 반복을 안 짚으려고 결과를 쓰는지도 본다
+  // 같은 파일 함수는 몸통까지 들어가 본다(누르고 기다리는 도우미를 부르는 반복은 안 짚는다)
+  const 부르나 = (n: ts.Node, 맞나: (이름: string) => boolean, 결과도 = false, 본 = new Set<string>()): boolean => {
+    if (결과도 && ts.isAwaitExpression(n) && !ts.isExpressionStatement(n.parent)) return true;
+    if (ts.isCallExpression(n)) {
+      const 이름 = 부른이름(n);
+      if (맞나(이름)) return true;
+      const 안 = 몸통.get(이름);
+      if (안 !== undefined && !본.has(이름) && 부르나(안, 맞나, 결과도, new Set([...본, 이름]))) return true;
+    }
+    return ts.forEachChild(n, (c) => 부르나(c, 맞나, 결과도, 본) || undefined) ?? false;
+  };
+  const 줄들: number[] = [];
+  const 걷기 = (n: ts.Node): void => {
+    if (ts.isForOfStatement(n) && 글배열인가(n.expression) && 부르나(n.statement, (x) => 누르기이름.test(x) || 키누르기이름.test(x)) && !부르나(n.statement, (x) => 상태보기이름.test(x), true)) 줄들.push(줄번호(n));
+    ts.forEachChild(n, 걷기);
+  };
+  걷기(sf);
+  return 줄들;
+}
+
 /** 이름 앞뒤가 식별자 글자가 아닌 곳만 센다 — 한글 이름도 단어로 본다 */
 const 쓴수 = (이름: string, 글: string): number => (글.match(new RegExp(`(?<![\\p{L}\\p{N}_$])${이름.replace(/[$]/g, '\\$')}(?![\\p{L}\\p{N}_$])`, 'gu')) ?? []).length;
 
@@ -159,6 +209,7 @@ export function 품질경고(바뀐: readonly 파일글[], 폴더글들: readonl
     for (const [이름, 자리, 고침] of [
       ['오류 삼키기', 삼키기자리, '잡았으면 문맥을 붙여 다시 던지거나 반환 값에 실어 보낸다'],
       ['정해진 횟수만큼 누르기 반복', 횟수누르기자리, '화면이 바뀐 것을 기다렸다가 누르거나 목표 상태까지 도는 반복으로 바꾼다'],
+      ['키 목록을 화면 확인 없이 차례로 누르기', 키목록누르기자리, '누를 때마다 바뀌는 화면 · 칸을 기다렸다가 다음을 누른다'],
     ] as const) {
       const 지금 = 자리(f.글).length;
       const 늘어 = 늘었나(지금, 기준 === undefined ? undefined : 자리(기준).length);
