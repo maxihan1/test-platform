@@ -51,7 +51,7 @@ describe('배운준비함수', () => {
 });
 
 describe('배운준비함수 — 상태 설정 행', () => {
-  it('확인된 상태 설정 행 가운데 동작이 게임 함수인 것을 받는다 — GM · 재확인 필요 · 진행 불가 행은 안 받는다', () => {
+  it('받은 맵의 확인된 상태 설정 행 가운데 동작이 게임 함수인 것을 받는다 — GM · 재확인 필요 · 진행 불가 행 · 기록 없는 이번 작성 행은 안 받는다', () => {
     const d = 자료({});
     writeFileSync(join(d, 'game-route.txt'), [
       '## 상태 설정 (SETUP) — 4행',
@@ -61,7 +61,7 @@ describe('배운준비함수 — 상태 설정 행', () => {
       '- game:Lobby → gm level 5 → state:레벨=5 · 확인',
     ].join('\n'));
     writeFileSync(join(d, 'game-route.json'), JSON.stringify({ rows: [{ kind: 'SETUP', fromKey: 'game:Stage4', action: '/Lumikantle|Lumikantle.SetInvincible|false', toKey: 'state:무적 아님', status: 'OK', helper: '무적끄기', warning: 'Lumikantle.Invincible true → false' }] }));
-    expect(배운준비함수(d).배운.sort()).toEqual(['/Lumikantle|Lumikantle.SetInvincible|false', '/Lumikantle|Lumikantle.SetInvincible|true']);
+    expect(배운준비함수(d).배운).toEqual(['/Lumikantle|Lumikantle.SetInvincible|true']);
   });
 });
 

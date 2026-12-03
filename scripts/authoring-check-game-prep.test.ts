@@ -1,5 +1,5 @@
 // 게임 함수 준비 행 검사 — 경고 칸 읽기 · 새 게임 함수 행의 도우미 · 비교 · 되돌림 칸 · 정리에서 되돌리기 · 준비로 바꾼 값 판정 금지
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -36,39 +36,45 @@ describe('경고읽기', () => {
     expect(경고읽기('Lumikantle.Invincible false → true · 되돌림 무적끄기')).toEqual({ 칸들: ['Lumikantle.Invincible'], 되돌림: '무적끄기' });
     expect(경고읽기('레벨 오름에 주의')).toEqual({ 칸들: [], 되돌림: null });
     expect(경고읽기(null)).toEqual({ 칸들: [], 되돌림: null });
+    expect(경고읽기('웨이브 1 → 2 넘긴 뒤 쓴다')).toEqual({ 칸들: [], 되돌림: null });
+    expect(경고읽기('Unit.Name  → 슬라임')).toEqual({ 칸들: ['Unit.Name'], 되돌림: null });
   });
 });
 
 describe('함수행틀림', () => {
-  it('새 게임 함수 행에 도우미 · 비교가 없거나 되돌림 도우미가 행에 없으면 짚는다 — GM 행 · 받은 맵에 있는 행은 안 본다', () => {
+  it('새 게임 함수 행에 함수 부르기 기록 · 도우미 · 비교가 없거나 되돌림 도우미가 행에 없으면 짚는다 — GM 행 · 받은 맵에 있는 행은 안 본다', () => {
     const d = 자료([
       { kind: 'SETUP', fromKey: 'game:Stage4', action: '/MonsterAI|MonsterAI.SpawnBeholder', toKey: 'state:비홀더', status: 'OK' },
       { kind: 'SETUP', fromKey: 'game:Stage4', action: '/Base|Base.SetHP|1', toKey: 'state:기지 체력 1', status: 'OK', helper: '기지체력', warning: 'Base.HP 100 → 1 · 되돌림 기지체력복원' },
       { kind: 'SETUP', fromKey: 'game:Lobby', action: 'gm level 5', toKey: 'state:레벨=5', status: 'OK' },
       { kind: 'SETUP', fromKey: 'game:Stage4', action: '/MonsterAI|MonsterAI.SpawnSlime', toKey: 'state:슬라임', status: 'OK', buildNo: '66' },
     ]);
+    mkdirSync(join(d, 'game-play'));
+    writeFileSync(join(d, 'game-play', '20261204010000000-함수부르기.json'), JSON.stringify({ 함수: '함수부르기', call: ['/Base|Base.SetHP|1'], 못한것: [] }));
     const 틀림 = 함수행틀림(d, 맵행읽기(d)!.행들);
     expect(틀림.map((x) => x.split(' — ')[0])).toEqual([
       'game-route.json rows.0 (/MonsterAI|MonsterAI.SpawnBeholder)',
       'game-route.json rows.0 (/MonsterAI|MonsterAI.SpawnBeholder)',
+      'game-route.json rows.0 (/MonsterAI|MonsterAI.SpawnBeholder)',
       'game-route.json rows.1 (/Base|Base.SetHP|1)',
     ]);
-    expect(틀림[0]).toContain('도우미 칸');
-    expect(틀림[1]).toContain('앞뒤 비교');
-    expect(틀림[2]).toContain('되돌림 기지체력복원');
+    expect(틀림[0]).toContain('함수 부르기 기록이 없다');
+    expect(틀림[1]).toContain('helper 필드');
+    expect(틀림[2]).toContain('앞뒤 비교');
+    expect(틀림[3]).toContain('되돌림 기지체력복원');
   });
 });
 
 describe('준비행틀림', () => {
   const 행들 = 맵읽기(맵글);
 
-  it('효과가 남는 준비 도우미를 부르고 정리에서 되돌리지 않으면 짚는다 — 정리에서 되돌리면 받는다', () => {
-    const 안됨 = 케이스('  await 무적켜기(game);', "  await verify('기지가 버틴다', true, true);");
-    const 됨 = 케이스('  await 무적켜기(game);', "  await test.cleanup('무적을 끈다', async () => { await 무적끄기(game); });");
-    expect(준비행틀림([{ 경로: 'tests/cgp/CGP-TP-050.spec.ts', 글: 안됨 }], 행들)).toEqual([
-      'tests/cgp/CGP-TP-050.spec.ts — 무적켜기 도우미로 켠 준비가 다음 케이스까지 남는다. test.cleanup 안에서 무적끄기 도우미를 부른다(경고 칸 되돌림)',
-    ]);
-    expect(준비행틀림([{ 경로: 'tests/cgp/CGP-TP-050.spec.ts', 글: 됨 }], 행들)).toEqual([]);
+  it('효과가 남는 준비 도우미 앞에 끄는 정리를 걸지 않으면 짚는다 — 켠 뒤에 건 정리 · 정리 없음은 걸리고, 앞에 건 정리는 받는다', () => {
+    const 없음 = 케이스('  await 무적켜기(game);', "  await verify('기지가 버틴다', true, true);");
+    const 뒤 = 케이스('  await 무적켜기(game);', "  await test.cleanup('무적을 끈다', async () => { await 무적끄기(game); });");
+    const 앞 = 케이스("  await test.cleanup('무적을 끈다', async () => { await 무적끄기(game); });", '  await 무적켜기(game);');
+    expect(준비행틀림([{ 경로: 'tests/cgp/CGP-TP-050.spec.ts', 글: 없음 }], 행들)[0]).toContain('무적켜기 를 부르기 전에 test.cleanup 을 걸고 그 안에서 무적끄기 도우미를 부른다');
+    expect(준비행틀림([{ 경로: 'tests/cgp/CGP-TP-050.spec.ts', 글: 뒤 }], 행들)).toHaveLength(1);
+    expect(준비행틀림([{ 경로: 'tests/cgp/CGP-TP-050.spec.ts', 글: 앞 }], 행들)).toEqual([]);
   });
 
   it('준비로 바꾼 칸을 판정하면 짚는다 — blocker 확인 · 정리 안 · 다른 칸은 받는다', () => {

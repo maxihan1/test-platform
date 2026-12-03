@@ -8,7 +8,8 @@ import ts from 'typescript';
 import { 게임자료환경 } from './authoring-check-game.js';
 import { 게임자리 } from './authoring-game.js';
 import { 부름읽기 } from './authoring-game-info-args.js';
-import { 맵행읽기 } from './authoring-game-route-map.js';
+import { 맵읽기 } from './authoring-game-route-map.js';
+import { 안전히읽기 } from './authoring-screens-keep-io.js';
 import { 읽기 } from './authoring-held-apply.js';
 
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
@@ -18,17 +19,13 @@ const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(
 export const 게임함수행인가 = (action: string): boolean => action.startsWith('/') && 부름읽기(action) !== null;
 
 /**
- * 불러 본 게임 함수 — `<주소>|<컴포넌트.메서드>[|<인자,…>]` (authoring-game-info-args.ts 부름글).
+ * 기록으로 불러 본 게임 함수 — `<주소>|<컴포넌트.메서드>[|<인자,…>]` (authoring-game-info-args.ts 부름글).
  * 웨이브 넘기기(정보 모으기)는 웨이브를 한 단계라도 넘긴(먹힌) 기록의 call 을, 돈 단계마다 실패한 함수(못한것 `<n>단계 <call>: …`)를 빼고 받는다 — 같이 넘긴 다른 함수가 먹혀 단계가 셌을 뿐 그 함수는 불러 본 것이 아니다.
- * 함수 부르기는 실패하지 않은 call 을 받는다(못한것 `<call>: …`). 확인된 상태 설정 행 가운데 동작이 게임 함수인 것도 받는다 — 앞 작성이 불러 보고 남긴 행이다.
- * 기록 폴더가 없으면 기록 몫은 빈 목록이고, 못 읽은 기록은 못읽음에 이름과 까닭을 남긴다
+ * 함수 부르기는 실패하지 않은 call 을 받는다(못한것 `<call>: …`). 기록 폴더가 없으면 빈 목록이고, 못 읽은 기록은 못읽음에 이름과 이유를 남긴다
  */
-export function 배운준비함수(자료: string): { 배운: string[]; 못읽음: string[] } {
+export function 불러본함수(자료: string): { 배운: string[]; 못읽음: string[] } {
   const 배운 = new Set<string>();
   const 못읽음: string[] = [];
-  const 맵 = 맵행읽기(자료);
-  for (const r of 맵?.행들 ?? []) if (r.kind === 'SETUP' && r.status === 'OK' && 게임함수행인가(r.action)) 배운.add(r.action);
-  if (맵?.틀림) 못읽음.push(맵.틀림);
   const 폴더 = join(자료, 게임자리.조작기록);
   const 이름들 = existsSync(폴더) ? readdirSync(폴더).filter((x) => /^\d{17}-.+\.json$/.test(x)) : [];
   for (const x of 이름들) {
@@ -55,6 +52,16 @@ export function 배운준비함수(자료: string): { 배운: string[]; 못읽�
     }
   }
   return { 배운: [...배운], 못읽음 };
+}
+
+/**
+ * 케이스 setupCall 의 근거 — 기록으로 불러 본 함수(위)와 받은 맵(game-route.txt)의 확인된 게임 함수 상태 설정 행(앞 작성이 불러 보고 남긴 행).
+ * 이번 작성이 적은 행(game-route.json)은 근거가 아니다 — 기록 없이 행만 적어 검사를 지나지 않게(이번 행은 위 기록이 근거다)
+ */
+export function 배운준비함수(자료: string): { 배운: string[]; 못읽음: string[] } {
+  const r = 불러본함수(자료);
+  const 받은 = 맵읽기(안전히읽기(자료, 게임자리.맵, 4_000_000) ?? '').filter((x) => x.kind === 'SETUP' && x.status === 'OK' && 게임함수행인가(x.action)).map((x) => x.action);
+  return { 배운: [...new Set([...받은, ...r.배운])], 못읽음: r.못읽음 };
 }
 
 const 줄 = (sf: ts.SourceFile, n: ts.Node): number => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;

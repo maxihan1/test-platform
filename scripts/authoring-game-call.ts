@@ -28,7 +28,7 @@ export interface 부르기깃발 {
   읽기: 자리[];
 }
 
-/** 인자를 읽는다 — 틀리면 까닭 글 */
+/** 인자를 읽는다. 틀리면 이유 글을 돌려준다 */
 export function 부르기깃발읽기(인자: readonly string[]): 부르기깃발 | string {
   const 남음: string[] = [];
   const 부름들: 부름[] = [];
@@ -56,7 +56,8 @@ export function 부르기깃발읽기(인자: readonly string[]): 부르기깃�
   return { 자료, 부름들, 읽기 };
 }
 
-const 값글 = (v: unknown): string => (v === undefined ? '없음' : typeof v === 'string' ? v : JSON.stringify(v));
+// 빈 글 · 가르개(" · " " → ")가 든 글은 따옴표로 감싼다. 경고 비교 항목을 빠른 검사가 다시 가른다
+const 값글 = (v: unknown): string => (v === undefined ? '없음' : typeof v === 'string' && v !== '' && !/ · | → /.test(v) ? v : JSON.stringify(v));
 
 /** 상태 설정 행 경고 칸에 적을 앞뒤 비교 — "<컴포넌트.칸> <앞> → <뒤>" 를 " · " 로 잇는다(빠른 검사 authoring-check-game-prep 이 이 형태를 읽는다) */
 export const 비교글 = (읽기: readonly 자리[], 앞: readonly string[], 뒤: readonly string[]): string => 읽기.map((x, i) => `${x.칸} ${앞[i]!} → ${뒤[i]!}`).join(' · ');
@@ -111,18 +112,17 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     }
   }
   const 뒤 = await 다읽기();
-  // 함수가 게임 상태를 바꿨을 수 있다 — 이어 부른 조작 도우미 판 기록에 치트 표시를 단다
-  if (부른수 > 0) {
-    const 장면 = await game.scenes().then((s) => (typeof s.active === 'string' ? s.active : null), () => null);
-    const 표시못씀 = 치트표시쓰기(자료, 장면);
-    if (표시못씀 !== null) 못한것.push(`치트 표시 파일 쓰기: ${표시못씀}`);
-  }
+  // 함수가 게임 상태를 바꿨을 수 있다. 답이 늦어 실패로 남았어도 게임에서는 돌았을 수 있어 늘 치트 표시를 단다(이어 부른 조작 도우미 판 기록이 치트가 된다)
+  const 장면 = await game.scenes().then((s) => (typeof s.active === 'string' ? s.active : null), () => null);
+  const 표시못씀 = 치트표시쓰기(자료, 장면);
+  if (표시못씀 !== null) 못한것.push(`치트 표시 파일 쓰기: ${표시못씀}`);
   const 비교 = 읽기.length === 0 ? null : 비교글(읽기, 앞, 뒤);
   const r: 조작결과 & { 치트: true; call: string[] } = {
     값: { 함수부르기: { 결과, ...(비교 === null ? {} : { 비교 }) } }, 걸린ms: Date.now() - 시작, 로그: [], 게임오류: [], 알림: [], 못한것, 배율: null, 배율바꿈: false, 통신오류: null, 입력못놓음: false,
     도중화면: [], 도중간격ms: 0, 알림말: [], 멈춘채: false, 치트: true, call: 부름들.map(부름글),
   };
-  const 기록 = 기록남기기(자료, '함수부르기', 인자, r, 비밀들);
+  // 기록 인자에는 작성 폴더 경로를 안 싣는다. 만든길(authoring-game-made-path)이 이 인자를 케이스로 옮길 차례로 보여 준다
+  const 기록 = 기록남기기(자료, '함수부르기', 인자.filter((x) => x !== 자료), r, 비밀들);
   console.log(비밀가리기([
     `[함수 부르기] ${부른수}/${부름들.length}개 불렀다${기록 === null ? '' : ` · 기록 ${기록}.json`}`,
     ...결과,

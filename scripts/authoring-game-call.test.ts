@@ -79,14 +79,14 @@ describe('실행', () => {
     expect(명령.filter((c) => c.cmd === 'call')).toEqual([{ cmd: 'call', target: '/Lumikantle', method: 'Lumikantle.SetInvincible', args: ['true'] }]);
     const 이름 = readdirSync(join(자료, 'game-play')).find((x) => x.endsWith('-함수부르기.json'))!;
     expect(JSON.parse(readFileSync(join(자료, 'game-play', 이름), 'utf8'))).toMatchObject({
-      함수: '함수부르기', 치트: true, call: ['/Lumikantle|Lumikantle.SetInvincible|true'], 값: { 함수부르기: { 비교: 'Lumikantle.Invincible false → true' } }, 못한것: [],
+      함수: '함수부르기', 인자: ['--call', '/Lumikantle|Lumikantle.SetInvincible|true', '--read', '/Lumikantle|Lumikantle.Invincible'], 치트: true, call: ['/Lumikantle|Lumikantle.SetInvincible|true'], 값: { 함수부르기: { 비교: 'Lumikantle.Invincible false → true' } }, 못한것: [],
     });
     expect(JSON.parse(readFileSync(join(자료, 'game-cheat.json'), 'utf8'))).toMatchObject({ 장면: 'Stage4' });
     expect(String(찍음.mock.calls[0]?.[0])).toContain('경고 칸에 적을 비교: Lumikantle.Invincible false → true');
     expect(배운준비함수(자료).배운).toEqual(['/Lumikantle|Lumikantle.SetInvincible|true']);
   });
 
-  it('실패한 함수는 못 한 것에 부름 글로 남기고 1 을 돌려준다 — 배운 준비 함수가 아니다', async () => {
+  it('실패한 함수는 못 한 것에 부름 글로 남기고 1 을 돌려준다. 게임에서는 돌았을 수 있어 치트 표시는 단다 — 배운 준비 함수가 아니다', async () => {
     const { 자료, 트리 } = 자리만들기();
     vi.spyOn(console, 'log').mockImplementation(() => {});
     const 명령: Record<string, unknown>[] = [];
@@ -98,7 +98,7 @@ describe('실행', () => {
     expect(await 실행([자료, '--call', '/M|M.Kill'], 트리, {}, 길)).toBe(1);
     const 이름 = readdirSync(join(자료, 'game-play')).find((x) => x.endsWith('-함수부르기.json'))!;
     expect((JSON.parse(readFileSync(join(자료, 'game-play', 이름), 'utf8')) as { 못한것: string[] }).못한것[0]).toMatch(/^\/M\|M\.Kill: /);
-    expect(명령.some((c) => c.cmd === 'scenes')).toBe(false);
+    expect(JSON.parse(readFileSync(join(자료, 'game-cheat.json'), 'utf8'))).toMatchObject({ 장면: null });
     expect(배운준비함수(자료).배운).toEqual([]);
   });
 });
