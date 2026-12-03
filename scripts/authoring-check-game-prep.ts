@@ -75,6 +75,9 @@ export function 함수행틀림(자료: string, 행들: readonly 맵행[]): stri
 
 const 줄 = (sf: ts.SourceFile, n: ts.Node): number => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
 const 부른이름 = (n: ts.CallExpression): string | null => (ts.isIdentifier(n.expression) ? n.expression.text : ts.isPropertyAccessExpression(n.expression) ? n.expression.name.text : null);
+/** 판정 — verify(...) 와 verify.element(...) · verify.log(...) 같은 verify.<무엇>(...) */
+const 판정부름인가 = (n: ts.CallExpression): boolean =>
+  (ts.isIdentifier(n.expression) && n.expression.text === 'verify') || (ts.isPropertyAccessExpression(n.expression) && ts.isIdentifier(n.expression.expression) && n.expression.expression.text === 'verify');
 const 정리부름인가 = (n: ts.Node): boolean => ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'cleanup' && ts.isIdentifier(n.expression.expression) && n.expression.expression.text === 'test';
 const 값읽기인가 = (n: ts.Node, 칸: string): boolean =>
   ts.isCallExpression(n) && ['get', 'waitForValue'].includes(부른이름(n) ?? '') && n.arguments.some((a) => ts.isStringLiteralLike(a) && a.text === 칸);
@@ -106,7 +109,7 @@ export function 준비행틀림(파일들: readonly { 경로: string; 글: strin
       if (ts.isCallExpression(n)) {
         const 이름 = 부른이름(n);
         if (이름 !== null) 부름.push({ 이름, 정리, 자리: n.getStart(sf) });
-        if (이름 === 'verify' && !정리 && !blocker인가(n)) 판정.push(n);
+        if (판정부름인가(n) && !정리 && !blocker인가(n)) 판정.push(n);
       }
       if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer !== undefined) {
         const 칸들 = 준비들.flatMap((x) => x.칸들).filter((칸) => 안에있나(n.initializer!, (c) => 값읽기인가(c, 칸)));
@@ -130,7 +133,35 @@ export function 준비행틀림(파일들: readonly { 경로: string; 글: strin
   return 틀림;
 }
 
-/** 빠른 검사가 부른다 — 게임 작성이 아니거나 게임 함수 행이 없으면 null. 행 칸 검사는 마지막 모드만(행은 메인이 적어 보조가 못 고친다) */
+/**
+ * 상태 설정 행 없이 부른 게임 함수 — 케이스 · 도우미의 setupCall 주소 · 함수가 확인된 게임 함수 행의 동작에도, 웨이브 넘기기로 불러 본 함수에도 없으면 짚는다.
+ * 함수 부르기 기록만 있는 함수를 행 없이 쓰면 앞뒤 비교 · 되돌림 검사를 안 받는다. 글자가 아닌 주소 · 함수는 준비 함수 검사(authoring-check-game-setup)가 짚는다
+ */
+export function 행없는함수틀림(파일들: readonly { 경로: string; 글: string }[], 행들: readonly 맵행[], 웨이브: readonly string[]): string[] {
+  const 주소함수 = (c: string): string | null => {
+    const b = 부름읽기(c);
+    return b === null ? null : `${b.주소}|${b.메서드}`;
+  };
+  const 있는 = new Set([...행들.filter(함수행).map((r) => r.action), ...웨이브].map(주소함수));
+  const 틀림: string[] = [];
+  for (const f of 파일들) {
+    if (!f.글.includes('setupCall')) continue;
+    const sf = 읽기(f.글);
+    const 걷기 = (n: ts.Node): void => {
+      if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'setupCall') {
+        const [주소, 함수] = n.arguments;
+        if (주소 !== undefined && 함수 !== undefined && ts.isStringLiteralLike(주소) && ts.isStringLiteralLike(함수) && !있는.has(`${주소.text}|${함수.text}`)) {
+          틀림.push(`${f.경로}:${줄(sf, n)} — setupCall 로 부른 ${주소.text}|${함수.text} 는 확인된 상태 설정 행이 없다. 게임 함수 준비는 상태 설정 행(helper · warning)으로 남기고 그 도우미 안에서 부른다`);
+        }
+      }
+      ts.forEachChild(n, 걷기);
+    };
+    걷기(sf);
+  }
+  return 틀림;
+}
+
+/** 빠른 검사가 부른다 — 게임 작성이 아니거나 게임 함수 행 · setupCall 이 없으면 null. 행 필드 검사는 마지막 모드만(행은 메인이 적어 보조가 못 고친다) */
 export function 준비행검사(트리: string, 경로들: readonly string[], env: NodeJS.ProcessEnv, 행칸도: boolean): { 이름: string; ok: boolean; 줄들: string[]; 머리: string } | null {
   const 자료 = env[게임자료환경];
   if (!자료) return null;
@@ -138,8 +169,8 @@ export function 준비행검사(트리: string, 경로들: readonly string[], en
   const 행들 = 맵?.행들 ?? [];
   const 수 = 행들.filter(함수행).length;
   const 칸틀림 = 행칸도 ? 함수행틀림(자료, 행들) : [];
-  if (수 === 0 && 칸틀림.length === 0) return null;
   const 파일들 = 경로들.filter((p) => p.startsWith('tests/') && p.endsWith('.ts') && existsSync(join(트리, p))).map((p) => ({ 경로: p, 글: readFileSync(join(트리, p), 'utf8') }));
-  const 줄들 = [...칸틀림, ...준비행틀림(파일들, 행들)];
+  if (수 === 0 && 칸틀림.length === 0 && !파일들.some((f) => f.글.includes('setupCall'))) return null;
+  const 줄들 = [...칸틀림, ...행없는함수틀림(파일들, 행들, 불러본함수(자료).웨이브), ...준비행틀림(파일들, 행들)];
   return { 이름: '게임 함수 준비 행', ok: 줄들.length === 0, 줄들, 머리: `확인된 게임 함수 행 ${수}개` };
 }

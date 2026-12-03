@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { 경고읽기, 준비행검사, 준비행틀림, 함수행틀림 } from './authoring-check-game-prep.js';
+import { 경고읽기, 준비행검사, 준비행틀림, 함수행틀림, 행없는함수틀림 } from './authoring-check-game-prep.js';
 import { 맵읽기, 맵행읽기 } from './authoring-game-route-map.js';
 
 let 자리들: string[] = [];
@@ -90,9 +90,27 @@ describe('준비행틀림', () => {
     ]);
   });
 
+  it('verify.element 같은 verify.<무엇> 도 판정으로 센다', () => {
+    const 글 = 케이스('  await 슬라임놓기(game);', "  await verify.element('슬라임 수', await game.get('/MonsterAI', 'MonsterAI.Count'), 1);");
+    expect(준비행틀림([{ 경로: 'tests/cgp/x.spec.ts', 글 }], 행들)).toHaveLength(1);
+  });
+
   it('도우미를 안 부른 파일은 안 본다', () => {
     const 글 = 케이스("  await verify('슬라임이 하나다', await game.get('/MonsterAI', 'MonsterAI.Count'), 1);");
     expect(준비행틀림([{ 경로: 'tests/cgp/x.spec.ts', 글 }], 행들)).toEqual([]);
+  });
+});
+
+describe('행없는함수틀림', () => {
+  it('확인된 게임 함수 행도 웨이브 넘기기 함수도 아닌 setupCall 은 짚는다 — 인자가 달라도 주소 · 함수가 행에 있으면 받는다', () => {
+    const 글 = [
+      "export async function 무적켜기(game) { await game.setupCall('/Lumikantle', 'Lumikantle.SetInvincible', [true]); }",
+      "export async function 넘기기(game) { await game.setupCall('/MonsterSpawner', 'MonsterSpawner.SkipWave'); }",
+      "export async function 보스(game) { await game.setupCall('/MonsterAI', 'MonsterAI.SpawnBoss'); }",
+    ].join('\n');
+    expect(행없는함수틀림([{ 경로: 'tests/cgp/helpers/prep.helper.ts', 글 }], 맵읽기(맵글), ['/MonsterSpawner|MonsterSpawner.SkipWave'])).toEqual([
+      'tests/cgp/helpers/prep.helper.ts:3 — setupCall 로 부른 /MonsterAI|MonsterAI.SpawnBoss 는 확인된 상태 설정 행이 없다. 게임 함수 준비는 상태 설정 행(helper · warning)으로 남기고 그 도우미 안에서 부른다',
+    ]);
   });
 });
 
