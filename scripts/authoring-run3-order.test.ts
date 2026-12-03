@@ -200,6 +200,19 @@ export const 판정 = (f, x) => {
     await t.고치기('XQ-TP-001.spec.ts');
     await t.부르기();
     expect(t.판들().at(-1)).toMatch(/ XQ-FN-102 /);
-    expect(t.출력()).toMatch(/시작 상태 없음 1건[^\n]*\n- g\/XQ-TP-001\.spec\.ts XQ-FN-102 — 앞 케이스 XQ-FN-101 가 만들던 상태 · Error: 심긴 \/Pool\/Walker 가 없다/);
+    expect(t.출력()).toMatch(/시작 상태 없음 1건[^\n]*\n- g\/XQ-TP-001\.spec\.ts XQ-FN-102: 앞 케이스 XQ-FN-101 가 만들던 상태 · Error: 심긴 \/Pool\/Walker 가 없다/);
+  });
+
+  it('처음부터 실행한 판에서도 시작 케이스가 첫 확인 전에 깨졌으면 시작 상태 없음으로 알리지 않는다', async () => {
+    const t = 판짜기(
+      { 'XQ-TP-001.spec.ts': 프로시저글(정상본문) },
+      `export const 판정 = (f, x) => [x.시작 === 'XQ-FN-102' ? 건('XQ-FN-101') : 초('XQ-FN-101'), 깸('XQ-FN-102', '/Menu/Start 를 못 찾았다'), 초('XQ-FN-103')];`,
+    );
+
+    expect(await t.부르기()).toBe(1);
+    await t.고치기('XQ-TP-001.spec.ts');
+    await t.부르기();
+    expect(t.판들().at(-1)).toMatch(/ XQ-FN-102 /);
+    expect(t.출력()).not.toMatch(/시작 상태 없음/);
   });
 });
