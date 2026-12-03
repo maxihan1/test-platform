@@ -97,6 +97,22 @@ describe('키 목록 누르기 — 이번 작성이 신규로 쓰거나 변경�
     expect(그대로.map((x) => x.이름)).not.toContain('화면 확인 없이 키 목록 누르기');
   });
 
+  it('기준에 있던 반복을 복사해 하나 더 쓰면 더 쓴 것을 막고, 맨 위 상수 배열의 키만 변경해도 막는다', () => {
+    const 복사 = 기준두고('키목록복사', 도우미글(반복("'Return'")), 도우미글(반복("'Return'") + 반복("'Return'")));
+    expect(복사.find((x) => x.이름 === '화면 확인 없이 키 목록 누르기')?.줄들).toEqual([expect.stringMatching(/menu\.helper\.ts:3 /)]);
+    const 상수 = (키들: string) => `const 차례 = [${키들}];\n${도우미글('  for (const 키 of 차례) { await game.key(키); await 쉬기(1000); }\n')}`;
+    expect(기준두고('키목록상수', 상수("'Return'"), 상수("'Return', 'RightArrow'")).find((x) => x.이름 === '화면 확인 없이 키 목록 누르기')?.ok).toBe(false);
+  });
+
+  it('변경 파일 목록을 못 읽으면 막지 않고 품질 경고로만 낸다', () => {
+    const 트리 = 트리만들기('키목록못좁힘', { ...케이스, [도우미경로]: 도우미글(반복("'Return'")) });
+    const 목록 = join(밖, '키목록못좁힘-목록.z');
+    writeFileSync(목록, '');
+    const r = 품질검사들(트리, 'x', { 까닭: '목록이 없다' }, { AUTHORING_BASE_LIST: 목록 });
+    expect(r.map((x) => x.이름)).not.toContain('화면 확인 없이 키 목록 누르기');
+    expect(r.find((x) => x.이름 === '품질 경고')?.줄들.join('\n')).toContain('키 목록을 화면 확인 없이 차례로 누르기');
+  });
+
   it('기준 글을 못 읽으면 막지 않고 품질 경고로만 낸다', () => {
     const 트리 = 트리만들기('키목록기준없음', { ...케이스, [도우미경로]: 도우미글(반복("'Return'")) });
     const r = 품질검사들(트리, 'x', [도우미경로], {});
