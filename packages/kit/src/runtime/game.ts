@@ -18,7 +18,7 @@ type Env = Record<string, string | undefined>;
  * 몸통의 game. 꼴은 control-cli 의 Game 에서 고른 메서드(find · findAll · click · drag · type · text · get · components · members · waitFor · layout · errors · touchDown · touchUp)에 kit 의 waitForValue 를 더한 것이다 (정본은 공통/3-공유계약 「게임 테스트 타입」).
  * 고른 것만 낸다 — control-cli 0.7 부터 좌표를 받는 명령(findAt · swipe · 좌표 터치 · call)이 생겼는데 케이스는 좌표를 쓰지 않는다(도메인/게임 결정 4). 0.8 로 올려도 케이스가 쓰는 꼴은 그대로다
  * findAll · components · members — 읽기만 한다. 같은 이름이 여럿 나온 오브젝트(웨이브의 적 10마리)를 하나씩 고르고, 칸 이름을 몰라도 컴포넌트 · 칸 목록을 펼쳐 값을 본다(도메인/게임 §3.10 「게임 정보 먼저 쌓기」 · 2026-11-27 사용자 「러너도 값을 다 볼 수 있도록」). 메서드 부르기(callMethod · callStatic)는 내지 않는다 — 판정 동작을 함수로 끝내지 않는다(결정 37)
- * setupCall — 준비 구간(케이스의 첫 판정 확인 전)에서만 게임 함수를 부른다. 늦은 웨이브 적 · 보스는 앞 웨이브를 넘겨야 생겨 판 시작에는 못 읽었다(2026-11-30 Cats Go 16124 · 악마 표 12건 보류).
+ * setupCall — 준비 구간(케이스의 첫 판정 확인 전)과 정리(test.cleanup)에서만 게임 함수를 부른다. 정리에서는 준비가 켠 무적 같은 효과를 끈다. 늦은 웨이브 적 · 보스는 앞 웨이브를 넘겨야 생겨 판 시작에는 못 읽었다(2026-11-30 Cats Go 16124 · 악마 표 12건 보류).
  * 어느 함수를 불러도 되는지는 kit 이 모른다 — 게임 배우기가 웨이브 넘기기(정보 모으기)에서 불러 본 함수만 쓰는지는 작성 빠른 검사가 본다(사용자 11-30 「배운 준비 함수만」)
  * waitForValue — 「값이 될 때까지」. SDK 에 기다리기 명령이 없어 get 을 waitFor 와 같은 간격 · 한도로 되풀이한다 (도메인/게임 §3.10 「케이스 꼴」 기다림)
  * touchDown · touchUp — 「손가락을 올려 둔 동안만 보이는 것」(말풍선). 길게 누르기(longPress)는 눌렀다 뗀 뒤에 답해 그 사이 뜬 것을 못 본다.
@@ -241,9 +241,10 @@ export async function openGame(
       return { type: pad.type as PadKind | 'off', ...(pad.buttons && { buttons: pad.buttons }) };
     },
     setupCall: async (target: string, method: string, args: (string | number | boolean)[] = []): Promise<unknown> => {
-      // 준비 구간을 모르는 자리(프로시저 · 시나리오 밖)도 막는다 — 판정 뒤에 부르면 처치 · 클리어를 함수로 끝낼 수 있다
+      // 준비 구간을 모르는 자리(프로시저 · 시나리오 밖)도 막는다 — 판정 뒤에 부르면 처치 · 클리어를 함수로 끝낼 수 있다.
+      // 정리(test.cleanup)는 판정에 안 들어 열어 둔다 — 준비가 켠 무적을 끄지 못하면 다음 케이스의 피해 판정이 틀린다(2026-12-04 사용자 · PRP-F2-01)
       const phase = runScope.getStore()?.phase;
-      if (phase === undefined || phase.judged || stepScope.getStore()?.정리 === true) throw new Error(`setupCall(${target}, ${method}) 은 준비 구간(케이스의 첫 판정 확인 전 · 정리 밖)에서만 부른다 — 판정을 게임 함수로 마치지 않는다(도메인/게임 결정 37)`);
+      if (phase === undefined || (phase.judged && stepScope.getStore()?.정리 !== true)) throw new Error(`setupCall(${target}, ${method}) 은 준비 구간(케이스의 첫 판정 확인 전)이나 정리 안에서만 부른다 — 판정을 게임 함수로 마치지 않는다(도메인/게임 결정 37)`);
       return game.callMethod(target, method, args);
     },
     다시켜기전오류를꺼낸다: (): 게임오류[][] => 다시켜기전오류.splice(0),

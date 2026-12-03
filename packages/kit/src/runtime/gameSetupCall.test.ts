@@ -54,11 +54,18 @@ describe('setupCall', () => {
     expect(보낸).toEqual([]);
   });
 
-  it('정리(test.cleanup) 안이면 판정 전이라도 던진다 — 깨진 뒤 정리가 게임 진행을 바꾸지 않게', async () => {
+  it('정리(test.cleanup) 안이면 판정 뒤에도 부른다 — 준비가 켠 무적을 끈다', async () => {
     const { game, 보낸 } = await 출현기게임();
-    const phase: ScenarioPhase = { started: true, inStep: 1, judged: false };
+    const phase: ScenarioPhase = { started: true, inStep: 1, judged: true };
     const 정리: StepScope = { assertions: [], 정리: true };
-    await expect(runScope.run(실행문맥(phase), () => stepScope.run(정리, () => game.setupCall('/MonsterSpawner', 'MonsterSpawner.SkipWave')))).rejects.toThrow('준비 구간');
+    await runScope.run(실행문맥(phase), () => stepScope.run(정리, () => game.setupCall('/Lumikantle', 'Lumikantle.SetInvincible', [false])));
+    expect(보낸).toEqual([{ cmd: 'call', target: '/Lumikantle', method: 'Lumikantle.SetInvincible', args: ['false'] }]);
+  });
+
+  it('프로시저 · 시나리오 밖의 정리면 던진다 — 한 파일 케이스는 준비 함수를 안 쓴다', async () => {
+    const { game, 보낸 } = await 출현기게임();
+    const 정리: StepScope = { assertions: [], 정리: true };
+    await expect(runScope.run(실행문맥(), () => stepScope.run(정리, () => game.setupCall('/Lumikantle', 'Lumikantle.SetInvincible', [false])))).rejects.toThrow('준비 구간');
     expect(보낸).toEqual([]);
   });
 
