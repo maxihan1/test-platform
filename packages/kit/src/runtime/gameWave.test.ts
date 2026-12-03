@@ -123,10 +123,20 @@ describe('웨이브넘기기', () => {
     expect(부름).toEqual(['Spawner.ClearLive', 'Spawner.SkipWave', 'Spawner.ClearLive', 'Spawner.SkipWave']);
   });
 
-  it('다시 불러도 번호 · 적 수가 상한 동안 그대로면 몇 번 불렀는지 달아 던진다', async () => {
-    const 시간 = 가짜시간();
-    const 멈춘 = { get: async () => 2, setupCall: async () => undefined };
-    await expect(웨이브넘기기(멈춘, 자리(), async () => false, 시간)).rejects.toThrow(/^웨이브 2 이 30초 안에 넘어가지 않았습니다 \(넘기기를 3번 불렀다 · 10초마다 다시 부름 · /);
+  it('다시 불러도 번호 · 적 수가 상한 동안 그대로면 던진다 · 다시 부른 횟수가 달라도 같은 글이다(작성의 같은 Fail 비교는 글자 그대로 본다)', async () => {
+    const 글 = async (적수: (시계: () => number) => number): Promise<{ 글: string; 부름: number }> => {
+      const 시간 = 가짜시간();
+      let 부름 = 0;
+      const 멈춘 = { get: async () => 2, setupCall: async () => void (부름 += 1) };
+      const 오류 = await 웨이브넘기기(멈춘, 자리(async () => 적수(시간.시계)), async () => false, 시간).catch((e: unknown) => e);
+      return { 글: 오류 instanceof Error ? 오류.message : String(오류), 부름 };
+    };
+    const 늘그대로 = await 글(() => 0);
+    // 다시 부른 뒤에 적 수가 한 번 움직이면 그만큼 늦게 끊겨 한 번 더 부른다
+    const 한번움직임 = await 글((시계) => (시계() >= 15_000 ? 1 : 0));
+    expect(한번움직임.부름).toBeGreaterThan(늘그대로.부름);
+    expect(한번움직임.글).toBe(늘그대로.글);
+    expect(늘그대로.글).toMatch(/^웨이브 2 이 30초 안에 넘어가지 않았습니다 \(10초마다 다시 부름 · /);
   });
 
   it('번호 · 적 수가 상한 동안 그대로면 시간 초과로 던진다 · 바뀌는 동안은 상한을 넘겨도 기다린다', async () => {
