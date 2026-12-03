@@ -8,6 +8,7 @@ import { PC_PLATFORMS, PC항목인가 } from '@platform/kit/types';
 import ts from 'typescript';
 
 import { 기획서종류 } from '../apps/admin/src/prd/gameKinds.js';
+import { 스모크수, 자료읽는자리 } from './authoring-check-common.js';
 import { 가림직접자리 } from './authoring-check-game-cover.js';
 import { 꺼진읽기자리, 요구필드표, 값표빠짐자리 } from './authoring-check-game-value.js';
 import { 곧게걷는자리 } from './authoring-check-game-walk.js';
@@ -91,23 +92,6 @@ const 작성자료글 = (): RegExp => {
   const 이름들 = [...new Set(Object.values(게임자리).map((v) => v.split('/')[0]!.replace(/\.[a-z]+$/, '')))];
   return (작성자료 ??= new RegExp(`(?:^|[\\\\/])(?:${이름들.join('|')})(?=$|[\\\\/.])`));
 };
-const 파일모듈 = new Set(['fs', 'node:fs', 'fs/promises', 'node:fs/promises']);
-
-/** 작성 때 남긴 자료를 읽는 자리 — 파일 모듈 가져오기 · 작성 자료 경로 글. 값 파일 숫자를 파일에서 다시 읽어 비교하면 게임이 아니라 작성 기록을 판정한다(2026-12-02 사용자 · 감시 세션) */
-function 자료읽는자리(sf: ts.SourceFile): string[] {
-  const 줄 = (n: ts.Node) => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
-  const 틀림: string[] = [];
-  const 걷기 = (n: ts.Node): void => {
-    const 글 = ts.isStringLiteralLike(n) ? n.text : ts.isTemplateExpression(n) ? n.getText(sf).slice(1, -1) : null;
-    // import · require · import() · export from 어느 형태든 모듈 이름 글자로 잡는다
-    if (글 !== null && 파일모듈.has(글)) return void 틀림.push(`${줄(n)} — 파일을 읽는다(${글}). ${게임에서읽기}`);
-    if (글 !== null && 작성자료글().test(글)) return void 틀림.push(`${줄(n)} — 작성 자료(${글})를 가리킨다. ${게임에서읽기}`);
-    ts.forEachChild(n, 걷기);
-  };
-  걷기(sf);
-  return 틀림;
-}
-
 /** `test(spec, async ({ … }) => …)` 몸통이 꺼내는 이름들. 꺼내지 않고 통째로 받으면 빈 목록 */
 function 몸통이름들(sf: ts.SourceFile): string[] {
   const 이름들: string[] = [];
@@ -169,7 +153,7 @@ export function 게임형식(파일들: readonly { 경로: string; 글: string }
     }
     if (명세들.length > 0 && 몸통이름들(sf).includes('page')) 틀림.push(`${f.경로} — 게임 케이스 몸통에는 page 가 없다. game · admin · driver 를 쓴다`);
     for (const 줄 of 좌표자리(sf)) 틀림.push(`${f.경로}:${줄} — 좌표({ x, y })를 쓴다. 오브젝트 이름이나 / 경로로 찾는다`);
-    for (const 줄 of 자료읽는자리(sf)) 틀림.push(`${f.경로}:${줄}`);
+    for (const 줄 of 자료읽는자리(sf, 작성자료글, 게임에서읽기)) 틀림.push(`${f.경로}:${줄}`);
     for (const 줄 of 곧게걷는자리(sf)) 틀림.push(`${f.경로}:${줄}`);
     for (const 줄 of 웨이브직접자리(sf)) 틀림.push(`${f.경로}:${줄}`);
     for (const 줄 of 값표빠짐자리(sf, 요구필드)) 틀림.push(`${f.경로}:${줄}`);
@@ -184,12 +168,7 @@ export function 게임형식(파일들: readonly { 경로: string; 글: string }
  * 보조 AI 는 묶음 하나만 봐 애매하면 빼 두므로 합친 뒤 폴더로 센다(GAME-F1-14 PR #443 — 287건에 0건)
  */
 export function 스모크틀림(폴더: string, 글들: readonly string[]): { 수: number; 틀림: string[] } {
-  // 프로시저 파일은 케이스마다 센다
-  const 수 = 글들.flatMap((글) => (글.includes('smoke') ? 명세글들(읽기(글)) : [])).filter((명세) => {
-    let 값 = 속성(명세, 'smoke')?.initializer;
-    while (값 !== undefined && (ts.isAsExpression(값) || ts.isSatisfiesExpression(값) || ts.isParenthesizedExpression(값))) 값 = 값.expression;
-    return 값?.kind === ts.SyntaxKind.TrueKeyword;
-  }).length;
+  const 수 = 스모크수(글들);
   return { 수, 틀림: 수 > 0 ? [] : [`tests/${폴더} — 스모크 케이스(smoke: true)가 0건이다. 다 합친 뒤 핵심 경로(로그인 → 캐릭터 → 월드 입장 → 사냥 → 상점)를 게임 화면으로 지나는 정상 기능 케이스 5~10건에 단다(tpx-cases game.md §5)`] };
 }
 
