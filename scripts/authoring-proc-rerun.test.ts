@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 구간, 절차, 프로시저글 } from '../apps/admin/src/catalog/procedure-fixture.js';
+import { 다름파일 } from './authoring-app-differs.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import { 같은빨강들, 끝남은것들, 멈춘것들, 멈춘파일들, 시작케이스, 이번빨강줄들 } from './authoring-proc-rerun.js';
 import { 끊긴프로시저들, 케이스판읽기, 프로시저판정 } from './authoring-proc-run.js';
@@ -235,5 +236,29 @@ describe('폰실행 — 가운데부터 다시 돌고 끝 한 바퀴를 돈다',
     const 끝 = 폰끝검사(t.결과폴더, t.트리, 'g', ['tests/g/XQ-TP-001.spec.ts'], '앱').join('\n');
     expect(끝).not.toMatch(/끝 한 바퀴/);
     expect(끝).toMatch(/같은 빨강이 고쳐 돈 3판 내내 그대로라 더 고치지 않은 앱 케이스 1개 — g\/XQ-TP-001\.spec\.ts XQ-FN-102/);
+  });
+});
+
+describe('폰실행 — 기획서와 다름 표시', () => {
+  it('표시한 케이스는 고쳐도 도중에 다시 돌지 않고 끝 한 바퀴에서 한 번만 돈다 — 표시를 지우면 가운데부터 다시 돈다', async () => {
+    const t = 판짜기(true);
+    expect(await t.부르기()).toBe(1);
+    writeFileSync(다름파일(t.결과폴더), 'XQ-FN-102 앱이 기획서와 다른 값을 낸다\n');
+    await t.고치기();
+    t.지우기();
+    expect(await t.부르기()).toBe(1);
+    expect(t.찍힌()).toMatch(/기획서와 다름 1건은 끝 회차까지 다시 실행하지 않는다 — .*spec-differs\.txt/);
+    expect(t.찍힌()).toMatch(/끝 한 바퀴 — 도중에 다시 돌 것이 없어/);
+    expect(t.찍힌()).not.toMatch(/가운데부터 다시 도는/);
+    await t.고치기();
+    expect(await t.부르기()).toBe(0);
+    expect(t.판들().map((l) => l.split(' ').slice(1).join(' '))).toEqual(['시작= gate3-app-1~R3CR10TCVCD~1.json', '시작= gate3-app-끝-1~R3CR10TCVCD~1.json']);
+
+    writeFileSync(다름파일(t.결과폴더), '');
+    await t.고치기();
+    t.지우기();
+    expect(await t.부르기()).toBe(1);
+    expect(t.찍힌()).toMatch(/가운데부터 다시 도는 프로시저 1개 — g\/XQ-TP-001\.spec\.ts\(XQ-FN-102 부터\)/);
+    expect(t.찍힌()).not.toMatch(/기획서와 다름 \d+건은/);
   });
 });

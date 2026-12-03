@@ -20,8 +20,10 @@ import {
   type 묶음, type 일, type 판정, 기록자리, 기록종류, 끈묶음읽기, 끈묶음적기, 다음기록번호, 묶음계정글, 묶음기록이름, 초록유지말, 판정말들, 폰고르기, 표본말, 혼자도나,
 } from './authoring-phone-split.js';
 import { Fail기록말, 나누기사건줄, 나누기준비, 늦은판, 혼자다시보기 } from './authoring-run3-plan.js';
+import { 다름말, 다름읽기, 다름케이스들 } from './authoring-app-differs.js';
 import { 살아있는기록 } from './authoring-app-hold.js';
 import { 보류남은번호들 } from './authoring-held-apply.js';
+import { 같은오류말, 같은첫오류 } from './authoring-same-error.js';
 import {
   type 끊긴판, type 케이스판정, type 판정줄, 끊긴프로시저들, 막힌꼬리, 막힘말, 케이스세기, 케이스줄들,
 } from './authoring-proc-run.js';
@@ -83,11 +85,15 @@ function 파일글(트리: string, 파일: string): string {
 /** 지금 파일의 보류 번호 — 옛 꼴은 보류면 파일 번호 하나가 든다 */
 const 보류번호들 = (트리: string, 파일: string): Set<string> => new Set(보류남은번호들(파일글(트리, 파일)).filter((t): t is string => t !== null));
 
-/** 같은 빨강으로 멈춘 케이스와 도중에 다시 안 돌릴 파일 (작성 §3.6 「돌려 보기」 「같은 빨강이 고쳐도 안 줄면」) */
-function 멈춘것읽기(결과폴더: string, 기록머리: string, 대상: Record<string, number>, 트리: string, 판들: Map<string, 돌린판[]>, 목록: (파일: string) => string[] | null): { 멈춘: 멈춘케이스[]; 멈춤: Set<string> } {
+/**
+ * 같은 빨강으로 멈춘 케이스와 도중에 다시 안 돌릴 파일 (작성 §3.6 「돌려 보기」 「같은 빨강이 고쳐도 안 줄면」).
+ * 앱은 AI 가 "기획서와 다름" 으로 표시한 케이스(spec-differs.txt)도 같은 길로 뺀다 — 앱이 기획서와 달라 Fail 인 케이스는 수정할 일이 없다
+ */
+function 멈춘것읽기(결과폴더: string, 기록머리: string, 대상: Record<string, number>, 트리: string, 판들: Map<string, 돌린판[]>, 목록: (파일: string) => string[] | null): { 멈춘: 멈춘케이스[]; 다름: 멈춘케이스[]; 멈춤: Set<string> } {
   const 보류 = (f: string) => 보류번호들(트리, f);
   const 멈춘 = 멈춘것들(빨강줄읽기(결과폴더, 기록머리), 대상, 보류);
-  return { 멈춘, 멈춤: 멈춘파일들(멈춘, 판들, 목록, 보류) };
+  const 다름 = 기록머리 === 갈래들.앱.기록 ? 다름케이스들(다름읽기(결과폴더), 대상, 목록, 보류) : [];
+  return { 멈춘, 다름, 멈춤: 멈춘파일들([...멈춘, ...다름], 판들, 목록, 보류) };
 }
 
 /**
@@ -274,7 +280,8 @@ export async function 폰실행(갈래: 폰갈래, 폴더: string | undefined, �
   const 프로시저인가 = (f: string) => 셈.목록(f) !== null;
   const 끊긴 = 끊긴프로시저들(대상, 앞판들, 앞기록.끊김, 프로시저인가);
   // 같은 빨강이 고쳐도 안 줄면 도중에 다시 돌지 않는다 — 끝 한 바퀴만 남는다
-  const { 멈춤 } = 멈춘것읽기(결과폴더, 기록, 대상, 트리, 앞판들, 셈.목록);
+  const { 멈춤, 다름 } = 멈춘것읽기(결과폴더, 기록, 대상, 트리, 앞판들, 셈.목록);
+  if (다름.length > 0) console.log(`${머리} ${다름말(다름.length, 결과폴더)}`);
   // 도중에 다시 돌 것이 없으면 끝 한 바퀴 — 정식 실행처럼 닿은 프로시저를 처음부터 돈다. 「한 번 초록이면 다시 안 돈다」는 도중에만 산다 (작성 §3.6 「돌려 보기」)
   const 일고르기 = (판들: Map<string, 돌린판[]>, 있는폰들: readonly string[]): { 일들: 일[]; 끝: boolean } => {
     const 성질 = (파일: string) => ({ 혼자: 혼자맵.get(파일)!, 멀티: 멀티맵.get(파일)! });
@@ -366,7 +373,7 @@ export async function 폰실행(갈래: 폰갈래, 폴더: string | undefined, �
     const 시작들 = new Map(
       끝 || 먼저돎 ? [] : 이번일.flatMap((j): [string, string][] => {
         const 케이스들 = 셈.목록(j.파일);
-        const 시작 = j.계정 === null && 케이스들 !== null ? 시작케이스(케이스들, 보류번호들(트리, j.파일), 앞판들.get(j.파일)) : null;
+        const 시작 = j.계정 === null && 케이스들 !== null ? 시작케이스(케이스들, new Set([...보류번호들(트리, j.파일), ...다름.filter((m) => m.파일 === j.파일 && m.tcId !== null).map((m) => m.tcId!)]), 앞판들.get(j.파일)) : null;
         return 시작 === null ? [] : [[j.파일, 시작]];
       }),
     );
@@ -466,7 +473,7 @@ export async function 폰실행(갈래: 폰갈래, 폴더: string | undefined, �
   // 이번 부름의 케이스 판정을 남겨 같은 빨강이 고쳐도 안 주는지 센다. 순서 확인 판은 뺀다 — 그 초록이 같은 묶음 앞 케이스 탓 빨강을 초록으로 적으면 같은 빨강 멈춤이 안 걸린다
   const 순서뺀판들 = new Map([...뒤판들].map(([f, 들]) => [f, 들.filter((p) => !기록종류(p.기록).순서)]));
   빨강줄적기(결과폴더, 기록, 이번빨강줄들(묶음들.flatMap((b) => b.파일들), 순서뺀판들, 대상, 시작, 셈.목록));
-  const { 멈춘: 멈춘뒤, 멈춤: 멈춤뒤 } = 멈춘것읽기(결과폴더, 기록, 대상, 트리, 뒤판들, 셈.목록);
+  const { 멈춘: 멈춘뒤, 다름: 다름뒤, 멈춤: 멈춤뒤 } = 멈춘것읽기(결과폴더, 기록, 대상, 트리, 뒤판들, 셈.목록);
   const 못끝냄 = 끊긴프로시저들(대상, 뒤판들, 뒤기록.끊김, 프로시저인가).못끝냄;
   const 판정들: 판정줄[] = 폰판정들(대상, 뒤판들, 다시볼폰들(폰들.filter((p) => !끊긴폰들.includes(p) && !풀린폰들.includes(p))), 계정들, PC값들, 셈.목록);
   // 고르기는 파일(프로시저)로, 판정 출력은 케이스로 센다
@@ -495,6 +502,14 @@ export async function 폰실행(갈래: 폰갈래, 폴더: string | undefined, �
   const 폰차이 = 모음('폰차이');
   const 계정차이 = 모음('계정차이');
   for (const 말 of 판정말들(빨강, 폰차이, 계정차이, (x) => (pc ? 패드자리이름(x) : 폰이름(팜목록, x)))) console.log(말);
+  // 멈춘 · 기획서와 다름 케이스는 이미 가른 빨강이라 센다 해서 서버 고장으로 읽지 않는다
+  const 다름이름 = new Set(다름뒤.map(멈춘이름));
+  const 가른것 = new Set([...멈춘뒤.map(멈춘이름), ...다름이름]);
+  const 같은오류 = 같은첫오류(빨강.filter(([이름]) => !가른것.has(이름) && !멈춤뒤.has(이름.split(' ')[0]!)).map(([이름, p]) => [이름, p.상태 === '빨강' ? p.오류 : null]));
+  if (같은오류 !== null) {
+    console.log(같은오류말(같은오류, 갈래));
+    return 1;
+  }
   const 기록말 = Fail기록말(순서뺀판들, Object.keys(대상), 시작, resolve(트리, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts'));
   if (기록말 !== null) console.log(기록말);
   // 막힌 케이스는 못 돌려 본 것이다 — 남긴 채 끝내지 않는다 (작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기」)
@@ -511,7 +526,7 @@ export async function 폰실행(갈래: 폰갈래, 폴더: string | undefined, �
     return 3;
   }
   // 멈춘 케이스는 그 뒤 고쳐도 다시 안 돌아 판정이 「안 돎」일 수 있다 — 빨강으로 센다
-  const 실패 = 빨강.length + 폰차이.length + 못끝냄.size + 멈춘뒤.length > 0 || 막힘 !== null;
+  const 실패 = 빨강.filter(([이름]) => !다름이름.has(이름)).length + 폰차이.length + 못끝냄.size + 멈춘뒤.length > 0 || 막힘 !== null;
   // 빨강이 남았으면 3 으로 바로 다시 부르게 하지 않는다 — 고치기 전에 끝 바퀴부터 돌면 그 바퀴가 버려진다
   const 끝남은 = 끝남은것들(대상, 뒤판들, 기록, 프로시저인가, new Set([...못끝냄, ...못돌림]), 멈춤뒤);
   if (끝남은.length > 0) {
