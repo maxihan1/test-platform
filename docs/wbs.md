@@ -213,6 +213,8 @@
 - [ ] `LEFT-F1-29` 웹 준비 도우미 경로 대조(`scripts/authoring-check-web-prep.ts` 지도밖경로)는 글자로 적은 주소만 본다. 변수로 만든 주소를 쓰는 준비 도우미는 표본 실행 기록은 보지만 경로 대조를 건너뛴다 (PR #1214 남은 것)
 - [ ] `LEFT-F1-30` 같은 helpers 파일 안의 다른 도우미만 부르는 웹 준비 도우미는 닿는 케이스를 못 찾아 경고로만 짚는다(`scripts/authoring-check-web-prep.ts` 닿는케이스들은 파일 안 부르기를 안 센다) (PR #1214 남은 것)
 - [ ] `LEFT-F1-31` 도우미 목록(`scripts/authoring-helper-list.ts`)의 실행 기록 칸이 웹에는 없다. 웹 준비 도우미의 표본 실행 기록(`once-*`)을 목록에 보이지 않는다 (PR #1214 남은 것)
+- [ ] `LEFT-F1-32` API admin · 도우미 경로 대조(`scripts/authoring-check-api-prep.ts` 원문밖경로)는 글자로 적은 주소만 본다. 변수로 만든 주소는 건너뛴다(LEFT-F1-29 웹과 같은 한계) (PR #1216 남은 것)
+- [ ] `LEFT-F1-33` 작성 실행(`scripts/authoring-run.ts` 환경)이 종류별 자료 폴더 환경값(`AUTHORING_API_DIR` · `AUTHORING_WEB_DIR` · `AUTHORING_APP_DIR`)을 넘기는지 보는 테스트가 없다 (PR #1216 남은 것)
 
 ## OPS — 운영 이전 (Mac + 클라우드 1대 · 위에서부터 차례로)
 
