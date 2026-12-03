@@ -103,6 +103,8 @@ describe('장치 ③ — 맞대기검사', () => {
     const 근거 = (quote: string) => 항목('MTA-REQ-009', { status: 'NEEDS_CHECK', basis: [{ from: '화면', ref: 'app:.A/글쓰기', quote }] });
     const 재 = (quote: string) => 재료({ 표: { 항목: [], 앱에만: [{ 배운줄: 'rule:더함', 요구: 'MTA-REQ-009' }] }, 줄들: [줄('RULE', 'rule:더함')], 결과: [근거(quote)], 범위: { 화면만: true } });
     expect(맞대기검사(재('501자째부터   안 들어간다'))).toEqual([]);
+    const 둘째근거 = 항목('MTA-REQ-009', { status: 'NEEDS_CHECK', basis: [{ from: '화면', ref: 'app:.A/글쓰기', quote: '501자째부터 안 들어간다' }, { from: '화면', ref: 'app:.A/다른화면', quote: 'crawl 파일에서 읽은 글' }] });
+    expect(맞대기검사({ ...재('x'), 결과: [둘째근거] })).toEqual([]);
     expect(맞대기검사(재('1000자까지 들어간다'))).toEqual([expect.stringMatching(/MTA-REQ-009 의 화면 근거 "1000자까지 들어간다" 이 배운 줄 rule:더함 의 문장에 없다/)]);
   });
 

@@ -133,6 +133,16 @@ test(spec, async ({ driver }) => {
     expect(앱검사(화면만.트리, ['tests/x/pages/home.page.ts'], 화면만.env, 'x')!.ok).toBe(true);
   });
 
+  it('바뀐 파일 목록이 없어 폴더 전체를 볼 때(경고만)는 같은 위반도 경고로만 내고 통과시킨다', () => {
+    const { 트리, env } = 만들기({ 'tests/x/X-FN-001.spec.ts': 케이스(true, "await driver.$('//android.widget.Button').click();") });
+    const r = 앱검사(트리, ['tests/x/X-FN-001.spec.ts'], env, 'x', true)!;
+    expect(r.ok).toBe(true);
+    expect(r.경고).toBe(true);
+    expect(r.줄들).toHaveLength(1);
+    expect(r.머리).toMatch(/바뀐 파일 목록이 없어/);
+    expect(앱검사(트리, ['tests/x/X-FN-001.spec.ts'], env, 'x', true)!.줄들).toEqual(앱검사(트리, ['tests/x/X-FN-001.spec.ts'], env, 'x')!.줄들);
+  });
+
   it('케이스 안의 XPath 직접 호출도 같은 결과에 오류로 든다', () => {
     const { 트리, env } = 만들기({ 'tests/x/X-FN-001.spec.ts': 케이스(true, "await driver.$('//android.widget.Button').click();") });
     const r = 앱검사(트리, ['tests/x/X-FN-001.spec.ts'], env, 'x')!;

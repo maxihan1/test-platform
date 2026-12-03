@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { 도우미찾기, 실행 } from './authoring-app-state.js';
+import { 내보내나, 도우미찾기, 실행 } from './authoring-app-state.js';
 
 const 도우미 = `
 export async function 계정만들기(request, 아이디, 비밀번호) {
@@ -104,6 +104,12 @@ describe('도우미찾기', () => {
     expect(도우미찾기(t, 'a', '계정만들기')).toBe(join(t, 'tests', 'a', 'helpers', 'account.helper.ts'));
     expect(도우미찾기(t, 'a', '계정')).toBeNull();
     expect(도우미찾기(t, '../a', '계정만들기')).toBeNull();
+  });
+
+  it('let · var · function* · async function* 선언과 export { 이름 } · export { 안 as 이름 } 목록도 찾고, as 앞 이름과 목록에 없는 이름은 안 찾는다', () => {
+    const 글 = "export let 엘 = async (request) => 1;\nexport var 브이 = 1;\nexport async function* 제너(request) {}\nconst 내부 = 1;\nconst 가 = 1;\nconst 나 = 2;\nexport { 내부, 가 as 바깥, type 형 };\n";
+    for (const 이름 of ['엘', '브이', '제너', '내부', '바깥', '형']) expect(내보내나(글, 이름), 이름).toBe(true);
+    for (const 이름 of ['가', '나', '엘엘']) expect(내보내나(글, 이름), 이름).toBe(false);
   });
 
   it('도우미 파일이 링크거나 helpers 폴더가 링크면 안 부른다 — 트리 밖 코드를 돌리지 않게', () => {

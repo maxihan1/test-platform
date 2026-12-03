@@ -22,8 +22,9 @@ export function 여러화면묶음(항목들: readonly 맞대기항목[], 줄: R
 }
 
 /** "앱에만" 으로 더한 항목의 근거 "화면" quote 가 그 배운 줄의 문장이나 이름에 그대로 들어 있나 — 문장을 다시 쓰며 없던 말이 근거로 들어가지 않게 */
-export function 앱에만근거글(자리: string, 번호: string, 배운줄열쇠: string, 줄: 앱배운줄 | undefined, 근거들: readonly { from: string; quote: string }[]): string[] {
+export function 앱에만근거글(자리: string, 번호: string, 배운줄열쇠: string, 줄: 앱배운줄 | undefined, 근거들: readonly { from: string; ref?: string; quote: string }[]): string[] {
   if (줄 === undefined) return [];
   const 글 = 빼기(`${줄.learned.text} ${줄.name}`);
-  return 근거들.filter((b) => b.from === '화면' && !글.includes(빼기(b.quote))).map((b) => `${자리} — ${번호} 의 화면 근거 "${b.quote.slice(0, 40)}" 이 배운 줄 ${배운줄열쇠} 의 문장에 없다. 근거는 그 줄의 문장을 그대로 옮긴다`);
+  // ref 가 그 줄의 화면 키인 근거만 본다 — crawl 파일에서 온 둘째 화면 근거는 그 줄의 문장이 아니다(app.md §6)
+  return 근거들.filter((b) => b.from === '화면' && 줄.screen !== null && b.ref === 줄.screen && !글.includes(빼기(b.quote))).map((b) => `${자리} — ${번호} 의 화면 근거 "${b.quote.slice(0, 40)}" 이 배운 줄 ${배운줄열쇠} 의 문장에 없다. 근거는 그 줄의 문장을 그대로 옮긴다`);
 }

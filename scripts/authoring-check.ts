@@ -165,7 +165,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     const 게임 = 게임검사(트리, 게임경로, env, 처음 ? 폴더 : undefined);
     if (게임 !== null) 결과들.push(게임);
     // 앱도 같은 범위 — 오류 형태 · 작성 자료 읽기 · 화면 객체 주소 · 스모크 0건 (공통/2-명세선언 "Android 앱 케이스")
-    const 앱 = 앱검사(트리, 게임경로, env, 처음 ? 폴더 : undefined);
+    // 바뀐 파일 목록이 없어 폴더 전체를 보면 앞 작성(그때는 경고였던 XPath · 좌표)까지 섞여 경고로만 낸다
+    const 앱 = 앱검사(트리, 게임경로, env, 처음 ? 폴더 : undefined, 바뀐 === null || '까닭' in 바뀐);
     if (앱 !== null) 결과들.push(앱);
     // 준비 함수는 폴더 전체를 본다 — 앞 작성이 쓴 도우미를 이번 케이스가 부르는데, 불러 본 함수 목록은 작성마다 다르다
     const 준비 = 준비함수검사(트리, 폴더경로들(트리, 폴더), env);

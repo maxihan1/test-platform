@@ -13,6 +13,13 @@ import { 결과글 } from './authoring-game-state.js';
 import { 비밀가리기 } from './authoring-reverse.js';
 import { 앱줄주소 } from './authoring-run3-env.js';
 
+/** 글이 그 이름을 내보내나 — 선언(`export const|let|var|function|async function|function*`)과 목록(`export { 이름 }` · `export { 안 as 이름 }`). 밖에서 부르는 이름은 `as` 뒤다 */
+export function 내보내나(글: string, 이름: string): boolean {
+  const 선언 = new RegExp(`export\\s+(?:(?:async\\s+)?function\\s*\\*?\\s*|(?:const|let|var)\\s+)${이름.replace(/\$/g, '\\$')}(?![\\p{L}\\p{N}_$])`, 'u');
+  if (선언.test(글)) return true;
+  return [...글.matchAll(/export\s*(?:type\s+)?\{([^}]*)\}/g)].some((m) => m[1]!.split(',').some((칸) => 칸.trim().replace(/^type\s+/, '').split(/\s+as\s+/).pop() === 이름));
+}
+
 /**
  * 함수가 선언된 도우미 파일 — tests/<폴더>/helpers 아래 `*.helper.ts` 가운데 그 이름을 내보내는 첫 파일.
  * 파일을 부르기 전에 글로 먼저 찾는다(도우미마다 import 하면 부르지 않을 파일의 부수 효과까지 돈다). 폴더 · 파일이 링크면 트리 밖 코드를 돌릴 수 있어 일반 파일만 본다
@@ -22,10 +29,9 @@ export function 도우미찾기(트리: string, 폴더: string, 이름: string):
   const 자리 = join(트리, 'tests', 폴더, 'helpers');
   try {
     if (realpathSync(자리) !== join(realpathSync(join(트리, 'tests')), 폴더, 'helpers')) return null;
-    const 선언 = new RegExp(`export\\s+(?:(?:async\\s+)?function\\s+|const\\s+)${이름.replace(/\$/g, '\\$')}(?![\\p{L}\\p{N}_$])`, 'u');
     for (const 파일 of readdirSync(자리).filter((f) => f.endsWith('.helper.ts')).sort()) {
       const 길 = join(자리, 파일);
-      if (lstatSync(길).isFile() && 선언.test(readFileSync(길, 'utf8'))) return 길;
+      if (lstatSync(길).isFile() && 내보내나(readFileSync(길, 'utf8'), 이름)) return 길;
     }
   } catch {
     return null;

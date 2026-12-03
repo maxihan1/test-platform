@@ -88,7 +88,7 @@ export function 화면주소틀림(파일들: readonly 파일글[], 키들: Read
 }
 
 /** 빠른 검사가 부른다. 앱 작성이 아니면 null. 폴더를 주면(이번 작성이 폴더를 다 썼을 때) 스모크도 폴더 전체로 센다 */
-export function 앱검사(트리: string, 경로들: readonly string[], env: NodeJS.ProcessEnv, 폴더?: string): { 이름: string; ok: boolean; 줄들: string[]; 머리?: string } | null {
+export function 앱검사(트리: string, 경로들: readonly string[], env: NodeJS.ProcessEnv, 폴더?: string, 경고만 = false): { 이름: string; ok: boolean; 줄들: string[]; 머리?: string; 경고?: boolean } | null {
   const 자료 = env[앱자료환경];
   if (!자료) return null;
   const 파일들 = 경로들.filter((p) => p.startsWith('tests/') && p.endsWith('.ts') && existsSync(join(트리, p))).map((p) => ({ 경로: p, 글: readFileSync(join(트리, p), 'utf8') }));
@@ -105,8 +105,9 @@ export function 앱검사(트리: string, 경로들: readonly string[], env: Nod
   if (수 === 0) 틀림.push(`tests/${폴더} — 스모크 케이스(smoke: true)가 0건이다. 다 합친 뒤 핵심 경로(로그인 → 주요 기능 하나 → 로그아웃)를 앱 화면으로 지나는 정상 기능 케이스 5~10건에 단다`);
   return {
     이름: '앱 케이스 형식',
-    ok: 틀림.length === 0,
+    ok: 경고만 || 틀림.length === 0,
+    ...(경고만 && 틀림.length > 0 ? { 경고: true } : {}),
     줄들: 틀림,
-    머리: `본 파일 ${파일들.length}개 · 화면 키 ${키들.size > 0 ? `${키들.size}개` : '자료 없음, 화면 객체 주소 대조를 건너뛰었다'}${수 === null ? '' : ` · 스모크 ${수}건`}`,
+    머리: `${경고만 ? '바뀐 파일 목록이 없어 폴더 전체를 봤다. 앞 작성의 파일은 이 검사 전에 쓴 것이라 경고로만 낸다 · ' : ''}본 파일 ${파일들.length}개 · 화면 키 ${키들.size > 0 ? `${키들.size}개` : '자료 없음, 화면 객체 주소 대조를 건너뛰었다'}${수 === null ? '' : ` · 스모크 ${수}건`}`,
   };
 }
