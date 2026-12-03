@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { 안해본보류 } from './authoring-check-game-held.js';
+import { 안해본보류, 한길보류 } from './authoring-check-game-held.js';
 
 let 자리들: string[] = [];
 afterEach(() => {
@@ -71,5 +71,29 @@ describe('게임 규칙 보류에 해 본 기록', () => {
     기록(d, '20261126010000000-판.json', 앞);
     expect(안해본보류(보류표, d)).toHaveLength(2);
     expect(안해본보류(표('CGP-REQ-1 · 보류 — 작전이 없다(해 본 것: 20261126010000000-판.json 1번)'), d)).toEqual([]);
+  });
+});
+
+describe('게임 규칙 보류의 네 길', () => {
+  const 네길 = '다른 칸: 미니맵 아이콘 색 · 행동 뒤 결과: 해당 없음(행동 없음) · 같은 순간 계산: 해당 없음(한 값) · 다른 장면: 해당 없음(이 장면에 있음)';
+
+  it('해 본 것에 네 길 이름이 빠진 게임 규칙 보류만 짚고, 빠진 길을 알려 준다', () => {
+    const 줄 = 한길보류(
+      표(
+        `CGP-REQ-1 · 보류 — 색이 안 보임(해 본 것: 20261203040000000-판.json 2번 · ${네길})`,
+        'CGP-REQ-2 · 보류 — 색이 안 보임(해 본 것: 20261203040000000-판.json · /Menu/Start Image.color 2번)',
+        'CGP-REQ-3 · 보류 — 색이 안 보임(해 본 것: 20261203040000000-판.json · 다른 칸: 글자 색 · 다른 장면: 해당 없음(이 장면에 있음))',
+        'CGP-REQ-4 · 보류 — 창을 못 엶(강화 창)',
+        'CGP-REQ-5 · 보류 — 주소를 모른다',
+        'CGP-REQ-6',
+      ),
+    );
+    expect(줄.map((x) => x.split(' — ')[0])).toEqual(['요구 2(CGP-FN-2)', '요구 3(CGP-FN-3)']);
+    expect(줄[1]).toMatch(/행동 뒤 결과 · 같은 순간 계산/);
+  });
+
+  it('바뀐 케이스 밖의 줄은 안 본다', () => {
+    const 보류표 = 표('CGP-REQ-1 · 보류 — 색이 안 보임(해 본 것: 20261203040000000-판.json)', 'CGP-REQ-2 · 보류 — 색이 안 보임(해 본 것: 20261203040000000-판.json)');
+    expect(한길보류(보류표, new Set(['CGP-FN-2'])).map((x) => x.split(' — ')[0])).toEqual(['요구 2(CGP-FN-2)']);
   });
 });
