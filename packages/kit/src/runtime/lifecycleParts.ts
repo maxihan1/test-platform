@@ -30,6 +30,25 @@ export async function 뒤로보냈다오기(driver: AppDriver, 초: number): Pro
   await driver.execute('mobile: backgroundApp', { seconds: 초 });
 }
 
+/**
+ * 메모리가 모자라 시스템이 뒤에 있는 앱을 끈 것처럼 — 홈으로 보낸 뒤 앱 프로세스만 끄고(am kill) 다시 앞에 둔다.
+ * 앱 데이터 · 최근 앱 목록은 그대로라 Android 가 저장해 둔 화면 상태로 앱을 다시 만든다. 사용자가 최근 앱에서 닫은 것과 다르다 (도메인/러너 §5.2 "범용 앱 부품")
+ */
+export async function 꺼진뒤다시열기(driver: AppDriver): Promise<void> {
+  네이티브전용(driver, '꺼진뒤다시열기');
+  const 꾸러미 = 시험앱(driver, '꺼진뒤다시열기');
+  await driver.execute('mobile: pressKey', { keycode: 3 });
+  // am kill 은 앞에 있지 않은 앱만 끈다 — 홈 키 뒤 앱이 아직 앞이면 안 꺼져 아래 기다림이 잡는다
+  await driver.execute('mobile: shell', { command: 'am', args: ['kill', 꾸러미] });
+  const 남은 = async (): Promise<string> => String((await driver.execute('mobile: shell', { command: 'pidof', args: [꾸러미] })) ?? '').trim();
+  try {
+    await driver.waitUntil(async () => (await 남은()) === '', { timeout: 5_000, interval: 300 });
+  } catch {
+    throw new Error(`꺼진뒤다시열기 — 5초 안에 앱 프로세스가 꺼지지 않았다(pid ${await 남은()})`);
+  }
+  await driver.activateApp(꾸러미);
+}
+
 /** 딥 링크로 시험 대상 앱의 그 화면을 연다 — 꾸러미를 실어 같은 주소를 받는 다른 앱 · 고르는 창이 끼지 않게 */
 export async function 딥링크열기(driver: AppDriver, 주소: string): Promise<void> {
   네이티브전용(driver, '딥링크열기');

@@ -77,16 +77,6 @@ export async function 글자들(driver: AppDriver, 선택자: string): Promise<s
   return 글;
 }
 
-/** 굴려야 보이는 요소 — 굴릴 수 있는 첫 목록을 그 글자가 보일 때까지 굴린다. 화면 밖 요소는 찾기부터 실패한다 */
-export async function 스크롤해서찾기(driver: AppDriver, 글자: string): Promise<앱요소> {
-  네이티브전용(driver, '스크롤해서찾기');
-  const 선택자 = `android=new UiScrollable(new UiSelector().scrollable(true).instance(0)).scrollIntoView(new UiSelector().textContains(${JSON.stringify(글자)}))`;
-  // 한 번만 묻는다 — 이 선택자는 물을 때마다 목록을 처음부터 굴려, 되풀이해 기다리면 없는 글자에 케이스 제한 시간을 다 쓴다
-  const 요소 = await driver.$(선택자).getElement();
-  if (요소.elementId === undefined) throw new Error(`「${글자}」가 든 요소를 굴려도 찾지 못했다`);
-  return 요소;
-}
-
 const 한번에_글자 = 2_000;
 
 /**
