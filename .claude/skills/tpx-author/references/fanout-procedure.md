@@ -28,7 +28,7 @@
 - **관문** — `npm run -s authoring:check -- 보조 <맡은 화면 파일들>` 하나. 한 판 · 1번 돌려 보기 · 입력값 두 번은 없다
 - **돌려줄 것** — 만든 파일 · 화면마다 메서드(이름 · 인자 · 돌려주는 것 · 하는 일) · 관문 결과 · 필요한 도우미 · 필요한 부품 · 막힌 것(못 찾은 주소 · 눌러 볼 것) · CSS · XPath 를 쓴 까닭 · 테스트 요령. 보고는 `<자리>/summary-<slug>.md`, 용어 조각은 `<자리>/glossary/<묶음>.md`
 
-**모이면 자식이 합친다** — ① 막힌 것 · 「눌러 볼 것」을 모아 폰에서 한 번에 보고 화면 파일을 마저 쓴다 ② 「필요한 부품」과 두 화면 이상에 나오는 같은 조각을 Component 로 모은다(`fanout.md` 「자식이 합칠 때」 ⑥) ③ 임시 도우미를 공용으로 옮긴다 ④ `npm run -s authoring:check -- 보조 tests/<폴더>/pages/*.page.ts tests/<폴더>/components/*.component.ts tests/<폴더>/helpers/*.helper.ts`(없는 폴더는 뺀다)로 타입을 본다 ⑤ 화면 파일 · 부품 · 도우미의 메서드 목록을 뽑는다
+**모이면 자식이 합친다** — ① 막힌 것 · 「눌러 볼 것」을 모아 폰에서 한 번에 보고 화면 파일을 마저 쓴다 ② 「필요한 부품」과 두 화면 이상에 나오는 같은 조각을 Component 로 모은다(`fanout.md` 「자식이 합칠 때」 ⑥) ③ 임시 도우미를 공용으로 옮긴다 ④ `npm run -s authoring:check -- 보조 tests/<폴더>/pages/*.page.ts tests/<폴더>/components/*.component.ts tests/<폴더>/helpers/*.helper.ts`(없는 폴더는 뺀다)로 타입을 본다 ⑤ 화면 파일의 메서드 목록을 뽑는다. 부품 · 도우미는 도우미 목록 명령 출력을 쓴다(`fanout.md` §2)
 
 ## 2단계 — 프로시저
 
