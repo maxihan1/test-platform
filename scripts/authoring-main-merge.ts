@@ -4,8 +4,9 @@
 import { lstatSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 
+import { 가이드경로 as 도우미가이드경로 } from './authoring-check-helpers.js';
 import { 반영표시 } from './authoring-held-apply.js';
-import { 계획합치기, 설계합치기 } from './authoring-json-merge.js';
+import { 계획합치기, 도우미가이드합치기, 설계합치기 } from './authoring-json-merge.js';
 import type { 깃손 } from './authoring-ledger-io.js';
 import type { 부품합치기 } from './authoring-po-merge.js';
 import { 케이스조각들 } from './authoring-proc-pieces.js';
@@ -31,9 +32,10 @@ const 요약경로 = (표경로: string) => 표경로.replace(/\.md$/, '.guide.m
 /** 얼린 설계 `docs/cases/<접두사>.design.json` — 표 옆에 둔다 */
 const 설계경로 = (표경로: string) => 표경로.replace(/\.md$/, '.design.json');
 
-/** main 이 갈라진 뒤 이 서비스의 표 · 가이드 요약 · 얼린 설계 · 테스트 폴더를 바꿨나 — 다른 서비스 반영으로 main 이 움직일 때마다 합치면 반영마다 CI 를 한 번 더 돈다 */
+// ponytail: 도우미 가이드 자리는 빠른 검사 · 도우미 목록과 같이 폴더 이름으로 만든다(접두사가 아니다). 지금은 폴더가 다 접두사 소문자라 같고, 다르면 셋을 같이 접두사로 옮긴다
+/** main 이 갈라진 뒤 이 서비스의 표 · 가이드 요약 · 도우미 가이드 · 얼린 설계 · 테스트 폴더를 바꿨나 — 다른 서비스 반영으로 main 이 움직일 때마다 합치면 반영마다 CI 를 한 번 더 돈다 */
 export function 합칠까(main바뀐것: string[], 표경로: string, 폴더: string): boolean {
-  return main바뀐것.some((f) => f === 표경로 || f === 요약경로(표경로) || f === 설계경로(표경로) || f.startsWith(`tests/${폴더}/`));
+  return main바뀐것.some((f) => f === 표경로 || f === 요약경로(표경로) || f === 도우미가이드경로(폴더) || f === 설계경로(표경로) || f.startsWith(`tests/${폴더}/`));
 }
 
 const 배운구획 = '## 배운 것';
@@ -144,8 +146,8 @@ export async function main합치기(판: 합칠판): Promise<{ 합침: boolean }
   const 부품 = [`tests/${폴더}/pages/`, `tests/${폴더}/components/`, `tests/${폴더}/helpers/`];
   const 둘다 = new Set(내바뀐.낸것.split('\0').filter((f) => f !== ''));
   const 부품겹침 = main바뀐것.filter((f) => 둘다.has(f) && 부품.some((p) => f.startsWith(p)));
-  // 양쪽이 고친 얼린 설계 · 나누기 계획은 요구 · 줄 단위로 다시 쓴다 — 두 요청이 각자 처음 얼리면 늘 add/add 충돌이었다 (AFX D3 · R12)
-  const 합칠JSON = new Map<string, typeof 설계합치기>([[설계경로(표경로), 설계합치기], [`tests/${폴더}/device-plan.json`, 계획합치기]]);
+  // 양쪽이 고친 얼린 설계 · 나누기 계획 · 도우미 가이드는 요구 · 줄 · 도우미 단위로 다시 쓴다 — 두 요청이 각자 처음 얼리면 늘 add/add 충돌이었다 (AFX D3 · R12 · PRP-F0-01)
+  const 합칠JSON = new Map<string, typeof 설계합치기>([[설계경로(표경로), 설계합치기], [`tests/${폴더}/device-plan.json`, 계획합치기], [도우미가이드경로(폴더), 도우미가이드합치기]]);
   const JSON겹침 = main바뀐것.filter((f) => 둘다.has(f) && 합칠JSON.has(f));
 
   const 되돌리기 = (사유: string) => (깃(['merge', '--abort']), { 사유 });

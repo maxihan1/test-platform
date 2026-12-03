@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { 얼린글 } from './authoring-design-ai.js';
-import { 계획합치기, 열쇠별합치기 } from './authoring-json-merge.js';
+import { 계획합치기, 도우미가이드합치기, 열쇠별합치기 } from './authoring-json-merge.js';
 import { 합칠까, main합치기 } from './authoring-main-merge.js';
 import { 계획틀림더하기 } from './authoring-phone-plan.js';
 import type { 부품합치기 } from './authoring-po-merge.js';
@@ -189,5 +189,49 @@ describe('main 합치기 — device-plan.json (AFX R12)', () => {
       (t) => 쓰기(t, 계획경로, 계획(['장바구니'], [{ id: 'PAY-FN-001', writes: ['장바구니'] }])),
     );
     expect(await main합치기({ 트리, 깃, mainSha, ...판값 })).toEqual({ 사유: expect.stringContaining('PAY-FN-001') });
+  });
+});
+
+describe('main 합치기 — 도우미 가이드 (PRP-F0-01)', () => {
+  const 가이드경로 = 'docs/cases/PAY.helpers.md';
+  const 항목 = (이름: string, 완료 = '장바구니가 빈다') => `## ${이름}\n- 언제: 준비\n- 어디서: 로그인 뒤 아무 화면\n- 완료: ${완료}\n`;
+  const 가이드 = (...항목들: string[]) => ['# PAY 도우미 가이드', '', ...항목들].join('\n');
+
+  it('main 이 이 애플리케이션의 도우미 가이드만 바꿔도 합친다', () => {
+    expect(합칠까([가이드경로], 'docs/cases/PAY.md', 'pay')).toBe(true);
+  });
+
+  it('두 요청이 같은 가이드에 각자 더한 도우미를 둘 다 남긴다', async () => {
+    const { 트리, 깃, mainSha } = 갈라놓기(
+      (t) => 쓰기(t, 가이드경로, 가이드(항목('로그인'), 항목('장바구니비우기'))),
+      (t) => 쓰기(t, 가이드경로, 가이드(항목('로그인'), 항목('주문지우기'))),
+      (t) => 쓰기(t, 가이드경로, 가이드(항목('로그인'))),
+    );
+    expect(await main합치기({ 트리, 깃, mainSha, ...판값 })).toEqual({ 합침: true });
+    expect(readFileSync(join(트리, 가이드경로), 'utf8')).toBe(가이드(항목('로그인'), 항목('주문지우기'), 항목('장바구니비우기')));
+    expect(깃(['status', '--porcelain']).낸것).toBe('');
+  });
+
+  it('같은 도우미 항목을 둘이 다르게 고쳤으면 합치지 않고 그 이름을 사유에 싣는다', async () => {
+    const { 트리, 깃, mainSha } = 갈라놓기(
+      (t) => 쓰기(t, 가이드경로, 가이드(항목('로그인', '요청 완료'))),
+      (t) => 쓰기(t, 가이드경로, 가이드(항목('로그인', 'main 완료'))),
+      (t) => 쓰기(t, 가이드경로, 가이드(항목('로그인'))),
+    );
+    expect(await main합치기({ 트리, 깃, mainSha, ...판값 })).toEqual({ 사유: expect.stringContaining('로그인') });
+    expect(readFileSync(join(트리, 가이드경로), 'utf8')).toBe(가이드(항목('로그인', '요청 완료')));
+  });
+
+  it('각자 처음 만든 가이드의 제목이 달라도 충돌로 보지 않고 main 제목을 맨 앞에 둔다', () => {
+    expect(도우미가이드합치기(null, `# 메인 제목\n\n${항목('a')}`, `# 요청 제목\n\n${항목('b')}`)).toEqual({ 글: `# 메인 제목\n\n${항목('a')}\n${항목('b')}` });
+    expect(도우미가이드합치기(null, 항목('a'), `# 요청 제목\n\n${항목('b')}`)).toEqual({ 글: `# 요청 제목\n\n${항목('a')}\n${항목('b')}` });
+  });
+
+  it('한쪽이 같은 도우미 항목을 두 번 적었으면 앞 항목을 말없이 버리지 않고 실패한다', () => {
+    expect(도우미가이드합치기(가이드(항목('a')), 가이드(항목('a'), 항목('b')), 가이드(항목('c', 'X'), 항목('c', 'Y')))).toEqual({ 사유: expect.stringContaining('c') });
+  });
+
+  it('한쪽이 지운 항목을 다른 쪽이 고쳤으면 실패한다', () => {
+    expect(도우미가이드합치기(가이드(항목('a')), 가이드(), 가이드(항목('a', '고친 완료')))).toEqual({ 사유: expect.stringContaining('a') });
   });
 });

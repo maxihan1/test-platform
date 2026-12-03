@@ -1,4 +1,4 @@
-// 반영 때 design.json · device-plan.json 을 열쇠(요구 번호 · 데이터 이름 · 줄 번호)별 세 판으로 합친다 — 같은 애플리케이션의 두 요청이 각자 더한 것을 둘 다 살린다 (AFX D3 · R12)
+// 반영 때 design.json · device-plan.json · 도우미 가이드를 열쇠(요구 번호 · 데이터 이름 · 줄 번호 · 도우미 이름)별 세 판으로 합친다 — 같은 애플리케이션의 두 요청이 각자 더한 것을 둘 다 살린다 (AFX D3 · R12 · PRP-F0-01)
 // git 의 줄 단위 합치기는 같은 자리에 더한 두 요구를 충돌로 보고, 깨끗이 합쳐도 JSON 이 깨질 수 있어 늘 다시 쓴다
 
 import { type 계획줄, type 나누기계획, 계획모양 } from '../apps/admin/src/catalog/devicePlan.js';
@@ -40,6 +40,27 @@ export function 설계합치기(바탕: string | null, main: string, 요청: str
   if (바 === null || 메 === null || 요 === null) return { 사유: '설계(design.json)를 못 읽어 반영하지 못했다' };
   const r = 열쇠별합치기(바, 메, 요, (x) => x.번호);
   return '충돌' in r ? { 사유: `main 과 이 요청이 같은 요구사항의 설계를 다르게 얼렸다 — ${r.충돌.slice(0, 5).join(' · ')}` } : { 글: 얼린글({ 요구: r.목록 }) };
+}
+
+/**
+ * 도우미 가이드 세 버전 → `## <도우미 이름>` 항목 단위로 합친 글 (PRP-F0-01 · tpx-cases helpers.md).
+ * 두 요청이 같은 자리 뒤에 각자 도우미를 더하면 git 이 충돌로 봐서 케이스를 다시 작성했다. 항목 끝 빈 줄은 비교하지 않는다.
+ * 첫 항목 앞 머리말(제목 줄)은 항목이 아니다 — 두 요청이 각자 처음 만들면 제목이 달라 늘 충돌이라 main 것을 남기고 맨 앞에 둔다
+ */
+export function 도우미가이드합치기(바탕: string | null, main: string, 요청: string): 합친글 {
+  const 나누기 = (글: string) => {
+    const [머리 = '', ...덩이들] = 글.split(/^(?=## )/m);
+    const 시작이항목 = 머리.startsWith('## ');
+    const 항목들 = (시작이항목 ? [머리, ...덩이들] : 덩이들).map((덩이) => ({ 이름: /^## (.*)/.exec(덩이)![1]!.trim(), 글: 덩이.trimEnd() }));
+    return { 머리: 시작이항목 ? '' : 머리.trimEnd(), 항목들 };
+  };
+  const [바, 메, 요] = [나누기(바탕 ?? ''), 나누기(main), 나누기(요청)];
+  // 같은 이름이 두 번이면 열쇠로 묶을 때 앞 항목이 말없이 사라진다
+  const 두번 = [메, 요].flatMap((판) => 판.항목들.map((x) => x.이름).filter((이름, i, 이름들) => 이름들.indexOf(이름) !== i));
+  if (두번.length > 0) return { 사유: `도우미 가이드에 같은 도우미 항목이 두 번 있다 — ${[...new Set(두번)].slice(0, 5).join(' · ')}` };
+  const r = 열쇠별합치기(바.항목들, 메.항목들, 요.항목들, (x) => x.이름);
+  if ('충돌' in r) return { 사유: `main 과 이 요청이 도우미 가이드의 같은 항목을 다르게 고쳤다 — ${r.충돌.slice(0, 5).join(' · ')}` };
+  return { 글: `${[메.머리 || 요.머리, ...r.목록.map((x) => x.글)].filter((x) => x !== '').join('\n\n')}\n` };
 }
 
 /**
