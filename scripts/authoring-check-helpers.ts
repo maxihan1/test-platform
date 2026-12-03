@@ -29,7 +29,7 @@ const 도우미파일 = (경로: string): boolean => /\/(helpers|components)\/[^
 const 함수도우미파일 = (경로: string): boolean => /\/helpers\/[^/]+\.ts$/.test(경로) && !경로.endsWith('.test.ts') && !/\/helpers\/draft-/.test(경로);
 const 이름최소 = 4;
 
-/** 막음. 이번에 도우미 파일을 쓰거나 손봤는데 이 작성에서 그 폴더의 도우미 목록을 한 번도 안 봤다. 자료 폴더를 모르면(API · 사람 세션) 못 가려 안 본다 */
+/** 막음. 이번에 도우미 파일을 쓰거나 손봤는데 이 작성에서 그 폴더의 도우미 목록을 한 번도 안 봤다. 자료 폴더를 모르면(사람 세션) 못 가려 안 본다 */
 export function 목록안봄(바뀐: readonly 파일글[], 자료: string | undefined, 폴더: string): string[] {
   if (!자료) return [];
   const 도우미 = 바뀐.filter((f) => 도우미파일(f.경로));

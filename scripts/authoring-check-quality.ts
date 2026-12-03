@@ -8,6 +8,7 @@ import { 기준글이름 } from './authoring-base-list.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 게임자료환경 } from './authoring-check-game.js';
 import { 웹자료환경 } from './authoring-check-web-prep.js';
+import { API자료환경 } from './authoring-check-api-prep.js';
 import { 가이드경로, 가이드빠짐, 겹친이름, 남은draft, 목록안봄 } from './authoring-check-helpers.js';
 import { type 파일글, 구조검사 } from './authoring-check-proc.js';
 import { 박은것, 키목록새자리, 품질경고, 환경계정아이디들 } from './authoring-check-smell.js';
@@ -25,6 +26,7 @@ export interface 품질결과 {
 export function 서비스종류읽기(env: NodeJS.ProcessEnv): 서비스종류 {
   if (env[게임자료환경]) return '게임';
   if (env[앱자료환경]) return '앱';
+  if (env[API자료환경]) return 'API';
   return (env.PLATFORM_API_AUTHS ?? '').trim() !== '' ? 'API' : '웹';
 }
 
@@ -87,7 +89,7 @@ export function 품질검사들(트리: string, 폴더: string, 바뀐: string[]
     ['케이스 사이 변수', 구조.케이스사이],
     ['박아 넣은 계정 · 기기 주소', 박은것(바뀐글들, 환경계정아이디들(env))],
     ['화면 확인 없이 키 목록 누르기', 키목록막음 ? 키목록새자리(바뀐글들, 기준) : []],
-    ['도우미 목록을 안 보고 도우미 손봄', 목록안봄(바뀐글들, env[게임자료환경] || env[앱자료환경] || env[웹자료환경], 폴더)],
+    ['도우미 목록을 안 보고 도우미 손봄', 목록안봄(바뀐글들, env[게임자료환경] || env[앱자료환경] || env[웹자료환경] || env[API자료환경], 폴더)],
     ['남은 draft 도우미', 남은draft(바뀐글들)],
     ['도우미 가이드 빠짐', 가이드빠짐(바뀐글들, 폴더글들, existsSync(join(트리, 가이드)) ? readFileSync(join(트리, 가이드), 'utf8') : null, 가이드, 좁힘 && 바뀐.includes(가이드))],
   ];
