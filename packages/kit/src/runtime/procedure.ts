@@ -12,6 +12,7 @@ import { runScope, stepScope, 기다림한도, 붙는차례, type ProcScope, typ
 import { keepsAppData, 선언했나, 실어켤값, type CaseHandle } from './defineCase.js';
 import { captureGame, isGame } from './game.js';
 // game.js 를 가짜로 바꾼 검사가 많아 따로 둔 파일에서 바로 가져온다
+import { 화면구조를남긴다, 케이스화면구조파일 } from './appEvidence.js';
 import { 오브젝트목록을남긴다 } from './gameEvidence.js';
 import { 앱함수를적게건다 } from './gameFns.js';
 import { 끝정리 } from './gameScenario.js';
@@ -192,6 +193,8 @@ export function 프로시저를등록한다(procedure: ProcedureSpec, body: Proc
       if (!통과 && s.game !== undefined) {
         await 오브젝트목록을남긴다(s.game, process.env.PLATFORM_RUN_ID ?? '0', process.env.PLATFORM_HISTORY_ID ?? '0', 케이스오브젝트목록파일(tcId));
       }
+      // 앱은 작성 중 실행일 때만 그 케이스의 화면 구조를 따로 둔다 (도메인/작성 §3.6 "Fail 기록")
+      if (!통과 && s.game === undefined && 'driver' in s) await 화면구조를남긴다(s.driver, 케이스화면구조파일(tcId));
       await s.game?.입력을거둔다();
       if ('driver' in s) await s.game2?.입력을거둔다();
     };

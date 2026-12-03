@@ -4,6 +4,7 @@ import { test as base } from '@playwright/test';
 
 import type { DeviceInfo } from '../types.js';
 import { closeApp, type AppDriver, type AppOpenOptions } from './app.js';
+import { 앱오류를남긴다, 화면구조를남긴다 } from './appEvidence.js';
 import { 게임증적을남긴다, type KitGame } from './game.js';
 import { 폰장면걸기, type 장면 } from './live.js';
 import { 두대를연다, 폰을연다 } from './phone.js';
@@ -81,6 +82,11 @@ export const 앱테스트 = () =>
         }
         // 케이스가 눌러 둔 손가락(touchDown) · 키(keyDown)를 떼지 않고 끝났으면 거둔다 — 실패 순간의 오브젝트 목록(누른 동안 뜬 말풍선)이 남게 증적 뒤에
         await side.game.입력을거둔다();
+      }
+      // 통과 못 한 앱 항목 — 작성 중 실행이면 실패 순간 화면 구조 · 앱 오류를 사진 옆에 둔다. 연결을 닫기 전에 남긴다 (도메인/작성 §3.6 "Fail 기록")
+      if (side.game === undefined && 'driver' in side && testInfo.status !== testInfo.expectedStatus) {
+        await 화면구조를남긴다(side.driver);
+        await 앱오류를남긴다(side.driver);
       }
       // 둘째 폰 게임도 눌러 둔 입력을 거둔다 — 게임 증적은 첫째 폰 것만 남긴다
       if ('driver' in side) await side.game2?.입력을거둔다();
