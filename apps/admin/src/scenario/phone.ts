@@ -32,7 +32,8 @@ export function 폰값(parts: readonly ScenarioPart[], 앱들: ReadonlyMap<strin
   const 첫 = parts.find((p) => 앱단계인가(p, 종류));
   if (첫?.kind !== 'case') return null;
   const 앱 = 앱들.get(케이스접두사(첫.tcId))!;
-  return { 폰: { serviceId: 앱.serviceId, env, appPath: 앱.appPath }, 칸: 엔진칸(앱.kind, 'android', 앱.adminKey) };
+  // 시나리오는 게임 단계 케이스에만 어드민 키를 넘긴다 — 웹 · 앱 · API 단계는 못 받는 한계를 그대로 둔다 (도메인/인증 §7 adminKey 2026-12-04 블록)
+  return { 폰: { serviceId: 앱.serviceId, env, appPath: 앱.appPath }, 칸: 엔진칸(앱.kind, 'android', 앱.kind === 'GAME' ? 앱.adminKey : null) };
 }
 
 /** 시나리오 제한 시간에 10분을 더한 값이 들어가는 가장 짧은 잡기 — 늘리기를 부르지 않는다. 60분 상한이라 120분이면 늘 든다 */

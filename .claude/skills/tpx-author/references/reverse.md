@@ -26,7 +26,7 @@
 - 환경 변수 `PLATFORM_BASE_URL` — `TARGET_BASE_URL` 과 같은 주소로 에이전트가 넣어 둔다(2026-10-22 PRD-F14-01). 돌려 보기 명령(1번 돌려 보기 `한번` 도)은 앞에 붙이지 않고 그대로 부른다. `npx playwright test` 는 손으로 부르지 않는다(`fanout.md` §4 「1번 돌려 보기」) — 보조 프롬프트의 대상 서버 줄에도 이 이름을 적는다
 - 환경 변수 `PLATFORM_ACCOUNTS` — 그 줄의 계정 전부 JSON `[{ baseUrl, role, loginId, loginPassword }]`(일반 회원 role 은 `일반 회원`, 그다음 관리자 같은 역할 계정. 2026-10-12).
   playwright 를 그대로 돌리면 kit 이 `PLATFORM_BASE_URL` 과 출처가 같은 줄의 계정으로 케이스의 비밀값 칸을 채운다 — `PLATFORM_PARAMS` 를 손으로 만들지 않는다.
-  관리자 화면을 직접 열어 볼 때는 아래 §2 로그인 스크립트에서 `JSON.parse(process.env.PLATFORM_ACCOUNTS)` 로 그 역할 줄을 골라 쓴다. **필요한 역할이 없으면 그 요구는 원장 「제외」 `계정 미등록`**(`tpx-cases` `2-requirements.md` §2)
+  관리자 화면을 직접 열어 볼 때는 아래 §2 로그인 스크립트에서 `JSON.parse(process.env.PLATFORM_ACCOUNTS)` 로 그 역할 줄을 골라 쓴다. **필요한 역할이 없으면 그 요구는 원장 「제외」 `계정 미등록`**(`tpx-cases` `2-requirements.md` §2). 사유 칸은 역할 계정이 없으면 역할 이름이고, 관리 API 를 부를 어드민 키(환경 변수 `PLATFORM_ADMIN_KEY`)가 없어서면 `어드민 키` 다. 둘은 다른 사유다 — 사람이 넣을 것이 다르다
 - 산출물 폴더 — 프롬프트가 준 경로. 없으면 만든다(`mkdir -p`). **저장소 트리 밖이다** — 거기 쓴 것은 커밋되지 않고 에이전트가 읽어 올린다
 
 ## 2. ★ 계정 값을 펼치지 않는다
@@ -43,7 +43,7 @@
 npm run -s authoring:check -- 비밀번호 tests/<폴더> docs/cases/<접두사>.md <산출물 폴더>[ docs/cases/<접두사>.guide.md — 있으면 꼭 넣는다]; echo "EXIT=$?"
 ```
 
-`scripts/authoring-check.ts` 비밀자리들 — 비밀번호는 환경 변수로만 읽는다(`TARGET_LOGIN_PASSWORD` 와 `PLATFORM_ACCOUNTS` 의 역할 계정 비밀번호 전부 — `환경비밀번호들`). 값은 인자 · 출력에 두지 않고 자리(파일:줄)만 찍는다(위 ★).
+`scripts/authoring-check.ts` 비밀자리들 — 비밀번호는 환경 변수로만 읽는다(`TARGET_LOGIN_PASSWORD` 와 `PLATFORM_ACCOUNTS` 의 역할 계정 비밀번호 전부 · `PLATFORM_API_AUTHS` 비밀값 · `PLATFORM_ADMIN_KEY` 어드민 키 값 — `환경비밀번호들`). 값은 인자 · 출력에 두지 않고 자리(파일:줄)만 찍는다(위 ★).
 원문과 JSON 이스케이프 꼴(따옴표 · 역슬래시 든 값은 코드 · JSON 에 이스케이프돼 적힌다)을 줄마다 보고, `.json` 은 푼 값에서도 본다(diffs.json — 이스케이프가 날 글자를 가린다). 링크 · FIFO 는 따라가지 않는다 — 에이전트가 모양 검사로 따로 거절한다.
 **없는 경로는 「없는 경로」로 어긋난다** — 경로를 틀려 안 보고 「깨끗」이 나오는 거짓 초록을 막는다. `EXIT` 0 = 「통과」(계정이 없으면 「계정 없음」) · 1 = 찾음
 

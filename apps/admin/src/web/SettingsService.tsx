@@ -3,7 +3,6 @@
 
 import { useState } from 'react';
 
-import { 어드민키종류인가 } from '../settings/roles.js';
 
 import { api, ApiError, type SettingsServiceRow } from './api.js';
 import { use말, use언어, type 언어 } from './i18n.js';
@@ -60,7 +59,6 @@ export function ServicePanel({ row, onDone, 저장했다 = false, 탭: 위탭, o
   const [apiDocPath, setApiDocPath] = useState(row.apiDocPath ?? '');
   const [apiDocEnv, setApiDocEnv] = useState(row.apiDocEnv ?? '');
   const API종류 = kind === 'API';
-  const 어드민키종류 = 어드민키종류인가(kind);
   const [제외, set제외] = useState((row.crawlExclude ?? []).join('\n'));
   const 프로시저종류 = kind === 'APP' || kind === 'GAME';
   const 처음프로시저 = row.procedureMode ?? false;
@@ -102,7 +100,7 @@ export function ServicePanel({ row, onDone, 저장했다 = false, 탭: 위탭, o
     run:
       서비스못보내는이유({ ...통과값, envs }, 언어) ??
       (API종류 ? API인증못보내는이유(envs, 언어) : null) ??
-      (어드민키종류 ? 어드민키못보내는이유(envs, 언어) : null) ??
+      어드민키못보내는이유(envs, 언어) ??
       준비못보내는이유(envs, 언어),
     author: 서비스못보내는이유({ ...통과값, 제외 }, 언어) ?? (API종류 ? API문서못보내는이유({ 경로: apiDocPath, 기준: apiDocEnv, 서버들 }, 언어) : null),
     link: null,
@@ -122,7 +120,7 @@ export function ServicePanel({ row, onDone, 저장했다 = false, 탭: 위탭, o
         name,
         testsRepo,
         testsDir,
-        envs: 보낼모양(envs, API종류, 어드민키종류),
+        envs: 보낼모양(envs, API종류, true),
         crawlExclude: 제외경로값(제외),
         ...API칸,
         ...(webhook === null ? {} : { slackWebhook: webhook }),
@@ -166,7 +164,7 @@ export function ServicePanel({ row, onDone, 저장했다 = false, 탭: 위탭, o
     <저장줄 저장했다={저장했다} 보내는중={보내는중} 못보내는이유={못보내는이유} err={err} on저장={() => void 보낸다()} 같이저장={같이저장} 막힌탭={막힌탭길} />
   );
   const 속값 = {
-    row, kind, 어드민키종류, name, setName, testsDir, setTestsDir, testsRepo, setTestsRepo, envs, setEnvs,
+    row, kind, name, setName, testsDir, setTestsDir, testsRepo, setTestsRepo, envs, setEnvs,
     apiDocPath, setApiDocPath, apiDocEnv, setApiDocEnv, 제외, set제외, 프로시저, set프로시저, webhook, setWebhook, figma, setFigma,
     입력, 보내는중, on뒤집기: () => void 활성을뒤집는다(), 저장,
   };

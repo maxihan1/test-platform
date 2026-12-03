@@ -99,6 +99,26 @@ describe.skipIf(연결 === undefined)('웹 애플리케이션 정방향 작성 �
     expect((await 집기()).accounts?.map((x) => x.env)).toEqual(['qa', 'qa']);
   });
 
+  it('어드민 키는 계정을 선택한 그 줄의 것만 줄 이름 · 주소와 같이 싣는다 — 실서비스 서버 · 다른 줄 키는 안 싣는다 (2026-12-04)', async () => {
+    const { pool } = await import('../db/index.js');
+    await pool.query(`UPDATE service_env SET admin_key = jsonb_build_object('header', 'X-Admin-Key', 'value', env || '-xah-어드민-키-원문') WHERE service_id = $1`, [서비스]);
+    await 하나만세운다();
+    expect(((await 집기()) as { adminKey?: unknown }).adminKey).toEqual({ env: 'qa', baseUrl: 'http://qa.xah.test', header: 'X-Admin-Key', value: 'qa-xah-어드민-키-원문' });
+    await pool.query(`UPDATE service_env SET admin_key = NULL WHERE service_id = $1 AND env = 'qa'`, [서비스]);
+    await 하나만세운다();
+    expect('adminKey' in (await 집기())).toBe(false);
+  });
+
+  it('반영 행은 줄마다 키가 있어도 어드민 키를 안 싣는다 — 키 줄 주소로 서버가 하나로 박히지 않게', async () => {
+    const { pool } = await import('../db/index.js');
+    await pool.query(`UPDATE service_env SET admin_key = jsonb_build_object('header', 'X-Admin-Key', 'value', env || '-xah-어드민-키-원문') WHERE service_id = $1`, [서비스]);
+    await 하나만세운다();
+    await pool.query(`UPDATE authoring_request SET params = '{"prdApply": true}'::jsonb WHERE service_id = $1 AND status = 'PENDING'`, [서비스]);
+    const 받은것 = await 집기();
+    expect('adminKey' in 받은것).toBe(false);
+    expect(받은것.accounts?.length).toBeGreaterThan(0);
+  });
+
   it('보류 입력이 없는 머지 행은 계정을 안 싣는다 — 돌릴 케이스가 없다', async () => {
     await 하나만세운다('MERGE');
     expect('accounts' in (await 집기())).toBe(false);

@@ -6,9 +6,6 @@ import { 기본역할, 어드민키역할 } from '@platform/kit/accounts';
 /** 이름만으로 운영 줄로 보는 규칙 — 마이그레이션 20261012000003 과 같다. 새 줄의 「운영 서버」 처음 값이다. 잘못 켜지면 작성이 BAD_ENV 로 멈출 뿐이다 */
 export const 운영이름인가 = (env: string): boolean => ['prod', 'production'].includes(env.trim().toLowerCase()) || env.trim() === '운영';
 
-/** 대상 서버 줄에 어드민 키를 넣는 종류 — 설정 API(NOT_GAME_SERVICE) · 설정 화면 · 작성 집기가 같이 본다 (도메인/인증 §7 adminKey) */
-export const 어드민키종류인가 = (kind: string | null | undefined): boolean => kind === 'GAME' || kind === 'API';
-
 export const 역할최대글자 = 40;
 export const 역할최대개수 = 20;
 

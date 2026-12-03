@@ -8,7 +8,6 @@ import type { PoolClient } from 'pg';
 import { 문서설정읽기 } from '../apidoc/store.js';
 import { 앱칸, 최신빌드 } from '../execution/buildFile.js';
 import { API인증읽기, type API인증, type 어드민키, 어드민키읽기, 역할계정읽기 } from '../settings/envs.js';
-import { 어드민키종류인가 } from '../settings/roles.js';
 
 /**
  * 시작 주소를 받을 수 있으면 **다시 조립한 href** 를, 아니면 null 을 준다.
@@ -216,7 +215,7 @@ const 실을계정 = (줄들: 대상줄[]): 집기계정[] =>
     ),
   );
 
-/** 집기 응답 adminKey — 게임의 앱 줄 · API 의 작성 행 대상 서버 줄 어드민 키와 그 줄 (§7 claim · 도메인/게임 §3.10 「작성 — 한 바퀴」) */
+/** 집기 응답 adminKey — 앱 · 게임의 앱 줄 · API 의 작성 행 대상 서버 줄 · 웹의 작성 · 다시 작성 행(반영 행 빼고) 계정 줄 어드민 키와 그 줄 (§7 claim · 도메인/게임 §3.10 「작성 — 한 바퀴」) */
 export interface 집기어드민키 extends 어드민키 {
   env: string;
   baseUrl: string;
@@ -231,7 +230,7 @@ export interface 집기어드민키 extends 어드민키 {
  * accounts 는 자식 · 3회 실행이 갈 줄의 계정이다 (§3.6 「★ 역할별 계정」) — 대조 행은 그 줄, 값을 채운 보류가 있는 머지는
  * `머지env`(머지집기칸 의 target) 줄, 반영 행(`params.prdApply` — 화면이 맞음 포함)은 운영 아닌 줄 전부.
  * Android 앱 · 게임은 어느 행이든 앱 줄(`앱줄고르기`)을, API 는 작성 행의 대상 서버 줄을 맨 앞에 둔다. 웹은 작성 · 다시 작성 행만 그 줄(`계정줄고르기`)을 싣는다.
- * adminKey 는 게임 · API 의 그 맨 앞 줄 키다 — 작성 AI 가 상태 도우미 · 어드민 API 를 불러 보고 케이스를 돌려 볼 때 kit 이 몸통 admin 의 머리로 쓴다
+ * adminKey 는 그 맨 앞 줄 키다(네 종류 · 웹은 작성 · 다시 작성 행만 맨 앞 줄이 있고 반영 행은 키를 안 싣는다) — 작성 AI 가 상태 도우미 · 어드민 API 를 불러 보고 케이스를 돌려 볼 때 kit 이 몸통 admin 의 머리로 쓴다
  */
 export async function 집기대상칸(
   서비스: number,
@@ -259,7 +258,8 @@ export async function 집기대상칸(
   const 줄들 = 앞줄 === undefined ? 그밖 : [앞줄, ...그밖.filter((z) => z.env !== 앞줄.env)];
   const accounts = 실을계정(줄들);
   // 앞줄만 — 계정 · 게임 첫 화면과 같은 서버라야 도우미가 AI 가 로그인한 그 캐릭터를 바꾼다. 앞줄은 「실서비스 서버」가 아니다(앱줄고르기)
-  const 키 = 어드민키종류인가(종류) ? 앞줄?.adminKey : undefined;
+  // 웹 반영 행은 운영 아닌 줄 전부를 싣고 서버를 하나로 정하지 않는다 — 키를 실으면 에이전트가 그 줄 주소를 PLATFORM_BASE_URL 로 박아 한 서버로만 돈다
+  const 키 = 종류 === 'SCREEN' && 행.params.prdApply === true ? undefined : 앞줄?.adminKey;
   const adminKey = 앞줄 === undefined || 키 === undefined || 키 === null ? undefined : { env: 앞줄.env, baseUrl: 앞줄.baseUrl, ...키 };
   return { ...(target === undefined ? {} : { target }), ...(accounts.length === 0 ? {} : { accounts }), ...(adminKey === undefined ? {} : { adminKey }) };
 }

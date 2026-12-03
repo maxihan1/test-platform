@@ -102,11 +102,11 @@ describe('게임 애플리케이션 설정 — 어드민 키 (도메인/인증 �
     expect(screen.queryByText(값까닭)).toBeNull();
   });
 
-  it('게임이 아닌 애플리케이션에는 칸이 없고 adminKey 를 안 보낸다', async () => {
-    render(<ServicePanel 탭="run" row={{ ...게임앱([{ env: 'qa', baseUrl: 'https://qa.example.com' }]), kind: 'APP' }} onDone={() => {}} />);
+  it.each(['APP', 'SCREEN'] as const)('%s 애플리케이션에도 칸이 서고 저장된 키는 값 없이 머리만 보낸다 (2026-12-04 웹 · 앱도)', async (kind) => {
+    render(<ServicePanel 탭="run" row={{ ...게임앱([키있는줄]), kind }} onDone={() => {}} />);
 
-    expect(screen.queryByLabelText('대상 서버 1 어드민 키 헤더 이름')).toBeNull();
-    expect((await 고친본문())?.envs?.[0]).not.toHaveProperty('adminKey');
+    expect((머리칸() as HTMLInputElement).value).toBe('X-Admin-Key');
+    expect((await 고친본문())?.envs?.[0]?.adminKey).toEqual({ header: 'X-Admin-Key' });
   });
 
   it('API 애플리케이션에도 칸이 서고 저장된 키는 값 없이 머리만 보낸다 — 서버 어드민 API 를 부르는 케이스가 쓴다', async () => {

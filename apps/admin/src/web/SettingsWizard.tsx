@@ -3,7 +3,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { 어드민키종류인가 } from '../settings/roles.js';
 
 import { api, ApiError, type SettingsProject, type SettingsServiceRow } from './api.js';
 import { 확인창 } from './ConfirmBox.js';
@@ -50,7 +49,7 @@ export function 막는이유(st: 단계, v: 마법사값, 새프로젝트: boole
       return (
         서비스못보내는이유({ 새것: false, prefix: v.prefix, name: v.name, testsDir: v.testsDir, envs: v.envs, 제외: '' }, 언어) ??
         (v.kind === 'API' ? API인증못보내는이유(v.envs, 언어) : null) ??
-        (어드민키종류인가(v.kind) ? 어드민키못보내는이유(v.envs, 언어) : null) ??
+        어드민키못보내는이유(v.envs, 언어) ??
         준비못보내는이유(v.envs, 언어)
       );
     case 'apidoc':
@@ -181,7 +180,7 @@ export function SettingsWizard(p: Props) {
         name: 값.name,
         testsRepo: 값.testsRepo,
         testsDir: 값.testsDir,
-        envs: 보낼모양(값.envs, API종류, 어드민키종류인가(값.kind)),
+        envs: 보낼모양(값.envs, API종류, true),
         crawlExclude: 제외경로값(쓰는제외(값)),
         // API 칸은 API 종류만 보낸다 — 다른 종류가 보내면 서버가 400 NOT_API_SERVICE 를 낸다
         ...(API종류 ? { apiDocPath: 값.apiDocPath === '' ? null : 값.apiDocPath, apiDocEnv: 값.apiDocEnv === '' ? null : 값.apiDocEnv } : {}),
