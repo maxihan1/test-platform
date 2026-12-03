@@ -10,6 +10,7 @@ import { 환경비밀번호들 } from './authoring-accounts.js';
 import { 게임자료환경 } from './authoring-check-game.js';
 import { type 묶음읽음, type 종류표, 값파일있나, 값파일쓰기, 장면별종류, 종류, 목록읽기, 묶음읽기, 묶음타입, 종류표읽기 } from './authoring-game-bundles.js';
 import { 값파일기록들 } from './authoring-learn-check.js';
+import { 만든길 } from './authoring-game-made-path.js';
 import { 정리알림 } from './authoring-game-find.js';
 import { 엔진것, 이름만, 틀칸 } from './authoring-game-watch-report.js';
 import { 비밀가리기 } from './authoring-reverse.js';
@@ -177,11 +178,11 @@ function 비밀가리개(): (글: string) => string {
  * 펼치고 값 파일 `game-props/<종류>.json` 로 남긴다 — 판 도중 자동 펼치기와 손으로 부른 펼치기가 같이 쓴다. 파일을 못 써도 펼친 글은 돌려준다.
  * 파일은 다 읽은 뒤에만 쓴다 — 그침이 나면 던져서 아무것도 안 쓴다
  */
-export async function 펼쳐남기기(game: Game, 주소: string, 이름: string, 값파일정보: { 종류: string; 장면: string | null; 자료?: string; 덧?: { 진행만: true; call: string[] }; 그침인가?: (e: unknown) => boolean }): Promise<string[]> {
+export async function 펼쳐남기기(game: Game, 주소: string, 이름: string, 값파일정보: { 종류: string; 장면: string | null; 자료?: string; 덧?: { 진행만: true; call: string[] }; 그침인가?: (e: unknown) => boolean; /** 지금 부르는 중인 조작 도우미 · 정보 모으기 — 만든길 끝에 붙는다 */ 부름?: string; 꺼진채?: true }): Promise<string[]> {
   const { 자료 } = 값파일정보;
   const r = await 펼쳐읽기(game, 주소, 이름, 종류표읽기(자료), 값파일정보.그침인가);
   if (자료 === undefined) return r.글;
-  const 못씀 = 값파일쓰기(자료, { 종류: 값파일정보.종류, 장면: 값파일정보.장면, 읽은때: new Date().toISOString(), 출처: '실행 중', 칸: r.값, 목록칸: r.목록칸, ...(r.칸없음 ? { 칸없음: true as const } : {}), ...값파일정보.덧 }, 비밀가리개());
+  const 못씀 = 값파일쓰기(자료, { 종류: 값파일정보.종류, 장면: 값파일정보.장면, 읽은때: new Date().toISOString(), 출처: '실행 중', 칸: r.값, 목록칸: r.목록칸, ...(r.칸없음 ? { 칸없음: true as const } : {}), ...값파일정보.덧, ...(값파일정보.꺼진채 ? { 꺼진채: true as const } : {}), 만든길: 만든길(자료, 값파일정보.장면, 값파일정보.부름) }, 비밀가리개());
   return 못씀 === null ? r.글 : [...r.글, `값 파일을 못 썼다: ${못씀}`];
 }
 

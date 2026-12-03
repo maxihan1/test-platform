@@ -37,9 +37,9 @@ export const 빌드근거 = '빌드 데이터 근거 — CLI 로 펼친 값 파�
 const 빌드글 = /빌드\s*데이터|빌드\s+[A-Z][a-z0-9]*[A-Z_][A-Za-z0-9_]*/;
 /** 줄 글이나 data(대봄 말고)가 빌드 데이터 값을 근거로 적었나 — 맞은 값을 곁들여 적은 것도 PRD 근거로 새어 가 막는다(2026-11-29 사용자 「빌드 데이터가 아니라 cli 로 확인한 데이터!!」) */
 export const 빌드근거인가 = (l: NonNullable<지도줄['learned']>): boolean => {
-  // 대봄 · 이유 글(안옮김 · 안옮김칸 · 안펼침)은 근거가 아니다
+  // 대봄 · 이유 글(안옮김 · 안옮김칸 · 안펼침 · 못만듦)은 근거가 아니다
   const 나머지 = { ...객체(l.data) };
-  for (const k of ['대봄', '안옮김', '안옮김칸', '안펼침']) delete 나머지[k];
+  for (const k of ['대봄', '안옮김', '안옮김칸', '안펼침', '못만듦']) delete 나머지[k];
   return 빌드글.test(l.text) || 빌드글.test(JSON.stringify(나머지));
 };
 

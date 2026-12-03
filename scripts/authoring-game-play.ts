@@ -23,6 +23,7 @@ import { 시간재기 } from './authoring-game-play-time.js';
 import { 멈춤보기시작 } from './authoring-game-play-stop.js';
 import { 값읽기시작 } from './authoring-game-play-values.js';
 import { 결과글 } from './authoring-game-state.js';
+import { 부름글 } from './authoring-game-made-path.js';
 import { 정리알림, 지금지도 } from './authoring-game-find.js';
 import { 수로, 판기록들 } from './authoring-learn-check.js';
 import { 곳맵줄 } from './authoring-learn-play.js';
@@ -93,7 +94,7 @@ export async function 돌린다(길: Link, 함수: (game: unknown) => unknown, �
   const 간격ms = !돌릴까 || 덧?.도중화면ms === undefined || 덧.도중화면ms <= 0 ? 0 : 간격정하기(덧.도중화면ms, 한도ms);
   const 찍기 = 간격ms === 0 ? null : 찍기시작(맨게임, 간격ms, 시작);
   // 10판 확인처럼 화면을 끈 판은 원래 속도만 본다 — 세기도 같이 끈다
-  const 세기 = 간격ms === 0 ? null : 세기시작(맨게임, 간격ms, 시작, 지도글(덧?.자료), 덧?.자료);
+  const 세기 = 간격ms === 0 ? null : 세기시작(맨게임, 간격ms, 시작, 지도글(덧?.자료), 덧?.자료, undefined, 덧?.부름);
   await 세기?.준비;
   const 출발자리 = 덧?.출발;
   const 출발 = 출발자리 === undefined ? undefined : 수로(await 해본다('나아감 읽기', () => (출발자리.칸 === undefined ? 맨게임.text(출발자리.주소) : 맨게임.get(출발자리.주소, 출발자리.칸))));
@@ -238,7 +239,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   process.once('SIGTERM', 끊음);
   process.once('SIGINT', 끊음);
   try {
-    r = await 돌린다(링크, 함수, 환경, 초 * 1000, 끊기.signal, { 도중화면ms: (것.화면초 ?? 기본화면초) * 1000, 멈춤: 것.멈춤, 자료, 판장면멈춤: true, ...(막 === null ? {} : { 볼: 막 }) });
+    r = await 돌린다(링크, 함수, 환경, 초 * 1000, 끊기.signal, { 도중화면ms: (것.화면초 ?? 기본화면초) * 1000, 멈춤: 것.멈춤, 자료, 판장면멈춤: true, 부름: 부름글(이름, 넘길), ...(막 === null ? {} : { 볼: 막 }) });
   } catch (e) {
     console.error(`[조작 도우미] 게임에 못 붙었다 — ${비밀가리기(까닭(e), 비밀들)}`);
     return 2;

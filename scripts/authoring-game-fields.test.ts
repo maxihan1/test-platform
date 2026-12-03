@@ -7,9 +7,9 @@ import type { Game } from 'control-cli';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { 종류표읽기 } from './authoring-game-bundles.js';
-import { 빌드인스턴스, 속성빠짐, 안펼친데이터, 필드빠짐 } from './authoring-game-fields.js';
+import { 꺼진채남음, 빌드인스턴스, 속성빠짐, 안펼친데이터, 필드빠짐 } from './authoring-game-fields.js';
 import { 펼쳐읽기 } from './authoring-game-props.js';
-import { 지금원소거절 } from './authoring-game-values.js';
+import { 값파일들, 지금원소거절 } from './authoring-game-values.js';
 import { 지도읽기 } from './authoring-game-find.js';
 import { type 판기록 } from './authoring-learn-check.js';
 import { 대봄검사, 대봄판수 } from './authoring-learn-confirm.js';
@@ -187,5 +187,28 @@ describe('남은목록글', () => {
     const 지도 = 지도읽기(지도글([['DATA', 'hero:Hero', { text: 'Hero 수치', belief: 'SEEN', data: { 안옮김칸: { 'Stats.Ui': 'x' } } }]]));
     expect(끝조건남은것(자료, true, 지도, Date.UTC(2026, 10, 29))).toContain('지도에 없는 값 파일 필드 1(Hero.Stats.Speed)');
     expect(끝조건남은것(자료, false, 지도, Date.UTC(2026, 10, 29))).toContain('지도에 없는 값 파일 필드 1(Hero.Stats.Speed)');
+  });
+});
+
+describe('꺼진채남음 — 풀에서 꺼진 채만 읽은 값 파일', () => {
+  const 값 = (종류: string, 덧: object) => 쓰기(`game-props/${종류}.json`, JSON.stringify({ 종류, 장면: 'Map1', 읽은때: 'x', 출처: '실행 중', 칸: { 'Stats.Speed': 5 }, 목록칸: [], 진행만: true, call: ['a|b'], ...덧 }));
+
+  it('켜진 채 다시 읽지 않은 꺼진채 파일만 남고 data.못만듦 이유로 닫힌다 — 빈 이유는 안 받는다', () => {
+    mkdirSync(join(자료, 'game-props'));
+    값('Walker_L2', { 꺼진채: true });
+    값('Walker_L3', { 꺼진채: true });
+    값('Walker_L1', { 만든길: ['들어가기("Map1")'] });
+    expect(꺼진채남음(값파일들(자료), [])).toEqual(['Walker_L2', 'Walker_L3']);
+    const 줄들 = 지도읽기(지도글([['DATA', 'data:가', { text: '가', belief: 'SEEN', data: { 못만듦: { Walker_L2: '레벨 2 는 먹이 아이템이 이 빌드에 없어 못 만든다', Walker_L3: ' ' } } }]])).줄들;
+    expect(꺼진채남음(값파일들(자료), 줄들)).toEqual(['Walker_L3']);
+  });
+
+  it('게임 배우기 끝 조건과 남은 목록에 실린다', () => {
+    mkdirSync(join(자료, 'game-props'));
+    값('Walker_L2', { 꺼진채: true });
+    쓰기('game-map.txt', 지도글([['DATA', 'walker:Walker_L2', { text: 'Walker_L2 수치', belief: 'SEEN', data: { 'Stats.Speed': 5 } }]]));
+    const 지도 = 지도읽기(지도글([['DATA', 'walker:Walker_L2', { text: 'Walker_L2 수치', belief: 'SEEN', data: { 'Stats.Speed': 5 } }]]));
+    expect(끝조건남은것(자료, false, 지도, Date.UTC(2026, 11, 3))).toContain('켜진 채 다시 읽을 값 1(Walker_L2)');
+    expect(남은목록글(자료)).toContain('# 켜진 채 다시 읽을 값 1');
   });
 });

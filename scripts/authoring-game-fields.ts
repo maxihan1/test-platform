@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import { 게임자리 } from './authoring-game.js';
 import { type 지도줄, 받는이유 } from './authoring-game-find.js';
-import { 값줄들 } from './authoring-game-values.js';
+import { type 값파일읽음, 값줄들 } from './authoring-game-values.js';
 import { type 판기록, 참조글 } from './authoring-learn-check.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
@@ -70,6 +70,15 @@ export function 빌드인스턴스(자료: string): Map<string, string[]> {
     들.set(타입, [...new Set(Object.keys(객체(값[타입])).map((k) => k.replace(/#\d+$/, '')))]);
   }
   return 들;
+}
+
+/**
+ * 켜진 채 다시 읽을 값 파일 — 풀에서 꺼진 채만 읽은(꺼진채) 종류. 그 오브젝트가 생기는 행동으로 만들어 켜진 채 읽으면 파일이 덮여 빠진다.
+ * 못 만들면 어느 줄이든 data.못만듦 { "<종류>": "<이유>" } 에 적는다 — 케이스 작성이 그 이유를 보류 근거로 쓴다(2026-12-03 #16145 레벨 2~5 식물을 맵에 들어가자마자 읽었다)
+ */
+export function 꺼진채남음(값파일: readonly 값파일읽음[], 줄들: readonly 줄[]): string[] {
+  const 닫힘 = new Set(산줄들(줄들).flatMap((x) => Object.entries(객체(객체(x.learned!.data).못만듦)).flatMap(([k, v]) => (받는이유(v) ? [k] : []))));
+  return 값파일.filter((f) => f.꺼진채 === true && !닫힘.has(f.종류)).map((f) => f.종류);
 }
 
 /** 안펼침 이유 — 어느 줄이든 data.안펼침 { "<타입>" | "<타입>/<인스턴스>" | "<타입>/<앞부분>*": "<이유>" } */

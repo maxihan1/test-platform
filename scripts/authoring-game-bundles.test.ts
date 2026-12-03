@@ -249,6 +249,20 @@ describe('값 파일', () => {
     expect(JSON.parse(readFileSync(join(d, 'game-props', 'Boss.json'), 'utf8'))).toEqual(expect.not.objectContaining({ 진행만: true }));
   });
 
+  it('풀에서 꺼진 채 읽은 값(꺼진채)은 웨이브 넘기기 중 켜진 채 읽은 값이 덮고, 다시 꺼진 채 읽은 값은 안 덮는다', () => {
+    const d = 새폴더();
+    const 기록 = { 종류: 'Walker', 장면: 'Stage', 읽은때: 't', 출처: '실행 중' as const, 칸: { a: 1 }, 목록칸: [], 진행만: true as const, call: ['a|b'] };
+    const 읽음 = (): { 칸: { a: number }; 꺼진채?: true; 만든길?: string[] } => JSON.parse(readFileSync(join(d, 'game-props', 'Walker.json'), 'utf8'));
+    expect(값파일쓰기(d, { ...기록, 꺼진채: true })).toBeNull();
+    expect(넘겨본값다시읽을까(d, 'Walker', true, true)).toBe(false);
+    expect(값파일쓰기(d, { ...기록, 꺼진채: true, 칸: { a: 2 } })).toBeNull();
+    expect(읽음().칸.a).toBe(1);
+    expect(넘겨본값다시읽을까(d, 'Walker', true)).toBe(true);
+    expect(값파일쓰기(d, { ...기록, 칸: { a: 3 }, 만든길: ['정보모으기(["Stage"])'] })).toBeNull();
+    expect(읽음()).toMatchObject({ 칸: { a: 3 }, 만든길: ['정보모으기(["Stage"])'] });
+    expect(읽음().꺼진채).toBeUndefined();
+  });
+
   it('쓴 글에 가릴것을 적용하고, 못 쓰면 까닭을 돌려준다', () => {
     const d = 새폴더();
     expect(값파일쓰기(d, { 종류: 'X', 장면: null, 읽은때: 't', 출처: '실행 중', 칸: { pw: 'secret' }, 목록칸: [] }, (글) => 글.replace('secret', '***'))).toBeNull();
