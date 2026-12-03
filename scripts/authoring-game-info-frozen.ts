@@ -29,7 +29,7 @@ export async function 멈춘채읽기(game: Game, o: { 자료: string; 주소들
   const 할것 = new Map<string, Found>();
   const 장면 = await o.해본다('장면 읽기', () => game.scenes().then((s) => (typeof s.active === 'string' ? s.active : null)));
   const 넣기 = (f: Found, k: string): void => {
-    if (종류(f.path) === '' || 할것.has(k) || (값파일있나(o.자료, k) && !넘겨본값다시읽을까(o.자료, k, true))) return;
+    if (종류(f.path) === '' || 할것.has(k) || (값파일있나(o.자료, k) && !넘겨본값다시읽을까(o.자료, k, true, true))) return;
     할것.set(k, f);
   };
   // 출현기는 맵마다 웨이브가 달라 값 파일을 맵마다 따로 남긴다(다음 맵에서 다시 펼친다). 장면을 못 읽으면 맵을 가릴 수 없어 안 남긴다
@@ -51,7 +51,8 @@ export async function 멈춘채읽기(game: Game, o: { 자료: string; 주소들
   for (const [k, f] of 남은) {
     if (Date.now() > o.마감) break;
     try {
-      await 펼쳐남기기(꺼진게임, 주소로(f), 이름만(f.path), { 종류: k, 장면, 자료: o.자료, 덧: o.덧 });
+      // 출현기는 켜진 채 찾은 것이라 꺼진채가 아니다 — 꺼진채로 남기면 다시 읽힐 길이 없어 끝 조건에 갇힌다
+      await 펼쳐남기기(꺼진게임, 주소로(f), 이름만(f.path), { 종류: k, 장면, 자료: o.자료, 덧: o.덧, ...(f.active === false ? { 꺼진채: true as const } : {}) });
       펼침.push(k);
     } catch (e) {
       못한것.push(`멈춘 채 펼치기 ${k}: ${까닭(e)}`);

@@ -230,7 +230,7 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
 
 describe('못읽음장면말 — 못 읽은 값의 값 파일이 생긴 장면', () => {
   /** 자료 폴더 — game-props 에 가짜 값 파일을 놓는다 */
-  function 값자료(파일들: { 종류: string; 장면: string | null }[]): string {
+  function 값자료(파일들: { 종류: string; 장면: string | null; 만든길?: string[]; 꺼진채?: true }[]): string {
     const d = mkdtempSync(join(tmpdir(), 'unread-scene-'));
     자리들.push(d);
     mkdirSync(join(d, 'game-props'));
@@ -252,6 +252,18 @@ describe('못읽음장면말 — 못 읽은 값의 값 파일이 생긴 장면',
     expect(말).toContain('행동');
     expect(말).not.toContain('XQ-FN-026');
     expect(말).not.toContain('Menu');
+  });
+
+  it('값 파일의 만든길을 장면마다 싣고, 풀에서 꺼진 채만 읽은 값은 못 만든 이유를 보라고 한다', () => {
+    const d = 값자료([
+      { 종류: 'Walker_L2', 장면: 'Stage2', 만든길: ['들어가기("Stage2") · game-play/1-들어가기.json', '심기({"x":1}) · game-play/2-심기.json', '먹이기(3)'] },
+      { 종류: 'Walker_L3', 장면: 'Stage2', 만든길: ['정보모으기("stage:2")'], 꺼진채: true },
+    ]);
+    const 말 = 못읽음장면말([['g/a.spec.ts', '못 읽음: Walker_L2 · Walker_L3 값 비교'], ['g/b.spec.ts', '못 읽음: Walker_L2 값 비교']], d) ?? '';
+    expect(말.split('Walker_L2 만든길').length).toBe(2);
+    expect(말).toContain('  Walker_L2 만든길(Stage2): 들어가기("Stage2") → 심기({"x":1}) → 먹이기(3)');
+    expect(말).toContain('  Walker_L3 는 풀에서 꺼진 채만 읽었다');
+    expect(말).toContain('data.못만듦');
   });
 
   it('값 파일이 없거나 이름이 안 맞으면 붙이지 않는다', () => {

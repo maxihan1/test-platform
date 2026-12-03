@@ -197,6 +197,10 @@ export interface 값파일 {
   /** 웨이브 넘기기(authoring-game-info)로 진행만 넘겨 본 값이다 — 쓴 call 과 함께 남긴다. 데이터 값은 안 바뀌어 정적 데이터 칸은 근거가 되고, 승패 근거로는 안 쓴다 */
   진행만?: true;
   call?: string[];
+  /** 풀에 꺼진 채 있는 것을 읽은 값이다 — 케이스는 켜진 인스턴스만 읽어 같은 길로 못 읽는다. 켜진 채 다시 읽으면 덮인다 */
+  꺼진채?: true;
+  /** 그 장면에 들어온 판 기록부터 이 값을 읽은 부름까지의 조작 도우미 · 정보 모으기 차례(authoring-game-made-path) — 케이스 준비 단계로 옮긴다 */
+  만든길?: string[];
 }
 
 /** 종류 이름 → 파일 이름 — 경로 글자는 `_` 로. 글자를 바꾸거나 잘랐으면 원래 종류의 짧은 해시를 붙인다(`Enemy Fast` 와 `Enemy_Fast` 가 한 파일로 접히지 않게) */
@@ -210,22 +214,23 @@ export const 값파일있나 = (자료: string, 종류: string): boolean => exis
 const 값파일글상한 = 2_000_000;
 
 /** 그 종류의 값 파일에 붙은 표시 */
-const 표시읽기 = (자료: string, 종류: string): { 치트: boolean; 진행만: boolean } => {
+const 표시읽기 = (자료: string, 종류: string): { 치트: boolean; 진행만: boolean; 꺼진채: boolean } => {
   try {
-    const x = JSON.parse(안전히읽기(join(자료, 게임자리.값파일), 값파일이름(종류), 값파일글상한) ?? 'null') as { 치트?: unknown; 진행만?: unknown } | null;
-    return { 치트: x?.치트 === true, 진행만: x?.진행만 === true };
+    const x = JSON.parse(안전히읽기(join(자료, 게임자리.값파일), 값파일이름(종류), 값파일글상한) ?? 'null') as { 치트?: unknown; 진행만?: unknown; 꺼진채?: unknown } | null;
+    return { 치트: x?.치트 === true, 진행만: x?.진행만 === true, 꺼진채: x?.꺼진채 === true };
   } catch {
-    return { 치트: false, 진행만: false };
+    return { 치트: false, 진행만: false, 꺼진채: false };
   }
 };
 
 /**
  * 이미 있는 값 파일을 다시 읽어 덮을까 — 치트 값은 웨이브 넘기기 · 보통 판 읽기가 덮고(옛 정보 모으기는 웨이브 넘기기에도 치트를 달았다),
- * 웨이브 넘기기 값은 보통 판 읽기가 덮는다(살아 있는 칸도 근거가 된다)
+ * 웨이브 넘기기 값은 보통 판 읽기가 덮는다(살아 있는 칸도 근거가 된다). 풀에서 꺼진 채 읽은 값은 켜진 채 읽은 값이면 웨이브 넘기기 중이어도 덮는다 —
+ * 케이스는 켜진 인스턴스만 읽어서, 켜진 채 읽은 판의 만든길이 있어야 같은 길로 읽힌다(2026-12-03 #16145 레벨 2~5 식물)
  */
-export const 넘겨본값다시읽을까 = (자료: string, 종류: string, 넘기는중: boolean): boolean => {
+export const 넘겨본값다시읽을까 = (자료: string, 종류: string, 넘기는중: boolean, 꺼진채읽기 = false): boolean => {
   const x = 표시읽기(자료, 종류);
-  return x.치트 || (!넘기는중 && x.진행만);
+  return x.치트 || (!넘기는중 && x.진행만) || (!꺼진채읽기 && x.꺼진채);
 };
 
 /**
@@ -237,7 +242,7 @@ export function 값파일쓰기(자료: string, 기록: 값파일, 가릴것: (�
     mkdirSync(join(자료, 게임자리.값파일), { recursive: true, mode: 0o755 });
     const 경로 = join(자료, 게임자리.값파일, 값파일이름(기록.종류));
     // 자식이 심은 링크를 따라 쓰지 않게 지우고 wx 로 쓴다
-    if (기록.치트 !== true && 넘겨본값다시읽을까(자료, 기록.종류, 기록.진행만 === true)) rmSync(경로, { force: true });
+    if (기록.치트 !== true && 넘겨본값다시읽을까(자료, 기록.종류, 기록.진행만 === true, 기록.꺼진채 === true)) rmSync(경로, { force: true });
     writeFileSync(경로, 가릴것(`${JSON.stringify(기록, null, 1)}\n`), { flag: 'wx', mode: 0o644 });
     return null;
   } catch (e) {

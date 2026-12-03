@@ -167,6 +167,15 @@ describe('펼쳐남기기 · 그침', () => {
     await 펼쳐남기기(게임(), '/a', 'Ghost', { 종류: 'Ghost', 장면: null, 자료, 그침인가: () => false });
     expect(existsSync(join(자료, 'game-props', 'Ghost.json'))).toBe(true);
   });
+
+  it('값 파일에 그 장면의 판 기록 차례와 지금 부름을 만든길로 남긴다', async () => {
+    const 자료 = mkdtempSync(join(tmpdir(), 'game-props-stop-'));
+    자리들.push(자료);
+    mkdirSync(join(자료, 'game-play'));
+    writeFileSync(join(자료, 'game-play', '20261203010000000-들어가기.json'), JSON.stringify({ 함수: '들어가기', 인자: ['S2'], 장면들: ['Menu', 'S2'] }));
+    await 펼쳐남기기(게임(), '/a', 'Ghost', { 종류: 'Ghost', 장면: 'S2', 자료, 그침인가: () => false, 부름: '심기(1)' });
+    expect(JSON.parse(readFileSync(join(자료, 'game-props', 'Ghost.json'), 'utf8')).만든길).toEqual(['들어가기("S2") · game-play/20261203010000000-들어가기.json', '심기(1)']);
+  });
 });
 
 describe('실행', () => {
