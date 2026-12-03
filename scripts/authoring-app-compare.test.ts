@@ -89,6 +89,23 @@ describe('장치 ③ — 맞대기검사', () => {
       .toEqual([expect.stringMatching(/rule:추측 는 확인 줄이 아니다\(GUESS\)/)]);
   });
 
+  it('같음 · 다름 항목에 서로 다른 화면의 배운 줄이 붙으면 짚고, 흐름 줄 · 한 화면 · 행 사이 규칙 문장은 안 짚는다', () => {
+    const 다른화면 = (key: string, 화면: string, kind = 'RULE') => ({ ...줄(kind, key), screen: 화면 });
+    const 표 = { 항목: [{ 요구: 'MTA-REQ-001', 갈래: '같음' as const, 배운줄: ['rule:글', 'rule:답글'], 해본것: [] }], 앱에만: [] };
+    const 둘 = [다른화면('rule:글', 'app:.A/글쓰기'), 다른화면('rule:답글', 'app:.A/답글')];
+    expect(맞대기검사(재료({ 표, 줄들: 둘, 지금판: [항목('MTA-REQ-001')] }))).toEqual([expect.stringMatching(/^MTA-REQ-001\(같음\) — 서로 다른 화면 2개\(app:\.A\/글쓰기 · app:\.A\/답글\)/)]);
+    expect(맞대기검사(재료({ 표, 줄들: [다른화면('rule:글', 'app:.A/글쓰기'), 다른화면('rule:답글', 'app:.A/글쓰기')], 지금판: [항목('MTA-REQ-001')] }))).toEqual([]);
+    expect(맞대기검사(재료({ 표, 줄들: [다른화면('rule:글', 'app:.A/글쓰기', 'FLOW'), 다른화면('rule:답글', 'app:.A/답글')], 지금판: [항목('MTA-REQ-001')] }))).toEqual([]);
+    expect(맞대기검사(재료({ 표, 줄들: 둘, 지금판: [항목('MTA-REQ-001', { text: '글 화면과 답글 화면의 글자 수 한도는 같다' })] }))).toEqual([]);
+  });
+
+  it('앱에만 항목의 화면 근거가 배운 줄 문장에 없으면 짚는다 — 이어 작성 · 반영에서는 안 본다', () => {
+    const 근거 = (quote: string) => 항목('MTA-REQ-009', { status: 'NEEDS_CHECK', basis: [{ from: '화면', ref: 'app:.A/글쓰기', quote }] });
+    const 재 = (quote: string) => 재료({ 표: { 항목: [], 앱에만: [{ 배운줄: 'rule:더함', 요구: 'MTA-REQ-009' }] }, 줄들: [줄('RULE', 'rule:더함')], 결과: [근거(quote)], 범위: { 화면만: true } });
+    expect(맞대기검사(재('501자째부터   안 들어간다'))).toEqual([]);
+    expect(맞대기검사(재('1000자까지 들어간다'))).toEqual([expect.stringMatching(/MTA-REQ-009 의 화면 근거 "1000자까지 들어간다" 이 배운 줄 rule:더함 의 문장에 없다/)]);
+  });
+
   it('이어 작성 · 반영은 맡은 요구만 보고 빠짐을 세지 않으며 앱에만을 더하지 않는다', () => {
     const r = 맞대기검사(재료({ 표: { 항목: [], 앱에만: [{ 배운줄: 'rule:가', 요구: 'MTA-REQ-002' }] }, 줄들: [줄('RULE', 'rule:가'), 줄('RULE', 'rule:나')], 지금판: [항목('MTA-REQ-001'), 항목('MTA-REQ-002', { status: 'NEEDS_CHECK', basis: [{ from: '화면', quote: 'x' }] })], 범위: { 맡은요구: ['MTA-REQ-001'] } }));
     expect(r).toEqual([expect.stringMatching(/^MTA-REQ-001 — 갈래가 없다/), expect.stringMatching(/이어 작성 · 반영은 앱에만을/)]);
