@@ -59,6 +59,21 @@ describe.skipIf(연결 === undefined)('기기 성능 실행', { timeout: 90_000 
     }
   });
 
+  it('Appium 케이스는 그 줄에 어드민 키가 있으면 엔진 없이 키만 싣는다 (2026-12-04)', async () => {
+    await 판.pool.query(`UPDATE service_env SET admin_key = $2 WHERE service_id = $1 AND env = 'qa'`, [판.서비스, JSON.stringify({ header: 'X-Admin-Key', value: 'k-app-1234' })]);
+    f.상태.러너지연 = 2100;
+    try {
+      const 전 = 러너.호출들.length;
+      const runId = await 만들기({ drive: 'APPIUM', durationSec: undefined, caseIds: ['XQDR-001'], repeat: 1, devices: [{ serial: 'FA1', where: 'FARM' }] }, 0);
+      expect(await 끝날때까지(runId)).toMatchObject({ status: 'DONE' });
+      const 보낸것 = 러너.호출들.slice(전).filter((h) => h.path === '/execute');
+      expect(보낸것.map((h) => [h.body.engine, h.body.adminKey])).toEqual([[undefined, { header: 'X-Admin-Key', value: 'k-app-1234' }]]);
+    } finally {
+      f.상태.러너지연 = 0;
+      await 판.pool.query(`UPDATE service_env SET admin_key = NULL WHERE service_id = $1 AND env = 'qa'`, [판.서비스]);
+    }
+  });
+
   it('게임 케이스는 조작 요청에 엔진 GAME 과 어드민 키를 싣고 단계 제목으로 구간을 붙인다', async () => {
     const 원래 = (await 판.pool.query<{ kind: string }>('SELECT kind FROM service WHERE id = $1', [판.서비스])).rows[0]!.kind;
     await 판.pool.query(`UPDATE service SET kind = 'GAME', game_platform = 'android' WHERE id = $1`, [판.서비스]);
