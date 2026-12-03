@@ -201,6 +201,9 @@
 - [ ] `LEFT-F1-20` 웹 작성은 계정을 선택한 줄의 어드민 키만 받아서, 키를 다른 줄에만 넣으면 작성이 키를 못 받는데 PRD 화면은 "어드민 키" 를 등록됨으로 보인다(게임 · API 도 같은 모양 · `apps/admin/src/authoring/reverse.ts` 집기대상칸 · `prd/heldQuery.ts`). 설정에서 알릴지 키 줄을 따로 선택할지 사용자가 정할 일 (PR #1208 남은 것)
 - [ ] `LEFT-F1-21` 디바이스 성능은 drive 가 GAME 이 아니면 앱으로 보고 키를 싣는다. 게임 애플리케이션을 Appium 으로 측정하면 엔진 없이 키만 간다(`apps/admin/src/perf/deviceRun.ts` 엔진칸 부르는 곳) (PR #1208 남은 것)
 - [ ] `LEFT-F1-22` 호환성 모바일 웹 항목에 어드민 키를 싣는 것(`apps/admin/src/compat/runProc.ts` 연결칸)은 엔진칸 단위 테스트로만 확인했다. 부르는 자리 테스트를 더한다 (PR #1208 남은 것)
+- [ ] `LEFT-F1-23` 함수 부르기(`scripts/authoring-game-call.ts`) 뒤 같은 플레이에서 읽은 값 파일에 진행만 표시를 안 단다. 정보 모으기 뒤 플레이도 지금 같다(`scripts/authoring-game-play.ts` 세기시작 · `authoring-game-bundles.ts` 진행만) (PR #1210 남은 것)
+- [ ] `LEFT-F1-24` 게임 준비 명령의 부작용을 적는 정본이 `tpx-author` `prd-game.md` 는 애플리케이션 가이드, `guide.md` 결정 35 는 맵 행이라 원래부터 어긋난다. 한 곳으로 맞춘다 (PR #1210 남은 것)
+- [ ] `LEFT-F1-25` 사용자 결정: GM · 어드민 API 가 있는 게임도 게임 함수 준비(상태 설정 행 게임 함수)를 쓸지. 지금 명세(게임.md 결정 16 · 준비와 정리)는 둘 다 없는 게임만 쓴다 (PR #1210 남은 것)
 
 ## OPS — 운영 이전 (Mac + 클라우드 1대 · 위에서부터 차례로)
 
