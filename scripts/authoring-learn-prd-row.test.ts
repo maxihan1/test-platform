@@ -1,7 +1,7 @@
 // 요구사항 하나 = 대상 하나 검사의 여러 대상 틀림과 두 표 묶음 경고를 본다 (tpx-cases references/requirement-granularity.md)
 import { describe, expect, it } from 'vitest';
 
-import { 두표묶음, 여러대상 } from './authoring-learn-prd-row.js';
+import { 나열묶음, 두표묶음, 여러대상, 항목문장경고 } from './authoring-learn-prd-row.js';
 
 describe('여러대상', () => {
   it('값 파일 종류가 둘 이상이면 짚고, 하나이거나 값 파일 대봄이 아니면 안 짚는다 · 다섯 넘으면 줄여 보인다', () => {
@@ -11,6 +11,23 @@ describe('여러대상', () => {
     expect(여러대상('X-1', '유닛 수치', ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map(통째))).toContain('(A · B · C · D · E 외 2개)');
     expect(여러대상('X-1', '유닛 수치', [통째('A_L1'), { 대봄: { 값: { 주소: 'HpText' }, 조건: { 값파일: 'B_L1', 칸: 'Hp' }, 기대: [{ 조건값: 1, 값: 1 }, { 조건값: 2, 값: 2 }] } }])).toContain('대상 2개');
     expect(여러대상('X-1', '유닛 A 레벨이 오르면 공격력이 줄지 않는다', [통째('A_L1'), 통째('A_L2')])).toBeNull();
+  });
+});
+
+describe('나열묶음 · 항목문장경고', () => {
+  it('서로 다른 대상 셋 이상을 · 와 과 및 로 나열하면 경고하고, 둘 · 행 사이 규칙 · 과 로 끝나는 단어는 안 짚는다', () => {
+    expect(나열묶음('X-1', '체력 · 공격력 · 이동 속도는 표의 값이다')).toContain('셋 이상을 나열했다');
+    expect(나열묶음('X-1', '상점과 인벤토리 및 우편함을 연다')).toContain('셋 이상을 나열했다');
+    expect(나열묶음('X-1', '상점과 인벤토리를 연다')).toBeNull();
+    expect(나열묶음('X-1', '결과 화면과 결과 요약을 보인다')).toBeNull();
+    expect(나열묶음('X-1', '체력 · 공격력 · 이동 속도가 모두 있다')).toBeNull();
+  });
+
+  it('두 표 묶음과 나열을 항목마다 모으고 번호가 없으면 임시 번호를 쓴다', () => {
+    const r = 항목문장경고([{ reqId: 'X-REQ-001', text: '출현 표와 적 표의 값대로 나온다' }, { 임시: 'X-NEW-001', text: '로그인 · 가입 · 탈퇴를 할 수 있다' }, { reqId: 'X-REQ-003', text: '한도는 500자다' }]);
+    expect(r).toHaveLength(2);
+    expect(r[0]).toMatch(/^X-REQ-001 — 표 둘을/);
+    expect(r[1]).toMatch(/^X-NEW-001 — 서로 다른 대상 셋 이상/);
   });
 });
 
