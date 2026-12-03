@@ -38,7 +38,7 @@ const 메서드꼴 = /^[\p{L}_$][\p{L}\p{N}_$]*(?:\.[\p{L}_$][\p{L}\p{N}_$]*)+$/
  * `|` 가 둘 이상이면 세 조각(주소 | 메서드 | 인자)을 먼저 본다 — 인자가 `Boss.Final` 처럼 메서드 꼴이어도 인자로 읽는다.
  * 세 조각이 아니면 맨 끝이 메서드 꼴인 인자 없는 호출이다(보스를 불러내는 `CheatSpawnFinalBoss(1)` 같은 것은 앞 꼴)
  */
-function 부름읽기(글: string): 부름 | null {
+export function 부름읽기(글: string): 부름 | null {
   const 끝자리 = 글.lastIndexOf('|');
   if (끝자리 < 1) return null;
   const 끝 = 글.slice(끝자리 + 1).trim();
@@ -56,7 +56,7 @@ function 부름읽기(글: string): 부름 | null {
 }
 
 /** `'<주소>|<컴포넌트.칸>'` — 주소 안에 `|` 가 있을 수 있어 뒤에서 가른다. 칸은 점 경로(`Spawner.CurWave.Value`) */
-function 자리읽기(글: string): 자리 | null {
+export function 자리읽기(글: string): 자리 | null {
   const 끝자리 = 글.lastIndexOf('|');
   const 주소 = 글.slice(0, Math.max(끝자리, 0)).trim();
   const 칸 = 글.slice(끝자리 + 1).trim();

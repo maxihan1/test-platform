@@ -59,7 +59,7 @@ const 되푸는자리 = (n: ts.Node): (ts.Node | undefined)[] =>
   ts.isForStatement(n) ? [n.condition, n.incrementor, n.statement] : ts.isForOfStatement(n) || ts.isForInStatement(n) ? [n.statement] : ts.isWhileStatement(n) || ts.isDoStatement(n) ? [n.expression, n.statement] : [];
 
 /**
- * 반복문 안에서 넘기기 call 을 부르는 자리. setupCall 은 배우기가 웨이브 넘기기에서 불러 본 함수만 쓰니(authoring-check-game-setup.ts) 되풀이해 부르면 웨이브 넘기기를 직접 짠 것이다.
+ * 반복문 안에서 넘기기 call 을 부르는 자리. 넘기기 함수는 배우기가 웨이브 넘기기에서 불러 본 것이니(authoring-check-game-setup.ts) 되풀이해 부르면 웨이브 넘기기를 직접 짠 것이다.
  * 16142 는 1초마다 남은 적 치우기 · 5초마다 넘기기를 원하는 적이 나왔는지 안 보고 되풀이해, 값을 읽을 적이 살아 있는 순간을 놓치고 케이스마다 마지막 웨이브까지 갔다.
  * 그 도우미는 setupCall 을 객체 속성 함수(`넘기기: async () => …`)에 담아 다른 함수의 반복문에서 `곳.넘기기()` 로 불렀다. 그래서 같은 파일 함수 · 속성 함수를 여러 겹 따라간다.
  * kit 웨이브넘기기를 부르는 함수는 따라가지 않는다. 종류마다 kit 을 부르는 반복은 지침대로 쓴 것이다.

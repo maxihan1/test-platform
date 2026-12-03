@@ -80,6 +80,7 @@ const 면제 = new Map([
   ['scripts/authoring-game-build-data.test.ts', '테스트가 만든 임시 폴더에 푼 가짜 빌드 파일만 읽고, 자체 검사로 돌리는 것은 바로 옆 scripts/authoring-game-build-data.py · authoring-game-scene-colliders.py 라 그 파일이 바뀌면 같은 차선에서 돈다 (2026-11-27 PR #1021 · 장면 충돌체 자체 검사는 2026-11-29 지운 plant-map 검사에서 옮겼다)'],
   ['scripts/authoring-game-bundles.test.ts','테스트가 만든 임시 자료 폴더의 값 파일만 읽는다 (2026-11-27 PR #1021)'],
   ['scripts/authoring-game-info.test.ts', '테스트가 만든 임시 자료 폴더의 값 파일 · 정보 모으기 기록만 읽는다 (2026-11-27 PR #1021)'],
+  ['scripts/authoring-game-call.test.ts', '테스트가 만든 임시 자료 폴더의 함수 부르기 기록 · 치트 표시만 읽는다 (2026-12-04 PR #1210)'],
   ['scripts/authoring-game-info-frozen.test.ts', '테스트가 만든 임시 자료 폴더의 값 파일만 읽는다 (2026-11-30 PR #1080)'],
   ['scripts/authoring-game-props.test.ts', '테스트가 만든 임시 자료 폴더의 값 파일만 읽는다 (2026-11-27 PR #1021)'],
   ['scripts/authoring-game-cheat-mark.test.ts', '테스트가 만든 임시 자료 폴더의 치트 표시 파일만 읽는다 (2026-11-27 PR #1021)'],
