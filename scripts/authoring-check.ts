@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { 환경비밀번호들 } from './authoring-accounts.js';
 import { 게임검사, 게임자료환경 } from './authoring-check-game.js';
 import { 가림검사 } from './authoring-check-game-cover.js';
-import { 안해본보류, 한길보류 } from './authoring-check-game-held.js';
+import { 경로빠진보류, 안해본보류 } from './authoring-check-game-held.js';
 import { 준비함수검사 } from './authoring-check-game-setup.js';
 import { 앱안해본보류, 앱자료환경 } from './authoring-check-app-held.js';
 import { 앱검사 } from './authoring-check-app.js';
@@ -179,8 +179,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       const 표글 = readFileSync(join(트리, 표), 'utf8');
       const 안함 = 안해본보류(표글, 자료, 볼);
       결과들.push({ 이름: '게임 규칙 보류에 해 본 기록', ok: 안함.length === 0, 줄들: 안함 });
-      const 한길 = 한길보류(표글, 볼);
-      결과들.push({ 이름: '게임 보류 네 길', ok: true, 경고: 한길.length > 0, 줄들: 한길 });
+      const 경로빠짐 = 경로빠진보류(표글, 자료);
+      결과들.push({ 이름: '게임 보류 네 경로', ok: true, 경고: 경로빠짐.length > 0, 줄들: 경로빠짐 });
     }
     // Android 앱 보류도 이번 케이스 세션의 해 본 기록을 대야 한다 — 장치 ② (§3.6 「★ 앱 배우기」 「막는 장치」)
     const 앱자료 = env[앱자료환경];
