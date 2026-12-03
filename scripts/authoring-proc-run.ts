@@ -7,6 +7,7 @@ import { BLOCKED, CASE_ATTACHMENT, SKIPPED, UNREAD } from '@platform/kit/protoco
 
 import type { 돌린판 } from './authoring-gate3.js';
 import { type 판정, 기록자리, 기록종류, 판정하기 } from './authoring-phone-split.js';
+import { 값파일들 } from './authoring-game-values.js';
 import { 프로시저값읽기 } from './authoring-proc-pieces.js';
 import { 늦은판정 } from './authoring-proc-rerun.js';
 
@@ -74,6 +75,26 @@ export function 케이스판읽기(회차들: readonly { attachments?: 첨부글
     });
   }
   return 판들.size === 0 ? undefined : [...판들.values()];
+}
+
+/**
+ * 못 읽음 케이스마다 그 종류 값 파일이 생긴 장면 — 못 읽음 글(문장 · 이유)에 값 파일 종류 이름이 낱말로 들었을 때만 붙인다. 붙일 것이 없으면 null.
+ * 진행 메모의 "활성 인스턴스가 없어 못 읽음으로 남김" 결정을 AI 가 이어서 작성에서 그대로 따라 같은 못 읽음이 세 작성 내내 남았다(2026-12-03 16142~16144)
+ */
+export function 못읽음장면말(줄들: readonly (readonly [string, string | null])[], 자료: string | undefined): string | null {
+  if (자료 === undefined) return null;
+  const 장면들 = new Map<string, Set<string>>();
+  for (const f of 값파일들(자료)) {
+    const 이름 = f.종류.split('@')[0]!;
+    if (f.장면 !== null) 장면들.set(이름, (장면들.get(이름) ?? new Set()).add(f.장면));
+  }
+  const 붙일것 = 줄들.flatMap(([줄, 오류]) => {
+    if (오류 === null || !오류.startsWith('못 읽음:')) return [];
+    return [...장면들].filter(([이름]) => new RegExp(`(?<![A-Za-z0-9_])${이름.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9_])`, 'i').test(오류)).map(([이름, 들]) => `- ${줄}: ${이름} 값 파일은 장면 ${[...들].join(' · ')} 에서 읽었다`);
+  });
+  if (붙일것.length === 0) return null;
+  const 머리 = '못 읽음 장면 — 작성 때 그 값이 있던 장면이다. 진행 메모 · 앞 결정에 "못 읽음으로 남김" 이 있어도 따르지 않는다. 그 장면에 들어가 그 오브젝트가 생긴 행동(맵 들어가기 · 웨이브 넘기기 · 놓기 · 심기 · 설치 · 소환 · 레벨 업)으로 만든 뒤 읽는다. 행동은 그 장면의 판 기록(game-play/)과 학습이 남긴 조작 도우미에서 본다';
+  return [머리, ...붙일것].join('\n');
 }
 
 /** 프로시저 파일이면 `cases` 차례의 케이스 번호, 아니면 null. 글자를 먼저 봐 옛 꼴 파일은 구문 분석을 안 한다 */
