@@ -14,7 +14,7 @@ export interface 계정줄 {
   loginPassword: string;
 }
 
-/** 집기 응답의 `adminKey` — 앱 · 게임의 앱 줄 · 웹의 계정을 고른 줄 · API 의 대상 서버 줄 어드민 키와 그 줄 (도메인/작성 §7 claim · 도메인/게임 §3.10 「작성 — 한 바퀴」) */
+/** 집기 응답의 `adminKey` — 앱 · 게임의 앱 줄 · 웹의 계정을 선택한 줄 · API 의 대상 서버 줄 어드민 키와 그 줄 (도메인/작성 §7 claim · 도메인/게임 §3.10 「작성 — 한 바퀴」) */
 export interface 어드민키줄 {
   env: string;
   baseUrl: string;

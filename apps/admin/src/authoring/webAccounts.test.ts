@@ -99,7 +99,7 @@ describe.skipIf(연결 === undefined)('웹 애플리케이션 정방향 작성 �
     expect((await 집기()).accounts?.map((x) => x.env)).toEqual(['qa', 'qa']);
   });
 
-  it('어드민 키는 계정을 고른 그 줄의 것만 줄 이름 · 주소와 같이 싣는다 — 실서비스 서버 · 다른 줄 키는 안 싣는다 (2026-12-04)', async () => {
+  it('어드민 키는 계정을 선택한 그 줄의 것만 줄 이름 · 주소와 같이 싣는다 — 실서비스 서버 · 다른 줄 키는 안 싣는다 (2026-12-04)', async () => {
     const { pool } = await import('../db/index.js');
     await pool.query(`UPDATE service_env SET admin_key = jsonb_build_object('header', 'X-Admin-Key', 'value', env || '-xah-어드민-키-원문') WHERE service_id = $1`, [서비스]);
     await 하나만세운다();
