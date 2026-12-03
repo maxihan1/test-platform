@@ -1,0 +1,134 @@
+// 게임 함수 준비 행 검사 — 상태 설정 행의 게임 함수는 앞뒤 비교를 경고 칸에 적고, 효과가 남는 준비는 정리에서 되돌리고, 준비로 만든 값은 판정하지 않는다 (도메인/게임 §3.10 "게임 함수 준비" · 사용자 2026-12-04 "판정은 환경을 만드는데만")
+// 경고 칸 형태는 함수 부르기(authoring-game-call)가 찍는 "<컴포넌트.칸> <앞> → <뒤>" 를 " · " 로 이은 것이고, 효과가 남으면 끝에 "되돌림 <도우미>" 를 단다
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import ts from 'typescript';
+
+import { 게임자료환경 } from './authoring-check-game.js';
+import { 게임함수행인가 } from './authoring-check-game-setup.js';
+import { 게임자리 } from './authoring-game.js';
+import { type 맵행, 맵읽기, 맵행읽기 } from './authoring-game-route-map.js';
+import { 읽기 } from './authoring-held-apply.js';
+import { 안전히읽기 } from './authoring-screens-keep-io.js';
+
+export interface 경고풀이 {
+  /** 앞뒤 비교한 칸 — 준비가 바꾼 값이라 판정하지 않는다 */
+  칸들: string[];
+  /** 효과가 남는 준비를 끄는 도우미 — 없으면 효과가 남지 않는 준비다 */
+  되돌림: string | null;
+}
+
+/** 경고 칸을 비교 항목 · 되돌림으로 가른다 */
+export function 경고읽기(warning: string | null): 경고풀이 {
+  const 칸들: string[] = [];
+  let 되돌림: string | null = null;
+  for (const 항목 of (warning ?? '').split(' · ').map((x) => x.trim())) {
+    const 되 = /^되돌림 (\S+)$/.exec(항목);
+    if (되 !== null) 되돌림 = 되[1]!;
+    const 비교 = /^(\S+) .+ → .+$/.exec(항목);
+    if (비교 !== null && 되 === null) 칸들.push(비교[1]!);
+  }
+  return { 칸들, 되돌림 };
+}
+
+const 함수행 = (r: { kind: string; status: string; action: string }): boolean => r.kind === 'SETUP' && r.status === 'OK' && 게임함수행인가(r.action);
+const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+
+/**
+ * 이번 작성이 적은 게임 함수 행(game-route.json)의 칸 검사 — 도우미 이름 · 앞뒤 비교가 있고, 되돌림 도우미가 확인된 게임 함수 행에 있나.
+ * 받은 맵(game-route.txt)에 같은 행(종류 · 출발 · 동작)이 이미 있으면 안 본다 — 테스트 수정이 빌드만 달아 다시 올리는 행이다
+ */
+export function 함수행틀림(자료: string, 행들: readonly 맵행[]): string[] {
+  const 글 = 안전히읽기(자료, 게임자리.새맵행, 4_000_000);
+  if (글 === null) return [];
+  let 새행: Record<string, unknown>[];
+  try {
+    const rows = (JSON.parse(글) as { rows?: unknown }).rows;
+    새행 = (Array.isArray(rows) ? rows : []).map(객체);
+  } catch {
+    return [];
+  }
+  const 열쇠 = (kind: unknown, from: unknown, action: unknown): string => JSON.stringify([kind, from, action]);
+  const 받은 = new Set(맵읽기(안전히읽기(자료, 게임자리.맵, 4_000_000) ?? '').map((r) => 열쇠(r.kind, r.from, r.action)));
+  const 도우미들 = new Set(행들.filter(함수행).map((r) => /(?:^| · )도우미 ([^ ]+)/.exec(r.line)?.[1]).filter((x): x is string => x !== undefined));
+  const 틀림: string[] = [];
+  for (const [i, r] of 새행.entries()) {
+    const action = typeof r.action === 'string' ? r.action : '';
+    if (r.kind !== 'SETUP' || r.status !== 'OK' || !게임함수행인가(action) || 받은.has(열쇠(r.kind, r.fromKey, action))) continue;
+    const 자리 = `${게임자리.새맵행} rows.${String(i)} (${action})`;
+    if (typeof r.helper !== 'string' || r.helper.trim() === '') 틀림.push(`${자리} — 게임 함수 행은 도우미 칸(helper)에 그 함수를 감싼 도우미 이름을 적는다. 케이스는 도우미로 부른다`);
+    const 풀이 = 경고읽기(typeof r.warning === 'string' ? r.warning : null);
+    if (풀이.칸들.length === 0) 틀림.push(`${자리} — 게임 함수 행은 경고 칸(warning)에 앞뒤 비교("<컴포넌트.칸> <앞> → <뒤>")를 적는다. npx tsx scripts/authoring-game-call.ts 에 --read 로 바뀌는 칸을 주고 불러 보면 적을 글을 찍어 준다`);
+    if (풀이.되돌림 !== null && !도우미들.has(풀이.되돌림)) 틀림.push(`${자리} — 되돌림 ${풀이.되돌림} 은 확인된 게임 함수 행의 도우미가 아니다. 끄는 함수도 불러 보고 행으로 남긴다`);
+  }
+  return 틀림;
+}
+
+const 줄 = (sf: ts.SourceFile, n: ts.Node): number => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
+const 부른이름 = (n: ts.CallExpression): string | null => (ts.isIdentifier(n.expression) ? n.expression.text : ts.isPropertyAccessExpression(n.expression) ? n.expression.name.text : null);
+const 정리부름인가 = (n: ts.Node): boolean => ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'cleanup' && ts.isIdentifier(n.expression.expression) && n.expression.expression.text === 'test';
+const 값읽기인가 = (n: ts.Node, 칸: string): boolean =>
+  ts.isCallExpression(n) && ['get', 'waitForValue'].includes(부른이름(n) ?? '') && n.arguments.some((a) => ts.isStringLiteralLike(a) && a.text === 칸);
+const 안에있나 = (n: ts.Node, 맞나: (x: ts.Node) => boolean): boolean => 맞나(n) || (ts.forEachChild(n, (c) => (안에있나(c, 맞나) ? true : undefined)) ?? false);
+const blocker인가 = (n: ts.CallExpression): boolean =>
+  n.arguments.some((a) => ts.isObjectLiteralExpression(a) && a.properties.some((p) => ts.isPropertyAssignment(p) && p.name.getText() === 'blocker' && p.initializer.kind === ts.SyntaxKind.TrueKeyword));
+
+/**
+ * 케이스 · 도우미 파일의 준비 검사 — 게임 함수 행의 도우미를 정리 밖에서 부른 파일은
+ * ① 경고 칸에 되돌림이 있으면 test.cleanup 안에서 그 도우미를 부른다 ② 경고 칸이 비교한 칸을 판정(blocker 가 아닌 verify)하지 않는다.
+ * 판정은 verify 인자에 그 칸을 읽는 get · waitForValue 가 있거나, 그 읽기로 값을 받은 변수가 있으면이다
+ */
+export function 준비행틀림(파일들: readonly { 경로: string; 글: string }[], 행들: readonly 맵행[]): string[] {
+  const 준비들 = 행들
+    .filter(함수행)
+    .map((r) => ({ 도우미: /(?:^| · )도우미 ([^ ]+)/.exec(r.line)?.[1], ...경고읽기(r.warning) }))
+    .filter((x): x is { 도우미: string } & 경고풀이 => x.도우미 !== undefined);
+  if (준비들.length === 0) return [];
+  const 틀림: string[] = [];
+  for (const f of 파일들) {
+    if (!준비들.some((x) => f.글.includes(x.도우미))) continue;
+    const sf = 읽기(f.글);
+    const 부름: { 이름: string; 정리: boolean }[] = [];
+    const 판정: ts.CallExpression[] = [];
+    const 변수칸 = new Map<string, string[]>();
+    const 걷기 = (n: ts.Node, 정리: boolean): void => {
+      if (ts.isCallExpression(n)) {
+        const 이름 = 부른이름(n);
+        if (이름 !== null) 부름.push({ 이름, 정리 });
+        if (이름 === 'verify' && !정리 && !blocker인가(n)) 판정.push(n);
+      }
+      if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer !== undefined) {
+        const 칸들 = 준비들.flatMap((x) => x.칸들).filter((칸) => 안에있나(n.initializer!, (c) => 값읽기인가(c, 칸)));
+        if (칸들.length > 0) 변수칸.set(n.name.text, 칸들);
+      }
+      ts.forEachChild(n, (c) => 걷기(c, 정리 || 정리부름인가(n)));
+    };
+    걷기(sf, false);
+    for (const x of 준비들) {
+      if (!부름.some((p) => p.이름 === x.도우미 && !p.정리)) continue;
+      if (x.되돌림 !== null && !부름.some((p) => p.이름 === x.되돌림 && p.정리)) {
+        틀림.push(`${f.경로} — ${x.도우미} 도우미로 켠 준비가 다음 케이스까지 남는다. test.cleanup 안에서 ${x.되돌림} 도우미를 부른다(경고 칸 되돌림)`);
+      }
+      for (const v of 판정) {
+        const 칸 = x.칸들.find((k) => v.arguments.some((a) => 안에있나(a, (c) => 값읽기인가(c, k) || (ts.isIdentifier(c) && (변수칸.get(c.text) ?? []).includes(k)))));
+        if (칸 !== undefined) 틀림.push(`${f.경로}:${줄(sf, v)} — ${x.도우미} 도우미가 준비로 바꾼 ${칸} 값을 판정한다. 준비로 만든 값은 시작 상태 확인({ blocker: true })으로만 본다`);
+      }
+    }
+  }
+  return 틀림;
+}
+
+/** 빠른 검사가 부른다 — 게임 작성이 아니거나 게임 함수 행이 없으면 null. 행 칸 검사는 마지막 모드만(행은 메인이 적어 보조가 못 고친다) */
+export function 준비행검사(트리: string, 경로들: readonly string[], env: NodeJS.ProcessEnv, 행칸도: boolean): { 이름: string; ok: boolean; 줄들: string[]; 머리: string } | null {
+  const 자료 = env[게임자료환경];
+  if (!자료) return null;
+  const 맵 = 맵행읽기(자료);
+  const 행들 = 맵?.행들 ?? [];
+  const 수 = 행들.filter(함수행).length;
+  const 칸틀림 = 행칸도 ? 함수행틀림(자료, 행들) : [];
+  if (수 === 0 && 칸틀림.length === 0) return null;
+  const 파일들 = 경로들.filter((p) => p.startsWith('tests/') && p.endsWith('.ts') && existsSync(join(트리, p))).map((p) => ({ 경로: p, 글: readFileSync(join(트리, p), 'utf8') }));
+  const 줄들 = [...칸틀림, ...준비행틀림(파일들, 행들)];
+  return { 이름: '게임 함수 준비 행', ok: 줄들.length === 0, 줄들, 머리: `확인된 게임 함수 행 ${수}개` };
+}

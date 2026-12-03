@@ -50,6 +50,21 @@ describe('배운준비함수', () => {
   });
 });
 
+describe('배운준비함수 — 상태 설정 행', () => {
+  it('확인된 상태 설정 행 가운데 동작이 게임 함수인 것을 받는다 — GM · 재확인 필요 · 진행 불가 행은 안 받는다', () => {
+    const d = 자료({});
+    writeFileSync(join(d, 'game-route.txt'), [
+      '## 상태 설정 (SETUP) — 4행',
+      '- game:Stage4 → /Lumikantle|Lumikantle.SetInvincible|true → state:무적 · 확인 · 도우미 무적켜기 · ⚠ "Lumikantle.Invincible false → true · 되돌림 무적끄기"',
+      '- game:Stage4 → /MonsterAI|MonsterAI.SpawnSlime → state:슬라임 · 재확인 필요',
+      '- game:Stage4 → /MonsterAI|MonsterAI.SpawnBeholder → state:비홀더 · 진행 불가 — 메서드가 없다',
+      '- game:Lobby → gm level 5 → state:레벨=5 · 확인',
+    ].join('\n'));
+    writeFileSync(join(d, 'game-route.json'), JSON.stringify({ rows: [{ kind: 'SETUP', fromKey: 'game:Stage4', action: '/Lumikantle|Lumikantle.SetInvincible|false', toKey: 'state:무적 아님', status: 'OK', helper: '무적끄기', warning: 'Lumikantle.Invincible true → false' }] }));
+    expect(배운준비함수(d).배운.sort()).toEqual(['/Lumikantle|Lumikantle.SetInvincible|false', '/Lumikantle|Lumikantle.SetInvincible|true']);
+  });
+});
+
 describe('준비함수틀림', () => {
   const 배운 = ['/MonsterSpawner|MonsterSpawner.ClearLiveMonsters', '/MonsterSpawner|MonsterSpawner.SkipWave|1'];
 
@@ -61,7 +76,7 @@ describe('준비함수틀림', () => {
   it('불러 본 적 없는 함수 · 글자가 아닌 주소는 걸린다', () => {
     const 글 = 케이스("  await game.setupCall('/MonsterSpawner', 'MonsterSpawner.KillBoss');", '  await game.setupCall(주소, 함수);');
     expect(준비함수틀림([{ 경로: 'tests/cgp/helpers/wave.helper.ts', 글 }], 배운)).toEqual([
-      'tests/cgp/helpers/wave.helper.ts:2 — setupCall 로 부른 /MonsterSpawner|MonsterSpawner.KillBoss 는 게임 배우기의 웨이브 넘기기(정보 모으기)가 불러 본 함수가 아니다. 불러 본 것: /MonsterSpawner|MonsterSpawner.ClearLiveMonsters · /MonsterSpawner|MonsterSpawner.SkipWave|1',
+      'tests/cgp/helpers/wave.helper.ts:2 — setupCall 로 부른 /MonsterSpawner|MonsterSpawner.KillBoss 는 게임 배우기 · 케이스 작성이 불러 본 함수가 아니다(웨이브 넘기기 · 함수 부르기 기록 · 확인된 상태 설정 행). 먼저 npx tsx scripts/authoring-game-call.ts 로 불러 본다. 불러 본 것: /MonsterSpawner|MonsterSpawner.ClearLiveMonsters · /MonsterSpawner|MonsterSpawner.SkipWave|1',
       'tests/cgp/helpers/wave.helper.ts:3 — setupCall 의 주소 · 함수는 글자 리터럴로 적는다(변수 · 식이면 불러 본 함수인지 못 본다)',
     ]);
   });

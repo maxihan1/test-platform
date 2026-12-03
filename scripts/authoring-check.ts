@@ -12,6 +12,7 @@ import { 환경비밀번호들 } from './authoring-accounts.js';
 import { 게임검사, 게임자료환경 } from './authoring-check-game.js';
 import { 가림검사 } from './authoring-check-game-cover.js';
 import { 경로빠진보류, 안해본보류 } from './authoring-check-game-held.js';
+import { 준비행검사 } from './authoring-check-game-prep.js';
 import { 준비함수검사 } from './authoring-check-game-setup.js';
 import { 앱안해본보류, 앱자료환경 } from './authoring-check-app-held.js';
 import { 앱검사 } from './authoring-check-app.js';
@@ -103,6 +104,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     if (앱 !== null) 결과들.push(앱);
     const 준비 = 준비함수검사(트리, 맡은, env);
     if (준비 !== null) 결과들.push(준비);
+    const 준비행 = 준비행검사(트리, 맡은, env, false);
+    if (준비행 !== null) 결과들.push(준비행);
     if (케이스파일.length > 0) {
       const 문장들 = 케이스파일.flatMap((f) => 케이스문장들읽기(readFileSync(resolve(트리, f), 'utf8')));
       // 목록은 tcId 접두사로, 폴더는 맡은 파일 경로(tests/<폴더>/…)로 — 새 서비스 폴더 이름은 접두사와 다를 수 있다
@@ -171,6 +174,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     // 준비 함수는 폴더 전체를 본다 — 앞 작성이 쓴 도우미를 이번 케이스가 부르는데, 불러 본 함수 목록은 작성마다 다르다
     const 준비 = 준비함수검사(트리, 폴더경로들(트리, 폴더), env);
     if (준비 !== null) 결과들.push(준비);
+    const 준비행 = 준비행검사(트리, 폴더경로들(트리, 폴더), env, true);
+    if (준비행 !== null) 결과들.push(준비행);
     // 가림 기다리기도 폴더 전체를 본다. 가림 도우미는 앞 작성 파일에 있을 수 있고, 폴더를 다 쓴 작성만 막는다
     const 가림 = 가림검사(트리, 폴더경로들(트리, 폴더), env[게임자료환경], 처음);
     if (가림 !== null) 결과들.push(가림);

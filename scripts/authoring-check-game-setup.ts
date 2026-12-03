@@ -1,5 +1,5 @@
-// 게임 케이스의 준비 함수(setupCall) 검사 — 게임 배우기의 웨이브 넘기기(정보 모으기)가 실제로 불러 본 함수만 받는다 (도메인/게임 결정 37 · 사용자 11-30 「배운 준비 함수만」)
-// kit 은 준비 구간인지만 본다. 어느 함수가 진행만 넘기는 함수인지는 배우기가 불러 본 기록만 안다 — 처치 · 값 바꾸기 치트를 준비라며 부르지 않게
+// 게임 케이스의 준비 함수(setupCall) 검사 — 게임 배우기 · 케이스 작성이 실제로 불러 본 함수만 받는다 (도메인/게임 결정 37 · 사용자 11-30 "배운 준비 함수만" · 12-04 "배우기는 모든 수단")
+// kit 은 준비 구간인지만 본다. 어느 함수를 불러 봤는지는 기록만 안다. 웨이브 넘기기(정보 모으기) · 함수 부르기(authoring-game-call) 기록과 확인된 상태 설정 행(맵)이 근거다
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -7,22 +7,30 @@ import ts from 'typescript';
 
 import { 게임자료환경 } from './authoring-check-game.js';
 import { 게임자리 } from './authoring-game.js';
+import { 부름읽기 } from './authoring-game-info-args.js';
+import { 맵행읽기 } from './authoring-game-route-map.js';
 import { 읽기 } from './authoring-held-apply.js';
 
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
+/** 상태 설정 행의 동작이 게임 함수 부르기 글(`/<주소>|<컴포넌트.메서드>[|<인자,…>]`)인가 — GM · 어드민 API 행과 가른다 */
+export const 게임함수행인가 = (action: string): boolean => action.startsWith('/') && 부름읽기(action) !== null;
+
 /**
- * 웨이브를 한 단계라도 넘긴(먹힌) 정보 모으기 기록의 call — `<주소>|<컴포넌트.메서드>[|<인자,…>]` (authoring-game-info-args.ts 부름글).
- * 돈 단계마다 실패한 함수(못한것 `<n>단계 <call>: …`)는 뺀다 — 같이 넘긴 다른 함수가 먹혀 단계가 셌을 뿐 그 함수는 불러 본 것이 아니다.
- * 기록 폴더가 없으면 빈 목록이고, 못 읽은 기록은 못읽음에 이름과 까닭을 남긴다
+ * 불러 본 게임 함수 — `<주소>|<컴포넌트.메서드>[|<인자,…>]` (authoring-game-info-args.ts 부름글).
+ * 웨이브 넘기기(정보 모으기)는 웨이브를 한 단계라도 넘긴(먹힌) 기록의 call 을, 돈 단계마다 실패한 함수(못한것 `<n>단계 <call>: …`)를 빼고 받는다 — 같이 넘긴 다른 함수가 먹혀 단계가 셌을 뿐 그 함수는 불러 본 것이 아니다.
+ * 함수 부르기는 실패하지 않은 call 을 받는다(못한것 `<call>: …`). 확인된 상태 설정 행 가운데 동작이 게임 함수인 것도 받는다 — 앞 작성이 불러 보고 남긴 행이다.
+ * 기록 폴더가 없으면 기록 몫은 빈 목록이고, 못 읽은 기록은 못읽음에 이름과 까닭을 남긴다
  */
 export function 배운준비함수(자료: string): { 배운: string[]; 못읽음: string[] } {
-  const 폴더 = join(자료, 게임자리.조작기록);
-  if (!existsSync(폴더)) return { 배운: [], 못읽음: [] };
-  const 이름들 = readdirSync(폴더).filter((x) => /^\d{17}-.+\.json$/.test(x));
   const 배운 = new Set<string>();
   const 못읽음: string[] = [];
+  const 맵 = 맵행읽기(자료);
+  for (const r of 맵?.행들 ?? []) if (r.kind === 'SETUP' && r.status === 'OK' && 게임함수행인가(r.action)) 배운.add(r.action);
+  if (맵?.틀림) 못읽음.push(맵.틀림);
+  const 폴더 = join(자료, 게임자리.조작기록);
+  const 이름들 = existsSync(폴더) ? readdirSync(폴더).filter((x) => /^\d{17}-.+\.json$/.test(x)) : [];
   for (const x of 이름들) {
     let 몸: Record<string, unknown>;
     try {
@@ -31,12 +39,17 @@ export function 배운준비함수(자료: string): { 배운: string[]; 못읽�
       못읽음.push(`${게임자리.조작기록}/${x}: ${까닭(e)}`);
       continue;
     }
-    const 모음 = 객체(객체(몸.값).정보모으기);
-    if (몸.함수 !== '정보모으기' || typeof 모음.단계 !== 'number' || 모음.단계 <= 0 || !Array.isArray(몸.call)) continue;
-    const 돈단계 = typeof 모음.돈단계 === 'number' ? 모음.돈단계 : 모음.단계;
+    if (!Array.isArray(몸.call)) continue;
     const 못한것 = Array.isArray(몸.못한것) ? 몸.못한것.filter((v): v is string => typeof v === 'string') : [];
-    for (const c of 몸.call) {
-      if (typeof c !== 'string') continue;
+    const 부른것 = 몸.call.filter((c): c is string => typeof c === 'string');
+    if (몸.함수 === '함수부르기') {
+      for (const c of 부른것) if (!못한것.some((v) => v.startsWith(`${c}: `))) 배운.add(c);
+      continue;
+    }
+    const 모음 = 객체(객체(몸.값).정보모으기);
+    if (몸.함수 !== '정보모으기' || typeof 모음.단계 !== 'number' || 모음.단계 <= 0) continue;
+    const 돈단계 = typeof 모음.돈단계 === 'number' ? 모음.돈단계 : 모음.단계;
+    for (const c of 부른것) {
       const 실패 = 못한것.filter((v) => /^\d+단계 /.test(v) && v.replace(/^\d+단계 /, '').startsWith(`${c}: `)).length;
       if (실패 < 돈단계) 배운.add(c);
     }
@@ -70,7 +83,7 @@ export function 준비함수틀림(파일들: readonly { 경로: string; 글: st
           } else {
             const 열쇠 = `${주소.text}|${함수.text}`;
             if (!배운.some((c) => c === 열쇠 || c.startsWith(`${열쇠}|`))) {
-              틀림.push(`${f.경로}:${줄(sf, n)} — setupCall 로 부른 ${열쇠} 는 게임 배우기의 웨이브 넘기기(정보 모으기)가 불러 본 함수가 아니다. 불러 본 것: ${배운.length === 0 ? '없음' : 배운.join(' · ')}`);
+              틀림.push(`${f.경로}:${줄(sf, n)} — setupCall 로 부른 ${열쇠} 는 게임 배우기 · 케이스 작성이 불러 본 함수가 아니다(웨이브 넘기기 · 함수 부르기 기록 · 확인된 상태 설정 행). 먼저 npx tsx scripts/authoring-game-call.ts 로 불러 본다. 불러 본 것: ${배운.length === 0 ? '없음' : 배운.join(' · ')}`);
             }
           }
         }
@@ -94,5 +107,5 @@ export function 준비함수검사(트리: string, 경로들: readonly string[],
   if (!파일들.some((f) => f.글.includes('setupCall'))) return null;
   const { 배운, 못읽음 } = 배운준비함수(자료);
   const 틀림 = 준비함수틀림(파일들, 배운);
-  return { 이름: '준비 함수는 배운 것만', ok: 틀림.length === 0, 줄들: [...틀림, ...못읽음.map((x) => `정보 모으기 기록을 못 읽었다 — ${x}`)], 머리: `웨이브 넘기기로 불러 본 함수 ${배운.length}개` };
+  return { 이름: '준비 함수는 배운 것만', ok: 틀림.length === 0, 줄들: [...틀림, ...못읽음.map((x) => `불러 본 기록을 못 읽었다 — ${x}`)], 머리: `불러 본 게임 함수 ${배운.length}개` };
 }
