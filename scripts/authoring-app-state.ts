@@ -1,6 +1,7 @@
 // 앱 준비 도우미를 디바이스 없이 불러 보는 명령 — 앱 작성 AI 가 tests/<폴더>/helpers/*.helper.ts 의 request 꼴 함수를 하나 불러 돌려준 값이나 오류를 본다
 // 케이스를 폰에서 돌리기 전에 준비 API 가 맞는지 보려는 것이다. 게임 쪽 authoring-game-state.ts 는 첫 인자가 admin 이고, 앱 도우미는 첫 인자가 Playwright request 다
-// 쓰는 법: npx tsx scripts/authoring-app-state.ts <테스트 폴더> <함수 이름> ['<인자 JSON 배열>'] — 대상 서버는 앱 돌려 보기와 같은 주소(앱 줄)다
+// 쓰는 법: npx tsx scripts/authoring-app-state.ts <테스트 폴더> <함수 이름> ['<인자 JSON 배열>'] [--admin] — 대상 서버는 앱 돌려 보기와 같은 주소(앱 줄)다
+// --admin 은 첫 인자가 케이스 몸통 admin 인 관리 API 도우미다. kit 처럼 같은 request 에 어드민 키 헤더만 싣는다(2026-12-04 PRP-F3-01)
 
 import { lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,7 +11,7 @@ import { request } from '@playwright/test';
 
 import { 환경비밀번호들 } from './authoring-accounts.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
-import { 결과글 } from './authoring-game-state.js';
+import { 결과글, 어드민키 } from './authoring-game-state.js';
 import { 비밀가리기 } from './authoring-reverse.js';
 import { 앱줄주소 } from './authoring-run3-env.js';
 import { 폴더인가 } from './authoring-screens-keep-io.js';
@@ -76,12 +77,19 @@ export function 도우미찾기(트리: string, 폴더: string, 이름: string):
 
 /** 0 불렀다 · 1 도우미가 던졌다 · 2 부를 수 없다 */
 export async function 실행(인자: string[], 트리 = process.cwd(), env: NodeJS.ProcessEnv = process.env): Promise<number> {
-  const [폴더, 이름, 인자글] = 인자;
+  const 관리 = 인자.includes('--admin');
+  const [폴더, 이름, 인자글] = 인자.filter((x) => x !== '--admin');
   if (폴더 === undefined || 이름 === undefined || !/^[\p{L}\p{N}_$]+$/u.test(이름)) {
-    console.error("쓰는 법: npx tsx scripts/authoring-app-state.ts <테스트 폴더> <함수 이름> ['<인자 JSON 배열>']");
+    console.error("쓰는 법: npx tsx scripts/authoring-app-state.ts <테스트 폴더> <함수 이름> ['<인자 JSON 배열>'] [--admin]");
     return 2;
   }
-  const 주소 = 앱줄주소(env, true);
+  const 키 = 관리 ? 어드민키(env.PLATFORM_ADMIN_KEY) : null;
+  if (관리 && 키 === null) {
+    console.error('[앱 상태 도우미] 어드민 키 없음 — 대상 서버 줄에 어드민 키가 없어 관리 API 도우미를 못 부른다. 그 준비뿐인 케이스는 보류다(머리 "어드민 키 없음")');
+    return 2;
+  }
+  // 관리 API 는 키가 붙은 대상 서버 줄 주소로만 — 키를 다른 서버에 보내지 않는다(어드민키환경이 그 줄 주소를 PLATFORM_BASE_URL 로 넘긴다)
+  const 주소 = 관리 ? env.PLATFORM_BASE_URL || null : 앱줄주소(env, true);
   if (주소 === null) {
     console.error('[앱 상태 도우미] 대상 서버 주소를 모른다(PLATFORM_BASE_URL · 계정의 baseUrl 이 없다) — 도우미를 못 부른다');
     return 2;
@@ -112,7 +120,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     console.error(`[앱 상태 도우미] "${이름}" 은 함수가 아니다 — ${자리}`);
     return 2;
   }
-  const 요청 = await request.newContext({ baseURL: 주소 });
+  const 요청 = await request.newContext({ baseURL: 주소, ...(키 === null ? {} : { extraHTTPHeaders: { [키.header]: 키.value } }) });
   const 시작 = Date.now();
   const 남기기 = (칸: { 값?: unknown; 오류?: string }) => {
     const 못남김 = 앱기록남기기(env[앱자료환경], { 함수: 이름, 인자: 넘길, 걸린ms: Date.now() - 시작, ...칸 }, 비밀들);

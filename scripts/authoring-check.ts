@@ -16,6 +16,9 @@ import { 준비행검사 } from './authoring-check-game-prep.js';
 import { 준비함수검사 } from './authoring-check-game-setup.js';
 import { 앱안해본보류, 앱자료환경 } from './authoring-check-app-held.js';
 import { 앱검사 } from './authoring-check-app.js';
+import { 도우미찾기 } from './authoring-app-state.js';
+import { 어드민키 } from './authoring-game-state.js';
+import { 가이드밖경로, 근거도우미들, 근거없는준비, 아는경로들 } from './authoring-check-app-prep.js';
 import { type 케이스문장, 맞춰보기, 묶은확인들, 문장그대로, 옛문구빼기, 케이스문장들읽기 } from './authoring-check-match.js';
 import { 보류경고 } from './authoring-held-kinds.js';
 import { 비밀자리들, 파일모으기 } from './authoring-secret-spots.js';
@@ -190,9 +193,10 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     // Android 앱 보류도 이번 케이스 세션의 해 본 기록을 대야 한다 — 장치 ② (§3.6 「★ 앱 배우기」 「막는 장치」)
     const 앱자료 = env[앱자료환경];
     if (앱자료 && existsSync(join(트리, 표))) {
-      const 안함 = 앱안해본보류(readFileSync(join(트리, 표), 'utf8'), 앱자료, 볼);
+      const 안함 = 앱안해본보류(readFileSync(join(트리, 표), 'utf8'), 앱자료, 볼, 어드민키(env.PLATFORM_ADMIN_KEY) !== null);
       결과들.push({ 이름: '앱 보류에 해 본 기록', ok: 안함.length === 0, 줄들: 안함 });
     }
+    if (앱자료) 결과들.push(...앱준비결과(트리, 바뀐, 폴더, 접두사, 앱자료));
     결과들.push(...절결과(트리, 표, 폴더, 바뀐, env));
     // 이번에 바뀐 케이스 · 도우미 코드의 구조 · 냄새 — 못 읽으면 폴더 전체를 경고로만 본다 (작성 §3.6 「프로시저 짜기」 · AIM-F4-01)
     결과들.push(...품질검사들(트리, 폴더, 바뀐, env));
@@ -240,6 +244,23 @@ async function 계획결과(트리: string, 폴더: string, env: NodeJS.ProcessE
   const 줄들 = 계획검사(await 계획읽기(join(트리, 'tests', 폴더)), 바꾼번호들);
   const 머리 = '까닭' in 바뀐 ? `바뀐 파일을 못 읽어 이번에 쓴 줄이 다 있는지는 건너뛰었다 — ${바뀐.까닭}` : `tests/${폴더}/${계획파일} · 이번에 쓰거나 고친 줄 ${바꾼번호들!.length}개`;
   return { 이름: '나누기 계획', ok: 줄들.length === 0, 줄들, 머리 };
+}
+
+/**
+ * 앱 준비 도우미 — 이번에 바뀐 케이스가 부르는 준비 도우미의 근거 · 바뀐 도우미가 부르는 경로 (작성 §3.6 "★ 앱 배우기" "앱 작성 개선" 10).
+ * 바뀐 파일을 못 읽으면 앞 작성 케이스 · 도우미가 섞여 건너뛴다. 아는 경로가 하나도 없으면(가이드가 그림 첨부뿐) 경로 대조는 경고로만 낸다
+ */
+function 앱준비결과(트리: string, 바뀐: string[] | { 까닭: string } | null, 폴더: string, 접두사: string, 자료: string): 결과[] {
+  if (바뀐 === null || '까닭' in 바뀐) return [{ 이름: '앱 준비 도우미', ok: true, 경고: true, 줄들: [`바뀐 파일을 못 읽어 건너뛰었다${바뀐 === null ? '' : ` — ${바뀐.까닭}`}`] }];
+  const 읽은 = (끝: (f: string) => boolean) => 바뀐.filter((f) => f.startsWith(`tests/${폴더}/`) && 끝(f) && existsSync(join(트리, f))).map((f) => ({ 경로: f, 글: readFileSync(join(트리, f), 'utf8') }));
+  const 근거없음 = 근거없는준비(읽은((f) => f.endsWith('.spec.ts')), 근거도우미들(자료), 폴더, (이름) => 도우미찾기(트리, 폴더, 이름) !== null);
+  const 가이드 = join(트리, 'docs', 'cases', `${접두사}.guide.md`);
+  const 아는 = 아는경로들(자료, existsSync(가이드) ? readFileSync(가이드, 'utf8') : null);
+  const 경로밖 = 가이드밖경로(읽은((f) => f.startsWith(`tests/${폴더}/helpers/`) && f.endsWith('.ts')), 아는);
+  return [
+    { 이름: '앱 준비 도우미 근거', ok: 근거없음.length === 0, 줄들: 근거없음 },
+    { 이름: '앱 준비 도우미 경로', ok: 경로밖.length === 0 || 아는.length === 0, 경고: 경로밖.length > 0 && 아는.length === 0, 줄들: 경로밖 },
+  ];
 }
 
 /** 폴더 아래 파일 경로(저장소 뿌리 기준) — 글은 안 읽는다 */
