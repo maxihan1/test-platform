@@ -59,6 +59,8 @@ export function appCapabilities(env: Env, options: AppOpenOptions = {}): Record<
   if (options.keepData === true) {
     Object.assign(caps, { 'appium:noReset': true, 'appium:shouldTerminateApp': true });
   }
+  // 앱은 창 · 전환 · 애니메이터 배율을 끄고 연다 — 애니메이션 도중 누르기 · 읽기가 흔들림 1위 원인이라서다. 게임 화면은 엔진이 그려 이 배율을 안 탄다 (도메인/러너 §5.2 "애니메이션 끄기")
+  if (env.PLATFORM_ENGINE !== 'GAME') caps['appium:disableWindowAnimation'] = true;
   // 게임은 실행 하나 동안 폰을 쥐고 한 번만 깐다 — 항목마다 데이터는 두고 앱만 다시 켠다. 상태는 케이스가 어드민 API 로 맞춘다 (도메인/게임 §3.10 「게임 연결」).
   // 게임 명령은 Appium 을 거치지 않아, 기본 60초면 Appium 명령이 뜸한 긴 절차(확률 대량 시도) 도중 연결이 끊긴다
   if (env.PLATFORM_ENGINE === 'GAME') {

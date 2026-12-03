@@ -20,7 +20,13 @@ describe('appCapabilities', () => {
       'appium:disableIdLocatorAutocompletion': true,
       'appium:autoLaunch': false,
       'appium:app': '/tmp/a.apk',
+      'appium:disableWindowAnimation': true,
     });
+  });
+
+  it('앱은 디바이스 애니메이션을 끄고 열고, 게임은 끄지 않는다', () => {
+    expect(appCapabilities({ PLATFORM_APP: '/tmp/a.apk' })['appium:disableWindowAnimation']).toBe(true);
+    expect('appium:disableWindowAnimation' in appCapabilities({ PLATFORM_APP: '/tmp/g.apk', PLATFORM_ENGINE: 'GAME' })).toBe(false);
   });
 
   it('UDID 가 있으면 appium:udid 를 넣는다', () => {
