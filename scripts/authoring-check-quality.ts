@@ -87,7 +87,8 @@ export function 품질검사들(트리: string, 폴더: string, 바뀐: string[]
   // 기준 글은 바뀐 파일만 읽는다. 못 읽으면 지금 수 전체를 센다
   const 읽은기준 = 기준글읽기(트리, env.AUTHORING_BASE_LIST, [...볼]);
   const 기준 = 읽은기준 instanceof Map ? 읽은기준 : null;
-  const 경고줄 = [...품질경고(바뀐글들, 폴더글들, 기준), ...종류냄새(서비스종류읽기(env), 바뀐글들, 폴더글들)];
+  const 종류 = 서비스종류읽기(env);
+  const 경고줄 = [...품질경고(바뀐글들, 폴더글들, 기준, 종류 === '게임'), ...종류냄새(종류, 바뀐글들, 폴더글들)];
   if (경고줄.length > 0) 결과들.push({ 이름: '품질 경고', ok: true, 경고: true, 줄들: 경고줄, 머리: [못좁힘, 읽은기준 instanceof Map ? undefined : `기준 글을 못 읽어 오류 삼키기 · 누르기 반복은 지금 수 전체를 센다 — ${읽은기준.까닭}`].filter((x) => x !== undefined).join(' · ') || undefined });
   return 결과들;
 }
