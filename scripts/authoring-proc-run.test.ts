@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 구간, 선언, 절차, 프로시저글 } from '../apps/admin/src/catalog/procedure-fixture.js';
 import type { 돌린판 } from './authoring-gate3.js';
-import { 끊긴프로시저들, 케이스판읽기, 프로시저판정 } from './authoring-proc-run.js';
+import { 끊긴프로시저들, 못읽음장면말, 케이스판읽기, 프로시저판정 } from './authoring-proc-run.js';
 import { 폰끝검사, 폰실행 } from './authoring-run3-game.js';
 
 const 첨부 = (판정: object) => ({ name: 'platform-case', contentType: 'application/json', body: Buffer.from(JSON.stringify(판정)).toString('base64') });
@@ -44,9 +44,24 @@ describe('케이스판읽기 — kit 이 남긴 판정 첨부', () => {
       { tcId: 'A', 상태: '빨강', 오류: '검증 실패: 사진은 4장까지다' },
       { tcId: 'B', 상태: '막힘', 막은: 'A', 오류: null },
       { tcId: 'C', 상태: '초록', 오류: null, 보류: true },
-      { tcId: 'D', 상태: '빨강', 오류: 'Test timeout of 300000ms exceeded.' },
+      { tcId: 'D', 상태: '빨강', 오류: 'Test timeout of 300000ms exceeded.', 확인전깨짐: true },
       { tcId: 'E', 상태: '초록', 오류: null, 구간: [Date.parse('2026-12-01T09:00:00.000Z'), Date.parse('2026-12-01T09:00:05.000Z')] },
     ]);
+  });
+
+  it('확인 문장이 하나도 판정되기 전에 오류로 깨진 빨강만 확인전깨짐을 단다. 확인이 틀렸거나 확인 하나를 지난 뒤 깨진 것 · 값을 못 읽은 것은 안 단다', () => {
+    const 판들 = 케이스판읽기([
+      {
+        attachments: [
+          첨부({ tcId: 'P', status: 'FAIL', error: { message: 'Error: 심긴 오브젝트가 없다' }, steps: [{ assertions: [] }, { assertions: [{ statement: '참고', status: 'NA' }] }] }),
+          첨부({ tcId: 'Q', status: 'FAIL', error: { message: 'Error: 창이 안 열렸다' }, steps: [{ assertions: [{ statement: '버튼이 보인다', status: 'PASS' }] }] }),
+          첨부({ tcId: 'R', status: 'FAIL', steps: [{ assertions: [{ statement: '체력이 줄었다', status: 'FAIL' }] }] }),
+          첨부({ tcId: 'V', status: 'FAIL', error: { message: '\u001b[31m검증 실패: 맞다\u001b[39m' }, steps: [] }),
+          첨부({ tcId: 'U', status: 'NA', error: { message: 'UNREAD' }, steps: [{ assertions: [{ statement: '잔액이 보인다', status: 'NA' }] }] }),
+        ],
+      },
+    ]);
+    expect(판들?.filter((p) => p.확인전깨짐).map((p) => p.tcId)).toEqual(['P']);
   });
 
   it('값을 못 읽어 NA · UNREAD 로 끝난 케이스는 Fail 과 같이 빨강이고 오류 글에 문장과 이유가 실린다', () => {
@@ -210,5 +225,45 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
       '⚠️ 앞 케이스에 막혀 폰에서 못 돌려 본 앱 케이스 1개 — g/XQ-TP-002.spec.ts XQ-FN-203(XQ-FN-202 에 막힘)',
       '⚠️ 폰에서 빨간 앱 케이스 1개 — g/XQ-TP-002.spec.ts XQ-FN-202',
     ]);
+  });
+});
+
+describe('못읽음장면말 — 못 읽은 값의 값 파일이 생긴 장면', () => {
+  /** 자료 폴더 — game-props 에 가짜 값 파일을 놓는다 */
+  function 값자료(파일들: { 종류: string; 장면: string | null }[]): string {
+    const d = mkdtempSync(join(tmpdir(), 'unread-scene-'));
+    자리들.push(d);
+    mkdirSync(join(d, 'game-props'));
+    파일들.forEach((f, i) => writeFileSync(join(d, 'game-props', `f${i}.json`), JSON.stringify({ ...f, 읽은때: 'x', 출처: '실행 중', 칸: { 'Walker.Level': 1 }, 목록칸: [] })));
+    return d;
+  }
+
+  it('못 읽음 줄의 문장에 값 파일 종류 이름이 들었으면 그 장면과 그 장면 · 행동으로 만든 뒤 읽으라는 안내를 붙인다. 다른 빨강 · 이름 일부만 같은 종류는 안 붙인다', () => {
+    const d = 값자료([{ 종류: 'Walker', 장면: 'Stage2' }, { 종류: 'Walker@Stage3', 장면: 'Stage3' }, { 종류: 'Walk', 장면: 'Menu' }]);
+    const 말 = 못읽음장면말(
+      [
+        ['g/XQ-TP-025.spec.ts XQ-FN-025', '못 읽음: Walker 값 비교 — Walker 값 오브젝트를 못 찾았다'],
+        ['g/XQ-TP-025.spec.ts XQ-FN-026', '검증 실패: Walker 레벨이 2 다'],
+      ],
+      d,
+    );
+    expect(말).toContain('- g/XQ-TP-025.spec.ts XQ-FN-025: Walker 값 파일은 장면 Stage2 · Stage3 에서 읽었다');
+    expect(말).toContain('진행 메모');
+    expect(말).toContain('행동');
+    expect(말).not.toContain('XQ-FN-026');
+    expect(말).not.toContain('Menu');
+  });
+
+  it('값 파일이 없거나 이름이 안 맞으면 붙이지 않는다', () => {
+    expect(못읽음장면말([['g/a.spec.ts', '못 읽음: 식물 값 비교 — 못 찾았다']], 값자료([{ 종류: 'Walker', 장면: 'Stage2' }]))).toBeNull();
+    expect(못읽음장면말([['g/a.spec.ts', '못 읽음: Walker 값 비교']], undefined)).toBeNull();
+    expect(못읽음장면말([['g/a.spec.ts', '못 읽음: Walker 값 비교']], 값자료([{ 종류: '@Stage3', 장면: 'Stage3' }]))).toBeNull();
+  });
+
+  it('한글 종류도 앞 글자가 붙은 더 긴 이름 안에서는 안 맞고, 뒤에 붙은 조사는 맞는다', () => {
+    const d = 값자료([{ 종류: '포탑', 장면: 'Menu' }, { 종류: '대포탑', 장면: 'Stage2' }]);
+    const 말 = 못읽음장면말([['g/a.spec.ts', '못 읽음: 대포탑의 값 비교']], d);
+    expect(말).toContain('대포탑 값 파일은 장면 Stage2');
+    expect(말).not.toContain('Menu');
   });
 });
