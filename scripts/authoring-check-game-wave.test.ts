@@ -51,3 +51,54 @@ describe('게임형식 — 웨이브 넘기기를 직접 만든 자리', () => {
     expect(본다(글)).toEqual([]);
   });
 });
+
+describe('게임형식 — 반복문 안에서 넘기기 call 을 직접 부르는 자리', () => {
+  it('속성 함수 · 같은 파일 함수 · setupCall 을 반복문 안에서 부르면 그 줄을 짚는다', () => {
+    const 글 = [
+      머리,
+      'interface 넘길곳 { 웨이브: () => Promise<number>; 넘기기: () => Promise<void>; 치우기: () => Promise<void> }',
+      "async function 남은적치우기(game: GameDriver) { await game.setupCall(출현기, 'Spawner.ClearLive'); }",
+      'async function 되풀이(곳: 넘길곳, 목표: number) {',
+      '  for (let 지금 = await 곳.웨이브(); 지금 < 목표; 지금 = await 곳.웨이브()) {',
+      '    while ((await 곳.웨이브()) <= 지금) {',
+      '      await 곳.넘기기();',
+      '      await 곳.치우기();',
+      '    }',
+      '  }',
+      '}',
+      'export async function 워커까지(game: GameDriver, 목표: number) {',
+      '  return 되풀이({',
+      "    웨이브: async () => Number(await game.get(출현기, 'Spawner.waveIndex')),",
+      "    넘기기: async () => { await game.setupCall(출현기, 'Spawner.SkipWave'); },",
+      '    치우기: () => 남은적치우기(game),',
+      '  }, 목표);',
+      '}',
+      'export async function 나올때까지(game: GameDriver) {',
+      "  for (;;) {",
+      "    if ((await game.find('/Pool/Walker')) !== null) return;",
+      '    await 남은적치우기(game);',
+      '  }',
+      '}',
+      'export async function 바로(game: GameDriver) {',
+      "  do await game.setupCall(출현기, 'Spawner.SkipWave'); while ((await game.find('/Pool/Walker')) === null);",
+      '}',
+    ].join('\n');
+    expect(본다(글)).toEqual([9, 10, 24, 28].map((줄) => expect.stringMatching(new RegExp(`^tests/x/helpers/wave\\.helper\\.ts:${줄} — 반복문 안에서 넘기기 call\\(setupCall\\)을 부른다\\. .*웨이브넘기기`))));
+  });
+
+  it('반복문 밖에서 한 번 부르거나 · 반복문 안에서 kit 웨이브넘기기 · 읽기만 하면 안 짚는다', () => {
+    const 글 = [
+      머리,
+      "import { 웨이브넘기기 } from '@platform/kit/parts';",
+      "async function 한번(game: GameDriver) { await game.setupCall(출현기, 'Spawner.SkipWave'); }",
+      'export async function 종류마다(game: GameDriver, 종류들: string[]) {',
+      '  await 한번(game);',
+      '  for (const 종류 of 종류들) {',
+      "    await 웨이브넘기기(game, { 넘기기: [{ 주소: 출현기, 메서드: 'Spawner.SkipWave' }], 웨이브: { 주소: 출현기, 칸: 'Spawner.waveIndex' }, 적수: async () => 0 }, async () => (await game.find(`/Pool/${종류}`)) !== null);",
+      "    await game.get(출현기, 'Spawner.waveIndex');",
+      '  }',
+      '}',
+    ].join('\n');
+    expect(본다(글)).toEqual([]);
+  });
+});
