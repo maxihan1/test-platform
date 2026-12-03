@@ -56,14 +56,14 @@ describe('뒤로보냈다오기 · 딥링크열기 · 화면껐다켜기', () =>
 });
 
 describe('꺼진뒤다시열기', () => {
-  /** 셸 pidof 가 처음 몇 번은 pid 를 주는 가짜 폰 — am kill 뒤 프로세스가 늦게 꺼지는 디바이스 */
+  /** 셸 ps 목록에 처음 몇 번은 앱이 남아 있는 가짜 폰 — 홈 키 뒤 앱이 아직 앞이라 am kill 이 무시되는 디바이스 */
   function 꺼지는폰(남는번수: number) {
     const 보낸 = [] as [string, unknown][];
     let 물은번수 = 0;
     const driver = {
       execute: async (명령: string, 인자: { command?: string }) => {
         보낸.push([명령, 인자]);
-        if (명령 === 'mobile: shell' && 인자.command === 'pidof') return 물은번수++ < 남는번수 ? '4321\n' : '';
+        if (명령 === 'mobile: shell' && 인자.command === 'ps') return `NAME\nsystem_server\ncom.shop:push\n${물은번수++ < 남는번수 ? 'com.shop\n' : ''}`;
         return undefined;
       },
       activateApp: async (꾸러미: string) => void 보낸.push(['activateApp', 꾸러미]),
@@ -77,21 +77,17 @@ describe('꺼진뒤다시열기', () => {
     return { driver, 보낸 };
   }
 
-  it('홈으로 보낸 뒤 시험 대상 앱 프로세스만 끄고 꺼진 것을 본 뒤 다시 앞에 둔다', async () => {
+  it('홈으로 보낸 뒤 앱 프로세스가 목록에서 사라질 때까지 끄기를 다시 보내고, 꺼진 뒤 다시 앞에 둔다 — 하위 프로세스 이름은 앱으로 안 센다', async () => {
     const 폰 = 꺼지는폰(1);
     await 꺼진뒤다시열기(폰.driver);
-    expect(폰.보낸).toEqual([
-      ['mobile: pressKey', { keycode: 3 }],
-      ['mobile: shell', { command: 'am', args: ['kill', 'com.shop'] }],
-      ['mobile: shell', { command: 'pidof', args: ['com.shop'] }],
-      ['mobile: shell', { command: 'pidof', args: ['com.shop'] }],
-      ['activateApp', 'com.shop'],
-    ]);
+    const 끄기 = ['mobile: shell', { command: 'am', args: ['kill', 'com.shop'] }];
+    const 목록 = ['mobile: shell', { command: 'ps', args: ['-A', '-o', 'NAME'] }];
+    expect(폰.보낸).toEqual([['mobile: pressKey', { keycode: 3 }], 끄기, 목록, 끄기, 목록, ['activateApp', 'com.shop']]);
   });
 
-  it('프로세스가 안 꺼지면 다시 열지 않고 pid 를 실어 던진다', async () => {
+  it('끝내 안 꺼지면 다시 열지 않고 원인을 실어 던진다', async () => {
     const 폰 = 꺼지는폰(99);
-    await expect(꺼진뒤다시열기(폰.driver)).rejects.toThrow('5초 안에 앱 프로세스가 꺼지지 않았다(pid 4321)');
+    await expect(꺼진뒤다시열기(폰.driver)).rejects.toThrow('5초 안에 com.shop 프로세스를 끄지 못했다. 디바이스 셸이 막혔으면 Device VISION 이 adb_shell 을 열어야 한다: timeout');
     expect(폰.보낸.some(([명령]) => 명령 === 'activateApp')).toBe(false);
   });
 });

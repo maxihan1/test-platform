@@ -55,7 +55,9 @@ export async function 줄찾기(driver: AppDriver, 글자: string, 설정: 목�
     설정.목록 === undefined
       ? '(//*[@scrollable="true"])[1]'
       : `//*[@resource-id=${구조식글('줄찾기', 설정.목록)} or @resource-id=concat(substring-before(@resource-id, ":id/"), ":id/", ${구조식글('줄찾기', 설정.목록)})]`;
-  const 요소 = await driver.$(`${목록}/*[contains(@text, ${글}) or .//*[contains(@text, ${글})]]`).getElement();
-  if (요소.elementId === undefined) throw new Error(`"${글자}" 가 든 목록 줄을 찾지 못했다`);
-  return 요소;
+  const 줄들 = await driver.$$(`${목록}/*[contains(@text, ${글}) or .//*[contains(@text, ${글})]]`).getElements();
+  if (줄들.length === 0) throw new Error(`"${글자}" 가 든 목록 줄을 찾지 못했다`);
+  // "글 1" 은 "글 10" 줄에도 든다 — 엉뚱한 줄의 버튼을 누르지 않게 하나만 맞을 때만 준다
+  if (줄들.length > 1) throw new Error(`"${글자}" 가 든 목록 줄이 화면에 ${줄들.length}개다. 그 줄에만 있는 더 긴 글자로 찾는다`);
+  return 줄들[0]!;
 }

@@ -11,8 +11,8 @@ import { bodyArgs, emit, platformLabel, type ProcedureBody } from './bodyArgs.js
 import { runScope, stepScope, 기다림한도, 붙는차례, type ProcScope, type RunScope } from './context.js';
 import { keepsAppData, 선언했나, 실어켤값, type CaseHandle } from './defineCase.js';
 import { captureGame, isGame } from './game.js';
-// game.js 를 가짜로 바꾼 검사가 많아 따로 둔 파일에서 바로 가져온다
 import { 화면구조를남긴다, 케이스화면구조파일 } from './appEvidence.js';
+// game.js 를 가짜로 바꾼 검사가 많아 따로 둔 파일에서 바로 가져온다
 import { 오브젝트목록을남긴다 } from './gameEvidence.js';
 import { 앱함수를적게건다 } from './gameFns.js';
 import { 끝정리 } from './gameScenario.js';

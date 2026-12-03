@@ -38,13 +38,21 @@ export async function 꺼진뒤다시열기(driver: AppDriver): Promise<void> {
   네이티브전용(driver, '꺼진뒤다시열기');
   const 꾸러미 = 시험앱(driver, '꺼진뒤다시열기');
   await driver.execute('mobile: pressKey', { keycode: 3 });
-  // am kill 은 앞에 있지 않은 앱만 끈다 — 홈 키 뒤 앱이 아직 앞이면 안 꺼져 아래 기다림이 잡는다
-  await driver.execute('mobile: shell', { command: 'am', args: ['kill', 꾸러미] });
-  const 남은 = async (): Promise<string> => String((await driver.execute('mobile: shell', { command: 'pidof', args: [꾸러미] })) ?? '').trim();
+  // pidof 는 못 찾으면 종료 코드 1 이라 Appium 이 오류로 던진다 — 늘 0 으로 끝나는 ps 목록에서 이름을 본다(하위 프로세스 꾸러미:이름 은 따로 센다)
+  const 남았나 = async (): Promise<boolean> => {
+    const 목록 = String((await driver.execute('mobile: shell', { command: 'ps', args: ['-A', '-o', 'NAME'] })) ?? '');
+    return 목록.split('\n').some((줄) => 줄.trim() === 꾸러미);
+  };
+  // am kill 은 앞에 있지 않은 앱만 끈다 — 홈 키 뒤 앱이 아직 앞이면 무시되니 꺼질 때까지 다시 보낸다
+  const 껐나 = async (): Promise<boolean> => {
+    await driver.execute('mobile: shell', { command: 'am', args: ['kill', 꾸러미] });
+    return !(await 남았나());
+  };
   try {
-    await driver.waitUntil(async () => (await 남은()) === '', { timeout: 5_000, interval: 300 });
-  } catch {
-    throw new Error(`꺼진뒤다시열기 — 5초 안에 앱 프로세스가 꺼지지 않았다(pid ${await 남은()})`);
+    await driver.waitUntil(껐나, { timeout: 5_000, interval: 300 });
+  } catch (err) {
+    const 까닭 = err instanceof Error ? err.message : String(err);
+    throw new Error(`꺼진뒤다시열기 — 5초 안에 ${꾸러미} 프로세스를 끄지 못했다. 디바이스 셸이 막혔으면 Device VISION 이 adb_shell 을 열어야 한다: ${까닭}`);
   }
   await driver.activateApp(꾸러미);
 }
