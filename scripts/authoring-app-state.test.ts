@@ -1,12 +1,12 @@
 // 앱 준비 도우미 부르기 검사 — request 로 대상 서버에 부르고 오류에서 비밀번호를 가리며 링크 · 없는 함수는 안 부른다
 import { createServer, type Server } from 'node:http';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { 내보내나, 도우미찾기, 실행 } from './authoring-app-state.js';
+import { 값모양, 내보내나, 도우미찾기, 실행, 앱기록남기기, 앱기록자리 } from './authoring-app-state.js';
 
 const 도우미 = `
 export async function 계정만들기(request, 아이디, 비밀번호) {
@@ -85,6 +85,27 @@ describe('실행 — request 꼴 도우미 하나를 대상 서버로 부른다'
     expect(오류.mock.calls[0]?.[0]).not.toContain('pw-secret-1');
   });
 
+  it('앱 자료 폴더가 있으면 불러 본 결과와 던진 오류를 app-state 에 남기고 비밀번호는 가린다', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const 자료 = mkdtempSync(join(tmpdir(), 'app-state-'));
+    try {
+      const env = { PLATFORM_BASE_URL: 주소, AUTHORING_APP_DIR: 자료, PLATFORM_ACCOUNTS: JSON.stringify([{ loginId: 'a', loginPassword: 'pw-secret-1' }]) };
+      expect(await 실행(['a', '한줄도우미'], 트리(), env)).toBe(0);
+      expect(await 실행(['a', '비밀되비침', '["pw-secret-1"]'], 트리(), env)).toBe(1);
+      const 파일들 = readdirSync(join(자료, 앱기록자리)).sort();
+      expect(파일들.map((f) => f.replace(/^\d{17}-/, ''))).toEqual(expect.arrayContaining(['한줄도우미.json', '비밀되비침.json']));
+      const 불렀다 = JSON.parse(readFileSync(join(자료, 앱기록자리, 파일들.find((f) => f.endsWith('한줄도우미.json'))!), 'utf8')) as Record<string, unknown>;
+      expect(불렀다).toMatchObject({ 함수: '한줄도우미', 인자: [], 값: 200 });
+      expect(typeof 불렀다.걸린ms).toBe('number');
+      const 던졌다 = readFileSync(join(자료, 앱기록자리, 파일들.find((f) => f.endsWith('비밀되비침.json'))!), 'utf8');
+      expect(던졌다).toContain('"오류"');
+      expect(던졌다).not.toContain('pw-secret-1');
+    } finally {
+      rmSync(자료, { recursive: true, force: true });
+    }
+  });
+
   it('주소가 없거나 함수가 없거나 함수가 아니거나 인자가 배열이 아니면 부르지 않고 2', async () => {
     const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await 실행(['a', '계정만들기'], 트리(), {})).toBe(2);
@@ -123,5 +144,29 @@ describe('도우미찾기', () => {
     rmSync(join(t, 'tests', 'a', 'helpers'), { recursive: true });
     symlinkSync(밖, join(t, 'tests', 'a', 'helpers'));
     expect(도우미찾기(t, 'a', '계정만들기')).toBeNull();
+  });
+});
+
+describe('값모양', () => {
+  it('글은 길이만 남겨 토큰이 파일에 안 남고, 숫자 · 참거짓 · 구조는 남긴다', () => {
+    expect(값모양({ accessToken: 'eyJhbGciOi', id: 7, ok: true, items: [1, 2, 3, 4, 5] })).toEqual({ accessToken: '<글 10자>', id: 7, ok: true, items: [1, 2, 3, '<외 2개>'] });
+    expect(JSON.stringify(값모양({ id: 10n }))).toBe('{"id":"<bigint>"}');
+  });
+});
+
+describe('앱기록남기기', () => {
+  it('자료 폴더가 없거나 링크면 남기지 않는다', () => {
+    const 밖 = mkdtempSync(join(tmpdir(), 'app-state-out-'));
+    const 자리 = mkdtempSync(join(tmpdir(), 'app-state-link-'));
+    try {
+      const 링크 = join(자리, '자료');
+      symlinkSync(밖, 링크);
+      expect(앱기록남기기(undefined, { 함수: 'f', 인자: [], 걸린ms: 1 }, [])).toBeNull();
+      expect(앱기록남기기(링크, { 함수: 'f', 인자: [], 걸린ms: 1 }, [])).toBeNull();
+      expect(readdirSync(밖)).toEqual([]);
+    } finally {
+      rmSync(밖, { recursive: true, force: true });
+      rmSync(자리, { recursive: true, force: true });
+    }
   });
 });

@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { 기준글이름 } from './authoring-base-list.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 게임자료환경 } from './authoring-check-game.js';
+import { 가이드경로, 가이드빠짐, 겹친이름, 남은draft, 목록안봄 } from './authoring-check-helpers.js';
 import { type 파일글, 구조검사 } from './authoring-check-proc.js';
 import { 박은것, 키목록새자리, 품질경고, 환경계정아이디들 } from './authoring-check-smell.js';
 import { type 서비스종류, 종류냄새 } from './authoring-check-smell-kind.js';
@@ -78,12 +79,16 @@ export function 품질검사들(트리: string, 폴더: string, 바뀐: string[]
   // 누가 쓴 반복인지 가릴 수 있을 때만 막는다. 기준이나 변경 목록을 못 읽으면 품질 경고에서 센다
   const 키목록막음 = 기준 !== null && 못좁힘 === undefined;
   const 구조 = 구조검사(바뀐글들);
+  const 가이드 = 가이드경로(폴더);
   const 막는것: [string, string[]][] = [
     ['시작 상태 확인', 구조.시작상태],
     ['정리 없는 프로시저', 구조.정리없음],
     ['케이스 사이 변수', 구조.케이스사이],
     ['박아 넣은 계정 · 기기 주소', 박은것(바뀐글들, 환경계정아이디들(env))],
     ['화면 확인 없이 키 목록 누르기', 키목록막음 ? 키목록새자리(바뀐글들, 기준) : []],
+    ['도우미 목록을 안 보고 도우미 손봄', 목록안봄(바뀐글들, env[게임자료환경] || env[앱자료환경], 폴더)],
+    ['남은 draft 도우미', 남은draft(바뀐글들)],
+    ['도우미 가이드 빠짐', 가이드빠짐(바뀐글들, 폴더글들, existsSync(join(트리, 가이드)) ? readFileSync(join(트리, 가이드), 'utf8') : null, 가이드, 좁힘 && 바뀐.includes(가이드))],
   ];
   const 결과들: 품질결과[] = 막는것
     .filter(([, 줄들]) => 줄들.length > 0)
@@ -93,7 +98,7 @@ export function 품질검사들(트리: string, 폴더: string, 바뀐: string[]
   if (구조.양쪽읽음.length > 0) 결과들.push({ 이름: '양쪽 다 읽은 값', ok: true, 경고: true, 줄들: 구조.양쪽읽음, 머리: 못좁힘 });
 
   const 종류 = 서비스종류읽기(env);
-  const 경고줄 = [...품질경고(바뀐글들, 폴더글들, 기준, 종류 === '게임', 키목록막음), ...종류냄새(종류, 바뀐글들, 폴더글들)];
+  const 경고줄 = [...품질경고(바뀐글들, 폴더글들, 기준, 종류 === '게임', 키목록막음), ...종류냄새(종류, 바뀐글들, 폴더글들), ...겹친이름(바뀐글들, 폴더글들, 기준)];
   if (경고줄.length > 0) 결과들.push({ 이름: '품질 경고', ok: true, 경고: true, 줄들: 경고줄, 머리: [못좁힘, 읽은기준 instanceof Map ? undefined : `기준 글을 못 읽어 오류 삼키기 · 누르기 반복은 지금 수 전체를 센다 — ${읽은기준.까닭}`].filter((x) => x !== undefined).join(' · ') || undefined });
   return 결과들;
 }

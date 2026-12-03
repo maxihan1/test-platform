@@ -208,7 +208,7 @@ export function 키목록새자리(바뀐: readonly 파일글[], 기준글들: R
 const 쓴수 = (이름: string, 글: string): number => (글.match(new RegExp(`(?<![\\p{L}\\p{N}_$])${이름.replace(/[$]/g, '\\$')}(?![\\p{L}\\p{N}_$])`, 'gu')) ?? []).length;
 
 /** 안쪽 export 이름 — 함수 · 상수 · 클래스 */
-function 내보낸이름들(sf: ts.SourceFile): { 이름: string; 줄: number }[] {
+export function 내보낸이름들(sf: ts.SourceFile): { 이름: string; 줄: number }[] {
   return sf.statements.flatMap((s) => {
     if (!ts.getModifiers(s as ts.HasModifiers)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) return [];
     if ((ts.isFunctionDeclaration(s) || ts.isClassDeclaration(s)) && s.name !== undefined) return [{ 이름: s.name.text, 줄: 줄번호(s) }];

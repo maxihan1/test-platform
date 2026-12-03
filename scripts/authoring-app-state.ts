@@ -2,16 +2,51 @@
 // 케이스를 폰에서 돌리기 전에 준비 API 가 맞는지 보려는 것이다. 게임 쪽 authoring-game-state.ts 는 첫 인자가 admin 이고, 앱 도우미는 첫 인자가 Playwright request 다
 // 쓰는 법: npx tsx scripts/authoring-app-state.ts <테스트 폴더> <함수 이름> ['<인자 JSON 배열>'] — 대상 서버는 앱 돌려 보기와 같은 주소(앱 줄)다
 
-import { lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { request } from '@playwright/test';
 
 import { 환경비밀번호들 } from './authoring-accounts.js';
+import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 결과글 } from './authoring-game-state.js';
 import { 비밀가리기 } from './authoring-reverse.js';
 import { 앱줄주소 } from './authoring-run3-env.js';
+import { 폴더인가 } from './authoring-screens-keep-io.js';
+
+/** 앱 자료 폴더 안 불러 보기 기록 자리. 도우미 목록(authoring-helper-list)이 함수마다 가장 새 기록을 읽는다 */
+export const 앱기록자리 = 'app-state';
+
+/** 반환값의 형태만 남긴다. 준비 도우미가 돌려주는 토큰 · 쿠키가 파일에 남지 않게 글은 길이만 적는다 */
+export function 값모양(값: unknown, 깊이 = 0): unknown {
+  if (typeof 값 === 'string') return `<글 ${값.length}자>`;
+  if (typeof 값 === 'bigint' || typeof 값 === 'function' || typeof 값 === 'symbol') return `<${typeof 값}>`;
+  if (값 === null || typeof 값 !== 'object') return 값;
+  if (깊이 >= 4) return Array.isArray(값) ? `<목록 ${값.length}개>` : '<객체>';
+  if (Array.isArray(값)) return 값.slice(0, 3).map((v) => 값모양(v, 깊이 + 1)).concat(값.length > 3 ? [`<외 ${값.length - 3}개>`] : []);
+  return Object.fromEntries(Object.entries(값).map(([k, v]) => [k, 값모양(v, 깊이 + 1)]));
+}
+
+/**
+ * 불러 본 결과를 `<자료>/app-state/<시각 17자리>-<함수>.json` 으로 남긴다(게임 플레이 기록과 같은 이름 형태). 반환값은 형태만, 오류 글의 비밀번호는 가린다.
+ * 자료 폴더가 없거나 링크면 남기지 않는다. 남기지 못해도 부르기 결과는 그대로라 이유만 돌려준다
+ */
+export function 앱기록남기기(자료: string | undefined, 기록: { 함수: string; 인자: unknown[]; 걸린ms: number; 값?: unknown; 오류?: string }, 비밀들: readonly string[], 지금 = new Date()): string | null {
+  try {
+    if (!자료 || !폴더인가(자료)) return null;
+    const 폴더 = join(자료, 앱기록자리);
+    mkdirSync(폴더, { recursive: true, mode: 0o755 });
+    if (!폴더인가(폴더)) return '기록 자리가 폴더가 아니다';
+    const { 값, ...나머지 } = 기록;
+    const 글 = JSON.stringify({ ...나머지, ...('값' in 기록 ? { 값: 값모양(값) } : {}) }, null, 2);
+    // wx. 자식이 만든 링크를 따라 쓰지 않는다
+    writeFileSync(join(폴더, `${지금.toISOString().replace(/\D/g, '').slice(0, 17)}-${기록.함수}.json`), 비밀가리기(글, 비밀들), { flag: 'wx' });
+    return null;
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+}
 
 /** 글이 그 이름을 내보내나 — 선언(`export const|let|var|function|async function|function*`)과 목록(`export { 이름 }` · `export { 안 as 이름 }`). 밖에서 부르는 이름은 `as` 뒤다 */
 export function 내보내나(글: string, 이름: string): boolean {
@@ -78,15 +113,23 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     return 2;
   }
   const 요청 = await request.newContext({ baseURL: 주소 });
+  const 시작 = Date.now();
+  const 남기기 = (칸: { 값?: unknown; 오류?: string }) => {
+    const 못남김 = 앱기록남기기(env[앱자료환경], { 함수: 이름, 인자: 넘길, 걸린ms: Date.now() - 시작, ...칸 }, 비밀들);
+    if (못남김 !== null) console.error(`[앱 상태 도우미] 기록을 못 남겼다. ${못남김}`);
+  };
   let 값: unknown;
   try {
     값 = await (함수 as (...a: unknown[]) => unknown)(요청, ...넘길);
   } catch (e) {
-    console.error(`[앱 상태 도우미] ${이름} 이 던졌다 — ${비밀가리기(e instanceof Error ? e.message : String(e), 비밀들)}\n첫 인자가 request 가 아닌 도우미(driver · page 를 받는 것)는 이 명령으로 못 부른다. 아니면 경로 · 본문을 가이드와 다시 맞춘다`);
+    const 글 = e instanceof Error ? e.message : String(e);
+    남기기({ 오류: 글 });
+    console.error(`[앱 상태 도우미] ${이름} 이 던졌다 — ${비밀가리기(글, 비밀들)}\n첫 인자가 request 가 아닌 도우미(driver · page 를 받는 것)는 이 명령으로 못 부른다. 아니면 경로 · 본문을 가이드와 다시 맞춘다`);
     return 1;
   } finally {
     await 요청.dispose();
   }
+  남기기({ 값 });
   console.log(`[앱 상태 도우미] ${이름} 불렀다 · ${주소}\n${결과글(값, 비밀들)}`);
   return 0;
 }
