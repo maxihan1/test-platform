@@ -29,6 +29,8 @@ export interface StepScope {
   앱실패함수?: string[];
   // test.cleanup 의 정리 절차 — 판정(verify) · 절차(test.step)를 부르면 던진다
   정리?: true;
+  // 몸통이 끝난 뒤의 끝 정리 — 판정이 다 끝나 setupCall 을 받는다. 시작 정리는 선언한 자리에서 돌아 판정 뒤면 함수로 판정을 끝낼 수 있다(game.ts setupCall)
+  끝정리?: true;
 }
 
 // E2E 시나리오에서 러너가 만들어 건넨 표시판. kit 은 적기만 하고 러너의 가로채기가 읽는다 (SPEC 공통/3-공유계약 §5.1 ④)

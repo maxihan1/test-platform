@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { runScope, stepScope, type RunScope, type ScenarioPhase, type StepScope } from './context.js';
 import { type GameDriver, openGame } from './game.js';
+import { cleanup, 끝정리 } from './gameScenario.js';
 import { verify } from './verify.js';
 
 const 안쉼 = async (): Promise<void> => {};
@@ -54,12 +55,42 @@ describe('setupCall', () => {
     expect(보낸).toEqual([]);
   });
 
-  it('정리(test.cleanup) 안이면 판정 뒤에도 부른다 — 준비가 켠 무적을 끈다', async () => {
+  it('끝 정리면 판정 뒤에도 부른다 — 준비가 켠 무적을 끈다', async () => {
+    const { game, 보낸 } = await 출현기게임();
+    const phase: ScenarioPhase = { started: true, inStep: 1, judged: true };
+    const 정리: StepScope = { assertions: [], 정리: true, 끝정리: true };
+    await runScope.run(실행문맥(phase), () => stepScope.run(정리, () => game.setupCall('/Lumikantle', 'Lumikantle.SetInvincible', [false])));
+    expect(보낸).toEqual([{ cmd: 'call', target: '/Lumikantle', method: 'Lumikantle.SetInvincible', args: ['false'] }]);
+  });
+
+  it('판정 뒤 선언한 정리의 시작 실행이면 던진다 — 그 자리에서 함수로 판정을 끝내지 않게', async () => {
     const { game, 보낸 } = await 출현기게임();
     const phase: ScenarioPhase = { started: true, inStep: 1, judged: true };
     const 정리: StepScope = { assertions: [], 정리: true };
+    await expect(runScope.run(실행문맥(phase), () => stepScope.run(정리, () => game.setupCall('/Boss', 'Boss.Kill')))).rejects.toThrow('준비 구간');
+    expect(보낸).toEqual([]);
+  });
+
+  it('판정 전 정리의 시작 실행이면 부른다 — 켜기 전에 건 끄는 정리가 미리 한 번 끈다', async () => {
+    const { game, 보낸 } = await 출현기게임();
+    const phase: ScenarioPhase = { started: true, inStep: 1, judged: false };
+    const 정리: StepScope = { assertions: [], 정리: true };
     await runScope.run(실행문맥(phase), () => stepScope.run(정리, () => game.setupCall('/Lumikantle', 'Lumikantle.SetInvincible', [false])));
-    expect(보낸).toEqual([{ cmd: 'call', target: '/Lumikantle', method: 'Lumikantle.SetInvincible', args: ['false'] }]);
+    expect(보낸).toHaveLength(1);
+  });
+
+  it('켜기 전에 건 정리는 시작 정리로 한 번 · 판정 뒤 끝 정리로 한 번 더 부른다', async () => {
+    const { game, 보낸 } = await 출현기게임();
+    const phase: ScenarioPhase = { started: true, inStep: 1, judged: false };
+    const run = 실행문맥(phase);
+    await runScope.run(run, async () => {
+      await cleanup('무적을 끈다', async () => {
+        await game.setupCall('/Lumikantle', 'Lumikantle.SetInvincible', [false]);
+      });
+      phase.judged = true;
+      await 끝정리(run);
+    });
+    expect(보낸.filter((c) => c.cmd === 'call')).toHaveLength(2);
   });
 
   it('프로시저 · 시나리오 밖의 정리면 던진다 — 한 파일 케이스는 준비 함수를 안 쓴다', async () => {
