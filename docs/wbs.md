@@ -205,6 +205,9 @@
 - [ ] `LEFT-F1-23` 함수 부르기(`scripts/authoring-game-call.ts`) 뒤 같은 플레이에서 읽은 값 파일에 진행만 표시를 안 단다. 정보 모으기 뒤 플레이도 지금 같다(`scripts/authoring-game-play.ts` 세기시작 · `authoring-game-bundles.ts` 진행만) (PR #1210 남은 것)
 - [ ] `LEFT-F1-24` 게임 준비 명령의 부작용을 적는 정본이 `tpx-author` `prd-game.md` 는 애플리케이션 가이드, `guide.md` 결정 35 는 맵 행이라 원래부터 어긋난다. 한 곳으로 맞춘다 (PR #1210 남은 것)
 - [ ] `LEFT-F1-25` 사용자 결정: GM · 어드민 API 가 있는 게임도 게임 함수 준비(상태 설정 행 게임 함수)를 쓸지. 지금 명세(게임.md 결정 16 · 준비와 정리)는 둘 다 없는 게임만 쓴다 (PR #1210 남은 것)
+- [ ] `LEFT-F1-26` 앱 해 본 기록에서 `npx tsx tests/…` 도우미 줄만 든 묶음도 해 본 기록이라 동작 줄 확인 · 보류 근거가 된다. 디바이스 동작이 든 묶음만 세게 한다(`scripts/authoring-app-try.ts` 도우미꼴 · `authoring-app-confirm.ts` 기록조건) (PR #1212 남은 것)
+- [ ] `LEFT-F1-27` 앱 준비 도우미 근거 검사가 이번 작성 `app-route.json` 의 데이터 세팅 행과 `npx tsx tests/…` 로 부른 도우미를 근거로 안 받고, 4xx 를 던지지 않는 도우미의 불러 본 기록은 근거로 받는다(`scripts/authoring-check-app-prep.ts` 근거도우미들) (PR #1212 남은 것)
+- [ ] `LEFT-F1-28` 앱 탐색 체크포인트(에이전트가 실행하는 `authoring-app-explore.ts` 체크포인트)는 어드민 키 유무를 몰라 "어드민 키 없음" 진행 불가를 받는다. 자식의 탐색 검사 명령은 막는다 (PR #1212 남은 것)
 
 ## OPS — 운영 이전 (Mac + 클라우드 1대 · 위에서부터 차례로)
 
