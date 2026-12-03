@@ -1,0 +1,121 @@
+// 앱 준비 도우미 부르기 검사 — request 로 대상 서버에 부르고 오류에서 비밀번호를 가리며 링크 · 없는 함수는 안 부른다
+import { createServer, type Server } from 'node:http';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { 도우미찾기, 실행 } from './authoring-app-state.js';
+
+const 도우미 = `
+export async function 계정만들기(request, 아이디, 비밀번호) {
+  const res = await request.post('/api/accounts', { data: { 아이디, 비밀번호 } });
+  if (!res.ok()) throw new Error(\`계정 만들기 실패: \${String(res.status())} \${await res.text()}\`);
+  return res.json();
+}
+export const 한줄도우미 = async (request) => (await request.get('/api/ping')).status();
+export async function 비밀되비침(request, 비밀번호) {
+  throw new Error(\`되비침: \${비밀번호}\`);
+}
+export const 숫자 = 3;
+`;
+
+let 서버: Server;
+let 주소 = '';
+let 받은길: string[] = [];
+
+beforeAll(async () => {
+  서버 = createServer((req, res) => {
+    받은길.push(`${req.method} ${req.url}`);
+    let 몸 = '';
+    req.on('data', (c: Buffer) => (몸 += c.toString()));
+    req.on('end', () => {
+      res.setHeader('content-type', 'application/json');
+      res.end(JSON.stringify({ ok: true, 받음: 몸 === '' ? null : JSON.parse(몸) }));
+    });
+  });
+  await new Promise<void>((풀림) => 서버.listen(0, '127.0.0.1', 풀림));
+  const 자리 = 서버.address();
+  주소 = typeof 자리 === 'object' && 자리 !== null ? `http://127.0.0.1:${자리.port}` : '';
+});
+
+afterAll(async () => {
+  await new Promise((풀림) => 서버.close(풀림));
+});
+
+let 자리들: string[] = [];
+afterEach(() => {
+  for (const d of 자리들) rmSync(d, { recursive: true, force: true });
+  자리들 = [];
+  받은길 = [];
+  vi.restoreAllMocks();
+});
+
+function 트리(): string {
+  const t = mkdtempSync(join(tmpdir(), 'app-state-'));
+  자리들.push(t);
+  mkdirSync(join(t, 'tests', 'a', 'helpers'), { recursive: true });
+  writeFileSync(join(t, 'tests', 'a', 'helpers', 'account.helper.ts'), 도우미);
+  return t;
+}
+
+describe('실행 — request 꼴 도우미 하나를 대상 서버로 부른다', () => {
+  it('앱 줄 주소로 부르고 돌려준 값을 찍는다 — 화살표 함수 내보내기도 부른다', async () => {
+    const 찍힘 = vi.spyOn(console, 'log').mockImplementation(() => {});
+    expect(await 실행(['a', '계정만들기', '["u1", "pw-1"]'], 트리(), { PLATFORM_BASE_URL: 주소 })).toBe(0);
+    expect(받은길).toEqual(['POST /api/accounts']);
+    expect(찍힘.mock.calls[0]?.[0]).toContain('"아이디": "u1"');
+    expect(await 실행(['a', '한줄도우미'], 트리(), { PLATFORM_BASE_URL: 주소 })).toBe(0);
+    expect(찍힘.mock.calls[1]?.[0]).toContain('200');
+  });
+
+  it('계정 줄의 주소가 환경 주소보다 먼저다 — 앱 서버 확인과 같은 주소로 부른다', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const env = { PLATFORM_BASE_URL: 'http://127.0.0.1:1', PLATFORM_ACCOUNTS: JSON.stringify([{ loginId: 'a', loginPassword: 'pw-secret-1', baseUrl: 주소 }]) };
+    expect(await 실행(['a', '한줄도우미'], 트리(), env)).toBe(0);
+    expect(받은길).toEqual(['GET /api/ping']);
+  });
+
+  it('도우미가 던지면 1 — 오류 글의 비밀번호는 가린다', async () => {
+    const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const env = { PLATFORM_BASE_URL: 주소, PLATFORM_ACCOUNTS: JSON.stringify([{ loginId: 'a', loginPassword: 'pw-secret-1' }]) };
+    expect(await 실행(['a', '비밀되비침', '["pw-secret-1"]'], 트리(), env)).toBe(1);
+    expect(오류.mock.calls[0]?.[0]).toContain('되비침: ••••••');
+    expect(오류.mock.calls[0]?.[0]).not.toContain('pw-secret-1');
+  });
+
+  it('주소가 없거나 함수가 없거나 함수가 아니거나 인자가 배열이 아니면 부르지 않고 2', async () => {
+    const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await 실행(['a', '계정만들기'], 트리(), {})).toBe(2);
+    expect(오류.mock.calls.at(-1)?.[0]).toMatch(/대상 서버 주소를 모른다/);
+    expect(await 실행(['a', '없는함수'], 트리(), { PLATFORM_BASE_URL: 주소 })).toBe(2);
+    expect(await 실행(['a', '숫자'], 트리(), { PLATFORM_BASE_URL: 주소 })).toBe(2);
+    expect(오류.mock.calls.at(-1)?.[0]).toMatch(/함수가 아니다/);
+    expect(await 실행(['a', '계정만들기', '{"a":1}'], 트리(), { PLATFORM_BASE_URL: 주소 })).toBe(2);
+    expect(await 실행(['없는폴더', '계정만들기'], 트리(), { PLATFORM_BASE_URL: 주소 })).toBe(2);
+    expect(받은길).toEqual([]);
+  });
+});
+
+describe('도우미찾기', () => {
+  it('이름을 내보내는 도우미 파일을 찾고 이름이 앞부분만 같으면 안 찾는다', () => {
+    const t = 트리();
+    expect(도우미찾기(t, 'a', '계정만들기')).toBe(join(t, 'tests', 'a', 'helpers', 'account.helper.ts'));
+    expect(도우미찾기(t, 'a', '계정')).toBeNull();
+    expect(도우미찾기(t, '../a', '계정만들기')).toBeNull();
+  });
+
+  it('도우미 파일이 링크거나 helpers 폴더가 링크면 안 부른다 — 트리 밖 코드를 돌리지 않게', () => {
+    const t = 트리();
+    const 밖 = mkdtempSync(join(tmpdir(), 'app-state-밖-'));
+    자리들.push(밖);
+    writeFileSync(join(밖, 'x.helper.ts'), 도우미);
+    symlinkSync(join(밖, 'x.helper.ts'), join(t, 'tests', 'a', 'helpers', 'link.helper.ts'));
+    rmSync(join(t, 'tests', 'a', 'helpers', 'account.helper.ts'));
+    expect(도우미찾기(t, 'a', '계정만들기')).toBeNull();
+    rmSync(join(t, 'tests', 'a', 'helpers'), { recursive: true });
+    symlinkSync(밖, join(t, 'tests', 'a', 'helpers'));
+    expect(도우미찾기(t, 'a', '계정만들기')).toBeNull();
+  });
+});
