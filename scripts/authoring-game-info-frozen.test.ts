@@ -55,6 +55,7 @@ describe('멈춘채읽기', () => {
     expect(existsSync(join(자료, 'game-props', 'Bone.json'))).toBe(false);
     expect(existsSync(join(자료, 'game-props', 'Popup.json'))).toBe(false);
     expect(JSON.parse(readFileSync(join(자료, 'game-props', 'Boss.json'), 'utf8'))).toMatchObject({ 종류: 'Boss', 진행만: true, 꺼진채: true, 칸: { 'Unit.Speed': 2 } });
+    expect(JSON.parse(readFileSync(join(자료, 'game-props', 'M@S.json'), 'utf8')).꺼진채).toBeUndefined();
     expect(배율).toBe(0);
     await 풀기(game, 자료, await game.timeScale(), 해본다);
     expect(배율).toBe(1);

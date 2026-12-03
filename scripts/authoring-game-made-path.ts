@@ -1,14 +1,19 @@
 // 값 파일의 만든길 — 그 값이 생긴 장면에 들어온 판 기록부터 읽은 부름까지의 조작 도우미 · 정보 모으기 차례 (도메인/게임 §3.10 "게임 정보 먼저 쌓기" ②)
 // 값 파일과 판 기록이 이어져 있지 않아 케이스 작성 AI 가 준비 단계를 짐작으로 짰다 — 풀에서 읽은 레벨 2~5 식물을 맵에 들어가자마자 읽는 케이스가 나왔다(2026-12-03 #16145)
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { 게임자리 } from './authoring-game.js';
+import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
 const 기록이름꼴 = /^\d{17}-[^/\\]+\.json$/;
 /** 거슬러 읽을 판 기록 수 — 한 판이 이보다 길면 앞쪽(장면 들어오기)이 잘린다. ponytail: 잘리면 생략만 적는다 */
 const 거슬러상한 = 80;
 const 인자글상한 = 160;
+/** 판 기록 하나 상한 — 자식이 쓰는 폴더라 큰 파일 · 링크는 안 읽는다 */
+const 기록글상한 = 4_000_000;
+/** 한 부름 안에서는 판 기록이 안 늘어 같은 결과다 — 판 도중 펼치기가 종류마다 80건을 다시 읽지 않게 마지막 하나만 둔다 */
+let 앞것: { 열쇠: string; 길: string[] } | null = null;
 
 /** 부름 하나의 글 — `함수(인자 JSON)`. 인자가 길면 자른다 */
 export function 부름글(함수: string, 인자: readonly unknown[]): string {
@@ -36,12 +41,19 @@ export function 만든길(자료: string, 장면: string | null, 지금부름?: 
   } catch {
     return 끝;
   }
+  const 열쇠 = [자료, 장면, 이름들.length, 이름들.at(-1)].join('\0');
+  if (앞것?.열쇠 !== 열쇠) 앞것 = { 열쇠, 길: 판길(폴더, 이름들, 장면) };
+  return [...앞것.길, ...끝];
+}
+
+function 판길(폴더: string, 이름들: readonly string[], 장면: string): string[] {
   const 길: string[] = [];
   let 그침 = false;
   for (const 이름 of 이름들.slice(-거슬러상한).reverse()) {
     let 몸: { 함수?: unknown; 인자?: unknown; 장면들?: unknown };
     try {
-      몸 = JSON.parse(readFileSync(join(폴더, 이름), 'utf8')) as typeof 몸;
+      몸 = JSON.parse(안전히읽기(폴더, 이름, 기록글상한) ?? 'null') as typeof 몸;
+      if (몸 === null || typeof 몸 !== 'object') continue;
     } catch {
       continue;
     }
@@ -50,12 +62,14 @@ export function 만든길(자료: string, 장면: string | null, 지금부름?: 
       그침 = true;
       break;
     }
-    if (typeof 몸.함수 === 'string') 길.unshift(`${부름글(몸.함수, Array.isArray(몸.인자) ? 몸.인자 : [])} · ${게임자리.조작기록}/${이름}`);
+    // 정보 모으기 기록의 첫 인자는 작성 폴더 경로다 — 케이스로 옮길 것이 아니라 뺀다
+    const 인자 = Array.isArray(몸.인자) ? (몸.함수 === '정보모으기' ? 몸.인자.slice(1) : 몸.인자) : [];
+    if (typeof 몸.함수 === 'string') 길.unshift(`${부름글(몸.함수, 인자)} · ${게임자리.조작기록}/${이름}`);
     if (장면들.length > 0 && 장면들[0] !== 장면) {
       그침 = true;
       break;
     }
   }
   const 잘림 = !그침 && 이름들.length > 거슬러상한 ? [`… 앞 기록은 ${거슬러상한}건 넘게 거슬러 생략`] : [];
-  return [...잘림, ...길, ...끝];
+  return [...잘림, ...길];
 }

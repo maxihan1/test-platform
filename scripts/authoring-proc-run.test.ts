@@ -259,7 +259,8 @@ describe('못읽음장면말 — 못 읽은 값의 값 파일이 생긴 장면',
       { 종류: 'Walker_L2', 장면: 'Stage2', 만든길: ['들어가기("Stage2") · game-play/1-들어가기.json', '심기({"x":1}) · game-play/2-심기.json', '먹이기(3)'] },
       { 종류: 'Walker_L3', 장면: 'Stage2', 만든길: ['정보모으기("stage:2")'], 꺼진채: true },
     ]);
-    const 말 = 못읽음장면말([['g/a.spec.ts', '못 읽음: Walker_L2 · Walker_L3 값 비교']], d) ?? '';
+    const 말 = 못읽음장면말([['g/a.spec.ts', '못 읽음: Walker_L2 · Walker_L3 값 비교'], ['g/b.spec.ts', '못 읽음: Walker_L2 값 비교']], d) ?? '';
+    expect(말.split('Walker_L2 만든길').length).toBe(2);
     expect(말).toContain('  Walker_L2 만든길(Stage2): 들어가기("Stage2") → 심기({"x":1}) → 먹이기(3)');
     expect(말).toContain('  Walker_L3 는 풀에서 꺼진 채만 읽었다');
     expect(말).toContain('data.못만듦');

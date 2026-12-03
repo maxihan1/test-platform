@@ -8,7 +8,7 @@ import { Game, type Link } from 'control-cli';
 
 import { 환경비밀번호들 } from './authoring-accounts.js';
 import { 게임자료환경 } from './authoring-check-game.js';
-import { type 묶음읽음, type 종류표, 값파일있나, 값파일쓰기, 장면별종류, 종류, 목록읽기, 묶음읽기, 묶음타입, 종류표읽기 } from './authoring-game-bundles.js';
+import { type 묶음읽음, type 종류표, 값파일있나, 값파일쓰기, 넘겨본값다시읽을까, 장면별종류, 종류, 목록읽기, 묶음읽기, 묶음타입, 종류표읽기 } from './authoring-game-bundles.js';
 import { 값파일기록들 } from './authoring-learn-check.js';
 import { 만든길 } from './authoring-game-made-path.js';
 import { 정리알림 } from './authoring-game-find.js';
@@ -222,7 +222,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       return 1;
     }
     const 파일종류 = 찾음 === null ? '' : 장면별 && 장면 !== null ? 장면별종류(찾음.path, 장면) : 종류(찾음.path);
-    const 있던 = 찾음 !== null && 자료 !== undefined && 값파일있나(자료, 파일종류);
+    // 꺼진채 · 치트 · 진행만 파일은 이번 읽기가 새 값으로 바꾼다 — 그대로 둔다고 알리지 않게
+    const 있던 = 찾음 !== null && 자료 !== undefined && 값파일있나(자료, 파일종류) && !넘겨본값다시읽을까(자료, 파일종류, false);
     글 = 찾음 === null || 자료 === undefined ? await 펼쳐남기기(game, 주소, 이름, { 종류: '', 장면 }) : await 펼쳐남기기(game, 주소, 이름, { 종류: 파일종류, 장면, 자료 });
     if (찾음 === null && 자료 !== undefined) 글.push('값 파일은 안 썼다 — 주소로 오브젝트를 찾지 못해 종류를 알 수 없다');
     // 이 값 파일이 확인 줄의 근거다 — 정해진 수치는 한 번 읽으면 확인으로 올린다(도메인/게임 §3.10 「지도 검증」). 칸이 있는 파일이 남았을 때만 알린다

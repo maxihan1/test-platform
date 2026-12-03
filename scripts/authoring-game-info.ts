@@ -209,7 +209,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     ].join('\n'), 비밀들));
     return 됨 ? 0 : 2;
   }
-  const 세기 = 세기시작(game, 세는간격ms, 시작, 지도글(자료), 자료, { 진행만: true, call: 표시.call }, `정보모으기(${JSON.stringify(인자).slice(1, -1)})`);
+  const 세기 = 세기시작(game, 세는간격ms, 시작, 지도글(자료), 자료, { 진행만: true, call: 표시.call }, `정보모으기(${JSON.stringify(인자.slice(1)).slice(1, -1).slice(0, 160)})`);
   await 세기.준비;
   let 이어실패 = 0;
   let 돈단계 = 0;
