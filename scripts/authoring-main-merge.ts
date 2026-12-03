@@ -32,6 +32,7 @@ const 요약경로 = (표경로: string) => 표경로.replace(/\.md$/, '.guide.m
 /** 얼린 설계 `docs/cases/<접두사>.design.json` — 표 옆에 둔다 */
 const 설계경로 = (표경로: string) => 표경로.replace(/\.md$/, '.design.json');
 
+// ponytail: 도우미 가이드 자리는 빠른 검사 · 도우미 목록과 같이 폴더 이름으로 만든다(접두사가 아니다). 지금은 폴더가 다 접두사 소문자라 같고, 다르면 셋을 같이 접두사로 옮긴다
 /** main 이 갈라진 뒤 이 서비스의 표 · 가이드 요약 · 도우미 가이드 · 얼린 설계 · 테스트 폴더를 바꿨나 — 다른 서비스 반영으로 main 이 움직일 때마다 합치면 반영마다 CI 를 한 번 더 돈다 */
 export function 합칠까(main바뀐것: string[], 표경로: string, 폴더: string): boolean {
   return main바뀐것.some((f) => f === 표경로 || f === 요약경로(표경로) || f === 도우미가이드경로(폴더) || f === 설계경로(표경로) || f.startsWith(`tests/${폴더}/`));
