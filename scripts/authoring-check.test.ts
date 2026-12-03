@@ -247,7 +247,7 @@ describe('실행 보조 — 케이스 모양은 이번에 문장을 바꾼 케�
       깃('commit', '-qm', '기준');
       const 목록글 = 깃('ls-tree', '-r', '-z', 'HEAD', '--', 'tests');
       writeFileSync(join(트리, 'base.z'), 목록글);
-      writeFileSync(join(트리, 기준글이름), JSON.stringify(기준글묶기(목록글, 'x', (sha) => ({ ok: true, 낸것: 깃('cat-file', 'blob', sha), 까닭: '' }))));
+      writeFileSync(join(트리, 기준글이름), JSON.stringify(기준글묶기(목록글, 'x', (입력) => ({ ok: true, 낸것: execFileSync('git', ['cat-file', '--batch'], { cwd: 트리, input: 입력, encoding: 'utf8' }), 까닭: '' }))));
       rmSync(join(트리, '.git'), { recursive: true, force: true });
       const env = { AUTHORING_GATE3_DIR: 트리, AUTHORING_BASE_LIST: join(트리, 'base.z') };
       await 실행(['보조', 파일], 트리, env);

@@ -4,7 +4,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { 기준경로들, 기준글이름 } from './authoring-base-list.js';
+import { 기준글이름 } from './authoring-base-list.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 게임자료환경 } from './authoring-check-game.js';
 import { type 파일글, 구조검사 } from './authoring-check-proc.js';
@@ -32,9 +32,14 @@ export function 서비스종류읽기(env: NodeJS.ProcessEnv): 서비스종류 {
  */
 export function 기준글읽기(기준목록: string | undefined, 경로들: readonly string[]): Map<string, string> | { 까닭: string } {
   if (기준목록 === undefined || 기준목록 === '') return { 까닭: '기준 목록 파일이 없다' };
-  const 경로목록 = 기준경로들(기준목록);
-  if (경로목록 === null) return { 까닭: '기준 목록을 못 읽었다' };
-  const 볼 = 경로들.filter((p) => 경로목록.has(p));
+  let 목록글: string;
+  try {
+    목록글 = readFileSync(기준목록, 'utf8');
+  } catch (e) {
+    return { 까닭: `기준 목록을 못 읽었다: ${e instanceof Error ? e.message : String(e)}` };
+  }
+  const 목록경로 = new Set(목록글.split('\0').map((항목) => 항목.slice(항목.indexOf('\t') + 1)));
+  const 볼 = 경로들.filter((p) => 목록경로.has(p));
   if (볼.length === 0) return new Map();
   let 묶음: Record<string, string | undefined>;
   try {
@@ -45,7 +50,7 @@ export function 기준글읽기(기준목록: string | undefined, 경로들: rea
   const 글들 = new Map<string, string>();
   for (const 경로 of 볼) {
     const 글 = 묶음[경로];
-    if (글 === undefined) return { 까닭: `기준 글 파일에 ${경로}이 없다` };
+    if (typeof 글 !== 'string') return { 까닭: `기준 글 파일에 ${경로}이 없다` };
     글들.set(경로, 글);
   }
   return 글들;

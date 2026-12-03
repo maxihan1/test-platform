@@ -47,7 +47,7 @@ function 기준자료(이름: string, 파일들: Record<string, string>): string
   const 목록 = join(자료, 기준목록이름);
   const 목록글 = git('ls-tree', '-r', '-z', 'HEAD', '--', 'tests');
   writeFileSync(목록, 목록글);
-  writeFileSync(join(자료, 기준글이름), JSON.stringify(기준글묶기(목록글, 'x', (sha) => ({ ok: true, 낸것: git('cat-file', 'blob', sha), 까닭: '' }))));
+  writeFileSync(join(자료, 기준글이름), JSON.stringify(기준글묶기(목록글, 'x', (입력) => ({ ok: true, 낸것: execFileSync('git', ['cat-file', '--batch'], { cwd: 저장소, input: 입력, encoding: 'utf8' }), 까닭: '' }))));
   return 목록;
 }
 
@@ -134,8 +134,8 @@ describe('키 목록 누르기 — 이번 작성이 신규로 쓰거나 변경�
 
 describe('기준글읽기 · 서비스종류읽기', () => {
   it('에이전트가 둔 기준 글 파일에서 읽고, 목록에 없는 파일은 새 파일이라 뺀다 · 못 읽으면 이유를 돌려준다', () => {
-    const 목록 = 기준자료('기준-git', { 'tests/x/a.ts': '옛 글\n', 'tests/y/b.ts': '다른 폴더\n', 'tests/x/c.png': 'png' });
-    expect(JSON.parse(readFileSync(join(밖, '기준-git-자료', 기준글이름), 'utf8'))).toEqual({ 'tests/x/a.ts': '옛 글\n' });
+    const 목록 = 기준자료('기준-git', { 'tests/x/a.ts': '옛 글\n', 'tests/x/d.ts': '둘째 글 한글 ✓\n', 'tests/y/b.ts': '다른 폴더\n', 'tests/x/c.png': 'png' });
+    expect(JSON.parse(readFileSync(join(밖, '기준-git-자료', 기준글이름), 'utf8'))).toEqual({ 'tests/x/a.ts': '옛 글\n', 'tests/x/d.ts': '둘째 글 한글 ✓\n' });
     const 읽음 = 기준글읽기(목록, ['tests/x/a.ts', 'tests/x/새것.ts']);
     expect(읽음 instanceof Map && 읽음.get('tests/x/a.ts')).toBe('옛 글\n');
     expect(읽음 instanceof Map && 읽음.has('tests/x/새것.ts')).toBe(false);
