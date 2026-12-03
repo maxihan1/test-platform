@@ -11,7 +11,7 @@ import ts from 'typescript';
 import { 앱기록자리 } from './authoring-app-state.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 게임자료환경 } from './authoring-check-game.js';
-import { 목록표시남기기 } from './authoring-check-helpers.js';
+import { type 가이드칸, 가이드경로, 가이드읽기, 가이드칸이름, 목록표시남기기 } from './authoring-check-helpers.js';
 import { 게임자리 } from './authoring-game.js';
 
 /** 실행 기록 한 건을 줄인 것. 게임은 플레이 기록(game-play), 앱은 준비 도우미 불러 보기 기록(app-state) */
@@ -56,7 +56,7 @@ export function 게임기록줄이기(j: Record<string, unknown>): Omit<기록�
     ...(장면들.length > 0 ? { 장면: String(장면들.at(-1)) } : {}),
     ...(typeof j.걸린ms === 'number' ? { ms: j.걸린ms } : {}),
     오류: (던짐 ? 1 : 0) + (Array.isArray(j.게임오류) ? j.게임오류.length : 0),
-    결과: 던짐 ? `던졌다(${String(j.오류).slice(0, 60)})` : '완료',
+    결과: 던짐 ? `던졌다(${Array.from(String(j.오류).replace(/\s+/g, ' ')).slice(0, 60).join('')})` : '완료',
   };
 }
 
@@ -72,7 +72,7 @@ export function 기록글(r: 기록요약 | undefined): string {
 }
 
 // 앞에 `.` 이 붙은 것(page.로그인)은 화면 객체 메서드라 세지 않는다
-// ponytail: 글자로 센다. 주석 · 문자열 속 이름도 세니 정확한 수가 필요하면 검사기 참조로 바꾼다
+// ponytail: 글자로 센다. 주석 · 문자열 속 이름도 세고, `import * as 맵` 뒤 `맵.이름()` 처럼 부르는 곳은 못 센다. 정확한 수가 필요하면 검사기 참조로 바꾼다
 const 이름경계 = (이름: string) => new RegExp(`(?<![\\p{L}\\p{N}_$.])${이름.replace(/\$/g, '\\$')}(?![\\p{L}\\p{N}_$])`, 'u');
 
 /** 이름을 부르는 다른 파일. 케이스 파일(.spec.ts) 이름과 도우미 · 화면 파일 수 */
@@ -103,6 +103,7 @@ interface 내보낸것 {
   이름: string;
   줄: number;
   모양: string;
+  함수: boolean;
 }
 
 /** 파일이 내보내는 값마다 모양. 함수는 서명, 클래스는 메서드 이름들, 그 밖은 타입. 타입만 내보낸 것은 뺀다 */
@@ -118,15 +119,17 @@ function 내보낸것들(검사기: ts.TypeChecker, 파일: ts.SourceFile): 내�
     const 줄 = 선언.getSourceFile().getLineAndCharacterOfPosition(선언.getStart()).line + 1;
     const 타입 = 검사기.getTypeOfSymbolAtLocation(진짜, 선언);
     let 모양: string;
+    let 함수 = false;
     if (진짜.flags & ts.SymbolFlags.Class) {
       const 인스턴스 = 검사기.getDeclaredTypeOfSymbol(진짜);
       const 메서드 = 인스턴스.getProperties().filter((p) => p.flags & ts.SymbolFlags.Method && !p.name.startsWith('#')).map((p) => p.name);
       모양 = `클래스 · 메서드 ${메서드.join(', ') || '없음'}`;
     } else {
       const 서명 = 타입.getCallSignatures()[0];
+      함수 = 서명 !== undefined;
       모양 = 서명 === undefined ? 검사기.typeToString(타입) : 검사기.signatureToString(서명, undefined, ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.WriteArrowStyleSignature);
     }
-    결과.push({ 이름: 기호.name, 줄, 모양: 줄이기(모양) });
+    결과.push({ 이름: 기호.name, 줄, 모양: 줄이기(모양), 함수 });
   }
   return 결과.sort((a, b) => a.줄 - b.줄);
 }
@@ -137,6 +140,15 @@ function 파일들(폴더길: string, 아래: string, 끝: string): string[] {
 }
 
 /** 목록 글. 저장소 뿌리 · 테스트 폴더 이름 · 자료 폴더(없으면 실행 기록 칸은 비운다) */
+/** 목록 줄 밑에 붙는 가이드 한 줄 */
+export function 가이드글(칸: 가이드칸 | undefined): string {
+  if (칸 === undefined) return '가이드 없음. 정의를 열어 무엇을 기다리고 언제 완료되는지 본다';
+  return 가이드칸이름.map((k) => `${k} ${칸[k] ?? '(비었다)'}`).join(' · ');
+}
+
+/** 목록이 제대로 나왔을 때 첫 줄 머리. 목록 명령은 이 머리로 나왔을 때만 목록을 봤다는 표시를 남긴다 */
+export const 목록머리 = '# 도우미 목록.';
+
 export function 목록(뿌리: string, 폴더: string, 자료?: string): string {
   const 폴더길 = join(뿌리, 'tests', 폴더);
   const 대상 = [...파일들(폴더길, 'helpers', '.ts'), ...파일들(폴더길, 'components', '.ts')].filter((f) => !f.endsWith('.test.ts'));
@@ -150,7 +162,9 @@ export function 목록(뿌리: string, 폴더: string, 자료?: string): string 
   const 파일글 = new Map(모든파일.map((f) => [f, readFileSync(f, 'utf8')] as const));
   const 게임기록 = 자료 === undefined ? new Map<string, 기록요약>() : 기록모으기(join(자료, 게임자리.조작기록), 게임기록줄이기);
   const 앱기록 = 자료 === undefined ? new Map<string, 기록요약>() : 기록모으기(join(자료, 앱기록자리), 앱기록줄이기);
-  const 줄들: string[] = ['# 도우미 목록. 줄마다 :정의 줄 · 이름 · 인자 → 반환(첫 인자 game: GameDriver 는 생략) · 실행 기록 · 쓰는 곳. 같은 일을 하는 함수가 있으면 새로 만들지 않고 쓴다'];
+  const 가이드자리 = 가이드경로(폴더);
+  const 가이드 = existsSync(join(뿌리, 가이드자리)) ? 가이드읽기(readFileSync(join(뿌리, 가이드자리), 'utf8')) : new Map<string, 가이드칸>();
+  const 줄들: string[] = [`${목록머리} 줄마다 :정의 줄 · 이름 · 인자 → 반환(첫 인자 game: GameDriver 는 생략) · 실행 기록 · 쓰는 곳, 그 아래 ${가이드자리} 의 언제 · 어디서 · 완료. 같은 일을 하는 함수가 있으면 새로 만들지 않고 쓴다`];
   for (const 파일 of 대상) {
     const 원본 = 프로그램.getSourceFile(파일);
     if (원본 === undefined) continue;
@@ -161,6 +175,7 @@ export function 목록(뿌리: string, 폴더: string, 자료?: string): string 
       const 기록 = 게임기록.get(것.이름) ?? 앱기록.get(것.이름);
       const 실행칸 = 자료 === undefined ? '' : ` · ${기록글(기록)}`;
       줄들.push(`  :${것.줄} ${것.이름} ${것.모양}${실행칸} · ${쓰는곳글(쓰는곳(것.이름, 파일, 파일글))}`);
+      if (것.함수 && /\/helpers\//.test(파일)) 줄들.push(`      ${가이드글(가이드.get(것.이름))}`);
     }
   }
   return 줄들.join('\n');
@@ -172,9 +187,11 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
     console.error('쓰는 법: npx tsx scripts/authoring-helper-list.ts <테스트 폴더> [<자료 폴더>]');
     process.exitCode = 2;
   } else {
-    const 자료 = 자료인자 || process.env[게임자료환경] || process.env[앱자료환경] || undefined;
-    console.log(목록(process.cwd(), 폴더, 자료));
-    // 빠른 검사가 이 작성에서 목록을 봤나 확인한다(authoring-check-helpers 목록안봄)
-    목록표시남기기(자료, 폴더);
+    const 환경자료 = process.env[게임자료환경] || process.env[앱자료환경] || undefined;
+    const 글 = 목록(process.cwd(), 폴더, 자료인자 || 환경자료);
+    console.log(글);
+    // 빠른 검사가 이 작성에서 목록을 봤나 확인한다(authoring-check-helpers 목록안봄). 검사가 보는 환경 자료 폴더에만, 목록이 제대로 나왔을 때만 남긴다
+    const 못남김 = 글.startsWith(목록머리) ? 목록표시남기기(환경자료, 폴더) : null;
+    if (못남김 !== null) console.error(`[도우미 목록] 목록을 봤다는 표시를 못 남겼다. ${못남김}`);
   }
 }

@@ -150,6 +150,7 @@ describe('도우미찾기', () => {
 describe('값모양', () => {
   it('글은 길이만 남겨 토큰이 파일에 안 남고, 숫자 · 참거짓 · 구조는 남긴다', () => {
     expect(값모양({ accessToken: 'eyJhbGciOi', id: 7, ok: true, items: [1, 2, 3, 4, 5] })).toEqual({ accessToken: '<글 10자>', id: 7, ok: true, items: [1, 2, 3, '<외 2개>'] });
+    expect(JSON.stringify(값모양({ id: 10n }))).toBe('{"id":"<bigint>"}');
   });
 });
 

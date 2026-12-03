@@ -21,6 +21,7 @@ export const 앱기록자리 = 'app-state';
 /** 반환값의 형태만 남긴다. 준비 도우미가 돌려주는 토큰 · 쿠키가 파일에 남지 않게 글은 길이만 적는다 */
 export function 값모양(값: unknown, 깊이 = 0): unknown {
   if (typeof 값 === 'string') return `<글 ${값.length}자>`;
+  if (typeof 값 === 'bigint' || typeof 값 === 'function' || typeof 값 === 'symbol') return `<${typeof 값}>`;
   if (값 === null || typeof 값 !== 'object') return 값;
   if (깊이 >= 4) return Array.isArray(값) ? `<목록 ${값.length}개>` : '<객체>';
   if (Array.isArray(값)) return 값.slice(0, 3).map((v) => 값모양(v, 깊이 + 1)).concat(값.length > 3 ? [`<외 ${값.length - 3}개>`] : []);

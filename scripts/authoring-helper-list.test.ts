@@ -90,7 +90,10 @@ describe('목록', () => {
     mkdirSync(join(자료, 'game-play'));
     writeFileSync(join(자료, 'game-play', '20261202000000000-보스가나올때까지.json'), JSON.stringify({ 장면들: ['Winter'], 걸린ms: 4000, 게임오류: [] }));
 
+    mkdirSync(join(뿌리, 'docs', 'cases'), { recursive: true });
+    writeFileSync(join(뿌리, 'docs', 'cases', 'CAT.helpers.md'), '## 보스가나올때까지\n- 언제: 단계\n- 어디서: 웨이브 중인 맵\n- 완료: 보스 주소를 돌려준다. 한도까지 안 나오면 null\n');
     const 글 = 목록(뿌리, 'cat', 자료);
+    expect(글).toContain('      언제 단계 · 어디서 웨이브 중인 맵 · 완료 보스 주소를 돌려준다. 한도까지 안 나오면 null');
     expect(글).toContain('tests/cat/helpers/combat.helper.ts');
     expect(글).toContain(':2 보스가나올때까지 (한도초?: number) => Promise<string | null> · 실행 1번 · 마지막 장면 Winter · 4.0초 · 완료 · 오류 0 · 케이스 1 (CAT-TP-009)');
     expect(글).toContain(':5 보스이름 RegExp · 실행 기록 없음 · 케이스 0');
@@ -102,7 +105,7 @@ describe('목록', () => {
     writeFileSync(join(뿌리, 'tsconfig.json'), '{"compilerOptions":{"strict":true}}');
     mkdirSync(join(뿌리, 'tests', 'app', 'helpers'), { recursive: true });
     writeFileSync(join(뿌리, 'tests', 'app', 'helpers', 'api.helper.ts'), 'export async function 로그인(id: string) { return id; }');
-    expect(목록(뿌리, 'app')).toContain(':1 로그인 (id: string) => Promise<string> · 케이스 0');
+    expect(목록(뿌리, 'app')).toContain(':1 로그인 (id: string) => Promise<string> · 케이스 0\n      가이드 없음.');
     expect(목록(뿌리, 'none')).toBe('tests/none 에 helpers · components 파일이 없다');
     const 설정없음 = 임시();
     mkdirSync(join(설정없음, 'tests', 'app', 'helpers'), { recursive: true });
