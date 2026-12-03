@@ -4,6 +4,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import type { 돌린판 } from './authoring-gate3.js';
 import type { 멈춘케이스 } from './authoring-proc-rerun.js';
 
 /** 결과 폴더의 표시 파일 — phone-split-off.txt 처럼 기록(.json) 이 아니라 돌린 기록으로 안 읽힌다 */
@@ -18,13 +19,15 @@ export function 다름읽기(결과폴더: string): Set<string> {
 
 /**
  * 표시한 tcId 가 든 이번 대상 파일의 케이스 — 같은 빨강으로 멈춘 케이스와 같은 형태라 멈춘파일들이 그대로 다룬다.
- * 프로시저는 `cases` 안 케이스, 옛 꼴은 파일 이름(`<tcId>.spec.ts`)이 케이스 번호다. 보류로 돌린 케이스는 뺀다(멈춘것들과 같다)
+ * 프로시저는 `cases` 안 케이스, 옛 꼴은 파일 이름(`<tcId>.spec.ts`)이 케이스 번호다. 보류로 돌린 케이스는 뺀다(멈춘것들과 같다).
+ * 옛 꼴 파일은 멈춘파일들이 파일째 멈추고 끝 한 바퀴도 프로시저만 돌아서, 가장 늦은 기록이 빨갛기 전에 표시한 것은 안 센다 — 한 번은 돌아 봐야 한다
  */
-export function 다름케이스들(표시: ReadonlySet<string>, 대상: Record<string, number>, 목록: (파일: string) => string[] | null, 보류: (파일: string) => ReadonlySet<string>): 멈춘케이스[] {
+export function 다름케이스들(표시: ReadonlySet<string>, 대상: Record<string, number>, 목록: (파일: string) => string[] | null, 보류: (파일: string) => ReadonlySet<string>, 판들: ReadonlyMap<string, readonly 돌린판[]>): 멈춘케이스[] {
   if (표시.size === 0) return [];
+  const 빨간가 = (파일: string) => [...(판들.get(파일) ?? [])].sort((a, b) => b.시작 - a.시작)[0]?.상태들.includes('unexpected') === true;
   return Object.keys(대상).flatMap((파일): 멈춘케이스[] => {
     const 케이스들 = 목록(파일);
-    if (케이스들 === null) return 표시.has(파일.split('/').pop()!.replace(/\.spec\.ts$/, '')) && 보류(파일).size === 0 ? [{ 파일, tcId: null, 오류: '기획서와 다름 표시' }] : [];
+    if (케이스들 === null) return 표시.has(파일.split('/').pop()!.replace(/\.spec\.ts$/, '')) && 보류(파일).size === 0 && 빨간가(파일) ? [{ 파일, tcId: null, 오류: '기획서와 다름 표시' }] : [];
     return 케이스들.filter((t) => 표시.has(t) && !보류(파일).has(t)).map((tcId) => ({ 파일, tcId, 오류: '기획서와 다름 표시' }));
   });
 }

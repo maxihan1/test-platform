@@ -1,0 +1,33 @@
+// 도중에 다시 안 돌 케이스 가르기 검사 — 표시한 빨강 중 값 다름만 실패에서 빼기 · 같은 빨강 · 표시를 서버 고장 집계에서 빼기
+import { describe, expect, it, vi } from 'vitest';
+
+import { 같은오류안내, 다름번호들, 실패빨강 } from './authoring-run3-stop.js';
+
+const 표시 = (파일: string, tcId: string | null) => ({ 파일, tcId, 오류: '기획서와 다름 표시' });
+
+describe('실패빨강', () => {
+  it('표시한 케이스라도 첫 오류가 검증 실패일 때만 뺀다 — 시간 초과 · 크래시는 센다', () => {
+    const 빨강 = [['p.spec.ts A', { 상태: '빨강', 오류: '검증 실패: 한도 안내' }], ['p.spec.ts B', { 상태: '빨강', 오류: 'Test timeout of 120000ms exceeded.' }], ['q.spec.ts', { 상태: '빨강', 오류: '검증 실패: 다른 값' }]] as const;
+    expect(실패빨강(빨강, [표시('p.spec.ts', 'A'), 표시('p.spec.ts', 'B')]).map(([이름]) => 이름)).toEqual(['p.spec.ts B', 'q.spec.ts']);
+  });
+});
+
+describe('다름번호들', () => {
+  it('그 파일에 표시한 케이스 번호만 — 옛 꼴(tcId 없음)은 없다', () => {
+    expect(다름번호들([표시('p.spec.ts', 'A'), 표시('q.spec.ts', 'B'), 표시('p.spec.ts', null)], 'p.spec.ts')).toEqual(['A']);
+  });
+});
+
+describe('같은오류안내', () => {
+  const 서버 = (이름: string) => [이름, { 상태: '빨강', 오류: 'socket hang up' }] as const;
+
+  it('가른 빨강(멈춘 · 표시 · 멈춘 파일)을 빼고 셋이 남으면 안내를 찍고 true 다', () => {
+    const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 빨강 = [서버('a'), 서버('b'), 서버('c'), 서버('d')];
+    expect(같은오류안내(빨강, [], [표시('d', null)], new Set(), '앱')).toBe(true);
+    expect(말).toHaveBeenCalledTimes(1);
+    expect(같은오류안내(빨강, [], [표시('c', null), 표시('d', null)], new Set(), '앱')).toBe(false);
+    expect(같은오류안내(빨강, [표시('c', null)], [], new Set(['d']), '앱')).toBe(false);
+    말.mockRestore();
+  });
+});

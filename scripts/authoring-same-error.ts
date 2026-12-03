@@ -15,20 +15,28 @@ export function 오류모양(오류: string): string {
 }
 
 /**
- * 같은 첫 오류로 Fail 인 서로 다른 케이스가 `같은오류수` 건 이상인 묶음 가운데 가장 큰 것. 없으면 null.
- * 오류 글이 없는 Fail(`오류 글 없음`)은 같은 오류인지 알 수 없어 뺀다. 이름은 케이스 하나를 가리키는 말(파일 또는 `파일 tcId`)이다
+ * 케이스 쪽 결함으로 보이는 첫 오류 — 판정 실패 · 요소를 못 찾음 · 요소 대기 시간 초과. 숫자를 지우면 서로 다른 케이스의 틀린 주소가 한 오류로 묶여
+ * 서버가 멀쩡한데 멈추게 하므로 센 대상에서 뺀다. ponytail: 서버가 안 떠 요소 대기가 시간 초과로 끝나는 경우는 이 문장 형태로 못 가른다(서버 오류 글이 따로 찍힌 것만 센다)
+ */
+const 케이스쪽오류 = /^(?:검증 실패|못 읽음):|\b(?:locator|element|still not (?:displayed|existing)|waitFor\w*|no such element|NoSuchElement|toHave\w+|toBe\w+|toContain\w+)\b|Timeout \d+ms exceeded|expect\(|요소를? (?:못|찾)/i;
+
+/**
+ * 같은 첫 오류로 Fail 인 서로 다른 파일(프로시저)이 `같은오류수` 개 이상인 묶음 가운데 가장 큰 것. 없으면 null.
+ * 오류 글이 없는 Fail(`오류 글 없음`)은 같은 오류인지 알 수 없고, 케이스 쪽 결함으로 보이는 오류는 서버 고장의 증거가 아니라 뺀다.
+ * 이름은 케이스 하나를 가리키는 말(파일 또는 `파일 tcId`)이고 같은 파일의 케이스 여럿은 하나로 센다 — 한 프로시저가 앞 케이스 하나에 막힌 것일 수 있다
  */
 export function 같은첫오류(줄들: readonly (readonly [이름: string, 오류: string | null])[]): { 오류: string; 케이스들: string[] } | null {
-  const 묶음 = new Map<string, { 오류: string; 케이스들: Set<string> }>();
+  const 묶음 = new Map<string, { 오류: string; 케이스들: Set<string>; 파일들: Set<string> }>();
   for (const [이름, 오류] of 줄들) {
-    if (오류 === null || 오류 === '' || 오류 === '오류 글 없음') continue;
+    if (오류 === null || 오류 === '' || 오류 === '오류 글 없음' || 케이스쪽오류.test(오류)) continue;
     const 모양 = 오류모양(오류);
-    const 칸 = 묶음.get(모양) ?? { 오류, 케이스들: new Set<string>() };
+    const 칸 = 묶음.get(모양) ?? { 오류, 케이스들: new Set<string>(), 파일들: new Set<string>() };
     칸.케이스들.add(이름);
+    칸.파일들.add(이름.split(' ')[0]!);
     묶음.set(모양, 칸);
   }
-  const 가장큰 = [...묶음.values()].sort((a, b) => b.케이스들.size - a.케이스들.size)[0];
-  return 가장큰 !== undefined && 가장큰.케이스들.size >= 같은오류수 ? { 오류: 가장큰.오류, 케이스들: [...가장큰.케이스들] } : null;
+  const 가장큰 = [...묶음.values()].sort((a, b) => b.파일들.size - a.파일들.size)[0];
+  return 가장큰 !== undefined && 가장큰.파일들.size >= 같은오류수 ? { 오류: 가장큰.오류, 케이스들: [...가장큰.케이스들] } : null;
 }
 
 /** 멈출 때 찍는 안내 — 서버 상태를 먼저 보게 한다. 케이스 · 도우미 · 화면 객체는 서버를 확인하기 전에 고치지 않는다 */

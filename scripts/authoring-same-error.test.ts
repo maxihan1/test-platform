@@ -24,6 +24,21 @@ describe('같은첫오류', () => {
     expect(같은첫오류(줄.slice(0, 2))).toBeNull();
   });
 
+  it('케이스 쪽 결함으로 보이는 오류(판정 실패 · 요소를 못 찾음 · 요소 대기 시간 초과)는 세지 않는다', () => {
+    for (const 오류 of ['검증 실패: 글자 수 안내가 보인다', 'locator.click: Timeout 30000ms exceeded.', 'element ("~로그인") still not displayed after 10000ms', 'expect(received).toHaveText(expected)', 'no such element: 버튼 12']) {
+      expect(같은첫오류([['a', 오류], ['b', 오류], ['c', 오류]])).toBeNull();
+    }
+    for (const 오류 of ['connect ECONNREFUSED 10.0.0.5:8080', '503 Service Unavailable', 'socket hang up']) {
+      expect(같은첫오류([['a', 오류], ['b', 오류], ['c', 오류]])?.케이스들).toEqual(['a', 'b', 'c']);
+    }
+  });
+
+  it('서로 다른 파일이 셋이어야 한다 — 한 프로시저 안 케이스 셋은 하나로 센다', () => {
+    expect(같은첫오류([['p.spec.ts A', 'socket hang up'], ['p.spec.ts B', 'socket hang up'], ['p.spec.ts C', 'socket hang up']])).toBeNull();
+    expect(같은첫오류([['p.spec.ts A', 'socket hang up'], ['p.spec.ts B', 'socket hang up'], ['q.spec.ts A', 'socket hang up']])).toBeNull();
+    expect(같은첫오류([['p.spec.ts A', 'socket hang up'], ['q.spec.ts A', 'socket hang up'], ['r.spec.ts A', 'socket hang up']])?.케이스들).toHaveLength(3);
+  });
+
   it('같은 케이스가 여러 번 나와도 하나로 세고 오류 글이 없는 줄은 뺀다', () => {
     expect(같은첫오류([['a', '깨짐'], ['a', '깨짐'], ['a', '깨짐']])).toBeNull();
     expect(같은첫오류([['a', null], ['b', '오류 글 없음'], ['c', null]])).toBeNull();
@@ -77,6 +92,22 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
 }
 
 describe('폰실행 — 서로 다른 케이스 셋이 같은 첫 오류로 빨가면 중단', () => {
+  it('같은 화면 객체 주소 오류 셋은 서버 고장으로 안 읽는다', async () => {
+    const t = 판짜기({ 'A-FN-001.spec.ts': 'element ("~로그인") still not displayed after 10000ms', 'A-FN-002.spec.ts': 'element ("~로그인") still not displayed after 10000ms', 'A-FN-003.spec.ts': 'element ("~로그인") still not displayed after 10000ms' });
+    expect(await t.부르기()).toBe(1);
+    expect(t.찍힌()).toMatch(/빨강 3건/);
+    expect(t.찍힌()).not.toMatch(/같은 첫 오류로 Fail/);
+  });
+
+  it('서버 오류 셋이면 Fail 기록 · 빨강 출력을 다 찍은 뒤 안내하고 1 로 끝난다', async () => {
+    const t = 판짜기({ 'A-FN-001.spec.ts': 'connect ECONNREFUSED 10.0.0.5:8080', 'A-FN-002.spec.ts': 'connect ECONNREFUSED 10.0.0.5:8081', 'A-FN-003.spec.ts': 'connect ECONNREFUSED 10.0.0.5:8082' });
+    expect(await t.부르기()).toBe(1);
+    const 글 = t.찍힌();
+    expect(글).toMatch(/빨강 3건/);
+    expect(글).toMatch(/Fail 기록 1곳/);
+    expect(글.indexOf('Fail 기록')).toBeLessThan(글.indexOf('같은 첫 오류로 Fail'));
+  });
+
   it('요청 번호만 다른 같은 오류 셋이면 서버부터 보라고 안내하고 1 로 끝난다', async () => {
     const t = 판짜기({ 'A-FN-001.spec.ts': '서버가 500 으로 답했다 (요청 101)', 'A-FN-002.spec.ts': '서버가 500 으로 답했다 (요청 202)', 'A-FN-003.spec.ts': '서버가 500 으로 답했다 (요청 303)' });
     expect(await t.부르기()).toBe(1);
@@ -92,6 +123,20 @@ describe('폰실행 — 서로 다른 케이스 셋이 같은 첫 오류로 빨�
     appendFileSync(다름파일(표시.결과폴더), 'A-FN-003\n');
     await 표시.부르기();
     expect(표시.찍힌()).not.toMatch(/같은 첫 오류로 Fail/);
+    // 옛 꼴 파일은 한 번 돌아 빨간 걸 본 뒤부터 멈춘 것으로 센다
+    await 표시.부르기();
     expect(표시.찍힌()).toMatch(/기획서와 다름 1건은 끝 회차까지/);
+  });
+});
+
+describe('폰실행 — 기획서와 다름으로 표시한 빨강은 값 다름일 때만 실패에서 뺀다', () => {
+  it('첫 오류가 검증 실패면 표시한 케이스만 빨간 채여도 0 으로 끝나고, 시간 초과면 표시해도 실패로 센다', async () => {
+    const 값다름 = 판짜기({ 'A-FN-001.spec.ts': '검증 실패: 글자 수 한도 안내가 보인다' });
+    appendFileSync(다름파일(값다름.결과폴더), 'A-FN-001\n');
+    expect(await 값다름.부르기()).toBe(0);
+
+    const 시간초과 = 판짜기({ 'A-FN-001.spec.ts': 'Test timeout of 120000ms exceeded.' });
+    appendFileSync(다름파일(시간초과.결과폴더), 'A-FN-001\n');
+    expect(await 시간초과.부르기()).toBe(1);
   });
 });
