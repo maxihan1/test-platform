@@ -25,7 +25,7 @@ description: 작성 에이전트(scripts/authoring-agent.ts)의 자식 세션이
 | `tpx-cases/references/4-selector-common.md` | 공통 절차 4 에서 `4-selector.md` 대신 |
 | `tpx-cases/references/5-stable-game.md` | `5-stable.md` 를 열 때 이어서 — 기다림 |
 | `tpx-cases/references/test-design-game.md` | `test-design.md` 를 열 때 이어서 — 게임 관점 칸 |
-| `tpx-author/references/fanout-game.md` | `fanout.md` 를 열 때 이어서 — 폰은 자식만 |
+| `tpx-author/references/fanout-game.md` | `fanout.md` 를 열 때 이어서 — 디바이스는 메인만, 보조는 지도 기록으로 |
 | `tpx-author/references/prd-game.md` | `prd.md` 를 열 때 이어서 — 게임 표 · 기획서 빈 곳 · 배운 것 옮기기 |
 | `tpx-author/references/apply-game.md` | `apply.md` §7 테스트 고침에서 이어서 — 게임 케이스 고치기 |
 | `tpx-cases/references/procedure.md` | 프롬프트 머리에 「이 애플리케이션은 테스트 프로시저로 쓴다.」 줄이 있으면 표를 쓰기 전 — 기능 갈래의 흐름 짜기 · 프로시저 절 · 파일 꼴 · 돌려 보기(게임에서 더 볼 것은 `game.md` §9) |
