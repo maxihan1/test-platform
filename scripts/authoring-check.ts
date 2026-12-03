@@ -202,7 +202,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     // 웹 준비 도우미. 손본 준비 도우미의 표본 실행 Pass · 경로 · 보류 전 준비 후보 (작성 §3.6 팬아웃 "만든 공용 부품은 표본 케이스로 거른다" · PRP-F4-01)
     if (env[웹자료환경]) 결과들.push(...웹준비결과(트리, 바뀐, 폴더, 접두사, env[웹자료환경], env.AUTHORING_GATE3_DIR, (경로들) => 기준글읽기(env.AUTHORING_BASE_LIST, 경로들), 볼));
     // API admin · 도우미 경로는 원문 · 애플리케이션 가이드에 있나 · 보류 전 만들기 API (도메인/API §3.8 "작성" · PRP-F5-01)
-    if (env[API자료환경]) 결과들.push(...API준비결과(트리, 바뀐, 폴더, 접두사, env[API자료환경], 볼));
+    if (env[API자료환경]) 결과들.push(...API준비결과(트리, 바뀐, 폴더, 접두사, env[API자료환경], (경로들) => 기준글읽기(env.AUTHORING_BASE_LIST, 경로들), 볼));
     결과들.push(...절결과(트리, 표, 폴더, 바뀐, env));
     // 이번에 바뀐 케이스 · 도우미 코드의 구조 · 냄새 — 못 읽으면 폴더 전체를 경고로만 본다 (작성 §3.6 「프로시저 짜기」 · AIM-F4-01)
     결과들.push(...품질검사들(트리, 폴더, 바뀐, env));

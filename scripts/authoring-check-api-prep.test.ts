@@ -14,16 +14,22 @@ const 문서 = {
     '/devices': { post: {}, get: {} },
     '/devices/{id}': { get: {}, delete: {} },
     '/admin/devices/{id}/reset': { post: {} },
+    '/pushes': { $ref: '#/components/pathItems/Pushes' },
   },
+  components: { pathItems: { Pushes: { post: {} } } },
 };
 
 describe('원문경로들', () => {
   it('메서드마다 경로 칸을 읽고 서버 주소의 앞 경로(변수는 기본값)를 붙인 것도 든다', () => {
     const 들 = 원문경로들(문서);
-    expect(들).toContainEqual({ 메서드: 'POST', 칸: ['devices'] });
-    expect(들).toContainEqual({ 메서드: 'POST', 칸: ['v1', 'devices'] });
-    expect(들).toContainEqual({ 메서드: 'DELETE', 칸: ['v1', 'devices', '*'] });
+    expect(들).toContainEqual({ 메서드: 'POST', 틀: '/devices', 칸: ['devices'] });
+    expect(들).toContainEqual({ 메서드: 'POST', 틀: '/devices', 칸: ['v1', 'devices'] });
+    expect(들).toContainEqual({ 메서드: 'DELETE', 틀: '/devices/{id}', 칸: ['v1', 'devices', '*'] });
     expect(원문경로들(null)).toEqual([]);
+  });
+
+  it('$ref 로 적은 경로 항목도 따라가 메서드를 읽는다', () => {
+    expect(원문경로들(문서)).toContainEqual({ 메서드: 'POST', 틀: '/pushes', 칸: ['v1', 'pushes'] });
   });
 });
 
@@ -40,6 +46,13 @@ describe('admin경로들 · 원문밖경로', () => {
     const 글 = 'export async function 등록(req: APIRequestContext) {\n  await req.post(`/v1/devices`);\n  await req.delete(`/v1/devices/${id}/all`);\n}';
     expect(원문밖경로([{ 경로: 'tests/ntf/helpers/api.helper.ts', 글 }], 아는)).toEqual([expect.stringMatching(/:3 \/v1\/devices\/\$\{id\}\/all\. 도우미가 부르는 경로가/)]);
   });
+
+  it('기준 글에 이미 있던 주소는 앞 작성 몫이라 안 보고, 이번에 더한 주소만 본다', () => {
+    const 옛 = "export async function 씨앗(req: APIRequestContext) {\n  await req.post('/v1/internal/seed');\n}";
+    const 글 = `${옛}\nexport async function 정리(req: APIRequestContext) {\n  await req.post('/v1/internal/wipe');\n}`;
+    const 경로 = 'tests/ntf/helpers/api.helper.ts';
+    expect(원문밖경로([{ 경로, 글 }], 아는, new Map([[경로, 옛]]))).toEqual([expect.stringContaining('/v1/internal/wipe')]);
+  });
 });
 
 describe('없어진경로들', () => {
@@ -47,6 +60,11 @@ describe('없어진경로들', () => {
     const 사본 = JSON.stringify({ 작업: [{ change: 'REMOVED', path: '/v1/legacy/{id}' }, { change: 'CHANGED', path: '/v1/devices' }] });
     expect(없어진경로들(사본)).toEqual([['v1', 'legacy', '*']]);
     expect(없어진경로들('{')).toEqual([]);
+  });
+
+  it('서버 앞 경로를 주면 붙인 칸도 든다', () => {
+    const 사본 = JSON.stringify({ 작업: [{ change: 'REMOVED', path: '/legacy/{id}' }] });
+    expect(없어진경로들(사본, '/v1')).toEqual([['legacy', '*'], ['v1', 'legacy', '*']]);
   });
 });
 
@@ -61,15 +79,16 @@ describe('만들기있는보류', () => {
     '| FN-3 | `NTF-FN-003` | 보류 — 서버 오류(5xx): POST /v1/pushes |',
     '| FN-4 | `NTF-FN-004` | NTF-REQ-004 |',
     '| FN-5 | `NTF-FN-005` | 보류 — 연말 결산이 없다 |',
+    '| FN-6 | `NTF-FN-006` | 보류 — 끊김: GET /v1/devices |',
   ].join('\n');
 
-  it('원문에 만들기 API 가 있으면 이번에 바뀐 보류 줄을 짚고 계정 미등록 · 서버 오류 보류는 뺀다', () => {
-    const 줄들 = 만들기있는보류(표, 원문경로들(문서), new Set(['NTF-FN-001', 'NTF-FN-002', 'NTF-FN-003', 'NTF-FN-004']));
-    expect(줄들).toEqual([expect.stringMatching(/^요구 FN-1\(NTF-FN-001\)\. .*\/devices/)]);
+  it('원문에 만들기 API 가 있으면 이번에 바뀐 보류 줄을 짚고 계정 미등록 · 서버 오류 · 끊김 보류는 뺀다', () => {
+    const 줄들 = 만들기있는보류(표, 원문경로들(문서), new Set(['NTF-FN-001', 'NTF-FN-002', 'NTF-FN-003', 'NTF-FN-004', 'NTF-FN-006']));
+    expect(줄들).toEqual([expect.stringMatching(/^요구 FN-1\(NTF-FN-001\)\. .*\(\/devices · \/admin\/devices\/\{id\}\/reset · \/pushes\)/)]);
   });
 
   it('원문에 만들기 API 가 없으면 짚지 않는다', () => {
-    expect(만들기있는보류(표, [{ 메서드: 'GET', 칸: ['devices'] }])).toEqual([]);
+    expect(만들기있는보류(표, [{ 메서드: 'GET', 틀: '/devices' }])).toEqual([]);
   });
 });
 
@@ -87,27 +106,41 @@ describe('API준비결과', () => {
   afterEach(() => rmSync(트리, { recursive: true, force: true }));
 
   const 바뀐 = ['tests/ntf/NTF-FN-001.spec.ts'];
+  const 새파일 = () => new Map<string, string>();
 
   it('원문에 없는 admin 경로를 막는다', () => {
     writeFileSync(join(자료, 'api-doc.json'), JSON.stringify(문서));
-    expect(API준비결과(트리, 바뀐, 'ntf', 'NTF', 자료)).toEqual([expect.objectContaining({ 이름: 'API admin · 도우미 경로', ok: false, 줄들: [expect.stringContaining('/v1/admin/wipe')] })]);
+    expect(API준비결과(트리, 바뀐, 'ntf', 'NTF', 자료, 새파일)).toEqual([expect.objectContaining({ 이름: 'API admin · 도우미 경로', ok: false, 줄들: [expect.stringContaining('/v1/admin/wipe')] })]);
   });
 
   it('애플리케이션 가이드에 적힌 경로 · 없어진 API 경로는 아는 경로다', () => {
     writeFileSync(join(자료, 'api-doc.json'), JSON.stringify(문서));
     writeFileSync(join(트리, 'docs', 'cases', 'NTF.guide.md'), '## 테스트 데이터\n- 초기화: `POST /v1/admin/wipe`\n');
-    expect(API준비결과(트리, 바뀐, 'ntf', 'NTF', 자료)).toEqual([expect.objectContaining({ ok: true, 줄들: [] })]);
+    expect(API준비결과(트리, 바뀐, 'ntf', 'NTF', 자료, 새파일)).toEqual([expect.objectContaining({ ok: true, 줄들: [] })]);
     rmSync(join(트리, 'docs', 'cases', 'NTF.guide.md'));
-    writeFileSync(join(자료, 'api-apply.json'), JSON.stringify({ 작업: [{ change: 'REMOVED', path: '/v1/admin/wipe' }] }));
-    expect(API준비결과(트리, 바뀐, 'ntf', 'NTF', 자료)).toEqual([expect.objectContaining({ ok: true, 줄들: [] })]);
+    writeFileSync(join(자료, 'api-apply.json'), JSON.stringify({ 작업: [{ change: 'REMOVED', path: '/admin/wipe' }] }));
+    expect(API준비결과(트리, 바뀐, 'ntf', 'NTF', 자료, 새파일)).toEqual([expect.objectContaining({ ok: true, 줄들: [] })]);
+  });
+
+  it('가이드에 메서드를 앞에 적은 한 칸 경로도 아는 경로다', () => {
+    writeFileSync(join(자료, 'api-doc.json'), JSON.stringify(문서));
+    writeFileSync(join(트리, 'tests', 'ntf', 'NTF-FN-001.spec.ts'), "await admin.post('/reset');");
+    expect(API준비결과(트리, 바뀐, 'ntf', 'NTF', 자료, 새파일)).toEqual([expect.objectContaining({ ok: false })]);
+    writeFileSync(join(트리, 'docs', 'cases', 'NTF.guide.md'), '- 초기화: POST /reset\n');
+    expect(API준비결과(트리, 바뀐, 'ntf', 'NTF', 자료, 새파일)).toEqual([expect.objectContaining({ ok: true, 줄들: [] })]);
+  });
+
+  it('기준 글을 못 읽으면 경로 대조는 경고로만 낸다', () => {
+    writeFileSync(join(자료, 'api-doc.json'), JSON.stringify(문서));
+    expect(API준비결과(트리, 바뀐, 'ntf', 'NTF', 자료, () => ({ 까닭: '기준 없음' }))).toEqual([expect.objectContaining({ ok: true, 경고: true })]);
   });
 
   it('원문을 못 읽으면 경고로만 내고, 바뀐 파일을 못 읽으면 건너뛴다', () => {
-    expect(API준비결과(트리, 바뀐, 'ntf', 'NTF', 자료)).toEqual([expect.objectContaining({ ok: true, 경고: true })]);
-    expect(API준비결과(트리, { 까닭: 'x' }, 'ntf', 'NTF', 자료)).toEqual([expect.objectContaining({ ok: true, 경고: true, 줄들: [expect.stringContaining('건너뛰었다')] })]);
+    expect(API준비결과(트리, 바뀐, 'ntf', 'NTF', 자료, 새파일)).toEqual([expect.objectContaining({ ok: true, 경고: true })]);
+    expect(API준비결과(트리, { 까닭: 'x' }, 'ntf', 'NTF', 자료, 새파일)).toEqual([expect.objectContaining({ ok: true, 경고: true, 줄들: [expect.stringContaining('건너뛰었다')] })]);
   });
 
   it('이번에 바뀐 케이스 파일이 없으면 경로 줄을 안 낸다', () => {
-    expect(API준비결과(트리, ['docs/cases/NTF.md'], 'ntf', 'NTF', 자료)).toEqual([]);
+    expect(API준비결과(트리, ['docs/cases/NTF.md'], 'ntf', 'NTF', 자료, 새파일)).toEqual([]);
   });
 });

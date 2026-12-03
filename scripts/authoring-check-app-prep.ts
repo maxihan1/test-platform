@@ -108,9 +108,12 @@ export function 가이드경로들(자료: string, 가이드글: string | null):
   } catch {
     // 가이드 원본이 없다
   }
-  const 길들 = 글들.flatMap((g) => [...g.matchAll(/(?:https?:\/\/[^\s/'"`)]+)?(\/[\w\-./:{}<>$*%]+)/g)].map((m) => m[1]!));
-  // 가이드 글은 날짜(2026/12/04) · and/or 같은 잡음이 섞인다 — 칸 둘 이상이고 첫 칸이 고정 글자인 것만 경로로 친다
-  return 길들.map((x) => 경로칸(x.replace(/[.,:;)]+$/, ''))).filter((x): x is string[] => x !== null && x.length >= 2 && x[0] !== '*');
+  const 길들 = 글들.flatMap((g) => [...g.matchAll(/(?:\b(GET|POST|PUT|PATCH|DELETE|HEAD)\s+)?(?:https?:\/\/[^\s/'"`)]+)?(\/[\w\-./:{}<>$*%]+)/g)].map((m) => ({ 메서드: m[1] !== undefined, 길: m[2]! })));
+  // 가이드 글은 날짜(2026/12/04) · and/or 같은 잡음이 섞인다 — 칸 둘 이상(메서드를 앞에 적은 `POST /reset` 은 한 칸도)이고 첫 칸이 고정 글자인 것만 경로로 친다
+  return 길들.flatMap(({ 메서드, 길 }) => {
+    const 칸 = 경로칸(길.replace(/[.,:;)]+$/, ''));
+    return 칸 !== null && (칸.length >= 2 || (메서드 && 칸.length === 1)) && 칸[0] !== '*' ? [칸] : [];
+  });
 }
 
 /** 아는 경로 — 애플리케이션 가이드 경로와 앱 조작 맵 API 줄(받은 맵 · 이번 줄) */
