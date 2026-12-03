@@ -19,13 +19,18 @@ const 빈손도우미 = `export async function 대상이올때까지(game: GameD
 
 describe('품질경고 · 빈손 시간 초과', () => {
   it('시간 상한 반복이 끝나면 null 만 반환하는 도우미를 경고한다', () => {
-    const r = 품질경고([파일('tests/x/helpers/wait.helper.ts', 빈손도우미)], [파일('tests/x/helpers/wait.helper.ts', 빈손도우미), 파일('tests/x/a.spec.ts', "import { 대상이올때까지 } from './helpers/wait.helper.js';")], new Map());
+    const r = 품질경고([파일('tests/x/helpers/wait.helper.ts', 빈손도우미)], [파일('tests/x/helpers/wait.helper.ts', 빈손도우미), 파일('tests/x/a.spec.ts', "import { 대상이올때까지 } from './helpers/wait.helper.js';")], new Map(), true);
     expect(r).toHaveLength(1);
     expect(r[0]).toMatch(/^tests\/x\/helpers\/wait\.helper\.ts:6 시간 초과 때 빈 값만 반환/);
   });
 
+  it('게임이 아니면 경고하지 않는다', () => {
+    const r = 품질경고([파일('tests/x/helpers/wait.helper.ts', 빈손도우미)], [파일('tests/x/helpers/wait.helper.ts', 빈손도우미), 파일('tests/x/a.spec.ts', "import { 대상이올때까지 } from './helpers/wait.helper.js';")], new Map());
+    expect(r).toEqual([]);
+  });
+
   it('기준 글에 이미 있던 곳은 경고하지 않는다', () => {
-    const r = 품질경고([파일('tests/x/helpers/wait.helper.ts', 빈손도우미)], [파일('tests/x/helpers/wait.helper.ts', 빈손도우미), 파일('tests/x/a.spec.ts', "import { 대상이올때까지 } from './helpers/wait.helper.js';")], new Map([['tests/x/helpers/wait.helper.ts', 빈손도우미]]));
+    const r = 품질경고([파일('tests/x/helpers/wait.helper.ts', 빈손도우미)], [파일('tests/x/helpers/wait.helper.ts', 빈손도우미), 파일('tests/x/a.spec.ts', "import { 대상이올때까지 } from './helpers/wait.helper.js';")], new Map([['tests/x/helpers/wait.helper.ts', 빈손도우미]]), true);
     expect(r).toEqual([]);
   });
 });
@@ -62,6 +67,35 @@ async function 다() {
 }
 `;
     expect(빈손시간초과자리(글)).toEqual([6]);
+  });
+
+  it('안에서 시각 if 로 break 하는 반복 뒤 빈 반환과 case 안 반복 뒤 빈 반환을 짚는다', () => {
+    const 글 = `async function 가() {
+  for (const x of 목록) {
+    if (Date.now() > 끝) break;
+  }
+  return null;
+}
+async function 나(m) {
+  switch (m) {
+    case 'a':
+      while (Date.now() < 끝) {}
+      return false;
+  }
+}
+`;
+    expect(빈손시간초과자리(글)).toEqual([5, 11]);
+  });
+
+  it('몸통에서 시각을 다른 데 쓰기만 하는 반복 뒤의 빈 반환은 짚지 않는다', () => {
+    const 글 = `async function 가() {
+  for (const x of 목록) {
+    기록(x, Date.now());
+  }
+  return null;
+}
+`;
+    expect(빈손시간초과자리(글)).toEqual([]);
   });
 
   it('마지막 본 값을 싣고 던지거나 값을 반환하면 짚지 않는다', () => {
