@@ -67,6 +67,44 @@ describe('품질 경고 머리 — 기준 글을 못 읽은 이유', () => {
   });
 });
 
+describe('키 목록 누르기 — 이번 작성이 신규로 쓰거나 변경한 반복만 막는다', () => {
+  const 도우미경로 = 'tests/x/helpers/menu.helper.ts';
+  const 반복 = (키들: string) => `  for (const 키 of [${키들}]) { await game.key(키); await 쉬기(1000); }\n`;
+  const 도우미글 = (몸: string) => `export async function 들어가기(game: G) {\n${몸}}\n`;
+  const 케이스 = { 'tests/x/X-TP-001.spec.ts': 절차글("await test.cleanup('치운다', async () => undefined);\n  await 들어가기(game);").replace("import {", "import { 들어가기 } from './helpers/menu.helper.js';\nimport {") };
+
+  function 기준두고(이름: string, 기준글: string, 지금글: string) {
+    const 트리 = 트리만들기(이름, { ...케이스, [도우미경로]: 기준글 });
+    const git = (...인자: string[]) => execFileSync('git', ['-c', 'user.email=a@b.c', '-c', 'user.name=t', ...인자], { cwd: 트리, encoding: 'utf8' });
+    git('init', '-q');
+    git('add', '.');
+    git('commit', '-q', '-m', 'base');
+    const 목록 = join(밖, `${이름}-목록.z`);
+    writeFileSync(목록, git('ls-tree', '-r', '-z', 'HEAD', '--', 'tests'));
+    writeFileSync(join(트리, 도우미경로), 지금글);
+    return 품질검사들(트리, 'x', [도우미경로], { AUTHORING_BASE_LIST: 목록 });
+  }
+
+  it('신규로 쓴 반복은 그 줄을 짚어 막는다', () => {
+    const r = 기준두고('키목록신규', 도우미글(''), 도우미글(반복("'Return', 'RightArrow', 'Return'")));
+    expect(r.find((x) => x.이름 === '화면 확인 없이 키 목록 누르기')).toMatchObject({ ok: false, 줄들: [expect.stringMatching(/^tests\/x\/helpers\/menu\.helper\.ts:2 /)] });
+    expect(r.find((x) => x.이름 === '품질 경고')?.줄들.join('\n') ?? '').not.toContain('키 목록');
+  });
+
+  it('키를 변경한 반복도 막고, 기준에 그대로 있던 반복은 안 짚는다', () => {
+    expect(기준두고('키목록변경', 도우미글(반복("'Return'")), 도우미글(반복("'Return', 'Return'"))).find((x) => x.이름 === '화면 확인 없이 키 목록 누르기')?.ok).toBe(false);
+    const 그대로 = 기준두고('키목록그대로', 도우미글(반복("'Return'")), `// 다른 줄만 변경\n${도우미글(반복("'Return'"))}`);
+    expect(그대로.map((x) => x.이름)).not.toContain('화면 확인 없이 키 목록 누르기');
+  });
+
+  it('기준 글을 못 읽으면 막지 않고 품질 경고로만 낸다', () => {
+    const 트리 = 트리만들기('키목록기준없음', { ...케이스, [도우미경로]: 도우미글(반복("'Return'")) });
+    const r = 품질검사들(트리, 'x', [도우미경로], {});
+    expect(r.map((x) => x.이름)).not.toContain('화면 확인 없이 키 목록 누르기');
+    expect(r.find((x) => x.이름 === '품질 경고')?.줄들.join('\n')).toContain('키 목록을 화면 확인 없이 차례로 누르기');
+  });
+});
+
 describe('기준글읽기 · 서비스종류읽기', () => {
   it('기준 목록의 blob 으로 기준 글을 읽고, 목록에 없는 파일은 새 파일이라 뺀다 · 목록이 없으면 null', () => {
     const 트리 = 트리만들기('기준', { 'tests/x/a.ts': '옛 글\n' });
