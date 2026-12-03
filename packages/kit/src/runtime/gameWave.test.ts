@@ -106,6 +106,29 @@ describe('웨이브넘기기', () => {
     expect(출현.웨이브).toBe(5);
   });
 
+  it('게임이 넘기기를 한 번 안 받아 번호 · 적 수가 그대로면 같은 넘기기 call 들을 다시 불러 넘긴다', async () => {
+    const 시간 = 가짜시간();
+    let 웨이브 = 2;
+    let 받은넘기기 = 0;
+    const 부름: string[] = [];
+    // 첫 SkipWave 는 무시하고 두 번째부터 번호를 올린다
+    const game = {
+      get: async () => 웨이브,
+      setupCall: async (_주소: string, 메서드: string) => {
+        부름.push(메서드);
+        if (메서드.endsWith('SkipWave') && (받은넘기기 += 1) >= 2) 웨이브 += 1;
+      },
+    };
+    await expect(웨이브넘기기(game, 자리(), async () => 웨이브 >= 3, 시간)).resolves.toBe(true);
+    expect(부름).toEqual(['Spawner.ClearLive', 'Spawner.SkipWave', 'Spawner.ClearLive', 'Spawner.SkipWave']);
+  });
+
+  it('다시 불러도 번호 · 적 수가 상한 동안 그대로면 몇 번 불렀는지 달아 던진다', async () => {
+    const 시간 = 가짜시간();
+    const 멈춘 = { get: async () => 2, setupCall: async () => undefined };
+    await expect(웨이브넘기기(멈춘, 자리(), async () => false, 시간)).rejects.toThrow(/^웨이브 2 이 30초 안에 넘어가지 않았습니다 \(넘기기를 3번 불렀다 · 10초마다 다시 부름 · /);
+  });
+
   it('번호 · 적 수가 상한 동안 그대로면 시간 초과로 던진다 · 바뀌는 동안은 상한을 넘겨도 기다린다', async () => {
     let 지금 = 0;
     const 쉬기 = async (ms: number) => void (지금 += ms);
