@@ -1,4 +1,4 @@
-// 도우미 목록 검사 — 내보낸 함수의 서명 · 실행 기록 · 쓰는 케이스를 한 줄로 찍고, 가장 새 기록을 고르며, 타입만 내보낸 것은 뺀다
+// 도우미 목록 검사. 내보낸 함수의 서명 · 실행 기록 · 쓰는 케이스를 한 줄로 찍고, 가장 새 기록을 고르며, 타입만 내보낸 것은 뺀다
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -26,10 +26,14 @@ describe('기록모으기', () => {
     writeFileSync(join(d, 'trials.json'), '{}');
     const r = 기록모으기(d, 게임기록줄이기);
     expect([...r.keys()]).toEqual(['맵들어가기']);
-    expect(r.get('맵들어가기')).toEqual({ 건수: 2, 장면: 'BossRoom3', ms: 12168, 오류: 1 });
+    expect(r.get('맵들어가기')).toEqual({ 건수: 2, 장면: 'BossRoom3', ms: 12168, 오류: 1, 결과: '완료' });
   });
 
-  it('자리가 없으면 빈 목록이고 깨진 기록은 까닭을 남긴다', () => {
+  it('도우미가 던진 기록은 던졌다로 줄이고 오류에 센다', () => {
+    expect(게임기록줄이기({ 장면들: ['Menu'], 걸린ms: 30000, 게임오류: [], 오류: '맵에 못 들어갔다 시간 초과' })).toEqual({ 장면: 'Menu', ms: 30000, 오류: 1, 결과: '던졌다(맵에 못 들어갔다 시간 초과)' });
+  });
+
+  it('자리가 없으면 빈 목록이고 깨진 기록은 이유를 남긴다', () => {
     expect(기록모으기(join(임시(), '없음'), 게임기록줄이기).size).toBe(0);
     const d = 임시();
     writeFileSync(join(d, '20261202000000000-걷기.json'), '{');
@@ -45,7 +49,7 @@ describe('줄 글', () => {
 
   it('기록 칸과 쓰는 곳 칸', () => {
     expect(기록글(undefined)).toBe('실행 기록 없음');
-    expect(기록글({ 건수: 3, 장면: 'BossRoom3', ms: 12168, 오류: 0 })).toBe('실행 3번 · 마지막 장면 BossRoom3 · 12.2초 · 오류 0');
+    expect(기록글({ 건수: 3, 장면: 'BossRoom3', ms: 12168, 오류: 0, 결과: '완료' })).toBe('실행 3번 · 마지막 장면 BossRoom3 · 12.2초 · 완료 · 오류 0');
     expect(쓰는곳글({ 케이스: [], 다른도우미: 0 })).toBe('케이스 0');
     expect(쓰는곳글({ 케이스: ['A', 'B', 'C', 'D'], 다른도우미: 2 })).toBe('케이스 4 (A, B, C 외) · 도우미 2');
   });
@@ -65,6 +69,7 @@ describe('쓰는곳', () => {
       ['/t/CAT-TP-001.spec.ts', 'await 맵들어가기(game, 2);'],
       ['/t/CAT-TP-003.spec.ts', 'await 셋째맵들어가기(game);'],
       ['/t/helpers/stage.helper.ts', 'import { 맵들어가기 } from "./map.helper.js";'],
+      ['/t/CAT-TP-004.spec.ts', 'await 메뉴.맵들어가기();'],
     ]);
     expect(쓰는곳('맵들어가기', '/t/helpers/map.helper.ts', 글)).toEqual({ 케이스: ['CAT-TP-001', 'CAT-TP-002'], 다른도우미: 1 });
   });
@@ -87,7 +92,7 @@ describe('목록', () => {
 
     const 글 = 목록(뿌리, 'cat', 자료);
     expect(글).toContain('tests/cat/helpers/combat.helper.ts');
-    expect(글).toContain(':2 보스가나올때까지 (한도초?: number) => Promise<string | null> · 실행 1번 · 마지막 장면 Winter · 4.0초 · 오류 0 · 케이스 1 (CAT-TP-009)');
+    expect(글).toContain(':2 보스가나올때까지 (한도초?: number) => Promise<string | null> · 실행 1번 · 마지막 장면 Winter · 4.0초 · 완료 · 오류 0 · 케이스 1 (CAT-TP-009)');
     expect(글).toContain(':5 보스이름 RegExp · 실행 기록 없음 · 케이스 0');
     expect(글).not.toMatch(/^ {2}:\d+ 줄 /m);
   });
@@ -99,5 +104,9 @@ describe('목록', () => {
     writeFileSync(join(뿌리, 'tests', 'app', 'helpers', 'api.helper.ts'), 'export async function 로그인(id: string) { return id; }');
     expect(목록(뿌리, 'app')).toContain(':1 로그인 (id: string) => Promise<string> · 케이스 0');
     expect(목록(뿌리, 'none')).toBe('tests/none 에 helpers · components 파일이 없다');
+    const 설정없음 = 임시();
+    mkdirSync(join(설정없음, 'tests', 'app', 'helpers'), { recursive: true });
+    writeFileSync(join(설정없음, 'tests', 'app', 'helpers', 'api.helper.ts'), 'export const a = 1;');
+    expect(목록(설정없음, 'app')).toMatch(/tsconfig\.json 을 못 읽었다/);
   });
 });

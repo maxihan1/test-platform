@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { 내보내나, 도우미찾기, 실행, 앱기록남기기, 앱기록자리 } from './authoring-app-state.js';
+import { 값모양, 내보내나, 도우미찾기, 실행, 앱기록남기기, 앱기록자리 } from './authoring-app-state.js';
 
 const 도우미 = `
 export async function 계정만들기(request, 아이디, 비밀번호) {
@@ -144,6 +144,12 @@ describe('도우미찾기', () => {
     rmSync(join(t, 'tests', 'a', 'helpers'), { recursive: true });
     symlinkSync(밖, join(t, 'tests', 'a', 'helpers'));
     expect(도우미찾기(t, 'a', '계정만들기')).toBeNull();
+  });
+});
+
+describe('값모양', () => {
+  it('글은 길이만 남겨 토큰이 파일에 안 남고, 숫자 · 참거짓 · 구조는 남긴다', () => {
+    expect(값모양({ accessToken: 'eyJhbGciOi', id: 7, ok: true, items: [1, 2, 3, 4, 5] })).toEqual({ accessToken: '<글 10자>', id: 7, ok: true, items: [1, 2, 3, '<외 2개>'] });
   });
 });
 

@@ -15,26 +15,31 @@ import { 비밀가리기 } from './authoring-reverse.js';
 import { 앱줄주소 } from './authoring-run3-env.js';
 import { 폴더인가 } from './authoring-screens-keep-io.js';
 
-/** 앱 자료 폴더 안 불러 보기 기록 자리 — 도우미 목록(authoring-helper-list)이 함수마다 가장 새 기록을 읽는다 */
+/** 앱 자료 폴더 안 불러 보기 기록 자리. 도우미 목록(authoring-helper-list)이 함수마다 가장 새 기록을 읽는다 */
 export const 앱기록자리 = 'app-state';
 
+/** 반환값의 형태만 남긴다. 준비 도우미가 돌려주는 토큰 · 쿠키가 파일에 남지 않게 글은 길이만 적는다 */
+export function 값모양(값: unknown, 깊이 = 0): unknown {
+  if (typeof 값 === 'string') return `<글 ${값.length}자>`;
+  if (값 === null || typeof 값 !== 'object') return 값;
+  if (깊이 >= 4) return Array.isArray(값) ? `<목록 ${값.length}개>` : '<객체>';
+  if (Array.isArray(값)) return 값.slice(0, 3).map((v) => 값모양(v, 깊이 + 1)).concat(값.length > 3 ? [`<외 ${값.length - 3}개>`] : []);
+  return Object.fromEntries(Object.entries(값).map(([k, v]) => [k, 값모양(v, 깊이 + 1)]));
+}
+
 /**
- * 불러 본 결과를 `<자료>/app-state/<시각 17자리>-<함수>.json` 으로 남긴다(게임 플레이 기록과 같은 이름 꼴). 비밀번호는 가린다.
- * 자료 폴더가 없거나 링크면 남기지 않는다. 남기지 못해도 부르기 결과는 그대로라 까닭만 돌려준다
+ * 불러 본 결과를 `<자료>/app-state/<시각 17자리>-<함수>.json` 으로 남긴다(게임 플레이 기록과 같은 이름 형태). 반환값은 형태만, 오류 글의 비밀번호는 가린다.
+ * 자료 폴더가 없거나 링크면 남기지 않는다. 남기지 못해도 부르기 결과는 그대로라 이유만 돌려준다
  */
 export function 앱기록남기기(자료: string | undefined, 기록: { 함수: string; 인자: unknown[]; 걸린ms: number; 값?: unknown; 오류?: string }, 비밀들: readonly string[], 지금 = new Date()): string | null {
-  if (!자료 || !폴더인가(자료)) return null;
-  const 폴더 = join(자료, 앱기록자리);
   try {
+    if (!자료 || !폴더인가(자료)) return null;
+    const 폴더 = join(자료, 앱기록자리);
     mkdirSync(폴더, { recursive: true, mode: 0o755 });
     if (!폴더인가(폴더)) return '기록 자리가 폴더가 아니다';
-    let 글: string;
-    try {
-      글 = JSON.stringify(기록, null, 2);
-    } catch {
-      글 = JSON.stringify({ ...기록, 값: `(JSON 으로 못 바꾸는 값 — ${String(기록.값)})` }, null, 2);
-    }
-    // wx — 자식이 만든 링크를 따라 쓰지 않는다
+    const { 값, ...나머지 } = 기록;
+    const 글 = JSON.stringify({ ...나머지, ...('값' in 기록 ? { 값: 값모양(값) } : {}) }, null, 2);
+    // wx. 자식이 만든 링크를 따라 쓰지 않는다
     writeFileSync(join(폴더, `${지금.toISOString().replace(/\D/g, '').slice(0, 17)}-${기록.함수}.json`), 비밀가리기(글, 비밀들), { flag: 'wx' });
     return null;
   } catch (e) {
@@ -110,7 +115,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   const 시작 = Date.now();
   const 남기기 = (칸: { 값?: unknown; 오류?: string }) => {
     const 못남김 = 앱기록남기기(env[앱자료환경], { 함수: 이름, 인자: 넘길, 걸린ms: Date.now() - 시작, ...칸 }, 비밀들);
-    if (못남김 !== null) console.error(`[앱 상태 도우미] 기록을 못 남겼다 — ${못남김}`);
+    if (못남김 !== null) console.error(`[앱 상태 도우미] 기록을 못 남겼다. ${못남김}`);
   };
   let 값: unknown;
   try {
