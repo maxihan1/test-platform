@@ -19,7 +19,7 @@ import { 두대고르기, 묶음으로, 사건적기, 쌍이름, 통들짜기, �
 import {
   type 묶음, type 일, type 판정, 기록자리, 기록종류, 끈묶음읽기, 끈묶음적기, 다음기록번호, 묶음계정글, 묶음기록이름, 초록유지말, 판정말들, 폰고르기, 표본말, 혼자도나,
 } from './authoring-phone-split.js';
-import { Fail기록말, 나누기사건줄, 나누기준비, 늦은판, 혼자다시보기 } from './authoring-run3-plan.js';
+import { Fail기록말, 나누기사건줄, 나누기준비, 늦은판, 시작상태없음말, 혼자다시보기 } from './authoring-run3-plan.js';
 import { 살아있는기록 } from './authoring-app-hold.js';
 import { 보류남은번호들 } from './authoring-held-apply.js';
 import { 같은오류안내, 다름번호들, 다름알림, 멈춘읽기, 실패빨강 } from './authoring-run3-stop.js';
@@ -495,6 +495,8 @@ export async function 폰실행(갈래: 폰갈래, 폴더: string | undefined, �
   for (const 말 of 판정말들(빨강, 폰차이, 계정차이, (x) => (pc ? 패드자리이름(x) : 폰이름(팜목록, x)))) console.log(말);
   const 기록말 = Fail기록말(순서뺀판들, Object.keys(대상), 시작, resolve(트리, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts'));
   if (기록말 !== null) console.log(기록말);
+  const 시작상태말 = 시작상태없음말(순서뺀판들, Object.keys(대상), 시작);
+  if (시작상태말 !== null) console.log(시작상태말);
   // 막힌 케이스는 못 돌려 본 것이다 — 남긴 채 끝내지 않는다 (작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기」)
   const 막힘 = 막힘말(케이스판정들);
   if (막힘 !== null) console.log(막힘);

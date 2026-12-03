@@ -11,7 +11,7 @@ import type { 돌린판 } from './authoring-gate3.js';
 import {
   type 배치줄, 같이돈파일들, 같이실패들, 계획틀림더하기, 만든계정붙이기, 만든계정읽기, 멀티인가, 사건읽기, 사건적기, 없는역할들, 일반회원있나, 파일묶기,
 } from './authoring-phone-plan.js';
-import { 계정번호들 } from './authoring-phone-split.js';
+import { 계정번호들, 기록종류 } from './authoring-phone-split.js';
 
 export interface 나누기재료 {
   계정글: string | undefined;
@@ -67,6 +67,32 @@ export function Fail기록말(판들: Map<string, 돌린판[]>, 열쇠들: reado
   if (폴더들.length === 0) return null;
   const 머리 = `Fail 기록 ${폴더들.length}곳. 수정하기 전에 먼저 본다. 케이스 회차 폴더마다 단계 사진(<절차 번호>.png)이 있고 게임이면 game-tree.txt · game-errors.txt 도 있다`;
   return [머리, ...폴더들.map((d) => `- ${d}`)].join('\n');
+}
+
+/**
+ * 이번 부름(시작 뒤)의 가장 늦은 기록이 가운데부터 돈 판인 파일마다, 시작 케이스가 첫 확인 전에 오류로 깨졌으면 한 줄.
+ * kit 은 가운데부터 돌 때 앞 케이스 구간을 안 돌아 앞 케이스가 만들던 상태(심은 것 · 열린 창 · 끝난 판 · 들어간 장면)가 없다. 케이스 결함이 아니라 시작 상태가 없는 것일 수 있어 따로 묶는다.
+ * 그 전에 처음부터 돈 판에서도 같은 케이스가 첫 확인 전에 깨졌으면 앞 케이스가 돌았는데도 깨진 것이라 알리지 않는다
+ */
+export function 시작상태없음말(판들: Map<string, 돌린판[]>, 열쇠들: readonly string[], 시작: number): string | null {
+  const 줄들 = 열쇠들.flatMap((f) => {
+    const 들 = 판들.get(f) ?? [];
+    const 판 = 늦은판(들.filter((p) => p.시작 >= 시작));
+    if (판 === undefined || !기록종류(판.기록).가운데) return [];
+    const 케이스들 = 판.케이스들 ?? [];
+    const i = 케이스들.findIndex((k) => k.상태 !== '건너뜀' && k.보류 !== true);
+    const 앞들 = 케이스들.slice(0, Math.max(i, 0)).filter((k) => k.상태 === '건너뜀').map((k) => k.tcId);
+    const k = 케이스들[i];
+    if (k?.확인전깨짐 !== true || 앞들.length === 0) return [];
+    const 처음부터 = 늦은판(들.filter((p) => p.시작 < 판.시작 && !기록종류(p.기록).가운데));
+    if (처음부터?.케이스들?.find((x) => x.tcId === k.tcId)?.확인전깨짐 === true) return [];
+    // 상태를 만든 케이스는 바로 앞이 아닐 수 있어 가까운 셋까지 적는다
+    const 앞말 = `${앞들.length > 3 ? '… ' : ''}${앞들.slice(-3).join(' · ')}`;
+    return [`- ${f} ${k.tcId}: 앞 케이스 ${앞말} 가 만들던 상태 · ${k.오류 ?? ''}`];
+  });
+  if (줄들.length === 0) return null;
+  const 머리 = `⚠️ 시작 상태 없음 ${줄들.length}건. 가운데부터 실행한 프로시저에서 시작 케이스가 첫 확인 전에 오류로 Fail 했다. 앞 케이스를 건너뛰어 그 케이스가 만들던 상태(심은 것 · 열린 창 · 끝난 판 · 들어간 장면)가 없어서일 수 있다. 케이스 첫 절차가 그 상태를 보고 없으면 만들게 수정한다(case-review.md 체크 15)`;
+  return [머리, ...줄들].join('\n');
 }
 
 /**
