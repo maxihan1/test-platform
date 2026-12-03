@@ -47,6 +47,7 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
 const 손 = `const 초 = (t) => ({ tcId: t, status: 'PASS', steps: [] });
 const 빨 = (t, 말) => ({ tcId: t, status: 'FAIL', error: { message: '검증 실패: ' + 말 }, steps: [] });
 const 건 = (t) => ({ tcId: t, status: 'NA', error: { message: 'SKIPPED' }, steps: [] });
+const 깸 = (t, 말) => ({ tcId: t, status: 'FAIL', error: { message: 'Error: ' + 말 }, steps: [{ assertions: [] }] });
 `;
 
 /** 작업 트리 · 가짜 팜(A1 은 AI 가 잡은 폰, B1 은 빈 폰 — 고른 디바이스 둘) */
@@ -178,10 +179,27 @@ export const 판정 = (f, x) => {
     expect(await t.부르기()).toBe(3);
     expect(t.출력()).not.toMatch(/폰 차이/);
     expect(await t.부르기()).toBe(0);
+    expect(t.출력()).not.toMatch(/시작 상태 없음/);
     const 프로시저판 = t.판들().filter((l) => l.includes('XQ-TP-001')).slice(-3).map((l) => l.split(' ').slice(1, 3));
     expect(프로시저판.map(([, 시작]) => 시작)).toEqual(['XQ-FN-102', '-', '-']);
     expect(프로시저판[1]![0]).not.toBe(프로시저판[0]![0]);
     expect(프로시저판[2]![0]).not.toBe(프로시저판[1]![0]);
     expect(폰끝검사(t.결과폴더, t.트리, 'g', ['tests/g/XQ-TP-001.spec.ts', 'tests/g/G-050.spec.ts'], '앱')).toEqual([]);
+  });
+
+  it('가운데부터 실행한 프로시저의 시작 케이스가 첫 확인 전에 오류로 깨지면 시작 상태 없음으로 따로 알리고 앞 케이스를 적는다', async () => {
+    const t = 판짜기(
+      { 'XQ-TP-001.spec.ts': 프로시저글(정상본문) },
+      `export const 판정 = (f, x) => x.시작 === 'XQ-FN-102'
+  ? [건('XQ-FN-101'), 깸('XQ-FN-102', '심긴 /Pool/Walker 가 없다'), 초('XQ-FN-103')]
+  : [초('XQ-FN-101'), 빨('XQ-FN-102', '체력이 줄었다'), 초('XQ-FN-103')];`,
+    );
+
+    expect(await t.부르기()).toBe(1);
+    expect(t.출력()).not.toMatch(/시작 상태 없음/);
+    await t.고치기('XQ-TP-001.spec.ts');
+    await t.부르기();
+    expect(t.판들().at(-1)).toMatch(/ XQ-FN-102 /);
+    expect(t.출력()).toMatch(/시작 상태 없음 1건[^\n]*\n- g\/XQ-TP-001\.spec\.ts XQ-FN-102 — 앞 케이스 XQ-FN-101 가 만들던 상태 · Error: 심긴 \/Pool\/Walker 가 없다/);
   });
 });

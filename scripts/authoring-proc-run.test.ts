@@ -44,9 +44,24 @@ describe('케이스판읽기 — kit 이 남긴 판정 첨부', () => {
       { tcId: 'A', 상태: '빨강', 오류: '검증 실패: 사진은 4장까지다' },
       { tcId: 'B', 상태: '막힘', 막은: 'A', 오류: null },
       { tcId: 'C', 상태: '초록', 오류: null, 보류: true },
-      { tcId: 'D', 상태: '빨강', 오류: 'Test timeout of 300000ms exceeded.' },
+      { tcId: 'D', 상태: '빨강', 오류: 'Test timeout of 300000ms exceeded.', 확인전깨짐: true },
       { tcId: 'E', 상태: '초록', 오류: null, 구간: [Date.parse('2026-12-01T09:00:00.000Z'), Date.parse('2026-12-01T09:00:05.000Z')] },
     ]);
+  });
+
+  it('확인 문장이 하나도 판정되기 전에 오류로 깨진 빨강만 확인전깨짐을 단다 — 확인이 틀렸거나 확인 하나를 지난 뒤 깨진 것 · 값을 못 읽은 것은 안 단다', () => {
+    const 판들 = 케이스판읽기([
+      {
+        attachments: [
+          첨부({ tcId: 'P', status: 'FAIL', error: { message: 'Error: 심긴 오브젝트가 없다' }, steps: [{ assertions: [] }, { assertions: [{ statement: '참고', status: 'NA' }] }] }),
+          첨부({ tcId: 'Q', status: 'FAIL', error: { message: 'Error: 창이 안 열렸다' }, steps: [{ assertions: [{ statement: '버튼이 보인다', status: 'PASS' }] }] }),
+          첨부({ tcId: 'R', status: 'FAIL', steps: [{ assertions: [{ statement: '체력이 줄었다', status: 'FAIL' }] }] }),
+          첨부({ tcId: 'V', status: 'FAIL', error: { message: '검증 실패: 맞다' }, steps: [] }),
+          첨부({ tcId: 'U', status: 'NA', error: { message: 'UNREAD' }, steps: [{ assertions: [{ statement: '잔액이 보인다', status: 'NA' }] }] }),
+        ],
+      },
+    ]);
+    expect(판들?.filter((p) => p.확인전깨짐).map((p) => p.tcId)).toEqual(['P']);
   });
 
   it('값을 못 읽어 NA · UNREAD 로 끝난 케이스는 Fail 과 같이 빨강이고 오류 글에 문장과 이유가 실린다', () => {
