@@ -69,21 +69,29 @@ describe('키목록누르기자리', () => {
       "  for (const 키 of ['Return', 'RightArrow', 'Return']) await 눌러쉬기(game, 키);",
       '  for (const 키 of 차례) await 눌러쉬기(game, 키);',
       "  for (const 주소 of ['/Menu/Start', '/Menu/Ok']) { await game.click(주소); await 쉬기(500); }",
+      "  for (const 키 of ['Return', 'Return']) { await 장면넘기기(game, 키); await 쉬기(500); }",
+      "  for (const 키 of ['Return', 'Return']) { await 한줄누르기(game, 키); await 쉬기(500); }",
       '}',
+      'async function 장면넘기기(game: G, 키: string) { await game.key(키); }',
+      'const 한줄누르기 = async (game: G, 키: string) => await game.key(키);',
     ].join('\n');
     expect(횟수누르기자리(글)).toEqual([]);
-    expect(키목록누르기자리(글)).toEqual([4, 5, 6]);
+    expect(키목록누르기자리(글)).toEqual([4, 5, 6, 7, 8]);
   });
 
-  it('반복 안에서 화면 · 상태를 기다리거나 읽으면 · 누르지 않으면 · 변수 목록을 돌면 안 센다', () => {
+  it('반복 안에서 화면 · 상태를 기다리거나 읽거나 expect · verify 로 보면 · 누르지 않으면 · 놓기만 하면 · 쉬지 않고 입력하면 · 변수 목록을 돌면 안 센다', () => {
     const 글 = [
-      'async function 누르고기다리기(game: G, 키: string) { await game.key(키); await game.waitFor(`/Menu/${키}`); }',
+      'async function 누르고기다리기(game: G, 키: string) { await game.key(키); await 쉬기(500); await game.waitFor(`/Menu/${키}`); }',
       'export async function 들어가기(game: G, 목록: string[]) {',
       "  for (const 키 of ['Return', 'RightArrow']) await 누르고기다리기(game, 키);",
-      "  for (const 키 of ['Pad.A', 'Pad.Right']) { await game.key(키); if ((await game.find('/Menu/Start')) !== null) break; }",
-      "  for (const 주소 of ['/Menu/Start', '/Menu/Ok']) await game.get(주소, 'Text.text');",
-      '  for (const 키 of 목록) await game.key(키);',
-      "  for (const 키 of ['UpArrow', 'DownArrow']) { await game.key(키); const 끝 = await 위치(game); 걸음.push(끝); }",
+      "  for (const 키 of ['Pad.A', 'Pad.Right']) { await game.key(키); await 쉬기(500); if ((await game.find('/Menu/Start')) !== null) break; }",
+      "  for (const 주소 of ['/Menu/Start', '/Menu/Ok']) { await game.get(주소, 'Text.text'); await 쉬기(500); }",
+      '  for (const 키 of 목록) { await game.key(키); await 쉬기(500); }',
+      "  for (const 키 of ['UpArrow', 'DownArrow']) { await game.key(키); await 쉬기(500); const 끝 = await 위치(game); 걸음.push(끝); }",
+      "  for (const 탭 of ['홈', '알림']) { await 화면.tab(탭).click(); await 쉬기(500); await expect(화면.heading(탭)).toBeVisible(); }",
+      "  for (const 키 of ['Return', 'Return']) { await game.key(키); await 쉬기(500); await verify.element('다음', 'x', 1, 1); }",
+      "  for (const 키 of ['W', 'A']) { await game.keyUp(키); await 쉬기(100); }",
+      "  for (const 글자 of ['h', 'i']) await game.key(글자);",
       '}',
     ].join('\n');
     expect(키목록누르기자리(글)).toEqual([]);
