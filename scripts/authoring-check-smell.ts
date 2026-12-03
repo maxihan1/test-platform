@@ -1,4 +1,4 @@
-// 케이스 코드 냄새 검사(종류 공통) — 박아 넣은 계정 · 기기 주소(막음)와 안 쓰는 도우미 · 늘어난 오류 삼키기 · 정해진 횟수 누르기 · 화면 확인 없이 키 목록 누르기 · 게임 시간 초과 빈 반환(경고) (도메인/작성 §3.6 「프로시저 짜기」 · AIM-F4-01)
+// 케이스 코드 냄새 검사(종류 공통). 박아 넣은 계정 · 기기 주소 · 이번 작성이 쓴 화면 확인 없는 키 목록 누르기는 막고, 안 쓰는 도우미 · 늘어난 오류 삼키기 · 정해진 횟수 누르기 · 게임 시간 초과 빈 반환은 경고한다(도메인/작성 §3.6 「프로시저 짜기」 · AIM-F4-01)
 // 파일 글 목록을 받아 줄 목록만 돌려주는 순수 함수다. 종류마다 다른 냄새는 authoring-check-smell-kind.ts 가 본다
 
 import ts from 'typescript';
@@ -133,10 +133,15 @@ const 결과를쓰나 = (n: ts.AwaitExpression): boolean => !ts.isExpressionStat
  * 16144 는 2인 진입 키 15개를 1~1.5초 간격으로 누르기만 해 한 번 어긋나면 뒤가 다 틀어졌고 [캐릭터 선택]에서 3번 막혔다
  * ponytail: 같은 파일 맨 위 함수만 따라간다. 다른 파일 도우미 · 클래스 메서드 안의 누르기 · 확인은 이름으로만 본다
  */
-export function 키목록누르기자리(글: string): number[] {
+export const 키목록누르기자리 = (글: string): number[] => 키목록반복들(글).map((r) => 줄번호(r.노드));
+
+const 빈칸줄임 = (n: ts.Node): string => n.getText().replace(/\s+/g, ' ');
+
+/** 짚힌 반복과 그 글. 맨 위 상수 배열을 돌면 상수 값도 글에 붙여 키만 변경해도 다른 반복으로 본다 */
+function 키목록반복들(글: string): { 노드: ts.ForOfStatement; 글: string }[] {
   const sf = 읽기({ 경로: 'x.ts', 글 });
   const 몸통 = new Map<string, ts.Node>();
-  const 글배열 = new Set<string>();
+  const 글배열 = new Map<string, string>();
   const 글배열인가 = (e: ts.Expression): boolean => {
     const n = 벗기기(e);
     return ts.isIdentifier(n) ? 글배열.has(n.text) : ts.isArrayLiteralExpression(n) && n.elements.length > 0 && n.elements.every(ts.isStringLiteralLike);
@@ -149,7 +154,7 @@ export function 키목록누르기자리(글: string): number[] {
       if (!ts.isIdentifier(d.name) || d.initializer === undefined) continue;
       const 값 = 벗기기(d.initializer);
       if (ts.isArrowFunction(값) || ts.isFunctionExpression(값)) 몸통.set(d.name.text, 값.body);
-      else if (글배열인가(값)) 글배열.add(d.name.text);
+      else if (글배열인가(값)) 글배열.set(d.name.text, 빈칸줄임(값));
     }
   }
   // 같은 파일 함수는 몸통까지 들어가 본다(누르고 기다리는 도우미를 부르는 반복은 안 짚는다). 확인은 이름 · expect · verify · 결과를 쓴 await 로 본다
@@ -163,7 +168,7 @@ export function 키목록누르기자리(글: string): number[] {
     }
     return ts.forEachChild(n, (c) => 부르나(c, 맞나, 확인도, 본) || undefined) ?? false;
   };
-  const 줄들: number[] = [];
+  const 반복들: { 노드: ts.ForOfStatement; 글: string }[] = [];
   const 걷기 = (n: ts.Node): void => {
     if (
       ts.isForOfStatement(n) &&
@@ -172,11 +177,31 @@ export function 키목록누르기자리(글: string): number[] {
       부르나(n.statement, (x) => 쉬기이름.test(x)) &&
       !부르나(n.statement, (x) => 상태보기이름.test(x), true)
     )
-      줄들.push(줄번호(n));
+    {
+      const 목록 = 벗기기(n.expression);
+      반복들.push({ 노드: n, 글: `${빈칸줄임(n)}${ts.isIdentifier(목록) ? ` = ${글배열.get(목록.text)}` : ''}` });
+    }
     ts.forEachChild(n, 걷기);
   };
   걷기(sf);
-  return 줄들;
+  return 반복들;
+}
+
+/**
+ * 이번 작성이 신규로 쓰거나 변경한 키 목록 누르기 반복의 자리. 기준 글에서 같은 글(빈칸 무시)로 짚히던 반복 수만큼은 있던 것으로 치고, 넘는 것은 신규다.
+ * 경고로만 두니 16143 · 16144 의 AI 가 넘어가 같은 2인 진입 도우미로 [캐릭터 선택]에서 또 막혔다(2026-12-03)
+ * ponytail: 기준은 같은 경로로만 찾는다. 이름을 바꾸거나 옮긴 파일의 반복은 신규로 막힌다
+ */
+export function 키목록새자리(바뀐: readonly 파일글[], 기준글들: ReadonlyMap<string, string>): string[] {
+  return 바뀐.flatMap((f) => {
+    const 있던 = new Map<string, number>();
+    for (const r of 키목록반복들(기준글들.get(f.경로) ?? '')) 있던.set(r.글, (있던.get(r.글) ?? 0) + 1);
+    return 키목록반복들(f.글).flatMap((r) => {
+      const 남은 = 있던.get(r.글) ?? 0;
+      if (남은 > 0) return (있던.set(r.글, 남은 - 1), []);
+      return [`${f.경로}:${줄번호(r.노드)} 키 목록을 화면 확인 없이 차례로 누르는 반복을 이번 작성이 쓰거나 변경했다. 누를 때마다 바뀌는 화면 · 값을 기다렸다가 다음을 누른다`];
+    });
+  });
 }
 
 /** 이름 앞뒤가 식별자 글자가 아닌 곳만 센다 — 한글 이름도 단어로 본다 */
@@ -217,7 +242,7 @@ const 늘었나 = (지금: number, 기준: number | undefined): number => 지금
  * 게임이면 시간 초과 빈 반환도 본다. 웹 · 앱의 보이나 같은 참/거짓 도우미는 부른 쪽이 갈라 써서 안 본다.
  * 기준글들이 null 이면 기준 글을 못 읽은 것이라 지금 수 전체를 센다(머리에서 밝힌다)
  */
-export function 품질경고(바뀐: readonly 파일글[], 폴더글들: readonly 파일글[], 기준글들: ReadonlyMap<string, string> | null, 게임 = false): string[] {
+export function 품질경고(바뀐: readonly 파일글[], 폴더글들: readonly 파일글[], 기준글들: ReadonlyMap<string, string> | null, 게임 = false, 키목록은막음 = false): string[] {
   const 줄들: string[] = [];
   for (const f of 바뀐) {
     const 기준 = 기준글들?.get(f.경로);
@@ -228,6 +253,8 @@ export function 품질경고(바뀐: readonly 파일글[], 폴더글들: readonl
       ['시간 초과 때 빈 값만 반환', 빈손시간초과자리, '마지막으로 본 값(가장 가까운 거리 · 대상 수 · 상태)을 오류 글에 실어 던진다(game-control.md §3)'],
     ] as const) {
       if (자리 === 빈손시간초과자리 && !게임) continue;
+      // 키 목록 누르기를 막는 쪽(품질검사들 · 키목록새자리)이 보면 여기서는 안 센다
+      if (자리 === 키목록누르기자리 && 키목록은막음) continue;
       const 지금 = 자리(f.글).length;
       const 늘어 = 늘었나(지금, 기준 === undefined ? undefined : 자리(기준).length);
       if (늘어 > 0) 줄들.push(`${f.경로}:${자리(f.글)[0]} ${이름} — ${기준글들 === null ? `지금 ${지금}곳이다` : `기준보다 ${늘어}곳 늘었다(지금 ${지금}곳)`}. ${고침}`);

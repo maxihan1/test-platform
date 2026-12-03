@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 게임자료환경 } from './authoring-check-game.js';
 import { type 파일글, 구조검사 } from './authoring-check-proc.js';
-import { 박은것, 품질경고, 환경계정아이디들 } from './authoring-check-smell.js';
+import { 박은것, 키목록새자리, 품질경고, 환경계정아이디들 } from './authoring-check-smell.js';
 import { type 서비스종류, 종류냄새 } from './authoring-check-smell-kind.js';
 import { 친다 } from './authoring-io.js';
 
@@ -70,12 +70,18 @@ export function 품질검사들(트리: string, 폴더: string, 바뀐: string[]
   const 바뀐글들 = 폴더글들.filter((f) => 볼.has(f.경로));
   const 못좁힘 = 좁힘 ? undefined : `바뀐 파일을 못 읽어 폴더 전체를 봤다${바뀐 === null ? '' : ` — ${바뀐.까닭}`}`;
 
+  // 기준 글은 바뀐 파일만 읽는다. 못 읽으면 늘어난 수를 못 가려 지금 수 전체를 경고로 센다
+  const 읽은기준 = 기준글읽기(트리, env.AUTHORING_BASE_LIST, [...볼]);
+  const 기준 = 읽은기준 instanceof Map ? 읽은기준 : null;
+  // 누가 쓴 반복인지 가릴 수 있을 때만 막는다. 기준이나 변경 목록을 못 읽으면 품질 경고에서 센다
+  const 키목록막음 = 기준 !== null && 못좁힘 === undefined;
   const 구조 = 구조검사(바뀐글들);
   const 막는것: [string, string[]][] = [
     ['시작 상태 확인', 구조.시작상태],
     ['정리 없는 프로시저', 구조.정리없음],
     ['케이스 사이 변수', 구조.케이스사이],
     ['박아 넣은 계정 · 기기 주소', 박은것(바뀐글들, 환경계정아이디들(env))],
+    ['화면 확인 없이 키 목록 누르기', 키목록막음 ? 키목록새자리(바뀐글들, 기준) : []],
   ];
   const 결과들: 품질결과[] = 막는것
     .filter(([, 줄들]) => 줄들.length > 0)
@@ -84,11 +90,8 @@ export function 품질검사들(트리: string, 폴더: string, 바뀐: string[]
   // 「처음 값으로 돌아온다」처럼 정상인 비교도 같은 형태라 막지 않고 짚기만 한다 — 사람이 둘 다 빈 값일 수 있나 본다
   if (구조.양쪽읽음.length > 0) 결과들.push({ 이름: '양쪽 다 읽은 값', ok: true, 경고: true, 줄들: 구조.양쪽읽음, 머리: 못좁힘 });
 
-  // 기준 글은 바뀐 파일만 읽는다. 못 읽으면 지금 수 전체를 센다
-  const 읽은기준 = 기준글읽기(트리, env.AUTHORING_BASE_LIST, [...볼]);
-  const 기준 = 읽은기준 instanceof Map ? 읽은기준 : null;
   const 종류 = 서비스종류읽기(env);
-  const 경고줄 = [...품질경고(바뀐글들, 폴더글들, 기준, 종류 === '게임'), ...종류냄새(종류, 바뀐글들, 폴더글들)];
+  const 경고줄 = [...품질경고(바뀐글들, 폴더글들, 기준, 종류 === '게임', 키목록막음), ...종류냄새(종류, 바뀐글들, 폴더글들)];
   if (경고줄.length > 0) 결과들.push({ 이름: '품질 경고', ok: true, 경고: true, 줄들: 경고줄, 머리: [못좁힘, 읽은기준 instanceof Map ? undefined : `기준 글을 못 읽어 오류 삼키기 · 누르기 반복은 지금 수 전체를 센다 — ${읽은기준.까닭}`].filter((x) => x !== undefined).join(' · ') || undefined });
   return 결과들;
 }
