@@ -10,7 +10,7 @@ description: 작성 에이전트(scripts/authoring-agent.ts)의 자식 세션이
 1. 공통 절차 `.claude/skills/tpx-author/SKILL.md` 를 Read 로 열고 그대로 따른다. 경로는 공통 절차가 적은 대로다 — 「이 스킬의 `references/…`」는 `.claude/skills/tpx-author/references/`, 단계마다 여는 파일은 `.claude/skills/tpx-cases/references/` 다
 2. 지침 파일이 「`<이름>-<종류>.md` 를 이어서 연다」고 가리키면 아래 「여는 파일」 표에 있는 것만 연다
 3. 프롬프트에 붙은 절(역방향 · 앱 화면 …)이 여는 파일은 공통 절차대로다 — 이 표가 막지 않는다
-4. 공통 절차 4 의 `4-selector.md` 는 열지 않는다. 웹 요소 찾기 규칙이다. 앱의 요소 주소는 `app.md` §2, 화면 읽기는 §5 이고 거기서 뗀 공통 규칙 `4-selector-common.md`(R9 · R10)만 연다
+4. 공통 절차 4 의 `4-selector.md` 는 열지 않는다. 웹 요소 찾기 규칙이다. 앱의 요소 주소는 `app.md` §2, 화면 읽기는 §5 이고 거기서 뗀 공통 규칙 `4-selector-common.md`(R9 · R10)만 연다. 다만 용어 사전 조각(`glossary/<묶음>.md`)의 형식이 필요하면 `4-selector.md` 의 용어 사전 절만 읽는다(`fanout.md` §4 · `app.md` 웹뷰 XPath 이유 적기)
 
 ## 여는 파일
 
