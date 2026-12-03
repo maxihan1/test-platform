@@ -88,7 +88,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     console.error('[앱 상태 도우미] 어드민 키 없음 — 대상 서버 줄에 어드민 키가 없어 관리 API 도우미를 못 부른다. 그 준비뿐인 케이스는 보류다(머리 "어드민 키 없음")');
     return 2;
   }
-  const 주소 = 앱줄주소(env, true);
+  // 관리 API 는 키가 붙은 대상 서버 줄 주소로만 — 키를 다른 서버에 보내지 않는다(어드민키환경이 그 줄 주소를 PLATFORM_BASE_URL 로 넘긴다)
+  const 주소 = 관리 ? env.PLATFORM_BASE_URL || null : 앱줄주소(env, true);
   if (주소 === null) {
     console.error('[앱 상태 도우미] 대상 서버 주소를 모른다(PLATFORM_BASE_URL · 계정의 baseUrl 이 없다) — 도우미를 못 부른다');
     return 2;

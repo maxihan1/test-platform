@@ -60,12 +60,15 @@ export function 근거도우미들(자료: string): Set<string> {
   return 이름들;
 }
 
-/** 이번에 바뀐 케이스 파일이 부르는 준비 도우미 가운데 근거가 없는 것 */
-export function 근거없는준비(케이스들: readonly 바뀐글[], 근거: ReadonlySet<string>, 폴더: string): string[] {
+/**
+ * 이번에 바뀐 케이스 파일이 부르는 준비 도우미 가운데 근거가 없는 것. 도우미인가는 그 이름을 helpers/*.helper.ts 가 내보내나다 —
+ * kit 부품 · 케이스 안 함수는 불러 보기 명령이 못 불러 근거를 만들 수 없어 안 본다
+ */
+export function 근거없는준비(케이스들: readonly 바뀐글[], 근거: ReadonlySet<string>, 폴더: string, 도우미인가: (이름: string) => boolean): string[] {
   return 케이스들.flatMap((c) => {
     const 본 = new Set<string>();
     return 준비부름들(c.글).flatMap(({ 이름, 줄 }) => {
-      if (근거.has(이름) || 본.has(이름)) return [];
+      if (근거.has(이름) || 본.has(이름) || !도우미인가(이름)) return [];
       본.add(이름);
       return [`${c.경로}:${String(줄)} ${이름} — 불러 본 기록도 확인된 데이터 세팅 행도 없다. npx tsx scripts/authoring-app-state.ts ${폴더} ${이름} '<인자 JSON 배열>' 로 불러 본 뒤 쓴다(첫 인자가 admin 이면 --admin)`];
     });
@@ -76,17 +79,18 @@ const 동적칸 = /\*|^:|^\{.*\}$|^<.*>$|^\d+$|^[0-9a-f]{16,}$|^[0-9a-f-]{36}$/i
 
 /** 경로를 칸 목록으로 — 바뀌는 칸(`${…}` · `:id` · `{id}` · 숫자 · 긴 16진 · uuid)은 * 다. 앱 조작 맵 API 줄의 주소 틀(apiMap.ts API틀)과 같이 물음표 뒤는 뺀다 */
 export function 경로칸(주소: string): string[] | null {
-  const 길 = 주소.replace(/\$\{[^}]*\}/g, '*').replace(/^https?:\/\/[^/]+/, '').split(/[?#]/)[0]!;
+  // 앞머리가 `${base}` 인 주소는 그 뒤가 경로다
+  const 길 = 주소.replace(/^\$\{[^}]*\}(?=\/)/, '').replace(/\$\{[^}]*\}/g, '*').replace(/^https?:\/\/[^/]+/, '').split(/[?#]/)[0]!;
   if (!길.startsWith('/')) return null;
   return 길.split('/').filter((x) => x !== '').map((x) => (동적칸.test(x) ? '*' : x));
 }
 
 const 같은길 = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((x, i) => x === '*' || b[i] === '*' || x === b[i]);
 
-/** 도우미 파일이 request · admin 으로 부르는 경로 — 첫 인자가 글자일 때만 */
+/** 도우미 파일이 부르는 경로 — 받는 쪽 이름(request · admin · req …)과 상관없이 HTTP 메서드의 첫 인자가 / · http · ${…}/ 로 시작하는 글자일 때만 */
 export function 부르는경로들(글: string): { 주소: string; 줄: number }[] {
   const 들: { 주소: string; 줄: number }[] = [];
-  for (const m of 글.matchAll(/\b(?:request|admin)\s*\.\s*(?:get|post|put|patch|delete|head|fetch)\s*\(\s*(['"`])([^'"`\n]*?)\1/g)) {
+  for (const m of 글.matchAll(/\.\s*(?:get|post|put|patch|delete|head|fetch)\s*\(\s*(['"`])((?:\/|https?:\/\/|\$\{[^}]*\}\/)[^'"`\n]*?)\1/g)) {
     들.push({ 주소: m[2]!, 줄: 글.slice(0, m.index).split('\n').length });
   }
   return 들;
@@ -113,7 +117,9 @@ export function 아는경로들(자료: string, 가이드글: string | null): st
   } catch {
     // 이번 줄 파일이 깨졌으면 받은 맵 · 가이드로만 본다
   }
-  return [...길들, ...맵, ...이번].map(경로칸).filter((x): x is string[] => x !== null && x.length > 0);
+  // 가이드 글은 날짜(2026/12/04) · and/or 같은 잡음이 섞인다 — 칸 둘 이상이고 첫 칸이 고정 글자인 것만 경로로 친다
+  const 가이드길 = 길들.map((x) => 경로칸(x.replace(/[.,:;)]+$/, ''))).filter((x): x is string[] => x !== null && x.length >= 2 && x[0] !== '*');
+  return [...가이드길, ...[...맵, ...이번].map(경로칸).filter((x): x is string[] => x !== null && x.length > 0)];
 }
 
 /** 이번에 바뀐 도우미 파일이 부르는 경로 가운데 가이드 · 맵에 없는 것 */

@@ -16,6 +16,8 @@ import { 준비행검사 } from './authoring-check-game-prep.js';
 import { 준비함수검사 } from './authoring-check-game-setup.js';
 import { 앱안해본보류, 앱자료환경 } from './authoring-check-app-held.js';
 import { 앱검사 } from './authoring-check-app.js';
+import { 도우미찾기 } from './authoring-app-state.js';
+import { 어드민키 } from './authoring-game-state.js';
 import { 가이드밖경로, 근거도우미들, 근거없는준비, 아는경로들 } from './authoring-check-app-prep.js';
 import { type 케이스문장, 맞춰보기, 묶은확인들, 문장그대로, 옛문구빼기, 케이스문장들읽기 } from './authoring-check-match.js';
 import { 보류경고 } from './authoring-held-kinds.js';
@@ -191,7 +193,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     // Android 앱 보류도 이번 케이스 세션의 해 본 기록을 대야 한다 — 장치 ② (§3.6 「★ 앱 배우기」 「막는 장치」)
     const 앱자료 = env[앱자료환경];
     if (앱자료 && existsSync(join(트리, 표))) {
-      const 안함 = 앱안해본보류(readFileSync(join(트리, 표), 'utf8'), 앱자료, 볼);
+      const 안함 = 앱안해본보류(readFileSync(join(트리, 표), 'utf8'), 앱자료, 볼, 어드민키(env.PLATFORM_ADMIN_KEY) !== null);
       결과들.push({ 이름: '앱 보류에 해 본 기록', ok: 안함.length === 0, 줄들: 안함 });
     }
     if (앱자료) 결과들.push(...앱준비결과(트리, 바뀐, 폴더, 접두사, 앱자료));
@@ -251,7 +253,7 @@ async function 계획결과(트리: string, 폴더: string, env: NodeJS.ProcessE
 function 앱준비결과(트리: string, 바뀐: string[] | { 까닭: string } | null, 폴더: string, 접두사: string, 자료: string): 결과[] {
   if (바뀐 === null || '까닭' in 바뀐) return [{ 이름: '앱 준비 도우미', ok: true, 경고: true, 줄들: [`바뀐 파일을 못 읽어 건너뛰었다${바뀐 === null ? '' : ` — ${바뀐.까닭}`}`] }];
   const 읽은 = (끝: (f: string) => boolean) => 바뀐.filter((f) => f.startsWith(`tests/${폴더}/`) && 끝(f) && existsSync(join(트리, f))).map((f) => ({ 경로: f, 글: readFileSync(join(트리, f), 'utf8') }));
-  const 근거없음 = 근거없는준비(읽은((f) => f.endsWith('.spec.ts')), 근거도우미들(자료), 폴더);
+  const 근거없음 = 근거없는준비(읽은((f) => f.endsWith('.spec.ts')), 근거도우미들(자료), 폴더, (이름) => 도우미찾기(트리, 폴더, 이름) !== null);
   const 가이드 = join(트리, 'docs', 'cases', `${접두사}.guide.md`);
   const 아는 = 아는경로들(자료, existsSync(가이드) ? readFileSync(가이드, 'utf8') : null);
   const 경로밖 = 가이드밖경로(읽은((f) => f.startsWith(`tests/${폴더}/helpers/`) && f.endsWith('.ts')), 아는);

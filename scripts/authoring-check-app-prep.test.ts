@@ -47,7 +47,9 @@ describe('근거없는준비', () => {
     const 근거 = 근거도우미들(자료);
     expect([...근거].sort()).toEqual(['글올리기', '남의글올리기'].sort());
     const 케이스 = { 경로: 'tests/mta/a.spec.ts', 글: ['await 남의글올리기(request, 1);', 'await 글올리기(request);', 'await 알림만들기(request);', 'await 팔로우(request);', 'await 팔로우(request);'].join('\n') };
-    expect(근거없는준비([케이스], 근거, 'mta')).toEqual([
+    const 도우미 = new Set(['남의글올리기', '글올리기', '알림만들기', '팔로우']);
+    expect(근거없는준비([{ 경로: 'tests/mta/b.spec.ts', 글: 'await traced(request, 1);' }], 근거, 'mta', (x) => 도우미.has(x))).toEqual([]);
+    expect(근거없는준비([케이스], 근거, 'mta', (x) => 도우미.has(x))).toEqual([
       expect.stringMatching(/^tests\/mta\/a\.spec\.ts:3 알림만들기 — .*authoring-app-state\.ts mta 알림만들기/),
       expect.stringMatching(/^tests\/mta\/a\.spec\.ts:4 팔로우 — /),
     ]);
@@ -85,8 +87,19 @@ describe('가이드밖경로', () => {
         'export const e = (request, id) => request.delete(`/api/v1/statuses/${id}`);',
         "export const f = (admin) => admin.post('/api/v1/admin/accounts/1/action');",
         "export const g = (driver) => driver.url('/x');",
+        "export const h = (req) => req.post('/api/v9/guessed');",
+        'export const i = (req, base) => req.get(`${base}/api/v1/statuses`);',
       ].join('\n'),
     };
-    expect(가이드밖경로([도우미], 아는)).toEqual([expect.stringMatching(/^tests\/mta\/helpers\/data\.helper\.ts:6 \/api\/v1\/admin\/accounts\/1\/action — /)]);
+    expect(가이드밖경로([도우미], 아는)).toEqual([
+      expect.stringMatching(/^tests\/mta\/helpers\/data\.helper\.ts:6 \/api\/v1\/admin\/accounts\/1\/action — /),
+      expect.stringMatching(/:8 \/api\/v9\/guessed — /),
+    ]);
+  });
+
+  it('가이드 글의 날짜 · 한 칸짜리 · 끝 문장 부호는 아는 경로로 안 친다', () => {
+    const 아는 = 아는경로들(자료, '2026/12/04 기준. 신고는 /api/v1/reports. 그리고 and/or 도.');
+    expect(아는).toEqual([['api', 'v1', 'reports']]);
+    expect(가이드밖경로([{ 경로: 'h.ts', 글: "request.post('/foo/bar')" }], 아는)).toHaveLength(1);
   });
 });

@@ -116,6 +116,11 @@ describe('실행 — request 꼴 도우미 하나를 대상 서버로 부른다'
     expect(await 실행(['a', '한줄도우미', '--admin'], 트리(), { PLATFORM_BASE_URL: 주소, PLATFORM_ADMIN_KEY: 키 })).toBe(0);
     expect(await 실행(['a', '한줄도우미'], 트리(), { PLATFORM_BASE_URL: 주소, PLATFORM_ADMIN_KEY: 키 })).toBe(0);
     expect(받은머리).toEqual(['adm-secret-1', '']);
+    // 키는 키가 붙은 대상 서버 줄 주소(PLATFORM_BASE_URL)로만 간다 — 계정 줄 주소가 달라도
+    const 계정 = JSON.stringify([{ loginId: 'a', loginPassword: 'pw-secret-1', baseUrl: 'http://127.0.0.1:1' }]);
+    expect(await 실행(['a', '한줄도우미', '--admin'], 트리(), { PLATFORM_BASE_URL: 주소, PLATFORM_ADMIN_KEY: 키, PLATFORM_ACCOUNTS: 계정 })).toBe(0);
+    expect(받은머리.at(-1)).toBe('adm-secret-1');
+    받은길 = 받은길.slice(0, 2);
     expect(await 실행(['a', '한줄도우미', '--admin'], 트리(), { PLATFORM_BASE_URL: 주소 })).toBe(2);
     expect(오류.mock.calls.at(-1)?.[0]).toMatch(/어드민 키 없음/);
     expect(받은길).toHaveLength(2);

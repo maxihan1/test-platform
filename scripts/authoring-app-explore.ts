@@ -5,6 +5,8 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { 어드민키 } from './authoring-game-state.js';
+
 import { 맞대기못지남, 앱맞대기자리, 앱쓸것없나, 이번기록들 } from './authoring-app-compare.js';
 import { 앱더볼것, 앱빠진줄절 } from './authoring-app-unlinked.js';
 import { 앱크롤올리기, 올릴빌드, 크롤맵줄, 크롤색인상한 } from './authoring-app-crawl-route.js';
@@ -229,7 +231,7 @@ export function 앱탐색절(탐색: 탐색단계, 자료폴더 = '자료 폴더
   const 배운것 = `- 앞 배우기 세션이 앱을 써 보며 배운 것: 찾기 \`npx tsx scripts/authoring-app-find.ts ${자료폴더}\`(목차 · 종류 · \`--screen <화면 키>\` · 낱말). 통째로 읽지 마라. 배운 것은 기대값의 근거가 아니다.`;
   // 해 본 것은 기록 명령으로만 센다 — 보류 · 진행 불가 · 「기획서에만」이 그 이름을 댄다(장치 ② ③ · §3.6 「★ 앱 배우기」 「해 본 기록」)
   const 해보기 = `\`npx tsx scripts/authoring-app-try.ts ${자료폴더} <이름> <명령 파일>\``;
-  const 환경 = '폰을 못 잡음 · 앱 서버에 못 닿음 · 테스트 계정 없음 · 두 번째 계정 없음 · 일회용 계정 없음 · 다른 앱 결제 · 다른 앱 로그인';
+  const 환경 = '폰을 못 잡음 · 앱 서버에 못 닿음 · 테스트 계정 없음 · 두 번째 계정 없음 · 일회용 계정 없음 · 다른 앱 결제 · 다른 앱 로그인 · 어드민 키 없음(그 데이터를 만들 길이 관리 API 뿐인데 키가 없을 때)';
   const 폰 = '- 폰은 작성이 끝날 때까지 한 대를 쥔다 — 에이전트가 팜 잡기를 늘리고 작성 끝에 놓는다(app.md §5 「폰은 언제 놓나」). release 하지 말고 놓지 마라. `.appium-cli/held` 에 폰 번호가 있으면 그 폰을 그대로 쓴다. 차례마다 지킬 것은 app.md §7 이다.';
   if ('끝' in 탐색) {
     return [
@@ -280,7 +282,7 @@ export function 실행(인자: string[]): number {
     console.error(`[앱 탐색] ${맵.못읽음}`);
     return 2;
   }
-  const 못지남 = [...(맵.틀림 === null ? [] : [맵.틀림]), ...체크포인트(표, 맵), ...안해본진행불가(표, 이번기록들(자료, 앱맞대기자리.시작))];
+  const 못지남 = [...(맵.틀림 === null ? [] : [맵.틀림]), ...체크포인트(표, 맵), ...안해본진행불가(표, 이번기록들(자료, 앱맞대기자리.시작), 어드민키(process.env.PLATFORM_ADMIN_KEY) !== null)];
   for (const 줄 of 못지남) console.log(`못 지남: ${줄}`);
   console.log(못지남.length === 0 ? 앱탐색줄(표, []) : `[앱 탐색] 체크포인트를 못 지났다 — ${String(못지남.length)}건을 고친다`);
   return 못지남.length === 0 ? 0 : 1;
