@@ -1,9 +1,10 @@
-// 케이스 코드 냄새 검사(종류 공통). 박아 넣은 계정 · 기기 주소 · 이번 작성이 쓴 화면 확인 없는 키 목록 누르기는 막고, 안 쓰는 도우미 · 늘어난 오류 삼키기 · 정해진 횟수 누르기는 경고한다(도메인/작성 §3.6 「프로시저 짜기」 · AIM-F4-01)
+// 케이스 코드 냄새 검사(종류 공통). 박아 넣은 계정 · 기기 주소 · 이번 작성이 쓴 화면 확인 없는 키 목록 누르기는 막고, 안 쓰는 도우미 · 늘어난 오류 삼키기 · 정해진 횟수 누르기 · 게임 시간 초과 빈 반환은 경고한다(도메인/작성 §3.6 「프로시저 짜기」 · AIM-F4-01)
 // 파일 글 목록을 받아 줄 목록만 돌려주는 순수 함수다. 종류마다 다른 냄새는 authoring-check-smell-kind.ts 가 본다
 
 import ts from 'typescript';
 
 import type { 파일글 } from './authoring-check-proc.js';
+import { 빈손시간초과자리 } from './authoring-check-smell-wait.js';
 
 export const 읽기 = (f: 파일글): ts.SourceFile => ts.createSourceFile(f.경로, f.글, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
 export const 줄번호 = (n: ts.Node): number => n.getSourceFile().getLineAndCharacterOfPosition(n.getStart()).line + 1;
@@ -238,9 +239,10 @@ const 늘었나 = (지금: number, 기준: number | undefined): number => 지금
 
 /**
  * 품질 경고 줄 — 이번 작성이 늘린 오류 삼키기 · 정해진 횟수 누르기, 안 쓰는 도우미.
+ * 게임이면 시간 초과 빈 반환도 본다. 웹 · 앱의 보이나 같은 참/거짓 도우미는 부른 쪽이 갈라 써서 안 본다.
  * 기준글들이 null 이면 기준 글을 못 읽은 것이라 지금 수 전체를 센다(머리에서 밝힌다)
  */
-export function 품질경고(바뀐: readonly 파일글[], 폴더글들: readonly 파일글[], 기준글들: ReadonlyMap<string, string> | null, 키목록은막음 = false): string[] {
+export function 품질경고(바뀐: readonly 파일글[], 폴더글들: readonly 파일글[], 기준글들: ReadonlyMap<string, string> | null, 게임 = false, 키목록은막음 = false): string[] {
   const 줄들: string[] = [];
   for (const f of 바뀐) {
     const 기준 = 기준글들?.get(f.경로);
@@ -248,7 +250,9 @@ export function 품질경고(바뀐: readonly 파일글[], 폴더글들: readonl
       ['오류 삼키기', 삼키기자리, '잡았으면 문맥을 붙여 다시 던지거나 반환 값에 실어 보낸다'],
       ['정해진 횟수만큼 누르기 반복', 횟수누르기자리, '화면이 바뀐 것을 기다렸다가 누르거나 목표 상태까지 도는 반복으로 바꾼다'],
       ['키 목록을 화면 확인 없이 차례로 누르기', 키목록누르기자리, '누를 때마다 바뀌는 화면 · 값을 기다렸다가 다음을 누른다'],
+      ['시간 초과 때 빈 값만 반환', 빈손시간초과자리, '마지막으로 본 값(가장 가까운 거리 · 대상 수 · 상태)을 오류 글에 실어 던진다(game-control.md §3)'],
     ] as const) {
+      if (자리 === 빈손시간초과자리 && !게임) continue;
       // 키 목록 누르기를 막는 쪽(품질검사들 · 키목록새자리)이 보면 여기서는 안 센다
       if (자리 === 키목록누르기자리 && 키목록은막음) continue;
       const 지금 = 자리(f.글).length;
