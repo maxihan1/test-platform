@@ -129,8 +129,8 @@
   resize: vertical;
 }
 .decide-text textarea:focus {
-  outline: 2px solid var(--ink);
-  outline-offset: -1px;
+  outline: 2px solid transparent;
+  border-color: var(--ink-muted);
 }
 .decide-edit-foot {
   display: flex;
