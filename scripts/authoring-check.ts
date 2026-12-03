@@ -14,6 +14,7 @@ import { 가림검사 } from './authoring-check-game-cover.js';
 import { 안해본보류 } from './authoring-check-game-held.js';
 import { 준비함수검사 } from './authoring-check-game-setup.js';
 import { 앱안해본보류, 앱자료환경 } from './authoring-check-app-held.js';
+import { 앱검사 } from './authoring-check-app.js';
 import { type 케이스문장, 맞춰보기, 묶은확인들, 문장그대로, 옛문구빼기, 케이스문장들읽기 } from './authoring-check-match.js';
 import { 보류경고 } from './authoring-held-kinds.js';
 import { 비밀자리들, 파일모으기 } from './authoring-secret-spots.js';
@@ -98,6 +99,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     if (형식 !== null) 결과들.push({ 이름: '케이스 형식 검사(맡은 파일)', ok: 형식.ok, 줄들: 줄또는끝(형식, 형식.줄들.filter((l) => / — \[K\d+\] /.test(l))) });
     const 게임 = 게임검사(트리, 맡은, env);
     if (게임 !== null) 결과들.push(게임);
+    const 앱 = 앱검사(트리, 맡은, env);
+    if (앱 !== null) 결과들.push(앱);
     const 준비 = 준비함수검사(트리, 맡은, env);
     if (준비 !== null) 결과들.push(준비);
     if (케이스파일.length > 0) {
@@ -161,6 +164,9 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     const 게임경로 = 바뀐 !== null && !('까닭' in 바뀐) ? 바뀐.filter((f) => f.startsWith(`tests/${폴더}/`)) : 폴더경로들(트리, 폴더);
     const 게임 = 게임검사(트리, 게임경로, env, 처음 ? 폴더 : undefined);
     if (게임 !== null) 결과들.push(게임);
+    // 앱도 같은 범위 — 오류 형태 · 작성 자료 읽기 · 화면 객체 주소 · 스모크 0건 (공통/2-명세선언 "Android 앱 케이스")
+    const 앱 = 앱검사(트리, 게임경로, env, 처음 ? 폴더 : undefined);
+    if (앱 !== null) 결과들.push(앱);
     // 준비 함수는 폴더 전체를 본다 — 앞 작성이 쓴 도우미를 이번 케이스가 부르는데, 불러 본 함수 목록은 작성마다 다르다
     const 준비 = 준비함수검사(트리, 폴더경로들(트리, 폴더), env);
     if (준비 !== null) 결과들.push(준비);

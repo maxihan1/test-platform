@@ -53,9 +53,9 @@ describe('앱', () => {
     expect(종류냄새('앱', [파일('tests/x/X-TP-001.spec.ts', 가져오기만)], [])).toHaveLength(1);
   });
 
-  it('화면 y 좌표 견주기와 좌표 누르기를 짚는다 — 요소로 누르면 안 짚는다', () => {
+  it('화면 y 좌표 견주기를 짚는다 — 좌표 누르기는 경고가 아니라 authoring-check-app.ts 의 오류다', () => {
     const 글 = "const 위 = 목록.sort((a, b) => a.box.y - b.box.y);\nawait driver.touchAction({ x: 10, y: 20 });\nawait 판.tap(10, 20);\nawait 판.tap('저장');\n";
-    expect(종류냄새('앱', [도우미(글)], []).map((l) => l.split(' ')[0])).toEqual(['tests/x/helpers/a.helper.ts:1', 'tests/x/helpers/a.helper.ts:2', 'tests/x/helpers/a.helper.ts:3']);
+    expect(종류냄새('앱', [도우미(글)], []).map((l) => l.split(' ')[0])).toEqual(['tests/x/helpers/a.helper.ts:1']);
   });
 });
 
