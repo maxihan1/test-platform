@@ -7,6 +7,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
 
+import { 기준글묶기, 기준글이름 } from './authoring-base-list.js';
 import { type 케이스문장, 맞춰보기, 묶은확인들, 실행, 케이스문장읽기 } from './authoring-check.js';
 import { 문장그대로 } from './authoring-check-match.js';
 import { 비밀자리들 } from './authoring-secret-spots.js';
@@ -244,7 +245,10 @@ describe('실행 보조 — 케이스 모양은 이번에 문장을 바꾼 케�
       깃('init', '-q');
       깃('add', '.');
       깃('commit', '-qm', '기준');
-      writeFileSync(join(트리, 'base.z'), 깃('ls-tree', '-r', '-z', 'HEAD', '--', 'tests'));
+      const 목록글 = 깃('ls-tree', '-r', '-z', 'HEAD', '--', 'tests');
+      writeFileSync(join(트리, 'base.z'), 목록글);
+      writeFileSync(join(트리, 기준글이름), JSON.stringify(기준글묶기(목록글, 'x', (sha) => ({ ok: true, 낸것: 깃('cat-file', 'blob', sha), 까닭: '' }))));
+      rmSync(join(트리, '.git'), { recursive: true, force: true });
       const env = { AUTHORING_GATE3_DIR: 트리, AUTHORING_BASE_LIST: join(트리, 'base.z') };
       await 실행(['보조', 파일], 트리, env);
       expect(찍은[0]).toMatch(/케이스 모양 통과/);

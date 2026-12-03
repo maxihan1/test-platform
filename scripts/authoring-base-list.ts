@@ -9,6 +9,27 @@ import { 바뀐파일들 } from './authoring-status.js';
 /** 에이전트가 자료 폴더에 두는 기준 목록 — `git ls-tree -r -z <기준> -- tests` 가 낸 글 그대로 */
 export const 기준목록이름 = 'tests-base.z';
 
+/** 에이전트가 기준 목록 옆에 두는 기준 글 — 케이스 폴더 .ts 파일의 경로 → 기준 SHA 의 글(JSON) */
+export const 기준글이름 = 'tests-base-text.json';
+
+/**
+ * 기준 목록에서 tests/<폴더>/ 의 .ts 글을 모은다. 작성 트리에는 .git 이 없고 자식은 bare git 을 못 읽어
+ * 빠른 검사가 기준 글(키 목록 막음 · 옛 문구 빼기)을 직접 못 읽는다. 그래서 에이전트가 자식을 띄우기 전에 읽어 둔다
+ */
+export function 기준글묶기(목록글: string, 폴더: string, 읽기: (sha: string) => { ok: boolean; 낸것: string; 까닭: string }): Record<string, string> | { 까닭: string } {
+  const 글들: Record<string, string> = {};
+  for (const 항목 of 목록글.split('\0')) {
+    const 탭 = 항목.indexOf('\t');
+    const 경로 = 항목.slice(탭 + 1);
+    const [, 종류, sha] = 항목.slice(0, 탭).split(' ');
+    if (탭 < 0 || 종류 !== 'blob' || sha === undefined || !경로.startsWith(`tests/${폴더}/`) || !경로.endsWith('.ts')) continue;
+    const r = 읽기(sha);
+    if (!r.ok) return { 까닭: `기준 글 ${경로}을 못 읽었다: ${r.까닭}` };
+    글들[경로] = r.낸것;
+  }
+  return 글들;
+}
+
 /** git 의 blob 지문 — 고쳤다 되돌린 파일은 `git diff` 처럼 안 바뀐 것으로 본다 */
 const 지문 = (몸: Buffer) => createHash('sha1').update(`blob ${몸.length}\0`).update(몸).digest('hex');
 
