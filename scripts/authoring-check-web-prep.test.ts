@@ -1,0 +1,175 @@
+// 웹 준비 도우미 검사. 손본 준비 도우미 가르기 · 표본 실행 Pass 근거(직접 · 화면 객체 거쳐 · 별칭 · 이름공간) · 지도 · 가이드 경로 대조 · 보류 전 준비 후보 경고
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import type { 돌린판 } from './authoring-gate3.js';
+import { 닿는케이스들, 부른도우미들, 손본준비도우미들, 웹준비결과, 준비도우미들, 지도밖경로, 지도줄들, 표본없는준비, 후보있는보류 } from './authoring-check-web-prep.js';
+
+const 도우미글 = [
+  "import type { Page } from '@playwright/test';",
+  'export async function 글만들기(page: Page, 내용: string) {',
+  "  const r = await page.request.post('/api/v1/statuses', { data: { status: 내용 } });",
+  '  return (await r.json()).id as string;',
+  '}',
+  'export const 글지우기 = async (page: Page, id: string) => {',
+  '  await page.request.delete(`/api/v1/statuses/${id}`);',
+  '};',
+  'export async function 로그인(page: Page) {',
+  "  await page.goto('/auth/sign_in');",
+  '}',
+  'export async function 내아이디(page: Page) {',
+  "  return (await page.request.get('/api/v1/accounts/verify_credentials')).json();",
+  '}',
+].join('\n');
+const 도우미경로 = 'tests/mtw/helpers/data.helper.ts';
+const 가져오기 = "import { 글만들기 } from './helpers/data.helper.js';\n";
+
+describe('준비도우미들 · 손본준비도우미들', () => {
+  it('내보낸 함수 가운데 쓰는 요청(POST · PUT · PATCH · DELETE)을 보내는 것만 준비 도우미다. 화면 로그인 · 읽기만 하는 GET 은 아니다', () => {
+    const 들 = 준비도우미들({ 경로: 도우미경로, 글: 도우미글 });
+    expect(들.map((d) => [d.이름, d.줄, d.길들])).toEqual([
+      ['글만들기', 2, [{ 주소: '/api/v1/statuses', 줄: 3 }]],
+      ['글지우기', 6, [{ 주소: '/api/v1/statuses/${id}', 줄: 7 }]],
+    ]);
+  });
+
+  it('주소를 글자로 안 적은 쓰는 요청도 준비 도우미다. 경로는 비어 있다', () => {
+    const 글 = "export async function 신고(page: Page, url: string) {\n  await page.request.fetch(url, { method: 'POST' });\n}";
+    expect(준비도우미들({ 경로: 도우미경로, 글 }).map((d) => [d.이름, d.길들])).toEqual([['신고', []]]);
+  });
+
+  it('기준 글과 같은 함수는 안 손본 것이고, 기준을 못 읽으면 다 손본 것으로 본다', () => {
+    const 옛 = 도우미글.replace("{ data: { status: 내용 } }", '{ data: { status: 내용, visibility: "public" } }');
+    expect(손본준비도우미들([{ 경로: 도우미경로, 글: 도우미글 }], new Map([[도우미경로, 옛]])).map((d) => d.이름)).toEqual(['글만들기']);
+    expect(손본준비도우미들([{ 경로: 도우미경로, 글: 도우미글 }], new Map()).map((d) => d.이름)).toEqual(['글만들기', '글지우기']);
+    expect(손본준비도우미들([{ 경로: 도우미경로, 글: 도우미글 }], null)).toHaveLength(2);
+  });
+});
+
+describe('부른도우미들 · 닿는케이스들', () => {
+  it('이름 import · 별칭 · 이름공간 부르기를 가져온 모듈과 원래 이름으로 센다. 가져오지 않은 같은 이름은 안 센다', () => {
+    const 글 = [
+      "import { 글만들기 as 만들기 } from './helpers/data.helper.js';",
+      "import * as 관리 from './helpers/admin.helper';",
+      'await 만들기(page); await 관리.글지우기(page); await 로그인(page);',
+    ].join('\n');
+    expect([...부른도우미들({ 경로: 'mtw/a.spec.ts', 글 }).부름].sort()).toEqual(['mtw/helpers/admin.helper#글지우기', 'mtw/helpers/data.helper#글만들기']);
+  });
+
+  it('화면 객체를 거쳐 부르는 케이스도 닿고, 같은 이름의 다른 파일 함수만 부르는 케이스는 안 닿는다', () => {
+    const 파일들 = [
+      { 경로: 'mtw/pages/timeline.page.ts', 글: "import { 글만들기 } from '../helpers/data.helper.js';\nexport const 준비 = (page) => 글만들기(page, '가');" },
+      { 경로: 'mtw/a.spec.ts', 글: "import { 준비 } from './pages/timeline.page.js';\nawait 준비(page);" },
+      { 경로: 'mtw/b.spec.ts', 글: "import { 글만들기 } from './helpers/admin.helper.js';\nawait 글만들기(page);" },
+    ];
+    expect(닿는케이스들('mtw/helpers/data.helper#글만들기', 파일들)).toEqual(['mtw/a.spec.ts']);
+  });
+});
+
+describe('표본없는준비', () => {
+  const 준비 = 준비도우미들({ 경로: 도우미경로, 글: 도우미글 });
+  const 파일들 = [
+    { 경로: 'mtw/timeline.spec.ts', 글: `${가져오기}await 글만들기(page, '가');` },
+    { 경로: 'mtw/other.spec.ts', 글: "import { 로그인 } from './helpers/data.helper.js';\nawait 로그인(page);" },
+  ];
+  const 판 = (시작: number, 상태들: string[]): 돌린판 => ({ 기록: 'once-a-1.json', 시작, 느림: false, 끝: false, 상태들, 시간들: [], 오류: null });
+  const 때 = new Map([['mtw/helpers/data.helper.ts', 1000]]);
+
+  it('도우미를 손본 뒤 닿는 케이스가 Pass 하면 근거다. 닿는 케이스가 없는 도우미(글지우기)는 경고로 짚는다', () => {
+    const 결과 = 표본없는준비(준비, 파일들, new Map([['mtw/timeline.spec.ts\0desktop', [판(2000, ['expected'])]]]), 때);
+    expect(결과.막음).toEqual([]);
+    expect(결과.경고).toEqual([expect.stringMatching(/^tests\/mtw\/helpers\/data\.helper\.ts:6 준비 도우미 글지우기\. 이 도우미에 닿는 케이스를 못 찾아/)]);
+  });
+
+  it('손보기 전 기록 · 빨간 기록 · 다른 케이스 기록은 근거가 아니다', () => {
+    const 판들 = new Map([
+      ['mtw/timeline.spec.ts\0desktop', [판(500, ['expected']), 판(2000, ['unexpected'])]],
+      ['mtw/other.spec.ts\0desktop', [판(2000, ['expected'])]],
+    ]);
+    expect(표본없는준비(준비, 파일들, 판들, 때).막음).toEqual([expect.stringMatching(/^tests\/mtw\/helpers\/data\.helper\.ts:2 준비 도우미 글만들기\. .*한번 <묶음> tests\/mtw\/timeline\.spec\.ts/)]);
+  });
+});
+
+describe('지도줄들 · 지도밖경로', () => {
+  const 지도 = ['POST mastodon.test/api/v1/statuses · 케이스 MTW-1', 'GET mastodon.test/api/v1/timelines/home · 화면 홈 https://x/home', '깨진 줄'].join('\n');
+
+  it('지도 줄에서 메서드와 경로 칸을 읽는다', () => {
+    expect(지도줄들(지도)).toEqual([
+      { 메서드: 'POST', 칸: ['api', 'v1', 'statuses'] },
+      { 메서드: 'GET', 칸: ['api', 'v1', 'timelines', 'home'] },
+    ]);
+  });
+
+  it('지도 · 가이드에 있는 경로(바뀌는 칸은 *)는 통과하고 없는 경로는 짚는다', () => {
+    const 준비 = 준비도우미들({ 경로: 도우미경로, 글: 도우미글.replace('/api/v1/statuses/${id}', '/api/v1/admin/accounts/${id}') });
+    const 아는 = [...지도줄들(지도).map((r) => r.칸), ['api', 'v1', 'statuses', '*']];
+    expect(지도밖경로(준비.slice(0, 1), 아는)).toEqual([]);
+    expect(지도밖경로(준비, 아는)).toEqual([expect.stringMatching(/^tests\/mtw\/helpers\/data\.helper\.ts:7 \/api\/v1\/admin\/accounts\/\$\{id\}\. 애플리케이션 지도에도/)]);
+  });
+});
+
+describe('후보있는보류', () => {
+  const 표 = [
+    '## 요구사항',
+    '',
+    '| 요구 | tcId | 출처 |',
+    '|---|---|---|',
+    '| FN-1 | `MTW-FN-001` | 보류 — 신고된 글이 없다 |',
+    '| FN-2 | `MTW-FN-002` | 보류 — 관리자 계정 미등록 |',
+    '| FN-3 | `MTW-FN-003` | FN-3 |',
+    '| FN-4 | `MTW-FN-004` | 보류 — 차단한 계정이 없다 |',
+  ].join('\n');
+
+  it('지도에 만들기 · 변경 · 삭제 줄이 있으면 이번에 바뀐 보류 줄을 짚고 계정 미등록은 뺀다', () => {
+    const 줄들 = 후보있는보류(표, 'POST h/api/v1/reports\nGET h/api/v1/reports', new Set(['MTW-FN-001', 'MTW-FN-002', 'MTW-FN-003']));
+    expect(줄들).toEqual([expect.stringMatching(/^요구 FN-1\(MTW-FN-001\)\. .*줄 1개/)]);
+  });
+
+  it('지도에 읽기 줄만 있으면 짚지 않는다', () => {
+    expect(후보있는보류(표, 'GET h/api/v1/reports')).toEqual([]);
+  });
+});
+
+describe('웹준비결과', () => {
+  let 트리 = '';
+  let 자료 = '';
+  let 기록 = '';
+  beforeEach(() => {
+    트리 = mkdtempSync(join(tmpdir(), 'web-prep-'));
+    자료 = join(트리, 'data');
+    기록 = join(트리, 'gate3');
+    mkdirSync(join(트리, 'tests', 'mtw', 'helpers'), { recursive: true });
+    mkdirSync(자료);
+    mkdirSync(기록);
+    writeFileSync(join(트리, 도우미경로), 도우미글);
+    writeFileSync(join(트리, 'tests', 'mtw', 'timeline.spec.ts'), `${가져오기}await 글만들기(page, '가');`);
+    writeFileSync(join(자료, 'api-map.txt'), 'POST h/api/v1/statuses\nDELETE h/api/v1/statuses/:id\n');
+  });
+  afterEach(() => rmSync(트리, { recursive: true, force: true }));
+
+  const 결과 = (기준: Map<string, string> | { 까닭: string } = new Map()) => 웹준비결과(트리, [도우미경로], 'mtw', 'MTW', 자료, 기록, () => 기준);
+
+  it('표본 실행 기록이 없으면 막고, 경로는 지도에 있어 통과한다', () => {
+    const 들 = 결과();
+    expect(들.find((r) => r.이름 === '웹 준비 도우미 표본 실행')).toMatchObject({ ok: false });
+    expect(들.find((r) => r.이름 === '웹 준비 도우미 경로')).toMatchObject({ ok: true, 줄들: [] });
+  });
+
+  it('도우미를 손본 뒤 한번 기록에서 Pass 하면 통과한다', () => {
+    const 몸 = { stats: { startTime: new Date(Date.now() + 60_000).toISOString() }, suites: [{ file: 'mtw/timeline.spec.ts', specs: [{ tests: [{ projectName: 'desktop', status: 'expected', results: [{ duration: 10, startTime: new Date().toISOString() }] }] }] }] };
+    writeFileSync(join(기록, 'once-a-1.json'), JSON.stringify(몸));
+    expect(결과().find((r) => r.이름 === '웹 준비 도우미 표본 실행')).toMatchObject({ ok: true, 경고: true, 줄들: [expect.stringContaining('글지우기. 이 도우미에 닿는 케이스를 못 찾아')] });
+  });
+
+  it('손본 준비 도우미가 없으면 실행 기록 자리가 없어도 줄을 안 낸다', () => {
+    expect(웹준비결과(트리, ['tests/mtw/timeline.spec.ts'], 'mtw', 'MTW', 자료, undefined, () => new Map())).toEqual([]);
+  });
+
+  it('기준 글을 못 읽으면 경고로만 내고, 바뀐 파일을 못 읽으면 건너뛴다', () => {
+    expect(결과({ 까닭: '기준 없음' }).find((r) => r.이름 === '웹 준비 도우미 표본 실행')).toMatchObject({ ok: true, 경고: true });
+    expect(웹준비결과(트리, { 까닭: 'x' }, 'mtw', 'MTW', 자료, 기록, () => new Map())).toEqual([expect.objectContaining({ ok: true, 경고: true })]);
+  });
+});

@@ -55,7 +55,8 @@ export function 돌린기록들(결과폴더: string, 꼴: { test: (이름: stri
  */
 export function 기록남기며비우기(임시: string, 비우기: () => void): number {
   const 남길 = [
-    ...이름들(임시).filter((n) => 돌린기록꼴.test(n) || /^gate3-(game|app)-.*\.json$/.test(n) || /^summary-[^/]+\.md$/.test(n) || n === 내용때표), // 게임 · 앱 폰 기록(authoring-run3-game 게임기록꼴 · 앱기록꼴)도
+    // 1번 기록(once-)도 남긴다. 웹 준비 도우미 검사가 표본 실행 Pass 근거로 읽는다(authoring-check-web-prep · PRP-F4-01)
+    ...이름들(임시).filter((n) => 돌린기록꼴.test(n) || /^gate3-(game|app)-.*\.json$/.test(n) || /^once-.*\.json$/.test(n) || /^summary-[^/]+\.md$/.test(n) || n === 내용때표), // 게임 · 앱 폰 기록(authoring-run3-game 게임기록꼴 · 앱기록꼴)도
     ...이름들(join(임시, 'glossary'))
       .filter((n) => n.endsWith('.md'))
       .map((n) => join('glossary', n)),

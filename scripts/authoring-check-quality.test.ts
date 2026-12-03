@@ -73,6 +73,15 @@ describe('품질검사들', () => {
     expect(r[0]).toMatchObject({ 이름: '정리 없는 프로시저', ok: true, 경고: true });
     expect(r[0]!.머리).toMatch(/폴더 전체를 봤다 — 목록이 없다/);
   });
+
+  it('웹 자료 폴더가 있으면 도우미 목록을 안 보고 도우미를 손본 것을 막는다', () => {
+    const 트리 = 트리만들기('웹목록', { 'tests/x/helpers/data.helper.ts': 'export const 가 = 1;\n' });
+    const 자료 = join(밖, '웹목록-자료');
+    mkdirSync(자료, { recursive: true });
+    const r = 품질검사들(트리, 'x', ['tests/x/helpers/data.helper.ts'], { AUTHORING_WEB_DIR: 자료 });
+    expect(r.find((x) => x.이름 === '도우미 목록을 안 보고 도우미 손봄')).toMatchObject({ ok: false });
+    expect(서비스종류읽기({ AUTHORING_WEB_DIR: 자료 })).toBe('웹');
+  });
 });
 
 describe('품질 경고 머리 — 기준 글을 못 읽은 이유', () => {
