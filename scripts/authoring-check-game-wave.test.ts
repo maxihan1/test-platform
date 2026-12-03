@@ -86,15 +86,20 @@ describe('게임형식 — 반복문 안에서 넘기기 call 을 직접 부르�
     expect(본다(글)).toEqual([9, 10, 24, 28].map((줄) => expect.stringMatching(new RegExp(`^tests/x/helpers/wave\\.helper\\.ts:${줄} — 반복문 안에서 넘기기 call\\(setupCall\\)을 부른다\\. .*웨이브넘기기`))));
   });
 
-  it('반복문 밖에서 한 번 부르거나 · 반복문 안에서 kit 웨이브넘기기 · 읽기만 하면 안 짚는다', () => {
+  it('반복문 밖 · for 초깃값에서 한 번 부르거나 · kit 웨이브넘기기를 부르는 함수를 되풀이하거나 · 이름만 같은 다른 객체 함수 · 읽기만 하면 안 짚는다', () => {
     const 글 = [
       머리,
       "import { 웨이브넘기기 } from '@platform/kit/parts';",
-      "async function 한번(game: GameDriver) { await game.setupCall(출현기, 'Spawner.SkipWave'); }",
-      'export async function 종류마다(game: GameDriver, 종류들: string[]) {',
+      "async function 한번(game: GameDriver) { await game.setupCall(출현기, 'Spawner.SkipWave'); return 1; }",
+      'async function 워커까지(game: GameDriver, 종류: string) {',
+      "  await game.setupCall(출현기, 'Spawner.ClearLive');",
+      "  return 웨이브넘기기(game, { 넘기기: [{ 주소: 출현기, 메서드: 'Spawner.SkipWave' }], 웨이브: { 주소: 출현기, 칸: 'Spawner.waveIndex' }, 적수: async () => 0 }, async () => (await game.find(`/Pool/${종류}`)) !== null);",
+      '}',
+      'export async function 종류마다(game: GameDriver, 종류들: string[], 목록: { 한번: () => Promise<void> }) {',
       '  await 한번(game);',
+      "  for (let 앞 = await 한번(game); 앞 < 3; 앞 = Number(await game.get(출현기, 'Spawner.waveIndex'))) await 목록.한번();",
       '  for (const 종류 of 종류들) {',
-      "    await 웨이브넘기기(game, { 넘기기: [{ 주소: 출현기, 메서드: 'Spawner.SkipWave' }], 웨이브: { 주소: 출현기, 칸: 'Spawner.waveIndex' }, 적수: async () => 0 }, async () => (await game.find(`/Pool/${종류}`)) !== null);",
+      '    await 워커까지(game, 종류);',
       "    await game.get(출현기, 'Spawner.waveIndex');",
       '  }',
       '}',
