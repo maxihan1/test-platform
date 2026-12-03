@@ -4,6 +4,7 @@
 import ts from 'typescript';
 
 import type { 파일글 } from './authoring-check-proc.js';
+import { 빈손시간초과자리 } from './authoring-check-smell-wait.js';
 
 export const 읽기 = (f: 파일글): ts.SourceFile => ts.createSourceFile(f.경로, f.글, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
 export const 줄번호 = (n: ts.Node): number => n.getSourceFile().getLineAndCharacterOfPosition(n.getStart()).line + 1;
@@ -223,6 +224,7 @@ export function 품질경고(바뀐: readonly 파일글[], 폴더글들: readonl
       ['오류 삼키기', 삼키기자리, '잡았으면 문맥을 붙여 다시 던지거나 반환 값에 실어 보낸다'],
       ['정해진 횟수만큼 누르기 반복', 횟수누르기자리, '화면이 바뀐 것을 기다렸다가 누르거나 목표 상태까지 도는 반복으로 바꾼다'],
       ['키 목록을 화면 확인 없이 차례로 누르기', 키목록누르기자리, '누를 때마다 바뀌는 화면 · 값을 기다렸다가 다음을 누른다'],
+      ['시간 초과 때 빈 값만 반환', 빈손시간초과자리, '마지막으로 본 값(가장 가까운 거리 · 대상 수 · 상태)을 오류 글에 실어 던진다(game-control.md §3)'],
     ] as const) {
       const 지금 = 자리(f.글).length;
       const 늘어 = 늘었나(지금, 기준 === undefined ? undefined : 자리(기준).length);
