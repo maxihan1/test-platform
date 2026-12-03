@@ -1,7 +1,7 @@
 // 케이스 코드 냄새 검사(종류 공통) — 박아 넣은 계정 · 기기 주소 · 안 쓰는 도우미 · 늘어난 오류 삼키기 · 정해진 횟수 누르기 (도메인/작성 §3.6 「프로시저 짜기」)
 import { describe, expect, it } from 'vitest';
 
-import { 박은것, 삼키기자리, 안쓰는도우미, 품질경고, 환경계정아이디들, 횟수누르기자리 } from './authoring-check-smell.js';
+import { 박은것, 삼키기자리, 안쓰는도우미, 키목록누르기자리, 품질경고, 환경계정아이디들, 횟수누르기자리 } from './authoring-check-smell.js';
 
 describe('환경계정아이디들', () => {
   it('PLATFORM_ACCOUNTS 의 loginId 와 TARGET_LOGIN_ID 를 모으고 3글자 아래는 뺀다 · 깨진 JSON 은 빈 목록', () => {
@@ -57,6 +57,44 @@ describe('삼키기자리 · 횟수누르기자리', () => {
   it('숫자 리터럴 횟수로 도는 for 안에서 누르면 센다 — 변수 횟수 · 누르지 않는 반복은 안 센다', () => {
     const 글 = ['for (let i = 0; i < 5; i++) {', '  await 판.click();', '}', 'for (let i = 0; i < 목록.length; i++) {', '  await 판.click();', '}', 'for (let i = 0; i < 5; i++) {', '  await 판.읽기();', '}'].join('\n');
     expect(횟수누르기자리(글)).toEqual([1]);
+  });
+});
+
+describe('키목록누르기자리', () => {
+  it('키 · 주소 글자 배열(같은 파일 상수 포함)을 for…of 로 돌며 화면 확인 없이 누르면 센다 · 같은 파일 함수 안의 누르기도 따라간다', () => {
+    const 글 = [
+      'async function 눌러쉬기(game: G, 키: string) { await game.key(키); await 쉬기(900); }',
+      "const 차례 = ['Pad.A', 'Pad.Right', 'Pad.A'] as const;",
+      'export async function 들어가기(game: G) {',
+      "  for (const 키 of ['Return', 'RightArrow', 'Return']) await 눌러쉬기(game, 키);",
+      '  for (const 키 of 차례) await 눌러쉬기(game, 키);',
+      "  for (const 주소 of ['/Menu/Start', '/Menu/Ok']) { await game.click(주소); await 쉬기(500); }",
+      "  for (const 키 of ['Return', 'Return']) { await 장면넘기기(game, 키); await 쉬기(500); }",
+      "  for (const 키 of ['Return', 'Return']) { await 한줄누르기(game, 키); await 쉬기(500); }",
+      '}',
+      'async function 장면넘기기(game: G, 키: string) { await game.key(키); }',
+      'const 한줄누르기 = async (game: G, 키: string) => await game.key(키);',
+    ].join('\n');
+    expect(횟수누르기자리(글)).toEqual([]);
+    expect(키목록누르기자리(글)).toEqual([4, 5, 6, 7, 8]);
+  });
+
+  it('반복 안에서 화면 · 상태를 기다리거나 읽거나 expect · verify 로 보면 · 누르지 않으면 · 놓기만 하면 · 쉬지 않고 입력하면 · 변수 목록을 돌면 안 센다', () => {
+    const 글 = [
+      'async function 누르고기다리기(game: G, 키: string) { await game.key(키); await 쉬기(500); await game.waitFor(`/Menu/${키}`); }',
+      'export async function 들어가기(game: G, 목록: string[]) {',
+      "  for (const 키 of ['Return', 'RightArrow']) await 누르고기다리기(game, 키);",
+      "  for (const 키 of ['Pad.A', 'Pad.Right']) { await game.key(키); await 쉬기(500); if ((await game.find('/Menu/Start')) !== null) break; }",
+      "  for (const 주소 of ['/Menu/Start', '/Menu/Ok']) { await game.get(주소, 'Text.text'); await 쉬기(500); }",
+      '  for (const 키 of 목록) { await game.key(키); await 쉬기(500); }',
+      "  for (const 키 of ['UpArrow', 'DownArrow']) { await game.key(키); await 쉬기(500); const 끝 = await 위치(game); 걸음.push(끝); }",
+      "  for (const 탭 of ['홈', '알림']) { await 화면.tab(탭).click(); await 쉬기(500); await expect(화면.heading(탭)).toBeVisible(); }",
+      "  for (const 키 of ['Return', 'Return']) { await game.key(키); await 쉬기(500); await verify.element('다음', 'x', 1, 1); }",
+      "  for (const 키 of ['W', 'A']) { await game.keyUp(키); await 쉬기(100); }",
+      "  for (const 글자 of ['h', 'i']) await game.key(글자);",
+      '}',
+    ].join('\n');
+    expect(키목록누르기자리(글)).toEqual([]);
   });
 });
 
