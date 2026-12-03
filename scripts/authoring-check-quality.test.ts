@@ -82,6 +82,15 @@ describe('품질검사들', () => {
     expect(r.find((x) => x.이름 === '도우미 목록을 안 보고 도우미 손봄')).toMatchObject({ ok: false });
     expect(서비스종류읽기({ AUTHORING_WEB_DIR: 자료 })).toBe('웹');
   });
+
+  it('API 자료 폴더가 있어도 도우미 목록을 안 보고 도우미를 손본 것을 막고 종류는 API 다', () => {
+    const 트리 = 트리만들기('API목록', { 'tests/x/helpers/api.helper.ts': 'export const 가 = 1;\n' });
+    const 자료 = join(밖, 'API목록-자료');
+    mkdirSync(자료, { recursive: true });
+    const r = 품질검사들(트리, 'x', ['tests/x/helpers/api.helper.ts'], { AUTHORING_API_DIR: 자료 });
+    expect(r.find((x) => x.이름 === '도우미 목록을 안 보고 도우미 손봄')).toMatchObject({ ok: false });
+    expect(서비스종류읽기({ AUTHORING_API_DIR: 자료 })).toBe('API');
+  });
 });
 
 describe('품질 경고 머리 — 기준 글을 못 읽은 이유', () => {
