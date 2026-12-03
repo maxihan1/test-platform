@@ -1,0 +1,171 @@
+// 도우미 목록 — tests/<폴더> 의 helpers · components 가 내보내는 함수마다 인자 · 반환값 · 실행 기록 · 쓰는 케이스를 한 줄로 찍는다
+// 작성 흐름에서 도우미가 이름만 넘어가 같은 일을 다시 만들거나 완료 뒤 화면을 짐작해 Fail 이 났다(CGP 맵 들어가기 함수 약 20개 · 2026-12-03 사용자 "인수인계가 잘 안되서")
+// 코드 · 기록에서 매번 다시 뽑아 손으로 쓴 설명처럼 낡지 않는다. 보조 프롬프트(fanout.md §2) · 메인이 도우미를 쓰기 전 · 케이스 리뷰가 읽는다
+// 쓰는 법: npx tsx scripts/authoring-helper-list.ts <테스트 폴더> [<자료 폴더>] — 자료 폴더를 안 주면 작성 세션의 게임 · 앱 자료 폴더 환경값을 본다
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { basename, join, relative } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+import ts from 'typescript';
+
+import { 앱기록자리 } from './authoring-app-state.js';
+import { 앱자료환경 } from './authoring-check-app-held.js';
+import { 게임자료환경 } from './authoring-check-game.js';
+import { 게임자리 } from './authoring-game.js';
+
+/** 실행 기록 한 건을 줄인 것 — 게임은 플레이 기록(game-play), 앱은 준비 도우미 불러 보기 기록(app-state) */
+export interface 기록요약 {
+  건수: number;
+  장면?: string;
+  ms?: number;
+  오류: number;
+  결과?: string;
+}
+
+// ponytail: 서명을 120자에서 자른다. 반환 객체가 길면 칸 일부만 보이니 그때는 정의 줄(:N)을 연다
+const 서명한도 = 120;
+const 기록이름 = /^(\d{17})-(.+)\.json$/u;
+
+/** 자료 폴더의 한 기록 자리에서 함수 이름별로 가장 새 기록을 줄인다. 파일 이름이 `<시각 17자리>-<함수>.json` 이라 이름으로 고르고 가장 새 것만 연다 */
+export function 기록모으기(자리: string, 줄이기: (j: Record<string, unknown>) => Omit<기록요약, '건수'>): Map<string, 기록요약> {
+  const 함수별 = new Map<string, string[]>();
+  if (!existsSync(자리)) return new Map();
+  for (const 파일 of readdirSync(자리)) {
+    const m = 기록이름.exec(파일);
+    if (m === null) continue;
+    함수별.set(m[2]!, [...(함수별.get(m[2]!) ?? []), 파일]);
+  }
+  const 결과 = new Map<string, 기록요약>();
+  for (const [함수, 파일들] of 함수별) {
+    const 새것 = [...파일들].sort().at(-1)!;
+    try {
+      결과.set(함수, { 건수: 파일들.length, ...줄이기(JSON.parse(readFileSync(join(자리, 새것), 'utf8')) as Record<string, unknown>) });
+    } catch (e) {
+      결과.set(함수, { 건수: 파일들.length, 오류: 0, 결과: `기록을 못 읽음 (${e instanceof Error ? e.message : String(e)})` });
+    }
+  }
+  return 결과;
+}
+
+/** 게임 플레이 기록 — 마지막 장면 · 소요 시간 · 게임 오류 수 */
+export function 게임기록줄이기(j: Record<string, unknown>): Omit<기록요약, '건수'> {
+  const 장면들 = Array.isArray(j.장면들) ? (j.장면들 as unknown[]) : [];
+  return {
+    ...(장면들.length > 0 ? { 장면: String(장면들.at(-1)) } : {}),
+    ...(typeof j.걸린ms === 'number' ? { ms: j.걸린ms } : {}),
+    오류: Array.isArray(j.게임오류) ? j.게임오류.length : 0,
+  };
+}
+
+/** 앱 준비 도우미 기록 — 불렀다 · 던졌다와 소요 시간 */
+export function 앱기록줄이기(j: Record<string, unknown>): Omit<기록요약, '건수'> {
+  return { ...(typeof j.걸린ms === 'number' ? { ms: j.걸린ms } : {}), 오류: j.오류 === undefined ? 0 : 1, 결과: j.오류 === undefined ? '불렀다' : '던졌다' };
+}
+
+export function 기록글(r: 기록요약 | undefined): string {
+  if (r === undefined) return '실행 기록 없음';
+  const 칸 = [`실행 ${r.건수}번`, r.장면 && `마지막 장면 ${r.장면}`, r.ms !== undefined && `${(r.ms / 1000).toFixed(1)}초`, r.결과, `오류 ${r.오류}`].filter(Boolean);
+  return 칸.join(' · ');
+}
+
+const 이름경계 = (이름: string) => new RegExp(`(?<![\\p{L}\\p{N}_$])${이름.replace(/\$/g, '\\$')}(?![\\p{L}\\p{N}_$])`, 'u');
+
+/** 이름을 부르는 다른 파일 — 케이스 파일(.spec.ts) 이름과 도우미 · 화면 파일 수 */
+export function 쓰는곳(이름: string, 정의파일: string, 파일글: ReadonlyMap<string, string>): { 케이스: string[]; 다른도우미: number } {
+  const 찾기 = 이름경계(이름);
+  const 케이스: string[] = [];
+  let 다른도우미 = 0;
+  for (const [파일, 글] of 파일글) {
+    if (파일 === 정의파일 || !찾기.test(글)) continue;
+    if (파일.endsWith('.spec.ts')) 케이스.push(basename(파일, '.spec.ts'));
+    else 다른도우미 += 1;
+  }
+  return { 케이스: 케이스.sort(), 다른도우미 };
+}
+
+export function 쓰는곳글(u: { 케이스: string[]; 다른도우미: number }): string {
+  const 케이스 = u.케이스.length === 0 ? '케이스 0' : `케이스 ${u.케이스.length} (${u.케이스.slice(0, 3).join(', ')}${u.케이스.length > 3 ? ' 외' : ''})`;
+  return u.다른도우미 === 0 ? 케이스 : `${케이스} · 도우미 ${u.다른도우미}`;
+}
+
+/** 한 줄로 · 거의 모든 도우미가 받는 `game: GameDriver` 는 뺀다(목록 머리에 한 번 적는다) */
+export const 줄이기 = (글: string) => {
+  const 한줄 = 글.replace(/\s+/g, ' ').replace(/\bgame: GameDriver(, )?/g, '');
+  return 한줄.length > 서명한도 ? `${한줄.slice(0, 서명한도 - 1)}…` : 한줄;
+};
+
+interface 내보낸것 {
+  이름: string;
+  줄: number;
+  모양: string;
+}
+
+/** 파일이 내보내는 값마다 모양 — 함수는 서명, 클래스는 메서드 이름들, 그 밖은 타입. 타입만 내보낸 것은 뺀다 */
+function 내보낸것들(검사기: ts.TypeChecker, 파일: ts.SourceFile): 내보낸것[] {
+  const 모듈 = 검사기.getSymbolAtLocation(파일);
+  if (모듈 === undefined) return [];
+  const 결과: 내보낸것[] = [];
+  for (const 기호 of 검사기.getExportsOfModule(모듈)) {
+    const 진짜 = 기호.flags & ts.SymbolFlags.Alias ? 검사기.getAliasedSymbol(기호) : 기호;
+    if (!(진짜.flags & ts.SymbolFlags.Value)) continue;
+    const 선언 = 진짜.valueDeclaration ?? 진짜.declarations?.[0];
+    if (선언 === undefined) continue;
+    const 줄 = 선언.getSourceFile().getLineAndCharacterOfPosition(선언.getStart()).line + 1;
+    const 타입 = 검사기.getTypeOfSymbolAtLocation(진짜, 선언);
+    let 모양: string;
+    if (진짜.flags & ts.SymbolFlags.Class) {
+      const 인스턴스 = 검사기.getDeclaredTypeOfSymbol(진짜);
+      const 메서드 = 인스턴스.getProperties().filter((p) => p.flags & ts.SymbolFlags.Method && !p.name.startsWith('#')).map((p) => p.name);
+      모양 = `클래스 · 메서드 ${메서드.join(', ') || '없음'}`;
+    } else {
+      const 서명 = 타입.getCallSignatures()[0];
+      모양 = 서명 === undefined ? 검사기.typeToString(타입) : 검사기.signatureToString(서명, undefined, ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.WriteArrowStyleSignature);
+    }
+    결과.push({ 이름: 기호.name, 줄, 모양: 줄이기(모양) });
+  }
+  return 결과.sort((a, b) => a.줄 - b.줄);
+}
+
+function 파일들(폴더길: string, 아래: string, 끝: string): string[] {
+  const 자리 = join(폴더길, 아래);
+  return existsSync(자리) ? readdirSync(자리).filter((f) => f.endsWith(끝)).sort().map((f) => join(자리, f)) : [];
+}
+
+/** 목록 글 — 저장소 뿌리 · 테스트 폴더 이름 · 자료 폴더(없으면 실행 기록 칸은 비운다) */
+export function 목록(뿌리: string, 폴더: string, 자료?: string): string {
+  const 폴더길 = join(뿌리, 'tests', 폴더);
+  const 대상 = [...파일들(폴더길, 'helpers', '.ts'), ...파일들(폴더길, 'components', '.ts')].filter((f) => !f.endsWith('.test.ts'));
+  if (대상.length === 0) return `tests/${폴더} 에 helpers · components 파일이 없다`;
+  const 설정 = ts.parseJsonConfigFileContent(ts.readConfigFile(join(뿌리, 'tsconfig.json'), ts.sys.readFile).config, ts.sys, 뿌리);
+  const 프로그램 = ts.createProgram(대상, { ...설정.options, noEmit: true });
+  const 검사기 = 프로그램.getTypeChecker();
+  const 모든파일 = [...파일들(폴더길, '', '.spec.ts'), ...파일들(폴더길, 'pages', '.ts'), ...대상];
+  const 파일글 = new Map(모든파일.map((f) => [f, readFileSync(f, 'utf8')] as const));
+  const 게임기록 = 자료 === undefined ? new Map<string, 기록요약>() : 기록모으기(join(자료, 게임자리.조작기록), 게임기록줄이기);
+  const 앱기록 = 자료 === undefined ? new Map<string, 기록요약>() : 기록모으기(join(자료, 앱기록자리), 앱기록줄이기);
+  const 줄들: string[] = ['# 도우미 목록 — 줄마다 :정의 줄 · 이름 · 인자 → 반환(첫 인자 game: GameDriver 는 생략) · 실행 기록 · 쓰는 곳. 같은 일을 하는 함수가 있으면 새로 만들지 않고 쓴다'];
+  for (const 파일 of 대상) {
+    const 원본 = 프로그램.getSourceFile(파일);
+    if (원본 === undefined) continue;
+    const 것들 = 내보낸것들(검사기, 원본);
+    if (것들.length === 0) continue;
+    줄들.push(relative(뿌리, 파일));
+    for (const 것 of 것들) {
+      const 기록 = 게임기록.get(것.이름) ?? 앱기록.get(것.이름);
+      const 실행칸 = 자료 === undefined ? '' : ` · ${기록글(기록)}`;
+      줄들.push(`  :${것.줄} ${것.이름} ${것.모양}${실행칸} · ${쓰는곳글(쓰는곳(것.이름, 파일, 파일글))}`);
+    }
+  }
+  return 줄들.join('\n');
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [폴더, 자료인자] = process.argv.slice(2);
+  if (폴더 === undefined || !/^[A-Za-z0-9._-]+$/.test(폴더) || 폴더.startsWith('.')) {
+    console.error('쓰는 법: npx tsx scripts/authoring-helper-list.ts <테스트 폴더> [<자료 폴더>]');
+    process.exitCode = 2;
+  } else {
+    const 자료 = 자료인자 || process.env[게임자료환경] || process.env[앱자료환경] || undefined;
+    console.log(목록(process.cwd(), 폴더, 자료));
+  }
+}
