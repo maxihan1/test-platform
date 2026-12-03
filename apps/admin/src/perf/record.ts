@@ -55,7 +55,7 @@ async function 케이스돌리기(jobId: number, 줄: 대상줄, 케이스: Extr
       cases: [{ tcId: c.tcId, params, expected }],
       timeoutMs: 케이스제한ms,
       ...(줄.apiAuths.length > 0 && { apiAuths: 줄.apiAuths }),
-      // 설정이 게임 · API 줄에만 키를 받는다 — 녹화 케이스가 서버 어드민 API 를 admin 으로 부를 수 있게 정식 실행처럼 싣는다
+      // 그 줄에 키가 있으면 녹화 케이스가 서버 어드민 API 를 admin 으로 부를 수 있게 정식 실행처럼 싣는다
       ...(줄.adminKey !== null && { adminKey: 줄.adminKey }),
       ...('apiDoc' in 판 && 판.apiDoc !== undefined && { apiDoc: 판.apiDoc }),
       recordHar: { jobId },

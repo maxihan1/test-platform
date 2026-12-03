@@ -23,8 +23,8 @@ describe('폰값', () => {
     expect(폰값([케이스('OPS-001')], new Map([['OPS', 앱('SCREEN')]]), 'stg')).toBeNull();
   });
 
-  it('Android 앱 단계면 그 애플리케이션의 앱 파일 재료를 주고 게임 칸은 비운다', () => {
-    const 앱들 = new Map([['OPS', 앱('SCREEN', { serviceId: 1 })], ['DMA', 앱('APP', { serviceId: 2 })]]);
+  it('Android 앱 단계면 그 애플리케이션의 앱 파일 재료를 주고 게임 칸은 비운다 — 어드민 키가 있어도 시나리오에는 안 싣는다', () => {
+    const 앱들 = new Map([['OPS', 앱('SCREEN', { serviceId: 1 })], ['DMA', 앱('APP', { serviceId: 2, adminKey: { header: 'X-Admin', value: 's3cret' } })]]);
 
     expect(폰값([케이스('OPS-001'), 케이스('DMA-001')], 앱들, 'stg')).toEqual({ 폰: { serviceId: 2, env: 'stg', appPath: '/apps/a.apk' }, 칸: {} });
   });

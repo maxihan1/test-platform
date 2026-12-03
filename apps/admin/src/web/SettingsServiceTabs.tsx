@@ -53,7 +53,6 @@ export function 저장줄(p: {
 export interface 탭속값 {
   row: SettingsServiceRow;
   kind: NonNullable<SettingsServiceRow['kind']>;
-  어드민키종류: boolean;
   name: string;
   setName: (v: string) => void;
   testsDir: string;
@@ -139,7 +138,7 @@ function 실행탭(p: 탭속값) {
     <>
       <필요한것상자 제목={t('실행하려면 필요한 것')} 항목들={탭필요한것('run', p.입력, 언어)} />
       <구획 제목={t('대상 서버§목록')} 쓰임={t('테스트를 실행할 서버 목록입니다. 하나 이상 등록해야 실행할 수 있습니다')}>
-        <EnvEditor envs={p.envs} onChange={p.setEnvs} 접두사={p.row.prefix} api={p.kind === 'API'} 어드민키={p.어드민키종류} 스토어앱={p.kind === 'APP'} />
+        <EnvEditor envs={p.envs} onChange={p.setEnvs} 접두사={p.row.prefix} api={p.kind === 'API'} 어드민키 스토어앱={p.kind === 'APP'} />
       </구획>
       {p.저장}
     </>

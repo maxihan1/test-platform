@@ -4,7 +4,6 @@
 import { z } from 'zod';
 
 import { 머리이름인가, 어드민키값인가 } from './headerRules.js';
-import { 어드민키종류인가 } from './roles.js';
 import { db } from './store.js';
 
 // 칸 하나하나의 규칙은 아래 API인증틀림 이 본다 — 어기면 INVALID_REQUEST 가 아니라 BAD_API_AUTH 다
@@ -65,10 +64,8 @@ export interface 지금칸 {
  * 차례가 곧 우선순위다 — API 가 아닌 애플리케이션(웹 · Android 앱)이면 나머지 칸 규칙이 뜻이 없다
  */
 export function API칸오류(보낸것: 보낸칸, 지금: 지금칸): string | null {
-  // 어드민 키는 서버 어드민 API 를 두드리는 비밀값이다 — 게임 · API 가 아닌 애플리케이션에 들어가면 쓰는 곳 없이 원문만 쌓인다.
-  // 코드 이름은 게임만 받던 때 것이다 — 화면 · 검사가 이 이름을 본다
+  // 어드민 키는 네 종류 모두 받는다 — 웹 · 앱도 케이스가 관리 API 로 시작 상태를 만든다 (2026-12-04 사용자, 도메인/인증 §7 adminKey)
   const 어드민키들 = (보낸것.envs ?? []).flatMap((e) => (e.adminKey == null ? [] : [e.adminKey]));
-  if (어드민키들.length > 0 && !어드민키종류인가(지금.kind)) return 'NOT_GAME_SERVICE';
   // 머리 이름은 HTTP 토큰 글자만. 값은 머리에 실을 수 있는 글자(줄바꿈 · 한글 없음)이고 API 인증 비밀값과 같이 끝 4자리를 보여도 8자 넘게 남게 12자부터다.
   // 띄어쓰기는 가운데 한 칸만 받는다 — `Authorization: Bearer <토큰>` 꼴의 서버(Mastodon 등) 때문이다. 앞뒤 · 두 군데는 붙여 넣기 실수라 막는다.
   // 칸 뒤 토큰도 12자부터다 — `Bearer ` 가 12자를 채우면 끝 4자리가 토큰을 거의 다 보인다 (2026-11-10)

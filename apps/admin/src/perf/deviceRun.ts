@@ -222,7 +222,7 @@ async function 단위보내기(s: 도는기기, d: 기기상태, loop: number, u
   const [플랫폼, 앱] = s.pc === null ? (['android', 줄.appPath] as const) : (['windows', s.pc.게임] as const);
   const 공통 = {
     runId: 0, historyId, platform: 플랫폼, filePath: u.케이스들[0]!.filePath, baseUrl: 줄.baseUrl, udid: d.serial,
-    ...(앱 !== null && { app: 앱 }), ...엔진칸(s.cfg.drive === 'GAME' ? 'GAME' : null, 플랫폼, 줄.adminKey),
+    ...(앱 !== null && { app: 앱 }), ...엔진칸(s.cfg.drive === 'GAME' ? 'GAME' : 'APP', 플랫폼, 줄.adminKey),
     ...(farmToken !== undefined && { farmToken }),
   };
   s.보낸것.add(historyId);

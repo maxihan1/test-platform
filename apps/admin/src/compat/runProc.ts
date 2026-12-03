@@ -43,7 +43,7 @@ export async function 연결칸(
   if (platform === 'android') return { 칸: { uiCheck: true, ...(재.app !== null && { app: 재.app }), ...엔진칸(재.serviceKind, 'android', 재.adminKey) }, Chrome세션: undefined };
   const 켬 = await Chrome켜기(재, serial);
   if ('까닭' in 켬) return 켬;
-  return { 칸: { cdpUrl: 켬.cdpUrl }, Chrome세션: 켬.sessionId };
+  return { 칸: { cdpUrl: 켬.cdpUrl, ...엔진칸(재.serviceKind, platform, 재.adminKey) }, Chrome세션: 켬.sessionId };
 }
 
 const 없어짐 = '케이스가 없어졌거나 디바이스에서 실행되지 않습니다';

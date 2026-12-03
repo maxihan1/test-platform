@@ -118,11 +118,21 @@ describe.skipIf(연결 === undefined)('설정 API 의 게임 애플리케이션 
     }
   });
 
-  it('게임이 아닌 애플리케이션에 어드민 키를 보내면 400 NOT_GAME_SERVICE', async () => {
-    const res = await 만든다({ prefix: 화면접두사, kind: 'SCREEN', envs: [줄({ header: 'X-Admin-Key', value: 키값 })] });
-    expect(res.statusCode).toBe(400);
-    expect(res.json()).toEqual({ error: 'NOT_GAME_SERVICE' });
-    expect(await 읽는다(화면접두사)).toBeUndefined();
+  it('웹 · Android 앱 애플리케이션도 어드민 키를 받아 머리와 끝 4자리만 돌려준다', async () => {
+    const p = await pool();
+    const 화면치운다 = async () => {
+      await p.query('DELETE FROM service_env WHERE service_id IN (SELECT id FROM service WHERE prefix = $1)', [화면접두사]);
+      await p.query('DELETE FROM service WHERE prefix = $1', [화면접두사]);
+    };
+    for (const kind of ['SCREEN', 'APP']) {
+      try {
+        const res = await 만든다({ prefix: 화면접두사, kind, envs: [줄({ header: 'X-Admin-Key', value: 키값 })] });
+        expect(res.statusCode).toBe(201);
+        expect(await 읽는다(화면접두사)).toMatchObject({ kind, envs: [{ env: 'qa', adminKey: { header: 'X-Admin-Key', valueLast4: '9876' } }] });
+      } finally {
+        await 화면치운다();
+      }
+    }
   });
 
   it('게임은 gamePlatform 을 안 보내면 android 로 남고 응답에 gamePlatform · gamePads 가 나온다 — 게임이 아니면 null · []', async () => {

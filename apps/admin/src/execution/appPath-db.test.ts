@@ -87,7 +87,7 @@ describe.skipIf(연결 === undefined)('대상 서버 앱 파일 경로', () => {
     expect(items.map((i) => [i.tcId, i.app])).toEqual([['XAP-001', '/apk/qa.apk'], ['XAP-002', undefined]]);
   });
 
-  it('게임 애플리케이션이면 android 항목에만 엔진 GAME 과 그 줄의 어드민 키 · 조작 맵의 돌발 팝업을 싣고, 아니면 칸이 없다', async () => {
+  it('게임 애플리케이션이면 android 항목에만 엔진 GAME 과 그 줄의 어드민 키 · 조작 맵의 돌발 팝업을 싣고, 웹은 엔진 없이 어드민 키만 싣는다', async () => {
     await 저장({ env: 'qa', baseUrl: 'https://qa.example.com', appPath: '/apk/qa.apk' });
     const 만든다 = async () =>
       (
@@ -103,8 +103,12 @@ describe.skipIf(연결 === undefined)('대상 서버 앱 파일 경로', () => {
       ).items.map((i) => [i.engine, i.adminKey]);
     const 키 = { header: 'X-Admin-Key', value: 'k-1234' };
     expect(await 만든다()).toEqual([[undefined, undefined], [undefined, undefined]]);
-    await pool.query("UPDATE service SET kind = 'GAME', game_platform = 'android' WHERE id = $1", [서비스]);
     try {
+      // 웹 애플리케이션도 엔진 없이 그 줄의 어드민 키를 항목마다 싣는다 (2026-12-04)
+      await pool.query("UPDATE service_env SET admin_key = $2 WHERE service_id = $1 AND env = 'qa'", [서비스, JSON.stringify(키)]);
+      expect(await 만든다()).toEqual([[undefined, 키], [undefined, 키]]);
+      await pool.query("UPDATE service_env SET admin_key = NULL WHERE service_id = $1", [서비스]);
+      await pool.query("UPDATE service SET kind = 'GAME', game_platform = 'android' WHERE id = $1", [서비스]);
       expect(await 만든다()).toEqual([['GAME', undefined], [undefined, undefined]]);
       await pool.query("UPDATE service_env SET admin_key = $2 WHERE service_id = $1 AND env = 'qa'", [서비스, JSON.stringify(키)]);
       expect(await 만든다()).toEqual([['GAME', 키], [undefined, undefined]]);

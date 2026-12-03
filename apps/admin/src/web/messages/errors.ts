@@ -149,7 +149,7 @@ export const 오류영어: Record<string, string> = {
     'The API doc path must start with / and the reference server must be one of the target servers',
   'API 인증 칸이 맞지 않습니다. 이름은 1~20자이고 한 서버 안에서 중복되지 않아야 합니다':
     'Invalid API auth. Names are 1–20 characters and must be unique per server',
-  '어드민 키는 게임 · API 애플리케이션에만 넣을 수 있습니다': 'Admin keys can only be set on game and API applications',
+  '게임 애플리케이션에서만 쓸 수 있습니다': 'Only available for game applications',
   '게임 플랫폼은 모바일 게임 · PC 게임 중 하나만 선택할 수 있습니다': 'A game platform must be either mobile game or PC game',
   '게임 플랫폼은 만든 뒤에 변경할 수 없습니다. 다른 플랫폼은 애플리케이션을 따로 만듭니다': 'The game platform cannot be changed after creation. Create a separate application for another platform',
   '테스트 프로시저로 작성한 케이스가 있어 끌 수 없습니다': 'Cannot turn this off while test procedure cases exist',

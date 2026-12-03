@@ -266,3 +266,22 @@ describe('줄프롬프트 — 탐색 플레이 (도메인/게임 §3.10 「탐�
     expect(부르기()).not.toContain('--- 탐색 플레이 ---');
   });
 });
+
+describe('줄프롬프트 — 웹 · 앱 어드민 키 절 (도메인/인증 §7 adminKey)', () => {
+  const 키 = { env: 'qa', baseUrl: 'https://qa.mkt.test', header: 'X-Admin-Key', value: 'mkt-admin-key-원문-0001' };
+  const 글 = (종류: 'web' | 'app' | 'game', adminKey?: typeof 키) =>
+    줄프롬프트({ id: 1, kind: 'AUTHOR', specText: '본문', ...(adminKey === undefined ? {} : { adminKey }) }, 'MKT', [], { 폴더: 'mkt', 서버들: [], 입구: { 스킬: `tpx-author-${종류}`, 종류 } });
+
+  it('웹 · 앱은 키가 있을 때만 admin 으로 부르라는 절을 싣고 키 글자는 안 싣는다', () => {
+    for (const 종류 of ['web', 'app'] as const) {
+      expect(글(종류, 키)).toContain('--- 어드민 키 ---');
+      expect(글(종류, 키)).not.toContain(키.value);
+      expect(글(종류, 키)).not.toContain(키.header);
+      expect(글(종류)).not.toContain('--- 어드민 키 ---');
+    }
+  });
+
+  it('게임은 게임 지침이 알려서 이 절을 안 싣는다', () => {
+    expect(글('game', 키)).not.toContain('--- 어드민 키 ---');
+  });
+});

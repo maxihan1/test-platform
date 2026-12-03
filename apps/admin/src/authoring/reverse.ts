@@ -8,7 +8,6 @@ import type { PoolClient } from 'pg';
 import { 문서설정읽기 } from '../apidoc/store.js';
 import { 앱칸, 최신빌드 } from '../execution/buildFile.js';
 import { API인증읽기, type API인증, type 어드민키, 어드민키읽기, 역할계정읽기 } from '../settings/envs.js';
-import { 어드민키종류인가 } from '../settings/roles.js';
 
 /**
  * 시작 주소를 받을 수 있으면 **다시 조립한 href** 를, 아니면 null 을 준다.
@@ -259,7 +258,7 @@ export async function 집기대상칸(
   const 줄들 = 앞줄 === undefined ? 그밖 : [앞줄, ...그밖.filter((z) => z.env !== 앞줄.env)];
   const accounts = 실을계정(줄들);
   // 앞줄만 — 계정 · 게임 첫 화면과 같은 서버라야 도우미가 AI 가 로그인한 그 캐릭터를 바꾼다. 앞줄은 「실서비스 서버」가 아니다(앱줄고르기)
-  const 키 = 어드민키종류인가(종류) ? 앞줄?.adminKey : undefined;
+  const 키 = 앞줄?.adminKey;
   const adminKey = 앞줄 === undefined || 키 === undefined || 키 === null ? undefined : { env: 앞줄.env, baseUrl: 앞줄.baseUrl, ...키 };
   return { ...(target === undefined ? {} : { target }), ...(accounts.length === 0 ? {} : { accounts }), ...(adminKey === undefined ? {} : { adminKey }) };
 }
