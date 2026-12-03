@@ -60,7 +60,7 @@ export function 앱오류를남긴다(driver: AppDriver): Promise<void> {
     const 나머지자리 = Math.max(0, 오류줄최대 - 꼭.size);
     const 뒤 = new Set(오류.filter((i) => !꼭.has(i)).slice(-나머지자리));
     const 남길 = 오류.filter((i) => 꼭.has(i) || 뒤.has(i)).slice(-오류줄최대);
-    const 머리 = `# logcat 오류 ${오류.length}줄${오류.length > 남길.length ? ` — ${남길.length}줄만 남겼습니다(앱이 죽거나 멈춘 줄은 모두)` : ''}`;
+    const 머리 = `# logcat 오류 ${오류.length}줄${오류.length > 남길.length ? ` — ${남길.length}줄만 남겼습니다(앱이 죽거나 응답이 없던 줄은 모두)` : ''}`;
     return [머리, ...남길.map((i) => 줄들[i]), ''].join('\n');
   });
 }

@@ -73,7 +73,7 @@ describe('앱오류를남긴다', () => {
     const 시스템 = (n: number) => ({ message: `12-03 11:00:00.100  1000  1000 E System: 오류 ${n}` });
     await 앱오류를남긴다(폰([{ message: '12-03 10:59:59.000  4321  4321 E AndroidRuntime: FATAL EXCEPTION: main' }, ...Array.from({ length: 300 }, (_, n) => 시스템(n))]));
     const 줄 = (await readFile(join(폴더.값!, 'app-errors.txt'), 'utf8')).trimEnd().split('\n');
-    expect(줄[0]).toBe('# logcat 오류 301줄 — 200줄만 남겼습니다(앱이 죽거나 멈춘 줄은 모두)');
+    expect(줄[0]).toBe('# logcat 오류 301줄 — 200줄만 남겼습니다(앱이 죽거나 응답이 없던 줄은 모두)');
     expect(줄[1]).toContain('FATAL EXCEPTION');
     expect(줄[2]).toContain('오류 101');
     expect(줄).toHaveLength(201);
