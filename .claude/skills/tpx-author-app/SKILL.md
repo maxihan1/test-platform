@@ -10,6 +10,7 @@ description: 작성 에이전트(scripts/authoring-agent.ts)의 자식 세션이
 1. 공통 절차 `.claude/skills/tpx-author/SKILL.md` 를 Read 로 열고 그대로 따른다. 경로는 공통 절차가 적은 대로다 — 「이 스킬의 `references/…`」는 `.claude/skills/tpx-author/references/`, 단계마다 여는 파일은 `.claude/skills/tpx-cases/references/` 다
 2. 지침 파일이 「`<이름>-<종류>.md` 를 이어서 연다」고 가리키면 아래 「여는 파일」 표에 있는 것만 연다
 3. 프롬프트에 붙은 절(역방향 · 앱 화면 …)이 여는 파일은 공통 절차대로다 — 이 표가 막지 않는다
+4. 공통 절차 4 의 `4-selector.md` 는 열지 않는다. 웹 요소 찾기 규칙이다. 앱의 요소 주소는 `app.md` §2, 화면 읽기는 §5 이고 거기서 뗀 공통 규칙 `4-selector-common.md`(R9 · R10)만 연다. 다만 용어 사전 조각(`glossary/<묶음>.md`)의 형식이 필요하면 `4-selector.md` 의 용어 사전 절만 읽는다(`fanout.md` §4 · `app.md` 웹뷰 XPath 이유 적기)
 
 ## 여는 파일
 
@@ -17,31 +18,33 @@ description: 작성 에이전트(scripts/authoring-agent.ts)의 자식 세션이
 
 | 파일 | 언제 |
 |---|---|
-| `tpx-cases/references/4-selector-common.md` | `4-selector.md` 를 열 때 이어서 — R9 · R10(종류와 상관없다) |
-| `tpx-author/references/app.md` | 앱 화면 절을 읽을 때 · 역방향이면 `reverse.md` §2~§3.5 대신 §6 · 앱 탐색 절이 오거나 자료 폴더에 `app-route.txt` 가 있으면 §7 |
-| `tpx-cases/references/5-stable-app.md` | `5-stable.md` 를 열 때 이어서 — 공용 부품 · 누르기 · 읽기 |
-| `tpx-cases/references/5-writing-app.md` | `5-writing.md` 를 열 때 이어서 — `keepAppData` · `launchIntent` |
+| `tpx-cases/references/4-selector-common.md` | 공통 절차 4 에서 `4-selector.md` 대신 — R9 · R10(종류와 상관없다) |
+| `tpx-author/references/app.md` | 앱 화면 절을 읽을 때 · 공통 절차 4 에서 `4-selector.md` 대신 §2(요소 주소) · §5(눌러 가며 읽기 · 입력 칸 한도) · 역방향이면 `reverse.md` §2~§3.5 대신 §6 · 앱 탐색 절이 오거나 자료 폴더에 `app-route.txt` 가 있으면 §7 |
+| `tpx-cases/references/5-stable-app.md` | `5-stable.md` 를 열 때 이어서 — 공용 부품 · 누르기 · 읽기 · 기다림 |
+| `tpx-cases/references/5-writing-app.md` | `5-writing.md` 를 열 때 이어서 — `keepAppData` · `launchIntent` · 준비 도우미 · `verify.unread` |
 | `tpx-cases/references/procedure.md` | 프롬프트 머리에 「이 애플리케이션은 테스트 프로시저로 쓴다.」 줄이 있으면 표를 쓰기 전 — 흐름 짜기 · 프로시저 절 · 파일 꼴 · 돌려 보기 |
 | `tpx-author/references/fanout-procedure.md` | 그 줄이 있고 케이스 쓰기를 나눠 맡길 때 `fanout.md` 에 이어서 — 화면 파일 먼저, 그다음 프로시저 |
-| `tpx-author/references/multi-device.md` | 케이스 리뷰 단계에 들어갈 때(나누기 계획 · 계정 만들기) · 두 디바이스가 필요한 요구나 시스템 화면 주소를 쓸 때(§4 · §5) |
+| `tpx-author/references/multi-device.md` | 케이스 목록을 쓰기 전(다른 계정의 동작이 필요한 요구를 한 대 · 두 대 · 보류로 가를 때 §4) · 케이스 리뷰 단계에 들어갈 때(나누기 계획 · 계정 만들기) · 시스템 화면 주소를 쓸 때(§5) |
 
 ## 열지 않는 파일
 
-다른 종류의 뗀 파일이다.
+웹 요소 찾기 파일과 다른 종류의 뗀 파일이다.
 
+- `tpx-cases/references/4-selector.md`
 - `tpx-cases/references/5-stable-web.md` · `tpx-cases/references/5-writing-web.md` · `tpx-cases/references/two-kinds-web.md` · `tpx-author/references/fanout-web.md` · `tpx-author/references/reverse-web.md`
 - `tpx-cases/references/5-stable-game.md` · `tpx-cases/references/test-design-game.md` · `tpx-author/references/fanout-game.md` · `tpx-author/references/prd-game.md` · `tpx-author/references/apply-game.md`
 
 ## 보조 AI 에게 넘길 읽기 목록
 
-- **케이스 작성 보조** — `fanout.md` §4 뼈대의 「먼저 Read 로 연다」 줄 그대로에 `4-selector-common.md` · `5-stable-app.md` · `5-writing-app.md` 를 더하고, 줄 끝에 「종류는 「Android 앱」이다 — 이어 여는 뗀 파일은 이 줄에 적은 것만 연다」를 붙인다. 프로시저로 쓰는 작성이면 단계마다 여는 것이 다르다 — `fanout-procedure.md` 를 따른다
+- **케이스 작성 보조** — `fanout.md` §4 뼈대의 「먼저 Read 로 연다」 줄에서 `4-selector.md` 를 빼고 `4-selector-common.md` · `.claude/skills/tpx-author/references/app.md`(§2 · §3 · §7.2) · `5-stable-app.md` · `5-writing-app.md` 를 더하고, 줄 끝에 「종류는 「Android 앱」이다 — 이어 여는 뗀 파일은 이 줄에 적은 것만 연다」를 붙인다. 프로시저로 쓰는 작성이면 단계마다 여는 것이 다르다 — `fanout-procedure.md` 를 따른다
 
 ## 이 종류만의 규칙
 
 정본은 `docs/spec/도메인/작성.md` §3.6 「종류별 작성 AI」 「종류별 기준」이다(2026-11-18 사용자 · AUT-F4-06). PRD 쪼개기 · 갈래(UI · 기능) · 설계 기법 · 요소 찾기 순서 · 작성 때 폰 1번은 공통 그대로다.
 
-1. **오류 추정은 앱 항목 여덟이다** — 빈 값 · 공백만 · 두 번 누르기 · 통신 끊기 · 뒤로 가기 · 내렸다 올리기 · 회전 · 권한 거부(`tpx-cases` `two-kinds.md` 「오류 추정 점검 목록」의 종류 칸). 남의 것 · 없는 주소 · 서버 실패는 주소창 · 모킹이 있어야 해서 앱에는 안 쓴다
-2. **시작 상태는 API 나 시드로 만들고 화면에서는 보려는 것만 한다** — 케이스 몸통의 `request` 와 서비스 도우미로 만든다. 앱 조작 맵에 그 화면의 데이터 세팅 줄이 있으면 경로 검색이 찍는 그 도우미를 쓴다(`app.md` §7). 다른 계정이 해야 하는 것(새 글 · 답글 · 팔로우)은 그 계정으로 API 를 부르는 도우미가 한다(토큰 받는 길은 서비스 가이드 · 로그인 도우미). API 로도 시드로도 못 만들 때만 보류한다 — MTA 보류 대부분이 「새 글을 올려 줄 다른 기기 없음」처럼 화면으로만 만들려다 막혔다
+1. **오류 추정은 앱 항목 열이다** — 빈 값 · 공백만 · 두 번 누르기 · 통신 끊기 · 뒤로 가기 · 내렸다 올리기 · 회전 · 권한 거부 · 앱이 꺼진 뒤 다시 열기 · 권한 요청 시점과 이유(`tpx-cases` `two-kinds.md` 「오류 추정 점검 목록」의 종류 칸). 남의 것 · 없는 주소 · 서버 실패는 주소창 · 모킹이 있어야 해서 앱에는 안 쓴다
+2. **시작 상태는 API 나 시드로 만들고 화면에서는 보려는 것만 한다** — 케이스 몸통의 `request` 와 서비스 도우미로 만든다. 앱 조작 맵에 그 화면의 데이터 세팅 줄이 있으면 경로 검색이 찍는 그 도우미를 쓴다(`app.md` §7). 다른 계정이 해야 하는 것(새 글 · 답글 · 팔로우)은 그 계정으로 API 를 부르는 도우미가 한다(토큰 받는 길은 서비스 가이드 · 로그인 도우미). 보류는 아래 순서가 다 안 될 때만 한다 — MTA 보류 대부분이 「새 글을 올려 줄 다른 기기 없음」처럼 화면으로만 만들려다 막혔다
+   다른 계정의 동작은 이 순서로 정한다. API 도우미로 만든다. 그 API 가 없으면 디바이스 두 대로 쓴다(`multi-device.md` §4). 두 번째 계정이나 두 번째 디바이스를 못 구해 그것도 안 되면 보류한다
 3. **계정을 바꾸는 것 자체를 보는 케이스만 화면으로 다시 로그인한다** — 두 번째 계정이 할 일은 2 의 API 도우미로 한다(MTA 120초 한도에 걸린 28건이 화면으로 계정을 바꾸는 케이스였다)
 4. **앱이 딥링크를 받으면 화면까지 가는 준비는 `딥링크열기` 로 한다** — 주소는 기획서 · 서비스 가이드에 적힌 것만 쓴다. 딥링크가 없으면 경로 검색(`app.md` §7)이 찍는 이동 차례로 간다. 버튼으로 가는 길은 그 화면의 UI 버튼 반응 케이스가 본다(MTA 빠짐 70건이 여러 번 눌러야 닿는 화면이었다)
 5. **앱 문구 목록이 오면 기획서 화면 문구를 맞댄다** — 앱 화면 절이 `app-strings.txt` 자리를 주면(APK 가 있는 앱) 표준 기획서로 옮길 때 `prd.md` 「앱 문구 맞대기」대로 한다. 글자가 다르면 `확인 필요` 다(AUT-F4-09 · MTA 폰 빨강 109 중 기획서와 다름 81)
