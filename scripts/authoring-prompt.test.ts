@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { 줄프롬프트 } from './authoring-prompt.js';
+import { 메모지침말, 줄프롬프트 } from './authoring-prompt.js';
 import { 인수인계줄 } from './authoring-main-handoff.js';
 
 describe('줄프롬프트 — 진행 글 단어', () => {
@@ -129,6 +129,7 @@ describe('줄프롬프트 — 진행 메모 (도메인/작성 §7 「이어하�
     expect(절).toContain(메모);
     expect(절).toMatch(/관문 0 · 1 · 2 · 4 는 .*다시/);
     expect(절).toMatch(/3회 실행은 .*기록으로 이어/);
+    expect(절).toContain(메모지침말);
   });
 
   it('컨텍스트 교대는 멈춘 것이 아니라 이어하기 절(멈춘 자리 · 관문 다시) 없이 인수인계 절과 진행 메모만 싣는다 (AFX-F5-01)', () => {
@@ -139,6 +140,7 @@ describe('줄프롬프트 — 진행 메모 (도메인/작성 §7 「이어하�
     const 절 = 글.slice(글.indexOf('--- 인수인계'));
     expect(절).toContain('- 지금 단계: 빠른 검사');
     expect(절).toContain(메모);
+    expect(절).toContain(메모지침말);
     expect(절).toContain('`이어받음:`');
   });
 
