@@ -209,6 +209,9 @@
 - [ ] `LEFT-F1-26` 앱 해 본 기록에서 `npx tsx tests/…` 도우미 줄만 든 묶음도 해 본 기록이라 동작 줄 확인 · 보류 근거가 된다. 디바이스 동작이 든 묶음만 세게 한다(`scripts/authoring-app-try.ts` 도우미꼴 · `authoring-app-confirm.ts` 기록조건) (PR #1212 남은 것)
 - [ ] `LEFT-F1-27` 앱 준비 도우미 근거 검사가 이번 작성 `app-route.json` 의 데이터 세팅 행과 `npx tsx tests/…` 로 부른 도우미를 근거로 안 받고, 4xx 를 던지지 않는 도우미의 불러 본 기록은 근거로 받는다(`scripts/authoring-check-app-prep.ts` 근거도우미들) (PR #1212 남은 것)
 - [ ] `LEFT-F1-28` 앱 탐색 체크포인트(에이전트가 실행하는 `authoring-app-explore.ts` 체크포인트)는 어드민 키 유무를 몰라 "어드민 키 없음" 진행 불가를 받는다. 자식의 탐색 검사 명령은 막는다 (PR #1212 남은 것)
+- [ ] `LEFT-F1-29` 웹 준비 도우미 경로 대조(`scripts/authoring-check-web-prep.ts` 지도밖경로)는 글자로 적은 주소만 본다. 변수로 만든 주소를 쓰는 준비 도우미는 표본 실행 기록은 보지만 경로 대조를 건너뛴다 (PR #1214 남은 것)
+- [ ] `LEFT-F1-30` 같은 helpers 파일 안의 다른 도우미만 부르는 웹 준비 도우미는 닿는 케이스를 못 찾아 경고로만 짚는다(`scripts/authoring-check-web-prep.ts` 닿는케이스들은 파일 안 부르기를 안 센다) (PR #1214 남은 것)
+- [ ] `LEFT-F1-31` 도우미 목록(`scripts/authoring-helper-list.ts`)의 실행 기록 칸이 웹에는 없다. 웹 준비 도우미의 표본 실행 기록(`once-*`)을 목록에 보이지 않는다 (PR #1214 남은 것)
 
 ## OPS — 운영 이전 (Mac + 클라우드 1대 · 위에서부터 차례로)
 
