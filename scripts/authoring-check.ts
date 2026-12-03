@@ -20,6 +20,7 @@ import { 도우미찾기 } from './authoring-app-state.js';
 import { 어드민키 } from './authoring-game-state.js';
 import { 가이드밖경로, 근거도우미들, 근거없는준비, 아는경로들 } from './authoring-check-app-prep.js';
 import { 웹자료환경, 웹준비결과 } from './authoring-check-web-prep.js';
+import { API자료환경, API준비결과 } from './authoring-check-api-prep.js';
 import { type 케이스문장, 맞춰보기, 묶은확인들, 문장그대로, 옛문구빼기, 케이스문장들읽기 } from './authoring-check-match.js';
 import { 보류경고 } from './authoring-held-kinds.js';
 import { 비밀자리들, 파일모으기 } from './authoring-secret-spots.js';
@@ -200,6 +201,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     if (앱자료) 결과들.push(...앱준비결과(트리, 바뀐, 폴더, 접두사, 앱자료));
     // 웹 준비 도우미. 손본 준비 도우미의 표본 실행 Pass · 경로 · 보류 전 준비 후보 (작성 §3.6 팬아웃 "만든 공용 부품은 표본 케이스로 거른다" · PRP-F4-01)
     if (env[웹자료환경]) 결과들.push(...웹준비결과(트리, 바뀐, 폴더, 접두사, env[웹자료환경], env.AUTHORING_GATE3_DIR, (경로들) => 기준글읽기(env.AUTHORING_BASE_LIST, 경로들), 볼));
+    // API admin · 도우미 경로는 원문 · 애플리케이션 가이드에 있나 · 보류 전 만들기 API (도메인/API §3.8 "작성" · PRP-F5-01)
+    if (env[API자료환경]) 결과들.push(...API준비결과(트리, 바뀐, 폴더, 접두사, env[API자료환경], 볼));
     결과들.push(...절결과(트리, 표, 폴더, 바뀐, env));
     // 이번에 바뀐 케이스 · 도우미 코드의 구조 · 냄새 — 못 읽으면 폴더 전체를 경고로만 본다 (작성 §3.6 「프로시저 짜기」 · AIM-F4-01)
     결과들.push(...품질검사들(트리, 폴더, 바뀐, env));
