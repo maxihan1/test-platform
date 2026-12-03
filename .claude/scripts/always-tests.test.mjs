@@ -91,6 +91,7 @@ const 면제 = new Map([
   ['packages/kit/src/runtime/procedure-case-end.test.ts', '테스트가 만든 임시 산출 폴더에 남긴 오브젝트 목록 파일만 읽는다 (2026-12-01 AFX-F9-01 PR #1145 — PR #1148 에서 더함)'],
   ['scripts/authoring-game-plant-gate.test.ts', '테스트가 만든 임시 자료 폴더의 판 기록만 읽는다 (2026-12-02 PR #1163)'],
   ['scripts/authoring-child.test.ts', '테스트가 만든 임시 폴더에 쓴 자식 설정 파일만 읽는다 (2026-12-02 PR #1172)'],
+  ['scripts/authoring-check-quality.test.ts', '테스트가 만든 임시 폴더에 쓴 기준 글 파일만 읽는다 (2026-12-03 PR #1198 이 더함 · PR #1200 에서 면제)'],
 ]);
 
 function 테스트파일들(폴더) {
