@@ -256,6 +256,7 @@ describe('기록남기며비우기 — 끊긴 자리부터 다시 시작할 때 
     writeFileSync(join(바깥, '남의것.json'), '{"비밀":1}');
     writeFileSync(join(임시, 'gate3-final-1.json'), '{"끝":1}');
     writeFileSync(join(임시, 'gate3-part-shop-2.json'), '{"보조":1}');
+    writeFileSync(join(임시, 'once-shop-1.json'), '{"한번":1}');
     writeFileSync(join(임시, 'summary-shop.md'), '보고');
     writeFileSync(join(임시, 'secret-scan.mjs'), '앞 자식 캐시');
     writeFileSync(join(임시, 'gate3-final-1.log'), '긴 로그');
@@ -268,8 +269,8 @@ describe('기록남기며비우기 — 끊긴 자리부터 다시 시작할 때 
       mkdirSync(임시);
     });
 
-    expect(수).toBe(4);
-    expect(readdirSync(임시).sort()).toEqual(['gate3-final-1.json', 'gate3-part-shop-2.json', 'glossary', 'summary-shop.md']);
+    expect(수).toBe(5);
+    expect(readdirSync(임시).sort()).toEqual(['gate3-final-1.json', 'gate3-part-shop-2.json', 'glossary', 'once-shop-1.json', 'summary-shop.md']);
     expect(readFileSync(join(임시, 'glossary', 'shop.md'), 'utf8')).toBe('용어');
     expect(readFileSync(join(임시, 'gate3-part-shop-2.json'), 'utf8')).toBe('{"보조":1}');
   });
