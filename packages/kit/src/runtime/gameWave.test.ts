@@ -177,6 +177,10 @@ describe('웨이브넘기기', () => {
     await expect(
       웨이브넘기기(멈춘, 자리(늘없음), async () => false, { 쉬기: async (ms) => void (지금 += ms), 시계: () => 지금, 변화없음ms: 1_000 }),
     ).rejects.toThrow('마지막 읽기 오류: /Pool/Enemies 가 없습니다');
+    // 못 읽는 동안은 다시 부르지 않으니 다시 부른다고 적지 않는다
+    await expect(웨이브넘기기(멈춘, 자리(늘없음), async () => false, 가짜시간())).rejects.toThrow(
+      '웨이브 2 이 30초 안에 넘어가지 않았습니다 (그동안 웨이브 번호 · 적 수가 그대로 · 마지막 읽기 오류: /Pool/Enemies 가 없습니다)',
+    );
   });
 
   it('넘긴 뒤 웨이브 번호가 내려가면 시간 초과가 아니라 내려갔다고 던진다', async () => {
