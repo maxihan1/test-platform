@@ -11,6 +11,7 @@ import ts from 'typescript';
 import { 앱기록자리 } from './authoring-app-state.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 게임자료환경 } from './authoring-check-game.js';
+import { 웹자료환경 } from './authoring-check-web-prep.js';
 import { type 가이드칸, 가이드경로, 가이드읽기, 가이드칸이름, 내보낸함수들, 목록표시남기기 } from './authoring-check-helpers.js';
 import { 게임자리 } from './authoring-game.js';
 
@@ -187,7 +188,7 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
     console.error('쓰는 법: npx tsx scripts/authoring-helper-list.ts <테스트 폴더> [<자료 폴더>]');
     process.exitCode = 2;
   } else {
-    const 환경자료 = process.env[게임자료환경] || process.env[앱자료환경] || undefined;
+    const 환경자료 = process.env[게임자료환경] || process.env[앱자료환경] || process.env[웹자료환경] || undefined;
     const 글 = 목록(process.cwd(), 폴더, 자료인자 || 환경자료);
     console.log(글);
     // 빠른 검사가 이 작성에서 목록을 봤나 확인한다(authoring-check-helpers 목록안봄). 검사가 보는 환경 자료 폴더에만, 목록이 제대로 나왔을 때만 남긴다

@@ -85,7 +85,7 @@ export function 경로칸(주소: string): string[] | null {
   return 길.split('/').filter((x) => x !== '').map((x) => (동적칸.test(x) ? '*' : x));
 }
 
-const 같은길 = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((x, i) => x === '*' || b[i] === '*' || x === b[i]);
+export const 같은길 = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((x, i) => x === '*' || b[i] === '*' || x === b[i]);
 
 /** 도우미 파일이 부르는 경로 — 받는 쪽 이름(request · admin · req …)과 상관없이 HTTP 메서드의 첫 인자가 / · http · ${…}/ 로 시작하는 글자일 때만 */
 export function 부르는경로들(글: string): { 주소: string; 줄: number }[] {
@@ -96,8 +96,8 @@ export function 부르는경로들(글: string): { 주소: string; 줄: number }
   return 들;
 }
 
-/** 아는 경로 — 애플리케이션 가이드 요약 · 자료 폴더 가이드 원본(첨부 글자본 포함) 글의 경로와 앱 조작 맵 API 줄(받은 맵 · 이번 줄) */
-export function 아는경로들(자료: string, 가이드글: string | null): string[][] {
+/** 애플리케이션 가이드 요약 · 자료 폴더 가이드 원본(첨부 글자본 포함) 글의 경로. 웹 준비 도우미 검사도 같이 쓴다 */
+export function 가이드경로들(자료: string, 가이드글: string | null): string[][] {
   const 글들: string[] = 가이드글 === null ? [] : [가이드글];
   const 가이드 = 가이드폴더(자료);
   try {
@@ -109,6 +109,12 @@ export function 아는경로들(자료: string, 가이드글: string | null): st
     // 가이드 원본이 없다
   }
   const 길들 = 글들.flatMap((g) => [...g.matchAll(/(?:https?:\/\/[^\s/'"`)]+)?(\/[\w\-./:{}<>$*%]+)/g)].map((m) => m[1]!));
+  // 가이드 글은 날짜(2026/12/04) · and/or 같은 잡음이 섞인다 — 칸 둘 이상이고 첫 칸이 고정 글자인 것만 경로로 친다
+  return 길들.map((x) => 경로칸(x.replace(/[.,:;)]+$/, ''))).filter((x): x is string[] => x !== null && x.length >= 2 && x[0] !== '*');
+}
+
+/** 아는 경로 — 애플리케이션 가이드 경로와 앱 조작 맵 API 줄(받은 맵 · 이번 줄) */
+export function 아는경로들(자료: string, 가이드글: string | null): string[][] {
   const 맵 = 맵읽기(안전히읽기(자료, 맵이름, 읽기상한) ?? '').filter((r) => r.kind === 'API').map((r) => r.action.split(' ')[1] ?? '');
   let 이번: string[] = [];
   try {
@@ -117,9 +123,7 @@ export function 아는경로들(자료: string, 가이드글: string | null): st
   } catch {
     // 이번 줄 파일이 깨졌으면 받은 맵 · 가이드로만 본다
   }
-  // 가이드 글은 날짜(2026/12/04) · and/or 같은 잡음이 섞인다 — 칸 둘 이상이고 첫 칸이 고정 글자인 것만 경로로 친다
-  const 가이드길 = 길들.map((x) => 경로칸(x.replace(/[.,:;)]+$/, ''))).filter((x): x is string[] => x !== null && x.length >= 2 && x[0] !== '*');
-  return [...가이드길, ...[...맵, ...이번].map(경로칸).filter((x): x is string[] => x !== null && x.length > 0)];
+  return [...가이드경로들(자료, 가이드글), ...[...맵, ...이번].map(경로칸).filter((x): x is string[] => x !== null && x.length > 0)];
 }
 
 /** 이번에 바뀐 도우미 파일이 부르는 경로 가운데 가이드 · 맵에 없는 것 */
