@@ -1,8 +1,9 @@
 // 정식 실행 멀티 디바이스의 순수 규칙 — 대수 정하기 · 줄 모으기 · 묶음과 계정 · 계정 목록 · 멀티 디바이스 케이스의 두 계정 (도메인/실행 §3.2 "멀티 디바이스 실행")
 
+import type { Platform } from '@platform/kit';
 import { describe, expect, it } from 'vitest';
 
-import { 계정목록들, 나누기, 디바이스정하기, 멀티계정까닭, 줄정보들, 폰항목표시, type 줄정보 } from './multiDevice.js';
+import { 계정목록들, 나누기, 디바이스정하기, 멀티계정까닭, 멀티를뺀다, 줄정보들, 폰항목표시, type 줄정보 } from './multiDevice.js';
 import type { CaseRow } from './runExec.js';
 import type { PendingItem } from './store.js';
 
@@ -32,6 +33,22 @@ describe('디바이스정하기', () => {
     expect(디바이스정하기(['R3CR10TCVCD'], true)).toBe('MIN_2');
     expect(디바이스정하기(['R3CR10TCVCD', 'RF9R408GKRR'], true)).toEqual({ 대수: 2, 고른: ['R3CR10TCVCD', 'RF9R408GKRR'] });
     expect(디바이스정하기(['R3CR10TCVCD'], false)).toEqual({ 대수: 1, 고른: ['R3CR10TCVCD'] });
+  });
+});
+
+describe('멀티를뺀다', () => {
+  it('android 멀티 디바이스 케이스와 그 케이스가 든 프로시저의 케이스를 빼고 뺀 케이스 수를 센다. 다른 프로시저 · 브라우저 항목은 남는다', () => {
+    const 표 = new Map([
+      ['A-FN-001', { devices: null, proc_id: null }],
+      ['A-FN-002', { devices: 2, proc_id: null }],
+      ['A-FN-003', { devices: null, proc_id: 'P1' }],
+      ['A-FN-004', { devices: 2, proc_id: 'P1' }],
+      ['A-FN-005', { devices: null, proc_id: 'P2' }],
+      ['A-FN-006', { devices: 2, proc_id: null }],
+    ]);
+    const 항목 = (tcId: string, platforms: Platform[] = ['android']) => ({ tcId, platforms, params: {}, expected: {} });
+    const { 남은, 뺀수 } = 멀티를뺀다([항목('A-FN-001'), 항목('A-FN-002'), 항목('A-FN-003'), 항목('A-FN-004'), 항목('A-FN-005'), 항목('A-FN-006', ['desktop'])], 표);
+    expect([남은.map((i) => i.tcId), 뺀수]).toEqual([['A-FN-001', 'A-FN-005', 'A-FN-006'], 3]);
   });
 });
 
