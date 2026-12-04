@@ -3,8 +3,9 @@
 import { useState } from 'react';
 
 import type { CompatDevice, CompatSetDevice } from './compatApi.js';
-import { 같은모델들, 같은모델있나, 디바이스요약글, 모델별하나만, 상태글자, 안드로이드, 요약, 인치글, 잠겼나, 해상도글, 형태글자, 형태로, type 형태 } from './compatView.js';
-import { use말 } from './i18n.js';
+import { 같은모델들, 같은모델있나, 디바이스요약글, 모델별하나만, 상태글자, 안드로이드, 예약막힘, 예약시각글, 요약, 인치글, 잠겼나, 해상도글, 형태글자, 형태로, type 형태 } from './compatView.js';
+import { use말, use언어 } from './i18n.js';
+import { 날요일글 } from './schedReserve.js';
 import { Modal } from './Modal.js';
 
 const 상태칸: Record<CompatDevice['state'], string> = { IDLE: 'compat-idle', OCCUPIED: 'compat-busy', MAINTENANCE: 'compat-off', OFFLINE: 'compat-off' };
@@ -35,7 +36,10 @@ export function CompatDevicePick({
   닫기,
   완료,
   작성 = false,
+  지금 = false,
 }: {
+  /** 지금 할당하는 창(실행 창 · 신규 작성)이다. 시작했거나 30분 안에 시작하는 예약이 있는 디바이스는 선택하지 못한다 (DRS-F2-06) */
+  지금?: boolean;
   /** 새 작성에서 연다 — 같은 모델 두 대를 막지 않아 토글이 없고, 점검 상태 대신 대수만 센다 (도메인/작성 §3.6 "★ 멀티 디바이스") */
   작성?: boolean;
   목록: CompatDevice[];
@@ -47,6 +51,7 @@ export function CompatDevicePick({
   완료: (고른: string[], 모델별: boolean) => void;
 }) {
   const t = use말();
+  const 언어 = use언어();
   const [고른, set고른] = useState<string[]>(처음고른);
   const [모델별, set모델별] = useState(처음모델별);
   const [가능만, set가능만] = useState(false);
@@ -59,11 +64,12 @@ export function CompatDevicePick({
   // 등록에서 빠진 디바이스도 모델을 안다(세트 사본) — 같은 모델 둘을 서버가 거절하지 않게 같이 본다
   const 모델표 = [...목록, ...빠진];
   const 같은 = 모델별 ? 같은모델들(목록, 고른칸) : new Set<string>();
-  const 고를수 = (d: CompatDevice) => !잠겼나(d) && !같은.has(d.serial);
+  const 고를수 = (d: CompatDevice) => !잠겼나(d) && !같은.has(d.serial) && !(지금 && 예약막힘(d));
   const 낱말 = 찾기.trim().toLowerCase();
   const 보일것 = 목록.filter(
     (d) =>
-      (!가능만 || d.state === 'IDLE') &&
+      // 고른 디바이스는 [사용 가능만] 에서도 남긴다. 다시 실행 창이 미리 고른 예약 디바이스를 뺄 수 있어야 한다
+      (!가능만 || 고른칸.has(d.serial) || (d.state === 'IDLE' && !(지금 && 예약막힘(d)))) &&
       (제조사 === null || d.manufacturer === 제조사) &&
       (버전 === null || 안드로이드(d.os) === 버전) &&
       (형 === null || 형태로(d) === 형) &&
@@ -203,6 +209,9 @@ export function CompatDevicePick({
                       <td>{t(형태글자[형태로(d)])}</td>
                       <td>
                         <span className={상태칸[d.state]}>{t(상태글자[d.state])}</span>
+                        {d.reservation === undefined ? null : (
+                          <small className="compat-rsv">{t('디바이스 예약 {시각}', { 시각: 예약시각글(d.reservation, (날) => 날요일글(날, 언어)) })}</small>
+                        )}
                       </td>
                     </tr>
                   );
