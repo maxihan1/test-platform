@@ -61,6 +61,22 @@ describe('팜기록기 · 토큰', () => {
     expect(await 한바퀴()).toEqual(Array(5).fill('Bearer pat_abc'));
   });
 
+  it('사용 시작 · 연장 · 반납에 같은 번호표를 싣는다 — 같은 계정의 다른 일이 쓰는 디바이스는 VISION 이 반납을 거절한다 (러너 §5.2 "번호표")', async () => {
+    vi.stubEnv('DEVICE_FARM_URL', 'http://farm.test/wd/hub');
+    const 번호표들: unknown[] = [];
+    const 가짜 = vi.fn(async (url: string | URL | Request, 설정?: RequestInit) => {
+      if (/\/hold(\/extend)?$/.test(String(url))) 번호표들.push((JSON.parse(String(설정?.body)) as { ticket?: unknown }).ticket);
+      return Response.json({ value: { held: { until: 2, now: 1 } } });
+    }) as unknown as typeof fetch;
+    const rec = 팜기록기('R3CR', 가짜);
+    await rec.켜기(켜기);
+    await rec.늘리기();
+    await rec.놓기();
+    expect(번호표들).toHaveLength(3);
+    expect(typeof 번호표들[0]).toBe('string');
+    expect(new Set(번호표들).size).toBe(1);
+  });
+
   it('서버 몫 대신 PAT 는 부를 때마다 다시 고른다 — 긴 측정에서 새 토큰을 싣고, 못 받으면 앞 토큰을 쓴다', async () => {
     vi.stubEnv('DEVICE_FARM_URL', 'http://farm.test/wd/hub');
     vi.stubEnv('DEVICE_FARM_TOKEN', 'pat_abc');
@@ -142,7 +158,7 @@ describe('PC · 게임 (PERF-F2-05)', () => {
     }) as unknown as typeof fetch;
     const rec = 팜기록기('pc-pc1', 가짜);
     await rec.켜기({ ...켜기, package: '', game: true });
-    expect(받은[0]).toEqual({ minutes: 30, exclusive: true, perf: { intervalSec: 1, record: true } });
+    expect(받은[0]).toEqual({ minutes: 30, exclusive: true, ticket: expect.any(String), perf: { intervalSec: 1, record: true } });
     expect(await rec.새줄(0)).toEqual({ rows: [], launchMs: 54000, spec: { cpu: 'Intel i5', gpu: 'RTX 3060', resolution: '1920x1080' } });
     사양 = { cpu: 'Intel i5' };
     expect((await rec.새줄(0)).spec).toBeNull();

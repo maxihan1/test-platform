@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { 표시본문 } from '../apps/admin/src/execution/farm.js';
-import { 기록읽기, 번호형태아님, 잡기_수명_ms, 잡은기록들 } from './authoring-app-hold.js';
+import { 기록번호표, 기록읽기, 번호표요청, 번호표파일, 번호형태아님, 잡기_수명_ms, 잡은기록들 } from './authoring-app-hold.js';
 import { 부른다, 인증헤더 } from './authoring-io.js';
 import { 비밀번호꼴가리기 } from './authoring-prd.js';
 import { 거절말고 } from './authoring-prd-io.js';
@@ -267,16 +267,19 @@ export async function 잡은폰놓기(트리: string, 앱: 앱화면 | undefined
       continue;
     }
     const serial = 기록.serial;
+    // 반납에는 할당할 때 실은 번호표를 싣는다 — 같은 계정의 다른 일이 이어 할당한 디바이스면 VISION 이 409 로 거절한다 (러너 §5.2 "번호표")
+    const 번호표 = 기록번호표(join(폴더, 이름));
     rmSync(join(폴더, 이름), { force: true });
+    rmSync(번호표파일(join(폴더, 이름)), { force: true });
     // 30분 넘은 기록의 할당은 VISION 이 이미 풀었다 — 에이전트 · 돌려 보기 명령이 늘리면 기록 시각을 다시 찍는다(authoring-app-hold 잡기_수명_ms)
     if (지금 - 기록.mtimeMs > 잡기_수명_ms) continue;
     try {
       const res = await 부르기(`${팜}/api/devices/${encodeURIComponent(serial)}/hold`, {
         method: 'DELETE',
-        headers: 토큰 ? { authorization: `Bearer ${토큰}` } : {},
+        ...번호표요청(토큰, 번호표),
         signal: AbortSignal.timeout(10_000),
       });
-      // 409 는 이미 놓았거나 시간이 끝난 것이다 — 놓을 것이 없다
+      // 409 는 이미 놓았거나 시간이 끝났거나 번호표가 다른(다른 일이 쓰는) 것이다 — 놓을 것이 없다
       const 말 = res.ok ? '놓았다' : res.status === 409 ? '이미 풀려 있었다' : '놓지 못했다';
       console.error(`[작성] ${번호}번 — ${누가(이름)} 잡아 둔 폰 ${serial} 을 ${말}: HTTP ${res.status}`);
     } catch (err) {

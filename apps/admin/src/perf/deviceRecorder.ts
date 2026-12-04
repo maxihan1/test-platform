@@ -8,7 +8,7 @@ import { pipeline } from 'node:stream/promises';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 
 import { 볼륨파일 } from '../artifactFile.js';
-import { type 요청표시, 팜머리, 팜주소 } from '../execution/farm.js';
+import { type 요청표시, 새번호표, 팜머리, 팜주소 } from '../execution/farm.js';
 import { 서버팜토큰 } from '../execution/farmToken.js';
 import { 러너머리 } from '../execution/runnerAddr.js';
 
@@ -113,6 +113,8 @@ export function 팜기록기(serial: string, 부르기: typeof fetch = fetch): �
   let 시도함 = false;
   let 끝: number | null = null;
   let 분 = 120;
+  // 사용 시작 · 연장 · 반납에 같은 값을 싣는다 — 같은 계정의 다른 일이 쓰는 디바이스는 VISION 이 반납을 거절한다 (러너 §5.2 "번호표")
+  const 번호표 = 새번호표();
   // 주인은 늘 서버 몫(DEVICE_FARM_RUN_AS)이다 — 팜은 잡은 사람과 측정값 · 녹화 · 놓기를 부르는 사람이 같아야 받는다 (러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」).
   // 부를 때마다 다시 고른다 — 대신 PAT 는 3시간이라 늘려 가며 긴 측정은 켤 때 토큰이 도중에 끝난다. 못 받으면 앞 토큰을 쓴다
   let 토큰: string | undefined;
@@ -145,7 +147,7 @@ export function 팜기록기(serial: string, 부르기: typeof fetch = fetch): �
         res = await 부르기(`${주소()}/hold`, {
           method: 'POST', headers: { 'content-type': 'application/json', ...(await 머리()) },
           // 같은 계정(qahub-runner)의 정기 실행 · 작성이 쓰는 디바이스는 VISION 이 거절하게 exclusive 를 싣는다 (AFX-F8-01 · Devicefarm ADR-066)
-          body: JSON.stringify({ minutes: o.holdMinutes, exclusive: true, perf: { ...(o.package === '' ? {} : { package: o.package }), intervalSec: o.intervalSec, record: o.record }, ...o.표시 }),
+          body: JSON.stringify({ minutes: o.holdMinutes, exclusive: true, ticket: 번호표, perf: { ...(o.package === '' ? {} : { package: o.package }), intervalSec: o.intervalSec, record: o.record }, ...o.표시 }),
           signal: AbortSignal.timeout(팜제한ms),
         });
       } catch (e) {
@@ -166,7 +168,7 @@ export function 팜기록기(serial: string, 부르기: typeof fetch = fetch): �
     },
     async 늘리기() {
       const res = await 부르기(`${주소()}/hold/extend`, {
-        method: 'POST', headers: { 'content-type': 'application/json', ...(await 머리()) }, body: JSON.stringify({ minutes: 분 }), signal: AbortSignal.timeout(팜제한ms),
+        method: 'POST', headers: { 'content-type': 'application/json', ...(await 머리()) }, body: JSON.stringify({ minutes: 분, ticket: 번호표 }), signal: AbortSignal.timeout(팜제한ms),
       });
       if (!res.ok) throw new Error(`Device VISION 이 할당 시간을 늘려 주지 않았습니다: ${await 거절문장(res)}`);
       // VISION 은 연장 한 번에 30분만 더한다(Devicefarm EXTEND_MIN). 할당 분만큼 더하면 다음 연장을 놓친다
@@ -189,7 +191,9 @@ export function 팜기록기(serial: string, 부르기: typeof fetch = fetch): �
     async 놓기() {
       if (!시도함) return;
       시도함 = false;
-      const res = await 부르기(`${주소()}/hold`, { method: 'DELETE', headers: await 머리(), signal: AbortSignal.timeout(팜제한ms) });
+      const res = await 부르기(`${주소()}/hold`, {
+        method: 'DELETE', headers: { 'content-type': 'application/json', ...(await 머리()) }, body: JSON.stringify({ ticket: 번호표 }), signal: AbortSignal.timeout(팜제한ms),
+      });
       if (!res.ok) throw new Error(`디바이스 ${serial} 을 반납하지 못했습니다 (${await 거절문장(res)})`);
     },
   };

@@ -21,9 +21,9 @@ describe('할당차례 — control-cli hold 에 줄 --udid 순서', () => {
 describe('게임할당', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  const 할당 = (거절: string[]) => vi.fn((인자: string[]) => (거절.includes(인자[인자.indexOf('--udid') + 1] ?? '') ? 1 : 0));
+  const 할당 = (거절: string[], 코드 = 3) => vi.fn((인자: string[]) => (거절.includes(인자[인자.indexOf('--udid') + 1] ?? '') ? 코드 : 0));
 
-  it('거절되면 다음 선택 디바이스로 — 할당되면 멈추고 0', () => {
+  it('사용 중 거절(종료 코드 3)이면 다음 선택 디바이스로 — 할당되면 멈추고 0', () => {
     const 부름 = 할당(['R58N']);
     expect(게임할당({ AUTHORING_DEVICES: 'R58N,R3CR,PX7' }, [], 부름)).toBe(0);
     expect(부름.mock.calls.map((c) => c[0])).toEqual([
@@ -34,8 +34,14 @@ describe('게임할당', () => {
 
   it('선택한 디바이스가 모두 거절하면 마지막 코드로 끝나고 알린다', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    expect(게임할당({ AUTHORING_DEVICES: 'R58N,R3CR' }, [], 할당(['R58N', 'R3CR']))).toBe(1);
+    expect(게임할당({ AUTHORING_DEVICES: 'R58N,R3CR' }, [], 할당(['R58N', 'R3CR']))).toBe(3);
     expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/선택한 디바이스 2대/));
+  });
+
+  it('사용 중 거절이 아닌 실패(종료 코드 1 — 토큰 · 주소 · 닿지 못함)는 다음 디바이스도 같아 거기서 멈춘다', () => {
+    const 부름 = 할당(['R58N'], 1);
+    expect(게임할당({ AUTHORING_DEVICES: 'R58N,R3CR' }, [], 부름)).toBe(1);
+    expect(부름).toHaveBeenCalledTimes(1);
   });
 
   it('--pc 밖의 인자는 받지 않고 2 — --udid 를 조용히 버리고 다른 디바이스를 할당하지 않게', () => {

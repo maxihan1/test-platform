@@ -1,5 +1,7 @@
 // 디바이스 팜에서 빈 폰을 잡아 일을 맡기고 놓는다 — Android 앱 정식 실행 · 실제 폰 모바일 웹 · 작성 에이전트의 앱 화면 읽기가 쓴다 (도메인/러너 §5.2 「디바이스 팜 접속 방식」)
 
+import { randomUUID } from 'node:crypto';
+
 import { 패키지이름인가 } from '@platform/kit/protocol';
 
 import { 디바이스를놓는다, 디바이스를바로잡는다 } from './phone.js';
@@ -8,10 +10,10 @@ import { 디바이스를놓는다, 디바이스를바로잡는다 } from './phon
 const 잡는_분 = 30;
 /** 실행 단위 하나를 돌릴 동안 잡을 시간 — 러너 한도보다 긴 30 · 60 · 120분 가운데 가장 짧은 값. 케이스 하나(5분)면 30분, 케이스 10개(50분)면 60분이다 (러너 §5.2 「케이스별 한도」) */
 export const 단위잡는분 = (timeoutMs: number): number => [잡는_분, 60, 120].find((분) => 분 * 60_000 > timeoutMs) ?? 120;
-const 팜_제한_ms = 10_000;
+export const 팜_제한_ms = 10_000;
 // 놓은 폰은 팜이 정리하는 동안(실측 1초 안팎) 빈 폰이 아니다. 앞 항목이 막 놓은 폰을 다음 항목이 못 잡고 NA 가 되지 않게 그동안만 기다린다
-const 정리_기다림_ms = 20_000;
-const 다시_볼_ms = 1_000;
+export const 정리_기다림_ms = 20_000;
+export const 다시_볼_ms = 1_000;
 
 export function 팜주소(env: Record<string, string | undefined> = process.env): string | undefined {
   return env.DEVICE_FARM_URL?.replace(/\/+$/, '') || undefined;
@@ -35,6 +37,13 @@ export function 표시본문(사람: string | null | undefined, 용도: string |
   const 쓸이름 = 이름 !== '' && !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(이름) ? [...이름].slice(0, 40).join('') : undefined;
   return { ...(쓸이름 !== undefined && { requestedBy: 쓸이름 }), ...((용도 === 'run' || 용도 === 'authoring') && { purpose: 용도 }) };
 }
+
+/**
+ * 번호표 — 사용 시작마다 새로 만들어 싣고 연장 · 반납에 같은 값을 보낸다. VISION 은 번호표가 같은 연장 · 반납만 받는다.
+ * 같은 계정(qahub-runner)의 다른 일이 쓰는 디바이스를 반납해 그 테스트를 끊지 않게 한다 (러너 §5.2 "번호표" · Devicefarm ADR-068)
+ */
+export const 새번호표 = (): string => randomUUID();
+const 번호표몸 = (번호표: string): RequestInit => ({ headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ticket: 번호표 }) });
 
 type 기기 = { serial?: unknown; state?: unknown; detail?: unknown; model?: unknown; platform?: unknown };
 
@@ -70,7 +79,7 @@ async function 빈폰을고른다(팜: string, 부르기: typeof fetch, 쉬기: 
 }
 
 // 화면이 새 탭으로 여는 링크다 — javascript: · file: 같은 주소는 안 넘긴다
-function 웹주소(값: unknown): string | undefined {
+export function 웹주소(값: unknown): string | undefined {
   if (typeof 값 !== 'string') return undefined;
   try {
     const { protocol } = new URL(값);
@@ -82,11 +91,11 @@ function 웹주소(값: unknown): string | undefined {
 
 // 거절이면 그 문장, 잡았으면 그 폰 화면 보기 링크(held.screen — 옛 팜은 없다). 닿지 못하면 던진다.
 // exclusive 는 늘 싣는다. 정기 실행 · 호환성 · 디바이스 성능 · 작성이 한 계정(qahub-runner)이라, 안 실으면 VISION 이 서로 쓰는 디바이스를 내줘 반납 때 상대를 끊는다 (AFX-F8-01 · Devicefarm ADR-066)
-export async function 잡는다(팜: string, serial: string, 부르기: typeof fetch, 분: number, 토큰: string | undefined, 표시?: 요청표시): Promise<{ 거절: string; 상태: number } | { 화면: string | undefined }> {
+export async function 잡는다(팜: string, serial: string, 부르기: typeof fetch, 분: number, 토큰: string | undefined, 번호표: string, 표시?: 요청표시): Promise<{ 거절: string; 상태: number } | { 화면: string | undefined }> {
   const 잡기 = await 부르기(`${팜}/api/devices/${encodeURIComponent(serial)}/hold`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...팜머리(process.env, 토큰) },
-    body: JSON.stringify({ minutes: 분, exclusive: true, ...표시 }),
+    body: JSON.stringify({ minutes: 분, exclusive: true, ticket: 번호표, ...표시 }),
     signal: AbortSignal.timeout(팜_제한_ms),
   });
   // 팜은 기기 목록처럼 잡기 답도 { value } 로 감싼다(WebDriver 꼴). 감싸지 않은 꼴로 읽어 링크를 늘 놓쳤다 (2026-11-06 운영 시험 F9-19 T1 · T2)
@@ -96,12 +105,15 @@ export async function 잡는다(팜: string, serial: string, 부르기: typeof f
   return { 거절: `Device VISION 이 디바이스를 할당하지 않았습니다: ${typeof 몸?.refused === 'string' ? 몸.refused : `HTTP ${잡기.status}`}`, 상태: 잡기.status };
 }
 
-// 놓아야 팜이 깐 앱 · 앱 데이터를 정리한다. 실패해도 던지지 않는다 — 이미 난 판정을 덮지 않고, 잡기는 30분 뒤 팜이 스스로 푼다
-export async function 폰을돌려준다(팜: string, serial: string, 부르기: typeof fetch, 토큰: string | undefined): Promise<void> {
+// 놓아야 팜이 깐 앱 · 앱 데이터를 정리한다. 실패해도 던지지 않는다 — 이미 난 판정을 덮지 않고, 잡기는 30분 뒤 팜이 스스로 푼다.
+// 번호표가 다르면 VISION 이 409 로 거절한다 — 같은 계정의 다른 일이 쓰는 디바이스라 반납하지 않은 것이다
+export async function 폰을돌려준다(팜: string, serial: string, 부르기: typeof fetch, 토큰: string | undefined, 번호표: string): Promise<void> {
   try {
+    const 몸 = 번호표몸(번호표);
     const res = await 부르기(`${팜}/api/devices/${encodeURIComponent(serial)}/hold`, {
       method: 'DELETE',
-      headers: 팜머리(process.env, 토큰),
+      ...몸,
+      headers: { ...몸.headers, ...팜머리(process.env, 토큰) },
       signal: AbortSignal.timeout(팜_제한_ms),
     });
     if (!res.ok) console.error(`[farm] 폰 ${serial} 을 놓지 못했다: HTTP ${res.status}`);
@@ -114,11 +126,13 @@ export async function 폰을돌려준다(팜: string, serial: string, 부르기:
  * 긴 실행(게임)이 잡기를 30분 더 늘린다. 끝나기 10분 전이 아니면 팜이 409 로 거절하는데 그건 정상이라 조용히 넘긴다.
  * 그 밖의 실패도 던지지 않는다 — 늘리지 못해도 지금 항목은 돌고, 정말 끊기면 항목이 NA 로 닫힌다
  */
-export async function 잡기를늘린다(팜: string, serial: string, 부르기: typeof fetch = fetch, 토큰?: string): Promise<void> {
+export async function 잡기를늘린다(팜: string, serial: string, 부르기: typeof fetch, 토큰: string | undefined, 번호표: string): Promise<void> {
   try {
+    const 몸 = 번호표몸(번호표);
     const res = await 부르기(`${팜}/api/devices/${encodeURIComponent(serial)}/hold/extend`, {
       method: 'POST',
-      headers: 팜머리(process.env, 토큰),
+      ...몸,
+      headers: { ...몸.headers, ...팜머리(process.env, 토큰) },
       signal: AbortSignal.timeout(팜_제한_ms),
     });
     if (!res.ok && res.status !== 409) console.error(`[farm] 폰 ${serial} 잡기를 늘리지 못했다: HTTP ${res.status}`);
@@ -131,9 +145,10 @@ const 닿지못함 = (err: unknown): string => `Device VISION 에 닿지 못했�
 /** 이 서버가 디바이스마다 잠금을 쥔 디바이스를 Device VISION 이 다시 내줬다 — 같은 주인의 잡기가 겹쳤다. 환경 오류로 집계되게 Device VISION 으로 시작한다 */
 export const 이서버가쓰는중 = 'Device VISION 이 이 서버에서 쓰는 중인 디바이스를 할당했습니다';
 
-/** 조건 잡기로 잡은 디바이스 — 러너에 udid 로 보낸다. 이름은 진행 창 카드 머리의 모델 이름이다(목록에서 읽고 못 읽으면 없다) */
+/** 조건 잡기로 잡은 디바이스 — 러너에 udid 로 보낸다. 이름은 진행 창 카드 머리의 모델 이름이다(목록에서 읽고 못 읽으면 없다). 번호표는 연장 · 반납에 싣는다 */
 export interface 잡은디바이스 {
   serial: string;
+  번호표: string;
   화면: string | undefined;
   이름: string | undefined;
 }
@@ -146,43 +161,6 @@ export async function 모델이름(팜: string, serial: string, 부르기: typeo
     return typeof 모델 === 'string' && 모델 !== '' ? 모델 : undefined;
   } catch {
     return undefined;
-  }
-}
-
-/**
- * 팜이 빈 디바이스를 골라 바로 잡는다(조건 잡기) — 고르기와 잡기가 한 번이라 실행 여럿과 작성이 같은 디바이스를 두고 다투지 않는다.
- * 패키지는 거를패키지 값이다 — 스토어 앱이면 그 앱이 남는 디바이스만. 빈 디바이스가 없으면(409) 거절 문장이고, 정리 중이라 곧 빈다(soon)면 정리_기다림 동안 다시 잡아 본다.
- * 답을 못 받으면 던진다 — 다시 부르면 하나를 더 잡을 수 있다 (도메인/실행 §3.2 "멀티 디바이스 실행" "디바이스 잡기")
- */
-export async function 조건잡기(
-  팜: string,
-  분: number,
-  토큰: string | undefined,
-  패키지: string | undefined,
-  부르기: typeof fetch = fetch,
-  쉬기: (ms: number) => Promise<void> = (ms) => new Promise((깨운다) => setTimeout(깨운다, ms)),
-  표시?: 요청표시,
-): Promise<잡은디바이스 | { 거절: string; 다시: boolean }> {
-  const 끝 = Date.now() + 정리_기다림_ms;
-  for (;;) {
-    const res = await 부르기(`${팜}/api/devices/acquire`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', ...팜머리(process.env, 토큰) },
-      body: JSON.stringify({ minutes: 분, ...(패키지 !== undefined && { app: 패키지 }), ...표시 }),
-      signal: AbortSignal.timeout(팜_제한_ms),
-    });
-    const 몸 = ((await res.json().catch(() => null)) as { value?: { refused?: unknown; soon?: unknown; held?: { serial?: unknown; screen?: unknown } } } | null)?.value;
-    const serial = 몸?.held?.serial;
-    if (res.ok && typeof serial === 'string' && serial !== '') return { serial, 화면: 웹주소(몸?.held?.screen), 이름: await 모델이름(팜, serial, 부르기, 토큰) };
-    if (res.status === 409 && 몸?.soon === true && Date.now() < 끝) {
-      await 쉬기(다시_볼_ms);
-      continue;
-    }
-    // 409 는 빈 디바이스가 없는 것이다 — 옛 길(목록 보고 잡기)과 같은 머리라 실패 유형이 그대로 읽는다. 팜의 까닭(모두 사용 중 · 그 앱이 남는 디바이스 0대)을 뒤에 붙인다.
-    // 다시는 기다리면 풀릴 수 있는 거절이다 — 조건에 맞는 디바이스가 0대(팜 까닭 "… 에서 0대")면 기다려도 안 생긴다(VISION acquire 계약 시험)
-    const 까닭 = typeof 몸?.refused === 'string' && 몸.refused !== '' ? 몸.refused : undefined;
-    if (res.status === 409) return { 거절: `Device VISION 에 빈 디바이스가 없습니다${까닭 === undefined ? '' : ` — ${까닭}`}`, 다시: !/에서 0대/.test(까닭 ?? '') };
-    return { 거절: `Device VISION 이 디바이스를 할당하지 않았습니다: ${까닭 ?? `HTTP ${res.status}`}`, 다시: false };
   }
 }
 
@@ -217,25 +195,26 @@ export async function 팜폰으로<T>(
     return 못잡음(닿지못함(err));
   }
   let 화면: string | undefined;
+  const 번호표 = 새번호표();
   try {
-    const 잡음 = await 잡는다(팜, serial, 부르기, 분, 처음, 표시);
+    const 잡음 = await 잡는다(팜, serial, 부르기, 분, 처음, 번호표, 표시);
     if ('거절' in 잡음) return 못잡음(잡음.거절);
     화면 = 잡음.화면;
   } catch (err) {
-    // 답이 늦게 왔을 뿐 팜은 잡았을 수 있다. 안 놓으면 그 폰이 30분 동안 빈 폰이 아니다
-    await 폰을돌려준다(팜, serial, 부르기, 처음);
+    // 답이 늦게 왔을 뿐 팜은 잡았을 수 있다. 안 놓으면 그 폰이 30분 동안 빈 폰이 아니다. 번호표가 같아야 반납돼 남의 할당은 풀지 않는다
+    await 폰을돌려준다(팜, serial, 부르기, 처음, 번호표);
     return 못잡음(닿지못함(err));
   }
   // 이 서버의 디바이스마다 잠금을 먼저 쥔 요청만 쓰고 진 요청은 반납한다. exclusive 라 이 할당은 이번 요청 것뿐이고, 안 하면 할당 시간 내내 묶인다 (실행 §3.2 · LEFT-F1-08)
   if (!디바이스를바로잡는다(serial)) {
-    await 폰을돌려준다(팜, serial, 부르기, 처음);
+    await 폰을돌려준다(팜, serial, 부르기, 처음, 번호표);
     return 못잡음(이서버가쓰는중);
   }
   try {
     return await 일(serial, 화면, 이름);
   } finally {
     디바이스를놓는다(serial);
-    await 폰을돌려준다(팜, serial, 부르기, await 지금토큰().catch(() => 처음));
+    await 폰을돌려준다(팜, serial, 부르기, await 지금토큰().catch(() => 처음), 번호표);
   }
 }
 

@@ -203,9 +203,9 @@ export async function 실행끝내기(runId: number): Promise<void> {
 
 /**
  * 중단 — 남은 상태(WAIT · RUNNING)는 STOPPED, 실행은 바로 ABORTED. 점검 중인 상태는 점검을 마저 받는다.
- * 잡혀 있는 serial 목록을 돌려준다. 도는 실행이 아니면 null
+ * 잡혀 있는 serial 과 그 상태 차례를 돌려준다(차례로 번호표를 다시 만든다). 도는 실행이 아니면 null
  */
-export async function 실행멈추기(runId: number, 까닭: string): Promise<{ held: string[] } | null> {
+export async function 실행멈추기(runId: number, 까닭: string): Promise<{ held: { serial: string; seq: number }[] } | null> {
   const c = await (await db()).connect();
   try {
     await c.query('BEGIN');
@@ -214,7 +214,7 @@ export async function 실행멈추기(runId: number, 까닭: string): Promise<{ 
       await c.query('ROLLBACK');
       return null;
     }
-    const 잡음 = await c.query<{ held_serial: string }>('SELECT held_serial FROM compat_run_device WHERE run_id = $1 AND held_serial IS NOT NULL', [runId]);
+    const 잡음 = await c.query<{ held_serial: string; seq: number }>('SELECT held_serial, seq FROM compat_run_device WHERE run_id = $1 AND held_serial IS NOT NULL', [runId]);
     await c.query(
       `UPDATE compat_run_device SET state = 'STOPPED', skip_reason = $2, finished_at = now() WHERE run_id = $1 AND state IN ('WAIT', 'RUNNING')`,
       [runId, 까닭],
@@ -222,7 +222,7 @@ export async function 실행멈추기(runId: number, 까닭: string): Promise<{ 
     await c.query(`UPDATE test_run SET status = 'ABORTED', finished_at = now() WHERE run_id = $1`, [runId]);
     await c.query('COMMIT');
     void QA리포트를맡긴다({ runId });
-    return { held: 잡음.rows.map((x) => x.held_serial) };
+    return { held: 잡음.rows.map((x) => ({ serial: x.held_serial, seq: Number(x.seq) })) };
   } catch (err) {
     await c.query('ROLLBACK');
     throw err;
@@ -233,15 +233,15 @@ export async function 실행멈추기(runId: number, 까닭: string): Promise<{ 
 
 /**
  * admin 이 다시 켜질 때 — 차례 돌기 · 점검 기다리기가 메모리에 살아 이어 가지 못한다.
- * 도는 호환성 실행은 멈추고, 어느 실행이든 점검 중인 케이스는 missing 이다. 놓을 [runId, serial] 을 돌려준다
+ * 도는 호환성 실행은 멈추고, 어느 실행이든 점검 중인 케이스는 missing 이다. 놓을 [runId, serial, seq] 를 돌려준다
  */
-export async function 호환성정리(): Promise<{ runId: number; serial: string }[]> {
+export async function 호환성정리(): Promise<{ runId: number; serial: string; seq: number }[]> {
   const pool = await db();
   const 도는 = await pool.query<{ run_id: string }>(`SELECT run_id FROM test_run WHERE kind = 'COMPAT' AND status = 'RUNNING'`);
-  const 놓을: { runId: number; serial: string }[] = [];
+  const 놓을: { runId: number; serial: string; seq: number }[] = [];
   for (const { run_id } of 도는.rows) {
     const 멈춤 = await 실행멈추기(Number(run_id), '서버가 다시 켜져 실행이 중단되었습니다');
-    for (const serial of 멈춤?.held ?? []) 놓을.push({ runId: Number(run_id), serial });
+    for (const x of 멈춤?.held ?? []) 놓을.push({ runId: Number(run_id), ...x });
   }
   const 까닭 = '서버가 다시 켜져 실행이 중단되었습니다';
   await 안끝난케이스닫기(null, 까닭);

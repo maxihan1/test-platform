@@ -1,17 +1,20 @@
 // 앱 작성이 잡은 폰을 작성이 끝날 때까지 쥐게 팜 잡기를 늘린다 (도메인/작성 §3.6 「★ 앱 탐색」 결정 7 · APP-F4-06)
 // appium-cli hold 는 30 · 60 · 120분만 받는다. 놓았다 다시 잡으면 팜이 앱 데이터를 지우고 그 사이 다른 실행이 폰을 가져갈 수 있어 늘린다
 import { lstatSync, lutimesSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 const 폰번호꼴 = /^[A-Za-z0-9._:-]{1,64}$/;
 /** 기록읽기가 디바이스 번호 형태가 아닌 기록에 주는 이유. 작성 끝 반납이 이 값과 비교해 그 파일을 삭제한다 */
 export const 번호형태아님 = '디바이스 번호 형태가 아니라';
 
-/** 잡은 폰 기록 이름 — held 는 AI 가, held-<번호> 는 폰 돌려 보기가 나눠 돌리려고 더 잡은 폰이다. 폴더가 보통 폴더가 아니면 null */
+/**
+ * 잡은 폰 기록 이름 — held 는 AI 가, held-<번호> 는 폰 돌려 보기가 나눠 돌리려고 더 잡은 폰이다. 폴더가 보통 폴더가 아니면 null.
+ * held-session 은 control-cli 가 PC 녹화 id 를 두는 파일이라 디바이스 기록이 아니다(반납하면 녹화 id 로 반납을 보냈다)
+ */
 export function 잡은기록들(폴더: string): string[] | null {
   try {
     if (!lstatSync(폴더).isDirectory()) return null;
-    return readdirSync(폴더).filter((n) => n === 'held' || /^held-[A-Za-z0-9._:-]{1,64}$/.test(n));
+    return readdirSync(폴더).filter((n) => n === 'held' || (n !== 'held-session' && /^held-[A-Za-z0-9._:-]{1,64}$/.test(n)));
   } catch {
     return [];
   }
@@ -27,6 +30,31 @@ export function 기록읽기(기록: string): { serial: string; mtimeMs: number 
   } catch {
     return null;
   }
+}
+
+/** 할당 기록 옆의 번호표 파일 — held 는 ticket(appium-cli · control-cli 가 쓴다), held-<번호> 는 ticket-<번호>(폰 돌려 보기가 쓴다) */
+export const 번호표파일 = (기록: string): string => join(dirname(기록), basename(기록).replace(/^held/, 'ticket'));
+
+/**
+ * 할당 기록의 번호표. 없거나 읽지 못하면 undefined — 번호표 없이 시작한 옛 할당(옛 CLI)이라 번호표 없이 보낸다.
+ * 연장 · 반납에 같은 번호표를 실어야 VISION 이 받는다. 같은 계정의 다른 일이 쓰는 디바이스는 거절된다 (러너 §5.2 "번호표")
+ */
+export function 기록번호표(기록: string): string | undefined {
+  try {
+    const 파일 = 번호표파일(기록);
+    const 정보 = lstatSync(파일);
+    if (!정보.isFile() || 정보.size > 100) return undefined;
+    const 값 = readFileSync(파일, 'utf8').trim();
+    return 폰번호꼴.test(값) ? 값 : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** 연장 · 반납 요청의 머리와 본문 — 번호표가 있으면 본문에 싣는다 */
+export function 번호표요청(토큰: string | undefined, 번호표: string | undefined): { headers: Record<string, string>; body?: string } {
+  const 인증: Record<string, string> = 토큰 ? { authorization: `Bearer ${토큰}` } : {};
+  return 번호표 === undefined ? { headers: 인증 } : { headers: { ...인증, 'content-type': 'application/json' }, body: JSON.stringify({ ticket: 번호표 }) };
 }
 
 // 지침이 잡는 시간으로 정한 30분(references/app.md §5 · game.md 「폰 잡기」). 기록 시각 + 30분이 할당 끝이다 — 할당하면 할당한 때, 늘리면 기록시각맞추기가 연장 응답으로 맞춘다.
@@ -62,6 +90,7 @@ export function 살아있는기록(기록: string, 지금 = Date.now()): string 
   if (읽음 === null || '까닭' in 읽음) return null;
   if (지금 - 읽음.mtimeMs <= 잡기_수명_ms) return 읽음.serial;
   rmSync(기록, { force: true });
+  rmSync(번호표파일(기록), { force: true });
   return null;
 }
 
@@ -79,7 +108,7 @@ export async function 잡기한번늘리기(트리: string, 팜: string, 토큰:
   try {
     const res = await 부르기(`${팜}/api/devices/${encodeURIComponent(serial)}/hold/extend`, {
       method: 'POST',
-      headers: 토큰 ? { authorization: `Bearer ${토큰}` } : {},
+      ...번호표요청(토큰, 기록번호표(기록)),
       signal: AbortSignal.timeout(10_000),
     });
     // 할당 끝을 기록 시각으로 남긴다 — 에이전트를 다시 켜도 놓기 · 이어 걸기가 같은 시각을 본다

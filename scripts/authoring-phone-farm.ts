@@ -1,6 +1,7 @@
 // 폰 돌려 보기가 디바이스 팜에서 덤 폰을 잡고 놓는다 — 목록 · 조건 잡기 · 놓기 (SPEC 도메인/작성 §3.6 「앱 화면」 「폰 여러 대로 나눠 돌린다」)
 // authoring-phone-split 에서 떼어 냈다 — 나누는 규칙(순수 함수)과 팜 부르기를 가른다
 
+import { randomUUID } from 'node:crypto';
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -8,7 +9,7 @@ import { 패키지이름인가 } from '@platform/kit/protocol';
 
 import type { 요청표시 } from '../apps/admin/src/execution/farm.js';
 
-import { 기록시각맞추기, 남은할당, 살아있는기록 } from './authoring-app-hold.js';
+import { 기록번호표, 기록시각맞추기, 남은할당, 살아있는기록 } from './authoring-app-hold.js';
 
 // 잡기 주소는 Appium 주소에서 /wd/hub 를 뗀 곳이다(Devicefarm docs/guides/test-platform.md §4 · §11)
 
@@ -63,14 +64,29 @@ export const 폰이름 = (목록: readonly 팜폰[] | null, 폰: string): string
 export const 폰번호꼴 = /^[A-Za-z0-9._:-]{1,64}$/;
 
 /**
+ * 더 할당한 디바이스의 기록 — 번호표를 먼저 쓰고 그다음 디바이스 번호를 쓴다. held-<번호> 가 있으면 ticket-<번호> 도 있다.
+ * 연장 · 반납이 그 번호표를 실어야 VISION 이 받는다 (러너 §5.2 "번호표" · 이름은 authoring-app-hold 번호표파일)
+ */
+function 덤기록쓰기(폴더: string, 폰: string, 번호표: string): void {
+  writeFileSync(join(폴더, `ticket-${폰}`), 번호표);
+  writeFileSync(join(폴더, `held-${폰}`), 폰);
+}
+
+function 덤기록삭제(폴더: string, 폰: string): void {
+  rmSync(join(폴더, `held-${폰}`), { force: true });
+  rmSync(join(폴더, `ticket-${폰}`), { force: true });
+}
+
+/**
  * 빈 폰을 `몇` 대까지 잡는다(30분) — 팜의 조건 잡기(`POST /api/devices/acquire`)가 고르고 잡는 것을 한 번에 해 동시에 도는 작성끼리 같은 폰을 두고 다투지 않는다.
- * 잡은 폰마다 `<CLI 폴더>/held-<번호>` 를 남긴다 — 이 명령이 죽어도 에이전트의 잡은폰놓기가 놓는다. 빈 폰이 없다고 하면(409) 거기서 멈춘다.
+ * 잡은 폰마다 `<CLI 폴더>/held-<번호>` 와 번호표 `ticket-<번호>` 를 남긴다 — 이 명령이 죽어도 에이전트의 잡은폰놓기가 놓는다. 빈 폰이 없다고 하면(409) 거기서 멈춘다.
  * 번호가 폰 번호 꼴이 아니거나 기록을 못 쓰면 바로 놓는다 — 기록 이름 · 놓기가 그 번호를 못 다룬다
  */
 export async function 덤폰잡기(팜: 팜, 몇: number, 앱: string | undefined, 폴더: string): Promise<string[]> {
   const 잡은: string[] = [];
-  const 조건 = { minutes: 30, ...(앱 !== undefined && 패키지이름인가(앱) ? { app: 앱 } : {}), ...팜.표시 };
   while (잡은.length < 몇) {
+    const 번호표 = randomUUID();
+    const 조건 = { minutes: 30, ticket: 번호표, ...(앱 !== undefined && 패키지이름인가(앱) ? { app: 앱 } : {}), ...팜.표시 };
     let 폰: unknown;
     try {
       // 팜은 잡기 답을 { value } 로 감싼다(admin farm.ts 와 같다). 감싸지 않은 형태로 읽어 받은 디바이스를 못 받은 것으로 처리했다 (AFX-F0-01 R1)
@@ -81,10 +97,11 @@ export async function 덤폰잡기(팜: 팜, 몇: number, 앱: string | undefine
     if (typeof 폰 !== 'string') break;
     try {
       if (!폰번호꼴.test(폰)) throw new Error('디바이스 번호 형태가 아니다');
-      writeFileSync(join(폴더, `held-${폰}`), 폰);
+      덤기록쓰기(폴더, 폰, 번호표);
       잡은.push(폰);
     } catch {
-      await 팜부르기(팜, 'DELETE', `/api/devices/${encodeURIComponent(폰)}/hold`).catch(() => undefined);
+      await 팜부르기(팜, 'DELETE', `/api/devices/${encodeURIComponent(폰)}/hold`, { ticket: 번호표 }).catch(() => undefined);
+      if (폰번호꼴.test(폰)) 덤기록삭제(폴더, 폰);
       break;
     }
   }
@@ -101,18 +118,21 @@ export async function 고른폰잡기(팜: 팜, 후보: readonly string[], 몇: 
   for (const 폰 of 후보) {
     if (잡은.length >= 몇) break;
     if (!폰번호꼴.test(폰)) continue;
+    const 번호표 = randomUUID();
     try {
-      await 팜부르기(팜, 'POST', `/api/devices/${encodeURIComponent(폰)}/hold`, { minutes: 30, exclusive: true, ...팜.표시 });
+      await 팜부르기(팜, 'POST', `/api/devices/${encodeURIComponent(폰)}/hold`, { minutes: 30, exclusive: true, ticket: 번호표, ...팜.표시 });
     } catch (err) {
-      // 답을 못 받았으면 VISION 은 할당했을 수 있다 — 기록이 없어 에이전트도 못 반납하니 반납을 한 번 보낸다. 거절(HTTP 409)은 남의 할당이라 보내지 않는다
-      if (!(err instanceof Error && err.message.startsWith('HTTP '))) await 팜부르기(팜, 'DELETE', `/api/devices/${encodeURIComponent(폰)}/hold`).catch(() => undefined);
+      // 답을 못 받았으면 VISION 은 할당했을 수 있다 — 기록이 없어 에이전트도 못 반납하니 반납을 한 번 보낸다. 거절(HTTP 409)은 남의 할당이라 보내지 않는다.
+      // 같은 번호표를 실어 같은 계정의 다른 일이 쓰는 디바이스면 VISION 이 반납을 거절한다 (러너 §5.2 "번호표")
+      if (!(err instanceof Error && err.message.startsWith('HTTP '))) await 팜부르기(팜, 'DELETE', `/api/devices/${encodeURIComponent(폰)}/hold`, { ticket: 번호표 }).catch(() => undefined);
       continue;
     }
     try {
-      writeFileSync(join(폴더, `held-${폰}`), 폰);
+      덤기록쓰기(폴더, 폰, 번호표);
       잡은.push(폰);
     } catch {
-      await 팜부르기(팜, 'DELETE', `/api/devices/${encodeURIComponent(폰)}/hold`).catch(() => undefined);
+      await 팜부르기(팜, 'DELETE', `/api/devices/${encodeURIComponent(폰)}/hold`, { ticket: 번호표 }).catch(() => undefined);
+      덤기록삭제(폴더, 폰);
       break;
     }
   }
@@ -145,9 +165,16 @@ export async function 남은할당ms(팜: 팜, 폰: string): Promise<number | nu
   }
 }
 
-/** 잡은 폰 · PC 의 잡기를 늘리고 늘린 번호와 할당 끝까지 남은 ms(못 읽으면 null)를 돌려준다. 팜은 끝나기 10분 전부터만 30분을 더한다(그 전은 409). 던지지 않는다 — 못 늘리면 30분 뒤 팜이 푼다 */
-export async function 폰잡기늘리기(팜: 팜, 폰들: readonly string[]): Promise<[string, number | null][]> {
-  const 늘림 = await Promise.all(폰들.map((폰) => 팜부르기(팜, 'POST', `/api/devices/${encodeURIComponent(폰)}/hold/extend`).then((답) => ({ 남은: 남은할당(답) }), () => null)));
+/**
+ * 잡은 폰 · PC 의 잡기를 늘리고 늘린 번호와 할당 끝까지 남은 ms(못 읽으면 null)를 돌려준다. 팜은 끝나기 10분 전부터만 30분을 더한다(그 전은 409). 던지지 않는다 — 못 늘리면 30분 뒤 팜이 푼다.
+ * 번호표는 할당할 때 실은 값이다 — 없으면(옛 CLI 의 할당) 싣지 않는다
+ */
+export async function 폰잡기늘리기(팜: 팜, 폰들: readonly string[], 번호표: (폰: string) => string | undefined = () => undefined): Promise<[string, number | null][]> {
+  const 몸 = (폰: string): { ticket: string } | undefined => {
+    const 값 = 번호표(폰);
+    return 값 === undefined ? undefined : { ticket: 값 };
+  };
+  const 늘림 = await Promise.all(폰들.map((폰) => 팜부르기(팜, 'POST', `/api/devices/${encodeURIComponent(폰)}/hold/extend`, 몸(폰)).then((답) => ({ 남은: 남은할당(답) }), () => null)));
   return 폰들.flatMap((폰, i): [string, number | null][] => (늘림[i] === null ? [] : [[폰, 늘림[i]!.남은]]));
 }
 
@@ -168,7 +195,7 @@ export function 잡기계속늘리기(팜: 팜, 토큰: () => string | undefined
       const 기록 = 기록들.get(폰);
       return 기록 !== undefined && 살아있는기록(기록) !== null;
     });
-    도는중 ??= 폰잡기늘리기({ ...팜, 토큰: 토큰() }, 살아있는)
+    도는중 ??= 폰잡기늘리기({ ...팜, 토큰: 토큰() }, 살아있는, (폰) => 기록번호표(기록들.get(폰)!))
       .then((늘린) => {
         // 할당 끝의 30분 전으로 맞춘다 — 놓았으면 넘기고, AI 가 잡은 폰이면 다음 부름이 "잡은 폰 없음"으로 알린다
         const 지금 = Date.now();
@@ -188,8 +215,9 @@ export function 잡기계속늘리기(팜: 팜, 토큰: () => string | undefined
 export async function 덤폰놓기(팜: 팜, 폰들: readonly string[], 폴더: string): Promise<void> {
   await Promise.all(
     폰들.map(async (폰) => {
-      await 팜부르기(팜, 'DELETE', `/api/devices/${encodeURIComponent(폰)}/hold`).catch(() => undefined);
-      rmSync(join(폴더, `held-${폰}`), { force: true });
+      const 번호표 = 기록번호표(join(폴더, `held-${폰}`));
+      await 팜부르기(팜, 'DELETE', `/api/devices/${encodeURIComponent(폰)}/hold`, 번호표 === undefined ? undefined : { ticket: 번호표 }).catch(() => undefined);
+      덤기록삭제(폴더, 폰);
     }),
   );
 }

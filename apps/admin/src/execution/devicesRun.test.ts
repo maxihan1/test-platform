@@ -16,21 +16,30 @@ vi.mock('./farmToken.js', () => ({ 실행팜토큰: vi.fn(async () => undefined)
 const 팜 = 'http://farm.test';
 const 답 = (status: number, value: unknown): Response => new Response(JSON.stringify({ value }), { status });
 
-/** 빈 디바이스 목록을 앞에서부터 내주는 가짜 팜 — 놓은 디바이스는 다시 내주지 않는다 */
+/**
+ * 빈 디바이스 목록을 앞에서부터 내주는 가짜 팜 — 놓은 디바이스는 다시 내주지 않는다.
+ * 번호표는 불림에 적지 않고 따로 본다 — 할당한 요청의 번호표와 다른 연장 · 반납은 틀림에 적는다 (러너 §5.2 "번호표")
+ */
 function 가짜팜(빈: string[], 거절 = '모두 사용 중(kim)') {
   const 불림: string[] = [];
+  const 번호표들 = new Map<string, unknown>();
+  const 틀림: string[] = [];
   const 부르기 = vi.fn(async (주소: string | URL | Request, 설정?: RequestInit) => {
     const 길 = String(주소).replace(팜, '');
     const 방법 = 설정?.method ?? 'GET';
-    불림.push(`${방법} ${길}${방법 === 'POST' && 설정?.body !== undefined ? ` ${String(설정.body)}` : ''}`);
+    const { ticket, ...나머지 } = (설정?.body === undefined ? {} : JSON.parse(String(설정.body))) as Record<string, unknown>;
+    불림.push(`${방법} ${길}${방법 === 'POST' && Object.keys(나머지).length > 0 ? ` ${JSON.stringify(나머지)}` : ''}`);
     if (길 === '/api/devices/acquire') {
       const 폰 = 빈.shift();
+      if (폰 !== undefined) 번호표들.set(폰, ticket);
       return 폰 === undefined ? 답(409, { refused: 거절 }) : 답(200, { held: { serial: 폰, screen: `https://vision.test/#${폰}` } });
     }
+    const 쓴곳 = /^\/api\/devices\/([^/]+)\/hold(\/extend)?$/.exec(길)?.[1];
+    if (쓴곳 !== undefined && (typeof ticket !== 'string' || ticket !== 번호표들.get(쓴곳))) 틀림.push(`${방법} ${길}`);
     if (길 === '/api/devices') return 답(200, { devices: [{ serial: 'P1', model: 'Galaxy S24' }] });
     return 답(200, {});
   });
-  return { 부르기: 부르기 as unknown as typeof fetch, 불림, 놓은: () => 불림.filter((x) => x.startsWith('DELETE')).map((x) => x.split('/')[3]) };
+  return { 부르기: 부르기 as unknown as typeof fetch, 불림, 번호표들, 틀림, 놓은: () => 불림.filter((x) => x.startsWith('DELETE')).map((x) => x.split('/')[3]) };
 }
 
 const 항목 = (번호: number, 나눔?: 나눔표, 더: Partial<PendingItem> = {}): PendingItem => ({
@@ -86,6 +95,19 @@ describe('디바이스로돌린다', () => {
     expect(팜가짜.놓은().sort()).toEqual(['P1', 'P2', 'P3']);
   });
 
+  it('조건 할당마다 다른 번호표를 싣고 그 디바이스의 연장 · 반납에 같은 번호표를 싣는다 — 같은 계정의 다른 일이 쓰는 디바이스는 반납하지 않는다 (러너 §5.2 "번호표")', async () => {
+    const 팜가짜 = 가짜팜(['P1', 'P2']);
+    const 표 = (묶음: number): 나눔표 => ({ 대수: 2, 묶음, 시간: 1 });
+    await 디바이스로돌린다([항목(1, 표(0), { engine: 'GAME' }), 항목(2, 표(1), { engine: 'GAME' })].map(단위), 설정(팜가짜.부르기));
+
+    const 값들 = [...팜가짜.번호표들.values()];
+    expect(값들).toHaveLength(2);
+    expect(값들.every((t) => typeof t === 'string' && /^[A-Za-z0-9._:-]{1,64}$/.test(t))).toBe(true);
+    expect(new Set(값들).size).toBe(2);
+    expect(팜가짜.불림.filter((x) => x.includes('/hold'))).not.toHaveLength(0);
+    expect(팜가짜.틀림).toEqual([]);
+  });
+
   it('빈 디바이스가 고른 대수보다 적으면 잡힌 만큼으로 돌고 한 디바이스가 묶음 여럿을 차례로 돈다', async () => {
     const 팜가짜 = 가짜팜(['P1']);
     const 표 = (묶음: number): 나눔표 => ({ 대수: 3, 묶음, 시간: 1 });
@@ -102,17 +124,19 @@ describe('디바이스로돌린다', () => {
   /** 번호로 할당(POST /api/devices/:serial/hold)만 받는 가짜 팜 — 바쁜 번호도, 연결이 끊긴 번호도 Device VISION 처럼 409 다 */
   function 번호팜(바쁜: string[], 없는: string[] = [], 끊김: string[] = []) {
     const 불림: string[] = [];
+    const 번호표: string[] = [];
     const 부르기 = vi.fn(async (주소: string | URL | Request, 설정?: RequestInit) => {
       const 길 = String(주소).replace(팜, '');
       const 방법 = 설정?.method ?? 'GET';
       불림.push(`${방법} ${길}`);
+      번호표.push(`${방법} ${길} ${String((JSON.parse(String(설정?.body ?? '{}')) as { ticket?: unknown }).ticket)}`);
       const 번호 = /^\/api\/devices\/([^/]+)\/hold$/.exec(길)?.[1];
       if (방법 === 'POST' && 번호 !== undefined && 끊김.includes(번호)) throw new Error('The operation was aborted due to timeout');
       if (방법 === 'POST' && 번호 !== undefined && 바쁜.includes(번호)) return 답(409, { refused: '사용 중(lee)' });
       if (방법 === 'POST' && 번호 !== undefined && 없는.includes(번호)) return 답(409, { refused: '디바이스가 지금 연결돼 있지 않습니다' });
       return 답(200, {});
     });
-    return { 부르기: 부르기 as unknown as typeof fetch, 불림 };
+    return { 부르기: 부르기 as unknown as typeof fetch, 불림, 번호표 };
   }
 
   // exclusive 라 내가 못 받은 할당이 남으면 같은 실행이 그 번호를 다시 요청할 때 자기 할당에 거절된다 (AFX-F8-01 명세 리뷰)
@@ -124,6 +148,17 @@ describe('디바이스로돌린다', () => {
 
     expect(팜가짜.불림.indexOf('DELETE /api/devices/A/hold')).toBeGreaterThan(팜가짜.불림.indexOf('POST /api/devices/A/hold'));
     expect(돈것.map(([, 폰]) => 폰?.udid)).toContain('B');
+    // 반납은 사용 시작과 같은 번호표다 — 같은 계정의 다른 일이 A 를 쓰고 있었으면 VISION 이 거절한다 (러너 §5.2 "번호표")
+    // 다시 할당해 볼 때는 사용 시작마다 새 번호표다
+    const A = 팜가짜.번호표.filter((x) => x.includes('/api/devices/A/hold'));
+    expect(A.length % 2).toBe(0);
+    for (let i = 0; i < A.length; i += 2) {
+      const [시작, 반납] = [A[i]!.split(' '), A[i + 1]!.split(' ')];
+      expect([시작[0], 반납[0]]).toEqual(['POST', 'DELETE']);
+      expect(시작[2]).not.toBe('undefined');
+      expect(반납[2]).toBe(시작[2]);
+    }
+    expect(new Set(A.map((x) => x.split(' ')[2])).size).toBe(A.length / 2);
   });
 
   it('실행 창에서 선택한 디바이스가 있으면 조건 잡기 대신 그 번호로 할당하고 사용 중인 번호는 건너뛴다', async () => {
