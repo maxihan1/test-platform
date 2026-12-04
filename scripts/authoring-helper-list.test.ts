@@ -100,6 +100,24 @@ describe('목록', () => {
     expect(글).not.toMatch(/^ {2}:\d+ 줄 /m);
   });
 
+  it('웹 실행 기록 자리를 주면 웹 준비 도우미에 닿는 케이스의 표본 실행 기록을 싣는다', () => {
+    const 뿌리 = 임시();
+    writeFileSync(join(뿌리, 'tsconfig.json'), '{"compilerOptions":{"strict":true}}');
+    mkdirSync(join(뿌리, 'tests', 'mtw', 'helpers'), { recursive: true });
+    writeFileSync(
+      join(뿌리, 'tests', 'mtw', 'helpers', 'data.helper.ts'),
+      "export async function 글만들기(page: { request: { post(u: string): Promise<void> } }) {\n  await page.request.post('/api/v1/statuses');\n}\nexport function 제목() {\n  return '홈';\n}",
+    );
+    writeFileSync(join(뿌리, 'tests', 'mtw', 'home.spec.ts'), "import { 글만들기 } from './helpers/data.helper.js';\nawait 글만들기(page);");
+    const 자료 = 임시();
+    const 기록 = 임시();
+    const 몸 = { stats: { startTime: new Date().toISOString() }, suites: [{ file: 'mtw/home.spec.ts', specs: [{ tests: [{ projectName: 'desktop', status: 'expected', results: [{ duration: 10, startTime: new Date().toISOString() }] }] }] }] };
+    writeFileSync(join(기록, 'once-a-1.json'), JSON.stringify(몸));
+    const 글 = 목록(뿌리, 'mtw', 자료, 기록);
+    expect(글).toMatch(/:1 글만들기 .* · 실행 1번 · 표본 실행 마지막 Pass · 오류 0 · 케이스 1 \(home\)/);
+    expect(글).toMatch(/:4 제목 .* · 실행 기록 없음 · 케이스 0/);
+  });
+
   it('자료 폴더가 없으면 실행 기록 칸을 비우고, 도우미가 없으면 그렇게 말한다', () => {
     const 뿌리 = 임시();
     writeFileSync(join(뿌리, 'tsconfig.json'), '{"compilerOptions":{"strict":true}}');

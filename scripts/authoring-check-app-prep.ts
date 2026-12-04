@@ -4,10 +4,12 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
+import ts from 'typescript';
+
 import { 맵읽기 } from './authoring-app-route.js';
 import { 앱맵파일 } from './authoring-app-screen.js';
 import { 도우미찾기, 앱기록자리 } from './authoring-app-state.js';
-import { type 바뀐글, 도우미읽기, 앱부르는경로들, 준비부름들 } from './authoring-check-app-helpers.js';
+import { type 바뀐글, 경로형태, 글자값, 도우미읽기, 앱부르는경로들, 준비부름들, 줄번호, 파싱 } from './authoring-check-app-helpers.js';
 import { 가이드폴더 } from './authoring-guide.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
@@ -89,12 +91,65 @@ export function 경로칸(주소: string): string[] | null {
 
 export const 같은길 = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((x, i) => x === '*' || b[i] === '*' || x === b[i]);
 
-/** 도우미 파일이 부르는 경로 — 받는 쪽 이름(request · admin · req …)과 상관없이 HTTP 메서드의 첫 인자가 / · http · ${…}/ 로 시작하는 글자일 때만 */
-export function 부르는경로들(글: string): { 주소: string; 줄: number }[] {
-  const 들: { 주소: string; 줄: number }[] = [];
-  for (const m of 글.matchAll(/\.\s*(?:get|post|put|patch|delete|head|fetch)\s*\(\s*(['"`])((?:\/|https?:\/\/|\$\{[^}]*\}\/)[^'"`\n]*?)\1/g)) {
-    들.push({ 주소: m[2]!, 줄: 글.slice(0, m.index).split('\n').length });
+const HTTP메서드 = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'fetch']);
+
+/** 그 자리에서 보이는 이름의 선언을 안쪽부터 찾는다. 매개변수 · let · var · 함수로 가려지면 못 읽는다(null) */
+function 상수찾기(이름: string, 자리: ts.Node): ts.Expression | null {
+  for (let p: ts.Node | undefined = 자리.parent; p !== undefined; p = p.parent) {
+    if (ts.isFunctionLike(p) && p.parameters.some((a) => ts.isIdentifier(a.name) && a.name.text === 이름)) return null;
+    if (!ts.isBlock(p) && !ts.isSourceFile(p)) continue;
+    for (const s of p.statements) {
+      if (ts.isFunctionDeclaration(s) && s.name?.text === 이름) return null;
+      if (!ts.isVariableStatement(s)) continue;
+      const d = s.declarationList.declarations.find((x) => ts.isIdentifier(x.name) && x.name.text === 이름);
+      if (d === undefined) continue;
+      return s.declarationList.flags & ts.NodeFlags.Const && d.initializer !== undefined ? d.initializer : null;
+    }
   }
+  return null;
+}
+
+/**
+ * 도우미 파일이 부르는 경로. 받는 쪽 이름(request · admin · req …)과 상관없이 HTTP 메서드의 첫 인자가 / · http · ${…}/ 로 시작할 때다.
+ * 첫 인자가 글자가 아니면 보이는 const 글자(`const 경로 = '/…'`) · 글자 인자가 하나뿐인 감싼 부르기(`주소(서버, '/api/login')`) · `new URL('/…', …)` · 글자 이어 붙이기를 따라간다(2026-12-04 LEFT-F1-19).
+ * 매개변수로 받은 주소나 한쪽을 못 읽는 이어 붙이기는 못 읽어 안 본다. 감싼 함수에 경로를 넘기는 도우미는 진행판 LEFT-F1-39
+ */
+export function 부르는경로들(글: string): { 주소: string; 줄: number }[] {
+  const sf = 파싱(글);
+  const 값 = (n: ts.Expression, 깊이: number): string | null => {
+    const 글자 = 글자값(n, sf);
+    if (글자 !== null || 깊이 > 5) return 글자;
+    if (ts.isIdentifier(n)) {
+      const 초기 = 상수찾기(n.text, n);
+      return 초기 === null ? null : 값(초기, 깊이 + 1);
+    }
+    if (ts.isParenthesizedExpression(n) || ts.isAwaitExpression(n) || ts.isAsExpression(n) || ts.isNonNullExpression(n)) return 값(n.expression, 깊이 + 1);
+    // `new URL('/…', base)` · `.href` · 인자 없는 `.toString()` 은 안쪽 주소다. 인자가 있는 메서드(join · replace)는 결과를 몰라 안 읽는다
+    if (ts.isPropertyAccessExpression(n)) return 값(n.expression, 깊이 + 1);
+    if (ts.isNewExpression(n)) return ts.isIdentifier(n.expression) && n.expression.text === 'URL' && n.arguments?.[0] !== undefined ? 값(n.arguments[0], 깊이 + 1) : null;
+    if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression)) return n.arguments.length === 0 ? 값(n.expression.expression, 깊이 + 1) : null;
+    if (ts.isCallExpression(n) && ts.isIdentifier(n.expression)) {
+      const 글자들 = n.arguments.map((a) => 값(a, 깊이 + 1)).filter((v): v is string => v !== null);
+      return 글자들.length === 1 ? 글자들[0]! : null;
+    }
+    if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+      const 왼 = 값(n.left, 깊이 + 1);
+      const 오른 = 값(n.right, 깊이 + 1);
+      return 왼 === null || 오른 === null ? null : 왼 + 오른;
+    }
+    return null;
+  };
+  const 들: { 주소: string; 줄: number }[] = [];
+  const 걷기 = (n: ts.Node): void => {
+    const 첫 = ts.isCallExpression(n) ? n.arguments[0] : undefined;
+    if (첫 !== undefined && ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && HTTP메서드.has(n.expression.name.text)) {
+      const 줄 = 줄번호(n.expression.name, sf);
+      const 주소 = 값(첫, 0);
+      if (주소 !== null && 경로형태.test(주소)) 들.push({ 주소, 줄 });
+    }
+    ts.forEachChild(n, 걷기);
+  };
+  걷기(sf);
   return 들;
 }
 
