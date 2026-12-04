@@ -249,6 +249,7 @@
   - `XMD` (`authoring/devices-db.test.ts` · `xmd-agent`)
   - `XMR` (`authoring/roleAccounts-db.test.ts` · `xmr-agent`)
   - `XME` (`execution/multiDevice-db.test.ts`)
+  - `XIT` · `XIU` (`execution/runItemTrial-db.test.ts`)
   지킬 것.
   - 새 접두사는 위 목록의 어떤 접두사로도 시작하지 않고, 목록의 어떤 접두사도 새 접두사로 시작하지 않게 고른다. 쓰면 위 목록에 적는다. 안 적으면 다음 사람이 같은 것을 골라 서로의 fixture 를 실행 도중에 지운다.
   - 정리 구문은 자기 `service_id` · 정확한 tc_id · 정확한 계정 이름 목록으로 쓴다. `LIKE` 로 넓히면 그 아래 이름을 쓰는 다른 파일의 fixture 까지 지운다(`XWA` 아래 `XWAR` 이 있다).

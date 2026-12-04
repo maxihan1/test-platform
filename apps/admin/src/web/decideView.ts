@@ -13,6 +13,8 @@ export interface 고른값 {
   rows?: number[];
   /** 테스트가 확인하지 않은 화면에서 체크한 틀 */
   screens?: string[];
+  /** 테스트가 확인하지 않은 화면에서 [처음부터 다시 탐색]을 켰다 */
+  rescan?: true;
 }
 
 export type 고른표 = ReadonlyMap<string, 고른값>;
@@ -82,9 +84,10 @@ export function 보낼것(items: readonly 결정항목[], 고른: 고른표): �
     }
     if (x.kind === 'API_CHANGED') return (값.env ?? '') === '' ? [] : [{ key: x.key, pick: 값.pick, env: 값.env! }];
     if (x.kind === 'SCREENS') {
-      // 체크한 화면이 없으면 안 보낸다. 물려받을 대조가 없으면 대상 서버도 골라야 한다
-      if ((값.screens ?? []).length === 0 || (x.env === null && (값.env ?? '') === '')) return [];
-      return [{ key: x.key, pick: 값.pick, screens: 값.screens!, ...(x.env === null ? { env: 값.env! } : {}) }];
+      // 체크한 화면이 없으면 안 보낸다(다시 탐색은 체크 없이 모든 화면이다). 물려받을 대조가 없으면 대상 서버도 골라야 한다
+      if ((값.rescan !== true && (값.screens ?? []).length === 0) || (x.env === null && (값.env ?? '') === '')) return [];
+      const 고른화면 = 값.rescan === true ? { rescan: true as const } : { screens: 값.screens! };
+      return [{ key: x.key, pick: 값.pick, ...고른화면, ...(x.env === null ? { env: 값.env! } : {}) }];
     }
     return [{ key: x.key, pick: 값.pick }];
   });
@@ -105,7 +108,7 @@ export type 차례줄 =
   | { 곳: 'TEST'; 종류: 'apply' | 'reject'; keys: string[]; rootId: number }
   | { 곳: 'TEST'; 종류: 'fix'; keys: string[]; 화면: number; 문장: number; 바뀐요구: boolean; 바뀐요구수: number | null; 같이: boolean; 초안: number }
   | { 곳: 'TEST'; 종류: 'api'; keys: string[]; 수: number | null }
-  | { 곳: 'TEST'; 종류: 'screens'; keys: string[]; 수: number | null };
+  | { 곳: 'TEST'; 종류: 'screens'; keys: string[]; 수: number | null; 다시: boolean };
 
 /** 바뀐 요구 묶음의 번호 수. 열린 작성이 있으면 서버가 null 로 준다 */
 export function 바뀐요구수(x: 항목of<'PRD_CHANGED'>): number | null {
@@ -184,7 +187,7 @@ export function 차례(items: readonly 결정항목[], 고른: 고른표, prdVer
   const API = 고른항목.find((x): x is 항목of<'API_CHANGED'> => x.kind === 'API_CHANGED');
   if (API !== undefined) 줄.push({ 곳: 'TEST', 종류: 'api', keys: [API.key], 수: 다시쓸API(API)?.length ?? null });
   const 화면 = 고른항목.find((x): x is 항목of<'SCREENS'> => x.kind === 'SCREENS');
-  if (화면 !== undefined) 줄.push({ 곳: 'TEST', 종류: 'screens', keys: [화면.key], 수: 보냄.get(화면.key)!.screens?.length ?? null });
+  if (화면 !== undefined) 줄.push({ 곳: 'TEST', 종류: 'screens', keys: [화면.key], 수: 보냄.get(화면.key)!.screens?.length ?? null, 다시: 보냄.get(화면.key)!.rescan === true });
   for (const 종류 of ['draftDrop', 'draftRetry'] as const) {
     const 대상 = 고른항목.filter((x): x is 초안항목 => x.kind === 'PRD_DRAFT' && 보냄.get(x.key)!.pick === (종류 === 'draftDrop' ? 'DROP' : 'RETRY'));
     if (대상.length > 0) 줄.push({ 곳: 'PRD', 종류, keys: 대상.map((x) => x.key), 이슈: 대상.flatMap((x) => x.issues.map((i) => i.key)) });

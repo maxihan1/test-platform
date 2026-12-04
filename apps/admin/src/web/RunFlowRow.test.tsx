@@ -224,3 +224,20 @@ describe('주소로 온 줄 (`&tc=`)', () => {
     expect(마지막보기().쪽).toBe(1);
   });
 });
+
+describe('Fail 줄의 작성 중 실행 한 줄', () => {
+  const 작성때 = { requestId: 16146, runs: 11, pass: 0, fail: 7, blocked: 4, skipped: 0, last: 'broken' as const };
+  const 이유 = { type: 'mismatch' as const, reason: '값이 다릅니다' };
+
+  it('실패 이유가 있는 Fail 줄에 서고 작성 번호는 고리 없이 글자다', () => {
+    흐름그리기([항목(1, 'A', 'android', 'FAIL', { failure: 이유, authoringTrial: 작성때 })]);
+    const 줄 = 줄안('A');
+    expect(within(줄).getByText('작성 때 11회 실행 · Pass 0 · Fail 7 · Blocked 4 · 마지막 Fail · 작성 #16146')).toBeTruthy();
+    expect(within(줄).queryByRole('link')).toBeNull();
+  });
+
+  it('실패 이유가 없거나 작성 기록이 없으면 서지 않는다', () => {
+    흐름그리기([항목(1, 'A', 'android', 'FAIL', { authoringTrial: 작성때 }), 항목(2, 'B', 'android', 'FAIL', { failure: 이유 })]);
+    expect(screen.queryByText(/작성 때/)).toBeNull();
+  });
+});

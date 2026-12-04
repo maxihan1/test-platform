@@ -297,6 +297,31 @@ describe('결정 목록', () => {
     expect(보낸).toEqual([{ prdVersion: 3, picks: [{ key: 'screens:ab', pick: 'FIX', screens: ['/coupons'], env: 'stg' }] }]);
   });
 
+  it('[처음부터 다시 탐색]을 켜면 화면 체크가 잠기고 체크 없이 다시 탐색을 보내며, 다시 누르면 꺼진다', async () => {
+    진행답.값 = Promise.resolve({ steps: [{ step: 5, key: 'screens:ab', requestId: 9, version: null }] });
+    const 화면: 결정항목 = {
+      key: 'screens:ab', group: 3, kind: 'SCREENS', picks: ['FIX'], blockedBy: null, env: null,
+      screens: [{ state: '로그아웃', url: '/orders', name: '주문 내역' }, { state: '로그아웃', url: '/coupons', name: '쿠폰함' }],
+      skipped: [],
+    };
+    render(<AuthoringDecide service="DMW" 목록={목록([화면])} envs={[{ env: 'stg', baseUrl: 'https://stg.test' }]} 다시읽기={vi.fn()} />);
+    const 단추 = screen.getByRole('button', { name: '처음부터 다시 탐색' });
+    expect(단추.getAttribute('aria-pressed')).toBe('false');
+
+    fireEvent.click(단추);
+    expect(단추.getAttribute('aria-pressed')).toBe('true');
+    expect((screen.getByRole('checkbox', { name: '쿠폰함 테스트 추가' }) as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: '전체 선택' })).toBeNull();
+    expect(screen.getByText('저장된 화면 기록을 쓰지 않고 처음부터 다시 탐색해 테스트를 만듭니다')).toBeTruthy();
+
+    fireEvent.click(단추);
+    expect(screen.getByText('아직 선택한 것이 없습니다')).toBeTruthy();
+    fireEvent.click(단추);
+    적용하고();
+    await screen.findByText('적용을 시작했습니다');
+    expect(보낸).toEqual([{ prdVersion: 3, picks: [{ key: 'screens:ab', pick: 'FIX', rescan: true, env: 'stg' }] }]);
+  });
+
   it('웹 서비스에 찾은 화면 기록이 하나도 없으면 「없다」가 아니라 「기록이 아직 없다」고 알린다', () => {
     const 화면: 결정항목 = { key: 'screens:ab', group: 3, kind: 'SCREENS', picks: [], blockedBy: null, env: null, screens: [], skipped: [], noRecord: true };
     render(<AuthoringDecide service="DMW" 목록={목록([화면])} envs={[]} 다시읽기={vi.fn()} />);

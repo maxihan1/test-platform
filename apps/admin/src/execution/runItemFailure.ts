@@ -50,3 +50,45 @@ export async function 실패이유들(pool: Pool, 줄들: RawItem[], 단위비�
   }
   return 이유;
 }
+
+/** 작성이 케이스마다 센 작성 중 실행 결과 — `scripts/authoring-trials.ts` 가 `result.trials.cases` 에 남긴 값 가운데 화면이 쓰는 칸 */
+export interface 작성때 {
+  requestId: number;
+  runs: number;
+  pass: number;
+  fail: number;
+  blocked: number;
+  /** 입력이 필요해 건너뛴 회차 — runs 는 pass · fail · blocked · skipped 의 합이다 */
+  skipped: number;
+  last: 'pass' | 'broken' | 'mismatch' | 'blocked' | 'skipped';
+}
+
+const 끝판정들 = new Set<string>(['pass', 'broken', 'mismatch', 'blocked', 'skipped']);
+const 수 = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : null);
+
+/**
+ * 끝난 Fail 줄의 케이스마다 그 케이스가 든 가장 최근 완료 작성(삭제하지 않은)의 작성 중 실행 결과를 tcId 로 찾게 모아 준다 (도메인/실행 §7 items[].authoringTrial).
+ * 이어하기 · 다시 작성은 앞 기록까지 세므로 가장 늦은 작성 하나가 그 케이스의 작성 전체다. 꼴이 어긋난 값은 싣지 않는다.
+ * 그 실행의 애플리케이션 작성만 본다 — 접두사를 다시 쓴 애플리케이션의 같은 번호가 섞이지 않고, 작성 표 전체를 훑지 않는다
+ */
+export async function 작성때들(pool: Pool, 줄들: RawItem[], runId: number): Promise<Map<string, 작성때>> {
+  const 답 = new Map<string, 작성때>();
+  const tcIds = [...new Set(줄들.filter(이유줄인가).map((r) => r.tc_id))];
+  if (tcIds.length === 0) return 답;
+  const 읽음 = await pool.query<{ tc_id: string; id: string; t: Record<string, unknown> | null }>(
+    `SELECT DISTINCT ON (k) k AS tc_id, a.id, a.result->'trials'->'cases'->k AS t
+       FROM authoring_request a,
+            jsonb_object_keys(CASE WHEN jsonb_typeof(a.result->'trials'->'cases') = 'object' THEN a.result->'trials'->'cases' ELSE '{}'::jsonb END) k
+      WHERE a.service_id = (SELECT service_id FROM test_run WHERE run_id = $2) AND a.status = 'DONE' AND a.discarded_at IS NULL
+        AND a.result->'trials'->'cases' ?| $1::text[] AND k = ANY($1::text[])
+      ORDER BY k, a.id DESC`,
+    [tcIds, runId],
+  );
+  for (const r of 읽음.rows) {
+    const t = r.t ?? {};
+    const [runs, pass, fail, blocked, skipped] = [수(t.runs), 수(t.pass), 수(t.fail), 수(t.blocked), 수(t.skipped ?? 0)];
+    if (runs === null || pass === null || fail === null || blocked === null || skipped === null || typeof t.last !== 'string' || !끝판정들.has(t.last)) continue;
+    답.set(r.tc_id, { requestId: Number(r.id), runs, pass, fail, blocked, skipped, last: t.last as 작성때['last'] });
+  }
+  return 답;
+}

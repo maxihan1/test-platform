@@ -206,6 +206,20 @@ describe.skipIf(연결 === undefined)('결정 목록 · 결정 진행', () => {
     expect((await q<{ s: string[] }>('SELECT skip_screens AS s FROM service WHERE id = $1', [서비스])).rows[0]!.s).toEqual([]);
   });
 
+  it('테스트가 확인하지 않은 화면 — [처음부터 다시 탐색]은 화면 체크 없이 저장된 기록을 안 주는 요청을 세운다', async () => {
+    await q(`INSERT INTO service_env (service_id, env, base_url, login_id, login_password) VALUES ($1, 'qa', 'https://qa.xwx.test', 'tester', 'pw-7731')`, [서비스]);
+    await q(`INSERT INTO screen_found (service_id, env, state, url, name) VALUES ($1, 'qa', '로그아웃', '/orders', '주문 내역')`, [서비스]);
+    const 화면 = (await 목록()).items.find((x) => x.kind === 'SCREENS')!;
+    const 보냄 = (덮을것: object) => 진행({ prdVersion: 0, picks: [{ key: 화면.key, pick: 'FIX', env: 'qa', ...덮을것 }] });
+
+    for (const 틀린 of [{ rescan: 'yes' }, { rescan: false }, { rescan: true, screens: ['/orders'] }]) expect((await 보냄(틀린)).statusCode).toBe(400);    const r = await 보냄({ rescan: true });
+    expect(r.statusCode).toBe(201);
+    const id = (r.json() as { steps: { requestId: number }[] }).steps[0]!.requestId;
+    const 값 = await params(id);
+    expect(값).toMatchObject({ rescanScreens: true });
+    expect(값).not.toHaveProperty('skipScreens');
+  });
+
   it('웹은 찾은 화면 기록이 하나도 없으면 「기록 없음」 항목이 서고, 하나라도 있으면 사라진다 — 결정 수에는 안 든다', async () => {
     const 기록없음 = async () => (await 목록()).items.find((x) => x.kind === 'SCREENS');
     expect(await 기록없음()).toMatchObject({ screens: [], picks: [], noRecord: true });

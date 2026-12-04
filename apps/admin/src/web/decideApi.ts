@@ -17,6 +17,8 @@ export interface 보낼고름 {
   rows?: number[];
   /** SCREENS 에서 체크한 화면 주소(틀) */
   screens?: string[];
+  /** SCREENS 에서 [처음부터 다시 탐색]을 켰다 — screens 와 같이 보내지 않는다 */
+  rescan?: true;
 }
 
 const 꼬리 = (service: string) => `?service=${encodeURIComponent(service)}`;

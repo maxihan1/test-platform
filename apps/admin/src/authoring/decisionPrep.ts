@@ -35,7 +35,8 @@ export interface 준비 {
   요구다시: string | null;
   API: { key: string; 준비: 다시작성준비 } | null;
   /** skip — 이번 화면에서 고르지 않은 틀. AI 가 확인한 화면으로 보고 건너뛴다(params.skipScreens) */
-  보완: { key: string; env: string; startUrl: string | null; skip: string[] } | null;
+  /** rescan — 저장된 화면 기록 없이 처음부터 다시 탐색한다(params.rescanScreens). 그때 skip 은 비어 있다 */
+  보완: { key: string; env: string; startUrl: string | null; skip: string[]; rescan: boolean } | null;
   초안: { key: string; card: 초안카드; rows: number[] }[];
   /** 버리기 · 다시 만들기 — 끝난 초안 버리기는 고른 줄 없이 진행으로 남기고, 실패 · 멈춘 초안 버리기는 폐기로 찍는다 */
   초안끝: { key: string; requestId: number; pick: 'DROP' | 'RETRY'; done: boolean }[];
@@ -68,6 +69,8 @@ export async function 준비하기(서비스: number, 누구: 부른이, 본문:
       const 대기 = 재료.목록.items.filter((x) => x.kind === 'APPLY');
       if (!대기.every((x) => 본문.picks.some((q) => q.key === x.key && q.pick === 'APPLY'))) return 틀림(p.key);
     }
+    // 다시 탐색은 화면 항목만 받는다 — 다른 항목에 오면 말없이 버리지 않고 틀렸다고 알린다
+    if (p.rescan !== undefined && 항목.kind !== 'SCREENS') return 틀림(p.key);
     const 결과 = await 하나준비(서비스, 항목, p, 준);
     if (결과 !== null) return 결과;
   }
@@ -138,9 +141,11 @@ async function 하나준비(서비스: number, 항목: 결정항목, p: 받은�
       // 고른 화면은 목록에 있는 틀이고 하나 이상 · 겹침 없음. 안 보내면 모두다(이전 버전 화면과 같다)
       const 틀들 = [...new Set((항목.screens ?? []).map((x) => x.url))];
       const 고른 = p.screens;
+      // 다시 탐색은 모든 화면을 새로 보므로 고른 화면과 같이 오지 않는다 (2026-12-04 LEFT-F1-01)
+      if (p.rescan !== undefined && (p.rescan !== true || 고른 !== undefined)) return 틀림(p.key);
       if (고른 !== undefined && (!Array.isArray(고른) || 고른.length === 0 || new Set(고른).size !== 고른.length || !고른.every((u) => typeof u === 'string' && 틀들.includes(u)))) return 틀림(p.key);
       const skip = 고른 === undefined ? [] : 틀들.filter((u) => !(고른 as string[]).includes(u));
-      준.보완 = { key: p.key, env, startUrl: 이음?.env === env ? 이음.startUrl : null, skip };
+      준.보완 = { key: p.key, env, startUrl: 이음?.env === env ? 이음.startUrl : null, skip, rescan: p.rescan === true };
       return null;
     }
     case 'PRD_DRAFT': {

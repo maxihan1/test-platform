@@ -59,6 +59,9 @@ export function 화면고르기({
   const 서버필요 = x.env === null;
   const 체크바꾸기 = (새: Set<string>) =>
     on고름(x.key, 새.size === 0 ? null : { pick: 'FIX', screens: [...화면별.keys()].filter((u) => 새.has(u)), ...(서버필요 ? { env: 고른?.env ?? 마지막서버(service, envs) } : {}) });
+  // 다시 탐색은 체크 대신 모든 화면이다 — 켜면 체크를 비우고, 끄면 아무것도 안 고른 처음으로 간다 (도메인/작성 §3.6 "제외한 화면" · LEFT-F1-01)
+  const 다시 = 고른?.rescan === true;
+  const 다시바꾸기 = () => on고름(x.key, 다시 ? null : { pick: 'FIX', rescan: true, ...(서버필요 ? { env: 고른?.env ?? 마지막서버(service, envs) } : {}) });
 
   async function 바꾸기(url: string, skip: boolean) {
     set바쁨(url);
@@ -87,13 +90,23 @@ export function 화면고르기({
                 ? t('테스트가 확인하지 않은 화면이 없습니다')
                 : t('테스트가 확인하지 않은 화면 {수}개입니다. 테스트를 만들 화면을 체크해 주세요', { 수: 화면별.size })}
         </span>
-        {!고르나 || 화면별.size < 2 ? null : (
+        {!고르나 || 다시 || 화면별.size < 2 ? null : (
           <button className="btn ghost small" type="button" onClick={() => 체크바꾸기(new Set(화면별.keys()))}>
             {t('전체 선택')}
           </button>
         )}
       </div>
       {x.needsApply === true ? <small className="hint">{t('승인 대기를 먼저 처리해 주세요')}</small> : null}
+      {!고르나 || x.noRecord === true || 화면별.size === 0 ? null : (
+        <div className="decide-rescan">
+          <small className="hint">
+            {다시 ? t('저장된 화면 기록을 쓰지 않고 모든 화면을 처음부터 다시 탐색합니다') : t('애플리케이션이 변경돼 목록이 맞지 않으면 처음부터 다시 탐색합니다')}
+          </small>
+          <button className="btn ghost small" type="button" aria-pressed={다시} onClick={다시바꾸기}>
+            {t('처음부터 다시 탐색')}
+          </button>
+        </div>
+      )}
       {[...화면별].map(([url, 줄]) => (
         <div key={url} className="decide-box decide-screen-row">
           {고르나 ? (
@@ -101,6 +114,7 @@ export function 화면고르기({
               type="checkbox"
               aria-label={`${줄.name === '' ? url : 줄.name} ${t('테스트 추가')}`}
               checked={체크.has(url)}
+              disabled={다시}
               onChange={() => 체크바꾸기(new Set(체크.has(url) ? [...체크].filter((u) => u !== url) : [...체크, url]))}
             />
           ) : (
@@ -118,7 +132,7 @@ export function 화면고르기({
           )}
         </div>
       ))}
-      {!서버필요 || 체크.size === 0 ? null : (
+      {!서버필요 || (체크.size === 0 && !다시) ? null : (
         <label className="decide-text">
           {t('대상 서버')}
           <select
