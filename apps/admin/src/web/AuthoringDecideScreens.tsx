@@ -97,7 +97,7 @@ export function 화면고르기({
         )}
       </div>
       {x.needsApply === true ? <small className="hint">{t('승인 대기를 먼저 처리해 주세요')}</small> : null}
-      {!고르나 || x.noRecord === true ? null : (
+      {!고르나 || x.noRecord === true || 화면별.size === 0 ? null : (
         <div className="decide-rescan">
           <small className="hint">
             {다시 ? t('저장된 화면 기록을 쓰지 않고 모든 화면을 처음부터 다시 탐색합니다') : t('애플리케이션이 변경돼 목록이 맞지 않으면 처음부터 다시 탐색합니다')}

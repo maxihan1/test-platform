@@ -209,11 +209,15 @@ describe('작성때글', () => {
   const t = (키: string, 값: Record<string, string | number> = {}) => 키.replace(/\{(\S+?)\}/g, (_, k: string) => String(값[k]));
 
   it('작성 중 실행 횟수 · 판정 수 · 마지막 판정 · 작성 번호를 한 줄로 잇는다', () => {
-    expect(작성때글({ requestId: 16146, runs: 11, pass: 0, fail: 7, blocked: 4, last: 'broken' }, t)).toBe('작성 때 11회 실행 · Pass 0 · Fail 7 · Blocked 4 · 마지막 Fail · 작성 #16146');
+    expect(작성때글({ requestId: 16146, runs: 11, pass: 0, fail: 7, blocked: 4, skipped: 0, last: 'broken' }, t)).toBe('작성 때 11회 실행 · Pass 0 · Fail 7 · Blocked 4 · 마지막 Fail · 작성 #16146');
   });
 
-  it('0 인 Fail · Blocked 는 빼고 값 다름도 Fail 로 적는다', () => {
-    expect(작성때글({ requestId: 7, runs: 3, pass: 3, fail: 0, blocked: 0, last: 'pass' }, t)).toBe('작성 때 3회 실행 · Pass 3 · 마지막 Pass · 작성 #7');
-    expect(작성때글({ requestId: 7, runs: 4, pass: 2, fail: 2, blocked: 0, last: 'mismatch' }, t)).toBe('작성 때 4회 실행 · Pass 2 · Fail 2 · 마지막 Fail · 작성 #7');
+  it('0 인 Fail · Blocked · Not tested 는 빼고 값 다름도 Fail 로 적는다', () => {
+    expect(작성때글({ requestId: 7, runs: 3, pass: 3, fail: 0, blocked: 0, skipped: 0, last: 'pass' }, t)).toBe('작성 때 3회 실행 · Pass 3 · 마지막 Pass · 작성 #7');
+    expect(작성때글({ requestId: 7, runs: 4, pass: 2, fail: 2, blocked: 0, skipped: 0, last: 'mismatch' }, t)).toBe('작성 때 4회 실행 · Pass 2 · Fail 2 · 마지막 Fail · 작성 #7');
+  });
+
+  it('입력이 필요해 건너뛴 회차도 적어 횟수 합이 맞는다', () => {
+    expect(작성때글({ requestId: 7, runs: 5, pass: 2, fail: 1, blocked: 0, skipped: 2, last: 'skipped' }, t)).toBe('작성 때 5회 실행 · Pass 2 · Fail 1 · Not tested 2 · 마지막 Not tested · 작성 #7');
   });
 });

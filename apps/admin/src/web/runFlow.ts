@@ -110,13 +110,14 @@ export function 케이스쪽(쪽들: 보이는묶음[][], tcId: string): number 
 
 const 끝글: Record<작성때칸['last'], string> = { pass: 'Pass', broken: 'Fail', mismatch: 'Fail', blocked: 'Blocked', skipped: 'Not tested' };
 
-/** Fail 줄의 작성 중 실행 한 줄. 0 인 Fail · Blocked 는 뺀다 (SPEC 도메인/실행 §8.3 "줄의 작은 글") */
+/** Fail 줄의 작성 중 실행 한 줄. 0 인 Fail · Blocked · Not tested 는 뺀다 (SPEC 도메인/실행 §8.3 "줄의 작은 글") */
 export function 작성때글(x: 작성때칸, t: (키: string, 값?: Record<string, string | number>) => string): string {
   return [
     t('작성 때 {수}회 실행', { 수: x.runs }),
     `Pass ${String(x.pass)}`,
     ...(x.fail > 0 ? [`Fail ${String(x.fail)}`] : []),
     ...(x.blocked > 0 ? [`Blocked ${String(x.blocked)}`] : []),
+    ...(x.skipped > 0 ? [`Not tested ${String(x.skipped)}`] : []),
     t('마지막 {판정}', { 판정: 끝글[x.last] }),
     t('작성 #{번호}', { 번호: x.requestId }),
   ].join(' · ');

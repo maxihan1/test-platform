@@ -487,6 +487,8 @@ export interface 작성때칸 {
   pass: number;
   fail: number;
   blocked: number;
+  /** 입력이 필요해 건너뛴 회차 — runs 는 pass · fail · blocked · skipped 의 합이다 */
+  skipped: number;
   last: 'pass' | 'broken' | 'mismatch' | 'blocked' | 'skipped';
 }
 

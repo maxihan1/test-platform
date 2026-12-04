@@ -212,8 +212,7 @@ describe.skipIf(연결 === undefined)('결정 목록 · 결정 진행', () => {
     const 화면 = (await 목록()).items.find((x) => x.kind === 'SCREENS')!;
     const 보냄 = (덮을것: object) => 진행({ prdVersion: 0, picks: [{ key: 화면.key, pick: 'FIX', env: 'qa', ...덮을것 }] });
 
-    for (const 틀린 of [{ rescan: 'yes' }, { rescan: false }, { rescan: true, screens: ['/orders'] }]) expect((await 보냄(틀린)).statusCode).toBe(400);
-    const r = await 보냄({ rescan: true });
+    for (const 틀린 of [{ rescan: 'yes' }, { rescan: false }, { rescan: true, screens: ['/orders'] }]) expect((await 보냄(틀린)).statusCode).toBe(400);    const r = await 보냄({ rescan: true });
     expect(r.statusCode).toBe(201);
     const id = (r.json() as { steps: { requestId: number }[] }).steps[0]!.requestId;
     const 값 = await params(id);

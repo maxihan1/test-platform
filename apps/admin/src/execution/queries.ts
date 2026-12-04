@@ -179,7 +179,7 @@ export async function findRun(
   // 이유는 실행이 끝난 뒤에만 싣는다 — 도는 실행은 화면이 2초마다 다시 읽는데 그때마다 Fail 줄의 절차를 다 읽으면 실패가 쌓일수록 무거워진다(실행 하나가 5000줄까지다)
   const 끝났나 = row.status !== 'RUNNING';
   const 비밀들 = await 단위비밀들([...new Set(items.rows.filter((r) => r.proc_id !== null && (r.error !== null || (끝났나 && 이유줄인가(r)))).map((r) => Number(r.exec_id)))]);
-  const [이유, 작성때] = await Promise.all([실패이유들(pool, 끝났나 ? items.rows : [], 비밀들), 작성때들(pool, 끝났나 ? items.rows : [])]);
+  const [이유, 작성때] = await Promise.all([실패이유들(pool, 끝났나 ? items.rows : [], 비밀들), 작성때들(pool, 끝났나 ? items.rows : [], runId)]);
   // 둘 다 못 읽은 폰은 뺀다 — 견줄 것이 없다. 빌드 번호가 없는 실행은 견줄 상대가 없어 읽지 않는다(도는 동안 화면이 이 통로를 거듭 부른다)
   const 깔린 =
     row.build_no === null
@@ -198,7 +198,7 @@ export async function findRun(
     // 대수 · 실행 창에서 선택한 디바이스(다시 실행 창이 미리 선택한다) · 실행된 디바이스 모델 · 항목의 둘째 디바이스 (도메인/실행 §7 · §3.2 "멀티 디바이스 실행")
     deviceCount: row.device_count,
     deviceSerials: row.device_serials, devices: row.devices,
-    items: items.rows.map((r) => ({ ...toItem(r, 비밀들.get(Number(r.exec_id))), rerun: 다시실행칸으로(r), failure: 이유.get(Number(r.history_id)) ?? null, authoringTrial: 끝났나 && 이유줄인가(r) ? (작성때.get(r.tc_id) ?? null) : null, device2: r.device2 })),
+    items: items.rows.map((r) => ({ ...toItem(r, 비밀들.get(Number(r.exec_id))), rerun: 다시실행칸으로(r), failure: 이유.get(Number(r.history_id)) ?? null, authoringTrial: (이유.get(Number(r.history_id)) ?? null) !== null ? (작성때.get(r.tc_id) ?? null) : null, device2: r.device2 })),
     // 「수정 후 통과」 카드의 케이스 — 항목은 고치기 전 결과라 [실패 N건 다시 실행]이 이것을 뺀다 (도메인/BTS §8.15 B)
     autoFixedCases: (await 자동수정케이스들([runId])).get(runId) ?? [],
     evidence: await 증적목록(runId),

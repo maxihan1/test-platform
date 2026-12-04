@@ -69,6 +69,8 @@ export async function 준비하기(서비스: number, 누구: 부른이, 본문:
       const 대기 = 재료.목록.items.filter((x) => x.kind === 'APPLY');
       if (!대기.every((x) => 본문.picks.some((q) => q.key === x.key && q.pick === 'APPLY'))) return 틀림(p.key);
     }
+    // 다시 탐색은 화면 항목만 받는다 — 다른 항목에 오면 말없이 버리지 않고 틀렸다고 알린다
+    if (p.rescan !== undefined && 항목.kind !== 'SCREENS') return 틀림(p.key);
     const 결과 = await 하나준비(서비스, 항목, p, 준);
     if (결과 !== null) return 결과;
   }
