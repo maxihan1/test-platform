@@ -32,11 +32,11 @@ export function 기록읽기(기록: string): { serial: string; mtimeMs: number 
   }
 }
 
-/** 할당 기록 옆의 번호표 파일 — held 는 ticket(appium-cli · control-cli 가 쓴다), held-<번호> 는 ticket-<번호>(폰 돌려 보기가 쓴다) */
+/** 할당 기록 옆의 번호표 파일. held 는 ticket(appium-cli · control-cli 가 쓴다), held-<번호> 는 ticket-<번호>(폰 돌려 보기가 쓴다) */
 export const 번호표파일 = (기록: string): string => join(dirname(기록), basename(기록).replace(/^held/, 'ticket'));
 
 /**
- * 할당 기록의 번호표. 없거나 읽지 못하면 undefined — 번호표 없이 시작한 옛 할당(옛 CLI)이라 번호표 없이 보낸다.
+ * 할당 기록의 번호표. 없거나 읽지 못하면 undefined. 번호표 없이 시작한 옛 할당(옛 CLI)이라 번호표 없이 보낸다.
  * 연장 · 반납에 같은 번호표를 실어야 VISION 이 받는다. 같은 계정의 다른 일이 쓰는 디바이스는 거절된다 (러너 §5.2 "번호표")
  */
 export function 기록번호표(기록: string): string | undefined {
@@ -51,7 +51,7 @@ export function 기록번호표(기록: string): string | undefined {
   }
 }
 
-/** 연장 · 반납 요청의 머리와 본문 — 번호표가 있으면 본문에 싣는다 */
+/** 연장 · 반납 요청의 머리와 본문. 번호표가 있으면 본문에 싣는다 */
 export function 번호표요청(토큰: string | undefined, 번호표: string | undefined): { headers: Record<string, string>; body?: string } {
   const 인증: Record<string, string> = 토큰 ? { authorization: `Bearer ${토큰}` } : {};
   return 번호표 === undefined ? { headers: 인증 } : { headers: { ...인증, 'content-type': 'application/json' }, body: JSON.stringify({ ticket: 번호표 }) };

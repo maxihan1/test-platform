@@ -61,7 +61,7 @@ describe('팜기록기 · 토큰', () => {
     expect(await 한바퀴()).toEqual(Array(5).fill('Bearer pat_abc'));
   });
 
-  it('사용 시작 · 연장 · 반납에 같은 번호표를 싣는다 — 같은 계정의 다른 일이 쓰는 디바이스는 VISION 이 반납을 거절한다 (러너 §5.2 "번호표")', async () => {
+  it('사용 시작 · 연장 · 반납에 같은 번호표를 싣는다. 같은 계정의 다른 일이 쓰는 디바이스는 VISION 이 반납을 거절한다 (러너 §5.2 "번호표")', async () => {
     vi.stubEnv('DEVICE_FARM_URL', 'http://farm.test/wd/hub');
     const 번호표들: unknown[] = [];
     const 가짜 = vi.fn(async (url: string | URL | Request, 설정?: RequestInit) => {

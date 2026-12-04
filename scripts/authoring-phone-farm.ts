@@ -64,7 +64,7 @@ export const 폰이름 = (목록: readonly 팜폰[] | null, 폰: string): string
 export const 폰번호꼴 = /^[A-Za-z0-9._:-]{1,64}$/;
 
 /**
- * 더 할당한 디바이스의 기록 — 번호표를 먼저 쓰고 그다음 디바이스 번호를 쓴다. held-<번호> 가 있으면 ticket-<번호> 도 있다.
+ * 더 할당한 디바이스의 기록. 번호표를 먼저 쓰고 그다음 디바이스 번호를 쓴다. held-<번호> 가 있으면 ticket-<번호> 도 있다.
  * 연장 · 반납이 그 번호표를 실어야 VISION 이 받는다 (러너 §5.2 "번호표" · 이름은 authoring-app-hold 번호표파일)
  */
 function 덤기록쓰기(폴더: string, 폰: string, 번호표: string): void {
@@ -79,7 +79,7 @@ function 덤기록삭제(폴더: string, 폰: string): void {
 
 /**
  * 빈 폰을 `몇` 대까지 잡는다(30분) — 팜의 조건 잡기(`POST /api/devices/acquire`)가 고르고 잡는 것을 한 번에 해 동시에 도는 작성끼리 같은 폰을 두고 다투지 않는다.
- * 잡은 폰마다 `<CLI 폴더>/held-<번호>` 와 번호표 `ticket-<번호>` 를 남긴다 — 이 명령이 죽어도 에이전트의 잡은폰놓기가 놓는다. 빈 폰이 없다고 하면(409) 거기서 멈춘다.
+ * 잡은 폰마다 `<CLI 폴더>/held-<번호>` 와 번호표 `ticket-<번호>` 를 남긴다. 이 명령이 죽어도 에이전트의 잡은폰놓기가 놓는다. 빈 폰이 없다고 하면(409) 거기서 멈춘다.
  * 번호가 폰 번호 꼴이 아니거나 기록을 못 쓰면 바로 놓는다 — 기록 이름 · 놓기가 그 번호를 못 다룬다
  */
 export async function 덤폰잡기(팜: 팜, 몇: number, 앱: string | undefined, 폴더: string): Promise<string[]> {
@@ -167,7 +167,7 @@ export async function 남은할당ms(팜: 팜, 폰: string): Promise<number | nu
 
 /**
  * 잡은 폰 · PC 의 잡기를 늘리고 늘린 번호와 할당 끝까지 남은 ms(못 읽으면 null)를 돌려준다. 팜은 끝나기 10분 전부터만 30분을 더한다(그 전은 409). 던지지 않는다 — 못 늘리면 30분 뒤 팜이 푼다.
- * 번호표는 할당할 때 실은 값이다 — 없으면(옛 CLI 의 할당) 싣지 않는다
+ * 번호표는 할당할 때 실은 값이다. 없으면(옛 CLI 의 할당) 싣지 않는다
  */
 export async function 폰잡기늘리기(팜: 팜, 폰들: readonly string[], 번호표: (폰: string) => string | undefined = () => undefined): Promise<[string, number | null][]> {
   const 몸 = (폰: string): { ticket: string } | undefined => {

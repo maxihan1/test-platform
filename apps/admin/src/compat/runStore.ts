@@ -205,11 +205,11 @@ export async function 실행끝내기(runId: number): Promise<void> {
  * 중단 — 남은 상태(WAIT · RUNNING)는 STOPPED, 실행은 바로 ABORTED. 점검 중인 상태는 점검을 마저 받는다.
  * 잡혀 있는 serial 과 그 상태 차례를 돌려준다(차례로 번호표를 다시 만든다). 도는 실행이 아니면 null
  */
-export async function 실행멈추기(runId: number, 까닭: string): Promise<{ held: { serial: string; seq: number }[] } | null> {
+export async function 실행멈추기(runId: number, 까닭: string): Promise<{ held: { serial: string; seq: number }[]; 시작: Date } | null> {
   const c = await (await db()).connect();
   try {
     await c.query('BEGIN');
-    const r = await c.query<{ status: string }>(`SELECT status FROM test_run WHERE run_id = $1 AND kind = 'COMPAT' FOR UPDATE`, [runId]);
+    const r = await c.query<{ status: string; started_at: Date }>(`SELECT status, started_at FROM test_run WHERE run_id = $1 AND kind = 'COMPAT' FOR UPDATE`, [runId]);
     if (r.rows[0]?.status !== 'RUNNING') {
       await c.query('ROLLBACK');
       return null;
@@ -222,7 +222,7 @@ export async function 실행멈추기(runId: number, 까닭: string): Promise<{ 
     await c.query(`UPDATE test_run SET status = 'ABORTED', finished_at = now() WHERE run_id = $1`, [runId]);
     await c.query('COMMIT');
     void QA리포트를맡긴다({ runId });
-    return { held: 잡음.rows.map((x) => ({ serial: x.held_serial, seq: Number(x.seq) })) };
+    return { held: 잡음.rows.map((x) => ({ serial: x.held_serial, seq: Number(x.seq) })), 시작: r.rows[0]!.started_at };
   } catch (err) {
     await c.query('ROLLBACK');
     throw err;
@@ -233,15 +233,16 @@ export async function 실행멈추기(runId: number, 까닭: string): Promise<{ 
 
 /**
  * admin 이 다시 켜질 때 — 차례 돌기 · 점검 기다리기가 메모리에 살아 이어 가지 못한다.
- * 도는 호환성 실행은 멈추고, 어느 실행이든 점검 중인 케이스는 missing 이다. 놓을 [runId, serial, seq] 를 돌려준다
+ * 도는 호환성 실행은 멈추고, 어느 실행이든 점검 중인 케이스는 missing 이다. 놓을 [runId, serial, seq, 시작] 을 돌려준다(뒤 둘은 번호표를 다시 만든다)
  */
-export async function 호환성정리(): Promise<{ runId: number; serial: string; seq: number }[]> {
+export async function 호환성정리(): Promise<{ runId: number; serial: string; seq: number; 시작: Date }[]> {
   const pool = await db();
   const 도는 = await pool.query<{ run_id: string }>(`SELECT run_id FROM test_run WHERE kind = 'COMPAT' AND status = 'RUNNING'`);
-  const 놓을: { runId: number; serial: string; seq: number }[] = [];
+  const 놓을: { runId: number; serial: string; seq: number; 시작: Date }[] = [];
   for (const { run_id } of 도는.rows) {
     const 멈춤 = await 실행멈추기(Number(run_id), '서버가 다시 켜져 실행이 중단되었습니다');
-    for (const x of 멈춤?.held ?? []) 놓을.push({ runId: Number(run_id), ...x });
+    if (멈춤 === null) continue;
+    for (const x of 멈춤.held) 놓을.push({ runId: Number(run_id), ...x, 시작: 멈춤.시작 });
   }
   const 까닭 = '서버가 다시 켜져 실행이 중단되었습니다';
   await 안끝난케이스닫기(null, 까닭);

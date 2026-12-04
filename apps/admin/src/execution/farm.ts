@@ -39,7 +39,7 @@ export function 표시본문(사람: string | null | undefined, 용도: string |
 }
 
 /**
- * 번호표 — 사용 시작마다 새로 만들어 싣고 연장 · 반납에 같은 값을 보낸다. VISION 은 번호표가 같은 연장 · 반납만 받는다.
+ * 번호표. 사용 시작마다 새로 만들어 싣고 연장 · 반납에 같은 값을 보낸다. VISION 은 번호표가 같은 연장 · 반납만 받는다.
  * 같은 계정(qahub-runner)의 다른 일이 쓰는 디바이스를 반납해 그 테스트를 끊지 않게 한다 (러너 §5.2 "번호표" · Devicefarm ADR-068)
  */
 export const 새번호표 = (): string => randomUUID();
@@ -106,7 +106,7 @@ export async function 잡는다(팜: string, serial: string, 부르기: typeof f
 }
 
 // 놓아야 팜이 깐 앱 · 앱 데이터를 정리한다. 실패해도 던지지 않는다 — 이미 난 판정을 덮지 않고, 잡기는 30분 뒤 팜이 스스로 푼다.
-// 번호표가 다르면 VISION 이 409 로 거절한다 — 같은 계정의 다른 일이 쓰는 디바이스라 반납하지 않은 것이다
+// 번호표가 다르면 VISION 이 409 로 거절한다. 같은 계정의 다른 일이 쓰는 디바이스라 반납하지 않은 것이다
 export async function 폰을돌려준다(팜: string, serial: string, 부르기: typeof fetch, 토큰: string | undefined, 번호표: string): Promise<void> {
   try {
     const 몸 = 번호표몸(번호표);
@@ -145,7 +145,7 @@ const 닿지못함 = (err: unknown): string => `Device VISION 에 닿지 못했�
 /** 이 서버가 디바이스마다 잠금을 쥔 디바이스를 Device VISION 이 다시 내줬다 — 같은 주인의 잡기가 겹쳤다. 환경 오류로 집계되게 Device VISION 으로 시작한다 */
 export const 이서버가쓰는중 = 'Device VISION 이 이 서버에서 쓰는 중인 디바이스를 할당했습니다';
 
-/** 조건 잡기로 잡은 디바이스 — 러너에 udid 로 보낸다. 이름은 진행 창 카드 머리의 모델 이름이다(목록에서 읽고 못 읽으면 없다). 번호표는 연장 · 반납에 싣는다 */
+/** 조건 잡기로 잡은 디바이스. 러너에 udid 로 보낸다. 이름은 진행 창 카드 머리의 모델 이름이다(목록에서 읽고 못 읽으면 없다). 번호표는 연장 · 반납에 싣는다 */
 export interface 잡은디바이스 {
   serial: string;
   번호표: string;

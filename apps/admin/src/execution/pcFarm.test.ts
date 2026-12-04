@@ -44,7 +44,7 @@ describe('PC로', () => {
     expect(호출.map((h) => `${h.method} ${h.path}`)).toEqual(['POST /api/devices/acquire', 'POST /api/devices/pc-pc1/install', 'DELETE /api/devices/pc-pc1/hold']);
     const 번호표 = (JSON.parse(호출[0]!.body!) as { ticket: string }).ticket;
     expect(JSON.parse(호출[0]!.body!)).toEqual({ minutes: 120, filter: 'platform=windows', ticket: 번호표 });
-    // 일에 넘긴 번호표와 반납의 번호표가 사용 시작 것과 같다 — 같은 계정의 다른 일이 쓰는 PC 는 반납하지 않는다 (러너 §5.2 "번호표")
+    // 일에 넘긴 번호표와 반납의 번호표가 사용 시작 것과 같다. 같은 계정의 다른 일이 쓰는 PC 는 반납하지 않는다 (러너 §5.2 "번호표")
     expect((결과 as { 번호표: string }).번호표).toBe(번호표);
     expect(JSON.parse(호출[2]!.body!)).toEqual({ ticket: 번호표 });
     expect(호출[1]!.type).toBe('application/zip');

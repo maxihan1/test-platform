@@ -58,6 +58,8 @@ export interface 실행재료 extends 팜곳 {
   onePerModel: boolean;
   // 사용 시작 본문의 요청한 사람 · 용도 (러너 §5.2 "요청한 사람 · 용도")
   표시: 요청표시;
+  /** 실행 시작 시각(test_run.started_at) — 번호표에 넣는다(runProc 호환성번호표) */
+  시작: string;
   케이스: Map<string, 케이스재료>;
   // 그 애플리케이션 활성 케이스들이 쓰는 화면 파일 전부 — 케이스 화면 파일에서 단서를 못 찾을 때 한 번 더 본다 (§3.13 「화면 찾기」)
   앱파일들: 화면파일[];
@@ -128,7 +130,7 @@ async function 재료읽기(runId: number): Promise<실행재료 | { 까닭: str
   }
   // 같은 파일에 화면 주소가 둘이면(다시 훑기 사이) 질의 차례(파일 · tc_id)에서 처음 것이다 — 실행마다 같은 열쇠가 나오게
   const 앱파일들 = [...new Map(화면.rows.flatMap(파일꼴).reverse().map((f) => [f.file, f])).values()];
-  return { runId, 팜, 토큰, baseUrl: 줄.baseUrl, app: 줄.appPath, serviceKind: 머리.serviceKind, adminKey: 줄.adminKey, onePerModel: 머리.onePerModel, 표시: await 실행표시(runId), 케이스, 앱파일들 };
+  return { runId, 팜, 토큰, baseUrl: 줄.baseUrl, app: 줄.appPath, serviceKind: 머리.serviceKind, adminKey: 줄.adminKey, onePerModel: 머리.onePerModel, 표시: await 실행표시(runId), 시작: 머리.startedAt, 케이스, 앱파일들 };
 }
 
 async function 돌기(runId: number, s: 도는실행): Promise<void> {
@@ -152,7 +154,7 @@ async function 돌기(runId: number, s: 도는실행): Promise<void> {
     const 한바퀴 = Date.now();
     for (const d of [...남은]) {
       if (s.멈춤) break;
-      const 폰 = await 잡아보기(재, d.serial, d.model, 케이스들.filter((c) => c.seq === d.seq).length, 호환성번호표(runId, d.seq));
+      const 폰 = await 잡아보기(재, d.serial, d.model, 케이스들.filter((c) => c.seq === d.seq).length, 호환성번호표(runId, 재.시작, d.seq));
       // 등록에서 빠진 디바이스는 기다려도 안 생긴다
       if (폰 === '없음') {
         await 빼기(d.seq, '디바이스가 Device VISION 등록에서 빠졌습니다');
@@ -214,13 +216,13 @@ async function 상태돌기(재: 실행재료, s: 도는실행, seq: number, 폰
     // 프로시저는 그 케이스 줄 전부가 요청 하나다 — 늘리기는 보낼 때마다 부른다 (§3.13 「테스트 프로시저」)
     for (const 단위 of 단위로(케이스들)) {
       if (s.멈춤) break;
-      await 잡기를늘린다(재.팜, 폰.serial, fetch, 재.토큰, 호환성번호표(재.runId, seq));
+      await 잡기를늘린다(재.팜, 폰.serial, fetch, 재.토큰, 호환성번호표(재.runId, 재.시작, seq));
       if (단위[0]!.execId === null) await 케이스돌기(재, s, seq, 폰.serial, 단위[0]!);
       else await 프로시저돌기(재, s, seq, 폰.serial, 단위);
     }
   } finally {
     폰화면들.delete(화면열쇠);
-    await 폰을돌려준다(재.팜, 폰.serial, fetch, 재.토큰, 호환성번호표(재.runId, seq));
+    await 폰을돌려준다(재.팜, 폰.serial, fetch, 재.토큰, 호환성번호표(재.runId, 재.시작, seq));
     await 상태놓음(재.runId, seq);
     // 점검을 기다릴 케이스가 없던 상태는 바로 끝이다 — 실행이 다 돌 때까지 CHECKING 에 두지 않는다
     await 빈점검닫기(재.runId);
@@ -276,7 +278,7 @@ export async function 호환성중단(runId: number): Promise<{ aborted: number 
   if (s === undefined) {
     const 팜 = 팜주소();
     const 토큰 = await 실행팜토큰(runId).catch(() => undefined);
-    if (팜 !== undefined) for (const x of 멈춤.held) await 폰을돌려준다(팜, x.serial, fetch, 토큰, 호환성번호표(runId, x.seq));
+    if (팜 !== undefined) for (const x of 멈춤.held) await 폰을돌려준다(팜, x.serial, fetch, 토큰, 호환성번호표(runId, 멈춤.시작, x.seq));
     return { aborted: 0 };
   }
   const 도는 = s.도는케이스;
@@ -289,6 +291,6 @@ export async function 호환성중단(runId: number): Promise<{ aborted: number 
 export async function 호환성다시켜기(): Promise<number> {
   const 놓을 = await 호환성정리();
   const 팜 = 팜주소();
-  if (팜 !== undefined) for (const x of 놓을) await 폰을돌려준다(팜, x.serial, fetch, await 실행팜토큰(x.runId).catch(() => undefined), 호환성번호표(x.runId, x.seq));
+  if (팜 !== undefined) for (const x of 놓을) await 폰을돌려준다(팜, x.serial, fetch, await 실행팜토큰(x.runId).catch(() => undefined), 호환성번호표(x.runId, x.시작, x.seq));
   return 놓을.length;
 }

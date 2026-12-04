@@ -12,10 +12,11 @@ import type { 실행케이스 } from './runRead.js';
 import { 기기채우기, 케이스끝, 케이스시작 } from './runStore.js';
 
 /**
- * 호환성 상태 하나의 번호표 — 실행 번호와 상태 차례로 만든다. admin 을 다시 켠 뒤에도(호환성다시켜기 · 호환성중단) 같은 값을 계산해 남은 할당을 반납한다.
- * 상태 하나는 한 번에 디바이스 하나만 쥔다(모델별 1대 후보도 앞 할당을 놓은 뒤 다음 것) (러너 §5.2 "번호표")
+ * 호환성 상태 하나의 번호표. 실행 번호 · 실행 시작 시각(test_run.started_at) · 상태 차례로 만든다.
+ * admin 을 다시 켠 뒤에도(호환성다시켜기 · 호환성중단) 같은 값을 계산해 남은 할당을 반납한다.
+ * 시작 시각을 넣는 이유는 같은 계정을 쓰는 다른 설치의 같은 실행 번호와 겹치지 않게 하려는 것이다 (러너 §5.2 "번호표")
  */
-export const 호환성번호표 = (runId: number, seq: number): string => `compat-${String(runId)}-${String(seq)}`;
+export const 호환성번호표 = (runId: number, 시작: string | Date, seq: number): string => `compat-${String(runId)}-${String(new Date(시작).getTime())}-${String(seq)}`;
 
 /** 상태 하나의 케이스 줄을 도는 단위로 묶는다 — 같은 exec_id 의 줄이 프로시저 하나, exec_id 가 빈 줄은 따로 하나다. 줄 차례는 박제 차례 그대로다 */
 export function 단위로(케이스들: readonly 실행케이스[]): 실행케이스[][] {
@@ -90,7 +91,7 @@ export async function 프로시저돌기(재: 실행재료, s: 도는실행, seq
   for (const c of 있는) await 케이스시작(c.id);
   s.도는케이스 = execId;
   // 프로시저 하나가 케이스 수 × 5분까지 돈다 — 보내기 전 한 번으로는 모자라 도는 동안에도 늘린다. 팜은 끝나기 10분 전부터만 받는다 (실행 execUnit.ts 도는동안늘린다와 같다)
-  const 늘리기 = setInterval(() => void 잡기를늘린다(재.팜, serial, fetch, 재.토큰, 호환성번호표(재.runId, seq)).catch(() => undefined), 늘리는ms);
+  const 늘리기 = setInterval(() => void 잡기를늘린다(재.팜, serial, fetch, 재.토큰, 호환성번호표(재.runId, 재.시작, seq)).catch(() => undefined), 늘리는ms);
   let 답: ExecuteResponse;
   try {
     답 = await 보낸다(요청);

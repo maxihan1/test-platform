@@ -267,7 +267,7 @@ export async function 잡은폰놓기(트리: string, 앱: 앱화면 | undefined
       continue;
     }
     const serial = 기록.serial;
-    // 반납에는 할당할 때 실은 번호표를 싣는다 — 같은 계정의 다른 일이 이어 할당한 디바이스면 VISION 이 409 로 거절한다 (러너 §5.2 "번호표")
+    // 반납에는 할당할 때 실은 번호표를 싣는다. 같은 계정의 다른 일이 이어 할당한 디바이스면 VISION 이 409 로 거절한다 (러너 §5.2 "번호표")
     const 번호표 = 기록번호표(join(폴더, 이름));
     rmSync(join(폴더, 이름), { force: true });
     rmSync(번호표파일(join(폴더, 이름)), { force: true });
@@ -279,7 +279,7 @@ export async function 잡은폰놓기(트리: string, 앱: 앱화면 | undefined
         ...번호표요청(토큰, 번호표),
         signal: AbortSignal.timeout(10_000),
       });
-      // 409 는 이미 놓았거나 시간이 끝났거나 번호표가 다른(다른 일이 쓰는) 것이다 — 놓을 것이 없다
+      // 409 는 이미 놓았거나 시간이 끝났거나 번호표가 다른(다른 일이 쓰는) 것이다. 놓을 것이 없다
       const 말 = res.ok ? '놓았다' : res.status === 409 ? '이미 풀려 있었다' : '놓지 못했다';
       console.error(`[작성] ${번호}번 — ${누가(이름)} 잡아 둔 폰 ${serial} 을 ${말}: HTTP ${res.status}`);
     } catch (err) {

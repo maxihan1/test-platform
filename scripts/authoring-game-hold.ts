@@ -12,7 +12,7 @@ type 할당환경 = { AUTHORING_DEVICES?: string | undefined; PLATFORM_DEVICE_UD
 
 /**
  * control-cli hold 에 줄 --udid 순서. undefined 는 --udid 없이(VISION 이 빈 폰을 고른다 · PC 는 조건 할당).
- * 에이전트가 PLATFORM_DEVICE_UDID 를 줬으면(작성 컨테이너를 다시 켜기 전의 에이전트) 그 값만 쓴다 — control-cli 의 open 이 held 기록보다 그 값을 먼저 읽어서, 다른 디바이스를 할당하면 AI 가 할당하지 않은 디바이스에 연결한다(release 는 v0.25.0 부터 held 기록 · 번호표로만 반납한다)
+ * 에이전트가 PLATFORM_DEVICE_UDID 를 줬으면(작성 컨테이너를 다시 켜기 전의 에이전트) 그 값만 쓴다. control-cli 의 open 이 held 기록보다 그 값을 먼저 읽어서, 다른 디바이스를 할당하면 AI 가 할당하지 않은 디바이스에 연결한다(release 는 v0.25.0 부터 held 기록 · 번호표로만 반납한다)
  */
 export function 할당차례(env: 할당환경, pc: boolean): (string | undefined)[] {
   const 고른 = pc || env.PLATFORM_DEVICE_UDID ? [] : 고른폰들(env.AUTHORING_DEVICES);

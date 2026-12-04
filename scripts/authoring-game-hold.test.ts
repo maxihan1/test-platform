@@ -23,7 +23,7 @@ describe('게임할당', () => {
 
   const 할당 = (거절: string[], 코드 = 3) => vi.fn((인자: string[]) => (거절.includes(인자[인자.indexOf('--udid') + 1] ?? '') ? 코드 : 0));
 
-  it('사용 중 거절(종료 코드 3)이면 다음 선택 디바이스로 — 할당되면 멈추고 0', () => {
+  it('사용 중 거절(종료 코드 3)이면 다음 선택 디바이스로 가고, 할당되면 멈추고 0', () => {
     const 부름 = 할당(['R58N']);
     expect(게임할당({ AUTHORING_DEVICES: 'R58N,R3CR,PX7' }, [], 부름)).toBe(0);
     expect(부름.mock.calls.map((c) => c[0])).toEqual([
@@ -38,7 +38,7 @@ describe('게임할당', () => {
     expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/선택한 디바이스 2대/));
   });
 
-  it('사용 중 거절이 아닌 실패(종료 코드 1 — 토큰 · 주소 · 닿지 못함)는 다음 디바이스도 같아 거기서 멈춘다', () => {
+  it('사용 중 거절이 아닌 실패(종료 코드 1: 토큰 · 주소 · 닿지 못함)는 다음 디바이스도 같아 거기서 멈춘다', () => {
     const 부름 = 할당(['R58N'], 1);
     expect(게임할당({ AUTHORING_DEVICES: 'R58N,R3CR' }, [], 부름)).toBe(1);
     expect(부름).toHaveBeenCalledTimes(1);

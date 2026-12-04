@@ -187,9 +187,9 @@ describe('덤폰잡기 · 덤폰놓기 — 팜에서 빈 폰을 더 잡고 기�
     expect(JSON.parse(String(부름.mock.calls[0]?.[1]?.body))).toEqual({ minutes: 30, ticket: 번호표, app: 'com.shop.app' });
     expect(new Headers(부름.mock.calls[0]?.[1]?.headers).get('authorization')).toBe('Bearer pat_x');
     expect(existsSync(join(폴더, 'held-RF9R408GKRR'))).toBe(true);
-    // 번호표는 held- 로 시작하지 않는 이름으로 둔다 — held-<글자> 는 디바이스 기록이다 (러너 §5.2 "번호표")
+    // 번호표는 held- 로 시작하지 않는 이름으로 둔다. held-<글자> 는 디바이스 기록이다 (러너 §5.2 "번호표")
     expect(readFileSync(join(폴더, 'ticket-RF9R408GKRR'), 'utf8')).toBe(번호표);
-    // 조건 할당마다 새 번호표다 — 두 번째 요청(409)은 다른 값
+    // 조건 할당마다 새 번호표다. 두 번째 요청(409)은 다른 값
     expect((JSON.parse(String(부름.mock.calls[1]?.[1]?.body)) as { ticket: string }).ticket).not.toBe(번호표);
     await 덤폰놓기(팜값, ['RF9R408GKRR'], 폴더);
     expect(부름.mock.calls.at(-1)?.[0]).toBe('http://farm.test/api/devices/RF9R408GKRR/hold');

@@ -172,8 +172,9 @@ describe.skipIf(연결 === undefined)('호환성 실행 · 결과 · 판정', { 
       케이스.rows.map((c) => [폰(c.seq), c.tc_id === 'XCR-001' ? true : null, c.tc_id === 'XCR-002' ? 'ws://127.0.0.1:9/cdp' : null, Number(c.id)]),
     );
     expect([놓음, Chrome켬]).toEqual([['XCRA2', 'XCRB1'], 2]);
-    // 상태마다 실행 번호 · 차례로 만든 번호표로 반납한다 — admin 을 다시 켠 뒤에도 같은 값을 계산한다 (러너 §5.2 "번호표")
-    expect(놓은번호표).toEqual([`compat-${runId}-1`, `compat-${runId}-2`]);
+    // 상태마다 실행 번호 · 실행 시작 시각 · 차례로 만든 번호표로 반납한다. admin 을 다시 켠 뒤에도 같은 값을 계산한다 (러너 §5.2 "번호표")
+    const 시작ms = (await pool.query<{ started_at: Date }>('SELECT started_at FROM test_run WHERE run_id = $1', [runId])).rows[0]!.started_at.getTime();
+    expect(놓은번호표).toEqual([`compat-${runId}-${시작ms}-1`, `compat-${runId}-${시작ms}-2`]);
 
     const 결과 = (await app.inject({ method: 'GET', url: `/api/compat-runs/${runId}` })).json<{
       run: { state: string }; devices: { serial: string; fold: string | null; state: string; os: string | null }[]; rows: { key: string; cells: { seq: number; value: string }[] }[];
@@ -263,7 +264,8 @@ describe.skipIf(연결 === undefined)('호환성 실행 · 결과 · 판정', { 
     놓은번호표.length = 0;
     expect(await 호환성다시켜기()).toBe(1);
     expect(놓음).toEqual(['XCRB1']);
-    expect(놓은번호표).toEqual([`compat-${runId}-1`]);
+    const 시작ms = (await pool.query<{ started_at: Date }>('SELECT started_at FROM test_run WHERE run_id = $1', [runId])).rows[0]!.started_at.getTime();
+    expect(놓은번호표).toEqual([`compat-${runId}-${시작ms}-1`]);
     const 머리 = await pool.query<{ status: string }>('SELECT status FROM test_run WHERE run_id = $1', [runId]);
     const 케이스 = await pool.query<{ check_state: string | null; status: string; finished: boolean }>(
       'SELECT check_state, status, finished_at IS NOT NULL AS finished FROM compat_run_case WHERE run_id = $1 ORDER BY tc_id',

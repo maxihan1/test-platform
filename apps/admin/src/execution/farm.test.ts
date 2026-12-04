@@ -10,7 +10,7 @@ const 팜 = 'http://farm.test/wd/hub';
 type 답 = { status: number; body: unknown };
 
 // 목록은 차례로 하나씩 꺼내고 마지막 것을 되풀이한다. 잡기가 'throw' 면 닿지 못한 것처럼 던진다.
-// 번호표(UUID)는 처음 본 차례대로 T1 · T2 로 적는다 — 사용 시작과 반납이 같은 번호표인지 본다
+// 번호표(UUID)는 처음 본 차례대로 T1 · T2 로 적는다. 사용 시작과 반납이 같은 번호표인지 본다
 function 가짜팜(답들: { 목록?: 답[]; 잡기?: 답 | 'throw'; 놓기?: 답 }) {
   const 받음: string[] = [];
   const 번호표들 = new Map<string, string>();
@@ -135,7 +135,7 @@ describe('팜폰으로', () => {
     expect(받음.filter((줄) => 줄.startsWith('GET'))).toHaveLength(3);
   });
 
-  it('잡기 답이 늦어 끊기면 팜이 잡았을 수 있어 사용 시작과 같은 번호표로 놓기를 보낸다 — 같은 계정의 다른 일이 쓰는 디바이스면 VISION 이 거절한다 (러너 §5.2 "번호표")', async () => {
+  it('잡기 답이 늦어 끊기면 팜이 잡았을 수 있어 사용 시작과 같은 번호표로 놓기를 보낸다. 같은 계정의 다른 일이 쓰는 디바이스면 VISION 이 거절한다 (러너 §5.2 "번호표")', async () => {
     const { 받음, 부르기 } = 가짜팜({ 목록: [빈폰하나], 잡기: 'throw' });
 
     expect(await 팜폰으로(팜, async () => '돌림', (까닭) => 까닭, 부르기, 안쉼)).toBe(

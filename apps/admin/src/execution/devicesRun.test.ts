@@ -18,7 +18,7 @@ const 답 = (status: number, value: unknown): Response => new Response(JSON.stri
 
 /**
  * 빈 디바이스 목록을 앞에서부터 내주는 가짜 팜 — 놓은 디바이스는 다시 내주지 않는다.
- * 번호표는 불림에 적지 않고 따로 본다 — 할당한 요청의 번호표와 다른 연장 · 반납은 틀림에 적는다 (러너 §5.2 "번호표")
+ * 번호표는 불림에 적지 않고 따로 본다. 할당한 요청의 번호표와 다른 연장 · 반납은 틀림에 적는다 (러너 §5.2 "번호표")
  */
 function 가짜팜(빈: string[], 거절 = '모두 사용 중(kim)') {
   const 불림: string[] = [];
@@ -95,7 +95,7 @@ describe('디바이스로돌린다', () => {
     expect(팜가짜.놓은().sort()).toEqual(['P1', 'P2', 'P3']);
   });
 
-  it('조건 할당마다 다른 번호표를 싣고 그 디바이스의 연장 · 반납에 같은 번호표를 싣는다 — 같은 계정의 다른 일이 쓰는 디바이스는 반납하지 않는다 (러너 §5.2 "번호표")', async () => {
+  it('조건 할당마다 다른 번호표를 싣고 그 디바이스의 연장 · 반납에 같은 번호표를 싣는다. 같은 계정의 다른 일이 쓰는 디바이스는 반납하지 않는다 (러너 §5.2 "번호표")', async () => {
     const 팜가짜 = 가짜팜(['P1', 'P2']);
     const 표 = (묶음: number): 나눔표 => ({ 대수: 2, 묶음, 시간: 1 });
     await 디바이스로돌린다([항목(1, 표(0), { engine: 'GAME' }), 항목(2, 표(1), { engine: 'GAME' })].map(단위), 설정(팜가짜.부르기));
@@ -148,7 +148,7 @@ describe('디바이스로돌린다', () => {
 
     expect(팜가짜.불림.indexOf('DELETE /api/devices/A/hold')).toBeGreaterThan(팜가짜.불림.indexOf('POST /api/devices/A/hold'));
     expect(돈것.map(([, 폰]) => 폰?.udid)).toContain('B');
-    // 반납은 사용 시작과 같은 번호표다 — 같은 계정의 다른 일이 A 를 쓰고 있었으면 VISION 이 거절한다 (러너 §5.2 "번호표")
+    // 반납은 사용 시작과 같은 번호표다. 같은 계정의 다른 일이 A 를 쓰고 있었으면 VISION 이 거절한다 (러너 §5.2 "번호표")
     // 다시 할당해 볼 때는 사용 시작마다 새 번호표다
     const A = 팜가짜.번호표.filter((x) => x.includes('/api/devices/A/hold'));
     expect(A.length % 2).toBe(0);

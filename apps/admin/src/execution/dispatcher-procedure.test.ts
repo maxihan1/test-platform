@@ -87,7 +87,7 @@ describe('dispatch 의 프로시저 실행 단위', () => {
   function 가짜팜(기기들: { serial: string }[]): void {
     vi.stubGlobal('fetch', async (주소: string | URL | Request, 설정?: RequestInit) => {
       const 길 = String(주소).replace(팜, '');
-      // 번호표는 사용 시작마다 새 값이라 빼고 적는다 — 번호표가 맞는지는 devicesRun.test 가 본다
+      // 번호표는 사용 시작마다 새 값이라 빼고 적는다. 번호표가 맞는지는 devicesRun.test 가 본다
       const { ticket: _번호표, ...몸 } = (설정?.body ? JSON.parse(String(설정.body)) : {}) as Record<string, unknown>;
       받음.push(`${설정?.method ?? 'GET'} ${길}${Object.keys(몸).length > 0 ? ` ${JSON.stringify(몸)}` : ''}`);
       if (길 === '/api/devices/acquire') {
