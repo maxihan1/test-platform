@@ -63,7 +63,8 @@ export function 원문경로들(문서: unknown): { 메서드: string; 틀: stri
 /**
  * 케이스 파일에서 몸통 `admin` 으로 부른 경로. `admin.post(…)` 처럼 바로 부르면 글자로 적은 주소만 본다(도우미 파일의 부르는경로들은 const · 감싼 주소도 읽는다).
  * 감싼 API 함수(그 파일에서 부를 수 있는 것. 감싼API들 이 케이스 파일 안에 만든 것과 import 한 도우미 것을 준다)에 `admin` 과 같이 넘긴 경로(`관리지우기(admin, '/v1/…', 대상)`)도 본다.
- * 이때는 const 주소도 따라간다. `request` 로만 넘기면 시험 대상이라 안 본다(2026-12-04 LEFT-F1-50). admin 이 요청 도구 자리인지는 안 가린다
+ * 이때는 const 주소도 따라간다. `request` 로만 넘기면 시험 대상이라 안 본다(2026-12-04 LEFT-F1-50).
+ * admin 은 요청 도구 자리로 넘겼을 때만 본다. `복사(request, '/v1/…', admin)` 는 시험 대상 요청이다. 요청 도구 자리를 못 읽은 함수는 아무 자리나 본다(2026-12-05 LEFT-F1-59)
  */
 export function admin경로들(글: string, 감싼: 감싼API = 감싼API들([{ 경로: 'x.ts', 글 }]).get('x.ts')!): { 주소: string; 줄: number }[] {
   const 들: { 주소: string; 줄: number }[] = [];
@@ -73,8 +74,10 @@ export function admin경로들(글: string, 감싼: 감싼API = 감싼API들([{ 
   if (감싼.size === 0) return 들;
   const sf = 파싱(글);
   const 걷기 = (n: ts.Node): void => {
-    if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && 감싼.has(n.expression.text) && n.arguments.some((a) => ts.isIdentifier(a) && a.text === 'admin')) {
-      const { 자리, 앞 } = 감싼.get(n.expression.text)!;
+    const 항목 = ts.isCallExpression(n) && ts.isIdentifier(n.expression) ? 감싼.get(n.expression.text) : undefined;
+    const 도구들 = 항목 === undefined || !ts.isCallExpression(n) ? [] : 항목.도구 < 0 ? n.arguments : [n.arguments[항목.도구]];
+    if (항목 !== undefined && ts.isCallExpression(n) && 도구들.some((a) => a !== undefined && ts.isIdentifier(a) && a.text === 'admin')) {
+      const { 자리, 앞 } = 항목;
       const a = n.arguments[자리];
       const 값 = a === undefined ? null : 주소값(a, sf);
       if (a !== undefined && 값 !== null && 경로형태.test(앞 + 값)) 들.push({ 주소: 앞 + 값, 줄: 줄번호(a, sf) });

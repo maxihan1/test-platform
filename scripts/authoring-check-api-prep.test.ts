@@ -70,6 +70,16 @@ describe('admin경로들 · 원문밖경로', () => {
     expect(원문밖경로([{ 경로, 글: 안에만든 }], 아는)).toEqual([expect.stringMatching(/:5 \/v1\/internal\/x\. admin 으로 부른 경로가/)]);
   });
 
+  it('admin 을 요청 도구 자리로 넘길 때만 본다. 요청은 request 로 하고 admin 은 다른 자리로 넘기면 시험 대상이다 (LEFT-F1-59)', () => {
+    const 감싼 = [{ 경로: 감싼경로, 글: 'export async function 복사(req: APIRequestContext, 경로: string, 비교: APIRequestContext) {\n  await req.get(경로);\n}\nexport async function 바깥(경로: string, req: APIRequestContext, 비교: APIRequestContext) {\n  await 복사(req, 경로, 비교);\n}\nconst 관리 = {} as APIRequestContext;\nexport async function 쏘기(경로: string, x: APIRequestContext) {\n  await 관리.post(경로);\n}' }];
+    const 글 = "import { 바깥, 복사, 쏘기 } from './helpers/wrap.helper.js';\ntest('x', async ({ admin, request }) => {\n  await 복사(request, '/v1/internal/a', admin);\n  await 복사(admin, '/v1/internal/b', request);\n  await 바깥('/v1/internal/c', request, admin);\n  await 바깥('/v1/internal/d', admin, request);\n  await 쏘기('/v1/internal/e', admin);\n});";
+    expect(원문밖경로([{ 경로: 'tests/ntf/NTF-FN-001.spec.ts', 글 }], 아는, null, 감싼).map((x) => x.split('. ')[0])).toEqual([
+      'tests/ntf/NTF-FN-001.spec.ts:4 /v1/internal/b',
+      'tests/ntf/NTF-FN-001.spec.ts:6 /v1/internal/d',
+      'tests/ntf/NTF-FN-001.spec.ts:7 /v1/internal/e',
+    ]);
+  });
+
   it('기준 글에 이미 있던 주소는 앞 작성 몫이라 안 보고, 이번에 더한 주소만 본다', () => {
     const 옛 = "export async function 씨앗(req: APIRequestContext) {\n  await req.post('/v1/internal/seed');\n}";
     const 글 = `${옛}\nexport async function 정리(req: APIRequestContext) {\n  await req.post('/v1/internal/wipe');\n}`;

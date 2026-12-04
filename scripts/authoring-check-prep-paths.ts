@@ -9,8 +9,11 @@ import { API아닌부르기, 경로형태, 주소값, 줄번호, 파싱 } from '
 
 const HTTP메서드 = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'fetch']);
 
-/** 경로를 매개변수로 받아 HTTP 메서드에 넘기는 함수 이름 → 그 매개변수 자리 · 쓰는 메서드(POST · PUT · PATCH · DELETE)를 감쌌는지 · 경로 앞에 붙이는 글자 */
-export type 감싼API = ReadonlyMap<string, { 자리: number; 쓰기: boolean; 앞: string }>;
+/**
+ * 경로를 매개변수로 받아 HTTP 메서드에 넘기는 함수 이름 → 그 매개변수 자리 · 쓰는 메서드(POST · PUT · PATCH · DELETE)를 감쌌는지 · 경로 앞에 붙이는 글자 ·
+ * HTTP 메서드를 부르는 요청 도구 매개변수 자리(`page.request.post` 면 page 자리. 매개변수가 아니라 못 읽으면 -1)
+ */
+export type 감싼API = ReadonlyMap<string, 감싼항목>;
 
 const 쓰는HTTP = new Set(['post', 'put', 'patch', 'delete']);
 // 매개변수로 받은 Map · Set 의 get · delete 는 요청이 아니다(보이는 const 는 API아닌부르기가 가린다)
@@ -24,7 +27,7 @@ function fetch쓰기(둘째: ts.Expression | undefined): boolean {
   return ts.isStringLiteralLike(m.initializer) ? 쓰는HTTP.has(m.initializer.text.toLowerCase()) : true;
 }
 
-type 감싼항목 = { 자리: number; 쓰기: boolean; 앞: string };
+type 감싼항목 = { 자리: number; 쓰기: boolean; 앞: string; 도구: number };
 type 함수 = ts.SignatureDeclaration & { body?: ts.Node };
 
 /**
@@ -77,11 +80,17 @@ export function 감싼API들(파일들: readonly { 경로: string; 글: string }
       const 자리 = ts.isIdentifier(머리) ? 매개.indexOf(머리.text) : -1;
       return 자리 < 0 ? null : { 자리, 앞 };
     };
+    // 요청 도구는 속성 접근의 맨 앞 이름이다(`page.request.post` 면 page)
+    const 도구찾기 = (e: ts.Expression | undefined): number => {
+      let 머리 = e;
+      while (머리 !== undefined && ts.isPropertyAccessExpression(머리)) 머리 = 머리.expression;
+      return 머리 !== undefined && ts.isIdentifier(머리) ? 매개.indexOf(머리.text) : -1;
+    };
     let 늘었다 = false;
-    const 담기 = (찾음: { 자리: number; 앞: string } | null, 쓰기: boolean): void => {
+    const 담기 = (찾음: { 자리: number; 앞: string } | null, 쓰기: boolean, 도구: number): void => {
       const 앞것 = 표.get(나);
       if (찾음 === null || (앞것 !== undefined && (앞것.쓰기 || !쓰기))) return;
-      표.set(나, { 자리: 앞것?.자리 ?? 찾음.자리, 앞: 앞것?.앞 ?? 찾음.앞, 쓰기 });
+      표.set(나, { 자리: 앞것?.자리 ?? 찾음.자리, 앞: 앞것?.앞 ?? 찾음.앞, 쓰기, 도구: 앞것?.도구 ?? 도구 });
       늘었다 = true;
     };
     const 걷기 = (n: ts.Node): void => {
@@ -92,11 +101,11 @@ export function 감싼API들(파일들: readonly { 경로: string; 글: string }
         const 받는 = n.expression.expression;
         const 맵매개 = ts.isIdentifier(받는) && 매개들.some((p) => ts.isIdentifier(p.name) && p.name.text === 받는.text && p.type !== undefined && 맵타입.test(p.type.getText()));
         const 방법 = n.expression.name.text;
-        if (!맵매개) 담기(자리찾기(첫), 방법 === 'fetch' ? fetch쓰기(n.arguments[1]) : 쓰는HTTP.has(방법));
+        if (!맵매개) 담기(자리찾기(첫), 방법 === 'fetch' ? fetch쓰기(n.arguments[1]) : 쓰는HTTP.has(방법), 도구찾기(받는));
       } else if (안 !== undefined && ts.isCallExpression(n)) {
         const a = n.arguments[안.자리];
         const 찾음 = a === undefined ? null : 자리찾기(a);
-        담기(찾음 === null ? null : { 자리: 찾음.자리, 앞: 안.앞 + 찾음.앞 }, 안.쓰기);
+        담기(찾음 === null ? null : { 자리: 찾음.자리, 앞: 안.앞 + 찾음.앞 }, 안.쓰기, 안.도구 < 0 ? -1 : 도구찾기(n.arguments[안.도구]));
       }
       ts.forEachChild(n, 걷기);
     };
