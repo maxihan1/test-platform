@@ -8,6 +8,7 @@ import { 빠른기간 } from '../reporting/qaProjectReportShape.js';
 import { 안정화집계를맡긴다 } from '../stability/aggregate.js';
 import { 줄앱 } from './check.js';
 import { 줄돌리기 } from './make.js';
+import { 예약점검 } from './reserve.js';
 import { 세트들읽기, 재료읽기, type 세트 } from './store.js';
 
 export interface 로그 {
@@ -197,5 +198,19 @@ export function 정기실행켜기(app: FastifyInstance): void {
         도는중 = false;
       });
   }, 60_000);
-  app.addHook('onClose', async () => clearInterval(점검));
+  // 디바이스 예약은 따로 돈다 — Device VISION 이 느려도 회차 시작이 밀리지 않게. 예약하지 못한 날은 예약 없이 선택한 디바이스로 실행한다 (§3.16 "디바이스 예약")
+  let 예약중 = false;
+  const 예약 = setInterval(() => {
+    if (예약중) return;
+    예약중 = true;
+    void 예약점검((말) => 로그.error(말))
+      .catch((err: unknown) => 로그.error(`[sched] 디바이스 예약 점검이 깨졌다: ${글(err)}`))
+      .finally(() => {
+        예약중 = false;
+      });
+  }, 60_000);
+  app.addHook('onClose', async () => {
+    clearInterval(점검);
+    clearInterval(예약);
+  });
 }

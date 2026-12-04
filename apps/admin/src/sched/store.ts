@@ -1,12 +1,14 @@
 // 정기 실행 세트 표 읽기 · 쓰기와 줄 판정 재료 읽기 (도메인/정기실행 §3.16 · 공통/4-데이터모델 「정기 실행 표」)
 
 import type { ScenarioPart } from '@platform/kit';
+import type { PoolClient } from 'pg';
 
 import { pool } from '../db/index.js';
 import { 점검 } from '../scenario/checks.js';
 import { 쓰는접두사 } from '../scenario/mixed.js';
 import { 케이스재료 } from '../scenario/parts.js';
 import type { 서버고름, 앱, 재료, 줄, 줄종류 } from './check.js';
+import type { 예약막힘 } from './reserve.js';
 
 export interface 세트 {
   id: number;
@@ -22,6 +24,9 @@ export interface 세트 {
   report: 리포트기간 | null;
   줄들: 줄[];
   고름: 서버고름;
+  /** 예약할 디바이스 번호 · 예약 길이(분). 예약하지 않는 세트 · 이 기능 전 세트는 둘 다 null (§3.16 "디바이스 예약") */
+  devices: string[] | null;
+  reserveMinutes: number | null;
 }
 
 export type 리포트기간 = 'WEEK' | 'MONTH';
@@ -34,6 +39,8 @@ export interface 세트몸 {
   report: 리포트기간 | null;
   줄들: 줄[];
   고름: 서버고름;
+  devices: string[] | null;
+  reserveMinutes: number | null;
 }
 
 /** 프로젝트의 세트 전부, 또는 번호 하나. 이름 차례 */
@@ -41,10 +48,11 @@ export async function 세트들읽기(where: { projectId: number } | { id: numbe
   const 조건 = 'id' in where ? 's.id = $1' : 's.project_id = $1';
   const r = await pool.query<{
     id: string; project_id: string; name: string; at: string; tz: string; days: number[] | null; once_on: string | null; is_on: boolean; is_base: boolean; report: 리포트기간 | null;
+    device_serials: string[] | null; reserve_minutes: number | null;
     items: { kind: 줄종류; service_id: number; tc_ids: string[] | null; scenario_id: number | null; compat_set_id: number | null }[];
     envs: { service_id: number; env: string }[];
   }>(
-    `SELECT s.id, s.project_id, s.name, to_char(s.at, 'HH24:MI') AS at, s.tz, s.days, to_char(s.once_on, 'YYYY-MM-DD') AS once_on, s.is_on, s.is_base, s.report,
+    `SELECT s.id, s.project_id, s.name, to_char(s.at, 'HH24:MI') AS at, s.tz, s.days, to_char(s.once_on, 'YYYY-MM-DD') AS once_on, s.is_on, s.is_base, s.report, s.device_serials, s.reserve_minutes,
             COALESCE((SELECT json_agg(json_build_object('kind', i.kind, 'service_id', i.service_id, 'tc_ids', i.tc_ids,
                                                         'scenario_id', i.scenario_id, 'compat_set_id', i.compat_set_id) ORDER BY i.seq)
                         FROM sched_set_item i WHERE i.set_id = s.id), '[]') AS items,
@@ -65,6 +73,8 @@ export async function 세트들읽기(where: { projectId: number } | { id: numbe
     report: x.report,
     줄들: x.items.map((i) => ({ kind: i.kind, serviceId: Number(i.service_id), tcIds: i.tc_ids, scenarioId: i.scenario_id === null ? null : Number(i.scenario_id), compatSetId: i.compat_set_id === null ? null : Number(i.compat_set_id) })),
     고름: new Map(x.envs.map((e) => [Number(e.service_id), e.env])),
+    devices: x.device_serials,
+    reserveMinutes: x.reserve_minutes,
   }));
 }
 
@@ -100,12 +110,15 @@ export async function 재료읽기(projectId: number, 줄들: readonly 줄[]): P
 
 /** 섞인 E2E 의 케이스 단계는 접두사가 곧 애플리케이션이다 — 다른 프로젝트로 옮겨 간 것도 읽어야 「옮겨 감」으로 판정한다 */
 async function 앱들읽기(projectId: number, 번호들: readonly number[], 접두사들: readonly string[]): Promise<Map<number, 앱>> {
-  const r = await pool.query<{ id: string; prefix: string; name: string; kind: 앱['kind']; is_active: boolean; project_id: string; procedure_mode: boolean }>(
-    'SELECT id, prefix, name, kind, is_active, project_id, procedure_mode FROM service WHERE project_id = $1 OR id = ANY($2::bigint[]) OR prefix = ANY($3::text[])',
+  const r = await pool.query<{ id: string; prefix: string; name: string; kind: 앱['kind']; is_active: boolean; project_id: string; procedure_mode: boolean; game_platform: 앱['gamePlatform'] }>(
+    'SELECT id, prefix, name, kind, is_active, project_id, procedure_mode, game_platform FROM service WHERE project_id = $1 OR id = ANY($2::bigint[]) OR prefix = ANY($3::text[])',
     [projectId, 번호들, 접두사들],
   );
   return new Map(
-    r.rows.map((x) => [Number(x.id), { id: Number(x.id), prefix: x.prefix, name: x.name, kind: x.kind, isActive: x.is_active, projectId: Number(x.project_id), procedureMode: x.procedure_mode }]),
+    r.rows.map((x) => [
+      Number(x.id),
+      { id: Number(x.id), prefix: x.prefix, name: x.name, kind: x.kind, isActive: x.is_active, projectId: Number(x.project_id), procedureMode: x.procedure_mode, gamePlatform: x.game_platform },
+    ]),
   );
 }
 
@@ -129,20 +142,40 @@ export async function 실행가능붙이기(projectId: number, 앱들: Map<numbe
   return new Map(줄들.map((s) => [s.id, { ...s, runnable: 점검(s.parts, 카탈로그).runnable }]));
 }
 
-/** 저장 — 담은 줄 · 대상 서버는 지우고 다시 넣는다. 이름이 겹치면 'NAME_TAKEN' */
-export async function 세트쓰기(대상: { projectId: number; tz: string } | { id: number }, 몸: 세트몸, 사람: string): Promise<number | 'NAME_TAKEN'> {
+/**
+ * 저장 트랜잭션 안에서 디바이스 예약을 맞춘다(reserve.ts 예약맞추기). 막히면 그 까닭이고, 저장을 되돌린 뒤 되돌리기를 부른다 —
+ * 먼저 취소한 옛 예약을 다시 예약한다 (§3.16 "디바이스 예약" "수정 · 끄기")
+ */
+export type 예약훅 = (c: PoolClient, id: number) => Promise<예약막힘 | null>;
+
+/** 막힌 저장 — 되돌리기를 부르고 막힌 까닭을 돌려준다 */
+async function 막힌저장(c: PoolClient, 막힘: 예약막힘): Promise<{ 막힘: 예약막힘['까닭'] }> {
+  await c.query('ROLLBACK');
+  await 막힘.되돌리기();
+  return { 막힘: 막힘.까닭 };
+}
+
+/** 저장 — 담은 줄 · 대상 서버는 지우고 다시 넣는다. 이름이 겹치면 'NAME_TAKEN', 디바이스 예약이 막히면 그 까닭이고 아무것도 저장하지 않는다 */
+export async function 세트쓰기(
+  대상: { projectId: number; tz: string } | { id: number },
+  몸: 세트몸,
+  사람: string,
+  예약?: 예약훅,
+): Promise<number | 'NAME_TAKEN' | { 막힘: 예약막힘['까닭'] }> {
   const c = await pool.connect();
   try {
     await c.query('BEGIN');
     const r =
       'id' in 대상
         ? await c.query<{ id: string }>(
-            'UPDATE sched_set SET name = $2, at = $3, days = $4, once_on = $5, report = $7, updated_by = $6, updated_at = now() WHERE id = $1 RETURNING id',
-            [대상.id, 몸.name, 몸.at, 몸.days, 몸.onceOn, 사람, 몸.report],
+            `UPDATE sched_set SET name = $2, at = $3, days = $4, once_on = $5, report = $7, device_serials = $8, reserve_minutes = $9, updated_by = $6, updated_at = now()
+              WHERE id = $1 RETURNING id`,
+            [대상.id, 몸.name, 몸.at, 몸.days, 몸.onceOn, 사람, 몸.report, 몸.devices, 몸.reserveMinutes],
           )
         : await c.query<{ id: string }>(
-            'INSERT INTO sched_set (project_id, name, at, tz, days, once_on, created_by, report) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id',
-            [대상.projectId, 몸.name, 몸.at, 대상.tz, 몸.days, 몸.onceOn, 사람, 몸.report],
+            `INSERT INTO sched_set (project_id, name, at, tz, days, once_on, created_by, report, device_serials, reserve_minutes)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+            [대상.projectId, 몸.name, 몸.at, 대상.tz, 몸.days, 몸.onceOn, 사람, 몸.report, 몸.devices, 몸.reserveMinutes],
           );
     const id = Number(r.rows[0]!.id);
     await c.query('DELETE FROM sched_set_item WHERE set_id = $1', [id]);
@@ -153,6 +186,8 @@ export async function 세트쓰기(대상: { projectId: number; tz: string } | {
       ]);
     }
     for (const [serviceId, env] of 몸.고름) await c.query('INSERT INTO sched_set_env (set_id, service_id, env) VALUES ($1, $2, $3)', [id, serviceId, env]);
+    const 막힘 = 예약 === undefined ? null : await 예약(c, id);
+    if (막힘 !== null) return await 막힌저장(c, 막힘);
     await c.query('COMMIT');
     return id;
   } catch (err) {
@@ -168,7 +203,14 @@ export async function 세트쓰기(대상: { projectId: number; tz: string } | {
  * 켜고 끄기 · 기준 정하기. 저장한 때도 새로 찍는다 — 켠 그날 이미 지난 시각에 돌지 않게 한다(§3.16 「저장한 그날」).
  * 끄면 줄에 서서 기다리던 회차도 빠진다(§3.16 「켜고 끈다」)
  */
-export async function 세트바꾸기(id: number, projectId: number, 바꿀: { isOn?: boolean; isBase?: boolean }, 사람: string, 기준검사?: () => Promise<boolean>): Promise<boolean> {
+export async function 세트바꾸기(
+  id: number,
+  projectId: number,
+  바꿀: { isOn?: boolean; isBase?: boolean },
+  사람: string,
+  기준검사?: () => Promise<boolean>,
+  예약?: 예약훅,
+): Promise<boolean | { 막힘: 예약막힘['까닭'] }> {
   const c = await pool.connect();
   try {
     await c.query('BEGIN');
@@ -184,6 +226,9 @@ export async function 세트바꾸기(id: number, projectId: number, 바꿀: { i
       id, 바꿀.isOn ?? null, 바꿀.isBase ?? null, 사람,
     ]);
     if (바꿀.isOn === false) await c.query("UPDATE sched_occurrence SET state = 'SKIPPED', finished_at = now() WHERE set_id = $1 AND state = 'QUEUED'", [id]);
+    // 끄면 앞으로의 예약을 취소하고, 켜면 다시 예약한다 (§3.16 "디바이스 예약" "수정 · 끄기")
+    const 막힘 = 예약 === undefined || 바꿀.isOn === undefined ? null : await 예약(c, id);
+    if (막힘 !== null) return await 막힌저장(c, 막힘);
     await c.query('COMMIT');
     return true;
   } catch (err) {
