@@ -187,6 +187,20 @@ describe('감싼API들 · 감싼 함수에 넘긴 경로 (LEFT-F1-39)', () => {
     expect([...표.get(도우미경로)!]).toEqual([['읽기', { 자리: 1, 쓰기: false, 앞: '' }]]);
     expect(준비도우미들({ 경로: 도우미경로, 글: 부르는 }, 표.get(도우미경로))).toEqual([]);
   });
+
+  it('다시 내보낸 파일(export { } from · export * from)과 .ts 로 적은 import 도 따라간다 (LEFT-F1-51)', () => {
+    const 쓰는곳 = 'tests/mtw/helpers/sub/write.helper.ts';
+    const 모음 = 'tests/mtw/helpers/index.ts';
+    const 표 = 감싼API들([
+      { 경로: 쓰는곳, 글: 'export async function 보내기(page: Page, 경로: string) {\n  return page.request.post(경로);\n}' },
+      { 경로: 모음, 글: "export { 보내기 as 쓰기 } from './sub/write.helper.js';\nexport * from './sub/write.helper.ts';" },
+      { 경로: 도우미경로, 글: "import { 쓰기, 보내기 } from './index.ts';" },
+    ]);
+    expect([...표.get(도우미경로)!]).toEqual([
+      ['쓰기', { 자리: 1, 쓰기: true, 앞: '' }],
+      ['보내기', { 자리: 1, 쓰기: true, 앞: '' }],
+    ]);
+  });
 });
 
 describe('부른도우미들 · 닿는케이스들', () => {

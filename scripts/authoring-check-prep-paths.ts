@@ -1,7 +1,7 @@
 // 웹 · API 준비 도우미가 부르는 경로 읽기. HTTP 메서드에 바로 넘긴 경로와, 경로를 매개변수로 받아 HTTP 메서드에 넘기는 감싼 함수에 넘긴 경로다
 // 앱 검사(authoring-check-app-helpers.ts 앱부르는경로들)와 따로 둔다. 웹 · API 도우미는 첫 인자로 디바이스 · 계정을 가르지 않는다
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, posix } from 'node:path';
+import { join, posix, sep } from 'node:path';
 
 import ts from 'typescript';
 
@@ -35,21 +35,24 @@ type 함수 = ts.SignatureDeclaration & { body?: ts.Node };
  */
 export function 감싼API들(파일들: readonly { 경로: string; 글: string }[]): Map<string, Map<string, 감싼항목>> {
   const 있는 = new Set(파일들.map((f) => f.경로));
-  const 속 = new Map<string, { 함수들: Map<string, 함수>; 가져온: Map<string, { 경로: string; 이름: string }> }>();
+  const 속 = new Map<string, { 함수들: Map<string, 함수>; 가져온: Map<string, { 경로: string; 이름: string }>; 전부넘긴: string[] }>();
   for (const { 경로, 글 } of 파일들) {
     const 함수들 = new Map<string, 함수>();
+    // import 한 이름과 다시 내보낸 이름(`export { a as b } from`). 다시 내보낸 이름은 그 파일에서 부를 수 없지만 표에 있어도 해가 없다
     const 가져온 = new Map<string, { 경로: string; 이름: string }>();
+    const 전부넘긴: string[] = [];
     for (const s of 파싱(글).statements) {
       if (ts.isFunctionDeclaration(s) && s.name !== undefined) 함수들.set(s.name.text, s);
       if (ts.isVariableStatement(s)) for (const d of s.declarationList.declarations) if (ts.isIdentifier(d.name) && d.initializer !== undefined && (ts.isArrowFunction(d.initializer) || ts.isFunctionExpression(d.initializer))) 함수들.set(d.name.text, d.initializer);
-      const 묶음 = ts.isImportDeclaration(s) ? s.importClause?.namedBindings : undefined;
-      if (ts.isImportDeclaration(s) && ts.isStringLiteral(s.moduleSpecifier) && s.moduleSpecifier.text.startsWith('.') && 묶음 !== undefined && ts.isNamedImports(묶음)) {
-        const 기본 = posix.join(posix.dirname(경로), s.moduleSpecifier.text).replace(/\.js$/, '');
-        const 곳 = [`${기본}.ts`, `${기본}/index.ts`].find((p) => 있는.has(p));
-        if (곳 !== undefined) for (const e of 묶음.elements) 가져온.set(e.name.text, { 경로: 곳, 이름: (e.propertyName ?? e.name).text });
-      }
+      if (!(ts.isImportDeclaration(s) || ts.isExportDeclaration(s)) || s.moduleSpecifier === undefined || !ts.isStringLiteral(s.moduleSpecifier) || !s.moduleSpecifier.text.startsWith('.')) continue;
+      const 기본 = posix.join(posix.dirname(경로), s.moduleSpecifier.text).replace(/\.[jt]s$/, '');
+      const 곳 = [`${기본}.ts`, `${기본}/index.ts`].find((p) => 있는.has(p));
+      const 묶음 = ts.isImportDeclaration(s) ? s.importClause?.namedBindings : s.exportClause;
+      if (곳 === undefined) continue;
+      if (묶음 !== undefined && (ts.isNamedImports(묶음) || ts.isNamedExports(묶음))) for (const e of 묶음.elements) 가져온.set(e.name.text, { 경로: 곳, 이름: (e.propertyName ?? e.name).text });
+      else if (ts.isExportDeclaration(s) && 묶음 === undefined) 전부넘긴.push(곳);
     }
-    속.set(경로, { 함수들, 가져온 });
+    속.set(경로, { 함수들, 가져온, 전부넘긴 });
   }
   const 열쇠 = (경로: string, 이름: string): string => `${경로}\0${이름}`;
   const 찾기 = (경로: string, 이름: string, 깊이 = 0): string | undefined => {
@@ -57,7 +60,12 @@ export function 감싼API들(파일들: readonly { 경로: string; 글: string }
     if (곳 === undefined || 깊이 > 20) return undefined;
     if (곳.함수들.has(이름)) return 열쇠(경로, 이름);
     const 온곳 = 곳.가져온.get(이름);
-    return 온곳 === undefined ? undefined : 찾기(온곳.경로, 온곳.이름, 깊이 + 1);
+    if (온곳 !== undefined) return 찾기(온곳.경로, 온곳.이름, 깊이 + 1);
+    for (const 넘긴곳 of 곳.전부넘긴) {
+      const 찾음 = 찾기(넘긴곳, 이름, 깊이 + 1);
+      if (찾음 !== undefined) return 찾음;
+    }
+    return undefined;
   };
   const 표 = new Map<string, 감싼항목>();
   const 적기 = (경로: string, 이름: string, f: 함수): boolean => {
@@ -117,7 +125,7 @@ export function 폴더도우미글들(트리: string, 폴더: string): { 경로:
   if (!existsSync(곳)) return [];
   return readdirSync(곳, { recursive: true, encoding: 'utf8' })
     .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
-    .map((f) => ({ 경로: posix.join('tests', 폴더, 'helpers', f), 글: readFileSync(join(곳, f), 'utf8') }));
+    .map((f) => ({ 경로: posix.join('tests', 폴더, 'helpers', ...f.split(sep)), 글: readFileSync(join(곳, f), 'utf8') }));
 }
 
 /**

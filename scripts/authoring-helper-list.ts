@@ -3,14 +3,14 @@
 // 코드 · 기록에서 매번 다시 뽑아 손으로 쓴 설명처럼 낡지 않는다. 보조 프롬프트(fanout.md §2) · 메인이 도우미를 쓰기 전 · 케이스 리뷰가 읽는다
 // 쓰는 법: npx tsx scripts/authoring-helper-list.ts <테스트 폴더> [<자료 폴더>]. 자료 폴더를 안 주면 작성 세션의 게임 · 앱 자료 폴더 환경값을 본다
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { basename, join, relative } from 'node:path';
+import { basename, join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import ts from 'typescript';
 
 import { 앱기록자리 } from './authoring-app-state.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
-import { 감싼API들 } from './authoring-check-prep-paths.js';
+import { 감싼API들, 폴더도우미글들 } from './authoring-check-prep-paths.js';
 import { 게임자료환경 } from './authoring-check-game.js';
 import { 웹자료환경, 웹표본기록, 준비도우미들 } from './authoring-check-web-prep.js';
 import { API자료환경 } from './authoring-check-api-prep.js';
@@ -168,7 +168,9 @@ export function 목록(뿌리: string, 폴더: string, 자료?: string, 웹기�
   // 끝 검사(표본없는준비)와 같게 도우미를 손본 때는 내용이 바뀐 때다(authoring-file-times)
   const 케이스들 = 웹기록 === undefined ? [] : 케이스파일읽기(뿌리, 폴더, 웹기록);
   const 웹판들 = 웹기록 === undefined ? new Map<string, 돌린판[]>() : (판들읽기([...돌린기록들(웹기록, /^once-/), ...돌린기록들(웹기록)], true)?.판들 ?? new Map<string, 돌린판[]>());
-  const 감싼 = 감싼API들(대상.filter((f) => /\/helpers\//.test(f)).map((f) => ({ 경로: f, 글: 파일글.get(f) ?? '' })));
+  // 끝 검사(웹준비결과)와 같게 helpers 하위 폴더까지 읽고, components 도 import 한 감싼 함수를 잇게 같이 넣는다
+  const 도우미글들 = 폴더도우미글들(뿌리, 폴더);
+  const 감싼 = 감싼API들([...도우미글들, ...대상.map((f) => ({ 경로: relative(뿌리, f).split(sep).join('/'), 글: 파일글.get(f) ?? '' })).filter((f) => !도우미글들.some((d) => d.경로 === f.경로))]);
   const 가이드자리 = 가이드경로(폴더);
   const 가이드 = existsSync(join(뿌리, 가이드자리)) ? 가이드읽기(readFileSync(join(뿌리, 가이드자리), 'utf8')) : new Map<string, 가이드칸>();
   const 줄들: string[] = [`${목록머리} 줄마다 :정의 줄 · 이름 · 인자 → 반환(첫 인자 game: GameDriver 는 생략) · 실행 기록 · 쓰는 곳, 그 아래 ${가이드자리} 의 언제 · 어디서 · 완료. 같은 일을 하는 함수가 있으면 새로 만들지 않고 쓴다`];
@@ -179,7 +181,7 @@ export function 목록(뿌리: string, 폴더: string, 자료?: string, 웹기�
     if (것들.length === 0) continue;
     const 가이드바람 = /\/helpers\//.test(파일) && !/\/helpers\/draft-/.test(파일) ? new Set(내보낸함수들({ 경로: 파일, 글: 파일글.get(파일) ?? '' }).map((x) => x.이름)) : new Set<string>();
     const 상대 = relative(뿌리, 파일);
-    const 웹준비 = 웹기록 === undefined ? new Set<string>() : new Set(준비도우미들({ 경로: 상대, 글: 파일글.get(파일) ?? '' }, 감싼.get(파일)).map((d) => d.이름));
+    const 웹준비 = 웹기록 === undefined ? new Set<string>() : new Set(준비도우미들({ 경로: 상대, 글: 파일글.get(파일) ?? '' }, 감싼.get(상대.split(sep).join('/'))).map((d) => d.이름));
     줄들.push(상대);
     for (const 것 of 것들) {
       const 기록 = 게임기록.get(것.이름) ?? 앱기록.get(것.이름) ?? (웹준비.has(것.이름) ? 웹표본기록({ 경로: 상대, 이름: 것.이름 }, 케이스들, 웹판들, 케이스들.find((f) => `tests/${f.경로}` === 상대)?.때) : undefined);

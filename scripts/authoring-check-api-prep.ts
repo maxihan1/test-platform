@@ -65,7 +65,7 @@ export function 원문경로들(문서: unknown): { 메서드: string; 틀: stri
  * 감싼 API 함수(그 파일에서 부를 수 있는 것. 감싼API들 이 케이스 파일 안에 만든 것과 import 한 도우미 것을 준다)에 `admin` 과 같이 넘긴 경로(`관리지우기(admin, '/v1/…', 대상)`)도 본다.
  * 이때는 const 주소도 따라간다. `request` 로만 넘기면 시험 대상이라 안 본다(2026-12-04 LEFT-F1-50). admin 이 요청 도구 자리인지는 안 가린다
  */
-export function admin경로들(글: string, 감싼: 감싼API = new Map()): { 주소: string; 줄: number }[] {
+export function admin경로들(글: string, 감싼: 감싼API = 감싼API들([{ 경로: 'x.ts', 글 }]).get('x.ts')!): { 주소: string; 줄: number }[] {
   const 들: { 주소: string; 줄: number }[] = [];
   for (const m of 글.matchAll(/\badmin\s*\.\s*(?:get|post|put|patch|delete|head|fetch)\s*\(\s*(['"`])((?:\/|https?:\/\/|\$\{[^}]*\}\/)[^'"`\n]*?)\1/g)) {
     들.push({ 주소: m[2]!, 줄: 글.slice(0, m.index).split('\n').length });
