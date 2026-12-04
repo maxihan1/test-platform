@@ -73,6 +73,7 @@ export function 시도세기(판들: ReadonlyMap<string, readonly 돌린판[]>, 
   const 끝바퀴: Record<string, string> = {};
   // 가장 늦은 바퀴에서 자리(기기 · 폰 · 계정)마다 마지막 판정 — 같은 자리에서 다시 돈 판은 늦은 것이 이기고, 자리끼리는 나쁜 쪽이 그 바퀴의 판정이다
   const 끝자리: Record<string, Map<string, 끝판정>> = {};
+  const 순서만정함 = new Set<string>();
   for (const { 파일, 기기, 판 } of 줄) {
     const 바퀴 = 바퀴이름(판.기록);
     바퀴들.add(바퀴);
@@ -90,10 +91,15 @@ export function 시도세기(판들: ReadonlyMap<string, readonly 돌린판[]>, 
       }
       이판끝.set(id, 종류);
     }
-    // 순서 확인 판(같은 묶음 앞 케이스 탓인지 보려고 혼자 다시 돈 판)은 일반 바퀴가 정한 last 를 안 바꾼다 — 그 초록이 앞 빨강을 지우지 않는다(판정과 같다 · authoring-phone-split 판정하기).
-    // 일반 바퀴에 안 든 케이스는 순서 확인 판의 나쁜 쪽을 남긴다 — pass 로 두면 Fail 줄에 마지막 Pass 로 보인다(LEFT-F1-57)
+    // 순서 확인 판(같은 묶음 앞 케이스 탓인지 보려고 혼자 다시 돈 판)은 일반 바퀴가 정한 last 를 안 바꾼다. 그 통과가 앞 실패를 지우지 않는다(판정과 같다 · authoring-phone-split 판정하기).
+    // 일반 바퀴에 안 든 케이스는 순서 확인 판들의 판 끝 가운데 나쁜 쪽을 남긴다. pass 로 두면 Fail 줄에 마지막 Pass 로 보인다(LEFT-F1-57)
     if (기록종류(판.기록).순서) {
-      for (const [id, 종류] of 이판끝) if (끝바퀴[id] === undefined && 순위[종류] > 순위[케이스[id]!.last]) 케이스[id]!.last = 종류;
+      for (const [id, 종류] of 이판끝) {
+        if (끝바퀴[id] !== undefined) continue;
+        const 셈 = 케이스[id]!;
+        셈.last = 순서만정함.has(id) && 순위[셈.last] > 순위[종류] ? 셈.last : 종류;
+        순서만정함.add(id);
+      }
       continue;
     }
     const 자리 = `${기기}${/~.*$/.exec(판.기록.replace(/\.json$/, ''))?.[0] ?? ''}`;
