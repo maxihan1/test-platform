@@ -61,7 +61,9 @@ export function use예약(q: { projectId: number; setId: number | null; v: 마�
   );
   // 값을 바꾼 뒤 늦게 온 옛 답을 쓰지 않는다
   const 충돌 = 읽음.data?.키 === 키 ? 읽음.data.conflicts : null;
-  const 기본막힘 = 함 ? 예약막는이유(v.at, devices, 호환성) : null;
+  // 목록을 읽는 동안 [다음]을 열어 두면 디바이스 없이 5단계로 넘어가 저장이 서버 400 이 된다
+  const 읽는중 = 씀 && 팜.data === null && 팜.error === null;
+  const 기본막힘 = 읽는중 ? '디바이스 목록을 불러오는 중입니다' : 함 ? 예약막는이유(v.at, devices, 호환성) : null;
   return {
     함,
     목록: 팜.data,

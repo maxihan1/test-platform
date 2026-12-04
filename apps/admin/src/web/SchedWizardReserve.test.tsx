@@ -155,6 +155,21 @@ describe('정기 실행 마법사 디바이스 예약', () => {
     expect(within(창()).getByRole('button', { name: '저장' })).toHaveProperty('disabled', true);
   });
 
+  it('Device VISION 목록을 읽는 동안에는 4단계 다음을 막고 불러오는 중이라고 적는다', async () => {
+    let 풀기: (v: { devices: CompatDevice[] }) => void = () => undefined;
+    vi.spyOn(compatApi, 'devices').mockReturnValue(new Promise((r) => (풀기 = r)));
+    vi.spyOn(schedApi, 'candidates').mockResolvedValue(후보값({ compatSets: [] }));
+    vi.spyOn(schedApi, 'deviceBusy').mockResolvedValue({ conflicts: [] });
+    열기(세트하나({ devices: ['S21'], reserveMinutes: 60 }));
+    await 넷째단계로();
+    expect(within(창()).getByText('디바이스 목록을 불러오는 중입니다', { selector: '.wiz-new-why' })).toBeTruthy();
+    expect(within(창()).getByRole('button', { name: '다음' })).toHaveProperty('disabled', true);
+
+    풀기({ devices: [디바이스('S21', 'Galaxy S21+')] });
+    expect(await within(창()).findByLabelText('완료 시각')).toBeTruthy();
+    await waitFor(() => expect(within(창()).getByRole('button', { name: '다음' })).toHaveProperty('disabled', false));
+  });
+
   it('Device VISION 목록을 못 읽으면 칸 대신 한 줄만 적고 막지 않으며, 디바이스를 안 쓰는 세트에는 칸이 없다', async () => {
     vi.spyOn(compatApi, 'devices').mockRejectedValue(new ApiError(502, 'FARM_UNREACHABLE', ''));
     vi.spyOn(schedApi, 'candidates').mockResolvedValue(후보값({ compatSets: [] }));

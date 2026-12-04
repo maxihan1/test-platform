@@ -136,6 +136,7 @@ export const 정기실행말: Record<string, string> = {
   '디바이스를 예약하는 세트는 시각을 정시나 30분으로 정합니다': 'Sets that reserve devices must start on the hour or half hour',
   '디바이스 예약은 호환성 세트 디바이스와 합쳐 20대까지입니다': 'Up to 20 devices can be reserved, including compatibility set devices',
   'Device VISION 예약을 확인하지 못했습니다': 'Couldn’t check Device VISION reservations',
+  '디바이스 목록을 불러오는 중입니다': 'Loading the device list',
   '앞 세트가 길어지면 예약 시간 안에 시작하지 못할 수 있습니다': 'If the earlier set runs long, this set may not start within its reservation',
   '디바이스 예약': 'Device reservation',
   '호환성 디바이스 예약': 'Compatibility device reservation',
