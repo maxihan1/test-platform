@@ -14,7 +14,7 @@ import { 다시실행꼬리표, 항목실행번호 } from './RerunTag.js';
 import type { 판정 } from './role.js';
 import { 실패본문 } from './RunFailCard.js';
 import { 다시돌림꼬리표, 판정꼬리표 } from './RunFailCardTags.js';
-import { 막힌항목, 줄판정of } from './runFlow.js';
+import { 막힌항목, 작성때글, 줄판정of } from './runFlow.js';
 import { 칸사유 } from './runState.js';
 import { Failed, Loading, PLATFORM_LABEL, seconds, useAsync } from './ui.js';
 import type { 다시돌린결과 } from './useRerunResults.js';
@@ -134,6 +134,8 @@ export function 케이스줄({
               {t(실패유형이름[깨진.failure.type])} — {깨진.failure.reason}
             </small>
           )}
+          {/* 작성 때도 흔들리던 케이스인지 줄 사이에서 본다. 줄 전체가 단추라 작성 번호는 고리가 아니라 글자다 (§8.3 "줄의 작은 글") */}
+          {깨진?.failure == null || 깨진.authoringTrial == null ? null : <small className="rf-why">{작성때글(깨진.authoringTrial, t)}</small>}
           {사유 === null ? null : <small className="rf-why">{사유}</small>}
           {/* 사유는 실행 때 박제한 값이다 — 미확정은 판정이 아니라 꼬리표라 판정 색을 쓰지 않는다 (DESIGN.md 「판정 표기」 미확정) */}
           {미확정사유 === null ? null : (

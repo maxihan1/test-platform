@@ -476,6 +476,18 @@ export interface RunItemSummary {
   blockedBy?: string | null;
   /** 끝난 Fail 줄의 실패 유형과 사람 말 한 줄 — 결과 표의 빨간 한 줄. 통과 · 안 끝남 · 멈춘 줄 · Blocked 는 null (도메인/실행 §7) */
   failure?: 항목실패 | null;
+  /** 끝난 Fail 줄만 — 그 케이스가 든 가장 최근 완료 작성의 작성 중 실행 결과. 작성 기록이 없거나 그 밖의 줄은 null (도메인/실행 §7 · 2026-12-04 LEFT-F1-01) */
+  authoringTrial?: 작성때칸 | null;
+}
+
+/** 작성 중 실행 결과 — last 는 가장 늦은 회차의 판정이다(broken · mismatch 는 Fail, skipped 는 입력이 필요해 건너뜀) */
+export interface 작성때칸 {
+  requestId: number;
+  runs: number;
+  pass: number;
+  fail: number;
+  blocked: number;
+  last: 'pass' | 'broken' | 'mismatch' | 'blocked' | 'skipped';
 }
 
 /** 한 건 실행이 덮은 항목에 붙는 칸. original 은 원래 실행의 원래 항목이다 */

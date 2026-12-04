@@ -226,6 +226,9 @@ export const 실행말: Record<string, string> = {
   '계속 실행': 'Keep running',
   '상세': 'Details',
   '평균 {시간}': '{시간} avg',
+  '작성 때 {수}회 실행': '{수} runs while authoring',
+  '마지막 {판정}': 'last {판정}',
+  '작성 #{번호}': 'authoring #{번호}',
   '실행자 미상 (인증 도입 이전)': 'Unknown — before sign-in',
 
   // 결과 화면 요약 띠의 직전 대비 (§8.3 → /runs/:runId/insights)

@@ -1,6 +1,6 @@
 // 실행 결과 표의 짜임 — 항목을 프로시저로 묶고 실행 차례대로 세우고 거르고 쪽으로 나눈다 (SPEC 도메인/실행 §8.3 「결과 화면은 요약 한 줄 + 실행 차례 표다」)
 
-import type { ItemStatus, Platform, RunInsights, RunItemSummary } from './api.js';
+import type { ItemStatus, Platform, RunInsights, RunItemSummary, 작성때칸 } from './api.js';
 import { groupByCase, 회차요약, type CaseGroup } from './group.js';
 import type { 변화칸 } from './RunSummary.js';
 
@@ -106,4 +106,18 @@ export function 쪽으로나눈다<T extends { 보이는: unknown[] }>(묶음들
 export function 케이스쪽(쪽들: 보이는묶음[][], tcId: string): number | null {
   const 자리 = 쪽들.findIndex((쪽) => 쪽.some((b) => b.보이는.some((g) => g.tcId === tcId)));
   return 자리 === -1 ? null : 자리 + 1;
+}
+
+const 끝글: Record<작성때칸['last'], string> = { pass: 'Pass', broken: 'Fail', mismatch: 'Fail', blocked: 'Blocked', skipped: 'Not tested' };
+
+/** Fail 줄의 작성 중 실행 한 줄. 0 인 Fail · Blocked 는 뺀다 (SPEC 도메인/실행 §8.3 "줄의 작은 글") */
+export function 작성때글(x: 작성때칸, t: (키: string, 값?: Record<string, string | number>) => string): string {
+  return [
+    t('작성 때 {수}회 실행', { 수: x.runs }),
+    `Pass ${String(x.pass)}`,
+    ...(x.fail > 0 ? [`Fail ${String(x.fail)}`] : []),
+    ...(x.blocked > 0 ? [`Blocked ${String(x.blocked)}`] : []),
+    t('마지막 {판정}', { 판정: 끝글[x.last] }),
+    t('작성 #{번호}', { 번호: x.requestId }),
+  ].join(' · ');
 }
