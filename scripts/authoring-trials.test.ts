@@ -134,6 +134,16 @@ describe('돌려 보기 세기', () => {
     expect(결과.cases['G-002']).toMatchObject({ runs: 2, pass: 1, fail: 1, last: 'mismatch' });
   });
 
+  it('순서 확인 판에서만 돈 케이스는 그 판들 가운데 나쁜 쪽이 last 다 — pass 로 시작해 Fail 줄에 마지막 Pass 로 보이지 않게', () => {
+    const 결과 = 세기({
+      'gate3-app-1~A1~1.json': 기록({ 'g/G-001.spec.ts': [{ projectName: 'android', status: 'expected' }] }, 아침),
+      'gate3-app-1.1_순서~A1~1.json': 기록({ 'g/G-004.spec.ts': [{ projectName: 'android', status: 'unexpected', error: 'TimeoutError' }] }, '2026-12-01T09:10:00.000Z'),
+      'gate3-app-1.2_순서~A1~1.json': 기록({ 'g/G-004.spec.ts': [{ projectName: 'android', status: 'expected' }], 'g/G-005.spec.ts': [{ projectName: 'android', status: 'unexpected', error: '검증 실패: 맞다' }] }, '2026-12-01T09:20:00.000Z'),
+    });
+    expect(결과.cases['G-004']).toMatchObject({ runs: 2, pass: 1, fail: 1, last: 'broken' });
+    expect(결과.cases['G-005']).toMatchObject({ runs: 1, fail: 1, last: 'mismatch' });
+  });
+
   it('케이스 목록을 아는 프로시저 판에 첨부가 하나도 없으면 그 판의 상태를 케이스마다 쓴다 — 판이 집계에서 빠지지 않게', () => {
     const 판들 = 판들읽기([{ 이름: 'gate3-app-1~A1~1.json', 글: 기록({ 'g/XQ-TP-001.spec.ts': [{ projectName: 'android', status: 'expected' }] }, 아침) }], true)!.판들;
     const 결과 = 시도세기(판들, (f) => (f === 'g/XQ-TP-001.spec.ts' ? ['XQ-FN-101', 'XQ-FN-102'] : null));
