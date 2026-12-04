@@ -274,7 +274,7 @@
 - [x] `LEFT-F1-18` 심기 지도 · 심기 묻기(`scripts/authoring-game-plant-ask.ts`)는 배속 0 이면 묻지 않고 1 로 종료해서, AI 가 배속을 1 로 풀고 부르면 3~4분 동안 게임이 혼자 진행될 수 있다. 맵 훑기처럼 스크립트가 배속을 작은 양수로 두었다가 복원할지 정한다. 다만 FixedUpdate 세 번을 배속으로 나눠 기다려서 0.01 이면 칸마다 6초라, 배속 값을 따로 재야 한다 (PR #1157 넘긴 것)
   - 근거 PR #1158 · 2026-12-02
 - [ ] `LEFT-F1-34` 앱 준비 도우미 검사는 함수를 이름으로만 잇는다. 두 도우미 파일이 같은 이름을 내보내면 디바이스 것과 API 것을 가르지 못해 그 이름을 근거 대상에서 제외한다(MTA `글읽기` 는 `app.helper.ts` 가 driver 를, `api.helper.ts` 가 계정을 인자로 둔다). import 를 따라가 파일별로 가른다(`scripts/authoring-check-app-helpers.ts` 도우미읽기) (PR #1221 남은 것)
-- [ ] `LEFT-F1-35` 앱 준비 도우미 경로 검사는 도우미 파일만 본다. 케이스 파일이 감싼 함수에 직접 넘긴 경로(`api(나, 'GET', '/api/v1/follow_requests')`)와 변수 · 글자 이어 붙이기로 만든 경로는 안 본다(`scripts/authoring-check-app-prep.ts` 앱준비결과 · code-review 지적) (PR #1221 남은 것)
+- [ ] `LEFT-F1-35` 앱 준비 도우미 경로 검사는 도우미 파일만 본다. 케이스 파일이 감싼 함수에 직접 넘긴 경로(`api(나, 'GET', '/api/v1/follow_requests')`)와 변수 · 글자 이어 붙이기로 만든 경로는 안 본다. `map.get('/x/y')` 처럼 API 가 아닌 메서드 부르기의 경로 형태 글자를 경로로 읽는 것도 #1212 부터 그대로다(`scripts/authoring-check-app-prep.ts` 앱준비결과 · `authoring-check-app-helpers.ts` 앱부르는경로들 · code-review 지적) (PR #1221 남은 것)
 - [ ] `LEFT-F1-36` 지침만 있고 검사가 없는 앱 준비 규칙 둘. 디바이스에서 Pass 한 준비 도우미를 화면 키 없는 데이터 세팅 행으로 남겼는지, 관리 API 로 준비하는 줄을 나누기 계획 `writes` 에 적었는지(PR #1212 리뷰) (PR #1221 남은 것)
 - [ ] `LEFT-F1-37` 불러 보기 명령의 `--admin` 은 어드민 키를 환경값 `PLATFORM_BASE_URL` 주소로 보낸다. AI 가 명령 앞에 다른 주소를 붙이면 그 주소로 간다. 키 줄 주소를 따로 넘겨 그 주소로만 보내게 한다(`scripts/authoring-app-state.ts` · `authoring-accounts.ts` 어드민키환경 · PR #1212 리뷰) (PR #1221 남은 것)
 - [ ] `LEFT-F1-38` 사용자 결정: MTA 애플리케이션 가이드에 Mastodon API 문서를 붙일지. 경로 검사가 MTA 도우미의 경로 66곳을 보기 시작했고 가이드 요약에서 읽히는 경로는 `/auth/setup` 1건이다. 맵 API 줄에도 없는 경로를 신규로 쓰는 도우미는 12-03 규칙("가이드에 적힌 것만")대로 막힌다. 서버 맵의 API 줄이 몇 곳을 커버하는지는 확인하지 못했다 (PR #1221 남은 것)
