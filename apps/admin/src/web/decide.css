@@ -226,6 +226,16 @@
   grid-template-columns: 20px minmax(0, 1fr) auto;
   align-items: center;
 }
+/* [처음부터 다시 탐색] 줄 — 안내 글 · 켜고 끄는 단추 (2026-12-04 LEFT-F1-01 시안 B) */
+.decide-rescan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
 .decide-skipped {
   width: 100%;
   font-size: 13px;
