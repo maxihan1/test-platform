@@ -22,6 +22,21 @@ export interface 품질결과 {
   경고?: boolean;
 }
 
+/**
+ * 작성 에이전트가 자식에게 넘기는 종류별 자료 폴더 환경값(authoring-run.ts 환경) — 아래 `서비스종류읽기` 와 빠른 검사들이 이것으로 종류와 자료 폴더를 안다
+ * - API: 도우미 목록 표시 · 원문 · 가이드로 admin · 도우미 경로를 본다. API 문서 칸 없이 오는 표준 기획서 반영도 받는다 (도메인/API §3.8 "작성" · PRP-F5-01)
+ * - 앱: 앱 보류의 해 본 기록(app-try)을 본다. 게임은 종류가 APP 이어도 앱 환경값을 안 받는다 (§3.6 "★ 앱 배우기")
+ * - 웹: 도우미 목록 표시 · 애플리케이션 지도 · 표본 실행 기록으로 웹 준비 도우미를 본다 (§3.6 팬아웃 · PRP-F4-01)
+ * - 게임: 게임 지도(game-map.txt · game-elements.json)로 케이스 요소를 본다 (도메인/게임 §3.10 "작성 — 한 바퀴" 4)
+ */
+export function 자료폴더환경(설정: { 종류?: string; 게임?: boolean }, 자료: string): Record<string, string> {
+  if (설정.게임 === true) return { [게임자료환경]: 자료 };
+  if (설정.종류 === 'API') return { [API자료환경]: 자료 };
+  if (설정.종류 === 'APP') return { [앱자료환경]: 자료 };
+  if (설정.종류 === 'SCREEN') return { [웹자료환경]: 자료 };
+  return {};
+}
+
 /** 에이전트가 넘긴 환경으로 서비스 종류를 안다 — 게임 · 앱은 자료 폴더, API 는 인증 목록. 아무것도 없으면 웹이다 */
 export function 서비스종류읽기(env: NodeJS.ProcessEnv): 서비스종류 {
   if (env[게임자료환경]) return '게임';

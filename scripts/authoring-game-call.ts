@@ -112,9 +112,9 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     }
   }
   const 뒤 = await 다읽기();
-  // 함수가 게임 상태를 바꿨을 수 있다. 답이 늦어 실패로 남았어도 게임에서는 돌았을 수 있어 늘 치트 표시를 단다(이어 부른 조작 도우미 판 기록이 치트가 된다)
+  // 함수가 게임 상태를 바꿨을 수 있다. 답이 늦어 실패로 남았어도 게임에서는 돌았을 수 있어 늘 치트 표시를 단다(이어 부른 조작 도우미 판 기록이 치트가, 그 판에서 읽은 값 파일이 진행만이 된다)
   const 장면 = await game.scenes().then((s) => (typeof s.active === 'string' ? s.active : null), () => null);
-  const 표시못씀 = 치트표시쓰기(자료, 장면);
+  const 표시못씀 = 치트표시쓰기(자료, 장면, 부름들.map(부름글));
   if (표시못씀 !== null) 못한것.push(`치트 표시 파일 쓰기: ${표시못씀}`);
   const 비교 = 읽기.length === 0 ? null : 비교글(읽기, 앞, 뒤);
   const r: 조작결과 & { 치트: true; call: string[] } = {

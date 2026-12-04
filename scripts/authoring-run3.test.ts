@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import type { 돌린판 } from './authoring-gate3.js';
-import { 기본회차, 다음번호, 돌릴기기, 먼저한번차례, 빨강줄들, 실행, 줄열쇠, 차례나누기, 케이스경로, 할일고르기, 회수, 회차어림 } from './authoring-run3.js';
+import { 기본회차, 다음번호, 돌릴기기, 부름기록이름, 먼저한번차례, 빨강줄들, 실행, 줄열쇠, 차례나누기, 케이스경로, 할일고르기, 회수, 회차어림 } from './authoring-run3.js';
 import { 파일상태보기 } from './authoring-gate3.js';
 
 const 먼저한번 = (판들: 돌린판[] | undefined, 수정시각: number) => 파일상태보기(판들, 수정시각).먼저한번;
@@ -126,6 +126,20 @@ describe('차례나누기 · 회차어림 · 다음번호 · 케이스경로', (
   it('같은 머리 기록의 다음 번호 — 휴대폰 기록도 같은 번호를 쓴다', () => {
     expect(다음번호(['gate3-final-1.json', 'gate3-final-2-mobile.json', 'gate3-part-shop-7.json', 'x.log'], 'gate3-final')).toBe(3);
     expect(다음번호([], 'gate3-part-shop')).toBe(1);
+  });
+
+  it('부름 하나는 기록 번호 하나 — 브라우저 자리가 하나라 PC 기록이 먼저 생긴 뒤 휴대폰이 이름을 받아도 같은 번호다 (작성 §3.6 "부름 하나는 기록 번호 하나다")', () => {
+    const 폴더 = mkdtempSync(join(tmpdir(), 'run3-번호-'));
+    writeFileSync(join(폴더, 'gate3-final-1.json'), '{}');
+    const 이름 = 부름기록이름(폴더, 'gate3-final');
+    expect(이름('desktop')).toBe('gate3-final-2');
+    writeFileSync(join(폴더, 'gate3-final-2.json'), '{}');
+    expect(이름('mobile')).toBe('gate3-final-2-mobile');
+    expect(부름기록이름(폴더, 'gate3-final')('mobile')).toBe('gate3-final-3-mobile');
+    const 다른 = 부름기록이름(폴더, 'gate3-final');
+    expect(다른('desktop')).toBe('gate3-final-3');
+    writeFileSync(join(폴더, 'gate3-final-3-mobile.log'), '');
+    expect(다른('mobile')).toBe('gate3-final-4-mobile');
   });
 
   it('맡은 파일은 tests/ · ./tests/ · 절대 경로를 다 받고 tests 밖이면 null', () => {

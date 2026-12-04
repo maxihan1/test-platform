@@ -19,7 +19,7 @@ const 값아닌칸 = new Set(['출처', '장면']);
 const 값줄아닌종류 = new Set(['STAGE', 'TRIAL', 'PLAY', 'FAIL', 'ASK', 'ODD', 'KIND', 'SYSTEM', 'PROBE']);
 
 /** 값칸없음 — 펼칠 때 게임 부품에 볼 칸이 하나도 없었다(Transform · 그림 · 테스트 도구 부품뿐). 줄에 적을 게임 값이 없어서 값 줄을 요구하지 않는다. 칸이 비었을 뿐인 파일(아직 안 채워진 네트워크 값)은 아니다 — 첫 읽기가 정본이라 그 파일은 다시 안 덮인다 */
-export interface 값파일읽음 { 종류: string; 장면: string | null; 치트: boolean; 값칸없음?: boolean; /** 목록칸에 옛 SDK 가 `[i]` 를 거절한 기록이 있다 */ 원소거절?: boolean; /** 웨이브 넘기기가 남긴 파일(출현기 · 풀) */ 진행만?: boolean; /** 풀에 꺼진 채 있는 것만 읽었다 — 케이스는 켜진 인스턴스만 읽는다 */ 꺼진채?: boolean; /** 그 값을 만든 조작 도우미 · 정보 모으기 차례(authoring-game-made-path) */ 만든길?: string[]; 읽은때?: string; /** 게임 부품 칸이 Animator · SkinnedMeshRenderer 를 가리킨다. 뼈대 · 부품을 거느린 몸체다 */ 몸체?: boolean }
+export interface 값파일읽음 { 종류: string; 장면: string | null; 치트: boolean; 값칸없음?: boolean; /** 목록칸에 옛 SDK 가 `[i]` 를 거절한 기록이 있다 */ 원소거절?: boolean; /** 웨이브 넘기기 · 함수 부르기 뒤 같은 판에서 남긴 파일(출현기 · 풀) */ 진행만?: boolean; /** 풀에 꺼진 채 있는 것만 읽었다 — 케이스는 켜진 인스턴스만 읽는다 */ 꺼진채?: boolean; /** 그 값을 만든 조작 도우미 · 정보 모으기 차례(authoring-game-made-path) */ 만든길?: string[]; 읽은때?: string; /** 게임 부품 칸이 Animator · SkinnedMeshRenderer 를 가리킨다. 뼈대 · 부품을 거느린 몸체다 */ 몸체?: boolean }
 type 줄 = Pick<지도줄, 'kind' | 'key' | 'name' | 'learned'>;
 
 const 몸체글 = /\(UnityEngine\.(?:Animator|SkinnedMeshRenderer)\)$/;

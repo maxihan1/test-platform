@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { 판에치트달기, 치트표시쓰기 } from './authoring-game-cheat-mark.js';
+import { 판에치트달기, 진행만덧, 치트표시쓰기 } from './authoring-game-cheat-mark.js';
 import { 판기록들 } from './authoring-learn-check.js';
 import { 곳셈 } from './authoring-learn-play.js';
 
@@ -30,8 +30,8 @@ describe('치트 표시', () => {
 
   it('표시가 있으면 같은 장면 기록마다 치트를 달고 표시는 남긴다', () => {
     const 자료 = 새자료();
-    expect(치트표시쓰기(자료, 'B3_2', new Date('2026-11-27T00:00:00Z'))).toBeNull();
-    expect(JSON.parse(readFileSync(join(자료, 'game-cheat.json'), 'utf8'))).toEqual({ 장면: 'B3_2', 때: '2026-11-27T00:00:00.000Z' });
+    expect(치트표시쓰기(자료, 'B3_2', ['/W|Spawner.Skip'], new Date('2026-11-27T00:00:00Z'))).toBeNull();
+    expect(JSON.parse(readFileSync(join(자료, 'game-cheat.json'), 'utf8'))).toEqual({ 장면: 'B3_2', 때: '2026-11-27T00:00:00.000Z', call: ['/W|Spawner.Skip'] });
     for (const 장면들 of [['B3_2'], ['B3_2'], undefined]) {
       const r: { 장면들?: string[]; 치트?: true } = { ...(장면들 === undefined ? {} : { 장면들 }) };
       판에치트달기(자료, r);
@@ -59,6 +59,19 @@ describe('치트 표시', () => {
     판에치트달기(자료, r);
     expect(r.치트).toBe(true);
     expect(existsSync(join(자료, 'game-cheat.json'))).toBe(true);
+  });
+
+  it('표시가 남은 동안 같은 판에서 읽은 값 파일에 달 진행만 표시와 부른 함수를 준다 — 장면이 다르거나 표시가 없거나 표시에 장면이 없으면 안 준다 (PR #1210 남은 것)', () => {
+    const 자료 = 새자료();
+    expect(진행만덧(자료)).toBeUndefined();
+    expect(진행만덧(undefined)).toBeUndefined();
+    치트표시쓰기(자료, 'B3_2', ['/W|Spawner.Skip']);
+    expect(진행만덧(자료)).toEqual({ 진행만: true, call: ['/W|Spawner.Skip'] });
+    expect(진행만덧(자료, 'B3_2')).toEqual({ 진행만: true, call: ['/W|Spawner.Skip'] });
+    expect(진행만덧(자료, null)).toEqual({ 진행만: true, call: ['/W|Spawner.Skip'] });
+    expect(진행만덧(자료, 'Menu')).toBeUndefined();
+    writeFileSync(join(자료, 'game-cheat.json'), JSON.stringify({ 장면: null, 때: '2026-11-27T00:00:00.000Z' }));
+    expect(진행만덧(자료, 'Menu')).toBeUndefined();
   });
 
   it('치트 판 기록은 판 기록으로 읽을 때 치트 표시가 붙고 곳셈이 판으로 안 센다', () => {

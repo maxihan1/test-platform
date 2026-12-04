@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import type { Found, Game } from 'control-cli';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { 치트표시쓰기 } from './authoring-game-cheat-mark.js';
 import { 기록남기기 } from './authoring-game-play-log.js';
 import { type 나온것, 나온것줄, 세기, 세기시작, 종류, 지도글, 펼칠상한 } from './authoring-game-play-spawns.js';
 import { 막는글, 안적은새것 } from './authoring-game-play-gate.js';
@@ -209,6 +210,23 @@ describe('판 도중 새로 나온 것', () => {
     expect(둘째판!.이미펼침).toEqual(['Ghost']);
     expect(나온것줄(둘째판!, null, null).join('\n')).toContain('값 파일 있음');
     expect(읽음).toHaveLength(5);
+  });
+
+  it('함수 부르기 · 정보 모으기가 남긴 치트 표시가 있으면 같은 판에서 펼친 값 파일에 진행만 표시와 부른 함수를 단다 (PR #1210 남은 것)', async () => {
+    const d = mkdtempSync(join(tmpdir(), 'spawns-'));
+    자리들.push(d);
+    치트표시쓰기(d, 'Stage', ['/Spawner|Spawner.Skip']);
+    const 판 = [...바탕, 것('/Enemies/Ghost(Clone)', '7')];
+    const g = {
+      ...가짜([바탕, 판]).game,
+      components: async () => [{ name: 'MonsterAI', type: 'Game.MonsterAI' }],
+      members: async () => ({ fields: [{ name: 'Speed', type: 'Single', value: 3 }], properties: [], methods: [] }),
+      get: async () => undefined,
+    } as unknown as Game;
+    const 고리 = 세기시작(g, 10, Date.now(), '', d);
+    await 쉼(60);
+    await 고리.끝난다();
+    expect(JSON.parse(readFileSync(join(d, 'game-props', 'Ghost.json'), 'utf8'))).toMatchObject({ 종류: 'Ghost', 진행만: true, call: ['/Spawner|Spawner.Skip'] });
   });
 
   it('바뀐 것이 없으면 한 줄로 말하고, 세 번 이어 못 세면 그치고 한 줄만 남긴다', async () => {
