@@ -4,7 +4,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { API반영사본이름, 판파일이름 } from './authoring-api.js';
-import { 가이드경로들, 같은길, 경로칸, 부르는경로들 } from './authoring-check-app-prep.js';
+import { 가이드경로들, 같은길, 경로칸 } from './authoring-check-app-prep.js';
+import { type 감싼API, 부르는경로들, 폴더감싼API } from './authoring-check-prep-paths.js';
 import { 백틱벗기기, 표읽기 } from './authoring-md-table.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
@@ -72,12 +73,13 @@ export interface 파일글 {
 
 /**
  * 원문 · 가이드에 없는 경로. 케이스 파일은 `admin` 으로 부른 것만, 도우미 파일(helpers/)은 부르는 경로 전부를 본다.
- * 도우미는 받은 요청 도구가 admin 인지 인증 이름인지 몰라서다. 케이스가 `api(…)` 로 부르는 경로는 시험 대상이라 kit 모양 확인이 본다
+ * 도우미는 받은 요청 도구가 admin 인지 인증 이름인지 몰라서다. 도우미가 감싼 API 함수(`관리지우기(admin, '/…', 대상)`)에 넘긴 경로도 본다(2026-12-04 LEFT-F1-39).
+ * 케이스가 `api(…)` 로 부르는 경로는 시험 대상이라 kit 모양 확인이 본다
  */
-export function 원문밖경로(파일들: readonly 파일글[], 아는: readonly string[][], 기준?: ReadonlyMap<string, string> | null): string[] {
+export function 원문밖경로(파일들: readonly 파일글[], 아는: readonly string[][], 기준?: ReadonlyMap<string, string> | null, 감싼: 감싼API = new Map()): string[] {
   return 파일들.flatMap((f) => {
     const 도우미 = /\/helpers\//.test(f.경로);
-    const 뽑기 = (글: string) => (도우미 ? 부르는경로들(글) : admin경로들(글));
+    const 뽑기 = (글: string) => (도우미 ? 부르는경로들(글, 감싼) : admin경로들(글));
     // 앞 작성이 쓴 경로는 이번 작성 몫이 아니다 — 기준 글에 같은 주소가 있으면 안 본다
     const 옛 = new Set(뽑기(기준?.get(f.경로) ?? '').map((x) => x.주소));
     return 뽑기(f.글).flatMap(({ 주소, 줄 }) => {
@@ -148,7 +150,7 @@ export function API준비결과(
     .filter((f) => f.startsWith(`tests/${폴더}/`) && f.endsWith('.ts') && !f.endsWith('.test.ts') && existsSync(join(트리, f)))
     .map((f) => ({ 경로: f, 글: readFileSync(join(트리, f), 'utf8') }));
   const 기준 = 기준읽기(파일들.map((f) => f.경로));
-  const 밖 = 원문밖경로(파일들, 아는, 기준 instanceof Map ? 기준 : null);
+  const 밖 = 원문밖경로(파일들, 아는, 기준 instanceof Map ? 기준 : null, 폴더감싼API(트리, 폴더));
   // 원문을 못 읽었거나 기준 글을 못 읽어 앞 작성 경로를 못 가리면 경고로만 낸다
   const 경고만 = 원문.length === 0 || !(기준 instanceof Map);
   const 결과들: 결과[] = [];

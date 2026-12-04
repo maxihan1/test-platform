@@ -5,7 +5,8 @@ import { join, posix } from 'node:path';
 
 import ts from 'typescript';
 
-import { 가이드경로들, 같은길, 경로칸, 부르는경로들 } from './authoring-check-app-prep.js';
+import { 가이드경로들, 같은길, 경로칸 } from './authoring-check-app-prep.js';
+import { type 감싼API, 부르는경로들, 폴더감싼API } from './authoring-check-prep-paths.js';
 import { type 돌린판, 돌린기록들, 케이스파일읽기, 판들읽기 } from './authoring-gate3.js';
 import { 백틱벗기기, 표읽기 } from './authoring-md-table.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
@@ -31,15 +32,24 @@ export interface 준비도우미 {
 /** 데이터를 만들거나 변경 · 삭제하는 요청. 읽기만 하는 GET · HEAD 도우미는 준비 도우미가 아니다 */
 const 쓰는요청 = /\.\s*(?:post|put|patch|delete)\s*\(|method\s*:\s*['"`](?:POST|PUT|PATCH|DELETE)['"`]/i;
 
-/** helpers 파일이 내보낸 함수 가운데 몸에서 대상 서버에 쓰는 요청을 보내는 것. 웹 도우미는 첫 인자가 page 라 인자로는 못 가른다. 길들은 파일 전체에서 읽어 같은 파일의 const 주소도 푼다(부르는경로들) */
-export function 준비도우미들(f: 파일글): 준비도우미[] {
+/** 몸에서 쓰는 메서드를 감싼 API 함수(`apiPost(page, '/…')`)를 부르나. 이것만 부르는 MTW 도우미는 쓰는요청 글자가 없어 준비 도우미로 안 보였다(2026-12-04 LEFT-F1-39) */
+function 감싼쓰기부름(n: ts.Node, 감싼: 감싼API): boolean {
+  if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && 감싼.get(n.expression.text)?.쓰기 === true) return true;
+  return ts.forEachChild(n, (c) => 감싼쓰기부름(c, 감싼) || undefined) === true;
+}
+
+/**
+ * helpers 파일이 내보낸 함수 가운데 몸에서 대상 서버에 쓰는 요청을 보내는 것(쓰는 메서드를 감싼 API 함수를 부르는 것도). 웹 도우미는 첫 인자가 page 라 인자로는 못 가른다.
+ * 길들은 파일 전체에서 읽어 같은 파일의 const 주소 · 감싼 함수에 넘긴 경로도 푼다(부르는경로들)
+ */
+export function 준비도우미들(f: 파일글, 감싼: 감싼API = new Map()): 준비도우미[] {
   const sf = ts.createSourceFile('x.ts', f.글, ts.ScriptTarget.Latest, true);
-  const 파일길들 = 부르는경로들(f.글);
+  const 파일길들 = 부르는경로들(f.글, 감싼);
   const 하나 = (이름: string, n: ts.Node): 준비도우미[] => {
     const 글 = n.getText(sf);
     const 줄 = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
     const 끝줄 = sf.getLineAndCharacterOfPosition(n.getEnd()).line + 1;
-    if (!쓰는요청.test(글)) return [];
+    if (!쓰는요청.test(글) && !감싼쓰기부름(n, 감싼)) return [];
     return [{ 경로: f.경로, 이름, 줄, 글, 길들: 파일길들.filter((g) => g.줄 >= 줄 && g.줄 <= 끝줄) }];
   };
   return sf.statements.flatMap((s) => {
@@ -51,12 +61,12 @@ export function 준비도우미들(f: 파일글): 준비도우미[] {
 }
 
 /** 이번에 손본 준비 도우미. 기준 글에 같은 이름 · 같은 글 · 같은 경로의 함수가 있으면 안 손본 것이다(파일 위 const 주소만 변경해도 손본 것이다). 기준을 못 읽으면(null) 바뀐 파일의 준비 도우미 전부다 */
-export function 손본준비도우미들(바뀐도우미: readonly 파일글[], 기준: ReadonlyMap<string, string> | null): 준비도우미[] {
+export function 손본준비도우미들(바뀐도우미: readonly 파일글[], 기준: ReadonlyMap<string, string> | null, 감싼: 감싼API = new Map()): 준비도우미[] {
   const 지문 = (d: 준비도우미): string => `${d.글}\0${d.길들.map((g) => g.주소).join('\0')}`;
   return 바뀐도우미.flatMap((f) => {
     const 기준글 = 기준?.get(f.경로);
-    const 옛 = new Map(기준글 === undefined ? [] : 준비도우미들({ 경로: f.경로, 글: 기준글 }).map((d) => [d.이름, 지문(d)]));
-    return 준비도우미들(f).filter((d) => 옛.get(d.이름) !== 지문(d));
+    const 옛 = new Map(기준글 === undefined ? [] : 준비도우미들({ 경로: f.경로, 글: 기준글 }, 감싼).map((d) => [d.이름, 지문(d)]));
+    return 준비도우미들(f, 감싼).filter((d) => 옛.get(d.이름) !== 지문(d));
   });
 }
 
@@ -249,7 +259,7 @@ export function 웹준비결과(
   const 도우미경로 = 바뀐.filter((f) => f.startsWith(`tests/${폴더}/helpers/`) && f.endsWith('.ts') && !f.endsWith('.test.ts') && existsSync(join(트리, f)));
   const 기준 = 기준읽기(도우미경로);
   const 못가림 = !(기준 instanceof Map);
-  const 준비 = 손본준비도우미들(도우미경로.map((f) => ({ 경로: f, 글: readFileSync(join(트리, f), 'utf8') })), 기준 instanceof Map ? 기준 : null);
+  const 준비 = 손본준비도우미들(도우미경로.map((f) => ({ 경로: f, 글: readFileSync(join(트리, f), 'utf8') })), 기준 instanceof Map ? 기준 : null, 폴더감싼API(트리, 폴더));
   const 결과들: 결과[] = [];
   if (준비.length > 0 && (결과폴더 === undefined || 결과폴더 === '')) {
     결과들.push({ 이름: '웹 준비 도우미 표본 실행', ok: true, 경고: true, 줄들: ['실행 기록 자리(AUTHORING_GATE3_DIR)가 없어 건너뛰었다'] });

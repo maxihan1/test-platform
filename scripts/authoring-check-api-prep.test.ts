@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { 감싼API들 } from './authoring-check-prep-paths.js';
 import { API준비결과, admin경로들, 만들기있는보류, 없어진경로들, 원문경로들, 원문밖경로 } from './authoring-check-api-prep.js';
 
 const 문서 = {
@@ -50,6 +51,13 @@ describe('admin경로들 · 원문밖경로', () => {
   it('도우미가 const 로 만든 주소 · 감싼 부르기에 넘긴 경로 글자도 본다', () => {
     const 글 = "const 지우기경로 = '/v1/admin/wipe';\nexport async function 정리(req: APIRequestContext) {\n  await req.post(지우기경로);\n  await req.post(주소(서버, '/v1/internal/seed'));\n}";
     expect(원문밖경로([{ 경로: 'tests/ntf/helpers/api.helper.ts', 글 }], 아는)).toEqual([expect.stringMatching(/:3 \/v1\/admin\/wipe\. 도우미가/), expect.stringMatching(/:4 \/v1\/internal\/seed\. 도우미가/)]);
+  });
+
+  it('도우미가 감싼 API 함수에 넘긴 경로도 본다. Map 의 get 에 넘긴 글자는 경로가 아니다 (LEFT-F1-39)', () => {
+    const 감싼 = 감싼API들(['export async function 관리지우기(admin: APIRequestContext, 경로: string, 대상: string) {\n  await admin.delete(`${경로}/${대상}`);\n}']);
+    const 글 = "const 표 = new Map<string, string>();\nexport async function 정리(admin: APIRequestContext) {\n  await 관리지우기(admin, '/v1/internal/blocks', '3');\n  표.get('/v1/not/path');\n}";
+    expect(원문밖경로([{ 경로: 'tests/ntf/helpers/api.helper.ts', 글 }], 아는)).toEqual([]);
+    expect(원문밖경로([{ 경로: 'tests/ntf/helpers/api.helper.ts', 글 }], 아는, null, 감싼)).toEqual([expect.stringMatching(/:3 \/v1\/internal\/blocks\. 도우미가/)]);
   });
 
   it('기준 글에 이미 있던 주소는 앞 작성 몫이라 안 보고, 이번에 더한 주소만 본다', () => {
