@@ -101,6 +101,14 @@ describe('끝 한 바퀴 · 같은 빨강', () => {
     expect(같은빨강들([줄('B', 1, 오), 줄('B', 2, 오), 줄('B', 3, 오), 줄('B', 4, null)])).toEqual([]);
   });
 
+  it('오류 줄이 달라도 첫 실행과 수정 세 번이 다 Fail 이면 상한으로 멈춘다 — 사이에 Pass 가 끼거나 세 번째 수정 전이면 아니다', () => {
+    const 줄 = (수정: number, 오류: string | null) => ({ 파일: 'p.spec.ts', tcId: 'TP-005', 수정, 오류 });
+    expect(같은빨강들([줄(1, 'a'), 줄(2, 'b'), 줄(3, 'c'), 줄(4, 'd')])).toEqual([{ 파일: 'p.spec.ts', tcId: 'TP-005', 오류: 'd', 상한: true }]);
+    expect(같은빨강들([줄(1, 'a'), 줄(2, 'b'), 줄(3, 'c')])).toEqual([]);
+    expect(같은빨강들([줄(1, 'a'), 줄(2, null), 줄(3, 'c'), 줄(4, 'd'), 줄(5, 'e')])).toEqual([]);
+    expect(같은빨강들([줄(1, 'a'), 줄(2, 'b'), 줄(3, 'b'), 줄(4, 'b')])).toEqual([{ 파일: 'p.spec.ts', tcId: 'TP-005', 오류: 'b' }]);
+  });
+
   it('멈춘 케이스는 이번에 닿은 파일만이고 보류로 돌리면 풀린다. 파일은 남은 빨강이 다 멈춘 케이스일 때만 멈춘다', () => {
     const 오 = '검증 실패: 안내';
     const 줄들 = [1, 2, 3].flatMap((수정) => [{ 파일: 'p.spec.ts', tcId: 'B', 수정, 오류: 오 }, { 파일: 'q.spec.ts', tcId: 'B', 수정, 오류: 오 }, { 파일: 'z.spec.ts', tcId: 'B', 수정, 오류: 오 }]);
@@ -130,8 +138,8 @@ describe('끝 한 바퀴 · 같은 빨강', () => {
   });
 });
 
-/** 프로시저 하나(XQ-FN-101 · 102 · 103)와 가짜 Playwright. 첫 판은 102 가 틀려 103 이 막히고 그 뒤는 다 초록이다. 늘틀림이면 늘 첫 판처럼 틀린다 */
-function 판짜기(늘틀림: boolean) {
+/** 프로시저 하나(XQ-FN-101 · 102 · 103)와 가짜 Playwright. 첫 판은 102 가 틀려 103 이 막히고 그 뒤는 다 초록이다. 늘틀림이면 늘 첫 판처럼 틀린다. 판마다다름이면 확인 문장 끝에 판 번호가 붙는다 */
+function 판짜기(늘틀림: boolean, 판마다다름 = false) {
   const 트리 = mkdtempSync(join(tmpdir(), 'proc-rerun-'));
   자리들.push(트리);
   mkdirSync(join(트리, 'tests', 'g'), { recursive: true });
@@ -150,15 +158,17 @@ const 파일들 = process.argv.slice(2).filter((a) => a.startsWith('tests/')).ma
 const 시작 = process.env.PLATFORM_START_CASE ?? '';
 const 판목록 = process.env.AUTHORING_GATE3_DIR + '/runs.txt';
 appendFileSync(판목록, 파일들.join(',') + ' 시작=' + 시작 + ' ' + basename(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE) + '\\n');
-const 틀림 = ${String(늘틀림)} || readFileSync(판목록, 'utf8').trim().split('\\n').length === 1;
+const 판번호 = readFileSync(판목록, 'utf8').trim().split('\\n').length;
+const 틀림 = ${String(늘틀림)} || 판번호 === 1;
+const 문장 = '글자 수 초과 안내가 보인다' + (${String(판마다다름)} ? ' ' + 판번호 : '');
 const 번호들 = ['XQ-FN-101', 'XQ-FN-102', 'XQ-FN-103'];
 const s = 번호들.indexOf(시작);
 const 판정 = (tcId, i) => i < s ? { tcId, status: 'NA', error: { message: 'SKIPPED' }, steps: [] }
   : !틀림 || i === 0 ? { tcId, status: 'PASS', steps: [] }
-  : i === 1 ? { tcId, status: 'FAIL', steps: [{ assertions: [{ statement: '글자 수 초과 안내가 보인다', status: 'FAIL' }] }] }
+  : i === 1 ? { tcId, status: 'FAIL', steps: [{ assertions: [{ statement: 문장, status: 'FAIL' }] }] }
   : { tcId, status: 'NA', error: { message: 'BLOCKED' }, blockedBy: 'XQ-FN-102', steps: [] };
 const 첨부 = (r) => ({ name: 'platform-case', contentType: 'application/json', body: Buffer.from(JSON.stringify(r)).toString('base64') });
-const 회차 = { duration: 1000, attachments: 번호들.map(판정).map(첨부), ...(틀림 ? { error: { message: '검증 실패: 글자 수 초과 안내가 보인다' } } : {}) };
+const 회차 = { duration: 1000, attachments: 번호들.map(판정).map(첨부), ...(틀림 ? { error: { message: '검증 실패: ' + 문장 } } : {}) };
 writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: {}, stats: { startTime: new Date().toISOString() }, suites: 파일들.map((file) => ({ file, specs: [{ tests: [{ projectName: 'android', status: 틀림 ? 'unexpected' : 'expected', results: [회차] }] }] })) }));
 `,
   );
@@ -236,6 +246,30 @@ describe('폰실행 — 가운데부터 다시 돌고 끝 한 바퀴를 돈다',
     const 끝 = 폰끝검사(t.결과폴더, t.트리, 'g', ['tests/g/XQ-TP-001.spec.ts'], '앱').join('\n');
     expect(끝).not.toMatch(/끝 한 바퀴/);
     expect(끝).toMatch(/같은 빨강이 고쳐 돈 3판 내내 그대로라 더 고치지 않은 앱 케이스 1개 — g\/XQ-TP-001\.spec\.ts XQ-FN-102/);
+  });
+});
+
+describe('폰실행 — 3번 수정해도 Fail', () => {
+  it('오류 줄이 판마다 달라도 첫 실행과 수정 세 번이 다 Fail 이면 도중에 다시 돌지 않고 끝 검사에 따로 적는다', async () => {
+    const t = 판짜기(true, true);
+    expect(await t.부르기()).toBe(1);
+    for (let i = 0; i < 2; i++) {
+      await t.고치기();
+      expect(await t.부르기()).toBe(1);
+    }
+    expect(t.찍힌()).not.toMatch(/같은 빨강|3번 수정해도 Fail/);
+    await t.고치기();
+    t.지우기();
+    expect(await t.부르기()).toBe(1);
+    expect(t.찍힌()).toMatch(/3번 수정해도 Fail 1건 — [^\n]*held: '보류 — 3번 수정해도 Fail[^\n]*\n- g\/XQ-TP-001\.spec\.ts XQ-FN-102: 검증 실패: 글자 수 초과 안내가 보인다 4/);
+    expect(t.찍힌()).not.toMatch(/같은 빨강/);
+
+    await t.고치기();
+    expect(await t.부르기()).toBe(1);
+    expect(t.판들().map((l) => l.split(' ').slice(1).join(' ')).slice(-2)).toEqual(['시작=XQ-FN-102 gate3-app-4_1~R3CR10TCVCD~1.json', '시작= gate3-app-끝-1~R3CR10TCVCD~1.json']);
+    const 끝 = 폰끝검사(t.결과폴더, t.트리, 'g', ['tests/g/XQ-TP-001.spec.ts'], '앱').join('\n');
+    expect(끝).toMatch(/3번 수정해도 Fail 이라 더 수정하지 않은 앱 케이스 1개 — g\/XQ-TP-001\.spec\.ts XQ-FN-102/);
+    expect(끝).not.toMatch(/같은 빨강/);
   });
 });
 
