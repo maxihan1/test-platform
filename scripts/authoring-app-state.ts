@@ -1,22 +1,22 @@
 // 앱 준비 도우미를 디바이스 없이 불러 보는 명령 — 앱 작성 AI 가 tests/<폴더>/helpers/*.helper.ts 의 request 꼴 함수를 하나 불러 돌려준 값이나 오류를 본다
-// 케이스를 폰에서 돌리기 전에 준비 API 가 맞는지 보려는 것이다. 게임 쪽 authoring-game-state.ts 는 첫 인자가 admin 이고, 앱 도우미는 첫 인자가 Playwright request 다
+// 케이스를 폰에서 돌리기 전에 준비 API 가 맞는지 보려는 것이다. 게임 쪽 authoring-game-state.ts 는 첫 인자가 admin 이고, 앱 도우미는 첫 인자가 Playwright request 이거나 계정 같은 값이다
 // 쓰는 법: npx tsx scripts/authoring-app-state.ts <테스트 폴더> <함수 이름> ['<인자 JSON 배열>'] [--admin] — 대상 서버는 앱 돌려 보기와 같은 주소(앱 줄)다
 // --admin 은 첫 인자가 케이스 몸통 admin 인 관리 API 도우미다. kit 처럼 같은 request 에 어드민 키 헤더만 싣는다(2026-12-04 PRP-F3-01)
-// request 는 도우미의 첫 매개변수 이름이 request · admin 일 때만 넣는다. 계정을 첫 인자로 받는 도우미(MTA `글쓰기(누구, 본문)`)는 준 인자 그대로 부른다.
-// 계정 값은 인자에 "$loginId" · "$loginPassword"(다른 역할은 "$loginId:<역할>")로 적으면 PLATFORM_ACCOUNTS 값으로 채운다. 값을 명령 줄에 적지 않는다(2026-12-04 PRP-F3 리뷰)
+// request 는 도우미의 첫 매개변수 이름이 request · admin 이거나 타입이 APIRequestContext 일 때만 넣는다. 계정을 첫 인자로 받는 도우미(MTA `글쓰기(누구, 본문)`)는 준 인자 그대로 부른다.
+// 계정 값은 인자에 "$loginId" · "$loginPassword"(다른 역할은 "$loginId:<역할>")로 적으면 PLATFORM_ACCOUNTS 의 앱 줄 계정 값으로 채운다. 값을 명령 줄에 적지 않는다(2026-12-04 PRP-F3 리뷰)
 
 import { lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { request } from '@playwright/test';
-import { 기본역할 } from '@platform/kit/accounts';
+import { 기본역할, 출처 } from '@platform/kit/accounts';
 import ts from 'typescript';
 
 import { 환경비밀번호들 } from './authoring-accounts.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 결과글, 어드민키 } from './authoring-game-state.js';
-import { 비밀가리기 } from './authoring-reverse.js';
+import { 비밀가리기, 비밀최소 } from './authoring-reverse.js';
 import { 앱줄주소 } from './authoring-run3-env.js';
 import { 폴더인가 } from './authoring-screens-keep-io.js';
 
@@ -79,18 +79,25 @@ export function 도우미찾기(트리: string, 폴더: string, 이름: string):
   return null;
 }
 
-/** 도우미의 첫 매개변수 이름. 선언을 못 찾으면(감싼 함수 · `export { 안 as 이름 }`) undefined, 매개변수가 없거나 이름 하나가 아니면 null */
-export function 첫매개변수(글: string, 이름: string): string | null | undefined {
-  for (const s of ts.createSourceFile('x.ts', 글, ts.ScriptTarget.Latest, true).statements) {
+/**
+ * 도우미의 첫 매개변수 이름과 타입 글. 이름을 변경해 내보낸 것(`export { 안 as 이름 }`)은 안쪽 선언을 본다.
+ * 선언을 못 찾으면(감싼 함수) undefined, 매개변수가 없거나 이름 하나가 아니면 null
+ */
+export function 첫매개변수(글: string, 이름: string): { 이름: string; 타입: string } | null | undefined {
+  const sf = ts.createSourceFile('x.ts', 글, ts.ScriptTarget.Latest, true);
+  for (const s of sf.statements) {
     let 함수: ts.SignatureDeclaration | undefined;
     if (ts.isFunctionDeclaration(s) && s.name?.text === 이름) 함수 = s;
     else if (ts.isVariableStatement(s)) {
       const 식 = s.declarationList.declarations.find((d) => ts.isIdentifier(d.name) && d.name.text === 이름)?.initializer;
       if (식 !== undefined && (ts.isArrowFunction(식) || ts.isFunctionExpression(식))) 함수 = 식;
+    } else if (ts.isExportDeclaration(s) && s.exportClause !== undefined && ts.isNamedExports(s.exportClause)) {
+      const 안 = s.exportClause.elements.find((e) => e.name.text === 이름 && e.propertyName !== undefined)?.propertyName?.text;
+      if (안 !== undefined) return 첫매개변수(글, 안);
     }
     if (함수 === undefined) continue;
     const 첫 = 함수.parameters[0];
-    return 첫 !== undefined && ts.isIdentifier(첫.name) ? 첫.name.text : null;
+    return 첫 !== undefined && ts.isIdentifier(첫.name) ? { 이름: 첫.name.text, 타입: 첫.type?.getText(sf) ?? '' } : null;
   }
   return undefined;
 }
@@ -98,20 +105,25 @@ export function 첫매개변수(글: string, 이름: string): string | null | un
 const 계정자리표 = /^\$(loginId|loginPassword)(?::(.+))?$/;
 
 /**
- * 인자 안의 계정 자리표를 그 역할 계정 값으로 채운다. 계정 줄은 앱 줄이 맨 앞이라 같은 역할이 여러 줄이면 첫 줄이다.
- * 없는 역할이면 던진다. 빈 값으로 부르면 도우미가 엉뚱한 오류를 낸다
+ * 인자 안의 계정 자리표를 그 역할 계정 값으로 채운다. 계정들은 부르는 쪽이 앱 줄과 대상 서버가 같은 것만 준다.
+ * 없는 역할이면 던진다. 빈 값으로 부르면 도우미가 엉뚱한 오류를 낸다. `$login` 으로 시작하는데 자리표가 아닌 글도 던진다(`$loginId:` · `$loginid`).
+ * 채운 값은 `채운` 에 모은다. 아이디도 출력 · 기록에서 가리려는 것이다
  */
-export function 계정채우기(값: unknown, 계정들: readonly { role?: unknown; loginId?: unknown; loginPassword?: unknown }[]): unknown {
+export function 계정채우기(값: unknown, 계정들: readonly { role?: unknown; loginId?: unknown; loginPassword?: unknown }[], 채운: string[] = []): unknown {
   if (typeof 값 === 'string') {
     const m = 계정자리표.exec(값);
-    if (m === null) return 값;
+    if (m === null) {
+      if (/^\$login/i.test(값)) throw new Error(`"${값}" 은 계정 자리표가 아니다. "$loginId" · "$loginPassword" · "$loginId:<역할>" 로 적는다`);
+      return 값;
+    }
     const 역할 = m[2] ?? 기본역할;
     const 찾은값 = 계정들.find((a) => (a.role ?? 기본역할) === 역할)?.[m[1] as 'loginId' | 'loginPassword'];
-    if (typeof 찾은값 !== 'string' || 찾은값 === '') throw new Error(`"${역할}" 계정이 없다(PLATFORM_ACCOUNTS)`);
+    if (typeof 찾은값 !== 'string' || 찾은값 === '') throw new Error(`"${역할}" 계정이 없다(PLATFORM_ACCOUNTS 의 앱 줄)`);
+    채운.push(찾은값);
     return 찾은값;
   }
-  if (Array.isArray(값)) return 값.map((v) => 계정채우기(v, 계정들));
-  if (값 !== null && typeof 값 === 'object') return Object.fromEntries(Object.entries(값).map(([k, v]) => [k, 계정채우기(v, 계정들)]));
+  if (Array.isArray(값)) return 값.map((v) => 계정채우기(v, 계정들, 채운));
+  if (값 !== null && typeof 값 === 'object') return Object.fromEntries(Object.entries(값).map(([k, v]) => [k, 계정채우기(v, 계정들, 채운)]));
   return 값;
 }
 
@@ -127,12 +139,17 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     console.error(`[앱 상태 도우미] tests/${폴더}/helpers/*.helper.ts 에 "${이름}" 을 내보내는 도우미가 없다`);
     return 2;
   }
-  // 선언을 못 읽은 도우미는 전처럼 request 를 넣는다
+  // request 는 첫 매개변수 이름이 request · admin 이거나 타입이 APIRequestContext 일 때 넣는다. 선언을 못 읽은 도우미는 전처럼 넣는다
   const 첫 = 첫매개변수(readFileSync(자리, 'utf8'), 이름);
-  const 넣나 = 첫 === undefined || 첫 === 'request' || 첫 === 'admin';
-  const 관리 = 인자.includes('--admin') || 첫 === 'admin';
+  const 넣나 = 첫 === undefined || (첫 !== null && (첫.이름 === 'request' || 첫.이름 === 'admin' || /APIRequestContext/.test(첫.타입)));
+  const 관리 = 인자.includes('--admin');
   if (관리 && !넣나) {
-    console.error(`[앱 상태 도우미] "${이름}" 은 request 를 받지 않아 --admin 을 못 쓴다. 어드민 키는 첫 매개변수가 admin 인 도우미에만 실린다`);
+    console.error(`[앱 상태 도우미] "${이름}" 은 request 를 받지 않아 --admin 을 못 쓴다. 어드민 키는 request 를 받는 도우미에만 실린다`);
+    return 2;
+  }
+  // 어드민 키는 --admin 을 적을 때만 보낸다. 키 없이 부르면 401 이 원인을 가린다
+  if (!관리 && 첫?.이름 === 'admin') {
+    console.error(`[앱 상태 도우미] "${이름}" 은 첫 매개변수가 admin 인 관리 API 도우미다. 끝에 --admin 을 붙여 부른다`);
     return 2;
   }
   const 키 = 관리 ? 어드민키(env.PLATFORM_ADMIN_KEY) : null;
@@ -156,15 +173,20 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     return 2;
   }
   let 넘길: unknown[];
+  const 채운: string[] = [];
   try {
-    넘길 = 계정채우기(받은, JSON.parse(env.PLATFORM_ACCOUNTS || '[]') as { role?: unknown }[]) as unknown[];
+    // kit 이 케이스 계정을 채울 때처럼 앱 줄과 대상 서버(출처)가 같은 계정만 쓴다. 다른 서버 줄의 계정을 앱 서버 도우미에 넘기지 않는다
+    const 앱줄 = 출처(앱줄주소(env, true));
+    const 계정들 = (JSON.parse(env.PLATFORM_ACCOUNTS || '[]') as { baseUrl?: unknown; role?: unknown }[]).filter((a) => 앱줄 === null || a.baseUrl == null || 출처(a.baseUrl) === 앱줄);
+    넘길 = 계정채우기(받은, 계정들, 채운) as unknown[];
   } catch (e) {
     console.error(`[앱 상태 도우미] 계정 자리표를 못 채웠다 — ${e instanceof Error ? e.message : String(e)}`);
     return 2;
   }
   let 비밀들: string[];
   try {
-    비밀들 = 환경비밀번호들(env);
+    // 자리표로 채운 값(아이디 포함)도 출력 · 기록에서 가린다. 짧은 값은 다른 글자까지 가려 뺀다
+    비밀들 = [...new Set([...환경비밀번호들(env), ...채운.filter((v) => v.length >= 비밀최소)])].sort((a, b) => b.length - a.length);
   } catch (e) {
     console.error(`[앱 상태 도우미] 가릴 값 목록을 못 만들었다 — ${e instanceof Error ? e.message : String(e)}`);
     return 2;
@@ -187,7 +209,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   } catch (e) {
     const 글 = e instanceof Error ? e.message : String(e);
     남기기({ 오류: 글 });
-    console.error(`[앱 상태 도우미] ${이름} 이 던졌다 — ${비밀가리기(글, 비밀들)}\ndriver · page 를 받는 도우미는 이 명령으로 못 부른다. 아니면 경로 · 본문을 가이드와 다시 맞춘다`);
+    const 안넣음 = 요청 === null ? '첫 매개변수가 request · admin 이 아니라 request 를 넣지 않고 준 인자 그대로 불렀다. ' : '';
+    console.error(`[앱 상태 도우미] ${이름} 이 던졌다 — ${비밀가리기(글, 비밀들)}\n${안넣음}driver · page · 화면 객체를 받는 도우미는 이 명령으로 못 부른다. 아니면 경로 · 본문을 가이드와 다시 맞춘다`);
     return 1;
   } finally {
     await 요청?.dispose();

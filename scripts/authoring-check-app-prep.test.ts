@@ -5,7 +5,8 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API도우미들, 가이드밖경로, 경로칸, 근거도우미들, 근거없는준비, 아는경로들, 앱부르는경로들, 앱준비결과, 준비부름들 } from './authoring-check-app-prep.js';
+import { API도우미들, 도우미읽기, 앱부르는경로들, 준비부름들 } from './authoring-check-app-helpers.js';
+import { 가이드밖경로, 경로칸, 근거도우미들, 근거없는준비, 아는경로들, 앱준비결과 } from './authoring-check-app-prep.js';
 
 let 자료 = '';
 beforeEach(() => {
@@ -130,7 +131,46 @@ describe('API도우미들', () => {
   });
 });
 
+// 디바이스 객체를 받거나 함수를 돌려주거나 방법 글자 없이 감싼 함수로 부르는 도우미(code-review 가 MTA · DMA 형태로 짚은 것)
+const 형태도우미 = [
+  "import type { 홈화면 } from '../pages/home.page.js';",
+  "import { type 앱 } from '@platform/kit';",
+  "import { type 계정, api } from './api.helper.js';",
+  "export function 켜기(아이디칸: string, 암호칸: string) { return async (params: Record<string, string>) => api({ 아이디: params[아이디칸]!, 암호: params[암호칸]! }, 'GET', '/api/v1/apps'); }",
+  "export async function 화면뒤글(홈: 홈화면, 누구: 계정) { await api(누구, 'GET', '/api/v1/timelines/home'); await 홈.다시그리기(); }",
+  "export async function 앱으로(앱손: 앱, 누구: 계정) { return api(누구, 'GET', '/api/v1/markers'); }",
+  "export const 둘다 = (request: unknown, driver: 앱) => api({ 아이디: '', 암호: '' }, 'GET', '/api/v1/statuses');",
+  "async function 부르기(통: Map<string, string>, 경로: string) { return fetch(new URL(경로, 'https://m.example.com')); }",
+  "export const 로그인 = (누구: 계정) => 부르기(new Map(), '/auth/sign_in');",
+  "export const 첫화면 = () => fetch(new URL('/', 'https://m.example.com'));",
+].join('\n');
+
+describe('도우미읽기 — 디바이스 없이 부를 수 있는 것만 대상이다', () => {
+  const 읽은 = 도우미읽기([
+    { 경로: 'tests/mta/helpers/api.helper.ts', 글: 계정도우미 },
+    { 경로: 'tests/mta/helpers/flow.helper.ts', 글: 형태도우미 },
+  ]);
+
+  it('화면 객체 · kit 타입 · driver 를 받는 도우미와 함수를 돌려주기만 하는 도우미는 대상이 아니다', () => {
+    expect([...읽은.디바이스].sort()).toEqual(['글기다리기', '둘다', '앱으로', '화면뒤글'].sort());
+    for (const 이름 of ['켜기', '화면뒤글', '앱으로', '둘다']) expect(읽은.대상.has(이름), 이름).toBe(false);
+    for (const 이름 of ['로그인', '첫화면', '글쓰기']) expect(읽은.대상.has(이름), 이름).toBe(true);
+  });
+
+  it('API 를 부른다고 가린 함수에 넘긴 경로는 방법 글자가 없어도 보고, 칸이 없는 경로는 안 짚는다', () => {
+    expect(앱부르는경로들(형태도우미).map((x) => x.주소)).not.toContain('/auth/sign_in');
+    expect(앱부르는경로들(형태도우미, 읽은.부른다).map((x) => x.주소)).toContain('/auth/sign_in');
+    const 밖 = 가이드밖경로([{ 경로: 'tests/mta/helpers/flow.helper.ts', 글: 형태도우미 }], [['api', 'v1', '*'], ['api', 'v1', 'timelines', 'home']], null, 읽은.부른다);
+    expect(밖).toEqual([expect.stringMatching(/:9 \/auth\/sign_in — /)]);
+  });
+});
+
 describe('준비부름들 — API 를 부르는 도우미', () => {
+  it('이름을 변경해 가져온 도우미는 원래 이름으로 본다', () => {
+    const 글 = "import { 글쓰기 as 글적기 } from './helpers/api.helper.js';\nawait 글적기(나, '가');\nawait 글쓰기(나, '나');";
+    expect(준비부름들(글, new Set(['글쓰기']))).toEqual([{ 이름: '글쓰기', 줄: 2 }, { 이름: '글쓰기', 줄: 3 }]);
+  });
+
   it('첫 인자와 상관없이 API 도우미 부르기를 보고, 도우미 파일을 통째로 가져온 이름으로 부른 것도 본다', () => {
     const 글 = [
       "import * as 도 from './helpers/api.helper.js';",
@@ -177,7 +217,9 @@ describe('앱준비결과', () => {
     mkdirSync(join(트리, 'tests', 'mta', 'helpers'), { recursive: true });
     mkdirSync(join(트리, 'docs', 'cases'), { recursive: true });
     writeFileSync(join(트리, 'tests', 'mta', 'helpers', 'api.helper.ts'), 계정도우미);
-    writeFileSync(join(트리, 'tests', 'mta', 'MTA-TP-001.spec.ts'), "await 글쓰기(나, '가');\nawait 팔로우(나, 'x');");
+    writeFileSync(join(트리, 'tests', 'mta', 'helpers', 'flow.helper.ts'), 형태도우미);
+    // 둘다 는 첫 인자가 request 여도 driver 를 받아 불러 볼 수 없고, 켜기 는 함수를 돌려줄 뿐이라 근거를 안 본다
+    writeFileSync(join(트리, 'tests', 'mta', 'MTA-TP-001.spec.ts'), "await 글쓰기(나, '가');\nawait 팔로우(나, 'x');\nawait 둘다(request, driver);\nconst 켬 = 켜기('loginId', 'loginPassword');");
     writeFileSync(join(트리, 'docs', 'cases', 'MTA.guide.md'), '글 쓰기: POST /api/v1/statuses');
     return 트리;
   };
