@@ -123,8 +123,14 @@ function 돌리기(트리: string, 결과폴더: string, 이름: string, 파일�
   });
 }
 
-/** 같은 머리의 다음 기록 이름 — 휴대폰은 `-mobile` 을 붙인다 */
-const 기록이름 = (결과폴더: string, 머리: string, 기기: string) => `${머리}-${다음번호(readdirSync(결과폴더), 머리)}${기기 === 'mobile' ? '-mobile' : ''}`;
+/**
+ * 같은 머리의 다음 기록 이름 — 휴대폰은 `-mobile` 을 붙인다. 번호는 부름 하나에 하나다(작성 §3.6 "부름 하나는 기록 번호 하나다").
+ * 브라우저 자리를 먼저 받은 기기가 번호를 정하고 다른 기기는 그 번호를 쓴다. 자리가 하나면 PC 기록이 생긴 뒤 휴대폰이 번호를 다시 정해 한 부름이 두 회차로 세졌다
+ */
+export const 부름기록이름 = (결과폴더: string, 머리: string) => {
+  let 번호: number | undefined;
+  return (기기: string) => `${머리}-${(번호 ??= 다음번호(readdirSync(결과폴더), 머리))}${기기 === 'mobile' ? '-mobile' : ''}`;
+};
 
 /**
  * 줄 열쇠 — 같으면 「남은 것」으로 돌아온 뒤 다시 부를 때 앞 차례를 잇는다(PRD-F14-08). 모드 · 묶음 · 기기마다 하나이고(같은 명령을 다시 부를 때만 잇는다),
@@ -157,10 +163,11 @@ async function 한번(트리: string, 결과폴더: string, 이름: string, 파�
   const 시작 = Date.now();
   const 머리 = `once-${이름}`;
   const 돈: { 기기: string; 이름: string }[] = [];
+  const 기록이름 = 부름기록이름(결과폴더, 머리);
   const 기다림들 = await Promise.all(
     기기들.map((기기) =>
       자리받아(시작, 줄열쇠(트리, `한번-${이름}`, 기기), async () => {
-        const 기록 = 기록이름(결과폴더, 머리, 기기);
+        const 기록 = 기록이름(기기);
         돈.push({ 기기, 이름: 기록 });
         await 돌리기(트리, 결과폴더, 기록, 파일들, 1, 기기, 차례예산 - (Date.now() - 시작), { 느림: false, 추적 });
       }),
@@ -272,6 +279,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   if ([...할일들.values()].some((h) => h.length > 0) && 주소없음()) return 2;
   const 머리 = 모드 === '마지막' ? 'gate3-final' : `gate3-part-${이름}`;
   const 시작 = Date.now();
+  const 기록이름 = 부름기록이름(결과폴더, 머리);
   // 기기마다 따로 고르고 나란히 돈다 — PC 는 다 돌았고 휴대폰만 남았으면 휴대폰만 돈다
   const 차례들 = await Promise.all(
     기기들.map(async (기기) => {
@@ -284,7 +292,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
         // 덩어리는 자리를 받은 뒤 남은 예산으로 자른다 — 기다린 만큼 덜 돈다
         const 남은예산 = 차례예산 - (Date.now() - 시작);
         고른.파일들 = 차례나누기(차례.파일들, 차례.번, (파일) => 회차어림(앞.찾기(파일, 기기), 앞.전체), 남은예산);
-        const 기록 = 기록이름(결과폴더, 머리, 기기);
+        const 기록 = 기록이름(기기);
         고른.로그.push(join(결과폴더, `${기록}.log`));
         // 먼저 돌리는 1번은 응답을 안 늦춘다 — 안 늦춰도 빨가야 타이밍과 상관없이 틀린 것이다(기다림이 빠진 케이스는 여기서 초록이 된다)
         await 돌리기(트리, 결과폴더, 기록, 고른.파일들, 차례.번, 기기, 남은예산, { 느림: 모드 !== '마지막' || 차례.번 !== 1, 추적: false });
