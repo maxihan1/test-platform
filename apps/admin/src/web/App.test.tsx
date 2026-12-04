@@ -7,6 +7,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 
 import { 앱뿌리 } from './App.js';
 import { 떠나기막기 } from './leaveGuard.js';
+import { route } from './route.js';
 import type { User } from './api.js';
 import { 물음누름 } from './startConfirm.fixture.js';
 
@@ -221,6 +222,28 @@ describe('링크에 애플리케이션이 담긴다 (WEB-F8-02)', () => {
     render(<앱뿌리 />);
     await waitFor(() => expect(window.location.hash).toBe('#/dashboard'));
     expect(screen.queryByText(안내)).toBeNull();
+  });
+
+  it('작성 상세에서 왼쪽 줄로 다른 애플리케이션을 선택하면 그 애플리케이션의 작성 목록으로 가고 앞 애플리케이션으로 복원되지 않는다', async () => {
+    const 때 = '2026-12-04T00:00:00.000Z';
+    const 앞 = globalThis.fetch;
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      if (/^\/api\/authoring\/requests\/7(\?|$)/.test(url)) {
+        return Promise.resolve(
+          답(200, { id: 7, kind: 'AUTHOR', sourceId: null, status: 'DONE', stage: '끝', stageAt: 때, requestedByName: '테스터', claimedBy: '맥', prUrl: null, error: null, createdAt: 때, startedAt: 때, finishedAt: 때, rootId: 7, serviceId: 7, runs: [], cases: [] }),
+        );
+      }
+      return 앞(url, init);
+    });
+    await 간다('#/authoring/7');
+    render(<앱뿌리 />);
+    fireEvent.click(await screen.findByRole('button', { name: /^ZBQ 웹 · / }));
+    await waitFor(() => expect(route(window.location.hash).name).toBe('authoring'));
+    await act(async () => {
+      await new Promise((끝) => setTimeout(끝, 50));
+    });
+    expect(지금고른(/^ZBQ 웹 · /)).toBe('page');
+    expect(localStorage.getItem('고른서비스')).toBe('ZBQ');
   });
 
   it('로그아웃하면 떠 있던 안내 한 줄을 거둔다 — 다음 로그인에 옛 안내가 뜨지 않게', async () => {
