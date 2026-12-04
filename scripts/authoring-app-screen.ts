@@ -263,7 +263,7 @@ export async function 잡은폰놓기(트리: string, 앱: 앱화면 | undefined
     if ('까닭' in 기록) {
       console.error(`[작성] ${번호}번 — 잡은 폰 기록이 ${기록.까닭} 놓지 않는다`);
       // 폰 번호 꼴이 아닌 보통 파일은 지운다 — 이어하기가 같은 폴더를 쓴다
-      if (기록.까닭 === '폰 번호 꼴이 아니라') rmSync(join(폴더, 이름), { force: true });
+      if (기록.까닭 === '디바이스 번호 형태가 아니라') rmSync(join(폴더, 이름), { force: true });
       continue;
     }
     const serial = 기록.serial;
