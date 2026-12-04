@@ -144,4 +144,5 @@ export const 정기실행말: Record<string, string> = {
   '디바이스 예약 실패': 'Device reservation failed',
   '{시각} 전까지 다시 시도합니다': 'Retrying until {시각}',
   '디바이스를 예약하지 못해 예약 없이 선택한 디바이스로 실행했습니다': 'Ran on the selected devices without a reservation because they couldn’t be reserved',
+  '디바이스가 1대라 멀티 디바이스 케이스는 빼고 실행했습니다': 'Ran without the multi-device cases because only one device was selected',
 };

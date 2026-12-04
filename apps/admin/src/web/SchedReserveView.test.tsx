@@ -89,7 +89,10 @@ describe('정기 실행 디바이스 예약 표시', () => {
         { runId: 51, kind: 'FN', service: 'MTA', title: '정기 · 기능', status: 'FINISHED', passed: 3, failed: 0, other: 0 },
         { runId: 52, kind: 'UI', service: 'MTA', title: '정기 · UI', status: 'FINISHED', passed: 2, failed: 0, other: 0 },
       ],
-      notes: [{ kind: null, service: null, reason: 'DEVICE_NOT_RESERVED' }],
+      notes: [
+        { kind: null, service: null, reason: 'DEVICE_NOT_RESERVED' },
+        { kind: 'FN', service: 'MTA', reason: 'MULTI_DEVICE_ONE' },
+      ],
     };
     vi.spyOn(schedApi, 'sets').mockResolvedValue({
       items: [
@@ -117,6 +120,7 @@ describe('정기 실행 디바이스 예약 표시', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /웹 점검\s*Pass/u }));
     expect(screen.getByText('디바이스를 예약하지 못해 예약 없이 선택한 디바이스로 실행했습니다')).toBeTruthy();
+    expect(screen.getByText('디바이스가 1대라 멀티 디바이스 케이스는 빼고 실행했습니다')).toBeTruthy();
   });
 
   it('알림 서랍 줄은 세트 · 날짜(요일) · 시각과 프로젝트이고, 누르면 그 프로젝트 · 날짜로 연다', () => {
