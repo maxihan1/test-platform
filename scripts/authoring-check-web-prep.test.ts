@@ -52,7 +52,7 @@ describe('준비도우미들 · 손본준비도우미들', () => {
       "  await page.request.post(주소(서버, '/api/v1/reports'), {});",
       '}',
       'export async function 차단풀기(page: Page, id: string) {',
-      "  await page.request.delete(기본 + '/blocks/' + id);",
+      "  await page.request.delete(기본 + '/blocks');",
       '}',
       'export async function 보내기(page: Page, url: string) {',
       '  await page.request.post(url, {});',
@@ -61,9 +61,34 @@ describe('준비도우미들 · 손본준비도우미들', () => {
     expect(준비도우미들({ 경로: 도우미경로, 글 }).map((d) => [d.이름, d.길들])).toEqual([
       ['글쓰기', [{ 주소: '/api/v1/statuses', 줄: 4 }]],
       ['신고', [{ 주소: '/api/v1/reports', 줄: 7 }]],
-      ['차단풀기', [{ 주소: '/api/v1/blocks/${?}', 줄: 10 }]],
+      ['차단풀기', [{ 주소: '/api/v1/blocks', 줄: 10 }]],
       ['보내기', []],
     ]);
+  });
+
+  it('결과를 모르는 메서드 부르기 · 한쪽을 못 읽는 이어 붙이기 · 매개변수가 가린 const · 다른 함수 안 const 는 경로로 읽지 않는다', () => {
+    const 글 = [
+      "const url = '/api/v1/health';",
+      'export async function 가(page: Page, url: string, base: string) {',
+      "  await page.request.post(posix.join('/api', 'v1', 'statuses'));",
+      "  await page.request.post(주소.replace('/v1/old', '/v1/new'));",
+      "  await page.request.post(base + '/statuses');",
+      '  await page.request.post(url);',
+      '}',
+      "export async function 나(page: Page) { const 경로 = '/api/v1/lists'; await page.request.post(경로); }",
+      'export async function 다(page: Page) { await page.request.post(경로); }',
+    ].join('\n');
+    expect(준비도우미들({ 경로: 도우미경로, 글 }).map((d) => [d.이름, d.길들.map((g) => g.주소)])).toEqual([
+      ['가', []],
+      ['나', ['/api/v1/lists']],
+      ['다', []],
+    ]);
+  });
+
+  it('함수 글이 같아도 파일 위 const 주소가 변경되면 손본 것이다', () => {
+    const 글 = (주소: string) => `const 글경로 = '${주소}';\nexport async function 글쓰기(page: Page) {\n  await page.request.post(글경로);\n}`;
+    expect(손본준비도우미들([{ 경로: 도우미경로, 글: 글('/api/v1/made-up') }], new Map([[도우미경로, 글('/api/v1/statuses')]])).map((d) => d.이름)).toEqual(['글쓰기']);
+    expect(손본준비도우미들([{ 경로: 도우미경로, 글: 글('/api/v1/statuses') }], new Map([[도우미경로, 글('/api/v1/statuses')]]))).toEqual([]);
   });
 
   it('기준 글과 같은 함수는 안 손본 것이고, 기준을 못 읽으면 다 손본 것으로 본다', () => {
@@ -151,6 +176,8 @@ describe('웹표본기록', () => {
     expect(웹표본기록(d, 파일들, 판들)).toEqual({ 건수: 2, 오류: 1, 결과: '표본 실행 마지막 Fail' });
     expect(웹표본기록(d, 파일들, new Map([['mtw/timeline.spec.ts\0desktop', [판(1000, ['expected'])]]]))).toEqual({ 건수: 1, 오류: 0, 결과: '표본 실행 마지막 Pass' });
     expect(웹표본기록({ 경로: 도우미경로, 이름: '글지우기' }, 파일들, 판들)).toBeUndefined();
+    expect(웹표본기록(d, 파일들, 판들, 2000)).toEqual({ 건수: 1, 오류: 1, 결과: '표본 실행 마지막 Fail' });
+    expect(웹표본기록(d, 파일들, 판들, 5000)).toBeUndefined();
   });
 });
 

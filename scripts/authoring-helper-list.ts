@@ -164,7 +164,8 @@ export function 목록(뿌리: string, 폴더: string, 자료?: string, 웹기�
   const 파일글 = new Map(모든파일.map((f) => [f, readFileSync(f, 'utf8')] as const));
   const 게임기록 = 자료 === undefined ? new Map<string, 기록요약>() : 기록모으기(join(자료, 게임자리.조작기록), 게임기록줄이기);
   const 앱기록 = 자료 === undefined ? new Map<string, 기록요약>() : 기록모으기(join(자료, 앱기록자리), 앱기록줄이기);
-  const 케이스들 = 웹기록 === undefined ? [] : 케이스파일읽기(뿌리, 폴더);
+  // 끝 검사(표본없는준비)와 같게 도우미를 손본 때는 내용이 바뀐 때다(authoring-file-times)
+  const 케이스들 = 웹기록 === undefined ? [] : 케이스파일읽기(뿌리, 폴더, 웹기록);
   const 웹판들 = 웹기록 === undefined ? new Map<string, 돌린판[]>() : (판들읽기([...돌린기록들(웹기록, /^once-/), ...돌린기록들(웹기록)], true)?.판들 ?? new Map<string, 돌린판[]>());
   const 가이드자리 = 가이드경로(폴더);
   const 가이드 = existsSync(join(뿌리, 가이드자리)) ? 가이드읽기(readFileSync(join(뿌리, 가이드자리), 'utf8')) : new Map<string, 가이드칸>();
@@ -179,7 +180,7 @@ export function 목록(뿌리: string, 폴더: string, 자료?: string, 웹기�
     const 웹준비 = 웹기록 === undefined ? new Set<string>() : new Set(준비도우미들({ 경로: 상대, 글: 파일글.get(파일) ?? '' }).map((d) => d.이름));
     줄들.push(상대);
     for (const 것 of 것들) {
-      const 기록 = 게임기록.get(것.이름) ?? 앱기록.get(것.이름) ?? (웹준비.has(것.이름) ? 웹표본기록({ 경로: 상대, 이름: 것.이름 }, 케이스들, 웹판들) : undefined);
+      const 기록 = 게임기록.get(것.이름) ?? 앱기록.get(것.이름) ?? (웹준비.has(것.이름) ? 웹표본기록({ 경로: 상대, 이름: 것.이름 }, 케이스들, 웹판들, 케이스들.find((f) => `tests/${f.경로}` === 상대)?.때) : undefined);
       const 실행칸 = 자료 === undefined ? '' : ` · ${기록글(기록)}`;
       줄들.push(`  :${것.줄} ${것.이름} ${것.모양}${실행칸} · ${쓰는곳글(쓰는곳(것.이름, 파일, 파일글))}`);
       if (가이드바람.has(것.이름)) 줄들.push(`      ${가이드글(가이드.get(것.이름))}`);

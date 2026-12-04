@@ -50,12 +50,13 @@ export function 준비도우미들(f: 파일글): 준비도우미[] {
   });
 }
 
-/** 이번에 손본 준비 도우미. 기준 글에 같은 이름 · 같은 글의 함수가 있으면 안 손본 것이다. 기준을 못 읽으면(null) 바뀐 파일의 준비 도우미 전부다 */
+/** 이번에 손본 준비 도우미. 기준 글에 같은 이름 · 같은 글 · 같은 경로의 함수가 있으면 안 손본 것이다(파일 위 const 주소만 변경해도 손본 것이다). 기준을 못 읽으면(null) 바뀐 파일의 준비 도우미 전부다 */
 export function 손본준비도우미들(바뀐도우미: readonly 파일글[], 기준: ReadonlyMap<string, string> | null): 준비도우미[] {
+  const 지문 = (d: 준비도우미): string => `${d.글}\0${d.길들.map((g) => g.주소).join('\0')}`;
   return 바뀐도우미.flatMap((f) => {
     const 기준글 = 기준?.get(f.경로);
-    const 옛 = new Map(기준글 === undefined ? [] : 준비도우미들({ 경로: f.경로, 글: 기준글 }).map((d) => [d.이름, d.글]));
-    return 준비도우미들(f).filter((d) => 옛.get(d.이름) !== d.글);
+    const 옛 = new Map(기준글 === undefined ? [] : 준비도우미들({ 경로: f.경로, 글: 기준글 }).map((d) => [d.이름, 지문(d)]));
+    return 준비도우미들(f).filter((d) => 옛.get(d.이름) !== 지문(d));
   });
 }
 
@@ -65,7 +66,11 @@ const 모듈열쇠 = (경로: string): string => 경로.replace(/^tests\//, '').
  * 파일 하나가 부르는 도우미(`<모듈>#<내보낸 이름>`)와 가져온 모듈. 모듈은 tests 기준 경로에서 확장자를 뺀 것이다.
  * 이름 import · 별칭(`as`) · 이름공간(`도우미.글만들기()`) 부르기를 센다. 같은 이름이라도 다른 파일에서 가져온 함수는 다른 도우미다
  */
+const 부른표 = new WeakMap<파일글, { 부름: Set<string>; 가져옴: Set<string> }>();
+
 export function 부른도우미들(f: 파일글): { 부름: Set<string>; 가져옴: Set<string> } {
+  const 있던 = 부른표.get(f);
+  if (있던 !== undefined) return 있던;
   const sf = ts.createSourceFile('x.ts', f.글, ts.ScriptTarget.Latest, true);
   const 이름표 = new Map<string, string>();
   const 공간표 = new Map<string, string>();
@@ -88,11 +93,13 @@ export function 부른도우미들(f: 파일글): { 부름: Set<string>; 가져�
     ts.forEachChild(n, 걷기);
   };
   걷기(sf);
+  부른표.set(f, { 부름, 가져옴 });
   return { 부름, 가져옴 };
 }
 
-/** 그 도우미에 닿는 케이스 파일(tests 기준). 케이스가 직접 부르거나, 가져온 화면 객체 · 도우미 파일이 (몇 단계를 거쳐서라도) 부르면 닿는다 */
-export function 닿는케이스들(도우미: string, 파일들: readonly 파일글[]): string[] {
+/** 그 도우미(여럿이면 어느 하나)에 닿는 케이스 파일(tests 기준). 케이스가 직접 부르거나, 가져온 화면 객체 · 도우미 파일이 (몇 단계를 거쳐서라도) 부르면 닿는다 */
+export function 닿는케이스들(도우미: string | readonly string[], 파일들: readonly 파일글[]): string[] {
+  const 대상 = typeof 도우미 === 'string' ? [도우미] : 도우미;
   const 표 = new Map(파일들.map((f) => [모듈열쇠(f.경로), 부른도우미들(f)]));
   const 기억 = new Map<string, boolean>();
   const 닿나 = (모듈: string, 본: Set<string>): boolean => {
@@ -100,7 +107,7 @@ export function 닿는케이스들(도우미: string, 파일들: readonly 파일
     const 글 = 표.get(모듈);
     if (글 === undefined || 본.has(모듈)) return false;
     본.add(모듈);
-    const 답 = 글.부름.has(도우미) || [...글.가져옴].some((m) => 닿나(m, 본));
+    const 답 = 대상.some((x) => 글.부름.has(x)) || [...글.가져옴].some((m) => 닿나(m, 본));
     기억.set(모듈, 답);
     return 답;
   };
@@ -143,7 +150,7 @@ export function 준비에닿는케이스들(d: Pick<준비도우미, '경로' | 
   const 모듈 = 모듈열쇠(d.경로);
   const 글 = 파일들.find((f) => f.경로 === d.경로.replace(/^tests\//, ''))?.글;
   const 이름들 = [d.이름, ...(글 === undefined ? [] : 파일안부르는것들(글, d.이름))];
-  return [...new Set(이름들.flatMap((n) => 닿는케이스들(`${모듈}#${n}`, 파일들)))];
+  return 닿는케이스들(이름들.map((n) => `${모듈}#${n}`), 파일들);
 }
 
 const 초록판 = (p: 돌린판): boolean => p.상태들.includes('expected') && !p.상태들.includes('unexpected');
@@ -168,10 +175,13 @@ export function 표본없는준비(준비: readonly 준비도우미[], 파일들
   return { 막음, 경고 };
 }
 
-/** 도우미 목록의 웹 준비 도우미 실행 기록 필드. 닿는 케이스의 표본 실행(once-*) · 돌려 보기 기록 수와 가장 새 기록의 Pass 여부다(2026-12-04 LEFT-F1-19 · 31). 기록이 없으면 undefined */
-export function 웹표본기록(d: Pick<준비도우미, '경로' | '이름'>, 파일들: readonly 파일글[], 판들: ReadonlyMap<string, 돌린판[]>): { 건수: number; 오류: number; 결과: string } | undefined {
+/**
+ * 도우미 목록의 웹 준비 도우미 실행 기록 필드. 도우미 파일을 마지막으로 손본(때) 뒤 닿는 케이스의 표본 실행(once-*) · 돌려 보기 기록 수와 가장 새 기록의 Pass 여부다.
+ * 표본없는준비와 같은 기록만 센다(2026-12-04 LEFT-F1-19 · 31). 기록이 없으면 undefined
+ */
+export function 웹표본기록(d: Pick<준비도우미, '경로' | '이름'>, 파일들: readonly 파일글[], 판들: ReadonlyMap<string, 돌린판[]>, 때 = Number.NEGATIVE_INFINITY): { 건수: number; 오류: number; 결과: string } | undefined {
   const 쓰는 = new Set(준비에닿는케이스들(d, 파일들));
-  const 들 = [...판들].filter(([열쇠]) => 쓰는.has(열쇠.split('\0')[0]!)).flatMap(([, 판]) => 판);
+  const 들 = [...판들].filter(([열쇠]) => 쓰는.has(열쇠.split('\0')[0]!)).flatMap(([, 판]) => 판.filter((p) => p.시작 >= 때));
   if (들.length === 0) return undefined;
   const 새것 = 들.reduce((a, b) => (b.시작 > a.시작 ? b : a));
   return { 건수: 들.length, 오류: 들.filter((p) => !초록판(p)).length, 결과: `표본 실행 마지막 ${초록판(새것) ? 'Pass' : 'Fail'}` };
