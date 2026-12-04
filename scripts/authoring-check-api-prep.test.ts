@@ -60,6 +60,14 @@ describe('admin경로들 · 원문밖경로', () => {
     expect(원문밖경로([{ 경로: 'tests/ntf/helpers/api.helper.ts', 글 }], 아는, null, 감싼)).toEqual([expect.stringMatching(/:3 \/v1\/internal\/blocks\. 도우미가/)]);
   });
 
+  it('케이스가 감싼 API 함수에 admin 과 같이 넘긴 경로도 본다. request 로 넘긴 경로는 시험 대상이라 안 본다 (LEFT-F1-50)', () => {
+    const 감싼 = 감싼API들(['export async function 관리지우기(req: APIRequestContext, 경로: string, 대상: string) {\n  await req.delete(`${경로}/${대상}`);\n}']);
+    const 글 = "test('x', async ({ admin, request }) => {\n  await 관리지우기(admin, '/v1/internal/blocks', '3');\n  await 관리지우기(request, '/v1/devices', '3');\n  await 관리지우기(request, '/v1/internal/other', '3');\n});";
+    const 경로 = 'tests/ntf/NTF-FN-001.spec.ts';
+    expect(원문밖경로([{ 경로, 글 }], 아는, null, 감싼)).toEqual([expect.stringMatching(/^tests\/ntf\/NTF-FN-001\.spec\.ts:2 \/v1\/internal\/blocks\. admin 으로 부른 경로가/)]);
+    expect(원문밖경로([{ 경로, 글 }], 아는, new Map([[경로, 글]]), 감싼)).toEqual([]);
+  });
+
   it('기준 글에 이미 있던 주소는 앞 작성 몫이라 안 보고, 이번에 더한 주소만 본다', () => {
     const 옛 = "export async function 씨앗(req: APIRequestContext) {\n  await req.post('/v1/internal/seed');\n}";
     const 글 = `${옛}\nexport async function 정리(req: APIRequestContext) {\n  await req.post('/v1/internal/wipe');\n}`;
