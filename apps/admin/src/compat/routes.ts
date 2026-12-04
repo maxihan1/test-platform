@@ -4,6 +4,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
+import { 팜사용자id } from '../execution/farmToken.js';
 import { 정수 } from '../routeParams.js';
 import { 시리얼 } from '../perf/devices.js';
 import { 예약붙은디바이스목록, 호환성디바이스목록 } from './devices.js';
@@ -159,8 +160,13 @@ export default async function compatRoutes(app: FastifyInstance): Promise<void> 
     return reply.code(204).send();
   });
 
-  app.get('/compat-devices', async (_req, reply) => {
-    const devices = await 예약붙은디바이스목록();
+  app.get('/compat-devices', async (req, reply) => {
+    // 계정을 못 읽어도 목록은 준다. 내 예약 표시(mine)만 빠진다
+    const 나 = req.user === null ? undefined : await 팜사용자id(req.user.username).catch((err: unknown) => {
+      console.error(`[compat] 요청한 사람의 Auth id 를 못 읽어 mine 없이 준다: ${err instanceof Error ? err.message : String(err)}`);
+      return undefined;
+    });
+    const devices = await 예약붙은디바이스목록(나);
     if (devices === null) return reply.code(502).send({ error: 'FARM_UNREACHABLE' });
     return { devices };
   });

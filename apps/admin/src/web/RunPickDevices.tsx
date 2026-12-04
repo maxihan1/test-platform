@@ -42,7 +42,7 @@ export function use디바이스(env: string, tcIds: string[], android: boolean, 
   // 이름으로 보이는 디바이스만 보낸다 — 목록을 아직 못 읽었거나 못 읽었으면 선택 없음(비어 있는 디바이스)이고, Device VISION 에서 빠진 디바이스는 다시 실행 창이 미리 선택했어도 뺀다
   const 목록 = 팜.data;
   const 고른 = 목록 === null ? [] : 고른값.filter((s) => 목록.some((d) => d.serial === s));
-  const 예약막힌 = (목록 ?? []).filter((d) => 고른.includes(d.serial) && 예약막힘(d));
+  const 예약막힌 = (목록 ?? []).filter((d) => 고른.includes(d.serial) && 예약막힘(d, Date.now(), true));
   return {
     보임: android,
     범위,
@@ -126,6 +126,7 @@ export function 디바이스창({ 선택, 안내, 지금 = true }: { 선택: 디
         <CompatDevicePick
           작성
           지금={지금}
+          내예약허용={지금}
           목록={목록}
           처음고른={고른}
           빠진={[]}

@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import { 대신PAT } from '../auth/delegatedPat.js';
 
-import { 사람팜토큰, 사람표시, 서버팜토큰, 실행팜토큰, 실행표시 } from './farmToken.js';
+import { 사람팜토큰, 사람표시, 서버팜토큰, 실행팜토큰, 실행표시, 팜사용자id } from './farmToken.js';
 
 vi.mock('../auth/delegatedPat.js', () => ({
   대신PAT: vi.fn(async (누구: { userId: string } | { username: string }) => ('userId' in 누구 ? `pat_id_${누구.userId}` : `pat_name_${누구.username}`)),
@@ -100,6 +100,17 @@ describe.skipIf(연결 === undefined)('실행팜토큰 · 사람팜토큰 · 서
     expect(await 서버팜토큰()).toBeUndefined();
     expect(await 실행팜토큰(실행.SCHEDULED)).toBeUndefined();
     expect(vi.mocked(대신PAT)).not.toHaveBeenCalled();
+  });
+
+  it('Device VISION 에 붙는 이름(예약 주인과 비교한다)은 SSO 를 켠 설치에서 활성이고 Auth 에 묶인 계정만 그 auth_sub 다', async () => {
+    SSO켠다();
+    expect(await 팜사용자id('xftr-on')).toBe('xftr-sub-on');
+    expect(await 팜사용자id('xftr-off')).toBeUndefined();
+    expect(await 팜사용자id('xftr-local')).toBeUndefined();
+    vi.stubEnv('AUTH_ISSUER', '');
+    vi.stubEnv('AUTH_CLIENT_ID', '');
+    vi.stubEnv('AUTH_CLIENT_SECRET', '');
+    expect(await 팜사용자id('xftr-on')).toBeUndefined();
   });
 
   it('SSO 를 끈 설치는 아무도 Auth 에 묻지 않는다 — 팜머리가 DEVICE_FARM_TOKEN 을 싣는다', async () => {

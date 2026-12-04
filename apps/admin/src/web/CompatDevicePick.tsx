@@ -37,7 +37,10 @@ export function CompatDevicePick({
   완료,
   작성 = false,
   지금 = false,
+  내예약허용 = false,
 }: {
+  /** 실행 창이다. 누른 사람 이름으로 할당해서 Device VISION 이 내 예약(mine)을 받으므로 잠그지 않고 "내 디바이스 예약" 으로 단다 (호환성 §8.17 ②-1 · LEFT-F1-55) */
+  내예약허용?: boolean;
   /** 지금 할당하는 창(실행 창 · 신규 작성)이다. 시작했거나 30분 안에 시작하는 예약이 있는 디바이스는 선택하지 못한다 (DRS-F2-06) */
   지금?: boolean;
   /** 새 작성에서 연다 — 같은 모델 두 대를 막지 않아 토글이 없고, 점검 상태 대신 대수만 센다 (도메인/작성 §3.6 "★ 멀티 디바이스") */
@@ -64,12 +67,13 @@ export function CompatDevicePick({
   // 등록에서 빠진 디바이스도 모델을 안다(세트 사본) — 같은 모델 둘을 서버가 거절하지 않게 같이 본다
   const 모델표 = [...목록, ...빠진];
   const 같은 = 모델별 ? 같은모델들(목록, 고른칸) : new Set<string>();
-  const 고를수 = (d: CompatDevice) => !잠겼나(d) && !같은.has(d.serial) && !(지금 && 예약막힘(d));
+  const 막힘 = (d: CompatDevice) => 지금 && 예약막힘(d, Date.now(), 내예약허용);
+  const 고를수 = (d: CompatDevice) => !잠겼나(d) && !같은.has(d.serial) && !막힘(d);
   const 낱말 = 찾기.trim().toLowerCase();
   const 보일것 = 목록.filter(
     (d) =>
       // 고른 디바이스는 [사용 가능만] 에서도 남긴다. 다시 실행 창이 미리 고른 예약 디바이스를 뺄 수 있어야 한다
-      (!가능만 || 고른칸.has(d.serial) || (d.state === 'IDLE' && !(지금 && 예약막힘(d)))) &&
+      (!가능만 || 고른칸.has(d.serial) || (d.state === 'IDLE' && !막힘(d))) &&
       (제조사 === null || d.manufacturer === 제조사) &&
       (버전 === null || 안드로이드(d.os) === 버전) &&
       (형 === null || 형태로(d) === 형) &&
@@ -210,7 +214,9 @@ export function CompatDevicePick({
                       <td>
                         <span className={상태칸[d.state]}>{t(상태글자[d.state])}</span>
                         {d.reservation === undefined ? null : (
-                          <small className="compat-rsv">{t('디바이스 예약 {시각}', { 시각: 예약시각글(d.reservation, (날) => 날요일글(날, 언어)) })}</small>
+                          <small className="compat-rsv">
+                            {t(내예약허용 && d.reservation.mine === true ? '내 디바이스 예약 {시각}' : '디바이스 예약 {시각}', { 시각: 예약시각글(d.reservation, (날) => 날요일글(날, 언어)) })}
+                          </small>
                         )}
                       </td>
                     </tr>

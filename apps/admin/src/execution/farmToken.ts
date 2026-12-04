@@ -31,9 +31,21 @@ export async function 서버팜토큰(env: NodeJS.ProcessEnv = process.env): Pro
  * BTS 자동 설정(bts/setup.ts)도 같이 쓴다
  */
 export async function 계정대신PAT(username: string): Promise<string | null> {
+  const authSub = await 활성authSub(username);
+  return authSub === undefined ? null : 대신PAT({ userId: authSub });
+}
+
+async function 활성authSub(username: string): Promise<string | undefined> {
   const { rows } = await (await db()).query<{ auth_sub: string | null }>('SELECT auth_sub FROM app_user WHERE username = $1 AND is_active', [username]);
-  const authSub = rows[0]?.auth_sub;
-  return authSub === null || authSub === undefined ? null : 대신PAT({ userId: authSub });
+  return rows[0]?.auth_sub ?? undefined;
+}
+
+/**
+ * 그 사람이 실행 창 실행으로 Device VISION 에 붙는 이름(Auth user id). Device VISION 예약의 주인(owner)과 같은 값이다.
+ * SSO 를 끈 설치 · 꺼진 · Auth 에 안 묶인 계정은 undefined. 그 사람의 실행은 서버 몫으로 붙어서 본인 예약이 없다 (호환성 §7 compat-devices `mine` · LEFT-F1-55)
+ */
+export async function 팜사용자id(username: string): Promise<string | undefined> {
+  return SSO설정읽기() === null ? undefined : 활성authSub(username);
 }
 
 /**

@@ -47,6 +47,8 @@ const 폰들 = [
   폰('R5CT21ABCDE', 'SM-S921N', 'Galaxy S24', 지금부터(20, 80)),
 ];
 
+const 내것 = 폰('R3CR10TCVCD', 'SM-G996N', 'Galaxy S21+ 5G', { ...지금부터(-10, 110), mine: true });
+
 function 실행창(초기디바이스: string[] = []) {
   vi.spyOn(api, 'deviceRange').mockResolvedValue({ min: 1, max: 2, groups: 2, multiDevice: false });
   vi.spyOn(compatApi, 'devices').mockResolvedValue({ devices: 폰들 });
@@ -92,6 +94,36 @@ describe('디바이스 선택 창의 예약 표시', () => {
     expect(screen.getAllByText('다른 예약과 시간이 맞물리는 디바이스가 있습니다').length).toBeGreaterThan(0);
   });
 
+  it('실행 창은 내가 Device VISION 에서 한 예약(mine)을 잠그지 않고 "내 디바이스 예약" 으로 보인다 · [사용 가능만] 에도 남는다', async () => {
+    vi.spyOn(api, 'deviceRange').mockResolvedValue({ min: 1, max: 2, groups: 2, multiDevice: false });
+    vi.spyOn(compatApi, 'devices').mockResolvedValue({ devices: [내것] });
+    render(<RunPickModal 케이스들={[케이스]} service={서비스} onRun={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: '디바이스 선택' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: '사용 가능만' }));
+
+    expect((screen.getByRole('checkbox', { name: 'Galaxy S21+ 5G SM-G996N' }) as HTMLInputElement).disabled).toBe(false);
+    expect(screen.getByText(/^내 디바이스 예약 /)).toBeTruthy();
+  });
+
+  it('다시 실행 창이 미리 선택한 디바이스가 내 예약이면 빨간 문장이 없다', async () => {
+    vi.spyOn(api, 'deviceRange').mockResolvedValue({ min: 1, max: 2, groups: 2, multiDevice: false });
+    vi.spyOn(compatApi, 'devices').mockResolvedValue({ devices: [내것] });
+    render(<RunPickModal 케이스들={[케이스]} service={서비스} onRun={vi.fn()} onClose={vi.fn()} 초기디바이스={['R3CR10TCVCD']} />);
+    await screen.findByRole('button', { name: '디바이스 선택' });
+
+    expect(screen.queryByText(/다른 예약이 있어 사용할 수 없습니다/)).toBeNull();
+    expect(screen.queryByText('다른 예약과 시간이 맞물리는 디바이스가 있습니다')).toBeNull();
+  });
+
+  it('신규 작성은 qahub-runner 로 할당해서 내 예약(mine)도 잠그고 "디바이스 예약" 으로 보인다', async () => {
+    vi.spyOn(compatApi, 'devices').mockResolvedValue({ devices: [내것] });
+    render(<디바이스단계 고른={[]} on고름={vi.fn()} disabled={false} />);
+    fireEvent.click(await screen.findByRole('button', { name: '디바이스 선택' }));
+
+    expect((screen.getByRole('checkbox', { name: 'Galaxy S21+ 5G SM-G996N' }) as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByText(/^디바이스 예약 /)).toBeTruthy();
+  });
+
   it('신규 작성의 선택 창도 지금 예약된 디바이스를 잠근다', async () => {
     vi.spyOn(compatApi, 'devices').mockResolvedValue({ devices: 폰들 });
     render(<디바이스단계 고른={[]} on고름={vi.fn()} disabled={false} />);
@@ -125,6 +157,12 @@ describe('예약 판단 · 시각 글', () => {
     expect(예약막힘({ reservation: 구간(new Date(기준 + 30 * 분), new Date(기준 + 90 * 분)) }, 기준)).toBe(false);
     expect(예약막힘({ reservation: 구간(new Date(기준 - 90 * 분), new Date(기준)) }, 기준)).toBe(false);
     expect(예약막힘({}, 기준)).toBe(false);
+  });
+
+  it('내 예약(mine)은 내 예약을 허용한 창에서만 막지 않는다', () => {
+    const 내것 = { reservation: { ...구간(new Date(기준 - 10 * 분), new Date(기준 + 90 * 분)), mine: true as const } };
+    expect(예약막힘(내것, 기준, true)).toBe(false);
+    expect(예약막힘(내것, 기준)).toBe(true);
   });
 
   it('오늘 예약은 시각만, 다른 날이면 앞에 날짜를 붙인다', () => {

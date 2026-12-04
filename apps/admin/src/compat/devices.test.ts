@@ -8,7 +8,9 @@ import { type 호환성디바이스, 예약붙은디바이스목록, 예약붙�
 const 지금 = Date.parse('2026-12-04T09:40:00Z');
 const 시 = 3_600_000;
 const 폰 = (serial: string): 호환성디바이스 => ({ serial, model: 'SM-G996N', manufacturer: 'samsung', os: '14', resolution: '1080x2400', state: 'IDLE' });
-const 예약 = (serial: string, 시작: number, 끝: number, state = 'waiting'): 팜예약 => ({ id: `${serial}-${String(시작)}`, serial, start: 지금 + 시작 * 시, end: 지금 + 끝 * 시, state });
+const 예약 = (serial: string, 시작: number, 끝: number, state = 'waiting', owner?: string): 팜예약 => ({
+  id: `${serial}-${String(시작)}`, serial, start: 지금 + 시작 * 시, end: 지금 + 끝 * 시, state, ...(owner !== undefined && { owner }),
+});
 
 describe('예약붙이기', () => {
   it('디바이스마다 가장 이른 끝나지 않은 예약 하나를 ISO 시각으로 붙인다', () => {
@@ -36,18 +38,27 @@ describe('예약붙이기', () => {
     expect(가?.reservation?.to).toBe('2026-12-04T11:40:00.000Z');
     expect(나?.reservation?.to).toBe('2026-12-04T10:40:00.000Z');
   });
+
+  it('구간이 모두 요청한 사람의 예약이면 mine 을 단다 · 남의 예약이 이어지거나 요청한 사람을 모르면 달지 않는다', () => {
+    const 예약들 = [예약('A', -0.5, 1, 'active', 'sub-me'), 예약('B', -0.5, 1, 'active', 'sub-me'), 예약('B', 1.25, 2, 'waiting', 'sub-other'), 예약('C', -0.5, 1, 'active', 'sub-other')];
+    const [가, 나, 다] = 예약붙이기([폰('A'), 폰('B'), 폰('C')], 예약들, 지금, 'sub-me');
+    expect(가?.reservation).toEqual({ from: '2026-12-04T09:10:00.000Z', to: '2026-12-04T10:40:00.000Z', mine: true });
+    expect(나?.reservation?.mine).toBeUndefined();
+    expect(다?.reservation?.mine).toBeUndefined();
+    expect(예약붙이기([폰('A')], 예약들, 지금)[0]?.reservation?.mine).toBeUndefined();
+  });
 });
 
 describe('예약붙은디바이스목록', () => {
   it('예약 목록을 못 읽으면 502 로 막지 않고 예약 없이 디바이스 목록을 준다', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const 결과 = await 예약붙은디바이스목록(async () => [폰('A')], async () => {
+    const 결과 = await 예약붙은디바이스목록(undefined, async () => [폰('A')], async () => {
       throw new Error('HTTP 500');
     });
     expect(결과).toEqual([폰('A')]);
   });
 
   it('디바이스 목록을 못 읽으면 null 이다', async () => {
-    expect(await 예약붙은디바이스목록(async () => null, async () => [])).toBeNull();
+    expect(await 예약붙은디바이스목록(undefined, async () => null, async () => [])).toBeNull();
   });
 });
