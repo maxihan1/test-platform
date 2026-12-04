@@ -8,7 +8,7 @@ import ts from 'typescript';
 import { API반영사본이름, 판파일이름 } from './authoring-api.js';
 import { 경로형태, 주소값, 줄번호, 파싱 } from './authoring-check-app-helpers.js';
 import { 가이드경로들, 같은길, 경로칸 } from './authoring-check-app-prep.js';
-import { type 감싼API, 부르는경로들, 폴더감싼API } from './authoring-check-prep-paths.js';
+import { type 감싼API, 감싼API들, 부르는경로들, 폴더감싼API } from './authoring-check-prep-paths.js';
 import { 백틱벗기기, 표읽기 } from './authoring-md-table.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
@@ -61,14 +61,16 @@ export function 원문경로들(문서: unknown): { 메서드: string; 틀: stri
 }
 
 /**
- * 케이스 파일에서 몸통 `admin` 으로 부른 경로. 글자로 적은 주소만 본다(도우미 파일의 부르는경로들은 const · 감싼 주소도 읽는다).
- * 감싼 API 함수에 `admin` 과 같이 넘긴 경로(`관리지우기(admin, '/v1/…', 대상)`)도 본다. `request` 로 넘기면 시험 대상이라 안 본다(2026-12-04 LEFT-F1-50)
+ * 케이스 파일에서 몸통 `admin` 으로 부른 경로. `admin.post(…)` 처럼 바로 부르면 글자로 적은 주소만 본다(도우미 파일의 부르는경로들은 const · 감싼 주소도 읽는다).
+ * 감싼 API 함수(도우미 폴더 것과 케이스 파일 안에 만든 것)에 `admin` 과 같이 넘긴 경로(`관리지우기(admin, '/v1/…', 대상)`)도 본다. 이때는 const 주소도 따라간다.
+ * `request` 로만 넘기면 시험 대상이라 안 본다(2026-12-04 LEFT-F1-50). 감싼 함수는 이름으로만 잇고, admin 이 요청 도구 자리인지는 안 가린다
  */
-export function admin경로들(글: string, 감싼: 감싼API = new Map()): { 주소: string; 줄: number }[] {
+export function admin경로들(글: string, 폴더감싼: 감싼API = new Map()): { 주소: string; 줄: number }[] {
   const 들: { 주소: string; 줄: number }[] = [];
   for (const m of 글.matchAll(/\badmin\s*\.\s*(?:get|post|put|patch|delete|head|fetch)\s*\(\s*(['"`])((?:\/|https?:\/\/|\$\{[^}]*\}\/)[^'"`\n]*?)\1/g)) {
     들.push({ 주소: m[2]!, 줄: 글.slice(0, m.index).split('\n').length });
   }
+  const 감싼 = new Map([...폴더감싼, ...감싼API들([글])]);
   if (감싼.size === 0) return 들;
   const sf = 파싱(글);
   const 걷기 = (n: ts.Node): void => {

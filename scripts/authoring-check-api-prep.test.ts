@@ -66,6 +66,8 @@ describe('admin경로들 · 원문밖경로', () => {
     const 경로 = 'tests/ntf/NTF-FN-001.spec.ts';
     expect(원문밖경로([{ 경로, 글 }], 아는, null, 감싼)).toEqual([expect.stringMatching(/^tests\/ntf\/NTF-FN-001\.spec\.ts:2 \/v1\/internal\/blocks\. admin 으로 부른 경로가/)]);
     expect(원문밖경로([{ 경로, 글 }], 아는, new Map([[경로, 글]]), 감싼)).toEqual([]);
+    const 안에만든 = "async function 지우기(req: APIRequestContext, 경로: string) {\n  await req.delete(경로);\n}\ntest('x', async ({ admin }) => {\n  await 지우기(admin, '/v1/internal/x');\n});";
+    expect(원문밖경로([{ 경로, 글: 안에만든 }], 아는)).toEqual([expect.stringMatching(/:5 \/v1\/internal\/x\. admin 으로 부른 경로가/)]);
   });
 
   it('기준 글에 이미 있던 주소는 앞 작성 몫이라 안 보고, 이번에 더한 주소만 본다', () => {
