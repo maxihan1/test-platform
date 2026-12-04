@@ -8,7 +8,7 @@ import { 같은오류말, 같은첫오류 } from './authoring-same-error.js';
 type 빨강줄 = readonly (readonly [이름: string, 판정: { 상태: string; 오류?: string | null }])[];
 
 /**
- * 같은 빨강으로 멈춘 케이스와 도중에 다시 안 돌릴 파일 (작성 §3.6 "돌려 보기" "같은 빨강이 고쳐도 안 줄면").
+ * 같은 빨강 · 3번 수정 상한으로 멈춘 케이스와 도중에 다시 안 돌릴 파일 (작성 §3.6 "돌려 보기" "같은 빨강이 고쳐도 안 줄면" · 그 아래 3번 수정 상한).
  * 앱은 AI 가 "기획서와 다름" 으로 표시한 케이스(spec-differs.txt)도 같은 길로 뺀다 — 앱이 기획서와 달라 Fail 인 케이스는 수정할 일이 없다
  */
 export function 멈춘읽기(결과폴더: string, 기록머리: string, 앱인가: boolean, 대상: Record<string, number>, 판들: Map<string, 돌린판[]>, 목록: (파일: string) => string[] | null, 보류: (파일: string) => ReadonlySet<string>): { 멈춘: 멈춘케이스[]; 다름: 멈춘케이스[]; 멈춤: Set<string> } {
@@ -36,7 +36,7 @@ export function 실패빨강(빨강: 빨강줄, 다름: readonly 멈춘케이스
 
 /**
  * 서로 다른 파일 셋 이상이 같은 첫 오류로 빨가면 안내를 찍고 true — 부른 쪽이 다른 출력을 다 찍은 뒤 1 로 끝낸다.
- * 이미 가른 빨강(같은 빨강으로 멈춘 것 · 기획서와 다름 표시 · 멈춘 파일)은 세지 않는다
+ * 이미 가른 빨강(같은 빨강 · 3번 수정 상한으로 멈춘 것 · 기획서와 다름 표시 · 멈춘 파일)은 세지 않는다
  */
 export function 같은오류안내(빨강: 빨강줄, 멈춘: readonly 멈춘케이스[], 다름: readonly 멈춘케이스[], 멈춤: ReadonlySet<string>, 갈래: '앱' | '게임'): boolean {
   const 가른것 = new Set([...멈춘, ...다름].map(멈춘이름));

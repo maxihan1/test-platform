@@ -64,6 +64,9 @@ export function 끝남은것들(대상: Record<string, number>, 판들: Map<stri
 /** 같은 빨강으로 멈추는 판 수 — 처음 빨강 + 고쳐 본 두 번. MTA 는 같은 빨강을 다섯 바퀴(316분) 돌았다 (작성 계획 4단계 보탬) */
 export const 같은빨강판수 = 3;
 
+/** 오류 줄이 달라도 멈추는 판 수. 첫 실행 + 수정 3번이다. CAT #16150 TP-005 는 Fail 자리가 매번 달라 같은 빨강에 안 걸리고 아홉 번 넘게 수정했다 (2026-12-04 사용자 · LEFT-F1-58) */
+export const 수정상한판수 = 4;
+
 /** 부를 때마다 케이스 판정 한 줄 — 고친 때(`수정`)가 같은 줄은 한 판이다(같은 판을 다른 폰 · 계정으로 다시 본 것). 오류 null 은 초록 */
 export interface 빨강줄 {
   파일: string;
@@ -123,11 +126,17 @@ export interface 멈춘케이스 {
   파일: string;
   tcId: string | null;
   오류: string;
+  /** 오류 줄은 달라도 `수정상한판수` 판 내내 Fail 이라 멈췄다. 없으면 같은 빨강이다 */
+  상한?: true;
 }
 
 export const 멈춘이름 = (m: 멈춘케이스): string => (m.tcId === null ? m.파일 : `${m.파일} ${m.tcId}`);
 
-/** 같은 빨강이 고쳐도 안 줄어든 케이스 — 고친 때마다 마지막 판정을 보고 가장 늦은 `같은빨강판수` 판이 다 같은 오류 줄로 빨갰다 */
+/**
+ * 고쳐도 안 줄어든 케이스 — 고친 때마다 마지막 판정을 보고 가장 늦은 `같은빨강판수` 판이 다 같은 오류 줄로 빨갰거나(같은 빨강),
+ * 가장 늦은 `수정상한판수` 판이 오류 줄과 상관없이 다 Fail 이다(상한).
+ * ponytail: 고친 때는 파일 단위라 프로시저의 다른 케이스를 수정해도 한 번으로 센다. Fail 난 케이스부터 다시 도는 구조라 대부분 그 케이스 수정이다. 케이스 본문 비교는 기록 형식이 더 필요하다. 도우미 · Page Object 만 수정한 실행은 같은 판이라 안 센다
+ */
 export function 같은빨강들(줄들: readonly 빨강줄[]): 멈춘케이스[] {
   const 판마다 = new Map<string, { 파일: string; tcId: string | null; 판: Map<number, string | null> }>();
   for (const x of 줄들) {
@@ -138,9 +147,13 @@ export function 같은빨강들(줄들: readonly 빨강줄[]): 멈춘케이스[]
     판마다.set(열쇠, 칸);
   }
   return [...판마다.values()].flatMap(({ 파일, tcId, 판 }) => {
-    const 끝 = [...판.values()].slice(-같은빨강판수);
+    const 판정들 = [...판.values()];
+    const 끝 = 판정들.slice(-같은빨강판수);
     const 첫 = 끝[0];
-    return 끝.length === 같은빨강판수 && typeof 첫 === 'string' && 끝.every((o) => o === 첫) ? [{ 파일, tcId, 오류: 첫 }] : [];
+    if (끝.length === 같은빨강판수 && typeof 첫 === 'string' && 끝.every((o) => o === 첫)) return [{ 파일, tcId, 오류: 첫 }];
+    const 상한 = 판정들.slice(-수정상한판수);
+    const 마지막 = 상한.at(-1);
+    return 상한.length === 수정상한판수 && typeof 마지막 === 'string' && 상한.every((o) => o !== null) ? [{ 파일, tcId, 오류: 마지막, 상한: true as const }] : [];
   });
 }
 
