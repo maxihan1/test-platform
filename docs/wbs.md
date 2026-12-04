@@ -330,6 +330,7 @@
 - [ ] `LEFT-F1-50` API 검사(`scripts/authoring-check-api-prep.ts` `원문밖경로`)는 케이스 파일에서 `admin.post('/…')` 글자만 본다. 케이스가 `관리지우기(admin, '/v1/…', 대상)` 처럼 감싼 함수에 admin 경로를 넘기면 원문 대조를 안 한다(code-review 지적) (PR #1239 남은 것)
 - [ ] `LEFT-F1-51` 손본 웹 준비 도우미 가르기(`scripts/authoring-check-web-prep.ts` `손본준비도우미들`)는 기준 글도 지금 감싼 함수 목록으로 읽는다. 이번 작성이 감싼 함수만 GET → POST 로 변경하면 그 함수를 부르는 도우미는 글이 같아 안 손본 것으로 보여 표본 실행 검사를 건너뛴다. 감싼 함수는 파일을 가르지 않고 이름으로만 이어서 다른 파일의 같은 이름 함수와 섞일 수도 있다(code-review 지적) (PR #1239 남은 것)
 - [ ] `LEFT-F1-52` MTA 에 이미 저장된 화면 키 `app:.MainActivity/org.joinmastodon.android:id/fragment_wrap`(앱 조작 맵 줄 · 화면 기록 · 배운 줄 · PR #1058 의 page object 와 도우미 `flow-status.helper.ts` 의 `주소`)는 appium-cli v0.20.0 부터 크롤이 짓는 키(`…/fragment_wrap/<툴바 제목>`)와 다르고, 새 크롤이 옛 키 줄을 지우지 않는다. 호환 `case_screen.screen_url` 에도 남는다. 다음 MTA 크롤 뒤 새 키가 화면마다 나뉘는지(장치 ① 이 동작하는지) 보고, 옛 키 줄을 새 키로 옮기거나 삭제한다. 앱 검사(`scripts/authoring-check-app.ts` `앱화면키들`)가 배운 줄의 옛 키도 맞는 키로 받아 page object 의 옛 `주소` 를 못 잡으니, 정리할 때 이번 크롤 키로만 대조할지도 정한다(code-review 지적). 서버 테스트 실행기 · 작성 컨테이너가 v0.20.0 을 받은 뒤에 한다 (PR #1244 남은 것)
+- [ ] `LEFT-F1-53` 정기 실행 세트 저장(`sched/routes.ts` 본문 검사)이 "멀티 디바이스 케이스가 든 줄이 있는데 디바이스 1대"를 400 으로 막지 않는다(정기실행 §7 POST 400 목록에는 있다). 지금은 회차가 실행할 때 `createRun` 이 `BAD_DEVICES`(MIN_2)로 거절해 그 줄 케이스가 하나도 실행되지 않고 회차 기록에 사유만 남는다. "전체" 줄은 저장 뒤에 멀티 디바이스 케이스가 추가될 수도 있어 실행 때 어떻게 할지(그 줄을 사유로 넘김 · 멀티 디바이스 케이스만 닫음)도 같이 정한다. DRS-F2-05 가 서버 검사까지 맡으면 그 줄에서 한다 (PR #1243 남은 것)
 
 ## OPS — 운영 이전 (Mac + 클라우드 1대 · 위에서부터 차례로)
 
