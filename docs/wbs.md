@@ -352,6 +352,8 @@
 - [ ] `LEFT-F1-59` API 케이스 검사(`scripts/authoring-check-api-prep.ts` `admin경로들`)는 감싼 함수 부르기 인자 어디에든 `admin` 이 있으면 admin 부르기로 본다. `복사(request, '/v1/devices', admin)` 처럼 요청은 `request` 로 하고 admin 은 다른 자리로 넘기면 시험 대상 경로를 admin 경로로 대조한다. 감싼 표(`감싼API들`)에 요청 도구 매개변수 자리를 더해 그 자리가 admin 일 때만 보게 한다. 지금 tests 에 그런 부르기는 없다(code-review 지적) (PR #1258 남은 것)
 - [ ] `LEFT-F1-60` 웹 준비 검사(`scripts/authoring-check-web-prep.ts` `손본준비도우미들`)는 기준 글을 못 읽으면 이번 작성이 변경한 도우미 파일의 준비 도우미만 낸다. 감싼 함수가 든 파일만 변경(GET → POST)했으면 그 함수를 부르는 다른 파일의 도우미는 목록에 안 나온다. 이때는 이미 경고로만 내지만 경고에 "변경 안 한 파일의 부르는 도우미는 못 봤다"를 적거나 그 도우미도 넣을지 정한다(code-review 지적) (PR #1259 남은 것)
 - [ ] `LEFT-F1-61` 감싼 함수 표(`scripts/authoring-check-prep-paths.ts` `fetch쓰기`)는 `page.request.fetch(url, { method, … })` 처럼 method 를 줄여 쓴 속성(shorthand)을 못 읽어 읽기로 본다. DMO `ops-data.helper.ts` · `shop-data.helper.ts` 의 `부름(page, 'POST', …)` 이 쓰기 감싼 함수로 안 잡혀 그걸 부르는 준비 도우미를 못 가린다. 줄여 쓴 method 도 매개변수로 받은 값처럼 쓸 수도 있다고 본다(LEFT-F1-51 작업 중 관찰) (PR #1259 남은 것)
+- [ ] `LEFT-F1-62` 정기 실행 저장 검사(`sched/reserveCheck.ts` `멀티케이스있나`)는 선택한 케이스만 보고 프로시저로 펼치지 않는다. 선택한 케이스와 같은 프로시저에 멀티 디바이스 케이스가 있으면 디바이스 1대로도 저장되고 첫 회차부터 그 프로시저가 `MULTI_DEVICE_ONE` 으로 빠진다. 저장 검사가 프로시저를 펼쳐 보게 한다(spec-review 지적) (PR #1261 남은 것)
+- [ ] `LEFT-F1-63` `createRun`(`execution/store.ts`)의 패드 펼치기 뒤 `NO_ITEMS` 는 detail 이 없어, 그 앞에서 테스트 실행기가 프로시저를 실행하지 못해 케이스를 뺐어도 정기 실행 회차 notes 에 `RUNNER_NO_PROCEDURE` 가 안 남고 오류 문구만 남는다. 이 파일은 405줄이라 300줄 규칙도 넘었다. `createRun` 을 나눌 때 같이 본다(code-review 지적, 이전부터) (PR #1261 남은 것)
 
 ## OPS — 운영 이전 (Mac + 클라우드 1대 · 위에서부터 차례로)
 
