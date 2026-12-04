@@ -145,7 +145,7 @@ describe('디바이스로돌린다', () => {
     expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 까닭]) => [u.execId, 까닭])).toEqual([[1, 'Device VISION 이 디바이스를 할당하지 않았습니다: 사용 중(lee)']]);
   });
 
-  it('선택한 디바이스를 이 서버의 다른 실행이 먼저 잠갔으면 같은 디바이스를 다시 기다리지 않고 다음 선택 디바이스를 할당한다', async () => {
+  it('선택한 디바이스를 이 서버의 다른 실행이 먼저 잠갔으면 그 할당은 반납하고 다음 선택 디바이스를 할당한다 — exclusive 라 이번 요청의 할당이다 (LEFT-F1-08)', async () => {
     const 팜가짜 = 번호팜([]);
     디바이스를바로잡는다('A');
     try {
@@ -155,6 +155,21 @@ describe('디바이스로돌린다', () => {
     }
 
     expect(돈것.map(([번호, 폰]) => [번호, 폰?.udid])).toEqual([[1, 'B']]);
+    expect(팜가짜.불림.indexOf('DELETE /api/devices/A/hold')).toBeGreaterThan(팜가짜.불림.indexOf('POST /api/devices/A/hold'));
+    expect(팜가짜.불림.indexOf('DELETE /api/devices/A/hold')).toBeLessThan(팜가짜.불림.indexOf('POST /api/devices/B/hold'));
+  });
+
+  it('조건 할당이 이 서버의 다른 실행이 잠근 디바이스를 주면 반납하고 다시 할당해 본다 — 30분 묶지 않는다 (LEFT-F1-08)', async () => {
+    const 팜가짜 = 가짜팜(['P0', 'P1']);
+    디바이스를바로잡는다('P0');
+    try {
+      await 디바이스로돌린다([단위(항목(1))], 설정(팜가짜.부르기));
+    } finally {
+      디바이스를놓는다('P0');
+    }
+
+    expect(팜가짜.놓은()).toEqual(['P0', 'P1']);
+    expect(돈것.map(([번호, 폰]) => [번호, 폰?.udid])).toEqual([[1, 'P1']]);
   });
 
   it('선택한 디바이스가 Device VISION 에서 끊겼으면(409 연결돼 있지 않음) 멀티 디바이스 케이스가 30분을 기다리지 않고 그 까닭으로 닫는다', async () => {
