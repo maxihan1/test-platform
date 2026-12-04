@@ -30,7 +30,7 @@ const 웹주소 = (값: unknown): string | undefined => (typeof 값 === 'string'
 /**
  * 조건 잡기로 빈 PC 하나를 잡는다 — platform 조건이 없으면 VISION 은 폰만 고른다.
  * 409 는 모두 잡힘 · 정리 중 · 남의 예약 · PC 가 끊김이라 기다리면 풀릴 수 있다(다시). 그 밖은 기다려도 안 풀린다.
- * 답을 못 받으면(끊김 · 제한 시간) 던진다 — 다시 부르면 PC 를 하나 더 잡는다(VISION 안내서 4절)
+ * 답을 못 받으면(끊김 · 제한 시간) 던진다. 같은 번호표로 다시 부르면 VISION 은 새 PC 를 고르지 않고 그 할당을 돌려준다(VISION 안내서 4절 · PC로 가 반납에 쓴다)
  */
 async function 잡는다(팜: string, 토큰: string | undefined, 부르기: typeof fetch, 표시: 요청표시 | undefined, 번호표: string): Promise<잡기답> {
   const res = await 부르기(`${팜}/api/devices/acquire`, {
@@ -41,6 +41,8 @@ async function 잡는다(팜: string, 토큰: string | undefined, 부르기: typ
   });
   const 몸 = ((await res.json().catch(() => null)) as { value?: { refused?: unknown; held?: { serial?: unknown; screen?: unknown } } } | null)?.value;
   if (res.ok && typeof 몸?.held?.serial === 'string' && 몸.held.serial !== '') return { 잡음: { serial: 몸.held.serial, 화면: 웹주소(몸.held.screen) } };
+  // 200 인데 번호가 없으면(본문을 읽다 끊김) · 중간 서버의 5xx 면 답을 못 받은 것과 같아 PC로 가 같은 번호표로 반납한다
+  if (res.ok || res.status >= 500) throw new Error(`HTTP ${String(res.status)}`);
   const 까닭 = typeof 몸?.refused === 'string' ? 몸.refused : `HTTP ${String(res.status)}`;
   return { 거절: res.status === 409 ? `빈 Windows PC 가 없습니다 — ${까닭}` : `Device VISION 이 Windows PC 를 할당하지 않았습니다: ${까닭}`, 다시: res.status === 409 };
 }
@@ -118,7 +120,12 @@ export async function PC로<T>(팜: string, zip: string, 설정: PC잡기설정,
       // 120분까지 기다리는 사이 대신 PAT 가 끝날 수 있다 — 잡을 때마다 다시 고른다(주인은 같다)
       답 = await 잡는다(팜, await 설정.토큰().catch(() => 처음), 부르기, 설정.표시, 번호표);
     } catch (err) {
-      // ponytail: 답을 못 받은 잡기는 VISION 이 잡았을 수 있어 그 PC 가 120분 묶일 수 있다. 자주 나면 위 번호표로 조건 할당을 다시 보내 받은 PC 를 반납한다(VISION 안내서 4절 · LEFT-F1-47)
+      // 답이 늦었을 뿐 VISION 은 할당했을 수 있다. 남겨 두면 그 PC 가 120분 묶인다. 같은 번호표로 다시 보내면 VISION 이 그 할당을 돌려줘 번호를 알고 반납한다 (러너 §5.2 "번호표" · LEFT-F1-47)
+      // ponytail: 첫 요청이 VISION 에 아예 안 닿았으면 다시 보낸 요청이 빈 PC 를 새로 할당해 반납하므로 그 PC 가 정리 동안 빠진다.
+      // 첫 요청을 VISION 이 아직 처리하는 중이라 다시 보낸 요청이 먼저 거절되면 그 할당은 못 찾는다. 둘 다 드물어 그대로 둔다
+      const 토큰 = await 설정.토큰().catch(() => 처음);
+      const 다시 = await 잡는다(팜, 토큰, 부르기, 설정.표시, 번호표).catch(() => null);
+      if (다시 !== null && '잡음' in 다시) await 폰을돌려준다(팜, 다시.잡음.serial, 부르기, 토큰, 번호표);
       return 못잡음(`Device VISION 에 닿지 못했습니다: ${err instanceof Error ? err.message : String(err)}`);
     }
     if ('잡음' in 답) {

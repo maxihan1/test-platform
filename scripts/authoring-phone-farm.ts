@@ -78,6 +78,16 @@ function 덤기록삭제(폴더: string, 폰: string): void {
 }
 
 /**
+ * 조건 할당의 답을 못 받았으면 VISION 이 할당했을 수 있다. 같은 번호표로 다시 보내면 VISION 이 새 디바이스를 고르지 않고 그 할당을 돌려줘 번호를 알고 반납한다 (러너 §5.2 "번호표" · LEFT-F1-47)
+ * ponytail: 첫 요청이 VISION 에 안 닿았으면 다시 보낸 요청이 빈 디바이스를 새로 할당해 반납하므로 그 디바이스가 정리 동안 빠진다.
+ * 첫 요청을 VISION 이 아직 처리하는 중이라 다시 보낸 요청이 먼저 거절되면 그 할당은 못 찾는다. 둘 다 드물어 그대로 둔다
+ */
+async function 다시받아반납(팜: 팜, 조건: object, 번호표: string): Promise<void> {
+  const 받은 = ((await 팜부르기(팜, 'POST', '/api/devices/acquire', 조건).catch(() => null)) as { value?: { held?: { serial?: unknown } } } | null)?.value?.held?.serial;
+  if (typeof 받은 === 'string' && 받은 !== '') await 팜부르기(팜, 'DELETE', `/api/devices/${encodeURIComponent(받은)}/hold`, { ticket: 번호표 }).catch(() => undefined);
+}
+
+/**
  * 빈 폰을 `몇` 대까지 잡는다(30분) — 팜의 조건 잡기(`POST /api/devices/acquire`)가 고르고 잡는 것을 한 번에 해 동시에 도는 작성끼리 같은 폰을 두고 다투지 않는다.
  * 잡은 폰마다 `<CLI 폴더>/held-<번호>` 와 번호표 `ticket-<번호>` 를 남긴다. 이 명령이 죽어도 에이전트의 잡은폰놓기가 놓는다. 빈 폰이 없다고 하면(409) 거기서 멈춘다.
  * 번호가 폰 번호 꼴이 아니거나 기록을 못 쓰면 바로 놓는다 — 기록 이름 · 놓기가 그 번호를 못 다룬다
@@ -91,10 +101,16 @@ export async function 덤폰잡기(팜: 팜, 몇: number, 앱: string | undefine
     try {
       // 팜은 잡기 답을 { value } 로 감싼다(admin farm.ts 와 같다). 감싸지 않은 형태로 읽어 받은 디바이스를 못 받은 것으로 처리했다 (AFX-F0-01 R1)
       폰 = ((await 팜부르기(팜, 'POST', '/api/devices/acquire', 조건)) as { value?: { held?: { serial?: unknown } } } | null)?.value?.held?.serial;
-    } catch {
+    } catch (err) {
+      // 4xx 는 VISION 의 거절이라 할당한 것이 없다. 그 밖(끊김 · 중간 서버의 5xx)은 답을 못 받은 것이다
+      if (!(err instanceof Error && /^HTTP 4/.test(err.message))) await 다시받아반납(팜, 조건, 번호표);
       break;
     }
-    if (typeof 폰 !== 'string') break;
+    if (typeof 폰 !== 'string') {
+      // 200 인데 번호가 없으면(본문을 읽다 끊김) 답을 못 받은 것과 같다
+      await 다시받아반납(팜, 조건, 번호표);
+      break;
+    }
     try {
       if (!폰번호꼴.test(폰)) throw new Error('디바이스 번호 형태가 아니다');
       덤기록쓰기(폴더, 폰, 번호표);
