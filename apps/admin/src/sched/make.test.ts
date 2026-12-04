@@ -20,7 +20,7 @@ const 재료 = (procedureMode: boolean): 재료 => ({
 });
 const 기능전체 = { kind: 'FN' as const, serviceId: 1, tcIds: null, scenarioId: null, compatSetId: null };
 const 고름 = new Map([[1, 'qa']]);
-const 회차 = { occurrenceId: 9, setName: '밤 회귀', base: false };
+const 회차 = { occurrenceId: 9, setName: '밤 회귀', base: false, devices: null };
 const 조용히 = () => undefined;
 const 케이스 = (tcId: string) => ({ tcId, platforms: ['android'] });
 
@@ -33,6 +33,18 @@ beforeEach(() => {
 });
 
 const 담은번호 = () => (가짜.createRun.mock.calls[0]![0] as { items: { tcId: string }[] }).items.map((i) => i.tcId);
+
+describe('정기 실행 기능 줄 — 세트가 정한 디바이스 (§3.16 "회차가 실행할 때")', () => {
+  it('디바이스를 정한 세트는 그 디바이스를 실행 창에서 선택한 것처럼 devices 로 싣는다', async () => {
+    await 줄돌리기(기능전체, 고름, 재료(false), { ...회차, devices: ['R1', 'R2'] }, 조용히);
+    expect(가짜.createRun.mock.calls[0]![0]).toMatchObject({ devices: ['R1', 'R2'] });
+  });
+
+  it('이 기능 전에 만든 세트(디바이스 없음)는 devices 를 싣지 않아 지금처럼 빈 디바이스로 실행한다', async () => {
+    await 줄돌리기(기능전체, 고름, 재료(false), 회차, 조용히);
+    expect(가짜.createRun.mock.calls[0]![0]).not.toHaveProperty('devices');
+  });
+});
 
 describe('정기 실행 기능 줄 — 프로시저 작성 스위치', () => {
   it('켠 애플리케이션의 기능 「전체」는 UI 번호 케이스까지 한 실행에 담는다', async () => {

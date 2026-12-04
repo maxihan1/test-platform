@@ -144,6 +144,16 @@ describe('팜폰으로', () => {
     expect(받음.slice(1)).toEqual(['POST /api/devices/R3CR10TCVCD/hold {"minutes":30,"exclusive":true,"ticket":"T1"}', 'DELETE /api/devices/R3CR10TCVCD/hold {"ticket":"T1"}']);
   });
 
+  it('고정 디바이스를 주면 빈 폰을 고르지 않고 그 번호를 그 번호표로 할당하고, 반납은 고정의 놓기에 맡긴다 — 정기 실행 예약 디바이스 (정기실행 §3.16)', async () => {
+    const { 받음, 부르기 } = 가짜팜({ 목록: [빈폰하나] });
+    const 놓은: (string | undefined)[] = [];
+    const 고정 = { serial: 'R1', 번호표: 'sched-7', 놓기: async (토큰: string | undefined) => void 놓은.push(토큰 ?? '없음') };
+
+    expect(await 팜폰으로(팜, async (udid) => udid, (까닭) => 까닭, 부르기, 안쉼, 30, undefined, undefined, undefined, 고정)).toBe('R1');
+    expect(받음.filter((x) => !x.startsWith('GET'))).toEqual(['POST /api/devices/R1/hold {"minutes":30,"exclusive":true,"ticket":"sched-7"}']);
+    expect(놓은).toEqual(['없음']);
+  });
+
   it('목록이 JSON 이 아니면 주소를 보라고 한다 — 닿지 못했다고 하지 않는다', async () => {
     const { 부르기 } = 가짜팜({ 목록: [{ status: 200, body: '<html>다른 곳</html>' }] });
 
@@ -205,6 +215,16 @@ describe('잡기를늘린다', () => {
     expect(받음).toEqual(['POST /api/devices/R3CR10TCVCD/hold/extend {"ticket":"t-1"}']);
   });
 
+  it('늘렸으면 VISION 이 준 새 사용 종료 시각을 이 서버 시계로 옮겨 돌려준다 — 예약 디바이스의 예약 시간이 지났는지 본다', async () => {
+    const { 부르기 } = 가짜팜({ 잡기: { status: 200, body: { value: { held: { until: 4_800_000, now: 3_000_000 } } } } });
+    const 전 = Date.now();
+
+    const 끝 = await 잡기를늘린다(팜, 'R3CR10TCVCD', 부르기, undefined, 't-1');
+
+    expect(끝! - 전).toBeGreaterThanOrEqual(1_800_000);
+    expect(끝! - Date.now()).toBeLessThanOrEqual(1_800_000);
+  });
+
   it('끝나기 10분 전이 아니라 409 로 거절되는 것은 정상이라 조용히 넘긴다', async () => {
     const 소리 = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { 부르기 } = 가짜팜({ 잡기: { status: 409, body: { refused: '아직 늘릴 수 없습니다' } } });
@@ -245,7 +265,7 @@ describe('팜머리', () => {
     }) as typeof fetch;
     vi.stubEnv('DEVICE_FARM_TOKEN', 'pat_abc');
     try {
-      await 팜폰으로(팜, async (udid) => 잡기를늘린다(팜, udid, 부르기, undefined, 't-1'), (까닭) => 까닭, 부르기, 안쉼);
+      await 팜폰으로(팜, async (udid) => String(await 잡기를늘린다(팜, udid, 부르기, undefined, 't-1')), (까닭) => 까닭, 부르기, 안쉼);
     } finally {
       vi.unstubAllEnvs();
     }

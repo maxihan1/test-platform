@@ -30,7 +30,15 @@ async function db(): Promise<Pool> {
 // 실제 폰 모바일 시나리오는 디바이스 줄 대신 Chrome 줄 → 동시성 자리 → 팜 폰이다 — 게임 실행이 쥔 디바이스 줄에 막히지 않게 (§3.7 「모바일 시나리오를 실제 폰에서 돌릴 때」)
 // 도는 동안 결과 화면이 지금 화면을 본다 — 늦추지 않고 웹 단계만 찍는다. 앱 · 게임 단계는 잡은 폰의 VISION 링크만 선다 (도메인/실행 §3.2 「시험 실행 지금 단계 · 중단 · 정식 실행 화면」)
 // 중단은 줄에서 기다리는 동안에도 닿아야 해서 줄에 서기 전에 상태를 연다 (scenario/runAbort.ts)
-export async function 시나리오분배(runId: number, 요청: ScenarioExecuteRequest, 폰?: 시나리오폰): Promise<void> {
+// 앱 · 게임 단계만 세트 디바이스를 쓴다. 모바일 웹(Chrome)은 정기 실행이 서버 흉내라 오지 않는다 (실행 §8.2 "모바일 웹 실행 위치")
+async function 정한디바이스(runId: number, 폰: 시나리오폰, 디바이스: string | undefined) {
+  if (폰 === 'chrome' || 디바이스 === undefined) return undefined;
+  const { 회차디바이스 } = await import('../sched/reserveRun.js');
+  return 회차디바이스(runId, 디바이스);
+}
+
+// 디바이스는 정기 실행 세트가 정한 첫 대다 — 빈 디바이스 대신 그 디바이스를 쓴다(예약한 날은 예약 번호표 · 정기실행 §3.16 "디바이스 예약")
+export async function 시나리오분배(runId: number, 요청: ScenarioExecuteRequest, 폰?: 시나리오폰, 디바이스?: string): Promise<void> {
   const 상태 = 실행상태를연다(runId, 요청.parts.length);
   const 보내기 = 보내는길(상태);
   const 돌기 = () =>
@@ -44,7 +52,7 @@ export async function 시나리오분배(runId: number, 요청: ScenarioExecuteR
         응답 =
           폰 === undefined
             ? await 보내기(실은)
-            : await 팜폰으로돌린다(실은, 폰, () => 실행팜토큰(runId), (url, 이름) => 시나리오화면.폰(runId, url, 이름), 보내기, await 실행표시(runId));
+            : await 팜폰으로돌린다(실은, 폰, () => 실행팜토큰(runId), (url, 이름) => 시나리오화면.폰(runId, url, 이름), 보내기, await 실행표시(runId), await 정한디바이스(runId, 폰, 디바이스));
       } finally {
         // 폰을 놓았다 — 결과를 적는 동안 닫힌 링크 · 끝난 장면을 내지 않는다
         시나리오화면.닫는다(runId);

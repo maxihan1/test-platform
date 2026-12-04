@@ -89,9 +89,12 @@ export function 웹주소(값: unknown): string | undefined {
   }
 }
 
+/** 사용 시작 거절 문장의 앞부분 — 뒤에 VISION 의 거절 까닭이 붙는다 */
+export const 할당거절 = 'Device VISION 이 디바이스를 할당하지 않았습니다';
+
 // 거절이면 그 문장, 잡았으면 그 폰 화면 보기 링크(held.screen — 옛 팜은 없다). 닿지 못하면 던진다.
 // exclusive 는 늘 싣는다. 정기 실행 · 호환성 · 디바이스 성능 · 작성이 한 계정(qahub-runner)이라, 안 실으면 VISION 이 서로 쓰는 디바이스를 내줘 반납 때 상대를 끊는다 (AFX-F8-01 · Devicefarm ADR-066)
-export async function 잡는다(팜: string, serial: string, 부르기: typeof fetch, 분: number, 토큰: string | undefined, 번호표: string, 표시?: 요청표시): Promise<{ 거절: string; 상태: number } | { 화면: string | undefined }> {
+export async function 잡는다(팜: string, serial: string, 부르기: typeof fetch, 분: number, 토큰: string | undefined, 번호표: string, 표시?: 요청표시): Promise<{ 거절: string; 상태: number } | { 화면: string | undefined; 끝?: number }> {
   const 잡기 = await 부르기(`${팜}/api/devices/${encodeURIComponent(serial)}/hold`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...팜머리(process.env, 토큰) },
@@ -99,11 +102,18 @@ export async function 잡는다(팜: string, serial: string, 부르기: typeof f
     signal: AbortSignal.timeout(팜_제한_ms),
   });
   // 팜은 기기 목록처럼 잡기 답도 { value } 로 감싼다(WebDriver 꼴). 감싸지 않은 꼴로 읽어 링크를 늘 놓쳤다 (2026-11-06 운영 시험 F9-19 T1 · T2)
-  const 몸 = ((await 잡기.json().catch(() => null)) as { value?: { refused?: unknown; held?: { screen?: unknown } } } | null)?.value;
-  if (잡기.ok) return { 화면: 웹주소(몸?.held?.screen) };
+  const 몸 = ((await 잡기.json().catch(() => null)) as { value?: { refused?: unknown; held?: { screen?: unknown; until?: unknown; now?: unknown } } } | null)?.value;
+  if (잡기.ok) return { 화면: 웹주소(몸?.held?.screen), ...사용끝(몸?.held) };
   // 목록을 본 사이에 남이 잡았을 때가 흔하다. 팜의 거절 문장이 까닭을 다 말한다
-  return { 거절: `Device VISION 이 디바이스를 할당하지 않았습니다: ${typeof 몸?.refused === 'string' ? 몸.refused : `HTTP ${잡기.status}`}`, 상태: 잡기.status };
+  return { 거절: `${할당거절}: ${typeof 몸?.refused === 'string' ? 몸.refused : `HTTP ${잡기.status}`}`, 상태: 잡기.status };
 }
+
+/**
+ * 사용 종료 시각(이 서버 시계 ms). VISION 은 사용 시작 · 연장 답에 자기 시계의 끝(until)과 지금(now)을 준다 — 시계 차이를 빼려고 남은 시간으로 옮긴다.
+ * 정기 실행 예약 디바이스가 예약 시간이 지났는지 본다 (정기실행 §3.16 "완료 시각을 넘기면"). 옛 VISION 은 안 준다
+ */
+const 사용끝 = (held: { until?: unknown; now?: unknown } | undefined): { 끝?: number } =>
+  typeof held?.until === 'number' && typeof held.now === 'number' ? { 끝: Date.now() + held.until - held.now } : {};
 
 // 놓아야 팜이 깐 앱 · 앱 데이터를 정리한다. 실패해도 던지지 않는다 — 이미 난 판정을 덮지 않고, 잡기는 30분 뒤 팜이 스스로 푼다.
 // 번호표가 다르면 VISION 이 409 로 거절한다. 같은 계정의 다른 일이 쓰는 디바이스라 반납하지 않은 것이다
@@ -124,9 +134,9 @@ export async function 폰을돌려준다(팜: string, serial: string, 부르기:
 
 /**
  * 긴 실행(게임)이 잡기를 30분 더 늘린다. 끝나기 10분 전이 아니면 팜이 409 로 거절하는데 그건 정상이라 조용히 넘긴다.
- * 그 밖의 실패도 던지지 않는다 — 늘리지 못해도 지금 항목은 돌고, 정말 끊기면 항목이 NA 로 닫힌다
+ * 그 밖의 실패도 던지지 않는다 — 늘리지 못해도 지금 항목은 돌고, 정말 끊기면 항목이 NA 로 닫힌다. 늘렸으면 새 사용 종료 시각이다
  */
-export async function 잡기를늘린다(팜: string, serial: string, 부르기: typeof fetch, 토큰: string | undefined, 번호표: string): Promise<void> {
+export async function 잡기를늘린다(팜: string, serial: string, 부르기: typeof fetch, 토큰: string | undefined, 번호표: string): Promise<number | undefined> {
   try {
     const 몸 = 번호표몸(번호표);
     const res = await 부르기(`${팜}/api/devices/${encodeURIComponent(serial)}/hold/extend`, {
@@ -136,9 +146,11 @@ export async function 잡기를늘린다(팜: string, serial: string, 부르기:
       signal: AbortSignal.timeout(팜_제한_ms),
     });
     if (!res.ok && res.status !== 409) console.error(`[farm] 폰 ${serial} 잡기를 늘리지 못했다: HTTP ${res.status}`);
+    if (res.ok) return 사용끝(((await res.json().catch(() => null)) as { value?: { held?: { until?: unknown; now?: unknown } } } | null)?.value?.held).끝;
   } catch (err) {
     console.error(`[farm] 폰 ${serial} 잡기를 늘리지 못했다: ${err instanceof Error ? err.message : String(err)}`);
   }
+  return undefined;
 }
 
 const 닿지못함 = (err: unknown): string => `Device VISION 에 닿지 못했습니다: ${err instanceof Error ? err.message : String(err)}`;
@@ -151,6 +163,8 @@ export interface 잡은디바이스 {
   번호표: string;
   화면: string | undefined;
   이름: string | undefined;
+  /** 사용 종료 시각(ms) — 연장하면 바뀐다. 정기 실행 예약 디바이스의 예약 시간이 지났는지 본다 */
+  끝?: number;
 }
 
 export async function 모델이름(팜: string, serial: string, 부르기: typeof fetch, 토큰: string | undefined): Promise<string | undefined> {
@@ -180,6 +194,8 @@ export async function 팜폰으로<T>(
   토큰?: string | (() => Promise<string | undefined>),
   패키지?: string,
   표시?: 요청표시,
+  // 빈 폰 대신 이 디바이스를 이 번호표로 — 정기 실행이 예약한 디바이스다. 반납은 놓기가 정한다(예약이면 회차가 반납한다 · 정기실행 §3.16 "디바이스 예약")
+  고정?: { serial: string; 번호표: string; 놓기: (토큰: string | undefined) => Promise<void> },
 ): Promise<T> {
   // 함수면 놓을 때 다시 고른다 — 몇 시간 도는 게임 실행은 잡을 때 받은 대신 PAT 가 놓을 때 끝났을 수 있다(주인은 같다, 러너 §5.2 「기억 · 수명」)
   const 지금토큰 = typeof 토큰 === 'function' ? 토큰 : async () => 토큰;
@@ -187,7 +203,7 @@ export async function 팜폰으로<T>(
   let serial: string;
   let 이름: string | undefined;
   try {
-    const 고른것 = await 빈폰을고른다(팜, 부르기, 쉬기, 처음, 패키지);
+    const 고른것 = 고정 !== undefined ? { serial: 고정.serial, model: await 모델이름(팜, 고정.serial, 부르기, 처음) } : await 빈폰을고른다(팜, 부르기, 쉬기, 처음, 패키지);
     if ('reason' in 고른것) return 못잡음(고른것.reason);
     serial = 고른것.serial;
     이름 = 고른것.model;
@@ -195,26 +211,27 @@ export async function 팜폰으로<T>(
     return 못잡음(닿지못함(err));
   }
   let 화면: string | undefined;
-  const 번호표 = 새번호표();
+  const 번호표 = 고정?.번호표 ?? 새번호표();
+  const 놓기 = 고정?.놓기 ?? ((t: string | undefined) => 폰을돌려준다(팜, serial, 부르기, t, 번호표));
   try {
     const 잡음 = await 잡는다(팜, serial, 부르기, 분, 처음, 번호표, 표시);
     if ('거절' in 잡음) return 못잡음(잡음.거절);
     화면 = 잡음.화면;
   } catch (err) {
     // 답이 늦게 왔을 뿐 팜은 잡았을 수 있다. 안 놓으면 그 폰이 30분 동안 빈 폰이 아니다. 번호표가 같아야 반납돼 남의 할당은 풀지 않는다
-    await 폰을돌려준다(팜, serial, 부르기, 처음, 번호표);
+    await 놓기(처음);
     return 못잡음(닿지못함(err));
   }
   // 이 서버의 디바이스마다 잠금을 먼저 쥔 요청만 쓰고 진 요청은 반납한다. exclusive 라 이 할당은 이번 요청 것뿐이고, 안 하면 할당 시간 내내 묶인다 (실행 §3.2 · LEFT-F1-08)
   if (!디바이스를바로잡는다(serial)) {
-    await 폰을돌려준다(팜, serial, 부르기, 처음, 번호표);
+    await 놓기(처음);
     return 못잡음(이서버가쓰는중);
   }
   try {
     return await 일(serial, 화면, 이름);
   } finally {
     디바이스를놓는다(serial);
-    await 폰을돌려준다(팜, serial, 부르기, await 지금토큰().catch(() => 처음), 번호표);
+    await 놓기(await 지금토큰().catch(() => 처음));
   }
 }
 

@@ -10,13 +10,16 @@ import { 주소틀 } from '../../../../scripts/authoring-crawl-rules.js';
 import type { 엔진칸 } from '../execution/engineField.js';
 import { 대상줄읽기 } from '../authoring/reverse.js';
 import { testsRoot } from '../catalog/scanner.js';
-import { type 요청표시, 잡기를늘린다, 잡는다, 팜주소, 폰을돌려준다 } from '../execution/farm.js';
+import { type 요청표시, 잡기를늘린다, 팜주소, 폰을돌려준다 } from '../execution/farm.js';
+import { 예약끝났나 } from '../execution/farmAcquire.js';
 import { 실행팜토큰, 실행표시 } from '../execution/farmToken.js';
 import { abortRunner, 보낸다, 한건 } from '../execution/runner.js';
 import { 저장값을채운다 } from '../execution/savedInput.js';
+import { 실행이놓는다, 회차예약들 } from '../sched/reserveRun.js';
+import { type 회차예약, 예약지남 } from '../sched/reserveTicket.js';
 import { db } from '../settings/store.js';
-import { type 호환성디바이스, 호환성디바이스목록 } from './devices.js';
 import { type 팜곳, 글, 설정, 점검기다리기 } from './runCheck.js';
+import { type 상태폰, 상태번호표, 잡아보기 } from './runHold.js';
 import { 단계꼴, 단위로, 연결칸, 프로시저돌기, 호환성번호표 } from './runProc.js';
 import { type 실행케이스, 상태들읽기, 실행머리읽기, 케이스들읽기 } from './runRead.js';
 import {
@@ -60,6 +63,8 @@ export interface 실행재료 extends 팜곳 {
   표시: 요청표시;
   /** 실행 시작 시각(test_run.started_at) — 번호표에 넣는다(runProc 호환성번호표) */
   시작: string;
+  /** 정기 실행 회차가 예약한 디바이스 — 그 예약 번호표로 할당하고 상태를 마쳐도 반납하지 않는다 (정기실행 §3.16 "디바이스 예약") */
+  예약: Map<string, 회차예약>;
   케이스: Map<string, 케이스재료>;
   // 그 애플리케이션 활성 케이스들이 쓰는 화면 파일 전부 — 케이스 화면 파일에서 단서를 못 찾을 때 한 번 더 본다 (§3.13 「화면 찾기」)
   앱파일들: 화면파일[];
@@ -130,7 +135,7 @@ async function 재료읽기(runId: number): Promise<실행재료 | { 까닭: str
   }
   // 같은 파일에 화면 주소가 둘이면(다시 훑기 사이) 질의 차례(파일 · tc_id)에서 처음 것이다 — 실행마다 같은 열쇠가 나오게
   const 앱파일들 = [...new Map(화면.rows.flatMap(파일꼴).reverse().map((f) => [f.file, f])).values()];
-  return { runId, 팜, 토큰, baseUrl: 줄.baseUrl, app: 줄.appPath, serviceKind: 머리.serviceKind, adminKey: 줄.adminKey, onePerModel: 머리.onePerModel, 표시: await 실행표시(runId), 시작: 머리.startedAt, 케이스, 앱파일들 };
+  return { runId, 팜, 토큰, baseUrl: 줄.baseUrl, app: 줄.appPath, serviceKind: 머리.serviceKind, adminKey: 줄.adminKey, onePerModel: 머리.onePerModel, 표시: await 실행표시(runId), 시작: 머리.startedAt, 예약: await 회차예약들(runId), 케이스, 앱파일들 };
 }
 
 async function 돌기(runId: number, s: 도는실행): Promise<void> {
@@ -154,15 +159,16 @@ async function 돌기(runId: number, s: 도는실행): Promise<void> {
     const 한바퀴 = Date.now();
     for (const d of [...남은]) {
       if (s.멈춤) break;
-      const 폰 = await 잡아보기(재, d.serial, d.model, 케이스들.filter((c) => c.seq === d.seq).length, 호환성번호표(runId, 재.시작, d.seq));
-      // 등록에서 빠진 디바이스는 기다려도 안 생긴다
-      if (폰 === '없음') {
-        await 빼기(d.seq, '디바이스가 Device VISION 등록에서 빠졌습니다');
+      const 번호표 = 상태번호표(재, d.serial, d.seq);
+      const 폰 = await 잡아보기(재, d.serial, d.model, 케이스들.filter((c) => c.seq === d.seq).length, 번호표);
+      // 등록에서 빠진 디바이스 · 예약 시간이 지나 다음 예약이 쓰는 디바이스는 기다려도 안 생긴다
+      if (폰 === '없음' || 폰 === '예약지남') {
+        await 빼기(d.seq, 폰 === '없음' ? '디바이스가 Device VISION 등록에서 빠졌습니다' : 예약지남);
         continue;
       }
       if (폰 !== null) {
         남은.splice(남은.indexOf(d), 1);
-        await 상태돌기(재, s, d.seq, 폰, 케이스들.filter((c) => c.seq === d.seq));
+        await 상태돌기(재, s, d.seq, 폰, 번호표, 케이스들.filter((c) => c.seq === d.seq));
         돌았다 = true;
         // 앞 차례가 비었을 수 있다 — 다시 처음부터 본다
         break;
@@ -182,47 +188,32 @@ async function 돌기(runId: number, s: 도는실행): Promise<void> {
   await 실행끝내기(runId);
 }
 
-// 케이스 하나의 상한(5분)으로 그 상태 몫을 어림해 팜이 받는 30 · 60 · 120분 가운데 고르고, 케이스마다 늘리기를 부른다(끝나기 10분 전이 아니면 팜이 거절해 그대로다)
-const 잡을분 = (케이스수: number) => [30, 60, 120].find((m) => m >= 케이스수 * 5 + 5) ?? 120;
-
-/**
- * 고른 디바이스를 잡는다. 못 잡았고 「모델별 1대」 세트면 같은 모델의 빈 디바이스를 찾는다. 못 잡으면 null,
- * 팜 목록에 그 디바이스(모델별 1대면 같은 모델)가 아예 없으면 '없음'
- */
-async function 잡아보기(재: 실행재료, serial: string, model: string, 케이스수: number, 번호표: string): Promise<{ serial: string; 기기: 호환성디바이스 | undefined; 화면: string | undefined } | null | '없음'> {
-  const 목록 = await 호환성디바이스목록();
-  if (목록 !== null && !목록.some((d) => d.serial === serial || (재.onePerModel && d.model === model))) return '없음';
-  const 후보 = [serial, ...(재.onePerModel ? (목록 ?? []).filter((d) => d.serial !== serial && d.model === model && d.state === 'IDLE').map((d) => d.serial) : [])];
-  for (const x of 후보) {
-    try {
-      const 잡음 = await 잡는다(재.팜, x, fetch, 잡을분(케이스수), 재.토큰, 번호표, 재.표시);
-      if ('화면' in 잡음) return { serial: x, 기기: 목록?.find((d) => d.serial === x), 화면: 잡음.화면 };
-    } catch (e) {
-      // 답이 늦게 왔을 뿐 팜은 잡았을 수 있다 — 놓고 다음 차례에 다시 본다
-      console.error(`[compat] 실행 ${재.runId} 이 ${x} 를 잡다 닿지 못했다: ${글(e)}`);
-      await 폰을돌려준다(재.팜, x, fetch, 재.토큰, 번호표);
-    }
-  }
-  return null;
-}
-
-async function 상태돌기(재: 실행재료, s: 도는실행, seq: number, 폰: { serial: string; 기기: 호환성디바이스 | undefined; 화면: string | undefined }, 케이스들: 실행케이스[]): Promise<void> {
+async function 상태돌기(재: 실행재료, s: 도는실행, seq: number, 폰: 상태폰, 번호표: string, 케이스들: 실행케이스[]): Promise<void> {
   const 화면열쇠 = `${String(재.runId)}#${String(seq)}`;
+  // 예약 디바이스의 사용 종료 시각을 들고 다닌다. 연장할 때마다 새 끝으로 바뀐다
+  const 할당 = { serial: 폰.serial, 번호표, ...(폰.끝 !== undefined && { 끝: 폰.끝 }) };
   if (폰.화면 !== undefined) 폰화면들.set(화면열쇠, 폰.화면);
   const fold = 폰.기기?.fold === 'folded' ? 'FOLDED' : 폰.기기?.fold === 'unfolded' ? 'OPEN' : null;
   try {
     // 중단이 먼저 STOPPED 로 닫았으면 돌지 않는다
     if (!(await 상태잡음(재.runId, seq, 폰.serial, fold))) return;
     // 프로시저는 그 케이스 줄 전부가 요청 하나다 — 늘리기는 보낼 때마다 부른다 (§3.13 「테스트 프로시저」)
-    for (const 단위 of 단위로(케이스들)) {
+    const 단위들 = 단위로(케이스들);
+    for (const [i, 단위] of 단위들.entries()) {
       if (s.멈춤) break;
-      await 잡기를늘린다(재.팜, 폰.serial, fetch, 재.토큰, 호환성번호표(재.runId, 재.시작, seq));
+      할당.끝 = (await 잡기를늘린다(재.팜, 폰.serial, fetch, 재.토큰, 번호표)) ?? 할당.끝;
+      // 예약 디바이스의 사용 종료 시각이 지났고 VISION 이 다음 예약에 넘겼다. 남은 케이스는 보내지 않고 닫는다 (정기실행 §3.16 "완료 시각을 넘기면")
+      if (await 예약끝났나(재.팜, 할당, 재.토큰, fetch, 재.표시)) {
+        for (const c of 단위들.slice(i).flat()) await 케이스끝(c.id, { status: 'NA', failedStep: null, steps: [], error: { message: 예약지남 }, checkState: null });
+        break;
+      }
       if (단위[0]!.execId === null) await 케이스돌기(재, s, seq, 폰.serial, 단위[0]!);
-      else await 프로시저돌기(재, s, seq, 폰.serial, 단위);
+      else await 프로시저돌기(재, s, seq, 폰.serial, 단위, 번호표);
     }
   } finally {
     폰화면들.delete(화면열쇠);
-    await 폰을돌려준다(재.팜, 폰.serial, fetch, 재.토큰, 호환성번호표(재.runId, 재.시작, seq));
+    // 예약 디바이스는 회차가 반납한다 — 반납하면 예약이 닫혀 같은 회차의 다음 줄이 디바이스를 다시 받지 못한다 (§3.13 "실행" 3 · 4 의 예외)
+    await 실행이놓는다(재.runId, 재.팜, 폰.serial, fetch, 재.토큰, 번호표);
     await 상태놓음(재.runId, seq);
     // 점검을 기다릴 케이스가 없던 상태는 바로 끝이다 — 실행이 다 돌 때까지 CHECKING 에 두지 않는다
     await 빈점검닫기(재.runId);
@@ -290,6 +281,7 @@ export async function 호환성중단(runId: number): Promise<{ aborted: number 
 /** admin 이 뜰 때 한 번 — 도는 호환성 실행은 멈추고 돌던 · 점검 중인 케이스는 닫고 잡혀 있던 디바이스를 놓는다 (§3.13 「실행」 6) */
 export async function 호환성다시켜기(): Promise<number> {
   const 놓을 = await 호환성정리();
+  // 정기 실행이 예약한 디바이스는 예약 번호표로 할당했으니 호환성 번호표 반납은 VISION 이 거절한다(409). 회차가 같은 번호표로 다시 받는다 (§3.13 "실행" 6 의 예외)
   const 팜 = 팜주소();
   if (팜 !== undefined) for (const x of 놓을) await 폰을돌려준다(팜, x.serial, fetch, await 실행팜토큰(x.runId).catch(() => undefined), 호환성번호표(x.runId, x.시작, x.seq));
   return 놓을.length;

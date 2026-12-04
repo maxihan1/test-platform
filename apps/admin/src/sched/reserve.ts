@@ -7,6 +7,7 @@ import { pool } from '../db/index.js';
 import { 팜주소, 폰을돌려준다 } from '../execution/farm.js';
 import { 서버팜토큰 } from '../execution/farmToken.js';
 import { 예약취소, 예약하기, 팜못닿음 } from './reserveFarm.js';
+import { 예약번호표 } from './reserveTicket.js';
 
 type 질의 = Pick<PoolClient, 'query'>;
 type 로그 = (말: string) => void;
@@ -19,9 +20,6 @@ export interface 예약막힘 {
   /** 저장을 되돌린(ROLLBACK) 뒤 부른다 — 먼저 취소한 옛 예약을 다시 예약한다. 던지지 않는다 */
   되돌리기: () => Promise<void>;
 }
-
-/** 번호표는 예약 표 줄 번호로 만든다 — admin 을 다시 켜도 DB 에서 같은 값을 읽는다 (러너 §5.2 "번호표") */
-export const 예약번호표 = (id: number): string => `sched-${id}`;
 
 interface 자리 { on: string; serial: string; start: Date; minutes: number }
 interface 예약줄 extends 자리 {
