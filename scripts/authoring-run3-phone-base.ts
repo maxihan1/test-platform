@@ -103,12 +103,15 @@ export function 폰앱링크(env: NodeJS.ProcessEnv): string | undefined {
   return 링크 || env.PLATFORM_APP;
 }
 
+const 링크preload = new URL('./authoring-app-link-preload.mjs', import.meta.url).href;
+
 export function 돌리기(트리: string, 결과폴더: string, 이름: string, 파일들: readonly string[], 폰환경값: Record<string, string>, 상한: number, env: NodeJS.ProcessEnv, 프로젝트 = 'android'): Promise<number> {
   const 로그 = openSync(join(결과폴더, `${이름}.log`), 'w');
   const 인자 = ['playwright', 'test', ...파일들.map((f) => `tests/${f}`), `--project=${프로젝트}`, '--workers=1', '--repeat-each=1', `--global-timeout=${Math.round(상한)}`, '--reporter=line,json'];
   const 자식 = spawn('npx', 인자, {
     cwd: 트리,
-    env: { ...env, ...폰환경값, PLAYWRIGHT_JSON_OUTPUT_FILE: join(결과폴더, `${이름}.json`), PLATFORM_OUTPUT_ID: 이름 },
+    // 세션마다 갱신된 링크를 읽게 preload 를 싣는다. 넘긴 PLATFORM_APP 은 파일이 없을 때만 쓰인다
+    env: { ...env, ...폰환경값, PLAYWRIGHT_JSON_OUTPUT_FILE: join(결과폴더, `${이름}.json`), PLATFORM_OUTPUT_ID: 이름, NODE_OPTIONS: `${env.NODE_OPTIONS ?? ''} --import=${링크preload}`.trim() },
     stdio: ['ignore', 로그, 로그],
   });
   return new Promise((풀림) => {
