@@ -26,21 +26,27 @@ export async function 조건잡기(
       body: JSON.stringify({ minutes: 분, ticket: 번호표, ...(패키지 !== undefined && { app: 패키지 }), ...표시 }),
       signal: AbortSignal.timeout(팜_제한_ms),
     });
+  // 답을 못 받았으면 VISION 은 할당했을 수 있다. 같은 번호표로 다시 보내면 VISION 이 새 디바이스를 고르지 않고 그 할당을 돌려줘 번호를 알고 반납한다 (러너 §5.2 "번호표" · LEFT-F1-47)
+  // ponytail: 첫 요청이 VISION 에 아예 안 닿았으면 다시 보낸 요청이 빈 디바이스를 새로 할당해 반납하므로 그 디바이스가 정리 동안 빠진다.
+  // 첫 요청을 VISION 이 아직 처리하는 중이라 다시 보낸 요청이 먼저 거절되면 그 할당은 못 찾는다. 둘 다 드물어 그대로 둔다
+  const 다시받아반납 = async (): Promise<void> => {
+    const 다시 = (await 요청().then((r) => (r.ok ? r.json() : null)).catch(() => null)) as { value?: { held?: { serial?: unknown } } } | null;
+    const 받은 = 다시?.value?.held?.serial;
+    if (typeof 받은 === 'string' && 받은 !== '') await 폰을돌려준다(팜, 받은, 부르기, 토큰, 번호표);
+  };
   for (;;) {
     let res: Response;
     try {
       res = await 요청();
     } catch (err) {
-      // 답이 늦었을 뿐 VISION 은 할당했을 수 있다. 같은 번호표로 다시 보내면 VISION 이 새 디바이스를 고르지 않고 그 할당을 돌려줘 번호를 알고 반납한다 (러너 §5.2 "번호표" · LEFT-F1-47)
-      // ponytail: 첫 요청이 VISION 에 아예 안 닿았으면 다시 보낸 요청이 빈 디바이스를 새로 할당해 반납하므로 그 디바이스가 정리 동안 빠진다. 답을 못 받는 일이 드물어 그대로 둔다
-      const 다시 = await 요청().then((r) => (r.ok ? r.json() : null)).catch(() => null) as { value?: { held?: { serial?: unknown } } } | null;
-      const 받은 = 다시?.value?.held?.serial;
-      if (typeof 받은 === 'string' && 받은 !== '') await 폰을돌려준다(팜, 받은, 부르기, 토큰, 번호표);
+      await 다시받아반납();
       throw err;
     }
     const 몸 = ((await res.json().catch(() => null)) as { value?: { refused?: unknown; soon?: unknown; held?: { serial?: unknown; screen?: unknown } } } | null)?.value;
     const serial = 몸?.held?.serial;
     if (res.ok && typeof serial === 'string' && serial !== '') return { serial, 번호표, 화면: 웹주소(몸?.held?.screen), 이름: await 모델이름(팜, serial, 부르기, 토큰) };
+    // 200 인데 번호가 없으면(본문을 읽다 끊김) · 중간 서버의 5xx 면 답을 못 받은 것과 같다
+    if (res.ok || res.status >= 500) await 다시받아반납();
     if (res.status === 409 && 몸?.soon === true && Date.now() < 끝) {
       await 쉬기(다시_볼_ms);
       continue;

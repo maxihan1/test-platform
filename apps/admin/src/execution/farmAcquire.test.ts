@@ -23,7 +23,21 @@ function 끊기는팜(다시답: () => Response | Promise<Response>) {
   return { 부르기: 부르기 as unknown as typeof fetch, 불림 };
 }
 
-describe('조건잡기 — 답을 못 받으면', () => {
+describe('조건잡기: 답을 못 받았을 때', () => {
+  it('중간 서버의 5xx 도 답을 못 받은 것으로 보고 같은 번호표로 다시 보내 받은 디바이스를 반납한다', async () => {
+    const 불림: string[] = [];
+    let 조건 = 0;
+    const 부르기 = vi.fn(async (주소: string | URL | Request, 설정?: RequestInit) => {
+      const 길 = String(주소).replace(팜, '');
+      불림.push(`${설정?.method ?? 'GET'} ${길}`);
+      if (길 !== '/api/devices/acquire') return 답(200, {});
+      조건 += 1;
+      return 조건 === 1 ? new Response('Bad Gateway', { status: 504 }) : 답(200, { held: { serial: 'R5CT' } });
+    }) as unknown as typeof fetch;
+    expect(await 조건잡기(팜, 30, undefined, undefined, 부르기)).toEqual({ 거절: 'Device VISION 이 디바이스를 할당하지 않았습니다: HTTP 504', 다시: false });
+    expect(불림).toEqual(['POST /api/devices/acquire', 'POST /api/devices/acquire', 'DELETE /api/devices/R5CT/hold']);
+  });
+
   it('같은 번호표로 한 번 더 보내 돌려받은 디바이스를 같은 번호표로 반납하고 처음 오류를 던진다', async () => {
     const { 부르기, 불림 } = 끊기는팜(() => 답(200, { held: { serial: 'R5CT' } }));
     await expect(조건잡기(팜, 30, undefined, undefined, 부르기)).rejects.toThrow('aborted due to timeout');
