@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { 기준글묶기, 기준글이름, 기준목록이름 } from './authoring-base-list.js';
-import { 기준글읽기, 서비스종류읽기, 품질검사들 } from './authoring-check-quality.js';
+import { 기준글읽기, 서비스종류읽기, 자료폴더환경, 품질검사들 } from './authoring-check-quality.js';
 
 const 밖 = mkdtempSync(join(tmpdir(), 'authoring-quality-'));
 afterAll(() => rmSync(밖, { recursive: true, force: true }));
@@ -169,5 +169,17 @@ describe('기준글읽기 · 서비스종류읽기', () => {
     expect(서비스종류읽기({ AUTHORING_APP_DIR: '/a' })).toBe('앱');
     expect(서비스종류읽기({ PLATFORM_API_AUTHS: '[{}]' })).toBe('API');
     expect(서비스종류읽기({})).toBe('웹');
+  });
+
+  it('작성 실행이 종류별 자료 폴더 환경값을 하나만 넘기고, 빠른 검사가 그 값으로 같은 종류를 읽는다 (PR #1216 남은 것)', () => {
+    expect(자료폴더환경({ 종류: 'API' }, '/자료')).toEqual({ AUTHORING_API_DIR: '/자료' });
+    expect(자료폴더환경({ 종류: 'APP' }, '/자료')).toEqual({ AUTHORING_APP_DIR: '/자료' });
+    expect(자료폴더환경({ 종류: 'SCREEN' }, '/자료')).toEqual({ AUTHORING_WEB_DIR: '/자료' });
+    expect(자료폴더환경({ 종류: 'GAME', 게임: true }, '/자료')).toEqual({ AUTHORING_GAME_DIR: '/자료' });
+    expect(자료폴더환경({}, '/자료')).toEqual({});
+    expect(서비스종류읽기(자료폴더환경({ 종류: 'API' }, '/자료'))).toBe('API');
+    expect(서비스종류읽기(자료폴더환경({ 종류: 'APP' }, '/자료'))).toBe('앱');
+    expect(서비스종류읽기(자료폴더환경({ 종류: 'SCREEN' }, '/자료'))).toBe('웹');
+    expect(서비스종류읽기(자료폴더환경({ 종류: 'GAME', 게임: true }, '/자료'))).toBe('게임');
   });
 });

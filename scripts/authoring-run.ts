@@ -35,9 +35,7 @@ import { 크롤끄기 } from './authoring-app-crawl.js';
 import { 뒤돌기끄기 } from './authoring-run3-bg.js';
 import { 앱번호달기, 앱시작적기 } from './authoring-app-compare.js';
 import { 앱탐색잇기 } from './authoring-app-explore.js';
-import { 앱자료환경 } from './authoring-check-app-held.js';
-import { 웹자료환경 } from './authoring-check-web-prep.js';
-import { API자료환경 } from './authoring-check-api-prep.js';
+import { 자료폴더환경 } from './authoring-check-quality.js';
 import { 앱학습끝줄, 앱학습하기 } from './authoring-app-learn.js';
 import { 앱학습프롬프트 } from './authoring-app-learn-prompt.js';
 import { 배운것받기 } from './authoring-app-learned.js';
@@ -50,7 +48,7 @@ import { 등록할줄, 만든계정가리기, 만든계정등록, 작성디바�
 import { PC게임못함, 게임화면받기, 받은빌드이름, 빌드이름기다리기, 받은팜토큰, 앱링크갈기, 앱맵받기, 앱화면받기, 요청표시환경, 잡은폰놓기, 잡은폰토큰, 탐색환경, 팜주소 } from './authoring-app-screen.js';
 import { 코드자리비우기 } from './authoring-code-repos.js';
 import { 앱문구받기 } from './authoring-apk-strings.js';
-import { PC게임환경, 게임자료환경 } from './authoring-check-game.js';
+import { PC게임환경 } from './authoring-check-game.js';
 import { 고칠케이스값 } from './authoring-run3-env.js';
 import { 게임올리기, 게임준비, 안다룬요소줄 } from './authoring-game.js';
 import { 캐시자리만들기 } from './authoring-game-build-data.js';
@@ -313,10 +311,7 @@ async function 사본에서(
     // 역방향 — 대상 서버·테스트 계정은 환경 변수로만. 프롬프트·인자에는 값을 안 싣는다 (§7 ★)
     ...(것.target === undefined ? {} : 대상환경(것.target)), ...계정환경(것.accounts, (글) => console.log(`[작성] ${것.id}번 ${글}`)), ...탐색환경(앱화면, 자리.자료), ...요청표시환경(것.requestedByName),
     ...(것.api === undefined ? {} : API환경(것.api, 자리.자료)), // API 대상 서버 · 인증 · 판 파일도 환경 변수로만 (도메인/API §3.8 「API 인증」)
-    ...(설정.종류 === 'API' ? { [API자료환경]: 자리.자료 } : {}), // 빠른 검사가 도우미 목록 표시 · 원문 · 가이드로 admin · 도우미 경로를 본다. API 문서 칸 없이 오는 표준 기획서 반영도 받는다 (도메인/API §3.8 "작성" · PRP-F5-01)
-    ...(설정.종류 === 'APP' && 설정.게임 !== true ? { [앱자료환경]: 자리.자료 } : {}), // 빠른 검사가 앱 보류의 해 본 기록(app-try)을 본다 — 장치 ② (§3.6 「★ 앱 배우기」)
-    ...(설정.종류 === 'SCREEN' ? { [웹자료환경]: 자리.자료 } : {}), // 빠른 검사가 도우미 목록 표시 · 애플리케이션 지도 · 표본 실행 기록으로 웹 준비 도우미를 본다 (§3.6 팬아웃 · PRP-F4-01)
-    ...(설정.게임 === true ? { [게임자료환경]: 자리.자료 } : {}), // 빠른 검사가 게임 지도(game-map.txt · game-elements.json)로 케이스 요소를 본다 (도메인/게임 §3.10 「작성 — 한 바퀴」 4)
+    ...자료폴더환경(설정, 자리.자료), // 빠른 검사가 종류와 자료 폴더를 안다 — 종류별로 무엇을 보는지는 함수 설명에
     ...고칠케이스값(테스트고침읽기(것)?.cases.map((x) => x.tcId), 설정.게임 === true || 설정.종류 === 'APP'), // 폰 돌려 보기가 고치기 전 케이스도 「그대로 한 번」 돌게 — 게임과 앱 (도메인/게임 §3.10 「실패 자동 수정」 3 의 1)
     ...(설정.프로시저 === true ? { AUTHORING_PROCEDURE: '1' } : {}), // 빠른 검사의 절 검사가 집을 때의 스위치를 본다 — 돌려 보기는 파일 꼴로 가른다 (§3.6 「프로시저 절 · 프로시저 번호」)
     ...(PC !== undefined ? { [PC게임환경]: 'windows' } : {}), // 빠른 검사의 platforms 기준 · 돌려 보기 명령의 PC 갈래 (도메인/게임 §3.10 「작성 — PC 게임은 PC 에서 읽고 돌려 본다」)
