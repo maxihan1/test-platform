@@ -245,7 +245,7 @@ async function 계획결과(트리: string, 폴더: string, env: NodeJS.ProcessE
   const 바꾼글들 = '까닭' in 바뀐 ? null : 바뀐.filter((f) => f.startsWith(`tests/${폴더}/`) && f.endsWith('.spec.ts') && existsSync(join(트리, f))).map((f) => readFileSync(join(트리, f), 'utf8'));
   const 바꾼번호들 = 바꾼글들?.flatMap((글) => 줄번호(글) ?? []) ?? null;
   const 읽은 = await 계획읽기(join(트리, 'tests', 폴더));
-  // admin 으로 데이터를 변경하는 줄의 writes 는 앱 작성만 본다. 게임은 케이스 대부분이 admin 으로 묶음 계정을 준비해(2026-12-04 BRM 474건 중 469건) 계정에만 딸린 준비는 writes 에 안 적고, 그 판단은 메인 AI 가 한다(LEFT-F1-48 사용자). 웹 · API 는 나누기 계획이 없다
+  // admin 으로 데이터를 변경하는 줄의 writes 는 앱 작성만 본다. 게임은 케이스 대부분이 admin 으로 묶음 계정을 준비해(2026-12-04 BRM 474건 중 469건) 계정에만 딸린 준비는 writes 에 안 적고, 그 판단은 메인 AI 가 한다(LEFT-F1-48 사용자). 웹 · API · PC 게임은 나누기 계획이 없다
   const 도우미폴더 = join(트리, 'tests', 폴더, 'helpers');
   const 도우미글들 = env[앱자료환경] && existsSync(도우미폴더) ? readdirSync(도우미폴더).filter((f) => f.endsWith('.ts')).map((f) => readFileSync(join(도우미폴더, f), 'utf8')) : [];
   const 관리줄 = env[앱자료환경] ? 관리준비빈writes(읽은?.계획 ?? null, 바꾼글들 ?? [], 쓰는도우미들(도우미글들)) : [];
