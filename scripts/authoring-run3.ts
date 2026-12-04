@@ -129,7 +129,13 @@ function 돌리기(트리: string, 결과폴더: string, 이름: string, 파일�
  */
 export const 부름기록이름 = (결과폴더: string, 머리: string) => {
   let 번호: number | undefined;
-  return (기기: string) => `${머리}-${(번호 ??= 다음번호(readdirSync(결과폴더), 머리))}${기기 === 'mobile' ? '-mobile' : ''}`;
+  return (기기: string): string => {
+    const 꼬리 = 기기 === 'mobile' ? '-mobile' : '';
+    // 로그는 돌리자마자 생기고 JSON 은 끝에 생긴다 — 로그도 쓴 번호로 본다. 그 사이 다른 부름이 이 번호의 같은 기기 기록을 먼저 썼으면 덮지 않게 새 번호를 받는다(code-review)
+    const 쓴것 = readdirSync(결과폴더).map((n) => n.replace(/\.log$/, '.json'));
+    if (번호 === undefined || 쓴것.includes(`${머리}-${번호}${꼬리}.json`)) 번호 = 다음번호(쓴것, 머리);
+    return `${머리}-${번호}${꼬리}`;
+  };
 };
 
 /**

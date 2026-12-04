@@ -46,11 +46,12 @@ export function 판에치트달기(자료: string | undefined, r: { 장면들?: 
 /**
  * 같은 판에서 읽은 값 파일에 달 표시 — 표시가 남아 있으면 함수 부르기 · 웨이브 넘기기 뒤의 판이라 웨이브 넘기기처럼 진행만 표시와 부른 함수를 단다.
  * 데이터 참조 칸은 근거가 되고 살아 있는 칸은 아니며, 보통 판에서 다시 읽으면 덮인다(authoring-game-bundles 값파일쓰기). 표시와 지금 장면이 둘 다 있고 다르면 판을 떠난 것이라 안 단다.
- * 장면을 못 읽었으면 단다 — 진행만 값은 보통 판이 다시 읽어 덮어서 넘치게 다는 쪽이 안전하다
+ * 지금 장면을 못 읽었으면 단다. 표시에 장면이 없으면 안 단다 — 그 표시는 장면으로 안 지워져 그 뒤 모든 판의 값 파일이 진행만이 된다(code-review)
+ * ponytail: 장면이 하나뿐인 게임은 표시가 안 지워져 함수를 한 번 부르면 그 뒤 값 파일이 다 진행만이다. 잦으면 표시의 때로 끝낸다
  */
 export function 진행만덧(자료: string | undefined, 장면?: string | null): { 진행만: true; call: string[] } | undefined {
   if (자료 === undefined) return undefined;
   const 표시 = 표시읽기(자료);
-  if (표시 === null || (표시.장면 !== null && typeof 장면 === 'string' && 장면 !== 표시.장면)) return undefined;
+  if (표시 === null || 표시.장면 === null || (typeof 장면 === 'string' && 장면 !== 표시.장면)) return undefined;
   return { 진행만: true, call: 표시.call ?? [] };
 }

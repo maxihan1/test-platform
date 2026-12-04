@@ -61,7 +61,7 @@ describe('치트 표시', () => {
     expect(existsSync(join(자료, 'game-cheat.json'))).toBe(true);
   });
 
-  it('표시가 남은 동안 같은 판에서 읽은 값 파일에 달 진행만 표시와 부른 함수를 준다 — 장면이 다르거나 표시가 없으면 안 준다 (PR #1210 남은 것)', () => {
+  it('표시가 남은 동안 같은 판에서 읽은 값 파일에 달 진행만 표시와 부른 함수를 준다 — 장면이 다르거나 표시가 없거나 표시에 장면이 없으면 안 준다 (PR #1210 남은 것)', () => {
     const 자료 = 새자료();
     expect(진행만덧(자료)).toBeUndefined();
     expect(진행만덧(undefined)).toBeUndefined();
@@ -71,7 +71,7 @@ describe('치트 표시', () => {
     expect(진행만덧(자료, null)).toEqual({ 진행만: true, call: ['/W|Spawner.Skip'] });
     expect(진행만덧(자료, 'Menu')).toBeUndefined();
     writeFileSync(join(자료, 'game-cheat.json'), JSON.stringify({ 장면: null, 때: '2026-11-27T00:00:00.000Z' }));
-    expect(진행만덧(자료, 'Menu')).toEqual({ 진행만: true, call: [] });
+    expect(진행만덧(자료, 'Menu')).toBeUndefined();
   });
 
   it('치트 판 기록은 판 기록으로 읽을 때 치트 표시가 붙고 곳셈이 판으로 안 센다', () => {

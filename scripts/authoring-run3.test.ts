@@ -136,6 +136,10 @@ describe('차례나누기 · 회차어림 · 다음번호 · 케이스경로', (
     writeFileSync(join(폴더, 'gate3-final-2.json'), '{}');
     expect(이름('mobile')).toBe('gate3-final-2-mobile');
     expect(부름기록이름(폴더, 'gate3-final')('mobile')).toBe('gate3-final-3-mobile');
+    const 다른 = 부름기록이름(폴더, 'gate3-final');
+    expect(다른('desktop')).toBe('gate3-final-3');
+    writeFileSync(join(폴더, 'gate3-final-3-mobile.log'), '');
+    expect(다른('mobile')).toBe('gate3-final-4-mobile');
   });
 
   it('맡은 파일은 tests/ · ./tests/ · 절대 경로를 다 받고 tests 밖이면 null', () => {
