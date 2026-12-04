@@ -7,7 +7,7 @@ import type { Game, Link, WaitOptions } from 'control-cli';
 import { runScope, stepScope, 기다림한도 } from './context.js';
 import { 함수를적게건다 } from './gameFns.js';
 import { 돌발팝업읽기, 돌발팝업을건다, 인자오류 } from './gamePopups.js';
-import { static도읽는get } from './gameStatic.js';
+import { static도감시하는watch, static도읽는get } from './gameStatic.js';
 
 // 실패 증적은 따로 둔 파일에 있다 — 가져다 쓰는 곳(test.ts · appFixture.ts)과 테스트 가짜가 game.js 를 보므로 여기서 다시 내보낸다
 export { captureGame, 게임증적을남긴다 } from './gameEvidence.js';
@@ -172,6 +172,7 @@ export async function openGame(
   const 드라이버: KitGame = Object.assign(game, {
     waitForValue,
     get: static도읽는get(game),
+    watch: static도감시하는watch(game),
     waitFor: (target: string, options: WaitOptions = {}): Promise<void> => 기다리기(target, { ...options, timeoutMs: 기다림한도(options.timeoutMs ?? WAIT.timeoutMs) }),
     touchDown: async (target: string, options?: Parameters<Game['touchDown']>[1]): Promise<number> => {
       // 타입만으로는 캐스트한 좌표가 지나간다 — 케이스는 좌표를 쓰지 않는다 (도메인/게임 결정 4)

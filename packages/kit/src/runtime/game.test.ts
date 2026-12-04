@@ -310,8 +310,9 @@ describe('openGame', () => {
         if (c.cmd === 'ping') return { ok: true, app: 'Sim', version: '1' };
         보낸.push(c);
         if (c.cmd === 'components') return c.target === '/Pool/Gone' ? { ok: false, error: '켜진 오브젝트 중에 /Pool/Gone 이 없습니다' } : { ok: true, components: [{ name: 'Walker', type: 'Sim.Walker' }] };
-        if (c.cmd === 'static-get') return String(c.prop) in statics ? { ok: true, value: statics[String(c.prop)] } : { ok: false, error: `${String(c.prop)} 칸이 없습니다` };
-        if (c.cmd !== 'get') return { ok: true };
+        // watch 는 주소가 있으면 get, 없으면 static-get 과 같은 답이다
+        if (c.cmd === 'static-get' || (c.cmd === 'watch' && c.target === undefined)) return String(c.prop) in statics ? { ok: true, value: statics[String(c.prop)] } : { ok: false, error: `${String(c.prop)} 칸이 없습니다` };
+        if (c.cmd !== 'get' && c.cmd !== 'watch') return { ok: true };
         if (c.prop === 'Walker.hp') return { ok: true, value: 10 };
         if (c.prop === 'Walker.stats.armor') return { ok: false, error: 'Walker.stats 에 armor 칸이 없습니다' };
         const 칸 = String(c.prop).split('.')[1];
@@ -327,6 +328,19 @@ describe('openGame', () => {
       expect(await 케이스.get('/Pool/Walker', 'Walker.Table.speed')).toBe(2);
       expect(보낸.filter((c) => c.cmd === 'static-get').map((c) => c.prop)).toEqual(['Sim.Walker.k_Cooldown', 'Sim.Walker.Table.speed']);
       await game.waitForValue('/Pool/Walker', 'Walker.k_Cooldown', 4.5);
+    });
+
+    it('watch 도 인스턴스 칸에 없으면 전체 타입 이름의 static 칸을 감시한다', async () => {
+      const { game, 보낸 } = await 정적게임();
+      const 케이스: GameDriver = game;
+      expect(await 케이스.watch('/Pool/Walker', 'Walker.k_Cooldown')).toBe(4.5);
+      expect(await 케이스.watch('/Pool/Walker', 'Walker.hp')).toBe(10);
+      expect(보낸.filter((c) => c.cmd === 'watch')).toEqual([
+        { cmd: 'watch', target: '/Pool/Walker', prop: 'Walker.k_Cooldown' },
+        { cmd: 'watch', prop: 'Sim.Walker.k_Cooldown' },
+        { cmd: 'watch', target: '/Pool/Walker', prop: 'Walker.hp' },
+      ]);
+      await expect(game.watch('/Pool/Gone', 'Walker.k_Cooldown')).rejects.toThrow('Walker 에 k_Cooldown 칸이 없습니다');
     });
 
     it('인스턴스 칸은 static 을 보지 않고, static 에도 없거나 다시 읽는 사이 오브젝트가 사라지면 처음 오류를 그대로 던진다', async () => {
