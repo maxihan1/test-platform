@@ -287,8 +287,9 @@
 
 ### ② 다른 저장소
 **무엇** 이 저장소 PR 로는 못 한다. 그 저장소에서 연다.
-- [ ] `LEFT-F1-04` 앱 화면 키 70줄이 `fragment_wrap` 하나에 몰림 — 화면 키를 짓는 appium-cli `src/crawl.ts` 를 수정해야 함(다른 저장소) (PR #1111 안 한 것)
+- [x] `LEFT-F1-04` 앱 화면 키 70줄이 `fragment_wrap` 하나에 몰림 — 화면 키를 짓는 appium-cli `src/crawl.ts` 를 수정해야 함(다른 저장소) (PR #1111 안 한 것)
   - 방법(2026-12-04 사용자 승인): Appium_cli `/acx` 로 연다. 본문 틀 id 가 여러 화면에서 같은 일반 틀(`fragment_wrap` 처럼 화면을 갈아 끼우는 틀)이면 그 안 화면을 구분하는 값으로 이름표를 짓는다. 수정 뒤 처음 훑을 때 MTA 지도의 기존 키가 한 번 바뀌어 화면이 신규로 보이는 것은 감수한다. test_platform 은 의존 버전만 올린다
+  - 근거 PR #1244 · 2026-12-04 · appium-cli PR #20 · v0.20.0 (id 컨테이너 안 툴바 제목을 키에 붙임 · 디바이스 실측 안 함)
 
 ### ③ 사용자 결정
 **무엇** 사용자가 정하면 ① 묶음으로 옮겨 만든다.
@@ -327,6 +328,7 @@
 - [ ] `LEFT-F1-49` 웹 · API 감싼 함수 가려내기(`scripts/authoring-check-prep-paths.ts` `감싼API들`)는 맨 위 함수 · const 화살표 함수만 본다. 객체 메서드(`export const api = { post(page, 경로) {…} }`)나 클래스 메서드로 감싸고 `api.post(page, '/…')` 로 부르면 경로를 못 읽는다. MTW · MTI 에는 0건이다. 그런 도우미가 실제 케이스에 나오면 따라간다(code-review 지적) (PR #1239 남은 것)
 - [ ] `LEFT-F1-50` API 검사(`scripts/authoring-check-api-prep.ts` `원문밖경로`)는 케이스 파일에서 `admin.post('/…')` 글자만 본다. 케이스가 `관리지우기(admin, '/v1/…', 대상)` 처럼 감싼 함수에 admin 경로를 넘기면 원문 대조를 안 한다(code-review 지적) (PR #1239 남은 것)
 - [ ] `LEFT-F1-51` 손본 웹 준비 도우미 가르기(`scripts/authoring-check-web-prep.ts` `손본준비도우미들`)는 기준 글도 지금 감싼 함수 목록으로 읽는다. 이번 작성이 감싼 함수만 GET → POST 로 변경하면 그 함수를 부르는 도우미는 글이 같아 안 손본 것으로 보여 표본 실행 검사를 건너뛴다. 감싼 함수는 파일을 가르지 않고 이름으로만 이어서 다른 파일의 같은 이름 함수와 섞일 수도 있다(code-review 지적) (PR #1239 남은 것)
+- [ ] `LEFT-F1-52` MTA 에 이미 저장된 화면 키 `app:.MainActivity/org.joinmastodon.android:id/fragment_wrap`(앱 조작 맵 줄 · 화면 기록 · 배운 줄 · PR #1058 의 page object 와 도우미 `flow-status.helper.ts` 의 `주소`)는 appium-cli v0.20.0 부터 크롤이 짓는 키(`…/fragment_wrap/<툴바 제목>`)와 다르고, 새 크롤이 옛 키 줄을 지우지 않는다. 호환 `case_screen.screen_url` 에도 남는다. 다음 MTA 크롤 뒤 새 키가 화면마다 나뉘는지(장치 ① 이 동작하는지) 보고, 옛 키 줄을 새 키로 옮기거나 삭제한다. 앱 검사(`scripts/authoring-check-app.ts` `앱화면키들`)가 배운 줄의 옛 키도 맞는 키로 받아 page object 의 옛 `주소` 를 못 잡으니, 정리할 때 이번 크롤 키로만 대조할지도 정한다(code-review 지적). 서버 테스트 실행기 · 작성 컨테이너가 v0.20.0 을 받은 뒤에 한다 (PR #1244 남은 것)
 
 ## OPS — 운영 이전 (Mac + 클라우드 1대 · 위에서부터 차례로)
 
