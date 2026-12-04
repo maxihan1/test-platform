@@ -86,7 +86,7 @@ description: 작성 에이전트(scripts/authoring-agent.ts — 서버 author �
 - AskUserQuestion(답할 사람이 없다. 사람은 PR 본문에서 표를 본다)
 - **다른 서비스의 테스트 폴더 읽기 · 베끼기** — 프롬프트의 테스트 폴더 말고 `tests/<다른 폴더>` 의 Page Object · 부품 · 도우미를 열거나 복사해 출발하지 않는다.
   같은 앱처럼 보여도 고객사 서비스끼리는 다른 제품이라 틀린 부품이 섞인다(R8 MKF 가 `tests/mku` 를 복사했다 · PRD-F9-32). 부품은 이번 서비스 화면에서 새로 만든다. 형식은 `tpx-cases` 의 `references/example.md` 본보기 하나만 본다. `tests/demo` · `tests/todo` 도 본보기가 아니다(`tests/todo` 는 케이스에서 locator 를 바로 쓴다 · 2026-11-02)
-- **작업 폴더 밖 파일 수정** — 바꾸는 것은 `tests/<폴더>/*.spec.ts` · `tests/<폴더>/pages/*.page.ts` · `tests/<폴더>/components/*.component.ts` · `tests/<폴더>/helpers/*.helper.ts` · 나누기 계획 `tests/<폴더>/device-plan.json` 와 `docs/cases/<접두사>.md` · 가이드 요약 `docs/cases/<접두사>.guide.md` · 도우미 가이드 `docs/cases/<접두사>.helpers.md`(`tpx-cases` `helpers.md`) · 얼린 설계 `docs/cases/<접두사>.design.json`(얼리기 명령이 쓴다) 뿐이다.
+- **작업 폴더 밖 파일 수정** — 바꾸는 것은 `tests/<폴더>/*.spec.ts` · `tests/<폴더>/pages/*.page.ts` · `tests/<폴더>/components/*.component.ts` · `tests/<폴더>/helpers/*.helper.ts` · 나누기 계획 `tests/<폴더>/device-plan.json` 와 `docs/cases/<접두사>.md` · 가이드 요약 `docs/cases/<접두사>.guide.md` · 도우미 가이드 `docs/cases/<폴더 대문자>.helpers.md`(`tpx-cases` `helpers.md`) · 얼린 설계 `docs/cases/<접두사>.design.json`(얼리기 명령이 쓴다) 뿐이다.
   표준 기획서 절이 있으면 자료 폴더의 결과 파일(`out/prd.json`)과 원장 사본(`npm run prd:ledger` 가 쓰는 `ledger.json`)도 바뀐다. 저장소 밖이라 커밋되지 않는다.
   다른 파일이 바뀌면 에이전트 스크립트가 push 를 거부한다. `tests/` · `docs/` 밖에 새로 만든 파일(실행 로그 등)은 에이전트가 지우고 올린다.
   필요한 출력은 `$TMPDIR` 에 둔다 (2026-10-03, 11203 이 `$로그` 파일 하나로 멈췄다)
