@@ -117,10 +117,35 @@ const 감싼글 = [
 describe('감싼API들 · 감싼 함수에 넘긴 경로 (LEFT-F1-39)', () => {
   it('경로를 매개변수로 받아 HTTP 메서드에 넘기는 함수와 그 자리 · 쓰는 메서드인지를 읽는다. Map 의 get 은 아니다', () => {
     expect([...감싼API들([감싼글])]).toEqual([
-      ['apiGet', { 자리: 1, 쓰기: false }],
-      ['apiPost', { 자리: 1, 쓰기: true }],
-      ['관리지우기', { 자리: 1, 쓰기: true }],
+      ['apiGet', { 자리: 1, 쓰기: false, 앞: '' }],
+      ['apiPost', { 자리: 1, 쓰기: true, 앞: '' }],
+      ['관리지우기', { 자리: 1, 쓰기: true, 앞: '' }],
     ]);
+  });
+
+  it('앞에 글자를 붙인 경로 · fetch 의 method · 감싼 함수를 또 감싼 함수 · this 매개변수를 따라가고, 매개변수로 받은 Set 의 delete 는 아니다', () => {
+    const 글 = [
+      'export function apiDelete(page: Page, 경로: string) {',
+      "  return 요청(page, 'DELETE', `/api/v1${경로}`);",
+      '}',
+      'export async function 요청(page: Page, 방법: string, 경로: string) {',
+      '  return page.request.fetch(경로, { method: 방법 });',
+      '}',
+      'export function 읽기(this: Ctx, 경로: string) {',
+      "  return this.page.request.fetch(경로, { method: 'GET' });",
+      '}',
+      'export function 빼기(목록: Set<string>, 이름: string) {',
+      '  목록.delete(이름);',
+      '}',
+    ].join('\n');
+    const 감싼 = 감싼API들([글]);
+    expect([...감싼]).toEqual([
+      ['요청', { 자리: 2, 쓰기: true, 앞: '' }],
+      ['읽기', { 자리: 0, 쓰기: false, 앞: '' }],
+      ['apiDelete', { 자리: 1, 쓰기: true, 앞: '/api/v1' }],
+    ]);
+    const 도우미 = "export async function 목록지우기(page: Page) {\n  await apiDelete(page, '/lists/3');\n  빼기(본것, '/x/y');\n}";
+    expect(준비도우미들({ 경로: 도우미경로, 글: 도우미 }, 감싼).map((d) => [d.이름, d.길들])).toEqual([['목록지우기', [{ 주소: '/api/v1/lists/3', 줄: 2 }]]]);
   });
 
   it('쓰는 메서드를 감싼 함수를 부르는 도우미는 준비 도우미이고 넘긴 경로를 읽는다. 읽기만 감싼 함수만 부르면 아니다', () => {
