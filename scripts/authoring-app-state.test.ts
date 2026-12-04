@@ -31,6 +31,11 @@ export { 안쪽 as 바깥계정 };
 export async function 아이디되비침(누구) {
   throw new Error(\`로그인 실패: \${누구.아이디}\`);
 }
+export const 조용한실패 = async (request) => (await request.post('/api/missing?token=t1', { data: {} })).status();
+export async function 계정조용한실패(누구) {
+  await fetch(누구.주소 + '/api/ping');
+  return (await fetch(누구.주소 + '/api/missing', { method: 'DELETE' })).status;
+}
 `;
 
 let 서버: Server;
@@ -46,6 +51,7 @@ beforeAll(async () => {
     req.on('data', (c: Buffer) => (몸 += c.toString()));
     req.on('end', () => {
       res.setHeader('content-type', 'application/json');
+      if (req.url?.startsWith('/api/missing') === true) res.statusCode = 404;
       res.end(JSON.stringify({ ok: true, 받음: 몸 === '' ? null : JSON.parse(몸) }));
     });
   });
@@ -119,6 +125,24 @@ describe('실행 — request 꼴 도우미 하나를 대상 서버로 부른다'
     } finally {
       rmSync(자료, { recursive: true, force: true });
     }
+  });
+
+  it('도우미가 던지지 않아도 4xx · 5xx 응답을 받았으면 1 — 실패 기록으로 남겨 근거가 되지 않는다', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const 자료 = mkdtempSync(join(tmpdir(), 'app-state-'));
+    자리들.push(자료);
+    const env = { PLATFORM_BASE_URL: 주소, AUTHORING_APP_DIR: 자료 };
+    expect(await 실행(['a', '조용한실패'], 트리(), env)).toBe(1);
+    expect(오류.mock.calls.at(-1)?.[0]).toContain('404 POST /api/missing');
+    expect(오류.mock.calls.at(-1)?.[0]).not.toContain('token=t1');
+    expect(await 실행(['a', '계정조용한실패', JSON.stringify([{ 주소 }])], 트리(), env)).toBe(1);
+    expect(오류.mock.calls.at(-1)?.[0]).toContain('404 DELETE /api/missing');
+    expect(오류.mock.calls.at(-1)?.[0]).not.toContain('200');
+    const 기록들 = readdirSync(join(자료, 앱기록자리)).map((f) => JSON.parse(readFileSync(join(자료, 앱기록자리, f), 'utf8')) as Record<string, unknown>);
+    expect(기록들).toHaveLength(2);
+    for (const r of 기록들) expect(r.오류).toMatch(/^응답 404 /);
+    expect(globalThis.fetch.name).toBe('fetch');
   });
 
   it('--admin 이면 어드민 키 헤더를 실은 request 로 부르고, 키가 없으면 부르지 않고 2', async () => {

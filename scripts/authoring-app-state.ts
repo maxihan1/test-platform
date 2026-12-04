@@ -9,7 +9,7 @@ import { lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFil
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { request } from '@playwright/test';
+import { type APIRequestContext, request } from '@playwright/test';
 import { 기본역할, 출처 } from '@platform/kit/accounts';
 import ts from 'typescript';
 
@@ -127,7 +127,46 @@ export function 계정채우기(값: unknown, 계정들: readonly { role?: unkno
   return 값;
 }
 
-/** 0 불렀다 · 1 도우미가 던졌다 · 2 부를 수 없다 */
+const HTTP방법 = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'fetch']);
+// 물음표 뒤(토큰이 실릴 수 있다)는 기록 · 출력에 안 남긴다
+const 경로만 = (주소: string): string => {
+  try {
+    return new URL(주소).pathname;
+  } catch {
+    return 주소.split(/[?#]/)[0]!;
+  }
+};
+
+/**
+ * 도우미가 받은 4xx · 5xx 응답을 모은다 — request 의 메서드와 전역 fetch 를 감싼다. 던지지 않는 도우미의 불러 본 기록이 근거가 되던 구멍이다(PR #1212 남은 것).
+ * 되돌리기를 꼭 불러 전역 fetch 를 원래대로 둔다
+ */
+export function 응답지켜보기(): { 감싸기: (r: APIRequestContext) => APIRequestContext; 틀린: string[]; 되돌리기: () => void } {
+  const 틀린: string[] = [];
+  const 적기 = (코드: number, 방법: string, 주소: string): void => void (코드 >= 400 && 틀린.push(`${String(코드)} ${방법.toUpperCase()} ${경로만(주소)}`));
+  const 원래 = globalThis.fetch;
+  globalThis.fetch = async (입력, 설정) => {
+    const res = await 원래(입력, 설정);
+    적기(res.status, 설정?.method ?? (입력 instanceof Request ? 입력.method : 'GET'), res.url);
+    return res;
+  };
+  const 감싸기 = (r: APIRequestContext): APIRequestContext =>
+    new Proxy(r, {
+      get(t, k) {
+        const v = Reflect.get(t, k, t) as unknown;
+        if (typeof v !== 'function') return v;
+        if (typeof k !== 'string' || !HTTP방법.has(k)) return (v as (...a: unknown[]) => unknown).bind(t);
+        return async (주소: unknown, 설정?: { method?: string }) => {
+          const res = await (v as (u: unknown, o?: unknown) => Promise<{ status(): number; url(): string }>).call(t, 주소, 설정);
+          적기(res.status(), k === 'fetch' ? (설정?.method ?? 'GET') : k, res.url());
+          return res;
+        };
+      },
+    });
+  return { 감싸기, 틀린, 되돌리기: () => void (globalThis.fetch = 원래) };
+}
+
+/** 0 불렀다 · 1 도우미가 던졌거나 4xx · 5xx 를 받았다 · 2 부를 수 없다 */
 export async function 실행(인자: string[], 트리 = process.cwd(), env: NodeJS.ProcessEnv = process.env): Promise<number> {
   const [폴더, 이름, 인자글] = 인자.filter((x) => x !== '--admin');
   if (폴더 === undefined || 이름 === undefined || !/^[\p{L}\p{N}_$]+$/u.test(이름)) {
@@ -204,8 +243,9 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     if (못남김 !== null) console.error(`[앱 상태 도우미] 기록을 못 남겼다. ${못남김}`);
   };
   let 값: unknown;
+  const 응답 = 응답지켜보기();
   try {
-    값 = await (함수 as (...a: unknown[]) => unknown)(...(요청 === null ? [] : [요청]), ...넘길);
+    값 = await (함수 as (...a: unknown[]) => unknown)(...(요청 === null ? [] : [응답.감싸기(요청)]), ...넘길);
   } catch (e) {
     const 글 = e instanceof Error ? e.message : String(e);
     남기기({ 오류: 글 });
@@ -213,7 +253,14 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     console.error(`[앱 상태 도우미] ${이름} 이 던졌다 — ${비밀가리기(글, 비밀들)}\n${안넣음}driver · page · 화면 객체를 받는 도우미는 이 명령으로 못 부른다. 아니면 경로 · 본문을 가이드와 다시 맞춘다`);
     return 1;
   } finally {
+    응답.되돌리기();
     await 요청?.dispose();
+  }
+  if (응답.틀린.length > 0) {
+    const 글 = `응답 ${응답.틀린.slice(0, 5).join(' · ')}`;
+    남기기({ 오류: 글 });
+    console.error(`[앱 상태 도우미] ${이름} 이 던지지 않았지만 ${글} 을 받았다 — 실패로 남긴다. 경로 · 본문을 가이드와 다시 맞추고 4xx 를 받으면 던지게 쓴다. 비우기 도우미는 없는 것을 지우지 말고 목록을 조회해 있는 것만 지운다`);
+    return 1;
   }
   남기기({ 값 });
   console.log(`[앱 상태 도우미] ${이름} 불렀다${요청 === null ? '' : ` · ${주소!}`}\n${결과글(값, 비밀들)}`);
