@@ -60,6 +60,38 @@ describe.skipIf(연결 === undefined)('정기 실행 세트 저장 때 디바이
     }
   });
 
+  it('후보는 디바이스를 쓰는 애플리케이션 · 시나리오와 호환성 세트의 디바이스 번호를 싣고, Device VISION 이 없는 서버는 모두 거짓이다', async () => {
+    const 시나리오 = async (이름: string, parts: object[]) => {
+      const id = Number((await 차림.pool.query<{ id: string }>('INSERT INTO scenario (service_id, name, created_by) VALUES ($1, $2, $3) RETURNING id', [차림.웹앱, 이름, 'xkv'])).rows[0]!.id);
+      await 차림.pool.query(`INSERT INTO scenario_version (scenario_id, version, parts, saved_by, saved_by_name) VALUES ($1, 1, $2, 'xkv', '검사')`, [id, JSON.stringify(parts)]);
+      return id;
+    };
+    const 앱단계 = await 시나리오('XKV 앱 흐름', [{ kind: 'case', tcId: 'XKV-FN-009' }]);
+    const 웹단계 = await 시나리오('XKV 웹 흐름', [{ kind: 'wait', ms: 10 }]);
+    const 후보 = async () => (await 부르기('GET', `/api/sched/candidates?projectId=${차림.프로젝트}`)).json() as {
+      services: { prefix: string; device: boolean }[];
+      scenarios: { id: number; device: boolean }[];
+      compatSets: { id: number; devices: string[] }[];
+    };
+    try {
+      const 있음 = await 후보();
+      expect(있음.services.map((x) => [x.prefix, x.device])).toEqual([['XKV', true], ['XKVW', false]]);
+      expect(있음.scenarios.map((x) => [x.id, x.device])).toEqual([[앱단계, true], [웹단계, false]]);
+      expect(있음.compatSets).toEqual([expect.objectContaining({ id: 차림.호환성세트, devices: ['XKV-C1'] })]);
+
+      delete process.env.DEVICE_FARM_URL;
+      try {
+        const 없음 = await 후보();
+        expect(없음.services.every((x) => !x.device) && 없음.scenarios.every((x) => !x.device)).toBe(true);
+      } finally {
+        process.env.DEVICE_FARM_URL = `http://127.0.0.1:${(차림.팜.address() as { port: number }).port}`;
+      }
+    } finally {
+      await 차림.pool.query('DELETE FROM scenario_version WHERE scenario_id = ANY($1::bigint[])', [[앱단계, 웹단계]]);
+      await 차림.pool.query('DELETE FROM scenario WHERE id = ANY($1::bigint[])', [[앱단계, 웹단계]]);
+    }
+  });
+
   it('웹 줄만 담은 세트는 예약하지 않고 세트줄 reserve 가 null 이다', async () => {
     const id = await 만들기(기본({ items: [{ kind: 'FN', service: 'XKVW', tcIds: null }], envs: [{ service: 'XKVW', env: 'qa' }], devices: undefined, reserveMinutes: undefined }));
     expect(팜상태.예약들.size).toBe(0);

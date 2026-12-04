@@ -6,7 +6,8 @@ import { 호환성요약들 } from '../compat/runView.js';
 import { pool } from '../db/index.js';
 import { 쓰는접두사 } from '../scenario/mixed.js';
 import { 접은판정SQL } from '../scenario/verdict.js';
-import type { 앱 } from './check.js';
+import { 팜주소 } from '../execution/farm.js';
+import { 디바이스줄인가, type 앱, type 재료 } from './check.js';
 import { 실행가능붙이기 } from './store.js';
 
 export interface 회차실행 {
@@ -137,8 +138,8 @@ export async function 지난결과들(setIds: readonly number[]): Promise<Map<nu
 export async function 후보들(projectId: number) {
   const [앱, 시, 호] = await Promise.all([
     // UI 번호 꼴은 catalog/rules.ts tcId종류 와 같은 뜻이다
-    pool.query<{ id: string; prefix: string; name: string; kind: 앱['kind']; procedure_mode: boolean; fn: number; ui: number }>(
-      `SELECT s.id, s.prefix, s.name, s.kind, s.procedure_mode,
+    pool.query<{ id: string; prefix: string; name: string; kind: 앱['kind']; procedure_mode: boolean; game_platform: 앱['gamePlatform']; fn: number; ui: number }>(
+      `SELECT s.id, s.prefix, s.name, s.kind, s.procedure_mode, s.game_platform,
               count(c.tc_id) FILTER (WHERE c.tc_id !~ '^[^-]+-UI-([A-Z][A-Z0-9]{1,7}-)?[0-9]{3}$')::int AS fn,
               count(c.tc_id) FILTER (WHERE c.tc_id ~ '^[^-]+-UI-([A-Z][A-Z0-9]{1,7}-)?[0-9]{3}$')::int AS ui
          FROM service s LEFT JOIN test_case c ON c.tc_id LIKE s.prefix || '-%' AND c.is_active
@@ -153,18 +154,22 @@ export async function 후보들(projectId: number) {
         WHERE s.project_id = $1 AND s.is_active AND sc.is_active ORDER BY sc.id`,
       [projectId],
     ),
-    pool.query<{ id: string; name: string; prefix: string }>(
-      `SELECT c.id, c.name, s.prefix FROM compat_set c JOIN service s ON s.id = c.service_id
+    pool.query<{ id: string; name: string; prefix: string; devices: { serial?: unknown }[] }>(
+      `SELECT c.id, c.name, s.prefix, c.devices FROM compat_set c JOIN service s ON s.id = c.service_id
         WHERE s.project_id = $1 AND s.is_active AND c.is_active ORDER BY c.id`,
       [projectId],
     ),
   ]);
-  const 앱들 = new Map(앱.rows.map((x) => [Number(x.id), { id: Number(x.id), prefix: x.prefix, name: x.name, kind: x.kind, isActive: true, projectId, procedureMode: x.procedure_mode }]));
+  const 앱들 = new Map(앱.rows.map((x) => [Number(x.id), { id: Number(x.id), prefix: x.prefix, name: x.name, kind: x.kind, isActive: true, projectId, procedureMode: x.procedure_mode, gamePlatform: x.game_platform }]));
   const 가능 = await 실행가능붙이기(projectId, 앱들, 시.rows.map((x) => ({ id: Number(x.id), serviceId: Number(x.service_id), isActive: true, name: x.name, parts: x.parts })));
+  // 디바이스를 쓰는지는 세트가 예약하는 줄과 같은 규칙이다(check.ts 디바이스줄인가) — Device VISION 이 없는 서버는 예약하지 않아 모두 거짓
+  const 팜있다 = 팜주소() !== undefined;
+  const 재: 재료 = { projectId, 앱들, 서버들: new Map(), 시나리오: 가능, 호환성: new Map(), 살아있는케이스: new Set() };
+  const 줄 = (kind: 'FN' | 'E2E', serviceId: number, scenarioId: number | null) => ({ kind, serviceId, tcIds: null, scenarioId, compatSetId: null });
   return {
     // procedure — 「프로시저 작성」을 켠 애플리케이션은 마법사가 UI 탭에서 빼고 기능 「전체」를 둘의 합으로 보인다 (§3.16 「테스트 프로시저」)
-    services: 앱.rows.map((x) => ({ prefix: x.prefix, name: x.name, kind: x.kind, procedure: x.procedure_mode, fn: x.fn, ui: x.ui })),
-    scenarios: 시.rows.map((x) => ({ id: Number(x.id), name: x.name, service: x.prefix, path: 쓰는접두사(x.parts, x.prefix), runnable: 가능.get(Number(x.id))?.runnable ?? false })),
-    compatSets: 호.rows.map((x) => ({ id: Number(x.id), name: x.name, service: x.prefix })),
+    services: 앱.rows.map((x) => ({ prefix: x.prefix, name: x.name, kind: x.kind, procedure: x.procedure_mode, fn: x.fn, ui: x.ui, device: 팜있다 && 디바이스줄인가(줄('FN', Number(x.id), null), 재) })),
+    scenarios: 시.rows.map((x) => ({ id: Number(x.id), name: x.name, service: x.prefix, path: 쓰는접두사(x.parts, x.prefix), runnable: 가능.get(Number(x.id))?.runnable ?? false, device: 팜있다 && 디바이스줄인가(줄('E2E', Number(x.service_id), Number(x.id)), 재) })),
+    compatSets: 호.rows.map((x) => ({ id: Number(x.id), name: x.name, service: x.prefix, devices: x.devices.flatMap((d) => (typeof d.serial === 'string' ? [d.serial] : [])) })),
   };
 }

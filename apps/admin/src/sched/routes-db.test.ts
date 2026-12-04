@@ -309,12 +309,12 @@ describe.skipIf(연결 === undefined)('정기 실행 세트 통로', { timeout: 
     expect(res.statusCode).toBe(200);
     const b = res.json() as { services: object[]; scenarios: object[]; compatSets: object[] };
     expect(b.services).toEqual([
-      { prefix: 'XKS', name: 'XKS 앱', kind: 'SCREEN', procedure: false, fn: 2, ui: 1 },
-      { prefix: 'XKSA', name: 'XKSA 앱', kind: 'API', procedure: false, fn: 1, ui: 0 },
-      { prefix: 'XKSM', name: 'XKSM 앱', kind: 'SCREEN', procedure: false, fn: 0, ui: 0 },
+      { prefix: 'XKS', name: 'XKS 앱', kind: 'SCREEN', procedure: false, fn: 2, ui: 1, device: false },
+      { prefix: 'XKSA', name: 'XKSA 앱', kind: 'API', procedure: false, fn: 1, ui: 0, device: false },
+      { prefix: 'XKSM', name: 'XKSM 앱', kind: 'SCREEN', procedure: false, fn: 0, ui: 0, device: false },
     ]);
-    expect(b.scenarios).toEqual([{ id: 섞인시나리오, name: '주문 흐름', service: 'XKS', path: ['XKS', 'XKSM'], runnable: true }]);
-    expect(b.compatSets).toEqual([{ id: 호환성세트, name: '주요 폰', service: 'XKS' }]);
+    expect(b.scenarios).toEqual([{ id: 섞인시나리오, name: '주문 흐름', service: 'XKS', path: ['XKS', 'XKSM'], runnable: true, device: false }]);
+    expect(b.compatSets).toEqual([{ id: 호환성세트, name: '주요 폰', service: 'XKS', devices: [] }]);
   });
 
   it('보기는 그 프로젝트의 실행 read, 쓰기는 write — 다른 프로젝트 사람은 못 본다', async () => {
