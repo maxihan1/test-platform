@@ -10,7 +10,7 @@ export function 밀리면던지는기록(game: Pick<Game, 'texts' | 'changes'>):
   const 글기록 = game.texts.bind(game);
   const 값기록 = game.changes.bind(game);
   const 밀림 = (이름: string, since: number, dropped: number | undefined): void => {
-    if (since > 0 && dropped !== undefined && dropped > 0) throw new Error(`${이름}이 500줄을 넘겨 ${since}번 뒤 ${dropped}줄이 밀렸습니다. 매 프레임 바뀌는 칸(위치 · 시간)을 watch 하지 않고, 동작 바로 앞에서 last 를 받습니다`);
+    if (since > 0 && dropped !== undefined && dropped > 0) throw new Error(`${이름}이 500줄을 넘겨 ${since}번 뒤 ${dropped}줄이 밀렸습니다. 매 프레임 변경되는 칸(위치 · 시간)을 watch 하지 않고, 동작 바로 앞에서 last 를 받습니다`);
   };
   return {
     texts: async (since = 0) => {
