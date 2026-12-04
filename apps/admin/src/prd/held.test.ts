@@ -185,6 +185,24 @@ describe.skipIf(연결 === undefined)('PRD 보류 칸', () => {
     }
   });
 
+  it('"어드민 키"는 작성이 키를 가져가는 줄에 넣어야 등록으로 센다 · 웹 정방향 뿌리의 계정 줄이 아닌 다른 줄에만 넣으면 미등록', async () => {
+    await 판.원본({ coverage: 다덮은셈 });
+    await 보류넣기([['XHC-REQ-001', '어드민 키']]);
+    await q(
+      `INSERT INTO service_env (service_id, env, base_url, admin_key)
+       VALUES ($1, 'zz-dev', 'https://dev.xhc.test', jsonb_build_object('header', 'X-Admin-Key', 'value', 'xhc-admin-key-raw-0092'))`,
+      [판.서비스],
+    );
+    try {
+      expect((await 보류읽기(판.서비스)).roles).toEqual([{ role: '어드민 키', count: 1, registered: false }]);
+      await q(`UPDATE service_env SET admin_key = jsonb_build_object('header', 'X-Admin-Key', 'value', 'xhc-admin-key-raw-0093') WHERE service_id = $1 AND env = 'qa'`, [판.서비스]);
+      expect((await 보류읽기(판.서비스)).roles).toEqual([{ role: '어드민 키', count: 1, registered: true }]);
+    } finally {
+      await q(`DELETE FROM service_env WHERE service_id = $1 AND env = 'zz-dev'`, [판.서비스]);
+      await q(`UPDATE service_env SET admin_key = NULL WHERE service_id = $1`, [판.서비스]);
+    }
+  });
+
   it('응답에 비밀번호 원문이 없다', async () => {
     await 보류넣기([['XHC-REQ-001', '관리자'], ['XHC-REQ-003', '일반 회원']]);
     const r = await app.inject({ method: 'GET', url: '/api/prd?service=XHC' });

@@ -56,6 +56,18 @@ describe('빼는폼', () => {
     expect(빼는폼({ ...역할, 제출이름: '검색', 액션: '/admin/accounts', 주소: 'https://m.test/admin/accounts?origin=local', 제목: '계정' })).toBeNull();
     expect(빼는폼({ ...역할, 제출이름: '신고', 액션: '/users/5/report', 주소: 'https://m.test/@bob', 제목: '신고하기' })).toBeNull();
   });
+
+  it('관리자 화면의 사이트 설정 폼은 뺀다 · 테스트 계정 프로필 폼은 한다 (LEFT-F1-12)', () => {
+    const 소개 = { 제출이름: '변경 사항 저장', 액션: '/admin/settings/about', 주소: 'https://m.test/admin/settings/about', 제목: '정보 - Mastodon QA', 비밀번호칸: 0, 이메일칸: 0 };
+    expect(빼는폼(소개)).toBe('사이트 설정');
+    expect(빼는폼({ ...소개, 액션: '/admin/settings/branding', 주소: 'https://m.test/admin/settings/branding' })).toBe('사이트 설정');
+    expect(빼는폼({ ...소개, 액션: '', 주소: 'https://m.test/관리자/환경설정' })).toBe('사이트 설정');
+    expect(빼는폼({ ...소개, 액션: '/admin/announcements', 주소: 'https://m.test/admin/announcements/new' })).toBe('사이트 설정');
+    expect(빼는폼({ ...소개, 액션: '/admin/rules', 주소: 'https://m.test/admin/rules' })).toBe('사이트 설정');
+    expect(빼는폼({ ...소개, 액션: '/admin/email_domain_blocks', 주소: 'https://m.test/admin/email_domain_blocks/new' })).toBe('사이트 설정');
+    expect(빼는폼({ ...소개, 액션: '/settings/profile', 주소: 'https://m.test/settings/profile', 제목: '프로필 - Mastodon QA' })).toBeNull();
+    expect(빼는폼({ ...소개, 제출이름: '검색', 액션: '/admin/accounts', 주소: 'https://m.test/admin/accounts', 제목: '계정' })).toBeNull();
+  });
 });
 
 describe('줄 만들기', () => {
