@@ -262,6 +262,10 @@ export async function 서비스고치기(id: number, 수정: 서비스수정): P
     if (rows.rowCount === 0) throw new 설정오류('NOT_FOUND');
     // 옮겨서 비게 된 프로젝트는 서비스를 지울 때와 같이 지운다 — 처음 옮길 때 서비스마다 같은 이름 프로젝트가 있어 안 지우면 빈 프로젝트가 쌓인다
     if (옛프로젝트 !== undefined) {
+      // 지울 프로젝트의 정기 실행 디바이스 예약을 먼저 푼다 — 세트와 예약 표가 같이 지워지면 VISION 예약이 14일까지 남는다 (§3.16 "디바이스 예약" "수정 · 끄기")
+      // 정기 실행 모듈은 실행 · 토큰 모듈을 읽어 설정 모듈과 고리가 생기므로 쓸 때 부른다
+      const { 프로젝트예약풀기 } = await import('../sched/reserve.js');
+      await 프로젝트예약풀기(client, Number(옛프로젝트));
       await client.query(
         'DELETE FROM project p WHERE p.id = $1 AND NOT EXISTS (SELECT 1 FROM service s WHERE s.project_id = p.id)',
         [옛프로젝트],

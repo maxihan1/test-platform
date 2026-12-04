@@ -3,7 +3,7 @@
 import type { ScenarioPart } from '@platform/kit';
 
 import { tcId종류 } from '../catalog/rules.js';
-import { 쓰는접두사 } from '../scenario/mixed.js';
+import { 케이스접두사, 쓰는접두사 } from '../scenario/mixed.js';
 
 export type 줄종류 = 'FN' | 'UI' | 'E2E' | 'COMPAT';
 export interface 줄 {
@@ -24,6 +24,8 @@ export interface 앱 {
   projectId: number;
   /** 「프로시저 작성」을 켰나 — 켠 애플리케이션은 케이스 실행 종류가 하나라 세트도 기능 줄 하나만 담는다 (§3.16 「테스트 프로시저」) */
   procedureMode: boolean;
+  /** 게임이 도는 곳 — windows 는 PC 게임이라 Device VISION 디바이스를 예약하지 않는다 (§3.16 "디바이스 예약" "예약하는 세트") */
+  gamePlatform?: 'android' | 'windows' | null;
 }
 
 export interface 재료 {
@@ -63,6 +65,18 @@ export function 줄앱(x: 줄, 재: 재료): 앱 | undefined {
 }
 
 const 앱찾기 = (재: 재료, prefix: string) => [...재.앱들.values()].find((a) => a.prefix === prefix);
+
+const 모바일앱인가 = (a: 앱 | undefined) => a?.kind === 'APP' || (a?.kind === 'GAME' && a.gamePlatform !== 'windows');
+
+/**
+ * Device VISION 디바이스를 쓰는 줄 — Android 앱 · 모바일 게임의 기능 · UI 줄, 앱 · 게임 케이스 단계가 든 E2E 줄, 호환성 줄.
+ * 웹 · API · PC 게임 줄은 아니다. 이런 줄이 하나라도 있으면 세트가 디바이스를 예약한다 (§3.16 "디바이스 예약" "예약하는 세트")
+ */
+export function 디바이스줄인가(x: 줄, 재: 재료): boolean {
+  if (x.kind === 'COMPAT') return true;
+  if (x.kind === 'E2E') return (재.시나리오.get(x.scenarioId!)?.parts ?? []).some((p) => p.kind === 'case' && 모바일앱인가(앱찾기(재, 케이스접두사(p.tcId))));
+  return 모바일앱인가(재.앱들.get(x.serviceId));
+}
 
 /** 섞인 E2E 가 지나가는 다른 애플리케이션은 시작 애플리케이션 서버와 같은 이름의 줄로 간다 (시나리오 §3.7 「대상 서버는 이름으로 짝짓는다」) */
 function 지나가는서버까닭(x: 줄, 시작: 앱, env: string, 재: 재료): 빠진까닭 | null {

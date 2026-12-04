@@ -8,9 +8,12 @@ import { 칸이되나 } from '../auth/permissions.js';
 import { 시간대확인, 틀린시간대 } from '../reporting/dashboardResults.js';
 import { MAX_ITEMS } from '../execution/store.js';
 import { pool } from '../db/index.js';
+import { 시리얼 } from '../perf/devices.js';
 import { 정수 } from '../routeParams.js';
 import { type 재료, type 줄, 기준앱, 빠진셈, 저장문제, 줄앱, 줄이름 } from './check.js';
 import { 지난결과들, 회차들, 후보들 } from './calendar.js';
+import { 예약맞추기, 예약실패들, type 예약까닭 } from './reserve.js';
+import { 예약칸문제, 예약하는세트인가 } from './reserveCheck.js';
 import { type 세트, type 세트몸, 세트들읽기, 세트바꾸기, 세트쓰기, 재료읽기, 지났나 } from './store.js';
 
 // 2026-13-01 처럼 꼴만 맞는 날짜는 Invalid Date 라 toISOString 이 던진다 — 먼저 걸러 400 으로 낸다
@@ -31,6 +34,9 @@ const 본문칸 = z.object({
   items: z.array(줄모양).max(50),
   envs: z.array(z.object({ service: z.string(), env: z.string().min(1) })).max(50),
   report: z.enum(['WEEK', 'MONTH']).optional(),
+  // 예약할 디바이스 번호 · 예약 길이 — 디바이스를 쓰는 줄이 있으면 둘 다, 없으면 둘 다 뺀다 (§7 POST · DRS-F2-01)
+  devices: z.array(z.string().regex(시리얼, '디바이스 번호 형식이 아닙니다')).min(1).max(20).refine((x) => new Set(x).size === x.length, '같은 디바이스가 두 번 있습니다').optional(),
+  reserveMinutes: z.number().int().min(30).max(240).multipleOf(30).optional(),
 });
 /** 리포트 일정은 담은 테스트 · 대상 서버가 없고, 세트는 담은 테스트가 하나 이상이다 (§3.16 「리포트 일정」 · §7 POST) */
 const 담은것 = (b: z.infer<typeof 본문칸>, ctx: z.RefinementCtx) => {
@@ -47,13 +53,21 @@ const 막힘 = (reply: FastifyReply, 필요: 'read' | 'write') => reply.code(403
 const 모양오류 = (e: z.ZodError) =>
   e.issues.map((i) => `${i.path.map((p, n) => (n === 1 && i.path[0] === 'items' && typeof p === 'number' ? p + 1 : String(p))).join('.')}: ${i.message}`).join(' · ');
 const 없음 = (reply: FastifyReply) => reply.code(404).send({ error: 'NOT_FOUND' });
+/** 디바이스 예약이 저장을 막았다 — 다른 예약 400 DEVICE_RESERVED(conflicts) · 닿지 못함 502 (§7 POST) */
+const 예약막힘답 = (reply: FastifyReply, 까닭: 예약까닭) => {
+  if (까닭 === 'FARM_UNREACHABLE') return reply.code(502).send({ error: 'FARM_UNREACHABLE' });
+  if ('conflicts' in 까닭) return reply.code(400).send({ error: 'INVALID_REQUEST', detail: 'DEVICE_RESERVED', conflicts: 까닭.conflicts });
+  return 잘못(reply, `devices: ${까닭.없는디바이스} 는 Device VISION 에 없는 디바이스입니다`);
+};
+/** 저장 트랜잭션 안에서 부른다 — 앞으로의 예약을 저장한 세트 값과 맞춘다 */
+const 저장예약 = (c: Parameters<typeof 예약맞추기>[0], id: number) => 예약맞추기(c, id, '저장');
 
 /** 그 프로젝트의 실행 칸이 되나 — 권한은 프로젝트에 붙어 그 프로젝트 애플리케이션 줄마다 같은 값이다 (인증 §3.5) */
 const 프로젝트칸 = (req: FastifyRequest, projectId: number, 필요: 'read' | 'write') =>
   req.user?.services.some((s) => s.projectId === projectId && 칸이되나(s.permissions.runs, 필요)) ?? false;
 
 /** 세트줄 (§7) — 재료는 같은 프로젝트 세트들을 한 번에 읽은 것이다 */
-function 세트줄(s: 세트, 재: 재료, 지난: Awaited<ReturnType<typeof 지난결과들>>, 기준있는앱: Map<number, number>) {
+function 세트줄(s: 세트, 재: 재료, 지난: Awaited<ReturnType<typeof 지난결과들>>, 기준있는앱: Map<number, number>, 실패: { on: string; reason: string }[]) {
   const 앱이름 = (id: number) => 재.앱들.get(id)?.prefix ?? '';
   const 기준 = 기준앱(s.줄들, s.days, 재.앱들);
   const 다른기준 = 기준 === null ? undefined : 기준있는앱.get(기준);
@@ -80,6 +94,10 @@ function 세트줄(s: 세트, 재: 재료, 지난: Awaited<ReturnType<typeof 지
     avgMinutes: 지난.get(s.id)?.avgMinutes ?? null,
     last: 지난.get(s.id)?.last ?? null,
     baseable: 기준 !== null && (다른기준 === undefined || 다른기준 === s.id),
+    devices: s.devices,
+    reserveMinutes: s.reserveMinutes,
+    // 디바이스를 쓰는 줄이 없으면 null · 쓰는 줄이 있는데 디바이스가 비면 NONE(이 기능 전 세트) · 앞으로 예약하지 못한 날이 있으면 FAILED (§7 세트줄 reserve)
+    reserve: !예약하는세트인가(s.줄들, 재) ? null : s.devices === null ? { state: 'NONE' as const, failed: [] } : { state: 실패.length > 0 ? ('FAILED' as const) : ('OK' as const), failed: 실패 },
   };
 }
 
@@ -88,9 +106,9 @@ async function 세트줄들(projectId: number, 고를번호?: number) {
   // 기준 세트는 프로젝트 전체에서 찾고, 무거운 재료 · 지난 결과는 돌려줄 세트만 읽는다
   const 고른 = 세트들.filter((s) => 고를번호 === undefined || s.id === 고를번호);
   // 기준 꼴은 애플리케이션의 「프로시저 작성」 스위치를 본다 — 앱 표는 프로젝트 애플리케이션을 다 담아 기준 세트의 앱도 든다
-  const [재, 지난] = await Promise.all([재료읽기(projectId, 고른.flatMap((s) => s.줄들)), 지난결과들(고른.map((s) => s.id))]);
+  const [재, 지난, 실패] = await Promise.all([재료읽기(projectId, 고른.flatMap((s) => s.줄들)), 지난결과들(고른.map((s) => s.id)), 예약실패들(고른.map((s) => s.id))]);
   const 기준있는앱 = new Map(세트들.flatMap((s) => { const a = s.isBase ? 기준앱(s.줄들, s.days, 재.앱들) : null; return a === null ? [] : [[a, s.id] as const]; }));
-  return 고른.map((s) => 세트줄(s, 재, 지난, 기준있는앱));
+  return 고른.map((s) => 세트줄(s, 재, 지난, 기준있는앱, 실패.get(s.id) ?? []));
 }
 
 type 본문 = z.infer<typeof 고치기본문>;
@@ -128,7 +146,10 @@ async function 검사(b: 본문, projectId: number, tz: string, 옛: 세트 | nu
   // 세트 ↔ 리포트 일정을 바꾸면 지난 회차의 실행 · 리포트가 다른 꼴의 줄을 가리킨다
   if (옛 !== null && (옛.report === null) !== (report === null)) return report === null ? 'report: 리포트 일정을 세트로 변경하지 못합니다' : 'report: 세트를 리포트 일정으로 변경하지 못합니다';
   const 정리days = days === null ? null : [...new Set(days)].sort((x, y) => x - y);
-  if (report !== null) return { name: b.name, at: b.at, days: 정리days, onceOn, report, 줄들: [], 고름: new Map() };
+  if (report !== null) {
+    if (b.devices !== undefined || b.reserveMinutes !== undefined) return 'devices: 리포트 일정은 디바이스를 예약하지 않습니다';
+    return { name: b.name, at: b.at, days: 정리days, onceOn, report, 줄들: [], 고름: new Map(), devices: null, reserveMinutes: null };
+  }
   // 줄이 가리키는 번호를 먼저 읽어야 E2E · 호환성의 애플리케이션을 안다 — 애플리케이션 칸은 판정 재료를 읽은 뒤 채운다
   const 미리 = b.items.map((x): 줄 => ({ kind: x.kind, serviceId: 0, tcIds: x.tcIds ?? null, scenarioId: x.scenarioId ?? null, compatSetId: x.compatSetId ?? null }));
   const 재 = await 재료읽기(projectId, [...미리, ...(옛?.줄들 ?? [])]);
@@ -142,7 +163,9 @@ async function 검사(b: 본문, projectId: number, tz: string, 옛: 세트 | nu
   const 문제 = 저장문제(줄들, 고름, 옛 === null ? null : { 줄들: 옛.줄들, 고름: 옛.고름 }, 재);
   if (문제 !== null) return 문제;
   if (옛?.isBase === true && 기준앱(줄들, days, 재.앱들) !== 기준앱(옛.줄들, 옛.days, 재.앱들)) return 'BASE_SET_SHAPE';
-  return { name: b.name, at: b.at, days: 정리days, onceOn, report: null, 줄들, 고름 };
+  const 예약문제 = await 예약칸문제(b, 줄들, 재, tz);
+  if (예약문제 !== null) return 예약문제;
+  return { name: b.name, at: b.at, days: 정리days, onceOn, report: null, 줄들, 고름, devices: b.devices ?? null, reserveMinutes: b.reserveMinutes ?? null };
 }
 
 async function 세트하나(id: number): Promise<세트 | null> {
@@ -180,7 +203,8 @@ export default async function schedRoutes(app: FastifyInstance): Promise<void> {
     }
     const 몸 = await 검사(b, b.projectId, b.tz, null);
     if (typeof 몸 === 'string') return 잘못(reply, 몸);
-    const id = await 세트쓰기({ projectId: b.projectId, tz: b.tz }, 몸, req.user?.username ?? '알 수 없음');
+    const id = await 세트쓰기({ projectId: b.projectId, tz: b.tz }, 몸, req.user?.username ?? '알 수 없음', 저장예약);
+    if (typeof id === 'object') return 예약막힘답(reply, id.막힘);
     return id === 'NAME_TAKEN' ? 잘못(reply, id) : reply.code(201).send({ id });
   });
 
@@ -193,7 +217,8 @@ export default async function schedRoutes(app: FastifyInstance): Promise<void> {
     if (!parsed.success) return 잘못(reply, 모양오류(parsed.error));
     const 몸 = await 검사(parsed.data, 옛.projectId, 옛.tz, 옛);
     if (typeof 몸 === 'string') return 잘못(reply, 몸);
-    const 결과 = await 세트쓰기({ id: 옛.id }, 몸, req.user?.username ?? '알 수 없음');
+    const 결과 = await 세트쓰기({ id: 옛.id }, 몸, req.user?.username ?? '알 수 없음', 저장예약);
+    if (typeof 결과 === 'object') return 예약막힘답(reply, 결과.막힘);
     return 결과 === 'NAME_TAKEN' ? 잘못(reply, 결과) : { id: 옛.id };
   });
 
@@ -211,7 +236,8 @@ export default async function schedRoutes(app: FastifyInstance): Promise<void> {
       const 앱 = 기준앱(s.줄들, s.days, 앱들);
       return 앱 !== null && !(await 세트들읽기({ projectId: s.projectId })).some((x) => x.isBase && x.id !== s.id && 기준앱(x.줄들, x.days, 앱들) === 앱);
     };
-    const 됨 = await 세트바꾸기(s.id, s.projectId, parsed.data, req.user?.username ?? '알 수 없음', parsed.data.isBase === true && !s.isBase ? 기준검사 : undefined);
+    const 됨 = await 세트바꾸기(s.id, s.projectId, parsed.data, req.user?.username ?? '알 수 없음', parsed.data.isBase === true && !s.isBase ? 기준검사 : undefined, 저장예약);
+    if (typeof 됨 === 'object') return 예약막힘답(reply, 됨.막힘);
     return 됨 ? { id: s.id } : 잘못(reply, 'BASE_SET_SHAPE');
   });
 

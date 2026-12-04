@@ -8,6 +8,7 @@ import { 빠른기간 } from '../reporting/qaProjectReportShape.js';
 import { 안정화집계를맡긴다 } from '../stability/aggregate.js';
 import { 줄앱 } from './check.js';
 import { 줄돌리기 } from './make.js';
+import { 예약점검 } from './reserve.js';
 import { 세트들읽기, 재료읽기, type 세트 } from './store.js';
 
 export interface 로그 {
@@ -160,6 +161,8 @@ async function 회차밀기(occ: { id: number; set_id: number; planned_on: strin
 
 /** 1분마다 부른다. 관리 서버가 다시 켜져도 같은 함수가 RUNNING · QUEUED 회차를 이어 간다 — 지난 시각의 회차는 1시간 창 밖이라 안 선다 */
 export async function 정기실행점검(로그: 로그, 지금: Date | null = null): Promise<void> {
+  // 디바이스 예약이 깨져도 회차는 돈다 — 그날은 예약 없이 선택한 디바이스로 실행한다 (§3.16 "디바이스 예약" "예약하지 못한 날")
+  await 예약점검((말) => 로그.error(말)).catch((err: unknown) => 로그.error(`[sched] 디바이스 예약 점검이 깨졌다: ${글(err)}`));
   await 회차세우기(지금);
   // 회차가 닫히면 같은 점검에서 다음 회차를 바로 시작한다 — 실행 없이 닫힌 회차 뒤에 1분씩 쉬지 않게. 닫힌 것이 없으면 더 돌 까닭이 없다
   for (let 바퀴 = 0; 바퀴 < 3; 바퀴 += 1) {

@@ -205,6 +205,7 @@
   - `XSD` (`stability/aggregate-sched-db.test.ts`)
   - `XKS` · `XKSA` · `XKSM` · `XKSO` (`sched/routes-db.test.ts` · `xks-reader` · `xks-writer` · `xks-none` · `xks-other`)
   - `XKR` (`sched/runner-db.test.ts` · `scenario/runStore.test.ts` · `execution/appPath-db.test.ts`)
+  - `XKV` · `XKVW` (`sched/reserve-db.test.ts` · `xkv-writer`)
   - `XQA` (`db/qa-report-columns.test.ts`)
   - `XQB` · `XQBO` (`reporting/qaReport-db.test.ts` · `xqb-reader` · `xqb-other` · `xqb-admin`)
   - `XQC` (`reporting/qaReportChanges-db.test.ts`)
