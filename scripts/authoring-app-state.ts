@@ -1,7 +1,7 @@
 // 앱 준비 도우미를 디바이스 없이 불러 보는 명령 — 앱 작성 AI 가 tests/<폴더>/helpers/*.helper.ts 의 request 꼴 함수를 하나 불러 돌려준 값이나 오류를 본다
 // 케이스를 폰에서 돌리기 전에 준비 API 가 맞는지 보려는 것이다. 게임 쪽 authoring-game-state.ts 는 첫 인자가 admin 이고, 앱 도우미는 첫 인자가 Playwright request 이거나 계정 같은 값이다
 // 쓰는 법: npx tsx scripts/authoring-app-state.ts <테스트 폴더> <함수 이름> ['<인자 JSON 배열>'] [--admin] — 대상 서버는 앱 돌려 보기와 같은 주소(앱 줄)다
-// --admin 은 첫 인자가 케이스 몸통 admin 인 관리 API 도우미다. kit 처럼 같은 request 에 어드민 키 헤더만 싣는다(2026-12-04 PRP-F3-01)
+// --admin 은 첫 인자가 케이스 몸통 admin 인 관리 API 도우미다. kit 처럼 같은 request 에 어드민 키 헤더만 싣는다(2026-12-04 PRP-F3-01). 주소는 키 JSON 의 키 줄 주소뿐이다(LEFT-F1-34)
 // request 는 도우미의 첫 매개변수 이름이 request · admin 이거나 타입이 APIRequestContext 일 때만 넣는다. 계정을 첫 인자로 받는 도우미(MTA `글쓰기(누구, 본문)`)는 준 인자 그대로 부른다.
 // 계정 값은 인자에 "$loginId" · "$loginPassword"(다른 역할은 "$loginId:<역할>")로 적으면 PLATFORM_ACCOUNTS 의 앱 줄 계정 값으로 채운다. 값을 명령 줄에 적지 않는다(2026-12-04 PRP-F3 리뷰)
 
@@ -15,6 +15,7 @@ import ts from 'typescript';
 
 import { 환경비밀번호들 } from './authoring-accounts.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
+import { 도우미읽기 } from './authoring-check-app-helpers.js';
 import { 결과글, 어드민키 } from './authoring-game-state.js';
 import { 비밀가리기, 비밀최소 } from './authoring-reverse.js';
 import { 앱줄주소 } from './authoring-run3-env.js';
@@ -62,6 +63,7 @@ export function 내보내나(글: string, 이름: string): boolean {
 
 /**
  * 함수가 선언된 도우미 파일 — tests/<폴더>/helpers 아래 `*.helper.ts` 가운데 그 이름을 내보내는 첫 파일.
+ * 둘 이상이 내보내면 API 를 부르고 디바이스 없이 부를 수 있는 쪽(`도우미읽기` 의 갈린)을 고른다. 빠른 검사가 근거를 요구하는 쪽과 같은 파일이다(2026-12-04 LEFT-F1-34).
  * 파일을 부르기 전에 글로 먼저 찾는다(도우미마다 import 하면 부르지 않을 파일의 부수 효과까지 돈다). 폴더 · 파일이 링크면 트리 밖 코드를 돌릴 수 있어 일반 파일만 본다
  */
 export function 도우미찾기(트리: string, 폴더: string, 이름: string): string | null {
@@ -69,14 +71,17 @@ export function 도우미찾기(트리: string, 폴더: string, 이름: string):
   const 자리 = join(트리, 'tests', 폴더, 'helpers');
   try {
     if (realpathSync(자리) !== join(realpathSync(join(트리, 'tests')), 폴더, 'helpers')) return null;
-    for (const 파일 of readdirSync(자리).filter((f) => f.endsWith('.helper.ts')).sort()) {
-      const 길 = join(자리, 파일);
-      if (lstatSync(길).isFile() && 내보내나(readFileSync(길, 'utf8'), 이름)) return 길;
-    }
+    const 글들 = readdirSync(자리)
+      .filter((f) => f.endsWith('.helper.ts') && lstatSync(join(자리, f)).isFile())
+      .sort()
+      .map((f) => ({ 경로: `tests/${폴더}/helpers/${f}`, 글: readFileSync(join(자리, f), 'utf8') }));
+    const 맞는 = 글들.filter((g) => 내보내나(g.글, 이름));
+    if (맞는.length === 0) return null;
+    const API파일들 = 맞는.length > 1 ? 도우미읽기(글들).갈린.get(이름) : undefined;
+    return join(트리, (맞는.find((g) => API파일들?.has(g.경로)) ?? 맞는[0]!).경로);
   } catch {
     return null;
   }
-  return null;
 }
 
 /**
@@ -199,10 +204,11 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     console.error('[앱 상태 도우미] 어드민 키 없음 — 대상 서버 줄에 어드민 키가 없어 관리 API 도우미를 못 부른다. 그 준비뿐인 케이스는 보류다(머리 "어드민 키 없음")');
     return 2;
   }
-  // 관리 API 는 키가 붙은 대상 서버 줄 주소로만 — 키를 다른 서버에 보내지 않는다(어드민키환경이 그 줄 주소를 PLATFORM_BASE_URL 로 넘긴다)
-  const 주소 = 관리 ? env.PLATFORM_BASE_URL || null : 앱줄주소(env, true);
+  // 관리 API 는 키가 붙은 대상 서버 줄 주소로만. PLATFORM_BASE_URL 은 AI 가 다른 서버를 보려고 명령 앞에 흔히 붙여서 안 쓰고 키 JSON 의 주소(어드민키환경)를 쓴다.
+  // ponytail: 실수로 붙인 주소만 막는다. 셸에서 키 JSON 자체를 고치는 것까지는 막지 않는다(자식 셸이 환경값을 쥐는 한 못 막는다)
+  const 주소 = 관리 ? 키!.baseUrl : 앱줄주소(env, true);
   if (넣나 && 주소 === null) {
-    console.error('[앱 상태 도우미] 대상 서버 주소를 모른다(PLATFORM_BASE_URL · 계정의 baseUrl 이 없다) — 도우미를 못 부른다');
+    console.error(`[앱 상태 도우미] 대상 서버 주소를 모른다(${관리 ? '어드민 키에 키 줄 주소가 없다. 키를 넘긴 작성 에이전트가 이 명령보다 옛 버전이다. 보류하지 말고 결과 요약에 이 줄을 그대로 적는다' : 'PLATFORM_BASE_URL · 계정의 baseUrl 이 없다'}) — 도우미를 못 부른다`);
     return 2;
   }
   let 받은: unknown[];

@@ -35,11 +35,16 @@ export function 결과글(값: unknown, 비밀들: readonly string[]): string {
   return 글.length > 결과상한 ? `${글.slice(0, 결과상한)}\n… ${글.length - 결과상한}자 더 있다 — 필요한 칸만 돌려주는 도우미로 좁힌다` : 글;
 }
 
-/** 에이전트가 넘긴 PLATFORM_ADMIN_KEY — 깨졌으면 없는 것으로 본다(값을 글에 싣지 않는다) */
-export function 어드민키(글: string | undefined): { header: string; value: string } | null {
+/**
+ * 에이전트가 넘긴 PLATFORM_ADMIN_KEY — 깨졌으면 없는 것으로 본다(값을 글에 싣지 않는다).
+ * baseUrl 은 키가 붙은 대상 서버 줄 주소다. 불러 보기 명령은 키를 이 주소로만 보낸다. AI 가 명령 앞에 붙인 PLATFORM_BASE_URL 로 키가 가지 않게 하려는 것이다(2026-12-04 LEFT-F1-34)
+ */
+export function 어드민키(글: string | undefined): { header: string; value: string; baseUrl: string | null } | null {
   try {
-    const 키 = JSON.parse(글 || 'null') as { header?: unknown; value?: unknown } | null;
-    return typeof 키?.header === 'string' && typeof 키.value === 'string' ? { header: 키.header, value: 키.value } : null;
+    const 키 = JSON.parse(글 || 'null') as { header?: unknown; value?: unknown; baseUrl?: unknown } | null;
+    return typeof 키?.header === 'string' && typeof 키.value === 'string'
+      ? { header: 키.header, value: 키.value, baseUrl: typeof 키.baseUrl === 'string' && 키.baseUrl !== '' ? 키.baseUrl : null }
+      : null;
   } catch {
     return null;
   }
@@ -53,8 +58,12 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     return 2;
   }
   const 키 = 어드민키(env.PLATFORM_ADMIN_KEY);
-  if (키 === null || !env.PLATFORM_BASE_URL) {
+  if (키 === null) {
     console.error('[상태 도우미] 어드민 키가 없다(앱 줄에 어드민 키가 없다) — 도우미를 못 부른다. 그 준비가 필요한 창 · 케이스는 보류다');
+    return 2;
+  }
+  if (키.baseUrl === null) {
+    console.error('[상태 도우미] 어드민 키에 키 줄 주소(baseUrl)가 없다 — 키를 넘긴 작성 에이전트가 이 명령보다 옛 버전이다. 보류하지 말고 결과 요약에 이 줄을 그대로 적는다');
     return 2;
   }
   let 넘길: unknown[];
@@ -84,7 +93,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     console.error(`[상태 도우미] 「${이름}」 은 도우미 파일이 내보낸 함수가 아니다 — 있는 것: ${Object.keys(모듈).filter((k) => typeof 모듈[k] === 'function').join(' · ') || '없음'}`);
     return 2;
   }
-  const admin = await request.newContext({ baseURL: env.PLATFORM_BASE_URL, extraHTTPHeaders: { [키.header]: 키.value } });
+  const admin = await request.newContext({ baseURL: 키.baseUrl, extraHTTPHeaders: { [키.header]: 키.value } });
   let 값: unknown;
   try {
     값 = await (함수 as (...a: unknown[]) => unknown)(admin, ...넘길);

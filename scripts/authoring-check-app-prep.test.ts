@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { API도우미들, 도우미읽기, 앱부르는경로들, 준비부름들 } from './authoring-check-app-helpers.js';
-import { 가이드밖경로, 경로칸, 근거도우미들, 근거없는준비, 아는경로들, 앱준비결과 } from './authoring-check-app-prep.js';
+import { 가이드밖경로, 경로칸, 근거도우미들, 근거없는준비, 세팅줄없는준비, 아는경로들, 앱준비결과 } from './authoring-check-app-prep.js';
 
 let 자료 = '';
 beforeEach(() => {
@@ -247,6 +247,83 @@ describe('앱준비결과', () => {
     const 트리 = 트리만들기();
     expect(앱준비결과(트리, { 까닭: '목록 없음' }, 'mta', 'MTA', 자료, () => new Map())).toEqual([expect.objectContaining({ ok: true, 경고: true })]);
     const 결과들 = 앱준비결과(트리, 바뀐, 'mta', 'MTA', 자료, () => ({ 까닭: '기준 글 없음' }));
-    expect(결과들.map((r) => [r.ok, r.경고])).toEqual([[true, true], [true, true]]);
+    expect(결과들.map((r) => [r.ok, r.경고])).toEqual([[true, true], [true, true], [true, false]]);
+  });
+});
+
+describe('도우미읽기 · 준비부름들 — 두 파일이 같은 이름을 내보내면 파일별로 가른다 (LEFT-F1-34)', () => {
+  const 읽은 = 도우미읽기([
+    { 경로: 'tests/mta/helpers/app.helper.ts', 글: "import type { Browser } from 'webdriverio';\nexport async function 글읽기(driver: Browser, 번호: string) { await driver.$('~글').click(); }" },
+    { 경로: 'tests/mta/helpers/api.helper.ts', 글: "async function api(누구, 방법, 경로) { return fetch(경로, { method: 방법 }); }\nexport function 글읽기(누구, 번호) { return api(누구, 'GET', `/api/v1/statuses/${번호}`); }" },
+  ]);
+
+  it('API 쪽 글읽기는 대상이고, 어느 파일이 대상인지 남긴다', () => {
+    expect(읽은.대상.has('글읽기')).toBe(true);
+    expect([...(읽은.갈린.get('글읽기') ?? [])]).toEqual(['tests/mta/helpers/api.helper.ts']);
+  });
+
+  it('케이스가 API 파일에서 가져온 부르기만 보고, 디바이스 파일에서 가져온 부르기 · 가져온 곳을 모르는 부르기는 안 본다', () => {
+    const 부름 = (곳: string) => 준비부름들(`import { 글읽기 } from '${곳}';\nawait 글읽기(나, '1');`, 읽은.대상, 읽은.갈린, 'tests/mta/MTA-TP-001.spec.ts');
+    expect(부름('./helpers/api.helper.js')).toEqual([{ 이름: '글읽기', 줄: 2 }]);
+    expect(부름('./helpers/app.helper.js')).toEqual([]);
+    expect(준비부름들("import * as 앱 from './helpers/app.helper.js';\nawait 앱.글읽기(driver, '1');", 읽은.대상, 읽은.갈린, 'tests/mta/a.spec.ts')).toEqual([]);
+    expect(준비부름들("await 글읽기(나, '1');", 읽은.대상, 읽은.갈린, 'tests/mta/a.spec.ts')).toEqual([]);
+  });
+});
+
+describe('앱부르는경로들 — 감싼 함수 · 변수 · 이어 붙이기와 API 가 아닌 get · delete (LEFT-F1-34)', () => {
+  it('const 와 이어 붙인 경로를 읽고, 받는 쪽이 request · admin 이 아닌 get · delete 는 안 본다', () => {
+    const 글 = [
+      "const 길 = '/api/v1/lists';",
+      'await request.post(길);',
+      "await api(나, 'GET', '/api/v1/' + 'follow_requests');",
+      'const 토큰들 = new Map();',
+      "토큰들.get('/api/v1/x');",
+      "토큰들.delete('/api/v1/y');",
+      "await admin.delete('/api/v1/admin/z');",
+      "await ctx.get('/api/v1/w');",
+      "res.headers.get('/x/y');",
+    ].join('\n');
+    expect(앱부르는경로들(글).map((x) => `${String(x.줄)}:${x.주소}`)).toEqual(['2:/api/v1/lists', '3:/api/v1/follow_requests', '7:/api/v1/admin/z', '8:/api/v1/w']);
+  });
+
+  it('앱준비결과는 이번에 바뀐 케이스 파일이 직접 넘긴 경로도 가이드와 맞춰 본다', () => {
+    const 트리 = join(자료, '트리');
+    mkdirSync(join(트리, 'tests', 'mta', 'helpers'), { recursive: true });
+    mkdirSync(join(트리, 'docs', 'cases'), { recursive: true });
+    writeFileSync(join(트리, 'tests', 'mta', 'MTA-TP-002.spec.ts'), "await api(나, 'GET', '/api/v1/follow_requests');\nawait api(나, 'POST', '/api/v1/statuses');");
+    writeFileSync(join(트리, 'docs', 'cases', 'MTA.guide.md'), '글 쓰기: POST /api/v1/statuses');
+    const 경로 = 앱준비결과(트리, ['tests/mta/MTA-TP-002.spec.ts'], 'mta', 'MTA', 자료, () => new Map())[1];
+    expect(경로).toMatchObject({ 이름: '앱 준비 도우미 경로', ok: false, 줄들: [expect.stringMatching(/^tests\/mta\/MTA-TP-002\.spec\.ts:1 \/api\/v1\/follow_requests — /)] });
+  });
+});
+
+describe('세팅줄없는준비 — 디바이스에서 Pass 한 케이스의 준비 도우미는 데이터 세팅 줄로 남긴다 (LEFT-F1-34)', () => {
+  const 케이스 = { 경로: 'tests/mta/MTA-TP-001.spec.ts', 글: "await 글쓰기(나, '가');\nawait 팔로우(나, 'x');" };
+  const API = new Set(['글쓰기', '팔로우']);
+  const 인가 = (): boolean => true;
+  const 줄 = (helper: string, toKey?: string) => ({ kind: 'SETUP', fromKey: '-', action: `${helper} → 있음`, status: 'OK', helper, ...(toKey === undefined ? {} : { toKey }) });
+
+  it('Pass 한 케이스의 도우미에 줄이 없으면 짚고, 이번 줄 · 받은 맵의 확인 줄이 있으면 지난다', () => {
+    const Pass = new Set([케이스.경로]);
+    expect(세팅줄없는준비([케이스], Pass, 자료, 인가, API).없음).toEqual([
+      expect.stringMatching(/^tests\/mta\/MTA-TP-001\.spec\.ts:1 글쓰기 — 디바이스에서 Pass 한/),
+      expect.stringMatching(/:2 팔로우 — /),
+    ]);
+    writeFileSync(join(자료, 'app-route.json'), JSON.stringify({ rows: [줄('글쓰기')] }));
+    writeFileSync(join(자료, 'app-route.txt'), '## 데이터 세팅 (SETUP) — 1줄\n- 팔로우 하기 → 팔로우 있음 · 확인 · 도우미 팔로우(누구, 이름)');
+    expect(세팅줄없는준비([케이스], Pass, 자료, 인가, API)).toEqual({ 없음: [], 화면키: [] });
+    expect(세팅줄없는준비([케이스], new Set(), 자료, 인가, API).없음).toEqual([]);
+  });
+
+  it('verify · expect 인자 안에서 부른 확인용 읽기는 세팅 줄을 요구하지 않는다', () => {
+    const 확인 = { 경로: 케이스.경로, 글: "await verify('글이 있다', await 글쓰기(나, '가'), true);\nexpect(await 팔로우(나, 'x')).toBe(1);" };
+    expect(세팅줄없는준비([확인], new Set([확인.경로]), 자료, 인가, API).없음).toEqual([]);
+  });
+
+  it('이번에 적은 줄에 화면 키가 있으면 경고하고, 기준 글에 있던 부르기는 안 본다', () => {
+    writeFileSync(join(자료, 'app-route.json'), JSON.stringify({ rows: [줄('글쓰기', 'app:.MainActivity/홈')] }));
+    const 결과 = 세팅줄없는준비([케이스], new Set([케이스.경로]), 자료, 인가, API, new Map([[케이스.경로, "await 팔로우(나, 'y');"]]));
+    expect(결과).toEqual({ 없음: [], 화면키: [expect.stringMatching(/^글쓰기 — 이번에 적은 데이터 세팅 줄에 화면 키\(app:\.MainActivity\/홈\)/)] });
   });
 });
