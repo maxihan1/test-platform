@@ -145,7 +145,7 @@ describe('디바이스로돌린다', () => {
     expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 까닭]) => [u.execId, 까닭])).toEqual([[1, 'Device VISION 이 디바이스를 할당하지 않았습니다: 사용 중(lee)']]);
   });
 
-  it('선택한 디바이스를 이 서버의 다른 실행이 먼저 잠갔으면 그 할당은 반납하고 다음 선택 디바이스를 할당한다 — exclusive 라 이번 요청의 할당이다 (LEFT-F1-08)', async () => {
+  it('선택한 디바이스를 이 서버의 다른 실행이 먼저 잠갔으면 다음 선택 디바이스를 할당하고, 못 쓴 할당은 할당해 보기를 마친 뒤 반납한다 (LEFT-F1-08)', async () => {
     const 팜가짜 = 번호팜([]);
     디바이스를바로잡는다('A');
     try {
@@ -155,12 +155,32 @@ describe('디바이스로돌린다', () => {
     }
 
     expect(돈것.map(([번호, 폰]) => [번호, 폰?.udid])).toEqual([[1, 'B']]);
-    expect(팜가짜.불림.indexOf('DELETE /api/devices/A/hold')).toBeGreaterThan(팜가짜.불림.indexOf('POST /api/devices/A/hold'));
-    expect(팜가짜.불림.indexOf('DELETE /api/devices/A/hold')).toBeLessThan(팜가짜.불림.indexOf('POST /api/devices/B/hold'));
+    expect(팜가짜.불림.filter((x) => x === 'DELETE /api/devices/A/hold')).toHaveLength(1);
   });
 
-  it('조건 할당이 이 서버의 다른 실행이 잠근 디바이스를 주면 반납하고 다시 할당해 본다 — 30분 묶지 않는다 (LEFT-F1-08)', async () => {
-    const 팜가짜 = 가짜팜(['P0', 'P1']);
+  // 실제 Device VISION 처럼 빈 디바이스 가운데 첫 번째를 준다. 반납한 디바이스는 다시 빈 디바이스다
+  function 첫빈팜(목록: string[]) {
+    const 할당중 = new Set<string>();
+    const 불림: string[] = [];
+    const 부르기 = vi.fn(async (주소: string | URL | Request, 설정?: RequestInit) => {
+      const 길 = String(주소).replace(팜, '');
+      const 방법 = 설정?.method ?? 'GET';
+      불림.push(`${방법} ${길}`);
+      if (길 === '/api/devices/acquire') {
+        const 폰 = 목록.find((s) => !할당중.has(s));
+        if (폰 === undefined) return 답(409, { refused: '모두 사용 중(kim)' });
+        할당중.add(폰);
+        return 답(200, { held: { serial: 폰 } });
+      }
+      const 번호 = /^\/api\/devices\/([^/]+)\/hold$/.exec(길)?.[1];
+      if (방법 === 'DELETE' && 번호 !== undefined) 할당중.delete(번호);
+      return 답(200, {});
+    });
+    return { 부르기: 부르기 as unknown as typeof fetch, 불림 };
+  }
+
+  it('조건 할당이 이 서버의 다른 실행이 잠근 디바이스를 주면 그 할당을 쥔 채 다시 할당해 다른 디바이스를 받고, 마친 뒤 반납한다 (LEFT-F1-08)', async () => {
+    const 팜가짜 = 첫빈팜(['P0', 'P1']);
     디바이스를바로잡는다('P0');
     try {
       await 디바이스로돌린다([단위(항목(1))], 설정(팜가짜.부르기));
@@ -168,8 +188,9 @@ describe('디바이스로돌린다', () => {
       디바이스를놓는다('P0');
     }
 
-    expect(팜가짜.놓은()).toEqual(['P0', 'P1']);
     expect(돈것.map(([번호, 폰]) => [번호, 폰?.udid])).toEqual([[1, 'P1']]);
+    expect(팜가짜.불림.filter((x) => x.startsWith('POST /api/devices/acquire'))).toHaveLength(2);
+    expect(팜가짜.불림.filter((x) => x.startsWith('DELETE')).sort()).toEqual(['DELETE /api/devices/P0/hold', 'DELETE /api/devices/P1/hold']);
   });
 
   it('선택한 디바이스가 Device VISION 에서 끊겼으면(409 연결돼 있지 않음) 멀티 디바이스 케이스가 30분을 기다리지 않고 그 까닭으로 닫는다', async () => {

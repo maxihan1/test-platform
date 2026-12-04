@@ -163,7 +163,7 @@ describe('팜폰으로', () => {
     expect(await 팜폰으로(팜, async () => '돌림', (까닭) => 까닭, 부르기, 안쉼)).toBe('Device VISION 에 닿지 못했습니다: connect ECONNREFUSED');
   });
 
-  it('이 서버의 다른 실행이 잠근 디바이스를 할당받으면 쓰지 않고 반납한다 — exclusive 라 이번 요청의 할당이라 30분 묶지 않는다 (LEFT-F1-08)', async () => {
+  it('이 서버의 다른 실행이 잠근 디바이스를 할당받으면 쓰지 않고 반납한다. exclusive 라 이번 요청의 할당이고 30분 묶지 않는다 (LEFT-F1-08)', async () => {
     const { 받음, 부르기 } = 가짜팜({ 목록: [빈폰하나] });
     expect(디바이스를바로잡는다('R3CR10TCVCD')).toBe(true);
     try {

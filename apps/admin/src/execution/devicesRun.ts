@@ -112,6 +112,11 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
   // 스토어 앱이면 그 앱이 남는 디바이스만 잡는다. 올린 빌드는 앱 값 없이 번호만 와 거르지 않는다 — 게임은 옛 길처럼 거르지 않는다
   const 패키지 = 게임 ? undefined : 거를패키지(첫(남은[0]!).app);
   const 잡은: 잡은디바이스[] = [];
+  // 이 서버의 다른 실행이 먼저 잠가 못 쓴 할당. 할당해 보는 동안은 쥐고 있다가 끝나면 반납한다. 바로 반납하면 다시 할당해 볼 때 Device VISION 이 같은 디바이스를 또 준다
+  const 진할당: string[] = [];
+  const 진할당반납 = async (): Promise<void> => {
+    for (const s of 진할당.splice(0)) await 폰을돌려준다(팜, s, 부르기, await 다시받기());
+  };
   // 실행 창에서 선택한 디바이스 — 있으면 이 가운데서만 번호로 할당하고 앱 거르기는 하지 않는다(사람이 선택했다) (실행 §3.2 "디바이스 선택")
   const 고른 = 첫(남은[0]!).고른 ?? [];
 
@@ -125,10 +130,10 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
       return { 까닭: `Device VISION 에 닿지 못했습니다: ${글(err)}`, 다시: false };
     }
     if ('거절' in 답) return { 까닭: 답.거절, 다시: 답.다시 };
-    // 이 서버의 다른 실행 · 시험 실행 · 화면 읽기가 먼저 잠갔으면 그쪽이 쓰고 이 할당은 반납한다 — 조건 할당은 빈 디바이스만, 번호 할당은 exclusive 라
-    // 같은 계정이 쓰는 디바이스를 내주지 않아 이 할당은 이번 요청 것뿐이다 (실행 §3.2 "디바이스 줄이 디바이스마다로 바뀐다" · LEFT-F1-08)
+    // 이 서버의 다른 실행 · 시험 실행 · 화면 읽기가 먼저 잠갔으면 그쪽이 쓴다. 조건 할당은 빈 디바이스만 주고 번호 할당은 exclusive 라 이 할당은 이번 요청 것뿐이다.
+    // 할당해 보기를 마치면 반납한다. 안 하면 할당 시간 내내 묶인다 (실행 §3.2 "디바이스 줄이 디바이스마다로 바뀐다" · LEFT-F1-08)
     if (!디바이스를바로잡는다(답.serial)) {
-      await 폰을돌려준다(팜, 답.serial, 부르기, await 다시받기());
+      진할당.push(답.serial);
       return { 까닭: 이서버가쓰는중, 다시: true };
     }
     잡은.push(답);
@@ -184,6 +189,7 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
       }
       break;
     }
+    await 진할당반납();
     if (바라는 > 0 && 잡은.length === 0) {
       // 한 대도 못 잡으면 지금 규칙 그대로다 — 그 항목들은 그 까닭의 NA (러너 §5.2 "못 잡으면 그 항목만 NA 다")
       if (못잡음 !== null) await 닫는다([...묶음들.flatMap((m) => m.단위들), ...혼자], 못잡음.까닭);
@@ -222,6 +228,7 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
         for (const d of [...잡은]) await 놓기(d);
         await 쉬기(다시_잡기_ms);
       }
+      await 진할당반납();
       if (잡은.length < 2) {
         await 닫는다(멀티, 까닭);
         return;
@@ -233,6 +240,7 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
     }
   } finally {
     for (const d of [...잡은]) await 놓기(d);
+    await 진할당반납();
   }
 }
 
