@@ -63,14 +63,14 @@ export function 준비도우미들(f: 파일글, 감싼: 감싼API = new Map()):
 /**
  * 이번에 손본 준비 도우미. 도우미들은 helpers 폴더 전부, 바뀐은 이번 작성이 변경한 도우미 경로, 기준은 그 경로들의 기준 글이다.
  * 기준 시점의 도우미 글(바뀐 파일은 기준 글, 나머지는 지금 글)과 그때의 감싼 함수로 읽은 함수 가운데 같은 이름 · 같은 글 · 같은 경로가 있으면 안 손본 것이다.
- * 파일 위 const 주소나 부르는 감싼 함수만 변경해도(GET → POST · 앞 경로) 손본 것이다(2026-12-04 LEFT-F1-51). 기준을 못 읽으면(null) 바뀐 파일의 준비 도우미 전부다
+ * 파일 위 const 주소나 부르는 감싼 함수만 변경해도(GET → POST · 앞 경로) 손본 것이다(2026-12-04 LEFT-F1-51).
+ * 기준을 못 읽으면(null) 바뀐 파일을 새 파일로 본다. 바뀐 파일의 준비 도우미 전부와, 그 파일의 감싼 함수를 부르는 다른 파일 도우미도 나온다(2026-12-05 LEFT-F1-60)
  */
 export function 손본준비도우미들(도우미들: readonly 파일글[], 바뀐: ReadonlySet<string>, 기준: ReadonlyMap<string, string> | null): 준비도우미[] {
   const 지금 = 감싼API들(도우미들);
   const 지금것들 = (f: 파일글): 준비도우미[] => 준비도우미들(f, 지금.get(f.경로));
-  if (기준 === null) return 도우미들.filter((f) => 바뀐.has(f.경로)).flatMap(지금것들);
   const 옛글들 = 도우미들.flatMap((f) => {
-    const 글 = 바뀐.has(f.경로) ? 기준.get(f.경로) : f.글;
+    const 글 = 바뀐.has(f.경로) ? 기준?.get(f.경로) : f.글;
     return 글 === undefined ? [] : [{ 경로: f.경로, 글 }];
   });
   const 옛감싼 = 감싼API들(옛글들);
