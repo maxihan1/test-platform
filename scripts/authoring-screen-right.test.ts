@@ -87,7 +87,7 @@ describe('안옮김뒤', () => {
   it('결과 파일이 없거나 고친 번호가 없으면 올리지 않는다 — 케이스만 고친 PR 이다', async () => {
     const 건것 = vi.fn(async () => 답(200, { version: 3, items: 판 }));
     vi.stubGlobal('fetch', 건것);
-    const 케이스만 = { 줄: [머리, '화면이 맞음: RUN 42 · X-FN-001 · 고친 요구 없음 — 케이스만'], 원장, 기준 };
+    const 케이스만 = { 줄: [머리, '화면이 맞음: RUN 42 · X-FN-001 · 수정한 요구사항 없음 — 케이스만'], 원장, 기준 };
     expect(await 부르기()).toEqual(케이스만);
     결과쓰기({ items: [{ ...판[2], text: '맡지 않은 번호' }] });
     expect(await 부르기()).toEqual(케이스만);
@@ -110,7 +110,7 @@ describe('안옮김뒤', () => {
       ['X-REQ-003', '가입하면 환영 문구가 보인다'],
     ]);
     if ('거절' in r) throw new Error(r.거절);
-    expect(r.줄).toEqual([머리, '화면이 맞음: RUN 42 · X-FN-001 · 고친 요구 X-REQ-001']);
+    expect(r.줄).toEqual([머리, '화면이 맞음: RUN 42 · X-FN-001 · 수정한 요구사항 X-REQ-001']);
     expect('항목' in r.원장 ? r.원장.항목.map((h) => [h.번호, h.문장, h.확인필요]) : r.원장).toEqual([
       ['X-REQ-001', '비밀번호는 10자 이상이어야 한다', undefined],
       ['X-REQ-002', '약관에 동의한다', undefined],
@@ -135,7 +135,7 @@ describe('안옮김뒤', () => {
     const r = await 부르기(계획(true, [둘째]));
     if ('거절' in r) throw new Error(r.거절);
     expect(몸.items?.map((i) => i.text).slice(0, 2)).toEqual(['비밀번호는 10자 이상이어야 한다', '약관 두 개에 동의한다']);
-    expect(r.줄).toEqual([머리, '화면이 맞음: RUN 42 · X-FN-001, RUN 43 · X-FN-002 · 고친 요구 X-REQ-001 · X-REQ-002']);
+    expect(r.줄).toEqual([머리, '화면이 맞음: RUN 42 · X-FN-001, RUN 43 · X-FN-002 · 수정한 요구사항 X-REQ-001 · X-REQ-002']);
   });
 
   it('자식이 본 판(가린 글)과 견준다 — 비밀번호가 든 요구를 안 고쳤으면 올리지 않는다', async () => {
@@ -145,7 +145,7 @@ describe('안옮김뒤', () => {
     vi.stubGlobal('fetch', 건것);
     결과쓰기({ items: [가린[0]] });
     const r = await 안옮김뒤(서버, 'X', 7, 자리, { version: 3, 번호들: 가린.map((i) => i.reqId), items: 가린 }, { 원장, 기준, 기준표: null, 반영: { 계획: 계획(), 사본: 'apply.json' } }, {}, 'x');
-    expect(r).toEqual({ 줄: [머리, '화면이 맞음: RUN 42 · X-FN-001 · 고친 요구 없음 — 케이스만'], 원장, 기준 });
+    expect(r).toEqual({ 줄: [머리, '화면이 맞음: RUN 42 · X-FN-001 · 수정한 요구사항 없음 — 케이스만'], 원장, 기준 });
     expect(건것.mock.calls.some((c) => ((c as unknown[])[1] as RequestInit | undefined)?.method === 'POST')).toBe(false);
   });
 

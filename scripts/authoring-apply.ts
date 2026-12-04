@@ -269,7 +269,7 @@ export function 테스트고침줄(고침: 테스트고침요청, 돌림글?: st
 /** PR 본문 머리의 화면이 맞음 줄. 고친 번호가 없으면 요구는 맞고 케이스만 고친 PR 이다 */
 export function 화면이맞음줄(화면: readonly { runId: number; tcId: string }[], 고친: readonly string[]): string {
   const 건들 = 화면.map((x) => `RUN ${String(x.runId)} · ${x.tcId}`).join(', ');
-  return `화면이 맞음: ${건들} · 고친 요구 ${고친.length === 0 ? '없음 — 케이스만' : 고친.join(' · ')}`;
+  return `화면이 맞음: ${건들} · 수정한 요구사항 ${고친.length === 0 ? '없음 — 케이스만' : 고친.join(' · ')}`;
 }
 
 /** PR 본문 머리 줄 — 판 견줌과, 자식이 끝낸 뒤에도 남은 지울 케이스 파일. 지우지 않고 보이기만 한다(사람이 병합 전에 본다) */

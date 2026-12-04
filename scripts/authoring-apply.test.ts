@@ -182,9 +182,9 @@ describe('반영절 · 화면이맞음줄', () => {
   });
 
   it('PR 머리 줄 — 고친 번호가 없으면 케이스만 고친 것이다', () => {
-    expect(화면이맞음줄([{ runId: 42, tcId: 'X-FN-007' }], ['X-REQ-002', 'X-REQ-003'])).toBe('화면이 맞음: RUN 42 · X-FN-007 · 고친 요구 X-REQ-002 · X-REQ-003');
-    expect(화면이맞음줄([{ runId: 42, tcId: 'X-FN-007' }], [])).toBe('화면이 맞음: RUN 42 · X-FN-007 · 고친 요구 없음 — 케이스만');
-    expect(화면이맞음줄([{ runId: 42, tcId: 'X-FN-007' }, { runId: 43, tcId: 'X-FN-008' }], [])).toBe('화면이 맞음: RUN 42 · X-FN-007, RUN 43 · X-FN-008 · 고친 요구 없음 — 케이스만');
+    expect(화면이맞음줄([{ runId: 42, tcId: 'X-FN-007' }], ['X-REQ-002', 'X-REQ-003'])).toBe('화면이 맞음: RUN 42 · X-FN-007 · 수정한 요구사항 X-REQ-002 · X-REQ-003');
+    expect(화면이맞음줄([{ runId: 42, tcId: 'X-FN-007' }], [])).toBe('화면이 맞음: RUN 42 · X-FN-007 · 수정한 요구사항 없음 — 케이스만');
+    expect(화면이맞음줄([{ runId: 42, tcId: 'X-FN-007' }, { runId: 43, tcId: 'X-FN-008' }], [])).toBe('화면이 맞음: RUN 42 · X-FN-007, RUN 43 · X-FN-008 · 수정한 요구사항 없음 — 케이스만');
   });
 });
 
