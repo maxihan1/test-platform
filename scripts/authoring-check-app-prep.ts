@@ -14,11 +14,24 @@ import { 안전히읽기 } from './authoring-screens-keep-io.js';
 const 읽기상한 = 8_000_000;
 const 맵이름 = basename(앱맵파일('.'));
 
-/** 근거가 되는 도우미 이름 — 받은 맵의 확인된 데이터 세팅 행(괄호 앞까지) · 이번 작성의 불러 본 기록 가운데 던지지 않은 것. 해 본 기록 명령이 부른 불러 보기도 같은 기록을 남긴다 */
+const 도우미이름 = (글: string): string => 글.split('(')[0]!.trim();
+
+/**
+ * 근거가 되는 도우미 이름 — 받은 맵의 확인된 데이터 세팅 행(괄호 앞까지) · 이번 작성의 불러 본 기록 가운데 실패(던짐 · 4xx · 5xx)로 남지 않은 것. 해 본 기록 명령이 부른 불러 보기도 같은 기록을 남긴다.
+ * 이번 작성이 app-route.json 에 적은 데이터 세팅 행은 AI 가 직접 적은 글이라 근거가 아니다. 체크포인트가 올려 받은 맵에 들어와도 뺀다(2026-12-04 LEFT-F1-26)
+ */
 export function 근거도우미들(자료: string): Set<string> {
   const 이름들 = new Set<string>();
+  let 이번: Set<string>;
+  try {
+    const rows = (JSON.parse(안전히읽기(자료, 'app-route.json', 4_000_000) ?? '{}') as { rows?: { kind?: unknown; helper?: unknown }[] }).rows ?? [];
+    이번 = new Set(rows.filter((r) => r.kind === 'SETUP' && typeof r.helper === 'string').map((r) => 도우미이름(String(r.helper))));
+  } catch {
+    // 이번 줄 파일이 깨졌으면 체크포인트도 못 올렸다
+    이번 = new Set();
+  }
   for (const r of 맵읽기(안전히읽기(자료, 맵이름, 읽기상한) ?? '')) {
-    if (r.kind === 'SETUP' && r.status === 'OK' && r.도우미 !== null) 이름들.add(r.도우미.split('(')[0]!.trim());
+    if (r.kind === 'SETUP' && r.status === 'OK' && r.도우미 !== null && !이번.has(도우미이름(r.도우미))) 이름들.add(도우미이름(r.도우미));
   }
   const 폴더 = join(자료, 앱기록자리);
   let 파일들: string[] = [];
