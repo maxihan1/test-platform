@@ -236,6 +236,15 @@ describe('프롬프트', () => {
     expect(글).toContain('데이터 세팅 줄');
   });
 
+  it('관리 API 경로를 얻을 곳을 준다 — 가이드는 경로가 든 줄만 검색하고, 계정 값은 자리표로 적는다', () => {
+    const 글 = 앱학습프롬프트({ 서비스: 'MTA', 폴더: 'mta', 자료: '/자료' }, 거리);
+    expect(글).toContain('docs/cases/MTA.guide.md /자료/guide/*');
+    expect(글).toContain('통째로 열지 않는다');
+    expect(글).toContain('`"$loginId"` · `"$loginPassword"`');
+    // 경로를 얻을 곳이 crawl 이 본 API 줄뿐이면 관리 API 는 쓸 방법이 없다(2026-12-04 PRP-F3 리뷰)
+    expect(글).not.toContain('앱 조작 맵 API 줄(crawl 이 본 API)에 있는 것만 쓴다');
+  });
+
   it('다음 세션은 쪽지를, 이어 작성은 맡은 줄만 싣는다', () => {
     const 다음 = 앱학습프롬프트({ 서비스: 'MTA', 폴더: 'mta', 자료: '/자료' }, { ...거리, 차례: 2, 쪽지: '설정 화면 볼 것' });
     expect(다음).toContain('> 설정 화면 볼 것');
