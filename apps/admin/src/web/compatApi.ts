@@ -72,7 +72,7 @@ export interface CompatDevice {
   formFactor?: 'phone' | 'foldable' | 'tablet';
   displays?: { size: string; inches: number }[];
   fold?: 'unfolded' | 'folded';
-  /** 지금부터 24시간 안에 걸친 가장 이른 Device VISION 예약(ISO 시각) (호환성 §7 · DRS-F2-06) */
+  /** 지금부터 24시간 안에 걸친 가장 이른 Device VISION 예약 구간(ISO 시각). 30분 안으로 붙은 예약은 이어서 한 구간이다 (호환성 §7 · DRS-F2-06) */
   reservation?: { from: string; to: string };
 }
 

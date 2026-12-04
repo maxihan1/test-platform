@@ -6,8 +6,10 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 import { api, type CaseRow, type ServiceRow } from './api.js';
 import { compatApi, type CompatDevice } from './compatApi.js';
+import { 디바이스단계 } from './AuthoringNewDevices.js';
 import { CompatDevicePick } from './CompatDevicePick.js';
 import { 예약막힘, 예약시각글 } from './compatView.js';
+import { 디바이스창, type 디바이스선택 } from './RunPickDevices.js';
 import { RunPickModal } from './RunPickModal.js';
 
 const 분 = 60_000;
@@ -67,13 +69,15 @@ describe('디바이스 선택 창의 예약 표시', () => {
     expect(screen.getAllByText(/^디바이스 예약 /)).toHaveLength(3);
   });
 
-  it('[사용 가능만] 을 켜면 실행 창에서는 지금 예약된 디바이스도 빠진다', async () => {
-    실행창();
+  it('[사용 가능만] 을 켜면 실행 창에서는 지금 예약된 디바이스도 빠지지만 이미 선택한 것은 남아 뺄 수 있다', async () => {
+    실행창(['R5CT21ABCDE']);
     fireEvent.click(await screen.findByRole('button', { name: '디바이스 선택' }));
     fireEvent.click(screen.getByRole('checkbox', { name: '사용 가능만' }));
 
     expect(screen.queryByRole('checkbox', { name: 'Galaxy S21+ 5G SM-G996N' })).toBeNull();
     expect(screen.getByRole('checkbox', { name: 'Galaxy A32 SM-A325N' })).toBeTruthy();
+    const 고른것 = screen.getByRole('checkbox', { name: 'Galaxy S24 SM-S921N' }) as HTMLInputElement;
+    expect(고른것.checked && !고른것.disabled).toBe(true);
   });
 
   it('미리 선택한 디바이스에 지금 예약이 있으면 빨간 문장이 서고 [실행]을 눌러도 걸지 않는다', async () => {
@@ -86,6 +90,22 @@ describe('디바이스 선택 창의 예약 표시', () => {
     expect(screen.queryByRole('button', { name: '실행 시작' })).toBeNull();
     expect(onRun).not.toHaveBeenCalled();
     expect(screen.getAllByText('다른 예약과 시간이 맞물리는 디바이스가 있습니다').length).toBeGreaterThan(0);
+  });
+
+  it('신규 작성의 선택 창도 지금 예약된 디바이스를 잠근다', async () => {
+    vi.spyOn(compatApi, 'devices').mockResolvedValue({ devices: 폰들 });
+    render(<디바이스단계 고른={[]} on고름={vi.fn()} disabled={false} />);
+    fireEvent.click(await screen.findByRole('button', { name: '디바이스 선택' }));
+
+    expect((screen.getByRole('checkbox', { name: 'Galaxy S21+ 5G SM-G996N' }) as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it('정기 실행 마법사처럼 지금={false} 로 연 선택 창은 지금 예약된 디바이스도 고를 수 있다', () => {
+    const 선택: 디바이스선택 = { 보임: true, 범위: null, env: '', 목록: 폰들, 목록오류: false, 고른: [], 바꾸기: vi.fn(), 막힘: null };
+    render(<디바이스창 선택={선택} 안내="" 지금={false} />);
+    fireEvent.click(screen.getByRole('button', { name: '디바이스 선택' }));
+
+    expect((screen.getByRole('checkbox', { name: 'Galaxy S21+ 5G SM-G996N' }) as HTMLInputElement).disabled).toBe(false);
   });
 
   it('호환성 세트의 선택 창은 지금 예약된 디바이스도 고를 수 있다 — 나중에 실행할 목록이다', () => {
@@ -111,5 +131,6 @@ describe('예약 판단 · 시각 글', () => {
     const 날글 = (날: string) => `[${날}]`;
     expect(예약시각글(구간(new Date(2026, 11, 4, 18, 30), new Date(2026, 11, 4, 20, 30)), 날글, new Date(기준))).toBe('18:30 ~ 20:30');
     expect(예약시각글(구간(new Date(2026, 11, 5, 9, 0), new Date(2026, 11, 5, 10, 30)), 날글, new Date(기준))).toBe('[2026-12-05] 09:00 ~ 10:30');
+    expect(예약시각글(구간(new Date(2026, 11, 4, 23, 0), new Date(2026, 11, 5, 1, 0)), 날글, new Date(기준))).toBe('23:00 ~ [2026-12-05] 01:00');
   });
 });

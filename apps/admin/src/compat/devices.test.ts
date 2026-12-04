@@ -1,9 +1,9 @@
 // 디바이스 목록에 Device VISION 예약을 붙이는 판단 검사 (도메인/호환성 §7 GET /api/compat-devices reservation · DRS-F2-06)
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { 팜예약 } from '../sched/farmReservations.js';
-import { type 호환성디바이스, 예약붙이기 } from './devices.js';
+import { type 호환성디바이스, 예약붙은디바이스목록, 예약붙이기 } from './devices.js';
 
 const 지금 = Date.parse('2026-12-04T09:40:00Z');
 const 시 = 3_600_000;
@@ -29,5 +29,25 @@ describe('예약붙이기', () => {
   it('예약이 없는 디바이스는 원래 줄 그대로다', () => {
     const 원래 = 폰('A');
     expect(예약붙이기([원래], [예약('B', 1, 2)], 지금)[0]).toBe(원래);
+  });
+
+  it('앞 예약 끝에서 30분 안에 시작하는 뒤 예약은 한 구간으로 잇는다 · 그보다 떨어지면 앞 것만이다', () => {
+    const [가, 나] = 예약붙이기([폰('A'), 폰('B')], [예약('A', 0.5, 1), 예약('A', 1.25, 2), 예약('B', 0.5, 1), 예약('B', 1.5, 2)], 지금);
+    expect(가?.reservation?.to).toBe('2026-12-04T11:40:00.000Z');
+    expect(나?.reservation?.to).toBe('2026-12-04T10:40:00.000Z');
+  });
+});
+
+describe('예약붙은디바이스목록', () => {
+  it('예약 목록을 못 읽으면 502 로 막지 않고 예약 없이 디바이스 목록을 준다', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const 결과 = await 예약붙은디바이스목록(async () => [폰('A')], async () => {
+      throw new Error('HTTP 500');
+    });
+    expect(결과).toEqual([폰('A')]);
+  });
+
+  it('디바이스 목록을 못 읽으면 null 이다', async () => {
+    expect(await 예약붙은디바이스목록(async () => null, async () => [])).toBeNull();
   });
 });

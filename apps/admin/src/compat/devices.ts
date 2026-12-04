@@ -22,7 +22,7 @@ export interface 호환성디바이스 {
   formFactor?: 'phone' | 'foldable' | 'tablet';
   displays?: { size: string; inches: number }[];
   fold?: 'unfolded' | 'folded';
-  /** 지금부터 24시간 안에 걸친 가장 이른 Device VISION 예약(ISO 시각) — 선택 창이 상태 칸에 보인다 (DRS-F2-06) */
+  /** 지금부터 24시간 안에 걸친 가장 이른 Device VISION 예약 구간(ISO 시각). 선택 창이 상태 칸에 보인다 (DRS-F2-06) */
   reservation?: { from: string; to: string };
 }
 
@@ -86,32 +86,43 @@ export async function 호환성디바이스목록(): Promise<호환성디바이�
   }
 }
 
-/** 선택 창이 보일 예약 범위 — 실행 · 작성은 길어도 몇 시간이라 그 뒤 예약은 보이지 않는다 */
+/** 선택 창이 보일 예약 범위. 실행 · 작성은 길어도 몇 시간이라 그 뒤 예약은 보이지 않는다 */
 const 예약_보는_ms = 24 * 3_600_000;
+/** Device VISION 은 다른 예약까지 30분도 안 남으면 사용 시작을 거절한다(안내서 7절). 그만큼 붙은 예약은 한 구간으로 본다 */
+const 붙은_ms = 30 * 60_000;
 
-/** 디바이스마다 끝나지 않은 예약 가운데 가장 이른 것 하나를 붙인다 */
+/**
+ * 디바이스마다 끝나지 않은 가장 이른 예약 구간 하나를 붙인다. 뒤 예약이 앞 예약 끝에서 30분 안에 시작하면 이어서 한 구간이다.
+ * 앞 예약만 보내면 그 끝이 지난 뒤 화면이 뒤 예약을 몰라 잠금이 풀린다
+ */
 export function 예약붙이기(목록: readonly 호환성디바이스[], 예약들: readonly 팜예약[], 지금: number): 호환성디바이스[] {
-  const 첫 = new Map<string, 팜예약>();
-  for (const r of 예약들) {
-    if (끝난상태.has(r.state) || r.end <= 지금 || r.start >= 지금 + 예약_보는_ms) continue;
-    const 앞 = 첫.get(r.serial);
-    if (앞 === undefined || r.start < 앞.start) 첫.set(r.serial, r);
+  const 살아있는 = 예약들.filter((r) => !끝난상태.has(r.state) && r.end > 지금 && r.start < 지금 + 예약_보는_ms).sort((a, b) => a.start - b.start);
+  const 구간 = new Map<string, { start: number; end: number }>();
+  for (const r of 살아있는) {
+    const 앞 = 구간.get(r.serial);
+    if (앞 === undefined) 구간.set(r.serial, { start: r.start, end: r.end });
+    else if (r.start < 앞.end + 붙은_ms) 앞.end = Math.max(앞.end, r.end);
   }
   return 목록.map((d) => {
-    const r = 첫.get(d.serial);
-    return r === undefined ? d : { ...d, reservation: { from: new Date(r.start).toISOString(), to: new Date(r.end).toISOString() } };
+    const g = 구간.get(d.serial);
+    return g === undefined ? d : { ...d, reservation: { from: new Date(g.start).toISOString(), to: new Date(g.end).toISOString() } };
   });
 }
 
-/** GET /api/compat-devices — 예약 목록을 못 읽어도 디바이스 목록은 준다. 예약 표시만 빠진다 (호환성 §7) */
-export async function 예약붙은디바이스목록(부르기: typeof fetch = fetch): Promise<호환성디바이스[] | null> {
-  const 목록 = await 호환성디바이스목록();
-  if (목록 === null) return null;
+/** GET /api/compat-devices. 예약 목록을 못 읽어도 디바이스 목록은 준다. 예약 표시만 빠진다 (호환성 §7) */
+export async function 예약붙은디바이스목록(
+  목록읽기: () => Promise<호환성디바이스[] | null> = 호환성디바이스목록,
+  예약읽기: (지금: number, 끝: number) => Promise<팜예약[]> = (지금, 끝) => 팜예약읽기(지금, fetch, 끝),
+): Promise<호환성디바이스[] | null> {
   const 지금 = Date.now();
-  try {
-    return 예약붙이기(목록, await 팜예약읽기(지금, 부르기, 지금 + 예약_보는_ms), 지금);
-  } catch (err) {
-    console.error(`[compat] 팜 예약 목록을 못 읽어 예약 표시 없이 준다: ${err instanceof Error ? err.message : String(err)}`);
-    return 목록;
-  }
+  // 두 요청을 같이 보낸다. 예약 목록이 느려도 선택 창이 두 배로 기다리지 않게
+  const [목록, 예약들] = await Promise.all([
+    목록읽기(),
+    예약읽기(지금, 지금 + 예약_보는_ms).catch((err: unknown) => {
+      console.error(`[compat] 팜 예약 목록을 못 읽어 예약 표시 없이 준다: ${err instanceof Error ? err.message : String(err)}`);
+      return null;
+    }),
+  ]);
+  if (목록 === null || 예약들 === null) return 목록;
+  return 예약붙이기(목록, 예약들, 지금);
 }

@@ -17,7 +17,7 @@ export const 상태글자: Record<디바이스상태, string> = { IDLE: '사용 
 export const 잠겼나 = (d: Pick<CompatDevice, 'state'>): boolean => d.state === 'MAINTENANCE' || d.state === 'OFFLINE';
 
 /**
- * 지금 쓸 수 없는 예약인가 — 이미 시작했거나 30분 안에 시작한다. Device VISION 은 다른 예약까지 30분도 안 남았으면 사용 시작을 거절한다(안내서 7절).
+ * 지금 쓸 수 없는 예약인가. 이미 시작했거나 30분 안에 시작한다. Device VISION 은 다른 예약까지 30분도 안 남았으면 사용 시작을 거절한다(안내서 7절).
  * 실행 창 · 신규 작성처럼 지금 할당하는 선택 창만 막는다 (호환성 §8.17 ②-1 · DRS-F2-06)
  */
 export const 예약막힘 = (d: Pick<CompatDevice, 'reservation'>, 지금 = Date.now()): boolean =>
@@ -27,11 +27,13 @@ const 두자리 = (n: number) => String(n).padStart(2, '0');
 const 시분 = (d: Date) => `${두자리(d.getHours())}:${두자리(d.getMinutes())}`;
 const 날짜 = (d: Date) => `${String(d.getFullYear())}-${두자리(d.getMonth() + 1)}-${두자리(d.getDate())}`;
 
-/** 예약 구간 `10:00 ~ 12:00` — 브라우저 시각이다. 시작이 오늘이 아니면 앞에 `12월 5일(금)` 을 붙인다 */
+/** 예약 구간 `10:00 ~ 12:00` 은 브라우저 시각이다. 시작이 오늘이 아니면 앞에, 끝이 시작과 다른 날이면 끝 앞에 `12월 5일(금)` 을 붙인다 */
 export function 예약시각글(r: { from: string; to: string }, 날글: (날: string) => string, 지금 = new Date()): string {
   const 시작 = new Date(r.from);
-  const 구간 = `${시분(시작)} ~ ${시분(new Date(r.to))}`;
-  return 날짜(시작) === 날짜(지금) ? 구간 : `${날글(날짜(시작))} ${구간}`;
+  const 끝 = new Date(r.to);
+  const 앞 = 날짜(시작) === 날짜(지금) ? 시분(시작) : `${날글(날짜(시작))} ${시분(시작)}`;
+  const 뒤 = 날짜(끝) === 날짜(시작) ? 시분(끝) : `${날글(날짜(끝))} ${시분(끝)}`;
+  return `${앞} ~ ${뒤}`;
 }
 
 /** Android 버전 앞 숫자. 비전은 `14` · `14.0` 꼴로 주지만 숫자가 없으면 null — 거르는 칩 · 범위에서 빠진다 */
