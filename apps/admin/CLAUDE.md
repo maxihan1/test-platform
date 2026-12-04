@@ -78,6 +78,7 @@
   - `XET` (`execution/eta-db.test.ts`)
   - `XWE` · `XWEB` (`authoring/eta.test.ts`)
   - `XNT` · `XNTB` · `XNTC` (`notifications/routes.test.ts`)
+  - `XNQ` (`notifications/schedReserve-db.test.ts` · `xnq` · 프로젝트 이름 `XNQ 프로젝트` · `XNQ 다른 프로젝트`)
   - `XWF` (`authoring/notify.test.ts`)
   - `XDK` (`reporting/reflected-secrets.test.ts`)
   - `XRP` (`settings/schedule.test.ts`)
