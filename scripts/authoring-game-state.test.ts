@@ -61,7 +61,8 @@ function 트리(): string {
   return t;
 }
 
-const 환경 = () => ({ PLATFORM_BASE_URL: 주소, PLATFORM_ADMIN_KEY: JSON.stringify(키) });
+// 에이전트(어드민키환경)는 키 줄 주소를 키 JSON 에도 싣는다
+const 환경 = () => ({ PLATFORM_BASE_URL: 주소, PLATFORM_ADMIN_KEY: JSON.stringify({ ...키, baseUrl: 주소 }) });
 
 describe('실행 — 도우미 함수 하나를 어드민 키 머리로 부른다', () => {
   it('케이스의 몸통 admin 처럼 키 머리를 붙여 부르고 돌려준 값을 찍는다', async () => {
@@ -69,6 +70,17 @@ describe('실행 — 도우미 함수 하나를 어드민 키 머리로 부른�
     expect(await 실행(['g', '골드주기', '["qacrawl-1", 1000]'], 트리(), 환경())).toBe(0);
     expect(받은머리).toBe(키.value);
     expect(찍힘.mock.calls[0]?.[0]).toContain('"양": 1000');
+  });
+
+  it('키는 키 JSON 의 줄 주소로만 간다 — 명령 앞에 다른 PLATFORM_BASE_URL 을 붙여도, 키 JSON 에 주소가 없으면 부르지 않고 2', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await 실행(['g', '골드주기', '["qacrawl-1", 1000]'], 트리(), { ...환경(), PLATFORM_BASE_URL: 'http://127.0.0.1:1' })).toBe(0);
+    expect(받은머리).toBe(키.value);
+    받은머리 = undefined;
+    expect(await 실행(['g', '골드주기'], 트리(), { PLATFORM_BASE_URL: 주소, PLATFORM_ADMIN_KEY: JSON.stringify(키) })).toBe(2);
+    expect(오류.mock.calls.at(-1)?.[0]).toMatch(/키 줄 주소\(baseUrl\)가 없다 — 키를 넘긴 작성 에이전트가 이 명령보다 옛 버전이다/);
+    expect(받은머리).toBeUndefined();
   });
 
   it('도우미가 던지면 1 — 오류 글에 키 값이 섞여도 가린다', async () => {

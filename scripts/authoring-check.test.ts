@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { 기준글묶기, 기준글이름 } from './authoring-base-list.js';
 import { type 케이스문장, 맞춰보기, 묶은확인들, 실행, 케이스문장읽기 } from './authoring-check.js';
 import { 문장그대로 } from './authoring-check-match.js';
+import { 관리준비빈writes, 쓰는도우미들 } from './authoring-check-plan-admin.js';
 import { 비밀자리들 } from './authoring-secret-spots.js';
 
 // 마지막 모드는 타입 검사 · 형식 검사를 자식 프로세스로 돌린다 — 여기서는 곧바로 성공하는 가짜로 바꾼다
@@ -279,9 +280,42 @@ describe('실행 계획 — 나누기 계획 검사 (작성 §3.6 "★ 멀티 �
       expect(찍은.join('\n')).toMatch(/device-plan\.json 이 없다. 이번에 쓰거나 수정한 X-TP-001 의 줄을 적는다/);
       writeFileSync(join(트리, 'tests', 'x', 'device-plan.json'), JSON.stringify({ data: [], units: [{ id: 'X-TP-001', reads: [], writes: [], seed: false }] }));
       expect(await 실행(['계획', 'x'], 트리, env)).toBe(0);
+      // admin 으로 데이터를 변경하는 줄의 빈 writes 는 앱 작성(AUTHORING_APP_DIR)일 때만 막는다 (LEFT-F1-34)
+      writeFileSync(join(트리, 'tests', 'x', 'X-TP-001.spec.ts'), "export const procedure = defineProcedure({ procId: 'X-TP-001', cases: [] });\nawait admin.post('/api/v1/admin/x');");
+      expect(await 실행(['계획', 'x'], 트리, env)).toBe(0);
+      expect(await 실행(['계획', 'x'], 트리, { ...env, AUTHORING_APP_DIR: 트리 })).toBe(1);
+      expect(찍은.join('\n')).toMatch(/X-TP-001 는 관리 API\(admin\)로 데이터를 변경하는데 writes 가 비었다/);
     } finally {
       console.log = 원래;
       rmSync(트리, { recursive: true, force: true });
     }
+  });
+});
+
+describe('관리준비빈writes — 관리 API 로 데이터를 변경하는 줄은 writes 가 있어야 한다 (LEFT-F1-34)', () => {
+  const 계획 = { data: [{ name: '서버 공지', note: '공지' }], units: [
+    { id: 'X-TP-001', reads: [], writes: [], seed: false },
+    { id: 'X-TP-002', reads: [], writes: ['서버 공지'], seed: false },
+    { id: 'X-TP-003', reads: [], writes: [], seed: false },
+    { id: 'X-TP-004', reads: [], writes: [], seed: false },
+  ] };
+  const 프로시저 = (id: string, 몸: string) => `export const procedure = defineProcedure({ procId: '${id}', cases: [] });\n${몸}`;
+  const 쓰는 = 쓰는도우미들([
+    "async function 보내기(admin, 방법, 경로) { return admin.fetch(경로, { method: 방법 }); }\nexport const 공지걸기 = (admin, 글) => 보내기(admin, 'POST', '/test/notice');\nexport async function 접속자(admin) { return 보내기(admin, 'GET', '/test/state'); }",
+  ]);
+
+  it('쓰는 도우미에 admin 을 넘기거나 admin 쓰기 메서드를 부른 줄만 짚고, 읽기 · 테스트 이름 안 admin 은 안 짚는다', () => {
+    expect([...쓰는]).toEqual(['공지걸기']);
+    const 글들 = [
+      프로시저('X-TP-001', "await 공지걸기(admin, '점검');"),
+      프로시저('X-TP-002', "await admin.post('/api/v1/admin/announcements');"),
+      프로시저('X-TP-003', "test.case('관리자(admin) 메뉴 보기', async ({ admin, driver }) => { await 접속자(admin); await admin.get('/test/state'); });"),
+      프로시저('X-TP-004', "await admin.delete('/api/v1/admin/x');"),
+    ];
+    expect(관리준비빈writes(계획, 글들, 쓰는)).toEqual([
+      'X-TP-001 는 관리 API(admin)로 데이터를 변경하는데 writes 가 비었다. 변경하는 데이터를 writes 에 적는다',
+      expect.stringMatching(/^X-TP-004 /),
+    ]);
+    expect(관리준비빈writes(null, 글들, 쓰는)).toEqual([]);
   });
 });

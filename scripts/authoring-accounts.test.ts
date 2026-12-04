@@ -97,9 +97,9 @@ describe('계정환경 — 자식 · 3회 실행에 넘길 PLATFORM_ACCOUNTS', (
 });
 
 describe('어드민키환경 — 게임 자식 · 돌려 보기에 넘길 어드민 키와 그 줄 주소', () => {
-  it('kit 이 읽는 PLATFORM_ADMIN_KEY({ header, value }) 와 그 줄 주소 PLATFORM_BASE_URL', () => {
+  it('kit 이 읽는 PLATFORM_ADMIN_KEY({ header, value } · 불러 보기 명령이 쓰는 줄 주소 baseUrl) 와 그 줄 주소 PLATFORM_BASE_URL', () => {
     const 환경 = 어드민키환경(어드민키);
-    expect(JSON.parse(환경.PLATFORM_ADMIN_KEY ?? '')).toEqual({ header: 'X-Admin-Key', value: 'game-admin-key-원문-123' });
+    expect(JSON.parse(환경.PLATFORM_ADMIN_KEY ?? '')).toEqual({ header: 'X-Admin-Key', value: 'game-admin-key-원문-123', baseUrl: 'https://qa.test' });
     expect(환경.PLATFORM_BASE_URL).toBe('https://qa.test');
   });
 

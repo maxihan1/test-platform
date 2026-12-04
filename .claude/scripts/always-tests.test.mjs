@@ -96,6 +96,7 @@ const 면제 = new Map([
   ['scripts/authoring-child.test.ts', '테스트가 만든 임시 폴더에 쓴 자식 설정 파일만 읽는다 (2026-12-02 PR #1172)'],
   ['scripts/authoring-phone-split.test.ts', '테스트가 만든 임시 폴더에 쓴 번호표 파일만 읽는다 (2026-12-04 PR #1230 이 더함 · PR #1238 에서 면제)'],
   ['scripts/authoring-check-quality.test.ts', '테스트가 만든 임시 폴더에 쓴 기준 글 파일만 읽는다 (2026-12-03 PR #1198 이 더함 · PR #1200 에서 면제)'],
+  ['scripts/authoring-phone-split.test.ts', '테스트가 만든 임시 폴더에 쓴 번호표 파일만 읽는다 (2026-12-04 PR #1230 이 더함 · PR #1237 에서 면제)'],
 ]);
 
 function 테스트파일들(폴더) {
