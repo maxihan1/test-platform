@@ -302,7 +302,8 @@
 **무엇** `/tpx` 4단계가 넘긴 줄이 이 끝에 붙는다. 사람이 보고 ① ~ ③ 으로 옮긴다. 신규 줄 번호는 이 영역에서 쓴 가장 큰 번호(묶음 아래 합친 번호 포함) 다음이다.
 - [x] `LEFT-F1-18` 심기 지도 · 심기 묻기(`scripts/authoring-game-plant-ask.ts`)는 배속 0 이면 묻지 않고 1 로 종료해서, AI 가 배속을 1 로 풀고 부르면 3~4분 동안 게임이 혼자 진행될 수 있다. 맵 훑기처럼 스크립트가 배속을 작은 양수로 두었다가 복원할지 정한다. 다만 FixedUpdate 세 번을 배속으로 나눠 기다려서 0.01 이면 칸마다 6초라, 배속 값을 따로 재야 한다 (PR #1157 넘긴 것)
   - 근거 PR #1158 · 2026-12-02
-- [ ] `LEFT-F1-46` control-cli 를 0.25.0 으로 올리며 0.20~0.24 의 신규 명령 `texts` · `watch` · `changes` · `search` 가 같이 들어왔다. 케이스가 쓰는 kit 의 `game.*` 함수(`packages/kit/src/runtime/game.ts`)는 아직 없어서, 작성 AI 가 CLI 로 써 본 명령을 케이스에 옮기면 타입 검사에서 막힌다. kit 에 같은 이름으로 추가할지 정한다(kit 계약 · control_cli `docs/unity/checklist.md`) (PR #1230 남은 것)
+- [x] `LEFT-F1-46` control-cli 를 0.25.0 으로 올리며 0.20~0.24 의 신규 명령 `texts` · `watch` · `changes` · `search` 가 같이 들어왔다. 케이스가 쓰는 kit 의 `game.*` 함수(`packages/kit/src/runtime/game.ts`)는 아직 없어서, 작성 AI 가 CLI 로 써 본 명령을 케이스에 옮기면 타입 검사에서 막힌다. kit 에 같은 이름으로 추가할지 정한다(kit 계약 · control_cli `docs/unity/checklist.md`) (PR #1230 남은 것)
+  - 근거 PR #1238 · 2026-12-04 — texts · watch · watchStatic · changes 를 kit 에 열고 search 는 열지 않음(사용자 승인) · 테스트 실행기 이미지 다시 빌드 필요
 - [ ] `LEFT-F1-47` 조건 할당(`acquire`)의 답을 못 받으면 디바이스 번호를 몰라 반납하지 않아 그 디바이스가 할당 시간(30~120분) 동안 묶일 수 있다. 번호표를 실었으니 같은 번호표로 조건 할당을 다시 보내면 그 할당을 돌려받아 반납할 수 있다(`execution/devicesRun.ts` `한번` · `pcFarm.ts` `PC로` · `scripts/authoring-phone-farm.ts` `덤폰잡기` · 각 ponytail 주석) (PR #1230 남은 것)
 - [ ] `LEFT-F1-48` 사용자 결정: 나누기 계획 검사의 "admin 으로 데이터를 변경하는 줄은 writes 가 있어야 한다"를 게임 · 웹 · API 작성에도 걸지. 지금은 앱 작성만 본다. 게임은 케이스 대부분이 admin 으로 자기 캐릭터를 준비해서(2026-12-04 집계 BRM 474건 중 469건 · BRP 467건 중 399건 · ARG 362건 중 353건) 그대로 걸면 묶음이 다 합쳐진다. 지침(`multi-device.md` §2)은 종류를 가리지 않고 적었다. 계정에만 딸린 준비는 빼는 규칙이 필요한지 정한다(`scripts/authoring-check-plan-admin.ts` · spec-review 지적) (PR #1237 남은 것)
 

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { runScope } from './context.js';
 import { type GameDriver, gameLink, openGame, 팜원점 } from './game.js';
+import { 적을동작 } from './gameFns.js';
 
 describe('팜원점', () => {
   it('/wd/hub 를 떼고 주소 안 계정을 Basic 머리로 옮긴다', () => {
@@ -80,6 +81,40 @@ describe('openGame', () => {
     ]);
     // @ts-expect-error 케이스는 게임 메서드를 부르지 않는다
     expect(케이스.callMethod).toBeTypeOf('function');
+  });
+
+  it('texts · watch · watchStatic · changes 는 화면 글자 · 값 변경 기록을 읽는 명령으로 보내고, 값 검색은 케이스 꼴에 없다', async () => {
+    const { game, 보낸 } = await 손가락게임((cmd) => {
+      if (cmd.cmd === 'texts') return { ok: true, last: 3, texts: [{ seq: 3, occurredAt: '2026-12-04T05:00:00.000Z', text: '골드가 부족합니다', path: '/Hud/Toast' }] };
+      if (cmd.cmd === 'watch') return { ok: true, value: cmd.target === undefined ? 507 : 100 };
+      if (cmd.cmd === 'changes') return { ok: true, last: 2, changes: [{ seq: 2, occurredAt: '2026-12-04T05:00:00.300Z', target: 'Player', prop: 'PlayerStats.hp', before: 90, value: 80 }] };
+      return undefined;
+    });
+    const 케이스: GameDriver = game;
+    expect((await 케이스.texts(2)).texts.map((t) => t.text)).toEqual(['골드가 부족합니다']);
+    expect(await 케이스.watch('Player', 'PlayerStats.hp')).toBe(100);
+    expect(await 케이스.watchStatic('Game.Wallet.adena')).toBe(507);
+    expect((await 케이스.changes(1)).changes.map((c) => [c.before, c.value])).toEqual([[90, 80]]);
+    expect(보낸).toEqual([
+      { cmd: 'texts', since: 2 },
+      { cmd: 'watch', target: 'Player', prop: 'PlayerStats.hp' },
+      { cmd: 'watch', prop: 'Game.Wallet.adena' },
+      { cmd: 'changes', since: 1 },
+    ]);
+    // @ts-expect-error 값 검색은 배우기 도구다 — 케이스는 배우기가 찾은 주소를 쓴다
+    expect(케이스.search).toBeTypeOf('function');
+    expect(적을동작).toEqual(expect.arrayContaining(['texts', 'watch', 'watchStatic', 'changes']));
+  });
+
+  it('화면 글자 · 값 변경 기록이 500줄을 넘겨 받아 둔 번호 뒤 줄이 밀렸으면 빠진 채 넘기지 않고 던진다 — 번호 없는 첫 부름은 보지 않는다', async () => {
+    const { game } = await 손가락게임((cmd) => {
+      if (cmd.cmd === 'texts') return { ok: true, last: 900, texts: [{ seq: 400, occurredAt: '2026-12-04T05:00:00.000Z', text: '9', path: '/Hud/Damage' }], dropped: 389 };
+      if (cmd.cmd === 'changes') return { ok: true, last: 900, changes: [], dropped: 12 };
+      return undefined;
+    });
+    await expect(game.texts(10)).rejects.toThrow('화면 글자 기록이 500줄을 넘겨 10번 뒤 389줄이 밀렸습니다');
+    await expect(game.changes(10)).rejects.toThrow('값 변경 기록이 500줄을 넘겨 10번 뒤 12줄이 밀렸습니다');
+    expect((await game.texts()).last).toBe(900);
   });
 
   it('touchDown 은 주소로 손가락을 눌러 두고 번호를 돌려준다 — touchUp 으로 뗐으면 정리 단계가 더 보내지 않는다', async () => {
@@ -288,8 +323,9 @@ describe('openGame', () => {
         if (c.cmd === 'ping') return { ok: true, app: 'Sim', version: '1' };
         보낸.push(c);
         if (c.cmd === 'components') return c.target === '/Pool/Gone' ? { ok: false, error: '켜진 오브젝트 중에 /Pool/Gone 이 없습니다' } : { ok: true, components: [{ name: 'Walker', type: 'Sim.Walker' }] };
-        if (c.cmd === 'static-get') return String(c.prop) in statics ? { ok: true, value: statics[String(c.prop)] } : { ok: false, error: `${String(c.prop)} 칸이 없습니다` };
-        if (c.cmd !== 'get') return { ok: true };
+        // watch 는 주소가 있으면 get, 없으면 static-get 과 같은 답이다
+        if (c.cmd === 'static-get' || (c.cmd === 'watch' && c.target === undefined)) return String(c.prop) in statics ? { ok: true, value: statics[String(c.prop)] } : { ok: false, error: `${String(c.prop)} 칸이 없습니다` };
+        if (c.cmd !== 'get' && c.cmd !== 'watch') return { ok: true };
         if (c.prop === 'Walker.hp') return { ok: true, value: 10 };
         if (c.prop === 'Walker.stats.armor') return { ok: false, error: 'Walker.stats 에 armor 칸이 없습니다' };
         const 칸 = String(c.prop).split('.')[1];
@@ -305,6 +341,19 @@ describe('openGame', () => {
       expect(await 케이스.get('/Pool/Walker', 'Walker.Table.speed')).toBe(2);
       expect(보낸.filter((c) => c.cmd === 'static-get').map((c) => c.prop)).toEqual(['Sim.Walker.k_Cooldown', 'Sim.Walker.Table.speed']);
       await game.waitForValue('/Pool/Walker', 'Walker.k_Cooldown', 4.5);
+    });
+
+    it('watch 도 인스턴스 칸에 없으면 전체 타입 이름의 static 칸을 감시한다', async () => {
+      const { game, 보낸 } = await 정적게임();
+      const 케이스: GameDriver = game;
+      expect(await 케이스.watch('/Pool/Walker', 'Walker.k_Cooldown')).toBe(4.5);
+      expect(await 케이스.watch('/Pool/Walker', 'Walker.hp')).toBe(10);
+      expect(보낸.filter((c) => c.cmd === 'watch')).toEqual([
+        { cmd: 'watch', target: '/Pool/Walker', prop: 'Walker.k_Cooldown' },
+        { cmd: 'watch', prop: 'Sim.Walker.k_Cooldown' },
+        { cmd: 'watch', target: '/Pool/Walker', prop: 'Walker.hp' },
+      ]);
+      await expect(game.watch('/Pool/Gone', 'Walker.k_Cooldown')).rejects.toThrow('Walker 에 k_Cooldown 칸이 없습니다');
     });
 
     it('인스턴스 칸은 static 을 보지 않고, static 에도 없거나 다시 읽는 사이 오브젝트가 사라지면 처음 오류를 그대로 던진다', async () => {
