@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import { 기준글묶기, 기준글이름 } from './authoring-base-list.js';
-import { type 케이스문장, 맞춰보기, 묶은확인들, 실행, 케이스문장읽기 } from './authoring-check.js';
+import { type 케이스문장, 관리준비빈writes, 맞춰보기, 묶은확인들, 실행, 케이스문장읽기 } from './authoring-check.js';
 import { 문장그대로 } from './authoring-check-match.js';
 import { 비밀자리들 } from './authoring-secret-spots.js';
 
@@ -283,5 +283,25 @@ describe('실행 계획 — 나누기 계획 검사 (작성 §3.6 "★ 멀티 �
       console.log = 원래;
       rmSync(트리, { recursive: true, force: true });
     }
+  });
+});
+
+describe('관리준비빈writes — 관리 API 로 준비하는 줄은 writes 가 있어야 한다 (LEFT-F1-34)', () => {
+  const 계획 = { data: [{ name: '서버 공지', note: '공지' }], units: [
+    { id: 'X-TP-001', reads: [], writes: [], seed: false },
+    { id: 'X-TP-002', reads: [], writes: ['서버 공지'], seed: false },
+    { id: 'X-TP-003', reads: [], writes: [], seed: false },
+  ] };
+  const 프로시저 = (id: string, 몸: string) => `export const procedure = defineProcedure({ procId: '${id}', cases: [] });\n${몸}`;
+
+  it('admin 을 도우미에 넘기거나 admin 메서드를 부른 줄의 writes 가 비면 짚고, admin 을 꺼내기만 한 줄은 안 짚는다', () => {
+    const 글들 = [
+      프로시저('X-TP-001', "await 공지걸기(admin, '점검');"),
+      프로시저('X-TP-002', "await admin.post('/api/v1/admin/announcements');"),
+      프로시저('X-TP-003', 'test.case(\'가\', async ({ admin, driver }) => { await 홈.열기(driver); });'),
+    ];
+    expect(관리준비빈writes(계획, 글들)).toEqual(['X-TP-001 는 관리 API(admin)로 준비하는데 writes 가 비었다. 그 준비가 변경하는 데이터를 writes 에 적는다']);
+    expect(관리준비빈writes(계획, [프로시저('X-TP-003', "await admin.delete('/api/v1/admin/x');")])).toHaveLength(1);
+    expect(관리준비빈writes(null, 글들)).toEqual([]);
   });
 });

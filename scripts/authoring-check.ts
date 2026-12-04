@@ -17,7 +17,7 @@ import { 준비함수검사 } from './authoring-check-game-setup.js';
 import { 앱안해본보류, 앱자료환경 } from './authoring-check-app-held.js';
 import { 앱검사 } from './authoring-check-app.js';
 import { 어드민키 } from './authoring-game-state.js';
-import { 앱준비결과 } from './authoring-check-app-prep.js';
+import { 앱Pass파일들, 앱준비결과 } from './authoring-check-app-prep.js';
 import { 웹자료환경, 웹준비결과 } from './authoring-check-web-prep.js';
 import { API자료환경, API준비결과 } from './authoring-check-api-prep.js';
 import { type 케이스문장, 맞춰보기, 묶은확인들, 문장그대로, 옛문구빼기, 케이스문장들읽기 } from './authoring-check-match.js';
@@ -31,7 +31,7 @@ import { 케이스조각들 } from './authoring-proc-pieces.js';
 import { 절검사 } from './authoring-proc-table.js';
 import { 기준글읽기, 품질검사들 } from './authoring-check-quality.js';
 import { 교대알림찍기 } from './authoring-main-handoff.js';
-import { 계획검사, 계획읽기, 계획파일, 줄번호 } from '../apps/admin/src/catalog/devicePlan.js';
+import { type 나누기계획, 계획검사, 계획읽기, 계획파일, 줄번호 } from '../apps/admin/src/catalog/devicePlan.js';
 
 export { type 케이스문장, 맞춰보기, 묶은확인들, 케이스문장들읽기, 케이스문장읽기 } from './authoring-check-match.js';
 
@@ -198,7 +198,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       결과들.push({ 이름: '앱 보류에 해 본 기록', ok: 안함.length === 0, 줄들: 안함 });
     }
     // 앱 준비 도우미. 이번 작성이 넣은 API 도우미 부르기의 근거 · 도우미 경로 (작성 §3.6 "★ 앱 배우기" "앱 작성 개선" 10 · PRP-F3-01)
-    if (앱자료) 결과들.push(...앱준비결과(트리, 바뀐, 폴더, 접두사, 앱자료, (경로들) => 기준글읽기(env.AUTHORING_BASE_LIST, 경로들)));
+    if (앱자료) 결과들.push(...앱준비결과(트리, 바뀐, 폴더, 접두사, 앱자료, (경로들) => 기준글읽기(env.AUTHORING_BASE_LIST, 경로들), 앱Pass파일들(env.AUTHORING_GATE3_DIR)));
     // 웹 준비 도우미. 손본 준비 도우미의 표본 실행 Pass · 경로 · 보류 전 준비 후보 (작성 §3.6 팬아웃 "만든 공용 부품은 표본 케이스로 거른다" · PRP-F4-01)
     if (env[웹자료환경]) 결과들.push(...웹준비결과(트리, 바뀐, 폴더, 접두사, env[웹자료환경], env.AUTHORING_GATE3_DIR, (경로들) => 기준글읽기(env.AUTHORING_BASE_LIST, 경로들), 볼));
     // API admin · 도우미 경로는 원문 · 애플리케이션 가이드에 있나 · 보류 전 만들기 API (도메인/API §3.8 "작성" · PRP-F5-01)
@@ -241,15 +241,26 @@ export function 절결과(트리: string, 표: string, 폴더: string, 바뀐: s
  */
 async function 계획결과(트리: string, 폴더: string, env: NodeJS.ProcessEnv): Promise<결과> {
   const 바뀐 = 바뀐것(트리, env.AUTHORING_BASE_LIST);
-  const 바꾼번호들 =
-    '까닭' in 바뀐
-      ? null
-      : 바뀐
-          .filter((f) => f.startsWith(`tests/${폴더}/`) && f.endsWith('.spec.ts') && existsSync(join(트리, f)))
-          .flatMap((f) => 줄번호(readFileSync(join(트리, f), 'utf8')) ?? []);
-  const 줄들 = 계획검사(await 계획읽기(join(트리, 'tests', 폴더)), 바꾼번호들);
+  const 바꾼글들 = '까닭' in 바뀐 ? null : 바뀐.filter((f) => f.startsWith(`tests/${폴더}/`) && f.endsWith('.spec.ts') && existsSync(join(트리, f))).map((f) => readFileSync(join(트리, f), 'utf8'));
+  const 바꾼번호들 = 바꾼글들?.flatMap((글) => 줄번호(글) ?? []) ?? null;
+  const 읽은 = await 계획읽기(join(트리, 'tests', 폴더));
+  const 줄들 = [...계획검사(읽은, 바꾼번호들), ...관리준비빈writes(읽은?.계획 ?? null, 바꾼글들 ?? [])];
   const 머리 = '까닭' in 바뀐 ? `바뀐 파일을 못 읽어 이번에 쓴 줄이 다 있는지는 건너뛰었다 — ${바뀐.까닭}` : `tests/${폴더}/${계획파일} · 이번에 쓰거나 고친 줄 ${바꾼번호들!.length}개`;
   return { 이름: '나누기 계획', ok: 줄들.length === 0, 줄들, 머리 };
+}
+
+// 케이스 몸통 admin 을 도우미 첫 인자로 넘기거나(`글만들기(admin, …)`) 그 메서드를 부른 것(`admin.post(…)`)
+const 관리부름 = /\(\s*admin\s*[,)]|\badmin\.\w+\s*\(/;
+
+/**
+ * 관리 API(케이스 몸통 admin)로 준비하는 줄은 writes 가 있어야 한다. 관리 API 는 계정과 상관없이 서버 데이터를 변경해 같이 실행 중인 다른 묶음의 판정을 흔든다
+ * (작성 §3.6 "★ 멀티 디바이스" 묶기 규칙 · 2026-12-04 LEFT-F1-34 — 지침에만 있던 규칙이다). 이번에 쓰거나 고친 케이스 파일의 줄만 본다
+ */
+export function 관리준비빈writes(계획: 나누기계획 | null, 글들: readonly string[]): string[] {
+  if (계획 === null) return [];
+  const 빈 = new Set(계획.units.filter((u) => u.writes.length === 0).map((u) => u.id));
+  const 번호들 = 글들.filter((글) => 관리부름.test(글)).flatMap((글) => 줄번호(글) ?? []);
+  return [...new Set(번호들)].filter((id) => 빈.has(id)).map((id) => `${id} 는 관리 API(admin)로 준비하는데 writes 가 비었다. 그 준비가 변경하는 데이터를 writes 에 적는다`);
 }
 
 /** 폴더 아래 파일 경로(저장소 뿌리 기준) — 글은 안 읽는다 */
