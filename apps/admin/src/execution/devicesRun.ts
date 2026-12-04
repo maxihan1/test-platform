@@ -3,11 +3,11 @@
 
 import { 담기 } from '../catalog/devicePlan.js';
 import { 실행이놓는다, 회차예약들 } from '../sched/reserveRun.js';
-import { type 회차예약, 예약번호표인가, 예약이지났나, 예약지남 } from '../sched/reserveTicket.js';
+import { type 회차예약, 예약이지났나, 예약지남 } from '../sched/reserveTicket.js';
 
 import { 도는동안늘린다, 단위를닫는다, type 실행단위 } from './execUnit.js';
 import { 거를패키지, 이서버가쓰는중, 잡기를늘린다, 팜주소, type 잡은디바이스 } from './farm.js';
-import { 번호잡기, 조건잡기 } from './farmAcquire.js';
+import { 번호잡기, 예약끝났나, 조건잡기 } from './farmAcquire.js';
 import { 실행팜토큰, 실행표시 } from './farmToken.js';
 import { 디바이스를놓는다, 디바이스를바로잡는다, 이서버가쥐었나 } from './phone.js';
 import type { 잡은폰 } from './runner.js';
@@ -91,8 +91,6 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
   // VISION 목록에 요청한 사람 · 용도를 보인다 (러너 §5.2 "요청한 사람 · 용도")
   const 표시 = await 실행표시(runId);
   const 반납 = async (d: 잡은디바이스): Promise<void> => 실행이놓는다(runId, 팜, d.serial, 부르기, await 다시받기(), d.번호표);
-  // VISION 이 준 사용 종료 시각이 지났다 — 예약 디바이스는 다음 예약 때문에 연장이 거절돼 반납된 것이다 (§3.16 "완료 시각을 넘기면")
-  const 예약끝났나 = (d: 잡은디바이스): boolean => 예약번호표인가(d.번호표) && d.끝 !== undefined && Date.now() >= d.끝;
 
   const 게임 = 첫(남은[0]!).engine === 'GAME';
   // 스토어 앱이면 그 앱이 남는 디바이스만 잡는다. 올린 빌드는 앱 값 없이 번호만 와 거르지 않는다 — 게임은 옛 길처럼 거르지 않는다
@@ -138,8 +136,9 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
     for (const s of 고른.filter((x) => !잡은.some((d) => d.serial === x))) {
       const 받음 = await 한번(async () => 번호잡기(팜, s, 분, await 다시받기(), 부르기, 표시, 예약.get(s)?.번호표));
       if (받음 === null) return null;
-      // 예약 구간이 지나 거절됐으면 다음 예약이 쓰는 중이라 기다려도 안 풀린다 — 뒤 줄도 기다리지 않고 닫는다 (§3.16 "완료 시각을 넘기면")
-      const 이번 = 예약이지났나(예약.get(s)) ? { 까닭: 예약지남, 다시: false } : 받음;
+      // 예약 구간이 지나 VISION 이 거절했으면 다음 예약이 쓰는 중이라 기다려도 안 풀린다 — 뒤 줄도 기다리지 않고 닫는다 (§3.16 "완료 시각을 넘기면").
+      // 닿지 못함 · 이 서버의 다른 실행이 잠금은 VISION 거절이 아니라 그 까닭 그대로다
+      const 이번 = 받음.다시 && 받음.까닭 !== 이서버가쓰는중 && 예약이지났나(예약.get(s)) ? { 까닭: 예약지남, 다시: false } : 받음;
       if (못 === null || (이번.다시 && !못.다시)) 못 = 이번;
     }
     return 못 ?? { 까닭: 'Device VISION 이 디바이스를 할당하지 않았습니다: 선택한 디바이스를 모두 쓰고 있습니다', 다시: false };
@@ -157,7 +156,8 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
     const 쓰는 = 둘째 === undefined ? [d] : [d, 둘째];
     const 지금 = await 다시받기();
     await 늘리기(쓰는);
-    if (쓰는.some(예약끝났나)) return 단위를닫는다(u, 예약지남);
+    // 예약 디바이스의 사용 종료 시각이 지났고 VISION 이 다음 예약에 넘겼으면 이 단위부터 보내지 않는다 (§3.16 "완료 시각을 넘기면")
+    for (const x of 쓰는) if (await 예약끝났나(팜, x, 지금, 부르기, 표시)) return 단위를닫는다(u, 예약지남);
     const 폰: 잡은폰 = { udid: d.serial, 토큰: 지금, 화면: d.화면, 이름: d.이름, ...(둘째 !== undefined && { udid2: 둘째.serial }) };
     await 도는동안늘린다(() => 늘리기(쓰는), () => 돌기(u, 폰));
   };

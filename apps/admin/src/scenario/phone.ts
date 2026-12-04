@@ -4,7 +4,7 @@ import type { ScenarioExecuteRequest, ScenarioExecuteResponse, ScenarioPart } fr
 
 import { 깔앱파일 } from '../execution/buildFile.js';
 import { 엔진칸 } from '../execution/engineField.js';
-import { type 요청표시, 거를패키지, 팜주소, 팜폰으로, 폰Chrome으로 } from '../execution/farm.js';
+import { type 요청표시, 거를패키지, 팜주소, 팜폰으로, 폰Chrome으로, 할당거절 } from '../execution/farm.js';
 import { callScenarioRunner } from '../execution/runner.js';
 import { type 회차예약, 예약이지났나, 예약지남 } from '../sched/reserveTicket.js';
 
@@ -100,7 +100,8 @@ export async function 팜폰으로돌린다(
   } catch (err) {
     return 못돌린응답(요청.parts.length, `누른 사람의 Device VISION 토큰을 받지 못했습니다: ${err instanceof Error ? err.message : String(err)}`);
   }
-  const 못잡음 = (까닭: string) => 못돌린응답(요청.parts.length, 예약이지났나(고정?.예약) ? 예약지남 : 까닭);
+  // 예약 구간이 지난 뒤 VISION 이 할당을 거절했으면 다음 예약이 가져간 것이다. 닿지 못함 · 앱 파일 오류는 그 까닭 그대로다
+  const 못잡음 = (까닭: string) => 못돌린응답(요청.parts.length, 까닭.startsWith(할당거절) && 예약이지났나(고정?.예약) ? 예약지남 : 까닭);
   if (폰 === 'chrome') {
     return 폰Chrome으로(
       팜,

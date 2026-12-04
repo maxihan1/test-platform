@@ -197,24 +197,48 @@ describe('디바이스로돌린다', () => {
     expect(팜가짜.불림.some((x) => x.startsWith('DELETE'))).toBe(false);
   });
 
-  it('예약 디바이스의 사용 종료 시각이 지나면(다음 예약 때문에 연장이 거절됨) 남은 단위를 보내지 않고 예약 시간이 지났다는 사유로 닫는다', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    예약표.set('R1', { 번호표: 'sched-7', 끝: Date.now() + 60_000 });
-    const 부르기 = vi.fn(async (주소: string | URL | Request, 설정?: RequestInit) => {
+  /** R1 을 1분 남은 할당으로 준다. 같은 번호표로 다시 요청하면 다시답 차례다. 연장은 늘 거절한다 */
+  function 예약팜(다시답: () => Response) {
+    let 할당 = 0;
+    return vi.fn(async (주소: string | URL | Request, 설정?: RequestInit) => {
       const 길 = String(주소).replace(팜, '');
-      if (길.endsWith('/hold/extend')) return 답(409, { refused: '12:00 부터 kim 예약이 있어 그 앞까지만 씁니다' });
-      if (길 === '/api/devices/R1/hold' && 설정?.method === 'POST') return 답(200, { held: { until: 5_060_000, now: 5_000_000 } });
+      if (길.endsWith('/hold/extend')) return 답(409, { refused: '늘리기는 사용 종료 10분 전부터 할 수 있습니다' });
+      if (길 === '/api/devices/R1/hold' && 설정?.method === 'POST') return (할당 += 1) === 1 ? 답(200, { held: { until: 5_060_000, now: 5_000_000 } }) : 다시답();
       return 답(200, {});
     }) as unknown as typeof fetch;
+  }
+
+  it('예약 디바이스의 사용 종료 시각이 지났고 VISION 이 다음 예약에 넘겼으면 남은 단위를 보내지 않고 예약 시간이 지났다는 사유로 닫는다', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    예약표.set('R1', { 번호표: 'sched-7', 끝: Date.now() + 60_000 });
     // 첫 단위가 도는 동안 사용 종료 시각(1분 뒤)이 지난다
     돌기.mockImplementationOnce(async (u, 폰) => {
       돈것.push([u.execId, 폰]);
       vi.setSystemTime(Date.now() + 120_000);
     });
-    await 디바이스로돌린다([항목(1, undefined, { 고른: ['R1'] }), 항목(2, undefined, { 고른: ['R1'] })].map(단위), 설정(부르기));
+    await 디바이스로돌린다(
+      [항목(1, undefined, { 고른: ['R1'] }), 항목(2, undefined, { 고른: ['R1'] })].map(단위),
+      설정(예약팜(() => 답(409, { refused: 'kim 의 예약 시간입니다 (13:00 까지)' }))),
+    );
 
     expect(돈것.map(([id]) => id)).toEqual([1]);
     expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 까닭]) => [u.execId, 까닭])).toEqual([[2, '예약 시간이 지나 실행하지 못했습니다']]);
+  });
+
+  it('이 실행의 연장이 거절돼도 1분 점검이 먼저 연장했으면(같은 번호표로 다시 요청한 할당의 끝이 남음) 다음 단위를 그대로 보낸다', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    예약표.set('R1', { 번호표: 'sched-7', 끝: Date.now() + 60_000 });
+    돌기.mockImplementationOnce(async (u, 폰) => {
+      돈것.push([u.execId, 폰]);
+      vi.setSystemTime(Date.now() + 120_000);
+    });
+    await 디바이스로돌린다(
+      [항목(1, undefined, { 고른: ['R1'] }), 항목(2, undefined, { 고른: ['R1'] })].map(단위),
+      설정(예약팜(() => 답(200, { held: { until: 7_000_000, now: 5_000_000 } }))),
+    );
+
+    expect(돈것.map(([id]) => id)).toEqual([1, 2]);
+    expect(단위를닫는다).not.toHaveBeenCalled();
   });
 
   it('예약 구간이 지난 뒤 예약 디바이스 할당이 거절되면 기다리지 않고 예약 시간이 지났다는 사유로 닫는다 — 뒤 줄도 같다', async () => {

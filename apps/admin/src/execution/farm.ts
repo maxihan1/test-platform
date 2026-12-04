@@ -89,6 +89,9 @@ export function 웹주소(값: unknown): string | undefined {
   }
 }
 
+/** 사용 시작 거절 문장의 앞부분 — 뒤에 VISION 의 거절 까닭이 붙는다 */
+export const 할당거절 = 'Device VISION 이 디바이스를 할당하지 않았습니다';
+
 // 거절이면 그 문장, 잡았으면 그 폰 화면 보기 링크(held.screen — 옛 팜은 없다). 닿지 못하면 던진다.
 // exclusive 는 늘 싣는다. 정기 실행 · 호환성 · 디바이스 성능 · 작성이 한 계정(qahub-runner)이라, 안 실으면 VISION 이 서로 쓰는 디바이스를 내줘 반납 때 상대를 끊는다 (AFX-F8-01 · Devicefarm ADR-066)
 export async function 잡는다(팜: string, serial: string, 부르기: typeof fetch, 분: number, 토큰: string | undefined, 번호표: string, 표시?: 요청표시): Promise<{ 거절: string; 상태: number } | { 화면: string | undefined; 끝?: number }> {
@@ -102,7 +105,7 @@ export async function 잡는다(팜: string, serial: string, 부르기: typeof f
   const 몸 = ((await 잡기.json().catch(() => null)) as { value?: { refused?: unknown; held?: { screen?: unknown; until?: unknown; now?: unknown } } } | null)?.value;
   if (잡기.ok) return { 화면: 웹주소(몸?.held?.screen), ...사용끝(몸?.held) };
   // 목록을 본 사이에 남이 잡았을 때가 흔하다. 팜의 거절 문장이 까닭을 다 말한다
-  return { 거절: `Device VISION 이 디바이스를 할당하지 않았습니다: ${typeof 몸?.refused === 'string' ? 몸.refused : `HTTP ${잡기.status}`}`, 상태: 잡기.status };
+  return { 거절: `${할당거절}: ${typeof 몸?.refused === 'string' ? 몸.refused : `HTTP ${잡기.status}`}`, 상태: 잡기.status };
 }
 
 /**

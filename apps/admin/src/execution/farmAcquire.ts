@@ -61,6 +61,23 @@ export async function 조건잡기(
   }
 }
 
+/**
+ * 예약 디바이스의 사용 종료 시각이 지났나. 끝은 이 실행이 받은 사용 시작 · 연장 응답의 값이라, 1분 점검(회차예약늘리기)이 먼저 연장했으면 옛 값이다.
+ * 그래서 끝이 지났으면 같은 번호표로 다시 요청해 지금 할당의 끝을 읽는다(같은 번호표는 지금 할당을 그대로 돌려준다). VISION 이 거절(409)할 때만 지났다고 본다 —
+ * 다음 예약이 디바이스를 가져갔다. 닿지 못하면 모르는 것이라 지났다고 하지 않는다 (정기실행 §3.16 "완료 시각을 넘기면")
+ */
+export async function 예약끝났나(팜: string, d: { serial: string; 번호표: string; 끝?: number }, 토큰: string | undefined, 부르기: typeof fetch = fetch, 표시?: 요청표시): Promise<boolean> {
+  if (!예약번호표인가(d.번호표) || d.끝 === undefined || Date.now() < d.끝) return false;
+  try {
+    const 답 = await 잡는다(팜, d.serial, 부르기, 30, 토큰, d.번호표, 표시);
+    if ('거절' in 답) return 답.상태 === 409;
+    d.끝 = 답.끝;
+  } catch (err) {
+    console.error(`[farm] 예약 디바이스 ${d.serial} 의 사용 종료 시각을 다시 읽지 못했다: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  return false;
+}
+
 // Device VISION 은 사용 시작 거절을 모두 409 로 준다. 그 가운데 연결이 끊겼거나 관리자가 제외한 디바이스는 기다려도 안 풀린다 (Devicefarm integration-appium take 의 거절 문장)
 const 안풀리는거절 = /지금 연결돼 있지 않습니다|제외된 디바이스/;
 

@@ -11,11 +11,12 @@ import type { 엔진칸 } from '../execution/engineField.js';
 import { 대상줄읽기 } from '../authoring/reverse.js';
 import { testsRoot } from '../catalog/scanner.js';
 import { type 요청표시, 잡기를늘린다, 팜주소, 폰을돌려준다 } from '../execution/farm.js';
+import { 예약끝났나 } from '../execution/farmAcquire.js';
 import { 실행팜토큰, 실행표시 } from '../execution/farmToken.js';
 import { abortRunner, 보낸다, 한건 } from '../execution/runner.js';
 import { 저장값을채운다 } from '../execution/savedInput.js';
 import { 실행이놓는다, 회차예약들 } from '../sched/reserveRun.js';
-import { type 회차예약, 예약번호표인가, 예약지남 } from '../sched/reserveTicket.js';
+import { type 회차예약, 예약지남 } from '../sched/reserveTicket.js';
 import { db } from '../settings/store.js';
 import { type 팜곳, 글, 설정, 점검기다리기 } from './runCheck.js';
 import { type 상태폰, 상태번호표, 잡아보기 } from './runHold.js';
@@ -189,7 +190,8 @@ async function 돌기(runId: number, s: 도는실행): Promise<void> {
 
 async function 상태돌기(재: 실행재료, s: 도는실행, seq: number, 폰: 상태폰, 번호표: string, 케이스들: 실행케이스[]): Promise<void> {
   const 화면열쇠 = `${String(재.runId)}#${String(seq)}`;
-  let 끝 = 폰.끝;
+  // 예약 디바이스의 사용 종료 시각을 들고 다닌다. 연장할 때마다 새 끝으로 바뀐다
+  const 할당 = { serial: 폰.serial, 번호표, ...(폰.끝 !== undefined && { 끝: 폰.끝 }) };
   if (폰.화면 !== undefined) 폰화면들.set(화면열쇠, 폰.화면);
   const fold = 폰.기기?.fold === 'folded' ? 'FOLDED' : 폰.기기?.fold === 'unfolded' ? 'OPEN' : null;
   try {
@@ -199,14 +201,14 @@ async function 상태돌기(재: 실행재료, s: 도는실행, seq: number, 폰
     const 단위들 = 단위로(케이스들);
     for (const [i, 단위] of 단위들.entries()) {
       if (s.멈춤) break;
-      끝 = (await 잡기를늘린다(재.팜, 폰.serial, fetch, 재.토큰, 번호표)) ?? 끝;
-      // 예약 디바이스의 사용 종료 시각이 지났다 — 다음 예약 때문에 연장이 거절돼 반납됐다. 남은 케이스는 보내지 않고 닫는다 (정기실행 §3.16 "완료 시각을 넘기면")
-      if (예약번호표인가(번호표) && 끝 !== undefined && Date.now() >= 끝) {
+      할당.끝 = (await 잡기를늘린다(재.팜, 폰.serial, fetch, 재.토큰, 번호표)) ?? 할당.끝;
+      // 예약 디바이스의 사용 종료 시각이 지났고 VISION 이 다음 예약에 넘겼다. 남은 케이스는 보내지 않고 닫는다 (정기실행 §3.16 "완료 시각을 넘기면")
+      if (await 예약끝났나(재.팜, 할당, 재.토큰, fetch, 재.표시)) {
         for (const c of 단위들.slice(i).flat()) await 케이스끝(c.id, { status: 'NA', failedStep: null, steps: [], error: { message: 예약지남 }, checkState: null });
         break;
       }
       if (단위[0]!.execId === null) await 케이스돌기(재, s, seq, 폰.serial, 단위[0]!);
-      else await 프로시저돌기(재, s, seq, 폰.serial, 단위);
+      else await 프로시저돌기(재, s, seq, 폰.serial, 단위, 번호표);
     }
   } finally {
     폰화면들.delete(화면열쇠);

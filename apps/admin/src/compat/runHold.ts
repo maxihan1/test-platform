@@ -29,13 +29,15 @@ const 잡을분 = (케이스수: number) => [30, 60, 120].find((m) => m >= 케�
  */
 export async function 잡아보기(재: 실행재료, serial: string, model: string, 케이스수: number, 번호표: string): Promise<상태폰 | null | '없음' | '예약지남'> {
   const 예약 = 재.예약.get(serial);
-  const 목록 = await 호환성디바이스목록();
-  if (목록 !== null && !목록.some((d) => d.serial === serial || (재.onePerModel && d.model === model))) return '없음';
   const 대신 = 재.onePerModel && 예약 === undefined;
+  const 목록 = await 호환성디바이스목록();
+  if (목록 !== null && !목록.some((d) => d.serial === serial || (대신 && d.model === model))) return '없음';
   const 후보 = [serial, ...(대신 ? (목록 ?? []).filter((d) => d.serial !== serial && d.model === model && d.state === 'IDLE').map((d) => d.serial) : [])];
+  let 거절됨 = false;
   for (const x of 후보) {
     try {
       const 잡음 = await 잡는다(재.팜, x, fetch, 잡을분(케이스수), 재.토큰, 번호표, 재.표시);
+      거절됨 ||= '거절' in 잡음;
       if ('화면' in 잡음) return { serial: x, 기기: 목록?.find((d) => d.serial === x), 화면: 잡음.화면, ...(잡음.끝 !== undefined && { 끝: 잡음.끝 }) };
     } catch (e) {
       // 답이 늦게 왔을 뿐 팜은 잡았을 수 있다 — 놓고 다음 차례에 다시 본다. 예약 번호표는 놓지 않는다(반납하면 예약이 닫힌다). 다시 요청하면 그 할당을 받는다
@@ -43,5 +45,6 @@ export async function 잡아보기(재: 실행재료, serial: string, model: str
       if (!예약번호표인가(번호표)) await 폰을돌려준다(재.팜, x, fetch, 재.토큰, 번호표);
     }
   }
-  return 예약이지났나(예약) ? '예약지남' : null;
+  // VISION 이 거절했을 때만이다. 닿지 못한 것은 다음 차례에 다시 본다
+  return 거절됨 && 예약이지났나(예약) ? '예약지남' : null;
 }
