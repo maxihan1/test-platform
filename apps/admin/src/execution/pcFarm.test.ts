@@ -40,16 +40,20 @@ describe('PC로', () => {
   it('platform=windows 로 잡고 zip 을 깐 뒤 게임 이름을 일에 넘기고 놓는다', async () => {
     const { 호출, 부르기 } = 가짜팜([잡음]);
     const 결과 = await PC로(팜, zip, { 기다림ms: 0, 멈췄나: () => false, 토큰: async () => undefined, 부르기 }, async (pc) => pc, () => null);
-    expect(결과).toEqual({ serial: 'pc-pc1', 게임: 'BossRoom', 화면: 'https://vision.test/s/pc-pc1' });
+    expect(결과).toEqual({ serial: 'pc-pc1', 번호표: expect.any(String), 게임: 'BossRoom', 화면: 'https://vision.test/s/pc-pc1' });
     expect(호출.map((h) => `${h.method} ${h.path}`)).toEqual(['POST /api/devices/acquire', 'POST /api/devices/pc-pc1/install', 'DELETE /api/devices/pc-pc1/hold']);
-    expect(JSON.parse(호출[0]!.body!)).toEqual({ minutes: 120, filter: 'platform=windows' });
+    const 번호표 = (JSON.parse(호출[0]!.body!) as { ticket: string }).ticket;
+    expect(JSON.parse(호출[0]!.body!)).toEqual({ minutes: 120, filter: 'platform=windows', ticket: 번호표 });
+    // 일에 넘긴 번호표와 반납의 번호표가 사용 시작 것과 같다. 같은 계정의 다른 일이 쓰는 PC 는 반납하지 않는다 (러너 §5.2 "번호표")
+    expect((결과 as { 번호표: string }).번호표).toBe(번호표);
+    expect(JSON.parse(호출[2]!.body!)).toEqual({ ticket: 번호표 });
     expect(호출[1]!.type).toBe('application/zip');
   });
 
   it('표시를 넘기면 조건 잡기 본문에 요청한 사람 · 용도를 싣는다 (러너 §5.2 "요청한 사람 · 용도")', async () => {
     const { 호출, 부르기 } = 가짜팜([잡음]);
     await PC로(팜, zip, { 기다림ms: 0, 멈췄나: () => false, 토큰: async () => undefined, 표시: { requestedBy: '김QA', purpose: 'run' }, 부르기 }, async () => null, () => null);
-    expect(JSON.parse(호출[0]!.body!)).toEqual({ minutes: 120, filter: 'platform=windows', requestedBy: '김QA', purpose: 'run' });
+    expect(JSON.parse(호출[0]!.body!)).toEqual({ minutes: 120, filter: 'platform=windows', ticket: expect.any(String), requestedBy: '김QA', purpose: 'run' });
   });
 
   it('정식 실행은 빈 PC 가 없으면 1분마다 다시 잡는다', async () => {

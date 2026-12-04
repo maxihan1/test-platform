@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { 살아있는기록, 잡기한번늘리기 } from './authoring-app-hold.js';
+import { 살아있는기록, 잡기한번늘리기, 잡은기록들 } from './authoring-app-hold.js';
 import { 잡은폰놓기 } from './authoring-app-screen.js';
 
 let 트리: string;
@@ -119,5 +119,45 @@ describe('잡은폰놓기 — 늘린 잡기', () => {
     await 잡은폰놓기(트리, { 글: 'x', 탐색 }, 7, 놓기 as unknown as typeof fetch, Date.now(), '/자료/e');
     expect(놓기).not.toHaveBeenCalled();
     expect(existsSync(join(트리, '.appium-cli', 'held'))).toBe(false);
+  });
+});
+
+describe('번호표: 할당할 때 실은 값을 연장 · 반납에 싣는다 (러너 §5.2 "번호표")', () => {
+  it('CLI 가 쓴 ticket 이 있으면 연장 본문에 싣고, 없으면(옛 CLI 의 할당) 본문 없이 부른다', async () => {
+    기록('held', 'R58N');
+    기록('ticket', '6b0f2c3e-aaaa-4bbb-8ccc-1234567890ab\n');
+    const 부름 = 답(200);
+    await 잡기한번늘리기(트리, 팜, 'pat_1', 7, 부름 as unknown as typeof fetch);
+    const 설정 = 부름.mock.calls[0]?.[1] as RequestInit;
+    expect(JSON.parse(String(설정.body))).toEqual({ ticket: '6b0f2c3e-aaaa-4bbb-8ccc-1234567890ab' });
+    expect(설정.headers).toEqual({ authorization: 'Bearer pat_1', 'content-type': 'application/json' });
+
+    rmSync(join(트리, '.appium-cli', 'ticket'));
+    await 잡기한번늘리기(트리, 팜, 'pat_1', 7, 부름 as unknown as typeof fetch);
+    expect((부름.mock.calls[1]?.[1] as RequestInit).body).toBeUndefined();
+  });
+
+  it('작성 끝 반납은 기록마다 그 번호표를 싣고 번호표 파일도 삭제한다', async () => {
+    기록('held', 'R58N');
+    기록('ticket', 'ticket-ai');
+    기록('held-PX7', 'PX7');
+    기록('ticket-PX7', 'ticket-px7');
+    const 부름 = 답(200);
+    await 잡은폰놓기(트리, { 글: 'x', 탐색 }, 7, 부름 as unknown as typeof fetch);
+    expect(부름.mock.calls.map((c) => [c[0], JSON.parse(String((c[1] as RequestInit).body))]).sort()).toEqual([
+      [`${팜}/api/devices/PX7/hold`, { ticket: 'ticket-px7' }],
+      [`${팜}/api/devices/R58N/hold`, { ticket: 'ticket-ai' }],
+    ]);
+    for (const f of ['held', 'ticket', 'held-PX7', 'ticket-PX7']) expect(existsSync(join(트리, '.appium-cli', f))).toBe(false);
+  });
+
+  it('control-cli 의 held-session(PC 녹화 id)은 디바이스 기록이 아니라 반납하지 않는다', async () => {
+    mkdirSync(join(트리, '.control-cli'));
+    writeFileSync(join(트리, '.control-cli', 'held'), 'pc-pc1');
+    writeFileSync(join(트리, '.control-cli', 'held-session'), 'rec-20261204-1');
+    const 부름 = 답(200);
+    await 잡은폰놓기(트리, { 글: 'x', 탐색, 게임: true }, 7, 부름 as unknown as typeof fetch);
+    expect(부름.mock.calls.map((c) => c[0])).toEqual([`${팜}/api/devices/pc-pc1/hold`]);
+    expect(잡은기록들(join(트리, '.control-cli'))).toEqual([]);
   });
 });

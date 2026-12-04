@@ -1,5 +1,5 @@
 // 폰 나눠 돌리기 검사 — 폰마다 계정 · 혼자 도는 케이스 · 다시 보기 판정 · 덤 폰 잡기 (도메인/작성 §3.6 「폰 여러 대로 나눠 돌린다」)
-import { existsSync, mkdtempSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -183,13 +183,20 @@ describe('덤폰잡기 · 덤폰놓기 — 팜에서 빈 폰을 더 잡고 기�
     });
     const 팜값 = { 부르기: 부름 as unknown as typeof fetch, 주소: 'http://farm.test', 토큰: 'pat_x' };
     expect(await 덤폰잡기(팜값, 3, 'com.shop.app', 폴더)).toEqual(['RF9R408GKRR']);
-    expect(JSON.parse(String(부름.mock.calls[0]?.[1]?.body))).toEqual({ minutes: 30, app: 'com.shop.app' });
+    const 번호표 = (JSON.parse(String(부름.mock.calls[0]?.[1]?.body)) as { ticket: string }).ticket;
+    expect(JSON.parse(String(부름.mock.calls[0]?.[1]?.body))).toEqual({ minutes: 30, ticket: 번호표, app: 'com.shop.app' });
     expect(new Headers(부름.mock.calls[0]?.[1]?.headers).get('authorization')).toBe('Bearer pat_x');
     expect(existsSync(join(폴더, 'held-RF9R408GKRR'))).toBe(true);
+    // 번호표는 held- 로 시작하지 않는 이름으로 둔다. held-<글자> 는 디바이스 기록이다 (러너 §5.2 "번호표")
+    expect(readFileSync(join(폴더, 'ticket-RF9R408GKRR'), 'utf8')).toBe(번호표);
+    // 조건 할당마다 새 번호표다. 두 번째 요청(409)은 다른 값
+    expect((JSON.parse(String(부름.mock.calls[1]?.[1]?.body)) as { ticket: string }).ticket).not.toBe(번호표);
     await 덤폰놓기(팜값, ['RF9R408GKRR'], 폴더);
     expect(부름.mock.calls.at(-1)?.[0]).toBe('http://farm.test/api/devices/RF9R408GKRR/hold');
     expect(부름.mock.calls.at(-1)?.[1]?.method).toBe('DELETE');
+    expect(JSON.parse(String(부름.mock.calls.at(-1)?.[1]?.body))).toEqual({ ticket: 번호표 });
     expect(existsSync(join(폴더, 'held-RF9R408GKRR'))).toBe(false);
+    expect(existsSync(join(폴더, 'ticket-RF9R408GKRR'))).toBe(false);
   });
 
   it('잡기를 늘리면 늘린 폰마다 잡기 기록 시각을 고친다 — 더 잡은 폰(held-<번호>)도 고쳐야 명령이 강제로 꺼졌을 때 에이전트가 놓는다', async () => {
@@ -199,10 +206,14 @@ describe('덤폰잡기 · 덤폰놓기 — 팜에서 빈 폰을 더 잡고 기�
       writeFileSync(join(폴더, f), f === 'held' ? 'A1' : 'B1');
       utimesSync(join(폴더, f), 예전, 예전);
     }
+    writeFileSync(join(폴더, 'ticket'), 'ticket-a1\n');
+    writeFileSync(join(폴더, 'ticket-B1'), 'ticket-b1');
     const 부름 = vi.fn(async (_주소: string, _설정?: RequestInit) => new Response('{}', { status: 200 }));
     const 끝 = 잡기계속늘리기({ 부르기: 부름 as unknown as typeof fetch, 주소: 'http://farm.test' }, () => 'pat_x', ['A1', 'B1'], new Map([['A1', join(폴더, 'held')], ['B1', join(폴더, 'held-B1')]]));
     await 끝();
     expect(부름.mock.calls.map((c) => String(c[0]))).toEqual(['http://farm.test/api/devices/A1/hold/extend', 'http://farm.test/api/devices/B1/hold/extend']);
+    // CLI 가 쓴 ticket(AI 가 할당) · 이 명령이 쓴 ticket-<번호>(더 할당)를 연장 본문에 싣는다 (러너 §5.2 "번호표")
+    expect(부름.mock.calls.map((c) => JSON.parse(String(c[1]?.body)))).toEqual([{ ticket: 'ticket-a1' }, { ticket: 'ticket-b1' }]);
     for (const f of ['held', 'held-B1']) expect(Date.now() - statSync(join(폴더, f)).mtimeMs).toBeLessThan(60_000);
   });
 
@@ -235,8 +246,8 @@ describe('덤폰잡기 · 덤폰놓기 — 팜에서 빈 폰을 더 잡고 기�
     await 덤폰잡기(팜값, 1, undefined, 폴더);
     await 고른폰잡기(팜값, ['R58N'], 1, 폴더);
     expect(부름.mock.calls.map((c) => JSON.parse(String(c[1]?.body)))).toEqual([
-      { minutes: 30, requestedBy: '김QA', purpose: 'authoring' },
-      { minutes: 30, exclusive: true, requestedBy: '김QA', purpose: 'authoring' },
+      { minutes: 30, ticket: expect.any(String), requestedBy: '김QA', purpose: 'authoring' },
+      { minutes: 30, exclusive: true, ticket: expect.any(String), requestedBy: '김QA', purpose: 'authoring' },
     ]);
   });
 

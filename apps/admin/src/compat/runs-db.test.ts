@@ -38,6 +38,7 @@ describe.skipIf(연결 === undefined)('호환성 실행 · 결과 · 판정', { 
   let 앱 = 0;
   let 세트 = 0;
   const 놓음: string[] = [];
+  const 놓은번호표: unknown[] = [];
   const 보낸것: Record<string, unknown>[] = [];
   let 러너멈춤 = false;
   let Chrome켬 = 0;
@@ -76,7 +77,14 @@ describe.skipIf(연결 === undefined)('호환성 실행 · 결과 · 판정', { 
       }
       if (req.url === '/api/sessions/chrome-xcr/artifacts/ui-009.png') return res.writeHead(200, { 'content-type': 'image/png' }).end('png');
       if (req.url?.startsWith('/api/devices') && m === null) return json(200, { devices: 팜기기, now: 0 });
-      if (m !== null && req.method === 'DELETE') { 놓음.push(m[1]!); return json(200, {}); }
+      if (m !== null && req.method === 'DELETE') {
+        놓음.push(m[1]!);
+        void 받기(req).then((b) => {
+          놓은번호표.push((JSON.parse(b || '{}') as { ticket?: unknown }).ticket);
+          json(200, {});
+        });
+        return;
+      }
       if (m !== null && req.url?.endsWith('/extend')) return json(200, {});
       if (m !== null) return m[1] === 'XCRA1' ? json(409, { refused: '사용 중' }) : json(200, { held: {} });
       return res.writeHead(404).end();
@@ -164,6 +172,9 @@ describe.skipIf(연결 === undefined)('호환성 실행 · 결과 · 판정', { 
       케이스.rows.map((c) => [폰(c.seq), c.tc_id === 'XCR-001' ? true : null, c.tc_id === 'XCR-002' ? 'ws://127.0.0.1:9/cdp' : null, Number(c.id)]),
     );
     expect([놓음, Chrome켬]).toEqual([['XCRA2', 'XCRB1'], 2]);
+    // 상태마다 실행 번호 · 실행 시작 시각 · 차례로 만든 번호표로 반납한다. admin 을 다시 켠 뒤에도 같은 값을 계산한다 (러너 §5.2 "번호표")
+    const 시작ms = (await pool.query<{ started_at: Date }>('SELECT started_at FROM test_run WHERE run_id = $1', [runId])).rows[0]!.started_at.getTime();
+    expect(놓은번호표).toEqual([`compat-${runId}-${시작ms}-1`, `compat-${runId}-${시작ms}-2`]);
 
     const 결과 = (await app.inject({ method: 'GET', url: `/api/compat-runs/${runId}` })).json<{
       run: { state: string }; devices: { serial: string; fold: string | null; state: string; os: string | null }[]; rows: { key: string; cells: { seq: number; value: string }[] }[];
@@ -250,8 +261,11 @@ describe.skipIf(연결 === undefined)('호환성 실행 · 결과 · 판정', { 
       [runId],
     );
     놓음.length = 0;
+    놓은번호표.length = 0;
     expect(await 호환성다시켜기()).toBe(1);
     expect(놓음).toEqual(['XCRB1']);
+    const 시작ms = (await pool.query<{ started_at: Date }>('SELECT started_at FROM test_run WHERE run_id = $1', [runId])).rows[0]!.started_at.getTime();
+    expect(놓은번호표).toEqual([`compat-${runId}-${시작ms}-1`]);
     const 머리 = await pool.query<{ status: string }>('SELECT status FROM test_run WHERE run_id = $1', [runId]);
     const 케이스 = await pool.query<{ check_state: string | null; status: string; finished: boolean }>(
       'SELECT check_state, status, finished_at IS NOT NULL AS finished FROM compat_run_case WHERE run_id = $1 ORDER BY tc_id',

@@ -9,14 +9,18 @@ const 팜 = 'http://farm.test/wd/hub';
 
 type 답 = { status: number; body: unknown };
 
-// 목록은 차례로 하나씩 꺼내고 마지막 것을 되풀이한다. 잡기가 'throw' 면 닿지 못한 것처럼 던진다
+// 목록은 차례로 하나씩 꺼내고 마지막 것을 되풀이한다. 잡기가 'throw' 면 닿지 못한 것처럼 던진다.
+// 번호표(UUID)는 처음 본 차례대로 T1 · T2 로 적는다. 사용 시작과 반납이 같은 번호표인지 본다
 function 가짜팜(답들: { 목록?: 답[]; 잡기?: 답 | 'throw'; 놓기?: 답 }) {
   const 받음: string[] = [];
+  const 번호표들 = new Map<string, string>();
+  const 번호표로 = (글: string): string =>
+    글.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, (u) => 번호표들.get(u) ?? 번호표들.set(u, `T${번호표들.size + 1}`).get(u)!);
   const 목록들 = [...(답들.목록 ?? [{ status: 200, body: { value: { devices: [] } } }])];
   const 부르기 = (async (주소: string | URL | Request, 설정?: RequestInit) => {
     const 경로 = String(주소).replace(팜, '');
     const 방법 = 설정?.method ?? 'GET';
-    받음.push(`${방법} ${경로}${설정?.body ? ` ${String(설정.body)}` : ''}`);
+    받음.push(`${방법} ${경로}${설정?.body ? ` ${번호표로(String(설정.body))}` : ''}`);
     if (방법 === 'POST' && 답들.잡기 === 'throw') throw new Error('The operation was aborted due to timeout');
     const 고른 =
       방법 === 'GET' ? (목록들.length > 1 ? 목록들.shift()! : 목록들[0]!)
@@ -42,8 +46,8 @@ describe('팜폰으로', () => {
     expect(결과).toBe('돌림 R3CR10TCVCD');
     expect(받음).toEqual([
       'GET /api/devices',
-      'POST /api/devices/R3CR10TCVCD/hold {"minutes":30,"exclusive":true}',
-      'DELETE /api/devices/R3CR10TCVCD/hold',
+      'POST /api/devices/R3CR10TCVCD/hold {"minutes":30,"exclusive":true,"ticket":"T1"}',
+      'DELETE /api/devices/R3CR10TCVCD/hold {"ticket":"T1"}',
     ]);
   });
 
@@ -76,7 +80,7 @@ describe('팜폰으로', () => {
 
     await 팜폰으로(팜, async () => '돌림', (까닭) => 까닭, 부르기, 안쉼, 120);
 
-    expect(받음[1]).toBe('POST /api/devices/R3CR10TCVCD/hold {"minutes":120,"exclusive":true}');
+    expect(받음[1]).toBe('POST /api/devices/R3CR10TCVCD/hold {"minutes":120,"exclusive":true,"ticket":"T1"}');
   });
 
   it('일이 던져도 폰을 놓는다', async () => {
@@ -85,7 +89,7 @@ describe('팜폰으로', () => {
     await expect(
       팜폰으로(팜, async () => { throw new Error('러너 고장'); }, (까닭) => 까닭, 부르기, 안쉼),
     ).rejects.toThrow('러너 고장');
-    expect(받음.at(-1)).toBe('DELETE /api/devices/R3CR10TCVCD/hold');
+    expect(받음.at(-1)).toBe('DELETE /api/devices/R3CR10TCVCD/hold {"ticket":"T1"}');
   });
 
   it('목록의 윈도우 PC 는 IDLE 이어도 고르지 않는다 — 폰 자리에 잡으면 /wd/hub 가 400 이다', async () => {
@@ -131,13 +135,13 @@ describe('팜폰으로', () => {
     expect(받음.filter((줄) => 줄.startsWith('GET'))).toHaveLength(3);
   });
 
-  it('잡기 답이 늦어 끊기면 팜이 잡았을 수 있어 놓기를 보낸다', async () => {
+  it('잡기 답이 늦어 끊기면 팜이 잡았을 수 있어 사용 시작과 같은 번호표로 놓기를 보낸다. 같은 계정의 다른 일이 쓰는 디바이스면 VISION 이 거절한다 (러너 §5.2 "번호표")', async () => {
     const { 받음, 부르기 } = 가짜팜({ 목록: [빈폰하나], 잡기: 'throw' });
 
     expect(await 팜폰으로(팜, async () => '돌림', (까닭) => 까닭, 부르기, 안쉼)).toBe(
       'Device VISION 에 닿지 못했습니다: The operation was aborted due to timeout',
     );
-    expect(받음.at(-1)).toBe('DELETE /api/devices/R3CR10TCVCD/hold');
+    expect(받음.slice(1)).toEqual(['POST /api/devices/R3CR10TCVCD/hold {"minutes":30,"exclusive":true,"ticket":"T1"}', 'DELETE /api/devices/R3CR10TCVCD/hold {"ticket":"T1"}']);
   });
 
   it('목록이 JSON 이 아니면 주소를 보라고 한다 — 닿지 못했다고 하지 않는다', async () => {
@@ -170,7 +174,7 @@ describe('팜폰으로', () => {
       const 일 = vi.fn(async () => '돌림');
       expect(await 팜폰으로(팜, 일, (까닭) => 까닭, 부르기, 안쉼)).toBe(이서버가쓰는중);
       expect(일).not.toHaveBeenCalled();
-      expect(받음.at(-1)).toBe('DELETE /api/devices/R3CR10TCVCD/hold');
+      expect(받음.at(-1)).toBe('DELETE /api/devices/R3CR10TCVCD/hold {"ticket":"T1"}');
     } finally {
       디바이스를놓는다('R3CR10TCVCD');
     }
@@ -196,16 +200,16 @@ describe('잡기를늘린다', () => {
   it('늘리기 주소를 POST 로 부른다', async () => {
     const { 받음, 부르기 } = 가짜팜({});
 
-    await 잡기를늘린다(팜, 'R3CR10TCVCD', 부르기);
+    await 잡기를늘린다(팜, 'R3CR10TCVCD', 부르기, undefined, 't-1');
 
-    expect(받음).toEqual(['POST /api/devices/R3CR10TCVCD/hold/extend']);
+    expect(받음).toEqual(['POST /api/devices/R3CR10TCVCD/hold/extend {"ticket":"t-1"}']);
   });
 
   it('끝나기 10분 전이 아니라 409 로 거절되는 것은 정상이라 조용히 넘긴다', async () => {
     const 소리 = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { 부르기 } = 가짜팜({ 잡기: { status: 409, body: { refused: '아직 늘릴 수 없습니다' } } });
 
-    await expect(잡기를늘린다(팜, 'R3CR10TCVCD', 부르기)).resolves.toBeUndefined();
+    await expect(잡기를늘린다(팜, 'R3CR10TCVCD', 부르기, undefined, 't-1')).resolves.toBeUndefined();
 
     expect(소리).not.toHaveBeenCalled();
     소리.mockRestore();
@@ -215,9 +219,9 @@ describe('잡기를늘린다', () => {
     const 소리 = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { 부르기 } = 가짜팜({ 잡기: 'throw' });
 
-    await expect(잡기를늘린다(팜, 'R3CR10TCVCD', 부르기)).resolves.toBeUndefined();
+    await expect(잡기를늘린다(팜, 'R3CR10TCVCD', 부르기, undefined, 't-1')).resolves.toBeUndefined();
     const { 부르기: 오류 } = 가짜팜({ 잡기: { status: 500, body: {} } });
-    await 잡기를늘린다(팜, 'R3CR10TCVCD', 오류);
+    await 잡기를늘린다(팜, 'R3CR10TCVCD', 오류, undefined, 't-1');
 
     expect(소리).toHaveBeenCalledTimes(2);
     소리.mockRestore();
@@ -241,7 +245,7 @@ describe('팜머리', () => {
     }) as typeof fetch;
     vi.stubEnv('DEVICE_FARM_TOKEN', 'pat_abc');
     try {
-      await 팜폰으로(팜, async (udid) => 잡기를늘린다(팜, udid, 부르기), (까닭) => 까닭, 부르기, 안쉼);
+      await 팜폰으로(팜, async (udid) => 잡기를늘린다(팜, udid, 부르기, undefined, 't-1'), (까닭) => 까닭, 부르기, 안쉼);
     } finally {
       vi.unstubAllEnvs();
     }

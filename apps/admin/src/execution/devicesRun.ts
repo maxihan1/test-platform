@@ -4,7 +4,8 @@
 import { 담기 } from '../catalog/devicePlan.js';
 
 import { 도는동안늘린다, 단위를닫는다, type 실행단위 } from './execUnit.js';
-import { 거를패키지, 모델이름, 이서버가쓰는중, 잡기를늘린다, 잡는다, 조건잡기, 팜주소, 폰을돌려준다, type 요청표시, type 잡은디바이스 } from './farm.js';
+import { 거를패키지, 이서버가쓰는중, 잡기를늘린다, 팜주소, 폰을돌려준다, type 잡은디바이스 } from './farm.js';
+import { 번호잡기, 조건잡기 } from './farmAcquire.js';
 import { 실행팜토큰, 실행표시 } from './farmToken.js';
 import { 디바이스를놓는다, 디바이스를바로잡는다, 이서버가쥐었나 } from './phone.js';
 import type { 잡은폰 } from './runner.js';
@@ -20,26 +21,6 @@ const 차례_기다림_ms = 10_000;
 // 묶음을 다 돌고 쉬는 디바이스도 잡기가 안 끝나게 이 틈으로 늘린다 — 팜은 끝나기 10분 전부터만 늘리기를 받는다
 const 쉬는동안_늘리는_ms = 5 * 60_000;
 export const 두대못받음 = '멀티 디바이스 케이스에 필요한 디바이스 2대를 할당받지 못했습니다';
-
-// Device VISION 은 사용 시작 거절을 모두 409 로 준다. 그 가운데 연결이 끊겼거나 관리자가 제외한 디바이스는 기다려도 안 풀린다 (Devicefarm integration-appium take 의 거절 문장)
-const 안풀리는거절 = /지금 연결돼 있지 않습니다|제외된 디바이스/;
-
-/**
- * 실행 창에서 선택한 디바이스 하나를 번호로 할당한다(farm.ts 가 300줄에 닿아 여기 둔다). 거절이면 그 문장이고, 다시는 다른 쪽이 쓰는 중(반납되면 빈다)일 때만 참이다.
- * 토큰 거절 · 끊긴 디바이스 · 제외된 디바이스는 기다려도 안 풀린다 — 조건잡기의 다시와 같은 기준이다. 답을 못 받으면 던진다 (도메인/실행 §3.2 "멀티 디바이스 실행" "디바이스 선택")
- */
-async function 번호잡기(팜: string, serial: string, 분: number, 토큰: string | undefined, 부르기: typeof fetch = fetch, 표시?: 요청표시): Promise<잡은디바이스 | { 거절: string; 다시: boolean }> {
-  let 답: Awaited<ReturnType<typeof 잡는다>>;
-  try {
-    답 = await 잡는다(팜, serial, 부르기, 분, 토큰, 표시);
-  } catch (err) {
-    // 답이 늦었을 뿐 VISION 은 할당했을 수 있다. exclusive 라 남겨 두면 이 실행이 그 번호를 다시 요청할 때 자기 할당에 거절된다 — 팜폰으로처럼 반납을 한 번 보낸다 (AFX-F8-01)
-    await 폰을돌려준다(팜, serial, 부르기, 토큰);
-    throw err;
-  }
-  if ('거절' in 답) return { 거절: 답.거절, 다시: 답.상태 === 409 && !안풀리는거절.test(답.거절) };
-  return { serial, 화면: 답.화면, 이름: await 모델이름(팜, serial, 부르기, 토큰) };
-}
 
 export interface 디바이스실행설정 {
   runId: number;
@@ -113,9 +94,9 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
   const 패키지 = 게임 ? undefined : 거를패키지(첫(남은[0]!).app);
   const 잡은: 잡은디바이스[] = [];
   // 이 서버의 다른 실행이 먼저 잠가 못 쓴 할당. 할당해 보는 동안은 쥐고 있다가 끝나면 반납한다. 바로 반납하면 다시 할당해 볼 때 Device VISION 이 같은 디바이스를 또 준다
-  const 진할당: string[] = [];
+  const 진할당: 잡은디바이스[] = [];
   const 진할당반납 = async (): Promise<void> => {
-    for (const s of 진할당.splice(0)) await 폰을돌려준다(팜, s, 부르기, await 다시받기());
+    for (const d of 진할당.splice(0)) await 폰을돌려준다(팜, d.serial, 부르기, await 다시받기(), d.번호표);
   };
   // 실행 창에서 선택한 디바이스 — 있으면 이 가운데서만 번호로 할당하고 앱 거르기는 하지 않는다(사람이 선택했다) (실행 §3.2 "디바이스 선택")
   const 고른 = 첫(남은[0]!).고른 ?? [];
@@ -126,14 +107,14 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
     try {
       답 = await 부름();
     } catch (err) {
-      // ponytail: 답을 못 받은 잡기는 팜이 잡았을 수 있어 그 디바이스가 잡은 시간 동안 묶일 수 있다. 자주 나면 목록에서 내 api 잡기를 찾아 놓는다(VISION 안내서 4절)
+      // ponytail: 답을 못 받은 잡기는 팜이 잡았을 수 있어 그 디바이스가 잡은 시간 동안 묶일 수 있다. 자주 나면 조건잡기가 실패할 때도 번호표를 돌려주게 하고, 같은 번호표로 조건 할당을 다시 보내 받은 디바이스를 반납한다(VISION 안내서 4절 · LEFT-F1-47)
       return { 까닭: `Device VISION 에 닿지 못했습니다: ${글(err)}`, 다시: false };
     }
     if ('거절' in 답) return { 까닭: 답.거절, 다시: 답.다시 };
     // 이 서버의 다른 실행 · 시험 실행 · 화면 읽기가 먼저 잠갔으면 그쪽이 쓴다. 조건 할당은 빈 디바이스만 주고 번호 할당은 exclusive 라 이 할당은 이번 요청 것뿐이다.
     // 할당해 보기를 마치면 반납한다. 안 하면 할당 시간 내내 묶인다 (실행 §3.2 "디바이스 줄이 디바이스마다로 바뀐다" · LEFT-F1-08)
     if (!디바이스를바로잡는다(답.serial)) {
-      진할당.push(답.serial);
+      진할당.push(답);
       return { 까닭: 이서버가쓰는중, 다시: true };
     }
     잡은.push(답);
@@ -157,10 +138,10 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
     const 자리 = 잡은.indexOf(d);
     if (자리 >= 0) 잡은.splice(자리, 1);
     디바이스를놓는다(d.serial);
-    await 폰을돌려준다(팜, d.serial, 부르기, await 다시받기());
+    await 폰을돌려준다(팜, d.serial, 부르기, await 다시받기(), d.번호표);
   };
   const 늘리기 = async (목록: readonly 잡은디바이스[]): Promise<void> => {
-    for (const d of 목록) await 잡기를늘린다(팜, d.serial, 부르기, await 다시받기());
+    for (const d of 목록) await 잡기를늘린다(팜, d.serial, 부르기, await 다시받기(), d.번호표);
   };
   const 단위돌기 = async (u: 실행단위, d: 잡은디바이스, 둘째?: 잡은디바이스): Promise<void> => {
     const 쓰는 = 둘째 === undefined ? [d] : [d, 둘째];

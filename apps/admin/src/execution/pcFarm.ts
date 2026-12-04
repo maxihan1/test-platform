@@ -4,7 +4,7 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 
-import { type 요청표시, 팜머리, 폰을돌려준다 } from './farm.js';
+import { type 요청표시, 새번호표, 팜머리, 폰을돌려준다 } from './farm.js';
 
 // 회귀 실행이 몇 시간이어도 끊기지 않게 팜이 받는 가장 긴 잡기로 잡고 항목마다 늘린다 — 폰 게임 실행과 같다
 const 잡는_분 = 120;
@@ -15,9 +15,10 @@ const 깔기_제한_ms = 10 * 60_000;
 export const PC기다림_ms = 120 * 60_000;
 const 다시_잡기_ms = 60_000;
 
-/** 잡고 깐 PC — 러너에 udid · app 으로 보낸다 */
+/** 잡고 깐 PC. 러너에 udid · app 으로 보낸다. 번호표는 연장에 싣는다 */
 export interface 잡은PC {
   serial: string;
+  번호표: string;
   게임: string;
   화면: string | undefined;
 }
@@ -31,11 +32,11 @@ const 웹주소 = (값: unknown): string | undefined => (typeof 값 === 'string'
  * 409 는 모두 잡힘 · 정리 중 · 남의 예약 · PC 가 끊김이라 기다리면 풀릴 수 있다(다시). 그 밖은 기다려도 안 풀린다.
  * 답을 못 받으면(끊김 · 제한 시간) 던진다 — 다시 부르면 PC 를 하나 더 잡는다(VISION 안내서 4절)
  */
-async function 잡는다(팜: string, 토큰: string | undefined, 부르기: typeof fetch, 표시: 요청표시 | undefined): Promise<잡기답> {
+async function 잡는다(팜: string, 토큰: string | undefined, 부르기: typeof fetch, 표시: 요청표시 | undefined, 번호표: string): Promise<잡기답> {
   const res = await 부르기(`${팜}/api/devices/acquire`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...팜머리(process.env, 토큰) },
-    body: JSON.stringify({ minutes: 잡는_분, filter: 'platform=windows', ...표시 }),
+    body: JSON.stringify({ minutes: 잡는_분, filter: 'platform=windows', ticket: 번호표, ...표시 }),
     signal: AbortSignal.timeout(팜_제한_ms),
   });
   const 몸 = ((await res.json().catch(() => null)) as { value?: { refused?: unknown; held?: { serial?: unknown; screen?: unknown } } } | null)?.value;
@@ -107,15 +108,17 @@ export async function PC로<T>(팜: string, zip: string, 설정: PC잡기설정,
   const 쉬기 = 설정.쉬기 ?? ((ms: number) => new Promise<void>((깨운다) => setTimeout(깨운다, ms)));
   const 처음 = await 설정.토큰();
   const 끝 = Date.now() + 설정.기다림ms;
+  // 거절된 요청은 아무것도 할당하지 않아 다시 잡아 볼 때도 같은 번호표를 쓴다
+  const 번호표 = 새번호표();
   let 잡음: { serial: string; 화면: string | undefined };
   for (;;) {
     if (설정.멈췄나()) return 못잡음('중단된 실행이라 Windows PC 를 할당하지 않았습니다');
     let 답: 잡기답;
     try {
       // 120분까지 기다리는 사이 대신 PAT 가 끝날 수 있다 — 잡을 때마다 다시 고른다(주인은 같다)
-      답 = await 잡는다(팜, await 설정.토큰().catch(() => 처음), 부르기, 설정.표시);
+      답 = await 잡는다(팜, await 설정.토큰().catch(() => 처음), 부르기, 설정.표시, 번호표);
     } catch (err) {
-      // ponytail: 답을 못 받은 잡기는 VISION 이 잡았을 수 있어 그 PC 가 120분 묶일 수 있다. 자주 나면 기기 목록에서 내 api 잡기를 찾아 놓는다(VISION 안내서 4절)
+      // ponytail: 답을 못 받은 잡기는 VISION 이 잡았을 수 있어 그 PC 가 120분 묶일 수 있다. 자주 나면 위 번호표로 조건 할당을 다시 보내 받은 PC 를 반납한다(VISION 안내서 4절 · LEFT-F1-47)
       return 못잡음(`Device VISION 에 닿지 못했습니다: ${err instanceof Error ? err.message : String(err)}`);
     }
     if ('잡음' in 답) {
@@ -133,8 +136,8 @@ export async function PC로<T>(팜: string, zip: string, 설정: PC잡기설정,
   try {
     const 깔음 = await 깐다(팜, 잡음.serial, zip, await 설정.토큰().catch(() => 처음), 부르기);
     if ('까닭' in 깔음) return 못잡음(깔음.까닭);
-    return await 일({ serial: 잡음.serial, 게임: 깔음.게임, 화면: 잡음.화면 });
+    return await 일({ serial: 잡음.serial, 번호표, 게임: 깔음.게임, 화면: 잡음.화면 });
   } finally {
-    await 폰을돌려준다(팜, 잡음.serial, 부르기, await 설정.토큰().catch(() => 처음));
+    await 폰을돌려준다(팜, 잡음.serial, 부르기, await 설정.토큰().catch(() => 처음), 번호표);
   }
 }

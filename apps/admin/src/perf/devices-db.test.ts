@@ -99,7 +99,7 @@ describe.skipIf(연결 === undefined)('기기 성능', { timeout: 90_000 }, () =
     expect(끝.targets?.map((t) => [t.metric, t.scope, t.measured, t.verdict])).toEqual([['AVG_FPS', 'FA1', 58, 'PASS'], ['MAX_TEMP', 'FA1', 38, 'PASS'], ['LAUNCH_MS', 'FA1', 2300, 'PASS']]);
     expect(끝.config.devices[0]?.launchMs).toBe(2300);
     const 잡기 = 팜.호출들.filter((h) => h.method === 'POST' && h.path === '/api/devices/FA1/hold').at(-1)!;
-    expect(잡기.body).toEqual({ minutes: 30, exclusive: true, perf: { package: 'com.demo.market', intervalSec: 1, record: true }, requestedBy: 'xqd', purpose: 'run' });
+    expect(잡기.body).toEqual({ minutes: 30, exclusive: true, ticket: expect.any(String), perf: { package: 'com.demo.market', intervalSec: 1, record: true }, requestedBy: 'xqd', purpose: 'run' });
     expect(홀드삭제수('FA1')).toBeGreaterThan(0);
     const 파일 = await readdir(join(임시, 'perf', String(직접플레이), 'FA1'));
     expect(파일).toHaveLength(1);
