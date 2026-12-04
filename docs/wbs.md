@@ -260,7 +260,9 @@
   - 명세를 같이 수정한다(등급 3 · 2026-12-04 대조). 17 은 명세 작성.md "화면이 맞음" 의 헤더 줄 문구와 테스트 두 파일(`authoring-apply.test.ts` · `authoring-screen-right.test.ts`)을 같이 변경한다. 24 는 명세 안에서도 두 곳이 다르다. 게임.md 결정 35 와 작성.md "게임 애플리케이션의 조작 요령" 줄은 맵 행이고, 작성.md "PRD 에서 안 보는 것" 줄과 `prd-game.md` 는 가이드다
   - 17: 화면이 맞음 반영 PR 에서 에이전트가 싣는 헤더 줄(`scripts/authoring-apply.ts` · 명세 작성.md "화면이 맞음")은 아직 `고친 요구` 라고 쓰고, 자식의 결과 요약 줄은 이제 `수정한 요구사항` 이라고 써서 한 PR 본문에 같은 내용이 두 말로 보인다. 헤더 줄도 WORDS.md 말로 맞추려면 명세 문구부터 수정해야 한다(code-review 경미 지적) (PR #1155 넘긴 것)
   - 24: 게임 준비 명령의 부작용을 적는 정본이 `tpx-author` `prd-game.md` 는 애플리케이션 가이드, `guide.md` 결정 35 는 맵 행이라 원래부터 어긋난다. 한 곳으로 맞춘다 (PR #1210 남은 것)
-- [ ] `LEFT-F1-34` 앱 준비 도우미 검사 보강 (34 · 35 · 36 · 37 · 44 합침)
+- [x] `LEFT-F1-34` 앱 준비 도우미 검사 보강 (34 · 35 · 36 · 37 · 44 합침)
+  - 근거 PR #1237 · 2026-12-04
+  - 44 는 앱 폴더 넷(MTA · MDA · DMA · SDA)에 `request.newContext` · `node:http` 부르기가 0건이라 완료로 적었다
   - 2026-12-04 사용자: ④ 에서 옮겨 묶었다. 모두 앱 준비 도우미 검사(`scripts/authoring-check-app-helpers.ts` · `authoring-check-app-prep.ts`)와 불러 보기 명령(`scripts/authoring-app-state.ts`) 파일이다. 44 는 `request.newContext` · `node:http` 로 따로 부르는 도우미가 실제 케이스(MTA)에 있는지 먼저 세고, 없으면 그 건은 완료로 적는다
   - 34: 앱 준비 도우미 검사는 함수를 이름으로만 잇는다. 두 도우미 파일이 같은 이름을 내보내면 디바이스 것과 API 것을 가르지 못해 그 이름을 근거 대상에서 제외한다(MTA `글읽기` 는 `app.helper.ts` 가 driver 를, `api.helper.ts` 가 계정을 인자로 둔다). import 를 따라가 파일별로 가른다(`scripts/authoring-check-app-helpers.ts` 도우미읽기) (PR #1221 남은 것)
   - 35: 앱 준비 도우미 경로 검사는 도우미 파일만 본다. 케이스 파일이 감싼 함수에 직접 넘긴 경로(`api(나, 'GET', '/api/v1/follow_requests')`)와 변수 · 글자 이어 붙이기로 만든 경로는 안 본다. `map.get('/x/y')` 처럼 API 가 아닌 메서드 부르기의 경로 형태 글자를 경로로 읽는 것도 #1212 부터 그대로다(`scripts/authoring-check-app-prep.ts` 앱준비결과 · `authoring-check-app-helpers.ts` 앱부르는경로들 · code-review 지적) (PR #1221 남은 것)
