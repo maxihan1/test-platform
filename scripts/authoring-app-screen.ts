@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { 표시본문 } from '../apps/admin/src/execution/farm.js';
-import { 기록읽기, 잡기_수명_ms, 잡은기록들 } from './authoring-app-hold.js';
+import { 기록읽기, 번호형태아님, 잡기_수명_ms, 잡은기록들 } from './authoring-app-hold.js';
 import { 부른다, 인증헤더 } from './authoring-io.js';
 import { 비밀번호꼴가리기 } from './authoring-prd.js';
 import { 거절말고 } from './authoring-prd-io.js';
@@ -245,7 +245,7 @@ export const 팜주소 = (탐색: 앱탐색): string => 탐색.url.replace(/\/wd
 /**
  * **자식을 거둔 뒤** 부른다 — 살아남은 자식이 놓은 뒤에 다시 잡지 않게. appium-cli 는 잡은 폰 번호를 작업 폴더의 `.appium-cli/held` 에, 게임의 control-cli 는 `.control-cli/held` 에 적는다(폰 돌려 보기가 더 잡은 폰은 `held-<번호>`) —
  * 남아 있으면 AI 가 release 를 잊은 것이다. 놓아야 팜이 깐 앱 · 앱 데이터를 지우고 정식 실행이 그 폰을 잡는다.
- * 자식이 쓴 파일이다 — 링크는 따라가지 않고(root 가 남의 파일을 읽어 로그 · 주소에 싣는다) 폰 번호 꼴만 받는다. 본 기록은 지운다(이어하기가 같은 폴더를 쓴다).
+ * 자식이 쓴 파일이다 — 링크는 따라가지 않고(root 가 남의 파일을 읽어 로그 · 주소에 싣는다) 디바이스 번호 형태만 받는다. 본 기록은 지운다(이어하기가 같은 폴더를 쓴다).
  * 실패해도 던지지 않는다 — 잡기는 시간이 끝나면 팜이 스스로 푼다
  */
 export async function 잡은폰놓기(트리: string, 앱: 앱화면 | undefined, 번호: number, 부르기: typeof fetch = fetch, 지금 = Date.now(), 자료?: string): Promise<void> {
@@ -262,8 +262,8 @@ export async function 잡은폰놓기(트리: string, 앱: 앱화면 | undefined
     if (기록 === null) continue;
     if ('까닭' in 기록) {
       console.error(`[작성] ${번호}번 — 잡은 폰 기록이 ${기록.까닭} 놓지 않는다`);
-      // 폰 번호 꼴이 아닌 보통 파일은 지운다 — 이어하기가 같은 폴더를 쓴다
-      if (기록.까닭 === '폰 번호 꼴이 아니라') rmSync(join(폴더, 이름), { force: true });
+      // 디바이스 번호 형태가 아닌 보통 파일은 삭제한다. 이어하기가 같은 폴더를 쓴다
+      if (기록.까닭 === 번호형태아님) rmSync(join(폴더, 이름), { force: true });
       continue;
     }
     const serial = 기록.serial;

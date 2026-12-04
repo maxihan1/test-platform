@@ -163,14 +163,14 @@ describe('팜폰으로', () => {
     expect(await 팜폰으로(팜, async () => '돌림', (까닭) => 까닭, 부르기, 안쉼)).toBe('Device VISION 에 닿지 못했습니다: connect ECONNREFUSED');
   });
 
-  it('이 서버의 정식 실행이 막 가져간 폰을 같은 주인 잡기로 받으면 쓰지도 놓지도 않는다 — 놓으면 그 실행의 잡기가 풀린다 (2026-12-01 MDV-F7-01)', async () => {
+  it('이 서버의 다른 실행이 잠근 디바이스를 할당받으면 쓰지 않고 반납한다. exclusive 라 이번 요청의 할당이고 30분 묶지 않는다 (LEFT-F1-08)', async () => {
     const { 받음, 부르기 } = 가짜팜({ 목록: [빈폰하나] });
     expect(디바이스를바로잡는다('R3CR10TCVCD')).toBe(true);
     try {
       const 일 = vi.fn(async () => '돌림');
       expect(await 팜폰으로(팜, 일, (까닭) => 까닭, 부르기, 안쉼)).toBe(이서버가쓰는중);
       expect(일).not.toHaveBeenCalled();
-      expect(받음.some((줄) => 줄.startsWith('DELETE'))).toBe(false);
+      expect(받음.at(-1)).toBe('DELETE /api/devices/R3CR10TCVCD/hold');
     } finally {
       디바이스를놓는다('R3CR10TCVCD');
     }

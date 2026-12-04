@@ -380,6 +380,17 @@ describe('눌러 가며 읽기 — 탐색 주소 · 폰 놓기 (도메인/작성
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('abc');
   });
 
+  it('디바이스 번호 형태가 아닌 보통 파일 기록은 반납하지 않고 삭제한다. 이어하기가 같은 폴더를 쓴다', async () => {
+    mkdirSync(join(자료, '.appium-cli'));
+    writeFileSync(join(자료, '.appium-cli', 'held'), 'a/../../x?y');
+    const 부름 = vi.fn(async () => new Response('', { status: 200 }));
+
+    await 잡은폰놓기(자료, { 글: 'x', 탐색 }, 7, 부름 as unknown as typeof fetch);
+
+    expect(부름).not.toHaveBeenCalled();
+    expect(existsSync(join(자료, '.appium-cli', 'held'))).toBe(false);
+  });
+
   it('팜이 실패 코드로 답하면 놓지 못했다고 적는다', async () => {
     mkdirSync(join(자료, '.appium-cli'));
     writeFileSync(join(자료, '.appium-cli', 'held'), 'R3CR10TCVCD');
