@@ -533,6 +533,7 @@ export const 실행말: Record<string, string> = {
   '선택하지 않으면 비어 있는 디바이스 {수}대로 실행합니다': 'If you select none, the run uses {수} free device(s)',
   '최대 {수}대까지 나눌 수 있습니다': 'Can be split across up to {수} devices',
   '선택한 디바이스 1대에서 차례로 실행합니다': 'Runs one after another on the selected device',
+  '{이름} 는 {시각} 에 다른 예약이 있어 사용할 수 없습니다. 다른 디바이스를 선택해 주세요': '{이름} has another reservation {시각} and can’t be used. Choose another device',
   '서로 겹치지 않게 나눌 수 있는 케이스가 없어 선택한 디바이스 가운데 1대에서 차례로 실행합니다': 'No cases can be split without overlap, so the run uses one of the selected devices',
   '선택한 {수}대 가운데 {쓸}대에 나눠 실행합니다': 'Splits across {쓸} of the {수} selected devices',
   '나눌 수 있는 케이스 묶음이 {수}개입니다': 'There are {수} case groups',

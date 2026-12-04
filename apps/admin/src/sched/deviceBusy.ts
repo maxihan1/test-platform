@@ -4,10 +4,8 @@
 import { z } from 'zod';
 
 import { pool } from '../db/index.js';
-import { 팜머리, 팜_제한_ms, 팜주소 } from '../execution/farm.js';
-import { 서버팜토큰 } from '../execution/farmToken.js';
 import { 시리얼 } from '../perf/devices.js';
-import { 팜못닿음 } from './reserveFarm.js';
+import { type 팜예약, 끝난상태, 팜예약읽기 } from './farmReservations.js';
 
 const 목록 = (s: string) => s.split(',');
 const 숫자 = z.string().regex(/^\d+$/).transform(Number);
@@ -28,10 +26,7 @@ export const 충돌쿼리 = z
 export type 충돌질의 = z.infer<typeof 충돌쿼리>;
 
 export interface 구간 { start: number; end: number }
-export interface 팜예약 { id: string; serial: string; owner?: string; start: number; end: number; state: string }
 export interface 충돌 { serial: string; from: string; to: string; owner: string }
-
-const 끝난상태 = new Set(['done', 'noShow', 'cancelled']);
 
 /**
  * 구간과 맞물리는 예약 — 끝난 예약 · 다른 디바이스 · 뺄 예약(이 세트가 이미 해 둔 것)은 건너뛴다.
@@ -45,10 +40,6 @@ export function 충돌찾기(구간들: readonly 구간[], 예약들: readonly �
     .sort((a, b) => a.start - b.start || a.serial.localeCompare(b.serial))
     .map((r) => ({ serial: r.serial, from: new Date(r.start).toISOString(), to: new Date(r.end).toISOString(), owner: r.owner ?? '' }));
 }
-
-// owner 는 Device VISION 이 인증을 켰을 때만 싣는다
-const 팜예약모양 = z.object({ id: z.string(), serial: z.string(), owner: z.string().optional(), start: z.number(), end: z.number(), state: z.string() });
-const 팜답모양 = z.object({ reservations: z.array(팜예약모양) });
 
 /**
  * 지금부터 14일 안 회차 구간. 날 · 시각 · 시간대 · 요일은 reserve.ts 원하는자리들 과 같은 규칙이다 —
@@ -66,23 +57,6 @@ async function 회차구간들(q: 충돌질의): Promise<구간[]> {
     [q.at, q.tz, q.days ?? null, q.onceOn ?? null, q.minutes],
   );
   return r.rows.map((x) => ({ start: x.start.getTime(), end: x.start.getTime() + q.minutes * 60_000 }));
-}
-
-/** Device VISION 예약 목록. 이 통로는 답을 { value } 로 감싸지 않는다. 닿지 못하거나 형태가 틀리면 팜못닿음 */
-async function 팜예약읽기(지금: number, 부르기: typeof fetch): Promise<팜예약[]> {
-  const 팜 = 팜주소();
-  if (팜 === undefined) throw new 팜못닿음('Device VISION 주소(DEVICE_FARM_URL)가 없습니다');
-  const 토큰 = await 서버팜토큰();
-  let res: Response;
-  try {
-    res = await 부르기(`${팜}/api/reservations?from=${String(지금)}&to=${String(지금 + 14 * 86_400_000)}`, { headers: 팜머리(process.env, 토큰), signal: AbortSignal.timeout(팜_제한_ms) });
-  } catch (err) {
-    throw new 팜못닿음(`Device VISION 예약 목록: ${err instanceof Error ? err.message : String(err)}`);
-  }
-  if (res.status !== 200) throw new 팜못닿음(`Device VISION 예약 목록: HTTP ${res.status}`);
-  const 답 = 팜답모양.safeParse(await res.json().catch(() => null));
-  if (!답.success) throw new 팜못닿음('Device VISION 예약 목록: 모르는 응답 형태입니다');
-  return 답.data.reservations;
 }
 
 /** 이 세트가 이미 해 둔 Device VISION 예약 id(뺄)와 같은 시각 · 길이로 거절된 날(넘길) — 수정 때 자기 예약 · 그대로 둘 날 때문에 막히지 않게 */

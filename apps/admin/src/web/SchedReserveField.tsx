@@ -141,7 +141,7 @@ export function 예약칸({ v, 예약, on값, tz }: { v: 마법사값; 예약: �
       </label>
       <div className="authoring-field">
         <span>{t('디바이스')}</span>
-        <디바이스창 선택={선택} 안내={안내} />
+        <디바이스창 선택={선택} 안내={안내} 지금={false} />
       </div>
       {예약.호환성.map((c) => (
         <p key={c.name} className="sched-wiz-hint">

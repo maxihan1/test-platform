@@ -75,6 +75,7 @@ function 디바이스칸({ 고른: 고른줄, on고름, disabled }: 칸값) {
       {창 && 목록 !== null ? (
         <CompatDevicePick
           작성
+          지금
           목록={목록}
           처음고른={고른}
           빠진={[]}
