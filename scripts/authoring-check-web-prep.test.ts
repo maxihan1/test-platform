@@ -110,7 +110,18 @@ describe('준비도우미들 · 손본준비도우미들', () => {
       [도우미경로, '글만들기'],
     ]);
     expect(손본준비도우미들(도우미들, new Set([감싼경로]), new Map([[감싼경로, 감싼('post')]]))).toEqual([]);
-    expect(손본준비도우미들(도우미들, new Set([감싼경로]), null).map((d) => d.이름)).toEqual(['api부르기']);
+  });
+
+  it('기준 글을 못 읽으면 변경한 파일을 새 파일로 보고, 그 파일의 감싼 함수를 부르는 다른 파일 도우미도 손본 것으로 본다 (LEFT-F1-60)', () => {
+    const 감싼 = "export async function api부르기(page: Page, 경로: string) {\n  return page.request.post(경로);\n}";
+    const 부르는 = "import { api부르기 } from './api.helper.js';\nexport async function 글만들기(page: Page) {\n  await api부르기(page, '/api/v1/statuses');\n}";
+    const 다른 = "export async function 신고(page: Page) {\n  await page.request.post('/api/v1/reports');\n}";
+    const 다른경로 = 'tests/mtw/helpers/report.helper.ts';
+    const 도우미들 = [{ 경로: 감싼경로, 글: 감싼 }, { 경로: 도우미경로, 글: 부르는 }, { 경로: 다른경로, 글: 다른 }];
+    expect(손본준비도우미들(도우미들, new Set([감싼경로]), null).map((d) => [d.경로, d.이름])).toEqual([
+      [감싼경로, 'api부르기'],
+      [도우미경로, '글만들기'],
+    ]);
   });
 });
 
