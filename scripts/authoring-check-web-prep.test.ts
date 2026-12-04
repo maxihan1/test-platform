@@ -26,6 +26,8 @@ const 도우미글 = [
   '}',
 ].join('\n');
 const 도우미경로 = 'tests/mtw/helpers/data.helper.ts';
+const 감싼경로 = 'tests/mtw/helpers/api.helper.ts';
+const 바뀐 = new Set([도우미경로]);
 const 가져오기 = "import { 글만들기 } from './helpers/data.helper.js';\n";
 
 describe('준비도우미들 · 손본준비도우미들', () => {
@@ -88,15 +90,27 @@ describe('준비도우미들 · 손본준비도우미들', () => {
 
   it('함수 글이 같아도 파일 위 const 주소가 변경되면 손본 것이다', () => {
     const 글 = (주소: string) => `const 글경로 = '${주소}';\nexport async function 글쓰기(page: Page) {\n  await page.request.post(글경로);\n}`;
-    expect(손본준비도우미들([{ 경로: 도우미경로, 글: 글('/api/v1/made-up') }], new Map([[도우미경로, 글('/api/v1/statuses')]])).map((d) => d.이름)).toEqual(['글쓰기']);
-    expect(손본준비도우미들([{ 경로: 도우미경로, 글: 글('/api/v1/statuses') }], new Map([[도우미경로, 글('/api/v1/statuses')]]))).toEqual([]);
+    expect(손본준비도우미들([{ 경로: 도우미경로, 글: 글('/api/v1/made-up') }], 바뀐, new Map([[도우미경로, 글('/api/v1/statuses')]])).map((d) => d.이름)).toEqual(['글쓰기']);
+    expect(손본준비도우미들([{ 경로: 도우미경로, 글: 글('/api/v1/statuses') }], 바뀐, new Map([[도우미경로, 글('/api/v1/statuses')]]))).toEqual([]);
   });
 
   it('기준 글과 같은 함수는 안 손본 것이고, 기준을 못 읽으면 다 손본 것으로 본다', () => {
     const 옛 = 도우미글.replace("{ data: { status: 내용 } }", '{ data: { status: 내용, visibility: "public" } }');
-    expect(손본준비도우미들([{ 경로: 도우미경로, 글: 도우미글 }], new Map([[도우미경로, 옛]])).map((d) => d.이름)).toEqual(['글만들기']);
-    expect(손본준비도우미들([{ 경로: 도우미경로, 글: 도우미글 }], new Map()).map((d) => d.이름)).toEqual(['글만들기', '글지우기']);
-    expect(손본준비도우미들([{ 경로: 도우미경로, 글: 도우미글 }], null)).toHaveLength(2);
+    expect(손본준비도우미들([{ 경로: 도우미경로, 글: 도우미글 }], 바뀐, new Map([[도우미경로, 옛]])).map((d) => d.이름)).toEqual(['글만들기']);
+    expect(손본준비도우미들([{ 경로: 도우미경로, 글: 도우미글 }], 바뀐, new Map()).map((d) => d.이름)).toEqual(['글만들기', '글지우기']);
+    expect(손본준비도우미들([{ 경로: 도우미경로, 글: 도우미글 }], 바뀐, null)).toHaveLength(2);
+  });
+
+  it('감싼 함수만 GET 에서 POST 로 변경하면 그 함수를 부르는 도우미도 손본 것이다. 부르는 파일은 이번 작성이 변경하지 않았어도 본다 (LEFT-F1-51)', () => {
+    const 감싼 = (방법: string) => `export async function api부르기(page: Page, 경로: string) {\n  return page.request.${방법}(경로);\n}`;
+    const 부르는 = "import { api부르기 } from './api.helper.js';\nexport async function 글만들기(page: Page) {\n  await api부르기(page, '/api/v1/statuses');\n}";
+    const 도우미들 = [{ 경로: 감싼경로, 글: 감싼('post') }, { 경로: 도우미경로, 글: 부르는 }];
+    expect(손본준비도우미들(도우미들, new Set([감싼경로]), new Map([[감싼경로, 감싼('get')]])).map((d) => [d.경로, d.이름])).toEqual([
+      [감싼경로, 'api부르기'],
+      [도우미경로, '글만들기'],
+    ]);
+    expect(손본준비도우미들(도우미들, new Set([감싼경로]), new Map([[감싼경로, 감싼('post')]]))).toEqual([]);
+    expect(손본준비도우미들(도우미들, new Set([감싼경로]), null).map((d) => d.이름)).toEqual(['api부르기']);
   });
 });
 
@@ -116,7 +130,7 @@ const 감싼글 = [
 
 describe('감싼API들 · 감싼 함수에 넘긴 경로 (LEFT-F1-39)', () => {
   it('경로를 매개변수로 받아 HTTP 메서드에 넘기는 함수와 그 자리 · 쓰는 메서드인지를 읽는다. Map 의 get 은 아니다', () => {
-    expect([...감싼API들([감싼글])]).toEqual([
+    expect([...감싼API들([{ 경로: 감싼경로, 글: 감싼글 }]).get(감싼경로)!]).toEqual([
       ['apiGet', { 자리: 1, 쓰기: false, 앞: '' }],
       ['apiPost', { 자리: 1, 쓰기: true, 앞: '' }],
       ['관리지우기', { 자리: 1, 쓰기: true, 앞: '' }],
@@ -138,7 +152,7 @@ describe('감싼API들 · 감싼 함수에 넘긴 경로 (LEFT-F1-39)', () => {
       '  목록.delete(이름);',
       '}',
     ].join('\n');
-    const 감싼 = 감싼API들([글]);
+    const 감싼 = 감싼API들([{ 경로: 감싼경로, 글 }]).get(감싼경로)!;
     expect([...감싼]).toEqual([
       ['요청', { 자리: 2, 쓰기: true, 앞: '' }],
       ['읽기', { 자리: 0, 쓰기: false, 앞: '' }],
@@ -159,7 +173,33 @@ describe('감싼API들 · 감싼 함수에 넘긴 경로 (LEFT-F1-39)', () => {
       '}',
     ].join('\n');
     expect(준비도우미들({ 경로: 도우미경로, 글 })).toEqual([]);
-    expect(준비도우미들({ 경로: 도우미경로, 글 }, 감싼API들([감싼글])).map((d) => [d.이름, d.길들])).toEqual([['목록만들기', [{ 주소: '/api/v1/lists', 줄: 3 }]]]);
+    expect(준비도우미들({ 경로: 도우미경로, 글 }, 감싼API들([{ 경로: 감싼경로, 글: 감싼글 }, { 경로: 도우미경로, 글 }]).get(도우미경로)).map((d) => [d.이름, d.길들])).toEqual([['목록만들기', [{ 주소: '/api/v1/lists', 줄: 3 }]]]);
+  });
+
+  it('같은 이름의 감싼 함수가 여러 파일에 있으면 그 파일에 만든 것, 없으면 import 한 파일의 것으로 잇는다 (LEFT-F1-51)', () => {
+    const 받기 = (방법: string) => `export async function 받기(page: Page, 경로: string) {\n  return page.request.${방법}(경로);\n}`;
+    const 읽는곳 = 'tests/mtw/helpers/read.helper.ts';
+    const 쓰는곳 = 'tests/mtw/helpers/write.helper.ts';
+    const 부르는 = "import { 받기 as 읽기 } from './read.helper.js';\nexport async function 목록(page: Page) {\n  return 읽기(page, '/api/v1/lists');\n}";
+    const 표 = 감싼API들([{ 경로: 읽는곳, 글: 받기('get') }, { 경로: 쓰는곳, 글: 받기('post') }, { 경로: 도우미경로, 글: 부르는 }]);
+    expect(표.get(읽는곳)?.get('받기')?.쓰기).toBe(false);
+    expect(표.get(쓰는곳)?.get('받기')?.쓰기).toBe(true);
+    expect([...표.get(도우미경로)!]).toEqual([['읽기', { 자리: 1, 쓰기: false, 앞: '' }]]);
+    expect(준비도우미들({ 경로: 도우미경로, 글: 부르는 }, 표.get(도우미경로))).toEqual([]);
+  });
+
+  it('다시 내보낸 파일(export { } from · export * from)과 .ts 로 적은 import 도 따라간다 (LEFT-F1-51)', () => {
+    const 쓰는곳 = 'tests/mtw/helpers/sub/write.helper.ts';
+    const 모음 = 'tests/mtw/helpers/index.ts';
+    const 표 = 감싼API들([
+      { 경로: 쓰는곳, 글: 'export async function 보내기(page: Page, 경로: string) {\n  return page.request.post(경로);\n}' },
+      { 경로: 모음, 글: "export { 보내기 as 쓰기 } from './sub/write.helper.js';\nexport * from './sub/write.helper.ts';" },
+      { 경로: 도우미경로, 글: "import { 쓰기, 보내기 } from './index.ts';" },
+    ]);
+    expect([...표.get(도우미경로)!]).toEqual([
+      ['쓰기', { 자리: 1, 쓰기: true, 앞: '' }],
+      ['보내기', { 자리: 1, 쓰기: true, 앞: '' }],
+    ]);
   });
 });
 

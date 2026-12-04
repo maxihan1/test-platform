@@ -5,7 +5,6 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { 감싼API들 } from './authoring-check-prep-paths.js';
 import { API준비결과, admin경로들, 만들기있는보류, 없어진경로들, 원문경로들, 원문밖경로 } from './authoring-check-api-prep.js';
 
 const 문서 = {
@@ -35,6 +34,7 @@ describe('원문경로들', () => {
 });
 
 describe('admin경로들 · 원문밖경로', () => {
+  const 감싼경로 = 'tests/ntf/helpers/wrap.helper.ts';
   const 아는 = 원문경로들(문서).map((r) => r.칸);
 
   it('케이스 파일은 admin 으로 부른 글자 경로만 본다. api(…) 로 부른 시험 대상 경로는 안 본다', () => {
@@ -54,17 +54,17 @@ describe('admin경로들 · 원문밖경로', () => {
   });
 
   it('도우미가 감싼 API 함수에 넘긴 경로도 본다. Map 의 get 에 넘긴 글자는 경로가 아니다 (LEFT-F1-39)', () => {
-    const 감싼 = 감싼API들(['export async function 관리지우기(admin: APIRequestContext, 경로: string, 대상: string) {\n  await admin.delete(`${경로}/${대상}`);\n}']);
-    const 글 = "const 표 = new Map<string, string>();\nexport async function 정리(admin: APIRequestContext) {\n  await 관리지우기(admin, '/v1/internal/blocks', '3');\n  표.get('/v1/not/path');\n}";
+    const 감싼 = [{ 경로: 감싼경로, 글: 'export async function 관리지우기(admin: APIRequestContext, 경로: string, 대상: string) {\n  await admin.delete(`${경로}/${대상}`);\n}' }];
+    const 글 = "import { 관리지우기 } from './wrap.helper.js';\nconst 표 = new Map<string, string>();\nexport async function 정리(admin: APIRequestContext) {\n  await 관리지우기(admin, '/v1/internal/blocks', '3');\n  표.get('/v1/not/path');\n}";
     expect(원문밖경로([{ 경로: 'tests/ntf/helpers/api.helper.ts', 글 }], 아는)).toEqual([]);
-    expect(원문밖경로([{ 경로: 'tests/ntf/helpers/api.helper.ts', 글 }], 아는, null, 감싼)).toEqual([expect.stringMatching(/:3 \/v1\/internal\/blocks\. 도우미가/)]);
+    expect(원문밖경로([{ 경로: 'tests/ntf/helpers/api.helper.ts', 글 }], 아는, null, 감싼)).toEqual([expect.stringMatching(/:4 \/v1\/internal\/blocks\. 도우미가/)]);
   });
 
   it('케이스가 감싼 API 함수에 admin 과 같이 넘긴 경로도 본다. request 로 넘긴 경로는 시험 대상이라 안 본다 (LEFT-F1-50)', () => {
-    const 감싼 = 감싼API들(['export async function 관리지우기(req: APIRequestContext, 경로: string, 대상: string) {\n  await req.delete(`${경로}/${대상}`);\n}']);
-    const 글 = "test('x', async ({ admin, request }) => {\n  await 관리지우기(admin, '/v1/internal/blocks', '3');\n  await 관리지우기(request, '/v1/devices', '3');\n  await 관리지우기(request, '/v1/internal/other', '3');\n});";
+    const 감싼 = [{ 경로: 감싼경로, 글: 'export async function 관리지우기(req: APIRequestContext, 경로: string, 대상: string) {\n  await req.delete(`${경로}/${대상}`);\n}' }];
+    const 글 = "import { 관리지우기 } from './helpers/wrap.helper.js';\ntest('x', async ({ admin, request }) => {\n  await 관리지우기(admin, '/v1/internal/blocks', '3');\n  await 관리지우기(request, '/v1/devices', '3');\n  await 관리지우기(request, '/v1/internal/other', '3');\n});";
     const 경로 = 'tests/ntf/NTF-FN-001.spec.ts';
-    expect(원문밖경로([{ 경로, 글 }], 아는, null, 감싼)).toEqual([expect.stringMatching(/^tests\/ntf\/NTF-FN-001\.spec\.ts:2 \/v1\/internal\/blocks\. admin 으로 부른 경로가/)]);
+    expect(원문밖경로([{ 경로, 글 }], 아는, null, 감싼)).toEqual([expect.stringMatching(/^tests\/ntf\/NTF-FN-001\.spec\.ts:3 \/v1\/internal\/blocks\. admin 으로 부른 경로가/)]);
     expect(원문밖경로([{ 경로, 글 }], 아는, new Map([[경로, 글]]), 감싼)).toEqual([]);
     const 안에만든 = "async function 지우기(req: APIRequestContext, 경로: string) {\n  await req.delete(경로);\n}\ntest('x', async ({ admin }) => {\n  await 지우기(admin, '/v1/internal/x');\n});";
     expect(원문밖경로([{ 경로, 글: 안에만든 }], 아는)).toEqual([expect.stringMatching(/:5 \/v1\/internal\/x\. admin 으로 부른 경로가/)]);
@@ -75,6 +75,13 @@ describe('admin경로들 · 원문밖경로', () => {
     const 글 = `${옛}\nexport async function 정리(req: APIRequestContext) {\n  await req.post('/v1/internal/wipe');\n}`;
     const 경로 = 'tests/ntf/helpers/api.helper.ts';
     expect(원문밖경로([{ 경로, 글 }], 아는, new Map([[경로, 옛]]))).toEqual([expect.stringContaining('/v1/internal/wipe')]);
+  });
+
+  it('감싼 함수의 앞 경로만 변경해도 기준 글은 기준 시점의 감싼 함수로 읽어 이번 작성 몫으로 본다 (LEFT-F1-51)', () => {
+    const 글 = (앞: string) => `async function 보내기(req: APIRequestContext, 경로: string) {\n  await req.post(\`${앞}\${경로}\`);\n}\nexport async function 씨앗(req: APIRequestContext) {\n  await 보내기(req, '/internal/seed');\n}`;
+    const 경로 = 'tests/ntf/helpers/api.helper.ts';
+    expect(원문밖경로([{ 경로, 글: 글('/v9') }], 아는, new Map([[경로, 글('/v1')]]))).toEqual([expect.stringMatching(/:5 \/v9\/internal\/seed\. 도우미가/)]);
+    expect(원문밖경로([{ 경로, 글: 글('/v9') }], 아는, new Map([[경로, 글('/v9')]]))).toEqual([]);
   });
 });
 

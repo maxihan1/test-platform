@@ -6,7 +6,7 @@ import { join, posix } from 'node:path';
 import ts from 'typescript';
 
 import { 가이드경로들, 같은길, 경로칸 } from './authoring-check-app-prep.js';
-import { type 감싼API, 부르는경로들, 폴더감싼API } from './authoring-check-prep-paths.js';
+import { type 감싼API, 감싼API들, 부르는경로들, 폴더도우미글들 } from './authoring-check-prep-paths.js';
 import { type 돌린판, 돌린기록들, 케이스파일읽기, 판들읽기 } from './authoring-gate3.js';
 import { 백틱벗기기, 표읽기 } from './authoring-md-table.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
@@ -60,14 +60,23 @@ export function 준비도우미들(f: 파일글, 감싼: 감싼API = new Map()):
   });
 }
 
-/** 이번에 손본 준비 도우미. 기준 글에 같은 이름 · 같은 글 · 같은 경로의 함수가 있으면 안 손본 것이다(파일 위 const 주소만 변경해도 손본 것이다). 기준을 못 읽으면(null) 바뀐 파일의 준비 도우미 전부다 */
-export function 손본준비도우미들(바뀐도우미: readonly 파일글[], 기준: ReadonlyMap<string, string> | null, 감싼: 감싼API = new Map()): 준비도우미[] {
-  const 지문 = (d: 준비도우미): string => `${d.글}\0${d.길들.map((g) => g.주소).join('\0')}`;
-  return 바뀐도우미.flatMap((f) => {
-    const 기준글 = 기준?.get(f.경로);
-    const 옛 = new Map(기준글 === undefined ? [] : 준비도우미들({ 경로: f.경로, 글: 기준글 }, 감싼).map((d) => [d.이름, 지문(d)]));
-    return 준비도우미들(f, 감싼).filter((d) => 옛.get(d.이름) !== 지문(d));
+/**
+ * 이번에 손본 준비 도우미. 도우미들은 helpers 폴더 전부, 바뀐은 이번 작성이 변경한 도우미 경로, 기준은 그 경로들의 기준 글이다.
+ * 기준 시점의 도우미 글(바뀐 파일은 기준 글, 나머지는 지금 글)과 그때의 감싼 함수로 읽은 함수 가운데 같은 이름 · 같은 글 · 같은 경로가 있으면 안 손본 것이다.
+ * 파일 위 const 주소나 부르는 감싼 함수만 변경해도(GET → POST · 앞 경로) 손본 것이다(2026-12-04 LEFT-F1-51). 기준을 못 읽으면(null) 바뀐 파일의 준비 도우미 전부다
+ */
+export function 손본준비도우미들(도우미들: readonly 파일글[], 바뀐: ReadonlySet<string>, 기준: ReadonlyMap<string, string> | null): 준비도우미[] {
+  const 지금 = 감싼API들(도우미들);
+  const 지금것들 = (f: 파일글): 준비도우미[] => 준비도우미들(f, 지금.get(f.경로));
+  if (기준 === null) return 도우미들.filter((f) => 바뀐.has(f.경로)).flatMap(지금것들);
+  const 옛글들 = 도우미들.flatMap((f) => {
+    const 글 = 바뀐.has(f.경로) ? 기준.get(f.경로) : f.글;
+    return 글 === undefined ? [] : [{ 경로: f.경로, 글 }];
   });
+  const 옛감싼 = 감싼API들(옛글들);
+  const 지문 = (d: 준비도우미): string => `${d.경로}\0${d.이름}\0${d.글}\0${d.길들.map((g) => g.주소).join('\0')}`;
+  const 옛 = new Set(옛글들.flatMap((f) => 준비도우미들(f, 옛감싼.get(f.경로)).map(지문)));
+  return 도우미들.flatMap(지금것들).filter((d) => !옛.has(지문(d)));
 }
 
 const 모듈열쇠 = (경로: string): string => 경로.replace(/^tests\//, '').replace(/\.(?:js|ts)$/, '');
@@ -259,7 +268,7 @@ export function 웹준비결과(
   const 도우미경로 = 바뀐.filter((f) => f.startsWith(`tests/${폴더}/helpers/`) && f.endsWith('.ts') && !f.endsWith('.test.ts') && existsSync(join(트리, f)));
   const 기준 = 기준읽기(도우미경로);
   const 못가림 = !(기준 instanceof Map);
-  const 준비 = 손본준비도우미들(도우미경로.map((f) => ({ 경로: f, 글: readFileSync(join(트리, f), 'utf8') })), 기준 instanceof Map ? 기준 : null, 폴더감싼API(트리, 폴더));
+  const 준비 = 손본준비도우미들(폴더도우미글들(트리, 폴더), new Set(도우미경로), 기준 instanceof Map ? 기준 : null);
   const 결과들: 결과[] = [];
   if (준비.length > 0 && (결과폴더 === undefined || 결과폴더 === '')) {
     결과들.push({ 이름: '웹 준비 도우미 표본 실행', ok: true, 경고: true, 줄들: ['실행 기록 자리(AUTHORING_GATE3_DIR)가 없어 건너뛰었다'] });
