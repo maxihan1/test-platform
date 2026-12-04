@@ -8,15 +8,13 @@ import type { 세트, 회차실행 } from './schedApi.js';
 import { 세트색, 종류글, 짧은날, 요일글 } from './SchedCards.js';
 import { 줄글 } from './SchedPick.js';
 import { 리포트줄 } from './SchedReport.js';
-import { 나란히, 날더하기, 시각글, 시간범위, 실행주소, 월칸들, 주시작, type 칩 } from './schedView.js';
+import { 칸예약글 } from './SchedReserveField.js';
+import { 예약실패 } from './schedReserve.js';
+import { 나란히, 날더하기, 시각글, 시간글, 시간범위, 실행주소, 월칸들, 주시작, type 칩 } from './schedView.js';
 
 type 말 = ReturnType<typeof use말>;
 export type 보기 = 'month' | 'week' | 'day';
 
-const 시간글 = (분: number, t: 말) => {
-  if (분 < 60) return t('{분}분', { 분 });
-  return 분 % 60 === 0 ? t('{시}시간', { 시: 분 / 60 }) : t('{시}시간 {분}분', { 시: Math.floor(분 / 60), 분: 분 % 60 });
-};
 
 /** 칸 글자 — 통과 · 실패 N · 실행 중 · 결과 없음 · <시각> 예정 · <시각> 시작 예상 */
 export function 결과글(c: 칩, t: 말): string {
@@ -30,7 +28,9 @@ export function 결과글(c: 칩, t: 말): string {
 }
 
 const 칩글 = (c: 칩, t: 말) =>
-  [c.대기분 > 0 ? t('대기') : null, 결과글(c, t), c.의심 > 0 && c.상태 !== 'none' ? t('의심 {수}', { 수: c.의심 }) : null].filter((x) => x !== null).join(' · ');
+  [c.대기분 > 0 ? t('대기') : null, 결과글(c, t), c.의심 > 0 && c.상태 !== 'none' ? t('의심 {수}', { 수: c.의심 }) : null, 예약실패(c) === undefined ? null : t('디바이스 예약 실패')]
+    .filter((x) => x !== null)
+    .join(' · ');
 
 /** 기다린 칸의 한 줄 — 지난 것은 실제 시작, 앞으로의 것은 예상 */
 function 대기글(c: 칩, t: 말): string | null {
@@ -90,6 +90,7 @@ function 칸설명({ c, t }: { c: 칩; t: 말 }) {
   return (
     <>
       {대기 === null ? null : <p className="sched-wait">{대기}</p>}
+      <칸예약글 c={c} />
       <p className="sched-meta">
         {c.세트.report !== null && 실행있나(c)
           ? t('{날} {시각} 시작', { 날: 짧은날(c.날), 시각: 시각글(c.시작분) })

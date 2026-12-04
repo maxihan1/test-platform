@@ -66,7 +66,7 @@ export function 줄앱(x: 줄, 재: 재료): 앱 | undefined {
 
 const 앱찾기 = (재: 재료, prefix: string) => [...재.앱들.values()].find((a) => a.prefix === prefix);
 
-const 모바일앱인가 = (a: 앱 | undefined) => a?.kind === 'APP' || (a?.kind === 'GAME' && a.gamePlatform !== 'windows');
+export const 모바일앱인가 = (a: Pick<앱, 'kind' | 'gamePlatform'> | undefined) => a?.kind === 'APP' || (a?.kind === 'GAME' && a.gamePlatform !== 'windows');
 
 /**
  * Device VISION 디바이스를 쓰는 줄 — Android 앱 · 모바일 게임의 기능 · UI 줄, 앱 · 게임 케이스 단계가 든 E2E 줄, 호환성 줄.

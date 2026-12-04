@@ -27,6 +27,19 @@ export interface 세트 {
   avgMinutes: number | null;
   last: { occurrenceId: number; state: 'RUNNING' | 'DONE'; plannedAt: string; startedAt: string | null; verdict: 회차판정; suspects: number; runIds: number[]; reportId: number | null } | null;
   baseable: boolean;
+  /** 예약할 디바이스 번호 · 예약 길이(분). 예약하지 않는 세트 · 이 기능 전 세트는 null (§3.16 "디바이스 예약") */
+  devices: string[] | null;
+  reserveMinutes: number | null;
+  /** 디바이스를 쓰는 줄이 없으면 null. NONE 은 이 기능 전 세트, FAILED 는 앞으로 14일 안에 예약하지 못한 날이 있다 */
+  reserve: { state: 'OK' | 'NONE' | 'FAILED'; failed: { on: string; reason: string }[] } | null;
+}
+
+/** 마법사가 저장 전에 보는 다른 예약 (§7 GET /api/sched/device-busy) */
+export interface 다른예약 {
+  serial: string;
+  from: string;
+  to: string;
+  owner: string;
 }
 
 export interface 회차실행 {
@@ -70,6 +83,13 @@ export const schedApi = {
   candidates: (projectId: number) => call<후보>(`/sched/candidates?projectId=${String(projectId)}`),
   create: (body: 세트본문 & { projectId: number; tz: string }) => call<{ id: number }>('/sched/sets', json(body)),
   update: (id: number, body: 세트본문) => call<unknown>(`/sched/sets/${String(id)}`, { ...json(body), method: 'PUT' }),
+  deviceBusy: (q: { projectId: number; serials: string[]; at: string; tz: string; minutes: number; days: number[] | null; onceOn: string | null; setId: number | null }) => {
+    const p = new URLSearchParams({ projectId: String(q.projectId), serials: q.serials.join(','), at: q.at, tz: q.tz, minutes: String(q.minutes) });
+    if (q.days === null) p.set('onceOn', q.onceOn ?? '');
+    else p.set('days', q.days.join(','));
+    if (q.setId !== null) p.set('setId', String(q.setId));
+    return call<{ conflicts: 다른예약[] }>(`/sched/device-busy?${p.toString()}`);
+  },
 };
 
 /** POST · PUT 본문 (§7) — items 한 줄은 종류마다 칸이 다르다 */
@@ -81,4 +101,6 @@ export interface 세트본문 {
   items: { kind: 줄종류; service?: string; tcIds?: string[] | null; scenarioId?: number; compatSetId?: number }[];
   envs: { service: string; env: string }[];
   report?: 리포트기간;
+  devices?: string[];
+  reserveMinutes?: number;
 }

@@ -208,10 +208,11 @@ function Screen({
       return <PerfRun key={current.runId} runId={current.runId} 판정하기={(접두사) => 판정을만든다(user, 접두사)} />;
     case 'sched':
       // 프로젝트 공통이라 띠의 애플리케이션은 프로젝트를 고르는 데만 쓴다. 프로젝트마다 새로 그려 앞 프로젝트의 고른 세트가 남지 않게 (도메인/정기실행 §8.20)
+      // 알림 서랍 줄은 프로젝트 · 날짜를 싣는다 — 띠는 routeService 주소의서비스 가 그 프로젝트로 먼저 옮기고, 날짜로 달력을 연다
       return service === null ? (
         <div className="empty">{t('애플리케이션을 먼저 선택해 주세요')}</div>
       ) : (
-        <Sched key={service.projectId} service={service} 앱들={user.services.filter((s) => s.projectId === service.projectId)} 쓰나={할수('실행')} />
+        <Sched key={`${service.projectId}:${current.on ?? ''}`} service={service} 앱들={user.services.filter((s) => s.projectId === service.projectId)} 쓰나={할수('실행')} 처음날={current.on} />
       );
     case 'qaReports':
       // 애플리케이션마다 새로 그린다 — 앞 애플리케이션의 대상 서버 거르개 · 쪽이 남지 않게 (도메인/리포팅 §8.21)

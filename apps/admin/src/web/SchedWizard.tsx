@@ -13,6 +13,7 @@ import { 반복글, 짧은날 } from './SchedCards.js';
 import { 담기단계, 줄글 } from './SchedPick.js';
 import { 다른기준있나, 겹치는세트들, 기준꼴, 다음실행들, 보낼days, 본문, 섞인E2E있나, 실행앱들, 처음값, type 덮을값 } from './schedForm.js';
 import { 서버단계, 언제단계, 확인단계 } from './SchedWizardSteps.js';
+import { use예약, 예약요약, 예약칸, 충돌문장들 } from './SchedReserveField.js';
 import { 시간대로 } from './schedView.js';
 import { Failed, Loading, message, useAsync, 기다림글자 } from './ui.js';
 
@@ -21,6 +22,7 @@ const 서버말: Record<string, string> = {
   NAME_TAKEN: '같은 이름의 세트가 이미 있습니다',
   PAST_ONCE: '이미 지난 날짜 · 시각입니다',
   BASE_SET_SHAPE: '안정화 기준 세트의 조건에 맞지 않거나 이 애플리케이션에 다른 기준 세트가 있습니다',
+  DEVICE_RESERVED: '다른 예약과 시간이 맞물리는 디바이스가 있습니다',
 };
 
 export function SchedWizard({
@@ -76,6 +78,7 @@ export function SchedWizard({
   const 기준칸 = 원래기준 || (기준앱 !== null && !다른기준있나(세트들, 기준앱, 세트?.id ?? null));
   // 날짜 · 시각을 그대로 둔 「한 번만」은 지났어도 이름 · 담은 테스트만 고칠 수 있다 (§7 PUT)
   const 그대로 = 세트 !== null && 세트.onceOn !== null && 세트.onceOn === onceOn && 세트.at === v.at;
+  const 예약 = use예약({ projectId, setId: 만든번호, v, 후: 후보.data, tz, days, onceOn, avg: 세트?.avgMinutes ?? null });
 
   function 막는이유(i: number): string | null {
     switch (i) {
@@ -88,7 +91,8 @@ export function SchedWizard({
         return 실행앱.some((p) => envs[p] === undefined) ? t('대상 서버를 선택해 주세요') : null;
       case 3:
         if (v.반복 === 'days' && v.days.length === 0) return t('요일을 하나 이상 선택해 주세요');
-        return v.반복 === 'once' && 다음.length === 0 && !그대로 ? t('이미 지난 날짜 · 시각입니다') : null;
+        if (v.반복 === 'once' && 다음.length === 0 && !그대로) return t('이미 지난 날짜 · 시각입니다');
+        return 예약.막힘 === null ? null : t(예약.막힘);
       default:
         // 체크가 숨은 동안은 막는 근거로 쓰지 않는다 — 풀 칸이 없는데 저장이 막힌다
         if (!v.기준 || !기준칸) return null;
@@ -97,6 +101,8 @@ export function SchedWizard({
         return 원래기준 && 기준앱 !== 원래기준앱 ? t('안정화 기준 세트의 애플리케이션은 변경할 수 없습니다. 「안정화 지표에 사용」 체크를 해제해 주세요') : null;
     }
   }
+  // 디바이스를 예약하는 세트면 4단계 이름이 "실행 주기 · 디바이스"다 (§8.20 "마법사" · 시안 A안)
+  const 단계이름 = (i: number) => (i === 3 && 예약.함 ? '실행 주기 · 디바이스' : 단계들[i]!);
   const 막힘 = 막는이유(칸);
   const 첫막힘 = 단계들.map((_, i) => 막는이유(i)).find((x) => x !== null) ?? null;
 
@@ -104,7 +110,7 @@ export function SchedWizard({
     if (첫막힘 !== null || 보내는중) return;
     set보내는중(true);
     set오류(null);
-    const 몸 = 본문({ ...v, envs }, 실행앱);
+    const 몸 = 본문({ ...v, envs, devices: 예약.devices }, 실행앱, 예약.보낼길이);
     try {
       const 기준켜기 = v.기준 && 기준칸;
       if (만든번호 === null) {
@@ -123,6 +129,8 @@ export function SchedWizard({
       }
     } catch (err) {
       const 말 = err instanceof ApiError ? 서버말[err.message] : undefined;
+      // 다른 예약이 저장 사이에 생겼다 — 다시 읽어 어느 디바이스 · 날인지 5단계에 적는다
+      if (err instanceof ApiError && err.message === 'DEVICE_RESERVED') 예약.다시보기();
       set오류(말 === undefined ? message(err, 언어) : t(말));
       set보내는중(false);
       return;
@@ -135,6 +143,7 @@ export function SchedWizard({
     [t('선택한 테스트'), v.items.map((x) => `${x.service} ${줄글(x, t)}`).join(' · ')],
     [t('대상 서버'), 실행앱.map((p) => `${p} ${envs[p] ?? '—'}`).join(' · ')],
     [t('실행 주기'), [반복글({ days, onceOn }, t, 언어), v.at, `(${tz})`].join(' ')],
+    ...예약요약(v, 예약, t),
     [t('다음 실행'), 보일다음.map(짧은날).join(' · ') || '—'],
     [t('알림'), v.items.some((x) => x.kind === 'FN' || x.kind === 'UI') ? t('기능 테스트 · UI 테스트 실행 결과 Slack 전송') : t('전송 안 함')],
   ];
@@ -168,17 +177,17 @@ export function SchedWizard({
               <i aria-hidden="true" />
               {i < 칸 ? (
                 <button type="button" className="sched-link" onClick={() => set칸(i)}>
-                  {i + 1}. {t(이름)}
+                  {i + 1}. {t(단계이름(i))}
                 </button>
               ) : (
                 <span>
-                  {i + 1}. {t(이름)}
+                  {i + 1}. {t(단계이름(i))}
                 </span>
               )}
             </li>
           ))}
         </ol>
-        <단계머리 제목={t(단계들[칸]!)} />
+        <단계머리 제목={t(단계이름(칸))} />
         {칸 === 0 ? (
           <label className="authoring-field">
             <span>{t('세트 이름')}</span>
@@ -195,9 +204,19 @@ export function SchedWizard({
             tz={tz}
             겹침={겹치는세트들(세트들, { id: 세트?.id ?? null, at: v.at, days, onceOn, avgMinutes: 세트?.avgMinutes ?? null })}
             호환성={v.items.some((x) => x.kind === 'COMPAT')}
-          />
+            예약함={예약.함}
+          >
+            <예약칸 v={v} 예약={예약} on값={값} tz={tz} />
+          </언제단계>
         ) : (
-          <확인단계 줄들={요약} 기준칸={기준칸} 기준={v.기준} on기준={(기준) => 값({ 기준 })} />
+          <>
+            <확인단계 줄들={요약} 기준칸={기준칸} 기준={v.기준} on기준={(기준) => 값({ 기준 })} />
+            {충돌문장들(예약, tz, t, 언어).map((x, i) => (
+              <p key={i} className="error-text">
+                {x}
+              </p>
+            ))}
+          </>
         )}
         {오류 === null ? null : <span className="error-text">{오류}</span>}
       </div>

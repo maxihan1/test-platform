@@ -22,6 +22,9 @@ const 세트하나 = (덮: Partial<세트> = {}): 세트 => ({
   avgMinutes: 35,
   last: null,
   baseable: false,
+  devices: null,
+  reserveMinutes: null,
+  reserve: null,
   ...덮,
 });
 

@@ -1,5 +1,7 @@
 // 정기 실행 마법사 3 · 4 · 5단계 본문 — 대상 서버 · 실행 주기 · 확인. 값과 저장은 SchedWizard 가 든다 (도메인/정기실행 §8.20 「마법사」)
 
+import type { ReactNode } from 'react';
+
 import type { ServiceRow } from './api.js';
 import { use말, use언어 } from './i18n.js';
 import type { 세트 } from './schedApi.js';
@@ -42,7 +44,24 @@ export function 서버단계({ 실행앱, 앱들, envs, on서버, 섞임 }: { �
 
 const 반복이름: Record<반복, string> = { daily: '매일', days: '요일 선택', once: '1회' };
 
-export function 언제단계({ v, on값, tz, 겹침, 호환성 }: { v: 마법사값; on값: (덮: 덮을값) => void; tz: string; 겹침: readonly 세트[]; 호환성: boolean }) {
+export function 언제단계({
+  v,
+  on값,
+  tz,
+  겹침,
+  호환성,
+  예약함,
+  children,
+}: {
+  v: 마법사값;
+  on값: (덮: 덮을값) => void;
+  tz: string;
+  겹침: readonly 세트[];
+  호환성: boolean;
+  /** 디바이스를 예약하는 세트 — 겹침 안내에 한 줄을 덧붙인다. 예약 칸은 children 으로 시각 아래에 선다 */
+  예약함: boolean;
+  children?: ReactNode;
+}) {
   const t = use말();
   const 언어 = use언어();
   const 요일누름 = (d: number) => on값({ days: v.days.includes(d) ? v.days.filter((x) => x !== d) : [...v.days, d] });
@@ -75,11 +94,13 @@ export function 언제단계({ v, on값, tz, 겹침, 호환성 }: { v: 마법사
         <input type="time" value={v.at} onChange={(e) => on값({ at: e.target.value === '' ? v.at : e.target.value })} />
         <small>{t('{시간대} 기준', { 시간대: tz })}</small>
       </label>
+      {children}
       {겹침.map((s) => (
         <p key={s.id} className="sched-wiz-note">
           {s.avgMinutes === null
             ? t('「{이름}」({시각})와 시간이 겹칠 수 있습니다. 겹치면 먼저 시작한 세트가 완료된 뒤 실행합니다', { 이름: s.name, 시각: s.at })
             : t('「{이름}」({시각} · 평균 소요 {분}분)와 시간이 겹칠 수 있습니다. 겹치면 먼저 시작한 세트가 완료된 뒤 실행합니다', { 이름: s.name, 시각: s.at, 분: s.avgMinutes })}
+          {예약함 ? `. ${t('앞 세트가 길어지면 예약 시간 안에 시작하지 못할 수 있습니다')}` : null}
         </p>
       ))}
       {호환성 ? <p className="sched-wiz-note">{t('호환성 테스트는 디바이스별로 차례대로 실행한 뒤 AI 점검까지 진행해 2~3시간 걸릴 수 있습니다')}</p> : null}

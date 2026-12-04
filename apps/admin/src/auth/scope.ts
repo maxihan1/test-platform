@@ -270,6 +270,7 @@ export const 라우트표: Record<string, 원천> = {
   '/api/sched/sets/:id': { 종류: '안매임' },
   '/api/sched/calendar': { 종류: '안매임' },
   '/api/sched/candidates': { 종류: '안매임' },
+  '/api/sched/device-busy': { 종류: '안매임' },
   '/api/perf/ai-jobs/:id/finish': { 종류: '성능AI일', 칸: 'id' },
   // 집기는 라우트가 그 계정이 배정된 애플리케이션의 일만 준다
   '/api/perf/ai-jobs/claim': { 종류: '안매임' },

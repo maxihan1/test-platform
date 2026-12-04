@@ -22,12 +22,15 @@ const 세트하나 = (덮: Partial<세트> = {}): 세트 => ({
   avgMinutes: 35,
   last: null,
   baseable: true,
+  devices: null,
+  reserveMinutes: null,
+  reserve: null,
   ...덮,
 });
 
 const 후: 후보 = {
   services: [],
-  scenarios: [{ id: 3, name: '주문 → 어드민 확인', service: 'MKT', path: ['MKT', 'ADM'], runnable: true }],
+  scenarios: [{ id: 3, name: '주문 → 어드민 확인', service: 'MKT', path: ['MKT', 'ADM'], runnable: true, device: false }],
   compatSets: [],
 };
 

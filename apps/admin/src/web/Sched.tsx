@@ -45,11 +45,12 @@ function 옮기기(보기: 보기, 기준: string, 쪽: 1 | -1): string {
   return 날더하기(기준, (보기 === 'week' ? 7 : 1) * 쪽);
 }
 
-export function Sched({ service, 앱들, 쓰나 }: { service: ServiceRow; 앱들: readonly ServiceRow[]; 쓰나: boolean }) {
+/** 처음날 — 알림 서랍의 예약 실패 줄이 그 날짜 칸으로 연다 (공통/5-화면공통 §8 "알림") */
+export function Sched({ service, 앱들, 쓰나, 처음날 }: { service: ServiceRow; 앱들: readonly ServiceRow[]; 쓰나: boolean; 처음날?: string }) {
   const t = use말();
   const 언어 = use언어();
   const [보기, set보기] = useState(처음보기);
-  const [기준, set기준] = useState(() => 시간대로(new Date(), 서울).날);
+  const [기준, set기준] = useState(() => 처음날 ?? 시간대로(new Date(), 서울).날);
   const [고른, set고른] = useState(null as number | null);
   const [열린, set열린] = useState(null as 칩 | null);
   const [오류, set오류] = useState(null as string | null);
