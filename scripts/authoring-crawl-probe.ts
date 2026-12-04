@@ -60,8 +60,9 @@ const 계정말 = /회원\s?정보|내\s?정보|프로필|계정|profile|account
 // 관리자 화면에서 남의 계정 하나나 역할 하나에 거는 폼(역할 변경 · 정지 · 메모 · 역할 권한 편집) — 테스트 회원이 중재자가 되거나 정지되거나 역할 권한이 바뀌면 그 계정으로 도는 훑기 · 케이스가 깨진다 (AFX-F6-01)
 // ponytail: 관리자 영역을 주소 마디로만 가른다. 관리자 전용 도메인(admin.<호스트>)은 못 가른다 — 그런 대상이 나오면 출처 호스트도 본다
 const 남의계정경로 = /(?:^|\/)(?:admin|manage|management|backoffice|관리자?)\/(?:[^/]+\/)*(?:users?|accounts?|members?|roles?|permissions?|회원|사용자|역할|권한)\/[^/]+/i;
-// 관리자 화면의 사이트 설정 폼(사이트 소개 · 브랜딩 · 가입 설정) — 같은 대상 서버를 쓰는 다른 애플리케이션 화면에도 그 값이 보인다. 테스트 계정 프로필 폼(/settings/profile)은 관리자 마디가 없어 그대로 제출한다 (LEFT-F1-12)
-const 사이트설정경로 = /(?:^|\/)(?:admin|manage|management|backoffice|관리자?)\/(?:[^/]+\/)*(?:settings?|config(?:uration)?|site|설정|환경설정)(?:\/|$)/i;
+// 관리자 화면의 사이트 설정 폼(사이트 소개 · 브랜딩 · 가입 설정 · 서버 규칙 · 공지 · 차단 목록 · 커스텀 이모지). 같은 대상 서버를 쓰는 다른 애플리케이션 화면에도 그 값이 보이고, 차단은 테스트 요청까지 막는다.
+// 테스트 계정 프로필 폼(/settings/profile)은 관리자 마디가 없어 그대로 제출한다 (LEFT-F1-12)
+const 사이트설정경로 = /(?:^|\/)(?:admin|manage|management|backoffice|관리자?)\/(?:[^/]+\/)*(?:settings?|config(?:uration)?|site|설정|환경설정|rules?|announcements?|(?:[a-z]+_)*blocks?|custom_emojis?)(?:\/|$)/i;
 
 /** 저장 해 보지 않을 폼인가 — 탈퇴 · 로그인 · 비밀번호 바꾸기(계정이 바뀌면 뒤 훑기가 깨진다) · 관리자 화면의 남의 계정 폼 · 사이트 설정 폼. 이유를 돌려주고 해도 되면 null */
 export function 빼는폼(x: { 제출이름: string; 액션: string; 주소: string; 제목: string; 비밀번호칸: number; 이메일칸: number }): string | null {

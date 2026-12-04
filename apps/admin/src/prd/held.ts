@@ -33,6 +33,16 @@ async function 뿌리후보들(서비스: number): Promise<뿌리후보[]> {
 // 정방향 뿌리도 그 종류의 계정 줄(앱 줄 · 대상 서버 줄 · 웹은 일반 회원 계정이 있는 첫 줄)로 이어 간다 (§3.6 「★ 역할별 계정」 표 「이어 작성」 · 2026-10-22 · 2026-11-03 · 2026-11-11)
 const 뿌리줄env = (서비스: number, 행: 뿌리후보): Promise<string | null> => 계정줄env(서비스, { 대조env: 행.compare ? 행.env : null, 뿌리env: 행.env }, 행.kind);
 
+/** 이어 작성이 갈 수 있는 가장 최근 뿌리(반영됐고 아직 안 이어 간 뿌리)의 계정 줄. 진행 중인 새 작성은 건너뛴다. 없으면 null */
+async function 이어갈뿌리줄(서비스: number, 후보: 뿌리후보[], 재료: 보류재료): Promise<string | null> {
+  for (const 행 of 후보) {
+    const 까닭 = 막는까닭(await 이어작성상태읽기(Number(행.id), undefined, 재료));
+    if (까닭 === 'NOT_MERGED' || 까닭 === 'ALREADY_CONTINUED') continue;
+    return 뿌리줄env(서비스, 행);
+  }
+  return null;
+}
+
 /**
  * 이어 작성 판정이 막지 않는 가장 최근 작성 뿌리 — 대조 뿌리와 정방향 뿌리(줄로작성종류 — 2026-11-11 부터 웹도) 모두. 케이스 고치기(edits)는 표준 기획서를 안 읽어 뿌리가 못 된다.
  * 뿌리의 대상 서버 줄이 작성이 갈 수 있는 줄(운영 아님 · 일반 회원 계정)이고 그 줄에 계정을 넣은 역할의 보류가 있어야 한다 —
@@ -57,9 +67,12 @@ export async function 보류읽기(서비스: number): Promise<보류응답> {
   if (줄들.length === 0) return { reqs: {}, roles: [], continueFrom: null };
   const 등록 = 어디든등록(재료.표);
   const 후보 = await 뿌리후보들(서비스);
-  // 어드민 키는 작성이 가져가는 줄(가장 최근 뿌리의 계정 줄) 키만 등록으로 본다 — 집기는 그 줄 키만 싣는다. 다른 줄에만 넣으면 화면은 등록됨인데 작성은 키를 못 받는다(LEFT-F1-12).
-  // ponytail: 이어 작성 뿌리(continueFrom)가 더 오래된 뿌리면 그 줄과 다를 수 있다 — 뿌리마다 줄이 달라지는 대상이 나오면 continueFrom 줄로 본다. 뿌리가 없으면 지금처럼 어느 줄이든
-  if (등록.has(어드민키역할) && 후보.length > 0 && !(재료.표.get((await 뿌리줄env(서비스, 후보[0])) ?? '')?.has(어드민키역할) ?? false)) 등록.delete(어드민키역할);
+  // 어드민 키는 작성이 가져가는 줄 키만 등록으로 본다. 집기는 그 줄 키만 싣기 때문에 다른 줄에만 넣으면 화면은 등록됨인데 작성은 키를 못 받는다(LEFT-F1-12).
+  // 그 줄을 못 정하면(이어 갈 뿌리가 없거나 계정 줄이 없다) 지금처럼 어느 줄이든 등록으로 본다
+  if (등록.has(어드민키역할)) {
+    const 키줄 = await 이어갈뿌리줄(서비스, 후보, 재료);
+    if (키줄 !== null && !(재료.표.get(키줄)?.has(어드민키역할) ?? false)) 등록.delete(어드민키역할);
+  }
   const reqs: Record<string, string[]> = {};
   const 건수 = new Map<string, number>();
   for (const { reqId, role } of 줄들) {

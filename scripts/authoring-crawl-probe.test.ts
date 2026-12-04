@@ -62,6 +62,9 @@ describe('빼는폼', () => {
     expect(빼는폼(소개)).toBe('사이트 설정');
     expect(빼는폼({ ...소개, 액션: '/admin/settings/branding', 주소: 'https://m.test/admin/settings/branding' })).toBe('사이트 설정');
     expect(빼는폼({ ...소개, 액션: '', 주소: 'https://m.test/관리자/환경설정' })).toBe('사이트 설정');
+    expect(빼는폼({ ...소개, 액션: '/admin/announcements', 주소: 'https://m.test/admin/announcements/new' })).toBe('사이트 설정');
+    expect(빼는폼({ ...소개, 액션: '/admin/rules', 주소: 'https://m.test/admin/rules' })).toBe('사이트 설정');
+    expect(빼는폼({ ...소개, 액션: '/admin/email_domain_blocks', 주소: 'https://m.test/admin/email_domain_blocks/new' })).toBe('사이트 설정');
     expect(빼는폼({ ...소개, 액션: '/settings/profile', 주소: 'https://m.test/settings/profile', 제목: '프로필 - Mastodon QA' })).toBeNull();
     expect(빼는폼({ ...소개, 제출이름: '검색', 액션: '/admin/accounts', 주소: 'https://m.test/admin/accounts', 제목: '계정' })).toBeNull();
   });
