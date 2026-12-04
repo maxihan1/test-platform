@@ -12,7 +12,7 @@ import { API인증읽기, type 어드민키, 어드민키읽기 } from '../setti
 import { 실행빌드, 앞빌드, 앱칸 } from './buildFile.js';
 import { 엔진칸 } from './engineField.js';
 import { 선언밖디바이스, 윈도우를펼친다, 플랫폼밖인가 } from './location.js';
-import { 디바이스정하기, 묶음계정으로채운다, 나눔을붙인다, 실행나누기, 폰항목표시, type 나눔표 } from './multiDevice.js';
+import { 디바이스정하기, 멀티를뺀다, 묶음계정으로채운다, 나눔을붙인다, 실행나누기, 폰항목표시, type 나눔표 } from './multiDevice.js';
 import { 대상서버계정 } from './savedInput.js';
 import { 케이스를읽는다, 프로시저로펼친다, 프로시저에서빠졌나, 실행단위를넣는다 } from './runExec.js';
 import { 프로시저못도는러너인가 } from './runnerAddr.js';
@@ -46,7 +46,7 @@ export class RunInputError extends Error {
     message: string,
     // TOO_MANY_ITEMS 는 응답에 상한과 요청 건수를 같이 싣는다 (SPEC §8.2).
     // 러너가 프로시저를 못 돌아 비운 NO_ITEMS 는 뺀 수를 싣는다 — 정기 실행이 회차 기록에 까닭을 남긴다 (도메인/정기실행 §3.16 「테스트 프로시저」)
-    readonly detail: { limit: number; requested: number } | { procSkipped: number } | { detail: 'MIN_2' } | undefined = undefined,
+    readonly detail: { limit: number; requested: number } | { procSkipped: number; multiSkipped?: number } | { detail: 'MIN_2' } | undefined = undefined,
   ) {
     super(message);
     this.name = 'RunInputError';
@@ -158,11 +158,14 @@ async function db(): Promise<Pool> {
   return pool;
 }
 
-/** @param 못보내나 프로시저 안 케이스가 든 실행을 만들 때만 묻는다 — 러너가 프로시저를 못 도나 (도메인/실행 §3.2 「러너 능력」) */
+/**
+ * @param 못보내나 프로시저 안 케이스가 든 실행을 만들 때만 묻는다 — 러너가 프로시저를 못 도나 (도메인/실행 §3.2 「러너 능력」)
+ * @returns procSkipped 는 펼치기 전 요청 항목 수, multiSkipped 는 펼친 뒤 뺀 케이스 수(프로시저의 다른 케이스 포함)다. 둘 다 0 보다 큰지만 본다
+ */
 export async function createRun(
   요청: CreateRunInput,
   못보내나: () => Promise<boolean> = 프로시저못도는러너인가,
-): Promise<{ runId: number; attachedTo: number | null; items: PendingItem[]; procSkipped: number }> {
+): Promise<{ runId: number; attachedTo: number | null; items: PendingItem[]; procSkipped: number; multiSkipped: number }> {
   let input = 요청;
   if (input.items.length === 0) throw new RunInputError('INVALID_REQUEST', '실행할 케이스가 하나도 없다');
 
@@ -263,14 +266,25 @@ export async function createRun(
       if (input.items.length === 0) throw new RunInputError('NO_ITEMS', '러너가 테스트 프로시저를 실행하지 못해 실행할 케이스가 없다', { procSkipped });
     }
     // 제목 · 「실패 다시」 검사 · 한 건 판정은 펼치기 전에 고른 케이스로 한다 (도메인/실행 §3.2 「테스트 프로시저 실행」)
-    const tcIds = [...new Set(input.items.map((i) => i.tcId))].sort();
+    let tcIds = [...new Set(input.items.map((i) => i.tcId))].sort();
     input = { ...input, items: 윈도우를펼친다(await 프로시저로펼친다(client, input.items, cases), cases, found서비스.game_pads, input.rerunOf !== undefined) };
     if (input.items.length === 0) {
       throw new RunInputError(input.origin === 'MANUAL' ? 'INVALID_REQUEST' : 'NO_ITEMS', '실행할 케이스가 하나도 없다 — 패드 값을 적은 케이스의 패드가 지원 패드에 없다');
     }
     // 펼친 뒤에 본다 — 멀티 디바이스 프로시저의 케이스가 펼쳐져 들어온다. android 항목이 없으면 선택한 디바이스는 버린다
-    const 폰항목 = input.items.filter((i) => i.platforms.includes('android'));
-    const 정한 = 디바이스정하기(input.devices, 폰항목.some((i) => cases.get(i.tcId)?.devices === 2));
+    let 폰항목 = input.items.filter((i) => i.platforms.includes('android'));
+    let 정한 = 디바이스정하기(input.devices, 폰항목.some((i) => cases.get(i.tcId)?.devices === 2));
+    // 자동 실행은 1대면 멀티 디바이스 케이스와 그 프로시저만 뺀다. 정기 실행 세트를 1대로 저장한 뒤 "전체" 줄에 멀티 디바이스 케이스가 추가된 날이다 (도메인/정기실행 §3.16)
+    let multiSkipped = 0;
+    if (정한 === 'MIN_2' && input.origin !== 'MANUAL') {
+      const { 남은, 뺀수 } = 멀티를뺀다(input.items, cases);
+      multiSkipped = 뺀수;
+      if (남은.length === 0) throw new RunInputError('NO_ITEMS', '디바이스가 1대라 멀티 디바이스 케이스를 빼서 실행할 케이스가 없다', { procSkipped, multiSkipped });
+      input = { ...input, items: 남은 };
+      tcIds = tcIds.filter((tcId) => 남은.some((i) => i.tcId === tcId));
+      폰항목 = 남은.filter((i) => i.platforms.includes('android'));
+      정한 = 디바이스정하기(input.devices, false);
+    }
     if (정한 === 'RANGE') throw new RunInputError('BAD_DEVICES', '디바이스는 Device VISION serial 1~20개를 겹치지 않게 보내야 한다');
     if (정한 === 'MIN_2') throw new RunInputError('BAD_DEVICES', '멀티 디바이스 케이스가 들어 있어 디바이스가 2대 이상이어야 한다', { detail: 'MIN_2' });
     const 실행대수 = 폰항목.length === 0 ? 1 : 정한.대수;
@@ -382,7 +396,7 @@ export async function createRun(
     const 나눈항목 = await 나눔을붙인다(client, items, cases, 나눔, repeat);
 
     await client.query('COMMIT');
-    return { runId, attachedTo, items: 폰항목표시(나눈항목, cases, 고른디바이스), procSkipped };
+    return { runId, attachedTo, items: 폰항목표시(나눈항목, cases, 고른디바이스), procSkipped, multiSkipped };
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;

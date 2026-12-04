@@ -158,7 +158,7 @@ export function 예약칸({ v, 예약, on값, tz }: { v: 마법사값; 예약: �
   );
 }
 
-/** 달력 칸 창의 예약 문장 — 앞으로 예약하지 못한 날 · 예약 없이 실행한 지난 회차 (§8.20 "달력") */
+/** 달력 칸 창의 예약 문장 — 앞으로 예약하지 못한 날 · 예약 없이 실행한 지난 회차 · 디바이스 1대라 멀티 디바이스 케이스를 뺀 지난 회차 (§8.20 "달력") */
 export function 칸예약글({ c }: { c: 칩 }) {
   const t = use말();
   const 실패 = 예약실패(c);
@@ -170,6 +170,7 @@ export function 칸예약글({ c }: { c: 칩 }) {
         </p>
       )}
       {c.회차?.notes.some((n) => n.reason === 'DEVICE_NOT_RESERVED') === true ? <p className="sched-wait">{t('디바이스를 예약하지 못해 예약 없이 선택한 디바이스로 실행했습니다')}</p> : null}
+      {c.회차?.notes.some((n) => n.reason === 'MULTI_DEVICE_ONE') === true ? <p className="sched-wait">{t('디바이스가 1대라 멀티 디바이스 케이스는 빼고 실행했습니다')}</p> : null}
     </>
   );
 }

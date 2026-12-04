@@ -41,6 +41,20 @@ export function 디바이스정하기(요청: unknown, 멀티: boolean): { 대�
   return 멀티 && 고른.length < 2 ? 'MIN_2' : { 대수: 고른.length, 고른 };
 }
 
+/**
+ * 자동 실행이 디바이스 1대로 멀티 디바이스 케이스를 만나면 뺄 항목. 그 케이스와 그 케이스가 든 프로시저의 케이스 전부다(프로시저는 같이 돈다).
+ * 정기 실행 세트를 1대로 저장한 뒤 "전체" 줄에 멀티 디바이스 케이스가 추가된 날에도 나머지 케이스는 실행되게 한다 (도메인/정기실행 §3.16 "디바이스는 세트 하나에 한 묶음이다")
+ */
+export function 멀티를뺀다<T extends RunItemInput>(items: T[], cases: ReadonlyMap<string, Pick<CaseRow, 'devices' | 'proc_id'>>): { 남은: T[]; 뺀수: number } {
+  const 멀티인가 = (i: RunItemInput) => i.platforms.includes('android') && cases.get(i.tcId)?.devices === 2;
+  const 뺄프로시저 = new Set(items.filter(멀티인가).flatMap((i) => cases.get(i.tcId)?.proc_id ?? []));
+  const 뺄 = (i: RunItemInput) => {
+    const 번호 = cases.get(i.tcId)?.proc_id ?? null;
+    return 멀티인가(i) || (번호 !== null && 뺄프로시저.has(번호));
+  };
+  return { 남은: items.filter((i) => !뺄(i)), 뺀수: new Set(items.filter(뺄).map((i) => i.tcId)).size };
+}
+
 type 칸꼬리표 = { secret?: unknown; account?: unknown };
 const 객체인가 = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const 스키마칸들 = (schema: unknown): Record<string, 칸꼬리표> =>

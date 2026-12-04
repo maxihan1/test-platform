@@ -27,6 +27,13 @@ export interface 회차정보 {
 export type 줄결과 = ({ runId: number } | { reason: string }) & { 앞말?: string[] };
 
 const 프로시저못돎 = 'RUNNER_NO_PROCEDURE';
+const 멀티뺌 = 'MULTI_DEVICE_ONE';
+
+/** 실행을 만들며 뺀 케이스의 까닭 — 러너가 프로시저를 못 돎 · 디바이스 1대라 멀티 디바이스 케이스를 뺌 (§3.16 「테스트 프로시저」 · 「디바이스 예약」) */
+const 뺀까닭 = (뺀: { procSkipped: number; multiSkipped?: number }): string[] => [
+  ...(뺀.procSkipped > 0 ? [프로시저못돎] : []),
+  ...((뺀.multiSkipped ?? 0) > 0 ? [멀티뺌] : []),
+];
 
 const 글 = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -62,13 +69,14 @@ async function 케이스실행(x: 줄, 앱: 앱, env: string, 회차: 회차정�
     items: 남은.map((c) => ({ tcId: c.tcId, platforms: c.platforms, params: {}, expected: {} })),
     });
   } catch (err) {
-    // 러너가 프로시저를 못 돌아 다 빠졌으면 까닭 둘을 남긴다 — 뺀 까닭과 돌 케이스가 없다는 것 (§7 달력 notes)
-    if (err instanceof RunInputError && err.code === 'NO_ITEMS' && err.detail !== undefined && 'procSkipped' in err.detail) return { reason: 'NO_CASE', 앞말: [프로시저못돎] };
+    // 케이스를 빼다 다 빠졌으면 뺀 까닭과 돌 케이스가 없다는 것을 같이 남긴다 (§7 달력 notes)
+    if (err instanceof RunInputError && err.code === 'NO_ITEMS' && err.detail !== undefined && 'procSkipped' in err.detail) return { reason: 'NO_CASE', 앞말: 뺀까닭(err.detail) };
     throw err;
   }
-  const { runId, items, procSkipped } = 만든;
+  const { runId, items } = 만든;
   void dispatch(runId, items).catch((err: unknown) => 로그(`[sched] 실행 ${String(runId)} 분배가 깨졌다: ${글(err)}`));
-  return procSkipped > 0 ? { runId, 앞말: [프로시저못돎] } : { runId };
+  const 앞말 = 뺀까닭(만든);
+  return 앞말.length > 0 ? { runId, 앞말 } : { runId };
 }
 
 /**

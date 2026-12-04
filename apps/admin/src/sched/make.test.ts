@@ -29,7 +29,7 @@ beforeEach(() => {
   process.env.DEVICE_FARM_URL = 'http://farm.test';
   가짜.listCases.mockResolvedValue({ items: [케이스('MTA-FN-001'), 케이스('MTA-UI-002')] });
   가짜.dispatch.mockResolvedValue(undefined);
-  가짜.createRun.mockResolvedValue({ runId: 7, attachedTo: null, items: [], procSkipped: 0 });
+  가짜.createRun.mockResolvedValue({ runId: 7, attachedTo: null, items: [], procSkipped: 0, multiSkipped: 0 });
 });
 
 const 담은번호 = () => (가짜.createRun.mock.calls[0]![0] as { items: { tcId: string }[] }).items.map((i) => i.tcId);
@@ -58,7 +58,7 @@ describe('정기 실행 기능 줄 — 프로시저 작성 스위치', () => {
   });
 
   it('러너가 프로시저를 못 돌아 일부를 뺐으면 실행은 서고 RUNNER_NO_PROCEDURE 를 남긴다', async () => {
-    가짜.createRun.mockResolvedValue({ runId: 7, attachedTo: null, items: [], procSkipped: 1 });
+    가짜.createRun.mockResolvedValue({ runId: 7, attachedTo: null, items: [], procSkipped: 1, multiSkipped: 0 });
     expect(await 줄돌리기(기능전체, 고름, 재료(true), 회차, 조용히)).toEqual({ runId: 7, 앞말: ['RUNNER_NO_PROCEDURE'] });
   });
 
@@ -67,5 +67,12 @@ describe('정기 실행 기능 줄 — 프로시저 작성 스위치', () => {
     expect(await 줄돌리기(기능전체, 고름, 재료(true), 회차, 조용히)).toEqual({ reason: 'NO_CASE', 앞말: ['RUNNER_NO_PROCEDURE'] });
     가짜.createRun.mockRejectedValueOnce(new RunInputError('NO_ITEMS', '이 애플리케이션 플랫폼으로 실행할 케이스가 없다'));
     expect(await 줄돌리기(기능전체, 고름, 재료(true), 회차, 조용히)).toEqual({ reason: 'NO_ITEMS: 이 애플리케이션 플랫폼으로 실행할 케이스가 없다' });
+  });
+
+  it('디바이스 1대라 멀티 디바이스 케이스를 뺐으면 실행은 서고 MULTI_DEVICE_ONE 을 남긴다. 다 빠졌으면 NO_CASE 가 뒤에 붙는다', async () => {
+    가짜.createRun.mockResolvedValue({ runId: 7, attachedTo: null, items: [], procSkipped: 1, multiSkipped: 2 });
+    expect(await 줄돌리기(기능전체, 고름, 재료(true), 회차, 조용히)).toEqual({ runId: 7, 앞말: ['RUNNER_NO_PROCEDURE', 'MULTI_DEVICE_ONE'] });
+    가짜.createRun.mockRejectedValueOnce(new RunInputError('NO_ITEMS', '디바이스가 1대라 멀티 디바이스 케이스를 빼서 실행할 케이스가 없다', { procSkipped: 0, multiSkipped: 3 }));
+    expect(await 줄돌리기(기능전체, 고름, 재료(true), 회차, 조용히)).toEqual({ reason: 'NO_CASE', 앞말: ['MULTI_DEVICE_ONE'] });
   });
 });

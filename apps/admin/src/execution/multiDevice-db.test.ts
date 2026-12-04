@@ -131,6 +131,14 @@ describe.skipIf(연결 === undefined)('정식 실행 멀티 디바이스 — 실
     expect((await q(`SELECT 1 FROM test_run WHERE service_id IN ${서비스}`)).rowCount).toBe(0);
   });
 
+  it('자동 실행은 1대면 멀티 디바이스 케이스만 빼고 실행을 만들고 뺀 수를 돌려준다. 다 빠지면 NO_ITEMS 에 뺀 수를 싣는다', async () => {
+    const 정기 = { origin: 'SCHEDULED' as const, devices: ['R3CR10TCVCD'] };
+    const { runId, multiSkipped } = await createRun(요청(['XME-FN-001', 'XME-FN-003'], 정기));
+    expect([Object.keys(await 박제(runId)), multiSkipped]).toEqual([['XME-FN-001'], 1]);
+    const 거절 = await createRun(요청(['XME-FN-003', 'XME-FN-004'], 정기)).catch((e: unknown) => e);
+    expect(거절).toMatchObject({ code: 'NO_ITEMS', detail: { procSkipped: 0, multiSkipped: 2 } });
+  });
+
   it('멀티 디바이스 케이스가 들면 안 줘도 2대이고 선언한 두 역할의 계정을 그대로 넣는다 — 혼자 도는 줄도 표시한다', async () => {
     const { runId, items } = await createRun(요청(['XME-FN-003', 'XME-FN-005']));
     expect(await 대수(runId)).toBe(2);
