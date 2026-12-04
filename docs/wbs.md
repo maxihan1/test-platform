@@ -239,7 +239,8 @@
     - 방법 변경(2026-12-04 대조): `authoring-run3-plan.ts` 는 이미 다른 내용으로 있고(150줄) 기록 이름 짓기 함수는 `authoring-phone-split.ts` 에 있다. 부르는 자리만 옮기면 500줄이 남는다. 지금 528줄 가운데 330줄인 `폰실행` 함수를 단계별로 나눈다
   - 23: 함수 부르기(`scripts/authoring-game-call.ts`) 뒤 같은 플레이에서 읽은 값 파일에 진행만 표시를 안 단다. 정보 모으기 뒤 플레이도 지금 같다(`scripts/authoring-game-play.ts` 세기시작 · `authoring-game-bundles.ts` 진행만) (PR #1210 남은 것)
   - 33: 작성 실행(`scripts/authoring-run.ts` 환경)이 종류별 자료 폴더 환경값(`AUTHORING_API_DIR` · `AUTHORING_WEB_DIR` · `AUTHORING_APP_DIR`)을 넘기는지 보는 테스트가 없다 (PR #1216 남은 것)
-- [ ] `LEFT-F1-26` 앱 준비 도우미 근거 검사 (26 · 27 · 28 합침)
+- [x] `LEFT-F1-26` 앱 준비 도우미 근거 검사 (26 · 27 · 28 합침)
+  - 근거 PR #1231 · 2026-12-04
   - 명세를 같이 수정한다(등급 3 · 2026-12-04 대조). 세 건 모두 지금 코드가 명세 작성.md 문장 그대로다. 26 은 "도우미 부르기 가운데 하나가 있어야 한다", 27 은 "불러 본 기록"과 "받은 맵의 확인된 데이터 세팅 행", 28 은 "자식이 받은 환경값에 키가 있으면" 문장이다
   - PR #1221(PRP-F3 리뷰 반영)이 같은 파일(`scripts/authoring-check-app-prep.ts` 등)과 명세 문장을 수정하는 중이다. 그 PR 이 반영된 뒤에 시작한다(2026-12-04)
   - 26: 앱 해 본 기록에서 `npx tsx tests/…` 도우미 줄만 든 묶음도 해 본 기록이라 동작 줄 확인 · 보류 근거가 된다. 디바이스 동작이 든 묶음만 세게 한다(`scripts/authoring-app-try.ts` 도우미꼴 · `authoring-app-confirm.ts` 기록조건) (PR #1212 남은 것)
