@@ -158,7 +158,10 @@ async function db(): Promise<Pool> {
   return pool;
 }
 
-/** @param 못보내나 프로시저 안 케이스가 든 실행을 만들 때만 묻는다 — 러너가 프로시저를 못 도나 (도메인/실행 §3.2 「러너 능력」) */
+/**
+ * @param 못보내나 프로시저 안 케이스가 든 실행을 만들 때만 묻는다 — 러너가 프로시저를 못 도나 (도메인/실행 §3.2 「러너 능력」)
+ * @returns procSkipped 는 펼치기 전 요청 항목 수, multiSkipped 는 펼친 뒤 뺀 케이스 수(프로시저의 다른 케이스 포함)다. 둘 다 0 보다 큰지만 본다
+ */
 export async function createRun(
   요청: CreateRunInput,
   못보내나: () => Promise<boolean> = 프로시저못도는러너인가,
