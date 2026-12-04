@@ -90,7 +90,8 @@ export async function 기기차림(접두사: string, api: boolean) {
   // 바꿔 가며 쓰는 값 — 검사가 직접 고친다
   // 프로시저 · 판정은 프로시저 검사(procedure-db.test.ts)가 쓴다 — 판정이 없는 케이스는 PASS, BLOCKED 는 앞 케이스에 막힌 것이다
   // 열은 그 값 이상인 초부터 thermalStatus 1(LIGHT)을 싣는다 — 비면 칸을 안 싣는다 (PERF-F2-05 열 제한 로그)
-  const 상태 = { fps값: 58, 러너지연: 0, 프로시저: false, 판정: {} as Record<string, 'FAIL' | 'BLOCKED'>, 열: null as number | null };
+  // 연장거절은 할당을 5분만 주고 연장을 거절한다 — 할당 끝 10분 안에서 연장을 거절당하는 경우 (LEFT-F1-16)
+  const 상태 = { fps값: 58, 러너지연: 0, 프로시저: false, 판정: {} as Record<string, 'FAIL' | 'BLOCKED'>, 열: null as number | null, 연장거절: false };
   const 로컬시작 = { at: 0 };
 
   const 줄들 = (시작: number, since: number, serial: string) => {
@@ -118,8 +119,9 @@ export async function 기기차림(접두사: string, api: boolean) {
     const 뒤 = m?.[2] ?? '';
     if (h.method === 'POST' && 뒤 === '/hold') {
       팜시작.set(serial, Date.now());
-      return 응답(200, { value: { held: { until: Date.now() + 30 * 60_000, now: Date.now() } } });
+      return 응답(200, { value: { held: { until: Date.now() + (상태.연장거절 ? 5 : 30) * 60_000, now: Date.now() } } });
     }
+    if (h.method === 'POST' && 뒤 === '/hold/extend' && 상태.연장거절) return 응답(409, { value: { error: 'conflict', message: '다음 예약이 있습니다', stacktrace: '' } });
     if (h.method === 'DELETE' && 뒤 === '/hold') return 응답(200, { value: { released: true } });
     if (뒤.startsWith('/perf?')) {
       const since = Number(new URL(h.path, 'http://x').searchParams.get('since'));
