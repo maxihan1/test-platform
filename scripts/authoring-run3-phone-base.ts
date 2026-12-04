@@ -110,8 +110,11 @@ export function 돌리기(트리: string, 결과폴더: string, 이름: string, 
   const 인자 = ['playwright', 'test', ...파일들.map((f) => `tests/${f}`), `--project=${프로젝트}`, '--workers=1', '--repeat-each=1', `--global-timeout=${Math.round(상한)}`, '--reporter=line,json'];
   const 자식 = spawn('npx', 인자, {
     cwd: 트리,
-    // 세션마다 갱신된 링크를 읽게 preload 를 싣는다. 넘긴 PLATFORM_APP 은 파일이 없을 때만 쓰인다
-    env: { ...env, ...폰환경값, PLAYWRIGHT_JSON_OUTPUT_FILE: join(결과폴더, `${이름}.json`), PLATFORM_OUTPUT_ID: 이름, NODE_OPTIONS: `${env.NODE_OPTIONS ?? ''} --import=${링크preload}`.trim() },
+    // 링크 파일을 받은 작성이면 세션마다 갱신된 링크를 읽게 preload 를 싣는다. 넘긴 PLATFORM_APP 은 파일을 못 읽을 때만 쓰인다
+    env: {
+      ...env, ...폰환경값, PLAYWRIGHT_JSON_OUTPUT_FILE: join(결과폴더, `${이름}.json`), PLATFORM_OUTPUT_ID: 이름,
+      ...(env.AUTHORING_APP_FILE ? { NODE_OPTIONS: `${env.NODE_OPTIONS ?? ''} --import=${링크preload}`.trim() } : {}),
+    },
     stdio: ['ignore', 로그, 로그],
   });
   return new Promise((풀림) => {
