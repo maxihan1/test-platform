@@ -56,7 +56,7 @@ export function 원문경로들(문서: unknown): { 메서드: string; 틀: stri
   });
 }
 
-/** 케이스 파일에서 몸통 `admin` 으로 부른 경로. 글자로 적은 주소만 본다(부르는경로들과 같은 규칙) */
+/** 케이스 파일에서 몸통 `admin` 으로 부른 경로. 글자로 적은 주소만 본다(도우미 파일의 부르는경로들은 const · 감싼 주소도 읽는다) */
 export function admin경로들(글: string): { 주소: string; 줄: number }[] {
   const 들: { 주소: string; 줄: number }[] = [];
   for (const m of 글.matchAll(/\badmin\s*\.\s*(?:get|post|put|patch|delete|head|fetch)\s*\(\s*(['"`])((?:\/|https?:\/\/|\$\{[^}]*\}\/)[^'"`\n]*?)\1/g)) {
