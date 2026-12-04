@@ -6,6 +6,7 @@ import type { Game, Link, WaitOptions } from 'control-cli';
 
 import { runScope, stepScope, 기다림한도 } from './context.js';
 import { 함수를적게건다 } from './gameFns.js';
+import { 밀리면던지는기록 } from './gameFeed.js';
 import { 돌발팝업읽기, 돌발팝업을건다, 인자오류 } from './gamePopups.js';
 import { static도감시하는watch, static도읽는get } from './gameStatic.js';
 
@@ -15,7 +16,7 @@ export { captureGame, 게임증적을남긴다 } from './gameEvidence.js';
 type Env = Record<string, string | undefined>;
 
 /**
- * 몸통의 game. 꼴은 control-cli 의 Game 에서 고른 메서드(find · findAll · click · drag · type · text · get · components · members · waitFor · layout · errors · touchDown · touchUp)에 kit 의 waitForValue 를 더한 것이다 (정본은 공통/3-공유계약 「게임 테스트 타입」).
+ * 몸통의 game. 꼴은 control-cli 의 Game 에서 고른 메서드(find · findAll · click · drag · type · text · get · components · members · texts · watch · watchStatic · changes · waitFor · layout · errors · touchDown · touchUp)에 kit 의 waitForValue 를 더한 것이다 (정본은 공통/3-공유계약 「게임 테스트 타입」).
  * 고른 것만 낸다 — control-cli 0.7 부터 좌표를 받는 명령(findAt · swipe · 좌표 터치 · call)이 생겼는데 케이스는 좌표를 쓰지 않는다(도메인/게임 결정 4). 0.8 로 올려도 케이스가 쓰는 꼴은 그대로다
  * findAll · components · members — 읽기만 한다. 같은 이름이 여럿 나온 오브젝트(웨이브의 적 10마리)를 하나씩 고르고, 칸 이름을 몰라도 컴포넌트 · 칸 목록을 펼쳐 값을 본다(도메인/게임 §3.10 「게임 정보 먼저 쌓기」 · 2026-11-27 사용자 「러너도 값을 다 볼 수 있도록」). 메서드 부르기(callMethod · callStatic)는 내지 않는다 — 판정 동작을 함수로 끝내지 않는다(결정 37)
  * texts · watch · watchStatic · changes — 읽기만 한다. 0.5초 떴다 사라지는 안내 · 데미지 숫자(화면 글자 기록)와 0.3초 사이 두 번 바뀐 값(값 변경 기록)은 waitFor 가 0.3초마다 봐서 놓친다(control-cli 0.20~0.24 · LEFT-F1-46).
@@ -173,6 +174,7 @@ export async function openGame(
     waitForValue,
     get: static도읽는get(game),
     watch: static도감시하는watch(game),
+    ...밀리면던지는기록(game),
     waitFor: (target: string, options: WaitOptions = {}): Promise<void> => 기다리기(target, { ...options, timeoutMs: 기다림한도(options.timeoutMs ?? WAIT.timeoutMs) }),
     touchDown: async (target: string, options?: Parameters<Game['touchDown']>[1]): Promise<number> => {
       // 타입만으로는 캐스트한 좌표가 지나간다 — 케이스는 좌표를 쓰지 않는다 (도메인/게임 결정 4)

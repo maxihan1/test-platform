@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { runScope } from './context.js';
 import { type GameDriver, gameLink, openGame, 팜원점 } from './game.js';
+import { 적을동작 } from './gameFns.js';
 
 describe('팜원점', () => {
   it('/wd/hub 를 떼고 주소 안 계정을 Basic 머리로 옮긴다', () => {
@@ -102,6 +103,18 @@ describe('openGame', () => {
     ]);
     // @ts-expect-error 값 검색은 배우기 도구다 — 케이스는 배우기가 찾은 주소를 쓴다
     expect(케이스.search).toBeTypeOf('function');
+    expect(적을동작).toEqual(expect.arrayContaining(['texts', 'watch', 'watchStatic', 'changes']));
+  });
+
+  it('화면 글자 · 값 변경 기록이 500줄을 넘겨 받아 둔 번호 뒤 줄이 밀렸으면 빠진 채 넘기지 않고 던진다 — 번호 없는 첫 부름은 보지 않는다', async () => {
+    const { game } = await 손가락게임((cmd) => {
+      if (cmd.cmd === 'texts') return { ok: true, last: 900, texts: [{ seq: 400, occurredAt: '2026-12-04T05:00:00.000Z', text: '9', path: '/Hud/Damage' }], dropped: 389 };
+      if (cmd.cmd === 'changes') return { ok: true, last: 900, changes: [], dropped: 12 };
+      return undefined;
+    });
+    await expect(game.texts(10)).rejects.toThrow('화면 글자 기록이 500줄을 넘겨 10번 뒤 389줄이 밀렸습니다');
+    await expect(game.changes(10)).rejects.toThrow('값 변경 기록이 500줄을 넘겨 10번 뒤 12줄이 밀렸습니다');
+    expect((await game.texts()).last).toBe(900);
   });
 
   it('touchDown 은 주소로 손가락을 눌러 두고 번호를 돌려준다 — touchUp 으로 뗐으면 정리 단계가 더 보내지 않는다', async () => {
