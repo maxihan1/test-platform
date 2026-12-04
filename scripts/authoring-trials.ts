@@ -15,7 +15,7 @@ export type 끝판정 = 'pass' | 'broken' | 'mismatch' | 'blocked' | 'skipped';
 
 /**
  * 케이스 하나의 돌려 보기 결과. `fail` 은 깨짐과 값 다름을 합친 수이고 `mismatch` 는 그 가운데 값 다름(예외 없이 확인 문장만 틀림)이다.
- * `last` 는 가장 늦은 바퀴의 판정이다 — 기록에 적힌 순서가 아니라 시작 시각으로 가른다
+ * `last` 는 가장 늦은 바퀴의 판정이다 — 기록에 적힌 순서가 아니라 시작 시각으로 가른다. 순서 확인 판에서만 돈 케이스는 그 판들 가운데 나쁜 쪽이다
  */
 export interface 케이스시도 {
   runs: number;
@@ -73,13 +73,14 @@ export function 시도세기(판들: ReadonlyMap<string, readonly 돌린판[]>, 
   const 끝바퀴: Record<string, string> = {};
   // 가장 늦은 바퀴에서 자리(기기 · 폰 · 계정)마다 마지막 판정 — 같은 자리에서 다시 돈 판은 늦은 것이 이기고, 자리끼리는 나쁜 쪽이 그 바퀴의 판정이다
   const 끝자리: Record<string, Map<string, 끝판정>> = {};
+  const 순서만정함 = new Set<string>();
   for (const { 파일, 기기, 판 } of 줄) {
     const 바퀴 = 바퀴이름(판.기록);
     바퀴들.add(바퀴);
     // 한 판 안의 같은 케이스는 마지막 판정이 그 판의 끝이다
     const 이판끝 = new Map<string, 끝판정>();
     for (const [id, 종류] of 판정들(파일, 판, 목록(파일))) {
-      const 셈 = (케이스[id] ??= { runs: 0, pass: 0, fail: 0, blocked: 0, skipped: 0, mismatch: 0, last: 'pass' });
+      const 셈 = (케이스[id] ??= { runs: 0, pass: 0, fail: 0, blocked: 0, skipped: 0, mismatch: 0, last: 종류 });
       셈.runs += 1;
       if (종류 === 'pass') 셈.pass += 1;
       else if (종류 === 'skipped') 셈.skipped += 1;
@@ -90,8 +91,17 @@ export function 시도세기(판들: ReadonlyMap<string, readonly 돌린판[]>, 
       }
       이판끝.set(id, 종류);
     }
-    // 순서 확인 판(같은 묶음 앞 케이스 탓인지 보려고 혼자 다시 돈 판)은 돈 횟수에만 든다 — 그 초록이 앞 빨강을 지우지 않는다(판정과 같다 · authoring-phone-split 판정하기)
-    if (기록종류(판.기록).순서) continue;
+    // 순서 확인 판(같은 묶음 앞 케이스 탓인지 보려고 혼자 다시 돈 판)은 일반 바퀴가 정한 last 를 안 바꾼다. 그 통과가 앞 실패를 지우지 않는다(판정과 같다 · authoring-phone-split 판정하기).
+    // 일반 바퀴에 안 든 케이스는 순서 확인 판들의 판 끝 가운데 나쁜 쪽을 남긴다. pass 로 두면 Fail 줄에 마지막 Pass 로 보인다(LEFT-F1-57)
+    if (기록종류(판.기록).순서) {
+      for (const [id, 종류] of 이판끝) {
+        if (끝바퀴[id] !== undefined) continue;
+        const 셈 = 케이스[id]!;
+        셈.last = 순서만정함.has(id) && 순위[셈.last] > 순위[종류] ? 셈.last : 종류;
+        순서만정함.add(id);
+      }
+      continue;
+    }
     const 자리 = `${기기}${/~.*$/.exec(판.기록.replace(/\.json$/, ''))?.[0] ?? ''}`;
     for (const [id, 종류] of 이판끝) {
       if (끝바퀴[id] !== 바퀴) [끝바퀴[id], 끝자리[id]] = [바퀴, new Map()];
