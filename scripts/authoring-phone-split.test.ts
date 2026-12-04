@@ -251,6 +251,25 @@ describe('덤폰잡기 · 덤폰놓기 — 팜에서 빈 폰을 더 잡고 기�
     ]);
   });
 
+  it('조건 할당의 답을 못 받으면 같은 번호표로 한 번 더 보내 받은 디바이스를 반납하고 멈춘다 · 거절(409)은 다시 보내지 않는다 (LEFT-F1-47)', async () => {
+    폴더 = mkdtempSync(join(tmpdir(), 'phone-split-'));
+    let 조건 = 0;
+    const 부름 = vi.fn(async (주소값: string, _설정?: RequestInit) => {
+      if (!주소값.endsWith('/acquire')) return new Response('{}', { status: 200 });
+      조건 += 1;
+      if (조건 === 1) throw new Error('The operation was aborted due to timeout');
+      return new Response(JSON.stringify({ value: { held: { serial: 'RF9R408GKRR' } } }), { status: 200 });
+    });
+    expect(await 덤폰잡기({ 부르기: 부름 as unknown as typeof fetch, 주소: 'http://farm.test' }, 2, undefined, 폴더)).toEqual([]);
+    expect(부름.mock.calls.map((c) => `${c[1]?.method} ${c[0]}`)).toEqual(['POST http://farm.test/api/devices/acquire', 'POST http://farm.test/api/devices/acquire', 'DELETE http://farm.test/api/devices/RF9R408GKRR/hold']);
+    expect(new Set(부름.mock.calls.map((c) => (JSON.parse(String(c[1]?.body)) as { ticket: string }).ticket)).size).toBe(1);
+    expect(existsSync(join(폴더, 'held-RF9R408GKRR'))).toBe(false);
+
+    const 거절 = vi.fn(async () => new Response('{"value":{"refused":"빈 폰 없음"}}', { status: 409 }));
+    expect(await 덤폰잡기({ 부르기: 거절 as unknown as typeof fetch, 주소: 'http://farm.test' }, 2, undefined, 폴더)).toEqual([]);
+    expect(거절).toHaveBeenCalledTimes(1);
+  });
+
   it('팜이 준 번호가 폰 번호 꼴이 아니면 기록을 안 쓰고 바로 놓는다', async () => {
     폴더 = mkdtempSync(join(tmpdir(), 'phone-split-'));
     const 부름 = vi.fn(async (주소값: string, _설정?: RequestInit) => new Response(주소값.endsWith('/acquire') ? JSON.stringify({ value: { held: { serial: 'a/../x' } } }) : '{}', { status: 200 }));

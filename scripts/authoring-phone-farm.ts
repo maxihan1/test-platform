@@ -91,7 +91,13 @@ export async function 덤폰잡기(팜: 팜, 몇: number, 앱: string | undefine
     try {
       // 팜은 잡기 답을 { value } 로 감싼다(admin farm.ts 와 같다). 감싸지 않은 형태로 읽어 받은 디바이스를 못 받은 것으로 처리했다 (AFX-F0-01 R1)
       폰 = ((await 팜부르기(팜, 'POST', '/api/devices/acquire', 조건)) as { value?: { held?: { serial?: unknown } } } | null)?.value?.held?.serial;
-    } catch {
+    } catch (err) {
+      // 답을 못 받았으면(HTTP 답이 아님) VISION 이 할당했을 수 있다. 같은 번호표로 다시 보내면 그 할당을 돌려줘 번호를 알고 반납한다 (러너 §5.2 "번호표" · LEFT-F1-47)
+      // ponytail: 첫 요청이 VISION 에 안 닿았으면 다시 보낸 요청이 빈 디바이스를 새로 할당해 반납하므로 그 디바이스가 정리 동안 빠진다. 드물어 그대로 둔다
+      if (!(err instanceof Error && err.message.startsWith('HTTP '))) {
+        const 받은 = ((await 팜부르기(팜, 'POST', '/api/devices/acquire', 조건).catch(() => null)) as { value?: { held?: { serial?: unknown } } } | null)?.value?.held?.serial;
+        if (typeof 받은 === 'string' && 받은 !== '') await 팜부르기(팜, 'DELETE', `/api/devices/${encodeURIComponent(받은)}/hold`, { ticket: 번호표 }).catch(() => undefined);
+      }
       break;
     }
     if (typeof 폰 !== 'string') break;

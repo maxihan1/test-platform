@@ -10,13 +10,14 @@ import { PC로, PC기다리는실행있나, PC기다림_ms } from './pcFarm.js';
 
 const 팜 = 'http://farm.test';
 
-function 가짜팜(잡기답: { status: number; body: unknown }[], 깔기: { status: number; body: unknown } = { status: 200, body: { value: { installed: true, game: 'BossRoom' } } }) {
+function 가짜팜(잡기답: ({ status: number; body: unknown } | Error)[], 깔기: { status: number; body: unknown } = { status: 200, body: { value: { installed: true, game: 'BossRoom' } } }) {
   const 호출: { method: string; path: string; body?: string; type?: string }[] = [];
   const 부르기 = (async (url: string, init?: RequestInit) => {
     const path = url.slice(팜.length);
     const method = init?.method ?? 'GET';
     호출.push({ method, path, ...(typeof init?.body === 'string' && { body: init.body }), type: (init?.headers as Record<string, string> | undefined)?.['content-type'] });
     const 답 = path === '/api/devices/acquire' ? 잡기답.shift()! : path.endsWith('/install') ? 깔기 : { status: 200, body: { value: {} } };
+    if (답 instanceof Error) throw 답;
     return new Response(JSON.stringify(답.body), { status: 답.status });
   }) as typeof fetch;
   return { 호출, 부르기 };
@@ -48,6 +49,14 @@ describe('PC로', () => {
     expect((결과 as { 번호표: string }).번호표).toBe(번호표);
     expect(JSON.parse(호출[2]!.body!)).toEqual({ ticket: 번호표 });
     expect(호출[1]!.type).toBe('application/zip');
+  });
+
+  it('조건 할당의 답을 못 받으면 같은 번호표로 한 번 더 보내 받은 PC 를 반납하고 닿지 못했다로 끝난다 (LEFT-F1-47)', async () => {
+    const { 호출, 부르기 } = 가짜팜([new Error('The operation was aborted due to timeout'), 잡음]);
+    const 결과 = await PC로(팜, zip, { 기다림ms: 0, 멈췄나: () => false, 토큰: async () => undefined, 부르기 }, async () => '돌았다', (까닭) => 까닭);
+    expect(결과).toBe('Device VISION 에 닿지 못했습니다: The operation was aborted due to timeout');
+    expect(호출.map((h) => `${h.method} ${h.path}`)).toEqual(['POST /api/devices/acquire', 'POST /api/devices/acquire', 'DELETE /api/devices/pc-pc1/hold']);
+    expect(new Set(호출.map((h) => (JSON.parse(h.body!) as { ticket: string }).ticket)).size).toBe(1);
   });
 
   it('표시를 넘기면 조건 잡기 본문에 요청한 사람 · 용도를 싣는다 (러너 §5.2 "요청한 사람 · 용도")', async () => {
