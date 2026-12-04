@@ -121,7 +121,10 @@ export async function 기기차림(접두사: string, api: boolean) {
       팜시작.set(serial, Date.now());
       return 응답(200, { value: { held: { until: Date.now() + (상태.연장거절 ? 5 : 30) * 60_000, now: Date.now() } } });
     }
-    if (h.method === 'POST' && 뒤 === '/hold/extend' && 상태.연장거절) return 응답(409, { value: { error: 'conflict', message: '다음 예약이 있습니다', stacktrace: '' } });
+    if (h.method === 'POST' && 뒤 === '/hold/extend') {
+      if (상태.연장거절) return 응답(409, { value: { error: 'conflict', message: '다음 예약이 있습니다', stacktrace: '' } });
+      return 응답(200, { value: { held: { until: Date.now() + 5 * 60_000, now: Date.now() } } });
+    }
     if (h.method === 'DELETE' && 뒤 === '/hold') return 응답(200, { value: { released: true } });
     if (뒤.startsWith('/perf?')) {
       const since = Number(new URL(h.path, 'http://x').searchParams.get('since'));

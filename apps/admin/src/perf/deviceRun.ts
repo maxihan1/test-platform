@@ -36,7 +36,7 @@ interface 기기상태 {
   사양씀: boolean;
   열알림: boolean;
   경고함: boolean;
-  연장경고함: boolean; // 연장 거절은 틱마다 다시 부르니 경고는 한 번만 남긴다 (LEFT-F1-16)
+  연장경고함: boolean; // 연장 거절은 틱마다 다시 부르니 경고는 연장이 다시 될 때까지 한 번만 남긴다 (LEFT-F1-16)
   구간들: 구간표시[];
 }
 
@@ -186,10 +186,8 @@ async function 틱(s: 도는기기): Promise<void> {
     for (const d of s.devices) {
       const 끝 = d.rec.잡음끝();
       if (끝 === null || 끝 - Date.now() >= 잡기남은분 * 60_000) continue;
-      await d.rec.늘리기().catch(async (e: unknown) => {
-        if (!d.연장경고함) await 경고(s, `${d.model} 할당 시간을 늘리지 못했습니다 — ${글(e)}`);
-        d.연장경고함 = true;
-      });
+      const 됨 = await d.rec.늘리기().then(() => true, (e: unknown) => (d.연장경고함 ? false : 경고(s, `${d.model} 할당 시간을 늘리지 못했습니다 — ${글(e)}`).then(() => false)));
+      d.연장경고함 = !됨;
     }
     const 조용 = s.devices.find((d) => Date.now() - d.마지막줄 > 설정.무소식ms);
     if (조용 !== undefined) {
