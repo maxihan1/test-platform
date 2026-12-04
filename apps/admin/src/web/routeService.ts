@@ -13,6 +13,11 @@ export function 서비스번호꼴(글: string | null): number | null {
 // 가리키는 것은 요구 번호의 접두사와 `service=` 칸이다(접두사 · 번호 꼴 모두 — 붙여 둔 고리가 썩으면 안 된다). 대시보드의 「전체」(`all`)는 아무것도 안 가리킨다
 function 가리킨것(주소: string, user: User): { 배정: ServiceRow | null } | null {
   const 지금 = route(주소);
+  // 알림 서랍의 디바이스 예약 실패 줄은 프로젝트를 가리킨다 — 그 프로젝트에서 실행을 볼 수 있는 첫 애플리케이션으로 띠를 옮긴다 (공통/5-화면공통 §8 "알림")
+  if (지금.name === 'sched' && 지금.project !== undefined) {
+    const 그프로젝트 = user.services.filter((s) => s.projectId === 지금.project);
+    return { 배정: 그프로젝트.find((s) => 기능보나(user, s.prefix, 'runs')) ?? 그프로젝트[0] ?? null };
+  }
   const 글 =
     지금.name === 'prd' && 지금.reqId !== undefined
       ? 지금.reqId.slice(0, 지금.reqId.indexOf('-REQ-'))
@@ -60,6 +65,8 @@ export function 서비스바꾼주소(주소: string, 앞: string | null, 접두
   if (지금.name === 'stability') return 지금.days === 30 ? '#/stability?days=30' : '#/stability';
   // 오류 상세도 앞 애플리케이션의 오류다 — 새 애플리케이션의 안정화 지표로 간다
   if (지금.name === 'stabilityError') return '#/stability';
+  // 알림 서랍이 실은 프로젝트 · 날짜를 뗀다 — 남으면 띠를 바꿔도 그 프로젝트로 되돌아간다
+  if (지금.name === 'sched') return '#/sched';
   const 자리 = 주소.indexOf('?');
   if (자리 === -1 || 지금.name === 'dashboard') return 주소;
   const 조건 = new URLSearchParams(주소.slice(자리 + 1));

@@ -125,6 +125,20 @@ describe('정기 실행 마법사 디바이스 예약', () => {
     await waitFor(() => expect(고치기).toHaveBeenCalledWith(4, expect.objectContaining({ devices: ['S21'], reserveMinutes: 90 })));
   });
 
+  it('Device VISION 에서 빠진 디바이스는 칸 · 요약 · 저장 본문에서 뺀다', async () => {
+    vi.spyOn(schedApi, 'candidates').mockResolvedValue(후보값({ compatSets: [] }));
+    vi.spyOn(schedApi, 'deviceBusy').mockResolvedValue({ conflicts: [] });
+    const 고치기 = vi.spyOn(schedApi, 'update').mockResolvedValue({});
+    열기(세트하나({ devices: ['S21', 'GONE'], reserveMinutes: 60 }));
+    await 넷째단계로();
+    expect(await within(창()).findByText('매일 10:00 ~ 11:00 에 선택한 디바이스 1대를 Device VISION 에 예약합니다. 예약한 시간에는 다른 사람이 사용할 수 없습니다')).toBeTruthy();
+    다음();
+    expect(within(창()).getByText('10:00 ~ 11:00 (1시간) · Galaxy S21+')).toBeTruthy();
+    fireEvent.click(within(창()).getByRole('button', { name: '저장' }));
+    물음누름('저장');
+    await waitFor(() => expect(고치기).toHaveBeenCalledWith(4, expect.objectContaining({ devices: ['S21'] })));
+  });
+
   it('저장이 DEVICE_RESERVED 로 거절되면 다른 예약을 다시 읽어 5단계에 그 문장을 적는다', async () => {
     vi.spyOn(schedApi, 'candidates').mockResolvedValue(후보값({ compatSets: [] }));
     const 바쁨 = vi.spyOn(schedApi, 'deviceBusy').mockResolvedValue({ conflicts: [] });
@@ -154,6 +168,17 @@ describe('정기 실행 마법사 디바이스 예약', () => {
     물음누름('저장');
     await waitFor(() => expect(고치기).toHaveBeenCalled());
     expect(고치기.mock.calls[0]![1]).not.toHaveProperty('devices');
+    cleanup();
+
+    // 이미 예약하던 세트는 목록을 못 읽어도 디바이스 · 길이를 그대로 실어 서버가 판단한다
+    고치기.mockClear();
+    열기(세트하나({ devices: ['S21'], reserveMinutes: 90 }));
+    await 넷째단계로();
+    await within(창()).findByText('Device VISION 디바이스 목록을 불러오지 못했습니다');
+    다음();
+    fireEvent.click(within(창()).getByRole('button', { name: '저장' }));
+    물음누름('저장');
+    await waitFor(() => expect(고치기).toHaveBeenCalledWith(4, expect.objectContaining({ devices: ['S21'], reserveMinutes: 90 })));
     cleanup();
 
     vi.spyOn(schedApi, 'candidates').mockResolvedValue(후보값({ services: [{ prefix: 'MTA', name: 'Mastodon 앱', kind: 'GAME', procedure: false, fn: 30, ui: 0, device: false }], compatSets: [] }));

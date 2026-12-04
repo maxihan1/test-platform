@@ -84,13 +84,6 @@
   color: var(--blue-1);
 }
 
-/* 디바이스 예약 실패 — 그날 회차가 디바이스를 못 받을 수 있어 실패 색으로 알린다 (§8.20 "세트 카드") */
-.sched-tag.fail {
-  border-color: var(--fail-soft);
-  background: var(--fail-soft);
-  color: var(--fail-text);
-}
-
 .sched-card-pick {
   display: flex;
   flex-direction: column;

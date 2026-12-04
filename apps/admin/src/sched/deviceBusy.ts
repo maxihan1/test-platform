@@ -28,24 +28,26 @@ export const 충돌쿼리 = z
 export type 충돌질의 = z.infer<typeof 충돌쿼리>;
 
 export interface 구간 { start: number; end: number }
-export interface 팜예약 { id: string; serial: string; owner: string; start: number; end: number; state: string }
+export interface 팜예약 { id: string; serial: string; owner?: string; start: number; end: number; state: string }
 export interface 충돌 { serial: string; from: string; to: string; owner: string }
 
 const 끝난상태 = new Set(['done', 'noShow', 'cancelled']);
 
 /**
  * 구간과 맞물리는 예약 — 끝난 예약 · 다른 디바이스 · 뺄 예약(이 세트가 이미 해 둔 것)은 건너뛴다.
+ * 넘길 구간(`<serial>|<시작 ms>`)은 이 세트가 같은 시각 · 길이로 해 보다 거절된 날이다. 저장은 그날을 다시 예약하지 않아(reserve.ts 할일인가) 막지 않는다.
  * 예약 하나가 여러 회차와 맞물려도 한 번만 싣는다(예약마다 한 번 본다). 시각이 이른 것부터 준다
  */
-export function 충돌찾기(구간들: readonly 구간[], 예약들: readonly 팜예약[], serials: readonly string[], 뺄: ReadonlySet<string>): 충돌[] {
+export function 충돌찾기(구간들: readonly 구간[], 예약들: readonly 팜예약[], serials: readonly string[], 뺄: ReadonlySet<string>, 넘길: ReadonlySet<string> = new Set()): 충돌[] {
   const 대상 = new Set(serials);
   return 예약들
-    .filter((r) => !끝난상태.has(r.state) && 대상.has(r.serial) && !뺄.has(r.id) && 구간들.some((g) => r.start < g.end && g.start < r.end))
+    .filter((r) => !끝난상태.has(r.state) && 대상.has(r.serial) && !뺄.has(r.id) && 구간들.some((g) => r.start < g.end && g.start < r.end && !넘길.has(`${r.serial}|${String(g.start)}`)))
     .sort((a, b) => a.start - b.start || a.serial.localeCompare(b.serial))
-    .map((r) => ({ serial: r.serial, from: new Date(r.start).toISOString(), to: new Date(r.end).toISOString(), owner: r.owner }));
+    .map((r) => ({ serial: r.serial, from: new Date(r.start).toISOString(), to: new Date(r.end).toISOString(), owner: r.owner ?? '' }));
 }
 
-const 팜예약모양 = z.object({ id: z.string(), serial: z.string(), owner: z.string(), start: z.number(), end: z.number(), state: z.string() });
+// owner 는 Device VISION 이 인증을 켰을 때만 싣는다
+const 팜예약모양 = z.object({ id: z.string(), serial: z.string(), owner: z.string().optional(), start: z.number(), end: z.number(), state: z.string() });
 const 팜답모양 = z.object({ reservations: z.array(팜예약모양) });
 
 /**
@@ -83,16 +85,22 @@ async function 팜예약읽기(지금: number, 부르기: typeof fetch): Promise
   return 답.data.reservations;
 }
 
-/** 이 세트가 이미 해 둔 Device VISION 예약 id — 수정 때 자기 예약과 맞물려 막히지 않게 뺀다 */
-async function 세트예약들(setId: number | undefined): Promise<Set<string>> {
-  if (setId === undefined) return new Set();
-  const r = await pool.query<{ vision_id: string }>('SELECT vision_id FROM sched_reservation WHERE set_id = $1 AND vision_id IS NOT NULL', [setId]);
-  return new Set(r.rows.map((x) => x.vision_id));
+/** 이 세트가 이미 해 둔 Device VISION 예약 id(뺄)와 같은 시각 · 길이로 거절된 날(넘길) — 수정 때 자기 예약 · 그대로 둘 날 때문에 막히지 않게 */
+async function 세트예약들(setId: number | undefined, minutes: number): Promise<{ 뺄: Set<string>; 넘길: Set<string> }> {
+  if (setId === undefined) return { 뺄: new Set(), 넘길: new Set() };
+  const r = await pool.query<{ vision_id: string | null; serial: string; starts_at: Date; minutes: number; state: string }>(
+    "SELECT vision_id, serial, starts_at, minutes, state FROM sched_reservation WHERE set_id = $1 AND (vision_id IS NOT NULL OR state = 'FAILED')",
+    [setId],
+  );
+  return {
+    뺄: new Set(r.rows.flatMap((x) => (x.vision_id === null ? [] : [x.vision_id]))),
+    넘길: new Set(r.rows.filter((x) => x.state === 'FAILED' && x.minutes === minutes).map((x) => `${x.serial}|${String(x.starts_at.getTime())}`)),
+  };
 }
 
 /** 닿지 못하면 팜못닿음을 던진다 — 부르는 쪽이 502 FARM_UNREACHABLE 로 낸다 */
 export async function 충돌읽기(q: 충돌질의, 부르기: typeof fetch = fetch): Promise<{ conflicts: 충돌[] }> {
   const 구간들 = await 회차구간들(q);
-  const [예약들, 뺄] = await Promise.all([팜예약읽기(Date.now(), 부르기), 세트예약들(q.setId)]);
-  return { conflicts: 충돌찾기(구간들, 예약들, q.serials, 뺄) };
+  const [예약들, { 뺄, 넘길 }] = await Promise.all([팜예약읽기(Date.now(), 부르기), 세트예약들(q.setId, q.minutes)]);
+  return { conflicts: 충돌찾기(구간들, 예약들, q.serials, 뺄, 넘길) };
 }

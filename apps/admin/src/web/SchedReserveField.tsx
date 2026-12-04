@@ -19,6 +19,10 @@ export interface 예약상태 {
   /** 디바이스를 쓰는 줄이 있는데 목록을 못 읽었다 — 칸 대신 한 줄만 적고 막지 않는다(저장 때 서버가 다시 본다) */
   목록오류: boolean;
   길이: number;
+  /** 고른 디바이스 가운데 Device VISION 목록에 있는 것. 목록을 못 읽었으면 세트 값 그대로 */
+  devices: string[];
+  /** 본문에 실을 길이. 디바이스를 쓰는 줄이 없으면 null — 목록을 못 읽어도 세트에 디바이스가 있으면 그대로 실어 서버가 판단한다 */
+  보낼길이: number | null;
   호환성: { name: string; devices: string[] }[];
   /** 맞물리는 다른 예약. 아직 안 읽었으면 null */
   충돌: 다른예약[] | null;
@@ -40,25 +44,31 @@ export function use예약(q: { projectId: number; setId: number | null; v: 마�
   const 씀 = 예약하는세트인가(v.items, 후);
   const 팜 = useAsync(() => (씀 ? compatApi.devices().then((r) => r.devices) : Promise.resolve(null)), [씀]);
   const 함 = 씀 && 팜.data !== null;
+  const 목록오류 = 씀 && 팜.error !== null;
   const 길이 = v.reserveMinutes ?? 처음길이(q.avg);
   const 호환성 = 호환성예약들(v.items, 후);
-  const serials = 예약할디바이스들(v.devices, 호환성);
+  // Device VISION 에서 빠진 디바이스는 칸에 안 보이니 고른 값에서도 뺀다 — 실행 창 use디바이스 와 같다
+  const devices = 팜.data === null ? v.devices : v.devices.filter((s) => 팜.data!.some((d) => d.serial === s));
+  const serials = 예약할디바이스들(devices, 호환성);
   const 키 = [serials.join(','), v.at, 길이, q.days?.join(',') ?? '', q.onceOn ?? ''].join('|');
   const 읽음 = useAsync(
     async () =>
-      함 && serials.length > 0
+      // 요일을 다 해제한 동안은 묻지 않는다 — 4단계가 요일 사유로 이미 막는다
+      함 && serials.length > 0 && q.days?.length !== 0
         ? { 키, conflicts: (await schedApi.deviceBusy({ projectId: q.projectId, serials, at: v.at, tz: q.tz, minutes: 길이, days: q.days, onceOn: q.onceOn, setId: q.setId })).conflicts }
         : null,
     [키, 함],
   );
   // 값을 바꾼 뒤 늦게 온 옛 답을 쓰지 않는다
   const 충돌 = 읽음.data?.키 === 키 ? 읽음.data.conflicts : null;
-  const 기본막힘 = 함 ? 예약막는이유(v.at, v.devices, 호환성) : null;
+  const 기본막힘 = 함 ? 예약막는이유(v.at, devices, 호환성) : null;
   return {
     함,
     목록: 팜.data,
-    목록오류: 씀 && 팜.error !== null,
+    목록오류,
     길이,
+    devices,
+    보낼길이: 함 || (목록오류 && v.devices.length > 0) ? 길이 : null,
     호환성,
     충돌,
     확인못함: 함 && 읽음.error !== null,
@@ -84,7 +94,8 @@ export function 충돌문장들(예약: 예약상태, tz: string, t: 말, 언어
       이름: 이름(예약.목록, c.serial),
       날: 날요일글(앞.날, 언어),
       시작: 시각글(앞.분),
-      끝: 시각글(뒤.분),
+      // 여러 날에 걸친 예약은 끝에도 날짜를 붙인다
+      끝: 뒤.날 === 앞.날 ? 시각글(뒤.분) : `${날요일글(뒤.날, 언어)} ${시각글(뒤.분)}`,
     });
   });
 }
@@ -100,7 +111,7 @@ export function 예약칸({ v, 예약, on값, tz }: { v: 마법사값; 예약: �
     env: '',
     목록: 예약.목록,
     목록오류: false,
-    고른: v.devices,
+    고른: 예약.devices,
     바꾸기: (devices) => on값({ devices }),
     막힘: 예약.막힘 === '디바이스를 하나 이상 선택해 주세요' || 예약.막힘 === '디바이스 예약은 호환성 세트 디바이스와 합쳐 20대까지입니다' ? 예약.막힘 : null,
   };
@@ -113,7 +124,7 @@ export function 예약칸({ v, 예약, on값, tz }: { v: 마법사값; 예약: �
           반복: 반복글({ days, onceOn: v.반복 === 'once' ? v.onceOn : null }, t, 언어),
           시작: v.at,
           끝: 완료시각(v.at, 예약.길이),
-          수: v.devices.length,
+          수: 예약.devices.length,
         });
   return (
     <>
@@ -137,8 +148,8 @@ export function 예약칸({ v, 예약, on값, tz }: { v: 마법사값; 예약: �
           {t('호환성 테스트는 호환성 세트 "{이름}"의 디바이스 {수}대를 그 세트 목록대로 같이 예약합니다', { 이름: c.name, 수: c.devices.length })}
         </p>
       ))}
-      {충돌들.map((x) => (
-        <p key={x} className="error-text">
+      {충돌들.map((x, i) => (
+        <p key={i} className="error-text">
           {x}
         </p>
       ))}
@@ -166,7 +177,7 @@ export function 칸예약글({ c }: { c: 칩 }) {
 /** 5단계 요약 줄 — 디바이스 예약 · 호환성 디바이스 예약 */
 export function 예약요약(v: 마법사값, 예약: 예약상태, t: 말): [string, string][] {
   if (!예약.함) return [];
-  const 디바이스 = [`${v.at} ~ ${완료글(v.at, 예약.길이, t)}`, ...v.devices.map((s) => 이름(예약.목록, s))].join(' · ');
+  const 디바이스 = [`${v.at} ~ ${완료글(v.at, 예약.길이, t)}`, ...예약.devices.map((s) => 이름(예약.목록, s))].join(' · ');
   return [
     [t('디바이스 예약'), 디바이스],
     ...예약.호환성.map((c): [string, string] => [t('호환성 디바이스 예약'), t('{이름} {수}대', { 이름: c.name, 수: c.devices.length })]),

@@ -110,7 +110,7 @@ export function SchedWizard({
     if (첫막힘 !== null || 보내는중) return;
     set보내는중(true);
     set오류(null);
-    const 몸 = 본문({ ...v, envs }, 실행앱, 예약.함 ? 예약.길이 : null);
+    const 몸 = 본문({ ...v, envs, devices: 예약.devices }, 실행앱, 예약.보낼길이);
     try {
       const 기준켜기 = v.기준 && 기준칸;
       if (만든번호 === null) {
@@ -211,8 +211,8 @@ export function SchedWizard({
         ) : (
           <>
             <확인단계 줄들={요약} 기준칸={기준칸} 기준={v.기준} on기준={(기준) => 값({ 기준 })} />
-            {충돌문장들(예약, tz, t, 언어).map((x) => (
-              <p key={x} className="error-text">
+            {충돌문장들(예약, tz, t, 언어).map((x, i) => (
+              <p key={i} className="error-text">
                 {x}
               </p>
             ))}

@@ -4,9 +4,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
-import type { NoticeReserveFail, ServiceRow } from './api.js';
+import type { NoticeReserveFail, ServiceRow, User } from './api.js';
 import { 서랍예약실패목록, 예약실패줄만들기 } from './noticeReserve.js';
 import { route } from './route.js';
+import { 서비스바꾼주소, 주소의서비스 } from './routeService.js';
 import { Sched } from './Sched.js';
 import { schedApi, type 세트, type 회차 } from './schedApi.js';
 
@@ -126,5 +127,12 @@ describe('정기 실행 디바이스 예약 표시', () => {
     expect(서랍예약실패목록([실패줄], new Set(), 'run')).toEqual([]);
     expect(서랍예약실패목록([실패줄], new Set([줄.열쇠]), 'unread')).toEqual([]);
     expect(서랍예약실패목록([실패줄], new Set([줄.열쇠]), 'all')).toEqual([실패줄]);
+
+    // 띠는 그 프로젝트에서 실행을 볼 수 있는 첫 애플리케이션으로 옮기고, 띠를 다시 바꾸면 프로젝트 · 날짜를 뗀다
+    const 줄앱 = (prefix: string, projectId: number, runs: 'none' | 'read') => ({ ...앱, prefix, projectId, permissions: { cases: 'read', runs, authoring: 'none' } }) as ServiceRow;
+    const 나 = { username: 'kim', displayName: '김', role: 'member', dashboard: 'read', mustChangePassword: false, services: [줄앱('WEB', 1, 'read'), 줄앱('MDW', 18, 'none'), 줄앱('MTA', 18, 'read')] } as User;
+    expect(주소의서비스(줄.열기, 나)).toBe('MTA');
+    expect(주소의서비스('#/sched?project=99&on=2026-12-08', 나)).toBe(null);
+    expect(서비스바꾼주소(줄.열기, 'MTA', 'WEB')).toBe('#/sched');
   });
 });

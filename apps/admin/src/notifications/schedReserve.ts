@@ -14,7 +14,7 @@ export interface 예약실패줄 {
   reason: string;
 }
 
-/** 프로젝트들은 이 사람이 실행 read 이상인 프로젝트다. 기준 날은 reserve.ts 예약실패들 과 같이 세트 시간대의 오늘이다 */
+/** 프로젝트들은 이 사람이 실행 read 이상인 프로젝트다. 예약 시작 시각이 아직 안 지난 날만 싣는다. 지난 날은 회차가 이미 예약 없이 실행됐고 달력 칸도 실패 문장을 안 단다 */
 export async function 예약실패알림(프로젝트번호들: readonly number[]): Promise<예약실패줄[]> {
   if (프로젝트번호들.length === 0) return [];
   const { pool } = await import('../db/index.js');
@@ -22,7 +22,7 @@ export async function 예약실패알림(프로젝트번호들: readonly number[
     `SELECT p.id AS project_id, p.name AS project_name, s.id AS set_id, s.name AS set_name, to_char(r.planned_on, 'YYYY-MM-DD') AS planned_on,
             to_char(s.at, 'HH24:MI') AS at, array_agg(r.serial ORDER BY r.serial) AS serials, array_agg(r.reason ORDER BY r.serial) AS reasons
        FROM sched_reservation r JOIN sched_set s ON s.id = r.set_id JOIN project p ON p.id = s.project_id
-      WHERE s.project_id = ANY($1::bigint[]) AND s.is_on AND r.state = 'FAILED' AND r.planned_on >= (now() AT TIME ZONE s.tz)::date
+      WHERE s.project_id = ANY($1::bigint[]) AND s.is_on AND r.state = 'FAILED' AND r.starts_at > now()
       GROUP BY p.id, p.name, s.id, s.name, s.at, r.planned_on
       ORDER BY r.planned_on, s.at, s.id`,
     [프로젝트번호들],

@@ -1,4 +1,4 @@
-// 알림 통로의 디바이스 예약 실패 줄 reserveFails — 세트 · 날짜마다 한 줄 · 켜진 세트만 · 오늘부터 · 실행 read 가 있는 프로젝트만 (DRS-F2-05)
+// 알림 통로의 디바이스 예약 실패 줄 reserveFails — 세트 · 날짜마다 한 줄 · 켜진 세트만 · 시작이 안 지난 날만 · 실행 read 가 있는 프로젝트만 (DRS-F2-05)
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -27,8 +27,9 @@ describe.skipIf(연결 === undefined)('알림 통로 reserveFails', { timeout: 6
     );
   /** 서울 기준 며칠 뒤 날짜 (음수면 지난 날) */
   const 서울날 = (며칠: number) => new Date(Date.now() + 며칠 * 86_400_000 + 9 * 3_600_000).toISOString().slice(0, 10);
-  const 줄 = (setId: number, 날: string, serial: string, state: string, reason: string | null) =>
-    q('INSERT INTO sched_reservation (set_id, planned_on, serial, starts_at, minutes, state, reason) VALUES ($1, $2, $3, now() + interval \'1 day\', 60, $4, $5)', [setId, 날, serial, state, reason]);
+  /** 시작은 그날 서울 12:00 이다. 시작 식을 주면 그 시각이다 */
+  const 줄 = (setId: number, 날: string, serial: string, state: string, reason: string | null, 시작 = "($2::date + time '12:00') AT TIME ZONE 'Asia/Seoul'") =>
+    q(`INSERT INTO sched_reservation (set_id, planned_on, serial, starts_at, minutes, state, reason) VALUES ($1, $2, $3, ${시작}, 60, $4, $5)`, [setId, 날, serial, state, reason]);
   const 알림 = async () => (await app.inject({ method: 'GET', url: '/api/notifications' })).json<{ reserveFails: 예약실패줄[] }>().reserveFails;
   const 읽기 = (projectId: number): { projectId: number; permissions: 서비스권한 } => ({ projectId, permissions: { cases: 'none', runs: 'read', authoring: 'none' } });
 
@@ -56,7 +57,7 @@ describe.skipIf(연결 === undefined)('알림 통로 reserveFails', { timeout: 6
     await app.close();
   });
 
-  it('세트 · 날짜마다 한 줄로 묶고 날짜 빠른 것 먼저, 첫 줄의 거절 문장을 싣는다. 지난 날 · 꺼진 세트 · 다시 예약된 줄은 뺀다', async () => {
+  it('세트 · 날짜마다 한 줄로 묶고 날짜 빠른 것 먼저, 첫 줄의 거절 문장을 싣는다. 시작이 지난 날 · 꺼진 세트 · 다시 예약된 줄은 뺀다', async () => {
     const 아침 = await 세트(프로젝트, 'XNQ 아침', '03:00');
     const 낮 = await 세트(프로젝트, 'XNQ 낮', '12:30');
     const 꺼짐 = await 세트(프로젝트, 'XNQ 꺼짐', '05:00', false);
@@ -66,6 +67,7 @@ describe.skipIf(연결 === undefined)('알림 통로 reserveFails', { timeout: 6
     await 줄(아침, 서울날(2), 'XNQ-A', 'OK', null);
     await 줄(아침, 서울날(4), 'XNQ-A', 'CANCELLED', null);
     await 줄(아침, 서울날(-1), 'XNQ-A', 'FAILED', '어제 것');
+    await 줄(아침, 서울날(0), 'XNQ-B', 'FAILED', '오늘 이미 시작', "now() - interval '1 hour'");
     await 줄(꺼짐, 서울날(1), 'XNQ-A', 'FAILED', '꺼진 세트');
     배정 = [읽기(프로젝트), 읽기(프로젝트)];
     expect(await 알림()).toEqual([

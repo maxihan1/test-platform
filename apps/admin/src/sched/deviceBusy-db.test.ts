@@ -52,6 +52,22 @@ describe.skipIf(연결 === undefined)('정기 실행 디바이스 예약 충돌 
     expect(뺀.conflicts.map((x) => x.to)).toEqual([new Date(지금 + 12 * 하루).toISOString()]);
   });
 
+  it('setId 를 주면 그 세트가 같은 시각 · 길이로 해 보다 거절된 날은 뺀다 — 저장이 그날을 다시 예약하지 않아 이름만 고쳐도 막히지 않게. owner 가 없는 예약도 읽는다', async () => {
+    const id = await 만들기(기본({ devices: ['XKU-D1'] }));
+    const 줄 = (await 차림.pool.query<{ id: string; starts_at: Date }>('SELECT id, starts_at FROM sched_reservation WHERE set_id = $1 ORDER BY starts_at LIMIT 1', [id])).rows[0]!;
+    await 차림.pool.query("UPDATE sched_reservation SET state = 'FAILED', vision_id = NULL, reason = '다른 예약' WHERE id = $1", [줄.id]);
+    const 시작 = 줄.starts_at.getTime();
+    const { owner: _없음, ...주인없음 } = 예약('남', 'XKU-D1', 시작, 시작 + 시간);
+    팜상태.목록 = [주인없음];
+    const 그대로 = (await 읽기(`${매일}&setId=${id}`)).json() as { conflicts: unknown[] };
+    expect(그대로.conflicts).toEqual([]);
+    const 남의세트 = (await 읽기(매일)).json() as { conflicts: { owner: string }[] };
+    expect(남의세트.conflicts.map((x) => x.owner)).toEqual(['']);
+    // 길이를 바꾸면 그날도 다시 예약하므로 막는다
+    const 길이바꿈 = (await 읽기(`${매일.replace('minutes=60', 'minutes=90')}&setId=${id}`)).json() as { conflicts: unknown[] };
+    expect(길이바꿈.conflicts).toHaveLength(1);
+  });
+
   it('쿼리가 틀리면 400, 시간대를 모르면 400, 다른 프로젝트면 403이다', async () => {
     for (const 쿼리 of [
       'serials=XKU-D1&at=03:00&tz=Asia%2FSeoul&minutes=60',
