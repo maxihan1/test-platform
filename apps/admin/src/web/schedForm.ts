@@ -17,6 +17,9 @@ export interface 마법사값 {
   onceOn: string;
   at: string;
   기준: boolean;
+  /** 예약할 디바이스 · 예약 길이(분). 길이 null 은 아직 안 정해 평균 소요로 처음 값을 쓴다 (§3.16 "디바이스 예약") */
+  devices: string[];
+  reserveMinutes: number | null;
 }
 
 /** 단계 화면이 마법사 값의 일부만 바꿀 때 */
@@ -25,9 +28,10 @@ export type 덮을값 = Partial<마법사값>;
 /** 담을 후보 (§7 GET /api/sched/candidates) */
 export interface 후보 {
   /** procedure — 「프로시저 작성」을 켰나. 켠 애플리케이션은 UI 탭에 없고 기능 「전체」가 둘의 합이다 (도메인/정기실행 §3.16 「테스트 프로시저」) */
-  services: { prefix: string; name: string; kind: string; procedure: boolean; fn: number; ui: number }[];
-  scenarios: { id: number; name: string; service: string; path: string[]; runnable: boolean }[];
-  compatSets: { id: number; name: string; service: string }[];
+  /** device — 이 애플리케이션의 기능 · UI 줄이 디바이스를 예약하나(Android 앱 · 모바일 게임이고 Device VISION 이 있는 서버) */
+  services: { prefix: string; name: string; kind: string; procedure: boolean; fn: number; ui: number; device: boolean }[];
+  scenarios: { id: number; name: string; service: string; path: string[]; runnable: boolean; device: boolean }[];
+  compatSets: { id: number; name: string; service: string; devices: string[] }[];
 }
 
 /** 같은 줄인지 — 기능 · UI 는 애플리케이션마다 한 줄, E2E · 호환성은 시나리오 · 호환성 세트마다 한 줄 */
@@ -93,10 +97,11 @@ export function 다음실행들(v: 마법사값, tz: string, 지금: Date): stri
   return 다음날들({ isOn: true, tz, at: v.at, days: 보낼days(v), onceOn: null }, 지금, 3);
 }
 
-/** POST · PUT 본문 (§7). tz 는 만들 때만 싣는다 */
-export function 본문(v: 마법사값, 실행앱: readonly string[]): 세트본문 {
+/** POST · PUT 본문 (§7). tz 는 만들 때만 싣는다. 예약 길이는 디바이스를 예약하는 세트일 때만 싣는다 */
+export function 본문(v: 마법사값, 실행앱: readonly string[], 예약길이: number | null = null): 세트본문 {
   const days = 보낼days(v);
   return {
+    ...(예약길이 === null ? {} : { devices: v.devices, reserveMinutes: 예약길이 }),
     name: v.name.trim(),
     at: v.at,
     ...(days === null ? { onceOn: v.onceOn } : { days }),
@@ -109,7 +114,7 @@ export function 본문(v: 마법사값, 실행앱: readonly string[]): 세트본
 
 /** 수정이면 그 세트의 값, 아니면 빈 값 — 시각 02:00 · 매일 · 한 번만 날짜는 오늘 */
 export function 처음값(세트: 세트 | null, 오늘: string): 마법사값 {
-  if (세트 === null) return { name: '', items: [], envs: {}, 반복: 'daily', days: [], onceOn: 오늘, at: '02:00', 기준: false };
+  if (세트 === null) return { name: '', items: [], envs: {}, 반복: 'daily', days: [], onceOn: 오늘, at: '02:00', 기준: false, devices: [], reserveMinutes: null };
   const days = 세트.days ?? [];
   return {
     name: 세트.name,
@@ -120,6 +125,8 @@ export function 처음값(세트: 세트 | null, 오늘: string): 마법사값 {
     onceOn: 세트.onceOn ?? 오늘,
     at: 세트.at,
     기준: 세트.isBase,
+    devices: 세트.devices ?? [],
+    reserveMinutes: 세트.reserveMinutes,
   };
 }
 

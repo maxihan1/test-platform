@@ -80,7 +80,7 @@ const 이름 = (d: CompatDevice) => d.marketName ?? d.model;
  * 새 작성처럼 [디바이스 선택] 창으로 고르고 고른 디바이스 이름을 줄에 늘어놓는다 — 2026-12-01 사용자가 2차 시안 2를 골랐다.
  * 줄 안에 디바이스를 다 늘어놓는 안(시안 1)은 디바이스가 많아지면 줄이 길어져서 접었다. 선택 창은 필터 · 검색이 있다
  */
-export function 디바이스창({ 선택 }: { 선택: 디바이스선택 }) {
+export function 디바이스창({ 선택, 안내 }: { 선택: 디바이스선택; /** 칸 아래 한 줄을 바꿔 쓴다 — 정기 실행 예약은 나눠 실행 안내 대신 예약 안내를 적는다 */ 안내?: string }) {
   const t = use말();
   const [창, set창] = useState(false);
   const { 목록, 고른 } = 선택;
@@ -104,7 +104,7 @@ export function 디바이스창({ 선택 }: { 선택: 디바이스선택 }) {
           ))}
         </ul>
       )}
-      <span className={선택.막힘 === null ? 'hint' : 'hint run-dev-stop'}>{디바이스안내(t, 선택)}</span>
+      <span className={선택.막힘 === null ? 'hint' : 'hint run-dev-stop'}>{안내 ?? 디바이스안내(t, 선택)}</span>
       {창 && 목록 !== null ? (
         <CompatDevicePick
           작성

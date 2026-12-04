@@ -124,7 +124,7 @@ export function SchedReport({
         </div>
         <div className="authoring-field">
           <span>{t('실행 주기')}</span>
-          <언제단계 v={v} on값={값} tz={tz} 겹침={[]} 호환성={false} />
+          <언제단계 v={v} on값={값} tz={tz} 겹침={[]} 호환성={false} 예약함={false} />
         </div>
         <p className="sched-wiz-hint">{t('다른 세트가 실행 중이면 완료된 뒤 만듭니다')}</p>
         {오류 === null ? null : <span className="error-text">{오류}</span>}

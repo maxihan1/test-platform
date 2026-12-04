@@ -206,13 +206,22 @@ function Screen({
     case 'perfRun':
       // 번호마다 새로 그린다 — 다시 실행으로 새 번호 주소로 오면 앞 실행의 숫자가 남지 않게
       return <PerfRun key={current.runId} runId={current.runId} 판정하기={(접두사) => 판정을만든다(user, 접두사)} />;
-    case 'sched':
+    case 'sched': {
       // 프로젝트 공통이라 띠의 애플리케이션은 프로젝트를 고르는 데만 쓴다. 프로젝트마다 새로 그려 앞 프로젝트의 고른 세트가 남지 않게 (도메인/정기실행 §8.20)
-      return service === null ? (
+      // 알림 서랍의 예약 실패 줄은 프로젝트를 주소에 싣는다 — 띠가 다른 프로젝트면 그 프로젝트의 첫 애플리케이션으로 연다
+      const 정기서비스 = current.project !== undefined && service?.projectId !== current.project ? (user.services.find((s) => s.projectId === current.project) ?? service) : service;
+      return 정기서비스 === null ? (
         <div className="empty">{t('애플리케이션을 먼저 선택해 주세요')}</div>
       ) : (
-        <Sched key={service.projectId} service={service} 앱들={user.services.filter((s) => s.projectId === service.projectId)} 쓰나={할수('실행')} />
+        <Sched
+          key={`${정기서비스.projectId}:${current.on ?? ''}`}
+          service={정기서비스}
+          앱들={user.services.filter((s) => s.projectId === 정기서비스.projectId)}
+          쓰나={판정을만든다(user, 정기서비스.prefix)('실행')}
+          처음날={current.on}
+        />
       );
+    }
     case 'qaReports':
       // 애플리케이션마다 새로 그린다 — 앞 애플리케이션의 대상 서버 거르개 · 쪽이 남지 않게 (도메인/리포팅 §8.21)
       return service === null ? <div className="empty">{t('애플리케이션을 먼저 선택해 주세요')}</div> : <QaReports key={`${prefix}:${current.tab}`} service={service} tab={current.tab} 쓰나={할수('실행')} />;

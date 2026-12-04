@@ -360,11 +360,25 @@ export type NoticeApproval = NoticeService & {
   updatedAt: string;
 };
 
+/** 정기 실행 디바이스 예약 실패 — 세트 · 날짜마다 한 줄, 날짜 빠른 것 먼저 (공통/3-공유계약 §7.1 · 도메인/정기실행 §3.16 "디바이스 예약") */
+export interface NoticeReserveFail {
+  kind: 'sched_reserve';
+  projectId: number;
+  projectName: string;
+  setId: number;
+  setName: string;
+  plannedOn: string;
+  at: string;
+  serials: string[];
+  reason: string;
+}
+
 export interface NoticeResponse {
   running: NoticeRunning[];
   recent: NoticeRecent[];
   /** 칸이 서기 전 서버의 응답에는 없다 — 읽을 때 `?? []` */
   approvals?: NoticeApproval[];
+  reserveFails?: NoticeReserveFail[];
 }
 
 // 그 실행으로 만든 증적 문서 (SPEC §7 · §8.4). status 는 PENDING | READY | FAILED

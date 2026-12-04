@@ -41,20 +41,23 @@ const 세트하나 = (덮: Partial<세트> = {}): 세트 => ({
   avgMinutes: 35,
   last: null,
   baseable: true,
+  devices: null,
+  reserveMinutes: null,
+  reserve: null,
   ...덮,
 });
 
-const 차리기 = (세트들: 세트[], 더앱들: { prefix: string; name: string; kind: string; procedure: boolean; fn: number; ui: number }[] = []) => {
+const 차리기 = (세트들: 세트[], 더앱들: { prefix: string; name: string; kind: string; procedure: boolean; fn: number; ui: number; device: boolean }[] = []) => {
   vi.spyOn(schedApi, 'sets').mockResolvedValue({ items: 세트들 });
   vi.spyOn(schedApi, 'calendar').mockResolvedValue({ occurrences: [] });
   vi.spyOn(schedApi, 'candidates').mockResolvedValue({
     services: [
-      { prefix: 'ADM', name: 'ADM 앱', kind: 'SCREEN', procedure: false, fn: 12, ui: 3 },
-      { prefix: 'MKT', name: 'MKT 앱', kind: 'SCREEN', procedure: false, fn: 382, ui: 40 },
+      { prefix: 'ADM', name: 'ADM 앱', kind: 'SCREEN', procedure: false, fn: 12, ui: 3, device: false },
+      { prefix: 'MKT', name: 'MKT 앱', kind: 'SCREEN', procedure: false, fn: 382, ui: 40, device: false },
       ...더앱들,
     ],
-    scenarios: [{ id: 3, name: '주문 → 어드민 확인', service: 'MKT', path: ['MKT', 'ADM'], runnable: true }],
-    compatSets: [{ id: 5, name: '주요 화면 호환성', service: 'MKT' }],
+    scenarios: [{ id: 3, name: '주문 → 어드민 확인', service: 'MKT', path: ['MKT', 'ADM'], runnable: true, device: false }],
+    compatSets: [{ id: 5, name: '주요 화면 호환성', service: 'MKT', devices: [] }],
   });
   vi.spyOn(api, 'cases').mockResolvedValue({
     items: [
@@ -165,7 +168,7 @@ describe('정기 실행 세트 마법사', () => {
   });
 
   it('「프로시저 작성」을 켠 애플리케이션은 UI 탭에 없고, 기능 탭의 「전체」가 기능과 UI 를 합친 수이며 케이스 검색이 종류를 거르지 않는다', async () => {
-    차리기([], [{ prefix: 'MTA', name: 'MTA 앱', kind: 'APP', procedure: true, fn: 20, ui: 5 }]);
+    차리기([], [{ prefix: 'MTA', name: 'MTA 앱', kind: 'APP', procedure: true, fn: 20, ui: 5, device: false }]);
     render(<Sched service={앱들[0]!} 앱들={[...앱들, 앱('MTA', { kind: 'APP', procedureMode: true })]} 쓰나 />);
     fireEvent.click((await screen.findAllByRole('button', { name: '+ 신규 세트' }))[0]!);
     fireEvent.change(within(창()).getByRole('textbox'), { target: { value: '앱 회귀' } });
@@ -178,7 +181,7 @@ describe('정기 실행 세트 마법사', () => {
   });
 
   it('첫 줄이 「프로시저 작성」을 켠 애플리케이션의 옛 UI 줄이면 수정을 기능 탭의 그 애플리케이션으로 연다', async () => {
-    차리기([세트하나({ items: [{ kind: 'UI', service: 'MTA', tcIds: null, label: 'UI 전체' }], envs: [{ service: 'MTA', env: 'qa' }] })], [{ prefix: 'MTA', name: 'MTA 앱', kind: 'APP', procedure: true, fn: 20, ui: 5 }]);
+    차리기([세트하나({ items: [{ kind: 'UI', service: 'MTA', tcIds: null, label: 'UI 전체' }], envs: [{ service: 'MTA', env: 'qa' }] })], [{ prefix: 'MTA', name: 'MTA 앱', kind: 'APP', procedure: true, fn: 20, ui: 5, device: false }]);
     render(<Sched service={앱들[0]!} 앱들={[...앱들, 앱('MTA', { kind: 'APP', procedureMode: true })]} 쓰나 />);
     fireEvent.click(await screen.findByRole('button', { name: '수정' }));
     다음();

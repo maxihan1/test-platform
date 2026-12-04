@@ -42,6 +42,9 @@ const 세트하나 = (덮: Partial<세트> = {}): 세트 => ({
   avgMinutes: 35,
   last: { occurrenceId: 9, state: 'DONE', plannedAt: '2026-11-11T17:00:00Z', startedAt: '2026-11-11T17:00:00Z', verdict: 'FAIL', suspects: 0, runIds: [4701, 4702], reportId: null },
   baseable: false,
+  devices: null,
+  reserveMinutes: null,
+  reserve: null,
   ...덮,
 });
 

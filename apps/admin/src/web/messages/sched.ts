@@ -122,4 +122,26 @@ export const 정기실행말: Record<string, string> = {
   '세트를 저장할까요?': 'Save the set?',
   '5단계에서 확인한 내용으로 세트를 만들거나 수정하고, 「안정화 지표에 사용」을 켰으면 그 세트를 안정화 기준으로 정합니다. 저장한 뒤에 다시 수정할 수 있습니다':
     'Creates or updates the set as reviewed in step 5, and makes it the stability baseline if "Use for stability metrics" is on. You can edit it again after saving',
+  // 디바이스 예약 (§3.16 "디바이스 예약" · §8.20 4 · 5단계 · 세트 카드 · 달력 · 알림 서랍)
+  '실행 주기 · 디바이스': 'Schedule · Devices',
+  '완료 시각': 'End time',
+  '시작부터 최대 4시간까지 선택합니다. 완료 시각을 넘기면 뒤에 다른 예약이 없을 때 30분씩 자동으로 연장합니다':
+    'Choose up to 4 hours from the start. If the run passes the end time, it extends by 30 minutes at a time when no other reservation follows',
+  '{반복} {시작} ~ {끝} 에 선택한 디바이스 {수}대를 Device VISION 에 예약합니다. 예약한 시간에는 다른 사람이 사용할 수 없습니다':
+    'Reserves the {수} selected devices on Device VISION {반복} {시작}–{끝}. No one else can use them during the reservation',
+  '호환성 테스트는 호환성 세트 "{이름}"의 디바이스 {수}대를 그 세트 목록대로 같이 예약합니다': 'Compatibility tests also reserve the {수} devices of compatibility set "{이름}" as listed in that set',
+  '{이름} 는 {날} {시작} ~ {끝} 에 다른 예약이 있어 사용할 수 없습니다. 다른 디바이스나 시각을 선택해 주세요':
+    '{이름} has another reservation on {날} {시작}–{끝} and can’t be used. Choose another device or time',
+  '다른 예약과 시간이 맞물리는 디바이스가 있습니다': 'Some devices overlap another reservation',
+  '디바이스를 예약하는 세트는 시각을 정시나 30분으로 정합니다': 'Sets that reserve devices must start on the hour or half hour',
+  '디바이스 예약은 호환성 세트 디바이스와 합쳐 20대까지입니다': 'Up to 20 devices can be reserved, including compatibility set devices',
+  'Device VISION 예약을 확인하지 못했습니다': 'Couldn’t check Device VISION reservations',
+  '앞 세트가 길어지면 예약 시간 안에 시작하지 못할 수 있습니다': 'If the earlier set runs long, this set may not start within its reservation',
+  '디바이스 예약': 'Device reservation',
+  '호환성 디바이스 예약': 'Compatibility device reservation',
+  '{이름} {수}대': '{이름} · {수} devices',
+  '디바이스 예약 없음': 'No device reservation',
+  '디바이스 예약 실패': 'Device reservation failed',
+  '{시각} 전까지 다시 시도합니다': 'Retrying until {시각}',
+  '디바이스를 예약하지 못해 예약 없이 선택한 디바이스로 실행했습니다': 'Ran on the selected devices without a reservation because they couldn’t be reserved',
 };

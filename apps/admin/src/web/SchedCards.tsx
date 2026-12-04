@@ -49,6 +49,9 @@ function 카드({ 세트, 색, 고름, 지금, 쓰나, on고르기, on날보기,
           {세트.isBase ? <span className="sched-tag">{t('안정화 기준')}</span> : null}
           {세트.report === null ? null : <span className="sched-tag rep">{t('리포트§달력')}</span>}
           {세트.isOn ? null : <span className="sched-tag">{t('꺼짐')}</span>}
+          {/* 이 기능 전에 만든 세트 · 앞으로 14일 안에 예약하지 못한 날이 있는 세트 (§8.20 "세트 카드") */}
+          {세트.reserve?.state === 'NONE' ? <span className="sched-tag">{t('디바이스 예약 없음')}</span> : null}
+          {세트.reserve?.state === 'FAILED' ? <span className="sched-tag fail">{t('디바이스 예약 실패')}</span> : null}
         </span>
         <span className="sched-meta">
           {반복글(세트, t, 언어)} {세트.at}

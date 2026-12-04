@@ -15,6 +15,11 @@ export const 분 = (at: string) => {
   const [시, 분값] = at.split(':').map(Number);
   return (시 ?? 0) * 60 + (분값 ?? 0);
 };
+/** 2시간 · 1시간 30분 · 30분 — t 는 화면 말 */
+export const 시간글 = (분: number, t: (글: string, 값?: Record<string, string | number>) => string) => {
+  if (분 < 60) return t('{분}분', { 분 });
+  return 분 % 60 === 0 ? t('{시}시간', { 시: 분 / 60 }) : t('{시}시간 {분}분', { 시: Math.floor(분 / 60), 분: 분 % 60 });
+};
 export const 시각글 = (n: number) => `${String(Math.floor(n / 60) % 24).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
 
 // 시간대마다 하나 — 달력 한 장에 칸마다 부르므로 만들어 둔 것을 다시 쓴다

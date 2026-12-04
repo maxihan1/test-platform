@@ -51,7 +51,8 @@ export type Route =
   /** 안정화 지표. run — 날짜 고르개로 고른 집계 줄(`?run=`). 없으면 가장 최근 집계 (도메인/안정화 §8.19) */
   | { name: 'stability'; run?: number; days?: 30 }
   /** 정기 실행 — 프로젝트 공통 세트 · 달력 (도메인/정기실행 §8.20) */
-  | { name: 'sched' }
+  /** project · on — 알림 서랍의 디바이스 예약 실패 줄이 그 프로젝트 · 날짜로 연다 (공통/5-화면공통 §8 "알림") */
+  | { name: 'sched'; project?: number; on?: string }
   /** 결과 분석 › QA 리포트 — 화면 안 탭 둘이 주소다(`#/qa-reports` · `#/qa-reports/project`) (도메인/리포팅 §8.21 「자리」) */
   | { name: 'qaReports'; tab: 'app' | 'project' }
   /** QA 리포트 하나 — 버전마다 번호가 달라 주소가 곧 버전이다 (도메인/리포팅 §8.21 「자리」) */
@@ -236,7 +237,16 @@ export function route(hash: string): Route {
     if (parts.length === 3 && /^\d{1,10}$/.test(parts[2]!)) return { name: 'perfRun', runId: Number(parts[2]) };
   }
 
-  if (parts[0] === 'sched' && parts.length === 1) return { name: 'sched' };
+  if (parts[0] === 'sched' && parts.length === 1) {
+    const 조건 = new URLSearchParams(hash.split('?')[1] ?? '');
+    const project = 조건.get('project');
+    const on = 조건.get('on');
+    return {
+      name: 'sched',
+      ...(project !== null && /^\d{1,10}$/.test(project) ? { project: Number(project) } : {}),
+      ...(on !== null && /^\d{4}-\d{2}-\d{2}$/.test(on) ? { on } : {}),
+    };
+  }
 
   if (parts[0] === 'qa-reports') {
     if (parts.length === 1) return { name: 'qaReports', tab: 'app' };
