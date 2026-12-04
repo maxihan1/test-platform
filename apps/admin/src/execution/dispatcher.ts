@@ -109,7 +109,7 @@ async function PC실행(runId: number, 단위들: 실행단위[]): Promise<void>
           const 지금 = await 다시받기();
           await 잡기를늘린다(팜, pc.serial, fetch, 지금, pc.번호표);
           await 도는동안늘린다(
-            async () => 잡기를늘린다(팜, pc.serial, fetch, await 다시받기(), pc.번호표),
+            async () => void (await 잡기를늘린다(팜, pc.serial, fetch, await 다시받기(), pc.번호표)),
             () => runOne(runId, 단위, { udid: pc.serial, 토큰: 지금, 화면: pc.화면, 이름: pc.serial, 게임: pc.게임 }),
           );
         }

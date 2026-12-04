@@ -2,9 +2,11 @@
 // 정본은 SPEC 도메인/실행 §3.2 "멀티 디바이스 실행". 묶음 · 계정은 실행을 만들 때 정했다(multiDevice.ts). dispatcher.ts 가 300줄에 닿아 여기 둔다
 
 import { 담기 } from '../catalog/devicePlan.js';
+import { 실행이놓는다, 회차예약들 } from '../sched/reserveRun.js';
+import { type 회차예약, 예약번호표인가, 예약이지났나, 예약지남 } from '../sched/reserveTicket.js';
 
 import { 도는동안늘린다, 단위를닫는다, type 실행단위 } from './execUnit.js';
-import { 거를패키지, 이서버가쓰는중, 잡기를늘린다, 팜주소, 폰을돌려준다, type 잡은디바이스 } from './farm.js';
+import { 거를패키지, 이서버가쓰는중, 잡기를늘린다, 팜주소, type 잡은디바이스 } from './farm.js';
 import { 번호잡기, 조건잡기 } from './farmAcquire.js';
 import { 실행팜토큰, 실행표시 } from './farmToken.js';
 import { 디바이스를놓는다, 디바이스를바로잡는다, 이서버가쥐었나 } from './phone.js';
@@ -88,6 +90,9 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
   const 다시받기 = (): Promise<string | undefined> => 실행팜토큰(runId).catch(() => 처음토큰);
   // VISION 목록에 요청한 사람 · 용도를 보인다 (러너 §5.2 "요청한 사람 · 용도")
   const 표시 = await 실행표시(runId);
+  const 반납 = async (d: 잡은디바이스): Promise<void> => 실행이놓는다(runId, 팜, d.serial, 부르기, await 다시받기(), d.번호표);
+  // VISION 이 준 사용 종료 시각이 지났다 — 예약 디바이스는 다음 예약 때문에 연장이 거절돼 반납된 것이다 (§3.16 "완료 시각을 넘기면")
+  const 예약끝났나 = (d: 잡은디바이스): boolean => 예약번호표인가(d.번호표) && d.끝 !== undefined && Date.now() >= d.끝;
 
   const 게임 = 첫(남은[0]!).engine === 'GAME';
   // 스토어 앱이면 그 앱이 남는 디바이스만 잡는다. 올린 빌드는 앱 값 없이 번호만 와 거르지 않는다 — 게임은 옛 길처럼 거르지 않는다
@@ -96,10 +101,13 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
   // 이 서버의 다른 실행이 먼저 잠가 못 쓴 할당. 할당해 보는 동안은 쥐고 있다가 끝나면 반납한다. 바로 반납하면 다시 할당해 볼 때 Device VISION 이 같은 디바이스를 또 준다
   const 진할당: 잡은디바이스[] = [];
   const 진할당반납 = async (): Promise<void> => {
-    for (const d of 진할당.splice(0)) await 폰을돌려준다(팜, d.serial, 부르기, await 다시받기(), d.번호표);
+    for (const d of 진할당.splice(0)) await 반납(d);
   };
   // 실행 창에서 선택한 디바이스 — 있으면 이 가운데서만 번호로 할당하고 앱 거르기는 하지 않는다(사람이 선택했다) (실행 §3.2 "디바이스 선택")
   const 고른 = 첫(남은[0]!).고른 ?? [];
+  // 정기 실행 회차가 예약한 디바이스 — 그 예약의 번호표로 할당하고 실행이 끝나도 반납하지 않는다. 회차가 닫힐 때 반납한다.
+  // 디바이스를 정한 세트만 예약하고 그 세트는 늘 선택한 디바이스로 실행하므로 선택이 없으면 볼 것이 없다 (정기실행 §3.16 "회차가 실행할 때")
+  const 예약 = 고른.length > 0 ? await 회차예약들(runId) : new Map<string, 회차예약>();
 
   // 할당 한 번 — 답을 못 받으면 닿지 못한 까닭이고, 할당했는데 이 서버의 다른 실행이 먼저 잠갔으면 그쪽이 쓴다
   const 한번 = async (부름: () => ReturnType<typeof 조건잡기>): Promise<{ 까닭: string; 다시: boolean } | null> => {
@@ -128,8 +136,10 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
     // 다 안 되면 기다리면 풀릴 거절(사용 중)을 먼저 알린다 — 빠진 디바이스 하나 때문에 쓰는 중인 다른 디바이스를 안 기다리면 안 된다 (실행 §3.2 "디바이스 선택")
     let 못: { 까닭: string; 다시: boolean } | null = null;
     for (const s of 고른.filter((x) => !잡은.some((d) => d.serial === x))) {
-      const 이번 = await 한번(async () => 번호잡기(팜, s, 분, await 다시받기(), 부르기, 표시));
-      if (이번 === null) return null;
+      const 받음 = await 한번(async () => 번호잡기(팜, s, 분, await 다시받기(), 부르기, 표시, 예약.get(s)?.번호표));
+      if (받음 === null) return null;
+      // 예약 구간이 지나 거절됐으면 다음 예약이 쓰는 중이라 기다려도 안 풀린다 — 뒤 줄도 기다리지 않고 닫는다 (§3.16 "완료 시각을 넘기면")
+      const 이번 = 예약이지났나(예약.get(s)) ? { 까닭: 예약지남, 다시: false } : 받음;
       if (못 === null || (이번.다시 && !못.다시)) 못 = 이번;
     }
     return 못 ?? { 까닭: 'Device VISION 이 디바이스를 할당하지 않았습니다: 선택한 디바이스를 모두 쓰고 있습니다', 다시: false };
@@ -138,15 +148,16 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
     const 자리 = 잡은.indexOf(d);
     if (자리 >= 0) 잡은.splice(자리, 1);
     디바이스를놓는다(d.serial);
-    await 폰을돌려준다(팜, d.serial, 부르기, await 다시받기(), d.번호표);
+    await 반납(d);
   };
   const 늘리기 = async (목록: readonly 잡은디바이스[]): Promise<void> => {
-    for (const d of 목록) await 잡기를늘린다(팜, d.serial, 부르기, await 다시받기(), d.번호표);
+    for (const d of 목록) d.끝 = (await 잡기를늘린다(팜, d.serial, 부르기, await 다시받기(), d.번호표)) ?? d.끝;
   };
   const 단위돌기 = async (u: 실행단위, d: 잡은디바이스, 둘째?: 잡은디바이스): Promise<void> => {
     const 쓰는 = 둘째 === undefined ? [d] : [d, 둘째];
     const 지금 = await 다시받기();
     await 늘리기(쓰는);
+    if (쓰는.some(예약끝났나)) return 단위를닫는다(u, 예약지남);
     const 폰: 잡은폰 = { udid: d.serial, 토큰: 지금, 화면: d.화면, 이름: d.이름, ...(둘째 !== undefined && { udid2: 둘째.serial }) };
     await 도는동안늘린다(() => 늘리기(쓰는), () => 돌기(u, 폰));
   };

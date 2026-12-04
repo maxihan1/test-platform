@@ -2,7 +2,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { 조건잡기 } from './farmAcquire.js';
+import { 번호잡기, 조건잡기 } from './farmAcquire.js';
 
 const 팜 = 'http://farm.test';
 const 답 = (status: number, value: unknown): Response => new Response(JSON.stringify({ value }), { status });
@@ -53,5 +53,35 @@ describe('조건잡기: 답을 못 받았을 때', () => {
       expect(불림.filter((x) => x.방법 === 'DELETE')).toEqual([]);
       expect(불림.filter((x) => x.길 === '/api/devices/acquire')).toHaveLength(2);
     }
+  });
+});
+
+describe('번호잡기: 정기 실행 예약 번호표 (정기실행 §3.16 "회차가 실행할 때")', () => {
+  const 번호팜 = (할당: () => Response | Promise<Response>) => {
+    const 불림: { 방법: string; 길: string; ticket?: unknown }[] = [];
+    const 부르기 = vi.fn(async (주소: string | URL | Request, 설정?: RequestInit) => {
+      const 길 = String(주소).replace(팜, '');
+      const 방법 = 설정?.method ?? 'GET';
+      불림.push({ 방법, 길, ticket: (JSON.parse(String(설정?.body ?? '{}')) as { ticket?: unknown }).ticket });
+      return 방법 === 'POST' && 길 === '/api/devices/R1/hold' ? 할당() : 답(200, {});
+    });
+    return { 부르기: 부르기 as unknown as typeof fetch, 불림 };
+  };
+
+  it('받은 번호표로 사용 시작하고 VISION 이 준 사용 종료 시각을 이 서버 시계로 옮겨 싣는다', async () => {
+    const { 부르기, 불림 } = 번호팜(() => 답(200, { held: { until: 9_000_000, now: 8_400_000 } }));
+    const 전 = Date.now();
+    const 받음 = await 번호잡기(팜, 'R1', 30, undefined, 부르기, undefined, 'sched-7');
+    expect(불림.find((x) => x.방법 === 'POST')!.ticket).toBe('sched-7');
+    expect(받음).toMatchObject({ serial: 'R1', 번호표: 'sched-7' });
+    const 끝 = (받음 as { 끝: number }).끝;
+    expect(끝 - 전).toBeGreaterThanOrEqual(600_000);
+    expect(끝 - Date.now()).toBeLessThanOrEqual(600_000);
+  });
+
+  it('답을 못 받아도 예약 번호표의 할당은 반납하지 않는다 — 반납하면 예약이 닫히고, 같은 번호표로 다시 요청하면 그 할당을 받는다', async () => {
+    const { 부르기, 불림 } = 번호팜(() => Promise.reject(new Error('The operation was aborted due to timeout')));
+    await expect(번호잡기(팜, 'R1', 30, undefined, 부르기, undefined, 'sched-7')).rejects.toThrow('aborted due to timeout');
+    expect(불림.filter((x) => x.방법 === 'DELETE')).toEqual([]);
   });
 });

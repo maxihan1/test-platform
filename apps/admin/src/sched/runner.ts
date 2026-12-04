@@ -9,6 +9,7 @@ import { 안정화집계를맡긴다 } from '../stability/aggregate.js';
 import { 줄앱 } from './check.js';
 import { 줄돌리기 } from './make.js';
 import { 예약점검 } from './reserve.js';
+import { 예약없음, 예약없이실행하나, 회차예약늘리기, 회차예약반납 } from './reserveRun.js';
 import { 세트들읽기, 재료읽기, type 세트 } from './store.js';
 
 export interface 로그 {
@@ -82,6 +83,8 @@ async function 닫기(id: number, 말: 남길말 | null): Promise<void> {
     "UPDATE sched_occurrence SET state = 'DONE', finished_at = now(), notes = notes || $2::jsonb WHERE id = $1 AND state = 'RUNNING'",
     [id, JSON.stringify(말 === null ? [] : [말])],
   );
+  // 예약 디바이스는 회차가 끝날 때 한 번 반납해 남은 예약 시간을 푼다. 못 해도 회차는 닫는다 — 예약 끝(연장했으면 그 끝)에 Device VISION 이 반납한다 (§3.16 "반납은 … 한 번이다")
+  await 회차예약반납(id).catch((err: unknown) => console.error(`[sched] 회차 ${String(id)} 의 예약 디바이스를 반납하지 못했다: ${글(err)}`));
   // 기준 세트 회차를 닫으면 안정화 집계를 맡긴다 — 실행이 끝날 때마다 부르는 집계는 회차가 도는 동안 기다리기만 했다 (§3.16 「회차가 끝난다」)
   const r = await pool.query<{ run_id: string }>(
     `SELECT max(r.run_id) AS run_id FROM test_run r JOIN sched_occurrence o ON o.id = r.sched_occurrence_id JOIN sched_set s ON s.id = o.set_id
@@ -133,6 +136,8 @@ async function 회차밀기(occ: { id: number; set_id: number; planned_on: strin
     await 닫기(occ.id, { kind: null, service: null, reason: '6시간이 지나 다음 세트를 이어서 실행했습니다' });
     return true;
   }
+  // 줄 사이에는 디바이스를 쥔 실행이 없다 — 예약 디바이스를 회차가 연장한다. 완료 시각을 넘기면 뒤에 다른 예약이 없을 때 30분씩 늘어난다 (§3.16 "완료 시각을 넘기면")
+  await 회차예약늘리기(occ.id).catch((err: unknown) => 로그.error(`[sched] 회차 ${String(occ.id)} 의 예약 디바이스를 연장하지 못했다: ${글(err)}`));
   const 지난줄 = Math.max(occ.cur_seq ?? 0, 기억.만든);
   if (지난줄 > 0) {
     const 최근 = await pool.query<{ status: string }>('SELECT status FROM test_run WHERE sched_occurrence_id = $1 ORDER BY run_id DESC LIMIT 1', [occ.id]);
@@ -141,13 +146,16 @@ async function 회차밀기(occ: { id: number; set_id: number; planned_on: strin
   // 줄에 서서 기다리던 회차도 시작할 때의 세트로 만든다. 빠지는 줄 판정 재료(시나리오 · 대상 서버 …)는 늘 지금 것이다
   const { set } = 기억;
   const 재 = await 재료읽기(set.projectId, set.줄들);
+  // 그날 예약 없이 선택한 디바이스로 실행하면 첫 줄과 함께 남긴다 — 예약하지 못한 날이거나 예약 구간이 지난 뒤 시작했다 (§3.16 "예약하지 못한 날")
+  let 첫말: 남길말[] = 지난줄 === 0 && (await 예약없이실행하나(occ.id)) ? [{ kind: null, service: null, reason: 예약없음 }] : [];
   for (let seq = 지난줄 + 1; seq <= set.줄들.length; seq += 1) {
     const x = set.줄들[seq - 1]!;
-    const 결과 = await 줄돌리기(x, set.고름, 재, { occurrenceId: occ.id, setName: set.name, base: set.isBase }, (말) => 로그.error(말));
+    const 결과 = await 줄돌리기(x, set.고름, 재, { occurrenceId: occ.id, setName: set.name, base: set.isBase, devices: set.devices }, (말) => 로그.error(말));
     // ponytail: 실행을 만든 뒤 cur_seq 를 적기 전에 서버가 꺼지면 다시 켰을 때 그 줄을 한 번 더 만든다 — 줄 번호를 실행에 박는 칸이 생기면 그것으로 짝짓는다
     기억.만든 = seq;
     const 까닭들 = [...(결과.앞말 ?? []), ...('reason' in 결과 ? [결과.reason] : [])];
-    const 남김 = 까닭들.map((reason) => ({ kind: x.kind, service: 줄앱(x, 재)?.prefix ?? null, reason }));
+    const 남김 = [...첫말, ...까닭들.map((reason) => ({ kind: x.kind, service: 줄앱(x, 재)?.prefix ?? null, reason }))];
+    첫말 = [];
     await pool.query('UPDATE sched_occurrence SET cur_seq = $2, notes = notes || $3::jsonb WHERE id = $1', [occ.id, seq, JSON.stringify(남김)]);
     if ('runId' in 결과) {
       로그.info(`[sched] 세트 ${set.name} 회차 ${String(occ.id)} 줄 ${String(seq)} → 실행 ${String(결과.runId)}`);

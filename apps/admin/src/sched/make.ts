@@ -19,6 +19,8 @@ export interface 회차정보 {
   occurrenceId: number;
   setName: string;
   base: boolean;
+  /** 세트가 정한 디바이스(이 기능 전 세트는 null) — 실행 창에서 선택한 것처럼 번호로 할당한다. 예약한 날은 예약 번호표다 (§3.16 "회차가 실행할 때") */
+  devices: string[] | null;
 }
 
 /** 실행을 만들었으면 번호, 못 만들었으면 회차 notes 에 남길 까닭. 앞말은 실행을 만들었어도 회차 notes 에 먼저 남길 까닭이다 */
@@ -54,6 +56,8 @@ async function 케이스실행(x: 줄, 앱: 앱, env: string, 회차: 회차정�
     // 새벽에 도는 것을 볼 사람이 없다. 아침에 Slack 에서 보는 것이 유일한 경로다 (실행 §8.9)
     notifySlack: true,
     sched: 회차,
+    // 디바이스를 정한 세트는 그 디바이스로만 실행한다. android 항목이 없으면 createRun 이 버린다 (실행 §3.2 "선택 칸이 없는 시작")
+    ...(회차.devices !== null && { devices: 회차.devices }),
     // 빈 칸으로 보낸다. createRun 이 저장값 → 케이스 코드 기본값 순서로 채운다
     items: 남은.map((c) => ({ tcId: c.tcId, platforms: c.platforms, params: {}, expected: {} })),
     });
@@ -82,7 +86,8 @@ export async function 줄돌리기(x: 줄, 고름: 서버고름, 재: 재료, �
     if (x.kind === 'E2E') {
       // 고르개가 없는 시작이라 모바일 웹 단계는 서버 흉내다 (실행 §8.2 「모바일 웹 실행 위치」)
       const { runId, 요청, 폰 } = await 실행만들기(x.scenarioId!, env, 스케줄러, 'server', 정기);
-      void 시나리오분배(runId, 요청, 폰).catch((err: unknown) => 로그(`[sched] 실행 ${String(runId)} 분배가 깨졌다: ${글(err)}`));
+      // 앱 · 게임 단계는 세트가 정한 디바이스의 첫 대로 실행한다 (시나리오 §3.7 결정 16 · 정기실행 §3.16 "디바이스 예약")
+      void 시나리오분배(runId, 요청, 폰, 회차.devices?.[0]).catch((err: unknown) => 로그(`[sched] 실행 ${String(runId)} 분배가 깨졌다: ${글(err)}`));
       return { runId };
     }
     const set = await 세트하나(x.compatSetId!);

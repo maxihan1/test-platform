@@ -6,6 +6,7 @@ import { 깔앱파일 } from '../execution/buildFile.js';
 import { 엔진칸 } from '../execution/engineField.js';
 import { type 요청표시, 거를패키지, 팜주소, 팜폰으로, 폰Chrome으로 } from '../execution/farm.js';
 import { callScenarioRunner } from '../execution/runner.js';
+import { type 회차예약, 예약이지났나, 예약지남 } from '../sched/reserveTicket.js';
 
 import { type 쓰는앱, 앱종류들 } from './apps.js';
 import { 앱단계인가, 케이스접두사 } from './mixed.js';
@@ -87,6 +88,8 @@ export async function 팜폰으로돌린다(
   폰화면?: (url: string, 이름?: string) => void,
   보내기: (요청: ScenarioExecuteRequest) => Promise<ScenarioExecuteResponse> = callScenarioRunner,
   표시?: 요청표시,
+  // 정기 실행 세트가 정한 디바이스 — 빈 폰 대신 이 디바이스를 이 번호표로 쓴다. 예약 구간이 지나 거절되면 사유는 예약지남이다 (정기실행 §3.16 "디바이스 예약")
+  고정?: { serial: string; 번호표: string; 예약?: 회차예약; 놓기: (토큰: string | undefined) => Promise<void> },
 ): Promise<ScenarioExecuteResponse> {
   const 팜 = 팜주소();
   // 요청을 받은 뒤 서버를 다시 띄우며 값을 지웠을 때뿐이다 — 실행 통로가 FARM_OFF 로 먼저 거절한다
@@ -97,7 +100,7 @@ export async function 팜폰으로돌린다(
   } catch (err) {
     return 못돌린응답(요청.parts.length, `누른 사람의 Device VISION 토큰을 받지 못했습니다: ${err instanceof Error ? err.message : String(err)}`);
   }
-  const 못잡음 = (까닭: string) => 못돌린응답(요청.parts.length, 까닭);
+  const 못잡음 = (까닭: string) => 못돌린응답(요청.parts.length, 예약이지났나(고정?.예약) ? 예약지남 : 까닭);
   if (폰 === 'chrome') {
     return 폰Chrome으로(
       팜,
@@ -127,5 +130,6 @@ export async function 팜폰으로돌린다(
     토큰,
     거를패키지(실은.app),
     표시,
+    고정,
   );
 }

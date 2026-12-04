@@ -1,6 +1,8 @@
 // Device VISION 에서 디바이스를 할당한다. 조건 할당(빈 디바이스를 VISION 이 선택)과 번호 할당이고 정식 실행의 멀티 디바이스 실행이 쓴다 (도메인/실행 §3.2 "멀티 디바이스 실행")
 // farm.ts 가 300줄에 닿아 여기 둔다
 
+import { 예약번호표인가 } from '../sched/reserveTicket.js';
+
 import { 다시_볼_ms, 모델이름, 새번호표, 웹주소, 잡는다, 정리_기다림_ms, 팜머리, 팜_제한_ms, 폰을돌려준다, type 요청표시, type 잡은디바이스 } from './farm.js';
 
 /**
@@ -66,17 +68,26 @@ const 안풀리는거절 = /지금 연결돼 있지 않습니다|제외된 디�
  * 실행 창에서 선택한 디바이스 하나를 번호로 할당한다. 거절이면 그 문장이고, 다시는 다른 쪽이 쓰는 중(반납되면 빈다)일 때만 참이다.
  * 토큰 거절 · 끊긴 디바이스 · 제외된 디바이스는 기다려도 안 풀린다 — 조건잡기의 다시와 같은 기준이다. 답을 못 받으면 던진다 (도메인/실행 §3.2 "멀티 디바이스 실행" "디바이스 선택")
  */
-export async function 번호잡기(팜: string, serial: string, 분: number, 토큰: string | undefined, 부르기: typeof fetch = fetch, 표시?: 요청표시): Promise<잡은디바이스 | { 거절: string; 다시: boolean }> {
-  const 번호표 = 새번호표();
+export async function 번호잡기(
+  팜: string,
+  serial: string,
+  분: number,
+  토큰: string | undefined,
+  부르기: typeof fetch = fetch,
+  표시?: 요청표시,
+  // 정기 실행이 예약한 디바이스는 그 예약의 번호표다 — Device VISION 이 예약 시각에 시작해 둔 할당을 번호표가 같은 요청에만 넘겨준다 (정기실행 §3.16 "회차가 실행할 때")
+  번호표: string = 새번호표(),
+): Promise<잡은디바이스 | { 거절: string; 다시: boolean }> {
   let 답: Awaited<ReturnType<typeof 잡는다>>;
   try {
     답 = await 잡는다(팜, serial, 부르기, 분, 토큰, 번호표, 표시);
   } catch (err) {
     // 답이 늦었을 뿐 VISION 은 할당했을 수 있다. exclusive 라 남겨 두면 이 실행이 그 번호를 다시 요청할 때 자기 할당에 거절된다 — 팜폰으로처럼 반납을 한 번 보낸다 (AFX-F8-01).
-    // 번호표가 같아야 반납되므로 같은 계정의 다른 일이 쓰던 디바이스는 반납하지 않는다 (러너 §5.2 "번호표")
-    await 폰을돌려준다(팜, serial, 부르기, 토큰, 번호표);
+    // 번호표가 같아야 반납되므로 같은 계정의 다른 일이 쓰던 디바이스는 반납하지 않는다 (러너 §5.2 "번호표").
+    // 예약 번호표는 반납하지 않는다 — 반납하면 예약도 닫힌다. 같은 번호표로 다시 요청하면 그 할당을 그대로 받는다
+    if (!예약번호표인가(번호표)) await 폰을돌려준다(팜, serial, 부르기, 토큰, 번호표);
     throw err;
   }
   if ('거절' in 답) return { 거절: 답.거절, 다시: 답.상태 === 409 && !안풀리는거절.test(답.거절) };
-  return { serial, 번호표, 화면: 답.화면, 이름: await 모델이름(팜, serial, 부르기, 토큰) };
+  return { serial, 번호표, 화면: 답.화면, 이름: await 모델이름(팜, serial, 부르기, 토큰), ...(답.끝 !== undefined && { 끝: 답.끝 }) };
 }

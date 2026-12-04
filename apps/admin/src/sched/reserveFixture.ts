@@ -1,4 +1,4 @@
-// 정기 실행 디바이스 예약 DB 테스트의 공통 준비 — 가짜 Device VISION(예약 · 취소 · 반납) · 프로젝트 · 앱 · 웹 애플리케이션 · 호환성 세트 · 계정 (reserve-db · reserve-check-db 테스트)
+// 정기 실행 디바이스 예약 DB 테스트의 공통 준비 — 가짜 Device VISION(예약 · 취소 · 연장 · 반납) · 프로젝트 · 앱 · 웹 애플리케이션 · 호환성 세트 · 계정 (reserve-db · reserve-check-db · reserve-run-db 테스트)
 import http from 'node:http';
 
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -18,6 +18,7 @@ export function 예약차림(접두사: string) {
     예약들: new Map<string, 받은예약>(),
     취소들: [] as string[],
     반납들: [] as { serial: string; ticket: unknown }[],
+    연장들: [] as { serial: string; ticket: unknown }[],
     /** 예약 본문을 보고 거절 문장을 정한다. null 이면 받는다 */
     거절: (_b: 받은예약): string | null => null,
     /** 이 번호의 디바이스는 VISION 이 모른다(404) */
@@ -88,6 +89,11 @@ export function 예약차림(접두사: string) {
       팜상태.취소들.push(id);
       return 팜상태.예약들.delete(id) ? 답(204) : 답(404, { error: 'no such reservation' });
     }
+    const 연장 = /^\/api\/devices\/([^/]+)\/hold\/extend$/.exec(url);
+    if (req.method === 'POST' && 연장 !== null) {
+      팜상태.연장들.push({ serial: decodeURIComponent(연장[1]!), ticket: body.ticket });
+      return 답(409, { value: { refused: '늘리기는 사용 종료 10분 전부터 할 수 있습니다. 그때 30분을 더합니다' } });
+    }
     const 반납 = /^\/api\/devices\/([^/]+)\/hold$/.exec(url);
     if (req.method === 'DELETE' && 반납 !== null) {
       팜상태.반납들.push({ serial: decodeURIComponent(반납[1]!), ticket: body.ticket });
@@ -147,6 +153,7 @@ export function 예약차림(접두사: string) {
     팜상태.예약들.clear();
     팜상태.취소들.length = 0;
     팜상태.반납들.length = 0;
+    팜상태.연장들.length = 0;
     팜상태.없는.clear();
     팜상태.시작한.clear();
     팜상태.거절 = () => null;
