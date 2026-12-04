@@ -89,8 +89,11 @@ export function 감싼API들(파일들: readonly { 경로: string; 글: string }
     let 늘었다 = false;
     const 담기 = (찾음: { 자리: number; 앞: string } | null, 쓰기: boolean, 도구: number): void => {
       const 앞것 = 표.get(나);
-      if (찾음 === null || (앞것 !== undefined && (앞것.쓰기 || !쓰기))) return;
-      표.set(나, { 자리: 앞것?.자리 ?? 찾음.자리, 앞: 앞것?.앞 ?? 찾음.앞, 쓰기, 도구: 앞것?.도구 ?? 도구 });
+      if (찾음 === null) return;
+      // 요청 도구가 둘 이상(`a.get(경로); b.post(경로)`)이면 한 자리로 못 정해 아무 자리나 본다
+      const 새도구 = 앞것 === undefined || 앞것.도구 === 도구 ? 도구 : -1;
+      if (앞것 !== undefined && (앞것.쓰기 || !쓰기) && 앞것.도구 === 새도구) return;
+      표.set(나, { 자리: 앞것?.자리 ?? 찾음.자리, 앞: 앞것?.앞 ?? 찾음.앞, 쓰기: (앞것?.쓰기 ?? false) || 쓰기, 도구: 새도구 });
       늘었다 = true;
     };
     const 걷기 = (n: ts.Node): void => {

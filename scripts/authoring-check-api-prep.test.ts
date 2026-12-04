@@ -78,6 +78,9 @@ describe('admin경로들 · 원문밖경로', () => {
       'tests/ntf/NTF-FN-001.spec.ts:6 /v1/internal/d',
       'tests/ntf/NTF-FN-001.spec.ts:7 /v1/internal/e',
     ]);
+    const 둘 = [{ 경로: 감싼경로, 글: 'export async function 둘(a: APIRequestContext, 경로: string, b: APIRequestContext) {\n  await a.get(경로);\n  await b.post(경로);\n}' }];
+    const 둘글 = "import { 둘 } from './helpers/wrap.helper.js';\ntest('x', async ({ admin, request }) => {\n  await 둘(request, '/v1/internal/f', admin);\n});";
+    expect(원문밖경로([{ 경로: 'tests/ntf/NTF-FN-001.spec.ts', 글: 둘글 }], 아는, null, 둘)).toEqual([expect.stringMatching(/:3 \/v1\/internal\/f\. admin 으로 부른 경로가/)]);
   });
 
   it('기준 글에 이미 있던 주소는 앞 작성 몫이라 안 보고, 이번에 더한 주소만 본다', () => {
