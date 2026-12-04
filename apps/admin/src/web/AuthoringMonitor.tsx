@@ -2,7 +2,7 @@
 
 import type { AuthoringLogLine, AuthoringProgress } from './api.js';
 import { 단계글라벨 } from './authoringStatus.js';
-import { 단계판만들기, 단계화면찾기, 실행확인단계인가, 이어받음찾기 } from './authoringSteps.js';
+import { 단계판만들기, 단계화면찾기, 실행확인단계인가, 이어받음찾기, type 순서종류 } from './authoringSteps.js';
 import { use말, use언어 } from './i18n.js';
 import { 시각글자 as 시각 } from './remainText.js';
 
@@ -39,7 +39,7 @@ export function AuthoringMonitor({
   시작,
   저장,
   지금,
-  디바이스 = false,
+  종류,
 }: {
   진척: AuthoringProgress;
   /** 새 칸이 일부만 와서 세부 단계가 없을 때 쓰는 지금 단계 글 */
@@ -49,13 +49,13 @@ export function AuthoringMonitor({
   /** 진척을 저장한 시각(stageAt) — 세션 시간은 이때까지다 */
   저장: Date | null;
   지금: number;
-  /** 앱 · 게임 애플리케이션 — 디바이스 표지가 아직 없어도 단계 순서를 디바이스 순서로 */
-  디바이스?: boolean;
+  /** 애플리케이션 종류 · fun QA — 앞 단계 표지가 아직 없어도 남은 단계를 그 순서로 */
+  종류?: 순서종류;
 }) {
   const t = use말();
   const 언어 = use언어();
   const { sessions, steps, contextPct, lastSaid, lastSaidAt, requirements: 요구, run, waiting } = 진척;
-  const 판 = steps === undefined ? null : 단계판만들기(steps, 디바이스);
+  const 판 = steps === undefined ? null : 단계판만들기(steps, 종류);
   const 이어받음 = steps === undefined || sessions === undefined ? null : 이어받음찾기(steps, sessions);
   const 지금표지 = 판?.지금.name ?? null;
   // 자식이 끝났으면(올리는 중 · PC 를 비켜 준 동안) 마지막 표지는 지난 일이다 — 에이전트 단계 글을 쓴다
