@@ -274,6 +274,15 @@ describe('도우미찾기', () => {
     expect(도우미찾기(t, '../a', '계정만들기')).toBeNull();
   });
 
+  it('두 파일이 같은 이름을 내보내면 디바이스 없이 API 를 부르는 파일을 고른다 — 이름 순으로 앞선 디바이스 파일이 아니라 (LEFT-F1-34)', () => {
+    const t = 트리();
+    const 자리 = join(t, 'tests', 'a', 'helpers');
+    writeFileSync(join(자리, 'a-screen.helper.ts'), 'export async function 글읽기(driver, 번호) { await driver.$("~글").click(); }\n');
+    writeFileSync(join(자리, 'b-api.helper.ts'), "export function 글읽기(누구, 번호) { return fetch(`/api/v1/statuses/${번호}`); }\n");
+    expect(도우미찾기(t, 'a', '글읽기')).toBe(join(자리, 'b-api.helper.ts'));
+    expect(도우미찾기(t, 'a', '계정만들기')).toBe(join(자리, 'account.helper.ts'));
+  });
+
   it('let · var · function* · async function* 선언과 export { 이름 } · export { 안 as 이름 } 목록도 찾고, as 앞 이름과 목록에 없는 이름은 안 찾는다', () => {
     const 글 = "export let 엘 = async (request) => 1;\nexport var 브이 = 1;\nexport async function* 제너(request) {}\nconst 내부 = 1;\nconst 가 = 1;\nconst 나 = 2;\nexport { 내부, 가 as 바깥, type 형 };\n";
     for (const 이름 of ['엘', '브이', '제너', '내부', '바깥', '형']) expect(내보내나(글, 이름), 이름).toBe(true);

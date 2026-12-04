@@ -277,12 +277,14 @@ describe('앱부르는경로들 — 감싼 함수 · 변수 · 이어 붙이기�
       "const 길 = '/api/v1/lists';",
       'await request.post(길);',
       "await api(나, 'GET', '/api/v1/' + 'follow_requests');",
+      'const 토큰들 = new Map();',
       "토큰들.get('/api/v1/x');",
       "토큰들.delete('/api/v1/y');",
       "await admin.delete('/api/v1/admin/z');",
-      "await req.post('/api/v1/w');",
+      "await ctx.get('/api/v1/w');",
+      "res.headers.get('/x/y');",
     ].join('\n');
-    expect(앱부르는경로들(글).map((x) => `${String(x.줄)}:${x.주소}`)).toEqual(['2:/api/v1/lists', '3:/api/v1/follow_requests', '6:/api/v1/admin/z', '7:/api/v1/w']);
+    expect(앱부르는경로들(글).map((x) => `${String(x.줄)}:${x.주소}`)).toEqual(['2:/api/v1/lists', '3:/api/v1/follow_requests', '7:/api/v1/admin/z', '8:/api/v1/w']);
   });
 
   it('앱준비결과는 이번에 바뀐 케이스 파일이 직접 넘긴 경로도 가이드와 맞춰 본다', () => {
@@ -312,6 +314,11 @@ describe('세팅줄없는준비 — 디바이스에서 Pass 한 케이스의 준
     writeFileSync(join(자료, 'app-route.txt'), '## 데이터 세팅 (SETUP) — 1줄\n- 팔로우 하기 → 팔로우 있음 · 확인 · 도우미 팔로우(누구, 이름)');
     expect(세팅줄없는준비([케이스], Pass, 자료, 인가, API)).toEqual({ 없음: [], 화면키: [] });
     expect(세팅줄없는준비([케이스], new Set(), 자료, 인가, API).없음).toEqual([]);
+  });
+
+  it('verify · expect 인자 안에서 부른 확인용 읽기는 세팅 줄을 요구하지 않는다', () => {
+    const 확인 = { 경로: 케이스.경로, 글: "await verify('글이 있다', await 글쓰기(나, '가'), true);\nexpect(await 팔로우(나, 'x')).toBe(1);" };
+    expect(세팅줄없는준비([확인], new Set([확인.경로]), 자료, 인가, API).없음).toEqual([]);
   });
 
   it('이번에 적은 줄에 화면 키가 있으면 경고하고, 기준 글에 있던 부르기는 안 본다', () => {

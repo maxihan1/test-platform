@@ -79,7 +79,7 @@ describe('실행 — 도우미 함수 하나를 어드민 키 머리로 부른�
     expect(받은머리).toBe(키.value);
     받은머리 = undefined;
     expect(await 실행(['g', '골드주기'], 트리(), { PLATFORM_BASE_URL: 주소, PLATFORM_ADMIN_KEY: JSON.stringify(키) })).toBe(2);
-    expect(오류.mock.calls.at(-1)?.[0]).toMatch(/어드민 키가 없다/);
+    expect(오류.mock.calls.at(-1)?.[0]).toMatch(/키 줄 주소\(baseUrl\)가 없다 — 키를 넘긴 작성 에이전트가 이 명령보다 옛 버전이다/);
     expect(받은머리).toBeUndefined();
   });
 

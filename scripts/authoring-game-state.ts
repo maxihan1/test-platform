@@ -37,7 +37,7 @@ export function 결과글(값: unknown, 비밀들: readonly string[]): string {
 
 /**
  * 에이전트가 넘긴 PLATFORM_ADMIN_KEY — 깨졌으면 없는 것으로 본다(값을 글에 싣지 않는다).
- * baseUrl 은 키가 붙은 대상 서버 줄 주소다. 불러 보기 명령은 키를 이 주소로만 보낸다. PLATFORM_BASE_URL 은 AI 가 명령 앞에 붙여 바꿀 수 있어서다(2026-12-04 LEFT-F1-34)
+ * baseUrl 은 키가 붙은 대상 서버 줄 주소다. 불러 보기 명령은 키를 이 주소로만 보낸다. AI 가 명령 앞에 붙인 PLATFORM_BASE_URL 로 키가 가지 않게 하려는 것이다(2026-12-04 LEFT-F1-34)
  */
 export function 어드민키(글: string | undefined): { header: string; value: string; baseUrl: string | null } | null {
   try {
@@ -58,8 +58,12 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     return 2;
   }
   const 키 = 어드민키(env.PLATFORM_ADMIN_KEY);
-  if (키 === null || 키.baseUrl === null) {
+  if (키 === null) {
     console.error('[상태 도우미] 어드민 키가 없다(앱 줄에 어드민 키가 없다) — 도우미를 못 부른다. 그 준비가 필요한 창 · 케이스는 보류다');
+    return 2;
+  }
+  if (키.baseUrl === null) {
+    console.error('[상태 도우미] 어드민 키에 키 줄 주소(baseUrl)가 없다 — 키를 넘긴 작성 에이전트가 이 명령보다 옛 버전이다. 보류하지 말고 결과 요약에 이 줄을 그대로 적는다');
     return 2;
   }
   let 넘길: unknown[];

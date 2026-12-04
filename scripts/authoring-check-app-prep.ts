@@ -13,6 +13,7 @@ import { type 바뀐글, 경로형태, 도우미읽기, 앱부르는경로들, �
 import { 가이드폴더 } from './authoring-guide.js';
 import { 폰판정들 } from './authoring-run3-env.js';
 import { 폰기록 } from './authoring-run3-phone-base.js';
+import { 케이스파일읽기 } from './authoring-gate3.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
 const 읽기상한 = 8_000_000;
@@ -82,11 +83,12 @@ export function 근거없는준비(
   });
 }
 
-/** 앱 디바이스 실행 기록(`AUTHORING_GATE3_DIR`)에서 Pass 한 케이스 파일(저장소 기준 경로). 기록 자리가 없으면 빈 목록 */
-export function 앱Pass파일들(결과폴더: string | undefined): Set<string> {
+/** 앱 디바이스 실행 기록(`AUTHORING_GATE3_DIR`)에서 지금 내용으로 Pass 한 케이스 파일(저장소 기준 경로). 내용이 바뀌기 전 판은 안 센다. 기록 자리가 없으면 빈 목록 */
+export function 앱Pass파일들(결과폴더: string | undefined, 트리: string, 폴더: string): Set<string> {
   if (!결과폴더) return new Set();
   const 판들 = 폰기록(결과폴더, '앱').판들;
-  return new Set(폰판정들(Object.fromEntries([...판들.keys()].map((f) => [f, 0])), 판들).filter(([, p]) => p.상태 === '초록').map(([f]) => `tests/${f}`));
+  const 대상 = Object.fromEntries(케이스파일읽기(트리, 폴더, 결과폴더).filter((f) => 판들.has(f.경로)).map((f) => [f.경로, f.때]));
+  return new Set(폰판정들(대상, 판들).filter(([, p]) => p.상태 === '초록').map(([f]) => `tests/${f}`));
 }
 
 /**
@@ -118,12 +120,12 @@ export function 세팅줄없는준비(
     if (!Pass파일들.has(c.경로)) continue;
     const 기준글 = 기준글들?.get(c.경로);
     const 있던 = new Set(기준글 === undefined ? [] : 준비부름들(기준글, API이름들, 갈린, c.경로).map((b) => b.이름));
-    for (const { 이름, 줄 } of 준비부름들(c.글, API이름들, 갈린, c.경로)) {
+    for (const { 이름, 줄 } of 준비부름들(c.글, API이름들, 갈린, c.경로, true)) {
       if (있던.has(이름) || 짚은.has(이름) || !(API이름들.has(이름) || 도우미인가(이름))) continue;
       짚은.add(이름);
       const 키 = 이번.get(이름);
       if (키 === undefined && !받은.has(이름)) {
-        없음.push(`${c.경로}:${String(줄)} ${이름} — 디바이스에서 Pass 한 케이스의 준비 도우미인데 데이터 세팅 줄이 없다. app-route.json 에 SETUP 줄(helper "${이름}" · status "OK" · 화면 키 없이)을 더한다`);
+        없음.push(`${c.경로}:${String(줄)} ${이름} — 디바이스에서 Pass 한 케이스의 준비 도우미인데 데이터 세팅 줄이 없다. app-route.json 에 SETUP 줄(helper "${이름}" · status "OK" · 화면 키 없이)을 더한다. 시작 상태를 만들지 않는 확인용 읽기면 verify 인자 안에서 부른다`);
       } else if (typeof 키 === 'string') {
         화면키.push(`${이름} — 이번에 적은 데이터 세팅 줄에 화면 키(${키})가 있다. 케이스 준비 도우미는 화면 키 없이 적는다. 그 데이터가 없으면 ${키} 가 안 뜰 때만 그대로 둔다`);
       }

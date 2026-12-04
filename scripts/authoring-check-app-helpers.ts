@@ -65,8 +65,17 @@ export function 주소값(n: ts.Expression, sf: ts.SourceFile, 깊이 = 0): stri
   return null;
 }
 
-// Map · URLSearchParams · Headers 도 get · delete 를 가져 `토큰들.get('/x/y')` 를 경로로 읽었다. 이 둘은 받는 쪽이 request · admin 일 때만 본다(2026-12-04 LEFT-F1-34 — 앱 폴더 넷에서 받는 쪽이 그 밖인 get · delete 는 모두 API 가 아니었다)
+// Map · URLSearchParams · Headers 도 get · delete 를 가져 `토큰들.get('/x/y')` 를 경로로 읽었다. 받는 객체가 그런 것으로 보이면 안 본다(2026-12-04 LEFT-F1-34).
+// 보이는 const 가 `new Map(…)` 같은 것이거나 속성 이름이 headers · searchParams 같은 것일 때다. 그 밖(api · ctx · this.request)은 전처럼 본다
 const 맵메서드 = new Set(['get', 'delete']);
+const 맵생성자 = /^(?:Map|WeakMap|Set|URLSearchParams|Headers|FormData)$/;
+const 맵속성 = /^(?:headers|searchParams|params|query|cookies)$/;
+function API아닌받는것(받는: ts.Expression): boolean {
+  if (ts.isPropertyAccessExpression(받는)) return 맵속성.test(받는.name.text);
+  if (!ts.isIdentifier(받는)) return false;
+  const 초기 = 상수찾기(받는.text, 받는);
+  return 초기 !== null && ts.isNewExpression(초기) && ts.isIdentifier(초기.expression) && 맵생성자.test(초기.expression.text);
+}
 
 /**
  * 앱 도우미 · 케이스 파일이 부르는 경로. 메서드 부르기(`request.post('/…')`) · `new URL('/…', …)` · `fetch('/…')` 의 첫 인자와,
@@ -80,7 +89,7 @@ export function 앱부르는경로들(글: string, API함수들: ReadonlySet<str
     if (ts.isCallExpression(n) || ts.isNewExpression(n)) {
       const 인자들 = [...(n.arguments ?? [])];
       const 부름 = n.expression;
-      const 메서드 = ts.isPropertyAccessExpression(부름) && HTTP방법.has(부름.name.text) && (!맵메서드.has(부름.name.text) || (ts.isIdentifier(부름.expression) && 준비첫인자.has(부름.expression.text)));
+      const 메서드 = ts.isPropertyAccessExpression(부름) && HTTP방법.has(부름.name.text) && !(맵메서드.has(부름.name.text) && API아닌받는것(부름.expression));
       const 첫인자만 = ts.isNewExpression(n) ? ts.isIdentifier(부름) && 부름.text === 'URL' : 메서드 || (ts.isIdentifier(부름) && 부름.text === 'fetch');
       const 감싼함수 = ts.isCallExpression(n) && ((ts.isIdentifier(부름) && API함수들.has(부름.text)) || 인자들.some((a) => ts.isStringLiteral(a) && 방법글자.test(a.text)));
       for (const a of 첫인자만 ? 인자들.slice(0, 1) : 감싼함수 ? 인자들 : []) {
@@ -224,9 +233,16 @@ export const API도우미들 = (도우미글들: readonly 바뀐글[]): Set<stri
 /**
  * 케이스 파일에서 준비 도우미 부름. API 를 부르는 도우미(`API도우미들`)는 첫 인자와 상관없이 보고, 그 밖에는 첫 인자가 request · admin 인 부르기(`글만들기(request, …)`)를 본다.
  * 맨이름 부르기 · 이름을 변경해 가져온 것(`import { 글쓰기 as 글 }`) · 도우미 파일을 통째로 가져온 이름(`import * as 도`)으로 부른 것(`도.글쓰기(…)`)이다. 화면 객체 메서드는 이름이 같아도 아니다.
- * `갈린` 이름(두 도우미 파일이 내보내고 한쪽만 대상)은 케이스 `경로` 에서 import 가 가리키는 파일이 대상 쪽일 때만 본다. 가져온 곳을 모르면 안 본다
+ * `갈린` 이름(두 도우미 파일이 내보내고 한쪽만 대상)은 케이스 `경로` 에서 import 가 가리키는 파일이 대상 쪽일 때만 본다. 가져온 곳을 모르면 안 본다.
+ * `확인빼기` 면 verify · expect 인자 안에서 부른 것은 뺀다(데이터 세팅 줄 검사 — 확인용 읽기에 세팅 줄을 요구하지 않게)
  */
-export function 준비부름들(글: string, API이름들: ReadonlySet<string> = new Set(), 갈린: ReadonlyMap<string, ReadonlySet<string>> = new Map(), 경로 = ''): { 이름: string; 줄: number }[] {
+export function 준비부름들(
+  글: string,
+  API이름들: ReadonlySet<string> = new Set(),
+  갈린: ReadonlyMap<string, ReadonlySet<string>> = new Map(),
+  경로 = '',
+  확인빼기 = false,
+): { 이름: string; 줄: number }[] {
   const sf = 파싱(글);
   const 통째 = new Map<string, string | null>();
   const 원래이름 = new Map<string, string>();
@@ -246,6 +262,8 @@ export function 준비부름들(글: string, API이름들: ReadonlySet<string> =
   }
   const 들: { 이름: string; 줄: number }[] = [];
   const 걷기 = (n: ts.Node): void => {
+    // 확인빼기면 verify · expect 인자 안의 부르기(확인용 읽기)는 준비가 아니라 안 본다
+    if (확인빼기 && ts.isCallExpression(n) && ts.isIdentifier(n.expression) && (n.expression.text === 'verify' || n.expression.text === 'expect')) return;
     if (ts.isCallExpression(n)) {
       const 부름 = n.expression;
       const 통 = ts.isPropertyAccessExpression(부름) && ts.isIdentifier(부름.expression) && 통째.has(부름.expression.text) ? 부름.expression.text : null;
