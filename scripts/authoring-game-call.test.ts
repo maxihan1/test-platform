@@ -81,7 +81,7 @@ describe('실행', () => {
     expect(JSON.parse(readFileSync(join(자료, 'game-play', 이름), 'utf8'))).toMatchObject({
       함수: '함수부르기', 인자: ['--call', '/Lumikantle|Lumikantle.SetInvincible|true', '--read', '/Lumikantle|Lumikantle.Invincible'], 치트: true, call: ['/Lumikantle|Lumikantle.SetInvincible|true'], 값: { 함수부르기: { 비교: 'Lumikantle.Invincible false → true' } }, 못한것: [],
     });
-    expect(JSON.parse(readFileSync(join(자료, 'game-cheat.json'), 'utf8'))).toMatchObject({ 장면: 'Stage4' });
+    expect(JSON.parse(readFileSync(join(자료, 'game-cheat.json'), 'utf8'))).toMatchObject({ 장면: 'Stage4', call: ['/Lumikantle|Lumikantle.SetInvincible|true'] });
     expect(String(찍음.mock.calls[0]?.[0])).toContain('경고 칸에 적을 비교: Lumikantle.Invincible false → true');
     expect(배운준비함수(자료).배운).toEqual(['/Lumikantle|Lumikantle.SetInvincible|true']);
   });

@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import type { Found, Game } from 'control-cli';
 
 import { 게임자리 } from './authoring-game.js';
+import { 진행만덧 } from './authoring-game-cheat-mark.js';
 import { 값파일있나, 넘겨본값다시읽을까, 종류 } from './authoring-game-bundles.js';
 import { 새종류펼치기, 펼칠상한 } from './authoring-game-play-expand.js';
 import { 값파일들 } from './authoring-game-values.js';
@@ -202,11 +203,13 @@ export function 세기시작(게임: 셀게임, 간격ms: number, 시작: number
         나온.화면것.push(k);
         continue;
       }
+      // 함수 부르기 · 웨이브 넘기기 뒤 같은 판이면(치트 표시가 남았다) 조작 도우미 판도 값 파일에 진행만 표시를 단다
+      const 이덧 = 덧 ?? 진행만덧(자료, 지금장면 ?? 장면);
       // 지도에 이름만 있고 값 파일이 없는 종류도 펼친다 — #16054 지도는 이름만 적은 줄이 많아 이대로면 값 줄 막기를 비켜 간다
       if (지도에있나(지도, k)) {
-        if (자료 === undefined || (값파일있나(자료, k) && !넘겨본값다시읽을까(자료, k, 덧 !== undefined))) continue;
+        if (자료 === undefined || (값파일있나(자료, k) && !넘겨본값다시읽을까(자료, k, 이덧 !== undefined))) continue;
       } else 나온.지도에없음.push(k);
-      await 새종류펼치기({ 나온, 종류: k, 찾음: f, 초, 펼칠까, 게임: 지킨 as unknown as Game, 장면: 지금장면 ?? 장면, 그침인가: (e) => e instanceof 그침, ...(자료 === undefined ? {} : { 자료 }), ...(덧 === undefined ? {} : { 덧 }), ...(부름 === undefined ? {} : { 부름 }) });
+      await 새종류펼치기({ 나온, 종류: k, 찾음: f, 초, 펼칠까, 게임: 지킨 as unknown as Game, 장면: 지금장면 ?? 장면, 그침인가: (e) => e instanceof 그침, ...(자료 === undefined ? {} : { 자료 }), ...(이덧 === undefined ? {} : { 덧: 이덧 }), ...(부름 === undefined ? {} : { 부름 }) });
     }
   };
   const 해본다 = async (펼칠까: boolean): Promise<void> => {

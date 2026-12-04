@@ -274,7 +274,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   // 이 판은 웨이브를 넘긴 판이다 — 이어서 부른 조작 도우미 기록에 치트 표시를 달게 장면과 때를 남긴다
   if (돈단계 > 0) {
     const 지금장면 = await 해본다('장면 읽기', () => game.scenes());
-    const 표시못씀 = 치트표시쓰기(자료, typeof 지금장면?.active === 'string' ? 지금장면.active : null);
+    const 표시못씀 = 치트표시쓰기(자료, typeof 지금장면?.active === 'string' ? 지금장면.active : null, 표시.call);
     if (표시못씀 !== null) 못한것.push(`치트 표시 파일 쓰기: ${표시못씀}`);
   }
   const r: 조작결과 & { 치트: true; call: string[]; 곳: string } = {

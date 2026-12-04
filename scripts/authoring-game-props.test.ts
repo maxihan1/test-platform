@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { type 펼친것, 더읽을것, 펼쳐남기기, 펼쳐읽기, 펼친글, 실행 } from './authoring-game-props.js';
 import { 종류표만들기 } from './authoring-game-bundles.js';
+import { 치트표시쓰기 } from './authoring-game-cheat-mark.js';
 
 let 자리들: string[] = [];
 afterEach(() => {
@@ -219,6 +220,15 @@ describe('실행', () => {
     찍힘.mockClear();
     expect(await 실행(['/Pool/Ghost(Clone)[0]'], 트리(), { AUTHORING_GAME_DIR: 자료 }, 가짜([]))).toBe(0);
     expect(찍힘.mock.calls.flat().join('\n')).toContain('앞서 읽은 것을 그대로 둔다 — 확인 줄은 그 파일(game-props/)의 값으로 적는다');
+  });
+
+  it('함수 부르기 뒤 같은 판에서 손으로 펼친 값 파일에도 진행만 표시와 부른 함수를 단다 (PR #1210 남은 것)', async () => {
+    const 자료 = mkdtempSync(join(tmpdir(), 'game-props-data-'));
+    자리들.push(자료);
+    치트표시쓰기(자료, 'Stage', ['/Shop|Shop.AddGold|100']);
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    expect(await 실행(['/Pool/Ghost(Clone)[0]'], 트리(), { AUTHORING_GAME_DIR: 자료 }, 가짜([]))).toBe(0);
+    expect(JSON.parse(readFileSync(join(자료, 'game-props', 'Ghost.json'), 'utf8'))).toMatchObject({ 종류: 'Ghost', 진행만: true, call: ['/Shop|Shop.AddGold|100'] });
   });
 
   it('번호 주소(//*[@id=5])로 불러도 값 파일 종류는 오브젝트 실제 경로에서 만든다', async () => {
