@@ -8,6 +8,7 @@ const 연결 = process.env.DATABASE_URL;
 describe.skipIf(연결 === undefined)('정기 실행 세트 저장 때 디바이스 예약', { timeout: 60_000 }, () => {
   const { 차림, 팜상태, 부르기, 기본, 줄들, 만들기, 준비, 비우기, 정리 } = 예약차림('XKV');
   const 멀티케이스 = 'XKV-FN-001';
+  const 단일케이스 = 'XKV-FN-002';
   const 거절말 = async (몸: object) => {
     const res = await 부르기('POST', '/api/sched/sets', 몸);
     expect(res.statusCode, res.body).toBe(400);
@@ -21,7 +22,7 @@ describe.skipIf(연결 === undefined)('정기 실행 세트 저장 때 디바이
   beforeAll(준비);
   beforeEach(비우기);
   afterAll(async () => {
-    await 차림.pool.query('DELETE FROM test_case WHERE tc_id = $1', [멀티케이스]);
+    await 차림.pool.query('DELETE FROM test_case WHERE tc_id = ANY($1::text[])', [[멀티케이스, 단일케이스]]);
     await 정리();
   });
 
@@ -89,6 +90,21 @@ describe.skipIf(연결 === undefined)('정기 실행 세트 저장 때 디바이
     } finally {
       await 차림.pool.query('DELETE FROM scenario_version WHERE scenario_id = ANY($1::bigint[])', [[앱단계, 웹단계]]);
       await 차림.pool.query('DELETE FROM scenario WHERE id = ANY($1::bigint[])', [[앱단계, 웹단계]]);
+    }
+  });
+
+  it('케이스를 골라 담은 기능 줄도 멀티 디바이스 케이스를 골랐을 때만 디바이스 2대 이상을 요구한다', async () => {
+    const 넣기 = (tc: string, 디바이스: number | null) =>
+      차림.pool.query(`INSERT INTO test_case (tc_id, name, file_path, param_schema, expected_schema, is_active, devices) VALUES ($1, $1, 'tests/xkv/a.spec.ts', '{}', '{}', true, $2)`, [tc, 디바이스]);
+    await 넣기(멀티케이스, 2);
+    await 넣기(단일케이스, null);
+    try {
+      const 줄 = (tcIds: string[]) => [{ kind: 'FN', service: 'XKV', tcIds }];
+      expect(await 거절말(기본({ items: 줄([멀티케이스, 단일케이스]) }))).toBe('devices: 멀티 디바이스 케이스가 있어 디바이스를 2대 이상 선택해야 합니다');
+      await 만들기(기본({ name: '단일만', items: 줄([단일케이스]) }));
+      await 만들기(기본({ name: '멀티 2대', items: 줄([멀티케이스]), devices: ['XKV-D1', 'XKV-D2'] }));
+    } finally {
+      await 차림.pool.query('DELETE FROM test_case WHERE tc_id = ANY($1::text[])', [[멀티케이스, 단일케이스]]);
     }
   });
 
