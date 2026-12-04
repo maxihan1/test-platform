@@ -108,6 +108,8 @@ describe.skipIf(연결 === undefined)('실행팜토큰 · 사람팜토큰 · 서
     expect(await 팜사용자id('xftr-off')).toBeUndefined();
     expect(await 팜사용자id('xftr-local')).toBeUndefined();
     vi.stubEnv('AUTH_ISSUER', '');
+    vi.stubEnv('AUTH_CLIENT_ID', '');
+    vi.stubEnv('AUTH_CLIENT_SECRET', '');
     expect(await 팜사용자id('xftr-on')).toBeUndefined();
   });
 
