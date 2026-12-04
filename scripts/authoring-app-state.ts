@@ -139,7 +139,8 @@ const 경로만 = (주소: string): string => {
 
 /**
  * 도우미가 받은 4xx · 5xx 응답을 모은다 — request 의 메서드와 전역 fetch 를 감싼다. 던지지 않는 도우미의 불러 본 기록이 근거가 되던 구멍이다(PR #1212 남은 것).
- * 되돌리기를 꼭 불러 전역 fetch 를 원래대로 둔다
+ * 되돌리기를 꼭 불러 전역 fetch 를 원래대로 둔다.
+ * ponytail: 받은 request 와 전역 fetch 만 본다. 도우미가 request.newContext · node:http 로 따로 부르면 못 본다. 그런 도우미가 나오면 newContext 도 감싼다
  */
 export function 응답지켜보기(): { 감싸기: (r: APIRequestContext) => APIRequestContext; 틀린: string[]; 되돌리기: () => void } {
   const 틀린: string[] = [];
@@ -158,7 +159,9 @@ export function 응답지켜보기(): { 감싸기: (r: APIRequestContext) => API
         if (typeof k !== 'string' || !HTTP방법.has(k)) return (v as (...a: unknown[]) => unknown).bind(t);
         return async (주소: unknown, 설정?: { method?: string }) => {
           const res = await (v as (u: unknown, o?: unknown) => Promise<{ status(): number; url(): string }>).call(t, 주소, 설정);
-          적기(res.status(), k === 'fetch' ? (설정?.method ?? 'GET') : k, res.url());
+          // request.fetch(요청 객체) 는 방법이 그 객체에 있다
+          const 객체방법 = typeof (주소 as { method?: unknown } | null)?.method === 'function' ? (주소 as { method: () => string }).method() : 'GET';
+          적기(res.status(), k === 'fetch' ? (설정?.method ?? 객체방법) : k, res.url());
           return res;
         };
       },
@@ -247,7 +250,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   try {
     값 = await (함수 as (...a: unknown[]) => unknown)(...(요청 === null ? [] : [응답.감싸기(요청)]), ...넘길);
   } catch (e) {
-    const 글 = e instanceof Error ? e.message : String(e);
+    // 4xx 뒤 본문 읽기에서 던지면 던진 글만으로는 원인을 모른다. 받은 응답을 같이 적는다
+    const 글 = `${e instanceof Error ? e.message : String(e)}${응답.틀린.length > 0 ? ` (응답 ${응답.틀린.slice(0, 5).join(' · ')})` : ''}`;
     남기기({ 오류: 글 });
     const 안넣음 = 요청 === null ? '첫 매개변수가 request · admin 이 아니라 request 를 넣지 않고 준 인자 그대로 불렀다. ' : '';
     console.error(`[앱 상태 도우미] ${이름} 이 던졌다 — ${비밀가리기(글, 비밀들)}\n${안넣음}driver · page · 화면 객체를 받는 도우미는 이 명령으로 못 부른다. 아니면 경로 · 본문을 가이드와 다시 맞춘다`);
@@ -259,7 +263,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   if (응답.틀린.length > 0) {
     const 글 = `응답 ${응답.틀린.slice(0, 5).join(' · ')}`;
     남기기({ 오류: 글 });
-    console.error(`[앱 상태 도우미] ${이름} 이 던지지 않았지만 ${글} 을 받았다 — 실패로 남긴다. 경로 · 본문을 가이드와 다시 맞추고 4xx 를 받으면 던지게 쓴다. 비우기 도우미는 없는 것을 지우지 말고 목록을 조회해 있는 것만 지운다`);
+    console.error(`[앱 상태 도우미] ${이름} 이 던지지 않았지만 ${비밀가리기(글, 비밀들)} 을 받았다 — 실패로 남긴다. 경로 · 본문을 가이드와 다시 맞추고 4xx 를 받으면 던지게 쓴다. 있나 확인 · 비우기는 404 · 409 를 받는 부르기 대신 목록을 조회해 있는 것만 지우고 없는 것만 만든다`);
     return 1;
   }
   남기기({ 값 });
