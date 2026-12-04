@@ -1,7 +1,7 @@
 // 정기 실행 세트 줄 판정 — 「프로시저 작성」을 켠 애플리케이션은 기능 줄 하나로 담는다 (도메인/정기실행 §3.16 「테스트 프로시저」)
 import { describe, expect, it } from 'vitest';
 
-import { 기준앱, 빠진셈, 빠진까닭, 저장문제, type 재료, type 줄, type 앱 } from './check.js';
+import { 기준앱, 디바이스줄인가, 빠진셈, 빠진까닭, 저장문제, type 재료, type 줄, type 앱 } from './check.js';
 
 const 앱하나 = (id: number, prefix: string, procedureMode: boolean): 앱 => ({ id, prefix, name: prefix, kind: 'APP', isActive: true, projectId: 1, procedureMode });
 const 재료 = (살아있는: string[] = []): 재료 => ({
@@ -50,5 +50,24 @@ describe('프로시저 작성을 켠 애플리케이션의 세트 줄', () => {
     expect(기준앱([줄하나('FN', 1), 줄하나('UI', 1)], [1, 2], 앱들)).toBe(1);
     expect(기준앱([줄하나('UI', 1)], [1, 2], 앱들)).toBeNull();
     expect(기준앱([줄하나('UI', 2)], [1, 2], 앱들)).toBe(2);
+  });
+});
+
+describe('디바이스를 쓰는 줄', () => {
+  it('Android 앱 · 모바일 게임의 기능 · UI 줄, 앱 케이스 단계가 든 E2E, 호환성 줄만 디바이스를 쓴다 — 웹 · API · PC 게임 줄은 아니다', () => {
+    const 앱들 = new Map<number, 앱>([
+      [1, { ...앱하나(1, 'MKA', false), kind: 'APP' }],
+      [2, { ...앱하나(2, 'MKW', false), kind: 'SCREEN' }],
+      [3, { ...앱하나(3, 'MKG', false), kind: 'GAME', gamePlatform: 'android' }],
+      [4, { ...앱하나(4, 'MKP', false), kind: 'GAME', gamePlatform: 'windows' }],
+      [5, { ...앱하나(5, 'MKI', false), kind: 'API' }],
+    ]);
+    const 시나리오 = (tcId: string) => ({ serviceId: 2, isActive: true, name: 's', runnable: true, parts: [{ kind: 'case' as const, tcId, params: {}, expected: {}, skipSteps: [] }] });
+    const 재: 재료 = { ...재료(), 앱들, 시나리오: new Map([[10, 시나리오('MKA-FN-001')], [11, 시나리오('MKW-FN-001')]]) };
+    expect([1, 2, 3, 4, 5].map((id) => 디바이스줄인가(줄하나('FN', id), 재))).toEqual([true, false, true, false, false]);
+    const e2e = (scenarioId: number): 줄 => ({ kind: 'E2E', serviceId: 2, tcIds: null, scenarioId, compatSetId: null });
+    expect(디바이스줄인가(e2e(10), 재)).toBe(true);
+    expect(디바이스줄인가(e2e(11), 재)).toBe(false);
+    expect(디바이스줄인가({ kind: 'COMPAT', serviceId: 2, tcIds: null, scenarioId: null, compatSetId: 1 }, 재)).toBe(true);
   });
 });

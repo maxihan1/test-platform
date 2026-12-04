@@ -35,7 +35,8 @@ export async function 예약하기(
   if (res.status === 201 && typeof 몸?.reservation?.id === 'string') return { id: 몸.reservation.id };
   if (res.status === 409) return { 거절: typeof 몸?.refused === 'string' ? 몸.refused : '다른 예약이 있습니다' };
   if (res.status === 404) return { 없는디바이스: true };
-  throw 못닿음('예약', `HTTP ${res.status}`);
+  // 401 · 403(토큰) · 400(본문)도 저장은 닿지 못함으로 막는다 — 로그에 상태와 VISION 의 말을 남겨 네트워크 탓과 가른다
+  throw 못닿음('예약', `HTTP ${res.status} ${JSON.stringify(몸)}`);
 }
 
 /**

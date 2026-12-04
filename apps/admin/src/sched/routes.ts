@@ -57,7 +57,7 @@ const 없음 = (reply: FastifyReply) => reply.code(404).send({ error: 'NOT_FOUND
 const 예약막힘답 = (reply: FastifyReply, 까닭: 예약까닭) => {
   if (까닭 === 'FARM_UNREACHABLE') return reply.code(502).send({ error: 'FARM_UNREACHABLE' });
   if ('conflicts' in 까닭) return reply.code(400).send({ error: 'INVALID_REQUEST', detail: 'DEVICE_RESERVED', conflicts: 까닭.conflicts });
-  return 잘못(reply, `devices: ${까닭.없는디바이스} 는 Device VISION 에 없는 디바이스입니다`);
+  return 잘못(reply, `devices: ${까닭.거절.serial} 를 Device VISION 이 예약하지 않았습니다 (${까닭.거절.말})`);
 };
 /** 저장 트랜잭션 안에서 부른다 — 앞으로의 예약을 저장한 세트 값과 맞춘다 */
 const 저장예약 = (c: Parameters<typeof 예약맞추기>[0], id: number) => 예약맞추기(c, id, '저장');
