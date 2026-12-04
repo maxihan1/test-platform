@@ -19,6 +19,10 @@ export async function 비밀되비침(request, 비밀번호) {
   throw new Error(\`되비침: \${비밀번호}\`);
 }
 export const 숫자 = 3;
+export async function 계정으로부르기(누구, 본문) {
+  return { 받은아이디: 누구.아이디, 암호길이: 누구.암호.length, 본문, 인자수: arguments.length };
+}
+export const 관리만들기 = async (admin, 이름) => (await admin.post('/api/admin/things', { data: { 이름 } })).status();
 `;
 
 let 서버: Server;
@@ -124,6 +128,51 @@ describe('실행 — request 꼴 도우미 하나를 대상 서버로 부른다'
     expect(await 실행(['a', '한줄도우미', '--admin'], 트리(), { PLATFORM_BASE_URL: 주소 })).toBe(2);
     expect(오류.mock.calls.at(-1)?.[0]).toMatch(/어드민 키 없음/);
     expect(받은길).toHaveLength(2);
+  });
+
+  it('첫 매개변수가 request · admin 이 아닌 도우미는 request 를 넣지 않고 준 인자 그대로 부른다 — 대상 서버 주소가 없어도 된다', async () => {
+    const 찍힘 = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await 실행(['a', '계정으로부르기', '[{"아이디":"u1","암호":"pw"},"글"]'], 트리(), {})).toBe(0);
+    expect(찍힘.mock.calls[0]?.[0]).toContain('"받은아이디": "u1"');
+    expect(찍힘.mock.calls[0]?.[0]).toContain('"인자수": 2');
+    // request 를 안 받는 도우미에 --admin 을 붙이면 키가 실린 줄 알게 되니 부르지 않는다
+    const 키 = JSON.stringify({ header: 'X-Admin', value: 'adm-secret-1' });
+    expect(await 실행(['a', '계정으로부르기', '[]', '--admin'], 트리(), { PLATFORM_BASE_URL: 주소, PLATFORM_ADMIN_KEY: 키 })).toBe(2);
+    expect(오류.mock.calls.at(-1)?.[0]).toMatch(/request 를 받지 않아/);
+  });
+
+  it('계정 자리표($loginId · $loginPassword)는 등록된 그 역할 계정 값으로 채워 넘기고 기록에는 자리표로 남긴다', async () => {
+    const 찍힘 = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const 자료 = mkdtempSync(join(tmpdir(), 'app-state-'));
+    자리들.push(자료);
+    const 계정 = JSON.stringify([{ role: '일반 회원', loginId: 'user-1', loginPassword: 'pw-secret-1' }, { role: '관리자', loginId: 'adm-9', loginPassword: 'pw-secret-22' }]);
+    const env = { AUTHORING_APP_DIR: 자료, PLATFORM_ACCOUNTS: 계정 };
+    expect(await 실행(['a', '계정으로부르기', '[{"아이디":"$loginId","암호":"$loginPassword"},"글"]'], 트리(), env)).toBe(0);
+    expect(찍힘.mock.calls[0]?.[0]).toContain('"받은아이디": "user-1"');
+    expect(찍힘.mock.calls[0]?.[0]).toContain('"암호길이": 11');
+    expect(await 실행(['a', '계정으로부르기', '[{"아이디":"$loginId:관리자","암호":"$loginPassword:관리자"},"글"]'], 트리(), env)).toBe(0);
+    expect(찍힘.mock.calls[1]?.[0]).toContain('"받은아이디": "adm-9"');
+    expect(찍힘.mock.calls[1]?.[0]).toContain('"암호길이": 12');
+    const 기록들 = readdirSync(join(자료, 앱기록자리)).map((f) => readFileSync(join(자료, 앱기록자리, f), 'utf8'));
+    expect(기록들).toHaveLength(2);
+    expect(JSON.parse(기록들[0]!)).toMatchObject({ 함수: '계정으로부르기', 인자: [{ 아이디: expect.stringMatching(/^\$loginId/), 암호: expect.stringMatching(/^\$loginPassword/) }, '글'] });
+    expect(기록들.join('\n')).not.toMatch(/pw-secret|user-1|adm-9/);
+    expect(await 실행(['a', '계정으로부르기', '[{"아이디":"$loginId:없는역할"}]'], 트리(), env)).toBe(2);
+    expect(오류.mock.calls.at(-1)?.[0]).toMatch(/"없는역할" 계정이 없다/);
+  });
+
+  it('첫 매개변수가 admin 인 도우미는 --admin 없이도 어드민 키를 싣고, 키가 없으면 부르지 않고 2', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const 키 = JSON.stringify({ header: 'X-Admin', value: 'adm-secret-1' });
+    expect(await 실행(['a', '관리만들기', '["가"]'], 트리(), { PLATFORM_BASE_URL: 주소, PLATFORM_ADMIN_KEY: 키 })).toBe(0);
+    expect(받은길).toEqual(['POST /api/admin/things']);
+    expect(받은머리).toEqual(['adm-secret-1']);
+    expect(await 실행(['a', '관리만들기', '["가"]'], 트리(), { PLATFORM_BASE_URL: 주소 })).toBe(2);
+    expect(오류.mock.calls.at(-1)?.[0]).toMatch(/어드민 키 없음/);
+    expect(받은길).toHaveLength(1);
   });
 
   it('주소가 없거나 함수가 없거나 함수가 아니거나 인자가 배열이 아니면 부르지 않고 2', async () => {
