@@ -8,7 +8,7 @@ import ts from 'typescript';
 import { API반영사본이름, 판파일이름 } from './authoring-api.js';
 import { 경로형태, 주소값, 줄번호, 파싱 } from './authoring-check-app-helpers.js';
 import { 가이드경로들, 같은길, 경로칸 } from './authoring-check-app-prep.js';
-import { type 감싼API, 감싼API들, 부르는경로들, 폴더감싼API } from './authoring-check-prep-paths.js';
+import { type 감싼API, 감싼API들, 부르는경로들, 폴더도우미글들 } from './authoring-check-prep-paths.js';
 import { 백틱벗기기, 표읽기 } from './authoring-md-table.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
@@ -62,15 +62,14 @@ export function 원문경로들(문서: unknown): { 메서드: string; 틀: stri
 
 /**
  * 케이스 파일에서 몸통 `admin` 으로 부른 경로. `admin.post(…)` 처럼 바로 부르면 글자로 적은 주소만 본다(도우미 파일의 부르는경로들은 const · 감싼 주소도 읽는다).
- * 감싼 API 함수(도우미 폴더 것과 케이스 파일 안에 만든 것)에 `admin` 과 같이 넘긴 경로(`관리지우기(admin, '/v1/…', 대상)`)도 본다. 이때는 const 주소도 따라간다.
- * `request` 로만 넘기면 시험 대상이라 안 본다(2026-12-04 LEFT-F1-50). 감싼 함수는 이름으로만 잇고, admin 이 요청 도구 자리인지는 안 가린다
+ * 감싼 API 함수(그 파일에서 부를 수 있는 것. 감싼API들 이 케이스 파일 안에 만든 것과 import 한 도우미 것을 준다)에 `admin` 과 같이 넘긴 경로(`관리지우기(admin, '/v1/…', 대상)`)도 본다.
+ * 이때는 const 주소도 따라간다. `request` 로만 넘기면 시험 대상이라 안 본다(2026-12-04 LEFT-F1-50). admin 이 요청 도구 자리인지는 안 가린다
  */
-export function admin경로들(글: string, 폴더감싼: 감싼API = new Map()): { 주소: string; 줄: number }[] {
+export function admin경로들(글: string, 감싼: 감싼API = new Map()): { 주소: string; 줄: number }[] {
   const 들: { 주소: string; 줄: number }[] = [];
   for (const m of 글.matchAll(/\badmin\s*\.\s*(?:get|post|put|patch|delete|head|fetch)\s*\(\s*(['"`])((?:\/|https?:\/\/|\$\{[^}]*\}\/)[^'"`\n]*?)\1/g)) {
     들.push({ 주소: m[2]!, 줄: 글.slice(0, m.index).split('\n').length });
   }
-  const 감싼 = new Map([...폴더감싼, ...감싼API들([글])]);
   if (감싼.size === 0) return 들;
   const sf = 파싱(글);
   const 걷기 = (n: ts.Node): void => {
@@ -96,13 +95,21 @@ export interface 파일글 {
  * 도우미는 받은 요청 도구가 admin 인지 인증 이름인지 몰라서다. 도우미가 감싼 API 함수(`관리지우기(admin, '/…', 대상)`)에 넘긴 경로도 본다(2026-12-04 LEFT-F1-39).
  * 케이스가 `api(…)` 로 부르는 경로는 시험 대상이라 kit 모양 확인이 본다
  */
-export function 원문밖경로(파일들: readonly 파일글[], 아는: readonly string[][], 기준?: ReadonlyMap<string, string> | null, 감싼: 감싼API = new Map()): string[] {
+export function 원문밖경로(파일들: readonly 파일글[], 아는: readonly string[][], 기준?: ReadonlyMap<string, string> | null, 도우미들: readonly 파일글[] = []): string[] {
+  const 바뀐 = new Set(파일들.map((f) => f.경로));
+  const 지금글들 = [...도우미들.filter((d) => !바뀐.has(d.경로)), ...파일들];
+  const 지금 = 감싼API들(지금글들);
+  // 기준 글은 기준 시점의 감싼 함수로 읽는다. 감싼 함수의 앞 경로만 변경해도 이번 작성 몫이다(2026-12-04 LEFT-F1-51)
+  const 옛감싼 = 감싼API들(지금글들.flatMap((f) => {
+    const 글 = 바뀐.has(f.경로) ? 기준?.get(f.경로) : f.글;
+    return 글 === undefined ? [] : [{ 경로: f.경로, 글 }];
+  }));
   return 파일들.flatMap((f) => {
     const 도우미 = /\/helpers\//.test(f.경로);
-    const 뽑기 = (글: string) => (도우미 ? 부르는경로들(글, 감싼) : admin경로들(글, 감싼));
+    const 뽑기 = (글: string, 감싼: 감싼API | undefined) => (도우미 ? 부르는경로들(글, 감싼) : admin경로들(글, 감싼));
     // 앞 작성이 쓴 경로는 이번 작성 몫이 아니다 — 기준 글에 같은 주소가 있으면 안 본다
-    const 옛 = new Set(뽑기(기준?.get(f.경로) ?? '').map((x) => x.주소));
-    return 뽑기(f.글).flatMap(({ 주소, 줄 }) => {
+    const 옛 = new Set(뽑기(기준?.get(f.경로) ?? '', 옛감싼.get(f.경로)).map((x) => x.주소));
+    return 뽑기(f.글, 지금.get(f.경로)).flatMap(({ 주소, 줄 }) => {
       const 칸 = 경로칸(주소);
       if (칸 === null || 옛.has(주소) || 아는.some((a) => 같은길(칸, a))) return [];
       return [`${f.경로}:${String(줄)} ${주소.slice(0, 80)}. ${도우미 ? '도우미가 부르는' : 'admin 으로 부른'} 경로가 API 문서 원문에도 애플리케이션 가이드에도 없다. 경로를 짐작하지 않는다. 원문 · 가이드에 있는 경로로 변경하거나 그 준비가 필요한 요구사항은 보류한다`];
@@ -170,7 +177,7 @@ export function API준비결과(
     .filter((f) => f.startsWith(`tests/${폴더}/`) && f.endsWith('.ts') && !f.endsWith('.test.ts') && existsSync(join(트리, f)))
     .map((f) => ({ 경로: f, 글: readFileSync(join(트리, f), 'utf8') }));
   const 기준 = 기준읽기(파일들.map((f) => f.경로));
-  const 밖 = 원문밖경로(파일들, 아는, 기준 instanceof Map ? 기준 : null, 폴더감싼API(트리, 폴더));
+  const 밖 = 원문밖경로(파일들, 아는, 기준 instanceof Map ? 기준 : null, 폴더도우미글들(트리, 폴더));
   // 원문을 못 읽었거나 기준 글을 못 읽어 앞 작성 경로를 못 가리면 경고로만 낸다
   const 경고만 = 원문.length === 0 || !(기준 instanceof Map);
   const 결과들: 결과[] = [];

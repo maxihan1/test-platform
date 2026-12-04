@@ -1,7 +1,7 @@
 // 웹 · API 준비 도우미가 부르는 경로 읽기. HTTP 메서드에 바로 넘긴 경로와, 경로를 매개변수로 받아 HTTP 메서드에 넘기는 감싼 함수에 넘긴 경로다
 // 앱 검사(authoring-check-app-helpers.ts 앱부르는경로들)와 따로 둔다. 웹 · API 도우미는 첫 인자로 디바이스 · 계정을 가르지 않는다
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 
 import ts from 'typescript';
 
@@ -24,21 +24,44 @@ function fetch쓰기(둘째: ts.Expression | undefined): boolean {
   return ts.isStringLiteralLike(m.initializer) ? 쓰는HTTP.has(m.initializer.text.toLowerCase()) : true;
 }
 
+type 감싼항목 = { 자리: number; 쓰기: boolean; 앞: string };
+type 함수 = ts.SignatureDeclaration & { body?: ts.Node };
+
 /**
- * 도우미 파일들에서 경로를 매개변수로 받아 HTTP 메서드의 첫 인자로 넘기는 함수(`apiPost(page, 경로)` · `${경로}/${대상}` · `/api/v1${경로}` 처럼 붙인 것도).
+ * 파일 경로 → 그 파일에서 부를 수 있는 감싼 API 함수. 경로를 매개변수로 받아 HTTP 메서드의 첫 인자로 넘기는 함수(`apiPost(page, 경로)` · `${경로}/${대상}` · `/api/v1${경로}` 처럼 붙인 것도)다.
  * 그런 함수에 경로를 넘기는 함수도 감싼 함수다. MTW 도우미는 경로를 이런 함수에 넘겨 불러서 경로 38곳 중 30곳을 못 읽었다(2026-12-04 LEFT-F1-39).
- * 파일을 가르지 않고 이름으로 잇는다. 객체 · 클래스 메서드로 감싼 것은 안 본다(진행판 LEFT)
+ * 이름은 그 파일에 만든 함수, 없으면 상대 경로로 import 한 파일(목록 안)의 함수로 잇는다. 다른 파일의 같은 이름 함수와 섞이지 않게다(2026-12-04 LEFT-F1-51).
+ * 객체 · 클래스 메서드로 감싼 것은 안 본다(진행판 LEFT)
  */
-export function 감싼API들(글들: readonly string[]): Map<string, { 자리: number; 쓰기: boolean; 앞: string }> {
-  const 표 = new Map<string, { 자리: number; 쓰기: boolean; 앞: string }>();
-  const 함수들: [string, ts.SignatureDeclaration & { body?: ts.Node }][] = [];
-  for (const 글 of 글들) {
+export function 감싼API들(파일들: readonly { 경로: string; 글: string }[]): Map<string, Map<string, 감싼항목>> {
+  const 있는 = new Set(파일들.map((f) => f.경로));
+  const 속 = new Map<string, { 함수들: Map<string, 함수>; 가져온: Map<string, { 경로: string; 이름: string }> }>();
+  for (const { 경로, 글 } of 파일들) {
+    const 함수들 = new Map<string, 함수>();
+    const 가져온 = new Map<string, { 경로: string; 이름: string }>();
     for (const s of 파싱(글).statements) {
-      if (ts.isFunctionDeclaration(s) && s.name !== undefined) 함수들.push([s.name.text, s]);
-      if (ts.isVariableStatement(s)) for (const d of s.declarationList.declarations) if (ts.isIdentifier(d.name) && d.initializer !== undefined && (ts.isArrowFunction(d.initializer) || ts.isFunctionExpression(d.initializer))) 함수들.push([d.name.text, d.initializer]);
+      if (ts.isFunctionDeclaration(s) && s.name !== undefined) 함수들.set(s.name.text, s);
+      if (ts.isVariableStatement(s)) for (const d of s.declarationList.declarations) if (ts.isIdentifier(d.name) && d.initializer !== undefined && (ts.isArrowFunction(d.initializer) || ts.isFunctionExpression(d.initializer))) 함수들.set(d.name.text, d.initializer);
+      const 묶음 = ts.isImportDeclaration(s) ? s.importClause?.namedBindings : undefined;
+      if (ts.isImportDeclaration(s) && ts.isStringLiteral(s.moduleSpecifier) && s.moduleSpecifier.text.startsWith('.') && 묶음 !== undefined && ts.isNamedImports(묶음)) {
+        const 기본 = posix.join(posix.dirname(경로), s.moduleSpecifier.text).replace(/\.js$/, '');
+        const 곳 = [`${기본}.ts`, `${기본}/index.ts`].find((p) => 있는.has(p));
+        if (곳 !== undefined) for (const e of 묶음.elements) 가져온.set(e.name.text, { 경로: 곳, 이름: (e.propertyName ?? e.name).text });
+      }
     }
+    속.set(경로, { 함수들, 가져온 });
   }
-  const 적기 = (이름: string, f: ts.SignatureDeclaration & { body?: ts.Node }): boolean => {
+  const 열쇠 = (경로: string, 이름: string): string => `${경로}\0${이름}`;
+  const 찾기 = (경로: string, 이름: string, 깊이 = 0): string | undefined => {
+    const 곳 = 속.get(경로);
+    if (곳 === undefined || 깊이 > 20) return undefined;
+    if (곳.함수들.has(이름)) return 열쇠(경로, 이름);
+    const 온곳 = 곳.가져온.get(이름);
+    return 온곳 === undefined ? undefined : 찾기(온곳.경로, 온곳.이름, 깊이 + 1);
+  };
+  const 표 = new Map<string, 감싼항목>();
+  const 적기 = (경로: string, 이름: string, f: 함수): boolean => {
+    const 나 = 열쇠(경로, 이름);
     const 매개들 = f.parameters.filter((p) => !(ts.isIdentifier(p.name) && p.name.text === 'this'));
     const 매개 = 매개들.map((p) => (ts.isIdentifier(p.name) ? p.name.text : ''));
     const 자리찾기 = (e: ts.Expression): { 자리: number; 앞: string } | null => {
@@ -48,20 +71,21 @@ export function 감싼API들(글들: readonly string[]): Map<string, { 자리: n
     };
     let 늘었다 = false;
     const 담기 = (찾음: { 자리: number; 앞: string } | null, 쓰기: boolean): void => {
-      const 앞것 = 표.get(이름);
+      const 앞것 = 표.get(나);
       if (찾음 === null || (앞것 !== undefined && (앞것.쓰기 || !쓰기))) return;
-      표.set(이름, { 자리: 앞것?.자리 ?? 찾음.자리, 앞: 앞것?.앞 ?? 찾음.앞, 쓰기 });
+      표.set(나, { 자리: 앞것?.자리 ?? 찾음.자리, 앞: 앞것?.앞 ?? 찾음.앞, 쓰기 });
       늘었다 = true;
     };
     const 걷기 = (n: ts.Node): void => {
       const 첫 = ts.isCallExpression(n) ? n.arguments[0] : undefined;
+      const 안열쇠 = ts.isCallExpression(n) && ts.isIdentifier(n.expression) ? 찾기(경로, n.expression.text) : undefined;
+      const 안 = 안열쇠 === undefined || 안열쇠 === 나 ? undefined : 표.get(안열쇠);
       if (첫 !== undefined && ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && HTTP메서드.has(n.expression.name.text) && !API아닌부르기(n.expression)) {
         const 받는 = n.expression.expression;
         const 맵매개 = ts.isIdentifier(받는) && 매개들.some((p) => ts.isIdentifier(p.name) && p.name.text === 받는.text && p.type !== undefined && 맵타입.test(p.type.getText()));
         const 방법 = n.expression.name.text;
         if (!맵매개) 담기(자리찾기(첫), 방법 === 'fetch' ? fetch쓰기(n.arguments[1]) : 쓰는HTTP.has(방법));
-      } else if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text !== 이름 && 표.has(n.expression.text)) {
-        const 안 = 표.get(n.expression.text)!;
+      } else if (안 !== undefined && ts.isCallExpression(n)) {
         const a = n.arguments[안.자리];
         const 찾음 = a === undefined ? null : 자리찾기(a);
         담기(찾음 === null ? null : { 자리: 찾음.자리, 앞: 안.앞 + 찾음.앞 }, 안.쓰기);
@@ -72,15 +96,28 @@ export function 감싼API들(글들: readonly string[]): Map<string, { 자리: n
     return 늘었다;
   };
   // 감싼 함수를 또 감싼 함수는 안쪽이 표에 든 뒤에야 보인다. 늘지 않을 때까지 다시 훑는다
-  for (let 늘었다 = true; 늘었다; ) 늘었다 = 함수들.map(([이름, f]) => 적기(이름, f)).some(Boolean);
-  return 표;
+  for (let 늘었다 = true; 늘었다; ) 늘었다 = [...속].flatMap(([경로, { 함수들 }]) => [...함수들].map(([이름, f]) => 적기(경로, 이름, f))).some(Boolean);
+  return new Map(
+    [...속].map(([경로, { 가져온 }]) => [
+      경로,
+      new Map([
+        ...[...표].filter(([k]) => k.startsWith(열쇠(경로, ''))).map(([k, v]) => [k.slice(열쇠(경로, '').length), v] as const),
+        ...[...가져온.keys()].flatMap((이름) => {
+          const 항목 = 표.get(찾기(경로, 이름) ?? '');
+          return 항목 === undefined ? [] : [[이름, 항목] as const];
+        }),
+      ]),
+    ]),
+  );
 }
 
-/** helpers 폴더(하위 폴더 포함) 도우미 전부의 감싼 API 함수. 앞 작성이 만든 감싼 함수를 이번 도우미가 부른다 */
-export function 폴더감싼API(트리: string, 폴더: string): 감싼API {
+/** helpers 폴더(하위 폴더 포함) 도우미 파일 전부. 경로는 저장소 기준이다. 앞 작성이 만든 감싼 함수를 이번 도우미가 부른다 */
+export function 폴더도우미글들(트리: string, 폴더: string): { 경로: string; 글: string }[] {
   const 곳 = join(트리, 'tests', 폴더, 'helpers');
-  if (!existsSync(곳)) return new Map();
-  return 감싼API들(readdirSync(곳, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')).map((f) => readFileSync(join(곳, f), 'utf8')));
+  if (!existsSync(곳)) return [];
+  return readdirSync(곳, { recursive: true, encoding: 'utf8' })
+    .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
+    .map((f) => ({ 경로: posix.join('tests', 폴더, 'helpers', f), 글: readFileSync(join(곳, f), 'utf8') }));
 }
 
 /**
