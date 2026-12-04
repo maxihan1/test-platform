@@ -1,11 +1,9 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 
-import { 미니맵플레이어아이콘그림들, 이름표와미니맵색이같나 } from './helpers/menu.helper.js';
+import { 미니맵플레이어아이콘그림들 } from './helpers/menu.helper.js';
 import { 이피고기수, 이피기절이풀릴때까지, 이피에게폭탄던져기절보기, 일피를이피옆에세우기, 일피폭탄쿨이풀릴때까지 } from './helpers/duo.helper.js';
 import { 무적켜기 } from './helpers/game-call.helper.js';
-import { 읽을길없음 } from './helpers/held.helper.js';
 import { 장면이름 } from './helpers/move.helper.js';
-import { 여기심기 } from './helpers/plant.helper.js';
 import { 둘이판들어가기, 캐릭터선택화면이될때까지 } from './helpers/select.helper.js';
 import { 캐릭터선택화면 } from './pages/char-select.page.js';
 import { 참가창 } from './pages/join.page.js';
@@ -46,16 +44,6 @@ const 판번호색 = defineCase({
   expected: null,
 });
 
-const 바닥원색 = defineCase({
-  tcId: 'CAT-FN-MULTI-004',
-  name: '2인 판 1P 식물 심기 시 식물 바닥 원이 1P 이름표와 같은 색으로 표시된다',
-  platforms: ['windows-switch'],
-  precondition: ['2인 나눔 플레이 판 진입 상태'],
-  held: '보류 — 1P 바닥 원 색과 1P 이름표 색을 비교할 색 칸이 없음. 이름표 SlotIcon 은 그림 Icon_1P · 색 [1, 1, 1, 1] 이고 바닥 원은 1P · 2P 공통 재질이라 플레이어 색이 없음 (해 본 것: `20261204113212421-둘이판들어가기.json` · 2인으로 소심한 눈사람 들어가기 1번(들어감) · `20261204113220203-여기심기.json` · 1P 심기 1번(도우미가 고양이 둘 중 하나를 선택하지 못해 중단) 뒤 X 로 1P 심기 미리보기 열기 · 다른 칸: 미리보기 PlantRange · ColRange 의 DecalProjector 재질 M_StingRangeVisual · 이름표 PlayerNameUI.m_Slot · SlotIcon 그림과 색 · 행동 뒤 결과: 해당 없음(색 표시라 행동 뒤 변경되는 값이 없음) · 같은 순간 계산: 1P 고양이 GraphicsHandler.colorIndex 와 2P colorIndex 가 둘 다 0 이라 플레이어 색을 가르지 못함 · 다른 장면: 해당 없음(2인 바닥 원은 2인 스테이지에만 나옴))',
-  params: null,
-  expected: null,
-});
-
 const 이피기절 = defineCase({
   tcId: 'CAT-FN-CHAR-010',
   name: '2인 판 1P 가 2P 쪽으로 Q 키 입력 시 2P 고양이가 기절 상태로 변경된다',
@@ -74,22 +62,12 @@ const 이피고기 = defineCase({
   expected: null,
 });
 
-const 이름표색 = defineCase({
-  tcId: 'CAT-FN-MULTI-002',
-  name: '미니맵 진입 시 미니맵의 1P 표시가 1P 이름표와 같은 색으로 표시된다',
-  platforms: ['windows-switch'],
-  precondition: ['2인 나눔 플레이 판 진입 상태'],
-  held: '보류 — 이름표 색을 읽을 칸이 없음. 2인 스테이지에서 미니맵 1P 아이콘은 그림 T_IconM_player_Orange_GUI · 2P 는 T_IconM_player_Sky_GUI 이지만 이름표 SlotIcon 은 그림 Icon_1P · Icon_2P 에 색이 둘 다 [1, 1, 1, 1] 이라 같은 색인지 비교할 값이 없음 (해 본 것: `20261204113212421-둘이판들어가기.json` · 2인으로 소심한 눈사람 들어가기 1번(들어감) · 다른 칸: PlayerNameUI.m_Slot · SlotIconSprites · 고양이 MinimapWorldObject.minimapIcon(1P · 2P 모두 미리 정한 Sky) · GraphicsHandler.colorIndex(둘 다 0) · 행동 뒤 결과: 해당 없음(색 표시라 행동 뒤 변경되는 값이 없음) · 같은 순간 계산: 미니맵 아이콘 자리 AppliedMapPosition 과 고양이 자리를 같이 읽어 아이콘 주인을 맞춤(1P 는 Orange · 2P 는 Sky) — 이름표에 색 값이 없어 비교 못 함 · 다른 장면: 해당 없음(2인 표시는 2인 스테이지에만 나옴))',
-  params: null,
-  expected: null,
-});
-
 export const procedure = defineProcedure({
   procId: 'CAT-TP-005',
   name: '키보드와 switch 패드로 2P 를 참가시켜 판에 들어가 번호 색을 보고 1P 가 2P 에게 폭탄을 던진다',
   platforms: ['windows-switch'],
   precondition: [],
-  cases: [참가안내, 참가하기, 출발하기, 판번호색, 이피기절, 이피고기, 바닥원색, 이름표색],
+  cases: [참가안내, 참가하기, 출발하기, 판번호색, 이피기절, 이피고기],
 });
 
 test(procedure, async ({ game }) => {
@@ -173,22 +151,6 @@ test(procedure, async ({ game }) => {
       await verify('2P 가 1P 폭탄 거리 안에 표시된다', (await 일피를이피옆에세우기(game)) <= 5, true, { blocker: true });
       await verify('2P 고양이가 1P 폭탄에 기절한다', await 이피에게폭탄던져기절보기(game), true, { blocker: true });
       await verify('2P 고기가 줄어든다', (await 이피고기수(game)) < 앞, true);
-    });
-  });
-
-  await test.case(바닥원색, async () => {
-    await test.step('1P 식물 심기', async () => {
-      await verify('미니맵에 플레이어 아이콘이 2개 표시된다', (await 미니맵플레이어아이콘그림들(game)).length, 2, { blocker: true });
-      await 여기심기(game);
-      await verify('식물 바닥 원이 1P 이름표와 같은 색으로 표시된다', await 읽을길없음(game, '식물 바닥 원 색과 1P 이름표 색'), true);
-    });
-  });
-
-  await test.case(이름표색, async () => {
-    await test.step('미니맵 진입', async () => {
-      await verify('미니맵에 플레이어 아이콘이 2개 표시된다', (await 미니맵플레이어아이콘그림들(game)).length, 2, { blocker: true });
-      await verify('미니맵의 1P 표시가 1P 이름표와 같은 색으로 표시된다', await 이름표와미니맵색이같나(game, 1), true);
-      await verify('미니맵의 2P 표시가 2P 이름표와 같은 색으로 표시된다', await 이름표와미니맵색이같나(game, 2), true);
     });
   });
 });

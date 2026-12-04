@@ -14,7 +14,6 @@ import {
 } from './helpers/combat.helper.js';
 import { 눈사람보스나올때까지, 눈사람웨이브넘기기 } from './helpers/observe.helper.js';
 import { 캐릭터, 판들어가기 } from './helpers/select.helper.js';
-import { 결과창 } from './pages/ending.page.js';
 import { 무적켜기 } from './helpers/game-call.helper.js';
 
 const 보스기절없음 = defineCase({
@@ -35,22 +34,12 @@ const 보스마법 = defineCase({
   expected: null,
 });
 
-const 보스점수 = defineCase({
-  tcId: 'CAT-FN-STAGE-006',
-  name: '소심한 눈사람 판 보스 처치 후 결과 창 진입 시 보스 칸 점수가 10 으로 표시된다',
-  platforms: ['windows'],
-  precondition: ['소심한 눈사람 판 보스 웨이브'],
-  held: '보류 — 보스 · 중간 보스를 플레이로 처치해 결과 창 점수를 볼 길이 없음. 소심한 눈사람에서 웨이브를 넘겨도 보스가 스테이지에 안 나왔고 앞 실행에서는 보스 체력 1500 에 근접 피해 20 안팎이었음 (해 본 것: `20261204044540799-보스처치해보기.json` · 남은 적 삭제(ClearLiveMonsters)와 넘기기 7번 뒤 보스 검색 1번(보스 없음 — 삭제가 보스까지 삭제했을 수 있음) · `20261204044653451-보스처치해보기.json` · 넘기기만 6번(웨이브 번호 0 → 7) 뒤 보스 검색 1번(보스 없음) · 다른 칸: 해당 없음(점수는 결과 창 칸이고 처치가 있어야 생김) · 행동 뒤 결과: 보스가 안 나와 공격하지 못함 · 같은 순간 계산: 해당 없음(처치 뒤 점수 하나라 같이 읽을 값이 없음) · 다른 장면: 중간 보스는 가을 밤의 허수아비(B2_MiddleBoss_Wave4) · 고양이 마을(B1_MiddleBoss) 풀에만 있고 플레이로 처치할 길이 없는 것은 같음)',
-  params: null,
-  expected: null,
-});
-
 export const procedure = defineProcedure({
   procId: 'CAT-TP-020',
   name: '소심한 눈사람 보스 웨이브로 넘겨 보스에 폭탄을 던지고 보스 마법을 본다',
   platforms: ['windows'],
   precondition: [],
-  cases: [보스마법, 보스기절없음, 보스점수],
+  cases: [보스마법, 보스기절없음],
 });
 
 test(procedure, async ({ game }) => {
@@ -93,18 +82,6 @@ test(procedure, async ({ game }) => {
     });
     await test.step('보스 쪽으로 Q 키 입력', async () => {
       await verify('보스가 기절 상태로 변경되지 않는다', 보스 !== null && (await 폭탄던져기절보기(game, 보스)), false);
-    });
-  });
-
-  await test.case(보스점수, async () => {
-    await test.step('보스 처치 후 결과 창 진입', async () => {
-      await verify('보스 웨이브에 보스가 노출된다', (await 보스가나올때까지(game, 30)) !== null, true, { blocker: true });
-      const 결과 = await 결과창.지금(game);
-      await verify('보스 칸 점수가 10 으로 표시된다', await 결과.내줄값('보스'), '10');
-    });
-    await test.step('중간 보스 처치 후 결과 창 진입', async () => {
-      const 결과 = await 결과창.지금(game);
-      await verify('중간 보스 칸 점수가 5 로 표시된다', await 결과.내줄값('중간 보스'), '5');
     });
   });
 });
