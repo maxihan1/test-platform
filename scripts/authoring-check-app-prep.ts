@@ -4,12 +4,10 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import ts from 'typescript';
-
 import { 맵읽기 } from './authoring-app-route.js';
 import { 앱맵파일 } from './authoring-app-screen.js';
 import { 도우미찾기, 앱기록자리 } from './authoring-app-state.js';
-import { type 바뀐글, 경로형태, 도우미읽기, 앱부르는경로들, 주소값, 준비부름들, 줄번호, 파싱 } from './authoring-check-app-helpers.js';
+import { type 바뀐글, 도우미읽기, 앱부르는경로들, 준비부름들 } from './authoring-check-app-helpers.js';
 import { 가이드폴더 } from './authoring-guide.js';
 import { 폰판정들 } from './authoring-run3-env.js';
 import { 폰기록 } from './authoring-run3-phone-base.js';
@@ -145,29 +143,6 @@ export function 경로칸(주소: string): string[] | null {
 }
 
 export const 같은길 = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((x, i) => x === '*' || b[i] === '*' || x === b[i]);
-
-const HTTP메서드 = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'fetch']);
-
-/**
- * 도우미 파일이 부르는 경로. 받는 쪽 이름(request · admin · req …)과 상관없이 HTTP 메서드의 첫 인자가 / · http · ${…}/ 로 시작할 때다.
- * 첫 인자가 글자가 아니면 `주소값` 이 const · 감싼 부르기 · `new URL` · 이어 붙이기를 따라간다(2026-12-04 LEFT-F1-19).
- * 매개변수로 받은 주소나 한쪽을 못 읽는 이어 붙이기는 못 읽어 안 본다. 감싼 함수에 경로를 넘기는 도우미는 진행판 LEFT-F1-39
- */
-export function 부르는경로들(글: string): { 주소: string; 줄: number }[] {
-  const sf = 파싱(글);
-  const 들: { 주소: string; 줄: number }[] = [];
-  const 걷기 = (n: ts.Node): void => {
-    const 첫 = ts.isCallExpression(n) ? n.arguments[0] : undefined;
-    if (첫 !== undefined && ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && HTTP메서드.has(n.expression.name.text)) {
-      const 줄 = 줄번호(n.expression.name, sf);
-      const 주소 = 주소값(첫, sf);
-      if (주소 !== null && 경로형태.test(주소)) 들.push({ 주소, 줄 });
-    }
-    ts.forEachChild(n, 걷기);
-  };
-  걷기(sf);
-  return 들;
-}
 
 /** 애플리케이션 가이드 요약 · 자료 폴더 가이드 원본(첨부 글자본 포함) 글의 경로. 웹 준비 도우미 검사도 같이 쓴다 */
 export function 가이드경로들(자료: string, 가이드글: string | null): string[][] {

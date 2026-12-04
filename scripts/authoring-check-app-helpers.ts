@@ -77,6 +77,9 @@ function API아닌받는것(받는: ts.Expression): boolean {
   return 초기 !== null && ts.isNewExpression(초기) && ts.isIdentifier(초기.expression) && 맵생성자.test(초기.expression.text);
 }
 
+/** `토큰들.get(…)` 처럼 Map · Headers 같은 것의 get · delete 부르기. 웹 · API 검사의 `부르는경로들` 도 같이 쓴다(2026-12-04 LEFT-F1-39) */
+export const API아닌부르기 = (e: ts.PropertyAccessExpression): boolean => 맵메서드.has(e.name.text) && API아닌받는것(e.expression);
+
 /**
  * 앱 도우미 · 케이스 파일이 부르는 경로. 메서드 부르기(`request.post('/…')`) · `new URL('/…', …)` · `fetch('/…')` 의 첫 인자와,
  * 감싼 함수에 넘긴 경로다. 감싼 함수는 HTTP 방법 글자를 같이 넘긴 부르기(`api(누구, 'POST', '/…')`)와 API 를 부른다고 가린 함수(`API함수들` — `부르기(통, '/auth/sign_in')`)다.
@@ -89,7 +92,7 @@ export function 앱부르는경로들(글: string, API함수들: ReadonlySet<str
     if (ts.isCallExpression(n) || ts.isNewExpression(n)) {
       const 인자들 = [...(n.arguments ?? [])];
       const 부름 = n.expression;
-      const 메서드 = ts.isPropertyAccessExpression(부름) && HTTP방법.has(부름.name.text) && !(맵메서드.has(부름.name.text) && API아닌받는것(부름.expression));
+      const 메서드 = ts.isPropertyAccessExpression(부름) && HTTP방법.has(부름.name.text) && !API아닌부르기(부름);
       const 첫인자만 = ts.isNewExpression(n) ? ts.isIdentifier(부름) && 부름.text === 'URL' : 메서드 || (ts.isIdentifier(부름) && 부름.text === 'fetch');
       const 감싼함수 = ts.isCallExpression(n) && ((ts.isIdentifier(부름) && API함수들.has(부름.text)) || 인자들.some((a) => ts.isStringLiteral(a) && 방법글자.test(a.text)));
       for (const a of 첫인자만 ? 인자들.slice(0, 1) : 감싼함수 ? 인자들 : []) {
