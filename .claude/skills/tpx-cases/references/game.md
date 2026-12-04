@@ -171,6 +171,8 @@ export class 강화창 {
 | 값 | 확인 | 형식 |
 |---|---|---|
 | 보이는 글자(창 제목 · 안내 · 숫자 표시) | 화면 | `await game.text('/HudCanvas/Gold/Value')` |
+| 잠깐 떴다 사라지는 글자(0.5초 안내 · 데미지 숫자) | 화면 글자 기록. 동작 전에 `game.texts()` 로 `last` 를 받아 두고 동작 뒤 그 번호 뒤만 읽는다. 처음 부를 때 떠 있던 글자는 기록에 없다 | `const { last } = await game.texts()` → 동작 → `(await game.texts(last)).texts.some((t) => t.text === '골드가 부족합니다')` |
+| 짧은 사이에 여러 번 바뀌는 값(HP 가 두 번 깎임 · 재화 증감 차례) | 값 변경 기록. 동작 전에 `game.watch(주소, 칸)`(static 칸은 `game.watchStatic('타입.칸')`)으로 등록하고 `game.changes()` 로 `last` 를 받아 둔다. 동작 뒤 그 번호 뒤 줄의 `before` · `value` 를 본다. 매 프레임 바뀌는 칸(위치 · 시간)은 watch 하지 않는다(500줄 기록이 밀려 kit 이 던진다). `restart` 하면 등록이 풀리고 두 기록 번호도 1 부터라 다시 등록하고 `last` 를 다시 받는다. 게임 SDK 가 Unity 0.16.0 · Godot 0.4.0(texts 는 Unity 0.15.0 · Godot 0.3.0)보다 낮으면 없는 명령이다 | `await game.watch('Player', 'PlayerStats.hp')` → `const { last } = await game.changes()` → 동작 → `(await game.changes(last)).changes.map((c) => c.value)` |
 | 서버가 정하는 값(재화 · 아이템 · 강화 결과) | 서버와 화면 둘 다. 값마다 `verify` 따로 | `admin.get(…)` 로 서버 값 · `game.text` 로 화면 값 |
 | 게임이 폰에서 셈하는 값(이동 속도 · 데미지) | 게임 안 속성 | `await game.get('Player', 'PlayerController.moveSpeed')` |
 | 오브젝트가 든 데이터 묶음 값(적 체력 · 설치물 공격력) | 게임 안 속성 — 칸 이름은 작성 자료 폴더 `game-types.txt` · 지도 값 줄에서. 모르면 `game.members(주소, 컴포넌트)` 로 펼친다. 같은 이름이 여럿이면 `game.findAll` 로 경로를 골라 하나씩 | `await game.get('/Ghost(Clone)[0]', 'MonsterAI.TypeData.MaxHP')` · 기대값은 표준 기획서 항목에서만(지도 값 줄이 PRD 로 옮겨진 항목 · 확정이면 확정 케이스 · `확인 필요` 면 미확정 케이스. 지도 · 값 파일 · 빌드 데이터 숫자를 그대로 쓰지 않는다) |
@@ -184,6 +186,7 @@ export class 강화창 {
   - 값은 맵에 나와 활성화된 인스턴스에서 읽는다 (2026-12-03 사용자 · 16139). 풀의 꺼진 인스턴스(`inactive`)는 나올 때 채우는 칸(최대 체력 · 반경 등)이 0 이다. 인스턴스가 나와 활성화될 때까지 기다린 뒤 읽는다. 값이 기대 결과와 같아질 때까지 기다리지 않는다. 결함을 숨긴다. `game.get` · `game.members` 에 `inactive: true` 를 넘기면 빠른 검사가 막는다. `findAll` · `waitFor` 의 `inactive` 는 나오길 기다리거나 세는 데만 쓴다
   - 요구사항 항목의 필드는 전부 비교한다. 값 표(`{ 종류: { 칸: 값 } }`)에서 칸을 빼거나 `verify.element` 넷째 인자를 함수로 줄여 넘기면 빠른 검사가 막는다. 요구사항 필드는 값 파일 숫자 칸에서 지도 줄 `data.안옮김칸`(이유가 적힌 칸)을 뺀 것이다. 칸을 빼야 하면 케이스가 아니라 지도 줄에 이유를 적어 요구사항에서 뺀다
   - 값 오브젝트를 아예 못 찾으면(나온 인스턴스가 없음) 칸 비교 대신 `await verify.unread('<대상> 값 비교', '<대상> 값 오브젝트를 못 찾았다')` 를 부른다. `<대상>` 은 값 파일(`game-props/<종류>.json`)의 종류 이름 그대로 쓴다. 작성 실행 확인이 그 이름으로 값이 있던 장면을 찾아 붙인다. 케이스가 NA(못 읽음)로 종료되고 남은 절차는 실행하지 않는다. 결함(Fail)으로 안 보이고 커버로도 안 센다. 작성 실행 확인은 못 읽음을 수정할 케이스로 세서, 읽는 길(활성 인스턴스 · 맵 들어가기 · 웨이브 넘기기 · 플레이어 행동)을 수정하거나 그 칸을 요구사항에서 빼야 작성이 완료된다. 못 읽은 칸을 다른 칸으로 세어 "N 칸 다름" 으로 남기지 않고, 문장만 NA 인 `verify.note` 로 건너뛰지 않는다(항목이 Pass 로 남아 커버로 세진다). 오브젝트를 찾았는데 칸 일부가 비면 kit 규칙대로 Fail 이다(공통/2 §4 "verify 실패 규칙")
+  - 값 검색(`search`)은 케이스의 `game` 에 없다. 이름이 난독화돼 칸 주소를 모르면 작성 때 `npx control-cli -s=g search <값>` · 값이 바뀐 뒤 `npx control-cli -s=g search <바뀐 값> --next` 로 찾고, 케이스에는 찾은 주소를 그대로 적는다
   - static 칸(`members` 에 `static` 으로 나온 칸)도 `game.get(주소, '컴포넌트.칸')` 으로 읽는다. kit 이 알아서 static 으로 읽는다. 칸을 빼거나 도우미에서 따로 읽지 않는다
   - 캐릭터마다 값이 다른 표(이동 · 공격 수치)는 그 캐릭터를 선택해 들어간 뒤 그 캐릭터 값을 읽는다
   - 같은 일을 하는 도우미가 `helpers/` 에 있으면 그것을 쓴다. 여러 게임에 쓸 만하면 게임 이름 없이 만든다

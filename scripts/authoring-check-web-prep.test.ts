@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { 감싼API들 } from './authoring-check-prep-paths.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import { 닿는케이스들, 부른도우미들, 손본준비도우미들, 웹준비결과, 웹표본기록, 준비도우미들, 지도밖경로, 지도줄들, 파일안부르는것들, 표본없는준비, 후보있는보류 } from './authoring-check-web-prep.js';
 
@@ -96,6 +97,69 @@ describe('준비도우미들 · 손본준비도우미들', () => {
     expect(손본준비도우미들([{ 경로: 도우미경로, 글: 도우미글 }], new Map([[도우미경로, 옛]])).map((d) => d.이름)).toEqual(['글만들기']);
     expect(손본준비도우미들([{ 경로: 도우미경로, 글: 도우미글 }], new Map()).map((d) => d.이름)).toEqual(['글만들기', '글지우기']);
     expect(손본준비도우미들([{ 경로: 도우미경로, 글: 도우미글 }], null)).toHaveLength(2);
+  });
+});
+
+const 감싼글 = [
+  'export async function apiGet(page: Page, 경로: string) {',
+  '  return page.request.get(경로);',
+  '}',
+  'export const apiPost = async (page: Page, 경로: string, 본문?: unknown) => page.request.post(경로, { data: 본문 });',
+  'export async function 관리지우기(admin: APIRequestContext, 경로: string, 대상: string) {',
+  '  await admin.delete(`${경로}/${대상}`);',
+  '}',
+  'const 토큰들 = new Map<string, string>();',
+  'export function 토큰(이름: string) {',
+  '  return 토큰들.get(이름);',
+  '}',
+].join('\n');
+
+describe('감싼API들 · 감싼 함수에 넘긴 경로 (LEFT-F1-39)', () => {
+  it('경로를 매개변수로 받아 HTTP 메서드에 넘기는 함수와 그 자리 · 쓰는 메서드인지를 읽는다. Map 의 get 은 아니다', () => {
+    expect([...감싼API들([감싼글])]).toEqual([
+      ['apiGet', { 자리: 1, 쓰기: false, 앞: '' }],
+      ['apiPost', { 자리: 1, 쓰기: true, 앞: '' }],
+      ['관리지우기', { 자리: 1, 쓰기: true, 앞: '' }],
+    ]);
+  });
+
+  it('앞에 글자를 붙인 경로 · fetch 의 method · 감싼 함수를 또 감싼 함수 · this 매개변수를 따라가고, 매개변수로 받은 Set 의 delete 는 아니다', () => {
+    const 글 = [
+      'export function apiDelete(page: Page, 경로: string) {',
+      "  return 요청(page, 'DELETE', `/api/v1${경로}`);",
+      '}',
+      'export async function 요청(page: Page, 방법: string, 경로: string) {',
+      '  return page.request.fetch(경로, { method: 방법 });',
+      '}',
+      'export function 읽기(this: Ctx, 경로: string) {',
+      "  return this.page.request.fetch(경로, { method: 'GET' });",
+      '}',
+      'export function 빼기(목록: Set<string>, 이름: string) {',
+      '  목록.delete(이름);',
+      '}',
+    ].join('\n');
+    const 감싼 = 감싼API들([글]);
+    expect([...감싼]).toEqual([
+      ['요청', { 자리: 2, 쓰기: true, 앞: '' }],
+      ['읽기', { 자리: 0, 쓰기: false, 앞: '' }],
+      ['apiDelete', { 자리: 1, 쓰기: true, 앞: '/api/v1' }],
+    ]);
+    const 도우미 = "export async function 목록지우기(page: Page) {\n  await apiDelete(page, '/lists/3');\n  빼기(본것, '/x/y');\n}";
+    expect(준비도우미들({ 경로: 도우미경로, 글: 도우미 }, 감싼).map((d) => [d.이름, d.길들])).toEqual([['목록지우기', [{ 주소: '/api/v1/lists/3', 줄: 2 }]]]);
+  });
+
+  it('쓰는 메서드를 감싼 함수를 부르는 도우미는 준비 도우미이고 넘긴 경로를 읽는다. 읽기만 감싼 함수만 부르면 아니다', () => {
+    const 글 = [
+      "import { apiGet, apiPost } from './api.helper.js';",
+      'export async function 목록만들기(page: Page, 이름: string) {',
+      "  await apiPost(page, '/api/v1/lists', { title: 이름 });",
+      '}',
+      'export async function 내목록(page: Page) {',
+      "  return apiGet(page, '/api/v1/lists');",
+      '}',
+    ].join('\n');
+    expect(준비도우미들({ 경로: 도우미경로, 글 })).toEqual([]);
+    expect(준비도우미들({ 경로: 도우미경로, 글 }, 감싼API들([감싼글])).map((d) => [d.이름, d.길들])).toEqual([['목록만들기', [{ 주소: '/api/v1/lists', 줄: 3 }]]]);
   });
 });
 
@@ -254,6 +318,12 @@ describe('웹준비결과', () => {
 
   it('손본 준비 도우미가 없으면 실행 기록 자리가 없어도 줄을 안 낸다', () => {
     expect(웹준비결과(트리, ['tests/mtw/timeline.spec.ts'], 'mtw', 'MTW', 자료, undefined, () => new Map())).toEqual([]);
+  });
+
+  it('다른 도우미 파일의 감싼 API 함수에 넘긴 경로도 손본 준비 도우미의 경로로 본다', () => {
+    writeFileSync(join(트리, 'tests', 'mtw', 'helpers', 'api.helper.ts'), 감싼글);
+    writeFileSync(join(트리, 도우미경로), "import { apiPost } from './api.helper.js';\nexport async function 글만들기(page: Page) {\n  await apiPost(page, '/api/v1/lists', { title: '가' });\n}");
+    expect(결과().find((r) => r.이름 === '웹 준비 도우미 경로')).toMatchObject({ ok: false, 줄들: [expect.stringMatching(/data\.helper\.ts:3 \/api\/v1\/lists\. 애플리케이션 지도에도/)] });
   });
 
   it('기준 글을 못 읽으면 경고로만 내고, 바뀐 파일을 못 읽으면 건너뛴다', () => {

@@ -90,6 +90,18 @@ describe('준비행틀림', () => {
     ]);
   });
 
+  it('watch 로 읽은 값 · 그 칸을 watch 한 파일의 changes 기록도 그 칸 읽기로 센다', () => {
+    const 감시 = 케이스('  await 슬라임놓기(game);', "  await verify('슬라임이 하나다', await game.watch('/MonsterAI', 'MonsterAI.Count'), 1);");
+    const 기록 = 케이스(
+      '  await 슬라임놓기(game);',
+      "  await game.watch('/MonsterAI', 'MonsterAI.Count');",
+      '  const 줄 = await game.changes(0);',
+      "  await verify('슬라임 수가 한 번 바뀐다', 줄.changes.length, 1);",
+    );
+    expect(준비행틀림([{ 경로: 'tests/cgp/x.spec.ts', 글: 감시 }], 행들)).toHaveLength(1);
+    expect(준비행틀림([{ 경로: 'tests/cgp/x.spec.ts', 글: 기록 }], 행들)).toHaveLength(1);
+  });
+
   it('verify.element 같은 verify.<무엇> 도 판정으로 센다', () => {
     const 글 = 케이스('  await 슬라임놓기(game);', "  await verify.element('슬라임 수', await game.get('/MonsterAI', 'MonsterAI.Count'), 1);");
     expect(준비행틀림([{ 경로: 'tests/cgp/x.spec.ts', 글 }], 행들)).toHaveLength(1);

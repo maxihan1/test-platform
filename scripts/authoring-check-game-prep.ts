@@ -79,8 +79,9 @@ const 부른이름 = (n: ts.CallExpression): string | null => (ts.isIdentifier(n
 const 판정부름인가 = (n: ts.CallExpression): boolean =>
   (ts.isIdentifier(n.expression) && n.expression.text === 'verify') || (ts.isPropertyAccessExpression(n.expression) && ts.isIdentifier(n.expression.expression) && n.expression.expression.text === 'verify');
 const 정리부름인가 = (n: ts.Node): boolean => ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'cleanup' && ts.isIdentifier(n.expression.expression) && n.expression.expression.text === 'test';
+// watch 도 get 처럼 지금 값을 준다
 const 값읽기인가 = (n: ts.Node, 칸: string): boolean =>
-  ts.isCallExpression(n) && ['get', 'waitForValue'].includes(부른이름(n) ?? '') && n.arguments.some((a) => ts.isStringLiteralLike(a) && a.text === 칸);
+  ts.isCallExpression(n) && ['get', 'waitForValue', 'watch', 'watchStatic'].includes(부른이름(n) ?? '') && n.arguments.some((a) => ts.isStringLiteralLike(a) && a.text === 칸);
 const 안에있나 = (n: ts.Node, 맞나: (x: ts.Node) => boolean): boolean => 맞나(n) || (ts.forEachChild(n, (c) => (안에있나(c, 맞나) ? true : undefined)) ?? false);
 const blocker인가 = (n: ts.CallExpression): boolean =>
   n.arguments.some((a) => ts.isObjectLiteralExpression(a) && a.properties.some((p) => ts.isPropertyAssignment(p) && p.name.getText() === 'blocker' && p.initializer.kind === ts.SyntaxKind.TrueKeyword));
@@ -90,7 +91,7 @@ const blocker인가 = (n: ts.CallExpression): boolean =>
  * ① 경고에 되돌림이 있으면 켜는 도우미보다 앞에 test.cleanup 을 걸고 그 안에서 되돌림 도우미를 부른다 ② 경고가 비교한 칸을 판정(blocker 가 아닌 verify)하지 않는다.
  * test.cleanup 은 선언한 자리에서 한 번(시작 정리) · 프로시저 몸통이 끝난 뒤 한 번(끝 정리) 돈다. 켠 뒤에 걸면 시작 정리가 그 자리에서 꺼 버리고, 끝 정리는 판정 뒤라 kit 이 판정 전 시작 정리에서만 받는 setupCall 이 그 자리에서 던질 수도 있다.
  * ponytail: 파일 하나씩 본다 — 켜기 · 정리 · 판정이 여러 파일에 나뉜 프로시저는 잘못 짚을 수 있다. 지침이 한 프로시저 몸통에 같이 쓰게 하고, 틀리게 짚는 일이 나오면 프로시저 단위로 모은다
- * 판정은 verify 인자에 그 칸을 읽는 get · waitForValue 가 있거나, 그 읽기로 값을 받은 변수가 있으면이다
+ * 판정은 verify 인자에 그 칸을 읽는 get · waitForValue · watch(그 칸을 watch 한 파일은 changes 도)가 있거나, 그 읽기로 값을 받은 변수가 있으면이다
  */
 export function 준비행틀림(파일들: readonly { 경로: string; 글: string }[], 행들: readonly 맵행[]): string[] {
   const 준비들 = 행들
@@ -102,6 +103,9 @@ export function 준비행틀림(파일들: readonly { 경로: string; 글: strin
   for (const f of 파일들) {
     if (!준비들.some((x) => f.글.includes(x.도우미))) continue;
     const sf = 읽기(f.글);
+    // 그 칸을 watch 한 파일은 changes 기록도 그 칸 값이다
+    const 읽나 = (c: ts.Node, 칸: string): boolean =>
+      값읽기인가(c, 칸) || (ts.isCallExpression(c) && 부른이름(c) === 'changes' && 안에있나(sf, (w) => 값읽기인가(w, 칸) && ['watch', 'watchStatic'].includes(부른이름(w as ts.CallExpression) ?? '')));
     const 부름: { 이름: string; 정리: boolean; 자리: number }[] = [];
     const 판정: ts.CallExpression[] = [];
     const 변수칸 = new Map<string, string[]>();
@@ -112,7 +116,7 @@ export function 준비행틀림(파일들: readonly { 경로: string; 글: strin
         if (판정부름인가(n) && !정리 && !blocker인가(n)) 판정.push(n);
       }
       if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer !== undefined) {
-        const 칸들 = 준비들.flatMap((x) => x.칸들).filter((칸) => 안에있나(n.initializer!, (c) => 값읽기인가(c, 칸)));
+        const 칸들 = 준비들.flatMap((x) => x.칸들).filter((칸) => 안에있나(n.initializer!, (c) => 읽나(c, 칸)));
         if (칸들.length > 0) 변수칸.set(n.name.text, 칸들);
       }
       ts.forEachChild(n, (c) => 걷기(c, 정리 || 정리부름인가(n)));
@@ -125,7 +129,7 @@ export function 준비행틀림(파일들: readonly { 경로: string; 글: strin
         틀림.push(`${f.경로} — ${x.도우미} 도우미로 켠 준비가 다음 프로시저까지 남는다. ${x.도우미} 를 부르기 전에 test.cleanup 을 걸고 그 안에서 ${x.되돌림} 도우미를 부른다(경고 되돌림 · 켠 뒤에 걸면 시작 정리가 그 자리에서 끈다)`);
       }
       for (const v of 판정) {
-        const 칸 = x.칸들.find((k) => v.arguments.some((a) => 안에있나(a, (c) => 값읽기인가(c, k) || (ts.isIdentifier(c) && (변수칸.get(c.text) ?? []).includes(k)))));
+        const 칸 = x.칸들.find((k) => v.arguments.some((a) => 안에있나(a, (c) => 읽나(c, k) || (ts.isIdentifier(c) && (변수칸.get(c.text) ?? []).includes(k)))));
         if (칸 !== undefined) 틀림.push(`${f.경로}:${줄(sf, v)} — ${x.도우미} 도우미가 준비로 바꾼 ${칸} 값을 판정한다. 준비로 만든 값은 시작 상태 확인({ blocker: true })으로만 본다`);
       }
     }
