@@ -57,7 +57,7 @@ export const 호환성말: Record<string, string> = {
   '조건에 맞는 디바이스가 없습니다': 'No devices match the filters',
   '사용 중': 'In use',
   '디바이스 예약 {시각}': 'Reserved {시각}',
-  '내 예약 {시각}': 'My reservation {시각}',
+  '내 디바이스 예약 {시각}': 'My reservation {시각}',
   '점검 중': 'Maintenance',
   '{대}대 선택 · 점검 상태 {상태}개': '{대} devices selected · {상태} check states',
   // 새 작성에서 열 때 (도메인/작성 §3.6 "★ 멀티 디바이스")
