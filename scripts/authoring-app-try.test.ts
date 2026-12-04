@@ -69,6 +69,16 @@ describe('실행', () => {
     expect(기록().몸).toMatchObject({ 멈춤: 1, 해봄: false });
   });
 
+  it('도우미 줄만 든 묶음은 해 본 기록이 아니다 — 디바이스 동작이 같이 있어야 한다', () => {
+    writeFileSync(명령파일, 'npx tsx tests/demo/helpers/seed.ts\nnpx appium-cli -s=probe snapshot\n');
+    expect(실행([자료, '도우미만', 명령파일], 손(), {})).toBe(0);
+    expect(기록().몸).toMatchObject({ 해봄: false });
+    rmSync(join(자료, 'app-try'), { recursive: true });
+    writeFileSync(명령파일, 'npx tsx tests/demo/helpers/seed.ts\nnpx appium-cli -s=probe tap e1\n');
+    expect(실행([자료, '도우미와누르기', 명령파일], 손(), {})).toBe(0);
+    expect(기록().몸).toMatchObject({ 해봄: true });
+  });
+
   it('출력의 테스트 계정 비밀번호를 가린다', () => {
     writeFileSync(명령파일, 'npx appium-cli -s=probe fill e5 pw-1234\n');
     실행([자료, '로그인', 명령파일], 손(), { PLATFORM_ACCOUNTS: JSON.stringify([{ loginPassword: 'pw' }, { loginPassword: 'pw-1234' }]) });

@@ -240,7 +240,8 @@
     - 방법 변경(2026-12-04 대조): `authoring-run3-plan.ts` 는 이미 다른 내용으로 있고(150줄) 기록 이름 짓기 함수는 `authoring-phone-split.ts` 에 있다. 부르는 자리만 옮기면 500줄이 남는다. 지금 528줄 가운데 330줄인 `폰실행` 함수를 단계별로 나눈다
   - 23: 함수 부르기(`scripts/authoring-game-call.ts`) 뒤 같은 플레이에서 읽은 값 파일에 진행만 표시를 안 단다. 정보 모으기 뒤 플레이도 지금 같다(`scripts/authoring-game-play.ts` 세기시작 · `authoring-game-bundles.ts` 진행만) (PR #1210 남은 것)
   - 33: 작성 실행(`scripts/authoring-run.ts` 환경)이 종류별 자료 폴더 환경값(`AUTHORING_API_DIR` · `AUTHORING_WEB_DIR` · `AUTHORING_APP_DIR`)을 넘기는지 보는 테스트가 없다 (PR #1216 남은 것)
-- [ ] `LEFT-F1-26` 앱 준비 도우미 근거 검사 (26 · 27 · 28 합침)
+- [x] `LEFT-F1-26` 앱 준비 도우미 근거 검사 (26 · 27 · 28 합침)
+  - 근거 PR #1231 · 2026-12-04
   - 명세를 같이 수정한다(등급 3 · 2026-12-04 대조). 세 건 모두 지금 코드가 명세 작성.md 문장 그대로다. 26 은 "도우미 부르기 가운데 하나가 있어야 한다", 27 은 "불러 본 기록"과 "받은 맵의 확인된 데이터 세팅 행", 28 은 "자식이 받은 환경값에 키가 있으면" 문장이다
   - PR #1221(PRP-F3 리뷰 반영)이 같은 파일(`scripts/authoring-check-app-prep.ts` 등)과 명세 문장을 수정하는 중이다. 그 PR 이 반영된 뒤에 시작한다(2026-12-04)
   - 26: 앱 해 본 기록에서 `npx tsx tests/…` 도우미 줄만 든 묶음도 해 본 기록이라 동작 줄 확인 · 보류 근거가 된다. 디바이스 동작이 든 묶음만 세게 한다(`scripts/authoring-app-try.ts` 도우미꼴 · `authoring-app-confirm.ts` 기록조건) (PR #1212 남은 것)
@@ -290,8 +291,9 @@
 - [ ] `LEFT-F1-41` 디바이스 성능 측정이 할당 연장을 거절당하면 경고는 이제 한 번만 남지만, 연장 요청은 5초 틱마다 실행이 종료될 때까지 계속 보낸다. 할당 시간이 지난 뒤에도 측정 · 케이스 실행을 그대로 이어 가서, 다음 예약자가 받은 디바이스에 섞여 들어갈 수 있다. 거절 뒤 다시 시도하는 간격과 할당 시간이 지나면 실행을 중단할지는 사용자 결정이다(`apps/admin/src/perf/deviceRun.ts` `틱` · code-review 지적, 이전부터) (PR #1226 남은 것)
 - [ ] `LEFT-F1-42` 사용자 결정: 함수 부르기 뒤 같은 장면에서 읽은 값 파일에 웨이브 넘기기처럼 진행만 표시를 단다(정적 데이터 칸은 근거). 함수가 데이터 참조 칸(에셋 값)까지 변경하면 변경된 값이 PRD 근거로 올라갈 수 있다. 그런 함수가 나오면 치트 표시로 달지 정한다(`scripts/authoring-game-cheat-mark.ts` `진행만덧` · 명세 게임.md ③ · spec-review 지적) (PR #1227 남은 것)
 - [ ] `LEFT-F1-43` 치트 표시 파일(`game-cheat.json`)은 플레이 기록의 장면이 변경될 때만 삭제된다. 장면이 하나뿐인 게임은 함수를 한 번 부르면 그 뒤 플레이 기록이 모두 치트, 값 파일이 모두 진행만이 된다. 표시에 적힌 시각(`때`)으로 표시를 종료할지 정한다(`scripts/authoring-game-cheat-mark.ts` `판에치트달기` · 플레이 기록은 이전부터 · code-review 지적) (PR #1227 남은 것)
-- [ ] `LEFT-F1-44` control-cli 를 0.25.0 으로 올리며 0.20~0.24 의 신규 명령 `texts` · `watch` · `changes` · `search` 가 같이 들어왔다. 케이스가 쓰는 kit 의 `game.*` 함수(`packages/kit/src/runtime/game.ts`)는 아직 없어서, 작성 AI 가 CLI 로 써 본 명령을 케이스에 옮기면 타입 검사에서 막힌다. kit 에 같은 이름으로 추가할지 정한다(kit 계약 · control_cli `docs/unity/checklist.md`) (PR #1230 남은 것)
-- [ ] `LEFT-F1-45` 조건 할당(`acquire`)의 답을 못 받으면 디바이스 번호를 몰라 반납하지 않아 그 디바이스가 할당 시간(30~120분) 동안 묶일 수 있다. 번호표를 실었으니 같은 번호표로 조건 할당을 다시 보내면 그 할당을 돌려받아 반납할 수 있다(`execution/devicesRun.ts` `한번` · `pcFarm.ts` `PC로` · `scripts/authoring-phone-farm.ts` `덤폰잡기` · 각 ponytail 주석) (PR #1230 남은 것)
+- [ ] `LEFT-F1-44` 앱 불러 보기 명령은 도우미가 받은 `request` 의 메서드와 전역 `fetch` 의 응답 코드만 본다. 도우미가 `request.newContext` · `node:http` 로 따로 부르면 4xx 를 받고도 근거가 된다. 그런 도우미가 실제 케이스에 나오면 `newContext` 도 감싼다(`scripts/authoring-app-state.ts` `응답지켜보기`) (PR #1231 남은 것)
+- [ ] `LEFT-F1-45` control-cli 를 0.25.0 으로 올리며 0.20~0.24 의 신규 명령 `texts` · `watch` · `changes` · `search` 가 같이 들어왔다. 케이스가 쓰는 kit 의 `game.*` 함수(`packages/kit/src/runtime/game.ts`)는 아직 없어서, 작성 AI 가 CLI 로 써 본 명령을 케이스에 옮기면 타입 검사에서 막힌다. kit 에 같은 이름으로 추가할지 정한다(kit 계약 · control_cli `docs/unity/checklist.md`) (PR #1230 남은 것)
+- [ ] `LEFT-F1-46` 조건 할당(`acquire`)의 답을 못 받으면 디바이스 번호를 몰라 반납하지 않아 그 디바이스가 할당 시간(30~120분) 동안 묶일 수 있다. 번호표를 실었으니 같은 번호표로 조건 할당을 다시 보내면 그 할당을 돌려받아 반납할 수 있다(`execution/devicesRun.ts` `한번` · `pcFarm.ts` `PC로` · `scripts/authoring-phone-farm.ts` `덤폰잡기` · 각 ponytail 주석) (PR #1230 남은 것)
 
 ## OPS — 운영 이전 (Mac + 클라우드 1대 · 위에서부터 차례로)
 

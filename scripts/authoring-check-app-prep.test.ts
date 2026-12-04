@@ -56,6 +56,12 @@ describe('근거없는준비', () => {
     ]);
   });
 
+  it('이번 작성이 app-route.json 에 적은 데이터 세팅 행은 체크포인트로 받은 맵에 들어와도 근거가 아니다', () => {
+    writeFileSync(join(자료, 'app-route.txt'), 맵);
+    writeFileSync(join(자료, 'app-route.json'), JSON.stringify({ rows: [{ kind: 'SETUP', fromKey: '-', action: '다른 계정이 API 로 글 올리기', status: 'OK', helper: '남의글올리기(request, 글)' }] }));
+    expect(근거도우미들(자료).size).toBe(0);
+  });
+
   it('자료 폴더에 맵 · 기록이 없으면 근거가 없다', () => {
     expect(근거도우미들(자료).size).toBe(0);
   });

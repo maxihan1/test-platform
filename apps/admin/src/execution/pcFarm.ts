@@ -118,7 +118,7 @@ export async function PC로<T>(팜: string, zip: string, 설정: PC잡기설정,
       // 120분까지 기다리는 사이 대신 PAT 가 끝날 수 있다 — 잡을 때마다 다시 고른다(주인은 같다)
       답 = await 잡는다(팜, await 설정.토큰().catch(() => 처음), 부르기, 설정.표시, 번호표);
     } catch (err) {
-      // ponytail: 답을 못 받은 잡기는 VISION 이 잡았을 수 있어 그 PC 가 120분 묶일 수 있다. 자주 나면 위 번호표로 조건 할당을 다시 보내 받은 PC 를 반납한다(VISION 안내서 4절 · LEFT-F1-45)
+      // ponytail: 답을 못 받은 잡기는 VISION 이 잡았을 수 있어 그 PC 가 120분 묶일 수 있다. 자주 나면 위 번호표로 조건 할당을 다시 보내 받은 PC 를 반납한다(VISION 안내서 4절 · LEFT-F1-46)
       return 못잡음(`Device VISION 에 닿지 못했습니다: ${err instanceof Error ? err.message : String(err)}`);
     }
     if ('잡음' in 답) {

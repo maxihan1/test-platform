@@ -58,7 +58,7 @@ export function 확인대보기(새줄들: readonly 적은앱줄[], 지금: read
     const 조건들 = new Map<string, string>();
     for (const 이름 of 이름들) {
       const 조건 = typeof 이름 === 'string' ? 기록조건(자료, 이름) : null;
-      if (조건 === null || 조건 === '') return `${x.key} — data.해본것 의 ${String(이름)} 은 해 본 기록이 아니다(${앱배움자리.기록}/ 에 있는 누르기 · 적기 · 밀기 · 딥링크 · 도우미 부르기가 든 기록 이름 — 화면 읽기만 한 기록은 안 센다)`;
+      if (조건 === null || 조건 === '') return `${x.key} — data.해본것 의 ${String(이름)} 은 해 본 기록이 아니다(${앱배움자리.기록}/ 에 있는 누르기 · 적기 · 밀기 · 딥링크가 든 기록 이름 — 화면 읽기 · 도우미 줄만 든 기록은 안 센다)`;
       if (!조건들.has(조건)) 조건들.set(조건, 이름 as string);
     }
     if (조건들.size < 앱확인횟수) {

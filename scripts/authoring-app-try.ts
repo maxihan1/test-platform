@@ -16,15 +16,17 @@ const 명령상한 = 50;
 const 한명령_ms = 5 * 60_000;
 // 화면 읽기만 하는 appium-cli 명령은 「본 기록」이다 · 실패로 멈춰 안 돈 줄은 안 센다 — 누르기 · 적기 · 밀기 · 딥링크가 있어야 해 본 기록이다(장치 ② ③)
 const 해보는명령 = new Set(['tap', 'click', 'long-press', 'double-tap', 'swipe-in', 'drag', 'pinch-open', 'pinch-close', 'tap-xy', 'draw', 'fill', 'clear', 'swipe', 'press', 'type', 'back', 'deeplink', 'scroll-to']);
-// 서비스 도우미는 테스트 폴더의 파일을 tsx 로 부른다(`cd x && npx tsx ./tests/…` 꼴도).
+// 서비스 도우미는 테스트 폴더의 파일을 tsx 로 부른다(`cd x && npx tsx ./tests/…` 꼴도). 조건에는 들지만 이 줄만으로는 해 본 기록이 아니다.
 // 준비 도우미 불러 보기(authoring-app-state.ts) 줄은 세지 않는다 — 함수가 돌려준 값만으로는 확인을 못 준다(지도 확인 기준 3). 같은 묶음에 디바이스 동작이 있어야 해 본 기록이다
 const 도우미꼴 = /(^|[\s;&|])npx\s+tsx\s+(\.\/)?tests\//;
 // 값을 띄어 쓰는 appium-cli 옵션 — 그 값을 명령으로 읽지 않게 건너뛴다
 const 값옵션 = new Set(['-s', '--session']);
 
-/** 줄 하나가 누르기 · 적기 · 밀기 · 딥링크 · 도우미 부르기인가 */
-export function 해보는줄인가(줄: string): boolean {
-  if (도우미꼴.test(줄.trim())) return true;
+/** 줄 하나가 누르기 · 적기 · 밀기 · 딥링크 · 도우미 부르기인가 — 기록의 조건(confirm 기록조건)을 이루는 줄이다 */
+export const 해보는줄인가 = (줄: string): boolean => 도우미꼴.test(줄.trim()) || 디바이스동작인가(줄);
+
+/** 줄 하나가 디바이스에서 누르기 · 적기 · 밀기 · 딥링크인가 — 묶음에 하나라도 있어야 해 본 기록이다. 도우미 줄만으로는 화면을 안 본다(PR #1212 남은 것) */
+export function 디바이스동작인가(줄: string): boolean {
   const 칸 = 줄.trim().split(/\s+/);
   const i = 칸.findIndex((x) => /(^|\/)appium-cli$/.test(x));
   if (i < 0) return false;
@@ -109,7 +111,7 @@ export function 실행(인자: string[], 손: 돌리개 = 쉘로, env: NodeJS.Pr
     }
   }
   const 기록: 해본기록 = {
-    이름, 시작: new Date(시작).toISOString(), 끝: new Date(손.지금()).toISOString(), 앞화면, 뒤화면: 손.화면(), 해봄: 줄들.slice(0, 명령.length).some(해보는줄인가), 명령, ...(멈춤 === undefined ? {} : { 멈춤 }),
+    이름, 시작: new Date(시작).toISOString(), 끝: new Date(손.지금()).toISOString(), 앞화면, 뒤화면: 손.화면(), 해봄: 줄들.slice(0, 명령.length).some(디바이스동작인가), 명령, ...(멈춤 === undefined ? {} : { 멈춤 }),
   };
   const 폴더 = join(자료, 앱배움자리.기록);
   mkdirSync(폴더, { recursive: true });
@@ -117,7 +119,7 @@ export function 실행(인자: string[], 손: 돌리개 = 쉘로, env: NodeJS.Pr
   새로쓰기(join(폴더, 파일이름), JSON.stringify(기록, null, 1));
   const 끝줄 = 명령.at(-1)!;
   console.log([
-    `[해 본 기록] ${파일이름} — ${기록.해봄 ? '해 본 기록' : '본 기록(화면 읽기만 — 보류 · 진행 불가의 근거로 안 센다)'} · ${기록.앞화면 ?? '화면 모름'} → ${기록.뒤화면 ?? '화면 모름'}`,
+    `[해 본 기록] ${파일이름} — ${기록.해봄 ? '해 본 기록' : '본 기록(누르기 · 적기 · 밀기 · 딥링크가 없다 — 보류 · 진행 불가의 근거로 안 센다)'} · ${기록.앞화면 ?? '화면 모름'} → ${기록.뒤화면 ?? '화면 모름'}`,
     멈춤 === undefined ? `명령 ${String(명령.length)}줄 다 돎` : `${String(멈춤)}번째 줄이 실패해 멈춤(종료 ${String(끝줄.코드)}) — ${끝줄.출력.slice(0, 300)}`,
   ].join('\n'));
   return 멈춤 === undefined ? 0 : 1;
