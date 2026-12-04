@@ -307,6 +307,9 @@
 - [ ] `LEFT-F1-46` control-cli 를 0.25.0 으로 올리며 0.20~0.24 의 신규 명령 `texts` · `watch` · `changes` · `search` 가 같이 들어왔다. 케이스가 쓰는 kit 의 `game.*` 함수(`packages/kit/src/runtime/game.ts`)는 아직 없어서, 작성 AI 가 CLI 로 써 본 명령을 케이스에 옮기면 타입 검사에서 막힌다. kit 에 같은 이름으로 추가할지 정한다(kit 계약 · control_cli `docs/unity/checklist.md`) (PR #1230 남은 것)
 - [ ] `LEFT-F1-47` 조건 할당(`acquire`)의 답을 못 받으면 디바이스 번호를 몰라 반납하지 않아 그 디바이스가 할당 시간(30~120분) 동안 묶일 수 있다. 번호표를 실었으니 같은 번호표로 조건 할당을 다시 보내면 그 할당을 돌려받아 반납할 수 있다(`execution/devicesRun.ts` `한번` · `pcFarm.ts` `PC로` · `scripts/authoring-phone-farm.ts` `덤폰잡기` · 각 ponytail 주석) (PR #1230 남은 것)
 - [ ] `LEFT-F1-48` 사용자 결정: 나누기 계획 검사의 "admin 으로 데이터를 변경하는 줄은 writes 가 있어야 한다"를 게임 · 웹 · API 작성에도 걸지. 지금은 앱 작성만 본다. 게임은 케이스 대부분이 admin 으로 자기 캐릭터를 준비해서(2026-12-04 집계 BRM 474건 중 469건 · BRP 467건 중 399건 · ARG 362건 중 353건) 그대로 걸면 묶음이 다 합쳐진다. 지침(`multi-device.md` §2)은 종류를 가리지 않고 적었다. 계정에만 딸린 준비는 빼는 규칙이 필요한지 정한다(`scripts/authoring-check-plan-admin.ts` · spec-review 지적) (PR #1237 남은 것)
+- [ ] `LEFT-F1-49` 웹 · API 감싼 함수 가려내기(`scripts/authoring-check-prep-paths.ts` `감싼API들`)는 맨 위 함수 · const 화살표 함수만 본다. 객체 메서드(`export const api = { post(page, 경로) {…} }`)나 클래스 메서드로 감싸고 `api.post(page, '/…')` 로 부르면 경로를 못 읽는다. MTW · MTI 에는 0건이다. 그런 도우미가 실제 케이스에 나오면 따라간다(code-review 지적) (PR #1239 남은 것)
+- [ ] `LEFT-F1-50` API 검사(`scripts/authoring-check-api-prep.ts` `원문밖경로`)는 케이스 파일에서 `admin.post('/…')` 글자만 본다. 케이스가 `관리지우기(admin, '/v1/…', 대상)` 처럼 감싼 함수에 admin 경로를 넘기면 원문 대조를 안 한다(code-review 지적) (PR #1239 남은 것)
+- [ ] `LEFT-F1-51` 손본 웹 준비 도우미 가르기(`scripts/authoring-check-web-prep.ts` `손본준비도우미들`)는 기준 글도 지금 감싼 함수 목록으로 읽는다. 이번 작성이 감싼 함수만 GET → POST 로 변경하면 그 함수를 부르는 도우미는 글이 같아 안 손본 것으로 보여 표본 실행 검사를 건너뛴다. 감싼 함수는 파일을 가르지 않고 이름으로만 이어서 다른 파일의 같은 이름 함수와 섞일 수도 있다(code-review 지적) (PR #1239 남은 것)
 
 ## OPS — 운영 이전 (Mac + 클라우드 1대 · 위에서부터 차례로)
 
