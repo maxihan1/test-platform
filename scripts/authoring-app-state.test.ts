@@ -153,17 +153,22 @@ describe('실행 — request 꼴 도우미 하나를 대상 서버로 부른다'
   it('--admin 이면 어드민 키 헤더를 실은 request 로 부르고, 키가 없으면 부르지 않고 2', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const 키 = JSON.stringify({ header: 'X-Admin', value: 'adm-secret-1' });
+    const 키 = JSON.stringify({ header: 'X-Admin', value: 'adm-secret-1', baseUrl: 주소 });
     expect(await 실행(['a', '한줄도우미', '--admin'], 트리(), { PLATFORM_BASE_URL: 주소, PLATFORM_ADMIN_KEY: 키 })).toBe(0);
     expect(await 실행(['a', '한줄도우미'], 트리(), { PLATFORM_BASE_URL: 주소, PLATFORM_ADMIN_KEY: 키 })).toBe(0);
     expect(받은머리).toEqual(['adm-secret-1', '']);
-    // 키는 키가 붙은 대상 서버 줄 주소(PLATFORM_BASE_URL)로만 간다 — 계정 줄 주소가 달라도
+    // 키는 키 JSON 의 줄 주소로만 간다 — 계정 줄 주소가 달라도, AI 가 명령 앞에 다른 PLATFORM_BASE_URL 을 붙여도(2026-12-04 LEFT-F1-34)
     const 계정 = JSON.stringify([{ loginId: 'a', loginPassword: 'pw-secret-1', baseUrl: 'http://127.0.0.1:1' }]);
     expect(await 실행(['a', '한줄도우미', '--admin'], 트리(), { PLATFORM_BASE_URL: 주소, PLATFORM_ADMIN_KEY: 키, PLATFORM_ACCOUNTS: 계정 })).toBe(0);
+    expect(받은머리.at(-1)).toBe('adm-secret-1');
+    expect(await 실행(['a', '한줄도우미', '--admin'], 트리(), { PLATFORM_BASE_URL: 'http://127.0.0.1:1', PLATFORM_ADMIN_KEY: 키 })).toBe(0);
     expect(받은머리.at(-1)).toBe('adm-secret-1');
     받은길 = 받은길.slice(0, 2);
     expect(await 실행(['a', '한줄도우미', '--admin'], 트리(), { PLATFORM_BASE_URL: 주소 })).toBe(2);
     expect(오류.mock.calls.at(-1)?.[0]).toMatch(/어드민 키 없음/);
+    // 키 JSON 에 줄 주소가 없으면 PLATFORM_BASE_URL 로 대신 보내지 않는다
+    expect(await 실행(['a', '한줄도우미', '--admin'], 트리(), { PLATFORM_BASE_URL: 주소, PLATFORM_ADMIN_KEY: JSON.stringify({ header: 'X-Admin', value: 'adm-secret-1' }) })).toBe(2);
+    expect(오류.mock.calls.at(-1)?.[0]).toMatch(/키 줄 주소가 없다/);
     expect(받은길).toHaveLength(2);
   });
 
@@ -205,7 +210,7 @@ describe('실행 — request 꼴 도우미 하나를 대상 서버로 부른다'
   it('첫 매개변수가 admin 인 도우미는 --admin 을 적어야 어드민 키를 싣는다 — 안 적으면 부르지 않고 2', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const 키 = JSON.stringify({ header: 'X-Admin', value: 'adm-secret-1' });
+    const 키 = JSON.stringify({ header: 'X-Admin', value: 'adm-secret-1', baseUrl: 주소 });
     expect(await 실행(['a', '관리만들기', '["가"]'], 트리(), { PLATFORM_BASE_URL: 주소, PLATFORM_ADMIN_KEY: 키 })).toBe(2);
     expect(오류.mock.calls.at(-1)?.[0]).toMatch(/--admin 을 붙여/);
     expect(받은길).toEqual([]);

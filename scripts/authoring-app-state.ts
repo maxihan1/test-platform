@@ -1,7 +1,7 @@
 // 앱 준비 도우미를 디바이스 없이 불러 보는 명령 — 앱 작성 AI 가 tests/<폴더>/helpers/*.helper.ts 의 request 꼴 함수를 하나 불러 돌려준 값이나 오류를 본다
 // 케이스를 폰에서 돌리기 전에 준비 API 가 맞는지 보려는 것이다. 게임 쪽 authoring-game-state.ts 는 첫 인자가 admin 이고, 앱 도우미는 첫 인자가 Playwright request 이거나 계정 같은 값이다
 // 쓰는 법: npx tsx scripts/authoring-app-state.ts <테스트 폴더> <함수 이름> ['<인자 JSON 배열>'] [--admin] — 대상 서버는 앱 돌려 보기와 같은 주소(앱 줄)다
-// --admin 은 첫 인자가 케이스 몸통 admin 인 관리 API 도우미다. kit 처럼 같은 request 에 어드민 키 헤더만 싣는다(2026-12-04 PRP-F3-01)
+// --admin 은 첫 인자가 케이스 몸통 admin 인 관리 API 도우미다. kit 처럼 같은 request 에 어드민 키 헤더만 싣는다(2026-12-04 PRP-F3-01). 주소는 키 JSON 의 키 줄 주소뿐이다(LEFT-F1-34)
 // request 는 도우미의 첫 매개변수 이름이 request · admin 이거나 타입이 APIRequestContext 일 때만 넣는다. 계정을 첫 인자로 받는 도우미(MTA `글쓰기(누구, 본문)`)는 준 인자 그대로 부른다.
 // 계정 값은 인자에 "$loginId" · "$loginPassword"(다른 역할은 "$loginId:<역할>")로 적으면 PLATFORM_ACCOUNTS 의 앱 줄 계정 값으로 채운다. 값을 명령 줄에 적지 않는다(2026-12-04 PRP-F3 리뷰)
 
@@ -199,10 +199,10 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     console.error('[앱 상태 도우미] 어드민 키 없음 — 대상 서버 줄에 어드민 키가 없어 관리 API 도우미를 못 부른다. 그 준비뿐인 케이스는 보류다(머리 "어드민 키 없음")');
     return 2;
   }
-  // 관리 API 는 키가 붙은 대상 서버 줄 주소로만 — 키를 다른 서버에 보내지 않는다(어드민키환경이 그 줄 주소를 PLATFORM_BASE_URL 로 넘긴다)
-  const 주소 = 관리 ? env.PLATFORM_BASE_URL || null : 앱줄주소(env, true);
+  // 관리 API 는 키가 붙은 대상 서버 줄 주소로만 — 키를 다른 서버에 보내지 않는다. PLATFORM_BASE_URL 은 AI 가 명령 앞에 붙여 바꿀 수 있어 안 쓰고 키 JSON 의 주소(어드민키환경)를 쓴다
+  const 주소 = 관리 ? 키!.baseUrl : 앱줄주소(env, true);
   if (넣나 && 주소 === null) {
-    console.error('[앱 상태 도우미] 대상 서버 주소를 모른다(PLATFORM_BASE_URL · 계정의 baseUrl 이 없다) — 도우미를 못 부른다');
+    console.error(`[앱 상태 도우미] 대상 서버 주소를 모른다(${관리 ? '어드민 키에 키 줄 주소가 없다' : 'PLATFORM_BASE_URL · 계정의 baseUrl 이 없다'}) — 도우미를 못 부른다`);
     return 2;
   }
   let 받은: unknown[];
