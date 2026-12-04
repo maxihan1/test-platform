@@ -165,9 +165,10 @@ export async function 앱맵올리기(통로: 화면통로, 자료: string, 비�
 /**
  * 에이전트의 체크포인트 — crawl 결과(맵 줄 · 화면 기록) → 탐색 줄 차례로 올리고 맵 글을 다시 받아 목표표를 본다(작성 끝이 아니라 여기서 올려 케이스 세션의 경로 검색이 그 길을 쓴다).
  * 기획서 맞대기 표(장치 ③)와 진행 불가의 해 본 기록(장치 ②)도 여기서 본다 — 접두사가 없으면(옛 부름) 안 본다(§3.6 「★ 앱 배우기」 · APP-F5-04).
+ * 키있음은 자식에게 넘긴 어드민 키가 있나다 — 있으면 「어드민 키 없음」 진행 불가도 해 본 기록을 대야 한다(자식의 검사 명령과 같다).
  * 지나면 결과 줄을 남겨(이어받은 실행이 탐색을 건너뛴다) 돌려준다. crawl 올린 줄은 PR 머리에 싣게 돌려준다
  */
-export async function 앱체크포인트돌기(통로: 화면통로, 자료: string, 비밀: readonly string[], 빌드: string | undefined, 맞대기?: { 접두사: string; 대조: boolean }): Promise<({ 줄: string } | { 거절: string }) & { 크롤줄: string[] }> {
+export async function 앱체크포인트돌기(통로: 화면통로, 자료: string, 비밀: readonly string[], 빌드: string | undefined, 맞대기?: { 접두사: string; 대조: boolean; 키있음?: boolean }): Promise<({ 줄: string } | { 거절: string }) & { 크롤줄: string[] }> {
   const 크롤줄 = await 앱크롤올리기(통로, 자료, 비밀, 빌드, 맞대기?.대조 ?? false);
   const 올림 = await 앱맵올리기(통로, 자료, 비밀, 빌드);
   // 다시 받은 맵 글에 서버가 합친 줄이 든다. 못 받으면 앱맵받기가 파일을 지우므로 앞서 받아 둔 글을 되돌린다 — 앞 작성의 맵에만 있는 화면이 빠지지 않게
@@ -179,7 +180,7 @@ export async function 앱체크포인트돌기(통로: 화면통로, 자료: str
   const 못지남 = [
     ...(typeof 표 === 'string' ? [표] : '못읽음' in 맵 ? [맵.못읽음] : 체크포인트(표, 맵)),
     ...(올림.틀림 === null ? [] : [올림.틀림]),
-    ...(맞대기 === undefined ? [] : [...(typeof 표 === 'string' ? [] : 안해본진행불가(표, 이번기록들(자료, 앱맞대기자리.시작))), ...맞대기못지남(자료, 맞대기.접두사)]),
+    ...(맞대기 === undefined ? [] : [...(typeof 표 === 'string' ? [] : 안해본진행불가(표, 이번기록들(자료, 앱맞대기자리.시작), 맞대기.키있음)), ...맞대기못지남(자료, 맞대기.접두사)]),
   ];
   if (못지남.length > 0) return { 거절: `앱 탐색 체크포인트를 못 지났다 — ${못지남.slice(0, 10).join(' / ')}${못지남.length > 10 ? ` 외 ${String(못지남.length - 10)}개` : ''}`, 크롤줄 };
   const 줄 = 앱탐색줄(표 as 앱목표표, 비밀);
@@ -195,12 +196,12 @@ export async function 앱체크포인트돌기(통로: 화면통로, 자료: str
  * 에이전트가 Android 앱 작성에 거는 것 — 탐색 세션 갈래(체크포인트)와 작성 끝 PR 머리 줄.
  * 끝에는 crawl 결과(체크포인트가 올렸으면 그 줄) 다음에 탐색 줄을 다시 올린다 — 같은 줄이면 AI 가 적은 것이 이긴다. 못 올려도 PR 은 간다
  */
-export function 앱탐색잇기(통로: 화면통로, 자료: string, 비밀: readonly string[], 빌드: () => string | undefined, 탐색: boolean, 대조: boolean, 접두사: string) {
+export function 앱탐색잇기(통로: 화면통로, 자료: string, 비밀: readonly string[], 빌드: () => string | undefined, 탐색: boolean, 대조: boolean, 접두사: string, 키있음 = false) {
   let 크롤줄: string[] | undefined;
   const 갈래 = !탐색 ? undefined : {
     지남: 앱탐색자리.지남, 이름: '앱 탐색',
     체크포인트: async () => {
-      const 판 = await 앱체크포인트돌기(통로, 자료, 비밀, 빌드(), { 접두사, 대조 });
+      const 판 = await 앱체크포인트돌기(통로, 자료, 비밀, 빌드(), { 접두사, 대조, 키있음 });
       크롤줄 = 판.크롤줄;
       return 판;
     },

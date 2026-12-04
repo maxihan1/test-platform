@@ -178,6 +178,16 @@ describe('앱체크포인트돌기', () => {
     const 판 = await 앱체크포인트돌기(통로, 자료, [], undefined, { 접두사: 'MTA', 대조: false });
     expect(판).toMatchObject({ 거절: expect.stringMatching(/「알림」 — 진행 불가 까닭에 이번 해 본 기록이 0개다.* \/ app-compare\.json 이 없거나/) });
   });
+
+  it('대상 서버 줄에 어드민 키가 있으면 "어드민 키 없음" 진행 불가도 해 본 기록을 대야 한다', async () => {
+    쓰기('app-route.txt', 맵);
+    쓰기('app-explore.json', { 목표: [목표({ 기능: '알림', 화면: 알림, 결과: '진행 불가', 까닭: '어드민 키 없음 — 알림을 만들 관리 API 만 있다' })], 계정비우기: '함' });
+    서버({ 'GET /app-route': { status: 200, 몸: { text: 맵 } } });
+    const 없음 = await 앱체크포인트돌기(통로, 자료, [], undefined, { 접두사: 'MTA', 대조: false });
+    expect(없음).toMatchObject({ 거절: expect.not.stringMatching(/진행 불가 까닭/) });
+    const 있음 = await 앱체크포인트돌기(통로, 자료, [], undefined, { 접두사: 'MTA', 대조: false, 키있음: true });
+    expect(있음).toMatchObject({ 거절: expect.stringMatching(/알림. — 진행 불가 까닭에 이번 해 본 기록이 0개다/) });
+  });
 });
 
 describe('앱탐색절', () => {
