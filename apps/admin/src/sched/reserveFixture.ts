@@ -26,6 +26,9 @@ export function 예약차림(접두사: string) {
     /** 이 예약은 이미 시작해 취소를 받지 않는다(409) */
     시작한: new Set<string>(),
     고장: false,
+    /** GET /api/reservations 가 주는 예약 목록 — 형태를 틀리게 넣어 보는 시험도 있어 unknown 이다 */
+    목록: [] as unknown[],
+    조회들: [] as string[],
   };
   const 차림 = {
     계정,
@@ -70,6 +73,10 @@ export function 예약차림(접두사: string) {
   function 가짜팜(req: http.IncomingMessage, res: http.ServerResponse, 글: string) {
     const 답 = (status: number, 몸?: unknown) => res.writeHead(status, { 'content-type': 'application/json' }).end(몸 === undefined ? '' : JSON.stringify(몸));
     if (팜상태.고장) return 답(500, { error: 'x' });
+    if (req.method === 'GET' && (req.url ?? '').startsWith('/api/reservations')) {
+      팜상태.조회들.push(req.url ?? '');
+      return 답(200, { now: Date.now(), reservations: 팜상태.목록 });
+    }
     const body = (글 === '' ? {} : JSON.parse(글)) as Record<string, unknown>;
     const url = req.url ?? '';
     if (req.method === 'POST' && url === '/api/reservations') {
@@ -158,6 +165,8 @@ export function 예약차림(접두사: string) {
     팜상태.시작한.clear();
     팜상태.거절 = () => null;
     팜상태.고장 = false;
+    팜상태.목록 = [];
+    팜상태.조회들.length = 0;
   }
 
   async function 정리(): Promise<void> {

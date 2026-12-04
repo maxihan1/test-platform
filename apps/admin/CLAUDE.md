@@ -208,6 +208,7 @@
   - `XKV` · `XKVW` (`sched/reserve-db.test.ts` · `sched/reserveFixture.ts` · `xkv-writer`)
   - `XKW` · `XKWW` (`sched/reserve-check-db.test.ts` · `sched/reserveFixture.ts` · `xkw-writer`)
   - `XKY` · `XKYW` (`sched/reserve-run-db.test.ts` · `sched/reserveFixture.ts` · `xky-writer`)
+  - `XKU` · `XKUW` (`sched/deviceBusy-db.test.ts` · `sched/reserveFixture.ts` · `xku-writer`)
   - `XQA` (`db/qa-report-columns.test.ts`)
   - `XQB` · `XQBO` (`reporting/qaReport-db.test.ts` · `xqb-reader` · `xqb-other` · `xqb-admin`)
   - `XQC` (`reporting/qaReportChanges-db.test.ts`)

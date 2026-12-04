@@ -324,6 +324,7 @@ export const 등급표: Record<string, 표값> = {
   'PATCH /api/sched/sets/:id': 실행쓰기,
   'GET /api/sched/calendar': 실행읽기,
   'GET /api/sched/candidates': 실행읽기,
+  'GET /api/sched/device-busy': 실행읽기,
   // 작성 에이전트가 부른다 — 라우트가 작성 에이전트 계정인지 따로 본다 (§7 「누가 집나」)
   'POST /api/perf/ai-jobs/claim': 작성쓰기,
   'POST /api/perf/ai-jobs/:id/finish': 작성쓰기,

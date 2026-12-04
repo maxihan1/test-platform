@@ -12,8 +12,10 @@ import { 시리얼 } from '../perf/devices.js';
 import { 정수 } from '../routeParams.js';
 import { type 재료, type 줄, 기준앱, 빠진셈, 저장문제, 줄앱, 줄이름 } from './check.js';
 import { 지난결과들, 회차들, 후보들 } from './calendar.js';
+import { 충돌쿼리, 충돌읽기 } from './deviceBusy.js';
 import { 예약맞추기, 예약실패들, type 예약까닭 } from './reserve.js';
 import { 예약칸문제, 예약하는세트인가 } from './reserveCheck.js';
+import { 팜못닿음 } from './reserveFarm.js';
 import { type 세트, type 세트몸, 세트들읽기, 세트바꾸기, 세트쓰기, 재료읽기, 지났나 } from './store.js';
 
 // 2026-13-01 처럼 꼴만 맞는 날짜는 Invalid Date 라 toISOString 이 던진다 — 먼저 걸러 400 으로 낸다
@@ -257,5 +259,23 @@ export default async function schedRoutes(app: FastifyInstance): Promise<void> {
     if (projectId === null) return 잘못(reply, 'projectId 가 필요합니다');
     if (!프로젝트칸(req, projectId, 'read')) return 막힘(reply, 'read');
     return 후보들(projectId);
+  });
+
+  // 마법사 4단계가 저장 전에 부른다 — 세트 값으로 지금부터 14일 회차 구간을 만들어 Device VISION 예약과 맞물리는 것을 알려 준다
+  app.get<{ Querystring: Record<string, unknown> }>('/sched/device-busy', async (req, reply) => {
+    const projectId = 프로젝트번호(req.query.projectId);
+    const q = 충돌쿼리.safeParse(req.query);
+    if (projectId === null) return 잘못(reply, 'projectId 가 필요합니다');
+    if (!q.success) return 잘못(reply, 모양오류(q.error));
+    if (!프로젝트칸(req, projectId, 'read')) return 막힘(reply, 'read');
+    try {
+      await 시간대확인(pool, q.data.tz);
+      return await 충돌읽기(q.data);
+    } catch (err) {
+      if (err instanceof 틀린시간대) return 잘못(reply, `tz: ${q.data.tz}`);
+      if (!(err instanceof 팜못닿음)) throw err;
+      console.error(`[sched] device-busy: ${err.message}`);
+      return reply.code(502).send({ error: 'FARM_UNREACHABLE' });
+    }
   });
 }
