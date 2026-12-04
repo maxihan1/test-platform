@@ -82,6 +82,28 @@ describe('openGame', () => {
     expect(케이스.callMethod).toBeTypeOf('function');
   });
 
+  it('texts · watch · watchStatic · changes 는 화면 글자 · 값 변경 기록을 읽는 명령으로 보내고, 값 검색은 케이스 꼴에 없다', async () => {
+    const { game, 보낸 } = await 손가락게임((cmd) => {
+      if (cmd.cmd === 'texts') return { ok: true, last: 3, texts: [{ seq: 3, occurredAt: '2026-12-04T05:00:00.000Z', text: '골드가 부족합니다', path: '/Hud/Toast' }] };
+      if (cmd.cmd === 'watch') return { ok: true, value: cmd.target === undefined ? 507 : 100 };
+      if (cmd.cmd === 'changes') return { ok: true, last: 2, changes: [{ seq: 2, occurredAt: '2026-12-04T05:00:00.300Z', target: 'Player', prop: 'PlayerStats.hp', before: 90, value: 80 }] };
+      return undefined;
+    });
+    const 케이스: GameDriver = game;
+    expect((await 케이스.texts(2)).texts.map((t) => t.text)).toEqual(['골드가 부족합니다']);
+    expect(await 케이스.watch('Player', 'PlayerStats.hp')).toBe(100);
+    expect(await 케이스.watchStatic('Game.Wallet.adena')).toBe(507);
+    expect((await 케이스.changes(1)).changes.map((c) => [c.before, c.value])).toEqual([[90, 80]]);
+    expect(보낸).toEqual([
+      { cmd: 'texts', since: 2 },
+      { cmd: 'watch', target: 'Player', prop: 'PlayerStats.hp' },
+      { cmd: 'watch', prop: 'Game.Wallet.adena' },
+      { cmd: 'changes', since: 1 },
+    ]);
+    // @ts-expect-error 값 검색은 배우기 도구다 — 케이스는 배우기가 찾은 주소를 쓴다
+    expect(케이스.search).toBeTypeOf('function');
+  });
+
   it('touchDown 은 주소로 손가락을 눌러 두고 번호를 돌려준다 — touchUp 으로 뗐으면 정리 단계가 더 보내지 않는다', async () => {
     const { game, 보낸 } = await 손가락게임();
     const 케이스: GameDriver = game;

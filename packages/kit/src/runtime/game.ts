@@ -18,6 +18,8 @@ type Env = Record<string, string | undefined>;
  * 몸통의 game. 꼴은 control-cli 의 Game 에서 고른 메서드(find · findAll · click · drag · type · text · get · components · members · waitFor · layout · errors · touchDown · touchUp)에 kit 의 waitForValue 를 더한 것이다 (정본은 공통/3-공유계약 「게임 테스트 타입」).
  * 고른 것만 낸다 — control-cli 0.7 부터 좌표를 받는 명령(findAt · swipe · 좌표 터치 · call)이 생겼는데 케이스는 좌표를 쓰지 않는다(도메인/게임 결정 4). 0.8 로 올려도 케이스가 쓰는 꼴은 그대로다
  * findAll · components · members — 읽기만 한다. 같은 이름이 여럿 나온 오브젝트(웨이브의 적 10마리)를 하나씩 고르고, 칸 이름을 몰라도 컴포넌트 · 칸 목록을 펼쳐 값을 본다(도메인/게임 §3.10 「게임 정보 먼저 쌓기」 · 2026-11-27 사용자 「러너도 값을 다 볼 수 있도록」). 메서드 부르기(callMethod · callStatic)는 내지 않는다 — 판정 동작을 함수로 끝내지 않는다(결정 37)
+ * texts · watch · watchStatic · changes — 읽기만 한다. 0.5초 떴다 사라지는 안내 · 데미지 숫자(화면 글자 기록)와 0.3초 사이 두 번 바뀐 값(값 변경 기록)은 waitFor 가 0.3초마다 봐서 놓친다(control-cli 0.20~0.24 · LEFT-F1-46).
+ * 값 검색(search)은 내지 않는다 — 판마다 값이 달라 판정에 못 쓰고, 이름이 난독화된 칸의 주소를 찾는 배우기 도구다. 케이스는 배우기가 찾은 주소를 get · watch 에 쓴다
  * setupCall — 준비 구간(케이스의 첫 판정 확인 전)과 끝 정리(test.cleanup 이 몸통 뒤에 한 번 더 돌 때)에서만 게임 함수를 부른다. 정리에서는 준비가 켠 무적 같은 효과를 끈다. 늦은 웨이브 적 · 보스는 앞 웨이브를 넘겨야 생겨 판 시작에는 못 읽었다(2026-11-30 Cats Go 16124 · 악마 표 12건 보류).
  * 어느 함수를 불러도 되는지는 kit 이 모른다 — 게임 배우기 · 케이스 작성이 불러 본 함수(웨이브 넘기기 · 함수 부르기 기록 · 확인된 상태 설정 행)만 쓰는지는 작성 빠른 검사가 본다(사용자 11-30 "배운 준비 함수만" · 12-04 넓힘)
  * waitForValue — 「값이 될 때까지」. SDK 에 기다리기 명령이 없어 get 을 waitFor 와 같은 간격 · 한도로 되풀이한다 (도메인/게임 §3.10 「케이스 꼴」 기다림)
@@ -28,7 +30,7 @@ type Env = Record<string, string | undefined>;
  * mouseMove · scroll — 가짜 마우스를 오브젝트 위로 옮기기 · 휠. 마우스를 올려야 뜨는 말풍선 · 휠 확대 · 오른쪽 클릭(옮긴 뒤 key('Mouse1'))을 PC 케이스가 쓴다. 주소만 받는다(결정 4)
  * restart — 케이스 도중 게임 껐다 켜기. PC 는 VISION, 폰은 Appium 이라 케이스 몸통이 driver 없이 같은 한 줄로 쓴다 (공통/3-공유계약 「게임 테스트 타입」 2026-11-22)
  */
-export type GameDriver = Pick<Game, 'find' | 'findAll' | 'click' | 'drag' | 'type' | 'text' | 'get' | 'components' | 'members' | 'waitFor' | 'layout' | 'errors' | 'touchUp' | 'keyUp'> & {
+export type GameDriver = Pick<Game, 'find' | 'findAll' | 'click' | 'drag' | 'type' | 'text' | 'get' | 'components' | 'members' | 'texts' | 'watch' | 'watchStatic' | 'changes' | 'waitFor' | 'layout' | 'errors' | 'touchUp' | 'keyUp'> & {
   touchDown(target: string, options?: Parameters<Game['touchDown']>[1]): Promise<number>;
   key(name: string, options?: { duration?: number }): Promise<void>;
   keyDown(keys: string, options?: { power?: number }): Promise<void>;
