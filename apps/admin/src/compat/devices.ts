@@ -4,6 +4,7 @@
 import { PC기기인가, 팜머리, 팜주소 } from '../execution/farm.js';
 import { 서버팜토큰 } from '../execution/farmToken.js';
 import { 시리얼 } from '../perf/devices.js';
+import { type 팜예약, 끝난상태, 팜예약읽기 } from '../sched/farmReservations.js';
 
 const 상태들 = ['IDLE', 'OCCUPIED', 'MAINTENANCE', 'OFFLINE'] as const;
 type 상태 = (typeof 상태들)[number];
@@ -21,6 +22,8 @@ export interface 호환성디바이스 {
   formFactor?: 'phone' | 'foldable' | 'tablet';
   displays?: { size: string; inches: number }[];
   fold?: 'unfolded' | 'folded';
+  /** 지금부터 24시간 안에 걸친 가장 이른 Device VISION 예약(ISO 시각) — 선택 창이 상태 칸에 보인다 (DRS-F2-06) */
+  reservation?: { from: string; to: string };
 }
 
 const 목록제한ms = 5_000;
@@ -80,5 +83,35 @@ export async function 호환성디바이스목록(): Promise<호환성디바이�
   } catch (err) {
     console.error(`[compat] 팜 기기 목록을 못 읽었다: ${err instanceof Error ? err.message : String(err)}`);
     return null;
+  }
+}
+
+/** 선택 창이 보일 예약 범위 — 실행 · 작성은 길어도 몇 시간이라 그 뒤 예약은 보이지 않는다 */
+const 예약_보는_ms = 24 * 3_600_000;
+
+/** 디바이스마다 끝나지 않은 예약 가운데 가장 이른 것 하나를 붙인다 */
+export function 예약붙이기(목록: readonly 호환성디바이스[], 예약들: readonly 팜예약[], 지금: number): 호환성디바이스[] {
+  const 첫 = new Map<string, 팜예약>();
+  for (const r of 예약들) {
+    if (끝난상태.has(r.state) || r.end <= 지금 || r.start >= 지금 + 예약_보는_ms) continue;
+    const 앞 = 첫.get(r.serial);
+    if (앞 === undefined || r.start < 앞.start) 첫.set(r.serial, r);
+  }
+  return 목록.map((d) => {
+    const r = 첫.get(d.serial);
+    return r === undefined ? d : { ...d, reservation: { from: new Date(r.start).toISOString(), to: new Date(r.end).toISOString() } };
+  });
+}
+
+/** GET /api/compat-devices — 예약 목록을 못 읽어도 디바이스 목록은 준다. 예약 표시만 빠진다 (호환성 §7) */
+export async function 예약붙은디바이스목록(부르기: typeof fetch = fetch): Promise<호환성디바이스[] | null> {
+  const 목록 = await 호환성디바이스목록();
+  if (목록 === null) return null;
+  const 지금 = Date.now();
+  try {
+    return 예약붙이기(목록, await 팜예약읽기(지금, 부르기, 지금 + 예약_보는_ms), 지금);
+  } catch (err) {
+    console.error(`[compat] 팜 예약 목록을 못 읽어 예약 표시 없이 준다: ${err instanceof Error ? err.message : String(err)}`);
+    return 목록;
   }
 }

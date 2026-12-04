@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import { 정수 } from '../routeParams.js';
 import { 시리얼 } from '../perf/devices.js';
-import { 호환성디바이스목록 } from './devices.js';
+import { 예약붙은디바이스목록, 호환성디바이스목록 } from './devices.js';
 import { 세트최근실행 } from './runRead.js';
 import { 호환성요약들 } from './runView.js';
 import { type 고른것, 고른케이스, 셈하기, 예상하기, 자동선택, 펼치기 } from './select.js';
@@ -160,7 +160,7 @@ export default async function compatRoutes(app: FastifyInstance): Promise<void> 
   });
 
   app.get('/compat-devices', async (_req, reply) => {
-    const devices = await 호환성디바이스목록();
+    const devices = await 예약붙은디바이스목록();
     if (devices === null) return reply.code(502).send({ error: 'FARM_UNREACHABLE' });
     return { devices };
   });
