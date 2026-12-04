@@ -261,7 +261,7 @@ describe('폰실행 — 3번 수정해도 Fail', () => {
     await t.고치기();
     t.지우기();
     expect(await t.부르기()).toBe(1);
-    expect(t.찍힌()).toMatch(/3번 수정해도 Fail 1건 — [^\n]*held: '보류 — 3번 수정해도 Fail[^\n]*\n- g\/XQ-TP-001\.spec\.ts XQ-FN-102: 검증 실패: 글자 수 초과 안내가 보인다 4/);
+    expect(t.찍힌()).toMatch(/3번 수정해도 Fail 1건\. [^\n]*held: '보류 — 3번 수정해도 Fail[^\n]*\n- g\/XQ-TP-001\.spec\.ts XQ-FN-102: 검증 실패: 글자 수 초과 안내가 보인다 4/);
     expect(t.찍힌()).not.toMatch(/같은 빨강/);
 
     await t.고치기();
