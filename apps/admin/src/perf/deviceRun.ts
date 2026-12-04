@@ -36,6 +36,7 @@ interface 기기상태 {
   사양씀: boolean;
   열알림: boolean;
   경고함: boolean;
+  연장경고함: boolean; // 연장 거절은 틱마다 다시 부르니 경고는 연장이 다시 될 때까지 한 번만 남긴다 (LEFT-F1-16)
   구간들: 구간표시[];
 }
 
@@ -98,7 +99,7 @@ export function 기기실행시작(run: 표.실행행, onEnd: 도는기기['onEn
     조작: null, 보낸것: new Set(), 닫는중: null, 놓는중: false, pc: null, PC잡음: false, 직접시작ms: Date.now(), onEnd,
     devices: cfg.devices.map((d, index) => ({
       index, serial: d.serial, model: d.model, rec: d.where === 'FARM' ? 팜기록기(d.serial) : 로컬기록기(d.serial, 로컬),
-      오프셋: 0, 본마지막: -1, 마지막줄: Date.now(), 켰음: false, 실행시간씀: d.launchMs !== null, 사양씀: d.spec != null, 열알림: false, 경고함: false, 구간들: [],
+      오프셋: 0, 본마지막: -1, 마지막줄: Date.now(), 켰음: false, 실행시간씀: d.launchMs !== null, 사양씀: d.spec != null, 열알림: false, 경고함: false, 연장경고함: false, 구간들: [],
     })),
   };
   도는기기들.set(run.id, s);
@@ -185,7 +186,8 @@ async function 틱(s: 도는기기): Promise<void> {
     for (const d of s.devices) {
       const 끝 = d.rec.잡음끝();
       if (끝 === null || 끝 - Date.now() >= 잡기남은분 * 60_000) continue;
-      await d.rec.늘리기().catch((e: unknown) => 경고(s, `${d.model} 할당 시간을 늘리지 못했습니다 — ${글(e)}`));
+      const 됨 = await d.rec.늘리기().then(() => true, (e: unknown) => (d.연장경고함 ? false : 경고(s, `${d.model} 할당 시간을 늘리지 못했습니다 — ${글(e)}`).then(() => false)));
+      d.연장경고함 = !됨;
     }
     const 조용 = s.devices.find((d) => Date.now() - d.마지막줄 > 설정.무소식ms);
     if (조용 !== undefined) {

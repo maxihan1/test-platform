@@ -129,6 +129,39 @@ describe.skipIf(연결 === undefined)('기기 성능 실행', { timeout: 90_000 
     }
   });
 
+  it('할당 끝 10분 안에서 연장을 거절당해도 연장 경고는 디바이스마다 한 번만 남긴다', async () => {
+    f.상태.연장거절 = true;
+    try {
+      const 전 = 팜.호출들.length;
+      const runId = await 만들기({ devices: [{ serial: 'FA1', where: 'FARM' }] }, 1);
+      expect(await 끝날때까지(runId)).toMatchObject({ status: 'DONE' });
+      expect(팜.호출들.slice(전).filter((h) => h.path === '/api/devices/FA1/hold/extend').length).toBeGreaterThan(1);
+      const 로그 = await 판.pool.query<{ message: string }>('SELECT message FROM perf_event WHERE run_id = $1', [runId]);
+      expect(로그.rows.filter((x) => x.message.includes('할당 시간을 늘리지 못했습니다'))).toHaveLength(1);
+    } finally {
+      f.상태.연장거절 = false;
+    }
+  });
+
+  it('연장이 한 번 되면 다음 거절에 경고를 다시 한 번 남긴다', async () => {
+    f.상태.연장거절 = true;
+    try {
+      const runId = await 만들기({ devices: [{ serial: 'FA1', where: 'FARM' }] }, 3);
+      const 끝 = 끝날때까지(runId);
+      const 경고수 = async () => (await 판.pool.query<{ message: string }>('SELECT message FROM perf_event WHERE run_id = $1', [runId])).rows.filter((x) => x.message.includes('할당 시간을 늘리지 못했습니다')).length;
+      const 연장수 = () => 팜.호출들.filter((h) => h.path === '/api/devices/FA1/hold/extend').length;
+      for (let i = 0; i < 100 && (await 경고수()) === 0; i++) await 쉼(20);
+      f.상태.연장거절 = false;
+      const 전 = 연장수();
+      for (let i = 0; i < 100 && 연장수() < 전 + 2; i++) await 쉼(20);
+      f.상태.연장거절 = true;
+      expect(await 끝).toMatchObject({ status: 'DONE' });
+      expect(await 경고수()).toBe(2);
+    } finally {
+      f.상태.연장거절 = false;
+    }
+  });
+
   it('한 기기에서 무소식이 길면 AGENT_LOST 로 멈추고 폰을 놓는다', async () => {
     설정.무소식ms = 400;
     f.줄끔.add('FA2');
