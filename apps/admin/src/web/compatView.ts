@@ -18,10 +18,11 @@ export const 잠겼나 = (d: Pick<CompatDevice, 'state'>): boolean => d.state ==
 
 /**
  * 지금 쓸 수 없는 예약인가. 이미 시작했거나 30분 안에 시작한다. Device VISION 은 다른 예약까지 30분도 안 남았으면 사용 시작을 거절한다(안내서 7절).
- * 실행 창 · 신규 작성처럼 지금 할당하는 선택 창만 막는다 (호환성 §8.17 ②-1 · DRS-F2-06)
+ * 실행 창 · 신규 작성처럼 지금 할당하는 선택 창만 막는다 (호환성 §8.17 ②-1 · DRS-F2-06).
+ * 내예약허용 — 실행 창은 누른 사람 이름으로 할당해 Device VISION 이 내 예약(mine)을 받는다. 신규 작성은 qahub-runner 라 막는다 (LEFT-F1-55)
  */
-export const 예약막힘 = (d: Pick<CompatDevice, 'reservation'>, 지금 = Date.now()): boolean =>
-  d.reservation !== undefined && Date.parse(d.reservation.from) < 지금 + 30 * 60_000 && Date.parse(d.reservation.to) > 지금;
+export const 예약막힘 = (d: Pick<CompatDevice, 'reservation'>, 지금 = Date.now(), 내예약허용 = false): boolean =>
+  d.reservation !== undefined && !(내예약허용 && d.reservation.mine === true) && Date.parse(d.reservation.from) < 지금 + 30 * 60_000 && Date.parse(d.reservation.to) > 지금;
 
 const 두자리 = (n: number) => String(n).padStart(2, '0');
 const 시분 = (d: Date) => `${두자리(d.getHours())}:${두자리(d.getMinutes())}`;

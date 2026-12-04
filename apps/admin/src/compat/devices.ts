@@ -22,8 +22,11 @@ export interface 호환성디바이스 {
   formFactor?: 'phone' | 'foldable' | 'tablet';
   displays?: { size: string; inches: number }[];
   fold?: 'unfolded' | 'folded';
-  /** 지금부터 24시간 안에 걸친 가장 이른 Device VISION 예약 구간(ISO 시각). 선택 창이 상태 칸에 보인다 (DRS-F2-06) */
-  reservation?: { from: string; to: string };
+  /**
+   * 지금부터 24시간 안에 걸친 가장 이른 Device VISION 예약 구간(ISO 시각). 선택 창이 상태 칸에 보인다 (DRS-F2-06).
+   * mine — 구간이 모두 요청한 사람이 Device VISION 에서 한 예약이다. 실행 창은 그 사람 이름으로 할당해 Device VISION 이 받으므로 잠그지 않는다 (LEFT-F1-55)
+   */
+  reservation?: { from: string; to: string; mine?: true };
 }
 
 const 목록제한ms = 5_000;
@@ -93,24 +96,31 @@ const 붙은_ms = 30 * 60_000;
 
 /**
  * 디바이스마다 끝나지 않은 가장 이른 예약 구간 하나를 붙인다. 뒤 예약이 앞 예약 끝에서 30분 안에 시작하면 이어서 한 구간이다.
- * 앞 예약만 보내면 그 끝이 지난 뒤 화면이 뒤 예약을 몰라 잠금이 풀린다
+ * 앞 예약만 보내면 그 끝이 지난 뒤 화면이 뒤 예약을 몰라 잠금이 풀린다.
+ * 나(요청한 사람의 Auth user id)를 주면 구간의 예약 주인이 모두 나일 때 mine 을 단다.
+ * ponytail: 내 예약 바로 뒤에 남의 예약이 이어지면 구간 전체를 남의 것으로 보고 잠근다. Device VISION 은 남의 예약 시작 전까지 쓰게 하지만 드문 경우라 구간을 나누지 않는다
  */
-export function 예약붙이기(목록: readonly 호환성디바이스[], 예약들: readonly 팜예약[], 지금: number): 호환성디바이스[] {
+export function 예약붙이기(목록: readonly 호환성디바이스[], 예약들: readonly 팜예약[], 지금: number, 나?: string): 호환성디바이스[] {
   const 살아있는 = 예약들.filter((r) => !끝난상태.has(r.state) && r.end > 지금 && r.start < 지금 + 예약_보는_ms).sort((a, b) => a.start - b.start);
-  const 구간 = new Map<string, { start: number; end: number }>();
+  const 구간 = new Map<string, { start: number; end: number; mine: boolean }>();
   for (const r of 살아있는) {
+    const 내것 = 나 !== undefined && r.owner === 나;
     const 앞 = 구간.get(r.serial);
-    if (앞 === undefined) 구간.set(r.serial, { start: r.start, end: r.end });
-    else if (r.start < 앞.end + 붙은_ms) 앞.end = Math.max(앞.end, r.end);
+    if (앞 === undefined) 구간.set(r.serial, { start: r.start, end: r.end, mine: 내것 });
+    else if (r.start < 앞.end + 붙은_ms) {
+      앞.end = Math.max(앞.end, r.end);
+      앞.mine &&= 내것;
+    }
   }
   return 목록.map((d) => {
     const g = 구간.get(d.serial);
-    return g === undefined ? d : { ...d, reservation: { from: new Date(g.start).toISOString(), to: new Date(g.end).toISOString() } };
+    return g === undefined ? d : { ...d, reservation: { from: new Date(g.start).toISOString(), to: new Date(g.end).toISOString(), ...(g.mine && { mine: true as const }) } };
   });
 }
 
-/** GET /api/compat-devices. 예약 목록을 못 읽어도 디바이스 목록은 준다. 예약 표시만 빠진다 (호환성 §7) */
+/** GET /api/compat-devices. 예약 목록을 못 읽어도 디바이스 목록은 준다. 예약 표시만 빠진다 (호환성 §7). 나는 예약붙이기와 같다 */
 export async function 예약붙은디바이스목록(
+  나: string | undefined,
   목록읽기: () => Promise<호환성디바이스[] | null> = 호환성디바이스목록,
   예약읽기: (지금: number, 끝: number) => Promise<팜예약[]> = (지금, 끝) => 팜예약읽기(지금, fetch, 끝),
 ): Promise<호환성디바이스[] | null> {
@@ -124,5 +134,5 @@ export async function 예약붙은디바이스목록(
     }),
   ]);
   if (목록 === null || 예약들 === null) return 목록;
-  return 예약붙이기(목록, 예약들, 지금);
+  return 예약붙이기(목록, 예약들, 지금, 나);
 }
