@@ -31,14 +31,16 @@ export interface 준비도우미 {
 /** 데이터를 만들거나 변경 · 삭제하는 요청. 읽기만 하는 GET · HEAD 도우미는 준비 도우미가 아니다 */
 const 쓰는요청 = /\.\s*(?:post|put|patch|delete)\s*\(|method\s*:\s*['"`](?:POST|PUT|PATCH|DELETE)['"`]/i;
 
-/** helpers 파일이 내보낸 함수 가운데 몸에서 대상 서버에 쓰는 요청을 보내는 것. 웹 도우미는 첫 인자가 page 라 인자로는 못 가른다. 길들은 글자로 적힌 경로만이다(부르는경로들) */
+/** helpers 파일이 내보낸 함수 가운데 몸에서 대상 서버에 쓰는 요청을 보내는 것. 웹 도우미는 첫 인자가 page 라 인자로는 못 가른다. 길들은 파일 전체에서 읽어 같은 파일의 const 주소도 푼다(부르는경로들) */
 export function 준비도우미들(f: 파일글): 준비도우미[] {
   const sf = ts.createSourceFile('x.ts', f.글, ts.ScriptTarget.Latest, true);
+  const 파일길들 = 부르는경로들(f.글);
   const 하나 = (이름: string, n: ts.Node): 준비도우미[] => {
     const 글 = n.getText(sf);
     const 줄 = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
+    const 끝줄 = sf.getLineAndCharacterOfPosition(n.getEnd()).line + 1;
     if (!쓰는요청.test(글)) return [];
-    return [{ 경로: f.경로, 이름, 줄, 글, 길들: 부르는경로들(글).map((g) => ({ 주소: g.주소, 줄: 줄 + g.줄 - 1 })) }];
+    return [{ 경로: f.경로, 이름, 줄, 글, 길들: 파일길들.filter((g) => g.줄 >= 줄 && g.줄 <= 끝줄) }];
   };
   return sf.statements.flatMap((s) => {
     if (!ts.getModifiers(s as ts.HasModifiers)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) return [];
@@ -105,17 +107,56 @@ export function 닿는케이스들(도우미: string, 파일들: readonly 파일
   return 파일들.filter((f) => f.경로.endsWith('.spec.ts') && 닿나(모듈열쇠(f.경로), new Set())).map((f) => f.경로);
 }
 
+/** 같은 파일 안에서 그 함수를 (몇 단계를 거쳐서라도) 부르는 맨 위 함수 이름. 부르기(`import`) 를 안 거쳐 부른도우미들이 못 센다 */
+export function 파일안부르는것들(글: string, 이름: string): string[] {
+  const sf = ts.createSourceFile('x.ts', 글, ts.ScriptTarget.Latest, true);
+  const 몸들 = new Map<string, ts.Node>();
+  for (const s of sf.statements) {
+    if (ts.isFunctionDeclaration(s) && s.name !== undefined) 몸들.set(s.name.text, s);
+    if (ts.isVariableStatement(s)) for (const d of s.declarationList.declarations) if (ts.isIdentifier(d.name) && d.initializer !== undefined) 몸들.set(d.name.text, d.initializer);
+  }
+  const 부르나 = (몸: ts.Node, 대상: ReadonlySet<string>): boolean => {
+    let 답 = false;
+    const 걷기 = (n: ts.Node): void => {
+      if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && 대상.has(n.expression.text)) 답 = true;
+      if (!답) ts.forEachChild(n, 걷기);
+    };
+    걷기(몸);
+    return 답;
+  };
+  const 닿음 = new Set([이름]);
+  for (let 늘었나 = true; 늘었나; ) {
+    늘었나 = false;
+    for (const [다른, 몸] of 몸들) {
+      if (!닿음.has(다른) && 부르나(몸, 닿음)) {
+        닿음.add(다른);
+        늘었나 = true;
+      }
+    }
+  }
+  닿음.delete(이름);
+  return [...닿음];
+}
+
+/** 준비 도우미에 닿는 케이스. 같은 파일의 다른 함수를 거쳐 부르는 케이스도 센다(2026-12-04 LEFT-F1-19 · 30). 파일들 경로는 tests 기준이다 */
+export function 준비에닿는케이스들(d: Pick<준비도우미, '경로' | '이름'>, 파일들: readonly 파일글[]): string[] {
+  const 모듈 = 모듈열쇠(d.경로);
+  const 글 = 파일들.find((f) => f.경로 === d.경로.replace(/^tests\//, ''))?.글;
+  const 이름들 = [d.이름, ...(글 === undefined ? [] : 파일안부르는것들(글, d.이름))];
+  return [...new Set(이름들.flatMap((n) => 닿는케이스들(`${모듈}#${n}`, 파일들)))];
+}
+
 const 초록판 = (p: 돌린판): boolean => p.상태들.includes('expected') && !p.상태들.includes('unexpected');
 
 /**
  * 손본 준비 도우미 가운데 그 도우미에 닿는 케이스가 도우미를 마지막으로 손본 뒤의 실행(한번 · 보조 한 판 · 마지막)에서 Pass 한 기록이 없는 것(막음).
- * 닿는 케이스를 못 찾은 도우미는 경고로 짚는다(부르는 곳이 없거나 같은 파일 안 다른 도우미만 부른다). 파일 경로 · 판 열쇠는 tests 기준이다(케이스파일읽기 · 판들읽기와 같다)
+ * 닿는 케이스를 못 찾은 도우미는 경고로 짚는다(부르는 곳이 없다). 파일 경로 · 판 열쇠는 tests 기준이다(케이스파일읽기 · 판들읽기와 같다)
  */
 export function 표본없는준비(준비: readonly 준비도우미[], 파일들: readonly 파일글[], 판들: ReadonlyMap<string, 돌린판[]>, 도우미때: ReadonlyMap<string, number>): { 막음: string[]; 경고: string[] } {
   const 막음: string[] = [];
   const 경고: string[] = [];
   for (const d of 준비) {
-    const 쓰는 = 닿는케이스들(`${모듈열쇠(d.경로)}#${d.이름}`, 파일들);
+    const 쓰는 = 준비에닿는케이스들(d, 파일들);
     if (쓰는.length === 0) {
       경고.push(`${d.경로}:${String(d.줄)} 준비 도우미 ${d.이름}. 이 도우미에 닿는 케이스를 못 찾아 표본 실행 기록을 못 봤다. 쓰지 않는 도우미면 삭제하고, 쓰면 그 케이스를 한번 으로 실행해 Pass 를 본다`);
       continue;
@@ -125,6 +166,15 @@ export function 표본없는준비(준비: readonly 준비도우미[], 파일들
     if (!초록) 막음.push(`${d.경로}:${String(d.줄)} 준비 도우미 ${d.이름}. 손본 뒤 표본 실행에서 Pass 한 기록이 없다. 쓰는 케이스로 npm run -s authoring:run -- 한번 <묶음> tests/${쓰는[0]!} 를 실행해 Pass 를 본 뒤 쓴다`);
   }
   return { 막음, 경고 };
+}
+
+/** 도우미 목록의 웹 준비 도우미 실행 기록 필드. 닿는 케이스의 표본 실행(once-*) · 돌려 보기 기록 수와 가장 새 기록의 Pass 여부다(2026-12-04 LEFT-F1-19 · 31). 기록이 없으면 undefined */
+export function 웹표본기록(d: Pick<준비도우미, '경로' | '이름'>, 파일들: readonly 파일글[], 판들: ReadonlyMap<string, 돌린판[]>): { 건수: number; 오류: number; 결과: string } | undefined {
+  const 쓰는 = new Set(준비에닿는케이스들(d, 파일들));
+  const 들 = [...판들].filter(([열쇠]) => 쓰는.has(열쇠.split('\0')[0]!)).flatMap(([, 판]) => 판);
+  if (들.length === 0) return undefined;
+  const 새것 = 들.reduce((a, b) => (b.시작 > a.시작 ? b : a));
+  return { 건수: 들.length, 오류: 들.filter((p) => !초록판(p)).length, 결과: `표본 실행 마지막 ${초록판(새것) ? 'Pass' : 'Fail'}` };
 }
 
 /** 애플리케이션 지도 줄(`POST host/path · 케이스 …`)의 메서드와 경로 칸 */

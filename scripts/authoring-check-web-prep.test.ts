@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { 돌린판 } from './authoring-gate3.js';
-import { 닿는케이스들, 부른도우미들, 손본준비도우미들, 웹준비결과, 준비도우미들, 지도밖경로, 지도줄들, 표본없는준비, 후보있는보류 } from './authoring-check-web-prep.js';
+import { 닿는케이스들, 부른도우미들, 손본준비도우미들, 웹준비결과, 웹표본기록, 준비도우미들, 지도밖경로, 지도줄들, 파일안부르는것들, 표본없는준비, 후보있는보류 } from './authoring-check-web-prep.js';
 
 const 도우미글 = [
   "import type { Page } from '@playwright/test';",
@@ -39,6 +39,31 @@ describe('준비도우미들 · 손본준비도우미들', () => {
   it('주소를 글자로 안 적은 쓰는 요청도 준비 도우미다. 경로는 비어 있다', () => {
     const 글 = "export async function 신고(page: Page, url: string) {\n  await page.request.fetch(url, { method: 'POST' });\n}";
     expect(준비도우미들({ 경로: 도우미경로, 글 }).map((d) => [d.이름, d.길들])).toEqual([['신고', []]]);
+  });
+
+  it('같은 파일 const 주소 · 감싼 부르기 안의 경로 글자 · 글자를 이어 붙여 만든 주소도 경로로 읽고, 매개변수로 받은 주소는 못 읽는다', () => {
+    const 글 = [
+      "const 글경로 = '/api/v1/statuses';",
+      "const 기본 = '/api/v1';",
+      'export async function 글쓰기(page: Page) {',
+      '  await page.request.post(글경로, {});',
+      '}',
+      'export async function 신고(page: Page) {',
+      "  await page.request.post(주소(서버, '/api/v1/reports'), {});",
+      '}',
+      'export async function 차단풀기(page: Page, id: string) {',
+      "  await page.request.delete(기본 + '/blocks/' + id);",
+      '}',
+      'export async function 보내기(page: Page, url: string) {',
+      '  await page.request.post(url, {});',
+      '}',
+    ].join('\n');
+    expect(준비도우미들({ 경로: 도우미경로, 글 }).map((d) => [d.이름, d.길들])).toEqual([
+      ['글쓰기', [{ 주소: '/api/v1/statuses', 줄: 4 }]],
+      ['신고', [{ 주소: '/api/v1/reports', 줄: 7 }]],
+      ['차단풀기', [{ 주소: '/api/v1/blocks/${?}', 줄: 10 }]],
+      ['보내기', []],
+    ]);
   });
 
   it('기준 글과 같은 함수는 안 손본 것이고, 기준을 못 읽으면 다 손본 것으로 본다', () => {
@@ -84,12 +109,48 @@ describe('표본없는준비', () => {
     expect(결과.경고).toEqual([expect.stringMatching(/^tests\/mtw\/helpers\/data\.helper\.ts:6 준비 도우미 글지우기\. 이 도우미에 닿는 케이스를 못 찾아/)]);
   });
 
+  it('같은 파일의 다른 함수를 거쳐 부르는 케이스도 닿는다', () => {
+    const 글 = [
+      'export async function 글만들기(page: Page) {',
+      "  await page.request.post('/api/v1/statuses', {});",
+      '}',
+      'const 둘만들기 = async (page: Page) => { await 글만들기(page); await 글만들기(page); };',
+      'export async function 타임라인준비(page: Page) {',
+      '  await 둘만들기(page);',
+      '}',
+    ].join('\n');
+    expect(파일안부르는것들(글, '글만들기').sort()).toEqual(['둘만들기', '타임라인준비']);
+    const 들 = 준비도우미들({ 경로: 도우미경로, 글 });
+    const 케이스 = [
+      { 경로: 'mtw/helpers/data.helper.ts', 글 },
+      { 경로: 'mtw/home.spec.ts', 글: "import { 타임라인준비 } from './helpers/data.helper.js';\nawait 타임라인준비(page);" },
+    ];
+    expect(표본없는준비(들, 케이스, new Map(), 때)).toEqual({ 막음: [expect.stringMatching(/준비 도우미 글만들기\. .*tests\/mtw\/home\.spec\.ts/)], 경고: [] });
+    expect(표본없는준비(들, 케이스, new Map([['mtw/home.spec.ts\0desktop', [판(2000, ['expected'])]]]), 때)).toEqual({ 막음: [], 경고: [] });
+  });
+
   it('손보기 전 기록 · 빨간 기록 · 다른 케이스 기록은 근거가 아니다', () => {
     const 판들 = new Map([
       ['mtw/timeline.spec.ts\0desktop', [판(500, ['expected']), 판(2000, ['unexpected'])]],
       ['mtw/other.spec.ts\0desktop', [판(2000, ['expected'])]],
     ]);
     expect(표본없는준비(준비, 파일들, 판들, 때).막음).toEqual([expect.stringMatching(/^tests\/mtw\/helpers\/data\.helper\.ts:2 준비 도우미 글만들기\. .*한번 <묶음> tests\/mtw\/timeline\.spec\.ts/)]);
+  });
+});
+
+describe('웹표본기록', () => {
+  const 판 = (시작: number, 상태들: string[]): 돌린판 => ({ 기록: 'once-a-1.json', 시작, 느림: false, 끝: false, 상태들, 시간들: [], 오류: null });
+  const 파일들 = [{ 경로: 'mtw/timeline.spec.ts', 글: `${가져오기}await 글만들기(page, '가');` }];
+
+  it('닿는 케이스의 기록 수 · Fail 수 · 가장 새 기록의 Pass 여부를 내고, 기록이 없으면 undefined', () => {
+    const 판들 = new Map([
+      ['mtw/timeline.spec.ts\0desktop', [판(1000, ['expected']), 판(3000, ['unexpected'])]],
+      ['mtw/other.spec.ts\0desktop', [판(4000, ['expected'])]],
+    ]);
+    const d = { 경로: 도우미경로, 이름: '글만들기' };
+    expect(웹표본기록(d, 파일들, 판들)).toEqual({ 건수: 2, 오류: 1, 결과: '표본 실행 마지막 Fail' });
+    expect(웹표본기록(d, 파일들, new Map([['mtw/timeline.spec.ts\0desktop', [판(1000, ['expected'])]]]))).toEqual({ 건수: 1, 오류: 0, 결과: '표본 실행 마지막 Pass' });
+    expect(웹표본기록({ 경로: 도우미경로, 이름: '글지우기' }, 파일들, 판들)).toBeUndefined();
   });
 });
 

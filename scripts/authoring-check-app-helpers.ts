@@ -11,11 +11,11 @@ export interface 바뀐글 {
 export const 준비첫인자 = new Set(['request', 'admin']);
 const HTTP방법 = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'fetch']);
 const 방법글자 = /^(?:GET|POST|PUT|PATCH|DELETE|HEAD)$/i;
-const 경로형태 = /^(?:\/|https?:\/\/|\$\{[^}]*\}\/)/;
+export const 경로형태 = /^(?:\/|https?:\/\/|\$\{[^}]*\}\/)/;
 
 export const 파싱 = (글: string): ts.SourceFile => ts.createSourceFile('x.ts', 글, ts.ScriptTarget.Latest, true);
 export const 줄번호 = (n: ts.Node, sf: ts.SourceFile): number => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
-const 글자값 = (n: ts.Node, sf: ts.SourceFile): string | null =>
+export const 글자값 = (n: ts.Node, sf: ts.SourceFile): string | null =>
   ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) ? n.text : ts.isTemplateExpression(n) ? n.getText(sf).slice(1, -1) : null;
 
 /**

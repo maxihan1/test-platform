@@ -47,6 +47,11 @@ describe('admin경로들 · 원문밖경로', () => {
     expect(원문밖경로([{ 경로: 'tests/ntf/helpers/api.helper.ts', 글 }], 아는)).toEqual([expect.stringMatching(/:3 \/v1\/devices\/\$\{id\}\/all\. 도우미가 부르는 경로가/)]);
   });
 
+  it('도우미가 const 로 만든 주소 · 감싼 부르기에 넘긴 경로 글자도 본다', () => {
+    const 글 = "const 지우기경로 = '/v1/admin/wipe';\nexport async function 정리(req: APIRequestContext) {\n  await req.post(지우기경로);\n  await req.post(주소(서버, '/v1/internal/seed'));\n}";
+    expect(원문밖경로([{ 경로: 'tests/ntf/helpers/api.helper.ts', 글 }], 아는)).toEqual([expect.stringMatching(/:3 \/v1\/admin\/wipe\. 도우미가/), expect.stringMatching(/:4 \/v1\/internal\/seed\. 도우미가/)]);
+  });
+
   it('기준 글에 이미 있던 주소는 앞 작성 몫이라 안 보고, 이번에 더한 주소만 본다', () => {
     const 옛 = "export async function 씨앗(req: APIRequestContext) {\n  await req.post('/v1/internal/seed');\n}";
     const 글 = `${옛}\nexport async function 정리(req: APIRequestContext) {\n  await req.post('/v1/internal/wipe');\n}`;
