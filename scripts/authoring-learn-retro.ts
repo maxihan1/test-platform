@@ -11,6 +11,7 @@ import { type 기대, type 볼값, type 판기록, 가장큰, 결과이름, 계�
 import { 멈춤표시읽기 } from './authoring-game-freeze.js';
 import { 놀이시작뒤, 놀이회고뒤, 상태읽기 } from './authoring-learn-io.js';
 import { 결과읽기, 계산안고침, 계산찍기, 곳안늚, 맵빈곳, 맵종류, 놀이막기 } from './authoring-learn-play.js';
+import { 측정남은곳 } from './authoring-funqa.js';
 import { 목록글 } from './authoring-learn-map.js';
 import type { 따라갈 } from '@platform/kit/gameplay';
 import { 시뮬막기 } from './authoring-learn-sim.js';
@@ -207,11 +208,13 @@ export function 배움막기(자료: string | undefined, 초: number, 계획열�
   const 앞판 = 기록들.at(-1);
   const 앞따라감 = (typeof 앞판?.따라감 === 'object' && 앞판.따라감 !== null ? 앞판.따라감 : {}) as { 행동기록?: unknown; 끝?: unknown; 나감?: unknown };
   const 이어판 = 멈춤표시읽기(자료) !== null && 앞판?.값기록?.계획 === 계획열쇠 && Array.isArray(앞따라감.행동기록) && 앞따라감.끝 === undefined && 앞따라감.나감 === undefined;
-  let 놀막 = 놀이 ? 놀이막기(계획, 줄들, 놀이기록) : null;
+  // fun QA 에서 그 곳 지표 측정이 남았으면 플레이 상한(맞추기 2판 · 열 판 · 시뮬불가 · 못깸)을 안 건다 — 막힘 감지(헛이음 · 빈손)는 에이전트가 따로 본다
+  const 상한없음 = 놀이 && 계획.곳 !== undefined && 측정남은곳(줄들, 놀이기록).has(계획.곳);
+  let 놀막 = 놀이 ? 놀이막기(계획, 줄들, 놀이기록, 상한없음) : null;
   let 시기대: 기대[] = [];
   let 따라갈: 따라갈 | undefined;
   if (놀이 && 놀막 === null) {
-    const 시 = 시뮬막기(계획, 줄들, 자료, 놀이기록, 이어판);
+    const 시 = 시뮬막기(계획, 줄들, 자료, 놀이기록, 이어판, 상한없음);
     if (시 !== null && '막음' in 시) 놀막 = 시.막음;
     else [시기대, 따라갈] = [시?.기대 ?? [], 시?.따라갈];
   }

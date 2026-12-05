@@ -787,7 +787,7 @@ describe('학습프롬프트', () => {
     expect(글).toContain('[단계] 게임플레이');
     expect(글).not.toContain('[단계] 게임 배우기');
     expect(글).toContain('`data.쓸것`(그 곳 맵 정보 하나 이상)');
-    expect(글).toContain(`${넘김판}판 해 보고 못 깨면 다음 맵을 해 본다 — 그 곳은 미클리어로 남는다(웨이브 넘기기 · 게임 함수 부르기는 이 단계에서 거절된다`); expect(글).not.toContain('정보 모으기를 한 번'); expect(글).not.toContain('50판');
+    expect(글).toContain(`${넘김판}판 해 보고 못 깨면 다음 맵을 해 본다 — 그 곳은 미클리어로 남는다. 다만 fun QA 에서 그 곳에 측정이 남은 지표가 있으면 상한 없이 계속 플레이한다(웨이브 넘기기 · 게임 함수 부르기는 이 단계에서 거절된다`); expect(글).not.toContain('정보 모으기를 한 번'); expect(글).not.toContain('50판');
     expect(글).toContain('깰 곳마다 깨거나 못깸으로 적을 때까지');
     expect(글).not.toContain('튜토리얼 끝까지');
   });
