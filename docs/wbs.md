@@ -360,7 +360,8 @@
   - 근거 PR #1270 · 2026-12-05
 - [x] `LEFT-F1-61` 감싼 함수 표(`scripts/authoring-check-prep-paths.ts` `fetch쓰기`)는 `page.request.fetch(url, { method, … })` 처럼 method 를 줄여 쓴 속성(shorthand)을 못 읽어 읽기로 본다. DMO `ops-data.helper.ts` · `shop-data.helper.ts` 의 `부름(page, 'POST', …)` 이 쓰기 감싼 함수로 안 잡혀 그걸 부르는 준비 도우미를 못 가린다. 줄여 쓴 method 도 매개변수로 받은 값처럼 쓸 수도 있다고 본다(LEFT-F1-51 작업 중 관찰) (PR #1259 남은 것)
   - 근거 PR #1271 · 2026-12-05
-- [ ] `LEFT-F1-62` 정기 실행 저장 검사(`sched/reserveCheck.ts` `멀티케이스있나`)는 선택한 케이스만 보고 프로시저로 펼치지 않는다. 선택한 케이스와 같은 프로시저에 멀티 디바이스 케이스가 있으면 디바이스 1대로도 저장되고 첫 회차부터 그 프로시저가 `MULTI_DEVICE_ONE` 으로 빠진다. 저장 검사가 프로시저를 펼쳐 보게 한다(spec-review 지적) (PR #1261 남은 것)
+- [x] `LEFT-F1-62` 정기 실행 저장 검사(`sched/reserveCheck.ts` `멀티케이스있나`)는 선택한 케이스만 보고 프로시저로 펼치지 않는다. 선택한 케이스와 같은 프로시저에 멀티 디바이스 케이스가 있으면 디바이스 1대로도 저장되고 첫 회차부터 그 프로시저가 `MULTI_DEVICE_ONE` 으로 빠진다. 저장 검사가 프로시저를 펼쳐 보게 한다(spec-review 지적) (PR #1261 남은 것)
+  - 근거 PR #1272 · 2026-12-05
 - [ ] `LEFT-F1-63` `createRun`(`execution/store.ts`)의 패드 펼치기 뒤 `NO_ITEMS` 는 detail 이 없어, 그 앞에서 테스트 실행기가 프로시저를 실행하지 못해 케이스를 뺐어도 정기 실행 회차 notes 에 `RUNNER_NO_PROCEDURE` 가 안 남고 오류 문구만 남는다. 이 파일은 405줄이라 300줄 규칙도 넘었다. `createRun` 을 나눌 때 같이 본다(code-review 지적, 이전부터) (PR #1261 남은 것)
 - [ ] `LEFT-F1-64` API 케이스 검사(`scripts/authoring-check-api-prep.ts` `admin경로들`)는 이름이 정확히 `admin` 인 인자만 admin 으로 본다. `async ({ admin: 관리 })` 처럼 이름을 변경해 받거나 `ctx.admin` 으로 넘기면 admin 경로를 대조하지 않는다(이전부터). 또 감싼 함수가 요청 도구를 지역 변수로 옮겨 부르면(`const r = req; await r.get(경로)`) 요청 도구 자리를 못 읽어 아무 자리나 본다. 그러면 `복사(request, '/v1/devices', admin)` 가 다시 admin 경로로 대조된다. 테스트 함수의 구조 분해 이름과 지역 변수의 초기값을 따라가게 한다(code-review 지적) (PR #1269 남은 것)
 
