@@ -1,6 +1,6 @@
 # fun QA 리포트 쓰기 (2026-11-30 · 게임 결정 42 · 2026-12-05 지표는 fun QA 작성 세션이 정한다)
 
-fun QA 리포트 세션만 이 파일을 연다. 정본은 명세 `docs/spec/도메인/게임.md` §3.10 「fun QA 작성」이고, 리포트 모양의 정본은 `apps/admin/src/authoring/funQa.ts` `리포트검사` 다.
+fun QA 리포트 세션만 이 파일을 연다. 정본은 명세 `docs/spec/도메인/게임-플레이.md` §3.10 「fun QA 작성」이고, 리포트 모양의 정본은 `apps/admin/src/authoring/funQa.ts` `리포트검사` 다.
 
 ## 무엇을 하러 왔나
 
