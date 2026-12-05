@@ -6,7 +6,7 @@ import { join, posix } from 'node:path';
 import ts from 'typescript';
 
 import { 가이드경로들, 같은길, 경로칸 } from './authoring-check-app-prep.js';
-import { type 감싼API, 감싼API들, 부르는경로들, 폴더도우미글들 } from './authoring-check-prep-paths.js';
+import { type 감싼API, 감싼API들, 감싼쓰기, 부르는경로들, 폴더도우미글들 } from './authoring-check-prep-paths.js';
 import { type 돌린판, 돌린기록들, 케이스파일읽기, 판들읽기 } from './authoring-gate3.js';
 import { 백틱벗기기, 표읽기 } from './authoring-md-table.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
@@ -34,7 +34,10 @@ const 쓰는요청 = /\.\s*(?:post|put|patch|delete)\s*\(|method\s*:\s*['"`](?:P
 
 /** 몸에서 쓰는 메서드를 감싼 API 함수(`apiPost(page, '/…')`)를 부르나. 이것만 부르는 MTW 도우미는 쓰는요청 글자가 없어 준비 도우미로 안 보였다(2026-12-04 LEFT-F1-39) */
 function 감싼쓰기부름(n: ts.Node, 감싼: 감싼API): boolean {
-  if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && 감싼.get(n.expression.text)?.쓰기 === true) return true;
+  if (ts.isCallExpression(n) && ts.isIdentifier(n.expression)) {
+    const 항목 = 감싼.get(n.expression.text);
+    if (항목 !== undefined && 감싼쓰기(항목, n)) return true;
+  }
   return ts.forEachChild(n, (c) => 감싼쓰기부름(c, 감싼) || undefined) === true;
 }
 
