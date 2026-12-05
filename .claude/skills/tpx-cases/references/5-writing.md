@@ -5,7 +5,7 @@
 
 본보기는 `references/example.md` 다 — 이 꼴대로 쓴다(프로시저로 쓰는 작성의 케이스 파일만 `procedure.md` §4). 대상 주소는 Page Object 의 `static readonly 주소` 에 **상대 경로로** 둔다.
 앞부분은 러너가 실행마다 `PLATFORM_BASE_URL` 로 채운다(`playwright.config.ts` 의 `baseURL`).
-주소를 상대 경로로 두는 것은 웹이다. Android 앱 화면 파일의 주소는 앱 화면 키 글자 그대로다(`two-kinds.md` "Page Object" 표의 "화면 주소" 줄 · `tpx-author` `app.md` §2).
+주소를 상대 경로로 두는 것은 웹이다. Android 앱 화면 파일의 주소는 앱 화면 키 글자 그대로다(`two-kinds.md` "Page Object" 표의 "화면 주소" 줄 · `tpx-author` `app-write.md` §2).
 
 | 표 칸 | 코드 자리 | 증적 문서 |
 |---|---|---|
