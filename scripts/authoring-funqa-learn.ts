@@ -68,7 +68,10 @@ export const 저장쓰기 = (자료: string, 곳: string, 닫힘: 학습닫힘):
  * 못깸은 받지 않는다. 적는 경로가 열 판 상한인데 학습 중에는 열 판을 안 건다. 남아 있으면 앞 실행 표시다(#16182 는 앞 실행 표시로 10곳 학습을 플레이 없이 닫았다)
  */
 export function 학습닫힘셈(줄들: readonly 줄[], 기록들: readonly 판기록[], 곳: string, 저장: Readonly<Record<string, 학습닫힘>> = {}): 학습닫힘 | null {
-  if (저장[곳] !== undefined) return 저장[곳];
+  const 불가됨 = (): boolean => 곳셈(줄들, 기록들).find((x) => x.열쇠 === 곳)?.시뮬불가 !== undefined && 맞추기판수(줄들, 기록들, 곳) >= 맞추기판상한;
+  // 저장한 시뮬불가도 지금 조건으로 다시 본다. #16182 는 플레이 없이 마지막판 null 로 저장해 같은 놀이시작에서 계속 닫혀 있었다. 못깸 닫힘은 이제 안 받는다
+  const 앞 = 저장[곳];
+  if (앞 !== undefined && (앞.까닭 !== '시뮬불가' ? 앞.까닭 === '클리어' || 앞.까닭 === '점수 무향상' : 앞.마지막판 !== null && 불가됨())) return 앞;
   const 들 = 곳플레이들(줄들, 기록들, 곳);
   let 최고 = -Infinity;
   let 안오름 = 0;
@@ -79,7 +82,7 @@ export function 학습닫힘셈(줄들: readonly 줄[], 기록들: readonly 판�
     if (p.점수 > 최고) [최고, 안오름] = [p.점수, 0];
     else if (++안오름 >= 무향상상한) return { 까닭: '점수 무향상', 마지막판: p.기록.이름 };
   }
-  if (곳셈(줄들, 기록들).find((x) => x.열쇠 === 곳)?.시뮬불가 === undefined || 맞추기판수(줄들, 기록들, 곳) < 맞추기판상한) return null;
+  if (!불가됨()) return null;
   const 끝판 = 기록들.filter((r) => r.값기록 !== undefined && 계획곳(줄들, r.값기록.계획) === 곳).at(-1)?.이름 ?? null;
   return { 까닭: '시뮬불가', 마지막판: 끝판 };
 }
