@@ -49,14 +49,8 @@ const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' &
 
 /** 대봄이 값 파일 칸을 가리키는 줄 — fun QA 영역을 달아도 기능 쪽으로 가른다 */
 const 값파일줄인가 = (x: 지도줄): boolean => JSON.stringify(객체(객체(x.learned?.data).대봄)).includes('"값파일"');
-/** 지도 줄에 AI 가 단 영역(data.영역) 이 fun QA 인 줄 — 값 파일 줄은 뺀다(결정 42) */
+/** fun QA 줄(data.영역 funqa) — fun QA 작성 세션이 정한 지표 줄과 옛 게임 배우기가 단 줄. PRD 로 가르지 않는다. 값 파일 줄은 뺀다(결정 42) */
 export const funqa줄인가 = (x: 지도줄): boolean => 객체(x.learned?.data).영역 === 'funqa' && !값파일줄인가(x);
-/** 지도의 PRD 가르기 대상 줄을 영역으로 센다 — 안옮길종류 · 빈 종류 줄은 안 센다 */
-export function 영역셈(줄들: readonly 지도줄[]): { 기능: number; funqa: number } {
-  const 대상 = 줄들.filter((x) => x.learned !== null && !안옮길종류.has(x.kind) && !x.key.endsWith(':없음'));
-  const funqa = 대상.filter(funqa줄인가).length;
-  return { 기능: 대상.length - funqa, funqa };
-}
 
 /** 배운 줄에 옮겨 둔 게임 글 원문(`data.글` — 한 문장이나 여럿) */
 const 게임글들 = (x: 지도줄): string[] => [객체(x.learned?.data).글].flat().filter(글인가).map(한칸);

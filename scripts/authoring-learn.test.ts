@@ -235,7 +235,7 @@ describe('학습하기 — 세션을 잇는다', () => {
     expect((await 학습끝줄(통로, 자료, [])).join('\n')).not.toContain('게임플레이:');
   });
 
-  it('fun QA 는 배울 것이 없어도 처음부터 게임플레이로 돌고, 깰 곳을 다 깨면 시험 없이 끝난다 — 정리 · 지도에 남길 것은 안 준다', async () => {
+  it('fun QA 는 배울 것이 없어도 지표를 정하는 세션 한 번 뒤 게임플레이로 돌고, 깰 곳을 다 깨면 시험 없이 끝난다 — 정리 · 지도에 남길 것은 안 준다', async () => {
     const 결과 = { 주소: 'ResultText', 깸: '승 리', 짐: '패 배' };
     const 곳 = { kind: 'STAGE', key: 'stage:첫 맵', name: '첫 맵', learned: { text: 'ㄱ', belief: 'SEEN', data: { 상태: '가봄', 결과, 안옮김: '진행 기록' } } };
     const 계획 = { kind: 'TRIAL', key: 'trial:첫 맵', name: '모서리판', learned: { text: 'ㄱ', belief: 'GUESS', data: { 곳: 'stage:첫 맵' } } };
@@ -243,11 +243,12 @@ describe('학습하기 — 세션을 잇는다', () => {
       mkdirSync(join(자료, 'game-play'), { recursive: true });
       쓰기(`game-play/2026112600000000${n}-판.json`, { 값기록: { 계획: 'trial:첫 맵', 볼값: [], 간격ms: 2000, 때: [], 어긋남: null, 화면다름: [] }, 끝글: [{ 주소: 'ResultText', 경로: '/C/ResultText', 글 }] });
     };
-    const { o, 거리들 } = 손([() => (적기(곳, 계획), 판(1, '패 배')), () => 판(2, '승 리')], { 펀QA: true });
+    const { o, 거리들 } = 손([() => undefined, () => (적기(곳, 계획), 판(1, '패 배')), () => 판(2, '승 리')], { 펀QA: true, 지표글: () => '지표 정하기' });
     await 학습하기(o);
-    expect(vi.mocked(o.한번).mock.calls.map((c) => c[3] === true)).toEqual([false, true]);
-    expect(거리들).toMatchObject([{ 단계: '게임플레이', 펀QA: true, 정리: [], 필드: 0 }]);
-    expect(vi.mocked(o.한번).mock.calls[1]?.[0]()).not.toContain('덜 봄');
+    expect(vi.mocked(o.한번).mock.calls.map((c) => c[3] === true)).toEqual([false, false, true]);
+    expect(vi.mocked(o.한번).mock.calls[0]?.[0]()).toBe('지표 정하기');
+    expect(거리들).toMatchObject([{ 단계: '게임플레이', 펀QA: true, 정리: [], 필드: 0, 차례: 2 }]);
+    expect(vi.mocked(o.한번).mock.calls[2]?.[0]()).not.toContain('덜 봄');
     expect(vi.mocked(o.알린다).mock.calls.map((c) => c[0]).join('\n')).toContain('게임플레이를 끝낸다 — 남은 것이 없다 · 리포트를 쓴다');
     expect(읽기('game-learn.json')).toMatchObject({ 끝: true, 단계: '게임플레이' });
     expect(읽기('game-learn.json')).not.toHaveProperty('시험');
@@ -607,14 +608,8 @@ describe('학습끝줄', () => {
   it('시험 성적 · 버그 후보 · 사람에게 물을 것만 — 배운 규칙은 안 싣는다. 비밀번호가 섞이면 글을 안 적는다', async () => {
     쓰기('game-learn.json', { 쓴ms: 분, 세션: 1, 끝: true, 시험: '첫 판 끝까지 감(이김)', 열쇠: ['rule:1', 'odd:1', 'ask:1'] });
     쓰기('game-map.txt', 지도글([규칙('rule:1'), { ...규칙('odd:1', { text: '체력이 0 인데 안 진다' }), kind: 'ODD' }, { ...규칙('ask:1', { data: { 막힘: '계정 하나 더' } }), kind: 'ASK' }]));
-    expect(await 학습끝줄(통로, 자료, [])).toEqual(['게임 학습: 세션 1번 · 1분 — 시험: 첫 판 끝까지 감(이김)', '게임 학습: 지도 영역 — 기능 1줄 · fun QA 0줄', '게임 버그 후보: 가 — 체력이 0 인데 안 진다', '게임에서 사람에게 물을 것: 가(계정 하나 더)']);
+    expect(await 학습끝줄(통로, 자료, [])).toEqual(['게임 학습: 세션 1번 · 1분 — 시험: 첫 판 끝까지 감(이김)', '게임 버그 후보: 가 — 체력이 0 인데 안 진다', '게임에서 사람에게 물을 것: 가(계정 하나 더)']);
     expect((await 학습끝줄(통로, 자료, ['끝까지 감']))[0]).toBe('게임 학습: 테스트 계정 비밀번호가 들어 있어 안 적음');
-  });
-
-  it('지도 영역 — 기능 줄과 fun QA 줄을 센다. 값 파일 줄은 funqa 를 달아도 기능이고 안 옮길 종류는 안 센다', async () => {
-    쓰기('game-learn.json', { 쓴ms: 분, 세션: 1, 끝: true, 열쇠: [] });
-    쓰기('game-map.txt', 지도글([규칙('rule:1'), 규칙('rule:2', { data: { 영역: 'funqa' } }), 규칙('rule:3', { data: { 영역: 'funqa', 대봄: { 값파일: 'PlantTypeData' } } }), { ...규칙('odd:1', { data: { 영역: 'funqa' } }), kind: 'ODD' }]));
-    expect((await 학습끝줄(통로, 자료, [])).filter((줄) => 줄.includes('지도 영역'))).toEqual(['게임 학습: 지도 영역 — 기능 2줄 · fun QA 1줄']);
   });
 });
 

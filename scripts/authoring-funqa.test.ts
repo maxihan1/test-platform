@@ -1,11 +1,12 @@
-// fun QA 리포트 — 읽기 · 틀리면 한 번 되묻기 · 계정 원문이 섞이면 안 올림 · 리포트 세션 글
+// fun QA — 시작 검사 · 지표 줄 · 게임플레이 끝 조건 · 지표 세션 글 · 리포트 읽기 · 틀리면 한 번 되묻기 · 계정 원문이 섞이면 안 올림 · 리포트 세션 글
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { 리포트자리, 리포트읽기, 리포트프롬프트, 이번판수, 펀QA끝몸 } from './authoring-funqa.js';
+import { 리포트자리, 리포트읽기, 리포트프롬프트, 이번판수, 지표걸림, 지표프롬프트, 펀QA끝몸, 펀QA남은것, 펀QA시작막힘 } from './authoring-funqa.js';
+import { 지금지도 } from './authoring-game-find.js';
 
 let 자료 = '';
 const 맞는리포트 = { summary: '첫 맵을 플레이 3회 만에 클리어했어요', stages: [{ key: 's1', name: '첫 맵', plays: 3, cleared: 1 }], items: [{ id: 'CGP-FQ-001', stage: 's1', name: '클리어 비율', value: '33%', plays: 3, ai: '플레이 3회 중 1회 클리어', where: '결과 화면', unit: '%', span: '플레이 1회', agg: '클리어 횟수 ÷ 플레이 횟수' }] };
@@ -14,7 +15,74 @@ const 쓰기 = (값: unknown) => writeFileSync(join(자료, 리포트자리), ty
 beforeEach(() => {
   자료 = mkdtempSync(join(tmpdir(), 'funqa-'));
 });
-afterEach(() => rmSync(자료, { recursive: true, force: true }));
+afterEach(() => {
+  vi.unstubAllGlobals();
+  rmSync(자료, { recursive: true, force: true });
+});
+
+type 지도줄 = { kind: string; key: string; name: string; learned: object };
+const 지도글 = (줄들: 지도줄[]) =>
+  ['# 게임 지도', '', ...[...new Set(줄들.map((x) => x.kind))].flatMap((k) => [`## ${k} (${k}) — ${줄들.filter((x) => x.kind === k).length}개`, ...줄들.filter((x) => x.kind === k).map((x) => `- ${x.key} · ${x.name} · 배움 ${JSON.stringify(x.learned)}`)])].join('\n');
+const 곳 = { kind: 'STAGE', key: 'stage:첫 맵', name: '첫 맵', learned: { text: 'ㄱ', belief: 'SEEN', data: { 상태: '가봄', 결과: { 주소: 'ResultText', 깸: '승 리', 짐: '패 배' } } } };
+const 계획 = { kind: 'TRIAL', key: 'trial:첫 맵', name: '모서리', learned: { text: 'ㄱ', belief: 'GUESS', data: { 곳: 'stage:첫 맵' } } };
+const 지표 = (번호: string, data: object = {}) => ({ kind: 'PROBE', key: `probe:${번호}`, name: '클리어까지 플레이 횟수', learned: { text: 'ㄱ', belief: 'GUESS', data: { 영역: 'funqa', 번호, 스테이지: 'stage:첫 맵', ...data } } });
+const 판 = (n: number, 글: string) => {
+  mkdirSync(join(자료, 'game-play'), { recursive: true });
+  writeFileSync(join(자료, 'game-play', `2026120500000000${n}-판.json`), JSON.stringify({ 값기록: { 계획: 'trial:첫 맵', 볼값: [], 간격ms: 2000, 때: [], 어긋남: null, 화면다름: [] }, 끝글: [{ 주소: 'ResultText', 경로: '/C/ResultText', 글 }] }));
+};
+const 지도쓰기 = (줄들: 지도줄[]) => writeFileSync(join(자료, 'game-map.txt'), 지도글(줄들));
+
+describe('펀QA시작막힘', () => {
+  const 통로 = { 주소기지: 'http://admin:3000', 토큰: 't', 번호: 16164 };
+  const 서버 = (status: number, 몸: unknown) => vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(몸), { status })));
+
+  it('서버 학습 지도에 클리어할 스테이지(data.결과 가 있는 STAGE)가 있으면 막지 않는다', async () => {
+    서버(200, { text: 지도글([곳]) });
+    expect(await 펀QA시작막힘(통로)).toBeNull();
+  });
+
+  it('클리어할 스테이지가 없거나 지도를 못 받으면 claude 를 부르기 전에 막는다', async () => {
+    서버(200, { text: 지도글([{ ...곳, learned: { text: 'ㄱ', belief: 'SEEN', data: { 상태: '가봄' } } }]) });
+    expect(await 펀QA시작막힘(통로)).toContain('클리어할 스테이지');
+    서버(404, {});
+    expect(await 펀QA시작막힘(통로)).toContain('학습 지도를 못 받았다(서버 404)');
+  });
+});
+
+describe('지표걸림', () => {
+  it('번호 형태 · 겹침 · 스테이지가 STAGE 열쇠가 아닌 것을 짚고, 맞으면 빈 목록이다', () => {
+    const 줄들 = (들: 지도줄[]) => 지금지도((지도쓰기(들), 자료))!.줄들;
+    expect(지표걸림(줄들([곳, 지표('CAT-FQ-001')]), 'CAT')).toEqual([]);
+    expect(지표걸림(줄들([곳]), 'CAT')).toEqual([expect.stringContaining('지표 줄이 없다')]);
+    const 걸림 = 지표걸림(줄들([곳, 지표('CAT-FQ-1'), 지표('CAT-FQ-002'), { ...지표('CAT-FQ-002'), key: 'probe:겹침' }, 지표('CAT-FQ-003', { 스테이지: 'stage:없는 맵' })]), 'CAT');
+    expect(걸림.join('\n')).toContain('CAT-FQ-1 는 CAT-FQ-<3자리> 형태가 아니다');
+    expect(걸림.join('\n')).toContain('번호 CAT-FQ-002 가');
+    expect(걸림.join('\n')).toContain('stage:없는 맵 가 지도의 STAGE 줄 열쇠가 아니다');
+  });
+});
+
+describe('펀QA남은것', () => {
+  it('스테이지를 클리어해도 지표마다 그 스테이지를 세 번 플레이해야 끝난다 — 못잼에 이유를 적은 지표는 안 센다', () => {
+    지도쓰기([곳, 계획, 지표('CAT-FQ-001'), 지표('CAT-FQ-002', { 못잼: '보스가 안 나온다' })]);
+    판(1, '승 리');
+    expect(펀QA남은것(자료, 지금지도(자료)!.줄들)).toEqual([expect.stringContaining('측정 3회가 안 된 지표 1(CAT-FQ-001 1회)')]);
+    판(2, '패 배');
+    판(3, '승 리');
+    expect(펀QA남은것(자료, 지금지도(자료)!.줄들)).toEqual([]);
+  });
+});
+
+describe('지표프롬프트', () => {
+  it('지표가 없으면 001 부터, 앞 fun QA 의 지표가 있으면 번호를 두고 다음 번호부터 더하라고 한다', () => {
+    지도쓰기([곳]);
+    expect(지표프롬프트('CAT', 자료)).toContain('`CAT-FQ-001` 부터 단다');
+    지도쓰기([곳, 지표('CAT-FQ-001'), 지표('CAT-FQ-004')]);
+    const 글 = 지표프롬프트('CAT', 자료);
+    expect(글).toContain('앞 fun QA 가 정한 지표 2건(CAT-FQ-001 · CAT-FQ-004)');
+    expect(글).toContain('`CAT-FQ-005` 부터 더한다');
+    expect(글).toContain(`npx tsx scripts/authoring-funqa.ts ${자료} CAT 지표`);
+  });
+});
 
 describe('리포트읽기', () => {
   it('없거나 JSON 이 아니거나 모양이 틀리면 까닭을 준다', () => {
@@ -84,6 +152,12 @@ describe('리포트프롬프트', () => {
     expect(글).toContain('20261130010000000 이후');
     expect(글).toContain('CGP-FQ-001');
     expect(글).toContain(`npx tsx scripts/authoring-funqa.ts ${자료} CGP`);
+    expect(글).toContain('지표를 스스로 정하고 항목 번호는 `CGP-FQ-001` 부터');
+  });
+
+  it('지도에 지표가 있으면 항목 id 를 그 번호 그대로 쓰라고 한다', () => {
+    지도쓰기([곳, 지표('CGP-FQ-001')]);
+    expect(리포트프롬프트('CGP', 자료)).toContain('항목 id 는 그 지표 번호를 그대로 쓰고');
   });
 });
 

@@ -96,6 +96,10 @@ describe('자료', () => {
     expect(돌릴수있나({ api: true }, 자료들)).toBeNull();
     expect(돌릴수있나({}, 자료들)).toContain('자료도 기획서 본문도 없다');
   });
+
+  it('fun QA 는 자료 · 본문 없이 학습 지도로 돈다 — 자료 검사로 막지 않는다(#16164)', () => {
+    expect(돌릴수있나({ 펀QA: true }, [])).toBeNull();
+  });
 });
 
 describe('원장의 API 줄', () => {

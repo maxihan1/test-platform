@@ -10,7 +10,7 @@ import { 부른다 } from './authoring-io.js';
 import { 판기록들, 회고기록이름 } from './authoring-learn-check.js';
 import { 글자들, 사람줄 } from './authoring-learn-map.js';
 import { 곳글, 곳셈 } from './authoring-learn-play.js';
-import { 영역셈, 이을번호 } from './authoring-learn-prd.js';
+import { 이을번호 } from './authoring-learn-prd.js';
 import { 옮김읽기 } from './authoring-learn-prd-table.js';
 import { 환경읽기, 환경채우기 } from './authoring-learn-env.js';
 import { 계정섞였나 } from './authoring-reverse.js';
@@ -191,7 +191,6 @@ export async function 학습끝줄(통로: 화면통로, 자료: string, 비밀:
     `게임 학습: 세션 ${상태.세션}번 · ${Math.round(상태.쓴ms / 분)}분 — 시험: ${상태.시험 ?? '못 봄'}`,
     ...(상태.단계 === undefined ? [] : [`게임플레이: ${곳들.length === 0 ? '깰 곳을 못 적음' : 곳들.map(곳글).join(' · ')}`]),
     ...올림.못올림.map((왜) => `게임 학습: ${왜}`),
-    ...(지도 === null ? [] : [`게임 학습: 지도 영역 — 기능 ${영역셈(지도.줄들).기능}줄 · fun QA ${영역셈(지도.줄들).funqa}줄`]),
     ...(지도 === null ? [] : 사람줄(지도, new Set([...상태.열쇠, ...올림.열쇠]), 비밀)),
   ].map((줄) => (계정섞였나([줄], 비밀) ? `${줄.split(':')[0]!}: 테스트 계정 비밀번호가 들어 있어 안 적음` : 줄));
 }
