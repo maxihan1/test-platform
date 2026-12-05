@@ -31,7 +31,7 @@ export function 합치기(받은열쇠: ReadonlySet<string>, 앞: readonly 적�
   const 본 = 배운줄검사({ rows }, 뒤집힌);
   if ('error' in 본) {
     const 자리 = /^rows\.(\d+)/.exec(본.detail)?.[1];
-    return `${자리 === undefined ? '' : `${rows[Number(자리)]?.key ?? ''} — `}${본.detail} 이 틀렸다(칸 꼴은 docs/spec/도메인/작성.md §7 「앱 배운 것 통로」)`;
+    return `${자리 === undefined ? '' : `${rows[Number(자리)]?.key ?? ''} — `}${본.detail} 이 틀렸다(칸 꼴은 docs/spec/도메인/작성-앱-통로.md §7 「앱 배운 것 통로」)`;
   }
   return { rows, 수: 줄들.length };
 }
