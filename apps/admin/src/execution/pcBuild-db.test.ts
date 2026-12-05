@@ -196,7 +196,7 @@ describe.skipIf(연결 === undefined)('게임 하나에 플랫폼 하나 — 빌
         },
         async () => true,
       ).catch((e: unknown) => e);
-      expect(거절).toMatchObject({ code: 'NO_ITEMS', detail: { procSkipped: 1 } });
+      expect(거절).toMatchObject({ code: 'NO_ITEMS', detail: { procSkipped: 1 }, message: expect.stringContaining('프로시저 케이스 1건도 뺐다') });
     } finally {
       await pool.query(`UPDATE service SET game_pads = '["ps5","xbox"]' WHERE id = $1`, [서비스.XPW]);
       await pool.query("DELETE FROM test_case WHERE tc_id = 'XPW-FN-004'");

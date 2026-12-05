@@ -158,7 +158,7 @@ export async function createRun(
     input = { ...input, items: 윈도우를펼친다(await 프로시저로펼친다(client, input.items, cases), cases, found서비스.game_pads, input.rerunOf !== undefined) };
     if (input.items.length === 0) {
       // 앞에서 프로시저 케이스를 뺐으면 뺀 수를 싣는다. 정기 실행 회차 기록에 RUNNER_NO_PROCEDURE 가 남는다 (도메인/정기실행 §3.16 "테스트 프로시저")
-      throw new RunInputError(input.origin === 'MANUAL' ? 'INVALID_REQUEST' : 'NO_ITEMS', '실행할 케이스가 하나도 없다 — 패드 값을 적은 케이스의 패드가 지원 패드에 없다', procSkipped > 0 ? { procSkipped } : undefined);
+      throw new RunInputError(input.origin === 'MANUAL' ? 'INVALID_REQUEST' : 'NO_ITEMS', `실행할 케이스가 하나도 없다 — 패드 값을 적은 케이스의 패드가 지원 패드에 없다${procSkipped > 0 ? `. 러너가 테스트 프로시저를 실행하지 못해 프로시저 케이스 ${String(procSkipped)}건도 뺐다` : ''}`, procSkipped > 0 ? { procSkipped } : undefined);
     }
     // 펼친 뒤에 본다 — 멀티 디바이스 프로시저의 케이스가 펼쳐져 들어온다. android 항목이 없으면 선택한 디바이스는 버린다
     let 폰항목 = input.items.filter((i) => i.platforms.includes('android'));
