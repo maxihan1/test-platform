@@ -14,13 +14,13 @@ describe('fun QA 규칙 충돌', () => {
   it('옛 규칙을 예외 없이 적은 줄을 짚고, 같은 줄에 fun QA 예외를 적으면 넘긴다', () => {
     const 글들 = [
       { 자리: 'game-learn.md', 글: '배우기는 모든 수단을 쓴다\n배우기는 모든 수단을 쓴다(fun QA 게임플레이에서는 안 쓴다)' },
-      { 자리: 'game-learn-play.md', 글: '한 곳을 열 판 해 보고 못 깨면 다음 맵\n한 곳을 열 판 해 보고 못 깨면 다음 맵(측정이 남은 곳은 상한 없음)' },
+      { 자리: 'game-learn-play.md', 글: '한 곳을 열 판 해 보고 못 깨면 다음 맵\n한 곳을 열 판 해 보고 못 깨면 다음 맵(fun QA 는 학습이 닫히고 측정이 남은 곳은 상한 없음)' },
       { 자리: 'game-learn.md', 글: '배우기는 열 판까지 한다' },
       { 자리: 'funqa-author.md', 글: '시뮬불가로 닫힌 스테이지는 못잼에 이유를 적는다\n시뮬불가 · 미클리어는 못잼 이유가 아니다' },
     ];
     expect(펀QA규칙충돌(글들)).toEqual([
       expect.stringMatching(/^game-learn\.md:1 fun QA 는 치트 없이/),
-      expect.stringMatching(/^game-learn-play\.md:1 fun QA 에서 지표 측정이 남은/),
+      expect.stringMatching(/^game-learn-play\.md:1 fun QA 에서 학습이 닫히고 지표 측정이 남은/),
       expect.stringMatching(/^funqa-author\.md:1 fun QA 의 못잼은/),
     ]);
   });
