@@ -27,8 +27,8 @@ export interface 학습손 {
   못함: string | null;
   빌드: () => Promise<string | undefined>;
   프롬프트: (거리: 세션거리) => string;
-  /** fun QA 작성 세션 글(authoring-funqa 지표프롬프트) — fun QA 만 준다. 있으면 플레이 앞에 디바이스 없이 지표를 정하는 세션을 한 번 띄운다 */
-  지표글?: () => string;
+  /** fun QA 작성 세션 — fun QA 만 준다. 있으면 플레이 앞에 디바이스 없이 지표를 정하는 세션을 한 번 띄운다. 글은 authoring-funqa 지표프롬프트, 걸림은 지표걸림 */
+  지표?: { 글: () => string; 걸림: () => string[] };
   /** 글은 띄울 때마다 짓는다 — 크레딧이 도중에 떨어져 구독으로 이어 띄우면 쥔 디바이스가 첫 자식 때와 다르다. 이어서 — 방금 끝난 대화를 이어 돌린다(`--continue`) */
   한번: (글짓기: () => string, 끊기: AbortSignal, 먹기: (줄: string) => void, 이어서?: boolean) => Promise<한번결과>;
   /** 앞 작성이 배운 조작 도우미를 트리에 가져온다 — 처음 배울 때 한 번만 부른다 */

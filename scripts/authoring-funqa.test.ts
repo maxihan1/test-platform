@@ -57,7 +57,16 @@ describe('지표걸림', () => {
     const 걸림 = 지표걸림(줄들([곳, 지표('CAT-FQ-1'), 지표('CAT-FQ-002'), { ...지표('CAT-FQ-002'), key: 'probe:겹침' }, 지표('CAT-FQ-003', { 스테이지: 'stage:없는 맵' })]), 'CAT');
     expect(걸림.join('\n')).toContain('CAT-FQ-1 는 CAT-FQ-<3자리> 형태가 아니다');
     expect(걸림.join('\n')).toContain('번호 CAT-FQ-002 가');
-    expect(걸림.join('\n')).toContain('stage:없는 맵 가 지도의 STAGE 줄 열쇠가 아니다');
+    expect(걸림.join('\n')).toContain('stage:없는 맵 가 클리어할 스테이지');
+  });
+
+  it('data.결과 가 없는 STAGE 에 단 지표 · 뒤집힌 지표와 같은 번호를 짚는다', () => {
+    const 튜토리얼 = { kind: 'STAGE', key: 'stage:튜토리얼', name: '튜토리얼', learned: { text: 'ㄱ', belief: 'SEEN', data: { 상태: '가봄' } } };
+    const 뒤집힌 = { ...지표('CAT-FQ-002'), key: 'probe:옛 지표', learned: { ...지표('CAT-FQ-002').learned, belief: 'OVERTURNED' } };
+    지도쓰기([곳, 튜토리얼, 지표('CAT-FQ-001', { 스테이지: 'stage:튜토리얼' }), 지표('CAT-FQ-002'), 뒤집힌]);
+    const 걸림 = 지표걸림(지금지도(자료)!.줄들, 'CAT').join('\n');
+    expect(걸림).toContain('stage:튜토리얼 가 클리어할 스테이지');
+    expect(걸림).toContain('번호 CAT-FQ-002 가');
   });
 });
 
@@ -68,6 +77,12 @@ describe('펀QA남은것', () => {
     expect(펀QA남은것(자료, 지금지도(자료)!.줄들)).toEqual([expect.stringContaining('측정 3회가 안 된 지표 1(CAT-FQ-001 1회)')]);
     판(2, '패 배');
     판(3, '승 리');
+    expect(펀QA남은것(자료, 지금지도(자료)!.줄들)).toEqual([]);
+  });
+
+  it('클리어할 스테이지가 아닌 곳에 단 지표는 판을 셀 수 없어 끝 조건에서 빠진다(지표 검사가 짚는다)', () => {
+    지도쓰기([곳, 계획, 지표('CAT-FQ-001', { 스테이지: 'stage:없는 맵' })]);
+    판(1, '승 리');
     expect(펀QA남은것(자료, 지금지도(자료)!.줄들)).toEqual([]);
   });
 });
@@ -81,6 +96,14 @@ describe('지표프롬프트', () => {
     expect(글).toContain('앞 fun QA 가 정한 지표 2건(CAT-FQ-001 · CAT-FQ-004)');
     expect(글).toContain('`CAT-FQ-005` 부터 더한다');
     expect(글).toContain(`npx tsx scripts/authoring-funqa.ts ${자료} CAT 지표`);
+  });
+
+  it('뒤집힌 지표의 번호는 다시 주지 않고, 앞 fun QA 가 못 잰 지표는 이번 빌드에서 다시 보라고 한다', () => {
+    const 뒤집힌 = { ...지표('CAT-FQ-005'), key: 'probe:옛 지표', learned: { ...지표('CAT-FQ-005').learned, belief: 'OVERTURNED' } };
+    지도쓰기([곳, 지표('CAT-FQ-001', { 못잼: '보스가 안 나온다' }), 뒤집힌]);
+    const 글 = 지표프롬프트('CAT', 자료);
+    expect(글).toContain('`CAT-FQ-006` 부터 더한다');
+    expect(글).toContain('앞 fun QA 가 못 잰 지표 1건(CAT-FQ-001: 보스가 안 나온다)');
   });
 });
 
@@ -153,6 +176,14 @@ describe('리포트프롬프트', () => {
     expect(글).toContain('CGP-FQ-001');
     expect(글).toContain(`npx tsx scripts/authoring-funqa.ts ${자료} CGP`);
     expect(글).toContain('지표를 스스로 정하고 항목 번호는 `CGP-FQ-001` 부터');
+  });
+
+  it('지도에 지표가 있으면 리포트 항목 id 가 그 번호가 아닐 때 까닭을 준다', () => {
+    지도쓰기([곳, 지표('CGP-FQ-002')]);
+    쓰기(맞는리포트);
+    expect(리포트읽기(자료, 'CGP')).toEqual({ 까닭: expect.stringContaining('CGP-FQ-001 가 지도의 지표 번호가 아니다') });
+    지도쓰기([곳, 지표('CGP-FQ-001')]);
+    expect(리포트읽기(자료, 'CGP')).toEqual({ 리포트: 맞는리포트 });
   });
 
   it('지도에 지표가 있으면 항목 id 를 그 번호 그대로 쓰라고 한다', () => {

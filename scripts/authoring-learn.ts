@@ -16,7 +16,7 @@ import { 판기록들 } from './authoring-learn-check.js';
 import { 인수인계 } from './authoring-learn-handoff.js';
 import { 끝조건남은것, 지도빠짐수, 정리남은것, 정리시간, 정리할줄 } from './authoring-learn-left.js';
 import { type 학습결과, type 학습손, 못뜬것은끊김, 이음글 } from './authoring-learn-tail.js';
-import { 리포트마감ms, 펀QA남은것 } from './authoring-funqa.js';
+import { 리포트마감ms, 지표다시글, 펀QA남은것 } from './authoring-funqa.js';
 import { 끝낼상태 } from './authoring-progress.js';
 import { 계정섞였나 } from './authoring-reverse.js';
 import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
@@ -210,10 +210,18 @@ async function 배우고(o: 학습손): Promise<학습결과> {
     let 이음: string | undefined;
     let 헛이음 = 0;
     let 빈손 = 0;
-    // fun QA 는 플레이 앞에 지표를 정한다 — 디바이스 없이 지도만 보는 세션 한 번. 이어받은 실행은 이미 정했다(끝까지 간 세션이 있다)
-    if (o.지표글 !== undefined && 상태.세션 === 0) {
-      const r = await 한세션(o.지표글, () => 지표_ms, undefined, '지표');
+    // fun QA 는 플레이 앞에 지표를 정한다 — 디바이스 없이 지도만 보는 세션 한 번. 이어받은 실행은 이미 정했다(끝까지 간 세션이 있다).
+    // 틀린 채 끝냈으면 같은 대화를 한 번 되묻고, 그래도 남으면 알리고 플레이한다 — 리포트 세션이 지도에 없는 지표를 정한다
+    if (o.지표 !== undefined && 상태.세션 === 0) {
+      const r = await 한세션(o.지표.글, () => 지표_ms, undefined, '지표');
       if ('끝' in r) return 끝내며(r.끝);
+      const 걸림 = o.지표.걸림();
+      if (걸림.length > 0) {
+        const 다시 = await 한세션(o.지표.글, () => 지표_ms, 지표다시글(걸림), '지표');
+        if ('끝' in 다시) return 끝내며(다시.끝);
+        const 남은 = o.지표.걸림();
+        if (남은.length > 0) o.알린다(`fun QA 지표가 틀린 채 플레이로 간다 — ${남은.slice(0, 5).join(' / ')}`);
+      }
     }
     /** 배우기가 끝나거나 그치면 시험으로 — 게임 작성은 데이터만 모으고 스테이지 깨기(게임플레이)는 fun QA 몫이다(2026-11-29 사용자 「게임 기능 · fun QA 분리」). 늘 참(루프를 나간다) · 옛 상태로 이어 하는 게임플레이도 여기서 끝난다 */
     const 넘기기 = (글: string): void => o.알린다(`${글} · ${o.펀QA === true ? '리포트를 쓴다' : '시험으로 간다'}`);

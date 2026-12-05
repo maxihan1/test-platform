@@ -243,7 +243,7 @@ describe('학습하기 — 세션을 잇는다', () => {
       mkdirSync(join(자료, 'game-play'), { recursive: true });
       쓰기(`game-play/2026112600000000${n}-판.json`, { 값기록: { 계획: 'trial:첫 맵', 볼값: [], 간격ms: 2000, 때: [], 어긋남: null, 화면다름: [] }, 끝글: [{ 주소: 'ResultText', 경로: '/C/ResultText', 글 }] });
     };
-    const { o, 거리들 } = 손([() => undefined, () => (적기(곳, 계획), 판(1, '패 배')), () => 판(2, '승 리')], { 펀QA: true, 지표글: () => '지표 정하기' });
+    const { o, 거리들 } = 손([() => undefined, () => (적기(곳, 계획), 판(1, '패 배')), () => 판(2, '승 리')], { 펀QA: true, 지표: { 글: () => '지표 정하기', 걸림: () => [] } });
     await 학습하기(o);
     expect(vi.mocked(o.한번).mock.calls.map((c) => c[3] === true)).toEqual([false, false, true]);
     expect(vi.mocked(o.한번).mock.calls[0]?.[0]()).toBe('지표 정하기');
@@ -252,6 +252,18 @@ describe('학습하기 — 세션을 잇는다', () => {
     expect(vi.mocked(o.알린다).mock.calls.map((c) => c[0]).join('\n')).toContain('게임플레이를 끝낸다 — 남은 것이 없다 · 리포트를 쓴다');
     expect(읽기('game-learn.json')).toMatchObject({ 끝: true, 단계: '게임플레이' });
     expect(읽기('game-learn.json')).not.toHaveProperty('시험');
+  });
+
+  it('fun QA 지표 세션이 틀린 채 끝내면 같은 대화로 한 번 되묻고, 그래도 남으면 알리고 플레이한다. 이어받은 실행은 지표 세션을 건너뛴다', async () => {
+    const 걸림 = vi.fn().mockReturnValueOnce(['번호 형태']).mockReturnValue(['스테이지 없음']);
+    const { o } = 손([() => undefined, () => undefined, 그만], { 펀QA: true, 지표: { 글: () => '지표 정하기', 걸림 } });
+    await 학습하기(o);
+    expect(vi.mocked(o.한번).mock.calls.slice(0, 2).map((c) => [c[0](), c[3] === true])).toEqual([['지표 정하기', false], [expect.stringContaining('번호 형태'), true]]);
+    expect(vi.mocked(o.알린다).mock.calls.map((c) => c[0]).join('\n')).toContain('fun QA 지표가 틀린 채 플레이로 간다 — 스테이지 없음');
+    쓰기('game-learn.json', { 쓴ms: 분, 세션: 1, 끝: false, 열쇠: [] });
+    const 이어 = 손([그만], { 펀QA: true, 지표: { 글: () => '지표 정하기', 걸림: () => [] } }).o;
+    await 학습하기(이어);
+    expect(vi.mocked(이어.한번).mock.calls.map((c) => c[0]())).not.toContain('지표 정하기');
   });
 
   it('시험(예측 하나 — 첫 판 10분에 5분) · 틀린 줄 다시 배우기(15분)는 에이전트만 아는 시간이다', async () => {

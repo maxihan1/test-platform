@@ -60,7 +60,7 @@ import { 도우미가져오기, 도우미남기기 } from './authoring-learn-hel
 import { 번호달기, 학습끝줄 } from './authoring-learn-io.js';
 import { 지금빌드, 화면만못옮김 } from './authoring-learn-prd.js';
 import { 게임파일가져오기, 게임파일남기기 } from './authoring-game-carry.js';
-import { 리포트마감ms, 리포트프롬프트, 이번판수, 지표프롬프트, 펀QA끝몸, 펀QA시작막힘 } from './authoring-funqa.js';
+import { 리포트마감ms, 리포트프롬프트, 이번판수, 지도지표걸림, 지표프롬프트, 펀QA끝몸, 펀QA시작막힘 } from './authoring-funqa.js';
 import { 펀QA인가 } from '../apps/admin/src/authoring/funQa.js';
 import { 학습프롬프트 } from './authoring-learn-prompt.js';
 import { PC기다리는실행, 빈PC기다리기, 쥐었나 } from './authoring-learn-device.js';
@@ -425,7 +425,7 @@ async function 사본에서(
     return 학습하기({
       도우미가져오기: () => 이어쓰기(() => 도우미가져오기(도우미, 자식), '앞 작성이 배운 조작 도우미를 가져왔다 —'),
       파일가져오기: (빌드) => 파일잇기(() => 게임파일가져오기(이어받기, 빌드, 자식), '앞 작성이 남긴 게임 파일을 가져왔다 —'),
-      통로, 자료: 자리.자료, 비밀: 비밀번호들(것), 번호들, 펀QA, ...(펀QA ? { 지표글: () => 지표프롬프트(서비스, 자리.자료) } : {}), 못함: 화면.탐색 === undefined ? '디바이스 팜이 연결되지 않아 게임을 켤 수 없다' : null,
+      통로, 자료: 자리.자료, 비밀: 비밀번호들(것), 번호들, 펀QA, ...(펀QA ? { 지표: { 글: () => 지표프롬프트(서비스, 자리.자료), 걸림: () => 지도지표걸림(자리.자료, 서비스) } } : {}), 못함: 화면.탐색 === undefined ? '디바이스 팜이 연결되지 않아 게임을 켤 수 없다' : null,
       빌드: () => 빌드이름기다리기(자리.자료, 화면),
       프롬프트: (거리) => 학습프롬프트({ 서비스, 폴더: 케이스자리, 자료: 자리.자료, 화면, 계획, 지금판: 기획서.입력.지금판, 항목수: 기획서.입력.항목수, 가이드: 가이드판 === 0 ? null : join(가이드폴더(자리.자료), 'guide.md'), 번호들 }, 거리),
       한번: 학습한번,

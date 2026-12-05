@@ -9,7 +9,7 @@ import { type 지도줄, 지금지도, 지도읽기 } from './authoring-game-fin
 import { 부른다 } from './authoring-io.js';
 import { 판기록들 } from './authoring-learn-check.js';
 import { 놀이시작뒤, 상태읽기 } from './authoring-learn-io.js';
-import { 곳셈, 곳줄들, 남은깰곳 } from './authoring-learn-play.js';
+import { 곳셈, 남은깰곳 } from './authoring-learn-play.js';
 import { 계정섞였나, 사유거르기 } from './authoring-reverse.js';
 import { type 화면통로, 안전히읽기 } from './authoring-screens-keep-io.js';
 import { type 글필드, 결과걸림 } from './authoring-words.js';
@@ -48,30 +48,44 @@ export const 지표횟수 = 3;
 /** 지도의 fun QA 지표 — 스테이지는 그 지표를 재는 STAGE 열쇠, 못잼은 잴 수 없는 이유 */
 export interface 지표 { 열쇠: string; 번호: string; 이름: string; 스테이지?: string; 못잼?: string }
 
-/** fun QA 작성 세션이 정한 지표 줄 — data.영역 "funqa" 에 data.번호 를 단 줄. 다음 fun QA 가 같은 번호로 다시 잰다(뒤집힌 줄은 뺀다) */
-export const 지표들 = (줄들: readonly 지도줄[]): 지표[] =>
+/** data.영역 "funqa" 에 data.번호 를 단 줄 — 뒤집힌 줄도 든다. 뒤집힌 지표의 번호도 이미 쓴 번호라 다시 주지 않는다 */
+const 번호줄들 = (줄들: readonly 지도줄[]): (지도줄 & { 번호: string })[] =>
   줄들.flatMap((x) => {
     const d = 객체(x.learned?.data);
-    if (x.learned === null || x.learned.belief === 'OVERTURNED' || d.영역 !== 'funqa' || !글인가(d.번호)) return [];
-    return [{ 열쇠: x.key, 번호: d.번호, 이름: x.name, ...(글인가(d.스테이지) ? { 스테이지: d.스테이지 } : {}), ...(글인가(d.못잼) ? { 못잼: d.못잼 } : {}) }];
+    return x.learned !== null && d.영역 === 'funqa' && 글인가(d.번호) ? [{ ...x, 번호: d.번호 }] : [];
   });
 
-/** 지표 줄의 틀린 곳 — 번호 형태(리포트 항목 id 와 같다) · 번호 겹침 · 스테이지가 깰 곳이 아님. 리포트 항목은 모두 스테이지에 속한다 */
+/** fun QA 작성 세션이 정한 지표 줄 — 다음 fun QA 가 같은 번호로 다시 잰다(뒤집힌 줄은 측정하지 않는다) */
+export const 지표들 = (줄들: readonly 지도줄[]): 지표[] =>
+  번호줄들(줄들).flatMap((x) => {
+    const d = 객체(x.learned?.data);
+    if (x.learned?.belief === 'OVERTURNED') return [];
+    return [{ 열쇠: x.key, 번호: x.번호, 이름: x.name, ...(글인가(d.스테이지) ? { 스테이지: d.스테이지 } : {}), ...(글인가(d.못잼) ? { 못잼: d.못잼 } : {}) }];
+  });
+
+/** 접두사의 영숫자만 — 서버 리포트검사(apps/admin/src/authoring/funQa.ts)와 같게 정규식에 넣는다 */
+const 접두사만 = (접두사: string): string => 접두사.replace(/[^A-Za-z0-9]/g, '');
+
+/** 지표 줄의 틀린 곳 — 번호 형태(리포트 항목 id 와 같다) · 번호 겹침(뒤집힌 줄 포함) · 스테이지가 깰 곳(data.결과 가 있는 STAGE)이 아님. 리포트 항목은 모두 스테이지에 속하고, 게임플레이는 깰 곳의 판만 센다 */
 export function 지표걸림(줄들: readonly 지도줄[], 접두사: string): string[] {
   const 들 = 지표들(줄들);
-  const 곳 = new Set(곳줄들(줄들).map((x) => x.key));
-  const 꼴 = new RegExp(`^${접두사}-FQ-\\d{3}$`);
+  const 모든 = 번호줄들(줄들);
+  const 곳 = new Set(곳셈(줄들, []).map((x) => x.열쇠));
+  const 꼴 = new RegExp(`^${접두사만(접두사)}-FQ-\\d{3}$`);
   return [
     ...(들.length === 0 ? ['지표 줄이 없다(data.영역 "funqa" · data.번호 를 단 줄)'] : []),
     ...들.filter((x) => !꼴.test(x.번호)).map((x) => `${x.열쇠} 의 번호 ${x.번호} 는 ${접두사}-FQ-<3자리> 형태가 아니다`),
-    ...들.filter((x, i) => 들.findIndex((y) => y.번호 === x.번호) !== i).map((x) => `번호 ${x.번호} 가 ${x.열쇠} 와 다른 줄에 겹친다`),
-    ...들.filter((x) => x.스테이지 === undefined || !곳.has(x.스테이지)).map((x) => `${x.열쇠} 의 data.스테이지 ${x.스테이지 ?? '(없음)'} 가 지도의 STAGE 줄 열쇠가 아니다`),
+    ...들.filter((x) => 모든.some((y) => y.번호 === x.번호 && y.key !== x.열쇠)).map((x) => `번호 ${x.번호} 가 ${x.열쇠} 와 다른 줄에 겹친다(뒤집힌 지표의 번호도 다시 쓰지 않는다)`),
+    ...들.filter((x) => x.스테이지 === undefined || !곳.has(x.스테이지)).map((x) => `${x.열쇠} 의 data.스테이지 ${x.스테이지 ?? '(없음)'} 가 클리어할 스테이지(data.결과 가 있는 STAGE 줄 키)가 아니다`),
   ];
 }
 
-/** 이어 달 번호 — 지도에 있는 가장 큰 번호 다음 */
+/** 자료 폴더 지도(배운 줄 얹은 것)의 지표 걸림 — 지표 세션 뒤 에이전트와 AI 가 스스로 보는 명령이 같이 쓴다 */
+export const 지도지표걸림 = (자료: string, 접두사: string): string[] => 지표걸림(지금지도(자료)?.줄들 ?? [], 접두사);
+
+/** 이어 달 번호 — 지도에 있는 가장 큰 번호(뒤집힌 지표 포함) 다음 */
 export const 다음지표번호 = (줄들: readonly 지도줄[], 접두사: string): string =>
-  `${접두사}-FQ-${String(Math.max(0, ...지표들(줄들).map((x) => Number(/-FQ-(\d{3})$/.exec(x.번호)?.[1] ?? 0))) + 1).padStart(3, '0')}`;
+  `${접두사}-FQ-${String(Math.max(0, ...번호줄들(줄들).map((x) => Number(/-FQ-(\d{3})$/.exec(x.번호)?.[1] ?? 0))) + 1).padStart(3, '0')}`;
 
 /**
  * fun QA 게임플레이의 끝 — 깰 곳마다 깸 · 못깸 · 시뮬불가에, 지표마다 그 스테이지를 이번에 세 번 플레이했거나 data.못잼 에 이유가 있어야 한다.
@@ -80,9 +94,10 @@ export const 다음지표번호 = (줄들: readonly 지도줄[], 접두사: stri
 export function 펀QA남은것(자료: string, 줄들: readonly 지도줄[]): string[] {
   const 기록들 = 놀이시작뒤(자료, 판기록들(자료));
   const 곳들 = 곳셈(줄들, 기록들);
+  // 깰 곳이 아닌 스테이지에 단 지표는 판을 셀 수 없다 — 끝 조건에서 빼고 지표 세션 뒤 검사(지표걸림)가 짚는다
   const 덜 = 지표들(줄들).flatMap((x) => {
-    const 회 = 곳들.find((c) => c.열쇠 === x.스테이지)?.판 ?? 0;
-    return x.못잼 === undefined && 회 < 지표횟수 ? [`${x.번호} ${회}회`] : [];
+    const 곳 = 곳들.find((c) => c.열쇠 === x.스테이지);
+    return 곳 !== undefined && x.못잼 === undefined && 곳.판 < 지표횟수 ? [`${x.번호} ${곳.판}회`] : [];
   });
   return [
     ...남은깰곳(줄들, 기록들),
@@ -90,10 +105,15 @@ export function 펀QA남은것(자료: string, 줄들: readonly 지도줄[]): st
   ];
 }
 
+/** 지표 세션이 틀린 채 끝냈을 때 같은 대화에 한 번 되묻는 글 */
+export const 지표다시글 = (걸림: readonly string[]): string =>
+  `지표가 아직 틀렸다 — ${걸림.slice(0, 10).join(' / ')}. 지표 줄을 고쳐 적고 \`npx tsx scripts/authoring-funqa.ts <자료 폴더> <접두사> 지표\` 가 "지표 맞음" 을 낼 때까지 본 뒤 "지표 끝" 한 줄만 쓰고 끝낸다.`;
+
 /** 지표를 정하는 세션 글 — 플레이 앞에 한 번. 무엇을 잴지는 AI 가 지도를 보고 정한다. 쓰는 법은 지침 funqa-author.md 가 정본이다 */
 export function 지표프롬프트(서비스: string, 자료: string): string {
   const 줄들 = 지금지도(자료)?.줄들 ?? [];
   const 있는 = 지표들(줄들);
+  const 못잰 = 있는.filter((x) => x.못잼 !== undefined);
   return [
     `\`[단계] fun QA 작성\` 을 말하고 시작해라. ${서비스} 게임의 fun QA 에서 측정할 지표를 정한다. 플레이하지 않고 디바이스도 잡지 않는다 — 플레이는 다음 세션이 한다.`,
     '지침 `.claude/skills/tpx-author/references/funqa-author.md` 를 먼저 읽고 그대로 한다.',
@@ -103,6 +123,7 @@ export function 지표프롬프트(서비스: string, 자료: string): string {
     있는.length === 0
       ? `- 지도에 지표가 아직 없다. 번호는 \`${서비스}-FQ-001\` 부터 단다`
       : `- 앞 fun QA 가 정한 지표 ${있는.length}건(${있는.slice(0, 10).map((x) => x.번호).join(' · ')}) — 번호와 뜻을 바꾸지 않는다. 이번 빌드에 필요한 지표만 \`${다음지표번호(줄들, 서비스)}\` 부터 더한다`,
+    ...(못잰.length === 0 ? [] : [`- 앞 fun QA 가 못 잰 지표 ${못잰.length}건(${못잰.slice(0, 10).map((x) => `${x.번호}: ${(x.못잼 ?? '').slice(0, 60)}`).join(' · ')}) — 이번 빌드에서 잴 수 있게 됐으면 그 줄의 data.못잼 을 빼고 다시 적는다. 여전히 못 재면 이유를 이번 빌드 기준으로 고쳐 적는다`]),
     `- 다 적으면 \`npx tsx scripts/authoring-funqa.ts ${자료} ${서비스} 지표\` 로 본다. "지표 맞음" 이 나올 때까지 고친다`,
     '다 했으면 "지표 끝" 한 줄만 쓰고 끝낸다. 진행 글은 한국어 해요체로 쓴다.',
   ].join('\n');
@@ -149,6 +170,10 @@ export function 리포트읽기(자료: string, 서비스: string, 단어 = true
     return { 까닭: `${리포트자리} 가 JSON 이 아니다 — ${e instanceof Error ? e.message : String(e)}` };
   }
   const 본 = 리포트검사(값, 서비스);
+  // 지도에 지표가 있으면 항목 id 는 그 번호여야 한다 — 같은 번호가 같은 지표라는 약속(결정 45)을 서버는 안 본다
+  const 번호들 = new Set(지표들(지금지도(자료)?.줄들 ?? []).map((x) => x.번호));
+  const 모름 = '리포트' in 본 && 번호들.size > 0 ? 본.리포트.items.filter((x) => !번호들.has(x.id)).map((x) => x.id) : [];
+  if (모름.length > 0) return { 까닭: `항목 id ${모름.slice(0, 10).join(' · ')} 가 지도의 지표 번호가 아니다 — 지도의 지표 번호를 그대로 쓰고 지도에 없는 지표는 만들지 않는다` };
   const 걸림 = 단어 && '리포트' in 본 ? 리포트걸림(본.리포트) : [];
   return 걸림.length === 0 ? 본 : { 까닭: `docs/WORDS.md 에서 쓰지 않는 말이 있다(게임 화면 문구면 " " 안에 원문 그대로 둔다) — ${걸림.join(' / ')}` };
 }
@@ -179,7 +204,7 @@ export async function 펀QA끝몸(자료: string, 서비스: string, 비밀: rea
 // AI 가 리포트를 쓰고 스스로 보는 명령 — `npx tsx scripts/authoring-funqa.ts <자료 폴더> <접두사>`. 끝에 `지표` 를 붙이면 지도의 지표 줄을 본다
 if (process.argv[1] !== undefined && process.argv[2] !== undefined && process.argv[3] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href && process.argv[4] === '지표') {
   const 줄들 = 지금지도(process.argv[2])?.줄들 ?? [];
-  const 걸림 = 지표걸림(줄들, process.argv[3]);
+  const 걸림 = 지도지표걸림(process.argv[2], process.argv[3]);
   if (걸림.length > 0) {
     console.log(`지표 틀림 — ${걸림.join(' / ')}`);
     process.exitCode = 2;
