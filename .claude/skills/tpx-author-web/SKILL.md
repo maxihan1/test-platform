@@ -24,6 +24,7 @@ description: 작성 에이전트(scripts/authoring-agent.ts)의 자식 세션이
 | `tpx-author/references/fanout-web.md` | `fanout.md` 를 열 때 이어서 — 적응형 |
 | `tpx-author/references/reverse-web.md` | 역방향 절이 있어 `reverse.md` 를 열 때 이어서 — 계정 값 · 훑기 · 바뀐 화면 케이스 |
 | `tpx-author/references/scan-fanout.md` | 역방향에서 훑을 화면이 넷 이상일 때(`reverse-web.md` §3) |
+| `tpx-author/references/web.md` | 웹 규칙이 어느 파일 어느 절에 있는지 찾을 때. 색인이다 |
 
 ## 앱 화면 절이 붙으면 더 여는 파일
 
@@ -31,7 +32,10 @@ description: 작성 에이전트(scripts/authoring-agent.ts)의 자식 세션이
 
 | 파일 | 언제 |
 |---|---|
-| `tpx-author/references/app.md` | 앱 화면 절을 읽을 때 |
+| `tpx-author/references/app.md` | 앱 화면 절을 읽을 때 §1. §2 ~ §7 은 색인만 있다 |
+| `tpx-author/references/app-write.md` | 앱 케이스의 요소 주소 §2 · 쓰는 법 §3 |
+| `tpx-author/references/app-device.md` | 앱 케이스를 디바이스에서 1번씩 실행할 때 §4 |
+| `tpx-author/references/app-cli.md` | 앱 화면을 눌러 가며 읽을 때 §5 |
 | `tpx-cases/references/5-stable-app.md` | `5-stable.md` 를 열 때 이어서 |
 | `tpx-cases/references/5-writing-app.md` | `5-writing.md` 를 열 때 이어서 |
 

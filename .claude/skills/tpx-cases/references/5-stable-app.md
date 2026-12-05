@@ -19,9 +19,9 @@
 | 서명 칸 · 패턴 잠금 · 그림판 — 요소 하나 안의 자리 | `요소위에그리기(driver, 주소, [[가로 %, 세로 %], …])` — 점은 그 요소 안 %(0~100). 점 하나면 누르기, 여럿이면 누른 채 긋기. 화면 좌표 · 지도 핀은 보류(SPEC 공통/2-명세선언 「요소가 없는 자리는 누르지 않는다」 예외) |
 | 칸 비우기 · 폰 키 · 여러 칸 인증번호 · 클립보드 | `칸비우기(칸)` · `키누르기(driver, '홈' \| '최근 앱' \| '지우기' \| '탭' \| '붙여 넣기')` · `포커스칸에치기(driver, 값)` — 칠 때마다 다음 칸으로 넘어가는 화면만 첫 칸을 누른 뒤 쓴다(그 밖의 칸은 아래 「입력 칸」) · `클립보드읽기(driver)` · `클립보드쓰기(driver, 값)` |
 | 빠르게 두 번 · 길게 누르기 · 앱 다시 켜기 | `두번누르기(칸)` · `길게누르기(driver, 주소)` · `앱다시켜기(driver, 꾸러미)` |
-| 앱 생명 주기 | `뒤로보냈다오기(driver, 초)` · `딥링크열기(driver, 주소)` · `화면껐다켜기(driver)` · `앱비우기(driver, 인자?)` · `인자로켜기(driver, { 이름: 값 })` — `mobile: clearApp` · `mobile: startActivity` 를 직접 안 쓴다 · `앱다시깔기(driver)` · `옛판에서올리기(driver, async () => { … })` — 둘은 시험 대상 앱만(`tpx-author` `app.md` §3 「앱 생명 주기」) |
+| 앱 생명 주기 | `뒤로보냈다오기(driver, 초)` · `딥링크열기(driver, 주소)` · `화면껐다켜기(driver)` · `앱비우기(driver, 인자?)` · `인자로켜기(driver, { 이름: 값 })` — `mobile: clearApp` · `mobile: startActivity` 를 직접 안 쓴다 · `앱다시깔기(driver)` · `옛판에서올리기(driver, async () => { … })` — 둘은 시험 대상 앱만(`tpx-author` `app-write.md` §3 「앱 생명 주기」) |
 | 여러 요소의 글 | `글자들(driver, 주소)` |
-| 앱 안 웹 화면(웹뷰) | `웹뷰에서(driver, async () => { … })` — 안에서는 웹 주소와 WebdriverIO(`waitForDisplayed` · `isDisplayed` · `setValue`)로 쓰고 위 네이티브 부품은 못 쓴다(`tpx-author` `app.md` §2) |
+| 앱 안 웹 화면(웹뷰) | `웹뷰에서(driver, async () => { … })` — 안에서는 웹 주소와 WebdriverIO(`waitForDisplayed` · `isDisplayed` · `setValue`)로 쓰고 위 네이티브 부품은 못 쓴다(`tpx-author` `app-write.md` §2) |
 
 - **계속 움직이는 화면에서만 `움직이는화면에서(driver, async () => { … })` 로 감싼다** — 자동으로 넘어가는 배너 · 재생 중인 영상처럼 멈추지 않는 화면은 명령마다 10초를 꽉 채워 기다린다(폰 기록 「Waiting up to 10000ms for the device to idle」). 감싼 구간만 1초로 낮추고 끝나면 kit 이 되돌린다. **`updateSettings` 로 직접 낮추고 두지 않는다** — 그 10초가 다음 화면의 로딩을 기다려 주던 것이라, 낮춘 채로 넘어가면 로딩 중인 화면에서 요소를 못 찾는다. 구간 안에서 화면이 바뀌면 `뜰때까지` 로 직접 기다린다
 
