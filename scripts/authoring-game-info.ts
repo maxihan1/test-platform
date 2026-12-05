@@ -15,7 +15,8 @@ import { 정리알림, 지금지도 } from './authoring-game-find.js';
 import { 멈춘채읽기 } from './authoring-game-info-frozen.js';
 import { 기다릴안본, 다시넘김기다리기, 다시넘김단계상한초, 자료안본프리팹, 자료출현프리팹, 자료웨이브데이터있나 } from './authoring-game-info-unseen.js';
 import { 기록남기기 } from './authoring-game-play-log.js';
-import { 곳셈, 곳줄들 } from './authoring-learn-play.js';
+import { 상태읽기 } from './authoring-learn-io.js';
+import { 곳셈, 곳줄들, 놀이치트막음 } from './authoring-learn-play.js';
 import { 끝에멈추기, 풀기 } from './authoring-game-play-freeze.js';
 import { type 조작결과 } from './authoring-game-play.js';
 import { 나온것줄, 세기시작, 지도글 } from './authoring-game-play-spawns.js';
@@ -134,6 +135,12 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   const 열림 = 열림조건(지도.줄들, 판기록들(자료), 곳, 출현기파일있나, (장면) => 프리팹(장면).안본);
   if (!열림.열림) {
     console.error(`[정보 모으기] 안 연다 — ${열림.까닭}`);
+    return 2;
+  }
+  // 멈춘 채 펼치기만 하는 것은 읽기라 fun QA 에서도 된다 — 넘기기만 막는다
+  const 치트막음 = 열림.펼치기만 === true ? null : 놀이치트막음(상태읽기(자료).단계, '웨이브 넘기기');
+  if (치트막음 !== null) {
+    console.error(`[정보 모으기] 안 연다 — ${치트막음}`);
     return 2;
   }
   const 폰 = 잡은폰(트리);

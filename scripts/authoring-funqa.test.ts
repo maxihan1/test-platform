@@ -26,9 +26,9 @@ const 지도글 = (줄들: 지도줄[]) =>
 const 곳 = { kind: 'STAGE', key: 'stage:첫 맵', name: '첫 맵', learned: { text: 'ㄱ', belief: 'SEEN', data: { 상태: '가봄', 결과: { 주소: 'ResultText', 깸: '승 리', 짐: '패 배' } } } };
 const 계획 = { kind: 'TRIAL', key: 'trial:첫 맵', name: '모서리', learned: { text: 'ㄱ', belief: 'GUESS', data: { 곳: 'stage:첫 맵' } } };
 const 지표 = (번호: string, data: object = {}) => ({ kind: 'PROBE', key: `probe:${번호}`, name: '클리어까지 플레이 횟수', learned: { text: 'ㄱ', belief: 'GUESS', data: { 영역: 'funqa', 번호, 스테이지: 'stage:첫 맵', ...data } } });
-const 판 = (n: number, 글: string) => {
+const 판 = (n: number, 글: string, 덧: object = {}) => {
   mkdirSync(join(자료, 'game-play'), { recursive: true });
-  writeFileSync(join(자료, 'game-play', `2026120500000000${n}-판.json`), JSON.stringify({ 값기록: { 계획: 'trial:첫 맵', 볼값: [], 간격ms: 2000, 때: [], 어긋남: null, 화면다름: [] }, 끝글: [{ 주소: 'ResultText', 경로: '/C/ResultText', 글 }] }));
+  writeFileSync(join(자료, 'game-play', `2026120500000000${n}-판.json`), JSON.stringify({ 값기록: { 계획: 'trial:첫 맵', 볼값: [], 간격ms: 2000, 때: [], 어긋남: null, 화면다름: [] }, 끝글: [{ 주소: 'ResultText', 경로: '/C/ResultText', 글 }], ...덧 }));
 };
 const 지도쓰기 = (줄들: 지도줄[]) => writeFileSync(join(자료, 'game-map.txt'), 지도글(줄들));
 
@@ -78,6 +78,17 @@ describe('펀QA남은것', () => {
     판(2, '패 배');
     판(3, '승 리');
     expect(펀QA남은것(자료, 지금지도(자료)!.줄들)).toEqual([]);
+  });
+
+  it('결과 창까지 간 치트 없는 판은 맞추기 판에서 져도 측정 횟수로 센다 — 치트 판은 안 센다', () => {
+    지도쓰기([곳, 계획, 지표('CAT-FQ-001')]);
+    const 맞추기 = { 따라감: { 행동기록: [], 다시계산: [], 맞추기판: '이기는 안 없음' } };
+    판(1, '패 배', 맞추기);
+    판(2, '패 배', 맞추기);
+    판(3, '패 배', { 치트: true });
+    expect(펀QA남은것(자료, 지금지도(자료)!.줄들).join('\n')).toContain('측정 3회가 안 된 지표 1(CAT-FQ-001 2회)');
+    판(4, '패 배', 맞추기);
+    expect(펀QA남은것(자료, 지금지도(자료)!.줄들).join('\n')).not.toContain('측정 3회');
   });
 
   it('클리어할 스테이지가 아닌 곳에 단 지표는 판을 셀 수 없어 끝 조건에서 빠진다(지표 검사가 짚는다)', () => {

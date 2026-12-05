@@ -10,6 +10,8 @@ import { 환경비밀번호들 } from './authoring-accounts.js';
 import { 치트표시쓰기 } from './authoring-game-cheat-mark.js';
 import { type 부름, type 자리, 부름글, 부름읽기, 자리읽기 } from './authoring-game-info-args.js';
 import { 기록남기기 } from './authoring-game-play-log.js';
+import { 상태읽기 } from './authoring-learn-io.js';
+import { 놀이치트막음 } from './authoring-learn-play.js';
 import type { 조작결과 } from './authoring-game-play-result.js';
 import { 비밀가리기 } from './authoring-reverse.js';
 import { 게임환경, 돌발팝업값 } from './authoring-run3-env.js';
@@ -70,6 +72,11 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     return 2;
   }
   const { 자료, 부름들, 읽기 } = 깃발;
+  const 치트막음 = 놀이치트막음(상태읽기(자료).단계, '게임 함수 부르기');
+  if (치트막음 !== null) {
+    console.error(`[함수 부르기] ${치트막음}`);
+    return 2;
+  }
   const 폰 = 잡은폰(트리);
   if (폰 === null) {
     console.error('[함수 부르기] 할당한 디바이스가 없다 — `npx tsx scripts/authoring-game-hold.ts`(PC 게임은 `--pc`)로 할당하고 게임을 켠 뒤 다시 부른다');
