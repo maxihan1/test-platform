@@ -25,16 +25,26 @@ async function 호환성디바이스들(줄들: readonly 줄[]): Promise<string[
   return r.rows.map((x) => x.serial);
 }
 
-/** 디바이스를 쓰는 기능 · UI 줄이 멀티 디바이스 케이스(devices 2)를 담았나 — 실행 창과 같이 디바이스가 2대 이상이어야 한다 */
+/**
+ * 디바이스를 쓰는 기능 · UI 줄이 멀티 디바이스 케이스(devices 2)를 담았나 — 실행 창과 같이 디바이스가 2대 이상이어야 한다.
+ * 선택한 케이스가 든 프로시저의 다른 활성 케이스도 본다 — 실행이 그 프로시저를 통째로 펼쳐 돌린다(execution/runExec.ts 프로시저로펼친다)
+ */
 async function 멀티케이스있나(줄들: readonly 줄[], 재: 재료): Promise<boolean> {
   const 앱줄들 = 줄들.flatMap((x) => {
     const a = x.kind === 'FN' || x.kind === 'UI' ? 줄앱(x, 재) : undefined;
     return a !== undefined && 디바이스줄인가(x, 재) ? [{ x, a }] : [];
   });
   if (앱줄들.length === 0) return false;
-  const r = await pool.query<{ tc_id: string }>('SELECT tc_id FROM test_case WHERE is_active AND devices = 2 AND tc_id LIKE ANY($1::text[])', [앱줄들.map(({ a }) => `${a.prefix}-%`)]);
+  const r = await pool.query<{ tc_id: string; same: string[] }>(
+    `SELECT m.tc_id, CASE WHEN m.proc_id IS NULL THEN ARRAY[m.tc_id] ELSE ARRAY(SELECT s.tc_id FROM test_case s WHERE s.proc_id = m.proc_id AND s.is_active) END AS same
+       FROM test_case m WHERE m.is_active AND m.devices = 2 AND m.tc_id LIKE ANY($1::text[])`,
+    [앱줄들.map(({ a }) => `${a.prefix}-%`)],
+  );
   return 앱줄들.some(({ x, a }) =>
-    r.rows.some(({ tc_id }) => tc_id.startsWith(`${a.prefix}-`) && (tcId종류(tc_id) === x.kind || (x.kind === 'FN' && a.procedureMode)) && (x.tcIds === null || x.tcIds.includes(tc_id))),
+    r.rows.some(
+      ({ tc_id, same }) =>
+        tc_id.startsWith(`${a.prefix}-`) && (tcId종류(tc_id) === x.kind || (x.kind === 'FN' && a.procedureMode)) && (x.tcIds === null || same.some((t) => x.tcIds!.includes(t))),
+    ),
   );
 }
 

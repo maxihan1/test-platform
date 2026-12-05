@@ -108,6 +108,26 @@ describe.skipIf(연결 === undefined)('정기 실행 세트 저장 때 디바이
     }
   });
 
+  it('선택한 케이스와 같은 프로시저에 멀티 디바이스 케이스가 있으면 디바이스 2대 이상을 요구하고, 프로시저에서 빠진 케이스는 보지 않는다', async () => {
+    const 빠진케이스 = 'XKV-FN-003';
+    const 넣기 = (tc: string, 디바이스: number | null, 순서: number, 활성: boolean) =>
+      차림.pool.query(
+        `INSERT INTO test_case (tc_id, name, file_path, param_schema, expected_schema, is_active, devices, proc_id, proc_seq, proc_name) VALUES ($1, $1, 'tests/xkv/p.spec.ts', '{}', '{}', $4, $2, 'XKV-TP-001', $3, 'XKV 흐름')`,
+        [tc, 디바이스, 순서, 활성],
+      );
+    const 줄 = (tcIds: string[]) => [{ kind: 'FN', service: 'XKV', tcIds }];
+    await 넣기(단일케이스, null, 1, true);
+    await 넣기(빠진케이스, 2, 3, false);
+    try {
+      await 만들기(기본({ name: '빠진 멀티', items: 줄([단일케이스]) }));
+      await 넣기(멀티케이스, 2, 2, true);
+      expect(await 거절말(기본({ items: 줄([단일케이스]) }))).toBe('devices: 멀티 디바이스 케이스가 있어 디바이스를 2대 이상 선택해야 합니다');
+      await 만들기(기본({ name: '프로시저 2대', items: 줄([단일케이스]), devices: ['XKV-D1', 'XKV-D2'] }));
+    } finally {
+      await 차림.pool.query('DELETE FROM test_case WHERE tc_id = ANY($1::text[])', [[멀티케이스, 단일케이스, 빠진케이스]]);
+    }
+  });
+
   it('웹 줄만 담은 세트는 예약하지 않고 세트줄 reserve 가 null 이다', async () => {
     const id = await 만들기(기본({ items: [{ kind: 'FN', service: 'XKVW', tcIds: null }], envs: [{ service: 'XKVW', env: 'qa' }], devices: undefined, reserveMinutes: undefined }));
     expect(팜상태.예약들.size).toBe(0);
