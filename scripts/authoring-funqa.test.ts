@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { 리포트자리, 리포트읽기, 리포트프롬프트, 이번판수, 정당한못잼, 지표걸림, 지표프롬프트, 측정남은곳, 펀QA끝몸, 펀QA남은것, 펀QA시작막힘 } from './authoring-funqa.js';
 import { 지금지도 } from './authoring-game-find.js';
+import { 판기록들 } from './authoring-learn-check.js';
 
 let 자료 = '';
 const 맞는리포트 = { summary: '첫 맵을 플레이 3회 만에 클리어했어요', stages: [{ key: 's1', name: '첫 맵', plays: 3, cleared: 1 }], items: [{ id: 'CGP-FQ-001', stage: 's1', name: '클리어 비율', value: '33%', plays: 3, ai: '플레이 3회 중 1회 클리어', where: '결과 화면', unit: '%', span: '플레이 1회', agg: '클리어 횟수 ÷ 플레이 횟수' }] };
@@ -106,15 +107,21 @@ describe('지표 측정 중에는 상한이 없다 (2026-12-05 사용자)', () =
     expect(지표걸림(지금지도(자료)!.줄들, 'CAT').join('\n')).not.toContain('probe:CAT-FQ-002');
     expect(정당한못잼('시뮬레이션상 불가로 닫혔다')).toBe(false);
     expect(정당한못잼('10회 미클리어')).toBe(false);
+    expect(정당한못잼('이 빌드에는 사망 횟수를 보여 주는 UI 가 없다')).toBe(true);
+    // 측정할 지표가 하나도 없으면(모두 정당한 못잼) 플레이 0회로 끝나지 않게 깰 곳으로 끝낸다
+    지도쓰기([곳, 계획, 지표('CAT-FQ-003', { 못잼: '점수판이 없다' })]);
+    expect(펀QA남은것(자료, 지금지도(자료)!.줄들)).toEqual([expect.stringContaining('아직 못 깬 곳 1')]);
+    지도쓰기([곳, 계획, 지표('CAT-FQ-001', { 못잼: 게이트 }), 지표('CAT-FQ-002', { 못잼: '이 빌드에는 점수판이 없어 읽을 자리가 없다' })]);
     expect(펀QA남은것(자료, 지금지도(자료)!.줄들)).toEqual([expect.stringContaining('측정 3회가 안 된 지표 1(CAT-FQ-001 0회)')]);
     expect([...측정남은곳(지금지도(자료)!.줄들, [])]).toEqual(['stage:첫 맵']);
   });
 
   it('지표가 있으면 클리어 못 한 스테이지도 측정 3회로 끝나고, 지표 줄이 없는 옛 실행만 깰 곳으로 끝낸다', () => {
     지도쓰기([곳, 계획, 지표('CAT-FQ-001')]);
+    expect([...측정남은곳(지금지도(자료)!.줄들, [])]).toEqual(['stage:첫 맵']);
     for (const n of [1, 2, 3]) 판(n, '패 배');
     expect(펀QA남은것(자료, 지금지도(자료)!.줄들)).toEqual([]);
-    expect([...측정남은곳(지금지도(자료)!.줄들, [])]).toEqual(['stage:첫 맵']);
+    expect([...측정남은곳(지금지도(자료)!.줄들, 판기록들(자료))]).toEqual([]);
     지도쓰기([곳, 계획]);
     expect(펀QA남은것(자료, 지금지도(자료)!.줄들)).toEqual([expect.stringContaining('아직 못 깬 곳 1(stage:첫 맵 3판)')]);
   });

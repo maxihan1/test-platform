@@ -47,6 +47,9 @@ describe('앞 판 재현이 매 순간 맞아야 다음 판이 돈다', () => {
     expect(막기(계획, [곳줄(), 계획줄, 계산줄('가', 입력())], 자료, await 기록들())).toMatchObject({ 막음: expect.stringContaining('맞추기 판 2판을 다 썼다') });
     // fun QA 에서 그 곳 지표 측정이 남았으면 상한 없이 맞추기 판을 계속 연다(2026-12-05 사용자 "지표 잴 때는 상한이 없어야")
     expect(시뮬막기(계획, [곳줄(), 계획줄, 계산줄('가', 입력())] as never, 자료, await 기록들(), false, true)).toMatchObject({ 따라갈: { 맞추기판: expect.any(String) } });
+    // 상한이 없어도 결과가 안 읽힌 맞추기 판이 2판이면 막는다 — 결과 자리를 잘못 읽으면 측정이 안 늘어 끝없이 돈다
+    const 결과곳 = 곳줄({ 결과: { 주소: '/결과', 깸: '승리', 짐: '패배' } });
+    expect(시뮬막기(계획, [결과곳, 계획줄, 계산줄('가', 입력())] as never, 자료, await 기록들(), false, true)).toMatchObject({ 막음: expect.stringContaining('결과(data.결과)가 깸 · 짐으로 안 읽혔다') });
     const 재현 = 계산줄('가', 입력({ 재현: { 기록: '20261128000000000-판' } }));
     expect(재현.learned!.data.결과).toMatchObject({ 재현: { 맞음: false, 어긋남: { 초: 10, 값: '끝' } } });
     expect(재현.learned!.text).toContain('판과 어긋남(10초 끝)');
