@@ -230,14 +230,16 @@ async function 악마체력(game: GameDriver, 주소: string): Promise<number | 
   }
 }
 
-export async function 살아있는큰유령종류(game: GameDriver, 한도초 = 60): Promise<string[]> {
+export async function 살아있는큰유령종류(game: GameDriver, 한도초 = 60, 뺄종류: string[] = []): Promise<string[]> {
   const 끝 = Date.now() + 한도초 * 1000;
   for (;;) {
     const 종류 = new Set<string>();
     for (const 개체 of await game.findAll(큰유령)) {
       if (!/\(Clone\)(\[\d+\])?$/.test(개체.path.split('/').pop() ?? '')) continue;
+      const 이름 = 개체.path.split('/')[2] ?? '';
+      if (뺄종류.includes(이름)) continue;
       const 체력 = await 악마체력(game, 개체.path);
-      if (체력 !== null && 체력 > 0) 종류.add(개체.path.split('/')[2] ?? '');
+      if (체력 !== null && 체력 > 0) 종류.add(이름);
     }
     if (종류.size > 0 || Date.now() >= 끝) return [...종류];
     await 쉬기(1000);
