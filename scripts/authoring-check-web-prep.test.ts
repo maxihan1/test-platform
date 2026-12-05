@@ -173,6 +173,11 @@ describe('감싼API들 · 감싼 함수에 넘긴 경로 (LEFT-F1-39)', () => {
     expect(준비도우미들({ 경로: 도우미경로, 글: 도우미 }, 감싼).map((d) => [d.이름, d.길들])).toEqual([['목록지우기', [{ 주소: '/api/v1/lists/3', 줄: 2 }]]]);
   });
 
+  it('fetch 에 method 를 줄여 쓴 것(`{ method }`)도 매개변수로 받은 method 처럼 쓸 수도 있다고 본다 (LEFT-F1-61)', () => {
+    const 글 = "async function 부름(page: Page, method: 'GET' | 'POST', url: string) {\n  return page.request.fetch(url, { method, ...(data === undefined ? {} : { data }) });\n}";
+    expect([...감싼API들([{ 경로: 감싼경로, 글 }]).get(감싼경로)!]).toEqual([['부름', { 자리: 2, 쓰기: true, 앞: '', 도구: 0 }]]);
+  });
+
   it('쓰는 메서드를 감싼 함수를 부르는 도우미는 준비 도우미이고 넘긴 경로를 읽는다. 읽기만 감싼 함수만 부르면 아니다', () => {
     const 글 = [
       "import { apiGet, apiPost } from './api.helper.js';",

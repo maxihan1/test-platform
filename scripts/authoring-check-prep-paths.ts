@@ -19,12 +19,15 @@ const 쓰는HTTP = new Set(['post', 'put', 'patch', 'delete']);
 // 매개변수로 받은 Map · Set 의 get · delete 는 요청이 아니다(보이는 const 는 API아닌부르기가 가린다)
 const 맵타입 = /^(?:Readonly)?(?:Map|WeakMap|Set|ReadonlyMap|ReadonlySet|URLSearchParams|Headers|FormData)\b/;
 
-/** fetch 의 두 번째 인자 method. 글자가 아니면(매개변수로 받으면) 쓸 수도 있다고 본다 */
+/**
+ * fetch 의 두 번째 인자 method. 글자가 아니면(매개변수로 받으면) 쓸 수도 있다고 본다.
+ * 줄여 쓴 `{ method }` 도 같다. DMO 도우미 `부름` 이 이렇게 써서 쓰기 감싼 함수로 안 잡혔다(2026-12-05 LEFT-F1-61)
+ */
 function fetch쓰기(둘째: ts.Expression | undefined): boolean {
   if (둘째 === undefined || !ts.isObjectLiteralExpression(둘째)) return false;
-  const m = 둘째.properties.find((x): x is ts.PropertyAssignment => ts.isPropertyAssignment(x) && x.name.getText() === 'method');
+  const m = 둘째.properties.find((x): x is ts.PropertyAssignment | ts.ShorthandPropertyAssignment => (ts.isPropertyAssignment(x) || ts.isShorthandPropertyAssignment(x)) && x.name.getText() === 'method');
   if (m === undefined) return false;
-  return ts.isStringLiteralLike(m.initializer) ? 쓰는HTTP.has(m.initializer.text.toLowerCase()) : true;
+  return ts.isPropertyAssignment(m) && ts.isStringLiteralLike(m.initializer) ? 쓰는HTTP.has(m.initializer.text.toLowerCase()) : true;
 }
 
 type 감싼항목 = { 자리: number; 쓰기: boolean; 앞: string; 도구: number };
