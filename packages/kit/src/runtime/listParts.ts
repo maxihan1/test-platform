@@ -31,7 +31,11 @@ export async function 스크롤해서찾기(driver: AppDriver, 글자: string, �
   const 횟수 = 설정.최대 === undefined ? '' : `.setMaxSearchSwipes(${설정.최대})`;
   const 선택자 = `android=new UiScrollable(${목록고르개('스크롤해서찾기', 설정)})${횟수}.scrollIntoView(new UiSelector().textContains(${JSON.stringify(글자)}))`;
   // 한 번만 묻는다 — 이 선택자는 물을 때마다 목록을 처음부터 굴려, 되풀이해 기다리면 없는 글자에 케이스 제한 시간을 다 쓴다
-  const 요소 = await driver.$(선택자).getElement();
+  let 요소 = await driver.$(선택자).getElement();
+  // UiScrollable 은 글자를 못 찾으면 목록 자체를 준다. 그대로 주면 "있나" 판정이 거짓 Pass 다(MDA 작성 #16183). 그 안을 한 번 더 본다
+  if (요소.elementId !== undefined && !(await 요소.getText()).includes(글자)) {
+    요소 = await 요소.$(`android=new UiSelector().textContains(${JSON.stringify(글자)})`).getElement();
+  }
   if (요소.elementId === undefined) throw new Error(`「${글자}」가 든 요소를 굴려도 찾지 못했다`); // words-ok: appParts.ts 에서 옮긴 기존 오류 문구
   return 요소;
 }
