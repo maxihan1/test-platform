@@ -364,6 +364,7 @@
   - 근거 PR #1272 · 2026-12-05
 - [ ] `LEFT-F1-63` `createRun`(`execution/store.ts`)의 패드 펼치기 뒤 `NO_ITEMS` 는 detail 이 없어, 그 앞에서 테스트 실행기가 프로시저를 실행하지 못해 케이스를 뺐어도 정기 실행 회차 notes 에 `RUNNER_NO_PROCEDURE` 가 안 남고 오류 문구만 남는다. 이 파일은 405줄이라 300줄 규칙도 넘었다. `createRun` 을 나눌 때 같이 본다(code-review 지적, 이전부터) (PR #1261 남은 것)
 - [ ] `LEFT-F1-64` API 케이스 검사(`scripts/authoring-check-api-prep.ts` `admin경로들`)는 이름이 정확히 `admin` 인 인자만 admin 으로 본다. `async ({ admin: 관리 })` 처럼 이름을 변경해 받거나 `ctx.admin` 으로 넘기면 admin 경로를 대조하지 않는다(이전부터). 또 감싼 함수가 요청 도구를 지역 변수로 옮겨 부르면(`const r = req; await r.get(경로)`) 요청 도구 자리를 못 읽어 아무 자리나 본다. 그러면 `복사(request, '/v1/devices', admin)` 가 다시 admin 경로로 대조된다. 테스트 함수의 구조 분해 이름과 지역 변수의 초기값을 따라가게 한다(code-review 지적) (PR #1269 남은 것)
+- [ ] `LEFT-F1-65` 정기 실행 저장 검사(`sched/reserveCheck.ts` `멀티케이스있나`)는 플랫폼을 보지 않고 멀티 디바이스 케이스(devices 2)를 센다. 실행은 android 항목만 세고, 프로시저로 펼친 케이스는 선택한 케이스의 플랫폼을 받는다. 디바이스를 쓰는 애플리케이션에서 android 가 아닌 플랫폼만 선택한 케이스가 같은 프로시저에 멀티 디바이스 케이스를 두면 실행은 1대로 되는데 저장만 막힌다. 그런 선택이 실제로 가능한지 먼저 보고, 가능하면 저장 검사도 android 를 쓰는 케이스만 센다(code-review 지적, 이전부터) (PR #1272 남은 것)
 
 ## OPS — 운영 이전 (Mac + 클라우드 1대 · 위에서부터 차례로)
 
