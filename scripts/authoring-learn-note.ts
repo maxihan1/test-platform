@@ -120,7 +120,7 @@ export function 합치기(서버지도: 지도, 앞: readonly { key: string }[],
   const 본 = 요소검사({ elements }, 만든종류(서버지도), new Set(서버지도.줄들.filter((x) => x.kind === 'ODD' && x.learned?.belief === 'OVERTURNED').map((x) => x.key)));
   if ('error' in 본) {
     const 자리 = /^elements\.(\d+)/.exec(본.detail)?.[1];
-    return `${자리 === undefined ? '' : `${elements[Number(자리)]?.key ?? ''} — `}${본.detail} 이 틀렸다(칸 꼴은 docs/spec/도메인/게임.md §7 PUT game-elements)`;
+    return `${자리 === undefined ? '' : `${elements[Number(자리)]?.key ?? ''} — `}${본.detail} 이 틀렸다(칸 꼴은 docs/spec/도메인/게임-통로.md §7 PUT game-elements)`;
   }
   return { elements, 수: 줄들.length };
 }
