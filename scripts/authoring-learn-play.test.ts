@@ -107,7 +107,6 @@ describe('게임플레이 — 곳마다 깰 때까지', () => {
     expect(곳안늚(회고들([3, 3, 2, 3, 3, 1]) as never, 'stage:셋째 맵', 5)).toBeNull();
     expect(곳안늚(회고들([3, 3, 2, 3, 1]) as never, 'stage:넷째 맵', 5)).toBeNull();
     expect(놀이막기(넷째, [깰곳('stage:넷째 맵', { 상태: '못깸', 까닭: '3웨이브 보스를 못 막음' })] as never, [])).toContain('못깸으로 적었다');
-    // fun QA 학습 중에는 남아 있던 못깸 · 시뮬불가로 막지 않는다 — 맞는 표시면 학습이 닫혀 측정으로 넘어간다(#16182)
     expect(놀이막기(넷째, [깰곳('stage:넷째 맵', { 상태: '못깸', 까닭: '3웨이브 보스를 못 막음' })] as never, [], false, true)).toBeNull();
     const 불가 = 깰곳('stage:넷째 맵', { 시뮬불가: { 계산: 'calc:넷째 맵', 웨이브: '2웨이브', 모자람: '처치 속도', 다시봄: true } });
     const 불가지도 = [...지도줄.filter((x) => x.key !== 'stage:넷째 맵'), 불가];
