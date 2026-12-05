@@ -237,7 +237,7 @@ export async function 첫장을센다(pool: Pool, b: 묶음): Promise<{ summary:
     { kind: 'COMPAT', quality: 'COMPATIBILITY', result: 호환성 },
     { kind: 'PERF', quality: 'PERFORMANCE_EFFICIENCY', result: 성능셈 },
   ];
-  // fun QA 줄은 게임에만 선다. 앞 fun QA 와 더하지 않는다 — 리포트마다 지표를 AI 가 새로 골라 같은 이름이 같은 지표라는 약속이 없다
+  // fun QA 줄은 게임에만 선다. 앞 fun QA 와 더하지 않는다 — 같은 번호는 같은 지표지만(게임 결정 45) 리포트끼리 값을 더하는 규칙은 아직 없다
   const 펀QA마지막 = 펀QA.at(-1);
   let 펀QA셈값: 펀QA줄 | null = null;
   if (펀QA마지막 !== undefined) {

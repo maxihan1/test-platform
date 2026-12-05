@@ -15,8 +15,8 @@ import { type 배울것, 배울것고르기, 배울것없나, 쪽지글, 쪽지�
 import { 판기록들 } from './authoring-learn-check.js';
 import { 인수인계 } from './authoring-learn-handoff.js';
 import { 끝조건남은것, 지도빠짐수, 정리남은것, 정리시간, 정리할줄 } from './authoring-learn-left.js';
-import { type 세션거리, type 학습결과, type 학습손, 못뜬것은끊김, 이음글 } from './authoring-learn-tail.js';
-import { 펀QA남은것 } from './authoring-funqa.js';
+import { type 학습결과, type 학습손, 못뜬것은끊김, 이음글 } from './authoring-learn-tail.js';
+import { 리포트마감ms, 지표다시글, 펀QA남은것 } from './authoring-funqa.js';
 import { 끝낼상태 } from './authoring-progress.js';
 import { 계정섞였나 } from './authoring-reverse.js';
 import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
@@ -32,6 +32,8 @@ const 시험첫판_ms = 10 * 분;
 const 예측마다_ms = 5 * 분;
 /** 이어 작성 · 반영 — 고친 요구에 닿는 줄만 한 세션 */
 const 부분_ms = 30 * 분;
+/** fun QA 작성(지표를 정하는) 세션 — 리포트 세션과 같은 상한이다 */
+const 지표_ms = 리포트마감ms;
 /** AI 가 스스로 끝낸 세션을 이어 돌렸는데 해 본 것이 없는 일이 이만큼 이어지면 그친다 — 디바이스 · 게임이 막혀 헛돈다 */
 const 헛이음상한 = 2;
 /** 작성 모델의 컨텍스트 창 — 네 번째 실측의 케이스 세션이 76만까지 갔다 */
@@ -67,7 +69,7 @@ async function 배우고(o: 학습손): Promise<학습결과> {
   const 상태 = 상태읽기(o.자료);
   if (상태.끝) return { 앞낸것 };
   // 게임 작성은 게임 배우기까지만이다(결정 41 · 2026-11-29) — 배포 전에 게임플레이로 넘어간 작성도 이어 하면 배우기로 돌아와 끝에 시험으로 간다.
-  // fun QA 는 배우기 · 시험 없이 게임플레이만 돈다(결정 42 · 2026-11-30)
+  // fun QA 는 배우기 · 시험 없이 지표를 정한 뒤 게임플레이만 돈다(결정 42 · 2026-11-30 · 2026-12-05 사용자 "fun QA 를 작성하는 단계를 둬야 함")
   if (o.펀QA === true) 상태.단계 = '게임플레이';
   else delete 상태.단계;
   const 건너뛴다 = (왜: string, 알릴것: boolean): 학습결과 => {
@@ -114,9 +116,10 @@ async function 배우고(o: 학습손): Promise<학습결과> {
   const 멈춤 = (): { 멈춤?: true } => (o.쥐었나() && 멈춤표시읽기(o.자료) !== null ? { 멈춤: true } : {});
 
   /** 세션 하나 — 마감 · 컨텍스트에서 끊고, 적은 줄을 올린다. 작성을 끝내야 하면 띄운결과 */
-  const 한세션 = async (거리: (남은분: number) => 세션거리, 제한재기: () => number, 이음?: string, 시험 = false): Promise<세션끝> => {
+  const 한세션 = async (글: (남은분: number) => string, 제한재기: () => number, 이음?: string, 갈래?: '시험' | '지표'): Promise<세션끝> => {
     // 시험 세션은 쪽지가 아니라 결과를 적어야 남는다 — 마감 때 거두는 것이 없다(16124)
-    const 할것 = 시험 ? '잰 예측은 지금 `결과` 로 적는다(결과를 안 적은 예측은 못 잼으로 센다). 새 판은 시작하지 말고 「시험 끝」으로 끝낸다' : '하던 것을 적고 쪽지(`play:쪽지`)를 고쳐 쓴 뒤 끝낸다';
+    const 할것 = 갈래 === '시험' ? '잰 예측은 지금 `결과` 로 적는다(결과를 안 적은 예측은 못 잼으로 센다). 새 판은 시작하지 말고 「시험 끝」으로 끝낸다'
+      : 갈래 === '지표' ? '정한 지표 줄을 지금 적고 "지표 끝" 으로 끝낸다' : '하던 것을 적고 쪽지(`play:쪽지`)를 고쳐 쓴 뒤 끝낸다';
     // 다음 세션을 띄울 때만 묻는다 — 다 배웠으면 어차피 놓는다. 기다린 시간은 배운 시간에 안 넣는다
     if (앞낸것.length > 0 && o.쥐었나() && (await o.양보())) {
       o.알린다('PC 를 기다리는 정식 실행이 있어 비켜 준다 — 다시 비면 배운 조작 도우미로 그 자리까지 가서 잇는다');
@@ -144,7 +147,7 @@ async function 배우고(o: 학습손): Promise<학습결과> {
       if (크기 >= 교대토큰) 끊기.abort();
       else if (크기 >= 정리토큰 && !알렸나) {
         알렸나 = true;
-        알림(`컨텍스트를 곧 다 쓴다(60% 에서 다음 AI 로 바뀐다) — ${시험 ? 할것 : `${할것}(다음 세션이 지도만 보고 잇는다)`}`);
+        알림(`컨텍스트를 곧 다 쓴다(60% 에서 다음 AI 로 바뀐다) — ${갈래 !== undefined ? 할것 : `${할것}(다음 세션이 지도만 보고 잇는다)`}`);
       }
     };
     const 시작 = 지금();
@@ -152,7 +155,7 @@ async function 배우고(o: 학습손): Promise<학습결과> {
       // 이어 띄운 자식은 컨텍스트가 새것이다
       알림지우기();
       알렸나 = false;
-      return 이음 ?? o.프롬프트(거리(Number.isFinite(제한) ? Math.max(1, Math.round((제한 - (지금() - 시작)) / 분)) : 0));
+      return 이음 ?? 글(Number.isFinite(제한) ? Math.max(1, Math.round((제한 - (지금() - 시작)) / 분)) : 0);
     };
     const r = await o.한번(글짓기, 끊기.signal, 먹기, 이음 !== undefined).finally(() => (clearTimeout(정리때), clearTimeout(마감)));
     상태.쓴ms += 지금() - 시작;
@@ -195,7 +198,7 @@ async function 배우고(o: 학습손): Promise<학습결과> {
   // 시험에서 틀려 내려간 줄은 틀린 줄로 따로 준다
   const 정리 = (b: 배울것): string[] => 정리할줄(o.자료).filter((k) => !b.궁금.includes(k));
   const 배우기 = (b: 배울것, 틀림?: true, 이음?: string): Promise<세션끝> =>
-    배우는중에(o.자료, () => 한세션((남은분) => ({ 배울것: b, 남은분, ...(빌드 === undefined ? {} : { 빌드 }), 놓음: !o.쥐었나(), 못올림, 부분, 차례: 상태.세션 + 1, ...(상태.단계 === undefined ? {} : { 단계: 상태.단계 }), ...(틀림 === undefined ? 트리() : { 틀림 }), ...인수(), ...쪽지(), ...멈춤(), 정리: o.펀QA === true ? [] : 정리(b), 필드: o.펀QA === true ? 0 : 지도빠짐수(o.자료), ...(o.펀QA === true ? { 펀QA: true as const } : {}) }), 틀림 === undefined ? 배움남은 : () => 정리시간(다시배움_ms, 정리(b).length + 지도빠짐수(o.자료)), 이음), 지금());
+    배우는중에(o.자료, () => 한세션((남은분) => o.프롬프트({ 배울것: b, 남은분, ...(빌드 === undefined ? {} : { 빌드 }), 놓음: !o.쥐었나(), 못올림, 부분, 차례: 상태.세션 + 1, ...(상태.단계 === undefined ? {} : { 단계: 상태.단계 }), ...(틀림 === undefined ? 트리() : { 틀림 }), ...인수(), ...쪽지(), ...멈춤(), 정리: o.펀QA === true ? [] : 정리(b), 필드: o.펀QA === true ? 0 : 지도빠짐수(o.자료), ...(o.펀QA === true ? { 펀QA: true as const } : {}) }), 틀림 === undefined ? 배움남은 : () => 정리시간(다시배움_ms, 정리(b).length + 지도빠짐수(o.자료)), 이음), 지금());
   /** 계획으로 해 본 수 — 이어 돌린 세션이 해 본 것이 있나 본다 */
   const 해본수 = (): number => 판기록들(o.자료).filter((r) => r.값기록 !== undefined).length;
   const 끝내며 = (끝: 띄운결과): 학습결과 => ({ 끝: { ...끝, 돌린것: 못뜬것은끊김(끝.돌린것, 앞낸것) }, 앞낸것 });
@@ -207,6 +210,19 @@ async function 배우고(o: 학습손): Promise<학습결과> {
     let 이음: string | undefined;
     let 헛이음 = 0;
     let 빈손 = 0;
+    // fun QA 는 플레이 앞에 지표를 정한다 — 디바이스 없이 지도만 보는 세션 한 번. 이어받은 실행은 이미 정했다(끝까지 간 세션이 있다).
+    // 틀린 채 끝냈으면 같은 대화를 한 번 되묻고, 그래도 남으면 알리고 플레이한다 — 리포트 세션이 지도에 없는 지표를 정한다
+    if (o.지표 !== undefined && 상태.세션 === 0) {
+      const r = await 한세션(o.지표.글, () => 지표_ms, undefined, '지표');
+      if ('끝' in r) return 끝내며(r.끝);
+      const 걸림 = o.지표.걸림();
+      if (걸림.length > 0) {
+        const 다시 = await 한세션(o.지표.글, () => 지표_ms, 지표다시글(걸림), '지표');
+        if ('끝' in 다시) return 끝내며(다시.끝);
+        const 남은 = o.지표.걸림();
+        if (남은.length > 0) o.알린다(`fun QA 지표가 틀린 채 플레이로 간다 — ${남은.slice(0, 5).join(' / ')}`);
+      }
+    }
     /** 배우기가 끝나거나 그치면 시험으로 — 게임 작성은 데이터만 모으고 스테이지 깨기(게임플레이)는 fun QA 몫이다(2026-11-29 사용자 「게임 기능 · fun QA 분리」). 늘 참(루프를 나간다) · 옛 상태로 이어 하는 게임플레이도 여기서 끝난다 */
     const 넘기기 = (글: string): void => o.알린다(`${글} · ${o.펀QA === true ? '리포트를 쓴다' : '시험으로 간다'}`);
     for (let b: 배울것 | null = 처음; b !== null && 상태.시험 === undefined && (!부분 || (상태.세션 < 1 && !배울것없나(b) && 배움남은() >= 최소_ms)); b = 볼것()) {
@@ -284,7 +300,7 @@ async function 배우고(o: 학습손): Promise<학습결과> {
     새로쓰기(join(o.자료, 게임자리.시험감), JSON.stringify(감들, null, 1));
     rmSync(join(o.자료, 게임자리.시험답), { force: true });
     const 시험시작 = Date.now();
-    const r = await 한세션((남은분) => ({ 시험: true, 남은분, ...(빌드 === undefined ? {} : { 빌드 }), 놓음: !o.쥐었나(), ...멈춤() }), () => 시험첫판_ms + 감들.length * 예측마다_ms, undefined, true);
+    const r = await 한세션((남은분) => o.프롬프트({ 시험: true, 남은분, ...(빌드 === undefined ? {} : { 빌드 }), 놓음: !o.쥐었나(), ...멈춤() }), () => 시험첫판_ms + 감들.length * 예측마다_ms, undefined, '시험');
     if ('끝' in r) return r;
     if ('못잡음' in r) {
       상태.시험 = '시험을 못 봄(정식 실행에 비켜 준 PC 가 다시 비지 않음)';

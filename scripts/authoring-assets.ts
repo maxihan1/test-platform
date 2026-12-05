@@ -133,11 +133,12 @@ export function 화면만인가(것: { target?: unknown }, 자료들: readonly �
  * 옛 행(자료 0, 본문 있음)은 본문으로 돈다.
  */
 export function 돌릴수있나(
-  입력: { specText?: string | null; figmaToken?: string; 화면만?: boolean; api?: boolean },
+  입력: { specText?: string | null; figmaToken?: string; 화면만?: boolean; api?: boolean; 펀QA?: boolean },
   자료들: 자료[],
 ): string | null {
-  // 화면만(대조 + 시작 주소)은 기획서 없이 그 화면을 훑는다 — 자료 0 이 정상이다 (§7 submit). API 애플리케이션은 판만으로 돈다
-  if (자료들.length === 0 && !입력.specText && 입력.화면만 !== true && 입력.api !== true) {
+  // 화면만(대조 + 시작 주소)은 기획서 없이 그 화면을 훑는다 — 자료 0 이 정상이다 (§7 submit). API 애플리케이션은 판만으로 돈다.
+  // fun QA 는 학습 지도로 돈다 — 지도는 따로 본다(authoring-funqa 펀QA시작막힘 · 도메인/게임 §3.10 "fun QA 작성")
+  if (자료들.length === 0 && !입력.specText && 입력.화면만 !== true && 입력.api !== true && 입력.펀QA !== true) {
     return '자료도 기획서 본문도 없다. 돌릴 것이 없어 claude 를 부르지 않았다.';
   }
   if (자료들.some((자) => 자.kind === 'FIGMA') && !입력.figmaToken) {
