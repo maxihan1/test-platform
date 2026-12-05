@@ -100,6 +100,8 @@ describe('게임플레이 — 곳마다 깰 때까지', () => {
     // 정보 모으기(웨이브 넘기기)를 시키지 않는다 — 치트라 플레이로 얻은 값이 아니게 된다(2026-12-05 사용자 · 리서치 제안 5)
     expect(놀이막기(넷째, 지도줄 as never, 판들(넘김판))).toContain(`stage:넷째 맵 를 ${넘김판}판 해 보고 못 깼다 — 이번 fun QA 에서는 미클리어로 남는다. 다음 맵(`);
     expect(남은깰곳(지도줄 as never, 판들(넘김판)).join('\n')).not.toContain('stage:넷째 맵');
+    // fun QA 에서 그 곳 지표 측정이 남았으면 열 판 뒤에도 연다
+    expect(놀이막기(넷째, 지도줄 as never, 판들(넘김판), true)).toBeNull();
     expect(남은깰곳(지도줄 as never, 판들(넘김판 - 1)).join('\n')).toContain('stage:넷째 맵');
     expect(곳안늚(회고들([3, 3, 2, 3, 3, 1]) as never, 'stage:넷째 맵', 5)).not.toBeNull();
     expect(곳안늚(회고들([3, 3, 2, 3, 3, 1]) as never, 'stage:셋째 맵', 5)).toBeNull();
