@@ -1,0 +1,31 @@
+import { defineCase, test, verify } from '@platform/kit';
+import { z } from 'zod';
+
+import { 내번호 } from './helpers/api.helper.js';
+import { 로그인하기 } from './helpers/login.helper.js';
+import { 신고창 } from './pages/report.page.js';
+
+export const spec = defineCase({
+  tcId: 'MDW-UI-REPORT-005',
+  name: '1단계 제목이 "이 프로필에"로 시작한다',
+  precondition: ['일반 회원 로그인 상태'],
+  params: z.object({
+    userId: z.string().describe('일반 회원 아이디').optional().meta({ secret: true, account: '일반 회원' }),
+    userPassword: z.string().describe('일반 회원 비밀번호').optional().meta({ secret: true, account: '일반 회원' }),
+  }),
+  expected: z.object({}),
+});
+
+test(spec, async ({ page, params }) => {
+  const 신고 = new 신고창(page);
+
+  await test.step('일반 회원 로그인', async () => {
+    await 로그인하기(page, params.userId, params.userPassword);
+    await verify('로그인 계정 번호가 확인된다', (await 내번호(page)).length > 0, true, { blocker: true });
+  });
+
+  await test.step('프로필 신고 창 진입', async () => {
+    await 신고.프로필메뉴에서열기('hana_photo');
+    await verify('1단계 제목이 "이 프로필에"로 시작한다', (await 신고.제목.innerText()).startsWith('이 프로필에'), true);
+  });
+});
