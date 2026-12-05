@@ -23,7 +23,7 @@ describe('스크롤해서찾기', () => {
     expect(물음).toHaveBeenCalledTimes(1);
   });
 
-  // UiScrollable.scrollIntoView 는 글자를 못 찾으면 목록 자체를 준다 — 그대로 주면 "있나" 판정이 거짓 Pass 다 (MDA 작성 #16183 TP-061)
+  // UiScrollable.scrollIntoView 는 글자를 못 찾으면 목록 자체를 준다. 그대로 주면 "있나" 판정이 거짓 Pass 다 (MDA 작성 #16183 TP-061)
   function 목록만주는폰(자손: 'e2' | undefined) {
     const 안물음 = vi.fn<(선택자: string) => void>();
     const 목록 = {
@@ -40,7 +40,7 @@ describe('스크롤해서찾기', () => {
     await expect(스크롤해서찾기(driver, 'mute_jang')).rejects.toThrow('「mute_jang」가 든 요소를 굴려도 찾지 못했다'); // words-ok: 기존 오류 문구
   });
 
-  it('받은 요소 안에 그 글자가 든 요소가 있으면 그 요소를 준다 — 목록을 주면 목록 가운데를 누른다', async () => {
+  it('받은 요소 안에 그 글자가 든 요소가 있으면 그 요소를 준다. 목록을 주면 목록 가운데를 누른다', async () => {
     const { driver, 안물음 } = 목록만주는폰('e2');
     const 요소 = await 스크롤해서찾기(driver, 'mute_jang');
     expect(요소.elementId).toBe('e2');
