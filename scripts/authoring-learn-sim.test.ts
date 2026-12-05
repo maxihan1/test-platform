@@ -8,7 +8,7 @@ import { 시뮬 } from './authoring-game-calc.js';
 import { 심기지도파일, 심기파일, 훑기파일 } from './authoring-game-nav-file.js';
 import { 판기록들 } from './authoring-learn-check.js';
 import { 곳글, 곳셈, 남은깰곳, 놀이막기 } from './authoring-learn-play.js';
-import { 시뮬불가검사 } from './authoring-learn-sim.js';
+import { 시뮬막기, 시뮬불가검사 } from './authoring-learn-sim.js';
 import { 계산줄, 계획, 계획줄, 곳, 곳줄, 기록들, 막기, 웨, 입력, 자료, 정책, 줄, 지도쓰기, 판쓰기 } from './authoring-learn-sim-fake.js';
 
 
@@ -40,6 +40,16 @@ describe('시뮬로 이기는 안이 있어야 판이 돈다', () => {
     const c = 계산줄('가', 입력());
     writeFileSync(join(자료, 'game-calc', '가.json'), JSON.stringify(입력({ 재화: { 시작: 1 } })));
     expect(막기(계획, [곳줄(), 계획줄, c], 자료, [])).toMatchObject({ 막음: expect.stringContaining('바뀌었다') });
+  });
+
+  it('플레이에서 닿고도 놓기가 안 된 자리가 늘면 다시 계산하라고 막고, 시간 한도로 멈춘 플레이를 이어 부를 때는 안 막고 그 자리를 뺀 모델로 잇는다', async () => {
+    writeFileSync(심기파일(자료, 곳), JSON.stringify({ 곳, 답: [[5, 1], [6, 1]].map((자리) => ({ 자리, 됨: true, 미리보기: '탑', 때: 'ㄱ' })) }));
+    const c = 계산줄('가', 입력({ 자리후보: [[5, 1], [6, 1]] }));
+    const 들 = [곳줄(), 계획줄, c];
+    지도쓰기(들);
+    판쓰기('20261205000000000-판', [{ 초: 0, 행동: '놓기', 대상: '탑', 자리: [6, 1], 도착초: 0, 끝초: 2, 됨: false, 왜: '미리보기가 안 맞음' }], { 'calc:가': JSON.stringify(c.learned!.data) });
+    expect(막기(계획, 들, 자료, await 기록들())).toMatchObject({ 막음: expect.stringContaining('판에서 닿고도 놓기가 안 된 자리가 늘었다') });
+    expect(시뮬막기(계획, 들 as never, 자료, await 기록들(), true)).toMatchObject({ 따라갈: { 모델: { 자리후보: [[5, 1]] } } });
   });
 
   it('게임에 안 물은 자리후보가 있으면 막고, 게임이 못 심는다고 답하면 그 자리를 빼고 다시 계산하라고 한다(16114 다리 · 물 자리)', async () => {
