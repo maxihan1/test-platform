@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { 지도읽기 } from './authoring-game-find.js';
 import { type 판기록, 계획읽기 } from './authoring-learn-check.js';
+import { 놀이치트막힘 } from './authoring-learn-io.js';
 import { 합치기 } from './authoring-learn-note.js';
 import { 결과읽기, 곳글, 곳맵줄, 곳셈, 남은깰곳, 놀이막기, 놀이치트막음, 계산안고침, 곳안늚, 맵검사, 맵빈곳, 맵종류, 넘김판, 판결과 } from './authoring-learn-play.js';
 import { 남은배울것, 늚셈, 늚재기, 배움막기, 손막힘, 회고채우기 } from './authoring-learn-retro.js';
@@ -80,7 +81,7 @@ describe('게임플레이 — 곳마다 깰 때까지', () => {
     expect(결과읽기({ 결과: { 주소: 'HP', 칸: 'Tree.HP', 깸: { 이상: 1 }, 짐: { 이하: 0 } } })).toEqual({ 주소: 'HP', 칸: 'Tree.HP', 깸: { 이상: 1 }, 짐: { 이하: 0 } });
     expect(결과읽기({ 결과: { 주소: 'HP', 깸: { 넘음: 1 }, 짐: '패 배' } })).toContain('data.결과');
     expect(판결과({ 이름: 'x', 값기록: { 계획: 't', 볼값: [{ 이름: '결과', 주소: 'HP', 칸: 'Tree.HP' }], 간격ms: 2000, 때: [{ 초: 0, 값: { 결과: 0 } }], 어긋남: null, 화면다름: [] } }, { 주소: 'HP', 칸: 'Tree.HP', 깸: { 이상: 1 }, 짐: { 이하: 0 } })).toBe('짐');
-    expect(곳셈(지도줄 as never, 기록들)).toEqual([{ 열쇠: 'stage:셋째 맵', 판: 2, 놀이: 2, 깸: 1 }, { 열쇠: 'stage:넷째 맵', 판: 1, 놀이: 1, 깸: 0 }]);
+    expect(곳셈(지도줄 as never, 기록들)).toEqual([{ 열쇠: 'stage:셋째 맵', 판: 2, 놀이: 2, 시도: 2, 깸: 1 }, { 열쇠: 'stage:넷째 맵', 판: 1, 놀이: 1, 시도: 1, 깸: 0 }]);
     expect(곳셈(지도줄 as never, [...기록들, { ...판끝('20261126060000005-e', 'trial:넷째', '패 배'), 멈춤: { 초: 30, 값: {} } }])[1]).toMatchObject({ 판: 1 });
     expect(남은깰곳(지도줄 as never, 기록들)).toEqual(['아직 못 깬 곳 1(stage:넷째 맵 1판)']);
     expect(남은깰곳(지도줄.slice(2) as never, 기록들)).toEqual(['깰 곳(data.결과 가 있는 STAGE)이 없다']);
@@ -159,6 +160,9 @@ describe('게임플레이 — 곳마다 깰 때까지', () => {
     expect(놀이치트막음('게임플레이', '웨이브 넘기기')).toContain(`게임플레이(fun QA) 단계에서는 웨이브 넘기기를 하지 않는다 — 치트 없이 정상 플레이로 이긴다`);
     expect(놀이치트막음('게임플레이', '웨이브 넘기기')).toContain(`${넘김판}판 안에 못 깬 곳은 미클리어로 남는다`);
     expect(놀이치트막음(undefined, '웨이브 넘기기')).toBeNull();
+    expect(놀이치트막힘(자료, '웨이브 넘기기')).toBeNull();
+    writeFileSync(join(자료, 'game-learn.json'), JSON.stringify({ 쓴ms: 1, 세션: 1, 끝: false, 열쇠: [], 단계: '게임플레이' }));
+    expect(놀이치트막힘(자료, '웨이브 넘기기')).toContain('웨이브 넘기기를 하지 않는다');
   });
 
   it(`못깸은 ${넘김판}판 해 보고도 못 깼을 때만 적는다 — 못 깨면 넘어가는 길로 쓰지 않는다`, () => {

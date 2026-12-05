@@ -8,7 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { 열림조건 } from './authoring-game-info.js';
 import { type 펼친파일, 기다릴안본, 다시넘김기다리기, 다시넘김단계상한초, 더기다릴까, 안본프리팹, 웨이브데이터있나 } from './authoring-game-info-unseen.js';
 import type { 판기록 } from './authoring-learn-check.js';
-import { 남은목록글, 정리남은것 } from './authoring-learn-left.js';
+import { 끝조건남은것, 남은목록글, 정리남은것 } from './authoring-learn-left.js';
+import { 지금지도 } from './authoring-game-find.js';
 
 describe('안본프리팹', () => {
   const 출현기: 펼친파일 = { 종류: 'SpawnerA@SceneX', 장면: 'SceneX', 칸: { 'SpawnerA.Count': 3, 'SpawnerA.Waves[0]': 'WaveA (Game.Config.WaveData)', 'SpawnerA.Waves[0].Spawns[0]': 'SpawnA (Game.Config.SpawnData)' } };
@@ -186,6 +187,8 @@ describe('남은 일 목록 · 다시 넘길 맵', () => {
     expect(글).toContain('# 다시 넘길 맵 1');
     expect(글).toContain('stage:둘째 는 출현기가 부르는 프리팹 2건(Hero · Runner)을 아직 못 봤다');
     expect(정리남은것(자료).join('\n')).toContain('다시 넘길 맵 1(stage:둘째)');
+    // 게임플레이는 웨이브 넘기기를 거절하니 끝 조건에 다시 넘길 맵을 안 남긴다
+    expect(끝조건남은것(자료, true, 지금지도(자료)!, Date.now()).join('\n')).not.toContain('다시 넘길 맵');
   });
 
   it('진행만 표시 없는 손 펼치기 출현기 파일이어도 웨이브 데이터 참조 칸이 있으면 펼치기만이 아니라 다시 넘길 맵이다', () => {

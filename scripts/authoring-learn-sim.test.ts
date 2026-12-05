@@ -266,6 +266,10 @@ describe('시뮬불가 — 실제로 한 번은 해 보고, 다른 맵을 다 �
     expect(남은깰곳(닫음 as never, 진판)).toEqual([]);
     expect(놀이막기({ 곳, 쓸것: ['calc:가'] }, 닫음 as never, 진판)).toContain('다시 시뮬해도');
     expect(남은깰곳(닫음 as never, [])).toEqual([expect.stringContaining('실제로 한 번도 안 해 본 곳 1(stage:시험)')]);
+    // 결과 없이 끝난 맞추기 판도 해 본 판이다 — 맞추기 판 2판을 다 쓴 곳이 끝 조건에 영영 남지 않게
+    const 결과없는 = [0, 1].map((i) => ({ 이름: `2026112800000${i}000-판`, 값기록: { 계획: 'trial:가', 볼값: [], 간격ms: 2000, 때: [], 어긋남: null, 화면다름: [] }, 따라감: { 행동기록: [], 다시계산: [], 맞추기판: '이기는 안 없음', 나감: {} } }));
+    expect(곳셈(닫음 as never, 결과없는).find((x) => x.열쇠 === 곳)).toMatchObject({ 놀이: 0, 시도: 2 });
+    expect(남은깰곳(닫음 as never, 결과없는)).toEqual([]);
     expect(곳글(곳셈(닫음 as never, []).find((x) => x.열쇠 === 곳)!)).toBe('stage:시험 시뮬레이션상 불가(1웨이브 · 초당 피해 3 모자람 · 다시 봐도 불가)');
   });
 

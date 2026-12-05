@@ -106,3 +106,11 @@ export function 깃발읽기(인자: readonly string[]): 깃발들 | string {
   if (대기초 < 1 || 대기초 > 최대대기초) return `--wait 는 1 부터 ${최대대기초} 까지`;
   return { 자료, 곳, 부름들, 웨이브, 볼것, 단계, 대기초 };
 }
+
+/** 길어야 ms 까지만 기다린다 — 일이 끝났으면 참. 시계를 남기지 않는다 */
+export async function 길어야(일: Promise<unknown>, ms: number): Promise<boolean> {
+  let 시계: NodeJS.Timeout | undefined;
+  const 됨 = await Promise.race([일.then(() => true), new Promise<boolean>((다음) => (시계 = setTimeout(() => 다음(false), Math.max(0, ms))))]);
+  clearTimeout(시계);
+  return 됨;
+}
