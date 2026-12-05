@@ -13,6 +13,8 @@ import { 놀이시작뒤 } from './authoring-learn-io.js';
 import { type 재현비교, 비교표글, 어긋남글, 재현비교하기, 판값들 } from './authoring-game-sim-compare.js';
 import { type 맞출판, type 맞춘결과, 맞출값읽기, 맞출판수, 맞춘글, 맞춘입력, 숫자맞추기 } from './authoring-game-sim-fit.js';
 import { 계획곳 } from './authoring-learn-play.js';
+import { type 값연결결과 } from './authoring-game-sim-link.js';
+import { 학습검사하기 } from './authoring-game-sim-plan.js';
 import { 값근거보기, 근거아닌종류, 빌드값글, 빌드글, 빌드읽기, 빌드타입, 자료근거판단 } from './authoring-game-sim-sources.js';
 
 export { type 잰손, 손넣기, 손셈, 행동초첫값, 빌드글 };
@@ -222,7 +224,7 @@ const 손글 = (잰: 잰손): string => `행동 하나 ${잰.행동초}초${잰.
 export function 시뮬계산(...a: Parameters<typeof 시뮬계산안>): ReturnType<typeof 시뮬계산안> {
   return 세계오류면(() => 시뮬계산안(...a), (글) => ({ 틀림: 글 }));
 }
-function 시뮬계산안(모델: 모델, 자료: string | undefined, 파일글: string, 파일: string, 넣은입력?: Record<string, unknown>, 세계?: { 파일: string; 해시: string }): { 글: string; 줄글: string[]; 결과: Record<string, unknown>; 입력요약: Record<string, unknown> } | { 틀림: string } {
+function 시뮬계산안(모델: 모델, 자료: string | undefined, 파일글: string, 파일: string, 넣은입력?: Record<string, unknown>, 세계?: { 파일: string; 해시: string }, 연결: Pick<값연결결과, '채움' | '다름'> = { 채움: [], 다름: [] }): { 글: string; 줄글: string[]; 결과: Record<string, unknown>; 입력요약: Record<string, unknown> } | { 틀림: string } {
   if (자료 !== undefined) {
     const 틀 = 근거틀림(모델, 지금지도(자료)?.줄들 ?? null, 빌드글(자료));
     if (틀 !== null) return { 틀림: 틀 };
@@ -278,12 +280,14 @@ function 시뮬계산안(모델: 모델, 자료: string | undefined, 파일글: 
     `순서표(첫 웨이브 끝까지) — ${표글(순서표(안.결과))}`,
     ...(찾음.가장 === null ? [] : ['판은 조작 도우미가 이 순서대로 한다 — 판 함수는 손동작(상태 · 설치물 · 떨어진 · 걷기 · 놓기 · 키우기 · 먹이 · 줍기 …)만 돌려준다. 정책을 인자로 넘기지 않는다']),
   );
+  const 학 = 학습검사하기(원입력, 모델, 자료 === undefined ? undefined : (지금지도(자료)?.줄들 ?? []), 연결, 안.결과.웨이브, 안.결과.짐?.웨이브);
+  줄글.push(...학.줄글);
   const 낮은 = Math.min(...안.결과.웨이브.map((w) => w.끝지킬것));
   const 글 = 찾음.가장 === null ? `이기는 안 없음 — 가장 멀리 간 순서도 ${짐글(안.결과)}` : `이기는 안 있음 — ${m.웨이브.length}웨이브${보스 ? '와 보스' : ''}까지 · 가장 낮은 지킬것 ${낮은} · ${느린글}(${찾음.이긴수}/${찾음.전체} 이김)`;
   return {
     글: 재현 === undefined ? 글 : `${글} · 재현 ${재현.기록} ${재현.이김 ? '이김' : `${재현.짐?.웨이브 ?? '?'} 에서 짐`}${재현.맞음 === undefined ? '' : 재현.맞음 ? ' · 판과 맞음' : ` · 판과 어긋남(${재현.어긋남!.초}초 ${재현.어긋남!.값})`}`,
     줄글,
-    결과: { 계산: '시뮬', 이김: 찾음.가장 !== null, 정책: 안.정책, 문턱: 안.문턱, 느려도이김: 안.느려도이김, 버금: 찾음.버금.filter((x) => x.결과.이김).map((x) => x.정책), 이긴수: 찾음.이긴수, 전체: 찾음.전체, 웨이브: 안.결과.웨이브, ...(안.결과.짐 === undefined ? {} : { 짐: 안.결과.짐 }), 손: { ...잰, 행동초: m.손.행동초 }, ...(뺌.뺀 === 0 ? {} : { 자리후보: m.자리후보 }), ...(재현 === undefined ? {} : { 재현 }), ...(맞춤 === undefined ? {} : { 맞춘값: 맞춤.값, 맞추기: { 판: 맞춤.판, 처음오차: 맞춤.처음오차, 끝오차: 맞춤.끝오차, 빠짐: 맞춤.빠짐 } }) },
+    결과: { 계산: '시뮬', 이김: 찾음.가장 !== null, 정책: 안.정책, 문턱: 안.문턱, 느려도이김: 안.느려도이김, 버금: 찾음.버금.filter((x) => x.결과.이김).map((x) => x.정책), 이긴수: 찾음.이긴수, 전체: 찾음.전체, 웨이브: 안.결과.웨이브, ...(안.결과.짐 === undefined ? {} : { 짐: 안.결과.짐 }), 학습검사: 학.검사, 손: { ...잰, 행동초: m.손.행동초 }, ...(뺌.뺀 === 0 ? {} : { 자리후보: m.자리후보 }), ...(재현 === undefined ? {} : { 재현 }), ...(맞춤 === undefined ? {} : { 맞춘값: 맞춤.값, 맞추기: { 판: 맞춤.판, 처음오차: 맞춤.처음오차, 끝오차: 맞춤.끝오차, 빠짐: 맞춤.빠짐 } }) },
     입력요약: { 파일, 해시: 해시(파일글), 엔진판, 웨이브수: m.웨이브.length, 보스, 볼값연결: m.볼값연결, ...(세계 === undefined ? {} : { 세계 }), ...(뺌.뺀 === 0 ? {} : { 못심음뺀: 뺌.뺀 }), ...(값근.빌드값칸.length === 0 ? {} : { 빌드값칸: 값근.빌드값칸 }) },
   };
 }

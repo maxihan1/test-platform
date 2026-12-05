@@ -73,6 +73,8 @@ const 별수 = (k: string): number => k.split('.').filter((x) => x === '*').leng
 /** 가장 자세한 열쇠의 값 — 조각이 많은 쪽, 같으면 * 가 적은 쪽 */
 const 찾기 = (경로: string, 표: Record<string, unknown>): unknown =>
   Object.keys(표).filter((k) => 걸리나(경로, k)).sort((a, b) => b.split('.').length - a.split('.').length || 별수(a) - 별수(b)).map((k) => 표[k])[0];
+/** 값연결이 연결 안 한 칸을 가릴 때 같은 근거 찾기 규칙을 쓰게 내보낸다 */
+export { 찾기 as 근거찾기 };
 
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const 글인가 = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';

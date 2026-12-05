@@ -7,7 +7,9 @@ import { basename, dirname, relative } from 'node:path';
 import { type 원, type 점, 기본세계글, 원안길이, 입력읽기 } from '@platform/kit/gameplay';
 
 import { 줄맞춘입력 } from './authoring-game-sim-fit.js';
+import { 값연결하기 } from './authoring-game-sim-link.js';
 import { 세계넣기, 시뮬계산 } from './authoring-game-sim-run.js';
+import { 자료근거판단 } from './authoring-game-sim-sources.js';
 
 export { 원안길이, type 원, type 점 };
 
@@ -33,10 +35,13 @@ export function 시뮬(입력: Record<string, unknown>, 파일?: { 경로: strin
   // 게임 세계 코드(입력의 세계 — 같은 폴더의 파일)를 읽어 넣는다. 없으면 본보기 세계
   const 넣음 = 세계넣기(입력, 파일 === undefined ? undefined : dirname(파일.경로));
   if ('틀림' in 넣음) return 넣음;
-  const m = 입력읽기(넣음.입력);
-  if ('틀림' in m) return m;
   const 자료 = 파일 === undefined ? undefined : 자료폴더(파일.경로);
-  const r = 시뮬계산(m, 자료, 파일?.글 ?? JSON.stringify(입력), 파일 === undefined ? '' : 자료 === undefined ? 파일.경로 : relative(자료, 파일.경로), 넣음.입력, 넣음.세계);
+  // 값연결은 입력을 읽기 전에 채운다 — AI 가 손으로 옮긴 숫자를 데이터에서 읽은 숫자로 바꾼다
+  const 연결 = 값연결하기(넣음.입력, 자료 === undefined ? undefined : 자료근거판단(자료));
+  if ('틀림' in 연결) return 연결;
+  const m = 입력읽기(연결.입력);
+  if ('틀림' in m) return m;
+  const r = 시뮬계산(m, 자료, 파일?.글 ?? JSON.stringify(입력), 파일 === undefined ? '' : 자료 === undefined ? 파일.경로 : relative(자료, 파일.경로), 연결.입력, 넣음.세계, 연결);
   return '틀림' in r ? r : { 이름: '시뮬', ...r };
 }
 
@@ -137,7 +142,13 @@ function 실행(): void {
       process.stderr.write(`순서자료를 못 낸다 — 게임 세계 코드를 못 넣었다: ${넣음.틀림}\n`);
       process.exit(2);
     }
-    const 자료 = 순서자료(r, 넣음.입력);
+    const 자료폴 = 자료폴더(파일);
+    const 연결 = 값연결하기(넣음.입력, 자료폴 === undefined ? undefined : 자료근거판단(자료폴));
+    if ('틀림' in 연결) {
+      process.stderr.write(`순서자료를 못 낸다 — ${연결.틀림}\n`);
+      process.exit(2);
+    }
+    const 자료 = 순서자료(r, 연결.입력);
     if (자료 === null) {
       process.stderr.write(`순서자료를 못 낸다 — ${r.글}. 시뮬 입력이 아니거나 숫자 맞추기로 맞춘 값을 입력에 못 넣었다\n`);
       process.exit(2);
