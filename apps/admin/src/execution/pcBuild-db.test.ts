@@ -23,7 +23,7 @@ vi.mock('./dispatcher.js', () => ({ dispatch: vi.fn(async () => undefined), mark
 
 const 연결 = process.env.DATABASE_URL;
 const 접두사들 = ['XPW', 'XPWM', 'XPWA'];
-const 케이스들 = ['XPW-FN-001', 'XPW-FN-002', 'XPW-FN-003', 'XPWM-FN-001', 'XPWM-FN-002', 'XPWA-FN-001'];
+const 케이스들 = ['XPW-FN-001', 'XPW-FN-002', 'XPW-FN-003', 'XPW-FN-004', 'XPWM-FN-001', 'XPWM-FN-002', 'XPWA-FN-001'];
 
 describe.skipIf(연결 === undefined)('게임 하나에 플랫폼 하나 — 빌드 · 실행', { timeout: 60_000 }, () => {
   let app: FastifyInstance;
@@ -175,6 +175,32 @@ describe.skipIf(연결 === undefined)('게임 하나에 플랫폼 하나 — 빌
     await pool.query("UPDATE service SET game_pads = '[]' WHERE id = $1", [서비스.XPW]);
     await expect(사람실행('XPW-FN-002', ['windows'])).rejects.toMatchObject({ code: 'INVALID_REQUEST' });
     await pool.query(`UPDATE service SET game_pads = '["ps5","xbox"]' WHERE id = $1`, [서비스.XPW]);
+  });
+
+  it('프로시저 케이스를 빼고 남은 패드 케이스도 지원 패드 밖이면 NO_ITEMS 에 뺀 수를 싣는다 — 정기 실행 회차에 RUNNER_NO_PROCEDURE 가 남게', async () => {
+    await pool.query(
+      `INSERT INTO test_case (tc_id, name, platforms, precondition, file_path, param_schema, expected_schema, proc_id, proc_seq, proc_name)
+       VALUES ('XPW-FN-004', 'XPW-FN-004', '["windows"]', '[]', 'xpw/x.spec.ts', '{"type":"object","properties":{}}', '{"type":"object","properties":{}}', 'XPW-TP-001', 1, 'XPW 프로시저')`,
+    );
+    await pool.query("UPDATE service SET game_pads = '[]' WHERE id = $1", [서비스.XPW]);
+    try {
+      const 거절 = await createRun(
+        {
+          origin: 'SCHEDULED',
+          triggeredBy: 'xpcb-admin',
+          env: 'qa',
+          items: [
+            { tcId: 'XPW-FN-004', platforms: ['windows'], params: {}, expected: {} },
+            { tcId: 'XPW-FN-002', platforms: ['windows-ps5', 'windows-xbox'], params: {}, expected: {} },
+          ],
+        },
+        async () => true,
+      ).catch((e: unknown) => e);
+      expect(거절).toMatchObject({ code: 'NO_ITEMS', detail: { procSkipped: 1 }, message: expect.stringContaining('프로시저 케이스 1건도 뺐다') });
+    } finally {
+      await pool.query(`UPDATE service SET game_pads = '["ps5","xbox"]' WHERE id = $1`, [서비스.XPW]);
+      await pool.query("DELETE FROM test_case WHERE tc_id = 'XPW-FN-004'");
+    }
   });
 
   it('보관은 줄마다 최근 5개이고, 도는 실행이 쥔 빌드는 남긴다', async () => {
