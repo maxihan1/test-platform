@@ -12,7 +12,7 @@ import { 멈춤표시읽기 } from './authoring-game-freeze.js';
 import { 놀이시작뒤, 놀이회고뒤, 상태읽기 } from './authoring-learn-io.js';
 import { 결과읽기, 계산안고침, 계산찍기, 곳안늚, 맵빈곳, 맵종류, 놀이막기 } from './authoring-learn-play.js';
 import { 펀QA곳 } from './authoring-funqa.js';
-import { 저장쓰기, 저장읽기, 점수이름, 점수자리읽기, 측정계획막기, 학습계획막기 } from './authoring-funqa-learn.js';
+import { 결과없음막기, 저장쓰기, 저장읽기, 점수이름, 점수자리읽기, 측정계획막기, 학습계획막기 } from './authoring-funqa-learn.js';
 import { 목록글 } from './authoring-learn-map.js';
 import type { 따라갈 } from '@platform/kit/gameplay';
 import { 시뮬막기 } from './authoring-learn-sim.js';
@@ -209,13 +209,17 @@ export function 배움막기(자료: string | undefined, 초: number, 계획열�
   const 앞판 = 기록들.at(-1);
   const 앞따라감 = (typeof 앞판?.따라감 === 'object' && 앞판.따라감 !== null ? 앞판.따라감 : {}) as { 행동기록?: unknown; 끝?: unknown; 나감?: unknown };
   const 이어판 = 멈춤표시읽기(자료) !== null && 앞판?.값기록?.계획 === 계획열쇠 && Array.isArray(앞따라감.행동기록) && 앞따라감.끝 === undefined && 앞따라감.나감 === undefined;
-  // fun QA 는 스테이지마다 학습 → 측정이다. 학습 중에는 열 판 · 못깸 · 시뮬불가 넘김을 안 걸고(학습은 클리어 · 점수 무향상 · 맞추기 판 2판 뒤 시뮬불가로 닫힌다) 재현 · 맞추기 판 검사는 건다.
-  // 학습이 닫힌 뒤 측정이 남았으면 플레이 상한(맞추기 2판 · 열 판 · 시뮬불가 · 못깸)을 안 건다 — 막힘 감지(헛이음 · 빈손)는 에이전트가 따로 본다
+  // fun QA 는 스테이지마다 학습 → 측정이다. 학습은 클리어 · 점수 무향상으로만 닫히고, 학습 · 측정 모두 플레이 상한(맞추기 2판 · 열 판 · 시뮬불가 · 못깸)을 안 건다.
+  // 결과가 안 읽힌 맞추기 판 2판만 막는다(시뮬막기). 막힘 감지(헛이음 · 빈손)는 에이전트가 따로 본다. #16185 는 학습 중 맞추기 2판 상한에 걸려 시뮬불가로 닫혔다
   // 게임플레이 단계는 fun QA 만 연다(authoring-learn.ts — 기능 작성은 단계를 지운다) — 그래서 놀이면 fun QA 다
   const 펀 = 놀이 && 계획.곳 !== undefined ? 펀QA곳(줄들, 놀이기록, 계획.곳, 저장읽기(자료)) : null;
-  if (펀?.닫힘 !== null && 펀?.닫힘 !== undefined && 저장읽기(자료)[계획.곳!] === undefined) 저장쓰기(자료, 계획.곳!, 펀.닫힘);
-  const 상한없음 = 펀?.단계 === '측정';
-  let 놀막 = 놀이 ? 놀이막기(계획, 줄들, 놀이기록, 상한없음, 펀?.단계 === '학습') : null;
+  // 남긴 닫힘이 없거나 지금 셈과 다르면(앞 버전이 남긴 시뮬불가 닫힘 같은) 지금 셈으로 다시 남긴다
+  const 앞닫힘 = 저장읽기(자료)[계획.곳!];
+  if (펀?.닫힘 !== null && 펀?.닫힘 !== undefined && (앞닫힘?.까닭 !== 펀.닫힘.까닭 || 앞닫힘.마지막판 !== 펀.닫힘.마지막판)) 저장쓰기(자료, 계획.곳!, 펀.닫힘);
+  // 측정까지 끝난 스테이지는 더 할 것이 없어 상한을 다시 건다
+  const 상한없음 = 펀 !== null && 펀.단계 !== '끝';
+  let 놀막 = 놀이 ? 놀이막기(계획, 줄들, 놀이기록, 상한없음) : null;
+  if (놀막 === null && 펀 !== null && 계획.곳 !== undefined) 놀막 = 결과없음막기(줄들, 놀이기록, 계획.곳);
   if (놀막 === null && 펀 !== null && 계획.곳 !== undefined) 놀막 = 펀.단계 === '학습' ? 학습계획막기({ ...계획, 곳: 계획.곳 }, 줄들, 놀이기록, 이어판) : 측정계획막기(계획, 줄들, 펀.최고);
   let 시기대: 기대[] = [];
   let 따라갈: 따라갈 | undefined;

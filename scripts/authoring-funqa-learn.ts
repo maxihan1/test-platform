@@ -1,12 +1,11 @@
-// fun QA 이기기 학습 — 스테이지마다 학습이 닫혔나(클리어 · 점수 5번 무향상 · 이번 실행의 시뮬불가) · 측정 플레이 · 학습 플레이 전 검사(점수 자리 · 계산기 학습검사 · 진 뒤 가정 수정) (도메인/게임 §3.10 "fun QA 작성" 2026-12-05)
+// fun QA 이기기 학습 — 스테이지마다 학습이 닫혔나(클리어 · 점수 5번 무향상) · 측정 플레이 · 학습 플레이 전 검사(점수 자리 · 계산기 학습검사 · 진 뒤 가정 수정) (도메인/게임 §3.10 "fun QA 작성" 2026-12-05)
 // #16176 은 지표마다 3번만 세서 같은 작전을 세 번 되풀이하고 끝났다(처치 18 · 18 · 18). 학습이 닫힌 뒤 가장 좋은 작전으로 한 플레이만 측정으로 센다(2026-12-05 사용자 "그전에 학습을 제대로 해야 의미가 있을텐데")
 import { join } from 'node:path';
 
 import type { 지도줄 } from './authoring-game-find.js';
-import { type 판기록, 가장큰, 회고머리 } from './authoring-learn-check.js';
-import { 결과읽기, 계획곳, 곳셈, 곳줄들, 판결과 } from './authoring-learn-play.js';
+import { type 판기록, 가장큰, 수로, 회고머리 } from './authoring-learn-check.js';
+import { 결과읽기, 계획곳, 곳줄들, 판결과 } from './authoring-learn-play.js';
 import { 상태읽기 } from './authoring-learn-io.js';
-import { 맞추기판상한, 맞추기판수 } from './authoring-learn-sim.js';
 import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
 
 type 줄 = Pick<지도줄, 'kind' | 'key' | 'learned'>;
@@ -19,11 +18,11 @@ const 목록 = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 export const 무향상상한 = 5;
 /** 계획 볼값에 기계가 더하는 스테이지 점수 이름 — STAGE data.점수 자리를 2초마다 읽는다 */
 export const 점수이름 = '점수';
-/** 학습이 닫힌 때를 남기는 파일(자료 폴더) — 시뮬불가는 플레이 기록만으로 언제 닫혔는지 알 수 없어 게이트가 처음 본 때를 적는다 */
+/** 학습이 닫힌 때를 남기는 파일(자료 폴더) — 게이트가 처음 본 닫힘을 놀이시작과 함께 적는다 */
 export const 학습닫힘자리 = 'funqa-learn.json';
 
 /** 놀이시작 — 닫힘을 남길 때의 학습 상태 놀이시작. 판 함수를 고쳐 놀이시작을 다시 적으면 앞 닫힘은 안 쓴다 */
-export interface 학습닫힘 { 까닭: '클리어' | '점수 무향상' | '시뮬불가'; 마지막판: string | null; 놀이시작?: string | null }
+export interface 학습닫힘 { 까닭: '클리어' | '점수 무향상'; 마지막판: string | null; 놀이시작?: string | null }
 export interface 곳플레이 { 기록: 판기록; 결: '깸' | '짐'; 점수: number | null }
 
 /** STAGE data.점수 — 판이 끝날 때 그 스테이지에서 얼마나 나아갔나 보여 주는 수의 자리(결과 창 총점 · 없으면 진척 숫자). 없으면 null, 틀리면 까닭 */
@@ -37,13 +36,29 @@ export function 점수자리읽기(data: unknown): { 주소: string; 칸?: strin
 
 /** 그 스테이지에서 결과(깸 · 짐)까지 간 치트 없는 플레이 — 판 중간 멈춤 조각 · 결과가 안 읽힌 기록은 뺀다(곳셈과 같은 기준). 이름순이 시간순이다 */
 export function 곳플레이들(줄들: readonly 줄[], 기록들: readonly 판기록[], 곳: string): 곳플레이[] {
-  const 결 = 결과읽기(칸(곳줄들(줄들).find((x) => x.key === 곳)));
+  const 곳칸 = 칸(곳줄들(줄들).find((x) => x.key === 곳));
+  const 결 = 결과읽기(곳칸);
   if (결 === null || typeof 결 === 'string') return [];
+  const 점 = 점수자리읽기(곳칸);
+  // 결과 창이 마지막 2초 읽기 뒤에 뜨면 2초 기록에 점수가 없거나 중간 값만 있다. 그때는 판이 끝날 때 남긴 끝 화면 글에서 그 자리를 읽어 큰 쪽을 쓴다(#16185 두 번째).
+  // 끝 글은 화면 글자라 칸이 없거나 글자 칸(…text)일 때만 읽는다. 객체 필드 칸이면 같은 주소의 다른 글자를 점수로 읽게 된다
+  const 글자칸 = 점 !== null && typeof 점 !== 'string' && (점.칸 === undefined || /(^|\.)text$/i.test(점.칸));
+  const 끝점수 = (r: 판기록): number | null => (글자칸 && 점 !== null && typeof 점 !== 'string' ? 수로(r.끝글?.find((e) => e.주소 === 점.주소 || e.경로 === 점.주소)?.글) : null);
+  const 큰 = (a: number | null, b: number | null): number | null => (a === null ? b : b === null ? a : Math.max(a, b));
   return 기록들.flatMap((r) => {
     if (r.값기록 === undefined || r.멈춤 !== undefined || r.치트 === true || 계획곳(줄들, r.값기록.계획) !== 곳) return [];
     const 끝 = 판결과(r, 결);
-    return 끝 === null ? [] : [{ 기록: r, 결: 끝, 점수: 가장큰(r.값기록, 점수이름) }];
+    return 끝 === null ? [] : [{ 기록: r, 결: 끝, 점수: 큰(가장큰(r.값기록, 점수이름), 끝점수(r)) }];
   });
+}
+
+/** 상한이 없는 fun QA 에서 끝없이 돌지 않게 — 그 스테이지의 마지막 두 플레이가 결과(깸 · 짐) 없이 끝났으면 결과 자리부터 고치게 막는다. 맞추기 판만 세던 막기(시뮬막기)는 시뮬이 이긴 판 · 시뮬이 필요 없는 곳을 못 봤다 */
+export function 결과없음막기(줄들: readonly 줄[], 기록들: readonly 판기록[], 곳: string): string | null {
+  const 결 = 결과읽기(칸(곳줄들(줄들).find((x) => x.key === 곳)));
+  if (결 === null || typeof 결 === 'string') return null;
+  const 끝둘 = 기록들.filter((r) => r.값기록 !== undefined && r.멈춤 === undefined && r.치트 !== true && 계획곳(줄들, r.값기록.계획) === 곳).slice(-2);
+  if (끝둘.length < 2 || 끝둘.some((r) => 판결과(r, 결) !== null)) return null;
+  return `${곳} 의 마지막 두 플레이(${끝둘.map((r) => r.이름).join(' · ')})가 결과(깸 · 짐) 없이 끝났다. 그 STAGE data.결과 { 주소, 칸?, 깸, 짐 } 가 판이 끝난 순간 읽히는 자리인지 두 기록의 끝 글로 확인해 고친다. 고치면 두 기록을 다시 읽어 풀린다`;
 }
 
 const 파일읽기 = (자료: string): Record<string, 학습닫힘> => {
@@ -63,15 +78,11 @@ export const 저장쓰기 = (자료: string, 곳: string, 닫힘: 학습닫힘):
 
 /**
  * 그 스테이지 학습이 닫혔나 — 남긴 것이 있으면 그것, 아니면 플레이로 센다. 클리어한 플레이 · 점수 최고 기록이 무향상상한 번 이어 안 오른 플레이에서 닫힌다.
- * 시뮬불가는 AI 가 닫은 것이라 지금까지의 마지막 플레이에서 닫힌 것으로 본다(게이트가 그때 남긴다).
- * STAGE 표시는 언제 적었는지 모른다. 그래서 시뮬불가는 이번 실행에서 그 스테이지 맞추기 플레이를 상한까지 했을 때만 받는다. 시뮬불가를 적는 정상 경로가 그것이고, 그 플레이는 학습검사를 거쳐야 열린다.
- * 못깸은 받지 않는다. 적는 경로가 열 판 상한인데 학습 중에는 열 판을 안 건다. 남아 있으면 앞 실행 표시다(#16182 는 앞 실행 표시로 10곳 학습을 플레이 없이 닫았다)
+ * 시뮬불가 · 못깸으로는 닫지 않는다. 시뮬불가는 시뮬로 이기는 안이 없다는 뜻일 뿐이라 가정을 고쳐 다음 플레이를 한다(2026-12-05 사용자 결정 · #16185 는 맞추기 2판 만에 시뮬불가로 닫혔다). 저장한 닫힘도 이 둘만 쓴다
  */
 export function 학습닫힘셈(줄들: readonly 줄[], 기록들: readonly 판기록[], 곳: string, 저장: Readonly<Record<string, 학습닫힘>> = {}): 학습닫힘 | null {
-  const 불가됨 = (): boolean => 곳셈(줄들, 기록들).find((x) => x.열쇠 === 곳)?.시뮬불가 !== undefined && 맞추기판수(줄들, 기록들, 곳) >= 맞추기판상한;
-  // 저장한 시뮬불가도 지금 조건으로 다시 본다. #16182 는 플레이 없이 마지막판 null 로 저장해 같은 놀이시작에서 계속 닫혀 있었다. 못깸 닫힘은 이제 안 받는다
   const 앞 = 저장[곳];
-  if (앞 !== undefined && (앞.까닭 !== '시뮬불가' ? 앞.까닭 === '클리어' || 앞.까닭 === '점수 무향상' : 앞.마지막판 !== null && 불가됨())) return 앞;
+  if (앞 !== undefined && (앞.까닭 === '클리어' || 앞.까닭 === '점수 무향상')) return 앞;
   const 들 = 곳플레이들(줄들, 기록들, 곳);
   let 최고 = -Infinity;
   let 안오름 = 0;
@@ -82,9 +93,7 @@ export function 학습닫힘셈(줄들: readonly 줄[], 기록들: readonly 판�
     if (p.점수 > 최고) [최고, 안오름] = [p.점수, 0];
     else if (++안오름 >= 무향상상한) return { 까닭: '점수 무향상', 마지막판: p.기록.이름 };
   }
-  if (!불가됨()) return null;
-  const 끝판 = 기록들.filter((r) => r.값기록 !== undefined && 계획곳(줄들, r.값기록.계획) === 곳).at(-1)?.이름 ?? null;
-  return { 까닭: '시뮬불가', 마지막판: 끝판 };
+  return null;
 }
 
 const 학습판인가 = (p: 곳플레이, 닫힘: 학습닫힘): boolean => 닫힘.마지막판 !== null && p.기록.이름 <= 닫힘.마지막판;
@@ -152,7 +161,7 @@ export function 학습계획막기(계획: { 곳: string; 쓸것?: readonly stri
   if (이어판) return null;
   const 끝 = 곳플레이들(줄들, 기록들, 계획.곳).at(-1);
   if (끝 === undefined) return null;
-  if (끝.점수 === null) return `${끝.기록.이름} 에서 스테이지 점수를 못 읽었다 — ${계획.곳} STAGE data.점수 { 주소, 칸? } 가 판이 끝날 때 숫자로 읽히는 자리인지 고친다(점수로 학습이 닫힌다)`;
+  if (끝.점수 === null) return `${끝.기록.이름} 에서 스테이지 점수를 못 읽었다 — ${계획.곳} STAGE data.점수 { 주소, 칸? } 가 판이 끝날 때 숫자로 읽히는 자리인지 그 기록의 끝 글로 확인해 고친다. 결과 창 글자는 칸 없이(또는 …text 칸) 적어야 끝 글에서도 읽힌다(점수로 학습이 닫힌다)`;
   if (끝.결 !== '짐') return null;
   const 회고 = 칸(줄들.find((x) => x.key === `${회고머리}${끝.기록.이름}` && x.learned !== null));
   const 가정 = 객체(회고.가정);
