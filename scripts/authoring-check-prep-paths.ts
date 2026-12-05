@@ -19,18 +19,42 @@ const 쓰는HTTP = new Set(['post', 'put', 'patch', 'delete']);
 // 매개변수로 받은 Map · Set 의 get · delete 는 요청이 아니다(보이는 const 는 API아닌부르기가 가린다)
 const 맵타입 = /^(?:Readonly)?(?:Map|WeakMap|Set|ReadonlyMap|ReadonlySet|URLSearchParams|Headers|FormData)\b/;
 
-/**
- * fetch 의 두 번째 인자 method. 글자가 아니면(매개변수로 받으면) 쓸 수도 있다고 본다.
- * 줄여 쓴 `{ method }` 도 같다. DMO 도우미 `부름` 이 이렇게 써서 쓰기 감싼 함수로 안 잡혔다(2026-12-05 LEFT-F1-61)
- */
-function fetch쓰기(둘째: ts.Expression | undefined): boolean {
-  if (둘째 === undefined || !ts.isObjectLiteralExpression(둘째)) return false;
-  const m = 둘째.properties.find((x): x is ts.PropertyAssignment | ts.ShorthandPropertyAssignment => (ts.isPropertyAssignment(x) || ts.isShorthandPropertyAssignment(x)) && x.name.getText() === 'method');
-  if (m === undefined) return false;
-  return ts.isPropertyAssignment(m) && ts.isStringLiteralLike(m.initializer) ? 쓰는HTTP.has(m.initializer.text.toLowerCase()) : true;
+/** 쓰는 요청인가. 방법은 method 를 받는 매개변수 자리로, 있으면 부르는 쪽이 넘긴 글자로 정한다 */
+type 쓰기판정 = { 쓰기: boolean; 방법?: number };
+
+/** method 값. 글자(보이는 const 포함)면 그 글자로 정하고, 매개변수면 그 자리를 남긴다. 그 밖은 쓸 수도 있다고 본다 */
+function 방법값(e: ts.Expression, 매개: readonly string[], sf: ts.SourceFile): 쓰기판정 {
+  const 자리 = ts.isIdentifier(e) ? 매개.indexOf(e.text) : -1;
+  if (자리 >= 0) return { 쓰기: false, 방법: 자리 };
+  const 글 = 주소값(e, sf);
+  return { 쓰기: 글 === null || 쓰는HTTP.has(글.toLowerCase()) };
 }
 
-type 감싼항목 = { 자리: number; 쓰기: boolean; 앞: string; 도구: number };
+/**
+ * fetch 의 두 번째 인자 method. 줄여 쓴 `{ method }` 도 본다. DMO 도우미 `부름` 이 이렇게 써서 쓰기 감싼 함수로 안 잡혔다(2026-12-05 LEFT-F1-61).
+ * 옵션을 통째로 받거나(`fetch(url, init)`) 펼쳐 넘기고 method 가 안 보이면 쓸 수도 있다고 본다
+ */
+function fetch쓰기(둘째: ts.Expression | undefined, 매개: readonly string[], sf: ts.SourceFile): 쓰기판정 {
+  if (둘째 === undefined) return { 쓰기: false };
+  if (!ts.isObjectLiteralExpression(둘째)) return { 쓰기: true };
+  const m = 둘째.properties.find(
+    (x): x is ts.PropertyAssignment | ts.ShorthandPropertyAssignment => (ts.isPropertyAssignment(x) || ts.isShorthandPropertyAssignment(x)) && (ts.isIdentifier(x.name) || ts.isStringLiteral(x.name)) && x.name.text === 'method',
+  );
+  if (m === undefined) return { 쓰기: 둘째.properties.some(ts.isSpreadAssignment) };
+  return 방법값(ts.isPropertyAssignment(m) ? m.initializer : m.name, 매개, sf);
+}
+
+/** 감싼 함수 부르기의 쓰기 판정. method 를 매개변수로 받는 감싼 함수는 부르는 쪽이 넘긴 값으로 정한다. 안 넘기면 fetch 기본인 GET 이다 */
+function 넘긴쓰기(항목: 감싼항목, n: ts.CallExpression, 매개: readonly string[]): 쓰기판정 {
+  if (항목.쓰기 || 항목.방법 === undefined) return { 쓰기: 항목.쓰기 };
+  const a = n.arguments[항목.방법];
+  return a === undefined ? { 쓰기: false } : 방법값(a, 매개, n.getSourceFile());
+}
+
+/** 도우미의 감싼 함수 부르기가 쓰는 요청인가. `부름(page, 'GET', …)` 은 읽기다 */
+export const 감싼쓰기 = (항목: 감싼항목, n: ts.CallExpression): boolean => 넘긴쓰기(항목, n, []).쓰기;
+
+export type 감싼항목 = { 자리: number; 쓰기: boolean; 앞: string; 도구: number; 방법?: number };
 type 함수 = ts.SignatureDeclaration & { body?: ts.Node };
 
 /**
@@ -90,13 +114,17 @@ export function 감싼API들(파일들: readonly { 경로: string; 글: string }
       return 머리 !== undefined && ts.isIdentifier(머리) ? 매개.indexOf(머리.text) : -1;
     };
     let 늘었다 = false;
-    const 담기 = (찾음: { 자리: number; 앞: string } | null, 쓰기: boolean, 도구: number): void => {
+    const 담기 = (찾음: { 자리: number; 앞: string } | null, 판정: 쓰기판정, 도구: number): void => {
       const 앞것 = 표.get(나);
       if (찾음 === null) return;
       // 요청 도구가 둘 이상(`a.get(경로); b.post(경로)`)이면 한 자리로 못 정해 아무 자리나 본다
       const 새도구 = 앞것 === undefined || 앞것.도구 === 도구 ? 도구 : -1;
-      if (앞것 !== undefined && (앞것.쓰기 || !쓰기) && 앞것.도구 === 새도구) return;
-      표.set(나, { 자리: 앞것?.자리 ?? 찾음.자리, 앞: 앞것?.앞 ?? 찾음.앞, 쓰기: (앞것?.쓰기 ?? false) || 쓰기, 도구: 새도구 });
+      // method 를 받는 매개변수가 둘 이상이면 한 자리로 못 정해 쓸 수도 있다고 본다
+      const 방법들 = new Set([앞것?.방법, 판정.방법].filter((x): x is number => x !== undefined));
+      const 쓰기 = (앞것?.쓰기 ?? false) || 판정.쓰기 || 방법들.size > 1;
+      const 방법 = 쓰기 ? undefined : [...방법들][0];
+      if (앞것 !== undefined && 앞것.쓰기 === 쓰기 && 앞것.방법 === 방법 && 앞것.도구 === 새도구) return;
+      표.set(나, { 자리: 앞것?.자리 ?? 찾음.자리, 앞: 앞것?.앞 ?? 찾음.앞, 쓰기, 도구: 새도구, ...(방법 === undefined ? {} : { 방법 }) });
       늘었다 = true;
     };
     const 걷기 = (n: ts.Node): void => {
@@ -107,11 +135,11 @@ export function 감싼API들(파일들: readonly { 경로: string; 글: string }
         const 받는 = n.expression.expression;
         const 맵매개 = ts.isIdentifier(받는) && 매개들.some((p) => ts.isIdentifier(p.name) && p.name.text === 받는.text && p.type !== undefined && 맵타입.test(p.type.getText()));
         const 방법 = n.expression.name.text;
-        if (!맵매개) 담기(자리찾기(첫), 방법 === 'fetch' ? fetch쓰기(n.arguments[1]) : 쓰는HTTP.has(방법), 도구찾기(받는));
+        if (!맵매개) 담기(자리찾기(첫), 방법 === 'fetch' ? fetch쓰기(n.arguments[1], 매개, n.getSourceFile()) : { 쓰기: 쓰는HTTP.has(방법) }, 도구찾기(받는));
       } else if (안 !== undefined && ts.isCallExpression(n)) {
         const a = n.arguments[안.자리];
         const 찾음 = a === undefined ? null : 자리찾기(a);
-        담기(찾음 === null ? null : { 자리: 찾음.자리, 앞: 안.앞 + 찾음.앞 }, 안.쓰기, 안.도구 < 0 ? -1 : 도구찾기(n.arguments[안.도구]));
+        담기(찾음 === null ? null : { 자리: 찾음.자리, 앞: 안.앞 + 찾음.앞 }, 넘긴쓰기(안, n, 매개), 안.도구 < 0 ? -1 : 도구찾기(n.arguments[안.도구]));
       }
       ts.forEachChild(n, 걷기);
     };

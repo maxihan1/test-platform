@@ -165,7 +165,7 @@ describe('감싼API들 · 감싼 함수에 넘긴 경로 (LEFT-F1-39)', () => {
     ].join('\n');
     const 감싼 = 감싼API들([{ 경로: 감싼경로, 글 }]).get(감싼경로)!;
     expect([...감싼]).toEqual([
-      ['요청', { 자리: 2, 쓰기: true, 앞: '', 도구: 0 }],
+      ['요청', { 자리: 2, 쓰기: false, 앞: '', 도구: 0, 방법: 1 }],
       ['읽기', { 자리: 0, 쓰기: false, 앞: '', 도구: -1 }],
       ['apiDelete', { 자리: 1, 쓰기: true, 앞: '/api/v1', 도구: 0 }],
     ]);
@@ -173,9 +173,45 @@ describe('감싼API들 · 감싼 함수에 넘긴 경로 (LEFT-F1-39)', () => {
     expect(준비도우미들({ 경로: 도우미경로, 글: 도우미 }, 감싼).map((d) => [d.이름, d.길들])).toEqual([['목록지우기', [{ 주소: '/api/v1/lists/3', 줄: 2 }]]]);
   });
 
-  it('fetch 에 method 를 줄여 쓴 것(`{ method }`)도 매개변수로 받은 method 처럼 쓸 수도 있다고 본다 (LEFT-F1-61)', () => {
-    const 글 = "async function 부름(page: Page, method: 'GET' | 'POST', url: string) {\n  return page.request.fetch(url, { method, ...(data === undefined ? {} : { data }) });\n}";
-    expect([...감싼API들([{ 경로: 감싼경로, 글 }]).get(감싼경로)!]).toEqual([['부름', { 자리: 2, 쓰기: true, 앞: '', 도구: 0 }]]);
+  it('fetch 에 method 를 줄여 쓴 것(`{ method }`)도 매개변수로 받은 method 로 보고, 부르는 쪽이 넘긴 글자로 쓰기를 정한다 (LEFT-F1-61)', () => {
+    const 글 = [
+      "async function 부름(page: Page, method: 'GET' | 'POST', url: string) {",
+      '  return page.request.fetch(url, { method, ...(data === undefined ? {} : { data }) });',
+      '}',
+      'export async function 주문만들기(page: Page) {',
+      "  await 부름(page, 'POST', '/api/orders');",
+      '}',
+      'export async function 장바구니(page: Page) {',
+      "  return 부름(page, 'GET', '/api/cart');",
+      '}',
+    ].join('\n');
+    const 감싼 = 감싼API들([{ 경로: 감싼경로, 글 }]).get(감싼경로)!;
+    expect([...감싼]).toEqual([['부름', { 자리: 2, 쓰기: false, 앞: '', 도구: 0, 방법: 1 }]]);
+    expect(준비도우미들({ 경로: 도우미경로, 글 }, 감싼).map((d) => d.이름)).toEqual(['주문만들기']);
+  });
+
+  it('fetch 의 method 가 보이는 const 글자면 그 글자로, 옵션을 통째로 받거나 펼쳐 넘기면 쓸 수도 있다고 본다', () => {
+    const 글 = [
+      'function 읽기(page: Page, url: string) {',
+      "  const method = 'GET';",
+      "  return page.request.fetch(url, { method, 'headers': {} });",
+      '}',
+      'function 통째(page: Page, url: string, init: object) {',
+      '  return page.request.fetch(url, init);',
+      '}',
+      'function 펼침(page: Page, url: string, init: object) {',
+      '  return page.request.fetch(url, { ...init });',
+      '}',
+      'function 글자키(page: Page, url: string) {',
+      "  return page.request.fetch(url, { 'method': 'POST' });",
+      '}',
+    ].join('\n');
+    expect([...감싼API들([{ 경로: 감싼경로, 글 }]).get(감싼경로)!].map(([이름, { 쓰기 }]) => [이름, 쓰기])).toEqual([
+      ['읽기', false],
+      ['통째', true],
+      ['펼침', true],
+      ['글자키', true],
+    ]);
   });
 
   it('쓰는 메서드를 감싼 함수를 부르는 도우미는 준비 도우미이고 넘긴 경로를 읽는다. 읽기만 감싼 함수만 부르면 아니다', () => {
