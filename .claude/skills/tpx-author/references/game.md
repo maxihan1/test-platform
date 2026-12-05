@@ -61,7 +61,7 @@ npx control-cli release                  # 반드시 — 놓아야 팜이 깐 �
 
 ### PC 게임 — Windows PC 한 대 (2026-11-20 GAME-F4-07)
 
-게임 화면 절이 「PC 게임(Windows)」이면 폰 대신 Device VISION 의 Windows PC(`pc-<이름>`) 한 대에서 읽고 돌려 본다. 첫 화면은 미리 받지 않았다. PC 를 잡고 게임을 켠 뒤 `snapshot` 으로 읽는다(도메인/게임 §3.10 「작성 — PC 게임은 PC 에서 읽고 돌려 본다」). 위 규칙(단계마다 잡고 놓기 · 메인만 · 토큰 · 계정 값)은 그대로다.
+게임 화면 절이 「PC 게임(Windows)」이면 폰 대신 Device VISION 의 Windows PC(`pc-<이름>`) 한 대에서 읽고 돌려 본다. 첫 화면은 미리 받지 않았다. PC 를 잡고 게임을 켠 뒤 `snapshot` 으로 읽는다(`docs/spec/도메인/게임-연결.md` §3.10 「작성 — PC 게임은 PC 에서 읽고 돌려 본다」). 위 규칙(단계마다 잡고 놓기 · 메인만 · 토큰 · 계정 값)은 그대로다.
 
 ```bash
 npx control-cli hold --pc --minutes 30   # 빈 PC 하나를 잡는다 — 폰과 같은 .control-cli/held 에 남는다
