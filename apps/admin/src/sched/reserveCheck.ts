@@ -27,7 +27,7 @@ async function 호환성디바이스들(줄들: readonly 줄[]): Promise<string[
 
 /**
  * 디바이스를 쓰는 기능 · UI 줄이 멀티 디바이스 케이스(devices 2)를 담았나 — 실행 창과 같이 디바이스가 2대 이상이어야 한다.
- * 선택한 케이스가 든 프로시저의 다른 활성 케이스도 본다 — 실행이 그 프로시저를 통째로 펼쳐 돌린다(execution/runExec.ts 프로시저로펼친다)
+ * 선택한 케이스가 든 프로시저의 다른 활성 케이스도 본다. 실행이 그 프로시저를 통째로 펼쳐 실행한다(execution/runExec.ts 프로시저로펼친다)
  */
 async function 멀티케이스있나(줄들: readonly 줄[], 재: 재료): Promise<boolean> {
   const 앱줄들 = 줄들.flatMap((x) => {

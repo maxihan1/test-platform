@@ -117,10 +117,13 @@ describe.skipIf(연결 === undefined)('정기 실행 세트 저장 때 디바이
       );
     const 줄 = (tcIds: string[]) => [{ kind: 'FN', service: 'XKV', tcIds }];
     await 넣기(단일케이스, null, 1, true);
-    await 넣기(빠진케이스, 2, 3, false);
+    await 넣기(빠진케이스, null, 3, true);
     try {
-      await 만들기(기본({ name: '빠진 멀티', items: 줄([단일케이스]) }));
+      const id = await 만들기(기본({ name: '빠질 케이스', items: 줄([빠진케이스]) }));
+      await 차림.pool.query('UPDATE test_case SET is_active = false WHERE tc_id = $1', [빠진케이스]);
       await 넣기(멀티케이스, 2, 2, true);
+      const 고침 = await 부르기('PUT', `/api/sched/sets/${id}`, 고칠몸({ name: '빠질 케이스', items: 줄([빠진케이스]) }));
+      expect(고침.statusCode, 고침.body).toBe(200);
       expect(await 거절말(기본({ items: 줄([단일케이스]) }))).toBe('devices: 멀티 디바이스 케이스가 있어 디바이스를 2대 이상 선택해야 합니다');
       await 만들기(기본({ name: '프로시저 2대', items: 줄([단일케이스]), devices: ['XKV-D1', 'XKV-D2'] }));
     } finally {
