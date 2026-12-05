@@ -87,7 +87,7 @@ describe('치트 표시', () => {
       { kind: 'STAGE', key: 'stage:둘째', learned: { text: '', belief: 'SEEN', data: { 결과: { 주소: 'ResultText', 깸: '승 리', 짐: '패 배' } } } },
       { kind: 'TRIAL', key: 'trial:둘째', learned: { text: '', belief: 'SEEN', data: { 곳: 'stage:둘째' } } },
     ] as never;
-    expect(곳셈(줄들, 기록들)).toEqual([{ 열쇠: 'stage:둘째', 판: 1, 깸: 1 }]);
-    expect(곳셈(줄들, [기록들[1]!])).toEqual([{ 열쇠: 'stage:둘째', 판: 0, 깸: 0 }]);
+    expect(곳셈(줄들, 기록들)).toEqual([{ 열쇠: 'stage:둘째', 판: 1, 놀이: 1, 시도: 1, 깸: 1 }]);
+    expect(곳셈(줄들, [기록들[1]!])).toEqual([{ 열쇠: 'stage:둘째', 판: 0, 놀이: 0, 시도: 0, 깸: 0 }]);
   });
 });
