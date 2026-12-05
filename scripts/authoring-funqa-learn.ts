@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import type { 지도줄 } from './authoring-game-find.js';
 import { type 판기록, 가장큰, 회고머리 } from './authoring-learn-check.js';
 import { 결과읽기, 계획곳, 곳셈, 곳줄들, 판결과 } from './authoring-learn-play.js';
+import { 상태읽기 } from './authoring-learn-io.js';
 import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
 
 type 줄 = Pick<지도줄, 'kind' | 'key' | 'learned'>;
@@ -20,7 +21,8 @@ export const 점수이름 = '점수';
 /** 학습이 닫힌 때를 남기는 파일(자료 폴더) — 시뮬불가 · 못깸은 플레이 기록만으로 언제 닫혔는지 알 수 없어 게이트가 처음 본 때를 적는다 */
 export const 학습닫힘자리 = 'funqa-learn.json';
 
-export interface 학습닫힘 { 까닭: '클리어' | '점수 무향상' | '시뮬불가' | '못깸'; 마지막판: string | null }
+/** 놀이시작 — 닫힘을 남길 때의 학습 상태 놀이시작. 판 함수를 고쳐 놀이시작을 다시 적으면 앞 닫힘은 안 쓴다 */
+export interface 학습닫힘 { 까닭: '클리어' | '점수 무향상' | '시뮬불가' | '못깸'; 마지막판: string | null; 놀이시작?: string | null }
 export interface 곳플레이 { 기록: 판기록; 결: '깸' | '짐'; 점수: number | null }
 
 /** STAGE data.점수 — 판이 끝날 때 그 스테이지에서 얼마나 나아갔나 보여 주는 수의 자리(결과 창 총점 · 없으면 진척 숫자). 없으면 null, 틀리면 까닭 */
@@ -43,14 +45,20 @@ export function 곳플레이들(줄들: readonly 줄[], 기록들: readonly 판�
   });
 }
 
-export const 저장읽기 = (자료: string): Record<string, 학습닫힘> => {
+const 파일읽기 = (자료: string): Record<string, 학습닫힘> => {
   try {
     return 객체(JSON.parse(안전히읽기(자료, 학습닫힘자리, 1_000_000) ?? '{}')) as Record<string, 학습닫힘>;
   } catch {
     return {};
   }
 };
-export const 저장쓰기 = (자료: string, 곳: string, 닫힘: 학습닫힘): void => 새로쓰기(join(자료, 학습닫힘자리), JSON.stringify({ ...저장읽기(자료), [곳]: 닫힘 }, null, 2));
+/** 지금 놀이시작에 남긴 닫힘만 — 다시 시작한 게임플레이가 앞 닫힘으로 학습을 건너뛰지 않게 */
+export const 저장읽기 = (자료: string): Record<string, 학습닫힘> => {
+  const 지금 = 상태읽기(자료).놀이시작 ?? null;
+  return Object.fromEntries(Object.entries(파일읽기(자료)).filter(([, v]) => (v.놀이시작 ?? null) === 지금));
+};
+export const 저장쓰기 = (자료: string, 곳: string, 닫힘: 학습닫힘): void =>
+  새로쓰기(join(자료, 학습닫힘자리), JSON.stringify({ ...파일읽기(자료), [곳]: { ...닫힘, 놀이시작: 상태읽기(자료).놀이시작 ?? null } }, null, 2));
 
 /**
  * 그 스테이지 학습이 닫혔나 — 남긴 것이 있으면 그것, 아니면 플레이로 센다. 클리어한 플레이 · 점수 최고 기록이 무향상상한 번 이어 안 오른 플레이에서 닫힌다.
@@ -63,7 +71,9 @@ export function 학습닫힘셈(줄들: readonly 줄[], 기록들: readonly 판�
   let 안오름 = 0;
   for (const p of 들) {
     if (p.결 === '깸') return { 까닭: '클리어', 마지막판: p.기록.이름 };
-    if ((p.점수 ?? -Infinity) > 최고) [최고, 안오름] = [p.점수!, 0];
+    // 점수를 못 읽은 플레이는 나아갔는지 모른다 — 안 센다(게이트가 점수 자리를 고치게 막는다)
+    if (p.점수 === null) continue;
+    if (p.점수 > 최고) [최고, 안오름] = [p.점수, 0];
     else if (++안오름 >= 무향상상한) return { 까닭: '점수 무향상', 마지막판: p.기록.이름 };
   }
   const 셈 = 곳셈(줄들, 기록들).find((x) => x.열쇠 === 곳);
@@ -92,8 +102,9 @@ const 기록작전 = (r: 판기록, k: string): string | null => {
   if (글 === undefined) return null;
   try { return 작전해시(JSON.parse(글)); } catch { return null; }
 };
+/** 계획이 쓴 시뮬 계산 줄 — 자리 계산 줄은 작전이 아니라 학습검사 · 작전 비교에서 뺀다 */
 const 계산들 = (쓸것: readonly string[], 줄들: readonly 줄[]): { 열쇠: string; 줄: 줄 }[] =>
-  쓸것.flatMap((k) => { const x = 줄들.find((y) => y.key === k && y.learned !== null && y.kind === 'CALC'); return x === undefined ? [] : [{ 열쇠: k, 줄: x }]; });
+  쓸것.flatMap((k) => { const x = 줄들.find((y) => y.key === k && y.learned !== null && y.kind === 'CALC' && 객체(칸(y).결과).계산 === '시뮬'); return x === undefined ? [] : [{ 열쇠: k, 줄: x }]; });
 
 /** 진 플레이의 웨이브마다 시뮬 예측과 실제 — 회고에 틀린 가정 하나를 적을 재료. 볼값연결 이름으로 2초 기록을 읽는다 */
 export function 웨이브비교글(r: 판기록): string[] {
@@ -136,23 +147,27 @@ export function 학습계획막기(계획: { 곳: string; 쓸것?: readonly stri
   }
   if (이어판) return null;
   const 끝 = 곳플레이들(줄들, 기록들, 계획.곳).at(-1);
-  if (끝 === undefined || 끝.결 !== '짐') return null;
+  if (끝 === undefined) return null;
+  if (끝.점수 === null) return `${끝.기록.이름} 에서 스테이지 점수를 못 읽었다 — ${계획.곳} STAGE data.점수 { 주소, 칸? } 가 판이 끝날 때 숫자로 읽히는 자리인지 고친다(점수로 학습이 닫힌다)`;
+  if (끝.결 !== '짐') return null;
   const 회고 = 칸(줄들.find((x) => x.key === `${회고머리}${끝.기록.이름}` && x.learned !== null));
   const 가정 = 객체(회고.가정);
   const 표 = 웨이브비교글(끝.기록);
   if (!글인가(가정.틀린것) || !글인가(가정.고침)) return [`${끝.기록.이름} 에서 졌다 — 회고(${회고머리}${끝.기록.이름}) data.가정 { 틀린것, 고침 } 에 웨이브마다 예측과 실제를 비교해 틀린 가정 하나와 그래서 고친 곳(입력 경로 · 세계 코드 · 작전표)을 적어야 다음 플레이가 열린다`, ...표].join('\n');
   const 쓸 = 계산들(계획.쓸것 ?? [], 줄들);
-  const 같은 = 쓸.filter(({ 열쇠, 줄: x }) => { const 앞 = 기록작전(끝.기록, 열쇠); return 앞 !== null && 앞 === 작전해시(칸(x)); });
-  if (같은.length > 0 && 같은.length === 쓸.length) return `${같은.map((x) => x.열쇠).join(' · ')} 의 입력이 진 플레이 ${끝.기록.이름} 와 같다 — 같은 작전을 다시 하지 않는다. 회고의 가정(${String(가정.틀린것).slice(0, 60)})대로 입력 · 세계 코드를 고쳐 다시 계산한다(작전마다 입력 파일을 새 이름으로 두면 가장 좋은 작전을 측정 때 다시 쓸 수 있다)`;
+  // 진 플레이에도 있던 시뮬 계산 줄이 하나도 안 바뀌었으면 같은 작전이다 — 다른 계산 줄을 덧붙여도 같은 작전이다
+  const 견줄 = 쓸.filter(({ 열쇠 }) => 기록작전(끝.기록, 열쇠) !== null);
+  const 같은 = 견줄.filter(({ 열쇠, 줄: x }) => 기록작전(끝.기록, 열쇠) === 작전해시(칸(x)));
+  if (견줄.length > 0 && 같은.length === 견줄.length) return `${같은.map((x) => x.열쇠).join(' · ')} 의 입력이 진 플레이 ${끝.기록.이름} 와 같다 — 같은 작전을 다시 하지 않는다. 회고의 가정(${String(가정.틀린것).slice(0, 60)})대로 입력 · 세계 코드를 고쳐 다시 계산한다(작전마다 입력 파일을 새 이름으로 두면 가장 좋은 작전을 측정 때 다시 쓸 수 있다)`;
   return null;
 }
 
-/** 측정 플레이 전에 본다 — 가장 좋은 학습 플레이가 쓴 작전(계산 줄 입력)과 같은 작전이어야 한다. 막을 까닭 글이나 null */
+/** 측정 플레이 전에 본다 — 가장 좋은 학습 플레이가 쓴 작전(시뮬 계산 줄 입력 모두)과 같은 작전이어야 한다. 막을 까닭 글이나 null */
 export function 측정계획막기(계획: { 쓸것?: readonly string[] }, 줄들: readonly 줄[], 최고: 곳플레이 | null): string | null {
-  const 앞계산 = 최고?.기록.값기록?.계산 ?? {};
+  const 앞계산 = Object.fromEntries(Object.entries(최고?.기록.값기록?.계산 ?? {}).filter(([, 글]) => { try { return 객체(객체(JSON.parse(글)).결과).계산 === '시뮬'; } catch { return false; } }));
   if (최고 === null || Object.keys(앞계산).length === 0) return null;
   const 쓸 = 계산들(계획.쓸것 ?? [], 줄들);
-  const 맞음 = Object.keys(앞계산).some((k) => { const 앞 = 기록작전(최고.기록, k); const x = 쓸.find((c) => c.열쇠 === k); return 앞 !== null && x !== undefined && 앞 === 작전해시(칸(x.줄)); });
+  const 맞음 = Object.keys(앞계산).every((k) => { const 앞 = 기록작전(최고.기록, k); const x = 쓸.find((c) => c.열쇠 === k); return 앞 !== null && x !== undefined && 앞 === 작전해시(칸(x.줄)); });
   if (맞음) return null;
   const 파일들 = Object.values(앞계산).map((글) => { try { return String(객체(객체(JSON.parse(글)).입력).파일 ?? ''); } catch { return ''; } }).filter(글인가);
   return `측정은 학습에서 가장 좋았던 작전으로 한다 — ${최고.기록.이름}(${최고.결 === '깸' ? '클리어' : `점수 ${최고.점수 ?? '못 읽음'}`})가 쓴 계산 줄(${Object.keys(앞계산).join(' · ')} · 입력 ${파일들.join(' · ') || '?'})을 그 입력 그대로 다시 계산해 계획 data.쓸것 에 넣는다`;

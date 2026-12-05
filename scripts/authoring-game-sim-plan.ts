@@ -29,17 +29,17 @@ type 웨이브끝 = 시뮬결과['웨이브'][number];
 
 /**
  * 입력 `작전표 [{ 웨이브, 지킬것, 처치, 재화, 근거 }]` 와 시뮬이 찾은 순서의 웨이브 결과를 웨이브 이름으로 맞춰 비교한다.
- * 허용 차이는 지킬것 max(1, 처음 체력 × 0.2) · 처치 max(2, 시뮬 × 0.25) · 재화 max(5, 시뮬 × 0.25). 작전표가 없으면 null, 맞으면 빈 배열
+ * 시뮬이 간 웨이브까지만 본다. 허용 차이는 지킬것 max(1, 처음 체력 × 0.2) · 처치 max(2, 시뮬 × 0.25) · 재화 max(5, 시뮬 × 0.25). 작전표가 없으면 null, 맞으면 빈 배열
  */
-export function 작전표어긋남(입력: Record<string, unknown>, m: Pick<모델, '웨이브' | '지킬것'>, 웨이브들: readonly 웨이브끝[], 짐웨이브: string | undefined): string[] | null {
+export function 작전표어긋남(입력: Record<string, unknown>, m: Pick<모델, '웨이브' | '지킬것'>, 웨이브들: readonly 웨이브끝[]): string[] | null {
   if (!Array.isArray(입력.작전표)) return null;
   const 표 = 입력.작전표.map(객체);
-  return m.웨이브.flatMap((w) => {
+  // 시뮬이 간 웨이브까지만 본다 — 시뮬이 진 뒤 웨이브는 어떤 작전표로도 맞출 수 없다. 진 웨이브는 그 웨이브의 지킬것 비교가 짚는다
+  return m.웨이브.filter((w) => 웨이브들.some((x) => x.이름 === w.이름)).flatMap((w) => {
     const 줄 = 표.find((x) => x.웨이브 === w.이름);
     if (줄 === undefined) return [`${w.이름} 작전표 없음`];
     const 어긋 = 글인가(줄.근거) ? [] : [`${w.이름} 근거 없음`];
-    const 시뮬 = 웨이브들.find((x) => x.이름 === w.이름);
-    if (시뮬 === undefined) return [...어긋, `${w.이름} 시뮬은 ${짐웨이브 ?? '앞 웨이브'} 에서 짐 · 작전표는 끝까지 예측`];
+    const 시뮬 = 웨이브들.find((x) => x.이름 === w.이름)!;
     const 비교: [string, unknown, number, number][] = [
       ['지킬것', 줄.지킬것, 시뮬.끝지킬것, Math.max(1, m.지킬것.체력 * 0.2)],
       ['처치', 줄.처치, 시뮬.처치, Math.max(2, 시뮬.처치 * 0.25)],
@@ -59,9 +59,9 @@ const 표줄글 = (입력: Record<string, unknown>, 웨이브들: readonly 웨�
 };
 
 /** 시뮬 결과에 실을 학습검사와 줄글 — 자료 폴더 밖 입력이면 지도를 못 봐 연결안함 · 규칙빠짐은 빈 배열 */
-export function 학습검사하기(입력: Record<string, unknown>, m: 모델, 줄들: readonly Pick<지도줄, 'kind' | 'key' | 'learned'>[] | undefined, 연결: Pick<값연결결과, '채움' | '다름'>, 웨이브들: readonly 웨이브끝[], 짐웨이브: string | undefined): { 검사: 학습검사; 줄글: string[] } {
+export function 학습검사하기(입력: Record<string, unknown>, m: 모델, 줄들: readonly Pick<지도줄, 'kind' | 'key' | 'learned'>[] | undefined, 연결: Pick<값연결결과, '채움' | '다름'>, 웨이브들: readonly 웨이브끝[]): { 검사: 학습검사; 줄글: string[] } {
   const 빠짐 = 줄들 === undefined ? [] : 규칙빠짐(입력, 줄들);
-  const 어긋 = 작전표어긋남(입력, m, 웨이브들, 짐웨이브);
+  const 어긋 = 작전표어긋남(입력, m, 웨이브들);
   return {
     검사: { 연결안함: 줄들 === undefined ? [] : 연결안한칸(m, 입력, 연결.채움), 연결다름: 연결.다름, 규칙빠짐: 빠짐, 작전표어긋남: 어긋 },
     줄글: [...연결줄글(연결), ...표줄글(입력, 웨이브들), ...(줄들 === undefined ? [] : [`규칙 빠짐 ${빠짐.length}건${빠짐.length === 0 ? '' : `(${처음(빠짐)}) — 입력 규칙커버 에 시뮬 어디에 넣었나, 작전에 왜 필요 없나 한 줄을 적는다`}`]), ...(어긋 === null || 어긋.length === 0 ? [] : [`작전표가 시뮬과 어긋난다 ${어긋.length}건(${처음(어긋)})`])],

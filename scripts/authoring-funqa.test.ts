@@ -5,9 +5,11 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { 리포트자리, 리포트읽기, 리포트프롬프트, 이번판수, 정당한못잼, 지표걸림, 지표프롬프트, 측정남은곳, 펀QA끝몸, 펀QA남은것, 펀QA시작막힘 } from './authoring-funqa.js';
+import { 리포트자리, 리포트읽기, 리포트프롬프트, 이번판수, 정당한못잼, 지표걸림, 지표프롬프트, 측정플레이목록, 펀QA곳, 펀QA끝몸, 펀QA남은것, 펀QA시작막힘 } from './authoring-funqa.js';
 import { 지금지도 } from './authoring-game-find.js';
+import { 저장쓰기, 저장읽기 } from './authoring-funqa-learn.js';
 import { 판기록들 } from './authoring-learn-check.js';
+import { 상태읽기, 상태쓰기 } from './authoring-learn-io.js';
 
 let 자료 = '';
 const 맞는리포트 = { summary: '첫 맵을 플레이 3회 만에 클리어했어요', stages: [{ key: 's1', name: '첫 맵', plays: 3, cleared: 1 }], items: [{ id: 'CGP-FQ-001', stage: 's1', name: '클리어 비율', value: '33%', plays: 3, ai: '플레이 3회 중 1회 클리어', where: '결과 화면', unit: '%', span: '플레이 1회', agg: '클리어 횟수 ÷ 플레이 횟수' }] };
@@ -29,7 +31,7 @@ const 계획 = { kind: 'TRIAL', key: 'trial:첫 맵', name: '모서리', learned
 const 지표 = (번호: string, data: object = {}) => ({ kind: 'PROBE', key: `probe:${번호}`, name: '클리어까지 플레이 횟수', learned: { text: 'ㄱ', belief: 'GUESS', data: { 영역: 'funqa', 번호, 스테이지: 'stage:첫 맵', ...data } } });
 const 판 = (n: number, 글: string, 덧: object = {}) => {
   mkdirSync(join(자료, 'game-play'), { recursive: true });
-  writeFileSync(join(자료, 'game-play', `2026120500000000${n}-판.json`), JSON.stringify({ 값기록: { 계획: 'trial:첫 맵', 볼값: [], 간격ms: 2000, 때: [], 어긋남: null, 화면다름: [] }, 끝글: [{ 주소: 'ResultText', 경로: '/C/ResultText', 글 }], ...덧 }));
+  writeFileSync(join(자료, 'game-play', `202612050000000${String(n).padStart(2, '0')}-판.json`), JSON.stringify({ 값기록: { 계획: 'trial:첫 맵', 볼값: [], 간격ms: 2000, 때: [{ 초: 10, 값: { 점수: 100 } }], 어긋남: null, 화면다름: [] }, 끝글: [{ 주소: 'ResultText', 경로: '/C/ResultText', 글 }], ...덧 }));
 };
 const 지도쓰기 = (줄들: 지도줄[]) => writeFileSync(join(자료, 'game-map.txt'), 지도글(줄들));
 
@@ -86,14 +88,15 @@ describe('펀QA남은것', () => {
   it('학습 플레이는 측정에 안 센다 — 점수 최고 기록이 5번 이어 안 오르면 닫히고, 그 뒤 결과 창까지 간 치트 없는 판은 맞추기 판에서 져도 센다', () => {
     지도쓰기([곳, 계획, 지표('CAT-FQ-001')]);
     const 맞추기 = { 따라감: { 행동기록: [], 다시계산: [], 맞추기판: '이기는 안 없음' } };
-    for (const n of [1, 2, 3, 4]) 판(n, '패 배', 맞추기);
+    // 첫 플레이가 최고 기록(점수 100)이고 그 뒤 다섯 번 안 오르면 닫힌다
+    for (const n of [1, 2, 3, 4, 5]) 판(n, '패 배', 맞추기);
     expect(펀QA남은것(자료, 지금지도(자료)!.줄들).join('\n')).toContain('학습이 안 닫힌 스테이지 1');
-    판(5, '패 배', 맞추기);
-    판(6, '패 배', { 치트: true });
-    판(7, '패 배', 맞추기);
+    판(6, '패 배', 맞추기);
+    판(7, '패 배', { 치트: true });
     판(8, '패 배', 맞추기);
-    expect(펀QA남은것(자료, 지금지도(자료)!.줄들).join('\n')).toContain('측정 3회가 안 된 지표 1(CAT-FQ-001 2회)');
     판(9, '패 배', 맞추기);
+    expect(펀QA남은것(자료, 지금지도(자료)!.줄들).join('\n')).toContain('측정 3회가 안 된 지표 1(CAT-FQ-001 2회)');
+    판(10, '패 배', 맞추기);
     expect(펀QA남은것(자료, 지금지도(자료)!.줄들)).toEqual([]);
   });
 
@@ -119,21 +122,25 @@ describe('지표 측정 중에는 상한이 없다 (2026-12-05 사용자)', () =
     지도쓰기([곳, 계획, 지표('CAT-FQ-001', { 못잼: 게이트 }), 지표('CAT-FQ-002', { 못잼: '이 빌드에는 점수판이 없어 읽을 자리가 없다' })]);
     expect(펀QA남은것(자료, 지금지도(자료)!.줄들)).toEqual([expect.stringContaining('학습이 안 닫힌 스테이지 1(stage:첫 맵)')]);
     // 학습 중인 곳은 상한을 건다 — 상한이 없는 것은 학습이 닫힌 뒤 측정이 남은 곳이다
-    expect([...측정남은곳(지금지도(자료)!.줄들, [])]).toEqual([]);
+    expect(펀QA곳(지금지도(자료)!.줄들, [], 'stage:첫 맵')?.단계).toBe('학습');
   });
 
   it('지표가 있으면 클리어 못 한 스테이지도 학습이 닫힌 뒤 측정 3회로 끝나고, 지표 줄이 없는 옛 실행만 깰 곳으로 끝낸다', () => {
     지도쓰기([곳, 계획, 지표('CAT-FQ-001')]);
+    const 단계 = () => 펀QA곳(지금지도(자료)!.줄들, 판기록들(자료), 'stage:첫 맵')?.단계;
     for (const n of [1, 2, 3]) 판(n, '패 배');
-    expect([...측정남은곳(지금지도(자료)!.줄들, 판기록들(자료))]).toEqual([]);
-    판(4, '패 배');
-    판(5, '패 배');
-    expect([...측정남은곳(지금지도(자료)!.줄들, 판기록들(자료))]).toEqual(['stage:첫 맵']);
-    for (const n of [6, 7, 8]) 판(n, '패 배');
+    expect(단계()).toBe('학습');
+    for (const n of [4, 5]) 판(n, '패 배');
+    expect(단계()).toBe('학습');
+    판(6, '패 배');
+    expect(단계()).toBe('측정');
+    for (const n of [7, 8, 9]) 판(n, '패 배');
     expect(펀QA남은것(자료, 지금지도(자료)!.줄들)).toEqual([]);
-    expect([...측정남은곳(지금지도(자료)!.줄들, 판기록들(자료))]).toEqual([]);
+    expect(단계()).toBe('끝');
+    expect(측정플레이목록(자료, 지금지도(자료)!.줄들)).toEqual([{ 스테이지: 'stage:첫 맵', 닫힘: { 까닭: '점수 무향상', 마지막판: '20261205000000006-판' }, 이름들: ['20261205000000007-판', '20261205000000008-판', '20261205000000009-판'] }]);
+    expect(리포트프롬프트('CAT', 자료)).toContain('stage:첫 맵 학습 닫힘(점수 무향상) · 측정 3회(20261205000000007-판');
     지도쓰기([곳, 계획]);
-    expect(펀QA남은것(자료, 지금지도(자료)!.줄들)).toEqual([expect.stringContaining('아직 못 깬 곳 1(stage:첫 맵 8판)')]);
+    expect(펀QA남은것(자료, 지금지도(자료)!.줄들)).toEqual([expect.stringContaining('아직 못 깬 곳 1(stage:첫 맵 9판)')]);
   });
 });
 
@@ -252,5 +259,14 @@ describe('이번판수', () => {
     판('20261130030000000-정보모으기', { 치트: true });
     writeFileSync(join(자료, 'game-play', '20261130040000000-보기.json'), JSON.stringify({ 끝글: [] }));
     expect(이번판수(자료)).toBe(1);
+  });
+});
+
+describe('학습 닫힘 저장', () => {
+  it('놀이시작을 다시 적으면 앞 닫힘은 안 쓴다 — 다시 시작한 게임플레이가 학습을 건너뛰지 않게', () => {
+    저장쓰기(자료, 'stage:첫 맵', { 까닭: '시뮬불가', 마지막판: '20261205000000001-판' });
+    expect(Object.keys(저장읽기(자료))).toEqual(['stage:첫 맵']);
+    상태쓰기(자료, { ...상태읽기(자료), 놀이시작: '20261205000000002' });
+    expect(저장읽기(자료)).toEqual({});
   });
 });
