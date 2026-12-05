@@ -11,7 +11,8 @@ import { type 기대, type 볼값, type 판기록, 가장큰, 결과이름, 계�
 import { 멈춤표시읽기 } from './authoring-game-freeze.js';
 import { 놀이시작뒤, 놀이회고뒤, 상태읽기 } from './authoring-learn-io.js';
 import { 결과읽기, 계산안고침, 계산찍기, 곳안늚, 맵빈곳, 맵종류, 놀이막기 } from './authoring-learn-play.js';
-import { 측정남은곳 } from './authoring-funqa.js';
+import { 펀QA곳 } from './authoring-funqa.js';
+import { 저장쓰기, 저장읽기, 점수이름, 점수자리읽기, 측정계획막기, 학습계획막기 } from './authoring-funqa-learn.js';
 import { 목록글 } from './authoring-learn-map.js';
 import type { 따라갈 } from '@platform/kit/gameplay';
 import { 시뮬막기 } from './authoring-learn-sim.js';
@@ -208,9 +209,13 @@ export function 배움막기(자료: string | undefined, 초: number, 계획열�
   const 앞판 = 기록들.at(-1);
   const 앞따라감 = (typeof 앞판?.따라감 === 'object' && 앞판.따라감 !== null ? 앞판.따라감 : {}) as { 행동기록?: unknown; 끝?: unknown; 나감?: unknown };
   const 이어판 = 멈춤표시읽기(자료) !== null && 앞판?.값기록?.계획 === 계획열쇠 && Array.isArray(앞따라감.행동기록) && 앞따라감.끝 === undefined && 앞따라감.나감 === undefined;
-  // fun QA 에서 그 곳 지표 측정이 남았으면 플레이 상한(맞추기 2판 · 열 판 · 시뮬불가 · 못깸)을 안 건다 — 막힘 감지(헛이음 · 빈손)는 에이전트가 따로 본다
-  const 상한없음 = 놀이 && 계획.곳 !== undefined && 측정남은곳(줄들, 놀이기록).has(계획.곳);
-  let 놀막 = 놀이 ? 놀이막기(계획, 줄들, 놀이기록, 상한없음) : null;
+  // fun QA 는 스테이지마다 학습 → 측정이다. 학습 중에는 열 판만 안 걸고(학습은 클리어 · 점수 무향상으로 닫힌다) 재현 · 맞추기 판 검사는 건다.
+  // 학습이 닫힌 뒤 측정이 남았으면 플레이 상한(맞추기 2판 · 열 판 · 시뮬불가 · 못깸)을 안 건다 — 막힘 감지(헛이음 · 빈손)는 에이전트가 따로 본다
+  const 펀 = 놀이 && 계획.곳 !== undefined ? 펀QA곳(줄들, 놀이기록, 계획.곳, 저장읽기(자료)) : null;
+  if (펀?.닫힘 !== null && 펀?.닫힘 !== undefined && 저장읽기(자료)[계획.곳!] === undefined) 저장쓰기(자료, 계획.곳!, 펀.닫힘);
+  const 상한없음 = 펀?.단계 === '측정';
+  let 놀막 = 놀이 ? 놀이막기(계획, 줄들, 놀이기록, 상한없음, 펀?.단계 === '학습') : null;
+  if (놀막 === null && 펀 !== null && 계획.곳 !== undefined) 놀막 = 펀.단계 === '학습' ? 학습계획막기({ ...계획, 곳: 계획.곳 }, 줄들, 놀이기록, 이어판) : 측정계획막기(계획, 줄들, 펀.최고);
   let 시기대: 기대[] = [];
   let 따라갈: 따라갈 | undefined;
   if (놀이 && 놀막 === null) {
@@ -237,6 +242,9 @@ export function 배움막기(자료: string | undefined, 초: number, 계획열�
   // 결과를 오브젝트 값으로 읽는 곳이면 2초 기록에 같이 남긴다 — 판이 끝난 순간 깸 · 짐을 그 값으로 가른다
   const 결 = 계획.곳 === undefined ? null : 결과읽기(칸(찾기(계획.곳)));
   const 결과볼: 볼값[] = 결 === null || typeof 결 === 'string' || 결.칸 === undefined ? [] : [{ 이름: 결과이름, 주소: 결.주소, 칸: 결.칸 }];
+  // 스테이지 점수도 2초 기록에 남긴다 — fun QA 학습이 점수 최고 기록으로 닫힌다
+  const 점 = 계획.곳 === undefined ? null : 점수자리읽기(칸(찾기(계획.곳)));
+  if (점 !== null && typeof 점 !== 'string') 결과볼.push({ 이름: 점수이름, 주소: 점.주소, ...(점.칸 === undefined ? {} : { 칸: 점.칸 }) });
   const 계산 = 계산찍기(계획.쓸것 ?? [], 줄들);
   return { 계획: 계획열쇠, 볼값: [...계획.볼값, 나, ...결과볼], 기대: [...계획.기대, ...시기대], ...(계획.곳 === undefined ? {} : { 곳: 계획.곳 }), ...(계획.위치 === undefined ? {} : { 위치: 계획.위치 }), ...(Object.keys(계산).length === 0 ? {} : { 계산 }), ...(따라갈 === undefined ? {} : { 따라갈 }) };
 }
