@@ -763,6 +763,7 @@ describe('학습프롬프트', () => {
   it('fun QA 게임플레이 — 판이 리포트 재료라는 말과 잴 거리(영역 funqa)를 싣는다. 보통 게임플레이에는 없다', () => {
     const 놀이 = { 배울것, 남은분: 0, 놓음: true, 못올림: [], 부분: false, 차례: 1, 단계: '게임플레이' as const };
     expect(학습프롬프트(재료, { ...놀이, 펀QA: true })).toContain('이번 작성은 fun QA 다');
+    expect(학습프롬프트(재료, { ...놀이, 펀QA: true })).not.toContain('판 해 보고 못 깨면 다음 맵을 해 본다');
     expect(학습프롬프트(재료, { ...놀이, 펀QA: true })).toContain('`data.영역` 이 `funqa`');
     expect(학습프롬프트(재료, 놀이)).not.toContain('fun QA 다');
   });

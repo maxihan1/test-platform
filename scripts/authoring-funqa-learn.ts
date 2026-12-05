@@ -40,12 +40,15 @@ export function 곳플레이들(줄들: readonly 줄[], 기록들: readonly 판�
   const 결 = 결과읽기(곳칸);
   if (결 === null || typeof 결 === 'string') return [];
   const 점 = 점수자리읽기(곳칸);
-  // 결과 창이 마지막 2초 읽기 뒤에 뜨면 2초 기록에 점수가 없다. 그때는 판이 끝날 때 남긴 끝 화면 글에서 그 자리를 읽는다(#16185 두 번째)
-  const 끝점수 = (r: 판기록): number | null => (점 === null || typeof 점 === 'string' ? null : 수로(r.끝글?.find((e) => e.주소 === 점.주소 || e.경로 === 점.주소)?.글));
+  // 결과 창이 마지막 2초 읽기 뒤에 뜨면 2초 기록에 점수가 없거나 중간 값만 있다. 그때는 판이 끝날 때 남긴 끝 화면 글에서 그 자리를 읽어 큰 쪽을 쓴다(#16185 두 번째).
+  // 끝 글은 화면 글자라 칸이 없거나 글자 칸(…text)일 때만 읽는다. 객체 필드 칸이면 같은 주소의 다른 글자를 점수로 읽게 된다
+  const 글자칸 = 점 !== null && typeof 점 !== 'string' && (점.칸 === undefined || /(^|\.)text$/i.test(점.칸));
+  const 끝점수 = (r: 판기록): number | null => (글자칸 && 점 !== null && typeof 점 !== 'string' ? 수로(r.끝글?.find((e) => e.주소 === 점.주소 || e.경로 === 점.주소)?.글) : null);
+  const 큰 = (a: number | null, b: number | null): number | null => (a === null ? b : b === null ? a : Math.max(a, b));
   return 기록들.flatMap((r) => {
     if (r.값기록 === undefined || r.멈춤 !== undefined || r.치트 === true || 계획곳(줄들, r.값기록.계획) !== 곳) return [];
     const 끝 = 판결과(r, 결);
-    return 끝 === null ? [] : [{ 기록: r, 결: 끝, 점수: 가장큰(r.값기록, 점수이름) ?? 끝점수(r) }];
+    return 끝 === null ? [] : [{ 기록: r, 결: 끝, 점수: 큰(가장큰(r.값기록, 점수이름), 끝점수(r)) }];
   });
 }
 
