@@ -7,8 +7,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { 지도읽기 } from './authoring-game-find.js';
 import { type 판기록, 계획읽기 } from './authoring-learn-check.js';
+import { 놀이치트막힘 } from './authoring-learn-io.js';
 import { 합치기 } from './authoring-learn-note.js';
-import { 결과읽기, 곳글, 곳맵줄, 곳셈, 남은깰곳, 놀이막기, 계산안고침, 곳안늚, 맵검사, 맵빈곳, 맵종류, 넘김판, 판결과 } from './authoring-learn-play.js';
+import { 결과읽기, 곳글, 곳맵줄, 곳셈, 남은깰곳, 놀이막기, 놀이치트막음, 계산안고침, 곳안늚, 맵검사, 맵빈곳, 맵종류, 넘김판, 판결과 } from './authoring-learn-play.js';
 import { 남은배울것, 늚셈, 늚재기, 배움막기, 손막힘, 회고채우기 } from './authoring-learn-retro.js';
 
 let 자료 = '';
@@ -80,7 +81,7 @@ describe('게임플레이 — 곳마다 깰 때까지', () => {
     expect(결과읽기({ 결과: { 주소: 'HP', 칸: 'Tree.HP', 깸: { 이상: 1 }, 짐: { 이하: 0 } } })).toEqual({ 주소: 'HP', 칸: 'Tree.HP', 깸: { 이상: 1 }, 짐: { 이하: 0 } });
     expect(결과읽기({ 결과: { 주소: 'HP', 깸: { 넘음: 1 }, 짐: '패 배' } })).toContain('data.결과');
     expect(판결과({ 이름: 'x', 값기록: { 계획: 't', 볼값: [{ 이름: '결과', 주소: 'HP', 칸: 'Tree.HP' }], 간격ms: 2000, 때: [{ 초: 0, 값: { 결과: 0 } }], 어긋남: null, 화면다름: [] } }, { 주소: 'HP', 칸: 'Tree.HP', 깸: { 이상: 1 }, 짐: { 이하: 0 } })).toBe('짐');
-    expect(곳셈(지도줄 as never, 기록들)).toEqual([{ 열쇠: 'stage:셋째 맵', 판: 2, 깸: 1 }, { 열쇠: 'stage:넷째 맵', 판: 1, 깸: 0 }]);
+    expect(곳셈(지도줄 as never, 기록들)).toEqual([{ 열쇠: 'stage:셋째 맵', 판: 2, 놀이: 2, 시도: 2, 깸: 1 }, { 열쇠: 'stage:넷째 맵', 판: 1, 놀이: 1, 시도: 1, 깸: 0 }]);
     expect(곳셈(지도줄 as never, [...기록들, { ...판끝('20261126060000005-e', 'trial:넷째', '패 배'), 멈춤: { 초: 30, 값: {} } }])[1]).toMatchObject({ 판: 1 });
     expect(남은깰곳(지도줄 as never, 기록들)).toEqual(['아직 못 깬 곳 1(stage:넷째 맵 1판)']);
     expect(남은깰곳(지도줄.slice(2) as never, 기록들)).toEqual(['깰 곳(data.결과 가 있는 STAGE)이 없다']);
@@ -90,20 +91,15 @@ describe('게임플레이 — 곳마다 깰 때까지', () => {
   // 그 곳 회고 — 나아감은 판마다 회고가 기록에서 채운다
   const 회고들 = (나아감들: number[], 곳 = 'stage:넷째 맵') => 나아감들.map((n, i) => 줄('PLAY', `play:20261126060000${String(i).padStart(3, '0')}-판`, { 까닭: '손', 곳, 나아감: n, 계획: 'trial:넷째' }));
 
-  it(`계획은 깰 곳을 적어야 하고, 못깸으로 적은 곳 · ${넘김판}판 해 보고 못 깬 곳은 이번에 다시 안 한다 — 다음 맵을 해 보고 그 곳은 게임플레이 단계에서 다시 깬다`, () => {
+  it(`계획은 깰 곳을 적어야 하고, 못깸으로 적은 곳 · ${넘김판}판 해 보고 못 깬 곳은 이번에 다시 안 한다 — 다음 맵을 해 보고 그 곳은 미클리어로 남는다 · 웨이브 넘기기를 시키지 않는다`, () => {
     const 판들 = (n: number) => Array.from({ length: n }, (_, i) => 판끝(`2026112606${String(i).padStart(9, '0')}-판`, 'trial:넷째', '패 배'));
     expect(놀이막기({}, 지도줄 as never, [])).toContain('data.곳');
     expect(놀이막기({ 곳: 'stage:랭킹 창' }, 지도줄 as never, [])).toContain('깰 곳이 아니다');
     const 넷째 = { 곳: 'stage:넷째 맵', 쓸것: ['stage:넷째 맵#걷기'] };
     expect(놀이막기(넷째, 지도줄 as never, 판들(넘김판 - 1))).toBeNull();
-    // 다음 맵으로 넘기기 전에 그 곳에서 정보 모으기를 한 번 한다 — 같은 판 수에서 맵이 먼저 닫혀 16094 · 16097 이 정보 모으기에 한 번도 못 닿았다
-    expect(놀이막기(넷째, 지도줄 as never, 판들(넘김판))).toContain(`stage:넷째 맵 를 ${넘김판}판 해 보고 못 깼다 — 다음 맵으로 넘기기 전에 이 곳에서 정보 모으기를 한 번 한다`);
-    expect(남은깰곳(지도줄 as never, 판들(넘김판)).join('\n')).toContain('정보 모으기 남은 곳 1(stage:넷째 맵)');
-    const 모음: 판기록 = { 이름: '20261126070000000-정보모으기', 값: { 정보모으기: { 곳: 'stage:넷째 맵', 단계: 3 } }, 치트: true };
-    expect(놀이막기(넷째, 지도줄 as never, [...판들(넘김판), 모음])).toContain(`stage:넷째 맵 를 ${넘김판}판 해 보고 못 깼다 — 다음 맵(`);
-    expect(남은깰곳(지도줄 as never, [...판들(넘김판), 모음]).join('\n')).not.toContain('stage:넷째 맵');
-    const 못모음 = 지도줄.map((x) => (x.key === 'stage:넷째 맵' ? 깰곳('stage:넷째 맵', { 정보못모음: '웨이브 넘기는 함수가 없다' }) : x));
-    expect(놀이막기(넷째, 못모음 as never, 판들(넘김판))).toContain('다음 맵(');
+    // 정보 모으기(웨이브 넘기기)를 시키지 않는다 — 치트라 플레이로 얻은 값이 아니게 된다(2026-12-05 사용자 · 리서치 제안 5)
+    expect(놀이막기(넷째, 지도줄 as never, 판들(넘김판))).toContain(`stage:넷째 맵 를 ${넘김판}판 해 보고 못 깼다 — 이번 fun QA 에서는 미클리어로 남는다. 다음 맵(`);
+    expect(남은깰곳(지도줄 as never, 판들(넘김판)).join('\n')).not.toContain('stage:넷째 맵');
     expect(남은깰곳(지도줄 as never, 판들(넘김판 - 1)).join('\n')).toContain('stage:넷째 맵');
     expect(곳안늚(회고들([3, 3, 2, 3, 3, 1]) as never, 'stage:넷째 맵', 5)).not.toBeNull();
     expect(곳안늚(회고들([3, 3, 2, 3, 3, 1]) as never, 'stage:셋째 맵', 5)).toBeNull();
@@ -160,17 +156,25 @@ describe('게임플레이 — 곳마다 깰 때까지', () => {
     expect(계산안고침(쓸것, 들 as never, [옛기록])).toBeNull();
   });
 
+  it('게임플레이(fun QA) 단계에서만 웨이브 넘기기 · 게임 함수 부르기를 막는다 — 게임 배우기는 모든 수단을 쓴다(2026-12-04)', () => {
+    expect(놀이치트막음('게임플레이', '웨이브 넘기기')).toContain(`게임플레이(fun QA) 단계에서는 웨이브 넘기기를 하지 않는다 — 치트 없이 정상 플레이로 이긴다`);
+    expect(놀이치트막음('게임플레이', '웨이브 넘기기')).toContain(`${넘김판}판 안에 못 깬 곳은 미클리어로 남는다`);
+    expect(놀이치트막음(undefined, '웨이브 넘기기')).toBeNull();
+    expect(놀이치트막힘(자료, '웨이브 넘기기')).toBeNull();
+    writeFileSync(join(자료, 'game-learn.json'), JSON.stringify({ 쓴ms: 1, 세션: 1, 끝: false, 열쇠: [], 단계: '게임플레이' }));
+    expect(놀이치트막힘(자료, '웨이브 넘기기')).toContain('웨이브 넘기기를 하지 않는다');
+  });
+
   it(`못깸은 ${넘김판}판 해 보고도 못 깼을 때만 적는다 — 못 깨면 넘어가는 길로 쓰지 않는다`, () => {
     const 판들 = (n: number) => Array.from({ length: n }, (_, i) => 판끝(`2026112606${String(i).padStart(9, '0')}-판`, 'trial:넷째', '패 배'));
     const 못깸 = [줄('STAGE', 'stage:넷째 맵', { 상태: '못깸', 까닭: '3웨이브 보스', 장면: 'BossRoom3', 결과: { 주소: 'ResultText', 깸: '승 리', 짐: '패 배' } })];
     const 앞 = 지도줄.slice(3).map((x) => ({ kind: x.kind, key: x.key, name: x.name, learned: x.learned }));
     const 둘러봄 = 판('20261126050000000-둘러보기', ['BossRoom3']);
     expect(합치기(지도읽기(''), 앞, 못깸, [...판들(넘김판 - 1), 둘러봄])).toContain(`못깸은 data.결과 가 있는 곳을 ${넘김판}판 해 보고도 못 깼을 때만 적는다(지금 ${넘김판 - 1}판 · 깸 0)`);
-    expect(합치기(지도읽기(''), 앞, 못깸, [...판들(넘김판), 둘러봄])).toContain('정보 모으기를 한 번 한 뒤에');
-    const 모음: 판기록 = { 이름: '20261126070000000-정보모으기', 값: { 정보모으기: { 곳: 'stage:넷째 맵', 단계: 3 } }, 치트: true };
-    expect(합치기(지도읽기(''), 앞, 못깸, [...판들(넘김판), 둘러봄, 모음])).toMatchObject({ 수: 1 });
+    // 웨이브 넘기기(정보 모으기) 없이도 받는다(2026-12-05)
+    expect(합치기(지도읽기(''), 앞, 못깸, [...판들(넘김판), 둘러봄])).toMatchObject({ 수: 1 });
     // 다시 시작한 뒤 판만 센다
-    expect(합치기(지도읽기(''), 앞, 못깸, [...판들(넘김판), 둘러봄, 모음], [둘러봄, 모음])).toContain(`${넘김판}판 해 보고도 못 깼을 때만`);
+    expect(합치기(지도읽기(''), 앞, 못깸, [...판들(넘김판), 둘러봄], [둘러봄])).toContain(`${넘김판}판 해 보고도 못 깼을 때만`);
   });
   it('게임플레이 단계는 다섯 번 안 늘어도 안 끝내고, 결과를 칸으로 읽는 곳이면 그 값을 같이 읽는다', () => {
     writeFileSync(join(자료, 'game-learning.now'), '1');

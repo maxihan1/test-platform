@@ -8,7 +8,7 @@ import { 시뮬 } from './authoring-game-calc.js';
 import { 심기지도파일, 심기파일, 훑기파일 } from './authoring-game-nav-file.js';
 import { 판기록들 } from './authoring-learn-check.js';
 import { 곳글, 곳셈, 남은깰곳, 놀이막기 } from './authoring-learn-play.js';
-import { 시뮬불가검사 } from './authoring-learn-sim.js';
+import { 시뮬막기, 시뮬불가검사 } from './authoring-learn-sim.js';
 import { 계산줄, 계획, 계획줄, 곳, 곳줄, 기록들, 막기, 웨, 입력, 자료, 정책, 줄, 지도쓰기, 판쓰기 } from './authoring-learn-sim-fake.js';
 
 
@@ -40,6 +40,16 @@ describe('시뮬로 이기는 안이 있어야 판이 돈다', () => {
     const c = 계산줄('가', 입력());
     writeFileSync(join(자료, 'game-calc', '가.json'), JSON.stringify(입력({ 재화: { 시작: 1 } })));
     expect(막기(계획, [곳줄(), 계획줄, c], 자료, [])).toMatchObject({ 막음: expect.stringContaining('바뀌었다') });
+  });
+
+  it('플레이에서 닿고도 놓기가 안 된 자리가 늘면 다시 계산하라고 막고, 시간 한도로 멈춘 플레이를 이어 부를 때는 안 막고 그 자리를 뺀 모델로 잇는다', async () => {
+    writeFileSync(심기파일(자료, 곳), JSON.stringify({ 곳, 답: [[5, 1], [6, 1]].map((자리) => ({ 자리, 됨: true, 미리보기: '탑', 때: 'ㄱ' })) }));
+    const c = 계산줄('가', 입력({ 자리후보: [[5, 1], [6, 1]] }));
+    const 들 = [곳줄(), 계획줄, c];
+    지도쓰기(들);
+    판쓰기('20261205000000000-판', [{ 초: 0, 행동: '놓기', 대상: '탑', 자리: [6, 1], 도착초: 0, 끝초: 2, 됨: false, 왜: '미리보기가 안 맞음' }], { 'calc:가': JSON.stringify(c.learned!.data) });
+    expect(막기(계획, 들, 자료, await 기록들())).toMatchObject({ 막음: expect.stringContaining('판에서 닿고도 놓기가 안 된 자리가 늘었다') });
+    expect(시뮬막기(계획, 들 as never, 자료, await 기록들(), true)).toMatchObject({ 따라갈: { 모델: { 자리후보: [[5, 1]] } } });
   });
 
   it('게임에 안 물은 자리후보가 있으면 막고, 게임이 못 심는다고 답하면 그 자리를 빼고 다시 계산하라고 한다(16114 다리 · 물 자리)', async () => {
@@ -220,7 +230,7 @@ describe('시뮬로 이기는 안이 있어야 판이 돈다', () => {
 
 });
 
-describe('시뮬불가 — 판 없이 넘기고 다른 맵을 다 돈 뒤 한 번 다시 본다', () => {
+describe('시뮬불가 — 실제로 한 번은 해 보고, 다른 맵을 다 돈 뒤 한 번 다시 본다', () => {
   const 결과 = { 주소: '/결과', 깸: '승리', 짐: '패배' };
   const 불가곳 = (짐: 줄, 다시봄?: true) => 곳줄({ 결과, 시뮬불가: { 계산: 짐.key, 웨이브: '1웨이브', 모자람: '초당 피해 3 모자람', ...(다시봄 ? { 다시봄 } : {}) } });
 
@@ -236,23 +246,34 @@ describe('시뮬불가 — 판 없이 넘기고 다른 맵을 다 돈 뒤 한 �
     expect(시뮬불가검사(곳, { 끝웨이브: { 수: 6 } }, 찾기)).toContain('data.끝웨이브');
   });
 
-  it('다른 깰 곳이 남았으면 넘긴 곳 계획을 막고, 다 돌았으면 다시 시뮬 남은 곳으로 열고, 다시봄이면 닫는다', () => {
+  it('한 번도 안 해 본 시뮬불가 곳은 막지 않고 남은 것으로 센다 — 해 봤으면 다른 깰 곳이 남았을 때 막고, 다 돌았으면 다시 시뮬 남은 곳으로 열고, 다시봄이면 닫는다', () => {
     const 짐 = 계산줄('가', 입력({ 지킬것: { 체력: 4, 자리: [10, 0] } }));
     const 다른 = 줄('STAGE', 'stage:다른', { 결과 });
     const 들 = [불가곳(짐), 다른, 계획줄, 짐];
-    expect(남은깰곳(들 as never, [])).toEqual(['아직 못 깬 곳 1(stage:다른 0판)']);
-    expect(놀이막기({ 곳, 쓸것: ['calc:가'] }, 들 as never, [])).toContain('다른 맵을 다 돈 뒤에');
+    // 시뮬이 틀렸으면 실제 판이 아니고는 고칠 자료가 안 들어온다(리서치 제안 4)
+    expect(남은깰곳(들 as never, [])).toEqual(['아직 못 깬 곳 1(stage:다른 0판)', expect.stringContaining('시뮬레이션상 불가인데 실제로 한 번도 안 해 본 곳 1(stage:시험)')]);
+    expect(놀이막기({ 곳, 쓸것: ['calc:가', `${곳}#적`] }, 들 as never, [])).toBeNull();
+    // 맞추기 판에서 진 판도 해 본 판이다
+    const 진판 = [{ 이름: '20261128000000000-판', 값기록: { 계획: 'trial:가', 볼값: [], 간격ms: 2000, 때: [], 어긋남: null, 화면다름: [] }, 끝글: [{ 주소: '/결과', 경로: '', 글: '패배' }], 따라감: { 행동기록: [], 다시계산: [], 맞추기판: '이기는 안 없음' } }];
+    expect(곳셈(들 as never, 진판).find((x) => x.열쇠 === 곳)).toMatchObject({ 판: 0, 놀이: 1 });
+    expect(남은깰곳(들 as never, 진판)).toEqual(['아직 못 깬 곳 1(stage:다른 0판)']);
+    expect(놀이막기({ 곳, 쓸것: ['calc:가'] }, 들 as never, 진판)).toContain('다른 맵을 다 돈 뒤에');
     const 깬다른 = 줄('STAGE', 'stage:다른', { 결과, 상태: '못깸', 까닭: 'ㄱ' });
     const 다돎 = [불가곳(짐), 깬다른, 계획줄, 짐];
-    expect(남은깰곳(다돎 as never, [])).toEqual([expect.stringContaining('다시 시뮬 남은 곳 1(stage:시험)')]);
-    expect(놀이막기({ 곳, 쓸것: ['calc:가', `${곳}#적`] }, 다돎 as never, [])).toBeNull();
+    expect(남은깰곳(다돎 as never, 진판)).toEqual([expect.stringContaining('다시 시뮬 남은 곳 1(stage:시험)')]);
+    expect(놀이막기({ 곳, 쓸것: ['calc:가', `${곳}#적`] }, 다돎 as never, 진판)).toBeNull();
     const 닫음 = [불가곳(짐, true), 깬다른, 계획줄, 짐];
-    expect(남은깰곳(닫음 as never, [])).toEqual([]);
-    expect(놀이막기({ 곳, 쓸것: ['calc:가'] }, 닫음 as never, [])).toContain('다시 시뮬해도');
+    expect(남은깰곳(닫음 as never, 진판)).toEqual([]);
+    expect(놀이막기({ 곳, 쓸것: ['calc:가'] }, 닫음 as never, 진판)).toContain('다시 시뮬해도');
+    expect(남은깰곳(닫음 as never, [])).toEqual([expect.stringContaining('실제로 한 번도 안 해 본 곳 1(stage:시험)')]);
+    // 결과 없이 끝난 맞추기 판도 해 본 판이다 — 맞추기 판 2판을 다 쓴 곳이 끝 조건에 영영 남지 않게
+    const 결과없는 = [0, 1].map((i) => ({ 이름: `2026112800000${i}000-판`, 값기록: { 계획: 'trial:가', 볼값: [], 간격ms: 2000, 때: [], 어긋남: null, 화면다름: [] }, 따라감: { 행동기록: [], 다시계산: [], 맞추기판: '이기는 안 없음', 나감: {} } }));
+    expect(곳셈(닫음 as never, 결과없는).find((x) => x.열쇠 === 곳)).toMatchObject({ 놀이: 0, 시도: 2 });
+    expect(남은깰곳(닫음 as never, 결과없는)).toEqual([]);
     expect(곳글(곳셈(닫음 as never, []).find((x) => x.열쇠 === 곳)!)).toBe('stage:시험 시뮬레이션상 불가(1웨이브 · 초당 피해 3 모자람 · 다시 봐도 불가)');
   });
 
-  it('열 판을 해 보고 시뮬불가로 넘긴 곳은 정보 모으기 남은 곳에 묶이지 않고 다시 시뮬 남은 곳으로 열린다', () => {
+  it('열 판을 해 보고 시뮬불가로 넘긴 곳은 다시 시뮬 남은 곳으로 열린다', () => {
     const 짐 = 계산줄('가', 입력({ 지킬것: { 체력: 4, 자리: [10, 0] } }));
     const 판들 = Array.from({ length: 10 }, (_, i) => ({ 이름: `2026112800000${i}000-판`, 값기록: { 계획: 'trial:가', 볼값: [], 간격ms: 2000, 때: [], 어긋남: null, 화면다름: [] }, 끝글: [{ 주소: '/결과', 경로: '', 글: '패배' }] }));
     const 들 = [불가곳(짐), 줄('STAGE', 'stage:다른', { 결과, 상태: '못깸', 까닭: 'ㄱ' }), 계획줄, 짐];

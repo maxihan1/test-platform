@@ -8,13 +8,14 @@ import { gameLink } from '@platform/kit/game';
 import { Game, type Link } from 'control-cli';
 
 import { 환경비밀번호들 } from './authoring-accounts.js';
-import { type 부름, type 자리, 부름글, 깃발읽기, 최대단계, 최대대기초 } from './authoring-game-info-args.js';
+import { type 부름, type 자리, 부름글, 길어야, 깃발읽기, 최대단계, 최대대기초 } from './authoring-game-info-args.js';
 import { 종류 } from './authoring-game-bundles.js';
 import { 치트표시쓰기 } from './authoring-game-cheat-mark.js';
 import { 정리알림, 지금지도 } from './authoring-game-find.js';
 import { 멈춘채읽기 } from './authoring-game-info-frozen.js';
 import { 기다릴안본, 다시넘김기다리기, 다시넘김단계상한초, 자료안본프리팹, 자료출현프리팹, 자료웨이브데이터있나 } from './authoring-game-info-unseen.js';
 import { 기록남기기 } from './authoring-game-play-log.js';
+import { 놀이치트막힘 } from './authoring-learn-io.js';
 import { 곳셈, 곳줄들 } from './authoring-learn-play.js';
 import { 끝에멈추기, 풀기 } from './authoring-game-play-freeze.js';
 import { type 조작결과 } from './authoring-game-play.js';
@@ -93,14 +94,6 @@ export const 치트표시 = (부름들: readonly 부름[]): { 치트: true; call
 
 const 읽기 = async (game: Game, x: 자리): Promise<number | null> => game.get(x.주소, x.칸).then(수로, () => null);
 
-/** 길어야 ms 까지만 기다린다 — 일이 끝났으면 참. 시계를 남기지 않는다 */
-async function 길어야(일: Promise<unknown>, ms: number): Promise<boolean> {
-  let 시계: NodeJS.Timeout | undefined;
-  const 됨 = await Promise.race([일.then(() => true), new Promise<boolean>((다음) => (시계 = setTimeout(() => 다음(false), Math.max(0, ms))))]);
-  clearTimeout(시계);
-  return 됨;
-}
-
 export interface 단계때 { 단계: number; 초: number; 웨이브: number | null; 값: Record<string, number | null> }
 
 /** 웨이브를 이만큼 연달아 못 읽으면 맵 밖으로 본다 — 한 번 못 읽은 것(통신 흔들림 · 넘기는 순간)으로 판을 버리지 않게 */
@@ -136,6 +129,9 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     console.error(`[정보 모으기] 안 연다 — ${열림.까닭}`);
     return 2;
   }
+  // 멈춘 채 펼치기만 하는 것은 읽기라 fun QA 에서도 된다 — 넘기기만 막는다
+  const 치트막음 = 열림.펼치기만 === true ? null : 놀이치트막힘(자료, '웨이브 넘기기');
+  if (치트막음 !== null) return (console.error(`[정보 모으기] 안 연다 — ${치트막음}`), 2);
   const 폰 = 잡은폰(트리);
   if (폰 === null) {
     console.error('[정보 모으기] 잡은 디바이스가 없다 — `npx tsx scripts/authoring-game-hold.ts`(PC 게임은 `--pc`)으로 잡고 게임을 켠 뒤 다시 부른다');

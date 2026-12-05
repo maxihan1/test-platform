@@ -9,7 +9,7 @@ import { 게임자리, 글받기, 요소상한, 지도상한 } from './authoring
 import { 부른다 } from './authoring-io.js';
 import { 판기록들, 회고기록이름 } from './authoring-learn-check.js';
 import { 글자들, 사람줄 } from './authoring-learn-map.js';
-import { 곳글, 곳셈 } from './authoring-learn-play.js';
+import { 곳글, 곳셈, 놀이치트막음 } from './authoring-learn-play.js';
 import { 이을번호 } from './authoring-learn-prd.js';
 import { 옮김읽기 } from './authoring-learn-prd-table.js';
 import { 환경읽기, 환경채우기 } from './authoring-learn-env.js';
@@ -40,6 +40,9 @@ export interface 학습상태 {
 }
 
 /** 이름 — 앱 배우기는 같은 꼴을 다른 파일(app-learn.json)에 쓴다 */
+/** 게임플레이(fun QA) 단계면 치트 명령(웨이브 넘기기 · 게임 함수 부르기)을 막는 글 — 명령마다 학습 상태를 읽어 authoring-learn-play 놀이치트막음 에 넘긴다 */
+export const 놀이치트막힘 = (자료: string, 무엇: string): string | null => 놀이치트막음(상태읽기(자료).단계, 무엇);
+
 export function 상태읽기(자료: string, 이름: string = 게임자리.학습): 학습상태 {
   const 없음: 학습상태 = { 쓴ms: 0, 세션: 0, 끝: false, 열쇠: [] };
   try {
