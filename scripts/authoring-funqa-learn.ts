@@ -52,6 +52,15 @@ export function 곳플레이들(줄들: readonly 줄[], 기록들: readonly 판�
   });
 }
 
+/** 상한이 없는 fun QA 에서 끝없이 돌지 않게 — 그 스테이지의 마지막 두 플레이가 결과(깸 · 짐) 없이 끝났으면 결과 자리부터 고치게 막는다. 맞추기 판만 세던 막기(시뮬막기)는 시뮬이 이긴 판 · 시뮬이 필요 없는 곳을 못 봤다 */
+export function 결과없음막기(줄들: readonly 줄[], 기록들: readonly 판기록[], 곳: string): string | null {
+  const 결 = 결과읽기(칸(곳줄들(줄들).find((x) => x.key === 곳)));
+  if (결 === null || typeof 결 === 'string') return null;
+  const 끝둘 = 기록들.filter((r) => r.값기록 !== undefined && r.멈춤 === undefined && r.치트 !== true && 계획곳(줄들, r.값기록.계획) === 곳).slice(-2);
+  if (끝둘.length < 2 || 끝둘.some((r) => 판결과(r, 결) !== null)) return null;
+  return `${곳} 의 마지막 두 플레이(${끝둘.map((r) => r.이름).join(' · ')})가 결과(깸 · 짐) 없이 끝났다. 그 STAGE data.결과 { 주소, 칸?, 깸, 짐 } 가 판이 끝난 순간 읽히는 자리인지 두 기록의 끝 글로 확인해 고친다. 고치면 두 기록을 다시 읽어 풀린다`;
+}
+
 const 파일읽기 = (자료: string): Record<string, 학습닫힘> => {
   try {
     return 객체(JSON.parse(안전히읽기(자료, 학습닫힘자리, 1_000_000) ?? '{}')) as Record<string, 학습닫힘>;
@@ -152,7 +161,7 @@ export function 학습계획막기(계획: { 곳: string; 쓸것?: readonly stri
   if (이어판) return null;
   const 끝 = 곳플레이들(줄들, 기록들, 계획.곳).at(-1);
   if (끝 === undefined) return null;
-  if (끝.점수 === null) return `${끝.기록.이름} 에서 스테이지 점수를 못 읽었다 — ${계획.곳} STAGE data.점수 { 주소, 칸? } 가 판이 끝날 때 숫자로 읽히는 자리인지 고친다(점수로 학습이 닫힌다)`;
+  if (끝.점수 === null) return `${끝.기록.이름} 에서 스테이지 점수를 못 읽었다 — ${계획.곳} STAGE data.점수 { 주소, 칸? } 가 판이 끝날 때 숫자로 읽히는 자리인지 그 기록의 끝 글로 확인해 고친다. 결과 창 글자는 칸 없이(또는 …text 칸) 적어야 끝 글에서도 읽힌다(점수로 학습이 닫힌다)`;
   if (끝.결 !== '짐') return null;
   const 회고 = 칸(줄들.find((x) => x.key === `${회고머리}${끝.기록.이름}` && x.learned !== null));
   const 가정 = 객체(회고.가정);

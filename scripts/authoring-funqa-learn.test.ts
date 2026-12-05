@@ -1,7 +1,7 @@
 // fun QA 이기기 학습 — 학습 닫힘(클리어 · 점수 무향상 · 시뮬불가) · 측정 플레이 · 학습 플레이 전 검사(점수 자리 · 학습검사 · 진 뒤 가정) · 측정은 가장 좋은 작전으로
 import { describe, expect, it } from 'vitest';
 
-import { 곳플레이들, 무향상상한, 웨이브비교글, 최고플레이, 측정계획막기, 측정플레이들, 학습계획막기, 학습닫힘셈 } from './authoring-funqa-learn.js';
+import { 결과없음막기, 곳플레이들, 무향상상한, 웨이브비교글, 최고플레이, 측정계획막기, 측정플레이들, 학습계획막기, 학습닫힘셈 } from './authoring-funqa-learn.js';
 import type { 판기록 } from './authoring-learn-check.js';
 
 const 줄 = (kind: string, key: string, data: object, belief: 'SEEN' | 'GUESS' = 'SEEN') => ({ kind, key, learned: { text: 'ㄱ', belief, data } });
@@ -56,6 +56,15 @@ describe('학습닫힘셈', () => {
     expect(곳플레이들([곳줄(), 계획줄], [{ ...늦은, 값기록: { ...늦은.값기록!, 때: [{ 초: 10, 값: { 점수: 146 } }] } }], 곳키)[0]?.점수).toBe(203);
     const 필드칸 = 곳줄({ 점수: { 주소: 'TotalText', 칸: 'Score.total' } });
     expect(곳플레이들([필드칸, 계획줄], [늦은], 곳키)[0]?.점수).toBeNull();
+  });
+});
+
+describe('결과없음막기', () => {
+  it('그 스테이지의 마지막 두 플레이가 결과 없이 끝났으면 막고, 하나라도 결과가 읽히면 연다(맞추기 판이 아니어도)', () => {
+    const 없음 = (n: number): 판기록 => ({ ...판(n, '패 배', 10), 끝글: [] });
+    expect(결과없음막기([곳줄(), 계획줄], [없음(1)], 곳키)).toBeNull();
+    expect(결과없음막기([곳줄(), 계획줄], [없음(1), 없음(2)], 곳키)).toContain('결과(깸 · 짐) 없이 끝났다');
+    expect(결과없음막기([곳줄(), 계획줄], [없음(1), 판(2, '패 배', 10)], 곳키)).toBeNull();
   });
 });
 
