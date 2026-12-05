@@ -52,7 +52,7 @@ export function 확인대보기(새줄들: readonly 적은앱줄[], 지금: read
     if (l === null || l.belief !== 'CONFIRMED') continue;
     const 앞 = 앞줄.get(x.key);
     if (앞 !== undefined && 그대로인가(앞, l)) continue;
-    if (기획서본세션인가(자료)) return `${x.key} — 기획서를 본 세션은 확인을 못 준다. 덜 봄(SEEN)으로 적는다(작성.md §3.6 「지도 확인 기준」 4)`;
+    if (기획서본세션인가(자료)) return `${x.key} — 기획서를 본 세션은 확인을 못 준다. 덜 봄(SEEN)으로 적는다(작성-앱-배우기.md §3.6 「지도 확인 기준」 4)`;
     if (!동작종류.has(x.kind)) continue;
     const 이름들 = Array.isArray(객체(l.data).해본것) ? (객체(l.data).해본것 as unknown[]) : [];
     const 조건들 = new Map<string, string>();

@@ -100,7 +100,7 @@ describe('게임 파일 이어 받기', () => {
     expect(없나(join(바탕, 'game-learn-files', 'CGP', 'game-trials', 'trials.json'))).toBe(false);
   });
 
-  it('확인 줄이 대 본 판 기록은 빌드가 바뀌어도 · 상한을 넘어도 안 지운다 — 옛 빌드 것은 kept/<빌드> 에 두고 받아 오지 않는다 (작성.md §3.6 「지도 확인 기준」 3)', () => {
+  it('확인 줄이 대 본 판 기록은 빌드가 바뀌어도 · 상한을 넘어도 안 지운다 — 옛 빌드 것은 kept/<빌드> 에 두고 받아 오지 않는다 (작성-앱-배우기.md §3.6 「지도 확인 기준」 3)', () => {
     const 바탕 = 새폴더();
     const 앞 = 새폴더();
     const 판 = (이름: string, 계획: string, 글: string) => 쓰기(join(앞, 'game-play', `${이름}.json`), JSON.stringify({ 끝글: [{ 주소: 글 === '' ? 'MenuText' : 'WaveText', 경로: '/W', 글 }], 값기록: { 계획, 볼값: [], 간격ms: 2000, 때: [], 어긋남: null, 화면다름: [] } }), new Date('2026-11-27T00:00:00Z'));

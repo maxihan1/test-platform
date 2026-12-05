@@ -57,7 +57,7 @@ function 기록대보기(서버지도: 지도, 앞: readonly { key: string }[], 
       if ((l === null && !옮김) || x.kind !== 'ODD') return `${열쇠} — 버그 후보(ODD)는 AI 가 지우거나 다른 종류로 바꾸지 못한다. 사람이 결정 목록에서 고른다`;
     }
     if (l === null || typeof l !== 'object') continue;
-    // 버그 후보는 사람만 뒤집는다 — 이 약속 전에 뒤집혀 저장된 줄은 그대로 받는다(작성.md §3.6 「지도 확인 기준」 5)
+    // 버그 후보는 사람만 뒤집는다 — 이 약속 전에 뒤집혀 저장된 줄은 그대로 받는다(작성-앱-배우기.md §3.6 「지도 확인 기준」 5)
     const 앞줄 = 지금.줄들.find((y) => y.key === 열쇠);
     if (x.kind === 'ODD' && l.belief === 'OVERTURNED' && !(앞줄?.kind === 'ODD' && 앞줄.learned?.belief === 'OVERTURNED')) return `${열쇠} — 버그 후보(ODD)는 AI 가 뒤집지 못한다. 덜 봄 · 확인으로 두면 사람이 결정 목록에서 고른다`;
     // 같은 것을 두 열쇠로 적으면 지도가 불고 한쪽만 고쳐져 모순이 된다(2026-11-30 CGP 회수 환급 다섯 줄)
