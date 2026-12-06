@@ -1,7 +1,7 @@
 // 시뮬 입력 수치의 근거 — 설치물 레벨 · 적 · 웨이브 값마다 값 파일 · 판 기록 · 측정 지도 줄 · 빌드 데이터 가운데 하나를 요구하고, 빌드 값만 쓴 칸을 가린다 (도메인/게임 §3.10 「게임 정보 먼저 쌓기」 ④)
 // 16119 첫 맵은 입력의 공격 간격이 빌드 데이터 4초(판 8초) · 카운트다운이 다른 맵 28초(실제 15초)라 시뮬은 이긴다는데 판은 1웨이브에 졌다(2026-11-29 사용자 「빌드 데이터가 아니라 cli 로 확인한 데이터」 · 「첫 판만 막기」)
 // 계산기(authoring-game-sim-run) · 판 여는 검사(authoring-learn-sim)가 같이 쓴다. 엔진 모델 칸 이름만 보고 게임 이름은 모른다
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { type 모델, 빌드머리 } from '@platform/kit/gameplay';
@@ -123,35 +123,34 @@ export function 값근거보기(입력: Record<string, unknown>, m: 모델, 판�
   return { 빌드값칸, 막을칸: 빌드값칸.filter((p) => 찾기(p, 사유들) === undefined) };
 }
 
-/** 곳 STAGE 의 장면 이름 — 모르면 undefined */
+/** 곳 STAGE 의 장면 이름. 모르면 undefined */
 const 장면 = (줄들: readonly Pick<지도줄, 'kind' | 'key' | 'learned'>[], 곳: unknown): unknown => 객체(줄들.find((x) => x.kind === 'STAGE' && x.key === 곳 && x.learned !== null)?.learned?.data).장면;
-/** 맵 좌표 — 지킬것 자리와 길(길 이름은 빼고 좌표만 · 순서 무관). 길이 없으면 null */
+/** 맵 좌표. 지킬것 자리와 길(길 이름은 빼고 좌표만 · 순서 무관)이고 길이 없으면 null */
 const 좌표글 = (x: Record<string, unknown>): string | null => {
   const 길들 = Object.values(객체(x.길)).map((v) => JSON.stringify(v)).sort();
   return 길들.length === 0 ? null : JSON.stringify([객체(x.지킬것).자리, 길들]);
 };
 
 /**
- * 다른 장면 곳의 입력(같은 game-calc 폴더)과 지킬것 자리 · 길이 똑같으면 까닭 글 — 그 맵 좌표를 베낀 것이다. 맵 좌표는 값연결 · 근거 검사가 안 본다.
- * 장면은 곳 STAGE 의 data.장면 으로 보고, 둘 다 알고 다를 때만 막는다(같은 장면을 쓰는 곳끼리는 좌표가 같을 수 있다).
+ * 다른 장면 곳의 계산 줄 입력과 지킬것 자리 · 길이 똑같으면 막는 이유 글. 둘 중 하나가 다른 맵 좌표를 베낀 것이다. 맵 좌표는 값연결 · 근거 검사가 안 본다.
+ * 지도에 올라간 계산 줄(CALC)의 입력 파일만 본다. 폴더에 남은 옛 초안 · 버린 작전 파일로 막지 않는다.
+ * 장면은 곳 STAGE 의 data.장면 으로 보고, 둘 다 알고 다를 때만 막는다(같은 장면을 쓰는 곳끼리는 좌표가 같을 수 있다). 장면은 달라도 배치가 정말 같으면 입력 맵같음 에 이유를 적어 넘긴다.
  * #16192 는 유적지 2(BossRoom4_2) 입력이 유적지 1(BossRoom4)의 세계수 자리 · 길 네 개를 그대로 써 학습 6번 · 측정 3번이 모두 처치 0 이었다(2026-12-07)
  */
 export function 맵복사(자료: string, 입력: Record<string, unknown>, 줄들: readonly Pick<지도줄, 'kind' | 'key' | 'learned'>[]): string | null {
   const 내장면 = 장면(줄들, 입력.곳);
   const 내좌표 = 좌표글(입력);
-  if (!글인가(내장면) || 내좌표 === null) return null;
-  let 이름들: string[];
-  try {
-    이름들 = readdirSync(join(자료, 'game-calc')).filter((x) => x.endsWith('.json')).sort();
-  } catch {
-    return null;
-  }
-  for (const 이름 of 이름들) {
+  if (글인가(입력.맵같음) || !글인가(내장면) || 내좌표 === null) return null;
+  for (const x of 줄들) {
+    const d = 객체(x.learned?.data);
+    const 파일 = 객체(d.입력).파일;
+    if (x.kind !== 'CALC' || d.곳 === 입력.곳 || !글인가(파일) || !/^game-calc\/[^/\\]+\.json$/.test(파일)) continue;
+    const 남장면 = 장면(줄들, d.곳);
+    if (!글인가(남장면) || 남장면 === 내장면) continue;
     let 남: Record<string, unknown>;
-    try { 남 = 객체(JSON.parse(readFileSync(join(자료, 'game-calc', 이름), 'utf8'))); } catch { continue; }
-    const 남장면 = 장면(줄들, 남.곳);
-    if (남.곳 === 입력.곳 || !글인가(남장면) || 남장면 === 내장면 || 좌표글(남) !== 내좌표) continue;
-    return `지킬것 자리와 길이 다른 장면(${남장면})의 곳 ${String(남.곳)} 입력 game-calc/${이름} 과 같다 — 다른 맵 좌표를 베꼈다. 이 곳(${String(입력.곳)} · 장면 ${내장면})에서 지킬것 오브젝트 위치 · 적이 오는 길(출현기 · 경로 오브젝트)을 다시 읽어 적고 다시 계산한다`;
+    try { 남 = 객체(JSON.parse(readFileSync(join(자료, 파일), 'utf8'))); } catch { continue; }
+    if (좌표글(남) !== 내좌표) continue;
+    return `지킬것 자리와 길이 다른 장면(${남장면})의 곳 ${String(d.곳)} 계산 줄 ${x.key} 의 입력 ${파일} 과 같다. 둘 중 하나가 다른 맵 좌표를 베꼈다. 베낀 쪽 곳의 장면에서 지킬것 오브젝트 위치 · 적이 오는 길(출현기 · 경로 오브젝트)을 다시 읽어 그 입력을 고치고 다시 계산한다. 장면은 달라도 배치가 정말 같으면 이 입력에 맵같음: "<이유>" 를 적는다`;
   }
   return null;
 }

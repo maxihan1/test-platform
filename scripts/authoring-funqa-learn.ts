@@ -121,18 +121,20 @@ export function 최고플레이(들: readonly 곳플레이[], 닫힘: 학습닫�
 }
 
 /**
- * 계산 줄 data JSON 의 시뮬 모델 해시 · 세계 코드 해시 — 같은 작전인지 이것으로 본다(손 시간만 다시 잰 계산은 같은 작전이다).
- * 모델 해시가 없는 옛 줄은 입력 파일 해시로 본다. 입력 파일 글만 다른 계산(출발 물음만 변경)을 다른 작전으로 받았다(#16192)
+ * 계산 줄 data JSON 의 작전 — 시뮬 모델 해시 · 입력 파일 해시 · 세계 코드 해시. 같은 작전인지 같은작전으로 본다(손 시간만 다시 잰 계산은 같은 작전이다).
+ * 입력 파일 글만 다른 계산(출발 물음만 변경)을 다른 작전으로 받았다(#16192). 그래서 둘 다 모델 해시가 있으면 그것으로 보고, 한쪽이 옛 줄이면 입력 파일 해시로 본다
  */
-const 작전해시 = (data: unknown): string | null => {
+interface 작전 { 모델: string | null; 파일: string; 세계: string }
+const 작전읽기 = (data: unknown): 작전 | null => {
   const 입 = 객체(객체(data).입력);
-  const 본 = 글인가(입.모델해시) ? `모델:${입.모델해시}` : 글인가(입.해시) ? 입.해시 : null;
-  return 본 === null ? null : `${본}/${글인가(객체(입.세계).해시) ? 객체(입.세계).해시 : ''}`;
+  return 글인가(입.해시) ? { 모델: 글인가(입.모델해시) ? 입.모델해시 : null, 파일: 입.해시, 세계: 글인가(객체(입.세계).해시) ? (객체(입.세계).해시 as string) : '' } : null;
 };
-const 기록작전 = (r: 판기록, k: string): string | null => {
+const 같은작전 = (a: 작전 | null, b: 작전 | null): boolean =>
+  a !== null && b !== null && a.세계 === b.세계 && (a.모델 !== null && b.모델 !== null ? a.모델 === b.모델 : a.파일 === b.파일);
+const 기록작전 = (r: 판기록, k: string): 작전 | null => {
   const 글 = r.값기록?.계산?.[k];
   if (글 === undefined) return null;
-  try { return 작전해시(JSON.parse(글)); } catch { return null; }
+  try { return 작전읽기(JSON.parse(글)); } catch { return null; }
 };
 /** 계획이 쓴 시뮬 계산 줄 — 자리 계산 줄은 작전이 아니라 학습검사 · 작전 비교에서 뺀다 */
 const 계산들 = (쓸것: readonly string[], 줄들: readonly 줄[]): { 열쇠: string; 줄: 줄 }[] =>
@@ -191,7 +193,7 @@ export function 학습계획막기(계획: { 곳: string; 쓸것?: readonly stri
   const 쓸 = 계산들(계획.쓸것 ?? [], 줄들);
   // 진 플레이에도 있던 시뮬 계산 줄이 하나도 안 바뀌었으면 같은 작전이다 — 다른 계산 줄을 덧붙여도 같은 작전이다
   const 견줄 = 쓸.filter(({ 열쇠 }) => 기록작전(끝.기록, 열쇠) !== null);
-  const 같은 = 견줄.filter(({ 열쇠, 줄: x }) => 기록작전(끝.기록, 열쇠) === 작전해시(칸(x)));
+  const 같은 = 견줄.filter(({ 열쇠, 줄: x }) => 같은작전(기록작전(끝.기록, 열쇠), 작전읽기(칸(x))));
   if (견줄.length > 0 && 같은.length === 견줄.length) return `${같은.map((x) => x.열쇠).join(' · ')} 의 입력이 진 플레이 ${끝.기록.이름} 와 같다 — 같은 작전을 다시 하지 않는다. 회고의 가정(${String(가정.틀린것).slice(0, 60)})대로 입력 · 세계 코드를 고쳐 다시 계산한다(작전마다 입력 파일을 새 이름으로 두면 가장 좋은 작전을 측정 때 다시 쓸 수 있다)`;
   return null;
 }
@@ -201,7 +203,7 @@ export function 측정계획막기(계획: { 쓸것?: readonly string[] }, 줄�
   const 앞계산 = Object.fromEntries(Object.entries(최고?.기록.값기록?.계산 ?? {}).filter(([, 글]) => { try { return 객체(객체(JSON.parse(글)).결과).계산 === '시뮬'; } catch { return false; } }));
   if (최고 === null || Object.keys(앞계산).length === 0) return null;
   const 쓸 = 계산들(계획.쓸것 ?? [], 줄들);
-  const 맞음 = Object.keys(앞계산).every((k) => { const 앞 = 기록작전(최고.기록, k); const x = 쓸.find((c) => c.열쇠 === k); return 앞 !== null && x !== undefined && 앞 === 작전해시(칸(x.줄)); });
+  const 맞음 = Object.keys(앞계산).every((k) => { const 앞 = 기록작전(최고.기록, k); const x = 쓸.find((c) => c.열쇠 === k); return x !== undefined && 같은작전(앞, 작전읽기(칸(x.줄))); });
   if (맞음) return null;
   const 파일들 = Object.values(앞계산).map((글) => { try { return String(객체(객체(JSON.parse(글)).입력).파일 ?? ''); } catch { return ''; } }).filter(글인가);
   return `측정은 학습에서 가장 좋았던 작전으로 한다 — ${최고.기록.이름}(${최고.결 === '깸' ? '클리어' : `점수 ${최고.점수 ?? '못 읽음'}`})가 쓴 계산 줄(${Object.keys(앞계산).join(' · ')} · 입력 ${파일들.join(' · ') || '?'})을 그 입력 그대로 다시 계산해 계획 data.쓸것 에 넣는다`;
