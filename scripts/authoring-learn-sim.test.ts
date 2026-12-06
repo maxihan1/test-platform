@@ -281,3 +281,29 @@ describe('시뮬불가 — 실제로 한 번은 해 보고, 다른 맵을 다 �
     expect(남은깰곳(들 as never, 판들)).toEqual([expect.stringContaining('다시 시뮬 남은 곳 1(stage:시험)')]);
   });
 });
+
+describe('다른 장면의 맵 좌표를 쓴 입력', () => {
+  const 둘째 = 'stage:둘째';
+  const 장면들 = (첫: string, 둘: string) => [곳줄({ 장면: 첫 }), 줄('STAGE', 둘째, { 장면: 둘 }), 계획줄];
+  const 쓰기 = (이름: string, x: Record<string, unknown>) => writeFileSync(join(자료, 'game-calc', `${이름}.json`), JSON.stringify(x));
+
+  it('다른 장면 곳의 입력과 지킬것 자리 · 길이 같으면 계산기가 막고, 같은 장면이거나 좌표가 다르면 받는다(#16192 유적지 2 가 유적지 1 좌표로 처치 0)', () => {
+    const 계산 = () => { const x = 입력(); const 글 = JSON.stringify(x); const 경로 = join(자료, 'game-calc', '가.json'); writeFileSync(경로, 글); return 시뮬(x, { 경로, 글 }); };
+    지도쓰기(장면들('Map1', 'Map2'));
+    쓰기('둘째', 입력({ 곳: 둘째 }));
+    expect(계산()).toMatchObject({ 틀림: expect.stringContaining('다른 장면(Map2)의 곳 stage:둘째 입력 game-calc/둘째.json 과 같다') });
+    지도쓰기(장면들('Map1', 'Map1'));
+    expect(계산()).not.toHaveProperty('틀림');
+    지도쓰기(장면들('Map1', 'Map2'));
+    쓰기('둘째', 입력({ 곳: 둘째, 길: { 가: [[0, 2], [10, 2]] } }));
+    expect(계산()).not.toHaveProperty('틀림');
+  });
+
+  it('계산 줄을 낸 뒤 다른 장면 입력과 좌표가 같아졌으면 플레이 전 검사가 막고, 이어 부르는 플레이는 안 막는다', () => {
+    const c = 계산줄('가', 입력());
+    const 들 = [...장면들('Map1', 'Map2'), c];
+    쓰기('둘째', 입력({ 곳: 둘째 }));
+    expect(막기(계획, 들, 자료, [])).toMatchObject({ 막음: expect.stringContaining('다른 장면(Map2)') });
+    expect(시뮬막기(계획, 들 as never, 자료, [], true)).not.toHaveProperty('막음');
+  });
+});

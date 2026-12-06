@@ -134,6 +134,19 @@ describe('학습계획막기', () => {
     expect(학습계획막기(계획, [곳줄(), 계획줄, 계산줄('b'), 가정], [진], false)).toBeNull();
     expect(학습계획막기(계획, [곳줄(), 계획줄, 계산줄('a')], [진], true)).toBeNull();
   });
+
+  it('같은 작전은 시뮬 모델 해시로 본다 — 입력 파일 글만 다르고 모델이 같으면 막고, 모델이 다르면 연다(#16192 출발 물음만 변경)', () => {
+    const 모델줄 = (해시: string, 모델해시: string) => {
+      const c = 계산줄(해시);
+      const d = c.learned.data as Record<string, unknown>;
+      return { ...c, learned: { ...c.learned, data: { ...d, 입력: { ...(d.입력 as object), 모델해시 } } } };
+    };
+    const 앞 = 판(1, '패 배', 30);
+    const 진: 판기록 = { ...앞, 값기록: { ...앞.값기록!, 계산: { 'calc:첫 맵': JSON.stringify(모델줄('a', 'm1').learned.data) } } };
+    const 가정 = 줄('PLAY', `play:${진.이름}`, { 곳: 곳키, 가정: { 틀린것: '길을 다른 맵에서 가져왔다', 고침: '길' } }, 'GUESS');
+    expect(학습계획막기(계획, [곳줄(), 계획줄, 모델줄('b', 'm1'), 가정], [진], false)).toContain('진 플레이 20261205000000001-판 와 같다');
+    expect(학습계획막기(계획, [곳줄(), 계획줄, 모델줄('a', 'm2'), 가정], [진], false)).toBeNull();
+  });
 });
 
 describe('측정계획막기', () => {

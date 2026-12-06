@@ -15,7 +15,7 @@ import { type 맞출판, type 맞춘결과, 맞출값읽기, 맞출판수, 맞�
 import { 계획곳 } from './authoring-learn-play.js';
 import { type 값연결결과 } from './authoring-game-sim-link.js';
 import { 학습검사하기 } from './authoring-game-sim-plan.js';
-import { 값근거보기, 근거아닌종류, 빌드값글, 빌드글, 빌드읽기, 빌드타입, 자료근거판단 } from './authoring-game-sim-sources.js';
+import { 값근거보기, 근거아닌종류, 맵복사, 빌드값글, 빌드글, 빌드읽기, 빌드타입, 자료근거판단 } from './authoring-game-sim-sources.js';
 
 export { type 잰손, 손넣기, 손셈, 행동초첫값, 빌드글 };
 
@@ -212,6 +212,11 @@ export function 세계넣기(입력: Record<string, unknown>, 입력폴더: stri
 
 /** 입력 파일 해시 — 게이트가 시뮬 줄을 낸 뒤 입력이 바뀌었나 본다 */
 export const 해시 = (글: string): string => createHash('sha256').update(글).digest('hex').slice(0, 16);
+/**
+ * 시뮬이 읽는 모델의 해시 — 진 뒤 같은 작전인지 본다(authoring-funqa-learn 작전해시). 입력 파일 글은 시뮬과 상관없는 글(출발 물음 · 근거)만 바꿔도 달라져 같은 작전을 되풀이했다(#16192).
+ * 손 · 세계 글 · 재현 기록은 뺀다 — 손은 판마다 다시 재고, 세계 코드는 줄의 세계 해시가 따로 본다
+ */
+export const 모델해시 = (m: 모델): string => 해시(JSON.stringify({ ...m, 손: undefined, 세계글: undefined, 재현: undefined }));
 
 const 웨이브글 = (r: 시뮬결과): string[] => r.웨이브.map((w) => `  ${w.이름} 처치 ${w.처치} · 새어 나감 ${w.새어나감} · 끝 지킬것 ${w.끝지킬것} · 끝 재화 ${w.끝재화} · ${w.끝초}초`);
 export const 짐글 = (r: Pick<시뮬결과, '짐'>): string => (r.짐 === undefined ? '' : r.짐.시간넘음 === true ? `${r.짐.웨이브} 에서 ${r.짐.초}초가 넘도록 안 끝남` : `${r.짐.웨이브} ${r.짐.초}초에 지킬것 0 · 그 웨이브에서 새어 나간 적의 남은 체력 ${r.짐.새어나간체력} · 쥔 재화 ${r.짐.쥔재화}`);
@@ -225,8 +230,9 @@ export function 시뮬계산(...a: Parameters<typeof 시뮬계산안>): ReturnTy
   return 세계오류면(() => 시뮬계산안(...a), (글) => ({ 틀림: 글 }));
 }
 function 시뮬계산안(모델: 모델, 자료: string | undefined, 파일글: string, 파일: string, 넣은입력?: Record<string, unknown>, 세계?: { 파일: string; 해시: string }, 연결: Pick<값연결결과, '채움' | '다름'> = { 채움: [], 다름: [] }): { 글: string; 줄글: string[]; 결과: Record<string, unknown>; 입력요약: Record<string, unknown> } | { 틀림: string } {
+  const 원입력 = 넣은입력 ?? (JSON.parse(파일글) as Record<string, unknown>);
   if (자료 !== undefined) {
-    const 틀 = 근거틀림(모델, 지금지도(자료)?.줄들 ?? null, 빌드글(자료));
+    const 틀 = 근거틀림(모델, 지금지도(자료)?.줄들 ?? null, 빌드글(자료)) ?? 맵복사(자료, 원입력, 지금지도(자료)?.줄들 ?? []);
     if (틀 !== null) return { 틀림: 틀 };
   }
   const 잰: 잰손 = 자료 === undefined ? { 행동초: 행동초첫값 } : 손재기(자료, 모델.곳);
@@ -234,7 +240,6 @@ function 시뮬계산안(모델: 모델, 자료: string | undefined, 파일글: 
   let m = 손넣기(뺌.모델, 잰);
   const 걸음 = 자료 === undefined ? { 걷기: undefined, 글: '자료 폴더 밖 입력이라 곧은 거리로 걸었다' } : 격자걷기(자료, m);
   // 맞추기에 적은 못 잰 값은 그 곳 판들의 재현 오차가 가장 작은 값으로 바꿔 넣고 계산한다 — 맞춘 값은 줄에 남아 게이트 · 케이스가 같은 값을 쓴다
-  const 원입력 = 넣은입력 ?? (JSON.parse(파일글) as Record<string, unknown>);
   const 맞출들 = 맞출값읽기(원입력);
   if ('틀림' in 맞출들) return 맞출들;
   // 값마다 근거 — 빌드 값만 쓴 칸은 줄에 남아 판 여는 검사가 그 곳 첫 판 전에 읽게 한다
@@ -288,6 +293,6 @@ function 시뮬계산안(모델: 모델, 자료: string | undefined, 파일글: 
     글: 재현 === undefined ? 글 : `${글} · 재현 ${재현.기록} ${재현.이김 ? '이김' : `${재현.짐?.웨이브 ?? '?'} 에서 짐`}${재현.맞음 === undefined ? '' : 재현.맞음 ? ' · 판과 맞음' : ` · 판과 어긋남(${재현.어긋남!.초}초 ${재현.어긋남!.값})`}`,
     줄글,
     결과: { 계산: '시뮬', 이김: 찾음.가장 !== null, 정책: 안.정책, 문턱: 안.문턱, 느려도이김: 안.느려도이김, 버금: 찾음.버금.filter((x) => x.결과.이김).map((x) => x.정책), 이긴수: 찾음.이긴수, 전체: 찾음.전체, 웨이브: 안.결과.웨이브, ...(안.결과.짐 === undefined ? {} : { 짐: 안.결과.짐 }), 학습검사: 학.검사, 손: { ...잰, 행동초: m.손.행동초 }, ...(뺌.뺀 === 0 ? {} : { 자리후보: m.자리후보 }), ...(재현 === undefined ? {} : { 재현 }), ...(맞춤 === undefined ? {} : { 맞춘값: 맞춤.값, 맞추기: { 판: 맞춤.판, 처음오차: 맞춤.처음오차, 끝오차: 맞춤.끝오차, 빠짐: 맞춤.빠짐 } }) },
-    입력요약: { 파일, 해시: 해시(파일글), 엔진판, 웨이브수: m.웨이브.length, 보스, 볼값연결: m.볼값연결, ...(세계 === undefined ? {} : { 세계 }), ...(뺌.뺀 === 0 ? {} : { 못심음뺀: 뺌.뺀 }), ...(값근.빌드값칸.length === 0 ? {} : { 빌드값칸: 값근.빌드값칸 }) },
+    입력요약: { 파일, 해시: 해시(파일글), 모델해시: 모델해시(모델), 엔진판, 웨이브수: m.웨이브.length, 보스, 볼값연결: m.볼값연결, ...(세계 === undefined ? {} : { 세계 }), ...(뺌.뺀 === 0 ? {} : { 못심음뺀: 뺌.뺀 }), ...(값근.빌드값칸.length === 0 ? {} : { 빌드값칸: 값근.빌드값칸 }) },
   };
 }
