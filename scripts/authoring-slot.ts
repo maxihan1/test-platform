@@ -11,8 +11,11 @@ import { setTimeout as 쉬기 } from 'node:timers/promises';
  * 자식 uid 가 만들면 그 자식을 거둘 때 `find /tmp -user <uid> -delete` 가 남의 자리가 든 폴더를 지우려다 실패해 에이전트가 멈춘다
  */
 export const 자리폴더 = '/tmp/authoring-browser-slots';
-/** CPU 3개마다 1개 (2026-10-22 사용자) — 도커 CPU 8개 · 이 맥 8코어 모두 2개 */
-export const 자리수 = (cpu = availableParallelism()): number => Math.max(1, Math.floor(cpu / 3));
+/**
+ * CPU 3개마다 1개, 적어도 2개 (2026-10-22 · 2026-12-06 사용자) — 도커 CPU 8개 · 이 맥 8코어 · 운영 서버 CPU 4 모두 2개.
+ * 서버는 1개라 웹 보조 AI 가 차례로 기다렸다. 3개면 브라우저(14644 실측 개당 CPU 약 0.77)만 2.3개에 같은 서버의 Mastodon 까지 얹혀 14644 처럼 시간 초과가 난다
+ */
+export const 자리수 = (cpu = availableParallelism()): number => Math.max(2, Math.floor(cpu / 3));
 /** 한 번 잡으면 Playwright 한 번(최대 7분 30초)만 쥔다. 이보다 오래된 자리는 주인 번호가 다른 프로세스에 재사용됐어도 치운다 */
 const 낡음 = 15 * 60_000;
 
