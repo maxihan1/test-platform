@@ -79,17 +79,19 @@ export const 패드자리이름 = (자리: string): string => (자리.includes('
 /**
  * 파일마다 지금 판정 — 이번에 쓸 수 있는 폰 · 계정을 주면 다시 볼 것도 고른다.
  * 값들은 PC 게임 케이스가 선언한 윈도우 값이다 — 시간이 모자라 한 패드라도 안 돌았으면 초록이 아니라 안돎이다(돈 패드만 보고 초록으로 세지 않게).
- * 케이스목록은 프로시저 파일의 케이스 번호(옛 꼴은 null) — 프로시저는 케이스마다 견주고 케이스 줄을 붙인다(authoring-proc-run `프로시저판정`)
+ * 케이스목록은 프로시저 파일의 케이스 번호(옛 꼴은 null) — 프로시저는 케이스마다 견주고 케이스 줄을 붙인다(authoring-proc-run `프로시저판정`).
+ * 보류는 지금 파일에서 held 가 달린 케이스 번호다 — kit 이 건너뛰니 앞 기록이 빨강이어도 작성 판정은 Pass 다. held 줄만 단 파일은 다시 실행하지 않아(authoring-file-times) 그 앞 기록이 남는다
  */
 export function 폰판정들(
   대상: Record<string, number>, 판들: Map<string, 돌린판[]>, 있는폰들: readonly string[] = [], 계정들: readonly number[] = [1], 값들: (파일: string) => string[] = () => [], 케이스목록: (파일: string) => string[] | null = () => null,
+  보류: (파일: string) => ReadonlySet<string> = () => new Set(),
 ): 판정줄[] {
   return Object.entries(대상)
     .map(([파일, 수정]): 판정줄 => {
       const 돈것 = 한판들(판들.get(파일), 수정);
       const 케이스들 = 케이스목록(파일);
-      const 프 = 케이스들 === null ? null : 프로시저판정(케이스들, 판들.get(파일), 수정, 있는폰들, 계정들);
-      const 판정 = 프?.파일 ?? 판정하기(돈것, 있는폰들, 계정들);
+      const 프 = 케이스들 === null ? null : 프로시저판정(케이스들, 판들.get(파일), 수정, 있는폰들, 계정들, 보류(파일));
+      const 판정 = 프?.파일 ?? (돈것.length > 0 && 보류(파일).size > 0 ? { 상태: '초록' as const } : 판정하기(돈것, 있는폰들, 계정들));
       const 돈값 = (값: string) => 돈것.some((p) => (값 === 'windows' ? !(p.폰 ?? '').includes(':') : (p.폰 ?? '').endsWith(`:${값.slice('windows-'.length)}`)));
       const 다돎 = 판정.상태 !== '초록' || 값들(파일).every(돈값);
       return 프 === null ? [파일, 다돎 ? 판정 : { 상태: '안돎' }] : [파일, 다돎 ? 판정 : { 상태: '안돎' }, 다돎 ? 프.케이스 : 프.케이스.map(([t]) => [t, { 상태: '안돎' }])];

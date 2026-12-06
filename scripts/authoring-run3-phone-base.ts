@@ -65,7 +65,7 @@ export function 파일글(트리: string, 파일: string): string {
 export const 보류번호들 = (트리: string, 파일: string): Set<string> => new Set(보류남은번호들(파일글(트리, 파일)).filter((t): t is string => t !== null));
 
 /** 같은 빨강 · 3번 수정 상한으로 멈춘 케이스 · 기획서와 다름 표시 케이스와 도중에 다시 안 돌릴 파일 (몸통은 authoring-run3-stop) */
-export const 멈춘것읽기 = (결과폴더: string, 기록머리: string, 대상: Record<string, number>, 트리: string, 판들: Map<string, 돌린판[]>, 목록: (파일: string) => string[] | null) => 멈춘읽기(결과폴더, 기록머리, 기록머리 === 갈래들.앱.기록, 대상, 판들, 목록, (f) => 보류번호들(트리, f));
+export const 멈춘것읽기 = (결과폴더: string, 기록머리: string, 대상: Record<string, number>, 트리: string, 판들: Map<string, 돌린판[]>, 목록: (파일: string) => string[] | null) => 멈춘읽기(결과폴더, 기록머리, 대상, 판들, 목록, (f) => 보류번호들(트리, f));
 
 /**
  * AI 가 `npx control-cli hold`(게임) · `npx appium-cli hold`(앱)로 잡은 폰 번호 — 작업 폴더 `.<도구>/held`. 없거나 꼴이 아니면 null.

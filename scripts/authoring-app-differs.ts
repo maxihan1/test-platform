@@ -1,4 +1,4 @@
-// 앱이 기획서와 달라 Fail 인 케이스를 디바이스 돌려 보기 도중에 다시 안 돌리는 표시 — 작성 AI 가 결과 폴더 spec-differs.txt 에 tcId 한 줄씩 적는다
+// 앱 · 게임이 기획서와 달라 Fail 인 케이스를 디바이스 돌려 보기 도중에 다시 안 돌리는 표시 — 작성 AI 가 결과 폴더 spec-differs.txt 에 tcId 한 줄씩 적는다
 // 값 다름은 케이스를 고칠 일이 없는데 같은 Fail 3회차 규칙에 걸릴 때까지 매번 다시 돌았다(MTA 지난 작성 49건). 표시한 케이스는 끝 한 바퀴에서만 다시 돈다
 
 import { existsSync, readFileSync } from 'node:fs';

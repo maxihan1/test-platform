@@ -1,6 +1,6 @@
 // 폰 돌려 보기가 도중에 다시 안 돌 케이스를 가르는 몫 — 같은 빨강 멈춤 · 기획서와 다름 표시 · 같은 첫 오류 중단 (authoring-run3-game 이 300줄을 넘어 몸통을 여기로 뗐다)
 
-import { 다름말, 다름읽기, 다름케이스들 } from './authoring-app-differs.js';
+import { 다름말, 다름읽기, 다름케이스들, 다름파일 } from './authoring-app-differs.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import { type 멈춘케이스, 멈춘이름, 멈춘것들, 멈춘파일들, 빨강줄읽기 } from './authoring-proc-rerun.js';
 import { 같은오류말, 같은첫오류 } from './authoring-same-error.js';
@@ -9,17 +9,29 @@ type 빨강줄 = readonly (readonly [이름: string, 판정: { 상태: string; �
 
 /**
  * 같은 빨강 · 3번 수정 상한으로 멈춘 케이스와 도중에 다시 안 돌릴 파일 (작성 §3.6 "돌려 보기" "같은 빨강이 고쳐도 안 줄면" · 그 아래 3번 수정 상한).
- * 앱은 AI 가 "기획서와 다름" 으로 표시한 케이스(spec-differs.txt)도 같은 길로 뺀다 — 앱이 기획서와 달라 Fail 인 케이스는 수정할 일이 없다
+ * AI 가 "기획서와 다름" 으로 표시한 케이스(spec-differs.txt)도 같은 길로 뺀다 — 앱 · 게임이 기획서와 달라 Fail 인 케이스는 수정할 일이 없다(게임은 2026-12-06 사용자 "기획서와 다르게 동작 하는건 굳이 수정 안해도")
  */
-export function 멈춘읽기(결과폴더: string, 기록머리: string, 앱인가: boolean, 대상: Record<string, number>, 판들: Map<string, 돌린판[]>, 목록: (파일: string) => string[] | null, 보류: (파일: string) => ReadonlySet<string>): { 멈춘: 멈춘케이스[]; 다름: 멈춘케이스[]; 멈춤: Set<string> } {
+export function 멈춘읽기(결과폴더: string, 기록머리: string, 대상: Record<string, number>, 판들: Map<string, 돌린판[]>, 목록: (파일: string) => string[] | null, 보류: (파일: string) => ReadonlySet<string>): { 멈춘: 멈춘케이스[]; 다름: 멈춘케이스[]; 멈춤: Set<string> } {
   const 멈춘 = 멈춘것들(빨강줄읽기(결과폴더, 기록머리), 대상, 보류);
-  const 다름 = 앱인가 ? 다름케이스들(다름읽기(결과폴더), 대상, 목록, 보류, 판들) : [];
+  const 다름 = 다름케이스들(다름읽기(결과폴더), 대상, 목록, 보류, 판들);
   return { 멈춘, 다름, 멈춤: 멈춘파일들([...멈춘, ...다름], 판들, 목록, 보류) };
 }
 
 /** 이번 부름에서 표시된 케이스가 있으면 한 줄 알린다 */
 export function 다름알림(머리: string, 다름: readonly 멈춘케이스[], 결과폴더: string): void {
   if (다름.length > 0) console.log(`${머리} ${다름말(다름.length, 결과폴더)}`);
+}
+
+/**
+ * 아직 표시 안 한 "검증 실패:" Fail 을 tcId 로 모아 한 줄(같은 빨강 · 3번 수정 상한으로 이미 알린 것은 뺀다). 폰 차이 · 계정 차이는 기획서와 다름이 아니라 넘기지 않는다 — 수정하기 전에 기획서와 다름부터 가르게 한다. 없으면 null.
+ * MDA #16183 은 기획서와 다름 40건을 같은 Fail 3번 뒤 · 끝 회차 뒤에 몰아 적어 그동안 다시 실행했다(2026-12-06 사용자)
+ */
+export function 검증실패안내(빨강: 빨강줄, 다름: readonly 멈춘케이스[], 결과폴더: string, 멈춘: readonly 멈춘케이스[] = []): string | null {
+  const 표시 = new Set([...다름, ...멈춘].map(멈춘이름));
+  const 번호 = (이름: string) => (이름.includes(' ') ? 이름.slice(이름.indexOf(' ') + 1) : 이름.split('/').pop()!.replace(/\.spec\.ts$/, ''));
+  const 것들 = 빨강.filter(([이름, p]) => !표시.has(이름) && (p.오류 ?? '').startsWith('검증 실패:')).map(([이름]) => 번호(이름));
+  if (것들.length === 0) return null;
+  return `검증 실패 ${것들.length}건 — 수정하기 전에 기획서와 다른 값인지 먼저 가른다. 디바이스에서 본 값이 앱 · 게임에서 배운 값과 같으면 수정하지 않고 ${다름파일(결과폴더)} 에 tcId 를 한 줄씩 적는다(다음 회차부터 다시 실행하지 않는다): ${것들.slice(0, 10).join(' · ')}${것들.length > 10 ? ` · 외 ${것들.length - 10}건` : ''}`;
 }
 
 /** 가운데부터 다시 돌 때 시작 케이스를 고르는 데서 뺄 케이스 — 표시한 것은 이미 가른 빨강이다 */

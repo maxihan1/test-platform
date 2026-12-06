@@ -237,6 +237,19 @@ describe('끝검사줄들 — 앱 케이스는 웹 돌려 보기로 세지 않�
     expect(앱케이스나누기(파일들, { 'ash/A.spec.ts': 1, 'ash/B.spec.ts': 2, 'ash/C.spec.ts': 3 })).toEqual({ 앱: ['ash/A.spec.ts', 'ash/B.spec.ts'], 나머지: { 'ash/C.spec.ts': 3 } });
   });
 
+  it('held 줄만 단 웹 케이스는 앞 기록의 Fail 을 세지 않는다 — held 줄만 단 것은 다시 실행하지 않는다 (2026-12-06)', () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'gate3-트리-'));
+    const 기록 = mkdtempSync(join(tmpdir(), 'gate3-기록-'));
+    mkdirSync(join(트리, 'tests', 'mda'), { recursive: true });
+    writeFileSync(join(트리, 'tests', 'mda', 'MDA-FN-003.spec.ts'), "export const spec = defineCase({\n  tcId: 'MDA-FN-003',\n  held: '보류 — 서버 오류(5xx): GET /x',\n});\n");
+    const 나중 = new Date(Date.now() + 60_000).toISOString();
+    writeFileSync(join(기록, 'gate3-final-1.json'), 결과({ 'mda/MDA-FN-003.spec.ts': ['unexpected', 'unexpected', 'unexpected'] }, { startTime: 나중 }));
+
+    const 줄들 = 끝검사줄들(기록, 트리, 'mda', ['tests/mda/MDA-FN-003.spec.ts']);
+
+    expect(줄들.filter((줄) => 줄.startsWith('⚠️'))).toEqual([]);
+  });
+
   it('앱 케이스만 바꿨으면 돌려 본 기록이 없어도 웹 경고를 내지 않는다', () => {
     const 트리 = mkdtempSync(join(tmpdir(), 'gate3-트리-'));
     const 기록 = mkdtempSync(join(tmpdir(), 'gate3-기록-'));
