@@ -16,6 +16,7 @@ import { 화면구조를남긴다, 케이스화면구조파일 } from './appEvid
 import { 오브젝트목록을남긴다 } from './gameEvidence.js';
 import { 앱함수를적게건다 } from './gameFns.js';
 import { 끝정리 } from './gameScenario.js';
+import { 앱을앞에둔다 } from './lifecycleParts.js';
 import { injectedAccounts, injectedCases, resolveInputs, type RawInputs } from './inputs.js';
 import { 판정을알린다 } from './progress.js';
 import { 폰을찍는다 } from './phone.js';
@@ -197,6 +198,11 @@ export function 프로시저를등록한다(procedure: ProcedureSpec, body: Proc
       if (!통과 && s.game === undefined && 'driver' in s) await 화면구조를남긴다(s.driver, 케이스화면구조파일(tcId));
       await s.game?.입력을거둔다();
       if ('driver' in s) await s.game2?.입력을거둔다();
+      // 게임은 화면이 앱 하나라 앞 케이스가 앱을 닫는 일이 없고, 끄고 켜기는 게임 준비 절차가 맡는다
+      if (s.game === undefined && 'driver' in s) {
+        await 앱을앞에둔다(s.driver);
+        if (s.driver2 !== undefined) await 앱을앞에둔다(s.driver2);
+      }
     };
     const run: RunScope = {
       seq: 0,

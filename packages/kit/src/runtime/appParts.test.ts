@@ -60,9 +60,20 @@ describe('권한창답하기', () => {
 });
 
 describe('토스트글', () => {
-  it('글 칸이 있으면 그 글을, 없으면 상자의 글을 읽는다', async () => {
-    expect(await 토스트글(가짜폰(() => ({ 'id=toast': '상자', 'id=toast android.widget.TextView': '저장했습니다' })).driver, 'id=toast')).toBe('저장했습니다');
+  it('상자가 글 없는 틀이면 그 안 글 칸을, 글이 있으면 상자의 글을 읽는다', async () => {
+    expect(await 토스트글(가짜폰(() => ({ 'id=toast': '','id=toast android.widget.TextView': '저장했습니다' })).driver, 'id=toast')).toBe('저장했습니다');
     expect(await 토스트글(가짜폰(() => ({ '//android.widget.Toast': '복사됨' })).driver, '//android.widget.Toast')).toBe('복사됨');
+  });
+
+  // UiAutomator2 는 시스템 토스트를 화면 구조에 가짜 노드로 넣어 그 안에서 자식을 찾으면 오류다 — 글은 노드 자신에 있다 (MDA 작성 #16183 PROFEDIT-009)
+  it('시스템 토스트는 안에서 자식을 찾으면 던져도 상자 자신의 글을 읽는다', async () => {
+    const 폰 = 가짜폰(() => ({ '//android.widget.Toast': '미디어 캐시 지워짐' }));
+    const 원래 = 폰.driver.$.bind(폰.driver);
+    (폰.driver as unknown as { $: unknown }).$ = (선택자: string) => ({
+      ...원래(선택자),
+      $: () => ({ isExisting: () => Promise.reject(new Error('StaleObjectException')), getText: () => Promise.reject(new Error('StaleObjectException')) }),
+    });
+    expect(await 토스트글(폰.driver, '//android.widget.Toast')).toBe('미디어 캐시 지워짐');
   });
 
   it('읽는 사이 사라져 던지면 다시 읽고, 끝내 못 읽으면 빈 글이다', async () => {
