@@ -126,7 +126,7 @@ function 폰결과(c: 폰계획됨 & 돈묶음): number {
   const 폰차이 = 모음('폰차이');
   const 계정차이 = 모음('계정차이');
   for (const 말 of 판정말들(빨강, 폰차이, 계정차이, (x) => (pc ? 패드자리이름(x) : 폰이름(팜목록, x)))) console.log(말);
-  const 검증말 = 검증실패안내([...빨강, ...폰차이, ...계정차이], 다름뒤, 결과폴더);
+  const 검증말 = 검증실패안내(빨강, 다름뒤, 결과폴더, 멈춘뒤);
   if (검증말 !== null) console.log(검증말);
   const 기록말 = Fail기록말(순서뺀판들, Object.keys(대상), 시작, resolve(트리, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts'));
   if (기록말 !== null) console.log(기록말);

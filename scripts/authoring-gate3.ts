@@ -6,6 +6,7 @@ import { dirname, join, relative } from 'node:path';
 import { UNREAD } from '@platform/kit/protocol';
 
 import { 내용때, 내용때표 } from './authoring-file-times.js';
+import { 보류남음 } from './authoring-held-apply.js';
 import { type 끊긴판, type 케이스판, 첫줄, 케이스판읽기 } from './authoring-proc-run.js';
 import { type 파일글, 품질숫자, 품질줄 } from './authoring-quality.js';
 import { 살필케이스 } from './authoring-reach.js';
@@ -108,7 +109,9 @@ export function 끝검사줄들(결과폴더: string, 트리: string, 폴더: st
   const 바뀐테스트 = new Set([...바뀐].filter((p) => p.startsWith('tests/')).map((p) => p.slice('tests/'.length)));
   // 게임 · 앱 케이스는 잡은 폰에서 1번씩 돈다 — 그 줄은 폰끝검사(authoring-run3-game)가 쓴다
   const { 나머지 } = 앱케이스나누기(파일들, 살필케이스(파일들, 바뀐테스트));
-  const 경고 = 끝돌려보기경고(돌린기록들(결과폴더), 나머지);
+  // held 가 달린 파일은 뺀다 — held 줄만 단 것은 다시 실행하지 않아(authoring-file-times) 앞 기록의 Fail 이 남아 있다. 사람이 값을 채울 케이스다 (2026-12-06)
+  const 보류파일 = new Set(파일들.filter((f) => 보류남음(f.글)).map((f) => f.경로));
+  const 경고 = 끝돌려보기경고(돌린기록들(결과폴더), Object.fromEntries(Object.entries(나머지).filter(([f]) => !보류파일.has(f))));
   const 임시 = 남은임시도우미(파일들.map((f) => f.경로));
   return [...[경고, 임시].filter((줄) => 줄 !== null), 품질줄(품질숫자(파일들))];
 }

@@ -217,7 +217,7 @@ describe('폰끝검사 · 끝검사줄들 — 게임 · 앱 케이스는 웹 경
     expect(폰끝검사(결과폴더, 트리, 'g', 바뀐, '앱')).toEqual(['**⚠️ 폰에서 돌려 보지 않은 앱 케이스 2개 / 이번에 닿은 2개** — 정식 실행에서 처음 돈다 · g/G-FN-001.spec.ts · g/G-FN-003.spec.ts']);
   });
 
-  it('held 줄만 단 케이스는 다시 돌릴 것이 아니고 빨강으로도 안 센다 — kit 이 건너뛰어 Pass 로 남긴다', () => {
+  it('held 줄만 단 케이스는 다시 돌릴 것이 아니고 빨강으로도 안 센다 — kit 이 건너뛰니 작성 판정은 Pass 다', () => {
     const { 트리, 결과폴더 } = 트리만들기();
     const 자리 = join(트리, 'tests', 'g', 'G-FN-003.spec.ts');
     const 케이스글 = (held: string) => `defineCase({\n  tcId: 'G-FN-003',\n  platforms: ['android'],\n${held}}, async ({ game }) => { await game.click('Start'); });`;

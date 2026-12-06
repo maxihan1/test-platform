@@ -42,6 +42,7 @@ describe('검증실패안내', () => {
     expect(말).toContain('/결과/spec-differs.txt');
     expect(말).toContain('A · C-1');
     expect(검증실패안내([빨강[1]], [], '/결과')).toBeNull();
+    expect(검증실패안내([빨강[0]], [], '/결과', [표시('p.spec.ts', 'A')])).toBeNull();
   });
 });
 

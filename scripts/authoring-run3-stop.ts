@@ -23,11 +23,11 @@ export function 다름알림(머리: string, 다름: readonly 멈춘케이스[],
 }
 
 /**
- * 아직 표시 안 한 "검증 실패:" Fail 을 tcId 로 모아 한 줄 — 수정하기 전에 기획서와 다름부터 가르게 한다. 없으면 null.
+ * 아직 표시 안 한 "검증 실패:" Fail 을 tcId 로 모아 한 줄(같은 빨강 · 3번 수정 상한으로 이미 알린 것은 뺀다). 폰 차이 · 계정 차이는 기획서와 다름이 아니라 넘기지 않는다 — 수정하기 전에 기획서와 다름부터 가르게 한다. 없으면 null.
  * MDA #16183 은 기획서와 다름 40건을 같은 Fail 3번 뒤 · 끝 회차 뒤에 몰아 적어 그동안 다시 실행했다(2026-12-06 사용자)
  */
-export function 검증실패안내(빨강: 빨강줄, 다름: readonly 멈춘케이스[], 결과폴더: string): string | null {
-  const 표시 = new Set(다름.map(멈춘이름));
+export function 검증실패안내(빨강: 빨강줄, 다름: readonly 멈춘케이스[], 결과폴더: string, 멈춘: readonly 멈춘케이스[] = []): string | null {
+  const 표시 = new Set([...다름, ...멈춘].map(멈춘이름));
   const 번호 = (이름: string) => (이름.includes(' ') ? 이름.slice(이름.indexOf(' ') + 1) : 이름.split('/').pop()!.replace(/\.spec\.ts$/, ''));
   const 것들 = 빨강.filter(([이름, p]) => !표시.has(이름) && (p.오류 ?? '').startsWith('검증 실패:')).map(([이름]) => 번호(이름));
   if (것들.length === 0) return null;

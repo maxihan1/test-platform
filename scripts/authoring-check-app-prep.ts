@@ -10,7 +10,8 @@ import { 도우미찾기, 앱기록자리 } from './authoring-app-state.js';
 import { type 바뀐글, 도우미읽기, 앱부르는경로들, 준비부름들 } from './authoring-check-app-helpers.js';
 import { 가이드폴더 } from './authoring-guide.js';
 import { 폰판정들 } from './authoring-run3-env.js';
-import { 폰기록 } from './authoring-run3-phone-base.js';
+import { 보류번호들, 파일글, 폰기록 } from './authoring-run3-phone-base.js';
+import { 케이스세기 } from './authoring-proc-run.js';
 import { 케이스파일읽기 } from './authoring-gate3.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
@@ -86,7 +87,7 @@ export function 앱Pass파일들(결과폴더: string | undefined, 트리: strin
   if (!결과폴더) return new Set();
   const 판들 = 폰기록(결과폴더, '앱').판들;
   const 대상 = Object.fromEntries(케이스파일읽기(트리, 폴더, 결과폴더).filter((f) => 판들.has(f.경로)).map((f) => [f.경로, f.때]));
-  return new Set(폰판정들(대상, 판들).filter(([, p]) => p.상태 === '초록').map(([f]) => `tests/${f}`));
+  return new Set(폰판정들(대상, 판들, [], [1], () => [], 케이스세기((f) => 파일글(트리, f)).목록, (f) => 보류번호들(트리, f)).filter(([, p]) => p.상태 === '초록').map(([f]) => `tests/${f}`));
 }
 
 /**

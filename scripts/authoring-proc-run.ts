@@ -143,7 +143,7 @@ export function 프로시저판정(케이스들: readonly string[], 판들: read
   if (새판.length === 0) return { 파일: { 상태: '안돎' }, 케이스: 케이스들.map((t) => [t, { 상태: '안돎' }]) };
   const 늦은판 = 새판.reduce((a, b) => (b.시작 > a.시작 ? b : a));
   const 케이스 = 케이스들.map((tcId): [string, 케이스판정] => {
-    // held 가 달린 케이스는 kit 이 건너뛰어 Pass 로 남긴다 — held 줄만 단 파일은 다시 실행하지 않아 앞 기록의 빨강이 남아 있다(폰판정들)
+    // held 가 달린 케이스는 kit 이 건너뛰니 작성 판정은 Pass 로 센다 — held 줄만 단 파일은 다시 실행하지 않아 앞 기록의 빨강이 남아 있다(폰판정들)
     if (보류.has(tcId)) return [tcId, { 상태: '초록' }];
     const 한판들 = 새판.flatMap((p) => {
       const 자리 = { ...기록자리(p.기록), ...기록종류(p.기록), 시작: p.시작 };
@@ -161,8 +161,10 @@ export function 프로시저판정(케이스들: readonly string[], 판들: read
   });
   const 다시 = 케이스.find(([, p]) => p.상태 === '다시');
   if (다시 !== undefined) return { 파일: 다시[1] as 판정, 케이스 };
-  // held 를 단 케이스에 막혔던 케이스는 이제 돌 수 있다 — held 줄만 단 파일은 내용이 안 바뀐 것으로 보니 여기서 다시 실행하게 한다
-  if (케이스.some(([, p]) => p.상태 === '막힘' && 보류.has(p.막은))) return { 파일: { 상태: '안돎' }, 케이스 };
+  // held 를 단 케이스에 막혔던 케이스는 이제 돌 수 있다 — held 줄만 단 파일은 내용이 안 바뀐 것으로 보니 여기서 다시 실행하게 한다.
+  // 가장 늦은 판에서 kit 이 그 케이스를 이미 held 로 건너뛰었는데도 막혔으면 다시 실행해도 같다 — 끝없이 다시 고르지 않는다
+  const 이미held = (t: string) => 늦은판.케이스들?.find((x) => x.tcId === t)?.보류 === true;
+  if (케이스.some(([, p]) => p.상태 === '막힘' && 보류.has(p.막은) && !이미held(p.막은))) return { 파일: { 상태: '안돎' }, 케이스 };
   const 남은 = 케이스.find(([, p]) => p.상태 !== '초록');
   if (남은 === undefined) return { 파일: { 상태: '초록' }, 케이스 };
   const [t, p] = 남은;
