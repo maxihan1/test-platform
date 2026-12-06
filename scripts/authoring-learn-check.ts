@@ -119,8 +119,7 @@ export interface 끝글줄 { 주소: string; 경로: string; 글: string }
 /** 멈춤 — 판 중간 멈춤 순간의 볼값(authoring-game-play-stop) */
 /** 따라감 — 순서대로 하기(kit gameplay)가 남긴 행동기록 · 다시 계산 · 끝. 함수가 끊겨도(멈춤 · 한도) 남는다 */
 /** 값파일 — 판 기록이 아니라 오브젝트를 펼쳐 남긴 값 파일 하나(값파일기록들). 대봄의 `{ 값파일, 칸 }` 자리만 읽는다 */
-/** 한도 — 함수가 시간 한도(--max · 셸 한도)에 끊겼다. 같은 계획으로 이어 부르면 한 플레이의 앞 조각이다(앞조각들) */
-export interface 판기록 { 이름: string; 값파일?: { 종류: string; 칸: Record<string, unknown> }; 값?: unknown; 값기록?: 값기록; 끝글?: 끝글줄[]; 장면들?: string[]; 멈춤?: { 초: number; 값: Record<string, number | null> }; 치트?: true; 시간표?: 시간표; 따라감?: unknown; 한도?: true }
+export interface 판기록 { 이름: string; 값파일?: { 종류: string; 칸: Record<string, unknown> }; 값?: unknown; 값기록?: 값기록; 끝글?: 끝글줄[]; 장면들?: string[]; 멈춤?: { 초: number; 값: Record<string, number | null> }; 치트?: true; 시간표?: 시간표; 따라감?: unknown }
 
 /** 자료 폴더의 판 기록 — 지켜보기 · 새것 글은 뺀다. 이름순이 시간순이다 */
 export function 판기록들(자료: string): 판기록[] {
@@ -134,7 +133,7 @@ export function 판기록들(자료: string): 판기록[] {
   return 이름들.flatMap((x) => {
     try {
       const 몸 = 객체(JSON.parse(readFileSync(join(폴더, x), 'utf8')));
-      return [{ 이름: x.slice(0, -5), 값: 몸.값, ...(몸.값기록 === undefined ? {} : { 값기록: 몸.값기록 as 값기록 }), ...(Array.isArray(몸.끝글) ? { 끝글: 몸.끝글 as 끝글줄[] } : {}), ...(Array.isArray(몸.장면들) ? { 장면들: (몸.장면들 as unknown[]).filter(글인가) } : {}), ...(객체(몸.멈춤).값 === undefined ? {} : { 멈춤: 몸.멈춤 as NonNullable<판기록['멈춤']> }), ...(몸.치트 === true ? { 치트: true as const } : {}), ...(몸.한도 === true ? { 한도: true as const } : {}), ...(수인가(객체(몸.시간표).기다림ms) ? { 시간표: 몸.시간표 as 시간표 } : {}), ...(몸.따라감 === undefined ? {} : { 따라감: 몸.따라감 }) }];
+      return [{ 이름: x.slice(0, -5), 값: 몸.값, ...(몸.값기록 === undefined ? {} : { 값기록: 몸.값기록 as 값기록 }), ...(Array.isArray(몸.끝글) ? { 끝글: 몸.끝글 as 끝글줄[] } : {}), ...(Array.isArray(몸.장면들) ? { 장면들: (몸.장면들 as unknown[]).filter(글인가) } : {}), ...(객체(몸.멈춤).값 === undefined ? {} : { 멈춤: 몸.멈춤 as NonNullable<판기록['멈춤']> }), ...(몸.치트 === true ? { 치트: true as const } : {}), ...(수인가(객체(몸.시간표).기다림ms) ? { 시간표: 몸.시간표 as 시간표 } : {}), ...(몸.따라감 === undefined ? {} : { 따라감: 몸.따라감 }) }];
     } catch {
       return [];
     }
@@ -143,17 +142,16 @@ export function 판기록들(자료: string): 판기록[] {
 
 /**
  * 이어 부른 기록 → 그 앞 조각. 한 플레이가 시간 한도를 넘으면 끊긴 조각과 이어 부른 조각으로 나뉜다 — 플레이 수 · 결과 · 점수는 조각을 묶어 한 플레이로 센다.
- * 순서대로 하기는 이어 부른 기록이 앞 조각 이름(따라감.이어)을 남긴다. 순서대로 하기가 없는 플레이는 한도로 끊긴 기록 바로 다음 기록이 같은 계획이면 이어 부른 것이다.
+ * 순서대로 하기가 이어 부른 기록에 남기는 앞 조각 이름(따라감.이어)으로 묶는다 — 판 상태(웨이브)가 이어지는지 순서대로 하기가 보고 남긴다. 그 이름이 바로 앞 계획 기록이고 치트 조각이 아닐 때만 묶는다(오래된 멈춤 기록 · 웨이브를 넘긴 조각과 안 섞이게).
+ * 순서대로 하기가 없는 플레이는 처음부터 다시 한 판과 가를 근거가 없어 묶지 않는다(ponytail: 그런 게임이 한도를 넘기면 판 함수가 이어 부른 표시를 남기게 한다).
  * #16192 는 5웨이브 플레이 두 번이 조각 넷으로 세져 결과 없음 · 세 번 안 늚에 걸려 학습을 못 닫았다(2026-12-06)
  */
 export function 앞조각들(기록들: readonly 판기록[]): Map<string, 판기록> {
   const 판들 = 기록들.filter((r) => r.값기록 !== undefined);
   const 앞 = new Map<string, 판기록>();
   판들.forEach((r, i) => {
-    const 이어 = 객체(r.따라감).이어;
     const 전 = 판들[i - 1];
-    const x = typeof 이어 === 'string' ? 판들.find((y) => y.이름 === 이어 && y.이름 < r.이름) : r.따라감 === undefined && 전?.한도 === true && 전.따라감 === undefined && 전.값기록!.계획 === r.값기록!.계획 ? 전 : undefined;
-    if (x !== undefined) 앞.set(r.이름, x);
+    if (전 !== undefined && 객체(r.따라감).이어 === 전.이름 && 전.치트 !== true) 앞.set(r.이름, 전);
   });
   return 앞;
 }

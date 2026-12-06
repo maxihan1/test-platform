@@ -11,7 +11,7 @@ import { 격자걷기, 근거틀림, 못심는곳빼기, 빌드글, 세계넣기
 import { 자리열쇠, 지도명령 } from './authoring-game-nav-file.js';
 import { 어긋남글, 지속초, 판값들 } from './authoring-game-sim-compare.js';
 import { 줄맞춘입력 } from './authoring-game-sim-fit.js';
-import { type 기대, type 볼값, type 값기록, type 판기록, 계산머리, 판기록들 } from './authoring-learn-check.js';
+import { type 기대, type 볼값, type 값기록, type 판기록, 계산머리, 이어진조각, 판기록들 } from './authoring-learn-check.js';
 import { 결과읽기, 계획곳, 곳셈, 곳줄들, 못닿고짐, 시뮬불가읽기, 판결과 } from './authoring-learn-play.js';
 import { 값근거보기, 빌드값글, 자료근거판단 } from './authoring-game-sim-sources.js';
 
@@ -182,7 +182,9 @@ function 시뮬막기안(계획: { 곳?: string; 쓸것?: readonly string[]; 볼
 function 결과없는맞추기(줄들: readonly 줄[], 기록들: readonly 판기록[], 곳: string): number {
   const 결 = 결과읽기(칸(곳줄들(줄들).find((x) => x.key === 곳)));
   if (결 === null || typeof 결 === 'string') return 0;
-  return 기록들.filter((r) => r.값기록 !== undefined && r.멈춤 === undefined && r.치트 !== true && 계획곳(줄들, r.값기록.계획) === 곳 && typeof 객체(r.따라감).맞추기판 === 'string' && 판결과(r, 결) === null).length;
+  // 시간 한도로 끊겨 이어 부른 앞 조각은 이어 부른 조각과 한 판이다
+  const 이어진 = 이어진조각(기록들);
+  return 기록들.filter((r) => r.값기록 !== undefined && r.멈춤 === undefined && r.치트 !== true && !이어진.has(r.이름) && 계획곳(줄들, r.값기록.계획) === 곳 && typeof 객체(r.따라감).맞추기판 === 'string' && 판결과(r, 결) === null).length;
 }
 
 /** 곳마다 맞추기 판 상한(첫 값) — 맞추기 판은 곳마다의 10판 상한에 안 센다 */

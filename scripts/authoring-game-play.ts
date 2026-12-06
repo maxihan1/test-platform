@@ -107,8 +107,6 @@ export async function 돌린다(길: Link, 함수: (game: unknown) => unknown, �
   let 멈춘까닭: string | null = null;
   // 한도로 끝난 뒤 AI 가 회고를 쓰는 동안 판이 흘러 졌다(16054) — 학습 세션이면 --freeze 가 없어도 멈춘 채 돌려준다. 계획으로 부른 판은 함수가 스스로 끝나도 멈춘다(16098 첫 맵 5/6 세계수 49 판이 35초 동안 흘러 졌다)
   let 한도끝 = false;
-  // 셸이 한도에서 끊은 것도 시간 한도다 — 기록에 한도 표시만 남기고 멈추기 조건(판중)은 바꾸지 않는다
-  let 밖끊음 = false;
   const 멈춰보기 = 읽기 === null ? null : 멈춤보기시작(맨게임, 시작, { 값: 읽기.지금, 나온: () => 세기?.지금() ?? null, 로그앞: 앞.로그 }, (왜) => ((멈춘까닭 = 왜), 판멈춤(왜)), undefined, 덧?.볼?.따라갈 === undefined);
   let 값: unknown;
   let 오류: string | undefined = 돌릴까 ? undefined : '멈춰 둔 게임을 못 풀어 함수를 부르지 않았다 — `npx control-cli -s=g timescale-set 1` 로 풀고 다시 부른다';
@@ -116,7 +114,7 @@ export async function 돌린다(길: Link, 함수: (game: unknown) => unknown, �
   try {
     const 넘음 = new Promise<never>((_, 거절) => {
       시계 = setTimeout(() => ((한도끝 = true), 거절(new Error(`제한 시간 ${한도ms / 1000}초를 넘겼습니다 — 함수를 나누거나 --max 를 늘립니다`))), 한도ms);
-      const 끊음 = (): void => ((밖끊음 = true), 거절(new Error('밖에서 명령을 끊었습니다')));
+      const 끊음 = (): void => 거절(new Error('밖에서 명령을 끊었습니다'));
       판멈춤 = (왜) => 거절(new Error(`판 중간 멈춤 — ${왜}. 게임을 멈춰 뒀다(아래 멈춤 보고)`));
       if (끊김?.aborted === true) 끊음();
       else 끊김?.addEventListener('abort', 끊음, { once: true });
@@ -187,7 +185,6 @@ export async function 돌린다(길: Link, 함수: (game: unknown) => unknown, �
     ...(멈춤?.멈춘뒤배율 === undefined ? {} : { 멈춘뒤배율: 멈춤.멈춘뒤배율 }),
     알림말: [...풀림.알림말, ...(멈춤?.알림말 ?? [])],
     멈춘채: 풀림.멈춘채,
-    ...(한도끝 || 밖끊음 ? { 한도: true as const } : {}),
     ...(셈?.나온 ? { 나온것: 셈.나온 } : {}),
     ...(읽은 === undefined ? {} : { 값기록: 덧?.볼?.계산 === undefined ? 읽은.기록 : { ...읽은.기록, 계산: 덧.볼.계산 }, ...(읽은.사진 === undefined ? {} : { 어긋난사진: 읽은.사진 }) }),
     ...(끝글 === undefined ? {} : { 끝글 }),
