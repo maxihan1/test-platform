@@ -4,18 +4,29 @@
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  /* 정식 실행 창처럼 왼쪽은 폭을 정하고 장면 칸이 나머지를 다 쓴다. 장면 그림은 받은 비율대로 가장 크게 선다 (2026-12-07 사용자) */
+  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   gap: 14px;
 }
 
-.lv.phone {
-  grid-template-columns: minmax(0, 1fr) 300px;
+/* 디바이스 장면은 디바이스 모양 테두리를 두른다. 테두리는 그림 틀을 따라가 가로 게임이면 가로다 (runLive.css .lc-phone 과 같다) */
+.lv-scene .live-fit > .live-shot.lc-phone {
+  --bezel: 14px;
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 0 0 6px var(--line-2);
 }
 
 /* 크게 보기. 왼쪽 칸을 접고 장면이 본문을 다 쓴다 */
 .lv.big {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* 크게 보기면 실행 창도 브라우저 창만큼 커진다. 창 높이(744px)에 막혀 세로 앱 화면이 그대로였다 (2026-12-07 사용자 "모바일앱도 크게") */
+.modal.frame:has(.lv.big) {
+  max-width: calc(100vw - 32px);
+  height: calc(100vh - 32px);
 }
 
 /* 왼쪽 칸은 구르지 않는다. 요약은 늘 위에 있고, 케이스 목록과 단계 목록이 따로 구른다 */
@@ -190,8 +201,7 @@
 
 /* 휴대폰은 위아래로 쌓는다. 장면이 위로 온다 (§8.16 틀 · 점검표 D12) */
 @media (max-width: 620px) {
-  .lv,
-  .lv.phone {
+  .lv {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 38vh minmax(0, 1fr);
   }

@@ -7,7 +7,6 @@ import type { 항목진행 } from './api.js';
 import { t, use말, use언어, type 언어 } from './i18n.js';
 import { Modal } from './Modal.js';
 import { RunDoneItems } from './RunDoneItems.js';
-import { 기록띠 } from './RunLiveCards.js';
 import { 막힌덧, 셈알약 } from './RunLiveLeft.js';
 import { 경과 } from './RunPickTrialRun.js';
 import { 정식진행내용 } from './RunProgressLive.js';
@@ -20,7 +19,6 @@ import { 그중미확정글 } from './unconfirmed.js';
 function 진행내용({ data, 진행목록, 남은ms }: { data: RunDetail; 진행목록: 항목진행[]; 남은ms: number | null }) {
   return (
     <>
-      <기록띠 data={data} />
       <정식진행내용 data={data} 진행목록={진행목록} 남은ms={남은ms} />
     </>
   );
@@ -49,19 +47,12 @@ function 완료내용({ data, onClose }: { data: RunDetail; onClose: () => void 
 }
 
 function 제목(data: RunDetail, 언어: 언어): string {
-  // 한 건 실행은 실행 기록에 줄이 없어 RUN 번호로는 찾을 데가 없다 — 케이스로 말한다. 묶음 실행은 지금대로 RUN 번호다 (2026-10-31 시험 d7)
-  const 케이스 = 한건이름(data);
-  if (케이스 !== null) {
-    if (도는중(data.status)) return t('{케이스} 실행 중', 언어, { 케이스 });
-    if (data.status === 준비실패) return t('{케이스} 테스트 데이터 준비에 실패했습니다', 언어, { 케이스 });
-    return data.status === 'ABORTED' ? t('{케이스} 실행이 중단됐습니다', 언어, { 케이스 }) : t('{케이스} 실행이 완료되었습니다', 언어, { 케이스 });
-  }
-  if (도는중(data.status)) return t('RUN {번호} 실행 중', 언어, { 번호: data.runId });
-  if (data.status === 준비실패) return t('RUN {번호} 테스트 데이터 준비에 실패했습니다', 언어, { 번호: data.runId });
+  // 한 건 실행은 케이스 · 프로시저 이름, 묶음 실행은 실행 이름이다. RUN 번호는 적지 않는다 (2026-12-07 사용자 "Run 이런거 안나오게")
+  const 케이스 = 한건이름(data) ?? data.title;
+  if (도는중(data.status)) return t('{케이스} 실행 중', 언어, { 케이스 });
+  if (data.status === 준비실패) return t('{케이스} 테스트 데이터 준비에 실패했습니다', 언어, { 케이스 });
   // 사람이 끊어서 끝난 것과 끝까지 돌아서 끝난 것은 같은 말로 알리지 않는다 (SPEC §3.2)
-  return data.status === 'ABORTED'
-    ? t('RUN {번호} 실행이 중단됐습니다', 언어, { 번호: data.runId })
-    : t('RUN {번호} 실행이 완료되었습니다', 언어, { 번호: data.runId });
+  return data.status === 'ABORTED' ? t('{케이스} 실행이 중단됐습니다', 언어, { 케이스 }) : t('{케이스} 실행이 완료되었습니다', 언어, { 케이스 });
 }
 
 /** 한 건 실행이면 그 이름, 아니면 null. 프로시저 한 건은 첫 케이스가 아니라 프로시저의 번호 · 이름이다 — 사람이 누른 것은 프로시저다 */

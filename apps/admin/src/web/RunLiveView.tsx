@@ -188,15 +188,12 @@ export function 실행중화면({
   줄들,
   단계,
   장면들,
-  폰 = false,
 }: {
   요약: 진행요약;
   줄들: 진행줄[];
   /** 지금 케이스의 단계. 아직 도는 케이스가 없으면 null. 시간은 정식 실행의 경과 / 제한 */
   단계: { 줄들: 도는단계줄[]; 끝남: boolean; 시간?: string | null } | null;
   장면들: 장면[];
-  /** 세로 폰 화면이면 장면 칸을 폰 폭으로 줄이고 왼쪽을 넓힌다 */
-  폰?: boolean;
 }) {
   const t = use말();
   const [크게, set크게] = useState<string | null>(null);
@@ -206,7 +203,7 @@ export function 실행중화면({
   const 지금단계 = 단계?.줄들.find((줄) => 줄.상태 === 'now')?.seq;
 
   return (
-    <div className={['lv', 큰것 === undefined ? '' : 'big', 폰 ? 'phone' : ''].filter(Boolean).join(' ')}>
+    <div className={큰것 === undefined ? 'lv' : 'lv big'}>
       {큰것 !== undefined ? null : (
         <div className="lv-left">
           <div className="lv-sum">
@@ -243,5 +240,19 @@ export function 실행중화면({
         ))}
       </div>
     </div>
+  );
+}
+
+/**
+ * 맨 위 띠. 실행 번호나 기록 안내 대신 무엇을 어디서 실행하는지 적는다 (2026-12-07 사용자 "Run 이런거 안나오게, 그 위치에 테스트 정보").
+ * 정식(주황)과 시험(회색)은 색과 첫 글자로만 가른다
+ */
+export function 실행정보띠({ 정식, 정보, 늦춤 = false }: { 정식: boolean; 정보: string[]; 늦춤?: boolean }) {
+  const t = use말();
+  return (
+    <p className={정식 ? 'start-band rec lv-band' : 'trial-band lv-band'}>
+      <b>{정식 ? t('정식 실행') : t('시험 실행')}</b> <span>{정보.filter((글) => 글 !== '').join(' · ')}</span>
+      {늦춤 ? <span className="r">{t('동작마다 1초씩 천천히 실행')}</span> : null}
+    </p>
   );
 }

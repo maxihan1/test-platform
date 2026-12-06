@@ -7,7 +7,7 @@ import { api, type RunItemSummary, type 항목진행 } from './api.js';
 import { use말, use언어 } from './i18n.js';
 import { 실행남은글 } from './remainText.js';
 import { 제한경과글 } from './RunLiveCards.js';
-import { type 장면, type 진행줄, type 줄상태, 실행중화면 } from './RunLiveView.js';
+import { type 장면, type 진행줄, type 줄상태, 실행중화면, 실행정보띠 } from './RunLiveView.js';
 import { 막힌항목 } from './runFlow.js';
 import { type RunDetail, type 진행, type 도는것, 진행상황 } from './runProgress.js';
 import { 장면칸 } from './TrialLive.js';
@@ -89,7 +89,6 @@ export function 정식진행내용({ data, 진행목록, 남은ms }: { data: Run
   const 단계들 = use단계기록(첫것);
   // 동시에 도는 항목이 기본 둘(EXECUTION_CONCURRENCY)이라 장면도 둘까지다
   const 도는것들 = 지금.지금도는것들.slice(0, 2);
-  const 폰 = 도는것들.length === 1 && 첫것?.항목.platform === 'android';
 
   const 줄들: 진행줄[] = 실행순(data.items).map((i) => ({
     키: String(i.historyId),
@@ -102,12 +101,14 @@ export function 정식진행내용({ data, 진행목록, 남은ms }: { data: Run
   }));
 
   return (
-    <실행중화면
+    <>
+      <실행정보띠 정식 정보={[data.serviceName, t('대상 서버 {서버}', { 서버: data.env }), [...new Set(줄들.map((줄) => 줄.디바이스))].join(' / '), t('케이스 {건수}건', { 건수: data.counts.total })]} />
+      <실행중화면
       요약={{ 전체: data.counts.total, pass: data.counts.pass, fail: data.counts.fail, na: data.counts.na, blocked: data.counts.blocked ?? 0, 남은글: 실행남은글(남은ms, Date.now(), 언어) }}
       줄들={줄들}
       단계={첫것 === undefined ? null : { 줄들: 도는단계줄들(단계들, 맞는제목(첫것.절차)), 끝남: false, 시간: 제한경과글(첫것.절차, 언어, t, 첫것.프로시저 !== undefined) }}
       장면들={도는것들.map((것) => 장면하나(data.runId, 것, t))}
-      폰={폰}
-    />
+      />
+    </>
   );
 }

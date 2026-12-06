@@ -230,7 +230,7 @@ export function RunPickModal({ 케이스들, service, 초기글자, 초기서버
           mobileOn={모바일 ? mobileOn : null} 원래실행={원래실행} 디바이스글={시험.확인 === 'formal' && 선택.보임 ? 디바이스요약(t, 선택) : null} onClose={시험.확인닫기} on시작={시험.확인 === 'trial' ? 시험.시작 : 건다} />
       )}
       <중단확인 시험={시험} />
-      {시험.보기 !== 'edit' ? <시험화면 시험={시험} 케이스들={돌릴것} env={env} /> : (
+      {시험.보기 !== 'edit' ? <시험화면 시험={시험} 케이스들={돌릴것} env={env} 앱={service?.name ?? ''} /> : (
       // 첫 오류 칸을 찾는 범위다. 창 본문의 배치는 그대로 둔다
       <div ref={상자} style={{ display: 'contents' }}>
       <머리줄 디바이스={디바이스} service={service} env={env} 서버사유={서버사유} on서버={(값) => { 손댐(); setEnv(값); }}

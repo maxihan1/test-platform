@@ -12,7 +12,7 @@ import type { 여러건시험 } from './RunPickTrial.js';
 import { 결과바닥, 시험결과 } from './RunPickTrialDone.js';
 import { 장면칸 } from './TrialLive.js';
 import { 도는단계줄들, 시험막힘 } from './trialView.js';
-import { type 장면, type 진행줄, type 줄상태, 실행중화면 } from './RunLiveView.js';
+import { type 장면, type 진행줄, type 줄상태, 실행중화면, 실행정보띠 } from './RunLiveView.js';
 import { PLATFORM_LABEL } from './ui.js';
 import type { 시험줄 } from './useTrialQueue.js';
 
@@ -36,8 +36,8 @@ function 띠({ 늦춤 }: { 늦춤: boolean }) {
   );
 }
 
-export function 시험화면({ 시험, 케이스들, env }: { 시험: 여러건시험; 케이스들: CaseRow[]; env: string }) {
-  if (시험.보기 === 'running') return <진행 시험={시험} 케이스들={케이스들} />;
+export function 시험화면({ 시험, 케이스들, env, 앱 = '' }: { 시험: 여러건시험; 케이스들: CaseRow[]; env: string; /** 애플리케이션 이름 — 실행 중 띠가 적는다 */ 앱?: string }) {
+  if (시험.보기 === 'running') return <진행 시험={시험} 케이스들={케이스들} env={env} 앱={앱} />;
   return (
     <>
       <띠 늦춤={false} />
@@ -68,16 +68,13 @@ function 실행순(케이스들: CaseRow[]): CaseRow[] {
   return [...케이스들].sort((a, b) => (첫자리.get(a.procId ?? a.tcId) ?? 0) - (첫자리.get(b.procId ?? b.tcId) ?? 0) || (a.procSeq ?? 0) - (b.procSeq ?? 0));
 }
 
-/** 정식 실행과 같은 화면(RunLiveView)에 시험 줄 · 단계 · 장면을 옮겨 싣는다. 폰 차례이고 받은 그림이 세로면 장면 칸이 폰 폭으로 준다 (점검표 B14) */
-function 진행({ 시험, 케이스들 }: { 시험: 여러건시험; 케이스들: CaseRow[] }) {
+/** 정식 실행과 같은 화면(RunLiveView)에 시험 줄 · 단계 · 장면을 옮겨 싣는다 */
+function 진행({ 시험, 케이스들, env, 앱 }: { 시험: 여러건시험; 케이스들: CaseRow[]; env: string; 앱: string }) {
   const t = use말();
   const { 줄들, 지금, 도는중 } = 시험;
   // 누른 뒤 첫 시험이 시작되기 전에는 큐의 첫 칸(첫 케이스의 첫 디바이스)으로 칸을 연다
   const 첫 = 케이스들.flatMap((c) => (줄들[c.tcId] ?? []).map((칸) => 칸.platform))[0];
   const 디바이스 = 지금?.platform ?? 첫;
-  // 폰 차례여도 받은 그림이 가로로 길면(가로 전용 게임) 좁은 폰 칸을 안 쓴다. 폰 차례의 그림만 듣는다
-  const 폰차례 = 디바이스 === 'android' || 디바이스 === 'mobile';
-  const [가로그림, set가로그림] = useState(false);
   const 지금줄 = 지금 === null ? undefined : 줄들[지금.tcId]?.find((칸) => 칸.platform === 지금.platform)?.줄;
   const 부제 = 디바이스 === 'mobile' && 시험.mobileOn === 'server' ? t('가상 디바이스 · iPhone 14') : undefined;
   const 지금케이스 = 지금?.케이스 === undefined ? undefined : 케이스들.find((c) => c.tcId === 지금.케이스);
@@ -115,7 +112,6 @@ function 진행({ 시험, 케이스들 }: { 시험: 여러건시험; 케이스�
                 늦춤글={false}
                 뼈대
                 머리끝={크게단추}
-                on가로={폰차례 ? set가로그림 : undefined}
               />
             ),
           },
@@ -124,13 +120,16 @@ function 진행({ 시험, 케이스들 }: { 시험: 여러건시험; 케이스�
   return (
     <>
       {/* Android 앱은 Appium 이라 늦추지 않는다 (러너 §5.2) */}
-      <띠 늦춤={디바이스 === 'desktop' || 디바이스 === 'mobile'} />
+      <실행정보띠
+        정식={false}
+        정보={[앱, t('대상 서버 {서버}', { 서버: env }), [...new Set(줄목록.map((줄) => 줄.디바이스))].join(' / '), t('케이스 {건수}건', { 건수: 케이스들.length })]}
+        늦춤={디바이스 === 'desktop' || 디바이스 === 'mobile'}
+      />
       <실행중화면
         요약={{ 전체: 줄목록.length, pass: 수('pass'), fail: 수('fail'), na: 수('na', 'blocked'), blocked: 수('blocked') }}
         줄들={줄목록}
         단계={지금 === null ? null : { 줄들: 도는단계줄들(지금.단계들, 지금.제목들), 끝남: 지금줄?.종류 === 'done' }}
         장면들={장면칸들}
-        폰={폰차례 && !가로그림}
       />
     </>
   );
