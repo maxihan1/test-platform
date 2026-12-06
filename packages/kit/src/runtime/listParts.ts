@@ -59,33 +59,62 @@ async function 보이게하기(driver: AppDriver, 부품: string, 글자: string
   const 민다 = async (쪽: 'down' | 'up', 정도: number): Promise<boolean> =>
     (await driver.execute('mobile: scrollGesture', { elementId: 목록.elementId, direction: 쪽, percent: 정도 })) === true;
 
+  // 민 뒤에는 다시 본다 — RecyclerView 는 밀면 요소를 다른 줄에 다시 써서 앞 요소를 그대로 주면 낡았거나 엉뚱한 줄이다
+  const 다시본다 = async (): Promise<앱요소> => {
+    const 요소 = await 지금본다();
+    if (요소 === undefined) throw new Error(`${부품} — 「${글자}」가 든 요소를 다 보이게 민 뒤 다시 보이지 않는다`);
+    return 요소;
+  };
+
   const 횟수 = 설정.최대 ?? 기본횟수;
   let 요소 = await 지금본다();
-  let 아래로밀었다 = false;
+  let 찾은쪽: 'down' | 'up' | undefined;
+  let 내린수 = 0;
+  // 실제로 내려갔나 · 마지막 위 밀기 뒤에도 위가 남았나 — 목록 맨 위에서 위로 밀면 당겨서 새로고침이 돼 목록이 바뀐다
+  let 내려갔다 = false;
+  let 위가남았다 = false;
   for (const 쪽 of ['down', 'up'] as const) {
-    for (let 번 = 0; 요소 === undefined && 번 < 횟수; 번 += 1) {
+    // 위로는 아래로 민 만큼 더 간다 — 시작 자리보다 위에 있는 글자도 본다(끝없는 피드는 아래 끝이 없어 늘 최대만큼 내려간다)
+    const 상한 = 쪽 === 'down' ? 횟수 : 횟수 + 내린수;
+    for (let 번 = 0; 요소 === undefined && 번 < 상한; 번 += 1) {
       const 더있다 = await 민다(쪽, 한번);
-      if (쪽 === 'down') 아래로밀었다 = true;
+      if (쪽 === 'down') {
+        내린수 += 1;
+        내려갔다 ||= 더있다;
+      } else 위가남았다 = 더있다;
       요소 = await 지금본다();
+      if (요소 !== undefined) 찾은쪽 = 쪽;
       if (!더있다) break;
     }
     if (요소 !== undefined) break;
   }
   if (요소 === undefined) throw new Error(`「${글자}」가 든 요소를 굴려도 찾지 못했다`); // words-ok: appParts.ts 에서 옮긴 기존 오류 문구
 
-  // 목록 가장자리에 걸친 요소는 잘린 채 보인다 — 6px 만 보이는 아바타를 누르면 옆 줄이 열렸다(UI-NOTI-007). 그쪽으로 조금 밀어 다 보이게 한다
+  // 목록 가장자리에 걸친 요소는 잘린 채 보인다 — 6px 만 보이는 아바타를 누르면 옆 줄이 열렸다(UI-NOTI-007). 그쪽으로 조금 밀어 다 보이게 한다.
+  // 위 가장자리는 위로 밀어 보이게 했고 위가 남았을 때만 민다. ponytail: 굴리지 않고 보인 요소가 위 가장자리에 잘려 있으면 그대로 준다 — 목록이 맨 위인지 밀어 보지 않고는 몰라서다
   const 틀 = await 자리(목록);
   const 칸 = await 자리(요소);
-  if (칸.아래 >= 틀.아래 - 1 || 칸.위 <= 틀.위 + 1) {
-    await 민다(칸.아래 >= 틀.아래 - 1 ? 'down' : 'up', 안으로);
-    요소 = (await 지금본다()) ?? 요소;
+  let 아래로찾았다 = 찾은쪽 === 'down';
+  if (칸.아래 >= 틀.아래 - 1) {
+    // ||= 오른쪽에 두면 이미 내려갔을 때 밀기를 건너뛴다
+    const 더있다 = await 민다('down', 안으로);
+    내려갔다 ||= 더있다;
+    아래로찾았다 = true;
+    요소 = await 다시본다();
+  } else if (칸.위 <= 틀.위 + 1 && 찾은쪽 === 'up' && 위가남았다) {
+    await 민다('up', 안으로);
+    요소 = await 다시본다();
   }
   // 아래로 밀면 접히는 헤더 영역(탭 줄 · 검색 막대)이 있다 — 다음 동작이 그 탭을 못 누른다(UI-NOTI 10건). 위로 조금 당겨 다시 편다.
-  // 당겨도 요소가 목록 안에 남을 때만 당긴다. ponytail: 위로 당길 때 바로 펴지는 헤더 영역(enterAlways)만 펴진다. 맨 위에서만 펴지는 앱은 케이스가 목록을 맨 위로 굴린다
-  const 지금 = await 자리(요소);
-  if (아래로밀었다 && 지금.아래 + (틀.아래 - 틀.위) * 조금 < 틀.아래) {
+  // 실제로 내려간 목록에서, 당겨도 요소가 목록 안에 남을 때만 당긴다. ponytail: 위로 당길 때 바로 펴지는 헤더 영역(enterAlways)만 펴진다. 맨 위에서만 펴지는 앱은 케이스가 목록을 맨 위로 굴린다
+  if (아래로찾았다 && 내려갔다 && (await 자리(요소)).아래 + (틀.아래 - 틀.위) * 조금 < 틀.아래) {
     await 민다('up', 조금);
-    요소 = (await 지금본다()) ?? 요소;
+    요소 = await 다시본다();
+    // 펴진 헤더 영역만큼 목록이 내려와 요소가 다시 아래 가장자리에 걸칠 수 있다 — 그때는 요소를 다 보이게 하는 쪽을 택한다
+    if ((await 자리(요소)).아래 >= (await 자리(목록)).아래 - 1) {
+      await 민다('down', 조금);
+      요소 = await 다시본다();
+    }
   }
   return { 요소, 목록 };
 }
