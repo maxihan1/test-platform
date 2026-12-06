@@ -13,7 +13,7 @@ import { 어긋남글, 지속초, 판값들 } from './authoring-game-sim-compare
 import { 줄맞춘입력 } from './authoring-game-sim-fit.js';
 import { type 기대, type 볼값, type 값기록, type 판기록, 계산머리, 이어진조각, 판기록들 } from './authoring-learn-check.js';
 import { 결과읽기, 계획곳, 곳셈, 곳줄들, 못닿고짐, 시뮬불가읽기, 판결과 } from './authoring-learn-play.js';
-import { 값근거보기, 빌드값글, 자료근거판단 } from './authoring-game-sim-sources.js';
+import { 값근거보기, 맵복사, 빌드값글, 자료근거판단 } from './authoring-game-sim-sources.js';
 
 export { 기대여유 };
 
@@ -116,7 +116,8 @@ function 시뮬막기안(계획: { 곳?: string; 쓸것?: readonly string[]; 볼
   if ('틀림' in 맞춘) return { 막음: `${s.열쇠} — ${맞춘.틀림}` };
   const m = 입력읽기(맞춘.입력);
   if ('틀림' in m) return { 막음: `${s.열쇠} 의 입력이 틀렸다 — ${m.틀림}` };
-  const 근 = 근거틀림(m, 줄들, 빌드글(자료));
+  // 다른 장면 맵 좌표를 베낀 입력도 막는다. 이어 부르는 플레이는 안 막는다(하던 플레이가 배포 직후 서지 않게)
+  const 근 = 근거틀림(m, 줄들, 빌드글(자료)) ?? (이어판 ? null : 맵복사(자료, 넣음, 줄들));
   if (근 !== null) return { 막음: `${s.열쇠} — ${근}` };
   // 빌드 값만 쓴 칸은 그 곳 첫 판 전에 CLI 로 읽는다 — 16119 는 진 뒤에야 펼쳐 공격 간격 8초(빌드 4초)를 봤다(2026-11-29 사용자 「첫 판만 막기」)
   // 근거가 없거나 틀린 옛 계산 줄은 첫 판에서만 막는다 — 판이 있던 곳 · 이어 부른 판까지 막으면 배포 직후 하던 판이 다 선다
