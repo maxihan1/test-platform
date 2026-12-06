@@ -134,7 +134,7 @@ export function 장면칸({ 주소, 도는중, vision, 부제, 폰만: 앱폰 = 
       <div className="live-head">
         {도는중 ? <span className="pulse" aria-hidden="true" /> : null}
         <b>{!도는중 ? t('마지막 화면') : 폰칸 ? t('디바이스 화면') : t('실시간 화면')}</b>
-        <span className="live-sub">{부제 ?? (실제폰웹 ? t('실제 디바이스 Chrome') : 폰그림 ? t('Device VISION 디바이스') : t('서버 브라우저'))}</span>
+        <span className="live-sub">{부제 ?? (실제폰웹 ? t('실제 디바이스 Chrome') : 폰그림 || 앱폰 ? t('Device VISION 디바이스') : t('서버 브라우저'))}</span>
         {폰이름 === null || vision === null ? null : <span className="live-phone">{폰이름}</span>}
         {vision === null ? null : (
           <a className="btn small ghost live-vision" href={vision} target="_blank" rel="noreferrer">

@@ -7,25 +7,21 @@ import type { 항목진행 } from './api.js';
 import { t, use말, use언어, type 언어 } from './i18n.js';
 import { Modal } from './Modal.js';
 import { RunDoneItems } from './RunDoneItems.js';
-import { 기록띠, 화면카드들 } from './RunLiveCards.js';
-import { 막힌덧, 진행왼쪽, 셈알약 } from './RunLiveLeft.js';
-import { type RunDetail, 진행상황 } from './runProgress.js';
+import { 기록띠 } from './RunLiveCards.js';
+import { 막힌덧, 셈알약 } from './RunLiveLeft.js';
+import { 경과 } from './RunPickTrialRun.js';
+import { 정식진행내용 } from './RunProgressLive.js';
+import type { RunDetail } from './runProgress.js';
 import { 도는중, 준비실패 } from './runState.js';
 import { 걸린글 } from './trialView.js';
 import { 그중미확정글 } from './unconfirmed.js';
 
-/** ⑤ 실행 중 — 왼쪽 숫자 · 목록, 오른쪽 화면 카드가 처음부터 보인다 (도메인/실행 §8.16 ⑤ · 점검표 D7) */
+/** ⑤ 실행 중. 시험 실행과 같은 화면이고 맨 위 띠만 다르다 (2026-12-07 사용자) */
 function 진행내용({ data, 진행목록, 남은ms }: { data: RunDetail; 진행목록: 항목진행[]; 남은ms: number | null }) {
-  const 지금 = 진행상황(data, 진행목록);
   return (
     <>
       <기록띠 data={data} />
-      <div className="rl">
-        <진행왼쪽 data={data} 진행={지금} 남은ms={남은ms} />
-        <div className="rl-right">
-          <화면카드들 runId={data.runId} 것들={지금.지금도는것들} />
-        </div>
-      </div>
+      <정식진행내용 data={data} 진행목록={진행목록} 남은ms={남은ms} />
     </>
   );
 }
@@ -115,9 +111,11 @@ export function RunProgressModal({
             {/* 되돌릴 수 없는 일은 주 단추와 떨어진 왼쪽이다 (§8.16 「바닥」). 멈추기 확인은 이 창 위에 겹친다 */}
             {on멈추기 === undefined ? null : (
               <button className="btn ghost trial-stop" onClick={on멈추기}>
-                {t말('실행 중단')}
+                {t말('중단§버튼')}
               </button>
             )}
+            {/* 시험 실행 바닥과 같은 시작 · 경과 다음에 닫아도 된다는 안내 (2026-12-07 사용자 동일 UI) */}
+            <경과 시작시각={Date.parse(data.startedAt)} />
             <span className="rl-note">{t말('닫아도 실행은 계속되고 완료되면 알림이 옵니다')}</span>
             <button className="btn" onClick={onClose} data-first>
               {t말('닫기')}
