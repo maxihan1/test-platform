@@ -8,7 +8,8 @@ import type { 돌린판 } from './authoring-gate3.js';
 import type { 멈춘케이스 } from './authoring-proc-rerun.js';
 
 /** 결과 폴더의 표시 파일 — phone-split-off.txt 처럼 기록(.json) 이 아니라 돌린 기록으로 안 읽힌다 */
-export const 다름파일 = (결과폴더: string): string => join(결과폴더, 'spec-differs.txt');
+export const 다름이름 = 'spec-differs.txt';
+export const 다름파일 = (결과폴더: string): string => join(결과폴더, 다름이름);
 
 /** 표시한 tcId — 한 줄에 하나고 첫 단어만 본다(뒤에 메모를 붙여도 된다). 파일이 없으면 빈 목록 */
 export function 다름읽기(결과폴더: string): Set<string> {
