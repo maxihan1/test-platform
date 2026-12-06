@@ -11,7 +11,7 @@ import type { Body, Fixture } from './procedure-fake.js';
 
 const pw = vi.hoisted(() => ({ appRegistered: [] as Body[], fixtures: {} as Record<string, Fixture> }));
 const 기록 = vi.hoisted(() => [] as string[]);
-const 연결 = vi.hoisted(() => ({ 화면: '가방 창', 터치답: true, 앱: undefined as object | undefined, 앱2: undefined as object | undefined }));
+const 연결 = vi.hoisted(() => ({ 화면: '가방 창', 터치답: true, 앱: undefined as object | undefined, 앱2: undefined as object | undefined, 게임폰: undefined as object | undefined }));
 
 vi.mock('@playwright/test', () => ({
   test: Object.assign(() => {}, {
@@ -37,7 +37,7 @@ vi.mock('./phone.js', async () => {
     return { ok: true };
   };
   return {
-    폰을연다: async () => (연결.앱 !== undefined ? { driver: 연결.앱 } : { driver: { sessionId: 'x' }, game: await openGame({ PLATFORM_ENGINE: 'GAME' }, 길 as never) }),
+    폰을연다: async () => (연결.앱 !== undefined ? { driver: 연결.앱 } : { driver: 연결.게임폰 ?? { sessionId: 'x' }, game: await openGame({ PLATFORM_ENGINE: 'GAME' }, 길 as never) }),
     두대를연다: async () => [{ driver: 연결.앱 }, { driver: 연결.앱2 }],
     폰을찍는다: async () => undefined,
   };
@@ -66,7 +66,7 @@ function 절차함수(testInfo: ReturnType<typeof 가짜정보>): unknown[][] {
 beforeEach(() => {
   pw.appRegistered.length = 0;
   기록.length = 0;
-  Object.assign(연결, { 화면: '가방 창', 터치답: true, 앱: undefined, 앱2: undefined });
+  Object.assign(연결, { 화면: '가방 창', 터치답: true, 앱: undefined, 앱2: undefined, 게임폰: undefined });
   장부를비운다();
   vi.stubEnv('PLATFORM_ENGINE', 'GAME');
 });
@@ -219,6 +219,35 @@ describe('케이스 사이 앱 앞에 두기', () => {
 
     expect(가져옴).toEqual([]);
     expect(판정들().map((r) => r[1])).toEqual(['PASS', 'PASS']);
+  });
+
+  it('앱을 앞으로 가져오다 던져도 흐름을 중단하지 않고 다음 케이스로 간다', async () => {
+    const { 앱 } = 앞을아는앱({ 꾸러미: 'com.sec.android.app.launcher' });
+    연결.앱 = { ...앱, activateApp: async () => Promise.reject(new Error('instrumentation 이 죽었다')) };
+    const [a, b] = [케이스(), 케이스()];
+    흐름([a, b], async () => {
+      await test.case(a, 확인('홈이 보인다', 1, 1));
+      await test.case(b, 확인('홈이 보인다', 1, 1));
+    });
+
+    await 돌린다(pw);
+
+    expect(판정들().map((r) => r[1])).toEqual(['PASS', 'PASS']);
+  });
+
+  it('게임은 앞 화면을 묻지 않는다 — 끄고 켜기는 게임 준비 절차가 맡는다', async () => {
+    vi.stubEnv('PLATFORM_ENGINE', 'GAME');
+    const 물음 = vi.fn(async () => 'com.sec.android.app.launcher');
+    연결.게임폰 = { sessionId: 'x', capabilities: { appPackage: 'com.qa.game' }, getCurrentPackage: 물음, activateApp: vi.fn() };
+    const [a, b] = [케이스(), 케이스()];
+    흐름([a, b], async () => {
+      await test.case(a, 확인('가방이 열렸다', 1, 1));
+      await test.case(b, 확인('가방이 열렸다', 1, 1));
+    });
+
+    await 돌린다(pw);
+
+    expect(물음).not.toHaveBeenCalled();
   });
 });
 

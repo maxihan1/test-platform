@@ -8,6 +8,7 @@ import { bodyArgs, emit, platformLabel, type ProcedureBody } from './bodyArgs.js
 import { runScope, type ProcScope, type RunScope } from './context.js';
 import { 선언했나, type CaseHandle } from './defineCase.js';
 import { 게임오류를남긴다, 오브젝트목록을남긴다 } from './gameEvidence.js';
+import { 앱을앞에둔다 } from './lifecycleParts.js';
 import { 기다림상한을건다, 첫케이스값 } from './procedure.js';
 import { 끝정리 } from './gameScenario.js';
 import { 남은케이스를채운다, 멈춤을가른다, 보류인가, 한도초과 } from './procedureJudge.js';
@@ -73,7 +74,8 @@ export function 프로시저단계(procedure: ProcedureSpec, body: ProcedureBody
       // 케이스 사이에도 눌러 둔 입력을 거둔다(단독 실행과 같다). 오브젝트 목록은 시나리오에 한 벌이라 처음 Pass 가 아닌 케이스에서만,
       // 누른 동안 뜬 말풍선이 남게 거두기 전에 남긴다. 단계 오류도 처음 깨진 케이스 것이다
       케이스뒤: async (_tcId, 통과) => {
-        if (game === undefined) return;
+        // 앱이면 단독 실행과 같이 다음 케이스 전에 시험 대상 앱을 앞에 둔다
+        if (game === undefined) return 앱을앞에둔다(driver);
         if (!통과 && !목록남김) {
           목록남김 = true;
           await 오브젝트목록을남긴다(game, 실행번호, 항목번호);
