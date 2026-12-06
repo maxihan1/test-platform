@@ -1,6 +1,11 @@
 // K8 — Playwright 가 파일마다 테스트 1개를 등록하는지 본다 (SPEC §4 K표). rules.ts 가 300줄을 넘어 떼어 냈다
 
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+
 import type { Violation } from './rules.js';
+
+const run = promisify(execFile);
 
 export const K8_WHY = '문법 오류나 import 실패로 케이스가 등록되지 않는다';
 
@@ -53,4 +58,34 @@ export function checkRegistration(report: ListReport, files: string[]): Violatio
   }
 
   return out;
+}
+
+export async function registration(files: string[], filters: string[]): Promise<Violation[]> {
+  // 스캔이 PLATFORM_SCAN=1을 켜 두면 자식 playwright도 그대로 물려받아 테스트를 하나도 등록하지 않는다.
+  // 그러면 멀쩡한 파일이 전부 K8 위반으로 찍힌다. 자식에게는 지우고 넘긴다
+  const env = { ...process.env };
+  delete env.PLATFORM_SCAN;
+
+  let stdout: string;
+  try {
+    ({ stdout } = await run('npx', ['playwright', 'test', '--list', '--reporter=json', ...filters], {
+      env,
+      // 목록 JSON 은 케이스 수만큼 커진다. 32MB 상한에서 잘려 큰 작성 PR 의 반영이 전부 막혔다(2026-12-07 MDW #16199).
+      // 파일로 받아도 문자열 하나로 읽는 한계(약 512MB)는 같아서 상한만 없앤다
+      maxBuffer: Infinity,
+    }));
+  } catch (err) {
+    // 수집이 깨져도 playwright는 JSON을 stdout에 뱉고 종료 코드만 1이 된다. 그 JSON에 사유가 들어 있다
+    const partial = (err as { stdout?: unknown }).stdout;
+    if (typeof partial !== 'string' || partial.trim() === '') {
+      return [k8('(playwright)', `--list를 돌리지 못했다: ${err instanceof Error ? err.message : String(err)}`)];
+    }
+    stdout = partial;
+  }
+
+  try {
+    return checkRegistration(JSON.parse(stdout) as ListReport, files);
+  } catch (err) {
+    return [k8('(playwright)', `--list 출력을 읽지 못했다: ${err instanceof Error ? err.message : String(err)}`)];
+  }
 }
