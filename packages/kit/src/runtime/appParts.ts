@@ -224,7 +224,9 @@ export async function 권한상태에서<값>(driver: AppDriver, 바꿀: 바꿀�
 
 /**
  * 토스트 글 — 뜰 때까지 되풀이해 읽고 시간 안에 못 읽으면 빈 글. 토스트는 읽는 사이에 사라져 요소가 낡으므로 읽기 실패는 다시 읽는다.
- * `선택자` 는 토스트 상자다(앱이 그린 토스트는 그 id, 시스템 토스트는 `//android.widget.Toast`)
+ * `선택자` 는 토스트 상자다(앱이 그린 토스트는 그 id, 시스템 토스트는 `//android.widget.Toast`).
+ * 상자 자신의 글을 먼저 읽는다 — UiAutomator2 는 시스템 토스트를 화면 구조에 가짜 노드로 넣어 글만 읽히고 그 안에서 자식을 찾으면 던진다(ElementHelpers.getText).
+ * 자식부터 찾던 이전 버전은 시스템 토스트를 늘 빈 글로 읽었다(MDA 작성 #16183 PROFEDIT-009)
  */
 export async function 토스트글(driver: AppDriver, 선택자: string, 시간 = 15_000): Promise<string> {
   네이티브전용(driver, '토스트글');
@@ -235,8 +237,12 @@ export async function 토스트글(driver: AppDriver, 선택자: string, 시간 
       try {
         const 상자 = driver.$(선택자);
         if (!(await 상자.isExisting())) return false;
-        const 글칸 = 상자.$('android.widget.TextView');
-        글 = (await 글칸.isExisting()) ? await 글칸.getText() : await 상자.getText();
+        글 = await 상자.getText();
+        // 앱이 그린 토스트는 상자가 틀이라 글이 그 안 글 칸에 있다
+        if (글 === '') {
+          const 글칸 = 상자.$('android.widget.TextView');
+          if (await 글칸.isExisting()) 글 = await 글칸.getText();
+        }
       } catch {
         글 = '';
       }
