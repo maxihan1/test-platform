@@ -172,20 +172,6 @@
   }
 }
 
-/* 정식 실행 진행 창의 화면 카드 (RunLiveCards.tsx) — 창은 한 틀(runWindow.css)이고 칸 짜임은 runLive.css 다 */
-.livecards {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  /* 카드 높이를 맞춰 늘이지 않는다 — PC 카드가 폰 카드 키를 따라가 아래가 빈다 */
-  align-items: start;
-  gap: 12px;
-  margin-top: 6px;
-}
-
-.livecards.two {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-}
-
 .lc {
   display: flex;
   flex-direction: column;
@@ -266,31 +252,4 @@
 /* 장면 그림 위에 뜨는 단추라 바탕을 칠한다 — 어두운 테마에서 투명 단추의 밝은 글자가 밝은 장면에 묻혔다 */
 .lc-zoom.btn.ghost {
   background: var(--panel);
-}
-
-.lc-foot {
-  display: grid;
-  gap: 2px;
-  padding: 8px 12px;
-  font-size: 12.5px;
-  border-top: 1px solid var(--line);
-}
-
-.lc-st {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-}
-
-.lc-st .lim {
-  flex: none;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-faint);
-}
-
-@media (max-width: 760px) {
-  .livecards.two {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }

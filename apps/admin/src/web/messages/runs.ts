@@ -53,7 +53,6 @@ export const 실행말: Record<string, string> = {
   '모두 {수}번 실행': 'Runs {수} times in all',
   '시험 실행 중단함': 'Trial run stopped',
   '결과는 이 창에서만 보이고 실행 기록에 남지 않습니다': 'Results show only in this window and are not saved to run history',
-  '시험 차례': 'Trial queue',
   '첫 단계를 기다리는 중': 'Waiting for the first step',
   '{번호}단계 · {제목}': 'Step {번호} · {제목}',
   '총 {시간}': '{시간} total',
@@ -201,6 +200,7 @@ export const 실행말: Record<string, string> = {
   '자동 포함': 'Auto-included',
   // 실행 창 한 틀의 머리 — 단계 표시와 닫기 × (도메인/실행 §8.16)
   '단계': 'Steps',
+  '단계 {번호} / {전체}': 'Step {번호} / {전체}',
   '창 닫기': 'Close window',
   // 실행 창 케이스 표의 열과 입력값 열 (도메인/실행 §8.16 ① · 시안 A)
   '{수}개 펼치기 ▾': 'Show {수} ▾',
@@ -301,11 +301,8 @@ export const 실행말: Record<string, string> = {
   '{끝난} / {전체} 완료': '{끝난} / {전체} done',
   // 정식 실행 진행 창 ⑤ (도메인/실행 §8.16 · RunLiveLeft · RunLiveCards)
   '종료': 'Ended',
-  '{전체}단계 중 {번호}번째 · {제목}': 'Step {번호} of {전체} · {제목}',
-  '{전체}단계 중 {번호}번째': 'Step {번호} of {전체}',
   '{경과} / 제한 {제한}': '{경과} / limit {제한}',
   '닫아도 실행은 계속되고 완료되면 알림이 옵니다': 'The run keeps going if you close this. You will be notified when it ends',
-  '앱을 여는 중': 'Opening the app',
   '디바이스 화면은 Device VISION 에서 봅니다': 'Watch the phone screen in Device VISION',
   'RUN {번호} 진행 보기 · {끝난} / {전체} 완료': 'Show RUN {번호} progress · {끝난} / {전체} done',
   '{케이스} 실행 중': '{케이스} running',
@@ -475,8 +472,6 @@ export const 실행말: Record<string, string> = {
   // 정식 실행 진행 창 맨 위 띠 · 화면 카드 (RunProgressModal.tsx · RunLiveCards.tsx · 7차 시안 ⑦)
   '정식 실행': 'Run',
   '완료되면 실행 기록에 남고 리포트를 만들 수 있습니다 · RUN {번호}': 'When it ends, it is saved to run history and you can make a report · RUN {번호}',
-  '완료되면 RUN {번호} 결과에 다시 실행으로 추가됩니다': 'When it ends, it is added to RUN {번호} results as a rerun',
-  '완료되면 이 케이스 상세에 남습니다': 'When it ends, it stays in this case’s detail',
   '가상 디바이스 · iPhone 14': 'Virtual device · iPhone 14',
   '크게 보기': 'Enlarge',
   '작게 보기': 'Shrink',
@@ -497,7 +492,6 @@ export const 실행말: Record<string, string> = {
   '종료된 순간의 화면': 'Screen at the moment it ended',
   '실행 서버와 연결이 끊겼습니다. 다시 연결하는 중입니다': 'Lost the connection to the run server. Reconnecting',
   // 진행 창의 PC 카드 (RunLiveCards · GAME-F4-06)
-  '사용 가능한 Windows PC 를 기다리는 중': 'Waiting for a free Windows PC',
   '게임을 여는 중': 'Opening the game',
   // PC 카드의 화면 영상 (PcScreen.tsx)
   '이 브라우저에서는 PC 화면을 볼 수 없습니다. Chrome 이나 Edge 로 여세요': 'This browser cannot show the PC screen. Open it in Chrome or Edge',
