@@ -287,6 +287,22 @@ describe('기록남기며비우기 — 끊긴 자리부터 다시 시작할 때 
     expect(readFileSync(join(임시, 'glossary', 'shop.md'), 'utf8')).toBe('용어');
     expect(readFileSync(join(임시, 'gate3-part-shop-2.json'), 'utf8')).toBe('{"보조":1}');
   });
+
+  it('기획서와 다름 표시와 앱 · 게임의 같은 Fail 기록도 남긴다 — 없으면 이어하기 뒤 같은 케이스를 다시 실행하고 Fail 횟수를 0 부터 센다(MDA #16183 → #16190)', () => {
+    const 임시 = mkdtempSync(join(tmpdir(), 'gate3-임시-'));
+    writeFileSync(join(임시, 'spec-differs.txt'), 'MDA-001 금액 다름\n');
+    writeFileSync(join(임시, 'gate3-app-빨강.jsonl'), '{"앱":1}\n');
+    writeFileSync(join(임시, 'gate3-game-빨강.jsonl'), '{"게임":1}\n');
+    writeFileSync(join(임시, 'phone-split-off.txt'), 'R3CX 2\n');
+
+    기록남기며비우기(임시, () => {
+      rmSync(임시, { recursive: true, force: true });
+      mkdirSync(임시);
+    });
+
+    expect(readdirSync(임시).sort()).toEqual(['gate3-app-빨강.jsonl', 'gate3-game-빨강.jsonl', 'spec-differs.txt']);
+    expect(readFileSync(join(임시, 'spec-differs.txt'), 'utf8')).toBe('MDA-001 금액 다름\n');
+  });
 });
 
 describe('판들읽기 — 돌려 보기 명령이 다음 차례 길이와 빨간 까닭을 읽는다', () => {

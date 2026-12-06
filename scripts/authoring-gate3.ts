@@ -57,7 +57,8 @@ export function 돌린기록들(결과폴더: string, 꼴: { test: (이름: stri
 export function 기록남기며비우기(임시: string, 비우기: () => void): number {
   const 남길 = [
     // 1번 기록(once-)도 남긴다. 웹 준비 도우미 검사가 표본 실행 Pass 근거로 읽는다(authoring-check-web-prep · PRP-F4-01)
-    ...이름들(임시).filter((n) => 돌린기록꼴.test(n) || /^gate3-(game|app)-.*\.json$/.test(n) || /^once-.*\.json$/.test(n) || /^summary-[^/]+\.md$/.test(n) || n === 내용때표), // 게임 · 앱 폰 기록(authoring-run3-game 게임기록꼴 · 앱기록꼴)도
+    // 기획서와 다름 표시(authoring-app-differs 다름파일)와 같은 Fail 을 세는 줄(authoring-proc-rerun 빨강파일 · .jsonl)도 남긴다. 없으면 이어하기 뒤 같은 케이스를 다시 실행하고 Fail 횟수를 0 부터 센다(MDA #16183 → #16190)
+    ...이름들(임시).filter((n) => 돌린기록꼴.test(n) || /^gate3-(game|app)-.*\.jsonl?$/.test(n) || /^once-.*\.json$/.test(n) || /^summary-[^/]+\.md$/.test(n) || n === 내용때표 || n === 'spec-differs.txt'), // 게임 · 앱 폰 기록(authoring-run3-game 게임기록꼴 · 앱기록꼴)도
     ...이름들(join(임시, 'glossary'))
       .filter((n) => n.endsWith('.md'))
       .map((n) => join('glossary', n)),
