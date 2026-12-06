@@ -17,7 +17,7 @@ import { 앱케이스말, 폰실행 } from './authoring-run3-game.js';
 import { Fail기록말 } from './authoring-run3-plan.js';
 import { 자리기다리기, 자리놓기 } from './authoring-slot.js';
 import { 교대알림찍기 } from './authoring-main-handoff.js';
-import { 웹묶음계정 } from './authoring-web-accounts.js';
+import { 웹묶음계정, 케이스가쓴계정번호들 } from './authoring-web-accounts.js';
 
 /** 웹 돌려 보기를 한 번 부를 때 돌릴 시간 — Bash 도구 상한이 10분이라 나눠 돈다. 웹 케이스는 30초 한도라 잘리지 않고, 나눠야 브라우저 자리가 돌아간다(폰 · PC 는 뒤에서 케이스 한도까지 돈다 — authoring-run3-bg) */
 export const 차례예산 = 7.5 * 60_000;
@@ -105,7 +105,16 @@ export function 케이스경로(트리: string, 인자: string): string | null {
   return 상대 === '' || 상대.startsWith('..') ? null : 상대.split('\\').join('/');
 }
 
-function 돌리기(트리: string, 결과폴더: string, 이름: string, 파일들: readonly string[], 회수: number, 기기: string, 상한: number, 덧 = { 느림: true, 추적: false }): Promise<number> {
+/** Playwright 자식 환경. 계정은 묶음 계정 글이 있으면 그것을 넣는다(authoring-web-accounts) */
+export const 자식환경 = (기본: NodeJS.ProcessEnv, 결과폴더: string, 이름: string, 덧: { 느림: boolean; 계정?: string }): NodeJS.ProcessEnv => ({
+  ...기본,
+  ...(덧.느림 ? { PLATFORM_SLOW_API: '1' } : {}),
+  ...(덧.계정 === undefined ? {} : { PLATFORM_ACCOUNTS: 덧.계정 }),
+  PLAYWRIGHT_JSON_OUTPUT_FILE: join(결과폴더, `${이름}.json`),
+  PLATFORM_OUTPUT_ID: 이름,
+});
+
+function 돌리기(트리: string, 결과폴더: string, 이름: string, 파일들: readonly string[], 회수: number, 기기: string, 상한: number, 덧: { 느림: boolean; 추적: boolean; 계정?: string } = { 느림: true, 추적: false }): Promise<number> {
   const 로그 = openSync(join(결과폴더, `${이름}.log`), 'w');
   // 전체 시간 상한 — 어림보다 길어져도 Bash 10분 상한 전에 Playwright 가 스스로 멈추고 끝낸 회차까지 기록을 쓴다(2026-10-19 실측)
   const 인자 = ['playwright', 'test', ...파일들.map((f) => `tests/${f}`), `--project=${기기}`, '--workers=1', `--repeat-each=${회수}`, `--global-timeout=${Math.round(상한)}`, '--reporter=line,json', ...(덧.추적 ? ['--trace=on'] : [])];
@@ -113,7 +122,7 @@ function 돌리기(트리: string, 결과폴더: string, 이름: string, 파일�
     cwd: 트리,
     // 산출물 폴더를 기록마다 가른다 — Playwright 는 시작할 때 출력 폴더를 비워 나란히 도는 PC · 휴대폰이 서로 지운다
     // 1번 돌려 보기는 응답을 안 늦춘다 — 부른 쪽이 앞에 붙인 PLATFORM_SLOW_API · PLATFORM_PARAMS 는 그대로 간다
-    env: { ...process.env, ...(덧.느림 ? { PLATFORM_SLOW_API: '1' } : {}), PLAYWRIGHT_JSON_OUTPUT_FILE: join(결과폴더, `${이름}.json`), PLATFORM_OUTPUT_ID: 이름 },
+    env: 자식환경(process.env, 결과폴더, 이름, 덧),
     stdio: ['ignore', 로그, 로그],
   });
   return new Promise((풀림) => {
@@ -166,7 +175,7 @@ async function 자리받아(시작: number, 열쇠: string, 일: () => Promise<v
  * 기록은 `once-<묶음>-<번호>` 라 3회 판정에 안 섞인다.
  * 14644 보조는 이 명령이 없어 Playwright 를 손으로 120번 돌렸고 97번은 산출물 폴더를 안 갈라 넷이 서로 지울 수 있었다(PRD-F14-02)
  */
-async function 한번(트리: string, 결과폴더: string, 이름: string, 파일들: string[], 기기들: readonly string[], 추적: boolean, 산출물: string): Promise<number> {
+async function 한번(트리: string, 결과폴더: string, 이름: string, 파일들: string[], 기기들: readonly string[], 추적: boolean, 산출물: string, 계정?: string): Promise<number> {
   const 시작 = Date.now();
   const 머리 = `once-${이름}`;
   const 돈: { 기기: string; 이름: string }[] = [];
@@ -176,7 +185,7 @@ async function 한번(트리: string, 결과폴더: string, 이름: string, 파�
       자리받아(시작, 줄열쇠(트리, `한번-${이름}`, 기기), async () => {
         const 기록 = 기록이름(기기);
         돈.push({ 기기, 이름: 기록 });
-        await 돌리기(트리, 결과폴더, 기록, 파일들, 1, 기기, 차례예산 - (Date.now() - 시작), { 느림: false, 추적 });
+        await 돌리기(트리, 결과폴더, 기록, 파일들, 1, 기기, 차례예산 - (Date.now() - 시작), { 느림: false, 추적, ...(계정 === undefined ? {} : { 계정 }) });
       }),
     ),
   );
@@ -271,16 +280,14 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     if (!env.PLATFORM_BASE_URL) console.error('PLATFORM_BASE_URL 이 없다 — 프롬프트의 대상 서버 목록에서 운영 아닌 주소를 골라 `PLATFORM_BASE_URL=<주소> npm run -s authoring:run -- …` 로 다시 부른다');
     return !env.PLATFORM_BASE_URL;
   };
-  // 보조 · 한번은 묶음마다 일반 회원 N 계정으로 돈다 — Playwright 자식이 process.env 를 물려받는다(돌리기)
-  const 묶음계정 = 모드 === '마지막' || !env.PLATFORM_BASE_URL ? null : 웹묶음계정(결과폴더, 이름, env.PLATFORM_ACCOUNTS, env.PLATFORM_BASE_URL);
-  if (묶음계정 !== null) {
-    if (묶음계정.글 !== undefined) process.env.PLATFORM_ACCOUNTS = 묶음계정.글;
-    console.log(묶음계정.말);
-  }
+  // 보조 · 한번은 묶음마다 일반 회원 N 계정으로 실행한다. 케이스가 계정 칸에 직접 적은 일반 회원 N 은 묶음에 주지 않는다
+  const 묶음계정 = 모드 === '마지막' || !env.PLATFORM_BASE_URL ? null : 웹묶음계정(결과폴더, 이름, env.PLATFORM_ACCOUNTS, env.PLATFORM_BASE_URL, 케이스가쓴계정번호들(케이스들.map((f) => f.글)));
+  if (묶음계정 !== null) console.log(묶음계정.말);
+  const 계정 = 묶음계정?.글;
   if (모드 === '한번') {
     if (주소없음()) return 2;
     if (휴대폰 && !휴대폰만) console.log('[1번 돌려 보기] 휴대폰은 안 돈다 — 1번은 기기 하나만 돈다. 휴대폰만 보려면 --mobile-only, 둘 다는 보조 한 판과 마지막 전체 돌려 보기에서 돈다');
-    return 한번(트리, 결과폴더, 이름, Object.keys(대상).sort(), 기기들, 추적, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts');
+    return 한번(트리, 결과폴더, 이름, Object.keys(대상).sort(), 기기들, 추적, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts', 계정);
   }
 
   const 읽기 = () => {
@@ -308,7 +315,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
         const 기록 = 기록이름(기기);
         고른.로그.push(join(결과폴더, `${기록}.log`));
         // 먼저 돌리는 1번은 응답을 안 늦춘다 — 안 늦춰도 빨가야 타이밍과 상관없이 틀린 것이다(기다림이 빠진 케이스는 여기서 초록이 된다)
-        await 돌리기(트리, 결과폴더, 기록, 고른.파일들, 차례.번, 기기, 남은예산, { 느림: 모드 !== '마지막' || 차례.번 !== 1, 추적: false });
+        await 돌리기(트리, 결과폴더, 기록, 고른.파일들, 차례.번, 기기, 남은예산, { 느림: 모드 !== '마지막' || 차례.번 !== 1, 추적: false, ...(계정 === undefined ? {} : { 계정 }) });
       });
       return 기다림 === null ? { ...고른, 자리없음: true } : { ...고른, 기다림 };
     }),
