@@ -7,7 +7,7 @@ import { 리포트검사, type 펀QA리포트 } from '../apps/admin/src/authorin
 import { 게임자리, 요소상한 } from './authoring-game.js';
 import { type 지도줄, 지금지도, 지도읽기 } from './authoring-game-find.js';
 import { 부른다 } from './authoring-io.js';
-import { type 판기록, 판기록들 } from './authoring-learn-check.js';
+import { type 판기록, 앞조각들, 판기록들, 플레이조각 } from './authoring-learn-check.js';
 import { 놀이시작뒤, 상태읽기 } from './authoring-learn-io.js';
 import { type 곳플레이, type 학습닫힘, 곳플레이들, 무향상상한, 저장읽기, 최고플레이, 측정플레이들, 학습닫힘셈 } from './authoring-funqa-learn.js';
 import { 곳셈, 남은깰곳 } from './authoring-learn-play.js';
@@ -126,13 +126,19 @@ function 측정남은지표(줄들: readonly 지도줄[], 기록들: readonly �
   });
 }
 
-/** 스테이지마다 측정 플레이 이름 — 학습이 닫힌 뒤의 플레이만이다. 리포트 세션이 이것만 잰다(학습 플레이는 측정에 안 센다 · 결정 46) */
-export function 측정플레이목록(자료: string, 줄들: readonly 지도줄[]): { 스테이지: string; 닫힘: 학습닫힘 | null; 이름들: string[] }[] {
+/**
+ * 스테이지마다 측정 플레이 이름 — 학습이 닫힌 뒤의 플레이만이다. 리포트 세션이 이것만 잰다(학습 플레이는 측정에 안 센다 · 결정 46).
+ * 조각 — 시간 한도로 끊겨 이어 부른 플레이의 앞 조각 이름(마지막 조각 이름 → 앞 조각들). 앞 웨이브 2초 기록이 앞 조각에 있어 리포트가 같이 읽는다
+ */
+export function 측정플레이목록(자료: string, 줄들: readonly 지도줄[]): { 스테이지: string; 닫힘: 학습닫힘 | null; 이름들: string[]; 조각?: Record<string, string[]> }[] {
   const 기록들 = 놀이시작뒤(자료, 판기록들(자료));
   const 저장 = 저장읽기(자료);
+  const 앞 = 앞조각들(기록들);
   return [...측정할곳(줄들)].map((곳) => {
     const 닫힘 = 학습닫힘셈(줄들, 기록들, 곳, 저장);
-    return { 스테이지: 곳, 닫힘, 이름들: 닫힘 === null ? [] : 측정플레이들(곳플레이들(줄들, 기록들, 곳), 닫힘).map((p) => p.기록.이름) };
+    const 들 = 닫힘 === null ? [] : 측정플레이들(곳플레이들(줄들, 기록들, 곳), 닫힘);
+    const 조각 = Object.fromEntries(들.flatMap((p) => { const 앞들 = 플레이조각(앞, p.기록).slice(0, -1).map((x) => x.이름); return 앞들.length === 0 ? [] : [[p.기록.이름, 앞들]]; }));
+    return { 스테이지: 곳, 닫힘, 이름들: 들.map((p) => p.기록.이름), ...(Object.keys(조각).length === 0 ? {} : { 조각 }) };
   });
 }
 
@@ -188,7 +194,7 @@ export function 리포트프롬프트(서비스: string, 자료: string): string
     `\`[단계] fun QA 리포트\` 를 말하고 시작해라. ${서비스} 게임의 fun QA 플레이가 끝났다. 이제 다시 플레이하지 않는다. 디바이스도 놓았다.`,
     '지침 `.claude/skills/tpx-author/references/funqa-report.md` 를 먼저 읽고 그대로 한다.',
     `- 이번 fun QA 의 플레이 기록: ${join(자료, 게임자리.조작기록)} 에서 이름(UTC 17자리 시각)이 ${시작 ?? '(놀이시작 없음 · 폴더의 모든 기록)'} 이후인 것만 측정한다. 그 앞 것은 게임 기능 작성이 남긴 기록이다`,
-    ...(측정.length === 0 ? [] : [`- 지표는 스테이지마다 아래 측정 플레이(학습이 닫힌 뒤 · 가장 좋은 작전으로 한 플레이)만 잰다. 학습 플레이는 작전을 바꿔 가며 한 것이라 지표 값 · plays 에 넣지 않는다(결정 46): ${측정.map((x) => `${x.스테이지} ${x.닫힘 === null ? '학습 안 닫힘 · 측정 0회' : `학습 닫힘(${x.닫힘.까닭}) · 측정 ${x.이름들.length}회(${x.이름들.join(' · ') || '없음'})`}`).join(' / ')}`]),
+    ...(측정.length === 0 ? [] : [`- 지표는 스테이지마다 아래 측정 플레이(학습이 닫힌 뒤 · 가장 좋은 작전으로 한 플레이)만 잰다. 학습 플레이는 작전을 바꿔 가며 한 것이라 지표 값 · plays 에 넣지 않는다(결정 46): ${측정.map((x) => `${x.스테이지} ${x.닫힘 === null ? '학습 안 닫힘 · 측정 0회' : `학습 닫힘(${x.닫힘.까닭}) · 측정 ${x.이름들.length}회(${x.이름들.map((n) => (x.조각?.[n] === undefined ? n : `${n} + 시간 한도로 끊긴 앞 조각 ${x.조각[n].join(' · ')}`)).join(' · ') || '없음'})`}`).join(' / ')}. 앞 조각이 붙은 플레이는 조각을 합쳐 한 플레이로 잰다(앞 웨이브 기록이 앞 조각에 있다)`]),
     `- 게임 지도: ${join(자료, 게임자리.지도)}. \`STAGE\` 줄이 스테이지다`,
     `- 시뮬 입력 · 계산: ${join(자료, 'game-calc')} · 값 파일: ${join(자료, 게임자리.값파일)}`,
     있는.length === 0
