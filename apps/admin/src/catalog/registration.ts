@@ -7,6 +7,9 @@ import type { Violation } from './rules.js';
 
 const run = promisify(execFile);
 
+// 저장소 전체 목록 JSON 이 2026-12-07 에 30MB 였다. 상한을 아예 없애면 문자열 한계(약 512MB)에서 K8 줄 없이 프로세스가 죽어 넉넉한 유한 값으로 둔다
+const LIST_MAX_BUFFER = 256 * 1024 * 1024;
+
 export const K8_WHY = '문법 오류나 import 실패로 케이스가 등록되지 않는다';
 
 export function k8(file: string, what: string, line = 1): Violation {
@@ -70,11 +73,14 @@ export async function registration(files: string[], filters: string[]): Promise<
   try {
     ({ stdout } = await run('npx', ['playwright', 'test', '--list', '--reporter=json', ...filters], {
       env,
-      // 목록 JSON 은 케이스 수만큼 커진다. 32MB 상한에서 잘려 큰 작성 PR 의 반영이 전부 막혔다(2026-12-07 MDW #16199).
-      // 파일로 받아도 문자열 하나로 읽는 한계(약 512MB)는 같아서 상한만 없앤다
-      maxBuffer: Infinity,
+      // 목록 JSON 은 케이스 수만큼 커진다. 32MB 상한에서 잘려 큰 작성 PR 의 반영이 전부 막혔다(2026-12-07 MDW #16199)
+      maxBuffer: LIST_MAX_BUFFER,
     }));
   } catch (err) {
+    // 잘린 JSON 을 읽으면 원인이 안 보이는 파싱 오류만 남는다
+    if ((err as { code?: unknown }).code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') {
+      return [k8('(playwright)', `--list 출력이 ${LIST_MAX_BUFFER / 1024 / 1024}MB 를 넘어 끝까지 읽지 못했다`)];
+    }
     // 수집이 깨져도 playwright는 JSON을 stdout에 뱉고 종료 코드만 1이 된다. 그 JSON에 사유가 들어 있다
     const partial = (err as { stdout?: unknown }).stdout;
     if (typeof partial !== 'string' || partial.trim() === '') {
