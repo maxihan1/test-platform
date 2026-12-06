@@ -175,7 +175,7 @@ describe('정식 실행 진행 창 — 장면 · 단계 (시안 A ⑤)', () => {
     const { rerender } = render(
       <RunProgressModal data={실행([항목(4, 'windows-ps5')])} 진행목록={[{ historyId: 4, timeoutMs: 300000, live: true }]} onClose={() => {}} />,
     );
-    expect(장면들()[0]!.querySelector('.live-wait')?.textContent).toBe('사용할 디바이스를 찾는 중');
+    expect(장면들()[0]!.querySelector('.live-wait')?.textContent).toBe('사용 가능한 Windows PC 를 기다리는 중');
     rerender(
       <RunProgressModal
         data={실행([항목(4, 'windows-ps5')])}

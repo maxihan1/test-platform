@@ -109,7 +109,25 @@ function 케이스줄({ 줄, 차례, 디바이스보임, 지금 }: { 줄: 진행
   );
 }
 
+// 5000건짜리 실행도 2초마다 다시 그린다. 줄이 이보다 많으면 지금 실행 중인 덩어리 앞뒤만 그리고 나머지는 건수로 적는다
+const 줄최대 = 200;
+const 앞덩어리 = 20;
+const 그릴덩어리 = 100;
+
+const 건수 = (ds: 덩어리[]) => ds.reduce((n, d) => n + d.줄들.length, 0);
+
+/** 그릴 덩어리와 앞뒤로 접은 건수. 실행 중인 덩어리가 없으면 첫 대기, 그것도 없으면(다 완료) 끝에서 앞으로 센다 */
+export function 보일자리(덩어리들: 덩어리[], 줄수: number): { 보일: 덩어리[]; 앞남은: number; 뒤남은: number } {
+  if (줄수 <= 줄최대) return { 보일: 덩어리들, 앞남은: 0, 뒤남은: 0 };
+  const 찾기 = (상태: 줄상태) => 덩어리들.findIndex((d) => d.줄들.some((줄) => 줄.상태 === 상태));
+  const 기준 = [찾기('run'), 찾기('wait')].find((i) => i >= 0) ?? 덩어리들.length - 1;
+  const 시작 = Math.max(0, Math.min(기준 - 앞덩어리, 덩어리들.length - 그릴덩어리));
+  const 끝 = 시작 + 그릴덩어리;
+  return { 보일: 덩어리들.slice(시작, 끝), 앞남은: 건수(덩어리들.slice(0, 시작)), 뒤남은: 건수(덩어리들.slice(끝)) };
+}
+
 function 케이스목록({ 줄들 }: { 줄들: 진행줄[] }) {
+  const t = use말();
   const 덩어리들 = 덩어리로(줄들);
   const 디바이스보임 = new Set(줄들.map((줄) => 줄.디바이스)).size > 1;
   // 사람이 누른 것만 기억한다. 누르지 않은 프로시저는 줄이 적으면 다 펼치고 많으면 도는 것만 펼친다
@@ -130,9 +148,12 @@ function 케이스목록({ 줄들 }: { 줄들: 진행줄[] }) {
     칸.scrollTop = 위 !== null && li.offsetTop + li.offsetHeight - 위 <= 칸.clientHeight ? 위 : Math.max(0, li.offsetTop - 칸.clientHeight / 3);
   }, [지금키]);
 
+  const { 보일, 앞남은, 뒤남은 } = 보일자리(덩어리들, 줄들.length);
+
   return (
     <div className="lv-list" ref={목록}>
-      {덩어리들.map((d) => {
+      {앞남은 === 0 ? null : <p className="hint lv-more">{t('외 {건수}건', { 건수: 앞남은 })}</p>}
+      {보일.map((d) => {
         const 도는 = d.줄들.some((줄) => 줄.상태 === 'run');
         const 열림 = d.procId === null || (누름[d.키] ?? (도는 || 줄들.length <= 다펼칠최대));
         return (
@@ -148,6 +169,7 @@ function 케이스목록({ 줄들 }: { 줄들: 진행줄[] }) {
           </section>
         );
       })}
+      {뒤남은 === 0 ? null : <p className="hint lv-more">{t('외 {건수}건', { 건수: 뒤남은 })}</p>}
     </div>
   );
 }
@@ -194,7 +216,7 @@ export function 실행중화면({
   요약: 진행요약;
   줄들: 진행줄[];
   /** 지금 케이스의 단계. 아직 도는 케이스가 없으면 null. 시간은 정식 실행의 경과 / 제한 */
-  단계: { 줄들: 도는단계줄[]; 끝남: boolean; 시간?: string | null } | null;
+  단계: { 줄들: 도는단계줄[]; 끝남: boolean; 시간?: string | null; /** 저장한 단계 제목을 아는가. 모르면 받은 단계만 쌓여 줄 수가 전체가 아니다 */ 제목앎?: boolean } | null;
   장면들: 장면[];
 }) {
   const t = use말();
@@ -223,7 +245,7 @@ export function 실행중화면({
           <케이스목록 줄들={줄들} />
           <div className="lv-steps">
             <div className="lv-steps-h">
-              <span>{지금단계 === undefined || 단계 === null ? t('단계') : t('단계 {번호} / {전체}', { 번호: 지금단계, 전체: 단계.줄들.length })}</span>
+              <span>{지금단계 === undefined || 단계 === null ? t('단계') : 단계.제목앎 === false ? t('{번호}단계', { 번호: 지금단계 }) : t('단계 {번호} / {전체}', { 번호: 지금단계, 전체: 단계.줄들.length })}</span>
               {단계?.시간 == null ? null : <span className="hint">{단계.시간}</span>}
             </div>
             <단계목록 줄들={단계?.줄들 ?? []} 끝남={단계?.끝남 ?? false} />

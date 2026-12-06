@@ -4,7 +4,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
-import { type 장면, type 진행요약, type 진행줄, type 줄상태, 덩어리로, 실행정보띠, 실행중화면 } from './RunLiveView.js';
+import { type 장면, type 진행요약, type 진행줄, type 줄상태, 덩어리로, 보일자리, 실행정보띠, 실행중화면 } from './RunLiveView.js';
+import { 장면칸 } from './TrialLive.js';
 import type { 도는단계줄 } from './trialView.js';
 
 afterEach(cleanup);
@@ -185,5 +186,40 @@ describe('맨 위 띠', () => {
     render(<실행정보띠 정식={false} 정보={['데모마켓']} 늦춤 />);
 
     expect(document.querySelector('.lv-band .r')?.textContent).toBe('동작마다 1초씩 천천히 실행');
+  });
+});
+
+describe('큰 실행 · 제목 모르는 단계 · PC 기다림', () => {
+  it('줄이 200건을 넘으면 지금 실행 중인 줄 앞뒤만 그리고 나머지는 건수로 적는다 — 2초마다 다시 그린다', () => {
+    const 줄들 = Array.from({ length: 250 }, (_, i) => 줄(`ZZV-${String(i).padStart(3, '0')}`, i < 150 ? 'pass' : i === 150 ? 'run' : 'wait'));
+    그린다(줄들);
+
+    expect(케이스줄들()).toHaveLength(100);
+    expect(케이스줄들()[0]!.querySelector('.lv-sub')?.textContent).toBe('ZZV-130');
+    expect(document.querySelector('.lv-case.cur .lv-sub')?.textContent).toBe('ZZV-150');
+    expect([...document.querySelectorAll('.lv-more')].map((p) => p.textContent)).toEqual(['외 130건', '외 20건']);
+  });
+
+  it('다 완료된 큰 실행은 끝 쪽 100건을 그린다', () => {
+    const { 보일, 앞남은, 뒤남은 } = 보일자리(덩어리로(Array.from({ length: 250 }, (_, i) => 줄(`ZZV-${String(i)}`, 'pass'))), 250);
+
+    expect([보일.length, 앞남은, 뒤남은]).toEqual([100, 150, 0]);
+  });
+
+  it('저장한 단계 제목을 모르면 헤더에 분모를 적지 않는다 — 받은 단계만 쌓여 줄 수가 전체가 아니다', () => {
+    const 단계줄들: 도는단계줄[] = [
+      { seq: 5, title: '앞 단계', 상태: 'done' },
+      { seq: 6, title: '지금 단계', 상태: 'now', ms: 2000 },
+    ];
+    그린다([줄('ZZV-001', 'run')], { 단계: { 줄들: 단계줄들, 끝남: false, 제목앎: false } });
+
+    expect(document.querySelector('.lv-steps-h')?.textContent).toBe('6단계');
+  });
+
+  it('PC 를 할당받기 전 Windows 장면 칸은 빈 PC 를 기다린다고 적는다 — 디바이스를 찾는 중이 아니다', () => {
+    render(<장면칸 주소={null} 도는중 vision={null} 폰만 PC 늦춤글={false} />);
+
+    expect(screen.getByText('사용 가능한 Windows PC 를 기다리는 중')).toBeTruthy();
+    expect(screen.queryByText('사용할 디바이스를 찾는 중')).toBeNull();
   });
 });

@@ -109,12 +109,14 @@ interface Props {
   머리끝?: ReactNode;
   /** 윈도우 PC 케이스가 PC 를 잡았으면 그 화면 영상 흐름 주소 — 장면 사진 대신 그린다 (도메인/게임 §3.10 「증적 · 결과」) */
   영상주소?: string | null;
+  /** 윈도우 PC 항목인가. PC 를 할당받기 전 안내가 디바이스 찾기가 아니라 빈 PC 기다리기다 — 정식 실행은 120분까지 기다린다 (도메인/게임 §3.10) */
+  PC?: boolean;
   /** 받은 그림이 가로로 긴지 — 첫 그림과 화면이 돌 때 알린다 */
   on가로?: (가로: boolean) => void;
 }
 
 /** 시작한 테스트 모드 하나의 칸. 끝나도 마지막 장면을 그대로 둔다. 장면 없이 끝났으면 칸을 그리지 않는다 */
-export function 장면칸({ 주소, 도는중, vision, 부제, 폰만: 앱폰 = false, 모바일웹 = false, 늦춤글 = true, 뼈대 = false, 폰이름 = null, 머리끝, 영상주소 = null, on가로 }: Props) {
+export function 장면칸({ 주소, 도는중, vision, 부제, 폰만: 앱폰 = false, 모바일웹 = false, 늦춤글 = true, 뼈대 = false, 폰이름 = null, 머리끝, 영상주소 = null, on가로, PC = false }: Props) {
   const t = use말();
   const 실제폰웹 = 모바일웹 && vision !== null;
   const { 그림, 폰그림, 비었나, 못닿음 } = use장면(영상주소 === null ? 주소 : null, 도는중, 앱폰);
@@ -157,7 +159,9 @@ export function 장면칸({ 주소, 도는중, vision, 부제, 폰만: 앱폰 = 
         ) : 그림 === null ? (
           <p className="live-wait">
             {앱폰 && vision === null
-              ? t('사용할 디바이스를 찾는 중')
+              ? PC
+                ? t('사용 가능한 Windows PC 를 기다리는 중')
+                : t('사용할 디바이스를 찾는 중')
               : 폰칸
                 ? t('디바이스 화면을 기다리고 있습니다')
                 : vision !== null

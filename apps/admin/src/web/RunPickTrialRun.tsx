@@ -108,6 +108,7 @@ function 진행({ 시험, 케이스들, env, 앱 }: { 시험: 여러건시험; �
                 vision={지금.vision}
                 부제={부제}
                 폰만={지금.platform === 'android' || PC항목인가(지금.platform)}
+                PC={PC항목인가(지금.platform)}
                 모바일웹={지금.platform === 'mobile'}
                 늦춤글={false}
                 뼈대
@@ -128,7 +129,7 @@ function 진행({ 시험, 케이스들, env, 앱 }: { 시험: 여러건시험; �
       <실행중화면
         요약={{ 전체: 줄목록.length, pass: 수('pass'), fail: 수('fail'), na: 수('na', 'blocked'), blocked: 수('blocked') }}
         줄들={줄목록}
-        단계={지금 === null ? null : { 줄들: 도는단계줄들(지금.단계들, 지금.제목들), 끝남: 지금줄?.종류 === 'done' }}
+        단계={지금 === null ? null : { 줄들: 도는단계줄들(지금.단계들, 지금.제목들), 끝남: 지금줄?.종류 === 'done', 제목앎: 지금.제목들 !== null }}
         장면들={장면칸들}
       />
     </>

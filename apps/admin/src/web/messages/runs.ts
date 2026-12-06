@@ -451,6 +451,7 @@ export const 실행말: Record<string, string> = {
   '{절차} 화면': 'Screenshot of {절차}',
   '{디바이스} {절차} 화면': 'Screenshot of {디바이스} at {절차}',
   '{번호}단계': 'Step {번호}',
+  '사용 가능한 Windows PC 를 기다리는 중': 'Waiting for a free Windows PC',
   '실패 시점': 'At failure',
   '실행 전체의 기록입니다 — 단계를 변경해도 같습니다': 'This covers the whole run — it stays the same for every step',
   '증거 종류': 'Evidence type',

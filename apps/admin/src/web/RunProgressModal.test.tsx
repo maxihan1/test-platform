@@ -288,7 +288,7 @@ describe('RunProgressModal (SPEC §8.9)', () => {
       <RunProgressModal data={도는중실행} 진행목록={[절차(13, 4, '장바구니에 담는다', 12000)]} onClose={() => {}} />,
     );
 
-    expect(document.querySelector('.lv-steps-h')?.textContent).toContain('단계 4');
+    expect(document.querySelector('.lv-steps-h')?.textContent).toContain('4단계');
     expect(document.querySelector('.trial-now-steps li.now')?.textContent).toContain('장바구니에 담는다');
   });
 
