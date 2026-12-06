@@ -1,0 +1,42 @@
+import { defineCase, test, verify } from '@platform/kit';
+import { z } from 'zod';
+
+import { 로그인하기 } from './helpers/login.helper.js';
+import { 도메인차단번호찾기, 도메인차단수세기, 도메인차단지우기 } from './helpers/admin-api.helper.js';
+import { 고유이름 } from './helpers/signup.helper.js';
+import { 도메인차단추가화면 } from './pages/domain-block-new.page.js';
+
+export const spec = defineCase({
+  tcId: 'MDO-FN-FED-029',
+  name: '[차단 추가] 선택 후 뒤로 가기 시 입력한 도메인의 도메인 차단이 두 번 처리되지 않고 1건만 남는다',
+  platforms: ['desktop', 'mobile'],
+  techniques: ['오류 추정'],
+  precondition: ['Owner 계정 로그인 상태 · 도메인 차단 추가 화면 · 신규 도메인 입력'],
+  params: z.object({
+    ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),
+    ownerPassword: z.string().describe('Owner 비밀번호').optional().meta({ secret: true, account: '일반 회원' }),
+  }),
+  expected: z.object({}),
+});
+
+test(spec, async ({ page, params }) => {
+  const 추가 = new 도메인차단추가화면(page);
+  const 도메인 = `${고유이름('rf')}.example`;
+
+  try {
+    await test.step('도메인 차단 추가 화면 진입 후 신규 도메인 입력', async () => {
+      await 로그인하기(page, params.ownerId, params.ownerPassword);
+      await 추가.열기();
+      await verify('[차단 추가] 버튼이 노출된다', await 추가.차단추가.isVisible(), true, { blocker: true });
+      await 추가.채우기(도메인);
+    });
+
+    await test.step('[차단 추가] 선택 후 뒤로 가기', async () => {
+      await 추가.누른뒤뒤로가기();
+      await verify('입력한 도메인의 도메인 차단이 두 번 처리되지 않고 1건만 남는다', await 도메인차단수세기(page, 도메인), 1);
+    });
+  } finally {
+    const 차단번호 = await 도메인차단번호찾기(page, 도메인);
+    if (차단번호 !== null) await 도메인차단지우기(page, 차단번호);
+  }
+});
