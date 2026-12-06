@@ -110,10 +110,12 @@ describe('멈춰 가며 하기', () => {
     const g = 가짜(1);
     const r = await 돌린다(g.길, 오래, {}, 100, undefined, { 자료: 학습, 판장면멈춤: true });
     expect(r.오류).toContain('제한 시간');
+    expect(r.한도).toBe(true);
     expect(g.배율()).toBe(0);
     expect(멈춤표시읽기(학습)?.배율).toBe(1);
     const 끝남 = 가짜(1);
-    await 돌린다(끝남.길, 읽기만, {}, 5_000, undefined, { 자료: 학습, 판장면멈춤: true });
+    const 끝r = await 돌린다(끝남.길, 읽기만, {}, 5_000, undefined, { 자료: 학습, 판장면멈춤: true });
+    expect(끝r.한도).toBeUndefined();
     expect(끝남.배율()).toBe(1);
     const 시험 = 새자료();
     const 시험판 = 가짜(1);

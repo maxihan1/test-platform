@@ -3,7 +3,7 @@
 import { join } from 'node:path';
 
 import type { 지도줄 } from './authoring-game-find.js';
-import { type 판기록, 가장큰, 수로, 회고머리 } from './authoring-learn-check.js';
+import { type 판기록, 가장큰, 수로, 앞조각들, 이어진조각, 플레이조각, 회고머리 } from './authoring-learn-check.js';
 import { 결과읽기, 계획곳, 곳줄들, 판결과 } from './authoring-learn-play.js';
 import { 상태읽기 } from './authoring-learn-io.js';
 import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
@@ -34,7 +34,8 @@ export function 점수자리읽기(data: unknown): { 주소: string; 칸?: strin
   return { 주소: x.주소, ...(x.칸 === undefined ? {} : { 칸: x.칸 as string }) };
 }
 
-/** 그 스테이지에서 결과(깸 · 짐)까지 간 치트 없는 플레이 — 판 중간 멈춤 조각 · 결과가 안 읽힌 기록은 뺀다(곳셈과 같은 기준). 이름순이 시간순이다 */
+/** 그 스테이지에서 결과(깸 · 짐)까지 간 치트 없는 플레이 — 판 중간 멈춤 조각 · 결과가 안 읽힌 기록은 뺀다(곳셈과 같은 기준). 이름순이 시간순이다.
+ * 시간 한도로 끊겨 이어 부른 조각은 한 플레이다 — 결과는 마지막 조각, 점수는 조각 전체의 최고값(앞조각들) */
 export function 곳플레이들(줄들: readonly 줄[], 기록들: readonly 판기록[], 곳: string): 곳플레이[] {
   const 곳칸 = 칸(곳줄들(줄들).find((x) => x.key === 곳));
   const 결 = 결과읽기(곳칸);
@@ -45,18 +46,25 @@ export function 곳플레이들(줄들: readonly 줄[], 기록들: readonly 판�
   const 글자칸 = 점 !== null && typeof 점 !== 'string' && (점.칸 === undefined || /(^|\.)text$/i.test(점.칸));
   const 끝점수 = (r: 판기록): number | null => (글자칸 && 점 !== null && typeof 점 !== 'string' ? 수로(r.끝글?.find((e) => e.주소 === 점.주소 || e.경로 === 점.주소)?.글) : null);
   const 큰 = (a: number | null, b: number | null): number | null => (a === null ? b : b === null ? a : Math.max(a, b));
+  const 앞 = 앞조각들(기록들);
+  const 이어진 = new Set([...앞.values()].map((r) => r.이름));
   return 기록들.flatMap((r) => {
-    if (r.값기록 === undefined || r.멈춤 !== undefined || r.치트 === true || 계획곳(줄들, r.값기록.계획) !== 곳) return [];
+    if (r.값기록 === undefined || r.멈춤 !== undefined || r.치트 === true || 이어진.has(r.이름) || 계획곳(줄들, r.값기록.계획) !== 곳) return [];
     const 끝 = 판결과(r, 결);
-    return 끝 === null ? [] : [{ 기록: r, 결: 끝, 점수: 큰(가장큰(r.값기록, 점수이름), 끝점수(r)) }];
+    const 점수 = 플레이조각(앞, r).reduce<number | null>((m, x) => 큰(m, x.값기록 === undefined ? null : 가장큰(x.값기록, 점수이름)), 끝점수(r));
+    return 끝 === null ? [] : [{ 기록: r, 결: 끝, 점수 }];
   });
 }
 
-/** 상한이 없는 fun QA 에서 끝없이 돌지 않게 — 그 스테이지의 마지막 두 플레이가 결과(깸 · 짐) 없이 끝났으면 결과 자리부터 고치게 막는다. 맞추기 판만 세던 막기(시뮬막기)는 시뮬이 이긴 판 · 시뮬이 필요 없는 곳을 못 봤다 */
-export function 결과없음막기(줄들: readonly 줄[], 기록들: readonly 판기록[], 곳: string): string | null {
+/**
+ * 상한이 없는 fun QA 에서 끝없이 돌지 않게 — 그 스테이지의 마지막 두 플레이가 결과(깸 · 짐) 없이 끝났으면 결과 자리부터 고치게 막는다. 맞추기 판만 세던 막기(시뮬막기)는 시뮬이 이긴 판 · 시뮬이 필요 없는 곳을 못 봤다.
+ * 시간 한도로 끊겨 이어 부른 앞 조각은 플레이가 아니다. 이어판(끊긴 플레이를 같은 계획으로 이어 부르는 중)이면 마지막 조각도 아직 끝나지 않은 플레이라 안 본다
+ */
+export function 결과없음막기(줄들: readonly 줄[], 기록들: readonly 판기록[], 곳: string, 이어판 = false): string | null {
   const 결 = 결과읽기(칸(곳줄들(줄들).find((x) => x.key === 곳)));
-  if (결 === null || typeof 결 === 'string') return null;
-  const 끝둘 = 기록들.filter((r) => r.값기록 !== undefined && r.멈춤 === undefined && r.치트 !== true && 계획곳(줄들, r.값기록.계획) === 곳).slice(-2);
+  if (이어판 || 결 === null || typeof 결 === 'string') return null;
+  const 이어진 = 이어진조각(기록들);
+  const 끝둘 = 기록들.filter((r) => r.값기록 !== undefined && r.멈춤 === undefined && r.치트 !== true && !이어진.has(r.이름) && 계획곳(줄들, r.값기록.계획) === 곳).slice(-2);
   if (끝둘.length < 2 || 끝둘.some((r) => 판결과(r, 결) !== null)) return null;
   return `${곳} 의 마지막 두 플레이(${끝둘.map((r) => r.이름).join(' · ')})가 결과(깸 · 짐) 없이 끝났다. 그 STAGE data.결과 { 주소, 칸?, 깸, 짐 } 가 판이 끝난 순간 읽히는 자리인지 두 기록의 끝 글로 확인해 고친다. 고치면 두 기록을 다시 읽어 풀린다`;
 }
