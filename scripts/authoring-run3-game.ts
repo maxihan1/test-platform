@@ -14,7 +14,7 @@ import { 같은오류안내, 실패빨강 } from './authoring-run3-stop.js';
 import { type 케이스판정, type 판정줄, 끊긴프로시저들, 막힌꼬리, 막힘말, 못읽음장면말, 케이스세기, 케이스줄들 } from './authoring-proc-run.js';
 import { type 멈춘케이스, 같은빨강판수, 끝남은것들, 끝머리, 멈춘이름, 빨강줄적기, 수정상한판수, 이번빨강줄들 } from './authoring-proc-rerun.js';
 import { type 폰갈래, 패드자리이름, 폰판정들, 윈도우값들 } from './authoring-run3-env.js';
-import { 갈래들, 멈춘것읽기, 파일글, 폰기록 } from './authoring-run3-phone-base.js';
+import { 갈래들, 멈춘것읽기, 보류번호들, 파일글, 폰기록 } from './authoring-run3-phone-base.js';
 import { type 돈묶음, 묶음돌리기 } from './authoring-run3-phone-batch.js';
 import { type 폰계획됨, 폰계획, 폰확인 } from './authoring-run3-phone-prep.js';
 
@@ -42,7 +42,7 @@ export function 폰끝검사(결과폴더: string, 트리: string, 폴더: strin
     const { 멈춘, 멈춤 } = 멈춘것읽기(결과폴더, 갈래들[갈래].기록, 대상, 트리, 판들, 셈.목록);
     const 끝안돈 = 끝남은것들(대상, 판들, 갈래들[갈래].기록, 프로시저인가, 못끝냄, 멈춤);
     // 케이스로 센다 — 프로시저는 케이스마다 한 줄이고, 앞 케이스에 막힌 케이스는 폰에서 안 돈 쪽에 든다 (작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기」)
-    const 판정들 = 케이스줄들(폰판정들(대상, 판들, [], [1], (f) => 윈도우값들(파일글(트리, f)), 셈.목록));
+    const 판정들 = 케이스줄들(폰판정들(대상, 판들, [], [1], (f) => 윈도우값들(파일글(트리, f)), 셈.목록, (f) => 보류번호들(트리, f)));
     const 모음 = (...상태들: 케이스판정['상태'][]) => 판정들.filter(([, p]) => 상태들.includes(p.상태));
     // 파일 이름은 10개까지 — #15744 는 407개를 한 줄에 늘어놓아 그 줄이 PR 머리에 묻혔다
     const 목록 = (것들: [string, 케이스판정][], 꼬리: (p: 케이스판정) => string) => [...것들.slice(0, 10).map(([f, p]) => f + 꼬리(p)), ...(것들.length > 10 ? [`외 ${것들.length - 10}개`] : [])].join(' · ');
@@ -98,7 +98,7 @@ function 폰결과(c: 폰계획됨 & 돈묶음): number {
   빨강줄적기(결과폴더, 기록, 이번빨강줄들(묶음들.flatMap((b) => b.파일들), 순서뺀판들, 대상, 시작, 셈.목록));
   const { 멈춘: 멈춘뒤, 다름: 다름뒤, 멈춤: 멈춤뒤 } = 멈춘것읽기(결과폴더, 기록, 대상, 트리, 뒤판들, 셈.목록);
   const 못끝냄 = 끊긴프로시저들(대상, 뒤판들, 뒤기록.끊김, 프로시저인가).못끝냄;
-  const 판정들: 판정줄[] = 폰판정들(대상, 뒤판들, 다시볼폰들(폰들.filter((p) => !끊긴폰들.includes(p) && !풀린폰들.includes(p))), 계정들, PC값들, 셈.목록);
+  const 판정들: 판정줄[] = 폰판정들(대상, 뒤판들, 다시볼폰들(폰들.filter((p) => !끊긴폰들.includes(p) && !풀린폰들.includes(p))), 계정들, PC값들, 셈.목록, (f) => 보류번호들(트리, f));
   // 고르기는 파일(프로시저)로, 판정 출력은 케이스로 센다
   const 케이스판정들 = 케이스줄들(판정들);
   const 모음 = (...상태들: 판정['상태'][]) => 케이스판정들.filter((줄): 줄 is [string, 판정] => (상태들 as string[]).includes(줄[1].상태));

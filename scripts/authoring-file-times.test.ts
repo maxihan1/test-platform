@@ -28,6 +28,15 @@ describe('내용때 — 고친 때는 내용이 바뀐 때다', () => {
     expect(readdirSync(d)).toEqual([내용때표]);
   });
 
+  it('held 줄만 더하거나 바꾼 것은 내용이 바뀐 것으로 안 센다 — 보류를 달았다고 프로시저를 다시 실행하지 않는다', () => {
+    const d = 폴더();
+    const 글 = (held: string) => `defineProcedure({\n  cases: [\n    { tcId: 'A',${held}\n      name: 'a' },\n  ],\n});`;
+    expect(내용때(d, [{ 경로: 'g/P.spec.ts', 글: 글(''), 때: 100 }]).get('g/P.spec.ts')).toBe(100);
+    expect(내용때(d, [{ 경로: 'g/P.spec.ts', 글: 글("\n      held: '보류 — 3번 수정해도 Fail(x)',"), 때: 300 }]).get('g/P.spec.ts')).toBe(100);
+    expect(내용때(d, [{ 경로: 'g/P.spec.ts', 글: 글("\n      held: \"보류 — 다른 이유\","), 때: 350 }]).get('g/P.spec.ts')).toBe(100);
+    expect(내용때(d, [{ 경로: 'g/P.spec.ts', 글: 글("\n      held: '보류 — x',").replace("'a'", "'b'"), 때: 400 }]).get('g/P.spec.ts')).toBe(400);
+  });
+
   it('깨진 표는 빈 표로 보고 수정 시각을 주며, 이번에 안 본 남의 줄은 남긴다', () => {
     const d = 폴더();
     writeFileSync(join(d, 내용때표), '{깨짐');

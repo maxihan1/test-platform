@@ -16,7 +16,7 @@ import { 다름알림 } from './authoring-run3-stop.js';
 import { 끊긴프로시저들, 케이스세기 } from './authoring-proc-run.js';
 import { 끝남은것들, 끝머리 } from './authoring-proc-rerun.js';
 import { type 폰갈래, 고칠케이스더하기, 고칠케이스환경, 앱줄주소, 윈도우값들, 폰판정들 } from './authoring-run3-env.js';
-import { 갈래들, 멈춘것읽기, 잡은폰, 파일글, 폰기록, 폰앱링크, 폰판들 } from './authoring-run3-phone-base.js';
+import { 갈래들, 멈춘것읽기, 보류번호들, 잡은폰, 파일글, 폰기록, 폰앱링크, 폰판들 } from './authoring-run3-phone-base.js';
 
 /** 1단계 — 못 돌리면 끝 코드(0 돌릴 것 없음 · 2 돌릴 수 없음)를, 돌릴 수 있으면 다음 단계가 쓸 값을 돌려준다 */
 export function 폰확인(갈래: 폰갈래, 폴더: string | undefined, 트리: string, env: NodeJS.ProcessEnv) {
@@ -109,7 +109,7 @@ export async function 폰계획(c: 폰확인됨, 부르기: typeof fetch) {
   // 도중에 다시 돌 것이 없으면 끝 한 바퀴 — 정식 실행처럼 닿은 프로시저를 처음부터 돈다. 「한 번 초록이면 다시 안 돈다」는 도중에만 산다 (작성 §3.6 「돌려 보기」)
   const 일고르기 = (판들: Map<string, 돌린판[]>, 있는폰들: readonly string[]): { 일들: 일[]; 끝: boolean } => {
     const 성질 = (파일: string) => ({ 혼자: 혼자맵.get(파일)!, 멀티: 멀티맵.get(파일)! });
-    const 중간 = 폰판정들(대상, 판들, 있는폰들, 계정들, PC값들, 셈.목록).flatMap(([파일, p]): 일[] =>
+    const 중간 = 폰판정들(대상, 판들, 있는폰들, 계정들, PC값들, 셈.목록, (f) => 보류번호들(트리, f)).flatMap(([파일, p]): 일[] =>
       끊긴.못끝냄.has(파일) || 멈춤.has(파일) || 못돌림.has(파일) ? [] : p.상태 === '안돎' ? [{ 파일, 계정: null, 뺄폰: null, ...성질(파일) }] : p.상태 === '다시' ? [{ 파일, 계정: p.계정, 뺄폰: p.뺄폰, ...(p.쓸폰 === undefined ? {} : { 쓸폰: p.쓸폰 }), ...성질(파일) }] : [],
     );
     const 끝 = 중간.length === 0;

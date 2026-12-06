@@ -21,6 +21,13 @@ function 표읽기(길: string): Record<string, 줄> {
 }
 
 /**
+ * 해시에서 뺄 held 줄 — 보류를 단 것만으로 프로시저를 다시 실행하지 않는다. 그 케이스는 kit 이 건너뛰어 Pass 로 남는다(폰판정들).
+ * MDA #16183 은 끝 회차 뒤 보류를 달 때마다 그 프로시저를 다시 실행했다(2026-12-06 사용자).
+ * ponytail: 줄 하나에 held 만 있는 꼴만 본다. 다른 필드와 한 줄에 적었거나 여러 줄 글이면 지금처럼 다시 실행한다
+ */
+const held줄 = /^[ \t]*held[ \t]*:[ \t]*(['"`])(?:(?!\1)[^\n])*\1[ \t]*,?[ \t]*\r?\n/gm;
+
+/**
  * 파일마다 내용 해시와 그 내용을 처음 본 수정 시각을 결과 폴더에 적어 두고, 내용이 같으면 그 시각을 돌려준다.
  * GNU `sed -i` · `touch` 는 내용이 그대로여도 수정 시각을 올려 초록이던 케이스가 다시 돌았다(BRP #15938 · 19건 7분).
  * 처음 보는 파일 · 내용이 바뀐 파일은 지금 수정 시각을 쓴다. 보조 여럿이 같은 표를 쓰므로 쓰기 직전에 다시 읽어 이번에 본 줄만 덮는다 — 남의 낡은 줄을 되살리지 않게
@@ -30,7 +37,7 @@ export function 내용때(기록폴더: string, 파일들: readonly { 경로: st
   const 앞 = 표읽기(길);
   const 이번: Record<string, 줄> = {};
   for (const f of 파일들) {
-    const 해시 = createHash('sha256').update(f.글).digest('hex');
+    const 해시 = createHash('sha256').update(f.글.replace(held줄, '')).digest('hex');
     const 전 = 앞[f.경로];
     이번[f.경로] = 전 !== undefined && 전[0] === 해시 ? 전 : [해시, f.때];
   }

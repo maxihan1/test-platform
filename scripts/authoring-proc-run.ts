@@ -135,13 +135,16 @@ export type 케이스판정 = 판정 | { 상태: '막힘'; 막은: string };
  * 프로시저 파일의 케이스마다 판정과, 고르기에 쓰는 파일 판정. 빨간 케이스를 다른 폰 · 계정으로 다시 보는 것도 프로시저를 통째로 다시 돌려 케이스마다 견준다.
  * 막힌 판은 그 케이스가 안 돈 것으로 본다. 케이스 판을 못 남긴 판(폰 연결에서 죽음)은 모든 케이스에 그 판의 상태를 그대로 쓴다.
  * 가운데부터 돌아 건너뛴 케이스는 고치기 전 기록까지 거슬러 가장 늦은 판정을 그대로 쓴다 — 건너뛴 케이스를 실패로 읽어 둘째 다시 돌기가 처음부터 돌지 않게
- * 파일 판정은 다시 볼 케이스가 있으면 그 「다시」, 다 초록이면 초록, 아니면 끝난 것이다 — 막힘만 남아도 다시 돌지 않는다(고치기 전에는 또 막힌다)
+ * 파일 판정은 다시 볼 케이스가 있으면 그 「다시」, 다 초록이면 초록, 아니면 끝난 것이다 — 막힘만 남아도 다시 돌지 않는다(고치기 전에는 또 막힌다).
+ * `보류` 는 지금 파일에서 held 가 달린 케이스다 — 초록으로 본다
  */
-export function 프로시저판정(케이스들: readonly string[], 판들: readonly 돌린판[] | undefined, 수정: number, 있는폰들: readonly string[], 계정들: readonly number[]): { 파일: 판정; 케이스: [string, 케이스판정][] } {
+export function 프로시저판정(케이스들: readonly string[], 판들: readonly 돌린판[] | undefined, 수정: number, 있는폰들: readonly string[], 계정들: readonly number[], 보류: ReadonlySet<string> = new Set()): { 파일: 판정; 케이스: [string, 케이스판정][] } {
   const 새판 = (판들 ?? []).filter((p) => Number.isFinite(p.시작) && p.시작 >= 수정);
   if (새판.length === 0) return { 파일: { 상태: '안돎' }, 케이스: 케이스들.map((t) => [t, { 상태: '안돎' }]) };
   const 늦은판 = 새판.reduce((a, b) => (b.시작 > a.시작 ? b : a));
   const 케이스 = 케이스들.map((tcId): [string, 케이스판정] => {
+    // held 가 달린 케이스는 kit 이 건너뛰어 Pass 로 남긴다 — held 줄만 단 파일은 다시 실행하지 않아 앞 기록의 빨강이 남아 있다(폰판정들)
+    if (보류.has(tcId)) return [tcId, { 상태: '초록' }];
     const 한판들 = 새판.flatMap((p) => {
       const 자리 = { ...기록자리(p.기록), ...기록종류(p.기록), 시작: p.시작 };
       const k = p.케이스들?.find((x) => x.tcId === tcId);
@@ -158,6 +161,8 @@ export function 프로시저판정(케이스들: readonly string[], 판들: read
   });
   const 다시 = 케이스.find(([, p]) => p.상태 === '다시');
   if (다시 !== undefined) return { 파일: 다시[1] as 판정, 케이스 };
+  // held 를 단 케이스에 막혔던 케이스는 이제 돌 수 있다 — held 줄만 단 파일은 내용이 안 바뀐 것으로 보니 여기서 다시 실행하게 한다
+  if (케이스.some(([, p]) => p.상태 === '막힘' && 보류.has(p.막은))) return { 파일: { 상태: '안돎' }, 케이스 };
   const 남은 = 케이스.find(([, p]) => p.상태 !== '초록');
   if (남은 === undefined) return { 파일: { 상태: '초록' }, 케이스 };
   const [t, p] = 남은;

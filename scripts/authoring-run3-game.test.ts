@@ -217,6 +217,19 @@ describe('폰끝검사 · 끝검사줄들 — 게임 · 앱 케이스는 웹 경
     expect(폰끝검사(결과폴더, 트리, 'g', 바뀐, '앱')).toEqual(['**⚠️ 폰에서 돌려 보지 않은 앱 케이스 2개 / 이번에 닿은 2개** — 정식 실행에서 처음 돈다 · g/G-FN-001.spec.ts · g/G-FN-003.spec.ts']);
   });
 
+  it('held 줄만 단 케이스는 다시 돌릴 것이 아니고 빨강으로도 안 센다 — kit 이 건너뛰어 Pass 로 남긴다', () => {
+    const { 트리, 결과폴더 } = 트리만들기();
+    const 자리 = join(트리, 'tests', 'g', 'G-FN-003.spec.ts');
+    const 케이스글 = (held: string) => `defineCase({\n  tcId: 'G-FN-003',\n  platforms: ['android'],\n${held}}, async ({ game }) => { await game.click('Start'); });`;
+    writeFileSync(자리, 케이스글(''));
+    utimesSync(자리, new Date('2030-01-01T00:00:00.000Z'), new Date('2030-01-01T00:00:00.000Z'));
+    writeFileSync(join(결과폴더, 'gate3-app-1.json'), 결과({ 'g/G-FN-003.spec.ts': 'unexpected' }, '2030-01-02T00:00:00.000Z'));
+    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-003.spec.ts'], '앱')).toEqual(['⚠️ 폰에서 빨간 앱 케이스 1개 — g/G-FN-003.spec.ts']);
+    writeFileSync(자리, 케이스글("  held: '보류 — 3번 수정해도 Fail(골드가 0 이다)',\n"));
+    utimesSync(자리, new Date('2030-01-03T00:00:00.000Z'), new Date('2030-01-03T00:00:00.000Z'));
+    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-003.spec.ts'], '앱')).toEqual([]);
+  });
+
   it('내용이 그대로면 수정 시각만 올라도(sed -i · touch) 초록이던 케이스를 다시 안 보고, 내용을 바꾸면 다시 본다', () => {
     const { 트리, 결과폴더 } = 트리만들기();
     const 자리 = join(트리, 'tests', 'g', 'G-FN-001.spec.ts');
