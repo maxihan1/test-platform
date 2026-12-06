@@ -160,6 +160,68 @@ describe('Pass 가 아닌 케이스의 오브젝트 목록', () => {
   });
 });
 
+// 앞 케이스의 뒤로 가기가 앱을 닫으면 뒤 케이스들이 홈 화면에서 시작해 줄줄이 깨졌다 (MDA 작성 #16183 COMPOSE-081 · 083 · THREAD-011 · 012 등)
+describe('케이스 사이 앱 앞에 두기', () => {
+  function 앞을아는앱(앞: { 꾸러미: string }) {
+    const 가져옴: string[] = [];
+    const 앱 = {
+      capabilities: { appPackage: 'com.qa.app' },
+      getCurrentPackage: async () => 앞.꾸러미,
+      activateApp: async (꾸러미: string) => {
+        가져옴.push(꾸러미);
+        기록.push('앱을 앞으로');
+        앞.꾸러미 = 꾸러미;
+      },
+    };
+    return { 앱, 가져옴 };
+  }
+
+  beforeEach(() => {
+    vi.stubEnv('PLATFORM_ENGINE', '');
+  });
+
+  it('케이스가 앱을 닫고 완료되면 다음 케이스 전에 시험 대상 앱을 앞으로 가져온다', async () => {
+    const 앞 = { 꾸러미: 'com.qa.app' };
+    const { 앱, 가져옴 } = 앞을아는앱(앞);
+    연결.앱 = 앱;
+    const [a, b] = [케이스(), 케이스()];
+    흐름([a, b], async () => {
+      await test.case(a, async () => {
+        await test.step('뒤로 가기를 누른다', async () => {
+          앞.꾸러미 = 'com.sec.android.app.launcher';
+          await verify('뒤로 가기를 눌렀다', 1, 1);
+        });
+      });
+      await test.case(b, async () => {
+        await test.step('홈 탭을 누른다', async () => {
+          기록.push(`케이스 B 시작 앞 화면 ${앞.꾸러미}`);
+          await verify('홈이 보인다', 1, 1);
+        });
+      });
+    });
+
+    await 돌린다(pw);
+
+    expect(가져옴).toEqual(['com.qa.app']);
+    expect(기록).toEqual(['앱을 앞으로', '케이스 B 시작 앞 화면 com.qa.app']);
+  });
+
+  it('앱이 앞에 있으면 아무것도 하지 않는다', async () => {
+    const { 앱, 가져옴 } = 앞을아는앱({ 꾸러미: 'com.qa.app' });
+    연결.앱 = 앱;
+    const [a, b] = [케이스(), 케이스()];
+    흐름([a, b], async () => {
+      await test.case(a, 확인('홈이 보인다', 1, 1));
+      await test.case(b, 확인('홈이 보인다', 1, 1));
+    });
+
+    await 돌린다(pw);
+
+    expect(가져옴).toEqual([]);
+    expect(판정들().map((r) => r[1])).toEqual(['PASS', 'PASS']);
+  });
+});
+
 describe('둘째 디바이스 함수 기록', () => {
   beforeEach(() => {
     vi.stubEnv('PLATFORM_ENGINE', '');
