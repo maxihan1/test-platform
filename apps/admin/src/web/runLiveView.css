@@ -47,6 +47,10 @@
   border-bottom: 1px solid var(--line);
 }
 
+.lv-sum .hint {
+  margin: 0;
+}
+
 .lv-list {
   position: relative;
   flex: 1 1 55%;

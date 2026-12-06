@@ -13,6 +13,7 @@ import { type RunDetail, type 진행, type 도는것, 진행상황 } from './run
 import { 장면칸 } from './TrialLive.js';
 import { 도는단계줄들 } from './trialView.js';
 import { PLATFORM_LABEL } from './ui.js';
+import { 그중미확정글 } from './unconfirmed.js';
 import { 단계쌓기, type 쌓인단계 } from './useTrialQueue.js';
 
 const 판정상태 = { PASS: 'pass', FAIL: 'fail', NA: 'na' } as const;
@@ -104,7 +105,7 @@ export function 정식진행내용({ data, 진행목록, 남은ms }: { data: Run
     <>
       <실행정보띠 정식 정보={[data.serviceName, t('대상 서버 {서버}', { 서버: data.env }), [...new Set(줄들.map((줄) => 줄.디바이스))].join(' / '), t('케이스 {건수}건', { 건수: data.counts.total })]} />
       <실행중화면
-      요약={{ 전체: data.counts.total, pass: data.counts.pass, fail: data.counts.fail, na: data.counts.na, blocked: data.counts.blocked ?? 0, 남은글: 실행남은글(남은ms, Date.now(), 언어) }}
+      요약={{ 전체: data.counts.total, pass: data.counts.pass, fail: data.counts.fail, na: data.counts.na, blocked: data.counts.blocked ?? 0, 남은글: 실행남은글(남은ms, Date.now(), 언어), 미확정글: 그중미확정글(data.counts, 언어) }}
       줄들={줄들}
       단계={첫것 === undefined ? null : { 줄들: 도는단계줄들(단계들, 맞는제목(첫것.절차)), 끝남: false, 시간: 제한경과글(첫것.절차, 언어, t, 첫것.프로시저 !== undefined) }}
       장면들={도는것들.map((것) => 장면하나(data.runId, 것, t))}

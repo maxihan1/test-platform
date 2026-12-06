@@ -29,6 +29,8 @@ export interface 진행요약 {
   blocked: number;
   /** 정식 실행만. 서버가 잰 남은 시간 글 */
   남은글?: string;
+  /** 판정 중 미확정이 있으면 "그중 미확정 N건". 없으면 빈 글 */
+  미확정글?: string;
 }
 
 export interface 장면 {
@@ -216,6 +218,7 @@ export function 실행중화면({
               <셈알약 종류="fail" 이름="Fail" 수={요약.fail} />
               <셈알약 종류="na" 이름="Not tested" 수={요약.na} 덧={막힌덧(요약)} />
             </div>
+            {요약.미확정글 === undefined || 요약.미확정글 === '' ? null : <p className="hint">{요약.미확정글}</p>}
           </div>
           <케이스목록 줄들={줄들} />
           <div className="lv-steps">

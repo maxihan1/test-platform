@@ -312,7 +312,9 @@ describe('RunPickModal 테스트 실행', () => {
     expect(screen.queryByRole('button', { name: '시험 실행' })).toBeNull();
     expect(screen.queryByRole('button', { name: '실행' })).toBeNull();
     expect(screen.queryByLabelText('대상 서버')).toBeNull();
-    expect(screen.getByText('결과는 이 창에서만 보이고 실행 기록에 남지 않습니다')).toBeTruthy();
+    // 위 띠는 실행 번호나 기록 안내 대신 무엇을 어디서 실행하는지 적는다
+    expect(document.querySelector('.trial-band.lv-band')?.textContent).toContain('대상 서버');
+    expect(document.querySelector('.trial-band.lv-band')?.textContent).not.toContain('실행 기록에 남지 않습니다');
   });
 
   it('누르면 시작 확인 창이 기록이 남는지와 무엇이 도는지를 적고, 취소하면 돌리지 않는다', () => {
