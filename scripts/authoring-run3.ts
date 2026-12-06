@@ -17,6 +17,7 @@ import { 앱케이스말, 폰실행 } from './authoring-run3-game.js';
 import { Fail기록말 } from './authoring-run3-plan.js';
 import { 자리기다리기, 자리놓기 } from './authoring-slot.js';
 import { 교대알림찍기 } from './authoring-main-handoff.js';
+import { 웹묶음계정 } from './authoring-web-accounts.js';
 
 /** 웹 돌려 보기를 한 번 부를 때 돌릴 시간 — Bash 도구 상한이 10분이라 나눠 돈다. 웹 케이스는 30초 한도라 잘리지 않고, 나눠야 브라우저 자리가 돌아간다(폰 · PC 는 뒤에서 케이스 한도까지 돈다 — authoring-run3-bg) */
 export const 차례예산 = 7.5 * 60_000;
@@ -270,6 +271,12 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     if (!env.PLATFORM_BASE_URL) console.error('PLATFORM_BASE_URL 이 없다 — 프롬프트의 대상 서버 목록에서 운영 아닌 주소를 골라 `PLATFORM_BASE_URL=<주소> npm run -s authoring:run -- …` 로 다시 부른다');
     return !env.PLATFORM_BASE_URL;
   };
+  // 보조 · 한번은 묶음마다 일반 회원 N 계정으로 돈다 — Playwright 자식이 process.env 를 물려받는다(돌리기)
+  const 묶음계정 = 모드 === '마지막' || !env.PLATFORM_BASE_URL ? null : 웹묶음계정(결과폴더, 이름, env.PLATFORM_ACCOUNTS, env.PLATFORM_BASE_URL);
+  if (묶음계정 !== null) {
+    if (묶음계정.글 !== undefined) process.env.PLATFORM_ACCOUNTS = 묶음계정.글;
+    console.log(묶음계정.말);
+  }
   if (모드 === '한번') {
     if (주소없음()) return 2;
     if (휴대폰 && !휴대폰만) console.log('[1번 돌려 보기] 휴대폰은 안 돈다 — 1번은 기기 하나만 돈다. 휴대폰만 보려면 --mobile-only, 둘 다는 보조 한 판과 마지막 전체 돌려 보기에서 돈다');
