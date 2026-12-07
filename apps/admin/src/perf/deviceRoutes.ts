@@ -62,7 +62,7 @@ export default async function perfDeviceRoutes(app: FastifyInstance): Promise<vo
     const 메모리목표 = cfg.targets.find((t) => t.metric === 'MAX_MEM')?.value ?? null;
     const from = 정수(req.query.from ?? '0') ?? 0;
     const 기기별 = cfg.devices.map((d) => ({ d, 줄: 줄들.filter((r) => r.serial === d.serial) }));
-    const 회차들 = 기기별.map(({ d, 줄 }) => ({ serial: d.serial, 회차: 회차메모리(d.serial, 줄) }));
+    const 회차들 = 기기별.map(({ d, 줄 }) => ({ serial: d.serial, 다시켠: d.relaunchedLoops, 회차: 회차메모리(d.serial, 줄) }));
     return {
       devices: 기기줄들(기기별, 실행, cfg.intervalSec),
       metrics: 줄들.filter((r) => r.sec >= from).map((r) => ({
@@ -70,7 +70,7 @@ export default async function perfDeviceRoutes(app: FastifyInstance): Promise<vo
       })),
       segments: 기기별.flatMap(({ d, 줄 }) => 구간묶기(d.serial, 줄)),
       loops: 회차들.flatMap((x) => x.회차),
-      leak: 회차들.flatMap((x) => 누수의심(x.serial, x.회차, 메모리목표) ?? []),
+      leak: 회차들.flatMap((x) => 누수의심(x.serial, x.회차, 메모리목표, x.다시켠) ?? []),
       videos: (await Promise.all(cfg.devices.map((d) => 영상들(id, d.serial)))).flat(),
       markers: 실행?.ai?.markers ?? [],
     };

@@ -85,6 +85,9 @@ export interface 단위답 {
   끝들: { tcId: string; status: string; 까닭?: string; blockedBy?: string }[];
   // 케이스 판정에 안 실린 판정 밖 사유 — 판정이 다 난 뒤 프로세스가 실패로 끝났다
   오류?: string;
+  // 답 맨 위에 error 가 있다(끊긴 요청) · kit 이 게임을 다시 띄웠다(gameLaunched) — 게임 케이스 측정이 다음 요청의 keepGame 과 다시 켜짐 기록에 쓴다 (§3.9 「게임을 한 번 켜고 이어 간다」)
+  끊김: boolean;
+  다시켜짐: boolean;
 }
 
 /**
@@ -109,6 +112,8 @@ export function 답풀기(답: ExecuteResponse): 단위답 {
       ...(r.blockedBy !== undefined && { blockedBy: r.blockedBy }),
     })),
     ...(오류 !== undefined && !답.results.some((r) => r.error?.message === 오류) && { 오류 }),
+    끊김: 답.error !== undefined,
+    다시켜짐: 답.gameLaunched === true,
   };
 }
 
