@@ -367,6 +367,7 @@
 - [ ] `LEFT-F1-64` API 케이스 검사(`scripts/authoring-check-api-prep.ts` `admin경로들`)는 이름이 정확히 `admin` 인 인자만 admin 으로 본다. `async ({ admin: 관리 })` 처럼 이름을 변경해 받거나 `ctx.admin` 으로 넘기면 admin 경로를 대조하지 않는다(이전부터). 또 감싼 함수가 요청 도구를 지역 변수로 옮겨 부르면(`const r = req; await r.get(경로)`) 요청 도구 자리를 못 읽어 아무 자리나 본다. 그러면 `복사(request, '/v1/devices', admin)` 가 다시 admin 경로로 대조된다. 테스트 함수의 구조 분해 이름과 지역 변수의 초기값을 따라가게 한다(code-review 지적) (PR #1269 남은 것)
 - [ ] `LEFT-F1-65` 정기 실행 저장 검사(`sched/reserveCheck.ts` `멀티케이스있나`)는 플랫폼을 보지 않고 멀티 디바이스 케이스(devices 2)를 센다. 실행은 android 항목만 세고, 프로시저로 펼친 케이스는 선택한 케이스의 플랫폼을 받는다. 디바이스를 쓰는 애플리케이션에서 android 가 아닌 플랫폼만 선택한 케이스가 같은 프로시저에 멀티 디바이스 케이스를 두면 실행은 1대로 되는데 저장만 막힌다. 그런 선택이 실제로 가능한지 먼저 보고, 가능하면 저장 검사도 android 를 쓰는 케이스만 센다(code-review 지적, 이전부터) (PR #1272 남은 것)
 - [ ] `LEFT-F1-66` 게임 명세를 공통 흐름과 장르별 파일로 나눈다 — docs/spec/도메인/게임.md 에는 장르와 상관없는 흐름(게임 연결 · 케이스 형태 · 배우기 지도 · fun QA 지표 → 학습 → 측정 → 리포트)만 두고, 시뮬 모델 · 작전표 항목 · 점수 뜻 · 학습 닫는 기준처럼 장르마다 다른 것은 장르별 파일(디펜스부터 · 액션 RPG 는 시뮬 모델이 생길 때)로 뗀다. 지금 시뮬 모델(kit `모델` — 지킬것 · 길 · 웨이브 · 설치물)과 결정 46 작전표는 디펜스 기준이다. 정할 것은 장르 이름과 파일 경계 · 장르 판정을 누가 하나(기획 대화로 먼저) (2026-12-05 사용자 "게임.md를 게임 장르에 따라 나누는게 맞지 않아?" · PR #1279)
+- [ ] `LEFT-F1-67` Device VISION 디바이스의 Android 게임 앱 실행 시간이 SDK 응답이 아니라 첫 화면(스플래시) 값이다. `apps/admin/src/perf/deviceRecorder.ts` 가 VISION 할당 본문 `perf` 에 `game: true` 를 싣지 않아 VISION 이 `am start -W` 로 측정한다(이전부터. 성능 §3.9 "앱 실행 시간"과 다르다). 게임 애플리케이션이면 `game: true` 를 싣고 VISION 이 받는지 Devicefarm 저장소에서도 확인한다 (2026-12-07 PR #1297 spec-review)
 
 ## OPS — 운영 이전 (Mac + 클라우드 1대 · 위에서부터 차례로)
 
@@ -1977,8 +1978,8 @@
 
 - [x] `PERF-F3-01` 명세 — 성능 §3.9 "게임을 한 번 켜고 이어 간다" · §7 · 공통/3 "성능 테스트 타입" `keepGame` · `gameLaunched` (계약 블록은 전부 대기)
   - 근거 PR #1297 · 2026-12-07
-- [ ] `PERF-F3-02` kit · 테스트 실행기 — `keepGame` 이면 살아 있는 게임에 붙기(Android 앱 상태 · PC SDK ping) · 끝에 안 끄기(PC `pcStop` 생략 · Android `shouldTerminateApp` 없이) · 다시 켰으면 `gameLaunched` · 환경값 `PLATFORM_KEEP_GAME`
-- [ ] `PERF-F3-03` 서버 — 게임 케이스 요청에 `keepGame` 싣기 · `gameLaunched` 를 실행 로그 WARN · 구간 `게임 다시 켜짐` 으로(디바이스마다 첫 요청 제외) · 누수 의심 기울기에서 그 회차 제외
+- [ ] `PERF-F3-02` kit · 테스트 실행기 — `keepGame: 'attach'` 면 살아 있는 게임에 붙기(Android 빌드 맞추기 뒤 앱 상태 · PC SDK ping 10초) · `'relaunch'` 면 끄고 켜기 · 끝에 안 끄기(PC `pcStop` 생략 · Android `shouldTerminateApp` 없이) · 다시 켰으면 `gameLaunched` · 환경값 `PLATFORM_KEEP_GAME`
+- [ ] `PERF-F3-03` 서버 — 게임 케이스 요청에 `keepGame` 싣기 · 앞 요청이 끊겼으면 `relaunch` · `gameLaunched` 를 실행 로그 WARN · `config.devices[].relaunchedLoops` 로(PC 첫 요청 제외) · 누수 의심은 다시 켜지지 않은 가장 긴 연속 회차로
 - [ ] `PERF-F3-04` 시험 — Cats Go! PC 측정을 다시 실행해 게임이 한 번만 켜지는지 · 회차별 메모리 (사용자가 시작하라고 할 때만 · PC PresentMon 권한 확인 뒤)
 
 ## E2E — E2E 시나리오
