@@ -223,7 +223,7 @@
 ### ② PC 화면 찍기
 **무엇** Device VISION 이 PC 게임 명령 직전에 게임 SDK 로 화면을 찍고, Test Commander 가 그 점검 세션을 켜고 결과를 다운로드한다.
 - [x] `CWX-F2-01` Device VISION PC 점검(Devicefarm 저장소) — PC 점검 세션 열기 · 닫기 API · `game()` PC 분기에서 SDK 스크린샷(누르기 · 키 · 포인터 · 스크롤) · PC 반납 정리에서 점검 닫기 · AI 지시문 PC 버전 · 계약 테스트 · 안내서 · ADR · Device VISION 배포는 안 함 (계획 "내가 정한 것" 10~12)
-  - 근거 Device VISION PR #153 · 2026-12-07 (ADR-070 · 안내서 15절 "게임 화면 UI 점검" · Device VISION 배포 안 함). 경로 `POST /api/devices/{serial}/ui-check` `{"on":true}` → `{"value":{"sessionId":"uicheck-…"}}` · `{"on":false}` → `{}`(켜진 것이 없어도 200) · 사용 중이 아니면 409 · 찍는 명령 tap · click · drag · type · key · key-down · key-up · pointer · scroll · 진행판 체크는 CWX-F4-01 이 대신 달았다
+  - 근거 Device VISION PR #153 · 2026-12-07 (ADR-070 · 안내서 15절 "게임 화면 UI 점검" · Device VISION 배포 안 함). 경로 `POST /api/devices/{serial}/ui-check` `{"on":true}` → `{"value":{"sessionId":"uicheck-…"}}` · `{"on":false}` → `{"value":{}}`(켜진 것이 없어도 200) · 사용 중이 아니면 409 · 찍는 명령 tap · click · drag · type · key · key-down · key-up · pointer · scroll · 진행판 체크는 CWX-F4-01 이 대신 달았다
 - [x] `CWX-F3-01` control_cli PC 점검 켜기 · 끄기(control_cli 저장소) — `src/vision.ts` 함수와 CLI 명령 · 태그
   - 근거 control_cli PR #64 · 2026-12-07 (태그 v0.26.0 · 라이브러리 입구 `pcUiCheckOn(farm, serial)` → sessionId · `pcUiCheckOff(farm, serial)` · CLI `ui-check on|off`). 진행판 체크는 CWX-F4-01 이 대신 달았다
 - [x] `CWX-F4-01` kit · 테스트 실행기 — kit `runtime/pc.ts` 가 `PLATFORM_UI_CHECK=1` 이면 점검을 켜고 sessionId 를 `APPIUM_SESSION_ID_FILE` 에 씀 · 테스트 실행기 `execute.ts` · `routes.ts` 의 android 조건에 windows 항목 · control-cli 의존 버전 · `types.ts` 주석 · 계약 블록 반영 완료
