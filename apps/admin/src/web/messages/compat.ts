@@ -116,7 +116,7 @@ export const 호환성말: Record<string, string> = {
   '설정에서 대상 서버를 먼저 넣습니다': 'Add a target server in Settings first',
   '실행할 때 자동 선택을 다시 계산합니다': 'Auto-selection is recalculated when the run starts',
   '세트의 디바이스가 Device VISION 에 하나도 없습니다. 세트에서 디바이스를 다시 선택합니다': 'None of the devices in this set are in Device VISION. Choose devices again in the set',
-  'Windows 빌드가 없습니다. 이 대상 서버에 PC 빌드를 업로드한 뒤 실행합니다': 'There is no Windows build. Upload a PC build for this target server, then run',
+  'Windows 빌드가 없습니다. 이 대상 서버에 Windows 빌드를 업로드한 뒤 실행합니다': 'There is no Windows build. Upload a Windows build for this target server, then run',
   '호환성 실행 · RUN {번호}': 'Compatibility run · RUN {번호}',
   '{세트} · 호환성 실행 중': '{세트} · Compatibility run in progress',
   '{세트} · 호환성 실행이 중단됐습니다': '{세트} · Compatibility run stopped',

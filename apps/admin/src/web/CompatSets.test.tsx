@@ -100,7 +100,7 @@ describe('호환성 세트 목록', () => {
     expect(await screen.findByRole('dialog', { name: '출시 전 점검 · 호환성 실행 중' })).toBeTruthy();
   });
 
-  it('실행의 NO_PC_BUILD 는 서버 문장 대신 업로드 안내까지 담은 화면 문장으로 적는다 — 영어 표를 탄다', async () => {
+  it('실행의 NO_PC_BUILD 는 서버 문장 대신 업로드 안내까지 담은 화면 문장으로 적고 영어 표를 탄다', async () => {
     await 그리기([세트({})], true, [{ env: 'stage', baseUrl: 'https://stage.example' }]);
     vi.spyOn(compatApi, 'set').mockResolvedValue({ ...세트({}), auto: [], uncovered: [], estimate: { runs: 0, testMinutes: 0, checkMinutes: 0 } });
     vi.spyOn(compatApi, 'start').mockRejectedValue(new ApiError(400, 'NO_PC_BUILD', 'Windows 빌드가 없습니다'));
@@ -109,7 +109,7 @@ describe('호환성 세트 목록', () => {
     await 창.findByText('4대');
     fireEvent.click(창.getByRole('button', { name: '실행' }));
     expect(await 창.findByRole('alert')).toBeTruthy();
-    expect(창.getByRole('alert').textContent).toBe('Windows 빌드가 없습니다. 이 대상 서버에 PC 빌드를 업로드한 뒤 실행합니다');
+    expect(창.getByRole('alert').textContent).toBe('Windows 빌드가 없습니다. 이 대상 서버에 Windows 빌드를 업로드한 뒤 실행합니다');
   });
 
   it('실행의 NO_DEVICE 는 세트의 디바이스가 팜에 없다는 말로 적는다', async () => {
