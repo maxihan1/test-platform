@@ -59,6 +59,46 @@ export function 게임틀덮나(틀: string, 파일틀: Iterable<string>): boole
   return false;
 }
 
+// 창 기록(control-cli crawl 의 `<번호>.yml`)의 본문. 머리 `#` 줄 뒤, 작성 AI 가 덧붙인 `## 정리` 앞이다. 본문 줄은 글자 · 버튼이거나 그런 갈래가 갈리는 자리다
+const 본문줄들 = (기록: string): string[] => {
+  const 줄들 = 기록.split('\n');
+  const 끝 = 줄들.findIndex((l) => l.startsWith('## '));
+  return (끝 === -1 ? 줄들 : 줄들.slice(0, 끝)).filter((l) => /^\s*- /.test(l));
+};
+
+/**
+ * 화면이 아닌 창인가. 본문 줄이 하나도 없다. 크롤은 버튼을 누른 뒤 새로 생긴 오브젝트를 다 창으로 적어서
+ * 장면이 바뀌며 생긴 WindZone · 고른 탭 강조 그림처럼 글자 · 버튼이 없는 것도 창 기록이 된다 (작성-결정 §3.6 "세는 방식")
+ */
+export const 빈창인가 = (기록: string): boolean => 본문줄들(기록).length === 0;
+
+/**
+ * 장면 첫 화면 기록에 든 뿌리 오브젝트 이름. 맨 앞 줄의 이름 주소와 경로 주소(`/뿌리/…`)의 첫 마디이고 같은 이름 형제 순번은 뗀다.
+ * 주소가 없는 옛 기록(2026-11-20 전 crawl)은 비어서 `*` 화면 파일이 그 장면 첫 화면을 지나지 않는다
+ */
+export function 장면뿌리들(기록: string): Set<string> {
+  const 모음 = new Set<string>();
+  for (const l of 본문줄들(기록)) {
+    const 주소 = /\[주소=(.+)\]$/.exec(l)?.[1];
+    if (주소 === undefined) continue;
+    if (주소.startsWith('/')) 모음.add(주소.slice(1).split('/')[0]!.replace(/\[\d+\]$/, ''));
+    else if (l.startsWith('- ')) 모음.add(주소);
+  }
+  return 모음;
+}
+
+/**
+ * 화면 파일 틀이 지나는 장면 첫 화면. 호환성만 쓴다(미검증 셈은 장면 첫 화면을 안 덮는다, 2026-12-07 사용자).
+ * 장면이 적힌 틀은 그 장면, `*` 틀은 장면 첫 화면 기록에 틀의 첫 마디가 뿌리로 있는 장면이다. 찾은 화면에 있는 것만 낸다.
+ * ponytail: `*` 는 같은 뿌리가 있는 장면을 다 지난 것으로 본다(HUD 를 같이 쓰는 튜토리얼 장면도). 장면이 갈려 문제가 되면 화면 파일이 장면을 적는다
+ */
+export function 지나는장면첫화면(파일틀: string, 찾은: ReadonlySet<string>, 장면뿌리: ReadonlyMap<string, ReadonlySet<string>>): string[] {
+  const m = /^game:([^/]+)\/([^/]+)/.exec(파일틀);
+  if (m === null) return [];
+  if (m[1] !== '*') return 찾은.has(`game:${m[1]}`) ? [`game:${m[1]}`] : [];
+  return [...장면뿌리].filter(([k, 뿌리]) => 찾은.has(k) && 뿌리.has(m[2]!)).map(([k]) => k);
+}
+
 /** 화면 파일 틀(무늬 · 요소일 수 있다)이 덮는 찾은 화면 열쇠들 — 호환성이 게임 화면 주소 · 여는 주소 대신 이것을 화면으로 센다 */
 export function 닿는찾은화면(파일틀: string, 찾은: ReadonlySet<string>): string[] {
   const 모음 = new Set<string>();
