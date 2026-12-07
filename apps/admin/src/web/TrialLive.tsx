@@ -109,12 +109,16 @@ interface Props {
   머리끝?: ReactNode;
   /** 윈도우 PC 케이스가 PC 를 잡았으면 그 화면 영상 흐름 주소 — 장면 사진 대신 그린다 (도메인/게임 §3.10 「증적 · 결과」) */
   영상주소?: string | null;
+  /** 그림이 없을 때 기다림 대신 적을 안내 — 장면 키가 없는 정식 실행 항목 (RunProgressLive) */
+  안내?: string | null;
+  /** 윈도우 PC 항목인가. PC 를 할당받기 전 안내가 디바이스 찾기가 아니라 빈 PC 기다리기다 — 정식 실행은 120분까지 기다린다 (도메인/게임 §3.10) */
+  PC?: boolean;
   /** 받은 그림이 가로로 긴지 — 첫 그림과 화면이 돌 때 알린다 */
   on가로?: (가로: boolean) => void;
 }
 
 /** 시작한 테스트 모드 하나의 칸. 끝나도 마지막 장면을 그대로 둔다. 장면 없이 끝났으면 칸을 그리지 않는다 */
-export function 장면칸({ 주소, 도는중, vision, 부제, 폰만: 앱폰 = false, 모바일웹 = false, 늦춤글 = true, 뼈대 = false, 폰이름 = null, 머리끝, 영상주소 = null, on가로 }: Props) {
+export function 장면칸({ 주소, 도는중, vision, 부제, 폰만: 앱폰 = false, 모바일웹 = false, 늦춤글 = true, 뼈대 = false, 폰이름 = null, 머리끝, 영상주소 = null, on가로, PC = false, 안내 = null }: Props) {
   const t = use말();
   const 실제폰웹 = 모바일웹 && vision !== null;
   const { 그림, 폰그림, 비었나, 못닿음 } = use장면(영상주소 === null ? 주소 : null, 도는중, 앱폰);
@@ -134,7 +138,7 @@ export function 장면칸({ 주소, 도는중, vision, 부제, 폰만: 앱폰 = 
       <div className="live-head">
         {도는중 ? <span className="pulse" aria-hidden="true" /> : null}
         <b>{!도는중 ? t('마지막 화면') : 폰칸 ? t('디바이스 화면') : t('실시간 화면')}</b>
-        <span className="live-sub">{부제 ?? (실제폰웹 ? t('실제 디바이스 Chrome') : 폰그림 ? t('Device VISION 디바이스') : t('서버 브라우저'))}</span>
+        <span className="live-sub">{부제 ?? (실제폰웹 ? t('실제 디바이스 Chrome') : 폰그림 || 앱폰 ? t('Device VISION 디바이스') : t('서버 브라우저'))}</span>
         {폰이름 === null || vision === null ? null : <span className="live-phone">{폰이름}</span>}
         {vision === null ? null : (
           <a className="btn small ghost live-vision" href={vision} target="_blank" rel="noreferrer">
@@ -147,6 +151,8 @@ export function 장면칸({ 주소, 도는중, vision, 부제, 폰만: 앱폰 = 
       <div className="live-fit">
         {영상주소 !== null && 도는중 ? (
           <PC화면 주소={영상주소} 기다림글={t('게임을 여는 중')} />
+        ) : 그림 === null && 안내 !== null ? (
+          <p className="live-wait">{안내}</p>
         ) : 그림 === null && 뼈대 && !폰칸 && vision === null ? (
           <div className="live-wait live-skel" aria-busy="true">
             <span className="skel-bar" aria-hidden="true" />
@@ -157,7 +163,9 @@ export function 장면칸({ 주소, 도는중, vision, 부제, 폰만: 앱폰 = 
         ) : 그림 === null ? (
           <p className="live-wait">
             {앱폰 && vision === null
-              ? t('사용할 디바이스를 찾는 중')
+              ? PC
+                ? t('사용 가능한 Windows PC 를 기다리는 중')
+                : t('사용할 디바이스를 찾는 중')
               : 폰칸
                 ? t('디바이스 화면을 기다리고 있습니다')
                 : vision !== null
@@ -165,7 +173,7 @@ export function 장면칸({ 주소, 도는중, vision, 부제, 폰만: 앱폰 = 
                   : t('차례를 기다리는 중')}
           </p>
         ) : (
-          <div className={폰단계 ? 'live-shot dim' : 'live-shot'} style={틀}>
+          <div className={['live-shot', 폰단계 ? 'dim' : '', 폰칸 ? 'lc-phone' : ''].filter(Boolean).join(' ')} style={틀}>
             <img src={그림} alt={!도는중 ? t('종료된 순간의 화면') : 폰칸 ? t('디바이스의 지금 화면') : t('서버 브라우저의 지금 화면')} onLoad={그림에서} />
             {폰단계 ? <p className="live-over">{t('지금은 앱 단계라 디바이스에서 실행 중입니다')}</p> : null}
           </div>

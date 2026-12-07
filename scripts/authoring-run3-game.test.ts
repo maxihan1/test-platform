@@ -199,6 +199,37 @@ describe('폰끝검사 · 끝검사줄들 — 게임 · 앱 케이스는 웹 경
     ]);
   });
 
+  it('앱 갈래는 도우미를 고치면 그 도우미를 쓰는 초록 케이스도 다음 회차에 다시 본다 (2026-12-06 사용자)', () => {
+    const { 트리, 결과폴더 } = 트리만들기();
+    const 자리 = (이름: string) => join(트리, 'tests', 'g', 이름);
+    mkdirSync(자리('helpers'));
+    const 도우미케이스 = (id: string) => `import { 로그인 } from './helpers/login.js';\n${게임케이스.replace('G-FN-001', id)}`;
+    for (const id of ['G-FN-001', 'G-FN-003']) writeFileSync(자리(`${id}.spec.ts`), 도우미케이스(id));
+    writeFileSync(자리('helpers/login.ts'), 'export const 로그인 = 1;');
+    const 쓴때 = new Date('2030-01-01T00:00:00.000Z');
+    const 고친때 = new Date('2030-01-03T00:00:00.000Z');
+    for (const 이름 of ['G-FN-001.spec.ts', 'G-FN-003.spec.ts', 'helpers/login.ts']) utimesSync(자리(이름), 쓴때, 쓴때);
+    const 바뀐 = ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-003.spec.ts', 'tests/g/helpers/login.ts'];
+    writeFileSync(join(결과폴더, 'gate3-app-1.json'), 결과({ 'g/G-FN-001.spec.ts': 'expected', 'g/G-FN-003.spec.ts': 'unexpected' }, '2030-01-02T00:00:00.000Z'));
+    expect(폰끝검사(결과폴더, 트리, 'g', 바뀐, '앱')).toEqual(['⚠️ 폰에서 빨간 앱 케이스 1개 — g/G-FN-003.spec.ts']);
+    writeFileSync(자리('helpers/login.ts'), 'export const 로그인 = 2;');
+    utimesSync(자리('helpers/login.ts'), 고친때, 고친때);
+    expect(폰끝검사(결과폴더, 트리, 'g', 바뀐, '앱')).toEqual(['**⚠️ 폰에서 돌려 보지 않은 앱 케이스 2개 / 이번에 닿은 2개** — 정식 실행에서 처음 돈다 · g/G-FN-001.spec.ts · g/G-FN-003.spec.ts']);
+  });
+
+  it('held 줄만 단 케이스는 다시 돌릴 것이 아니고 빨강으로도 안 센다 — kit 이 건너뛰니 작성 판정은 Pass 다', () => {
+    const { 트리, 결과폴더 } = 트리만들기();
+    const 자리 = join(트리, 'tests', 'g', 'G-FN-003.spec.ts');
+    const 케이스글 = (held: string) => `defineCase({\n  tcId: 'G-FN-003',\n  platforms: ['android'],\n${held}}, async ({ game }) => { await game.click('Start'); });`;
+    writeFileSync(자리, 케이스글(''));
+    utimesSync(자리, new Date('2030-01-01T00:00:00.000Z'), new Date('2030-01-01T00:00:00.000Z'));
+    writeFileSync(join(결과폴더, 'gate3-app-1.json'), 결과({ 'g/G-FN-003.spec.ts': 'unexpected' }, '2030-01-02T00:00:00.000Z'));
+    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-003.spec.ts'], '앱')).toEqual(['⚠️ 폰에서 빨간 앱 케이스 1개 — g/G-FN-003.spec.ts']);
+    writeFileSync(자리, 케이스글("  held: '보류 — 3번 수정해도 Fail(골드가 0 이다)',\n"));
+    utimesSync(자리, new Date('2030-01-03T00:00:00.000Z'), new Date('2030-01-03T00:00:00.000Z'));
+    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-003.spec.ts'], '앱')).toEqual([]);
+  });
+
   it('내용이 그대로면 수정 시각만 올라도(sed -i · touch) 초록이던 케이스를 다시 안 보고, 내용을 바꾸면 다시 본다', () => {
     const { 트리, 결과폴더 } = 트리만들기();
     const 자리 = join(트리, 'tests', 'g', 'G-FN-001.spec.ts');

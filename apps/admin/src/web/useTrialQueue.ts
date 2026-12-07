@@ -54,6 +54,8 @@ export interface 지금시험 {
    * 틀린 남은 단계를 흐리게 보이느니 안 보이는 쪽이 낫다 (도메인/실행 §3.2 「단계 목록은 처음부터 다 보인다」)
    */
   제목들: string[] | null;
+  /** 프로시저면 지금 도는 케이스. 시험 하나가 프로시저 전체를 돌아 tcId 는 대표 케이스다. 모르면(첫 단계 전 · 옛 서버) 없다 */
+  케이스?: string;
 }
 
 /** 시작은 그 단계를 처음 본 순간에서 경과를 뺀 시각(ms)이다 — 다음 단계의 시작과 빼서 끝난 단계가 걸린 시간을 낸다 */
@@ -143,7 +145,7 @@ export function useTrialQueue(간격: number = 기본간격) {
         if (!멈춤.current) {
           const [단계, 제목들] = [답.step, 제목];
           set지금((앞) =>
-            앞 === null || 앞.trialId !== trialId || (단계 === undefined && 앞.제목들 === 제목들) ? 앞 : { ...앞, 단계들: 단계쌓기(앞.단계들, 단계), 제목들 },
+            앞 === null || 앞.trialId !== trialId || (단계 === undefined && 앞.제목들 === 제목들) ? 앞 : { ...앞, 단계들: 단계쌓기(앞.단계들, 단계), 제목들, ...(단계?.tcId !== undefined && { 케이스: 단계.tcId }) },
           );
         }
         await new Promise((ok) => setTimeout(ok, 간격));

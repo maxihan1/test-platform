@@ -22,6 +22,18 @@ async function 그리기(쓰나 = true, 덮 = 결과()) {
 }
 
 describe('호환성 결과', () => {
+  it('PC 게임(Windows) 실행은 띠의 애플리케이션과 상관없이 열 머리 · 카드에 Android 버전 대신 Windows 버전을 적는다', async () => {
+    const 덮 = 결과();
+    vi.spyOn(compatApi, 'run').mockResolvedValue({ ...덮, run: { ...덮.run, platform: 'windows' }, devices: 덮.devices.map((d) => ({ ...d, os: '10.0.26100' })) });
+    // 서비스 없는 주소(정기 실행 달력 · 옛 링크)로 와서 띠가 Android 앱이어도 응답의 플랫폼을 따른다
+    render(<CompatResult runId={21107} service="DMA" 쓰나 />);
+    await screen.findByText('출시 전 점검 · 호환성 결과');
+    expect(within(screen.getByRole('table')).getAllByText('Windows 10.0.26100').length).toBeGreaterThan(0);
+    expect(screen.queryByText('A10.0.26100')).toBeNull();
+    expect(screen.getAllByText(/^Galaxy A\d · Windows 10\.0\.26100$/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Android 10\.0/)).toBeNull();
+  });
+
   it('머리 숫자 · 표 · 미점검 까닭 · 미커버 화면을 보인다', async () => {
     await 그리기();
     const 요약 = within(screen.getByRole('region', { name: '요약' }));

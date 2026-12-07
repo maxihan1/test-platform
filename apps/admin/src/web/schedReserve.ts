@@ -8,14 +8,20 @@ export const 길이들 = [30, 60, 90, 120, 150, 180, 210, 240];
 export const 최대예약대수 = 20;
 
 /**
+ * PC 게임(Windows) 애플리케이션의 호환성 줄인가. 그 줄의 PC 는 예약하지 않는다 — PC 게임 예약은 정기 실행의 1차 밖이다.
+ * 서버 sched/check.ts 디바이스줄인가와 같은 규칙이다 (정기실행 §3.16 "예약하는 세트" · 2026-12-07 CWX)
+ */
+const PC호환성줄 = (x: 담은줄, 후: 후보) => x.kind === 'COMPAT' && 후.compatSets.find((s) => s.id === x.compatSetId)?.platform === 'windows';
+
+/**
  * 디바이스를 쓰는 줄이 하나라도 있나. Android 앱 · 모바일 게임의 기능 · UI 줄, 앱 · 게임 단계가 든 E2E 줄, 호환성 줄이다.
- * 후보의 device 는 Device VISION 이 없는 서버면 거짓이다. 호환성 줄은 그 값이 없어 늘 쓰는 줄로 본다 (§7 candidates)
+ * 후보의 device 는 Device VISION 이 없는 서버면 거짓이다. 호환성 줄은 그 값이 없어 PC 게임 줄이 아니면 늘 쓰는 줄로 본다 (§7 candidates)
  */
 export function 예약하는세트인가(items: readonly 담은줄[], 후: 후보 | null): boolean {
   if (후 === null) return false;
   return items.some((x) =>
     x.kind === 'COMPAT'
-      ? true
+      ? !PC호환성줄(x, 후)
       : x.kind === 'E2E'
         ? 후.scenarios.find((s) => s.id === x.scenarioId)?.device === true
         : 후.services.find((s) => s.prefix === x.service)?.device === true,
@@ -25,7 +31,7 @@ export function 예약하는세트인가(items: readonly 담은줄[], 후: 후�
 /** 호환성 줄이 같이 예약하는 호환성 세트 — 마법사에서 따로 선택하지 않는다 */
 export function 호환성예약들(items: readonly 담은줄[], 후: 후보 | null): { name: string; devices: string[] }[] {
   return items.flatMap((x) => {
-    const c = x.kind === 'COMPAT' ? 후?.compatSets.find((s) => s.id === x.compatSetId) : undefined;
+    const c = x.kind === 'COMPAT' && 후 !== null && !PC호환성줄(x, 후) ? 후.compatSets.find((s) => s.id === x.compatSetId) : undefined;
     return c === undefined ? [] : [{ name: c.name, devices: c.devices }];
   });
 }

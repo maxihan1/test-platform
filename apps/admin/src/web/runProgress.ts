@@ -33,50 +33,6 @@ export interface 진행 {
   대기것들: RunItemSummary[];
 }
 
-/** 진행 창 왼쪽 목록의 한 줄 — 프로시저 하나이거나 프로시저 밖 항목 하나 (도메인/실행 §8.16 ⑤ · 2026-11-30 사용자 시안 A) */
-export interface 진행덩어리 {
-  열쇠: string;
-  procId: string | null;
-  procName: string | null;
-  /** 실행 차례대로 — 반복 실행은 실행 단위가 여럿이라 실행 단위 번호가 먼저다 */
-  항목들: RunItemSummary[];
-}
-
-export interface 진행구획 {
-  도는것: 진행덩어리[];
-  /** 늦게 끝난 덩어리가 앞이다 */
-  끝난것: 진행덩어리[];
-  /** 실행 차례대로 */
-  대기것: 진행덩어리[];
-}
-
-const 마지막끝 = (b: 진행덩어리): string => b.항목들.reduce((m, i) => (i.finishedAt !== null && i.finishedAt > m ? i.finishedAt : m), '');
-
-/**
- * 프로시저는 판정이 끝에 한꺼번에 와서 케이스 줄로 세우면 「종료」 · 「대기」가 섞여 흐름이 안 읽힌다 — 결과 표처럼 프로시저 번호로 묶는다.
- * 프로시저 밖 항목은 지금처럼 항목 하나가 한 줄이다. 웹 · API 실행은 그래서 이전과 같은 목록이다
- */
-export function 진행묶음(items: RunItemSummary[], 지금: 진행): 진행구획 {
-  const 모음 = new Map<string, RunItemSummary[]>();
-  for (const i of items) {
-    const 열쇠 = i.procId != null ? `proc:${i.procId}` : `item:${String(i.historyId)}`;
-    모음.set(열쇠, [...(모음.get(열쇠) ?? []), i]);
-  }
-  const 도는id = new Set(지금.지금도는것들.map((것) => 것.항목.historyId));
-  const 구획: 진행구획 = { 도는것: [], 끝난것: [], 대기것: [] };
-  for (const [열쇠, 것] of 모음) {
-    const 항목들 = [...것].sort((a, b) => (a.execId ?? 0) - (b.execId ?? 0) || (a.execSeq ?? 0) - (b.execSeq ?? 0));
-    const b = { 열쇠, procId: 항목들[0]!.procId ?? null, procName: 항목들[0]!.procName ?? null, 항목들 };
-    const 끝난수 = 항목들.filter((i) => i.finishedAt !== null).length;
-    // 일부만 끝나고 지금 돌지 않는 프로시저(디바이스 하나만 끝났거나 러너 답이 잠깐 빈 순간)는 「대기」가 아니다 — 이미 시작했다
-    if (항목들.some((i) => 도는id.has(i.historyId)) || (끝난수 > 0 && 끝난수 < 항목들.length)) 구획.도는것.push(b);
-    else if (끝난수 === 항목들.length) 구획.끝난것.push(b);
-    else 구획.대기것.push(b);
-  }
-  구획.끝난것.sort((a, b) => 마지막끝(b).localeCompare(마지막끝(a)));
-  return 구획;
-}
-
 /**
  * 모달이 그릴 것을 한 번에 낸다.
  *

@@ -223,7 +223,7 @@ describe('실행 창 오른쪽 실시간 칸', () => {
     await waitFor(() => expect(screen.queryByRole('link', { name: 'Device VISION 에서 보기 ↗' })).toBeNull(), { timeout: 5000 });
   });
 
-  it('여러 건이면 몇째인지 창 제목에 적고 지금 케이스는 대기열 줄이 진하게 가리킨다', async () => {
+  it('여러 건이면 몇째인지 창 제목에 적고 지금 케이스는 목록에서 진행 중으로 표시한다', async () => {
     vi.spyOn(api, 'paramSets').mockResolvedValue({ items: [] });
     vi.spyOn(api, 'startTrial').mockResolvedValue({ trialId: 't1' });
     vi.spyOn(api, 'getTrial').mockResolvedValue({ status: 'RUNNING' });
@@ -236,10 +236,10 @@ describe('실행 창 오른쪽 실시간 칸', () => {
     시작누름('시험 실행 시작');
 
     expect(await screen.findByRole('dialog', { name: '시험 실행 · 2번 중 1번째' })).toBeTruthy();
-    expect(document.querySelector('.trial-queue li.cur .id')?.textContent).toBe('ZRS-001');
+    expect(document.querySelector('.lv-case.cur .mono')?.textContent).toBe('ZRS-001');
   });
 
-  it('PC 와 모바일을 고른 케이스는 PC 다음 모바일을 돌고, 모바일 차례에 장면 칸이 가상 기기 폰 폭이 된다', async () => {
+  it('PC 와 모바일을 고른 케이스는 PC 다음 모바일을 돌고, 모바일 차례에 진행 중 줄이 모바일을 가리키고 장면 칸이 가상 디바이스라고 적는다', async () => {
     const 시작 = vi.spyOn(api, 'startTrial').mockImplementation((_tcId, body) => Promise.resolve({ trialId: `t-${body.platform}` }));
     vi.spyOn(api, 'getTrial').mockImplementation((_tcId, trialId) =>
       Promise.resolve(trialId === 't-desktop' ? { status: 'DONE', result: { status: 'PASS', durationMs: 1, steps: [] } } : { status: 'RUNNING' }),
@@ -253,7 +253,7 @@ describe('실행 창 오른쪽 실시간 칸', () => {
 
     expect(await screen.findByRole('dialog', { name: '시험 실행 · 2번 중 2번째' }, { timeout: 5000 })).toBeTruthy();
     expect(screen.getByText('가상 디바이스 · iPhone 14')).toBeTruthy();
-    expect(document.querySelector('.trial-run')?.classList.contains('phone')).toBe(true);
+    expect(document.querySelector('.lv-case.cur .lv-sub')?.textContent).toContain('모바일');
     expect(시작.mock.calls.map(([, body]) => body.platform)).toEqual(['desktop', 'mobile']);
   });
 });

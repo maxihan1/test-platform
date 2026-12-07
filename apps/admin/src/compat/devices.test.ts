@@ -3,13 +3,35 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { 팜예약 } from '../sched/farmReservations.js';
-import { type 호환성디바이스, 예약붙은디바이스목록, 예약붙이기 } from './devices.js';
+import { type 호환성디바이스, 디바이스로, 앱플랫폼, 예약붙은디바이스목록, 예약붙이기 } from './devices.js';
 
 const 지금 = Date.parse('2026-12-04T09:40:00Z');
 const 시 = 3_600_000;
-const 폰 = (serial: string): 호환성디바이스 => ({ serial, model: 'SM-G996N', manufacturer: 'samsung', os: '14', resolution: '1080x2400', state: 'IDLE' });
+const 폰 = (serial: string): 호환성디바이스 => ({ serial, platform: 'android', model: 'SM-G996N', manufacturer: 'samsung', os: '14', resolution: '1080x2400', state: 'IDLE' });
 const 예약 = (serial: string, 시작: number, 끝: number, state = 'waiting', owner?: string): 팜예약 => ({
   id: `${serial}-${String(시작)}`, serial, start: 지금 + 시작 * 시, end: 지금 + 끝 * 시, state, ...(owner !== undefined && { owner }),
+});
+
+describe('플랫폼', () => {
+  const 팜줄 = [
+    { serial: 'R3CR1', platform: 'android', state: 'IDLE', model: 'SM-G996N', osVersion: '14', manufacturer: 'samsung', resolution: '1080x2400', formFactor: 'phone' },
+    { serial: 'pc-pc1', platform: 'windows', state: 'IDLE', model: 'Desktop', osVersion: '11', manufacturer: 'LENOVO', resolution: '1920x1080', formFactor: 'phone' },
+  ];
+
+  it('android 목록은 PC 줄을 빼고 windows 목록은 PC 줄만 platform · formFactor pc 로 준다', () => {
+    expect(팜줄.map((d) => 디바이스로(d)?.serial ?? null)).toEqual(['R3CR1', null]);
+    expect(팜줄.map((d) => 디바이스로(d, 'windows'))).toEqual([
+      null,
+      { serial: 'pc-pc1', platform: 'windows', model: 'Desktop', manufacturer: 'LENOVO', os: '11', resolution: '1920x1080', state: 'IDLE', formFactor: 'pc' },
+    ]);
+    expect(디바이스로(팜줄[0]!)).toMatchObject({ platform: 'android', formFactor: 'phone' });
+  });
+
+  it('애플리케이션 플랫폼은 Windows 게임만 windows 이고 값이 없는 게임 · 웹 · 앱은 android 다', () => {
+    expect([앱플랫폼('GAME', 'windows'), 앱플랫폼('GAME', 'android'), 앱플랫폼('GAME', null), 앱플랫폼('APP', null), 앱플랫폼('SCREEN', 'windows')]).toEqual([
+      'windows', 'android', 'android', 'android', 'android',
+    ]);
+  });
 });
 
 describe('예약붙이기', () => {

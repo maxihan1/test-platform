@@ -225,6 +225,9 @@ export const 등급표: Record<string, 표값> = {
   'GET /api/authoring/requests/:id/app-link': 작성쓰기,
   // AI 가 만든 계정을 역할 계정으로 등록한다. 작성 에이전트가 끝내기 앞에 부른다. 라우트가 맥 계정 · 집은 쪽 · 도는 중을 다시 본다 (작성 §7 role-accounts)
   'POST /api/authoring/requests/:id/role-accounts': 작성쓰기,
+  // 작성 실행 명령이 케이스 실행 직전에 준비 · 잠금을 요청하고 끝나면 푼다. 에이전트가 자식 대신 부른다 (작성-환경.md "작성 중 실행 전 준비" · ARL-F5-01)
+  'POST /api/authoring/requests/:id/prep': 작성쓰기,
+  'DELETE /api/authoring/requests/:id/prep/:hold': 작성쓰기,
 
   // ★ 저장소를 영구히 바꾸는 일 — admin. 작성 쓰기와 같으면 「실행할 수 있는 사람 = 저장소를 고칠 수 있는 사람」이 된다
   'POST /api/authoring/merges': 'admin',
@@ -405,6 +408,8 @@ export const 토큰통로 = new Set([
   'GET /api/authoring/requests/:id/game-screen',
   'GET /api/authoring/requests/:id/app-link',
   'POST /api/authoring/requests/:id/role-accounts',
+  'POST /api/authoring/requests/:id/prep',
+  'DELETE /api/authoring/requests/:id/prep/:hold',
   'POST /api/perf/ai-jobs/claim',
   'POST /api/perf/ai-jobs/:id/finish',
   'POST /api/chat/agent/claim',

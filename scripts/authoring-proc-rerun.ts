@@ -1,4 +1,4 @@
-// 폰 돌려 보기의 가운데부터 다시 돌기 몫 — 시작 케이스 고르기 · 끝 한 바퀴 · 같은 빨강 세 판 멈춤 (SPEC 도메인/작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기」 · AIM-F5-01)
+// 폰 돌려 보기의 가운데부터 다시 돌기 몫 — 시작 케이스 고르기 · 끝 한 바퀴 · Fail 누적 3번 제외 · 반복 횟수 (SPEC 도메인/작성-프로시저.md "돌려 보기" · AIM-F5-01 · ARL-F2-01)
 // 판정 첨부 읽기 · 케이스마다 견주기는 authoring-proc-run 이 맡는다
 
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
@@ -50,7 +50,7 @@ export function 시작케이스(케이스들: readonly string[], 보류들: Read
 export const 끝머리 = (기록머리: string): string => `${기록머리}-끝`;
 
 /**
- * 끝 한 바퀴가 남은 프로시저 — 정식 실행처럼 처음부터 돈 끝 바퀴 기록이 고친 뒤에 없는 것. 같은 빨강으로 멈춘 것은 끝 바퀴를 한 번이라도 돌았으면 끝이다(고칠 때마다 다시 돌면 멈춘 뜻이 없다).
+ * 끝 한 바퀴가 남은 프로시저 — 정식 실행처럼 처음부터 돈 끝 바퀴 기록이 고친 뒤에 없는 것. 3번 Fail 로 제외한 것 · 기획서와 다름 표시만 남은 것(`멈춤`)은 끝 바퀴를 한 번이라도 돌았으면 끝이다(고칠 때마다 다시 돌면 제외한 뜻이 없다).
  * 혼자 돌고도 못 끝낸 것(`빼기`)과 옛 꼴 파일은 뺀다 — 옛 꼴은 가운데부터 도는 일이 없다
  */
 export function 끝남은것들(대상: Record<string, number>, 판들: Map<string, 돌린판[]>, 기록머리: string, 프로시저인가: (파일: string) => boolean, 빼기: ReadonlySet<string>, 멈춤: ReadonlySet<string>): string[] {
@@ -61,22 +61,23 @@ export function 끝남은것들(대상: Record<string, number>, 판들: Map<stri
     .sort();
 }
 
-/** 같은 빨강으로 멈추는 판 수 — 처음 빨강 + 고쳐 본 두 번. MTA 는 같은 빨강을 다섯 바퀴(316분) 돌았다 (작성 계획 4단계 보탬) */
-export const 같은빨강판수 = 3;
+/** Fail 이 누적 이 횟수면 도중에 다시 실행하지 않는다. 연속이 아니어도 되고 오류 줄 · 수정 여부는 보지 않는다 (2026-12-07 사용자 · ARL D2 · D4). MDA #16198 은 Fail 과 Pass 를 오가는 케이스를 5시간 반 동안 943번 실행했다 */
+export const 제외Fail수 = 3;
 
-/** 오류 줄이 달라도 멈추는 판 수. 첫 실행 + 수정 3번이다. CAT #16150 TP-005 는 Fail 자리가 매번 달라 같은 빨강에 안 걸리고 아홉 번 넘게 수정했다 (2026-12-04 사용자 · LEFT-F1-58) */
-export const 수정상한판수 = 4;
-
-/** 부를 때마다 케이스 판정 한 줄 — 고친 때(`수정`)가 같은 줄은 한 판이다(같은 판을 다른 폰 · 계정으로 다시 본 것). 오류 null 은 초록 */
+/** 부를 때마다 케이스 판정 한 줄. 오류 null 은 Pass */
 export interface 빨강줄 {
   파일: string;
   /** 옛 꼴 파일은 null */
   tcId: string | null;
   수정: number;
   오류: string | null;
+  /** 실행 명령을 부른 때. 한 번 부른 것이 Fail 1번이다. 2026-12-07 ARL 전 줄에는 없어 그 줄은 수정한 때로 묶는다 */
+  실행?: number;
+  /** 다른 디바이스 · 계정으로 다시 본 실행이다. 앞 실행과 같은 실행이라 Fail 로 세지 않는다 */
+  다시?: true;
 }
 
-/** 기록 자리의 판정 줄 파일 — `.json` 이 아니라 돌린 기록으로 안 읽힌다. 이어하기는 안 넘겨서 이어 작성에서는 처음부터 센다 */
+/** 기록 자리의 판정 줄 파일. `.json` 이 아니라 돌린 기록으로 안 읽힌다. 이어하기가 넘겨 집계를 이어 간다(2026-12-07 ARL D5 · authoring-gate3 기록남기며비우기) */
 const 빨강파일 = (결과폴더: string, 기록머리: string) => join(결과폴더, `${기록머리}-빨강.jsonl`);
 
 export function 빨강줄읽기(결과폴더: string, 기록머리: string): 빨강줄[] {
@@ -99,70 +100,112 @@ export function 빨강줄적기(결과폴더: string, 기록머리: string, 줄�
 }
 
 /**
- * 이번 부름(`시작` 뒤에 시작한 판)의 케이스 판정 줄 — 막힘 · 건너뜀은 판정이 아니라 뺀다.
- * 실패한 판에서 판정을 못 남긴 첫 케이스는 빨강으로 적는다 — kit 이 그 케이스 도중에 죽었다. 같은 자리에서 되풀이 죽는 것도 같은 빨강으로 세려는 것이다
+ * 이번 부름(`시작` 뒤에 시작한 판)의 케이스 판정 줄. 막힘 · 건너뜀은 판정이 아니라 뺀다. 늦게 시작한 판이 뒤에 온다(같은 부름 안에서는 마지막 줄이 그 부름의 판정이다).
+ * 실패한 판에서 판정을 못 남긴 첫 케이스는 Fail 로 적는다. kit 이 그 케이스 도중에 죽었다. 같은 자리에서 되풀이 죽는 것도 Fail 로 세려는 것이다.
+ * `다시본` 은 이번에 다른 디바이스 · 계정으로 다시 본 파일이다
  */
-export function 이번빨강줄들(파일들: readonly string[], 판들: Map<string, 돌린판[]>, 대상: Record<string, number>, 시작: number, 목록: (파일: string) => string[] | null): 빨강줄[] {
+export function 이번빨강줄들(파일들: readonly string[], 판들: Map<string, 돌린판[]>, 대상: Record<string, number>, 시작: number, 목록: (파일: string) => string[] | null, 다시본: ReadonlySet<string> = new Set()): 빨강줄[] {
   return 파일들.flatMap((파일) => {
     const 수정 = 대상[파일] ?? 0;
+    const 덧 = { 실행: 시작, ...(다시본.has(파일) ? { 다시: true as const } : {}) };
     const 케이스들 = 목록(파일);
     return (판들.get(파일) ?? [])
       .filter((p) => p.시작 >= 시작)
+      .sort((a, b) => a.시작 - b.시작)
       .flatMap((p): 빨강줄[] => {
         const 오류 = p.상태들.includes('unexpected') ? (p.오류 ?? '오류 글 없음') : null;
-        if (케이스들 === null) return [{ 파일, tcId: null, 수정, 오류 }];
+        if (케이스들 === null) return [{ 파일, tcId: null, 수정, 오류, ...덧 }];
         const 판정들 = p.케이스들 ?? [];
         const 죽은 = 오류 === null ? undefined : 케이스들.find((t) => !판정들.some((k) => k.tcId === t));
         return [
-          ...판정들.filter((k) => k.상태 === '초록' || k.상태 === '빨강').map((k) => ({ 파일, tcId: k.tcId, 수정, 오류: k.상태 === '빨강' ? (k.오류 ?? '오류 글 없음') : null })),
-          ...(죽은 === undefined ? [] : [{ 파일, tcId: 죽은, 수정, 오류 }]),
+          ...판정들.filter((k) => k.상태 === '초록' || k.상태 === '빨강').map((k) => ({ 파일, tcId: k.tcId, 수정, 오류: k.상태 === '빨강' ? (k.오류 ?? '오류 글 없음') : null, ...덧 })),
+          ...(죽은 === undefined ? [] : [{ 파일, tcId: 죽은, 수정, 오류, ...덧 }]),
         ];
       });
   });
 }
 
-/** 같은 빨강으로 멈춘 케이스 하나 */
+/** Fail 누적 3번으로 제외한 케이스 하나(기획서와 다름 표시 케이스도 같은 형태다). 오류는 마지막 Fail 의 오류 줄 */
 export interface 멈춘케이스 {
   파일: string;
   tcId: string | null;
   오류: string;
-  /** 오류 줄은 달라도 `수정상한판수` 판 내내 Fail 이라 멈췄다. 없으면 같은 빨강이다 */
-  상한?: true;
 }
 
 export const 멈춘이름 = (m: 멈춘케이스): string => (m.tcId === null ? m.파일 : `${m.파일} ${m.tcId}`);
 
-/**
- * 고쳐도 안 줄어든 케이스 — 고친 때마다 마지막 판정을 보고 가장 늦은 `같은빨강판수` 판이 다 같은 오류 줄로 빨갰거나(같은 빨강),
- * 가장 늦은 `수정상한판수` 판이 오류 줄과 상관없이 다 Fail 이다(상한).
- * ponytail: 고친 때는 파일 단위라 프로시저의 다른 케이스를 수정해도 한 번으로 센다. Fail 난 케이스부터 다시 도는 구조라 대부분 그 케이스 수정이다. 케이스 본문 비교는 기록 형식이 더 필요하다. 도우미 · Page Object 만 수정한 실행은 같은 판이라 안 센다
- */
-export function 같은빨강들(줄들: readonly 빨강줄[]): 멈춘케이스[] {
-  const 판마다 = new Map<string, { 파일: string; tcId: string | null; 판: Map<number, string | null> }>();
+const 케이스열쇠 = (x: 빨강줄) => `${x.파일}\0${x.tcId ?? ''}`;
+const 줄번호 = (x: 빨강줄) => x.tcId ?? x.파일.split('/').pop()!.replace(/\.spec\.ts$/, '');
+/** 기획서와 다름 표시 케이스의 확인 문장 Fail 은 세지 않는다. 시간 초과 · 앱 종료는 센다 (작성-앱-배우기.md "앱 작성 개선" 4) */
+const 다름Fail = (x: 빨강줄, 다름: ReadonlySet<string>) => x.오류 !== null && x.오류.startsWith('검증 실패:') && 다름.has(줄번호(x));
+
+/** 케이스마다 Fail 이 난 실행 수와 마지막 Fail 오류 줄. 한 실행 안에서는 마지막 줄이 판정이다 */
+export function Fail집계(줄들: readonly 빨강줄[], 다름: ReadonlySet<string>): Map<string, { 파일: string; tcId: string | null; 수: number; 오류: string }> {
+  const 실행마다 = new Map<string, Map<string, 빨강줄>>();
   for (const x of 줄들) {
-    const 열쇠 = `${x.파일}\0${x.tcId ?? ''}`;
-    const 칸 = 판마다.get(열쇠) ?? { 파일: x.파일, tcId: x.tcId, 판: new Map<number, string | null>() };
-    칸.판.delete(x.수정);
-    칸.판.set(x.수정, x.오류);
-    판마다.set(열쇠, 칸);
+    if (x.다시 || 다름Fail(x, 다름)) continue;
+    const 칸 = 실행마다.get(케이스열쇠(x)) ?? new Map<string, 빨강줄>();
+    // ARL 전 줄은 실행을 몰라 수정한 때로 묶는다(이전 규칙과 같은 단위)
+    칸.set(x.실행 === undefined ? `수${String(x.수정)}` : `실${String(x.실행)}`, x);
+    실행마다.set(케이스열쇠(x), 칸);
   }
-  return [...판마다.values()].flatMap(({ 파일, tcId, 판 }) => {
-    const 판정들 = [...판.values()];
-    const 끝 = 판정들.slice(-같은빨강판수);
-    const 첫 = 끝[0];
-    if (끝.length === 같은빨강판수 && typeof 첫 === 'string' && 끝.every((o) => o === 첫)) return [{ 파일, tcId, 오류: 첫 }];
-    const 상한 = 판정들.slice(-수정상한판수);
-    const 마지막 = 상한.at(-1);
-    return 상한.length === 수정상한판수 && typeof 마지막 === 'string' && 상한.every((o) => o !== null) ? [{ 파일, tcId, 오류: 마지막, 상한: true as const }] : [];
-  });
+  const 셈 = new Map<string, { 파일: string; tcId: string | null; 수: number; 오류: string }>();
+  for (const [열쇠, 칸] of 실행마다) {
+    const 들 = [...칸.values()].filter((x) => x.오류 !== null);
+    const 끝 = 들.at(-1);
+    if (끝 !== undefined) 셈.set(열쇠, { 파일: 끝.파일, tcId: 끝.tcId, 수: 들.length, 오류: 끝.오류! });
+  }
+  return 셈;
 }
 
 /**
- * 이번에 닿은 파일의 멈춘 케이스. 그 뒤 보류로 돌린 케이스는 뺀다 — 멈추라는 말대로 보류로 넘긴 것이라 다시 돌아 초록(보류 건너뜀)이 되어야 한다.
+ * 이번에 닿은 파일에서 Fail 이 누적 `제외Fail수` 번인 케이스. 그 뒤 보류로 돌린 케이스는 뺀다. 제외하라는 말대로 보류로 넘긴 것이라 다시 실행해 Pass(보류 건너뜀)가 되어야 한다.
  * `보류` 는 지금 파일의 보류 번호(옛 꼴은 보류면 파일 번호 하나)
  */
-export function 멈춘것들(줄들: readonly 빨강줄[], 대상: Record<string, number>, 보류: (파일: string) => ReadonlySet<string>): 멈춘케이스[] {
-  return 같은빨강들(줄들).filter((m) => m.파일 in 대상 && (m.tcId === null ? 보류(m.파일).size === 0 : !보류(m.파일).has(m.tcId)));
+export function 멈춘것들(줄들: readonly 빨강줄[], 대상: Record<string, number>, 보류: (파일: string) => ReadonlySet<string>, 다름: ReadonlySet<string> = new Set()): 멈춘케이스[] {
+  return [...Fail집계(줄들, 다름).values()]
+    .filter((m) => m.수 >= 제외Fail수 && m.파일 in 대상 && (m.tcId === null ? 보류(m.파일).size === 0 : !보류(m.파일).has(m.tcId)))
+    .map(({ 파일, tcId, 오류 }) => ({ 파일, tcId, 오류 }));
+}
+
+/** `실행`(없으면 가장 늦은 실행)의 케이스 판정. 케이스마다 그 실행의 마지막 줄이다. 그 실행 줄이 없으면 null */
+function 실행판정(줄들: readonly 빨강줄[], 실행?: number): { 때들: number[]; 판정: 빨강줄[] } | null {
+  const 때들 = 줄들.flatMap((x) => (x.실행 === undefined ? [] : [x.실행]));
+  // 펼쳐 넘기지 않는다. 판정 줄 파일은 이어하기를 넘어 쌓여 십만 줄을 넘으면 Math.max(...) 가 RangeError 를 던진다
+  const 이번 = 실행 ?? (때들.length === 0 ? undefined : 때들.reduce((a, b) => Math.max(a, b)));
+  const 판정 = [...new Map(줄들.filter((x) => 이번 !== undefined && x.실행 === 이번).map((x) => [케이스열쇠(x), x])).values()];
+  return 판정.length === 0 ? null : { 때들, 판정 };
+}
+
+/**
+ * 그 실행에서 Fail 인 케이스를 누적 횟수로 나눈 꼬리. 예: " · 1번째 Fail 1건 · 2번째 Fail 9건 · 3번 Fail 로 제외 2건".
+ * 기획서와 다름 표시의 확인 문장 Fail 과 다른 디바이스 · 계정으로 다시 본 Fail 은 누적에 안 들어가 따로 센다. n번째에 넣으면 새 Fail 이 쌓인 것처럼 보인다
+ */
+function Fail나눔말(줄들: readonly 빨강줄[], 다름: ReadonlySet<string>, 실행?: number): string {
+  const Fail들 = (실행판정(줄들, 실행)?.판정 ?? []).filter((x) => x.오류 !== null);
+  const 셈 = Fail집계(줄들, 다름);
+  const 센것 = (x: 빨강줄) => !x.다시 && !다름Fail(x, 다름);
+  const 칸 = (n: number) => Fail들.filter((x) => 센것(x) && Math.min(Math.max(셈.get(케이스열쇠(x))?.수 ?? 1, 1), 제외Fail수) === n).length;
+  return [
+    ...Array.from({ length: 제외Fail수 - 1 }, (_, i) => [칸(i + 1), `${String(i + 1)}번째 Fail`] as const),
+    [칸(제외Fail수), `${String(제외Fail수)}번 Fail 로 제외`] as const,
+    [Fail들.filter((x) => !x.다시 && 다름Fail(x, 다름)).length, '기획서와 다름'] as const,
+    [Fail들.filter((x) => x.다시).length, '다른 디바이스로 다시 본 Fail'] as const,
+  ]
+    .flatMap(([수, 말]) => (수 === 0 ? [] : [` · ${말} ${String(수)}건`]))
+    .join('');
+}
+
+/**
+ * 반복 횟수 한 줄 (작성-프로시저.md "반복 횟수를 실행할 때마다 보인다" · ARL D8). 회차는 판정 줄 파일에 쌓인 실행 수라 이어하기를 넘어 이어 센다.
+ * Pass · Fail 은 `실행`(없으면 가장 늦은 실행)의 케이스 판정이다. 그 실행 줄이 없으면 null. 작성 상세 진행 기록 줄도 이 줄을 싣는다(authoring-monitor-count).
+ * ponytail: ARL 전 줄은 실행 때가 없어 회차에 안 센다. 배포 뒤 이어서 작성한 첫 실행은 회차가 1 부터다(Fail 집계는 이어 간다)
+ */
+export function 반복말(줄들: readonly 빨강줄[], 다름: ReadonlySet<string>, 실행?: number): string | null {
+  const r = 실행판정(줄들, 실행);
+  if (r === null) return null;
+  const fail = r.판정.filter((x) => x.오류 !== null).length;
+  return `${String(new Set(r.때들).size)}회차 실행 완료 · Pass ${String(r.판정.length - fail)} · Fail ${String(fail)}${Fail나눔말(줄들, 다름, 실행)}`;
 }
 
 /**

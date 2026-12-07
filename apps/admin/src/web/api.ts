@@ -1182,6 +1182,8 @@ export interface TrialStep {
   seq: number;
   title: string;
   elapsedMs: number;
+  /** 프로시저만. 지금 도는 케이스 (도메인/실행 §7 케이스 테스트 실행 · 2026-12-07 사용자 승인) */
+  tcId?: string;
 }
 
 export type TrialState =

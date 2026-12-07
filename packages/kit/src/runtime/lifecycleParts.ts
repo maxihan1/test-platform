@@ -174,3 +174,22 @@ export async function 옛판에서올리기<값>(driver: AppDriver, 할일: () =
   await driver.activateApp(꾸러미);
   return 값;
 }
+
+/**
+ * 다음 케이스 전에 시험 대상 앱이 앞에 없으면 앞으로 가져온다. 케이스가 부르는 부품이 아니라 프로시저 실행이 부른다(parts 로 내보내지 않는다 · 공통/2 §4 「케이스 구간과 준비 구간」).
+ * 앞 케이스의 뒤로 가기가 앱을 닫으면 뒤 케이스가 모두 홈 화면에서 시작해 줄줄이 깨졌다
+ * (MDA 작성 #16183 COMPOSE-081 · 083 · THREAD-011 · 012 · 014 · 015 · NETERR-007). 앱 안 어느 화면에서 시작할지는 케이스가 정한다 — kit 는 앱의 첫 화면을 모른다.
+ * 못 가져와도 던지지 않는다 — 케이스 사이에서 던지면 뒤 케이스가 다 멈춘다. 무엇이 앞에 있는지는 다음 케이스의 첫 단계가 사진과 함께 알린다
+ */
+export async function 앱을앞에둔다(driver: AppDriver): Promise<void> {
+  const 꾸러미 = 연결설정(driver, 'appPackage');
+  if (typeof 꾸러미 !== 'string' || 꾸러미 === '') return;
+  try {
+    const 앞 = await driver.getCurrentPackage();
+    if (앞 === 꾸러미) return;
+    console.error(`[kit] 다음 케이스 전에 시험 대상 앱이 앞에 없어 앞으로 가져온다 — 앞 화면: ${앞}`);
+    await driver.activateApp(꾸러미);
+  } catch (err) {
+    console.error(`[kit] 다음 케이스 전에 시험 대상 앱을 앞으로 가져오지 못했다: ${오류글(err)}`);
+  }
+}

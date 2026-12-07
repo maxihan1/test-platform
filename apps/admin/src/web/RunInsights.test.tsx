@@ -211,8 +211,9 @@ describe('도는 중인 실행 (SPEC §8.3 · §8.9)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(진행);
     const 창 = await screen.findByRole('dialog');
-    // 진행 창 ⑤ — 도는 항목은 왼쪽 「진행 중」 줄과 화면 카드 발에 번호 · 이름으로 선다
+    // 진행 창 ⑤ — 도는 항목은 왼쪽 목록의 진행 중 줄에 번호 · 이름으로 선다
     expect(within(창).getAllByText('ZZI-0009').length).toBeGreaterThan(0);
-    expect(창.querySelector('.lc-foot')?.textContent).toContain('ZZI-0009 결제 승인');
+    expect(창.querySelector('.lv-case.cur')?.textContent).toContain('ZZI-0009');
+    expect(창.querySelector('.lv-case.cur')?.textContent).toContain('결제 승인');
   });
 });

@@ -2,6 +2,7 @@
 
 import type { ScenarioPart } from '@platform/kit';
 
+import { 앱플랫폼 } from '../compat/devices.js';
 import { 호환성요약들 } from '../compat/runView.js';
 import { pool } from '../db/index.js';
 import { 쓰는접두사 } from '../scenario/mixed.js';
@@ -154,8 +155,8 @@ export async function 후보들(projectId: number) {
         WHERE s.project_id = $1 AND s.is_active AND sc.is_active ORDER BY sc.id`,
       [projectId],
     ),
-    pool.query<{ id: string; name: string; prefix: string; devices: { serial?: unknown }[] }>(
-      `SELECT c.id, c.name, s.prefix, c.devices FROM compat_set c JOIN service s ON s.id = c.service_id
+    pool.query<{ id: string; name: string; prefix: string; kind: string; game_platform: string | null; devices: { serial?: unknown }[] }>(
+      `SELECT c.id, c.name, s.prefix, s.kind, s.game_platform, c.devices FROM compat_set c JOIN service s ON s.id = c.service_id
         WHERE s.project_id = $1 AND s.is_active AND c.is_active ORDER BY c.id`,
       [projectId],
     ),
@@ -170,6 +171,7 @@ export async function 후보들(projectId: number) {
     // procedure — 「프로시저 작성」을 켠 애플리케이션은 마법사가 UI 탭에서 빼고 기능 「전체」를 둘의 합으로 보인다 (§3.16 「테스트 프로시저」)
     services: 앱.rows.map((x) => ({ prefix: x.prefix, name: x.name, kind: x.kind, procedure: x.procedure_mode, fn: x.fn, ui: x.ui, device: 팜있다 && 디바이스줄인가(줄('FN', Number(x.id), null), 재) })),
     scenarios: 시.rows.map((x) => ({ id: Number(x.id), name: x.name, service: x.prefix, path: 쓰는접두사(x.parts, x.prefix), runnable: 가능.get(Number(x.id))?.runnable ?? false, device: 팜있다 && 디바이스줄인가(줄('E2E', Number(x.service_id), Number(x.id)), 재) })),
-    compatSets: 호.rows.map((x) => ({ id: Number(x.id), name: x.name, service: x.prefix, devices: x.devices.flatMap((d) => (typeof d.serial === 'string' ? [d.serial] : [])) })),
+    // platform — 마법사가 PC 게임(Windows) 호환성 줄을 예약에서 뺀다. 배정되지 않은 애플리케이션의 줄도 있어 화면의 애플리케이션 목록으로는 모른다 (§7 candidates · CWX-F6-01)
+    compatSets: 호.rows.map((x) => ({ id: Number(x.id), name: x.name, service: x.prefix, platform: 앱플랫폼(x.kind, x.game_platform), devices: x.devices.flatMap((d) => (typeof d.serial === 'string' ? [d.serial] : [])) })),
   };
 }

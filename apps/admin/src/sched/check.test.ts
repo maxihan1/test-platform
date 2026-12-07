@@ -70,4 +70,19 @@ describe('디바이스를 쓰는 줄', () => {
     expect(디바이스줄인가(e2e(11), 재)).toBe(false);
     expect(디바이스줄인가({ kind: 'COMPAT', serviceId: 2, tcIds: null, scenarioId: null, compatSetId: 1 }, 재)).toBe(true);
   });
+
+  it('PC 게임(Windows) 애플리케이션의 호환성 줄은 디바이스를 예약하지 않는다 — 웹 · Android 애플리케이션의 호환성 줄은 예약한다', () => {
+    const 앱들 = new Map<number, 앱>([
+      [2, { ...앱하나(2, 'MKW', false), kind: 'SCREEN' }],
+      [4, { ...앱하나(4, 'MKP', false), kind: 'GAME', gamePlatform: 'windows' }],
+    ]);
+    const 호환성 = new Map([
+      [1, { serviceId: 2, isActive: true, name: 'web' }],
+      [2, { serviceId: 4, isActive: true, name: 'pc' }],
+    ]);
+    const 재: 재료 = { ...재료(), 앱들, 호환성 };
+    const 줄 = (compatSetId: number, serviceId: number): 줄 => ({ kind: 'COMPAT', serviceId, tcIds: null, scenarioId: null, compatSetId });
+    expect(디바이스줄인가(줄(1, 2), 재)).toBe(true);
+    expect(디바이스줄인가(줄(2, 4), 재)).toBe(false);
+  });
 });

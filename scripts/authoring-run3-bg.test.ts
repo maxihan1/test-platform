@@ -35,6 +35,12 @@ describe('뒤돌기 — 명령 한 번 한도(10분)보다 오래 도는 돌려 
     expect(existsSync(뒤자리(결과, '게임').폴더)).toBe(false);
   });
 
+  it('준비 실패(4)는 2 로 바꾸지 않고 그대로 돌려준다. 디바이스 문제로 읽혀 다시 할당하지 않게', async () => {
+    const 결과 = 폴더();
+    말들();
+    expect(await 뒤돌기(결과, '앱', 'a', ['sh', '-c', 'echo "준비 실패 — HTTP 500"; exit 4'], '[앱 돌려 보기]', {}, { 기다림_ms: 5_000, 쉬기: (ms) => new Promise((r) => setTimeout(r, Math.min(ms, 100))) })).toBe(4);
+  });
+
   it('다른 폴더로 부르면 앞 것의 결과를 돌려주지 않고 2 로 앞 것을 먼저 받게 한다', async () => {
     const 결과 = 폴더();
     말들();

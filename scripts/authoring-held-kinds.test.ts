@@ -17,6 +17,13 @@ describe('보류갈래', () => {
     expect(보류갈래('판정 불가(자료 어긋남: 기획서 6초 · 메일 4초)')).toBeNull();
   });
 
+  it('실행 명령이 Fail 누적 3번으로 제외한 보류(3번 Fail(…))는 괄호 안 오류 줄로 가른다 (ARL D10)', () => {
+    expect(보류갈래('보류 — 3번 Fail(서버 오류(5xx): POST /api/cart 500)')).toBeNull();
+    expect(보류갈래('보류 — 3번 Fail(끊김: GET /api/products)')).toBeNull();
+    expect(보류갈래('보류 — 3번 Fail(Error: 검증 실패: 금액이 49,999원이다)')).toBe('값 다름');
+    expect(보류갈래('보류 — 3번 Fail(locator.click: Timeout 30000ms exceeded)')).toBe('그 밖');
+  });
+
   it('버그로 보임 · 데이터끼리 비교는 사람이 고를 보류라 세지 않는다', () => {
     expect(보류갈래('판정 불가 — 버그로 보임: 세계수 체력이 0 아래로 내려간다')).toBeNull();
     expect(보류갈래('판정 불가 — 데이터끼리 비교: 출현기 표 · 웨이브 표')).toBeNull();

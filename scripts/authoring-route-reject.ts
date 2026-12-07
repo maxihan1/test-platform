@@ -31,7 +31,7 @@ export function 서버거절자리(검사: 올리기검사, 몸: unknown, 보낼
 /** 앱 — 경로 검색(새줄더하기)은 서버가 거절할 줄을 말없이 뺀다(#16095 · fromKey 의 「 · 」). 앱맵올리기는 본문을 그대로 보낸다 */
 export function 앱맵거절줄(몸: unknown): string | null {
   const 자리 = 서버거절자리(맵줄검사, 몸);
-  return 자리 === null ? null : `${새맵줄이름} 에 서버가 거절할 줄이 있다 — ${자리} (글 칸에 「 · 」 「 → 」 · 줄바꿈 · 앞뒤 빈칸 · 끝의 「·」 「→」를 못 쓴다. 「까닭」은 진행 불가 줄에만, 같은 줄(종류 · 출발 · 동작)은 한 번만. 칸 규칙은 docs/spec/도메인/작성.md §7 「앱 조작 맵 통로」)`;
+  return 자리 === null ? null : `${새맵줄이름} 에 서버가 거절할 줄이 있다 — ${자리} (글 칸에 「 · 」 「 → 」 · 줄바꿈 · 앞뒤 빈칸 · 끝의 「·」 「→」를 못 쓴다. 「까닭」은 진행 불가 줄에만, 같은 줄(종류 · 출발 · 동작)은 한 번만. 칸 규칙은 docs/spec/도메인/작성-앱-통로.md §7 「앱 조작 맵 통로」)`;
 }
 
 /** 게임 맵올리기는 돌발 팝업 행을 넣지도 지우지도 않는다 — 끝 보고로 나가 병합 뒤 서버가 올린다 */
@@ -54,7 +54,7 @@ export function 게임맵거절행(글: string | null): string | null {
 }
 
 // AI 가 action 에 긴 조작 설명을 적어 맵이 통째로 거절됐다(#16129 · 213자) — 어디에 무엇을 적어야 하는지까지 알려 준다
-export const 게임맵칸규칙 = `(글 칸 한도 fromKey · action · toKey · helper ${String(조작맵상한.열쇠)}자 · warning · reason ${String(조작맵상한.글)}자. action 은 짧은 동작 이름이고 키 · 누르는 차례 같은 긴 설명은 warning 에 둔다. 줄바꿈 · 앞뒤 빈칸을 못 쓰고 같은 행(종류 · 출발 · 동작)은 한 번만. 칸 규칙은 docs/spec/도메인/게임.md §7 「조작 맵」)`;
+export const 게임맵칸규칙 = `(글 칸 한도 fromKey · action · toKey · helper ${String(조작맵상한.열쇠)}자 · warning · reason ${String(조작맵상한.글)}자. action 은 짧은 동작 이름이고 키 · 누르는 차례 같은 긴 설명은 warning 에 둔다. 줄바꿈 · 앞뒤 빈칸을 못 쓰고 같은 행(종류 · 출발 · 동작)은 한 번만. 칸 규칙은 docs/spec/도메인/게임-통로.md §7 「조작 맵」)`;
 
 /** 「rows.3.action · rows.7.reason 외 N개」 — 서버는 첫 자리만 말해 에이전트가 모은 자리를 줄 하나로 */
 export const 자리줄 = (자리들: readonly string[]): string => 자리들.slice(0, 자리상한).join(' · ') + (자리들.length > 자리상한 ? ` 외 ${String(자리들.length - 자리상한)}개` : '');

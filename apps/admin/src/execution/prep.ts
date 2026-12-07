@@ -25,26 +25,30 @@ const 끊길때 = (끊김: AbortSignal): Promise<void> =>
  * 열쇠들의 차례를 먼저 온 차례로 기다린다. 열쇠는 글자 차례로 잡는다 — 두 실행이 서로를 기다리며 멈추지 않게.
  * 끊기면 기다리기를 그만두고 잡음 false 다. 어느 쪽이든 놓기를 꼭 불러야 뒤 실행이 돈다
  */
-export async function 차례를잡는다(열쇠들: readonly string[], 끊김: AbortSignal): Promise<{ 잡음: boolean; 놓기: () => void }> {
+export async function 차례를잡는다(열쇠들: readonly string[], 끊김: AbortSignal): Promise<{ 잡음: boolean; 놓기: () => void; 뒤에있나: () => boolean }> {
   const 놓기들: (() => void)[] = [];
   const 놓기 = (): void => {
     for (const 놓 of 놓기들) 놓();
   };
+  // 내 뒤에 다른 실행이 줄을 섰나 — 작성은 같은 작성의 실행을 이 잠금에 이어 붙이다가, 뒤에 누가 서면 그만 붙인다(authoring/prepHold.ts)
+  const 내꼬리들: [string, Promise<void>][] = [];
+  const 뒤에있나 = (): boolean => 내꼬리들.some(([열쇠, 꼬리]) => 꼬리들.get(열쇠) !== 꼬리);
   for (const 열쇠 of [...new Set(열쇠들)].sort()) {
-    if (끊김.aborted) return { 잡음: false, 놓기 };
+    if (끊김.aborted) return { 잡음: false, 놓기, 뒤에있나 };
     const 앞 = 꼬리들.get(열쇠) ?? Promise.resolve();
     let 놓!: () => void;
     const 내것 = new Promise<void>((끝) => (놓 = 끝));
     // 앞 실행이 끝나고 내가 놓아야 다음이 돈다. 내가 끊겨 먼저 놓아도 다음은 앞 실행을 기다린다 — 차례가 안 깨진다
     const 꼬리 = 앞.then(() => 내것);
     꼬리들.set(열쇠, 꼬리);
+    내꼬리들.push([열쇠, 꼬리]);
     void 꼬리.then(() => {
       if (꼬리들.get(열쇠) === 꼬리) 꼬리들.delete(열쇠);
     });
     놓기들.push(놓);
     await Promise.race([앞, 끊길때(끊김)]);
   }
-  return { 잡음: !끊김.aborted, 놓기 };
+  return { 잡음: !끊김.aborted, 놓기, 뒤에있나 };
 }
 
 export type 준비답 = { ok: true } | { ok: false; 끊김: true } | { ok: false; 끊김: false; note: string };

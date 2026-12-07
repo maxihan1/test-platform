@@ -71,9 +71,13 @@ export const 모바일앱인가 = (a: Pick<앱, 'kind' | 'gamePlatform'> | undef
 /**
  * Device VISION 디바이스를 쓰는 줄 — Android 앱 · 모바일 게임의 기능 · UI 줄, 앱 · 게임 케이스 단계가 든 E2E 줄, 호환성 줄.
  * 웹 · API · PC 게임 줄은 아니다. 이런 줄이 하나라도 있으면 세트가 디바이스를 예약한다 (§3.16 "디바이스 예약" "예약하는 세트")
+ * PC 게임(Windows) 애플리케이션의 호환성 줄도 아니다. PC 게임 예약은 정기 실행의 1차 밖이다 (호환성 §3.13 "Windows(PC 게임)")
  */
 export function 디바이스줄인가(x: 줄, 재: 재료): boolean {
-  if (x.kind === 'COMPAT') return true;
+  if (x.kind === 'COMPAT') {
+    const a = 줄앱(x, 재);
+    return !(a?.kind === 'GAME' && a.gamePlatform === 'windows');
+  }
   if (x.kind === 'E2E') return (재.시나리오.get(x.scenarioId!)?.parts ?? []).some((p) => p.kind === 'case' && 모바일앱인가(앱찾기(재, 케이스접두사(p.tcId))));
   return 모바일앱인가(재.앱들.get(x.serviceId));
 }

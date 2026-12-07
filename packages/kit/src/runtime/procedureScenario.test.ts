@@ -223,6 +223,42 @@ describe('프로시저 단계', () => {
     }
   });
 
+  // 앞 케이스의 뒤로 가기가 앱을 닫으면 뒤 케이스가 다 홈 화면에서 시작했다 (MDA 작성 #16183) — 단독 실행과 같다
+  it('앱 단계는 케이스 구간이 닫힐 때 시험 대상 앱이 앞에 없으면 앞으로 가져온다', async () => {
+    const [a, b] = [케이스(), 케이스()];
+    const 앞 = { 꾸러미: 'com.qa.app' };
+    const 가져옴: string[] = [];
+    const driver = {
+      id: 'fake',
+      capabilities: { appPackage: 'com.qa.app' },
+      getCurrentPackage: async () => 앞.꾸러미,
+      activateApp: async (꾸러미: string) => {
+        가져옴.push(꾸러미);
+        앞.꾸러미 = 꾸러미;
+      },
+    } as unknown as NonNullable<ScenarioCaseInput['driver']>;
+    let b시작앞 = '';
+    const 본문: ProcedureBody = async () => {
+      await test.case(a, async () => {
+        await test.step('뒤로 가기', async () => {
+          앞.꾸러미 = 'com.sec.android.app.launcher';
+          await verify('눌렀다', 1, 1);
+        });
+      });
+      await test.case(b, async () => {
+        await test.step('홈', async () => {
+          b시작앞 = 앞.꾸러미;
+          await verify('홈이 보인다', 1, 1);
+        });
+      });
+    };
+
+    await 프로시저단계(프로시저([a, b]), 본문, a.tcId)(입력({ driver }));
+
+    expect(가져옴).toEqual(['com.qa.app']);
+    expect(b시작앞).toBe('com.qa.app');
+  });
+
   it('폰 연결이 없으면 케이스를 안 돌아 판정 줄이 없다', async () => {
     const a = 케이스();
 

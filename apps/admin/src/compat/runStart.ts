@@ -2,9 +2,10 @@
 
 import { 팜주소 } from '../execution/farm.js';
 import { DEFAULT_TIMEOUT_MS } from '../execution/location.js';
+import { 최신PC빌드파일 } from '../execution/pcTrial.js';
 import { 프로시저못도는러너인가 } from '../execution/runnerAddr.js';
 import { db } from '../settings/store.js';
-import { 호환성디바이스목록 } from './devices.js';
+import { 앱플랫폼, 호환성디바이스목록 } from './devices.js';
 import { 실행돌리기 } from './runEngine.js';
 import { 실행세우기, 호환성실행오류, type 정기회차 } from './runStore.js';
 import { type 고른것, 고른케이스, 셈하기, type 후보, 펼치기 } from './select.js';
@@ -19,13 +20,20 @@ export async function 호환성실행시작(
 ): Promise<number | 'FARM_UNREACHABLE'> {
   // 실행 행을 세우기 전에 거절한다 — 팜이 없으면 모든 상태가 건너뛰기라 실행을 세울 까닭이 없다
   if (팜주소() === undefined) throw new 호환성실행오류('FARM_OFF', 'DEVICE_FARM_URL 이 비어 있습니다');
-  const 팜 = await 호환성디바이스목록();
+  const 앱 = (await (await db()).query<{ prefix: string; kind: string; game_platform: string | null; env_ok: boolean }>(
+    'SELECT prefix, kind, game_platform, EXISTS (SELECT 1 FROM service_env e WHERE e.service_id = s.id AND e.env = $2) AS env_ok FROM service s WHERE id = $1',
+    [set.serviceId, env],
+  )).rows[0];
+  const platform = 앱플랫폼(앱?.kind ?? '', 앱?.game_platform ?? null);
+  const 팜 = await 호환성디바이스목록(platform);
   if (팜 === null) return 'FARM_UNREACHABLE';
-  // 사용 중은 기다린다. 등록에서 빠진 디바이스만 있으면 기다려도 안 생긴다 (§7 「실행」)
-  const 있음 = (d: { serial: string; model: string }) => 팜.some((x) => x.serial === d.serial || (set.onePerModel && x.model === d.model));
+  // 사용 중은 기다린다. 등록에서 빠진 디바이스만 있으면 기다려도 안 생긴다 (§7 「실행」). Windows 세트는 모델별 1대를 쓰지 않는다 (§3.13 "Windows(PC 게임)")
+  const 대신 = set.onePerModel && platform === 'android';
+  const 있음 = (d: { serial: string; model: string }) => 팜.some((x) => x.serial === d.serial || (대신 && x.model === d.model));
   if (!set.devices.some(있음)) throw new 호환성실행오류('NO_DEVICE', '등록된 디바이스가 하나도 없습니다');
-  const 앱 = await (await db()).query<{ prefix: string }>('SELECT prefix FROM service WHERE id = $1', [set.serviceId]);
-  const 재 = await 재료읽기(set.serviceId, 앱.rows[0]?.prefix ?? '');
+  // PC 에 설치할 것은 업로드한 zip 뿐이다. 대상 서버가 없으면 실행 세우기가 ENV_NOT_FOUND 로 거절한다
+  if (platform === 'windows' && 앱?.env_ok === true && (await 최신PC빌드파일(set.serviceId, env)) === null) throw new 호환성실행오류('NO_PC_BUILD', 'Windows 빌드가 없습니다');
+  const 재 = await 재료읽기(set.serviceId, 앱?.prefix ?? '', platform);
   // 실행할 때마다 다시 계산해 박제한다 (결정 5). 직접 추가가 자동 선택에도 들면 자동 선택 쪽으로 한 번만.
   // 프로시저 안 케이스면 그 프로시저의 케이스가 통째로 든다 — 같은 프로시저를 여럿 더해도 한 번이다 (§3.13 「테스트 프로시저」)
   const 셈 = 셈하기(재.전체, 재.후보들, set.addedCases, 재.fallback);

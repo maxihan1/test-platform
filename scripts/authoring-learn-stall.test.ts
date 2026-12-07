@@ -73,6 +73,24 @@ describe('게임플레이 다음 판 막기', () => {
     expect(배움막기(자료, 300, 'trial:다음', 들 as never, [])).toMatchObject({ 계획: 'trial:다음' });
   });
 
+  const 기록 = (n: number, 계획키: string, 따라감: object) => ({ 이름: `2026112600000000${n}-판`, 값기록: { 계획: 계획키, 볼값: [], 간격ms: 2000, 때: [], 어긋남: null, 화면다름: [] }, 따라감: { 행동기록: [], ...따라감 } });
+
+  it('한도로 끊긴 조각의 회고는 세 판 안 늚에 따로 안 센다 — 이어 부른 조각과 한 플레이다(#16192 소심한 눈사람 5웨이브)', () => {
+    // 나아감 2 · 4 플레이 뒤 5웨이브 플레이 두 번이 각각 한도 조각 + 이어 부른 조각으로 남았다
+    const 들 = [깰곳(곳), 줄('GOAL', 'goal:나아감', { 주소: 'WaveText' }), 줄('CALC', 'calc:셋째 맵', { 곳 }), 계획('trial:셋째'), 계획('trial:다음'), 줄('ASK', 'ask:보스', {}, 'GUESS'), 회고(0, 2), 회고(1, 4), 회고(2, 5), 회고(3, 5), 회고(4, 5), 회고(5, 5)];
+    const 기록들 = [기록(2, 'trial:셋째', {}), 기록(3, 'trial:셋째', { 이어: '20261126000000002-판', 끝: '짐' }), 기록(4, 'trial:셋째', {}), 기록(5, 'trial:셋째', { 이어: '20261126000000004-판', 끝: '짐' })];
+    expect(곳막힘(들 as never)).not.toBeNull();
+    expect(배움막기(자료, 300, 'trial:다음', 들 as never, 기록들 as never)).toMatchObject({ 계획: 'trial:다음' });
+  });
+
+  it('한도로 끊긴 플레이를 같은 계획으로 이어 부를 때는 세 판 안 늚으로 막지 않는다 — 새 계획이 아니다', () => {
+    const 들 = 바탕(계획('trial:셋째'), 줄('ASK', 'ask:보스', {}, 'GUESS'));
+    const 끊긴 = [기록(3, 'trial:셋째', {})];
+    expect(배움막기(자료, 300, 'trial:셋째', 들 as never, 끊긴 as never)).toMatchObject({ 막음: expect.stringContaining('안 늘었다') });
+    writeFileSync(join(자료, 'game-freeze.json'), JSON.stringify({ 배율: 1, 때: new Date().toISOString() }));
+    expect(배움막기(자료, 300, 'trial:셋째', 들 as never, 끊긴 as never)).toMatchObject({ 계획: 'trial:셋째' });
+  });
+
   it('새 계획이 다른 곳이면 앞 곳의 안 늚으로 막지 않는다 — 16094 넷째 맵 5판 뒤 다섯째 맵 첫 계획이 막혀 상관없는 물음을 어디서에 달았다', () => {
     const 다섯째 = 'stage:다섯째 맵';
     const 들 = 바탕(깰곳(다섯째), 줄('CALC', 'calc:다섯째 맵', { 곳: 다섯째 }), 계획('trial:다섯째', undefined, 다섯째), 줄('ASK', 'ask:보스', {}, 'GUESS'));

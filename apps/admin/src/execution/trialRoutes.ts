@@ -255,7 +255,7 @@ export default async function trialRoutes(app: FastifyInstance): Promise<void> {
     const 실음 = 상태?.stepTitles === undefined ? 읽음 : { ...읽음, stepTitles: 상태.stepTitles };
     if (상태?.보냄 !== true) return 실음;
     const 단계 = (await 시험진행()).find((s) => s.historyId === 상태.historyId);
-    return 단계 === undefined ? 실음 : { ...실음, step: { seq: 단계.seq, title: 단계.title, elapsedMs: 단계.elapsedMs } };
+    return 단계 === undefined ? 실음 : { ...실음, step: { seq: 단계.seq, title: 단계.title, elapsedMs: 단계.elapsedMs, ...(단계.tcId !== undefined && { tcId: 단계.tcId }) } };
   });
 
   // 시작한 사람만 멈춘다 — 남의 번호 · 다른 케이스 주소는 결과 읽기처럼 404 다.

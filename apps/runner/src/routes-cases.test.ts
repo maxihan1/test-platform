@@ -68,6 +68,18 @@ describe('POST /execute — 케이스 목록', () => {
     expect(팜증적받기를줄세운다).toHaveBeenCalledWith(3, 41, 넘긴값, undefined, undefined, undefined);
   });
 
+  it('윈도우 PC 호환성 항목은 점검 결과만 받게 넘기고, 호환성이 아니면 받지 않는다', async () => {
+    vi.mocked(execute).mockResolvedValue(답('PASS'));
+    const pc = { ...요청, platform: 'windows', engine: 'GAME', udid: 'pc-pc1', app: 'CatsGo' };
+
+    await 서버().inject({ method: 'POST', url: '/execute', payload: { ...pc, uiCheck: true } });
+    expect(팜증적받기를줄세운다).toHaveBeenCalledWith(3, 41, 'PASS', undefined, true, undefined, true);
+
+    vi.mocked(팜증적받기를줄세운다).mockClear();
+    await 서버().inject({ method: 'POST', url: '/execute', payload: pc });
+    expect(팜증적받기를줄세운다).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['케이스가 비었으면', []],
     ['같은 tcId 가 둘이면', [케이스들[0], 케이스들[0]]],

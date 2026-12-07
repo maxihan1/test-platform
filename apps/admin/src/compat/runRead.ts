@@ -2,6 +2,7 @@
 // runStore.ts 가 300줄을 넘어 읽기 쪽을 뗐다
 
 import { db } from '../settings/store.js';
+import { type 호환성플랫폼, 앱플랫폼 } from './devices.js';
 import type { 저장화면, 상태값, 상태줄, 케이스줄, 판정줄 } from './result.js';
 import type { 의심 } from './uiCheck.js';
 
@@ -11,6 +12,8 @@ export interface 실행머리 {
   serviceId: number;
   prefix: string;
   serviceKind: string;
+  /** 애플리케이션 종류에서 낸 세트 플랫폼 (§3.13 "Windows(PC 게임)") */
+  platform: 호환성플랫폼;
   title: string;
   env: string;
   buildNo: string | null;
@@ -24,10 +27,10 @@ export interface 실행머리 {
 export async function 실행머리읽기(runId: number): Promise<실행머리 | null> {
   const r = await (await db()).query<{
     run_id: string; compat_set_id: string; service_id: string; prefix: string; kind: string; title: string; env: string; build_no: string | null;
-    status: 실행머리['status']; started_at: Date; finished_at: Date | null; triggered_by: string; triggered_by_name: string | null; one_per_model: boolean;
+    status: 실행머리['status']; started_at: Date; finished_at: Date | null; triggered_by: string; triggered_by_name: string | null; one_per_model: boolean; game_platform: string | null;
   }>(
     `SELECT r.run_id, r.compat_set_id, r.service_id, s.prefix, s.kind, r.title, r.env, r.build_no, r.status, r.started_at, r.finished_at,
-            r.triggered_by, r.triggered_by_name, c.one_per_model
+            r.triggered_by, r.triggered_by_name, c.one_per_model, s.game_platform
        FROM test_run r JOIN service s ON s.id = r.service_id JOIN compat_set c ON c.id = r.compat_set_id
       WHERE r.run_id = $1 AND r.kind = 'COMPAT'`,
     [runId],
@@ -35,7 +38,7 @@ export async function 실행머리읽기(runId: number): Promise<실행머리 | 
   const x = r.rows[0];
   if (x === undefined) return null;
   return {
-    runId, setId: Number(x.compat_set_id), serviceId: Number(x.service_id), prefix: x.prefix, serviceKind: x.kind, title: x.title, env: x.env, buildNo: x.build_no,
+    runId, setId: Number(x.compat_set_id), serviceId: Number(x.service_id), prefix: x.prefix, serviceKind: x.kind, platform: 앱플랫폼(x.kind, x.game_platform), title: x.title, env: x.env, buildNo: x.build_no,
     status: x.status, startedAt: x.started_at.toISOString(), finishedAt: x.finished_at?.toISOString() ?? null, startedBy: x.triggered_by_name ?? x.triggered_by, onePerModel: x.one_per_model,
   };
 }

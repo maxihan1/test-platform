@@ -140,6 +140,14 @@ describe('팜증적을받는다', () => {
     expect(existsSync(join(폴더(), FARM_EVIDENCE_DIR, 'ui-001.png'))).toBe(false);
   });
 
+  it.each(['PASS', 'FAIL'] as const)('윈도우 PC 호환성 항목(%s)은 점검 결과만 받고 영상 · logcat 은 안 받으며 번호 파일을 지운다', async (판정) => {
+    await 팜증적을받는다(3, 9, 판정, 'pat_kim', { 끝난때: 1234 }, undefined, true);
+    expect(점검결과를기다린다).toHaveBeenCalledWith(폴더(), 'http://farm:4723/wd/hub', 'sess-1', 'pat_kim', 1234);
+    expect(farmArtifacts).not.toHaveBeenCalled();
+    expect(logcat만받는다).not.toHaveBeenCalled();
+    expect(existsSync(idFile())).toBe(false);
+  });
+
   it('점검 결과 받기가 던져도 러너를 끄지 않고 알린다', async () => {
     점검결과를기다린다.mockRejectedValue(new Error('Invalid URL'));
     await 팜증적을받는다(3, 9, 'PASS', undefined, { 끝난때: 1 });

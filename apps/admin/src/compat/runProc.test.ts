@@ -29,6 +29,14 @@ describe('연결칸', () => {
     expect(await 연결칸(재료('APP'), 'android', 'FA1')).toEqual({ 칸: { uiCheck: true, app: '/apps/demo.apk', adminKey: 키 }, Chrome세션: undefined });
   });
 
+  it('PC 게임 windows 항목도 점검을 켜고 상태마다 설치한 게임 이름 · 엔진 GAME 을 싣는다 — Chrome 은 켜지 않는다', async () => {
+    const 부름 = vi.fn();
+    vi.stubGlobal('fetch', 부름);
+    const 재 = { ...재료('GAME'), app: 'CatsGo.exe' } as 실행재료;
+    expect(await 연결칸(재, 'windows', 'pc-pc1')).toEqual({ 칸: { uiCheck: true, app: 'CatsGo.exe', engine: 'GAME', adminKey: 키 }, Chrome세션: undefined });
+    expect(부름).not.toHaveBeenCalled();
+  });
+
   it('게임 android 항목은 엔진 GAME 과 어드민 키를 같이 싣는다', async () => {
     expect(await 연결칸(재료('GAME'), 'android', 'FA1')).toEqual({ 칸: { uiCheck: true, app: '/apps/demo.apk', engine: 'GAME', adminKey: 키 }, Chrome세션: undefined });
   });

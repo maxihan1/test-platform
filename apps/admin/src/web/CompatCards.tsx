@@ -7,13 +7,14 @@ import { 묶음자리, 카드자리 } from './CompatResultParts.js';
 import { CompatShot } from './CompatShot.js';
 import { 확인창 } from './ConfirmBox.js';
 import { type 카드묶음, 의심글자, 찍은때 } from './compatRunView.js';
+import { os글, type 호환성플랫폼 } from './compatView.js';
 import { use말, use언어 } from './i18n.js';
 import { when } from './ui.js';
 
 type 판정 = CompatCard['verdict'];
 
 /** 첫째 — 그 칸(화면 × 상태)의 첫 카드. 표 칸이 내려갈 자리다. 한 칸에 같은 화면이 여러 번 찍히면 카드가 여럿이다 */
-function 카드({ runId, c, 이름, d, 쓰나, 누르는중, 첫째, on판정 }: { runId: number; c: CompatCard; 이름: string; d: CompatRunDevice | undefined; 쓰나: boolean; 누르는중: boolean; 첫째: boolean; on판정: (v: 판정) => void }) {
+function 카드({ runId, 플랫폼, c, 이름, d, 쓰나, 누르는중, 첫째, on판정 }: { runId: number; 플랫폼: 호환성플랫폼; c: CompatCard; 이름: string; d: CompatRunDevice | undefined; 쓰나: boolean; 누르는중: boolean; 첫째: boolean; on판정: (v: 판정) => void }) {
   const t = use말();
   const 언어 = use언어();
   // 다시 누르면 미판정으로 되돌린다 (§3.13 「판정은 칸마다 하나다」)
@@ -27,7 +28,7 @@ function 카드({ runId, c, 이름, d, 쓰나, 누르는중, 첫째, on판정 }:
       <CompatShot runId={runId} screenId={c.screenId} issues={c.issues} 이름={`${d?.model ?? ''} ${이름}`} />
       <div className="cr-card-body">
         <b className="mono">{d?.model ?? c.seq}</b>
-        <span className="compat-faint">{[d?.name, d?.os == null ? null : `Android ${d.os}`].filter(Boolean).join(' · ')}</span>
+        <span className="compat-faint">{[d?.name, d?.os == null ? null : os글(플랫폼, d.os)].filter(Boolean).join(' · ')}</span>
         {c.issues.map((i, n) => (
           <span key={n} className="cr-issue">
             <span className="cr-kind">{t(의심글자[i.kind] ?? i.kind)}</span> {i.note}
@@ -55,6 +56,7 @@ function 카드({ runId, c, 이름, d, 쓰나, 누르는중, 첫째, on판정 }:
 
 export function CompatCards({
   runId,
+  플랫폼,
   묶음들,
   rows,
   devices,
@@ -65,6 +67,8 @@ export function CompatCards({
   on판정,
 }: {
   runId: number;
+  /** 실행의 플랫폼 — 카드의 디바이스 OS 표기가 따른다 */
+  플랫폼: 호환성플랫폼;
   묶음들: 카드묶음[];
   rows: readonly CompatRow[];
   devices: readonly CompatRunDevice[];
@@ -104,6 +108,7 @@ export function CompatCards({
                     <카드
                       key={`${c.key}#${String(c.seq)}#${String(c.screenId)}`}
                       runId={runId}
+                      플랫폼={플랫폼}
                       c={c}
                       이름={m.name}
                       d={상태.get(c.seq)}

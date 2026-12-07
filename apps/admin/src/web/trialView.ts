@@ -1,10 +1,10 @@
-// 시험 실행 창이 그릴 단계 줄 · 대기열 알약 · 실패 카드의 안 돈 단계 · 걸린 시간 글자를 고르는 순수 함수 (도메인/실행 §8.16 ③ ④)
+// 시험 실행 창이 그릴 단계 줄 · 실패 카드의 안 돈 단계 · 걸린 시간 글자를 고르는 순수 함수 (도메인/실행 §8.16 ③ ④)
 
 import type { ItemStatus, TrialResult } from './api.js';
 import { t, type 언어 } from './i18n.js';
 import { 시간글자 } from './remainText.js';
 import { 막힌항목 } from './runFlow.js';
-import type { 디바이스칸, 쌓인단계 } from './useTrialQueue.js';
+import type { 쌓인단계 } from './useTrialQueue.js';
 
 export interface 도는단계줄 {
   seq: number;
@@ -57,25 +57,6 @@ export function 결과단계줄들(결과: TrialResult, 제목들: string[] | nu
 
 /** 앞 케이스에 막혀 못 간 줄인가 — 프로시저 시험 실행에서만 생긴다 */
 export const 시험막힘 = (r: TrialResult): boolean => 막힌항목({ status: r.status, error: r.error ?? null, blockedBy: r.blockedBy });
-
-export type 알약종류 = 'run' | 'pass' | 'fail' | 'wait' | 'blocked' | 'na';
-
-/**
- * 대기열 줄의 상태 알약 하나 — 디바이스 칸을 셈으로 묶는다(`통과 2` · `실패 1` · `진행 중` · `대기 2`).
- * 이전 버전은 `PC 통과 2.79초 · 모바일 통과 3.85초` 가 한 줄에 빽빽했다 (점검표 D3)
- */
-export function 대기열알약(칸들: 디바이스칸[]): { 종류: 알약종류; 수: number } {
-  const 수 = (조건: (칸: 디바이스칸) => boolean) => 칸들.filter(조건).length;
-  if (칸들.some((칸) => 칸.줄.종류 === 'run')) return { 종류: 'run', 수: 1 };
-  const 실패 = 수((칸) => 칸.줄.종류 === 'done' && 칸.줄.결과.status === 'FAIL');
-  if (실패 > 0) return { 종류: 'fail', 수: 실패 };
-  const 대기 = 수((칸) => 칸.줄.종류 === 'wait');
-  if (대기 > 0) return { 종류: 'wait', 수: 대기 };
-  const 통과 = 수((칸) => 칸.줄.종류 === 'done' && 칸.줄.결과.status === 'PASS');
-  if (통과 === 칸들.length) return { 종류: 'pass', 수: 통과 };
-  const 막힘 = 수((칸) => 칸.줄.종류 === 'done' && 시험막힘(칸.줄.결과));
-  return { 종류: 막힘 === 칸들.length - 통과 ? 'blocked' : 'na', 수: 칸들.length - 통과 };
-}
 
 /** 걸린 시간은 초 단위다 — `3초` · `1분 2초` (점검표 B15f). 반올림해 0 이면 0초가 아니라 「1초 미만」이다 */
 export function 걸린글(ms: number, 언어: 언어): string {

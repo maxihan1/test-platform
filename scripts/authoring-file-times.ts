@@ -6,8 +6,10 @@ import { join } from 'node:path';
 /** 결과 폴더 안 표 이름 — 이어하기가 돌린 기록과 같이 남긴다(기록남기며비우기) */
 export const 내용때표 = 'file-times.json';
 
-type 줄 = [해시: string, 때: number];
-const 줄인가 = (x: unknown): x is 줄 => Array.isArray(x) && x.length === 2 && typeof x[0] === 'string' && typeof x[1] === 'number';
+/** 셋째 값은 그 내용의 held 줄 수 — 0 이면 적지 않는다. held 를 지운 것은 내용이 바뀐 것으로 본다 */
+type 줄 = [해시: string, 때: number, held수?: number];
+const 줄인가 = (x: unknown): x is 줄 =>
+  Array.isArray(x) && (x.length === 2 || (x.length === 3 && typeof x[2] === 'number')) && typeof x[0] === 'string' && typeof x[1] === 'number';
 
 function 표읽기(길: string): Record<string, 줄> {
   try {
@@ -21,6 +23,13 @@ function 표읽기(길: string): Record<string, 줄> {
 }
 
 /**
+ * 케이스 파일(.spec.ts) 해시에서 뺄 held 줄 — held 를 단 것만으로 프로시저를 다시 실행하지 않는다. kit 은 그 케이스를 건너뛰고 작성 판정은 Pass 로 센다(폰판정들).
+ * MDA #16183 은 끝 회차 뒤 held 를 달 때마다 그 프로시저를 다시 실행했다(2026-12-06 사용자). held 줄 수가 줄면(held 를 지움) 내용이 바뀐 것으로 본다 — 그 케이스는 다시 실행해야 한다.
+ * ponytail: 줄 하나에 held 만 있는 꼴만 본다. 다른 필드와 한 줄에 적었거나 여러 줄 글이면 지금처럼 다시 실행한다. 한 케이스의 held 를 지우며 다른 케이스에 달면 수가 같아 다시 실행하지 않는다
+ */
+const held줄 = /^[ \t]*held[ \t]*:[ \t]*(['"`])(?:(?!\1)[^\n])*\1[ \t]*,?[ \t]*\r?\n/gm;
+
+/**
  * 파일마다 내용 해시와 그 내용을 처음 본 수정 시각을 결과 폴더에 적어 두고, 내용이 같으면 그 시각을 돌려준다.
  * GNU `sed -i` · `touch` 는 내용이 그대로여도 수정 시각을 올려 초록이던 케이스가 다시 돌았다(BRP #15938 · 19건 7분).
  * 처음 보는 파일 · 내용이 바뀐 파일은 지금 수정 시각을 쓴다. 보조 여럿이 같은 표를 쓰므로 쓰기 직전에 다시 읽어 이번에 본 줄만 덮는다 — 남의 낡은 줄을 되살리지 않게
@@ -30,9 +39,13 @@ export function 내용때(기록폴더: string, 파일들: readonly { 경로: st
   const 앞 = 표읽기(길);
   const 이번: Record<string, 줄> = {};
   for (const f of 파일들) {
-    const 해시 = createHash('sha256').update(f.글).digest('hex');
+    const 케이스 = f.경로.endsWith('.spec.ts');
+    const held수 = 케이스 ? (f.글.match(held줄) ?? []).length : 0;
+    const 해시 = createHash('sha256').update(케이스 ? f.글.replace(held줄, '') : f.글).digest('hex');
     const 전 = 앞[f.경로];
-    이번[f.경로] = 전 !== undefined && 전[0] === 해시 ? 전 : [해시, f.때];
+    const 새줄 = (때: number): 줄 => (held수 > 0 ? [해시, 때, held수] : [해시, 때]);
+    const 앞held = 전?.[2] ?? 0;
+    이번[f.경로] = 전 === undefined || 전[0] !== 해시 || held수 < 앞held ? 새줄(f.때) : held수 === 앞held ? 전 : 새줄(전[1]);
   }
   if (Object.entries(이번).some(([k, v]) => 앞[k] !== v)) {
     // 새 이름에 쓰고 이름을 바꿔 읽는 쪽이 반쯤 쓴 표를 안 보게 한다. 결과 폴더는 자식이 쓰는 곳이라 루트(끝 검사)가 자식이 심은 링크를 따라 남의 파일을 덮지 않게

@@ -70,7 +70,7 @@ const 남긴번호 = (x: 지도줄): string[] => [객체(x.learned?.data).요구
 export function 가르기(x: 지도줄, 빌드?: string, 있는번호?: ReadonlySet<string>, 판수?: number | string | null): 가름 | null {
   const l = x.learned;
   const 지도에만 = (까닭: string): 가름 => ({ 갈래: '지도', 까닭 });
-  // 버그 후보는 요구가 될 수 없는 종류지만 판정 요청 카드로 간다 — 사람이 고르기 전에는 기대값이 되지 않는다(작성.md §3.6 「지도 확인 기준」 5)
+  // 버그 후보는 요구가 될 수 없는 종류지만 판정 요청 카드로 간다 — 사람이 고르기 전에는 기대값이 되지 않는다(작성-앱-배우기.md §3.6 「지도 확인 기준」 5)
   const 버그 = x.kind === 'ODD';
   if (l === null || (안옮길종류.has(x.kind) && !버그) || (버그 && l.belief === 'OVERTURNED') || x.key.endsWith(':없음')) return null;
   // fun QA 영역 줄은 PRD 가 아니라 fun QA 리포트가 읽는다 — 지도에만 줄(정리할 줄 · 지도에만 목록)로도 안 잡히게 null

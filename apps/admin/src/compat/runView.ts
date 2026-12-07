@@ -40,7 +40,7 @@ type 재료캐시 = Map<number, ReturnType<typeof 재료읽기>>;
 export async function 호환성결과(runId: number, 캐시: 재료캐시 = new Map(), 요약만 = false) {
   const 머리 = await 실행머리읽기(runId);
   if (머리 === null) return null;
-  const 재약속 = 캐시.get(머리.serviceId) ?? 재료읽기(머리.serviceId, 머리.prefix);
+  const 재약속 = 캐시.get(머리.serviceId) ?? 재료읽기(머리.serviceId, 머리.prefix, 머리.platform);
   캐시.set(머리.serviceId, 재약속);
   const [상태들, 케이스들, 화면들, 판정들, 재] = await Promise.all([상태들읽기(runId), 케이스들읽기(runId), 화면들읽기(runId), 판정들읽기(runId), 재약속]);
   const 후보 = new Map(재.후보들.map((c) => [c.tcId, c]));
@@ -62,7 +62,8 @@ export async function 호환성결과(runId: number, 캐시: 재료캐시 = new 
   return {
     // 잡은 폰의 VISION 링크는 엔진 메모리에 있다 — 놓았거나 admin 이 다시 켜졌으면 null (§7 「결과」)
     devices: (요약만 ? 셈.devices : await 프로시저지금(셈.devices, 케이스들)).map((d) => ({ ...d, vision: 폰화면(runId, d.seq) })),
-    run: { runId, setId: 머리.setId, title: 머리.title, env: 머리.env, buildNo: 머리.buildNo, startedAt: 머리.startedAt, finishedAt: 머리.finishedAt, state: 머리.status, startedBy: 머리.startedBy },
+    // platform — 화면이 띠 대신 이 값으로 디바이스 OS 를 적는다. 결과 링크에 애플리케이션이 없어도 맞다 (§7 "결과" · 2026-12-07 CWX-F6-01)
+    run: { runId, setId: 머리.setId, platform: 머리.platform, title: 머리.title, env: 머리.env, buildNo: 머리.buildNo, startedAt: 머리.startedAt, finishedAt: 머리.finishedAt, state: 머리.status, startedBy: 머리.startedBy },
     ...보임,
     uncovered,
     // 실행 기록 줄 · 알림이 쓴다 — 결과 통로 응답에는 안 싣는다
