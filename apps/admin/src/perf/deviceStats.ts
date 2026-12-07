@@ -193,10 +193,13 @@ export function 열상태바뀜(rows: readonly 기기줄[]): { sec: number; stat
  * 게임이 다시 켜진 회차가 있으면 그 회차를 빼고 경계로 나눈 연속 회차 가운데 가장 긴 것(같으면 앞쪽)으로 센다 — 다시 켜진 뒤는 새 프로세스라 메모리가 다시 쌓인다 (§3.9 「게임을 한 번 켜고 이어 간다」)
  */
 export function 누수의심(serial: string, 전체: readonly { loop: number; maxMemMb: number }[], 메모리목표: number | null, 다시켠: readonly number[] = []): { serial: string; perLoopMb: number; loopsToLimit: number | null } | null {
+  // 다시 켜진 회차에 메모리 줄이 없어도 그 회차를 건너는 곳에서 끊는다
   const 조각들 = [[]] as { loop: number; maxMemMb: number }[][];
+  let 앞 = -Infinity;
   for (const r of 전체) {
-    if (다시켠.includes(r.loop)) 조각들.push([]);
-    else 조각들[조각들.length - 1]!.push(r);
+    if (다시켠.some((x) => x > 앞 && x <= r.loop)) 조각들.push([]);
+    if (!다시켠.includes(r.loop)) 조각들[조각들.length - 1]!.push(r);
+    앞 = r.loop;
   }
   const 회차들 = 조각들.reduce((a, x) => (x.length > a.length ? x : a));
   if (회차들.length < 3) return null;

@@ -258,7 +258,7 @@ async function 단위보내기(s: 도는기기, d: 기기상태, loop: number, u
     await 구간붙이기(s.runId, d.serial, g);
   }
   if (s.ending) return;
-  await 다시켜짐남기기(s.runId, d, s.pc !== null, loop, u.procId ?? u.케이스들[0]!.tcId, 답);
+  await 다시켜짐남기기(s.runId, d, s.pc !== null, loop, u.procId ?? u.케이스들[0]!.tcId, 답).catch((e: unknown) => 경고(s, `${d.model} ${loop}회차 게임 다시 켜짐을 남기지 못했습니다 — ${글(e)}`));
   for (const 말 of 알릴말(d.model, loop, 답)) await 경고(s, 말);
 }
 

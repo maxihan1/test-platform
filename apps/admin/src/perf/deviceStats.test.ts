@@ -143,6 +143,11 @@ describe('메모리 누수 의심', () => {
     expect(누수의심('S1', 회차(300, 350, 400, 999, 200, 210, 220, 230), 300, [4])).toEqual({ serial: 'S1', perLoopMb: 10, loopsToLimit: 7 });
   });
 
+  it('다시 켜진 회차에 메모리 줄이 없어도 그 회차에서 끊는다', () => {
+    const 빠짐 = 회차(300, 350, 400, 0, 200, 210).filter((x) => x.loop !== 4);
+    expect(누수의심('S1', 빠짐, null, [4])).toMatchObject({ perLoopMb: 50 });
+  });
+
   it('다시 켜진 회차로 나눈 연속 회차의 길이가 같으면 앞쪽이고 3번 아래면 없다', () => {
     expect(누수의심('S1', 회차(300, 350, 400, 999, 200, 200, 200), null, [4])).toMatchObject({ perLoopMb: 50 });
     expect(누수의심('S1', 회차(300, 350, 400, 450, 500), null, [3])).toBeNull();

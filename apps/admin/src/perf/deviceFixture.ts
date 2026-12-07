@@ -148,7 +148,7 @@ export async function 기기차림(접두사: string, api: boolean) {
     if (procId !== undefined) {
       let seq = 0;
       let 앞 = '';
-      return 응답(200, { ...덧, historyId, durationMs: 2000, results: 케이스.map(({ tcId }) => {
+      return 응답(200, { historyId, durationMs: 2000, ...덧, results: 케이스.map(({ tcId }) => {
         const 판 = 상태.판정[tcId];
         const 막은 = 앞;
         if (판 === 'FAIL') 앞 = tcId;
