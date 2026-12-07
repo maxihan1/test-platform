@@ -231,7 +231,8 @@
 
 ### ③ 서버 · 화면
 **무엇** 호환성 세트 · 실행이 Windows 디바이스와 케이스를 쓰고, 화면을 시안 A 와 새 입력 영역으로 변경한다.
-- [ ] `CWX-F5-01` 서버 — 디바이스 목록 플랫폼 인자 · `platform` 칸 · `'pc'` · 기존 소비자 android 고정 · 후보 케이스 windows(패드 제외) · 실행 Windows 경로(번호 할당 · PC 대기열 · 최신 빌드 설치 · 게임 이름 · `uiCheck` · `NO_PC_BUILD`) · 소요 평균 플랫폼별 · Windows 세트는 모델별 1대를 쓰지 않음 · 실패한 Windows 항목은 점검 결과만 다운로드(테스트 실행기는 CWX-F4-01) · 정기 실행 예약에서 Windows 호환성 줄 제외 · 계약 블록 반영 완료 (계획 "내가 정한 것" 2 · 4~9)
+- [x] `CWX-F5-01` 서버 — 디바이스 목록 플랫폼 인자 · `platform` 칸 · `'pc'` · 기존 소비자 android 고정 · 후보 케이스 windows(패드 제외) · 실행 Windows 경로(번호 할당 · PC 대기열 · 최신 빌드 설치 · 게임 이름 · `uiCheck` · `NO_PC_BUILD`) · 소요 평균 플랫폼별 · Windows 세트는 모델별 1대를 쓰지 않음 · 실패한 Windows 항목은 점검 결과만 다운로드(테스트 실행기는 CWX-F4-01) · 정기 실행 예약에서 Windows 호환성 줄 제외 · 계약 블록 반영 완료 (계획 "내가 정한 것" 2 · 4~9)
+  - 근거 PR #1301 · 2026-12-07. 다음 줄이 알 것: 화면은 `GET /api/compat-devices?platform=windows` 로 PC 를 부른다(쿼리를 안 주면 지금처럼 android) · 줄마다 `platform` 이 실리고 PC 는 `formFactor: 'pc'` 다 · 세트의 플랫폼은 화면이 애플리케이션 종류와 `gamePlatform` 으로 낸다(서버 `compat/devices.ts` `앱플랫폼` 과 같은 규칙) · Windows 세트는 서버가 `onePerModel` 을 false 로 저장한다 · 실행 만들기 400 `NO_PC_BUILD` 는 `detail` 이 "Windows 빌드가 없습니다" 다
 - [ ] `CWX-F6-01` 화면 — 시안 A(`compat-windows-mock.patch` 참고) · 세트 입력 영역 재디자인 · 미커버 화면 [외 N개 더 보기] · 실행 창 · 결과 · 실행 기록 · QA 리포트의 플랫폼별 표기 · 정기 실행 마법사가 Windows 호환성 줄에 예약 칸을 띄우지 않음 (계획 "내가 정한 것" 1 · 13 · 14 · 시안은 승인됨)
 - [ ] `CWX-F7-01` 시험 — Device VISION 을 pc-pc1 에 배포 · Commander 서버 배포 · Cats Go! PC 세트로 실행해 찍힌 화면 · AI 점검 · 소요 시간 확인 (사용자가 시작할 때만)
 
