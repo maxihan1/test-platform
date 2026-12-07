@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { api, type EnvRow, type 앱종류 } from './api.js';
 import { compatApi, type CompatPreview, type CompatSetDetail, type CompatSetDevice, 자동케이스 } from './compatApi.js';
+import { 앱플랫폼, 플랫폼이름 } from './compatView.js';
 import { CompatCasePick } from './CompatCasePick.js';
 import { CompatDevicePick } from './CompatDevicePick.js';
 import { CompatStart } from './CompatStart.js';
@@ -27,10 +28,15 @@ const 빈세트: 고칠것 = { name: '', onePerModel: true, devices: [], addedCa
 const 본뜨기 = (d: CompatSetDetail): 고칠것 => ({ name: d.name, onePerModel: d.onePerModel, devices: d.devices, addedCases: d.addedCases });
 const 같나 = (a: 고칠것, b: 고칠것) => JSON.stringify(a) === JSON.stringify(b);
 
-export function CompatSet({ id, serviceId, service, kind, envs, 쓰나 }: { id: number | 'new'; serviceId: number; service: string; kind?: 앱종류; envs: readonly EnvRow[]; 쓰나: boolean }) {
+export function CompatSet({ id, serviceId, service, kind, gamePlatform = null, envs, 쓰나 }: { id: number | 'new'; serviceId: number; service: string; kind?: 앱종류; gamePlatform?: string | null; envs: readonly EnvRow[]; 쓰나: boolean }) {
   const t = use말();
   const 언어 = use언어();
   const 웹 = kind === undefined || kind === 'SCREEN';
+  const 플랫폼 = 앱플랫폼({ kind, gamePlatform });
+  const 윈 = 플랫폼 === 'windows';
+  const 케이스플랫폼 = 웹 ? 'mobile' : 플랫폼;
+  // 영어 표의 키다
+  const 앱이름 = t(kind === 'GAME' ? (윈 ? 'PC 게임' : '모바일 게임') : 웹 ? '모바일 웹' : 'Android 앱');
   // 새 세트는 빈 직접 추가로 미리 센 것이 첫 셈이다
   // 세트 상세는 애플리케이션을 안 준다 — 띠의 애플리케이션 세트 목록에 없으면 다른 애플리케이션의 세트다. 그대로 고치면 남의 케이스로 세고 저장은 서버가 거절한다
   const 처음 = useAsync(async () => {
@@ -38,7 +44,8 @@ export function CompatSet({ id, serviceId, service, kind, envs, 쓰나 }: { id: 
     const [상세, 목록] = await Promise.all([compatApi.set(id), compatApi.sets(serviceId)]);
     return { 상세, 셈: null, 남의것: !목록.sets.some((s) => s.id === id) };
   }, [id, serviceId]);
-  const 팜 = useAsync(() => compatApi.devices(), []);
+  // 세트 플랫폼의 디바이스만 받는다 — 한 세트에 Android 와 Windows 가 섞이지 않는다 (§3.13 "Windows(PC 게임)")
+  const 팜 = useAsync(() => compatApi.devices(플랫폼), [플랫폼]);
 
   const [저장본, set저장본] = useState<고칠것 | null>(null);
   const [지금, set지금] = useState(빈세트);
@@ -69,7 +76,7 @@ export function CompatSet({ id, serviceId, service, kind, envs, 쓰나 }: { id: 
     const 모름 = 지금.addedCases.filter((c) => !이름들.has(c));
     if (저장본 === null || 모름.length === 0) return;
     let 살았나 = true;
-    Promise.all(모름.map((tcId) => api.cases({ service, q: tcId, platform: 웹 ? 'mobile' : 'android', page: 1 }).then((p) => [tcId, p.items.find((c) => c.tcId === tcId)?.name ?? null] as const)))
+    Promise.all(모름.map((tcId) => api.cases({ service, q: tcId, platform: 케이스플랫폼, page: 1 }).then((p) => [tcId, p.items.find((c) => c.tcId === tcId)?.name ?? null] as const)))
       .then((짝들) => {
         if (살았나) set이름들((앞) => new Map([...앞, ...짝들]));
       })
@@ -82,7 +89,7 @@ export function CompatSet({ id, serviceId, service, kind, envs, 쓰나 }: { id: 
     return () => {
       살았나 = false;
     };
-  }, [저장본, 지금.addedCases, 이름들, service, 언어, 웹]);
+  }, [저장본, 지금.addedCases, 이름들, service, 언어, 케이스플랫폼]);
 
   if (처음.error !== null) return <Failed error={처음.error} />;
   if (처음.data === null || 저장본 === null || 셈 === null) return <Loading />;
@@ -126,7 +133,8 @@ export function CompatSet({ id, serviceId, service, kind, envs, 쓰나 }: { id: 
   async function 저장() {
     set저장중(true);
     set오류(null);
-    const 몸 = { serviceId, name: 지금.name.trim(), onePerModel: 지금.onePerModel, devices: 지금.devices.map((d) => ({ serial: d.serial })), addedCases: 지금.addedCases };
+    // Windows 세트는 모델별 1대를 쓰지 않는다 — 토글을 숨기고 서버도 그 값을 보지 않는다
+    const 몸 = { serviceId, name: 지금.name.trim(), onePerModel: 윈 ? false : 지금.onePerModel, devices: 지금.devices.map((d) => ({ serial: d.serial })), addedCases: 지금.addedCases };
     try {
       if (id === 'new') {
         const { id: 새번호 } = await compatApi.create(몸);
@@ -177,21 +185,34 @@ export function CompatSet({ id, serviceId, service, kind, envs, 쓰나 }: { id: 
         <p className="compat-back">
           <a href={`#/compat?service=${encodeURIComponent(service)}`}>{t('세트 목록으로')}</a>
         </p>
-        <div>
-          <label className="compat-name-field">
-            <span>{t('세트 이름')}</span>
-            <input value={지금.name} maxLength={100} disabled={!쓰나} {...오류속성('compat-name-err', 이름사유)} onChange={(e) => set지금((앞) => ({ ...앞, name: e.target.value }))} />
-          </label>
-          <칸오류 id="compat-name-err" 사유={이름사유} />
-        </div>
+        <section className="compat-panel compat-info">
+          <div className="compat-info-name">
+            <label className="compat-name-field" htmlFor="compat-name">
+              {t('세트 이름')} <span className="compat-req" aria-hidden="true">*</span>
+            </label>
+            <input id="compat-name" value={지금.name} maxLength={100} disabled={!쓰나} placeholder={t('예) Cats Go! PC 해상도 점검')} {...오류속성('compat-name-err', 이름사유)} onChange={(e) => set지금((앞) => ({ ...앞, name: e.target.value }))} />
+            <div className="compat-name-foot">
+              <칸오류 id="compat-name-err" 사유={이름사유} />
+              <span className="compat-faint compat-count">{지금.name.length} / 100</span>
+            </div>
+          </div>
+          <dl className="compat-info-meta">
+            <dt>{t('대상 플랫폼')}</dt>
+            <dd>
+              <span className="compat-plat">{플랫폼이름(플랫폼)}</span>
+              <span className="compat-faint">{t('{앱}은 {플랫폼} 디바이스로만 실행합니다', { 앱: 앱이름, 플랫폼: 플랫폼이름(플랫폼) })}</span>
+            </dd>
+          </dl>
+        </section>
         {오류 === null ? null : <p className="compat-err" role="alert">{오류}</p>}
         {이름오류 === null ? null : <p className="compat-err">{이름오류}</p>}
-        <디바이스구획 고른={지금.devices} 팜={팜.data?.devices ?? null} 팜오류={팜.error} 쓰나={쓰나} 사유={기기사유} 열기={() => set창('디바이스')} />
+        <디바이스구획 플랫폼={플랫폼} 고른={지금.devices} 팜={팜.data?.devices ?? null} 팜오류={팜.error} 쓰나={쓰나} 사유={기기사유} 열기={() => set창('디바이스')} />
         <케이스구획
           auto={셈.auto}
           직접={직접}
           이름들={이름들}
           웹={웹}
+          플랫폼={플랫폼}
           쓰나={쓰나}
           더하기={() => set창('케이스')}
           빼기={(tcId) => void 케이스바꾸기(지금.addedCases.filter((c) => c !== tcId))}
@@ -201,10 +222,12 @@ export function CompatSet({ id, serviceId, service, kind, envs, 쓰나 }: { id: 
       </div>
       {창 === '디바이스' && 팜.data !== null ? (
         <CompatDevicePick
+          플랫폼={플랫폼}
+          앱이름={앱이름}
           목록={팜.data.devices}
           처음고른={지금.devices.map((d) => d.serial)}
           빠진={지금.devices.filter((d) => !팜.data!.devices.some((x) => x.serial === d.serial))}
-          처음모델별={지금.onePerModel}
+          처음모델별={윈 ? false : 지금.onePerModel}
           닫기={() => set창(null)}
           완료={(고른, 모델별) => {
             // 사본은 서버가 저장할 때 다시 채운다. 팜에서 빠진 옛 디바이스는 옛 사본을 그대로 둔다
@@ -232,7 +255,7 @@ export function CompatSet({ id, serviceId, service, kind, envs, 쓰나 }: { id: 
       {창 === '케이스' ? (
         <CompatCasePick
           service={service}
-          platform={웹 ? 'mobile' : 'android'}
+          platform={케이스플랫폼}
           이미={new Set([...자동, ...지금.addedCases])}
           닫기={() => set창(null)}
           완료={(고른) => {

@@ -31,7 +31,8 @@ export interface 후보 {
   /** device — 이 애플리케이션의 기능 · UI 줄이 디바이스를 예약하나(Android 앱 · 모바일 게임이고 Device VISION 이 있는 서버) */
   services: { prefix: string; name: string; kind: string; procedure: boolean; fn: number; ui: number; device: boolean }[];
   scenarios: { id: number; name: string; service: string; path: string[]; runnable: boolean; device: boolean }[];
-  compatSets: { id: number; name: string; service: string; devices: string[] }[];
+  /** platform — PC 게임(Windows) 호환성 줄은 예약하지 않는다 (정기실행 §7 candidates · CWX-F6-01) */
+  compatSets: { id: number; name: string; service: string; platform: 'android' | 'windows'; devices: string[] }[];
 }
 
 /** 같은 줄인지 — 기능 · UI 는 애플리케이션마다 한 줄, E2E · 호환성은 시나리오 · 호환성 세트마다 한 줄 */

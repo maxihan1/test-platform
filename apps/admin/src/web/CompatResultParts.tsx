@@ -2,6 +2,7 @@
 
 import type { CompatRunDevice, CompatRunResult } from './compatApi.js';
 import { 발생글, 미점검들, 한도줄들, 접힘글자, 칸글자 } from './compatRunView.js';
+import { os글, type 호환성플랫폼 } from './compatView.js';
 import { use말 } from './i18n.js';
 
 /** 표 칸 · 카드가 서로 찾는 자리 */
@@ -28,10 +29,10 @@ export function 요약띠({ counts }: { counts: CompatRunResult['counts'] }) {
   );
 }
 
-/** 열 머리 — 기종명, 아래에 폴더블 상태나 Android 버전 */
-function 열머리({ d }: { d: CompatRunDevice }) {
+/** 열 머리 — 기종명, 아래에 폴더블 상태나 OS 버전(`A14` · `Windows 10.0.26100`) */
+function 열머리({ d, 플랫폼 }: { d: CompatRunDevice; 플랫폼: 호환성플랫폼 }) {
   const t = use말();
-  const 아래 = 접힘글자(d, t) ?? (d.os === null ? '' : `A${d.os}`);
+  const 아래 = 접힘글자(d, t) ?? (d.os === null ? '' : os글(플랫폼, d.os, true));
   return (
     <th scope="col" title={d.model}>
       <div>{d.name}</div>
@@ -63,7 +64,7 @@ export function 화면표({ data, 칸누름 }: { data: CompatRunResult; 칸누�
                   {t('화면')}
                 </th>
                 {data.devices.map((d) => (
-                  <열머리 key={d.seq} d={d} />
+                  <열머리 key={d.seq} d={d} 플랫폼={data.run.platform} />
                 ))}
                 <th scope="col" className="l">
                   {t('발생')}

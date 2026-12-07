@@ -1,14 +1,18 @@
 // 호환성 세트 화면의 구획 넷 — 디바이스 · 케이스 · 화면 커버리지 · 예상 소요 시간 (도메인/호환성 §8.17 ②). 상태는 CompatSet.tsx 가 든다
 
+import { useState } from 'react';
+
 import { type CompatAuto, type CompatDevice, type CompatPreview, type CompatSetDetail, type CompatSetDevice, 자동케이스 } from './compatApi.js';
-import { 디바이스요약글, 요약, 커버율 } from './compatView.js';
+import { 디바이스요약글, 요약, 커버율, 플랫폼이름, type 호환성플랫폼 } from './compatView.js';
 import { 오류묶음, 칸오류 } from './FieldError.js';
 import { use말 } from './i18n.js';
 
 /** 자동 선택은 앞 넷만 줄로 보이고 나머지는 「외 N건 · 화면 M개」로 접는다 (시안 ②) */
 const 보이는자동 = 4;
+/** 미커버 화면은 12개까지 보이고 나머지는 [외 N개 더 보기] 로 편다 (§8.17 "② 미커버 화면") */
+const 보이는미커버 = 12;
 
-export function 디바이스구획({ 고른, 팜, 팜오류, 쓰나, 사유, 열기 }: { 고른: CompatSetDevice[]; 팜: CompatDevice[] | null; 팜오류: string | null; 쓰나: boolean; 사유: string | null; 열기: () => void }) {
+export function 디바이스구획({ 플랫폼, 고른, 팜, 팜오류, 쓰나, 사유, 열기 }: { 플랫폼: 호환성플랫폼; 고른: CompatSetDevice[]; 팜: CompatDevice[] | null; 팜오류: string | null; 쓰나: boolean; 사유: string | null; 열기: () => void }) {
   const t = use말();
   const 팜사본 = new Map((팜 ?? []).map((d) => [d.serial, d]));
   const 읽은것 = 고른.flatMap((d) => { const x = 팜사본.get(d.serial); return x === undefined ? [] : [x]; });
@@ -18,7 +22,9 @@ export function 디바이스구획({ 고른, 팜, 팜오류, 쓰나, 사유, 열
   return (
     <section className="compat-panel" aria-labelledby="cs-dev" {...오류묶음('cs-dev-err', 사유)}>
       <div className="compat-ph">
-        <h2 id="cs-dev">{t('디바이스 {수}대', { 수: 고른.length })}</h2>
+        <h2 id="cs-dev">
+          {t('디바이스 {수}대', { 수: 고른.length })} <span className="compat-plat">{플랫폼이름(플랫폼)}</span>
+        </h2>
         {쓰나 ? (
           <button type="button" className="btn ghost" disabled={팜 === null} onClick={열기}>
             {t('디바이스 선택')}
@@ -28,7 +34,9 @@ export function 디바이스구획({ 고른, 팜, 팜오류, 쓰나, 사유, 열
       {팜오류 === null ? null : <p className="compat-err">{팜오류}</p>}
       {고른.length === 0 ? (
         <div className="compat-pad">
-          <p className="compat-faint" style={{ margin: 0 }}>{t('아직 선택한 디바이스가 없습니다. 「디바이스 선택」에서 선택합니다')}</p>
+          <p className="compat-faint" style={{ margin: 0 }}>
+            {팜 === null ? t('아직 선택한 디바이스가 없습니다. 「디바이스 선택」에서 선택합니다') : t('아직 선택한 디바이스가 없습니다. Device VISION 에 등록된 {플랫폼} 디바이스 {수}대 중에서 선택합니다', { 플랫폼: 플랫폼이름(플랫폼), 수: 팜.length })}
+          </p>
           <칸오류 id="cs-dev-err" 사유={사유} />
         </div>
       ) : (
@@ -75,10 +83,12 @@ export function 케이스구획({
   직접,
   이름들,
   웹,
+  플랫폼,
   쓰나,
   더하기,
   빼기,
 }: {
+  플랫폼: 호환성플랫폼;
   auto: CompatAuto[];
   /** 자동 선택에 안 든 직접 추가 — 자동 선택에도 들면 자동 선택 쪽으로 센다 (§3.13 「호환성 세트」) */
   직접: string[];
@@ -99,7 +109,7 @@ export function 케이스구획({
         <small className="compat-faint">{t('자동 선택은 실행할 때마다 다시 계산합니다')}</small>
       </div>
       {auto.length + 도는직접.length === 0 ? (
-        <p className="compat-pad">{웹 ? t('실제 디바이스에서 실행되는 모바일 웹 케이스가 없습니다') : t('디바이스에서 실행되는 케이스가 없습니다')}</p>
+        <p className="compat-pad">{웹 ? t('실제 디바이스에서 실행되는 모바일 웹 케이스가 없습니다') : t('{플랫폼} 디바이스에서 실행되는 케이스가 없습니다', { 플랫폼: 플랫폼이름(플랫폼) })}</p>
       ) : null}
       {auto.length === 0 ? null : (
         <>
@@ -153,6 +163,8 @@ export function 케이스구획({
 
 export function 커버리지구획({ 셈 }: { 셈: CompatPreview }) {
   const t = use말();
+  const [다봄, set다봄] = useState(false);
+  const 보일 = 다봄 ? 셈.uncovered : 셈.uncovered.slice(0, 보이는미커버);
   const { covered, total, fallback } = 셈.coverage;
   return (
     <section className="compat-panel" aria-labelledby="cs-scr">
@@ -173,11 +185,16 @@ export function 커버리지구획({ 셈 }: { 셈: CompatPreview }) {
           <>
             <h3 className="compat-sub">{t('미커버 화면 {수} · 호환성 점검 불가', { 수: 셈.uncovered.length })}</h3>
             <div className="compat-pills">
-              {셈.uncovered.map((u) => (
+              {보일.map((u) => (
                 <span key={u.key} className="compat-scr" title={u.key}>
                   {u.name}
                 </span>
               ))}
+              {셈.uncovered.length > 보이는미커버 ? (
+                <button type="button" className="btn ghost small" onClick={() => set다봄(!다봄)}>
+                  {다봄 ? t('접기') : t('외 {수}개 더 보기', { 수: 셈.uncovered.length - 보이는미커버 })}
+                </button>
+              ) : null}
             </div>
             <p className="compat-faint">{t('해당 화면을 지나는 케이스를 작성하면 다음 실행부터 자동 포함됩니다')}</p>
           </>

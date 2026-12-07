@@ -33,6 +33,7 @@ const 비기능: 비기능재료 = {
     {
       setName: '주요 폰',
       runId: 12,
+      platform: 'android',
       devices: [
         { seq: 1, model: 'SM-S918N', name: '갤럭시 S23', os: '14', fold: null },
         { seq: 2, model: 'SM-F946N', name: '폴드5', os: '14', fold: 'OPEN' },
@@ -178,6 +179,14 @@ describe('QA 리포트 HTML', () => {
     expect(html).toContain('이상 없는 화면 3개는 표에서 뺐습니다');
     expect(html).toContain('텍스트 잘림 — 가격이 잘림');
     expect(칸글(html)).toContain('<td>2. SM-F946N</td><td>AI 사용 한도 초과로 점검 중단</td><td>1개</td>');
+  });
+
+  it('PC 게임(Windows) 세트의 열 머리는 Android 자리에 Windows 버전을 적는다', () => {
+    const 것 = 재료();
+    const 윈 = { ...비기능.호환성[0]!, platform: 'windows' as const, devices: [{ seq: 1, model: 'pc-pc1', name: 'pc-pc1', os: '10.0.26100', fold: null }], rows: [{ name: '상점', cells: [{ seq: 1, value: 'PENDING' as const }] }] };
+    const 윈html = renderQaReportHtml({ ...것, 비기능: { ...비기능, 호환성: [윈] } }, 'HTML');
+    expect(윈html).toContain('<th>1. pc-pc1 · Windows 10.0.26100</th>');
+    expect(윈html).not.toContain('Android 10.0.26100');
   });
 
   it('성능은 목표 · 잰 값 · 판정 표와 성능 PDF 의 AI 분석 · 추이 · 트랜잭션별을 싣는다', () => {

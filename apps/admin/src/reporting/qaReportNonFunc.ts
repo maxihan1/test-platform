@@ -12,6 +12,8 @@ type 칸값 = 'OK' | 'PENDING' | 'CONFIRMED' | 'NOT_DEFECT' | 'UNCHECKED';
 export interface 호환성재료 {
   setName: string;
   runId: number;
+  /** 세트 애플리케이션의 플랫폼 — 열 머리의 OS 표기(`Android 14` · `Windows 10.0.26100`)가 따른다 (리포팅 §3.17 "호환성") */
+  platform: 'android' | 'windows';
   devices: { seq: number; model: string; name: string; os: string | null; fold: 'OPEN' | 'FOLDED' | null }[];
   /** 이상 없음만 있는 화면은 뺀 줄 — 결과 화면 표와 같다 */
   rows: { name: string; cells: { seq: number; value: 칸값; reason?: string }[] }[];
@@ -97,6 +99,7 @@ async function 호환성읽기(pool: Pool, runIds: number[]): Promise<호환성�
           {
             setName: x.run.title,
             runId: x.run.runId,
+            platform: x.run.platform,
             devices: x.devices.map((d) => ({ seq: d.seq, model: d.model, name: d.name, os: d.os, fold: d.fold })),
             rows: x.rows.map((r) => ({ name: r.name, cells: r.cells })),
             hiddenOk: x.hiddenOk,

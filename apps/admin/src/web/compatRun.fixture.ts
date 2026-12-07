@@ -34,7 +34,7 @@ export const 카드 = (key: string, seq: number, screenId: number, 덮: Partial<
 });
 
 export const 결과 = (덮: Partial<CompatRunResult> = {}): CompatRunResult => ({
-  run: { runId: 21107, setId: 3, title: '출시 전 점검', env: 'stage', buildNo: '1.4.2', startedAt: '2026-11-06T05:20:00Z', finishedAt: '2026-11-06T06:20:00Z', state: 'DONE', startedBy: 'maxi' },
+  run: { runId: 21107, setId: 3, platform: 'android', title: '출시 전 점검', env: 'stage', buildNo: '1.4.2', startedAt: '2026-11-06T05:20:00Z', finishedAt: '2026-11-06T06:20:00Z', state: 'DONE', startedBy: 'maxi' },
   devices: [상태(1), 상태(2), 상태(3)],
   counts: { screens: 4, devices: 3, states: 3, confirmed: 1, pending: 1, notDefect: 0, unchecked: 1 },
   rows: [
