@@ -285,7 +285,8 @@
 - [x] `FVX-F4-01` 윈도우 이름 표기 4건 + Issue Bunker 실패 이슈 `game-errors.txt` 로그 절 (계획 "내가 정한 것" 11 · 12)
   - 2026-12-07 사용자 결정(`LEFT-F1-68` · `69` 에서 옴): 윈도우 PC 항목의 증거 카드는 [화면] · [오브젝트] · [게임 로그](`game-errors.txt`) · [화면 영상] 탭만 보이고 빈 [네트워크] · [콘솔] 탭은 없앤다(`apps/admin/src/web/RunEvidence.tsx` `증거종류` 가 android 만 앱으로 본다). QA 리포트의 "Device VISION 기록" 줄 이름은 "실패 기록" 으로 변경한다(데스크톱 웹 · 윈도우 PC 영상도 이 줄로 들어간다 · `reporting/xlsx.ts` · `reporting/htmlItem.ts` · 영어 표 키 · 화면 테스트 문구)
   - 근거 PR #1320 · 2026-12-07. 다음 줄이 알 것: 윈도우 PC 판정은 kit `PC항목인가`(`@platform/kit/types`)로 한다 · 게임 오류 파일은 `execution/farmEvidence.ts` `게임실패파일읽기` 로 실행 단위 폴더에서 읽는다(F5 안정화 집계가 쓰는 `게임오류읽기` 는 이 볼륨만 본다) · `game-errors.txt` 첫 줄 형태는 `#번호 시각 종류: 메시지` 이고 실패 이슈는 `Exception` · `Error` 만 싣는다 · QA 리포트 줄 이름은 이제 "실패 기록" 이다
-- [ ] `FVX-F5-01` 안정화 지표 PC 게임 Exception 집계 — kit 인자 · 테스트 실행기 · 집계 SQL · 계약 블록 반영 완료 (계획 "내가 정한 것" 13)
+- [x] `FVX-F5-01` 안정화 지표 PC 게임 Exception 집계 — kit 인자 · 테스트 실행기 · 집계 SQL · 계약 블록 반영 완료 (계획 "내가 정한 것" 13)
+  - 근거 PR #1324 · 2026-12-07. 다음 줄(F6 시험)이 알 것: 정기 실행 안정화 기준 세트의 windows 항목에 `stability` 가 실리고 kit 이 통과 항목도 `game-errors.txt`(Exception 만)를 남긴다 · 집계는 `service.game_platform` 이 `windows` 면 windows 항목만 읽고 크래시 칸은 null 이라 안정화 화면에 크래시 칸이 없다 · QA 리포트 안정화 줄도 PC 게임은 크래시 출처를 적지 않는다
 
 ### ⑤ 시험
 - [ ] `FVX-F6-01` 시험 — 서버 배포 · 데스크톱 웹 실패 1건 · CAT PC 실패 1건으로 [화면 영상] 탭 확인 (사용자가 시작할 때만)

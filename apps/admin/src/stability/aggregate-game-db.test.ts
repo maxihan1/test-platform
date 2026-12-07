@@ -62,13 +62,13 @@ describe.skipIf(연결 === undefined)('안정화 게임 집계', () => {
   const 폰 = { model: 'SM-S911N', osVersion: '14', appPackage: 'com.xgx.game' };
 
   /** 파일이 null 이면 안 둔다. 단계는 시작 시각을 단다 */
-  async function 항목(runId: number, tcId: string, status: string, 게임오류: string | null, logcat: string | null): Promise<number> {
+  async function 항목(runId: number, tcId: string, status: string, 게임오류: string | null, logcat: string | null, platform = 'android', device: object = 폰): Promise<number> {
     const r = await pool.query<{ history_id: string }>(
       `INSERT INTO run_item (run_id, tc_id, platform, tc_name, file_path, timeout_ms, precondition, params, expected,
                              param_schema, expected_schema, status, duration_ms, finished_at, device)
-            VALUES ($1, $2, 'android', $2, 'xgx.spec.ts', 5000, '[]', '{"password":"s3cret-pw"}', '{}', '{}', '{}', $3, 1000, now(), $4)
+            VALUES ($1, $2, $5, $2, 'xgx.spec.ts', 5000, '[]', '{"password":"s3cret-pw"}', '{}', '{}', '{}', $3, 1000, now(), $4)
          RETURNING history_id`,
-      [runId, tcId, status, JSON.stringify(폰)],
+      [runId, tcId, status, JSON.stringify(device), platform],
     );
     const h = Number(r.rows[0]!.history_id);
     await pool.query(
@@ -128,5 +128,26 @@ describe.skipIf(연결 === undefined)('안정화 게임 집계', () => {
     expect(발생).toEqual([{ seq: null }]);
     const 연결 = (await pool.query("SELECT o.crash FROM stab_occurrence o JOIN stab_error e ON e.id = o.error_id WHERE e.service_id = $1 AND e.env = 'qa2'", [서비스])).rows;
     expect(연결).toEqual([{ crash: false }]);
+  });
+
+  it('윈도우 PC 게임은 windows 항목의 게임 오류 파일만 세고 크래시 칸은 null 이다 (FVX-F5-01)', async () => {
+    await pool.query("UPDATE service SET game_platform = 'windows' WHERE id = $1", [서비스]);
+    try {
+      const fn = await 실행('qa3', 'FN', '2001-05-03T18:00:00Z');
+      const PC = { model: 'pc-pc1', osVersion: 'Windows', appVersion: null, appBuild: null };
+      // PC 에는 logcat 이 없다 — 파일이 있어도 읽지 않는다
+      await 항목(fn, 'XGX-FN-001', 'PASS', 예외('2001-05-03T18:00:12.000Z'), 크래시, 'windows-ps5', PC);
+      await 항목(fn, 'XGX-FN-002', 'PASS', 머리, null, 'windows', PC);
+      // 게임 오류 파일이 없으면 기록 없음이다
+      await 항목(fn, 'XGX-FN-003', 'PASS', null, null, 'windows', PC);
+      expect(await 집계(fn)).toBe('집계함');
+      expect(await 집계줄(fn)).toMatchObject({ cases: 2, error_cases: 1, crashes: null, residual: 1 });
+      const 종류 = (await pool.query("SELECT id, source FROM stab_error WHERE service_id = $1 AND env = 'qa3'", [서비스])).rows;
+      expect(종류).toMatchObject([{ source: 'GAME_EXCEPTION' }]);
+      const 견본 = (await pool.query<{ device: string }>('SELECT device FROM stab_sample WHERE error_id = $1', [종류[0]!.id])).rows;
+      expect(견본).toEqual([{ device: 'pc-pc1 · Windows · PS5 패드' }]);
+    } finally {
+      await pool.query("UPDATE service SET game_platform = 'android' WHERE id = $1", [서비스]);
+    }
   });
 });
