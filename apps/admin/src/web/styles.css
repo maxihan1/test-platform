@@ -3235,6 +3235,28 @@ input[type='file']::file-selector-button {
   border-bottom: 0;
 }
 
+/* 표 전체가 격자 하나를 나눠 쓴다(subgrid). 줄마다 따로 그리면 TC ID 열을 고정 폭으로 둘 수밖에 없어
+   프로시저 안 줄의 차례 번호와 긴 번호가 케이스명 위로 넘쳤다 (2026-12-07 사용자). 휴대폰은 줄마다 카드라 뺀다 */
+@media (min-width: 621px) {
+  .picked:not(.picked-none) {
+    display: grid;
+    grid-template-columns: minmax(128px, max-content) minmax(0, 1fr) 150px 130px;
+    column-gap: 12px;
+    align-content: start;
+  }
+
+  .picked > *,
+  .prow-wrap > * {
+    grid-column: 1 / -1;
+  }
+
+  .prow-wrap,
+  .prow {
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+}
+
 .prow .id {
   font-size: 12.5px;
   font-weight: 600;

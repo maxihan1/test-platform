@@ -179,7 +179,8 @@ button.iv {
 
 /* 편 값 칸 — 케이스명 열 아래에서 두 칸 격자. 칸 이름은 칸 위에 서고 출처 줄은 격자 바로 아래에 붙는다 (점검표 D4) */
 .modal.frame .prow-edit {
-  padding: 0 14px 12px 154px;
+  grid-column: 2 / -1;
+  padding: 0 14px 12px 0;
   border-bottom: 0;
 }
 
@@ -293,6 +294,7 @@ button.iv {
 }
 
 .prow .id .proc-seq {
+  display: inline-block;
   min-width: 18px;
   margin-right: 8px;
   color: var(--ink-faint);
