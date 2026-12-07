@@ -209,6 +209,28 @@
   - 근거 PR #1251 · 2026-12-04 (화면 · 서버 단위 테스트 Pass · 시안 https://claude.ai/artifact/KKZBn9sWeseSwFT7JkP625 · 실제 디바이스 확인은 DRS-F2-07). 다음 줄이 알 것: `GET /api/compat-devices` 줄마다 `reservation: { from, to }`(24시간 안 가장 이른 예약 · `compat/devices.ts` `예약붙이기` · 예약 목록을 못 읽으면 없이 준다) · VISION 예약 목록 읽기는 DB 없는 `sched/farmReservations.ts` 로 옮겼다 · 실행 창 · 신규 작성 선택 창(`CompatDevicePick` `지금`)은 지금 예약 시간이거나 30분 안에 시작하는 디바이스를 잠그고, 호환성 세트 · 정기 실행 마법사는 표시만 한다 · 다시 실행 창이 미리 선택해 둔 디바이스가 예약에 걸리면 빨간 문장과 [실행] 막기 · F2-07 에서 볼 것: 정기 실행 세트가 예약한 디바이스가 실행 창 선택 창에 "디바이스 예약 HH:MM ~ HH:MM" 으로 잠겨 보이는지
 - [ ] `DRS-F2-07` 시험 — 실제 디바이스로 번호표 · 예약 · 연장 · 예약 실패를 확인 (사용자가 시작할 때만)
 
+## CWX — 호환성 Windows (위에서부터 차례로)
+
+> 2026-12-07 사용자 결정. Cats Go! PC(Windows 전용)로 [새 호환성 세트]를 열면 디바이스가 Android 만 나오고 케이스가 0건이었다. 사용자가 "조사하고 윈도우도 넣어" 로 Windows 를 넣기로 정했고, 시안 https://claude.ai/artifact/3dUHHSrpnFjS7TUEcezvDV 와 조사 결과를 본 뒤 "진행해" 로 계획 전체를 승인했다. 그래서 줄마다 시작 질문을 하지 않는다.
+> 계획 원문은 Maxi 맥의 `~/.claude/plans/compat-windows-plan.md` 다(이어 달리기 표 · 세션 규칙이 정본). 명세 정본은 `docs/spec/도메인/호환성.md` §3.13 결정 14 · "Windows(PC 게임)" 절이다.
+> 다른 저장소 줄은 그 저장소의 입구로 한다. 그 줄의 체크와 근거 줄은 다음 test_platform 줄 세션이 대신 단다. 실측은 맨 아래 줄에서 사용자가 시작한다.
+
+### ① 명세
+**무엇** 호환성 결정 2 · 3 을 뒤집고 Windows(PC 게임)를 넣는 결정 · 계약 블록을 명세에 적는다.
+- [ ] `CWX-F1-01` 명세 · 진행판 영역 — 호환성 결정 14 와 "Windows(PC 게임)" 절 · `GET /api/compat-devices` `?platform` · Device VISION PC 점검 세션 · kit `uiCheck` windows 계약 블록(대기) · 게임 · 실행 · 테스트 실행기 · 정기 실행 · 공유 계약 · 데이터 모델 · 리포팅 · 색인을 맞춤 (계획 "내가 정한 것" 1~14)
+
+### ② PC 화면 찍기
+**무엇** Device VISION 이 PC 게임 명령 직전에 게임 SDK 로 화면을 찍고, Test Commander 가 그 점검 세션을 켜고 결과를 다운로드한다.
+- [ ] `CWX-F2-01` Device VISION PC 점검(Devicefarm 저장소) — PC 점검 세션 열기 · 닫기 API · `game()` PC 분기에서 SDK 스크린샷(누르기 · 키 · 포인터 · 스크롤) · PC 반납 정리에서 점검 닫기 · AI 지시문 PC 버전 · 계약 테스트 · 안내서 · ADR · Device VISION 배포는 안 함 (계획 "내가 정한 것" 10~12)
+- [ ] `CWX-F3-01` control_cli PC 점검 켜기 · 끄기(control_cli 저장소) — `src/vision.ts` 함수와 CLI 명령 · 태그
+- [ ] `CWX-F4-01` kit · 테스트 실행기 — kit `runtime/pc.ts` 가 `PLATFORM_UI_CHECK=1` 이면 점검을 켜고 sessionId 를 `APPIUM_SESSION_ID_FILE` 에 씀 · 테스트 실행기 `execute.ts` · `routes.ts` 의 android 조건에 windows 항목 · control-cli 의존 버전 · `types.ts` 주석 · 계약 블록 반영 완료
+
+### ③ 서버 · 화면
+**무엇** 호환성 세트 · 실행이 Windows 디바이스와 케이스를 쓰고, 화면을 시안 A 와 새 입력 영역으로 변경한다.
+- [ ] `CWX-F5-01` 서버 — 디바이스 목록 플랫폼 인자 · `platform` 칸 · `'pc'` · 기존 소비자 android 고정 · 후보 케이스 windows(패드 제외) · 실행 Windows 경로(번호 할당 · PC 대기열 · 최신 빌드 설치 · 게임 이름 · `uiCheck` · `NO_PC_BUILD`) · 소요 평균 플랫폼별 · 정기 실행 예약에서 Windows 호환성 줄 제외 · 계약 블록 반영 완료 (계획 "내가 정한 것" 2 · 4~9)
+- [ ] `CWX-F6-01` 화면 — 시안 A(`compat-windows-mock.patch` 참고) · 세트 입력 영역 재디자인 · 미커버 화면 [외 N개 더 보기] · 실행 창 · 결과 · 실행 기록 · QA 리포트의 플랫폼별 표기 (계획 "내가 정한 것" 1 · 13 · 14 · 시안은 승인됨)
+- [ ] `CWX-F7-01` 시험 — Device VISION 을 pc-pc1 에 배포 · Commander 서버 배포 · Cats Go! PC 세트로 실행해 찍힌 화면 · AI 점검 · 소요 시간 확인 (사용자가 시작할 때만)
+
 ## LEFT — 이어 달리기 PR 에서 넘어온 남은 일
 
 > 2026-12-01 사용자 승인. `/tpx` 4단계가 PR 본문의 남은 것 · 안 한 것 · 넘긴 것을 여기로 옮긴다. 이어 달리기는 이 영역에서 다음 줄을 찾지 않는다. 사람이 보고 시작하거나 다른 영역 줄로 옮긴다.
