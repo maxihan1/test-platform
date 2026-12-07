@@ -1973,6 +1973,14 @@
   - 근거 PR #1029 · 2026-11-27
 - [ ] `PERF-F2-07` 시험 — Boss Room 폰 · Cats Go! PC 측정 · PC 녹화 켠 것과 끈 것 FPS 비교 (사용자가 시작하라고 할 때만)
 
+### PERF-F3 — 게임 성능은 게임을 한 번 켜고 이어 간다 (2026-12-07 사용자 · 성능 결정 19)
+
+- [x] `PERF-F3-01` 명세 — 성능 §3.9 "게임을 한 번 켜고 이어 간다" · §7 · 공통/3 "성능 테스트 타입" `keepGame` · `gameLaunched` (계약 블록은 전부 대기)
+  - 근거 PR #1297 · 2026-12-07
+- [ ] `PERF-F3-02` kit · 테스트 실행기 — `keepGame` 이면 살아 있는 게임에 붙기(Android 앱 상태 · PC SDK ping) · 끝에 안 끄기(PC `pcStop` 생략 · Android `shouldTerminateApp` 없이) · 다시 켰으면 `gameLaunched` · 환경값 `PLATFORM_KEEP_GAME`
+- [ ] `PERF-F3-03` 서버 — 게임 케이스 요청에 `keepGame` 싣기 · `gameLaunched` 를 실행 로그 WARN · 구간 `게임 다시 켜짐` 으로(디바이스마다 첫 요청 제외) · 누수 의심 기울기에서 그 회차 제외
+- [ ] `PERF-F3-04` 시험 — Cats Go! PC 측정을 다시 실행해 게임이 한 번만 켜지는지 · 회차별 메모리 (사용자가 시작하라고 할 때만 · PC PresentMon 권한 확인 뒤)
+
 ## E2E — E2E 시나리오
 
 ### 시나리오 조립과 실행 · Phase 2
