@@ -7,7 +7,7 @@ import { 엔진칸 } from '../execution/engineField.js';
 import { 잡기를늘린다 } from '../execution/farm.js';
 import { 보낸다 } from '../execution/runner.js';
 import { Chrome켜기, 프로시저점검기다리기 } from './runCheck.js';
-import type { 도는실행, 실행재료 } from './runEngine.js';
+import type { 도는실행, 실행재료, 케이스재료 } from './runEngine.js';
 import type { 실행케이스 } from './runRead.js';
 import { 기기채우기, 케이스끝, 케이스시작 } from './runStore.js';
 
@@ -40,14 +40,15 @@ export function 단위로(케이스들: readonly 실행케이스[]): 실행케�
 
 /**
  * 폰 연결 한 번에 실을 칸 — 앱 · 게임은 비전 점검을 켜고(`uiCheck`) 앱 · 엔진을 싣는다. 모바일 웹은 admin 이 점검을 켠 Chrome 을 켠다
- * (비전 안내서 13절 「UI 점검」). Chrome 을 못 켜면 까닭이다
+ * (비전 안내서 13절 「UI 점검」). Chrome 을 못 켜면 까닭이다.
+ * PC 게임(windows)도 앱 · 게임과 같다 — kit 이 Device VISION PC 점검 세션을 켜고, app 은 상태마다 설치한 게임 이름이다 (§3.13 "Windows(PC 게임)")
  */
 export async function 연결칸(
   재: 실행재료,
-  platform: 'android' | 'mobile',
+  platform: 케이스재료['platform'],
   serial: string,
 ): Promise<{ 칸: Partial<ExecuteRequest>; Chrome세션: string | undefined } | { 까닭: string }> {
-  if (platform === 'android') return { 칸: { uiCheck: true, ...(재.app !== null && { app: 재.app }), ...엔진칸(재.serviceKind, 'android', 재.adminKey) }, Chrome세션: undefined };
+  if (platform !== 'mobile') return { 칸: { uiCheck: true, ...(재.app !== null && { app: 재.app }), ...엔진칸(재.serviceKind, platform, 재.adminKey) }, Chrome세션: undefined };
   const 켬 = await Chrome켜기(재, serial);
   if ('까닭' in 켬) return 켬;
   return { 칸: { cdpUrl: 켬.cdpUrl, ...엔진칸(재.serviceKind, platform, 재.adminKey) }, Chrome세션: 켬.sessionId };
@@ -101,7 +102,7 @@ export async function 프로시저돌기(재: 실행재료, s: 도는실행, seq
   }
   s.도는케이스 = null;
   const 끝 = Date.now();
-  const 점검받나 = 첫.platform === 'android' || 연결.Chrome세션 !== undefined;
+  const 점검받나 = 첫.platform !== 'mobile' || 연결.Chrome세션 !== undefined;
   if (답.device != null) await 기기채우기(재.runId, seq, 답.device);
   for (const c of 있는) {
     const r = 답.results.find((x) => x.tcId === c.tcId);

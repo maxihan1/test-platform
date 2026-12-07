@@ -150,12 +150,12 @@ describe.skipIf(연결 === undefined)('호환성 세트 · 디바이스 통로',
       expect(res.statusCode).toBe(200);
       expect(res.json()).toEqual({
         devices: [
-          { serial: 'R3CR1', model: 'SM-G996N', manufacturer: 'samsung', os: '14', resolution: '1080x2400', state: 'IDLE', marketName: 'Galaxy S21+ 5G', density: 450, inches: 6.7, formFactor: 'phone' },
+          { serial: 'R3CR1', platform: 'android', model: 'SM-G996N', manufacturer: 'samsung', os: '14', resolution: '1080x2400', state: 'IDLE', marketName: 'Galaxy S21+ 5G', density: 450, inches: 6.7, formFactor: 'phone' },
           {
-            serial: 'FOLD1', model: 'SM-F946N', manufacturer: 'samsung', os: '14', resolution: '1812x2176', state: 'OCCUPIED', formFactor: 'foldable',
+            serial: 'FOLD1', platform: 'android', model: 'SM-F946N', manufacturer: 'samsung', os: '14', resolution: '1812x2176', state: 'OCCUPIED', formFactor: 'foldable',
             displays: [{ size: '1812x2176', inches: 7.6 }, { size: '904x2316', inches: 6.2 }], fold: 'unfolded',
           },
-          { serial: 'R3CR2', model: 'SM-G996N', manufacturer: 'samsung', os: '13', resolution: '1080x2400', state: 'IDLE' },
+          { serial: 'R3CR2', platform: 'android', model: 'SM-G996N', manufacturer: 'samsung', os: '13', resolution: '1080x2400', state: 'IDLE' },
         ],
       });
     });

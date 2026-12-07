@@ -39,6 +39,7 @@ const 글 = (err: unknown) => (err instanceof Error ? err.message : String(err))
 
 /**
  * 세트가 원하는 예약 — 켜졌고 디바이스가 있으면 지금부터 14일 안 회차 날마다 디바이스(세트 디바이스 + 호환성 줄의 호환성 세트 디바이스)마다 하나.
+ * PC 게임(Windows) 호환성 세트의 PC 는 예약하지 않는다 — PC 게임 예약은 1차 밖이다(check.ts 디바이스줄인가 · 호환성 §3.13 "Windows(PC 게임)").
  * 시작이 1분 뒤부터이고 끝이 14일에서 10분 모자란 때까지다 — VISION 은 지난 시각과 14일 밖을 거절하고 시계가 조금 다를 수 있다
  */
 async function 원하는자리들(c: 질의, setId: number): Promise<자리[]> {
@@ -48,8 +49,9 @@ async function 원하는자리들(c: 질의, setId: number): Promise<자리[]> {
           기기 AS (SELECT serial, min(n) AS n FROM (
                      SELECT unnest(device_serials) AS serial, 0 AS n FROM s
                      UNION ALL
-                     SELECT d->>'serial', 1 FROM sched_set_item i JOIN compat_set cs ON cs.id = i.compat_set_id CROSS JOIN jsonb_array_elements(cs.devices) d
-                      WHERE i.set_id = $1 AND i.kind = 'COMPAT' AND d->>'serial' IS NOT NULL) x
+                     SELECT d->>'serial', 1 FROM sched_set_item i JOIN compat_set cs ON cs.id = i.compat_set_id JOIN service sv ON sv.id = cs.service_id
+                            CROSS JOIN jsonb_array_elements(cs.devices) d
+                      WHERE i.set_id = $1 AND i.kind = 'COMPAT' AND d->>'serial' IS NOT NULL AND (sv.kind <> 'GAME' OR sv.game_platform IS DISTINCT FROM 'windows')) x
                    GROUP BY serial),
           날 AS (SELECT g::date AS planned_on, (g::date + s.at) AT TIME ZONE s.tz AS start, s.m
                   FROM s, generate_series(s.오늘::timestamp, (s.오늘 + 15)::timestamp, interval '1 day') g

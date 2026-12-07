@@ -13,13 +13,15 @@ import { testsRoot } from '../catalog/scanner.js';
 import { type 요청표시, 잡기를늘린다, 팜주소, 폰을돌려준다 } from '../execution/farm.js';
 import { 예약끝났나 } from '../execution/farmAcquire.js';
 import { 실행팜토큰, 실행표시 } from '../execution/farmToken.js';
+import { 최신PC빌드파일 } from '../execution/pcTrial.js';
 import { abortRunner, 보낸다, 한건 } from '../execution/runner.js';
 import { 저장값을채운다 } from '../execution/savedInput.js';
-import { 실행이놓는다, 회차예약들 } from '../sched/reserveRun.js';
+import { 회차예약들 } from '../sched/reserveRun.js';
 import { type 회차예약, 예약지남 } from '../sched/reserveTicket.js';
 import { db } from '../settings/store.js';
+import type { 호환성플랫폼 } from './devices.js';
 import { type 팜곳, 글, 설정, 점검기다리기 } from './runCheck.js';
-import { type 상태폰, 상태번호표, 잡아보기 } from './runHold.js';
+import { type 상태폰, 상태놓기, 상태번호표, 상태재료, 잡아보기 } from './runHold.js';
 import { 단계꼴, 단위로, 연결칸, 프로시저돌기, 호환성번호표 } from './runProc.js';
 import { type 실행케이스, 상태들읽기, 실행머리읽기, 케이스들읽기 } from './runRead.js';
 import {
@@ -46,7 +48,7 @@ const 폰화면들 = new Map<string, string>();
 export const 폰화면 = (runId: number, seq: number): string | null => 폰화면들.get(`${String(runId)}#${String(seq)}`) ?? null;
 
 export interface 케이스재료 {
-  platform: 'android' | 'mobile';
+  platform: 'android' | 'mobile' | 'windows';
   procId?: string;
   params: Record<string, unknown>;
   expected: Record<string, unknown>;
@@ -59,6 +61,9 @@ export interface 실행재료 extends 팜곳 {
   serviceKind: string;
   adminKey: Parameters<typeof 엔진칸>[2];
   onePerModel: boolean;
+  플랫폼: 호환성플랫폼;
+  /** Windows 세트만 — 상태마다 PC 에 설치할 그 대상 서버의 최신 PC 빌드 zip (§3.13 "Windows(PC 게임)" "빌드 설치") */
+  PC빌드?: string;
   // 사용 시작 본문의 요청한 사람 · 용도 (러너 §5.2 "요청한 사람 · 용도")
   표시: 요청표시;
   /** 실행 시작 시각(test_run.started_at) — 번호표에 넣는다(runProc 호환성번호표) */
@@ -98,6 +103,9 @@ async function 재료읽기(runId: number): Promise<실행재료 | { 까닭: str
   }
   const 줄 = await 대상줄읽기(머리.serviceId, 머리.env);
   if (줄 === null) return { 까닭: `${머리.env} 대상 서버가 없어졌습니다` };
+  // 실행을 만들 때 NO_PC_BUILD 로 거절했다. 그 뒤 빌드가 지워졌을 때뿐이다
+  const PC빌드 = 머리.platform === 'windows' ? await 최신PC빌드파일(머리.serviceId, 머리.env) : undefined;
+  if (PC빌드 === null) return { 까닭: 'Windows 빌드가 없습니다' };
   const pool = await db();
   const 번호들 = [...new Set((await 케이스들읽기(runId)).map((c) => c.tcId))];
   const [행, 화면] = await Promise.all([
@@ -126,7 +134,7 @@ async function 재료읽기(runId: number): Promise<실행재료 | { 까닭: str
   for (const c of 채움) {
     const 줄 = 행.rows.find((r) => r.tc_id === c.tcId);
     케이스.set(c.tcId, {
-      platform: (줄?.platforms ?? []).includes('android') ? 'android' : 'mobile',
+      platform: 머리.platform === 'windows' ? 'windows' : (줄?.platforms ?? []).includes('android') ? 'android' : 'mobile',
       ...(줄?.proc_id != null && { procId: 줄.proc_id }),
       params: c.params,
       expected: c.expected,
@@ -135,7 +143,7 @@ async function 재료읽기(runId: number): Promise<실행재료 | { 까닭: str
   }
   // 같은 파일에 화면 주소가 둘이면(다시 훑기 사이) 질의 차례(파일 · tc_id)에서 처음 것이다 — 실행마다 같은 열쇠가 나오게
   const 앱파일들 = [...new Map(화면.rows.flatMap(파일꼴).reverse().map((f) => [f.file, f])).values()];
-  return { runId, 팜, 토큰, baseUrl: 줄.baseUrl, app: 줄.appPath, serviceKind: 머리.serviceKind, adminKey: 줄.adminKey, onePerModel: 머리.onePerModel, 표시: await 실행표시(runId), 시작: 머리.startedAt, 예약: await 회차예약들(runId), 케이스, 앱파일들 };
+  return { runId, 팜, 토큰, baseUrl: 줄.baseUrl, app: 줄.appPath, serviceKind: 머리.serviceKind, adminKey: 줄.adminKey, onePerModel: 머리.onePerModel, 플랫폼: 머리.platform, ...(PC빌드 !== undefined && { PC빌드 }), 표시: await 실행표시(runId), 시작: 머리.startedAt, 예약: await 회차예약들(runId), 케이스, 앱파일들 };
 }
 
 async function 돌기(runId: number, s: 도는실행): Promise<void> {
@@ -197,6 +205,8 @@ async function 상태돌기(재: 실행재료, s: 도는실행, seq: number, 폰
   try {
     // 중단이 먼저 STOPPED 로 닫았으면 돌지 않는다
     if (!(await 상태잡음(재.runId, seq, 폰.serial, fold))) return;
+    const 상태재 = await 상태재료(재, 폰.serial, 케이스들);
+    if (상태재 === null) return;
     // 프로시저는 그 케이스 줄 전부가 요청 하나다 — 늘리기는 보낼 때마다 부른다 (§3.13 「테스트 프로시저」)
     const 단위들 = 단위로(케이스들);
     for (const [i, 단위] of 단위들.entries()) {
@@ -207,13 +217,13 @@ async function 상태돌기(재: 실행재료, s: 도는실행, seq: number, 폰
         for (const c of 단위들.slice(i).flat()) await 케이스끝(c.id, { status: 'NA', failedStep: null, steps: [], error: { message: 예약지남 }, checkState: null });
         break;
       }
-      if (단위[0]!.execId === null) await 케이스돌기(재, s, seq, 폰.serial, 단위[0]!);
-      else await 프로시저돌기(재, s, seq, 폰.serial, 단위, 번호표);
+      if (단위[0]!.execId === null) await 케이스돌기(상태재, s, seq, 폰.serial, 단위[0]!);
+      else await 프로시저돌기(상태재, s, seq, 폰.serial, 단위, 번호표);
     }
   } finally {
     폰화면들.delete(화면열쇠);
     // 예약 디바이스는 회차가 반납한다 — 반납하면 예약이 닫혀 같은 회차의 다음 줄이 디바이스를 다시 받지 못한다 (§3.13 "실행" 3 · 4 의 예외)
-    await 실행이놓는다(재.runId, 재.팜, 폰.serial, fetch, 재.토큰, 번호표);
+    await 상태놓기(재, 폰.serial, 번호표);
     await 상태놓음(재.runId, seq);
     // 점검을 기다릴 케이스가 없던 상태는 바로 끝이다 — 실행이 다 돌 때까지 CHECKING 에 두지 않는다
     await 빈점검닫기(재.runId);
@@ -244,7 +254,7 @@ async function 케이스돌기(재: 실행재료, s: 도는실행, seq: number, 
   const 결과 = 한건(await 보낸다(요청));
   s.도는케이스 = null;
   const 끝 = Date.now();
-  const 점검받나 = 재료.platform === 'android' || Chrome세션 !== undefined;
+  const 점검받나 = 재료.platform !== 'mobile' || Chrome세션 !== undefined;
   if (결과.device != null) await 기기채우기(재.runId, seq, 결과.device);
   await 케이스끝(c.id, {
     status: 결과.status,

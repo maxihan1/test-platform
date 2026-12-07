@@ -9,8 +9,16 @@ import { type 팜예약, 끝난상태, 팜예약읽기 } from '../sched/farmRese
 const 상태들 = ['IDLE', 'OCCUPIED', 'MAINTENANCE', 'OFFLINE'] as const;
 type 상태 = (typeof 상태들)[number];
 
+/** 호환성 세트의 플랫폼. 애플리케이션 하나는 플랫폼 하나라 세트에 칸을 두지 않고 애플리케이션에서 낸다 (도메인/호환성 §3.13 "Windows(PC 게임)") */
+export type 호환성플랫폼 = 'android' | 'windows';
+export const 호환성플랫폼들: readonly 호환성플랫폼[] = ['android', 'windows'];
+
+/** 게임은 game_platform 이고 값이 없으면(2026-11-19 전에 등록한 게임) android 다. 웹 · Android 앱은 android 다 */
+export const 앱플랫폼 = (kind: string, gamePlatform: string | null): 호환성플랫폼 => (kind === 'GAME' && gamePlatform === 'windows' ? 'windows' : 'android');
+
 export interface 호환성디바이스 {
   serial: string;
+  platform: 호환성플랫폼;
   model: string;
   manufacturer: string;
   os: string;
@@ -19,7 +27,7 @@ export interface 호환성디바이스 {
   marketName?: string;
   density?: number;
   inches?: number;
-  formFactor?: 'phone' | 'foldable' | 'tablet';
+  formFactor?: 'phone' | 'foldable' | 'tablet' | 'pc';
   displays?: { size: string; inches: number }[];
   fold?: 'unfolded' | 'folded';
   /**
@@ -34,9 +42,9 @@ const 글 = (v: unknown) => (typeof v === 'string' ? v : '');
 const 수 = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 const 하나 = <T extends string>(v: unknown, 값들: readonly T[]) => (값들.includes(v as T) ? (v as T) : undefined);
 
-/** 비전이 못 읽은 칸은 없다 — 모양이 틀린 칸도 없는 것으로 둔다. 모르는 상태는 OFFLINE 으로 본다(잡을 수 없다) */
-export function 디바이스로(d: Record<string, unknown>): 호환성디바이스 | null {
-  if (typeof d.serial !== 'string' || !시리얼.test(d.serial) || PC기기인가(d)) return null;
+/** 비전이 못 읽은 칸은 없다 — 모양이 틀린 칸도 없는 것으로 둔다. 모르는 상태는 OFFLINE 으로 본다(잡을 수 없다). 다른 플랫폼 줄은 뺀다 */
+export function 디바이스로(d: Record<string, unknown>, platform: 호환성플랫폼 = 'android'): 호환성디바이스 | null {
+  if (typeof d.serial !== 'string' || !시리얼.test(d.serial) || PC기기인가(d) !== (platform === 'windows')) return null;
   const displays = Array.isArray(d.displays)
     ? d.displays.flatMap((x: unknown) => {
         const v = x as { size?: unknown; inches?: unknown } | null;
@@ -47,12 +55,13 @@ export function 디바이스로(d: Record<string, unknown>): 호환성디바이�
     marketName: typeof d.marketName === 'string' && d.marketName !== '' ? d.marketName : undefined,
     density: 수(d.density),
     inches: 수(d.inches),
-    formFactor: 하나(d.formFactor, ['phone', 'foldable', 'tablet'] as const),
+    formFactor: platform === 'windows' ? ('pc' as const) : 하나(d.formFactor, ['phone', 'foldable', 'tablet'] as const),
     displays: displays !== undefined && displays.length > 0 ? displays : undefined,
     fold: 하나(d.fold, ['unfolded', 'folded'] as const),
   };
   return {
     serial: d.serial,
+    platform,
     model: 글(d.model) || d.serial,
     manufacturer: 글(d.manufacturer),
     os: 글(d.osVersion),
@@ -62,8 +71,11 @@ export function 디바이스로(d: Record<string, unknown>): 호환성디바이�
   };
 }
 
-/** 팜이 꺼졌거나 답하지 않으면 null — 부르는 쪽이 502 FARM_UNREACHABLE 로 낸다 */
-export async function 호환성디바이스목록(): Promise<호환성디바이스[] | null> {
+/**
+ * 팜이 꺼졌거나 답하지 않으면 null — 부르는 쪽이 502 FARM_UNREACHABLE 로 낸다.
+ * 플랫폼을 안 주는 곳(실행 창 · 신규 작성 · 정기 실행 마법사 · execution/deviceRange.ts)은 android 라 PC 가 섞이지 않는다
+ */
+export async function 호환성디바이스목록(platform: 호환성플랫폼 = 'android'): Promise<호환성디바이스[] | null> {
   const 팜 = 팜주소();
   if (팜 === undefined) return null;
   try {
@@ -80,7 +92,7 @@ export async function 호환성디바이스목록(): Promise<호환성디바이�
       return null;
     }
     return 줄들.flatMap((d: unknown) => {
-      const x = typeof d === 'object' && d !== null ? 디바이스로(d as Record<string, unknown>) : null;
+      const x = typeof d === 'object' && d !== null ? 디바이스로(d as Record<string, unknown>, platform) : null;
       return x === null ? [] : [x];
     });
   } catch (err) {
