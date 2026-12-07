@@ -54,7 +54,7 @@ export interface 켜기옵션 {
   runId: number;
   /** VISION PC 는 빈 글이다 — PC 에이전트가 자기가 켠 게임 프로세스를 잰다 */
   package: string;
-  /** 게임이면 앱 실행 시간을 SDK ping 첫 답까지로 잰다 — 내 컴퓨터 러너에만 싣는다(팜은 잡기 동안 스스로 안다) */
+  /** 게임이면 앱 실행 시간을 SDK ping 첫 답까지로 잰다. 안 실으면 VISION Android 도 스플래시까지(am start -W)로 잰다(Devicefarm ADR-060 §8). VISION PC 는 에이전트가 스스로 SDK 로 잰다 */
   game: boolean;
   intervalSec: number;
   record: boolean;
@@ -147,7 +147,7 @@ export function 팜기록기(serial: string, 부르기: typeof fetch = fetch): �
         res = await 부르기(`${주소()}/hold`, {
           method: 'POST', headers: { 'content-type': 'application/json', ...(await 머리()) },
           // 같은 계정(qahub-runner)의 정기 실행 · 작성이 쓰는 디바이스는 VISION 이 거절하게 exclusive 를 싣는다 (AFX-F8-01 · Devicefarm ADR-066)
-          body: JSON.stringify({ minutes: o.holdMinutes, exclusive: true, ticket: 번호표, perf: { ...(o.package === '' ? {} : { package: o.package }), intervalSec: o.intervalSec, record: o.record }, ...o.표시 }),
+          body: JSON.stringify({ minutes: o.holdMinutes, exclusive: true, ticket: 번호표, perf: { ...(o.package === '' ? {} : { package: o.package }), intervalSec: o.intervalSec, record: o.record, ...(o.game && o.package !== '' && { game: true }) }, ...o.표시 }),
           signal: AbortSignal.timeout(팜제한ms),
         });
       } catch (e) {
