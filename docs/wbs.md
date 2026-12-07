@@ -278,7 +278,8 @@
   - 근거 PR #1314 · 2026-12-07. 다음 줄이 알 것: Playwright 영상은 녹화를 중단할 때 한 번에 파일로 써지고 중단 없이 탭을 닫으면 남지 않는다(F3 의 mp4 와는 상관없음) · 영상 경로 환경값은 `apps/runner/src/realPhone.ts` `영상환경` 이 정한다 · admin QA 리포트 farm 조건은 `reporting/collect.ts` 에서 웹 항목까지 넓혔고 윈도우 PC 는 F3 가 넓힌다
 
 ### ③ 윈도우 영상
-- [ ] `FVX-F3-01` 윈도우 영상 — admin 이 실행 단위마다 화면 통로 녹화 · Pass 면 삭제 · mp4 변환 · admin 이미지 ffmpeg · 재생 속도 테스트 (계획 "내가 정한 것" 6~10)
+- [x] `FVX-F3-01` 윈도우 영상 — admin 이 실행 단위마다 화면 통로 녹화 · Pass 면 삭제 · mp4 변환 · admin 이미지 ffmpeg · 재생 속도 테스트 (계획 "내가 정한 것" 6~10)
+  - 근거 PR #1317 · 2026-12-07. 다음 줄이 알 것: 녹화는 `execution/pcVideo.ts` `PC영상을찍는다` 가 `dispatcher.ts` `PC실행` 의 실행 단위마다 감싼다 · PC 화면 조각에는 시각이 없어(Device VISION pc-agent 가 NaN) admin 이 받은 시각으로 맞춘다(사용자 결정 · 게임-연결 §3.10) · 중간 파일은 실행 단위 폴더의 `pc-video.ts`(farm/ 밖)이고 mp4 를 만든 뒤 삭제한다 · QA 리포트 `collect.ts` farm 조건에 윈도우 PC 를 더했다 · admin 이미지에 ffmpeg 가 들어가 서버 배포 때 admin 을 다시 빌드해야 한다
 
 ### ④ 윈도우 누락
 - [ ] `FVX-F4-01` 윈도우 이름 표기 4건 + Issue Bunker 실패 이슈 `game-errors.txt` 로그 절 (계획 "내가 정한 것" 11 · 12)
