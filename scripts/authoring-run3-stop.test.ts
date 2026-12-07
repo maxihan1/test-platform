@@ -1,4 +1,4 @@
-// 도중에 다시 안 돌 케이스 가르기 검사 — 표시한 빨강 중 값 다름만 실패에서 빼기 · 같은 빨강 · 표시를 서버 고장 집계에서 빼기
+// 도중에 다시 안 돌 케이스 가르기 검사 — 표시한 빨강 중 값 다름만 실패에서 빼기 · 3번 Fail 제외 · 표시를 서버 고장 집계에서 빼기
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

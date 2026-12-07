@@ -59,8 +59,8 @@ export function 기록남기며비우기(임시: string, 비우기: () => void):
   const 남길 = [
     // 1번 기록(once-)도 남긴다. 웹 준비 도우미 검사가 표본 실행 Pass 근거로 읽는다(authoring-check-web-prep · PRP-F4-01)
     // 기획서와 다름 표시도 남긴다. 없으면 이어하기 뒤 같은 케이스를 다시 실행하고 다시 판정한다(MDA #16183 → #16190).
-    // 같은 Fail 을 세는 줄(빨강.jsonl)은 안 남긴다. 이어하기가 최신 main 으로 기준을 올려 kit · 도우미 수정이 실리면 중단했던 케이스를 다시 실행해 봐야 한다
-    ...이름들(임시).filter((n) => 돌린기록꼴.test(n) || /^gate3-(game|app)-.*\.json$/.test(n) || /^once-.*\.json$/.test(n) || /^summary-[^/]+\.md$/.test(n) || n === 내용때표 || n === 다름이름), // 게임 · 앱 폰 기록(authoring-run3-game 게임기록꼴 · 앱기록꼴)도
+    // Fail 을 누적으로 세는 줄(빨강.jsonl)도 남긴다. 안 남겨 이어하기마다 0 부터 셌고 MDA 는 6번 초기화됐다(2026-12-07 사용자 · ARL D5)
+    ...이름들(임시).filter((n) => 돌린기록꼴.test(n) || /^gate3-(game|app)-.*\.json$/.test(n) || /^gate3-(game|app)-빨강\.jsonl$/.test(n) || /^once-.*\.json$/.test(n) || /^summary-[^/]+\.md$/.test(n) || n === 내용때표 || n === 다름이름), // 게임 · 앱 폰 기록(authoring-run3-game 게임기록꼴 · 앱기록꼴)도
     ...이름들(join(임시, 'glossary'))
       .filter((n) => n.endsWith('.md'))
       .map((n) => join('glossary', n)),

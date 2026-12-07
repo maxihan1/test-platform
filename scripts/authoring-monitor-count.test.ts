@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { 실행집계기, 요구집계기 } from './authoring-monitor-count.js';
+import { 빨강줄적기 } from './authoring-proc-rerun.js';
 
 const 폴더들: string[] = [];
 const 새폴더 = () => {
@@ -133,5 +134,22 @@ describe('실행집계기', () => {
     세기();
     expect(결과들).toEqual(['2회차 실행 완료 · Pass 1 · Fail 0']);
     expect(실행집계기(새폴더(), { 결과: () => undefined, 한가함: () => true })()).toBeUndefined();
+  });
+
+  it('디바이스 실행이면 RESULT 문구는 실행 명령이 찍는 반복 횟수 줄과 같다. run 값의 형태는 그대로고 기획서와 다름 표시가 바뀌면 다시 센다 (ARL D8)', () => {
+    const 임시 = 새폴더();
+    const 결과들: string[] = [];
+    const 세기 = 실행집계기(임시, { 결과: (글) => 결과들.push(글), 한가함: () => true });
+    세기();
+    쓰기(임시, 'gate3-app-1~폰~1.json', 기록글({ 'g/A.spec.ts': ['unexpected'] }), 1_000);
+    빨강줄적기(임시, 'gate3-app', [1, 2].map((실행) => ({ 파일: 'g/A.spec.ts', tcId: null, 수정: 1, 오류: '깨짐', 실행 })));
+    expect(세기()).toEqual({ round: 1, pass: 0, fail: 1, total: 1 });
+    expect(결과들).toEqual(['2회차 실행 완료 · Pass 0 · Fail 1 · 2번째 Fail 1건']);
+    빨강줄적기(임시, 'gate3-app', [{ 파일: 'g/B.spec.ts', tcId: 'B', 수정: 1, 오류: '검증 실패: 금액', 실행: 2 }]);
+    세기();
+    expect(결과들.at(-1)).toBe('2회차 실행 완료 · Pass 0 · Fail 2 · 1번째 Fail 1건 · 2번째 Fail 1건');
+    writeFileSync(join(임시, 'spec-differs.txt'), 'B\n');
+    세기();
+    expect(결과들.at(-1)).toBe('2회차 실행 완료 · Pass 0 · Fail 2 · 2번째 Fail 1건 · 기획서와 다름 1건');
   });
 });
