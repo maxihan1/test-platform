@@ -4,9 +4,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
+import type { ServiceRow } from './api.js';
 import { compatApi } from './compatApi.js';
 import { CompatResult } from './CompatResult.js';
 import { 결과, 상태 } from './compatRun.fixture.js';
+import { 지금앱칸 } from './Head.js';
 import { 물음누름 } from './startConfirm.fixture.js';
 
 afterEach(() => {
@@ -22,6 +24,21 @@ async function 그리기(쓰나 = true, 덮 = 결과()) {
 }
 
 describe('호환성 결과', () => {
+  it('PC 게임(Windows) 실행은 열 머리 · 카드에 Android 버전 대신 Windows 버전을 적는다', async () => {
+    const 덮 = 결과();
+    vi.spyOn(compatApi, 'run').mockResolvedValue({ ...덮, devices: 덮.devices.map((d) => ({ ...d, os: '10.0.26100' })) });
+    render(
+      <지금앱칸.Provider value={{ kind: 'GAME', gamePlatform: 'windows' } as ServiceRow}>
+        <CompatResult runId={21107} service="CGP" 쓰나 />
+      </지금앱칸.Provider>,
+    );
+    await screen.findByText('출시 전 점검 · 호환성 결과');
+    expect(within(screen.getByRole('table')).getAllByText('Windows 10.0.26100').length).toBeGreaterThan(0);
+    expect(screen.queryByText('A10.0.26100')).toBeNull();
+    expect(screen.getAllByText(/^Galaxy A\d · Windows 10\.0\.26100$/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Android 10\.0/)).toBeNull();
+  });
+
   it('머리 숫자 · 표 · 미점검 까닭 · 미커버 화면을 보인다', async () => {
     await 그리기();
     const 요약 = within(screen.getByRole('region', { name: '요약' }));

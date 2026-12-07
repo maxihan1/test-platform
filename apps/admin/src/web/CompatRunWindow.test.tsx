@@ -4,9 +4,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
+import type { ServiceRow } from './api.js';
 import { compatApi } from './compatApi.js';
 import { 결과, 상태 } from './compatRun.fixture.js';
 import { CompatRunWindow } from './CompatRunWindow.js';
+import { 지금앱칸 } from './Head.js';
 
 afterEach(() => {
   cleanup();
@@ -24,6 +26,18 @@ const 도는 = (vision: string | null) =>
   });
 
 describe('호환성 실행 중 창', () => {
+  it('PC 게임(Windows) 실행은 지금 디바이스 카드에 Windows 버전을 적는다', async () => {
+    const 덮 = 도는(null);
+    vi.spyOn(compatApi, 'run').mockResolvedValue({ ...덮, devices: 덮.devices.map((d) => ({ ...d, os: '10.0.26100' })) });
+    render(
+      <지금앱칸.Provider value={{ kind: 'GAME', gamePlatform: 'windows' } as ServiceRow}>
+        <CompatRunWindow runId={21107} service="CGP" 닫기={() => undefined} />
+      </지금앱칸.Provider>,
+    );
+    const 창 = within(await screen.findByRole('dialog', { name: '출시 전 점검 · 호환성 실행 중' }));
+    expect(창.getByText('Galaxy A2 · Windows 10.0.26100')).toBeTruthy();
+  });
+
   it('지금 디바이스 카드에 케이스 차례 · 지금 케이스 · AI 점검 장 수를 보이고 잡은 폰의 VISION 링크를 연다', async () => {
     vi.spyOn(compatApi, 'run').mockResolvedValue(도는('https://vision.example/devices/S2'));
     render(<CompatRunWindow runId={21107} service="DMA" 닫기={() => undefined} />);

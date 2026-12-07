@@ -7,6 +7,8 @@ import { compatApi, type CompatRunDevice, type CompatRunResult } from './compatA
 import { 요약띠 } from './CompatResultParts.js';
 import { CompatShot } from './CompatShot.js';
 import { 상태글자, 상태별의심, 케이스차례, 순서설명, 지금상태, 진행, 최근의심 } from './compatRunView.js';
+import { os글, 앱플랫폼 } from './compatView.js';
+import { use지금앱 } from './Head.js';
 import { use말, use언어 } from './i18n.js';
 import { Modal } from './Modal.js';
 import { RunAbortModal } from './RunAbortModal.js';
@@ -24,6 +26,8 @@ export const 결과주소 = (runId: number, service: string) => `#/compat/runs/$
 function 지금카드({ d, 의심수 }: { d: CompatRunDevice; 의심수: number }) {
   const t = use말();
   const 언어 = use언어();
+  // 창은 세트 · 결과 화면에서만 열려 띠가 그 실행의 애플리케이션이다
+  const 플랫폼 = 앱플랫폼(use지금앱());
   const 시작 = d.now?.startedAt == null ? null : Date.parse(d.now.startedAt);
   const 경과 = use경과(시작);
   const 막대 = (끝난: number, 전체: number) => (
@@ -37,7 +41,7 @@ function 지금카드({ d, 의심수 }: { d: CompatRunDevice; 의심수: number 
         <b className="mono">
           {d.seq}. {d.model}
         </b>
-        <span className="compat-faint">{[d.name, d.os === null ? null : `Android ${d.os}`].filter(Boolean).join(' · ')}</span>
+        <span className="compat-faint">{[d.name, d.os === null ? null : os글(플랫폼, d.os)].filter(Boolean).join(' · ')}</span>
         <span className="cr-state now">{t(상태글자[d.state])}</span>
       </div>
       <p>
