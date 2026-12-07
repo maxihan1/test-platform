@@ -1,10 +1,11 @@
 // 게임 하나에 플랫폼 하나 — 빌드 올리기는 애플리케이션 플랫폼과 같은 파일만 · PC 게임 실행도 build_id 에 고정 · windows 는 선언대로 지원 패드마다 펼친다
 // (도메인/게임 §3.10 결정 27 · 「윈도우 PC」 · §7 마지막 블록). 분배는 가짜라 러너 · 팜에 닿지 않는다. DATABASE_URL 이 있을 때만 돈다
 
-import { mkdtemp, rm } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { FARM_EVIDENCE_DIR, runDir } from '@platform/kit';
 import Fastify, { type FastifyInstance } from 'fastify';
 import JSZip from 'jszip';
 import type { Pool } from 'pg';
@@ -17,9 +18,11 @@ import { 세션등록 } from '../auth/session.js';
 import buildRoutes from './buildRoutes.js';
 import { 스모크뒤 } from './buildRun.js';
 import { dispatch } from './dispatcher.js';
-import { createRun } from './store.js';
+import { createRun, recoverRunning } from './store.js';
 
 vi.mock('./dispatcher.js', () => ({ dispatch: vi.fn(async () => undefined), markAborted: vi.fn() }));
+// 재기동 복원이 닫은 실행의 QA 리포트를 다시 만들러 가면 정리 뒤에도 qa_report 줄이 남는다
+vi.mock('../reporting/qaReport.js', async (원래) => ({ ...(await 원래<object>()), QA리포트를맡긴다: vi.fn() }));
 
 const 연결 = process.env.DATABASE_URL;
 const 접두사들 = ['XPW', 'XPWM', 'XPWA'];
@@ -248,5 +251,19 @@ describe.skipIf(연결 === undefined)('게임 하나에 플랫폼 하나 — 빌
       await pool.query("UPDATE test_case SET smoke = true WHERE tc_id = 'XPW-FN-001'");
       await pool.query(`UPDATE service SET game_pads = '["ps5","xbox"]' WHERE id = $1`, [서비스.XPW]);
     }
+  });
+
+  it('admin 이 다시 켜지면 끊긴 PC 실행 단위의 녹화 중간 파일을 삭제하고 남긴 영상은 둔다 (LEFT-F1-71)', async () => {
+    const run = await 사람실행('XPW-FN-001', ['windows']);
+    const 단위 = (await pool.query<{ exec_id: string }>('SELECT exec_id FROM run_item WHERE run_id = $1', [run.runId])).rows[0]!.exec_id;
+    const 폴더 = runDir(String(run.runId), 단위);
+    await mkdir(join(폴더, FARM_EVIDENCE_DIR), { recursive: true });
+    await writeFile(join(폴더, 'pc-video.ts'), 'x');
+    await writeFile(join(폴더, 'pc-video.ts.mp4'), 'x');
+    await writeFile(join(폴더, FARM_EVIDENCE_DIR, 'video-1.mp4'), 'x');
+    await recoverRunning();
+    await expect(access(join(폴더, 'pc-video.ts'))).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(access(join(폴더, 'pc-video.ts.mp4'))).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(access(join(폴더, FARM_EVIDENCE_DIR, 'video-1.mp4'))).resolves.toBeUndefined();
   });
 });
