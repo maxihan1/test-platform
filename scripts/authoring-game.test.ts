@@ -120,6 +120,25 @@ describe('게임올리기', () => {
     });
   });
 
+  it('버튼으로 넘어가 첫 화면만 찍은 장면 줄은 그 장면에서 시작한 훑기 기록을 덮지 않는다', async () => {
+    const 마을 = [
+      { ...로그인목록[0], 주소: 'scene:Town', 이름: 'Town', 틀: 'scene:Town' },
+      { ...로그인목록[1], 연곳: { 창: 'scene:Town', 버튼: 'SignupButton', 글자: '' } },
+    ];
+    const 메뉴 = [
+      { ...로그인목록[0], 주소: 'scene:MainMenu', 이름: 'MainMenu', 틀: 'scene:MainMenu' },
+      { ...로그인목록[0], 주소: 'scene:Town', 이름: 'Town', 틀: 'scene:Town', 파일: '002.yml', 지문: 'cc02', 연곳: { 창: 'scene:MainMenu', 버튼: 'Play', 글자: '' } },
+    ];
+    훑기('a-town', '로그아웃', 마을, { '001.yml': '# scene:Town\n## 정리\n마을', '002.yml': '# 가입' });
+    훑기('b-menu', '로그아웃', 메뉴, { '001.yml': '# scene:MainMenu', '002.yml': '# scene:Town 얕게' });
+    서버(기본답);
+
+    await 게임올리기(통로, 자료, [], new Date('2026-10-23T00:00:00Z'));
+
+    const 마을창 = (보낸몸('PUT /api/authoring/requests/7/screens') as { url: string; record: string; links: unknown[] }[]).find((c) => c.url === 'game:Town');
+    expect(마을창).toMatchObject({ record: '# scene:Town\n## 정리\n마을', links: [{ toUrl: 'game:Town/Canvas/SignupPanel', via: 'SignupButton' }] });
+  });
+
   it('장소 훑기 폴더는 시작 화면을 장소 기록 열쇠(game:<장면>/zone:<구역>)로 올린다', async () => {
     훑기('zone-Town', '로그인:일반 회원', [{ ...로그인목록[0], 주소: 'scene:World', 틀: 'scene:World' }], { '001.yml': '# scene:World\n## 정리\n마을 — 상인 NPC' }, [], 'Town');
     서버(기본답);
