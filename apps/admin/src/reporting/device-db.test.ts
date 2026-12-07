@@ -156,4 +156,21 @@ describe.skipIf(연결 === undefined)('증적의 기기 정보', () => {
       rmSync(폴더, { recursive: true, force: true });
     }
   });
+
+  it('윈도우 PC 항목도 admin 이 녹화한 mp4 를 팜 기록 줄로 센다 (도메인/게임-연결 §3.10 "증적 · 결과")', async () => {
+    const 폴더 = mkdtempSync(join(tmpdir(), 'xdm-'));
+    vi.stubEnv('PLATFORM_ARTIFACTS_DIR', 폴더);
+    try {
+      const pc = await 항목('XDM-051', 'windows-ps5');
+      await finishItem(pc, { historyId: pc, status: 'FAIL', durationMs: 5, steps: [] });
+      const 팜 = join(runDir(String(실행), String(pc)), FARM_EVIDENCE_DIR);
+      mkdirSync(팜, { recursive: true });
+      writeFileSync(join(팜, 'video-1.mp4'), 'mp4');
+
+      expect((await collectRun(실행))?.items.find((i) => i.tcId === 'XDM-051')?.farm).toBe('화면 영상 1개 — 실행 화면의 이 항목에서 받는다');
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(폴더, { recursive: true, force: true });
+    }
+  });
 });

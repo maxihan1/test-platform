@@ -278,7 +278,8 @@
   - 근거 PR #1314 · 2026-12-07. 다음 줄이 알 것: Playwright 영상은 녹화를 중단할 때 한 번에 파일로 써지고 중단 없이 탭을 닫으면 남지 않는다(F3 의 mp4 와는 상관없음) · 영상 경로 환경값은 `apps/runner/src/realPhone.ts` `영상환경` 이 정한다 · admin QA 리포트 farm 조건은 `reporting/collect.ts` 에서 웹 항목까지 넓혔고 윈도우 PC 는 F3 가 넓힌다
 
 ### ③ 윈도우 영상
-- [ ] `FVX-F3-01` 윈도우 영상 — admin 이 실행 단위마다 화면 통로 녹화 · Pass 면 삭제 · mp4 변환 · admin 이미지 ffmpeg · 재생 속도 테스트 (계획 "내가 정한 것" 6~10)
+- [x] `FVX-F3-01` 윈도우 영상 — admin 이 실행 단위마다 화면 통로 녹화 · Pass 면 삭제 · mp4 변환 · admin 이미지 ffmpeg · 재생 속도 테스트 (계획 "내가 정한 것" 6~10)
+  - 근거 PR #1317 · 2026-12-07. 다음 줄이 알 것: 녹화는 `execution/pcVideo.ts` `PC영상을찍는다` 가 `dispatcher.ts` `PC실행` 의 실행 단위마다 감싼다 · PC 화면 조각에는 시각이 없어(Device VISION pc-agent 가 NaN) admin 이 받은 시각으로 맞춘다(사용자 결정 · 게임-연결 §3.10) · 중간 파일은 실행 단위 폴더의 `pc-video.ts`(farm/ 밖)이고 mp4 를 만든 뒤 삭제한다 · QA 리포트 `collect.ts` farm 조건에 윈도우 PC 를 더했다 · admin 이미지에 ffmpeg 가 들어가 서버 배포 때 admin 을 다시 빌드해야 한다
 
 ### ④ 윈도우 누락
 - [ ] `FVX-F4-01` 윈도우 이름 표기 4건 + Issue Bunker 실패 이슈 `game-errors.txt` 로그 절 (계획 "내가 정한 것" 11 · 12)
@@ -451,7 +452,8 @@
   - 2026-12-07 사용자: `## FVX` 영역의 `FVX-F4-01` 로 옮겼다(결정은 그 줄 아래에 있다)
 - [x] `LEFT-F1-70` 명세의 게임 화면 키 형태에 장면 이동 키를 더한다. control-cli 0.27.0 부터 창 훑기는 버튼으로 넘어간 다른 장면 첫 화면을 `game:<그 장면>`(구역 없음)으로 남기는데, `docs/spec/공통/4-데이터모델.md` "화면 기록 표의 키 꼴" 과 `docs/spec/도메인/게임-탐색.md` "출발" 은 아직 `game:<장면>` 을 로그인 직후 시작 화면으로만 적는다(code-review 지적) (PR #1315 남은 것)
   - 근거 PR #1316 · 2026-12-07
-- [ ] `LEFT-F1-71` 게임 성능 측정에서 케이스가 `game.restart()` 말고 자체 도우미로 앱을 껐다 켜면(ASH-FN-495 의 `앱다시켜기` · kit `앱다시켜기` · `권한바꾸기` · `인자로켜기`) `gameLaunched` 가 안 남아 그 회차가 누수 계산에 들어간다. 명세는 네 가지(붙을 게임 없음 · relaunch · 다시 설치 · `game.restart()`)만 적었다. 넓힐지, 넓히면 Android 는 앱 프로세스 번호를 열 때와 끝에 비교할지 정한다 (PR #1318 남은 것)
+- [ ] `LEFT-F1-71` admin 이 윈도우 PC 실행 단위 녹화 도중 다시 켜지면 실행 단위 폴더에 중간 파일 `pc-video.ts`(H.264 MPEG-TS, 길면 수 GB)가 남는다. 화면에는 안 보이고 정리하는 곳이 없다. admin 이 다시 켜질 때 삭제할지 정한다(`apps/admin/src/execution/pcVideo.ts` · PR #1317 남은 것)
+- [ ] `LEFT-F1-72` 게임 성능 측정에서 케이스가 `game.restart()` 말고 자체 도우미로 앱을 껐다 켜면(ASH-FN-495 의 `앱다시켜기` · kit `앱다시켜기` · `권한바꾸기` · `인자로켜기`) `gameLaunched` 가 안 남아 그 회차가 누수 계산에 들어간다. 명세는 네 가지(붙을 게임 없음 · relaunch · 다시 설치 · `game.restart()`)만 적었다. 넓힐지, 넓히면 Android 는 앱 프로세스 번호를 열 때와 끝에 비교할지 정한다 (PR #1318 남은 것)
 
 ## OPS — 운영 이전 (Mac + 클라우드 1대 · 위에서부터 차례로)
 
