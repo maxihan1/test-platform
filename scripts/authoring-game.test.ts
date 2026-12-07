@@ -250,6 +250,18 @@ describe('화면만다덮음 · 바뀐틀읽기 — 게임', () => {
     expect(화면만다덮음(자료, false)).toBe(1);
   });
 
+  it('글자도 버튼도 없는 창 기록은 화면이 아니라 안 센다 — 기록 파일이 없는 창은 센다', () => {
+    const 폴더 = join(자료, 'game-crawl', 'login');
+    mkdirSync(폴더, { recursive: true });
+    const 바람 = { 주소: '/WindZone', 이름: 'WindZone', 틀: '/WindZone', 파일: '003.yml', 지문: 'aa03', 글자지문: 'bb03', 연곳: { 창: 'scene:World', 버튼: 'Start', 글자: '' } };
+    const 목록글 = JSON.stringify([...목록, 바람]);
+    writeFileSync(join(폴더, 'list.json'), 목록글);
+    writeFileSync(join(폴더, 'game.json'), JSON.stringify({ 상태: '로그인:일반 회원', 목록: 목록지문(목록글), 창: [] }));
+    writeFileSync(join(폴더, '003.yml'), '# /WindZone\n# 연 곳: scene:World 의 Start\n');
+    writeFileSync(join(자료, 'covered.json'), JSON.stringify(['game:World', 'game:World/Canvas/InventoryPanel']));
+    expect(화면만다덮음(자료, true)).toBe(2);
+  });
+
   it('장소 기록은 덮은 목록에 오르지 않아 안 센다 — 창이 다 덮였으면 그 장수다', () => {
     const 폴더 = join(자료, 'game-crawl', 'zone-Town');
     mkdirSync(폴더, { recursive: true });

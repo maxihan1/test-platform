@@ -92,6 +92,33 @@ describe('여는주소들 — 화면 파일 안 이동이 여는 주소 틀 (WEB
     ]);
   });
 
+  it('게임 요소 주소가 같은 파일의 문자열 상수만 이은 템플릿이면 글자 주소로 읽는다 — 계산식 · 함수 인자 · let · 속성은 뺀다', () => {
+    const 글 = [
+      "const 책 = ('/MainMenu UI Canvas/GuideBook') satisfies string;",
+      'const 장 = { 1: `${책}/Chapter01`, 2: `${책}/Chapter02` } as const;',
+      'const 범례 = `${책}/TocLegend`;',
+      "let 바뀜 = '/Moving';",
+      'export class 게임가이드창 {',
+      "  static readonly 주소 = 'game:MainMenu/MainMenu UI Canvas/GuideBook';",
+      '  키(): string { return `${범례}/LegendKeyboard/KeyText`; }',
+      '  가림(책: string): string { return `${책}/Shadow`; }',
+      "  안쪽(): string { const 범례 = 이름(); return `${범례}/Inner`; }",
+      '  자리(n: number): string { return `${책}/Tab0${String(n)}`; }',
+      '  인자(x: string): string { return `${x}/Leaf`; }',
+      '  움직임(): string { return `${바뀜}/Leaf`; }',
+      '  속성(): string { return `${게임가이드창.주소}/Leaf`; }',
+      '}',
+    ].join('\n');
+    expect(여는주소들(글)).toEqual([
+      'game:MainMenu/MainMenu UI Canvas/GuideBook',
+      'game:MainMenu/MainMenu UI Canvas/GuideBook/Chapter01',
+      'game:MainMenu/MainMenu UI Canvas/GuideBook/Chapter02',
+      'game:MainMenu/MainMenu UI Canvas/GuideBook/TocLegend',
+      'game:MainMenu/Moving',
+      'game:MainMenu/MainMenu UI Canvas/GuideBook/TocLegend/LegendKeyboard/KeyText',
+    ]);
+  });
+
   it('게임 화면 주소에 창 경로가 붙어도 장면 몫에만 잇고, 같은 이름 형제 순번은 크롤 열쇠처럼 뗀다', () => {
     const 글 = [
       'export class 채팅창 {',
