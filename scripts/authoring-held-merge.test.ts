@@ -7,6 +7,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 
 import { 구간, 선언, 절차, 프로시저글 } from '../apps/admin/src/catalog/procedure-fixture.js';
 
+import { 비밀번호들 } from './authoring-accounts.js';
 import type { 사본 } from './authoring-copy.js';
 import { 계산, 관문환경, 적용 } from './authoring-held-merge.js';
 
@@ -76,6 +77,31 @@ describe('관문환경 — 보류 머지의 3회는 느린 망으로 돈다 (PRD
     const 자리 = { 집: '/집', 임시: '/임시' } as unknown as 사본;
     const 준비 = { 것: {} } as unknown as Parameters<typeof 관문환경>[2];
     expect(관문환경(자리, null, 준비).PLATFORM_SLOW_API).toBe('1');
+  });
+
+  it('집기의 adminKey 를 PLATFORM_ADMIN_KEY 로 싣고, 주소는 대상 서버 줄이 이긴다 (2026-12-07 MDI #16222)', () => {
+    const 자리 = { 집: '/집', 임시: '/임시' } as unknown as 사본;
+    const adminKey = { env: 'qa', baseUrl: 'https://키.example', header: 'Authorization', value: 'Bearer abcdefghijklmnop' };
+    const target = { env: 'qa', baseUrl: 'https://대상.example', loginId: 'u', loginPassword: 'pw-123456789' };
+    const 준비 = { 것: { adminKey, target } } as unknown as Parameters<typeof 관문환경>[2];
+    const 환경 = 관문환경(자리, null, 준비);
+    expect(JSON.parse(환경.PLATFORM_ADMIN_KEY ?? '{}')).toEqual({ header: 'Authorization', value: 'Bearer abcdefghijklmnop', baseUrl: 'https://키.example' });
+    expect(환경.PLATFORM_BASE_URL).toBe('https://대상.example');
+    expect(비밀번호들(준비.것)).toContain('Bearer abcdefghijklmnop');
+  });
+
+  it('키 줄과 대상 서버 줄이 다르면 PLATFORM_ADMIN_KEY 를 싣지 않는다', () => {
+    const 자리 = { 집: '/집', 임시: '/임시' } as unknown as 사본;
+    const adminKey = { env: 'qa', baseUrl: 'https://키.example', header: 'Authorization', value: 'Bearer abcdefghijklmnop' };
+    const target = { env: 'qa2', baseUrl: 'https://대상.example', loginId: 'u', loginPassword: 'pw-123456789' };
+    const 준비 = { 것: { adminKey, target } } as unknown as Parameters<typeof 관문환경>[2];
+    expect('PLATFORM_ADMIN_KEY' in 관문환경(자리, null, 준비)).toBe(false);
+  });
+
+  it('adminKey 가 없으면 PLATFORM_ADMIN_KEY 를 싣지 않는다', () => {
+    const 자리 = { 집: '/집', 임시: '/임시' } as unknown as 사본;
+    const 준비 = { 것: {} } as unknown as Parameters<typeof 관문환경>[2];
+    expect('PLATFORM_ADMIN_KEY' in 관문환경(자리, null, 준비)).toBe(false);
   });
 });
 
