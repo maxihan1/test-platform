@@ -3,6 +3,9 @@ FROM mcr.microsoft.com/playwright:v1.63.0-jammy
 
 WORKDIR /app
 
+# 윈도우 PC 실패 영상을 mp4 로 담는다(다시 인코딩 없이 -c copy). Playwright 가 든 ffmpeg 는 PATH 밖이라 따로 넣는다 (SPEC 공통/6 도구 표 · 도메인/게임-연결 §3.10)
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+
 COPY package.json package-lock.json ./
 COPY packages/kit/package.json packages/kit/
 COPY apps/admin/package.json apps/admin/

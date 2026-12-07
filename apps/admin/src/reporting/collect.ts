@@ -2,6 +2,7 @@
 // test_case 는 한 줄도 읽지 않는다. 카탈로그를 섞으면 케이스를 고친 날 과거 증적이 같이 흔들린다
 
 import type { DeviceInfo, ItemStatus, Platform, ShapeCheck } from '@platform/kit';
+import { PC항목인가 } from '@platform/kit';
 
 import type { Pool } from 'pg';
 import { 팜기록글 } from '../execution/farmEvidence.js';
@@ -214,8 +215,9 @@ export async function collectRun(runId: number, 고른?: string[]): Promise<Evid
       device: row.device === null ? null : 기기글(row.device),
       ...(row.device2 == null ? {} : { device2: 기기글(row.device2) }),
       // 실제 폰에서 돈 모바일 항목도 러너가 폰 영상 · logcat 을 받아 둔다 — 기기 칸이 찬 것이 그 표시다.
-      // 데스크톱 · 서버 흉내 모바일 항목도 Fail 이면 탭 영상이 남는다 (테스트 실행기 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상")
-      farm: row.platform === 'android' || row.device !== null || row.platform === 'desktop' || row.platform === 'mobile' ? await 팜글(돈실행, row, 단위?.통과) : null,
+      // 데스크톱 · 서버 흉내 모바일 항목도 Fail 이면 탭 영상이 남는다 (테스트 실행기 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상").
+      // 윈도우 PC 항목은 admin 이 녹화한 영상이 남는다 (도메인/게임-연결 §3.10 "증적 · 결과")
+      farm: row.platform === 'android' || row.device !== null || row.platform === 'desktop' || row.platform === 'mobile' || PC항목인가(row.platform) ? await 팜글(돈실행, row, 단위?.통과) : null,
       attempt: row.attempt,
       status: 못돈사유 === null ? row.status : ('NOT_RUN' as const),
       // 중단 처리가 박아 넣은 duration_ms 0 은 「0밀리초 걸렸다」가 아니라 「안 돌았다」다
