@@ -217,7 +217,8 @@
 
 ### ① 명세
 **무엇** 호환성 결정 2 · 3 을 뒤집고 Windows(PC 게임)를 넣는 결정 · 계약 블록을 명세에 적는다.
-- [ ] `CWX-F1-01` 명세 · 진행판 영역 — 호환성 결정 14 와 "Windows(PC 게임)" 절 · `GET /api/compat-devices` `?platform` · Device VISION PC 점검 세션 · kit `uiCheck` windows 계약 블록(대기) · 게임 · 실행 · 테스트 실행기 · 정기 실행 · 공유 계약 · 데이터 모델 · 리포팅 · 색인을 맞춤 (계획 "내가 정한 것" 1~14)
+- [x] `CWX-F1-01` 명세 · 진행판 영역 — 호환성 결정 14 와 "Windows(PC 게임)" 절 · `GET /api/compat-devices` `?platform` · Device VISION PC 점검 세션 · kit `uiCheck` windows 계약 블록(대기) · 게임 · 실행 · 테스트 실행기 · 정기 실행 · 공유 계약 · 데이터 모델 · 리포팅 · 색인을 맞춤 (계획 "내가 정한 것" 1~14)
+  - 근거 PR #1299 · 2026-12-07 (명세만 · `npm run check:spec` Pass). 다음 줄이 알 것: 정본은 호환성.md §3.13 "Windows(PC 게임)" 절과 "비전에 기대는 것" 8 · Device VISION PC 점검 세션 계약 블록(§7 "비전 약속" 마지막 블록, 상태 대기)은 `POST /api/devices/{serial}/ui-check { on } → { sessionId }` 를 제안으로만 적었다. 정확한 경로 · 본문은 CWX-F2-01 이 정해 이 진행판 근거 줄에 적고, 그 블록은 다음 test_platform 줄(CWX-F4-01)이 실제 형태로 수정해 반영 완료로 변경한다 · 정기 실행은 Windows 호환성 줄을 예약하지 않는다(정기실행.md "1차 밖" 그대로 · CWX-F5-01 이 `sched/check.ts` `디바이스줄인가` 를 수정한다) · PC 빌드 설치가 실패한 상태는 케이스를 그 문장으로 NA 로 닫는다(모바일 웹 Chrome 실패와 같음)
 
 ### ② PC 화면 찍기
 **무엇** Device VISION 이 PC 게임 명령 직전에 게임 SDK 로 화면을 찍고, Test Commander 가 그 점검 세션을 켜고 결과를 다운로드한다.
