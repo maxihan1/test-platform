@@ -139,4 +139,21 @@ describe.skipIf(연결 === undefined)('증적의 기기 정보', () => {
       rmSync(폴더, { recursive: true, force: true });
     }
   });
+
+  it('데스크톱 항목도 테스트 실행기가 남긴 탭 영상을 팜 기록 줄로 센다 (러너 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상")', async () => {
+    const 폴더 = mkdtempSync(join(tmpdir(), 'xdm-'));
+    vi.stubEnv('PLATFORM_ARTIFACTS_DIR', 폴더);
+    try {
+      const 웹 = await 항목('XDM-041', 'desktop');
+      await finishItem(웹, { historyId: 웹, status: 'FAIL', durationMs: 5, steps: [] });
+      const 팜 = join(runDir(String(실행), String(웹)), FARM_EVIDENCE_DIR);
+      mkdirSync(팜, { recursive: true });
+      writeFileSync(join(팜, 'video-1.webm'), 'webm');
+
+      expect((await collectRun(실행))?.items.find((i) => i.tcId === 'XDM-041')?.farm).toBe('화면 영상 1개 — 실행 화면의 이 항목에서 받는다');
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(폴더, { recursive: true, force: true });
+    }
+  });
 });

@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { ScenarioExecuteRequest, ScenarioPart } from '@platform/kit';
+import { FARM_EVIDENCE_DIR, runDir, type ScenarioExecuteRequest, type ScenarioPart } from '@platform/kit';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -280,6 +280,18 @@ describe.skipIf(연결 === undefined)('시나리오 실행 통로', () => {
       baseUrl: 'http://xsu.example',
     });
     expect((몸.parts[0]!.steps as unknown[]).length).toBe(2);
+  });
+
+  it('끝난 웹 시나리오도 테스트 실행기가 남긴 탭 영상을 farm 으로 낸다 (러너 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상")', async () => {
+    const 팜 = join(runDir(String(실행번호), 'scenario'), FARM_EVIDENCE_DIR);
+    await mkdir(팜, { recursive: true });
+    await writeFile(join(팜, 'video-1.webm'), 'webm');
+    try {
+      const res = await app.inject({ method: 'GET', url: `/api/runs/${실행번호}/scenario` });
+      expect(res.json<{ farm: unknown }>().farm).toEqual([{ name: 'video-1.webm', bytes: 4 }]);
+    } finally {
+      await rm(팜, { recursive: true, force: true });
+    }
   });
 
   it('결과 조회는 케이스 실행 번호 · 없는 번호에 404 RUN_NOT_FOUND 다', async () => {

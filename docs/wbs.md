@@ -274,7 +274,8 @@
   - 근거 PR #1313 · 2026-12-07 (명세만 · `npm run check:spec` Pass). 다음 줄이 알 것: 웹 영상 정본은 테스트 실행기 명세 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상", PC 영상 · 이름 표기 다섯 건 정본은 게임-연결.md §3.10 "증적 · 결과" 다 · 영상 경로는 실제 디바이스와 같은 자식 환경값 `PLATFORM_PHONE_VIDEO` 로 넘긴다(테스트 실행기 명세 §5.2 계약 블록 · 상태 대기 · F2 가 반영 완료로 변경) · QA 리포트 한 줄은 `reporting/collect.ts` 의 farm 조건도 넓혀야 웹 항목에 선다 · PC trace 사유는 새 문장 "Windows PC 게임 실행은 trace 가 없다" 다(F4) · 섞인 시나리오는 `farm/` 에 Device VISION `video-N.mp4` 와 웹 `video-N.webm` 이 같이 서니 `farm.part` 에서 `farm` 으로 옮길 때 웹 영상이 삭제되지 않게 한다 · 안정화 PC 게임은 `ExecuteRequest.stability` 뜻을 넓히는 계약 블록(안정화.md §7 · 상태 대기)을 F5 가 반영 완료로 변경한다 · QA 리포트 · 다시 실행 댓글의 윈도우 이름은 화면과 같은 kit `PC_PLATFORM_LABEL` 글자다
 
 ### ② 데스크톱 웹 영상
-- [ ] `FVX-F2-01` 데스크톱 웹 영상 — kit `test.ts` 영상 경로 · 테스트 실행기 옮기기 · 삭제 · 웹 시나리오 · admin `scenario/runRoutes.ts` · `reporting/collect.ts` farm 조건 · 낡은 주석(`RunEvidence.tsx` · `execution/farmEvidence.ts`). WebKit 녹화 확인 테스트 먼저 (계획 "내가 정한 것" 1~5)
+- [x] `FVX-F2-01` 데스크톱 웹 영상 — kit `test.ts` 영상 경로 · 테스트 실행기 옮기기 · 삭제 · 웹 시나리오 · admin `scenario/runRoutes.ts` · `reporting/collect.ts` farm 조건 · 낡은 주석(`RunEvidence.tsx` · `execution/farmEvidence.ts`). WebKit 녹화 확인 테스트 먼저 (계획 "내가 정한 것" 1~5)
+  - 근거 PR #1314 · 2026-12-07. 다음 줄이 알 것: Playwright 영상은 녹화를 중단할 때 한 번에 파일로 써지고 중단 없이 탭을 닫으면 남지 않는다(F3 의 mp4 와는 상관없음) · 영상 경로 환경값은 `apps/runner/src/realPhone.ts` `영상환경` 이 정한다 · admin QA 리포트 farm 조건은 `reporting/collect.ts` 에서 웹 항목까지 넓혔고 윈도우 PC 는 F3 가 넓힌다
 
 ### ③ 윈도우 영상
 - [ ] `FVX-F3-01` 윈도우 영상 — admin 이 실행 단위마다 화면 통로 녹화 · Pass 면 삭제 · mp4 변환 · admin 이미지 ffmpeg · 재생 속도 테스트 (계획 "내가 정한 것" 6~10)

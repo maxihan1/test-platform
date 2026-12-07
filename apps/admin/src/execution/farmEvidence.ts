@@ -29,7 +29,7 @@ const 폴더 = (runId: number, historyId: number | 'scenario'): string => join(r
 const 차례 = new Intl.Collator('en', { numeric: true });
 
 /**
- * 없으면 빈 목록이다 — 통과 항목 · 브라우저 항목 · 팜이 아닌 Appium · 아직 받는 중. 'scenario' 는 E2E 시나리오 한 벌이다 (도메인/시나리오 §3.7 결정 16).
+ * 없으면 빈 목록이다 — 통과 항목 · API 항목 · 팜이 아닌 Appium · 아직 받는 중. 데스크톱 · 서버 흉내 모바일 항목은 Fail 탭 영상만 있다(러너 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상"). 'scenario' 는 E2E 시나리오 한 벌이다 (도메인/시나리오 §3.7 결정 16).
  * 통과 항목이면 logcat · 게임 오류 파일을 뺀다 — 정기 실행 통과 항목의 것은 안정화 지표 몫이고 화면에는 지금처럼 「영상 보기」만 보인다 (도메인/안정화 §7 러너 · kit 블록)
  */
 export async function 팜증적목록(runId: number, historyId: number | 'scenario', 통과 = false, tcId?: string): Promise<팜파일[]> {

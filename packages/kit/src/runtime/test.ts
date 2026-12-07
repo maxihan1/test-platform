@@ -1,5 +1,7 @@
 // Playwright의 test를 감싼 래퍼. 케이스 명세와 주입된 입력값을 본문에 넘기고 절차 결과를 리포터로 흘린다 (SPEC §4)
 
+import { rm } from 'node:fs/promises';
+
 import { test as base, type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
 
 import { PC항목인가, type ProcedureSpec, type StepResult } from '../types.js';
@@ -26,6 +28,25 @@ import { 실제폰테스트 } from './realPhone.js';
 import { registerScenarioCase, registerScenarioPhone, type ScenarioCaseRunner } from './scenario.js';
 import { 느린망 } from './slowApi.js';
 import { step, StopTest } from './step.js';
+
+// 데스크톱 · 서버 흉내 모바일. 테스트 모드 장면과 정식 실행 영상(러너가 경로를 준 실행만 · Pass 면 러너가 지운다)을 한 호출로 건다.
+// 영상은 녹화를 중단해야 파일로 써진다. 본문이 실패 · 시간 초과로 끝나도 도는 fixture 끝과 케이스가 탭을 닫기 직전에 중단한다 (러너 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상")
+const 웹테스트 = base.extend({
+  page: async ({ page }, use, testInfo) => {
+    const 영상 = process.env.PLATFORM_PHONE_VIDEO || undefined;
+    const 찍기 = await 장면걸기(page, process.env.PLATFORM_LIVE_FILE, 영상);
+    const 원래닫기 = page.close.bind(page);
+    page.close = async (options) => {
+      await 찍기?.멈추기();
+      return 원래닫기(options);
+    };
+    await use(page);
+    // 화면을 연 적 없는 탭(API 케이스 · 입력이 필요해 건너뛴 케이스)은 빈 화면 영상이라 남기지 않는다. 장면 파일은 러너가 실행 끝에 지운다
+    const 빈탭 = testInfo.status === 'skipped' || (!page.isClosed() && page.url() === 'about:blank');
+    await 찍기?.멈추기();
+    if (영상 !== undefined && 빈탭) await rm(영상, { force: true });
+  },
+});
 
 async function capture(page: Page, seq: number, 요소?: 짚을요소): Promise<string | undefined> {
   // 화면을 연 적이 없는 케이스는 찍어봐야 흰 그림만 남는다
@@ -133,7 +154,7 @@ function 케이스를등록한다<P, E>(spec: CaseHandle<P, E>, body: CaseBody<P
   // 케이스를 건너뛸지는 본문에서 가른다. fixture 는 그보다 먼저 돌아서 거기서 열면 보류 케이스도 Appium 에 붙는다
   const appTest = isApp ? 앱테스트() : undefined;
   // 러너가 VISION 폰 Chrome 주소를 준 모바일 항목은 그 폰 Chrome 의 창 · 탭으로 돈다 (SPEC 도메인/러너 §5.2 「모바일 웹 — 실제 폰 Chrome」)
-  const webTest = process.env.PLATFORM_CDP_URL ? 실제폰테스트() : base;
+  const webTest = process.env.PLATFORM_CDP_URL ? 실제폰테스트() : 웹테스트;
 
   const prepare = (testInfo: TestInfo) => {
     // 게임 시나리오는 전체 한도가 없다 — 한 번의 기다림과 미션 멈춤만 잡는다 (도메인/게임 §3.10 결정 21)
@@ -239,8 +260,6 @@ function 케이스를등록한다<P, E>(spec: CaseHandle<P, E>, body: CaseBody<P
     // 테스트 모드는 동작마다 쉬니 시험 한도를 다섯 배로 늘린다 — 안 늘리면 동작이 많은 케이스가 테스트 모드에서만 시간 초과로 빨개진다 (SPEC 도메인/러너 §5.2 「테스트 모드」)
     if (Number(process.env.PLATFORM_SLOW_MO) > 0) testInfo.setTimeout(testInfo.timeout * 5);
     const inputs = prepare(testInfo);
-    // 실제 폰 Chrome 은 고정물(realPhone.ts)이 영상과 같이 건다 — 탭마다 하나라 여기서 또 걸면 겹친다
-    if (!process.env.PLATFORM_CDP_URL) await 장면걸기(page);
     await 느린망(page);
     await execute(testInfo, request, { page }, (seq, 요소) => capture(page, seq, 요소), inputs);
   });

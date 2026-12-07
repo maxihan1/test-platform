@@ -126,7 +126,7 @@ function 증거칸({ devices, seq, 상세, 읽기 }: { devices: FailureDevice[];
   const 받기파일 = (d: FailureDevice) => d.farm.filter((f) => f.name !== GAME_TREE_FILE);
   const 목록있음 = (d: FailureDevice): boolean => d.farm.some((f) => f.name === GAME_TREE_FILE);
   const 팜 = devices.flatMap(받기파일);
-  // 받아 둔 것만 탭이 선다 — 앱 항목은 팜이, 실제 폰 모바일 항목은 러너가 받는다(도메인/러너 §5.2 「모바일 웹 — 실제 폰 Chrome」). 그 밖의 웹 항목 · 팜 기능 전 항목에는 없다.
+  // 받아 둔 것만 탭이 선다 — 앱 항목은 팜이, 웹 항목은 러너가 받는다(실제 폰 Chrome 은 영상 · logcat, 데스크톱 · 서버 흉내 모바일은 Fail 탭 영상 — 도메인/러너 §5.2). 통과 항목 · 팜 기능 전 항목에는 없다.
   // 기기 정보는 폰 연결이 열려 판을 읽은 항목만 — 이 칸 전 기록에는 없다
   const 폰탭들: { id: 탭; 이름: string }[] = [
     ...(팜.some((f) => !팜영상인가(f)) ? [{ id: 'log' as const, 이름: 'logcat' }] : []),

@@ -41,7 +41,8 @@ export interface 감싸기설정 {
   adminKey?: { header: string; value: string };
   // 단계가 머리글 · 망 · 흉내를 바꿨을 때 되돌릴 프로젝트 use 값 (SPEC 도메인/시나리오 §3.7 결정 3 「단계 끝 복원」)
   처음?: 창처음값;
-  실제폰?: { 영상: string };                     // 폰 Chrome 의 기본 창 · 탭을 쓴다. 영상은 남길 폰 화면 경로(아니면 빈 값) (realPhone.ts 폰창을연다)
+  실제폰?: boolean;                              // 폰 Chrome 의 기본 창 · 탭을 쓴다 (realPhone.ts 폰창을연다)
+  영상?: string;                                 // 정식 실행에 남길 첫 탭 영상 경로(아니면 빈 값). 탭이 바뀌면 다음 번호로 이어 찍는다 (scene.ts)
 }
 
 // 단계 쪽 — 웹 단계는 그 창의 page, 앱 · 게임 단계는 폰 연결. 케이스 파일을 import 한 뒤에 부른다(폰 여는 함수가 그때 오른다)
@@ -79,7 +80,7 @@ export function 감싸기걸기(browser: Browser, 요청도구: APIRequest, 이�
   let 지금: 지금부품 | undefined;
   let 걸린: ReadonlyMap<string, RouteHandler> = new Map();
   // 테스트 모드 장면 — 웹 단계는 탭에 걸고, 앱 · 게임 단계는 폰을 얻은 뒤 Appium 으로 찍는다
-  const 장면 = 장면자리();
+  const 장면 = 장면자리(설정.영상);
 
   const 묶음 = (부품: 부품상태 | undefined, 상태읽기: () => Promise<상태>, options?: 연결옵션): 도구묶음 => ({
     부품, 상태읽기, 기준: options?.baseURL ?? (부품 === undefined ? 설정.baseUrl : 주소의(이음값, 부품.seq)), 만들때: 만들때값(options, 설정),
@@ -179,7 +180,7 @@ export function 감싸기걸기(browser: Browser, 요청도구: APIRequest, 이�
     async newWindow(mocks: ReadonlyMap<string, RouteHandler>): Promise<창> {
       걸린 = mocks;
       // 디바이스(화면 크기 · 사용자 에이전트) · baseURL 은 Playwright 가 프로젝트 use 로 채운다 (playwright/lib/index.js runBeforeCreateBrowserContext). 폰 Chrome 은 기본 창을 쓴다
-      const 폰창 = 설정.실제폰 && (await 폰창을연다(browser, 설정.baseUrl, 설정.실제폰.영상));
+      const 폰창 = 설정.실제폰 === true ? await 폰창을연다(browser, 설정.baseUrl, 설정.영상 ?? '') : undefined;
       if (폰창 && 폰창.장면걸림) 장면.이미건탭(폰창.탭);
       const context = 폰창?.context ?? (await 원래창({}));
       const 창request = context.request;
@@ -204,6 +205,7 @@ export function 감싸기걸기(browser: Browser, 요청도구: APIRequest, 이�
       const 창닫기 = async () => {
         if (닫음) return;
         닫음 = true;
+        await 장면.멈추기().catch(남김('시나리오 탭 영상을 못 마쳤다(영상은 닫기 전에 녹화를 중단해야 써진다)'));
         await (폰창 ? 폰창.닫기() : context.close()).catch(남김('시나리오 창을 못 닫았다'));
       };
 
@@ -242,6 +244,7 @@ export function 감싸기걸기(browser: Browser, 요청도구: APIRequest, 이�
               await context.unrouteAll();
               for (const [무늬, handler] of 걸린) await context.route(무늬, handler);
             },
+            닫기전: () => 장면.멈추기().catch(남김('닫히는 탭의 영상을 못 마쳤다')),
           });
           let 끝 = false;
           return {
