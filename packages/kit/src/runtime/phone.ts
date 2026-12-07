@@ -6,7 +6,7 @@ import { captureApp, closeApp, openApp, readDevice, type AppDriver, type AppOpen
 import { saveShot } from './artifacts.js';
 import { 앱다시켜기 } from './appParts.js';
 import { isGame, openGame, type KitGame } from './game.js';
-import { 시험앱 } from './lifecycleParts.js';
+import { 시험앱, 연결설정 } from './lifecycleParts.js';
 
 /**
  * 앱을 깔고 켜고(Appium) 게임이면 게임 SDK 에도 붙는다. 단독 항목 fixture 와 E2E 시나리오의 폰 연결이 같이 쓴다 (도메인/시나리오 §3.7 결정 16).
@@ -27,11 +27,9 @@ export async function 폰을연다(env: Record<string, string | undefined>, opti
     console.error(`[kit] 기기 정보를 읽지 못했다: ${err instanceof Error ? err.message : String(err)}`);
   }
   if (!isGame(env)) return { driver, ...(device && { device }) };
-  // 케이스 도중 game.restart() — 데이터는 두고 시험 대상 앱만 껐다 켠다(웹뷰 맥락이면 앱다시켜기 가 먼저 던진다)
-  const 끄고켜기 = (): Promise<void> => {
-    켰을때();
-    return 앱다시켜기(driver, 시험앱(driver, 'game.restart'));
-  };
+  끄기를알린다(driver, 켰을때);
+  // 케이스 도중 game.restart() — 데이터는 두고 시험 대상 앱만 껐다 켠다(웹뷰 맥락이면 앱다시켜기 가 먼저 던진다). 켰을때 는 위에서 감싼 terminateApp 이 부른다
+  const 끄고켜기 = (): Promise<void> => 앱다시켜기(driver, 시험앱(driver, 'game.restart'));
   try {
     const 열기 = (): Promise<KitGame> => openGame(env, undefined, undefined, 끄고켜기);
     let game: KitGame;
@@ -51,6 +49,39 @@ export async function 폰을연다(env: Record<string, string | undefined>, opti
     await closeApp(driver).catch((e: unknown) => console.error(`[kit] Appium 연결을 닫지 못했다: ${e instanceof Error ? e.message : String(e)}`));
     throw err;
   }
+}
+
+/**
+ * 게임 연결에서 시험 대상 앱을 끄는 Appium 명령(terminateApp · execute 의 mobile: terminateApp · mobile: clearApp)을 감싸
+ * 실제로 껐으면 누가 불렀든 켰을때 를 부른다. game.restart() 말고 케이스 도우미가 직접 껐다 켜도
+ * 게임 성능 측정이 그 회차를 누수 계산에서 뺀다 (공통/3-공유계약 "성능 테스트 타입" gameLaunched · LEFT-F1-72).
+ * 다른 앱(설정 · Chrome)을 끈 것은 세지 않는다. Appium 이 false(앱이 안 떠 있었다)를 주거나 던지면 끈 것이 아니다.
+ * Browser 의 명령은 읽기 전용 속성이라 그 연결에만 다시 정의한다(procedure.ts 기다림상한을건다 와 같다).
+ * ponytail: adb shell am force-stop 처럼 Appium 명령을 안 거치고 끄면 못 잡는다. 그런 도우미가 생기면 앱 프로세스 번호를 열 때와 끝에 비교한다
+ */
+const 끄는스크립트 = new Set(['mobile: terminateApp', 'mobile: clearApp']);
+
+function 끄기를알린다(driver: AppDriver, 켰을때: () => void): void {
+  const 꾸러미 = 연결설정(driver, 'appPackage');
+  if (typeof 꾸러미 !== 'string' || 꾸러미 === '') return;
+  const 껐으면 = async <T>(일: Promise<T>): Promise<T> => {
+    const 결과 = await 일;
+    if (결과 !== false) 켰을때();
+    return 결과;
+  };
+  const 칸 = driver as unknown as Record<string, unknown>;
+  const 감싼다 = (이름: 'terminateApp' | 'execute', 끄나: (인자: unknown[]) => boolean): void => {
+    const 원래 = 칸[이름];
+    if (typeof 원래 !== 'function') return;
+    const 묶은 = (원래 as (...인자: unknown[]) => Promise<unknown>).bind(driver);
+    Object.defineProperty(driver, 이름, {
+      configurable: true,
+      writable: true,
+      value: (...인자: unknown[]): Promise<unknown> => (끄나(인자) ? 껐으면(묶은(...인자)) : 묶은(...인자)),
+    });
+  };
+  감싼다('terminateApp', (인자) => 인자[0] === 꾸러미);
+  감싼다('execute', (인자) => typeof 인자[0] === 'string' && 끄는스크립트.has(인자[0]) && (인자[1] as { appId?: unknown } | undefined)?.appId === 꾸러미);
 }
 
 const 글 = (err: unknown): string => (err instanceof Error ? err.message : String(err));
