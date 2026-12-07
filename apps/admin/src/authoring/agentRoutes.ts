@@ -38,6 +38,7 @@ import { 진척검사 } from './stop.js';
 import { 사용량통로 } from './usage.js';
 import { 기획서밖화면세우기 } from './uncovered.js';
 import { 번호 } from './params.js';
+import { 요청다풀기 } from './prepHold.js';
 import { 서비스번호 } from './routes.js';
 import { 사진통로 } from './screenshotRoutes.js';
 import {
@@ -239,6 +240,8 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
           멈춤이유 !== undefined && (멈춤이유 !== 'USER' || 행.stopRequestedAt !== null) && 거절까닭있나
         : stopReason === undefined;
     if (!이유맞나) return reply.code(400).send({ error: 'BAD_STOP' });
+    // 작성이 끝나면 실행 명령이 쥔 준비 잠금도 같이 푼다 — 같은 서버의 정식 실행이 5분 유지 한도까지 기다리지 않게 (작성-환경.md "작성 중 실행 전 준비")
+    요청다풀기(행.id);
 
     // ★ 맥이 보낸 주소를 그대로 믿지 않는다. 이 값이 나중에 admin 승인을 거쳐 실제로 병합된다 —
     // 다른 저장소의 PR 이거나 명령줄에 위험한 글자가 섞여 있으면 여기서 끊는다
