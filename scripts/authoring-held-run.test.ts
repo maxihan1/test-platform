@@ -84,7 +84,7 @@ describe('실행대상들 — 채운 파일마다', () => {
   });
 });
 
-describe('채운대상들 — main 을 적용한 트리에서 채운 케이스를 다시 찾는다 (ARL D11)', () => {
+describe('채운대상들: main 을 적용한 트리에서 채운 케이스를 다시 찾는다 (ARL D11)', () => {
   const 옛 = (tcId: string) => `import { defineCase } from '@platform/kit';\nexport const spec = defineCase({ tcId: '${tcId}' });\n`;
 
   it('채운 케이스가 든 파일만 · 중복 처리로 번호가 변경됐으면 새 번호로 · 뺀 케이스는 돌리지 않는다', () => {

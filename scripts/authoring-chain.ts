@@ -97,7 +97,8 @@ export function 덮어쓸수없는까닭(친다: 치기, 번호: number): { 까�
   const 메인 = 친다('git', 진짜main인자);
   const mainSha = 메인.ok ? 진짜main풀기(메인.낸것) : null;
   if (mainSha === null || !친다('git', ['fetch', '--quiet', 'origin', mainSha]).ok) return { 까닭: `main 을 못 받아 ${브랜치} 헤드의 merge 커밋을 확인하지 못했다`, 그만: false };
-  return main만적용거슬러(친다, 머리, mainSha, (c) => 에이전트것(친다('git', ['log', '-1', '--format=%s', c]).낸것)) ? null : 사람것;
+  const 결과 = main만적용거슬러(친다, 머리, mainSha, (c) => 에이전트것(친다('git', ['log', '-1', '--format=%s', c]).낸것));
+  return 결과 === true ? null : 결과 === false ? 사람것 : { 까닭: 결과.까닭, 그만: false };
 }
 
 /** 이미 열린 PR 을 이어 쓸 때 본문(요구사항 표 · 작성 요약)을 이번 실행 것으로 바꾼다 */

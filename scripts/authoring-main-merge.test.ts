@@ -303,7 +303,7 @@ describe('main 합치기', () => {
     expect(깃(['status', '--porcelain']).낸것).toBe('');
   });
 
-  it('main 이 이 애플리케이션을 안 건드려도 합친다 — 반영 검사가 main 의 검사 코드로 돈다 (ARL D11) · 이미 품고 있으면 그대로다', async () => {
+  it('main 이 이 애플리케이션을 안 건드려도 합친다. 반영 검사가 main 의 검사 코드로 돈다 (ARL D11) · 이미 품고 있으면 그대로다', async () => {
     const { 트리, 깃, mainSha } = 갈라놓기(
       (t) => 쓰기(t, 'tests/pay/PAY-002.spec.ts', 케이스('PAY-002', '요청 케이스')),
       (t) => 쓰기(t, 'README.md', 'main 이 바꿨다\n'),

@@ -1,6 +1,6 @@
-// main 을 적용하기만 한 merge 커밋([Update branch]) 인정 — 원격까지 둔 임시 git 저장소로 덮어쓰기 검사를 실제로 돌려 본다 (작성-케이스.md "main 을 먼저 적용")
+// main 을 적용하기만 한 merge 커밋([Update branch]) 인정. 원격까지 둔 임시 git 저장소로 덮어쓰기 검사를 실제로 돌려 본다 (작성-케이스.md "main 을 먼저 적용")
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -16,22 +16,29 @@ afterEach(() => {
   for (const 자리 of 자리들.splice(0)) rmSync(자리, { recursive: true, force: true });
 });
 
-function 판() {
+/** `작업폴더식` 이면 authoring-copy 의 사본처럼 .git 을 트리 밖에 두고 GIT_DIR · GIT_WORK_TREE 를 환경으로 준다 */
+function 판(작업폴더식 = false) {
   const 뿌리 = mkdtempSync(join(tmpdir(), 'main-only-test-'));
   자리들.push(뿌리);
   const 원격 = join(뿌리, 'origin.git');
   const 트리 = join(뿌리, 'work');
+  const 깃폴더 = join(뿌리, 'work.git');
+  let 환경: Record<string, string | undefined> = 깨끗한환경;
   const 친다 = (명령: string, 인자: string[], cwd = 트리) => {
     const r = spawnSync(명령, ['-c', 'user.name=검사', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...인자], {
       cwd,
       encoding: 'utf8',
-      env: 깨끗한환경,
+      env: 환경,
     });
     return { ok: r.status === 0, 낸것: r.stdout, 까닭: r.stderr };
   };
   const 깃 = (인자: string[]) => 친다('git', 인자);
   친다('git', ['init', '-q', '--bare', '-b', 'main', 원격], 뿌리);
   친다('git', ['clone', '-q', 원격, 트리], 뿌리);
+  if (작업폴더식) {
+    renameSync(join(트리, '.git'), 깃폴더);
+    환경 = { ...깨끗한환경, GIT_DIR: 깃폴더, GIT_WORK_TREE: 트리 };
+  }
   const 커밋 = (파일: string, 글: string, 제목: string) => {
     writeFileSync(join(트리, 파일), 글);
     깃(['add', '-A']);
@@ -54,10 +61,10 @@ function 판() {
     깃(['commit', '-q', '-m', "Merge branch 'main' into author-5"]);
   };
   const 올리기 = () => 깃(['push', '-q', '--force', 'origin', 'HEAD:refs/heads/author-5']);
-  return { 트리, 친다: (명령: string, 인자: string[]) => 친다(명령, 인자), 깃, 커밋, 갱신, 올리기, mainSha };
+  return { 트리, 깃폴더, 친다: (명령: string, 인자: string[]) => 친다(명령, 인자), 깃, 커밋, 갱신, 올리기, mainSha };
 }
 
-describe('덮어쓰기 검사 — main 을 적용하기만 한 merge 커밋 (ARL D11)', () => {
+describe('덮어쓰기 검사: main 을 적용하기만 한 merge 커밋 (ARL D11)', () => {
   it('[Update branch] 가 만든 merge 커밋은 에이전트 커밋으로 보고 덮어쓴다 · 두 번 눌러도 같다', () => {
     const g = 판();
     g.갱신();
@@ -70,6 +77,26 @@ describe('덮어쓰기 검사 — main 을 적용하기만 한 merge 커밋 (ARL
     g.깃(['merge', '-q', '--no-ff', '-m', "Merge branch 'main' into author-5", 'main']);
     expect(g.올리기().ok).toBe(true);
     expect(덮어쓸수없는까닭(g.친다, 5)).toBeNull();
+  });
+
+  it('작업 폴더처럼 GIT_DIR · GIT_WORK_TREE 가 환경에 있어도 임시 작업 폴더에서 merge 하고 작업 폴더는 건드리지 않는다', () => {
+    const g = 판(true);
+    g.갱신();
+    expect(g.올리기().ok).toBe(true);
+    const 머리전 = g.깃(['rev-parse', 'HEAD']).낸것;
+    g.깃(['checkout', '-q', '--detach', 'HEAD~1']);
+    expect(덮어쓸수없는까닭(g.친다, 5)).toBeNull();
+    expect(existsSync(join(g.깃폴더, 'MERGE_HEAD'))).toBe(false);
+    expect(g.깃(['status', '--porcelain']).낸것).toBe('');
+    expect(g.깃(['rev-parse', 'HEAD']).낸것).not.toBe(머리전);
+  });
+
+  it('임시 작업 폴더를 못 만들면 사람 커밋이라 하지 않고 다시 해 볼 실패로 낸다', () => {
+    const g = 판();
+    g.갱신();
+    g.올리기();
+    const 막힘 = (명령: string, 인자: string[]) => (인자.includes('worktree') && 인자.includes('add') ? { ok: false, 낸것: '', 까닭: '디스크가 찼다' } : g.친다(명령, 인자));
+    expect(덮어쓸수없는까닭(막힘, 5)).toMatchObject({ 그만: false, 까닭: expect.stringContaining('디스크가 찼다') });
   });
 
   it('merge 하면서 사람이 내용을 수정했으면 덮어쓰지 않는다', () => {

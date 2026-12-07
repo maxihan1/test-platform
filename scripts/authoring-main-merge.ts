@@ -122,7 +122,7 @@ async function 부품쓰기(판: 합칠판, 바탕: string, 경로: string): Pro
 
 /**
  * main 을 합쳐 합침 커밋 하나를 남긴다. 표는 코드로, 양쪽이 고친 Page Object 는 AI 로 풀고 그 밖 충돌은 되돌린 뒤 사유를 낸다 — 트리는 원래대로 남는다.
- * main 이 이 애플리케이션을 안 건드렸어도 합친다 — 반영 검사가 main 의 검사 코드로 돌아야 한다(ARL D11). 이미 품었으면 아무것도 안 한다
+ * main 이 이 애플리케이션을 안 건드렸어도 합친다. 반영 검사가 main 의 검사 코드로 돌아야 한다(ARL D11). 이미 품었으면 아무것도 안 한다
  */
 export async function main합치기(판: 합칠판): Promise<{ 합침: boolean } | { 사유: string }> {
   const { 트리, 깃, mainSha, 표경로, 폴더 } = 판;

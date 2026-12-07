@@ -19,7 +19,7 @@ import { 계획번호바꾸기 } from './authoring-json-merge.js';
 import { 안전한파일 } from './authoring-main-merge.js';
 import { main쪽merge } from './authoring-main-only.js';
 
-/** 자식이 남긴 커밋 사슬이 이보다 길 일은 없다 — 반영 한 번에 커밋이 둘(값 · 합침)이고 다시 반영하면 자식 커밋부터 다시 짓는다. [Update branch] merge 도 센다 */
+/** 자식이 남긴 커밋 사슬이 이보다 길 일은 없다 — 반영 한 번에 커밋이 둘(값 · 합침)이고 다시 반영하면 자식 커밋부터 다시 짓는다. [Update branch] merge 도 같이 센다 */
 const 거슬러상한 = 20;
 
 /**
@@ -49,7 +49,7 @@ export function 자식커밋찾기(깃: 깃손, 머리: string, mainSha?: string
 export interface 겹침판 {
   자식커밋: string;
   mainSha: string;
-  /** main 이 자식이 끝낸 커밋에 아직 없다 — 작업 폴더에서 main 을 합친다. 이 애플리케이션 파일을 안 바꿨어도 합친다(ARL D11) */
+  /** main 이 자식이 끝낸 커밋에 아직 없다. 작업 폴더에서 main 을 합친다. 이 애플리케이션 파일을 안 바꿨어도 합친다(ARL D11) */
   합칠까: boolean;
   겹침: 겹침[];
   /** 지금 main 과 이 요청이 쓴 tc_id 전부(표의 「제거함」 포함) — 새 번호는 이것의 가장 큰 것 + 1 부터 */
