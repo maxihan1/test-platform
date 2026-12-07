@@ -88,9 +88,10 @@ export function 요약(목록: readonly CompatDevice[]): 디바이스요약 {
   const 폰들 = 목록.filter((d) => d.platform !== 'windows');
   const 형태셈 = 셈(폰들.map(형태로));
   return {
-    windows: [...new Set(목록.filter((d) => d.platform === 'windows').map((d) => d.os))],
+    // 못 읽은 버전('')은 빼고 센다 — Android 범위 · 선택 창 칩과 같다
+    windows: [...new Set(목록.filter((d) => d.platform === 'windows' && d.os !== '').map((d) => d.os))],
     android: 버전들.length === 0 ? null : 낮 === 높 ? String(낮) : `${String(낮)} ~ ${String(높)}`,
-    형태수: (['phone', 'foldable', 'tablet', 'pc'] as const).flatMap((형) => (형태셈.has(형) ? [{ 형태: 형, 수: 형태셈.get(형)! }] : [])),
+    형태수: (['phone', 'foldable', 'tablet'] as const).flatMap((형) => (형태셈.has(형) ? [{ 형태: 형, 수: 형태셈.get(형)! }] : [])),
     폴더블: 형태셈.get('foldable') ?? 0,
     해상도: new Set(목록.map(해상도글)).size,
     // 많은 차례, 같으면 이름 차례 — 시안 `Samsung 9 · Google 2 · LG 1`
