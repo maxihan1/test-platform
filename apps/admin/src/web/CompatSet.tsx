@@ -190,7 +190,7 @@ export function CompatSet({ id, serviceId, service, kind, gamePlatform = null, e
             <label className="compat-name-field" htmlFor="compat-name">
               {t('세트 이름')} <span className="compat-req" aria-hidden="true">*</span>
             </label>
-            <input id="compat-name" value={지금.name} maxLength={100} disabled={!쓰나} placeholder={t('예) Cats Go! PC 해상도 점검')} {...오류속성('compat-name-err', 이름사유)} onChange={(e) => set지금((앞) => ({ ...앞, name: e.target.value }))} />
+            <input id="compat-name" value={지금.name} maxLength={100} disabled={!쓰나} placeholder={t('예) 출시 전 해상도 점검')} {...오류속성('compat-name-err', 이름사유)} onChange={(e) => set지금((앞) => ({ ...앞, name: e.target.value }))} />
             <div className="compat-name-foot">
               <칸오류 id="compat-name-err" 사유={이름사유} />
               <span className="compat-faint compat-count">{지금.name.length} / 100</span>
