@@ -1,11 +1,9 @@
 // npm run check:tests 진입점. 스캐너를 DB 없이 돌려 SPEC §4 K표의 케이스 파일 규칙을 검사한다.
 // CI(.github/workflows/ci.yml)와 pre-push 훅이 이 이름으로 부르므로 위반이 있으면 exit 1 해야 한다
 
-import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { basename, dirname, join, relative, resolve } from 'node:path';
-import { promisify } from 'node:util';
 
 import type { JsonSchema } from '@platform/kit';
 
@@ -13,38 +11,8 @@ import { 계획읽기, 계획파일 } from './devicePlan.js';
 import { checkProcedure, checkSource, checkSpec, formatViolation, k23, k24, RULES, type SourceResult, type Violation } from './rules.js';
 import { 케이스빌린쉬기 } from './fixedWait.js';
 import { checkNonCase, nonCaseFiles } from './pageObject.js';
-import { checkRegistration, k8, type ListReport } from './registration.js';
+import { k8, registration } from './registration.js';
 import { caseFiles, duplicatesWith, scan, testsRoot } from './scanner.js';
-
-const run = promisify(execFile);
-
-async function registration(files: string[], filters: string[]): Promise<Violation[]> {
-  // 스캔이 PLATFORM_SCAN=1을 켜 두면 자식 playwright도 그대로 물려받아 테스트를 하나도 등록하지 않는다.
-  // 그러면 멀쩡한 파일이 전부 K8 위반으로 찍힌다. 자식에게는 지우고 넘긴다
-  const env = { ...process.env };
-  delete env.PLATFORM_SCAN;
-
-  let stdout: string;
-  try {
-    ({ stdout } = await run('npx', ['playwright', 'test', '--list', '--reporter=json', ...filters], {
-      env,
-      maxBuffer: 32 * 1024 * 1024,
-    }));
-  } catch (err) {
-    // 수집이 깨져도 playwright는 JSON을 stdout에 뱉고 종료 코드만 1이 된다. 그 JSON에 사유가 들어 있다
-    const partial = (err as { stdout?: unknown }).stdout;
-    if (typeof partial !== 'string' || partial.trim() === '') {
-      return [k8('(playwright)', `--list를 돌리지 못했다: ${err instanceof Error ? err.message : String(err)}`)];
-    }
-    stdout = partial;
-  }
-
-  try {
-    return checkRegistration(JSON.parse(stdout) as ListReport, files);
-  } catch (err) {
-    return [k8('(playwright)', `--list 출력을 읽지 못했다: ${err instanceof Error ? err.message : String(err)}`)];
-  }
-}
 
 async function main(): Promise<void> {
   // CI 가 초안이 아닌 PR 에서 켠다. 작성 중(초안)에는 보류 케이스가 정상이라 기본은 끈다

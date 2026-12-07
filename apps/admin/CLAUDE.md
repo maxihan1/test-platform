@@ -185,7 +185,7 @@
   - `XLA` (`execution/lastAborted-db.test.ts`)
   - `XCO` (`db/compat-columns.test.ts`)
   - `XCP` · `XCPB` (`compat/routes-db.test.ts` · `xcp-reader` · `xcp-writer` · `xcp-none`)
-  - `XCR` (`compat/runs-db.test.ts`)
+  - `XCR` (`compat/runs-db.test.ts`) · `XCW` (`compat/runsPc-db.test.ts` · `XCW 프로젝트`)
   - `XDP` · `XDPG` (`reporting/dashboardProject-db.test.ts`)
   - `XCQ` · `XCQB` (`chat/routes.test.ts`) · `XQK` · `XQKB` (`mcp/questionKey.test.ts` · `chat/dbFixture.ts` · `<접두사> 프로젝트` · `<접두사> 다른 프로젝트` · `<소문자>-me` · `-other` · `-linked` · `-agent`)
   - `XTX` (`db/test-fix-columns.test.ts`)
@@ -248,6 +248,7 @@
   - `XMV` (`catalog/devicePlan-db.test.ts` · `catalog/.plan-db-…`)
   - `XMD` (`authoring/devices-db.test.ts` · `xmd-agent`)
   - `XMR` (`authoring/roleAccounts-db.test.ts` · `xmr-agent`)
+  - `XPH` (`authoring/prepRoutes-db.test.ts` · `xph-agent`)
   - `XME` (`execution/multiDevice-db.test.ts`)
   - `XIT` · `XIU` (`execution/runItemTrial-db.test.ts`)
   지킬 것.

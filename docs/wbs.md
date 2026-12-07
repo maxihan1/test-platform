@@ -209,6 +209,60 @@
   - 근거 PR #1251 · 2026-12-04 (화면 · 서버 단위 테스트 Pass · 시안 https://claude.ai/artifact/KKZBn9sWeseSwFT7JkP625 · 실제 디바이스 확인은 DRS-F2-07). 다음 줄이 알 것: `GET /api/compat-devices` 줄마다 `reservation: { from, to }`(24시간 안 가장 이른 예약 · `compat/devices.ts` `예약붙이기` · 예약 목록을 못 읽으면 없이 준다) · VISION 예약 목록 읽기는 DB 없는 `sched/farmReservations.ts` 로 옮겼다 · 실행 창 · 신규 작성 선택 창(`CompatDevicePick` `지금`)은 지금 예약 시간이거나 30분 안에 시작하는 디바이스를 잠그고, 호환성 세트 · 정기 실행 마법사는 표시만 한다 · 다시 실행 창이 미리 선택해 둔 디바이스가 예약에 걸리면 빨간 문장과 [실행] 막기 · F2-07 에서 볼 것: 정기 실행 세트가 예약한 디바이스가 실행 창 선택 창에 "디바이스 예약 HH:MM ~ HH:MM" 으로 잠겨 보이는지
 - [ ] `DRS-F2-07` 시험 — 실제 디바이스로 번호표 · 예약 · 연장 · 예약 실패를 확인 (사용자가 시작할 때만)
 
+## CWX — 호환성 Windows (위에서부터 차례로)
+
+> 2026-12-07 사용자 결정. Cats Go! PC(Windows 전용)로 [새 호환성 세트]를 열면 디바이스가 Android 만 나오고 케이스가 0건이었다. 사용자가 "조사하고 윈도우도 넣어" 로 Windows 를 넣기로 정했고, 시안 https://claude.ai/artifact/3dUHHSrpnFjS7TUEcezvDV 와 조사 결과를 본 뒤 "진행해" 로 계획 전체를 승인했다. 그래서 줄마다 시작 질문을 하지 않는다.
+> 계획 원문은 Maxi 맥의 `~/.claude/plans/compat-windows-plan.md` 다(이어 달리기 표 · 세션 규칙이 정본). 명세 정본은 `docs/spec/도메인/호환성.md` §3.13 결정 14 · "Windows(PC 게임)" 절이다.
+> 다른 저장소 줄은 그 저장소의 입구로 한다. 그 줄의 체크와 근거 줄은 다음 test_platform 줄 세션이 대신 단다. 실측은 맨 아래 줄에서 사용자가 시작한다.
+
+### ① 명세
+**무엇** 호환성 결정 2 · 3 을 뒤집고 Windows(PC 게임)를 넣는 결정 · 계약 블록을 명세에 적는다.
+- [x] `CWX-F1-01` 명세 · 진행판 영역 — 호환성 결정 14 와 "Windows(PC 게임)" 절 · `GET /api/compat-devices` `?platform` · Device VISION PC 점검 세션 · kit `uiCheck` windows 계약 블록(대기) · 게임 · 실행 · 테스트 실행기 · 정기 실행 · 공유 계약 · 데이터 모델 · 리포팅 · 색인을 맞춤 (계획 "내가 정한 것" 1~14)
+  - 근거 PR #1299 · 2026-12-07 (명세만 · `npm run check:spec` Pass). 다음 줄이 알 것: 정본은 호환성.md §3.13 "Windows(PC 게임)" 절과 "비전에 기대는 것" 8 · Device VISION PC 점검 세션 계약 블록(§7 "비전 약속" 마지막 블록, 상태 대기)은 `POST /api/devices/{serial}/ui-check { on } → { sessionId }` 를 제안으로만 적었다. 정확한 경로 · 본문은 CWX-F2-01 이 정해 이 진행판 근거 줄에 적고, 그 블록은 다음 test_platform 줄(CWX-F4-01)이 실제 형태로 수정해 반영 완료로 변경한다 · 정기 실행은 Windows 호환성 줄을 예약하지 않는다(정기실행.md "1차 밖" 그대로 · CWX-F5-01 이 `sched/check.ts` `디바이스줄인가` 를 수정한다) · PC 빌드 설치가 실패한 상태는 케이스를 그 문장으로 NA 로 닫는다(모바일 웹 Chrome 실패와 같음)
+
+### ② PC 화면 찍기
+**무엇** Device VISION 이 PC 게임 명령 직전에 게임 SDK 로 화면을 찍고, Test Commander 가 그 점검 세션을 켜고 결과를 다운로드한다.
+- [x] `CWX-F2-01` Device VISION PC 점검(Devicefarm 저장소) — PC 점검 세션 열기 · 닫기 API · `game()` PC 분기에서 SDK 스크린샷(누르기 · 키 · 포인터 · 스크롤) · PC 반납 정리에서 점검 닫기 · AI 지시문 PC 버전 · 계약 테스트 · 안내서 · ADR · Device VISION 배포는 안 함 (계획 "내가 정한 것" 10~12)
+  - 근거 Device VISION PR #153 · 2026-12-07 (ADR-070 · 안내서 15절 "게임 화면 UI 점검" · Device VISION 배포 안 함). 경로 `POST /api/devices/{serial}/ui-check` `{"on":true}` → `{"value":{"sessionId":"uicheck-…"}}` · `{"on":false}` → `{"value":{}}`(켜진 것이 없어도 200) · 사용 중이 아니면 409 · 찍는 명령 tap · click · drag · type · key · key-down · key-up · pointer · scroll · 진행판 체크는 CWX-F4-01 이 대신 달았다
+- [x] `CWX-F3-01` control_cli PC 점검 켜기 · 끄기(control_cli 저장소) — `src/vision.ts` 함수와 CLI 명령 · 태그
+  - 근거 control_cli PR #64 · 2026-12-07 (태그 v0.26.0 · 라이브러리 입구 `pcUiCheckOn(farm, serial)` → sessionId · `pcUiCheckOff(farm, serial)` · CLI `ui-check on|off`). 진행판 체크는 CWX-F4-01 이 대신 달았다
+- [x] `CWX-F4-01` kit · 테스트 실행기 — kit `runtime/pc.ts` 가 `PLATFORM_UI_CHECK=1` 이면 점검을 켜고 sessionId 를 `APPIUM_SESSION_ID_FILE` 에 씀 · 테스트 실행기 `execute.ts` · `routes.ts` 의 android 조건에 windows 항목 · control-cli 의존 버전 · `types.ts` 주석 · 계약 블록 반영 완료
+  - 근거 PR #1300 · 2026-12-07 (control-cli v0.26.0 · 테스트 실행기 이미지 다시 빌드는 배포 때). 다음 줄이 알 것: admin 은 Windows 항목에도 Android 와 같이 `uiCheck: true` 를 싣기만 하면 된다. kit 이 게임을 켜기 전에 점검을 켜고 끝나면 끄며, 테스트 실행기는 판정과 상관없이 `farm/ui-check.json` · PNG 만 다운로드하고 영상 · logcat 은 받지 않는다. 점검을 못 켜면 `{"status":"none"}` 이 남아 그 화면은 바로 미점검이다(admin 쪽 읽기는 지금 코드 그대로) · 켜기는 그 PC 를 사용 중인 계정만 되니 admin 이 할당에 쓴 토큰을 테스트 실행기 요청 `farmToken` 에 실어야 한다 · 맥 루트 `npm install` 은 이 PR merge 때 했다
+
+### ③ 서버 · 화면
+**무엇** 호환성 세트 · 실행이 Windows 디바이스와 케이스를 쓰고, 화면을 시안 A 와 새 입력 영역으로 변경한다.
+- [x] `CWX-F5-01` 서버 — 디바이스 목록 플랫폼 인자 · `platform` 칸 · `'pc'` · 기존 소비자 android 고정 · 후보 케이스 windows(패드 제외) · 실행 Windows 경로(번호 할당 · PC 대기열 · 최신 빌드 설치 · 게임 이름 · `uiCheck` · `NO_PC_BUILD`) · 소요 평균 플랫폼별 · Windows 세트는 모델별 1대를 쓰지 않음 · 실패한 Windows 항목은 점검 결과만 다운로드(테스트 실행기는 CWX-F4-01) · 정기 실행 예약에서 Windows 호환성 줄 제외 · 계약 블록 반영 완료 (계획 "내가 정한 것" 2 · 4~9)
+  - 근거 PR #1301 · 2026-12-07. 다음 줄이 알 것: 화면은 `GET /api/compat-devices?platform=windows` 로 PC 를 부른다(쿼리를 안 주면 지금처럼 android) · 줄마다 `platform` 이 실리고 PC 는 `formFactor: 'pc'` 다 · 세트의 플랫폼은 화면이 애플리케이션 종류와 `gamePlatform` 으로 낸다(서버 `compat/devices.ts` `앱플랫폼` 과 같은 규칙) · Windows 세트는 서버가 `onePerModel` 을 false 로 저장한다 · 실행 만들기 400 `NO_PC_BUILD` 는 `detail` 이 "Windows 빌드가 없습니다" 다 · 정기 실행 예약은 Windows 호환성 줄의 PC 를 빼고 대수에도 안 센다. 마법사가 device-busy `serials` 에 PC 를 넣지 않으려면 Windows 호환성 줄을 알아야 하는데 `GET /api/sched/candidates` 의 `compatSets[]` · `services[]` 에는 플랫폼 칸이 없다(spec-review 참고). 칸을 더하면 계약 변경이라 F6 시작 질문에서 확인한다 → CWX-F6-01 끝 검사에서 `compatSets[].platform` 추가로 해결(사용자 승인)
+- [x] `CWX-F6-01` 화면 — 시안 A(`compat-windows-mock.patch` 참고) · 세트 입력 영역 재디자인 · 미커버 화면 [외 N개 더 보기] · 실행 창 · 결과 · 실행 기록 · QA 리포트의 플랫폼별 표기 · 정기 실행 마법사가 Windows 호환성 줄에 예약 칸을 띄우지 않음 (계획 "내가 정한 것" 1 · 13 · 14 · 시안은 승인됨)
+  - 근거 PR #1305 · 2026-12-07. 끝 검사 지적으로 응답 칸 둘을 추가했다(사용자 승인 · 계약 블록 반영 완료). `GET /api/compat-runs/:runId` 의 `run.platform` 으로 실행 창 · 결과 · QA 리포트가 OS 를 적고(결과 링크에 애플리케이션이 없어도 맞다), `GET /api/sched/candidates` 의 `compatSets[].platform` 으로 정기 실행 마법사가 Windows 호환성 줄을 예약에서 제외한다 · 실행 기록 › 호환성 표에는 OS 칸이 없어 변경이 없다
+- [ ] `CWX-F7-01` 시험 — Device VISION 을 pc-pc1 에 배포 · Commander 서버 배포 · Cats Go! PC 세트로 실행해 찍힌 화면 · AI 점검 · 소요 시간 확인 (사용자가 시작할 때만)
+
+## ARL — 작성 실행 반복 줄이기 (12-07)
+
+> 2026-12-07 사용자 승인. 계획 원문은 Maxi 맥의 `~/.claude/plans/authoring-round-loop-plan.md`(정한 것 D1 ~ D11 · 이어 달리기 표 · 세션 규칙이 정본)이고 문제 정리 페이지는 https://claude.ai/artifact/PmkVcs1xX7bWeaLdBnMD3z 다. 배경은 MDA 작성이 이어서 작성 6번 · 40시간 넘게 반복된 것이다.
+> 사용자 결정(12-07): 기획서와 텍스트 · 데이터 일부가 다른 Fail 은 수정하지 않고 제외한다(D1). 흔들리는 테스트는 3번 상한을 적용한다(D2). 제외한 기획서와 다름 케이스는 Fail 인 채 반영하고 정식 실행 뒤 [화면이 맞음]으로 판정한다(D3). 작성 중 실행 직전마다 준비 주소를 호출하고 같은 준비 주소끼리 하나씩 실행한다(D7). 반영은 검사 전에 최신 main 을 먼저 적용하고 main 을 적용하기만 한 커밋은 사람 커밋으로 보지 않는다(D11).
+> 흐름이 하나라 다음 세션은 awk 로 검색하지 않고 계획 표의 "다음" 칸을 따른다. 묶음 하나 = 세션 하나 = PR 하나이고, 이어 달리기 세션은 서버를 다시 빌드하거나 띄우지 않고 작성 요청 · 이어서 작성 · 운영 DB 쓰기 · 배포를 하지 않는다.
+
+### ① 명세 · 진행판 영역
+- [x] `ARL-F1-01` 명세 · 진행판 영역 — 누적 3번 제외 · 집계 유지 · 기획서와 다름 바로 제외 · 반복 횟수 표시 · 작성 중 실행 전 준비 · 반영 전 main 적용을 명세에 적고 이 영역 만들기 (계획 D1 ~ D11)
+  - 근거 PR #1302 · 2026-12-07
+
+### ② 앱 · 게임 실행 명령
+- [x] `ARL-F2-01` 앱 · 게임 실행 명령 — 누적 3번 · 집계 유지 · 기획서와 다름 끝 회차 제외 · 반복 횟수 표시 · 그 지침 (계획 D1 · D4 · D5 · D6 · D8 · D10)
+  - 근거 PR #1304 · 2026-12-07
+
+### ③ 웹 · API 실행 명령
+- [x] `ARL-F3-01` 웹 · API 실행 명령 — 누적 3번 강제 · 집계 유지 · 반복 횟수 표시 · 그 지침 (계획 D9 · D4 · D5 · D8 · D10)
+  - 근거 PR #1306 · 2026-12-07
+
+### ④ 반영 경로
+- [x] `ARL-F4-01` 반영 경로 — 검사 전에 main 을 항상 먼저 적용 · main 을 적용하기만 한 커밋 인정 (계획 D11)
+  - 근거 PR #1307 · 2026-12-07
+
+### ⑤ 작성 실행 전 준비
+- [x] `ARL-F5-01` 작성 실행 전 준비 — 실행 명령 호출마다 준비 주소 호출 · 같은 준비 주소 대기 · 시작할 때 통로 경로 · 형태를 사용자에게 묻기 (계획 D7)
+  - 근거 PR #1308 · 2026-12-07
+
 ## LEFT — 이어 달리기 PR 에서 넘어온 남은 일
 
 > 2026-12-01 사용자 승인. `/tpx` 4단계가 PR 본문의 남은 것 · 안 한 것 · 넘긴 것을 여기로 옮긴다. 이어 달리기는 이 영역에서 다음 줄을 찾지 않는다. 사람이 보고 시작하거나 다른 영역 줄로 옮긴다.
@@ -332,8 +386,6 @@
   - 근거 PR #1241 · 2026-12-04
 - [x] `LEFT-F1-48` 사용자 결정: 나누기 계획 검사의 "admin 으로 데이터를 변경하는 줄은 writes 가 있어야 한다"를 게임 · 웹 · API 작성에도 걸지. 지금은 앱 작성만 본다. 게임은 케이스 대부분이 admin 으로 자기 캐릭터를 준비해서(2026-12-04 집계 BRM 474건 중 469건 · BRP 467건 중 399건 · ARG 362건 중 353건) 그대로 걸면 묶음이 다 합쳐진다. 지침(`multi-device.md` §2)은 종류를 가리지 않고 적었다. 계정에만 딸린 준비는 빼는 규칙이 필요한지 정한다(`scripts/authoring-check-plan-admin.ts` · spec-review 지적) (PR #1237 남은 것)
   - 근거 PR #1256 · 2026-12-04 · 사용자 결정: 게임은 묶음 계정에만 딸린 admin 준비를 writes 에 안 적고 메인 AI 가 판단(검사는 앱만) · 웹 · API 는 나누기 계획 없음
-- [ ] `LEFT-F1-49` 웹 · API 감싼 함수 가려내기(`scripts/authoring-check-prep-paths.ts` `감싼API들`)는 맨 위 함수 · const 화살표 함수만 본다. 객체 메서드(`export const api = { post(page, 경로) {…} }`)나 클래스 메서드로 감싸고 `api.post(page, '/…')` 로 부르면 경로를 못 읽는다. MTW · MTI 에는 0건이다. 그런 도우미가 실제 케이스에 나오면 따라간다(code-review 지적) (PR #1239 남은 것)
-  - 2026-12-04 넘김(PR #1258): tests 전체의 객체 · 클래스 메서드 중 매개변수로 받은 경로를 HTTP 메서드에 넘기는 것은 0건이다(나온 23곳은 게임 값 읽기 · 주소 조건 읽기). 그런 도우미가 처음 나오면 그때 한다
 - [x] `LEFT-F1-50` API 검사(`scripts/authoring-check-api-prep.ts` `원문밖경로`)는 케이스 파일에서 `admin.post('/…')` 글자만 본다. 케이스가 `관리지우기(admin, '/v1/…', 대상)` 처럼 감싼 함수에 admin 경로를 넘기면 원문 대조를 안 한다(code-review 지적) (PR #1239 남은 것)
   - 근거 PR #1258 · 2026-12-04 · 감싼 함수 부르기 인자에 `admin` 이 있으면 경로 자리를 읽는다(`request` 로 넘기면 시험 대상이라 안 본다)
 - [x] `LEFT-F1-51` 손본 웹 준비 도우미 가르기(`scripts/authoring-check-web-prep.ts` `손본준비도우미들`)는 기준 글도 지금 감싼 함수 목록으로 읽는다. 이번 작성이 감싼 함수만 GET → POST 로 변경하면 그 함수를 부르는 도우미는 글이 같아 안 손본 것으로 보여 표본 실행 검사를 건너뛴다. 감싼 함수는 파일을 가르지 않고 이름으로만 이어서 다른 파일의 같은 이름 함수와 섞일 수도 있다(code-review 지적) (PR #1239 남은 것)
@@ -364,9 +416,8 @@
   - 근거 PR #1272 · 2026-12-05
 - [x] `LEFT-F1-63` `createRun`(`execution/store.ts`)의 패드 펼치기 뒤 `NO_ITEMS` 는 detail 이 없어, 그 앞에서 테스트 실행기가 프로시저를 실행하지 못해 케이스를 뺐어도 정기 실행 회차 notes 에 `RUNNER_NO_PROCEDURE` 가 안 남고 오류 문구만 남는다. 이 파일은 405줄이라 300줄 규칙도 넘었다. `createRun` 을 나눌 때 같이 본다(code-review 지적, 이전부터) (PR #1261 남은 것)
   - 근거 PR #1275 · 2026-12-05
-- [ ] `LEFT-F1-64` API 케이스 검사(`scripts/authoring-check-api-prep.ts` `admin경로들`)는 이름이 정확히 `admin` 인 인자만 admin 으로 본다. `async ({ admin: 관리 })` 처럼 이름을 변경해 받거나 `ctx.admin` 으로 넘기면 admin 경로를 대조하지 않는다(이전부터). 또 감싼 함수가 요청 도구를 지역 변수로 옮겨 부르면(`const r = req; await r.get(경로)`) 요청 도구 자리를 못 읽어 아무 자리나 본다. 그러면 `복사(request, '/v1/devices', admin)` 가 다시 admin 경로로 대조된다. 테스트 함수의 구조 분해 이름과 지역 변수의 초기값을 따라가게 한다(code-review 지적) (PR #1269 남은 것)
-- [ ] `LEFT-F1-65` 정기 실행 저장 검사(`sched/reserveCheck.ts` `멀티케이스있나`)는 플랫폼을 보지 않고 멀티 디바이스 케이스(devices 2)를 센다. 실행은 android 항목만 세고, 프로시저로 펼친 케이스는 선택한 케이스의 플랫폼을 받는다. 디바이스를 쓰는 애플리케이션에서 android 가 아닌 플랫폼만 선택한 케이스가 같은 프로시저에 멀티 디바이스 케이스를 두면 실행은 1대로 되는데 저장만 막힌다. 그런 선택이 실제로 가능한지 먼저 보고, 가능하면 저장 검사도 android 를 쓰는 케이스만 센다(code-review 지적, 이전부터) (PR #1272 남은 것)
 - [ ] `LEFT-F1-66` 게임 명세를 공통 흐름과 장르별 파일로 나눈다 — docs/spec/도메인/게임.md 에는 장르와 상관없는 흐름(게임 연결 · 케이스 형태 · 배우기 지도 · fun QA 지표 → 학습 → 측정 → 리포트)만 두고, 시뮬 모델 · 작전표 항목 · 점수 뜻 · 학습 닫는 기준처럼 장르마다 다른 것은 장르별 파일(디펜스부터 · 액션 RPG 는 시뮬 모델이 생길 때)로 뗀다. 지금 시뮬 모델(kit `모델` — 지킬것 · 길 · 웨이브 · 설치물)과 결정 46 작전표는 디펜스 기준이다. 정할 것은 장르 이름과 파일 경계 · 장르 판정을 누가 하나(기획 대화로 먼저) (2026-12-05 사용자 "게임.md를 게임 장르에 따라 나누는게 맞지 않아?" · PR #1279)
+- [ ] `LEFT-F1-67` Device VISION 디바이스의 Android 게임 앱 실행 시간이 SDK 응답이 아니라 첫 화면(스플래시) 값이다. `apps/admin/src/perf/deviceRecorder.ts` 가 VISION 할당 본문 `perf` 에 `game: true` 를 싣지 않아 VISION 이 `am start -W` 로 측정한다(이전부터. 성능 §3.9 "앱 실행 시간"과 다르다). 게임 애플리케이션이면 `game: true` 를 싣고 VISION 이 받는지 Devicefarm 저장소에서도 확인한다 (2026-12-07 PR #1297 spec-review)
 
 ## OPS — 운영 이전 (Mac + 클라우드 1대 · 위에서부터 차례로)
 
@@ -1972,6 +2023,14 @@
 - [x] `PERF-F2-06` 화면 — 시안 먼저 · 배터리 온도 이름 · 열 상태 띠 · 분당 끊김 칸 · PC 기기 · GPU · VRAM 그래프 · PC 사양 · 기본 목표값 셋 · `docs/WORDS.md` 에 배터리 온도 줄(디바이스 온도 · 기기 온도 막기) · `kind.ts` PC 게임 카드 소개의 성능 줄 · 직접 플레이 설명(폰 · PC)
   - 근거 PR #1029 · 2026-11-27
 - [ ] `PERF-F2-07` 시험 — Boss Room 폰 · Cats Go! PC 측정 · PC 녹화 켠 것과 끈 것 FPS 비교 (사용자가 시작하라고 할 때만)
+
+### PERF-F3 — 게임 성능은 게임을 한 번 켜고 이어 간다 (2026-12-07 사용자 · 성능 결정 19)
+
+- [x] `PERF-F3-01` 명세 — 성능 §3.9 "게임을 한 번 켜고 이어 간다" · §7 · 공통/3 "성능 테스트 타입" `keepGame` · `gameLaunched` (계약 블록은 전부 대기)
+  - 근거 PR #1297 · 2026-12-07
+- [ ] `PERF-F3-02` kit · 테스트 실행기 — `keepGame: 'attach'` 면 살아 있는 게임에 붙기(Android 빌드 맞추기 뒤 앱 상태 · PC SDK ping 10초) · `'relaunch'` 면 끄고 켜기 · 끝에 안 끄기(PC `pcStop` 생략 · Android `shouldTerminateApp` 없이) · 다시 켰으면 `gameLaunched` · 환경값 `PLATFORM_KEEP_GAME`
+- [ ] `PERF-F3-03` 서버 — 게임 케이스 요청에 `keepGame` 싣기 · 앞 요청이 끊겼으면 `relaunch` · `gameLaunched` 를 실행 로그 WARN · `config.devices[].relaunchedLoops` 로(PC 첫 요청 제외) · 누수 의심은 다시 켜지지 않은 가장 긴 연속 회차로
+- [ ] `PERF-F3-04` 시험 — Cats Go! PC 측정을 다시 실행해 게임이 한 번만 켜지는지 · 회차별 메모리 (사용자가 시작하라고 할 때만 · PC PresentMon 권한 확인 뒤)
 
 ## E2E — E2E 시나리오
 

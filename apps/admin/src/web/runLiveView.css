@@ -1,0 +1,229 @@
+/* 시험 실행 · 정식 실행이 같이 쓰는 실행 중 화면 (RunLiveView.tsx). 왼쪽은 요약 · 케이스 목록 · 단계, 오른쪽은 장면이다. 장면 그림 크기는 .trial-colR 규칙(trialRunning.css · trialLive.css)을 그대로 쓴다. 색은 토큰만 쓴다 (DESIGN.md 원칙 1) */
+
+.lv {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  /* 정식 실행 창처럼 왼쪽은 폭을 정하고 장면 칸이 나머지를 다 쓴다. 장면 그림은 받은 비율대로 가장 크게 선다 (2026-12-07 사용자) */
+  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 14px;
+}
+
+/* 디바이스 장면은 디바이스 모양 테두리를 두른다. 테두리는 그림 틀을 따라가 가로 게임이면 가로다 (runLive.css .lc-phone 과 같다) */
+.lv-scene .live-fit > .live-shot.lc-phone {
+  --bezel: 14px;
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 0 0 6px var(--line-2);
+}
+
+/* 크게 보기. 왼쪽 칸을 접고 장면이 본문을 다 쓴다 */
+.lv.big {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* 크게 보기면 실행 창도 브라우저 창만큼 커진다. 창 높이(744px)에 막혀 세로 앱 화면이 그대로였다 (2026-12-07 사용자 "모바일앱도 크게") */
+.modal.frame:has(.lv.big) {
+  max-width: calc(100vw - 32px);
+  height: calc(100vh - 32px);
+}
+
+/* 왼쪽 칸은 구르지 않는다. 요약은 늘 위에 있고, 케이스 목록과 단계 목록이 따로 구른다 */
+.lv-left {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.lv-sum {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lv-sum .hint {
+  margin: 0;
+}
+
+.lv-list {
+  position: relative;
+  flex: 1 1 55%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-bottom: 1px solid var(--line);
+}
+
+.lv-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lv-group + .lv-group {
+  border-top: 1px solid var(--line);
+}
+
+/* 프로시저 헤더. 이름은 잘리지 않고 꺾이며, 번호 · 건수 · 판정 수는 작은 둘째 줄이다 */
+.lv-proc {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 6px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lv-group.on .lv-proc {
+  box-shadow: inset 3px 0 0 var(--accent-mark);
+}
+
+.lv-caret {
+  color: var(--ink-faint);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.lv-proc-t,
+.lv-case-t {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lv-proc-name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.lv-sub {
+  font-size: 11.5px;
+  color: var(--ink-faint);
+}
+
+.lv-sub .mono {
+  font-size: 11.5px;
+}
+
+/* 케이스 줄. 제목은 말줄임 없이 꺾이고 번호는 제목 아래 작은 글씨다 (2026-12-07 사용자 지적 1 · 2) */
+.lv-case {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+  padding: 7px 12px;
+  font-size: 13px;
+  border-top: 1px solid var(--line);
+}
+
+.lv-case .lv-seq {
+  color: var(--ink-faint);
+  font-size: 12px;
+  line-height: 19px;
+  text-align: right;
+}
+
+.lv-name {
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.lv-case > .pill {
+  margin-top: 1px;
+  white-space: nowrap;
+}
+
+.lv-case.cur {
+  background: var(--accent-soft);
+}
+
+.lv-case.cur .lv-name {
+  font-weight: 600;
+}
+
+.lv-case.wait .lv-name {
+  color: var(--ink-muted);
+}
+
+.lv-steps {
+  flex: 1 1 45%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lv-steps-h {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.lv-steps-h .hint {
+  font-weight: 400;
+}
+
+.lv-right {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 10px;
+}
+
+/* 동시에 둘이 돌면 위아래로 나눈다 */
+.lv-right.two {
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+/* 두 건이 동시에 실행 중이면 장면 헤더에 그 항목의 케이스 · 단계 · 경과/제한을 적는다 */
+.lv-scene .live-head .lv-scene-info {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lv-scene .live-head .lv-scene-info + .lc-zoom {
+  margin-left: 0;
+}
+
+/* 크게 보기는 장면 머리 오른쪽 끝이다. 카드용 규칙(trialLive.css .lc-zoom)은 그림 위에 띄워 둔다 */
+.lv-scene .live-head .lc-zoom {
+  position: static;
+  margin-left: auto;
+}
+
+.lv-scene .live-head .live-vision + .lc-zoom {
+  margin-left: 0;
+}
+
+/* 휴대폰은 위아래로 쌓는다. 장면이 위로 온다 (§8.16 틀 · 점검표 D12) */
+@media (max-width: 620px) {
+  .lv {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 38vh minmax(0, 1fr);
+  }
+
+  .lv-right {
+    order: -1;
+  }
+}

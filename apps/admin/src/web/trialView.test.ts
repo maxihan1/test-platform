@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import type { TrialResult } from './api.js';
-import { 걸린글, 결과단계줄들, 대기열알약, 도는단계줄들, 째글 } from './trialView.js';
-import type { 디바이스칸, 쌓인단계 } from './useTrialQueue.js';
+import { 걸린글, 결과단계줄들, 도는단계줄들, 째글 } from './trialView.js';
+import type { 쌓인단계 } from './useTrialQueue.js';
 
 const 단계 = (seq: number, title: string, 시작: number, elapsedMs = 0): 쌓인단계 => ({ seq, title, 시작, elapsedMs });
 
@@ -58,24 +58,6 @@ describe('결과 단계 줄', () => {
   it('결과 단계가 저장된 제목과 다르거나 제목이 없으면 남은 단계를 지어내지 않는다', () => {
     expect(결과단계줄들(실패, ['로그인한다', '다른 단계', '결제한다'])).toHaveLength(2);
     expect(결과단계줄들(실패, null)).toHaveLength(2);
-  });
-});
-
-describe('대기열 알약', () => {
-  const 끝 = (status: 'PASS' | 'FAIL' | 'NA'): 디바이스칸 => ({ platform: 'desktop', 줄: { 종류: 'done', 결과: { status, durationMs: 1, steps: [] } } });
-
-  it('도는 칸이 있으면 진행 중, 실패가 있으면 실패 수, 다 기다리면 대기 수, 다 통과면 통과 수다', () => {
-    expect(대기열알약([끝('PASS'), { platform: 'mobile', 줄: { 종류: 'run' } }])).toEqual({ 종류: 'run', 수: 1 });
-    expect(대기열알약([끝('PASS'), 끝('FAIL')])).toEqual({ 종류: 'fail', 수: 1 });
-    expect(대기열알약([{ platform: 'desktop', 줄: { 종류: 'wait' } }, { platform: 'mobile', 줄: { 종류: 'wait' } }])).toEqual({ 종류: 'wait', 수: 2 });
-    expect(대기열알약([끝('PASS'), 끝('PASS')])).toEqual({ 종류: 'pass', 수: 2 });
-  });
-
-  it('중단 · 미실행 · 안내가 섞이면 통과 아닌 칸을 미실행으로 센다', () => {
-    const 막힘: 디바이스칸 = { platform: 'android', 줄: { 종류: 'done', 결과: { status: 'NA', durationMs: 0, steps: [], error: { message: 'BLOCKED' }, blockedBy: 'A-1' } } };
-    expect(대기열알약([막힘])).toEqual({ 종류: 'blocked', 수: 1 });
-    expect(대기열알약([막힘, 끝('NA')])).toEqual({ 종류: 'na', 수: 2 });
-    expect(대기열알약([끝('PASS'), 끝('NA'), { platform: 'android', 줄: { 종류: 'skip' } }])).toEqual({ 종류: 'na', 수: 2 });
   });
 });
 

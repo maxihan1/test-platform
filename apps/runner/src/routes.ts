@@ -50,6 +50,8 @@ export function registerRoutes(app: FastifyInstance): void {
       const res = await 장면과돌린다(req.live, () => execute(req, specPath));
       // 큰 영상을 받느라 답이 늦으면 admin 의 디바이스 줄이 막힌다. 답한 뒤에 받는다 (SPEC 도메인/러너 §5.2 「디바이스 팜 접속 방식」)
       if (req.platform === 'android') 팜증적받기를줄세운다(req.runId, req.historyId, 증적상태(res), req.farmToken, req.uiCheck, req.stability);
+      // 윈도우 PC 는 호환성 항목만 받는다 — kit 이 PC 점검 번호를 남기고, 영상 · logcat 은 없다 (SPEC 도메인/호환성 §7 "러너 · kit")
+      else if (PC항목인가(req.platform) && req.uiCheck === true) 팜증적받기를줄세운다(req.runId, req.historyId, 증적상태(res), req.farmToken, true, undefined, true);
       // 실제 폰 Chrome · 윈도우 PC 항목도 팜 토큰을 받는다 (SPEC 도메인/러너 §5.2 「모바일 웹 — 실제 폰 Chrome」 · 「윈도우 PC 게임 항목」)
       return req.platform === 'android' || PC항목인가(req.platform) || req.cdpUrl !== undefined ? 팜토큰을지운다(res, [req.farmToken, process.env.PLATFORM_APPIUM_TOKEN]) : res;
     } catch (err) {

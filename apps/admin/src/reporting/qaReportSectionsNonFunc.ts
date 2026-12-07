@@ -19,9 +19,9 @@ const 의심이름: Record<string, string> = {
   offscreen: '화면 밖',
 };
 
-function 디바이스글(d: 호환성재료['devices'][number]): string {
+function 디바이스글(d: 호환성재료['devices'][number], platform: 호환성재료['platform']): string {
   const 접힘 = d.fold === 'OPEN' ? '펼침' : d.fold === 'FOLDED' ? '접힘' : null;
-  return [`${d.seq}. ${d.model}`, d.os === null ? null : `Android ${d.os}`, 접힘].filter((x) => x !== null).join(' · ');
+  return [`${d.seq}. ${d.model}`, d.os === null ? null : `${platform === 'windows' ? 'Windows' : 'Android'} ${d.os}`, 접힘].filter((x) => x !== null).join(' · ');
 }
 
 function 호환성세트(s: 호환성재료): 덩이[] {
@@ -32,7 +32,7 @@ function 호환성세트(s: 호환성재료): 덩이[] {
     덩이들.push({
       꼴: '표',
       격자: true,
-      머리: ['화면', ...s.devices.map(디바이스글)],
+      머리: ['화면', ...s.devices.map((d) => 디바이스글(d, s.platform))],
       줄: s.rows.map((r) => ({ 칸: [r.name, ...s.devices.map((d) => { const c = r.cells.find((x) => x.seq === d.seq); return c === undefined ? 빈글.기록없음 : 격자칸[c.value]; })] })),
     });
     덩이들.push({ 꼴: '글', 글: `칸 — 결함 의심: AI 가 찾고 사람이 아직 판정하지 않음 · 결함 · 결함 아님: 사람이 판정함 · 미점검: 점검하지 못함 · ${빈글.기록없음}: 그 디바이스가 지나지 않은 화면`, 결: '흐림' });

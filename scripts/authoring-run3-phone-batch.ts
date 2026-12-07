@@ -26,6 +26,8 @@ export async function 묶음돌리기(c: 폰계획됨) {
   const 끊긴폰들: string[] = [];
   const 풀린폰들: string[] = [];
   const 빈묶음들: { 폰: string; 계정: number; 로그: string }[] = [];
+  // 다른 디바이스 · 계정으로 다시 본 파일. 그 판정은 앞 실행과 같은 실행이라 Fail 누적에 안 센다 (작성-프로시저.md "Fail 이 누적 3번이면")
+  let 다시본 = new Set<string>();
   // 잡은 뒤로는 무엇이 던져도 놓는다 — 놓기를 놓쳐도 held-<번호> 기록으로 에이전트가 끝에 놓는다
   // 다시 보기가 정한 폰(끝 한 바퀴의 첫 디바이스)을 먼저 잡는다
   const 먼저쓸 = new Set(미리일.일들.flatMap((j) => (j.쓸폰 === undefined ? [] : [j.쓸폰])));
@@ -46,6 +48,7 @@ export async function 묶음돌리기(c: 폰계획됨) {
     }
     // 시간으로 나누지 않고 다 돈다 — 한도는 케이스마다 정식 실행과 같다(돌림상한)
     const { 일들: 이번일, 끝 } = 일고르기(앞판들, 다시볼폰들(폰들));
+    다시본 = new Set(이번일.filter((j) => j.계정 !== null).map((j) => j.파일));
     const 먼저돎 = 이번일.some((j) => 끊긴.먼저.has(j.파일));
     const 이번통 = 통들짜기(이번일, 파일묶음, 시드, 계정들, 계정묶임);
     단계 = 이번통.단계;
@@ -164,7 +167,7 @@ export async function 묶음돌리기(c: 폰계획됨) {
     await 늘리기끝?.();
     await 덤폰놓기(팜, 덤, CLI폴더);
   }
-  return { 시작, 묶음들, 단계, 로그들, 끊긴폰들, 풀린폰들, 빈묶음들, 폰들 };
+  return { 시작, 묶음들, 단계, 로그들, 끊긴폰들, 풀린폰들, 빈묶음들, 폰들, 다시본 };
 }
 
 export type 돈묶음 = Exclude<Awaited<ReturnType<typeof 묶음돌리기>>, number>;

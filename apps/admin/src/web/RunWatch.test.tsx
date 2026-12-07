@@ -62,12 +62,12 @@ describe('진행 알약 (도메인/실행 §8.9)', () => {
     expect(sessionStorage.getItem('tp:watch-run')).toBeNull();
   });
 
-  it('진행 창의 「실행 중단」은 진행 창 위에 확인 창을 겹치고 Esc 는 확인 창만 닫는다', async () => {
+  it('진행 창의 [중단]은 진행 창 위에 확인 창을 겹치고 Esc 는 확인 창만 닫는다', async () => {
     vi.spyOn(api, 'run').mockResolvedValue(도는중응답);
     await 그린다(true);
     expect(document.activeElement?.textContent).toBe('닫기');
 
-    fireEvent.click(screen.getByRole('button', { name: '실행 중단' }));
+    fireEvent.click(screen.getByRole('button', { name: '중단' }));
     expect(screen.getAllByRole('dialog')).toHaveLength(2);
     expect(screen.getAllByRole('dialog')[1]!.getAttribute('aria-label')).toBe(`RUN ${String(RUN_ID)} 실행을 중단할까요?`);
 

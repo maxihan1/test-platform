@@ -5,7 +5,9 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { 다름읽기, 다름파일 } from './authoring-app-differs.js';
 import { type 돌린기록, 기록남기며비우기, 끝검사줄들, 끝돌려보기경고, 앱케이스나누기, 남은임시도우미, 살필케이스, 파일상태보기, 판들읽기 } from './authoring-gate3.js';
+import { 빨강줄읽기, 빨강줄적기 } from './authoring-proc-rerun.js';
 
 describe('남은 임시 도우미 (작성 §3.6 팬아웃 · 2026-10-04)', () => {
   it('공용으로 옮기지 않은 draft 파일이 남으면 경고한다', () => {
@@ -250,6 +252,18 @@ describe('끝검사줄들 — 앱 케이스는 웹 돌려 보기로 세지 않�
     expect(줄들.filter((줄) => 줄.startsWith('⚠️'))).toEqual([]);
   });
 
+  it('Fail 누적 3번으로 제외한 웹 케이스는 마지막 전체 돌려 보기 경고에서 빼고 따로 한 줄로 싣는다 (ARL-F3-01)', () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'gate3-트리-'));
+    const 기록 = mkdtempSync(join(tmpdir(), 'gate3-기록-'));
+    mkdirSync(join(트리, 'tests', 'mda'), { recursive: true });
+    writeFileSync(join(트리, 'tests', 'mda', 'MDA-FN-003.spec.ts'), 웹케이스);
+    빨강줄적기(기록, 'gate3-web', [1, 2, 3].map((실행) => ({ 파일: 'mda/MDA-FN-003.spec.ts', tcId: null, 수정: 0, 오류: '요소 없음', 실행 })));
+
+    const 줄들 = 끝검사줄들(기록, 트리, 'mda', ['tests/mda/MDA-FN-003.spec.ts']);
+
+    expect(줄들.filter((줄) => 줄.startsWith('⚠️'))).toEqual(['⚠️ 3번 Fail 로 제외해 더 수정하지 않은 웹 · API 케이스 1건 — mda/MDA-FN-003.spec.ts']);
+  });
+
   it('앱 케이스만 바꿨으면 돌려 본 기록이 없어도 웹 경고를 내지 않는다', () => {
     const 트리 = mkdtempSync(join(tmpdir(), 'gate3-트리-'));
     const 기록 = mkdtempSync(join(tmpdir(), 'gate3-기록-'));
@@ -286,6 +300,24 @@ describe('기록남기며비우기 — 끊긴 자리부터 다시 시작할 때 
     expect(readdirSync(임시).sort()).toEqual(['gate3-final-1.json', 'gate3-part-shop-2.json', 'glossary', 'once-shop-1.json', 'summary-shop.md']);
     expect(readFileSync(join(임시, 'glossary', 'shop.md'), 'utf8')).toBe('용어');
     expect(readFileSync(join(임시, 'gate3-part-shop-2.json'), 'utf8')).toBe('{"보조":1}');
+  });
+
+  it('기획서와 다름 표시와 Fail 을 누적으로 세는 줄을 남긴다. 없으면 이어하기 뒤 같은 케이스를 다시 실행하고 0 부터 센다(MDA #16183 → #16190 · ARL D5)', () => {
+    const 임시 = mkdtempSync(join(tmpdir(), 'gate3-임시-'));
+    writeFileSync(다름파일(임시), 'MDA-001 금액 다름\n');
+    빨강줄적기(임시, 'gate3-app', [{ 파일: 'mda/TP-001.spec.ts', tcId: 'MDA-001', 수정: 1, 오류: '값 다름' }]);
+    빨강줄적기(임시, 'gate3-game', [{ 파일: 'mdo/TP-001.spec.ts', tcId: 'MDO-001', 수정: 1, 오류: '값 다름' }]);
+    빨강줄적기(임시, 'gate3-web', [{ 파일: 'mdw/MDW-001.spec.ts', tcId: null, 수정: 1, 오류: '요소 없음', 실행: 2 }]);
+
+    기록남기며비우기(임시, () => {
+      rmSync(임시, { recursive: true, force: true });
+      mkdirSync(임시);
+    });
+
+    expect([...다름읽기(임시)]).toEqual(['MDA-001']);
+    expect(빨강줄읽기(임시, 'gate3-app')).toEqual([{ 파일: 'mda/TP-001.spec.ts', tcId: 'MDA-001', 수정: 1, 오류: '값 다름' }]);
+    expect(빨강줄읽기(임시, 'gate3-game')).toEqual([{ 파일: 'mdo/TP-001.spec.ts', tcId: 'MDO-001', 수정: 1, 오류: '값 다름' }]);
+    expect(빨강줄읽기(임시, 'gate3-web')).toEqual([{ 파일: 'mdw/MDW-001.spec.ts', tcId: null, 수정: 1, 오류: '요소 없음', 실행: 2 }]);
   });
 });
 

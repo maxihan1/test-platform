@@ -57,7 +57,7 @@ const 차리기 = (세트들: 세트[], 더앱들: { prefix: string; name: strin
       ...더앱들,
     ],
     scenarios: [{ id: 3, name: '주문 → 어드민 확인', service: 'MKT', path: ['MKT', 'ADM'], runnable: true, device: false }],
-    compatSets: [{ id: 5, name: '주요 화면 호환성', service: 'MKT', devices: [] }],
+    compatSets: [{ id: 5, name: '주요 화면 호환성', service: 'MKT', platform: 'android', devices: [] }],
   });
   vi.spyOn(api, 'cases').mockResolvedValue({
     items: [

@@ -38,6 +38,7 @@ import { 진척검사 } from './stop.js';
 import { 사용량통로 } from './usage.js';
 import { 기획서밖화면세우기 } from './uncovered.js';
 import { 번호 } from './params.js';
+import { 요청다풀기 } from './prepHold.js';
 import { 서비스번호 } from './routes.js';
 import { 사진통로 } from './screenshotRoutes.js';
 import {
@@ -315,6 +316,9 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
     });
     // 끝난 행에 또 오면 409 다. 안 막으면 판정과 PR 주소가 덮어써진다
     if (!바뀌었나) return reply.code(409).send({ error: 'NOT_RUNNING', detail: 행.status });
+    // 작성이 끝나면 실행 명령이 쥔 준비 잠금도 같이 푼다 — 같은 서버의 정식 실행이 5분 유지 한도까지 기다리지 않게.
+    // 거절된 끝내기(400)는 행이 아직 도는 중이라 안 푼다 (작성-환경.md "작성 중 실행 전 준비")
+    요청다풀기(행.id);
     // 끝난 fun QA 는 그 빌드의 QA 리포트에 든다 — 실행이 끝날 때와 같은 줄에 맡기고 기다리지 않는다 (도메인/리포팅 §3.17 결정 20)
     if (status === 'DONE' && 펀QA인가(행.params)) void QA리포트를맡긴다({ funqaId: 행.id });
     // 노트 고치기는 사람에게 알릴 작성이 아니다(작성 목록에 안 보인다). 도는 동안 들어온 사건이 남았으면 다음 노트 고치기를 세운다.

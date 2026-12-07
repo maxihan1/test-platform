@@ -13,14 +13,18 @@ import { type 돌린판, 돌린기록들, 앱케이스나누기, 케이스파일
 import { 바뀐것 } from './authoring-base-list.js';
 import { 앱서버확인 } from './authoring-app-server.js';
 import { 뒤돌기 } from './authoring-run3-bg.js';
+import { 실행전준비 } from './authoring-run3-prep-hold.js';
 import { 앱케이스말, 폰실행 } from './authoring-run3-game.js';
 import { Fail기록말 } from './authoring-run3-plan.js';
 import { 자리기다리기, 자리놓기 } from './authoring-slot.js';
+import { 웹제외, 웹제외말, 웹호출기록, 이번웹줄들 } from './authoring-run3-web-fail.js';
 import { 교대알림찍기 } from './authoring-main-handoff.js';
 import { 웹묶음계정, 케이스가쓴계정번호들 } from './authoring-web-accounts.js';
 
 /** 웹 돌려 보기를 한 번 부를 때 돌릴 시간 — Bash 도구 상한이 10분이라 나눠 돈다. 웹 케이스는 30초 한도라 잘리지 않고, 나눠야 브라우저 자리가 돌아간다(폰 · PC 는 뒤에서 케이스 한도까지 돈다 — authoring-run3-bg) */
 export const 차례예산 = 7.5 * 60_000;
+/** 준비 차례를 기다리는 상한 — 넘으면 줄을 빼고 3(같은 명령을 다시 부른다)이다. 나머지 예산은 케이스 실행에 쓴다 */
+const 준비기다림 = 3 * 60_000;
 /** 앞 기록이 하나도 없을 때 한 회차 어림 — 응답 늦추기로 MKT 417건 × 3번을 65분에 돌았다(#303 · 회차당 약 3초) */
 export const 기본회차 = 4_000;
 /** 브라우저 자리를 받은 뒤 남길 예산 — 덜 남으면 기다리지 말고 「남은 것」으로 끝낸다 */
@@ -175,8 +179,7 @@ async function 자리받아(시작: number, 열쇠: string, 일: () => Promise<v
  * 기록은 `once-<묶음>-<번호>` 라 3회 판정에 안 섞인다.
  * 14644 보조는 이 명령이 없어 Playwright 를 손으로 120번 돌렸고 97번은 산출물 폴더를 안 갈라 넷이 서로 지울 수 있었다(PRD-F14-02)
  */
-async function 한번(트리: string, 결과폴더: string, 이름: string, 파일들: string[], 기기들: readonly string[], 추적: boolean, 산출물: string, 계정?: string): Promise<number> {
-  const 시작 = Date.now();
+async function 한번(트리: string, 결과폴더: string, 이름: string, 파일들: string[], 기기들: readonly string[], 추적: boolean, 산출물: string, 계정: string | undefined, 시작: number): Promise<number> {
   const 머리 = `once-${이름}`;
   const 돈: { 기기: string; 이름: string }[] = [];
   const 기록이름 = 부름기록이름(결과폴더, 머리);
@@ -287,20 +290,35 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   if (모드 === '한번') {
     if (주소없음()) return 2;
     if (휴대폰 && !휴대폰만) console.log('[1번 돌려 보기] 휴대폰은 안 돈다 — 1번은 기기 하나만 돈다. 휴대폰만 보려면 --mobile-only, 둘 다는 보조 한 판과 마지막 전체 돌려 보기에서 돈다');
-    return 한번(트리, 결과폴더, 이름, Object.keys(대상).sort(), 기기들, 추적, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts', 계정);
+    // 케이스 실행 직전마다 준비 주소 한 번 · 같은 준비 주소끼리 하나씩 (작성-환경.md "작성 중 실행 전 준비" · ARL-F5-01)
+    // 준비를 기다린 시간도 이번 호출의 예산에서 빠진다
+    const 시작 = Date.now();
+    const 쥠 = await 실행전준비(env, 결과폴더, env.PLATFORM_BASE_URL, 준비기다림);
+    if ('코드' in 쥠) return 쥠.코드;
+    try {
+      return await 한번(트리, 결과폴더, 이름, Object.keys(대상).sort(), 기기들, 추적, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts', 계정, 시작);
+    } finally {
+      await 쥠.풀기();
+    }
   }
 
   const 읽기 = () => {
     const 판들 = 판들읽기(돌린기록들(결과폴더), true)?.판들 ?? new Map<string, 돌린판[]>();
     return { 판들, 찾기: (파일: string, 기기: string) => 판들.get(`${파일}\0${기기}`), 전체: [...판들.values()].flat() };
   };
+  // Fail 이 누적 3번인 파일은 다시 실행하지 않는다. 호출 한 번이 Fail 1번이고 `한번` 은 세지 않는다 (작성-에이전트.md "웹 · API 도 Fail 이 누적 3번이면" · ARL D9)
   const 앞 = 읽기();
-  const 할일들 = new Map(기기들.map((기기) => [기기, 할일고르기(대상, (파일) => 앞.찾기(파일, 기기), 모드)]));
+  const 앞대상 = 웹제외(결과폴더, 대상, 케이스들).대상;
+  const 할일들 = new Map(기기들.map((기기) => [기기, 할일고르기(앞대상, (파일) => 앞.찾기(파일, 기기), 모드)]));
   if ([...할일들.values()].some((h) => h.length > 0) && 주소없음()) return 2;
   const 머리 = 모드 === '마지막' ? 'gate3-final' : `gate3-part-${이름}`;
   const 시작 = Date.now();
   const 기록이름 = 부름기록이름(결과폴더, 머리);
+  const 돈기록 = new Map<string, number>();
   // 기기마다 따로 고르고 나란히 돈다 — PC 는 다 돌았고 휴대폰만 남았으면 휴대폰만 돈다
+  // 실행할 것이 있을 때만 준비한다. 기다린 시간은 이번 호출의 예산에서 빠진다
+  const 쥠 = [...할일들.values()].some((h) => h.length > 0) ? await 실행전준비(env, 결과폴더, env.PLATFORM_BASE_URL, 준비기다림) : null;
+  if (쥠 !== null && '코드' in 쥠) return 쥠.코드;
   const 차례들 = await Promise.all(
     기기들.map(async (기기) => {
       const 할일 = 할일들.get(기기)!;
@@ -314,39 +332,47 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
         고른.파일들 = 차례나누기(차례.파일들, 차례.번, (파일) => 회차어림(앞.찾기(파일, 기기), 앞.전체), 남은예산);
         const 기록 = 기록이름(기기);
         고른.로그.push(join(결과폴더, `${기록}.log`));
+        돈기록.set(`${기록}.json`, 차례.번);
         // 먼저 돌리는 1번은 응답을 안 늦춘다 — 안 늦춰도 빨가야 타이밍과 상관없이 틀린 것이다(기다림이 빠진 케이스는 여기서 초록이 된다)
         await 돌리기(트리, 결과폴더, 기록, 고른.파일들, 차례.번, 기기, 남은예산, { 느림: 모드 !== '마지막' || 차례.번 !== 1, 추적: false, ...(계정 === undefined ? {} : { 계정 }) });
       });
       return 기다림 === null ? { ...고른, 자리없음: true } : { ...고른, 기다림 };
     }),
-  );
+  ).finally(() => 쥠?.풀기());
 
   const 뒤 = 읽기();
-  const 남은들 = 기기들.map((기기) => 할일고르기(대상, (파일) => 뒤.찾기(파일, 기기), 모드));
-  const 남은수 = new Set(남은들.flat()).size;
   const 이번파일 = new Set(차례들.flatMap((c) => c.파일들));
+  const 반복 = 웹호출기록(결과폴더, 이번웹줄들(이번파일, 뒤.찾기, 기기들, 돈기록, 대상, 시작), 시작);
+  const { 대상: 뒤대상, 멈춘: 멈춘뒤 } = 웹제외(결과폴더, 대상, 케이스들);
+  const 남은들 = 기기들.map((기기) => 할일고르기(뒤대상, (파일) => 뒤.찾기(파일, 기기), 모드));
+  const 남은수 = new Set(남은들.flat()).size;
   // 끝까지 돈 회차가 하나라도 늘었나 — 시간 상한에 잘려 3번을 못 채웠어도 회차가 늘었으면 다음 차례가 배운 시간으로 줄여 이어 간다
   const 회차수 = (판들: readonly 돌린판[]) => 판들.reduce((합, p) => 합 + p.상태들.length, 0);
   const 진척 = 회차수(뒤.전체) > 회차수(앞.전체);
   const 말 = (c: (typeof 차례들)[number]) =>
     `${c.기기 === 'mobile' ? '휴대폰' : 'PC'} ${c.자리없음 ? '브라우저 자리가 안 나 못 돎' : `${c.번}번 ${c.파일들.length}건`}${c.기다림 >= 1_000 ? ` (자리 기다림 ${Math.round(c.기다림 / 1000)}초)` : ''}`;
   console.log(`[돌려 보기] ${모드} · 케이스 ${Object.keys(대상).length}건 가운데 이번 ${차례들.map(말).join(' · ')} · ${Math.round((Date.now() - 시작) / 1000)}초 · 기록 ${결과폴더}`);
+  // 반복 횟수는 부를 때마다 찍는다. 작성 상세 진행 기록 줄도 같은 줄이다(authoring-monitor-count · 작성-프로시저.md "반복 횟수를 실행할 때마다 보인다" · ARL D8)
+  if (반복 !== null) console.log(`[돌려 보기] ${반복}`);
   // 돌렸는데 한 건도 끝나지 않았으면 같은 명령을 다시 불러도 같다 — 케이스 문법 오류 · 브라우저 없음 같은 것이다
   if (이번파일.size > 0 && !진척) {
     console.log(`돌렸지만 끝난 케이스가 없다 — 로그를 본다: ${차례들.flatMap((c) => c.로그).join(' · ')}`);
     return 2;
   }
-  const 볼파일들 = 남은수 === 0 ? Object.keys(대상) : [...이번파일];
+  // 제외한 파일은 아래 제외 안내에만 싣는다. 빨강 줄에도 실으면 이번에 실행한 것처럼 보인다
+  const 볼파일들 = 남은수 === 0 ? Object.keys(뒤대상) : [...이번파일];
   const 빨강 = 빨강줄들(Object.fromEntries(볼파일들.map((f) => [f, 대상[f]!])), 뒤.찾기, 기기들);
   if (빨강.length > 0) console.log([`빨강 ${빨강.length}줄${남은수 === 0 ? ' (전체)' : ' (이번 차례)'}`, ...빨강].join('\n'));
   const 기록말 = Fail기록말(뒤.판들, 볼파일들.flatMap((f) => 기기들.map((기기) => `${f}\0${기기}`)), 시작, resolve(트리, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts'));
   if (기록말 !== null) console.log(기록말);
+  if (멈춘뒤.length > 0) console.log(웹제외말(멈춘뒤, 모드));
   if (남은수 > 0) {
     console.log(`남은 것 ${남은수}건 — 같은 명령을 다시 부른다`);
     return 3;
   }
   console.log('다 돌았다');
-  return 빨강.length > 0 ? 1 : 0;
+  // 제외한 파일은 그 뒤 수정해도 다시 안 돌아 고친 뒤 기록이 없을 수 있다 — 빨강으로 센다
+  return 빨강.length > 0 || 멈춘뒤.length > 0 ? 1 : 0;
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {

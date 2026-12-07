@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { 얼린글 } from './authoring-design-ai.js';
 import { 계획합치기, 도우미가이드합치기, 열쇠별합치기 } from './authoring-json-merge.js';
-import { 합칠까, main합치기 } from './authoring-main-merge.js';
+import { main합치기 } from './authoring-main-merge.js';
 import { 계획틀림더하기 } from './authoring-phone-plan.js';
 import type { 부품합치기 } from './authoring-po-merge.js';
 
@@ -91,10 +91,6 @@ describe('열쇠별합치기', () => {
 });
 
 describe('main 합치기 — design.json (AFX D3)', () => {
-  it('main 이 이 서비스의 design.json 만 바꿔도 합친다', () => {
-    expect(합칠까([설계경로], 'docs/cases/PAY.md', 'pay')).toBe(true);
-  });
-
   it('두 요청이 각자 처음 얼린 설계(바탕에 파일 없음)를 요구사항 단위로 합친다', async () => {
     const { 트리, 깃, mainSha } = 갈라놓기(
       (t) => 쓰기(t, 설계경로, 설계(요구('PAY-REQ-002'))),
@@ -196,10 +192,6 @@ describe('main 합치기 — 도우미 가이드 (PRP-F0-01)', () => {
   const 가이드경로 = 'docs/cases/PAY.helpers.md';
   const 항목 = (이름: string, 완료 = '장바구니가 빈다') => `## ${이름}\n- 언제: 준비\n- 어디서: 로그인 뒤 아무 화면\n- 완료: ${완료}\n`;
   const 가이드 = (...항목들: string[]) => ['# PAY 도우미 가이드', '', ...항목들].join('\n');
-
-  it('main 이 이 애플리케이션의 도우미 가이드만 바꿔도 합친다', () => {
-    expect(합칠까([가이드경로], 'docs/cases/PAY.md', 'pay')).toBe(true);
-  });
 
   it('두 요청이 같은 가이드에 각자 더한 도우미를 둘 다 남긴다', async () => {
     const { 트리, 깃, mainSha } = 갈라놓기(

@@ -305,6 +305,11 @@ describe('execute 가 자식에게 넘기는 팜 AI 점검 켜기 (COMPAT-F1-03)
     expect(받은값()).toBe('1');
   });
 
+  it('호환성 윈도우 PC 항목이면 켠다 — kit 이 PC 점검 세션을 켠다', async () => {
+    await execute(요청('windows', true), 'a.spec.ts');
+    expect(받은값()).toBe('1');
+  });
+
   it('요청에 없거나 브라우저 항목이면 비운다 — 러너를 켠 셸의 값을 물려받지 않는다', async () => {
     await execute(요청('android'), 'a.spec.ts');
     expect(받은값()).toBe('');

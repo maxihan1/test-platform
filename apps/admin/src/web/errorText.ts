@@ -79,6 +79,8 @@ export const 오류말: Record<string, string> = {
   FARM_UNREACHABLE: 'Device VISION 이 답하지 않습니다. 잠시 뒤 다시 합니다',
   // 호환성 실행 · 판정 (도메인/호환성 §7 「실행」 · 「결과」). 실행의 NO_DEVICE 는 뜻이 달라 시작 확인 창(CompatStart)이 따로 적는다
   NO_CASE: '실행할 케이스가 없습니다. 디바이스에서 실행되는 케이스를 먼저 만듭니다',
+  // 서버 detail("Windows 빌드가 없습니다")은 이 문장과 겹쳐 붙이지 않는다 (요청오류문장)
+  NO_PC_BUILD: 'Windows 빌드가 없습니다. 이 대상 서버에 Windows 빌드를 업로드한 뒤 실행합니다',
   NOT_SUSPECT: '그 칸에는 결함 의심이 없습니다. 새로고침해 보세요',
 
   // E2E 시나리오 (도메인/시나리오 §7). TRIAL_BUSY · TRIAL_NOT_FOUND 는 시험 실행 화면이 따로 다룬다
@@ -193,6 +195,8 @@ function 등급문장(need: string, 언어: 언어): string {
 export function 요청오류문장(code: string, 언어: 언어, detail?: string): string {
   if (code === 'FORBIDDEN') return 등급문장(detail ?? '', 언어);
   if (code === 'BAD_DEVICES' && detail === 'MIN_2') return t('멀티 디바이스 케이스가 있어 디바이스를 2대 이상 선택해야 합니다', 언어);
+  // 서버 detail 이 한국어 한 줄이라 붙이면 같은 말이 두 번 나오고 영어 화면에 한국어가 남는다 (호환성 §8.17 "시작 확인 창")
+  if (code === 'NO_PC_BUILD') return t(오류말.NO_PC_BUILD!, 언어);
 
   const 있는말 = 오류말[code];
   if (있는말 === undefined) {

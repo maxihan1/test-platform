@@ -3,6 +3,7 @@
 
 import { 프로시저글읽기 } from '../apps/admin/src/catalog/procedure.js';
 import { type 보류입력, 실패맵, 케이스tcId들 } from './authoring-held-apply.js';
+import type { 바뀐것 } from './authoring-conflicts-apply.js';
 import { 케이스판읽기 } from './authoring-proc-run.js';
 
 /** 3회 실행에 넣은 파일. tcIds 가 null 이면 옛 꼴 — 그 파일의 아무 실패나 막는다 */
@@ -81,4 +82,24 @@ export function 실행대상들(채운글: ReadonlyMap<string, string>, held: Re
     // 제거만 한 프로시저는 돌리지 않는다 — 걷은 구간은 건너뛰던 것이라 흐름이 같다(작성 §3.6 「보류 「제거」」)
     return tcIds.length === 0 ? [] : [{ 파일, tcIds }];
   });
+}
+
+/**
+ * main 을 적용한 트리의 케이스 파일에서 채운 보류 케이스를 다시 찾는다. 검사가 main 을 적용한 뒤에 돌아 그사이 중복 처리가
+ * 번호를 변경했을 수 있다(작성-케이스.md "main 을 먼저 적용"). 변경된 번호는 새 번호로, 뺀 케이스는 돌리지 않는다
+ */
+export function 채운대상들(
+  파일들: readonly { 경로: string; 글: string }[],
+  held: Record<string, 보류입력>,
+  바뀐것: readonly 바뀐것[],
+): 실행대상[] {
+  const 새번호 = new Map(바뀐것.map((b) => [b.옛, '새' in b ? b.새 : null]));
+  const 채운 = Object.fromEntries(
+    Object.entries(held).flatMap(([id, 입력]) => {
+      const 새 = 새번호.has(id) ? 새번호.get(id) : id;
+      return 입력.removed === true || 새 == null ? [] : [[새, 입력] as const];
+    }),
+  );
+  const 든것 = 파일들.filter((f) => 케이스tcId들(f.글).some((t) => t in 채운));
+  return 실행대상들(new Map(든것.map((f) => [f.경로, f.글])), 채운);
 }

@@ -2,14 +2,21 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { PC가비었나, PC를놓는다, PC를바로잡는다 } from '../execution/phone.js';
 import type { 실행재료 } from './runEngine.js';
-import { 상태번호표, 잡아보기 } from './runHold.js';
+import { 상태번호표, 상태재료, 잡아보기 } from './runHold.js';
+import { 케이스끝 } from './runStore.js';
 
 vi.mock('./devices.js', () => ({
-  호환성디바이스목록: vi.fn(async () => [
-    { serial: 'A1', model: 'SM-A', state: 'IDLE' },
-    { serial: 'A2', model: 'SM-A', state: 'IDLE' },
-  ]),
+  호환성디바이스목록: vi.fn(async (platform = 'android') =>
+    platform === 'windows'
+      ? [{ serial: 'pc-pc1', model: 'Desktop', state: 'IDLE' }, { serial: 'pc-pc2', model: 'Desktop', state: 'IDLE' }]
+      : [{ serial: 'A1', model: 'SM-A', state: 'IDLE' }, { serial: 'A2', model: 'SM-A', state: 'IDLE' }],
+  ),
+}));
+vi.mock('./runStore.js', () => ({ 케이스끝: vi.fn(async () => undefined) }));
+vi.mock('../execution/pcFarm.js', () => ({
+  깐다: vi.fn(async (_팜: string, serial: string) => (serial === 'pc-bad' ? { 까닭: 'Device VISION 이 Windows 빌드를 설치하지 못했습니다: 디스크 부족' } : { 게임: 'CatsGo.exe' })),
 }));
 
 const 팜 = 'http://farm.test';
@@ -25,7 +32,7 @@ function 가짜팜(A1: () => Response | Promise<Response> = () => 답(409, { ref
     vi.fn(async (주소: string | URL | Request, 설정?: RequestInit) => {
       const 길 = String(주소).replace(팜, '');
       불림.push(`${설정?.method ?? 'GET'} ${길} ${String((JSON.parse(String(설정?.body ?? '{}')) as { ticket?: unknown }).ticket)}`);
-      if (길 === '/api/devices/A1/hold' && 설정?.method === 'POST') return A1();
+      if ((길 === '/api/devices/A1/hold' || 길 === '/api/devices/pc-pc1/hold') && 설정?.method === 'POST') return A1();
       return 답(200, { held: {} });
     }),
   );
@@ -68,6 +75,53 @@ describe('잡아보기 — 예약 디바이스가 VISION 에서 빠졌을 때', 
     가짜팜();
     const 예약 = new Map([['A9', { 번호표: 'sched-9', 끝: Date.now() + 3_600_000 }]]);
     expect(await 잡아보기(재료(예약), 'A9', 'SM-A', 1, 'sched-9')).toBe('없음');
+  });
+});
+
+describe('잡아보기 — Windows 세트', () => {
+  const PC재료 = () => ({ ...재료(), 플랫폼: 'windows', PC빌드: '/builds/cats.zip' }) as unknown as 실행재료;
+  afterEach(() => {
+    while (!PC가비었나()) PC를놓는다();
+  });
+
+  it('정식 실행이 PC 대기열을 쓰는 중이면 Device VISION 에 요청하지 않고 다음 차례에 다시 본다', async () => {
+    const 불림 = 가짜팜(() => 답(200, { held: {} }));
+    expect(PC를바로잡는다()).toBe(true);
+    expect(await 잡아보기(PC재료(), 'pc-pc1', 'Desktop', 1, 'compat-3-x-1')).toBeNull();
+    expect(불림).toEqual([]);
+  });
+
+  it('할당하면 대기열 자리를 쥔 채 돌려주고, 사용 중이면 같은 모델 PC 로 대신하지 않고 자리를 비운다', async () => {
+    const 불림 = 가짜팜();
+    expect(await 잡아보기(PC재료(), 'pc-pc1', 'Desktop', 1, 'compat-3-x-1')).toBeNull();
+    expect(불림.filter((x) => x.startsWith('POST'))).toEqual(['POST /api/devices/pc-pc1/hold compat-3-x-1']);
+    expect(PC가비었나()).toBe(true);
+
+    가짜팜(() => 답(200, { held: {} }));
+    expect(await 잡아보기(PC재료(), 'pc-pc1', 'Desktop', 1, 'compat-3-x-1')).toMatchObject({ serial: 'pc-pc1' });
+    expect(PC가비었나()).toBe(false);
+  });
+
+  it('Windows 세트는 Windows 목록으로 본다 — 그 목록에 없는 디바이스는 "없음" 이고 대기열 자리를 비운다', async () => {
+    가짜팜(() => 답(200, { held: {} }));
+    expect(await 잡아보기(PC재료(), 'A1', 'SM-A', 1, 'compat-3-x-1')).toBe('없음');
+    expect(PC가비었나()).toBe(true);
+  });
+});
+
+describe('상태재료', () => {
+  it('Android 상태는 재료 그대로이고 Windows 상태는 설치한 게임 이름을 app 으로 쓴다', async () => {
+    const 재 = 재료();
+    expect(await 상태재료(재, 'A1', [])).toBe(재);
+    expect(await 상태재료({ ...재, PC빌드: '/builds/cats.zip' }, 'pc-pc1', [{ id: 7 }])).toMatchObject({ app: 'CatsGo.exe' });
+  });
+
+  it('설치가 실패하면 상태의 케이스를 그 문장으로 NA 로 닫고 null 이다', async () => {
+    expect(await 상태재료({ ...재료(), PC빌드: '/builds/cats.zip' }, 'pc-bad', [{ id: 7 }, { id: 8 }])).toBeNull();
+    expect(vi.mocked(케이스끝).mock.calls.map((c) => [c[0], c[1].status, (c[1].error as { message?: string } | null)?.message])).toEqual([
+      [7, 'NA', 'Device VISION 이 Windows 빌드를 설치하지 못했습니다: 디스크 부족'],
+      [8, 'NA', 'Device VISION 이 Windows 빌드를 설치하지 못했습니다: 디스크 부족'],
+    ]);
   });
 });
 

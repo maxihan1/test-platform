@@ -4,8 +4,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
-import { api, type TrialResult } from './api.js';
-import { 그림이뜬다 } from './liveFit.fixture.js';
+import { api, type TrialResult, type TrialState } from './api.js';
+import { 그림이뜬다, 틀비율 } from './liveFit.fixture.js';
+import type { 담은줄 } from './pickProc.js';
 import { 그린다, 서비스, 케이스 } from './runPick.fixture.js';
 import { RunPickModal } from './RunPickModal.js';
 import { 장면통로 } from './TrialLive.js';
@@ -79,15 +80,16 @@ describe('시험 실행 중 — 시안 A ③', () => {
     expect(screen.getByText('로그인한다').closest('li')?.className).toBe('done');
   });
 
-  it('대기열 줄은 디바이스 꼬리표와 상태 알약 하나다', async () => {
+  it('케이스 줄은 이름 · 번호 · 판정 알약 하나다. 디바이스가 하나면 디바이스 글이 없다', async () => {
     차례대로({ 't-ZRS-001': [{ status: 'DONE', result: 통과 }] });
     둘을연다();
     시험시작();
 
-    const 대기열 = await screen.findByRole('list', { name: '시험 차례' });
-    await waitFor(() => expect(within(대기열).getByText('Pass 1')).toBeTruthy(), { timeout: 4000 });
-    expect(within(대기열).getAllByText('PC').length).toBeGreaterThan(0);
-    expect(within(대기열).getByText('진행 중')).toBeTruthy();
+    await waitFor(() => expect(document.querySelector('.lv-case .pill.pass')?.textContent).toBe('Pass'), { timeout: 4000 });
+    const 줄들 = [...document.querySelectorAll('.lv-case')];
+    expect(줄들.map((li) => li.querySelector('.pill')?.textContent)).toEqual(['Pass', '진행 중']);
+    expect(줄들[0]!.querySelector('.lv-name')?.textContent).toBe('실행 설정 케이스');
+    expect(줄들.map((li) => li.querySelector('.lv-sub')?.textContent)).toEqual(['ZRS-001', 'ZRS-002']);
   });
 
   it('첫 장면 전에는 「브라우저를 여는 중」 뼈대를 그리고 늦춘다는 말은 띠 오른쪽에 한 번만 있다', async () => {
@@ -100,7 +102,51 @@ describe('시험 실행 중 — 시안 A ③', () => {
     expect(document.querySelector('.trial-band .r')?.textContent).toBe('동작마다 1초씩 천천히 실행');
   });
 
-  it('모바일 차례면 장면 칸을 폰 폭으로 줄이고 가상 기기라고 적는다', async () => {
+  describe('프로시저', () => {
+    const 프로시저케이스 = (tcId: string, procSeq: number): 담은줄 => ({
+      ...케이스,
+      tcId,
+      name: `${tcId} 이름`,
+      procId: 'ZRS-TP-1',
+      procName: '주문 흐름',
+      procSeq,
+      procCount: 3,
+    });
+    const 시작하기 = (답: TrialState[]) => {
+      localStorage.clear();
+      vi.spyOn(api, 'paramSets').mockResolvedValue({ items: [] });
+      vi.spyOn(장면통로, '받기').mockResolvedValue({ 종류: 'empty' });
+      vi.spyOn(api, 'startTrial').mockResolvedValue({ trialId: 't-proc' });
+      vi.spyOn(api, 'getTrial').mockResolvedValue(답[0]!);
+      render(<RunPickModal 케이스들={[프로시저케이스('ZRS-001', 1), 프로시저케이스('ZRS-002', 2), 프로시저케이스('ZRS-003', 3)]} service={서비스} onRun={vi.fn()} onClose={vi.fn()} />);
+      fireEvent.change(screen.getByLabelText('대상 서버'), { target: { value: 'qa' } });
+      시험시작();
+    };
+    const 알약들 = () => [...document.querySelectorAll('.lv-case')].map((li) => li.querySelector('.pill')?.textContent);
+
+    it('서버가 알린 지금 케이스 하나만 진행 중이고 앞은 Not tested, 뒤는 대기다. 요약은 판정 난 줄만 센다', async () => {
+      시작하기([{ status: 'RUNNING', step: { seq: 1, title: '결제한다', elapsedMs: 500, tcId: 'ZRS-002' } }]);
+
+      await waitFor(() => expect(알약들()).toEqual(['Not tested', '진행 중', '대기']), { timeout: 4000 });
+      expect(document.querySelector('.lv-sum .rl-row')?.textContent).toContain('0 / 3 완료');
+      expect(document.querySelector('.lv-sum .rl-pills')?.textContent).toBe('Pass 0Fail 0Not tested 0');
+    });
+
+    it('지금 케이스를 아직 모르면(첫 단계 전 · 옛 서버) 프로시저 첫 케이스만 진행 중이다', async () => {
+      시작하기([{ status: 'RUNNING' }]);
+
+      await waitFor(() => expect(알약들()).toEqual(['진행 중', '대기', '대기']), { timeout: 4000 });
+    });
+
+    it('창에 없는 케이스를 지금 케이스로 알리면(프로시저 케이스를 못 받아 온 창) 진행 중을 짐작하지 않는다', async () => {
+      시작하기([{ status: 'RUNNING', step: { seq: 1, title: '결제한다', elapsedMs: 500, tcId: 'ZRS-009' } }]);
+
+      await waitFor(() => expect(document.querySelector('.lv-steps-h')?.textContent).toContain('단계'), { timeout: 4000 });
+      await waitFor(() => expect(알약들()).toEqual(['대기', '대기', '대기']), { timeout: 4000 });
+    });
+  });
+
+  it('모바일 차례면 장면 칸에 가상 디바이스라고 적고 장면 칸은 좁히지 않는다', async () => {
     차례대로({});
     localStorage.clear();
     vi.spyOn(api, 'paramSets').mockResolvedValue({ items: [] });
@@ -110,10 +156,11 @@ describe('시험 실행 중 — 시안 A ③', () => {
     시험시작();
 
     expect(await screen.findByText('가상 디바이스 · iPhone 14')).toBeTruthy();
-    expect(document.querySelector('.trial-run')?.classList.contains('phone')).toBe(true);
+    expect(document.querySelector('.lv-scene .live-sub')?.textContent).toBe('가상 디바이스 · iPhone 14');
+    expect(document.querySelector('.trial-run, .lv-right.phone')).toBeNull();
   });
 
-  it('폰 차례여도 받은 그림이 가로로 길면(가로 전용 게임) 장면 칸을 폰 폭으로 줄이지 않는다 — 세로 그림이 오면 다시 줄인다', async () => {
+  it('폰 차례의 디바이스 틀은 받은 그림의 비율을 따른다. 가로 전용 게임이면 가로 틀이고 세로 그림이 오면 다시 세로다', async () => {
     차례대로({});
     localStorage.clear();
     vi.spyOn(api, 'paramSets').mockResolvedValue({ items: [] });
@@ -123,60 +170,16 @@ describe('시험 실행 중 — 시안 A ③', () => {
     render(<RunPickModal 케이스들={[{ ...케이스, platforms: ['android'] }]} service={서비스} onRun={vi.fn()} onClose={vi.fn()} />);
     fireEvent.change(screen.getByLabelText('대상 서버'), { target: { value: 'qa' } });
     시험시작();
-    const 폰칸인가 = () => document.querySelector('.trial-run')?.classList.contains('phone');
+    const 틀 = () => document.querySelector('.lv-scene .live-fit > .live-shot.lc-phone');
 
     const 그림 = await screen.findByRole('img', { name: '디바이스의 지금 화면' });
-    expect(폰칸인가()).toBe(true);
+    expect(틀()).not.toBeNull();
 
     그림이뜬다(그림, 2400, 1080);
-    expect(폰칸인가()).toBe(false);
+    expect(틀비율(틀())).toBeCloseTo(2400 / 1080);
 
     그림이뜬다(그림, 1080, 2400);
-    expect(폰칸인가()).toBe(true);
-  });
-
-  it('앞 폰 차례의 그림이 가로였으면 다음 폰 차례는 첫 그림이 오기 전부터 넓은 칸이다 — 케이스마다 좁게 열렸다 넓어지지 않는다', async () => {
-    localStorage.clear();
-    vi.spyOn(api, 'paramSets').mockResolvedValue({ items: [] });
-    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn(() => 'blob:1') });
-    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
-    vi.spyOn(장면통로, '받기').mockImplementation(async (주소) => (주소.includes('/t-1/') ? { 종류: 'frame', 그림: new Blob(['png'], { type: 'image/png' }) } : { 종류: 'empty' }));
-    let 몇째 = 0;
-    let 첫끝 = false;
-    vi.spyOn(api, 'startTrial').mockImplementation(() => Promise.resolve({ trialId: `t-${++몇째}` }));
-    vi.spyOn(api, 'getTrial').mockImplementation((_tcId, trialId) => Promise.resolve(trialId === 't-1' && 첫끝 ? { status: 'DONE', result: 통과 } : { status: 'RUNNING' }));
-    const 앱케이스 = { ...케이스, platforms: ['android' as const] };
-    render(<RunPickModal 케이스들={[앱케이스, { ...앱케이스, tcId: 'ZRS-002', name: '둘째 케이스' }]} service={서비스} onRun={vi.fn()} onClose={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText('대상 서버'), { target: { value: 'qa' } });
-    시험시작();
-
-    그림이뜬다(await screen.findByRole('img', { name: '디바이스의 지금 화면' }), 2400, 1080);
-    첫끝 = true;
-
-    expect(await screen.findByRole('dialog', { name: '시험 실행 · 2번 중 2번째' }, { timeout: 4000 })).toBeTruthy();
-    await waitFor(() => expect(screen.queryByRole('img')).toBeNull());
-    expect(document.querySelector('.trial-run')?.classList.contains('phone')).toBe(false);
-  });
-
-  it('PC 차례의 가로 그림은 다음 모바일 차례의 장면 칸을 넓히지 않는다', async () => {
-    localStorage.clear();
-    vi.spyOn(api, 'paramSets').mockResolvedValue({ items: [] });
-    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn(() => 'blob:1') });
-    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
-    vi.spyOn(장면통로, '받기').mockResolvedValue({ 종류: 'frame', 그림: new Blob(['jpeg']) });
-    let 몇째 = 0;
-    let PC끝 = false;
-    vi.spyOn(api, 'startTrial').mockImplementation(() => Promise.resolve({ trialId: `t-${++몇째}` }));
-    vi.spyOn(api, 'getTrial').mockImplementation((_tcId, trialId) => Promise.resolve(trialId === 't-1' && PC끝 ? { status: 'DONE', result: 통과 } : { status: 'RUNNING' }));
-    render(<RunPickModal 케이스들={[{ ...케이스, platforms: ['desktop', 'mobile'] }]} service={서비스} onRun={vi.fn()} onClose={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText('대상 서버'), { target: { value: 'qa' } });
-    시험시작();
-
-    그림이뜬다(await screen.findByRole('img', { name: '서버 브라우저의 지금 화면' }), 1440, 900);
-    PC끝 = true;
-
-    expect(await screen.findByText('가상 디바이스 · iPhone 14', {}, { timeout: 4000 })).toBeTruthy();
-    expect(document.querySelector('.trial-run')?.classList.contains('phone')).toBe(true);
+    expect(틀비율(틀())).toBeCloseTo(1080 / 2400);
   });
 });
 

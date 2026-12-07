@@ -1,5 +1,5 @@
-// 반영 작업 폴더 — 보류 값을 적고 관문(타입 · K 규칙 · 3회 실행)을 돌린 뒤, 겹친 케이스를 고른 대로 바꾸고 main 을 합쳐
-// 자기 author-<뿌리> 에 올리는 껍데기 (도메인/작성 §3.6 「★ 보류 케이스」 반영 · 「★ 반영 때 겹침 검사」)
+// 반영 작업 폴더 — 보류 값을 적고 겹친 케이스를 고른 대로 바꿔 커밋한 뒤 main 을 합치고, 그 트리에서 관문(타입 · K 규칙 · 3회 실행)을 돌려
+// 자기 author-<뿌리> 에 올리는 껍데기 (도메인/작성 §3.6 「★ 보류 케이스」 반영 · 「★ 반영 때 겹침 검사」). 순서는 작성-케이스.md "main 을 먼저 적용"
 // 판단은 authoring-held-apply · authoring-conflicts-apply 의 순수 함수에 있다. authoring-merge 가 300줄을 넘지 않게 뗐다
 
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -32,7 +32,7 @@ import {
   표고치기,
 } from './authoring-held-apply.js';
 import { 보류반영, 절케이스빼기 } from './authoring-held-proc.js';
-import { 세번판정, 실행대상들 } from './authoring-held-run.js';
+import { type 실행대상, 세번판정, 채운대상들 } from './authoring-held-run.js';
 
 /** 머지 한 건이 반영에 쓰는 것. `자식` 은 그 머지가 잡은 자리의 uid 다(맥 · 자리 없는 반영이면 null) */
 export interface 반영준비 {
@@ -46,7 +46,7 @@ export interface 반영준비 {
   고치기: boolean;
 }
 
-/** 적은 뒤 쓸 글 — 3회 실행 뒤 트리를 되돌리고 이것만 다시 써서 커밋한다(케이스 코드가 돌며 바꾼 것은 안 올린다) */
+/** 보류 값을 적을 글. 커밋한 뒤에 관문이 돌아서 케이스 코드가 돌며 바꾼 것은 커밋에 안 들어간다 */
 export interface 쓸것 {
   쓰기: Map<string, string>;
   지우기: string[];
@@ -125,7 +125,7 @@ export function 관문환경(자리: 사본, 자식: 계정 | null, 준비: 반�
 }
 
 /**
- * 보류 값 → 관문 → 겹침 결정 → 커밋 → main 합치기. null 이면 이미 FAILED 로 끝냈다. 작업방은 `반영치우기` 가 치운다.
+ * 보류 값 → 겹침 결정 → 커밋 → main 합치기 → 관문. null 이면 이미 FAILED 로 끝냈다. 작업방은 `반영치우기` 가 치운다.
  * 자리는 **자식이 끝낸 커밋** — 머리가 앞 반영 커밋(보류 값 · 겹침 처리 · main 합침)이면 그것들을 거슬러 간다(명세 「실패하면」).
  * 보류가 없으면 트리의 코드를 하나도 돌리지 않는다 — 자리 없는 반영은 자식 uid 없이 에이전트 계정으로 연다
  */
@@ -163,8 +163,10 @@ export async function 반영작업방(
   if (자식커밋 !== 머리 && !깃(['-c', 'core.hooksPath=/dev/null', 'checkout', '-q', '--detach', '-f', 자식커밋]).ok) {
     return 그만('앞 반영 커밋을 거슬러 자식이 끝낸 커밋으로 못 갔다');
   }
-  const 쓸 = held === null ? { 쓰기: new Map<string, string>(), 지우기: [] } : await 보류관문(손, 준비, 자리, held, 비밀);
+  const 쓸 = held === null ? { 쓰기: new Map<string, string>(), 지우기: [] } : 계산(자리.트리, 준비.서비스, held, 비밀);
   if ('사유' in 쓸) return 그만(쓸.사유);
+  const 적은 = 적용(자리, 쓸);
+  if (적은 !== null) return 그만(적은);
   // 보류 값을 적은 트리 위에 고른 것을 얹는다 — 보류에서 뺀 케이스는 겹침 목록에 없다
   const 고른 = 겹침 === null ? null : 겹침쓸것(자리.트리, 준비.서비스, 겹침, 결정들(준비.것.conflicts));
   if (고른 !== null && '사유' in 고른) return 그만(고른.사유);
@@ -184,6 +186,7 @@ export async function 반영작업방(
       if (!r.ok) return 그만(`반영 커밋을 못 만들었다: ${r.까닭}`);
     }
   }
+  // 합칠까는 main 이 자식이 끝낸 커밋에 아직 없다는 뜻이다. 이 애플리케이션을 안 건드렸어도 합친다(작성-케이스.md "main 을 먼저 적용")
   if (겹침?.합칠까 === true) {
     await 손.단계('main 을 합치는 중');
     if (!깃(['fetch', '-q', 'origin', 겹침.mainSha]).ok) return 그만('main 을 작업 폴더에 못 받았다');
@@ -198,24 +201,25 @@ export async function 반영작업방(
     });
     if ('사유' in 합침) return 그만(합침.사유);
   }
+  // 검사는 main 을 합친 트리에서 돈다. PR 헤드의 옛 검사 코드가 아니라 main 의 검사 코드로 본다 (ARL D11)
+  if (held !== null) {
+    // 합치기는 root 로 돌아 새로 생긴 파일 · 폴더가 root 것이다. 관문은 자식 uid 로 돌므로 다시 넘긴다(-h 는 링크 자체만)
+    if (준비.자식 !== null && !친다('chown', ['-hR', `${준비.자식.uid}:${준비.자식.gid}`, 자리.트리], 자리.뿌리).ok) {
+      return 그만('main 을 합친 트리를 자식에게 못 넘겼다');
+    }
+    const 사유 = await 보류관문(손, 준비, 자리, 채운대상들(케이스들(자리.트리), held, 고른?.바뀐것 ?? []));
+    if (사유 !== null) return 그만(사유);
+  }
   return { 자리, 처리줄: 고른?.처리줄 ?? null, 바뀐것: 고른?.바뀐것 ?? [] };
 }
 
-/** 보류 값을 적고 관문(타입 · K 규칙 · 채운 케이스 3회)을 돈 뒤, 케이스 코드가 바꾼 것을 되돌리고 계산한 글만 다시 쓴다 */
-async function 보류관문(
-  손: 보고손,
-  준비: 반영준비,
-  자리: 사본,
-  held: Record<string, 보류입력>,
-  비밀: readonly string[],
-): Promise<쓸것 | { 사유: string }> {
+/**
+ * 커밋한(main 까지 합친) 트리에서 관문(타입 · K 규칙 · 채운 케이스 3회)을 돈 뒤, 케이스 코드가 남긴 것을 거두고 커밋한 그 자리로 되돌린다.
+ * 실패하면 사유, 통과하면 null
+ */
+async function 보류관문(손: 보고손, 준비: 반영준비, 자리: 사본, 대상들: 실행대상[]): Promise<string | null> {
   const 깃 = (인자: string[]) => 친다('git', 인자, 자리.트리, undefined, 120_000, { env: 사본환경(자리) });
-  const 쓸 = 계산(자리.트리, 준비.서비스, held, 비밀);
-  if ('사유' in 쓸) return 쓸;
-  const 먼저 = 적용(자리, 쓸);
-  if (먼저 !== null) return { 사유: 먼저 };
-
-  const 대상들 = 실행대상들(쓸.쓰기, held);
+  const 커밋한곳 = 깃(['rev-parse', 'HEAD']).낸것.trim();
   const 환경 = 관문환경(자리, 준비.자식, 준비);
   const 관문들: [string, string[], string, number][] = [
     // 이 앱 폴더만 — PR 브랜치의 package.json 이 아니라 배포된 이 스크립트가 범위를 정해 이미 쓴 PR 에도 먹는다. 폴더를 못 받았으면 옛대로 전체
@@ -233,19 +237,14 @@ async function 보류관문(
     if (판정 !== null ? 판정.length === 0 : r.코드 === 0) continue;
     const 문장들 = 판정 ?? (설명 === '3회 실행' ? 실패문장들(r.낸것) : null);
     const 끝줄 = `${r.낸것}\n${r.오류}`.trim().split('\n').filter((줄) => 줄.trim() !== '').slice(-3).join(' / ');
-    return {
-      사유:
-        문장들 !== null && 문장들.length > 0
-          ? `3회 실행에서 실패했다 — ${문장들.join(' · ')}`
-          : `${설명}가 실패했다 (${r.시간초과 ? '시간 초과' : `종료 ${String(r.코드)}`}): ${끝줄}`,
-    };
+    return 문장들 !== null && 문장들.length > 0
+      ? `3회 실행에서 실패했다 — ${문장들.join(' · ')}`
+      : `${설명}가 실패했다 (${r.시간초과 ? '시간 초과' : `종료 ${String(r.코드)}`}): ${끝줄}`;
   }
 
-  // 커밋 전에 케이스 코드가 남긴 것을 모두 죽이고 트리를 되돌린 뒤 계산한 글만 다시 쓴다
-  if (!(await 자식거두기(준비.자식))) return { 사유: '3회 실행이 남긴 프로세스를 거두지 못했다 — 푸시하지 않는다' };
-  if (!깃(['reset', '-q', '--hard']).ok) return { 사유: '트리를 복원하지 못했다' };
-  const 다시 = 적용(자리, 쓸);
-  return 다시 === null ? 쓸 : { 사유: 다시 };
+  // 푸시 전에 케이스 코드가 남긴 것을 모두 죽이고 커밋한 그 자리로 되돌린다. 케이스 코드가 바꾼 것은 안 올린다
+  if (!(await 자식거두기(준비.자식))) return '3회 실행이 남긴 프로세스를 거두지 못했다 — 푸시하지 않는다';
+  return 깃(['reset', '-q', '--hard', 커밋한곳]).ok ? null : '트리를 복원하지 못했다';
 }
 
 /**

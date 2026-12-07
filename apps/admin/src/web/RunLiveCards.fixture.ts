@@ -41,5 +41,3 @@ export function 실행(items: RunItemSummary[], 덧: Partial<RunDetail> = {}): R
 export function 절차(historyId: number, 덧: Partial<항목진행> = {}): 항목진행 {
   return { historyId, seq: 6, title: '수량을 3으로 바꾼다', elapsedMs: 12000, timeoutMs: 30000, ...덧 };
 }
-
-export const 카드들 = () => [...document.querySelectorAll('.lc')];
