@@ -89,6 +89,10 @@ const 출처차례: Record<묶음['serviceKind'], 안정화출처[]> = {
   API: [],
 };
 
+/** 윈도우 PC 게임은 크래시를 세지 않아 집계 줄의 crashes 가 null 이다 — 크래시 줄을 0건으로 적으면 크래시가 없었다는 잘못된 신호라 뺀다 (도메인/안정화 §3.15 결정 15) */
+export const 안정화출처들 = (kind: 묶음['serviceKind'], crashes: number | null): 안정화출처[] =>
+  출처차례[kind].filter((s) => !(s === 'GAME_CRASH' && crashes === null));
+
 /** 같은 애플리케이션 · 대상 서버에서 이 빌드 바로 앞 빌드 — 빌드 번호 차례가 아니라 첫 실행 시각 차례다 (§3.17 「변경 사항」) */
 export async function 이전빌드(pool: Pool, b: Pick<묶음, 'serviceId' | 'env' | 'buildNo'>, 첫시작: Date): Promise<첫장['previous']> {
   if (b.buildNo === null) return null;
@@ -118,9 +122,10 @@ async function 안정화(pool: Pool, b: 묶음): Promise<안정화줄 | null> {
     residual: number;
     new_errors: number;
     confirmed: number;
+    crashes: number | null;
     reopened: number;
   }>(
-    `SELECT s.run_id, to_char(s.day, 'YYYY-MM-DD') AS day, (count(*) OVER ())::int AS days, s.cases, s.pass_error_cases, s.residual, s.new_errors, s.confirmed,
+    `SELECT s.run_id, to_char(s.day, 'YYYY-MM-DD') AS day, (count(*) OVER ())::int AS days, s.cases, s.pass_error_cases, s.residual, s.new_errors, s.confirmed, s.crashes,
             (SELECT count(*) FROM stab_run_error e WHERE e.run_id = s.run_id AND e.state = 'REOPENED')::int AS reopened
        FROM stab_run s WHERE s.run_id = ANY($1::bigint[]) ORDER BY s.day DESC, s.run_id DESC LIMIT 1`,
     [b.runIds],
@@ -141,7 +146,7 @@ async function 안정화(pool: Pool, b: 묶음): Promise<안정화줄 | null> {
     days: 줄.days,
     passErrorCases: 줄.pass_error_cases,
     cases: 줄.cases,
-    sources: 출처차례[b.serviceKind].map((source) => ({ source, cases: 셈[source] ?? 0 })),
+    sources: 안정화출처들(b.serviceKind, 줄.crashes).map((source) => ({ source, cases: 셈[source] ?? 0 })),
     residual: 줄.residual,
     newErrors: 줄.new_errors,
     reopened: 줄.reopened,
