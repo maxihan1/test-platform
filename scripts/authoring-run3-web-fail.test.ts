@@ -21,15 +21,20 @@ describe('이번웹줄들 — 실행 명령 호출 한 번이 Fail 1번이다 (�
     const 표 = 표찾기({
       'A|desktop': [판({ 상태들: ['expected', 'unexpected', 'expected'], 오류: '검증 실패: 금액' })],
       'B|desktop': [판()],
-      'B|mobile': [판({ 상태들: ['unexpected'], 오류: '요소 없음' })],
-      'C|desktop': [판({ 상태들: ['skipped'] })],
+      'B|mobile': [판({ 상태들: ['expected', 'unexpected', 'expected'], 오류: '요소 없음' })],
+      'C|desktop': [판({ 상태들: ['skipped', 'skipped', 'skipped'] })],
       'D|desktop': [판({ 기록: 'gate3-part-shop-1.json', 상태들: ['unexpected'] })],
     });
-    expect(이번웹줄들(['A', 'B', 'C', 'D', 'E'], 표, ['desktop', 'mobile'], new Set(['gate3-final-2.json']), { A: 1, B: 1, C: 1, D: 1, E: 1 }, 5)).toEqual([
+    expect(이번웹줄들(['A', 'B', 'C', 'D', 'E'], 표, ['desktop', 'mobile'], new Map([['gate3-final-2.json', 3]]), { A: 1, B: 1, C: 1, D: 1, E: 1 }, 5)).toEqual([
       한줄('A', 5, '검증 실패: 금액'),
       한줄('B', 5, '요소 없음'),
       한줄('C', 5, null),
     ]);
+  });
+
+  it('시간 상한에 잘려 그 호출의 회수를 못 채운 판은 세지 않는다. 다음 호출이 수정 없이 다시 실행한다', () => {
+    const 표 = 표찾기({ 'A|desktop': [판({ 상태들: ['unexpected', 'expected'], 오류: '요소 없음' })], 'B|desktop': [판({ 기록: 'gate3-final-3.json', 상태들: ['unexpected'], 오류: '검증 실패: 금액' })] });
+    expect(이번웹줄들(['A', 'B'], 표, ['desktop'], new Map([['gate3-final-2.json', 3], ['gate3-final-3.json', 1]]), { A: 1, B: 1 }, 5)).toEqual([한줄('B', 5, '검증 실패: 금액')]);
   });
 });
 

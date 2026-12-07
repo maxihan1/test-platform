@@ -261,7 +261,7 @@ describe('끝검사줄들 — 앱 케이스는 웹 돌려 보기로 세지 않�
 
     const 줄들 = 끝검사줄들(기록, 트리, 'mda', ['tests/mda/MDA-FN-003.spec.ts']);
 
-    expect(줄들.filter((줄) => 줄.startsWith('⚠️'))).toEqual(['⚠️ 3번 Fail 로 제외해 더 수정하지 않은 웹 · API 케이스 1개 — mda/MDA-FN-003.spec.ts']);
+    expect(줄들.filter((줄) => 줄.startsWith('⚠️'))).toEqual(['⚠️ 3번 Fail 로 제외해 더 수정하지 않은 웹 · API 케이스 1건 — mda/MDA-FN-003.spec.ts']);
   });
 
   it('앱 케이스만 바꿨으면 돌려 본 기록이 없어도 웹 경고를 내지 않는다', () => {

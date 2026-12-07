@@ -118,7 +118,7 @@ export function 끝검사줄들(결과폴더: string, 트리: string, 폴더: st
   // Fail 누적 3번으로 제외한 파일은 마지막에 다시 안 돌아 경고에 "빠진 파일"로 섞인다 — 따로 한 줄로 싣는다 (작성-에이전트.md "웹 · API 도 Fail 이 누적 3번이면")
   const 멈춘 = new Set(웹멈춘것들(결과폴더, 나머지, 보류파일).map((m) => m.파일));
   const 경고 = 끝돌려보기경고(돌린기록들(결과폴더), Object.fromEntries(Object.entries(나머지).filter(([f]) => !보류파일.has(f) && !멈춘.has(f))));
-  const 멈춘줄 = 멈춘.size === 0 ? null : `⚠️ 3번 Fail 로 제외해 더 수정하지 않은 웹 · API 케이스 ${멈춘.size}개 — ${[...멈춘].slice(0, 10).join(' · ')}${멈춘.size > 10 ? ` · 외 ${멈춘.size - 10}개` : ''}`;
+  const 멈춘줄 = 멈춘.size === 0 ? null : `⚠️ 3번 Fail 로 제외해 더 수정하지 않은 웹 · API 케이스 ${멈춘.size}건 — ${[...멈춘].slice(0, 10).join(' · ')}${멈춘.size > 10 ? ` · 외 ${멈춘.size - 10}건` : ''}`;
   const 임시 = 남은임시도우미(파일들.map((f) => f.경로));
   return [...[경고, 멈춘줄, 임시].filter((줄) => 줄 !== null), 품질줄(품질숫자(파일들))];
 }

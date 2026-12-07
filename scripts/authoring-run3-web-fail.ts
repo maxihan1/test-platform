@@ -1,19 +1,22 @@
 // 웹 · API 돌려 보기의 Fail 누적 3번 제외 · 반복 횟수 — 실행 명령 호출 한 번이 Fail 1번이다 (SPEC 도메인/작성-에이전트.md "웹 · API 도 Fail 이 누적 3번이면" · ARL-F3-01)
 // 집계와 반복 횟수 줄은 앱 · 게임과 같은 함수(authoring-proc-rerun)를 쓴다. 웹 · API 는 파일 하나가 케이스 하나라 tcId 는 null 이다
 
+import { 다름읽기 } from './authoring-app-differs.js';
 import type { 돌린판 } from './authoring-gate3.js';
-import { type 멈춘케이스, type 빨강줄, 멈춘것들, 빨강줄읽기, 제외Fail수 } from './authoring-proc-rerun.js';
+import { 보류남음 } from './authoring-held-apply.js';
+import { type 멈춘케이스, type 빨강줄, 멈춘것들, 반복말, 빨강줄읽기, 빨강줄적기, 제외Fail수 } from './authoring-proc-rerun.js';
 
 /** 판정 줄 파일 머리 — `gate3-web-빨강.jsonl`. 이어하기가 넘겨 집계를 이어 간다(authoring-gate3 기록남기며비우기 · ARL D5) */
 export const 웹기록머리 = 'gate3-web';
 
 /**
- * 이번 호출의 파일마다 판정 한 줄. 이번 호출이 쓴 기록(`이름들` · `gate3-final-3.json`)의 판만 본다. 다른 보조가 같은 때 쓴 기록은 섞지 않는다.
- * PC · 휴대폰 어느 회차든 Fail 이면 Fail 1번이다. 건너뜀(held)은 Fail 이 아니고, 끝까지 돈 판이 없는 파일(시간 상한에 잘림)은 적지 않는다
+ * 이번 호출의 파일마다 판정 한 줄. 이번 호출이 쓴 기록(`회수` 의 키 · `gate3-final-3.json`)의 판만 본다. 다른 보조가 같은 때 쓴 기록은 섞지 않는다.
+ * PC · 휴대폰 어느 회차든 Fail 이면 Fail 1번이다. 건너뜀(held)은 Fail 이 아니다.
+ * 시간 상한에 잘려 그 기록의 회수(`회수` 의 값 · 3번 또는 1번)를 못 채운 판은 세지 않는다. 다음 호출이 수정 없이 다시 실행해 한 번의 실행이 Fail 두 번으로 세진다(code-review)
  */
-export function 이번웹줄들(파일들: Iterable<string>, 찾기: (파일: string, 기기: string) => readonly 돌린판[] | undefined, 기기들: readonly string[], 이름들: ReadonlySet<string>, 대상: Record<string, number>, 시작: number): 빨강줄[] {
+export function 이번웹줄들(파일들: Iterable<string>, 찾기: (파일: string, 기기: string) => readonly 돌린판[] | undefined, 기기들: readonly string[], 회수: ReadonlyMap<string, number>, 대상: Record<string, number>, 시작: number): 빨강줄[] {
   return [...파일들].flatMap((파일) => {
-    const 판들 = 기기들.flatMap((기기) => (찾기(파일, 기기) ?? []).filter((p) => 이름들.has(p.기록)));
+    const 판들 = 기기들.flatMap((기기) => (찾기(파일, 기기) ?? []).filter((p) => p.상태들.length >= (회수.get(p.기록) ?? Infinity)));
     if (판들.length === 0) return [];
     const 빨간 = 판들.find((p) => p.상태들.includes('unexpected'));
     return [{ 파일, tcId: null, 수정: 대상[파일] ?? 0, 오류: 빨간 === undefined ? null : (빨간.오류 ?? '오류 글 없음'), 실행: 시작 }];
@@ -23,6 +26,19 @@ export function 이번웹줄들(파일들: Iterable<string>, 찾기: (파일: st
 /** Fail 이 누적 3번인 파일. 그 뒤 held 를 단 파일은 뺀다. 보류로 넘긴 것이라 다시 실행해 건너뜀이 되어야 한다 */
 export const 웹멈춘것들 = (결과폴더: string, 대상: Record<string, number>, 보류파일: ReadonlySet<string>): 멈춘케이스[] =>
   멈춘것들(빨강줄읽기(결과폴더, 웹기록머리), 대상, (f) => new Set(보류파일.has(f) ? [f] : []));
+
+/** 제외한 파일과 그것을 뺀 대상. 실행 명령이 호출 앞뒤로 부른다 */
+export function 웹제외(결과폴더: string, 대상: Record<string, number>, 케이스들: readonly { 경로: string; 글: string }[]): { 대상: Record<string, number>; 멈춘: 멈춘케이스[] } {
+  const 보류파일 = new Set(케이스들.filter((f) => 보류남음(f.글)).map((f) => f.경로));
+  const 멈춘 = 웹멈춘것들(결과폴더, 대상, 보류파일);
+  return { 대상: Object.fromEntries(Object.entries(대상).filter(([f]) => !멈춘.some((m) => m.파일 === f))), 멈춘 };
+}
+
+/** 이번 호출의 판정 줄을 더하고 반복 횟수 줄(이번 호출 줄이 없으면 null)을 돌려준다. 진행 기록(authoring-monitor-count)과 같은 줄이 되게 기획서와 다름 표시도 같이 읽는다 */
+export function 웹호출기록(결과폴더: string, 줄들: readonly 빨강줄[], 시작: number): string | null {
+  빨강줄적기(결과폴더, 웹기록머리, 줄들);
+  return 반복말(빨강줄읽기(결과폴더, 웹기록머리), 다름읽기(결과폴더), 시작);
+}
 
 /** 제외 안내. 보조(서브에이전트)는 held 를 달지 않고 돌려준다 — held 는 메인이 정한다(tpx-cases §6 종료 조건 1) */
 export function 웹제외말(멈춘: readonly 멈춘케이스[], 모드: string): string {
