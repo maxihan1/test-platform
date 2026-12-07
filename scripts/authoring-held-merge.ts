@@ -12,7 +12,7 @@ import { 모양보기, 사본만들기, 사본치우기, 자식거두기, 트리
 import { type 보고손, 돌린다, 쉬기, 친다 } from './authoring-io.js';
 import { 도는번호 } from './authoring-keeping.js';
 import { 계정섞였나, 대상점검, 대상환경, 사유거르기 } from './authoring-reverse.js';
-import { 계정점검, 비밀번호들 } from './authoring-accounts.js';
+import { 계정점검, 비밀번호들, 어드민키환경 } from './authoring-accounts.js';
 import { type 겹침판, 겹침쓸것, 결정들, 본문처리줄, 자식커밋찾기 } from './authoring-conflicts-io.js';
 import type { 바뀐것 } from './authoring-conflicts-apply.js';
 import { main합치기 } from './authoring-main-merge.js';
@@ -118,6 +118,9 @@ export function 관문환경(자리: 사본, 자식: 계정 | null, 준비: 반�
     HOME: 자식 === null ? (p.HOME ?? 자리.집) : 자리.집,
     TMPDIR: 자식 === null ? (p.TMPDIR ?? '/tmp') : 자리.임시,
     ...(p.PLAYWRIGHT_BROWSERS_PATH ? { PLAYWRIGHT_BROWSERS_PATH: p.PLAYWRIGHT_BROWSERS_PATH } : {}),
+    // 작성 실행(authoring-run)과 같다. 빠지면 admin 을 쓰는 채운 케이스가 3회 실행에서 늘 "어드민 키가 없어"로 거절된다(2026-12-07 MDI #16222).
+    // 앞에 둬서 키 줄 주소보다 대상 서버 줄 PLATFORM_BASE_URL 이 이긴다. 키 값은 비밀번호들(준비.것)이 실패 사유에서 가린다
+    ...어드민키환경(준비.것.adminKey),
     ...(t === undefined ? {} : { ...대상환경(t), ...실행입력(t, 준비.것.accounts) }),
     // 3회 실행은 화면의 API 응답을 늦춘 채 돈다 — 기다림이 빠진 케이스를 병합 전에 잡는다 (§3.6 「느린 망」 · PRD-F9-35)
     PLATFORM_SLOW_API: '1',
