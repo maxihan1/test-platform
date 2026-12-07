@@ -151,6 +151,15 @@ describe('케이스걷기 — 그 케이스만 원문에서 잘라 낸다', () =
     it('걷기 전에도 안 쓰던 선언은 건드리지 않는다', () => {
       expect(걷음(원문, 'XQ-FN-102').글).toContain("const 안쓰던 = '처음부터 안 씀';");
     });
+
+    it('중괄호 없는 if 몸통의 대입문 · ...나머지 가 있는 구조 분해는 둔다 — 지우면 다음 문이 if 몸통이 되거나 나머지 값이 변경된다', () => {
+      const 위험 = 원문
+        .replace(" 주소 = await 주소읽기(); ", " if (true) 주소 = 'y'; await 주소읽기(); ")
+        .replace('  const 문구 = params.문구;', '  const { 문구, ...나머지 } = params;\n  void 나머지;');
+      const r = 걷음(위험, 'XQ-FN-102');
+      expect(r.글).toContain("if (true) 주소 = 'y'; await 주소읽기();");
+      expect(r.글).toContain('const { 문구, ...나머지 } = params;');
+    });
   });
 
   it('구간을 못 가른 파일 · 못 찾는 번호 · 변수 여럿 선언은 사유를 낸다', () => {

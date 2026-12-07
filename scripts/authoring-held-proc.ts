@@ -86,10 +86,12 @@ function 안쓰는선언(전: string, 후: string): string {
       const 내보냄 = ts.isVariableStatement(n) && n.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) === true;
       if (선언 !== undefined && !내보냄 && ts.isIdentifier(선언.name) && 사라짐(선언.name.text)) return 떼기(n as ts.Statement, 선언.initializer);
       const 대입 = 대입문(n);
-      if (대입 !== undefined && 사라짐((대입.left as ts.Identifier).text)) return 떼기(n as ts.Statement, 대입.right);
-      // `async ({ driver, params })` 의 params 처럼 구조 분해한 이름도 안 쓰이면 타입 검사가 막는다
-      if (ts.isObjectBindingPattern(n)) {
-        const 지울 = new Set(n.elements.flatMap((e, i) => (ts.isIdentifier(e.name) && e.dotDotDotToken === undefined && 사라짐(e.name.text) ? [i] : [])));
+      // 블록 바로 안의 문만 — 중괄호 없는 `if (x) 이름 = 값;` 을 지우면 다음 문이 if 몸통이 된다
+      const 블록안 = 대입 !== undefined && (ts.isBlock(n.parent) || ts.isSourceFile(n.parent));
+      if (대입 !== undefined && 블록안 && 사라짐((대입.left as ts.Identifier).text)) return 떼기(n as ts.Statement, 대입.right);
+      // `async ({ driver, params })` 의 params 처럼 구조 분해한 이름도 안 쓰이면 타입 검사가 막는다. `...나머지` 가 있으면 뺀 이름이 나머지로 들어가 두지 않는다
+      if (ts.isObjectBindingPattern(n) && n.elements.every((e) => e.dotDotDotToken === undefined)) {
+        const 지울 = new Set(n.elements.flatMap((e, i) => (ts.isIdentifier(e.name) && 사라짐(e.name.text) ? [i] : [])));
         if (지울.size > 0) return void 고침.push(...원소자리(n.elements, 지울, sf));
       }
       n.forEachChild(걷기);
