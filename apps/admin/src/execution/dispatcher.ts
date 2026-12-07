@@ -111,9 +111,9 @@ async function PC실행(runId: number, 단위들: 실행단위[]): Promise<void>
           await 잡기를늘린다(팜, pc.serial, fetch, 지금, pc.번호표);
           await 도는동안늘린다(
             async () => void (await 잡기를늘린다(팜, pc.serial, fetch, await 다시받기(), pc.번호표)),
-            // 실패 영상은 실행 단위 구간만 화면 통로에서 녹화한다 — 시험 · 호환성 실행은 남기지 않는다 (도메인/게임-연결 §3.10 "증적 · 결과")
+            // 실패 영상은 실행 단위 구간만 화면 통로에서 녹화한다. 시험 · 호환성 실행은 남기지 않는다 (도메인/게임-연결 §3.10 "증적 · 결과")
             () =>
-              PC영상을찍는다({ 팜, serial: pc.serial, 토큰: 지금, runId, execId: 단위.execId }, () =>
+              PC영상을찍는다({ 팜, serial: pc.serial, 토큰: 다시받기, runId, execId: 단위.execId }, () =>
                 runOne(runId, 단위, { udid: pc.serial, 토큰: 지금, 화면: pc.화면, 이름: pc.serial, 게임: pc.게임 }),
               ),
           );

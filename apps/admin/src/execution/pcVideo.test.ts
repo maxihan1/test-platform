@@ -1,4 +1,4 @@
-// 윈도우 PC 실패 영상 — 받은 시각으로 재생 속도 맞추기 · Pass 면 삭제 · Fail 이면 farm/video-1.mp4 · 끊기면 다시 붙기 (도메인/게임-연결 §3.10 "증적 · 결과")
+// 윈도우 PC 실패 영상. 받은 시각으로 재생 속도 맞추기 · Pass 면 삭제 · Fail 이면 farm/video-1.mp4 · 끊기면 다시 붙기 (도메인/게임-연결 §3.10 "증적 · 결과")
 
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -14,7 +14,7 @@ import { PC영상을찍는다, TS기록기, mp4로담는다 } from './pcVideo.js
 const 판정 = vi.hoisted(() => ({ 통과: false as boolean | null }));
 vi.mock('../db/index.js', () => ({ pool: { query: vi.fn(async () => ({ rows: [{ 통과: 판정.통과 }] })) } }));
 
-/** VISION 화면 통로 메시지 — 종류 1바이트(0 delta · 1 key · 2 config) + 시각 µs Float64(PC 는 NaN) + Annex-B */
+/** VISION 화면 통로 메시지. 종류 1바이트(0 delta · 1 key · 2 config) + 시각 µs Float64(PC 는 NaN) + Annex-B */
 function 메시지(종류: 0 | 1 | 2, 영상: Uint8Array): ArrayBuffer {
   const b = Buffer.alloc(9 + 영상.byteLength);
   b[0] = 종류;
@@ -71,7 +71,7 @@ afterEach(async () => {
 });
 
 describe('TS기록기 · mp4로담는다', () => {
-  it('실제 30초 동안 받은 50장은 mp4 에서도 30초다 — 인코더의 25fps(2초)가 아니라 받은 시각을 따른다', async () => {
+  it('실제 30초 동안 받은 50장은 mp4 에서도 30초다. 인코더의 25fps(2초)가 아니라 받은 시각을 따른다', async () => {
     const 기록기 = TS기록기();
     const 장 = 메시지들.filter((m) => new Uint8Array(m)[0] !== 2).length;
     expect(장).toBe(50);
@@ -91,7 +91,7 @@ describe('TS기록기 · mp4로담는다', () => {
     expect(길이(mp4)).toBeLessThanOrEqual(30.1);
   });
 
-  it('첫 키프레임 전 델타 · 설정 없는 키프레임은 버리고, 끊긴 뒤에는 다음 키프레임부터 쓴다', () => {
+  it('첫 키프레임 전 델타 · 설정 없는 키프레임은 버리고, 끊긴 뒤에는 새 설정 조각과 키프레임부터 쓴다', () => {
     const 기록기 = TS기록기();
     const [설정, 키, 델타] = [메시지들[0]!, 메시지들[1]!, 메시지들[2]!];
     expect(기록기.넣는다(new Uint8Array(델타), 0).length).toBe(0);
@@ -101,7 +101,9 @@ describe('TS기록기 · mp4로담는다', () => {
     expect(기록기.넣는다(new Uint8Array(델타), 2).length).toBeGreaterThan(0);
     기록기.끊겼다();
     expect(기록기.넣는다(new Uint8Array(델타), 3).length).toBe(0);
-    expect(기록기.넣는다(new Uint8Array(키), 4).length).toBeGreaterThan(0);
+    expect(기록기.넣는다(new Uint8Array(키), 4).length).toBe(0);
+    expect(기록기.넣는다(new Uint8Array(설정), 5).length).toBe(0);
+    expect(기록기.넣는다(new Uint8Array(키), 6).length).toBeGreaterThan(0);
   });
 
   it('담지 못하면 던지고 반쯤 쓴 파일을 남기지 않는다', async () => {
@@ -133,7 +135,8 @@ class 가짜소켓 implements 화면소켓 {
 }
 
 describe('PC영상을찍는다', () => {
-  const 자리 = { 팜: 'http://vision:4723', serial: 'pc-pc1', 토큰: 'tok', runId: 7, execId: 70 };
+  const 자리 = { 팜: 'http://vision:4723', serial: 'pc-pc1', 토큰: async () => 'tok', runId: 7, execId: 70 };
+  const 붙음 = (들: 가짜소켓[], n: number) => vi.waitFor(() => expect(들).toHaveLength(n));
   const 영상 = () => join(폴더, 'runs', '7', '70', 'farm', 'video-1.mp4');
   const 중간 = () => join(폴더, 'runs', '7', '70', 'pc-video.ts');
 
@@ -154,6 +157,7 @@ describe('PC영상을찍는다', () => {
     판정.통과 = false;
     const { 들, 주소들 } = 소켓들();
     await PC영상을찍는다(자리, async () => {
+      await 붙음(들, 1);
       들[0]!.onopen?.();
       들[0]!.흘린다(메시지들);
     });
@@ -168,23 +172,34 @@ describe('PC영상을찍는다', () => {
     process.env.PLATFORM_ARTIFACTS_DIR = 폴더;
     판정.통과 = true;
     const { 들 } = 소켓들();
-    await PC영상을찍는다(자리, async () => 들[0]!.흘린다(메시지들));
+    await PC영상을찍는다(자리, async () => {
+      await 붙음(들, 1);
+      들[0]!.흘린다(메시지들);
+    });
     expect(existsSync(영상())).toBe(false);
     expect(existsSync(중간())).toBe(false);
   });
 
-  it('VISION 이 통로를 닫으면 2초 뒤 다시 붙어 이어 받는다', async () => {
+  it('VISION 이 통로를 닫으면 2초 · 4초로 간격을 늘려 다시 붙고, 붙을 때마다 토큰을 다시 받는다', async () => {
     process.env.PLATFORM_ARTIFACTS_DIR = 폴더;
     판정.통과 = false;
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const { 들 } = 소켓들();
     try {
-      await PC영상을찍는다(자리, async () => {
+      let 몇번 = 0;
+      await PC영상을찍는다({ ...자리, 토큰: async () => `tok${String(++몇번)}` }, async () => {
+        await 붙음(들, 1);
         들[0]!.onclose?.({ code: 4000, reason: '느림' });
-        expect(들).toHaveLength(1);
-        vi.advanceTimersByTime(2_000);
+        await vi.advanceTimersByTimeAsync(2_000);
         expect(들).toHaveLength(2);
-        들[1]!.흘린다(메시지들);
+        들[1]!.onclose?.({ code: 4401, reason: '토큰' });
+        await vi.advanceTimersByTimeAsync(2_000);
+        expect(들).toHaveLength(2);
+        await vi.advanceTimersByTimeAsync(2_000);
+        expect(들).toHaveLength(3);
+        들[2]!.onopen?.();
+        expect(JSON.parse(들[2]!.보낸것[0]!)).toEqual({ token: 'tok3', peek: true });
+        들[2]!.흘린다(메시지들);
       });
     } finally {
       vi.useRealTimers();
