@@ -45,6 +45,8 @@ import { 살아있는기록, 잡기늘리기, 잡은기록들 } from './authorin
 import { 고른폰들, 첫빈디바이스 } from './authoring-phone-farm.js';
 import { 만든계정읽기 } from './authoring-phone-plan.js';
 import { 등록할줄, 만든계정가리기, 만든계정등록, 작성디바이스글 } from './authoring-role-accounts.js';
+import { 준비중계열기 } from './authoring-prep-relay.js';
+import { 준비중계환경 } from './authoring-run3-prep-hold.js';
 import { PC게임못함, 게임화면받기, 받은빌드이름, 빌드이름기다리기, 받은팜토큰, 앱링크갈기, 앱맵받기, 앱화면받기, 요청표시환경, 잡은폰놓기, 잡은폰토큰, 탐색환경, 팜주소 } from './authoring-app-screen.js';
 import { 코드자리비우기 } from './authoring-code-repos.js';
 import { 앱문구받기 } from './authoring-apk-strings.js';
@@ -167,7 +169,16 @@ async function 한건(
   let 방: 작업방 | null = null;
   try {
     방 = await 작업방준비(주소기지, 토큰, 서비스, 것, 판, 자식, 설정.폴더.폴더, 기록손);
-    if (방 !== null) await 사본에서(주소기지, 토큰, 서비스, 것, 판, 자식, 방, 출처, 자료들, 본문, 설정, 설정.폴더.폴더, 기록손, 박동, 이어작성원본);
+    if (방 !== null) {
+      // 실행 명령이 케이스 실행 직전에 관리 서버에 준비 · 잠금을 요청하는 중계. 자식에게는 토큰 대신 이 컴퓨터 안의 주소만 준다 (작성-환경.md "작성 중 실행 전 준비" · ARL-F5-01).
+      // 무엇이 던져도 닫는다 — 에이전트는 오래 살아 남은 중계가 요청마다 쌓인다
+      const 중계 = await 준비중계열기({ 주소기지, 토큰 }, 것.id);
+      try {
+        await 사본에서(주소기지, 토큰, 서비스, 것, 판, 자식, 방, 출처, 자료들, 본문, 설정, 설정.폴더.폴더, 기록손, 박동, 이어작성원본, 중계.주소);
+      } finally {
+        await 중계.닫기();
+      }
+    }
   } finally {
     // 성공·실패는 받은 기획서와 자식이 만든 것을 남기지 않는다. 중단은 7일 남긴다 —
     // 단 자식을 못 거뒀으면 손대지 않는다. 살아 있는 자식이 지우는 도중에 폴더를 링크로 바꿔 트리 밖을 지우게 할 수 있다.
@@ -194,6 +205,7 @@ async function 사본에서(
   손: 보고손,
   박동: 박동,
   이어작성원본: number | null,
+  준비중계주소: string,
 ): Promise<void> {
   const { 자리, 기준 } = 방;
   const 계획 = 자료계획(자료들, 자리.자료);
@@ -318,6 +330,7 @@ async function 사본에서(
     ...(설정.프로시저 === true ? { AUTHORING_PROCEDURE: '1' } : {}), // 빠른 검사의 절 검사가 집을 때의 스위치를 본다 — 돌려 보기는 파일 꼴로 가른다 (§3.6 「프로시저 절 · 프로시저 번호」)
     ...(PC !== undefined ? { [PC게임환경]: 'windows' } : {}), // 빠른 검사의 platforms 기준 · 돌려 보기 명령의 PC 갈래 (도메인/게임 §3.10 「작성 — PC 게임은 PC 에서 읽고 돌려 본다」)
     ...(디바이스글 === '' ? {} : { AUTHORING_DEVICES: 디바이스글 }), ...(쥘디바이스 === null ? {} : { PLATFORM_DEVICE_UDID: 쥘디바이스 }), AUTHORING_REQUEST: String(것.id), // 계획 틀림 줄에 요청 번호를 적는다 (§3.6 "검증" 2)
+    [준비중계환경]: 준비중계주소,
   };
   const 역방향 = 것.target === undefined ? undefined : { 화면만: 화면만인가(것, 자료들), 산출물폴더: join(자리.자료, 'out'), 제외: 설정.제외, 앱: 설정.종류 === 'APP', 게임: 설정.게임 === true };
   const 입구 = 입구고르기(자리.트리, 설정.종류, (글) => console.error(`[작성] ${것.id}번 ${글}`)); // 띄우기 전에 한 번 — 이어 띄워도 같은 입구다 (§3.6 「종류별 작성 AI」)

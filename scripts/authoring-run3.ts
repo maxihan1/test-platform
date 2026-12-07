@@ -13,6 +13,7 @@ import { type 돌린판, 돌린기록들, 앱케이스나누기, 케이스파일
 import { 바뀐것 } from './authoring-base-list.js';
 import { 앱서버확인 } from './authoring-app-server.js';
 import { 뒤돌기 } from './authoring-run3-bg.js';
+import { 실행전준비 } from './authoring-run3-prep-hold.js';
 import { 앱케이스말, 폰실행 } from './authoring-run3-game.js';
 import { Fail기록말 } from './authoring-run3-plan.js';
 import { 자리기다리기, 자리놓기 } from './authoring-slot.js';
@@ -22,6 +23,8 @@ import { 웹묶음계정, 케이스가쓴계정번호들 } from './authoring-web
 
 /** 웹 돌려 보기를 한 번 부를 때 돌릴 시간 — Bash 도구 상한이 10분이라 나눠 돈다. 웹 케이스는 30초 한도라 잘리지 않고, 나눠야 브라우저 자리가 돌아간다(폰 · PC 는 뒤에서 케이스 한도까지 돈다 — authoring-run3-bg) */
 export const 차례예산 = 7.5 * 60_000;
+/** 준비 차례를 기다리는 상한 — 넘으면 줄을 빼고 3(같은 명령을 다시 부른다)이다. 나머지 예산은 케이스 실행에 쓴다 */
+const 준비기다림 = 3 * 60_000;
 /** 앞 기록이 하나도 없을 때 한 회차 어림 — 응답 늦추기로 MKT 417건 × 3번을 65분에 돌았다(#303 · 회차당 약 3초) */
 export const 기본회차 = 4_000;
 /** 브라우저 자리를 받은 뒤 남길 예산 — 덜 남으면 기다리지 말고 「남은 것」으로 끝낸다 */
@@ -176,8 +179,7 @@ async function 자리받아(시작: number, 열쇠: string, 일: () => Promise<v
  * 기록은 `once-<묶음>-<번호>` 라 3회 판정에 안 섞인다.
  * 14644 보조는 이 명령이 없어 Playwright 를 손으로 120번 돌렸고 97번은 산출물 폴더를 안 갈라 넷이 서로 지울 수 있었다(PRD-F14-02)
  */
-async function 한번(트리: string, 결과폴더: string, 이름: string, 파일들: string[], 기기들: readonly string[], 추적: boolean, 산출물: string, 계정?: string): Promise<number> {
-  const 시작 = Date.now();
+async function 한번(트리: string, 결과폴더: string, 이름: string, 파일들: string[], 기기들: readonly string[], 추적: boolean, 산출물: string, 계정: string | undefined, 시작: number): Promise<number> {
   const 머리 = `once-${이름}`;
   const 돈: { 기기: string; 이름: string }[] = [];
   const 기록이름 = 부름기록이름(결과폴더, 머리);
@@ -288,7 +290,16 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   if (모드 === '한번') {
     if (주소없음()) return 2;
     if (휴대폰 && !휴대폰만) console.log('[1번 돌려 보기] 휴대폰은 안 돈다 — 1번은 기기 하나만 돈다. 휴대폰만 보려면 --mobile-only, 둘 다는 보조 한 판과 마지막 전체 돌려 보기에서 돈다');
-    return 한번(트리, 결과폴더, 이름, Object.keys(대상).sort(), 기기들, 추적, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts', 계정);
+    // 케이스 실행 직전마다 준비 주소 한 번 · 같은 준비 주소끼리 하나씩 (작성-환경.md "작성 중 실행 전 준비" · ARL-F5-01)
+    // 준비를 기다린 시간도 이번 호출의 예산에서 빠진다
+    const 시작 = Date.now();
+    const 쥠 = await 실행전준비(env, 결과폴더, env.PLATFORM_BASE_URL, 준비기다림);
+    if ('코드' in 쥠) return 쥠.코드;
+    try {
+      return await 한번(트리, 결과폴더, 이름, Object.keys(대상).sort(), 기기들, 추적, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts', 계정, 시작);
+    } finally {
+      await 쥠.풀기();
+    }
   }
 
   const 읽기 = () => {
@@ -305,6 +316,9 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   const 기록이름 = 부름기록이름(결과폴더, 머리);
   const 돈기록 = new Map<string, number>();
   // 기기마다 따로 고르고 나란히 돈다 — PC 는 다 돌았고 휴대폰만 남았으면 휴대폰만 돈다
+  // 실행할 것이 있을 때만 준비한다. 기다린 시간은 이번 호출의 예산에서 빠진다
+  const 쥠 = [...할일들.values()].some((h) => h.length > 0) ? await 실행전준비(env, 결과폴더, env.PLATFORM_BASE_URL, 준비기다림) : null;
+  if (쥠 !== null && '코드' in 쥠) return 쥠.코드;
   const 차례들 = await Promise.all(
     기기들.map(async (기기) => {
       const 할일 = 할일들.get(기기)!;
@@ -324,7 +338,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       });
       return 기다림 === null ? { ...고른, 자리없음: true } : { ...고른, 기다림 };
     }),
-  );
+  ).finally(() => 쥠?.풀기());
 
   const 뒤 = 읽기();
   const 이번파일 = new Set(차례들.flatMap((c) => c.파일들));

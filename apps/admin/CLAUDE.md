@@ -248,6 +248,7 @@
   - `XMV` (`catalog/devicePlan-db.test.ts` · `catalog/.plan-db-…`)
   - `XMD` (`authoring/devices-db.test.ts` · `xmd-agent`)
   - `XMR` (`authoring/roleAccounts-db.test.ts` · `xmr-agent`)
+  - `XPH` (`authoring/prepRoutes-db.test.ts` · `xph-agent`)
   - `XME` (`execution/multiDevice-db.test.ts`)
   - `XIT` · `XIU` (`execution/runItemTrial-db.test.ts`)
   지킬 것.

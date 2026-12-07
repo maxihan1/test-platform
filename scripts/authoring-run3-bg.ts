@@ -50,7 +50,8 @@ export async function 뒤돌기(결과폴더: string, 이름: string, 열쇠: st
     const 낸것 = 글(자리.로그);
     if (낸것 !== '') console.log(낸것);
     rmSync(자리.폴더, { recursive: true, force: true });
-    return Number.isInteger(코드) && 코드 >= 0 && 코드 <= 3 ? 코드 : 2;
+    // 4 는 준비 실패다(authoring-run3-prep-hold). 2 로 바꾸면 디바이스 문제로 읽혀 다시 할당한다
+    return Number.isInteger(코드) && 코드 >= 0 && 코드 <= 4 ? 코드 : 2;
   };
   const 이미 = 끝봄();
   if (이미 !== null) return 이미;

@@ -14,6 +14,7 @@ import authoringAssetRoutes from './authoring/assets.js';
 import authoringEditRoutes from './authoring/edit-routes.js';
 import authoringDecisionRoutes from './authoring/decisionRoutes.js';
 import authoringFunQaRoutes from './authoring/funQaRoutes.js';
+import authoringPrepRoutes from './authoring/prepRoutes.js';
 import authoringRoleAccountRoutes from './authoring/roleAccounts.js';
 import authoringRoutes from './authoring/routes.js';
 import btsDeployRoutes from './bts/deploy.js';
@@ -98,6 +99,7 @@ export function buildApp(sessionSecret = process.env.SESSION_SECRET ?? '') {
   app.register(guideAgentRoutes, { prefix: '/api' });
   app.register(appScreenAgentRoutes, { prefix: '/api' });
   app.register(authoringRoleAccountRoutes, { prefix: '/api' });
+  app.register(authoringPrepRoutes, { prefix: '/api' });
   app.register(trialRoutes, { prefix: '/api' });
   app.register(reportingRoutes, { prefix: '/api' });
   app.register(qaReportRoutes, { prefix: '/api' });
