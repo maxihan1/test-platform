@@ -144,13 +144,13 @@ describe.skipIf(연결 === undefined)('증적의 기기 정보', () => {
     const 폴더 = mkdtempSync(join(tmpdir(), 'xdm-'));
     vi.stubEnv('PLATFORM_ARTIFACTS_DIR', 폴더);
     try {
-      const 웹 = await 항목('XDM-031', 'desktop');
+      const 웹 = await 항목('XDM-041', 'desktop');
       await finishItem(웹, { historyId: 웹, status: 'FAIL', durationMs: 5, steps: [] });
       const 팜 = join(runDir(String(실행), String(웹)), FARM_EVIDENCE_DIR);
       mkdirSync(팜, { recursive: true });
       writeFileSync(join(팜, 'video-1.webm'), 'webm');
 
-      expect((await collectRun(실행))?.items.find((i) => i.tcId === 'XDM-031')?.farm).toBe('화면 영상 1개 — 실행 화면의 이 항목에서 받는다');
+      expect((await collectRun(실행))?.items.find((i) => i.tcId === 'XDM-041')?.farm).toBe('화면 영상 1개 — 실행 화면의 이 항목에서 받는다');
     } finally {
       vi.unstubAllEnvs();
       rmSync(폴더, { recursive: true, force: true });
