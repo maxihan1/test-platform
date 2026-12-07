@@ -290,7 +290,7 @@ describe('기록남기며비우기 — 끊긴 자리부터 다시 시작할 때 
     expect(readFileSync(join(임시, 'gate3-part-shop-2.json'), 'utf8')).toBe('{"보조":1}');
   });
 
-  it('기획서와 다름 표시는 남기고 같은 Fail 을 세는 줄은 삭제한다 — 표시가 없으면 이어하기 뒤 같은 케이스를 다시 실행한다(MDA #16183 → #16190)', () => {
+  it('기획서와 다름 표시와 Fail 을 누적으로 세는 줄을 남긴다 — 없으면 이어하기 뒤 같은 케이스를 다시 실행하고 0 부터 센다(MDA #16183 → #16190 · ARL D5)', () => {
     const 임시 = mkdtempSync(join(tmpdir(), 'gate3-임시-'));
     writeFileSync(다름파일(임시), 'MDA-001 금액 다름\n');
     빨강줄적기(임시, 'gate3-app', [{ 파일: 'mda/TP-001.spec.ts', tcId: 'MDA-001', 수정: 1, 오류: '값 다름' }]);
@@ -302,8 +302,8 @@ describe('기록남기며비우기 — 끊긴 자리부터 다시 시작할 때 
     });
 
     expect([...다름읽기(임시)]).toEqual(['MDA-001']);
-    expect(빨강줄읽기(임시, 'gate3-app')).toEqual([]);
-    expect(빨강줄읽기(임시, 'gate3-game')).toEqual([]);
+    expect(빨강줄읽기(임시, 'gate3-app')).toEqual([{ 파일: 'mda/TP-001.spec.ts', tcId: 'MDA-001', 수정: 1, 오류: '값 다름' }]);
+    expect(빨강줄읽기(임시, 'gate3-game')).toEqual([{ 파일: 'mdo/TP-001.spec.ts', tcId: 'MDO-001', 수정: 1, 오류: '값 다름' }]);
   });
 });
 
