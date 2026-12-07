@@ -15,15 +15,6 @@ import { 도는중, 준비실패 } from './runState.js';
 import { 걸린글 } from './trialView.js';
 import { 그중미확정글 } from './unconfirmed.js';
 
-/** ⑤ 실행 중. 시험 실행과 같은 화면이고 맨 위 띠만 다르다 (2026-12-07 사용자) */
-function 진행내용({ data, 진행목록, 남은ms }: { data: RunDetail; 진행목록: 항목진행[]; 남은ms: number | null }) {
-  return (
-    <>
-      <정식진행내용 data={data} 진행목록={진행목록} 남은ms={남은ms} />
-    </>
-  );
-}
-
 function 완료내용({ data, onClose }: { data: RunDetail; onClose: () => void }) {
   const t말 = use말();
   const 언어 = use언어();
@@ -129,7 +120,7 @@ export function RunProgressModal({
       }
     >
       {도는가 ? (
-        <진행내용 data={data} 진행목록={진행목록} 남은ms={남은ms} />
+        <정식진행내용 data={data} 진행목록={진행목록} 남은ms={남은ms} />
       ) : (
         <>
           {덧붙임}

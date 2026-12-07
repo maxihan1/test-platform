@@ -25,33 +25,32 @@ export function 시험제목(t: 말, 시험: 여러건시험): string {
   return 지금 !== null && 지금.전체 > 1 ? t('시험 실행 · {전체}번 중 {차례}번째', { 차례: 지금.차례, 전체: 지금.전체 }) : t('시험 실행');
 }
 
-/** 시험 실행 중 · 결과 창 맨 위 띠. 시작 확인 창의 회색 띠와 같은 말이다. 늦추는 동안은 오른쪽 끝에 그 사실을 적는다 */
-function 띠({ 늦춤 }: { 늦춤: boolean }) {
-  const t = use말();
-  return (
-    <p className="trial-band">
-      <b>{t('시험 실행')}</b> {t('결과는 이 창에서만 보이고 실행 기록에 남지 않습니다')}
-      {늦춤 ? <span className="r">{t('동작마다 1초씩 천천히 실행')}</span> : null}
-    </p>
-  );
-}
 
 export function 시험화면({ 시험, 케이스들, env, 앱 = '' }: { 시험: 여러건시험; 케이스들: CaseRow[]; env: string; /** 애플리케이션 이름 — 실행 중 띠가 적는다 */ 앱?: string }) {
   if (시험.보기 === 'running') return <진행 시험={시험} 케이스들={케이스들} env={env} 앱={앱} />;
+  // 결과 띠도 실행 중과 같은 테스트 정보다 (도메인/실행 §8.16 ④ — ③ 과 같다)
   return (
     <>
-      <띠 늦춤={false} />
+      <결과띠 시험={시험} 케이스들={케이스들} env={env} 앱={앱} />
       <시험결과 시험={시험} 케이스들={케이스들} env={env} mobileOn={시험.mobileOn} />
     </>
   );
 }
 
+function 결과띠({ 시험, 케이스들, env, 앱 }: { 시험: 여러건시험; 케이스들: CaseRow[]; env: string; 앱: string }) {
+  const t = use말();
+  const 디바이스 = [...new Set(Object.values(시험.줄들).flat().map((칸) => t(PLATFORM_LABEL[칸.platform])))].join(' / ');
+  return <실행정보띠 정식={false} 정보={[앱, t('대상 서버 {서버}', { 서버: env }), 디바이스, t('케이스 {건수}건', { 건수: 케이스들.length })]} />;
+}
+
 /** 시험 줄 하나의 상태. 같은 프로시저는 시험 하나로 같이 돌아 모두 run 으로 온다. 지금 케이스 앞은 판정 전이라 Not tested, 뒤는 대기다 (2026-12-07 사용자) */
-function 줄상태of(줄: 시험줄, c: CaseRow, 지금케이스: CaseRow | undefined, 첫케이스: boolean): 줄상태 {
+function 줄상태of(줄: 시험줄, c: CaseRow, 지금케이스: CaseRow | undefined, 첫케이스: boolean, 모르는케이스: boolean): 줄상태 {
   if (줄.종류 === 'wait') return 'wait';
   if (줄.종류 === 'done') return 줄.결과.status === 'PASS' ? 'pass' : 줄.결과.status === 'FAIL' ? 'fail' : 시험막힘(줄.결과) ? 'blocked' : 'na';
   if (줄.종류 !== 'run') return 'na';
   if (c.procId == null) return 'run';
+  // 알린 케이스가 창에 없다(프로시저 케이스를 못 받아 온 창) — 앞뒤를 모르니 진행 중을 짐작하지 않는다
+  if (모르는케이스) return 'wait';
   // 지금 케이스를 아직 모르면(첫 단계 전 · 옛 서버) 프로시저 첫 케이스가 도는 것으로 둔다
   if (지금케이스?.procId !== c.procId) return 첫케이스 ? 'run' : 'wait';
   const 앞뒤 = (c.procSeq ?? 0) - (지금케이스.procSeq ?? 0);
@@ -83,7 +82,7 @@ function 진행({ 시험, 케이스들, env, 앱 }: { 시험: 여러건시험; �
   const 줄목록: 진행줄[] = 순서.flatMap((c) =>
     (줄들[c.tcId] ?? []).map((칸) => {
       const 첫케이스 = 순서.find((o) => o.procId != null && o.procId === c.procId && (줄들[o.tcId] ?? []).some((k) => k.platform === 칸.platform)) === c;
-      return { 키: `${c.tcId}·${칸.platform}`, tcId: c.tcId, 이름: c.name, procId: c.procId ?? null, procName: c.procName ?? null, 상태: 줄상태of(칸.줄, c, 지금케이스, 첫케이스), 디바이스: t(PLATFORM_LABEL[칸.platform]) };
+      return { 키: `${c.tcId}·${칸.platform}`, tcId: c.tcId, 이름: c.name, procId: c.procId ?? null, procName: c.procName ?? null, 상태: 줄상태of(칸.줄, c, 지금케이스, 첫케이스, 지금?.케이스 !== undefined && 지금케이스 === undefined), 디바이스: t(PLATFORM_LABEL[칸.platform]) };
     }),
   );
   // 요약은 판정이 실제로 난 줄만 센다. 프로시저가 지나간 판정 전 케이스는 줄에서만 Not tested 다 — 정식 실행 요약(서버 counts)과 같다

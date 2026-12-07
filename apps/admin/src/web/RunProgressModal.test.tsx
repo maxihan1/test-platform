@@ -381,9 +381,9 @@ describe('진행 창 왼쪽 목록은 프로시저 헤더 아래 케이스 줄�
   it('프로시저마다 헤더 한 줄에 이름 · 번호 · 건수 · 판정 수를 적고 구획 이름은 없다', () => {
     그리기();
     expect([...document.querySelectorAll('.lv-proc')].map((b) => b.textContent)).toEqual([
-      '▾ZZR-TP-1 이름ZZR-TP-1 · 2건 · Pass 1 · Fail 1',
-      '▾ZZR-TP-2 이름ZZR-TP-2 · 2건 · Not tested 1',
-      '▾ZZR-TP-3 이름ZZR-TP-3 · 1건',
+      '▾ZZR-TP-1 이름ZZR-TP-1 · 케이스 2건 · Pass 1 · Fail 1',
+      '▾ZZR-TP-2 이름ZZR-TP-2 · 케이스 2건 · Not tested 1',
+      '▾ZZR-TP-3 이름ZZR-TP-3 · 케이스 1건',
     ]);
     expect(document.querySelector('.ih')).toBeNull();
   });

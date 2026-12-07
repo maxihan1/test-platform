@@ -45,7 +45,7 @@ describe('프로시저 헤더와 케이스 줄', () => {
 
     const 머리 = document.querySelector('.lv-proc')!;
     expect(머리.querySelector('.lv-proc-name')?.textContent).toBe('결제 흐름');
-    expect(머리.querySelector('.lv-sub')?.textContent).toBe('MTA-TP-022 · 5건 · Not tested 2');
+    expect(머리.querySelector('.lv-sub')?.textContent).toBe('MTA-TP-022 · 케이스 5건 · Not tested 2');
     const 줄들 = [...document.querySelectorAll('.lv-case')];
     expect(줄들.map((li) => [li.querySelector('.lv-seq')?.textContent, li.querySelector('.mono')?.textContent])).toEqual([
       ['1', 'ZZL-001'],

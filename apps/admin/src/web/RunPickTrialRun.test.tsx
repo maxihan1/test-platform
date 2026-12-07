@@ -137,6 +137,13 @@ describe('시험 실행 중 — 시안 A ③', () => {
 
       await waitFor(() => expect(알약들()).toEqual(['진행 중', '대기', '대기']), { timeout: 4000 });
     });
+
+    it('창에 없는 케이스를 지금 케이스로 알리면(프로시저 케이스를 못 받아 온 창) 진행 중을 짐작하지 않는다', async () => {
+      시작하기([{ status: 'RUNNING', step: { seq: 1, title: '결제한다', elapsedMs: 500, tcId: 'ZRS-009' } }]);
+
+      await waitFor(() => expect(document.querySelector('.lv-steps-h')?.textContent).toContain('단계'), { timeout: 4000 });
+      await waitFor(() => expect(알약들()).toEqual(['대기', '대기', '대기']), { timeout: 4000 });
+    });
   });
 
   it('모바일 차례면 장면 칸에 가상 디바이스라고 적고 장면 칸은 좁히지 않는다', async () => {

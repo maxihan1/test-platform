@@ -65,7 +65,7 @@ describe('프로시저 헤더', () => {
 
     const 머리 = document.querySelector('.lv-proc')!;
     expect(머리.querySelector('.lv-proc-name')?.textContent).toBe('P-1 이름');
-    expect(머리.querySelector('.lv-sub')?.textContent).toBe('P-1 · 5건 · Pass 1 · Fail 1 · Not tested 2');
+    expect(머리.querySelector('.lv-sub')?.textContent).toBe('P-1 · 케이스 5건 · Pass 1 · Fail 1 · Not tested 2');
     expect(케이스줄들().map((li) => li.querySelector('.lv-seq')?.textContent)).toEqual(['1', '2', '3', '4', '5', '']);
   });
 
@@ -221,5 +221,25 @@ describe('큰 실행 · 제목 모르는 단계 · PC 기다림', () => {
 
     expect(screen.getByText('사용 가능한 Windows PC 를 기다리는 중')).toBeTruthy();
     expect(screen.queryByText('사용할 디바이스를 찾는 중')).toBeNull();
+  });
+
+  it('케이스가 200건을 넘는 프로시저 하나는 펼쳐도 지금 줄 앞뒤 100줄만 그린다 — 덩어리 자르기가 듣지 않는 경우다', () => {
+    const 줄들 = Array.from({ length: 250 }, (_, i) => 안(`ZZV-${String(i).padStart(3, '0')}`, i < 150 ? 'na' : i === 150 ? 'run' : 'wait'));
+    그린다(줄들);
+
+    expect(케이스줄들()).toHaveLength(100);
+    expect(케이스줄들()[0]!.querySelector('.lv-seq')?.textContent).toBe('131');
+    expect(document.querySelector('.lv-case.cur .lv-sub')?.textContent).toBe('ZZV-150');
+    expect(document.querySelector('.lv-more')?.textContent).toBe('그중 100건만 보입니다');
+  });
+
+  it('크게 보던 장면이 사라진 뒤 같은 키의 장면이 다시 와도 크게 열리지 않는다', () => {
+    const { rerender } = 그린다([줄('ZZV-001', 'run')], { 장면들: [장면하나('시작')] });
+    fireEvent.click(screen.getByRole('button', { name: '크게 보기' }));
+    expect(document.querySelector('.lv-left')).toBeNull();
+
+    rerender(<실행중화면 요약={요약()} 줄들={[줄('ZZV-001', 'run')]} 단계={null} 장면들={[]} />);
+    rerender(<실행중화면 요약={요약()} 줄들={[줄('ZZV-001', 'run')]} 단계={null} 장면들={[장면하나('시작')]} />);
+    expect(document.querySelector('.lv-left')).not.toBeNull();
   });
 });

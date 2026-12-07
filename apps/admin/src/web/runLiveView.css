@@ -193,6 +193,19 @@
   grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
 }
 
+/* 두 건이 동시에 실행 중이면 장면 헤더에 그 항목의 케이스 · 단계 · 경과/제한을 적는다 */
+.lv-scene .live-head .lv-scene-info {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lv-scene .live-head .lv-scene-info + .lc-zoom {
+  margin-left: 0;
+}
+
 /* 크게 보기는 장면 머리 오른쪽 끝이다. 카드용 규칙(trialLive.css .lc-zoom)은 그림 위에 띄워 둔다 */
 .lv-scene .live-head .lc-zoom {
   position: static;

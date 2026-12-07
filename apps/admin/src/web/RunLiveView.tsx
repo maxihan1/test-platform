@@ -85,7 +85,7 @@ function 프로시저머리({ d, 열림, on펼침 }: { d: 덩어리; 열림: boo
       <span className="lv-proc-t">
         <span className="lv-proc-name">{d.procName}</span>
         <span className="lv-sub">
-          <span className="mono">{d.procId}</span> · {t('{건수}건', { 건수: d.줄들.length })}
+          <span className="mono">{d.procId}</span> · {t('케이스 {건수}건', { 건수: d.줄들.length })}
           {수.map(([이름, n]) => ` · ${이름} ${String(n)}`).join('')}
         </span>
       </span>
@@ -115,6 +115,15 @@ const 앞덩어리 = 20;
 const 그릴덩어리 = 100;
 
 const 건수 = (ds: 덩어리[]) => ds.reduce((n, d) => n + d.줄들.length, 0);
+
+/** 펼친 덩어리 하나가 줄최대를 넘으면 그 안에서도 지금 줄 앞뒤만 그린다 — 케이스 2000건짜리 프로시저 하나면 덩어리 자르기가 듣지 않는다 */
+export function 덩어리안자리(줄들: 진행줄[]): { 시작: number; 끝: number } {
+  if (줄들.length <= 줄최대) return { 시작: 0, 끝: 줄들.length };
+  const 찾기 = (상태: 줄상태) => 줄들.findIndex((줄) => 줄.상태 === 상태);
+  const 기준 = [찾기('run'), 찾기('wait')].find((i) => i >= 0) ?? 줄들.length - 1;
+  const 시작 = Math.max(0, Math.min(기준 - 앞덩어리, 줄들.length - 그릴덩어리));
+  return { 시작, 끝: 시작 + 그릴덩어리 };
+}
 
 /** 그릴 덩어리와 앞뒤로 접은 건수. 실행 중인 덩어리가 없으면 첫 대기, 그것도 없으면(다 완료) 끝에서 앞으로 센다 */
 export function 보일자리(덩어리들: 덩어리[], 줄수: number): { 보일: 덩어리[]; 앞남은: number; 뒤남은: number } {
@@ -161,10 +170,16 @@ function 케이스목록({ 줄들 }: { 줄들: 진행줄[] }) {
             {d.procId === null ? null : <프로시저머리 d={d} 열림={열림} on펼침={() => set누름((앞) => ({ ...앞, [d.키]: !열림 }))} />}
             {!열림 ? null : (
               <ul>
-                {d.줄들.map((줄, i) => (
+                {d.줄들.slice(덩어리안자리(d.줄들).시작, 덩어리안자리(d.줄들).끝).map((줄, n) => {
+                  const i = 덩어리안자리(d.줄들).시작 + n;
+                  return (
                   <케이스줄 key={줄.키} 줄={줄} 차례={d.procId === null ? null : i + 1} 디바이스보임={디바이스보임} {...(줄.키 === 지금키 && { 지금: 지금줄 })} />
-                ))}
+                  );
+                })}
               </ul>
+            )}
+            {!열림 || d.줄들.length <= 줄최대 ? null : (
+              <p className="hint lv-more">{t('그중 {건수}건만 보입니다', { 건수: 그릴덩어리 })}</p>
             )}
           </section>
         );
@@ -223,6 +238,10 @@ export function 실행중화면({
   const [크게, set크게] = useState<string | null>(null);
   // 크게 보던 장면이 끝나면 저절로 돌아온다
   const 큰것 = 장면들.find((장) => 장.키 === 크게);
+  // 크게 보던 장면이 사라지면 기억도 비운다. 같은 키의 장면이 다음에 오면 누르지 않았는데 크게 열렸다
+  useEffect(() => {
+    if (크게 !== null && 큰것 === undefined) set크게(null);
+  }, [크게, 큰것]);
   const 그릴것 = 큰것 === undefined ? 장면들 : [큰것];
   const 지금단계 = 단계?.줄들.find((줄) => 줄.상태 === 'now')?.seq;
 
