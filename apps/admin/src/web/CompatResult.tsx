@@ -129,6 +129,7 @@ export function CompatResult({ runId, service, 쓰나 }: { runId: number; servic
         </div>
         <CompatCards
           runId={runId}
+          플랫폼={data.run.platform}
           묶음들={묶음들}
           rows={data.rows}
           devices={data.devices}

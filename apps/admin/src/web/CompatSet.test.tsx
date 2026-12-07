@@ -82,7 +82,8 @@ describe('새 호환성 세트', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: '디바이스 선택' }));
     const 상자 = within(screen.getByRole('dialog', { name: '디바이스 선택' }));
-    expect(상자.getByText('Device VISION 등록 디바이스 5대')).toBeTruthy();
+    expect(상자.getByText(/Device VISION 등록 Android 디바이스 5대/)).toBeTruthy();
+    expect(compatApi.devices).toHaveBeenCalledWith('android');
     const 같은 = 상자.getAllByRole('checkbox', { name: 'Galaxy S21+ SM-G996N' });
     expect((같은[0] as HTMLInputElement).disabled).toBe(false);
     expect((같은[1] as HTMLInputElement).disabled).toBe(true);
@@ -119,7 +120,55 @@ describe('새 호환성 세트', () => {
   });
 });
 
+describe('PC 게임(Windows) 세트', () => {
+  const PC = (serial: string, model: string, 더: Partial<CompatDevice> = {}): CompatDevice => ({ serial, model, platform: 'windows', formFactor: 'pc', manufacturer: 'Windows', os: '10.0.26100', resolution: '1920x1080', state: 'IDLE', ...더 });
+
+  it('Windows 디바이스만 부르고, 선택 창은 PC 열을 보이고 같은 모델 토글이 없으며, 모델별 1대 없이 저장한다', async () => {
+    차림();
+    const 부름 = vi.spyOn(compatApi, 'devices').mockResolvedValue({ devices: [PC('pc-pc1', 'pc-pc1'), PC('pc-pc2', 'pc-pc2', { os: '10.0.22631', resolution: '2560x1440' })] });
+    vi.spyOn(compatApi, 'preview').mockResolvedValue({ auto: [], coverage: { covered: 0, total: 0, fallback: true }, uncovered: [] });
+    const 만들기 = vi.spyOn(compatApi, 'create').mockResolvedValue({ id: 9 });
+    render(<CompatSet envs={[]} id="new" serviceId={8} service="CGP" kind="GAME" gamePlatform="windows" 쓰나 />);
+    expect(await screen.findByText('Windows 디바이스에서 실행되는 케이스가 없습니다')).toBeTruthy();
+    expect(부름).toHaveBeenCalledWith('windows');
+    expect(screen.getByText('대상 플랫폼')).toBeTruthy();
+    expect(screen.getByText('PC 게임은 Windows 디바이스로만 실행합니다')).toBeTruthy();
+    expect(await screen.findByText(/Device VISION 에 등록된 Windows 디바이스 2대 중에서 선택합니다/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: '디바이스 선택' }));
+    const 상자 = within(screen.getByRole('dialog', { name: '디바이스 선택' }));
+    expect(상자.getByText(/Device VISION 등록 Windows 디바이스 2대/)).toBeTruthy();
+    expect(상자.getByRole('columnheader', { name: 'PC 이름' })).toBeTruthy();
+    expect(상자.queryByRole('columnheader', { name: '제조사' })).toBeNull();
+    expect(상자.queryByRole('checkbox', { name: '같은 모델은 1대만' })).toBeNull();
+    expect(상자.getByRole('searchbox', { name: 'PC 이름 검색' })).toBeTruthy();
+    fireEvent.click(상자.getByRole('button', { name: '2560x1440' }));
+    expect(상자.queryByRole('checkbox', { name: 'pc-pc1' })).toBeNull();
+    fireEvent.click(상자.getByRole('checkbox', { name: 'pc-pc2' }));
+    fireEvent.click(상자.getByRole('button', { name: '선택 완료' }));
+
+    expect(screen.getByText('Windows 10.0.22631')).toBeTruthy();
+    fireEvent.change(screen.getByRole('textbox', { name: '세트 이름' }), { target: { value: 'PC 해상도' } });
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    물음누름('저장');
+    await waitFor(() => expect(만들기).toHaveBeenCalledWith({ serviceId: 8, name: 'PC 해상도', onePerModel: false, devices: [{ serial: 'pc-pc2' }], addedCases: [] }));
+  });
+});
+
 describe('저장한 호환성 세트', () => {
+  it('미커버 화면은 12개까지 보이고 나머지는 더 보기로 편다', async () => {
+    차림();
+    const 많은 = Array.from({ length: 14 }, (_, i) => ({ key: `app:S${String(i)}`, name: `화면 ${String(i + 1)}` }));
+    vi.spyOn(compatApi, 'set').mockResolvedValue({ ...상세, uncovered: 많은 });
+    render(<CompatSet envs={[]} id={3} serviceId={7} service="MKA" kind="APP" 쓰나 />);
+    expect(await screen.findByText('화면 12')).toBeTruthy();
+    expect(screen.queryByText('화면 13')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '외 2개 더 보기' }));
+    expect(screen.getByText('화면 14')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '접기' }));
+    expect(screen.queryByText('화면 13')).toBeNull();
+  });
+
   it('자동 선택 · 직접 추가 · 미커버 화면 · 예상 소요 시간을 보인다', async () => {
     차림();
     render(<CompatSet envs={[]} id={3} serviceId={7} service="MKA" kind="APP" 쓰나 />);

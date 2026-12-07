@@ -52,7 +52,7 @@ const 디바이스 = (serial: string, marketName: string): CompatDevice => ({ se
 const 후보값 = (덮: Partial<후보> = {}): 후보 => ({
   services: [{ prefix: 'MTA', name: 'Mastodon 앱', kind: 'APP', procedure: false, fn: 30, ui: 0, device: true }],
   scenarios: [],
-  compatSets: [{ id: 5, name: 'MDA 주요 모델', service: 'MTA', devices: ['A32', 'P7'] }],
+  compatSets: [{ id: 5, name: 'MDA 주요 모델', service: 'MTA', platform: 'android', devices: ['A32', 'P7'] }],
   ...덮,
 });
 
@@ -123,6 +123,30 @@ describe('정기 실행 마법사 디바이스 예약', () => {
     fireEvent.click(within(창()).getByRole('button', { name: '저장' }));
     물음누름('저장');
     await waitFor(() => expect(고치기).toHaveBeenCalledWith(4, expect.objectContaining({ devices: ['S21'], reserveMinutes: 90 })));
+  });
+
+  it('PC 게임(Windows) 애플리케이션의 호환성 줄은 예약하지 않는다 — 그 줄만 담으면 칸이 없고, 섞이면 그 PC 를 빼고 예약한다', async () => {
+    const 후 = 후보값({
+      services: [...후보값().services, { prefix: 'CGP', name: 'Cats Go! PC', kind: 'GAME', procedure: false, fn: 5, ui: 0, device: false }],
+      compatSets: [{ id: 6, name: 'PC 해상도', service: 'CGP', platform: 'windows', devices: ['pc-pc1'] }],
+    });
+    vi.spyOn(schedApi, 'candidates').mockResolvedValue(후);
+    const 바쁨 = vi.spyOn(schedApi, 'deviceBusy').mockResolvedValue({ conflicts: [] });
+    const PC줄 = { kind: 'COMPAT' as const, service: 'CGP', tcIds: null, compatSetId: 6, label: 'PC 해상도' };
+    // PC 게임 애플리케이션이 내게 배정되지 않아 앱들에 없어도 candidates 의 platform 으로 안다
+    const 그리기 = (세트: 세트) => render(<SchedWizard projectId={18} 세트={세트} 세트들={[세트]} 앱들={[앱]} onClose={() => undefined} on저장={() => undefined} />);
+
+    그리기(세트하나({ items: [PC줄], envs: [{ service: 'CGP', env: 'qa' }], reserve: null }));
+    await 넷째단계로();
+    expect(within(창()).queryByLabelText('완료 시각')).toBeNull();
+    expect(compatApi.devices).not.toHaveBeenCalled();
+    cleanup();
+
+    그리기(세트하나({ devices: ['S21'], reserveMinutes: 60, items: [{ kind: 'FN', service: 'MTA', tcIds: null, label: '기능 전체' }, PC줄] }));
+    await 넷째단계로();
+    await waitFor(() => expect(바쁨).toHaveBeenCalled());
+    expect(바쁨.mock.calls[0]![0].serials).toEqual(['S21']);
+    expect(within(창()).queryByText(/호환성 세트 "PC 해상도"/u)).toBeNull();
   });
 
   it('Device VISION 에서 빠진 디바이스는 칸 · 요약 · 저장 본문에서 뺀다', async () => {

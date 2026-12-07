@@ -163,6 +163,8 @@ describe.skipIf(연결 === undefined)('호환성 Windows 세트 · 실행', { ti
     ]);
     expect(부름.filter((x) => x.includes('/api/devices/') && !x.endsWith('/extend'))).toEqual(['POST /api/devices/pc-pc1/hold', 'POST /api/devices/pc-pc1/install', 'DELETE /api/devices/pc-pc1/hold']);
     expect(PC가비었나()).toBe(true);
+    const 결과 = await app.inject({ method: 'GET', url: `/api/compat-runs/${String(runId)}` });
+    expect(결과.json<{ run: { platform: string } }>().run.platform).toBe('windows');
   });
 
   it('설치가 실패하면 그 상태의 케이스를 그 문장으로 NA 로 닫는다', async () => {
