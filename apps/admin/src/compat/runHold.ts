@@ -4,6 +4,7 @@
 import { 잡는다, 폰을돌려준다 } from '../execution/farm.js';
 import { 깐다 } from '../execution/pcFarm.js';
 import { PC를놓는다, PC를바로잡는다 } from '../execution/phone.js';
+import { 실행이놓는다 } from '../sched/reserveRun.js';
 import { 예약번호표인가, 예약이지났나 } from '../sched/reserveTicket.js';
 import { type 호환성디바이스, 호환성디바이스목록 } from './devices.js';
 import type { 실행재료 } from './runEngine.js';
@@ -54,6 +55,18 @@ export async function 상태재료(재: 실행재료, serial: string, 케이스�
   if ('게임' in 깔음) return { ...재, app: 깔음.게임 };
   for (const c of 케이스들) await 케이스끝(c.id, { status: 'NA', failedStep: null, steps: [], error: { message: 깔음.까닭 }, checkState: null });
   return null;
+}
+
+/**
+ * 상태를 마치면 디바이스를 반납하고, Windows 상태면 잡아보기가 쥔 PC 대기열 자리도 비운다 — 기다리던 정식 실행의 PC 항목이 이어서 돈다.
+ * 반납이 던져도 자리는 비운다. 안 비우면 admin 을 다시 켤 때까지 이 서버의 PC 실행이 모두 막힌다
+ */
+export async function 상태놓기(재: 실행재료, serial: string, 번호표: string): Promise<void> {
+  try {
+    await 실행이놓는다(재.runId, 재.팜, serial, fetch, 재.토큰, 번호표);
+  } finally {
+    if (재.플랫폼 === 'windows') PC를놓는다();
+  }
 }
 
 async function 할당해보기(재: 실행재료, serial: string, model: string, 케이스수: number, 번호표: string): Promise<상태폰 | null | '없음' | '예약지남'> {

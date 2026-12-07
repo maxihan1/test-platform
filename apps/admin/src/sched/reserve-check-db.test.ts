@@ -69,6 +69,19 @@ describe.skipIf(연결 === undefined)('정기 실행 디바이스 예약 점검 
     }
   });
 
+  it('다른 디바이스 줄과 같이 담아도 PC 게임(Windows) 호환성 세트의 PC 는 예약하지 않는다', async () => {
+    const { pool } = 차림;
+    await pool.query(`UPDATE service SET kind = 'GAME', game_platform = 'windows' WHERE id = $1`, [차림.웹앱]);
+    await pool.query(`UPDATE compat_set SET service_id = $2 WHERE id = $1`, [차림.호환성세트, 차림.웹앱]);
+    try {
+      const id = await 만들기(기본({ items: [{ kind: 'FN', service: 'XKW', tcIds: null }, { kind: 'COMPAT', compatSetId: 차림.호환성세트 }] }));
+      expect(new Set((await 줄들(id)).map((r) => r.serial))).toEqual(new Set(['XKW-D1']));
+    } finally {
+      await pool.query(`UPDATE compat_set SET service_id = $2 WHERE id = $1`, [차림.호환성세트, 차림.앱]);
+      await pool.query(`UPDATE service SET kind = 'SCREEN', game_platform = NULL WHERE id = $1`, [차림.웹앱]);
+    }
+  });
+
   it('끄면 곧 시작할 예약은 취소하고, 이미 시작한 예약은 번호표로 반납하고, 실행 중인 회차의 예약은 둔다', async () => {
     const id = await 만들기(기본());
     const [곧, 시작, 실행중] = await 줄들(id);

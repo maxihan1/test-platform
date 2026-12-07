@@ -15,8 +15,9 @@ async function 시간대맞나(tz: string): Promise<boolean> {
   return r.rows[0]!.분 % 30 === 0;
 }
 
-async function 호환성디바이스들(줄들: readonly 줄[]): Promise<string[]> {
-  const 번호들 = 줄들.flatMap((x) => (x.kind === 'COMPAT' && x.compatSetId !== null ? [x.compatSetId] : []));
+// PC 게임(Windows) 호환성 줄은 예약하지 않으니 그 PC 도 대수에 안 센다 (디바이스줄인가)
+async function 호환성디바이스들(줄들: readonly 줄[], 재: 재료): Promise<string[]> {
+  const 번호들 = 줄들.flatMap((x) => (x.kind === 'COMPAT' && x.compatSetId !== null && 디바이스줄인가(x, 재) ? [x.compatSetId] : []));
   if (번호들.length === 0) return [];
   const r = await pool.query<{ serial: string }>(
     "SELECT DISTINCT d->>'serial' AS serial FROM compat_set cs CROSS JOIN jsonb_array_elements(cs.devices) d WHERE cs.id = ANY($1::bigint[]) AND d->>'serial' IS NOT NULL",
@@ -55,7 +56,7 @@ export async function 예약칸문제(b: { at: string; devices?: string[]; reser
   if (b.devices === undefined || b.reserveMinutes === undefined) return 'devices: 디바이스를 쓰는 테스트가 있어 디바이스와 완료 시각을 선택해야 합니다';
   if (!/:(00|30)$/.test(b.at)) return 'at: 디바이스를 예약하는 세트는 시각을 정시나 30분으로 정합니다';
   if (!(await 시간대맞나(tz))) return `tz: ${tz} 는 UTC 와 30분 단위로 맞지 않아 디바이스를 예약하지 못합니다`;
-  if (new Set([...b.devices, ...(await 호환성디바이스들(줄들))]).size > 최대대수) return `devices: 디바이스 예약은 호환성 세트 디바이스와 합쳐 ${최대대수}대까지입니다`;
+  if (new Set([...b.devices, ...(await 호환성디바이스들(줄들, 재))]).size > 최대대수) return `devices: 디바이스 예약은 호환성 세트 디바이스와 합쳐 ${최대대수}대까지입니다`;
   if (b.devices.length < 2 && (await 멀티케이스있나(줄들, 재))) return 'devices: 멀티 디바이스 케이스가 있어 디바이스를 2대 이상 선택해야 합니다';
   return null;
 }

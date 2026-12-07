@@ -14,15 +14,14 @@ import { type 요청표시, 잡기를늘린다, 팜주소, 폰을돌려준다 } 
 import { 예약끝났나 } from '../execution/farmAcquire.js';
 import { 실행팜토큰, 실행표시 } from '../execution/farmToken.js';
 import { 최신PC빌드파일 } from '../execution/pcTrial.js';
-import { PC를놓는다 } from '../execution/phone.js';
 import { abortRunner, 보낸다, 한건 } from '../execution/runner.js';
 import { 저장값을채운다 } from '../execution/savedInput.js';
-import { 실행이놓는다, 회차예약들 } from '../sched/reserveRun.js';
+import { 회차예약들 } from '../sched/reserveRun.js';
 import { type 회차예약, 예약지남 } from '../sched/reserveTicket.js';
 import { db } from '../settings/store.js';
 import type { 호환성플랫폼 } from './devices.js';
 import { type 팜곳, 글, 설정, 점검기다리기 } from './runCheck.js';
-import { type 상태폰, 상태번호표, 상태재료, 잡아보기 } from './runHold.js';
+import { type 상태폰, 상태놓기, 상태번호표, 상태재료, 잡아보기 } from './runHold.js';
 import { 단계꼴, 단위로, 연결칸, 프로시저돌기, 호환성번호표 } from './runProc.js';
 import { type 실행케이스, 상태들읽기, 실행머리읽기, 케이스들읽기 } from './runRead.js';
 import {
@@ -224,8 +223,7 @@ async function 상태돌기(재: 실행재료, s: 도는실행, seq: number, 폰
   } finally {
     폰화면들.delete(화면열쇠);
     // 예약 디바이스는 회차가 반납한다 — 반납하면 예약이 닫혀 같은 회차의 다음 줄이 디바이스를 다시 받지 못한다 (§3.13 "실행" 3 · 4 의 예외)
-    await 실행이놓는다(재.runId, 재.팜, 폰.serial, fetch, 재.토큰, 번호표);
-    if (재.플랫폼 === 'windows') PC를놓는다(); // 잡아보기가 쥔 PC 대기열 자리 — 기다리던 정식 실행의 PC 항목이 이어서 돈다
+    await 상태놓기(재, 폰.serial, 번호표);
     await 상태놓음(재.runId, seq);
     // 점검을 기다릴 케이스가 없던 상태는 바로 끝이다 — 실행이 다 돌 때까지 CHECKING 에 두지 않는다
     await 빈점검닫기(재.runId);
