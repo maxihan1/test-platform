@@ -254,7 +254,7 @@
 | 78 | 정상 | N1 | 토큰 없음 | 토큰 없이 GET /api/v1/timelines/public 호출 | X-RateLimit-Limit · X-RateLimit-Remaining · X-RateLimit-Reset 헤더가 반환된다 | MDI-REQ-091 | MDI-FN-COMMON-070 | 2026-12-07 |
 | 79 | 정상 | N1 | 일반 회원 토큰 보유 | POST /api/v1/statuses 로 글 작성 | 글 작성 응답에 X-RateLimit-Limit 헤더가 반환된다 | MDI-REQ-103 | MDI-FN-COMMON-071 | 2026-12-07 |
 | 80 | 정상 | N1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 GET /api/v1/timelines/home 호출 | X-RateLimit-Limit · X-RateLimit-Remaining · X-RateLimit-Reset 헤더가 반환된다 | MDI-REQ-106 · 화면 검사 — X-RateLimit 헤더 | MDI-FN-COMMON-072 | 2026-12-07 |
-| 81 | 경계 | B1 | 앱 토큰 보유 | password 7자로 POST /api/v1/accounts 호출 | 응답 코드가 422 이고 details.password 에 ERR_TOO_SHORT 가 반환된다 | MDI-REQ-115 · API POST /api/v1/accounts 422 · 보류 — write:accounts 범위 앱 토큰 | MDI-FN-ME-001 | 2026-12-07 |
+| 81 | 경계 | B1 | 앱 토큰 보유 | password 7자로 POST /api/v1/accounts 호출 | 응답 코드가 422 이고 details.password 에 ERR_TOO_SHORT 가 반환된다 | MDI-REQ-115 · API POST /api/v1/accounts 422 · 보류 — write:accounts 범위 앱 토큰 | 제거함(MDI-FN-ME-001) | 2026-12-07 |
 | 82 | 정상 | N1 | 일반 회원 토큰 보유 | GET /api/v1/accounts/verify_credentials 호출 | 응답에 source 와 role 이 반환된다 | MDI-REQ-119 · API GET /api/v1/accounts/verify_credentials 200 | MDI-FN-ME-002 | 2026-12-07 |
 | 82 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1/accounts/verify_credentials 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-119 · API GET /api/v1/accounts/verify_credentials 401 | MDI-FN-ME-003 | 2026-12-07 |
 | 83 | 정상 | N1 | 일반 회원 토큰 보유 | note 를 바꿔 PATCH /api/v1/accounts/update_credentials 호출 후 내 계정 조회 | 내 계정의 note 가 바꾼 값으로 반환된다 | MDI-REQ-120 · API PATCH /api/v1/accounts/update_credentials 200 | MDI-FN-ME-004 | 2026-12-07 |
@@ -359,15 +359,15 @@
 | 140 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1/follow_requests 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-181 · API GET /api/v1/follow_requests 401 | MDI-FN-ACCT-059 | 2026-12-07 |
 | 140 | 정상 | N1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 GET /api/v1/follow_requests 호출 | 팔로우 요청 목록에 seoyeon_books 가 반환된다 | MDI-REQ-181 · API GET /api/v1/follow_requests 200 | MDI-FN-ACCT-058 | 2026-12-07 |
 | 141 | 예외 | E1 | 토큰 없음 | 토큰 없이 POST /api/v1/follow_requests/{account_id}/authorize 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-182 · API POST /api/v1/follow_requests/{account_id}/authorize 401 | MDI-FN-ACCT-061 | 2026-12-07 |
-| 141 | 정상 | N1 | 일반 회원 토큰 보유 | 두 번째 사용자가 보낸 팔로우 요청에 POST /api/v1/follow_requests/{account_id}/authorize 호출 | 관계의 followed_by 가 true 로 반환된다 | MDI-REQ-182 · API POST /api/v1/follow_requests/{account_id}/authorize 200 · 보류 — 팔로우 요청을 받는 잠긴 계정 | MDI-FN-ACCT-060 | 2026-12-07 |
+| 141 | 정상 | N1 | 일반 회원 토큰 보유 | 두 번째 사용자가 보낸 팔로우 요청에 POST /api/v1/follow_requests/{account_id}/authorize 호출 | 관계의 followed_by 가 true 로 반환된다 | MDI-REQ-182 · API POST /api/v1/follow_requests/{account_id}/authorize 200 · 보류 — 팔로우 요청을 받는 잠긴 계정 | 제거함(MDI-FN-ACCT-060) | 2026-12-07 |
 | 142 | 예외 | E1 | 토큰 없음 | 토큰 없이 POST /api/v1/follow_requests/{account_id}/reject 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-183 · API POST /api/v1/follow_requests/{account_id}/reject 401 | MDI-FN-ACCT-063 | 2026-12-07 |
-| 142 | 정상 | N1 | 일반 회원 토큰 보유 | 두 번째 사용자가 보낸 팔로우 요청에 POST /api/v1/follow_requests/{account_id}/reject 호출 | 관계의 requested_by 가 false 이고 followed_by 가 false 로 반환된다 | MDI-REQ-183 · API POST /api/v1/follow_requests/{account_id}/reject 200 · 보류 — 팔로우 요청을 받는 잠긴 계정 | MDI-FN-ACCT-062 | 2026-12-07 |
+| 142 | 정상 | N1 | 일반 회원 토큰 보유 | 두 번째 사용자가 보낸 팔로우 요청에 POST /api/v1/follow_requests/{account_id}/reject 호출 | 관계의 requested_by 가 false 이고 followed_by 가 false 로 반환된다 | MDI-REQ-183 · API POST /api/v1/follow_requests/{account_id}/reject 200 · 보류 — 팔로우 요청을 받는 잠긴 계정 | 제거함(MDI-FN-ACCT-062) | 2026-12-07 |
 | 143 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1/suggestions 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-184 · API GET /api/v1/suggestions 401 | MDI-FN-ACCT-065 | 2026-12-07 |
 | 143 | 정상 | N1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 GET /api/v1/suggestions 호출 | 추천 계정 배열이 반환된다 | MDI-REQ-184 · API GET /api/v1/suggestions 200 | MDI-FN-ACCT-064 | 2026-12-07 |
 | 144 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v2/suggestions 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-185 · API GET /api/v2/suggestions 401 | MDI-FN-ACCT-067 | 2026-12-07 |
-| 144 | 정상 | N1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 GET /api/v2/suggestions 호출 | 추천 배열의 항목마다 account 가 반환된다 | MDI-REQ-185 · API GET /api/v2/suggestions 200 · 보류 — 추천 계정 | MDI-FN-ACCT-066 | 2026-12-07 |
+| 144 | 정상 | N1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 GET /api/v2/suggestions 호출 | 추천 배열의 항목마다 account 가 반환된다 | MDI-REQ-185 · API GET /api/v2/suggestions 200 · 보류 — 추천 계정 | 제거함(MDI-FN-ACCT-066) | 2026-12-07 |
 | 145 | 예외 | E1 | 토큰 없음 | 토큰 없이 DELETE /api/v1/suggestions/{account_id} 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-186 · API DELETE /api/v1/suggestions/{account_id} 401 | MDI-FN-ACCT-069 | 2026-12-07 |
-| 145 | 정상 | N1 | 일반 회원 토큰 보유 | 추천 계정 하나에 DELETE /api/v1/suggestions/{account_id} 호출 | 숨긴 계정의 응답 코드가 200 으로 반환된다 | MDI-REQ-186 · API DELETE /api/v1/suggestions/{account_id} 200 · 보류 — 추천 계정 | MDI-FN-ACCT-068 | 2026-12-07 |
+| 145 | 정상 | N1 | 일반 회원 토큰 보유 | 추천 계정 하나에 DELETE /api/v1/suggestions/{account_id} 호출 | 숨긴 계정의 응답 코드가 200 으로 반환된다 | MDI-REQ-186 · API DELETE /api/v1/suggestions/{account_id} 200 · 보류 — 추천 계정 | 제거함(MDI-FN-ACCT-068) | 2026-12-07 |
 | 146 | 정상 | N1 | 토큰 없음 | order=new · local=true 로 GET /api/v1/directory 호출 | 모든 계정의 acct 에 도메인이 붙지 않는다 | MDI-REQ-187 · API GET /api/v1/directory 200 | MDI-FN-ACCT-070 | 2026-12-07 |
 | 147 | 예외 | E1 | 토큰 없음 | 없는 계정 번호로 GET /api/v1/accounts/{id} 호출 | 응답 코드가 404 로 반환된다 | MDI-REQ-188 | MDI-FN-ACCT-071 | 2026-12-07 |
 | 147 | 예외 | E2 | 토큰 없음 | GET /api/v1/accounts/lookup?acct=newbie_wait 호출 | 승인 대기 계정의 응답 코드가 404 로 반환된다 | MDI-REQ-188 | MDI-FN-ACCT-072 | 2026-12-07 |
@@ -593,11 +593,11 @@
 | 277 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1/notifications/requests/{id} 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-331 · API GET /api/v1/notifications/requests/{id} 401 | MDI-FN-NOTI-036 | 2026-12-07 |
 | 278 | 정상 | N1 | 일반 회원 토큰 보유 | GET /api/v1/notifications/requests/merged 호출 | 응답의 merged 가 true 또는 false 로 반환된다 | MDI-REQ-332 · API GET /api/v1/notifications/requests/merged 200 | MDI-FN-NOTI-037 | 2026-12-07 |
 | 278 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1/notifications/requests/merged 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-332 · API GET /api/v1/notifications/requests/merged 401 | MDI-FN-NOTI-038 | 2026-12-07 |
-| 279 | 정상 | N1 | 일반 회원 토큰 보유 | 걸러진 알림 요청을 POST /api/v1/notifications/requests/{id}/accept 처리 후 요청 조회 | 수락한 요청 조회 응답 코드가 404 로 반환된다 | MDI-REQ-333 · API POST /api/v1/notifications/requests/{id}/accept 200 · 보류 — 한 번 쓰고 버릴 보낸 사람 계정 | MDI-FN-NOTI-039 | 2026-12-07 |
+| 279 | 정상 | N1 | 일반 회원 토큰 보유 | 걸러진 알림 요청을 POST /api/v1/notifications/requests/{id}/accept 처리 후 요청 조회 | 수락한 요청 조회 응답 코드가 404 로 반환된다 | MDI-REQ-333 · API POST /api/v1/notifications/requests/{id}/accept 200 · 보류 — 한 번 쓰고 버릴 보낸 사람 계정 | 제거함(MDI-FN-NOTI-039) | 2026-12-07 |
 | 279 | 예외 | E1 | 토큰 없음 | 토큰 없이 POST /api/v1/notifications/requests/{id}/accept 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-333 · API POST /api/v1/notifications/requests/{id}/accept 401 | MDI-FN-NOTI-040 | 2026-12-07 |
 | 280 | 정상 | N1 | 일반 회원 토큰 보유 | 걸러진 알림 요청을 POST /api/v1/notifications/requests/{id}/dismiss 처리 후 요청 조회 | 버린 요청 조회 응답 코드가 404 로 반환된다 | MDI-REQ-334 · API POST /api/v1/notifications/requests/{id}/dismiss 200 | MDI-FN-NOTI-041 | 2026-12-07 |
 | 280 | 예외 | E1 | 토큰 없음 | 토큰 없이 POST /api/v1/notifications/requests/{id}/dismiss 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-334 · API POST /api/v1/notifications/requests/{id}/dismiss 401 | MDI-FN-NOTI-042 | 2026-12-07 |
-| 281 | 정상 | N1 | 일반 회원 토큰 보유 | 걸러진 알림 요청을 id[] 로 POST /api/v1/notifications/requests/accept 처리 후 요청 조회 | 수락한 요청 조회 응답 코드가 404 로 반환된다 | MDI-REQ-335 · API POST /api/v1/notifications/requests/accept 200 · 보류 — 한 번 쓰고 버릴 보낸 사람 계정 | MDI-FN-NOTI-043 | 2026-12-07 |
+| 281 | 정상 | N1 | 일반 회원 토큰 보유 | 걸러진 알림 요청을 id[] 로 POST /api/v1/notifications/requests/accept 처리 후 요청 조회 | 수락한 요청 조회 응답 코드가 404 로 반환된다 | MDI-REQ-335 · API POST /api/v1/notifications/requests/accept 200 · 보류 — 한 번 쓰고 버릴 보낸 사람 계정 | 제거함(MDI-FN-NOTI-043) | 2026-12-07 |
 | 281 | 예외 | E1 | 토큰 없음 | 토큰 없이 POST /api/v1/notifications/requests/accept 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-335 · API POST /api/v1/notifications/requests/accept 401 | MDI-FN-NOTI-044 | 2026-12-07 |
 | 282 | 정상 | N1 | 일반 회원 토큰 보유 | 걸러진 알림 요청을 id[] 로 POST /api/v1/notifications/requests/dismiss 처리 후 요청 조회 | 버린 요청 조회 응답 코드가 404 로 반환된다 | MDI-REQ-336 · API POST /api/v1/notifications/requests/dismiss 200 | MDI-FN-NOTI-045 | 2026-12-07 |
 | 282 | 예외 | E1 | 토큰 없음 | 토큰 없이 POST /api/v1/notifications/requests/dismiss 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-336 · API POST /api/v1/notifications/requests/dismiss 401 | MDI-FN-NOTI-046 | 2026-12-07 |
@@ -726,7 +726,7 @@
 | 356 | 예외 | E1 | 일반 회원 토큰 보유 | 없는 규칙 번호를 rule_ids[] 로 신고 | 응답 코드가 422 로 반환된다 | MDI-REQ-412 · API POST /api/v1/reports 422 | MDI-FN-REPORT-005 | 2026-12-07 |
 | 357 | 정상 | N1 | 일반 회원 토큰 보유 | GET /api/v1/announcements 호출 | 공지 배열이 반환된다 | MDI-REQ-414 · API GET /api/v1/announcements 200 | MDI-FN-ANNC-001 | 2026-12-07 |
 | 357 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1/announcements 호출 | 응답 코드가 422 로 반환된다 | MDI-REQ-414 · API GET /api/v1/announcements 422 | MDI-FN-ANNC-002 | 2026-12-07 |
-| 358 | 정상 | N1 | 일반 회원 토큰 보유 | 게시 중인 공지에 POST /api/v1/announcements/{id}/dismiss 호출 | 공지의 read 가 true 로 반환된다 | MDI-REQ-415 · API POST /api/v1/announcements/{id}/dismiss 200 · 보류 — 읽지 않은 게시 중인 공지(읽음 처리를 취소하거나 공지를 만드는 API 가 문서에 없다) | MDI-FN-ANNC-003 | 2026-12-07 |
+| 358 | 정상 | N1 | 일반 회원 토큰 보유 | 게시 중인 공지에 POST /api/v1/announcements/{id}/dismiss 호출 | 공지의 read 가 true 로 반환된다 | MDI-REQ-415 · API POST /api/v1/announcements/{id}/dismiss 200 · 보류 — 읽지 않은 게시 중인 공지(읽음 처리를 취소하거나 공지를 만드는 API 가 문서에 없다) | 제거함(MDI-FN-ANNC-003) | 2026-12-07 |
 | 358 | 예외 | E1 | 토큰 없음 | 토큰 없이 POST /api/v1/announcements/{id}/dismiss 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-415 · API POST /api/v1/announcements/{id}/dismiss 401 | MDI-FN-ANNC-004 | 2026-12-07 |
 | 359 | 정상 | N1 | 일반 회원 토큰 보유 | 게시 중인 공지에 PUT /api/v1/announcements/{id}/reactions/👍 호출 | 공지 reactions 에 👍 가 반환된다 | MDI-REQ-416 · API PUT /api/v1/announcements/{id}/reactions/{name} 200 | MDI-FN-ANNC-005 | 2026-12-07 |
 | 359 | 예외 | E1 | 토큰 없음 | 토큰 없이 PUT /api/v1/announcements/{id}/reactions/{name} 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-416 · API PUT /api/v1/announcements/{id}/reactions/{name} 401 | MDI-FN-ANNC-006 | 2026-12-07 |
@@ -900,9 +900,9 @@
 | 469 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 POST /api/v1/admin/canonical_email_blocks/test 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-533 · API POST /api/v1/admin/canonical_email_blocks/test 403 | MDI-FN-ADMIN-083 | 2026-12-07 |
 | 470 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 GET /api/v1/admin/tags 호출 | 해시태그 배열이 반환된다 | MDI-REQ-534 | MDI-FN-ADMIN-084 | 2026-12-07 |
 | 470 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 GET /api/v1/admin/tags 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-534 | MDI-FN-ADMIN-085 | 2026-12-07 |
-| 471 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 카페 태그 번호의 GET /api/v1/admin/tags/{id} 호출 | 태그의 name 이 카페 로 반환된다 | MDI-REQ-535 | MDI-FN-ADMIN-086 | 2026-12-07 |
+| 471 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 카페 태그 번호의 GET /api/v1/admin/tags/{id} 호출 | 태그의 name 이 카페 로 반환된다 | MDI-REQ-535 | 제거함(MDI-FN-ADMIN-086) | 2026-12-07 |
 | 471 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 GET /api/v1/admin/tags/{id} 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-535 | MDI-FN-ADMIN-087 | 2026-12-07 |
-| 472 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 ai 태그의 display_name 을 AI 로 PUT /api/v1/admin/tags/{id} 수정 후 되돌림 | 태그 name 이 AI 로 반환된다 | MDI-REQ-536 | MDI-FN-ADMIN-088 | 2026-12-07 |
+| 472 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 ai 태그의 display_name 을 AI 로 PUT /api/v1/admin/tags/{id} 수정 후 되돌림 | 태그 name 이 AI 로 반환된다 | MDI-REQ-536 | 제거함(MDI-FN-ADMIN-088) | 2026-12-07 |
 | 472 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 PUT /api/v1/admin/tags/{id} 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-536 | MDI-FN-ADMIN-089 | 2026-12-07 |
 | 473 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 GET /api/v1/admin/trends/tags 호출 | 인기 태그 후보 배열이 반환된다 | MDI-REQ-537 · API GET /api/v1/admin/trends/tags 200 | MDI-FN-ADMIN-090 | 2026-12-07 |
 | 473 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 GET /api/v1/admin/trends/tags 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-537 · API GET /api/v1/admin/trends/tags 403 | MDI-FN-ADMIN-091 | 2026-12-07 |
@@ -910,23 +910,23 @@
 | 474 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 GET /api/v1/admin/trends/links 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-538 · API GET /api/v1/admin/trends/links 403 | MDI-FN-ADMIN-093 | 2026-12-07 |
 | 475 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 GET /api/v1/admin/trends/statuses 호출 | 인기 글 후보 배열이 반환된다 | MDI-REQ-539 · API GET /api/v1/admin/trends/statuses 200 | MDI-FN-ADMIN-094 | 2026-12-07 |
 | 475 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 GET /api/v1/admin/trends/statuses 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-539 · API GET /api/v1/admin/trends/statuses 403 | MDI-FN-ADMIN-095 | 2026-12-07 |
-| 476 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 GET /api/v1/admin/trends/links/publishers 호출 | 링크 게시자 배열에 blog.joinmastodon.org 가 반환된다 | MDI-REQ-540 | MDI-FN-ADMIN-096 | 2026-12-07 |
+| 476 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 GET /api/v1/admin/trends/links/publishers 호출 | 링크 게시자 배열에 blog.joinmastodon.org 가 반환된다 | MDI-REQ-540 | 제거함(MDI-FN-ADMIN-096) | 2026-12-07 |
 | 476 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 GET /api/v1/admin/trends/links/publishers 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-540 | MDI-FN-ADMIN-097 | 2026-12-07 |
-| 477 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 가을 태그에 POST /api/v1/admin/trends/tags/{id}/approve 호출 | 태그의 requires_review 가 false 로 반환된다 | MDI-REQ-541 | MDI-FN-ADMIN-098 | 2026-12-07 |
+| 477 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 가을 태그에 POST /api/v1/admin/trends/tags/{id}/approve 호출 | 태그의 requires_review 가 false 로 반환된다 | MDI-REQ-541 | 제거함(MDI-FN-ADMIN-098) | 2026-12-07 |
 | 477 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 POST /api/v1/admin/trends/tags/{id}/approve 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-541 | MDI-FN-ADMIN-099 | 2026-12-07 |
-| 478 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 가을 태그에 POST /api/v1/admin/trends/tags/{id}/reject 호출 | 태그의 trendable 이 false 로 반환된다 | MDI-REQ-542 | MDI-FN-ADMIN-100 | 2026-12-07 |
+| 478 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 가을 태그에 POST /api/v1/admin/trends/tags/{id}/reject 호출 | 태그의 trendable 이 false 로 반환된다 | MDI-REQ-542 | 제거함(MDI-FN-ADMIN-100) | 2026-12-07 |
 | 478 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 POST /api/v1/admin/trends/tags/{id}/reject 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-542 | MDI-FN-ADMIN-101 | 2026-12-07 |
-| 479 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 인기 링크 후보에 POST /api/v1/admin/trends/links/{id}/approve 호출 | 링크 응답 코드가 200 으로 반환된다 | MDI-REQ-543 · 보류 — 승인할 인기 링크 후보가 없고 관리 경로가 API 문서에 없다 | MDI-FN-ADMIN-102 | 2026-12-07 |
+| 479 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 인기 링크 후보에 POST /api/v1/admin/trends/links/{id}/approve 호출 | 링크 응답 코드가 200 으로 반환된다 | MDI-REQ-543 · 보류 — 승인할 인기 링크 후보가 없고 관리 경로가 API 문서에 없다 | 제거함(MDI-FN-ADMIN-102) | 2026-12-07 |
 | 479 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 POST /api/v1/admin/trends/links/{id}/approve 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-543 | MDI-FN-ADMIN-103 | 2026-12-07 |
-| 480 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 인기 링크 후보에 POST /api/v1/admin/trends/links/{id}/reject 호출 | 링크 응답 코드가 200 으로 반환된다 | MDI-REQ-544 · 보류 — 승인할 인기 링크 후보가 없고 관리 경로가 API 문서에 없다 | MDI-FN-ADMIN-104 | 2026-12-07 |
+| 480 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 인기 링크 후보에 POST /api/v1/admin/trends/links/{id}/reject 호출 | 링크 응답 코드가 200 으로 반환된다 | MDI-REQ-544 · 보류 — 승인할 인기 링크 후보가 없고 관리 경로가 API 문서에 없다 | 제거함(MDI-FN-ADMIN-104) | 2026-12-07 |
 | 480 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 POST /api/v1/admin/trends/links/{id}/reject 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-544 | MDI-FN-ADMIN-105 | 2026-12-07 |
-| 481 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 검토 대기 인기 글에 POST /api/v1/admin/trends/statuses/{id}/approve 호출 | 인기 글 응답 코드가 200 으로 반환된다 | MDI-REQ-545 | MDI-FN-ADMIN-106 | 2026-12-07 |
+| 481 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 검토 대기 인기 글에 POST /api/v1/admin/trends/statuses/{id}/approve 호출 | 인기 글 응답 코드가 200 으로 반환된다 | MDI-REQ-545 | 제거함(MDI-FN-ADMIN-106) | 2026-12-07 |
 | 481 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 POST /api/v1/admin/trends/statuses/{id}/approve 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-545 | MDI-FN-ADMIN-107 | 2026-12-07 |
-| 482 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 검토 대기 인기 글에 POST /api/v1/admin/trends/statuses/{id}/reject 호출 | 인기 글 응답 코드가 200 으로 반환된다 | MDI-REQ-546 | MDI-FN-ADMIN-108 | 2026-12-07 |
+| 482 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 검토 대기 인기 글에 POST /api/v1/admin/trends/statuses/{id}/reject 호출 | 인기 글 응답 코드가 200 으로 반환된다 | MDI-REQ-546 | 제거함(MDI-FN-ADMIN-108) | 2026-12-07 |
 | 482 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 POST /api/v1/admin/trends/statuses/{id}/reject 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-546 | MDI-FN-ADMIN-109 | 2026-12-07 |
-| 483 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 blog.joinmastodon.org 게시자에 POST /api/v1/admin/trends/links/publishers/{id}/approve 호출 | 게시자 응답 코드가 200 으로 반환된다 | MDI-REQ-547 | MDI-FN-ADMIN-110 | 2026-12-07 |
+| 483 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 blog.joinmastodon.org 게시자에 POST /api/v1/admin/trends/links/publishers/{id}/approve 호출 | 게시자 응답 코드가 200 으로 반환된다 | MDI-REQ-547 | 제거함(MDI-FN-ADMIN-110) | 2026-12-07 |
 | 483 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 POST /api/v1/admin/trends/links/publishers/{id}/approve 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-547 | MDI-FN-ADMIN-111 | 2026-12-07 |
-| 484 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 blog.joinmastodon.org 게시자에 POST /api/v1/admin/trends/links/publishers/{id}/reject 호출 | 게시자 응답 코드가 200 으로 반환된다 | MDI-REQ-548 | MDI-FN-ADMIN-112 | 2026-12-07 |
+| 484 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 blog.joinmastodon.org 게시자에 POST /api/v1/admin/trends/links/publishers/{id}/reject 호출 | 게시자 응답 코드가 200 으로 반환된다 | MDI-REQ-548 | 제거함(MDI-FN-ADMIN-112) | 2026-12-07 |
 | 484 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 POST /api/v1/admin/trends/links/publishers/{id}/reject 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-548 | MDI-FN-ADMIN-113 | 2026-12-07 |
 | 485 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 keys[]=active_users · start_at · end_at 으로 POST /api/v1/admin/measures 호출 | 응답에 active_users 지표가 반환된다 | MDI-REQ-549 · API POST /api/v1/admin/measures 200 | MDI-FN-ADMIN-114 | 2026-12-07 |
 | 485 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 POST /api/v1/admin/measures 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-549 · API POST /api/v1/admin/measures 403 | MDI-FN-ADMIN-115 | 2026-12-07 |
