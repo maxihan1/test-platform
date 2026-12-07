@@ -16,21 +16,29 @@ import type { 반영준비 } from './authoring-held-merge.js';
 import { type 보고손, type 칠때, 진짜main받기, 친다 } from './authoring-io.js';
 import type { 깃손 } from './authoring-ledger-io.js';
 import { 계획번호바꾸기 } from './authoring-json-merge.js';
-import { 안전한파일, 합칠까 } from './authoring-main-merge.js';
+import { 안전한파일 } from './authoring-main-merge.js';
+import { main쪽merge } from './authoring-main-only.js';
 
-/** 자식이 남긴 커밋 사슬이 이보다 길 일은 없다 — 반영 한 번에 커밋이 둘(값 · 합침)이고 다시 반영하면 자식 커밋부터 다시 짓는다 */
+/** 자식이 남긴 커밋 사슬이 이보다 길 일은 없다 — 반영 한 번에 커밋이 둘(값 · 합침)이고 다시 반영하면 자식 커밋부터 다시 짓는다. [Update branch] merge 도 센다 */
 const 거슬러상한 = 20;
 
 /**
  * 자식이 끝낸 커밋 — PR 머리에서 에이전트의 반영 커밋(보류 값 · 겹침 처리 · main 합침)을 첫 부모로 거슬러 간 곳.
+ * `mainSha` 를 주면 main 을 적용하기만 한 merge 커밋([Update branch])도 거슬러 간다(작성-케이스.md "main 을 먼저 적용").
+ * 사람이 merge 하며 수정한 커밋이어도 여기서는 건너뛰고 올리기 전 덮어쓰기 검사가 거절한다.
  * 다시 반영할 때 이 커밋부터 다시 지어야 한 번 적용한 결정이 같은 번호로 다시 적용된다. 못 읽으면 null
  */
-export function 자식커밋찾기(깃: 깃손, 머리: string): string | null {
+export function 자식커밋찾기(깃: 깃손, 머리: string, mainSha?: string): string | null {
   let 지금 = 머리;
   for (let i = 0; i < 거슬러상한; i += 1) {
     const 본문 = 깃(['log', '-1', '--format=%B', 지금, '--']);
     if (!본문.ok) return null;
-    if (!반영커밋인가(본문.낸것)) return 지금;
+    if (!반영커밋인가(본문.낸것)) {
+      const 첫째 = mainSha === undefined ? null : main쪽merge((_, 인자) => 깃(인자), 지금, mainSha);
+      if (첫째 === null) return 지금;
+      지금 = 첫째;
+      continue;
+    }
     const 부모 = 깃(['rev-parse', '--verify', '--quiet', `${지금}^1^{commit}`]);
     if (!부모.ok) return null;
     지금 = 부모.낸것.trim();
@@ -41,7 +49,7 @@ export function 자식커밋찾기(깃: 깃손, 머리: string): string | null {
 export interface 겹침판 {
   자식커밋: string;
   mainSha: string;
-  /** main 이 갈래점 뒤 이 서비스의 표나 테스트 폴더를 바꿨다 — 작업 폴더에서 main 을 합친다 */
+  /** main 이 자식이 끝낸 커밋에 아직 없다 — 작업 폴더에서 main 을 합친다. 이 애플리케이션 파일을 안 바꿨어도 합친다(ARL D11) */
   합칠까: boolean;
   겹침: 겹침[];
   /** 지금 main 과 이 요청이 쓴 tc_id 전부(표의 「제거함」 포함) — 새 번호는 이것의 가장 큰 것 + 1 부터 */
@@ -61,7 +69,7 @@ export function 겹침판읽기(
   입력: { 머리: string; mainSha: string; 폴더: string; 표경로: string; 뺀것: Set<string> },
 ): 겹침판 | { 사유: string } {
   const { mainSha, 폴더, 표경로 } = 입력;
-  const 자식 = 자식커밋찾기(깃, 입력.머리);
+  const 자식 = 자식커밋찾기(깃, 입력.머리, mainSha);
   if (자식 === null) return { 사유: 'PR 헤드에서 자식이 끝낸 커밋을 못 찾았다' };
   const 바탕 = 깃(['merge-base', 자식, mainSha]);
   if (!바탕.ok) return { 사유: `main 과 갈라진 자리를 못 찾았다: ${바탕.까닭 ?? ''}` };
@@ -74,8 +82,7 @@ export function 겹침판읽기(
   const 더한길 = 목록(['diff', '--name-only', '-z', '--no-renames', '--diff-filter=A', 갈래점, 자식, '--', 폴더길]);
   const main길 = 목록(['ls-tree', '-r', '--name-only', '-z', mainSha, '--', 폴더길]);
   const 새로온길 = 목록(['diff', '--name-only', '-z', '--no-renames', '--diff-filter=A', 갈래점, mainSha, '--', 폴더길]);
-  const main바뀐 = 목록(['diff', '--name-only', '-z', 갈래점, mainSha]);
-  if (더한길 === null || main길 === null || 새로온길 === null || main바뀐 === null) return { 사유: '변경된 케이스 파일 목록을 못 읽었다' };
+  if (더한길 === null || main길 === null || 새로온길 === null) return { 사유: '변경된 케이스 파일 목록을 못 읽었다' };
 
   // 없는 파일(표가 아직 없는 새 서비스)은 빈 글자다
   const 글 = (판: string, 길: string) => {
@@ -109,7 +116,9 @@ export function 겹침판읽기(
   const 자식길 = 목록(['ls-tree', '-r', '--name-only', '-z', 자식, '--', 폴더길]);
   if (자식길 === null) return { 사유: '자식이 끝낸 커밋의 케이스 파일 목록을 못 읽었다' };
   const 쓴프로시저 = 쓴프로시저번호([...main길, ...자식길], [요청표, main표]);
-  return { 자식커밋: 자식, mainSha, 합칠까: 합칠까(main바뀐, 표경로, 폴더), 겹침, 쓴번호, 프로시저겹침, 쓴프로시저 };
+  // 반영 검사가 main 의 검사 코드로 돌게 main 이 이미 들어 있지 않으면 늘 합친다 (작성-케이스.md "main 을 먼저 적용")
+  const 합칠까 = !깃(['merge-base', '--is-ancestor', mainSha, 자식]).ok;
+  return { 자식커밋: 자식, mainSha, 합칠까, 겹침, 쓴번호, 프로시저겹침, 쓴프로시저 };
 }
 
 /** 집기 응답의 conflicts — 모양이 맞는 결정만. 서버가 이미 가뒀지만 에이전트도 남의 입력으로 읽는다 */

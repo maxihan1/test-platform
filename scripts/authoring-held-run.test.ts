@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { 구간, 선언, 프로시저글 } from '../apps/admin/src/catalog/procedure-fixture.js';
-import { 세번판정, 실행대상들 } from './authoring-held-run.js';
+import { 세번판정, 실행대상들, 채운대상들 } from './authoring-held-run.js';
 
 const 파일 = 'tests/xq/XQ-TP-001.spec.ts';
 const 판첨부 = (케이스: Record<string, unknown>[]) =>
@@ -81,5 +81,24 @@ describe('실행대상들 — 채운 파일마다', () => {
   it('제거만 한 프로시저 파일은 돌리지 않는다 — 걷은 구간은 건너뛰던 것이라 흐름이 같다', () => {
     const 프로 = 프로시저글(구간('글자수초과', 'b'), { 선언들: 선언('글자수초과', 'XQ-FN-102'), cases: '[글자수초과]' });
     expect(실행대상들(new Map([['tests/xq/XQ-TP-001.spec.ts', 프로]]), { 'XQ-FN-101': { removed: true } })).toEqual([]);
+  });
+});
+
+describe('채운대상들 — main 을 적용한 트리에서 채운 케이스를 다시 찾는다 (ARL D11)', () => {
+  const 옛 = (tcId: string) => `import { defineCase } from '@platform/kit';\nexport const spec = defineCase({ tcId: '${tcId}' });\n`;
+
+  it('채운 케이스가 든 파일만 · 중복 처리로 번호가 변경됐으면 새 번호로 · 뺀 케이스는 돌리지 않는다', () => {
+    const 프로 = 프로시저글(구간('본문없음', 'a') + 구간('글자수초과', 'b'), { 선언들: 선언('본문없음', 'XQ-FN-101') + 선언('글자수초과', 'XQ-FN-110'), cases: '[본문없음, 글자수초과]' });
+    const 파일들 = [
+      { 경로: 'tests/xq/XQ-TP-001.spec.ts', 글: 프로 },
+      { 경로: 'tests/xq/XQ-FN-201.spec.ts', 글: 옛('XQ-FN-201') },
+      { 경로: 'tests/xq/XQ-FN-300.spec.ts', 글: 옛('XQ-FN-300') },
+      { 경로: 'tests/mk/MK-001.spec.ts', 글: 옛('MK-001') },
+    ];
+    const held = { 'XQ-FN-102': { params: {} }, 'XQ-FN-201': { params: {} }, 'XQ-FN-202': { params: {} }, 'XQ-FN-101': { removed: true } };
+    expect(채운대상들(파일들, held, [{ 옛: 'XQ-FN-102', 새: 'XQ-FN-110' }, { 옛: 'XQ-FN-202', 뺌: true }])).toEqual([
+      { 파일: 'tests/xq/XQ-TP-001.spec.ts', tcIds: ['XQ-FN-110'] },
+      { 파일: 'tests/xq/XQ-FN-201.spec.ts', tcIds: null },
+    ]);
   });
 });

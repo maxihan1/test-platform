@@ -60,6 +60,38 @@ describe('자식이 끝낸 커밋', () => {
     expect(자식커밋찾기(깃, 머리커밋)).toBe(자식);
     expect(자식커밋찾기(깃, 자식)).toBe(자식);
   });
+
+  it('main 을 적용하기만 한 merge 커밋([Update branch])도 첫 부모로 거슬러 간다 · main 을 모르면 거기서 멈춘다', () => {
+    const { 깃, 쓰기, 커밋 } = 판();
+    쓰기('a.txt', '1');
+    커밋('바탕');
+    깃(['checkout', '-q', '-b', 'author-7']);
+    쓰기('tests/pay/PAY-002.spec.ts', 케이스('PAY-002', '쿠폰'));
+    const 자식 = 커밋('[WS-작성] PAY 작성 요청 7번 케이스');
+    깃(['checkout', '-q', 'main']);
+    쓰기('b.txt', 'main');
+    const mainSha = 커밋('main');
+    깃(['checkout', '-q', 'author-7']);
+    깃(['merge', '-q', '--no-ff', '-m', "Merge branch 'main' into author-7", mainSha]);
+    const 갱신 = 깃(['rev-parse', 'HEAD']).낸것.trim();
+    expect(자식커밋찾기(깃, 갱신, mainSha)).toBe(자식);
+    expect(자식커밋찾기(깃, 갱신)).toBe(갱신);
+  });
+
+  it('둘째 부모가 main 에 없는 merge 커밋은 자식이 완료한 커밋으로 본다', () => {
+    const { 깃, 쓰기, 커밋 } = 판();
+    쓰기('a.txt', '1');
+    const mainSha = 커밋('바탕');
+    깃(['checkout', '-q', '-b', 'other']);
+    쓰기('c.txt', '남의 브랜치');
+    const 남의것 = 커밋('남의 커밋');
+    깃(['checkout', '-q', '-b', 'author-7', mainSha]);
+    쓰기('tests/pay/PAY-002.spec.ts', 케이스('PAY-002', '쿠폰'));
+    커밋('[WS-작성] PAY 작성 요청 7번 케이스');
+    깃(['merge', '-q', '--no-ff', '-m', 'merge other', 남의것]);
+    const 머리커밋 = 깃(['rev-parse', 'HEAD']).낸것.trim();
+    expect(자식커밋찾기(깃, 머리커밋, mainSha)).toBe(머리커밋);
+  });
 });
 
 describe('겹침판 읽기', () => {
@@ -121,7 +153,7 @@ describe('겹침판 읽기', () => {
     expect(결과.겹침.map((c: 겹침) => c.tcId)).toEqual(['PAY-003']);
   });
 
-  it('main 이 이 서비스를 안 건드렸으면 합치지 않고 겹침도 없다', () => {
+  it('main 이 이 애플리케이션을 안 건드려도 자식이 완료한 커밋에 없으면 main 을 적용한다 · 겹침은 없다 (ARL D11)', () => {
     const g = 판();
     g.쓰기('tests/pay/PAY-001.spec.ts', 케이스('PAY-001', '첫 케이스'));
     g.커밋('바탕');
@@ -131,6 +163,17 @@ describe('겹침판 읽기', () => {
     g.깃(['checkout', '-q', 'main']);
     g.쓰기('README.md', 'x');
     const mainSha = g.커밋('main');
+    const 결과 = 겹침판읽기(g.깃, { 머리: 머리커밋, mainSha, 폴더: 'pay', 표경로: 'docs/cases/PAY.md', 뺀것: new Set() });
+    expect(결과).toMatchObject({ 자식커밋: 머리커밋, 합칠까: true, 겹침: [] });
+  });
+
+  it('main 이 이미 자식이 완료한 커밋에 들어 있으면 적용할 것이 없다', () => {
+    const g = 판();
+    g.쓰기('tests/pay/PAY-001.spec.ts', 케이스('PAY-001', '첫 케이스'));
+    const mainSha = g.커밋('바탕');
+    g.깃(['checkout', '-q', '-b', 'req']);
+    g.쓰기('tests/pay/PAY-002.spec.ts', 케이스('PAY-002', '쿠폰'));
+    const 머리커밋 = g.커밋('[WS-작성] PAY 작성 요청 7번 케이스');
     const 결과 = 겹침판읽기(g.깃, { 머리: 머리커밋, mainSha, 폴더: 'pay', 표경로: 'docs/cases/PAY.md', 뺀것: new Set() });
     expect(결과).toMatchObject({ 자식커밋: 머리커밋, 합칠까: false, 겹침: [] });
   });
