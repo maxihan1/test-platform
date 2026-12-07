@@ -84,7 +84,7 @@ export async function registration(files: string[], filters: string[]): Promise<
     // 수집이 깨져도 playwright는 JSON을 stdout에 뱉고 종료 코드만 1이 된다. 그 JSON에 사유가 들어 있다
     const partial = (err as { stdout?: unknown }).stdout;
     if (typeof partial !== 'string' || partial.trim() === '') {
-      return [k8('(playwright)', `--list를 돌리지 못했다: ${err instanceof Error ? err.message : String(err)}`)];
+      return [k8('(playwright)', `--list를 실행하지 못했다:${err instanceof Error ? err.message : String(err)}`)];
     }
     stdout = partial;
   }
