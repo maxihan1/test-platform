@@ -205,7 +205,7 @@ export function 감싸기걸기(browser: Browser, 요청도구: APIRequest, 이�
       const 창닫기 = async () => {
         if (닫음) return;
         닫음 = true;
-        await 장면.멈추기().catch(남김('시나리오 탭 영상을 못 마쳤다(영상은 닫기 전에 멈춰야 써진다)'));
+        await 장면.멈추기().catch(남김('시나리오 탭 영상을 못 마쳤다(영상은 닫기 전에 녹화를 중단해야 써진다)'));
         await (폰창 ? 폰창.닫기() : context.close()).catch(남김('시나리오 창을 못 닫았다'));
       };
 
