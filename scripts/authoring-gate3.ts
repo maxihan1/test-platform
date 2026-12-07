@@ -11,6 +11,7 @@ import { 보류남음 } from './authoring-held-apply.js';
 import { type 끊긴판, type 케이스판, 첫줄, 케이스판읽기 } from './authoring-proc-run.js';
 import { type 파일글, 품질숫자, 품질줄 } from './authoring-quality.js';
 import { 살필케이스 } from './authoring-reach.js';
+import { 웹멈춘것들 } from './authoring-run3-web-fail.js';
 
 export { 닿는파일, 살필케이스 } from './authoring-reach.js';
 
@@ -59,8 +60,8 @@ export function 기록남기며비우기(임시: string, 비우기: () => void):
   const 남길 = [
     // 1번 기록(once-)도 남긴다. 웹 준비 도우미 검사가 표본 실행 Pass 근거로 읽는다(authoring-check-web-prep · PRP-F4-01)
     // 기획서와 다름 표시도 남긴다. 없으면 이어하기 뒤 같은 케이스를 다시 실행하고 다시 판정한다(MDA #16183 → #16190).
-    // Fail 을 누적으로 세는 줄(빨강.jsonl)도 남긴다. 안 남겨 이어하기마다 0 부터 셌고 MDA 는 6번 초기화됐다(2026-12-07 사용자 · ARL D5)
-    ...이름들(임시).filter((n) => 돌린기록꼴.test(n) || /^gate3-(game|app)-.*\.json$/.test(n) || /^gate3-(game|app)-빨강\.jsonl$/.test(n) || /^once-.*\.json$/.test(n) || /^summary-[^/]+\.md$/.test(n) || n === 내용때표 || n === 다름이름), // 게임 · 앱 폰 기록(authoring-run3-game 게임기록꼴 · 앱기록꼴)도
+    // Fail 을 누적으로 세는 줄(빨강.jsonl · 웹 · API 는 gate3-web)도 남긴다. 안 남겨 이어하기마다 0 부터 셌고 MDA 는 6번 초기화됐다(2026-12-07 사용자 · ARL D5)
+    ...이름들(임시).filter((n) => 돌린기록꼴.test(n) || /^gate3-(game|app)-.*\.json$/.test(n) || /^gate3-(game|app|web)-빨강\.jsonl$/.test(n) || /^once-.*\.json$/.test(n) || /^summary-[^/]+\.md$/.test(n) || n === 내용때표 || n === 다름이름), // 게임 · 앱 폰 기록(authoring-run3-game 게임기록꼴 · 앱기록꼴)도
     ...이름들(join(임시, 'glossary'))
       .filter((n) => n.endsWith('.md'))
       .map((n) => join('glossary', n)),
@@ -114,9 +115,12 @@ export function 끝검사줄들(결과폴더: string, 트리: string, 폴더: st
   const { 나머지 } = 앱케이스나누기(파일들, 살필케이스(파일들, 바뀐테스트));
   // held 가 달린 파일은 뺀다 — held 줄만 단 것은 다시 실행하지 않아(authoring-file-times) 앞 기록의 Fail 이 남아 있다. 사람이 값을 채울 케이스다 (2026-12-06)
   const 보류파일 = new Set(파일들.filter((f) => 보류남음(f.글)).map((f) => f.경로));
-  const 경고 = 끝돌려보기경고(돌린기록들(결과폴더), Object.fromEntries(Object.entries(나머지).filter(([f]) => !보류파일.has(f))));
+  // Fail 누적 3번으로 제외한 파일은 마지막에 다시 안 돌아 경고에 "빠진 파일"로 섞인다 — 따로 한 줄로 싣는다 (작성-에이전트.md "웹 · API 도 Fail 이 누적 3번이면")
+  const 멈춘 = new Set(웹멈춘것들(결과폴더, 나머지, 보류파일).map((m) => m.파일));
+  const 경고 = 끝돌려보기경고(돌린기록들(결과폴더), Object.fromEntries(Object.entries(나머지).filter(([f]) => !보류파일.has(f) && !멈춘.has(f))));
+  const 멈춘줄 = 멈춘.size === 0 ? null : `⚠️ 3번 Fail 로 제외해 더 수정하지 않은 웹 · API 케이스 ${멈춘.size}건 — ${[...멈춘].slice(0, 10).join(' · ')}${멈춘.size > 10 ? ` · 외 ${멈춘.size - 10}건` : ''}`;
   const 임시 = 남은임시도우미(파일들.map((f) => f.경로));
-  return [...[경고, 임시].filter((줄) => 줄 !== null), 품질줄(품질숫자(파일들))];
+  return [...[경고, 멈춘줄, 임시].filter((줄) => 줄 !== null), 품질줄(품질숫자(파일들))];
 }
 
 /**
