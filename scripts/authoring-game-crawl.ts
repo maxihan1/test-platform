@@ -29,6 +29,8 @@ export interface 창 {
   글자지문: string;
   /** 이 창에서 나간 연결 — 버튼을 눌러 뜬 창 */
   연결: { toUrl: string; via: string }[];
+  /** 버튼으로 넘어간 다른 장면의 첫 화면(둘째부터의 `scene:` 줄). crawl 이 그 안을 누르지 않아 연결이 없다 */
+  장면이동?: true;
 }
 
 export type 저장한창 = { 상태: 상태; 키: string; 지문: string; 글자지문: string; 훑은날: string };
@@ -57,7 +59,10 @@ export function 창목록(list: unknown, 구역?: string): 창[] {
   const 키 = (x: 훑은창): string =>
     x === 줄들[0] ? `game:${장면}${구역 === undefined ? '' : `/zone:${구역}`}` : x.주소.startsWith('scene:') ? `game:${x.주소.slice(6)}` : `game:${장면}${x.틀}`;
   const 주소키 = new Map(줄들.map((x) => [x.주소, 키(x)]));
-  const 창들: 창[] = 줄들.map((x) => ({ 키: 키(x), 이름: x.이름, 파일: x.파일, 지문: x.지문, 글자지문: x.글자지문, 연결: [] }));
+  const 창들: 창[] = 줄들.map((x) => ({
+    키: 키(x), 이름: x.이름, 파일: x.파일, 지문: x.지문, 글자지문: x.글자지문, 연결: [],
+    ...(x !== 줄들[0] && x.주소.startsWith('scene:') ? { 장면이동: true as const } : {}),
+  }));
   const 키창 = new Map(창들.map((c) => [c.키, c]));
   for (const x of 줄들) {
     const 앞 = x.연곳 === null ? undefined : 키창.get(주소키.get(x.연곳.창) ?? '');

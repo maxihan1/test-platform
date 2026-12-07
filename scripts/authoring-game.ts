@@ -207,6 +207,8 @@ async function 창올리기(통로: 화면통로, 자료: string, 비밀: readon
     for (const b of 묶음) {
       for (const c of b.창들) {
         const 키 = `${b.상태} ${c.키}`;
+        // 첫 화면만 찍은 장면 이동 줄은 그 장면에서 시작한 훑기 기록(연결이 있는 것)을 덮어쓰지 않는다
+        if (c.장면이동 === true && 본.has(키)) continue;
         const 이름 = c.이름.slice(0, 500);
         본.set(키, { state: b.상태, url: c.키, name: 이름 });
         같음.delete(키);

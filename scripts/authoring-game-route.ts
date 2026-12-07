@@ -21,7 +21,7 @@ const 상태조각 = (열쇠: string | null): string[] =>
 const 이름 = (조각: string): string => 조각.split('=')[0]!;
 
 /**
- * 맵에 나오는 장면 첫 화면(`game:<장면>`) — 창 훑기가 로그인 직후 시작 화면을 이 꼴로 적는다(authoring-game-crawl.ts 창목록).
+ * 맵에 나오는 장면 첫 화면(`game:<장면>`) — 창 훑기가 로그인 직후 시작 화면과 버튼으로 넘어간 다른 장면 첫 화면을 이 꼴로 적는다(authoring-game-crawl.ts 창목록).
  * 하나뿐일 때만 출발로 쓴다 — 여럿이면 어느 장면이 로그인 직후인지 몰라 「게임 시작」 같은 장면 이동 걸음을 빼먹은 길을 낼 수 있다
  */
 export const 장면첫화면들 = (행들: 맵행[]): string[] => [...new Set(행들.flatMap((r) => [r.from, r.to ?? '']).filter((k) => /^game:[^/]+$/.test(k)))];
