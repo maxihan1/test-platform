@@ -1,0 +1,29 @@
+import type { Locator, Page } from '@playwright/test';
+
+export class 차단목록화면 {
+  static readonly 주소 = '/blocks';
+
+  readonly 본문: Locator;
+  readonly 제목: Locator;
+  readonly 구역: Locator;
+  readonly 줄들: Locator;
+  readonly 빈안내: Locator;
+
+  constructor(private readonly page: Page) {
+    this.본문 = page.getByRole('main');
+    this.제목 = this.본문.getByRole('heading', { name: '차단한 사용자', level: 1 });
+    this.구역 = this.본문.getByRole('region').first();
+    this.줄들 = this.구역.getByRole('article');
+    this.빈안내 = this.구역.getByText('아직 아무도 차단하지 않았습니다.').first();
+  }
+
+  줄(사용자명: string): Locator {
+    return this.줄들.filter({ hasText: `@${사용자명}` }).first();
+  }
+
+  async 열기(): Promise<void> {
+    await this.page.goto(차단목록화면.주소);
+    await this.제목.waitFor();
+    await this.줄들.first().or(this.빈안내).waitFor();
+  }
+}
