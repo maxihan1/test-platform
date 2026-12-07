@@ -10,7 +10,8 @@ export interface 작성준비 {
   부르기: (끊김: AbortSignal) => Promise<준비답>;
 }
 
-export type 쥠답 = { state: 'READY' | 'WAITING'; hold: string } | { state: 'FAILED'; note: string };
+/** FAILED 의 bundle 은 실패한 묶음 번호다. 한 묶음에 붙은 실행 명령 여럿이 같은 실패를 한 번으로 세게 한다 */
+export type 쥠답 = { state: 'READY' | 'WAITING'; hold: string } | { state: 'FAILED'; note: string; bundle: string };
 
 type 결과 = { ok: true } | { ok: false; note: string };
 
@@ -19,7 +20,10 @@ type 결과 = { ok: true } | { ok: false; note: string };
  * 웹 보조 넷이 나란히 실행하다 서로의 데이터를 중간에 초기화하지 않게 하려는 것이다(2026-12-07 사용자 승인 · 시작 질문 5)
  */
 interface 묶음 {
+  id: string;
   키: string;
+  /** 잠금을 받은 뒤 다른 실행(정식 실행 · 다른 작성)이 뒤에 줄을 섰나 — 서면 같은 작성의 새 실행을 더 붙이지 않는다 */
+  뒤에있나: () => boolean;
   끊개: AbortController;
   결과: Promise<결과>;
   끝?: 결과;
@@ -44,11 +48,12 @@ function 묶음닫기(m: 묶음): void {
 }
 
 function 새묶음(키: string, 준비들: readonly 작성준비[]): 묶음 {
-  const m: 묶음 = { 키, 끊개: new AbortController(), 결과: Promise.resolve({ ok: true }), 놓기: () => {}, 쥔것들: new Map() };
+  const m: 묶음 = { id: randomUUID(), 키, 뒤에있나: () => false, 끊개: new AbortController(), 결과: Promise.resolve({ ok: true }), 놓기: () => {}, 쥔것들: new Map() };
   m.결과 = (async (): Promise<결과> => {
     const 잡은 = await 차례를잡는다(준비들.map((p) => p.열쇠), m.끊개.signal);
     // 닫힌 뒤에 잡혔어도 놓는다 — 안 놓으면 같은 준비 주소의 정식 실행이 영영 기다린다
     m.놓기 = 잡은.놓기;
+    m.뒤에있나 = 잡은.뒤에있나;
     if (!잡은.잡음 || m.끊개.signal.aborted) return { ok: false, note: '중단' };
     for (const p of 준비들) {
       const 답 = await p.부르기(m.끊개.signal);
@@ -63,10 +68,14 @@ function 새묶음(키: string, 준비들: readonly 작성준비[]): 묶음 {
   return m;
 }
 
-/** 새로 들어간다. 같은 요청 · 같은 준비 주소의 묶음이 있으면 거기 붙고, 없으면 차례를 잡고 준비를 부르는 묶음을 연다 */
+/**
+ * 새로 들어간다. 같은 요청 · 같은 준비 주소의 묶음이 있으면 거기 붙고, 없으면 차례를 잡고 준비를 부르는 묶음을 연다.
+ * 묶음이 잠금을 쥔 뒤 다른 실행이 뒤에 줄을 섰으면 붙지 않고 새 묶음으로 그 뒤에 선다 — 같은 작성이 계속 이어 붙어 먼저 온 정식 실행이 끝없이 기다리지 않게
+ */
 export function 쥐기(요청: number, 준비들: readonly 작성준비[], 기다림 = 한번기다림_ms): Promise<쥠답> {
   const 키 = `${String(요청)}\0${[...new Set(준비들.map((p) => p.열쇠))].sort().join('\0')}`;
-  const m = 묶음들.get(키) ?? 새묶음(키, 준비들);
+  const 있던 = 묶음들.get(키);
+  const m = 있던 !== undefined && !있던.뒤에있나() ? 있던 : 새묶음(키, 준비들);
   묶음들.set(키, m);
   const hold = randomUUID();
   m.쥔것들.set(hold, Date.now());
@@ -93,7 +102,7 @@ export async function 이어기다리기(요청: number, hold: string, 기다림
   }
   // 실패는 한 번 알린다 — 묶음은 이미 닫혀 잠금이 풀렸다
   풀기(요청, hold);
-  return { state: 'FAILED', note: r.note };
+  return { state: 'FAILED', note: r.note, bundle: m.id };
 }
 
 /** 실행이 끝났다. 묶음의 마지막 hold 가 나가면 잠금을 푼다. 모르는 hold 도 조용히 넘어간다(같은 풀기가 두 번 와도 된다) */

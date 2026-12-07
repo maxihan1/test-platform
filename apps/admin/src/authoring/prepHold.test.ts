@@ -55,6 +55,36 @@ describe('작성 실행 전 준비 잠금', () => {
     expect(정식.받았나()).toBe(true);
   });
 
+  it('잠금을 쥔 뒤 정식 실행이 뒤에 줄을 서면 같은 작성의 새 실행은 붙지 않고 그 정식 실행 뒤에 선다', async () => {
+    const 열쇠 = 새열쇠();
+    const p = 준비(열쇠);
+    const 앞 = (await 쥐기(10, [p.준비], 1000)) as { hold: string };
+    const 정식 = 정식실행(열쇠);
+    const 뒤 = (await 쥐기(10, [p.준비], 짧게)) as { state: string; hold: string };
+    expect(뒤.state).toBe('WAITING');
+    풀기(10, 앞.hold);
+    const { 놓기 } = await 정식.잡기;
+    expect((await 이어기다리기(10, 뒤.hold, 짧게))?.state).toBe('WAITING');
+    놓기();
+    expect((await 이어기다리기(10, 뒤.hold, 1000))?.state).toBe('READY');
+    expect(p.부르기).toHaveBeenCalledTimes(2);
+    풀기(10, 뒤.hold);
+  });
+
+  it('한 묶음의 준비 실패는 붙은 실행 모두에 같은 묶음 번호로 알린다', async () => {
+    const 열쇠 = 새열쇠();
+    let 끝내기!: (답: 준비답) => void;
+    const 부르기 = vi.fn(() => new Promise<준비답>((r) => (끝내기 = r)));
+    const 가 = 쥐기(11, [{ 열쇠, 부르기 }], 1000);
+    const 나 = 쥐기(11, [{ 열쇠, 부르기 }], 1000);
+    await new Promise((r) => setTimeout(r, 짧게));
+    끝내기({ ok: false, 끊김: false, note: '500' });
+    const [답가, 답나] = (await Promise.all([가, 나])) as { state: string; bundle: string }[];
+    expect([답가!.state, 답나!.state]).toEqual(['FAILED', 'FAILED']);
+    expect(답가!.bundle).toBe(답나!.bundle);
+    expect(부르기).toHaveBeenCalledTimes(1);
+  });
+
   it('다른 작성은 같은 준비 주소면 앞 작성이 풀 때까지 기다리고 준비를 다시 부른다', async () => {
     const 열쇠 = 새열쇠();
     const p = 준비(열쇠);
@@ -70,7 +100,7 @@ describe('작성 실행 전 준비 잠금', () => {
   it('준비가 실패하면 이유를 한 번 알리고 잠금을 놓는다. 다음 실행은 준비를 다시 부른다', async () => {
     const 열쇠 = 새열쇠();
     const 실패 = 준비(열쇠, { ok: false, 끊김: false, note: 'HTTP 500 · 시드 실패' });
-    expect(await 쥐기(5, [실패.준비], 1000)).toEqual({ state: 'FAILED', note: 'HTTP 500 · 시드 실패' });
+    expect(await 쥐기(5, [실패.준비], 1000)).toEqual({ state: 'FAILED', note: 'HTTP 500 · 시드 실패', bundle: expect.any(String) });
     const 정식 = 정식실행(열쇠);
     (await 정식.잡기).놓기();
     const 다시 = 준비(열쇠);

@@ -12,7 +12,7 @@ export const 준비실패코드 = 4;
 const 유지간격_ms = 60_000;
 
 export type 준비쥠 = { 코드: number } | { 풀기: () => Promise<void> };
-type 답 = { state?: string; hold?: string; note?: string; error?: string };
+type 답 = { state?: string; hold?: string; note?: string; error?: string; message?: string; bundle?: string };
 
 const 없음: 준비쥠 = { 풀기: async () => {} };
 const 실패수파일 = (결과폴더: string) => join(결과폴더, 'prep-fail-count');
@@ -30,47 +30,67 @@ export async function 실행전준비(env: NodeJS.ProcessEnv, 결과폴더: stri
     const r = await 부르기(중계, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(본문), signal: AbortSignal.timeout(90_000) });
     return { 상태: r.status, 몸: ((await r.json().catch(() => ({}))) ?? {}) as 답 };
   };
-  const 풀기 = (hold: string) => 부르기(`${중계}/${encodeURIComponent(hold)}`, { method: 'DELETE', signal: AbortSignal.timeout(30_000) }).then(() => undefined, () => undefined);
-  const 실패 = (이유: string): 준비쥠 => {
-    const 수 = 실패수읽기(결과폴더) + 1;
-    writeFileSync(실패수파일(결과폴더), String(수));
+  // 못 풀어도 실행은 계속한다 — 관리 서버가 5분 뒤 푼다. 왜 늦게 풀렸는지 알 수 있게 한 줄 남긴다
+  const 풀기 = (hold: string) =>
+    부르기(`${중계}/${encodeURIComponent(hold)}`, { method: 'DELETE', signal: AbortSignal.timeout(30_000) }).then(
+      (r) => void (r.ok ? undefined : 찍기(`[준비] 잠금 풀기 응답 ${String(r.status)} (hold ${hold}) — 관리 서버가 5분 뒤 푼다`)),
+      (e: unknown) => 찍기(`[준비] 잠금을 풀지 못했다 (hold ${hold}) · ${e instanceof Error ? e.message : String(e)} — 관리 서버가 5분 뒤 푼다`),
+    );
+  // 한 묶음의 실패는 그 묶음에 붙은 명령이 여럿이어도 한 번으로 센다 — 보조 넷이 같은 실패 하나로 3번에 닿지 않게
+  const 실패 = (이유: string, 묶음?: string): 준비쥠 => {
+    const 앞 = 실패수읽기(결과폴더, true);
+    const 수 = 묶음 !== undefined && 묶음 === 앞.묶음 ? 앞.수 : 앞.수 + 1;
+    writeFileSync(실패수파일(결과폴더), `${String(수)} ${묶음 ?? ''}`.trim());
     찍기(`준비 실패 — ${이유}`);
     찍기(
       수 >= 준비실패한도
-        ? `테스트 데이터 준비가 ${수}번 이어서 실패했다. 데이터 준비 문제라 케이스를 수정하지 않는다. 더 부르지 말고 결과 요약에 "준비 실패로 실행 못 함"과 위 이유를 적고 작성을 완료한다`
+        ? `테스트 데이터 준비가 ${String(수)}번 이어서 실패했다. 데이터 준비 문제라 케이스를 수정하지 않는다. 더 부르지 말고 결과 요약에 "준비 실패로 실행 못 함"과 위 이유를 적고 작성을 완료한다`
         : `케이스는 실행하지 않았고 Fail 로 세지 않는다. 데이터 준비 문제라 케이스를 수정하지 않는다. 잠시 뒤 같은 명령을 다시 부른다(${String(수)}/${String(준비실패한도)})`,
     );
     return { 코드: 준비실패코드 };
   };
+  // 줄에 선 hold — READY 로 넘기지 못하고 나가는 모든 길에서 푼다. 안 풀면 없는 실행을 위해 준비를 부르고 5분 동안 잠금을 쥔다
+  let 선줄: string | undefined;
+  const 빼고 = async <T>(값: T): Promise<T> => {
+    if (선줄 !== undefined) await 풀기(선줄);
+    return 값;
+  };
   try {
     let { 상태, 몸 } = await 요청({ baseUrl: 주소 });
+    // 관리 서버가 이 통로를 아직 모른다(배포 전 옛 서버) — 지금처럼 준비 없이 실행한다. 줄에 서기 전 첫 요청에서만 이렇게 본다
+    // fastify 가 경로를 모를 때 주는 404 는 message 가 `Route POST:… not found` 다. 통로가 있는 서버의 404(NOT_FOUND · NO_HOLD)와 가른다
+    if (상태 === 404 && 몸.message?.startsWith('Route ') === true) {
+      찍기('[준비] 관리 서버에 작성 준비 통로가 없다 — 준비 없이 실행한다');
+      return 없음;
+    }
     let 알린 = 0;
     while (상태 === 200 && 몸.state === 'WAITING' && 몸.hold !== undefined) {
+      선줄 = 몸.hold;
       const 기다림 = Date.now() - 시작;
       if (기한_ms !== null && 기다림 > 기한_ms) {
-        await 풀기(몸.hold);
         찍기(`준비 차례 대기 중 — 같은 준비 주소의 다른 실행이 아직 실행 중이다(${String(Math.round(기다림 / 1000))}초 기다림). 같은 명령을 다시 부른다`);
-        return { 코드: 3 };
+        return await 빼고({ 코드: 3 });
       }
       if (기다림 - 알린 >= 5 * 60_000) {
         알린 = 기다림;
         찍기(`[준비] 같은 준비 주소의 다른 실행을 기다리는 중 — ${String(Math.round(기다림 / 60_000))}분`);
       }
-      ({ 상태, 몸 } = await 요청({ hold: 몸.hold }));
+      ({ 상태, 몸 } = await 요청({ hold: 선줄 }));
     }
-    if (상태 === 200 && 몸.state === 'NONE') return 없음;
-    if (상태 === 200 && 몸.state === 'FAILED') return 실패(몸.note ?? '이유 없음');
-    // 관리 서버가 이 통로를 아직 모른다(배포 전 옛 서버) — 지금처럼 준비 없이 실행한다
-    if (상태 === 404 && 몸.error !== 'NO_HOLD') {
-      찍기('[준비] 관리 서버에 작성 준비 통로가 없다 — 준비 없이 실행한다');
-      return 없음;
-    }
-    if (상태 !== 200 || 몸.state !== 'READY' || 몸.hold === undefined) return 실패(`관리 서버 응답 ${String(상태)}${몸.error ? ` ${몸.error}` : ''}`);
+    if (상태 === 200 && 몸.state === 'NONE') return await 빼고(없음);
+    // FAILED 는 서버가 이미 그 hold 를 풀었다
+    if (상태 === 200 && 몸.state === 'FAILED') return 실패(몸.note ?? '이유 없음', 몸.bundle);
+    if (상태 !== 200 || 몸.state !== 'READY' || 몸.hold === undefined) return await 빼고(실패(`관리 서버 응답 ${String(상태)}${몸.error ? ` ${몸.error}` : ''}`));
     const hold = 몸.hold;
     writeFileSync(실패수파일(결과폴더), '0');
     찍기(`[준비] 테스트 데이터 준비 완료 · ${String(Math.round((Date.now() - 시작) / 1000))}초(대기 포함)`);
-    // 유지 신호 — 끊기면 관리 서버가 5분 뒤 잠금을 푼다. 실패해도 실행은 계속한다
-    const 유지 = setInterval(() => void 요청({ hold }).catch(() => undefined), 유지간격_ms);
+    // 유지 신호 — 끊기면 관리 서버가 5분 뒤 잠금을 푼다. 실패해도 실행은 계속하고 한 줄 남긴다
+    const 유지 = setInterval(() => {
+      요청({ hold }).then(
+        ({ 상태: 유지상태 }) => void (유지상태 === 200 ? undefined : 찍기(`[준비] 유지 신호 응답 ${String(유지상태)} (hold ${hold}) — 잠금 없이 실행을 계속한다`)),
+        (e: unknown) => 찍기(`[준비] 유지 신호를 못 보냈다 (hold ${hold}) · ${e instanceof Error ? e.message : String(e)}`),
+      );
+    }, 유지간격_ms);
     유지.unref();
     return {
       풀기: async () => {
@@ -79,12 +99,17 @@ export async function 실행전준비(env: NodeJS.ProcessEnv, 결과폴더: stri
       },
     };
   } catch (e) {
-    return 실패(`관리 서버에 준비를 요청하지 못했다 · ${e instanceof Error ? e.message : String(e)}`);
+    return await 빼고(실패(`관리 서버에 준비를 요청하지 못했다 · ${e instanceof Error ? e.message : String(e)}`));
   }
 }
 
-export function 실패수읽기(결과폴더: string): number {
+/** 이어진 준비 실패 수. 묶음까지 달라고 하면 마지막으로 센 묶음 번호도 준다 */
+export function 실패수읽기(결과폴더: string): number;
+export function 실패수읽기(결과폴더: string, 묶음도: true): { 수: number; 묶음: string | undefined };
+export function 실패수읽기(결과폴더: string, 묶음도 = false): number | { 수: number; 묶음: string | undefined } {
   const 파일 = 실패수파일(결과폴더);
-  const 수 = existsSync(파일) ? Number(readFileSync(파일, 'utf8').trim()) : 0;
-  return Number.isInteger(수) && 수 > 0 ? 수 : 0;
+  const [수글, 묶음] = (existsSync(파일) ? readFileSync(파일, 'utf8').trim() : '').split(' ');
+  const 수 = Number(수글);
+  const 센수 = Number.isInteger(수) && 수 > 0 ? 수 : 0;
+  return 묶음도 ? { 수: 센수, 묶음: 묶음 || undefined } : 센수;
 }
