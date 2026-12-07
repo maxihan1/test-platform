@@ -52,8 +52,10 @@ export function 창목록(list: unknown, 구역?: string): 창[] {
   );
   const 장면 = /^scene:(.+)$/.exec(줄들[0]?.주소 ?? '')?.[1];
   if (장면 === undefined) return [];
-  // 시작 화면의 주소는 `scene:` 이고 창 주소는 순번 붙은 경로다 — 연곳이 가리키는 것은 주소라 틀로 옮겨 키를 만든다
-  const 키 = (x: 훑은창): string => (x.주소.startsWith('scene:') ? `game:${장면}${구역 === undefined ? '' : `/zone:${구역}`}` : `game:${장면}${x.틀}`);
+  // 시작 화면의 주소는 `scene:` 이고 창 주소는 순번 붙은 경로다 — 연곳이 가리키는 것은 주소라 틀로 옮겨 키를 만든다.
+  // 둘째부터의 `scene:<X>` 줄은 버튼으로 넘어간 다른 장면 첫 화면이라(control-cli 0.27.0) 그 장면 키로 짓는다. 구역은 시작 화면 자리라 안 붙인다
+  const 키 = (x: 훑은창): string =>
+    x === 줄들[0] ? `game:${장면}${구역 === undefined ? '' : `/zone:${구역}`}` : x.주소.startsWith('scene:') ? `game:${x.주소.slice(6)}` : `game:${장면}${x.틀}`;
   const 주소키 = new Map(줄들.map((x) => [x.주소, 키(x)]));
   const 창들: 창[] = 줄들.map((x) => ({ 키: 키(x), 이름: x.이름, 파일: x.파일, 지문: x.지문, 글자지문: x.글자지문, 연결: [] }));
   const 키창 = new Map(창들.map((c) => [c.키, c]));

@@ -27,6 +27,22 @@ describe('창목록', () => {
     expect(가입!.연결).toEqual([{ toUrl: 'game:Login/Canvas/SignupPanel/Terms', via: '/Canvas/SignupPanel/TermsLink' }]);
   });
 
+  it('버튼으로 넘어간 장면 줄(둘째 scene:)은 그 장면 키로 짓고 구역을 붙이지 않는다 — 시작 화면 키와 중복되지 않는다', () => {
+    const 장면이동 = [
+      { 주소: 'scene:MainMenu', 이름: 'MainMenu', 틀: 'scene:MainMenu', 파일: '001.yml', 지문: 'aa01', 글자지문: 'bb01', 연곳: null },
+      { 주소: 'scene:CharSelectLocal', 이름: 'CharSelectLocal', 틀: 'scene:CharSelectLocal', 파일: '002.yml', 지문: 'aa02', 글자지문: 'bb02', 연곳: { 창: 'scene:MainMenu', 버튼: 'QuickStart', 글자: '' } },
+      { 주소: '/Canvas/Popup', 이름: '설정', 틀: '/Canvas/Popup', 파일: '003.yml', 지문: 'aa03', 글자지문: 'bb03', 연곳: { 창: 'scene:MainMenu', 버튼: 'OpenButton', 글자: '' } },
+    ];
+
+    expect(창목록(장면이동).map((c) => c.키)).toEqual(['game:MainMenu', 'game:CharSelectLocal', 'game:MainMenu/Canvas/Popup']);
+    expect(창목록(장면이동, 'Town').map((c) => c.키)).toEqual(['game:MainMenu/zone:Town', 'game:CharSelectLocal', 'game:MainMenu/Canvas/Popup']);
+    expect(창목록(장면이동)[0]!.연결).toEqual([
+      { toUrl: 'game:CharSelectLocal', via: 'QuickStart' },
+      { toUrl: 'game:MainMenu/Canvas/Popup', via: 'OpenButton' },
+    ]);
+    expect(창목록(장면이동)[1]!.연결).toEqual([]);
+  });
+
   it('꼴이 틀린 줄은 빼고, 첫 줄이 시작 화면이 아니면 빈 목록이다', () => {
     expect(창목록([...훑음, { ...훑음[1], 파일: '../x.yml' }, { ...훑음[1], 지문: 'ZZ' }])).toHaveLength(3);
     expect(창목록(훑음.slice(1))).toEqual([]);
