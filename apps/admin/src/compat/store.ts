@@ -68,7 +68,7 @@ export async function 재료읽기(serviceId: number, prefix: string, platform: 
     ),
     게임기록들(serviceId),
   ]);
-  // 글자도 버튼도 없는 게임 창은 화면이 아니다 — 미검증 셈(prd/found.ts)과 같다
+  // 글자도 버튼도 없는 게임 창은 화면이 아니다. 미검증 화면 집계(prd/found.ts)와 같다
   const 기록 = { rows: 모든기록.rows.filter((r) => !빈창.has(r.url)) };
   const 번호들 = 케이스.rows.map((r) => r.tc_id);
   const [화면줄, 장소줄] = await Promise.all([
@@ -91,7 +91,7 @@ export async function 재료읽기(serviceId: number, prefix: string, platform: 
       const 틀 = 주소 === null ? null : 주소틀(주소);
       if (틀 === null) continue;
       // 화면 주소도 요소가 든 위 창을 덮는다 — 화면 수가 커버리지(select.ts 틀덮나)와 같은 것을 세게
-      // 장면 안 창 · 요소를 지나면 그 장면 첫 화면도 지난다 — 호환성만이다(미검증 셈은 글자 하나로 장면 전체를 덮지 않는다)
+      // 장면 안 창 · 요소를 지나면 그 장면 첫 화면도 지난다. 호환성만 이렇게 센다(미검증 화면 집계는 글자 하나로 장면 전체를 커버하지 않는다)
       if (틀.startsWith('game:')) for (const k of [...닿는찾은화면(틀, 크롤열쇠), ...지나는장면첫화면(틀, 크롤열쇠, 장면뿌리)]) 틀모음.get(r.tc_id)?.add(k);
       if (주소 !== r.screen_url && 틀.startsWith('game:')) continue;
       틀모음.get(r.tc_id)?.add(틀);

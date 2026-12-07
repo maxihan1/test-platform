@@ -131,7 +131,7 @@ export function 화면주소(화면글: string): string | null {
  * `수정열기` 의 `/board/${번호}/edit` 처럼 화면 파일 하나가 여는 두 번째 화면이다. 앞이 계산식(`${화면.주소}?…`)이면 짐작하지 않고 뺀다 (도메인/작성 §3.6 「세는 방식」)
  */
 export function 여는주소들(화면글: string): string[] {
-  const sf = ts.createSourceFile('screen.page.ts', 화면글, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS);
+  const sf = ts.createSourceFile('screen.page.ts', 화면글, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   const 모음 = new Set<string>();
   const 값 = (n: ts.Expression): void => {
     if (ts.isParenthesizedExpression(n)) return 값(n.expression);
@@ -156,20 +156,26 @@ export function 여는주소들(화면글: string): string[] {
   // 장면 주소만으로 그 아래를 다 덮지 않는다 — 로비 케이스 하나가 로비 전체를 덮는다. 계산식 · `/` 한 글자 · `//` 찾기 식은 짐작하지 않고 뺀다 (도메인/작성 §3.6 「세는 방식」)
   const 장면 = /^game:[^/]+/.exec(화면주소(화면글) ?? '')?.[0];
   if (장면 !== undefined) {
-    // 같은 파일의 문자열 상수만 이은 템플릿(`${책}/Chapter01`)은 글자 그대로와 같다 — 상수를 잇지 않으면 그 요소가 든 창(가이드북 장)이 미커버로 남는다(2026-12-07 CAT)
+    // 파일 맨 위 문자열 상수만 이은 템플릿(`${책}/Chapter01`)은 글자 그대로와 같다. 상수를 잇지 않으면 그 요소가 든 창(가이드북 장)이 미커버로 남는다(2026-12-07 CAT)
     const 상수 = new Map<string, ts.Expression>();
-    const 모으기 = (n: ts.Node): void => {
-      if (ts.isVariableDeclarationList(n) && (n.flags & ts.NodeFlags.Const) !== 0) {
-        for (const d of n.declarations) if (ts.isIdentifier(d.name) && d.initializer !== undefined) 상수.set(d.name.text, d.initializer);
+    for (const s of sf.statements) {
+      if (!ts.isVariableStatement(s) || (s.declarationList.flags & ts.NodeFlags.Const) === 0) continue;
+      for (const d of s.declarationList.declarations) if (ts.isIdentifier(d.name) && d.initializer !== undefined) 상수.set(d.name.text, d.initializer);
+    }
+    // 함수 인자나 안쪽 선언이 같은 이름을 쓰면 그 상수가 아니다
+    const 가려짐 = (id: ts.Identifier): boolean => {
+      const 같은이름 = (d: ts.VariableDeclaration | ts.ParameterDeclaration) => ts.isIdentifier(d.name) && d.name.text === id.text;
+      for (let p: ts.Node | undefined = id.parent; p !== undefined && !ts.isSourceFile(p); p = p.parent) {
+        if (ts.isFunctionLike(p) && p.parameters.some(같은이름)) return true;
+        if (ts.isBlock(p) && p.statements.some((s) => ts.isVariableStatement(s) && s.declarationList.declarations.some(같은이름))) return true;
       }
-      ts.forEachChild(n, 모으기);
+      return false;
     };
-    모으기(sf);
     const 글자 = (n: ts.Node, 깊이 = 0): string | null => {
       if (깊이 > 5) return null;
       if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) return n.text;
-      if (ts.isAsExpression(n)) return 글자(n.expression, 깊이);
-      if (ts.isIdentifier(n)) return 상수.has(n.text) ? 글자(상수.get(n.text)!, 깊이 + 1) : null;
+      if (ts.isAsExpression(n) || ts.isSatisfiesExpression(n) || ts.isParenthesizedExpression(n)) return 글자(n.expression, 깊이);
+      if (ts.isIdentifier(n)) return 상수.has(n.text) && !가려짐(n) ? 글자(상수.get(n.text)!, 깊이 + 1) : null;
       if (!ts.isTemplateExpression(n)) return null;
       let 이은 = n.head.text;
       for (const s of n.templateSpans) {

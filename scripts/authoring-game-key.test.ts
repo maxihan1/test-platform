@@ -149,5 +149,13 @@ describe('게임 창 기록 본문 — 화면이 아닌 창 · 장면 첫 화면
     expect(지나는장면첫화면('game:*/Other', 찾은, 뿌리)).toEqual([]);
     expect(지나는장면첫화면('game:Tutorial/Canvas', 찾은, 뿌리)).toEqual([]);
     expect(지나는장면첫화면('game:MainMenu', 찾은, 뿌리)).toEqual([]);
+    expect(지나는장면첫화면('game:MainMenu/zone:Town', 찾은, 뿌리)).toEqual([]);
+    expect(지나는장면첫화면('game:*/zone:Town', 찾은, new Map([['game:BossRoom3', new Set(['zone:Town'])]]))).toEqual([]);
+    expect(지나는장면첫화면('game:*/BossRoomHudCanvas:n/Score', 찾은, new Map([['game:BossRoom3', new Set(['BossRoomHudCanvas12'])]]))).toEqual(['game:BossRoom3']);
+  });
+
+  it('PC 에서 온 \\r\\n 기록 · 줄 끝 빈칸도 같은 본문이다', () => {
+    expect([...장면뿌리들('# scene:Stage1\r\n- HudCanvas [주소=HudCanvas]  \r\n')]).toEqual(['HudCanvas']);
+    expect(빈창인가('# /WindZone\r\n# 연 곳: scene:Stage1 의 Start\r\n')).toBe(true);
   });
 });

@@ -6,6 +6,7 @@ import { basename, dirname, join } from 'node:path';
 import { 지도열쇠들, 케이스요소들 } from './authoring-check-game.js';
 import { 덮은틀읽기, 덮음인가 } from './authoring-crawl-rules.js';
 import { type 저장한창, type 창, 구역꼴, 목록지문, 창목록 } from './authoring-game-crawl.js';
+import { 빈창인가 } from './authoring-game-key.js';
 import { 부른다 } from './authoring-io.js';
 import { 계정섞였나, 덮은파일이름 } from './authoring-reverse.js';
 import { type 상태, 상태인가 } from './authoring-screens-keep.js';
@@ -169,11 +170,13 @@ export function 게임바뀐창(자료: string): Set<string> | null {
 /**
  * 화면만 — 견주기를 마친 훑기 폴더의 창이 하나 이상이고 전부 테스트가 이미 확인한 창(에이전트가 넣은 covered.json 열쇠)이면 그 장수, 아니면 null.
  * 웹 · 앱의 크롤모두덮음과 같은 셈이다 — 자식이 「PRD 에 없는 화면 0」으로 아무것도 안 썼을 때 올리기 거절 대신 실패로 닫는다 (작성 §3.6 「앱 · 게임 역방향」 12 · APP-F2-06).
- * 장소 기록(`…/zone:<구역>`)은 안 센다 — 장소에는 화면 객체가 없어 덮은 목록에 오르지 않는다. 자식은 표준 기획서에 그 장소 항목이 이미 있으면 안 쓴다(game.md §7)
+ * 장소 기록(`…/zone:<구역>`)은 안 센다 — 장소에는 화면 객체가 없어 덮은 목록에 오르지 않는다. 자식은 표준 기획서에 그 장소 항목이 이미 있으면 안 쓴다(game.md §7).
+ * 글자도 버튼도 없는 창 기록도 안 센다. 서버 미검증 화면 집계 · 호환성과 같은 규칙이다(작성-결정 §3.6 "화면이 아닌 창"). 기록 파일을 못 읽은 창은 센다
  */
 export function 게임모두덮음(자료: string): number | null {
   const 덮은틀 = 덮은틀읽기(안전히읽기(자료, 덮은파일이름, 2_000_000) ?? 'null');
-  const 키들 = new Set(훑은폴더들(자료).묶음.flatMap((x) => x.창들.map((c) => c.키)).filter((키) => !키.includes('/zone:')));
+  const 빈창 = (폴더: string, c: 창): boolean => c.키.slice('game:'.length).includes('/') && 빈창인가(안전히읽기(폴더, c.파일, 기록상한) ?? '- 못 읽음');
+  const 키들 = new Set(훑은폴더들(자료).묶음.flatMap((x) => x.창들.filter((c) => !빈창(x.폴더, c)).map((c) => c.키)).filter((키) => !키.includes('/zone:')));
   return 키들.size > 0 && [...키들].every((키) => 덮음인가(키, 덮은틀)) ? 키들.size : null;
 }
 
