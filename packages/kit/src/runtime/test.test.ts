@@ -26,6 +26,15 @@ vi.mock('@playwright/test', () => ({
     {
       skip: pw.skip,
       extend: (fixtures: Record<string, Fixture>) => {
+        // 웹 케이스의 page fixture(test.ts 웹테스트 · 실패 영상)는 본문 등록만 본다. 녹화는 live.test.ts · web-video.test.ts 가 본다
+        if ('page' in fixtures) {
+          return Object.assign(
+            (_title: string, body: Body) => {
+              pw.registered.push(body);
+            },
+            { skip: pw.skip },
+          );
+        }
         pw.fixtures = fixtures;
         return Object.assign(
           (_title: string, body: Body) => {
