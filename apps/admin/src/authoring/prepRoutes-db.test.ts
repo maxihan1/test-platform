@@ -68,7 +68,7 @@ describe.skipIf(연결 === undefined)('작성 실행 전 준비 통로', () => {
   beforeEach(async () => {
     await 치우기();
     받은본문.length = 0;
-    const 준비 = JSON.stringify({ url: 준비주소, header: 'X-QA-Token', value: 'xph-비밀', timeoutSec: 10 });
+    const 준비 = JSON.stringify({ url: 준비주소, header: 'X-QA-Token', value: 'xph-secret-value', timeoutSec: 10 });
     await q(
       `INSERT INTO service_env (service_id, env, base_url, login_id, login_password, is_prod, prep) VALUES
          ($1, 'qa', 'http://xph.invalid', 'xph', 'xph-비번', false, $2),
