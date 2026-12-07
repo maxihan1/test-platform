@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { GAME_TREE_FILE } from '@platform/kit/protocol';
+import { PC항목인가 } from '@platform/kit/types';
 
 import { api, type FailureDevice, type ItemTrace, type RunItemDetail, type RunItemPage, type StepResult } from './api.js';
 import { 팜영상인가, 팜증적 } from './FarmEvidence.js';
@@ -20,7 +21,8 @@ type 탭 = 'shot' | 'obj' | 'net' | 'con' | 'log' | 'video' | 'dev' | 'req' | 'r
  * android 를 먼저 본다 — 게임 데이터 대조 케이스도 단계에서 서버 API 를 불러 요청 원문이 남는다. API 케이스는 늘 desktop 이다(도메인/API K8)
  */
 export function 증거종류(item: RunItemDetail): 증거종류 {
-  if (item.platform === 'android') return 'app';
+  // 윈도우 PC 게임도 브라우저가 없어 네트워크 · 콘솔이 늘 빈 탭이다 — 앱 탭을 받는다 (게임-연결 §3.10 「증적 · 결과」)
+  if (item.platform === 'android' || PC항목인가(item.platform)) return 'app';
   return item.steps.some((s) => s.httpTrace !== undefined) ? 'api' : 'web';
 }
 
@@ -129,7 +131,8 @@ function 증거칸({ devices, seq, 상세, 읽기 }: { devices: FailureDevice[];
   // 받아 둔 것만 탭이 선다 — 앱 항목은 팜이, 웹 항목은 러너가 받는다(실제 폰 Chrome 은 영상 · logcat, 데스크톱 · 서버 흉내 모바일은 Fail 탭 영상 — 도메인/러너 §5.2). 통과 항목 · 팜 기능 전 항목에는 없다.
   // 기기 정보는 폰 연결이 열려 판을 읽은 항목만 — 이 칸 전 기록에는 없다
   const 폰탭들: { id: 탭; 이름: string }[] = [
-    ...(팜.some((f) => !팜영상인가(f)) ? [{ id: 'log' as const, 이름: 'logcat' }] : []),
+    // 윈도우 PC 는 logcat 이 없고 game-errors.txt 만 이 탭에 든다
+    ...(팜.some((f) => !팜영상인가(f)) ? [{ id: 'log' as const, 이름: PC항목인가(대표.platform) ? t('게임 로그') : 'logcat' }] : []),
     ...(팜.some(팜영상인가) ? [{ id: 'video' as const, 이름: t('화면 영상') }] : []),
     ...(devices.some((d) => d.device != null) ? [{ id: 'dev' as const, 이름: t('디바이스 정보') }] : []),
   ];

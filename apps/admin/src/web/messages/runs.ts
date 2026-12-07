@@ -261,6 +261,7 @@ export const 실행말: Record<string, string> = {
   '{디바이스} {절차} 실패 시점 화면': 'Screenshot of {디바이스} when {절차} failed',
   '화면 영상': 'Screen recording',
   '화면 영상 {번호}': 'Screen recording {번호}',
+  '게임 로그': 'Game log',
   '디바이스 정보': 'Device info',
   '앱 버전': 'App version',
   '모름': 'Unknown',
