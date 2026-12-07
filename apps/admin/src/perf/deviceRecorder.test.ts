@@ -148,6 +148,21 @@ describe('팜기록기 · VISION 응답은 { value } 로 감싸져 온다', () =
 });
 
 describe('PC · 게임 (PERF-F2-05)', () => {
+  it('VISION Android 는 게임일 때만 사용 시작 perf 에 game: true 를 싣는다. 실행 시간을 SDK 첫 답까지로 재게 하려는 것이다', async () => {
+    vi.stubEnv('DEVICE_FARM_URL', 'http://farm.test');
+    const 받은: unknown[] = [];
+    const 가짜 = vi.fn(async (_url: string | URL | Request, 설정?: RequestInit) => {
+      if (설정?.body !== undefined) 받은.push((JSON.parse(String(설정.body)) as { perf: unknown }).perf);
+      return Response.json({ value: { held: { until: 2, now: 1 } } });
+    }) as unknown as typeof fetch;
+    await 팜기록기('R3CR', 가짜).켜기({ ...켜기, game: true });
+    await 팜기록기('R3CS', 가짜).켜기(켜기);
+    expect(받은).toEqual([
+      { package: 'com.demo', intervalSec: 1, record: true, game: true },
+      { package: 'com.demo', intervalSec: 1, record: true },
+    ]);
+  });
+
   it('VISION PC 는 잡기 perf 에 앱 이름을 싣지 않고, /perf 응답의 사양을 읽는다. 모양이 틀린 사양은 버린다', async () => {
     vi.stubEnv('DEVICE_FARM_URL', 'http://farm.test');
     const 받은: unknown[] = [];

@@ -282,6 +282,7 @@
 
 ### ④ 윈도우 누락
 - [ ] `FVX-F4-01` 윈도우 이름 표기 4건 + Issue Bunker 실패 이슈 `game-errors.txt` 로그 절 (계획 "내가 정한 것" 11 · 12)
+  - 2026-12-07 사용자 결정(`LEFT-F1-68` · `69` 에서 옴): 윈도우 PC 항목의 증거 카드는 [화면] · [오브젝트] · [게임 로그](`game-errors.txt`) · [화면 영상] 탭만 보이고 빈 [네트워크] · [콘솔] 탭은 없앤다(`apps/admin/src/web/RunEvidence.tsx` `증거종류` 가 android 만 앱으로 본다). QA 리포트의 "Device VISION 기록" 줄 이름은 "실패 기록" 으로 변경한다(데스크톱 웹 · 윈도우 PC 영상도 이 줄로 들어간다 · `reporting/xlsx.ts` · `reporting/htmlItem.ts` · 영어 표 키 · 화면 테스트 문구)
 - [ ] `FVX-F5-01` 안정화 지표 PC 게임 Exception 집계 — kit 인자 · 테스트 실행기 · 집계 SQL · 계약 블록 반영 완료 (계획 "내가 정한 것" 13)
 
 ### ⑤ 시험
@@ -415,8 +416,9 @@
 - [x] `LEFT-F1-51` 손본 웹 준비 도우미 가르기(`scripts/authoring-check-web-prep.ts` `손본준비도우미들`)는 기준 글도 지금 감싼 함수 목록으로 읽는다. 이번 작성이 감싼 함수만 GET → POST 로 변경하면 그 함수를 부르는 도우미는 글이 같아 안 손본 것으로 보여 표본 실행 검사를 건너뛴다. 감싼 함수는 파일을 가르지 않고 이름으로만 이어서 다른 파일의 같은 이름 함수와 섞일 수도 있다(code-review 지적) (PR #1239 남은 것)
   - 2026-12-04 PR #1258: API 케이스 검사(`scripts/authoring-check-api-prep.ts` `admin경로들`)도 같은 형태다. 기준 글을 지금 감싼 표로 읽어 감싼 함수의 경로 앞 글자만 변경하면 옛 케이스 줄이 새 경로로 읽혀 안 본 것으로 넘어가고, 이름이 같은 다른 함수와 섞인다. 같이 수정한다
   - 근거 PR #1259 · 2026-12-04
-- [ ] `LEFT-F1-52` MTA 에 이미 저장된 화면 키 `app:.MainActivity/org.joinmastodon.android:id/fragment_wrap`(앱 조작 맵 줄 · 화면 기록 · 배운 줄 · PR #1058 의 page object 와 도우미 `flow-status.helper.ts` 의 `주소`)는 appium-cli v0.20.0 부터 크롤이 짓는 키(`…/fragment_wrap/<툴바 제목>`)와 다르고, 새 크롤이 옛 키 줄을 지우지 않는다. 호환 `case_screen.screen_url` 에도 남는다. 다음 MTA 크롤 뒤 새 키가 화면마다 나뉘는지(장치 ① 이 동작하는지) 보고, 옛 키 줄을 새 키로 옮기거나 삭제한다. 앱 검사(`scripts/authoring-check-app.ts` `앱화면키들`)가 배운 줄의 옛 키도 맞는 키로 받아 page object 의 옛 `주소` 를 못 잡으니, 정리할 때 이번 크롤 키로만 대조할지도 정한다(code-review 지적). 서버 테스트 실행기 · 작성 컨테이너가 v0.20.0 을 받은 뒤에 한다 (PR #1244 남은 것)
+- [x] `LEFT-F1-52` MTA 에 이미 저장된 화면 키 `app:.MainActivity/org.joinmastodon.android:id/fragment_wrap`(앱 조작 맵 줄 · 화면 기록 · 배운 줄 · PR #1058 의 page object 와 도우미 `flow-status.helper.ts` 의 `주소`)는 appium-cli v0.20.0 부터 크롤이 짓는 키(`…/fragment_wrap/<툴바 제목>`)와 다르고, 새 크롤이 옛 키 줄을 지우지 않는다. 호환 `case_screen.screen_url` 에도 남는다. 다음 MTA 크롤 뒤 새 키가 화면마다 나뉘는지(장치 ① 이 동작하는지) 보고, 옛 키 줄을 새 키로 옮기거나 삭제한다. 앱 검사(`scripts/authoring-check-app.ts` `앱화면키들`)가 배운 줄의 옛 키도 맞는 키로 받아 page object 의 옛 `주소` 를 못 잡으니, 정리할 때 이번 크롤 키로만 대조할지도 정한다(code-review 지적). 서버 테스트 실행기 · 작성 컨테이너가 v0.20.0 을 받은 뒤에 한다 (PR #1244 남은 것)
   - 2026-12-04 넘김(PR #1260): 서버 두 컨테이너는 12-04 18:37 에 v0.20.0 을 받았다. 그 뒤로 MTA 작성이 없고(마지막 #16107 · 11-28) 같은 앱인 MDA 도 마지막 크롤이 반영 전이다(#16147 · 17:32~17:37). MTA 맵 줄 103건 · 배운 줄 138건에 새 키는 0건이다. 다음 MTA 작성이 크롤을 실행한 뒤에 한다
+  - 2026-12-07 사용자: 할 일 없음으로 닫는다. MTA 는 12-01 시연 재세팅으로 (이전) 프로젝트가 되어 다시 크롤하지 않고, Mastodon 앱 작성은 신규 MDA 에서 처음부터 한다(옛 키가 없다). MDA 키가 화면마다 나뉘는지는 다음 MDA 작성 보고에서 본다. 운영 DB 확인은 자동 권한 검사에 막혀 못 했다
 - [x] `LEFT-F1-53` 정기 실행 세트 저장(`sched/routes.ts` 본문 검사)이 "멀티 디바이스 케이스가 든 줄이 있는데 디바이스 1대"를 400 으로 막지 않는다(정기실행 §7 POST 400 목록에는 있다). 지금은 회차가 실행할 때 `createRun` 이 `BAD_DEVICES`(MIN_2)로 거절해 그 줄 케이스가 하나도 실행되지 않고 회차 기록에 사유만 남는다. "전체" 줄은 저장 뒤에 멀티 디바이스 케이스가 추가될 수도 있어 실행 때 어떻게 할지(그 줄을 사유로 넘김 · 멀티 디바이스 케이스만 닫음)도 같이 정한다. DRS-F2-05 가 서버 검사까지 맡으면 그 줄에서 한다 (PR #1243 남은 것)
   - 2026-12-04 DRS-F2-05(PR #1249): 저장 검사는 이미 막고 있었다(`sched/reserveCheck.ts` `멀티케이스있나` · "전체" 줄 · 케이스 지정 줄 DB 테스트 추가). 남은 것은 저장 뒤 "전체" 줄에 멀티 디바이스 케이스가 추가됐을 때 실행에서 어떻게 할지 하나다
   - 근거 PR #1261 · 2026-12-04 (사용자 결정: 자동 실행은 1대면 멀티 디바이스 케이스와 그 프로시저만 빼고 실행 · 회차 notes `MULTI_DEVICE_ONE` · 사람이 건 실행은 지금처럼 거절)
@@ -441,9 +443,14 @@
 - [x] `LEFT-F1-63` `createRun`(`execution/store.ts`)의 패드 펼치기 뒤 `NO_ITEMS` 는 detail 이 없어, 그 앞에서 테스트 실행기가 프로시저를 실행하지 못해 케이스를 뺐어도 정기 실행 회차 notes 에 `RUNNER_NO_PROCEDURE` 가 안 남고 오류 문구만 남는다. 이 파일은 405줄이라 300줄 규칙도 넘었다. `createRun` 을 나눌 때 같이 본다(code-review 지적, 이전부터) (PR #1261 남은 것)
   - 근거 PR #1275 · 2026-12-05
 - [ ] `LEFT-F1-66` 게임 명세를 공통 흐름과 장르별 파일로 나눈다 — docs/spec/도메인/게임.md 에는 장르와 상관없는 흐름(게임 연결 · 케이스 형태 · 배우기 지도 · fun QA 지표 → 학습 → 측정 → 리포트)만 두고, 시뮬 모델 · 작전표 항목 · 점수 뜻 · 학습 닫는 기준처럼 장르마다 다른 것은 장르별 파일(디펜스부터 · 액션 RPG 는 시뮬 모델이 생길 때)로 뗀다. 지금 시뮬 모델(kit `모델` — 지킬것 · 길 · 웨이브 · 설치물)과 결정 46 작전표는 디펜스 기준이다. 정할 것은 장르 이름과 파일 경계 · 장르 판정을 누가 하나(기획 대화로 먼저) (2026-12-05 사용자 "게임.md를 게임 장르에 따라 나누는게 맞지 않아?" · PR #1279)
-- [ ] `LEFT-F1-67` Device VISION 디바이스의 Android 게임 앱 실행 시간이 SDK 응답이 아니라 첫 화면(스플래시) 값이다. `apps/admin/src/perf/deviceRecorder.ts` 가 VISION 할당 본문 `perf` 에 `game: true` 를 싣지 않아 VISION 이 `am start -W` 로 측정한다(이전부터. 성능 §3.9 "앱 실행 시간"과 다르다). 게임 애플리케이션이면 `game: true` 를 싣고 VISION 이 받는지 Devicefarm 저장소에서도 확인한다 (2026-12-07 PR #1297 spec-review)
-- [ ] `LEFT-F1-68` 윈도우 PC 항목의 증거 칸이 웹 탭을 받아 [네트워크] · [콘솔] 이 빈 탭으로 서고 `game-errors.txt` 가 [logcat] 탭에 뜬다(`apps/admin/src/web/RunEvidence.tsx` `증거종류` 가 android 만 앱으로 본다). FVX 로 [화면 영상] 탭이 더해지면 같은 카드에 같이 보인다. 탭 정리를 정한다 (PR #1313 남은 것)
-- [ ] `LEFT-F1-69` 데스크톱 웹 · 윈도우 PC 실패 영상도 QA 리포트의 "Device VISION 기록" 한 줄로 들어간다. Device VISION 이 찍은 영상이 아닌데 이름이 그대로다. 줄 이름을 변경할지 정한다 (PR #1313 남은 것)
+- [x] `LEFT-F1-67` Device VISION 디바이스의 Android 게임 앱 실행 시간이 SDK 응답이 아니라 첫 화면(스플래시) 값이다. `apps/admin/src/perf/deviceRecorder.ts` 가 VISION 할당 본문 `perf` 에 `game: true` 를 싣지 않아 VISION 이 `am start -W` 로 측정한다(이전부터. 성능 §3.9 "앱 실행 시간"과 다르다). 게임 애플리케이션이면 `game: true` 를 싣고 VISION 이 받는지 Devicefarm 저장소에서도 확인한다 (2026-12-07 PR #1297 spec-review)
+  - 근거 PR #1316 · 2026-12-07 (Devicefarm 은 PR #137 · 12-02 배포로 이미 받는다. 서버 배포 뒤 Android 게임 기기 측정의 앱 실행 시간이 수십 초 단위로 나오는지 본다)
+- [x] `LEFT-F1-68` 윈도우 PC 항목의 증거 칸이 웹 탭을 받아 [네트워크] · [콘솔] 이 빈 탭으로 서고 `game-errors.txt` 가 [logcat] 탭에 뜬다(`apps/admin/src/web/RunEvidence.tsx` `증거종류` 가 android 만 앱으로 본다). FVX 로 [화면 영상] 탭이 더해지면 같은 카드에 같이 보인다. 탭 정리를 정한다 (PR #1313 남은 것)
+  - 2026-12-07 사용자: `## FVX` 영역의 `FVX-F4-01` 로 옮겼다(결정은 그 줄 아래에 있다)
+- [x] `LEFT-F1-69` 데스크톱 웹 · 윈도우 PC 실패 영상도 QA 리포트의 "Device VISION 기록" 한 줄로 들어간다. Device VISION 이 찍은 영상이 아닌데 이름이 그대로다. 줄 이름을 변경할지 정한다 (PR #1313 남은 것)
+  - 2026-12-07 사용자: `## FVX` 영역의 `FVX-F4-01` 로 옮겼다(결정은 그 줄 아래에 있다)
+- [x] `LEFT-F1-70` 명세의 게임 화면 키 형태에 장면 이동 키를 더한다. control-cli 0.27.0 부터 창 훑기는 버튼으로 넘어간 다른 장면 첫 화면을 `game:<그 장면>`(구역 없음)으로 남기는데, `docs/spec/공통/4-데이터모델.md` "화면 기록 표의 키 꼴" 과 `docs/spec/도메인/게임-탐색.md` "출발" 은 아직 `game:<장면>` 을 로그인 직후 시작 화면으로만 적는다(code-review 지적) (PR #1315 남은 것)
+  - 근거 PR #1316 · 2026-12-07
 
 ## OPS — 운영 이전 (Mac + 클라우드 1대 · 위에서부터 차례로)
 
@@ -2056,6 +2063,7 @@
   - 근거 PR #1297 · 2026-12-07
 - [ ] `PERF-F3-02` kit · 테스트 실행기 — `keepGame: 'attach'` 면 살아 있는 게임에 붙기(Android 빌드 맞추기 뒤 앱 상태 · PC SDK ping 10초) · `'relaunch'` 면 끄고 켜기 · 끝에 안 끄기(PC `pcStop` 생략 · Android `shouldTerminateApp` 없이) · 다시 켰으면 `gameLaunched` · 환경값 `PLATFORM_KEEP_GAME`
 - [ ] `PERF-F3-03` 서버 — 게임 케이스 요청에 `keepGame` 싣기 · 앞 요청이 끊겼으면 `relaunch` · `gameLaunched` 를 실행 로그 WARN · `config.devices[].relaunchedLoops` 로(PC 첫 요청 제외) · 누수 의심은 다시 켜지지 않은 가장 긴 연속 회차로
+  - 2026-12-07 LEFT-F1-67(PR #1316) 에서 넘어옴: 이제 VISION Android 게임 측정은 사용 시작 perf 에 `game: true` 를 실어 VISION 이 게임을 켜고 SDK 첫 답까지(최대 180초) 실행 시간을 잰다. 서버는 할당 직후 케이스를 보내서, 이 줄 전에는 kit 이 그 사이 게임을 다시 켜 실행 시간이 길게 나오거나 null 이 될 수 있다(code-review 지적 · 내 컴퓨터 러너는 11-27 부터 같다). 이 줄에서 첫 요청이 `attach` 로 VISION 이 켠 게임에 붙어 다시 켜지 않는지, 앱 실행 시간이 맞게 나오는지 본다. SDK 에 VISION ping 과 kit 연결이 같이 붙어도 되는지도 확인한다
 - [ ] `PERF-F3-04` 시험 — Cats Go! PC 측정을 다시 실행해 게임이 한 번만 켜지는지 · 회차별 메모리 (사용자가 시작하라고 할 때만 · PC PresentMon 권한 확인 뒤)
 
 ## E2E — E2E 시나리오
@@ -2536,4 +2544,3 @@
   - 근거 PR #65 · 2026-09-23
 - [x] `HAR-F2-16` Appium 0단계 시험 기록 — 실기기 연결 · 강제 종료 · 화면 읽기 실측
   - 근거 PR #170 · 2026-10-07
-- [ ] `LEFT-F1-70` 명세의 게임 화면 키 형태에 장면 이동 키를 더한다. control-cli 0.27.0 부터 창 훑기는 버튼으로 넘어간 다른 장면 첫 화면을 `game:<그 장면>`(구역 없음)으로 남기는데, `docs/spec/공통/4-데이터모델.md` "화면 기록 표의 키 꼴" 과 `docs/spec/도메인/게임-탐색.md` "출발" 은 아직 `game:<장면>` 을 로그인 직후 시작 화면으로만 적는다(code-review 지적) (PR #1315 남은 것)
