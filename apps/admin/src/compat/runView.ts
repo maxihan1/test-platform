@@ -40,7 +40,7 @@ type 재료캐시 = Map<number, ReturnType<typeof 재료읽기>>;
 export async function 호환성결과(runId: number, 캐시: 재료캐시 = new Map(), 요약만 = false) {
   const 머리 = await 실행머리읽기(runId);
   if (머리 === null) return null;
-  const 재약속 = 캐시.get(머리.serviceId) ?? 재료읽기(머리.serviceId, 머리.prefix);
+  const 재약속 = 캐시.get(머리.serviceId) ?? 재료읽기(머리.serviceId, 머리.prefix, 머리.platform);
   캐시.set(머리.serviceId, 재약속);
   const [상태들, 케이스들, 화면들, 판정들, 재] = await Promise.all([상태들읽기(runId), 케이스들읽기(runId), 화면들읽기(runId), 판정들읽기(runId), 재약속]);
   const 후보 = new Map(재.후보들.map((c) => [c.tcId, c]));

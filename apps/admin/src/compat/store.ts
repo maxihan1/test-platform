@@ -3,6 +3,7 @@
 import { 주소틀 } from '../../../../scripts/authoring-crawl-rules.js';
 import { 닿는찾은화면 } from '../../../../scripts/authoring-game-key.js';
 import { db } from '../settings/store.js';
+import type { 호환성플랫폼 } from './devices.js';
 import type { 화면, 후보 } from './select.js';
 
 export interface 세트디바이스 {
@@ -32,13 +33,16 @@ const 장소열쇠 = (key: string) => `game:World/${key}`;
 // 크롤러는 장소를 훑기 시작한 장면 아래 둔다(`game:BossRoom/zone:BossArena`) — 구역 이름으로 맞춘다. 미검증 셈(prd/found.ts)과 같다
 const 기록구역 = (url: string): string | undefined => /^game:[^/]+\/(zone:[^/]+)$/.exec(url)?.[1];
 
+// 세트 플랫폼에서 도는 케이스 · 소요 기록의 platform 값. Windows 는 패드(windows-ps5 들)를 뺀 windows 하나다 — 호환성은 입력 장치만 다른 실행을 더 하지 않는다
+const 케이스플랫폼 = { android: ['android', 'mobile'], windows: ['windows'] } as const satisfies Record<호환성플랫폼, readonly string[]>;
+
 /**
- * 고를 수 있는 케이스는 그 애플리케이션의 활성 케이스 가운데 폰에서 도는 것(android · mobile)이다.
+ * 고를 수 있는 케이스는 그 애플리케이션의 활성 케이스 가운데 세트 플랫폼에서 도는 것이다 — Android 는 android · mobile, Windows 는 windows (§3.13 "Windows(PC 게임)").
  * 게임 시나리오(-GS-)는 호환성 점검에 안 쓰니 뺀다 — 저장할 때도 후보 밖이라 UNKNOWN_CASE 400 이다.
  * 멀티 디바이스 케이스(devices 2)도 뺀다 — 호환성은 디바이스 한 대로 돌아 그 케이스가 든 프로시저는 통째로 못 돈다(실행의 멀티 디바이스 줄과 같다).
  * 보류 케이스는 거르지 않는다 — 값을 안 채운 보류 케이스는 main 에 못 들어간다(K13 `check:tests --no-held`)
  */
-export async function 재료읽기(serviceId: number, prefix: string): Promise<재료> {
+export async function 재료읽기(serviceId: number, prefix: string, platform: 호환성플랫폼): Promise<재료> {
   const pool = await db();
   const [기록, 장소, 케이스] = await Promise.all([
     // 대상 서버 · 상태를 가리지 않고 같은 틀로 모은다. 이름은 빈 것보다 있는 것
@@ -56,10 +60,10 @@ export async function 재료읽기(serviceId: number, prefix: string): Promise<�
     ),
     pool.query<{ tc_id: string; name: string; proc_id: string | null; proc_name: string | null; proc_seq: number | null }>(
       `SELECT tc_id, name, proc_id, proc_name, proc_seq FROM test_case c
-        WHERE is_active AND split_part(tc_id, '-', 1) = $1 AND tc_id !~ '^[^-]+-GS-([A-Z][A-Z0-9]{1,7}-)?[0-9]{3}$' AND (platforms ? 'android' OR platforms ? 'mobile')
+        WHERE is_active AND split_part(tc_id, '-', 1) = $1 AND tc_id !~ '^[^-]+-GS-([A-Z][A-Z0-9]{1,7}-)?[0-9]{3}$' AND platforms ?| $2::text[]
           AND NOT EXISTS (SELECT 1 FROM test_case m WHERE m.is_active AND m.devices IS NOT NULL AND (m.tc_id = c.tc_id OR m.proc_id = c.proc_id))
         ORDER BY tc_id COLLATE "C"`,
-      [prefix],
+      [prefix, 케이스플랫폼[platform]],
     ),
   ]);
   const 번호들 = 케이스.rows.map((r) => r.tc_id);
@@ -119,15 +123,15 @@ export async function 재료읽기(serviceId: number, prefix: string): Promise<�
   };
 }
 
-/** 케이스마다 폰(mobile · android)에서 돈 최근 통과 소요 평균(최근 5건). 기록이 없는 케이스는 빠진다 — PC 소요는 폰보다 훨씬 짧아 섞지 않는다 */
-export async function 최근소요(tcIds: readonly string[]): Promise<Map<string, number>> {
+/** 케이스마다 세트 플랫폼(Android 는 mobile · android, Windows 는 windows)에서 돈 최근 통과 소요 평균(최근 5건). 기록이 없는 케이스는 빠진다 — PC 소요는 폰보다 훨씬 짧아 섞지 않는다 */
+export async function 최근소요(tcIds: readonly string[], platform: 호환성플랫폼): Promise<Map<string, number>> {
   if (tcIds.length === 0) return new Map();
   const r = await (await db()).query<{ tc_id: string; avg: string }>(
     `SELECT tc_id, avg(duration_ms) AS avg FROM (
        SELECT tc_id, duration_ms, row_number() OVER (PARTITION BY tc_id ORDER BY started_at DESC) AS n
-         FROM run_item WHERE tc_id = ANY($1::text[]) AND platform IN ('mobile', 'android') AND status = 'PASS' AND duration_ms > 0
+         FROM run_item WHERE tc_id = ANY($1::text[]) AND platform = ANY($2::text[]) AND status = 'PASS' AND duration_ms > 0
      ) t WHERE n <= 5 GROUP BY tc_id`,
-    [tcIds],
+    [tcIds, 케이스플랫폼[platform]],
   );
   return new Map(r.rows.map((x) => [x.tc_id, Number(x.avg)]));
 }
