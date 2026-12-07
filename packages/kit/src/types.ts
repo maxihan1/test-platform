@@ -138,7 +138,7 @@ export interface ExecuteResponse {  // 묶은 판정은 없다 — 케이스 결
   device?: DeviceInfo;          // android 는 Appium 연결이 열렸을 때 · 실제 폰 mobile 은 늘 싣는다 (도메인/리포팅 §8.4 「증적 문서 머리말」 · APP-F1-05 · TMO-F4-02)
   device2?: DeviceInfo;         // 멀티 디바이스 케이스의 둘째 폰 연결이 열렸을 때. 모양은 device 와 같다 (공통/3-공유계약 「멀티 디바이스 타입」)
   fps?: FpsSample[];            // 게임 정식 실행 항목만 · 러너가 1초마다 읽은 FPS. 하나도 못 읽었으면 키가 없다. admin 이 표본의 seq(절차 번호)로 케이스에 갈라 run_item.fps 에 쓴다 (WEB-F7-25)
-  gameLaunched?: true;          // keepGame 요청에서 kit 이 게임 프로세스를 다시 띄웠을 때(붙을 게임 없음 · relaunch · 다시 설치 · game.restart() · Android 는 케이스 도우미의 terminateApp 도). 아니면 키가 없다. 러너가 끊은 요청은 없어도 된다 (공통/3-공유계약 "성능 테스트 타입")
+  gameLaunched?: true;          // keepGame 요청에서 kit 이 게임 프로세스를 다시 띄웠을 때(붙을 게임 없음 · relaunch · 다시 설치 · game.restart() · Android 는 케이스 도우미 · 정리 절차가 Appium 으로 시험 대상 앱을 끈 것도). 아니면 키가 없다. 러너가 끊은 요청은 없어도 된다 (공통/3-공유계약 "성능 테스트 타입")
 }
 
 // 요청 · 응답이 주고받는 케이스 한 건씩 (공통/3-공유계약 「테스트 프로시저 타입」 · 도메인/러너 §5.2 「프로시저 실행」)
