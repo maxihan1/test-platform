@@ -1,8 +1,6 @@
 // 정기 실행 마법사 4단계의 디바이스 예약 칸 — 완료 시각 · 디바이스 선택 · 다른 예약 확인, 5단계 요약 줄 (도메인/정기실행 §8.20 4 · 5단계 · §3.16 "디바이스 예약")
 
-import type { ServiceRow } from './api.js';
 import { compatApi, type CompatDevice } from './compatApi.js';
-import { 앱플랫폼 } from './compatView.js';
 import { use말, use언어 } from './i18n.js';
 import { 디바이스창, type 디바이스선택 } from './RunPickDevices.js';
 import { schedApi, type 다른예약 } from './schedApi.js';
@@ -41,15 +39,14 @@ function 예약막는이유(at: string, devices: readonly string[], 호환성: r
   return null;
 }
 
-export function use예약(q: { projectId: number; setId: number | null; v: 마법사값; 후: 후보 | null; tz: string; days: number[] | null; onceOn: string | null; avg: number | null; 앱들: readonly ServiceRow[] }): 예약상태 {
+export function use예약(q: { projectId: number; setId: number | null; v: 마법사값; 후: 후보 | null; tz: string; days: number[] | null; onceOn: string | null; avg: number | null }): 예약상태 {
   const { v, 후 } = q;
-  const pc앱 = new Set(q.앱들.filter((a) => 앱플랫폼(a) === 'windows').map((a) => a.prefix));
-  const 씀 = 예약하는세트인가(v.items, 후, pc앱);
+  const 씀 = 예약하는세트인가(v.items, 후);
   const 팜 = useAsync(() => (씀 ? compatApi.devices().then((r) => r.devices) : Promise.resolve(null)), [씀]);
   const 함 = 씀 && 팜.data !== null;
   const 목록오류 = 씀 && 팜.error !== null;
   const 길이 = v.reserveMinutes ?? 처음길이(q.avg);
-  const 호환성 = 호환성예약들(v.items, 후, pc앱);
+  const 호환성 = 호환성예약들(v.items, 후);
   // Device VISION 에서 빠진 디바이스는 칸에 안 보이니 고른 값에서도 뺀다 — 실행 창 use디바이스 와 같다
   const devices = 팜.data === null ? v.devices : v.devices.filter((s) => 팜.data!.some((d) => d.serial === s));
   const serials = 예약할디바이스들(devices, 호환성);

@@ -78,7 +78,7 @@ export function SchedWizard({
   const 기준칸 = 원래기준 || (기준앱 !== null && !다른기준있나(세트들, 기준앱, 세트?.id ?? null));
   // 날짜 · 시각을 그대로 둔 「한 번만」은 지났어도 이름 · 담은 테스트만 고칠 수 있다 (§7 PUT)
   const 그대로 = 세트 !== null && 세트.onceOn !== null && 세트.onceOn === onceOn && 세트.at === v.at;
-  const 예약 = use예약({ projectId, setId: 만든번호, v, 후: 후보.data, tz, days, onceOn, avg: 세트?.avgMinutes ?? null, 앱들 });
+  const 예약 = use예약({ projectId, setId: 만든번호, v, 후: 후보.data, tz, days, onceOn, avg: 세트?.avgMinutes ?? null });
 
   function 막는이유(i: number): string | null {
     switch (i) {

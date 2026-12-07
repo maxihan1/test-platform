@@ -134,7 +134,8 @@ export interface CompatRow {
 }
 
 export interface CompatRunResult {
-  run: { runId: number; setId: number; title: string; env: string; buildNo: string | null; startedAt: string; finishedAt: string | null; state: string; startedBy: string };
+  /** platform — 세트 애플리케이션의 플랫폼. 디바이스 OS 를 `Android 14` · `Windows 10.0.26100` 으로 적는다 (§7 "결과" · CWX-F6-01) */
+  run: { runId: number; setId: number; platform: 'android' | 'windows'; title: string; env: string; buildNo: string | null; startedAt: string; finishedAt: string | null; state: string; startedBy: string };
   devices: CompatRunDevice[];
   counts: { screens: number; devices: number; states: number; confirmed: number; pending: number; notDefect: number; unchecked: number };
   rows: CompatRow[];

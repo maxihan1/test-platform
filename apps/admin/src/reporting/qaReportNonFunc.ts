@@ -89,18 +89,17 @@ async function 호환성읽기(pool: Pool, runIds: number[]): Promise<호환성�
   const 고른 = await 고른호환성실행들(pool, runIds);
   if (고른.length === 0) return [];
   // 호환성 결과 모듈은 엔진 · 팜까지 끌고 온다 — 쓸 때만 부른다(첫 장 셈과 같다)
-  const [{ 호환성결과 }, { 실행머리읽기 }] = await Promise.all([import('../compat/runView.js'), import('../compat/runRead.js')]);
+  const { 호환성결과 } = await import('../compat/runView.js');
   const 캐시: NonNullable<Parameters<typeof 호환성결과>[1]> = new Map();
-  // 결과 통로 응답에는 플랫폼이 없다 — 응답 모양을 늘리지 않고 실행 머리를 따로 읽는다
-  const 결과 = await Promise.all(고른.map(async (id) => [await 호환성결과(id, 캐시, true), (await 실행머리읽기(id))?.platform ?? 'android'] as const));
-  return 결과.flatMap(([x, platform]) =>
+  const 결과 = await Promise.all(고른.map((id) => 호환성결과(id, 캐시, true)));
+  return 결과.flatMap((x) =>
     x === null
       ? []
       : [
           {
             setName: x.run.title,
             runId: x.run.runId,
-            platform,
+            platform: x.run.platform,
             devices: x.devices.map((d) => ({ seq: d.seq, model: d.model, name: d.name, os: d.os, fold: d.fold })),
             rows: x.rows.map((r) => ({ name: r.name, cells: r.cells })),
             hiddenOk: x.hiddenOk,

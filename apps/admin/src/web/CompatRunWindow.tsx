@@ -7,8 +7,7 @@ import { compatApi, type CompatRunDevice, type CompatRunResult } from './compatA
 import { 요약띠 } from './CompatResultParts.js';
 import { CompatShot } from './CompatShot.js';
 import { 상태글자, 상태별의심, 케이스차례, 순서설명, 지금상태, 진행, 최근의심 } from './compatRunView.js';
-import { os글, 앱플랫폼 } from './compatView.js';
-import { use지금앱 } from './Head.js';
+import { os글, type 호환성플랫폼 } from './compatView.js';
 import { use말, use언어 } from './i18n.js';
 import { Modal } from './Modal.js';
 import { RunAbortModal } from './RunAbortModal.js';
@@ -23,11 +22,9 @@ const 묻는간격 = 2000;
 /** 결과 주소. 애플리케이션을 담는다 — 띠가 그 실행의 애플리케이션으로 바뀌어 판정 권한 · 세트 링크가 그 실행 것이 된다 (공통/5-화면공통 §8 「링크에 애플리케이션이 담긴다」) */
 export const 결과주소 = (runId: number, service: string) => `#/compat/runs/${String(runId)}?service=${encodeURIComponent(service)}`;
 
-function 지금카드({ d, 의심수 }: { d: CompatRunDevice; 의심수: number }) {
+function 지금카드({ d, 의심수, 플랫폼 }: { d: CompatRunDevice; 의심수: number; 플랫폼: 호환성플랫폼 }) {
   const t = use말();
   const 언어 = use언어();
-  // 창은 세트 · 결과 화면에서만 열려 띠가 그 실행의 애플리케이션이다
-  const 플랫폼 = 앱플랫폼(use지금앱());
   const 시작 = d.now?.startedAt == null ? null : Date.parse(d.now.startedAt);
   const 경과 = use경과(시작);
   const 막대 = (끝난: number, 전체: number) => (
@@ -89,7 +86,7 @@ function 진행몸({ data }: { data: CompatRunResult }) {
           {셈.대기 === 0 ? null : <span className="cr-state">{t('대기 {수}', { 수: 셈.대기 })}</span>}
           {셈.의심 === 0 ? null : <span className="compat-tag">{t('UI 결함 의심 {수}', { 수: 셈.의심 })}</span>}
         </div>
-        {지금 === null ? null : <지금카드 d={지금} 의심수={의심.get(지금.seq) ?? 0} />}
+        {지금 === null ? null : <지금카드 d={지금} 의심수={의심.get(지금.seq) ?? 0} 플랫폼={data.run.platform} />}
         <h3 className="cr-sub">{t('실행 순서')}</h3>
         <ol className="cr-queue">
           {data.devices.map((d) => (
