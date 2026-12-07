@@ -39,7 +39,10 @@ export function CompatStart({ setId, service, envs, 닫기, on시작 }: { setId:
       setRunId(새번호);
     } catch (err) {
       // 실행의 NO_DEVICE 는 「고르세요」가 아니라 세트의 디바이스가 팜에 없다는 뜻이다 (§7 「실행」)
-      set오류(err instanceof ApiError && err.code === 'NO_DEVICE' ? 번역('세트의 디바이스가 Device VISION 에 하나도 없습니다. 세트에서 디바이스를 다시 선택합니다', 언어) : message(err, 언어));
+      // NO_PC_BUILD 는 서버 문장이 한국어 한 줄이라 영어 화면에서도 그대로 남는다. 화면 문장으로 옮기고 할 일을 붙인다 (§7 「실행」 · CWX)
+      const 화면문장 = err instanceof ApiError && err.code === 'NO_DEVICE' ? '세트의 디바이스가 Device VISION 에 하나도 없습니다. 세트에서 디바이스를 다시 선택합니다'
+        : err instanceof ApiError && err.code === 'NO_PC_BUILD' ? 'Windows 빌드가 없습니다. 이 대상 서버에 PC 빌드를 업로드한 뒤 실행합니다' : null;
+      set오류(화면문장 === null ? message(err, 언어) : 번역(화면문장, 언어));
     } finally {
       set하는중(false);
     }
