@@ -64,7 +64,7 @@ async function 기기재료(run: 표.실행행, 판정줄: unknown): Promise<unk
         verdict: 내판정.length === 0 ? null : 내판정.every((t) => t.verdict === 'PASS') ? 'PASS' : 'FAIL',
         firstSec: 내것[0]?.sec ?? 0, lastSec: 내것[내것.length - 1]?.sec ?? 0,
         segments: 구간표별(내것), loops: 회차.map(({ loop, maxMemMb }) => ({ loop, maxMemMb, jankPerMin: 끊김.find((x) => x.loop === loop)?.jankPerMin ?? null })),
-        thermal: 열상태바뀜(내것), leak: 누수의심(d.serial, 회차, 메모리목표),
+        thermal: 열상태바뀜(내것), leak: 누수의심(d.serial, 회차, 메모리목표, d.relaunchedLoops),
       };
     }),
   };

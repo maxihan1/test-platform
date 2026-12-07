@@ -106,8 +106,8 @@ export interface DeviceRunConfig {
   caseIds: string[];
   durationSec: number;
   package: string;
-  // launchMs 는 기록기가 앱 실행 시간을 잰 뒤에 채운다
-  devices: { serial: string; where: 'FARM' | 'LOCAL'; model: string; launchMs: number | null; spec?: { cpu: string; gpu: string; resolution: string } | null }[];
+  // launchMs 는 기록기가 앱 실행 시간을 잰 뒤에 채운다. relaunchedLoops 는 게임 케이스 측정에서 게임이 다시 켜진 회차다 (§3.9 「게임을 한 번 켜고 이어 간다」)
+  devices: { serial: string; where: 'FARM' | 'LOCAL'; model: string; launchMs: number | null; spec?: { cpu: string; gpu: string; resolution: string } | null; relaunchedLoops?: number[] }[];
   repeat: number;
   metrics: string[];
   intervalSec: 1 | 2 | 5;

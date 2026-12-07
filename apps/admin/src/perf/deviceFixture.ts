@@ -69,7 +69,7 @@ export interface 실행끝 {
   verdict: string | null;
   stop_reason: string | null;
   targets: { scope: string; metric: string; measured: number | null; verdict: string }[] | null;
-  config: { devices: { launchMs: number | null }[] };
+  config: { devices: { launchMs: number | null; relaunchedLoops?: number[] }[] };
 }
 
 export interface 결과꼴 {
@@ -91,7 +91,8 @@ export async function 기기차림(접두사: string, api: boolean) {
   // 프로시저 · 판정은 프로시저 검사(procedure-db.test.ts)가 쓴다 — 판정이 없는 케이스는 PASS, BLOCKED 는 앞 케이스에 막힌 것이다
   // 열은 그 값 이상인 초부터 thermalStatus 1(LIGHT)을 싣는다 — 비면 칸을 안 싣는다 (PERF-F2-05 열 제한 로그)
   // 연장거절은 할당을 5분만 주고 연장을 거절한다. 할당 끝 10분 안에서 연장을 거절당하는 경우다 (LEFT-F1-16)
-  const 상태 = { fps값: 58, 러너지연: 0, 프로시저: false, 판정: {} as Record<string, 'FAIL' | 'BLOCKED'>, 열: null as number | null, 연장거절: false };
+  // 답덧은 /execute 답에 차례로 하나씩 덧붙인다. 끊긴 요청(error) · 게임 다시 켜짐(gameLaunched)을 흉내 낸다 (PERF-F3-03)
+  const 상태 = { fps값: 58, 러너지연: 0, 프로시저: false, 판정: {} as Record<string, 'FAIL' | 'BLOCKED'>, 열: null as number | null, 연장거절: false, 답덧: [] as Record<string, unknown>[] };
   const 로컬시작 = { at: 0 };
 
   const 줄들 = (시작: number, since: number, serial: string) => {
@@ -143,10 +144,11 @@ export async function 기기차림(접두사: string, api: boolean) {
     if (h.method === 'GET') return 응답(404, { error: 'NOT_FOUND' });
     await 쉼(상태.러너지연);
     const { historyId, procId, cases: 케이스 } = h.body as unknown as ExecuteRequest;
+    const 덧 = 상태.답덧.shift() ?? {};
     if (procId !== undefined) {
       let seq = 0;
       let 앞 = '';
-      return 응답(200, { historyId, durationMs: 2000, results: 케이스.map(({ tcId }) => {
+      return 응답(200, { ...덧, historyId, durationMs: 2000, results: 케이스.map(({ tcId }) => {
         const 판 = 상태.판정[tcId];
         const 막은 = 앞;
         if (판 === 'FAIL') 앞 = tcId;
@@ -155,10 +157,10 @@ export async function 기기차림(접두사: string, api: boolean) {
         return { tcId, status: 판 ?? 'PASS', durationMs: 1000, steps: [{ seq, title: `${tcId} 절차`, status: 판 ?? 'PASS', durationMs: 1000, assertions: [], tcId }] };
       }) });
     }
-    응답(200, 러너답({ historyId, cases: 케이스 }, { durationMs: 2000, steps: [
+    응답(200, { ...러너답({ historyId, cases: 케이스 }, { durationMs: 2000, steps: [
       { seq: 1, title: '로그인', status: 'PASS', durationMs: 1000, assertions: [] },
       { seq: 2, title: '목록', status: 'PASS', durationMs: 1000, assertions: [] },
-    ] }));
+    ] }), ...덧 });
   });
   const 로컬 = await 서버((h, 응답) => {
     if (h.path === '/perf/devices') return 응답(200, { devices: [{ serial: 'LC1', model: 'Pixel 7', os: '14' }] });

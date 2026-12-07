@@ -14,7 +14,7 @@ import { abortRunner, 보낸다 } from '../execution/runner.js';
 import { type 도는단위, type 단위답, 단위로펼친다, 답풀기, 알릴말 } from './deviceProc.js';
 import { type 기록기, 로컬기록기, 팜기록기 } from './deviceRecorder.js';
 import { PC잡기, PC준비, 읽은뒤, 종류읽기 } from './deviceRunPc.js';
-import { 구간붙이기, 줄넣기, type 구간표시 } from './deviceStore.js';
+import { 구간붙이기, 다시켜짐남기기, 줄넣기, type 구간표시 } from './deviceStore.js';
 import type { 끝 } from './finish.js';
 import * as 표 from './store.js';
 import type { DeviceRunConfig } from './types.js';
@@ -38,6 +38,7 @@ interface 기기상태 {
   경고함: boolean;
   연장경고함: boolean; // 연장 거절은 틱마다 다시 부르니 경고는 연장이 다시 될 때까지 한 번만 남긴다 (LEFT-F1-16)
   구간들: 구간표시[];
+  끊김: boolean; 보냄: boolean; 다시켠: number[]; // 게임 케이스 측정은 켜진 게임에 붙고(keepGame attach) 앞 요청이 끊겼으면 다시 켠다(relaunch) — 끊겼나 · 보낸 적 있나 · 다시 켜진 회차 (§3.9 「게임을 한 번 켜고 이어 간다」)
 }
 
 interface 조작재료 {
@@ -99,7 +100,7 @@ export function 기기실행시작(run: 표.실행행, onEnd: 도는기기['onEn
     조작: null, 보낸것: new Set(), 닫는중: null, 놓는중: false, pc: null, PC잡음: false, 직접시작ms: Date.now(), onEnd,
     devices: cfg.devices.map((d, index) => ({
       index, serial: d.serial, model: d.model, rec: d.where === 'FARM' ? 팜기록기(d.serial) : 로컬기록기(d.serial, 로컬),
-      오프셋: 0, 본마지막: -1, 마지막줄: Date.now(), 켰음: false, 실행시간씀: d.launchMs !== null, 사양씀: d.spec != null, 열알림: false, 경고함: false, 연장경고함: false, 구간들: [],
+      오프셋: 0, 본마지막: -1, 마지막줄: Date.now(), 켰음: false, 실행시간씀: d.launchMs !== null, 사양씀: d.spec != null, 열알림: false, 경고함: false, 연장경고함: false, 구간들: [], 끊김: false, 보냄: false, 다시켠: [],
     })),
   };
   도는기기들.set(run.id, s);
@@ -225,7 +226,7 @@ async function 단위보내기(s: 도는기기, d: 기기상태, loop: number, u
   const 공통 = {
     runId: 0, historyId, platform: 플랫폼, filePath: u.케이스들[0]!.filePath, baseUrl: 줄.baseUrl, udid: d.serial,
     ...(앱 !== null && { app: 앱 }), ...엔진칸(s.cfg.drive === 'GAME' ? 'GAME' : 'APP', 플랫폼, 줄.adminKey),
-    ...(farmToken !== undefined && { farmToken }),
+    ...(farmToken !== undefined && { farmToken }), ...(s.cfg.drive === 'GAME' && { keepGame: d.끊김 ? ('relaunch' as const) : ('attach' as const) }),
   };
   s.보낸것.add(historyId);
   const t0 = Date.now();
@@ -257,6 +258,7 @@ async function 단위보내기(s: 도는기기, d: 기기상태, loop: number, u
     await 구간붙이기(s.runId, d.serial, g);
   }
   if (s.ending) return;
+  await 다시켜짐남기기(s.runId, d, s.pc !== null, loop, u.procId ?? u.케이스들[0]!.tcId, 답);
   for (const 말 of 알릴말(d.model, loop, 답)) await 경고(s, 말);
 }
 

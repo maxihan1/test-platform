@@ -136,6 +136,18 @@ describe('메모리 누수 의심', () => {
     expect(누수의심('S1', 회차(0, 0, 0), null)).toBeNull();
   });
 
+  it('게임이 다시 켜진 회차를 빼고 그 회차로 나눈 연속 회차 가운데 가장 긴 것으로 센다', () => {
+    const 여섯 = 회차(300, 350, 400, 200, 210, 220);
+    expect(누수의심('S1', 여섯, null)).toBeNull();
+    expect(누수의심('S1', 여섯, null, [4])).toEqual({ serial: 'S1', perLoopMb: 50, loopsToLimit: null });
+    expect(누수의심('S1', 회차(300, 350, 400, 999, 200, 210, 220, 230), 300, [4])).toEqual({ serial: 'S1', perLoopMb: 10, loopsToLimit: 7 });
+  });
+
+  it('다시 켜진 회차로 나눈 연속 회차의 길이가 같으면 앞쪽이고 3번 아래면 없다', () => {
+    expect(누수의심('S1', 회차(300, 350, 400, 999, 200, 200, 200), null, [4])).toMatchObject({ perLoopMb: 50 });
+    expect(누수의심('S1', 회차(300, 350, 400, 450, 500), null, [3])).toBeNull();
+  });
+
   it('최소제곱 기울기를 싣고 목표가 있으면 남은 회차를 올림한다', () => {
     expect(누수의심('S1', 회차(300, 350, 400), null)).toEqual({ serial: 'S1', perLoopMb: 50, loopsToLimit: null });
     expect(누수의심('S1', 회차(300, 350, 400), 520)).toEqual({ serial: 'S1', perLoopMb: 50, loopsToLimit: 3 });
