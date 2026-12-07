@@ -151,8 +151,16 @@ export function 연결꾸러미(caps: unknown, 앱값: string): string {
 
 type 켜기앞일 = '끈다' | '지운다' | null;
 
-// Appium 앱 상태 — 3 은 뒤에서 · 4 는 앞에서 실행 중이다. 1 은 꺼져 있다
-const 살아있나 = async (실행: 실행기, 꾸러미: string): Promise<boolean> => Number(await 실행('mobile: queryAppState', { appId: 꾸러미 })) >= 3;
+// Appium 앱 상태 — 3 은 뒤에서 · 4 는 앞에서 실행 중이다. 1 은 꺼져 있다.
+// 못 물으면(드라이버 · 프록시가 막음) 지금처럼 끄고 켠다 — 그 회차는 다시 켠 것으로 남아 측정은 이어 간다
+async function 살아있나(실행: 실행기, 꾸러미: string): Promise<boolean> {
+  try {
+    return Number(await 실행('mobile: queryAppState', { appId: 꾸러미 })) >= 3;
+  } catch (err) {
+    console.error(`[kit] 게임이 살아 있는지 묻지 못해 끄고 켠다: ${err instanceof Error ? err.message : String(err)}`);
+    return false;
+  }
+}
 
 /**
  * 켜기 앞에 할 일. 데이터를 남기는 연결(keepAppData · 게임 항목)은 끈다 — 앞 케이스의 앱이 살아 있으면 앞으로 가져오기만 해 「앱만 다시 켜기」가 안 된다.

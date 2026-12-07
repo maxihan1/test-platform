@@ -191,6 +191,13 @@ describe('윈도우 PC 항목', () => {
       expect(켰을때).toHaveBeenCalledTimes(1);
     });
 
+    it('attach 인데 VISION 이 ping 을 거절하면(4xx) 끄고 켜지 않고 던진다 — 켜도 같은 거절이다', async () => {
+      const 원래 = 답;
+      답 = (길, 본문) => (본문.cmd === 'ping' ? { code: 401, value: { message: '토큰이 만료됐습니다' } } : 원래(길, 본문));
+      await expect(PC를연다(환경({ PLATFORM_KEEP_GAME: 'attach' }))).rejects.toThrow('토큰이 만료됐습니다');
+      expect(차례()).toEqual(['game:ping']);
+    });
+
     it('relaunch 면 살아 있는지 보지 않고 끄고 켠다', async () => {
       const 켰을때 = vi.fn();
       await PC를연다(환경({ PLATFORM_KEEP_GAME: 'relaunch' }), 켰을때);

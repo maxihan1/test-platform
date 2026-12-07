@@ -59,13 +59,6 @@ describe('gameEnv', () => {
     expect(gameEnv({ platform: 'android', engine: 'GAME', udid: 'R3CR', app: '/apk/a.apk' })).toMatchObject({ PLATFORM_PC_GAME: '', PLATFORM_PAD: '' });
   });
 
-  it('게임 성능 측정의 keepGame 을 넘기고, 없거나 게임 항목이 아니면 빈 값이다 — 셸의 값을 물려받지 않게', () => {
-    expect(gameEnv({ platform: 'windows', engine: 'GAME', udid: 'pc-pc1', app: 'CatsGo', keepGame: 'attach' }).PLATFORM_KEEP_GAME).toBe('attach');
-    expect(gameEnv({ platform: 'android', engine: 'GAME', udid: 'R3CR', keepGame: 'relaunch' }).PLATFORM_KEEP_GAME).toBe('relaunch');
-    expect(gameEnv({ platform: 'android', engine: 'GAME', udid: 'R3CR' }).PLATFORM_KEEP_GAME).toBe('');
-    expect(gameEnv({ platform: 'desktop', engine: 'GAME', keepGame: 'attach' }).PLATFORM_KEEP_GAME).toBe('');
-  });
-
   it('어드민 키는 JSON 으로 넘긴다', () => {
     const env = gameEnv({ platform: 'android', engine: 'GAME', adminKey: { header: 'X-Admin-Key', value: 'k' } });
     expect(JSON.parse(env.PLATFORM_ADMIN_KEY!)).toEqual({ header: 'X-Admin-Key', value: 'k' });

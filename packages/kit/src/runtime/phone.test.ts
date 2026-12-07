@@ -9,6 +9,8 @@ const 드라이버 = {
   activateApp: async (꾸러미: string) => void 부른.push(`activate ${꾸러미}`),
 };
 let 받은끄고켜기: (() => Promise<void>) | undefined;
+// openGame 이 차례로 던질 오류 — 비면 연다
+const 열기오류: Error[] = [];
 
 vi.mock('./app.js', () => ({
   openApp: async () => 드라이버,
@@ -19,6 +21,8 @@ vi.mock('./game.js', () => ({
   isGame: () => true,
   openGame: async (_env: unknown, _link: unknown, _쉬기: unknown, 끄고켜기: () => Promise<void>) => {
     받은끄고켜기 = 끄고켜기;
+    const 오류 = 열기오류.shift();
+    if (오류 !== undefined) throw 오류;
     return {};
   },
 }));
@@ -38,5 +42,24 @@ describe('폰을연다', () => {
     expect(켰을때).not.toHaveBeenCalled();
     await 받은끄고켜기!();
     expect(켰을때).toHaveBeenCalledTimes(1);
+  });
+
+  it('attach 로 붙은 게임이 한도 안에 답하지 않으면 한 번 끄고 켠다 — 켰을때 를 부른다', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    부른.length = 0;
+    열기오류.push(new Error('게임이 120초 안에 답하지 않았습니다 — fetch failed'));
+    const 켰을때 = vi.fn();
+    await expect(폰을연다({ PLATFORM_ENGINE: 'GAME', PLATFORM_KEEP_GAME: 'attach' }, {}, 1, 켰을때)).resolves.toMatchObject({ game: {} });
+    expect(부른).toEqual(['terminate com.maxihan.bossroom', 'activate com.maxihan.bossroom']);
+    expect(켰을때).toHaveBeenCalledTimes(1);
+  });
+
+  it('VISION 이 거절했거나 attach 가 아니면 끄고 켜지 않고 던진다', async () => {
+    부른.length = 0;
+    열기오류.push(new Error('게임이 120초 안에 답하지 않았습니다 — HTTP 403 잡은 사람이 아닙니다'));
+    await expect(폰을연다({ PLATFORM_ENGINE: 'GAME', PLATFORM_KEEP_GAME: 'attach' })).rejects.toThrow('HTTP 403');
+    열기오류.push(new Error('게임이 120초 안에 답하지 않았습니다 — fetch failed'));
+    await expect(폰을연다({ PLATFORM_ENGINE: 'GAME', PLATFORM_KEEP_GAME: 'relaunch' })).rejects.toThrow('fetch failed');
+    expect(부른).toEqual([]);
   });
 });

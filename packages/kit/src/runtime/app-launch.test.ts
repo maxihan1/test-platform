@@ -185,7 +185,7 @@ describe('openApp 켜기', () => {
     const 게임연결 = (상태: number) => {
       const 앱 = 연결();
       const 원래 = 앱.execute.getMockImplementation()!;
-      앱.execute.mockImplementation(async (script: string, args: Record<string, unknown> = {}) => (script === 'mobile: queryAppState' ? 상태 : 원래(script, args)));
+      앱.execute.mockImplementation(async (script: string, args: Record<string, unknown> = {}) => (script === 'mobile: queryAppState' ? String(상태) : 원래(script, args)));
       remote.mockResolvedValue(앱);
       return 앱;
     };
@@ -193,6 +193,25 @@ describe('openApp 켜기', () => {
 
     beforeEach(() => {
       vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+
+    it('연결을 닫을 때 게임을 끄지 않는다', () => {
+      const caps = appCapabilities({ ...게임ENV, PLATFORM_KEEP_GAME: 'attach' });
+      expect(caps['appium:noReset']).toBe(true);
+      expect('appium:shouldTerminateApp' in caps).toBe(false);
+    });
+
+    it('게임이 살아 있는지 못 물으면 끄고 켠다', async () => {
+      const 앱 = 게임연결(0);
+      const 원래 = 앱.execute.getMockImplementation()!;
+      앱.execute.mockImplementation(async (script: string, args: Record<string, unknown> = {}) => {
+        if (script === 'mobile: queryAppState') throw new Error('Unknown mobile command');
+        return 원래(script, args);
+      });
+      const 켰을때 = vi.fn();
+      await openApp({ ...게임ENV, PLATFORM_KEEP_GAME: 'attach' }, {}, 1, 켰을때);
+      expect(부른것(앱)).toEqual(['mobile: queryAppState', 'mobile: terminateApp', 'mobile: activateApp']);
+      expect(켰을때).toHaveBeenCalledTimes(1);
     });
 
     it('attach 면 살아 있는 게임을 끄지 않고 앞으로 가져온다 — 켰을때 를 안 부른다', async () => {

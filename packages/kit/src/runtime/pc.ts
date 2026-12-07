@@ -52,7 +52,8 @@ export async function PC를연다(env: Env, 켰을때: () => void = () => undefi
   }
 }
 
-// 한 번이라도 답하면 살아 있다. 답이 없는 것은 오류가 아니라 꺼져 있다는 뜻이라 삼키고 끄고 켠다
+// 한 번이라도 답하면 살아 있다. 답이 없는 것은 꺼져 있다는 뜻이라 끄고 켠다.
+// VISION 이 거절한 것(408 · 429 밖의 4xx — 잡은 사람 아님 · 토큰)은 켜도 같아 그대로 던진다 — 켜질때까지(game.ts)와 같은 기준이다
 async function 살아있나(env: Env): Promise<boolean> {
   const { Game } = await import('control-cli');
   const game = new Game(await gameLink(env));
@@ -61,7 +62,8 @@ async function 살아있나(env: Env): Promise<boolean> {
     try {
       await game.ping();
       return true;
-    } catch {
+    } catch (err) {
+      if (/HTTP 4(?!08|29)\d\d/.test(err instanceof Error ? err.message : String(err))) throw err;
       if (Date.now() >= 끝) return false;
     }
     await new Promise((r) => setTimeout(r, 붙기.intervalMs));

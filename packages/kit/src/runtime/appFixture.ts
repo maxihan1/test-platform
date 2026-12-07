@@ -44,7 +44,7 @@ export const 앱테스트 = () =>
         let 첫: Awaited<ReturnType<typeof PC를연다 | typeof 폰을연다>>;
         let 둘: Awaited<ReturnType<typeof 폰을연다>> | undefined;
         if (pc) 첫 = await PC를연다(process.env, 켰을때);
-        else if (두대) [첫, 둘] = await 두대를연다(process.env, options);
+        else if (두대) [첫, 둘] = await 두대를연다(process.env, options, 켰을때);
         else 첫 = await 폰을연다(process.env, options, 1, 켰을때);
         const { device, ...side } = 첫;
         await 기기를남긴다(DEVICE_ATTACHMENT, device);

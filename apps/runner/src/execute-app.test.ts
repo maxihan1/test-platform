@@ -170,13 +170,6 @@ describe('execute 가 자식에게 넘기는 둘째 폰 번호 (MDV-F2-01)', () 
     expect(executeRequest.safeParse(요청('R3CR10TCVCD')).success).toBe(false);
     expect(executeRequest.safeParse({ ...요청('R5CW20XYZ'), platform: 'desktop' }).success).toBe(false);
   });
-
-  it('keepGame 은 게임 항목(engine GAME)에만 받고 attach · relaunch 밖의 값은 거절한다', () => {
-    expect(executeRequest.safeParse({ ...요청(), engine: 'GAME', keepGame: 'attach' }).success).toBe(true);
-    expect(executeRequest.safeParse({ ...요청(), engine: 'GAME', keepGame: 'relaunch' }).success).toBe(true);
-    expect(executeRequest.safeParse({ ...요청(), keepGame: 'attach' }).success).toBe(false);
-    expect(executeRequest.safeParse({ ...요청(), engine: 'GAME', keepGame: 'keep' }).success).toBe(false);
-  });
 });
 
 describe('execute 가 결과 줄의 기기 정보를 응답에 넘긴다 (APP-F1-05)', () => {

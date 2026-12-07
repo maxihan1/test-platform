@@ -65,8 +65,8 @@ const 앱값글 = 'app 은 파일 경로나 http(s) 주소여야 한다(윈도�
 const 둘째폰 = (r: { platform: string; udid?: string; udid2?: string }): boolean => r.udid2 === undefined || (r.platform === 'android' && r.udid2 !== r.udid);
 const 둘째폰글 = '두 번째 디바이스(udid2)는 android 항목에만 오고 첫 번째 디바이스(udid)와 달라야 한다';
 // 게임을 이어 쓰는 것은 게임 항목뿐이다 — 앱 항목에 오면 끄고 켜기를 건너뛸 길이 없다 (공통/3-공유계약 "성능 테스트 타입")
-const 이어쓰기는게임만 = (r: { engine?: string; keepGame?: string }): boolean => r.keepGame === undefined || r.engine === 'GAME';
-const 이어쓰기는게임만글 = 'keepGame 은 게임 항목(engine GAME)에만 온다';
+const 이어쓰기는게임만 = (r: { platform: string; engine?: string; keepGame?: string }): boolean => r.keepGame === undefined || (r.engine === 'GAME' && (r.platform === 'android' || PC항목인가(r.platform)));
+const 이어쓰기는게임만글 = 'keepGame 은 디바이스 게임 항목(android · windows* 에 engine GAME)에만 온다';
 
 // 실행 단위에 한 벌인 칸
 const 실행칸 = {

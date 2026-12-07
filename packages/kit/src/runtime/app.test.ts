@@ -44,12 +44,6 @@ describe('appCapabilities', () => {
     expect('appium:noReset' in appCapabilities({ PLATFORM_APP: '/tmp/a.apk' })).toBe(false);
   });
 
-  it('게임 성능 측정(PLATFORM_KEEP_GAME)이면 연결을 닫을 때 게임을 끄지 않는다', () => {
-    const caps = appCapabilities({ PLATFORM_APP: '/tmp/g.apk', PLATFORM_ENGINE: 'GAME', PLATFORM_KEEP_GAME: 'attach' });
-    expect(caps['appium:noReset']).toBe(true);
-    expect('appium:shouldTerminateApp' in caps).toBe(false);
-  });
-
   it('호환성 실행 항목이면 팜 AI 점검을 켠다 — 아니면 넣지 않는다', () => {
     expect(appCapabilities({ PLATFORM_APP: '/tmp/a.apk', PLATFORM_UI_CHECK: '1' })['farm:uiCheck']).toBe(true);
     expect('farm:uiCheck' in appCapabilities({ PLATFORM_APP: '/tmp/a.apk', PLATFORM_UI_CHECK: '' })).toBe(false);
