@@ -1,5 +1,7 @@
 // Playwright의 test를 감싼 래퍼. 케이스 명세와 주입된 입력값을 본문에 넘기고 절차 결과를 리포터로 흘린다 (SPEC §4)
 
+import { rm } from 'node:fs/promises';
+
 import { test as base, type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
 
 import { PC항목인가, type ProcedureSpec, type StepResult } from '../types.js';
@@ -27,14 +29,22 @@ import { registerScenarioCase, registerScenarioPhone, type ScenarioCaseRunner } 
 import { 느린망 } from './slowApi.js';
 import { step, StopTest } from './step.js';
 
-// 데스크톱 · 서버 흉내 모바일 — 테스트 모드 장면과 정식 실행 영상(러너가 경로를 준 실행만 · Pass 면 러너가 지운다)을 한 호출로 건다.
-// 영상은 멈춰야 파일로 써진다. 본문이 실패 · 시간 초과로 끝나도 도는 fixture 끝에서 탭을 닫기 전에 멈춘다 (러너 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상")
+// 데스크톱 · 서버 흉내 모바일. 테스트 모드 장면과 정식 실행 영상(러너가 경로를 준 실행만 · Pass 면 러너가 지운다)을 한 호출로 건다.
+// 영상은 녹화를 중단해야 파일로 써진다. 본문이 실패 · 시간 초과로 끝나도 도는 fixture 끝과 케이스가 탭을 닫기 직전에 중단한다 (러너 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상")
 const 웹테스트 = base.extend({
-  page: async ({ page }, use) => {
-    const 찍기 = await 장면걸기(page, process.env.PLATFORM_LIVE_FILE, process.env.PLATFORM_PHONE_VIDEO || undefined);
+  page: async ({ page }, use, testInfo) => {
+    const 영상 = process.env.PLATFORM_PHONE_VIDEO || undefined;
+    const 찍기 = await 장면걸기(page, process.env.PLATFORM_LIVE_FILE, 영상);
+    const 원래닫기 = page.close.bind(page);
+    page.close = async (options) => {
+      await 찍기?.멈추기();
+      return 원래닫기(options);
+    };
     await use(page);
-    // 장면 파일은 러너가 실행 끝에 지운다
+    // 화면을 연 적 없는 탭(API 케이스 · 입력이 필요해 건너뛴 케이스)은 빈 화면 영상이라 남기지 않는다. 장면 파일은 러너가 실행 끝에 지운다
+    const 빈탭 = testInfo.status === 'skipped' || (!page.isClosed() && page.url() === 'about:blank');
     await 찍기?.멈추기();
+    if (영상 !== undefined && 빈탭) await rm(영상, { force: true });
   },
 });
 

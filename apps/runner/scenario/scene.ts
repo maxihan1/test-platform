@@ -3,11 +3,11 @@
 import { 장면걸기, 폰장면걸기, type 장면, type 탭장면, type 폰찍개 } from '@platform/kit/scenario';
 import type { Page } from '@playwright/test';
 
-// 첫 탭은 러너가 준 경로 그대로, 그다음 탭은 phone-video-2.webm … — 러너가 farm 의 video-N.webm 으로 옮긴다 (src/realPhone.ts 폰증적을둔다)
+// 첫 탭은 러너가 준 경로 그대로, 그다음 탭은 phone-video-2.webm … 이다. 러너가 farm 의 video-N.webm 으로 옮긴다 (src/realPhone.ts 폰증적을둔다)
 export const 영상번호경로 = (영상: string, 번호: number): string => (번호 === 1 ? 영상 : 영상.replace(/\.webm$/, `-${String(번호)}.webm`));
 
 /**
- * 영상은 정식 실행에 러너가 준 첫 탭 경로다(아니면 빈 값). 탭이 바뀌면 다음 번호로 이어 찍는다 — screencast 는 탭마다 하나다
+ * 영상은 정식 실행에 러너가 준 첫 탭 경로다(아니면 빈 값). 탭이 바뀌면 다음 번호로 이어 찍는다. screencast 는 탭마다 하나다
  * (러너 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상")
  */
 export function 장면자리(영상 = '') {
@@ -28,7 +28,7 @@ export function 장면자리(영상 = '') {
   };
   return {
     끄기,
-    // 창을 닫기 전에 웹 탭의 영상을 마무리한다. 장면 파일은 남긴다 — 러너가 실행 끝에 지운다(끄기는 파일까지 지운다)
+    // 창을 닫기 전에 웹 탭의 영상을 마무리한다. 장면 파일은 남긴다. 러너가 실행 끝에 지운다(끄기는 파일까지 지운다)
     async 멈추기(): Promise<void> {
       const 앞 = 웹;
       if (앞 === undefined) return;

@@ -11,7 +11,7 @@ import { FARM_EVIDENCE_DIR } from '@platform/kit';
 type 폰요청 = Pick<ExecuteRequest, 'platform' | 'cdpUrl' | 'udid' | 'farmToken'>;
 
 // 자식이 여기에 찍고 러너가 판정을 본 뒤 팜 증적 폴더로 옮기거나 지운다. admin 은 farm 폴더만 본다.
-// 웹 시나리오가 탭을 바꾸면 고정 spec 이 phone-video-2.webm … 으로 이어 찍는다(scenario/scene.ts) — farm 의 video-N.webm 이 된다
+// 웹 시나리오가 탭을 바꾸면 고정 spec 이 phone-video-2.webm … 으로 이어 찍는다(scenario/scene.ts). farm 의 video-N.webm 이 된다
 export const 폰영상 = 'phone-video.webm';
 export const 폰로그 = 'phone-logcat.txt';
 const 영상이름 = /^phone-video(?:-(\d+))?\.webm$/;
@@ -59,8 +59,8 @@ export function 실제폰환경(req: 폰요청): Record<string, string | undefin
 }
 
 /**
- * 영상 경로 — 정식 실행의 웹 항목 · 웹 시나리오만 준다. 실제 디바이스 Chrome 도 데스크톱 · 서버 흉내 모바일도 같은 값이다.
- * 늘 적는다 — 러너를 켠 셸의 값을 물려받아 테스트 모드까지 찍지 않게 (러너 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상")
+ * 영상 경로. 정식 실행의 웹 항목 · 웹 시나리오만 준다. 실제 디바이스 Chrome 도 데스크톱 · 서버 흉내 모바일도 같은 값이다.
+ * 늘 적는다. 러너를 켠 셸의 값을 물려받아 테스트 모드까지 찍지 않게 (러너 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상")
  */
 export const 영상환경 = (폴더: string, 찍나: boolean): { PLATFORM_PHONE_VIDEO: string } => ({ PLATFORM_PHONE_VIDEO: 찍나 ? join(폴더, 폰영상) : '' });
 
@@ -150,8 +150,8 @@ export function 폰로그를받는다(req: 폰요청 & { cdpUrl: string; udid: s
 }
 
 /**
- * 통과면 지우고, 아니면 admin 이 보는 팜 증적 폴더로 옮긴다 — Android 항목과 같은 규칙이다(통과 못 한 항목만 남긴다).
- * 영상은 kit 이 멈출 때 한 번에 써진다 — 시간 초과로 끊긴 탭은 파일이 아예 없어 반쯤 쓰인 영상을 옮길 일이 없다 (kit live.test.ts)
+ * 통과면 지우고, 아니면 admin 이 보는 팜 증적 폴더로 옮긴다. Android 항목과 같은 규칙이다(통과 못 한 항목만 남긴다).
+ * 영상은 kit 이 멈출 때 한 번에 써진다. 시간 초과로 끊긴 탭은 파일이 아예 없어 반쯤 쓰인 영상을 옮길 일이 없다 (kit live.test.ts)
  */
 export async function 폰증적을둔다(폴더: string, status: ItemStatus): Promise<void> {
   const 영상들 = (await readdir(폴더).catch(() => [])).flatMap((이름) => {

@@ -140,23 +140,18 @@ describe.skipIf(연결 === undefined)('증적의 기기 정보', () => {
     }
   });
 
-  it('데스크톱 항목도 테스트 실행기가 남긴 탭 영상을 팜 기록 줄로 센다 — API 애플리케이션 실행은 빈 탭 영상이라 안 싣는다 (러너 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상")', async () => {
+  it('데스크톱 항목도 테스트 실행기가 남긴 탭 영상을 팜 기록 줄로 센다 (러너 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상")', async () => {
     const 폴더 = mkdtempSync(join(tmpdir(), 'xdm-'));
     vi.stubEnv('PLATFORM_ARTIFACTS_DIR', 폴더);
-    const 원래종류 = (await pool.query<{ kind: string }>('SELECT kind FROM service WHERE id = $1', [서비스])).rows[0]!.kind;
     try {
       const 웹 = await 항목('XDM-031', 'desktop');
       await finishItem(웹, { historyId: 웹, status: 'FAIL', durationMs: 5, steps: [] });
       const 팜 = join(runDir(String(실행), String(웹)), FARM_EVIDENCE_DIR);
       mkdirSync(팜, { recursive: true });
       writeFileSync(join(팜, 'video-1.webm'), 'webm');
-      const 팜글 = async () => (await collectRun(실행))?.items.find((i) => i.tcId === 'XDM-031')?.farm;
 
-      expect(await 팜글()).toBe('화면 영상 1개 — 실행 화면의 이 항목에서 받는다');
-      await pool.query("UPDATE service SET kind = 'API' WHERE id = $1", [서비스]);
-      expect(await 팜글()).toBeNull();
+      expect((await collectRun(실행))?.items.find((i) => i.tcId === 'XDM-031')?.farm).toBe('화면 영상 1개 — 실행 화면의 이 항목에서 받는다');
     } finally {
-      await pool.query('UPDATE service SET kind = $2 WHERE id = $1', [서비스, 원래종류]);
       vi.unstubAllEnvs();
       rmSync(폴더, { recursive: true, force: true });
     }

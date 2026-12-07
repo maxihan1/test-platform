@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { 장면환경 } from './live.js';
-import { 로그한줄, 실제폰환경, 영상환경, 팜주소,폰기기를묻는다, 폰로그, 폰로그를받는다, 폰영상, 폰증적을둔다, 폰토큰 } from './realPhone.js';
+import { 로그한줄, 실제폰환경, 영상환경, 팜주소, 폰기기를묻는다, 폰로그, 폰로그를받는다, 폰영상, 폰증적을둔다, 폰토큰 } from './realPhone.js';
 import { executeRequest, scenarioRequest } from './schema.js';
 
 const 케이스 = (덧: Record<string, unknown> = {}) => ({

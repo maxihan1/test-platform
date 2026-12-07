@@ -183,7 +183,7 @@ describe('장면걸기 (브라우저)', () => {
   });
 
   it.each([
-    ['장면이 한 장도 안 오는 브라우저',(page: Page) => vi.spyOn(page.screencast, 'start').mockResolvedValue({ [Symbol.asyncDispose]: async () => {} } as never)],
+    ['장면이 한 장도 안 오는 브라우저', (page: Page) => vi.spyOn(page.screencast, 'start').mockResolvedValue({ [Symbol.asyncDispose]: async () => {} } as never)],
     ['장면 걸기가 실패하는 브라우저', (page: Page) => vi.spyOn(page.screencast, 'start').mockRejectedValue(new Error('Page.startScreencast 없음'))],
   ])('%s(실제 폰 Chrome)는 탭을 직접 찍어 같은 파일에 JPEG 로 쓴다 — 끄면 더 안 찍고 파일을 지운다', async (_이름, 막기) => {
     const 파일 = join(폴더, 'live', '0b7e2c1a-0000-4000-8000-000000000020.jpg');

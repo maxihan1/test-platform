@@ -185,7 +185,7 @@ export async function executeScenario(req: ScenarioExecuteRequest): Promise<Scen
   // 실제 폰 모바일 시나리오 — 앱 · 게임 단계와 같이 못 온다(입구가 막는다). 증적은 통과 못 한 정식 실행에 한 벌이다 (SPEC 도메인/러너 §5.2 「모바일 웹 — 실제 폰 Chrome」)
   const 실제폰 = 실제폰인가(req) ? req : undefined;
   const 폰폴더 = runDir(...시나리오폴더(req));
-  // 정식 실행의 웹 단계 탭은 실패 영상을 남긴다 — 웹 단계가 없으면 찍을 탭이 없어 파일도 없다 (러너 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상")
+  // 정식 실행의 웹 단계 탭은 실패 영상을 남긴다. 웹 단계가 없으면 찍을 탭이 없어 파일도 없다 (러너 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상")
   const 웹증적 = req.runId !== null;
   const 로그끝 = 실제폰 !== undefined && 웹증적 ? 폰로그를받는다(실제폰, join(폰폴더, 폰로그)) : undefined;
   const 폰기기 = 실제폰 === undefined ? undefined : 폰기기를묻는다(실제폰);

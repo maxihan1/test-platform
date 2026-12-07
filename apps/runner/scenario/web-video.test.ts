@@ -1,4 +1,4 @@
-// 데스크톱 · 에뮬레이션 모바일 웹 실패 영상 실측 — 러너가 진짜 Playwright 자식으로 케이스 · 시나리오를 돌려 Fail 만 farm/video-N.webm 이 남는지 본다
+// 데스크톱 · 에뮬레이션 모바일 웹 실패 영상 실측. 러너가 진짜 Playwright 자식으로 케이스 · 시나리오를 돌려 Fail 만 farm/video-N.webm 이 남는지 본다
 // 영상은 탭을 닫기 전에 멈춰야 파일로 써지는데, 그 순서는 kit fixture · 고정 spec · 러너가 같이 맞아야 해서 단위 검사로 안 보인다 (SPEC 도메인/러너 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상")
 
 import { existsSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
@@ -57,6 +57,20 @@ describe('웹 실패 영상 실측 (브라우저)', () => {
     expect(existsSync(증적(82, 13))).toBe(false);
     expect(existsSync(join(runDir('82', '13'), 'phone-video.webm'))).toBe(false);
     expect(existsSync(증적(0, 0))).toBe(false);
+  }, 90_000);
+
+  it('화면을 연 적 없는 Fail 항목(API 케이스 · 건너뛴 케이스)은 빈 화면 영상을 남기지 않는다', async () => {
+    const 결과 = await 돌리기('XFV-005', { runId: 86, historyId: 15 });
+
+    expect(결과.results[0]?.status).toBe('FAIL');
+    expect(existsSync(증적(86, 15))).toBe(false);
+  }, 90_000);
+
+  it('케이스가 탭을 닫고 Fail 이면 닫기 전까지의 영상이 남는다', async () => {
+    const 결과 = await 돌리기('XFV-006', { runId: 87, historyId: 16 });
+
+    expect(결과.results[0]?.status).toBe('FAIL');
+    expect(statSync(join(증적(87, 16), 'video-1.webm')).size).toBeGreaterThan(0);
   }, 90_000);
 
   it('제한 시간으로 끊긴 항목은 반쯤 쓰인 영상을 남기지 않는다 — 영상은 멈출 때 한 번에 써진다', async () => {

@@ -101,7 +101,7 @@ export async function execute(req: ExecuteRequest, specPath: string): Promise<Ex
   // 실제 폰 Chrome 항목 — 통과 못 한 정식 실행 항목에 남길 폰 영상 · logcat 을 도는 내내 받는다 (SPEC 도메인/러너 §5.2 「모바일 웹 — 실제 폰 Chrome」)
   const 폰 = 실제폰인가(req) ? req : undefined;
   const 폰폴더 = runDir(String(req.runId), String(req.historyId));
-  // 정식 실행의 웹 항목은 실패 영상을 남긴다 — 실제 디바이스 Chrome · 데스크톱 · 서버 흉내 모바일 (러너 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상")
+  // 정식 실행의 웹 항목은 실패 영상을 남긴다. 실제 디바이스 Chrome · 데스크톱 · 서버 흉내 모바일 (러너 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상")
   const 웹증적 = req.runId > 0 && (req.platform === 'desktop' || req.platform === 'mobile');
   const 로그끝 = 폰 !== undefined && 웹증적 ? 폰로그를받는다(폰, join(폰폴더, 폰로그)) : undefined;
   const 폰기기 = 폰 === undefined ? undefined : 폰기기를묻는다(폰);
@@ -159,7 +159,7 @@ export async function execute(req: ExecuteRequest, specPath: string): Promise<Ex
         PLATFORM_RECORD_HAR: req.recordHar === undefined ? '' : 다음HAR경로(녹화폴더(req.recordHar.jobId)),
         // 열쇠가 오면 page 의 장면을 이 파일에 쓴다. 동작마다 1초 쉬는 것은 테스트 실행(runId 0)뿐이다 (도메인/러너 §5.2 「테스트 모드 — 실시간 장면」)
         ...장면환경(req.live, req.runId === 0),
-        // 위의 팜 토큰보다 뒤에 둔다 — 실제 폰은 그것을 바꾼다
+        // 위의 팜 토큰보다 뒤에 둔다. 실제 폰은 그것을 바꾼다
         ...실제폰환경(req),
         ...영상환경(폰폴더, 웹증적),
       },
