@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { 실행집계기, 요구집계기 } from './authoring-monitor-count.js';
+import { 빨강줄적기 } from './authoring-proc-rerun.js';
 
 const 폴더들: string[] = [];
 const 새폴더 = () => {
@@ -133,5 +134,16 @@ describe('실행집계기', () => {
     세기();
     expect(결과들).toEqual(['2회차 실행 완료 · Pass 1 · Fail 0']);
     expect(실행집계기(새폴더(), { 결과: () => undefined, 한가함: () => true })()).toBeUndefined();
+  });
+
+  it('디바이스 실행이면 RESULT 문구에 가장 늦은 실행의 Fail 을 누적 횟수로 나눈 꼬리를 붙인다 — run 값의 형태는 그대로다 (ARL D8)', () => {
+    const 임시 = 새폴더();
+    const 결과들: string[] = [];
+    const 세기 = 실행집계기(임시, { 결과: (글) => 결과들.push(글), 한가함: () => true });
+    세기();
+    쓰기(임시, 'gate3-app-1~폰~1.json', 기록글({ 'g/A.spec.ts': ['unexpected'] }), 1_000);
+    빨강줄적기(임시, 'gate3-app', [1, 2].map((실행) => ({ 파일: 'g/A.spec.ts', tcId: null, 수정: 1, 오류: '깨짐', 실행 })));
+    expect(세기()).toEqual({ round: 1, pass: 0, fail: 1, total: 1 });
+    expect(결과들).toEqual(['1회차 실행 완료 · Pass 0 · Fail 1 · 2번째 Fail 1건']);
   });
 });
