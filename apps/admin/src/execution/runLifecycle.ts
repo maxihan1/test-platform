@@ -271,17 +271,21 @@ export async function recoverRunning(): Promise<number> {
 }
 
 // 윈도우 PC 실행 단위를 녹화하다 admin 이 꺼지면 mp4 로 만들고 지우는 단계가 안 돌아 중간 파일(길면 수 GB)이 남는다.
+// 변환 도중이었으면 ffmpeg 가 쓰던 임시 mp4(pcVideo.ts mp4로담는다 의 `<중간>.mp4`)도 남는다.
 // 실행을 닫는 김에 그 실행의 PC 실행 단위 폴더에서 지운다. 정상으로 끝난 단위에는 파일이 없어 지울 것이 없다 (도메인/게임-연결 §3.10 "증적 · 결과")
+// 무엇이 깨져도 던지지 않는다 — 여기서 던지면 뒤 실행들이 RUNNING 으로 남아 다음 기동까지 안 닫힌다. 남은 파일은 화면에 안 보여 로그로만 알린다
 async function PC영상중간파일을지운다(runId: number): Promise<void> {
-  const 단위들 = await (await db()).query<{ unit: string }>(
-    'SELECT DISTINCT COALESCE(exec_id, history_id) AS unit FROM run_item WHERE run_id = $1 AND platform = ANY($2)',
-    [runId, PC_PLATFORMS],
-  );
-  for (const { unit } of 단위들.rows) {
-    await rm(join(runDir(String(runId), unit), 'pc-video.ts'), { force: true }).catch((err: unknown) => {
-      // 못 지워도 실행 닫기는 계속한다 — 실행이 RUNNING 으로 남으면 다음 기동이 또 막힌다. 남은 파일은 화면에 안 보여 로그로만 알린다
-      console.error(`[pc-video] 실행 ${String(runId)} 의 실행 단위 ${unit} 녹화 중간 파일을 지우지 못했다: ${err instanceof Error ? err.message : String(err)}`);
-    });
+  try {
+    const 단위들 = await (await db()).query<{ unit: string }>(
+      'SELECT DISTINCT COALESCE(exec_id, history_id) AS unit FROM run_item WHERE run_id = $1 AND platform = ANY($2)',
+      [runId, PC_PLATFORMS],
+    );
+    for (const { unit } of 단위들.rows) {
+      const 폴더 = runDir(String(runId), unit);
+      for (const 이름 of ['pc-video.ts', 'pc-video.ts.mp4']) await rm(join(폴더, 이름), { force: true });
+    }
+  } catch (err) {
+    console.error(`[pc-video] 실행 ${String(runId)} 의 녹화 중간 파일을 지우지 못했다: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 

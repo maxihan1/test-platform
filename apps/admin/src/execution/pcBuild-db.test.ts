@@ -21,6 +21,8 @@ import { dispatch } from './dispatcher.js';
 import { createRun, recoverRunning } from './store.js';
 
 vi.mock('./dispatcher.js', () => ({ dispatch: vi.fn(async () => undefined), markAborted: vi.fn() }));
+// 재기동 복원이 닫은 실행의 QA 리포트를 다시 만들러 가면 정리 뒤에도 qa_report 줄이 남는다
+vi.mock('../reporting/qaReport.js', async (원래) => ({ ...(await 원래<object>()), QA리포트를맡긴다: vi.fn() }));
 
 const 연결 = process.env.DATABASE_URL;
 const 접두사들 = ['XPW', 'XPWM', 'XPWA'];
@@ -257,9 +259,11 @@ describe.skipIf(연결 === undefined)('게임 하나에 플랫폼 하나 — 빌
     const 폴더 = runDir(String(run.runId), 단위);
     await mkdir(join(폴더, FARM_EVIDENCE_DIR), { recursive: true });
     await writeFile(join(폴더, 'pc-video.ts'), 'x');
+    await writeFile(join(폴더, 'pc-video.ts.mp4'), 'x');
     await writeFile(join(폴더, FARM_EVIDENCE_DIR, 'video-1.mp4'), 'x');
     await recoverRunning();
     await expect(access(join(폴더, 'pc-video.ts'))).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(access(join(폴더, 'pc-video.ts.mp4'))).rejects.toMatchObject({ code: 'ENOENT' });
     await expect(access(join(폴더, FARM_EVIDENCE_DIR, 'video-1.mp4'))).resolves.toBeUndefined();
   });
 });
