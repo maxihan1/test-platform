@@ -90,6 +90,14 @@ describe('관문환경 — 보류 머지의 3회는 느린 망으로 돈다 (PRD
     expect(비밀번호들(준비.것)).toContain('Bearer abcdefghijklmnop');
   });
 
+  it('키 줄과 대상 서버 줄이 다르면 PLATFORM_ADMIN_KEY 를 싣지 않는다', () => {
+    const 자리 = { 집: '/집', 임시: '/임시' } as unknown as 사본;
+    const adminKey = { env: 'qa', baseUrl: 'https://키.example', header: 'Authorization', value: 'Bearer abcdefghijklmnop' };
+    const target = { env: 'qa2', baseUrl: 'https://대상.example', loginId: 'u', loginPassword: 'pw-123456789' };
+    const 준비 = { 것: { adminKey, target } } as unknown as Parameters<typeof 관문환경>[2];
+    expect('PLATFORM_ADMIN_KEY' in 관문환경(자리, null, 준비)).toBe(false);
+  });
+
   it('adminKey 가 없으면 PLATFORM_ADMIN_KEY 를 싣지 않는다', () => {
     const 자리 = { 집: '/집', 임시: '/임시' } as unknown as 사본;
     const 준비 = { 것: {} } as unknown as Parameters<typeof 관문환경>[2];
