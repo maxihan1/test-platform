@@ -276,7 +276,8 @@ export async function createRun(
         ...엔진칸(found서비스.kind, platform, 어드민키읽기(found서비스.admin_key)),
         ...(엔진칸(found서비스.kind, platform).engine === 'GAME' && 팝업칸),
         ...(platform === 'mobile' && 실제폰 && { 실제폰: true as const }),
-        ...(platform === 'android' && input.sched?.base === true && { stability: true as const }),
+        // 윈도우 PC 게임도 싣는다 — kit 이 통과 항목도 게임 오류 파일을 남긴다 (도메인/안정화 §3.15 결정 15)
+        ...((platform === 'android' || PC항목인가(platform)) && input.sched?.base === true && { stability: true as const }),
         // PC 게임의 빌드는 늘 올린 zip 이다 — 없으면 디스패처가 「Windows 빌드가 없습니다」로 닫는다
         ...(PC항목인가(platform) && 빌드?.hasFile === true && { buildId: 빌드.id }),
       }),

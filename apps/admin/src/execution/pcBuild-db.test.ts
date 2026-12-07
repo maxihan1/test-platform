@@ -38,6 +38,8 @@ describe.skipIf(연결 === undefined)('게임 하나에 플랫폼 하나 — 빌
     await pool.query(`DELETE FROM run_item WHERE run_id IN (SELECT run_id FROM test_run WHERE service_id IN ${ids})`, [접두사들]);
     await pool.query(`DELETE FROM run_exec WHERE run_id IN (SELECT run_id FROM test_run WHERE service_id IN ${ids})`, [접두사들]);
     await pool.query(`DELETE FROM test_run WHERE service_id IN ${ids}`, [접두사들]);
+    // 세트 · 회차는 같이 지워진다
+    await pool.query("DELETE FROM sched_set WHERE name = 'XPW 세트'");
     await pool.query(`DELETE FROM app_build WHERE service_id IN ${ids}`, [접두사들]);
     await pool.query(`DELETE FROM service_token WHERE service_id IN ${ids}`, [접두사들]);
     await pool.query('DELETE FROM test_case WHERE tc_id = ANY($1)', [케이스들]);
@@ -175,6 +177,31 @@ describe.skipIf(연결 === undefined)('게임 하나에 플랫폼 하나 — 빌
     await pool.query("UPDATE service SET game_pads = '[]' WHERE id = $1", [서비스.XPW]);
     await expect(사람실행('XPW-FN-002', ['windows'])).rejects.toMatchObject({ code: 'INVALID_REQUEST' });
     await pool.query(`UPDATE service SET game_pads = '["ps5","xbox"]' WHERE id = $1`, [서비스.XPW]);
+  });
+
+  it('안정화 기준 세트 회차의 정기 실행은 windows 항목에도 안정화 표시를 싣는다 — kit 이 통과 항목도 게임 오류 파일을 남긴다 (FVX-F5-01)', async () => {
+    const 회차 = Number(
+      (
+        await pool.query<{ id: string }>(
+          `WITH s AS (INSERT INTO sched_set (project_id, name, at, tz, days, created_by)
+                      SELECT project_id, 'XPW 세트', '03:00', 'UTC', '{0,1,2,3,4,5,6}', 'xpcb-admin' FROM service WHERE id = $1 RETURNING id)
+           INSERT INTO sched_occurrence (set_id, planned_on, planned_at, state) SELECT id, '2001-01-01', '2001-01-01T03:00Z', 'RUNNING' FROM s RETURNING id`,
+          [서비스.XPW],
+        )
+      ).rows[0]!.id,
+    );
+    const 만든다 = async (base: boolean) =>
+      (
+        await createRun({
+          origin: 'SCHEDULED',
+          triggeredBy: 'xpcb-admin',
+          env: 'qa',
+          sched: { occurrenceId: 회차, setName: 'XPW 세트', base },
+          items: [{ tcId: 'XPW-FN-002', platforms: ['windows-ps5', 'windows-xbox'], params: {}, expected: {} }],
+        })
+      ).items.map((i) => i.stability);
+    expect(await 만든다(true)).toEqual([true, true]);
+    expect(await 만든다(false)).toEqual([undefined, undefined]);
   });
 
   it('프로시저 케이스를 빼고 남은 패드 케이스도 지원 패드 밖이면 NO_ITEMS 에 뺀 수를 싣는다 — 정기 실행 회차에 RUNNER_NO_PROCEDURE 가 남게', async () => {
