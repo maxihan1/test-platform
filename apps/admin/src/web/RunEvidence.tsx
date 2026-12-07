@@ -131,8 +131,8 @@ function 증거칸({ devices, seq, 상세, 읽기 }: { devices: FailureDevice[];
   // 받아 둔 것만 탭이 선다 — 앱 항목은 팜이, 웹 항목은 러너가 받는다(실제 폰 Chrome 은 영상 · logcat, 데스크톱 · 서버 흉내 모바일은 Fail 탭 영상 — 도메인/러너 §5.2). 통과 항목 · 팜 기능 전 항목에는 없다.
   // 기기 정보는 폰 연결이 열려 판을 읽은 항목만 — 이 칸 전 기록에는 없다
   const 폰탭들: { id: 탭; 이름: string }[] = [
-    // 윈도우 PC 는 logcat 이 없고 game-errors.txt 만 이 탭에 든다
-    ...(팜.some((f) => !팜영상인가(f)) ? [{ id: 'log' as const, 이름: PC항목인가(대표.platform) ? t('게임 로그') : 'logcat' }] : []),
+    // 윈도우 PC 는 logcat 이 없고 game-errors.txt 만 이 탭에 든다 — 이름은 묶인 디바이스가 아니라 실제로 든 파일로 정한다
+    ...(팜.some((f) => !팜영상인가(f)) ? [{ id: 'log' as const, 이름: 팜.some((f) => f.name === 'logcat.txt') ? 'logcat' : t('게임 로그') }] : []),
     ...(팜.some(팜영상인가) ? [{ id: 'video' as const, 이름: t('화면 영상') }] : []),
     ...(devices.some((d) => d.device != null) ? [{ id: 'dev' as const, 이름: t('디바이스 정보') }] : []),
   ];

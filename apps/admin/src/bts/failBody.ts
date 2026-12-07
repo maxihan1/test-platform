@@ -41,7 +41,7 @@ export interface 실패재료 {
   /** 앱 · 게임 항목만 — 있으면 네트워크 · 콘솔 절 대신 이 절이 나간다. 웹 항목은 null, 받아 둔 logcat 이 없으면 '없음' */
   폰로그: 폰오류줄 | '없음' | null;
   /** 윈도우 PC 게임 항목만 — logcat 이 없어 game-errors.txt 의 오류 줄을 싣는다. 파일이나 오류 줄이 없으면 빠지고 네트워크 · 콘솔 한 줄이 그대로 나간다 (도메인/BTS 「버그 바퀴」) */
-  게임로그?: 폰오류줄 & { 단위전체: boolean };
+  게임로그?: (폰오류줄 & { 단위전체: boolean }) | '못읽음';
   결과주소: string | null;
   꼬리표: 꼬리표;
   /** 웹만 — 깨진 화면과 이번 실행에서 통과한 화면. Android 앱 · 게임은 화면이 하나라 null */
@@ -124,7 +124,8 @@ export function logcat오류줄(글: string): 폰오류줄 {
 
 // kit 이 오류마다 남기는 첫 줄 `#12 2026-12-07T01:02:03Z Exception: 글` — 그 아래 스택 줄은 싣지 않는다 (kit gameEvidence.ts 게임오류를남긴다).
 // Warning · Log 는 뺀다 (도메인/BTS 「버그 바퀴」)
-const 게임오류머리 = /^#\d+ \S+ (?:Exception|Error):/;
+// 시각이 빈 줄(`#3  Error: …` · 옛 SDK)도 잡는다
+const 게임오류머리 = /^#\d+ (?:\S+ )?\s*(?:Exception|Error):/;
 
 /** game-errors.txt 의 Exception · Error 첫 줄들. 처음 난 오류가 원인에 가까워 앞에서부터 싣는다 */
 export function 게임오류줄(글: string): 폰오류줄 {
@@ -209,6 +210,7 @@ function 폰로그줄(폰: 폰오류줄 | '없음'): string[] {
 
 // 프로시저 실행 단위는 파일이 하나라 다른 케이스의 오류가 섞일 수 있어 머리에 적는다 (도메인/BTS 「버그 바퀴」)
 function 게임로그줄(게임: NonNullable<실패재료['게임로그']>): string[] {
+  if (게임 === '못읽음') return ['### 게임 오류 로그(game-errors.txt)', '이 항목의 게임 오류 기록을 읽지 못했습니다. Test Commander 실행 결과에서 보세요'];
   return [
     게임.단위전체 ? '### 게임 오류 로그(game-errors.txt · 실행 단위 전체 오류)' : '### 게임 오류 로그(game-errors.txt)',
     ...코드블록(게임.줄),

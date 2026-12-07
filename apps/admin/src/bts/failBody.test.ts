@@ -242,6 +242,7 @@ describe('이슈 본문 — 윈도우 PC 게임 항목', () => {
     expect(줄.줄.some((l) => l.includes('Warning') || l.includes('at Cat.Move'))).toBe(false);
     expect(줄.더).toBe(2);
     expect(게임오류줄('# 게임 Exception 0개 — 통과 항목이라 Exception 만 남겼습니다\n')).toEqual({ 줄: [], 더: 0 });
+    expect(게임오류줄('#3  Error: 시각 없는 옛 SDK\n').줄).toEqual(['#3  Error: 시각 없는 옛 SDK']);
   });
 
   it('네트워크 · 콘솔 절 대신 「게임 오류 로그」 절이 나가고 프로시저 실행 단위면 머리에 실행 단위 전체라고 적는다', () => {
@@ -250,6 +251,7 @@ describe('이슈 본문 — 윈도우 PC 게임 항목', () => {
     expect(글).toContain('나머지 오류 줄 2개는 Test Commander 실행 결과의 게임 로그에서 보세요');
     expect(글).not.toContain('네트워크 · 콘솔');
     expect(이슈본문(재료({ 게임로그: { 줄: ['#2 x Exception: y'], 더: 0, 단위전체: true } }))).toContain('### 게임 오류 로그(game-errors.txt · 실행 단위 전체 오류)');
+    expect(이슈본문(재료({ 게임로그: '못읽음' }))).toContain('### 게임 오류 로그(game-errors.txt)\n이 항목의 게임 오류 기록을 읽지 못했습니다');
   });
 });
 
