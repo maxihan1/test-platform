@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { logcat오류줄, 같은곳에서깨짐, 꼬리표고르기, 또실패댓글, 본문상한, 이슈본문, 이슈제목, 제목상한, 폰로그상한, type 실패재료 } from './failBody.js';
+import { logcat오류줄, 게임오류줄, 같은곳에서깨짐, 꼬리표고르기, 또실패댓글, 본문상한, 이슈본문, 이슈제목, 제목상한, 폰로그상한, type 실패재료 } from './failBody.js';
 
 const 재료 = (덮어쓰기: Partial<실패재료> = {}): 실패재료 => ({
   애플리케이션: '데모마켓 웹',
@@ -222,6 +222,32 @@ describe('이슈 본문 — 앱 · 게임 항목', () => {
   it('오류 줄이 없으면 「앱 오류 줄 없음」, 받아 둔 logcat 이 없으면 없다고 적는다', () => {
     expect(이슈본문(재료({ 폰로그: { 줄: [], 더: 0 } }))).toContain('### 디바이스 로그(logcat)\n- 앱 오류 줄 없음');
     expect(이슈본문(재료({ 폰로그: '없음' }))).toContain('### 디바이스 로그(logcat)\n이 항목은 받아 둔 디바이스 로그가 없습니다');
+  });
+});
+
+describe('이슈 본문 — 윈도우 PC 게임 항목', () => {
+  const 파일 = [
+    '# 게임 오류 12개',
+    '# 케이스 도중 게임이 다시 켜졌습니다',
+    ...Array.from({ length: 12 }, (_, i) => `\n#${String(i + 1)} 2026-12-07T01:00:0${String(i % 10)}Z Exception: 오류 ${String(i + 1)}\n  at Cat.Move () [0x0001]`),
+    '',
+  ].join('\n');
+
+  it('game-errors.txt 에서 오류마다 첫 줄만 앞에서부터 10줄 싣고 나머지 수를 센다', () => {
+    const 줄 = 게임오류줄(파일);
+    expect(줄.줄).toHaveLength(폰로그상한);
+    expect(줄.줄[0]).toBe('#1 2026-12-07T01:00:00Z Exception: 오류 1');
+    expect(줄.줄.some((l) => l.includes('at Cat.Move'))).toBe(false);
+    expect(줄.더).toBe(2);
+    expect(게임오류줄('# 게임 Exception 0개 — 통과 항목이라 Exception 만 남겼습니다\n')).toEqual({ 줄: [], 더: 0 });
+  });
+
+  it('네트워크 · 콘솔 절 대신 「게임 로그(game-errors.txt)」 절이 나간다', () => {
+    const 글 = 이슈본문(재료({ 네트워크: null, 콘솔: null, 게임로그: 게임오류줄(파일) }));
+    expect(글).toContain('### 게임 로그(game-errors.txt)\n```\n#1 2026-12-07T01:00:00Z Exception: 오류 1');
+    expect(글).toContain('나머지 오류 줄 2개는 Test Commander 실행 결과의 게임 로그에서 보세요');
+    expect(글).not.toContain('네트워크 · 콘솔');
+    expect(이슈본문(재료({ 게임로그: '없음' }))).toContain('### 게임 로그(game-errors.txt)\n이 항목은 게임 오류 기록이 없습니다');
   });
 });
 

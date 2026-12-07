@@ -3,18 +3,19 @@
 
 import { setTimeout as 잠깐 } from 'node:timers/promises';
 
-import type { BrowserPlatform } from '@platform/kit';
+import { GAME_ERRORS_FILE, type BrowserPlatform } from '@platform/kit';
+import { PC항목인가 } from '@platform/kit/types';
 import type { Pool } from 'pg';
 
 import { 단위비밀들, 실행단위번호 } from '../execution/execRead.js';
-import { 팜logcat읽기, 팜증적받는중 } from '../execution/farmEvidence.js';
+import { 게임실패파일읽기, 팜logcat읽기, 팜증적받는중 } from '../execution/farmEvidence.js';
 import { trace줄끝 } from '../execution/traceIngest.js';
 import { 종류조건 } from '../execution/runKind.js';
 import { 지금항목 } from '../execution/single.js';
 import { 가린다, 긴것부터, 항목비밀 } from '../execution/trial.js';
 import { 실패카드, type FailureCase, type FailureDevice } from '../reporting/failures.js';
 import { 디바이스순서 } from '../reporting/failuresShape.js';
-import { logcat오류줄, 같은곳에서깨짐, 꼬리표고르기, 또실패댓글, 이슈본문, 이슈제목, 첨부상한, type 실패재료, type 화면재료 } from './failBody.js';
+import { logcat오류줄, 게임오류줄, 같은곳에서깨짐, 꼬리표고르기, 또실패댓글, 이슈본문, 이슈제목, 첨부상한, type 실패재료, type 화면재료 } from './failBody.js';
 import { 재검증실패넘기기 } from './bugfix.js';
 import { 작전미확인인가 } from './gameFixShared.js';
 import { 프로시저재료읽기 } from './failProc.js';
@@ -91,6 +92,20 @@ async function 기록읽기(pool: Pool, historyId: number): Promise<{ 네트워�
 }
 
 /**
+ * 윈도우 PC 게임 항목의 게임 오류 줄. kit 이 항목에 답하기 전에 파일을 남겨 기다리지 않는다.
+ * 못 읽으면 실행의 다른 실패까지 막지 않게 이유를 남기고 '없음' 으로 올린다
+ */
+async function 게임로그읽기(runId: number, historyId: number): Promise<'없음' | ReturnType<typeof 게임오류줄>> {
+  try {
+    const 글 = await 게임실패파일읽기(runId, (await 실행단위번호(runId, historyId)) ?? historyId, GAME_ERRORS_FILE);
+    return 글 === null ? '없음' : 게임오류줄(글);
+  } catch (err) {
+    console.error(`[bts] 항목 ${String(historyId)} 의 게임 로그를 읽지 못해 없이 올린다: ${err instanceof Error ? err.message : String(err)}`);
+    return '없음';
+  }
+}
+
+/**
  * 앱 · 게임 항목의 logcat 오류 줄. 러너는 항목에 답한 뒤 팜 증적을 받아 실행이 막 끝나면 마지막 항목들 것이 아직 없다 — 받는 동안은 마감까지 기다린다.
  * 받는 중인지 먼저 본다 — 러너는 logcat 을 옮긴 뒤에 번호 파일을 지워, 거꾸로 보면 그 틈에 옮긴 logcat 을 없다고 친다
  */
@@ -163,6 +178,7 @@ async function 재료만들기(pool: Pool, 실행: 실행행, 카드실행: numb
     ...첫재료,
     // 웹 항목(실제 폰 Chrome 포함)은 지금 그대로 네트워크 · 콘솔이다
     폰로그: d.platform === 'android' && 마감 !== null ? await 폰로그읽기(d.item.runId, d.item.historyId, 마감) : null,
+    ...(PC항목인가(d.platform) ? { 게임로그: await 게임로그읽기(d.item.runId, d.item.historyId) } : {}),
     // 화면은 hash 주소다. 항목 상세는 실행 번호가 맞아야 찾아(execution/queries.ts findItem) 한 건 실행이 덮은 항목은 그 한 건 실행 번호로 간다
     결과주소: 공개주소 === '' ? null : `${공개주소}/#/runs/${String(d.item.runId)}/items/${String(d.item.historyId)}`,
     // 최근 흐름 맨 앞은 이번 실행이다 — 섞임은 앞 실행들로만 본다(이번 FAIL 을 넣으면 새로 깨진 회귀가 다 흔들림이 된다)
