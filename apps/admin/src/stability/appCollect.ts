@@ -47,8 +47,6 @@ const 디바이스 = (i: 항목행): string | null => {
  * 게임은 게임 오류 파일이나 logcat 중 하나라도 있으면 기록이고 Exception 도 센다 — logcat 만 없으면 그 항목의 크래시 · ANR 만 0 이다 (§3.15 「분모」)
  */
 export async function 앱수집(pool: Pool, serviceId: number, env: string, runIds: readonly number[], 게임 = false): Promise<수집> {
-  // 게임 하나에 플랫폼 하나다(service.game_platform) — PC 게임에 android 항목은 서지 않는다
-  const PC = 게임 && ((await pool.query("SELECT 1 FROM service WHERE id = $1 AND game_platform = 'windows'", [serviceId])).rowCount ?? 0) > 0;
   const 항목 = (
     await pool.query<항목행>(
       // 프로시저 안 케이스는 같은 실행 단위끼리 프로시저 안 차례로 둔다 — 깨진 케이스 · 첫 케이스 · 시각이 같은 절차를 이 차례로 고른다
@@ -57,9 +55,11 @@ export async function 앱수집(pool: Pool, serviceId: number, env: string, runI
               COALESCE(i.case_started_at, i.finished_at - COALESCE(i.duration_ms, 0) * interval '1 millisecond', i.started_at) AS began_at
          FROM run_item i LEFT JOIN run_exec e ON e.exec_id = i.exec_id
         WHERE i.run_id = ANY($1) AND i.platform = ANY($2) ORDER BY unit, i.exec_seq, i.history_id`,
-      [runIds, PC ? PC_PLATFORMS : ['android']],
+      [runIds, 게임 ? ['android', ...PC_PLATFORMS] : ['android']],
     )
   ).rows;
+  // 게임 하나에 플랫폼 하나지만 집계 전에 설정에서 플랫폼을 바꿀 수 있어 애플리케이션 칸이 아니라 실제로 돈 항목으로 가른다
+  const PC = 항목.some((i) => PC항목인가(i.platform)) && !항목.some((i) => i.platform === 'android');
   // 앱 파일이 APK 주소면 서버는 패키지를 모른다 — 항목은 자기 연결이 연 패키지(kit 기기 정보)로 가른다.
   // 그것이 없는 항목(기기 정보를 못 읽음)만 대상 서버 줄의 패키지 이름, 그것도 없으면 묶음의 다른 항목이 연 패키지로 가른다.
   // 묶음 전체를 늘 합치면 다른 앱(설정 등)을 연 케이스 하나 때문에 그 앱 크래시까지 이 애플리케이션 것으로 센다
@@ -102,7 +102,7 @@ export async function 앱수집(pool: Pool, serviceId: number, env: string, runI
     const runId = Number(줄들[0]!.run_id);
     const 번호 = Number(줄들[0]!.unit);
     const 게임글 = 게임 ? await 게임오류읽기(runId, 번호) : null;
-    const 글 = !PC && (await 팜logcat있음(runId, 번호)) ? await 팜logcat읽기(runId, 번호) : null;
+    const 글 = !PC항목인가(줄들[0]!.platform) && (await 팜logcat있음(runId, 번호)) ? await 팜logcat읽기(runId, 번호) : null;
     // 게임은 둘 중 하나만 있어도 기록이다 — 게임이 크래시로 죽으면 kit 이 게임 오류 파일을 못 남겨도 logcat 에 그 크래시가 있다 (§3.15 결정 14 · 「분모」)
     if (글 === null && 게임글 === null) continue;
     // 프로시저는 시작한 케이스만 기록이 있다 — 흐름이 멈춘 뒤라 시작도 못 한 케이스에서는 오류가 날 수 없다 (§3.15 「테스트 프로시저」 분모)

@@ -89,7 +89,7 @@ const 실행칸 = {
   engine: z.literal('GAME').optional(),
   // 호환성 실행 항목 — 안 적으면 z.object 가 버려 팜 AI 점검이 안 켜진다 (도메인/호환성 §7 「러너 · kit」)
   uiCheck: z.literal(true).optional(),
-  // 정기 실행 android · windows* 항목 — 안 적으면 z.object 가 버려 통과 항목 logcat 을 안 받는다 (도메인/안정화 §3.15 결정 3)
+  // 정기 실행 android · windows* 항목. 안 적으면 z.object 가 버려 android 는 통과 항목 logcat 을 안 받고, 게임은 kit 이 통과 항목 게임 오류 파일을 안 남긴다 (도메인/안정화 §3.15 결정 3 · 15)
   stability: z.literal(true).optional(),
   // 게임 성능 측정 — 안 적으면 z.object 가 버려 회차마다 게임을 끄고 켠다 (도메인/성능 §3.9 "게임을 한 번 켜고 이어 간다")
   keepGame: z.enum(['attach', 'relaunch']).optional(),
