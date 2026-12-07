@@ -92,16 +92,18 @@ async function 기록읽기(pool: Pool, historyId: number): Promise<{ 네트워�
 }
 
 /**
- * 윈도우 PC 게임 항목의 게임 오류 줄. kit 이 항목에 답하기 전에 파일을 남겨 기다리지 않는다.
- * 못 읽으면 실행의 다른 실패까지 막지 않게 이유를 남기고 '없음' 으로 올린다
+ * 윈도우 PC 게임 항목의 게임 오류 줄. kit 이 테스트 실행기 응답 전에 파일을 남겨 logcat 처럼 기다리지 않는다.
+ * 파일이나 오류 줄이 없으면 비운다. 못 읽어도 실행의 다른 실패까지 막지 않게 이유를 남기고 없이 올린다
  */
-async function 게임로그읽기(runId: number, historyId: number): Promise<'없음' | ReturnType<typeof 게임오류줄>> {
+async function PC게임로그(platform: string, runId: number, historyId: number, 단위전체: boolean): Promise<Pick<실패재료, '게임로그'>> {
+  if (!PC항목인가(platform)) return {};
   try {
     const 글 = await 게임실패파일읽기(runId, (await 실행단위번호(runId, historyId)) ?? historyId, GAME_ERRORS_FILE);
-    return 글 === null ? '없음' : 게임오류줄(글);
+    const 오류 = 글 === null ? null : 게임오류줄(글);
+    return 오류 === null || 오류.줄.length === 0 ? {} : { 게임로그: { ...오류, 단위전체 } };
   } catch (err) {
     console.error(`[bts] 항목 ${String(historyId)} 의 게임 로그를 읽지 못해 없이 올린다: ${err instanceof Error ? err.message : String(err)}`);
-    return '없음';
+    return {};
   }
 }
 
@@ -178,7 +180,7 @@ async function 재료만들기(pool: Pool, 실행: 실행행, 카드실행: numb
     ...첫재료,
     // 웹 항목(실제 폰 Chrome 포함)은 지금 그대로 네트워크 · 콘솔이다
     폰로그: d.platform === 'android' && 마감 !== null ? await 폰로그읽기(d.item.runId, d.item.historyId, 마감) : null,
-    ...(PC항목인가(d.platform) ? { 게임로그: await 게임로그읽기(d.item.runId, d.item.historyId) } : {}),
+    ...(await PC게임로그(d.platform, d.item.runId, d.item.historyId, 프로시저 !== null)),
     // 화면은 hash 주소다. 항목 상세는 실행 번호가 맞아야 찾아(execution/queries.ts findItem) 한 건 실행이 덮은 항목은 그 한 건 실행 번호로 간다
     결과주소: 공개주소 === '' ? null : `${공개주소}/#/runs/${String(d.item.runId)}/items/${String(d.item.historyId)}`,
     // 최근 흐름 맨 앞은 이번 실행이다 — 섞임은 앞 실행들로만 본다(이번 FAIL 을 넣으면 새로 깨진 회귀가 다 흔들림이 된다)
