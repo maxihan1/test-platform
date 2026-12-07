@@ -2,7 +2,7 @@
 // VISION 은 Appium 연결에만 영상 · logcat 을 남긴다. Chrome 연결은 러너가 직접 받는다 — 영상은 kit 이 Playwright 로 찍고 logcat 은 여기서 VISION 실시간 로그로 받는다 (2026-11-03 사용자 시작 질문)
 
 import { createWriteStream } from 'node:fs';
-import { mkdir, rename, rm, stat } from 'node:fs/promises';
+import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import type { DeviceInfo, ExecuteRequest, ItemStatus } from '@platform/kit';
@@ -10,10 +10,11 @@ import { FARM_EVIDENCE_DIR } from '@platform/kit';
 
 type 폰요청 = Pick<ExecuteRequest, 'platform' | 'cdpUrl' | 'udid' | 'farmToken'>;
 
-// 자식이 여기에 찍고 러너가 판정을 본 뒤 팜 증적 폴더로 옮기거나 지운다. admin 은 farm 폴더만 본다
+// 자식이 여기에 찍고 러너가 판정을 본 뒤 팜 증적 폴더로 옮기거나 지운다. admin 은 farm 폴더만 본다.
+// 웹 시나리오가 탭을 바꾸면 고정 spec 이 phone-video-2.webm … 으로 이어 찍는다(scenario/scene.ts) — farm 의 video-N.webm 이 된다
 export const 폰영상 = 'phone-video.webm';
 export const 폰로그 = 'phone-logcat.txt';
-const 옮길이름: ReadonlyArray<readonly [string, string]> = [[폰영상, 'video-1.webm'], [폰로그, 'logcat.txt']];
+const 영상이름 = /^phone-video(?:-(\d+))?\.webm$/;
 
 const VISION_제한_ms = 10_000;
 const 알림 = (말: string, err: unknown): void => console.error(`[runner] ${말}: ${err instanceof Error ? err.message : String(err)}`);
@@ -52,14 +53,16 @@ const 머리 = (req: 폰요청): Record<string, string> => {
  * 자식 환경 — 늘 적는다(러너를 켠 셸의 값을 안 물려받게). 장면 파일 · 늦추기는 앞에 펼친 장면환경 값 그대로 둔다 —
  * 폰 Chrome 탭에서도 웹처럼 장면을 받고, 늦추기는 kit 이 연결 옵션으로 넘긴다 (§5.2 「테스트 모드 — 실시간 장면」 · 2026-11-05 사용자)
  */
-export function 실제폰환경(req: 폰요청, 폴더: string, 증적: boolean): Record<string, string | undefined> {
-  if (!실제폰인가(req)) return { PLATFORM_CDP_URL: '', PLATFORM_PHONE_VIDEO: '' };
-  return {
-    PLATFORM_CDP_URL: req.cdpUrl,
-    PLATFORM_APPIUM_TOKEN: 폰토큰(req),
-    PLATFORM_PHONE_VIDEO: 증적 ? join(폴더, 폰영상) : '',
-  };
+export function 실제폰환경(req: 폰요청): Record<string, string | undefined> {
+  if (!실제폰인가(req)) return { PLATFORM_CDP_URL: '' };
+  return { PLATFORM_CDP_URL: req.cdpUrl, PLATFORM_APPIUM_TOKEN: 폰토큰(req) };
 }
+
+/**
+ * 영상 경로 — 정식 실행의 웹 항목 · 웹 시나리오만 준다. 실제 디바이스 Chrome 도 데스크톱 · 서버 흉내 모바일도 같은 값이다.
+ * 늘 적는다 — 러너를 켠 셸의 값을 물려받아 테스트 모드까지 찍지 않게 (러너 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상")
+ */
+export const 영상환경 = (폴더: string, 찍나: boolean): { PLATFORM_PHONE_VIDEO: string } => ({ PLATFORM_PHONE_VIDEO: 찍나 ? join(폴더, 폰영상) : '' });
 
 const 글자 = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
 
@@ -146,9 +149,16 @@ export function 폰로그를받는다(req: 폰요청 & { cdpUrl: string; udid: s
   };
 }
 
-/** 통과면 지우고, 아니면 admin 이 보는 팜 증적 폴더로 옮긴다 — Android 항목과 같은 규칙이다(통과 못 한 항목만 남긴다) */
+/**
+ * 통과면 지우고, 아니면 admin 이 보는 팜 증적 폴더로 옮긴다 — Android 항목과 같은 규칙이다(통과 못 한 항목만 남긴다).
+ * 영상은 kit 이 멈출 때 한 번에 써진다 — 시간 초과로 끊긴 탭은 파일이 아예 없어 반쯤 쓰인 영상을 옮길 일이 없다 (kit live.test.ts)
+ */
 export async function 폰증적을둔다(폴더: string, status: ItemStatus): Promise<void> {
-  for (const [이름, 둘이름] of 옮길이름) {
+  const 영상들 = (await readdir(폴더).catch(() => [])).flatMap((이름) => {
+    const 맞음 = 영상이름.exec(이름);
+    return 맞음 === null ? [] : [[이름, `video-${맞음[1] ?? '1'}.webm`] as const];
+  });
+  for (const [이름, 둘이름] of [...영상들, [폰로그, 'logcat.txt'] as const]) {
     const 원래 = join(폴더, 이름);
     try {
       if (status === 'PASS' || (await stat(원래)).size === 0) {

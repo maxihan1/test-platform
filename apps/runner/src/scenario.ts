@@ -15,7 +15,7 @@ import { appRoot, gameEnv, tail, type KilledBy } from './execute.js';
 import { killTree } from './kill.js';
 import { 장면환경 } from './live.js';
 import { 산출물폴더, 출력폴더를지운다, 출력폴더이름 } from './outputDir.js';
-import { 실제폰인가, 실제폰환경, 폰기기를묻는다, 폰로그, 폰로그를받는다, 폰증적을둔다 } from './realPhone.js';
+import { 실제폰인가, 실제폰환경, 영상환경, 폰기기를묻는다, 폰로그, 폰로그를받는다, 폰증적을둔다 } from './realPhone.js';
 import { 녹화폴더 } from './recordHar.js';
 import { parseCleanup, parseDevice, parseParts } from './scenarioLines.js';
 import { runningScenarios, 열쇠, type 도는시나리오 } from './scenarioRunning.js';
@@ -185,8 +185,9 @@ export async function executeScenario(req: ScenarioExecuteRequest): Promise<Scen
   // 실제 폰 모바일 시나리오 — 앱 · 게임 단계와 같이 못 온다(입구가 막는다). 증적은 통과 못 한 정식 실행에 한 벌이다 (SPEC 도메인/러너 §5.2 「모바일 웹 — 실제 폰 Chrome」)
   const 실제폰 = 실제폰인가(req) ? req : undefined;
   const 폰폴더 = runDir(...시나리오폴더(req));
-  const 폰증적 = 실제폰 !== undefined && req.runId !== null;
-  const 로그끝 = 실제폰 !== undefined && 폰증적 ? 폰로그를받는다(실제폰, join(폰폴더, 폰로그)) : undefined;
+  // 정식 실행의 웹 단계 탭은 실패 영상을 남긴다 — 웹 단계가 없으면 찍을 탭이 없어 파일도 없다 (러너 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상")
+  const 웹증적 = req.runId !== null;
+  const 로그끝 = 실제폰 !== undefined && 웹증적 ? 폰로그를받는다(실제폰, join(폰폴더, 폰로그)) : undefined;
   const 폰기기 = 실제폰 === undefined ? undefined : 폰기기를묻는다(실제폰);
 
   const child = spawn(
@@ -194,7 +195,7 @@ export async function executeScenario(req: ScenarioExecuteRequest): Promise<Scen
     ['playwright', 'test', '--config', scenarioConfig, '--project', 시나리오project(req)],
     {
       cwd: appRoot,
-      env: { ...process.env, ...폰환경(req), ...scenarioEnv(req, 판.parts), ...실제폰환경(req, 폰폴더, 폰증적), PLATFORM_OUTPUT_ID: 출력 },
+      env: { ...process.env, ...폰환경(req), ...scenarioEnv(req, 판.parts), ...실제폰환경(req), ...영상환경(폰폴더, 웹증적), PLATFORM_OUTPUT_ID: 출력 },
       stdio: ['ignore', 'pipe', 'pipe'],
       // 제한 시간에 브라우저까지 한 번에 끊으려면 자식이 자기 프로세스 그룹의 장이어야 한다 (kill.ts)
       detached: true,
@@ -263,10 +264,9 @@ export async function executeScenario(req: ScenarioExecuteRequest): Promise<Scen
     parseParts(stdout), req.parts.length, entry.killedBy, Date.now() - startedAt, tail(stderr) || tail(stdout), parseCleanup(stdout),
     entry.돌던ms ?? Date.now() - entry.부품시작,
   );
-  if (폰기기 !== undefined) {
-    if (폰증적) await 폰증적을둔다(폰폴더, 결과.status);
-    return { ...결과, device: await 폰기기(parseDevice(stdout)) };
-  }
+  // 앱 · 게임 단계의 Device VISION 영상(video-N.mp4)은 답한 뒤에 같은 farm 폴더로 파일마다 옮겨져 이 webm 을 지우지 않는다 (farmEvidence.ts)
+  if (웹증적) await 폰증적을둔다(폰폴더, 결과.status);
+  if (폰기기 !== undefined) return { ...결과, device: await 폰기기(parseDevice(stdout)) };
   const device = 폰 ? parseDevice(stdout) : undefined;
   return device === undefined ? 결과 : { ...결과, device };
 }

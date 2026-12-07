@@ -39,6 +39,8 @@ export interface 단계덧 {
   기준?: string;
   // 단계가 창의 가로채기를 지웠을 때 시나리오 모킹을 다시 거는 일 — 모킹 목록은 창을 연 쪽(window.ts)이 쥔다
   모킹다시걸기?: () => Promise<void>;
+  // 케이스가 탭을 닫기 직전 — 영상은 멈춰야 파일로 써지고 닫힌 탭은 못 멈춘다 (러너 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상")
+  닫기전?: () => Promise<void>;
 }
 
 export function 단계감시(page: Page, context: BrowserContext, 처음: 창처음값, 덧: 단계덧 = {}): 단계감시 {
@@ -109,6 +111,13 @@ export function 단계감시(page: Page, context: BrowserContext, 처음: 창처
       // 탭의 request 는 탭을 만들 때 굳는다. 창의 request 는 window.ts 가 단계마다 그 단계 것으로 바꿔 끼운다
       if (prop === 'request') return context.request;
       if (prop === 'goto' && 기준 !== undefined) return (url: string, options?: Parameters<Page['goto']>[1]) => t.goto(기준풀기(기준, url), options);
+      if (prop === 'close' && 덧.닫기전 !== undefined) {
+        const 닫기전 = 덧.닫기전;
+        return async (options?: Parameters<Page['close']>[0]) => {
+          await 닫기전();
+          return t.close(options);
+        };
+      }
       return 감싼값(t, prop, 탭적기);
     },
   });

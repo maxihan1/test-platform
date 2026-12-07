@@ -17,7 +17,7 @@ import { 장면환경 } from './live.js';
 import { 산출물폴더, 출력폴더를지운다, 출력폴더이름 } from './outputDir.js';
 import { 녹화폴더, 다음HAR경로 } from './recordHar.js';
 import { createProgressCollector } from './progress.js';
-import { 실제폰인가, 실제폰환경, 폰기기를묻는다, 폰로그, 폰로그를받는다, 폰증적을둔다 } from './realPhone.js';
+import { 실제폰인가, 실제폰환경, 영상환경, 폰기기를묻는다, 폰로그, 폰로그를받는다, 폰증적을둔다 } from './realPhone.js';
 import { 증적상태, 케이스응답, type KilledBy } from './response.js';
 import { kit경고 } from './result.js';
 
@@ -101,8 +101,9 @@ export async function execute(req: ExecuteRequest, specPath: string): Promise<Ex
   // 실제 폰 Chrome 항목 — 통과 못 한 정식 실행 항목에 남길 폰 영상 · logcat 을 도는 내내 받는다 (SPEC 도메인/러너 §5.2 「모바일 웹 — 실제 폰 Chrome」)
   const 폰 = 실제폰인가(req) ? req : undefined;
   const 폰폴더 = runDir(String(req.runId), String(req.historyId));
-  const 폰증적 = 폰 !== undefined && req.runId > 0;
-  const 로그끝 = 폰 !== undefined && 폰증적 ? 폰로그를받는다(폰, join(폰폴더, 폰로그)) : undefined;
+  // 정식 실행의 웹 항목은 실패 영상을 남긴다 — 실제 디바이스 Chrome · 데스크톱 · 서버 흉내 모바일 (러너 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상")
+  const 웹증적 = req.runId > 0 && (req.platform === 'desktop' || req.platform === 'mobile');
+  const 로그끝 = 폰 !== undefined && 웹증적 ? 폰로그를받는다(폰, join(폰폴더, 폰로그)) : undefined;
   const 폰기기 = 폰 === undefined ? undefined : 폰기기를묻는다(폰);
 
   const child = spawn(
@@ -158,8 +159,9 @@ export async function execute(req: ExecuteRequest, specPath: string): Promise<Ex
         PLATFORM_RECORD_HAR: req.recordHar === undefined ? '' : 다음HAR경로(녹화폴더(req.recordHar.jobId)),
         // 열쇠가 오면 page 의 장면을 이 파일에 쓴다. 동작마다 1초 쉬는 것은 테스트 실행(runId 0)뿐이다 (도메인/러너 §5.2 「테스트 모드 — 실시간 장면」)
         ...장면환경(req.live, req.runId === 0),
-        // 위의 팜 토큰 · 장면 파일보다 뒤에 둔다 — 실제 폰은 그 둘을 바꾼다
-        ...실제폰환경(req, 폰폴더, 폰증적),
+        // 위의 팜 토큰보다 뒤에 둔다 — 실제 폰은 그것을 바꾼다
+        ...실제폰환경(req),
+        ...영상환경(폰폴더, 웹증적),
       },
       stdio: ['ignore', 'pipe', 'pipe'],
       // 타임아웃 때 브라우저까지 한 번에 끊으려면 자식이 자기 프로세스 그룹의 장이어야 한다 (kill.ts)
@@ -217,7 +219,7 @@ export async function execute(req: ExecuteRequest, specPath: string): Promise<Ex
   const fps칸 = fps.some((f) => f.fps !== null) ? { fps } : {};
 
   const 응답 = 케이스응답(req.historyId, req.cases, { killedBy: entry.killedBy, code, startedAt, stdout, stderr }, fps칸);
+  if (웹증적) await 폰증적을둔다(폰폴더, 증적상태(응답));
   if (폰기기 === undefined) return 응답;
-  if (폰증적) await 폰증적을둔다(폰폴더, 증적상태(응답));
   return { ...응답, device: await 폰기기(응답.device) };
 }

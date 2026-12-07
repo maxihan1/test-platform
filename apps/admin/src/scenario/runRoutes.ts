@@ -216,8 +216,9 @@ export async function 시나리오결과(runId: number) {
     prepNote: 행.prep_note,
     // 앱 · 게임 단계가 있는 시나리오만 찬다 — 폰 연결이 하나라 시나리오에 한 벌이다 (§3.7 결정 16)
     device: 행.device,
-    // 러너 볼륨을 훑는 일이라 폰을 쓴 시나리오만 본다 — 웹 시나리오의 결과 · 증적마다 러너를 두드리지 않게
-    farm: 행.platform === 'android' || 행.device !== null ? await 팜증적목록(runId, 'scenario') : [],
+    // 러너 볼륨을 훑는 일이라 폰을 쓴 시나리오와 끝난 시나리오만 본다 — 웹 시나리오도 Fail 이면 탭 영상이 남는다. 도는 동안의 결과 조회마다 러너를 두드리지 않게
+    // (테스트 실행기 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상")
+    farm: 행.platform === 'android' || 행.device !== null || 행.finished_at !== null ? await 팜증적목록(runId, 'scenario') : [],
     // 케이스 결과 응답(GET /api/runs/:runId)과 같은 모양이다 — 화면이 증적 칸 하나로 둘 다 그린다 (§7)
     evidence: await 증적목록(runId),
     // 도는 동안의 화면 — 진행 창 항목(GET /api/runs/:runId/progress)의 live · vision 과 같은 뜻이다. 끝났거나 admin 이 다시 떴으면 false (도메인/실행 §3.2)

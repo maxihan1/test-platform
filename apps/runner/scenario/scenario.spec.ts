@@ -66,7 +66,8 @@ const 시나리오 = !실제폰
     },
     폰,
     ...(어드민키 && { adminKey: 어드민키 }),
-    ...(실제폰 && { 실제폰: { 영상: 폰열기환경.PLATFORM_PHONE_VIDEO ?? '' } }),
+    실제폰,
+    영상: 폰열기환경.PLATFORM_PHONE_VIDEO ?? '',
   });
   try {
     await runParts(목록, {

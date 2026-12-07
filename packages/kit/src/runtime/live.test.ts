@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { type Browser, chromium, type Page } from '@playwright/test';
+import { type Browser, chromium, type Page, webkit } from '@playwright/test';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { 장면걸기, 장면쓰개, 폰장면걸기 } from './live.js';
@@ -166,8 +166,24 @@ describe('장면걸기 (브라우저)', () => {
     }
   });
 
+  it('영상은 멈춰야 파일로 써진다 — 그 전에 프로세스가 끊기면 반쯤 쓰인 영상이 남지 않는다 (러너 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상")', async () => {
+    const 영상 = join(폴더, 'farm', 'before-stop.webm');
+    const page = await browser.newPage();
+    try {
+      const 장면 = await 장면걸기(page, '', 영상);
+      await page.setContent('<p>멈추기 전</p>');
+      await page.waitForTimeout(500);
+
+      expect(existsSync(영상)).toBe(false);
+      await 장면?.멈추기();
+      expect(statSync(영상).size).toBeGreaterThan(0);
+    } finally {
+      await page.close();
+    }
+  });
+
   it.each([
-    ['장면이 한 장도 안 오는 브라우저', (page: Page) => vi.spyOn(page.screencast, 'start').mockResolvedValue({ [Symbol.asyncDispose]: async () => {} } as never)],
+    ['장면이 한 장도 안 오는 브라우저',(page: Page) => vi.spyOn(page.screencast, 'start').mockResolvedValue({ [Symbol.asyncDispose]: async () => {} } as never)],
     ['장면 걸기가 실패하는 브라우저', (page: Page) => vi.spyOn(page.screencast, 'start').mockRejectedValue(new Error('Page.startScreencast 없음'))],
   ])('%s(실제 폰 Chrome)는 탭을 직접 찍어 같은 파일에 JPEG 로 쓴다 — 끄면 더 안 찍고 파일을 지운다', async (_이름, 막기) => {
     const 파일 = join(폴더, 'live', '0b7e2c1a-0000-4000-8000-000000000020.jpg');
@@ -242,4 +258,22 @@ describe('장면걸기 (브라우저)', () => {
 
     expect(existsSync(파일)).toBe(false);
   });
+});
+
+describe('장면걸기 (WebKit · 에뮬레이션 모바일)', () => {
+  it('영상 경로만 받은 정식 실행도 WebKit 탭을 webm 으로 남긴다 — 서버 흉내 모바일 항목이 이 브라우저로 돈다', async () => {
+    const browser = await webkit.launch();
+    const 영상 = join(폴더, 'farm', 'webkit.webm');
+    try {
+      const page = await browser.newPage();
+      const 장면 = await 장면걸기(page, '', 영상);
+      await page.setContent('<p>WebKit 영상</p>');
+      await page.waitForTimeout(300);
+      await 장면?.멈추기();
+
+      expect(statSync(영상).size).toBeGreaterThan(0);
+    } finally {
+      await browser.close();
+    }
+  }, 30_000);
 });
