@@ -168,23 +168,29 @@ export function 멈춘것들(줄들: readonly 빨강줄[], 대상: Record<string
     .map(({ 파일, tcId, 오류 }) => ({ 파일, tcId, 오류 }));
 }
 
-/** `실행`(없으면 가장 늦은 실행)의 케이스 판정 — 케이스마다 그 실행의 마지막 줄. 그 실행 줄이 없으면 null */
+/** `실행`(없으면 가장 늦은 실행)의 케이스 판정. 케이스마다 그 실행의 마지막 줄이다. 그 실행 줄이 없으면 null */
 function 실행판정(줄들: readonly 빨강줄[], 실행?: number): { 때들: number[]; 판정: 빨강줄[] } | null {
   const 때들 = 줄들.flatMap((x) => (x.실행 === undefined ? [] : [x.실행]));
-  const 이번 = 실행 ?? (때들.length === 0 ? undefined : Math.max(...때들));
+  // 펼쳐 넘기지 않는다. 판정 줄 파일은 이어하기를 넘어 쌓여 십만 줄을 넘으면 Math.max(...) 가 RangeError 를 던진다
+  const 이번 = 실행 ?? (때들.length === 0 ? undefined : 때들.reduce((a, b) => Math.max(a, b)));
   const 판정 = [...new Map(줄들.filter((x) => 이번 !== undefined && x.실행 === 이번).map((x) => [케이스열쇠(x), x])).values()];
   return 판정.length === 0 ? null : { 때들, 판정 };
 }
 
-/** 그 실행에서 Fail 인 케이스를 누적 횟수로 나눈 꼬리 — " · 1번째 Fail 1건 · 2번째 Fail 9건 · 3번 Fail 로 제외 2건". 작성 상세 진행 기록 줄도 이 꼬리를 붙인다(authoring-monitor-count) */
-export function Fail나눔말(줄들: readonly 빨강줄[], 다름: ReadonlySet<string>, 실행?: number): string {
+/**
+ * 그 실행에서 Fail 인 케이스를 누적 횟수로 나눈 꼬리. 예: " · 1번째 Fail 1건 · 2번째 Fail 9건 · 3번 Fail 로 제외 2건".
+ * 기획서와 다름 표시의 확인 문장 Fail 과 다른 디바이스 · 계정으로 다시 본 Fail 은 누적에 안 들어가 따로 센다. n번째에 넣으면 새 Fail 이 쌓인 것처럼 보인다
+ */
+function Fail나눔말(줄들: readonly 빨강줄[], 다름: ReadonlySet<string>, 실행?: number): string {
   const Fail들 = (실행판정(줄들, 실행)?.판정 ?? []).filter((x) => x.오류 !== null);
   const 셈 = Fail집계(줄들, 다름);
-  const 칸 = (n: number) => Fail들.filter((x) => !다름Fail(x, 다름) && Math.min(Math.max(셈.get(케이스열쇠(x))?.수 ?? 1, 1), 제외Fail수) === n).length;
+  const 센것 = (x: 빨강줄) => !x.다시 && !다름Fail(x, 다름);
+  const 칸 = (n: number) => Fail들.filter((x) => 센것(x) && Math.min(Math.max(셈.get(케이스열쇠(x))?.수 ?? 1, 1), 제외Fail수) === n).length;
   return [
-    ...[1, 2].map((n) => [칸(n), `${String(n)}번째 Fail`] as const),
+    ...Array.from({ length: 제외Fail수 - 1 }, (_, i) => [칸(i + 1), `${String(i + 1)}번째 Fail`] as const),
     [칸(제외Fail수), `${String(제외Fail수)}번 Fail 로 제외`] as const,
-    [Fail들.filter((x) => 다름Fail(x, 다름)).length, '기획서와 다름'] as const,
+    [Fail들.filter((x) => !x.다시 && 다름Fail(x, 다름)).length, '기획서와 다름'] as const,
+    [Fail들.filter((x) => x.다시).length, '다른 디바이스로 다시 본 Fail'] as const,
   ]
     .flatMap(([수, 말]) => (수 === 0 ? [] : [` · ${말} ${String(수)}건`]))
     .join('');
@@ -192,10 +198,10 @@ export function Fail나눔말(줄들: readonly 빨강줄[], 다름: ReadonlySet<
 
 /**
  * 반복 횟수 한 줄 (작성-프로시저.md "반복 횟수를 실행할 때마다 보인다" · ARL D8). 회차는 판정 줄 파일에 쌓인 실행 수라 이어하기를 넘어 이어 센다.
- * Pass · Fail 은 `실행`의 케이스 판정이다. 그 실행 줄이 없으면 null.
+ * Pass · Fail 은 `실행`(없으면 가장 늦은 실행)의 케이스 판정이다. 그 실행 줄이 없으면 null. 작성 상세 진행 기록 줄도 이 줄을 싣는다(authoring-monitor-count).
  * ponytail: ARL 전 줄은 실행 때가 없어 회차에 안 센다. 배포 뒤 이어서 작성한 첫 실행은 회차가 1 부터다(Fail 집계는 이어 간다)
  */
-export function 반복말(줄들: readonly 빨강줄[], 다름: ReadonlySet<string>, 실행: number): string | null {
+export function 반복말(줄들: readonly 빨강줄[], 다름: ReadonlySet<string>, 실행?: number): string | null {
   const r = 실행판정(줄들, 실행);
   if (r === null) return null;
   const fail = r.판정.filter((x) => x.오류 !== null).length;

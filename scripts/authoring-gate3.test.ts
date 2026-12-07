@@ -290,7 +290,7 @@ describe('기록남기며비우기 — 끊긴 자리부터 다시 시작할 때 
     expect(readFileSync(join(임시, 'gate3-part-shop-2.json'), 'utf8')).toBe('{"보조":1}');
   });
 
-  it('기획서와 다름 표시와 Fail 을 누적으로 세는 줄을 남긴다 — 없으면 이어하기 뒤 같은 케이스를 다시 실행하고 0 부터 센다(MDA #16183 → #16190 · ARL D5)', () => {
+  it('기획서와 다름 표시와 Fail 을 누적으로 세는 줄을 남긴다. 없으면 이어하기 뒤 같은 케이스를 다시 실행하고 0 부터 센다(MDA #16183 → #16190 · ARL D5)', () => {
     const 임시 = mkdtempSync(join(tmpdir(), 'gate3-임시-'));
     writeFileSync(다름파일(임시), 'MDA-001 금액 다름\n');
     빨강줄적기(임시, 'gate3-app', [{ 파일: 'mda/TP-001.spec.ts', tcId: 'MDA-001', 수정: 1, 오류: '값 다름' }]);

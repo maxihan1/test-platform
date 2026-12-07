@@ -9,7 +9,7 @@ import { 모양보기 } from './authoring-child.js';
 import { 돌린기록들, 케이스파일읽기, 판들읽기 } from './authoring-gate3.js';
 import type { 원장 } from './authoring-ledger.js';
 import { type 기준결정, tcId들, 원장대조 } from './authoring-ledger-check.js';
-import { Fail나눔말, 빨강줄읽기 } from './authoring-proc-rerun.js';
+import { 반복말, 빨강줄읽기 } from './authoring-proc-rerun.js';
 import type { 진척 } from './authoring-progress.js';
 import { 바퀴이름, 시도세기, 케이스목록읽기 } from './authoring-trials.js';
 
@@ -66,8 +66,8 @@ export function 요구집계기(o: {
 
 /** 실행 확인 기록 — 웹 마지막 전체(`gate3-final-2-mobile.json`) · 폰 돌려 보기(`gate3-game-3.1_1~폰~1.json` · 끝 한 바퀴 `gate3-app-끝-1…`). 보조 한 판(`gate3-part-`) · 한 번(`once-`)은 안 센다 */
 const 회차꼴 = /^gate3-(?:final|game|app)(?:-끝)?-\d+(?=[-_~.]).*\.json$/;
-/** 디바이스 실행의 Fail 누적 판정 줄 — 바뀌면 꼬리를 다시 센다 */
-const 판정줄꼴 = /^gate3-(?:game|app)-빨강\.jsonl$/;
+/** 디바이스 실행의 Fail 누적 판정 줄과 기획서와 다름 표시. 바뀌면 반복 횟수 줄을 다시 센다 */
+const 판정줄꼴 = /^(?:gate3-(?:game|app)-빨강\.jsonl|spec-differs\.txt)$/;
 
 interface 기록 {
   이름: string;
@@ -106,11 +106,11 @@ export function 실행집계기(임시: string, o: { 결과: (글: string) => vo
   let 열쇠: string | null = null;
   let 값: 진척['run'];
   let 보인: 진척['run'];
-  // 디바이스 실행이면 가장 늦은 실행의 Fail 을 누적 횟수로 나눈 꼬리를 문구에만 붙인다. run 값의 형태는 그대로다 (작성-프로시저.md "반복 횟수를 실행할 때마다 보인다" · ARL D8)
-  let 꼬리 = '';
-  let 보인꼬리 = '';
+  // 디바이스 실행이면 문구는 실행 명령이 찍은 반복 횟수 줄과 같은 줄이다(판정 줄 파일로 센다). run 값의 형태는 그대로다 (작성-프로시저.md "반복 횟수를 실행할 때마다 보인다" · ARL D8)
+  let 반복: string | null = null;
+  let 보인반복: string | null = null;
   let 처음 = true;
-  const 글 = (v: 진척['run'], 끝: string) => (v === undefined ? '' : `${String(v.round)}회차 실행 완료 · Pass ${String(v.pass)} · Fail ${String(v.fail)}${끝}`);
+  const 글 = (v: 진척['run'], 줄: string | null) => (v === undefined ? '' : (줄 ?? `${String(v.round)}회차 실행 완료 · Pass ${String(v.pass)} · Fail ${String(v.fail)}`));
   return () => {
     try {
       const 기록들 = readdirSync(임시).flatMap((이름): 기록[] => {
@@ -120,16 +120,16 @@ export function 실행집계기(임시: string, o: { 결과: (글: string) => vo
       const 새열쇠 = 기록들.map((r) => `${r.이름}:${String(r.크기)}:${String(r.때)}`).sort().join('|');
       if (새열쇠 !== 열쇠) {
         값 = 회차값(임시, 기록들.filter((r) => 회차꼴.test(r.이름)), 목록);
-        꼬리 = Fail나눔말(['game', 'app'].flatMap((k) => 빨강줄읽기(임시, `gate3-${k}`)), 다름읽기(임시));
+        반복 = 반복말(['game', 'app'].flatMap((k) => 빨강줄읽기(임시, `gate3-${k}`)), 다름읽기(임시));
         열쇠 = 새열쇠;
       }
     } catch (e) {
       console.error(`[남김] 실행 확인 집계를 못 했다 — 앞 값을 싣는다: ${한줄(e)}`);
     }
-    if (처음) [처음, 보인, 보인꼬리] = [false, 값, 꼬리];
-    else if (글(값, 꼬리) !== 글(보인, 보인꼬리) && o.한가함()) {
-      [보인, 보인꼬리] = [값, 꼬리];
-      if (값 !== undefined) o.결과(글(값, 꼬리));
+    if (처음) [처음, 보인, 보인반복] = [false, 값, 반복];
+    else if (글(값, 반복) !== 글(보인, 보인반복) && o.한가함()) {
+      [보인, 보인반복] = [값, 반복];
+      if (값 !== undefined) o.결과(글(값, 반복));
     }
     return 보인;
   };

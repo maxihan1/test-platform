@@ -89,7 +89,7 @@ describe('끝 한 바퀴 · Fail 누적 3번', () => {
     expect(끝남은것들(대상, 판들, 'gate3-app', (f) => f !== 'f.spec.ts', new Set(['e.spec.ts']), new Set(['d.spec.ts']))).toEqual(['b.spec.ts', 'c.spec.ts']);
   });
 
-  it('Fail 은 실행마다 한 번으로 누적해 센다 — 연속이 아니어도 · 오류 줄 · 수정 여부와 상관없이 3번이면 제외다 (ARL D4)', () => {
+  it('Fail 은 실행마다 한 번으로 누적해 센다. 연속이 아니어도 · 오류 줄 · 수정 여부와 상관없이 3번이면 제외다 (ARL D4)', () => {
     const 줄 = (실행: number, 오류: string | null, 덧: object = {}) => ({ 파일: 'p.spec.ts', tcId: 'B', 수정: 1, 오류, 실행, ...덧 });
     const 셈 = (줄들: readonly 빨강줄[], 다름: ReadonlySet<string> = new Set()) => Fail집계(줄들, 다름).get('p.spec.ts\0B')?.수 ?? 0;
     expect(멈춘것들([줄(1, 'a'), 줄(2, null), 줄(3, 'b'), 줄(4, 'c')], { 'p.spec.ts': 0 }, () => new Set())).toEqual([{ 파일: 'p.spec.ts', tcId: 'B', 오류: 'c' }]);
@@ -103,8 +103,8 @@ describe('끝 한 바퀴 · Fail 누적 3번', () => {
 
   it('반복 횟수 한 줄은 회차 · 그 실행의 Pass · Fail 과 Fail 을 누적 횟수로 나눈 수다 (ARL D8)', () => {
     const 줄 = (tcId: string, 실행: number, 오류: string | null) => ({ 파일: 'p.spec.ts', tcId, 수정: 1, 오류, 실행 });
-    const 줄들 = [줄('A', 1, 'x'), 줄('B', 1, 'x'), 줄('A', 2, 'x'), 줄('A', 3, 'x'), 줄('B', 3, 'x'), 줄('C', 3, null), 줄('D', 3, 'x'), 줄('E', 3, '검증 실패: 금액')];
-    expect(반복말(줄들, new Set(['E']), 3)).toBe('3회차 실행 완료 · Pass 1 · Fail 4 · 1번째 Fail 1건 · 2번째 Fail 1건 · 3번 Fail 로 제외 1건 · 기획서와 다름 1건');
+    const 줄들 = [줄('A', 1, 'x'), 줄('B', 1, 'x'), 줄('A', 2, 'x'), 줄('A', 3, 'x'), 줄('B', 3, 'x'), 줄('C', 3, null), 줄('D', 3, 'x'), 줄('E', 3, '검증 실패: 금액'), { ...줄('F', 3, 'x'), 다시: true as const }];
+    expect(반복말(줄들, new Set(['E']), 3)).toBe('3회차 실행 완료 · Pass 1 · Fail 5 · 1번째 Fail 1건 · 2번째 Fail 1건 · 3번 Fail 로 제외 1건 · 기획서와 다름 1건 · 다른 디바이스로 다시 본 Fail 1건');
     expect(반복말(줄들, new Set(), 9)).toBeNull();
   });
 
@@ -121,7 +121,7 @@ describe('끝 한 바퀴 · Fail 누적 3번', () => {
     expect(멈춘파일들(멈춘, 그것뿐, 목록, 보류)).toEqual(new Set(['p.spec.ts']));
   });
 
-  it('이번 부름의 판정 줄은 부른 뒤 시작한 판에서 초록 · 빨강만 — 판정을 못 남기고 죽은 첫 케이스는 빨강, 옛 꼴은 파일 판정, 다시 본 파일은 다시 표시다', () => {
+  it('이번 부름의 판정 줄은 부른 뒤 시작한 판에서 초록 · 빨강만이다. 판정을 못 남기고 죽은 첫 케이스는 빨강, 옛 꼴은 파일 판정, 다시 본 파일은 다시 표시다', () => {
     const 판들 = new Map([
       ['p.spec.ts', [판('P1', 50, [빨('A')]), 판('P1', 150, [건('A'), 빨('B'), 막('C', 'B')])]],
       ['d.spec.ts', [죽은판(150, [초('A')], '앱이 꺼졌다')]],
@@ -221,7 +221,7 @@ describe('폰실행 — 가운데부터 다시 돌고 끝 한 바퀴를 돈다',
     expect('rounds' in 셈 && [셈.rounds, 셈.cases['XQ-FN-101']?.runs, 셈.cases['XQ-FN-102']?.runs]).toEqual([3, 2, 3]);
   });
 
-  it('Fail 이 누적 3번이면 도중에 다시 돌지 않고 끝 한 바퀴만 한 번 돈다 — 실행마다 반복 횟수를 찍는다', async () => {
+  it('Fail 이 누적 3번이면 도중에 다시 돌지 않고 끝 한 바퀴만 한 번 돈다. 실행마다 반복 횟수를 찍는다', async () => {
     const t = 판짜기(true);
     expect(await t.부르기()).toBe(1);
     expect(t.찍힌()).toMatch(/1회차 실행 완료 · Pass 1 · Fail 1 · 1번째 Fail 1건/);
@@ -297,7 +297,7 @@ describe('폰실행 — 기획서와 다름 표시', () => {
     await t.고치기();
     t.지우기();
     expect(await t.부르기()).toBe(1);
-    expect(t.찍힌()).toMatch(/기획서와 다름 1건은 다시 실행하지 않는다\(그 프로시저의 끝 회차가 남았으면 한 번만 같이 실행하고 그 확인 문장 Fail 은 세지 않는다\) — .*spec-differs\.txt/);
+    expect(t.찍힌()).toMatch(/기획서와 다름 1건은 다시 실행하지 않는다\. 그 프로시저의 끝 회차가 남았으면 한 번만 같이 실행하고 그 확인 문장 Fail 은 세지 않는다\. 표시 파일: .*spec-differs\.txt/);
     expect(t.찍힌()).toMatch(/2회차 실행 완료 · Pass 1 · Fail 1 · 기획서와 다름 1건/);
     expect(t.찍힌()).toMatch(/끝 한 바퀴 — 도중에 다시 돌 것이 없어/);
     expect(t.찍힌()).not.toMatch(/가운데부터 다시 도는/);
