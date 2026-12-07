@@ -48,6 +48,7 @@ describe.skipIf(연결 === undefined)('PRD 에 없는 화면 셈', () => {
 
   const 치우기 = async () => {
     await q('DELETE FROM screen_found WHERE service_id = $1', [서비스]);
+    await q('DELETE FROM screen_record WHERE service_id = $1', [서비스]);
     await q('DELETE FROM authoring_asset WHERE request_id IN (SELECT id FROM authoring_request WHERE service_id = $1)', [서비스]);
     await q('DELETE FROM authoring_request WHERE service_id = $1', [서비스]);
     await q('UPDATE authoring_request SET prd_version = NULL WHERE service_id = $1', [서비스]);
@@ -144,6 +145,39 @@ describe.skipIf(연결 === undefined)('PRD 에 없는 화면 셈', () => {
       ['로그아웃', 'game:BossRoom/zone:Cave', '동굴'],
     ]);
     expect((await 읽기()).uncoveredScreens.map((x) => x.url)).toEqual(['game:BossRoom/zone:Cave', 'game:BossRoom/zone:Hidden']);
+  });
+
+  it('게임 창 기록 본문에 글자도 버튼도 없으면 화면이 아니라 안 센다 — 장면 첫 화면 · 장소 · 기록 없는 줄 · 한 기록이라도 내용이 있는 창은 센다', async () => {
+    await 찾음([
+      ['로그아웃', 'game:MainMenu', '메인'],
+      ['로그아웃', 'game:MainMenu/WindZone', 'WindZone'],
+      ['로그아웃', 'game:MainMenu/Canvas/Book', '책'],
+      ['로그아웃', 'game:MainMenu/Canvas/Half', '반쪽'],
+      ['로그아웃', 'game:MainMenu/zone:Town', '마을'],
+      ['로그아웃', 'game:MainMenu/NoRecord', '기록 없음'],
+    ]);
+    const 빈 = '# /WindZone\n# 연 곳: scene:MainMenu 의 Start\n\n## 정리\n- 바람이다\n';
+    const 찬 = '# /Canvas/Book\n- Text Title "책" [주소=Title]\n';
+    for (const [env, url, 기록] of [
+      ['qa', 'game:MainMenu', '# scene:MainMenu\n'],
+      ['qa', 'game:MainMenu/WindZone', 빈],
+      ['qa', 'game:MainMenu/Canvas/Book', 찬],
+      ['qa', 'game:MainMenu/Canvas/Half', 빈],
+      ['prod', 'game:MainMenu/Canvas/Half', 찬],
+      ['qa', 'game:MainMenu/zone:Town', '# scene:MainMenu\n'],
+    ]) {
+      await q(
+        `INSERT INTO screen_record (service_id, env, state, url, name, text_fp, struct_fp, record, crawled_at) VALUES ($1, $2, '로그아웃', $3, '', 'a', 'b', $4, now())`,
+        [서비스, env, url, 기록],
+      );
+    }
+    expect((await 읽기()).uncoveredScreens.map((x) => x.url)).toEqual([
+      'game:MainMenu',
+      'game:MainMenu/Canvas/Book',
+      'game:MainMenu/Canvas/Half',
+      'game:MainMenu/NoRecord',
+      'game:MainMenu/zone:Town',
+    ]);
   });
 
   it('대상 서버가 달라도 같은 상태 · 틀은 한 줄이다 — 이름은 빈 것보다 있는 것 (PRD-F9-29)', async () => {

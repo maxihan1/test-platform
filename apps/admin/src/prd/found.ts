@@ -1,7 +1,25 @@
 // 「PRD 에 없는 화면」 셈 — 찾은 화면 가운데 지도로 닿지 않는 틀 (도메인/작성 §3.6 「★ 결정 목록」 ③ 미검증 화면)
 
 import { 주소틀, 틀덮나 } from '../../../../scripts/authoring-crawl-rules.js';
+import { 빈창인가, 장면뿌리들 } from '../../../../scripts/authoring-game-key.js';
 import { db } from '../settings/store.js';
+
+/**
+ * 게임 창 기록 본문으로 가르는 것. 화면이 아닌 빈 창과 장면 첫 화면(`game:<장면>`)의 뿌리 오브젝트다 (작성-결정 §3.6 "세는 방식").
+ * ponytail: 부를 때마다 게임 창 기록 본문을 다 읽는다(창 수백 건 · 건당 수 KB). 느려지면 저장할 때 빈 창 · 뿌리를 칸으로 남긴다.
+ * 같은 열쇠의 기록이 대상 서버 · 상태마다 있으면 하나라도 본문이 있을 때 화면이다. 장면 첫 화면 · 장소(`zone:`)는 빈 창으로 안 본다
+ */
+export async function 게임기록들(서비스: number): Promise<{ 빈창: Set<string>; 장면뿌리: Map<string, Set<string>> }> {
+  const r = await (await db()).query<{ url: string; record: string }>(`SELECT url, record FROM screen_record WHERE service_id = $1 AND url LIKE 'game:%'`, [서비스]);
+  const 빈것 = new Set<string>();
+  const 찬것 = new Set<string>();
+  const 장면뿌리 = new Map<string, Set<string>>();
+  for (const x of r.rows) {
+    if (!x.url.includes('/')) 장면뿌리.set(x.url, new Set([...(장면뿌리.get(x.url) ?? []), ...장면뿌리들(x.record)]));
+    else if (!/\/zone:/.test(x.url)) (빈창인가(x.record) ? 빈것 : 찬것).add(x.url);
+  }
+  return { 빈창: new Set([...빈것].filter((u) => !찬것.has(u))), 장면뿌리 };
+}
 
 export interface 없는화면 {
   state: string;
@@ -24,7 +42,7 @@ export interface 찾은화면셈 {
  */
 export async function 찾은화면셈(서비스: number): Promise<찾은화면셈> {
   const pool = await db();
-  const [찾음, 틀들, 뺌, 장소] = await Promise.all([
+  const [찾음, 틀들, 뺌, 장소, { 빈창 }] = await Promise.all([
     // 대상 서버는 합친다 — 화면 파일은 서버를 모른다. 이름은 빈 것보다 있는 것 (PRD-F9-29)
     pool.query<{ state: string; url: string; name: string }>(
       `SELECT state, url, max(name) AS name FROM screen_found WHERE service_id = $1
@@ -51,6 +69,7 @@ export async function 찾은화면셈(서비스: number): Promise<찾은화면�
         WHERE s.id = $1 AND e LIKE 'zone:%'`,
       [서비스],
     ),
+    게임기록들(서비스),
   ]);
   const 뺀것 = 뺌.rows[0]?.skip_screens ?? [];
   const 이름 = new Map(찾음.rows.map((x) => [x.url, x.name]));
@@ -59,7 +78,7 @@ export async function 찾은화면셈(서비스: number): Promise<찾은화면�
   // 장면은 안 따진다 — 같은 구역이 훑기 시작한 장면마다 다른 줄로 찍힌다
   const 장소덮음 = (url: string) => 들른장소.has(/^game:[^/]+\/(zone:[^/]+)$/.exec(url)?.[1] ?? '');
   return {
-    uncoveredScreens: 찾음.rows.filter((x) => !틀덮나(x.url, 닿는틀) && !장소덮음(x.url) && !뺀것.includes(x.url)),
+    uncoveredScreens: 찾음.rows.filter((x) => !빈창.has(x.url) && !틀덮나(x.url, 닿는틀) && !장소덮음(x.url) && !뺀것.includes(x.url)),
     skippedScreens: 뺀것.map((url) => ({ url, name: 이름.get(url) ?? '' })),
     recorded: 찾음.rows.length > 0,
   };

@@ -235,6 +235,7 @@
   - `XDX` (`reporting/procedure-db.test.ts`)
   - `XPB` (`bts/procedure-db.test.ts`)
   - `XCV` (`compat/procedure-db.test.ts`)
+  - `XCG` (`compat/gameCoverage-db.test.ts`)
   - `XQDP` (`perf/procedure-db.test.ts` · `perf/deviceFixture.ts`)
   - `XQDW` (`perf/devicePc-db.test.ts` · `perf/deviceFixture.ts`)
   - `XEQ` (`authoring/edit-procedure-db.test.ts`)
