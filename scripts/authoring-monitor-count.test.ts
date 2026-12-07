@@ -152,4 +152,15 @@ describe('실행집계기', () => {
     세기();
     expect(결과들.at(-1)).toBe('2회차 실행 완료 · Pass 0 · Fail 2 · 2번째 Fail 1건 · 기획서와 다름 1건');
   });
+
+  it('웹 · API 도 RESULT 문구는 실행 명령이 찍는 반복 횟수 줄과 같다. 보조 한 판 호출도 회차에 든다 (ARL-F3-01)', () => {
+    const 임시 = 새폴더();
+    const 결과들: string[] = [];
+    const 세기 = 실행집계기(임시, { 결과: (글) => 결과들.push(글), 한가함: () => true });
+    세기();
+    쓰기(임시, 'gate3-final-1.json', 기록글({ 'w/A.spec.ts': ['unexpected', 'expected', 'expected'] }), 2_000);
+    빨강줄적기(임시, 'gate3-web', [1, 2].map((실행) => ({ 파일: 'w/A.spec.ts', tcId: null, 수정: 1, 오류: '요소 없음', 실행 })));
+    세기();
+    expect(결과들).toEqual(['2회차 실행 완료 · Pass 0 · Fail 1 · 2번째 Fail 1건']);
+  });
 });

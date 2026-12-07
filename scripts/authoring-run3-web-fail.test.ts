@@ -1,0 +1,76 @@
+// 웹 · API 돌려 보기의 Fail 누적 3번 제외 · 반복 횟수 테스트 (ARL-F3-01)
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import type { 돌린판 } from './authoring-gate3.js';
+import { 반복말, 빨강줄읽기, 빨강줄적기 } from './authoring-proc-rerun.js';
+import { 실행 } from './authoring-run3.js';
+import { 웹기록머리, 웹멈춘것들, 웹제외말, 이번웹줄들 } from './authoring-run3-web-fail.js';
+
+const 판 = (덧: Partial<돌린판> = {}): 돌린판 => ({ 기록: 'gate3-final-2.json', 시작: 2_000, 느림: true, 끝: true, 상태들: ['expected', 'expected', 'expected'], 시간들: [], 오류: null, ...덧 });
+const 표찾기 = (표: Record<string, 돌린판[]>) => (파일: string, 기기: string) => 표[`${파일}|${기기}`];
+const 한줄 = (파일: string, 실행: number, 오류: string | null) => ({ 파일, tcId: null, 수정: 1, 오류, 실행 });
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('이번웹줄들 — 실행 명령 호출 한 번이 Fail 1번이다 (작성-에이전트.md "웹 · API 도 Fail 이 누적 3번이면")', () => {
+  it('이번 호출이 쓴 기록만 보고, PC · 휴대폰 어느 회차든 Fail 이면 파일마다 Fail 한 줄 · 건너뜀은 Pass · 끝까지 못 돈 파일은 안 적는다', () => {
+    const 표 = 표찾기({
+      'A|desktop': [판({ 상태들: ['expected', 'unexpected', 'expected'], 오류: '검증 실패: 금액' })],
+      'B|desktop': [판()],
+      'B|mobile': [판({ 상태들: ['unexpected'], 오류: '요소 없음' })],
+      'C|desktop': [판({ 상태들: ['skipped'] })],
+      'D|desktop': [판({ 기록: 'gate3-part-shop-1.json', 상태들: ['unexpected'] })],
+    });
+    expect(이번웹줄들(['A', 'B', 'C', 'D', 'E'], 표, ['desktop', 'mobile'], new Set(['gate3-final-2.json']), { A: 1, B: 1, C: 1, D: 1, E: 1 }, 5)).toEqual([
+      한줄('A', 5, '검증 실패: 금액'),
+      한줄('B', 5, '요소 없음'),
+      한줄('C', 5, null),
+    ]);
+  });
+});
+
+describe('웹멈춘것들 — Fail 이 누적 3번이면 제외한다', () => {
+  it('연속이 아니어도 제외한다(Fail → Pass → Fail → Fail). 그 뒤 held 를 단 파일은 뺀다', () => {
+    const 기록 = mkdtempSync(join(tmpdir(), 'web-fail-'));
+    빨강줄적기(기록, 웹기록머리, [한줄('mkt/A.spec.ts', 1, '요소 없음'), 한줄('mkt/A.spec.ts', 2, null), 한줄('mkt/A.spec.ts', 3, '요소 없음'), 한줄('mkt/B.spec.ts', 3, '값')]);
+    expect(웹멈춘것들(기록, { 'mkt/A.spec.ts': 1, 'mkt/B.spec.ts': 1 }, new Set())).toEqual([]);
+    빨강줄적기(기록, 웹기록머리, [한줄('mkt/A.spec.ts', 4, '시간 초과')]);
+    expect(웹멈춘것들(기록, { 'mkt/A.spec.ts': 1, 'mkt/B.spec.ts': 1 }, new Set())).toEqual([{ 파일: 'mkt/A.spec.ts', tcId: null, 오류: '시간 초과' }]);
+    expect(웹멈춘것들(기록, { 'mkt/A.spec.ts': 1 }, new Set(['mkt/A.spec.ts']))).toEqual([]);
+  });
+
+  it('반복 횟수 줄은 앱 · 게임과 같은 형태다', () => {
+    const 줄들 = [한줄('A', 1, '오류'), 한줄('A', 2, '오류'), 한줄('A', 3, '오류'), 한줄('B', 3, '오류'), 한줄('C', 3, null)];
+    expect(반복말(줄들, new Set(), 3)).toBe('3회차 실행 완료 · Pass 1 · Fail 2 · 1번째 Fail 1건 · 3번 Fail 로 제외 1건');
+  });
+});
+
+describe('웹제외말 — 보조는 held 를 달지 않고 돌려준다', () => {
+  it('마지막은 held 사유 형식을, 보조는 돌려주라고 안내한다', () => {
+    const 멈춘 = [{ 파일: 'mkt/A.spec.ts', tcId: null, 오류: '요소 없음' }];
+    expect(웹제외말(멈춘, '마지막')).toContain("held: '보류 — 3번 Fail(<에러 첫 줄>)'");
+    expect(웹제외말(멈춘, '마지막')).toContain('- mkt/A.spec.ts: 요소 없음');
+    expect(웹제외말(멈춘, '보조')).toContain('held 를 달지 않은 채');
+    expect(웹제외말(멈춘, '보조')).not.toContain("held: '보류");
+  });
+});
+
+describe('실행 — 3번 Fail 로 제외한 파일은 다시 실행하지 않는다', () => {
+  it('보조 호출에서 맡은 파일이 다 제외됐으면 브라우저를 띄우지 않고 안내를 찍고 1', async () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'run3-'));
+    mkdirSync(join(트리, 'tests', 'mkt'), { recursive: true });
+    writeFileSync(join(트리, 'tests', 'mkt', 'A.spec.ts'), '');
+    const 기록 = mkdtempSync(join(tmpdir(), 'run3-기록-'));
+    빨강줄적기(기록, 웹기록머리, [1, 2, 3].map((n) => ({ ...한줄('mkt/A.spec.ts', n, '요소 없음'), 수정: 0 })));
+    const 찍은: string[] = [];
+    vi.spyOn(console, 'log').mockImplementation((m: unknown) => void 찍은.push(String(m)));
+
+    expect(await 실행(['보조', 'shop', 'tests/mkt/A.spec.ts'], 트리, { AUTHORING_GATE3_DIR: 기록, PLATFORM_BASE_URL: 'http://127.0.0.1:9' })).toBe(1);
+    expect(찍은.join('\n')).toContain('3번 Fail 로 제외 1건');
+    expect(빨강줄읽기(기록, 웹기록머리)).toHaveLength(3);
+  });
+});

@@ -66,8 +66,8 @@ export function 요구집계기(o: {
 
 /** 실행 확인 기록 — 웹 마지막 전체(`gate3-final-2-mobile.json`) · 폰 돌려 보기(`gate3-game-3.1_1~폰~1.json` · 끝 한 바퀴 `gate3-app-끝-1…`). 보조 한 판(`gate3-part-`) · 한 번(`once-`)은 안 센다 */
 const 회차꼴 = /^gate3-(?:final|game|app)(?:-끝)?-\d+(?=[-_~.]).*\.json$/;
-/** 디바이스 실행의 Fail 누적 판정 줄과 기획서와 다름 표시. 바뀌면 반복 횟수 줄을 다시 센다 */
-const 판정줄꼴 = /^(?:gate3-(?:game|app)-빨강\.jsonl|spec-differs\.txt)$/;
+/** 디바이스 · 웹 · API 실행의 Fail 누적 판정 줄과 기획서와 다름 표시. 바뀌면 반복 횟수 줄을 다시 센다 */
+const 판정줄꼴 = /^(?:gate3-(?:game|app|web)-빨강\.jsonl|spec-differs\.txt)$/;
 
 interface 기록 {
   이름: string;
@@ -106,7 +106,7 @@ export function 실행집계기(임시: string, o: { 결과: (글: string) => vo
   let 열쇠: string | null = null;
   let 값: 진척['run'];
   let 보인: 진척['run'];
-  // 디바이스 실행이면 문구는 실행 명령이 찍은 반복 횟수 줄과 같은 줄이다(판정 줄 파일로 센다). run 값의 형태는 그대로다 (작성-프로시저.md "반복 횟수를 실행할 때마다 보인다" · ARL D8)
+  // 문구는 실행 명령이 찍은 반복 횟수 줄과 같은 줄이다(판정 줄 파일로 센다. 웹 · API 는 보조 한 판 호출도 들어간다). run 값의 형태는 그대로다 (작성-프로시저.md "반복 횟수를 실행할 때마다 보인다" · ARL D8)
   let 반복: string | null = null;
   let 보인반복: string | null = null;
   let 처음 = true;
@@ -120,7 +120,7 @@ export function 실행집계기(임시: string, o: { 결과: (글: string) => vo
       const 새열쇠 = 기록들.map((r) => `${r.이름}:${String(r.크기)}:${String(r.때)}`).sort().join('|');
       if (새열쇠 !== 열쇠) {
         값 = 회차값(임시, 기록들.filter((r) => 회차꼴.test(r.이름)), 목록);
-        반복 = 반복말(['game', 'app'].flatMap((k) => 빨강줄읽기(임시, `gate3-${k}`)), 다름읽기(임시));
+        반복 = 반복말(['game', 'app', 'web'].flatMap((k) => 빨강줄읽기(임시, `gate3-${k}`)), 다름읽기(임시));
         열쇠 = 새열쇠;
       }
     } catch (e) {
