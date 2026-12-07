@@ -34,8 +34,9 @@ export async function PC를연다(env: Env): Promise<{ game: KitGame; device: De
   };
   // 켜고 끄기(launch · stop)는 찍지 않아 순서는 상관없다. restart 에서는 다시 켜지 않는다 — 다시 켜면 앞 점검이 끝나 번호가 바뀐다
   if (env.PLATFORM_UI_CHECK === '1') await 점검을켠다(env, farm, serial);
-  await 끄고켜기();
   try {
+    // 켜기가 실패해도 아래에서 켠 점검을 끈다
+    await 끄고켜기();
     const game = await openGame(env, undefined, undefined, 끄고켜기);
     return { game, device: { model: serial, osVersion: 'Windows', appVersion: null, appBuild: null } };
   } catch (err) {

@@ -62,7 +62,7 @@ export async function 팜증적을받는다(
     await 점검없음();
     return;
   }
-  // 호환성 항목은 판정과 상관없이 AI 점검 결과를 받는다. 점검은 연결이 닫힌 뒤 몇 분 걸려 받기 줄을 막지 않게 따로 기다린다 (도메인/호환성 §7 "러너 · kit")
+  // 호환성 항목은 판정과 상관없이 AI 점검 결과를 받는다. 점검은 연결이 닫힌 뒤 몇 분 걸려 받기 줄을 막지 않게 따로 기다린다 (도메인/호환성 §7 「러너 · kit」)
   if (점검 !== undefined && runId !== 0 && sessionId !== '' && raw !== undefined && raw !== '') {
     // 잘못된 팜 주소처럼 안에서 못 잡은 오류가 러너를 끄지 않게 받는다
     점검결과를기다린다(폴더, raw, sessionId, 요청토큰 ?? process.env.PLATFORM_APPIUM_TOKEN, 점검.끝난때)

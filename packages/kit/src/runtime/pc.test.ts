@@ -125,6 +125,13 @@ describe('윈도우 PC 항목', () => {
       expect(차례()).not.toContain('/api/devices/pc-pc1/ui-check');
     });
 
+    it('게임 켜기가 실패해도 켠 점검을 끄고 던진다', async () => {
+      const 원래 = 답;
+      답 = (길, 본문) => (길.endsWith('/launch') ? { code: 500, value: { message: '켜지 못함' } } : 원래(길, 본문));
+      await expect(PC를연다(점검환경())).rejects.toThrow('켜지 못함');
+      expect(받은것.filter((b) => b.길.endsWith('/ui-check')).map((b) => b.본문)).toEqual([{ on: true }, { on: false }]);
+    });
+
     it('끌 때 점검을 먼저 끝내고 게임을 끈다', async () => {
       await PC를끈다(점검환경());
       expect(차례()).toEqual(['/api/devices/pc-pc1/ui-check', '/api/devices/pc-pc1/stop']);
