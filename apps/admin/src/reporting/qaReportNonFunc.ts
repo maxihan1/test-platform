@@ -12,6 +12,8 @@ type 칸값 = 'OK' | 'PENDING' | 'CONFIRMED' | 'NOT_DEFECT' | 'UNCHECKED';
 export interface 호환성재료 {
   setName: string;
   runId: number;
+  /** 세트 애플리케이션의 플랫폼 — 열 머리의 OS 표기(`Android 14` · `Windows 10.0.26100`)가 따른다 (리포팅 §3.17 「호환성」) */
+  platform: 'android' | 'windows';
   devices: { seq: number; model: string; name: string; os: string | null; fold: 'OPEN' | 'FOLDED' | null }[];
   /** 이상 없음만 있는 화면은 뺀 줄 — 결과 화면 표와 같다 */
   rows: { name: string; cells: { seq: number; value: 칸값; reason?: string }[] }[];
@@ -87,16 +89,18 @@ async function 호환성읽기(pool: Pool, runIds: number[]): Promise<호환성�
   const 고른 = await 고른호환성실행들(pool, runIds);
   if (고른.length === 0) return [];
   // 호환성 결과 모듈은 엔진 · 팜까지 끌고 온다 — 쓸 때만 부른다(첫 장 셈과 같다)
-  const { 호환성결과 } = await import('../compat/runView.js');
+  const [{ 호환성결과 }, { 실행머리읽기 }] = await Promise.all([import('../compat/runView.js'), import('../compat/runRead.js')]);
   const 캐시: NonNullable<Parameters<typeof 호환성결과>[1]> = new Map();
-  const 결과 = await Promise.all(고른.map((id) => 호환성결과(id, 캐시, true)));
-  return 결과.flatMap((x) =>
+  // 결과 통로 응답에는 플랫폼이 없다 — 응답 모양을 늘리지 않고 실행 머리를 따로 읽는다
+  const 결과 = await Promise.all(고른.map(async (id) => [await 호환성결과(id, 캐시, true), (await 실행머리읽기(id))?.platform ?? 'android'] as const));
+  return 결과.flatMap(([x, platform]) =>
     x === null
       ? []
       : [
           {
             setName: x.run.title,
             runId: x.run.runId,
+            platform,
             devices: x.devices.map((d) => ({ seq: d.seq, model: d.model, name: d.name, os: d.os, fold: d.fold })),
             rows: x.rows.map((r) => ({ name: r.name, cells: r.cells })),
             hiddenOk: x.hiddenOk,
