@@ -2062,6 +2062,7 @@
   - 근거 PR #1297 · 2026-12-07
 - [ ] `PERF-F3-02` kit · 테스트 실행기 — `keepGame: 'attach'` 면 살아 있는 게임에 붙기(Android 빌드 맞추기 뒤 앱 상태 · PC SDK ping 10초) · `'relaunch'` 면 끄고 켜기 · 끝에 안 끄기(PC `pcStop` 생략 · Android `shouldTerminateApp` 없이) · 다시 켰으면 `gameLaunched` · 환경값 `PLATFORM_KEEP_GAME`
 - [ ] `PERF-F3-03` 서버 — 게임 케이스 요청에 `keepGame` 싣기 · 앞 요청이 끊겼으면 `relaunch` · `gameLaunched` 를 실행 로그 WARN · `config.devices[].relaunchedLoops` 로(PC 첫 요청 제외) · 누수 의심은 다시 켜지지 않은 가장 긴 연속 회차로
+  - 2026-12-07 LEFT-F1-67(PR #1316) 에서 넘어옴: 이제 VISION Android 게임 측정은 사용 시작 perf 에 `game: true` 를 실어 VISION 이 게임을 켜고 SDK 첫 답까지(최대 180초) 실행 시간을 잰다. 서버는 할당 직후 케이스를 보내서, 이 줄 전에는 kit 이 그 사이 게임을 다시 켜 실행 시간이 길게 나오거나 null 이 될 수 있다(code-review 지적 · 내 컴퓨터 러너는 11-27 부터 같다). 이 줄에서 첫 요청이 `attach` 로 VISION 이 켠 게임에 붙어 다시 켜지 않는지, 앱 실행 시간이 맞게 나오는지 본다. SDK 에 VISION ping 과 kit 연결이 같이 붙어도 되는지도 확인한다
 - [ ] `PERF-F3-04` 시험 — Cats Go! PC 측정을 다시 실행해 게임이 한 번만 켜지는지 · 회차별 메모리 (사용자가 시작하라고 할 때만 · PC PresentMon 권한 확인 뒤)
 
 ## E2E — E2E 시나리오

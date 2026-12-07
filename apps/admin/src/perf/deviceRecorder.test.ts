@@ -148,7 +148,7 @@ describe('팜기록기 · VISION 응답은 { value } 로 감싸져 온다', () =
 });
 
 describe('PC · 게임 (PERF-F2-05)', () => {
-  it('VISION Android 는 게임일 때만 사용 시작 perf 에 game: true 를 싣는다 — 실행 시간을 SDK 첫 답까지로 재게', async () => {
+  it('VISION Android 는 게임일 때만 사용 시작 perf 에 game: true 를 싣는다. 실행 시간을 SDK 첫 답까지로 재게 하려는 것이다', async () => {
     vi.stubEnv('DEVICE_FARM_URL', 'http://farm.test');
     const 받은: unknown[] = [];
     const 가짜 = vi.fn(async (_url: string | URL | Request, 설정?: RequestInit) => {
