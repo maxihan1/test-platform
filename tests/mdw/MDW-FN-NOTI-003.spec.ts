@@ -1,0 +1,55 @@
+import { defineCase, test, verify } from '@platform/kit';
+import { z } from 'zod';
+
+import type { Page } from '@playwright/test';
+import { type 새계정, 신규계정로그인 } from './helpers/account.helper.js';
+import { 글올리기, 글지우기, 표식 } from './helpers/api.helper.js';
+import { 다른계정새창 } from './helpers/account-window.helper.js';
+import { 다시열며기다리기 } from './helpers/wait.helper.js';
+import { 알림화면 } from './pages/notifications.page.js';
+
+export const spec = defineCase({
+  tcId: 'MDW-FN-NOTI-003',
+  name: '두 번째 사용자가 그 계정을 멘션 시 그 계정 [알림] 목록에 멘션 알림이 표시된다',
+  precondition: ['내가 팔로우하지 않는 사람 조건을 허용으로 둔 신규 가입 계정'],
+  params: z.object({
+    adminId: z.string().describe('관리자 아이디').optional().meta({ secret: true, account: '관리자' }),
+    adminPassword: z.string().describe('관리자 비밀번호').optional().meta({ secret: true, account: '관리자' }),
+    user2Id: z.string().describe('두 번째 사용자 아이디').optional().meta({ secret: true, account: '두 번째 사용자' }),
+    user2Password: z.string().describe('두 번째 사용자 비밀번호').optional().meta({ secret: true, account: '두 번째 사용자' }),
+  }),
+  expected: z.object({}),
+});
+
+test(spec, async ({ page, params }) => {
+  const 알림 = new 알림화면(page);
+  const 머리 = 'MDW-FN-NOTI-003 멘션';
+  let 계정: 새계정 | undefined;
+  let 창: Page | undefined;
+  let 글번호 = '';
+  let 내용 = '';
+
+  try {
+    await test.step('신규 가입 계정으로 로그인 후 내가 팔로우하지 않는 사람 조건을 허용로 설정', async () => {
+      계정 = await 신규계정로그인(page, params.adminId, params.adminPassword);
+      await 알림.열기();
+      await 알림.설정열기();
+      await 알림.조건선택('내가 팔로우하지 않는 사람들', '허용');
+      await verify('내가 팔로우하지 않는 사람 조건이 허용으로 표시된다', await 알림.조건버튼('내가 팔로우하지 않는 사람들').innerText(), '허용', { blocker: true });
+    });
+
+    await test.step('두 번째 사용자가 그 계정을 멘션', async () => {
+      if (!계정) throw new Error('신규 가입 계정이 없다');
+      창 = await 다른계정새창(page, params.user2Id, params.user2Password, true);
+      내용 = 표식(머리);
+      글번호 = (await 글올리기(창, `@${계정.사용자명} ${내용}`)).id;
+      const 보임 = await 다시열며기다리기(() => 알림.열기(), 알림.알림(내용), 12);
+      await verify('그 계정 [알림] 목록에 멘션 알림이 표시된다', 보임, true);
+    });
+  } finally {
+    if (창) {
+      if (글번호) await 글지우기(창, 글번호);
+      await 창.context().close();
+    }
+  }
+});

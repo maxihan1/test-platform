@@ -1,0 +1,41 @@
+import { defineCase, test, verify } from '@platform/kit';
+import { z } from 'zod';
+
+import { 로그인하기 } from './helpers/login.helper.js';
+import { 계정지우기, 신고만들기, 신고해결 } from './helpers/admin-api.helper.js';
+import { 로컬계정만들기, type 만든계정 } from './helpers/signup.helper.js';
+import { 신고상세화면 } from './pages/report-detail.page.js';
+
+export const spec = defineCase({
+  tcId: 'MDO-FN-REPORT-021',
+  name: '신고 상세 진입 시 [컨텐츠 삭제] 버튼이 비활성화되고 "이 신고는 삭제할 관련 게시물이 없습니다" 툴팁이 붙는다',
+  platforms: ['desktop', 'mobile'],
+  precondition: ['Owner 계정 로그인 상태 · 게시물 없이 계정만 신고한 신규 계정 신고 상세'],
+  params: z.object({
+    ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),
+    ownerPassword: z.string().describe('Owner 비밀번호').optional().meta({ secret: true, account: '일반 회원' }),
+  }),
+  expected: z.object({}),
+});
+
+test(spec, async ({ page, params }) => {
+  const 상세 = new 신고상세화면(page);
+  let 번호: string | undefined;
+  let 계정: 만든계정 | undefined;
+
+  try {
+    await test.step('신고 상세 진입', async () => {
+      await 로그인하기(page, params.ownerId, params.ownerPassword);
+      계정 = await 로컬계정만들기(page);
+      번호 = await 신고만들기(page, 계정.아이디);
+      await 상세.열기(번호);
+      await verify('신고 상세 제목이 노출된다', ((await 상세.틀.제목.textContent()) ?? '').trim(), `신고 #${번호}`, { blocker: true });
+      const 꺼짐 = await verify('[컨텐츠 삭제] 버튼이 비활성화된다', await 상세.컨텐츠삭제.isDisabled(), true);
+      const 툴팁 = await verify('"이 신고는 삭제할 관련 게시물이 없습니다" 툴팁이 붙는다', await 상세.컨텐츠삭제.getAttribute('title'), '이 신고는 삭제할 관련 게시물이 없습니다');
+      await verify('[컨텐츠 삭제] 버튼이 비활성화되고 "이 신고는 삭제할 관련 게시물이 없습니다" 툴팁이 붙는다', 꺼짐 && 툴팁, true);
+    });
+  } finally {
+    if (번호 !== undefined) await 신고해결(page, 번호);
+    if (계정 !== undefined) await 계정지우기(page, 계정.번호);
+  }
+});
