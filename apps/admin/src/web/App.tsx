@@ -170,7 +170,7 @@ function Screen({
       return service === null ? (
         <div className="empty">{t('애플리케이션을 먼저 선택해 주세요')}</div>
       ) : (
-        <CompatSet key={`${prefix}:${String(current.id)}`} id={current.id} serviceId={service.id} service={service.prefix} kind={service.kind} envs={service.envs} 쓰나={할수('실행')} />
+        <CompatSet key={`${prefix}:${String(current.id)}`} id={current.id} serviceId={service.id} service={service.prefix} kind={service.kind} gamePlatform={service.gamePlatform ?? null} envs={service.envs} 쓰나={할수('실행')} />
       );
     case 'compatRuns':
       if (service?.kind === 'API') return <div className="empty">{t('API 애플리케이션에는 호환성 점검이 없습니다')}</div>;

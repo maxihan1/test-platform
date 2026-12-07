@@ -3,13 +3,13 @@
 
 import type { CompatCoverage, CompatDevice, 디바이스상태 } from './compatApi.js';
 
-export type 형태 = 'phone' | 'foldable' | 'tablet';
+export type 형태 = 'phone' | 'foldable' | 'tablet' | 'pc';
 
 /** 비전이 형태를 못 읽었으면 폰으로 본다 (§3.13 「디바이스 · 점검 상태」) */
 export const 형태로 = (d: Pick<CompatDevice, 'formFactor'>): 형태 => d.formFactor ?? 'phone';
 
 /** 영어 표의 키다 */
-export const 형태글자: Record<형태, string> = { phone: '디바이스', foldable: '폴더블', tablet: '태블릿' };
+export const 형태글자: Record<형태, string> = { phone: '디바이스', foldable: '폴더블', tablet: '태블릿', pc: 'PC' };
 
 /** 비전 상태 넷. 점검 중 · 연결 끊김은 잡을 수 없어 고르지 못한다 (§8.17 ②-1). 영어 표의 키다 */
 export const 상태글자: Record<디바이스상태, string> = { IDLE: '사용 가능', OCCUPIED: '사용 중', MAINTENANCE: '점검 중', OFFLINE: '연결 끊김' };
@@ -37,6 +37,17 @@ export function 예약시각글(r: { from: string; to: string }, 날글: (날: s
   return `${앞} ~ ${뒤}`;
 }
 
+export type 호환성플랫폼 = 'android' | 'windows';
+
+/** 애플리케이션 하나에 플랫폼 하나다 — PC 게임은 Windows, 나머지는 Android 디바이스로 실행한다. 서버 compat/devices.ts 앱플랫폼과 같은 규칙 (§3.13 "Windows(PC 게임)") */
+export const 앱플랫폼 = (s: { kind?: string; gamePlatform?: string | null } | null | undefined): 호환성플랫폼 =>
+  s?.kind === 'GAME' && s.gamePlatform === 'windows' ? 'windows' : 'android';
+
+export const 플랫폼이름 = (p: 호환성플랫폼) => (p === 'windows' ? 'Windows' : 'Android');
+
+/** 실행 · 결과의 디바이스 OS 표기 — `Android 14` · `Windows 10.0.26100`. 결과 표 열 머리처럼 좁은 자리(짧게)는 Android 만 `A14` 로 줄인다 (§8.17 ③ · ④) */
+export const os글 = (p: 호환성플랫폼, os: string, 짧게 = false): string => (p === 'android' && 짧게 ? `A${os}` : `${플랫폼이름(p)} ${os}`);
+
 /** Android 버전 앞 숫자. 비전은 `14` · `14.0` 꼴로 주지만 숫자가 없으면 null — 거르는 칩 · 범위에서 빠진다 */
 export function 안드로이드(os: string): number | null {
   const m = /\d+/.exec(os);
@@ -54,6 +65,7 @@ export const 인치글 = (d: Pick<CompatDevice, 'inches' | 'displays'>): string 
 export interface 디바이스요약 {
   /** `12 ~ 15` · `14`. 읽은 버전이 없으면 null */
   android: string | null;
+  windows: string[];
   형태수: { 형태: 형태; 수: number }[];
   폴더블: number;
   해상도: number;
@@ -62,7 +74,7 @@ export interface 디바이스요약 {
 
 /** 세트 디바이스 구획 머리 · 디바이스 선택 상자 바닥의 요약 (§8.17 ② · ②-1) */
 export function 요약(목록: readonly CompatDevice[]): 디바이스요약 {
-  const 버전들 = 목록.flatMap((d) => {
+  const 버전들 = 목록.filter((d) => d.platform !== 'windows').flatMap((d) => {
     const v = 안드로이드(d.os);
     return v === null ? [] : [v];
   });
@@ -73,14 +85,16 @@ export function 요약(목록: readonly CompatDevice[]): 디바이스요약 {
     for (const k of 키들) m.set(k, (m.get(k) ?? 0) + 1);
     return m;
   };
-  const 형태셈 = 셈(목록.map(형태로));
+  const 폰들 = 목록.filter((d) => d.platform !== 'windows');
+  const 형태셈 = 셈(폰들.map(형태로));
   return {
+    windows: [...new Set(목록.filter((d) => d.platform === 'windows').map((d) => d.os))],
     android: 버전들.length === 0 ? null : 낮 === 높 ? String(낮) : `${String(낮)} ~ ${String(높)}`,
-    형태수: (['phone', 'foldable', 'tablet'] as const).flatMap((형) => (형태셈.has(형) ? [{ 형태: 형, 수: 형태셈.get(형)! }] : [])),
+    형태수: (['phone', 'foldable', 'tablet', 'pc'] as const).flatMap((형) => (형태셈.has(형) ? [{ 형태: 형, 수: 형태셈.get(형)! }] : [])),
     폴더블: 형태셈.get('foldable') ?? 0,
     해상도: new Set(목록.map(해상도글)).size,
     // 많은 차례, 같으면 이름 차례 — 시안 `Samsung 9 · Google 2 · LG 1`
-    제조사: [...셈(목록.map((d) => d.manufacturer || '-'))].map(([이름, 수]) => ({ 이름, 수 })).sort((a, b) => b.수 - a.수 || a.이름.localeCompare(b.이름)),
+    제조사: [...셈(폰들.map((d) => d.manufacturer || '-'))].map(([이름, 수]) => ({ 이름, 수 })).sort((a, b) => b.수 - a.수 || a.이름.localeCompare(b.이름)),
   };
 }
 
@@ -88,6 +102,7 @@ export function 요약(목록: readonly CompatDevice[]): 디바이스요약 {
 export function 디바이스요약글(셈: 디바이스요약, t: (키: string, 값?: Record<string, string | number>) => string): string[] {
   return [
     ...(셈.android === null ? [] : [t('Android {범위}', { 범위: 셈.android })]),
+    ...(셈.windows.length === 0 ? [] : [`Windows ${셈.windows.join(' · ')}`]),
     셈.형태수.map((x) => `${t(형태글자[x.형태])} ${String(x.수)}`).join(' · '),
     t('해상도 {수}종', { 수: 셈.해상도 }),
     셈.제조사.map((x) => `${x.이름} ${String(x.수)}`).join(' · '),

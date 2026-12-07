@@ -69,7 +69,8 @@ export interface CompatDevice {
   marketName?: string;
   density?: number;
   inches?: number;
-  formFactor?: 'phone' | 'foldable' | 'tablet';
+  formFactor?: 'phone' | 'foldable' | 'tablet' | 'pc';
+  platform?: 'android' | 'windows';
   displays?: { size: string; inches: number }[];
   fold?: 'unfolded' | 'folded';
   /** 지금부터 24시간 안에 걸친 가장 이른 Device VISION 예약 구간(ISO 시각). 30분 안으로 붙은 예약은 이어서 한 구간이다 (호환성 §7 · DRS-F2-06).
@@ -154,7 +155,8 @@ export const compatApi = {
   preview: (serviceId: number, addedCases: string[]) => call<CompatPreview>('/compat-sets/preview', json({ serviceId, addedCases })),
   create: (body: CompatSetBody) => call<{ id: number }>('/compat-sets', json(body)),
   update: (id: number, body: CompatSetBody) => call<{ id: number }>(`/compat-sets/${String(id)}`, { ...json(body), method: 'PUT' }),
-  devices: () => call<{ devices: CompatDevice[] }>('/compat-devices'),
+  /** 쿼리를 안 주면 서버가 android 로 본다 — 실행 창 · 신규 작성 · 정기 실행 마법사는 그대로 Android 만 받는다 (§7 · CWX) */
+  devices: (platform?: 'android' | 'windows') => call<{ devices: CompatDevice[] }>(platform === 'windows' ? '/compat-devices?platform=windows' : '/compat-devices'),
   start: (setId: number, env: string) => call<{ runId: number }>(`/compat-sets/${String(setId)}/runs`, json({ env })),
   run: (runId: number) => call<CompatRunResult>(`/compat-runs/${String(runId)}`),
   /** null 은 미판정으로 되돌린다 */
