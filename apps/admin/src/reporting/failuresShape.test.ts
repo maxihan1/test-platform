@@ -86,6 +86,18 @@ describe('케이스로묶는다', () => {
     const [카드] = 케이스로묶는다(행들, 표([]));
     expect(카드?.devices.map((d) => d.platform)).toEqual(['desktop', 'mobile', 'android']);
   });
+
+  it('윈도우 PC 항목은 android 뒤에 windows → ps5 → ps4 → switch → xbox 순이다', () => {
+    const 행들 = [
+      행만들기(1, 'C-1', 'windows-xbox', 1, 'FAIL'),
+      행만들기(2, 'C-1', 'windows-ps4', 1, 'FAIL'),
+      행만들기(3, 'C-1', 'windows', 1, 'FAIL'),
+      행만들기(4, 'C-1', 'windows-switch', 1, 'FAIL'),
+      행만들기(5, 'C-1', 'windows-ps5', 1, 'FAIL'),
+    ];
+    const [카드] = 케이스로묶는다(행들, 표([]));
+    expect(카드?.devices.map((d) => d.platform)).toEqual(['windows', 'windows-ps5', 'windows-ps4', 'windows-switch', 'windows-xbox']);
+  });
 });
 
 describe('쪽을자른다', () => {
