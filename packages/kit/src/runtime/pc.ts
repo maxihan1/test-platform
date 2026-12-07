@@ -1,7 +1,12 @@
 // 윈도우 PC 게임 항목의 앞뒤 — VISION 에 게임을 켜고 끄라고 부탁한다. Appium 연결은 열지 않는다 (공통/3-공유계약 「윈도우 PC 게임」 · 도메인/러너 §5.2 「윈도우 PC 게임 항목」)
 
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
 import type { DeviceInfo } from '../types.js';
+import { runDir } from './artifacts.js';
 import { openGame, 팜원점, type KitGame } from './game.js';
+import { APPIUM_SESSION_ID_FILE } from './protocol.js';
 
 type Env = Record<string, string | undefined>;
 
@@ -27,6 +32,8 @@ export async function PC를연다(env: Env): Promise<{ game: KitGame; device: De
     await pcStop(farm, serial);
     await pcLaunch(farm, serial, 게임이름);
   };
+  // 켜고 끄기(launch · stop)는 찍지 않아 순서는 상관없다. restart 에서는 다시 켜지 않는다 — 다시 켜면 앞 점검이 끝나 번호가 바뀐다
+  if (env.PLATFORM_UI_CHECK === '1') await 점검을켠다(env, farm, serial);
   await 끄고켜기();
   try {
     const game = await openGame(env, undefined, undefined, 끄고켜기);
@@ -38,11 +45,29 @@ export async function PC를연다(env: Env): Promise<{ game: KitGame; device: De
   }
 }
 
-/** 끄기 실패는 판정에 안 넣고 로그만 남긴다 — 놓을 때 VISION 이 끈다 */
+/**
+ * 호환성 항목 — Device VISION PC 점검 세션을 켜고 번호를 Appium 연결 번호 파일 자리에 쓴다. 테스트 실행기가 그 번호로 ui-check.json 을 다운로드한다 (도메인/호환성 §7 "러너 · kit").
+ * 못 켜도 케이스는 실행한다 — 번호 파일이 없으면 테스트 실행기가 점검 없음(none)을 남기고 그 화면은 미점검이 된다. 폰의 farm:uiCheck 를 모르는 Appium 과 같다
+ */
+async function 점검을켠다(env: Env, farm: ReturnType<typeof PC자리>['farm'], serial: string): Promise<void> {
+  try {
+    const { pcUiCheckOn } = await import('control-cli');
+    const sessionId = await pcUiCheckOn(farm, serial);
+    const 폴더 = runDir(env.PLATFORM_RUN_ID ?? '0', env.PLATFORM_HISTORY_ID ?? '0');
+    await mkdir(폴더, { recursive: true });
+    await writeFile(join(폴더, APPIUM_SESSION_ID_FILE), `${sessionId}\n`);
+  } catch (err) {
+    console.error(`[kit] PC 화면 UI 점검을 켜지 못했다: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+/** 끄기 실패는 판정에 안 넣고 로그만 남긴다 — 놓을 때 VISION 이 게임과 점검을 같이 끈다 */
 export async function PC를끈다(env: Env): Promise<void> {
   try {
     const { farm, serial } = PC자리(env);
-    const { pcStop } = await import('control-cli');
+    const { pcStop, pcUiCheckOff } = await import('control-cli');
+    // 점검을 먼저 끝낸다 — 그래야 Device VISION 이 이 케이스 화면까지로 AI 점검을 시작한다. 켜진 것이 없어도 된다
+    if (env.PLATFORM_UI_CHECK === '1') await pcUiCheckOff(farm, serial).catch((err: unknown) => console.error(`[kit] PC 화면 UI 점검을 끄지 못했다: ${err instanceof Error ? err.message : String(err)}`));
     await pcStop(farm, serial);
   } catch (err) {
     console.error(`[kit] PC 게임을 끄지 못했다: ${err instanceof Error ? err.message : String(err)}`);

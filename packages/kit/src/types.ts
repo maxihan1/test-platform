@@ -100,7 +100,7 @@ export interface ExecuteRequest {  // 파일 하나 + 케이스 목록 (공통/3
   apiDoc?: ApiDocRef;           // 그 케이스의 판. CaseSpec.apiDoc 이 있을 때만 (도메인/API §3.8 · API-F1-05)
   recordHar?: { jobId: number }; // 성능 시나리오 녹화 — 오면 HAR 를 남긴다. jobId 는 기다리는 perf_ai_job 번호. 기록 · 증적에 안 남는다 (공통/3-공유계약 「성능 테스트 타입」)
   stability?: true;             // 정기 실행의 android 항목(Android 앱 · 게임)만. 러너가 통과해도 팜 logcat 하나를 받는다 — 안정화 지표가 통과 항목의 크래시 · ANR 도 센다 (도메인/안정화 §3.15 결정 3 · STAB-F1-04)
-  uiCheck?: true;               // 호환성 실행 항목만. historyId 는 compat_run_case.id. android 면 kit 이 Appium 연결 capability 에 farm:uiCheck: true 를 넣고 러너가 통과해도 ui-check.json · ui-*.png 를 받는다. 모바일 웹 항목에는 안 싣는다 — admin 이 Chrome 을 켤 때 점검을 켜고 결과도 받는다 (도메인/호환성 §7 「러너 · kit」)
+  uiCheck?: true;               // 호환성 실행 항목만. historyId 는 compat_run_case.id. android 면 kit 이 Appium 연결 capability 에 farm:uiCheck: true 를 넣고 러너가 통과해도 ui-check.json · ui-*.png 를 받는다. windows 면 kit 이 Device VISION PC 점검 세션을 켜고 러너가 그 결과만 받는다(영상 · logcat 없음). 모바일 웹 항목에는 안 싣는다 — admin 이 Chrome 을 켤 때 점검을 켜고 결과도 받는다 (도메인/호환성 §7 「러너 · kit」)
   live?: string;                // 장면 열쇠(UUID — 테스트 실행은 그 시험의 trialId · 정식 실행은 항목마다 새것). 오면 마지막 장면을 GET /live/:key 로 낸다. 테스트 실행(runId 0)이면 동작마다 1초 쉬고(누른 곳 표시는 2026-11-06 WEB-F9-14 에 뺐다), 정식 실행은 장면만 찍는다 · 정식 실행 android 도 폰 장면을 찍는다(2026-11-11 — 이전 버전은 400) (도메인/러너 §5.2 「테스트 모드 — 실시간 장면」)
 }
 

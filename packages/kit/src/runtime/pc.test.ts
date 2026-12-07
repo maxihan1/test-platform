@@ -1,7 +1,10 @@
 // 윈도우 PC 항목의 앞뒤(끄기 → 켜기 → ping → 패드 · 끄기)를 가짜 VISION 서버로 검사한다
 
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -18,6 +21,7 @@ describe('윈도우 PC 항목', () => {
   beforeEach(async () => {
     받은것 = [];
     답 = (길, 본문) => {
+      if (길.endsWith('/ui-check')) return { code: 200, value: 본문.on === true ? { sessionId: 'uicheck-1' } : {} };
       if (길.endsWith('/stop')) return { code: 200, value: { stopped: false } };
       if (길.endsWith('/launch')) return { code: 200, value: { pid: 4321 } };
       if (본문.cmd === 'ping') return { code: 200, value: { ok: true, app: 'BossRoom', version: '0.12.0' } };
@@ -40,6 +44,7 @@ describe('윈도우 PC 항목', () => {
 
   afterEach(async () => {
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
     await new Promise((r) => 서버.close(r));
   });
 
@@ -96,5 +101,58 @@ describe('윈도우 PC 항목', () => {
     답 = () => ({ code: 500, value: { message: '고장' } });
     await expect(PC를끈다(환경())).resolves.toBeUndefined();
     expect(오류).toHaveBeenCalledWith(expect.stringContaining('PC 게임을 끄지 못했다'));
+  });
+
+  describe('호환성 항목(PLATFORM_UI_CHECK=1)', () => {
+    let 산출물: string;
+    beforeEach(async () => {
+      산출물 = await mkdtemp(join(tmpdir(), 'kit-pc-'));
+      vi.stubEnv('PLATFORM_ARTIFACTS_DIR', 산출물);
+    });
+    afterEach(async () => {
+      await rm(산출물, { recursive: true, force: true });
+    });
+    const 점검환경 = () => 환경({ PLATFORM_UI_CHECK: '1', PLATFORM_RUN_ID: '7', PLATFORM_HISTORY_ID: '91' });
+    const 번호파일 = () => join(산출물, 'runs', '7', '91', 'appium-session-id');
+
+    it('게임을 켜기 전에 점검을 켜고 받은 번호를 연결 번호 파일에 쓴다 — restart 는 다시 켜지 않는다', async () => {
+      const { game } = await PC를연다(점검환경());
+      expect(차례()).toEqual(['/api/devices/pc-pc1/ui-check', '/api/devices/pc-pc1/stop', '/api/devices/pc-pc1/launch', 'game:ping']);
+      expect(받은것[0]!.본문).toEqual({ on: true });
+      expect(await readFile(번호파일(), 'utf8')).toBe('uicheck-1\n');
+      받은것 = [];
+      await game.restart();
+      expect(차례()).not.toContain('/api/devices/pc-pc1/ui-check');
+    });
+
+    it('끌 때 점검을 먼저 끝내고 게임을 끈다', async () => {
+      await PC를끈다(점검환경());
+      expect(차례()).toEqual(['/api/devices/pc-pc1/ui-check', '/api/devices/pc-pc1/stop']);
+      expect(받은것[0]!.본문).toEqual({ on: false });
+    });
+
+    it('점검을 못 켜도 케이스는 실행하고 번호 파일을 쓰지 않는다', async () => {
+      const 오류 = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const 원래 = 답;
+      답 = (길, 본문) => (길.endsWith('/ui-check') ? { code: 409, value: { message: '내가 사용 중인 디바이스가 아닙니다' } } : 원래(길, 본문));
+      await expect(PC를연다(점검환경())).resolves.toBeDefined();
+      expect(오류).toHaveBeenCalledWith(expect.stringContaining('PC 화면 UI 점검을 켜지 못했다'));
+      await expect(readFile(번호파일(), 'utf8')).rejects.toThrow('ENOENT');
+    });
+
+    it('점검 끄기가 실패해도 게임은 끈다', async () => {
+      const 오류 = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const 원래 = 답;
+      답 = (길, 본문) => (길.endsWith('/ui-check') ? { code: 500, value: { message: '고장' } } : 원래(길, 본문));
+      await PC를끈다(점검환경());
+      expect(차례()).toEqual(['/api/devices/pc-pc1/ui-check', '/api/devices/pc-pc1/stop']);
+      expect(오류).toHaveBeenCalledWith(expect.stringContaining('PC 화면 UI 점검을 끄지 못했다'));
+    });
+  });
+
+  it('호환성 항목이 아니면 점검을 부르지 않는다', async () => {
+    await PC를연다(환경());
+    await PC를끈다(환경());
+    expect(차례()).not.toContain('/api/devices/pc-pc1/ui-check');
   });
 });

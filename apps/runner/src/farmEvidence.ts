@@ -27,11 +27,14 @@ const 알림 = (말: string, err: unknown): void =>
 // ponytail: 러너 하나에 받기 하나씩 — 실패가 몰리면 뒤 항목 증적이 늦게 뜬다. 늦으면 팜 PC 쪽에서 나란히 받는다
 let 줄: Promise<void> = Promise.resolve();
 
-/** 응답 뒤에 부른다. 실패가 몰려도 큰 영상을 한꺼번에 받지 않게 앞 받기가 끝난 뒤에 받는다. uiCheck 면 AI 점검 결과도, stability 면 통과해도 logcat 을 받는다 */
-export function 팜증적받기를줄세운다(runId: number, historyId: number | string, status: ItemStatus, 토큰?: string, uiCheck?: true, stability?: true): void {
+/**
+ * 응답 뒤에 부른다. 실패가 몰려도 큰 영상을 한꺼번에 받지 않게 앞 받기가 끝난 뒤에 받는다. uiCheck 면 AI 점검 결과도, stability 면 통과해도 logcat 을 받는다.
+ * 점검만 은 윈도우 PC 호환성 항목이다 — 번호가 PC 점검 세션이라 영상 · logcat 이 없다 (도메인/호환성 §7 "러너 · kit")
+ */
+export function 팜증적받기를줄세운다(runId: number, historyId: number | string, status: ItemStatus, 토큰?: string, uiCheck?: true, stability?: true, 점검만?: true): void {
   // 점검 결과를 그만 받는 때는 항목이 끝난 때부터 잰다 — 앞 받기가 밀려도 admin 의 60분과 어긋나지 않게
   const 점검 = uiCheck === true ? { 끝난때: Date.now() } : undefined;
-  줄 = 줄.then(() => 팜증적을받는다(runId, historyId, status, 토큰, 점검, stability));
+  줄 = 줄.then(() => 팜증적을받는다(runId, historyId, status, 토큰, 점검, stability, 점검만));
 }
 
 /**
@@ -41,7 +44,7 @@ export function 팜증적받기를줄세운다(runId: number, historyId: number 
  */
 // 토큰은 그 연결을 연 것이어야 한다 — 팜은 남의 연결 증적을 없는 것처럼 404 로 답한다 (러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」)
 export async function 팜증적을받는다(
-  runId: number, historyId: number | string, status: ItemStatus, 요청토큰?: string, 점검?: { 끝난때: number }, 안정화?: true,
+  runId: number, historyId: number | string, status: ItemStatus, 요청토큰?: string, 점검?: { 끝난때: number }, 안정화?: true, 점검만?: true,
 ): Promise<void> {
   const 폴더 = runDir(String(runId), String(historyId));
   const idFile = join(폴더, APPIUM_SESSION_ID_FILE);
@@ -59,13 +62,18 @@ export async function 팜증적을받는다(
     await 점검없음();
     return;
   }
-  // 호환성 항목은 판정과 상관없이 AI 점검 결과를 받는다. 점검은 연결이 닫힌 뒤 몇 분 걸려 받기 줄을 막지 않게 따로 기다린다 (도메인/호환성 §7 「러너 · kit」)
+  // 호환성 항목은 판정과 상관없이 AI 점검 결과를 받는다. 점검은 연결이 닫힌 뒤 몇 분 걸려 받기 줄을 막지 않게 따로 기다린다 (도메인/호환성 §7 "러너 · kit")
   if (점검 !== undefined && runId !== 0 && sessionId !== '' && raw !== undefined && raw !== '') {
     // 잘못된 팜 주소처럼 안에서 못 잡은 오류가 러너를 끄지 않게 받는다
     점검결과를기다린다(폴더, raw, sessionId, 요청토큰 ?? process.env.PLATFORM_APPIUM_TOKEN, 점검.끝난때)
       .catch((err: unknown) => 알림('AI 점검 결과를 받지 못했다', err));
   } else {
     await 점검없음();
+  }
+  // 번호를 남겨 둘 영상이 없다 — 남기면 admin 이 아직 받는 중으로 본다
+  if (점검만 === true) {
+    await rm(idFile, { force: true }).catch((err: unknown) => 알림('Device VISION 점검 번호 파일을 삭제하지 못했다', err));
+    return;
   }
   // 통과한 정식 실행 항목은 영상을 받지 않고 번호만 남긴다 — 「영상 보기」를 누를 때 admin 이 받는다
   if (runId !== 0 && status === 'PASS' && sessionId !== '') {
