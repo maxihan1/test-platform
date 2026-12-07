@@ -169,3 +169,49 @@ describe('게임 항목', () => {
     expect(() => args?.admin).toThrow('대상 서버 줄에 어드민 키가 없어 admin 을 쓸 수 없다');
   });
 });
+
+describe('게임 성능 측정(PLATFORM_KEEP_GAME) — 게임을 다시 띄운 첨부', () => {
+  const pcSpec = defineCase({ tcId: 'CAT-TP-033', name: 'PC 성능', precondition: [], params: null, expected: null, platforms: ['windows'] });
+  const 다시띄움 = (testInfo: { attach: { mock: { calls: unknown[][] } } }) => testInfo.attach.mock.calls.filter(([이름]) => 이름 === 'platform-game-launched');
+
+  afterEach(() => {
+    delete process.env.PLATFORM_KEEP_GAME;
+  });
+
+  it('여는 쪽이 게임을 켰으면 정리 단계에서 첨부를 남긴다', async () => {
+    process.env.PLATFORM_KEEP_GAME = 'attach';
+    pc.PC를연다.mockImplementation(async (_env: unknown, 켰을때: () => void) => {
+      켰을때();
+      return { game: 게임, device: { model: 'pc-pc1', osVersion: 'Windows', appVersion: null, appBuild: null } };
+    });
+    test(pcSpec, async () => {});
+    const { testInfo } = await 돌린다({}, 'passed', 'windows');
+    expect(다시띄움(testInfo)).toEqual([['platform-game-launched', { body: 'true', contentType: 'text/plain' }]]);
+  });
+
+  it('켜다가 열기가 실패해도 남긴다', async () => {
+    process.env.PLATFORM_KEEP_GAME = 'relaunch';
+    pc.PC를연다.mockImplementation(async (_env: unknown, 켰을때: () => void) => {
+      켰을때();
+      throw new Error('게임이 120초 안에 답하지 않았습니다');
+    });
+    test(pcSpec, async () => {});
+    const { testInfo, 던짐 } = await 돌린다({}, 'failed', 'windows');
+    expect((던짐 as Error).message).toContain('120초');
+    expect(다시띄움(testInfo)).toHaveLength(1);
+  });
+
+  it('살아 있는 게임에 붙었거나 성능 측정이 아니면 남기지 않는다', async () => {
+    process.env.PLATFORM_KEEP_GAME = 'attach';
+    test(pcSpec, async () => {});
+    expect(다시띄움((await 돌린다({}, 'passed', 'windows')).testInfo)).toEqual([]);
+    delete process.env.PLATFORM_KEEP_GAME;
+    pc.PC를연다.mockImplementation(async (_env: unknown, 켰을때: () => void) => {
+      켰을때();
+      return { game: 게임, device: { model: 'pc-pc1', osVersion: 'Windows', appVersion: null, appBuild: null } };
+    });
+    pw.appRegistered.length = 0;
+    test(pcSpec, async () => {});
+    expect(다시띄움((await 돌린다({}, 'passed', 'windows')).testInfo)).toEqual([]);
+  });
+});

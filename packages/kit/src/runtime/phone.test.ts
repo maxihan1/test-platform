@@ -31,4 +31,12 @@ describe('폰을연다', () => {
     await 받은끄고켜기!();
     expect(부른).toEqual(['terminate com.maxihan.bossroom', 'activate com.maxihan.bossroom']);
   });
+
+  it('케이스 도중 restart 로 끄고 켜면 켰을때 를 부른다 — 게임 성능 측정이 그 회차를 누수 계산에서 뺀다', async () => {
+    const 켰을때 = vi.fn();
+    await 폰을연다({ PLATFORM_ENGINE: 'GAME' }, {}, 1, 켰을때);
+    expect(켰을때).not.toHaveBeenCalled();
+    await 받은끄고켜기!();
+    expect(켰을때).toHaveBeenCalledTimes(1);
+  });
 });

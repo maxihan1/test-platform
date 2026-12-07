@@ -14,8 +14,8 @@ import { 시험앱 } from './lifecycleParts.js';
  */
 type 연결 = { driver: AppDriver; game?: KitGame; device?: DeviceInfo };
 
-export async function 폰을연다(env: Record<string, string | undefined>, options: AppOpenOptions = {}, 자리: 1 | 2 = 1): Promise<연결> {
-  const driver = await openApp(env, options, 자리);
+export async function 폰을연다(env: Record<string, string | undefined>, options: AppOpenOptions = {}, 자리: 1 | 2 = 1, 켰을때: () => void = () => undefined): Promise<연결> {
+  const driver = await openApp(env, options, 자리, 켰을때);
   let device: DeviceInfo | undefined;
   try {
     device = await readDevice(driver);
@@ -24,7 +24,10 @@ export async function 폰을연다(env: Record<string, string | undefined>, opti
   }
   if (!isGame(env)) return { driver, ...(device && { device }) };
   // 케이스 도중 game.restart() — 데이터는 두고 시험 대상 앱만 껐다 켠다(웹뷰 맥락이면 앱다시켜기 가 먼저 던진다)
-  const 끄고켜기 = (): Promise<void> => 앱다시켜기(driver, 시험앱(driver, 'game.restart'));
+  const 끄고켜기 = (): Promise<void> => {
+    켰을때();
+    return 앱다시켜기(driver, 시험앱(driver, 'game.restart'));
+  };
   try {
     return { driver, game: await openGame(env, undefined, undefined, 끄고켜기), ...(device && { device }) };
   } catch (err) {

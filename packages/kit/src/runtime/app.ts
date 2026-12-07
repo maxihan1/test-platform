@@ -66,9 +66,10 @@ export function appCapabilities(env: Env, options: AppOpenOptions = {}): Record<
   if (env.PLATFORM_ENGINE === 'GAME') {
     Object.assign(caps, {
       'appium:noReset': true,
-      'appium:shouldTerminateApp': true,
       'appium:newCommandTimeout': 300,
     });
+    // 게임 성능 측정은 연결을 닫을 때 게임을 끄지 않는다 — 다음 요청이 이 게임에 붙는다 (도메인/성능 §3.9 "게임을 한 번 켜고 이어 간다")
+    if (!env.PLATFORM_KEEP_GAME) caps['appium:shouldTerminateApp'] = true;
   }
   // E2E 시나리오는 앱 단계 사이에 웹 단계가 몇 개 끼어도 연결이 안 끊기게 시나리오 제한 시간으로 연다 (도메인/시나리오 §3.7 결정 16)
   const 한도 = Number(env.PLATFORM_APPIUM_NEW_COMMAND_TIMEOUT);
@@ -79,8 +80,11 @@ export function appCapabilities(env: Env, options: AppOpenOptions = {}): Record<
   return caps;
 }
 
-/** 자리 2 — 멀티 디바이스 케이스의 둘째 폰. 연결 번호 파일을 첫째 것과 다른 이름으로 남긴다 (도메인/러너 §5.2 「멀티 디바이스 케이스」) */
-export async function openApp(env: Env, options: AppOpenOptions = {}, 자리: 1 | 2 = 1): Promise<AppDriver> {
+/**
+ * 자리 2 — 멀티 디바이스 케이스의 둘째 폰. 연결 번호 파일을 첫째 것과 다른 이름으로 남긴다 (도메인/러너 §5.2 「멀티 디바이스 케이스」).
+ * 켰을때 — 게임을 끄고 켜면(살아 있는 게임에 붙지 않으면) 부른다. 게임 성능 측정이 그 회차를 누수 계산에서 뺀다
+ */
+export async function openApp(env: Env, options: AppOpenOptions = {}, 자리: 1 | 2 = 1, 켰을때: () => void = () => undefined): Promise<AppDriver> {
   // 연결을 열기 전에 두 값을 다 확인해야 반쯤 열린 세션이 남지 않는다
   const url = new URL(required(env, 'PLATFORM_APPIUM_URL'));
   const capabilities = appCapabilities(env, options);
@@ -115,7 +119,11 @@ export async function openApp(env: Env, options: AppOpenOptions = {}, 자리: 1 
     // Appium 은 깔린 버전 번호가 같거나 높으면 넘긴 APK 를 안 깐다 — 빌드마다 버전 번호를 안 올리는 QA 빌드는 옛 앱으로 돈다(2026-11-21 BRM 21177).
     // 스토어 앱은 깔 파일이 없다
     if (!패키지이름인가(앱)) await 빌드맞추기(실행, 꾸러미, 앱, Date.now() - 연결시작);
-    const 앞 = await 앱을켠다(실행, 꾸러미, 켜기전에(capabilities, env.PLATFORM_ENGINE === 'GAME'), { 값: options.intent });
+    const 게임 = env.PLATFORM_ENGINE === 'GAME';
+    // 게임 성능 측정의 attach — 살아 있는 게임은 끄지 않고 앞으로 가져오기만 한다. 빌드 맞추기가 다시 설치했으면 앱이 꺼져 있어 끄고 켠다 (도메인/성능 §3.9)
+    const 붙는다 = 게임 && env.PLATFORM_KEEP_GAME === 'attach' && (await 살아있나(실행, 꾸러미));
+    if (게임 && !붙는다) 켰을때();
+    const 앞 = await 앱을켠다(실행, 꾸러미, 붙는다 ? null : 켜기전에(capabilities, 게임), 붙는다 ? {} : { 값: options.intent });
     // 케이스는 그대로 돈다 — 첫 단계가 실패하면 이 줄이 「앱이 안 떴다」를 알려 준다(런처 · 앱이 죽은 창)
     if (앞 !== null) console.error(`[kit] 앱이 20초 안에 앞에 뜨지 않았다 — 앞 화면: ${앞}`);
   } catch (err) {
@@ -142,6 +150,9 @@ export function 연결꾸러미(caps: unknown, 앱값: string): string {
 }
 
 type 켜기앞일 = '끈다' | '지운다' | null;
+
+// Appium 앱 상태 — 3 은 뒤에서 · 4 는 앞에서 실행 중이다. 1 은 꺼져 있다
+const 살아있나 = async (실행: 실행기, 꾸러미: string): Promise<boolean> => Number(await 실행('mobile: queryAppState', { appId: 꾸러미 })) >= 3;
 
 /**
  * 켜기 앞에 할 일. 데이터를 남기는 연결(keepAppData · 게임 항목)은 끈다 — 앞 케이스의 앱이 살아 있으면 앞으로 가져오기만 해 「앱만 다시 켜기」가 안 된다.

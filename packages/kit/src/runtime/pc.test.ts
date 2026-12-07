@@ -8,7 +8,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PC를끈다, PC를연다 } from './pc.js';
+import { PC를끈다, PC를연다, 붙기 } from './pc.js';
 
 type 받은 = { 길: string; 본문: Record<string, unknown>; 머리: string | undefined };
 
@@ -154,6 +154,66 @@ describe('윈도우 PC 항목', () => {
       await PC를끈다(점검환경());
       expect(차례()).toEqual(['/api/devices/pc-pc1/ui-check', '/api/devices/pc-pc1/stop']);
       expect(오류).toHaveBeenCalledWith(expect.stringContaining('PC 화면 UI 점검을 끄지 못했다'));
+    });
+  });
+
+  describe('게임 성능 측정(PLATFORM_KEEP_GAME)', () => {
+    const 원래붙기 = { ...붙기 };
+    beforeEach(() => {
+      Object.assign(붙기, { timeoutMs: 40, intervalMs: 5 });
+    });
+    afterEach(() => {
+      Object.assign(붙기, 원래붙기);
+    });
+    // 켜기 전에는 ping 에 답하지 않는 게임
+    const 꺼진게임 = () => {
+      const 원래 = 답;
+      let 켜짐 = false;
+      답 = (길, 본문) => {
+        if (길.endsWith('/launch')) 켜짐 = true;
+        return 본문.cmd === 'ping' && !켜짐 ? { code: 500, value: { message: '게임이 꺼져 있습니다' } } : 원래(길, 본문);
+      };
+    };
+
+    it('attach 면 살아 있는 게임에 끄지 않고 붙는다 — 켰을때 를 안 부른다', async () => {
+      const 켰을때 = vi.fn();
+      await PC를연다(환경({ PLATFORM_KEEP_GAME: 'attach' }), 켰을때);
+      expect(차례()).toEqual(['game:ping', 'game:ping']);
+      expect(켰을때).not.toHaveBeenCalled();
+    });
+
+    it('attach 인데 한도 안에 ping 답이 없으면 끄고 켠다 — 켰을때 를 부른다', async () => {
+      꺼진게임();
+      const 켰을때 = vi.fn();
+      await PC를연다(환경({ PLATFORM_KEEP_GAME: 'attach' }), 켰을때);
+      expect(차례().filter((c) => c !== 'game:ping')).toEqual(['/api/devices/pc-pc1/stop', '/api/devices/pc-pc1/launch']);
+      expect(차례().at(-1)).toBe('game:ping');
+      expect(켰을때).toHaveBeenCalledTimes(1);
+    });
+
+    it('relaunch 면 살아 있는지 보지 않고 끄고 켠다', async () => {
+      const 켰을때 = vi.fn();
+      await PC를연다(환경({ PLATFORM_KEEP_GAME: 'relaunch' }), 켰을때);
+      expect(차례()).toEqual(['/api/devices/pc-pc1/stop', '/api/devices/pc-pc1/launch', 'game:ping']);
+      expect(켰을때).toHaveBeenCalledTimes(1);
+    });
+
+    it('케이스 도중 restart 도 켰을때 를 부른다', async () => {
+      const 켰을때 = vi.fn();
+      const { game } = await PC를연다(환경({ PLATFORM_KEEP_GAME: 'attach' }), 켰을때);
+      await game.restart();
+      expect(켰을때).toHaveBeenCalledTimes(1);
+    });
+
+    it('끝에 게임을 끄지 않는다 — 점검은 끈다', async () => {
+      await PC를끈다(환경({ PLATFORM_KEEP_GAME: 'attach', PLATFORM_UI_CHECK: '1' }));
+      expect(차례()).toEqual(['/api/devices/pc-pc1/ui-check']);
+    });
+
+    it('켠 뒤 게임에 못 붙어도 게임을 끄지 않고 던진다', async () => {
+      답 = (길) => (길.endsWith('/game') ? { code: 403, value: { message: '잡은 사람이 아닙니다' } } : { code: 200, value: { pid: 1 } });
+      await expect(PC를연다(환경({ PLATFORM_KEEP_GAME: 'relaunch' }))).rejects.toThrow('잡은 사람이 아닙니다');
+      expect(차례()).toEqual(['/api/devices/pc-pc1/stop', '/api/devices/pc-pc1/launch', 'game:ping']);
     });
   });
 
