@@ -18,6 +18,7 @@ import { type 폰갈래, 패드자리이름, 폰판정들, 윈도우값들 } fro
 import { 갈래들, 멈춘것읽기, 보류번호들, 파일글, 폰기록 } from './authoring-run3-phone-base.js';
 import { type 돈묶음, 묶음돌리기 } from './authoring-run3-phone-batch.js';
 import { type 폰계획됨, 폰계획, 폰확인 } from './authoring-run3-phone-prep.js';
+import { 실행전준비 } from './authoring-run3-prep-hold.js';
 
 export type { 폰갈래 } from './authoring-run3-env.js';
 export { 앱줄주소, 폰판정들 } from './authoring-run3-env.js';
@@ -83,8 +84,15 @@ export async function 폰실행(갈래: 폰갈래, 폴더: string | undefined, �
   const 확인 = 폰확인(갈래, 폴더, 트리, env);
   if (typeof 확인 === 'number') return 확인;
   const 계획 = await 폰계획(확인, 부르기);
-  const 돈 = await 묶음돌리기(계획);
-  return typeof 돈 === 'number' ? 돈 : 폰결과({ ...계획, ...돈 });
+  // 실행할 것이 있을 때만 케이스 실행 직전에 준비 주소를 한 번 부른다. 뒤에서 도는 몸이라 차례를 기한 없이 기다린다 (작성-환경.md "작성 중 실행 전 준비" · ARL-F5-01)
+  const 쥠 = 계획.미리일.일들.length > 0 ? await 실행전준비(env, 계획.결과폴더, 계획.주소, null, 부르기) : null;
+  if (쥠 !== null && '코드' in 쥠) return 쥠.코드;
+  try {
+    const 돈 = await 묶음돌리기(계획);
+    return typeof 돈 === 'number' ? 돈 : 폰결과({ ...계획, ...돈 });
+  } finally {
+    await 쥠?.풀기();
+  }
 }
 
 /** 4단계 — 이번 부름의 판정을 찍고 끝 코드를 정한다: 0 다 초록 · 1 빨강 · 2 끝난 케이스 없음 · 잡기 풀림 · 3 남은 것 */

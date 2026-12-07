@@ -45,6 +45,8 @@ import { 살아있는기록, 잡기늘리기, 잡은기록들 } from './authorin
 import { 고른폰들, 첫빈디바이스 } from './authoring-phone-farm.js';
 import { 만든계정읽기 } from './authoring-phone-plan.js';
 import { 등록할줄, 만든계정가리기, 만든계정등록, 작성디바이스글 } from './authoring-role-accounts.js';
+import { 준비중계열기 } from './authoring-prep-relay.js';
+import { 준비중계환경 } from './authoring-run3-prep-hold.js';
 import { PC게임못함, 게임화면받기, 받은빌드이름, 빌드이름기다리기, 받은팜토큰, 앱링크갈기, 앱맵받기, 앱화면받기, 요청표시환경, 잡은폰놓기, 잡은폰토큰, 탐색환경, 팜주소 } from './authoring-app-screen.js';
 import { 코드자리비우기 } from './authoring-code-repos.js';
 import { 앱문구받기 } from './authoring-apk-strings.js';
@@ -303,6 +305,8 @@ async function 사본에서(
   const 기록폴더 = join(자리.트리, 앱화면?.게임 === true ? '.control-cli' : '.appium-cli');
   const 쥔기록 = 잡은기록들(기록폴더)?.includes('held') === true && 살아있는기록(join(기록폴더, 'held')) !== null;
   const 쥘디바이스 = 앱화면?.탐색 === undefined || 앱화면.게임 === true || 쥔기록 ? null : await 첫빈디바이스({ 부르기: fetch, 주소: 팜주소(앱화면.탐색), 토큰: 잡은폰토큰(앱화면, 자리.자료) }, 고른폰들(디바이스글), 앱화면.탐색.app);
+  // 실행 명령이 케이스 실행 직전에 관리 서버에 준비 · 잠금을 요청하는 중계. 자식에게는 토큰 대신 이 컴퓨터 안의 주소만 준다 (작성-환경.md "작성 중 실행 전 준비" · ARL-F5-01)
+  const 중계 = await 준비중계열기({ 주소기지, 토큰 }, 것.id);
   const 환경 = {
     ...자식환경(process.env, 자리.gh, 것.figmaToken),
     ...어드민키환경(것.adminKey), // 집기가 키를 실은 행만 · 앞에 둔다 — 그 줄 주소(PLATFORM_BASE_URL)보다 아래 대조 · API 대상 서버가 이긴다 (도메인/게임 §3.10 「작성 — 한 바퀴」 6 · 도메인/API §3.8)
@@ -318,6 +322,7 @@ async function 사본에서(
     ...(설정.프로시저 === true ? { AUTHORING_PROCEDURE: '1' } : {}), // 빠른 검사의 절 검사가 집을 때의 스위치를 본다 — 돌려 보기는 파일 꼴로 가른다 (§3.6 「프로시저 절 · 프로시저 번호」)
     ...(PC !== undefined ? { [PC게임환경]: 'windows' } : {}), // 빠른 검사의 platforms 기준 · 돌려 보기 명령의 PC 갈래 (도메인/게임 §3.10 「작성 — PC 게임은 PC 에서 읽고 돌려 본다」)
     ...(디바이스글 === '' ? {} : { AUTHORING_DEVICES: 디바이스글 }), ...(쥘디바이스 === null ? {} : { PLATFORM_DEVICE_UDID: 쥘디바이스 }), AUTHORING_REQUEST: String(것.id), // 계획 틀림 줄에 요청 번호를 적는다 (§3.6 "검증" 2)
+    [준비중계환경]: 중계.주소,
   };
   const 역방향 = 것.target === undefined ? undefined : { 화면만: 화면만인가(것, 자료들), 산출물폴더: join(자리.자료, 'out'), 제외: 설정.제외, 앱: 설정.종류 === 'APP', 게임: 설정.게임 === true };
   const 입구 = 입구고르기(자리.트리, 설정.종류, (글) => console.error(`[작성] ${것.id}번 ${글}`)); // 띄우기 전에 한 번 — 이어 띄워도 같은 입구다 (§3.6 「종류별 작성 AI」)
@@ -448,7 +453,7 @@ async function 사본에서(
     const 빈띄움: 띄운결과 = { 돌린것: { 코드: 배움.앞낸것.length === 0 ? null : 0, 낸것: '', 오류: '', 시간초과: false, 멈춤으로죽음: false }, 크레딧으로: false, 앞낸것: [] };
     if (판없음) return { 배움, 판없음, 띄움: 빈띄움 };
     return { 배움, 판없음, 띄움: 배움.끝 ?? (펀QA ? await 리포트세션(리포트프롬프트(서비스, 자리.자료)) : await 세션띄우기({ 탐색: 탐색하나(것, 게임화면 !== undefined) || 앱탐색, 갈래: 앱.갈래, ...(역방향?.화면만 === true && 게임화면 !== undefined ? { 더볼것: () => 화면만못옮김(자리.자료, 서비스), 쓸것없나: () => 게임쓸것없나(자리.자료) } : {}), ...(역방향?.화면만 === true && 앱.갈래 !== undefined ? { 쓸것없나: 앱.쓸것없나 } : {}), ...(앱.갈래 !== undefined ? { 더볼것: 앱.더볼것 } : {}), 통로, 자료: 자리.자료, 비밀: 비밀번호들(것), 이어하기: 방.이어하기, 한번, 거두기, 멈추라했다: 박동.멈추라했다, 알린다 })) };
-  })().finally(() => (링크끄기(), 늘리기끄기()));
+  })().finally(() => (링크끄기(), 늘리기끄기(), void 중계.닫기()));
   const { 크레딧으로, 거절: 탐색거절 } = 띄움;
   const 돌린것 = 못뜬것은끊김(띄움.돌린것, 배움.앞낸것);
   const 앞낸것 = [...배움.앞낸것, ...띄움.앞낸것];
