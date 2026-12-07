@@ -7,28 +7,13 @@ import type { 항목진행 } from './api.js';
 import { t, use말, use언어, type 언어 } from './i18n.js';
 import { Modal } from './Modal.js';
 import { RunDoneItems } from './RunDoneItems.js';
-import { 기록띠, 화면카드들 } from './RunLiveCards.js';
-import { 막힌덧, 진행왼쪽, 셈알약 } from './RunLiveLeft.js';
-import { type RunDetail, 진행상황 } from './runProgress.js';
+import { 막힌덧, 셈알약 } from './RunLiveLeft.js';
+import { 경과 } from './RunPickTrialRun.js';
+import { 정식진행내용 } from './RunProgressLive.js';
+import type { RunDetail } from './runProgress.js';
 import { 도는중, 준비실패 } from './runState.js';
 import { 걸린글 } from './trialView.js';
 import { 그중미확정글 } from './unconfirmed.js';
-
-/** ⑤ 실행 중 — 왼쪽 숫자 · 목록, 오른쪽 화면 카드가 처음부터 보인다 (도메인/실행 §8.16 ⑤ · 점검표 D7) */
-function 진행내용({ data, 진행목록, 남은ms }: { data: RunDetail; 진행목록: 항목진행[]; 남은ms: number | null }) {
-  const 지금 = 진행상황(data, 진행목록);
-  return (
-    <>
-      <기록띠 data={data} />
-      <div className="rl">
-        <진행왼쪽 data={data} 진행={지금} 남은ms={남은ms} />
-        <div className="rl-right">
-          <화면카드들 runId={data.runId} 것들={지금.지금도는것들} />
-        </div>
-      </div>
-    </>
-  );
-}
 
 function 완료내용({ data, onClose }: { data: RunDetail; onClose: () => void }) {
   const t말 = use말();
@@ -53,19 +38,12 @@ function 완료내용({ data, onClose }: { data: RunDetail; onClose: () => void 
 }
 
 function 제목(data: RunDetail, 언어: 언어): string {
-  // 한 건 실행은 실행 기록에 줄이 없어 RUN 번호로는 찾을 데가 없다 — 케이스로 말한다. 묶음 실행은 지금대로 RUN 번호다 (2026-10-31 시험 d7)
-  const 케이스 = 한건이름(data);
-  if (케이스 !== null) {
-    if (도는중(data.status)) return t('{케이스} 실행 중', 언어, { 케이스 });
-    if (data.status === 준비실패) return t('{케이스} 테스트 데이터 준비에 실패했습니다', 언어, { 케이스 });
-    return data.status === 'ABORTED' ? t('{케이스} 실행이 중단됐습니다', 언어, { 케이스 }) : t('{케이스} 실행이 완료되었습니다', 언어, { 케이스 });
-  }
-  if (도는중(data.status)) return t('RUN {번호} 실행 중', 언어, { 번호: data.runId });
-  if (data.status === 준비실패) return t('RUN {번호} 테스트 데이터 준비에 실패했습니다', 언어, { 번호: data.runId });
+  // 한 건 실행은 케이스 · 프로시저 이름, 묶음 실행은 실행 이름이다. RUN 번호는 적지 않는다 (2026-12-07 사용자 "Run 이런거 안나오게")
+  const 케이스 = 한건이름(data) ?? data.title;
+  if (도는중(data.status)) return t('{케이스} 실행 중', 언어, { 케이스 });
+  if (data.status === 준비실패) return t('{케이스} 테스트 데이터 준비에 실패했습니다', 언어, { 케이스 });
   // 사람이 끊어서 끝난 것과 끝까지 돌아서 끝난 것은 같은 말로 알리지 않는다 (SPEC §3.2)
-  return data.status === 'ABORTED'
-    ? t('RUN {번호} 실행이 중단됐습니다', 언어, { 번호: data.runId })
-    : t('RUN {번호} 실행이 완료되었습니다', 언어, { 번호: data.runId });
+  return data.status === 'ABORTED' ? t('{케이스} 실행이 중단됐습니다', 언어, { 케이스 }) : t('{케이스} 실행이 완료되었습니다', 언어, { 케이스 });
 }
 
 /** 한 건 실행이면 그 이름, 아니면 null. 프로시저 한 건은 첫 케이스가 아니라 프로시저의 번호 · 이름이다 — 사람이 누른 것은 프로시저다 */
@@ -115,9 +93,11 @@ export function RunProgressModal({
             {/* 되돌릴 수 없는 일은 주 단추와 떨어진 왼쪽이다 (§8.16 「바닥」). 멈추기 확인은 이 창 위에 겹친다 */}
             {on멈추기 === undefined ? null : (
               <button className="btn ghost trial-stop" onClick={on멈추기}>
-                {t말('실행 중단')}
+                {t말('중단§버튼')}
               </button>
             )}
+            {/* 시험 실행 바닥과 같은 시작 · 경과 다음에 닫아도 된다는 안내 (2026-12-07 사용자 동일 UI) */}
+            <경과 시작시각={Date.parse(data.startedAt)} />
             <span className="rl-note">{t말('닫아도 실행은 계속되고 완료되면 알림이 옵니다')}</span>
             <button className="btn" onClick={onClose} data-first>
               {t말('닫기')}
@@ -140,7 +120,7 @@ export function RunProgressModal({
       }
     >
       {도는가 ? (
-        <진행내용 data={data} 진행목록={진행목록} 남은ms={남은ms} />
+        <정식진행내용 data={data} 진행목록={진행목록} 남은ms={남은ms} />
       ) : (
         <>
           {덧붙임}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ItemStatus, RunItemSummary, RunSummary, 항목진행 } from './api.js';
-import { type RunDetail, type 진행, 진행묶음, 진행상황 } from './runProgress.js';
+import { type RunDetail, type 진행, 진행상황 } from './runProgress.js';
 
 const 분 = (n: number) => `2026-09-21T00:0${n}:00.000Z`;
 
@@ -164,52 +164,3 @@ describe('진행상황 — 프로시저', () => {
     expect(진행상황(도는중, [절차(8, 2, '로그인한다')]).지나간것들).toEqual([]);
   });
 });
-
-describe('진행묶음 — 진행 창 왼쪽 목록을 프로시저로 묶는다 (2026-11-30 시안 A)', () => {
-  const 안 = (historyId: number, procId: string, execId: number, execSeq: number, finishedAt: string | null): RunItemSummary => ({
-    ...항목(historyId, finishedAt),
-    procId,
-    procName: `${procId} 이름`,
-    execId,
-    execSeq,
-  });
-  const 끝난프로시저 = [안(21, 'ZZR-TP-001', 20, 1, 분(1)), 안(22, 'ZZR-TP-001', 20, 2, 분(1))];
-  const 늦게끝난프로시저 = [안(31, 'ZZR-TP-002', 30, 1, 분(3))];
-  const 도는프로시저 = [안(42, 'ZZR-TP-003', 40, 2, null), 안(41, 'ZZR-TP-003', 40, 1, null)];
-  const 대기프로시저 = [안(51, 'ZZR-TP-004', 50, 1, null)];
-  const 밖 = [항목(61, 분(2)), 항목(62, null)];
-  const 묶을실행 = 실행([...끝난프로시저, ...늦게끝난프로시저, ...밖, ...도는프로시저, ...대기프로시저], { total: 9, pass: 4, fail: 0, na: 0, running: 5 });
-  const 구획 = () => 진행묶음(묶을실행.items, 진행상황(묶을실행, [절차(42, 1, '누른다')]));
-  const 열쇠들 = (bs: { 열쇠: string }[]) => bs.map((b) => b.열쇠);
-
-  it('도는 항목이 든 프로시저가 진행 중이고 안의 케이스는 실행 차례대로다', () => {
-    const { 도는것 } = 구획();
-    expect(열쇠들(도는것)).toEqual(['proc:ZZR-TP-003']);
-    expect(도는것[0]!.항목들.map((i) => i.historyId)).toEqual([41, 42]);
-    expect(도는것[0]!.procName).toBe('ZZR-TP-003 이름');
-  });
-
-  it('다 끝난 프로시저와 끝난 밖 항목은 종료이고 늦게 끝난 것이 앞이다', () => {
-    expect(열쇠들(구획().끝난것)).toEqual(['proc:ZZR-TP-002', 'item:61', 'proc:ZZR-TP-001']);
-  });
-
-  it('프로시저 밖 항목은 하나가 한 줄이다 — 웹 · API 실행은 이전 목록 그대로다', () => {
-    expect(열쇠들(구획().대기것)).toEqual(['item:62', 'proc:ZZR-TP-004']);
-  });
-
-  it('일부만 끝나고 지금 돌지 않는 프로시저는 대기가 아니라 진행 중이다', () => {
-    const 반쯤 = [안(81, 'ZZR-TP-006', 90, 1, 분(1)), { ...안(82, 'ZZR-TP-006', 91, 1, null), platform: 'mobile' as const }];
-    const 반쯤실행 = 실행(반쯤, { total: 2, pass: 1, fail: 0, na: 0, running: 1 });
-    const 구획 = 진행묶음(반쯤, 진행상황(반쯤실행, [절차(99, 1, '다른 실행의 것')]));
-    expect(열쇠들(구획.도는것)).toEqual(['proc:ZZR-TP-006']);
-    expect(구획.대기것).toEqual([]);
-  });
-
-  it('반복 실행은 같은 프로시저의 실행 단위가 여럿이어도 한 줄이다', () => {
-    const 두회 = [안(71, 'ZZR-TP-005', 80, 1, 분(4)), 안(72, 'ZZR-TP-005', 70, 1, 분(2))];
-    const 두회실행 = 실행(두회, { total: 2, pass: 2, fail: 0, na: 0, running: 0 });
-    const { 끝난것 } = 진행묶음(두회, 진행상황(두회실행, []));
-    expect(끝난것.map((b) => b.항목들.map((i) => i.historyId))).toEqual([[72, 71]]);
-  });
-});
-

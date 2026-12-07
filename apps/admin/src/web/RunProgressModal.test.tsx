@@ -106,11 +106,12 @@ describe('RunProgressModal (SPEC §8.9)', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('항목이 하나도 없으면 진행 막대를 그리지 않는다', () => {
+  it('항목이 하나도 없어도 요약은 0 / 0 이고 줄이 없다', () => {
     const 빈실행 = 실행('RUNNING', [], { total: 0, pass: 0, fail: 0, na: 0, running: 0 });
     const { container } = render(<RunProgressModal data={빈실행} 진행목록={[]} onClose={() => {}} />);
 
-    expect(container.querySelector('.rl-bar')).toBeNull();
+    expect(container.querySelector('.lv-sum')?.textContent).toContain('0 / 0 완료');
+    expect(container.querySelectorAll('.lv-case')).toHaveLength(0);
   });
 
   it('도는 중이면 지금 진행 중인 항목의 이름이 보인다', () => {
@@ -119,20 +120,20 @@ describe('RunProgressModal (SPEC §8.9)', () => {
     expect(screen.queryByText(/케이스 13/)).not.toBeNull();
   });
 
-  it('끝난 항목은 「끝남」 아래 판정 알약 한 줄이고 영어 예외를 적지 않는다 (점검표 D7)', () => {
+  it('끝난 항목은 줄 끝에 판정 알약 하나이고 영어 예외를 적지 않는다 (점검표 D7)', () => {
     const 상세 = vi.spyOn(api, 'item');
     const 실패만 = 실행('RUNNING', [항목(301, 분(1), 'FAIL'), 항목(302, null, 'PASS')], { total: 2, pass: 0, fail: 1, na: 0, running: 1 });
     render(<RunProgressModal data={실패만} 진행목록={[]} onClose={() => {}} />);
 
-    const 목록 = document.querySelector('.rl-items')!;
-    expect(목록.textContent).toContain('종료 1');
+    const 목록 = document.querySelector('.lv-list')!;
     expect(목록.querySelector('.pill.fail')?.textContent).toBe('Fail');
+    expect(목록.querySelector('.pill.run, .pill.wait')?.textContent).toBe('진행 중');
     expect(본문()).not.toContain('기대값 200, 실제 500');
     // 2초마다 다시 그리는 창이 끝난 항목마다 상세를 묻지 않는다
     expect(상세).not.toHaveBeenCalled();
   });
 
-  it('끝남 · 대기가 많으면 앞 서른 줄만 그리고 나머지는 「외 N건」이다', () => {
+  it('줄이 많아도 "외 N건"으로 자르지 않고 케이스를 모두 보인다', () => {
     const 많음 = 실행(
       'RUNNING',
       Array.from({ length: 70 }, (_, i) => 항목(400 + i, i < 35 ? 분(1) : null, 'PASS')),
@@ -140,9 +141,8 @@ describe('RunProgressModal (SPEC §8.9)', () => {
     );
     render(<RunProgressModal data={많음} 진행목록={[]} onClose={() => {}} />);
 
-    expect(document.querySelectorAll('.rl-items li').length).toBe(1 + 30 + 30);
-    expect(screen.getByText('외 5건')).toBeTruthy();
-    expect(screen.getByText('외 4건')).toBeTruthy();
+    expect(document.querySelectorAll('.lv-case').length).toBe(70);
+    expect(본문()).not.toMatch(/외 \d+건/);
   });
 
   it('도는 중이면 끝난 수와 전체 수를 함께 적는다', () => {
@@ -162,20 +162,21 @@ describe('RunProgressModal (SPEC §8.9)', () => {
   it('지금 도는 것을 유일한 것으로 단정하지 않는다', () => {
     render(<RunProgressModal data={도는중실행} 진행목록={[]} onClose={() => {}} />);
 
-    expect(document.querySelector('.rl-items .ih')?.textContent).toBe('진행 중 1');
-    // 상자 제목 「RUN 7 실행 중」은 실행 하나를 말한다. 항목을 「실행 중: X」로 단정하는 줄은 없다
+    expect(document.querySelectorAll('.lv-case.cur')).toHaveLength(1);
+    // 상자 제목은 실행 하나를 말한다. 항목을 "실행 중: X" 로 단정하는 줄은 없다
     expect(본문()).not.toMatch(/실행 중:/);
   });
 
-  it('도는 중 바닥은 닫아도 계속 돈다는 한 줄과 「닫기」다 — 멈출 수 있는 사람에게만 왼쪽에 「실행 중단」', () => {
+  it('도는 중 바닥은 시작 · 경과와 닫아도 계속 돈다는 한 줄과 [닫기]다. 중단할 수 있는 사람에게만 왼쪽에 [중단]', () => {
     const on멈추기 = vi.fn();
     render(<RunProgressModal data={도는중실행} 진행목록={[]} onClose={() => {}} on멈추기={on멈추기} />);
 
     const 바닥 = document.querySelector('.modal-foot')!;
     expect(바닥.textContent).toContain('닫아도 실행은 계속되고 완료되면 알림이 옵니다');
+    expect(바닥.textContent).toMatch(/시작 \d{2}:\d{2} · 경과 /);
     const 버튼들 = [...바닥.querySelectorAll('button')].map((b) => b.textContent);
-    expect(버튼들).toEqual(['실행 중단', '닫기']);
-    fireEvent.click(screen.getByRole('button', { name: '실행 중단' }));
+    expect(버튼들).toEqual(['중단', '닫기']);
+    fireEvent.click(screen.getByRole('button', { name: '중단' }));
     expect(on멈추기).toHaveBeenCalledTimes(1);
   });
 
@@ -212,7 +213,8 @@ describe('RunProgressModal (SPEC §8.9)', () => {
   it('끝나면 같은 컴포넌트가 완료 내용을 그리고 실패한 케이스 이름이 보인다', () => {
     render(<RunProgressModal data={끝난실행} 진행목록={[]} onClose={() => {}} />);
 
-    expect(screen.queryByText(/RUN 7 실행이 완료되었습니다/)).not.toBeNull();
+    expect(screen.queryByText('ZZR 진행 확인 실행이 완료되었습니다')).not.toBeNull();
+    expect(document.body.textContent).not.toContain('RUN 7');
     expect(screen.queryByText(/케이스 12/)).not.toBeNull();
     expect(screen.queryByText(/ZZR 진행 확인 · 대상 서버 qa · 총 40분/)).not.toBeNull();
   });
@@ -265,7 +267,7 @@ describe('RunProgressModal (SPEC §8.9)', () => {
   it('사람이 멈춘 실행은 끝났다고 적지 않는다', () => {
     render(<RunProgressModal data={{ ...끝난실행, status: 'ABORTED' }} 진행목록={[]} onClose={() => {}} />);
 
-    expect(screen.queryByText(/RUN 7 실행이 중단됐습니다/)).not.toBeNull();
+    expect(screen.queryByText('ZZR 진행 확인 실행이 중단됐습니다')).not.toBeNull();
   });
 
   it('판정을 색만으로 전달하지 않는다 — 숫자 칸마다 글자가 있다', () => {
@@ -286,7 +288,8 @@ describe('RunProgressModal (SPEC §8.9)', () => {
       <RunProgressModal data={도는중실행} 진행목록={[절차(13, 4, '장바구니에 담는다', 12000)]} onClose={() => {}} />,
     );
 
-    expect(본문()).toContain('4단계 · 장바구니에 담는다');
+    expect(document.querySelector('.lv-steps-h')?.textContent).toContain('4단계');
+    expect(document.querySelector('.trial-now-steps li.now')?.textContent).toContain('장바구니에 담는다');
   });
 
   it('머문 시간과 제한 시간을 함께 적고 밀리초 숫자를 그대로 내지 않는다', () => {
@@ -299,15 +302,16 @@ describe('RunProgressModal (SPEC §8.9)', () => {
     expect(본문()).not.toContain('300000');
   });
 
-  it('러너가 아무것도 안 알렸으면 안 끝난 첫째를 카드로 세우고 발에 「브라우저를 여는 중」을 적는다', () => {
+  it('러너가 아무것도 안 알렸으면 안 끝난 첫째를 진행 중으로 세우고 장면 칸에 "브라우저를 여는 중"을 적는다', () => {
     render(<RunProgressModal data={도는중실행} 진행목록={[]} onClose={() => {}} />);
 
-    expect(document.querySelector('.lc-foot')?.textContent).toContain('브라우저를 여는 중');
+    expect(document.querySelector('.lv-scene')?.textContent).toContain('브라우저를 여는 중');
+    expect(document.querySelector('.lv-case.cur')?.textContent).toContain('케이스 13');
     expect(screen.queryByText(/케이스 13/)).not.toBeNull();
     expect(본문()).not.toContain('undefined');
   });
 
-  it('도는 것이 둘이면 둘 다 절차와 함께 보인다', () => {
+  it('도는 것이 둘이면 둘 다 진행 중 줄과 장면이고 단계 목록은 앞 케이스의 것이다', () => {
     render(
       <RunProgressModal
         data={도는중실행}
@@ -316,39 +320,26 @@ describe('RunProgressModal (SPEC §8.9)', () => {
       />,
     );
 
-    expect(document.querySelectorAll('.lc').length).toBe(2);
-    expect(본문()).toContain('케이스 13');
-    expect(본문()).toContain('케이스 14');
-    expect(본문()).toContain('1단계 · 로그인한다');
-    expect(본문()).toContain('2단계 · 검색한다');
-    expect(본문()).toContain('1분 1초 / 제한');
+    expect(document.querySelectorAll('.lv-scene').length).toBe(2);
+    expect([...document.querySelectorAll('.lv-case.cur')].map((li) => li.querySelector('.lv-name')?.textContent)).toEqual(['케이스 13', '케이스 14']);
+    expect(document.querySelector('.trial-now-steps li.now')?.textContent).toContain('로그인한다');
+    expect(본문()).not.toContain('검색한다');
   });
 
-  it('도는 중 막대는 판정 색 셋과 중립색 하나로 네 칸을 그린다', () => {
+  it('도는 중 요약은 Pass · Fail · Not tested 알약 셋이고 수는 서버 집계 그대로다', () => {
     render(<RunProgressModal data={도는중실행} 진행목록={[]} onClose={() => {}} />);
 
-    const 칸들 = [...document.querySelectorAll<HTMLElement>('.rl-bar i')];
-    expect(칸들.map((i) => i.style.background)).toEqual([
-      'var(--pass)',
-      'var(--fail)',
-      'var(--na)',
-      'var(--well)',
-    ]);
-    expect(칸들.map((i) => i.style.flexGrow)).toEqual(['11', '1', '0', '22']);
+    const 알약들 = [...document.querySelectorAll('.lv-sum .rl-pills .pill')];
+    expect(알약들.map((알약) => 알약.textContent)).toEqual(['Pass 11', 'Fail 1', 'Not tested 0']);
+    expect(알약들.map((알약) => 알약.className)).toEqual(['pill pass', 'pill fail', 'pill zero']);
   });
 
-  it('미확정이 있어도 막대는 네 칸 그대로이고 「그중 미확정 N건」 한 줄만 붙는다', () => {
+  it('미확정이 있어도 알약은 셋 그대로이고 "그중 미확정 N건" 한 줄만 붙는다', () => {
     const 섞임 = { ...도는중실행, counts: { ...도는중실행.counts, pass: 11, unconfirmed: 2 } };
     render(<RunProgressModal data={섞임} 진행목록={[]} onClose={() => {}} />);
 
-    const 칸들 = [...document.querySelectorAll<HTMLElement>('.rl-bar i')];
-    expect(칸들.map((i) => i.style.background)).toEqual([
-      'var(--pass)',
-      'var(--fail)',
-      'var(--na)',
-      'var(--well)',
-    ]);
-    expect(본문()).toContain('그중 미확정 2건');
+    expect(document.querySelectorAll('.lv-sum .rl-pills .pill')).toHaveLength(3);
+    expect(document.querySelector('.lv-sum')?.textContent).toContain('그중 미확정 2건');
   });
 
   it('끝난 실행의 완료 내용에도 「그중 미확정 N건」이 보인다', () => {
@@ -370,7 +361,7 @@ describe('RunProgressModal (SPEC §8.9)', () => {
   });
 });
 
-describe('진행 창 왼쪽 목록은 프로시저 한 줄씩이다 (2026-11-30 시안 A)', () => {
+describe('진행 창 왼쪽 목록은 프로시저 헤더 아래 케이스 줄이다 (2026-12-07 시안)', () => {
   const 안 = (n: number, procId: string, execSeq: number, finishedAt: string | null, status: ItemStatus = 'PASS'): RunItemSummary => ({
     ...항목(n, finishedAt, status),
     procId,
@@ -384,33 +375,37 @@ describe('진행 창 왼쪽 목록은 프로시저 한 줄씩이다 (2026-11-30 
     { total: 5, pass: 1, fail: 1, na: 0, running: 3 },
   );
   const 그리기 = () => render(<RunProgressModal data={프로시저실행} 진행목록={[절차(4, 2, '보스에게 폭탄을 던진다', 1000)]} onClose={() => {}} />);
-  const 구획이름 = () => [...document.querySelectorAll('.rl-items .ih')].map((e) => e.textContent);
-  const 머리 = (procId: string) => [...document.querySelectorAll<HTMLButtonElement>('.rl-proc-head')].find((b) => b.textContent?.includes(procId))!;
+  const 머리 = (procId: string) => [...document.querySelectorAll<HTMLButtonElement>('.lv-proc')].find((b) => b.textContent?.includes(procId))!;
+  const 줄들 = (procId: string) => [...머리(procId).closest('section')!.querySelectorAll('.lv-case')];
 
-  it('구획은 그대로이고 줄 수와 항목 수를 같이 적는다', () => {
+  it('프로시저마다 헤더 한 줄에 이름 · 번호 · 건수 · 판정 수를 적고 구획 이름은 없다', () => {
     그리기();
-    expect(구획이름()).toEqual(['진행 중 1 · 2건', '종료 1 · 2건', '대기 1']);
+    expect([...document.querySelectorAll('.lv-proc')].map((b) => b.textContent)).toEqual([
+      '▾ZZR-TP-1 이름ZZR-TP-1 · 케이스 2건 · Pass 1 · Fail 1',
+      '▾ZZR-TP-2 이름ZZR-TP-2 · 케이스 2건 · Not tested 1',
+      '▾ZZR-TP-3 이름ZZR-TP-3 · 케이스 1건',
+    ]);
+    expect(document.querySelector('.ih')).toBeNull();
   });
 
-  it('도는 프로시저는 펼쳐져 케이스가 차례 번호와 함께 서고, 지나간 케이스는 「종료」 · 도는 케이스는 단계다', () => {
+  it('도는 프로시저는 케이스가 차례 번호와 함께 서고, 지나간 케이스는 Not tested · 도는 케이스는 진행 중이다', () => {
     그리기();
     expect(머리('ZZR-TP-2').getAttribute('aria-expanded')).toBe('true');
-    const 줄들 = [...document.querySelectorAll('.rl-proc.on li')];
-    expect(줄들.map((li) => li.querySelector('.mono')?.textContent)).toEqual(['ZZR-0003', 'ZZR-0004']);
-    expect(줄들.map((li) => li.querySelector('.rl-seq')?.textContent)).toEqual(['1', '2']);
-    expect(줄들[0]!.querySelector('.pill')?.textContent).toBe('종료');
-    expect(줄들[1]!.querySelector('.pill.run')).not.toBeNull();
+    expect(줄들('ZZR-TP-2').map((li) => li.querySelector('.mono')?.textContent)).toEqual(['ZZR-0003', 'ZZR-0004']);
+    expect(줄들('ZZR-TP-2').map((li) => li.querySelector('.lv-seq')?.textContent)).toEqual(['1', '2']);
+    expect(줄들('ZZR-TP-2')[0]!.querySelector('.pill')?.textContent).toBe('Not tested');
+    expect(줄들('ZZR-TP-2')[1]!.querySelector('.pill.run')?.textContent).toBe('진행 중');
   });
 
-  it('끝난 프로시저는 결과 표 머리 줄로 접혀 있고 누르면 펼쳐진다', () => {
+  it('헤더를 누르면 케이스 줄이 접히고 다시 누르면 펼쳐진다', () => {
     그리기();
     const 끝난 = 머리('ZZR-TP-1');
+    expect(끝난.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('ZZR-0002').closest('li')?.querySelector('.pill.fail')?.textContent).toBe('Fail');
+    fireEvent.click(끝난);
     expect(끝난.getAttribute('aria-expanded')).toBe('false');
-    expect(끝난.textContent).toContain('ZZR-TP-1 이름');
-    expect(끝난.textContent).toContain('2건 · Fail 1');
     expect(screen.queryByText('ZZR-0002')).toBeNull();
     fireEvent.click(끝난);
-    expect(screen.getByText('ZZR-0002').closest('li')?.querySelector('.pill.fail')?.textContent).toBe('Fail');
+    expect(screen.getByText('ZZR-0002')).toBeTruthy();
   });
 });
-

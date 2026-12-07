@@ -49,7 +49,7 @@ describe.skipIf(연결 === undefined)('케이스 테스트 실행 통로', () =>
   const 장면 = new Map<string, Buffer>();
   const 폰화면 = 'https://vision.example.com/#phone=s1&view=xtr-view';
   // 러너 GET /progress 가 내는 절차들 · 물은 횟수, POST /abort 로 받은 번호와 그 답
-  let 진행답: { historyId: number; seq: number; title: string; elapsedMs: number }[] = [];
+  let 진행답: { historyId: number; seq: number; title: string; elapsedMs: number; tcId?: string }[] = [];
   let 진행물음 = 0;
   const 받은중단: number[] = [];
   let 중단답 = true;
@@ -545,6 +545,17 @@ describe.skipIf(연결 === undefined)('케이스 테스트 실행 통로', () =>
 
     끝낸다();
     expect(await 끝날때까지(trialId)).not.toHaveProperty('step');
+  });
+
+  it('프로시저 시험은 지금 도는 케이스 번호를 단계에 싣는다 — 화면이 그 케이스 하나만 진행 중으로 그린다 (2026-12-07 사용자)', async () => {
+    러너응답 = () => 멈춤;
+    const { trialId } = (await 시작(정상)).json<{ trialId: string }>();
+    await 러너에닿을때까지(1);
+    진행답 = [{ historyId: 받은요청[0]!.historyId, seq: 4, title: '눈 버섯 심기', elapsedMs: 4000, tcId: 'XTR-FN-002' }];
+    await new Promise((ok) => setTimeout(ok, 1100));
+    expect((await 읽기(trialId)).json()).toEqual({ status: 'RUNNING', step: { seq: 4, title: '눈 버섯 심기', elapsedMs: 4000, tcId: 'XTR-FN-002' } });
+    끝낸다();
+    await 끝날때까지(trialId);
   });
 
   it('스캔이 저장한 단계 제목은 누를 때 읽어 차례를 기다리는 중부터 끝나기 전까지 싣는다 (점검표 B11)', async () => {

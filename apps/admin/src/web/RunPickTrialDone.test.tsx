@@ -35,7 +35,7 @@ describe('완료 창', () => {
     expect(api.startTrial).toHaveBeenCalledTimes(2);
 
     // 취소한 실패분이 남아 「다시 실행」에 섞이면 안 된다
-    fireEvent.click(screen.getByRole('button', { name: '다시 실행' }));
+    fireEvent.click(screen.getByRole('button', { name: '정식 실행' }));
     expect(확인줄들()['케이스']).toBe('2건');
     확인취소();
 
@@ -102,7 +102,7 @@ describe('완료 창', () => {
     시험시작();
 
     await screen.findByRole('dialog', { name: '시험 실행 결과' }, { timeout: 4000 });
-    fireEvent.click(screen.getByRole('button', { name: '다시 실행' }));
+    fireEvent.click(screen.getByRole('button', { name: '정식 실행' }));
     fireEvent.click(within(screen.getByRole('dialog', { name: '정식 실행을 시작할까요?' })).getByRole('button', { name: '실행 시작' }));
     expect(onRun.mock.calls[0]?.[0]).toMatchObject({ env: 'qa', items: [{ tcId: 'ZRS-001' }, { tcId: 'ZRS-002' }] });
     expect(screen.getByLabelText('대상 서버')).toBeTruthy();
