@@ -74,7 +74,10 @@ describe.skipIf(연결 === undefined)('정기 실행 디바이스 예약 점검 
     await pool.query(`UPDATE service SET kind = 'GAME', game_platform = 'windows' WHERE id = $1`, [차림.웹앱]);
     await pool.query(`UPDATE compat_set SET service_id = $2 WHERE id = $1`, [차림.호환성세트, 차림.웹앱]);
     try {
-      const id = await 만들기(기본({ items: [{ kind: 'FN', service: 'XKW', tcIds: null }, { kind: 'COMPAT', compatSetId: 차림.호환성세트 }] }));
+      const id = await 만들기(기본({
+        envs: [{ service: 'XKW', env: 'qa' }, { service: 'XKWW', env: 'qa' }],
+        items: [{ kind: 'FN', service: 'XKW', tcIds: null }, { kind: 'COMPAT', compatSetId: 차림.호환성세트 }],
+      }));
       expect(new Set((await 줄들(id)).map((r) => r.serial))).toEqual(new Set(['XKW-D1']));
     } finally {
       await pool.query(`UPDATE compat_set SET service_id = $2 WHERE id = $1`, [차림.호환성세트, 차림.앱]);

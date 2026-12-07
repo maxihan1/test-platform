@@ -88,6 +88,7 @@ describe.skipIf(연결 === undefined)('호환성 Windows 세트 · 실행', { ti
     Object.assign(설정, { 다시잡기ms: 30, 잡기상한ms: 60_000, 점검간격ms: 30, 점검상한ms: 60_000 });
 
     app = Fastify();
+    app.decorateRequest('user', null);
     await app.register(compatRoutes, { prefix: '/api' });
     await app.register(compatRunRoutes, { prefix: '/api' });
     await app.ready();
@@ -160,7 +161,7 @@ describe.skipIf(연결 === undefined)('호환성 Windows 세트 · 실행', { ti
     expect(보낸것.map((b) => ({ tcId: b.cases[0]?.tcId, platform: b.platform, udid: b.udid, app: b.app, uiCheck: b.uiCheck, engine: b.engine }))).toEqual([
       { tcId: 'XCW-001', platform: 'windows', udid: 'pc-pc1', app: 'CatsGo.exe', uiCheck: true, engine: 'GAME' },
     ]);
-    expect(부름.filter((x) => !x.endsWith('/extend'))).toEqual(['POST /api/devices/pc-pc1/hold', 'POST /api/devices/pc-pc1/install', 'DELETE /api/devices/pc-pc1/hold']);
+    expect(부름.filter((x) => x.includes('/api/devices/') && !x.endsWith('/extend'))).toEqual(['POST /api/devices/pc-pc1/hold', 'POST /api/devices/pc-pc1/install', 'DELETE /api/devices/pc-pc1/hold']);
     expect(PC가비었나()).toBe(true);
   });
 
@@ -171,7 +172,7 @@ describe.skipIf(연결 === undefined)('호환성 Windows 세트 · 실행', { ti
       const { runId } = (await 실행()).json<{ runId: number }>();
       expect(await 끝나길(runId)).toBe('FINISHED');
       expect(보낸것).toEqual([]);
-      expect((await pool.query('SELECT status, message FROM compat_run_case WHERE run_id = $1', [runId])).rows).toEqual([
+      expect((await pool.query("SELECT status, error->>'message' AS message FROM compat_run_case WHERE run_id = $1", [runId])).rows).toEqual([
         { status: 'NA', message: 'Device VISION 이 Windows 빌드를 설치하지 못했습니다: 디스크 부족' },
       ]);
       expect(PC가비었나()).toBe(true);
