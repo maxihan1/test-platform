@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { 배운것합치기, 합칠까, main합치기 } from './authoring-main-merge.js';
+import { 배운것합치기, main합치기 } from './authoring-main-merge.js';
 import type { 부품합치기, 세판 } from './authoring-po-merge.js';
 
 // GIT_* 를 전부 뺀다 — pre-push 훅 안에서는 git 이 GIT_DIR 을 넣어 두어 이 저장소에 커밋한다 (HOOKS.md)
@@ -68,19 +68,6 @@ const 판값 = { 표경로: 'docs/cases/PAY.md', 폴더: 'pay', 메시지: '[WS-
 
 afterEach(() => {
   for (const 자리 of 자리들.splice(0)) rmSync(자리, { recursive: true, force: true });
-});
-
-describe('합칠까', () => {
-  it('main 이 이 서비스 표나 테스트 폴더를 바꿨을 때만 합친다', () => {
-    expect(합칠까(['docs/cases/PAY.md'], 'docs/cases/PAY.md', 'pay')).toBe(true);
-    expect(합칠까(['tests/pay/PAY-040.spec.ts'], 'docs/cases/PAY.md', 'pay')).toBe(true);
-    expect(합칠까(['tests/mkt/MKT-001.spec.ts', 'docs/cases/MKT.md', 'apps/admin/src/x.ts'], 'docs/cases/PAY.md', 'pay')).toBe(false);
-  });
-
-  it('main 이 이 서비스의 가이드 요약만 바꿔도 합친다 (PRD-F11-04)', () => {
-    expect(합칠까(['docs/cases/PAY.guide.md'], 'docs/cases/PAY.md', 'pay')).toBe(true);
-    expect(합칠까(['docs/cases/MKT.guide.md'], 'docs/cases/PAY.md', 'pay')).toBe(false);
-  });
 });
 
 describe('main합치기 — 가이드 요약 충돌 (PRD-F11-04)', () => {
@@ -316,15 +303,18 @@ describe('main 합치기', () => {
     expect(깃(['status', '--porcelain']).낸것).toBe('');
   });
 
-  it('main 이 이 서비스를 안 건드렸으면 합치지 않는다 · 이미 품고 있어도 그대로다', async () => {
+  it('main 이 이 애플리케이션을 안 건드려도 합친다. 반영 검사가 main 의 검사 코드로 돈다 (ARL D11) · 이미 품고 있으면 그대로다', async () => {
     const { 트리, 깃, mainSha } = 갈라놓기(
       (t) => 쓰기(t, 'tests/pay/PAY-002.spec.ts', 케이스('PAY-002', '요청 케이스')),
       (t) => 쓰기(t, 'README.md', 'main 이 바꿨다\n'),
     );
-    const 머리전 = 깃(['rev-parse', 'HEAD']).낸것;
-    expect(await main합치기({ 트리, 깃, mainSha, ...판값 })).toEqual({ 합침: false });
-    expect(깃(['rev-parse', 'HEAD']).낸것).toBe(머리전);
     const 요청머리 = 깃(['rev-parse', 'HEAD']).낸것.trim();
-    expect(await main합치기({ 트리, 깃, mainSha: 요청머리, ...판값 })).toEqual({ 합침: false });
+    expect(await main합치기({ 트리, 깃, mainSha, ...판값 })).toEqual({ 합침: true });
+    expect(깃(['rev-list', '--parents', '-n', '1', 'HEAD']).낸것.trim().split(' ').slice(1)).toEqual([요청머리, mainSha]);
+    expect(readFileSync(join(트리, 'README.md'), 'utf8')).toBe('main 이 바꿨다\n');
+    expect(깃(['log', '-1', '--format=%B', 'HEAD']).낸것).toContain('보류 값 반영');
+    const 합친머리 = 깃(['rev-parse', 'HEAD']).낸것;
+    expect(await main합치기({ 트리, 깃, mainSha, ...판값 })).toEqual({ 합침: false });
+    expect(깃(['rev-parse', 'HEAD']).낸것).toBe(합친머리);
   });
 });

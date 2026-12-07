@@ -32,12 +32,6 @@ const 요약경로 = (표경로: string) => 표경로.replace(/\.md$/, '.guide.m
 /** 얼린 설계 `docs/cases/<접두사>.design.json` — 표 옆에 둔다 */
 const 설계경로 = (표경로: string) => 표경로.replace(/\.md$/, '.design.json');
 
-// ponytail: 도우미 가이드 자리는 빠른 검사 · 도우미 목록과 같이 폴더 이름으로 만든다(접두사가 아니다). 지금은 폴더가 다 접두사 소문자라 같고, 다르면 셋을 같이 접두사로 옮긴다
-/** main 이 갈라진 뒤 이 서비스의 표 · 가이드 요약 · 도우미 가이드 · 얼린 설계 · 테스트 폴더를 바꿨나 — 다른 서비스 반영으로 main 이 움직일 때마다 합치면 반영마다 CI 를 한 번 더 돈다 */
-export function 합칠까(main바뀐것: string[], 표경로: string, 폴더: string): boolean {
-  return main바뀐것.some((f) => f === 표경로 || f === 요약경로(표경로) || f === 도우미가이드경로(폴더) || f === 설계경로(표경로) || f.startsWith(`tests/${폴더}/`));
-}
-
 const 배운구획 = '## 배운 것';
 
 // 다른 구획 줄과 섞어 견주면 본문의 같은 글머리 줄 때문에 배운 줄이 빠진다 — 구획 안만 본다
@@ -128,7 +122,7 @@ async function 부품쓰기(판: 합칠판, 바탕: string, 경로: string): Pro
 
 /**
  * main 을 합쳐 합침 커밋 하나를 남긴다. 표는 코드로, 양쪽이 고친 Page Object 는 AI 로 풀고 그 밖 충돌은 되돌린 뒤 사유를 낸다 — 트리는 원래대로 남는다.
- * 합칠 것이 없으면(이미 품었다 · 이 서비스를 안 건드렸다) 아무것도 안 한다
+ * main 이 이 애플리케이션을 안 건드렸어도 합친다. 반영 검사가 main 의 검사 코드로 돌아야 한다(ARL D11). 이미 품었으면 아무것도 안 한다
  */
 export async function main합치기(판: 합칠판): Promise<{ 합침: boolean } | { 사유: string }> {
   const { 트리, 깃, mainSha, 표경로, 폴더 } = 판;
@@ -139,7 +133,6 @@ export async function main합치기(판: 합칠판): Promise<{ 합침: boolean }
   const 바뀐 = 깃(['diff', '--name-only', '-z', 바탕.낸것.trim(), mainSha]);
   if (!바뀐.ok) return { 사유: `main 에서 변경된 파일을 못 읽었다: ${바뀐.까닭 ?? ''}` };
   const main바뀐것 = 바뀐.낸것.split('\0').filter((f) => f !== '');
-  if (!합칠까(main바뀐것, 표경로, 폴더)) return { 합침: false };
 
   const 내바뀐 = 깃(['diff', '--name-only', '-z', 바탕.낸것.trim(), 'HEAD']);
   if (!내바뀐.ok) return { 사유: `요청에서 변경된 파일을 못 읽었다: ${내바뀐.까닭 ?? ''}` };
@@ -147,6 +140,7 @@ export async function main합치기(판: 합칠판): Promise<{ 합침: boolean }
   const 둘다 = new Set(내바뀐.낸것.split('\0').filter((f) => f !== ''));
   const 부품겹침 = main바뀐것.filter((f) => 둘다.has(f) && 부품.some((p) => f.startsWith(p)));
   // 양쪽이 고친 얼린 설계 · 나누기 계획 · 도우미 가이드는 요구 · 줄 · 도우미 단위로 다시 쓴다 — 두 요청이 각자 처음 얼리면 늘 add/add 충돌이었다 (AFX D3 · R12 · PRP-F0-01)
+  // ponytail: 도우미 가이드 자리는 빠른 검사 · 도우미 목록과 같이 폴더 이름으로 만든다(접두사가 아니다). 지금은 폴더가 다 접두사 소문자라 같고, 다르면 셋을 같이 접두사로 옮긴다
   const 합칠JSON = new Map<string, typeof 설계합치기>([[설계경로(표경로), 설계합치기], [`tests/${폴더}/device-plan.json`, 계획합치기], [도우미가이드경로(폴더), 도우미가이드합치기]]);
   const JSON겹침 = main바뀐것.filter((f) => 둘다.has(f) && 합칠JSON.has(f));
 

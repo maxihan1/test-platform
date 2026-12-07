@@ -2,6 +2,8 @@
 //
 // **셸 문자열이 아니라 인자 배열이다.** 요약·제목에 따옴표나 `$` 가 섞여도 해석될 자리가 없다.
 
+import { main만적용거슬러, merge커밋인가 } from './authoring-main-only.js';
+
 export interface 명령 {
   명령: string;
   인자: string[];
@@ -87,9 +89,16 @@ export function 덮어쓸수없는까닭(친다: 치기, 번호: number): { 까�
   if (!받음.ok) return { 까닭: `원격 ${브랜치} 헤드를 못 받았다: ${받음.까닭 ?? ''}`, 그만: false };
   const 제목 = 친다('git', ['log', '-1', '--format=%s', 머리]);
   if (!제목.ok) return { 까닭: `원격 ${브랜치} 헤드 커밋을 못 읽었다: ${제목.까닭 ?? ''}`, 그만: false };
-  return new RegExp(`^\\[WS-작성\\] \\S+ 작성 요청 ${String(번호)}번 케이스$`).test(제목.낸것.trim())
-    ? null
-    : { 까닭: `${브랜치} 의 마지막 커밋이 에이전트 것이 아니다(사람이 푸시한 커밋) — 대체하지 않는다. 사람이 그 커밋을 PR 에 포함시키거나 브랜치에서 뺀 뒤 다시 이어서 작성한다`, 그만: true };
+  const 에이전트것 = (글: string) => new RegExp(`^\\[WS-작성\\] \\S+ 작성 요청 ${String(번호)}번 케이스$`).test(글.trim());
+  if (에이전트것(제목.낸것)) return null;
+  const 사람것 = { 까닭: `${브랜치} 의 마지막 커밋이 에이전트 것이 아니다(사람이 푸시한 커밋) — 대체하지 않는다. 사람이 그 커밋을 PR 에 포함시키거나 브랜치에서 뺀 뒤 다시 이어서 작성한다`, 그만: true };
+  // main 을 적용하기만 한 merge 커밋([Update branch])은 첫째 부모로 거슬러 가 에이전트 커밋이면 덮어쓴다 (작성-케이스.md "main 을 먼저 적용" · ARL D11)
+  if (!merge커밋인가(친다, 머리)) return 사람것;
+  const 메인 = 친다('git', 진짜main인자);
+  const mainSha = 메인.ok ? 진짜main풀기(메인.낸것) : null;
+  if (mainSha === null || !친다('git', ['fetch', '--quiet', 'origin', mainSha]).ok) return { 까닭: `main 을 못 받아 ${브랜치} 헤드의 merge 커밋을 확인하지 못했다`, 그만: false };
+  const 결과 = main만적용거슬러(친다, 머리, mainSha, (c) => 에이전트것(친다('git', ['log', '-1', '--format=%s', c]).낸것));
+  return 결과 === true ? null : 결과 === false ? 사람것 : { 까닭: 결과.까닭, 그만: false };
 }
 
 /** 이미 열린 PR 을 이어 쓸 때 본문(요구사항 표 · 작성 요약)을 이번 실행 것으로 바꾼다 */
