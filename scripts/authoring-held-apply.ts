@@ -225,3 +225,11 @@ export function 실패문장들(낸것: string): string[] | null {
   const 맵 = 실패맵(낸것);
   return 맵 === null ? null : [...맵].map(([파일, 문장]) => `${파일} — ${문장}`);
 }
+
+/** 반영 검사 실패 사유에 실을 줄. 오류 줄(tsc · K 규칙)이 있으면 앞 셋, 없으면 끝 셋이다 — 끝 셋만 실으면 npm notice 줄에 tsc 오류가 가려졌다(2026-12-08 MDA #16230) */
+export function 사유줄(낸것: string): string {
+  const 줄들 = 낸것.split('\n').filter((줄) => 줄.trim() !== '');
+  const 오류 = 줄들.filter((줄) => /error TS\d+|\[K\d+\]/.test(줄));
+  if (오류.length === 0) return 줄들.slice(-3).join(' / ');
+  return `${오류.length > 3 ? `오류 ${String(오류.length)}건 중 앞 3건: ` : ''}${오류.slice(0, 3).join(' / ')}`;
+}

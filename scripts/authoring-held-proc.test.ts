@@ -109,6 +109,59 @@ describe('케이스걷기 — 그 케이스만 원문에서 잘라 낸다', () =
     });
   });
 
+  describe('안 쓰게 된 지역 선언', () => {
+    const 가져오기 = "import { 남는화면, 홈화면 } from './화면.js';\nimport { 주소읽기 } from './도우미.js';";
+    const 머리 = [
+      '  const 홈 = new 홈화면(driver);',
+      '  const 남는 = new 남는화면(driver);',
+      '  const 문구 = params.문구;',
+      "  const 안쓰던 = '처음부터 안 씀';",
+      '  let 주소 = \'\';',
+      '  const 열기 = async (): Promise<void> => {',
+      '    await 홈.연다(문구);',
+      '  };',
+      '',
+    ].join('\n');
+    const 지역본문 =
+      머리 +
+      절차('주소를 읽는다', ' 주소 = await 주소읽기(); ') +
+      구간('본문없음', '비운다', " await verify('본다', await 남는.본다(), true); ") +
+      구간('글자수초과', '넘긴다', ' await 열기(); await verify(\'주소\', 주소, \'x\'); ') +
+      구간('게시확인', '누른다', " await verify('본다', await 남는.본다(), true); ");
+    const 원문 = 프로시저글(지역본문, { 가져오기 }).replace('async ({ driver })', 'async ({ driver, params })');
+
+    it('걷은 케이스만 쓰던 선언을 지우고, 그 선언만 쓰던 선언 · 구조 분해 이름 · import 도 이어서 지운다', () => {
+      const r = 걷음(원문, 'XQ-FN-102');
+      expect(r.글).not.toContain('const 열기');
+      expect(r.글).not.toContain('const 홈');
+      expect(r.글).not.toContain('const 문구');
+      expect(r.글).not.toContain('let 주소');
+      expect(r.글).toContain("import { 남는화면 } from './화면.js';");
+      expect(r.글).toContain('const 남는 = new 남는화면(driver);');
+      expect(r.글).toContain('async ({ driver }) =>');
+      expect(규칙위반(r.글)).toEqual([]);
+    });
+
+    it('대입만 남은 변수는 await 가 든 오른쪽을 그대로 둔다 — 준비 구간의 동작은 다음 케이스의 준비일 수 있다', () => {
+      const r = 걷음(원문, 'XQ-FN-102');
+      expect(r.글).toContain('await test.step(\'주소를 읽는다\', async () => { await 주소읽기(); });');
+      expect(r.글).toContain("import { 주소읽기 } from './도우미.js';");
+    });
+
+    it('걷기 전에도 안 쓰던 선언은 건드리지 않는다', () => {
+      expect(걷음(원문, 'XQ-FN-102').글).toContain("const 안쓰던 = '처음부터 안 씀';");
+    });
+
+    it('중괄호 없는 if 몸통의 대입문 · ...나머지 가 있는 구조 분해는 둔다 — 지우면 다음 문이 if 몸통이 되거나 나머지 값이 변경된다', () => {
+      const 위험 = 원문
+        .replace(" 주소 = await 주소읽기(); ", " if (true) 주소 = 'y'; await 주소읽기(); ")
+        .replace('  const 문구 = params.문구;', '  const { 문구, ...나머지 } = params;\n  void 나머지;');
+      const r = 걷음(위험, 'XQ-FN-102');
+      expect(r.글).toContain("if (true) 주소 = 'y'; await 주소읽기();");
+      expect(r.글).toContain('const { 문구, ...나머지 } = params;');
+    });
+  });
+
   it('구간을 못 가른 파일 · 못 찾는 번호 · 변수 여럿 선언은 사유를 낸다', () => {
     const 깨진 = 프로시저글(본문, { 선언들: 셋선언, cases: '[본문없음, 글자수초과, 게시확인, 없는것]' });
     expect(케이스걷기(깨진, 'XQ-FN-102')).toEqual({ 사유: expect.stringContaining('구간') });
