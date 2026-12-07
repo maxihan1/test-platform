@@ -116,6 +116,7 @@ describe('항목 상세 네트워크 · 조작 · 콘솔', () => {
     [trace없는까닭.끊김, '테스트 실행기가 제한 시간 초과나 중단으로 실행을 종료해 기록이 남지 않았습니다'],
     [trace없는까닭.파일없음, '다른 컴퓨터의 테스트 실행기에서 실행되었거나 기록 파일을 옮기지 못해 기록이 없습니다'],
     [trace없는까닭.앱, 'Android 앱 실행은 기록을 남기지 않습니다'],
+    [trace없는까닭.PC, 'Windows PC 게임 실행은 기록을 남기지 않습니다'],
     ['처음 보는 사유', '처음 보는 사유'],
   ])('기록 없음 — 사유 「%s」', (reason, 글) => {
     render(<ItemTraceSection trace={{ status: 'NONE', reason, network: [], actions: [], console: [] }} />);

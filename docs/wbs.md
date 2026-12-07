@@ -282,8 +282,9 @@
   - 근거 PR #1317 · 2026-12-07. 다음 줄이 알 것: 녹화는 `execution/pcVideo.ts` `PC영상을찍는다` 가 `dispatcher.ts` `PC실행` 의 실행 단위마다 감싼다 · PC 화면 조각에는 시각이 없어(Device VISION pc-agent 가 NaN) admin 이 받은 시각으로 맞춘다(사용자 결정 · 게임-연결 §3.10) · 중간 파일은 실행 단위 폴더의 `pc-video.ts`(farm/ 밖)이고 mp4 를 만든 뒤 삭제한다 · QA 리포트 `collect.ts` farm 조건에 윈도우 PC 를 더했다 · admin 이미지에 ffmpeg 가 들어가 서버 배포 때 admin 을 다시 빌드해야 한다
 
 ### ④ 윈도우 누락
-- [ ] `FVX-F4-01` 윈도우 이름 표기 4건 + Issue Bunker 실패 이슈 `game-errors.txt` 로그 절 (계획 "내가 정한 것" 11 · 12)
+- [x] `FVX-F4-01` 윈도우 이름 표기 4건 + Issue Bunker 실패 이슈 `game-errors.txt` 로그 절 (계획 "내가 정한 것" 11 · 12)
   - 2026-12-07 사용자 결정(`LEFT-F1-68` · `69` 에서 옴): 윈도우 PC 항목의 증거 카드는 [화면] · [오브젝트] · [게임 로그](`game-errors.txt`) · [화면 영상] 탭만 보이고 빈 [네트워크] · [콘솔] 탭은 없앤다(`apps/admin/src/web/RunEvidence.tsx` `증거종류` 가 android 만 앱으로 본다). QA 리포트의 "Device VISION 기록" 줄 이름은 "실패 기록" 으로 변경한다(데스크톱 웹 · 윈도우 PC 영상도 이 줄로 들어간다 · `reporting/xlsx.ts` · `reporting/htmlItem.ts` · 영어 표 키 · 화면 테스트 문구)
+  - 근거 PR #1320 · 2026-12-07. 다음 줄이 알 것: 윈도우 PC 판정은 kit `PC항목인가`(`@platform/kit/types`)로 한다 · 게임 오류 파일은 `execution/farmEvidence.ts` `게임실패파일읽기` 로 실행 단위 폴더에서 읽는다(F5 안정화 집계가 쓰는 `게임오류읽기` 는 이 볼륨만 본다) · `game-errors.txt` 첫 줄 형태는 `#번호 시각 종류: 메시지` 이고 실패 이슈는 `Exception` · `Error` 만 싣는다 · QA 리포트 줄 이름은 이제 "실패 기록" 이다
 - [ ] `FVX-F5-01` 안정화 지표 PC 게임 Exception 집계 — kit 인자 · 테스트 실행기 · 집계 SQL · 계약 블록 반영 완료 (계획 "내가 정한 것" 13)
 
 ### ⑤ 시험

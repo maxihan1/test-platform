@@ -1,6 +1,7 @@
 // QA 리포트 첫 장을 글 덩이(제목 · 문단 · 표)로 짓는다 — HTML · PDF(qaReportHtml.ts)와 워드(qaReportDocx.ts)가 같은 글을 그린다 (도메인/리포팅 §3.17 「첫 장 — 시안 B 차례」)
 // 빈 값을 무엇으로 적을지(「비교할 이전 빌드 없음」 · 「Issue Bunker 미연결」 …)는 여기 한 곳에서 정한다. 형식마다 따로 정하면 HTML 과 워드가 다른 말을 한다
 
+import { PC디바이스글 } from '../execution/pcPlatform.js';
 import { 한국시각 } from '../kst.js';
 import type { SecRow } from '../perf/judge.js';
 import type { 실패유형 } from './failureType.js';
@@ -47,7 +48,7 @@ export type 덩이 =
 /** 문서 안 시각은 한 꼴이다 — 받는 사람이 어디서 열어도 한국 시간으로 적는다 (저장은 UTC) */
 export const 시각 = 한국시각;
 
-export const 디바이스이름: Record<string, string> = { desktop: 'PC', mobile: '모바일', android: 'Android 앱' };
+export const 디바이스이름: Record<string, string> = { desktop: 'PC', mobile: '모바일', android: 'Android 앱', ...PC디바이스글 };
 
 // 대시보드 「실패 유형」 이름(web/DashboardTypes.tsx 실패유형이름)과 같은 글자다 — 서버가 화면 모듈을 부르지 않게 옮겨 적었다
 const 원인이름: Record<실패유형 | 'stopped' | 'blocked' | 'unread' | 'prepFailed', string> = {

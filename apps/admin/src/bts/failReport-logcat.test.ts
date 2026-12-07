@@ -30,7 +30,7 @@ describe.skipIf(연결 === undefined)('실패 등록 — 앱 · 게임 항목의
   let 임시 = '';
   const 앞폴더 = process.env.PLATFORM_ARTIFACTS_DIR;
 
-  async function 앱실패(tcId: string): Promise<[number, number]> {
+  async function 앱실패(tcId: string, platform = 'android'): Promise<[number, number]> {
     const runId = Number(
       (
         await pool.query<{ run_id: string }>(
@@ -45,7 +45,7 @@ describe.skipIf(연결 === undefined)('실패 등록 — 앱 · 게임 항목의
         await pool.query<{ history_id: string }>(
           `INSERT INTO run_item (run_id, tc_id, platform, attempt, tc_name, file_path, timeout_ms, precondition, params, expected,
                                  param_schema, expected_schema, status, duration_ms, finished_at)
-           VALUES ($1, $2, 'android', 1, $3, 'xlg/a.spec.ts', 300000, '[]', $4, '{}', $5, '{}', 'FAIL', 100, now())
+           VALUES ($1, $2, $6, 1, $3, 'xlg/a.spec.ts', 300000, '[]', $4, '{}', $5, '{}', 'FAIL', 100, now())
            RETURNING history_id`,
           [
             runId,
@@ -53,6 +53,7 @@ describe.skipIf(연결 === undefined)('실패 등록 — 앱 · 게임 항목의
             `${tcId} 주문 목록`,
             JSON.stringify({ password: 'XLG-PW-55' }),
             JSON.stringify({ properties: { password: { type: 'string', secret: true } } }),
+            platform,
           ],
         )
       ).rows[0]!.history_id,
@@ -146,6 +147,23 @@ describe.skipIf(연결 === undefined)('실패 등록 — 앱 · 게임 항목의
     const 글 = await 본문('XLG-003');
     expect(글).toContain('### 디바이스 로그(logcat)');
     expect(글).toContain('이 항목은 받아 둔 디바이스 로그가 없습니다');
+    expect(글).not.toContain('네트워크 · 콘솔');
+  });
+
+  it('윈도우 PC 항목은 game-errors.txt 의 Exception · Error 줄을 비밀값을 가려 「게임 오류 로그」 절로 싣는다', async () => {
+    const [runId, historyId] = await 앱실패('XLG-004', 'windows-ps5');
+    mkdirSync(팜폴더(runId, historyId), { recursive: true });
+    writeFileSync(
+      join(팜폴더(runId, historyId), 'game-errors.txt'),
+      ['# 게임 오류 2개', '', '#1 2026-12-07T01:00:00Z Warning: 텍스처 늦음', '  at Loader ()', '', '#2 2026-12-07T01:00:03Z Exception: 비밀번호 XLG-PW-55 거절', '  at Cat.Move ()', ''].join('\n'),
+    );
+
+    expect(await 실패등록(runId)).toBe(1);
+    const 글 = await 본문('XLG-004');
+    expect(글).toContain('### 게임 오류 로그(game-errors.txt)');
+    expect(글).toContain('#2 2026-12-07T01:00:03Z Exception: 비밀번호 ******** 거절');
+    expect(글).not.toContain('텍스처 늦음');
+    expect(글).not.toContain('XLG-PW-55');
     expect(글).not.toContain('네트워크 · 콘솔');
   });
 });

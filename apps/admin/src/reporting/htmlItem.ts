@@ -188,6 +188,6 @@ export function 본문(item: EvidenceItem, 원문고리?: (seq: number) => strin
     ...필드행('입력', item.params, '입력 없음'),
     ...기대행(item),
     ...절차,
-    ...(item.farm == null ? [] : [`    <div class="row">`, `      <div class="row-k">Device VISION 기록</div>`, `      <div class="row-v">${안전(item.farm)}</div>`, `    </div>`]),
+    ...(item.farm == null ? [] : [`    <div class="row">`, `      <div class="row-k">실패 기록</div>`, `      <div class="row-v">${안전(item.farm)}</div>`, `    </div>`]),
   ];
 }
