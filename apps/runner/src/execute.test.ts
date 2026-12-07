@@ -46,7 +46,7 @@ describe('gameEnv', () => {
   });
 
   it('게임이 아니면 셋 다 빈 값으로 늘 적는다 — 러너를 켠 셸의 값을 물려받지 않게', () => {
-    expect(gameEnv({ platform: 'android', udid: 'R3CR' })).toEqual({ PLATFORM_ENGINE: '', PLATFORM_GAME_LINK: '', PLATFORM_ADMIN_KEY: '', PLATFORM_GAME_POPUPS: '', PLATFORM_PC_GAME: '', PLATFORM_PAD: '' });
+    expect(gameEnv({ platform: 'android', udid: 'R3CR' })).toEqual({ PLATFORM_ENGINE: '', PLATFORM_GAME_LINK: '', PLATFORM_ADMIN_KEY: '', PLATFORM_GAME_POPUPS: '', PLATFORM_PC_GAME: '', PLATFORM_PAD: '', PLATFORM_KEEP_GAME: '' });
     expect(gameEnv({ platform: 'desktop', engine: 'GAME' }).PLATFORM_ENGINE).toBe('');
   });
 
