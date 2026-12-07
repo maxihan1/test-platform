@@ -27,11 +27,9 @@ export async function 폰을연다(env: Record<string, string | undefined>, opti
     console.error(`[kit] 기기 정보를 읽지 못했다: ${err instanceof Error ? err.message : String(err)}`);
   }
   if (!isGame(env)) return { driver, ...(device && { device }) };
-  // 케이스 도중 game.restart() — 데이터는 두고 시험 대상 앱만 껐다 켠다(웹뷰 맥락이면 앱다시켜기 가 먼저 던진다)
-  const 끄고켜기 = (): Promise<void> => {
-    켰을때();
-    return 앱다시켜기(driver, 시험앱(driver, 'game.restart'));
-  };
+  끄기를알린다(driver, 켰을때);
+  // 케이스 도중 game.restart() — 데이터는 두고 시험 대상 앱만 껐다 켠다(웹뷰 맥락이면 앱다시켜기 가 먼저 던진다). 켰을때 는 위에서 감싼 terminateApp 이 부른다
+  const 끄고켜기 = (): Promise<void> => 앱다시켜기(driver, 시험앱(driver, 'game.restart'));
   try {
     const 열기 = (): Promise<KitGame> => openGame(env, undefined, undefined, 끄고켜기);
     let game: KitGame;
@@ -51,6 +49,25 @@ export async function 폰을연다(env: Record<string, string | undefined>, opti
     await closeApp(driver).catch((e: unknown) => console.error(`[kit] Appium 연결을 닫지 못했다: ${e instanceof Error ? e.message : String(e)}`));
     throw err;
   }
+}
+
+/**
+ * 게임 연결의 terminateApp 을 감싸 누가 앱을 끄든 켰을때 를 부른다. game.restart() 말고 케이스 도우미가 직접 껐다 켜도
+ * 게임 성능 측정이 그 회차를 누수 계산에서 뺀다 (공통/3-공유계약 "성능 테스트 타입" gameLaunched · LEFT-F1-72).
+ * Browser 의 명령은 읽기 전용 속성이라 그 연결에만 다시 정의한다(procedure.ts 기다림상한을건다 와 같다).
+ * ponytail: adb shell am force-stop 처럼 Appium 명령을 안 거치고 끄면 못 잡는다. 그런 도우미가 생기면 앱 프로세스 번호를 열 때와 끝에 비교한다
+ */
+function 끄기를알린다(driver: AppDriver, 켰을때: () => void): void {
+  if (typeof driver.terminateApp !== 'function') return;
+  const 원래 = driver.terminateApp.bind(driver);
+  Object.defineProperty(driver, 'terminateApp', {
+    configurable: true,
+    writable: true,
+    value: (...인자: Parameters<AppDriver['terminateApp']>) => {
+      켰을때();
+      return 원래(...인자);
+    },
+  });
 }
 
 const 글 = (err: unknown): string => (err instanceof Error ? err.message : String(err));

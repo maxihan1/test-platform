@@ -44,6 +44,14 @@ describe('폰을연다', () => {
     expect(켰을때).toHaveBeenCalledTimes(1);
   });
 
+  it('케이스 도우미가 terminateApp 을 직접 불러 앱을 껐다 켜도 켰을때 를 부른다 (LEFT-F1-72)', async () => {
+    const 켰을때 = vi.fn();
+    const { driver } = await 폰을연다({ PLATFORM_ENGINE: 'GAME' }, {}, 1, 켰을때);
+    await driver.terminateApp('com.maxihan.bossroom');
+    await driver.activateApp('com.maxihan.bossroom');
+    expect(켰을때).toHaveBeenCalledTimes(1);
+  });
+
   it('attach 로 붙은 게임이 한도 안에 답하지 않으면 한 번 끄고 켠다 — 켰을때 를 부른다', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     부른.length = 0;
