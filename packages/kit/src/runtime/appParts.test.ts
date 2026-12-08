@@ -2,17 +2,30 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AppDriver } from './app.js';
-import { 권한상태에서, 권한창답하기, 두번누르기, 먼저뜨는것, 알림창열기, 움직이는화면에서, 칸에적기, 토스트글, type 앱요소 } from './appParts.js';
+import { 권한상태에서, 권한창답하기, 글자들, 두번누르기, 뜰때까지, 먼저뜨는것, 보이나, 사라질때까지, 알림창열기, 움직이는화면에서, 칸에적기, 토스트글, type 앱요소 } from './appParts.js';
 
-/** 선택자마다 보이는지 · 글을 정해 주는 가짜 폰. waitUntil 은 시간 안에 몇 번 되풀이하다 못 되면 던진다 */
-function 가짜폰(화면: () => Record<string, string | (() => string)>) {
+const 시스템토스트 = '//android.widget.Toast';
+
+/**
+ * 선택자마다 보이는지 · 글을 정해 주는 가짜 폰. waitUntil 은 시간 안에 몇 번 되풀이하다 못 되면 던진다.
+ * 시스템 토스트는 UiAutomator2 처럼 글만 읽히고 displayed 를 물으면 stale 오류다. 화면은 지금 화면 멈춤 기다림을 받는다(움직이는 화면에서 토스트가 사라지는 것)
+ */
+function 가짜폰(화면: (멈춤: number) => Record<string, string | (() => string)>) {
   const 누른 = [] as string[];
   const 설정 = [] as unknown[];
+  let 멈춤 = 10_000;
+  const 지금 = () => 화면(멈춤);
+  const 되풀이 = async (조건: () => Promise<boolean>): Promise<true> => {
+    for (let i = 0; i < 5; i++) if (await 조건().catch(() => false)) return true;
+    throw new Error('timeout');
+  };
   const 요소 = (선택자: string) => ({
-    isExisting: async () => 선택자 in 화면(),
-    isDisplayed: async () => 선택자 in 화면(),
+    isExisting: async () => 선택자 in 지금(),
+    isDisplayed: async () => (선택자.includes('android.widget.Toast') && 선택자 in 지금() ? Promise.reject(new Error('stale element reference')) : 선택자 in 지금()),
+    waitForExist: ({ reverse = false }: { reverse?: boolean }) => 되풀이(async () => (선택자 in 지금()) !== reverse),
+    waitForDisplayed: ({ reverse = false }: { reverse?: boolean }) => 되풀이(async () => (await 요소(선택자).isDisplayed()) !== reverse),
     getText: async () => {
-      const 값 = 화면()[선택자];
+      const 값 = 지금()[선택자];
       if (값 === undefined) throw new Error('stale element');
       return typeof 값 === 'function' ? 값() : 값;
     },
@@ -21,11 +34,15 @@ function 가짜폰(화면: () => Record<string, string | (() => string)>) {
   });
   const driver = {
     $: 요소,
+    $$: (선택자: string) => ({ getElements: async () => (선택자 in 지금() ? [요소(선택자)] : []) }),
     waitUntil: async (조건: () => Promise<boolean>) => {
       for (let i = 0; i < 5; i++) if (await 조건()) return true;
       throw new Error('timeout');
     },
-    updateSettings: async (값: unknown) => void 설정.push(값),
+    updateSettings: async (값: { waitForIdleTimeout: number }) => {
+      멈춤 = 값.waitForIdleTimeout;
+      설정.push(값);
+    },
   } as unknown as AppDriver;
   return { driver, 누른, 설정 };
 }
@@ -86,6 +103,38 @@ describe('토스트글', () => {
     }));
     expect(await 토스트글(깜빡.driver, 'id=toast')).toBe('담았습니다');
     expect(await 토스트글(가짜폰(() => ({})).driver, 'id=toast')).toBe('');
+  });
+});
+
+// UiAutomator2 는 시스템 토스트를 가짜 노드로 넣어 글만 읽히고, 토스트 글을 알림 뒤 3.5초만 들고 있다 (MDA 작성 #16248 TP-218 · 020)
+describe('시스템 토스트 읽기', () => {
+  it('displayed 를 묻지 않고 있는지만 본다 — 물으면 stale 오류라 떠 있어도 못 봤다', async () => {
+    const 뜬폰 = () => 가짜폰(() => ({ [시스템토스트]: '이 링크는 앱에서 지원하지 않습니다.' })).driver;
+    expect(await 보이나(뜬폰(), 시스템토스트)).toBe(true);
+    expect(await 먼저뜨는것(뜬폰(), { 창: 'id=android:id/message', 토스트: 시스템토스트 })).toBe('토스트');
+    expect(await 뜰때까지(뜬폰(), 시스템토스트)).toBe(true);
+    expect(await 사라질때까지(뜬폰(), 시스템토스트)).toBe(false);
+    expect(await 사라질때까지(가짜폰(() => ({})).driver, 시스템토스트)).toBe(true);
+  });
+
+  it('움직이는 화면에서도 읽게 읽는 동안만 화면 멈춤 기다림을 끈다 — 기다리는 사이 토스트가 사라진다', async () => {
+    const 움직이는폰 = () => 가짜폰((멈춤): Record<string, string> => (멈춤 === 0 ? { [시스템토스트]: '미디어 캐시 지워짐' } : {}));
+    const 폰 = 움직이는폰();
+    expect(await 토스트글(폰.driver, 시스템토스트)).toBe('미디어 캐시 지워짐');
+    expect(폰.설정).toEqual([{ waitForIdleTimeout: 0 }, { waitForIdleTimeout: 10_000 }]);
+    expect(await 글자들(움직이는폰().driver, 시스템토스트)).toEqual(['미디어 캐시 지워짐']);
+    expect(await 보이나(움직이는폰().driver, 시스템토스트)).toBe(true);
+    expect(await 먼저뜨는것(움직이는폰().driver, { 창: 'id=android:id/message', 토스트: 시스템토스트 })).toBe('토스트');
+    expect(await 뜰때까지(움직이는폰().driver, 시스템토스트)).toBe(true);
+  });
+
+  it('앱이 그린 토스트 · 화면 요소(id)는 지금처럼 displayed 를 보고 화면 멈춤 기다림을 건드리지 않는다', async () => {
+    const 폰 = 가짜폰(() => ({ 'id=snackbar_text': '저장했습니다' }));
+    expect(await 토스트글(폰.driver, 'id=snackbar_text')).toBe('저장했습니다');
+    expect(await 먼저뜨는것(폰.driver, { 스낵바: 'id=snackbar_text' })).toBe('스낵바');
+    expect(await 보이나(폰.driver, 'id=snackbar_text')).toBe(true);
+    expect(await 글자들(폰.driver, 'id=snackbar_text')).toEqual(['저장했습니다']);
+    expect(폰.설정).toEqual([]);
   });
 });
 
