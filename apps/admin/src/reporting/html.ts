@@ -6,7 +6,7 @@ import type { EvidenceDocument, EvidenceHeader, EvidenceItem } from './collect.j
 import type { E2E요약줄 } from './e2eSummary.js';
 import { 프로시저글 } from './collectProc.js';
 import { 디바이스순서, 케이스로묶는다 } from './failuresShape.js';
-import { 원래결과, 원래결과부록, 원문고리, 접힌줄, type 항목칸 } from './htmlFold.js';
+import { 미리보기, 미리줄, 원래결과, 원래결과부록, 원문고리, 접힌줄, type 항목칸 } from './htmlFold.js';
 import { 디바이스, 본문, 안전, 원문몸, 판정, 판정글자, 프로시저줄, 항목줄, 후속줄 } from './htmlItem.js';
 import { 증적스타일 } from './htmlStyle.js';
 import { 요약 } from './summary.js';
@@ -250,9 +250,10 @@ export function 문서판(제목: string, 몸: string[]): string {
 }
 
 // 실패 카드 → 통과 · 미실행 줄. 증적은 h2, QA 리포트 구획은 그 아래 h3 으로 건다
-function 카드와줄(케이스들: 케이스[], format: RenderOptions['format'], 머리: (글: string) => string): string[] {
+function 카드와줄(케이스들: 케이스[], format: RenderOptions['format'], 머리: (글: string) => string, 미리 = false): string[] {
   const 실패들 = 케이스들.filter((c) => c.펼침.length > 0);
   const 줄들 = 케이스들.filter((c) => c.펼침.length === 0);
+  const 줄몸 = 줄들.flatMap((c) => 접힌줄(format, 줄글(c), `c-${c.차례}`, () => c.칸들.flatMap((k) => 펼친항목(k, format))));
   return [
     머리(`Fail 케이스 ${실패들.length}건`),
     ...(실패들.length === 0 ? [`<p class="none">Fail 케이스가 없습니다</p>`] : 실패들.flatMap((c) => 카드(c, format))),
@@ -261,7 +262,8 @@ function 카드와줄(케이스들: 케이스[], format: RenderOptions['format']
       ? []
       : [
           머리(`Pass · Not tested 케이스 ${줄들.length}건`),
-          ...줄들.flatMap((c) => 접힌줄(format, 줄글(c), `c-${c.차례}`, () => c.칸들.flatMap((k) => 펼친항목(k, format)))),
+          // QA 리포트 HTML 만 앞 미리줄만 보인다. 증적 문서는 실행 하나라 다 보인다
+          ...(미리 ? 미리보기(['<div class="more-lines">', ...줄몸, '</div>'], 줄들.length, 줄들.length - 미리줄, '건') : 줄몸),
         ]),
   ];
 }
@@ -290,7 +292,7 @@ export function renderHtml(doc: EvidenceDocument, options: RenderOptions): strin
 export function 카드묶음(items: EvidenceItem[], format: RenderOptions['format']): { 구획: (고름: (tcId: string) => boolean) => string[]; 부록: string[] } {
   const 케이스들 = 케이스로(items);
   return {
-    구획: (고름) => 카드와줄(케이스들.filter((c) => 고름(c.tcId)), format, (글) => `<h3 class="sub">${글}</h3>`),
+    구획: (고름) => 카드와줄(케이스들.filter((c) => 고름(c.tcId)), format, (글) => `<h3 class="sub">${글}</h3>`, format === 'HTML'),
     부록: format === 'PDF' ? PDF부록(케이스들) : [],
   };
 }

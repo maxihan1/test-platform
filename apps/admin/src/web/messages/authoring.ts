@@ -78,6 +78,7 @@ export const 작성말: Record<string, string> = {
   // 작성에 쓸 디바이스 (도메인/작성 §3.6 "★ 멀티 디바이스")
   '선택한 디바이스에 케이스를 나눠 실행해 작성 시간을 줄입니다': 'Splits cases across the selected devices to shorten authoring',
   '작성에 쓸 디바이스': 'Devices for authoring',
+  '주§디바이스': 'Main',
   'Device VISION 디바이스 목록을 불러오지 못했습니다': 'Could not load the Device VISION device list',
   '선택하지 않으면 비어 있는 디바이스 한 대로 작성합니다': 'If none is selected, one free device is used',
   '한 대만 선택하면 나눠 실행하지 않고, 마지막 회차도 같은 디바이스에서 실행합니다': 'With one device, cases are not split and the last round runs on the same device',

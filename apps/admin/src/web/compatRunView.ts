@@ -38,13 +38,13 @@ export const 접힘글자 = (d: Pick<CompatRunDevice, 'fold'>, t: 번역): strin
 export const 케이스차례 = (d: Pick<CompatRunDevice, 'cases' | 'now'>): number => Math.min(d.cases.done + (d.now === null ? 0 : 1), d.cases.total);
 
 /** 실행 순서 한 줄의 설명 — 시안 ③ `AI 점검 완료 · 결함 의심 1` · `케이스 6 / 9` */
-export function 순서설명(d: CompatRunDevice, 의심수: number, t: 번역): string {
+export function 순서설명(d: CompatRunDevice, 의심수: number, t: 번역, 지금 = Date.now()): string {
   const 접힘 = 접힘글자(d, t);
   const 본 =
     d.state === 'RUNNING'
       ? t('케이스 {끝난} / {전체}', { 끝난: 케이스차례(d), 전체: d.cases.total })
       : d.state === 'CHECKING'
-        ? t('AI 점검 {끝난} / {전체}장', { 끝난: d.checks.done, 전체: d.checks.total })
+        ? (점검중글(d, 지금, t) ?? t('AI 점검 {끝난} / {전체}장', { 끝난: d.checks.done, 전체: d.checks.total }))
         : d.state === 'DONE'
           ? t('AI 점검 완료 · 결함 의심 {수}', { 수: 의심수 })
           : d.state === 'WAIT'
@@ -87,6 +87,20 @@ export function 진행(r: Pick<CompatRunResult, 'devices' | 'cards' | 'run'>, �
     // ponytail: 다 돈 상태의 평균으로 어림한다(건너뜀 · 중단은 시간이 안 들어 빼고 센다). 상태마다 케이스 수가 같아 크게 안 빗나간다 — 케이스 소요 기록으로 셀 일이 생기면 서버가 준다
     남은분: 다돈 === 0 || Number.isNaN(지난) ? null : Math.max(1, Math.round(((지난 / 다돈) * (전체 - 끝난)) / 60000)),
   };
+}
+
+/**
+ * 케이스가 다 완료되고 AI 점검만 남은 상태의 진행 — `AI 점검 중 · 화면 146장 · 3분째`. 연결이 여럿이면 화면 수는 합이고 분은 가장 이른 since 부터다.
+ * 화면 수를 모르는 연결이 하나라도 있으면 화면 수를 빼고 적는다. 점검만 남은 때가 아니면 null — 그때는 받은 장 수로 적는다 (§3.13 "점검 진행 표시")
+ */
+export function 점검중글(d: Pick<CompatRunDevice, 'cases' | 'checking'>, 지금: number, t: 번역): string | null {
+  const 연결 = d.checking ?? [];
+  if (연결.length === 0 || d.cases.done < d.cases.total) return null;
+  // 시각을 못 읽은 연결은 분에서 뺀다 — 다 못 읽으면 0분이다
+  const 시각들 = 연결.map((c) => Date.parse(c.since)).filter((x) => !Number.isNaN(x));
+  const 분 = 시각들.length === 0 ? 0 : Math.max(0, Math.floor((지금 - Math.min(...시각들)) / 60000));
+  const 장 = 연결.some((c) => c.screens === null) ? null : 연결.reduce((a, c) => a + (c.screens ?? 0), 0);
+  return 장 === null ? t('AI 점검 중 · {분}분째', { 분 }) : t('AI 점검 중 · 화면 {장}장 · {분}분째', { 장, 분 });
 }
 
 /** 실행 창 왼쪽 카드 — 지금 도는 상태. 없으면 점검 중인 첫 상태다 */
@@ -183,11 +197,32 @@ export function 네모자리(box: readonly number[], 가로: number, 세로: num
  * 그 사진에 「터치 직전」을 붙이면 그 단계에서 누른 다른 화면을 가리킨다 (2026-11-07 COMPAT-F1-08 뒤 사용자)
  */
 // 비전 ui-check.json 의 before 값(비전 안내서 10절) → 카드 문구. 나머지 누르기 · 글자 넣기는 「터치 직전」, 빈 값은 찍은 때를 모르니 꼬리를 안 단다
+// 게임 명령은 `game <명령>` 으로 온다. PC 게임 키 명령에 "터치 직전"을 붙이면 없던 터치를 가리킨다 (2026-12-08 CUX — 실행 21265 실측)
 const 찍은때글: Record<string, string> = {
   back: '{번호} {단계}단계 · 뒤로 가기 직전 캡처',
   'session/delete': '{번호} {단계}단계 · 테스트 종료 직전 캡처',
+  'game key': '{번호} {단계}단계 · 키 입력 직전 캡처',
+  'game key-down': '{번호} {단계}단계 · 키 누르기 직전 캡처',
+  'game key-up': '{번호} {단계}단계 · 키 떼기 직전 캡처',
+  'game click': '{번호} {단계}단계 · 클릭 직전 캡처',
+  'game drag': '{번호} {단계}단계 · 드래그 직전 캡처',
+  'game scroll': '{번호} {단계}단계 · 스크롤 직전 캡처',
+  'game type': '{번호} {단계}단계 · 글자 입력 직전 캡처',
+  'game pointer': '{번호} {단계}단계 · 포인터 입력 직전 캡처',
   '': '{번호} {단계}단계',
 };
 
 export const 찍은때 = (c: Pick<CompatCard, 'tcId' | 'step' | 'before'>, t: 번역): string =>
   c.step === null ? c.tcId : t(찍은때글[c.before] ?? '{번호} {단계}단계 · 터치 직전 캡처', { 번호: c.tcId, 단계: c.step });
+
+/** 표 줄을 둘로 가른다 — 판정할 의심이 있는 줄이 먼저 서고, 미점검만 있는 줄은 접어 둔다. 실행 21265 는 미점검 18줄이 의심 4줄을 아래로 밀었다 (2026-12-08 CUX) */
+export function 표줄가르기(rows: readonly CompatRow[]): { 의심: CompatRow[]; 미점검만: CompatRow[] } {
+  const 미점검만 = (r: CompatRow) => r.cells.every((c) => c.value === 'UNCHECKED' || c.value === 'OK');
+  return { 의심: rows.filter((r) => !미점검만(r)), 미점검만: rows.filter(미점검만) };
+}
+
+/** 짝 그림 위 글자 — `0.3초 뒤` · `0.4초 전` (§8.17 ④ "두 장 카드") */
+export const 짝시각글 = (ms: number, t: 번역): string => {
+  const 초 = (Math.abs(ms) / 1000).toFixed(1);
+  return ms < 0 ? t('{초}초 전', { 초 }) : t('{초}초 뒤', { 초 });
+};

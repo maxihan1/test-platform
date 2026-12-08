@@ -288,4 +288,12 @@ describe('저장한 호환성 세트', () => {
     expect(await screen.findByText('실제 디바이스에서 실행되는 모바일 웹 케이스가 없습니다')).toBeTruthy();
     expect(screen.getByText('전체 화면 목록이 없어 케이스가 아는 화면으로 집계합니다')).toBeTruthy();
   });
+
+  it('최근 실행이 있으면 세트 목록으로 옆에 그 결과로 가는 링크를 둔다', async () => {
+    차림();
+    vi.spyOn(compatApi, 'set').mockResolvedValue({ ...상세, lastRun: { runId: 21265, startedAt: '2026-12-08T04:59:23Z', state: 'FINISHED', confirmed: 0, pending: 4, unchecked: 18 } });
+    render(<CompatSet envs={[]} id={3} serviceId={7} service="MKA" kind="APP" 쓰나 />);
+    const 링크 = await screen.findByRole('link', { name: /^최근 실행 .* · 미판정 4 · 미점검 18$/ });
+    expect(링크.getAttribute('href')).toBe('#/compat/runs/21265?service=MKA');
+  });
 });

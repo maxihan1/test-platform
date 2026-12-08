@@ -60,4 +60,38 @@ describe('실행 기록 › 호환성', () => {
     const 멈춘 = within(screen.getByRole('link', { name: 'RUN 21060' }).closest('tr')!);
     expect(멈춘.getByText('AI 사용 한도 초과로 점검 중단')).toBeTruthy();
   });
+
+  it('점검한 화면이 0 이면 없음 대신 점검한 화면 없음을 적고, 점검 상태가 하나면 발생 줄을 안 보인다', async () => {
+    vi.spyOn(compatApi, 'runs').mockResolvedValue({
+      items: [
+        줄({ runId: 21264, compat: { setName: 'PC', devices: 1, screens: 0, confirmed: 0, pending: 0, affected: { states: 0, total: 1 }, unchecked: 19, stopReason: null } }),
+        줄({ runId: 21265, compat: { setName: 'PC', devices: 1, screens: 5, confirmed: 0, pending: 4, affected: { states: 1, total: 1 }, unchecked: 18, stopReason: null } }),
+      ],
+      total: 2,
+      page: 1,
+      pageSize: 50,
+    });
+    render(<CompatRunList service="CAT" />);
+    const 꺼진 = within((await screen.findByRole('link', { name: 'RUN 21264' })).closest('tr')!);
+    expect(꺼진.getByText('점검한 화면 없음')).toBeTruthy();
+    expect(꺼진.queryByText('없음')).toBeNull();
+    const 의심 = within(screen.getByRole('link', { name: 'RUN 21265' }).closest('tr')!);
+    expect(의심.queryByText(/발생 1 \/ 1 상태/)).toBeNull();
+  });
+
+  it('실행 중 줄은 모든 상태의 케이스가 완료되고 점검만 남았을 때만 점검할 화면 수 합을 적는다', async () => {
+    vi.spyOn(compatApi, 'runs').mockResolvedValue({ items: [줄({ runId: 21112, status: 'RUNNING', finishedAt: null })], total: 1, page: 1, pageSize: 50 });
+    const 점검 = (screens: number) => ({ tcId: 'A', screens, since: new Date(Date.now() - 2 * 60000 - 5000).toISOString() });
+    const 읽기 = vi.spyOn(compatApi, 'run').mockResolvedValue(
+      결과({ devices: [상태(1, { state: 'CHECKING', checking: [점검(100)] }), 상태(2, { state: 'RUNNING', cases: { done: 1, total: 3 }, checks: { done: 1, total: 4 } })] }),
+    );
+    render(<CompatRunList service="DMA" />);
+    const 도는 = within((await screen.findByRole('link', { name: 'RUN 21112' })).closest('tr')!);
+    expect(await 도는.findByText('실행 중 · 점검 상태 0 / 2 · AI 점검 6 / 9장')).toBeTruthy();
+    cleanup();
+    읽기.mockResolvedValue(결과({ devices: [상태(1, { state: 'CHECKING', checking: [점검(100)] }), 상태(2, { state: 'CHECKING', checking: [점검(46)] })] }));
+    render(<CompatRunList service="DMA" />);
+    const 다시 = within((await screen.findByRole('link', { name: 'RUN 21112' })).closest('tr')!);
+    expect(await 다시.findByText('실행 중 · 점검 상태 0 / 2 · AI 점검 중 · 화면 146장 · 2분째')).toBeTruthy();
+  });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { 결과, 상태, 카드 } from './compatRun.fixture.js';
-import { 네모자리, 미점검들, 발생글, 순서설명, 지금상태, 진행, 찍은때, 최근의심, 카드묶기 } from './compatRunView.js';
+import { 네모자리, 미점검들, 발생글, 순서설명, 점검중글, 지금상태, 진행, 짝시각글, 찍은때, 최근의심, 카드묶기, 표줄가르기 } from './compatRunView.js';
 
 const t = (키: string, 값: Record<string, string | number> = {}) => 키.replace(/\{([^}]+)\}/gu, (_, k: string) => String(값[k] ?? `{${k}}`));
 
@@ -113,5 +113,51 @@ describe('의심 네모 · 카드 글', () => {
     expect(찍은때({ tcId: 'DMA-UI-133', step: 5, before: 'session/delete' }, t)).toBe('DMA-UI-133 5단계 · 테스트 종료 직전 캡처');
     expect(찍은때({ tcId: 'DMA-UI-133', step: 3, before: 'element/value' }, t)).toBe('DMA-UI-133 3단계 · 터치 직전 캡처');
     expect(찍은때({ tcId: 'DMA-UI-133', step: 3, before: '' }, t)).toBe('DMA-UI-133 3단계');
+  });
+});
+
+describe('점검 진행 · 두 장 카드 (CUX)', () => {
+  const 지금 = Date.parse('2026-12-08T05:05:10Z');
+  const 연결 = (screens: number | null, since: string) => ({ tcId: 'CAT-FN-PLANT-012', screens, since });
+
+  it('케이스가 다 완료되고 점검만 남으면 점검할 화면 수 합과 가장 이른 완료부터 지난 분을 적는다', () => {
+    const d = 상태(1, { state: 'CHECKING', cases: { done: 10, total: 10 }, checking: [연결(100, '2026-12-08T05:02:00Z'), 연결(46, '2026-12-08T05:03:00Z')] });
+    expect(점검중글(d, 지금, t)).toBe('AI 점검 중 · 화면 146장 · 3분째');
+    expect(순서설명(d, 0, t, 지금)).toBe('AI 점검 중 · 화면 146장 · 3분째');
+  });
+
+  it('화면 수를 모르는 연결이 하나라도 있으면 분만 적고, 케이스가 남았거나 점검 연결이 없으면 null 이다', () => {
+    expect(점검중글(상태(1, { cases: { done: 10, total: 10 }, checking: [연결(100, '2026-12-08T05:02:00Z'), 연결(null, '2026-12-08T05:04:00Z')] }), 지금, t)).toBe('AI 점검 중 · 3분째');
+    expect(점검중글(상태(1, { cases: { done: 9, total: 10 }, checking: [연결(100, '2026-12-08T05:02:00Z')] }), 지금, t)).toBeNull();
+    // 옛 서버는 checking 을 싣지 않는다 — 지금처럼 받은 장 수로 적는다
+    expect(점검중글(상태(1), 지금, t)).toBeNull();
+    expect(순서설명(상태(1, { state: 'CHECKING', checks: { done: 7, total: 28 } }), 0, t, 지금)).toBe('AI 점검 7 / 28장');
+  });
+
+  it('표 줄은 의심이 있는 줄과 미점검만 있는 줄로 가른다', () => {
+    const r = 결과({
+      rows: [
+        { key: '/a', name: 'a', cells: [{ seq: 1, value: 'UNCHECKED' }] },
+        { key: '/b', name: 'b', cells: [{ seq: 1, value: 'OK' }, { seq: 2, value: 'PENDING' }] },
+        { key: '/c', name: 'c', cells: [{ seq: 1, value: 'OK' }, { seq: 2, value: 'UNCHECKED' }] },
+      ],
+    });
+    const { 의심, 미점검만 } = 표줄가르기(r.rows);
+    expect(의심.map((x) => x.key)).toEqual(['/b']);
+    expect(미점검만.map((x) => x.key)).toEqual(['/a', '/c']);
+  });
+
+  it('짝 그림 시각은 초 한 자리로, 앞 그림이면 전이다', () => {
+    expect(짝시각글(300, t)).toBe('0.3초 뒤');
+    expect(짝시각글(-400, t)).toBe('0.4초 전');
+  });
+
+  it('게임 명령은 명령마다 캡처 때를 적는다 — PC 키 입력을 터치라고 적지 않는다', () => {
+    expect(찍은때({ tcId: 'CAT-FN-MENU-001', step: 1, before: 'game key' }, t)).toBe('CAT-FN-MENU-001 1단계 · 키 입력 직전 캡처');
+    expect(찍은때({ tcId: 'CAT-FN-CHAR-013', step: 7, before: 'game key-down' }, t)).toBe('CAT-FN-CHAR-013 7단계 · 키 누르기 직전 캡처');
+    expect(찍은때({ tcId: 'CAT-FN-CHAR-013', step: 7, before: 'game key-up' }, t)).toBe('CAT-FN-CHAR-013 7단계 · 키 떼기 직전 캡처');
+    expect(찍은때({ tcId: 'CAT-FN-MENU-001', step: 2, before: 'game click' }, t)).toBe('CAT-FN-MENU-001 2단계 · 클릭 직전 캡처');
+    // 모바일 게임 tap 은 지금처럼 터치다
+    expect(찍은때({ tcId: 'BRMO-FN-001', step: 2, before: 'game tap' }, t)).toBe('BRMO-FN-001 2단계 · 터치 직전 캡처');
   });
 });

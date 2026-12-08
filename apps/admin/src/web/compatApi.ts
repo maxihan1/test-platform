@@ -103,6 +103,9 @@ export interface CompatRunDevice {
   vision: string | null;
   /** 연결 하나의 화면 수 상한에 걸린 케이스 — 여기부터 그 연결(프로시저)의 끝까지 AI 점검을 하지 못했다. 안 걸렸으면 빈 목록 */
   capped: { tcId: string; max: number }[];
+  /** 케이스가 완료되고 AI 점검만 남은 연결 — screens 는 점검할 화면 수(아직 모르면 null), since 는 그 연결의 마지막 케이스가 완료된 시각.
+   * 옛 서버는 이 필드를 싣지 않는다 (§3.13 "점검 진행 표시" · CUX) */
+  checking?: { tcId: string; screens: number | null; since: string }[];
 }
 
 export type 칸값 = 'OK' | 'PENDING' | 'CONFIRMED' | 'NOT_DEFECT' | 'UNCHECKED';
@@ -125,6 +128,8 @@ export interface CompatCard {
   verdict: 'CONFIRMED' | 'NOT_DEFECT' | null;
   judgedBy: string | null;
   judgedAt: string | null;
+  /** 짝 그림이 있으면 그 그림 시각 − 첫 그림 시각(ms). 음수면 앞에 찍은 그림이다. 옛 서버는 싣지 않는다 (§3.13 "두 장 판정" · CUX) */
+  second?: { ms: number } | null;
 }
 
 export interface CompatRow {
@@ -170,5 +175,5 @@ export const compatApi = {
   },
 };
 
-/** 의심 화면 그림. 쿠키로 가니 img 에 그대로 건다 */
-export const 그림주소 = (runId: number, screenId: number) => `/api/compat-runs/${String(runId)}/screens/${String(screenId)}/image`;
+/** 의심 화면 그림. 쿠키로 가니 img 에 그대로 건다. 둘째는 짝 그림이다 (§7 "?second=1") */
+export const 그림주소 = (runId: number, screenId: number, 둘째 = false) => `/api/compat-runs/${String(runId)}/screens/${String(screenId)}/image${둘째 ? '?second=1' : ''}`;

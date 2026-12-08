@@ -166,4 +166,11 @@ describe('서버가 준 오류 코드를 사람 말로', () => {
   it('아이디 모양은 서버 규칙을 그대로 말한다', () => {
     expect(요청오류문장('USERNAME_SHAPE', 'ko')).toBe('아이디는 영문 소문자 · 숫자 · 마침표(.) · 밑줄(_) · 하이픈(-)으로 2~32자입니다');
   });
+
+  it('UI 점검 꺼짐은 문장을 옮기고 서버가 붙인 이유만 그대로 붙인다', () => {
+    const 서버 = 'Device VISION 의 UI 점검이 꺼져 있습니다: claude 를 실행하지 못했습니다';
+    expect(요청오류문장('UI_CHECK_OFF', 'ko', 서버)).toBe(서버);
+    expect(요청오류문장('UI_CHECK_OFF', 'en', 서버)).toBe('UI check is off in Device VISION: claude 를 실행하지 못했습니다');
+    expect(요청오류문장('UI_CHECK_OFF', 'en', 'Device VISION 의 UI 점검이 꺼져 있습니다')).toBe('UI check is off in Device VISION');
+  });
 });
