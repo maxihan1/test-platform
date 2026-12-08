@@ -98,9 +98,11 @@ export async function 호환성결과(runId: number, 캐시: 재료캐시 = new 
   if (머리 === null) return null;
   const 행약속 = 캐시.get(머리.serviceId) ?? 재료행읽기(머리.serviceId, 머리.prefix, 머리.platform);
   캐시.set(머리.serviceId, 행약속);
-  const [상태들, 케이스들, 화면들, 판정들, 행] = await Promise.all([상태들읽기(runId), 케이스들읽기(runId), 화면들읽기(runId), 판정들읽기(runId), 행약속]);
+  const 케이스약속 = 케이스들읽기(runId);
+  const 찍힌약속 = 케이스약속.then((cs) => 찍힌몫읽기(머리.serviceId, 머리.platform, [...new Set(cs.map((c) => c.tcId))], runId));
+  const [상태들, 케이스들, 화면들, 판정들, 행, 찍힌] = await Promise.all([상태들읽기(runId), 케이스약속, 화면들읽기(runId), 판정들읽기(runId), 행약속, 찍힌약속]);
   const 쓴 = [...new Set(케이스들.map((c) => c.tcId))];
-  const 재 = 재료셈(행, await 찍힌몫읽기(머리.serviceId, 머리.platform, 쓴, runId));
+  const 재 = 재료셈(행, 찍힌);
   const 후보 = new Map(재.후보들.map((c) => [c.tcId, c]));
   // 요약(실행 기록 줄 · 알림)은 진행 표시 · 카드를 안 쓴다 — 파일을 읽지 않는다
   const [진행, 두번째] = 요약만 ? [new Map<number, number>(), new Map<number, number>()] : await Promise.all([진행읽기(runId, 케이스들), 두번째읽기(runId, 케이스들, 화면들)]);

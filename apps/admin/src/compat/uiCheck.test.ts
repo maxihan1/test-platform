@@ -178,6 +178,8 @@ describe('화면줄들', () => {
           screens: [
             { before: 'game key-down', at: '2026-12-08T00:00:01.000Z', status: 'done', issues: [], game: { scene: 'BossRoom1_2', paths: [...숨긴창, '/BossRoomHudCanvas/WaveRoot'], visibleOnly } },
             { before: 'game key-up', at: '2026-12-08T00:00:02.000Z', status: 'done', issues: [], game: { scene: 'BossRoom1_2', paths: 숨긴창, visibleOnly } },
+            // 로딩 중이라 단서가 빈 줄은 늘 있는 경로를 정할 때 넣지 않는다
+            { before: 'game key', at: '2026-12-08T00:00:02.500Z', status: 'done', issues: [], game: { scene: 'BossRoom1_2', paths: [], visibleOnly } },
             // 같은 장면 줄이 하나뿐이면 뺄 것을 정할 수 없어 그대로 쓴다
             { before: 'game click', at: '2026-12-08T00:00:03.000Z', status: 'done', issues: [], game: { scene: 'MainMenu', paths: ['/MainMenu UI Canvas', '/MainMenu UI Canvas/SettingPanel'], visibleOnly } },
           ],
@@ -187,8 +189,8 @@ describe('화면줄들', () => {
         Date.parse('2026-12-08T00:00:04.000Z'),
         [{ seq: 1, durationMs: 4000 }],
       ).map((x) => x.key);
-    expect(줄들()).toEqual(['game:*/BossRoomHudCanvas', 'game:*/BossRoomHudCanvas', 'game:MainMenu/MainMenu UI Canvas/SettingPanel']);
-    expect(줄들(true)).toEqual(['game:*/BossRoomHudCanvas/EndingUIRoot/EndingUI', 'game:*/BossRoomHudCanvas/EndingUIRoot/EndingUI', 'game:MainMenu/MainMenu UI Canvas/SettingPanel']);
+    expect(줄들()).toEqual(['game:*/BossRoomHudCanvas', 'game:*/BossRoomHudCanvas', 'unknown:CAT-FN-PLANT-011#1', 'game:MainMenu/MainMenu UI Canvas/SettingPanel']);
+    expect(줄들(true)).toEqual(['game:*/BossRoomHudCanvas/EndingUIRoot/EndingUI', 'game:*/BossRoomHudCanvas/EndingUIRoot/EndingUI', 'unknown:CAT-FN-PLANT-011#1', 'game:MainMenu/MainMenu UI Canvas/SettingPanel']);
   });
 });
 

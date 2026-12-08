@@ -50,8 +50,9 @@ export async function 재료읽기(serviceId: number, prefix: string, platform: 
 }
 
 // 결정 19 의 연결 규칙(보이는 창만 단서) 전에 받은 PC 실행은 숨긴 창에 붙은 그림(EndingUI · SettingPanel)이 화면 키로 남아 있어 찍힌 몫에서 뺀다.
-// CVR-F3-01 서버 배포 전에 PC 호환성 실행이 더 생기면 그 번호로 수정한다 (§3.13 "지나는 화면")
-export const PC찍힌경계 = 21266;
+// 운영 실행 21266 이 시작한 때다. 실행 번호로 두면 신규 설치한 서버(번호가 1부터)의 PC 실행이 모두 빠진다.
+// CVR-F3-01 서버 배포 전에 PC 호환성 실행이 더 생기면 그 실행이 시작한 때로 수정한다 (§3.13 "지나는 화면")
+export const PC찍힌경계 = '2026-12-08T09:14:10.986Z';
 
 /**
  * 케이스마다 찍힌 몫 — 같은 애플리케이션의 호환성 실행 가운데 그 케이스 줄 하나라도 점검이 완료된 가장 최근 실행에서, 점검이 완료된 그 케이스 줄에 연결된 화면 키의 합.
@@ -63,7 +64,7 @@ export async function 찍힌몫읽기(serviceId: number, platform: 호환성플�
   const r = await (await db()).query<{ tc_id: string; keys: string[] }>(
     `WITH latest AS (
        SELECT c.tc_id, max(c.run_id) AS run_id FROM compat_run_case c JOIN test_run t ON t.run_id = c.run_id
-        WHERE t.service_id = $1 AND t.kind = 'COMPAT' AND c.tc_id = ANY($2::text[]) AND c.check_state = 'done' AND c.run_id > $3 AND ($4::bigint IS NULL OR c.run_id < $4)
+        WHERE t.service_id = $1 AND t.kind = 'COMPAT' AND c.tc_id = ANY($2::text[]) AND c.check_state = 'done' AND ($3::timestamptz IS NULL OR t.started_at > $3) AND ($4::bigint IS NULL OR c.run_id < $4)
         GROUP BY c.tc_id
      )
      SELECT c.tc_id, array_agg(DISTINCT s.screen_key ORDER BY s.screen_key) AS keys
@@ -71,7 +72,7 @@ export async function 찍힌몫읽기(serviceId: number, platform: 호환성플�
        JOIN compat_screen s ON s.case_run_id = c.id
       WHERE s.screen_key NOT LIKE 'unknown:%'
       GROUP BY c.tc_id`,
-    [serviceId, tcIds, platform === 'windows' ? PC찍힌경계 : 0, 앞선실행 ?? null],
+    [serviceId, tcIds, platform === 'windows' ? PC찍힌경계 : null, 앞선실행 ?? null],
   );
   return new Map(r.rows.map((x) => [x.tc_id, x.keys]));
 }

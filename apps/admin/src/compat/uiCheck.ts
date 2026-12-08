@@ -209,7 +209,8 @@ export function 숨긴창빼기(점검: 점검파일): 점검파일 {
   const 장면줄 = new Map<string, Set<string>[]>();
   for (const s of 점검.screens) {
     const g = s.game;
-    if (g?.scene === undefined || g.paths === undefined || g.visibleOnly === true) continue;
+    // 단서가 빈 줄(로딩 중 · SDK tree 실패)까지 넣으면 늘 있는 경로가 하나도 없어 규칙 전체가 꺼진다
+    if (g?.scene === undefined || g.paths === undefined || g.paths.length === 0 || g.visibleOnly === true) continue;
     장면줄.set(g.scene, [...(장면줄.get(g.scene) ?? []), new Set(g.paths)]);
   }
   const 뺄것 = new Map<string, Set<string>>();

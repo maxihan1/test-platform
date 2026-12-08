@@ -95,5 +95,9 @@ describe.skipIf(연결 === undefined)('게임 호환성 화면 커버리지', ()
     const 케이스 = ['XCG-001', 'XCG-002'];
     expect(Object.fromEntries(await 찍힌몫읽기(앱, 'android', 케이스))).toEqual({ 'XCG-001': ['game:*/HudCanvas'], 'XCG-002': ['game:Stage2'] });
     expect(Object.fromEntries(await 찍힌몫읽기(앱, 'android', 케이스, 실행[1]))).toEqual({ 'XCG-001': ['game:*/HudCanvas'], 'XCG-002': ['game:Menu/Canvas/Book/Chapter01'] });
+    // PC 는 결정 19 연결 규칙 전에 시작한 실행만 뺀다. 실행 번호가 아니라 시작한 때라 신규 설치한 서버의 실행은 빠지지 않는다
+    expect(Object.fromEntries(await 찍힌몫읽기(앱, 'windows', 케이스))).toEqual({ 'XCG-001': ['game:*/HudCanvas'], 'XCG-002': ['game:Stage2'] });
+    await pool.query("UPDATE test_run SET started_at = '2026-12-08T09:00:00Z' WHERE run_id = $1", [실행[1]]);
+    expect(Object.fromEntries(await 찍힌몫읽기(앱, 'windows', 케이스))).toEqual({ 'XCG-001': ['game:*/HudCanvas'], 'XCG-002': ['game:Menu/Canvas/Book/Chapter01'] });
   });
 });
