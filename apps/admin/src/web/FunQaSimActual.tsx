@@ -45,14 +45,15 @@ function 두선({ 칸, 실제, baseHp }: { 칸: 시뮬칸; 실제: 시뮬실제;
 function 한맵({ 이름, 칸, 실제, baseHp }: { 이름: string; 칸: 시뮬칸; 실제: 시뮬실제; baseHp: number }) {
   const t = use말();
   const 캐릭터 = 칸.actions[0]?.name ?? '';
-  const 시간 = 실제.sec < 60 ? t('{초}초', { 초: Math.round(실제.sec) }) : t('{분}분 {초}초', { 분: Math.floor(실제.sec / 60), 초: Math.round(실제.sec % 60) });
+  const 초 = Math.round(실제.sec);
+  const 시간 = 초 < 60 ? t('{초}초', { 초 }) : t('{분}분 {초}초', { 분: Math.floor(초 / 60), 초: 초 % 60 });
   const 예측 = t('클리어 · {넘김}/{웨이브} 웨이브 · 마지막 거점 HP {체력}', { 넘김: 칸.reached, 웨이브: 칸.waves, 체력: 칸.hp.at(-1) ?? 0 });
   const 결과 =
     실제.result === 'none'
       ? t('플레이하지 못했습니다')
       : 실제.result === 'clear'
         ? t('클리어 · {넘김}/{웨이브} 웨이브 · 마지막 거점 HP {체력} · {시간}', { 넘김: 실제.reached, 웨이브: 칸.waves, 체력: 실제.hp.at(-1) ?? 0, 시간 })
-        : t('{넘김}/{웨이브} 웨이브까지 버팀 · {시간}', { 넘김: 실제.reached, 웨이브: 칸.waves, 시간 });
+        : t('{넘김}/{웨이브} 웨이브까지 버티고 실패했습니다 · {시간}', { 넘김: 실제.reached, 웨이브: 칸.waves, 시간 });
   // 이 구획의 칸은 시뮬이 클리어한 칸이다. 실제도 클리어했으면 예측과 같다
   const 같음 = 실제.result === 'clear';
   return (

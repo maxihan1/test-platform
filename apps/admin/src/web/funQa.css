@@ -99,8 +99,9 @@
 .fqs-vs { display: grid; gap: 8px; align-content: start; padding: 12px; background: var(--well); border-radius: 6px; min-width: 0; }
 .fqs-vs h4 { margin: 0; font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .fqs-badge { font-size: 12px; font-weight: 400; padding: 1px 8px; border-radius: 10px; }
-.fqs-badge.ok { background: var(--pass-soft); color: var(--pass-text); }
-.fqs-badge.bad { background: var(--fail-soft); color: var(--fail-text); }
+/* 판정이 아니라 기록이라 Pass · Fail 색을 쓰지 않는다 — 같으면 대표색, 다르면 테두리만 */
+.fqs-badge.ok { background: var(--blue-soft); color: var(--ink); }
+.fqs-badge.bad { border: 1px solid var(--line-2); color: var(--ink); }
 .fqs-vs-list { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; font-size: 13px; }
 .fqs-vs-list dt { color: var(--ink-muted); }
 .fqs-vs-list dt i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }

@@ -284,7 +284,7 @@ describe('fun QA 시뮬 화면 (결정 47)', () => {
       expect(비교.getByRole('heading', { name: /눈사람 · 캣피/ })).toBeTruthy();
       expect(비교.getByText('예측과 다름')).toBeTruthy();
       expect(비교.getByText('클리어 · 6/6 웨이브 · 마지막 거점 HP 30')).toBeTruthy();
-      expect(비교.getByText('4/6 웨이브까지 버팀 · 5분 5초')).toBeTruthy();
+      expect(비교.getByText('4/6 웨이브까지 버티고 실패했습니다 · 5분 5초')).toBeTruthy();
       expect(비교.getByText('5웨이브에서 거점이 무너졌다')).toBeTruthy();
       expect(비교.getByRole('img', { name: '웨이브별 거점 HP, 시뮬 예측과 실제 플레이' })).toBeTruthy();
     } finally {

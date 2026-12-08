@@ -130,7 +130,7 @@ export const 펀QA말: Record<string, string> = {
   '플레이하지 못했습니다': 'Could not play',
   '클리어 · {넘김}/{웨이브} 웨이브 · 마지막 거점 HP {체력}': 'Cleared · {넘김}/{웨이브} waves · final Base HP {체력}',
   '클리어 · {넘김}/{웨이브} 웨이브 · 마지막 거점 HP {체력} · {시간}': 'Cleared · {넘김}/{웨이브} waves · final Base HP {체력} · {시간}',
-  '{넘김}/{웨이브} 웨이브까지 버팀 · {시간}': 'Held {넘김}/{웨이브} waves · {시간}',
+  '{넘김}/{웨이브} 웨이브까지 버티고 실패했습니다 · {시간}': 'Failed after holding {넘김}/{웨이브} waves · {시간}',
   '{초}초': '{초}s',
   '{분}분 {초}초': '{분}m {초}s',
   '{이름} · {웨이브}웨이브 · 거점 HP {체력}': '{이름} · wave {웨이브} · Base HP {체력}',

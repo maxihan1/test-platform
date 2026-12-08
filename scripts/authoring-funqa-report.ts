@@ -90,7 +90,7 @@ function 상세(결과들: readonly 맵결과[], 키들: readonly string[], 실�
 function 실제글(실제들: ReadonlyMap<string, 시뮬실제>): string {
   const 한 = [...실제들.values()].filter((x) => x.result !== 'none');
   if (한.length === 0) return '시뮬레이션 결과이고 실제 플레이로 확인하지 않았습니다.';
-  return `시뮬레이션 결과입니다. 혼자(1P) 클리어한 맵 ${한.length}곳만 최선 작전으로 실제 한 번 플레이했고 그중 ${한.filter((x) => x.result === 'clear').length}곳을 클리어했습니다. 나머지 칸은 실제 플레이로 확인하지 않았습니다.`;
+  return `혼자(1P) 클리어한 맵 ${한.length}곳만 최선 작전으로 실제 한 번 플레이했고 그중 ${한.filter((x) => x.result === 'clear').length}곳을 클리어했습니다. 나머지 칸은 시뮬레이션 결과이고 실제 플레이로 확인하지 않았습니다.`;
 }
 
 /** 리포트 — 선택한 맵 순서 · 작은 인원부터. 이름 · 난이도는 서버와 같은 지도 선택지에서 */

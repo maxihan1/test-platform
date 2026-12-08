@@ -170,6 +170,22 @@ async function 빌드받기(통로: 화면통로): Promise<string | undefined> {
   }
 }
 
+type 세션결과 = { 돌린것: { 코드: number | null; 시간초과: boolean; 멈춤으로죽음: boolean } };
+/**
+ * 실제 플레이 세션 — 플레이할 수 없으면 이유 글. 사람이 멈췄으면 멈춤으로 끝낸 결과(공통 끝내기가 STOPPED · USER 로 닫는다)이고,
+ * 그 밖의 끝(마감 · 한도 · 세션 오류)은 리포트를 막지 않게 정상 끝으로 둔다. 세션 출력은 그대로라 사용량은 센다
+ */
+export function 실제세션만들기<R extends 세션결과>(o: { 윈도우: boolean; PC: { 탐색?: unknown; 못읽음?: string } | undefined; 도우미가져오기: () => void; 띄우기: (글: string) => Promise<R>; 멈췄나: () => boolean }): 흐름손<R>['실제세션'] {
+  if (!o.윈도우) return 'Windows PC 게임만 실제로 플레이합니다';
+  if (o.PC?.탐색 === undefined) return `PC 를 쓸 수 없어 플레이하지 못했습니다(${o.PC?.못읽음 ?? 'Device VISION 이 연결되어 있지 않습니다'})`;
+  return async (글) => {
+    o.도우미가져오기();
+    const r = await o.띄우기(글);
+    const 멈춤 = r.돌린것.멈춤으로죽음 || o.멈췄나();
+    return { 띄움: { ...r, 돌린것: { ...r.돌린것, ...(멈춤 ? { 멈춤으로죽음: true } : { 코드: 0, 시간초과: false }) } }, 멈춤 };
+  };
+}
+
 /** fun QA 한 번 — 세션 결과(사용량 보고용)와 끝내기 본문. 본문이 null 이면 세션이 그쳐 호출한 쪽이 세션 결과로 끝낸다 */
 export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | null; 몸: 끝몸 | null }> {
   const 고른 = 선택읽기(o.params)!;
@@ -207,11 +223,19 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   if (할.length > 0 && typeof o.실제세션 === 'string') for (const c of 할) 실제들.set(c.맵, 못함(o.실제세션));
   else if (할.length > 0 && typeof o.실제세션 !== 'string') {
     o.표지(단계표지.실제);
-    따라갈쓰기(o.자료, 설, 할, o.자식);
-    const 플레이 = await o.실제세션(실제프롬프트(o.폴더, o.자료, 할, 맵이름));
-    if (플레이.멈춤) return { 띄움: 플레이.띄움, 몸: null };
-    띄움 = 플레이.띄움;
-    for (const c of 할) 실제들.set(c.맵, 실제읽기(o.자료, c.맵, c.웨이브수));
+    // 실제 플레이는 덧붙이는 확인이다 — 여기서 던져도 몇 시간 돈 시뮬 리포트는 올린다
+    try {
+      const 해시들 = 따라갈쓰기(o.자료, 설, 할, o.자식);
+      const 플레이 = await o.실제세션(실제프롬프트(o.폴더, o.자료, 할, 맵이름));
+      if (플레이.멈춤) return { 띄움: 플레이.띄움, 몸: null };
+      띄움 = 플레이.띄움;
+      // 기록을 읽기 전에 자식을 거둔다 — 마감으로 끊긴 세션이 띄운 조작 도우미가 읽은 뒤에 기록을 쓰거나 PC 를 계속 조작하지 않게
+      if (!(await o.거두기())) return { 띄움, 몸: null };
+      for (const c of 할) 실제들.set(c.맵, 실제읽기(o.자료, c.맵, c.웨이브수, 해시들.get(c.맵)));
+    } catch (e) {
+      const 왜 = `실제 플레이를 준비하지 못했습니다: ${e instanceof Error ? e.message : String(e)}`;
+      for (const c of 할) if (!실제들.has(c.맵)) 실제들.set(c.맵, 못함(왜));
+    }
   }
   o.표지(단계표지.리포트);
   const 리포트 = 리포트만들기(실행.결과들, 설, 맵이름, o.접두사, 실제들);

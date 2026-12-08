@@ -13,7 +13,7 @@ fun QA 실제 플레이 세션만 이 파일을 연다. 정본은 명세 `docs/s
 
 ## 1. PC 를 잡고 빌드를 켠다
 
-`game.md` "PC 게임 — Windows PC 한 대"의 명령 그대로다(`npx control-cli hold --pc --minutes 30` → zip 받기 → `open --app`). 맵 둘을 다 하기 전에 30분이 지나면 `hold` 를 다시 부른다.
+`game.md` "PC 게임 — Windows PC 한 대"의 명령 그대로다(`npx control-cli hold --pc --minutes 30` → zip 받기 → `open --app`). 프롬프트의 맵을 다 하기 전에 30분이 지나면 `hold` 를 다시 부른다.
 
 ## 2. 판 함수를 쓴다
 
@@ -30,7 +30,7 @@ fun QA 실제 플레이 세션만 이 파일을 연다. 정본은 명세 `docs/s
 npx tsx scripts/authoring-game-play.ts <폴더> funqa-play 플레이 '["stage:Winter","캣피",["RedFlower","Mushroom","Sniper"]]' --funqa stage:Winter --max 420
 ```
 
-- 출력에 "fun QA 플레이 끝 — 이김|짐" 줄이 나오면 그 맵은 끝이다. 다음 맵으로 간다
+- 출력에 "fun QA 플레이 끝 — 이김|짐|판 나감|중단: …" 줄이 나오면 그 맵은 끝이다. 다음 맵으로 간다. 판 나감 · 중단도 다시 부르지 않는다(명령이 받지 않는다)
 - "fun QA 플레이 이어 하기" 줄이면 시간 한도로 끊긴 것이다. 게임은 멈춘 채다. 같은 명령을 이어 부르기 인자로 다시 부른다
 - "fun QA 플레이 기록 없음" 줄이면 판에 못 들어간 것이다. 판 함수를 고쳐 다시 부른다. 기록이 안 남아 횟수에 안 센다
 - `--funqa` 의 맵 키는 프롬프트의 키 그대로다. 따라갈 파일이 없는 맵은 명령이 받지 않는다

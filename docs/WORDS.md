@@ -221,7 +221,7 @@ fun QA 는 판정이 아니라 측정이라 Pass · Fail 을 쓰지 않는다. �
 | 최선 작전을 여러 번 흔들어 클리어한 비율 (2026-12-08 사용자) | 클리어율 (Clear Rate) | 견고성 · 견고 |
 | 캐릭터 조합 순위 · 캐릭터마다 설치물 조합 순위 (2026-12-08 사용자) | 팀 구성 티어 (Team Comp Tier) · 로드아웃 순위 (Loadout Ranking) | 캐릭터 조합 순위 · 설치물 조합 순위 |
 | 웨이브마다 남은 지킬 대상 체력 (2026-12-08 사용자) | 웨이브별 거점 HP (Base HP per Wave) | 지킬것 체력 |
-| [fun QA] 시뮬 화면의 구획 이름 (2026-12-08 사용자가 승인한 차트 리포트 시안) | 인원별 클리어 매트릭스 (Clear Matrix) · 맵별 상세 · 최적 배치 (Optimal Placement) · 역할 분담 (Role Split) · 자원 공유 비교 (Shared Economy) · 난이도 역전 (Difficulty Inversion) | 화력 · 견고 |
+| [fun QA] 시뮬 화면의 구획 이름 (2026-12-08 사용자가 승인한 차트 리포트 시안) | 인원별 클리어 매트릭스 (Clear Matrix) · 맵별 상세 · 최적 배치 (Optimal Placement) · 역할 분담 (Role Split) · 자원 공유 비교 (Shared Economy) · 난이도 역전 (Difficulty Inversion) · 시뮬 예측 vs 실제 플레이 (Sim vs Actual) | 화력 · 견고 |
 | 재화를 주운 캐릭터가 쓰는지 팀이 같이 쓰는지 (자원 공유 비교) | 각자 쓰기 · 함께 쓰기 | 고기 함께 |
 | 더 작은 인원이 클리어해 시뮬하지 않고 클리어로 본 칸 · 팀 | 클리어(추정) · 추정 | 이김(추정) |
 
