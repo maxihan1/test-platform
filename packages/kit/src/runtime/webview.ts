@@ -68,7 +68,19 @@ async function 크롬첫화면닫기(driver: AppDriver): Promise<boolean> {
 }
 
 /**
- * 웹뷰 맥락이 뜰 때까지(10초) 기다려 그 맥락으로 바꾸고 할일을 돌린 뒤(던져도) 네이티브로 되돌린다.
+ * 웹 맥락 안의 보이는 탭(창)으로 옮긴다. chromedriver 는 맥락에 처음 들어간 탭을 계속 붙잡아, Chrome 맞춤 탭이 닫혔다 새로 열리면
+ * 닫힌 탭에 명령을 보내 "no such window: target window already closed" 로 깨졌다(MDA 작성 #16262 TP-190). 보이는 탭이 없으면 마지막으로 본 탭에 남는다.
+ * 보이는지 못 읽은 탭(불러오는 중)은 안 보이는 탭으로 본다. 그 탭 하나뿐이면 거기 남아 할일이 실제 오류를 낸다
+ */
+async function 보이는탭으로(driver: AppDriver): Promise<void> {
+  for (const 탭 of (await driver.getWindowHandles()).reverse()) {
+    await driver.switchToWindow(탭);
+    if ((await driver.execute('return document.visibilityState').catch(() => undefined)) === 'visible') return;
+  }
+}
+
+/**
+ * 웹뷰 맥락이 뜰 때까지(10초) 기다려 그 맥락으로 바꾸고 보이는 탭에 붙어 할일을 돌린 뒤(던져도) 네이티브로 되돌린다.
  * 시험 대상 앱의 웹뷰(`WEBVIEW_<꾸러미>`)가 먼저고, 없으면 첫 웹뷰다 — Chrome 맞춤 탭(`WEBVIEW_chrome`)이 같이 떠 있을 수 있다.
  * 앱 것이 아닌 웹뷰를 기다리는 동안 Chrome 첫 실행 화면 · 알림 안내가 앞에 있으면 닫는다. 그 화면이 떠 있어도 WEBVIEW_chrome 이 목록에 있을 수 있어 맥락을 고르기 전에 본다.
  * 닫으면 10초를 새로 기다린다. Chrome 이 첫 실행 뒤 맞춤 탭을 여는 시간이 앞 기다림에 묻히지 않게 한다.
@@ -99,6 +111,7 @@ export async function 웹뷰에서<값>(driver: AppDriver, 할일: () => Promise
   await driver.switchContext(웹);
   웹맥락.set(driver, 웹);
   try {
+    await 보이는탭으로(driver);
     return await 할일();
   } finally {
     try {
