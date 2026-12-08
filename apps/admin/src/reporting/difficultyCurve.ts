@@ -10,7 +10,7 @@ export const 곡선있음 = (stages: readonly Pick<곡선칸, 'power'>[]): boole
 
 const 글 = (v: string): string => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 // 인원 선 색. 밝은 · 어두운 바탕 모두에서 읽히는 중간 밝기 넷이고, 인원이 넷을 넘으면 회색
-const 선색 = ['#2a6fdb', '#e0731f', '#1d9a6c', '#b4459a'];
+export const 선색 =['#2a6fdb', '#e0731f', '#1d9a6c', '#b4459a'];
 // 기획 난이도 띠. 지도 글의 말 그대로 받고, 모르는 말은 회색 띠
 const 띠색: Record<string, string> = { 쉬움: '#1d9a6c', 보통: '#d4a106', 어려움: '#e0731f', 지옥: '#d23c3c' };
 const 상한 = 128;
