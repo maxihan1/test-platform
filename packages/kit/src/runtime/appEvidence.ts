@@ -5,10 +5,11 @@ import { join } from 'node:path';
 
 import type { AppDriver } from './app.js';
 import { 로컬실행폴더 } from './artifacts.js';
+import { 네이티브에서 } from './webview.js';
 
 export const APP_SCREEN_FILE = 'app-screen.xml';
 export const APP_ERRORS_FILE = 'app-errors.txt';
-/** 프로시저는 케이스마다 그 구간이 닫힌 순간의 화면 구조를 따로 둔다 — 위 파일은 프로시저 끝 화면이다 */
+/** 프로시저는 케이스마다 처음 Fail 난 단계의 화면 구조를 따로 둔다(Fail 단계 없이 끝났으면 그 구간이 닫힌 순간) — 위 파일은 프로시저 끝 화면이다 */
 export const 케이스화면구조파일 = (tcId: string): string => `app-screen-${tcId}.xml`;
 
 const 오류줄최대 = 200;
@@ -44,9 +45,9 @@ async function 남긴다(이름: string, 만든다: () => Promise<string | null>
   }
 }
 
-/** 지금 화면 구조(Appium page source) — 사진만으로는 화면에 무엇이 있었는지 몰라 짐작으로 수정했다 */
+/** 지금 화면 구조(Appium page source) — 사진만으로는 화면에 무엇이 있었는지 몰라 짐작으로 수정했다. 웹뷰 구간 안에서 Fail 나도 웹 HTML 이 아니라 네이티브 구조를 남긴다 */
 export function 화면구조를남긴다(driver: AppDriver, 이름: string = APP_SCREEN_FILE): Promise<void> {
-  return 남긴다(이름, () => driver.getPageSource());
+  return 남긴다(이름, () => 네이티브에서(driver, () => driver.getPageSource()));
 }
 
 /** 이 연결 동안 logcat 의 오류 수준 줄 · 앱이 죽거나 멈춘 줄, 200줄까지(죽거나 멈춘 줄은 늘 남기고 나머지는 뒤에서). 없으면 파일을 안 만든다 */
