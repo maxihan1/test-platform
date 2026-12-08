@@ -104,7 +104,7 @@ export function 화면표({ data, 칸누름 }: { data: CompatRunResult; 칸누�
   const t = use말();
   const [다보기, set다보기] = useState(false);
   const { 의심, 미점검만 } = 표줄가르기(data.rows);
-  // 의심 줄이 없으면 접을 까닭이 없다 — 미점검 줄만으로 표를 채운다
+  // 의심 줄이 없으면 접을 이유가 없다 — 미점검 줄만으로 표를 채운다
   const 보일줄 = 다보기 || 의심.length === 0 ? [...의심, ...미점검만] : 의심;
   const 줄 = (r: CompatRow) => (
     <tr key={r.key}>
@@ -174,26 +174,29 @@ export function 화면표({ data, 칸누름 }: { data: CompatRunResult; 칸누�
 }
 
 /** 미점검 줄을 (이유 · 디바이스) 가 같은 것끼리 모은다. 처음 나온 차례를 지킨다 */
-function 모은줄(줄들: ReturnType<typeof 미점검들>): { 열쇠: string; 까닭: string; 디바이스: string[]; 화면들: string[] }[] {
+/**
+ * 같은 이유 · 같은 디바이스로 못 본 화면이 셋 이상이면 한 줄로 모은다 — 실행 21265 는 18줄이 모두 같은 이유였다 (2026-12-08 CUX).
+ * 모으지 않은 이유는 지금처럼 화면마다 한 줄에 그 화면의 이유를 다 적는다. 한 화면이 여러 줄로 갈라지지 않게 한다
+ */
+function 모으기(줄들: ReturnType<typeof 미점검들>) {
+  const 열쇠 = (x: { 까닭: string; 디바이스: string[] }) => `${x.까닭}|${x.디바이스.join(',')}`;
   const m = new Map<string, { 열쇠: string; 까닭: string; 디바이스: string[]; 화면들: string[] }>();
   for (const 줄 of 줄들)
     for (const x of 줄.까닭들) {
-      const 열쇠 = `${x.까닭}|${x.디바이스.join(',')}`;
-      const 앞 = m.get(열쇠) ?? {
-        열쇠,
-        까닭: x.까닭,
-        디바이스: x.디바이스,
-        화면들: [],
-      };
+      const 앞 = m.get(열쇠(x)) ?? { 열쇠: 열쇠(x), 까닭: x.까닭, 디바이스: x.디바이스, 화면들: [] };
       앞.화면들.push(줄.name);
-      m.set(열쇠, 앞);
+      m.set(열쇠(x), 앞);
     }
-  return [...m.values()];
+  const 모음 = [...m.values()].filter((x) => x.화면들.length >= 3);
+  const 모은 = new Set(모음.map((x) => x.열쇠));
+  const 남은 = 줄들.map((줄) => ({ ...줄, 까닭들: 줄.까닭들.filter((x) => !모은.has(열쇠(x))) })).filter((줄) => 줄.까닭들.length > 0);
+  return { 모음, 남은 };
 }
 
 export function 미점검구획({ data, 세트주소 }: { data: CompatRunResult; 세트주소: string }) {
   const t = use말();
   const 줄들 = 미점검들(data.rows, data.devices, t);
+  const 묶음 = 모으기(줄들);
   return (
     <section className="compat-panel" id="cr-unchecked" aria-labelledby="cr-un">
       <div className="cr-head">
@@ -208,31 +211,29 @@ export function 미점검구획({ data, 세트주소 }: { data: CompatRunResult;
           <span>{줄.글}</span>
         </div>
       ))}
-      {모은줄(줄들).map((묶음) =>
-        묶음.화면들.length >= 3 ? (
-          // 같은 이유 · 같은 디바이스로 못 본 화면이 셋 이상이면 한 줄로 모은다 — 실행 21265 는 18줄이 모두 같은 이유였다 (2026-12-08 CUX)
-          <div key={묶음.열쇠} className="cr-line">
-            <b>{t('화면 {수}개', { 수: 묶음.화면들.length })}</b>
-            <span>
-              <span className="cr-why">
-                {t('{수}대 미점검', { 수: 묶음.디바이스.length })} — {묶음.까닭} <span className="compat-faint">({묶음.디바이스.join(' · ')})</span>
-              </span>
-              <span className="compat-faint cr-names">{묶음.화면들.join(' · ')}</span>
+      {묶음.모음.map((x) => (
+        <div key={x.열쇠} className="cr-line">
+          <b>{t('화면 {수}개', { 수: x.화면들.length })}</b>
+          <span>
+            <span className="cr-why">
+              {t('{수}대 미점검', { 수: x.디바이스.length })} — {x.까닭} <span className="compat-faint">({x.디바이스.join(' · ')})</span>
             </span>
-          </div>
-        ) : (
-          묶음.화면들.map((이름, n) => (
-            <div key={`${묶음.열쇠}-${String(n)}`} className="cr-line">
-              <b>{이름}</b>
-              <span>
-                <span className="cr-why">
-                  {t('{수}대 미점검', { 수: 묶음.디바이스.length })} — {묶음.까닭} <span className="compat-faint">({묶음.디바이스.join(' · ')})</span>
-                </span>
+            <span className="compat-faint cr-names">{x.화면들.join(' · ')}</span>
+          </span>
+        </div>
+      ))}
+      {묶음.남은.map((줄) => (
+        <div key={줄.key} className="cr-line">
+          <b>{줄.name}</b>
+          <span>
+            {줄.까닭들.map((x) => (
+              <span key={x.까닭} className="cr-why">
+                {t('{수}대 미점검', { 수: x.디바이스.length })} — {x.까닭} <span className="compat-faint">({x.디바이스.join(' · ')})</span>
               </span>
-            </div>
-          ))
-        ),
-      )}
+            ))}
+          </span>
+        </div>
+      ))}
       <div className="cr-line">
         <b>{t('참고 · 미커버 화면 {수}', { 수: data.uncovered.length })}</b>
         <span>

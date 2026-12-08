@@ -31,9 +31,16 @@ function 도는진행({ runId }: { runId: number }) {
   if (r.data === null) return <span className="cr-state now">{t('실행 중')}</span>;
   const 끝 = r.data.devices.filter(끝났나).length;
   const 점검 = r.data.devices.reduce((a, d) => ({ done: a.done + d.checks.done, total: a.total + d.checks.total }), { done: 0, total: 0 });
-  // 점검만 남은 상태가 있으면 받은 장 수 대신 그 진행을 적는다 (§3.13 "점검 진행 표시")
-  const 점검글 = r.data.devices.map((d) => 점검중글(d, Date.now(), t)).find((x) => x !== null);
-  if (점검글 !== undefined) return <span className="cr-state now">{t('실행 중 · 점검 상태 {끝난} / {전체}', { 끝난: 끝, 전체: r.data.devices.length })} · {점검글}</span>;
+  // 모든 상태의 케이스가 완료되고 점검만 남았을 때만 받은 장 수 대신 그 진행을 적는다. 화면 수는 연결 전체의 합이다 (§3.13 "점검 진행 표시")
+  const 점검글 = 점검중글(
+    {
+      cases: r.data.devices.reduce((a, d) => ({ done: a.done + d.cases.done, total: a.total + d.cases.total }), { done: 0, total: 0 }),
+      checking: r.data.devices.flatMap((d) => d.checking ?? []),
+    },
+    Date.now(),
+    t,
+  );
+  if (점검글 !== null) return <span className="cr-state now">{t('실행 중 · 점검 상태 {끝난} / {전체}', { 끝난: 끝, 전체: r.data.devices.length })} · {점검글}</span>;
   return (
     <span className="cr-state now">
       {t('실행 중 · 점검 상태 {끝난} / {전체} · AI 점검 {점검} / {총}장', { 끝난: 끝, 전체: r.data.devices.length, 점검: 점검.done, 총: 점검.total })}

@@ -46,7 +46,8 @@ export function CompatReview({
   on고름: (키: string) => void;
   쓰나: boolean;
   누르는중: string | null;
-  on판정: (c: CompatCard, v: 판정) => void;
+  /** 저장되면 true — 그때만 다음 카드로 넘어간다 */
+  on판정: (c: CompatCard, v: 판정) => Promise<boolean>;
 }) {
   const t = use말();
   const 언어 = use언어();
@@ -70,9 +71,10 @@ export function CompatReview({
     on고름(카드키(x.c));
     set짝보기(false);
   };
-  // 이미 누른 판정을 다시 누르면 미판정으로 되돌린다 (§3.13 "판정은 칸마다 하나다")
+  const 칸 = (x: Pick<CompatCard, 'key' | 'seq'>) => `${x.key}#${String(x.seq)}`;
+  // 이미 누른 판정을 다시 누르면 미판정으로 되돌린다 (§3.13 "판정은 칸마다 하나다"). 그 칸을 판정하는 중이면 단추처럼 단축키도 막는다
   const 묻기 = (v: NonNullable<판정>) => {
-    if (지금 !== undefined)
+    if (지금 !== undefined && 누르는중 !== 칸(지금.c))
       set물음({
         c: 지금.c,
         v: 지금.c.verdict === v ? null : v,
@@ -83,7 +85,8 @@ export function CompatReview({
   // ← → 로 넘기고 C · N 으로 판정한다. 확인 창이 떠 있으면 창이 키를 받는다
   useEffect(() => {
     const 키 = (e: KeyboardEvent) => {
-      if (물음 !== null || 입력중(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+      // 다른 창(실행 중 창 등)이 위에 떠 있으면 뒤 화면을 움직이지 않는다
+      if (물음 !== null || 입력중(e) || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('[aria-modal="true"]') !== null) return;
       if (e.key === 'ArrowRight') 가기(자리 + 1);
       else if (e.key === 'ArrowLeft') 가기(자리 - 1);
       else if (쓰나 && (e.key === 'c' || e.key === 'C')) 묻기('CONFIRMED');
@@ -210,7 +213,7 @@ export function CompatReview({
                     className="btn ghost"
                     aria-pressed={c.verdict === v}
                     aria-keyshortcuts={v === 'CONFIRMED' ? 'C' : 'N'}
-                    disabled={누르는중 === `${c.key}#${String(c.seq)}`}
+                    disabled={누르는중 === 칸(c)}
                     onClick={() => 묻기(v)}
                   >
                     {t(판정글[v])}
@@ -239,22 +242,26 @@ export function CompatReview({
           확인={물음.v === null ? t('미판정으로 변경') : 물음.v === 'CONFIRMED' ? t('결함 확정') : t('결함 아님')}
           onClose={() => set물음(null)}
           on확인={() => {
+            const { c: 판정한, v } = 물음;
             set물음(null);
-            on판정(물음.c, 물음.v);
-            // 판정했으면 다음 미판정 카드로 넘어간다 — 열 장을 판정하는 동안 목록으로 손이 가지 않게 한다
-            if (물음.v === null) return;
-            const 다음 = 줄.findIndex((x, n) => n > 자리 && x.c.verdict === null);
-            const 앞 = 줄.findIndex((x, n) => n < 자리 && x.c.verdict === null);
-            if (다음 >= 0) 가기(다음);
-            else if (앞 >= 0) 가기(앞);
+            void on판정(판정한, v).then((됐나) => {
+              // 판정이 저장됐을 때만 다음 미판정 카드로 넘어간다 — 열 장을 판정하는 동안 목록으로 손이 가지 않게 한다.
+              // 판정은 칸(화면 × 디바이스)마다 하나라 같은 칸의 다른 카드도 같이 판정됐다. 그 카드는 건너뛴다
+              if (!됐나 || v === null) return;
+              const 남은 = (x: { c: CompatCard }, n: number) => x.c.verdict === null && 칸(x.c) !== 칸(판정한) && n !== 자리;
+              const 다음 = 줄.findIndex((x, n) => n > 자리 && 남은(x, n));
+              const 앞 = 줄.findIndex((x, n) => n < 자리 && 남은(x, n));
+              if (다음 >= 0) 가기(다음);
+              else if (앞 >= 0) 가기(앞);
+            });
           }}
         >
           <p>
             {물음.v === null
-              ? t('이 카드의 판정을 비우고 미판정으로 저장합니다')
+              ? t('이 디바이스에서 찍힌 이 화면의 카드를 모두 미판정으로 저장합니다')
               : 물음.v === 'CONFIRMED'
-                ? t('이 카드를 결함 확정으로 저장하고 판정한 사람과 시각을 함께 남깁니다. 같은 단추를 다시 누르면 미판정으로 돌아갑니다')
-                : t('이 카드를 결함 아님으로 저장하고 판정한 사람과 시각을 함께 남깁니다. 같은 단추를 다시 누르면 미판정으로 돌아갑니다')}
+                ? t('이 디바이스에서 찍힌 이 화면의 카드를 모두 결함 확정으로 저장하고 판정한 사람과 시각을 함께 남깁니다. 같은 단추를 다시 누르면 미판정으로 돌아갑니다')
+                : t('이 디바이스에서 찍힌 이 화면의 카드를 모두 결함 아님으로 저장하고 판정한 사람과 시각을 함께 남깁니다. 같은 단추를 다시 누르면 미판정으로 돌아갑니다')}
           </p>
         </확인창>
       )}

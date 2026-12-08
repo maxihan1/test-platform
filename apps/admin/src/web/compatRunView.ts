@@ -96,7 +96,9 @@ export function 진행(r: Pick<CompatRunResult, 'devices' | 'cards' | 'run'>, �
 export function 점검중글(d: Pick<CompatRunDevice, 'cases' | 'checking'>, 지금: number, t: 번역): string | null {
   const 연결 = d.checking ?? [];
   if (연결.length === 0 || d.cases.done < d.cases.total) return null;
-  const 분 = Math.max(0, Math.floor((지금 - Math.min(...연결.map((c) => Date.parse(c.since)))) / 60000));
+  // 시각을 못 읽은 연결은 분에서 뺀다 — 다 못 읽으면 0분이다
+  const 시각들 = 연결.map((c) => Date.parse(c.since)).filter((x) => !Number.isNaN(x));
+  const 분 = 시각들.length === 0 ? 0 : Math.max(0, Math.floor((지금 - Math.min(...시각들)) / 60000));
   const 장 = 연결.some((c) => c.screens === null) ? null : 연결.reduce((a, c) => a + (c.screens ?? 0), 0);
   return 장 === null ? t('AI 점검 중 · {분}분째', { 분 }) : t('AI 점검 중 · 화면 {장}장 · {분}분째', { 장, 분 });
 }
@@ -195,7 +197,7 @@ export function 네모자리(box: readonly number[], 가로: number, 세로: num
  * 그 사진에 「터치 직전」을 붙이면 그 단계에서 누른 다른 화면을 가리킨다 (2026-11-07 COMPAT-F1-08 뒤 사용자)
  */
 // 비전 ui-check.json 의 before 값(비전 안내서 10절) → 카드 문구. 나머지 누르기 · 글자 넣기는 「터치 직전」, 빈 값은 찍은 때를 모르니 꼬리를 안 단다
-// 게임 명령은 `game <명령>` 으로 온다. PC 게임 키 명령에 「터치 직전」을 붙이면 없던 터치를 가리킨다 (2026-12-08 CUX — 실행 21265 실측)
+// 게임 명령은 `game <명령>` 으로 온다. PC 게임 키 명령에 "터치 직전"을 붙이면 없던 터치를 가리킨다 (2026-12-08 CUX — 실행 21265 실측)
 const 찍은때글: Record<string, string> = {
   back: '{번호} {단계}단계 · 뒤로 가기 직전 캡처',
   'session/delete': '{번호} {단계}단계 · 테스트 종료 직전 캡처',

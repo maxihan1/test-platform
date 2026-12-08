@@ -239,11 +239,12 @@ export const 호환성말: Record<string, string> = {
   '{이름} 화면을 결함 아님으로 판정할까요?': 'Mark the {이름} screen as not a defect?',
   '{이름} 화면을 미판정으로 변경할까요?': 'Set the {이름} screen back to unreviewed?',
   '미판정으로 변경': 'Set to unreviewed',
-  '이 카드의 판정을 비우고 미판정으로 저장합니다': 'Clears the verdict on this card and saves it as unreviewed',
-  '이 카드를 결함 확정으로 저장하고 판정한 사람과 시각을 함께 남깁니다. 같은 단추를 다시 누르면 미판정으로 돌아갑니다':
-    'Saves this card as a confirmed defect with who judged it and when. Press the same button again to set it back to unreviewed',
-  '이 카드를 결함 아님으로 저장하고 판정한 사람과 시각을 함께 남깁니다. 같은 단추를 다시 누르면 미판정으로 돌아갑니다':
-    'Saves this card as not a defect with who judged it and when. Press the same button again to set it back to unreviewed',
+  // 판정은 칸(화면 × 디바이스)마다 하나라 같은 칸의 카드가 모두 같이 판정된다 (2026-12-08 CUX 끝 검사)
+  '이 디바이스에서 찍힌 이 화면의 카드를 모두 미판정으로 저장합니다': 'Sets every card of this screen on this device back to unreviewed',
+  '이 디바이스에서 찍힌 이 화면의 카드를 모두 결함 확정으로 저장하고 판정한 사람과 시각을 함께 남깁니다. 같은 단추를 다시 누르면 미판정으로 돌아갑니다':
+    'Saves every card of this screen on this device as a confirmed defect with who judged it and when. Press the same button again to set it back to unreviewed',
+  '이 디바이스에서 찍힌 이 화면의 카드를 모두 결함 아님으로 저장하고 판정한 사람과 시각을 함께 남깁니다. 같은 단추를 다시 누르면 미판정으로 돌아갑니다':
+    'Saves every card of this screen on this device as not a defect with who judged it and when. Press the same button again to set it back to unreviewed',
   '호환성 세트를 저장할까요?': 'Save the compatibility set?',
   '세트 이름과 디바이스, 직접 추가한 케이스를 서버에 저장합니다. 새 세트면 저장한 뒤 세트 화면으로 옮기고, 다시 저장하면 수정한 값으로 저장합니다':
     'Saves the set name, devices and added cases. A new set opens its own page after saving; saving again keeps the edited values',

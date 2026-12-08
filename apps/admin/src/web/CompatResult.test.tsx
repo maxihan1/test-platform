@@ -136,4 +136,21 @@ describe('호환성 결과', () => {
     render(<CompatResult runId={21107} service="DMA" 쓰나 />);
     expect(await screen.findByRole('dialog', { name: '출시 전 점검 · 호환성 실행 중' })).toBeTruthy();
   });
+
+  it('판정은 칸마다 하나라 같은 칸의 다른 카드는 건너뛰고 다음 칸의 미판정 카드로 넘어간다 · 저장에 실패하면 그 카드에 머문다', async () => {
+    const 읽기 = vi.spyOn(compatApi, 'run').mockResolvedValue(결과({ cards: [카드('/cart', 1, 11), 카드('/cart', 1, 12), 카드('/cart', 2, 13)] }));
+    render(<CompatResult runId={21107} service="DMA" 쓰나 />);
+    await screen.findByText('출시 전 점검 · 호환성 결과');
+    const 차례 = () => screen.getByRole('region', { name: '장바구니' }).querySelector('.rv-head .mono')?.textContent;
+    const 판정 = vi.spyOn(compatApi, 'verdict').mockRejectedValueOnce(new Error('끊김')).mockResolvedValue({});
+    fireEvent.keyDown(window, { key: 'c' });
+    물음누름('결함 확정');
+    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+    expect(차례()).toBe('1 / 3');
+    fireEvent.keyDown(window, { key: 'c' });
+    물음누름('결함 확정');
+    await waitFor(() => expect(판정).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(차례()).toBe('3 / 3'));
+    expect(읽기).toHaveBeenCalled();
+  });
 });

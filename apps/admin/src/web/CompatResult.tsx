@@ -62,15 +62,17 @@ export function CompatResult({ runId, service, 쓰나 }: { runId: number; servic
   const 케이스수 = Math.max(0, ...data.devices.map((d) => d.cases.total));
   const 기록주소 = `#/runs/compat?service=${encodeURIComponent(service)}`;
 
-  async function 판정(c: CompatCard, v: CompatCard['verdict']) {
+  async function 판정(c: CompatCard, v: CompatCard['verdict']): Promise<boolean> {
     const 열쇠 = `${c.key}#${String(c.seq)}`;
     set누르는중(열쇠);
     set오류(null);
     try {
       await compatApi.verdict(runId, c.key, c.seq, v);
       await res.reload();
+      return true;
     } catch (err) {
       set오류(message(err, 언어));
+      return false;
     } finally {
       set누르는중(null);
     }
@@ -125,7 +127,7 @@ export function CompatResult({ runId, service, 쓰나 }: { runId: number; servic
               on고름={set고른}
               쓰나={쓰나}
               누르는중={누르는중}
-              on판정={(c, v) => void 판정(c, v)}
+              on판정={판정}
             />
           </>
         )}
@@ -137,7 +139,10 @@ export function CompatResult({ runId, service, 쓰나 }: { runId: number; servic
               if (미점검) return 내려가기('cr-unchecked');
               // 확정만 보는 중이면 미판정 카드가 숨어 있다 — 전체로 돌려 보이게 한다
               if (거름 === '결함 확정') set거름('전체');
-              const 첫 = data.cards.find((c) => c.key === key && c.seq === seq);
+              // 목록에 보이는 차례(미판정 먼저)의 첫 카드를 연다 — 표의 미판정 칸을 눌렀는데 판정한 카드가 열리지 않게
+            const 첫 = 카드묶기(data.rows, data.cards, 거름 === '결함 확정' ? '전체' : 거름)
+              .flatMap((m) => m.cards)
+              .find((c) => c.key === key && c.seq === seq);
               if (첫 !== undefined) set고른(카드키(첫));
               내려가기('cr-review');
             }}
