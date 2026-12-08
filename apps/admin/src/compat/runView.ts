@@ -1,5 +1,6 @@
 // 호환성 실행 결과를 모아 통로 꼴로 — 결과 화면 · 세트 목록 최근 실행 · 실행 기록 줄 · 알림이 같이 읽는다 (도메인/호환성 §7 「결과」)
 
+import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { 볼륨파일, 볼륨파일읽기 } from '../artifactFile.js';
@@ -36,9 +37,16 @@ async function 프로시저지금(devices: 상태보임[], 케이스들: readonl
   });
 }
 
+/**
+ * 서버 볼륨에 이미 있는 파일만 본다. 볼륨파일은 없는 파일을 테스트 실행기에 물어 받아 오는데, 결과 화면은 2초마다 읽어 없는 파일마다 그 요청이 쌓인다.
+ * 호환성은 서버 테스트 실행기(RUNNER_URL)로만 돌아 같은 볼륨에 놓인다
+ */
+const 볼륨에있다 = (경로: string) => access(경로).then(() => true, () => false);
+
 /** 볼륨의 JSON 파일. 없으면 null 이고, 못 읽으면 로그만 남긴다 — 진행 표시 · 두 번째 그림이 빠질 뿐 결과는 보인다 */
 async function JSON읽기(경로: string): Promise<unknown> {
   try {
+    if (!(await 볼륨에있다(경로))) return null;
     return JSON.parse((await 볼륨파일읽기(경로)).toString('utf8')) as unknown;
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== 'ENOENT') console.error(`[compat] ${경로} 를 읽지 못했다: ${e instanceof Error ? e.message : String(e)}`);
@@ -68,8 +76,9 @@ async function 두번째읽기(runId: number, 케이스들: readonly 실행케�
     const 폴더 = 점검폴더(runId, 폴더번호(c));
     if (!점검들.has(폴더번호(c))) 점검들.set(폴더번호(c), JSON읽기(join(폴더, 'ui-check.json')).then(점검읽기));
     const 줄 = (await 점검들.get(폴더번호(c)))?.screens.find((x) => x.file === s.file);
-    if (줄?.second === undefined) return [];
+    // Device VISION 은 의심이 나온 줄의 B 만 남기고 second.file 에 적는다. 이름은 이미지 통로와 같이 <A 이름>-b.png 로 고정이다 (§3.13 "두 장 판정")
     const B = s.file!.replace(/\.png$/, '-b.png');
+    if (줄?.second?.file !== B || !(await 볼륨에있다(join(폴더, B)))) return [];
     const 있음 = await 볼륨파일(join(폴더, B)).catch((e: unknown) => {
       console.error(`[compat] 두 번째 그림 ${B} 를 확인하지 못했다: ${e instanceof Error ? e.message : String(e)}`);
       return null;

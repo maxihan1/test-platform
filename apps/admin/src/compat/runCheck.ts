@@ -91,14 +91,15 @@ async function Chrome점검(곳: 팜곳, id: number, sid: string): Promise<점�
   const 점검 = 점검읽기((() => { try { return JSON.parse(원문) as unknown; } catch { return null; } })());
   if (점검 === null) return 점검;
   const 폴더 = 점검폴더(곳.runId, id);
-  await mkdir(폴더, { recursive: true });
   if (점검.status === 'checking') {
     // 테스트 실행기와 같이 화면 줄 수를 남긴다. 보여 주기만 하므로 못 남겨도 기다리기는 이어 간다
-    await writeFile(join(폴더, `${진행파일}.part`), JSON.stringify({ screens: 점검.screens.length, at: new Date().toISOString() }))
+    await mkdir(폴더, { recursive: true })
+      .then(() => writeFile(join(폴더, `${진행파일}.part`), JSON.stringify({ screens: 점검.screens.length, at: new Date().toISOString() })))
       .then(() => rename(join(폴더, `${진행파일}.part`), join(폴더, 진행파일)))
       .catch((e: unknown) => console.error(`[compat] 케이스 ${id} 의 Chrome 점검 진행을 남기지 못했다: ${글(e)}`));
     return 점검;
   }
+  await mkdir(폴더, { recursive: true });
   // 두 번째 그림(ui-NNN-b.png)도 받고 점검 파일도 둔다 — 결과 카드가 두 그림의 시각 차이를 읽는다 (§3.13 "두 장 판정")
   for (const f of new Set(점검.screens.flatMap((x) => [x.file, x.second?.file].filter((n): n is string => n !== undefined && 그림이름.test(n))))) {
     try {

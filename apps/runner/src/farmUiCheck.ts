@@ -69,7 +69,14 @@ async function 한번받는다(폴더: string, base: string, headers: Record<str
   // 세션이 안 닫혔으면 아직 기다린다. 점검 파일이 목록에 있으면 진행만 읽는다 (§3.13 "점검 진행 표시")
   if (점검주소 === undefined) return 목록?.ready === false ? 'checking' : 'none';
   const 원문 = await (await 받기(점검주소)).text();
-  const 결과 = JSON.parse(원문) as { status?: unknown; screens?: { file?: unknown; second?: { file?: unknown } }[] };
+  let 결과: { status?: unknown; screens?: { file?: unknown; second?: { file?: unknown } }[] };
+  try {
+    결과 = JSON.parse(원문) as typeof 결과;
+  } catch (err) {
+    // 세션 중에는 Device VISION 이 쓰는 중인 파일을 읽을 수 있다 — 오류가 아니라 아직 점검 중이다
+    if (목록?.ready === false) return 'checking';
+    throw err;
+  }
   // 점검 중인 파일은 두지 않는다 — admin 이 덜 된 결과로 화면 줄을 쓰지 않게
   if (결과.status === 'checking') {
     진행((결과.screens ?? []).length);
