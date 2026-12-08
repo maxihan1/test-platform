@@ -92,23 +92,14 @@ export function 장면뿌리들(기록: string): Set<string> {
  * 화면 파일 틀이 지나는 장면 첫 화면. 호환성만 쓴다(미검증 셈은 장면 첫 화면을 안 덮는다, 2026-12-07 사용자).
  * 장면이 적힌 틀은 그 장면, `*` 틀은 장면 첫 화면 기록에 틀의 첫 마디가 뿌리로 있는 장면이다(첫 마디 안 `:n` 은 숫자 아무거나). 찾은 화면에 있는 것만 낸다.
  * 장소 틀(`…/zone:…`)은 장면 첫 화면을 지나지 않는다. 장소는 장소 줄로 따로 센다.
- * ponytail: `*` 는 같은 뿌리가 있는 장면을 다 지난 것으로 본다(HUD 를 같이 쓰는 튜토리얼 장면도). 장면이 갈려 문제가 되면 화면 파일이 장면을 적는다
+ * `*` 틀의 뿌리를 여러 장면이 같이 쓰면(스테이지 HUD 를 쓰는 튜토리얼) 어느 장면인지 몰라 아무 장면도 지나지 않는다.
+ * 그 장면을 지났는지는 호환성의 찍힌 몫이 맡는다(호환성 §3.13 결정 18 · 실행 21266 에서 BossRoom1_2 · BossRoom3 이 미점검으로 보였다)
  */
 export function 지나는장면첫화면(파일틀: string, 찾은: ReadonlySet<string>, 장면뿌리: ReadonlyMap<string, ReadonlySet<string>>): string[] {
   const m = /^game:([^/]+)\/([^/]+)/.exec(파일틀);
   if (m === null || m[2]!.startsWith('zone:')) return [];
   if (m[1] !== '*') return 찾은.has(`game:${m[1]}`) ? [`game:${m[1]}`] : [];
   const 뿌리무늬 = new RegExp(`^${m[2]!.split(new RegExp(번호자리.source, 'gu')).map(글자로).join('\\d+')}$`, 'u');
-  return [...장면뿌리].filter(([k, 뿌리]) => 찾은.has(k) && [...뿌리].some((r) => 뿌리무늬.test(r))).map(([k]) => k);
-}
-
-/** 화면 파일 틀(무늬 · 요소일 수 있다)이 덮는 찾은 화면 열쇠들 — 호환성이 게임 화면 주소 · 여는 주소 대신 이것을 화면으로 센다 */
-export function 닿는찾은화면(파일틀: string, 찾은: ReadonlySet<string>): string[] {
-  const 모음 = new Set<string>();
-  for (const c of 덮는후보들(파일틀)) {
-    if (찾은.has(c)) 모음.add(c);
-    const 무늬 = 게임무늬(c);
-    if (무늬 !== null) for (const k of 찾은) if (무늬.test(k)) 모음.add(k);
-  }
-  return [...모음];
+  const 장면들 = [...장면뿌리].filter(([k, 뿌리]) => 찾은.has(k) && [...뿌리].some((r) => 뿌리무늬.test(r))).map(([k]) => k);
+  return 장면들.length === 1 ? 장면들 : [];
 }

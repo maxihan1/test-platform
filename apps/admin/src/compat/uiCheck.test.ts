@@ -163,6 +163,35 @@ describe('화면줄들', () => {
     );
     expect(줄.map((x) => x.key)).toEqual(['app:.MainActivity/order', 'app:.MainActivity/order', 'unknown:DMA-UI-031#2']);
   });
+
+  it('옛 SDK PC 게임은 같은 장면 그림 모두에 있는 2단계 이상 경로를 단서에서 빼고, visibleOnly 면 그대로 쓴다 (실행 21266 EndingUI)', () => {
+    const pc: 화면파일[] = [
+      { file: 'hud', key: 'game:*/BossRoomHudCanvas', 글: '' },
+      { file: 'ending', key: 'game:*/BossRoomHudCanvas/EndingUIRoot/EndingUI', 글: '' },
+      { file: 'setting', key: 'game:MainMenu/MainMenu UI Canvas/SettingPanel', 글: '' },
+    ];
+    const 숨긴창 = ['/BossRoomHudCanvas', '/BossRoomHudCanvas/EndingUIRoot', '/BossRoomHudCanvas/EndingUIRoot/EndingUI'];
+    const 줄들 = (visibleOnly?: true) =>
+      화면줄들(
+        점검읽기({
+          status: 'done',
+          screens: [
+            { before: 'game key-down', at: '2026-12-08T00:00:01.000Z', status: 'done', issues: [], game: { scene: 'BossRoom1_2', paths: [...숨긴창, '/BossRoomHudCanvas/WaveRoot'], visibleOnly } },
+            { before: 'game key-up', at: '2026-12-08T00:00:02.000Z', status: 'done', issues: [], game: { scene: 'BossRoom1_2', paths: 숨긴창, visibleOnly } },
+            // 로딩 중이라 단서가 빈 줄은 늘 있는 경로를 정할 때 넣지 않는다
+            { before: 'game key', at: '2026-12-08T00:00:02.500Z', status: 'done', issues: [], game: { scene: 'BossRoom1_2', paths: [], visibleOnly } },
+            // 같은 장면 줄이 하나뿐이면 뺄 것을 정할 수 없어 그대로 쓴다
+            { before: 'game click', at: '2026-12-08T00:00:03.000Z', status: 'done', issues: [], game: { scene: 'MainMenu', paths: ['/MainMenu UI Canvas', '/MainMenu UI Canvas/SettingPanel'], visibleOnly } },
+          ],
+        })!,
+        'CAT-FN-PLANT-011',
+        pc,
+        Date.parse('2026-12-08T00:00:04.000Z'),
+        [{ seq: 1, durationMs: 4000 }],
+      ).map((x) => x.key);
+    expect(줄들()).toEqual(['game:*/BossRoomHudCanvas', 'game:*/BossRoomHudCanvas', 'unknown:CAT-FN-PLANT-011#1', 'game:MainMenu/MainMenu UI Canvas/SettingPanel']);
+    expect(줄들(true)).toEqual(['game:*/BossRoomHudCanvas/EndingUIRoot/EndingUI', 'game:*/BossRoomHudCanvas/EndingUIRoot/EndingUI', 'unknown:CAT-FN-PLANT-011#1', 'game:MainMenu/MainMenu UI Canvas/SettingPanel']);
+  });
 });
 
 describe('한도케이스', () => {
