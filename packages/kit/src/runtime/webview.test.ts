@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AppDriver } from './app.js';
-import { 뜰때까지, 먼저뜨는것, 보이나, 움직이는화면에서, 토스트글 } from './appParts.js';
+import { 뜰때까지, 먼저뜨는것, 보이나, 움직이는화면에서, 칸에적기, 토스트글, type 앱요소 } from './appParts.js';
 import { PNG } from './highlight.js';
 import { stepScope } from './context.js';
 import { 앱을지켜본다 } from './highlight.js';
@@ -193,6 +193,15 @@ describe('구간 안의 부품', () => {
       await expect(토스트글(폰.driver, 'id=toast')).rejects.toThrow('토스트글 은 웹 맥락에서는 못 쓴다');
     });
     expect(await 보이나(폰.driver, '~주문')).toBe(true);
+  });
+
+  it('칸에적기 는 웹 요소에 긴 글을 한 번에 addValue 로 넣는다 — mobile 명령은 웹 요소 번호를 모른다', async () => {
+    const 폰 = 가짜폰();
+    const 글 = '가'.repeat(5_000);
+    const 칸 = { parent: 폰.driver, elementId: 'web-el-1', clearValue: vi.fn(), addValue: vi.fn(), executeScript: vi.fn() };
+    await 웹뷰에서(폰.driver, () => 칸에적기(칸 as unknown as 앱요소, 글));
+    expect(칸.addValue.mock.calls).toEqual([[글]]);
+    expect(칸.executeScript).not.toHaveBeenCalled();
   });
 
   it('움직이는화면에서 는 설정을 바꿀 때마다 네이티브로 갔다 웹 맥락으로 돌아온다', async () => {
