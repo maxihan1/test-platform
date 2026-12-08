@@ -48,9 +48,27 @@ async function 맥락들(driver: AppDriver): Promise<string[]> {
   return 목록.map((x) => (typeof x === 'string' ? x : x.id));
 }
 
+const 크롬 = 'com.android.chrome:id/';
+// 신규 디바이스 · Chrome 데이터 삭제 · 업데이트 뒤에는 맞춤 탭보다 Chrome 첫 실행 화면이 먼저 떠 웹 화면을 가린다(MDA 작성 #16251 TP-190).
+// 첫 실행 화면을 닫으면 알림 안내가 이어 뜬다. 한 번에 둘 중 하나를 묻는다 — 아무것도 없을 때(거의 늘) 찾기가 한 번이다
+const 크롬첫화면 = `android=new UiSelector().resourceIdMatches("${크롬}(signin_fre_dismiss_button|notification_permission_rationale_title)")`;
+
+/** Chrome 첫 실행 화면이면 닫고 true. 계정으로 들어가는 버튼은 누르지 않는다. 알림 안내의 "나중에"(negative_button)는 그 안내 제목이 있을 때만 — 같은 id 를 Chrome 의 다른 창도 쓴다 */
+async function 크롬첫화면닫기(driver: AppDriver): Promise<boolean> {
+  const 창 = await driver.$(크롬첫화면).getElement();
+  if (창.elementId === undefined) return false;
+  const id = (await 창.getAttribute('resource-id')) ?? '';
+  const 버튼 = id.endsWith('signin_fre_dismiss_button') ? 창 : await driver.$(`id=${크롬}negative_button`).getElement();
+  if (버튼.elementId === undefined) return false;
+  await 버튼.click();
+  console.error(`[kit] Chrome 첫 실행 화면을 닫았다(${id.slice(크롬.length)})`);
+  return true;
+}
+
 /**
  * 웹뷰 맥락이 뜰 때까지(10초) 기다려 그 맥락으로 바꾸고 할일을 돌린 뒤(던져도) 네이티브로 되돌린다.
  * 시험 대상 앱의 웹뷰(`WEBVIEW_<꾸러미>`)가 먼저고, 없으면 첫 웹뷰다 — Chrome 맞춤 탭(`WEBVIEW_chrome`)이 같이 떠 있을 수 있다.
+ * 기다리는 동안 Chrome 첫 실행 화면 · 알림 안내가 앞에 있으면 닫는다 — 떠 있는 동안에도 WEBVIEW_chrome 이 목록에 있을 수 있어 맥락보다 먼저 본다.
  * 안의 요소는 웹 케이스 순서로 찾는다(공통/2-명세선언 「Android 앱 케이스」 「범용 앱」)
  */
 export async function 웹뷰에서<값>(driver: AppDriver, 할일: () => Promise<값>): Promise<값> {
@@ -60,6 +78,7 @@ export async function 웹뷰에서<값>(driver: AppDriver, 할일: () => Promise
   let 목록: string[] = [];
   let 웹: string | undefined;
   await 될때까지(driver, async () => {
+    if (await 크롬첫화면닫기(driver)) return false;
     목록 = await 맥락들(driver);
     웹 = 목록.find((x) => x === `WEBVIEW_${String(꾸러미)}`) ?? 목록.find((x) => x.startsWith('WEBVIEW'));
     return 웹 !== undefined;
