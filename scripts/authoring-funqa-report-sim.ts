@@ -1,5 +1,5 @@
 // fun QA 리포트의 상세(sim) 만들기. 시뮬 결과(맵결과)를 [fun QA] 화면이 시안대로 그리는 형태(funQaSim.ts 시뮬상세)로 옮긴다. 값은 다시 계산하지 않는다 (결정 47 · 2026-12-08 사용자 "시안대로")
-import { type 시뮬상세, type 시뮬칸, type 시뮬팀, 시뮬상한 } from '../apps/admin/src/authoring/funQaSim.js';
+import { type 시뮬상세, type 시뮬실제, type 시뮬칸, type 시뮬팀, 시뮬상한 } from '../apps/admin/src/authoring/funQaSim.js';
 
 import type { 맵결과, 칸결과, 팀결과 } from './authoring-funqa-sim.js';
 
@@ -16,7 +16,7 @@ function 팀줄(t: 팀결과, 웨이브수: number): 시뮬팀 {
   };
 }
 
-function 칸줄(칸: 칸결과): 시뮬칸 | null {
+function 칸줄(칸: 칸결과, 실제: 시뮬실제 | undefined): 시뮬칸 | null {
   const 최선 = 칸.최선;
   if (최선 === null) return null;
   const 최선팀 = 칸.팀들.find((t) => t.건너뜀 === undefined && t.팀.join('+') === 최선.팀.join('+'));
@@ -38,11 +38,12 @@ function 칸줄(칸: 칸결과): 시뮬칸 | null {
     })),
     loadouts: 칸.식물.slice(0, 상.캐릭터).map((p) => ({ cat: p.캐릭터번호, name: p.캐릭터, ranks: p.순위.slice(0, 상.순위).map((r) => ({ loadout: r.설치물, clear: r.이김, rate: r.견고, reached: r.이김 ? 칸.웨이브수 : r.웨이브 })) })),
     shared: 최선.공유 === null ? null : { clear: 최선.공유.이김, reached: 최선.공유.이김 ? 칸.웨이브수 : 최선.공유.웨이브 },
+    ...(실제 === undefined ? {} : { actual: { ...실제, hp: 실제.hp.slice(0, 상.웨이브) } }),
   };
 }
 
-/** 모든 칸이 건너뛴 칸(최선 없음)이면 그 칸은 cells 에 없다 — 화면이 "건너뛴 칸" 안내를 낸다 */
-export function 시뮬상세만들기(결과들: readonly 맵결과[]): 시뮬상세 {
+/** 모든 칸이 건너뛴 칸(최선 없음)이면 그 칸은 cells 에 없다 — 화면이 "건너뛴 칸" 안내를 낸다. 실제들은 맵 키마다 1P 칸의 실제 플레이 결과다 */
+export function 시뮬상세만들기(결과들: readonly 맵결과[], 실제들: ReadonlyMap<string, 시뮬실제> = new Map()): 시뮬상세 {
   return {
     maps: 결과들.slice(0, 상.맵).map((r) => ({
       key: r.맵,
@@ -50,6 +51,6 @@ export function 시뮬상세만들기(결과들: readonly 맵결과[]): 시뮬�
       base: r.지킬것.자리,
       paths: r.길.slice(0, 상.길).map((g) => ({ name: g.이름, points: g.점들.slice(0, 상.점) })),
     })),
-    cells: 결과들.slice(0, 상.맵).flatMap((r) => r.칸들.flatMap((칸) => { const 줄 = 칸줄(칸); return 줄 === null ? [] : [줄]; })),
+    cells: 결과들.slice(0, 상.맵).flatMap((r) => r.칸들.flatMap((칸) => { const 줄 = 칸줄(칸, 칸.인원 === 1 ? 실제들.get(r.맵) : undefined); return 줄 === null ? [] : [줄]; })),
   };
 }
