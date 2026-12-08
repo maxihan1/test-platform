@@ -24,7 +24,7 @@ export function FunQa({ service }: { service: string }) {
   if (리포트 === null || request === null) {
     return (
       <>
-        <Head 제목={t('fun QA')} />
+        <Head 제목={t('Fun QA')} />
         <div className="screen">
           <div className="empty fq-empty">
             <p>{t('아직 fun QA 리포트가 없습니다')}</p>
@@ -54,7 +54,7 @@ export function FunQa({ service }: { service: string }) {
 
   return (
     <>
-      <Head 제목={t('fun QA')} 부제={메타.flatMap((칸, i) => (i === 0 ? [칸] : [' · ', 칸]))} />
+      <Head 제목={t('Fun QA')} 부제={메타.flatMap((칸, i) => (i === 0 ? [칸] : [' · ', 칸]))} />
       <div className="screen fq">
         <section className="authoring-panel" aria-label={t('AI 요약')}>
           <h3>{t('AI 요약')}</h3>
