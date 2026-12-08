@@ -42,7 +42,7 @@ function 응답(status: number) {
 
 // 정리 단계 testInfo.status 로 실패를 가른다 — Playwright 는 본문이 끝난 뒤 그 값을 채운다
 async function 돌린다(request: object, 판정: 'passed' | 'failed' = 'passed', 디바이스 = 'android') {
-  const testInfo = { project: { name: 디바이스 }, attach: vi.fn(async (..._인자: unknown[]) => {}), status: 판정, expectedStatus: 'passed' };
+  const testInfo = { project: { name: 디바이스 }, attach: vi.fn(async (..._인자: unknown[]) => {}), status: 판정, expectedStatus: 'passed', timeout: 0 };
   let 던짐: unknown;
   await pw.fixtures.appSession(
     {},

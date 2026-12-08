@@ -3,7 +3,7 @@
 
 import type { AppDriver } from './app.js';
 import { 기다림한도 } from './context.js';
-import { 네이티브에서, 네이티브전용 } from './webview.js';
+import { 네이티브에서, 네이티브전용, 웹맥락인가 } from './webview.js';
 
 export type 앱요소 = WebdriverIO.Element;
 export type 권한답 = '허용' | '거부';
@@ -103,19 +103,35 @@ export async function 글자들(driver: AppDriver, 선택자: string): Promise<s
   });
 }
 
+// addValue 는 Appium 이 글자 목록을 한 벌 더 실어 한 글자에 최대 11바이트다. 2,000자면 22KB 라 아래 64KB 안에 든다
 const 한번에_글자 = 2_000;
+// 폰의 UiAutomator2 서버는 요청을 64KB 까지만 받는다(ServerInitializer 의 HttpObjectAggregator). 요청의 나머지 필드 몫을 남긴다
+const 한번에_바이트 = 60_000;
+
+/** 요소를 찾은 driver. 요소 안에서 찾은 요소는 부모 요소를 거슬러 올라간다 */
+function 찾은driver(칸: 앱요소): AppDriver | undefined {
+  let 위: unknown = 칸.parent;
+  while (typeof 위 === 'object' && 위 !== null && 'elementId' in 위) 위 = (위 as 앱요소).parent;
+  return 위 as AppDriver | undefined;
+}
 
 /**
- * 칸을 비우고 적는다 — 빈 글을 보내면 키보드만 뜬다.
- * 긴 글은 나눠 이어 붙인다 — 폰의 UiAutomator2 서버가 요청을 64KB 까지만 받아(ServerInitializer 의 HttpObjectAggregator) 한글 10,000자를 한 번에 보내면 413 이다.
- * Appium 이 글자 목록을 한 벌 더 실어 한 글자에 최대 11바이트라 2,000자면 22KB 다. UiAutomator2 는 replace 없이 받은 글을 지금 칸 글 뒤에 붙인다
- * ponytail: 붙일 때 칸 글을 읽어 오므로 2,000자 넘는 비밀번호 칸(가려진 글) · 적는 대로 서식을 바꾸는 칸은 이어 붙인 값이 어긋난다. 그런 케이스가 나오면 클립보드로 붙여 넣는다
+ * 칸을 비우고 적는다. 빈 글을 보내면 키보드만 뜬다.
+ * 2,000자 넘는 글은 `mobile: replaceElementValue` 로 한 번에 바꿔 넣는다. addValue 를 나눠 보내 이어 붙이면 UiAutomator2 가 칸 글을 읽어 그 뒤에 붙이는데,
+ * A32(Android 13)는 조각마다 앞 글을 없애 10,000자가 2,000자로 남았다(MDA 작성 #16262 TP-014). 바꿔 넣기는 글을 한 벌만 실어 한글 약 2만 자까지 한 요청에 든다.
+ * 짧은 글과 웹뷰 구간 안의 웹 요소는 그대로 addValue 다. 바꿔 넣기는 네이티브 요소 번호만 받고, 웹 요소는 chromedriver 로 가 64KB 상한이 없다
  */
 export async function 칸에적기(칸: 앱요소, 값: string): Promise<void> {
   await 칸.clearValue();
-  // 이모지가 반으로 갈리지 않게 글자 단위로 자른다
-  const 글자 = Array.from(값);
-  for (let i = 0; i < 글자.length; i += 한번에_글자) await 칸.addValue(글자.slice(i, i + 한번에_글자).join(''));
+  if (값 === '') return;
+  const driver = 찾은driver(칸);
+  if (Array.from(값).length <= 한번에_글자 || (driver !== undefined && 웹맥락인가(driver))) {
+    await 칸.addValue(값);
+    return;
+  }
+  const 바이트 = Buffer.byteLength(JSON.stringify(값));
+  if (바이트 > 한번에_바이트) throw new Error(`칸에적기: 한 번에 넣을 수 있는 글은 ${String(한번에_바이트)}바이트(한글 약 2만 자)까지다. 받은 글은 ${String(바이트)}바이트다`);
+  await 칸.executeScript('mobile: replaceElementValue', [{ elementId: 칸.elementId, text: 값 }]);
 }
 
 /** 키보드의 완료 · 이동 단추 — 키보드를 뒤로 가기로 내리면 화면이 닫히는 앱이 있다 */

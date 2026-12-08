@@ -11,11 +11,16 @@ import type { Body, Fixture } from './procedure-fake.js';
 
 const pw = vi.hoisted(() => ({ appRegistered: [] as Body[], fixtures: {} as Record<string, Fixture> }));
 const 기록 = vi.hoisted(() => [] as string[]);
-const 연결 = vi.hoisted(() => ({ 화면: '가방 창', 터치답: true, 앱: undefined as object | undefined, 앱2: undefined as object | undefined, 게임폰: undefined as object | undefined }));
+const 연결 = vi.hoisted(() => ({ 화면: '가방 창', 터치답: true, 앱: undefined as object | undefined, 앱2: undefined as object | undefined, 게임폰: undefined as object | undefined, 작성폴더: undefined as string | undefined }));
 
 vi.mock('@playwright/test', () => ({
   test: Object.assign(() => {}, {
     skip: () => {},
+    // 작성 중 실행(테스트 실행기 없이)의 기록 폴더. 없으면 Playwright 테스트 밖처럼 던진다
+    info: () => {
+      if (연결.작성폴더 === undefined) throw new Error('테스트 밖');
+      return { outputDir: 연결.작성폴더 };
+    },
     extend: (fixtures: Record<string, Fixture>) => {
       pw.fixtures = fixtures;
       return Object.assign((_t: string, body: Body) => pw.appRegistered.push(body), { skip: () => {} });
@@ -66,7 +71,7 @@ function 절차함수(testInfo: ReturnType<typeof 가짜정보>): unknown[][] {
 beforeEach(() => {
   pw.appRegistered.length = 0;
   기록.length = 0;
-  Object.assign(연결, { 화면: '가방 창', 터치답: true, 앱: undefined, 앱2: undefined, 게임폰: undefined });
+  Object.assign(연결, { 화면: '가방 창', 터치답: true, 앱: undefined, 앱2: undefined, 게임폰: undefined, 작성폴더: undefined });
   장부를비운다();
   vi.stubEnv('PLATFORM_ENGINE', 'GAME');
 });
@@ -154,6 +159,41 @@ describe('Pass 가 아닌 케이스의 오브젝트 목록', () => {
       expect(b목록).toContain('/Canvas/가방 창');
       expect(b목록).not.toContain('상점 창');
       expect(readFileSync(join(farm, `game-tree-${c.tcId}.txt`), 'utf8')).toContain('/Canvas/상점 창');
+    } finally {
+      rmSync(폴더, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('앱 Fail 화면 구조', () => {
+  beforeEach(() => {
+    vi.stubEnv('PLATFORM_ENGINE', '');
+  });
+
+  it('Fail 난 단계의 화면 구조를 그 케이스 파일로 남긴다. 케이스 끝(다음 단계의 뒤로 가기 뒤) 화면으로 덮어쓰지 않는다(MDA 작성 #16262 TP-220)', async () => {
+    const 폴더 = mkdtempSync(join(tmpdir(), 'kit-app-screen-'));
+    연결.작성폴더 = 폴더;
+    const 화면 = { 지금: '필터 팝업' };
+    연결.앱 = { capabilities: { appPackage: 'com.qa.app' }, getCurrentPackage: async () => 'com.qa.app', getPageSource: async () => `<hierarchy>${화면.지금}</hierarchy>` };
+    const [a, b] = [케이스(), 케이스()];
+    흐름([a, b], async () => {
+      await test.case(a, async () => {
+        await test.step('필터를 연다', async () => {
+          await verify('답글 보기가 켜져 있다', false, true);
+        });
+        await test.step('뒤로 간다', async () => {
+          화면.지금 = '프로필';
+        });
+      });
+      await test.case(b, 확인('프로필이 보인다', 1, 1));
+    });
+
+    try {
+      await 돌린다(pw, 가짜정보({ status: 'failed', expectedStatus: 'passed' }));
+
+      expect(판정들().map((r) => r[1])).toEqual(['FAIL', 'PASS']);
+      expect(readFileSync(join(폴더, `app-screen-${a.tcId}.xml`), 'utf8')).toContain('필터 팝업');
+      expect(readdirSync(폴더)).not.toContain(`app-screen-${b.tcId}.xml`);
     } finally {
       rmSync(폴더, { recursive: true, force: true });
     }

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AppDriver } from './app.js';
-import { 뜰때까지, 먼저뜨는것, 보이나, 움직이는화면에서, 토스트글 } from './appParts.js';
+import { 뜰때까지, 먼저뜨는것, 보이나, 움직이는화면에서, 칸에적기, 토스트글, type 앱요소 } from './appParts.js';
 import { PNG } from './highlight.js';
 import { stepScope } from './context.js';
 import { 앱을지켜본다 } from './highlight.js';
@@ -16,8 +16,11 @@ const WEB = 'WEBVIEW_com.shop';
 
 const 크롬 = 'com.android.chrome:id/';
 
-/** 맥락을 기억하는 가짜 폰 — 명령마다 그때 맥락을 적는다. 크롬화면은 지금 떠 있는 Chrome 요소 id 이고 누르면 그 화면이 닫힌다 */
-function 가짜폰(맥락목록: () => string[] = () => ['NATIVE_APP', WEB], 크롬화면: string[][] = []) {
+/**
+ * 맥락을 기억하는 가짜 폰 — 명령마다 그때 맥락을 적는다. 크롬화면은 지금 떠 있는 Chrome 요소 id 이고 누르면 그 화면이 닫힌다.
+ * 창은 웹 맥락 안의 탭이다. 목록은 살아 있는 탭, 보이는 것은 앞에 뜬 탭, 지금은 chromedriver 가 붙어 있는 탭(닫힌 탭일 수 있다)
+ */
+function 가짜폰(맥락목록: () => string[] = () => ['NATIVE_APP', WEB], 크롬화면: string[][] = [], 창 = { 목록: ['탭1'], 보이는: '탭1', 지금: '탭1' }) {
   let 지금 = 'NATIVE_APP';
   const 기록 = [] as string[];
   const 크롬요소 = (선택자: string) => {
@@ -42,6 +45,13 @@ function 가짜폰(맥락목록: () => string[] = () => ['NATIVE_APP', WEB], 크
       지금 = 이름;
     }),
     updateSettings: async (값: unknown) => void 기록.push(`설정 ${JSON.stringify(값)} @${지금}`),
+    getWindowHandles: async () => 창.목록,
+    getWindowHandle: async () => {
+      if (!창.목록.includes(창.지금)) throw new Error('no such window: target window already closed');
+      return 창.지금;
+    },
+    switchToWindow: async (탭: string) => void (창.지금 = 탭),
+    execute: async (script: string) => (script.includes('visibilityState') ? (창.지금 === 창.보이는 ? 'visible' : 'hidden') : undefined),
     $: (선택자: string) => 선택자.includes(크롬) ? 크롬요소(선택자) : ({
       isExisting: async () => true,
       isDisplayed: async () => true,
@@ -91,6 +101,27 @@ describe('웹뷰에서', () => {
     // 폰은 아직 웹 맥락이라 표시를 남긴다 — 네이티브 부품이 웹 맥락에 엉뚱하게 가지 않게
     expect(웹맥락인가(폰.driver)).toBe(true);
     await expect(보이나(폰.driver, '~홈')).rejects.toThrow('웹 맥락에서는 못 쓴다');
+  });
+
+  it('웹 맥락에 들어가면 보이는 탭에 붙는다 — Chrome 맞춤 탭이 닫혔다 새로 열려도 chromedriver 가 옛 탭을 붙잡아 "no such window" 로 깨졌다(MDA 작성 #16262 TP-190)', async () => {
+    const 창 = { 목록: ['탭1', '탭2'], 보이는: '탭2', 지금: '탭0' };
+    const 폰 = 가짜폰(() => ['NATIVE_APP', 'WEBVIEW_chrome'], [], 창);
+    await 웹뷰에서(폰.driver, async () => expect(창.지금).toBe('탭2'));
+
+    창.보이는 = '탭1';
+    await 웹뷰에서(폰.driver, async () => expect(창.지금).toBe('탭1'));
+  });
+
+  it('보이는 탭이 없으면 처음 붙어 있던 탭으로 돌아간다', async () => {
+    const 창 = { 목록: ['탭1', '탭2', '탭3'], 보이는: '없음', 지금: '탭2' };
+    const 폰 = 가짜폰(() => ['NATIVE_APP', 'WEBVIEW_chrome'], [], 창);
+    await 웹뷰에서(폰.driver, async () => expect(창.지금).toBe('탭2'));
+  });
+
+  it('앱 자기 웹뷰는 탭을 옮기지 않는다 — 화면 뒤에 숨은 웹뷰도 visible 로 읽힐 수 있다', async () => {
+    const 창 = { 목록: ['탭1', '탭2'], 보이는: '탭2', 지금: '탭1' };
+    const 폰 = 가짜폰(() => ['NATIVE_APP', WEB], [], 창);
+    await 웹뷰에서(폰.driver, async () => expect(창.지금).toBe('탭1'));
   });
 
   it('첫 웹뷰는 앱 것이 없을 때만 고른다', async () => {
@@ -162,6 +193,15 @@ describe('구간 안의 부품', () => {
       await expect(토스트글(폰.driver, 'id=toast')).rejects.toThrow('토스트글 은 웹 맥락에서는 못 쓴다');
     });
     expect(await 보이나(폰.driver, '~주문')).toBe(true);
+  });
+
+  it('칸에적기 는 웹 요소에 긴 글을 한 번에 addValue 로 넣는다 — mobile 명령은 웹 요소 번호를 모른다', async () => {
+    const 폰 = 가짜폰();
+    const 글 = '가'.repeat(5_000);
+    const 칸 = { parent: 폰.driver, elementId: 'web-el-1', clearValue: vi.fn(), addValue: vi.fn(), executeScript: vi.fn() };
+    await 웹뷰에서(폰.driver, () => 칸에적기(칸 as unknown as 앱요소, 글));
+    expect(칸.addValue.mock.calls).toEqual([[글]]);
+    expect(칸.executeScript).not.toHaveBeenCalled();
   });
 
   it('움직이는화면에서 는 설정을 바꿀 때마다 네이티브로 갔다 웹 맥락으로 돌아온다', async () => {

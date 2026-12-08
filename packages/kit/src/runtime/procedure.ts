@@ -11,7 +11,7 @@ import { bodyArgs, emit, platformLabel, type ProcedureBody } from './bodyArgs.js
 import { runScope, stepScope, 기다림한도, 붙는차례, type ProcScope, type RunScope } from './context.js';
 import { keepsAppData, 선언했나, 실어켤값, type CaseHandle } from './defineCase.js';
 import { captureGame, isGame } from './game.js';
-import { 화면구조를남긴다, 케이스화면구조파일 } from './appEvidence.js';
+import { 케이스마다한번 } from './appEvidence.js';
 // game.js 를 가짜로 바꾼 검사가 많아 따로 둔 파일에서 바로 가져온다
 import { 오브젝트목록을남긴다 } from './gameEvidence.js';
 import { 앱함수를적게건다 } from './gameFns.js';
@@ -188,14 +188,15 @@ export function 프로시저를등록한다(procedure: ProcedureSpec, body: Proc
     let side: AppSide | undefined;
     // 케이스가 예외로 중단돼도 눌러 둔 손가락 · 키가 다음 케이스까지 남지 않게 거둔다. 번호를 모르는 누르기 · 떼기 실패는 kit 만 거둘 수 있다.
     // Pass 가 아니면 다음 케이스가 화면을 바꾸기 전에 오브젝트 목록을 그 케이스 파일로 먼저 남긴다 (공통/3 "게임 테스트 타입" touchUp · 도메인/게임 §3.10 "실행 결과")
+    // 앱은 작성 중 실행일 때만 그 케이스의 화면 구조를 따로 둔다. Fail 난 단계 사진을 찍을 때 남긴다 (도메인/작성 §3.6 "Fail 기록")
+    const 케이스화면구조를남긴다 = 케이스마다한번();
     proc.케이스뒤 = async (tcId, 통과) => {
       const s = side;
       if (s === undefined) return;
       if (!통과 && s.game !== undefined) {
         await 오브젝트목록을남긴다(s.game, process.env.PLATFORM_RUN_ID ?? '0', process.env.PLATFORM_HISTORY_ID ?? '0', 케이스오브젝트목록파일(tcId));
       }
-      // 앱은 작성 중 실행일 때만 그 케이스의 화면 구조를 따로 둔다 (도메인/작성 §3.6 "Fail 기록")
-      if (!통과 && s.game === undefined && 'driver' in s) await 화면구조를남긴다(s.driver, 케이스화면구조파일(tcId));
+      if (!통과 && s.game === undefined && 'driver' in s) await 케이스화면구조를남긴다(s.driver, tcId);
       await s.game?.입력을거둔다();
       if ('driver' in s) await s.game2?.입력을거둔다();
       // 게임은 화면이 앱 하나라 앞 케이스가 앱을 닫는 일이 없고, 끄고 켜기는 게임 준비 절차가 맡는다
@@ -211,8 +212,13 @@ export function 프로시저를등록한다(procedure: ProcedureSpec, body: Proc
       // 준비 구간 표시 — verify 가 첫 판정에서 켜고 케이스가 바뀔 때 되돌린다
       phase: { started: false, inStep: 0, judged: false },
       proc,
-      capture: (seq, 요소, 실패) =>
-        side === undefined ? Promise.resolve(undefined) : 'driver' in side ? 폰을찍는다(side, seq, 요소, 실패 === true) : captureGame(side.game, seq),
+      capture: async (seq, 요소, 실패) => {
+        if (side === undefined) return undefined;
+        if (!('driver' in side)) return captureGame(side.game, seq);
+        const 경로 = await 폰을찍는다(side, seq, 요소, 실패 === true);
+        if (실패 === true && side.game === undefined) await 케이스화면구조를남긴다(side.driver, cases[붙는차례(proc)]!.tcId);
+        return 경로;
+      },
       // 절차는 그때 차례인 케이스에 붙는다 — 케이스 사이 절차는 다음 케이스 것이고 끝 정리는 마지막으로 돈 케이스 것이다
       emit: (result) => {
         const k = 붙는차례(proc);
