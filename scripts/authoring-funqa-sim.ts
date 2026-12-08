@@ -1,4 +1,4 @@
-// fun QA 시뮬레이션 — 맵 하나에서 선택한 인원마다 캐릭터 조합 전부를 몬테카를로 + hill climbing 으로 찾고, 견고성 · 필요 화력 배수 · 설치물 조합 순위를 낸다 (도메인/게임-플레이 "fun QA 작성" "시뮬레이션" · 결정 47)
+// fun QA 시뮬레이션 — 맵 하나에서 선택한 인원마다 캐릭터 조합 전부를 몬테카를로 + hill climbing 으로 찾고, 클리어율 · 요구 전력 · 설치물 조합 순위를 낸다 (도메인/게임-플레이 "fun QA 작성" "시뮬레이션" · 결정 47)
 // CLI(에이전트가 프로세스 4개로 나눠 부른다): npx tsx scripts/authoring-funqa-sim.ts <자료 폴더> <맵 키> → funqa-sim/결과/<맵>.json
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -111,7 +111,7 @@ export function 탐색기(t: 틀, 씨앗: string) {
     return { 판: 지금, 수 };
   };
   const 견고재기 = (구성: readonly string[], a: 작전[], 수: number, 고정k?: number): number => Array.from({ length: 수 }, () => 실행(구성, 흔들기(a, 고정k)).이김).filter(Boolean).length / Math.max(1, 수);
-  /** 필요 화력 배수 — 설치물 발사 간격을 나누는 배수를 0.25~상한 로그 이분 탐색. 상한에서도 못 이기면 null */
+  /** 요구 전력(Required Power) — 설치물 발사 간격을 나누는 배수를 0.25~상한 로그 이분 탐색. 상한에서도 못 이기면 null */
   const 화력 = (구성: readonly string[], 후보: 작전[][]): number | null => {
     let 배수 = Infinity;
     for (const a of 후보) {
