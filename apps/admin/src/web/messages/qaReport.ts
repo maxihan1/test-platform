@@ -37,7 +37,6 @@ export const QA리포트말: Record<string, string> = {
   '사후 승인': 'Approved after deployment',
   '승인은 이 리포트의 시험 범위와 결과를 확인했다는 뜻입니다': 'Approving confirms you have reviewed the scope and results of this report',
   '승인하는 중': 'Approving',
-  '수행자는 승인할 수 없습니다': 'A person who ran these tests cannot approve this report',
   '진행 중인 실행이 완료되면 승인할 수 있습니다': 'You can approve once the running runs finish',
   'AI 가 남은 리스크를 작성하는 중입니다. 작성이 완료되면 승인할 수 있습니다': 'AI is still writing the remaining risks. You can approve once it finishes',
   '이미 승인된 리포트입니다': 'This report is already approved',
