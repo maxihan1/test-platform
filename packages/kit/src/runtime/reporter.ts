@@ -16,6 +16,7 @@ export const STEP_ATTACHMENT = 'platform-step';
 export const DEVICE_ATTACHMENT = 'platform-device';
 export const DEVICE2_ATTACHMENT = 'platform-device2';
 export const GAME_ATTACHMENT = 'platform-game';
+export const GAME_LAUNCHED_ATTACHMENT = 'platform-game-launched';
 // 진행 표시자(PROGRESS_MARKER)는 **여기 두지 않는다.** onStdOut 이 거르지 않아 쓸 일이 없고,
 // 상수가 서 있으면 「골라 쓰는 자리가 있나 보다」로 읽혀 아래 주석이 막으려는 실수를 유도한다
 
@@ -145,7 +146,7 @@ class PlatformReporter implements Reporter {
     const device2 = deviceOf(result, DEVICE2_ATTACHMENT);
 
     // 테스트 하나의 결과다 — 옛 꼴 파일은 러너가 이 줄을 케이스 한 건으로 옮겨 담는다 (도메인/러너 §5.2 「프로시저 실행」)
-    const payload: Omit<CaseResult, 'tcId'> & Pick<ExecuteResponse, 'historyId' | 'device' | 'device2'> = {
+    const payload: Omit<CaseResult, 'tcId'> & Pick<ExecuteResponse, 'historyId' | 'device' | 'device2' | 'gameLaunched'> = {
       historyId: Number(process.env.PLATFORM_HISTORY_ID ?? 0),
       status,
       durationMs: result.duration,
@@ -154,6 +155,8 @@ class PlatformReporter implements Reporter {
       ...(device === undefined ? {} : { device }),
       ...(device2 === undefined ? {} : { device2 }),
       ...gameOf(result),
+      // keepGame 요청에서 게임을 다시 띄웠다 — admin 이 그 회차를 누수 계산에서 뺀다 (공통/3-공유계약 "성능 테스트 타입")
+      ...(result.attachments.some((a) => a.name === GAME_LAUNCHED_ATTACHMENT) && { gameLaunched: true as const }),
     };
 
     process.stdout.write(`${RESULT_MARKER}${JSON.stringify(payload)}\n`);

@@ -45,15 +45,16 @@ export function AI요약판({ 상세 }: { 상세: 오류상세 }) {
   );
 }
 
-/** 발생 케이스 · 통과 판정 · 크래시 연결 · 발생 횟수. 웹은 크래시 연결 칸이 없다 — 견본에 디바이스가 없는 종류가 웹이다 (§8.19 「숫자 넷」) */
+/** 발생 케이스 · 통과 판정 · 크래시 연결 · 발생 횟수. 웹 · 윈도우 PC 게임은 크래시 연결 칸이 없다 (§8.19 「숫자 넷」) */
 export function 상세숫자칸({ 상세 }: { 상세: 오류상세 }) {
   const t = use말();
   const k = 상세.kpis;
-  const 웹 = 상세.source.startsWith('WEB_');
+  // 윈도우 PC 게임도 크래시를 세지 않는다. 0건으로 그리면 크래시가 없었다는 잘못된 신호다 — PC 디바이스는 집계가 os 칸을 Windows 로 시작하게 남긴다 (§3.15 결정 15)
+  const 크래시없음 = 상세.source.startsWith('WEB_') || 상세.devices.some((d) => d.os?.startsWith('Windows') === true);
   const 칸들: [string, string, string][] = [
     [t('발생 케이스'), t('{수}건', { 수: k.cases }), t('{수}건 중', { 수: k.runCases })],
     [t('Pass 판정'), t('{수}건', { 수: k.passCases }), t('판정은 Pass · 오류 발생')],
-    ...(웹 ? [] : ([[t('크래시 연결'), t('{수}건', { 수: k.crashCases }), k.firstCrashTcId ?? '—']] as [string, string, string][])),
+    ...(크래시없음 ? [] : ([[t('크래시 연결'), t('{수}건', { 수: k.crashCases }), k.firstCrashTcId ?? '—']] as [string, string, string][])),
     [t('발생 횟수'), t('{수}회', { 수: k.hits }), t('이전 실행 {수}회', { 수: k.previousHits })],
   ];
   return (

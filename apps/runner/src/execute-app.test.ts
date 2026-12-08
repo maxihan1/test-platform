@@ -351,6 +351,11 @@ describe('execute 가 자식에게 넘기는 안정화 켜기 (STAB-F1-05)', () 
     expect(받은값()).toBe('1');
   });
 
+  it('정기 실행 윈도우 PC 게임 항목도 켠다 (FVX-F5-01)', async () => {
+    await execute(요청('windows-ps5', true), 'a.spec.ts');
+    expect(받은값()).toBe('1');
+  });
+
   it('요청에 없거나 브라우저 항목이면 비운다 — 러너를 켠 셸의 값을 물려받지 않는다', async () => {
     await execute(요청('android'), 'a.spec.ts');
     expect(받은값()).toBe('');

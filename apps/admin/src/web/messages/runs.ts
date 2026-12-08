@@ -261,6 +261,7 @@ export const 실행말: Record<string, string> = {
   '{디바이스} {절차} 실패 시점 화면': 'Screenshot of {디바이스} when {절차} failed',
   '화면 영상': 'Screen recording',
   '화면 영상 {번호}': 'Screen recording {번호}',
+  '게임 로그': 'Game log',
   '디바이스 정보': 'Device info',
   '앱 버전': 'App version',
   '모름': 'Unknown',
@@ -389,6 +390,7 @@ export const 실행말: Record<string, string> = {
   '기록을 아직 정리하지 않았거나 이 기능이 생기기 전에 실행된 항목입니다 — 방금 종료된 실행이면 잠시 뒤 새로고침해 주세요':
     'Not processed yet, or this item ran before recording existed — if the run just ended, refresh in a moment',
   'Android 앱 실행은 기록을 남기지 않습니다': 'Android app runs are not recorded',
+  'Windows PC 게임 실행은 기록을 남기지 않습니다': 'Windows PC game runs are not recorded',
   '테스트 실행기가 제한 시간 초과나 중단으로 실행을 종료해 기록이 남지 않았습니다': 'The test runner cut the run short (time limit · stop), so nothing was recorded',
   '다른 컴퓨터의 테스트 실행기에서 실행되었거나 기록 파일을 옮기지 못해 기록이 없습니다':
     'Ran on a runner on another computer, or moving the trace file failed, so nothing was recorded',

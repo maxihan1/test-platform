@@ -9,7 +9,8 @@ import { 구간, 선언, 절차, 프로시저글 } from '../apps/admin/src/catal
 
 import { 비밀번호들 } from './authoring-accounts.js';
 import type { 사본 } from './authoring-copy.js';
-import { 계산, 관문환경, 적용 } from './authoring-held-merge.js';
+import { 계산 } from './authoring-held-calc.js';
+import { 관문환경, 적용 } from './authoring-held-merge.js';
 
 const 케이스 = `import { defineCase, test, verify } from '@platform/kit';
 import { z } from 'zod';
@@ -161,5 +162,15 @@ describe('계산 — 프로시저 파일 안 보류 케이스 (TP-F5-27)', () =>
     expect(r.지우기).toEqual([경로]);
     expect(r.쓰기.has(경로)).toBe(false);
     expect(r.쓰기.get('docs/cases/XQ.md')).not.toContain('XQ-TP-001');
+  });
+
+  it('지운 프로시저의 줄을 나누기 계획에서도 뺀다 — 남기면 K24 로 반영이 늘 실패한다 (2026-12-08 MDA #16230)', () => {
+    const 하나 = 프로시저글(구간('나', '나를 한다'), { 선언들: 선언('나', 'XQ-FN-102', 보류줄('기준 없음')), cases: '[나]' });
+    const 트리 = 프로트리('p5', 하나);
+    const 줄 = (id: string) => ({ id, reads: [], writes: [], seed: false });
+    writeFileSync(join(트리, 'tests', 'xq', 'device-plan.json'), JSON.stringify({ data: [], units: [줄('XQ-TP-001'), 줄('XQ-TP-002')] }));
+    const r = 계산(트리, 'XQ', { 'XQ-FN-102': { removed: true } }, []);
+    if ('사유' in r) throw new Error(r.사유);
+    expect(JSON.parse(r.쓰기.get('tests/xq/device-plan.json') ?? '{}')).toEqual({ data: [], units: [줄('XQ-TP-002')] });
   });
 });

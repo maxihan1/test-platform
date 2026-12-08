@@ -11,7 +11,7 @@ export type 실행인자 = Record<string, string>;
 
 const 오류글 = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
-function 연결설정(driver: AppDriver, 키: string): unknown {
+export function 연결설정(driver: AppDriver, 키: string): unknown {
   const caps = driver.capabilities as Record<string, unknown> | undefined;
   return caps?.[키] ?? caps?.[`appium:${키}`];
 }

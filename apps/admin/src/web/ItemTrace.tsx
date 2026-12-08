@@ -57,6 +57,7 @@ export function 기록없음({ trace }: { trace: ItemTrace | null }) {
 
 function 없는까닭글(reason: string | null, t: (키: string) => string): string {
   if (reason === trace없는까닭.앱) return t('Android 앱 실행은 기록을 남기지 않습니다');
+  if (reason === trace없는까닭.PC) return t('Windows PC 게임 실행은 기록을 남기지 않습니다');
   if (reason === trace없는까닭.끊김) return t('테스트 실행기가 제한 시간 초과나 중단으로 실행을 종료해 기록이 남지 않았습니다');
   if (reason === trace없는까닭.파일없음) return t('다른 컴퓨터의 테스트 실행기에서 실행되었거나 기록 파일을 옮기지 못해 기록이 없습니다');
   // 모르는 사유는 원문 그대로 — 빈 칸보다 낫다

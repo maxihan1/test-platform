@@ -282,9 +282,11 @@
   - 근거 PR #1317 · 2026-12-07. 다음 줄이 알 것: 녹화는 `execution/pcVideo.ts` `PC영상을찍는다` 가 `dispatcher.ts` `PC실행` 의 실행 단위마다 감싼다 · PC 화면 조각에는 시각이 없어(Device VISION pc-agent 가 NaN) admin 이 받은 시각으로 맞춘다(사용자 결정 · 게임-연결 §3.10) · 중간 파일은 실행 단위 폴더의 `pc-video.ts`(farm/ 밖)이고 mp4 를 만든 뒤 삭제한다 · QA 리포트 `collect.ts` farm 조건에 윈도우 PC 를 더했다 · admin 이미지에 ffmpeg 가 들어가 서버 배포 때 admin 을 다시 빌드해야 한다
 
 ### ④ 윈도우 누락
-- [ ] `FVX-F4-01` 윈도우 이름 표기 4건 + Issue Bunker 실패 이슈 `game-errors.txt` 로그 절 (계획 "내가 정한 것" 11 · 12)
+- [x] `FVX-F4-01` 윈도우 이름 표기 4건 + Issue Bunker 실패 이슈 `game-errors.txt` 로그 절 (계획 "내가 정한 것" 11 · 12)
   - 2026-12-07 사용자 결정(`LEFT-F1-68` · `69` 에서 옴): 윈도우 PC 항목의 증거 카드는 [화면] · [오브젝트] · [게임 로그](`game-errors.txt`) · [화면 영상] 탭만 보이고 빈 [네트워크] · [콘솔] 탭은 없앤다(`apps/admin/src/web/RunEvidence.tsx` `증거종류` 가 android 만 앱으로 본다). QA 리포트의 "Device VISION 기록" 줄 이름은 "실패 기록" 으로 변경한다(데스크톱 웹 · 윈도우 PC 영상도 이 줄로 들어간다 · `reporting/xlsx.ts` · `reporting/htmlItem.ts` · 영어 표 키 · 화면 테스트 문구)
-- [ ] `FVX-F5-01` 안정화 지표 PC 게임 Exception 집계 — kit 인자 · 테스트 실행기 · 집계 SQL · 계약 블록 반영 완료 (계획 "내가 정한 것" 13)
+  - 근거 PR #1320 · 2026-12-07. 다음 줄이 알 것: 윈도우 PC 판정은 kit `PC항목인가`(`@platform/kit/types`)로 한다 · 게임 오류 파일은 `execution/farmEvidence.ts` `게임실패파일읽기` 로 실행 단위 폴더에서 읽는다(F5 안정화 집계가 쓰는 `게임오류읽기` 는 이 볼륨만 본다) · `game-errors.txt` 첫 줄 형태는 `#번호 시각 종류: 메시지` 이고 실패 이슈는 `Exception` · `Error` 만 싣는다 · QA 리포트 줄 이름은 이제 "실패 기록" 이다
+- [x] `FVX-F5-01` 안정화 지표 PC 게임 Exception 집계 — kit 인자 · 테스트 실행기 · 집계 SQL · 계약 블록 반영 완료 (계획 "내가 정한 것" 13)
+  - 근거 PR #1324 · 2026-12-07. 다음 줄(F6 시험)이 알 것: 정기 실행 안정화 기준 세트의 windows 항목에 `stability` 가 실리고 kit 이 통과 항목도 `game-errors.txt`(Exception 만)를 남긴다 · 집계는 `service.game_platform` 이 `windows` 면 windows 항목만 읽고 크래시 칸은 null 이라 안정화 화면에 크래시 칸이 없다 · QA 리포트 안정화 줄도 PC 게임은 크래시 출처를 적지 않는다
 
 ### ⑤ 시험
 - [ ] `FVX-F6-01` 시험 — 서버 배포 · 데스크톱 웹 실패 1건 · CAT PC 실패 1건으로 [화면 영상] 탭 확인 (사용자가 시작할 때만)
@@ -452,7 +454,14 @@
   - 2026-12-07 사용자: `## FVX` 영역의 `FVX-F4-01` 로 옮겼다(결정은 그 줄 아래에 있다)
 - [x] `LEFT-F1-70` 명세의 게임 화면 키 형태에 장면 이동 키를 더한다. control-cli 0.27.0 부터 창 훑기는 버튼으로 넘어간 다른 장면 첫 화면을 `game:<그 장면>`(구역 없음)으로 남기는데, `docs/spec/공통/4-데이터모델.md` "화면 기록 표의 키 꼴" 과 `docs/spec/도메인/게임-탐색.md` "출발" 은 아직 `game:<장면>` 을 로그인 직후 시작 화면으로만 적는다(code-review 지적) (PR #1315 남은 것)
   - 근거 PR #1316 · 2026-12-07
-- [ ] `LEFT-F1-71` admin 이 윈도우 PC 실행 단위 녹화 도중 다시 켜지면 실행 단위 폴더에 중간 파일 `pc-video.ts`(H.264 MPEG-TS, 길면 수 GB)가 남는다. 화면에는 안 보이고 정리하는 곳이 없다. admin 이 다시 켜질 때 삭제할지 정한다(`apps/admin/src/execution/pcVideo.ts` · PR #1317 남은 것)
+- [x] `LEFT-F1-71` admin 이 윈도우 PC 실행 단위 녹화 도중 다시 켜지면 실행 단위 폴더에 중간 파일 `pc-video.ts`(H.264 MPEG-TS, 길면 수 GB)가 남는다. 화면에는 안 보이고 정리하는 곳이 없다. admin 이 다시 켜질 때 삭제할지 정한다(`apps/admin/src/execution/pcVideo.ts` · PR #1317 남은 것)
+  - 근거 PR #1327 · 2026-12-07 (사용자 "그래". 재기동 복원 `recoverRunning` 이 실행을 닫을 때 그 실행의 PC 실행 단위 폴더에서 `pc-video.ts` 를 삭제한다)
+- [x] `LEFT-F1-72` 게임 성능 측정에서 케이스가 `game.restart()` 말고 자체 도우미로 앱을 껐다 켜면(ASH-FN-495 의 `앱다시켜기` · kit `앱다시켜기` · `권한바꾸기` · `인자로켜기`) `gameLaunched` 가 안 남아 그 회차가 누수 계산에 들어간다. 명세는 네 가지(붙을 게임 없음 · relaunch · 다시 설치 · `game.restart()`)만 적었다. 넓힐지, 넓히면 Android 는 앱 프로세스 번호를 열 때와 끝에 비교할지 정한다 (PR #1318 남은 것)
+  - 근거 PR #1328 · 2026-12-07 (사용자 "그래". 프로세스 번호 비교 대신 kit 이 게임 연결의 `terminateApp` 을 감싸 누가 불러도 기록한다. adb 로 직접 끄는 방법은 기록되지 않아 `ponytail:` 주석으로 남겼다)
+- [x] `LEFT-F1-73` 시나리오 결과 화면의 새 칸 이름 "실패 기록"(영상 · logcat 파일)과 시나리오 명세 §7 "실패 기록"(실패한 부품의 네트워크 · 조작 · 콘솔)이 같은 말이다. 화면에서 겹치는 곳은 없고 `docs/spec/도메인/시나리오.md` 칸 설명에 구분을 적어 두었다. §7 용어를 변경할지 정한다 (PR #1320 남은 것)
+  - 2026-12-07 사용자: 변경 없이 닫는다. 화면에 보이는 "실패 기록" 은 하나뿐이고 겹치는 것은 명세 안의 절 이름인데, 명세에 구분 문장이 이미 있다
+- [x] `LEFT-F1-74` FVX-F5-01 전에 윈도우 PC 게임으로 안정화 기준 세트가 실행됐다면 운영 DB 에 그 게임의 옛 집계 줄(`stab_run`)이 `crashes 0` 으로 남아 있을 수 있다. 프로젝트 QA 리포트 기간 합계에 섞이면 "—" 대신 "0" 이 보인다. 운영 DB 에 그런 줄이 있는지 보고, 있으면 null 로 맞출지 정한다 (PR #1324 남은 것)
+  - 2026-12-07 운영 DB(`qahub-postgres-1`)를 읽어 보니 게임 애플리케이션의 `stab_run` 줄이 0건이다. 맞출 줄이 없어 닫는다
 
 ## OPS — 운영 이전 (Mac + 클라우드 1대 · 위에서부터 차례로)
 
@@ -2063,8 +2072,10 @@
 
 - [x] `PERF-F3-01` 명세 — 성능 §3.9 "게임을 한 번 켜고 이어 간다" · §7 · 공통/3 "성능 테스트 타입" `keepGame` · `gameLaunched` (계약 블록은 전부 대기)
   - 근거 PR #1297 · 2026-12-07
-- [ ] `PERF-F3-02` kit · 테스트 실행기 — `keepGame: 'attach'` 면 살아 있는 게임에 붙기(Android 빌드 맞추기 뒤 앱 상태 · PC SDK ping 10초) · `'relaunch'` 면 끄고 켜기 · 끝에 안 끄기(PC `pcStop` 생략 · Android `shouldTerminateApp` 없이) · 다시 켰으면 `gameLaunched` · 환경값 `PLATFORM_KEEP_GAME`
-- [ ] `PERF-F3-03` 서버 — 게임 케이스 요청에 `keepGame` 싣기 · 앞 요청이 끊겼으면 `relaunch` · `gameLaunched` 를 실행 로그 WARN · `config.devices[].relaunchedLoops` 로(PC 첫 요청 제외) · 누수 의심은 다시 켜지지 않은 가장 긴 연속 회차로
+- [x] `PERF-F3-02` kit · 테스트 실행기 — `keepGame: 'attach'` 면 살아 있는 게임에 붙기(Android 빌드 맞추기 뒤 앱 상태 · PC SDK ping 10초) · `'relaunch'` 면 끄고 켜기 · 끝에 안 끄기(PC `pcStop` 생략 · Android `shouldTerminateApp` 없이) · 다시 켰으면 `gameLaunched` · 환경값 `PLATFORM_KEEP_GAME`
+  - 근거 PR #1318 · 2026-12-07
+- [x] `PERF-F3-03` 서버 — 게임 케이스 요청에 `keepGame` 싣기 · 앞 요청이 끊겼으면 `relaunch` · `gameLaunched` 를 실행 로그 WARN · `config.devices[].relaunchedLoops` 로(PC 첫 요청 제외) · 누수 의심은 다시 켜지지 않은 가장 긴 연속 회차로
+  - 근거 PR #1322 · 2026-12-07
   - 2026-12-07 LEFT-F1-67(PR #1316) 에서 넘어옴: 이제 VISION Android 게임 측정은 사용 시작 perf 에 `game: true` 를 실어 VISION 이 게임을 켜고 SDK 첫 답까지(최대 180초) 실행 시간을 잰다. 서버는 할당 직후 케이스를 보내서, 이 줄 전에는 kit 이 그 사이 게임을 다시 켜 실행 시간이 길게 나오거나 null 이 될 수 있다(code-review 지적 · 내 컴퓨터 러너는 11-27 부터 같다). 이 줄에서 첫 요청이 `attach` 로 VISION 이 켠 게임에 붙어 다시 켜지 않는지, 앱 실행 시간이 맞게 나오는지 본다. SDK 에 VISION ping 과 kit 연결이 같이 붙어도 되는지도 확인한다
 - [ ] `PERF-F3-04` 시험 — Cats Go! PC 측정을 다시 실행해 게임이 한 번만 켜지는지 · 회차별 메모리 (사용자가 시작하라고 할 때만 · PC PresentMon 권한 확인 뒤)
 

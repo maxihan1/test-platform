@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { 리포트응답 } from './qaReportDoc.js';
 import type { 변경사항 } from './qaReportChanges.js';
 import type { 첫장 } from './qaReportSummary.js';
-import { 첫장글, 결과글, type 덩이 } from './qaReportText.js';
+import { 디바이스이름, 첫장글, 결과글, type 덩이 } from './qaReportText.js';
 
 const 첫장재료 = (changes: 변경사항 | null): 첫장 => ({
   kinds: ['FN', 'UI'],
@@ -175,5 +175,12 @@ describe('QA 리포트 첫 장 글', () => {
       결: '흐림',
     });
     expect(남은({ failed: true })).toEqual([{ 꼴: '글', 글: 'AI 문단을 만들지 못했습니다', 결: '흐림' }]);
+  });
+});
+
+describe('QA 리포트 디바이스 이름', () => {
+  it('윈도우 PC 값은 원문이 아니라 화면과 같은 글자다', () => {
+    expect(디바이스이름['windows-ps5']).toBe('Windows · PS5 패드');
+    expect(디바이스이름.windows).toBe('Windows');
   });
 });

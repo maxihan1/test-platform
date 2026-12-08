@@ -173,6 +173,25 @@ describe('실패 카드의 시간축 증거 (WEB-F7-13)', () => {
     expect(document.querySelector('.ev-ticks')).toBeNull();
   });
 
+  it('윈도우 PC 항목은 [화면] · [오브젝트] · [게임 로그] · [화면 영상] 탭이고 빈 [네트워크] · [콘솔] 탭은 없다 (FVX-F4-01)', async () => {
+    const 읽기 = vi.spyOn(api, 'item');
+    const 팜 = [
+      { name: 'game-tree.txt', bytes: 120 },
+      { name: 'game-errors.txt', bytes: 512 },
+      { name: 'video-1.mp4', bytes: 4096 },
+    ];
+    그리기(
+      쪽([케이스('ZZI-0001', '고양이 옮기기', [장치('windows-ps5', 11, { farm: 팜 }, { steps: 화면단계들() })])]),
+      [줄(11, 'ZZI-0001', 'windows-ps5', 'FAIL')],
+    );
+
+    const 탭들 = (await screen.findAllByRole('tab')).map((t) => t.textContent);
+    expect(탭들).toEqual(['화면', '오브젝트', '게임 로그', '화면 영상']);
+    fireEvent.click(screen.getByRole('tab', { name: '게임 로그' }));
+    expect(screen.getByRole('tabpanel').textContent).toContain('game-errors.txt');
+    expect(읽기).not.toHaveBeenCalled();
+  });
+
   it('게임 항목은 「오브젝트」 탭에 요소 대조와 실패 순간 오브젝트 목록이 보이고 목록 파일은 logcat 받기 줄에서 빠진다 (WEB-F7-24)', async () => {
     const 받기 = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('# 장면 Shop · 화면 2340×1080 · 1개\n/Canvas/TopBar/GoldText  "10,000"'));
     const 팜 = [

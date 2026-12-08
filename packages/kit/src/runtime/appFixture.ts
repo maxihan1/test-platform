@@ -10,7 +10,7 @@ import { 게임증적을남긴다, type KitGame } from './game.js';
 import { 폰장면걸기, type 장면 } from './live.js';
 import { 두대를연다, 폰을연다 } from './phone.js';
 import { PC를끈다, PC를연다 } from './pc.js';
-import { DEVICE2_ATTACHMENT, DEVICE_ATTACHMENT } from './protocol.js';
+import { DEVICE2_ATTACHMENT, DEVICE_ATTACHMENT, GAME_LAUNCHED_ATTACHMENT } from './protocol.js';
 
 // 윈도우 PC 항목에는 Appium 연결이 없다 — VISION 의 /wd/hub 는 PC 에 400 이다. driver2 · game2 는 멀티 디바이스 케이스의 둘째 폰이다
 export type AppSide = { driver: AppDriver; game?: KitGame; driver2?: AppDriver; game2?: KitGame } | { game: KitGame };
@@ -35,12 +35,24 @@ export const 앱테스트 = () =>
           console.error(`[kit] 기기 정보를 남기지 못했다: ${err instanceof Error ? err.message : String(err)}`);
         }
       };
+      // 이 케이스에서 게임을 끄고 켰다(열 때 · 케이스 도중 restart). 게임 성능 측정이면 정리 단계가 첨부로 남긴다 (공통/3-공유계약 "성능 테스트 타입" gameLaunched)
+      let 켰다 = false;
+      const 켰을때 = (): void => {
+        켰다 = true;
+      };
+      // 한 번만 남긴다. 몸통 뒤와 정리 절차 뒤 두 번 본다 — 정리 절차가 게임을 껐다 켜도 기록되게 (LEFT-F1-72)
+      let 켠것남김 = false;
+      const 켠것을남긴다 = async (): Promise<void> => {
+        if (!켰다 || 켠것남김 || !process.env.PLATFORM_KEEP_GAME) return;
+        켠것남김 = true;
+        await testInfo.attach(GAME_LAUNCHED_ATTACHMENT, { body: 'true', contentType: 'text/plain' }).catch((err: unknown) => console.error(`[kit] 게임을 다시 켠 것을 남기지 못했다: ${err instanceof Error ? err.message : String(err)}`));
+      };
       const 열고남긴다 = async ({ pc, 두대, ...options }: 여는값 = {}): Promise<AppSide> => {
         let 첫: Awaited<ReturnType<typeof PC를연다 | typeof 폰을연다>>;
         let 둘: Awaited<ReturnType<typeof 폰을연다>> | undefined;
-        if (pc) 첫 = await PC를연다(process.env);
-        else if (두대) [첫, 둘] = await 두대를연다(process.env, options);
-        else 첫 = await 폰을연다(process.env, options);
+        if (pc) 첫 = await PC를연다(process.env, 켰을때);
+        else if (두대) [첫, 둘] = await 두대를연다(process.env, options, 켰을때);
+        else 첫 = await 폰을연다(process.env, options, 1, 켰을때);
         const { device, ...side } = 첫;
         await 기기를남긴다(DEVICE_ATTACHMENT, device);
         await 기기를남긴다(DEVICE2_ATTACHMENT, 둘?.device);
@@ -60,6 +72,9 @@ export const 앱테스트 = () =>
         console.error(`[kit] 케이스 판정을 마감하지 못했다: ${err instanceof Error ? err.message : String(err)}`);
       }
       if (opening === undefined) return;
+      // 여는 것이 실패해도 켠 것은 남긴다 — 실패는 아래에서 다룬다. 케이스 도중 restart 도 몸통이 끝나 여기서 다 모였다
+      await opening.catch(() => undefined);
+      await 켠것을남긴다();
       let side: AppSide;
       try {
         side = await opening;
@@ -93,6 +108,7 @@ export const 앱테스트 = () =>
       if ('driver' in side) await side.game2?.입력을거둔다();
       // 정리 절차는 실패해도 NA 로 남고 던지지 않는다 — 남기기(attach)가 터진 것만 알린다
       await 끝?.().catch((err: unknown) => console.error(`[kit] 끝 정리를 남기지 못했다: ${err instanceof Error ? err.message : String(err)}`));
+      await 켠것을남긴다();
       // 본문 안 finally 는 제한 시간에 걸리면 안 돈다. 정리 단계는 그 뒤에도 돈다
       if (!('driver' in side)) {
         await PC를끈다(process.env);

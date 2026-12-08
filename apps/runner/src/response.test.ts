@@ -90,6 +90,19 @@ describe('케이스응답 — 받은 판정 줄', () => {
   });
 });
 
+describe('케이스응답 — 게임을 다시 띄움', () => {
+  it('결과 줄의 gameLaunched 를 답 맨 위에 옮기고, 없으면 키가 없다', () => {
+    const 자식: 끝난자식 = { killedBy: null, code: 0, startedAt: 시작, stdout: 줄(통과('A-1', 10)) + 결과줄({ gameLaunched: true }), stderr: '' };
+    expect(케이스응답(9, 케이스들('A-1'), 자식, {}, 지금).gameLaunched).toBe(true);
+    expect('gameLaunched' in 케이스응답(9, 케이스들('A-1'), { ...자식, stdout: 줄(통과('A-1', 10)) + 결과줄({}) }, {}, 지금)).toBe(false);
+  });
+
+  it('러너가 끊은 요청은 싣지 않는다 — admin 이 다음 요청을 relaunch 로 보내 거기서 남는다', () => {
+    const 자식: 끝난자식 = { killedBy: 'TIMEOUT', code: null, startedAt: 시작, stdout: 줄(통과('A-1', 10)) + 결과줄({ gameLaunched: true }), stderr: '' };
+    expect('gameLaunched' in 케이스응답(9, 케이스들('A-1'), 자식, {}, 지금)).toBe(false);
+  });
+});
+
 describe('케이스응답 — 못 간 케이스 채우기', () => {
   it.each(['TIMEOUT', 'ABORTED'] as const)('러너가 끊었으면(%s) 끝난 케이스의 판정은 남기고 줄이 없는 케이스는 모두 NA + 그 사유다 — Blocked 가 아니다', (killedBy) => {
     const r = 답(케이스들('A-1', 'A-2', 'A-3', 'A-4'), { killedBy, code: null, stdout: 줄(통과('A-1', 10), 통과('A-2', 50)) });

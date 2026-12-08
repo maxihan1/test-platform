@@ -90,6 +90,12 @@ describe('안정화 지표 오류 상세', () => {
     expect(screen.queryByRole('heading', { name: '디바이스' })).toBeNull();
   });
 
+  it('윈도우 PC 게임은 크래시를 세지 않아 크래시 연결 칸이 없다 (FVX-F5-01)', async () => {
+    await 그리기(상세({ devices: [{ name: 'pc-pc1', os: 'Windows · PS5 패드', cases: 2 }] }));
+    expect(screen.queryByText('크래시 연결')).toBeNull();
+    expect(screen.getByText('pc-pc1 · Windows · PS5 패드')).toBeTruthy();
+  });
+
   it('발생 케이스 — 판정 칩 · 케이스 링크 · 단계 · 크래시', async () => {
     await 그리기();
     const 판 = screen.getByRole('heading', { name: '발생 케이스 · 단계' }).closest('section')!;

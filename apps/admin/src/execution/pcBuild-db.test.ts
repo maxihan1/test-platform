@@ -1,10 +1,11 @@
 // 게임 하나에 플랫폼 하나 — 빌드 올리기는 애플리케이션 플랫폼과 같은 파일만 · PC 게임 실행도 build_id 에 고정 · windows 는 선언대로 지원 패드마다 펼친다
 // (도메인/게임 §3.10 결정 27 · 「윈도우 PC」 · §7 마지막 블록). 분배는 가짜라 러너 · 팜에 닿지 않는다. DATABASE_URL 이 있을 때만 돈다
 
-import { mkdtemp, rm } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { FARM_EVIDENCE_DIR, runDir } from '@platform/kit';
 import Fastify, { type FastifyInstance } from 'fastify';
 import JSZip from 'jszip';
 import type { Pool } from 'pg';
@@ -17,9 +18,11 @@ import { 세션등록 } from '../auth/session.js';
 import buildRoutes from './buildRoutes.js';
 import { 스모크뒤 } from './buildRun.js';
 import { dispatch } from './dispatcher.js';
-import { createRun } from './store.js';
+import { createRun, recoverRunning } from './store.js';
 
 vi.mock('./dispatcher.js', () => ({ dispatch: vi.fn(async () => undefined), markAborted: vi.fn() }));
+// 재기동 복원이 닫은 실행의 QA 리포트를 다시 만들러 가면 정리 뒤에도 qa_report 줄이 남는다
+vi.mock('../reporting/qaReport.js', async (원래) => ({ ...(await 원래<object>()), QA리포트를맡긴다: vi.fn() }));
 
 const 연결 = process.env.DATABASE_URL;
 const 접두사들 = ['XPW', 'XPWM', 'XPWA'];
@@ -38,6 +41,8 @@ describe.skipIf(연결 === undefined)('게임 하나에 플랫폼 하나 — 빌
     await pool.query(`DELETE FROM run_item WHERE run_id IN (SELECT run_id FROM test_run WHERE service_id IN ${ids})`, [접두사들]);
     await pool.query(`DELETE FROM run_exec WHERE run_id IN (SELECT run_id FROM test_run WHERE service_id IN ${ids})`, [접두사들]);
     await pool.query(`DELETE FROM test_run WHERE service_id IN ${ids}`, [접두사들]);
+    // 세트 · 회차는 같이 지워진다
+    await pool.query("DELETE FROM sched_set WHERE name = 'XPW 세트'");
     await pool.query(`DELETE FROM app_build WHERE service_id IN ${ids}`, [접두사들]);
     await pool.query(`DELETE FROM service_token WHERE service_id IN ${ids}`, [접두사들]);
     await pool.query('DELETE FROM test_case WHERE tc_id = ANY($1)', [케이스들]);
@@ -177,6 +182,31 @@ describe.skipIf(연결 === undefined)('게임 하나에 플랫폼 하나 — 빌
     await pool.query(`UPDATE service SET game_pads = '["ps5","xbox"]' WHERE id = $1`, [서비스.XPW]);
   });
 
+  it('안정화 기준 세트 회차의 정기 실행은 windows 항목에도 안정화 표시를 싣는다 — kit 이 통과 항목도 게임 오류 파일을 남긴다 (FVX-F5-01)', async () => {
+    const 회차 = Number(
+      (
+        await pool.query<{ id: string }>(
+          `WITH s AS (INSERT INTO sched_set (project_id, name, at, tz, days, created_by)
+                      SELECT project_id, 'XPW 세트', '03:00', 'UTC', '{0,1,2,3,4,5,6}', 'xpcb-admin' FROM service WHERE id = $1 RETURNING id)
+           INSERT INTO sched_occurrence (set_id, planned_on, planned_at, state) SELECT id, '2001-01-01', '2001-01-01T03:00Z', 'RUNNING' FROM s RETURNING id`,
+          [서비스.XPW],
+        )
+      ).rows[0]!.id,
+    );
+    const 만든다 = async (base: boolean) =>
+      (
+        await createRun({
+          origin: 'SCHEDULED',
+          triggeredBy: 'xpcb-admin',
+          env: 'qa',
+          sched: { occurrenceId: 회차, setName: 'XPW 세트', base },
+          items: [{ tcId: 'XPW-FN-002', platforms: ['windows-ps5', 'windows-xbox'], params: {}, expected: {} }],
+        })
+      ).items.map((i) => i.stability);
+    expect(await 만든다(true)).toEqual([true, true]);
+    expect(await 만든다(false)).toEqual([undefined, undefined]);
+  });
+
   it('프로시저 케이스를 빼고 남은 패드 케이스도 지원 패드 밖이면 NO_ITEMS 에 뺀 수를 싣는다 — 정기 실행 회차에 RUNNER_NO_PROCEDURE 가 남게', async () => {
     await pool.query(
       `INSERT INTO test_case (tc_id, name, platforms, precondition, file_path, param_schema, expected_schema, proc_id, proc_seq, proc_name)
@@ -221,5 +251,19 @@ describe.skipIf(연결 === undefined)('게임 하나에 플랫폼 하나 — 빌
       await pool.query("UPDATE test_case SET smoke = true WHERE tc_id = 'XPW-FN-001'");
       await pool.query(`UPDATE service SET game_pads = '["ps5","xbox"]' WHERE id = $1`, [서비스.XPW]);
     }
+  });
+
+  it('admin 이 다시 켜지면 끊긴 PC 실행 단위의 녹화 중간 파일을 삭제하고 남긴 영상은 둔다 (LEFT-F1-71)', async () => {
+    const run = await 사람실행('XPW-FN-001', ['windows']);
+    const 단위 = (await pool.query<{ exec_id: string }>('SELECT exec_id FROM run_item WHERE run_id = $1', [run.runId])).rows[0]!.exec_id;
+    const 폴더 = runDir(String(run.runId), 단위);
+    await mkdir(join(폴더, FARM_EVIDENCE_DIR), { recursive: true });
+    await writeFile(join(폴더, 'pc-video.ts'), 'x');
+    await writeFile(join(폴더, 'pc-video.ts.mp4'), 'x');
+    await writeFile(join(폴더, FARM_EVIDENCE_DIR, 'video-1.mp4'), 'x');
+    await recoverRunning();
+    await expect(access(join(폴더, 'pc-video.ts'))).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(access(join(폴더, 'pc-video.ts.mp4'))).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(access(join(폴더, FARM_EVIDENCE_DIR, 'video-1.mp4'))).resolves.toBeUndefined();
   });
 });

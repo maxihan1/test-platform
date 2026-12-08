@@ -10,7 +10,7 @@ export function traceEnv(req: Pick<ExecuteRequest, 'runId' | 'platform'>): '0' |
 // 폰 · VISION 기기에 붙는 항목 — 팜 토큰 · 기기 번호를 받는다. 윈도우 PC 는 VISION 기기지만 Appium 을 안 쓴다 (도메인/러너 §5.2 「윈도우 PC 게임 항목」)
 export const 기기항목인가 = (platform: ExecuteRequest['platform']): boolean => platform === 'android' || PC항목인가(platform);
 
-export function gameEnv(req: Pick<ExecuteRequest, 'platform' | 'engine' | 'udid' | 'adminKey' | 'app' | 'gamePopups'>): Record<string, string> {
+export function gameEnv(req: Pick<ExecuteRequest, 'platform' | 'engine' | 'udid' | 'adminKey' | 'app' | 'gamePopups' | 'keepGame'>): Record<string, string> {
   const 게임 = 기기항목인가(req.platform) && req.engine === 'GAME';
   const pc = PC항목인가(req.platform);
   return {
@@ -22,5 +22,7 @@ export function gameEnv(req: Pick<ExecuteRequest, 'platform' | 'engine' | 'udid'
     // 둘 다 늘 적는다 — 러너를 켠 셸의 값을 자식이 물려받아 폰 항목이 PC 길을 타지 않게. 패드 없음은 빈 값이다 (공통/3-공유계약 「윈도우 PC 게임」)
     PLATFORM_PC_GAME: pc ? (req.app ?? '') : '',
     PLATFORM_PAD: pc && req.platform !== 'windows' ? req.platform.slice('windows-'.length) : '',
+    // 게임 성능 측정만 — kit 이 살아 있는 게임에 붙고(attach) 끝에 끄지 않는다. 늘 적는다 — 셸의 값을 물려받으면 정식 실행 게임 항목도 게임을 끄지 않는다 (공통/3-공유계약 "성능 테스트 타입")
+    PLATFORM_KEEP_GAME: 게임 ? (req.keepGame ?? '') : '',
   };
 }
