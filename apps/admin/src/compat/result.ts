@@ -31,6 +31,8 @@ export interface 케이스줄 {
   /** 시작한 때 — 실행 중 창의 「38초째」 (§8.17 ③). 안 돌았으면 null */
   startedAt: string | null;
   finished: boolean;
+  /** 완료한 때 — 점검 진행 표시의 "3분째" 가 여기서 센다 (§3.13 "점검 진행 표시") */
+  finishedAt: string | null;
   /** 케이스가 남긴 오류 문장 — 못 돌린 까닭(Chrome 을 못 켬 · 케이스가 없어짐 · 서버가 다시 켜짐)을 미점검 칸에 보인다 */
   까닭: string | null;
   /** 프로시저 안 케이스 줄만 — 같은 프로시저의 줄이 나눠 든 실행 단위 번호. 옛 꼴 케이스는 null */
@@ -71,6 +73,10 @@ export interface 결과재료 {
   /** 케이스가 아는 화면 수 — 점검 중인 케이스의 남은 장 수를 어림한다 */
   화면수: ReadonlyMap<string, number>;
   이름: ReadonlyMap<string, string>;
+  /** 점검 중인 연결(옛 꼴은 케이스 줄 id, 프로시저는 exec_id)이 점검할 화면 수 — 테스트 실행기가 남긴 progress 파일 (§3.13 "점검 진행 표시") */
+  진행?: ReadonlyMap<number, number>;
+  /** 두 번째 그림이 있는 의심 화면 줄(compat_screen.id)의 B 시각 − A 시각(ms) (§3.13 "두 장 판정") */
+  두번째?: ReadonlyMap<number, number>;
 }
 
 const 점검까닭: Record<string, string> = {
@@ -111,7 +117,31 @@ function 칸(재: 결과재료, 상태: 상태줄, key: string, 화면: 저장�
   // 걸린 케이스의 화면은 걸린 때보다 앞 단계의 것도 이 까닭이다 — 걸린 단계는 남기지 않는다
   const 한도 = 재.케이스들.find((k) => k.checkCap !== null && 지난케이스.some((c) => c.id === k.id || (c.execId !== null && c.execId === k.execId && c.id > k.id)));
   if (한도 !== undefined) return { value: 'UNCHECKED', reason: `AI 점검 화면 수 한도(${String(한도.checkCap)}장) 초과` };
+  // 점검을 마친(done) 연결의 skipped 줄은 짝이 없어 판정하지 않은 그림이다. DB 칸 없이 둘로 가른다 (§3.13 "두 장 판정")
+  const 점검상태 = (id: number) => 재.케이스들.find((c) => c.id === id)?.checkState;
+  if (화면.length > 0 && 화면.every((s) => s.status === 'skipped' && 점검상태(s.caseRunId) === 'done')) return { value: 'UNCHECKED', reason: '화면이 움직이는 중이라 판정하지 않았습니다' };
+  // 같은 연결(프로시저면 실행 단위)의 점검을 마친 그림 가운데 어느 화면인지 모르는 것이 있으면 그 그림이 이 화면이었을 수 있다 (결정 16)
+  const 모름 = 지난케이스.some((c) => c.status === 'PASS' && 재.화면들.some((s) => {
+    const k = 재.케이스들.find((x) => x.id === s.caseRunId);
+    return s.status === 'done' && s.key.startsWith('unknown:') && k !== undefined && (k.id === c.id || (c.execId !== null && k.execId === c.execId));
+  }));
+  if (모름) return { value: 'UNCHECKED', reason: '찍은 화면이 어느 화면인지 알 수 없습니다' };
   return { value: 'UNCHECKED', reason: '찍힌 화면이 없습니다' };
+}
+
+/**
+ * 점검 중인 연결마다 { tcId, screens, since } — 마지막에 완료한 케이스와 그 시각, 점검할 화면 수(모르면 null).
+ * 프로시저는 케이스 줄이 같은 exec_id 로 연결 하나다 (§3.13 "점검 진행 표시")
+ */
+function 점검중(재: 결과재료, 케이스: readonly 케이스줄[]): { tcId: string; screens: number | null; since: string }[] {
+  const 연결 = new Map<number, 케이스줄>();
+  for (const c of 케이스) {
+    if (c.checkState !== 'checking' || c.finishedAt === null) continue;
+    const 번호 = c.execId ?? c.id;
+    const 앞 = 연결.get(번호);
+    if (앞 === undefined || 앞.finishedAt === null || c.finishedAt >= 앞.finishedAt) 연결.set(번호, c);
+  }
+  return [...연결].map(([번호, c]) => ({ tcId: c.tcId, screens: 재.진행?.get(번호) ?? null, since: c.finishedAt! }));
 }
 
 export function 결과셈(재: 결과재료) {
@@ -160,6 +190,7 @@ export function 결과셈(재: 결과재료) {
         skipReason: d.skipReason,
         // 찍힌 화면과 같은 화면은 이상 없음으로 서서 미점검 칸만으로는 뒤를 못 봤다는 것이 안 보인다
         capped: 케이스.flatMap((c) => (c.checkCap === null ? [] : [{ tcId: c.tcId, max: c.checkCap }])),
+        checking: 점검중(재, 케이스),
       };
     }),
     counts: {
@@ -188,6 +219,7 @@ export function 결과셈(재: 결과재료) {
           verdict: v?.verdict ?? null,
           judgedBy: v?.judgedBy ?? null,
           judgedAt: v?.judgedAt ?? null,
+          second: 재.두번째?.has(s.id) === true ? { ms: 재.두번째.get(s.id)! } : null,
         };
       }),
     affected: { states: 의심상태.size, total: 재.상태들.length },

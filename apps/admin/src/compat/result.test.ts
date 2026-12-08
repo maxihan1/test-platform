@@ -8,7 +8,7 @@ const 상태 = (seq: number, 덧: Partial<상태줄> = {}): 상태줄 => ({
   seq, serial: `S${seq}`, heldSerial: null, model: `M${seq}`, name: `폰${seq}`, os: '14', fold: null, state: 'DONE', skipReason: null, ...덧,
 });
 const 케이스 = (id: number, seq: number, tcId: string, 덧: Partial<케이스줄> = {}): 케이스줄 => ({
-  id, seq, tcId, name: `${tcId} 이름`, status: 'PASS', failedStep: null, checkState: 'done', started: true, startedAt: '2026-11-07T00:00:00.000Z', finished: true, 까닭: null, execId: null, blockedBy: null, checkCap: null, ...덧,
+  id, seq, tcId, name: `${tcId} 이름`, status: 'PASS', failedStep: null, checkState: 'done', started: true, startedAt: '2026-11-07T00:00:00.000Z', finished: true, finishedAt: '2026-11-07T00:01:00.000Z', 까닭: null, execId: null, blockedBy: null, checkCap: null, ...덧,
 });
 const 재료 = (덧: Partial<결과재료>): 결과재료 => ({
   상태들: [], 케이스들: [], 화면들: [], 판정들: [], 지나는: new Map(), 화면수: new Map(), 이름: new Map(), ...덧,
@@ -70,6 +70,57 @@ describe('결과셈', () => {
     // '/a2' 는 앞 케이스도 지나지만 걸린 뒤 케이스가 하나라도 지나면 한도 까닭이다
     expect(까닭).toEqual({ '/a': '찍힌 화면이 없습니다', '/a2': 한도, '/b': 한도, '/c': 한도, '/d': '찍힌 화면이 없습니다', '/e': 한도 });
     expect(r.devices.map((d) => d.capped)).toEqual([[{ tcId: 'A-2', max: 400 }], [{ tcId: 'A-5', max: 400 }]]);
+  });
+
+  it('미점검 이유 — 짝이 없어 판정하지 않은 화면 · 같은 연결에 어느 화면인지 모르는 그림 · 그 밖은 찍힌 화면 없음 (§3.13 "결과 · 판정")', () => {
+    const 줄 = (id: number, caseRunId: number, key: string, status: 'done' | 'skipped') => ({ id, caseRunId, seq: 1, key, step: 1, status, before: 'game key-down', issues: [] });
+    const r = 결과셈(재료({
+      상태들: [상태(1)],
+      케이스들: [
+        케이스(11, 1, 'A-1'), 케이스(12, 1, 'A-2', { checkState: 'limit' }), 케이스(13, 1, 'A-3', { execId: 9 }), 케이스(14, 1, 'A-4', { execId: 9 }), 케이스(15, 1, 'A-5'),
+        케이스(16, 1, 'A-6', { status: 'FAIL', failedStep: 2 }),
+      ],
+      지나는: new Map([['A-1', ['/move']], ['A-2', ['/limit']], ['A-3', ['/proc']], ['A-4', []], ['A-5', ['/none']], ['A-6', ['/fail']]]),
+      화면들: [
+        줄(1, 11, '/move', 'skipped'),
+        줄(2, 12, '/limit', 'skipped'),
+        줄(3, 14, 'unknown:A-4#1', 'done'),
+        줄(4, 16, 'unknown:A-6#1', 'done'),
+      ],
+    }));
+    const 이유 = Object.fromEntries(r.rows.map((x) => [x.key, x.cells[0]?.reason]));
+    expect(이유).toEqual({
+      '/move': '화면이 움직이는 중이라 판정하지 않았습니다',
+      // 점검이 한도로 멈춘 연결의 skipped 는 짝 없음이 아니다
+      '/limit': 'AI 사용 한도 초과로 점검 중단',
+      // 같은 프로시저(실행 단위)의 다른 케이스가 찍은 그림도 같은 연결이다
+      '/proc': '찍은 화면이 어느 화면인지 알 수 없습니다',
+      '/none': '찍힌 화면이 없습니다',
+      '/fail': 'A-6 이 2단계에서 실패',
+    });
+  });
+
+  it('점검 중인 연결마다 마지막에 완료한 케이스 · 점검할 화면 수 · 그 시각을 싣고, 의심 카드는 두 번째 그림 시각 차이를 싣는다', () => {
+    const r = 결과셈(재료({
+      상태들: [상태(1, { state: 'CHECKING' })],
+      케이스들: [
+        케이스(11, 1, 'A-1', { checkState: 'checking', execId: 7, finishedAt: '2026-12-08T05:00:10.000Z' }),
+        케이스(12, 1, 'A-2', { checkState: 'checking', execId: 7, finishedAt: '2026-12-08T05:00:20.000Z' }),
+        케이스(13, 1, 'A-3', { checkState: 'checking', finishedAt: '2026-12-08T05:01:00.000Z' }),
+        케이스(14, 1, 'A-4', { checkState: 'done' }),
+      ],
+      화면들: [
+        { id: 1, caseRunId: 14, seq: 1, key: '/a', step: 1, status: 'done', before: 'game tap', issues: 의심 },
+        { id: 2, caseRunId: 14, seq: 1, key: '/b', step: 1, status: 'done', before: 'game key-down', issues: 의심 },
+      ],
+      진행: new Map([[7, 146]]),
+      두번째: new Map([[2, -400]]),
+    }));
+    expect(r.devices[0]?.checking).toEqual([
+      { tcId: 'A-2', screens: 146, since: '2026-12-08T05:00:20.000Z' },
+      { tcId: 'A-3', screens: null, since: '2026-12-08T05:01:00.000Z' },
+    ]);
+    expect(r.cards.map((c) => [c.screenId, c.second])).toEqual([[1, null], [2, { ms: -400 }]]);
   });
 
   it('돌거나 점검 중인 상태의 칸은 아직 안 세고, 점검 중 장 수는 케이스 화면 수로 어림한다', () => {

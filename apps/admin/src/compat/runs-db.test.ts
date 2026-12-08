@@ -100,10 +100,12 @@ describe.skipIf(연결 === undefined)('호환성 실행 · 결과 · 판정', { 
         const 곳 = join(폴더, 'runs', String(body.runId), String(body.historyId), 'farm');
         await mkdir(곳, { recursive: true });
         await writeFile(join(곳, 'ui-001.png'), 'png');
+        await writeFile(join(곳, 'ui-001-b.png'), 'png-b');
+        const 찍음 = Date.now();
         await writeFile(join(곳, 'ui-check.json'), JSON.stringify({
           version: 1, status: 'done', capped: { max: 400, at: new Date().toISOString() },
           screens: [
-            { before: 'element/click', at: new Date().toISOString(), w: 1, h: 1, status: 'done', file: 'ui-001.png', locator: { using: 'id', value: 'com.x:id/cart_button' }, issues: [{ kind: 'overlap', box: [0, 0, 1, 1], note: '겹침' }] },
+            { before: 'element/click', at: new Date(찍음).toISOString(), w: 1, h: 1, status: 'done', file: 'ui-001.png', second: { at: new Date(찍음 + 300).toISOString(), file: 'ui-001-b.png' }, locator: { using: 'id', value: 'com.x:id/cart_button' }, issues: [{ kind: 'overlap', box: [0, 0, 1, 1], note: '겹침' }] },
             { before: 'actions', at: new Date().toISOString(), w: 1, h: 1, status: 'done', issues: [] },
           ],
         }));
@@ -179,7 +181,7 @@ describe.skipIf(연결 === undefined)('호환성 실행 · 결과 · 판정', { 
 
     const 결과 = (await app.inject({ method: 'GET', url: `/api/compat-runs/${runId}` })).json<{
       run: { state: string }; devices: { serial: string; fold: string | null; state: string; os: string | null }[]; rows: { key: string; cells: { seq: number; value: string }[] }[];
-      counts: Record<string, number>; cards: { screenId: number; step: number; before: string }[]; hiddenOk: number;
+      counts: Record<string, number>; cards: { screenId: number; step: number; before: string; second: { ms: number } | null }[]; hiddenOk: number;
     }>();
     expect(결과.run.state).toBe('FINISHED');
     expect(결과.devices.map((d) => [d.serial, d.fold, d.state, d.os])).toEqual([['XCRA2', 'OPEN', 'DONE', '14'], ['XCRB1', null, 'DONE', '14']]);
@@ -201,6 +203,12 @@ describe.skipIf(연결 === undefined)('호환성 실행 · 결과 · 판정', { 
     for (const 카드 of 결과.cards) {
       const 그림 = await app.inject({ method: 'GET', url: `/api/compat-runs/${runId}/screens/${카드.screenId}/image` });
       expect([그림.statusCode, 그림.headers['content-type']]).toEqual([200, 'image/png']);
+    }
+    // 두 번째 그림은 앱 카드에만 있다(B 시각 − A 시각). Chrome 카드는 없어 null 이고 ?second=1 은 404 다 (§3.13 "두 장 판정")
+    expect(결과.cards.map((c) => [c.before, c.second]).sort()).toEqual([['cdp click', null], ['cdp click', null], ['element/click', { ms: 300 }], ['element/click', { ms: 300 }]]);
+    for (const 카드 of 결과.cards) {
+      const 둘째 = await app.inject({ method: 'GET', url: `/api/compat-runs/${runId}/screens/${카드.screenId}/image?second=1` });
+      expect([카드.before, 둘째.statusCode, 둘째.statusCode === 200 ? 둘째.body : '']).toEqual(카드.second === null ? [카드.before, 404, ''] : [카드.before, 200, 'png-b']);
     }
 
     expect((await app.inject({ method: 'PUT', url: `/api/compat-runs/${runId}/verdicts`, payload: { key: 'app:.Main/home', seq: 1, verdict: 'CONFIRMED' } })).statusCode).toBe(200);
@@ -273,6 +281,12 @@ describe.skipIf(연결 === undefined)('호환성 실행 · 결과 · 판정', { 
          ($1, 1, 'XCR-001', '홈 열기', 'AUTO', 'x', 1000, 'checking', now(), now()), ($1, 1, 'XCR-002', '웹 장바구니', 'AUTO', 'x', 1000, NULL, now(), NULL)`,
       [runId],
     );
+    // 점검 중인 연결은 테스트 실행기가 남긴 progress 파일로 점검할 화면 수를 싣는다 (§3.13 "점검 진행 표시")
+    const 점검중 = (await pool.query<{ id: string; finished_at: Date }>(`SELECT id, finished_at FROM compat_run_case WHERE run_id = $1 AND tc_id = 'XCR-001'`, [runId])).rows[0]!;
+    await mkdir(join(폴더, 'runs', String(runId), 점검중.id, 'farm'), { recursive: true });
+    await writeFile(join(폴더, 'runs', String(runId), 점검중.id, 'farm', 'ui-check.progress.json'), JSON.stringify({ screens: 146, at: new Date().toISOString() }));
+    const 진행 = (await app.inject({ method: 'GET', url: `/api/compat-runs/${runId}` })).json<{ devices: { checking: unknown[] }[] }>();
+    expect(진행.devices[0]?.checking).toEqual([{ tcId: 'XCR-001', screens: 146, since: 점검중.finished_at.toISOString() }]);
     놓음.length = 0;
     놓은번호표.length = 0;
     expect(await 호환성다시켜기()).toBe(1);
