@@ -304,7 +304,8 @@
 ### ② 동시 진행
 - [ ] `CUX-F2-01` Device VISION(Devicefarm 저장소). 두 장 찍기(앱 · 웹 · 게임 · PC) · 짝 규칙 · 두 장 판정 AI 지시문 · PC `game.scene` · `game.paths` · 디바이스 목록 응답 `uiCheck` · `setup.ps1` claude 확인 · 안내서 · ADR · 계약 테스트. Device VISION 배포는 하지 않는다
 - [ ] `CUX-F3-01` 서버 · 테스트 실행기. 실행 만들기 409 `UI_CHECK_OFF` · PC 장면 단서로 화면 연결 · 미점검 이유 두 문구 · `devices[].checking` · `cards[].second` · 이미지 `?second=1` · 테스트 실행기 · Chrome 점검의 progress 파일과 두 번째 그림 다운로드. 수정 범위는 `apps/admin/src/compat/**` · `apps/runner/src/farm*` 이고 화면(`apps/admin/src/web/**`)은 건드리지 않는다
-- [ ] `CUX-F4-01` 화면. 호환성 화면(세트 · 실행 중 창 · 결과 · 실행 기록) UI/UX 점검 → 운영 실제 값으로 시안 → 사용자 승인 → 구현. 점검 진행 표시 · 두 장 카드 · 새 오류 문구(`UI_CHECK_OFF` errorText · 영어 표)를 포함한다. 수정 범위는 `apps/admin/src/web/**` 와 §8.17 이다
+- [x] `CUX-F4-01` 화면. 호환성 화면(세트 · 실행 중 창 · 결과 · 실행 기록) UI/UX 점검 → 운영 실제 값으로 시안 → 사용자 승인 → 구현. 점검 진행 표시 · 두 장 카드 · 새 오류 문구(`UI_CHECK_OFF` errorText · 영어 표)를 포함한다. 수정 범위는 `apps/admin/src/web/**` 와 §8.17 이다
+  - 근거 PR #1335 · 2026-12-08 (시안 2차 https://claude.ai/artifact/SjpcdQeg9atercD1ccC4g5 승인 · 결과를 판정 화면으로). 다음 줄이 알 것: 화면은 `devices[].checking` · `cards[].second` 가 없으면 옛 화면처럼 동작한다. 실행 21265 그림이 서버에 없는 원인(SCREENSHOT_NOT_FOUND)은 확인하지 못했다
 
 ### ③ 시험
 - [ ] `CUX-F5-01` 시험. Device VISION 배포 · Commander 서버 배포 뒤 Cats Go! PC 세트를 다시 실행해 실행 21265 와 결함 아님 수 · 연결된 그림 수 · 점검 시간 · 토큰 · Pass 비율을 비교 (사용자가 시작할 때만)
