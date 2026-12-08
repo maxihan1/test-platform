@@ -16,6 +16,7 @@ import { 준비행검사 } from './authoring-check-game-prep.js';
 import { 준비함수검사 } from './authoring-check-game-setup.js';
 import { 앱안해본보류, 앱자료환경 } from './authoring-check-app-held.js';
 import { 앱검사 } from './authoring-check-app.js';
+import { 앱지침결과 } from './authoring-check-app-guard.js';
 import { 어드민키 } from './authoring-game-state.js';
 import { 앱Pass파일들, 앱준비결과 } from './authoring-check-app-prep.js';
 import { 관리준비빈writes, 쓰는도우미들 } from './authoring-check-plan-admin.js';
@@ -199,7 +200,12 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       결과들.push({ 이름: '앱 보류에 해 본 기록', ok: 안함.length === 0, 줄들: 안함 });
     }
     // 앱 준비 도우미. 이번 작성이 넣은 API 도우미 부르기의 근거 · 도우미 경로 (작성 §3.6 "★ 앱 배우기" "앱 작성 개선" 10 · PRP-F3-01)
-    if (앱자료) 결과들.push(...앱준비결과(트리, 바뀐, 폴더, 접두사, 앱자료, (경로들) => 기준글읽기(env.AUTHORING_BASE_LIST, 경로들), 앱Pass파일들(env.AUTHORING_GATE3_DIR, 트리, 폴더)));
+    if (앱자료) {
+      const 통과파일 = 앱Pass파일들(env.AUTHORING_GATE3_DIR, 트리, 폴더);
+      결과들.push(...앱준비결과(트리, 바뀐, 폴더, 접두사, 앱자료, (경로들) => 기준글읽기(env.AUTHORING_BASE_LIST, 경로들), 통과파일));
+      // 앱 지침 검사. kit 부품은 폴더 전체를 막는다. 지침을 더해도 앞 작성이 쓴 도우미는 그대로라서다 (작성-앱-배우기 "앱 작성 개선" 11)
+      결과들.push(...앱지침결과(트리, 표, 폴더, 바뀐, 앱자료, env.AUTHORING_GATE3_DIR, 볼, 통과파일));
+    }
     // 웹 준비 도우미. 손본 준비 도우미의 표본 실행 Pass · 경로 · 보류 전 준비 후보 (작성 §3.6 팬아웃 "만든 공용 부품은 표본 케이스로 거른다" · PRP-F4-01)
     if (env[웹자료환경]) 결과들.push(...웹준비결과(트리, 바뀐, 폴더, 접두사, env[웹자료환경], env.AUTHORING_GATE3_DIR, (경로들) => 기준글읽기(env.AUTHORING_BASE_LIST, 경로들), 볼));
     // API admin · 도우미 경로는 원문 · 애플리케이션 가이드에 있나 · 보류 전 만들기 API (도메인/API §3.8 "작성" · PRP-F5-01)
