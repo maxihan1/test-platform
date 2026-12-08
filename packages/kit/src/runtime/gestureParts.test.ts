@@ -22,6 +22,7 @@ function 가짜폰(화면: Record<string, { id: string; 자리?: { x: number; y:
     execute: async (명령: string, 인자: unknown) => void 보낸.push([명령, 인자]),
     performActions: async (a: unknown) => void 동작.push(a),
     getContexts: async () => ['NATIVE_APP', 'WEBVIEW_com.shop'],
+    getWindowHandles: async () => [],
     switchContext: async () => undefined,
     waitUntil: async (조건: () => Promise<boolean>) => {
       if (!(await 조건())) throw new Error('timeout');
