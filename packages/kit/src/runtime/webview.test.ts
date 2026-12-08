@@ -14,10 +14,26 @@ import { 웹뷰사진, 웹뷰에서, 웹맥락인가 } from './webview.js';
 
 const WEB = 'WEBVIEW_com.shop';
 
-/** 맥락을 기억하는 가짜 폰 — 명령마다 그때 맥락을 적는다 */
-function 가짜폰(맥락목록: () => string[] = () => ['NATIVE_APP', WEB]) {
+const 크롬 = 'com.android.chrome:id/';
+
+/** 맥락을 기억하는 가짜 폰 — 명령마다 그때 맥락을 적는다. 크롬화면은 지금 떠 있는 Chrome 요소 id 이고 누르면 그 화면이 닫힌다 */
+function 가짜폰(맥락목록: () => string[] = () => ['NATIVE_APP', WEB], 크롬화면: string[][] = []) {
   let 지금 = 'NATIVE_APP';
   const 기록 = [] as string[];
+  const 크롬요소 = (선택자: string) => {
+    const 떠있는 = 크롬화면[0] ?? [];
+    const id = 떠있는.find((x) => (선택자.startsWith('id=') ? 선택자 === `id=${크롬}${x}` : new RegExp(/"(.+)"/.exec(선택자)![1]!).test(`${크롬}${x}`)));
+    return {
+      getElement: async () => ({
+        elementId: id,
+        getAttribute: async () => `${크롬}${id}`,
+        click: async () => {
+          기록.push(`누르기 ${id}`);
+          크롬화면.shift();
+        },
+      }),
+    };
+  };
   const driver = {
     capabilities: { appPackage: 'com.shop' },
     getContexts: async () => 맥락목록(),
@@ -26,7 +42,7 @@ function 가짜폰(맥락목록: () => string[] = () => ['NATIVE_APP', WEB]) {
       지금 = 이름;
     }),
     updateSettings: async (값: unknown) => void 기록.push(`설정 ${JSON.stringify(값)} @${지금}`),
-    $: (선택자: string) => ({
+    $: (선택자: string) => 선택자.includes(크롬) ? 크롬요소(선택자) : ({
       isExisting: async () => true,
       isDisplayed: async () => true,
       waitForDisplayed: async () => true,
@@ -90,6 +106,42 @@ describe('웹뷰에서', () => {
     const 없음 = 가짜폰(() => ['NATIVE_APP']);
     await expect(웹뷰에서(없음.driver, async () => 'ok')).rejects.toThrow('웹뷰 맥락이 10초 안에 뜨지 않았다(지금 맥락: NATIVE_APP) — 웹 화면이 안 열렸거나 앱이 웹뷰 디버깅을 켠 빌드가 아니다');
     expect(없음.driver.switchContext).not.toHaveBeenCalled();
+  });
+
+  it('Chrome 첫 실행 화면 · 알림 안내가 가리면 닫기 버튼만 누르고 웹뷰로 간다 — WEBVIEW_chrome 이 이미 있어도 먼저 닫는다', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const 폰 = 가짜폰(
+      () => ['NATIVE_APP', 'WEBVIEW_chrome'],
+      [
+        ['title', 'signin_fre_continue_button', 'signin_fre_dismiss_button'],
+        ['notification_permission_rationale_title', 'positive_button', 'negative_button'],
+      ],
+    );
+    await 웹뷰에서(폰.driver, async () => expect(폰.지금()).toBe('WEBVIEW_chrome'));
+    expect(폰.기록.filter((x) => !x.startsWith('설정'))).toEqual(['누르기 signin_fre_dismiss_button', '누르기 negative_button', '맥락 WEBVIEW_chrome', '맥락 NATIVE_APP']);
+    // Chrome 확인은 화면 멈춤 기다림을 낮춘 채로 한다. 로딩 애니메이션에 10초씩 걸리지 않게
+    expect(폰.기록).toContain('설정 {"waitForIdleTimeout":1000} @NATIVE_APP');
+    expect(error).toHaveBeenCalledWith('[kit] Chrome 첫 실행 화면을 닫았다(notification_permission_rationale_title)');
+  });
+
+  it('Chrome 창을 닫으면 기다림을 새로 시작한다 — 닫는 시간이 맞춤 탭 기다림을 먹지 않는다', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let 번 = 0;
+    // 가짜 기다림은 다섯 번까지다. 닫기 두 번 뒤 다섯째에 뜨니 모두 일곱 번이다
+    const 폰 = 가짜폰(() => (++번 >= 7 ? ['NATIVE_APP', 'WEBVIEW_chrome'] : ['NATIVE_APP']), [['signin_fre_dismiss_button'], ['notification_permission_rationale_title', 'negative_button']]);
+    expect(await 웹뷰에서(폰.driver, async () => 'ok')).toBe('ok');
+  });
+
+  it('앱 자기 웹뷰가 있으면 Chrome 화면을 보지 않는다', async () => {
+    const 폰 = 가짜폰(() => ['NATIVE_APP', 'WEBVIEW_chrome', WEB], [['signin_fre_dismiss_button']]);
+    await 웹뷰에서(폰.driver, async () => 'ok');
+    expect(폰.기록).toEqual([`맥락 ${WEB}`, '맥락 NATIVE_APP']);
+  });
+
+  it('알림 안내 제목 없이 negative_button 만 있으면 누르지 않는다 — Chrome 의 다른 창도 같은 id 를 쓴다', async () => {
+    const 폰 = 가짜폰(() => ['NATIVE_APP', 'WEBVIEW_chrome'], [['negative_button']]);
+    await 웹뷰에서(폰.driver, async () => 'ok');
+    expect(폰.기록.filter((x) => !x.startsWith('설정'))).toEqual(['맥락 WEBVIEW_chrome', '맥락 NATIVE_APP']);
   });
 
   it('구간 안에서 또 부르면 던진다', async () => {
