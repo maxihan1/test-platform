@@ -216,7 +216,7 @@ export const 해시 = (글: string): string => createHash('sha256').update(글).
 const 정리 = (v: unknown): unknown =>
   Array.isArray(v) ? v.map(정리) : typeof v === 'object' && v !== null ? Object.fromEntries(Object.keys(v).filter((k) => k !== '근거').sort().map((k) => [k, 정리((v as Record<string, unknown>)[k])])) : v;
 /**
- * 시뮬이 읽는 모델과 맞추기 설정의 해시. 진 뒤 같은 작전인지 본다(authoring-funqa-learn 같은작전). 입력 파일 글은 시뮬과 상관없는 글(출발 물음 · 근거)만 바꿔도 달라져 같은 작전을 되풀이했다(#16192).
+ * 시뮬이 읽는 모델과 맞추기 설정의 해시. 같은 작전인지 본다. 입력 파일 글은 시뮬과 상관없는 글(출발 물음 · 근거)만 바꿔도 달라져 같은 작전을 되풀이했다(#16192).
  * 손 · 세계 글 · 재현 기록은 뺀다. 손은 판마다 다시 재고, 세계 코드는 줄의 세계 해시가 따로 본다. 맞추기 설정(경로 · 범위)은 넣는다. 맞춘 값은 판마다 바뀌지만 무엇을 맞추나는 작전이다
  */
 export const 모델해시 = (m: 모델, 입력: Record<string, unknown>): string => 해시(JSON.stringify(정리({ ...m, 손: undefined, 세계글: undefined, 재현: undefined, 맞추기: 입력.맞추기 })));

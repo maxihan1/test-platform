@@ -98,20 +98,16 @@ describe('게임플레이 — 곳마다 깰 때까지', () => {
     const 넷째 = { 곳: 'stage:넷째 맵', 쓸것: ['stage:넷째 맵#걷기'] };
     expect(놀이막기(넷째, 지도줄 as never, 판들(넘김판 - 1))).toBeNull();
     // 정보 모으기(웨이브 넘기기)를 시키지 않는다 — 치트라 플레이로 얻은 값이 아니게 된다(2026-12-05 사용자 · 리서치 제안 5)
-    expect(놀이막기(넷째, 지도줄 as never, 판들(넘김판))).toContain(`stage:넷째 맵 를 ${넘김판}판 해 보고 못 깼다 — 이번 fun QA 에서는 미클리어로 남는다. 다음 맵(`);
+    expect(놀이막기(넷째, 지도줄 as never, 판들(넘김판))).toContain(`stage:넷째 맵 를 ${넘김판}판 해 보고 못 깼다 — 이번에는 미클리어로 남는다. 다음 맵(`);
     expect(남은깰곳(지도줄 as never, 판들(넘김판)).join('\n')).not.toContain('stage:넷째 맵');
-    // fun QA 에서 그 곳 지표 측정이 남았으면 열 판 뒤에도 연다
-    expect(놀이막기(넷째, 지도줄 as never, 판들(넘김판), true)).toBeNull();
     expect(남은깰곳(지도줄 as never, 판들(넘김판 - 1)).join('\n')).toContain('stage:넷째 맵');
     expect(곳안늚(회고들([3, 3, 2, 3, 3, 1]) as never, 'stage:넷째 맵', 5)).not.toBeNull();
     expect(곳안늚(회고들([3, 3, 2, 3, 3, 1]) as never, 'stage:셋째 맵', 5)).toBeNull();
     expect(곳안늚(회고들([3, 3, 2, 3, 1]) as never, 'stage:넷째 맵', 5)).toBeNull();
     expect(놀이막기(넷째, [깰곳('stage:넷째 맵', { 상태: '못깸', 까닭: '3웨이브 보스를 못 막음' })] as never, [])).toContain('못깸으로 적었다');
-    expect(놀이막기(넷째, [깰곳('stage:넷째 맵', { 상태: '못깸', 까닭: '3웨이브 보스를 못 막음' })] as never, [], true)).toBeNull();
     const 불가 = 깰곳('stage:넷째 맵', { 시뮬불가: { 계산: 'calc:넷째 맵', 웨이브: '2웨이브', 모자람: '처치 속도', 다시봄: true } });
     const 불가지도 = [...지도줄.filter((x) => x.key !== 'stage:넷째 맵'), 불가];
     expect(놀이막기(넷째, 불가지도 as never, 판들(1))).toContain('다시 시뮬해도');
-    expect(놀이막기(넷째, 불가지도 as never, 판들(1), true)).toBeNull();
   });
 
   it('게임플레이 계획은 그 곳 맵 정보를 하나 이상 쓸것으로 적어야 받고, 멈춤 보고에 그 곳 맵 정보를 붙인다', () => {
@@ -163,9 +159,8 @@ describe('게임플레이 — 곳마다 깰 때까지', () => {
     expect(계산안고침(쓸것, 들 as never, [옛기록])).toBeNull();
   });
 
-  it('게임플레이(fun QA) 단계에서만 웨이브 넘기기 · 게임 함수 부르기를 막는다 — 게임 배우기는 모든 수단을 쓴다(2026-12-04)', () => {
-    expect(놀이치트막음('게임플레이', '웨이브 넘기기')).toContain(`게임플레이(fun QA) 단계에서는 웨이브 넘기기를 하지 않는다 — 치트 없이 정상 플레이로 이긴다`);
-    expect(놀이치트막음('게임플레이', '웨이브 넘기기')).toContain('지는 플레이도 측정값이다');
+  it('게임플레이 단계에서만 웨이브 넘기기 · 게임 함수 부르기를 막는다 — 게임 배우기는 모든 수단을 쓴다(2026-12-04)', () => {
+    expect(놀이치트막음('게임플레이', '웨이브 넘기기')).toContain(`게임플레이 단계에서는 웨이브 넘기기를 하지 않는다 — 치트 없이 정상 플레이로 이긴다`);
     expect(놀이치트막음(undefined, '웨이브 넘기기')).toBeNull();
     expect(놀이치트막힘(자료, '웨이브 넘기기')).toBeNull();
     writeFileSync(join(자료, 'game-learn.json'), JSON.stringify({ 쓴ms: 1, 세션: 1, 끝: false, 열쇠: [], 단계: '게임플레이' }));

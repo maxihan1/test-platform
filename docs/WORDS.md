@@ -199,7 +199,7 @@
 
 fun QA 화면 · QA 리포트의 fun QA 줄과 구획 · 대시보드 fun QA 칸 · 완료 알림 · Scout 답 · fun QA 리포트를 쓰는 AI 지침에 같이 쓴다. 시안은 [fun QA 리포트 · 대시보드 시안](https://claude.ai/artifact/JPdjTW7omDcYHbjj38Six4) 버전 3 이다.
 fun QA 는 판정이 아니라 측정이라 Pass · Fail 을 쓰지 않는다. 스테이지가 끝난 결과는 클리어 · 실패다.
-여기의 「실패」는 판정값 Fail 이 아니라 스테이지 결과라 위 큰 표 판정값 줄의 「한글 그대로 둔다」 쪽이다. 화면 문구가 그 줄 무늬에 걸리면 검사 파일(`words.test.ts`) 예외 목록에 이유와 같이 적는다. 이 표는 칸이 셋이라 AI 지시문의 낱말 표(`scripts/authoring-prompt-common.ts` `낱말()`)가 읽지 않는다. fun QA 리포트 지침(`tpx-author` `references/funqa-report.md`)에는 손으로 옮겨 적는다.
+여기의 「실패」는 판정값 Fail 이 아니라 스테이지 결과라 위 큰 표 판정값 줄의 「한글 그대로 둔다」 쪽이다. 화면 문구가 그 줄 무늬에 걸리면 검사 파일(`words.test.ts`) 예외 목록에 이유와 같이 적는다. 이 표는 칸이 셋이라 AI 지시문의 낱말 표(`scripts/authoring-prompt-common.ts` `낱말()`)가 읽지 않는다.
 「쓰지 않는 말」은 처음 fun QA 화면에 썼다가 사용자가 번역투라고 짚은 말이다. 화면 문구를 바꾼 PR #1091 이 위 큰 표에 무늬 줄 여섯을 더했다(「fun QA」로 시작하는 줄들).
 
 | 뜻 | 쓰는 말 | 쓰지 않는 말 |
