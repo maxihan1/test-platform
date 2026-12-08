@@ -1,10 +1,14 @@
 // 빠른 검사 앱 지침 검사 — kit 부품 대신 짠 스크롤 · 토스트 읽기, 사라지는 문구 근거, 기획서에만 해 본 기록, 기획서와 다름 시작 상태를 본다 (작성-앱-배우기 "앱 작성 개선" 11)
 
-import { describe, expect, it } from 'vitest';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterAll, describe, expect, it } from 'vitest';
 
 import type { 맞대기표 } from './authoring-app-compare.js';
 import type { 해본기록 } from './authoring-app-try.js';
-import { kit부품어김, 결과본기록인가, 기획서에만근거없음, 다름에기댄시작, 문구근거없음, 앱주소경고 } from './authoring-check-app-guard.js';
+import { kit부품어김, 결과본기록인가, 기획서에만근거없음, 다름에기댄시작, 문구근거없음, 앱주소경고, 앱지침결과 } from './authoring-check-app-guard.js';
 
 const 파일 = (글: string, 경로 = 'tests/x/helpers/a.helper.ts') => ({ 경로, 글 });
 
@@ -29,6 +33,11 @@ describe('kit부품어김', () => {
       파일('export const 글 = (driver) => 글자들(driver, 메뉴화면.스낵바);'),
     ]);
     expect(r).toHaveLength(1);
+  });
+
+  it('스낵바 버튼 누르기 · 뜨기 기다리기는 막지 않고, 이름만 같은 다른 파일 상수는 토스트로 보지 않는다', () => {
+    expect(kit부품어김([파일("const 스낵바 = `id=${꾸러미}:id/snackbar_action`;\nawait driver.$(스낵바).click();\nawait driver.$(스낵바).waitForDisplayed();")])).toEqual([]);
+    expect(kit부품어김([파일("const 상자 = '//android.widget.Toast';"), 파일("const 상자 = 앱id('dialog_box');\nconst 글 = await driver.$(상자).getText();", 'tests/x/helpers/b.helper.ts')])).toEqual([]);
   });
 
   it('웹뷰 구간 안은 보지 않는다', () => {
@@ -60,8 +69,13 @@ describe('문구근거없음', () => {
     expect(문구근거없음([케이스(`${확인}\n  const 줄 = await 앱로그줄(driver);`)], new Set())).toEqual([]);
   });
 
-  it('안 뜬다는 확인 · 사라지는 문구가 아닌 확인은 보지 않는다', () => {
-    expect(문구근거없음([케이스("  await verify('새 화면이나 토스트가 노출되지 않는다', 떴나, false);\n  await verify('[홈] 화면이 노출된다', 홈, true);")], new Set())).toEqual([]);
+  it('안 뜬다 · 사라진다는 확인과 사라지는 문구가 아닌 확인은 보지 않는다', () => {
+    expect(문구근거없음([케이스("  await verify('새 화면이나 토스트가 노출되지 않는다', 떴나, false);\n  await verify('스낵바가 사라진다', 사라졌나, true);\n  await verify('[홈] 화면이 노출된다', 홈, true);")], new Set())).toEqual([]);
+  });
+
+  it('바깥 단계의 준비 부르기는 안쪽 단계 확인의 근거가 아니다', () => {
+    const r = 문구근거없음([케이스("  await 글만들기(request, 나);\n  await test.step('저장 누르기', async () => {\n    await verify('\"저장 중…\" 진행 창이 노출된다', 글, '저장 중…');\n  });")], new Set());
+    expect(r.map((l) => l.split(' ')[0])).toEqual(['tests/x/X-TP-001.spec.ts:4']);
   });
 });
 
@@ -127,5 +141,31 @@ describe('다름에기댄시작', () => {
 
   it('표시가 없으면 보지 않는다', () => {
     expect(다름에기댄시작([앞, 뒤], new Set())).toEqual([]);
+  });
+});
+
+describe('앱지침결과', () => {
+  const 트리 = mkdtempSync(join(tmpdir(), 'app-guard-'));
+  const 자료 = join(트리, 'data');
+  mkdirSync(join(트리, 'tests', 'x', 'helpers'), { recursive: true });
+  mkdirSync(자료);
+  const 문구단계 = (tcId: string) => `defineCase({ tcId: '${tcId}' });\nawait test.step('저장', async () => {\n  await verify('"저장 중…" 진행 창이 노출된다', 글, '저장 중…');\n});\n`;
+  writeFileSync(join(트리, 'tests', 'x', 'X-TP-001.spec.ts'), 문구단계('X-FN-A-001'));
+  writeFileSync(join(트리, 'tests', 'x', 'X-TP-002.spec.ts'), 문구단계('X-FN-A-002'));
+  writeFileSync(join(트리, 'tests', 'x', 'helpers', 'a.helper.ts'), 'export const 주소 = `android=new UiScrollable(new UiSelector().resourceId("a:id/list"))`;\n');
+  afterAll(() => rmSync(트리, { recursive: true, force: true }));
+  const 이름별 = (r: ReturnType<typeof 앱지침결과>) => Object.fromEntries(r.map((x) => [x.이름, { ok: x.ok, 경고: x.경고 === true, 수: x.줄들.length }]));
+
+  it('kit 부품은 폴더 전체를 막고, 사라지는 문구는 이번에 변경된 파일만 막고 나머지는 경고한다', () => {
+    const r = 이름별(앱지침결과(트리, 'docs/cases/X.md', 'x', ['tests/x/X-TP-001.spec.ts'], 자료, undefined, new Set(['X-FN-A-001']), new Set()));
+    expect(r['앱 kit 부품']).toEqual({ ok: false, 경고: false, 수: 1 });
+    expect(r['사라지는 문구 근거']).toEqual({ ok: false, 경고: false, 수: 1 });
+    expect(r['사라지는 문구 근거(앞 작성 케이스)']).toEqual({ ok: true, 경고: true, 수: 1 });
+  });
+
+  it('변경 목록을 못 읽으면 사라지는 문구는 다 경고다', () => {
+    const r = 이름별(앱지침결과(트리, 'docs/cases/X.md', 'x', { 까닭: '기준 목록 없음' }, 자료, '', undefined, new Set()));
+    expect(r['사라지는 문구 근거']).toEqual({ ok: true, 경고: false, 수: 0 });
+    expect(r['사라지는 문구 근거(앞 작성 케이스)']).toEqual({ ok: true, 경고: true, 수: 2 });
   });
 });
