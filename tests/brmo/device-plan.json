@@ -1,0 +1,991 @@
+{
+  "data": [
+    {
+      "name": "게임 방",
+      "note": "접속한 사람이 모두 같이 들어가는 하나뿐인 로비와 던전, 그 안의 봇 · 몬스터 · 전리품 고정"
+    },
+    {
+      "name": "서버 설정 · 공지",
+      "note": "운영 API 로 거는 점검 · 공지 · 요청 실패처럼 모든 계정에게 보이는 서버 설정"
+    }
+  ],
+  "units": [
+    {
+      "id": "BRMO-TP-002",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-001",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-003",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-004",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-005",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-006",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-007",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-008",
+      "reads": [],
+      "writes": [
+        "게임 방",
+        "서버 설정 · 공지"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-009",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-012",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-013",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-014",
+      "reads": [],
+      "writes": [
+        "게임 방",
+        "서버 설정 · 공지"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-015",
+      "reads": [],
+      "writes": [
+        "게임 방",
+        "서버 설정 · 공지"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-016",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-017",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-018",
+      "reads": [],
+      "writes": [
+        "게임 방",
+        "서버 설정 · 공지"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-019",
+      "reads": [],
+      "writes": [
+        "게임 방",
+        "서버 설정 · 공지"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-020",
+      "reads": [],
+      "writes": [
+        "게임 방",
+        "서버 설정 · 공지"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-021",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-022",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-023",
+      "reads": [],
+      "writes": [
+        "게임 방",
+        "서버 설정 · 공지"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-024",
+      "reads": [],
+      "writes": [
+        "게임 방",
+        "서버 설정 · 공지"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-025",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-026",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-027",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-028",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-029",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-030",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-031",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-032",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-033",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-034",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-035",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-036",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-037",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-039",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-040",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-041",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-042",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-043",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-044",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-045",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-046",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-047",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-048",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-049",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-050",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-051",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-052",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-053",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-054",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-055",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-056",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-057",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-058",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-059",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-060",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-061",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-062",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-063",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-064",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-065",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-066",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-067",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-068",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-069",
+      "reads": [],
+      "writes": [
+        "게임 방",
+        "서버 설정 · 공지"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-071",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-072",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-073",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-074",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-075",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-076",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-077",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-078",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-079",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-080",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-081",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-082",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-083",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-084",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-085",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-086",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-087",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-088",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-089",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-090",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-091",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-092",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-093",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-094",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-095",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-096",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-097",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-098",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-099",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-100",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-101",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-102",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-103",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-104",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-TP-105",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-GS-DMG-001",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-GS-DMG-002",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-GS-DMG-003",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-GS-FAINT-001",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-GS-ITEM-001",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-GS-ITEM-002",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-GS-LEVEL-001",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-GS-LEVEL-002",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-GS-PARTY-001",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-GS-QUEST-001",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-GS-QUEST-002",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-GS-QUEST-003",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-GS-QUEST-004",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-GS-REWARD-001",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-GS-SKILL-001",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-GS-STAT-001",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-GS-STAT-002",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-GS-STAT-003",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-GS-STAT-004",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    },
+    {
+      "id": "BRMO-GS-STAT-005",
+      "reads": [],
+      "writes": [
+        "게임 방"
+      ],
+      "seed": false
+    }
+  ]
+}
