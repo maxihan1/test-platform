@@ -36,6 +36,7 @@ describe('난이도곡선', () => {
   it('요약 한 줄은 맵 수 · 인원 범위 · 시뮬 횟수 · 클리어 칸이고 첫 장 글이 셈 글 대신 그것을 쓴다', () => {
     const stages = [칸('stage:A@1P', 'A 1P', 0.5, 40), 칸('stage:A@4P', 'A 4P', 2), 칸('stage:B@1P', 'B 1P', null)];
     expect(곡선요약(stages)).toBe('맵 2곳 · 1P~4P · 시뮬 150회 · 클리어 칸 1/3');
+    expect(곡선요약([...stages, { key: 'stage:A@2P', name: 'A 2P', plays: 0, cleared: 0 }])).toBe('맵 2곳 · 1P~4P · 시뮬 150회 · 클리어 칸 2/4');
     expect(펀QA글({ requestId: 1, finishedAt: null, ...펀QA셈(stages, 12) })).toBe('맵 2곳 · 1P~4P · 시뮬 150회 · 클리어 칸 1/3');
     expect(펀QA글({ requestId: 1, finishedAt: null, ...펀QA셈([{ plays: 3, cleared: 1 }], 2) })).toBe('스테이지 1개 중 클리어 1 · 실패 0 · 미플레이 0 · 플레이 3회 · 지표 2개');
   });

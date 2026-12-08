@@ -89,12 +89,12 @@ export function 난이도곡선(stages: readonly 곡선칸[]): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="난이도 곡선(Difficulty Curve): 맵과 인원마다 클리어에 필요한 요구 전력" font-family="inherit" fill="currentColor">${조각.join('')}</svg>`;
 }
 
-/** 시뮬 리포트의 요약 한 줄. "맵 10곳 · 1P~4P · 시뮬 2000회 · 클리어 칸 10/40" 이고 옛 리포트면 null */
+/** 시뮬 리포트의 요약 한 줄. "맵 10곳 · 1P~4P · 시뮬 2000회 · 클리어 칸 10/40" 이고 옛 리포트면 null. 시뮬 리포트의 plays 0 은 더 작은 인원이 이미 클리어해 건너뛴 칸이라 클리어(추정)로 센다 */
 export function 곡선요약(stages: readonly Pick<곡선칸, 'key' | 'plays' | 'cleared' | 'power'>[]): string | null {
   if (!곡선있음(stages)) return null;
   const 나뉜 = stages.map((s) => 나눔(s.key)).filter((k) => k !== null);
   const 인원 = [...new Set(나뉜.map((k) => k.인원))].sort((a, b) => a - b);
   const 인원글 = 인원.length === 0 ? '' : 인원.length === 1 ? `${인원[0]}P` : `${인원[0]}P~${인원.at(-1)}P`;
   const 시뮬 = stages.reduce((a, s) => a + s.plays, 0);
-  return [`맵 ${new Set(나뉜.map((k) => k.맵)).size}곳`, 인원글, `시뮬 ${시뮬}회`, `클리어 칸 ${stages.filter((s) => s.cleared > 0).length}/${stages.length}`].filter((x) => x !== '').join(' · ');
+  return [`맵 ${new Set(나뉜.map((k) => k.맵)).size}곳`, 인원글, `시뮬 ${시뮬}회`, `클리어 칸 ${stages.filter((s) => s.cleared > 0 || s.plays === 0).length}/${stages.length}`].filter((x) => x !== '').join(' · ');
 }

@@ -23,10 +23,11 @@ function 배움(v: unknown): { text: string; data: Record<string, unknown> } | n
   return { text: typeof v.text === 'string' ? v.text : '', data: 객체(v.data) ? v.data : {} };
 }
 
-/** 맵 조각(data.맵.적 · 지킬것)에 값이 있나. 메뉴 줄은 { 없음: 이유 } 로 적힌다 (도메인/게임-맵 · scripts/authoring-learn-play.ts) */
+/** 맵 조각(data.맵.적 · 지킬것)에 값이 있나. 값은 객체 · 점 목록 · 사각형 무엇이든 되고 메뉴 줄은 { 없음: 이유 } 로 적힌다 (도메인/게임-맵 · scripts/authoring-learn-play.ts) */
 function 맵값있음(data: Record<string, unknown>, 종류: string): boolean {
   const 맵 = data['맵'];
-  return 객체(맵) && 객체(맵[종류]) && 객체((맵[종류] as Record<string, unknown>)['값']);
+  const 조각 = 객체(맵) ? 맵[종류] : undefined;
+  return 객체(조각) && 조각['값'] !== undefined && 조각['값'] !== null;
 }
 
 /** 지도 행 → 시뮬레이션에서 고를 수 있는 맵 · 인원. 시뮬 입력(적 · 지킬것)이 없는 줄(메뉴 등)은 맵이 아니다 */

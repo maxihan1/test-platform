@@ -28,10 +28,14 @@ describe('펀QA선택지만들기', () => {
     const 행들: 지도행[] = [
       맵줄('stage:A', '1번째 "가"', { belief: 'OVERTURNED' }),
       { kind: 'STAGE', key: 'stage:B', learned: null },
-      맵줄('stage:C', '2번째 "다"', { data: { 맵: { 적: { 값: [] }, 지킬것: { 값: {} } } } }),
+      맵줄('stage:C', '2번째 "다"', { data: { 맵: { 적: { 없음: '메뉴' }, 지킬것: { 값: {} } } } }),
       맵줄('stage:D', '3번째 "라"', { data: { 맵: { 적: { 값: {} } } } }),
     ];
     expect(펀QA선택지만들기(행들).maps).toEqual([]);
+  });
+
+  it('맵 값이 점 목록이어도 맵이다', () => {
+    expect(펀QA선택지만들기([맵줄('stage:P', '1번째 "점"', { data: { 맵: { 적: { 값: [{ x: 1, y: 2 }] }, 지킬것: { 값: [3, 4] } } } })]).maps.map((m) => m.key)).toEqual(['stage:P']);
   });
 
   it('큰따옴표 이름이 없으면 key 에서 stage: 를 뗀 것이 이름이고 난이도는 null 이다. 번호가 하나라도 없으면 key 순이다', () => {

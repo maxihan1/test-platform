@@ -15,14 +15,15 @@ const 순위 = (x: 팀결과, y: 팀결과): number => Number(y.이김) - Number
 /** 칸 하나 — 스테이지 줄과 항목 넷. 모두 건너뛴 칸은 항목 없이 note 만 */
 function 칸리포트(칸: 칸결과, 이름: string, 난이도: string | null, 번호: () => string): { 줄: 리포트스테이지; 항목: 리포트항목[]; 이김: boolean } {
   const 키 = `${칸.맵}@${칸.인원}P`;
-  const 띠 = 난이도 === null ? {} : { level: 난이도 };
+  // 리포트 검사의 level 상한(20자)에 맞춘다. 지도 글의 괄호 조각은 길이 제한이 없다
+  const 띠 = 난이도 === null || 난이도.trim() === '' ? {} : { level: 난이도.trim().slice(0, 20) };
   const 실제 = 칸.팀들.filter((t) => t.건너뜀 === undefined).sort(순위);
   const 최선 = 실제[0];
   if (최선 === undefined) return { 줄: { key: 키, name: `${이름} ${칸.인원}P`, ...띠, plays: 0, cleared: 0, note: '더 작은 인원의 팀 구성이 이미 클리어율 80% 이상으로 클리어해 이 인원은 클리어(추정)로 건너뛰었습니다' }, 항목: [], 이김: true };
   const 견고판 = 탐색값.견고수;
   const 가장배 = 실제.reduce<number | null>((a, t) => (t.배수 === null ? a : a === null ? t.배수 : Math.min(a, t.배수)), null);
   const 줄: 리포트스테이지 = {
-    key: 키, name: `${이름} ${칸.인원}P`, ...띠, power: 가장배, plays: 견고판, cleared: 최선.이김 ? Math.round((최선.견고 / 100) * 견고판) : 0,
+    key: 키, name: `${이름} ${칸.인원}P`, ...띠, power: 가장배, plays: 견고판, cleared: 최선.이김 ? Math.max(1, Math.round((최선.견고 / 100) * 견고판)) : 0,
     line: `최선 ${최선.팀.join('+')} · ${결과글(최선, 칸.웨이브수)} · 요구 전력 ${배글(최선.배수)}`,
     ...(칸.팀들.some((t) => t.건너뜀 !== undefined) ? { note: `건너뛴 팀 구성 ${칸.팀들.filter((t) => t.건너뜀 !== undefined).length}개 — 더 작은 팀이 이미 클리어율 80% 이상으로 클리어해 클리어(추정)` } : {}),
   };
