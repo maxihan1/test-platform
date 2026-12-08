@@ -93,10 +93,12 @@ describe('주디바이스 — AI 가 한 대로 쥘 디바이스는 맨 처음 �
     return { c, 지금: () => c.t, 쉬기: async (ms: number) => void ((c.t += ms), c.쉰++) };
   };
 
-  it('안 골랐으면 null, 주가 비어 있으면 기다리지 않고 주 — 앞쪽 서브가 비어 있어도 주다', async () => {
+  it('안 골랐으면 null, 주가 비어 있거나 한 대만 골랐으면 기다리지 않고 주 — 앞쪽 서브가 비어 있어도 주다', async () => {
     expect(await 주디바이스(팜(['A']), [], undefined)).toBeNull();
     const s = 시계();
     expect(await 주디바이스(팜(['B', 'A']), ['A', 'B'], undefined, s)).toEqual({ 폰: 'A', 전환: false });
+    expect(s.c.쉰).toBe(0);
+    expect(await 주디바이스(팜(['B']), ['A'], undefined, s)).toEqual({ 폰: 'A', 전환: false });
     expect(s.c.쉰).toBe(0);
   });
 
@@ -112,9 +114,11 @@ describe('주디바이스 — AI 가 한 대로 쥘 디바이스는 맨 처음 �
     expect(s.c.t).toBeGreaterThanOrEqual(10 * 60_000);
   });
 
-  it('빈 서브도 없거나 목록을 못 읽거나 중단했으면 주 — 고른 것 밖은 잡지 않는다', async () => {
+  it('빈 서브도 없거나 처음부터 목록을 못 읽거나 중단했으면 주 — 고른 것 밖은 잡지 않는다', async () => {
     expect(await 주디바이스(팜([]), ['A', 'B'], undefined, 시계())).toEqual({ 폰: 'A', 전환: false });
     expect(await 주디바이스(팜(null), ['A', 'B'], undefined, 시계())).toEqual({ 폰: 'A', 전환: false });
+    // 기다리는 도중 한 번 못 읽은 것(VISION 재시작)은 계속 기다린다
+    expect(await 주디바이스(팜(['B'], null, ['B']), ['A', 'B'], undefined, 시계())).toEqual({ 폰: 'B', 전환: true });
     const s = 시계();
     expect(await 주디바이스(팜(['B']), ['A', 'B'], undefined, { ...s, 그만: () => true })).toEqual({ 폰: 'A', 전환: false });
     expect(s.c.쉰).toBe(0);

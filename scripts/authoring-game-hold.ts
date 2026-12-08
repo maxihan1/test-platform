@@ -21,13 +21,14 @@ export interface 기다림 {
 }
 const 한번기다림_ms = 90_000;
 const 다시봄_ms = 15_000;
-// 앞 단계가 남긴 기록 — 단계 사이(30분 할당 하나)를 넘으면 그 기다림은 끝난 것으로 본다
-const 묵은기록_ms = 30 * 60_000;
+// 부름 사이가 이보다 길면 앞 단계가 남긴 기록이다 — AI 는 3 을 받으면 바로 다시 부른다. 옛 기록으로 다음 단계의 기다림이 짧아지지 않게
+const 끊긴부름_ms = 3 * 60_000;
 const 기다림파일 = (폴더: string) => join(폴더, '.control-cli', 'main-wait');
+/** 처음 거절 시각 — 기록("<처음 거절> <마지막 부름>")의 마지막 부름이 3분 안이면 그 기록의 것, 아니면 지금 */
 const 처음거절 = (파일: string, 지금: number): number => {
   try {
-    const 값 = Number(readFileSync(파일, 'utf8').trim());
-    return Number.isFinite(값) && 값 <= 지금 && 지금 - 값 < 묵은기록_ms ? 값 : 지금;
+    const [시작, 마지막] = readFileSync(파일, 'utf8').trim().split(' ').map(Number);
+    return 시작 !== undefined && 마지막 !== undefined && 시작 <= 지금 && 지금 - 마지막 < 끊긴부름_ms ? 시작 : 지금;
   } catch {
     return 지금;
   }
@@ -58,6 +59,8 @@ export function 게임할당(env: 할당환경, 인자: readonly string[], 부�
   const 차례 = 할당차례(env, pc);
   const 할당 = (폰: string | undefined) => 부르기(['hold', '--minutes', '30', ...(pc ? ['--pc'] : []), ...(폰 === undefined ? [] : ['--udid', 폰])]);
   const [주, ...서브] = 차례;
+  // 한 번 부르는 시간은 첫 할당 앞부터 센다 — 셸 제한 시간(2분)을 넘겨 할당 도중에 꺼지지 않게
+  const 이번끝 = w.지금() + 한번기다림_ms;
   let 코드 = 할당(주);
   if (서브.length === 0) return 코드;
   const 파일 = 기다림파일(w.폴더);
@@ -66,28 +69,37 @@ export function 게임할당(env: 할당환경, 인자: readonly string[], 부�
     return 코드;
   }
   const 시작 = 처음거절(파일, w.지금());
-  const 이번끝 = w.지금() + 한번기다림_ms;
-  while (코드 === 사용중거절 && w.지금() - 시작 < 주기다림_ms) {
-    if (w.지금() >= 이번끝) {
-      mkdirSync(join(w.폴더, '.control-cli'), { recursive: true });
-      writeFileSync(파일, `${시작}\n`);
-      console.error(`주 디바이스 ${주} 를 기다리는 중(${Math.floor((w.지금() - 시작) / 60_000)}분 / 10분) — 같은 명령을 다시 부른다. 10분이 지나면 다음 디바이스로 간다`);
+  // 거절할 때마다 적는다 — 셸이 도중에 끊어도 다음 부름이 10분을 이어서 센다
+  const 적기 = () => {
+    mkdirSync(join(w.폴더, '.control-cli'), { recursive: true });
+    writeFileSync(파일, `${시작} ${w.지금()}\n`);
+  };
+  적기();
+  while (w.지금() - 시작 < 주기다림_ms) {
+    if (w.지금() + 다시봄_ms >= 이번끝) {
+      console.error(`주 디바이스 ${주} 를 기다리는 중(${Math.floor((w.지금() - 시작) / 60_000)}분 / ${주기다림_ms / 60_000}분) — 같은 명령을 다시 부른다. 그 뒤에는 다음 디바이스로 간다`);
       return 사용중거절;
     }
     w.쉬기(다시봄_ms);
     코드 = 할당(주);
+    if (코드 !== 사용중거절) {
+      rmSync(파일, { force: true });
+      return 코드;
+    }
+    적기();
   }
-  rmSync(파일, { force: true });
-  if (코드 !== 사용중거절) return 코드;
   for (const 폰 of 서브) {
     코드 = 할당(폰);
     if (코드 === 사용중거절) continue;
     if (코드 === 0) {
-      console.error(`주 디바이스 ${주} 가 10분 동안 쓰이는 중이라 ${폰} 로 전환했다 — 결과 요약에 남긴다`);
+      rmSync(파일, { force: true });
+      console.error(`주 디바이스 ${주} 가 ${주기다림_ms / 60_000}분 동안 쓰이는 중이라 ${폰} 로 전환했다 — 결과 요약에 남긴다`);
       if (env.AUTHORING_GATE3_DIR) 사건적기(env.AUTHORING_GATE3_DIR, '주전환', [`${주} → ${폰}`]);
     }
     return 코드;
   }
+  // 기록을 남겨 다음 부름이 10분을 다시 기다리지 않고 주를 한 번 본 뒤 바로 서브로 간다
+  적기();
   console.error(`선택한 디바이스 ${차례.length}대 모두 할당하지 못했다 — 위 거절 이유를 본다`);
   return 코드;
 }

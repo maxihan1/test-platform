@@ -315,13 +315,9 @@ async function 사본에서(
   const 디바이스글 = 작성디바이스글(것.params);
   const 기록폴더 = join(자리.트리, 앱화면?.게임 === true ? '.control-cli' : '.appium-cli');
   const 쥔기록 = 잡은기록들(기록폴더)?.includes('held') === true && 살아있는기록(join(기록폴더, 'held')) !== null;
-  const 고른주 = 고른폰들(디바이스글)[0];
   const 쥘 = 앱화면?.탐색 === undefined || 앱화면.게임 === true || 쥔기록 ? null : await 주디바이스({ 부르기: fetch, 주소: 팜주소(앱화면.탐색), 토큰: 잡은폰토큰(앱화면, 자리.자료) }, 고른폰들(디바이스글), 앱화면.탐색.app, { 그만: 박동.멈추라했다 });
   if (박동.멈추라했다()) return void (await 손.끝내기({ status: 'STOPPED', stopReason: 'USER' }));
-  if (쥘?.전환 === true) {
-    console.error(`[작성] ${것.id}번 — 주 디바이스 ${고른주} 가 10분 동안 바빠 ${쥘.폰} 로 전환했다`);
-    사건적기(자리.임시, '주전환', [`${고른주} → ${쥘.폰}`]);
-  }
+  if (쥘?.전환 === true) 사건적기(자리.임시, '주전환', [`${고른폰들(디바이스글)[0]} → ${쥘.폰}`]);
   const 쥘디바이스 = 쥘?.폰 ?? null;
   const 환경 = {
     ...자식환경(process.env, 자리.gh, 것.figmaToken),

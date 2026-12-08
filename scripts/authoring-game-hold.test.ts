@@ -48,15 +48,16 @@ describe('게임할당', () => {
     const 부름 = 할당(['R58N']);
     expect(게임할당({ AUTHORING_DEVICES: 'R58N,R3CR' }, [], 부름, w)).toBe(3);
     expect(부름.mock.calls.every((c) => c[0].includes('R58N'))).toBe(true);
-    expect(w.시계.t - 1_000).toBeGreaterThanOrEqual(90_000);
+    expect(w.시계.t - 1_000).toBeGreaterThanOrEqual(75_000);
+    expect(w.시계.t - 1_000).toBeLessThanOrEqual(90_000);
     expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/주 디바이스 R58N 를 기다리는 중/));
-    expect(readFileSync(기다림파일(w.폴더), 'utf8').trim()).toBe('1000');
+    expect(readFileSync(기다림파일(w.폴더), 'utf8')).toMatch(/^1000 \d+\n$/);
   });
 
   it('다음 부름에서 주가 비면 주를 할당하고 기다림 기록을 지운다', () => {
     const w = 기다림(100_000);
     mkdirSync(join(w.폴더, '.control-cli'), { recursive: true });
-    writeFileSync(기다림파일(w.폴더), '1000');
+    writeFileSync(기다림파일(w.폴더), '1000 99000');
     expect(게임할당({ AUTHORING_DEVICES: 'R58N,R3CR' }, [], 할당([]), w)).toBe(0);
     expect(existsSync(기다림파일(w.폴더))).toBe(false);
   });
@@ -65,7 +66,7 @@ describe('게임할당', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const w = 기다림(1_000 + 10 * 60_000);
     mkdirSync(join(w.폴더, '.control-cli'), { recursive: true });
-    writeFileSync(기다림파일(w.폴더), '1000');
+    writeFileSync(기다림파일(w.폴더), `1000 ${10 * 60_000}`);
     const 부름 = 할당(['R58N', 'R3CR']);
     expect(게임할당({ AUTHORING_DEVICES: 'R58N,R3CR,PX7', AUTHORING_GATE3_DIR: w.결과폴더 }, [], 부름, w)).toBe(0);
     expect(부름.mock.calls.map((c) => c[0].at(-1))).toEqual(['R58N', 'R3CR', 'PX7']);
@@ -73,11 +74,11 @@ describe('게임할당', () => {
     expect(existsSync(기다림파일(w.폴더))).toBe(false);
   });
 
-  it('30분 넘은 기다림 기록은 앞 단계 것이라 새로 센다', () => {
+  it('3분 넘게 다시 부르지 않은 기다림 기록은 앞 단계 것이라 새로 센다', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const w = 기다림(1_000 + 31 * 60_000);
+    const w = 기다림(1_000 + 20 * 60_000);
     mkdirSync(join(w.폴더, '.control-cli'), { recursive: true });
-    writeFileSync(기다림파일(w.폴더), '1000');
+    writeFileSync(기다림파일(w.폴더), `1000 ${1_000 + 5 * 60_000}`);
     const 부름 = 할당(['R58N']);
     expect(게임할당({ AUTHORING_DEVICES: 'R58N,R3CR' }, [], 부름, w)).toBe(3);
     expect(부름.mock.calls.every((c) => c[0].includes('R58N'))).toBe(true);
@@ -87,9 +88,13 @@ describe('게임할당', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const w = 기다림(1_000 + 10 * 60_000);
     mkdirSync(join(w.폴더, '.control-cli'), { recursive: true });
-    writeFileSync(기다림파일(w.폴더), '1000');
+    writeFileSync(기다림파일(w.폴더), `1000 ${10 * 60_000}`);
     expect(게임할당({ AUTHORING_DEVICES: 'R58N,R3CR' }, [], 할당(['R58N', 'R3CR']), w)).toBe(3);
     expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/선택한 디바이스 2대/));
+    // 기록이 남아 바로 다시 부르면 10분을 또 기다리지 않고 주를 한 번 본 뒤 서브로 간다
+    const 부름 = 할당(['R58N']);
+    expect(게임할당({ AUTHORING_DEVICES: 'R58N,R3CR' }, [], 부름, w)).toBe(0);
+    expect(부름.mock.calls.map((c) => c[0].at(-1))).toEqual(['R58N', 'R3CR']);
   });
 
   it('사용 중 거절이 아닌 실패(종료 코드 1: 토큰 · 주소 · 닿지 못함)는 다음 디바이스도 같아 거기서 멈춘다', () => {

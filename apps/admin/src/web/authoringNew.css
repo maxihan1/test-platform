@@ -97,7 +97,8 @@
 .wiz-new-dev-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .wiz-new-dev-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 8px 12px; border-radius: 8px; background: var(--well); }
 .wiz-new-dev-list .mono { color: var(--ink-muted); font-size: 12px; }
-.wiz-new-dev-main { align-self: center; padding: 1px 7px; border-radius: 4px; font-size: 11.5px; font-weight: 600; background: var(--accent-soft); color: var(--accent-mark); }
+/* 주 배지는 대표색이 아니다 — 대표색 자리 목록(5-화면공통 "대표색은 이 자리에만") 밖이라 잉크 · 선으로 그린다 */
+.wiz-new-dev-main { align-self: center; padding: 1px 7px; border-radius: 4px; font-size: 11.5px; font-weight: 600; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
 
 /* 칸 — 이름표를 위에 얹는다 */
 .wiz-new .authoring-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }

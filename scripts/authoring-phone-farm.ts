@@ -162,7 +162,7 @@ const 주다시봄_ms = 30_000;
 /**
  * AI 가 한 대로 하는 화면 훑기 · 배우기가 쥘 디바이스 — 맨 처음 선택한 주 디바이스다. 안 골랐으면 null(지금처럼 아무 빈 디바이스를 잡는다).
  * 주가 바쁘거나 끊겼으면 10분 동안 30초마다 다시 본다. 그래도 안 비면 고른 차례의 다음 빈 서브로 전환한다(전환: true).
- * 빈 서브도 없거나 목록을 못 읽었거나 중단했으면 주 — 고른 것 밖은 잡지 않는다. 바쁘면 잡기가 거절돼 지금처럼 빈 디바이스가 없다고 끝나 다시 부른다.
+ * 빈 서브도 없거나 처음부터 목록을 못 읽었거나 중단했으면 주 — 고른 것 밖은 잡지 않는다. 바쁘면 잡기가 거절돼 지금처럼 빈 디바이스가 없다고 끝나 다시 부른다.
  * 그 전에는 그 순간 빈 첫 대를 골라 VISION 재시작 · 이어하기 뒤 주가 달라졌다(MDA #16248 · 작성 §3.6 "주 디바이스와 서브 디바이스").
  * 같은 계정의 정기 실행이 쓰는 디바이스여도 거절된다. appium-cli(v0.18.0~) · control-cli(v0.19.0~)의 hold 가 exclusive 를 싣는다 (AFX-F8-01)
  */
@@ -174,11 +174,14 @@ export async function 주디바이스(
 ): Promise<{ 폰: string; 전환: boolean } | null> {
   const 주 = 고른[0];
   if (주 === undefined) return null;
+  // 한 대뿐이면 전환할 서브가 없어 기다리지 않는다 — 게임 할당 명령과 같다
+  if (고른.length === 1) return { 폰: 주, 전환: false };
   const 끝 = 지금() + 주기다림_ms;
-  for (;;) {
+  for (let 처음 = true; ; 처음 = false) {
     const 목록 = await 폰목록(팜, 빈폰질의(앱));
-    if (목록 === null || 그만()) return { 폰: 주, 전환: false };
-    const 빈번호 = new Set(목록.filter((p) => p.state === undefined || p.state === 'IDLE').map((p) => p.serial));
+    // 처음부터 못 읽으면 VISION 이 없는 것이라 기다리지 않는다. 기다리는 도중 못 읽은 것은 VISION 재시작일 수 있어 계속 기다린다
+    if ((목록 === null && 처음) || 그만()) return { 폰: 주, 전환: false };
+    const 빈번호 = new Set((목록 ?? []).filter((p) => p.state === undefined || p.state === 'IDLE').map((p) => p.serial));
     if (빈번호.has(주)) return { 폰: 주, 전환: false };
     if (지금() >= 끝) {
       const 다음 = 고른.find((p) => 빈번호.has(p));
