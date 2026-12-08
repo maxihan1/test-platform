@@ -101,6 +101,28 @@ describe('끝 한 바퀴 · Fail 누적 3번', () => {
     expect(멈춘것들([1, 2, 3].map((n) => ({ 파일: 'my case.spec.ts', tcId: null, 수정: 1, 오류: 'x', 실행: n })), { 'my case.spec.ts': 0 }, () => new Set())).toEqual([{ 파일: 'my case.spec.ts', tcId: null, 오류: 'x' }]);
   });
 
+  it('다시 본 실행은 앞 실행 하나당 두 번(디바이스 1번 · 계정 1번)까지만 빼고 넘는 Fail 은 센다. #1338 전에 끝없이 적힌 옛 다시 줄이다 (#16251)', () => {
+    const 줄 = (실행: number, 오류: string | null, 덧: object = {}) => ({ 파일: 'p.spec.ts', tcId: 'B', 수정: 1, 오류, 실행, ...덧 });
+    const 다시 = (실행: number, 오류: string | null = 'b') => 줄(실행, 오류, { 다시: true });
+    const 셈 = (줄들: readonly 빨강줄[]) => Fail집계(줄들, new Set()).get('p.spec.ts\0B')?.수 ?? 0;
+    const 옛줄 = [줄(1, 'a'), ...[2, 3, 4, 5, 6, 7, 8].map((n) => 다시(n))];
+    expect(셈(옛줄)).toBe(6);
+    expect(멈춘것들(옛줄, { 'p.spec.ts': 0 }, () => new Set())).toEqual([{ 파일: 'p.spec.ts', tcId: 'B', 오류: 'b' }]);
+    expect(셈([줄(1, 'a'), 다시(2), 다시(3)])).toBe(1);
+    expect(셈([줄(1, 'a'), 다시(2), 다시(3), 줄(4, 'c'), 다시(5), 다시(6)])).toBe(2);
+    expect(셈([줄(1, 'a'), 다시(2, null), 다시(3, null), 다시(4)])).toBe(2);
+    expect(반복말([줄(1, 'a'), 다시(2), 다시(3), 다시(4)], new Set(), 4)).toBe('4회차 실행 완료 · Pass 0 · Fail 1 · 2번째 Fail 1건');
+  });
+
+  it('다시 본 차례는 파일의 실행으로 센다. 앞 케이스에 막혀 줄이 없는 실행 · 기획서와 다름 줄만 남은 실행도 앞 실행이다', () => {
+    const 줄 = (tcId: string, 실행: number, 오류: string | null, 덧: object = {}) => ({ 파일: 'p.spec.ts', tcId, 수정: 1, 오류, 실행, ...덧 });
+    const 셈 = (줄들: readonly 빨강줄[], 다름: ReadonlySet<string> = new Set()) => Fail집계(줄들, 다름).get('p.spec.ts\0B')?.수 ?? 0;
+    const 다시 = { 다시: true };
+    expect(셈([줄('A', 1, 'a'), 줄('B', 2, 'b', 다시), 줄('B', 3, 'b', 다시), 줄('A', 4, 'a'), 줄('B', 5, 'b', 다시), 줄('B', 6, 'b', 다시)])).toBe(0);
+    const 다름줄 = [줄('B', 1, '검증 실패: x'), 줄('B', 2, '시간 초과', 다시), 줄('B', 3, '시간 초과', 다시), 줄('B', 4, '검증 실패: x'), 줄('B', 5, '시간 초과', 다시)];
+    expect(셈(다름줄, new Set(['B']))).toBe(0);
+  });
+
   it('반복 횟수 한 줄은 회차 · 그 실행의 Pass · Fail 과 Fail 을 누적 횟수로 나눈 수다 (ARL D8)', () => {
     const 줄 = (tcId: string, 실행: number, 오류: string | null) => ({ 파일: 'p.spec.ts', tcId, 수정: 1, 오류, 실행 });
     const 줄들 = [줄('A', 1, 'x'), 줄('B', 1, 'x'), 줄('A', 2, 'x'), 줄('A', 3, 'x'), 줄('B', 3, 'x'), 줄('C', 3, null), 줄('D', 3, 'x'), 줄('E', 3, '검증 실패: 금액'), { ...줄('F', 3, 'x'), 다시: true as const }];
