@@ -58,7 +58,7 @@ describe('QA 리포트 보기', () => {
     expect(screen.getByTitle('리포트 본문').getAttribute('src')).toBe('/api/qa-reports/31/file?format=HTML');
   });
 
-  it('관리자이고 수행자가 아니면 승인하고, 승인 뒤 승인자와 지문 앞 12자를 보인다', async () => {
+  it('관리자면 승인하고, 승인 뒤 승인자와 지문 앞 12자를 보인다', async () => {
     const 읽기 = vi
       .spyOn(qaReportApi, 'get')
       .mockResolvedValueOnce(리포트())

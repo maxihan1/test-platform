@@ -1,4 +1,4 @@
-// QA 리포트 승인 — admin 만 · 수행자 금지 · 도는 실행 · AI 일 막기 · 굳힌 PDF 지문 · 승인 뒤 버전 2 · 알림의 승인 전 줄 (DB 접속이 있을 때만 돈다)
+// QA 리포트 승인 — admin 만 · 수행자도 승인 · 도는 실행 · AI 일 막기 · 굳힌 PDF 지문 · 승인 뒤 버전 2 · 알림의 승인 전 줄 (DB 접속이 있을 때만 돈다)
 import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -29,7 +29,7 @@ describe.skipIf(연결 === undefined)('QA 리포트 승인', { timeout: 60_000 }
   let 폴더 = '';
   let 첫실행 = 0;
   const 앞폴더 = process.env.PLATFORM_ARTIFACTS_DIR;
-  // xqp-doer 는 admin 이지만 실행을 건 수행자다
+  // xqp-doer 는 실행을 건 수행자이자 admin 이다
   const 계정들 = ['xqp-admin', 'xqp-doer', 'xqp-member', 'xqp-outsider'];
   const 쿠키 = new Map<string, string>();
 
