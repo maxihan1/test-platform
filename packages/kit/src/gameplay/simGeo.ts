@@ -4,6 +4,20 @@ import type { 점 } from './simInput.js';
 export interface 원 { 중심: 점; 반지름: number }
 export const 거리 = (a: 점, b: 점): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
+/**
+ * 움직이는 적을 만날 자리 — 그 자리까지 걷는 시간과 그때 적 자리를 서로 맞춰 간다. 0.5 안으로 모이면 멈춘다(다가오는 적은 두 번으로는 왔다 갔다 한다).
+ * 지금 자리로 가면 도착했을 때 적이 사거리 밖이라 헛손질한다(12-08 CAT 헛손질 10연속 · 결정 47)
+ */
+export function 만날자리(지금: 점, 앞자리: (초: number) => 점 | null, 걸리는초: (p: 점) => number): 점 {
+  let p = 지금;
+  for (let i = 0; i < 8; i += 1) {
+    const q = 앞자리(걸리는초(p)) ?? p;
+    if (거리(q, p) < 0.5) return q;
+    p = q;
+  }
+  return p;
+}
+
 /** 길(꺾은선)이 원 안을 지나는 길이 — 선분마다 원과 만나는 구간만 센다 */
 export function 원안길이(길: readonly 점[], 원: 원): number {
   let 합 = 0;

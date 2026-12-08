@@ -270,8 +270,8 @@ describe('작성 모니터링 (시안 A안)', () => {
     expect(단계).not.toContain('전체 실행 확인');
   });
 
-  it('fun QA 작성은 게임플레이 뒤에 리포트만 남고 케이스 작성 단계가 없다 (LEFT-F1-10)', () => {
-    const 놀이 = [{ name: '(첫 표지 전)', sec: 30 }, { name: '게임플레이', sec: 40 * 분 }];
+  it('fun QA 작성은 시뮬레이션 뒤에 리포트만 남고 케이스 작성 단계가 없다 (LEFT-F1-10)', () => {
+    const 놀이 = [{ name: '(첫 표지 전)', sec: 30 }, { name: 'fun QA 시뮬레이션', sec: 40 * 분 }];
     const { container } = render(
       <AuthoringStatusCard 요청={{ ...모니터줄, params: { funQa: true }, progress: { ...모니터진척, run: undefined, steps: 놀이 } }} 지금={지금} 앱종류="GAME" />,
     );

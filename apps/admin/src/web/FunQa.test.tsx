@@ -60,7 +60,7 @@ afterEach(cleanup);
 
 describe('fun QA 화면 (도메인/게임 결정 42)', () => {
   it('머리에 메타와 AI 요약 · 주의를 보이고 「전체」는 스테이지 표다 — 세 곳 넘게 나온 지표 이름만 열이 된다', async () => {
-    답 = { canStart: true, request: { id: 77, finishedAt: '2026-11-30T03:00:00.000Z', requestedByName: '테스터' }, report: 리포트 };
+    답 = { canStart: true, options: { maps: [], players: [1] }, request: { id: 77, finishedAt: '2026-11-30T03:00:00.000Z', requestedByName: '테스터' }, report: 리포트 };
     render(<FunQa service="ARW" />);
     expect(await screen.findByRole('heading', { level: 1, name: /fun QA/ })).toBeTruthy();
     expect(screen.getByText('작성 #77').getAttribute('href')).toBe('#/authoring/77');
@@ -80,7 +80,7 @@ describe('fun QA 화면 (도메인/게임 결정 42)', () => {
   });
 
   it('왼쪽에 클리어 횟수 / 플레이 횟수가 서고, 표의 스테이지 이름을 누르면 그 스테이지 기록지로 간다', async () => {
-    답 = { canStart: true, request: { id: 77, finishedAt: '2026-11-30T03:00:00.000Z', requestedByName: '테스터' }, report: 리포트 };
+    답 = { canStart: true, options: { maps: [], players: [1] }, request: { id: 77, finishedAt: '2026-11-30T03:00:00.000Z', requestedByName: '테스터' }, report: 리포트 };
     render(<FunQa service="ARW" />);
     await screen.findByRole('table', { name: '스테이지별 지표' });
     expect(within(목록단추(/^3스테이지/)).getByText('3 / 10')).toBeTruthy();
@@ -94,7 +94,7 @@ describe('fun QA 화면 (도메인/게임 결정 42)', () => {
     expect(within(카드).getByText('데이터 위치')).toBeTruthy();
     expect(within(카드).getByText('측정 구간')).toBeTruthy();
     expect(within(카드).getByText('집계 방식')).toBeTruthy();
-    expect(within(카드).getByText('10회 플레이해서 측정한 값입니다')).toBeTruthy();
+    expect(within(카드).getByText('10회 시뮬레이션해서 측정한 값입니다')).toBeTruthy();
     expect(within(카드).queryByText('횟수 적음')).toBeNull();
     expect(within(카드).getByText('40초').closest('li')!.className).toBe('hot');
     expect(within(카드).getByText('웨이브 1').closest('li')!.className).toBe('');
@@ -105,19 +105,19 @@ describe('fun QA 화면 (도메인/게임 결정 42)', () => {
     expect(screen.getByRole('table', { name: '스테이지별 지표' })).toBeTruthy();
   });
 
-  it('세 번보다 적게 플레이해서 측정한 값은 「횟수 적음」과 흔들릴 수 있다는 글을 단다', async () => {
-    답 = { canStart: true, request: { id: 77, finishedAt: '2026-11-30T03:00:00.000Z', requestedByName: '테스터' }, report: 리포트 };
+  it('세 번보다 적게 시뮬레이션해서 측정한 값은 「횟수 적음」과 흔들릴 수 있다는 글을 단다', async () => {
+    답 = { canStart: true, options: { maps: [], players: [1] }, request: { id: 77, finishedAt: '2026-11-30T03:00:00.000Z', requestedByName: '테스터' }, report: 리포트 };
     render(<FunQa service="ARW" />);
     await screen.findByRole('table', { name: '스테이지별 지표' });
     fireEvent.click(목록단추(/^2스테이지/));
     const 카드 = screen.getByRole('article', { name: '클리어 시간' });
-    expect(within(카드).getByText('2회 플레이해서 측정한 값입니다')).toBeTruthy();
+    expect(within(카드).getByText('2회 시뮬레이션해서 측정한 값입니다')).toBeTruthy();
     expect(within(카드).getByText('횟수 적음')).toBeTruthy();
     expect(within(카드).getByText('플레이 횟수가 적어 값이 흔들릴 수 있습니다')).toBeTruthy();
   });
 
   it('플레이하지 않은 스테이지는 사정(note)과 항목이 없다는 글만 보인다', async () => {
-    답 = { canStart: true, request: { id: 77, finishedAt: '2026-11-30T03:00:00.000Z', requestedByName: '테스터' }, report: 리포트 };
+    답 = { canStart: true, options: { maps: [], players: [1] }, request: { id: 77, finishedAt: '2026-11-30T03:00:00.000Z', requestedByName: '테스터' }, report: 리포트 };
     render(<FunQa service="ARW" />);
     await screen.findByRole('table', { name: '스테이지별 지표' });
     fireEvent.click(목록단추(/^4스테이지/));
@@ -127,14 +127,14 @@ describe('fun QA 화면 (도메인/게임 결정 42)', () => {
   });
 
   it('리포트가 없으면 빈 화면 안내를 보이고, 게임 기능 작성이 먼저 끝나야 하는지로 안내가 갈린다', async () => {
-    답 = { canStart: true, request: null, report: null };
+    답 = { canStart: true, options: { maps: [], players: [1] }, request: null, report: null };
     render(<FunQa service="ARW" />);
     expect(await screen.findByText('아직 fun QA 리포트가 없습니다')).toBeTruthy();
     expect(screen.getByText(/작성 종류를 fun QA 로 선택하면 리포트가 생성됩니다/)).toBeTruthy();
     expect(screen.getByRole('link', { name: '테스트 작성으로 이동' }).getAttribute('href')).toBe('#/authoring');
     cleanup();
 
-    답 = { canStart: false, request: null, report: null };
+    답 = { canStart: false, options: { maps: [], players: [1] }, request: null, report: null };
     render(<FunQa service="ARW" />);
     expect(await screen.findByText('게임 기능 작성이 완료되어야 fun QA 를 작성할 수 있습니다')).toBeTruthy();
   });

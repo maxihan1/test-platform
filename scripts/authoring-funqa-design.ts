@@ -1,0 +1,167 @@
+// fun QA 시뮬 설계서 — AI 가 쓴 funqa-sim/설계.json 을 읽고, 숫자마다 지도 근거가 있는지 보고(입력 검사), 맵마다 시뮬 모델을 만든다 (도메인/게임-플레이 "fun QA 작성" "엔진 설계" · "검사 넷" ① · 결정 47)
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
+import { join, resolve, sep } from 'node:path';
+
+import { type 모델, 입력읽기 } from '@platform/kit/gameplay';
+
+import { 심기지도읽기 } from './authoring-game-nav-file.js';
+
+export const 설계폴더 = 'funqa-sim';
+export const 설계파일 = (자료: string): string => join(자료, 설계폴더, '설계.json');
+/** 에이전트가 작성 요청 params 에서 옮겨 둔 선택 — AI 의 자기 검사 명령도 같은 범위를 본다 */
+export const 선택파일 = (자료: string): string => join(자료, 설계폴더, '선택.json');
+
+type 근거 = { 근거: string[] };
+export interface 캐릭터설계 extends 근거 {
+  이름: string;
+  걷기속도: number;
+  공격: { 사거리: number; 공격력: number; 간격: number };
+  /** 키우기 값 배율 — 싸게 키우는 캐릭터(CAT 캣피 0.8). 실제로 내는 값은 세계 코드가 센다 */
+  값배?: number;
+}
+export interface 설치물레벨 { 값: number; 사거리: number; 공격력: number; 간격: number; 타깃수?: number; 범위?: number; 둔화?: { 배율: number; 초: number }; 유지없음?: boolean }
+export interface 설치물설계 extends 근거 { 이름: string; 자라는초?: number; 유지?: unknown; 레벨: 설치물레벨[] }
+export interface 설계 {
+  /** 맵 키 → 자료 폴더 기준 시뮬 입력 파일(game-calc/…) */
+  맵들: Record<string, string>;
+  /** 자료 폴더 기준 세계 코드 파일 — 여러 캐릭터면 캐릭터(번호) 함수가 있어야 한다 */
+  세계: string;
+  캐릭터들: 캐릭터설계[];
+  설치물들: 설치물설계[];
+  /** 캐릭터 하나가 고를 수 있는 설치물 종류 수 */
+  캐릭터당설치물: number;
+  /** 시뮬 입력의 적 값을 덮는다 — 처치 보상 · 끝 도달 피해(초당) */
+  적덮기?: 근거 & { 보상?: number; 끝초당피해?: number };
+  /** 심기 지도의 심을 수 있는 칸 가운데 길에서 이 거리 안만 설치 자리 후보로 쓴다 */
+  자리후보반경: number;
+  /** 지도에 없어 정한 값 — 리포트 주의에 그대로 실린다 */
+  가정: string[];
+}
+export interface 선택 { maps: string[]; players: number[] }
+
+const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+const 양수 = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
+const 영이상 = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+const 근거꼴 = /^(값파일|빌드 데이터):\S/;
+
+/** 자료 폴더 밖 · 링크 탈출 경로를 막는다 — AI 가 쓴 경로라서 */
+export function 자료안(자료: string, 상대: string): string | null {
+  try {
+    const 진짜 = realpathSync(resolve(자료, 상대));
+    return 진짜.startsWith(realpathSync(자료) + sep) ? 진짜 : null;
+  } catch {
+    return null;
+  }
+}
+
+export function 읽기<T>(파일: string): T | null {
+  try {
+    return JSON.parse(readFileSync(파일, 'utf8')) as T;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 입력 검사(검사 넷 ①) — 틀린 곳 글 목록. 빈 목록이면 Pass.
+ * 숫자 묶음마다 근거가 있고 근거의 지도 키가 지도에 있어야 한다(값 파일 · 빌드 데이터 경로는 그 꼴만 본다). 선택한 맵마다 시뮬 입력 · 심기 지도가 있어야 한다
+ */
+export function 입력걸림(자료: string, 설: unknown, 지도키들: ReadonlySet<string>, 고른: 선택): string[] {
+  const 틀림: string[] = [];
+  const s = 객체(설);
+  const 근거보기 = (무엇: string, v: unknown): void => {
+    const 들 = Array.isArray(객체(v).근거) ? (객체(v).근거 as unknown[]) : [];
+    if (들.length === 0) 틀림.push(`${무엇}: 근거가 없다 — 지도 키나 "값파일:<종류>#<칸>" · "빌드 데이터:<타입>#<필드>" 를 단다. 지도에 없는 값이면 가정 에 적고 근거에 그 값을 정한 지도 ask: 줄을 단다`);
+    for (const g of 들) if (typeof g !== 'string' || (!지도키들.has(g) && !근거꼴.test(g))) 틀림.push(`${무엇}: 근거 ${JSON.stringify(g)} 가 지도에 없다`);
+  };
+  const 캐들 = Array.isArray(s.캐릭터들) ? (s.캐릭터들 as unknown[]) : [];
+  if (캐들.length === 0) 틀림.push('캐릭터들 이 비었다');
+  for (const [i, c0] of 캐들.entries()) {
+    const c = 객체(c0);
+    const 이름 = typeof c.이름 === 'string' && c.이름 !== '' ? c.이름 : `캐릭터 ${i + 1}`;
+    const 공 = 객체(c.공격);
+    if (!양수(c.걷기속도) || !양수(공.사거리) || !영이상(공.공격력) || !양수(공.간격)) 틀림.push(`캐릭터 ${이름}: 걷기속도 · 공격(사거리 · 공격력 · 간격)이 양수여야 한다`);
+    if (c.값배 !== undefined && !양수(c.값배)) 틀림.push(`캐릭터 ${이름}: 값배 는 양수다`);
+    근거보기(`캐릭터 ${이름}`, c);
+  }
+  const 설치들 = Array.isArray(s.설치물들) ? (s.설치물들 as unknown[]) : [];
+  if (설치들.length === 0) 틀림.push('설치물들 이 비었다');
+  for (const [i, t0] of 설치들.entries()) {
+    const t = 객체(t0);
+    const 이름 = typeof t.이름 === 'string' && t.이름 !== '' ? t.이름 : `설치물 ${i + 1}`;
+    const 레벨 = Array.isArray(t.레벨) ? (t.레벨 as unknown[]).map(객체) : [];
+    if (레벨.length === 0 || 레벨.some((l) => !영이상(l.값) || !양수(l.사거리) || !영이상(l.공격력) || !양수(l.간격))) 틀림.push(`설치물 ${이름}: 레벨마다 값 · 사거리 · 공격력 · 간격이 있어야 한다`);
+    근거보기(`설치물 ${이름}`, t);
+  }
+  const 몇 = s.캐릭터당설치물;
+  if (typeof 몇 !== 'number' || !Number.isInteger(몇) || 몇 < 1 || 몇 > 설치들.length) 틀림.push(`캐릭터당설치물 은 1~${설치들.length} 사이 정수다`);
+  if (s.적덮기 !== undefined) 근거보기('적덮기', s.적덮기);
+  if (!양수(s.자리후보반경)) 틀림.push('자리후보반경 은 양수다');
+  if (!Array.isArray(s.가정) || s.가정.some((x) => typeof x !== 'string')) 틀림.push('가정 은 글 목록이다(없으면 [])');
+  const 세계 = typeof s.세계 === 'string' ? 자료안(자료, s.세계) : null;
+  if (세계 === null || !existsSync(세계)) 틀림.push(`세계 코드 파일 ${JSON.stringify(s.세계)} 가 자료 폴더에 없다`);
+  const 맵들 = 객체(s.맵들);
+  for (const 맵 of 고른.maps) {
+    const 파일 = typeof 맵들[맵] === 'string' ? 자료안(자료, 맵들[맵] as string) : null;
+    const 입력 = 파일 === null ? null : 읽기<{ 곳?: unknown }>(파일);
+    if (입력 === null) 틀림.push(`맵 ${맵}: 맵들 에 시뮬 입력 파일(game-calc/…)이 없거나 못 읽는다`);
+    else if (입력.곳 !== 맵) 틀림.push(`맵 ${맵}: 시뮬 입력의 곳 이 ${JSON.stringify(입력.곳)} 다 — 그 맵 파일을 단다`);
+    if (심기지도읽기(자료, 맵) === null) 틀림.push(`맵 ${맵}: 심기 지도(game-nav/*-심기지도.json)가 없다 — 앞 게임 기능 작성이 남긴 파일을 확인한다`);
+  }
+  return 틀림;
+}
+
+/** 설계 세션 전에 본다 — 선택한 맵 가운데 시뮬 입력(game-calc/*.json 의 곳)이나 심기 지도가 없는 맵. 있으면 세션을 띄워도 설계를 못 쓴다 */
+export function 파일없는맵(자료: string, 맵들: readonly string[]): string[] {
+  let 이름들: string[] = [];
+  try {
+    이름들 = readdirSync(join(자료, 'game-calc')).filter((f) => f.endsWith('.json'));
+  } catch {
+    // 폴더가 없으면 모든 맵이 없다
+  }
+  const 곳들 = new Set(이름들.map((f) => 읽기<{ 곳?: unknown }>(join(자료, 'game-calc', f))?.곳));
+  return 맵들.filter((m) => !곳들.has(m) || 심기지도읽기(자료, m) === null);
+}
+
+const 선분거리 = (p: readonly number[], a: readonly number[], b: readonly number[]): number => {
+  const dx = b[0]! - a[0]!;
+  const dz = b[1]! - a[1]!;
+  const L = dx * dx + dz * dz;
+  const t = L === 0 ? 0 : Math.max(0, Math.min(1, ((p[0]! - a[0]!) * dx + (p[1]! - a[1]!) * dz) / L));
+  return Math.hypot(p[0]! - a[0]! - t * dx, p[1]! - a[1]! - t * dz);
+};
+
+/** 심기 지도의 심을 수 있는 칸 가운데 길에서 반경 안 · 지킬것 바로 옆이 아닌 칸의 가운데 */
+export function 설치자리(자료: string, 맵: string, 길: Record<string, readonly (readonly number[])[]>, 지킬것: readonly number[], 반경: number): [number, number][] {
+  const 지도 = 심기지도읽기(자료, 맵);
+  if (지도 === null) return [];
+  const 길들 = Object.values(길);
+  return 지도.칸들
+    .filter(([, , 됨]) => 됨)
+    .map(([i, j]): [number, number] => [(i + 0.5) * 지도.칸크기, (j + 0.5) * 지도.칸크기])
+    .filter((q) => Math.hypot(q[0] - 지킬것[0]!, q[1] - 지킬것[1]!) > 1.5 && 길들.some((g) => g.some((a, k) => k > 0 && 선분거리(q, g[k - 1]!, a) <= 반경)));
+}
+
+/** 설치물 발사 간격을 배 로 나눈다 — 한 방에 죽는 적 앞에서는 피해 배수가 소용없어 간격을 줄인다(필요 화력 배수) */
+const 설치물입력 = (t: 설치물설계, 배: number) => ({ 이름: t.이름, 자라는초: t.자라는초 ?? 0, ...(t.유지 === undefined ? {} : { 유지: t.유지 }), 레벨: t.레벨.map((l) => ({ ...l, 간격: l.간격 / 배 })) });
+
+/** 맵 하나의 시뮬 모델 — 시뮬 입력에 설계의 설치물 · 첫 캐릭터 · 적 덮기 · 설치 자리 · 세계 코드를 얹는다. 정책은 캐릭터마다 탐색이 넣는다 */
+export function 모델만들기(자료: string, 설: 설계, 맵: string, 세계글: string, 배 = 1): 모델 {
+  const 파일 = 읽기<Record<string, unknown>>(자료안(자료, 설.맵들[맵] ?? '') ?? '');
+  if (파일 === null) throw new Error(`${맵}: 시뮬 입력을 못 읽었다`);
+  const 덮 = 설.적덮기;
+  const 적종류 = (Array.isArray(파일.적종류) ? 파일.적종류 : []).map((e) => ({ ...객체(e), ...(덮?.보상 === undefined ? {} : { 보상: 덮.보상 }), ...(덮?.끝초당피해 === undefined ? {} : { 끝초당피해: 덮.끝초당피해 }) }));
+  const 첫 = 설.캐릭터들[0]!;
+  const 길 = 객체(파일.길) as Record<string, number[][]>;
+  const 지킬것 = (객체(파일.지킬것).자리 as number[] | undefined) ?? [0, 0];
+  const 입력 = {
+    ...파일, 적종류, 세계: undefined, 세계글, 재현: undefined, 맞추기: undefined,
+    자리후보: 설치자리(자료, 맵, 길, 지킬것, 설.자리후보반경),
+    정책들: [[{ 조건: [], 행동: { 무엇: '이동', 대상: '지킬것' } }]], 문턱후보: {},
+    설치물종류: 설.설치물들.map((t) => 설치물입력(t, 배)),
+    캐릭터: { ...객체(파일.캐릭터), 걷기속도: 첫.걷기속도, 공격: 첫.공격 },
+  };
+  const m = 입력읽기(입력);
+  if ('틀림' in m) throw new Error(`${맵}: 시뮬 모델을 못 만들었다 — ${m.틀림}`);
+  return m;
+}

@@ -24,7 +24,7 @@ vi.mock('./api.js', async () => {
       uploadAuthoringAsset: () => Promise.resolve({ id: 1 }),
       submitAuthoringRequest: () => Promise.resolve({ ok: true }),
       discardAuthoring: () => Promise.resolve({}),
-      getFunQa: () => Promise.resolve({ canStart: false }),
+      getFunQa: () => Promise.resolve({ canStart: false, options: { maps: [], players: [1] } }),
     },
   };
 });

@@ -27,7 +27,8 @@ import { 상세읽기, 중단통로 } from './stop.js';
 import { 밖화면뿌리읽기 } from './uncovered.js';
 import { 열린작성 } from './openRoots.js';
 import { 펀QA인가 } from './funQa.js';
-import { 게임인가, 시작할수있나 } from './funQaStore.js';
+import { 선택맞나 } from './funQaOptions.js';
+import { 게임인가, 선택지읽기, 시작할수있나 } from './funQaStore.js';
 import { 도는실행있나, 뿌리, 뿌리잠그고, 실행들, 최신실행, 한쪽 } from './history.js';
 import { 서비스프로젝트 } from '../projectNote/events.js';
 import { 이어받을수있나, 줄세우기, 한건, type 요청, type 상태 } from './store.js';
@@ -144,6 +145,8 @@ export default async function authoringRoutes(app: FastifyInstance): Promise<voi
       if (Object.hasOwn(값, 'decision')) return reply.code(400).send({ error: 'BAD_DECISION' });
       // fun QA 는 새 작성(AUTHOR)만 연다 — 재실행 · 이어하기 행은 원본의 funQa 를 물려받는다 (params.ts `물려받을값`)
       if (kind === 'RERUN' && Object.hasOwn(값, 'funQa')) return reply.code(400).send({ error: 'BAD_FUNQA' });
+      // maps · players 는 fun QA 가 고른 맵 · 인원이다 — fun QA 가 아닌 요청이 싣지 못하고, 다시 실행도 원본 것을 물려받는다
+      if (!Object.hasOwn(값, 'funQa') && (Object.hasOwn(값, 'maps') || Object.hasOwn(값, 'players'))) return reply.code(400).send({ error: 'BAD_FUNQA' });
       // 작성에 쓸 디바이스는 새 작성만 고른다 — 재실행 · 이어하기 · 이어 작성은 원본 것을 물려받는다 (devices.ts)
       const 디바이스 = await 디바이스판정(값, kind === 'AUTHOR' && req.body?.continueFrom === undefined, 서비스);
       if (디바이스 !== null) return reply.code(400).send(디바이스);
@@ -170,6 +173,7 @@ export default async function authoringRoutes(app: FastifyInstance): Promise<voi
           if (값.funQa !== true || 받은것.length > 0 || req.body?.compare === true || req.body?.gamePads !== undefined || Object.hasOwn(값, 'devices')) return reply.code(400).send({ error: 'BAD_FUNQA' });
           if (!(await 게임인가(서비스))) return reply.code(400).send({ error: 'NOT_GAME_SERVICE' });
           if (!(await 시작할수있나(서비스))) return reply.code(409).send({ error: 'FUNQA_NEEDS_FEATURE' });
+          if (!선택맞나(값, await 선택지읽기(서비스))) return reply.code(400).send({ error: 'BAD_FUNQA' });
         }
         const 피그마: string[] = [];
         for (const 주소 of 받은것) {

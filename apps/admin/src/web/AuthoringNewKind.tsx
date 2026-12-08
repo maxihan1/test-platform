@@ -20,7 +20,7 @@ export function 종류칸({ 종류 }: { 종류: 작성종류선택 }) {
       </button>
       <button type="button" className="wiz-new-card" aria-pressed={종류.funQa} aria-label="fun QA" disabled={!종류.가능} onClick={() => 종류.on고름(true)}>
         <strong>fun QA</strong>
-        <small>{종류.가능 ? t('게임을 플레이해 지표를 측정한 fun QA 리포트를 작성합니다') : t('게임 기능 작성이 완료되어야 선택할 수 있습니다')}</small>
+        <small>{종류.가능 ? t('지도 데이터로 맵 · 인원마다 시뮬레이션해 fun QA 리포트를 작성합니다') : t('게임 기능 작성이 완료되어야 선택할 수 있습니다')}</small>
       </button>
     </div>
   );

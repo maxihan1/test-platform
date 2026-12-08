@@ -98,13 +98,21 @@ describe.skipIf(연결 === undefined)('작성 예상 시간', () => {
     await 치우기();
     await 행({ 걸린분: 10, 끝난분전: 90 });
     await 행({ 걸린분: 20, 끝난분전: 80 });
-    const 펀 = await 행({ params: { funQa: true }, 걸린분: 360, 끝난분전: 70 });
-    const 다시펀 = await 행({ kind: 'RERUN', sourceId: 펀, params: { funQa: true }, 걸린분: 400, 끝난분전: 60 });
+    const 펀 = await 행({ params: { funQa: true, maps: ['M1'] }, 걸린분: 360, 끝난분전: 70 });
+    const 다시펀 = await 행({ kind: 'RERUN', sourceId: 펀, params: { funQa: true, maps: ['M1'] }, 걸린분: 400, 끝난분전: 60 });
 
     expect(await 작성예상(서비스, false)).toEqual({ ms: 15 * 60_000, samples: 2 });
     expect(await 작성예상(서비스, true)).toEqual({ ms: 380 * 60_000, samples: 2 });
     const 상세 = (await app.inject({ method: 'GET', url: `/api/authoring/requests/${다시펀}?service=${접두사}` })).json();
     expect(상세.expected).toEqual({ ms: 380 * 60_000, samples: 2 });
+  });
+
+  it('fun QA 표본은 결정 47 뒤 행(params.maps 가 있는 것)만 쓴다', async () => {
+    await 치우기();
+    await 행({ params: { funQa: true }, 걸린분: 420, 끝난분전: 90 });
+    await 행({ params: { funQa: true, maps: ['M1'] }, 걸린분: 3, 끝난분전: 80 });
+
+    expect(await 작성예상(서비스, true)).toEqual({ ms: 3 * 60_000, samples: 1 });
   });
 
   it('상세의 expected 는 그 행이 머지 · 고치기 · 고치기 다시 적용이면 null 이다', async () => {

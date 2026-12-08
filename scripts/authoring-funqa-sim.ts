@@ -1,0 +1,207 @@
+// fun QA 시뮬레이션 — 맵 하나에서 선택한 인원마다 캐릭터 조합 전부를 몬테카를로 + hill climbing 으로 찾고, 견고성 · 필요 화력 배수 · 설치물 조합 순위를 낸다 (도메인/게임-플레이 "fun QA 작성" "시뮬레이션" · 결정 47)
+// CLI(에이전트가 프로세스 4개로 나눠 부른다): npx tsx scripts/authoring-funqa-sim.ts <자료 폴더> <맵 키> → funqa-sim/결과/<맵>.json
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { type 규칙, type 모델, type 여럿결과, type 캐릭터작전, 돌리기여럿, 모델규칙, 문턱격자, 문턱넣기 } from '@platform/kit/gameplay';
+
+import { type 설계, type 선택, 모델만들기, 선택파일, 설계파일, 설계폴더, 읽기, 자료안 } from './authoring-funqa-design.js';
+
+/** 판 수 · 걸음 수의 정본 — 12-08 CAT 시험(mc-best)과 같은 값 */
+export const 탐색값 = { 무작위: 120, 오를씨앗: 4, 오를최대: 120, 참을걸음: 40, 견고수: 50, 배수씨앗: 3, 비교무작위: 20, 비교걸음: 60, 비교견고: 30, 견고문턱: 0.8, 배수상한: 128 } as const;
+
+const 역할들 = ['공격수', '심기', '둘다'] as const;
+type 역할 = (typeof 역할들)[number];
+const 역할행동: Record<역할, readonly string[]> = { 공격수: ['공격', '줍기', '이동'], 심기: ['먹이', '놓기', '키우기', '줍기', '이동'], 둘다: ['공격', '먹이', '놓기', '키우기', '줍기', '이동'] };
+const 흔들값 = { 줍기순서: ['줍기먼저', '공격먼저'] as const, 자리무게: [0, 0.5, 1, 2], 공반경: [undefined, 3, 5, 8] };
+
+export interface 작전 { 조합: number; 역할: 역할; 담당: number; 순서: number[]; 고르기: Record<number, '높은' | '낮은' | undefined>; 문턱: Record<string, number>; 자리끔: boolean[]; 줍기순서: '줍기먼저' | '공격먼저'; 자리무게: number; 공반경: number | undefined }
+export interface 팀결과 { 인원: number; 팀: string[]; 이김: boolean; 견고: number; 배수: number | null; 점: number; 무작위승률: number; 무작위최고점: number; 최선웨이브: number; 짐: string | null; 실행수: number; 역할: { 캐릭터: string; 역할: 역할; 설치물: string; 담당: string }[]; 작전?: 작전[]; 건너뜀?: string }
+export interface 칸결과 {
+  맵: string; 인원: number; 웨이브수: number; 팀들: 팀결과[];
+  식물: { 캐릭터번호: number; 캐릭터: string; 역할: 역할; 순위: { 설치물: string; 이김: boolean; 견고: number; 웨이브: number }[] }[];
+  최선: { 팀: string[]; 이김: boolean; 웨이브: { 이름: string; 지킬것: number; 초: number; 처치: number }[]; 행동: Record<string, number | string>[] } | null;
+}
+export interface 맵결과 { 맵: string; 칸들: 칸결과[] }
+
+interface 틀 { 설: 설계; m: 모델; 규칙들: 규칙[]; 격자: Record<string, number[]>; 길이름: string[]; 길끝: [number, number][]; 조합들: string[][]; 배모델: (배: number) => 모델 }
+type 판 = { a: 작전[]; 점: number; 이김: boolean };
+
+/** 결정적 무작위 — 같은 맵 · 같은 설계면 같은 결과(결과 검사가 다시 돌려 본다) */
+function 무작위(씨앗: string): { 무: () => number; 하나: <T>(xs: readonly T[]) => T } {
+  let 씨 = (createHash('sha256').update(씨앗).digest().readUInt32BE(0) % 2147483646) + 1;
+  const 무 = (): number => ((씨 = (씨 * 16807) % 2147483647), 씨 / 2147483647);
+  return { 무, 하나: (xs) => xs[Math.floor(무() * xs.length)]! };
+}
+
+const 조합만들기 = (이름들: readonly string[], k: number): string[][] => {
+  const 들: string[][] = [];
+  const 쌓기 = (앞: string[], i: number): void => { if (앞.length === k) return void 들.push(앞); for (let j = i; j < 이름들.length; j += 1) 쌓기([...앞, 이름들[j]!], j + 1); };
+  쌓기([], 0);
+  return 들;
+};
+/** 인원마다 캐릭터 조합 전부 — 같은 캐릭터 중복 허용 · 순서 없음 */
+export const 팀들 = (이름들: readonly string[], n: number): string[][] => {
+  const 들: string[][] = [];
+  const 쌓기 = (앞: string[], i: number): void => { if (앞.length === n) return void 들.push(앞); for (let j = i; j < 이름들.length; j += 1) 쌓기([...앞, 이름들[j]!], j); };
+  쌓기([], 0);
+  return 들;
+};
+const 품나 = (작은: readonly string[], 큰: readonly string[]): boolean => { const 남 = [...큰]; return 작은.every((c) => { const i = 남.indexOf(c); if (i < 0) return false; 남.splice(i, 1); return true; }); };
+export const 점수 = (r: 여럿결과): number => (r.이김 ? 1000 + (r.웨이브.at(-1)?.끝지킬것 ?? 0) : r.웨이브.length * 10 + ((r.짐?.초 ?? 0) - (r.웨이브.at(-1)?.끝초 ?? 0)) / 100);
+
+export function 틀만들기(자료: string, 설: 설계, 맵: string): 틀 {
+  const 세계글 = readFileSync(자료안(자료, 설.세계) ?? '', 'utf8');
+  const 배표 = new Map<number, 모델>();
+  const 배모델 = (배: number): 모델 => { if (!배표.has(배)) 배표.set(배, 모델만들기(자료, 설, 맵, 세계글, 배)); return 배표.get(배)!; };
+  const m = 배모델(1);
+  return { 설, m, 규칙들: 모델규칙(m).규칙들, 격자: 문턱격자(m), 길이름: Object.keys(m.길), 길끝: Object.values(m.길).map((g) => [g.at(-1)![0], g.at(-1)![1]]), 조합들: 조합만들기(설.설치물들.map((t) => t.이름), 설.캐릭터당설치물), 배모델 };
+}
+
+export function 탐색기(t: 틀, 씨앗: string) {
+  const { 무, 하나 } = 무작위(씨앗);
+  const 쓸규칙 = (조합: number, 역: 역할): number[] => t.규칙들.map((r, i) => ({ r, i })).filter(({ r }) => 역할행동[역].includes(r.행동.무엇) && (r.행동.대상 === undefined || r.행동.대상 === '지킬것' || t.조합들[조합]!.includes(r.행동.대상))).map(({ i }) => i);
+  const 무작위작전 = (혼자: boolean, 강제?: { 조합: number; 역할: 역할 }): 작전 => {
+    const 조합 = 강제?.조합 ?? Math.floor(무() * t.조합들.length);
+    const 역 = 강제?.역할 ?? 하나(혼자 ? (['심기', '둘다'] as const) : 역할들);
+    const 쓸 = 쓸규칙(조합, 역);
+    const 이동 = 쓸.filter((i) => t.규칙들[i]!.행동.무엇 === '이동');
+    let 순서 = 쓸.filter((i) => t.규칙들[i]!.행동.무엇 !== '이동' && (['공격', '놓기'].includes(t.규칙들[i]!.행동.무엇) || 무() > 0.15));
+    for (let k = Math.floor(무() * 3); k > 0 && 순서.length > 1; k -= 1) { const i = Math.floor(무() * 순서.length); const j = Math.floor(무() * 순서.length); 순서.splice(j, 0, 순서.splice(i, 1)[0]!); }
+    순서 = [...순서, ...이동];
+    const 고르기 = Object.fromEntries(순서.filter((i) => t.규칙들[i]!.행동.무엇 === '키우기').map((i) => [i, 하나([undefined, '높은', '낮은'] as const)]));
+    return { 조합, 역할: 역, 담당: Math.floor(무() * (t.길끝.length + 1)) - 1, 순서, 고르기, 문턱: Object.fromEntries(Object.entries(t.격자).map(([k, v]) => [k, 하나(v)])), 자리끔: t.m.자리후보.map(() => 무() < 0.3), 줍기순서: 하나(흔들값.줍기순서), 자리무게: 하나(흔들값.자리무게), 공반경: 하나(흔들값.공반경) };
+  };
+  /** 한 번에 값 하나를 흔든다 — 고정k 면 그 캐릭터만(설치물 조합 비교) */
+  const 흔들기 = (팀: 작전[], 고정k?: number): 작전[] => {
+    const k = 고정k ?? Math.floor(무() * 팀.length);
+    const a = 팀[k]!;
+    const b: 작전 = { ...a, 순서: [...a.순서], 고르기: { ...a.고르기 }, 문턱: { ...a.문턱 }, 자리끔: [...a.자리끔] };
+    switch (Math.floor(무() * (고정k === undefined ? 9 : 7))) {
+      case 0: { const n = b.순서.length - 1; if (n > 1) { const i = Math.floor(무() * n); const j = Math.floor(무() * n); b.순서.splice(j, 0, b.순서.splice(i, 1)[0]!); } break; }
+      case 1: { const ks = Object.keys(b.문턱); if (ks.length > 0) { const key = 하나(ks); b.문턱[key] = 하나(t.격자[key]!); } break; }
+      case 2: { if (b.자리끔.length > 0) { const i = Math.floor(무() * b.자리끔.length); b.자리끔[i] = !b.자리끔[i]; } break; }
+      case 3: b.줍기순서 = 하나(흔들값.줍기순서); break;
+      case 4: b.자리무게 = 하나(흔들값.자리무게); break;
+      case 5: b.공반경 = 하나(흔들값.공반경); break;
+      case 6: b.담당 = Math.floor(무() * (t.길끝.length + 1)) - 1; break;
+      // 설치물 조합 · 역할을 바꾸면 그 캐릭터 작전을 새로 뽑되 담당은 둔다
+      default: { const 새 = 무작위작전(팀.length === 1); return 팀.map((x, i) => (i === k ? { ...새, 담당: a.담당 } : x)); }
+    }
+    return 팀.map((x, i) => (i === k ? b : x));
+  };
+  const 실행 = (구성: readonly string[], 팀: 작전[], 배 = 1, 함께 = false): 여럿결과 => {
+    const m = 배 === 1 ? t.m : t.배모델(배);
+    const 캐들: 캐릭터작전[] = 팀.map((a, k) => {
+      const 캐 = t.설.캐릭터들.find((c) => c.이름 === 구성[k])!;
+      const 정책 = 문턱넣기(a.순서.map((i) => { const r = t.규칙들[i]!; return r.행동.무엇 === '키우기' && a.고르기[i] !== undefined ? { ...r, 행동: { ...r.행동, 고르기: a.고르기[i] } } : r.행동.무엇 === '공격' && a.공반경 !== undefined ? { ...r, 행동: { ...r.행동, 반경: a.공반경 } } : r; }), a.문턱);
+      const 자리후보 = m.자리후보.filter((_, i) => !a.자리끔[i]);
+      return { 종류: 캐.이름, 걷기속도: 캐.걷기속도, 공격: 캐.공격, 정책, ...(a.담당 < 0 ? {} : { 담당: t.길끝[a.담당]! }), 줍기순서: a.줍기순서, 자리무게: a.자리무게, 자리후보: 자리후보.length > 2 ? 자리후보 : m.자리후보, ...(캐.값배 === undefined ? {} : { 값배: 캐.값배 }) };
+    });
+    return 돌리기여럿(m, 캐들, 함께);
+  };
+  const 오르기 = (구성: readonly string[], 씨: 판, 최대: number, 고정k?: number): { 판: 판; 수: number } => {
+    let 지금 = 씨; let 참음 = 0; let 수 = 0;
+    for (let k = 0; k < 최대 && 참음 < 탐색값.참을걸음; k += 1) {
+      const b = 흔들기(지금.a, 고정k); const r = 실행(구성, b); 수 += 1;
+      const 점 = 점수(r);
+      if (점 > 지금.점) { 지금 = { a: b, 점, 이김: r.이김 }; 참음 = 0; } else { if (점 === 지금.점) 지금 = { a: b, 점, 이김: r.이김 }; 참음 += 1; }
+    }
+    return { 판: 지금, 수 };
+  };
+  const 견고재기 = (구성: readonly string[], a: 작전[], 수: number, 고정k?: number): number => Array.from({ length: 수 }, () => 실행(구성, 흔들기(a, 고정k)).이김).filter(Boolean).length / Math.max(1, 수);
+  /** 필요 화력 배수 — 설치물 발사 간격을 나누는 배수를 0.25~상한 로그 이분 탐색. 상한에서도 못 이기면 null */
+  const 화력 = (구성: readonly string[], 후보: 작전[][]): number | null => {
+    let 배수 = Infinity;
+    for (const a of 후보) {
+      if (!실행(구성, a, 탐색값.배수상한).이김) continue;
+      let 낮 = 0.25; let 높 = Math.min(탐색값.배수상한, 배수);
+      for (let k = 0; k < 8; k += 1) { const 중 = Math.sqrt(낮 * 높); if (실행(구성, a, 중).이김) 높 = 중; else 낮 = 중; }
+      배수 = Math.min(배수, 높);
+    }
+    return Number.isFinite(배수) ? Math.round(배수 * 100) / 100 : null;
+  };
+  return { 무작위작전, 흔들기, 실행, 오르기, 견고재기, 화력 };
+}
+
+const 순위 = (x: 팀결과, y: 팀결과): number => Number(y.이김) - Number(x.이김) || y.견고 - x.견고 || (x.배수 ?? 999) - (y.배수 ?? 999) || y.점 - x.점;
+
+/** 맵 하나 — 작은 인원부터. 작은 팀이 견고문턱 이상으로 이긴 조합을 품은 큰 팀은 건너뛴다("이김(추정)") */
+export function 맵시뮬(자료: string, 설: 설계, 맵: string, 인원들: readonly number[], 알린다: (글: string) => void = () => undefined): 맵결과 {
+  const t = 틀만들기(자료, 설, 맵);
+  const s = 탐색기(t, `${맵}:${JSON.stringify(설)}`);
+  const 이름들 = 설.캐릭터들.map((c) => c.이름);
+  const 견고이긴: string[][] = [];
+  const 칸들: 칸결과[] = [];
+  const 역할글 = (구성: readonly string[], a: 작전[]) => a.map((x, k) => ({ 캐릭터: 구성[k]!, 역할: x.역할, 설치물: t.조합들[x.조합]!.join('+'), 담당: x.담당 < 0 ? '지킬것' : t.길이름[x.담당]! }));
+  for (const n of [...인원들].sort((a, b) => a - b)) {
+    const 결과들: 팀결과[] = [];
+    for (const 구성 of 팀들(이름들, n)) {
+      const 작은 = 견고이긴.find((x) => x.length < n && 품나(x, 구성));
+      if (작은 !== undefined) { 결과들.push({ 인원: n, 팀: 구성, 이김: true, 견고: 0, 배수: null, 점: 0, 무작위승률: 0, 무작위최고점: 0, 최선웨이브: t.m.웨이브.length, 짐: null, 실행수: 0, 역할: [], 건너뜀: `${작은.join('+')} 가 이미 견고하게 이김` }); continue; }
+      let 수 = 0;
+      const 판들: 판[] = [];
+      for (let i = 0; i < 탐색값.무작위; i += 1) { const a = 구성.map(() => s.무작위작전(n === 1)); const r = s.실행(구성, a); 판들.push({ a, 점: 점수(r), 이김: r.이김 }); 수 += 1; }
+      const 상위 = [...판들].sort((x, y) => y.점 - x.점).slice(0, 탐색값.오를씨앗).map((p) => { const o = s.오르기(구성, p, 탐색값.오를최대); 수 += o.수; return o.판; }).sort((x, y) => y.점 - x.점);
+      const 가장 = 상위[0]!;
+      const 최선 = s.실행(구성, 가장.a);
+      const 견고 = 가장.이김 ? s.견고재기(구성, 가장.a, 탐색값.견고수) : 0;
+      if (가장.이김 && 견고 >= 탐색값.견고문턱) 견고이긴.push(구성);
+      결과들.push({
+        인원: n, 팀: 구성, 이김: 최선.이김, 견고: Math.round(견고 * 100), 배수: s.화력(구성, 상위.slice(0, 탐색값.배수씨앗).map((x) => x.a)), 점: 가장.점,
+        무작위승률: Math.round((판들.filter((p) => p.이김).length / 판들.length) * 1000) / 10, 무작위최고점: Math.max(...판들.map((p) => p.점)),
+        최선웨이브: 최선.웨이브.length, 짐: 최선.짐 === undefined ? null : `${최선.짐.웨이브}@${Math.round(최선.짐.초)}s`, 실행수: 수, 역할: 역할글(구성, 가장.a), 작전: 가장.a,
+      });
+      알린다(`${맵} ${n}P ${구성.join('+')} ${최선.이김 ? `이김 견고 ${Math.round(견고 * 100)}%` : `${최선.웨이브.length}웨이브`}`);
+    }
+    칸들.push(칸채우기(t, s, 맵, n, 결과들));
+  }
+  return { 맵, 칸들 };
+}
+
+/** 인원마다 가장 좋은 팀(1P 는 캐릭터마다)에서 캐릭터 하나씩 설치물 조합을 모두 고정해 다시 찾아 순위를 낸다 · 가장 좋은 팀의 웨이브 · 행동을 다시 실행해 싣는다 */
+function 칸채우기(t: 틀, s: ReturnType<typeof 탐색기>, 맵: string, n: number, 결과들: 팀결과[]): 칸결과 {
+  const 실제 = 결과들.filter((x) => x.작전 !== undefined).sort(순위);
+  const 식물: 칸결과['식물'] = [];
+  for (const 후보 of n === 1 ? 실제 : 실제.slice(0, 1)) {
+    for (let k = 0; k < n; k += 1) {
+      const 내것 = 후보.작전![k]!;
+      const 비교 = t.조합들.map((_, c) => {
+        let 가장: 판 | null = null;
+        for (let i = 0; i < 탐색값.비교무작위; i += 1) {
+          const a = 후보.작전!.map((x, j) => (j === k ? { ...s.무작위작전(n === 1, { 조합: c, 역할: 내것.역할 }), 담당: 내것.담당 } : x));
+          const r = s.실행(후보.팀, a);
+          if (가장 === null || 점수(r) > 가장.점) 가장 = { a, 점: 점수(r), 이김: r.이김 };
+        }
+        const o = s.오르기(후보.팀, 가장!, 탐색값.비교걸음, k).판;
+        const 견고 = o.이김 ? s.견고재기(후보.팀, o.a, 탐색값.비교견고, k) : 0;
+        return { 설치물: t.조합들[c]!.join('+'), 이김: o.이김, 견고: Math.round(견고 * 100), 웨이브: o.이김 ? t.m.웨이브.length : Math.floor(o.점 / 10) };
+      }).sort((x, y) => Number(y.이김) - Number(x.이김) || y.견고 - x.견고 || y.웨이브 - x.웨이브);
+      식물.push({ 캐릭터번호: k, 캐릭터: 후보.팀[k]!, 역할: 내것.역할, 순위: 비교 });
+    }
+  }
+  const 최선팀 = 실제[0];
+  const r = 최선팀 === undefined ? null : s.실행(최선팀.팀, 최선팀.작전!);
+  const 최선 = 최선팀 === undefined || r === null ? null : {
+    팀: 최선팀.팀, 이김: r.이김,
+    웨이브: r.웨이브.map((w) => ({ 이름: w.이름, 지킬것: w.끝지킬것, 초: Math.round(w.끝초), 처치: w.처치 })),
+    행동: 최선팀.팀.map((c, k) => ({ 캐릭터: c, ...Object.fromEntries(['공격', '놓기', '키우기', '먹이', '줍기'].map((h) => [h, r.행동기록.filter((x) => x.누구 === k && x.행동 === h && x.됨).length])) })),
+  };
+  return { 맵, 인원: n, 웨이브수: t.m.웨이브.length, 팀들: 결과들, 식물, 최선 };
+}
+
+export const 결과파일 = (자료: string, 맵: string): string => join(자료, 설계폴더, '결과', `${맵.replace(/[^\p{L}\p{N}_-]+/gu, '_')}-${createHash('sha256').update(맵).digest('hex').slice(0, 8)}.json`);
+
+if (process.argv[1]?.endsWith('authoring-funqa-sim.ts')) {
+  const [자료, 맵] = process.argv.slice(2);
+  const 설 = 자료 === undefined ? null : 읽기<설계>(설계파일(자료));
+  const 고른 = 자료 === undefined ? null : 읽기<선택>(선택파일(자료));
+  if (자료 === undefined || 맵 === undefined || 설 === null || 고른 === null) {
+    console.error('쓰는 법: npx tsx scripts/authoring-funqa-sim.ts <자료 폴더> <맵 키> — funqa-sim/설계.json · 선택.json 이 있어야 한다');
+    process.exit(2);
+  }
+  const 결과 = 맵시뮬(자료, 설, 맵, 고른.players, (글) => console.log(글));
+  mkdirSync(join(자료, 설계폴더, '결과'), { recursive: true });
+  writeFileSync(결과파일(자료, 맵), JSON.stringify(결과));
+}

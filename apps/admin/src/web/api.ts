@@ -856,10 +856,17 @@ export type AuthoringListRow = Omit<AuthoringRow, 'assets'> & {
   todo: AuthoringTodoCount;
 };
 
+/** 서버 `authoring/funQaOptions.ts` 의 선택지다 — 시뮬레이션에서 고를 수 있는 맵 · 인원 */
+export interface FunQa선택지 {
+  maps: { key: string; name: string; level: string | null }[];
+  players: number[];
+}
+
 /** 서버 `authoring/funQa.ts` 의 리포트 검사를 지난 값이다 — 모양의 정본은 거기다 */
 export interface FunQa응답 {
   /** 끝난 게임 기능 작성이 있어 fun QA 를 걸 수 있다 */
   canStart: boolean;
+  options: FunQa선택지;
   request: { id: number; finishedAt: string | null; requestedByName: string } | null;
   report: 펀QA리포트 | null;
 }
@@ -1607,7 +1614,7 @@ export const api = {
       | { kind: 'AUTHOR'; figma: string[]; apiDoc: number; env: string }
       | { kind: 'RERUN'; sourceId: number; resume?: true }
       | { kind: 'AUTHOR'; continueFrom: number }
-      | { kind: 'AUTHOR'; params: { funQa: true } },
+      | { kind: 'AUTHOR'; params: { funQa: true; maps: string[]; players: number[] } },
   ) => call<{ id: number }>(`/authoring/requests?service=${encodeURIComponent(service)}`, json(body)),
 
   /** 게임 fun QA — 가장 늦게 끝난 리포트 하나와 새 fun QA 작성을 걸 수 있는지 (도메인/작성 §7 `GET /api/authoring/funqa`) */

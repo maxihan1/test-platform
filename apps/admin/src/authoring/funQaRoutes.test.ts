@@ -50,6 +50,15 @@ describe.skipIf(연결 === undefined)('fun QA 작성 통로', () => {
   const 치우기 = async () => {
     await q('DELETE FROM qa_report WHERE service_id = ANY($1::bigint[])', [[서비스, 앱서비스]]);
     await q('DELETE FROM authoring_request WHERE service_id = ANY($1::bigint[])', [[서비스, 앱서비스]]);
+    await q('DELETE FROM game_element WHERE service_id = $1', [서비스]);
+  };
+  const 지도넣기 = async (key: string, learned: object, kind = 'STAGE') => {
+    await q(`INSERT INTO game_element (service_id, kind, key, name, learned) VALUES ($1, $2, $3, $3, $4)`, [서비스, kind, key, JSON.stringify(learned)]);
+  };
+  const 맵들 = async () => {
+    await 지도넣기('stage:Winter', { text: '맵 선택 창 1번째 맵 "소심한 눈사람"(소형 · 쉬움). 들어가면', belief: 'CONFIRMED', data: { 적: { a: 1 }, 지킬것: { b: 1 } } });
+    await 지도넣기('stage:Desert', { text: '맵 선택 창 2번째 맵 "뜨거운 사막"(중형 · 보통). 들어가면', belief: 'CONFIRMED', data: { 적: { a: 1 }, 지킬것: { b: 1 } } });
+    await 지도넣기('stage:메인메뉴', { text: '메인 메뉴. 인원수 선택 창(1P~2P)', belief: 'CONFIRMED', data: {} });
   };
   // 끝났고 반영 전인 작성은 열린 작성이라 새 요청을 막는다 — 병합까지 끝난 기능 작성으로 차린다
   const 기능끝남 = async () => {
@@ -117,18 +126,41 @@ describe.skipIf(연결 === undefined)('fun QA 작성 통로', () => {
       expect([res.statusCode, res.json()]).toEqual([409, { error: 'FUNQA_NEEDS_FEATURE' }]);
     });
 
-    it('끝난 게임 기능 작성이 있으면 초안이 서고 params 에 funQa 가 남는다', async () => {
+    it('끝난 게임 기능 작성이 있으면 초안이 서고 params 에 funQa · maps · players 가 남는다', async () => {
       await 기능끝남();
-      const res = await 요청({ params: { funQa: true } });
+      await 맵들();
+      const res = await 요청({ params: { funQa: true, maps: ['stage:Winter', 'stage:Desert'], players: [1, 2] } });
       expect(res.statusCode).toBe(201);
       const { id } = res.json<{ id: number }>();
-      const 행 = (await q<{ params: { funQa?: boolean }; status: string }>('SELECT params, status FROM authoring_request WHERE id = $1', [id])).rows[0]!;
-      expect([행.params.funQa, 행.status]).toEqual([true, 'DRAFT']);
+      const 행 = (await q<{ params: { funQa?: boolean; maps?: string[]; players?: number[] }; status: string }>('SELECT params, status FROM authoring_request WHERE id = $1', [id])).rows[0]!;
+      expect([행.params.funQa, 행.params.maps, 행.params.players, 행.status]).toEqual([true, ['stage:Winter', 'stage:Desert'], [1, 2], 'DRAFT']);
+    });
+
+    it('maps · players 가 없거나 비었거나 겹치거나 선택지에 없으면 400 BAD_FUNQA 다', async () => {
+      await 기능끝남();
+      await 맵들();
+      const 고름 = async (params: Record<string, unknown>) => (await 요청({ params: { funQa: true, ...params } })).json();
+      const 막힘 = { error: 'BAD_FUNQA' };
+      expect(await 고름({})).toEqual(막힘);
+      expect(await 고름({ maps: [], players: [1] })).toEqual(막힘);
+      expect(await 고름({ maps: ['stage:Winter'], players: [] })).toEqual(막힘);
+      expect(await 고름({ maps: ['stage:Winter', 'stage:Winter'], players: [1] })).toEqual(막힘);
+      expect(await 고름({ maps: ['stage:없는맵'], players: [1] })).toEqual(막힘);
+      expect(await 고름({ maps: ['stage:메인메뉴'], players: [1] })).toEqual(막힘);
+      expect(await 고름({ maps: ['stage:Winter'], players: [3] })).toEqual(막힘);
+    });
+
+    it('funQa 없이 maps · players 가 오면 400 BAD_FUNQA 다', async () => {
+      await 기능끝남();
+      await 맵들();
+      expect((await 요청({ params: { maps: ['stage:Winter'] } })).json()).toEqual({ error: 'BAD_FUNQA' });
+      expect((await 요청({ params: { players: [1] } })).json()).toEqual({ error: 'BAD_FUNQA' });
     });
 
     it('자료가 0 이어도 제출하면 PENDING 이고, fun QA 가 아닌 초안은 NO_ASSETS 다', async () => {
       await 기능끝남();
-      const { id } = (await 요청({ params: { funQa: true } })).json<{ id: number }>();
+      await 맵들();
+      const { id } = (await 요청({ params: { funQa: true, maps: ['stage:Winter'], players: [1] } })).json<{ id: number }>();
       const 낸 = await app.inject({ method: 'POST', url: `/api/authoring/requests/${id}/submit?service=${접두사}` });
       expect(낸.statusCode).toBe(200);
       expect(await 상태(id)).toBe('PENDING');
@@ -157,13 +189,15 @@ describe.skipIf(연결 === undefined)('fun QA 작성 통로', () => {
 
   describe('재실행', () => {
     it('본문 params 의 funQa 는 400 BAD_FUNQA 이고, 원본의 funQa 는 물려받는다', async () => {
-      const 원본 = await 넣기({ status: 'FAILED', params: { funQa: true } });
+      const 원본 = await 넣기({ status: 'FAILED', params: { funQa: true, maps: ['stage:Winter'], players: [1] } });
       const 막힘 = await app.inject({ method: 'POST', url: `/api/authoring/requests?service=${접두사}`, payload: { kind: 'RERUN', sourceId: 원본, params: { funQa: true } } });
       expect([막힘.statusCode, 막힘.json()]).toEqual([400, { error: 'BAD_FUNQA' }]);
       const 됨 = await app.inject({ method: 'POST', url: `/api/authoring/requests?service=${접두사}`, payload: { kind: 'RERUN', sourceId: 원본 } });
       expect(됨.statusCode).toBe(201);
-      const 행 = (await q<{ params: { funQa?: boolean } }>('SELECT params FROM authoring_request WHERE id = $1', [됨.json<{ id: number }>().id])).rows[0]!;
-      expect(행.params.funQa).toBe(true);
+      const 행 = (await q<{ params: { funQa?: boolean; maps?: string[]; players?: number[] } }>('SELECT params FROM authoring_request WHERE id = $1', [됨.json<{ id: number }>().id])).rows[0]!;
+      expect([행.params.funQa, 행.params.maps, 행.params.players]).toEqual([true, ['stage:Winter'], [1]]);
+      const 맵만 = await app.inject({ method: 'POST', url: `/api/authoring/requests?service=${접두사}`, payload: { kind: 'RERUN', sourceId: 원본, params: { maps: ['stage:Winter'] } } });
+      expect([맵만.statusCode, 맵만.json()]).toEqual([400, { error: 'BAD_FUNQA' }]);
     });
   });
 
@@ -213,7 +247,18 @@ describe.skipIf(연결 === undefined)('fun QA 작성 통로', () => {
     });
 
     it('아무것도 없으면 canStart false · request · report null 이다', async () => {
-      expect((await 읽기()).json()).toEqual({ canStart: false, request: null, report: null });
+      expect((await 읽기()).json()).toEqual({ canStart: false, options: { maps: [], players: [1] }, request: null, report: null });
+    });
+
+    it('지도의 STAGE 줄에서 맵 · 인원 선택지(options)를 낸다', async () => {
+      await 맵들();
+      expect((await 읽기()).json<{ options: unknown }>().options).toEqual({
+        maps: [
+          { key: 'stage:Winter', name: '소심한 눈사람', level: '쉬움' },
+          { key: 'stage:Desert', name: '뜨거운 사막', level: '보통' },
+        ],
+        players: [1, 2],
+      });
     });
 
     it('기능 작성이 끝나면 canStart true 이고 가장 늦게 끝난 fun QA 의 리포트를 낸다', async () => {
