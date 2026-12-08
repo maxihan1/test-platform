@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 type Body = (fixtures: unknown, testInfo: unknown) => Promise<void>;
 
 type Use = (session: { open(): Promise<unknown> }) => Promise<void>;
-type Fixture = (deps: object, use: Use, testInfo?: { status: string }) => Promise<void>;
+type Fixture = (deps: object, use: Use, testInfo?: object) => Promise<void>;
 
 const pw = vi.hoisted(() => ({
   registered: [] as Body[],
@@ -35,7 +35,8 @@ vi.mock('@playwright/test', () => ({
             { skip: pw.skip },
           );
         }
-        pw.fixtures = fixtures;
+        // Playwright 는 fixture 에도 testInfo 를 늘 넘긴다. 한도 없는 항목으로 둔다
+        pw.fixtures = { appSession: (deps, use, info) => fixtures.appSession!(deps, use, { timeout: 0, ...info }) };
         return Object.assign(
           (_title: string, body: Body) => {
             pw.appRegistered.push(body);

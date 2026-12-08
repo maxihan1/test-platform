@@ -47,6 +47,19 @@ export const 앱테스트 = () =>
         켠것남김 = true;
         await testInfo.attach(GAME_LAUNCHED_ATTACHMENT, { body: 'true', contentType: 'text/plain' }).catch((err: unknown) => console.error(`[kit] 게임을 다시 켠 것을 남기지 못했다: ${err instanceof Error ? err.message : String(err)}`));
       };
+      // 연결을 여는 시간(Device VISION 의 빈 디바이스 대기 · 앱 설치 · 앱 켜기)은 케이스 시계 밖이다. 대기 90초가 첫 케이스 120초에 들어 시작하자마자 끊겼다(MDA 작성 #16262 TP-142).
+      // 여는 동안 한도를 끄고, 연 뒤 연 시간만큼 늘려 다시 건다. 한도가 없는 항목(게임 시나리오)은 그대로 둔다 (도메인/러너 §5.2 "케이스별 한도")
+      const 시계밖에서연다 = async (값?: 여는값): Promise<AppSide> => {
+        const 한도 = testInfo.timeout;
+        if (한도 === 0) return 열고남긴다(값);
+        const 열기시작 = Date.now();
+        testInfo.setTimeout(0);
+        try {
+          return await 열고남긴다(값);
+        } finally {
+          testInfo.setTimeout(한도 + Date.now() - 열기시작);
+        }
+      };
       const 열고남긴다 = async ({ pc, 두대, ...options }: 여는값 = {}): Promise<AppSide> => {
         let 첫: Awaited<ReturnType<typeof PC를연다 | typeof 폰을연다>>;
         let 둘: Awaited<ReturnType<typeof 폰을연다>> | undefined;
@@ -64,7 +77,7 @@ export const 앱테스트 = () =>
       let 끝: (() => Promise<void>) | undefined;
       // 프로시저가 한도에 끊긴 케이스의 판정을 가르고 그 판정 줄을 내는 자리 — 연결을 열기 전이나 여는 도중에 끊겨도 돌아야 해 끝 정리와 따로 둔다 (procedure.ts)
       let 마감: (() => Promise<void>) | undefined;
-      await use({ open: (options) => (opening ??= 열고남긴다(options)), 끝정리를건다: (f) => { 끝 = f; }, 마감을건다: (f) => { 마감 = f; } });
+      await use({ open: (options) => (opening ??= 시계밖에서연다(options)), 끝정리를건다: (f) => { 끝 = f; }, 마감을건다: (f) => { 마감 = f; } });
       // 마감이 던져도 아래 연결 닫기까지 가야 한다 — 폰에 세션이 남으면 다음 실행이 그 폰을 못 잡는다
       try {
         await 마감?.();

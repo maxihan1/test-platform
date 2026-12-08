@@ -83,10 +83,31 @@ describe('케이스별 한도', () => {
 
     const { testInfo } = await 돌린다(pw);
 
-    // 마지막 케이스 뒤에는 걸 한도가 없다
-    expect(testInfo.setTimeout.mock.calls).toEqual([[121_500], [123_500]]);
+    // 앞 둘은 연결을 여는 동안 한도를 끄고 되돌린 것이다. 마지막 케이스 뒤에는 걸 한도가 없다
+    expect(testInfo.setTimeout.mock.calls).toEqual([[0], [120_000], [121_500], [123_500]]);
     expect(장부()?.results.map((r) => r?.durationMs)).toEqual([1_500, 2_000, 500]);
     expect(장부()?.results[1]?.startedAt).toBe(장부()?.results[0]?.finishedAt);
+  });
+
+  it('연결을 여는 시간은 첫 케이스 시계 밖이다 — Device VISION 이 빈 디바이스를 90초 기다려도 첫 케이스는 한도를 다 받는다(MDA 작성 #16262 TP-142)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    app.openApp.mockImplementation(async () => {
+      vi.setSystemTime(Date.now() + 90_000);
+      return { id: 'fake-driver' };
+    });
+    const [a, b] = [케이스(), 케이스()];
+    흐름([a, b], async () => {
+      await test.case(a, async () => {
+        vi.setSystemTime(Date.now() + 1_500);
+        await 확인('확인', 1, 1)();
+      });
+      await test.case(b, 확인('둘째 확인', 1, 1));
+    });
+
+    const { testInfo } = await 돌린다(pw);
+
+    // 여는 동안은 한도가 없고, 연 뒤에는 연 시간만큼 늘린다. 다음 케이스는 지금처럼 앞 케이스가 끝난 때부터다
+    expect(testInfo.setTimeout.mock.calls).toEqual([[0], [210_000], [211_500]]);
   });
 
   it('한도를 끈 채 돌리면 다시 걸지 않는다', async () => {
