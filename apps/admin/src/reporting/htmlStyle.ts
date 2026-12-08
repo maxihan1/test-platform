@@ -131,8 +131,9 @@ details[open] > .fold-line::before{ transform:rotate(90deg); }
 .assert.v-pass .mark{ color:var(--pass); }
 .assert.v-fail .mark{ color:var(--fail); }
 .stmt{ flex:1; }
-.exp,.act{ width:132px; flex:none; color:var(--ink-muted); font-size:12.5px; }
-.blocker{ font-size:12px; font-weight:600; color:var(--fail); }
+/* 기대 · 실제는 내용 폭만 쓴다(최대 132px). 132px 고정이면 좁은 칸에서 확인 문장이 한 글자 폭으로 눌렸다(2026-12-08 사용자) */
+.exp,.act{ flex:0 1 auto; max-width:132px; overflow-wrap:anywhere; color:var(--ink-muted); font-size:12.5px; }
+.blocker{ font-size:12px; font-weight:600; color:var(--fail); white-space:nowrap; }
 /* API 항목의 응답 형식 검사와 요청 · 응답 원문 — 확인 문장과 같은 들여쓰기에 따로 둔다. 판정 배경을 안 깐다 (도메인/API §3.8) */
 .shape-label{ margin:4px 0 0 26px; font-size:12px; font-weight:600; color:var(--ink-faint); }
 .shape-row{ display:flex; align-items:baseline; gap:8px; padding:2px 6px 2px 26px; }

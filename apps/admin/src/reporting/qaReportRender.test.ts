@@ -133,8 +133,8 @@ describe('QA 리포트 HTML', () => {
       { reqId: 'XQ-REQ-002', text: '로그아웃', tcIds: ['XQ-FN-002', 'XQ-FN-003'] },
     ];
     const 글 = renderQaReportHtml(읽기못함, 'HTML');
-    expect(글).toContain('<span>XQ-FN-001</span><span class="chip c-na">미커버(못 읽음)</span>');
-    expect(글).toContain('<span>XQ-FN-003</span><span class="chip c-na">Unread</span>');
+    expect(글).toContain('<span class="id">XQ-FN-001</span><span class="chip c-na">미커버(못 읽음)</span>');
+    expect(글).toContain('<span class="id">XQ-FN-003</span><span class="chip c-na">Unread</span>');
     expect(글).toContain('로그인 &lt;필수&gt;');
     expect(글).not.toContain('요구사항에 안 걸린 케이스');
   });
@@ -160,7 +160,8 @@ describe('QA 리포트 HTML', () => {
   });
 
   it('추적표 · 화면별 · 흐름 한 줄에 케이스 판정을 적고 실패 케이스는 증적 카드로 그린다', () => {
-    expect(html).toContain('<span>XQ-FN-001</span><span class="chip c-fail">Fail</span>');
+    expect(html).toContain('<span class="id">XQ-FN-001</span><span class="chip c-fail">Fail</span>');
+    expect(html).toContain('<td class="s">XQ-REQ-001</td>');
     expect(html).toContain('요구사항에 안 걸린 케이스');
     expect(html).toContain('/login');
     expect(html).toContain('<span class="st">1 XQ-FN-001 이름 · Pass</span><span class="ar">→</span><span class="st f">2 XQ-FN-002 이름 · Fail</span><span class="ar">→</span><span class="st n">3 XQ-FN-003 이름 · 실행 안 함</span>');
