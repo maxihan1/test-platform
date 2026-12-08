@@ -42,6 +42,7 @@ describe.skipIf(연결 === undefined)('호환성 실행 · 결과 · 판정', { 
   const 보낸것: Record<string, unknown>[] = [];
   let 러너멈춤 = false;
   let Chrome켬 = 0;
+  let 점검꺼짐 = false;
   const 옛설정 = { ...설정 };
   const 옛환경 = { DEVICE_FARM_URL: process.env.DEVICE_FARM_URL, RUNNER_URL: process.env.RUNNER_URL, PLATFORM_ARTIFACTS_DIR: process.env.PLATFORM_ARTIFACTS_DIR, PLATFORM_TESTS_DIR: process.env.PLATFORM_TESTS_DIR, DEVICE_FARM_RUN_AS: process.env.DEVICE_FARM_RUN_AS };
 
@@ -76,7 +77,7 @@ describe.skipIf(연결 === undefined)('호환성 실행 · 결과 · 판정', { 
         }));
       }
       if (req.url === '/api/sessions/chrome-xcr/artifacts/ui-009.png') return res.writeHead(200, { 'content-type': 'image/png' }).end('png');
-      if (req.url?.startsWith('/api/devices') && m === null) return json(200, { devices: 팜기기, now: 0 });
+      if (req.url?.startsWith('/api/devices') && m === null) return json(200, { devices: 팜기기, now: 0, ...(점검꺼짐 && { uiCheck: { on: false, reason: 'claude 를 실행하지 못했습니다' } }) });
       if (m !== null && req.method === 'DELETE') {
         놓음.push(m[1]!);
         void 받기(req).then((b) => {
@@ -213,6 +214,18 @@ describe.skipIf(연결 === undefined)('호환성 실행 · 결과 · 판정', { 
     expect(세트목록.sets[0]?.lastRun).toMatchObject({ runId, confirmed: 1, pending: 3 });
     const 알림 = await 호환성알림([{ id: 앱, prefix: 'XCR', name: 'XCR' }], (id) => ({ serviceId: id, prefix: 'XCR', serviceName: 'XCR' }), 7, 50);
     expect(알림.recent.find((n) => n.runId === runId)).toMatchObject({ kind: 'run', testKind: 'COMPAT', status: 'FINISHED', compat: { pending: 3, unchecked: 0 } });
+  });
+
+  it('Device VISION 의 UI 점검이 꺼져 있으면 실행 행을 세우지 않고 409 UI_CHECK_OFF 로 거절한다', async () => {
+    점검꺼짐 = true;
+    try {
+      const 앞 = (await pool.query('SELECT 1 FROM test_run WHERE service_id = $1', [앱])).rowCount;
+      const 답 = await app.inject({ method: 'POST', url: `/api/compat-sets/${세트}/runs`, payload: { env: 'qa' } });
+      expect([답.statusCode, 답.json()]).toEqual([409, { error: 'UI_CHECK_OFF', detail: 'Device VISION 의 UI 점검이 꺼져 있습니다: claude 를 실행하지 못했습니다' }]);
+      expect((await pool.query('SELECT 1 FROM test_run WHERE service_id = $1', [앱])).rowCount).toBe(앞);
+    } finally {
+      점검꺼짐 = false;
+    }
   });
 
   it('팜 등록에서 빠진 디바이스의 상태는 기다리지 않고 건너뛴다', async () => {
