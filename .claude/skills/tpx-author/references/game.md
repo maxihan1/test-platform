@@ -37,7 +37,7 @@
 절에 `npx control-cli` 줄이 있으면 디바이스 팜 폰에서 게임을 직접 눌러 가며 읽는다. 명령 목록은 `npx control-cli help` 다.
 
 ```bash
-npx tsx scripts/authoring-game-hold.ts   # 빈 폰 하나를 잡는다 — 작성에 쓸 디바이스를 선택했으면 그 가운데 빈 것을 차례로 잡는다. 폰 돌려 보기의 「폰 차이」 케이스를 살필 때만 `npx control-cli hold --udid <그 폰> --minutes 30`
+npx tsx scripts/authoring-game-hold.ts   # 빈 폰 하나를 잡는다 — 작성에 쓸 디바이스를 선택했으면 주 디바이스(맨 처음 선택한 것)부터 할당한다. 주가 쓰이는 중이면 90초 기다린 뒤 "주 디바이스를 기다리는 중" 줄과 3 으로 완료한다. 거절이 아니니 같은 명령을 다시 부른다(10분이 지나면 명령이 다음 디바이스로 넘어간다). 폰 돌려 보기의 「폰 차이」 케이스를 살필 때만 `npx control-cli hold --udid <그 폰> --minutes 30`
 npx control-cli -s=g open --app "$(cat "$AUTHORING_APP_FILE" 2>/dev/null || printf %s "$PLATFORM_APP")"   # 잡은 폰에 게임을 깔고 켠 뒤 첫 화면을 파일로 — 게임 링크는 2시간짜리라 에이전트가 30분마다 갈아 끼우는 이 파일에서 읽는다(환경의 PLATFORM_APP 은 시작 때 링크). --url 은 주지 않는다(환경값이 있다)
 npx control-cli -s=g snapshot            # 줄인 트리 파일 + 스크린샷
 npx control-cli -s=g click LoginButton   # Ran: await game.click('LoginButton') + 새 화면 파일
