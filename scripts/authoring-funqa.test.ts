@@ -109,6 +109,7 @@ describe('시뮬 · 결과 · 기준선 · 리포트', () => {
     const r = 리포트만들기([결과], 설, [{ key: 맵, name: '시험 맵', level: '쉬움' }], 'TST');
     expect('리포트' in 리포트검사(r, 'TST')).toBe(true);
     expect(r.stages.map((x) => x.key)).toEqual([`${맵}@1P`]);
+    expect(r.stages[0]).toMatchObject({ level: '쉬움', power: 결과.칸들[0]!.팀들[0]!.배수 });
     expect(r.caveat).toContain('가정: 공격 간격 1초');
     const 진팀: 팀결과 = { ...결과.칸들[0]!.팀들[0]!, 이김: false, 견고: 0, 최선웨이브: 0 };
     const 진: 맵결과 = { 맵, 칸들: [{ ...결과.칸들[0]!, 팀들: [진팀], 최선: { ...결과.칸들[0]!.최선!, 이김: false, 웨이브: [] } }] };

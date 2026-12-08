@@ -3,6 +3,7 @@
 
 import { percentile } from '../perf/hist.js';
 import { 값글 as 부하값글, 근거글, 실행번호글, 유형글, 지표글 as 부하지표글, 판정글 } from '../perf/pdfText.js';
+import { 곡선있음, 곡선요약 } from './difficultyCurve.js';
 import type { 비기능재료, 성능목표, 성능재료, 펀QA재료, 호환성재료, 안정화재료 } from './qaReportNonFunc.js';
 import type { 첫장 } from './qaReportSummary.js';
 import { 격자칸, 결과글, 빈글, 시각, 종류이름, 출처이름, 품질특성, type 덩이, type 표줄 } from './qaReportText.js';
@@ -195,9 +196,22 @@ function 펀QA몸(f: 펀QA재료): 덩이[] {
   const 머리: 덩이 = { 꼴: '글', 글: [`fun QA #${f.requestId}`, `${f.startedAt === null ? 빈글.기록없음 : 시각(f.startedAt)} ~ ${f.finishedAt === null ? 빈글.진행중 : 시각(f.finishedAt)}`, ...(f.buildNo === null ? [] : [`빌드 ${f.buildNo}`])].join(' · ') };
   const r = f.리포트;
   if (r === null) return [머리, { 꼴: '글', 글: 빈글.펀QA못읽음 }];
+  const AI상자: 덩이 = { 꼴: 'AI상자', 글들: [{ 글: 'AI 요약', 결: '머리' }, { 글: r.summary }, ...(r.caveat === undefined ? [] : [{ 글: r.caveat, 결: '흐림' as const }])] };
+  // 시뮬 리포트(결정 47)는 난이도 곡선 한 장이 본문이다. 칸별 표는 그림의 숫자를 읽는 자리로 남기고 항목 표는 fun QA 화면에서 본다 (2026-12-08 사용자 "이 차트 하나면 되겠다")
+  if (곡선있음(r.stages)) {
+    return [
+      머리,
+      AI상자,
+      { 꼴: '소절', 글: '난이도 곡선 (Difficulty Curve)' },
+      { 꼴: '글', 글: 곡선요약(r.stages) ?? '' },
+      { 꼴: '난이도곡선', stages: r.stages },
+      { 꼴: '표', 머리: ['맵 · 인원', '난이도', '요구 전력', '요약'], 줄: r.stages.map((s) => ({ 칸: [s.name, s.level ?? 빈글.기록없음, s.power === undefined ? '건너뜀' : s.power === null ? '128× 초과' : `${s.power}×`, s.line ?? s.note ?? 빈글.기록없음] })) },
+      { 꼴: '글', 글: '팀 구성 · 로드아웃 · 웨이브별 값은 Test Commander [fun QA] 화면에서 볼 수 있습니다', 결: '흐림' },
+    ];
+  }
   return [
     머리,
-    { 꼴: 'AI상자', 글들: [{ 글: 'AI 요약', 결: '머리' }, { 글: r.summary }, ...(r.caveat === undefined ? [] : [{ 글: r.caveat, 결: '흐림' as const }])] },
+    AI상자,
     { 꼴: '소절', 글: '스테이지별' },
     { 꼴: '표', 머리: ['스테이지', '플레이 횟수', '클리어 횟수', '요약'], 줄: r.stages.map((s) => ({ 칸: [s.name, `${s.plays}회`, `${s.cleared}회`, s.line ?? s.note ?? 빈글.기록없음] })) },
     ...r.stages.flatMap((s): 덩이[] => {

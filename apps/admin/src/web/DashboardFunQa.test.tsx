@@ -15,9 +15,9 @@ const 리포트 = {
   finishedAt: '2026-11-25T16:30:00.000Z',
   summary: '두 맵 모두 클리어하지 못했어요. 첫 맵은 보스 웨이브에서 실패했어요',
   stages: [
-    { name: '튜토리얼', plays: 0, cleared: 0 },
-    { name: '첫 맵', plays: 12, cleared: 0 },
-    { name: '둘째 맵', plays: 40, cleared: 3 },
+    { key: 'stage:튜토리얼', name: '튜토리얼', plays: 0, cleared: 0 },
+    { key: 'stage:첫맵', name: '첫 맵', plays: 12, cleared: 0 },
+    { key: 'stage:둘째맵', name: '둘째 맵', plays: 40, cleared: 3 },
   ],
   plays: 52,
   items: 9,
@@ -64,6 +64,22 @@ describe('대시보드 fun QA 칸', () => {
     expect(값('둘째 맵')?.textContent).toBe('3 / 40');
     expect(값('튜토리얼')?.textContent).toBe('—');
     expect(screen.getByText('튜토리얼').parentElement?.className).toBe('off');
+  });
+
+  it('시뮬 리포트(칸마다 요구 전력)는 숫자 넷 · 격자 대신 난이도 곡선 한 장과 요약 한 줄이다', () => {
+    const 시뮬 = {
+      ...리포트,
+      stages: [
+        { key: 'stage:Winter@1P', name: '소심한 눈사람 1P', plays: 50, cleared: 32, level: '쉬움', power: 0.5 },
+        { key: 'stage:Winter@2P', name: '소심한 눈사람 2P', plays: 50, cleared: 0, level: '쉬움', power: null },
+      ],
+      plays: 100,
+    };
+    const { container } = render(<펀QA칸 프로젝트={프로젝트([{ serviceId: 7, name: 'Cats Go! PC', report: 시뮬 }])} 서비스열기={() => {}} />);
+    expect(screen.getByText(/난이도 곡선 \(Difficulty Curve\) · 맵 1곳 · 1P~2P · 시뮬 100회 · 클리어 칸 1\/2/)).toBeTruthy();
+    expect(container.querySelector('.dash-fq-curve svg')?.getAttribute('aria-label')).toContain('난이도 곡선');
+    expect(screen.queryByText('클리어한 스테이지')).toBeNull();
+    expect(screen.getByText('AI 요약')).toBeTruthy();
   });
 
   it('빌드가 비면 머리에서 빌드를 뺀다', () => {

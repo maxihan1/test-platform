@@ -2,6 +2,7 @@
 // 화면이 부르므로 타입 말고는 아무것도 불러오지 않는다 — 문서 쪽 모듈(zod 를 부르는 AI 모양 검사)이 화면 묶음에 딸려 오지 않게
 
 import type { 리포트스테이지 } from '../authoring/funQa.js';
+import { 곡선요약 } from './difficultyCurve.js';
 import type { 안정화출처, 안정화줄, 첫장, 펀QA줄 } from './qaReportSummary.js';
 
 export const 종류이름 = { FN: '기능', UI: 'UI', E2E: 'E2E', COMPAT: '호환성', PERF: '성능', FUNQA: 'fun QA', STAB: '안정화' } as const;
@@ -11,8 +12,11 @@ export const 품질특성 = { COMPATIBILITY: '호환성', PERFORMANCE_EFFICIENCY
  * fun QA 리포트의 스테이지 줄을 센다 — 지표 값은 다시 계산하지 않는다. 첫 장 · 대시보드 · 프로젝트 리포트 · 완료 알림이 같은 셈을 쓴다 (도메인/리포팅 §3.17 「fun QA — 묶음 · 결과 요약 · 구획」)
  * 클리어 = 클리어 횟수 1 이상, 실패 = 플레이했지만 클리어 0, 미플레이 = 플레이 0
  */
-export function 펀QA셈(stages: readonly Pick<리포트스테이지, 'plays' | 'cleared'>[], items: number): Omit<펀QA줄, 'requestId' | 'finishedAt'> {
+export function 펀QA셈(stages: readonly (Pick<리포트스테이지, 'plays' | 'cleared'> & Partial<Pick<리포트스테이지, 'key' | 'power'>>)[], items: number): Omit<펀QA줄, 'requestId' | 'finishedAt'> {
+  // 시뮬 리포트는 스테이지가 맵 × 인원 칸이고 플레이가 시뮬이라 셈 글 대신 곡선 요약을 쓴다 (2026-12-08 사용자)
+  const 곡선 = stages.every((s) => typeof s.key === 'string') ? 곡선요약(stages as (Pick<리포트스테이지, 'key' | 'plays' | 'cleared'> & Pick<리포트스테이지, 'power'>)[]) : null;
   return {
+    ...(곡선 === null ? {} : { curve: 곡선 }),
     stages: stages.length,
     cleared: stages.filter((s) => s.cleared > 0).length,
     failed: stages.filter((s) => s.plays > 0 && s.cleared === 0).length,
@@ -24,6 +28,7 @@ export function 펀QA셈(stages: readonly Pick<리포트스테이지, 'plays' | 
 
 export function 펀QA글(f: 펀QA줄 | null): string {
   if (f === null) return '이번 빌드에 fun QA 없음';
+  if (f.curve !== undefined) return f.curve;
   return `스테이지 ${f.stages}개 중 클리어 ${f.cleared} · 실패 ${f.failed} · 미플레이 ${f.unplayed} · 플레이 ${f.plays}회 · 지표 ${f.items}개`;
 }
 export const 출처이름: Record<안정화출처, string> = {

@@ -13,20 +13,21 @@ const 결과글 = (t: 팀결과, 웨이브수: number): string => (t.건너뜀 !
 const 순위 = (x: 팀결과, y: 팀결과): number => Number(y.이김) - Number(x.이김) || y.견고 - x.견고 || (x.배수 ?? 999) - (y.배수 ?? 999) || y.점 - x.점;
 
 /** 칸 하나 — 스테이지 줄과 항목 넷. 모두 건너뛴 칸은 항목 없이 note 만 */
-function 칸리포트(칸: 칸결과, 이름: string, 번호: () => string): { 줄: 리포트스테이지; 항목: 리포트항목[]; 이김: boolean } {
+function 칸리포트(칸: 칸결과, 이름: string, 난이도: string | null, 번호: () => string): { 줄: 리포트스테이지; 항목: 리포트항목[]; 이김: boolean } {
   const 키 = `${칸.맵}@${칸.인원}P`;
+  const 띠 = 난이도 === null ? {} : { level: 난이도 };
   const 실제 = 칸.팀들.filter((t) => t.건너뜀 === undefined).sort(순위);
   const 최선 = 실제[0];
-  if (최선 === undefined) return { 줄: { key: 키, name: `${이름} ${칸.인원}P`, plays: 0, cleared: 0, note: '더 작은 인원의 팀 구성이 이미 클리어율 80% 이상으로 클리어해 이 인원은 클리어(추정)로 건너뛰었습니다' }, 항목: [], 이김: true };
+  if (최선 === undefined) return { 줄: { key: 키, name: `${이름} ${칸.인원}P`, ...띠, plays: 0, cleared: 0, note: '더 작은 인원의 팀 구성이 이미 클리어율 80% 이상으로 클리어해 이 인원은 클리어(추정)로 건너뛰었습니다' }, 항목: [], 이김: true };
   const 견고판 = 탐색값.견고수;
+  const 가장배 = 실제.reduce<number | null>((a, t) => (t.배수 === null ? a : a === null ? t.배수 : Math.min(a, t.배수)), null);
   const 줄: 리포트스테이지 = {
-    key: 키, name: `${이름} ${칸.인원}P`, plays: 견고판, cleared: 최선.이김 ? Math.round((최선.견고 / 100) * 견고판) : 0,
+    key: 키, name: `${이름} ${칸.인원}P`, ...띠, power: 가장배, plays: 견고판, cleared: 최선.이김 ? Math.round((최선.견고 / 100) * 견고판) : 0,
     line: `최선 ${최선.팀.join('+')} · ${결과글(최선, 칸.웨이브수)} · 요구 전력 ${배글(최선.배수)}`,
     ...(칸.팀들.some((t) => t.건너뜀 !== undefined) ? { note: `건너뛴 팀 구성 ${칸.팀들.filter((t) => t.건너뜀 !== undefined).length}개 — 더 작은 팀이 이미 클리어율 80% 이상으로 클리어해 클리어(추정)` } : {}),
   };
   const 실행수 = Math.max(1, 실제.reduce((a, t) => a + t.실행수, 0));
   const 공통 = { stage: 키, plays: 실행수, where: '지도 값 시뮬레이션(funqa-sim/설계.json · 세계 코드)', span: `웨이브 1~${칸.웨이브수}` };
-  const 가장배 = 실제.reduce<number | null>((a, t) => (t.배수 === null ? a : a === null ? t.배수 : Math.min(a, t.배수)), null);
   const 배막대: 리포트막대[] = 실제.slice(0, 막대상한).map((t) => ({ label: t.팀.join('+'), value: t.배수 ?? 탐색값.배수상한, text: 배글(t.배수), ...(t.배수 !== null && t.배수 === 가장배 ? { hot: true as const } : {}) }));
   const 팀막대: 리포트막대[] = 칸.팀들.slice().sort((x, y) => Number(x.건너뜀 !== undefined) - Number(y.건너뜀 !== undefined) || 순위(x, y)).slice(0, 막대상한)
     .map((t, i) => ({ label: t.팀.join('+'), value: t.건너뜀 !== undefined ? 100 : 진행(t, 칸.웨이브수), text: 결과글(t, 칸.웨이브수), ...(i === 0 ? { hot: true as const } : {}) }));
@@ -76,8 +77,8 @@ export function 상한맞추기(r: 펀QA리포트, 상한 = 리포트바이트�
 export function 리포트만들기(결과들: readonly 맵결과[], 설: 설계, 맵이름: readonly 맵선택지[], 접두사: string): 펀QA리포트 {
   let n = 0;
   const 번호 = (): string => `${접두사}-FQ-${String((n += 1)).padStart(3, '0')}`;
-  const 칸들 = 결과들.flatMap((r) => r.칸들.map((칸) => ({ 칸, 이름: 맵이름.find((m) => m.key === r.맵)?.name ?? r.맵.replace(/^stage:/, '') })));
-  const 만든 = 칸들.map(({ 칸, 이름 }) => ({ 칸, 이름, ...칸리포트(칸, 이름, 번호) }));
+  const 칸들 = 결과들.flatMap((r) => { const 맵 = 맵이름.find((m) => m.key === r.맵); return r.칸들.map((칸) => ({ 칸, 이름: 맵?.name ?? r.맵.replace(/^stage:/, ''), 난이도: 맵?.level ?? null })); });
+  const 만든 = 칸들.map(({ 칸, 이름, 난이도 }) => ({ 칸, 이름, ...칸리포트(칸, 이름, 난이도, 번호) }));
   // 견고성이 0% 로 반올림돼도 최선 팀이 이겼으면 이긴 칸이다 — cleared 로 가르지 않는다
   const 이긴 = 만든.filter((x) => x.이김);
   const 못이김 = 만든.filter((x) => !x.이김);

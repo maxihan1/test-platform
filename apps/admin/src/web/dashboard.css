@@ -721,6 +721,16 @@
   margin: 14px 0 6px;
 }
 
+.dash-fq-curve {
+  color: var(--ink, currentColor);
+  overflow-x: auto;
+}
+
+.dash-fq-curve > svg {
+  display: block;
+  min-width: 560px;
+}
+
 .dash-kv.dash-fq-grid {
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
 }

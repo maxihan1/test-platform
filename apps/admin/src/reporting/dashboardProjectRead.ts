@@ -47,7 +47,8 @@ export interface 펀QA요약 {
     buildNo: string | null;
     finishedAt: string | null;
     summary: string;
-    stages: { name: string; plays: number; cleared: number }[];
+    /** key · level · power 는 난이도 곡선 재료다. 시뮬 리포트(결정 47)만 power 가 있다 (2026-12-08 사용자) */
+    stages: { key: string; name: string; plays: number; cleared: number; level?: string; power?: number | null }[];
     plays: number;
     items: number;
   } | null;
@@ -70,7 +71,7 @@ export async function 펀QA요약읽기(서비스들: 볼서비스[]): Promise<�
                 buildNo: 최신.buildNo,
                 finishedAt: 최신.finishedAt,
                 summary: 리포트.summary,
-                stages: 리포트.stages.map((x) => ({ name: x.name, plays: x.plays, cleared: x.cleared })),
+                stages: 리포트.stages.map((x) => ({ key: x.key, name: x.name, plays: x.plays, cleared: x.cleared, ...(x.level === undefined ? {} : { level: x.level }), ...(x.power === undefined ? {} : { power: x.power }) })),
                 plays: 리포트.stages.reduce((a, x) => a + x.plays, 0),
                 items: 리포트.items.length,
               },
