@@ -62,7 +62,7 @@ describe('fun QA 화면 (도메인/게임 결정 42)', () => {
   it('머리에 메타와 AI 요약 · 주의를 보이고 「전체」는 스테이지 표다 — 세 곳 넘게 나온 지표 이름만 열이 된다', async () => {
     답 = { canStart: true, options: { maps: [], players: [1] }, request: { id: 77, finishedAt: '2026-11-30T03:00:00.000Z', requestedByName: '테스터' }, report: 리포트 };
     render(<FunQa service="ARW" />);
-    expect(await screen.findByRole('heading', { level: 1, name: /fun QA/ })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: /Fun QA/ })).toBeTruthy();
     expect(screen.getByText('작성 #77').getAttribute('href')).toBe('#/authoring/77');
     expect(screen.getByText('빌드 59')).toBeTruthy();
     expect(screen.getByText('플레이 22회')).toBeTruthy();
