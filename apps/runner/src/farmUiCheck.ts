@@ -44,7 +44,7 @@ async function 진행을남긴다(폴더: string, screens: number): Promise<void
 }
 
 /** 'checking' 이면 다시 받는다. 'none' 은 팜이 점검 파일을 안 준다(비전이 꺼졌거나 팜이 아닌 Appium) — 기다려도 안 생긴다 */
-async function 한번받는다(폴더: string, base: string, headers: Record<string, string>, sessionId: string): Promise<'checking' | 'saved' | 'none'> {
+async function 한번받는다(폴더: string, base: string, headers: Record<string, string>, sessionId: string, 진행: (screens: number) => void): Promise<'checking' | 'saved' | 'none'> {
   const 받기 = async (주소: string): Promise<Response> => {
     // 토큰을 다른 곳에 보내지 않는다
     if (new URL(주소).origin !== new URL(base).origin) throw new Error(`Device VISION 밖 주소다: ${주소}`);
@@ -72,8 +72,7 @@ async function 한번받는다(폴더: string, base: string, headers: Record<str
   const 결과 = JSON.parse(원문) as { status?: unknown; screens?: { file?: unknown; second?: { file?: unknown } }[] };
   // 점검 중인 파일은 두지 않는다 — admin 이 덜 된 결과로 화면 줄을 쓰지 않게
   if (결과.status === 'checking') {
-    // 진행은 보여 주기만 한다 — 못 남겨도 점검 결과 받기는 이어 간다
-    진행을남긴다(폴더, (결과.screens ?? []).length).catch((e: unknown) => 알림('AI 점검 진행을 남기지 못했다', e));
+    진행((결과.screens ?? []).length);
     return 'checking';
   }
   if (목록?.ready === false) return 'checking';
@@ -119,9 +118,22 @@ async function 한번받는다(폴더: string, base: string, headers: Record<str
  */
 export async function 점검결과를기다린다(폴더: string, raw: string, sessionId: string, 토큰: string | undefined, 끝난때: number): Promise<void> {
   const { base, headers } = appium주소(raw, 토큰);
+  // 진행은 보여 주기만 한다 — 쓰기를 기다리지 않고 차례로 묶어 두고, 못 남겨도 점검 결과 받기는 이어 간다. 끝낼 때 마지막 쓰기까지 기다린다
+  let 진행쓰기: Promise<void> = Promise.resolve();
+  const 진행 = (screens: number): void => {
+    진행쓰기 = 진행쓰기.then(() => 진행을남긴다(폴더, screens)).catch((e: unknown) => 알림('AI 점검 진행을 남기지 못했다', e));
+  };
+  try {
+    await 기다린다(폴더, base, headers, sessionId, 끝난때, 진행);
+  } finally {
+    await 진행쓰기;
+  }
+}
+
+async function 기다린다(폴더: string, base: string, headers: Record<string, string>, sessionId: string, 끝난때: number, 진행: (screens: number) => void): Promise<void> {
   for (;;) {
     try {
-      const 됨 = await 한번받는다(폴더, base, headers, sessionId);
+      const 됨 = await 한번받는다(폴더, base, headers, sessionId, 진행);
       if (됨 === 'saved') return;
       if (됨 === 'none') {
         await 점검없음을남긴다(폴더);
