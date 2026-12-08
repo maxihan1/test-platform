@@ -502,7 +502,7 @@ async function 사본에서(
   if (탐색거절 !== undefined) return void (await 손.끝내기(거절로(사유거르기(탐색거절, 비밀번호들(가린것))))); // 이어서 작성이 그 목표부터 고친다
   // fun QA 는 리포트만 올린다(펀QA흐름이 만든 끝내기 본문). 되물은 설계 세션 토큰은 설계세션이 앞낸것으로 같이 넘겼다
   if (펀QA결과 !== undefined) {
-    if (멈춤.까닭 === null) await 손.끝내기(펀QA결과.몸 ?? { status: 'FAILED', error: 'fun QA 엔진 설계 세션이 끝내기 본문 없이 끝났다' });
+    if (멈춤.까닭 === null) await 손.끝내기(펀QA결과.몸 ?? { status: 'FAILED', error: 'fun QA 엔진 설계 세션이 완료 본문 없이 종료되었다' });
     return;
   }
   // 옮긴 표준 기획서는 PR 을 만들기 전에 올리고 표의 임시 번호를 받은 번호로 바꾼다 — 판 · 대조 줄이 PR 본문 머리에 실리고 원장은 올린 버전이다.
