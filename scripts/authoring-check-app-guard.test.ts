@@ -1,0 +1,131 @@
+// 빠른 검사 앱 지침 검사 — kit 부품 대신 짠 스크롤 · 토스트 읽기, 사라지는 문구 근거, 기획서에만 해 본 기록, 기획서와 다름 시작 상태를 본다 (작성-앱-배우기 "앱 작성 개선" 11)
+
+import { describe, expect, it } from 'vitest';
+
+import type { 맞대기표 } from './authoring-app-compare.js';
+import type { 해본기록 } from './authoring-app-try.js';
+import { kit부품어김, 결과본기록인가, 기획서에만근거없음, 다름에기댄시작, 문구근거없음, 앱주소경고 } from './authoring-check-app-guard.js';
+
+const 파일 = (글: string, 경로 = 'tests/x/helpers/a.helper.ts') => ({ 경로, 글 });
+
+describe('kit부품어김', () => {
+  it('UiScrollable 주소를 막는다(템플릿 글도)', () => {
+    const r = kit부품어김([파일('const a = `android=new UiScrollable(new UiSelector().resourceId("${꾸러미}:id/list")).scrollIntoView(new UiSelector().text("글"))`;')]);
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatch(/a\.helper\.ts:1 — UiScrollable/);
+  });
+
+  it('토스트 · 스낵바를 글자들 · $ 로 따로 읽으면 막고, 토스트글 · 뜨기만 보는 부품은 허용한다', () => {
+    const r = kit부품어김([
+      파일("export const 있나 = (driver, 글자) => 될때까지(driver, async () => (await 글자들(driver, '//android.widget.Toast')).some((글) => 글.includes(글자)));"),
+      파일("const 스낵바글 = `id=${꾸러미}:id/snackbar_text`;\nexport const 읽기 = (driver) => driver.$(스낵바글).getText();\nexport const 쓰기 = (driver) => 토스트글(driver, 스낵바글);\nexport const 떴나 = (driver) => 뜰때까지(driver, '//android.widget.Toast');", 'tests/x/helpers/b.helper.ts'),
+    ]);
+    expect(r.map((l) => l.split(' ')[0])).toEqual(['tests/x/helpers/a.helper.ts:1', 'tests/x/helpers/b.helper.ts:2']);
+  });
+
+  it('다른 파일 화면 객체의 스낵바 주소 속성도 따라간다', () => {
+    const r = kit부품어김([
+      파일("export class 메뉴화면 { static readonly 스낵바 = 앱id('snackbar_text'); }", 'tests/x/pages/menu.page.ts'),
+      파일('export const 글 = (driver) => 글자들(driver, 메뉴화면.스낵바);'),
+    ]);
+    expect(r).toHaveLength(1);
+  });
+
+  it('웹뷰 구간 안은 보지 않는다', () => {
+    expect(kit부품어김([파일("await 웹뷰에서(driver, async () => { await driver.$('//android.widget.Toast').getText(); });")])).toEqual([]);
+  });
+});
+
+describe('앱주소경고', () => {
+  it('instance(0) 밖의 순서 주소와 반복문 밀기를 짚는다', () => {
+    const r = 앱주소경고([파일('const a = `new UiSelector().className("android.widget.Switch").instance(${n})`;\nconst b = \'new UiSelector().className("android.widget.TextView").instance(0)\';\nfor (let i = 0; i < 4; i++) await 요소안에서밀기(driver, 목록, \'위\');\nawait 요소안에서밀기(driver, 목록, \'위\');')]);
+    expect(r.map((l) => l.split(' ')[0])).toEqual(['tests/x/helpers/a.helper.ts:1', 'tests/x/helpers/a.helper.ts:3']);
+  });
+});
+
+describe('문구근거없음', () => {
+  const 케이스 = (몸: string) => 파일(`await test.step('저장', async () => {\n${몸}\n});`, 'tests/x/X-TP-001.spec.ts');
+
+  it('사라지는 문구 확인만 있는 단계를 막는다', () => {
+    const r = 문구근거없음([케이스("  await 화면.저장누르기();\n  await verify('\"저장 중…\" 진행 창이 노출된다', await 화면.진행글(), '저장 중…');")], new Set());
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatch(/X-TP-001\.spec\.ts:3 — "\\"저장 중…\\" 진행 창이 노출된다"|X-TP-001\.spec\.ts:3 — /);
+  });
+
+  it('같은 단계에 verify.note · API 도우미 · request 부르기 · logcat 이 있으면 지난다', () => {
+    const 확인 = "  await verify('\"뮤트 해제\" 스낵바가 노출된다', 글, '뮤트 해제');";
+    expect(문구근거없음([케이스(`${확인}\n  verify.note('진행 문구가 금방 사라져 서버 결과로 판정', 값);`)], new Set())).toEqual([]);
+    expect(문구근거없음([케이스(`${확인}\n  const 값 = await 뮤트목록(request, 나);`)], new Set(['뮤트목록']))).toEqual([]);
+    expect(문구근거없음([케이스(`${확인}\n  const r = await request.get('/api/v1/mutes');`)], new Set())).toEqual([]);
+    expect(문구근거없음([케이스(`${확인}\n  const 줄 = await 앱로그줄(driver);`)], new Set())).toEqual([]);
+  });
+
+  it('안 뜬다는 확인 · 사라지는 문구가 아닌 확인은 보지 않는다', () => {
+    expect(문구근거없음([케이스("  await verify('새 화면이나 토스트가 노출되지 않는다', 떴나, false);\n  await verify('[홈] 화면이 노출된다', 홈, true);")], new Set())).toEqual([]);
+  });
+});
+
+const 기록 = (명령: string[], 멈춤?: number): 해본기록 => ({
+  이름: 'r', 시작: '', 끝: '', 앞화면: null, 뒤화면: null, 해봄: true,
+  명령: 명령.map((줄) => ({ 줄, 코드: 0, 출력: '' })),
+  ...(멈춤 === undefined ? {} : { 멈춤 }),
+});
+
+describe('결과본기록인가', () => {
+  it('끝까지 돌고 마지막 동작 뒤 화면을 읽었을 때만 참이다', () => {
+    expect(결과본기록인가(기록(['npx appium-cli -s=probe tap 저장', 'npx appium-cli -s=probe snapshot']))).toBe(true);
+    expect(결과본기록인가(기록(['npx appium-cli -s=probe snapshot', 'npx appium-cli -s=probe tap 저장']))).toBe(false);
+    expect(결과본기록인가(기록(['npx appium-cli -s=probe tap 저장', 'npx appium-cli -s=probe snapshot'], 1))).toBe(false);
+  });
+});
+
+describe('기획서에만근거없음', () => {
+  const 표글 = [
+    '## 요구사항',
+    '',
+    '| 요구 | 출처 | tcId |',
+    '|---|---|---|',
+    '| 1 | X-REQ-001 | X-FN-A-001 |',
+    '| 2 | X-REQ-001 · 보류 — 못 찾음 (해 본 것: 20261208000000000-a.json) | X-FN-A-002 |',
+    '| 3 | X-REQ-002 | X-FN-B-001 |',
+    '| 4 | X-REQ-003 | X-FN-C-001 |',
+  ].join('\n');
+  const 표: 맞대기표 = {
+    항목: [
+      { 요구: 'X-REQ-001', 갈래: '기획서에만', 배운줄: [], 해본것: ['멈춘.json'] },
+      { 요구: 'X-REQ-002', 갈래: '기획서에만', 배운줄: [], 해본것: ['본.json'] },
+      { 요구: 'X-REQ-003', 갈래: '같음', 배운줄: ['k'], 해본것: [] },
+    ],
+    앱에만: [],
+  };
+  const 기록들: Record<string, 해본기록> = {
+    '멈춘.json': 기록(['npx appium-cli -s=probe tap 저장', 'npx appium-cli -s=probe snapshot'], 1),
+    '본.json': 기록(['npx appium-cli -s=probe tap 저장', 'npx appium-cli -s=probe snapshot']),
+  };
+  const 읽기 = (이름: string) => 기록들[이름] ?? null;
+
+  it('결과를 본 기록이 없는 기획서에만 항목의 보류 아닌 케이스만 막는다', () => {
+    const r = 기획서에만근거없음(표글, 표, 읽기);
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatch(/^요구 X-REQ-001\(X-FN-A-001\)/);
+  });
+
+  it('이번에 변경 안 된 케이스와 디바이스에서 Pass 한 케이스는 뺀다', () => {
+    expect(기획서에만근거없음(표글, 표, 읽기, new Set(['X-FN-B-001']))).toEqual([]);
+    expect(기획서에만근거없음(표글, 표, 읽기, undefined, new Set(['X-FN-A-001']))).toEqual([]);
+  });
+});
+
+describe('다름에기댄시작', () => {
+  const 앞 = 파일("defineCase({ tcId: 'X-FN-A-001' });\nawait verify('[로그인] 화면이 노출된다', a, true, { blocker: true });\nawait verify('[시작] 화면이 노출된다', b, true);", 'tests/x/X-FN-A-001.spec.ts');
+  const 뒤 = 파일("defineCase({ tcId: 'X-FN-A-002' });\nawait verify('[시작] 화면이 노출된다', b, true, { blocker: true });\nawait verify('[로그인] 화면이 노출된다', a, true, { blocker: true });", 'tests/x/X-FN-A-002.spec.ts');
+
+  it('표시한 케이스의 판정 문장을 blocker 로 쓰면 막고, 표시한 케이스의 blocker 문장은 안 센다', () => {
+    const r = 다름에기댄시작([앞, 뒤], new Set(['X-FN-A-001']));
+    expect(r.map((l) => l.split(' ')[0])).toEqual(['tests/x/X-FN-A-002.spec.ts:2']);
+  });
+
+  it('표시가 없으면 보지 않는다', () => {
+    expect(다름에기댄시작([앞, 뒤], new Set())).toEqual([]);
+  });
+});
