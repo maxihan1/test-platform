@@ -6,7 +6,7 @@ import type { EnvRow } from './api.js';
 import { compatApi, type CompatSetRow, 자동케이스 } from './compatApi.js';
 import { 결과주소 } from './CompatRunWindow.js';
 import { CompatStart } from './CompatStart.js';
-import { 커버율 } from './compatView.js';
+import { 추정수, 커버율 } from './compatView.js';
 import { Head } from './Head.js';
 import { use말, use언어 } from './i18n.js';
 import { Failed, Loading, useAsync, when } from './ui.js';
@@ -109,9 +109,10 @@ export function CompatSets({ serviceId, service, envs, 쓰나 }: { serviceId: nu
                         {s.coverage.covered} / {s.coverage.total}
                       </span>{' '}
                       <span className="compat-faint">({커버율(s.coverage)}%)</span>
-                      {s.coverage.total > s.coverage.covered ? (
+                      {s.coverage.total > s.coverage.covered || (추정수(s.coverage) ?? 0) > 0 ? (
                         <div className="compat-pills">
-                          <span className="compat-tag">{t('미커버 화면 {수}', { 수: s.coverage.total - s.coverage.covered })}</span>
+                          {(추정수(s.coverage) ?? 0) > 0 ? <span className="compat-tag">{t('추정 {수}', { 수: 추정수(s.coverage) ?? 0 })}</span> : null}
+                          {s.coverage.total > s.coverage.covered ? <span className="compat-tag">{t('미커버 화면 {수}', { 수: s.coverage.total - s.coverage.covered })}</span> : null}
                         </div>
                       ) : null}
                     </td>

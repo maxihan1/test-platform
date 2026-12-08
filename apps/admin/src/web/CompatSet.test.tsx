@@ -169,6 +169,50 @@ describe('저장한 호환성 세트', () => {
     expect(screen.queryByText('화면 13')).toBeNull();
   });
 
+  it('서버가 확인됨 수를 주면 커버를 확인됨 · 추정 · 미커버로 나누고 추정이 있으면 미점검 안내를 단다', async () => {
+    차림();
+    const 나눈셈 = { ...셈, coverage: { covered: 13, captured: 9, total: 16, fallback: false } };
+    vi.spyOn(compatApi, 'set').mockResolvedValue({ ...상세, ...나눈셈 });
+    vi.spyOn(compatApi, 'preview').mockResolvedValue(나눈셈);
+    render(<CompatSet envs={[]} id={3} serviceId={7} service="MKA" kind="APP" 쓰나 />);
+    expect(await screen.findByText('확인됨 9')).toBeTruthy();
+    expect(screen.getByText('추정 4')).toBeTruthy();
+    expect(screen.getByText('미커버 3')).toBeTruthy();
+    expect(screen.getByText('추정은 최근 실행에서 찍히지 않은 화면입니다. 이번 실행에서도 찍히지 않으면 미점검으로 보입니다')).toBeTruthy();
+  });
+
+  it('직접 추가를 빼면 미리 집계가 준 확인됨 · 추정으로 막대를 다시 그린다', async () => {
+    차림();
+    vi.spyOn(compatApi, 'set').mockResolvedValue({ ...상세, coverage: { covered: 13, captured: 9, total: 16, fallback: false } });
+    const 미리셈 = vi.spyOn(compatApi, 'preview').mockImplementation((_, added) =>
+      Promise.resolve({ ...셈, coverage: added.length === 0 ? { covered: 11, captured: 5, total: 16, fallback: false } : { covered: 13, captured: 9, total: 16, fallback: false } }),
+    );
+    render(<CompatSet envs={[]} id={3} serviceId={7} service="MKA" kind="APP" 쓰나 />);
+    expect(await screen.findByText('확인됨 9')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'MKA-FN-046 제외' }));
+    await waitFor(() => expect(미리셈).toHaveBeenLastCalledWith(7, []));
+    expect(await screen.findByText('확인됨 5')).toBeTruthy();
+    expect(screen.getByText('추정 6')).toBeTruthy();
+    expect(screen.getByText('미커버 5')).toBeTruthy();
+  });
+
+  it('추정이 0 이면 안내를 달지 않고, 확인됨 수가 없는 옛 서버면 나누지 않는다', async () => {
+    차림();
+    const 다찍힌 = { ...셈, coverage: { covered: 13, captured: 13, total: 16, fallback: false } };
+    vi.spyOn(compatApi, 'set').mockResolvedValue({ ...상세, ...다찍힌 });
+    vi.spyOn(compatApi, 'preview').mockResolvedValue(다찍힌);
+    render(<CompatSet envs={[]} id={3} serviceId={7} service="MKA" kind="APP" 쓰나 />);
+    expect(await screen.findByText('확인됨 13')).toBeTruthy();
+    expect(screen.queryByText(/추정은 최근 실행에서/)).toBeNull();
+    cleanup();
+
+    차림();
+    render(<CompatSet envs={[]} id={3} serviceId={7} service="MKA" kind="APP" 쓰나 />);
+    await screen.findByText('추가 커버 화면 7');
+    expect(screen.queryByText(/확인됨/)).toBeNull();
+    expect(screen.queryByText(/추정/)).toBeNull();
+  });
+
   it('자동 선택 · 직접 추가 · 미커버 화면 · 예상 소요 시간을 보인다', async () => {
     차림();
     render(<CompatSet envs={[]} id={3} serviceId={7} service="MKA" kind="APP" 쓰나 />);

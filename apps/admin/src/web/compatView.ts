@@ -141,3 +141,6 @@ export function 모델별하나만(목록: readonly Pick<CompatDevice, 'serial' 
 
 /** 다 덮기 전에는 100% 로 올리지 않는다 — 33 / 34 가 「100%」로 보이면 미커버 화면을 놓친다 */
 export const 커버율 = (c: Pick<CompatCoverage, 'covered' | 'total'>): number => (c.total === 0 ? 0 : Math.floor((c.covered * 100) / c.total));
+
+/** 커버한 화면 가운데 최근 실행에서 안 찍힌 수. 서버가 captured 를 안 주면 null 이라 옛 화면 그대로 둔다 */
+export const 추정수 = (c: CompatCoverage): number | null => (c.captured === undefined ? null : c.covered - c.captured);

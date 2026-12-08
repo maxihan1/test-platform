@@ -149,3 +149,124 @@ describe('fun QA 계산', () => {
     expect(막대폭([{ label: 'a', value: 0, text: '0' }], { label: 'a', value: 0, text: '0' })).toBe(0);
   });
 });
+
+describe('fun QA 시뮬 화면 (결정 47)', () => {
+  type 칸타입 = NonNullable<펀QA리포트['sim']>['cells'][number];
+  const 순위 = (loadout: string, rate: number) => ({ loadout, clear: true, rate, reached: 5 });
+  const 칸 = (stage: string, 덮음: Partial<칸타입>): 칸타입 => ({
+    stage,
+    waves: 6,
+    reached: 6,
+    hp: [50, 40, 30],
+    teams: [],
+    plants: [],
+    actions: [],
+    loadouts: [],
+    shared: null,
+    ...덮음,
+  });
+  const 행동 = (cat: number, name: string) => ({ cat, name, role: '공격', lane: '왼길', attack: 5, plant: 2, grow: 1, feed: 0, pick: 0 });
+  const 시뮬: 펀QA리포트 = {
+    summary: '시뮬 요약',
+    stages: [
+      { key: '눈@1P', name: '눈사람 1P', plays: 50, cleared: 30, level: '쉬움', power: 1 },
+      { key: '눈@2P', name: '눈사람 2P', plays: 0, cleared: 0, level: '쉬움' },
+      { key: '절벽@1P', name: '절벽 1P', plays: 50, cleared: 0, level: '어려움', power: 0.5 },
+      { key: '절벽@2P', name: '절벽 2P', plays: 50, cleared: 20, level: '어려움', power: 0.5 },
+      { key: '유적@1P', name: '유적 1P', plays: 50, cleared: 0, level: '지옥', power: null },
+      { key: '유적@2P', name: '유적 2P', plays: 50, cleared: 0, level: '지옥', power: 3 },
+    ],
+    items: [],
+    sim: {
+      maps: [
+        { key: '눈', baseHp: 50, base: [0, 0], paths: [{ name: '길1', points: [[0, 0], [10, 10]] }] },
+        { key: '절벽', baseHp: 50, base: [0, 0], paths: [] },
+        { key: '유적', baseHp: 50, base: null, paths: [] },
+      ],
+      cells: [
+        칸('눈@1P', {
+          teams: [{ team: ['캣피'], result: 'clear', rate: 80, reached: 6, power: 1 }, { team: ['루미'], result: 'fail', rate: 0, reached: 3, power: null }],
+          actions: [행동(0, '캣피')],
+          loadouts: [{ cat: 0, name: '캣피', ranks: [순위('가나다', 80)] }, { cat: 0, name: '루미', ranks: [순위('라마바', 60)] }],
+          plants: [{ cat: 0, kind: '해바라기', level: 2, at: [5, 5] }],
+        }),
+        칸('절벽@1P', { reached: 3, teams: [{ team: ['보보'], result: 'fail', rate: 0, reached: 3, power: 0.5 }], actions: [행동(0, '보보')], loadouts: [{ cat: 0, name: '보보', ranks: [순위('사아자', 10)] }] }),
+        칸('절벽@2P', {
+          teams: [{ team: ['캣피', '루미'], result: 'clear', rate: 70, reached: 6, power: 0.5 }],
+          actions: [행동(0, '캣피'), 행동(1, '루미')],
+          loadouts: [{ cat: 0, name: '캣피', ranks: [순위('가나다', 70)] }, { cat: 1, name: '루미', ranks: [순위('라마바', 70)] }],
+          shared: { clear: true, reached: 6 },
+        }),
+        칸('유적@1P', { reached: 1, teams: [{ team: ['보보'], result: 'fail', rate: 0, reached: 1, power: null }] }),
+        칸('유적@2P', { reached: 2, teams: [{ team: ['보보', '루미'], result: 'fail', rate: 0, reached: 2, power: 3 }] }),
+      ],
+    },
+  };
+  const 열기 = async () => {
+    답 = { canStart: true, options: { maps: [], players: [1] }, request: { id: 78, finishedAt: '2026-12-08T03:00:00.000Z', requestedByName: '테스터' }, report: 시뮬 };
+    render(<FunQa service="CAT" />);
+    await screen.findByRole('heading', { name: '난이도 곡선 (Difficulty Curve)' });
+  };
+  const 구획 = (이름: string) => screen.getByRole('region', { name: 이름 });
+  const 팀 = () => within(구획('팀 구성 티어 (Team Comp Tier)'));
+
+  it('시안 순서의 구획이 보이고 옛 스테이지 목록 · 표는 없다', async () => {
+    await 열기();
+    for (const 이름 of ['난이도 곡선 (Difficulty Curve)', '인원별 클리어 매트릭스 (Clear Matrix)', '맵별 상세', '팀 구성 티어 (Team Comp Tier)', '웨이브별 거점 HP (Base HP per Wave)', '최적 배치 (Optimal Placement)', '역할 분담 (Role Split)', '로드아웃 순위 (Loadout Ranking)', '자원 공유 비교 (Shared Economy)', '난이도 역전 (Difficulty Inversion)']) {
+      expect(screen.getByRole('heading', { name: 이름 })).toBeTruthy();
+    }
+    expect(screen.getByText('시뮬 요약')).toBeTruthy();
+    expect(screen.queryByRole('navigation', { name: '스테이지' })).toBeNull();
+    expect(screen.queryByRole('table', { name: '스테이지별 지표' })).toBeNull();
+  });
+
+  it('핵심 숫자 · 매트릭스 칸 · 난이도 역전을 계산해 보인다', async () => {
+    await 열기();
+    expect(screen.getByText('혼자(1P) 클리어한 맵').previousElementSibling!.textContent).toBe('1');
+    expect(screen.getByText('2명 안에 클리어한 맵').previousElementSibling!.textContent).toBe('2');
+    expect(screen.getByText('2명도 실패한 맵').previousElementSibling!.textContent).toBe('1');
+    expect(screen.getByText('실패한 맵 중 가장 작은 요구 전력 (Required Power)').previousElementSibling!.textContent).toBe('3×');
+    const 표 = within(screen.getByRole('table', { name: '인원별 클리어 매트릭스 (Clear Matrix)' }));
+    expect(표.getByText('클리어 80%')).toBeTruthy();
+    expect(표.getByText('추정')).toBeTruthy();
+    expect(표.getByText('3/6 웨이브')).toBeTruthy();
+    expect(within(구획('난이도 역전 (Difficulty Inversion)')).getByText('눈사람 (쉬움) 1× > 절벽 (어려움) 0.5×')).toBeTruthy();
+    expect(within(구획('자원 공유 비교 (Shared Economy)')).getByText('절벽 · 2P')).toBeTruthy();
+  });
+
+  it('인원 단추를 누르면 팀 구성 티어 · 역할 분담 · 로드아웃이 그 칸으로 바뀐다', async () => {
+    await 열기();
+    fireEvent.change(screen.getByRole('combobox', { name: '맵' }), { target: { value: '절벽' } });
+    expect(팀().getByText('보보')).toBeTruthy();
+    expect(within(구획('역할 분담 (Role Split)')).getAllByText(/공격 5/)).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: '2P' }));
+    expect(팀().getByText('캣피 · 루미')).toBeTruthy();
+    expect(팀().queryByText('보보')).toBeNull();
+    expect(within(구획('역할 분담 (Role Split)')).getAllByText(/공격 5/)).toHaveLength(2);
+    const 선택 = within(구획('로드아웃 순위 (Loadout Ranking)')).getByRole('combobox', { name: '캐릭터' });
+    expect(within(선택).getByRole('option', { name: '루미 (2번)' })).toBeTruthy();
+    fireEvent.change(선택, { target: { value: '1' } });
+    expect(within(구획('로드아웃 순위 (Loadout Ranking)')).getByText('라마바')).toBeTruthy();
+  });
+
+  it('맵을 바꾸면 팀 구성 티어가 그 맵으로 바뀌고, 1P 로드아웃은 줄 순서로 고른다', async () => {
+    await 열기();
+    expect(팀().getByText('캣피')).toBeTruthy();
+    const 선택 = within(구획('로드아웃 순위 (Loadout Ranking)')).getByRole('combobox', { name: '캐릭터' });
+    expect(within(선택).getAllByRole('option').map((o) => o.textContent)).toEqual(['캣피', '루미']);
+    fireEvent.change(선택, { target: { value: '1' } });
+    expect(within(구획('로드아웃 순위 (Loadout Ranking)')).getByText('라마바')).toBeTruthy();
+    fireEvent.change(screen.getByRole('combobox', { name: '맵' }), { target: { value: '절벽' } });
+    expect(팀().getByText('보보')).toBeTruthy();
+    expect(팀().queryByText('캣피')).toBeNull();
+    expect(within(구획('로드아웃 순위 (Loadout Ranking)')).getByText('사아자')).toBeTruthy();
+  });
+
+  it('칸이 없는 인원은 건너뛴 칸이라는 한 줄만 보인다', async () => {
+    await 열기();
+    fireEvent.click(screen.getByRole('button', { name: '2P' }));
+    expect(screen.getByText('더 작은 인원이 클리어해 건너뛴 칸입니다')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: '팀 구성 티어 (Team Comp Tier)' })).toBeNull();
+    expect(screen.queryByRole('region', { name: '웨이브별 거점 HP (Base HP per Wave)' })).toBeNull();
+  });
+});

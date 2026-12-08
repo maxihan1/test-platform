@@ -21,9 +21,20 @@ export interface 팀결과 { 인원: number; 팀: string[]; 이김: boolean; 견
 export interface 칸결과 {
   맵: string; 인원: number; 웨이브수: number; 팀들: 팀결과[];
   식물: { 캐릭터번호: number; 캐릭터: string; 역할: 역할; 순위: { 설치물: string; 이김: boolean; 견고: number; 웨이브: number }[] }[];
-  최선: { 팀: string[]; 이김: boolean; 웨이브: { 이름: string; 지킬것: number; 초: number; 처치: number }[]; 행동: Record<string, number | string>[] } | null;
+  최선: {
+    팀: string[]; 이김: boolean; 웨이브: { 이름: string; 지킬것: number; 초: number; 처치: number }[]; 행동: Record<string, number | string>[];
+    /** 심은 설치물과 키운 레벨 — [fun QA] 화면 최적 배치. 누구는 0 부터 */
+    배치: { 누구: number; 종류: string; 자리: [number, number]; 레벨: number }[];
+    /** 같은 작전을 재화를 팀이 같이 쓰게 다시 실행한 결과. 1P 는 null (자원 공유 비교) */
+    공유: { 이김: boolean; 웨이브: number } | null;
+  } | null;
 }
-export interface 맵결과 { 맵: string; 칸들: 칸결과[] }
+export interface 맵결과 {
+  맵: string; 칸들: 칸결과[];
+  /** 모델의 적 길 · 지킬 대상 — [fun QA] 화면 최적 배치 · 웨이브별 거점 HP 세로축 */
+  길: { 이름: string; 점들: [number, number][] }[];
+  지킬것: { 자리: [number, number]; 체력: number };
+}
 
 interface 틀 { 설: 설계; m: 모델; 규칙들: 규칙[]; 격자: Record<string, number[]>; 길이름: string[]; 길끝: [number, number][]; 조합들: string[][]; 배모델: (배: number) => 모델 }
 type 판 = { a: 작전[]; 점: number; 이김: boolean };
@@ -157,7 +168,7 @@ export function 맵시뮬(자료: string, 설: 설계, 맵: string, 인원들: r
     }
     칸들.push(칸채우기(t, s, 맵, n, 결과들));
   }
-  return { 맵, 칸들 };
+  return { 맵, 칸들, 길: Object.entries(t.m.길).map(([이름, 점들]) => ({ 이름, 점들: 점들.map((p) => [p[0], p[1]] as [number, number]) })), 지킬것: { 자리: [t.m.지킬것.자리[0], t.m.지킬것.자리[1]], 체력: t.m.지킬것.체력 } };
 }
 
 /** 인원마다 가장 좋은 팀(1P 는 캐릭터마다)에서 캐릭터 하나씩 설치물 조합을 모두 고정해 다시 찾아 순위를 낸다 · 가장 좋은 팀의 웨이브 · 행동을 다시 실행해 싣는다 */
@@ -187,8 +198,25 @@ function 칸채우기(t: 틀, s: ReturnType<typeof 탐색기>, 맵: string, n: n
     팀: 최선팀.팀, 이김: r.이김,
     웨이브: r.웨이브.map((w) => ({ 이름: w.이름, 지킬것: w.끝지킬것, 초: Math.round(w.끝초), 처치: w.처치 })),
     행동: 최선팀.팀.map((c, k) => ({ 캐릭터: c, ...Object.fromEntries(['공격', '놓기', '키우기', '먹이', '줍기'].map((h) => [h, r.행동기록.filter((x) => x.누구 === k && x.행동 === h && x.됨).length])) })),
+    배치: 배치(r),
+    공유: n === 1 ? null : ((함께) => ({ 이김: 함께.이김, 웨이브: 함께.웨이브.length }))(s.실행(최선팀.팀, 최선팀.작전!, 1, true)),
   };
   return { 맵, 인원: n, 웨이브수: t.m.웨이브.length, 팀들: 결과들, 식물, 최선 };
+}
+
+/** 놓기로 심은 자리마다 레벨 1, 키우기는 같은 종류 중 가장 가까운 자리를 한 단계 올린다 (12-08 시험 mc-best 와 같은 셈) */
+function 배치(r: { 행동기록: { 누구: number; 행동: string; 대상?: string; 자리?: readonly number[]; 됨?: boolean }[] }): NonNullable<칸결과['최선']>['배치'] {
+  const 탑: NonNullable<칸결과['최선']>['배치'] = [];
+  for (const x of r.행동기록) {
+    if (!x.됨 || x.자리 === undefined || x.대상 === undefined) continue;
+    const 자리: [number, number] = [x.자리[0]!, x.자리[1]!];
+    if (x.행동 === '놓기') 탑.push({ 누구: x.누구, 종류: x.대상, 자리, 레벨: 1 });
+    if (x.행동 === '키우기') {
+      const 가까운 = 탑.filter((v) => v.종류 === x.대상).sort((a, b) => Math.hypot(a.자리[0] - 자리[0], a.자리[1] - 자리[1]) - Math.hypot(b.자리[0] - 자리[0], b.자리[1] - 자리[1]))[0];
+      if (가까운 !== undefined) 가까운.레벨 += 1;
+    }
+  }
+  return 탑;
 }
 
 export const 결과파일 = (자료: string, 맵: string): string => join(자료, 설계폴더, '결과', `${맵.replace(/[^\p{L}\p{N}_-]+/gu, '_')}-${createHash('sha256').update(맵).digest('hex').slice(0, 8)}.json`);
