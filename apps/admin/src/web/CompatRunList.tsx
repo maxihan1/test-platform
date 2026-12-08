@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { compatApi, type CompatRunRow } from './compatApi.js';
 import { 결과주소 } from './CompatRunWindow.js';
-import { 끝났나 } from './compatRunView.js';
+import { 끝났나, 점검중글 } from './compatRunView.js';
 import { Head } from './Head.js';
 import { use말, use언어 } from './i18n.js';
 import { use주소조건, 주소조건 } from './leaveGuard.js';
@@ -31,6 +31,9 @@ function 도는진행({ runId }: { runId: number }) {
   if (r.data === null) return <span className="cr-state now">{t('실행 중')}</span>;
   const 끝 = r.data.devices.filter(끝났나).length;
   const 점검 = r.data.devices.reduce((a, d) => ({ done: a.done + d.checks.done, total: a.total + d.checks.total }), { done: 0, total: 0 });
+  // 점검만 남은 상태가 있으면 받은 장 수 대신 그 진행을 적는다 (§3.13 "점검 진행 표시")
+  const 점검글 = r.data.devices.map((d) => 점검중글(d, Date.now(), t)).find((x) => x !== null);
+  if (점검글 !== undefined) return <span className="cr-state now">{t('실행 중 · 점검 상태 {끝난} / {전체}', { 끝난: 끝, 전체: r.data.devices.length })} · {점검글}</span>;
   return (
     <span className="cr-state now">
       {t('실행 중 · 점검 상태 {끝난} / {전체} · AI 점검 {점검} / {총}장', { 끝난: 끝, 전체: r.data.devices.length, 점검: 점검.done, 총: 점검.total })}
@@ -70,9 +73,12 @@ function 줄({ run, service }: { run: CompatRunRow; service: string }) {
               {c.confirmed === 0 ? null : <span className="compat-bad">{t('결함 확정 {수}', { 수: c.confirmed })}</span>}
               {c.pending === 0 ? null : <span className="compat-tag">{t('미판정 {수}', { 수: c.pending })}</span>}
               {c.stopReason === null ? null : <span className="compat-tag">{c.stopReason}</span>}
-              {c.confirmed === 0 && c.pending === 0 && c.stopReason === null ? <span className="compat-faint">{t('없음')}</span> : null}
+              {/* 점검한 화면이 0 이면 결함이 없는 게 아니라 보지 못한 것이다. 실행 21263 · 21264 는 UI 점검이 꺼진 채 "없음"으로 보였다 (2026-12-08 CUX) */}
+              {c.confirmed === 0 && c.pending === 0 && c.stopReason === null ? (
+                c.screens === 0 ? <span className="compat-tag">{t('점검한 화면 없음')}</span> : <span className="compat-faint">{t('없음')}</span>
+              ) : null}
             </div>
-            {c.affected.states === 0 ? null : <div className="compat-faint">{t('발생 {수} / {전체} 상태', { 수: c.affected.states, 전체: c.affected.total })}</div>}
+            {c.affected.states === 0 || c.affected.total < 2 ? null : <div className="compat-faint">{t('발생 {수} / {전체} 상태', { 수: c.affected.states, 전체: c.affected.total })}</div>}
           </td>
           <td data-label={t('미점검')}>{t('{수}화면', { 수: c.unchecked })}</td>
         </>

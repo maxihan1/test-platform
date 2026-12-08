@@ -59,4 +59,18 @@ describe('호환성 실행 중 창', () => {
     fireEvent.click(창.getByRole('button', { name: '결과 보기' }));
     expect(window.location.hash).toBe('#/compat/runs/21107?service=DMA');
   });
+
+  it('케이스가 다 완료되고 AI 점검만 남으면 받은 장 수 대신 점검할 화면 수와 지난 분을 적는다', async () => {
+    const 지금 = Date.now();
+    vi.spyOn(compatApi, 'run').mockResolvedValue(
+      결과({
+        run: { ...결과().run, state: 'RUNNING', finishedAt: null },
+        devices: [상태(1, { state: 'CHECKING', cases: { done: 10, total: 10 }, checks: { done: 7, total: 28 }, checking: [{ tcId: 'CAT-FN-PLANT-012', screens: 146, since: new Date(지금 - 3 * 60000 - 5000).toISOString() }] })],
+      }),
+    );
+    render(<CompatRunWindow runId={21107} service="CGP" 닫기={() => undefined} />);
+    const 창 = within(await screen.findByRole('dialog', { name: '출시 전 점검 · 호환성 실행 중' }));
+    expect(창.getAllByText('AI 점검 중 · 화면 146장 · 3분째')).toHaveLength(2);
+    expect(창.queryByText(/AI 점검 7 \/ 28장/)).toBeNull();
+  });
 });

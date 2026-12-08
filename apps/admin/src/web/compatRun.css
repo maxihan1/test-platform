@@ -79,6 +79,30 @@
   transition: width var(--t3) var(--ease);
 }
 
+/* 점검만 남은 때는 끝을 모른다 — 막대가 왼쪽에서 오른쪽으로 지나가 살아 있음만 보인다 */
+.cr-mini.busy i {
+  width: 30%;
+  animation: cr-지나감 1.6s var(--ease) infinite;
+}
+
+@keyframes cr-지나감 {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(340%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cr-mini.busy i {
+    width: 100%;
+    animation: none;
+    opacity: 0.4;
+  }
+}
+
 /* 상태 알약은 판정 색 · 대표색을 쓰지 않는다 — 실행 중은 굵기로만 가른다 */
 .cr-state {
   display: inline-block;
@@ -133,10 +157,11 @@
 
 .cr-queue li {
   display: grid;
-  grid-template-columns: 22px 110px minmax(0, 1fr) auto;
+  /* PC 이름(DESKTOP-3BNL05I)도 한 줄에 서게 모델 열을 내용만큼 둔다. 지금 줄의 왼쪽 막대와 번호가 붙지 않게 안쪽 여백을 둔다 (2026-12-08 CUX) */
+  grid-template-columns: 22px minmax(110px, max-content) minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
-  padding: 7px 0;
+  padding: 7px 0 7px 10px;
   border-bottom: 1px solid var(--line);
   font-size: 13px;
 }
@@ -178,17 +203,27 @@
 
 /* 의심 화면 그림 — 네모는 원본 픽셀 근사값을 퍼센트로 올린다. 의심은 판정 전이라 판정 색이 아니라 잉크 점선이다 */
 .cr-shot {
-  position: relative;
   width: 180px;
   flex: 0 0 auto;
+  margin: 0;
+}
+
+.cr-shot.small {
+  width: 84px;
+}
+
+/* 네모의 기준은 그림 칸이다 — 위 글자(짝 그림의 시각 차이)가 서도 자리가 밀리지 않는다 */
+.cr-shot-img {
+  position: relative;
+  display: block;
   border: 1px solid var(--line);
   border-radius: 8px;
   overflow: hidden;
   background: var(--well);
 }
 
-.cr-shot.small {
-  width: 84px;
+a.cr-shot-img {
+  cursor: zoom-in;
 }
 
 .cr-shot img {
@@ -197,8 +232,17 @@
   height: auto;
 }
 
+.cr-shot-cap {
+  margin-bottom: 4px;
+  color: var(--ink-faint);
+  font-size: 12px;
+}
+
 .cr-shot-none {
   display: block;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--well);
   padding: 24px 8px;
   color: var(--ink-faint);
   font-size: 12px;

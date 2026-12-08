@@ -185,6 +185,13 @@
   font-size: 13px;
 }
 
+/* 세트 화면은 왼쪽에 목록으로 · 오른쪽에 최근 실행 결과 링크가 선다 */
+.compat-set .compat-back {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
 .compat-set .err {
   margin-top: 4px;
 }
@@ -440,6 +447,9 @@
 .compat-back a { color: var(--ink-muted); text-decoration: none; font-size: 13px; }
 .compat-back a::before { content: '← '; }
 .compat-back a:hover { color: var(--ink); text-decoration: underline; }
+.compat-back a.compat-last { margin-left: auto; }
+.compat-back a.compat-last::before { content: none; }
+.compat-back a.compat-last::after { content: ' →'; }
 /* 디바이스 선택 도구 줄 — 검색 칸 · 토글 칩. 공통 input[type=search] 규칙은 다른 화면까지 바뀌어 여기서만 꾸민다 */
 .compat-pick-tools { gap: 8px; }
 .compat-pick-tools input.compat-search { flex: 1 1 260px; max-width: 320px; height: 36px; font: inherit; font-size: 13px; color: var(--ink); background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23888' stroke-width='1.6'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='M10.5 10.5 14 14'/%3E%3C/svg%3E") no-repeat 10px 50%; border: 1px solid var(--line-2); border-radius: 6px; padding: 0 10px 0 32px; }

@@ -60,4 +60,22 @@ describe('실행 기록 › 호환성', () => {
     const 멈춘 = within(screen.getByRole('link', { name: 'RUN 21060' }).closest('tr')!);
     expect(멈춘.getByText('AI 사용 한도 초과로 점검 중단')).toBeTruthy();
   });
+
+  it('점검한 화면이 0 이면 없음 대신 점검한 화면 없음을 적고, 점검 상태가 하나면 발생 줄을 안 보인다', async () => {
+    vi.spyOn(compatApi, 'runs').mockResolvedValue({
+      items: [
+        줄({ runId: 21264, compat: { setName: 'PC', devices: 1, screens: 0, confirmed: 0, pending: 0, affected: { states: 0, total: 1 }, unchecked: 19, stopReason: null } }),
+        줄({ runId: 21265, compat: { setName: 'PC', devices: 1, screens: 5, confirmed: 0, pending: 4, affected: { states: 1, total: 1 }, unchecked: 18, stopReason: null } }),
+      ],
+      total: 2,
+      page: 1,
+      pageSize: 50,
+    });
+    render(<CompatRunList service="CAT" />);
+    const 꺼진 = within((await screen.findByRole('link', { name: 'RUN 21264' })).closest('tr')!);
+    expect(꺼진.getByText('점검한 화면 없음')).toBeTruthy();
+    expect(꺼진.queryByText('없음')).toBeNull();
+    const 의심 = within(screen.getByRole('link', { name: 'RUN 21265' }).closest('tr')!);
+    expect(의심.queryByText(/발생 1 \/ 1 상태/)).toBeNull();
+  });
 });

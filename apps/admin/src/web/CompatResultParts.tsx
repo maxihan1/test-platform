@@ -1,13 +1,70 @@
-// 호환성 결과 화면 조각 — 머리 숫자 띠 · 「화면 × 디바이스」 표 · 미점검 화면 · 미커버 화면 (도메인/호환성 §8.17 ④). 카드는 CompatCards.tsx
+// 호환성 결과 화면 조각 — 머리 숫자 띠 · 「화면 × 디바이스」 표 · 미점검 화면 · 미커버 화면 (도메인/호환성 §8.17 ④). 판정 화면은 CompatReview.tsx
 
-import type { CompatRunDevice, CompatRunResult } from './compatApi.js';
-import { 발생글, 미점검들, 한도줄들, 접힘글자, 칸글자 } from './compatRunView.js';
+import { useState } from 'react';
+
+import type { CompatRow, CompatRunDevice, CompatRunResult } from './compatApi.js';
+import { 발생글, 미점검들, 한도줄들, 접힘글자, 칸글자, 표줄가르기 } from './compatRunView.js';
 import { os글, type 호환성플랫폼 } from './compatView.js';
 import { use말 } from './i18n.js';
 
-/** 표 칸 · 카드가 서로 찾는 자리 */
-export const 카드자리 = (key: string, seq: number) => `cr-card-${encodeURIComponent(key)}-${String(seq)}`;
-export const 묶음자리 = (key: string) => `cr-group-${encodeURIComponent(key)}`;
+/**
+ * 결과 화면 맨 위 — 판정할 카드가 몇 장 남았는지가 이 화면에서 할 일이다. 점검 화면 · 디바이스 · 미점검 수는 오른쪽에 작게 둔다.
+ * 실행 중 창의 완료 단계는 지금처럼 숫자 띠(요약띠)를 쓴다 (2026-12-08 CUX)
+ */
+export function 판정띠({ data, on미점검 }: { data: CompatRunResult; on미점검: () => void }) {
+  const t = use말();
+  const 전체 = data.cards.length;
+  const 확정 = data.cards.filter((c) => c.verdict === 'CONFIRMED').length;
+  const 아님 = data.cards.filter((c) => c.verdict === 'NOT_DEFECT').length;
+  const 남은 = 전체 - 확정 - 아님;
+  return (
+    <section className="compat-panel rv-sum" aria-label={t('요약')}>
+      <div className="rv-sum-main">
+        <b>{전체 === 0 ? t('결함 의심 화면이 없습니다') : 남은 === 0 ? t('판정을 마쳤습니다') : t('판정할 카드 {수}장', { 수: 남은 })}</b>
+        {전체 === 0 ? null : (
+          <>
+            <div className="cr-bar" aria-hidden="true">
+              <i
+                style={{
+                  width: `${String(Math.round(((전체 - 남은) * 100) / 전체))}%`,
+                }}
+              />
+            </div>
+            <span>
+              {t('결함 확정 {확정} · 결함 아님 {아님} · 전체 {전체}장', {
+                확정,
+                아님,
+                전체,
+              })}
+            </span>
+          </>
+        )}
+      </div>
+      <dl className="rv-sum-side">
+        <div>
+          <dt>{t('점검 화면')}</dt>
+          <dd className="mono">{data.counts.screens}</dd>
+        </div>
+        <div>
+          <dt>{t('디바이스 · 점검 상태 {수}', { 수: data.counts.states })}</dt>
+          <dd className="mono">{data.counts.devices}</dd>
+        </div>
+        <div>
+          <dt>{t('미점검 화면')}</dt>
+          <dd>
+            {data.counts.unchecked === 0 ? (
+              <span className="mono">0</span>
+            ) : (
+              <button type="button" className="rv-link mono" onClick={on미점검}>
+                {data.counts.unchecked}
+              </button>
+            )}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
 
 export function 요약띠({ counts }: { counts: CompatRunResult['counts'] }) {
   const t = use말();
@@ -41,15 +98,47 @@ function 열머리({ d, 플랫폼 }: { d: CompatRunDevice; 플랫폼: 호환성�
   );
 }
 
-/** 의심 · 미점검이 있는 화면만. 칸을 누르면 그 카드(미점검이면 미점검 구획)로 내려간다 */
+/** 의심 · 미점검이 있는 화면만. 칸을 누르면 그 카드(미점검이면 미점검 구획)로 내려간다.
+ * 의심이 있는 줄이 먼저 서고 미점검만 있는 줄은 [미점검만 있는 화면 N개 보기]로 편다 (2026-12-08 CUX) */
 export function 화면표({ data, 칸누름 }: { data: CompatRunResult; 칸누름: (key: string, seq: number, 미점검: boolean) => void }) {
   const t = use말();
+  const [다보기, set다보기] = useState(false);
+  const { 의심, 미점검만 } = 표줄가르기(data.rows);
+  // 의심 줄이 없으면 접을 까닭이 없다 — 미점검 줄만으로 표를 채운다
+  const 보일줄 = 다보기 || 의심.length === 0 ? [...의심, ...미점검만] : 의심;
+  const 줄 = (r: CompatRow) => (
+    <tr key={r.key}>
+      <th scope="row" className="l" title={r.key}>
+        {r.name}
+      </th>
+      {data.devices.map((d) => {
+        const c = r.cells.find((x) => x.seq === d.seq);
+        // 그 상태가 지나지 않았거나 아직 돌거나 점검 중인 칸은 비운다
+        if (c === undefined) return <td key={d.seq} />;
+        const 글 = t(칸글자[c.value]);
+        return (
+          <td key={d.seq}>
+            {c.value === 'OK' ? (
+              <span className="cr-c ok">{글}</span>
+            ) : (
+              <button type="button" className={`cr-c ${c.value.toLowerCase()}`} title={c.reason} onClick={() => 칸누름(r.key, d.seq, c.value === 'UNCHECKED')}>
+                {글}
+              </button>
+            )}
+          </td>
+        );
+      })}
+      <td className="l mono">{발생글(r, data.devices.length, t)}</td>
+    </tr>
+  );
   return (
     <section className="compat-panel" aria-labelledby="cr-mx">
       <div className="cr-head">
         <h2 id="cr-mx">{t('화면 × 디바이스')}</h2>
         <span className="compat-faint">
-          {t('결함 의심 · 미점검이 있는 화면만 · 이상 없는 화면 {수}개 숨김', { 수: data.hiddenOk })}
+          {t('결함 의심 · 미점검이 있는 화면만 · 이상 없는 화면 {수}개 숨김', {
+            수: data.hiddenOk,
+          })}
         </span>
       </div>
       {data.rows.length === 0 ? (
@@ -71,38 +160,35 @@ export function 화면표({ data, 칸누름 }: { data: CompatRunResult; 칸누�
                 </th>
               </tr>
             </thead>
-            <tbody>
-              {data.rows.map((r) => (
-                <tr key={r.key}>
-                  <th scope="row" className="l">
-                    {r.name}
-                  </th>
-                  {data.devices.map((d) => {
-                    const c = r.cells.find((x) => x.seq === d.seq);
-                    // 그 상태가 지나지 않았거나 아직 돌거나 점검 중인 칸은 비운다
-                    if (c === undefined) return <td key={d.seq} />;
-                    const 글 = t(칸글자[c.value]);
-                    return (
-                      <td key={d.seq}>
-                        {c.value === 'OK' ? (
-                          <span className="cr-c ok">{글}</span>
-                        ) : (
-                          <button type="button" className={`cr-c ${c.value.toLowerCase()}`} title={c.reason} onClick={() => 칸누름(r.key, d.seq, c.value === 'UNCHECKED')}>
-                            {글}
-                          </button>
-                        )}
-                      </td>
-                    );
-                  })}
-                  <td className="l mono">{발생글(r, data.devices.length, t)}</td>
-                </tr>
-              ))}
-            </tbody>
+            <tbody>{보일줄.map(줄)}</tbody>
           </table>
         </div>
       )}
+      {의심.length === 0 || 미점검만.length === 0 ? null : (
+        <button type="button" className="btn small ghost cr-more" aria-expanded={다보기} onClick={() => set다보기((x) => !x)}>
+          {다보기 ? t('미점검만 있는 화면 접기') : t('미점검만 있는 화면 {수}개 보기', { 수: 미점검만.length })}
+        </button>
+      )}
     </section>
   );
+}
+
+/** 미점검 줄을 (이유 · 디바이스) 가 같은 것끼리 모은다. 처음 나온 차례를 지킨다 */
+function 모은줄(줄들: ReturnType<typeof 미점검들>): { 열쇠: string; 까닭: string; 디바이스: string[]; 화면들: string[] }[] {
+  const m = new Map<string, { 열쇠: string; 까닭: string; 디바이스: string[]; 화면들: string[] }>();
+  for (const 줄 of 줄들)
+    for (const x of 줄.까닭들) {
+      const 열쇠 = `${x.까닭}|${x.디바이스.join(',')}`;
+      const 앞 = m.get(열쇠) ?? {
+        열쇠,
+        까닭: x.까닭,
+        디바이스: x.디바이스,
+        화면들: [],
+      };
+      앞.화면들.push(줄.name);
+      m.set(열쇠, 앞);
+    }
+  return [...m.values()];
 }
 
 export function 미점검구획({ data, 세트주소 }: { data: CompatRunResult; 세트주소: string }) {
@@ -122,18 +208,31 @@ export function 미점검구획({ data, 세트주소 }: { data: CompatRunResult;
           <span>{줄.글}</span>
         </div>
       ))}
-      {줄들.map((줄) => (
-        <div key={줄.key} className="cr-line">
-          <b>{줄.name}</b>
-          <span>
-            {줄.까닭들.map((x) => (
-              <span key={x.까닭} className="cr-why">
-                {t('{수}대 미점검', { 수: x.디바이스.length })} — {x.까닭} <span className="compat-faint">({x.디바이스.join(' · ')})</span>
+      {모은줄(줄들).map((묶음) =>
+        묶음.화면들.length >= 3 ? (
+          // 같은 이유 · 같은 디바이스로 못 본 화면이 셋 이상이면 한 줄로 모은다 — 실행 21265 는 18줄이 모두 같은 이유였다 (2026-12-08 CUX)
+          <div key={묶음.열쇠} className="cr-line">
+            <b>{t('화면 {수}개', { 수: 묶음.화면들.length })}</b>
+            <span>
+              <span className="cr-why">
+                {t('{수}대 미점검', { 수: 묶음.디바이스.length })} — {묶음.까닭} <span className="compat-faint">({묶음.디바이스.join(' · ')})</span>
               </span>
-            ))}
-          </span>
-        </div>
-      ))}
+              <span className="compat-faint cr-names">{묶음.화면들.join(' · ')}</span>
+            </span>
+          </div>
+        ) : (
+          묶음.화면들.map((이름, n) => (
+            <div key={`${묶음.열쇠}-${String(n)}`} className="cr-line">
+              <b>{이름}</b>
+              <span>
+                <span className="cr-why">
+                  {t('{수}대 미점검', { 수: 묶음.디바이스.length })} — {묶음.까닭} <span className="compat-faint">({묶음.디바이스.join(' · ')})</span>
+                </span>
+              </span>
+            </div>
+          ))
+        ),
+      )}
       <div className="cr-line">
         <b>{t('참고 · 미커버 화면 {수}', { 수: data.uncovered.length })}</b>
         <span>

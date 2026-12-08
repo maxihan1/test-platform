@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 
 import { compatApi } from './compatApi.js';
 import { CompatResult } from './CompatResult.js';
-import { 결과, 상태 } from './compatRun.fixture.js';
+import { 결과, 상태, 카드 } from './compatRun.fixture.js';
 import { 물음누름 } from './startConfirm.fixture.js';
 
 afterEach(() => {
@@ -30,7 +30,7 @@ describe('호환성 결과', () => {
     await screen.findByText('출시 전 점검 · 호환성 결과');
     expect(within(screen.getByRole('table')).getAllByText('Windows 10.0.26100').length).toBeGreaterThan(0);
     expect(screen.queryByText('A10.0.26100')).toBeNull();
-    expect(screen.getAllByText(/^Galaxy A\d · Windows 10\.0\.26100$/).length).toBeGreaterThan(0);
+    expect(screen.getByText('SM-A101N · Galaxy A1 · Windows 10.0.26100')).toBeTruthy();
     expect(screen.queryByText(/Android 10\.0/)).toBeNull();
   });
 
@@ -57,33 +57,78 @@ describe('호환성 결과', () => {
     expect(screen.queryByText(/장 한도/)).toBeNull();
   });
 
-  it('결함 확정을 누르면 그 칸을 판정하고 다시 읽는다 · 이미 누른 판정을 다시 누르면 미판정으로 되돌린다', async () => {
+  it('맨 위에 판정할 카드 수를 보이고, 판정 화면은 고른 카드 하나를 크게 보인다', async () => {
+    await 그리기();
+    const 요약 = within(screen.getByRole('region', { name: '요약' }));
+    expect(요약.getByText('판정할 카드 1장')).toBeTruthy();
+    expect(요약.getByText('결함 확정 1 · 결함 아님 0 · 전체 2장')).toBeTruthy();
+    // 처음에는 목록 첫 카드(미판정 먼저)가 열린다
+    const 목록 = within(screen.getByRole('navigation', { name: '결함 의심 카드' }));
+    expect(목록.getAllByRole('button')).toHaveLength(2);
+    const 판정 = within(screen.getByRole('region', { name: '장바구니' }));
+    expect(판정.getByText('1 / 2')).toBeTruthy();
+    expect(판정.getByText('SM-A101N · Galaxy A1 · Android 14')).toBeTruthy();
+  });
+
+  it('결함 확정을 누르고 확인하면 그 칸을 판정하고 다시 읽는다 · 이미 누른 판정을 다시 누르면 미판정으로 되돌린다', async () => {
     const { 읽기 } = await 그리기();
     const 판정 = vi.spyOn(compatApi, 'verdict').mockResolvedValue({});
-    const 묶음 = within(screen.getByRole('region', { name: '장바구니' }));
-    // 미판정 먼저 — 미판정 카드(첫 상태)가 앞이다
-    const [미판정카드단추, 확정카드단추] = 묶음.getAllByRole('button', { name: '결함 확정' });
-    fireEvent.click(미판정카드단추!);
+    const 상세 = () => within(screen.getByRole('region', { name: '장바구니' }));
+    fireEvent.click(상세().getByRole('button', { name: '결함 확정' }));
     물음누름('취소');
     expect(판정).not.toHaveBeenCalled();
-    fireEvent.click(미판정카드단추!);
+    fireEvent.click(상세().getByRole('button', { name: '결함 확정' }));
     expect(screen.getByRole('dialog', { name: '장바구니 화면을 결함 확정으로 판정할까요?' })).toBeTruthy();
     물음누름('결함 확정');
     await waitFor(() => expect(판정).toHaveBeenCalledWith(21107, '/cart', 1, 'CONFIRMED'));
     await waitFor(() => expect(읽기).toHaveBeenCalledTimes(2));
-    expect(확정카드단추!.getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(확정카드단추!);
+    // 확정한 카드(둘째 상태)를 목록에서 골라 같은 판정을 다시 누르면 미판정으로 묻는다
+    fireEvent.click(within(screen.getByRole('navigation', { name: '결함 의심 카드' })).getAllByRole('button')[1]!);
+    expect(상세().getByRole('button', { name: '결함 확정' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(상세().getByRole('button', { name: '결함 확정' }));
     물음누름('미판정으로 변경');
     await waitFor(() => expect(판정).toHaveBeenCalledWith(21107, '/cart', 2, null));
   });
 
-  it('결함 확정 거르개는 확정 카드만 남긴다 · 실행 write 가 아니면 판정 단추가 없다', async () => {
+  it('판정하면 다음 미판정 카드로 넘어가고, ← → 로 카드를 넘기고 N 으로 결함 아님을 묻는다', async () => {
+    await 그리기(true, 결과({ cards: [카드('/cart', 1, 11), 카드('/cart', 2, 12), 카드('/cart', 3, 13)] }));
+    vi.spyOn(compatApi, 'verdict').mockResolvedValue({});
+    const 차례 = () => screen.getByRole('region', { name: '장바구니' }).querySelector('.rv-head .mono')?.textContent;
+    expect(차례()).toBe('1 / 3');
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(차례()).toBe('2 / 3');
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(차례()).toBe('1 / 3');
+    fireEvent.keyDown(window, { key: 'n' });
+    expect(screen.getByRole('dialog', { name: '장바구니 화면을 결함 아님으로 판정할까요?' })).toBeTruthy();
+    물음누름('결함 아님');
+    await waitFor(() => expect(차례()).toBe('2 / 3'));
+  });
+
+  it('결함 확정 필터는 확정 카드만 남긴다 · 실행 write 가 아니면 판정 단추가 없다', async () => {
     await 그리기(false);
     expect(screen.queryByRole('button', { name: '결함 아님' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '결함 확정' }));
-    const 묶음 = within(screen.getByRole('region', { name: '장바구니' }));
-    expect(묶음.getAllByText('SM-A102N')).toHaveLength(1);
-    expect(묶음.queryByText('SM-A101N')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '결함 확정 1' }));
+    expect(within(screen.getByRole('navigation', { name: '결함 의심 카드' })).getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByText('SM-A102N · Galaxy A2 · Android 14')).toBeTruthy();
+  });
+
+  it('PC 짝 그림은 기준 그림과 짝을 넘겨 본다 — 짝은 ?second=1 그림이고 시각 차이를 단추에 적는다', async () => {
+    const 덮 = 결과({ run: { ...결과().run, platform: 'windows' }, cards: [카드('/cart', 1, 11, { second: { ms: -400 } })] });
+    await 그리기(true, 덮);
+    const 상세 = within(screen.getByRole('region', { name: '장바구니' }));
+    expect(상세.getByRole('img').getAttribute('src')).toBe('/api/compat-runs/21107/screens/11/image');
+    fireEvent.click(상세.getByRole('button', { name: '0.4초 전' }));
+    expect(상세.getByRole('img').getAttribute('src')).toBe('/api/compat-runs/21107/screens/11/image?second=1');
+  });
+
+  it('디바이스가 1대면 화면 × 디바이스 표를 숨기고, 같은 이유의 미점검 화면 셋 이상은 한 줄로 모은다', async () => {
+    const 미점검 = (key: string) => ({ key, name: key, cells: [{ seq: 1, value: 'UNCHECKED' as const, reason: '찍힌 화면이 없습니다' }] });
+    await 그리기(true, 결과({ devices: [상태(1)], rows: [{ key: '/cart', name: '장바구니', cells: [{ seq: 1, value: 'PENDING' }] }, 미점검('/a'), 미점검('/b'), 미점검('/c')], cards: [카드('/cart', 1, 11)] }));
+    expect(screen.queryByRole('table')).toBeNull();
+    const 구획 = within(screen.getByRole('region', { name: /미점검 화면/ }));
+    expect(구획.getByText('화면 3개')).toBeTruthy();
+    expect(구획.getByText('/a · /b · /c')).toBeTruthy();
   });
 
   it('도는 실행을 열면 실행 창이 같이 뜬다', async () => {
