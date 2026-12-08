@@ -46,7 +46,9 @@ export const 앱플랫폼 = (s: { kind?: string; gamePlatform?: string | null } 
 export const 플랫폼이름 = (p: 호환성플랫폼) => (p === 'windows' ? 'Windows' : 'Android');
 
 /** 실행 · 결과의 디바이스 OS 표기 — `Android 14` · `Windows 10.0.26100`. 결과 표 열 머리처럼 좁은 자리(짧게)는 Android 만 `A14` 로 줄인다 (§8.17 ③ · ④) */
-export const os글 = (p: 호환성플랫폼, os: string, 짧게 = false): string => (p === 'android' && 짧게 ? `A${os}` : `${플랫폼이름(p)} ${os}`);
+// PC 는 Device VISION 이 버전 대신 `Windows` 만 줄 때가 있다 — 그대로 붙이면 `Windows Windows` 다 (2026-12-08 CUX 실행 21265)
+export const os글 = (p: 호환성플랫폼, os: string, 짧게 = false): string =>
+  p === 'android' && 짧게 ? `A${os}` : os === '' || os === 플랫폼이름(p) ? 플랫폼이름(p) : `${플랫폼이름(p)} ${os}`;
 
 /** Android 버전 앞 숫자. 비전은 `14` · `14.0` 꼴로 주지만 숫자가 없으면 null — 거르는 칩 · 범위에서 빠진다 */
 export function 안드로이드(os: string): number | null {
