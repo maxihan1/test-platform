@@ -1,0 +1,138 @@
+// fun QA 실제 플레이 — 1P 로 클리어한 칸의 최선 작전을 순서대로 하기 입력으로 쓰고, 디바이스에서 한 번 플레이한 기록을 리포트 칸(actual)으로 읽는다 (도메인/게임-플레이 "fun QA 작성" "실제 플레이")
+// 에이전트가 시뮬 뒤에 따라갈 파일을 쓰고, 실제 플레이 세션의 조작 도우미(authoring-game-play.ts --funqa <맵>)가 그 파일로 플레이해 기록 파일을 남긴다
+import { chownSync, mkdirSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+
+import { type 따라가기덧, type 따라갈, type 따라간기록, type 모델, 따라가기, 새기록, 손읽기 } from '@platform/kit/gameplay';
+
+import type { 시뮬실제 } from '../apps/admin/src/authoring/funQaSim.js';
+import type { 맵선택지 } from '../apps/admin/src/authoring/funQaOptions.js';
+import { type 설계, 설계폴더, 읽기 } from './authoring-funqa-design.js';
+import { type 맵결과, type 팀결과, 결과파일, 캐릭터작전만들기, 틀만들기 } from './authoring-funqa-sim.js';
+import { 게임자리 } from './authoring-game.js';
+
+/** 실제 플레이 세션 한 번의 마감 — PC 잡기 · 빌드 설치 · 맵 둘을 6웨이브씩 플레이할 시간 */
+export const 실제마감ms = 60 * 60_000;
+const 이유상한 = 300;
+
+const 실제폴더 = (자료: string): string => join(자료, 설계폴더, '실제');
+const 맵이름 = (맵: string): string => basename(결과파일('', 맵), '.json');
+export const 따라갈파일 = (자료: string, 맵: string): string => join(실제폴더(자료), `${맵이름(맵)}-따라갈.json`);
+export const 기록파일 = (자료: string, 맵: string): string => join(실제폴더(자료), `${맵이름(맵)}-기록.json`);
+
+/** 조각들은 시간 한도로 나눠 부른 기록이다(이어 붙인다). hp 는 웨이브마다 마지막으로 읽은 거점 HP */
+interface 기록묶음 { 조각들: 따라간기록[]; hp: (number | null)[] }
+
+export interface 실제할칸 { 맵: string; 팀: 팀결과; 웨이브수: number }
+
+/** 1P 로 클리어한 칸 — 최선 팀의 작전이 남은 칸만. 1P 로 못 깨는 맵 · 2P 이상은 차후 명세다(2026-12-08 사용자 "1p로 성공 하는 맵만 우선") */
+export function 실제할칸들(결과들: readonly 맵결과[]): 실제할칸[] {
+  return 결과들.flatMap((r) =>
+    r.칸들
+      .filter((c) => c.인원 === 1 && c.최선?.이김 === true)
+      .flatMap((c) => {
+        const 팀 = c.팀들.find((t) => t.건너뜀 === undefined && t.작전 !== undefined && t.팀.join('+') === c.최선!.팀.join('+'));
+        return 팀 === undefined ? [] : [{ 맵: r.맵, 팀, 웨이브수: c.웨이브수 }];
+      }),
+  );
+}
+
+/**
+ * 따라갈 것 — 시뮬과 같은 모델 · 같은 작전. 캐릭터 걷기 · 공격 · 담당 · 값배 · 자리 후보 · 줍기 순서 · 자리 무게를 모델에 싣는다.
+ * 다시 계산도 이 정책 하나만 본다(버금 · 문턱 후보 없음) — 다른 작전으로 갈아타면 시뮬 예측과 비교가 안 된다
+ */
+export function 따라갈만들기(자료: string, 설: 설계, 칸: 실제할칸): 따라갈 {
+  const t = 틀만들기(자료, 설, 칸.맵);
+  const c = 캐릭터작전만들기(t, t.m, 칸.팀.팀[0]!, 칸.팀.작전![0]!);
+  const 모델: 모델 = {
+    ...t.m,
+    캐릭터: { ...t.m.캐릭터, 걷기속도: c.걷기속도, 공격: c.공격 },
+    팀: [{ 종류: c.종류, 공격: c.공격 }],
+    자리후보: c.자리후보 ?? t.m.자리후보,
+    줍기순서: c.줍기순서 === '공격먼저' ? '공격먼저' : '줍기먼저',
+    자리무게: c.자리무게,
+    ...(c.담당 === undefined ? {} : { 담당: c.담당 }),
+    ...(c.값배 === undefined ? {} : { 값배: c.값배 }),
+    정책들: [[...c.정책]],
+    문턱후보: {},
+  };
+  return { 모델, 정책: [...c.정책], 버금: [] };
+}
+
+/** 맵마다 따라갈 파일을 쓴다. 실제 플레이 세션(자식 계정)이 같은 폴더에 기록을 쓰게 폴더를 자식 것으로 넘긴다 */
+export function 따라갈쓰기(자료: string, 설: 설계, 칸들: readonly 실제할칸[], 자식: { uid: number; gid: number } | null): void {
+  mkdirSync(실제폴더(자료), { recursive: true });
+  for (const 칸 of 칸들) writeFileSync(따라갈파일(자료, 칸.맵), JSON.stringify(따라갈만들기(자료, 설, 칸)));
+  if (자식 !== null) chownSync(실제폴더(자료), 자식.uid, 자식.gid);
+}
+
+/** 실제 플레이 세션 글 — 정본 지침은 tpx-author references/funqa-play.md */
+export function 실제프롬프트(폴더: string, 자료: string, 칸들: readonly 실제할칸[], 맵들: readonly 맵선택지[]): string {
+  const 줄 = 칸들.map((c) => `- ${c.맵}(${맵들.find((m) => m.key === c.맵)?.name ?? c.맵}) · 캐릭터 ${c.팀.팀[0]} · 설치물 ${c.팀.역할[0]?.설치물 ?? '-'} · ${c.웨이브수}웨이브`);
+  return [
+    '`[단계] fun QA 실제 플레이` 를 말하고 시작해라. 시뮬이 혼자(1P) 클리어한 맵을 Windows PC 에서 맵마다 한 번 실제로 플레이한다. 작전은 정해져 있고 순서는 코드가 따른다. 너는 게임에 들어가는 함수와 손동작만 쓴다. 케이스 · PRD · PR 은 없다.',
+    '플레이할 맵:',
+    ...줄,
+    `먼저 \`.claude/skills/tpx-author/references/funqa-play.md\` 를 읽는다. 앞 작성이 배운 조작 도우미는 tests/${폴더}/helpers/ 에 있다. 지도는 ${join(자료, 게임자리.지도)} 다.`,
+    `맵마다 \`npx tsx scripts/authoring-game-play.ts ${폴더} <도우미 파일> <함수> '<인자 JSON 배열>' --funqa <맵 키>\` 를 출력에 "fun QA 플레이 끝" 줄이 나올 때까지 부른다("이어 하기" 줄이면 같은 명령을 다시 부른다).`,
+    '다 하면 PC 를 놓고(`npx control-cli release`) "플레이 끝" 한 줄만 쓰고 끝낸다. 결과 정리 · 리포트는 에이전트가 한다.',
+  ].join('\n');
+}
+
+const 둥 = (v: number): number => Math.round(v * 10) / 10;
+const 못들어감인가 = (v: unknown): boolean => typeof v === 'object' && v !== null && '못들어감' in v;
+
+/**
+ * 조작 도우미(--funqa)가 부른다 — 판 함수가 돌려준 손으로 따라 하고, 판 상태를 읽을 때마다 그 웨이브의 거점 HP 를 남긴다.
+ * 앞 조각이 안 끝났으면 이어 붙인다. 끝난 맵은 다시 플레이하지 않는다(맵마다 한 번)
+ */
+export function 펀QA준비(자료: string, 맵: string, 덧: 따라가기덧 = {}): { 함수: (판함수: (game: unknown) => unknown) => (game: unknown) => Promise<unknown>; 남기기: () => 따라간기록['끝'] | null } | string {
+  const 갈 = 읽기<따라갈>(따라갈파일(자료, 맵));
+  if (갈 === null) return `${맵} 의 따라갈 파일이 없다 — 시뮬이 혼자(1P) 클리어한 맵만 플레이한다. 프롬프트의 맵 키를 그대로 쓴다`;
+  const 묶음 = 읽기<기록묶음>(기록파일(자료, 맵)) ?? { 조각들: [], hp: [] };
+  const 앞 = 묶음.조각들.at(-1);
+  if (앞 !== undefined && (앞.끝 !== undefined || 앞.나감 !== undefined)) return `${맵} 은 이미 끝까지 플레이했다(${앞.끝 ?? '판 나감'}) — 맵마다 한 번이다`;
+  const 기록 = 새기록(앞 === undefined ? undefined : { 이름: `${맵}#${묶음.조각들.length}`, 따라감: 앞 });
+  const 함수 = (판함수: (game: unknown) => unknown) => async (game: unknown): Promise<unknown> => {
+    const 준 = await 판함수(game);
+    if (못들어감인가(준)) return 준;
+    const 손 = 손읽기(준, [갈.정책]);
+    if (typeof 손 === 'string') throw new Error(손);
+    const 상태 = async () => {
+      const s = await 손.상태();
+      if (s.판안 !== false && s.웨이브 >= 1) 묶음.hp[s.웨이브 - 1] = s.지킬것;
+      return s;
+    };
+    return 따라가기({ ...손, 상태 }, 갈, 기록, 덧);
+  };
+  // 게임에 못 들어간 부르기는 남기지 않는다 — 다음 부르기가 처음부터 한다
+  const 남기기 = (): 따라간기록['끝'] | null => {
+    if (기록.행동기록.length === 0 && 기록.끝 === undefined && 기록.나감 === undefined) return null;
+    묶음.조각들.push(기록);
+    writeFileSync(기록파일(자료, 맵), JSON.stringify(묶음));
+    return 기록.끝;
+  };
+  return { 함수, 남기기 };
+}
+
+/** 기록 파일을 리포트 칸으로. 끝까지 못 간 플레이(끊김 · 나감 · 기록 없음)는 none 이고 이유를 단다 */
+export function 실제읽기(자료: string, 맵: string, 웨이브수: number): 시뮬실제 {
+  const 묶음 = 읽기<기록묶음>(기록파일(자료, 맵));
+  const 조각들 = 묶음?.조각들 ?? [];
+  const 끝 = 조각들.at(-1);
+  if (끝 === undefined) return { result: 'none', reached: 0, hp: [], sec: 0, why: '플레이 기록이 없습니다(게임에 들어가기 전에 세션이 끝났습니다)' };
+  // 읽지 못한 웨이브는 앞 웨이브 값으로 채운다
+  const hp: number[] = [];
+  for (const v of 묶음!.hp) hp.push(typeof v === 'number' ? v : (hp.at(-1) ?? 0));
+  const sec = 둥(조각들.reduce((a, x) => a + (x.걸린초 ?? 0), 0));
+  if (끝.끝 === '이김') return { result: 'clear', reached: 웨이브수, hp: hp.slice(0, 웨이브수), sec, why: null };
+  if (끝.끝 === '짐') {
+    const n = Math.max(1, hp.length);
+    return { result: 'fail', reached: n - 1, hp: [...hp.slice(0, n - 1), 0], sec, why: `${n}웨이브에서 졌습니다(마지막으로 읽은 거점 HP ${hp[n - 1] ?? 0})` };
+  }
+  const 왜 = 끝.나감?.왜 ?? 끝.멈춤 ?? '세션이 끝나 플레이를 이어 하지 못했습니다';
+  return { result: 'none', reached: 0, hp: [], sec, why: `${Math.max(1, hp.length)}웨이브 도중 끊겼습니다: ${왜}`.slice(0, 이유상한) };
+}
+
+/** 플레이하지 못한 칸 — PC 가 없거나 Windows 게임이 아닐 때 */
+export const 못함 = (왜: string): 시뮬실제 => ({ result: 'none', reached: 0, hp: [], sec: 0, why: 왜.slice(0, 이유상한) });

@@ -1,0 +1,105 @@
+// fun QA 실제 플레이 — 1P 클리어 칸 고르기 · 시뮬 작전을 따라갈 입력으로 · 가짜 판에서 기록 남기기와 이어 붙이기 · 기록을 리포트 칸으로 · 주의 문장 (도메인/게임-플레이 "fun QA 작성" "실제 플레이")
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+
+import { afterAll, describe, expect, it } from 'vitest';
+
+import type { 따라갈 } from '@platform/kit/gameplay';
+
+import { 가짜판, 기본, 모델로, 사이, 중 } from '../packages/kit/src/gameplay/followFake.js';
+import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
+import { 기록파일, 따라갈만들기, 따라갈쓰기, 따라갈파일, 못함, 실제읽기, 실제할칸들, 펀QA준비 } from './authoring-funqa-real.js';
+import { 리포트만들기 } from './authoring-funqa-report.js';
+import { type 맵결과, 맵시뮬 } from './authoring-funqa-sim.js';
+import { 맵, 설계본, 자료만들기, 자료지우기 } from './authoring-funqa.fixture.js';
+
+afterAll(자료지우기);
+
+const d = 자료만들기();
+const 설 = 설계본();
+const 결과 = 맵시뮬(d, 설, 맵, [1, 2]);
+
+describe('실제로 플레이할 칸과 따라갈 입력', () => {
+  it('1P 로 클리어한 칸만 고른다 — 진 칸 · 2P 칸은 빠진다', () => {
+    const 칸들 = 실제할칸들([결과]);
+    expect(칸들.map((c) => [c.맵, c.팀.팀])).toEqual([[맵, ['가']]]);
+    const 진: 맵결과 = { ...결과, 칸들: 결과.칸들.map((c) => ({ ...c, 최선: c.최선 === null ? null : { ...c.최선, 이김: false } })) };
+    expect(실제할칸들([진])).toEqual([]);
+  });
+
+  it('따라갈 입력은 시뮬과 같은 캐릭터 값 · 작전 변수를 모델에 싣고, 다시 계산도 그 정책 하나만 본다', () => {
+    const 칸 = 실제할칸들([결과])[0]!;
+    const 갈 = 따라갈만들기(d, 설, 칸);
+    const a = 칸.팀.작전![0]!;
+    expect(갈.버금).toEqual([]);
+    expect(갈.모델.정책들).toEqual([갈.정책]);
+    expect(갈.모델.문턱후보).toEqual({});
+    expect(갈.모델.캐릭터.걷기속도).toBe(2);
+    expect(갈.모델.팀).toEqual([{ 종류: '가', 공격: { 사거리: 1, 공격력: 10, 간격: 1 } }]);
+    expect(갈.모델).toMatchObject({ 줍기순서: a.줍기순서, 자리무게: a.자리무게 });
+    expect(갈.모델.담당 !== undefined).toBe(a.담당 >= 0);
+  });
+
+  it('따라갈 파일을 맵마다 쓴다', () => {
+    따라갈쓰기(d, 설, 실제할칸들([결과]), null);
+    expect(existsSync(따라갈파일(d, 맵))).toBe(true);
+  });
+});
+
+describe('조작 도우미 --funqa — 가짜 판에서 플레이 기록', () => {
+  const 판자료 = (): string => {
+    const 자료 = 자료만들기();
+    const m = 모델로(기본());
+    const 갈: 따라갈 = { 모델: m, 정책: m.정책들[0]!, 버금: [] };
+    mkdirSync(dirname(따라갈파일(자료, 맵)), { recursive: true });
+    writeFileSync(따라갈파일(자료, 맵), JSON.stringify(갈));
+    return 자료;
+  };
+  const 플레이 = async (자료: string, 상태들: Parameters<typeof 가짜판>[0]) => {
+    const 판 = 가짜판(상태들);
+    const 준비 = 펀QA준비(자료, 맵, 판.덧);
+    if (typeof 준비 === 'string') throw new Error(준비);
+    await 준비.함수(() => 판.손)(null);
+    return 준비.남기기();
+  };
+
+  it('끝까지 클리어하면 웨이브마다 마지막으로 읽은 거점 HP 와 함께 clear 로 읽힌다. 같은 맵은 다시 플레이하지 않는다', async () => {
+    const 자료 = 판자료();
+    expect(await 플레이(자료, [사이(0), 중(1, { 지킬것: 9 }), 사이(1, { 지킬것: 8 }), 중(2, { 지킬것: 7 }), { ...사이(2, { 지킬것: 6 }), 끝: '이김' }])).toBe('이김');
+    const 실제 = 실제읽기(자료, 맵, 2);
+    expect(실제).toMatchObject({ result: 'clear', reached: 2, hp: [8, 6], why: null });
+    expect(실제.sec).toBeGreaterThanOrEqual(0);
+    expect(펀QA준비(자료, 맵)).toBe(`${맵} 은 이미 끝까지 플레이했다(이김) — 맵마다 한 번이다`);
+  });
+
+  it('지면 진 웨이브를 0 으로 끝내고 넘긴 웨이브 수와 이유를 단다', async () => {
+    const 자료 = 판자료();
+    await 플레이(자료, [사이(0), 중(1, { 지킬것: 9 }), 사이(1, { 지킬것: 9 }), 중(2, { 지킬것: 3 }), { ...중(2, { 지킬것: 0 }), 끝: '짐' }]);
+    expect(실제읽기(자료, 맵, 6)).toMatchObject({ result: 'fail', reached: 1, hp: [9, 0], why: '2웨이브에서 졌습니다(마지막으로 읽은 거점 HP 0)' });
+  });
+
+  it('게임에 못 들어간 부르기는 남기지 않고, 기록이 없거나 따라갈 파일이 없으면 이유를 돌려준다', async () => {
+    const 자료 = 판자료();
+    const 준비 = 펀QA준비(자료, 맵);
+    if (typeof 준비 === 'string') throw new Error(준비);
+    expect(await 준비.함수(() => ({ 못들어감: '로비' }))(null)).toEqual({ 못들어감: '로비' });
+    expect(준비.남기기()).toBeNull();
+    expect(existsSync(기록파일(자료, 맵))).toBe(false);
+    expect(실제읽기(자료, 맵, 6)).toMatchObject({ result: 'none', why: '플레이 기록이 없습니다(게임에 들어가기 전에 세션이 끝났습니다)' });
+    expect(펀QA준비(자료, 'stage:없음')).toContain('따라갈 파일이 없다');
+  });
+});
+
+describe('리포트에 실제 플레이', () => {
+  it('1P 칸에 actual 을 싣고 주의 첫 문장이 실제로 플레이한 맵 수를 말한다. 플레이하지 못한 칸은 none 과 이유다', () => {
+    const 실제들 = new Map([[맵, { result: 'fail' as const, reached: 0, hp: [0], sec: 30, why: '1웨이브에서 졌습니다(마지막으로 읽은 거점 HP 0)' }]]);
+    const r = 리포트만들기([결과], 설, [], 'TST', 실제들);
+    expect('리포트' in 리포트검사(r, 'TST')).toBe(true);
+    expect(r.sim?.cells.find((c) => c.stage === `${맵}@1P`)?.actual).toEqual(실제들.get(맵));
+    expect(r.sim?.cells.find((c) => c.stage === `${맵}@2P`)?.actual).toBeUndefined();
+    expect(r.caveat).toContain('혼자(1P) 클리어한 맵 1곳만 최선 작전으로 실제 한 번 플레이했고 그중 0곳을 클리어했습니다');
+    const 못한 = 리포트만들기([결과], 설, [], 'TST', new Map([[맵, 못함('Windows PC 게임만 실제로 플레이합니다')]]));
+    expect(못한.sim?.cells[0]?.actual).toMatchObject({ result: 'none', why: 'Windows PC 게임만 실제로 플레이합니다' });
+    expect(못한.caveat?.startsWith('시뮬레이션 결과이고 실제 플레이로 확인하지 않았습니다.')).toBe(true);
+  });
+});

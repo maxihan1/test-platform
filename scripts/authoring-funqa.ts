@@ -5,9 +5,11 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
+import type { 시뮬실제 } from '../apps/admin/src/authoring/funQaSim.js';
 import { type 맵선택지, 펀QA선택지만들기 } from '../apps/admin/src/authoring/funQaOptions.js';
 import { 결과걸림, 엔진걸림 } from './authoring-funqa-check.js';
 import { type 설계, type 선택, 선택파일, 설계파일, 설계폴더, 읽기, 입력걸림, 파일없는맵 } from './authoring-funqa-design.js';
+import { 따라갈쓰기, 못함, 실제읽기, 실제할칸들, 실제프롬프트 } from './authoring-funqa-real.js';
 import { 리포트만들기 } from './authoring-funqa-report.js';
 import { type 맵결과, 결과파일 } from './authoring-funqa-sim.js';
 import { 게임자리 } from './authoring-game.js';
@@ -19,7 +21,7 @@ import { type 화면통로, 안전히읽기 } from './authoring-screens-keep-io.
 export const 설계마감ms = 30 * 60_000;
 /** 시뮬 프로세스 수 — 화면 예상 시간도 이 수로 나눈다 */
 export const 동시 = 4;
-export const 단계표지 = { 설계: 'fun QA 엔진 설계', 시뮬: 'fun QA 시뮬레이션', 리포트: 'fun QA 리포트' } as const;
+export const 단계표지 = { 설계: 'fun QA 엔진 설계', 시뮬: 'fun QA 시뮬레이션', 실제: 'fun QA 실제 플레이', 리포트: 'fun QA 리포트' } as const;
 
 /** 작성 요청 params 의 맵 · 인원 선택 — 결정 47 전 요청이면 null */
 export function 선택읽기(params: unknown): 선택 | null {
@@ -137,6 +139,13 @@ export function 결과검사(자료: string): string[] {
 
 export interface 흐름손<R> {
   통로: 화면통로; 자료: string; 임시: string; 접두사: string; params: unknown; 자식: { uid: number; gid: number } | null;
+  /** `tests/` 아래 케이스 폴더 — 실제 플레이 세션이 조작 도우미를 둔 곳 */
+  폴더: string;
+  /**
+   * 1P 클리어 맵을 디바이스에서 플레이하는 세션. 멈춤은 사람이 멈춘 것(흐름을 그친다) — 그 밖의 끝(마감 · 한도 · 오류)은 리포트를 그대로 올린다.
+   * 플레이할 수 없으면(Windows 게임이 아님 · Device VISION 없음) 그 이유 글
+   */
+  실제세션: ((글: string) => Promise<{ 띄움: R; 멈춤: boolean }>) | string;
   /** 같은 빌드의 앞 작성 게임 파일(game-calc · game-nav · 값 파일)을 자료 폴더로 */
   파일가져오기: (빌드: string | undefined) => void;
   설계세션: (글: string, 이어서: boolean) => Promise<R>;
@@ -177,7 +186,7 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   const 없는 = 파일없는맵(o.자료, 고른.maps);
   if (없는.length > 0) return { 띄움: null, 몸: { status: 'FAILED', error: `${없는.join(' · ')} 의 시뮬 입력(game-calc) 이나 심기 지도(game-nav)가 없다 — 같은 빌드로 게임 기능 작성을 먼저 한다` } };
   o.표지(단계표지.설계);
-  let 띄움 = await o.설계세션(설계프롬프트(o.접두사, o.자료, 고른, 맵이름), false);
+  let 띄움: R = await o.설계세션(설계프롬프트(o.접두사, o.자료, 고른, 맵이름), false);
   if (o.그쳤나(띄움) || !(await o.거두기())) return { 띄움, 몸: null };
   let 걸림 = await 검사실행(o.자료, '설계', o.자식, o.임시);
   if (걸림.length > 0) {
@@ -192,8 +201,20 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   const 설 = 읽기<설계>(설계파일(o.자료))!;
   const 결과틀림 = await 검사실행(o.자료, '결과', o.자식, o.임시);
   if (결과틀림.length > 0) return { 띄움, 몸: { status: 'FAILED', error: `fun QA 결과 · 기준선 검사에 걸렸다 — ${결과틀림.slice(0, 5).join(' / ')}` } };
+  // 1P 로 클리어한 맵만 최선 작전으로 한 번 실제 플레이한다(2026-12-08 사용자 "1p로 성공 하는 맵만 우선")
+  const 할 = 실제할칸들(실행.결과들);
+  const 실제들 = new Map<string, 시뮬실제>();
+  if (할.length > 0 && typeof o.실제세션 === 'string') for (const c of 할) 실제들.set(c.맵, 못함(o.실제세션));
+  else if (할.length > 0 && typeof o.실제세션 !== 'string') {
+    o.표지(단계표지.실제);
+    따라갈쓰기(o.자료, 설, 할, o.자식);
+    const 플레이 = await o.실제세션(실제프롬프트(o.폴더, o.자료, 할, 맵이름));
+    if (플레이.멈춤) return { 띄움: 플레이.띄움, 몸: null };
+    띄움 = 플레이.띄움;
+    for (const c of 할) 실제들.set(c.맵, 실제읽기(o.자료, c.맵, c.웨이브수));
+  }
   o.표지(단계표지.리포트);
-  const 리포트 = 리포트만들기(실행.결과들, 설, 맵이름, o.접두사);
+  const 리포트 = 리포트만들기(실행.결과들, 설, 맵이름, o.접두사, 실제들);
   const 검 = 리포트검사(리포트, o.접두사);
   return { 띄움, 몸: '까닭' in 검 ? { status: 'FAILED', error: `fun QA 리포트 형태가 틀렸다(코드 결함) — ${검.까닭}` } : { status: 'DONE', result: { funQa: 검.리포트 } } };
 }

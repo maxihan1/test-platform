@@ -36,7 +36,7 @@ export interface 맵결과 {
   지킬것: { 자리: [number, number]; 체력: number };
 }
 
-interface 틀 { 설: 설계; m: 모델; 규칙들: 규칙[]; 격자: Record<string, number[]>; 길이름: string[]; 길끝: [number, number][]; 조합들: string[][]; 배모델: (배: number) => 모델 }
+export interface 틀 { 설: 설계; m: 모델; 규칙들: 규칙[]; 격자: Record<string, number[]>; 길이름: string[]; 길끝: [number, number][]; 조합들: string[][]; 배모델: (배: number) => 모델 }
 type 판 = { a: 작전[]; 점: number; 이김: boolean };
 
 /** 결정적 무작위 — 같은 맵 · 같은 설계면 같은 결과(결과 검사가 다시 돌려 본다) */
@@ -68,6 +68,14 @@ export function 틀만들기(자료: string, 설: 설계, 맵: string): 틀 {
   const 배모델 = (배: number): 모델 => { if (!배표.has(배)) 배표.set(배, 모델만들기(자료, 설, 맵, 세계글, 배)); return 배표.get(배)!; };
   const m = 배모델(1);
   return { 설, m, 규칙들: 모델규칙(m).규칙들, 격자: 문턱격자(m), 길이름: Object.keys(m.길), 길끝: Object.values(m.길).map((g) => [g.at(-1)![0], g.at(-1)![1]]), 조합들: 조합만들기(설.설치물들.map((t) => t.이름), 설.캐릭터당설치물), 배모델 };
+}
+
+/** 작전 하나를 엔진의 캐릭터작전으로 — 시뮬과 실제 플레이(authoring-funqa-real.ts)가 같은 함수를 쓴다 */
+export function 캐릭터작전만들기(t: 틀, m: 모델, 캐릭터: string, a: 작전): 캐릭터작전 {
+  const 캐 = t.설.캐릭터들.find((c) => c.이름 === 캐릭터)!;
+  const 정책 = 문턱넣기(a.순서.map((i) => { const r = t.규칙들[i]!; return r.행동.무엇 === '키우기' && a.고르기[i] !== undefined ? { ...r, 행동: { ...r.행동, 고르기: a.고르기[i] } } : r.행동.무엇 === '공격' && a.공반경 !== undefined ? { ...r, 행동: { ...r.행동, 반경: a.공반경 } } : r; }), a.문턱);
+  const 자리후보 = m.자리후보.filter((_, i) => !a.자리끔[i]);
+  return { 종류: 캐.이름, 걷기속도: 캐.걷기속도, 공격: 캐.공격, 정책, ...(a.담당 < 0 ? {} : { 담당: t.길끝[a.담당]! }), 줍기순서: a.줍기순서, 자리무게: a.자리무게, 자리후보: 자리후보.length > 2 ? 자리후보 : m.자리후보, ...(캐.값배 === undefined ? {} : { 값배: 캐.값배 }) };
 }
 
 export function 탐색기(t: 틀, 씨앗: string) {
@@ -104,13 +112,7 @@ export function 탐색기(t: 틀, 씨앗: string) {
   };
   const 실행 = (구성: readonly string[], 팀: 작전[], 배 = 1, 함께 = false): 여럿결과 => {
     const m = 배 === 1 ? t.m : t.배모델(배);
-    const 캐들: 캐릭터작전[] = 팀.map((a, k) => {
-      const 캐 = t.설.캐릭터들.find((c) => c.이름 === 구성[k])!;
-      const 정책 = 문턱넣기(a.순서.map((i) => { const r = t.규칙들[i]!; return r.행동.무엇 === '키우기' && a.고르기[i] !== undefined ? { ...r, 행동: { ...r.행동, 고르기: a.고르기[i] } } : r.행동.무엇 === '공격' && a.공반경 !== undefined ? { ...r, 행동: { ...r.행동, 반경: a.공반경 } } : r; }), a.문턱);
-      const 자리후보 = m.자리후보.filter((_, i) => !a.자리끔[i]);
-      return { 종류: 캐.이름, 걷기속도: 캐.걷기속도, 공격: 캐.공격, 정책, ...(a.담당 < 0 ? {} : { 담당: t.길끝[a.담당]! }), 줍기순서: a.줍기순서, 자리무게: a.자리무게, 자리후보: 자리후보.length > 2 ? 자리후보 : m.자리후보, ...(캐.값배 === undefined ? {} : { 값배: 캐.값배 }) };
-    });
-    return 돌리기여럿(m, 캐들, 함께);
+    return 돌리기여럿(m, 팀.map((a, k) => 캐릭터작전만들기(t, m, 구성[k]!, a)), 함께);
   };
   const 오르기 = (구성: readonly string[], 씨: 판, 최대: number, 고정k?: number): { 판: 판; 수: number } => {
     let 지금 = 씨; let 참음 = 0; let 수 = 0;
