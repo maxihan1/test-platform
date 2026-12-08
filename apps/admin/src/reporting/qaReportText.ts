@@ -4,6 +4,7 @@
 import { PC디바이스글 } from '../execution/pcPlatform.js';
 import { 한국시각 } from '../kst.js';
 import type { SecRow } from '../perf/judge.js';
+import type { 곡선칸 } from './difficultyCurve.js';
 import type { 실패유형 } from './failureType.js';
 import type { 리포트응답 } from './qaReportDoc.js';
 import type { 까닭, 테스트줄 } from './qaReportChanges.js';
@@ -42,6 +43,8 @@ export type 덩이 =
   | { 꼴: '흐름'; 단계: { 글: string; 판정: string }[] }
   /** 성능 시간대별 추이 — HTML · PDF 는 성능 PDF 와 같은 그림, 워드는 그림 대신 안내 한 줄 */
   | { 꼴: '추이'; rows: SecRow[] }
+  /** fun QA 난이도 곡선 — HTML · PDF 는 SVG 그림, 워드는 그림 대신 안내 한 줄 (difficultyCurve.ts) */
+  | { 꼴: '난이도곡선'; stages: 곡선칸[] }
   /** 구획 안의 AI 글 상자(fun QA 요약) — 절 전체를 감싸는 상자와 달리 글 몇 줄만 감싼다. 워드는 글만 */
   | { 꼴: 'AI상자'; 글들: { 글: string; 결?: '흐림' | '머리' }[] };
 
@@ -72,6 +75,7 @@ export const 빈글 = {
   AI분석없음: 'AI 분석이 아직 없습니다',
   추이숫자없음: '숫자가 없습니다',
   추이워드: '시간대별 추이 그림은 PDF 에 있습니다',
+  곡선워드: '난이도 곡선 그림은 PDF 에 있습니다',
   오류종류없음: '신규 · 증가 · 재발 오류 없음',
   변화없음: '신규 · 증가 · 재발 없음',
   AI요약없음: 'AI 요약 없음',

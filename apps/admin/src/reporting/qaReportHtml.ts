@@ -3,6 +3,7 @@
 // 모양은 시안 B(문서 차례 — 번호 붙은 절 · 표 · 흐름 알약 · AI 상자 · 점선 승인 상자)를 증적 종이 색(htmlStyle.ts)으로 옮겼다. 증적 카드가 같은 문서에 들어가 색이 둘이면 안 된다
 
 import { 추이 } from '../perf/pdfText.js';
+import { 난이도곡선 } from './difficultyCurve.js';
 import { 카드묶음, 문서판 } from './html.js';
 import { 안전 } from './htmlItem.js';
 import { 미리보기, 미리줄 } from './htmlFold.js';
@@ -189,6 +190,9 @@ export function 덩이로(d: 덩이, 절꼴 = 'sec', 미리 = false): string[] {
     case '추이':
       // 성능 PDF 와 같은 그림 — 그 함수가 숫자만 넣어 글을 그리므로 따로 가리지 않는다
       return [`<div class="trend">${d.rows.length === 0 ? `<p>${빈글.추이숫자없음}</p>` : 추이(d.rows)}</div>`];
+    case '난이도곡선':
+      // 맵 이름 · 난이도는 그 함수가 escape 한다
+      return [`<div class="trend curve">${난이도곡선(d.stages)}</div>`];
     case '표':
       return 표(d, 미리);
     case 'AI상자':

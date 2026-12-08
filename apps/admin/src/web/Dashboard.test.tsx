@@ -462,7 +462,7 @@ describe('비어 있을 때', () => {
 
   it('케이스가 없어도 fun QA 리포트가 있으면 안내 대신 칸을 보인다', async () => {
     const 빈것 = 빈응답();
-    const 리포트 = { requestId: 16054, buildNo: '59', finishedAt: '2026-11-26T03:00:00.000Z', summary: '두 맵 모두 클리어하지 못했어요', stages: [{ name: '첫 맵', plays: 12, cleared: 0 }], plays: 12, items: 3 };
+    const 리포트 = { requestId: 16054, buildNo: '59', finishedAt: '2026-11-26T03:00:00.000Z', summary: '두 맵 모두 클리어하지 못했어요', stages: [{ key: 's1', name: '첫 맵', plays: 12, cleared: 0 }], plays: 12, items: 3 };
     읽기를({ ...빈것, project: { ...빈것.project, funQa: [{ serviceId: 1, name: 'ZDA 결제', report: 리포트 }] } });
     render(<Dashboard 서비스열기={() => {}} {...기본재료} />);
     expect(await screen.findByRole('heading', { name: 'fun QA' })).toBeTruthy();

@@ -36,6 +36,8 @@ export interface 펀QA줄 {
   unplayed: number;
   plays: number;
   items: number;
+  /** 시뮬 리포트(결정 47)만. "맵 10곳 · 1P~4P · 시뮬 2000회 · 클리어 칸 10/40" 이 위 셈 글을 대신한다 (difficultyCurve.ts 곡선요약) */
+  curve?: string;
 }
 
 export interface 첫장 {

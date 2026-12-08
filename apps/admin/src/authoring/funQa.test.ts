@@ -33,6 +33,14 @@ describe('리포트검사', () => {
     expect(까닭(리포트({ stages: [{ key: 's1', name: 'a', plays: 0, cleared: 0 }, { key: 's1', name: 'b', plays: 0, cleared: 0 }] }))).toContain('겹치지');
   });
 
+  it('시뮬 칸의 level · power 를 받는다 — power 는 0 보다 큰 수이거나 null 이다', () => {
+    const 칸 = (덧: Record<string, unknown>) => ({ summary: '요약', stages: [{ key: 'stage:A@1P', name: 'A 1P', plays: 50, cleared: 0, ...덧 }], items: [] });
+    expect('리포트' in 리포트검사(칸({ level: '쉬움', power: 1.5 }))).toBe(true);
+    expect('리포트' in 리포트검사(칸({ power: null }))).toBe(true);
+    expect(리포트검사(칸({ power: 0 }))).toEqual({ 까닭: 'stages stage:A@1P 의 power 는 0 보다 큰 수이거나 null 이다' });
+    expect(리포트검사(칸({ level: '' }))).toEqual({ 까닭: 'stages stage:A@1P 의 level 은 1~20자다' });
+  });
+
   it('항목 번호는 그 접두사의 FQ 번호이고 겹치지 않는다', () => {
     expect(까닭(리포트({ items: [항목({ id: 'CGP-FN-001' })] }))).toContain('FQ');
     expect(까닭(리포트(), 'ARG')).toContain('FQ');

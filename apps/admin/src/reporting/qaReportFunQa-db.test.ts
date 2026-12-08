@@ -131,6 +131,26 @@ describe.skipIf(연결 === undefined)('fun QA 를 리포트에 넣기', { timeou
     expect(펀QA줄(q.summary)?.result).toMatchObject({ requestId: 앞 });
   });
 
+  it('시뮬 리포트(칸마다 요구 전력)는 구획이 난이도 곡선 · 칸별 표이고 결과 요약 줄이 곡선 요약이다', async () => {
+    const 시뮬 = 리포트글({
+      stages: [
+        { key: 'stage:W@1P', name: '눈사람 1P', plays: 50, cleared: 32, level: '쉬움', power: 0.5, line: '최선 캣피 · 클리어' },
+        { key: 'stage:W@2P', name: '눈사람 2P', plays: 50, cleared: 0, level: '쉬움', power: null, line: '최선 루미+캣피 · 1/6웨이브 실패' },
+      ],
+      items: [{ id: 'XFR-FQ-001', stage: 'stage:W@1P', name: '요구 전력 (Required Power)', value: '0.5×', plays: 50, ai: '현재 전력으로 클리어', where: '시뮬', unit: '×', span: '웨이브 1~6', agg: '최소' }],
+    });
+    const id = await 넣기({ build: '61', 끝: '2026-11-29T14:00:00Z', result: 시뮬 });
+    await QA리포트를다시만든다({ funqaId: id });
+    const q = (await 묶음(게임, '61'))!;
+    expect(펀QA줄(q.summary)?.result).toMatchObject({ requestId: id, curve: '맵 1곳 · 1P~2P · 시뮬 100회 · 클리어 칸 1/2' });
+    const html = renderQaReportHtml(await 문서재료읽기(pool, (await 리포트읽기(pool, Number(q.id)))!), 'HTML');
+    expect(html).toContain('난이도 곡선 (Difficulty Curve)');
+    expect(html).toContain('<div class="trend curve"><svg');
+    expect(html).toContain('128× 초과');
+    expect(html).not.toContain('현재 전력으로 클리어</td>');
+    await pool.query('UPDATE authoring_request SET discarded_at = now() WHERE id = $1', [id]);
+  });
+
   it('fun QA 만 있던 빌드에서 그 fun QA 를 폐기하면 리포트에서도 빠진다', async () => {
     const id = await 넣기({ build: '70', 끝: '2026-11-20T14:00:00Z' });
     await QA리포트를다시만든다({ funqaId: id });
@@ -174,7 +194,7 @@ describe.skipIf(연결 === undefined)('fun QA 를 리포트에 넣기', { timeou
   it('대시보드 fun QA 칸은 그 게임에서 가장 늦게 끝난 fun QA 하나의 요약과 스테이지 셈만 싣는다', async () => {
     const [칸] = await 펀QA요약읽기([{ id: 게임, prefix: 'XFR', name: 'XFR 게임', kind: 'GAME' }]);
     expect(칸?.report).toMatchObject({ buildNo: null, finishedAt: '2026-11-28T14:00:00.000Z', summary: '첫 맵은 보스에서 졌어요', plays: 15, items: 2 });
-    expect(칸?.report?.stages[0]).toEqual({ name: '첫 맵', plays: 12, cleared: 0 });
+    expect(칸?.report?.stages[0]).toEqual({ key: 's1', name: '첫 맵', plays: 12, cleared: 0 });
     expect(JSON.stringify(칸)).not.toContain('웨이브 표시');
   });
 });

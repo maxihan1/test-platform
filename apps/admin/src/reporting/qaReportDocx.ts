@@ -66,6 +66,8 @@ export function 덩이로(d: 덩이): string {
     case '추이':
       // 워드에는 그림을 싣지 않는다 — 사진 · 그림 증거는 PDF 가 기준 문서다 (§3.17 「내는 형식」)
       return 문단(빈글.추이워드, { 꾸밈: `<w:color w:val="${흐린글색}"/>` });
+    case '난이도곡선':
+      return 문단(빈글.곡선워드, { 꾸밈: `<w:color w:val="${흐린글색}"/>` });
     case '표':
       return 표(d);
     case 'AI상자':

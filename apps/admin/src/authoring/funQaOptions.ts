@@ -23,12 +23,19 @@ function 배움(v: unknown): { text: string; data: Record<string, unknown> } | n
   return { text: typeof v.text === 'string' ? v.text : '', data: 객체(v.data) ? v.data : {} };
 }
 
+/** 맵 조각(data.맵.적 · 지킬것)에 값이 있나. 값은 객체 · 점 목록 · 사각형 무엇이든 되고 메뉴 줄은 { 없음: 이유 } 로 적힌다 (도메인/게임-맵 · scripts/authoring-learn-play.ts) */
+function 맵값있음(data: Record<string, unknown>, 종류: string): boolean {
+  const 맵 = data['맵'];
+  const 조각 = 객체(맵) ? 맵[종류] : undefined;
+  return 객체(조각) && 조각['값'] !== undefined && 조각['값'] !== null;
+}
+
 /** 지도 행 → 시뮬레이션에서 고를 수 있는 맵 · 인원. 시뮬 입력(적 · 지킬것)이 없는 줄(메뉴 등)은 맵이 아니다 */
 export function 펀QA선택지만들기(행들: readonly 지도행[]): 펀QA선택지 {
   const 맵들: { key: string; name: string; level: string | null; 번호: number | null }[] = [];
   for (const 행 of 행들) {
     const 배운 = 행.kind === 'STAGE' ? 배움(행.learned) : null;
-    if (배운 === null || !객체(배운.data['적']) || !객체(배운.data['지킬것'])) continue;
+    if (배운 === null || !맵값있음(배운.data, '적') || !맵값있음(배운.data, '지킬것')) continue;
     const 이름 = /"([^"]+)"/.exec(배운.text);
     // 이름 바로 뒤 괄호 "이름"(소형 · 쉬움) 의 마지막 조각이 난이도다
     const 괄호 = 이름 === null ? null : /^\(([^)]*)\)/.exec(배운.text.slice(이름.index + 이름[0].length));

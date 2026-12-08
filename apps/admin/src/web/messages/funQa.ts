@@ -36,6 +36,7 @@ export const 펀QA말: Record<string, string> = {
   'fun QA #{번호}': 'fun QA #{번호}',
   'fun QA 보기 →': 'View fun QA →',
   'fun QA 기록 없음': 'No fun QA yet',
+  '난이도 곡선 (Difficulty Curve)': 'Difficulty Curve',
   '클리어한 스테이지': 'Stages cleared',
   '플레이한 스테이지': 'Stages played',
   '측정한 지표': 'Metrics measured',

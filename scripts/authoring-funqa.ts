@@ -50,7 +50,7 @@ export async function 펀QA시작막힘(통로: 화면통로, params: unknown): 
   if ('까닭' in 지도) return `학습 지도를 못 받았다(${지도.까닭}) — fun QA 는 게임 기능 작성이 배운 지도로 실행한다`;
   const 있는 = new Set(선택지(지도.글).maps.map((m) => m.key));
   const 없는 = 고른.maps.filter((m) => !있는.has(m));
-  return 없는.length === 0 ? null : `고른 맵 ${없는.join(' · ')} 가 지도에 시뮬 입력(data.적 · data.지킬것)이 있는 STAGE 로 없다 — 게임 기능 작성으로 먼저 배운다`;
+  return 없는.length === 0 ? null : `고른 맵 ${없는.join(' · ')} 가 지도에 시뮬 입력(data.맵.적 · data.맵.지킬것 의 값)이 있는 STAGE 로 없다 — 게임 기능 작성으로 먼저 배운다`;
 }
 
 /** 엔진 설계 세션 글 — 정본 지침은 tpx-author references/funqa-author.md */

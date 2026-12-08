@@ -20,6 +20,10 @@ export interface 리포트스테이지 {
   cleared: number;
   line?: string;
   note?: string;
+  /** 맵의 기획 난이도(지도 글의 괄호 마지막 조각) — 난이도 곡선의 띠. 시뮬 리포트만 (결정 47 · 2026-12-08 사용자) */
+  level?: string;
+  /** 요구 전력(Required Power) — 이 칸을 클리어하는 가장 작은 설치물 발사 속도 배수, 128× 로도 못 하면 null. 시뮬한 칸만 있다 */
+  power?: number | null;
 }
 
 export interface 리포트항목 {
@@ -87,12 +91,14 @@ export function 리포트검사(v: unknown, 접두사?: string): { 리포트: �
   if (!Array.isArray(v.stages) || v.stages.length === 0 || v.stages.length > 상한.스테이지) return 틀림(`stages 는 1~${상한.스테이지}개다`);
   const 곳 = new Set<string>();
   for (const x of v.stages) {
-    if (!객체인가(x) || 키만(x, ['key', 'name', 'plays', 'cleared', 'line', 'note']) !== null) return 틀림('stages 줄의 칸은 key · name · plays · cleared · line · note 뿐이다');
+    if (!객체인가(x) || 키만(x, ['key', 'name', 'plays', 'cleared', 'line', 'note', 'level', 'power']) !== null) return 틀림('stages 줄의 칸은 key · name · plays · cleared · line · note · level · power 뿐이다');
     if (!글인가(x.key, 100) || 곳.has(x.key)) return 틀림(`stages 의 key 는 1~100자이고 겹치지 않는다(${String(x.key)})`);
     곳.add(x.key);
     if (!글인가(x.name, 200)) return 틀림(`stages ${x.key} 의 name 은 1~200자다`);
     if (!정수인가(x.plays, 0) || !정수인가(x.cleared, 0) || x.cleared > x.plays) return 틀림(`stages ${x.key} 의 plays · cleared 는 0 이상 정수이고 cleared ≤ plays 다`);
     if (!없거나글(x.line, 300) || !없거나글(x.note, 300)) return 틀림(`stages ${x.key} 의 line · note 는 ~300자다`);
+    if (!없거나글(x.level, 20)) return 틀림(`stages ${x.key} 의 level 은 1~20자다`);
+    if (x.power !== undefined && x.power !== null && !(typeof x.power === 'number' && Number.isFinite(x.power) && x.power > 0)) return 틀림(`stages ${x.key} 의 power 는 0 보다 큰 수이거나 null 이다`);
   }
   if (!Array.isArray(v.items) || v.items.length > 상한.항목) return 틀림(`items 는 0~${상한.항목}개다`);
   const 번호 = new Set<string>();

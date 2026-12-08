@@ -1,6 +1,7 @@
 // 대시보드 「fun QA」 — 게임 애플리케이션마다 가장 최근 fun QA 리포트 카드 (도메인/리포팅 §8.12 「fun QA」 · DESIGN.md 「대시보드」 6.5)
 
 import type { 대시보드응답 } from '../reporting/dashboardResults.js';
+import { 곡선있음, 난이도곡선 } from '../reporting/difficultyCurve.js';
 import { 펀QA셈 } from '../reporting/qaReportWords.js';
 import { 서비스를열며 } from './DashboardPick.js';
 import { 떠오름 } from './DashboardTop.js';
@@ -35,6 +36,19 @@ function 카드({ 재료, 접두사, 서비스열기, 차례 }: { 재료: 카드
       </div>
       {r === null || 셈 === null ? (
         <p className="dash-calm">{t('fun QA 기록 없음')}</p>
+      ) : 곡선있음(r.stages) ? (
+        // 시뮬 리포트는 난이도 곡선 한 장이다 (2026-12-08 사용자 "이 차트 하나면 되겠다"). SVG 안 글은 난이도곡선 이 escape 한다
+        <>
+          <div className="dash-lab dash-fq-cap">
+            {t('난이도 곡선 (Difficulty Curve)')} · {셈.curve}
+          </div>
+          <div className="dash-fq-curve" dangerouslySetInnerHTML={{ __html: 난이도곡선(r.stages) }} />
+          {r.summary === '' ? null : (
+            <p className="dash-lab dash-fq-sum">
+              <b>{t('AI 요약')}</b> · {r.summary}
+            </p>
+          )}
+        </>
       ) : (
         <>
           <div className="dash-k4">
