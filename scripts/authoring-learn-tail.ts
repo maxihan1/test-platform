@@ -21,14 +21,10 @@ export interface 학습손 {
   비밀: readonly string[];
   /** 이어 작성 · 반영이면 맡은 요구 번호 — 그 요구에 닿는 줄만 30분 한 세션 */
   번호들?: readonly string[];
-  /** 안 쓴다 — fun QA 는 학습하기를 안 부른다(결정 47). authoring-run.ts 가 넘기는 동안 컴파일이 되게만 남겼다. authoring-run.ts 에서 빼면 같이 뺀다 */
-  펀QA?: boolean;
   /** 디바이스를 잡을 길이 없으면 까닭 — 학습을 안 한다 */
   못함: string | null;
   빌드: () => Promise<string | undefined>;
   프롬프트: (거리: 세션거리) => string;
-  /** 안 쓴다 — 펀QA 와 같이 남겼다 */
-  지표?: { 글: () => string; 걸림: () => string[] };
   /** 글은 띄울 때마다 짓는다 — 크레딧이 도중에 떨어져 구독으로 이어 띄우면 쥔 디바이스가 첫 자식 때와 다르다. 이어서 — 방금 끝난 대화를 이어 돌린다(`--continue`) */
   한번: (글짓기: () => string, 끊기: AbortSignal, 먹기: (줄: string) => void, 이어서?: boolean) => Promise<한번결과>;
   /** 앞 작성이 배운 조작 도우미를 트리에 가져온다 — 처음 배울 때 한 번만 부른다 */

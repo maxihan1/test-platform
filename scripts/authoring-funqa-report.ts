@@ -1,0 +1,83 @@
+// fun QA 리포트 만들기 — 시뮬 결과(맵 × 인원 칸)를 화면 · QA 리포트가 읽는 형태(funQa.ts 펀QA리포트)로 바꾼다. 한 줄이 한 칸이고 항목은 칸마다 넷이다 (도메인/게임-플레이 "fun QA 작성" "리포트 만들기" · 결정 47)
+import type { 리포트막대, 리포트항목, 리포트스테이지, 펀QA리포트 } from '../apps/admin/src/authoring/funQa.js';
+import type { 맵선택지 } from '../apps/admin/src/authoring/funQaOptions.js';
+
+import type { 설계 } from './authoring-funqa-design.js';
+import { type 맵결과, type 칸결과, type 팀결과, 탐색값 } from './authoring-funqa-sim.js';
+
+const 막대상한 = 30;
+const 진행 = (t: 팀결과, 웨이브수: number): number => (t.이김 ? 100 : Math.round((t.최선웨이브 / Math.max(1, 웨이브수)) * 100));
+const 배글 = (배: number | null): string => (배 === null ? `${탐색값.배수상한}배 넘음` : `${배}배`);
+const 결과글 = (t: 팀결과, 웨이브수: number): string => (t.건너뜀 !== undefined ? '이김(추정)' : t.이김 ? `이김 · 견고 ${t.견고}%` : `${t.최선웨이브 + 1}/${웨이브수}웨이브 패배`);
+const 순위 = (x: 팀결과, y: 팀결과): number => Number(y.이김) - Number(x.이김) || y.견고 - x.견고 || (x.배수 ?? 999) - (y.배수 ?? 999) || y.점 - x.점;
+
+/** 칸 하나 — 스테이지 줄과 항목 넷. 모두 건너뛴 칸은 항목 없이 note 만 */
+function 칸리포트(칸: 칸결과, 이름: string, 번호: () => string): { 줄: 리포트스테이지; 항목: 리포트항목[] } {
+  const 키 = `${칸.맵}@${칸.인원}P`;
+  const 실제 = 칸.팀들.filter((t) => t.건너뜀 === undefined).sort(순위);
+  const 최선 = 실제[0];
+  if (최선 === undefined) return { 줄: { key: 키, name: `${이름} ${칸.인원}P`, plays: 0, cleared: 0, note: '더 작은 인원의 조합이 이미 견고하게 이겨 이 인원은 이김(추정)으로 건너뛰었습니다' }, 항목: [] };
+  const 견고판 = 탐색값.견고수;
+  const 줄: 리포트스테이지 = {
+    key: 키, name: `${이름} ${칸.인원}P`, plays: 견고판, cleared: 최선.이김 ? Math.round((최선.견고 / 100) * 견고판) : 0,
+    line: `최선 ${최선.팀.join('+')} · ${결과글(최선, 칸.웨이브수)} · 필요 화력 ${배글(최선.배수)}`,
+    ...(칸.팀들.some((t) => t.건너뜀 !== undefined) ? { note: `건너뛴 조합 ${칸.팀들.filter((t) => t.건너뜀 !== undefined).length}개 — 더 작은 팀이 이미 견고하게 이겨 이김(추정)` } : {}),
+  };
+  const 실행수 = Math.max(1, 실제.reduce((a, t) => a + t.실행수, 0));
+  const 공통 = { stage: 키, plays: 실행수, where: '지도 값 시뮬레이션(funqa-sim/설계.json · 세계 코드)', span: `웨이브 1~${칸.웨이브수}` };
+  const 가장배 = 실제.reduce<number | null>((a, t) => (t.배수 === null ? a : a === null ? t.배수 : Math.min(a, t.배수)), null);
+  const 배막대: 리포트막대[] = 실제.slice(0, 막대상한).map((t) => ({ label: t.팀.join('+'), value: t.배수 ?? 탐색값.배수상한, text: 배글(t.배수), ...(t.배수 !== null && t.배수 === 가장배 ? { hot: true as const } : {}) }));
+  const 팀막대: 리포트막대[] = 칸.팀들.slice().sort((x, y) => Number(x.건너뜀 !== undefined) - Number(y.건너뜀 !== undefined) || 순위(x, y)).slice(0, 막대상한)
+    .map((t, i) => ({ label: t.팀.join('+'), value: t.건너뜀 !== undefined ? 100 : 진행(t, 칸.웨이브수), text: 결과글(t, 칸.웨이브수), ...(i === 0 ? { hot: true as const } : {}) }));
+  const 식물막대: 리포트막대[] = 칸.식물.flatMap((p) => p.순위.slice(0, 3).map((x, i) => ({ label: `${p.캐릭터}${칸.인원 > 1 ? ` ${p.캐릭터번호 + 1}번` : ''}: ${x.설치물}`, value: x.이김 ? 100 : Math.round((x.웨이브 / Math.max(1, 칸.웨이브수)) * 100), text: x.이김 ? `이김 · 견고 ${x.견고}%` : `${x.웨이브 + 1}웨이브 패배`, ...(i === 0 ? { hot: true as const } : {}) }))).slice(0, 막대상한);
+  const 웨이브 = 칸.최선?.웨이브 ?? [];
+  const 진웨이브 = 칸.최선 !== null && !칸.최선.이김;
+  const 항목: 리포트항목[] = [
+    {
+      ...공통, id: 번호(), name: '필요 화력 배수', value: 가장배 === null ? `${탐색값.배수상한}배 넘음` : `${가장배}배`, unit: '배(설치물 발사 간격을 나누는 배수 · 1 이하면 지금 화력으로 이김)', agg: '팀마다 상위 작전 3개 중 이기는 가장 작은 배수(0.25~128 로그 이분 탐색)',
+      ai: 가장배 === null ? `어떤 조합도 화력 ${탐색값.배수상한}배로 못 이겼습니다. 적 체력 · 웨이브 구성이 이 인원에 맞는지 확인이 필요합니다` : 가장배 <= 1 ? `지금 화력으로 이기는 조합이 있습니다(가장 작은 배수 ${가장배}배)` : `가장 좋은 조합도 화력이 ${가장배}배 있어야 이깁니다. 난이도를 낮추거나 이 인원을 전제로 한 맵인지 확인이 필요합니다`,
+      bars: 배막대,
+    },
+    {
+      ...공통, id: 번호(), name: '캐릭터 조합 순위', value: 최선.팀.join('+'), sub: 결과글(최선, 칸.웨이브수), unit: '% (이기면 100 · 지면 간 웨이브 비율)', agg: '조합마다 몬테카를로 + hill climbing 중 최선 작전, 이기면 견고성',
+      ai: `${칸.팀들.length}개 조합 중 ${최선.팀.join('+')} 가 가장 좋았습니다(${결과글(최선, 칸.웨이브수)}). 이긴 조합 ${실제.filter((t) => t.이김).length}개 · 건너뛴 조합 ${칸.팀들.length - 실제.length}개입니다`,
+      bars: 팀막대,
+      log: { head: ['캐릭터', '역할', '설치물', '담당'], rows: 최선.역할.map((r) => [r.캐릭터, r.역할, r.설치물, r.담당]) },
+    },
+    ...(식물막대.length === 0 ? [] : [{
+      ...공통, id: 번호(), name: '설치물 조합 순위', value: 칸.식물[0]?.순위[0]?.설치물 ?? '-', unit: '% (이기면 100 · 지면 간 웨이브 비율)', agg: '가장 좋은 팀에서 캐릭터 하나씩 설치물 조합을 모두 고정해 다시 찾은 결과(캐릭터마다 상위 3개)',
+      ai: 칸.식물.map((p) => `${p.캐릭터}${칸.인원 > 1 ? ` ${p.캐릭터번호 + 1}번` : ''}(${p.역할}) 최선 ${p.순위[0]?.설치물 ?? '-'}`).join(' · '),
+      bars: 식물막대,
+    }]),
+    ...(웨이브.length === 0 && !진웨이브 ? [] : [{
+      ...공통, id: 번호(), name: '웨이브별 지킬것 체력', value: 진웨이브 ? `${웨이브.length + 1}웨이브 패배` : `끝 체력 ${웨이브.at(-1)?.지킬것 ?? '-'}`, unit: '체력', agg: '최선 팀 · 최선 작전 한 번 실행',
+      ai: 진웨이브 ? `최선 작전도 ${웨이브.length + 1}웨이브에서 집니다` : `최선 작전으로 끝 웨이브까지 지킬것 체력 ${웨이브.at(-1)?.지킬것 ?? '-'} 이 남습니다`,
+      // 첫 웨이브에서 진 칸은 끝난 웨이브가 없어 막대 · 로그를 안 싣는다(둘 다 한 줄 이상이어야 한다)
+      ...(웨이브.length === 0 ? {} : {
+        bars: 웨이브.slice(0, 막대상한).map((w) => ({ label: w.이름, value: Math.max(0, w.지킬것), text: `${w.지킬것} · ${w.초}초 · 처치 ${w.처치}` })),
+        log: { head: ['웨이브', '지킬것', '끝 초', '처치'], rows: 웨이브.slice(0, 200).map((w) => [w.이름, String(w.지킬것), String(w.초), String(w.처치)]) },
+      }),
+    }]),
+  ];
+  return { 줄, 항목 };
+}
+
+/** 리포트 — 선택한 맵 순서 · 작은 인원부터. 이름 · 난이도는 서버와 같은 지도 선택지에서 */
+export function 리포트만들기(결과들: readonly 맵결과[], 설: 설계, 맵이름: readonly 맵선택지[], 접두사: string): 펀QA리포트 {
+  let n = 0;
+  const 번호 = (): string => `${접두사}-FQ-${String((n += 1)).padStart(3, '0')}`;
+  const 칸들 = 결과들.flatMap((r) => r.칸들.map((칸) => ({ 칸, 이름: 맵이름.find((m) => m.key === r.맵)?.name ?? r.맵.replace(/^stage:/, '') })));
+  const 만든 = 칸들.map(({ 칸, 이름 }) => ({ 칸, 이름, ...칸리포트(칸, 이름, 번호) }));
+  const 이긴 = 만든.filter((x) => x.줄.cleared > 0 || (x.줄.plays === 0 && x.칸.팀들.length > 0));
+  const 못이김 = 만든.filter((x) => x.줄.plays > 0 && x.줄.cleared === 0);
+  const 가장어려운 = 못이김.map((x) => ({ x, 배: x.칸.팀들.reduce<number | null>((a, t) => (t.배수 === null || t.건너뜀 !== undefined ? a : a === null ? t.배수 : Math.min(a, t.배수)), null) })).sort((a, b) => (b.배 ?? 999) - (a.배 ?? 999))[0];
+  return {
+    summary: [
+      `맵 ${결과들.length}곳 × 인원 ${new Set(칸들.map((x) => x.칸.인원)).size}개(${칸들.length}칸)를 지도 값으로 시뮬레이션했습니다. 이기는 조합이 있는 칸 ${이긴.length} · 없는 칸 ${못이김.length}입니다.`,
+      ...(가장어려운 === undefined ? [] : [`가장 어려운 칸은 ${가장어려운.x.이름} ${가장어려운.x.칸.인원}P 로 필요 화력이 ${배글(가장어려운.배)}입니다.`]),
+    ].join(' '),
+    caveat: [`시뮬레이션 결과이고 실제 플레이로 확인하지 않았습니다. 플레이 횟수는 시뮬 횟수(견고성 시험 ${탐색값.견고수}번), 클리어 횟수는 그중 이긴 횟수입니다.`, ...설.가정.map((g) => `가정: ${g}`)].join(' ').slice(0, 1000),
+    stages: 만든.map((x) => x.줄),
+    items: 만든.flatMap((x) => x.항목),
+  };
+}
