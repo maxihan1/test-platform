@@ -1,6 +1,8 @@
 // fun QA 리포트(끝내기 result.funQa)의 모양 검사 — 서버 끝내기 · 리포트 읽기 · 작성 에이전트가 같은 함수를 쓴다 (SPEC 도메인/작성 §7 finish · 도메인/게임 §3.10 결정 42)
 // DB · 서버 틀을 import 하지 않는다 — 에이전트가 올리기 전에 같은 검사로 보고, 틀리면 그 까닭으로 AI 에게 다시 묻는다
 
+import { type 시뮬상세, 시뮬검사 } from './funQaSim.js';
+
 export interface 리포트막대 {
   label: string;
   value: number;
@@ -48,6 +50,8 @@ export interface 펀QA리포트 {
   build?: string;
   stages: 리포트스테이지[];
   items: 리포트항목[];
+  /** 시뮬 리포트(결정 47)의 상세 — [fun QA] 화면이 시안대로 그린다. 옛 AI 플레이 리포트에는 없다 (funQaSim.ts) */
+  sim?: 시뮬상세;
 }
 
 // 상한은 명세 §7 finish 줄과 같다 — 무엇을 잴지는 AI 가 정하고 서버는 모양만 본다
@@ -84,7 +88,7 @@ function 로그검사(v: unknown): string | null {
 export function 리포트검사(v: unknown, 접두사?: string): { 리포트: 펀QA리포트 } | { 까닭: string } {
   const 틀림 = (까닭: string) => ({ 까닭 });
   if (!객체인가(v)) return 틀림('리포트는 JSON 객체다');
-  const 남 = 키만(v, ['summary', 'caveat', 'build', 'stages', 'items']);
+  const 남 = 키만(v, ['summary', 'caveat', 'build', 'stages', 'items', 'sim']);
   if (남 !== null) return 틀림(`모르는 칸 ${남}`);
   if (!글인가(v.summary, 상한.요약)) return 틀림(`summary 는 1~${상한.요약}자다`);
   if (!없거나글(v.caveat, 1000) || !없거나글(v.build, 100)) return 틀림('caveat 는 ~1000자 · build 는 ~100자다');
@@ -122,6 +126,10 @@ export function 리포트검사(v: unknown, 접두사?: string): { 리포트: �
       const 왜 = 로그검사(it.log);
       if (왜 !== null) return 틀림(`${it.id} — ${왜}`);
     }
+  }
+  if (v.sim !== undefined) {
+    const 왜 = 시뮬검사(v.sim, 곳);
+    if (왜 !== null) return 틀림(왜);
   }
   const 크기 = new TextEncoder().encode(JSON.stringify(v)).length;
   if (크기 > 리포트바이트상한) return 틀림(`리포트가 ${크기}바이트다 — ${리포트바이트상한}바이트까지다(log 줄을 줄인다)`);

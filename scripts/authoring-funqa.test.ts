@@ -110,9 +110,13 @@ describe('시뮬 · 결과 · 기준선 · 리포트', () => {
     expect('리포트' in 리포트검사(r, 'TST')).toBe(true);
     expect(r.stages.map((x) => x.key)).toEqual([`${맵}@1P`]);
     expect(r.stages[0]).toMatchObject({ level: '쉬움', power: 결과.칸들[0]!.팀들[0]!.배수 });
+    expect(r.sim?.maps[0]).toMatchObject({ key: 맵, baseHp: 10, base: [20, 0] });
+    expect(r.sim?.cells[0]).toMatchObject({ stage: `${맵}@1P`, waves: 결과.칸들[0]!.웨이브수, shared: null });
+    expect(r.sim?.cells[0]?.teams[0]).toMatchObject({ result: 'clear', reached: 결과.칸들[0]!.웨이브수 });
+    expect(r.sim?.cells[0]?.plants.length).toBe(결과.칸들[0]!.최선!.배치.length);
     expect(r.caveat).toContain('가정: 공격 간격 1초');
     const 진팀: 팀결과 = { ...결과.칸들[0]!.팀들[0]!, 이김: false, 견고: 0, 최선웨이브: 0 };
-    const 진: 맵결과 = { 맵, 칸들: [{ ...결과.칸들[0]!, 팀들: [진팀], 최선: { ...결과.칸들[0]!.최선!, 이김: false, 웨이브: [] } }] };
+    const 진: 맵결과 = { ...결과, 칸들: [{ ...결과.칸들[0]!, 팀들: [진팀], 최선: { ...결과.칸들[0]!.최선!, 이김: false, 웨이브: [] } }] };
     const r2 = 리포트만들기([진], 설, [], 'TST');
     expect('리포트' in 리포트검사(r2, 'TST')).toBe(true);
     expect(r2.items.find((x) => x.name === '웨이브별 거점 HP (Base HP per Wave)')?.bars).toBeUndefined();
@@ -127,7 +131,7 @@ describe('시뮬 · 결과 · 기준선 · 리포트', () => {
   });
   it('작은 인원이 견고하게 이긴 조합만 있는 칸은 항목 없이 이김(추정) 줄이다', () => {
     const 칸 = 결과.칸들[0]!;
-    const 건너뜀: 맵결과 = { 맵, 칸들: [{ ...칸, 인원: 2, 팀들: [{ ...칸.팀들[0]!, 인원: 2, 건너뜀: '가 가 이미 견고하게 이김' }], 식물: [], 최선: null }] };
+    const 건너뜀: 맵결과 = { ...결과, 칸들: [{ ...칸, 인원: 2, 팀들: [{ ...칸.팀들[0]!, 인원: 2, 건너뜀: '가 가 이미 견고하게 이김' }], 식물: [], 최선: null }] };
     const r = 리포트만들기([건너뜀], 설, [], 'TST');
     expect('리포트' in 리포트검사(r, 'TST')).toBe(true);
     expect(r.stages[0]).toMatchObject({ plays: 0, cleared: 0 });
