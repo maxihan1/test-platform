@@ -269,4 +269,26 @@ describe('fun QA 시뮬 화면 (결정 47)', () => {
     expect(screen.queryByRole('region', { name: '팀 구성 티어 (Team Comp Tier)' })).toBeNull();
     expect(screen.queryByRole('region', { name: '웨이브별 거점 HP (Base HP per Wave)' })).toBeNull();
   });
+
+  it('실제로 플레이한 칸이 없으면 시뮬 예측 vs 실제 플레이 구획에 안내 한 줄만 보인다', async () => {
+    await 열기();
+    expect(within(구획('시뮬 예측 vs 실제 플레이 (Sim vs Actual)')).getByText('실제로 플레이한 맵이 없습니다. 혼자(1P) 클리어한 맵만 실제로 플레이합니다')).toBeTruthy();
+  });
+
+  it('실제 플레이 결과가 있는 칸마다 시뮬 예측과 실제를 나란히 보이고, 예측과 다르면 다름 배지와 이유를 단다', async () => {
+    const 원래 = 시뮬.sim!.cells[0]!;
+    시뮬.sim!.cells[0] = { ...원래, actual: { result: 'fail', reached: 4, hp: [50, 40, 30, 20, 0], sec: 305, why: '5웨이브에서 거점이 무너졌다' } };
+    try {
+      await 열기();
+      const 비교 = within(구획('시뮬 예측 vs 실제 플레이 (Sim vs Actual)'));
+      expect(비교.getByRole('heading', { name: /눈사람 · 캣피/ })).toBeTruthy();
+      expect(비교.getByText('예측과 다름')).toBeTruthy();
+      expect(비교.getByText('클리어 · 6/6 웨이브 · 마지막 거점 HP 30')).toBeTruthy();
+      expect(비교.getByText('4/6 웨이브까지 버팀 · 5분 5초')).toBeTruthy();
+      expect(비교.getByText('5웨이브에서 거점이 무너졌다')).toBeTruthy();
+      expect(비교.getByRole('img', { name: '웨이브별 거점 HP, 시뮬 예측과 실제 플레이' })).toBeTruthy();
+    } finally {
+      시뮬.sim!.cells[0] = 원래;
+    }
+  });
 });

@@ -39,6 +39,19 @@ export interface 시뮬칸 {
   loadouts: { cat: number; name: string; ranks: { loadout: string; clear: boolean; rate: number; reached: number }[] }[];
   /** 같은 최선 작전을 재화를 팀이 같이 쓰게 다시 실행한 결과. 1P 는 null */
   shared: { clear: boolean; reached: number } | null;
+  /** 최선 작전을 디바이스에서 실제로 한 번 플레이한 결과. 1P 로 클리어한 칸만 있다(none 은 플레이하지 못한 칸 · why 가 이유) */
+  actual?: 시뮬실제;
+}
+
+export interface 시뮬실제 {
+  result: 'clear' | 'fail' | 'none';
+  reached: number;
+  /** 웨이브마다 끝난 때의 거점 HP. 무너진 웨이브는 0 */
+  hp: number[];
+  /** 게임에 들어간 때부터 끝날 때까지 초 */
+  sec: number;
+  /** 실패 · 못 한 이유. 클리어면 null */
+  why: string | null;
 }
 
 export interface 시뮬상세 {
@@ -47,7 +60,7 @@ export interface 시뮬상세 {
 }
 
 /** 시뮬상세만들기가 같은 상한으로 자른다. 하나라도 넘으면 리포트 전체가 거절된다 */
-export const 시뮬상한 = { 맵: 100, 길: 20, 점: 300, 칸: 100, 팀: 100, 설치: 120, 캐릭터: 8, 순위: 30, 웨이브: 100, 글: 100 } as const;
+export const 시뮬상한 = { 맵: 100, 길: 20, 점: 300, 칸: 100, 팀: 100, 설치: 120, 캐릭터: 8, 순위: 30, 웨이브: 100, 글: 100, 이유: 300 } as const;
 const 상한 = 시뮬상한;
 const 객체 = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 /** 정한 칸만 — 리포트의 다른 객체처럼 모르는 칸을 거절한다 */
@@ -67,7 +80,7 @@ export function 시뮬검사(v: unknown, 칸키들: ReadonlySet<string>): string
   }
   const 본칸 = new Set<string>();
   for (const c of v.cells) {
-    if (!객체(c) || !칸만(c, ['stage', 'waves', 'reached', 'hp', 'teams', 'plants', 'actions', 'loadouts', 'shared']) || typeof c.stage !== 'string' || !칸키들.has(c.stage) || 본칸.has(c.stage)) return `sim.cells 의 stage 는 stages 의 key 이고 겹치지 않는다(${객체(c) ? String(c.stage) : '?'})`;
+    if (!객체(c) || !칸만(c, ['stage', 'waves', 'reached', 'hp', 'teams', 'plants', 'actions', 'loadouts', 'shared', 'actual']) || typeof c.stage !== 'string' || !칸키들.has(c.stage) || 본칸.has(c.stage)) return `sim.cells 의 stage 는 stages 의 key 이고 겹치지 않는다(${객체(c) ? String(c.stage) : '?'})`;
     본칸.add(c.stage);
     const 왜 = 칸검사(c);
     if (왜 !== null) return `sim.cells ${c.stage} — ${왜}`;
@@ -82,5 +95,7 @@ function 칸검사(c: Record<string, unknown>): string | null {
   if (!목록(c.actions, 상한.캐릭터) || !c.actions.every((a) => 객체(a) && 칸만(a, ['cat', 'name', 'role', 'lane', 'attack', 'plant', 'grow', 'feed', 'pick']) && 정수(a.cat) && 글(a.name) && 글(a.role) && 글(a.lane) && ['attack', 'plant', 'grow', 'feed', 'pick'].every((k) => 정수(a[k])))) return 'actions 줄은 cat · name · role · lane · attack · plant · grow · feed · pick 이다';
   if (!목록(c.loadouts, 상한.캐릭터) || !c.loadouts.every((l) => 객체(l) && 칸만(l, ['cat', 'name', 'ranks']) && 정수(l.cat) && 글(l.name) && 목록(l.ranks, 상한.순위) && l.ranks.every((r) => 객체(r) && 칸만(r, ['loadout', 'clear', 'rate', 'reached']) && 글(r.loadout) && typeof r.clear === 'boolean' && 수(r.rate) && 정수(r.reached)))) return 'loadouts 줄은 cat · name · ranks[{ loadout, clear, rate, reached }] 다';
   if (!(c.shared === null || (객체(c.shared) && 칸만(c.shared, ['clear', 'reached']) && typeof c.shared.clear === 'boolean' && 정수(c.shared.reached)))) return 'shared 는 { clear, reached } | null 이다';
+  const a = c.actual;
+  if (a !== undefined && !(객체(a) && 칸만(a, ['result', 'reached', 'hp', 'sec', 'why']) && ['clear', 'fail', 'none'].includes(a.result as string) && 정수(a.reached) && 목록(a.hp, 상한.웨이브) && a.hp.every(수) && 수(a.sec) && a.sec >= 0 && (a.why === null || (typeof a.why === 'string' && a.why.length > 0 && a.why.length <= 상한.이유)))) return `actual 은 { result(clear|fail|none), reached, hp, sec(0 이상), why(~${상한.이유}자 | null) } 이다`;
   return null;
 }

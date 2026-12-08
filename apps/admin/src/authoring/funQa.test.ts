@@ -43,6 +43,17 @@ describe('리포트검사', () => {
     expect(리포트검사(리포트({ maps: [{ ...맵, baseHp: 0 }], cells: [] }))).toEqual({ 까닭: 'sim.maps 줄은 key · baseHp(0 보다 큰 수) · base([x, z] | null) · paths 다' });
   });
 
+  it('시뮬 칸의 실제 플레이 결과(actual)는 없어도 되고, 있으면 결과 · 넘긴 웨이브 · 거점 HP · 초 · 이유 모양만 받는다', () => {
+    const 칸 = { stage: 'stage:A@1P', waves: 3, reached: 3, hp: [10, 9, 8], teams: [], plants: [], actions: [], loadouts: [], shared: null };
+    const 리포트 = (actual: unknown) => ({ summary: '요약', stages: [{ key: 'stage:A@1P', name: 'A 1P', plays: 50, cleared: 45 }], items: [], sim: { maps: [], cells: [{ ...칸, actual }] } });
+    expect('리포트' in 리포트검사(리포트({ result: 'fail', reached: 1, hp: [9, 0], sec: 120.5, why: '2웨이브에서 거점이 무너졌다' }))).toBe(true);
+    expect('리포트' in 리포트검사(리포트({ result: 'none', reached: 0, hp: [], sec: 0, why: 'PC 를 쥐지 못했다' }))).toBe(true);
+    const 틀림 = { 까닭: 'sim.cells stage:A@1P — actual 은 { result(clear|fail|none), reached, hp, sec(0 이상), why(~300자 | null) } 이다' };
+    expect(리포트검사(리포트({ result: 'win', reached: 1, hp: [], sec: 0, why: null }))).toEqual(틀림);
+    expect(리포트검사(리포트({ result: 'clear', reached: 3, hp: [], sec: -1, why: null }))).toEqual(틀림);
+    expect(리포트검사(리포트({ result: 'clear', reached: 3, hp: [], sec: 1, why: null, extra: 1 }))).toEqual(틀림);
+  });
+
   it('시뮬 칸의 level · power 를 받는다 — power 는 0 보다 큰 수이거나 null 이다', () => {
     const 칸 = (덧: Record<string, unknown>) => ({ summary: '요약', stages: [{ key: 'stage:A@1P', name: 'A 1P', plays: 50, cleared: 0, ...덧 }], items: [] });
     expect('리포트' in 리포트검사(칸({ level: '쉬움', power: 1.5 }))).toBe(true);

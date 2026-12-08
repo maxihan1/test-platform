@@ -96,6 +96,15 @@
 .fqs-dots i { position: absolute; top: 2px; width: 12px; height: 12px; border-radius: 50%; }
 .fqs-pairs { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; }
 .fqs-card select { justify-self: start; max-width: 100%; }
+.fqs-vs { display: grid; gap: 8px; align-content: start; padding: 12px; background: var(--well); border-radius: 6px; min-width: 0; }
+.fqs-vs h4 { margin: 0; font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fqs-badge { font-size: 12px; font-weight: 400; padding: 1px 8px; border-radius: 10px; }
+.fqs-badge.ok { background: var(--pass-soft); color: var(--pass-text); }
+.fqs-badge.bad { background: var(--fail-soft); color: var(--fail-text); }
+.fqs-vs-list { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; font-size: 13px; }
+.fqs-vs-list dt { color: var(--ink-muted); }
+.fqs-vs-list dt i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.fqs-vs-list dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 @media (max-width: 620px) {
   .fqs-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .fqs-row .fqs-name { grid-column: 1 / -1; }
