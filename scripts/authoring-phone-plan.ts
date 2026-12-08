@@ -279,7 +279,7 @@ export function 같이돈파일들(실패: { 줄: 배치줄; 구간: [number, nu
 }
 
 /** 결과 요약에 남길 나누기 사건 — 결과 폴더 `phone-plan-notes.txt` 의 "<종류>\t<파일>" 줄. 끝 검사가 읽는다 */
-export type 나누기사건 = '계획틀림' | '멀티못함' | '둘째계정없음' | '끝같은폰';
+export type 나누기사건 = '계획틀림' | '멀티못함' | '둘째계정없음' | '끝같은폰' | '주전환';
 const 사건파일 = (결과폴더: string) => join(결과폴더, 'phone-plan-notes.txt');
 export const 사건적기 = (결과폴더: string, 종류: 나누기사건, 파일들: readonly string[]): void => {
   if (파일들.length > 0) appendFileSync(사건파일(결과폴더), 파일들.map((f) => `${종류}\t${f}\n`).join(''));
