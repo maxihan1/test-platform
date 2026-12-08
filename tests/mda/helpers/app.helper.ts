@@ -1,5 +1,5 @@
 import type { AppDriver } from '@platform/kit/app';
-import { 뜰때까지, 보이나 } from '@platform/kit/parts';
+import { 뜰때까지, 스크롤해서찾기, type 목록설정 } from '@platform/kit/parts';
 
 export const 꾸러미 = 'org.joinmastodon.android';
 export const 서버 = 'mastodon.maxihan.com';
@@ -38,6 +38,26 @@ export async function 글읽기(driver: AppDriver, 선택자: string, 시간 = 1
   return driver.$(선택자).getText();
 }
 
-export async function 있나(driver: AppDriver, 선택자: string): Promise<boolean> {
-  return 보이나(driver, 선택자);
+export async function 안드로이드버전(driver: AppDriver): Promise<number> {
+  const 능력 = driver.capabilities as Record<string, unknown>;
+  const 판 = 능력.platformVersion ?? 능력['appium:platformVersion'];
+  return typeof 판 === 'string' ? Number.parseInt(판, 10) || 0 : 0;
+}
+
+export function 못찾음인가(err: unknown): boolean {
+  return err instanceof Error && /찾지 못했다|no such element|could not be located/i.test(err.message);
+}
+
+export function 찾기오류다시던지기(err: unknown, 무엇: string): never {
+  throw new Error(`${무엇} 중 오류 — ${err instanceof Error ? err.message : String(err)}`);
+}
+
+export async function 굴려서찾았나(driver: AppDriver, 글자: string, 설정: 목록설정 = {}): Promise<boolean> {
+  try {
+    const 요소 = await 스크롤해서찾기(driver, 글자, 설정);
+    return (await 요소.getText()).includes(글자);
+  } catch (err) {
+    if (못찾음인가(err)) return false;
+    return 찾기오류다시던지기(err, `"${글자}" 굴려 찾기`);
+  }
 }
