@@ -23,7 +23,7 @@ async function db() {
 }
 
 /** 서비스들은 이 사람이 배정받은 애플리케이션이다. admin 이 아니면 부르지 않는다 */
-export async function 승인전알림(username: string, 서비스들: 보이는서비스[]): Promise<승인전줄[]> {
+export async function 승인전알림(서비스들: 보이는서비스[]): Promise<승인전줄[]> {
   if (서비스들.length === 0) return [];
   const 맵 = new Map(서비스들.map((s) => [s.id, s]));
   // 묶음마다 승인 전 버전은 하나뿐이고 늘 마지막 버전이다(승인한 버전 위에만 새 버전이 선다)
@@ -34,13 +34,12 @@ export async function 승인전알림(username: string, 서비스들: 보이는�
     run_id: string | null;
     perf_run_id: string | null;
     version: number;
-    performers: string[];
     running: number;
     ai_pending: boolean;
     updated_at: Date;
   }>(
     // 빌드 없는 정기 실행 하나의 리포트는 알리지 않는다 — 매일 하나씩 쌓이고, 내보낼 빌드가 없어 승인을 기다리는 일이 아니다(승인은 된다)
-    `SELECT q.id, q.service_id, q.build_no, q.run_id, q.perf_run_id, q.version, q.performers, q.updated_at, ${막는일SQL}
+    `SELECT q.id, q.service_id, q.build_no, q.run_id, q.perf_run_id, q.version, q.updated_at, ${막는일SQL}
        FROM qa_report q
       WHERE q.service_id = ANY($1) AND q.approved_at IS NULL
         AND NOT (q.build_no IS NULL AND (EXISTS (SELECT 1 FROM test_run t WHERE t.run_id = q.run_id AND t.origin = 'SCHEDULED')
@@ -50,7 +49,7 @@ export async function 승인전알림(username: string, 서비스들: 보이는�
     [서비스들.map((s) => s.id)],
   );
   return r.rows
-    .filter((q) => 승인막힘(username, { running: q.running, aiPending: q.ai_pending, performers: q.performers }) === null)
+    .filter((q) => 승인막힘({ running: q.running, aiPending: q.ai_pending }) === null)
     .map((q) => {
       const s = 맵.get(Number(q.service_id))!;
       return {

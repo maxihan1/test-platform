@@ -110,19 +110,16 @@ describe.skipIf(연결 === undefined)('QA 리포트 승인', { timeout: 60_000 }
     await rm(폴더, { recursive: true, force: true });
   });
 
-  it('admin 이 아니거나 배정 밖이거나 수행자면 승인하지 못하고, 승인 전 줄도 승인할 수 있는 admin 에게만 선다', async () => {
+  it('admin 이 아니거나 배정 밖이면 승인하지 못하고, 승인 전 줄은 수행자를 포함한 배정 admin 에게 선다', async () => {
     const v1 = Number((await 마지막()).id);
     expect((await 승인('xqp-member', v1)).json()).toEqual({ error: 'FORBIDDEN', need: 'admin' });
     const 밖 = await 승인('xqp-outsider', v1);
     expect(밖.statusCode).toBe(403);
     expect(밖.json()).toMatchObject({ error: 'SERVICE_FORBIDDEN' });
-    const 본인 = await 승인('xqp-doer', v1);
-    expect(본인.statusCode).toBe(403);
-    expect(본인.json()).toEqual({ error: 'SELF_APPROVAL' });
     expect((await 승인('xqp-admin', 999_999_999)).statusCode).toBe(404);
 
     expect(await 승인전줄('xqp-admin')).toEqual([expect.objectContaining({ kind: 'qa_report', reportId: v1, buildNo: '1.0', version: 1, prefix: 'XQP' })]);
-    expect(await 승인전줄('xqp-doer')).toEqual([]);
+    expect(await 승인전줄('xqp-doer')).toEqual([expect.objectContaining({ reportId: v1, version: 1 })]);
     expect(await 승인전줄('xqp-member')).toEqual([]);
     expect(await 승인전줄('xqp-outsider')).toEqual([]);
   });
@@ -182,9 +179,9 @@ describe.skipIf(연결 === undefined)('QA 리포트 승인', { timeout: 60_000 }
     const v2 = await 마지막();
     expect(v2.version).toBe(2);
     expect(await 승인전줄('xqp-admin')).toEqual([expect.objectContaining({ reportId: Number(v2.id), version: 2 })]);
-    // 버전 2 의 수행자는 둘이다 — xqp-doer 는 버전 2 도 승인하지 못한다
-    expect((await 승인('xqp-doer', Number(v2.id))).json()).toEqual({ error: 'SELF_APPROVAL' });
-    expect((await 승인('xqp-admin', Number(v2.id))).statusCode).toBe(200);
+    const 수행자승인 = await 승인('xqp-doer', Number(v2.id));
+    expect(수행자승인.statusCode).toBe(200);
+    expect(수행자승인.json()).toMatchObject({ approval: { by: 'xqp-doer' } });
   });
 
   it('더 새 버전이 있으면 NOT_LATEST · 애플리케이션을 지운 리포트는 아무도 승인하지 못한다 · 빌드 없는 정기 실행은 알리지 않는다', async () => {
