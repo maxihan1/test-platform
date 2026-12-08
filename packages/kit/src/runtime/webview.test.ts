@@ -46,6 +46,10 @@ function 가짜폰(맥락목록: () => string[] = () => ['NATIVE_APP', WEB], 크
     }),
     updateSettings: async (값: unknown) => void 기록.push(`설정 ${JSON.stringify(값)} @${지금}`),
     getWindowHandles: async () => 창.목록,
+    getWindowHandle: async () => {
+      if (!창.목록.includes(창.지금)) throw new Error('no such window: target window already closed');
+      return 창.지금;
+    },
     switchToWindow: async (탭: string) => void (창.지금 = 탭),
     execute: async (script: string) => (script.includes('visibilityState') ? (창.지금 === 창.보이는 ? 'visible' : 'hidden') : undefined),
     $: (선택자: string) => 선택자.includes(크롬) ? 크롬요소(선택자) : ({
@@ -105,6 +109,18 @@ describe('웹뷰에서', () => {
     await 웹뷰에서(폰.driver, async () => expect(창.지금).toBe('탭2'));
 
     창.보이는 = '탭1';
+    await 웹뷰에서(폰.driver, async () => expect(창.지금).toBe('탭1'));
+  });
+
+  it('보이는 탭이 없으면 처음 붙어 있던 탭으로 돌아간다', async () => {
+    const 창 = { 목록: ['탭1', '탭2', '탭3'], 보이는: '없음', 지금: '탭2' };
+    const 폰 = 가짜폰(() => ['NATIVE_APP', 'WEBVIEW_chrome'], [], 창);
+    await 웹뷰에서(폰.driver, async () => expect(창.지금).toBe('탭2'));
+  });
+
+  it('앱 자기 웹뷰는 탭을 옮기지 않는다 — 화면 뒤에 숨은 웹뷰도 visible 로 읽힐 수 있다', async () => {
+    const 창 = { 목록: ['탭1', '탭2'], 보이는: '탭2', 지금: '탭1' };
+    const 폰 = 가짜폰(() => ['NATIVE_APP', WEB], [], 창);
     await 웹뷰에서(폰.driver, async () => expect(창.지금).toBe('탭1'));
   });
 

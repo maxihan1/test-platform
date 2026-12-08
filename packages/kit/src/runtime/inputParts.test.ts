@@ -16,7 +16,6 @@ function 가짜폰(답: Record<string, unknown> = {}) {
       return 답[명령];
     },
     getContexts: async () => ['NATIVE_APP', 'WEBVIEW_com.shop'],
-    getWindowHandles: async () => [],
     switchContext: async (이름: string) => void 맥락.push(이름),
     waitUntil: async (조건: () => Promise<boolean>) => {
       if (!(await 조건())) throw new Error('timeout');

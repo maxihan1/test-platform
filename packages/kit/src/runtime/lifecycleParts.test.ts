@@ -17,7 +17,6 @@ function 가짜폰(caps: Record<string, unknown> = { appPackage: 'com.shop', app
     terminateApp: async (꾸러미: string) => 기록('terminateApp', 꾸러미),
     activateApp: async (꾸러미: string) => 기록('activateApp', 꾸러미),
     getContexts: async () => ['NATIVE_APP', 'WEBVIEW_com.shop'],
-    getWindowHandles: async () => [],
     switchContext: async () => undefined,
     waitUntil: async (조건: () => Promise<boolean>) => {
       if (!(await 조건())) throw new Error('timeout');

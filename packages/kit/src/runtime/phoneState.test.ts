@@ -56,7 +56,6 @@ function 가짜폰(처음: Partial<상태> = {}, 막을?: (명령: string, 인�
     },
     deleteSession: async () => void 받는다('deleteSession'),
     getContexts: async () => ['NATIVE_APP', 'WEBVIEW_com.shop'],
-    getWindowHandles: async () => [],
     switchContext: async () => undefined,
     waitUntil: async (조건: () => Promise<boolean>) => {
       if (!(await 조건())) throw new Error('timeout');
