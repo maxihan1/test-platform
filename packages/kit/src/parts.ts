@@ -2,7 +2,6 @@
 // 판정(verify) · 절차(test · test.step) · 선언(defineCase)을 여기로 내보내지 않는다 — 도우미에 판정을 숨길 길이 생기고 E2E 「만들기」 판별이 그 금지를 믿는다
 
 export {
-  권한상태에서,
   권한창답하기,
   글자들,
   길게누르기,
@@ -19,9 +18,9 @@ export {
   키보드완료,
   토스트글,
   type 권한답,
-  type 바꿀권한,
   type 앱요소,
 } from './runtime/appParts.js';
+export { 권한상태에서, type 바꿀권한 } from './runtime/appPermission.js';
 export { 끌어놓기, 벌리기, 오므리기, 요소안에서밀기, 요소위에그리기, type 미는방향, type 요소안점 } from './runtime/gestureParts.js';
 export { 칸비우기, 클립보드쓰기, 클립보드읽기, 키누르기, 포커스칸에치기, type 폰키 } from './runtime/inputParts.js';
 export { 스크롤해서찾기, 줄찾기, type 목록설정 } from './runtime/listParts.js';
