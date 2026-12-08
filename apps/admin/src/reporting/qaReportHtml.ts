@@ -88,8 +88,12 @@ export const 리포트스타일 = `<style>
 .step-head .verdict,.assert .verdict{ width:40px; text-align:right; }
 .step-head .ms,.card-head .ms{ flex:none; width:64px; text-align:right; }
 .assert{ padding-right:72px; }
+/* 실행 중단 표시가 판정 뒤에 붙는 줄은 소요 칸 자리까지 써서 문장 칸을 넓힌다 */
+.assert:has(.blocker){ padding-right:6px; }
 .qa-table td.n,.qa-table th.n{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.qa-table td.s,.qa-table th.s{ white-space:nowrap; }
+/* 짧은 글 · 번호 칸은 한 줄로 둔다. word-break 를 풀지 않으면 표가 칸 폭을 글자보다 좁게 잡아 글자가 칸 밖으로 나간다 */
+.qa-table td.s,.qa-table th.s,.v-line > .id{ white-space:nowrap; word-break:normal; }
+.qa-table .v-line:has(> .id){ min-width:max-content; }
 /* 「비기능 검증」 구분 띠 — 기능 구획과 비기능 구획 사이. 구획 머리(.part)보다 한 단 위라 선 사이에 글을 둔다 */
 .divide{ display:flex; align-items:center; gap:12px; margin:40px 0 0; font-size:13px; font-weight:600; color:var(--chrome); letter-spacing:.06em; }
 .divide::before,.divide::after{ content:''; flex:1; border-top:1.5px solid var(--ink); }
@@ -109,6 +113,8 @@ export const 리포트스타일 = `<style>
 /* 폰에서 HTML 을 열 때 — A4 폭(186mm)이면 옆으로 밀린다. 화면 폭에 맞추고 표는 칸 안에서 줄을 바꾼다 */
 @media screen and (max-width:760px){
   body{ font-size:14px; }
+  /* 좁은 화면에서 판정 칸을 번호 폭에 고정하면 문장 칸이 한 글자 폭이 된다. 판정 표시는 다음 줄로 내린다 */
+  .qa-table .v-line:has(> .id){ min-width:0; flex-wrap:wrap; }
   .doc{ width:auto; padding:16px; }
   .cover{ flex-direction:column-reverse; gap:6px; }
   .tbl{ overflow-x:auto; }
@@ -131,6 +137,10 @@ export const 리포트스타일 = `<style>
 const 판정꼴: Record<string, string> = { Pass: 'c-pass', Fail: 'c-fail', 미달: 'c-fail', 'Not tested': 'c-na', Unread: 'c-na', '미커버(못 읽음)': 'c-na', '실행 안 함': 'c-na', 적용됨: 'c-na' };
 const 격자꼴: Record<string, string> = { [격자칸.OK]: 'g-ok', [격자칸.PENDING]: 'g-sus', [격자칸.CONFIRMED]: 'g-def', [격자칸.NOT_DEFECT]: 'g-faint', [격자칸.UNCHECKED]: 'g-faint', [빈글.기록없음]: 'g-faint' };
 
+// 요구사항 · 케이스 번호(CAT-REQ-010 · CAT-FN-STAGE-010 · FR-1.2)는 칸 폭이 모자라도 한 줄로 둔다(2026-12-08 사용자).
+// 끝이 -숫자 인 것만 번호로 본다. 모델명(SM-S918N)은 길면 꺾여도 된다
+const 번호꼴 = /^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-\d+(\.\d+)*$/;
+
 // 판정 칸의 줄은 「<케이스> <판정>」 이거나 판정 하나다 — 판정 낱말만 색 칩으로 뗀다
 function 판정줄(줄: string): string {
   const 낱말 = Object.keys(판정꼴).find((w) => 줄 === w || 줄.endsWith(` ${w}`));
@@ -138,7 +148,7 @@ function 판정줄(줄: string): string {
   const 앞 = 줄.slice(0, 줄.length - 낱말.length).trim();
   // 판정 하나뿐인 칸(성능 목표 표)은 칩을 머리 글자 아래 왼쪽에 둔다 — 빈 이름 칸이 칩을 오른쪽 끝으로 밀었다
   if (앞 === '') return `<div><span class="chip ${판정꼴[낱말]}">${낱말}</span></div>`;
-  return `<div class="v-line"><span>${안전(앞)}</span><span class="chip ${판정꼴[낱말]}">${낱말}</span></div>`;
+  return `<div class="v-line"><span${번호꼴.test(앞) ? ' class="id"' : ''}>${안전(앞)}</span><span class="chip ${판정꼴[낱말]}">${낱말}</span></div>`;
 }
 
 // 0 이 아닌 실패 · 미달 수는 빨간 굵은 글자로 — 결과 요약에서 먼저 눈에 걸려야 한다(시안 B).
@@ -154,7 +164,10 @@ function 표(d: Extract<덩이, { 꼴: '표' }>, 미리: boolean): string[] {
   // 격자는 머리(폰 이름)가 여럿이라 다 붙이면 A4 폭을 넘는다
   const 짧은한도 = d.격자 === true ? 7 : 9;
   // 짧은 글만 든 열(구분 · 출처 · 판정 전 · Android 앱)은 줄을 안 바꾼다 — 폰 폭에서 「신/규」처럼 한 글자씩 꺾였다
-  const 짧은열 = (i: number) => d.머리.length > 0 && 본줄.length > 0 && (d.머리[i] ?? '').length <= 짧은한도 && 본줄.every((z) => (z.칸[i] ?? '').length <= 짧은한도);
+  // 번호 칸은 길어도 한 줄이다. 추적표 끝의 "요구사항에 안 걸린 케이스" 줄처럼 번호 자리가 — 인 줄은 판단에서 뺀다
+  const 번호열 = (i: number) => 본줄.some((z) => 번호꼴.test(z.칸[i] ?? '')) && 본줄.every((z) => 번호꼴.test(z.칸[i] ?? '') || ['', '—'].includes(z.칸[i] ?? ''));
+  const 짧은열 = (i: number) =>
+    d.머리.length > 0 && 본줄.length > 0 && (번호열(i) || ((d.머리[i] ?? '').length <= 짧은한도 && 본줄.every((z) => (z.칸[i] ?? '').length <= 짧은한도)));
   const n = (i: number) => (숫자열(i) ? ' class="n"' : 짧은열(i) ? ' class="s"' : '');
   const 칸 = (글: string, i: number, 고리?: string | null) => {
     if (고리 !== undefined && 고리 !== null) return `<td${n(i)}><a href="${안전(고리)}" target="_blank" rel="noreferrer">${안전(글)}</a></td>`;
