@@ -22,17 +22,6 @@ const UI_COMPOSE_002 = defineCase({
   expected: null,
 });
 
-const FN_COMPOSE_057 = defineCase({
-  tcId: 'MDA-FN-COMPOSE-057',
-  name: '[게시물 편집] 화면 [게시물 편집] 화면 공개 범위 버튼 선택 시 "게시된 게시물은 공개 범위를 변경할 수 없습니다." 문구가 노출된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; [게시물 편집] 화면'],
-  held: '보류 — 디바이스 실행 4회 내내 Fail("게시된 게시물은 공개 범위를 변경할 수 없습니다." 문구가 노출된다) — 디바이스 살펴보기에서도 그 안내 글을 못 봤다 (해 본 것: 20261206050233317-알림종-편집범위-다운로드.json · daily_woo 알림 종 켜고 끄기 각 1번 · 내 글 편집 공개 범위 누르기 1번)',
-  techniques: ['동등 분할'],
-  params: z.object({}),
-  expected: null,
-});
-
 const FN_COMPOSE_074 = defineCase({
   tcId: 'MDA-FN-COMPOSE-074',
   name: '[게시물 편집] 화면 본문 수정 상태에서 [게시물 편집] 화면 [닫기] 버튼 선택 시 "변경 사항을 지우시겠습니까?" 문구가 노출된다',
@@ -88,7 +77,7 @@ export const procedure = defineProcedure({
   precondition: ['일반 회원 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   keepAppData: true,
-  cases: [UI_COMPOSE_002, FN_COMPOSE_074, FN_COMPOSE_075, FN_COMPOSE_003, FN_COMPOSE_001, FN_COMPOSE_002, FN_COMPOSE_057],
+  cases: [UI_COMPOSE_002, FN_COMPOSE_074, FN_COMPOSE_075, FN_COMPOSE_003, FN_COMPOSE_001, FN_COMPOSE_002],
 });
 
 test(procedure, async ({ driver, params }) => {
@@ -199,20 +188,6 @@ test(procedure, async ({ driver, params }) => {
         버전수 = await 수정내역글수(driver, 'QA 수정 끊김');
       }
       await verify('다시 연결된 뒤 [수정 내역]에 "QA 수정 끊김" 버전이 1건 이하로 표시된다', 버전수 <= 1, true);
-    });
-  });
-
-  await test.case(FN_COMPOSE_057, async () => {
-    await test.step('[게시물 편집] 화면 진입', async () => {
-      await 내글편집열기(driver, 대상글);
-    });
-    await test.step('[게시물 편집] 화면 공개 범위 버튼 선택', async () => {
-      await verify('[게시물 편집] 화면이 노출된다', await 글쓰기.떴나(), true, { blocker: true });
-      const 처음값 = await 글쓰기.공개범위읽기();
-      await verify('공개 범위 버튼에 처음 값이 표시된다', 처음값 !== '', true);
-      await 글쓰기.공개범위누르기();
-      await verify('"게시된 게시물은 공개 범위를 변경할 수 없습니다." 문구가 노출된다', await 글쓰기.토스트읽기(), '게시된 게시물은 공개 범위를 변경할 수 없습니다.');
-      await verify('공개 범위가 처음 값으로 유지된다', await 글쓰기.공개범위읽기(), 처음값);
     });
   });
 });

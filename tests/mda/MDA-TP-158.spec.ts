@@ -1,5 +1,5 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
-import { 될때까지, 보이나 } from '@platform/kit/parts';
+import { 될때까지 } from '@platform/kit/parts';
 import { z } from 'zod';
 
 import { 앱목록만들기, 앱목록지우기, 확인창버튼글들 } from './helpers/list-filter.helper.js';
@@ -88,26 +88,6 @@ const FN_LIST_009 = defineCase({
   expected: null,
 });
 
-const FN_LIST_012 = defineCase({
-  tcId: 'MDA-FN-LIST-012',
-  name: 'mute_jang 프로필 [목록에 추가] 화면에서 [QA 목록] 체크 시 [QA 목록] 체크박스가 체크된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; 앱에서 만든 "QA 목록"; 일반 회원이 시드 mute_jang 팔로우 상태'],
-  held: '보류 — [목록에 추가] 화면 목록 줄에 체크 상태를 담은 화면 요소가 없다. 아이콘과 목록 이름만 읽힌다 (해 본 것: 20261205090657597-목록에추가.json · [목록에 추가] 화면 열기 1번)',
-  params: null,
-  expected: null,
-});
-
-const FN_LIST_013 = defineCase({
-  tcId: 'MDA-FN-LIST-013',
-  name: 'mute_jang 프로필 [목록에 추가] 화면에서 [QA 목록] 체크 해제 시 [QA 목록] 체크박스가 체크 해제된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; mute_jang 이 "QA 목록" 구성원인 상태'],
-  held: '보류 — [목록에 추가] 화면 목록 줄에 체크 상태를 담은 화면 요소가 없다. 아이콘과 목록 이름만 읽힌다 (해 본 것: 20261205090657597-목록에추가.json · [목록에 추가] 화면 열기 1번)',
-  params: null,
-  expected: null,
-});
-
 export const procedure = defineProcedure({
   procId: 'MDA-TP-158',
   name: '목록을 만들며 이름 검사와 구성원 검색을 보고 프로필에서 목록에 넣고 뺀 뒤 지운다',
@@ -115,7 +95,7 @@ export const procedure = defineProcedure({
   precondition: ['일반 회원 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   keepAppData: true,
-  cases: [UI_LIST_004, FN_LIST_004, FN_LIST_005, UI_LIST_009, FN_LIST_014, UI_LIST_005, FN_LIST_008, FN_LIST_009, FN_LIST_012, FN_LIST_013],
+  cases: [UI_LIST_004, FN_LIST_004, FN_LIST_005, UI_LIST_009, FN_LIST_014, UI_LIST_005, FN_LIST_008, FN_LIST_009],
 });
 
 test(procedure, async ({ driver }) => {
@@ -257,22 +237,6 @@ test(procedure, async ({ driver }) => {
       await 사람검색.검색어넣기('fan_ryu');
       await verify('fan_ryu 계정이 검색 결과에 표시되지 않는다', await 사람검색.결과보이나('fan_ryu', 5_000), false);
       await 사람검색.뒤로누르기();
-    });
-  });
-
-  await test.case(FN_LIST_012, async () => {
-    await test.step('mute_jang 프로필 [목록에 추가] 화면에서 [QA 목록] 체크', async () => {
-      await verify('앱 화면이 노출된다', await 보이나(driver, 'id=android:id/content'), true, { blocker: true });
-      await verify('[QA 목록] 체크박스가 체크된다', false, true);
-      await verify('"QA 목록" 구성원 목록에 mute_jang 이 표시된다', false, true);
-    });
-  });
-
-  await test.case(FN_LIST_013, async () => {
-    await test.step('mute_jang 프로필 [목록에 추가] 화면에서 [QA 목록] 체크 해제', async () => {
-      await verify('앱 화면이 노출된다', await 보이나(driver, 'id=android:id/content'), true, { blocker: true });
-      await verify('[QA 목록] 체크박스가 체크 해제된다', false, true);
-      await verify('"QA 목록" 구성원 목록에 mute_jang 이 표시되지 않는다', false, true);
     });
   });
 });

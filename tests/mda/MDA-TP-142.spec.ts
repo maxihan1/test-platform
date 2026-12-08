@@ -32,18 +32,6 @@ const FN_PROFILE_001 = defineCase({
   expected: null,
 });
 
-const UI_PROFILE_009 = defineCase({
-  tcId: 'MDA-UI-PROFILE-009',
-  name: '인증 링크 항목이 초록 배경으로 표시된다',
-  platforms: ['android'],
-  precondition: ['프로필 고쳐도 되는 계정 로그인 상태; 인증된 링크 프로필 항목이 있는 계정'],
-  held: '보류 — 인증 링크 항목의 초록 배경은 화면 요소 속성으로 읽히지 않는다. 인증 링크 아이콘만 읽힌다 (해 본 것: 20261205111017017-다른서버프로필.json · 다른 서버 계정 프로필 열기 1번)',
-  params: z.object({
-    인증링크계정: z.string().describe('인증된 링크 프로필 항목이 있는 계정 사용자명'),
-  }),
-  expected: null,
-});
-
 const FN_PROFILE_002 = defineCase({
   tcId: 'MDA-FN-PROFILE-002',
   name: '[남의 프로필] 화면 지난해 이전 가입 계정 프로필 진입 시 [가입] 날짜가 연도로 표시된다',
@@ -80,7 +68,7 @@ export const procedure = defineProcedure({
   precondition: ['프로필 고쳐도 되는 계정 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   keepAppData: true,
-  cases: [FN_PROFILE_001, FN_PROFILE_002, UI_PROFILE_008, UI_PROFILE_010, UI_PROFILE_011, UI_PROFILE_009],
+  cases: [FN_PROFILE_001, FN_PROFILE_002, UI_PROFILE_008, UI_PROFILE_010, UI_PROFILE_011],
 });
 
 test(procedure, async ({ driver, params }) => {
@@ -175,14 +163,6 @@ test(procedure, async ({ driver, params }) => {
       await 내프로필로();
       await verify('[Show all fields] 버튼이 노출된다', await 목록글자있나(driver, 'Show all fields', 'scroller'), true);
       await 프로필.당겨새로고침();
-    });
-  });
-
-  await test.case(UI_PROFILE_009, async ({ params }) => {
-    await test.step('인증된 링크 항목이 있는 프로필 진입', async () => {
-      await 남의프로필열기(driver, params.인증링크계정);
-      await verify('[남의 프로필] 화면이 노출된다', await 프로필.떴나(), true, { blocker: true });
-      await verify('인증 링크 항목이 초록 배경으로 표시된다', await 프로필.항목칸보이나(), true);
     });
   });
 

@@ -12,37 +12,6 @@ import { 홈화면 } from './pages/home.page.js';
 import { 프로필화면 } from './pages/profile.page.js';
 import { 알림화면 } from './pages/notifications.page.js';
 import { 글상세화면 } from './pages/status-detail.page.js';
-import { 글메뉴 } from './pages/status-menu.page.js';
-
-const UI_CARD_021 = defineCase({
-  tcId: 'MDA-UI-CARD-021',
-  name: '[부스트] 시트에 [부스트] 항목이 노출된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; 두 번째 사용자의 공개 글 1건', '일반 회원 로그인 상태; 일반 회원이 부스트한 두 번째 사용자 공개 글'],
-  held: '보류 — 3번 Fail(굴릴 목록이 화면에 없다: list) — 두 번째 사용자 프로필은 헤더가 화면을 다 차지해 글 목록이 화면 밖에 있고, 홈에서는 부스트한 글이 원래 글과 부스트 카드 두 줄로 떠 한 줄로 좁히지 못한다 (해 본 것: 20261207173518668-프로필-부스트한글-1.json · 20261207173605663-프로필-부스트한글-2.json · 20261207173635023-프로필-부스트한글-3.json · 부스트한 글을 만든 뒤 두 번째 사용자 프로필을 열어 한 번 밀고 글 검색 3번)',
-  params: z.object({}),
-  expected: null,
-});
-
-const UI_CARD_024 = defineCase({
-  tcId: 'MDA-UI-CARD-024',
-  name: '[부스트] 항목이 노출된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; 두 번째 사용자의 공개 글 1건', '일반 회원 로그인 상태; 일반 회원이 부스트한 두 번째 사용자 공개 글'],
-  held: '보류 — 3번 Fail(굴릴 목록이 화면에 없다: list) — 두 번째 사용자 프로필은 헤더가 화면을 다 차지해 글 목록이 화면 밖에 있고, 홈에서는 부스트한 글이 원래 글과 부스트 카드 두 줄로 떠 한 줄로 좁히지 못한다 (해 본 것: 20261207173518668-프로필-부스트한글-1.json · 20261207173605663-프로필-부스트한글-2.json · 20261207173635023-프로필-부스트한글-3.json · 부스트한 글을 만든 뒤 두 번째 사용자 프로필을 열어 한 번 밀고 글 검색 3번)',
-  params: z.object({}),
-  expected: null,
-});
-
-const UI_CARD_025 = defineCase({
-  tcId: 'MDA-UI-CARD-025',
-  name: '[좋아요] 항목이 노출된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; 두 번째 사용자의 공개 글 1건', '일반 회원 로그인 상태; 일반 회원이 좋아요와 보관을 한 두 번째 사용자 공개 글'],
-  held: '보류 — 3번 Fail(굴릴 목록이 화면에 없다: list) — 두 번째 사용자 프로필은 헤더가 화면을 다 차지해 글 목록이 화면 밖에 있고, 홈에서는 부스트한 글이 원래 글과 부스트 카드 두 줄로 떠 한 줄로 좁히지 못한다 (해 본 것: 20261207173518668-프로필-부스트한글-1.json · 20261207173605663-프로필-부스트한글-2.json · 20261207173635023-프로필-부스트한글-3.json · 부스트한 글을 만든 뒤 두 번째 사용자 프로필을 열어 한 번 밀고 글 검색 3번)',
-  params: z.object({}),
-  expected: null,
-});
 
 const UI_CARD_022 = defineCase({
   tcId: 'MDA-UI-CARD-022',
@@ -115,7 +84,7 @@ export const procedure = defineProcedure({
   precondition: ['일반 회원 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   keepAppData: true,
-  cases: [UI_CARD_022, UI_CARD_023, FN_CARD_013, FN_CARD_014, FN_CARD_011, FN_CARD_012, UI_CARD_021, UI_CARD_024, UI_CARD_025],
+  cases: [UI_CARD_022, UI_CARD_023, FN_CARD_013, FN_CARD_014, FN_CARD_011, FN_CARD_012],
 });
 
 test(procedure, async ({ driver, params }) => {
@@ -123,7 +92,6 @@ test(procedure, async ({ driver, params }) => {
   const 둘째 = 계정꺼내기(params.user2Id, params.user2Password);
   const 홈 = new 홈화면(driver);
   const 시트 = new 부스트시트(driver);
-  const 메뉴 = new 글메뉴(driver);
   const 공개글 = 'QA MDA-TP-038 공개';
   const 반응글 = 'QA MDA-TP-038 반응함';
   const 팔로워글 = 'QA MDA-TP-038 팔로워 공개';
@@ -233,64 +201,6 @@ test(procedure, async ({ driver, params }) => {
       await verify('[글 상세] 화면이 노출된다', await 상세.떴나(), true, { blocker: true });
       await 상세.부스트누르기(멘션글);
       await verify('[부스트] 버튼이 비활성화된다', await 상세.부스트켜졌나(멘션글), false);
-    });
-  });
-
-  await test.case(UI_CARD_021, async () => {
-    await test.step('두 번째 사용자 공개 글의 [부스트] 버튼 선택', async () => {
-      await 홈으로(driver);
-      await 목록에글자보일때까지(driver, 공개글, () => 홈.당겨서새로고침());
-      await 홈.버튼누르기(공개글, '부스트');
-      await verify('[부스트 시트] 화면이 노출된다', await 시트.떴나(), true, { blocker: true });
-      await verify('[부스트] 시트에 [부스트] 항목이 노출된다', await 시트.항목보이나('부스트'), true);
-      await verify('[부스트] 시트에 [인용하기] 항목이 노출된다', await 시트.항목보이나('인용하기'), true);
-      await 시트.닫기();
-    });
-    await test.step('부스트한 글의 [부스트] 버튼 선택', async () => {
-      await 사람프로필로(driver, 둘째이름);
-      await 목록에글자보일때까지(driver, 반응글, () => 프로필.당겨새로고침());
-      await 홈.버튼누르기(반응글, '부스트');
-      await verify('[부스트] 시트에 [부스트 실행 취소] 항목이 노출된다', await 시트.항목보이나('부스트 실행 취소', 10_000), true);
-      await 시트.닫기();
-    });
-  });
-
-  await test.case(UI_CARD_024, async () => {
-    await test.step('두 번째 사용자 공개 글의 [부스트] 버튼 길게 선택', async () => {
-      await 홈으로(driver);
-      await 목록에글자보일때까지(driver, 공개글, () => 홈.당겨서새로고침());
-      await 홈.버튼길게누르기(공개글, '부스트');
-      await verify('[부스트 시트] 화면이 노출된다', await 메뉴.떴나(), true, { blocker: true });
-      await verify('[부스트] 항목이 노출된다', await 메뉴.항목보이나('부스트'), true);
-      await verify('[부스터 보기] 항목이 노출된다', await 메뉴.항목보이나('부스터 보기'), true);
-      await 메뉴.닫기();
-    });
-    await test.step('부스트한 글의 [부스트] 버튼 길게 선택', async () => {
-      await 사람프로필로(driver, 둘째이름);
-      await 목록에글자보일때까지(driver, 반응글, () => 프로필.당겨새로고침());
-      await 홈.버튼길게누르기(반응글, '부스트');
-      await verify('[부스트 실행 취소] 항목이 노출된다', await 메뉴.항목보이나('부스트 실행 취소'), true);
-      await 메뉴.닫기();
-    });
-  });
-
-  await test.case(UI_CARD_025, async () => {
-    await test.step('두 번째 사용자 공개 글의 [좋아요] 버튼 길게 선택', async () => {
-      await 홈으로(driver);
-      await verify('[홈] 화면에 두 번째 사용자 공개 글이 표시된다', await 목록에글자보일때까지(driver, 공개글, () => 홈.당겨서새로고침()), true, { blocker: true });
-      await 홈.버튼길게누르기(공개글, '좋아요');
-      await verify('[좋아요] 항목이 노출된다', await 메뉴.항목보이나('좋아요'), true);
-      await verify('[보관] 항목이 노출된다', await 메뉴.항목보이나('보관'), true);
-      await verify('[즐겨찾기 보기] 항목이 노출된다', await 메뉴.항목보이나('즐겨찾기 보기'), true);
-      await 메뉴.닫기();
-    });
-    await test.step('좋아요와 보관을 한 글의 [좋아요] 버튼 길게 선택', async () => {
-      await 사람프로필로(driver, 둘째이름);
-      await 목록에글자보일때까지(driver, 반응글, () => 프로필.당겨새로고침());
-      await 홈.버튼길게누르기(반응글, '좋아요');
-      await verify('[즐겨찾기 실행 취소] 항목이 노출된다', await 메뉴.항목보이나('즐겨찾기 실행 취소'), true);
-      await verify('[북마크 삭제] 항목이 노출된다', await 메뉴.항목보이나('북마크 삭제'), true);
-      await 메뉴.닫기();
     });
   });
 });

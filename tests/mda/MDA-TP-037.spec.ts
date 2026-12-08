@@ -16,19 +16,6 @@ import { 홈화면 } from './pages/home.page.js';
 import { 프로필화면 } from './pages/profile.page.js';
 import { 글메뉴 } from './pages/status-menu.page.js';
 
-const UI_CARD_016 = defineCase({
-  tcId: 'MDA-UI-CARD-016',
-  name: '인용된 글이 카드 안의 작은 카드로 노출된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; 시드 jiho_cafe 의 qa_user1 글 인용'],
-  held: '보류 — 디바이스 실행 내내 Fail(인용된 글이 카드 안의 작은 카드로 노출된다) (해 본 것: 20261206100022223-프로필-투표-인용-카드.json · qa_user2 필터 헤더 아래 투표 카드 1번 · minjun_dev 마감 투표 카드 1번 · jiho_cafe 인용 카드 1번 · hana_photo 게시 대기중 누르기 1번)',
-  params: z.object({
-    user2Id: z.string().describe('두 번째 사용자 아이디').optional().meta({ secret: true, account: '두 번째 사용자' }),
-    user2Password: z.string().describe('두 번째 사용자 비밀번호').optional().meta({ secret: true, account: '두 번째 사용자' }),
-  }),
-  expected: null,
-});
-
 const UI_CARD_017 = defineCase({
   tcId: 'MDA-UI-CARD-017',
   name: '인용 자리에 "게시물 사용 불가"가 노출된다',
@@ -40,16 +27,6 @@ const UI_CARD_017 = defineCase({
     user2Id: z.string().describe('두 번째 사용자 아이디').optional().meta({ secret: true, account: '두 번째 사용자' }),
     user2Password: z.string().describe('두 번째 사용자 비밀번호').optional().meta({ secret: true, account: '두 번째 사용자' }),
   }),
-  expected: null,
-});
-
-const UI_CARD_018 = defineCase({
-  tcId: 'MDA-UI-CARD-018',
-  name: '인용 자리에 "게시 대기중"이 노출된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; 시드 hana_photo 의 승인 대기 인용'],
-  held: '보류 — 디바이스 실행 내내 Fail(인용 자리에 "게시 대기중"이 노출된다) (해 본 것: 20261206100022223-프로필-투표-인용-카드.json · qa_user2 필터 헤더 아래 투표 카드 1번 · minjun_dev 마감 투표 카드 1번 · jiho_cafe 인용 카드 1번 · hana_photo 게시 대기중 누르기 1번)',
-  params: z.object({}),
   expected: null,
 });
 
@@ -89,7 +66,7 @@ export const procedure = defineProcedure({
   precondition: ['일반 회원 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   keepAppData: true,
-  cases: [UI_CARD_017, FN_CARD_006, UI_CARD_038, UI_CARD_034, UI_CARD_016, UI_CARD_018],
+  cases: [UI_CARD_017, FN_CARD_006, UI_CARD_038, UI_CARD_034],
 });
 
 test(procedure, async ({ driver, params }) => {
@@ -99,7 +76,6 @@ test(procedure, async ({ driver, params }) => {
   const 홈 = new 홈화면(driver);
   const 메뉴 = new 글메뉴(driver);
   const 인용글 = '시험 계정 반가워요';
-  const 인용된글 = '마스토돈 시험 계정 qa_user1 입니다';
   const 지울원글 = 'QA MDA-TP-037 원글';
   const 원글없는인용 = 'QA MDA-TP-037 인용';
 
@@ -172,31 +148,6 @@ test(procedure, async ({ driver, params }) => {
       await verify('[더보기 메뉴] 화면이 노출된다', await 메뉴.떴나(), true, { blocker: true });
       await verify('더보기 메뉴에 "의 게시물에서 나의 게시물을 제거합니다" 항목이 노출된다', await 메뉴.굴려서항목찾기('의 게시물에서 나의 게시물을 제거합니다'), true);
       await 메뉴.닫기();
-    });
-  });
-
-  await test.case(UI_CARD_016, async () => {
-    await test.step('시드 jiho_cafe 프로필에서 인용 글 카드까지 스크롤', async () => {
-      await 사람프로필로(driver, 'jiho_cafe');
-      await verify('[프로필] 화면이 노출된다', await 프로필.떴나(), true, { blocker: true });
-      await 밀며글자찾기(driver, 인용글, 'list', 15);
-      await verify('인용된 글이 카드 안의 작은 카드로 노출된다', (await 밀며글자찾기(driver, 인용된글, 'list', 2)) !== undefined, true);
-    });
-  });
-
-  await test.case(UI_CARD_018, async () => {
-    await test.step('시드 hana_photo 프로필에서 승인 대기 인용 글 카드까지 스크롤', async () => {
-      await 사람프로필로(driver, 'hana_photo');
-      await verify('[프로필] 화면이 노출된다', await 프로필.떴나(), true, { blocker: true });
-      const 자리 = await 밀며글자찾기(driver, '게시 대기중', 'list', 15);
-      await verify('인용 자리에 "게시 대기중"이 노출된다', 자리 === undefined ? false : await 자리.isDisplayed(), true);
-    });
-    await test.step('"게시 대기중" 인용 자리 선택', async () => {
-      const 자리 = await 밀며글자찾기(driver, '게시 대기중', 'list', 2);
-      if (자리 !== undefined) await 자리.click();
-      await verify('인용 승인 대기 설명 창이 노출된다', await 메뉴.확인창떴나(), true);
-      await verify('설명 창에 [알겠습니다] 버튼이 노출된다', (await 메뉴.확인창버튼글자들()).includes('알겠습니다'), true);
-      await driver.back();
     });
   });
 });

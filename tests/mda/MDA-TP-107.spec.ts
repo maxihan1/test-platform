@@ -1,5 +1,5 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
-import { 될때까지, 뜰때까지, 보이나 } from '@platform/kit/parts';
+import { 될때까지, 뜰때까지 } from '@platform/kit/parts';
 import { z } from 'zod';
 
 import { 목록안글자포함, 사용자명 } from './helpers/app.helper.js';
@@ -44,16 +44,6 @@ const FN_HOME_020 = defineCase({
   expected: null,
 });
 
-const FN_HOME_026 = defineCase({
-  tcId: 'MDA-FN-HOME-026',
-  name: '홈 목록을 조금 스크롤한 뒤 하단 [프로필] 탭 선택 시 서버의 홈 읽음 위치가 홈 맨 위에 있던 글로 조회된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; [홈] 화면'],
-  held: '보류 — 서버의 홈 읽음 위치 API 경로가 가이드 · 앱 조작 맵에 없다 (해 본 것: 20261205111438251-홈읽음위치.json · 홈 밀고 프로필 탭 1번)',
-  params: null,
-  expected: null,
-});
-
 const FN_HOME_022 = defineCase({
   tcId: 'MDA-FN-HOME-022',
   name: '[홈] 화면 두 번째 사용자 새 글 19건 게시 후 홈 새로고침 시 홈 목록에 빈틈 줄이 노출되지 않는다',
@@ -83,16 +73,6 @@ const FN_HOME_024 = defineCase({
   expected: null,
 });
 
-const FN_HOME_025 = defineCase({
-  tcId: 'MDA-FN-HOME-025',
-  name: '"친구" 목록 피드 진입 시 "친구" 목록 피드의 "스포일러" 글에 "스포일러" 필터가 적용되어 표시된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; 시드 필터 "스포일러"; "친구" 목록에 두 번째 사용자 추가; 두 번째 사용자가 "스포일러" 가 든 글 1건 게시'],
-  held: '보류 — 시드 "친구" 목록에 두 번째 사용자를 넣는 목록 구성원 API 경로가 가이드 · 앱 조작 맵에 없다 (해 본 것: 20261205121838778-친구목록추가.json · 두 번째 사용자 프로필 메뉴 열기 1번)',
-  params: null,
-  expected: null,
-});
-
 export const procedure = defineProcedure({
   procId: 'MDA-TP-107',
   name: '홈에서 남의 새 글이 들어오는 때와 새로고침 · 필터 · 읽음 위치를 본다',
@@ -100,7 +80,7 @@ export const procedure = defineProcedure({
   precondition: ['일반 회원 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   keepAppData: true,
-  cases: [FN_HOME_019, FN_HOME_012, FN_HOME_020, FN_HOME_022, FN_HOME_023, FN_HOME_024, FN_HOME_026, FN_HOME_025],
+  cases: [FN_HOME_019, FN_HOME_012, FN_HOME_020, FN_HOME_022, FN_HOME_023, FN_HOME_024],
 });
 
 test(procedure, async ({ driver, params }) => {
@@ -205,20 +185,6 @@ test(procedure, async ({ driver, params }) => {
       await 홈.당겨서새로고침();
       await verify('[홈] 화면 글쓰기 버튼이 노출된다', await 홈.떴나(), true, { blocker: true });
       await verify('"스포일러" 가 든 글에 "스포일러" 필터가 적용되어 표시된다', await 목록에글자보일때까지(driver, '필터와 일치함', () => 홈.당겨서새로고침()), true);
-    });
-  });
-
-  await test.case(FN_HOME_026, async () => {
-    await test.step('홈 목록을 조금 스크롤한 뒤 하단 [프로필] 탭 선택', async () => {
-      await verify('앱 화면이 노출된다', await 보이나(driver, 'id=android:id/content'), true, { blocker: true });
-      await verify('서버의 홈 읽음 위치가 홈 맨 위에 있던 글로 조회된다', false, true);
-    });
-  });
-
-  await test.case(FN_HOME_025, async () => {
-    await test.step('"친구" 목록 피드 진입', async () => {
-      await verify('앱 화면이 노출된다', await 보이나(driver, 'id=android:id/content'), true, { blocker: true });
-      await verify('"친구" 목록 피드의 "스포일러" 글에 "스포일러" 필터가 적용되어 표시된다', false, true);
     });
   });
 });

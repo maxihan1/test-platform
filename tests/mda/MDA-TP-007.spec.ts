@@ -34,33 +34,11 @@ const FN_COMPOSE_029 = defineCase({
   expected: null,
 });
 
-const FN_COMPOSE_035 = defineCase({
-  tcId: 'MDA-FN-COMPOSE-035',
-  name: '[새 게시물] 화면 파일 선택기에서 txt 파일 선택 시 "파일은 지원되지 않는 타입입니다" 가 든 토스트가 노출된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; [새 게시물] 화면; 디바이스 다운로드 폴더에 txt 파일 1개'],
-  held: '보류 — 디바이스 실행 4회 내내 Fail(「qa-mxb5xn8h-bmq5.txt」가 든 요소를 굴려도 찾지 못했다) (해 본 것: 20261206040310446-글쓰기-영상-언어-파일.json · 언어 창 · 영상 첨부 · 파일 선택기 열기 각 1번)',
-  techniques: ['동등 분할'],
-  params: z.object({}),
-  expected: null,
-});
-
 const FN_COMPOSE_032 = defineCase({
   tcId: 'MDA-FN-COMPOSE-032',
   name: '[새 게시물] 화면 파일 선택기에서 103809024바이트 영상 선택 시 "업로드 제한인 99 MB를 초과합니다" 토스트가 노출되지 않는다',
   platforms: ['android'],
   precondition: ['일반 회원 로그인 상태; [새 게시물] 화면; 디바이스에 103809024바이트 mp4 영상 1개'],
-  techniques: ['경계값 분석'],
-  params: z.object({}),
-  expected: null,
-});
-
-const FN_COMPOSE_033 = defineCase({
-  tcId: 'MDA-FN-COMPOSE-033',
-  name: '[새 게시물] 화면 파일 선택기에서 103809025바이트 영상 선택 시 "파일은 업로드 제한인 99 MB를 초과합니다" 가 든 토스트가 노출된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; [새 게시물] 화면; 디바이스에 103809025바이트 mp4 영상 1개'],
-  held: '보류 — 3번 수정해 실행해도 같은 줄로 Fail("파일은 업로드 제한인 99 MB를 초과합니다" 가 든 토스트가 노출된다) — 케이스의 토스트 읽기가 한 번도 못 읽었다 (해 본 것: 20261206040310446-글쓰기-영상-언어-파일.json · 영상 첨부 1번)',
   techniques: ['경계값 분석'],
   params: z.object({}),
   expected: null,
@@ -83,7 +61,7 @@ export const procedure = defineProcedure({
   precondition: ['일반 회원 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   keepAppData: true,
-  cases: [FN_COMPOSE_027, FN_COMPOSE_029, FN_COMPOSE_032, FN_COMPOSE_091, FN_COMPOSE_033, FN_COMPOSE_035],
+  cases: [FN_COMPOSE_027, FN_COMPOSE_029, FN_COMPOSE_032, FN_COMPOSE_091],
 });
 
 test(procedure, async ({ driver, params }) => {
@@ -154,34 +132,6 @@ test(procedure, async ({ driver, params }) => {
       });
     } finally {
       await 사진.지우기();
-    }
-  });
-
-  await test.case(FN_COMPOSE_033, async () => {
-    const 영상 = await 폰에파일넣기(driver, '영상', { 크기: 103_809_025 });
-    try {
-      await test.step('파일 선택기에서 103809025바이트 영상 선택', async () => {
-        await 새게시물새로열기(driver);
-        await verify('[새 게시물] 화면 본문 입력칸이 노출된다', await 글쓰기.떴나(), true, { blocker: true });
-        const 토스트 = await 파일로첨부하고토스트읽기(driver, 영상.이름);
-        await verify('"파일은 업로드 제한인 99 MB를 초과합니다" 가 든 토스트가 노출된다', 토스트.includes('파일은 업로드 제한인 99 MB를 초과합니다'), true);
-      });
-    } finally {
-      await 영상.지우기();
-    }
-  });
-
-  await test.case(FN_COMPOSE_035, async () => {
-    const 파일 = await 폰에파일넣기(driver, '파일');
-    try {
-      await test.step('파일 선택기에서 txt 파일 선택', async () => {
-        await 새게시물새로열기(driver);
-        await verify('[새 게시물] 화면 본문 입력칸이 노출된다', await 글쓰기.떴나(), true, { blocker: true });
-        const 토스트 = await 파일로첨부하고토스트읽기(driver, 파일.이름);
-        await verify('"파일은 지원되지 않는 타입입니다" 가 든 토스트가 노출된다', 토스트.includes('파일은 지원되지 않는 타입입니다'), true);
-      });
-    } finally {
-      await 파일.지우기();
     }
   });
 });

@@ -60,16 +60,6 @@ const FN_NOTI_015 = defineCase({
   expected: null,
 });
 
-const FN_STORE_003 = defineCase({
-  tcId: 'MDA-FN-STORE-003',
-  name: '[알림 제외 조건] 화면 웹에서 바꾼 뒤 [알림 제외 조건…] 창 진입 시 [나를 팔로우하지 않는 사람들] 체크박스가 체크 상태로 표시된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; 웹에서 [나를 팔로우하지 않는 사람들] 조건을 필터로 바꾼 상태'],
-  held: '보류 — 다른 앱 로그인 — 웹에서 알림 정책을 변경하려면 Chrome 웹 로그인을 해야 하고, 알림 정책을 변경하는 API 도우미도 없다',
-  params: z.object({}),
-  expected: null,
-});
-
 const UI_NOTI_003 = defineCase({
   tcId: 'MDA-UI-NOTI-003',
   name: '[알림] 메뉴에 [알림 제외 조건…] 항목이 노출된다',
@@ -115,7 +105,7 @@ export const procedure = defineProcedure({
   precondition: ['일반 회원 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   keepAppData: true,
-  cases: [UI_NOTI_022, FN_NOTI_017, FN_NOTI_013, FN_NOTI_014, FN_NOTI_015, UI_NOTI_003, UI_NOTI_021, FN_NOTI_005, FN_NOTI_006, FN_STORE_003],
+  cases: [UI_NOTI_022, FN_NOTI_017, FN_NOTI_013, FN_NOTI_014, FN_NOTI_015, UI_NOTI_003, UI_NOTI_021, FN_NOTI_005, FN_NOTI_006],
 });
 
 test(procedure, async ({ driver, params }) => {
@@ -280,14 +270,6 @@ test(procedure, async ({ driver, params }) => {
       });
       await 탭줄로돌아가기(driver);
       await 새계정맞춰저장(false);
-    });
-  });
-  await test.case(FN_STORE_003, async () => {
-    await test.step('웹에서 바꾼 뒤 [알림 제외 조건…] 창 진입', async () => {
-      await 창열기();
-      await verify('[알림 제외 조건] 화면이 노출된다', await 창.떴나(), true, { blocker: true });
-      await verify('[나를 팔로우하지 않는 사람들] 체크박스가 체크 상태로 표시된다', await 창.체크됐나('나를 팔로우하지 않는 사람들'), true);
-      await driver.back();
     });
   });
 

@@ -1,7 +1,7 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
-import { 가입결과기다리기, 가입값만들기, 가입양식새로열기, 가입이름만들기, 가입칸오류읽기, 시스템토스트떴나 } from './helpers/signup.helper.js';
+import { 가입결과기다리기, 가입값만들기, 가입양식새로열기, 가입이름만들기, 가입칸오류읽기 } from './helpers/signup.helper.js';
 import { 시작화면열기 } from './helpers/start.helper.js';
 import { 계정만들기화면 } from './pages/signup.page.js';
 
@@ -52,23 +52,12 @@ const FN_SIGNUP_045 = defineCase({
   expected: null,
 });
 
-const FN_SIGNUP_038 = defineCase({
-  tcId: 'MDA-FN-SIGNUP-038',
-  name: '[계정 만들기] 화면 칸을 못 찾는 오류가 나는 값으로 [다음] 버튼 선택 시 가입 오류 토스트가 노출된다',
-  platforms: ['android'],
-  precondition: ['로그아웃 상태; [계정 만들기] 화면; 사용자명과 이메일, 두 암호 칸에 유효 값 입력 상태'],
-  techniques: ['동등 분할'],
-  held: '보류 — 칸을 못 찾는 가입 오류 — 서버가 칸 없는 가입 오류로 응답하게 할 방법이 없다. 서버 선택 화면에서 가입 화면까지 가 봤다 (해 본 것: 20261205105312903-초대링크만료.json · 가입 경로 서버 선택 1번)',
-  params: z.object({}),
-  expected: null,
-});
-
 export const procedure = defineProcedure({
   procId: 'MDA-TP-096',
   name: '가입 양식 — 사용자명 · 비밀번호 형식과 길이 오류로 보내 서버 문구를 본다',
   platforms: ['android'],
   precondition: ['로그아웃 상태'],
-  cases: [FN_SIGNUP_039, FN_SIGNUP_046, FN_SIGNUP_044, FN_SIGNUP_045, FN_SIGNUP_038],
+  cases: [FN_SIGNUP_039, FN_SIGNUP_046, FN_SIGNUP_044, FN_SIGNUP_045],
 });
 
 test(procedure, async ({ driver, params }) => {
@@ -118,16 +107,6 @@ test(procedure, async ({ driver, params }) => {
       await 가입.모두적기({ ...가입값만들기(), 암호: 값.암호, '암호 확인': 값.암호 });
       await 가입.다음누르기();
       await verify('암호 입력칸 아래 서버 오류 문구가 노출된다', (await 가입칸오류읽기(driver, '암호')) !== '', true);
-    });
-  });
-
-  await test.case(FN_SIGNUP_038, async () => {
-    await test.step('칸을 못 찾는 오류가 나는 값으로 [다음] 버튼 선택', async () => {
-      await 가입양식새로열기(driver, 초대링크);
-      await verify('[계정 만들기] 화면이 노출된다', await 가입.떴나(), true, { blocker: true });
-      await 가입.모두적기(가입값만들기());
-      await 가입.다음누르기();
-      await verify('가입 오류 토스트가 노출된다', await 시스템토스트떴나(driver), true);
     });
   });
 });

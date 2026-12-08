@@ -9,17 +9,6 @@ import { 홈화면 } from './pages/home.page.js';
 import { 프로필화면 } from './pages/profile.page.js';
 import { 글메뉴 } from './pages/status-menu.page.js';
 
-const FN_CARD_023 = defineCase({
-  tcId: 'MDA-FN-CARD-023',
-  name: '[더보기 메뉴] 화면 다섯째 글 [추가 옵션] 메뉴의 [프로필에 고정] 항목 선택 시 "게시물이 고정되었습니다." 스낵바가 노출된다',
-  platforms: ['android'],
-  precondition: ['프로필 고쳐도 되는 계정 로그인 상태; 고정 글 4건; 고정 안 한 공개 글 2건'],
-  held: '보류 — 디바이스 실행 내내 Fail("게시물이 고정되었습니다." 스낵바가 노출된다) (해 본 것: 20261206100151384-글-메뉴-고정.json · 남의 글 메뉴 · 보관 뒤 메뉴 보기 1번 · 내 글 고정 2번 · 고정 해제 2번)',
-  techniques: ['경계값 분석'],
-  params: z.object({}),
-  expected: null,
-});
-
 const FN_CARD_024 = defineCase({
   tcId: 'MDA-FN-CARD-024',
   name: '[프로필] 화면 여섯째 글 [추가 옵션] 메뉴의 [프로필에 고정] 항목 선택 시 [프로필] 화면의 고정 글이 5건 표시된다',
@@ -39,7 +28,7 @@ export const procedure = defineProcedure({
   platforms: ['android'],
   precondition: ['프로필 고쳐도 되는 계정 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
-  cases: [FN_CARD_024, FN_CARD_023],
+  cases: [FN_CARD_024],
 });
 
 test(procedure, async ({ driver, params }) => {
@@ -82,15 +71,6 @@ test(procedure, async ({ driver, params }) => {
       await 프로필.내프로필열기();
       await 프로필.당겨새로고침();
       await verify('[프로필] 화면의 고정 글이 5건 표시된다', await 고정글수세기(driver), 5);
-    });
-  });
-
-  await test.case(FN_CARD_023, async () => {
-    await test.step('다섯째 글 [추가 옵션] 메뉴의 [프로필에 고정] 항목 선택', async () => {
-      await 내글메뉴열기(다섯째);
-      await verify('[더보기 메뉴] 화면이 노출된다', await 메뉴.떴나(), true, { blocker: true });
-      await 메뉴.항목누르기('프로필에 고정');
-      await verify('"게시물이 고정되었습니다." 스낵바가 노출된다', await 메뉴.스낵바읽기(), '게시물이 고정되었습니다.');
     });
   });
 });

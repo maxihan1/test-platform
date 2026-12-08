@@ -28,16 +28,6 @@ const UI_NOTISET_003 = defineCase({
   expected: null,
 });
 
-const FN_NOTISET_005 = defineCase({
-  tcId: 'MDA-FN-NOTISET-005',
-  name: '[알림 설정] 화면 [부스트] 체크 해제 시 서버 푸시 구독의 부스트 알림 값이 꺼짐으로 저장된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; 알림 종류 [부스트] 체크'],
-  held: '보류 — 서버 푸시 구독은 앱이 받은 토큰으로만 읽힌다 (해 본 것: 20261205105748207-설정알림과암호.json · 설정 알림 열기 1번)',
-  params: z.object({}),
-  expected: null,
-});
-
 const UI_NOTISET_002 = defineCase({
   tcId: 'MDA-UI-NOTISET-002',
   name: '[모두 일시 중지] 부제가 "끄기"로 표시된다',
@@ -81,7 +71,7 @@ export const procedure = defineProcedure({
   precondition: ['일반 회원 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   keepAppData: true,
-  cases: [UI_NOTISET_004, UI_NOTISET_003, UI_NOTISET_002, UI_NOTISET_001, FN_NOTISET_003, UI_NOTISET_006, FN_NOTISET_005],
+  cases: [UI_NOTISET_004, UI_NOTISET_003, UI_NOTISET_002, UI_NOTISET_001, FN_NOTISET_003, UI_NOTISET_006],
 });
 
 test(procedure, async ({ driver, params }) => {
@@ -177,16 +167,6 @@ test(procedure, async ({ driver, params }) => {
       await verify('"에 알림이 다시 시작됩니다." 배너가 노출된다', 글들.some((글) => 글.endsWith('에 알림이 다시 시작됩니다.')), true);
       await verify('배너에 [지금 재개] 버튼이 노출된다', 글들.includes('지금 재개'), true);
       if (await 설정.일시중지켜졌나()) await 설정.일시중지스위치누르기();
-    });
-  });
-  await test.case(FN_NOTISET_005, async () => {
-    await test.step('[부스트] 체크 해제', async () => {
-      await 설정열기();
-      await verify('[알림 설정] 화면이 노출된다', await 설정.떴나(), true, { blocker: true });
-      if (!(await 설정.체크됐나('부스트'))) await 설정.체크누르기('부스트');
-      await 설정.체크누르기('부스트');
-      await verify('서버 푸시 구독의 부스트 알림 값이 꺼짐으로 저장된다', '푸시 구독 값은 앱이 받은 토큰으로만 읽혀 안 읽힘', '꺼짐');
-      await 설정.체크누르기('부스트');
     });
   });
 

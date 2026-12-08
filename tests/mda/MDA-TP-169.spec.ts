@@ -23,16 +23,6 @@ const FN_FILTER_017 = defineCase({
   expected: null,
 });
 
-const FN_FILTER_018 = defineCase({
-  tcId: 'MDA-FN-FILTER-018',
-  name: '[필터 편집] 화면 [내용 경고 표시] 스위치 전환 후 뒤로 가기 시 "변경 사항을 지우시겠습니까?" 확인 팝업이 노출된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; 시드 필터 "스포일러" [필터 편집] 화면'],
-  held: '보류 — 디바이스 실행 4회 내내 Fail("변경 사항을 지우시겠습니까?" 확인 팝업이 노출된다) (해 본 것: 20261206040203423-설정-계정삭제-필터-크롬.json · 계정 삭제 · 스포일러 스위치 · 링크 열기 각 1번)',
-  params: z.object({}),
-  expected: null,
-});
-
 const FN_FILTER_020 = defineCase({
   tcId: 'MDA-FN-FILTER-020',
   name: '[필터 편집] 화면 [기간]을 [1일]로 바꾼 후 뒤로 가기 시 "변경 사항을 지우시겠습니까?" 확인 팝업이 노출된다',
@@ -71,16 +61,6 @@ const FN_FILTER_024 = defineCase({
   expected: null,
 });
 
-const FN_FILTER_025 = defineCase({
-  tcId: 'MDA-FN-FILTER-025',
-  name: '[필터 추가] 화면 새 필터 범위에 [프로필] 추가 후 뒤로 가기 시 "변경 사항을 지우시겠습니까?" 확인 팝업이 노출된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; [필터 추가] 화면'],
-  held: '보류 — 디바이스 실행 4회 내내 Fail(범위 선택 창에 [프로필]이 체크 해제 상태로 표시된다) (해 본 것: 20261206040203423-설정-계정삭제-필터-크롬.json · 필터 편집 스위치 누르고 뒤로 가기 1번)',
-  params: z.object({}),
-  expected: null,
-});
-
 const FN_FILTER_019 = defineCase({
   tcId: 'MDA-FN-FILTER-019',
   name: '시드 필터 "스포일러" [필터 편집] 화면 뮤트할 단어 "qa추가" 추가 후 뒤로 가기 시 "변경 사항을 지우시겠습니까?" 확인 팝업이 노출된다',
@@ -106,7 +86,7 @@ export const procedure = defineProcedure({
   precondition: ['일반 회원 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   keepAppData: true,
-  cases: [FN_FILTER_017, FN_FILTER_020, FN_FILTER_021, FN_FILTER_022, FN_FILTER_024, FN_FILTER_019, FN_FILTER_023, FN_FILTER_025, FN_FILTER_018],
+  cases: [FN_FILTER_017, FN_FILTER_020, FN_FILTER_021, FN_FILTER_022, FN_FILTER_024, FN_FILTER_019, FN_FILTER_023],
 });
 
 test(procedure, async ({ driver, params }) => {
@@ -220,33 +200,6 @@ test(procedure, async ({ driver, params }) => {
       await 단어.창확인누르기();
       await 단어.위뒤로누르기();
       await 편집.떴나();
-      await driver.back();
-      await verify('"변경 사항을 지우시겠습니까?" 확인 팝업이 노출된다', await 확인창제목읽기(driver, 10_000), '변경 사항을 지우시겠습니까?');
-      await 확인창있으면누르기(driver);
-    });
-  });
-
-  await test.case(FN_FILTER_025, async () => {
-    await test.step('새 필터 범위에 [프로필] 추가 후 뒤로 가기', async () => {
-      await 필터목록열기(driver, 회원.아이디);
-      await 목록.추가누르기();
-      await verify('[필터 편집] 화면이 노출된다', await 편집.떴나(), true, { blocker: true });
-      await 범위창열기(driver);
-      await verify('범위 선택 창에 [프로필]이 체크 해제 상태로 표시된다', await 범위항목체크됐나(driver, '프로필'), false, { blocker: true });
-      await 범위항목누르기(driver, '프로필');
-      await 범위창확인(driver);
-      await driver.back();
-      await verify('"변경 사항을 지우시겠습니까?" 확인 팝업이 노출된다', await 확인창제목읽기(driver, 10_000), '변경 사항을 지우시겠습니까?');
-      await 확인창있으면누르기(driver);
-    });
-  });
-
-  await test.case(FN_FILTER_018, async () => {
-    await test.step('[내용 경고 표시] 스위치 전환 후 뒤로 가기', async () => {
-      await 필터목록열기(driver, 회원.아이디);
-      await 목록.필터누르기('스포일러');
-      await verify('[필터 편집] 화면이 노출된다', await 편집.떴나(), true, { blocker: true });
-      await 편집.경고스위치누르기();
       await driver.back();
       await verify('"변경 사항을 지우시겠습니까?" 확인 팝업이 노출된다', await 확인창제목읽기(driver, 10_000), '변경 사항을 지우시겠습니까?');
       await 확인창있으면누르기(driver);

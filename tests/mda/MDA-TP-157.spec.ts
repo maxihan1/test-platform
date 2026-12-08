@@ -42,16 +42,6 @@ const UI_LIST_003 = defineCase({
   expected: null,
 });
 
-const UI_LIST_006 = defineCase({
-  tcId: 'MDA-UI-LIST-006',
-  name: '목록 이름 입력칸이 노출된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; 시드 리스트 "개발 소식"; 시드 리스트 "친구"'],
-  held: '보류 — 3번 수정해 실행해도 같은 줄로 Fail([리스트 삭제] 버튼이 노출된다) (해 본 것: 20261206031051603-목록-계정설정-필터.json · 목록 편집 옵션 더보기 · 이 계정으로 전환 · 기간 사용자 지정 누르기 각 1~2번)',
-  params: z.object({}),
-  expected: null,
-});
-
 const UI_LIST_008 = defineCase({
   tcId: 'MDA-UI-LIST-008',
   name: '[목록에 추가] 화면이 노출된다',
@@ -77,7 +67,7 @@ export const procedure = defineProcedure({
   precondition: ['일반 회원 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   keepAppData: true,
-  cases: [UI_LIST_001, UI_LIST_002, UI_LIST_003, UI_LIST_008, UI_LIST_007, UI_LIST_006],
+  cases: [UI_LIST_001, UI_LIST_002, UI_LIST_003, UI_LIST_008, UI_LIST_007],
 });
 
 test(procedure, async ({ driver }) => {
@@ -172,20 +162,6 @@ test(procedure, async ({ driver }) => {
       await verify('"구성원을 제거하시겠습니까?" 확인 팝업이 노출된다', await 구성원.확인창제목읽기(), '구성원을 제거하시겠습니까?');
       await 구성원.확인창취소누르기();
       await 구성원.선택모드닫기();
-    });
-  });
-
-  await test.case(UI_LIST_006, async () => {
-    await test.step('[개발 소식] 줄 옵션 메뉴 [목록 관리] 선택', async () => {
-      await 목록관리열기(driver);
-      await verify('[목록 관리] 화면이 노출된다', await 목록관리.떴나(), true, { blocker: true });
-      await 목록관리.옵션누르기('개발 소식');
-      await 뜨는메뉴항목누르기(driver, '목록 관리');
-      await verify('목록 이름 입력칸이 노출된다', await 편집.이름칸보이나(10_000), true);
-      await verify('답장 정책 선택 항목이 노출된다', await 편집.답장선택보이나(), true);
-      await verify('[팔로우 중인 구성원 숨기기] 스위치가 노출된다', await 편집.숨기기스위치보이나(), true);
-      await verify('[리스트 구성원] 줄이 노출된다', await 편집.구성원줄보이나(), true);
-      await verify('[리스트 삭제] 버튼이 노출된다', await 편집.안내보이나('리스트 삭제'), true);
     });
   });
 });

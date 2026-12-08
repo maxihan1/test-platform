@@ -92,17 +92,6 @@ const FN_HOME_011 = defineCase({
   expected: null,
 });
 
-const FN_HOME_028 = defineCase({
-  tcId: 'MDA-FN-HOME-028',
-  name: '[홈] 화면 라이브 피드 비활성 서버에서 상단 제목 선택 시 드롭다운에 [실시간 피드] 항목이 노출되지 않는다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; [홈] 화면; 서버 라이브 피드 비활성 상태'],
-  techniques: ['동등 분할'],
-  held: '보류 — 테스트 계정 없음 — 관리자 계정은 웹 로그인이 2단계 인증 화면에 머물러 토큰을 못 받는다',
-  params: z.object({}),
-  expected: null,
-});
-
 export const procedure = defineProcedure({
   procId: 'MDA-TP-106',
   name: '홈 드롭다운을 열어 피드 항목과 목록 · 해시태그 하위를 본다',
@@ -110,7 +99,7 @@ export const procedure = defineProcedure({
   precondition: ['일반 회원 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   keepAppData: true,
-  cases: [UI_HOME_001, UI_HOME_002, UI_HOME_003, UI_HOME_005, FN_HOME_009, FN_HOME_027, UI_HOME_008, UI_HOME_007, FN_HOME_011, FN_HOME_028],
+  cases: [UI_HOME_001, UI_HOME_002, UI_HOME_003, UI_HOME_005, FN_HOME_009, FN_HOME_027, UI_HOME_008, UI_HOME_007, FN_HOME_011],
 });
 
 test(procedure, async ({ driver }) => {
@@ -224,15 +213,6 @@ test(procedure, async ({ driver }) => {
       const 글쓰기 = new 글쓰기화면(driver);
       await 글쓰기.홈에서열기();
       await verify('[새 게시물] 화면이 노출된다', await 글쓰기.떴나(), true);
-    });
-  });
-
-  await test.case(FN_HOME_028, async () => {
-    await test.step('라이브 피드 비활성 서버에서 상단 제목 선택', async () => {
-      await 홈피드로돌아가기(driver);
-      await verify('[홈] 화면 글쓰기 버튼이 노출된다', await 홈.떴나(), true, { blocker: true });
-      await 홈.드롭다운열기();
-      await verify('드롭다운에 [실시간 피드] 항목이 노출되지 않는다', await 홈.드롭다운항목보이나('실시간 피드', 3_000), false);
     });
   });
 });

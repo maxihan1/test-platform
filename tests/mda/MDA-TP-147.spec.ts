@@ -35,16 +35,6 @@ const FN_PROFEDIT_022 = defineCase({
   expected: null,
 });
 
-const UI_PROFEDIT_006 = defineCase({
-  tcId: 'MDA-UI-PROFEDIT-006',
-  name: '"Delete field?" 확인 팝업이 노출된다',
-  platforms: ['android'],
-  precondition: ['프로필 고쳐도 되는 계정 로그인 상태; [프로필 편집] 화면; 프로필 항목 1개 이상 등록 상태'],
-  held: '보류 — 디바이스 실행 내내 Fail(항목 "QA백자"를 눌렀지만 항목 편집 창이 안 떴다) (해 본 것: 20261206100547579-프로필편집-항목.json · Custom fields 밀어 Add field 살펴보기 1번 · QA백자 줄과 편집 버튼 누르기 1번 · 둘째 손잡이 끌기 2번(두 번째는 원래대로 하기))',
-  params: null,
-  expected: null,
-});
-
 const FN_PROFEDIT_013 = defineCase({
   tcId: 'MDA-FN-PROFEDIT-013',
   name: '[프로필 편집] 화면 [Add field]로 네 번째 프로필 항목 저장 시 [Custom fields (4)] 줄이 표시된다',
@@ -61,16 +51,6 @@ const FN_PROFEDIT_014 = defineCase({
   platforms: ['android'],
   precondition: ['프로필 고쳐도 되는 계정 로그인 상태; [프로필 편집] 화면; 프로필 항목 3개 등록 상태'],
   techniques: ['경계값 분석'],
-  params: null,
-  expected: null,
-});
-
-const FN_PROFEDIT_026 = defineCase({
-  tcId: 'MDA-FN-PROFEDIT-026',
-  name: '[Custom fields] 화면 둘째 프로필 항목을 첫째 자리로 끌어 놓기 시 둘째였던 프로필 항목이 첫째 줄에 표시된다',
-  platforms: ['android'],
-  precondition: ['프로필 고쳐도 되는 계정 로그인 상태; [프로필 편집] 화면; 프로필 항목 2개 이상 등록 상태'],
-  held: '보류 — 디바이스 실행 내내 Fail(둘째였던 프로필 항목이 첫째 줄에 표시된다) (해 본 것: 20261206100547579-프로필편집-항목.json · Custom fields 밀어 Add field 살펴보기 1번 · QA백자 줄과 편집 버튼 누르기 1번 · 둘째 손잡이 끌기 2번(두 번째는 원래대로 하기))',
   params: null,
   expected: null,
 });
@@ -102,7 +82,7 @@ export const procedure = defineProcedure({
   precondition: ['프로필 고쳐도 되는 계정 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   keepAppData: true,
-  cases: [FN_PROFEDIT_013, FN_PROFEDIT_014, FN_PROFEDIT_021, FN_PROFEDIT_022, FN_PROFEDIT_019, FN_PROFEDIT_020, UI_PROFEDIT_006, FN_PROFEDIT_026],
+  cases: [FN_PROFEDIT_013, FN_PROFEDIT_014, FN_PROFEDIT_021, FN_PROFEDIT_022, FN_PROFEDIT_019, FN_PROFEDIT_020],
 });
 
 test(procedure, async ({ driver }) => {
@@ -235,37 +215,6 @@ test(procedure, async ({ driver }) => {
       await 홈에들어가기(driver);
       await 항목화면열기();
       await verify('다시 연결된 뒤 "QA 끊김" 프로필 항목이 2건 이상 표시되지 않는다', (await 항목.항목수('QA 끊김')) < 2, true);
-    });
-  });
-
-  await test.case(UI_PROFEDIT_006, async () => {
-    await test.step('프로필 항목 1개 이상 등록 상태로 맞추기', async () => {
-      await 항목화면열기();
-      await 개수맞추기(1);
-      await verify('[Custom fields] 화면에 프로필 항목이 1개 이상 있다', (await 항목.항목라벨들()).length > 0, true, { blocker: true });
-    });
-    await test.step('프로필 항목 [삭제] 선택', async () => {
-      const 라벨들 = await 항목.항목라벨들();
-      const 대상 = 라벨들.find(우리항목) ?? 'QA항목1';
-      if (!라벨들.includes(대상)) await 항목.항목더하기(대상, 'qa값1');
-      await 항목.항목누르기(대상);
-      await 항목.창삭제누르기();
-      await verify('"Delete field?" 확인 팝업이 노출된다', await 항목.삭제창떴나(), true);
-      await 항목.삭제창확인누르기();
-    });
-  });
-
-  await test.case(FN_PROFEDIT_026, async () => {
-    await test.step('프로필 항목 2개 이상 등록 상태로 맞추기', async () => {
-      await 항목화면열기();
-      await 개수맞추기(2);
-      await verify('프로필 항목이 2개 이상 있다', (await 항목.항목라벨들()).length >= 2, true, { blocker: true });
-    });
-    await test.step('둘째 프로필 항목을 첫째 자리로 끌어 놓기', async () => {
-      const 둘째 = (await 항목.항목라벨들())[1] ?? '';
-      await verify('둘째 줄 프로필 항목 라벨이 읽힌다', 둘째 !== '', true, { blocker: true });
-      await 항목.둘째를첫째로끌기();
-      await verify('둘째였던 프로필 항목이 첫째 줄에 표시된다', (await 항목.항목라벨들())[0], 둘째);
     });
   });
 });

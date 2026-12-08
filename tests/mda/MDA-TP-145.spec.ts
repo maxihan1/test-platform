@@ -1,5 +1,5 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
-import { 될때까지, 뒤로보냈다오기, 폰상태에서, 보이나 } from '@platform/kit/parts';
+import { 될때까지, 뒤로보냈다오기, 폰상태에서 } from '@platform/kit/parts';
 import { z } from 'zod';
 
 import { 창닫고탭화면으로, 프로필편집열기, 자기소개되돌리기, 확인창떴나 } from './helpers/profile.helper.js';
@@ -89,23 +89,13 @@ const FN_PROFEDIT_010 = defineCase({
   expected: null,
 });
 
-const UI_PROFEDIT_011 = defineCase({
-  tcId: 'MDA-UI-PROFEDIT-011',
-  name: '"저장 중…" 문구가 노출된다',
-  platforms: ['android'],
-  precondition: ['프로필 고쳐도 되는 계정 로그인 상태; [자기소개] 편집 화면'],
-  held: '보류 — 잠깐 떴다 사라지는 진행 창이라 화면을 찍기 전에 사라진다 (해 본 것: 20261205111412517-게시보호막.json · 게시 뒤 진행 창 찍기 1번)',
-  params: null,
-  expected: null,
-});
-
 export const procedure = defineProcedure({
   procId: 'MDA-TP-145',
   name: '자기소개를 고쳐 저장하며 글자 한도와 저장 실패를 보고 입력 중 뒤로 가거나 앱을 내렸다 올린다',
   platforms: ['android'],
   precondition: ['프로필 고쳐도 되는 계정 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
-  cases: [FN_PROFEDIT_037, FN_PROFEDIT_008, FN_PROFEDIT_009, FN_PROFEDIT_036, FN_PROFEDIT_011, FN_PROFEDIT_012, FN_PROFEDIT_010, UI_PROFEDIT_011],
+  cases: [FN_PROFEDIT_037, FN_PROFEDIT_008, FN_PROFEDIT_009, FN_PROFEDIT_036, FN_PROFEDIT_011, FN_PROFEDIT_012, FN_PROFEDIT_010],
 });
 
 test(procedure, async ({ driver }) => {
@@ -240,13 +230,6 @@ test(procedure, async ({ driver }) => {
       await 소개화면.저장두번누르기();
       const 읽음 = await 내프로필소개((글) => 글 === params.소개);
       await verify('내 프로필 자기소개가 "QA 소개 두번" 하나로 표시된다', 읽음, params.소개);
-    });
-  });
-
-  await test.case(UI_PROFEDIT_011, async () => {
-    await test.step('자기소개 변경 후 [저장] 버튼 선택', async () => {
-      await verify('앱 화면이 노출된다', await 보이나(driver, 'id=android:id/content'), true, { blocker: true });
-      await verify('"저장 중…" 문구가 노출된다', false, true);
     });
   });
 });

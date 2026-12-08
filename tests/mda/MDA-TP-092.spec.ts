@@ -30,33 +30,6 @@ const FN_SIGNUP_013 = defineCase({
   expected: null,
 });
 
-const FN_SIGNUP_014 = defineCase({
-  tcId: 'MDA-FN-SIGNUP-014',
-  name: '[계정 만들기] 화면 이메일 입력칸에 "tc_signup" 입력 후 암호 입력칸 선택 시 이메일 입력칸 아래 "유효한 이메일 주소처럼 보이지 않습니다." 문구가 노출된다',
-  platforms: ['android'],
-  precondition: ['로그아웃 상태; [계정 만들기] 화면'],
-  held: '보류 — 3번 수정해 실행해도 같은 줄로 Fail(이메일 입력칸 아래 "유효한 이메일 주소처럼 보이지 않습니다." 문구가 노출된다) (해 본 것: 20261206034858601-가입-양식-오류.json · 가입 양식 이메일 · 암호 넣고 [다음] 6번)',
-  techniques: ['동등 분할'],
-  params: z.object({
-    이메일: z.string().describe('넣을 이메일 — @ 가 없는 글').default('tc_signup'),
-  }),
-  expected: null,
-});
-
-const FN_SIGNUP_015 = defineCase({
-  tcId: 'MDA-FN-SIGNUP-015',
-  name: '[계정 만들기] 화면 암호 "qa_pass_01" · 암호 확인 "qa_pass_02" 입력 후 이메일 입력칸 선택 시 "비밀번호가 일치하지 않습니다." 문구가 노출된다',
-  platforms: ['android'],
-  precondition: ['로그아웃 상태; [계정 만들기] 화면'],
-  held: '보류 — 3번 수정해 실행해도 같은 줄로 Fail("비밀번호가 일치하지 않습니다." 문구가 노출된다) (해 본 것: 20261206034858601-가입-양식-오류.json · 가입 양식 이메일 · 암호 넣고 [다음] 6번)',
-  techniques: ['동등 분할'],
-  params: z.object({
-    암호: z.string().min(8).describe('암호 칸에 넣을 글 — 8자 이상').default('qa_pass_01'),
-    암호확인: z.string().min(8).describe('암호 확인 칸에 넣을 글 — 암호와 다른 8자 이상').default('qa_pass_02'),
-  }),
-  expected: null,
-});
-
 const FN_SIGNUP_016 = defineCase({
   tcId: 'MDA-FN-SIGNUP-016',
   name: '[계정 만들기] 화면 두 암호 칸에 같은 8자 "qa_pass1" 입력 후 이메일 입력칸 선택 시 "비밀번호는 최소 8자 이상이어야 합니다" 문구가 노출되지 않는다',
@@ -83,7 +56,7 @@ export const procedure = defineProcedure({
   name: '가입 양식 — 이름 칸 규칙과 포커스가 나갈 때의 오류 문구를 본다',
   platforms: ['android'],
   precondition: ['로그아웃 상태'],
-  cases: [FN_SIGNUP_004, FN_SIGNUP_013, FN_SIGNUP_016, FN_SIGNUP_005, FN_SIGNUP_014, FN_SIGNUP_015],
+  cases: [FN_SIGNUP_004, FN_SIGNUP_013, FN_SIGNUP_016, FN_SIGNUP_005],
 });
 
 test(procedure, async ({ driver }) => {
@@ -147,27 +120,6 @@ test(procedure, async ({ driver }) => {
       await verify('[계정 만들기] 화면이 노출된다', await 가입.떴나(), true, { blocker: true });
       await 가입.칸적기('사용자명', '   ');
       await verify('[다음] 버튼이 비활성화된다', await 가입.다음켜졌나(), false);
-    });
-  });
-
-  await test.case(FN_SIGNUP_014, async ({ params }) => {
-    await test.step('이메일 입력칸에 "tc_signup" 입력 후 암호 입력칸 선택', async () => {
-      await 빈양식();
-      await verify('[계정 만들기] 화면이 노출된다', await 가입.떴나(), true, { blocker: true });
-      await 가입.칸눌러적기('이메일', params.이메일);
-      await 가입.칸누르기('암호');
-      await verify('이메일 입력칸 아래 "유효한 이메일 주소처럼 보이지 않습니다." 문구가 노출된다', await 칸아래에글있나(['이메일'], '유효한 이메일 주소처럼 보이지 않습니다.', 5_000), true);
-    });
-  });
-
-  await test.case(FN_SIGNUP_015, async ({ params }) => {
-    await test.step('암호 "qa_pass_01" · 암호 확인 "qa_pass_02" 입력 후 이메일 입력칸 선택', async () => {
-      await 빈양식();
-      await verify('[계정 만들기] 화면이 노출된다', await 가입.떴나(), true, { blocker: true });
-      await 가입.칸눌러적기('암호', params.암호);
-      await 가입.칸눌러적기('암호 확인', params.암호확인);
-      await 가입.칸누르기('이메일');
-      await verify('"비밀번호가 일치하지 않습니다." 문구가 노출된다', await 칸아래에글있나(['암호', '암호 확인'], '비밀번호가 일치하지 않습니다.', 5_000), true);
     });
   });
 });

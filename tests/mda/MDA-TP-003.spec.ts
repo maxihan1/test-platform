@@ -1,5 +1,5 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
-import { 뒤로보냈다오기, 보이나 } from '@platform/kit/parts';
+import { 뒤로보냈다오기 } from '@platform/kit/parts';
 import { z } from 'zod';
 
 import { 계정줄 } from './helpers/app.helper.js';
@@ -97,16 +97,6 @@ const FN_COMPOSE_079 = defineCase({
   expected: null,
 });
 
-const FN_COMPOSE_069 = defineCase({
-  tcId: 'MDA-FN-COMPOSE-069',
-  name: '"QA 게시 보호막" 본문으로 [게시] 버튼 선택 시 화면 위에 보호막이 노출된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; [새 게시물] 화면; 본문 입력칸에 "QA 게시 보호막" 입력 상태', '일반 회원 로그인 상태; "QA 게시 보호막" 게시 진행 중'],
-  held: '보류 — 게시 중 보호막과 진행 막대는 게시 순간에만 떠서 화면을 찍기 전에 사라진다 (해 본 것: 20261205111412517-게시보호막.json · 글 게시 1번)',
-  params: null,
-  expected: null,
-});
-
 export const procedure = defineProcedure({
   procId: 'MDA-TP-003',
   name: '글쓰기 — 빈 글을 닫아 보고 쓰던 글을 버릴지 묻는 창을 본 뒤 글을 게시한다',
@@ -114,7 +104,7 @@ export const procedure = defineProcedure({
   precondition: ['일반 회원 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   keepAppData: true,
-  cases: [UI_COMPOSE_003, FN_COMPOSE_014, FN_COMPOSE_015, FN_COMPOSE_076, FN_COMPOSE_077, FN_COMPOSE_072, FN_COMPOSE_073, FN_COMPOSE_078, FN_COMPOSE_079, FN_COMPOSE_069],
+  cases: [UI_COMPOSE_003, FN_COMPOSE_014, FN_COMPOSE_015, FN_COMPOSE_076, FN_COMPOSE_077, FN_COMPOSE_072, FN_COMPOSE_073, FN_COMPOSE_078, FN_COMPOSE_079],
 });
 
 test(procedure, async ({ driver, params }) => {
@@ -222,17 +212,6 @@ test(procedure, async ({ driver, params }) => {
       await 글쓰기.떴나();
       await verify('본문 입력칸에 "QA 유지"가 표시된다', await 글쓰기.본문읽기(), 'QA 유지');
       await verify('[게시] 버튼이 노출된다', await 글쓰기.게시보이나(), true);
-    });
-  });
-
-  await test.case(FN_COMPOSE_069, async () => {
-    await test.step('"QA 게시 보호막" 본문으로 [게시] 버튼 선택', async () => {
-      await verify('앱 화면이 노출된다', await 보이나(driver, 'id=android:id/content'), true, { blocker: true });
-      await verify('화면 위에 보호막이 노출된다', false, true);
-      await verify('진행 막대가 노출된다', false, true);
-    });
-    await test.step('게시 진행 중 뒤로 가기 입력', async () => {
-      await verify('[새 게시물] 화면이 유지된다', false, true);
     });
   });
 });

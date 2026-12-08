@@ -1,5 +1,4 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
-import { 보이나 } from '@platform/kit/parts';
 import { z } from 'zod';
 
 import {
@@ -116,16 +115,6 @@ const FN_THREAD_002 = defineCase({
   expected: null,
 });
 
-const FN_THREAD_010 = defineCase({
-  tcId: 'MDA-FN-THREAD-010',
-  name: '미디어 추가 글의 [수정 내역] 화면 진입 시 "미디어를 추가함" 요약이 표시된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; 미디어를 추가한 일반 회원 글 1건', '일반 회원 로그인 상태; 미디어를 지운 일반 회원 글 1건', '일반 회원 로그인 상태; 미디어 순서를 바꾼 일반 회원 글 1건', '일반 회원 로그인 상태; 민감함으로 바꾼 일반 회원 글 1건', '일반 회원 로그인 상태; 민감하지 않음으로 바꾼 일반 회원 글 1건'],
-  held: '보류 — 글 편집 화면의 첨부 조각에는 대체 텍스트 편집만 있어 미디어 순서 변경 · 민감함 설정 수정 내역을 만들 길이 없고, 미디어를 업로드하는 API 경로도 가이드 · 앱 조작 맵에 없다 (해 본 것: 20261205122605332-첨부편집메뉴.json · 첨부 조각 편집 버튼 1번)',
-  params: null,
-  expected: null,
-});
-
 export const procedure = defineProcedure({
   procId: 'MDA-TP-019',
   name: '글 상세 — 수정 내역과 인용 카드 표시 · 필터에 걸린 답글을 본다',
@@ -133,7 +122,7 @@ export const procedure = defineProcedure({
   precondition: ['일반 회원 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   keepAppData: true,
-  cases: [UI_THREAD_013, UI_THREAD_015, FN_THREAD_008, FN_THREAD_009, FN_THREAD_011, FN_THREAD_012, FN_THREAD_002, UI_THREAD_014, FN_THREAD_010],
+  cases: [UI_THREAD_013, UI_THREAD_015, FN_THREAD_008, FN_THREAD_009, FN_THREAD_011, FN_THREAD_012, FN_THREAD_002, UI_THREAD_014],
 });
 
 test(procedure, async ({ driver, params }) => {
@@ -323,25 +312,6 @@ test(procedure, async ({ driver, params }) => {
       await verify('[글 상세] 화면이 노출된다', await 상세.떴나(), true, { blocker: true });
       await verify('안쪽 인용 자리에 "님에 의해 인용된 게시물" 문구가 노출된다', await 목록에글자포함보이나(driver, '님에 의해 인용된 게시물'), true);
       await verify('인용 카드가 한 단계만 표시된다', (await 목록에글자포함보이나(driver, '@jiho_cafe')) && (await 목록에글자포함보이나(driver, '님에 의해 인용된 게시물')), true);
-    });
-  });
-
-  await test.case(FN_THREAD_010, async () => {
-    await test.step('미디어 추가 글의 [수정 내역] 화면 진입', async () => {
-      await verify('앱 화면이 노출된다', await 보이나(driver, 'id=android:id/content'), true, { blocker: true });
-      await verify('"미디어를 추가함" 요약이 표시된다', false, true);
-    });
-    await test.step('미디어 삭제 글의 [수정 내역] 화면 진입', async () => {
-      await verify('"미디어를 삭제함" 요약이 표시된다', false, true);
-    });
-    await test.step('미디어 순서 변경 글의 [수정 내역] 화면 진입', async () => {
-      await verify('"미디어 순서를 바꿈" 요약이 표시된다', false, true);
-    });
-    await test.step('민감함 설정 글의 [수정 내역] 화면 진입', async () => {
-      await verify('"민감함으로 설정함" 요약이 표시된다', false, true);
-    });
-    await test.step('민감하지 않음 설정 글의 [수정 내역] 화면 진입', async () => {
-      await verify('"민감하지 않음으로 설정함" 요약이 표시된다', false, true);
     });
   });
 });

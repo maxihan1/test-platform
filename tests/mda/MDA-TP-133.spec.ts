@@ -73,27 +73,6 @@ const FN_PROFILE_010 = defineCase({
   expected: null,
 });
 
-const UI_PROFILE_021 = defineCase({
-  tcId: 'MDA-UI-PROFILE-021',
-  name: '잠긴 계정 프로필 동작 버튼이 [팔로우]로 표시된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; 일반 회원과 팔로우 관계가 없는 잠긴 계정'],
-  held: '보류 — 일반 회원과 관계가 없는 잠긴 계정 시드 없음 (해 본 것: 20261205105614812-시드프로필팔로잉.json · 시드 프로필 검색 1번)',
-  params: z.object({}),
-  expected: null,
-});
-
-const FN_PROFILE_011 = defineCase({
-  tcId: 'MDA-FN-PROFILE-011',
-  name: '[남의 프로필] 화면 정지된 계정 프로필 진입 시 동작 버튼이 비활성화된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; 서버에서 정지된 계정'],
-  techniques: ['동등 분할'],
-  held: '보류 — 테스트 계정 없음 — 관리자 계정은 웹 로그인이 2단계 인증 화면에 머물러 토큰을 못 받는다',
-  params: z.object({}),
-  expected: null,
-});
-
 export const procedure = defineProcedure({
   procId: 'MDA-TP-133',
   name: '관계가 다른 계정의 프로필을 차례로 열어 동작 버튼 문구를 본다',
@@ -101,7 +80,7 @@ export const procedure = defineProcedure({
   precondition: ['일반 회원 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   keepAppData: true,
-  cases: [UI_PROFILE_027, UI_PROFILE_020, UI_PROFILE_022, UI_PROFILE_024, UI_PROFILE_025, UI_PROFILE_026, FN_PROFILE_010, UI_PROFILE_021, FN_PROFILE_011],
+  cases: [UI_PROFILE_027, UI_PROFILE_020, UI_PROFILE_022, UI_PROFILE_024, UI_PROFILE_025, UI_PROFILE_026, FN_PROFILE_010],
 });
 
 test(procedure, async ({ driver }) => {
@@ -165,20 +144,6 @@ test(procedure, async ({ driver }) => {
   await test.case(FN_PROFILE_010, async () => {
     await test.step('blocker_baek 프로필 진입', async () => {
       await 남의프로필열기(driver, 'blocker_baek');
-      await verify('[남의 프로필] 화면이 노출된다', await 프로필.떴나(), true, { blocker: true });
-      await verify('동작 버튼이 비활성화된다', await 프로필.동작버튼켜졌나(), false);
-    });
-  });
-
-  await test.case(UI_PROFILE_021, async () => {
-    await test.step('관계 없는 잠긴 계정 프로필 진입', async () => {
-      await verify('[남의 프로필] 화면이 노출된다', await 프로필.떴나(), true, { blocker: true });
-      await verify('잠긴 계정 프로필 동작 버튼이 [팔로우]로 표시된다', await 프로필.동작버튼글읽기(), '팔로우');
-    });
-  });
-
-  await test.case(FN_PROFILE_011, async () => {
-    await test.step('정지된 계정 프로필 진입', async () => {
       await verify('[남의 프로필] 화면이 노출된다', await 프로필.떴나(), true, { blocker: true });
       await verify('동작 버튼이 비활성화된다', await 프로필.동작버튼켜졌나(), false);
     });

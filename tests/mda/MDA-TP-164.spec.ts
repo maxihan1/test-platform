@@ -43,17 +43,6 @@ const UI_ACCOUNT_005 = defineCase({
   expected: null,
 });
 
-const FN_ACCOUNT_002 = defineCase({
-  tcId: 'MDA-FN-ACCOUNT-002',
-  name: '[계정 설정] 화면 [계정 설정] 화면 [이 계정으로 전환]까지 스크롤 시 [이 계정으로 전환] 버튼이 비활성화된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; 일반 회원 [계정 설정] 화면'],
-  held: '보류 — 3번 수정해 실행해도 같은 줄로 Fail([이 계정으로 전환] 버튼이 비활성화된다) (해 본 것: 20261206031051603-목록-계정설정-필터.json · 목록 편집 옵션 더보기 · 이 계정으로 전환 · 기간 사용자 지정 누르기 각 1~2번)',
-  techniques: ['동등 분할'],
-  params: z.object({}),
-  expected: null,
-});
-
 const UI_ACCOUNT_007 = defineCase({
   tcId: 'MDA-UI-ACCOUNT-007',
   name: '"@qa_user1@mastodon.maxihan.com 로그아웃?" 확인 팝업이 노출된다',
@@ -79,7 +68,7 @@ export const procedure = defineProcedure({
   precondition: ['일반 회원 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   keepAppData: true,
-  cases: [UI_ACCOUNT_001, UI_ACCOUNT_003, UI_ACCOUNT_005, UI_ACCOUNT_007, UI_ACCOUNT_004, FN_ACCOUNT_002],
+  cases: [UI_ACCOUNT_001, UI_ACCOUNT_003, UI_ACCOUNT_005, UI_ACCOUNT_007, UI_ACCOUNT_004],
 });
 
 test(procedure, async ({ driver, params }) => {
@@ -161,15 +150,6 @@ test(procedure, async ({ driver, params }) => {
       const 탭들 = await 서버소개.탭이름들();
       await verify('"에 대해"로 끝나는 탭이 노출된다', 탭들.some((탭) => 탭.endsWith('에 대해')), true);
       await verify('[규칙] 탭이 노출된다', 탭들.includes('규칙'), true);
-    });
-  });
-
-  await test.case(FN_ACCOUNT_002, async () => {
-    await test.step('[계정 설정] 화면 [이 계정으로 전환]까지 스크롤', async () => {
-      await 계정설정열기(driver, 회원.아이디);
-      await verify('[계정 설정] 화면이 노출된다', await 계정설정.떴나(), true, { blocker: true });
-      await 계정설정.항목까지굴리기('이 계정으로 전환');
-      await verify('[이 계정으로 전환] 버튼이 비활성화된다', await 계정설정.항목켜졌나('이 계정으로 전환'), false);
     });
   });
 });

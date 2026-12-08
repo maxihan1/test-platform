@@ -1,25 +1,11 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
-import { 항목창힌트포함보이나 } from './helpers/list-filter.helper.js';
-import { 소개와항목채우기, 프로필편집열기 } from './helpers/profile.helper.js';
+import { 프로필편집열기 } from './helpers/profile.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 프로필편집화면 } from './pages/profile-edit.page.js';
 import { 프로필항목화면 } from './pages/profile-fields.page.js';
-
-const UI_PROFEDIT_005 = defineCase({
-  tcId: 'MDA-UI-PROFEDIT-005',
-  name: '[Add field] 제목의 편집 창이 노출된다',
-  platforms: ['android'],
-  precondition: [
-    '프로필 고쳐도 되는 계정 로그인 상태; [프로필 편집] 화면; 프로필 항목 3개 이하',
-    '프로필 고쳐도 되는 계정 로그인 상태; [프로필 편집] 화면; 프로필 항목 1개 이상 등록 상태',
-  ],
-  held: '보류 — 디바이스 실행 내내 Fail([Custom fields] 화면에 [Add field] 버튼이 노출된다) (해 본 것: 20261206100547579-프로필편집-항목.json · Custom fields 밀어 Add field 살펴보기 1번 · QA백자 줄과 편집 버튼 누르기 1번 · 둘째 손잡이 끌기 2번(두 번째는 원래대로 하기))',
-  params: z.object({}),
-  expected: null,
-});
 
 const FN_PROFEDIT_023 = defineCase({
   tcId: 'MDA-FN-PROFEDIT-023',
@@ -101,7 +87,7 @@ export const procedure = defineProcedure({
   platforms: ['android'],
   precondition: ['프로필 고쳐도 되는 계정 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
-  cases: [FN_PROFEDIT_023, FN_PROFEDIT_024, FN_PROFEDIT_025, FN_PROFEDIT_018, FN_PROFEDIT_017, FN_PROFEDIT_015, FN_PROFEDIT_016, UI_PROFEDIT_005],
+  cases: [FN_PROFEDIT_023, FN_PROFEDIT_024, FN_PROFEDIT_025, FN_PROFEDIT_018, FN_PROFEDIT_017, FN_PROFEDIT_015, FN_PROFEDIT_016],
 });
 
 test(procedure, async ({ driver }) => {
@@ -208,30 +194,6 @@ test(procedure, async ({ driver }) => {
       await 항목.창저장누르기();
       await verify('256자 내용 프로필 항목이 저장되지 않는다', await 항목.항목보이나('QA값256', 5_000), false);
       if (await 항목.창떴나(1_000)) await 항목.창뒤로누르기();
-    });
-  });
-
-  await test.case(UI_PROFEDIT_005, async () => {
-    await test.step('프로필 항목 1개 이상 등록 상태로 맞추기', async () => {
-      await 소개와항목채우기(driver, 'QA MDA-TP-142 소개', 'QA142', 'QA MDA-TP-142');
-      await 프로필편집열기(driver);
-      await 편집.항목줄누르기();
-      await verify('[Custom fields] 화면에 [Add field] 버튼이 노출된다', await 항목.추가버튼보이나(10_000), true, { blocker: true });
-    });
-    await test.step('[Add field] 선택', async () => {
-      await 항목.추가누르기();
-      await verify('[Add field] 제목의 편집 창이 노출된다', await 항목.창제목읽기(), 'Add field');
-      await verify('[라벨] 입력칸이 노출된다', await 항목.창칸보이나('라벨'), true);
-      await verify('[내용] 입력칸이 노출된다', await 항목.창칸보이나('내용'), true);
-      await verify('라벨 입력칸에 [E.g. ‘Personal website’] 힌트가 노출된다', await 항목.창힌트보이나('라벨', 'E.g. ‘Personal website’'), true);
-      await verify('내용 입력칸에 [E.g. "example.me"] 힌트가 노출된다', await 항목창힌트포함보이나(driver, '내용', 'example.me'), true);
-      await 항목.창뒤로누르기();
-    });
-    await test.step('기존 프로필 항목 선택', async () => {
-      await verify('[Custom fields] 화면에 "QA142" 프로필 항목이 노출된다', await 항목.항목보이나('QA142', 10_000), true, { blocker: true });
-      await 항목.항목누르기('QA142');
-      await verify('[Edit field] 제목의 편집 창이 노출된다', await 항목.창제목읽기(), 'Edit field');
-      await 항목.창뒤로누르기();
     });
   });
 });

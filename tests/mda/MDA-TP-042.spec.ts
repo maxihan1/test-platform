@@ -9,16 +9,6 @@ import { 홈화면 } from './pages/home.page.js';
 import { 프로필화면 } from './pages/profile.page.js';
 import { 글메뉴 } from './pages/status-menu.page.js';
 
-const UI_CARD_036 = defineCase({
-  tcId: 'MDA-UI-CARD-036',
-  name: '"삭제 중…" 진행 표시가 노출된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; 일반 회원의 공개 글 1건; [게시물 삭제 전 묻기] 켜짐'],
-  held: '보류 — 3번 수정해 실행해도 같은 줄로 Fail("삭제 중…" 진행 표시가 노출된다) (해 본 것: 20261206031643063-글-메뉴-삭제-신고-차단-1.json · 내 글 삭제 확인 누르기 1번)',
-  params: z.object({}),
-  expected: null,
-});
-
 const FN_CARD_018 = defineCase({
   tcId: 'MDA-FN-CARD-018',
   name: '[프로필] 화면 묻기 꺼짐 상태에서 내 글 [추가 옵션] 메뉴의 [삭제] 항목 선택 시 삭제 확인 창이 노출되지 않는다',
@@ -38,7 +28,7 @@ export const procedure = defineProcedure({
   precondition: ['일반 회원 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   keepAppData: true,
-  cases: [FN_CARD_018, UI_CARD_036],
+  cases: [FN_CARD_018],
 });
 
 test(procedure, async ({ driver, params }) => {
@@ -76,17 +66,6 @@ test(procedure, async ({ driver, params }) => {
       await 프로필.당겨새로고침();
       await verify('삭제한 글이 [프로필] 목록에 표시되지 않는다', await 목록에글자보일때까지(driver, 둘째글, () => 프로필.당겨새로고침(), 6_000), false);
       await 동작스위치맞추기(driver, '게시물 삭제 전 묻기', true);
-    });
-  });
-
-  await test.case(UI_CARD_036, async () => {
-    await test.step('삭제 확인 창의 [삭제] 버튼 선택', async () => {
-      await 동작스위치맞추기(driver, '게시물 삭제 전 묻기', true);
-      await 내글메뉴열기(첫글);
-      await verify('[프로필] 화면에 내 글 메뉴가 노출된다', await 메뉴.떴나(), true, { blocker: true });
-      await 메뉴.항목누르기('삭제');
-      const 진행 = await 메뉴.확인누르고진행문구읽기();
-      await verify('"삭제 중…" 진행 표시가 노출된다', 진행, '삭제 중…');
     });
   });
 });

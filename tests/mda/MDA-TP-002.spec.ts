@@ -64,19 +64,6 @@ const FN_COMPOSE_016 = defineCase({
   expected: null,
 });
 
-const FN_COMPOSE_005 = defineCase({
-  tcId: 'MDA-FN-COMPOSE-005',
-  name: '[새 게시물] 화면 본문 입력칸에 510자 입력 시 남은 글자 수가 -10으로 표시된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; [새 게시물] 화면; 본문 입력칸 비움 상태'],
-  techniques: ['동등 분할'],
-  held: '보류 — 글자 색과 넘친 글자 강조는 화면 요소 속성으로 읽히지 않는다. 남은 글자 수 "-10" 글자만 읽힌다 (해 본 것: 20261205103914004-글자색속성.json · 510자 입력 1번)',
-  params: z.object({
-    본문: z.string().length(510).describe('넣을 글 — 510자').default('가'.repeat(510)),
-  }),
-  expected: null,
-});
-
 export const procedure = defineProcedure({
   procId: 'MDA-TP-002',
   name: '글쓰기 — 새 게시물 화면을 열어 모양을 보고 본문을 입력하며 남은 글자 수를 본다 후반',
@@ -84,7 +71,7 @@ export const procedure = defineProcedure({
   precondition: ['일반 회원 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   keepAppData: true,
-  cases: [FN_COMPOSE_011, FN_COMPOSE_012, FN_COMPOSE_007, FN_COMPOSE_008, FN_COMPOSE_016, FN_COMPOSE_005],
+  cases: [FN_COMPOSE_011, FN_COMPOSE_012, FN_COMPOSE_007, FN_COMPOSE_008, FN_COMPOSE_016],
 });
 
 test(procedure, async ({ driver, params }) => {
@@ -139,17 +126,6 @@ test(procedure, async ({ driver, params }) => {
       await verify('[새 게시물] 화면 본문 입력칸이 노출된다', await 글쓰기.떴나(), true, { blocker: true });
       await 칸에넣고남은글자읽기(driver, '본문', 입력.본문);
       await verify('[게시] 버튼이 활성화된다', await 글쓰기.게시켜졌나(), true);
-    });
-  });
-
-  await test.case(FN_COMPOSE_005, async ({ params: 입력 }) => {
-    await test.step('본문 입력칸에 510자 입력', async () => {
-      await 새게시물새로열기(driver);
-      await verify('[새 게시물] 화면 본문 입력칸이 노출된다', await 글쓰기.떴나(), true, { blocker: true });
-      await verify('남은 글자 수가 -10으로 표시된다', await 칸에넣고남은글자읽기(driver, '본문', 입력.본문), '-10');
-      await verify('[게시] 버튼이 비활성화된다', await 글쓰기.게시켜졌나(), false);
-      await verify('남은 글자 수가 빨간색으로 표시된다', '글자 색은 화면 요소 속성으로 안 읽힘', '빨간색');
-      await verify('넘친 10자가 강조 표시된다', '강조 표시는 화면 요소 속성으로 안 읽힘', '강조 표시');
     });
   });
 });

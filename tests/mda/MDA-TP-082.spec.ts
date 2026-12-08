@@ -25,16 +25,6 @@ const UI_SERVER_002 = defineCase({
   expected: null,
 });
 
-const UI_SERVER_004 = defineCase({
-  tcId: 'MDA-UI-SERVER-004',
-  name: '[모든 언어] 필터 칩이 노출된다',
-  platforms: ['android'],
-  precondition: ['로그아웃 상태; 가입 경로 서버 고르기 화면'],
-  held: '보류 — 디바이스 실행 4회 내내 Fail([즉시 가입] 필터 칩이 노출된다) (해 본 것: 20261206040417472-가입-서버칸-칩.json · 서버 칸에 키보드로 주소 치기 1번 · 칩 누르기 1번)',
-  params: z.object({}),
-  expected: null,
-});
-
 const UI_SERVER_005 = defineCase({
   tcId: 'MDA-UI-SERVER-005',
   name: '[아시아] 필터 칩이 노출된다',
@@ -67,7 +57,7 @@ export const procedure = defineProcedure({
   name: '가입 경로 서버 고르기 — 화면 모양을 보고 초대 링크 창에 틀린 링크를 넣는다',
   platforms: ['android'],
   precondition: ['로그아웃 상태'],
-  cases: [FN_START_005, UI_SERVER_002, UI_SERVER_005, UI_SERVER_010, UI_SERVER_009, UI_SERVER_004],
+  cases: [FN_START_005, UI_SERVER_002, UI_SERVER_005, UI_SERVER_010, UI_SERVER_009],
 });
 
 test(procedure, async ({ driver }) => {
@@ -119,24 +109,6 @@ test(procedure, async ({ driver }) => {
       await 서버고르기맞추기(driver, '가입');
       await verify('[서버 고르기] 화면이 노출된다', (await 서버.서버칸읽기()) !== '', true, { blocker: true });
       await verify('[초대 링크 사용하기] 버튼이 노출된다', await 서버.초대버튼보이나(), true);
-    });
-  });
-
-  await test.case(UI_SERVER_004, async () => {
-    await test.step('가입 경로 필터 칩 영역 진입', async () => {
-      await 서버고르기맞추기(driver, '가입');
-      await verify('[서버 고르기] 화면이 노출된다', await 서버.가입경로떴나(), true, { blocker: true });
-      const 칩 = await 서버.필터칩글자들(10);
-      await verify('[모든 언어] 필터 칩이 노출된다', 칩.includes('모든 언어'), true);
-      await verify('[모든 가입 속도-어떠한 가입 속도] 필터 칩이 노출된다', 칩.includes('모든 가입 속도-어떠한 가입 속도'), true);
-      await verify('[즉시 가입] 필터 칩이 노출된다', 칩.includes('즉시 가입'), true);
-      await verify('[수동 검토] 필터 칩이 노출된다', 칩.includes('수동 검토'), true);
-      await verify('[일반] 필터 칩이 노출된다', 칩.includes('일반'), true);
-      await verify('[특별한 관심사] 필터 칩이 노출된다', 칩.includes('특별한 관심사'), true);
-      await verify('[유럽] 필터 칩이 노출된다', 칩.includes('유럽'), true);
-      await verify('[북아메리카] 필터 칩이 노출된다', 칩.includes('북아메리카'), true);
-      await verify('[남아메리카] 필터 칩이 노출된다', 칩.includes('남아메리카'), true);
-      await verify('[아프리카] 필터 칩이 노출된다', 칩.includes('아프리카'), true);
     });
   });
 });

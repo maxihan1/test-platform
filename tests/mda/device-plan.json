@@ -287,27 +287,11 @@
       "seed": false
     },
     {
-      "id": "MDA-TP-022",
-      "reads": [
-        "두 번째 사용자 글과 관계"
-      ],
-      "writes": [],
-      "seed": true
-    },
-    {
       "id": "MDA-TP-023",
       "reads": [],
       "writes": [
         "같이 돌면 실패 #16183-15"
       ],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-024",
-      "reads": [
-        "시드 계정 글과 관계"
-      ],
-      "writes": [],
       "seed": false
     },
     {
@@ -349,37 +333,12 @@
       "seed": true
     },
     {
-      "id": "MDA-TP-030",
-      "reads": [
-        "공개 글 목록",
-        "시드 계정 글과 관계"
-      ],
-      "writes": [],
-      "seed": true
-    },
-    {
       "id": "MDA-TP-031",
       "reads": [
         "두 번째 사용자 글과 관계"
       ],
       "writes": [
         "공개 글 목록"
-      ],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-032",
-      "reads": [
-        "두 번째 사용자 글과 관계"
-      ],
-      "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-033",
-      "reads": [],
-      "writes": [
-        "일회용 계정"
       ],
       "seed": false
     },
@@ -507,14 +466,6 @@
       "seed": true
     },
     {
-      "id": "MDA-TP-047",
-      "reads": [],
-      "writes": [
-        "두 번째 사용자 글과 관계"
-      ],
-      "seed": false
-    },
-    {
       "id": "MDA-TP-048",
       "reads": [
         "두 번째 사용자 글과 관계"
@@ -540,54 +491,7 @@
       "seed": true
     },
     {
-      "id": "MDA-TP-051",
-      "reads": [],
-      "writes": [],
-      "seed": true
-    },
-    {
       "id": "MDA-TP-052",
-      "reads": [],
-      "writes": [
-        "공개 글 목록",
-        "두 번째 사용자 글과 관계"
-      ],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-053",
-      "reads": [],
-      "writes": [
-        "관리자 설정"
-      ],
-      "seed": true
-    },
-    {
-      "id": "MDA-TP-054",
-      "reads": [
-        "두 번째 사용자 글과 관계",
-        "시드 계정 글과 관계"
-      ],
-      "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-055",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-056",
-      "reads": [],
-      "writes": [
-        "공개 글 목록",
-        "두 번째 사용자 글과 관계"
-      ],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-057",
       "reads": [],
       "writes": [
         "공개 글 목록",
@@ -646,17 +550,6 @@
       "seed": true
     },
     {
-      "id": "MDA-TP-064",
-      "reads": [
-        "공개 글 목록"
-      ],
-      "writes": [
-        "같이 돌면 실패 #16183-6",
-        "같이 돌면 실패 #16183-7"
-      ],
-      "seed": true
-    },
-    {
       "id": "MDA-TP-065",
       "reads": [],
       "writes": [
@@ -703,32 +596,6 @@
       "seed": false
     },
     {
-      "id": "MDA-TP-070",
-      "reads": [],
-      "writes": [
-        "공개 글 목록",
-        "두 번째 사용자 글과 관계"
-      ],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-071",
-      "reads": [],
-      "writes": [
-        "공개 글 목록",
-        "두 번째 사용자 글과 관계"
-      ],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-072",
-      "reads": [],
-      "writes": [
-        "두 번째 사용자 글과 관계"
-      ],
-      "seed": false
-    },
-    {
       "id": "MDA-TP-073",
       "reads": [],
       "writes": [
@@ -742,16 +609,6 @@
       "reads": [],
       "writes": [
         "같이 돌면 실패 #16183-4"
-      ],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-075",
-      "reads": [
-        "시드 계정 글과 관계"
-      ],
-      "writes": [
-        "같이 돌면 실패 #16183-8"
       ],
       "seed": false
     },
@@ -812,18 +669,6 @@
       "seed": false
     },
     {
-      "id": "MDA-TP-085",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-086",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
       "id": "MDA-TP-087",
       "reads": [],
       "writes": [],
@@ -876,18 +721,6 @@
       "seed": false
     },
     {
-      "id": "MDA-TP-094",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-095",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
       "id": "MDA-TP-096",
       "reads": [],
       "writes": [
@@ -921,24 +754,6 @@
       "writes": [
         "같이 돌면 실패 #16198-2"
       ],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-101",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-102",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-103",
-      "reads": [],
-      "writes": [],
       "seed": false
     },
     {
@@ -978,12 +793,6 @@
       "seed": true
     },
     {
-      "id": "MDA-TP-108",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
       "id": "MDA-TP-109",
       "reads": [],
       "writes": [
@@ -1007,22 +816,6 @@
       "seed": false
     },
     {
-      "id": "MDA-TP-112",
-      "reads": [
-        "공개 글 목록"
-      ],
-      "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-113",
-      "reads": [
-        "두 번째 사용자 글과 관계"
-      ],
-      "writes": [],
-      "seed": false
-    },
-    {
       "id": "MDA-TP-114",
       "reads": [],
       "writes": [],
@@ -1034,14 +827,6 @@
       "writes": [
         "같이 돌면 실패 #16183-14"
       ],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-116",
-      "reads": [
-        "두 번째 사용자 글과 관계"
-      ],
-      "writes": [],
       "seed": false
     },
     {
@@ -1077,72 +862,6 @@
       "seed": false
     },
     {
-      "id": "MDA-TP-121",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-122",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-123",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-124",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-125",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-126",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-127",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-128",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-129",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-130",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-131",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
       "id": "MDA-TP-132",
       "reads": [
         "시드 계정 글과 관계"
@@ -1160,16 +879,6 @@
         "같이 돌면 실패 #16183-10"
       ],
       "seed": true
-    },
-    {
-      "id": "MDA-TP-134",
-      "reads": [
-        "공개 글 목록"
-      ],
-      "writes": [
-        "두 번째 사용자 글과 관계"
-      ],
-      "seed": false
     },
     {
       "id": "MDA-TP-135",
@@ -1220,12 +929,6 @@
         "같이 돌면 실패 #16183-12"
       ],
       "seed": true
-    },
-    {
-      "id": "MDA-TP-140",
-      "reads": [],
-      "writes": [],
-      "seed": false
     },
     {
       "id": "MDA-TP-141",
@@ -1419,14 +1122,6 @@
       "seed": true
     },
     {
-      "id": "MDA-TP-165",
-      "reads": [],
-      "writes": [
-        "일회용 계정"
-      ],
-      "seed": false
-    },
-    {
       "id": "MDA-TP-166",
       "reads": [],
       "writes": [],
@@ -1455,12 +1150,6 @@
       "reads": [],
       "writes": [],
       "seed": true
-    },
-    {
-      "id": "MDA-TP-170",
-      "reads": [],
-      "writes": [],
-      "seed": false
     },
     {
       "id": "MDA-TP-171",
@@ -1493,62 +1182,12 @@
       "seed": false
     },
     {
-      "id": "MDA-TP-176",
-      "reads": [
-        "공개 글 목록",
-        "두 번째 사용자 글과 관계"
-      ],
-      "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-177",
-      "reads": [],
-      "writes": [
-        "공개 글 목록",
-        "두 번째 사용자 글과 관계"
-      ],
-      "seed": true
-    },
-    {
       "id": "MDA-TP-178",
       "reads": [],
       "writes": [
         "공개 글 목록",
         "두 번째 사용자 글과 관계"
       ],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-179",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-180",
-      "reads": [
-        "공개 글 목록"
-      ],
-      "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-181",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-182",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-183",
-      "reads": [],
-      "writes": [],
       "seed": false
     },
     {

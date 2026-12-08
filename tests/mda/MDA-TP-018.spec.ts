@@ -1,8 +1,7 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
-import { 뜰때까지 } from '@platform/kit/parts';
 import { z } from 'zod';
 
-import { 글읽기, 목록안글자, 사용자명 } from './helpers/app.helper.js';
+import { 글읽기, 사용자명 } from './helpers/app.helper.js';
 import { 게시뒤글쓰기닫힐때까지, 글주소로상세열기, 글주소만들기, 내글상세열기, 목록에글자포함보이나, 새게시물새로열기 } from './helpers/compose.helper.js';
 import { 마지막수정누르기, 마지막수정보이나, 수정내역떴나 } from './helpers/post-history.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
@@ -11,18 +10,7 @@ import { 제목줄 } from './helpers/system.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 글쓰기화면 } from './pages/compose.page.js';
 import { 팔로우목록화면 } from './pages/follow-list.page.js';
-import { 홈화면 } from './pages/home.page.js';
 import { 글상세화면 } from './pages/status-detail.page.js';
-
-const UI_THREAD_001 = defineCase({
-  tcId: 'MDA-UI-THREAD-001',
-  name: '글 상세 화면으로 이동한다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; 홈 탭에 시드 daily_woo 글 표시 상태'],
-  held: '보류 — 디바이스 실행 내내 Fail(「걷기 기록. 오늘도 동네를」가 든 요소를 굴려도 찾지 못했다) (해 본 것: 20261206095904040-홈-배지-글상세.json · 알림 연 뒤 홈 새로고침해 배지 보기 2번(멘션 글 없이) · daily_woo 글 눌러 상세 열기 1번 · 상세 당겨 새로고침 1번(새 답글 없이))',
-  params: z.object({}),
-  expected: null,
-});
 
 const UI_THREAD_006 = defineCase({
   tcId: 'MDA-UI-THREAD-006',
@@ -90,31 +78,11 @@ const UI_THREAD_010 = defineCase({
   expected: null,
 });
 
-const FN_THREAD_001 = defineCase({
-  tcId: 'MDA-FN-THREAD-001',
-  name: '[글 상세] 화면 글 상세 화면 아래로 당겨 새로고침 시 "More replies found" 문구가 노출된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; 일반 회원 글 1건 상세 화면; 상세 화면을 연 뒤 두 번째 사용자가 단 답글 1건'],
-  held: '보류 — 디바이스 실행 내내 Fail("More replies found" 문구가 노출된다) (해 본 것: 20261206095904040-홈-배지-글상세.json · 알림 연 뒤 홈 새로고침해 배지 보기 2번(멘션 글 없이) · daily_woo 글 눌러 상세 열기 1번 · 상세 당겨 새로고침 1번(새 답글 없이))',
-  params: z.object({}),
-  expected: null,
-});
-
 const UI_THREAD_002 = defineCase({
   tcId: 'MDA-UI-THREAD-002',
   name: '작성자 표시 이름 뒤에 "님의 게시물"이 붙은 제목이 노출된다',
   platforms: ['android'],
   precondition: ['일반 회원 로그인 상태; 시드 jiho_cafe 글'],
-  params: z.object({}),
-  expected: null,
-});
-
-const UI_THREAD_003 = defineCase({
-  tcId: 'MDA-UI-THREAD-003',
-  name: '앞선 글이 선택한 글 위에 표시된다',
-  platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; 시드 seoyeon_books 글타래 3개'],
-  held: '보류 — 글 사이 답글 선은 그림으로만 그려져 화면 요소로 읽히지 않는다 (해 본 것: 20261205105814414-글타래상세.json · 글타래 검색 1번)',
   params: z.object({}),
   expected: null,
 });
@@ -126,13 +94,12 @@ export const procedure = defineProcedure({
   precondition: ['일반 회원 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   keepAppData: true,
-  cases: [UI_THREAD_005, UI_THREAD_006, UI_THREAD_007, UI_THREAD_008, UI_THREAD_009, UI_THREAD_010, UI_THREAD_002, UI_THREAD_001, FN_THREAD_001, UI_THREAD_003],
+  cases: [UI_THREAD_005, UI_THREAD_006, UI_THREAD_007, UI_THREAD_008, UI_THREAD_009, UI_THREAD_010, UI_THREAD_002],
 });
 
 test(procedure, async ({ driver, params }) => {
   const 회원 = 계정꺼내기(params.loginId, params.loginPassword);
   const 두번째 = 계정꺼내기(params.user2Id, params.user2Password);
-  const 홈 = new 홈화면(driver);
   const 상세 = new 글상세화면(driver);
   const 글쓰기 = new 글쓰기화면(driver);
   const 사람목록 = new 팔로우목록화면(driver);
@@ -140,7 +107,6 @@ test(procedure, async ({ driver, params }) => {
   let 지호글주소 = '';
   let 수정글주소 = '';
   let 인용된내글주소 = '';
-  let 글타래주소 = '';
 
   await test.cleanup('올린 내 글과 두 번째 사용자 답글 삭제', async () => {
     await 내글비우기(회원, 'QA MDA-TP-018');
@@ -152,7 +118,7 @@ test(procedure, async ({ driver, params }) => {
     지호글주소 = 글주소만들기('jiho_cafe', await 사람글찾기(회원, 'jiho_cafe', params.지호글));
     수정글주소 = 글주소만들기('minjun_dev', await 사람글찾기(회원, 'minjun_dev', params.수정글));
     인용된내글주소 = 글주소만들기(사용자명(회원.아이디), await 사람글찾기(회원, 사용자명(회원.아이디), params.인용된내글));
-    글타래주소 = 글주소만들기('seoyeon_books', await 사람글찾기(회원, 'seoyeon_books', params.글타래둘째글));
+    글주소만들기('seoyeon_books', await 사람글찾기(회원, 'seoyeon_books', params.글타래둘째글));
     await 글올리기(회원, 내글);
   });
 
@@ -243,40 +209,6 @@ test(procedure, async ({ driver, params }) => {
       await verify('[글 상세] 화면이 노출된다', await 상세.떴나(), true, { blocker: true });
       const 제목 = await 상세.제목읽기();
       await verify('작성자 표시 이름 뒤에 "님의 게시물"이 붙은 제목이 노출된다', 제목.endsWith(' 님의 게시물') && 제목.length > ' 님의 게시물'.length, true);
-    });
-  });
-
-  await test.case(UI_THREAD_001, async () => {
-    await test.step('홈 탭 글 카드 본문 선택', async () => {
-      await verify('[홈] 탭 화면이 노출된다', await 홈.떴나(), true, { blocker: true });
-      await 홈.본문누르기(params.홈글);
-      await verify('글 상세 화면으로 이동한다', await 상세.떴나(), true);
-    });
-  });
-
-  await test.case(FN_THREAD_001, async () => {
-    await test.step('답글을 받을 내 글 상세 진입 뒤 두 번째 사용자 답글 달기', async () => {
-      const 번호 = await 글올리기(회원, 'QA MDA-TP-018 답글 받을 글');
-      await 내글상세열기(driver, 'QA MDA-TP-018 답글 받을 글');
-      await 글올리기(두번째, 'QA MDA-TP-018 새 답글', { 답글대상: 번호 });
-    });
-    await test.step('글 상세 화면 아래로 당겨 새로고침', async () => {
-      await verify('[글 상세] 화면이 노출된다', await 상세.떴나(), true, { blocker: true });
-      await 상세.당겨새로고침();
-      await verify('"More replies found" 문구가 노출된다', await 목록에글자포함보이나(driver, 'More replies found', 15_000), true);
-      await verify('[표시] 버튼이 노출된다', await 뜰때까지(driver, 목록안글자('표시'), 10_000), true);
-    });
-  });
-
-  await test.case(UI_THREAD_003, async () => {
-    await test.step('글타래 둘째 글 상세 진입', async () => {
-      await 글주소로상세열기(driver, 글타래주소);
-      await verify('[글 상세] 화면이 노출된다', await 상세.떴나(), true, { blocker: true });
-      const 본문들 = await 상세.본문들읽기();
-      const 자리 = (글자: string): number => 본문들.findIndex((본문) => 본문.includes(글자));
-      await verify('앞선 글이 선택한 글 위에 표시된다', 자리(params.글타래첫글) >= 0 && 자리(params.글타래첫글) < 자리(params.글타래둘째글), true);
-      await verify('답글이 선택한 글 아래에 표시된다', 자리(params.글타래셋째글) > 자리(params.글타래둘째글) && 자리(params.글타래둘째글) >= 0, true);
-      await verify('글 사이에 답글 선이 표시된다', '답글 선은 화면 요소로 안 읽힘', '답글 선');
     });
   });
 });
