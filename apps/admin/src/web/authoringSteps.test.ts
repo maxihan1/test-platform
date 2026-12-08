@@ -92,13 +92,13 @@ describe('남은 단계 · N / M 단계', () => {
     expect(판?.남은[0]).toBe('표준 기획서로 옮기기');
   });
 
-  it('fun QA 는 지표를 정한 뒤 게임플레이 · 리포트가 남는다', () => {
-    const 판 = 단계판만들기([{ name: '(첫 표지 전)', sec: 30 }, { name: 'fun QA 작성', sec: 300 }], 'FUNQA');
-    expect(판?.남은).toEqual(['게임플레이', 'fun QA 리포트']);
+  it('fun QA 는 엔진을 설계한 뒤 시뮬레이션 · 리포트가 남는다', () => {
+    const 판 = 단계판만들기([{ name: '(첫 표지 전)', sec: 30 }, { name: 'fun QA 엔진 설계', sec: 300 }], 'FUNQA');
+    expect(판?.남은).toEqual(['fun QA 시뮬레이션', 'fun QA 리포트']);
   });
 
-  it('fun QA 는 게임플레이 뒤에 리포트만 남는다 (LEFT-F1-10)', () => {
-    const 판 = 단계판만들기([{ name: '(첫 표지 전)', sec: 30 }, { name: '게임플레이', sec: 600 }], 'FUNQA');
+  it('fun QA 는 시뮬레이션 뒤에 리포트만 남는다 (LEFT-F1-10)', () => {
+    const 판 = 단계판만들기([{ name: '(첫 표지 전)', sec: 30 }, { name: 'fun QA 시뮬레이션', sec: 600 }], 'FUNQA');
     expect(판?.남은).toEqual(['fun QA 리포트']);
     expect(판?.전체).toBe(3);
   });
