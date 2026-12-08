@@ -8,12 +8,12 @@ import { 물려받을값 } from './params.js';
 const 맵줄 = (key: string, text: string, 덮을: Record<string, unknown> = {}, kind = 'STAGE'): 지도행 => ({
   kind,
   key,
-  learned: { text, belief: 'CONFIRMED', data: { 적: { a: 1 }, 지킬것: { b: 1 } }, ...덮을 },
+  learned: { text, belief: 'CONFIRMED', data: { 맵: { 적: { 값: { a: 1 } }, 지킬것: { 값: { b: 1 } } } }, ...덮을 },
 });
 
 const 눈사람 = 맵줄('stage:Winter', '맵 선택 창 1번째 맵 "소심한 눈사람"(소형 · 쉬움). 맵 선택 창에서 Enter 로 들어가면 ...');
 const 사막 = 맵줄('stage:Desert', '맵 선택 창 2번째 맵 "뜨거운 사막"(중형 · 보통). 들어가면 ...');
-const 메뉴: 지도행 = { kind: 'STAGE', key: 'stage:메인메뉴', learned: { text: '메인 메뉴 화면. 인원수 선택 창(1P~4P)', belief: 'CONFIRMED', data: {} } };
+const 메뉴: 지도행 = { kind: 'STAGE', key: 'stage:메인메뉴', learned: { text: '메인 메뉴 화면. 인원수 선택 창(1P~4P)', belief: 'CONFIRMED', data: { 맵: { 적: { 없음: '메뉴 화면이라 적이 안 나온다' }, 지킬것: { 없음: '메뉴 화면이라 지킬 것이 없다' } } } } };
 
 describe('펀QA선택지만들기', () => {
   it('시뮬 입력이 있는 STAGE 만 맵이다 — 이름 · 난이도를 글에서 뽑고 번호순으로 센다', () => {
@@ -28,8 +28,8 @@ describe('펀QA선택지만들기', () => {
     const 행들: 지도행[] = [
       맵줄('stage:A', '1번째 "가"', { belief: 'OVERTURNED' }),
       { kind: 'STAGE', key: 'stage:B', learned: null },
-      맵줄('stage:C', '2번째 "다"', { data: { 적: [], 지킬것: {} } }),
-      맵줄('stage:D', '3번째 "라"', { data: { 적: {} } }),
+      맵줄('stage:C', '2번째 "다"', { data: { 맵: { 적: { 값: [] }, 지킬것: { 값: {} } } } }),
+      맵줄('stage:D', '3번째 "라"', { data: { 맵: { 적: { 값: {} } } } }),
     ];
     expect(펀QA선택지만들기(행들).maps).toEqual([]);
   });
@@ -44,7 +44,7 @@ describe('펀QA선택지만들기', () => {
   });
 
   it('인원은 data.인원 의 합집합 → 글의 nP~mP 범위 → [1] 순서로 정한다', () => {
-    expect(펀QA선택지만들기([맵줄('stage:A', '1번째 "가"', { data: { 적: {}, 지킬것: {}, 인원: [2, 1] } }), 맵줄('stage:B', '2번째 "나"', { data: { 적: {}, 지킬것: {}, 인원: [3] } })]).players).toEqual([1, 2, 3]);
+    expect(펀QA선택지만들기([맵줄('stage:A', '1번째 "가"', { data: { 맵: { 적: { 값: {} }, 지킬것: { 값: {} } }, 인원: [2, 1] } }), 맵줄('stage:B', '2번째 "나"', { data: { 맵: { 적: { 값: {} }, 지킬것: { 값: {} } }, 인원: [3] } })]).players).toEqual([1, 2, 3]);
     expect(펀QA선택지만들기([눈사람, 메뉴]).players).toEqual([1, 2, 3, 4]);
     expect(펀QA선택지만들기([눈사람]).players).toEqual([1]);
     const 멀티 = 맵줄('multi:room', '인원수 선택 창(2P ~ 3P)', { data: {} }, 'MULTI');

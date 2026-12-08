@@ -56,8 +56,8 @@ describe.skipIf(연결 === undefined)('fun QA 작성 통로', () => {
     await q(`INSERT INTO game_element (service_id, kind, key, name, learned) VALUES ($1, $2, $3, $3, $4)`, [서비스, kind, key, JSON.stringify(learned)]);
   };
   const 맵들 = async () => {
-    await 지도넣기('stage:Winter', { text: '맵 선택 창 1번째 맵 "소심한 눈사람"(소형 · 쉬움). 들어가면', belief: 'CONFIRMED', data: { 적: { a: 1 }, 지킬것: { b: 1 } } });
-    await 지도넣기('stage:Desert', { text: '맵 선택 창 2번째 맵 "뜨거운 사막"(중형 · 보통). 들어가면', belief: 'CONFIRMED', data: { 적: { a: 1 }, 지킬것: { b: 1 } } });
+    await 지도넣기('stage:Winter', { text: '맵 선택 창 1번째 맵 "소심한 눈사람"(소형 · 쉬움). 들어가면', belief: 'CONFIRMED', data: { 맵: { 적: { 값: { a: 1 } }, 지킬것: { 값: { b: 1 } } } } });
+    await 지도넣기('stage:Desert', { text: '맵 선택 창 2번째 맵 "뜨거운 사막"(중형 · 보통). 들어가면', belief: 'CONFIRMED', data: { 맵: { 적: { 값: { a: 1 } }, 지킬것: { 값: { b: 1 } } } } });
     await 지도넣기('stage:메인메뉴', { text: '메인 메뉴. 인원수 선택 창(1P~2P)', belief: 'CONFIRMED', data: {} });
   };
   // 끝났고 반영 전인 작성은 열린 작성이라 새 요청을 막는다 — 병합까지 끝난 기능 작성으로 차린다
