@@ -40,6 +40,10 @@ const 두는글: Record<string, string> = {
   '**앞서 실패한 케이스** — {}': '도메인/BTS 「테스트 프로시저 — 이슈 등록과 이슈 처리」의 「앞서 실패한 케이스 줄」이 정한 이슈 본문 글자',
   '{} 이 {}실패': '호환성 미점검 까닭 문장 `<tcId> 이 N단계에서 실패` — 판정 이름표가 아니다 (도메인/호환성 §3.13)',
   '선행 케이스 {} 실패': 'Blocked 의 사유 문장 (WORDS.md 「판정과 테스트 프로시저 화면에서 쓰는 말」 — words.test.ts 와 같은 예외)',
+  '요구 전력': 'fun QA 용어 Required Power 다. 요구사항이 아니다 (WORDS.md "fun QA 화면 · 리포트에서 쓰는 말" · 2026-12-08 사용자)',
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {} {}" width="100%" role="img" aria-label="난이도 곡선(Difficulty Curve): 맵과 인원마다 클리어에 필요한 요구 전력" font-family="inherit" fill="currentColor">{}</svg>':
+    '난이도 곡선 그림의 이름표다. 요구 전력은 fun QA 용어다 (reporting/difficultyCurve.ts · WORDS.md fun QA 표)',
+  '<text x="{}" y="{}" font-size="11">● 클리어 · ○ 실패 · ▲ {}× 로도 실패</text>': '난이도 곡선 범례다. 실패는 판정값 Fail 이 아니라 fun QA 스테이지 결과다 (WORDS.md "fun QA 화면 · 리포트에서 쓰는 말")',
   '테스트 케이스': '엑셀 시트 이름이다 — 엑셀로 뽑은 표만 「테스트 케이스」라 부른다 (공통/5-화면공통 §8 · 도메인/카탈로그 §8.1)',
   '결정 진행을 되돌렸다': '트랜잭션을 되돌리려고 안에서 던지는 신호다 — 바깥이 결과로 바꿔 사람에게 안 나간다 (authoring/decisionRun.ts)',
   '머지 요청 — 원본 #{}': 'DB `authoring_request.spec_text` 에 넣는 자리표시 값이다 — 화면에 안 나간다 (공통/4-데이터모델)',
