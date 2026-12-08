@@ -186,14 +186,19 @@ describe('칸에적기 · 두번누르기', () => {
     expect(칸.addValue.mock.calls).toEqual([['홍길동']]);
   });
 
-  it('긴 글은 2,000자씩 나눠 이어 붙인다 — 폰의 UiAutomator2 가 요청을 64KB 까지만 받아 한글 10,000자를 한 번에 보내면 413 이다', async () => {
-    const 칸 = { clearValue: vi.fn(), addValue: vi.fn() };
-    const 글 = `${'가'.repeat(4_499)}😀`;
+  it('2,000자 넘는 글은 나누지 않고 한 번에 바꿔 넣는다 — 나눠 이어 붙이면 A32 가 조각마다 앞 글을 없애 10,000자가 2,000자로 남았다(MDA 작성 #16262 TP-014)', async () => {
+    const 칸 = { elementId: '칸1', clearValue: vi.fn(), addValue: vi.fn(), executeScript: vi.fn() };
+    const 글 = `${'가'.repeat(9_999)}😀`;
     await 칸에적기(칸 as unknown as 앱요소, 글);
     expect(칸.clearValue).toHaveBeenCalledTimes(1);
-    const 조각 = 칸.addValue.mock.calls.map(([v]) => v as string);
-    expect(조각.map((v) => Array.from(v).length)).toEqual([2_000, 2_000, 500]);
-    expect(조각.join('')).toBe(글);
+    expect(칸.addValue).not.toHaveBeenCalled();
+    expect(칸.executeScript.mock.calls).toEqual([['mobile: replaceElementValue', [{ elementId: '칸1', text: 글 }]]]);
+  });
+
+  it('한 요청에 못 싣는 글은 넣지 않고 던진다 — 폰의 UiAutomator2 가 요청을 64KB 까지만 받는다', async () => {
+    const 칸 = { elementId: '칸1', clearValue: vi.fn(), addValue: vi.fn(), executeScript: vi.fn() };
+    await expect(칸에적기(칸 as unknown as 앱요소, '가'.repeat(20_001))).rejects.toThrow('한 번에 넣을 수 있는 글');
+    expect(칸.executeScript).not.toHaveBeenCalled();
   });
 
   it('하나라도 눌렸으면 넘어가고 둘 다 실패했을 때만 던진다', async () => {
