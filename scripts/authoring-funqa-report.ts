@@ -1,7 +1,7 @@
 // fun QA 리포트 만들기 — 시뮬 결과(맵 × 인원 칸)를 화면 · QA 리포트가 읽는 형태(funQa.ts 펀QA리포트)로 바꾼다. 한 줄이 한 칸이고 항목은 칸마다 넷이다 (도메인/게임-플레이 "fun QA 작성" "리포트 만들기" · 결정 47)
 import { type 리포트막대, type 리포트항목, type 리포트스테이지, type 펀QA리포트, 리포트바이트상한 } from '../apps/admin/src/authoring/funQa.js';
 import type { 맵선택지 } from '../apps/admin/src/authoring/funQaOptions.js';
-import { type 시뮬상세, 시뮬검사 } from '../apps/admin/src/authoring/funQaSim.js';
+import { type 시뮬상세, type 시뮬실제, 시뮬검사 } from '../apps/admin/src/authoring/funQaSim.js';
 
 import type { 설계 } from './authoring-funqa-design.js';
 import { 시뮬상세만들기 } from './authoring-funqa-report-sim.js';
@@ -81,13 +81,20 @@ export function 상한맞추기(r: 펀QA리포트, 상한 = 리포트바이트�
 }
 
 /** 상세가 검사(시뮬검사)를 못 넘으면 빼고 칸별 표 화면으로 둔다. 몇 시간 돈 시뮬 결과를 상세 하나 때문에 잃지 않게 */
-function 상세(결과들: readonly 맵결과[], 키들: readonly string[]): { sim?: 시뮬상세 } {
-  const sim = 시뮬상세만들기(결과들);
+function 상세(결과들: readonly 맵결과[], 키들: readonly string[], 실제들: ReadonlyMap<string, 시뮬실제>): { sim?: 시뮬상세 } {
+  const sim = 시뮬상세만들기(결과들, 실제들);
   return 시뮬검사(sim, new Set(키들)) === null ? { sim } : {};
 }
 
+/** 주의 첫 문장 — 실제 플레이는 1P 로 클리어한 맵만 한 번 한다. 플레이한 곳이 없으면 시뮬 결과일 뿐이라고 적는다 */
+function 실제글(실제들: ReadonlyMap<string, 시뮬실제>): string {
+  const 한 = [...실제들.values()].filter((x) => x.result !== 'none');
+  if (한.length === 0) return '시뮬레이션 결과이고 실제 플레이로 확인하지 않았습니다.';
+  return `혼자(1P) 클리어한 맵 ${한.length}곳만 최선 작전으로 실제 한 번 플레이했고 그중 ${한.filter((x) => x.result === 'clear').length}곳을 클리어했습니다. 나머지 칸은 시뮬레이션 결과이고 실제 플레이로 확인하지 않았습니다.`;
+}
+
 /** 리포트 — 선택한 맵 순서 · 작은 인원부터. 이름 · 난이도는 서버와 같은 지도 선택지에서 */
-export function 리포트만들기(결과들: readonly 맵결과[], 설: 설계, 맵이름: readonly 맵선택지[], 접두사: string): 펀QA리포트 {
+export function 리포트만들기(결과들: readonly 맵결과[], 설: 설계, 맵이름: readonly 맵선택지[], 접두사: string, 실제들: ReadonlyMap<string, 시뮬실제> = new Map()): 펀QA리포트 {
   let n = 0;
   const 번호 = (): string => `${접두사}-FQ-${String((n += 1)).padStart(3, '0')}`;
   const 칸들 = 결과들.flatMap((r) => { const 맵 = 맵이름.find((m) => m.key === r.맵); return r.칸들.map((칸) => ({ 칸, 이름: 맵?.name ?? r.맵.replace(/^stage:/, ''), 난이도: 맵?.level ?? null })); });
@@ -101,9 +108,9 @@ export function 리포트만들기(결과들: readonly 맵결과[], 설: 설계,
       `맵 ${결과들.length}곳 × 인원 ${new Set(칸들.map((x) => x.칸.인원)).size}개(${칸들.length}칸)를 지도 값으로 시뮬레이션했습니다. 클리어하는 팀 구성이 있는 칸 ${이긴.length} · 없는 칸 ${못이김.length}입니다.`,
       ...(가장어려운 === undefined ? [] : [`난이도 곡선(Difficulty Curve)에서 가장 높은 칸은 ${가장어려운.x.이름} ${가장어려운.x.칸.인원}P 로 요구 전력이 ${배글(가장어려운.배)}입니다.`]),
     ].join(' '),
-    caveat: [`시뮬레이션 결과이고 실제 플레이로 확인하지 않았습니다. 플레이 횟수는 시뮬 횟수(클리어율 시험 ${탐색값.견고수}번), 클리어 횟수는 그중 클리어한 횟수입니다.`, ...설.가정.map((g) => `가정: ${g}`)].join(' ').slice(0, 1000),
+    caveat: [실제글(실제들), `플레이 횟수는 시뮬 횟수(클리어율 시험 ${탐색값.견고수}번), 클리어 횟수는 그중 클리어한 횟수입니다.`, ...설.가정.map((g) => `가정: ${g}`)].join(' ').slice(0, 1000),
     stages: 만든.map((x) => x.줄),
     items: 만든.flatMap((x) => x.항목),
-    ...상세(결과들, 만든.map((x) => x.줄.key)),
+    ...상세(결과들, 만든.map((x) => x.줄.key), 실제들),
   });
 }
