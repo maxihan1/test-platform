@@ -1,4 +1,4 @@
-// fun QA 시뮬 리포트 본문 — 핵심 숫자 · 난이도 곡선 · 클리어 매트릭스 · 맵 · 인원별 상세 · 자원 공유 비교 · 난이도 역전 (결정 47 · 2026-12-08 사용자 "시안대로")
+// fun QA 시뮬 리포트 본문. 핵심 숫자 · 난이도 곡선 · 클리어 매트릭스 · 맵 · 인원별 상세 · 자원 공유 비교 · 난이도 역전 (결정 47 · 2026-12-08 사용자 "시안대로")
 
 import { useState } from 'react';
 
@@ -82,7 +82,7 @@ function 자원공유({ 리포트, sim }: { 리포트: 펀QA리포트; sim: 시�
       <p className="fqs-sub">{t('기본은 재화를 주운 캐릭터가 각자 쓰는 가정입니다. 같은 최선 작전을 "함께 쓰기"로 다시 실행해 버틴 웨이브를 비교했습니다(맵마다 가장 많은 인원)')}</p>
       <ul className="fqs-legend">
         <li><i style={{ background: 'var(--blue-1)' }} />{t('각자 쓰기')}</li>
-        <li><i style={{ background: 'var(--accent-mark)' }} />{t('함께 쓰기')}</li>
+        <li><i style={{ background: 'var(--chart-1)' }} />{t('함께 쓰기')}</li>
       </ul>
       {줄.length === 0 ? <p className="fqs-note">{t('비교할 칸이 없습니다')}</p> : null}
       <div className="fqs-rows">
@@ -91,7 +91,7 @@ function 자원공유({ 리포트, sim }: { 리포트: 펀QA리포트; sim: 시�
             <div className="fqs-name">{`${r.맵} · ${r.인원}P`}</div>
             <div className="fqs-dots" aria-hidden="true">
               <i style={{ left: `calc(${(r.칸.reached / Math.max(1, r.칸.waves)) * 100}% - 6px)`, background: 'var(--blue-1)' }} />
-              <i style={{ left: `calc(${(r.함께 / Math.max(1, r.칸.waves)) * 100}% - 6px)`, background: 'var(--accent-mark)' }} />
+              <i style={{ left: `calc(${(r.함께 / Math.max(1, r.칸.waves)) * 100}% - 6px)`, background: 'var(--chart-1)' }} />
             </div>
             <div className="fqs-val">{`${r.칸.reached} → ${r.함께} / ${r.칸.waves}`}</div>
           </div>
@@ -137,7 +137,7 @@ export function FunQaSim({ 리포트, sim }: { 리포트: 펀QA리포트; sim: �
   return (
     <div className="fqs">
       <div className="fqs-kpis">
-        <숫자 값={String(숫자들.혼자)} 이름={t('혼자(1P) 클리어한 맵')} />
+        <숫자 값={숫자들.혼자 === null ? '—' : String(숫자들.혼자)} 이름={t('혼자(1P) 클리어한 맵')} />
         <숫자 값={String(숫자들.안에)} 이름={t('{인원}명 안에 클리어한 맵', { 인원: 큰인원 })} />
         <숫자 값={String(숫자들.실패)} 이름={t('{인원}명도 실패한 맵', { 인원: 큰인원 })} />
         <숫자 값={숫자들.최소전력 === null ? '—' : `${숫자들.최소전력}×`} 이름={t(요구전력말.최소)} />

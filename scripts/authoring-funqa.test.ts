@@ -128,6 +128,8 @@ describe('시뮬 · 결과 · 기준선 · 리포트', () => {
     const 로그없이 = 상한맞추기(r, 크기 - 1);
     expect(로그없이.items.every((x) => x.log === undefined)).toBe(true);
     expect(상한맞추기(r, 10).items.every((x) => (x.bars?.length ?? 0) <= 5)).toBe(true);
+    expect(r.sim).toBeDefined();
+    expect(상한맞추기(r, 10).sim).toBeUndefined();
   });
   it('작은 인원이 견고하게 이긴 조합만 있는 칸은 항목 없이 이김(추정) 줄이다', () => {
     const 칸 = 결과.칸들[0]!;

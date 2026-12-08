@@ -1,4 +1,4 @@
-// fun QA 시뮬 화면의 계산 — 클리어 매트릭스 칸 · 핵심 숫자 · 난이도 역전 · 팀 순서 · 최적 배치 좌표 (결정 47)
+// fun QA 시뮬 화면의 계산. 클리어 매트릭스 칸 · 핵심 숫자 · 난이도 역전 · 팀 순서 · 최적 배치 좌표 (결정 47)
 
 import type { 리포트스테이지 } from '../authoring/funQa.js';
 import type { 시뮬맵, 시뮬상세, 시뮬점, 시뮬칸, 시뮬팀 } from '../authoring/funQaSim.js';
@@ -45,7 +45,8 @@ export function 매트릭스칸계산(stages: readonly 리포트스테이지[], 
   if (s === undefined) return { 종류: 'none' };
   const 칸 = 칸찾기(sim, 키);
   if (칸 === undefined) return { 종류: 'skip' };
-  const 팀 = [...칸.teams].sort(팀순서)[0];
+  // 실패 칸에 건너뛴(클리어 추정) 팀 이름을 붙이지 않는다. 팀 구성 티어와 말이 어긋난다
+  const 팀 = [...칸.teams].filter((x) => s.cleared > 0 || x.result !== 'skip').sort(팀순서)[0];
   const 이름 = 팀?.team.join(' · ') ?? '';
   return s.cleared > 0 ? { 종류: 'clear', rate: 팀?.rate ?? 0, team: 이름 } : { 종류: 'fail', reached: 칸.reached, waves: 칸.waves, team: 이름 };
 }
@@ -61,7 +62,8 @@ function 맵전력(stages: readonly 리포트스테이지[], 맵: string): numbe
 }
 
 export interface 핵심숫자 {
-  혼자: number;
+  /** 1P 칸이 없는 리포트(1P 를 선택하지 않음)는 null */
+  혼자: number | null;
   안에: number;
   실패: number;
   /** 실패한 맵 중 가장 작은 요구 전력. 숫자가 없으면 null */
@@ -76,7 +78,7 @@ export function 핵심숫자계산(stages: readonly 리포트스테이지[], sim
     .filter((m) => !이김.includes(m))
     .map((m) => 맵전력(stages, m.key))
     .filter((p): p is number => p !== null && Number.isFinite(p));
-  return { 혼자: 혼자.length, 안에: 이김.length, 실패: 맵들.length - 이김.length, 최소전력: 진전력.length === 0 ? null : Math.min(...진전력) };
+  return { 혼자: stages.some((s) => s.key.endsWith('@1P')) ? 혼자.length : null, 안에: 이김.length, 실패: 맵들.length - 이김.length, 최소전력: 진전력.length === 0 ? null : Math.min(...진전력) };
 }
 
 const 난이도순: Record<string, number> = { 쉬움: 0, 보통: 1, 어려움: 2, 지옥: 3 };

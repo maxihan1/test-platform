@@ -1,4 +1,4 @@
-// fun QA 시뮬 화면의 칸 하나(맵 · 인원)에 딸린 구획 — 팀 구성 티어 · 웨이브별 거점 HP · 최적 배치 · 역할 분담 · 로드아웃 순위 (결정 47)
+// fun QA 시뮬 화면의 칸 하나(맵 · 인원)에 딸린 구획. 팀 구성 티어 · 웨이브별 거점 HP · 최적 배치 · 역할 분담 · 로드아웃 순위 (결정 47)
 
 import { useState } from 'react';
 
@@ -26,11 +26,11 @@ function 막대줄({ 이름, 비율, 강, 값 }: { 이름: string; 비율: numbe
 
 export function 팀티어({ 칸 }: { 칸: 시뮬칸 }) {
   const t = use말();
-  const 팀들 = [...칸.teams].sort(팀순서).slice(0, 5);
+  const 팀들 = [...칸.teams].sort(팀순서).slice(0, 10);
   return (
     <section className="fqs-card" aria-label={t('팀 구성 티어 (Team Comp Tier)')}>
       <h3>{t('팀 구성 티어 (Team Comp Tier)')}</h3>
-      <p className="fqs-sub">{t('이 인원의 모든 조합을 비교합니다. 진한 막대는 클리어한 조합의 클리어율, 옅은 막대는 실패한 조합이 버틴 웨이브 비율입니다')}</p>
+      <p className="fqs-sub">{t('이 인원의 조합을 클리어율 순서로 상위 10개까지 보입니다. 진한 막대는 클리어한 조합의 클리어율, 옅은 막대는 실패한 조합이 버틴 웨이브 비율입니다')}</p>
       <div className="fqs-rows">
         {팀들.map((팀) => {
           const 이김 = 팀.result !== 'fail';
@@ -98,7 +98,7 @@ export function 최적배치({ 맵, 칸 }: { 맵: 시뮬맵 | undefined; 칸: �
   return (
     <section className="fqs-card" aria-label={이름}>
       <h3>{이름}</h3>
-      <p className="fqs-sub">{t('이 인원의 최선 팀이 심은 자리입니다. 회색 선은 적이 오는 길, 초록 원은 거점, 점 크기는 키운 레벨, 색은 심은 캐릭터입니다')}</p>
+      <p className="fqs-sub">{t('이 인원의 최선 팀이 심은 자리입니다. 회색 선은 적이 오는 길, 짙은 원은 거점, 점 크기는 키운 레벨, 색은 심은 캐릭터입니다')}</p>
       <ul className="fqs-legend">
         {칸.actions.map((a) => (
           <li key={`${a.cat}-${a.name}`}>
@@ -111,7 +111,7 @@ export function 최적배치({ 맵, 칸 }: { 맵: 시뮬맵 | undefined; 칸: �
         {틀.길.map((d) => (
           <path key={d} d={d} fill="none" stroke="var(--chart-3)" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" opacity="0.6" />
         ))}
-        {틀.거점 === null ? null : <circle cx={틀.거점.x} cy={틀.거점.y} r="9" fill="var(--pass)" />}
+        {틀.거점 === null ? null : <circle cx={틀.거점.x} cy={틀.거점.y} r="9" fill="var(--ink)" />}
         {틀.점.map((p, i) => (
           <circle key={i} cx={p.x} cy={p.y} r={p.r} fill={색(p.cat)} stroke="var(--panel)" strokeWidth="2">
             <title>{t('{종류} · 레벨 {레벨}', { 종류: p.kind, 레벨: p.level })}</title>
