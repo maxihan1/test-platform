@@ -94,6 +94,7 @@ describe.skipIf(연결 === undefined)('호환성 실행 · 결과 · 판정', { 
       void (async () => {
         if (req.url === '/health') return res.writeHead(200).end('{}');
         if (req.url === '/abort') return res.writeHead(200, { 'content-type': 'application/json' }).end('{"aborted":true}');
+        if (req.url?.startsWith('/files')) return res.writeHead(404).end();
         const body = JSON.parse(await 받기(req)) as ExecuteRequest;
         보낸것.push({ ...body });
         if (러너멈춤) await 쉼(400);
@@ -203,7 +204,6 @@ describe.skipIf(연결 === undefined)('호환성 실행 · 결과 · 판정', { 
       const 그림 = await app.inject({ method: 'GET', url: `/api/compat-runs/${runId}/screens/${카드.screenId}/image` });
       expect([그림.statusCode, 그림.headers['content-type']]).toEqual([200, 'image/png']);
     }
-    // 두 번째 그림은 앱 카드에만 있다(B 시각 − A 시각). Chrome 카드는 없어 null 이고 ?second=1 은 404 다 (§3.13 "두 장 판정")
     expect(결과.cards.map((c) => [c.before, c.second]).sort()).toEqual([['cdp click', null], ['cdp click', null], ['element/click', { ms: 300 }], ['element/click', { ms: 300 }]]);
     const 둘째 = await Promise.all(결과.cards.map(async (c) => (await app.inject({ method: 'GET', url: `/api/compat-runs/${runId}/screens/${c.screenId}/image?second=1` })).body));
     expect(결과.cards.map((c, i) => (c.second === null ? JSON.parse(둘째[i]!).error : 둘째[i]))).toEqual(결과.cards.map((c) => (c.second === null ? 'SCREENSHOT_NOT_FOUND' : 'png-b')));
