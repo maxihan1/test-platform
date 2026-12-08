@@ -50,6 +50,19 @@ export function 화면구조를남긴다(driver: AppDriver, 이름: string = APP
   return 남긴다(이름, () => 네이티브에서(driver, () => driver.getPageSource()));
 }
 
+/**
+ * 프로시저 케이스의 화면 구조를 케이스마다 처음 한 번만 남기는 함수. Fail 난 단계 사진을 찍을 때 먼저 부르고 케이스 구간이 닫힐 때 또 부른다.
+ * 케이스 끝에만 남겼더니 뒤 단계(뒤로 가기)가 변경한 화면이라 Fail 순간과 달랐다(MDA 작성 #16262 TP-220)
+ */
+export function 케이스마다한번(): (driver: AppDriver, tcId: string) => Promise<void> {
+  const 남긴케이스 = new Set<string>();
+  return async (driver, tcId) => {
+    if (남긴케이스.has(tcId)) return;
+    남긴케이스.add(tcId);
+    await 화면구조를남긴다(driver, 케이스화면구조파일(tcId));
+  };
+}
+
 /** 이 연결 동안 logcat 의 오류 수준 줄 · 앱이 죽거나 멈춘 줄, 200줄까지(죽거나 멈춘 줄은 늘 남기고 나머지는 뒤에서). 없으면 파일을 안 만든다 */
 export function 앱오류를남긴다(driver: AppDriver): Promise<void> {
   return 남긴다(APP_ERRORS_FILE, async () => {

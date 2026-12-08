@@ -11,7 +11,7 @@ import { bodyArgs, emit, platformLabel, type ProcedureBody } from './bodyArgs.js
 import { runScope, stepScope, 기다림한도, 붙는차례, type ProcScope, type RunScope } from './context.js';
 import { keepsAppData, 선언했나, 실어켤값, type CaseHandle } from './defineCase.js';
 import { captureGame, isGame } from './game.js';
-import { 화면구조를남긴다, 케이스화면구조파일 } from './appEvidence.js';
+import { 케이스마다한번 } from './appEvidence.js';
 // game.js 를 가짜로 바꾼 검사가 많아 따로 둔 파일에서 바로 가져온다
 import { 오브젝트목록을남긴다 } from './gameEvidence.js';
 import { 앱함수를적게건다 } from './gameFns.js';
@@ -188,21 +188,14 @@ export function 프로시저를등록한다(procedure: ProcedureSpec, body: Proc
     let side: AppSide | undefined;
     // 케이스가 예외로 중단돼도 눌러 둔 손가락 · 키가 다음 케이스까지 남지 않게 거둔다. 번호를 모르는 누르기 · 떼기 실패는 kit 만 거둘 수 있다.
     // Pass 가 아니면 다음 케이스가 화면을 바꾸기 전에 오브젝트 목록을 그 케이스 파일로 먼저 남긴다 (공통/3 "게임 테스트 타입" touchUp · 도메인/게임 §3.10 "실행 결과")
-    // 앱은 작성 중 실행일 때만 그 케이스의 화면 구조를 따로 둔다 (도메인/작성 §3.6 "Fail 기록"). 케이스마다 처음 한 번이다.
-    // Fail 난 단계 사진을 찍을 때 남긴다. 케이스 끝에 남기면 뒤 단계(뒤로 가기)가 바꾼 화면이라 Fail 순간과 달랐다(MDA 작성 #16262 TP-220)
-    const 화면구조남긴케이스 = new Set<string>();
-    const 케이스화면구조를남긴다 = async (driver: AppDriver, tcId: string): Promise<void> => {
-      if (화면구조남긴케이스.has(tcId)) return;
-      화면구조남긴케이스.add(tcId);
-      await 화면구조를남긴다(driver, 케이스화면구조파일(tcId));
-    };
+    // 앱은 작성 중 실행일 때만 그 케이스의 화면 구조를 따로 둔다. Fail 난 단계 사진을 찍을 때 남긴다 (도메인/작성 §3.6 "Fail 기록")
+    const 케이스화면구조를남긴다 = 케이스마다한번();
     proc.케이스뒤 = async (tcId, 통과) => {
       const s = side;
       if (s === undefined) return;
       if (!통과 && s.game !== undefined) {
         await 오브젝트목록을남긴다(s.game, process.env.PLATFORM_RUN_ID ?? '0', process.env.PLATFORM_HISTORY_ID ?? '0', 케이스오브젝트목록파일(tcId));
       }
-      // Fail 난 단계 없이 예외 · 한도로 끝난 케이스는 여기서 남긴다
       if (!통과 && s.game === undefined && 'driver' in s) await 케이스화면구조를남긴다(s.driver, tcId);
       await s.game?.입력을거둔다();
       if ('driver' in s) await s.game2?.입력을거둔다();
