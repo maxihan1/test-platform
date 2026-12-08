@@ -8,7 +8,7 @@
 |------|----|------|------|------|------|------|------|----------|
 | 1 | 정상 | N1 | 고정 운영 키 설정 상태 | GET /opsapi/summary 를 고정 운영 키로 호출 | 응답 코드가 200 으로 반환된다 | BRA-REQ-001 · API GET /opsapi/summary 200 | BRA-FN-AUTH-001 | 2026-12-08 |
 | 2 | 정상 | N1 | 고정 운영 키로 "[QA]" 공지 1건 생성 상태 | GET /opsapi/logs/audit?area=NOTICE 호출 | 그 공지 작업 기록의 operator 가 "qa-admin-key" 로 반환된다 | BRA-REQ-002 · API GET /opsapi/logs/audit 200 | BRA-FN-AUTH-002 | 2026-12-08 |
-| 3 | 예외 | E1 | 비로그인 상태 | GET /opsapi/summary 를 틀린 고정 운영 키로 호출 | 본문 없는 401 응답이 반환된다 | BRA-REQ-003 · 보류 — 틀린 키를 실을 헤더 이름(케이스에 적지 않는 값이다) | BRA-FN-AUTH-003 | 2026-12-08 |
+| 3 | 예외 | E1 | 비로그인 상태 | GET /opsapi/summary 를 틀린 고정 운영 키로 호출 | 본문 없는 401 응답이 반환된다 | BRA-REQ-003 · 보류 — 틀린 키를 실을 헤더 이름(케이스에 적지 않는 값이다) | 제거함(BRA-FN-AUTH-003) | 2026-12-08 |
 | 4 | 예외 | E1 | 고정 운영 키 설정 상태 | POST /api/getallplayercharacters 를 고정 운영 키로 호출 | 응답 코드가 401 로 반환된다 | BRA-REQ-005 · API POST /api/getallplayercharacters 401 | BRA-FN-AUTH-004 | 2026-12-08 |
 | 5 | 예외 | E1 | 고정 운영 키 설정 상태 | GET /opsapi/me 를 고정 운영 키로 호출 | "UNAUTHORIZED" 코드와 "운영자 로그인이 필요합니다" 문구의 401 응답이 반환된다 | BRA-REQ-006 · API GET /opsapi/me 401 | BRA-FN-AUTH-005 | 2026-12-08 |
 | 6 | 예외 | E1 | 운영자 계정 로그인 상태 | GET /opsapi/me 를 서명을 바꾼 운영자 토큰으로 호출 | 응답 코드가 401 로 반환된다 | BRA-REQ-011 · API GET /opsapi/me 401 | BRA-FN-AUTH-006 | 2026-12-08 |
@@ -117,8 +117,8 @@
 | 109 | 정상 | N2 | 고정 운영 키 설정 상태 | GET /opsapi/characters 를 두 번째 플레이어 캐릭터 이름으로 검색 | 두 번째 플레이어 캐릭터가 반환된다 | BRA-REQ-133 · API GET /opsapi/characters 200 | BRA-FN-OPUSER-019 | 2026-12-08 |
 | 110 | 정상 | N1 | 고정 운영 키 설정 상태 | GET /opsapi/characters 를 두 번째 플레이어 캐릭터 번호로 호출 | 두 번째 플레이어 캐릭터가 반환된다 | BRA-REQ-133 | BRA-FN-OPUSER-018 | 2026-12-08 |
 | 111 | 정상 | N1 | 고정 운영 키 설정 상태 | GET /opsapi/characters?q= 호출 | 캐릭터가 이름 순으로 반환된다 | BRA-REQ-134 | BRA-FN-OPUSER-020 | 2026-12-08 |
-| 112 | 경계 | B1 | 이름이 겹치는 캐릭터 50명 | GET /opsapi/characters 를 50명이 걸리는 q 로 호출 | 캐릭터가 50명 반환된다 | BRA-REQ-134 · 보류 — 이름이 중복인 캐릭터 50명(캐릭터 만들기 API 는 가이드가 케이스에 못 쓰게 한 게임 서버 토큰이 필요하다) | BRA-FN-OPUSER-021 | 2026-12-08 |
-| 113 | 경계 | B2 | 서버 전체 캐릭터 51명 이상 | GET /opsapi/characters 를 51명이 걸리는 q 로 호출 | 캐릭터가 50명까지만 반환된다 | BRA-REQ-134 · 보류 — 서버 전체 캐릭터 51명 이상(지금 서버에 51명이 없고 캐릭터 만들기 API 는 가이드가 케이스에 못 쓰게 한 게임 서버 토큰이 필요하다) | BRA-FN-OPUSER-022 | 2026-12-08 |
+| 112 | 경계 | B1 | 이름이 겹치는 캐릭터 50명 | GET /opsapi/characters 를 50명이 걸리는 q 로 호출 | 캐릭터가 50명 반환된다 | BRA-REQ-134 · 보류 — 이름이 중복인 캐릭터 50명(캐릭터 만들기 API 는 가이드가 케이스에 못 쓰게 한 게임 서버 토큰이 필요하다) | 제거함(BRA-FN-OPUSER-021) | 2026-12-08 |
+| 113 | 경계 | B2 | 서버 전체 캐릭터 51명 이상 | GET /opsapi/characters 를 51명이 걸리는 q 로 호출 | 캐릭터가 50명까지만 반환된다 | BRA-REQ-134 · 보류 — 서버 전체 캐릭터 51명 이상(지금 서버에 51명이 없고 캐릭터 만들기 API 는 가이드가 케이스에 못 쓰게 한 게임 서버 토큰이 필요하다) | 제거함(BRA-FN-OPUSER-022) | 2026-12-08 |
 | 114 | 정상 | N1 | 고정 운영 키 설정 상태 | GET /opsapi/items/known 호출 | 아이템 이름 문자열 배열이 반환된다 | BRA-REQ-135 · API GET /opsapi/items/known 200 | BRA-FN-OPGRANT-001 | 2026-12-08 |
 | 115 | 정상 | N1 | 두 번째 플레이어 캐릭터에 골드 지급 상태 | GET /opsapi/items/known 호출 | "System Currency Loot Item" 이 목록에 노출되지 않는다 | BRA-REQ-136 | BRA-FN-OPGRANT-002 | 2026-12-08 |
 | 116 | 정상 | N1 | 고정 운영 키 설정 상태 | GET /opsapi/grants 호출 | total 과 지급 건 목록이 든 200 응답이 반환된다 | BRA-REQ-137 · API GET /opsapi/grants 200 | BRA-FN-OPGRANT-003 | 2026-12-08 |
@@ -170,8 +170,8 @@
 | 162 | 예외 | E1 | 고정 운영 키 설정 상태 | POST /opsapi/sanctions/{id}/release 를 없는 제재 번호로 호출 | 응답 코드가 404 로 반환된다 | BRA-REQ-167 · API POST /opsapi/sanctions/{id}/release 404 | BRA-FN-OPUSER-036 | 2026-12-08 |
 | 163 | 경계 | B1 | 고정 운영 키 설정 상태 | POST /opsapi/grants 를 받는 캐릭터 0명으로 호출 | 응답 코드가 400 으로 반환된다 | BRA-REQ-168 · API POST /opsapi/grants 400 | BRA-FN-OPGRANT-023 | 2026-12-08 |
 | 164 | 경계 | B2 | 고정 운영 키 설정 상태 | POST /opsapi/grants 를 받는 캐릭터 1명으로 호출 | 응답 코드가 200 으로 반환된다 | BRA-REQ-168 | BRA-FN-OPGRANT-024 | 2026-12-08 |
-| 165 | 경계 | B3 | 서로 다른 캐릭터 50명 | POST /opsapi/grants 를 받는 캐릭터 50명으로 호출 | 응답 코드가 200 으로 반환된다 | BRA-REQ-168 · 보류 — 지급을 받아도 되는 서로 다른 캐릭터 50명(캐릭터 만들기 API 는 가이드가 케이스에 못 쓰게 한 게임 서버 토큰이 필요하다) | BRA-FN-OPGRANT-025 | 2026-12-08 |
-| 166 | 경계 | B4 | 서로 다른 캐릭터 51명 | POST /opsapi/grants 를 받는 캐릭터 51명으로 호출 | "INVALID" 코드의 400 응답이 반환된다 | BRA-REQ-168 · 보류 — 지급을 받아도 되는 서로 다른 캐릭터 51명(캐릭터 만들기 API 는 가이드가 케이스에 못 쓰게 한 게임 서버 토큰이 필요하다) | BRA-FN-OPGRANT-026 | 2026-12-08 |
+| 165 | 경계 | B3 | 서로 다른 캐릭터 50명 | POST /opsapi/grants 를 받는 캐릭터 50명으로 호출 | 응답 코드가 200 으로 반환된다 | BRA-REQ-168 · 보류 — 지급을 받아도 되는 서로 다른 캐릭터 50명(캐릭터 만들기 API 는 가이드가 케이스에 못 쓰게 한 게임 서버 토큰이 필요하다) | 제거함(BRA-FN-OPGRANT-025) | 2026-12-08 |
+| 166 | 경계 | B4 | 서로 다른 캐릭터 51명 | POST /opsapi/grants 를 받는 캐릭터 51명으로 호출 | "INVALID" 코드의 400 응답이 반환된다 | BRA-REQ-168 · 보류 — 지급을 받아도 되는 서로 다른 캐릭터 51명(캐릭터 만들기 API 는 가이드가 케이스에 못 쓰게 한 게임 서버 토큰이 필요하다) | 제거함(BRA-FN-OPGRANT-026) | 2026-12-08 |
 | 167 | 정상 | N1 | 고정 운영 키 설정 상태 | POST /opsapi/grants 를 두 번째 플레이어 캐릭터 번호 51개로 호출 | 우편 1통의 200 응답이 반환된다 | BRA-REQ-169 | BRA-FN-OPGRANT-027 | 2026-12-08 |
 | 168 | 예외 | E1 | 고정 운영 키 설정 상태 | POST /opsapi/grants 를 빈 characterIds 로 호출 | "INVALID" 코드의 400 응답이 반환된다 | BRA-REQ-170 | BRA-FN-OPGRANT-028 | 2026-12-08 |
 | 169 | 예외 | E1 | 고정 운영 키 설정 상태 | POST /opsapi/grants 를 없는 캐릭터 번호가 섞인 characterIds 로 호출 | "NOT_FOUND" 코드의 404 응답이 반환된다 | BRA-REQ-171 · API POST /opsapi/grants 404 | BRA-FN-OPGRANT-029 | 2026-12-08 |
@@ -258,7 +258,7 @@
 | 250 | 정상 | N1 | 비로그인 상태 | 홈 화면 GET / 의 상단 메뉴 읽기 | [AccountService] · [Home] · [Account] · [Downloads] 링크가 반환된다 | BRA-REQ-221 | BRA-FN-WEB-021 | 2026-12-08 |
 | 251 | 정상 | N1 | 비로그인 상태 | 홈 화면 GET / 의 하단 읽기 | "© 2023 - AccountService - Privacy" 하단 문구와 [Privacy] 링크가 반환된다 | BRA-REQ-222 | BRA-FN-WEB-022 | 2026-12-08 |
 | 252 | 정상 | N1 | 비로그인 상태 | 홈 화면 GET / 의 이름 읽기 | 브랜드 "AccountService" · 탭 제목 "Account Manager" · 큰 제목 "AnyMMO Account" 가 반환된다 | BRA-REQ-223 · 화면 검사 — 브랜드 이름 | BRA-FN-WEB-023 | 2026-12-08 |
-| 253 | 정상 | N1 | 임시 데이터 ErrorMessage 있음 | ErrorMessage 를 담는 화면 호출 | 본문 위에 빨간 알림이 반환된다 | BRA-REQ-224 · 보류 — ErrorMessage 를 채우는 동작(기획서에 그 동작이 없다) | BRA-FN-WEB-024 | 2026-12-08 |
+| 253 | 정상 | N1 | 임시 데이터 ErrorMessage 있음 | ErrorMessage 를 담는 화면 호출 | 본문 위에 빨간 알림이 반환된다 | BRA-REQ-224 · 보류 — ErrorMessage 를 채우는 동작(기획서에 그 동작이 없다) | 제거함(BRA-FN-WEB-024) | 2026-12-08 |
 | 254 | 정상 | N1 | 비로그인 상태 | GET /Account/Create 호출 | UserName · Email · Password · Repeat Password 입력과 [Create] · [Back to Login] 버튼이 반환된다 | BRA-REQ-225 | BRA-FN-WEB-025 | 2026-12-08 |
 | 255 | 예외 | E1 | 비로그인 상태 | POST /Account/Create 를 이미 있는 일반 회원 아이디로 호출 | "Username not available" 본문의 400 응답이 반환된다 | BRA-REQ-227 | BRA-FN-WEB-026 | 2026-12-08 |
 | 256 | 정상 | N1 | 비로그인 상태 | POST /Account/Create 를 새 아이디로 호출 | "/Account/RegisterSuccess" 로 302 이동한다 | BRA-REQ-228 | BRA-FN-WEB-027 | 2026-12-08 |
@@ -272,7 +272,7 @@
 | 264 | 정상 | N1 | 비로그인 상태 | GET /Account/Login 호출 | Username · Password 입력 · [Login] 버튼 · "Login" 큰 제목 · [Home] 링크가 반환된다 | BRA-REQ-236 | BRA-FN-WEB-035 | 2026-12-08 |
 | 265 | 정상 | N1 | 일반 회원 계정 | POST /Account/Login 을 맞는 아이디와 비밀번호로 호출 | "/Account/Dashboard" 로 302 이동한다 | BRA-REQ-237 | BRA-FN-WEB-036 | 2026-12-08 |
 | 266 | 정상 | N1 | 일반 회원 계정 | POST /Account/Login?page=1 을 맞는 아이디와 비밀번호로 호출 | "Login" 큰 제목의 로그인 화면이 200 으로 반환된다 | BRA-REQ-238 | BRA-FN-WEB-037 | 2026-12-08 |
-| 267 | 예외 | E1 | 일회용 계정 가입 상태 | POST /Account/Login 을 틀린 비밀번호로 호출 | 오류 알림이 든 로그인 화면이 반환된다 | BRA-REQ-239 · 화면 검사 — 웹 로그인 실패 알림 | BRA-FN-WEB-038 | 2026-12-08 |
+| 267 | 예외 | E1 | 일회용 계정 가입 상태 | POST /Account/Login 을 틀린 비밀번호로 호출 | 오류 알림이 든 로그인 화면이 반환된다 | BRA-REQ-239 · 화면 검사 — 웹 로그인 실패 알림 | 제거함(BRA-FN-WEB-038) | 2026-12-08 |
 | 268 | 정상 | N1 | 틀린 비밀번호로 5번 웹 로그인 실패 상태 | POST /Account/Login 을 맞는 비밀번호로 호출 | "/Account/Dashboard" 로 302 이동한다 | BRA-REQ-240 | BRA-FN-WEB-039 | 2026-12-08 |
 | 269 | 정상 | N1 | 일회용 계정 정지 상태 | POST /Account/Login 을 맞는 비밀번호로 호출 | "/Account/Dashboard" 로 302 이동한다 | BRA-REQ-241 | BRA-FN-WEB-040 | 2026-12-08 |
 | 270 | 정상 | N1 | 일반 회원 웹 로그인 상태 | GET /Account/Dashboard 호출 | "Account Dashboard" 큰 제목 · "Account Settings" 상자 · [Edit Details] · [Change Password] 버튼 · "Your Characters" · [Logout] 버튼이 반환된다 | BRA-REQ-242 | BRA-FN-WEB-041 | 2026-12-08 |
@@ -282,7 +282,7 @@
 | 274 | 정상 | N1 | 일반 회원 웹 로그인 상태 | GET /Account/Edit 호출 | "Edit Account Details" 큰 제목 · 읽기 전용 UserName · "Username cannot be changed." · Email 입력 · [Save Changes] · [Cancel] 버튼 · [Logout] 링크가 반환된다 | BRA-REQ-246 | BRA-FN-WEB-045 | 2026-12-08 |
 | 275 | 정상 | N1 | 일회용 계정 웹 로그인 상태 | POST /Account/Edit 로 새 이메일 저장 | "Profile updated successfully!" 알림의 대시보드로 이동한다 | BRA-REQ-247 | BRA-FN-WEB-046 | 2026-12-08 |
 | 276 | 정상 | N1 | 일회용 계정 웹 로그인 상태 | POST /Account/Edit 로 이메일 "not-an-email" 저장 | "/Account/Dashboard" 로 302 이동한다 | BRA-REQ-248 | BRA-FN-WEB-047 | 2026-12-08 |
-| 277 | 예외 | E1 | 다른 일회용 계정 1개 | POST /Account/Edit 를 다른 계정 Id 로 제출 | 다른 계정의 이메일이 변경되지 않는다 | BRA-REQ-249 · 화면 검사 — 정보 수정 숨은 Id | BRA-FN-WEB-048 | 2026-12-08 |
+| 277 | 예외 | E1 | 다른 일회용 계정 1개 | POST /Account/Edit 를 다른 계정 Id 로 제출 | 다른 계정의 이메일이 변경되지 않는다 | BRA-REQ-249 · 화면 검사 — 정보 수정 숨은 Id | 제거함(BRA-FN-WEB-048) | 2026-12-08 |
 | 278 | 정상 | N1 | 일반 회원 웹 로그인 상태 | GET /Account/ChangePassword 호출 | "Security Settings" 큰 제목 · "Update Password" 카드 · Current Password · New Password · Confirm New Password 입력 · [Update Password] · [Cancel] 버튼이 반환된다 | BRA-REQ-250 | BRA-FN-WEB-049 | 2026-12-08 |
 | 279 | 예외 | E1 | 일회용 계정 웹 로그인 상태 | POST /Account/ChangePassword 를 현재 비밀번호 없이 호출 | 비밀번호 바꾸기 화면이 200 으로 다시 반환된다 | BRA-REQ-251 | BRA-FN-WEB-050 | 2026-12-08 |
 | 280 | 예외 | E1 | 일회용 계정 웹 로그인 상태 | POST /Account/ChangePassword 를 새 비밀번호 없이 호출 | 비밀번호 바꾸기 화면이 200 으로 다시 반환된다 | BRA-REQ-252 | BRA-FN-WEB-051 | 2026-12-08 |
@@ -296,10 +296,10 @@
 | 288 | 예외 | E1 | 일회용 계정 웹 로그인 상태 | POST /Account/ChangePassword 를 틀린 현재 비밀번호로 호출 | "Current password is incorrect." 문구가 반환된다 | BRA-REQ-257 | BRA-FN-WEB-059 | 2026-12-08 |
 | 289 | 정상 | N1 | 일회용 계정 웹 로그인 상태 | POST /Account/ChangePassword 로 새 비밀번호 저장 | "Password changed successfully!" 알림의 대시보드로 이동한다 | BRA-REQ-258 | BRA-FN-WEB-060 | 2026-12-08 |
 | 290 | 정상 | N1 | 비밀번호를 바꾼 상태 | 바꾸기 전 쿠키로 GET /Account/Dashboard 호출 | 대시보드가 200 으로 반환된다 | BRA-REQ-259 | BRA-FN-WEB-061 | 2026-12-08 |
-| 291 | 정상 | N1 | 일회용 계정 웹 로그인 상태 | GET /Account/Delete 호출 | 계정 삭제 화면이 200 으로 반환된다 | BRA-REQ-260 · 화면 검사 — 계정 삭제 화면 | BRA-FN-WEB-062 | 2026-12-08 |
+| 291 | 정상 | N1 | 일회용 계정 웹 로그인 상태 | GET /Account/Delete 호출 | 계정 삭제 화면이 200 으로 반환된다 | BRA-REQ-260 · 화면 검사 — 계정 삭제 화면 | 제거함(BRA-FN-WEB-062) | 2026-12-08 |
 | 292 | 정상 | N1 | 일회용 계정 웹 로그인 상태 | POST /Account/Delete 호출 | 홈으로 302 이동한다 | BRA-REQ-261 | BRA-FN-WEB-063 | 2026-12-08 |
 | 293 | 정상 | N1 | 비로그인 상태 | GET /Account/Details/1 을 쿠키 없이 호출 | 탭 제목 "Details - Account Manager" 화면이 200 으로 반환된다 | BRA-REQ-262 | BRA-FN-WEB-064 | 2026-12-08 |
-| 294 | 정상 | N1 | 비로그인 상태 | GET /Authentication 호출 | 인증 인덱스 화면이 200 으로 반환된다 | BRA-REQ-263 · 화면 검사 — 인증 인덱스 화면 | BRA-FN-WEB-065 | 2026-12-08 |
+| 294 | 정상 | N1 | 비로그인 상태 | GET /Authentication 호출 | 인증 인덱스 화면이 200 으로 반환된다 | BRA-REQ-263 · 화면 검사 — 인증 인덱스 화면 | 제거함(BRA-FN-WEB-065) | 2026-12-08 |
 
 ## 제외
 
