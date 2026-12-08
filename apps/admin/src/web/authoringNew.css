@@ -163,3 +163,22 @@
 .wiz-new-pad { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--line-2); border-radius: 999px; font-size: 14px; cursor: pointer; }
 .wiz-new-pad:has(input:checked) { border-color: var(--accent-mark); background: var(--accent-soft); }
 .wiz-new-pads .error-text { margin: 0; }
+
+/* fun QA 맵 · 인원 단계 — 맵은 2열 체크박스 카드, 좁으면 1열. 인원은 칩 한 줄 */
+.wiz-fq-sec { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; }
+.wiz-fq-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.wiz-fq-count { margin-right: auto; font-size: 13px; color: var(--ink-muted); }
+.wiz-fq-levels { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-muted); }
+.wiz-fq-chip,
+.wiz-fq-player { padding: 4px 12px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+.wiz-fq-chip[aria-pressed='true'],
+.wiz-fq-player:has(input:checked) { border-color: var(--accent-mark); box-shadow: 0 0 0 1px var(--accent-mark); background: var(--accent-soft); }
+.wiz-fq-maps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.wiz-fq-map { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--panel); cursor: pointer; }
+.wiz-fq-map:has(input:checked) { border-color: var(--accent-mark); background: var(--accent-soft); }
+.wiz-fq-name { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.wiz-fq-name small { font-size: 12px; color: var(--ink-faint); overflow-wrap: anywhere; }
+.wiz-fq-level { padding: 2px 8px; border-radius: 999px; background: var(--well); font-size: 12px; color: var(--ink-muted); }
+.wiz-fq-players { display: flex; flex-wrap: wrap; gap: 8px; }
+.wiz-fq-player { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 560px) { .wiz-fq-maps { grid-template-columns: minmax(0, 1fr); } }
