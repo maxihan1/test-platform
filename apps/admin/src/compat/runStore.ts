@@ -6,7 +6,7 @@ import type { 상태줄, 케이스줄 } from './result.js';
 import type { 점검상태, 화면줄 } from './uiCheck.js';
 
 export class 호환성실행오류 extends Error {
-  constructor(readonly code: 'ENV_NOT_FOUND' | 'NO_CASE' | 'NO_DEVICE' | 'FARM_OFF' | 'RUNNER_NO_PROCEDURE' | 'NO_PC_BUILD', message: string) {
+  constructor(readonly code: 'ENV_NOT_FOUND' | 'NO_CASE' | 'NO_DEVICE' | 'FARM_OFF' | 'RUNNER_NO_PROCEDURE' | 'NO_PC_BUILD' | 'UI_CHECK_OFF', message: string) {
     super(message);
   }
 }

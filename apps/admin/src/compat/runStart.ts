@@ -5,7 +5,7 @@ import { DEFAULT_TIMEOUT_MS } from '../execution/location.js';
 import { 최신PC빌드파일 } from '../execution/pcTrial.js';
 import { 프로시저못도는러너인가 } from '../execution/runnerAddr.js';
 import { db } from '../settings/store.js';
-import { 앱플랫폼, 호환성디바이스목록 } from './devices.js';
+import { 앱플랫폼, 팜목록읽기 } from './devices.js';
 import { 실행돌리기 } from './runEngine.js';
 import { 실행세우기, 호환성실행오류, type 정기회차 } from './runStore.js';
 import { type 고른것, 고른케이스, 셈하기, type 후보, 펼치기 } from './select.js';
@@ -25,8 +25,11 @@ export async function 호환성실행시작(
     [set.serviceId, env],
   )).rows[0];
   const platform = 앱플랫폼(앱?.kind ?? '', 앱?.game_platform ?? null);
-  const 팜 = await 호환성디바이스목록(platform);
-  if (팜 === null) return 'FARM_UNREACHABLE';
+  const 목록 = await 팜목록읽기(platform);
+  if (목록 === null) return 'FARM_UNREACHABLE';
+  // 점검이 꺼진 채로 돌면 모든 화면이 미점검으로 완료된다. 칸이 없는 옛 Device VISION 은 그대로 돈다 (§3.13 "UI 점검 꺼짐 거절")
+  if (목록.uiCheck?.on === false) throw new 호환성실행오류('UI_CHECK_OFF', `Device VISION 의 UI 점검이 꺼져 있습니다${목록.uiCheck.reason === undefined ? '' : `: ${목록.uiCheck.reason}`}`);
+  const 팜 = 목록.devices;
   // 사용 중은 기다린다. 등록에서 빠진 디바이스만 있으면 기다려도 안 생긴다 (§7 「실행」). Windows 세트는 모델별 1대를 쓰지 않는다 (§3.13 "Windows(PC 게임)")
   const 대신 = set.onePerModel && platform === 'android';
   const 있음 = (d: { serial: string; model: string }) => 팜.some((x) => x.serial === d.serial || (대신 && x.model === d.model));

@@ -8,6 +8,8 @@ import { FARM_EVIDENCE_DIR } from '@platform/kit';
 import { appium주소 } from './appSession.js';
 
 export const UI_CHECK_FILE = 'ui-check.json';
+// 점검 중인 연결이 점검할 화면 수 — admin 이 실행 중 창의 "AI 점검 중 · 화면 N장" 을 낸다 (도메인/호환성 §3.13 "점검 진행 표시")
+export const UI_CHECK_PROGRESS_FILE = 'ui-check.progress.json';
 // 비전이 남기는 화면 PNG 이름(ui-001.png). 팜이 준 이름으로 파일을 만드니 폴더 밖으로 못 나가는 꼴만 받는다
 export const 점검화면이름 = /^ui-[\w-]+\.png$/;
 
@@ -32,8 +34,17 @@ export async function 점검없음을남긴다(폴더: string): Promise<void> {
   await rm(받는곳, { recursive: true, force: true });
 }
 
+/** 점검 중 파일의 화면 줄 수를 남긴다. admin 이 반쯤 쓴 것을 읽지 않게 .part 에 쓰고 이름을 변경한다 */
+async function 진행을남긴다(폴더: string, screens: number): Promise<void> {
+  const 둘곳 = join(폴더, FARM_EVIDENCE_DIR);
+  await mkdir(둘곳, { recursive: true });
+  const 파일 = join(둘곳, UI_CHECK_PROGRESS_FILE);
+  await writeFile(`${파일}.part`, JSON.stringify({ screens, at: new Date().toISOString() }));
+  await rename(`${파일}.part`, 파일);
+}
+
 /** 'checking' 이면 다시 받는다. 'none' 은 팜이 점검 파일을 안 준다(비전이 꺼졌거나 팜이 아닌 Appium) — 기다려도 안 생긴다 */
-async function 한번받는다(폴더: string, base: string, headers: Record<string, string>, sessionId: string): Promise<'checking' | 'saved' | 'none'> {
+async function 한번받는다(폴더: string, base: string, headers: Record<string, string>, sessionId: string, 진행: (screens: number) => void): Promise<'checking' | 'saved' | 'none'> {
   const 받기 = async (주소: string): Promise<Response> => {
     // 토큰을 다른 곳에 보내지 않는다
     if (new URL(주소).origin !== new URL(base).origin) throw new Error(`Device VISION 밖 주소다: ${주소}`);
@@ -49,18 +60,29 @@ async function 한번받는다(폴더: string, base: string, headers: Record<str
     if ((err as { status?: number }).status === 404) return 'none';
     throw err;
   }
-  if (목록?.ready === false) return 'checking';
   const 파일들 = 목록?.files ?? [];
   const 주소 = (이름: string): string | undefined => {
     const f = 파일들.find((x) => x.name === 이름);
     return typeof f?.url === 'string' ? new URL(f.url, `${base}/`).href : undefined;
   };
   const 점검주소 = 주소(UI_CHECK_FILE);
-  if (점검주소 === undefined) return 'none';
+  // 세션이 안 닫혔으면 아직 기다린다. 점검 파일이 목록에 있으면 진행만 읽는다 (§3.13 "점검 진행 표시")
+  if (점검주소 === undefined) return 목록?.ready === false ? 'checking' : 'none';
   const 원문 = await (await 받기(점검주소)).text();
-  const 결과 = JSON.parse(원문) as { status?: unknown; screens?: { file?: unknown }[] };
+  let 결과: { status?: unknown; screens?: { file?: unknown; second?: { file?: unknown } }[] };
+  try {
+    결과 = JSON.parse(원문) as typeof 결과;
+  } catch (err) {
+    // 세션 중에는 Device VISION 이 쓰는 중인 파일을 읽을 수 있다 — 오류가 아니라 아직 점검 중이다
+    if (목록?.ready === false) return 'checking';
+    throw err;
+  }
   // 점검 중인 파일은 두지 않는다 — admin 이 덜 된 결과로 화면 줄을 쓰지 않게
-  if (결과.status === 'checking') return 'checking';
+  if (결과.status === 'checking') {
+    진행((결과.screens ?? []).length);
+    return 'checking';
+  }
+  if (목록?.ready === false) return 'checking';
 
   // 다 받은 뒤에 옮긴다. 받기 줄의 farm.part 와 같은 때 돌 수 있어 이름을 따로 둔다
   const 받는곳 = join(폴더, `${FARM_EVIDENCE_DIR}.ui.part`);
@@ -68,8 +90,8 @@ async function 한번받는다(폴더: string, base: string, headers: Record<str
   try {
     await mkdir(받는곳, { recursive: true });
     const 그림들 = new Set<string>();
-    // 같은 그림을 여러 화면 줄이 가리킬 수 있다
-    for (const 이름 of new Set((결과.screens ?? []).map((x) => x.file))) {
+    // 같은 그림을 여러 화면 줄이 가리킬 수 있다. 두 번째 그림(ui-NNN-b.png)도 받는다 (§3.13 "두 장 판정")
+    for (const 이름 of new Set((결과.screens ?? []).flatMap((x) => [x.file, x.second?.file]))) {
       if (typeof 이름 !== 'string' || !점검화면이름.test(이름)) continue;
       const u = 주소(이름);
       if (u === undefined) continue;
@@ -103,9 +125,22 @@ async function 한번받는다(폴더: string, base: string, headers: Record<str
  */
 export async function 점검결과를기다린다(폴더: string, raw: string, sessionId: string, 토큰: string | undefined, 끝난때: number): Promise<void> {
   const { base, headers } = appium주소(raw, 토큰);
+  // 진행은 보여 주기만 한다 — 쓰기를 기다리지 않고 차례로 묶어 두고, 못 남겨도 점검 결과 받기는 이어 간다. 끝낼 때 마지막 쓰기까지 기다린다
+  let 진행쓰기: Promise<void> = Promise.resolve();
+  const 진행 = (screens: number): void => {
+    진행쓰기 = 진행쓰기.then(() => 진행을남긴다(폴더, screens)).catch((e: unknown) => 알림('AI 점검 진행을 남기지 못했다', e));
+  };
+  try {
+    await 기다린다(폴더, base, headers, sessionId, 끝난때, 진행);
+  } finally {
+    await 진행쓰기;
+  }
+}
+
+async function 기다린다(폴더: string, base: string, headers: Record<string, string>, sessionId: string, 끝난때: number, 진행: (screens: number) => void): Promise<void> {
   for (;;) {
     try {
-      const 됨 = await 한번받는다(폴더, base, headers, sessionId);
+      const 됨 = await 한번받는다(폴더, base, headers, sessionId, 진행);
       if (됨 === 'saved') return;
       if (됨 === 'none') {
         await 점검없음을남긴다(폴더);

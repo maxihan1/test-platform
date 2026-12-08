@@ -1,11 +1,17 @@
 // 호환성 실행 결과를 모아 통로 꼴로 — 결과 화면 · 세트 목록 최근 실행 · 실행 기록 줄 · 알림이 같이 읽는다 (도메인/호환성 §7 「결과」)
 
+import { access } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import { 볼륨파일, 볼륨파일읽기 } from '../artifactFile.js';
 import { 결과셈 } from './result.js';
+import { 점검폴더, 진행파일 } from './runCheck.js';
 import { 폰화면 } from './runEngine.js';
 import { 진행 } from '../execution/runnerProgress.js';
 import { type 실행케이스, 상태들읽기, 실행머리읽기, 케이스들읽기, 판정들읽기, 화면들읽기 } from './runRead.js';
 import { 셈하기 } from './select.js';
 import { 재료읽기 } from './store.js';
+import { 점검읽기 } from './uiCheck.js';
 
 const 장소인가 = (k: string) => k.startsWith('game:World/zone:');
 
@@ -31,6 +37,57 @@ async function 프로시저지금(devices: 상태보임[], 케이스들: readonl
   });
 }
 
+/**
+ * 서버 볼륨에 이미 있는 파일만 본다. 볼륨파일은 없는 파일을 테스트 실행기에 물어 받아 오는데, 결과 화면은 2초마다 읽어 없는 파일마다 그 요청이 쌓인다.
+ * 호환성은 서버 테스트 실행기(RUNNER_URL)로만 돌아 같은 볼륨에 놓인다
+ */
+const 볼륨에있다 = (경로: string) => access(경로).then(() => true, () => false);
+
+/** 볼륨의 JSON 파일. 없으면 null 이고, 못 읽으면 로그만 남긴다 — 진행 표시 · 두 번째 그림이 빠질 뿐 결과는 보인다 */
+async function JSON읽기(경로: string): Promise<unknown> {
+  try {
+    if (!(await 볼륨에있다(경로))) return null;
+    return JSON.parse((await 볼륨파일읽기(경로)).toString('utf8')) as unknown;
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== 'ENOENT') console.error(`[compat] ${경로} 를 읽지 못했다: ${e instanceof Error ? e.message : String(e)}`);
+    return null;
+  }
+}
+
+/** 러너 폴더 번호 — 옛 꼴은 케이스 줄 id, 프로시저는 실행 단위 번호(exec_id)다 */
+const 폴더번호 = (c: { id: number; execId: number | null }) => c.execId ?? c.id;
+
+/** 점검 중인 연결마다 점검할 화면 수 — 테스트 실행기 · Chrome 점검이 남긴 progress 파일 (§3.13 "점검 진행 표시") */
+async function 진행읽기(runId: number, 케이스들: readonly 실행케이스[]): Promise<Map<number, number>> {
+  const 번호들 = [...new Set(케이스들.filter((c) => c.checkState === 'checking' && c.finished).map(폴더번호))];
+  const 값들 = await Promise.all(번호들.map(async (n) => [n, (await JSON읽기(join(점검폴더(runId, n), 진행파일))) as { screens?: unknown } | null] as const));
+  return new Map(값들.flatMap(([n, v]) => (Number.isInteger(v?.screens) && (v!.screens as number) >= 0 ? [[n, v!.screens as number] as const] : [])));
+}
+
+/**
+ * 의심 화면 줄 가운데 두 번째 그림(<A 이름>-b.png)이 폴더에 있는 것의 B 시각 − A 시각(ms). 시각은 그 폴더의 ui-check.json 화면 줄에서 읽는다 (§3.13 "두 장 판정")
+ */
+async function 두번째읽기(runId: number, 케이스들: readonly 실행케이스[], 화면들: readonly { id: number; caseRunId: number; issues: unknown[]; file: string | null }[]): Promise<Map<number, number>> {
+  // 같은 폴더의 점검 파일은 한 번만 읽는다
+  const 점검들 = new Map<number, Promise<ReturnType<typeof 점검읽기>>>();
+  const 값들 = await Promise.all(화면들.filter((s) => s.issues.length > 0 && s.file !== null).map(async (s) => {
+    const c = 케이스들.find((x) => x.id === s.caseRunId);
+    if (c === undefined) return [];
+    const 폴더 = 점검폴더(runId, 폴더번호(c));
+    if (!점검들.has(폴더번호(c))) 점검들.set(폴더번호(c), JSON읽기(join(폴더, 'ui-check.json')).then(점검읽기));
+    const 줄 = (await 점검들.get(폴더번호(c)))?.screens.find((x) => x.file === s.file);
+    // Device VISION 은 의심이 나온 줄의 B 만 남기고 second.file 에 적는다. 이름은 이미지 통로와 같이 <A 이름>-b.png 로 고정이다 (§3.13 "두 장 판정")
+    const B = s.file!.replace(/\.png$/, '-b.png');
+    if (줄?.second?.file !== B || !(await 볼륨에있다(join(폴더, B)))) return [];
+    const 있음 = await 볼륨파일(join(폴더, B)).catch((e: unknown) => {
+      console.error(`[compat] 두 번째 그림 ${B} 를 확인하지 못했다: ${e instanceof Error ? e.message : String(e)}`);
+      return null;
+    });
+    return 있음 === null ? [] : [[s.id, Date.parse(줄.second.at) - Date.parse(줄.at)] as const];
+  }));
+  return new Map(값들.flat());
+}
+
 type 재료캐시 = Map<number, ReturnType<typeof 재료읽기>>;
 
 /**
@@ -45,6 +102,8 @@ export async function 호환성결과(runId: number, 캐시: 재료캐시 = new 
   const [상태들, 케이스들, 화면들, 판정들, 재] = await Promise.all([상태들읽기(runId), 케이스들읽기(runId), 화면들읽기(runId), 판정들읽기(runId), 재약속]);
   const 후보 = new Map(재.후보들.map((c) => [c.tcId, c]));
   const 쓴 = [...new Set(케이스들.map((c) => c.tcId))];
+  // 요약(실행 기록 줄 · 알림)은 진행 표시 · 카드를 안 쓴다 — 파일을 읽지 않는다
+  const [진행, 두번째] = 요약만 ? [new Map<number, number>(), new Map<number, number>()] : await Promise.all([진행읽기(runId, 케이스들), 두번째읽기(runId, 케이스들, 화면들)]);
   const 셈 = 결과셈({
     상태들,
     케이스들,
@@ -54,6 +113,8 @@ export async function 호환성결과(runId: number, 캐시: 재료캐시 = new 
     지나는: new Map(쓴.map((t) => [t, (후보.get(t)?.틀 ?? []).filter((k) => !장소인가(k))])),
     화면수: new Map(쓴.map((t) => [t, 후보.get(t)?.화면수 ?? 0])),
     이름: new Map(재.전체.map((u) => [u.key, u.name])),
+    진행,
+    두번째,
   });
   // 미커버 화면은 그때 박제한 케이스(상태마다 같다)로 지금 전체 화면 목록을 다시 센다
   // 그 뒤 프로시저에 더해진 케이스까지 펴지 않게 박제한 케이스만 후보로 준다

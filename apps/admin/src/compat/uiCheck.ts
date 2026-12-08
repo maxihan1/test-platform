@@ -18,7 +18,10 @@ export interface 점검화면 {
   file?: string;
   locator?: { using: string; value: string };
   url?: string;
-  game?: { target: string };
+  /** scene · paths 는 PC 게임만 — 찍을 때 SDK 가 알려 준 장면 이름과 보이는 오브젝트 경로(루트에서 4단계 이하) (§3.13 "화면 찾기" "PC 장면 단서") */
+  game?: { target?: string; scene?: string; paths?: string[] };
+  /** 두 번째 그림 — 찍은 시각과, 의심이 나온 줄만 남긴 그림 ui-NNN-b.png (§3.13 "두 장 판정") */
+  second?: { at: string; file?: string };
 }
 
 export interface 점검파일 {
@@ -32,6 +35,13 @@ const 글자 = (v: unknown): v is string => typeof v === 'string';
 const 객체 = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 // 비전이 남긴 그림만 내준다 — 파일 이름으로 폴더 밖을 가리키지 못하게 꼴을 못 박는다 (러너 farmUiCheck.ts 점검화면이름과 같다)
 export const 그림이름 = /^ui-[\w-]+\.png$/;
+
+function 게임단서(v: unknown): 점검화면['game'] | undefined {
+  if (!객체(v)) return undefined;
+  const paths = Array.isArray(v.paths) ? v.paths.filter(글자) : undefined;
+  const g = { ...(글자(v.target) && { target: v.target }), ...(글자(v.scene) && { scene: v.scene }), ...(paths !== undefined && { paths }) };
+  return Object.keys(g).length === 0 ? undefined : g;
+}
 
 function 화면하나(v: unknown): 점검화면 | null {
   if (!객체(v) || !글자(v.at) || Number.isNaN(Date.parse(v.at))) return null;
@@ -48,7 +58,10 @@ function 화면하나(v: unknown): 점검화면 | null {
     ...(글자(v.file) && 그림이름.test(v.file) && { file: v.file }),
     ...(객체(v.locator) && 글자(v.locator.using) && 글자(v.locator.value) && { locator: { using: v.locator.using, value: v.locator.value } }),
     ...(글자(v.url) && { url: v.url }),
-    ...(객체(v.game) && 글자(v.game.target) && { game: { target: v.game.target } }),
+    ...(게임단서(v.game) !== undefined && { game: 게임단서(v.game) }),
+    ...(객체(v.second) && 글자(v.second.at) && !Number.isNaN(Date.parse(v.second.at)) && {
+      second: { at: v.second.at, ...(글자(v.second.file) && 그림이름.test(v.second.file) && { file: v.second.file }) },
+    }),
   };
 }
 
@@ -96,7 +109,9 @@ export function 열쇠찾기(s: 점검화면, 파일들: readonly 화면파일[]
     고른 = 하나로(케이스쪽.length > 0 ? 케이스쪽 : 앱파일들.filter(맞나), 앞파일);
   } else if (s.game !== undefined) {
     const t = s.game.target;
-    if (t.startsWith('/')) {
+    if (t === undefined) {
+      // 대상이 없는 명령(키 · 포인터) — 아래 장면 단서로만 찾는다
+    } else if (t.startsWith('/')) {
       // 경로면 그 아래인 창 가운데 가장 깊은 것 — 창 열쇠는 game:<장면>/<창 경로> 다
       const 아래 = 파일들
         .map((f) => ({ f, 길: f.key.startsWith('game:') ? f.key.replace(/^game:[^/]*/, '') : '' }))
@@ -106,8 +121,35 @@ export function 열쇠찾기(s: 점검화면, 파일들: readonly 화면파일[]
     } else {
       고른 = 하나로(파일들.filter((f) => 담았나(f.글, t)), 앞파일);
     }
+    // target 으로 못 정하면 PC 장면 단서로 정한다. 케이스 화면 파일에 맞는 것이 없으면 앱과 같이 같은 애플리케이션 화면 파일에서 한 번 더 찾는다
+    if (고른 === null && s.game.scene !== undefined) {
+      const 케이스쪽 = 장면후보(s.game.scene, s.game.paths ?? [], 파일들);
+      고른 = 하나로(케이스쪽.length > 0 ? 케이스쪽 : 장면후보(s.game.scene, s.game.paths ?? [], 앱파일들), 앞파일);
+    }
   }
   return 고른 === null ? { key: null, file: null } : { key: 고른.key, file: 고른.file };
+}
+
+// SDK 가 보이는 오브젝트 경로를 루트에서 4단계까지만 싣는다 — 더 깊은 창은 앞 4단계로 비교한다
+const 단서깊이 = 4;
+
+/**
+ * 장면이 같거나 * 인 창(game:<장면>/<창 경로>) 가운데 창 경로가 paths 에 든 가장 깊은 것들. 없으면 장면만인 화면 파일(game:<장면>)이다.
+ * ponytail: 늘 떠 있는 HUD 가 열린 팝업보다 깊으면 HUD 가 선택된다. 첫 실측(CUX-F5-01)에서 보고 정한다
+ */
+function 장면후보(scene: string, paths: readonly string[], 파일들: readonly 화면파일[]): 화면파일[] {
+  const 보임 = new Set(paths);
+  const 창들 = 파일들.flatMap((f) => {
+    const m = /^game:([^/]*)(\/.*)?$/.exec(f.key);
+    if (m === null || (m[1] !== scene && m[1] !== '*')) return [];
+    if (m[2] === undefined) return [{ f, 깊이: 0 }];
+    const 마디 = m[2].split('/').slice(1, 단서깊이 + 1);
+    // 장소(game:World/zone:…)는 창이 아니다 — 찍힌 화면은 창으로만 찾는다 (§3.13 "자동 선택")
+    if (마디[0]?.startsWith('zone:') === true || !보임.has(`/${마디.join('/')}`)) return [];
+    return [{ f, 깊이: 마디.length }];
+  });
+  const 가장 = Math.max(-1, ...창들.map((x) => x.깊이));
+  return 창들.filter((x) => x.깊이 === 가장).map((x) => x.f);
 }
 
 export interface 단계시간 {

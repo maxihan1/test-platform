@@ -1,6 +1,6 @@
 // 호환성 케이스 한 번의 AI 점검 받기 — 폰 Chrome 켜기(점검 켬) · 러너가 받아 둔 점검 파일 · 팜 Chrome 세션 점검 파일 · 끝날 때까지 기다려 화면 줄로 남기기 (도메인/호환성 §3.13 「실행」 2 · 5)
 
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { StepResult } from '@platform/kit';
@@ -53,6 +53,8 @@ export async function Chrome켜기(곳: 팜곳, serial: string): Promise<{ cdpUr
 }
 
 export const 점검폴더 = (runId: number, id: number) => join(runDir(String(runId), String(id)), FARM_EVIDENCE_DIR);
+// 점검 중인 연결이 점검할 화면 수 — 테스트 실행기 farmUiCheck.ts UI_CHECK_PROGRESS_FILE 과 같은 이름이다 (§3.13 "점검 진행 표시")
+export const 진행파일 = 'ui-check.progress.json';
 
 /** 러너가 받아 둔 끝난 점검 파일(앱 · 게임). 아직 없으면 null, 러너가 점검 없음(none)을 남겼으면 '없음'. 있는데 못 읽으면 던진다 — 기다려도 안 고쳐진다 */
 async function 러너점검(runId: number, id: number): Promise<점검파일 | null | '없음'> {
@@ -84,11 +86,22 @@ async function Chrome점검(곳: 팜곳, id: number, sid: string): Promise<점�
   // 모르는 세션이면 기다려도 안 생긴다 — 러너의 「한 번 묻고 그만」과 같다 (§7 「러너 · kit」)
   if (res?.status === 404) return '없음';
   if (res === null || !res.ok) return null;
-  const 점검 = 점검읽기(await res.json().catch(() => null));
-  if (점검 === null || 점검.status === 'checking') return 점검;
+  const 원문 = await res.text().catch(() => '');
+  // 꼴이 틀린 파일은 null 이다 — 다음 간격에 다시 본다
+  const 점검 = 점검읽기((() => { try { return JSON.parse(원문) as unknown; } catch { return null; } })());
+  if (점검 === null) return 점검;
   const 폴더 = 점검폴더(곳.runId, id);
+  if (점검.status === 'checking') {
+    // 테스트 실행기와 같이 화면 줄 수를 남긴다. 보여 주기만 하므로 못 남겨도 기다리기는 이어 간다
+    await mkdir(폴더, { recursive: true })
+      .then(() => writeFile(join(폴더, `${진행파일}.part`), JSON.stringify({ screens: 점검.screens.length, at: new Date().toISOString() })))
+      .then(() => rename(join(폴더, `${진행파일}.part`), join(폴더, 진행파일)))
+      .catch((e: unknown) => console.error(`[compat] 케이스 ${id} 의 Chrome 점검 진행을 남기지 못했다: ${글(e)}`));
+    return 점검;
+  }
   await mkdir(폴더, { recursive: true });
-  for (const f of new Set(점검.screens.flatMap((x) => (x.file !== undefined && 그림이름.test(x.file) ? [x.file] : [])))) {
+  // 두 번째 그림(ui-NNN-b.png)도 받고 점검 파일도 둔다 — 결과 카드가 두 그림의 시각 차이를 읽는다 (§3.13 "두 장 판정")
+  for (const f of new Set(점검.screens.flatMap((x) => [x.file, x.second?.file].filter((n): n is string => n !== undefined && 그림이름.test(n))))) {
     try {
       const 그림 = await fetch(`${주소}/${f}`, { headers: 팜머리(process.env, 곳.토큰), signal: AbortSignal.timeout(팜제한ms) });
       if (그림.ok) await writeFile(join(폴더, f), Buffer.from(await 그림.arrayBuffer()));
@@ -96,6 +109,7 @@ async function Chrome점검(곳: 팜곳, id: number, sid: string): Promise<점�
       console.error(`[compat] 케이스 ${id} 의 의심 화면 ${f} 를 못 받았다: ${글(e)}`);
     }
   }
+  await writeFile(join(폴더, 'ui-check.json'), 원문).catch((e: unknown) => console.error(`[compat] 케이스 ${id} 의 Chrome 점검 파일을 두지 못했다(카드의 두 번째 그림만 빠진다): ${글(e)}`));
   return 점검;
 }
 

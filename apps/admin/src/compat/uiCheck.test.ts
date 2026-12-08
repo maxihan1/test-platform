@@ -61,6 +61,45 @@ describe('열쇠찾기', () => {
     expect(열쇠찾기(화면({ game: { target: 'Npc_npc_enhancer' } }), 게임, null).key).toBe('game:World/WorldRoot/HudCanvas/PanelLayer/EnhancePanel');
   });
 
+  it('PC 장면 단서 — 대상이 없으면 장면이 같거나 * 이고 창 경로가 보이는 가장 깊은 창이고, 창이 없으면 장면만인 화면 파일이다', () => {
+    const pc: 화면파일[] = [
+      { file: 'menu', key: 'game:MainMenu', 글: '' },
+      { file: 'hud', key: 'game:*/Canvas/HUD', 글: '' },
+      { file: 'shop', key: 'game:Battle/Canvas/HUD/Shop/Window/Body', 글: '' },
+      { file: 'zone', key: 'game:Battle/zone:Arena', 글: '' },
+      { file: 'other', key: 'game:Lobby/Canvas/HUD/Shop', 글: '' },
+    ];
+    const 키 = (game: object, 파일들 = pc, 앱: 화면파일[] = []) => 열쇠찾기(화면({ before: 'game key-down', game }), 파일들, null, 앱).key;
+    // 창 경로가 4단계보다 깊은 화면 파일은 앞 4단계로 비교한다
+    expect(키({ scene: 'Battle', paths: ['/Canvas', '/Canvas/HUD', '/Canvas/HUD/Shop', '/Canvas/HUD/Shop/Window'] })).toBe('game:Battle/Canvas/HUD/Shop/Window/Body');
+    expect(키({ scene: 'Battle', paths: ['/Canvas', '/Canvas/HUD'] })).toBe('game:*/Canvas/HUD');
+    expect(키({ scene: 'MainMenu', paths: ['/Title'] })).toBe('game:MainMenu');
+    // 장소는 창이 아니다 · 맞는 것이 없으면 화면 모름
+    expect(키({ scene: 'Battle', paths: ['/zone:Arena'] })).toBeNull();
+    expect(키({ scene: 'Unknown', paths: ['/Title'] })).toBeNull();
+    // target 이 먼저다. target 으로 못 정하면 장면 단서
+    expect(키({ target: '/Canvas/HUD/Shop/Window/Body/Buy', scene: 'MainMenu', paths: [] })).toBe('game:Battle/Canvas/HUD/Shop/Window/Body');
+    expect(키({ target: 'NoSuchObject', scene: 'MainMenu', paths: [] })).toBe('game:MainMenu');
+    // 케이스 화면 파일에 맞는 것이 없으면 같은 애플리케이션 화면 파일에서 한 번 더 찾는다
+    expect(키({ scene: 'MainMenu', paths: [] }, [pc[2]!], pc)).toBe('game:MainMenu');
+    // 같은 깊이 둘이면 앞 화면 줄의 파일을 따르고, 없으면 모른다
+    const 둘: 화면파일[] = [{ file: 'a', key: 'game:Battle/Canvas/A', 글: '' }, { file: 'b', key: 'game:Battle/Canvas/B', 글: '' }];
+    const 단서 = 화면({ game: { scene: 'Battle', paths: ['/Canvas', '/Canvas/A', '/Canvas/B'] } });
+    expect([열쇠찾기(단서, 둘, null).key, 열쇠찾기(단서, 둘, 'b').key]).toEqual([null, 'game:Battle/Canvas/B']);
+  });
+
+  it('점검읽기는 PC 단서(scene · paths) · 대상 없는 게임 줄 · 두 번째 그림을 싣는다', () => {
+    const 읽음 = 점검읽기({
+      status: 'done',
+      screens: [
+        { before: 'game key-down', at: '2026-12-08T00:00:01.000Z', status: 'done', game: { scene: 'Battle', paths: ['/Canvas', 3] }, second: { at: '2026-12-08T00:00:00.600Z', file: 'ui-001-b.png' }, issues: [] },
+        { before: 'game tap', at: '2026-12-08T00:00:02.000Z', status: 'done', second: { at: '2026-12-08T00:00:02.300Z', file: '../x.png' }, issues: [] },
+      ],
+    });
+    expect(읽음?.screens[0]).toMatchObject({ game: { scene: 'Battle', paths: ['/Canvas'] }, second: { at: '2026-12-08T00:00:00.600Z', file: 'ui-001-b.png' } });
+    expect(읽음?.screens[1]?.second).toEqual({ at: '2026-12-08T00:00:02.300Z' });
+  });
+
   it('케이스 화면 파일에 없으면 같은 앱의 다른 화면 파일에서 찾는다 — 헬퍼로만 지나는 로그인 화면', () => {
     const 주문: 화면파일[] = [{ file: 'tests/dma/pages/checkout.page.ts', key: 'app:.MainActivity/receiver', 글: "this.driver.$('id=receiver')" }];
     const 앱: 화면파일[] = [
