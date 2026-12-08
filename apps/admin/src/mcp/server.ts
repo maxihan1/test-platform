@@ -44,7 +44,7 @@ export const 안내문 = [
   '5. run_search — 케이스 번호나 이슈 키로 그 케이스가 든 최근 실행 10개와 실행 번호를 찾는다',
   '6. run_result — 실행 하나의 끝난 Fail · Not tested 항목을 본다. Pass · 도는 중은 숫자로만 준다',
   '7. 「최근 실행 · 최근 이슈」를 물으면 run_list · issue_list 로 목록을 보고, 실행 하나를 볼 때는 run_list 의 kind 로 결과 도구를 고른다 — UI · FN 은 run_result, SCENARIO 는 e2e_result, COMPAT 은 compat_result, PERF_ 는 perf_result',
-  '8. 게임의 클리어율 · 스테이지 · 플레이 지표를 물으면 funqa_result 로 가장 최근 fun QA 결과를 본다',
+  '8. 게임의 클리어율 · 스테이지 · 시뮬레이션 지표를 물으면 funqa_result 로 가장 최근 fun QA 결과를 본다',
   '',
   '결과를 다루는 법',
   '- 노트와 서비스 가이드는 맥락이다. 테스트 기대값의 근거는 사람이 확정한 PRD 요구 문장뿐이다. PRD 의 「확인 필요」 요구도 확정이 아니다',
@@ -53,7 +53,7 @@ export const 안내문 = [
   '- 찾기 도구(prd_search · map_search · bts_search · run_result · run_list · issue_list)는 한 번에 30줄까지 준다(note_read 목차는 문서 전부 · run_list 의 page 는 5 까지 — 5 에서도 truncated 면 더 오래된 실행은 실행 기록 화면에서 본다). total 이 (page + 1) × 30 보다 크거나 truncated 가 있으면 잘린 것이다. 낱말을 좁히거나 page 를 하나 올려 다음 30줄을 본다. 긴 글은 끝에 「…(이하 생략)」을 달고 자른다',
   '- map_search · run_search 의 empty 는 빈 결과의 까닭이다. NOT_FOUND 는 그 요구 · 케이스가 현재 버전에 없다는 뜻이다',
   '- Blocked 는 실패가 아니다. 프로시저(케이스 여럿을 한 흐름으로 돌리는 테스트)에서 앞 케이스(선행 케이스)가 통과하지 못해 못 돈 것이다. 판정값은 NA 이고 오류 메시지가 BLOCKED 다. Fail 수에 더해 말하지 않고 「Not tested 3 (Blocked 2)」 꼴로 말하며, 막은 케이스(blockedBy)를 같이 말한다. 프로시저 안 케이스 하나만 따로 돌리는 길은 없다 — 한 건 실행도 프로시저가 통째로 돈다. 테스트를 고치거나 게임을 고치려고 실패 자료를 찾을 때 대상 케이스가 Blocked 로 끝난 실행은 그 케이스의 실패 자료가 아니니, 막은 케이스(blockedBy)의 줄을 본다',
-  '- fun QA(funqa_result) 숫자는 AI 가 게임을 플레이해서 측정한 값이고 판정(Pass/Fail)이 아니다. 플레이 횟수가 3회보다 적은 값은 「횟수 적음」을 같이 말한다. 스테이지는 클리어 · 실패(플레이했지만 클리어 0) · 미플레이(플레이 0)로, 횟수는 「플레이 N회」로 말한다',
+  '- fun QA(funqa_result) 숫자는 지도 값으로 시뮬레이션해서 측정한 값이고 판정(Pass/Fail)이 아니다. 플레이 횟수가 3회보다 적은 값은 「횟수 적음」을 같이 말한다. 스테이지는 클리어 · 실패(플레이했지만 클리어 0) · 미플레이(플레이 0)로, 횟수는 「플레이 N회」로 말한다',
   '- bts_search 의 commentsError 는 이슈는 읽었지만 댓글을 못 읽었다는 뜻이다. 댓글 없이 일하고 못 읽었다고 적는다',
   '',
   '오류마다 할 일 — 같은 인자로 되풀이하지 않는다',
@@ -153,7 +153,7 @@ function 서버세우기(사람: 사용자, authSub: BTS주인, 부르기?: 부�
     'funqa_result',
     {
       description:
-        '게임 애플리케이션의 가장 최근 fun QA 결과 — AI 가 게임을 플레이해서 측정한 값이고 판정(Pass/Fail)이 아니다. 요약 · 주의 · 스테이지마다 플레이 횟수 · 클리어 횟수 · 요약 · 플레이하지 않은 이유, 지표마다 스테이지 · 이름 · 값 · 플레이 횟수 · AI 해석(500자) · 데이터 위치 · 단위 · 측정 구간 · 집계 방식(30줄 — 넘으면 truncated). 로그 · 막대는 fun QA 화면 링크(link)로 본다. 게임이 아니거나 끝난 fun QA 가 없으면 empty 에 이유가 온다',
+        '게임 애플리케이션의 가장 최근 fun QA 결과 — 지도 값으로 시뮬레이션해서 측정한 값이고 판정(Pass/Fail)이 아니다. 요약 · 주의 · 스테이지마다 플레이 횟수 · 클리어 횟수 · 요약 · 플레이하지 않은 이유, 지표마다 스테이지 · 이름 · 값 · 플레이 횟수 · AI 해석(500자) · 데이터 위치 · 단위 · 측정 구간 · 집계 방식(30줄 — 넘으면 truncated). 로그 · 막대는 fun QA 화면 링크(link)로 본다. 게임이 아니거나 끝난 fun QA 가 없으면 empty 에 이유가 온다',
       inputSchema: { service: 이름 },
       annotations: 읽기만,
     },

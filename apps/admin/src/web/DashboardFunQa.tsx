@@ -97,7 +97,7 @@ export function 펀QA칸({ 프로젝트, 서비스열기 }: { 프로젝트: 프�
     <>
       <div className="dash-sec dash-rise" style={떠오름(15)}>
         <h2>{t('fun QA')}</h2>
-        <span className="dash-lab">{t('게임마다 가장 최근 fun QA 리포트 · AI 가 직접 플레이해서 측정한 값')}</span>
+        <span className="dash-lab">{t('게임마다 가장 최근 fun QA 리포트 · 지도 값으로 시뮬레이션한 결과')}</span>
       </div>
       {프로젝트.funQa.map((재료, i) => (
         <카드 key={재료.serviceId} 재료={재료} 접두사={접두사.get(재료.serviceId)} 서비스열기={서비스열기} 차례={16 + i} />

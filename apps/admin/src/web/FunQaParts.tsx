@@ -93,7 +93,7 @@ function 기록지({ 항목, 번호 }: { 항목: 리포트항목; 번호: number
         </div>
       </dl>
       <p className="fq-plays">
-        {t('{수}회 플레이해서 측정한 값입니다', { 수: 항목.plays })}
+        {t('{수}회 시뮬레이션해서 측정한 값입니다', { 수: 항목.plays })}
         {적음 ? <span className="fq-few">{t('횟수 적음')}</span> : null}
       </p>
       {적음 ? <p className="fq-warn">{t('플레이 횟수가 적어 값이 흔들릴 수 있습니다')}</p> : null}

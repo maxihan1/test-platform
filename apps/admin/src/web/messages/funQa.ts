@@ -14,7 +14,7 @@ export const 펀QA말: Record<string, string> = {
   단위: 'Unit',
   '측정 구간': 'Measurement window',
   '집계 방식': 'Aggregation',
-  '{수}회 플레이해서 측정한 값입니다': 'Measured over {수} plays',
+  '{수}회 시뮬레이션해서 측정한 값입니다': 'Measured over {수} simulations',
   '횟수 적음': 'Few plays',
   '플레이 횟수가 적어 값이 흔들릴 수 있습니다': 'Few plays, so the value may swing',
   '로그 보기': 'Show log',
@@ -32,7 +32,7 @@ export const 펀QA말: Record<string, string> = {
   '스테이지 {수}개': '{수} stages',
   '항목 {수}건': '{수} items',
   // 대시보드 fun QA 칸 (리포팅 §8.12 「fun QA」)
-  '게임마다 가장 최근 fun QA 리포트 · AI 가 직접 플레이해서 측정한 값': 'Latest fun QA report per game · values the AI measured by playing',
+  '게임마다 가장 최근 fun QA 리포트 · 지도 값으로 시뮬레이션한 결과': 'Latest fun QA report per game · results simulated from the map values',
   'fun QA #{번호}': 'fun QA #{번호}',
   'fun QA 보기 →': 'View fun QA →',
   'fun QA 기록 없음': 'No fun QA yet',

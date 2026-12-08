@@ -94,7 +94,7 @@ describe('fun QA 화면 (도메인/게임 결정 42)', () => {
     expect(within(카드).getByText('데이터 위치')).toBeTruthy();
     expect(within(카드).getByText('측정 구간')).toBeTruthy();
     expect(within(카드).getByText('집계 방식')).toBeTruthy();
-    expect(within(카드).getByText('10회 플레이해서 측정한 값입니다')).toBeTruthy();
+    expect(within(카드).getByText('10회 시뮬레이션해서 측정한 값입니다')).toBeTruthy();
     expect(within(카드).queryByText('횟수 적음')).toBeNull();
     expect(within(카드).getByText('40초').closest('li')!.className).toBe('hot');
     expect(within(카드).getByText('웨이브 1').closest('li')!.className).toBe('');
@@ -105,13 +105,13 @@ describe('fun QA 화면 (도메인/게임 결정 42)', () => {
     expect(screen.getByRole('table', { name: '스테이지별 지표' })).toBeTruthy();
   });
 
-  it('세 번보다 적게 플레이해서 측정한 값은 「횟수 적음」과 흔들릴 수 있다는 글을 단다', async () => {
+  it('세 번보다 적게 시뮬레이션해서 측정한 값은 「횟수 적음」과 흔들릴 수 있다는 글을 단다', async () => {
     답 = { canStart: true, options: { maps: [], players: [1] }, request: { id: 77, finishedAt: '2026-11-30T03:00:00.000Z', requestedByName: '테스터' }, report: 리포트 };
     render(<FunQa service="ARW" />);
     await screen.findByRole('table', { name: '스테이지별 지표' });
     fireEvent.click(목록단추(/^2스테이지/));
     const 카드 = screen.getByRole('article', { name: '클리어 시간' });
-    expect(within(카드).getByText('2회 플레이해서 측정한 값입니다')).toBeTruthy();
+    expect(within(카드).getByText('2회 시뮬레이션해서 측정한 값입니다')).toBeTruthy();
     expect(within(카드).getByText('횟수 적음')).toBeTruthy();
     expect(within(카드).getByText('플레이 횟수가 적어 값이 흔들릴 수 있습니다')).toBeTruthy();
   });
