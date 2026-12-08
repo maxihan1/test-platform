@@ -33,6 +33,16 @@ describe('리포트검사', () => {
     expect(까닭(리포트({ stages: [{ key: 's1', name: 'a', plays: 0, cleared: 0 }, { key: 's1', name: 'b', plays: 0, cleared: 0 }] }))).toContain('겹치지');
   });
 
+  it('시뮬 상세(sim)를 받고, 없는 칸을 가리키거나 모양이 틀리면 거절한다', () => {
+    const 칸 = { stage: 'stage:A@1P', waves: 3, reached: 3, hp: [10, 9, 8], teams: [{ team: ['캣피'], result: 'clear', rate: 90, reached: 3, power: 0.5 }], plants: [{ cat: 0, kind: '불 꽃', level: 2, at: [1, 2] }], actions: [{ cat: 0, name: '캣피', role: '둘다', lane: '가', attack: 3, plant: 1, grow: 1, feed: 0, pick: 2 }], loadouts: [{ cat: 0, name: '캣피', ranks: [{ loadout: '불 꽃', clear: true, rate: 90, reached: 3 }] }], shared: null };
+    const 리포트 = (sim: unknown) => ({ summary: '요약', stages: [{ key: 'stage:A@1P', name: 'A 1P', plays: 50, cleared: 45 }], items: [], sim });
+    const 맵 = { key: 'stage:A', baseHp: 10, base: [0, 0], paths: [{ name: '가', points: [[0, 0], [5, 0]] }] };
+    expect('리포트' in 리포트검사(리포트({ maps: [맵], cells: [칸] }))).toBe(true);
+    expect(리포트검사(리포트({ maps: [맵], cells: [{ ...칸, stage: 'stage:B@1P' }] }))).toEqual({ 까닭: 'sim.cells 의 stage 는 stages 의 key 이고 겹치지 않는다(stage:B@1P)' });
+    expect(리포트검사(리포트({ maps: [맵], cells: [{ ...칸, teams: [{ ...칸.teams[0], result: 'win' }] }] }))).toEqual({ 까닭: 'sim.cells stage:A@1P — teams 줄은 team · result(clear|fail|skip) · rate · reached · power(수 | null) 다' });
+    expect(리포트검사(리포트({ maps: [{ ...맵, baseHp: 0 }], cells: [] }))).toEqual({ 까닭: 'sim.maps 줄은 key · baseHp(0 보다 큰 수) · base([x, z] | null) · paths 다' });
+  });
+
   it('시뮬 칸의 level · power 를 받는다 — power 는 0 보다 큰 수이거나 null 이다', () => {
     const 칸 = (덧: Record<string, unknown>) => ({ summary: '요약', stages: [{ key: 'stage:A@1P', name: 'A 1P', plays: 50, cleared: 0, ...덧 }], items: [] });
     expect('리포트' in 리포트검사(칸({ level: '쉬움', power: 1.5 }))).toBe(true);
