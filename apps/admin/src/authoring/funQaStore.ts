@@ -1,6 +1,7 @@
 // fun QA 작성의 DB 질의와 끝내기 검사 — 시작 문턱 · 가장 늦게 끝난 리포트 · result.funQa 판정 (도메인/작성 §7 · 도메인/게임 §3.10 결정 42)
 
 import { 리포트검사, 펀QA인가 } from './funQa.js';
+import { type 펀QA선택지, 펀QA선택지만들기 } from './funQaOptions.js';
 
 export { 저장된리포트 } from './funQa.js';
 import { db } from './store.js';
@@ -56,4 +57,13 @@ export function 끝내기펀QA맞나(params: unknown, status: string, v: unknown
   if (!펀QA인가(params)) return v === undefined;
   if (v === undefined) return status !== 'DONE';
   return '리포트' in 리포트검사(v, 접두사);
+}
+
+/** 시뮬레이션에서 고를 수 있는 맵 · 인원 — 게임 지도(game_element)의 배운 것에서 뽑는다 */
+export async function 선택지읽기(서비스: number): Promise<펀QA선택지> {
+  const r = await (await db()).query<{ kind: string; key: string; learned: unknown }>(
+    `SELECT kind, key, learned FROM game_element WHERE service_id = $1 AND kind IN ('STAGE', 'MULTI') AND learned IS NOT NULL ORDER BY key COLLATE "C"`,
+    [서비스],
+  );
+  return 펀QA선택지만들기(r.rows);
 }
