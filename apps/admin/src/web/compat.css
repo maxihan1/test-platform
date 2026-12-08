@@ -461,7 +461,7 @@
 .compat-pick-chips .compat-chips > span { flex: 0 0 72px; }
 .compat-info .compat-name-field { display: block; }
 
-/* 화면 커버리지 막대 — 확인됨(찍힌 화면) · 추정(화면 파일 주소만) · 미커버. 판정 전 정보라 판정 색을 쓰지 않고 잉크 농도로만 가른다 (§8.17 ②) */
+/* 커버 막대는 판정 전 정보라 판정 색을 쓰지 않고 잉크 농도로만 가른다 (§8.17 ②) */
 .compat-cover-bar {
   display: flex;
   height: 10px;
