@@ -18,7 +18,7 @@ export interface 세계 {
   앞자리?(번호: number, 초: number): 점 | null;
   /** 선택(여러 캐릭터) — 지금 행동할 캐릭터 번호 · 캐릭터들 자리. 세계가 캐릭터마다 재화 · 쿨을 나눌 때 쓴다(simMulti · 결정 47) */
   캐릭터?(번호: number): void;
-  자리들?(목록: 점[]): void;
+  자리들?(목록글: string): void;
   설치물들(): { 번호: number; 종류: string; 레벨: number; x: number; z: number; 유지중: boolean; 유지: number }[];
   떨어진(): { x: number; z: number; 값: number }[];
   놓을수있나(종류: string, x: number, z: number): boolean;

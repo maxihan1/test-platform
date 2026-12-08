@@ -1,5 +1,5 @@
 // fun QA 시뮬 설계서 — AI 가 쓴 funqa-sim/설계.json 을 읽고, 숫자마다 지도 근거가 있는지 보고(입력 검사), 맵마다 시뮬 모델을 만든다 (도메인/게임-플레이 "fun QA 작성" "엔진 설계" · "검사 넷" ① · 결정 47)
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 
 import { type 모델, 입력읽기 } from '@platform/kit/gameplay';
@@ -46,8 +46,12 @@ const 근거꼴 = /^(값파일|빌드 데이터):\S/;
 
 /** 자료 폴더 밖 · 링크 탈출 경로를 막는다 — AI 가 쓴 경로라서 */
 export function 자료안(자료: string, 상대: string): string | null {
-  const 전체 = resolve(자료, 상대);
-  return 전체.startsWith(resolve(자료) + sep) ? 전체 : null;
+  try {
+    const 진짜 = realpathSync(resolve(자료, 상대));
+    return 진짜.startsWith(realpathSync(자료) + sep) ? 진짜 : null;
+  } catch {
+    return null;
+  }
 }
 
 export function 읽기<T>(파일: string): T | null {

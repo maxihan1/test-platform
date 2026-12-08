@@ -1,6 +1,6 @@
 // fun QA 작성 — 시작 검사 · 엔진 설계 세션 글 · 검사(입력 · 엔진 건강) · 시뮬(프로세스 4개) · 검사(결과 · 기준선) · 리포트 · 끝내기 본문 (도메인/게임-플레이 "fun QA 작성" · 결정 47)
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { chownSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -84,9 +84,11 @@ type 자식 = { uid: number; gid: number } | null;
  */
 function 자식실행(인자: readonly string[], 자식: 자식, 임시: string, 신호?: AbortSignal): Promise<{ 코드: number | null; 끝줄: string; 오류: string }> {
   return new Promise((끝) => {
-    const p = spawn(process.execPath, [...process.execArgv, ...인자], { stdio: ['ignore', 'pipe', 'pipe'], env: { PATH: process.env.PATH ?? '', TMPDIR: 임시, HOME: 임시 }, ...(자식 === null ? {} : { uid: 자식.uid, gid: 자식.gid }) });
+    const p = spawn(process.execPath, [...process.execArgv, ...인자], { cwd: 임시, stdio: ['ignore', 'pipe', 'pipe'], env: { PATH: process.env.PATH ?? '', TMPDIR: 임시, HOME: 임시 }, ...(자식 === null ? {} : { uid: 자식.uid, gid: 자식.gid }) });
     let 출력 = '';
     let 오류 = '';
+    // 띄우기 실패(EACCES · ENOENT)는 이 검사 · 시뮬만 실패로 닫는다 — 듣는 곳이 없으면 에이전트 전체가 죽는다
+    p.on('error', (e) => 끝({ 코드: null, 끝줄: '', 오류: e.message }));
     p.stdout.on('data', (b: Buffer) => void (출력 = (출력 + b.toString()).slice(-20_000)));
     p.stderr.on('data', (b: Buffer) => void (오류 = (오류 + b.toString()).slice(-2000)));
     const 끄기 = () => p.kill('SIGKILL');
@@ -168,6 +170,8 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   mkdirSync(join(o.자료, 설계폴더), { recursive: true });
   writeFileSync(join(o.자료, 게임자리.지도), 지도.글);
   writeFileSync(선택파일(o.자료), JSON.stringify(고른));
+  // 설계 세션 · 시뮬 자식은 자식 계정이다 — 에이전트(root)가 만든 폴더면 설계서 · 결과를 못 쓴다
+  if (o.자식 !== null) for (const f of [join(o.자료, 설계폴더), 선택파일(o.자료)]) chownSync(f, o.자식.uid, o.자식.gid);
   const 맵이름 = 선택지(지도.글).maps;
   o.표지(단계표지.설계);
   let 띄움 = await o.설계세션(설계프롬프트(o.접두사, o.자료, 고른, 맵이름), false);
