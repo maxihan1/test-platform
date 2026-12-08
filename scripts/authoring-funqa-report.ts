@@ -1,5 +1,5 @@
 // fun QA 리포트 만들기 — 시뮬 결과(맵 × 인원 칸)를 화면 · QA 리포트가 읽는 형태(funQa.ts 펀QA리포트)로 바꾼다. 한 줄이 한 칸이고 항목은 칸마다 넷이다 (도메인/게임-플레이 "fun QA 작성" "리포트 만들기" · 결정 47)
-import type { 리포트막대, 리포트항목, 리포트스테이지, 펀QA리포트 } from '../apps/admin/src/authoring/funQa.js';
+import { type 리포트막대, type 리포트항목, type 리포트스테이지, type 펀QA리포트, 리포트바이트상한 } from '../apps/admin/src/authoring/funQa.js';
 import type { 맵선택지 } from '../apps/admin/src/authoring/funQaOptions.js';
 
 import type { 설계 } from './authoring-funqa-design.js';
@@ -62,6 +62,15 @@ function 칸리포트(칸: 칸결과, 이름: string, 번호: () => string): { �
   return { 줄, 항목, 이김: 최선.이김 };
 }
 
+const 바이트 = (v: unknown): number => new TextEncoder().encode(JSON.stringify(v)).length;
+/** 크기 상한(완료 본문 1MiB) 안으로 — 로그부터 빼고, 그래도 넘으면 막대를 줄인다. 맵 · 인원을 많이 고르면 커진다 */
+export function 상한맞추기(r: 펀QA리포트, 상한 = 리포트바이트상한): 펀QA리포트 {
+  if (바이트(r) <= 상한) return r;
+  const 로그없이 = { ...r, items: r.items.map(({ log: _log, ...x }) => x) };
+  if (바이트(로그없이) <= 상한) return 로그없이;
+  return { ...로그없이, items: 로그없이.items.map((x) => (x.bars === undefined ? x : { ...x, bars: x.bars.slice(0, 5) })) };
+}
+
 /** 리포트 — 선택한 맵 순서 · 작은 인원부터. 이름 · 난이도는 서버와 같은 지도 선택지에서 */
 export function 리포트만들기(결과들: readonly 맵결과[], 설: 설계, 맵이름: readonly 맵선택지[], 접두사: string): 펀QA리포트 {
   let n = 0;
@@ -72,7 +81,7 @@ export function 리포트만들기(결과들: readonly 맵결과[], 설: 설계,
   const 이긴 = 만든.filter((x) => x.이김);
   const 못이김 = 만든.filter((x) => !x.이김);
   const 가장어려운 = 못이김.map((x) => ({ x, 배: x.칸.팀들.reduce<number | null>((a, t) => (t.배수 === null || t.건너뜀 !== undefined ? a : a === null ? t.배수 : Math.min(a, t.배수)), null) })).sort((a, b) => (b.배 ?? 999) - (a.배 ?? 999))[0];
-  return {
+  return 상한맞추기({
     summary: [
       `맵 ${결과들.length}곳 × 인원 ${new Set(칸들.map((x) => x.칸.인원)).size}개(${칸들.length}칸)를 지도 값으로 시뮬레이션했습니다. 이기는 조합이 있는 칸 ${이긴.length} · 없는 칸 ${못이김.length}입니다.`,
       ...(가장어려운 === undefined ? [] : [`가장 어려운 칸은 ${가장어려운.x.이름} ${가장어려운.x.칸.인원}P 로 필요 화력이 ${배글(가장어려운.배)}입니다.`]),
@@ -80,5 +89,5 @@ export function 리포트만들기(결과들: readonly 맵결과[], 설: 설계,
     caveat: [`시뮬레이션 결과이고 실제 플레이로 확인하지 않았습니다. 플레이 횟수는 시뮬 횟수(견고성 시험 ${탐색값.견고수}번), 클리어 횟수는 그중 이긴 횟수입니다.`, ...설.가정.map((g) => `가정: ${g}`)].join(' ').slice(0, 1000),
     stages: 만든.map((x) => x.줄),
     items: 만든.flatMap((x) => x.항목),
-  };
+  });
 }

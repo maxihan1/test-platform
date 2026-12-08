@@ -1,5 +1,5 @@
 // fun QA 시뮬 설계서 — AI 가 쓴 funqa-sim/설계.json 을 읽고, 숫자마다 지도 근거가 있는지 보고(입력 검사), 맵마다 시뮬 모델을 만든다 (도메인/게임-플레이 "fun QA 작성" "엔진 설계" · "검사 넷" ① · 결정 47)
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 
 import { type 모델, 입력읽기 } from '@platform/kit/gameplay';
@@ -109,6 +109,18 @@ export function 입력걸림(자료: string, 설: unknown, 지도키들: Readonl
     if (심기지도읽기(자료, 맵) === null) 틀림.push(`맵 ${맵}: 심기 지도(game-nav/*-심기지도.json)가 없다 — 앞 게임 기능 작성이 남긴 파일을 확인한다`);
   }
   return 틀림;
+}
+
+/** 설계 세션 전에 본다 — 선택한 맵 가운데 시뮬 입력(game-calc/*.json 의 곳)이나 심기 지도가 없는 맵. 있으면 세션을 띄워도 설계를 못 쓴다 */
+export function 파일없는맵(자료: string, 맵들: readonly string[]): string[] {
+  let 이름들: string[] = [];
+  try {
+    이름들 = readdirSync(join(자료, 'game-calc')).filter((f) => f.endsWith('.json'));
+  } catch {
+    // 폴더가 없으면 모든 맵이 없다
+  }
+  const 곳들 = new Set(이름들.map((f) => 읽기<{ 곳?: unknown }>(join(자료, 'game-calc', f))?.곳));
+  return 맵들.filter((m) => !곳들.has(m) || 심기지도읽기(자료, m) === null);
 }
 
 const 선분거리 = (p: readonly number[], a: readonly number[], b: readonly number[]): number => {

@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
 import { type 맵선택지, 펀QA선택지만들기 } from '../apps/admin/src/authoring/funQaOptions.js';
 import { 결과걸림, 엔진걸림 } from './authoring-funqa-check.js';
-import { type 설계, type 선택, 선택파일, 설계파일, 설계폴더, 읽기, 입력걸림 } from './authoring-funqa-design.js';
+import { type 설계, type 선택, 선택파일, 설계파일, 설계폴더, 읽기, 입력걸림, 파일없는맵 } from './authoring-funqa-design.js';
 import { 리포트만들기 } from './authoring-funqa-report.js';
 import { type 맵결과, 결과파일 } from './authoring-funqa-sim.js';
 import { 게임자리 } from './authoring-game.js';
@@ -173,6 +173,9 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   // 설계 세션 · 시뮬 자식은 자식 계정이다 — 에이전트(root)가 만든 폴더면 설계서 · 결과를 못 쓴다
   if (o.자식 !== null) for (const f of [join(o.자료, 설계폴더), 선택파일(o.자료)]) chownSync(f, o.자식.uid, o.자식.gid);
   const 맵이름 = 선택지(지도.글).maps;
+  // 앞 작성의 게임 파일이 없는 맵은 세션을 띄워도 설계를 못 쓴다 — claude 를 부르기 전에 닫는다
+  const 없는 = 파일없는맵(o.자료, 고른.maps);
+  if (없는.length > 0) return { 띄움: null, 몸: { status: 'FAILED', error: `${없는.join(' · ')} 의 시뮬 입력(game-calc) 이나 심기 지도(game-nav)가 없다 — 같은 빌드로 게임 기능 작성을 먼저 한다` } };
   o.표지(단계표지.설계);
   let 띄움 = await o.설계세션(설계프롬프트(o.접두사, o.자료, 고른, 맵이름), false);
   if (o.그쳤나(띄움) || !(await o.거두기())) return { 띄움, 몸: null };

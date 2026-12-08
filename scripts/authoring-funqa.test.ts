@@ -9,8 +9,8 @@ import { 기본세계글 } from '@platform/kit/gameplay';
 
 import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
 import { 결과걸림, 엔진걸림 } from './authoring-funqa-check.js';
-import { type 설계, 입력걸림 } from './authoring-funqa-design.js';
-import { 리포트만들기 } from './authoring-funqa-report.js';
+import { type 설계, 입력걸림, 파일없는맵 } from './authoring-funqa-design.js';
+import { 리포트만들기, 상한맞추기 } from './authoring-funqa-report.js';
 import { type 맵결과, type 팀결과, 맵시뮬, 팀들 } from './authoring-funqa-sim.js';
 import { 선택읽기 } from './authoring-funqa.js';
 import { 심기지도파일 } from './authoring-game-nav-file.js';
@@ -66,6 +66,14 @@ describe('입력 검사', () => {
   });
 });
 
+describe('세션 전 파일 검사', () => {
+  it('선택한 맵의 시뮬 입력 · 심기 지도가 없으면 그 맵을 돌려준다 — claude 를 부르기 전에 닫는다', () => {
+    const d = 자료만들기();
+    expect(파일없는맵(d, [맵])).toEqual([]);
+    expect(파일없는맵(d, [맵, 'stage:없는곳'])).toEqual(['stage:없는곳']);
+  });
+});
+
 describe('엔진 건강 검사', () => {
   it('공격이 늘 헛손질인 세계는 짚는다 — 12-08 CAT 헛손질 10연속', () => {
     const d = 자료만들기(기본세계글.replace('    공격(n, t, 캐x, 캐z) {', '    공격(n, t, 캐x, 캐z) {\n      if (n !== -1) return false;'), { 체력: 1000, 속도: 0.05 });
@@ -107,6 +115,14 @@ describe('시뮬 · 결과 · 기준선 · 리포트', () => {
     const r2 = 리포트만들기([진], 설, [], 'TST');
     expect('리포트' in 리포트검사(r2, 'TST')).toBe(true);
     expect(r2.items.find((x) => x.name === '웨이브별 지킬것 체력')?.bars).toBeUndefined();
+  });
+  it('크기 상한을 넘으면 로그부터 빼고 그래도 넘으면 막대를 줄인다', () => {
+    const r = 리포트만들기([결과], 설, [], 'TST');
+    const 크기 = new TextEncoder().encode(JSON.stringify(r)).length;
+    expect(상한맞추기(r, 크기)).toBe(r);
+    const 로그없이 = 상한맞추기(r, 크기 - 1);
+    expect(로그없이.items.every((x) => x.log === undefined)).toBe(true);
+    expect(상한맞추기(r, 10).items.every((x) => (x.bars?.length ?? 0) <= 5)).toBe(true);
   });
   it('작은 인원이 견고하게 이긴 조합만 있는 칸은 항목 없이 이김(추정) 줄이다', () => {
     const 칸 = 결과.칸들[0]!;
