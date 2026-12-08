@@ -27,6 +27,21 @@ export function 원문고리(format: 형식, 번호: number, 원래 = false): ((
   return format === 'PDF' ? (seq) => `t-${원래 ? 'o' : ''}${번호}-${seq}` : undefined;
 }
 
+/** QA 리포트 HTML 의 긴 표 · 케이스 목록이 처음에 보이는 줄 수 — 리포트스타일(qaReportHtml.ts)의 nth-child 도 이 값으로 짓는다 */
+export const 미리줄 = 10;
+let 더보기번호 = 0;
+
+/**
+ * 몸이 미리줄을 넘으면 앞에 체크 상자, 뒤에 "나머지 N줄 펼치기" 버튼을 붙인다 (도메인/리포팅 §3.17 "HTML 은 긴 표 · 케이스 목록을 앞 10줄만 보인다").
+ * 리포트 HTML 은 스크립트를 막은 iframe 에 실려 체크 상자 + label 과 CSS 로만 여닫는다. 인쇄 · PDF 는 CSS 가 다 펼친다
+ */
+export function 미리보기(몸: string[], 줄수: number, 단위: '줄' | '건'): string[] {
+  if (줄수 <= 미리줄) return 몸;
+  // ponytail: 번호는 프로세스가 도는 동안 계속 올라간다. 문서 하나 안에서 안 겹치기만 하면 된다
+  const id = `more-${String(++더보기번호)}`;
+  return [`<input type="checkbox" class="more-t" id="${id}">`, ...몸, `<label class="more-b" for="${id}" data-more="나머지 ${String(줄수 - 미리줄)}${단위} 펼치기 ▾"></label>`];
+}
+
 /** 덮인 디바이스의 접힌 줄 「원래 결과」 — HTML 은 그 자리 펼침, PDF 는 부록(원래결과부록)이다. 덮이지 않았으면 빈 목록 */
 export function 원래결과(k: 항목칸, format: 형식): string[] {
   const 원래 = k.item.rerun?.original;

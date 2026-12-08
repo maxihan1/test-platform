@@ -5,6 +5,7 @@
 import { 추이 } from '../perf/pdfText.js';
 import { 카드묶음, 문서판 } from './html.js';
 import { 안전 } from './htmlItem.js';
+import { 미리보기, 미리줄 } from './htmlFold.js';
 import { 시나리오몸 } from './htmlScenario.js';
 import type { 문서재료 } from './qaReportDoc.js';
 import { 구획들 } from './qaReportSections.js';
@@ -28,13 +29,18 @@ export const 리포트스타일 = `<style>
 .state.ok{ background:var(--pass-bg); color:var(--pass); }
 .first-page .sec{ font-size:15.5px; margin:26px 0 10px; padding-bottom:5px; border-bottom:1.5px solid var(--ink); }
 .first-page .sec:first-of-type{ margin-top:14px; }
-/* 접힌 절은 details 다 — 리포트 HTML 은 스크립트를 막은 iframe 에 실려도 펼 수 있어야 한다 */
-.fold-sec > summary{ list-style:none; cursor:pointer; display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 12px; margin:26px 0 10px; padding-bottom:5px; border-bottom:1.5px solid var(--ink); }
-.fold-sec > summary::-webkit-details-marker{ display:none; }
-.first-page .fold-sec > summary > .sec{ margin:0; padding:0; border:0; }
+/* 변경 사항 · 계획 대비 차이는 HTML 에서 제목 옆에 건수를 단다 */
+.sec-line{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 12px; margin:26px 0 10px; padding-bottom:5px; border-bottom:1.5px solid var(--ink); }
+.first-page .sec-line > .sec{ margin:0; padding:0; border:0; }
 .fold-sum{ font-size:12.5px; color:var(--ink-muted); }
-.fold-sec > summary::after{ content:'펼치기 ▾'; margin-left:auto; font-size:12px; font-weight:600; color:var(--chrome); }
-.fold-sec[open] > summary::after{ content:'접기 ▴'; }
+/* 긴 표 · 케이스 목록은 앞 ${미리줄}줄만 보인다(htmlFold.ts 미리보기). 체크 상자가 켜지면 다 보이고 버튼 글자가 접기로 바뀐다 */
+.more-t{ position:absolute; opacity:0; pointer-events:none; }
+@media screen{ .more-t:not(:checked) + .tbl tbody > tr:nth-child(n+${미리줄 + 1}), .more-t:not(:checked) + .more-lines > :nth-child(n+${미리줄 + 1}){ display:none; } }
+.more-t + .tbl{ margin-bottom:0; border-radius:6px 6px 0 0; }
+.more-b{ display:block; margin:0 0 12px; padding:7px 9px; border:1px solid var(--rule); border-top:0; border-radius:0 0 6px 6px; background:#FAF8F3; text-align:center; font-size:12px; font-weight:600; color:var(--chrome); cursor:pointer; }
+.more-lines + .more-b{ margin-top:6px; border-top:1px solid var(--rule); border-radius:6px; }
+.more-b::before{ content:attr(data-more); }
+.more-t:checked + * + .more-b::before{ content:'접기 ▴'; }
 .doc .sec.part{ font-weight:600; font-size:17px; margin:30px 0 8px; padding:8px 12px; border-bottom:0; background:var(--chip); border-left:4px solid var(--chrome); border-radius:2px; }
 .sub{ font-size:13.5px; font-weight:600; margin:16px 0 6px; padding-left:8px; border-left:3px solid var(--rule); }
 .tbl{ border:1px solid var(--rule); border-radius:6px; overflow:hidden; margin:6px 0 12px; }
@@ -97,7 +103,8 @@ export const 리포트스타일 = `<style>
 .trend p{ font-size:12px; color:var(--ink-muted); }
 @media print{ .qa-table tr{ break-inside:avoid; } .sub,.part{ break-after:avoid; } .box-ai,.box-sign{ break-inside:avoid; } }
 /* 받은 HTML 을 인쇄해도 서류에서 두 절이 빠지면 안 된다 — 닫힌 details 는 그냥 두면 안 찍힌다 */
-@media print{ .fold-sec::details-content{ content-visibility:visible; } .fold-sec > summary::after{ content:none; } }
+/* 인쇄 · PDF 는 줄을 숨기는 규칙이 screen 에만 있어 다 찍힌다. 버튼만 뺀다 */
+@media print{ .more-b{ display:none; } .more-t + .tbl{ margin-bottom:12px; border-radius:6px; } }
 /* 폰에서 HTML 을 열 때 — A4 폭(186mm)이면 옆으로 밀린다. 화면 폭에 맞추고 표는 칸 안에서 줄을 바꾼다 */
 @media screen and (max-width:760px){
   body{ font-size:14px; }
@@ -153,7 +160,7 @@ function 표(d: Extract<덩이, { 꼴: '표' }>): string[] {
     if (d.격자 === true && i > 0) return `<td class="${격자꼴[글] ?? ''}">${안전(글)}</td>`;
     return `<td${n(i)}>${수강조(안전(글))}</td>`;
   };
-  return [
+  return 미리보기([
     `<div class="tbl"><table class="qa-table${d.머리.length === 0 ? ' kv' : ''}${d.격자 === true ? ' grid' : ''}${폭 >= 5 ? ' wide' : ''}">`,
     ...(d.머리.length === 0 ? [] : [`<thead><tr>${d.머리.map((m, i) => `<th${n(i)}>${안전(m)}</th>`).join('')}</tr></thead>`]),
     '<tbody>',
@@ -163,7 +170,7 @@ function 표(d: Extract<덩이, { 꼴: '표' }>): string[] {
     ),
     '</tbody>',
     '</table></div>',
-  ];
+  ], d.줄.length, '줄');
 }
 
 export function 덩이로(d: 덩이, 절꼴 = 'sec'): string[] {
@@ -194,18 +201,18 @@ export function 덩이로(d: 덩이, 절꼴 = 'sec'): string[] {
 }
 
 // 남은 리스크는 AI 상자, 승인은 점선 상자 — 절 머리 뒤 덩이들을 다음 절까지 감싼다.
-// 접는 절은 HTML 응답에서만 details 로 감싼다 — 닫힌 details 는 인쇄되지 않아 PDF 에서는 다 펼친다
-export function 첫장(덩이들: 덩이[], 접나 = false): string[] {
+// 변경 사항 · 계획 대비 차이의 건수는 HTML 응답에서만 제목 옆에 단다. PDF · 워드는 표를 다 펼쳐서 따로 안 단다
+export function 첫장(덩이들: 덩이[], 건수 = false): string[] {
   const 줄: string[] = [];
   let 닫을 = '';
   for (const d of 덩이들) {
     if (d.꼴 === '절') {
       줄.push(닫을);
-      const 접음 = 접나 && d.접기 !== undefined;
-      줄.push(...(접음 ? [`<details class="fold-sec"><summary>`, ...덩이로(d), `<span class="fold-sum">${안전(d.접기?.요약 ?? '')}</span></summary>`] : 덩이로(d)));
+      const 단다 = 건수 && d.접기 !== undefined;
+      줄.push(...(단다 ? [`<div class="sec-line">`, ...덩이로(d), `<span class="fold-sum">${안전(d.접기?.요약 ?? '')}</span></div>`] : 덩이로(d)));
       const 상자 = d.상자 === 'AI' ? 'box-ai' : d.상자 === '승인' ? 'box-sign' : null;
       if (상자 !== null) 줄.push(`<div class="${상자}">`);
-      닫을 = (상자 === null ? '' : '</div>') + (접음 ? '</details>' : '');
+      닫을 = 상자 === null ? '' : '</div>';
       continue;
     }
     줄.push(...덩이로(d));
