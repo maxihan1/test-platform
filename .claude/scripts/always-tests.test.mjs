@@ -98,6 +98,7 @@ const 면제 = new Map([
   ['scripts/authoring-check-quality.test.ts', '테스트가 만든 임시 폴더에 쓴 기준 글 파일만 읽는다 (2026-12-03 PR #1198 이 더함 · PR #1200 에서 면제)'],
   ['scripts/authoring-phone-split.test.ts', '테스트가 만든 임시 폴더에 쓴 번호표 파일만 읽는다 (2026-12-04 PR #1230 이 더함 · PR #1237 에서 면제)'],
   ['scripts/authoring-run3-phone-base.test.ts', '가짜 Playwright 가 임시 폴더에 쓴 설치 링크 기록만 읽는다 (2026-12-05 PR #1267 이 더함 · PR #1268 에서 면제)'],
+  ['scripts/authoring-game-hold.test.ts', '테스트가 만든 임시 폴더에 쓴 주 디바이스 기다림 기록 · 나누기 사건 파일만 읽는다 (2026-12-08 PR #1340)'],
 ]);
 
 function 테스트파일들(폴더) {
