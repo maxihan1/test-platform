@@ -2,7 +2,7 @@
 // 2026-11-28 사용자 「AI 코드가 할 수 있는 일을 막는 방법도」 — 세계 코드는 계산기 · 게이트 · 케이스(러너)에서 돈다. 가져오기 · 파일 · 네트워크 · 프로세스에 닿지 못하게 한다
 import { createContext, runInContext } from 'node:vm';
 
-import type { 모델 } from './simInput.js';
+import type { 모델, 점 } from './simInput.js';
 import { 기본세계글 } from './worldDefault.js';
 
 export { 기본세계글 };
@@ -14,6 +14,11 @@ export interface 세계 {
   끝내기(t: number): '이김' | '짐' | null;
   읽기(): 세계읽음;
   적들(): { 번호: number; x: number; z: number; 남은: number }[];
+  /** 선택 — 그 적이 초 뒤에 있을 자리. 있으면 공격이 그 자리로 간다(결정 47) */
+  앞자리?(번호: number, 초: number): 점 | null;
+  /** 선택(여러 캐릭터) — 지금 행동할 캐릭터 번호 · 캐릭터들 자리. 세계가 캐릭터마다 재화 · 쿨을 나눌 때 쓴다(simMulti · 결정 47) */
+  캐릭터?(번호: number): void;
+  자리들?(목록: 점[]): void;
   설치물들(): { 번호: number; 종류: string; 레벨: number; x: number; z: number; 유지중: boolean; 유지: number }[];
   떨어진(): { x: number; z: number; 값: number }[];
   놓을수있나(종류: string, x: number, z: number): boolean;
@@ -30,6 +35,7 @@ export interface 세계 {
 }
 export type 세계틀 = (모델글: string, 시작글: string) => 세계;
 
+const 선택함수들 = ['앞자리', '캐릭터', '자리들'] as const;
 const 함수들 = ['흘리기', '끝내기', '읽기', '적들', '설치물들', '떨어진', '놓을수있나', '쿨', '놓기', '키우기', '먹이', '줍기', '재현줍기', '공격', '아이템', '회복', '결과'] as const;
 /**
  * 세계 코드에 못 쓰는 이름 — 빈 실행 환경이라 원래 없지만, 플랫폼 쪽 객체를 타고 나가는 길(constructor · __proto__)과 무작위 · 시각을 글에서 먼저 막는다.
@@ -137,8 +143,10 @@ export function 세계만들기(m: 모델): 세계 {
   if (빠진.length > 0) throw new 세계오류(`게임 세계 코드가 돌려준 객체에 ${빠진.join(' · ')} 가 없다 — 본보기 세계(npx tsx scripts/authoring-game-calc.ts --world)의 함수를 다 둔다`);
   let 때 = 0;
   const 세: Record<string, (...a: unknown[]) => unknown> = {};
-  for (const k of 함수들) {
-    const f = 함수표.get(k) as (...a: unknown[]) => unknown;
+  // 선택 함수는 있으면 쓴다 — 없는 세계(본보기 · 결정 47 전 세계 코드)는 지금처럼 돈다
+  const 선택함수 = 선택함수들.filter((k) => typeof 원[k] === 'function');
+  for (const k of [...함수들, ...선택함수]) {
+    const f = (함수표.get(k) ?? 원[k]) as (...a: unknown[]) => unknown;
     세[k] = (...a) => {
       if (k === '흘리기') 때 = a[0] as number;
       try {

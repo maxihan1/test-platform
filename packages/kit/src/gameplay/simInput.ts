@@ -69,6 +69,13 @@ export interface 모델 {
   시작?: 시작상태;
   /** 게임 세계 코드 글 — 계산기가 입력의 세계(파일 이름)를 읽어 넣는다. 없으면 본보기 세계(world.ts) */
   세계글?: string;
+  /** 공격먼저면 바닥 재화 줍기를 정책의 반응 행동 뒤 · 이동 앞에 둔다. 없으면 줍기를 반응 행동 앞에 끼운다(fun QA 작전 변수 · 결정 47) */
+  줍기순서?: '줍기먼저' | '공격먼저';
+  /** 놓기 자리 점수 = 덮는 길이 − 자리무게 × 지킬것 거리. 없으면 0(fun QA 작전 변수 · 출현 지점 옆 심기 수정 · 결정 47) */
+  자리무게?: number;
+  /** 여러 캐릭터 시뮬(simMulti 돌리기여럿)이 채운다 — 세계 코드가 캐릭터마다 종류 · 공격을 읽는다. 재화함께면 재화를 팀이 같이 쓴다 */
+  팀?: { 종류: string; 공격: { 사거리: number; 공격력: number; 간격: number } }[];
+  재화함께?: boolean;
 }
 
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
