@@ -10,10 +10,8 @@ import { 폰화면 } from './runEngine.js';
 import { 진행 } from '../execution/runnerProgress.js';
 import { type 실행케이스, 상태들읽기, 실행머리읽기, 케이스들읽기, 판정들읽기, 화면들읽기 } from './runRead.js';
 import { 셈하기 } from './select.js';
-import { 재료읽기 } from './store.js';
+import { 재료셈, 재료행읽기, 찍힌몫읽기 } from './store.js';
 import { 점검읽기 } from './uiCheck.js';
-
-const 장소인가 = (k: string) => k.startsWith('game:World/zone:');
 
 type 상태보임 = ReturnType<typeof 결과셈>['devices'][number];
 
@@ -88,20 +86,22 @@ async function 두번째읽기(runId: number, 케이스들: readonly 실행케�
   return new Map(값들.flat());
 }
 
-type 재료캐시 = Map<number, ReturnType<typeof 재료읽기>>;
+type 재료캐시 = Map<number, ReturnType<typeof 재료행읽기>>;
 
 /**
- * 재료캐시를 넘기면 같은 애플리케이션의 재료(전체 화면 목록 · 케이스)를 한 번만 읽는다 — 알림 · 실행 기록 쪽은 실행이 여럿이다.
+ * 재료캐시를 넘기면 같은 애플리케이션의 재료 행(전체 화면 목록 · 케이스)을 한 번만 읽는다 — 알림 · 실행 기록 쪽은 실행이 여럿이다.
+ * 찍힌 몫은 이 실행보다 앞선 실행의 것이라 실행마다 따로 읽는다 (§3.13 "결과 · 판정").
  * 요약만 이면 미커버 화면 셈을 건너뛴다(요약이 안 쓴다)
  */
 export async function 호환성결과(runId: number, 캐시: 재료캐시 = new Map(), 요약만 = false) {
   const 머리 = await 실행머리읽기(runId);
   if (머리 === null) return null;
-  const 재약속 = 캐시.get(머리.serviceId) ?? 재료읽기(머리.serviceId, 머리.prefix, 머리.platform);
-  캐시.set(머리.serviceId, 재약속);
-  const [상태들, 케이스들, 화면들, 판정들, 재] = await Promise.all([상태들읽기(runId), 케이스들읽기(runId), 화면들읽기(runId), 판정들읽기(runId), 재약속]);
-  const 후보 = new Map(재.후보들.map((c) => [c.tcId, c]));
+  const 행약속 = 캐시.get(머리.serviceId) ?? 재료행읽기(머리.serviceId, 머리.prefix, 머리.platform);
+  캐시.set(머리.serviceId, 행약속);
+  const [상태들, 케이스들, 화면들, 판정들, 행] = await Promise.all([상태들읽기(runId), 케이스들읽기(runId), 화면들읽기(runId), 판정들읽기(runId), 행약속]);
   const 쓴 = [...new Set(케이스들.map((c) => c.tcId))];
+  const 재 = 재료셈(행, await 찍힌몫읽기(머리.serviceId, 머리.platform, 쓴, runId));
+  const 후보 = new Map(재.후보들.map((c) => [c.tcId, c]));
   // 요약(실행 기록 줄 · 알림)은 진행 표시 · 카드를 안 쓴다 — 파일을 읽지 않는다
   const [진행, 두번째] = 요약만 ? [new Map<number, number>(), new Map<number, number>()] : await Promise.all([진행읽기(runId, 케이스들), 두번째읽기(runId, 케이스들, 화면들)]);
   const 셈 = 결과셈({
@@ -109,8 +109,7 @@ export async function 호환성결과(runId: number, 캐시: 재료캐시 = new 
     케이스들,
     화면들,
     판정들,
-    // 장소는 화면 커버리지에만 센다 — 찍힌 화면은 창으로만 찾아 결과 표에 장소 줄이 서지 않는다 (§3.13 「자동 선택」)
-    지나는: new Map(쓴.map((t) => [t, (후보.get(t)?.틀 ?? []).filter((k) => !장소인가(k))])),
+    지나는: new Map(쓴.map((t) => [t, 후보.get(t)?.키 ?? []])),
     화면수: new Map(쓴.map((t) => [t, 후보.get(t)?.화면수 ?? 0])),
     이름: new Map(재.전체.map((u) => [u.key, u.name])),
     진행,

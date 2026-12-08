@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { 틀닿나, 틀덮나, 틀케이스 } from './authoring-crawl-rules.js';
 import { 여는주소들 } from '../apps/admin/src/catalog/screenMap.js';
-import { 닿는찾은화면, 빈창인가, 장면뿌리들, 지나는장면첫화면 } from './authoring-game-key.js';
+import { 빈창인가, 장면뿌리들, 지나는장면첫화면 } from './authoring-game-key.js';
 
 describe('게임 화면 열쇠 무늬 — 케이스 주소가 표시한 자리만 넓게 본다', () => {
   it('이름 안 :n 은 그 자리 숫자 아무거나와 맞는다 — 던전마다 바뀌는 번호', () => {
@@ -84,22 +84,8 @@ describe('게임 화면 열쇠 무늬 — 케이스 주소가 표시한 자리�
     expect(틀케이스('game:CharSelect/CharacterSelectCanvas/Tooltip', 지도)).toBeUndefined();
   });
 
-  it('닿는찾은화면 — 호환성이 게임 여는 주소 대신 셀 찾은 화면(같음 · 무늬 · 조상 창)', () => {
-    const 찾은 = new Set(['game:BossRoom/Showcase HUD/Window 상점', 'game:CharSelect/CharacterSelectCanvas/Tooltip', 'game:CharSelect']);
-    expect(닿는찾은화면('game:*/Showcase HUD/Window 상점/Panel 상점/Button 사기', 찾은)).toEqual(['game:BossRoom/Showcase HUD/Window 상점']);
-    expect(닿는찾은화면('game:CharSelect/CharacterSelectCanvas/Tooltip/Text (TMP)', 찾은)).toEqual(['game:CharSelect/CharacterSelectCanvas/Tooltip']);
-    expect(닿는찾은화면('game:CharSelect/Other/Text', 찾은)).toEqual([]);
-  });
-
   it('앱 열쇠는 무늬를 안 탄다 — 게임 무늬 틀이 있어도 글자가 같아야 한다', () => {
     expect(틀닿나('app:.Main/홈', new Set(['game:*/홈', 'app:.Main/설정']))).toBe(false);
-  });
-
-  it('닿는찾은화면 — 무늬 틀이 닿는 찾은 화면을 낸다', () => {
-    const 찾은 = new Set(['game:BossRoom/Showcase HUD/Window 상점', 'game:BossRoom/PlayerAvatar69/AvatarGraphics69']);
-    expect(닿는찾은화면('game:*/Showcase HUD/Window 상점', 찾은)).toEqual(['game:BossRoom/Showcase HUD/Window 상점']);
-    expect(닿는찾은화면('game:BossRoom/PlayerAvatar:n/AvatarGraphics:n', 찾은)).toEqual(['game:BossRoom/PlayerAvatar69/AvatarGraphics69']);
-    expect(닿는찾은화면('game:*/Showcase HUD/Window 가방', 찾은)).toEqual([]);
   });
 
   it('틀케이스 — 무늬가 덮는 화면 파일 틀의 케이스도 모은다', () => {
@@ -137,14 +123,15 @@ describe('게임 창 기록 본문 — 화면이 아닌 창 · 장면 첫 화면
     expect([...장면뿌리들('# scene:Old\n- BossRoomHudCanvas\n')]).toEqual([]);
   });
 
-  it('지나는장면첫화면 — 장면이 적힌 틀은 그 장면, * 틀은 장면 첫 화면 기록에 같은 뿌리가 있는 장면', () => {
+  it('지나는장면첫화면 — 장면이 적힌 틀은 그 장면, * 틀은 장면 첫 화면 기록에 같은 뿌리가 있는 장면이 하나일 때만 그 장면', () => {
     const 찾은 = new Set(['game:BossRoom3', 'game:BossRoom1_2', 'game:MainMenu', 'game:MainMenu/MainMenu UI Canvas/GuideBook']);
     const 뿌리 = new Map([
       ['game:BossRoom3', new Set(['BossRoomHudCanvas'])],
       ['game:BossRoom1_2', new Set(['BossRoomHudCanvas'])],
       ['game:MainMenu', new Set(['MainMenu UI Canvas'])],
     ]);
-    expect(지나는장면첫화면('game:*/BossRoomHudCanvas/PauseRootPanel', 찾은, 뿌리)).toEqual(['game:BossRoom3', 'game:BossRoom1_2']);
+    expect(지나는장면첫화면('game:*/BossRoomHudCanvas/PauseRootPanel', 찾은, 뿌리)).toEqual([]);
+    expect(지나는장면첫화면('game:*/MainMenu UI Canvas/GuideBook', 찾은, 뿌리)).toEqual(['game:MainMenu']);
     expect(지나는장면첫화면('game:MainMenu/MainMenu UI Canvas/GuideBook', 찾은, 뿌리)).toEqual(['game:MainMenu']);
     expect(지나는장면첫화면('game:*/Other', 찾은, 뿌리)).toEqual([]);
     expect(지나는장면첫화면('game:Tutorial/Canvas', 찾은, 뿌리)).toEqual([]);
