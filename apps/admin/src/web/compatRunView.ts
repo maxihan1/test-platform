@@ -201,6 +201,10 @@ export function 네모자리(box: readonly number[], 가로: number, 세로: num
 const 찍은때글: Record<string, string> = {
   back: '{번호} {단계}단계 · 뒤로 가기 직전 캡처',
   'session/delete': '{번호} {단계}단계 · 테스트 종료 직전 캡처',
+  // 페이지 이동 · 딥링크 · 앱 켜기 · 주소 열기는 모두 navigate 로 온다. 누른 화면이 아니라 떠나기 전 화면이다 (§3.13 결정 20)
+  navigate: '{번호} {단계}단계 · 화면 이동 직전 캡처',
+  'game swipe': '{번호} {단계}단계 · 스와이프 직전 캡처',
+  'game long-press': '{번호} {단계}단계 · 길게 누르기 직전 캡처',
   'game key': '{번호} {단계}단계 · 키 입력 직전 캡처',
   'game key-down': '{번호} {단계}단계 · 키 누르기 직전 캡처',
   'game key-up': '{번호} {단계}단계 · 키 떼기 직전 캡처',

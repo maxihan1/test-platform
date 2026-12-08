@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { api } from './api.js';
 import { 스테이지본문, 한눈에표 } from './FunQaParts.js';
+import { FunQaSim } from './FunQaSim.js';
 import { 플레이합 } from './funQaView.js';
 import { Head } from './Head.js';
 import { use말, use언어 } from './i18n.js';
@@ -64,23 +65,27 @@ export function FunQa({ service }: { service: string }) {
             </p>
           )}
         </section>
-        <div className="fq-body">
-          <nav className="fq-side" aria-label={t('스테이지')}>
-            <button type="button" className="fq-pick" aria-pressed={곳 === undefined} onClick={() => set고른('')}>
-              <span>{t('전체')}</span>
-            </button>
-            {리포트.stages.map((s) => (
-              <button key={s.key} type="button" className="fq-pick" aria-pressed={곳?.key === s.key} onClick={() => set고른(s.key)}>
-                <span>{s.name}</span>
-                <small>{s.cleared} / {s.plays}</small>
+        {리포트.sim === undefined ? (
+          <div className="fq-body">
+            <nav className="fq-side" aria-label={t('스테이지')}>
+              <button type="button" className="fq-pick" aria-pressed={곳 === undefined} onClick={() => set고른('')}>
+                <span>{t('전체')}</span>
               </button>
-            ))}
-            <small className="fq-hint">{t('클리어 횟수 / 플레이 횟수')}</small>
-          </nav>
-          <section className="fq-main">
-            {곳 === undefined ? <한눈에표 리포트={리포트} 열기={set고른} /> : <스테이지본문 리포트={리포트} 곳={곳} />}
-          </section>
-        </div>
+              {리포트.stages.map((s) => (
+                <button key={s.key} type="button" className="fq-pick" aria-pressed={곳?.key === s.key} onClick={() => set고른(s.key)}>
+                  <span>{s.name}</span>
+                  <small>{s.cleared} / {s.plays}</small>
+                </button>
+              ))}
+              <small className="fq-hint">{t('클리어 횟수 / 플레이 횟수')}</small>
+            </nav>
+            <section className="fq-main">
+              {곳 === undefined ? <한눈에표 리포트={리포트} 열기={set고른} /> : <스테이지본문 리포트={리포트} 곳={곳} />}
+            </section>
+          </div>
+        ) : (
+          <FunQaSim 리포트={리포트} sim={리포트.sim} />
+        )}
       </div>
     </>
   );

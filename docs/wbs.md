@@ -327,7 +327,8 @@
 - [ ] `CVR-F2-02` Device VISION(Devicefarm 저장소). `game.paths` 보이는 경로만 · `game.visibleOnly` · PC 점검 끄기 직전 · 모바일 웹 연결 닫기 · 페이지 이동 직전 · Android 딥링크 · 앱 켜기 · 주소 열기 · 게임 swipe · long-press · touch-down 직전 찍기 · `before` 새 값 · 안내서 · ADR · 계약 테스트. Device VISION 배포는 하지 않는다
 - [x] `CVR-F3-01` 서버. `compat/store.ts` 지나는 화면(게임 `open_urls` 제외 · 같이 쓰는 뿌리의 장면 첫 화면 제외 · 찍힌 몫 추가, 결과는 앞선 실행만) · `coverage.captured` · 결과의 지나야 했던 화면 · `uiCheck.ts` 옛 SDK 임시 규칙(`visibleOnly` 가 없으면 늘 있는 2단계 이상 경로 제외) · 실행 21266 운영 데이터로 미점검이 4건(GuideBook · PlayerCountPanel · Tutorial · BossRoomHudCanvas)으로 줄어드는지 확인. 수정 범위는 `apps/admin/src/compat/**` 와 `scripts/authoring-game-key.ts` `지나는장면첫화면`(같이 쓰는 뿌리 규칙과 그 주석). 결과의 찍힌 몫은 실행마다 달라(앞선 실행만) `runView.ts` `재료캐시` 를 실행 단위로 나눈다. 같은 플랫폼은 애플리케이션 종류로 정한다(실행에 플랫폼 칸이 없다)
   - 근거 PR #1348 · 2026-12-08. 다음 줄이 알 것: 운영 실행 21266 은 service 6898(접두사 CAT)이다. 6889 는 접두사 CGP 인 옛 등록이다. 세트 커버 응답에 `coverage.captured`(확인됨 수)가 생겼고 추정은 covered − captured 다. PC 찍힌 몫 경계는 `apps/admin/src/compat/store.ts` `PC찍힌경계`(실행 21266 이 시작한 때)라 이 서버를 배포하기 전에 PC 호환성 실행이 더 생기면 그 실행이 시작한 때로 수정한다. 실행 번호로 두면 신규 설치한 서버의 PC 실행이 모두 빠져 끝 검사에서 시각으로 수정했다
-- [ ] `CVR-F4-01` 화면. 세트 화면 커버리지 구획 `확인됨 N · 추정 M` · 세트 목록 추정 수 · 카드 문구 `화면 이동 직전 캡처` · `스와이프 직전 캡처` · `길게 누르기 직전 캡처` · 영어 표. 운영 실제 값으로 시안 → 사용자 승인 → 구현. 수정 범위는 `apps/admin/src/web/**` 와 §8.17
+- [x] `CVR-F4-01` 화면. 세트 화면 커버리지 구획 `확인됨 N · 추정 M` · 세트 목록 추정 수 · 카드 문구 `화면 이동 직전 캡처` · `스와이프 직전 캡처` · `길게 누르기 직전 캡처` · 영어 표. 운영 실제 값으로 시안 → 사용자 승인 → 구현. 수정 범위는 `apps/admin/src/web/**` 와 §8.17
+  - 근거 PR #1349 · 2026-12-08 (시안 A 막대 승인 · [시안](https://claude.ai/artifact/BWDWgccLrUTE97HXYSv14m)). 다음 줄이 알 것: `coverage.captured` 가 없으면 이전 화면 그대로라 CVR-F3-01 서버 배포 뒤에 보인다 · Cats Go! PC 세트는 Windows 21266 이하 실행을 세지 않아 서버 배포 직후 확인됨 0 · 추정 4 로 보인다
 
 ### ③ 시험
 - [ ] `CVR-F5-01` 시험. Cats Go! PC 를 새 SDK 로 다시 빌드 · Device VISION 배포 · Commander 서버 배포 뒤 세트를 다시 실행해 세트 화면 커버와 결과의 미점검이 같은 말을 하는지, 종료 팝업 · 설정 창 오연결이 사라졌는지, 튜토리얼이 찍히는지 확인 (사용자가 시작할 때만)

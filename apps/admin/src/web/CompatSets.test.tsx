@@ -60,6 +60,23 @@ describe('호환성 세트 목록', () => {
     expect(칸.queryByText(/미점검/)).toBeNull();
   });
 
+  it('서버가 확인됨 수를 주면 화면 커버리지 칸에 추정 수를 보이고, 없거나 0 이면 안 보인다', async () => {
+    await 그리기([세트({ coverage: { covered: 4, captured: 0, total: 17, fallback: false } })]);
+    const 줄 = (await screen.findByRole('link', { name: '출시 전 점검' })).closest('tr')!;
+    expect(within(줄).getByText('추정 4')).toBeTruthy();
+    expect(within(줄).getByText('미커버 화면 13')).toBeTruthy();
+    cleanup();
+
+    await 그리기([세트({ coverage: { covered: 34, captured: 34, total: 34, fallback: false } })]);
+    const 다찍힌 = (await screen.findByRole('link', { name: '출시 전 점검' })).closest('tr')!;
+    expect(within(다찍힌).queryByText(/추정/)).toBeNull();
+    cleanup();
+
+    await 그리기([세트({})]);
+    const 옛서버 = (await screen.findByRole('link', { name: '출시 전 점검' })).closest('tr')!;
+    expect(within(옛서버).queryByText(/추정/)).toBeNull();
+  });
+
   it('실행이 없으면 실행 이력 없음, 다 덮으면 미커버 알약이 없다', async () => {
     await 그리기([세트({ onePerModel: false, lastRun: null, addedCases: [], coverage: { covered: 34, total: 34, fallback: false } })]);
     const 줄 = (await screen.findByRole('link', { name: '출시 전 점검' })).closest('tr')!;

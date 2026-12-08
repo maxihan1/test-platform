@@ -160,4 +160,11 @@ describe('점검 진행 · 두 장 카드 (CUX)', () => {
     // 모바일 게임 tap 은 지금처럼 터치다
     expect(찍은때({ tcId: 'BRMO-FN-001', step: 2, before: 'game tap' }, t)).toBe('BRMO-FN-001 2단계 · 터치 직전 캡처');
   });
+
+  it('마지막 화면 찍기의 새 찍는 때는 화면 이동 · 스와이프 · 길게 누르기로 적고 터치 시작은 터치다', () => {
+    expect(찍은때({ tcId: 'MDW-UI-004', step: 3, before: 'navigate' }, t)).toBe('MDW-UI-004 3단계 · 화면 이동 직전 캡처');
+    expect(찍은때({ tcId: 'BRMO-FN-001', step: 4, before: 'game swipe' }, t)).toBe('BRMO-FN-001 4단계 · 스와이프 직전 캡처');
+    expect(찍은때({ tcId: 'BRMO-FN-001', step: 5, before: 'game long-press' }, t)).toBe('BRMO-FN-001 5단계 · 길게 누르기 직전 캡처');
+    expect(찍은때({ tcId: 'BRMO-FN-001', step: 6, before: 'game touch-down' }, t)).toBe('BRMO-FN-001 6단계 · 터치 직전 캡처');
+  });
 });
