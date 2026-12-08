@@ -17,6 +17,11 @@ export type AppSide = { driver: AppDriver; game?: KitGame; driver2?: AppDriver; 
 // pc — 그 항목의 프로젝트가 windows* 다. 본문이 프로젝트 이름을 보고 고른다(test.ts). 두대 — 멀티 디바이스 케이스(devices: 2)라 둘째 폰도 연다
 type 여는값 = AppOpenOptions & { pc?: true; 두대?: true };
 
+// 연결을 여는 데 쓰는 시간의 상한. 작성 중 실행은 테스트 실행기 한도가 없어 여기서 끊어야 멈춘 연결이 끝없이 기다리지 않는다.
+// Device VISION 이 빈 디바이스를 90초 기다리고 webdriverio 가 연결 요청을 다시 보내는 것까지 든다
+// ponytail: 고정 5분. 첫 연결의 도우미 앱 설치가 이보다 길어지는 디바이스가 나오면 늘린다
+const 연결상한 = 300_000;
+
 // 케이스마다 만든다 — 이전 버전처럼 defineTest 가 부를 때 extend 한다
 export const 앱테스트 = () =>
   base.extend<{ appSession: { open(options?: 여는값): Promise<AppSide>; 끝정리를건다(끝: () => Promise<void>): void; 마감을건다(마감: () => Promise<void>): void } }>({
@@ -48,12 +53,12 @@ export const 앱테스트 = () =>
         await testInfo.attach(GAME_LAUNCHED_ATTACHMENT, { body: 'true', contentType: 'text/plain' }).catch((err: unknown) => console.error(`[kit] 게임을 다시 켠 것을 남기지 못했다: ${err instanceof Error ? err.message : String(err)}`));
       };
       // 연결을 여는 시간(Device VISION 의 빈 디바이스 대기 · 앱 설치 · 앱 켜기)은 케이스 시계 밖이다. 대기 90초가 첫 케이스 120초에 들어 시작하자마자 끊겼다(MDA 작성 #16262 TP-142).
-      // 여는 동안 한도를 끄고, 연 뒤 연 시간만큼 늘려 다시 건다. 한도가 없는 항목(게임 시나리오)은 그대로 둔다 (도메인/러너 §5.2 "케이스별 한도")
+      // 여는 동안은 연결 상한만큼 늘려 두고, 연 뒤 연 시간만큼만 늘려 다시 건다. 한도가 없는 항목(게임 시나리오)은 그대로 둔다 (도메인/러너 §5.2 "케이스별 한도")
       const 시계밖에서연다 = async (값?: 여는값): Promise<AppSide> => {
         const 한도 = testInfo.timeout;
         if (한도 === 0) return 열고남긴다(값);
         const 열기시작 = Date.now();
-        testInfo.setTimeout(0);
+        testInfo.setTimeout(한도 + 연결상한);
         try {
           return await 열고남긴다(값);
         } finally {

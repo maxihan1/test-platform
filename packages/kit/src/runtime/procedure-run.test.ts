@@ -83,8 +83,8 @@ describe('케이스별 한도', () => {
 
     const { testInfo } = await 돌린다(pw);
 
-    // 앞 둘은 연결을 여는 동안 한도를 끄고 되돌린 것이다. 마지막 케이스 뒤에는 걸 한도가 없다
-    expect(testInfo.setTimeout.mock.calls).toEqual([[0], [120_000], [121_500], [123_500]]);
+    // 앞 둘은 연결을 여는 동안 연결 상한 5분을 더했다가 되돌린 것이다. 마지막 케이스 뒤에는 걸 한도가 없다
+    expect(testInfo.setTimeout.mock.calls).toEqual([[420_000], [120_000], [121_500], [123_500]]);
     expect(장부()?.results.map((r) => r?.durationMs)).toEqual([1_500, 2_000, 500]);
     expect(장부()?.results[1]?.startedAt).toBe(장부()?.results[0]?.finishedAt);
   });
@@ -106,8 +106,8 @@ describe('케이스별 한도', () => {
 
     const { testInfo } = await 돌린다(pw);
 
-    // 여는 동안은 한도가 없고, 연 뒤에는 연 시간만큼 늘린다. 다음 케이스는 지금처럼 앞 케이스가 끝난 때부터다
-    expect(testInfo.setTimeout.mock.calls).toEqual([[0], [210_000], [211_500]]);
+    // 여는 동안은 연결 상한 5분을 더해 두고, 연 뒤에는 연 시간만큼만 늘린다. 다음 케이스는 지금처럼 앞 케이스가 끝난 때부터다
+    expect(testInfo.setTimeout.mock.calls).toEqual([[420_000], [210_000], [211_500]]);
   });
 
   it('한도를 끈 채 돌리면 다시 걸지 않는다', async () => {
