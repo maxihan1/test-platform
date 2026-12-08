@@ -1,7 +1,7 @@
 // 앱 안 웹 화면(웹뷰) 구간 — 웹 맥락으로 바꿨다 되돌리고, 구간 안에서 네이티브 전용 부품을 막고, kit 이 보내는 네이티브 명령은 잠깐 네이티브로 보낸다 (도메인/러너 §5.2 「범용 앱 부품」)
 
 import type { AppDriver } from './app.js';
-import { 될때까지 } from './appParts.js';
+import { 될때까지, 움직이는화면에서 } from './appParts.js';
 import { stepScope } from './context.js';
 import { W3C요소, 앱사진, type 상자 } from './highlight.js';
 
@@ -50,10 +50,12 @@ async function 맥락들(driver: AppDriver): Promise<string[]> {
 
 const 크롬 = 'com.android.chrome:id/';
 // 신규 디바이스 · Chrome 데이터 삭제 · 업데이트 뒤에는 맞춤 탭보다 Chrome 첫 실행 화면이 먼저 떠 웹 화면을 가린다(MDA 작성 #16251 TP-190).
-// 첫 실행 화면을 닫으면 알림 안내가 이어 뜬다. 한 번에 둘 중 하나를 묻는다 — 아무것도 없을 때(거의 늘) 찾기가 한 번이다
+// 첫 실행 화면을 닫으면 알림 안내가 이어 뜬다. 한 번에 둘 중 하나를 묻는다. 아무것도 없을 때(거의 늘) 찾기가 한 번이다
 const 크롬첫화면 = `android=new UiSelector().resourceIdMatches("${크롬}(signin_fre_dismiss_button|notification_permission_rationale_title)")`;
+// 첫 실행 화면 · 알림 안내 둘을 닫고 맞춤 탭을 한 번 더 기다린다
+const 크롬창상한 = 3;
 
-/** Chrome 첫 실행 화면이면 닫고 true. 계정으로 들어가는 버튼은 누르지 않는다. 알림 안내의 "나중에"(negative_button)는 그 안내 제목이 있을 때만 — 같은 id 를 Chrome 의 다른 창도 쓴다 */
+/** Chrome 첫 실행 화면이면 닫고 true. 계정으로 들어가는 버튼은 누르지 않는다. 알림 안내의 "나중에"(negative_button)는 그 안내 제목이 있을 때만 누른다. 같은 id 를 Chrome 의 다른 창도 쓴다 */
 async function 크롬첫화면닫기(driver: AppDriver): Promise<boolean> {
   const 창 = await driver.$(크롬첫화면).getElement();
   if (창.elementId === undefined) return false;
@@ -68,21 +70,29 @@ async function 크롬첫화면닫기(driver: AppDriver): Promise<boolean> {
 /**
  * 웹뷰 맥락이 뜰 때까지(10초) 기다려 그 맥락으로 바꾸고 할일을 돌린 뒤(던져도) 네이티브로 되돌린다.
  * 시험 대상 앱의 웹뷰(`WEBVIEW_<꾸러미>`)가 먼저고, 없으면 첫 웹뷰다 — Chrome 맞춤 탭(`WEBVIEW_chrome`)이 같이 떠 있을 수 있다.
- * 기다리는 동안 Chrome 첫 실행 화면 · 알림 안내가 앞에 있으면 닫는다 — 떠 있는 동안에도 WEBVIEW_chrome 이 목록에 있을 수 있어 맥락보다 먼저 본다.
+ * 앱 것이 아닌 웹뷰를 기다리는 동안 Chrome 첫 실행 화면 · 알림 안내가 앞에 있으면 닫는다. 그 화면이 떠 있어도 WEBVIEW_chrome 이 목록에 있을 수 있어 맥락을 고르기 전에 본다.
+ * 닫으면 10초를 새로 기다린다. Chrome 이 첫 실행 뒤 맞춤 탭을 여는 시간이 앞 기다림에 묻히지 않게 한다.
  * 안의 요소는 웹 케이스 순서로 찾는다(공통/2-명세선언 「Android 앱 케이스」 「범용 앱」)
  */
 export async function 웹뷰에서<값>(driver: AppDriver, 할일: () => Promise<값>): Promise<값> {
   if (웹맥락.has(driver)) throw new Error('웹뷰에서 구간 안에서 웹뷰에서 를 또 부를 수 없다');
   const caps = driver.capabilities as Record<string, unknown> | undefined;
-  const 꾸러미 = caps?.appPackage ?? caps?.['appium:appPackage'];
+  const 앱웹뷰 = `WEBVIEW_${String(caps?.appPackage ?? caps?.['appium:appPackage'])}`;
   let 목록: string[] = [];
   let 웹: string | undefined;
-  await 될때까지(driver, async () => {
-    if (await 크롬첫화면닫기(driver)) return false;
-    목록 = await 맥락들(driver);
-    웹 = 목록.find((x) => x === `WEBVIEW_${String(꾸러미)}`) ?? 목록.find((x) => x.startsWith('WEBVIEW'));
-    return 웹 !== undefined;
-  });
+  for (let 번 = 0; 번 < 크롬창상한; 번++) {
+    let 닫았다 = false;
+    await 될때까지(driver, async () => {
+      목록 = await 맥락들(driver);
+      웹 = 목록.find((x) => x === 앱웹뷰) ?? 목록.find((x) => x.startsWith('WEBVIEW'));
+      // 앱 자기 웹뷰는 Chrome 과 상관없다. 로딩 애니메이션이 도는 웹뷰에서 화면 멈춤 기다림(10초)에 걸리지 않게 Chrome 확인을 건너뛴다
+      if (웹 === 앱웹뷰) return true;
+      닫았다 = await 움직이는화면에서(driver, () => 크롬첫화면닫기(driver));
+      return 닫았다 || 웹 !== undefined;
+    });
+    if (!닫았다) break;
+    웹 = undefined;
+  }
   if (웹 === undefined) {
     throw new Error(`웹뷰 맥락이 10초 안에 뜨지 않았다(지금 맥락: ${목록.join(' · ')}) — 웹 화면이 안 열렸거나 앱이 웹뷰 디버깅을 켠 빌드가 아니다`);
   }

@@ -118,14 +118,30 @@ describe('웹뷰에서', () => {
       ],
     );
     await 웹뷰에서(폰.driver, async () => expect(폰.지금()).toBe('WEBVIEW_chrome'));
-    expect(폰.기록).toEqual(['누르기 signin_fre_dismiss_button', '누르기 negative_button', '맥락 WEBVIEW_chrome', '맥락 NATIVE_APP']);
+    expect(폰.기록.filter((x) => !x.startsWith('설정'))).toEqual(['누르기 signin_fre_dismiss_button', '누르기 negative_button', '맥락 WEBVIEW_chrome', '맥락 NATIVE_APP']);
+    // Chrome 확인은 화면 멈춤 기다림을 낮춘 채로 한다. 로딩 애니메이션에 10초씩 걸리지 않게
+    expect(폰.기록).toContain('설정 {"waitForIdleTimeout":1000} @NATIVE_APP');
     expect(error).toHaveBeenCalledWith('[kit] Chrome 첫 실행 화면을 닫았다(notification_permission_rationale_title)');
   });
 
-  it('알림 안내 제목 없이 negative_button 만 있으면 누르지 않는다 — Chrome 의 다른 창도 같은 id 를 쓴다', async () => {
-    const 폰 = 가짜폰(() => ['NATIVE_APP', WEB], [['negative_button']]);
+  it('Chrome 창을 닫으면 기다림을 새로 시작한다 — 닫는 시간이 맞춤 탭 기다림을 먹지 않는다', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let 번 = 0;
+    // 가짜 기다림은 다섯 번까지다. 닫기 두 번 뒤 다섯째에 뜨니 모두 일곱 번이다
+    const 폰 = 가짜폰(() => (++번 >= 7 ? ['NATIVE_APP', 'WEBVIEW_chrome'] : ['NATIVE_APP']), [['signin_fre_dismiss_button'], ['notification_permission_rationale_title', 'negative_button']]);
+    expect(await 웹뷰에서(폰.driver, async () => 'ok')).toBe('ok');
+  });
+
+  it('앱 자기 웹뷰가 있으면 Chrome 화면을 보지 않는다', async () => {
+    const 폰 = 가짜폰(() => ['NATIVE_APP', 'WEBVIEW_chrome', WEB], [['signin_fre_dismiss_button']]);
     await 웹뷰에서(폰.driver, async () => 'ok');
     expect(폰.기록).toEqual([`맥락 ${WEB}`, '맥락 NATIVE_APP']);
+  });
+
+  it('알림 안내 제목 없이 negative_button 만 있으면 누르지 않는다 — Chrome 의 다른 창도 같은 id 를 쓴다', async () => {
+    const 폰 = 가짜폰(() => ['NATIVE_APP', 'WEBVIEW_chrome'], [['negative_button']]);
+    await 웹뷰에서(폰.driver, async () => 'ok');
+    expect(폰.기록.filter((x) => !x.startsWith('설정'))).toEqual(['맥락 WEBVIEW_chrome', '맥락 NATIVE_APP']);
   });
 
   it('구간 안에서 또 부르면 던진다', async () => {
