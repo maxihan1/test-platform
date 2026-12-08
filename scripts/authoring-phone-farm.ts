@@ -155,15 +155,37 @@ export async function 고른폰잡기(팜: 팜, 후보: readonly string[], 몇: 
   return 잡은;
 }
 
+/** 주 디바이스가 바쁘거나 끊겼을 때 기다리는 시간 · 다시 보는 간격 (작성 §3.6 "주 디바이스와 서브 디바이스" 4) */
+export const 주기다림_ms = 10 * 60_000;
+const 주다시봄_ms = 30_000;
+
 /**
- * 고른 디바이스 가운데 지금 빈 첫 대 — AI 가 한 대로 하는 화면 훑기 · 배우기가 쥘 디바이스다. 안 골랐으면 null(지금처럼 아무 빈 디바이스를 잡는다).
- * 목록을 못 읽었거나 다 바쁘면 첫 대 — 고른 것 밖은 잡지 않는다. 바쁘면 잡기가 거절돼 지금처럼 빈 디바이스가 없다고 끝나 다시 부른다 (작성 §3.6 "★ 멀티 디바이스" "디바이스 고르기").
+ * AI 가 한 대로 하는 화면 훑기 · 배우기가 쥘 디바이스 — 맨 처음 선택한 주 디바이스다. 안 골랐으면 null(지금처럼 아무 빈 디바이스를 잡는다).
+ * 주가 바쁘거나 끊겼으면 10분 동안 30초마다 다시 본다. 그래도 안 비면 고른 차례의 다음 빈 서브로 전환한다(전환: true).
+ * 빈 서브도 없거나 목록을 못 읽었거나 중단했으면 주 — 고른 것 밖은 잡지 않는다. 바쁘면 잡기가 거절돼 지금처럼 빈 디바이스가 없다고 끝나 다시 부른다.
+ * 그 전에는 그 순간 빈 첫 대를 골라 VISION 재시작 · 이어하기 뒤 주가 달라졌다(MDA #16248 · 작성 §3.6 "주 디바이스와 서브 디바이스").
  * 같은 계정의 정기 실행이 쓰는 디바이스여도 거절된다. appium-cli(v0.18.0~) · control-cli(v0.19.0~)의 hold 가 exclusive 를 싣는다 (AFX-F8-01)
  */
-export async function 첫빈디바이스(팜: 팜, 고른: readonly string[], 앱: string | undefined): Promise<string | null> {
-  if (고른.length === 0) return null;
-  const 빈번호 = new Set(((await 폰목록(팜, 빈폰질의(앱))) ?? []).filter((p) => p.state === undefined || p.state === 'IDLE').map((p) => p.serial));
-  return 고른.find((p) => 빈번호.has(p)) ?? 고른[0]!;
+export async function 주디바이스(
+  팜: 팜,
+  고른: readonly string[],
+  앱: string | undefined,
+  { 쉬기 = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)), 그만 = () => false, 지금 = Date.now }: { 쉬기?: (ms: number) => Promise<void>; 그만?: () => boolean; 지금?: () => number } = {},
+): Promise<{ 폰: string; 전환: boolean } | null> {
+  const 주 = 고른[0];
+  if (주 === undefined) return null;
+  const 끝 = 지금() + 주기다림_ms;
+  for (;;) {
+    const 목록 = await 폰목록(팜, 빈폰질의(앱));
+    if (목록 === null || 그만()) return { 폰: 주, 전환: false };
+    const 빈번호 = new Set(목록.filter((p) => p.state === undefined || p.state === 'IDLE').map((p) => p.serial));
+    if (빈번호.has(주)) return { 폰: 주, 전환: false };
+    if (지금() >= 끝) {
+      const 다음 = 고른.find((p) => 빈번호.has(p));
+      return 다음 === undefined ? { 폰: 주, 전환: false } : { 폰: 다음, 전환: true };
+    }
+    await 쉬기(주다시봄_ms);
+  }
 }
 
 /** 작성에 쓸 디바이스 목록 — 에이전트가 쉼표로 넘긴 값. 디바이스 번호 형태만 받는다. 안 골랐으면 빈 목록(팜의 아무 빈 디바이스나 쓴다) */
