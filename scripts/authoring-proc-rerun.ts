@@ -139,21 +139,29 @@ const 줄번호 = (x: 빨강줄) => x.tcId ?? x.파일.split('/').pop()!.replace
 /** 기획서와 다름 표시 케이스의 확인 문장 Fail 은 세지 않는다. 시간 초과 · 앱 종료는 센다 (작성-앱-배우기.md "앱 작성 개선" 4) */
 const 다름Fail = (x: 빨강줄, 다름: ReadonlySet<string>) => x.오류 !== null && x.오류.startsWith('검증 실패:') && 다름.has(줄번호(x));
 
-/** 케이스마다 Fail 이 난 실행 수와 마지막 Fail 오류 줄. 한 실행 안에서는 마지막 줄이 판정이다 */
-export function Fail집계(줄들: readonly 빨강줄[], 다름: ReadonlySet<string>): Map<string, { 파일: string; tcId: string | null; 수: number; 오류: string }> {
+// ARL 전 줄은 실행을 몰라 수정한 때로 묶는다(이전 규칙과 같은 단위)
+const 실행열쇠 = (x: 빨강줄) => (x.실행 === undefined ? `수${String(x.수정)}` : `실${String(x.실행)}`);
+/** 다시 본 실행은 앞 실행 하나당 이 횟수(디바이스 1번 · 계정 1번 — 작성-기획서.md "두 번까지 다시 본다")까지만 세지 않는다. #1338 전에는 다시 본 실행이 앞 케이스에 막히면 다시 줄을 끝없이 적어, 넘는 줄을 Fail 로 세야 옛 줄도 제외된다(#16251) */
+const 다시상한 = 2;
+
+/** 케이스마다 Fail 로 센 실행 수와 마지막 Fail 오류 줄. 한 실행 안에서는 마지막 줄이 판정이다. `센` 은 센 실행 열쇠다 */
+export function Fail집계(줄들: readonly 빨강줄[], 다름: ReadonlySet<string>): Map<string, { 파일: string; tcId: string | null; 수: number; 오류: string; 센: Set<string> }> {
   const 실행마다 = new Map<string, Map<string, 빨강줄>>();
   for (const x of 줄들) {
-    if (x.다시 || 다름Fail(x, 다름)) continue;
+    if (다름Fail(x, 다름)) continue;
     const 칸 = 실행마다.get(케이스열쇠(x)) ?? new Map<string, 빨강줄>();
-    // ARL 전 줄은 실행을 몰라 수정한 때로 묶는다(이전 규칙과 같은 단위)
-    칸.set(x.실행 === undefined ? `수${String(x.수정)}` : `실${String(x.실행)}`, x);
+    칸.set(실행열쇠(x), x);
     실행마다.set(케이스열쇠(x), 칸);
   }
-  const 셈 = new Map<string, { 파일: string; tcId: string | null; 수: number; 오류: string }>();
+  const 셈 = new Map<string, { 파일: string; tcId: string | null; 수: number; 오류: string; 센: Set<string> }>();
   for (const [열쇠, 칸] of 실행마다) {
-    const 들 = [...칸.values()].filter((x) => x.오류 !== null);
+    let 다시수 = 0;
+    const 들 = [...칸.values()].filter((x) => {
+      다시수 = x.다시 ? 다시수 + 1 : 0;
+      return x.오류 !== null && (!x.다시 || 다시수 > 다시상한);
+    });
     const 끝 = 들.at(-1);
-    if (끝 !== undefined) 셈.set(열쇠, { 파일: 끝.파일, tcId: 끝.tcId, 수: 들.length, 오류: 끝.오류! });
+    if (끝 !== undefined) 셈.set(열쇠, { 파일: 끝.파일, tcId: 끝.tcId, 수: 들.length, 오류: 끝.오류!, 센: new Set(들.map(실행열쇠)) });
   }
   return 셈;
 }
@@ -184,13 +192,13 @@ function 실행판정(줄들: readonly 빨강줄[], 실행?: number): { 때들: 
 function Fail나눔말(줄들: readonly 빨강줄[], 다름: ReadonlySet<string>, 실행?: number): string {
   const Fail들 = (실행판정(줄들, 실행)?.판정 ?? []).filter((x) => x.오류 !== null);
   const 셈 = Fail집계(줄들, 다름);
-  const 센것 = (x: 빨강줄) => !x.다시 && !다름Fail(x, 다름);
+  const 센것 = (x: 빨강줄) => 셈.get(케이스열쇠(x))?.센.has(실행열쇠(x)) === true;
   const 칸 = (n: number) => Fail들.filter((x) => 센것(x) && Math.min(Math.max(셈.get(케이스열쇠(x))?.수 ?? 1, 1), 제외Fail수) === n).length;
   return [
     ...Array.from({ length: 제외Fail수 - 1 }, (_, i) => [칸(i + 1), `${String(i + 1)}번째 Fail`] as const),
     [칸(제외Fail수), `${String(제외Fail수)}번 Fail 로 제외`] as const,
     [Fail들.filter((x) => !x.다시 && 다름Fail(x, 다름)).length, '기획서와 다름'] as const,
-    [Fail들.filter((x) => x.다시).length, '다른 디바이스로 다시 본 Fail'] as const,
+    [Fail들.filter((x) => x.다시 && !센것(x)).length, '다른 디바이스로 다시 본 Fail'] as const,
   ]
     .flatMap(([수, 말]) => (수 === 0 ? [] : [` · ${말} ${String(수)}건`]))
     .join('');
