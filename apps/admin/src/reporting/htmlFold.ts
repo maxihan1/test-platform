@@ -35,11 +35,16 @@ let 더보기번호 = 0;
  * 몸이 미리줄을 넘으면 앞에 체크 상자, 뒤에 "나머지 N줄 펼치기" 버튼을 붙인다 (도메인/리포팅 §3.17 "HTML 은 긴 표 · 케이스 목록을 앞 10줄만 보인다").
  * 리포트 HTML 은 스크립트를 막은 iframe 에 실려 체크 상자 + label 과 CSS 로만 여닫는다. 인쇄 · PDF 는 CSS 가 다 펼친다
  */
-export function 미리보기(몸: string[], 줄수: number, 단위: '줄' | '건'): string[] {
+export function 미리보기(몸: string[], 줄수: number, 숨는줄: number, 단위: '줄' | '건'): string[] {
   if (줄수 <= 미리줄) return 몸;
   // ponytail: 번호는 프로세스가 도는 동안 계속 올라간다. 문서 하나 안에서 안 겹치기만 하면 된다
   const id = `more-${String(++더보기번호)}`;
-  return [`<input type="checkbox" class="more-t" id="${id}">`, ...몸, `<label class="more-b" for="${id}" data-more="나머지 ${String(줄수 - 미리줄)}${단위} 펼치기 ▾"></label>`];
+  // 글자를 label 안에 둬야 화면 낭독기가 읽는다. 펼침 · 접힘 글자는 CSS 가 체크 상자 상태로 하나만 보인다
+  return [
+    `<input type="checkbox" class="more-t" id="${id}">`,
+    ...몸,
+    `<label class="more-b" for="${id}"><span class="m-o">나머지 ${String(숨는줄)}${단위} 펼치기 ▾</span><span class="m-c">접기 ▴</span></label>`,
+  ];
 }
 
 /** 덮인 디바이스의 접힌 줄 「원래 결과」 — HTML 은 그 자리 펼침, PDF 는 부록(원래결과부록)이다. 덮이지 않았으면 빈 목록 */

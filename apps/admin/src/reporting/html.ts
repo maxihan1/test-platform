@@ -6,7 +6,7 @@ import type { EvidenceDocument, EvidenceHeader, EvidenceItem } from './collect.j
 import type { E2E요약줄 } from './e2eSummary.js';
 import { 프로시저글 } from './collectProc.js';
 import { 디바이스순서, 케이스로묶는다 } from './failuresShape.js';
-import { 미리보기, 원래결과, 원래결과부록, 원문고리, 접힌줄, type 항목칸 } from './htmlFold.js';
+import { 미리보기, 미리줄, 원래결과, 원래결과부록, 원문고리, 접힌줄, type 항목칸 } from './htmlFold.js';
 import { 디바이스, 본문, 안전, 원문몸, 판정, 판정글자, 프로시저줄, 항목줄, 후속줄 } from './htmlItem.js';
 import { 증적스타일 } from './htmlStyle.js';
 import { 요약 } from './summary.js';
@@ -263,7 +263,7 @@ function 카드와줄(케이스들: 케이스[], format: RenderOptions['format']
       : [
           머리(`Pass · Not tested 케이스 ${줄들.length}건`),
           // QA 리포트 HTML 만 앞 미리줄만 보인다. 증적 문서는 실행 하나라 다 보인다
-          ...(미리 ? 미리보기(['<div class="more-lines">', ...줄몸, '</div>'], 줄들.length, '건') : 줄몸),
+          ...(미리 ? 미리보기(['<div class="more-lines">', ...줄몸, '</div>'], 줄들.length, 줄들.length - 미리줄, '건') : 줄몸),
         ]),
   ];
 }

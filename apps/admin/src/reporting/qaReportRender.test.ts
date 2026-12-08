@@ -152,11 +152,11 @@ describe('QA 리포트 HTML', () => {
     긴.항목 = [...긴.항목, ...Array.from({ length: 11 }, (_, i) => 항목(`XQ-FN-1${String(i).padStart(2, '0')}`, 'PASS'))];
     for (const x of 긴.항목) if (!긴.종류.has(x.tcId)) 긴.종류.set(x.tcId, 'FN');
     const 글 = renderQaReportHtml(긴, 'HTML');
-    expect(글).toMatch(/<input type="checkbox" class="more-t" id="(more-\d+)">\s*<div class="tbl">[\s\S]*?<\/table><\/div>\s*<label class="more-b" for="\1" data-more="나머지 \d+줄 펼치기 ▾"><\/label>/);
-    expect(글).toMatch(/<input type="checkbox" class="more-t" id="(more-\d+)">\s*<div class="more-lines">[\s\S]*?<\/div>\s*<label class="more-b" for="\1" data-more="나머지 2건 펼치기 ▾"><\/label>/);
+    expect(글).toMatch(/<input type="checkbox" class="more-t" id="(more-\d+)">\s*<div class="tbl">[\s\S]*?<\/table><\/div>\s*<label class="more-b" for="\1"><span class="m-o">나머지 \d+줄 펼치기 ▾<\/span><span class="m-c">접기 ▴<\/span><\/label>/);
+    expect(글).toMatch(/<input type="checkbox" class="more-t" id="(more-\d+)">\s*<div class="more-lines">[\s\S]*?<\/div>\s*<label class="more-b" for="\1"><span class="m-o">나머지 2건 펼치기 ▾<\/span><span class="m-c">접기 ▴<\/span><\/label>/);
     expect(글).toContain('@media screen{ .more-t:not(:checked) + .tbl tbody > tr:nth-child(n+11)');
     expect(글).toContain('@media print{ .more-b{ display:none; }');
-    expect(renderQaReportHtml(긴, 'PDF')).not.toContain('class="more-lines"');
+    expect(renderQaReportHtml(긴, 'PDF')).not.toContain('class="more-t"');
   });
 
   it('추적표 · 화면별 · 흐름 한 줄에 케이스 판정을 적고 실패 케이스는 증적 카드로 그린다', () => {

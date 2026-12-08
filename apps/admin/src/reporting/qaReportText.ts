@@ -154,7 +154,7 @@ function 변경요약(c: NonNullable<첫장['changes']>): string {
       // 본문은 배포가 없으면 이슈 표를 안 그린다 — 머리도 같이 안 센다
       건('이슈', c.product.linked && c.product.deploys.length > 0 ? c.product.issues.length : 0),
       건('요구사항', q === null ? 0 : q.added.length + q.changed.length + q.removed.length),
-      // 기대 결과 변경은 접혀 있어도 먼저 봐야 할 줄이다 — 케이스 건수 뒤에 따로 단다
+      // 기대 결과 변경은 먼저 봐야 할 줄이라 케이스 건수 뒤에 따로 단다
       건('케이스', t === null ? 0 : t.modified.length + (t.flowChanged?.length ?? 0) + t.added.length + t.removed.length, 기대 > 0 ? ` (기대 결과 변경 ${기대})` : ''),
       건('사람 확인', c.confirmed.length),
     ],
@@ -166,7 +166,7 @@ function 변경사항(s: 첫장): 덩이[] {
   const c = s.changes;
   // 빌드 없는 리포트는 견줄 빌드가 없어 절을 통째로 그리지 않는다 (§3.17 「변경 사항」)
   if (c === null) return [];
-  // 표가 길어 아래 절(실패 분류 · 남은 리스크 · 승인)이 멀어진다 — 화면에서는 접어 두고 필요할 때 편다
+  // 표가 길면 아래 절(실패 분류 · 남은 리스크 · 승인)이 멀어진다. HTML 은 표마다 앞 10줄만 보이고 제목 옆에 건수를 단다 (§3.17)
   const 덩이들: 덩이[] = [{ 꼴: '절', 글: '변경 사항', 접기: { 요약: 변경요약(c) } }, { 꼴: '소절', 글: '제품' }];
   const p = c.product;
   if (!p.linked) 덩이들.push({ 꼴: '글', 글: 'Issue Bunker 미연결' });
