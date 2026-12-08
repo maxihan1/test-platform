@@ -291,6 +291,24 @@
 ### ⑤ 시험
 - [ ] `FVX-F6-01` 시험 — 서버 배포 · 데스크톱 웹 실패 1건 · CAT PC 실패 1건으로 [화면 영상] 탭 확인 (사용자가 시작할 때만)
 
+## CUX 호환성 UI 점검 개선 (12-08 · F2 · F3 · F4 동시 진행)
+
+> 2026-12-08 사용자 결정. Cats Go! PC 호환성 실행 21265 에서 결함 의심 카드 10장 중 9장이 결함 아님(창이 열리는 중 · 플레이 중 표시 겹침)이었고, 미점검 18건은 키 명령으로 찍은 그림이 어느 화면인지 연결되지 않아 생겼다. 오전 실행 21263 · 21264 는 pc-pc1 에 claude 가 없어 UI 점검이 꺼진 줄 모르고 실행됐다.
+> 사용자가 "두 장 찍어 둘 다 있는 문제만" 방향을 정했고(계획 https://claude.ai/artifact/Jb57mY43Bckrh6k4G9JwEM), "명세는 네가 하고 3개 세션 동시에" 와 "커맨더 화면에 UI 개선도 하자 UI/UX 가 안좋음" 으로 진행을 승인했다. 그래서 줄마다 시작 질문을 하지 않는다. 화면 줄만 시안을 먼저 보여 승인받는다.
+> 명세 정본은 `docs/spec/도메인/호환성.md` §3.13 결정 15 ~ 17 · "두 장 판정" · "UI 점검 꺼짐 거절" · "점검 진행 표시" 절과 §7 대기 블록 셋이다. F2 · F3 · F4 는 명세 계약만 보고 동시에 진행한다. 서로의 파일을 수정하지 않는다.
+
+### ① 명세
+- [x] `CUX-F1-01` 명세 · 진행판 영역. 결정 15 · 16 · 17 · 두 장 판정 · PC 장면 단서 · UI 점검 꺼짐 거절 · 점검 진행 표시 · §7 계약 블록 셋(대기) · WORDS 문구 다섯 줄
+  - 근거 PR #1333 · 2026-12-08 (명세만 · `npm run check:spec` Pass). 다음 줄이 알 것: 계약은 호환성.md §7 대기 블록 셋(테스트 실행기 progress · Device VISION ui-check.json `motion` · `second` · `game.scene` · `game.paths` · status `uiCheck` · Admin API `UI_CHECK_OFF` · `devices[].checking` · `cards[].second` · 이미지 `?second=1`)이다. 두 번째 그림 이름은 `<그림 이름>-b.png` 고정이라 DB 칸을 늘리지 않는다. 각 줄이 반영하면 자기 블록 상태 줄을 반영 완료로 수정한다(Device VISION 블록은 F3 가 F2 PR 번호로)
+
+### ② 동시 진행
+- [ ] `CUX-F2-01` Device VISION(Devicefarm 저장소). 두 장 찍기(앱 · 웹 · 게임 · PC) · 짝 규칙 · 두 장 판정 AI 지시문 · PC `game.scene` · `game.paths` · 디바이스 목록 응답 `uiCheck` · `setup.ps1` claude 확인 · 안내서 · ADR · 계약 테스트. Device VISION 배포는 하지 않는다
+- [ ] `CUX-F3-01` 서버 · 테스트 실행기. 실행 만들기 409 `UI_CHECK_OFF` · PC 장면 단서로 화면 연결 · 미점검 이유 두 문구 · `devices[].checking` · `cards[].second` · 이미지 `?second=1` · 테스트 실행기 · Chrome 점검의 progress 파일과 두 번째 그림 다운로드. 수정 범위는 `apps/admin/src/compat/**` · `apps/runner/src/farm*` 이고 화면(`apps/admin/src/web/**`)은 건드리지 않는다
+- [ ] `CUX-F4-01` 화면. 호환성 화면(세트 · 실행 중 창 · 결과 · 실행 기록) UI/UX 점검 → 운영 실제 값으로 시안 → 사용자 승인 → 구현. 점검 진행 표시 · 두 장 카드 · 새 오류 문구(`UI_CHECK_OFF` errorText · 영어 표)를 포함한다. 수정 범위는 `apps/admin/src/web/**` 와 §8.17 이다
+
+### ③ 시험
+- [ ] `CUX-F5-01` 시험. Device VISION 배포 · Commander 서버 배포 뒤 Cats Go! PC 세트를 다시 실행해 실행 21265 와 결함 아님 수 · 연결된 그림 수 · 점검 시간 · 토큰 · Pass 비율을 비교 (사용자가 시작할 때만)
+
 ## LEFT — 이어 달리기 PR 에서 넘어온 남은 일
 
 > 2026-12-01 사용자 승인. `/tpx` 4단계가 PR 본문의 남은 것 · 안 한 것 · 넘긴 것을 여기로 옮긴다. 이어 달리기는 이 영역에서 다음 줄을 찾지 않는다. 사람이 보고 시작하거나 다른 영역 줄로 옮긴다.
