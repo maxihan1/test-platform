@@ -11,6 +11,8 @@ export interface CompatSetDevice {
 
 export interface CompatCoverage {
   covered: number;
+  /** covered 가운데 확인됨(최근 실행에서 찍힌 화면) 수. 추정은 covered − captured. 칸이 없는 옛 서버면 나누지 않는다 (§3.13 "지나는 화면") */
+  captured?: number;
   total: number;
   /** 전체 화면 목록이 없어 케이스가 아는 화면으로 셌는지 */
   fallback: boolean;

@@ -460,3 +460,42 @@
 .compat-pick-chips { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .compat-pick-chips .compat-chips > span { flex: 0 0 72px; }
 .compat-info .compat-name-field { display: block; }
+
+/* 화면 커버리지 막대 — 확인됨(찍힌 화면) · 추정(화면 파일 주소만) · 미커버. 판정 전 정보라 판정 색을 쓰지 않고 잉크 농도로만 가른다 (§8.17 ②) */
+.compat-cover-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--well);
+  overflow: hidden;
+}
+
+.compat-cover-ok {
+  background: var(--ink-muted);
+}
+
+.compat-cover-guess {
+  background: repeating-linear-gradient(135deg, var(--ink-faint) 0 3px, transparent 3px 6px);
+}
+
+.compat-cover-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 8px 0 12px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.compat-cover-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+.compat-cover-none {
+  background: var(--well);
+}
