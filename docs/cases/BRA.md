@@ -1,6 +1,6 @@
 # BRA 요구별 케이스 목록
 
-**덮는 범위** — 원장: 요구 401 → 케이스 273 · 제외 128(환경 한계 7 · 계정 미등록 118 · 테스트 가치 없음 3) · 빠짐 0 · 번호 가족 BRA-NEW 263 · API 138
+**덮는 범위** — 원장: 요구 403 → 케이스 386 · 제외 17(환경 한계 9 · 테스트 가치 없음 3 · 만들 수 없는 응답 5) · 빠짐 0 · 번호 가족 BRA-REQ 265 · API 138
 
 ## 요구사항
 
@@ -300,6 +300,100 @@
 | 292 | 정상 | N1 | 일회용 계정 웹 로그인 상태 | POST /Account/Delete 호출 | 홈으로 302 이동한다 | BRA-REQ-261 | BRA-FN-WEB-063 | 2026-12-08 |
 | 293 | 정상 | N1 | 비로그인 상태 | GET /Account/Details/1 을 쿠키 없이 호출 | 탭 제목 "Details - Account Manager" 화면이 200 으로 반환된다 | BRA-REQ-262 | BRA-FN-WEB-064 | 2026-12-08 |
 | 294 | 정상 | N1 | 비로그인 상태 | GET /Authentication 호출 | 인증 인덱스 화면이 200 으로 반환된다 | BRA-REQ-263 · 화면 검사 — 인증 인덱스 화면 | 제거함(BRA-FN-WEB-065) | 2026-12-08 |
+| 295 | 정상 | N1 | 게임 서버 공유 비밀 보유 | POST /api/serverlogin 으로 받은 서버 토큰 본문 해석 | 토큰 본문의 sharedSecret 이 공유 비밀과 같은 값으로 반환된다 | BRA-REQ-016 | BRA-FN-AUTH-039 | 2026-12-08 |
+| 296 | 정상 | N1 | 게임 서버 토큰 발급 상태 | POST /api/getallplayercharacters 를 게임 서버 토큰으로 호출 | 응답 코드가 200 으로 반환된다 | BRA-REQ-019 | BRA-FN-AUTH-040 | 2026-12-08 |
+| 297 | 정상 | N1 | 게임 서버 토큰 발급 상태 | POST /api/getaccountrestrictions 를 게임 서버 토큰으로 호출 | 응답 코드가 200 으로 반환된다 | BRA-REQ-020 · API POST /api/getaccountrestrictions 200 | BRA-FN-AUTH-041 | 2026-12-08 |
+| 298 | 예외 | E1 | 게임 서버 토큰 발급 상태 | GET /opsapi/summary 를 게임 서버 토큰으로 호출 | 본문 없는 401 응답이 반환된다 | BRA-REQ-021 · API GET /opsapi/summary 401 | BRA-FN-AUTH-042 | 2026-12-08 |
+| 299 | 정상 | N1 | 게임 서버 공유 비밀 보유 | POST /api/serverlogin 을 맞는 공유 비밀로 호출 | 토큰과 accountId 0 이 든 200 응답이 반환된다 | BRA-REQ-039 · API POST /api/serverlogin 200 | BRA-FN-AUTH-043 | 2026-12-08 |
+| 300 | 예외 | E1 | 운영자 로그인 전 상태 | GET /opsapi/summary 를 틀린 고정 운영 키로 호출 | 본문 없는 401 응답이 반환된다 | BRA-REQ-003 · 보류 — 틀린 키를 실을 헤더 이름(케이스에 적을 수 없는 비밀값이다) | BRA-FN-AUTH-038 | 2026-12-08 |
+| 301 | 정상 | N1 | 일회용 계정 정지 상태 | POST /api/getaccountrestrictions 를 그 계정 번호로 호출 | suspended 가 true 로 반환된다 | BRA-REQ-116 | BRA-FN-STATUS-013 | 2026-12-08 |
+| 302 | 정상 | N1 | 제재 없는 일반 회원 계정 | POST /api/getaccountrestrictions 를 없는 계정 번호로 호출 | 일반 회원 계정과 같은 suspended · chatMuted · maintenanceBlocked 값의 200 응답이 반환된다 | BRA-REQ-118 | BRA-FN-STATUS-014 | 2026-12-08 |
+| 303 | 정상 | N1 | 일회용 계정 가입 상태 | POST /api/createplayercharacter 로 그 계정에 "qa-" 이름 캐릭터 생성 | 캐릭터 번호가 든 200 응답이 반환된다 | BRA-REQ-049 · API POST /api/createplayercharacter 200 · API POST /api/getplayercharacters 200 · API POST /api/deleteplayercharacter 200 | BRA-FN-DATA-024 | 2026-12-08 |
+| 304 | 정상 | N1 | 일회용 계정 가입 상태 | POST /api/createplayercharacter 로 캐릭터 생성 | 그 캐릭터의 친구 목록이 getfriendlists 에 반환된다 | BRA-REQ-050 | BRA-FN-DATA-025 | 2026-12-08 |
+| 305 | 정상 | N1 | 일회용 계정의 캐릭터 1명 | POST /api/saveplayercharacter 로 이름과 저장 데이터 변경 | 변경한 이름과 저장 데이터가 캐릭터 목록에 반환된다 | BRA-REQ-051 · API POST /api/saveplayercharacter 200 | BRA-FN-DATA-026 | 2026-12-08 |
+| 306 | 정상 | N1 | 일회용 계정의 캐릭터 1명 | POST /api/deleteplayercharacter 로 그 캐릭터 삭제 | 그 캐릭터와 친구 목록이 목록에 반환되지 않는다 | BRA-REQ-052 · API POST /api/deleteplayercharacter 200 | BRA-FN-DATA-027 | 2026-12-08 |
+| 307 | 정상 | N1 | 일회용 계정의 캐릭터 1명 | POST /api/getplayercharacters 를 그 계정 번호로 호출 | 그 캐릭터 1명만 반환된다 | BRA-REQ-053 · API POST /api/getplayercharacters 200 | BRA-FN-DATA-028 | 2026-12-08 |
+| 308 | 정상 | N1 | 일회용 계정의 캐릭터 1명 | POST /api/getallplayercharacters 호출 | 일회용 계정 캐릭터와 일반 회원 캐릭터가 함께 반환된다 | BRA-REQ-054 · API POST /api/getallplayercharacters 200 | BRA-FN-DATA-029 | 2026-12-08 |
+| 309 | 예외 | E1 | "qa-" 이름 캐릭터 1명 | POST /api/createplayercharacter 를 같은 이름으로 호출 | 응답 코드가 400 으로 반환된다 | BRA-REQ-055 · API POST /api/createplayercharacter 400 | BRA-FN-DATA-030 | 2026-12-08 |
+| 310 | 예외 | E2 | "qa-" 소문자 이름 캐릭터 1명 | POST /api/createplayercharacter 를 대문자로만 바꾼 같은 이름으로 호출 | 응답 코드가 400 으로 반환된다 | BRA-REQ-055 | BRA-FN-DATA-031 | 2026-12-08 |
+| 311 | 정상 | N2 | 일회용 계정 가입 상태 | POST /api/createplayercharacter 를 빈 이름으로 호출 | 빈 이름 캐릭터가 그 계정의 캐릭터 목록에 반환된다 | BRA-REQ-056 | BRA-FN-DATA-032 | 2026-12-08 |
+| 312 | 정상 | N1 | 일회용 계정 가입 상태 | POST /api/createplayercharacter 를 100자 이름으로 호출 | 100자 이름 캐릭터가 그 계정의 캐릭터 목록에 반환된다 | BRA-REQ-056 | BRA-FN-DATA-033 | 2026-12-08 |
+| 313 | 정상 | N3 | 일회용 계정 가입 상태 | POST /api/createplayercharacter 를 "<>&;%" 가 든 이름으로 호출 | 그 이름 그대로 캐릭터가 그 계정의 캐릭터 목록에 반환된다 | BRA-REQ-056 | BRA-FN-DATA-034 | 2026-12-08 |
+| 314 | 정상 | N1 | 게임 서버 토큰 발급 상태 | POST /api/createplayercharacter 를 없는 계정 번호로 호출 | 그 계정 번호의 캐릭터 목록에 만든 캐릭터가 반환된다 | BRA-REQ-057 | BRA-FN-DATA-035 | 2026-12-08 |
+| 315 | 예외 | E1 | 게임 서버 토큰 발급 상태 | POST /api/saveplayercharacter 를 없는 캐릭터 번호로 호출 | "Error occured on server.  See server logs for more details." 본문의 400 응답이 반환된다 | BRA-REQ-058 · API POST /api/saveplayercharacter 400 | BRA-FN-DATA-036 | 2026-12-08 |
+| 316 | 예외 | E1 | 다른 일회용 계정의 캐릭터 1명 | POST /api/saveplayercharacter 로 그 캐릭터 이름 변경 | 변경한 이름이 캐릭터 목록에 반환된다 | BRA-REQ-059 | BRA-FN-DATA-037 | 2026-12-08 |
+| 317 | 예외 | E1 | 이름이 다른 "qa-" 캐릭터 2명 | POST /api/saveplayercharacter 로 둘째 캐릭터 이름을 첫째 이름으로 변경 | 두 캐릭터가 같은 이름으로 캐릭터 목록에 반환된다 | BRA-REQ-060 | BRA-FN-DATA-038 | 2026-12-08 |
+| 318 | 예외 | E1 | 게임 서버 토큰 발급 상태 | POST /api/deleteplayercharacter 를 없는 캐릭터 번호로 호출 | "Error occured on server.  See server logs for more details." 본문의 400 응답이 반환된다 | BRA-REQ-061 · API POST /api/deleteplayercharacter 400 | BRA-FN-DATA-039 | 2026-12-08 |
+| 319 | 예외 | E1 | 친구 목록이 없는 캐릭터 1명 | POST /api/deleteplayercharacter 로 그 캐릭터 삭제 | 캐릭터만 지워진 채 400 응답이 반환된다 | BRA-REQ-062 · 보류 — 친구 목록이 없는 캐릭터(API 로 만든 캐릭터는 늘 친구 목록이 같이 생긴다) | BRA-FN-DATA-040 | 2026-12-08 |
+| 320 | 정상 | N3 | "qa-" 캐릭터 1명에게 보낸 우편 1통 | POST /api/deleteplayercharacter 로 그 캐릭터 삭제 | 그 우편이 getmailmessage 에 200 으로 반환된다 | BRA-REQ-063 | BRA-FN-DATA-041 | 2026-12-08 |
+| 321 | 정상 | N2 | 가방에 아이템 인스턴스 1개가 든 "qa-" 캐릭터 1명 | POST /api/deleteplayercharacter 로 그 캐릭터 삭제 | 그 아이템 인스턴스가 getiteminstances 에 반환된다 | BRA-REQ-063 | BRA-FN-DATA-042 | 2026-12-08 |
+| 322 | 정상 | N1 | 길드 MemberList 에 든 "qa-" 캐릭터 1명 | POST /api/deleteplayercharacter 로 그 캐릭터 삭제 | 길드 저장 데이터의 MemberList 에 그 캐릭터 번호가 반환된다 | BRA-REQ-063 | BRA-FN-DATA-043 | 2026-12-08 |
+| 323 | 정상 | N1 | 캐릭터가 없는 일회용 계정 | POST /api/getplayercharacters 를 그 계정 번호로 호출 | playerCharacters 가 빈 배열인 200 응답이 반환된다 | BRA-REQ-064 | BRA-FN-DATA-044 | 2026-12-08 |
+| 324 | 정상 | N1 | 두 번째 플레이어 계정의 캐릭터 보유 | POST /api/getplayercharacters 를 두 번째 플레이어 계정 번호로 호출 | 두 번째 플레이어의 캐릭터가 반환된다 | BRA-REQ-065 | BRA-FN-DATA-045 | 2026-12-08 |
+| 325 | 예외 | E1 | 게임 서버 토큰 발급 상태 | POST /api/getplayercharacters 를 글자 AccountId 로 호출 | 응답 코드가 400 으로 반환된다 | API POST /api/getplayercharacters 400 | BRA-FN-DATA-102 | 2026-12-08 |
+| 326 | 정상 | N1 | 게임 서버 토큰 발급 상태 | POST /api/createguild 로 GuildName 이 "qa-" 인 길드 생성 | 길드 번호가 든 200 응답이 반환된다 | BRA-REQ-066 · API POST /api/createguild 200 · API POST /api/getguilds 200 · API POST /api/deleteguild 200 | BRA-FN-DATA-046 | 2026-12-08 |
+| 327 | 정상 | N1 | "qa-" 길드 1개 | POST /api/saveguild 로 저장 데이터 변경 | 변경한 저장 데이터가 길드 목록에 반환된다 | BRA-REQ-067 · API POST /api/saveguild 200 | BRA-FN-DATA-047 | 2026-12-08 |
+| 328 | 정상 | N1 | "qa-" 길드 1개 | POST /api/deleteguild 로 그 길드 삭제 | 그 길드가 길드 목록에 반환되지 않는다 | BRA-REQ-068 · API POST /api/deleteguild 200 | BRA-FN-DATA-048 | 2026-12-08 |
+| 329 | 정상 | N1 | "qa-" 길드 2개 | POST /api/getguilds 호출 | 두 길드가 길드 목록에 반환된다 | BRA-REQ-069 · API POST /api/getguilds 200 | BRA-FN-DATA-049 | 2026-12-08 |
+| 330 | 예외 | E1 | GuildName 이 "qa-" 인 길드 1개 | POST /api/createguild 를 같은 GuildName 으로 호출 | 같은 GuildName 의 길드 2개가 길드 목록에 반환된다 | BRA-REQ-070 | BRA-FN-DATA-050 | 2026-12-08 |
+| 331 | 정상 | N1 | 게임 서버 토큰 발급 상태 | POST /api/createguild 로 "qa-" 길드 생성 | 그 길드의 name 이 빈 문자열로 반환된다 | BRA-REQ-071 | BRA-FN-DATA-051 | 2026-12-08 |
+| 332 | 예외 | E2 | 게임 서버 토큰 발급 상태 | POST /api/saveguild 를 없는 길드 번호로 호출 | "Error occured on server.  See server logs for more details." 본문의 400 응답이 반환된다 | BRA-REQ-072 · API POST /api/saveguild 400 | BRA-FN-DATA-052 | 2026-12-08 |
+| 333 | 예외 | E1 | 게임 서버 토큰 발급 상태 | POST /api/deleteguild 를 없는 길드 번호로 호출 | "Error occured on server.  See server logs for more details." 본문의 400 응답이 반환된다 | BRA-REQ-072 · API POST /api/deleteguild 400 | BRA-FN-DATA-053 | 2026-12-08 |
+| 334 | 정상 | N1 | 저장 데이터 GuildId 가 "qa-" 길드인 캐릭터 1명 | POST /api/deleteguild 로 그 길드 삭제 | 캐릭터 저장 데이터의 GuildId 가 지운 길드 번호로 반환된다 | BRA-REQ-073 | BRA-FN-DATA-054 | 2026-12-08 |
+| 335 | 예외 | E1 | 게임 서버 토큰 발급 상태 | POST /api/createguild 를 숫자 SaveData 로 호출 | 응답 코드가 400 으로 반환된다 | API POST /api/createguild 400 | BRA-FN-DATA-097 | 2026-12-08 |
+| 336 | 정상 | N1 | "qa-" 캐릭터 1명 | POST /api/savefriendlist 로 친구 목록 저장 데이터 변경 | 변경한 저장 데이터가 친구 목록에 반환된다 | BRA-REQ-074 · API POST /api/savefriendlist 200 | BRA-FN-DATA-055 | 2026-12-08 |
+| 337 | 정상 | N1 | "qa-" 캐릭터 2명 | POST /api/getfriendlists 호출 | 두 캐릭터의 친구 목록이 반환된다 | BRA-REQ-075 · API POST /api/getfriendlists 200 | BRA-FN-DATA-056 | 2026-12-08 |
+| 338 | 예외 | E1 | 게임 서버 토큰 발급 상태 | POST /api/savefriendlist 를 없는 캐릭터 번호로 호출 | "Error occured on server.  See server logs for more details." 본문의 400 응답이 반환된다 | BRA-REQ-076 · API POST /api/savefriendlist 400 | BRA-FN-DATA-057 | 2026-12-08 |
+| 339 | 정상 | N1 | 일회용 계정 가입 상태 | POST /api/createplayercharacter 로 캐릭터 생성 | 그 캐릭터 친구 목록의 saveData 가 빈 문자열로 반환된다 | BRA-REQ-077 | BRA-FN-DATA-058 | 2026-12-08 |
+| 340 | 예외 | E1 | "qa-" 캐릭터 1명 | POST /api/savefriendlist 로 없는 캐릭터 번호를 친구로 저장 | 없는 캐릭터 번호가 든 친구 목록이 반환된다 | BRA-REQ-078 | BRA-FN-DATA-059 | 2026-12-08 |
+| 341 | 정상 | N1 | 게임 서버 토큰 발급 상태 | POST /api/createauctionitem 으로 경매 물품 생성 | 경매 물품 번호가 든 200 응답이 반환된다 | BRA-REQ-079 · API POST /api/createauctionitem 200 · API POST /api/getauctionitems 200 · API POST /api/deleteauctionitem 200 | BRA-FN-DATA-060 | 2026-12-08 |
+| 342 | 정상 | N1 | 경매 물품 1개 | POST /api/saveauctionitem 으로 저장 데이터 변경 | 변경한 저장 데이터가 경매 물품 목록에 반환된다 | BRA-REQ-080 · API POST /api/saveauctionitem 200 | BRA-FN-DATA-061 | 2026-12-08 |
+| 343 | 정상 | N1 | 경매 물품 1개 | POST /api/deleteauctionitem 으로 그 경매 물품 삭제 | 그 경매 물품이 경매 물품 목록에 반환되지 않는다 | BRA-REQ-081 · API POST /api/deleteauctionitem 200 | BRA-FN-DATA-062 | 2026-12-08 |
+| 344 | 정상 | N1 | 경매 물품 2개 | POST /api/getauctionitems 호출 | 두 경매 물품이 경매 물품 목록에 반환된다 | BRA-REQ-082 · API POST /api/getauctionitems 200 | BRA-FN-DATA-063 | 2026-12-08 |
+| 345 | 예외 | E2 | 게임 서버 토큰 발급 상태 | POST /api/saveauctionitem 을 없는 경매 물품 번호로 호출 | "Error occured on server.  See server logs for more details." 본문의 400 응답이 반환된다 | BRA-REQ-083 · API POST /api/saveauctionitem 400 | BRA-FN-DATA-064 | 2026-12-08 |
+| 346 | 예외 | E1 | 게임 서버 토큰 발급 상태 | POST /api/deleteauctionitem 을 없는 경매 물품 번호로 호출 | "Error occured on server.  See server logs for more details." 본문의 400 응답이 반환된다 | BRA-REQ-083 · API POST /api/deleteauctionitem 400 | BRA-FN-DATA-065 | 2026-12-08 |
+| 347 | 정상 | N1 | 게임 서버 토큰 발급 상태 | POST /api/createauctionitem 을 CurrencyAmount 가 -100 인 저장 데이터로 호출 | CurrencyAmount 가 -100 인 저장 데이터가 경매 물품 목록에 반환된다 | BRA-REQ-084 | BRA-FN-DATA-066 | 2026-12-08 |
+| 348 | 예외 | E1 | 경매 물품 1개 | POST /api/createauctionitem 을 같은 저장 데이터로 다시 호출 | 같은 저장 데이터의 경매 물품 2개가 경매 물품 목록에 반환된다 | BRA-REQ-085 | BRA-FN-DATA-067 | 2026-12-08 |
+| 349 | 예외 | E1 | 게임 서버 토큰 발급 상태 | POST /api/createauctionitem 을 숫자 SaveData 로 호출 | 응답 코드가 400 으로 반환된다 | API POST /api/createauctionitem 400 | BRA-FN-DATA-099 | 2026-12-08 |
+| 350 | 정상 | N1 | 게임 서버 토큰 발급 상태 | POST /api/createiteminstance 로 아이템 인스턴스 생성 | 행 번호가 든 200 응답이 반환된다 | BRA-REQ-086 · API POST /api/createiteminstance 200 · API POST /api/getiteminstances 200 · API POST /api/deleteiteminstance 200 | BRA-FN-DATA-068 | 2026-12-08 |
+| 351 | 정상 | N1 | 아이템 인스턴스 1개 | POST /api/saveiteminstance 로 저장 데이터 변경 | 변경한 저장 데이터가 아이템 인스턴스 목록에 반환된다 | BRA-REQ-087 · API POST /api/saveiteminstance 200 | BRA-FN-DATA-069 | 2026-12-08 |
+| 352 | 정상 | N1 | 아이템 인스턴스 1개 | POST /api/deleteiteminstance 로 그 아이템 인스턴스 삭제 | 그 아이템 인스턴스가 아이템 인스턴스 목록에 반환되지 않는다 | BRA-REQ-088 · API POST /api/deleteiteminstance 200 | BRA-FN-DATA-070 | 2026-12-08 |
+| 353 | 정상 | N1 | 아이템 인스턴스 2개 | POST /api/getiteminstances 호출 | 두 아이템 인스턴스가 아이템 인스턴스 목록에 반환된다 | BRA-REQ-089 · API POST /api/getiteminstances 200 | BRA-FN-DATA-071 | 2026-12-08 |
+| 354 | 정상 | N1 | ItemInstanceId 가 2의 53제곱을 넘는 아이템 인스턴스 1개 | POST /api/getiteminstances 호출 | 그 ItemInstanceId 가 끝자리까지 같은 글자로 반환된다 | BRA-REQ-090 | BRA-FN-DATA-072 | 2026-12-08 |
+| 355 | 예외 | E1 | 아이템 인스턴스 1개 | POST /api/createiteminstance 를 같은 ItemInstanceId 로 다시 호출 | 같은 ItemInstanceId 의 행 2개가 아이템 인스턴스 목록에 반환된다 | BRA-REQ-091 | BRA-FN-DATA-075 | 2026-12-08 |
+| 356 | 정상 | N2 | 같은 ItemInstanceId 의 행 2개 | POST /api/saveiteminstance 로 저장 데이터 변경 | 첫 행의 저장 데이터만 변경된다 | BRA-REQ-091 | BRA-FN-DATA-073 | 2026-12-08 |
+| 357 | 정상 | N1 | 같은 ItemInstanceId 의 행 2개 | POST /api/deleteiteminstance 로 그 ItemInstanceId 삭제 | 둘째 행만 아이템 인스턴스 목록에 반환된다 | BRA-REQ-091 | BRA-FN-DATA-074 | 2026-12-08 |
+| 358 | 예외 | E2 | 게임 서버 토큰 발급 상태 | POST /api/saveiteminstance 를 없는 ItemInstanceId 로 호출 | "Error occured on server.  See server logs for more details." 본문의 400 응답이 반환된다 | BRA-REQ-092 · API POST /api/saveiteminstance 400 | BRA-FN-DATA-076 | 2026-12-08 |
+| 359 | 예외 | E1 | 게임 서버 토큰 발급 상태 | POST /api/deleteiteminstance 를 없는 ItemInstanceId 로 호출 | "Error occured on server.  See server logs for more details." 본문의 400 응답이 반환된다 | BRA-REQ-092 · API POST /api/deleteiteminstance 400 | BRA-FN-DATA-077 | 2026-12-08 |
+| 360 | 정상 | N1 | 게임 서버 토큰 발급 상태 | POST /api/createiteminstance 를 게임에 없는 아이템 이름으로 호출 | 그 아이템 이름의 저장 데이터가 아이템 인스턴스 목록에 반환된다 | BRA-REQ-093 | BRA-FN-DATA-078 | 2026-12-08 |
+| 361 | 정상 | N2 | 게임 서버 토큰 발급 상태 | POST /api/createiteminstance 를 게임에 없는 ItemQuality 로 호출 | 그 ItemQuality 의 저장 데이터가 아이템 인스턴스 목록에 반환된다 | BRA-REQ-093 | BRA-FN-DATA-079 | 2026-12-08 |
+| 362 | 예외 | E1 | 게임 서버 토큰 발급 상태 | POST /api/createiteminstance 를 글자 ItemInstanceId 로 호출 | 응답 코드가 400 으로 반환된다 | API POST /api/createiteminstance 400 | BRA-FN-DATA-101 | 2026-12-08 |
+| 363 | 정상 | N1 | "qa-" 캐릭터 1명 | POST /api/createmailmessage 로 그 캐릭터에게 우편 생성 | 우편 번호가 든 200 응답이 반환된다 | BRA-REQ-094 · API POST /api/createmailmessage 200 · API POST /api/getmailmessage 200 · API POST /api/deletemailmessage 200 | BRA-FN-DATA-080 | 2026-12-08 |
+| 364 | 정상 | N1 | "qa-" 캐릭터에게 보낸 우편 1통 | POST /api/savemailmessage 로 저장 데이터 변경 | 변경한 저장 데이터가 우편 조회에 반환된다 | BRA-REQ-095 · API POST /api/savemailmessage 200 | BRA-FN-DATA-081 | 2026-12-08 |
+| 365 | 정상 | N1 | "qa-" 캐릭터에게 보낸 우편 1통 | POST /api/deletemailmessage 로 그 우편 삭제 | 그 우편이 캐릭터 우편 목록에 반환되지 않는다 | BRA-REQ-096 · API POST /api/deletemailmessage 200 | BRA-FN-DATA-082 | 2026-12-08 |
+| 366 | 정상 | N1 | 우편 2통을 받은 "qa-" 캐릭터 1명 | POST /api/getmailmessages 를 그 캐릭터 번호로 호출 | 그 캐릭터의 우편 2통만 반환된다 | BRA-REQ-097 · API POST /api/getmailmessages 200 | BRA-FN-DATA-083 | 2026-12-08 |
+| 367 | 정상 | N1 | "qa-" 캐릭터에게 보낸 우편 1통 | POST /api/getmailmessage 를 그 우편 번호로 호출 | 보낸 저장 데이터의 우편이 반환된다 | BRA-REQ-098 · API POST /api/getmailmessage 200 | BRA-FN-DATA-084 | 2026-12-08 |
+| 368 | 예외 | E1 | 게임 서버 토큰 발급 상태 | POST /api/savemailmessage 를 없는 우편 번호로 호출 | "Error occured on server.  See server logs for more details." 본문의 400 응답이 반환된다 | BRA-REQ-099 · API POST /api/savemailmessage 400 | BRA-FN-DATA-085 | 2026-12-08 |
+| 369 | 예외 | E1 | 게임 서버 토큰 발급 상태 | POST /api/deletemailmessage 를 없는 우편 번호로 호출 | "Delete mail message failed.  Message not found." 본문의 400 응답이 반환된다 | BRA-REQ-100 · API POST /api/deletemailmessage 400 | BRA-FN-DATA-086 | 2026-12-08 |
+| 370 | 예외 | E1 | 게임 서버 토큰 발급 상태 | POST /api/getmailmessage 를 없는 우편 번호로 호출 | "Mail message not found." 본문의 400 응답이 반환된다 | BRA-REQ-101 · API POST /api/getmailmessage 400 | BRA-FN-DATA-087 | 2026-12-08 |
+| 371 | 정상 | N1 | 우편이 없는 "qa-" 캐릭터 1명 | POST /api/getmailmessages 를 그 캐릭터 번호로 호출 | mailMessages 가 빈 배열인 200 응답이 반환된다 | BRA-REQ-102 | BRA-FN-DATA-088 | 2026-12-08 |
+| 372 | 정상 | N1 | 게임 서버 토큰 발급 상태 | POST /api/createmailmessage 를 없는 캐릭터 번호로 호출 | 만든 우편이 우편 조회에 반환된다 | BRA-REQ-103 | BRA-FN-DATA-089 | 2026-12-08 |
+| 373 | 예외 | E2 | 다른 일회용 계정 캐릭터에게 보낸 우편 1통 | POST /api/getmailmessage 로 그 우편 조회 | 그 우편이 200 으로 반환된다 | BRA-REQ-104 | BRA-FN-DATA-090 | 2026-12-08 |
+| 374 | 예외 | E1 | 다른 일회용 계정 캐릭터에게 보낸 우편 1통 | POST /api/deletemailmessage 로 그 우편 삭제 | 응답 코드가 200 으로 반환된다 | BRA-REQ-104 | BRA-FN-DATA-091 | 2026-12-08 |
+| 375 | 정상 | N2 | "qa-" 캐릭터 1명 | POST /api/createmailmessage 를 첨부 칸 30개인 저장 데이터로 호출 | 첨부 칸 30개인 저장 데이터가 우편 조회에 반환된다 | BRA-REQ-105 | BRA-FN-DATA-092 | 2026-12-08 |
+| 376 | 정상 | N1 | "qa-" 캐릭터 1명 | POST /api/createmailmessage 를 500자 제목의 저장 데이터로 호출 | 500자 제목의 저장 데이터가 우편 조회에 반환된다 | BRA-REQ-105 | BRA-FN-DATA-093 | 2026-12-08 |
+| 377 | 정상 | N1 | 두 번째 플레이어 캐릭터에 체력 물약 1개 지급 상태 | POST /api/savemailmessage 로 그 지급 우편을 첨부 없이 저장 | 지급 기록의 우편 상태가 "TAKEN" 으로 반환된다 | BRA-REQ-106 | BRA-FN-DATA-094 | 2026-12-08 |
+| 378 | 정상 | N1 | 두 번째 플레이어 캐릭터에 체력 물약 1개 지급 상태 | POST /api/deletemailmessage 로 그 지급 우편 삭제 | 지급 기록의 우편 상태가 "TAKEN" 또는 "DELETED_BY_PLAYER" 로 반환된다 | BRA-REQ-107 | BRA-FN-DATA-095 | 2026-12-08 |
+| 379 | 정상 | N1 | "qa-" 캐릭터 1명 | POST /api/createmailmessage 를 JSON 이 아닌 글 SaveData 로 호출 | 보낸 글 그대로 우편 조회에 반환된다 | BRA-REQ-108 | BRA-FN-DATA-096 | 2026-12-08 |
+| 380 | 예외 | E1 | 게임 서버 토큰 발급 상태 | POST /api/getmailmessages 를 글자 PlayerCharacterId 로 호출 | 응답 코드가 400 으로 반환된다 | API POST /api/getmailmessages 400 | BRA-FN-DATA-098 | 2026-12-08 |
+| 381 | 예외 | E1 | 게임 서버 토큰 발급 상태 | POST /api/createmailmessage 를 글자 PlayerCharacterId 로 호출 | 응답 코드가 400 으로 반환된다 | API POST /api/createmailmessage 400 | BRA-FN-DATA-100 | 2026-12-08 |
+| 382 | 정상 | N1 | 두 번째 플레이어 캐릭터에 아이템 2개 지급 후 1개만 가져간 상태 | POST /opsapi/grants/{id}/recall 호출 | 지급 기록의 우편 상태가 "PARTLY_RECALLED" 로 반환된다 | BRA-REQ-146 | BRA-FN-OPGRANT-066 | 2026-12-08 |
+| 383 | 정상 | N2 | 두 번째 플레이어 캐릭터에 아이템 2개 지급 후 1개만 가져간 상태 | POST /opsapi/grants/{id}/recall 호출 | 그 우편이 getmailmessage 에 200 으로 반환된다 | BRA-REQ-146 | BRA-FN-OPGRANT-067 | 2026-12-08 |
+| 384 | 정상 | N1 | ErrorMessage 가 든 임시 데이터 | ErrorMessage 를 채운 뒤 보여 주는 화면 호출 | 본문 위에 빨간 오류 알림이 노출된다 | BRA-REQ-224 · 보류 — ErrorMessage 를 채우는 동작(채우는 곳은 웹 로그인 실패뿐인데 넣는 값이 비어 있다) | BRA-FN-WEB-066 | 2026-12-08 |
+| 385 | 예외 | E1 | 일회용 계정 가입 상태 | POST /Account/Login 을 틀린 비밀번호로 호출 | 로그인 화면의 빨간 오류 알림 노출 여부가 기대값과 일치한다 | BRA-REQ-239 · 화면 검사 — 웹 로그인 실패 알림 | BRA-FN-WEB-067 | 2026-12-08 |
+| 386 | 예외 | E1 | 일회용 계정 웹 로그인 상태 | POST /Account/Edit 를 다른 일회용 계정 Id 로 제출 | 다른 계정 이메일 변경 여부가 기대값과 일치한다 | BRA-REQ-249 · 화면 검사 — 정보 수정 숨은 Id | BRA-FN-WEB-068 | 2026-12-08 |
+| 387 | 정상 | N1 | 일회용 계정 웹 로그인 상태 | GET /Account/Delete 호출 | 응답 코드가 기대값과 일치한다 | BRA-REQ-260 · 화면 검사 — 계정 삭제 화면 | BRA-FN-WEB-069 | 2026-12-08 |
+| 388 | 정상 | N1 | 비로그인 상태 | GET /Authentication 호출 | 응답 코드가 기대값과 일치한다 | BRA-REQ-263 · 화면 검사 — 인증 인덱스 화면 | BRA-FN-WEB-070 | 2026-12-08 |
 
 ## 제외
 
@@ -310,128 +404,15 @@
 | BRA-REQ-008 | 환경 한계 | 시계 넘기기 — 게임 계정 토큰 만료 1일을 보려면 서버 시계를 앞으로 돌려야 한다 |
 | BRA-REQ-009 | 환경 한계 | 시계 넘기기 — 게임 서버 토큰 만료 1일을 보려면 서버 시계를 앞으로 돌려야 한다 |
 | BRA-REQ-010 | 환경 한계 | 시계 넘기기 — 운영자 토큰 만료 12시간을 보려면 서버 시계를 앞으로 돌려야 한다 |
-| BRA-REQ-016 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-019 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-020 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-021 | 계정 미등록 | 게임 서버 토큰 |
 | BRA-REQ-027 | 환경 한계 | 게임 서버 다시 켜기 — API 서버의 운영자 서명 키를 바꿔 다시 띄워야 한다 |
 | BRA-REQ-031 | 테스트 가치 없음 | 겪는 것 없음 — 비밀번호 해시 방식은 API 응답 어디에도 드러나지 않는다 |
-| BRA-REQ-039 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-049 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-050 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-051 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-052 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-053 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-054 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-055 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-056 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-057 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-058 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-059 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-060 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-061 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-062 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-063 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-064 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-065 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-066 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-067 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-068 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-069 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-070 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-071 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-072 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-073 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-074 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-075 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-076 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-077 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-078 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-079 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-080 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-081 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-082 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-083 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-084 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-085 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-086 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-087 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-088 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-089 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-090 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-091 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-092 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-093 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-094 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-095 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-096 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-097 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-098 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-099 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-100 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-101 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-102 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-103 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-104 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-105 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-106 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-107 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-108 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-116 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-118 | 계정 미등록 | 게임 서버 토큰 |
-| BRA-REQ-146 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/createplayercharacter 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/createplayercharacter 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/saveplayercharacter 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/saveplayercharacter 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/deleteplayercharacter 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/deleteplayercharacter 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/getplayercharacters 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/getplayercharacters 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/getallplayercharacters 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/getallplayercharacters 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/createguild 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/createguild 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/saveguild 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/saveguild 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/deleteguild 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/deleteguild 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/getguilds 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/getguilds 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/savefriendlist 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/savefriendlist 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/getfriendlists 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/getfriendlists 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/createauctionitem 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/createauctionitem 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/saveauctionitem 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/saveauctionitem 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/deleteauctionitem 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/deleteauctionitem 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/getauctionitems 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/getauctionitems 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/createiteminstance 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/createiteminstance 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/saveiteminstance 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/saveiteminstance 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/deleteiteminstance 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/deleteiteminstance 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/getiteminstances 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/getiteminstances 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/createmailmessage 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/createmailmessage 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/savemailmessage 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/savemailmessage 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/deletemailmessage 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/deletemailmessage 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/getmailmessages 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/getmailmessages 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/getmailmessage 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/getmailmessage 400 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/getaccountrestrictions 200 | 계정 미등록 | 게임 서버 토큰 |
-| API POST /api/serverlogin 200 | 계정 미등록 | 게임 서버 토큰 |
 | BRA-REQ-152 | 환경 한계 | 서버 전체 초기화 — 점검 설정을 한 번도 바꾸지 않은 처음 상태로 되돌려야 한다 |
 | BRA-REQ-220 | 테스트 가치 없음 | 겪는 것 없음 — 계정 안내는 홈으로 302 이동해 탭 제목이 화면에 나오지 않는다 |
 | BRA-REQ-226 | 테스트 가치 없음 | 겪는 것 없음 — 전화번호는 화면 · API 어디에도 나오지 않는다 |
 | BRA-REQ-264 | 환경 한계 | 게임 서버 다시 켜기 — 운영자 계정은 서버를 처음 켤 때 설정 값으로만 만들고 만드는 API 가 없다 |
 | BRA-REQ-265 | 환경 한계 | 게임 서버 다시 켜기 — 저장 중 DB 오류를 내려면 DB 연결을 끊은 채 서버를 다시 띄워야 한다 |
+| API POST /api/getguilds 400 | 만들 수 없는 응답 | 본문을 읽지 않는 API 라 400 을 내는 요청 조건이 문서에 없다 |
+| API POST /api/getfriendlists 400 | 만들 수 없는 응답 | 본문을 읽지 않는 API 라 400 을 내는 요청 조건이 문서에 없다 |
+| API POST /api/getauctionitems 400 | 만들 수 없는 응답 | 본문을 읽지 않는 API 라 400 을 내는 요청 조건이 문서에 없다 |
+| API POST /api/getiteminstances 400 | 만들 수 없는 응답 | 본문을 읽지 않는 API 라 400 을 내는 요청 조건이 문서에 없다 |
+| API POST /api/getallplayercharacters 400 | 만들 수 없는 응답 | 본문을 읽지 않는 API 라 400 을 내는 요청 조건이 문서에 없다 |

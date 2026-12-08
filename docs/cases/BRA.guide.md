@@ -1,15 +1,13 @@
-<!-- guide-version: 1 -->
+<!-- guide-version: 2 -->
 # BRA 서비스 가이드 요약
 
 ## 서비스
-Boss Room 게임의 계정 · 데이터 API 서버(anymmo-webserver 포크)다. 주소는 https://bossroom-api.maxihan.com 이다.
+Boss Room 게임의 계정 · 데이터 API 서버(anymmo-webserver 포크, .NET 8 · MySQL)다. 주소는 https://bossroom-api.maxihan.com 이다.
 /api 는 게임이 쓰는 계정 · 캐릭터 · 아이템 · 우편 API, /opsapi 는 운영툴이 쓰는 운영자 API(유저 조회 · 제재 · 지급 · 회수 · 공지 · 점검 · 기록)다.
-같은 서버에 쿠키로 로그인하는 계정 웹 화면도 있다. 기획서 5절이 적은 주소는 GET · POST /Account/Create · GET /Account/RegisterSuccess · GET · POST /Account/Login · GET /Account/Logout · GET /Account/Dashboard · GET · POST /Account/Edit · GET · POST /Account/ChangePassword · GET /Account/Details/{id} · GET · POST /Account/Delete 다(API 문서에는 없다).
 
 ## 테스트할 때 지킬 것
-- 인증 넷은 서로 바꿔 쓸 수 없다. 게임 계정 토큰은 /api/login, 운영자 토큰은 /opsapi/login 으로 받는다
+- 인증은 서로 바꿔 쓸 수 없다. 게임 계정 토큰은 /api/login, 운영자 토큰은 /opsapi/login 으로 받는다
 - 고정 운영 키는 몸통 `admin` 으로만 쓴다. 만료가 없어 정기 실행에 맞고, 기록에는 운영자 qa-admin-key 로 남는다. /api 에는 안 통한다
-- 게임 서버 토큰은 게임 서버 전용이라 케이스에서 쓰지 않는다
 - 계정 역할은 일반 회원(qa_player1) · 두 번째 플레이어(qa_player2) · 운영자(qa_ops) 셋이다
 - 시연 · 시험용 서버라 실서비스 데이터가 없다. 게임 서버 · API 서버 · 운영툴이 한 서버를 같이 써서 한쪽 테스트가 바꾼 상태가 다른 쪽에 그대로 보인다
 - 점검을 켠 케이스는 끝에서 반드시 끈다. 켜 둔 채 끝나면 그 뒤 게임 로그인이 모두 막힌다
@@ -26,3 +24,8 @@ Boss Room 게임의 계정 · 데이터 API 서버(anymmo-webserver 포크)다. 
 - 요령 · 데이터 — 공지 · 점검이 "안 나온다 · false" 로 판정하는 케이스는 준비 뒤 목록 · 설정을 다시 읽어 켜진 채 저장됐는지 blocker 로 먼저 본다. 준비가 빠져도 같은 값이 나와 통과하기 때문이다
 - 요령 · 데이터 — 지급 받을 캐릭터 · 검색할 캐릭터는 역할 계정의 계정 상세(characters)에서 계정캐릭터찾기로 읽는다. 지금 서버 전체 캐릭터는 51명이 안 돼 50명 경계는 시험할 수 없다
 - 요령 · 되돌리기 — 계정 웹 화면은 /Account/<동작>/<아무 값> 도 같은 화면을 준다(뒤 칸을 번호로 읽는다). 일부러 고장 낼 때는 주소 앞에 없는 경로를 붙인다
+- 요령 · 데이터 — 게임 데이터 API(/api 데이터)는 서버토큰받기(역할 게임 서버의 비밀번호 칸 = 공유 비밀)로 토큰을 받는다. 계정 주인이 판정에 안 쓰이면 캐릭터는 QA캐릭터준비(없는 계정 번호 — 웹 가입 계정을 남기지 않는다)로 만들고 finally 에서 캐릭터지우기 — 친구 목록은 캐릭터와 같이 생기고 같이 지워진다
+- 요령 · 데이터 — 캐릭터 이름은 서버 전체에서 중복이 막힌다. 고정 이름(빈 이름 등)으로 만드는 케이스는 준비에서 모든캐릭터목록으로 앞 실행이 남긴 같은 이름을 먼저 지우고 0명인지 blocker 로 본다
+- 요령 · 되돌리기 — 중복 거절(400)을 보는 케이스도 두 번째 만들기가 번호를 돌려주면 finally 에서 그 번호까지 지운다
+- 요령 · 데이터 — 길드 · 경매 물품은 만든 번호(id)로 찾는다. 길드 name 칸은 빈 글이라 같은 이름을 세려면 saveData 의 GuildName 을 본다
+- 요령 · 데이터 — ItemInstanceId 와 지급 우편 첨부 번호는 2의 53제곱을 넘는다. 글로 다루고(새아이템번호 · 아이템행찾기) 첨부를 고칠 때는 JSON 으로 다시 쓰지 말고 글자 그대로 고친다(첫첨부가져가기) — 다시 쓰면 번호가 깨져 서버가 다 가져간 우편으로 본다
