@@ -51,22 +51,12 @@ const 물약그대로 = defineCase({
   expected: null,
 });
 
-const 따로나옴 = defineCase({
-  tcId: 'BRMO-FN-REWARD-005',
-  name: '던전 화면 전리품 고정 없이 임프 처치 시 임프의 뿔과 체력 물약이 따로 나올 수 있다',
-  platforms: ['android'],
-  precondition: ['던전 화면 · 임프 1마리 상태'],
-  held: '보류 — 두 전리품이 한 번에 따로 나오는 상태를 만들 길 없음(GM /gm loot 는 아이템 하나만 고정하고, 시험 주소 · 운영 API · 게임 함수에도 전리품 둘을 정하는 길이 없다. 고정 없이 처치하면 확률이라 정해진 판정이 안 된다)',
-  params: null,
-  expected: null,
-});
-
 export const procedure = defineProcedure({
   procId: 'BRMO-TP-042',
   name: '던전에서 전리품을 고정한 채 임프를 처치해 임프의 뿔 · 체력 물약이 나오는지 본다',
   platforms: ['android'],
   precondition: ['일반 회원 로그인 상태', '탱커 던전 입장 상태'],
-  cases: [뿔하나, 뿔그대로, 물약하나, 물약그대로, 따로나옴],
+  cases: [뿔하나, 뿔그대로, 물약하나, 물약그대로],
 });
 
 test(procedure, async ({ game, admin, params }) => {
@@ -131,27 +121,6 @@ test(procedure, async ({ game, admin, params }) => {
       const 준비 = await 고정하고세기('none', '체력 물약');
       await verify('GM stat 전리품고정이 없음 고정으로 표시된다', 준비.고정 !== '없음' && 준비.고정 !== '', true, { blocker: true });
       await verify('가방 [체력 물약] 수가 변경되지 않는다', await 처치뒤개수(준비.임프, '체력 물약', 준비.앞 + 1), 준비.앞);
-    });
-  });
-
-  await test.case(따로나옴, async () => {
-    await test.step('전리품 고정 없이 임프 처치', async () => {
-      await GM전리품(game, 'off');
-      await verify('GM stat 전리품고정이 없음으로 표시된다', 값꺼내기(await GM읽기(game, 'stat'), '전리품고정'), '없음', { blocker: true });
-      let 따로 = false;
-      for (let 번 = 0; 번 < 5 && !따로; 번 += 1) {
-        const 가방 = await 가방창.열기(game);
-        const 앞뿔 = await 가방.개수('임프의 뿔');
-        const 앞물약 = await 가방.개수('체력 물약');
-        await 가방.닫기();
-        await GM모두처치(game);
-        await GM부르기(game, 'imp');
-        await 적쓰러뜨리기(game, (await 화면.적들())[0] ?? '');
-        const 뒤 = await 가방창.열기(game);
-        따로 = (await 뒤.개수('임프의 뿔')) - 앞뿔 !== (await 뒤.개수('체력 물약')) - 앞물약;
-        await 뒤.닫기();
-      }
-      await verify('임프의 뿔과 체력 물약이 따로 나올 수 있다', 따로, true);
     });
   });
 });

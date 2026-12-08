@@ -2,7 +2,7 @@ import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
 import { HUD부품 } from './components/hud.component.js';
-import { GM골드, 계정, 계정되돌리기, 봇기록, 봇기록기다리기, 봇모두끄기, 봇시키기, 봇켜기, 서버상태, 캐릭터정보 } from './helpers/game-state.helper.js';
+import { GM골드, 계정, 계정되돌리기, 봇기록, 봇기록기다리기, 봇모두끄기, 봇시키기, 봇켜기, 캐릭터정보 } from './helpers/game-state.helper.js';
 import { 기준상태로그인, 로비로 } from './helpers/scene.helper.js';
 import { 가방창 } from './pages/bag.page.js';
 import { 상점창 } from './pages/shop.page.js';
@@ -57,25 +57,12 @@ const 봇조약돌장착 = defineCase({
   expected: null,
 });
 
-const 봇모르는아이템 = defineCase({
-  tcId: 'BRMO-FN-EQUIP-005',
-  name: '두 번째 플레이어 봇에게 알 수 없는 아이템 장착 시키기 시 봇 알림에 "장착할 수 없는 아이템입니다" 오류가 노출된다',
-  platforms: ['android'],
-  precondition: ['두 번째 플레이어 봇 알 수 없는 아이템 보유 상태'],
-  techniques: ['동등 분할'],
-  held: '보류 — 가방에 알 수 없는 아이템을 넣을 길 없음(가이드: 지급 아이템 이름은 items/known 에 있는 것만 쓴다)',
-  params: z.object({
-    알수없는아이템: z.string().describe('봇 가방에 든 알 수 없는 아이템 이름'),
-  }),
-  expected: null,
-});
-
 export const procedure = defineProcedure({
   procId: 'BRMO-TP-054',
   name: '로비 가방에서 물약 · 전리품 줄에 [장착]이 없는 것을 보고, 봇에게 물약 · 전리품 · 알 수 없는 아이템 장착을 시켜 거절 알림을 본다',
   platforms: ['android'],
   precondition: ['일반 회원 로그인 상태'],
-  cases: [물약장착없음, 조약돌장착없음, 조약돌판매가, 봇물약장착, 봇조약돌장착, 봇모르는아이템],
+  cases: [물약장착없음, 조약돌장착없음, 조약돌판매가, 봇물약장착, 봇조약돌장착],
 });
 
 test(procedure, async ({ game, admin, params }) => {
@@ -148,19 +135,6 @@ test(procedure, async ({ game, admin, params }) => {
       await verify('두 번째 플레이어 봇 알림에 "조약돌 1개 구매" 가 표시된다', 샀나, true, { blocker: true });
       const 앞 = (await 봇기록(admin, 봇)).length;
       await 봇시키기(admin, 봇, 'equip:조약돌');
-      const 받음 = JSON.stringify((await 봇기록기다리기(admin, 봇, '장착할 수 없는 아이템입니다', 앞)).data).includes('장착할 수 없는 아이템입니다');
-      await verify('봇 알림에 "장착할 수 없는 아이템입니다" 오류가 노출된다', 받음, true);
-    });
-  });
-
-  await test.case(봇모르는아이템, async ({ params: 입력 }) => {
-    await test.step('봇에게 알 수 없는 아이템 장착 시키기', async () => {
-      const 접속 = (await 서버상태(admin)).players.some((p) => p.user === 봇);
-      await verify('두 번째 플레이어 봇이 접속한 채 표시된다', 접속, true, {
-        blocker: true,
-      });
-      const 앞 = (await 봇기록(admin, 봇)).length;
-      await 봇시키기(admin, 봇, `equip:${입력.알수없는아이템}`);
       const 받음 = JSON.stringify((await 봇기록기다리기(admin, 봇, '장착할 수 없는 아이템입니다', 앞)).data).includes('장착할 수 없는 아이템입니다');
       await verify('봇 알림에 "장착할 수 없는 아이템입니다" 오류가 노출된다', 받음, true);
     });

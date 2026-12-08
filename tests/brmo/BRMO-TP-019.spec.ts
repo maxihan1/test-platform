@@ -2,8 +2,7 @@ import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
 import { 안내창부품 } from './components/popup.component.js';
-import { GM골드, 계정되돌리기, 실패걸기, 점검설정 } from './helpers/game-state.helper.js';
-import { 골드값기다리기 } from './helpers/ops-wait.helper.js';
+import { 계정되돌리기, 실패걸기, 점검설정 } from './helpers/game-state.helper.js';
 import { 로그인하기, 로비로, 메인메뉴로, 안내창닫기, 장면 } from './helpers/scene.helper.js';
 import { 로그인화면 } from './pages/login.page.js';
 
@@ -27,16 +26,6 @@ const 내보냄문구 = defineCase({
   name: '로비 화면 안내 문구 "[QA] 점검 안내" 로 점검 켬 직후 내보내질 때까지 대기 시 [서버 점검 중] 창에 "[QA] 점검 안내" 문구가 노출된다',
   platforms: ['android'],
   precondition: ['로비 화면 · 안내 문구 "[QA] 점검 안내" 로 점검 켬 직후 상태'],
-  params: null,
-  expected: null,
-});
-
-const 내보내기전저장 = defineCase({
-  tcId: 'BRMO-FN-SAVE-004',
-  name: '로비 화면 골드 444 설정 직후 점검으로 내보내질 때까지 대기 시 운영 API 캐릭터 골드가 444 로 변경된다',
-  platforms: ['android'],
-  precondition: ['로비 화면 · 골드 444 설정 직후 점검 켬 상태'],
-  held: '보류 — 운영 API 골드가 444 로 변경돼도 내보내기 전 저장인지 주기 저장인지 구분할 길이 없다',
   params: null,
   expected: null,
 });
@@ -74,7 +63,7 @@ export const procedure = defineProcedure({
   name: '로비에 있는 동안 점검이 걸려 30초 안에 저장된 뒤 내보내지고 로그인 화면으로 돌아가는 것을 본다',
   platforms: ['android'],
   precondition: ['일반 회원 로그인 상태'],
-  cases: [내보냄, 내보냄문구, 재연결없음, 확인뒤로그인, 문구못읽음, 내보내기전저장],
+  cases: [내보냄, 내보냄문구, 재연결없음, 확인뒤로그인, 문구못읽음],
 });
 
 test(procedure, async ({ game, admin, params }) => {
@@ -181,19 +170,6 @@ test(procedure, async ({ game, admin, params }) => {
       const 떴다 = await 내보내질때까지();
       const 본문 = 떴다 ? await 안내창.본문() : '';
       await verify('[서버 점검 중] 창에 "서버 점검 중입니다" 문구가 노출된다', 본문.includes('서버 점검 중입니다'), true);
-    });
-  });
-
-  await test.case(내보내기전저장, async () => {
-    await test.step('골드 444 설정 직후 점검으로 내보내질 때까지 대기', async () => {
-      await 로비에서기();
-      await verify('로비 화면이 노출된다', await 장면(game), 'CharSelect', {
-        blocker: true,
-      });
-      await GM골드(game, 444);
-      await 점검설정(admin, true, 점검안내);
-      await 내보내질때까지();
-      await verify('운영 API 캐릭터 골드가 444 로 변경된다', await 골드값기다리기(admin, '일반 회원', 444, 20_000), 444);
     });
   });
 });

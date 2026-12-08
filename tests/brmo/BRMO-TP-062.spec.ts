@@ -1,5 +1,4 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
-import { 폰상태에서 } from '@platform/kit/parts';
 import { z } from 'zod';
 
 import { HUD부품 } from './components/hud.component.js';
@@ -57,25 +56,15 @@ const 봇없는물건 = defineCase({
   expected: null,
 });
 
-const 통신끊기 = defineCase({
-  tcId: 'BRMO-FN-DUP-005',
-  name: '[상점] 창 [조약돌] 구매 직후 네트워크 끊었다 다시 연결 시 구매가 한 번만 반영되고 게임이 멈추지 않는다',
-  platforms: ['android'],
-  precondition: ['로비 화면 · 골드 200 상태'],
-  held: '보류 — 디바이스 네트워크를 끊을 길 없음(디바이스 와이파이 · 네트워크를 끊을 길이 없다)',
-  params: null,
-  expected: null,
-});
-
 export const procedure = defineProcedure({
   procId: 'BRMO-TP-062',
   name: '로비 상점에서 처음 골드로 살 수 있는 묶음을 사 보고, 빠르게 두 번 사고, 게임을 다시 켜 남은 것을 보며 봇에게 없는 물건을 사게 한다',
   platforms: ['android'],
   precondition: ['일반 회원 로그인 상태'],
-  cases: [둘다사기, 목걸이못삼, 빠른두번, 다시켜기, 봇없는물건, 통신끊기],
+  cases: [둘다사기, 목걸이못삼, 빠른두번, 다시켜기, 봇없는물건],
 });
 
-test(procedure, async ({ game, admin, driver, params }) => {
+test(procedure, async ({ game, admin, params }) => {
   const 아이디 = params.loginId ?? '';
   const 비밀번호 = params.loginPassword ?? '';
   const hud = new HUD부품(game);
@@ -171,29 +160,6 @@ test(procedure, async ({ game, admin, driver, params }) => {
       await 봇시키기(admin, 봇, 'buy:불꽃의 검');
       const 받음 = JSON.stringify((await 봇기록기다리기(admin, 봇, '상점에서 팔지 않는 아이템입니다', 앞)).data).includes('상점에서 팔지 않는 아이템입니다');
       await verify('봇 알림에 "상점에서 팔지 않는 아이템입니다" 오류가 노출된다', 받음, true);
-    });
-  });
-
-  await test.case(통신끊기, async () => {
-    await test.step('[조약돌] 구매 직후 네트워크 끊었다 다시 연결', async () => {
-      await 봇모두끄기(admin);
-      await verify('상단 바 골드가 "200 G" 로 맞춰진 채 표시된다', await 골드맞추기(200), '200 G', { blocker: true });
-      const 앞 = await (await 가방창.열기(game)).개수('조약돌');
-      const 상점 = await 상점창.열기(game);
-      await 상점.구매('조약돌');
-      await 폰상태에서(driver, { 네트워크: '끊김' }, async () => undefined);
-      const 살아있음 = await verify(
-        '다시 연결한 뒤 상단 바가 노출된다',
-        await game.waitFor(HUD부품.상단바, { timeoutMs: 60_000 }).then(
-          () => true,
-          () => false,
-        ),
-        true,
-      );
-      const 골드 = await verify('골드가 3 만 줄어 197 로 표시된다', await hud.골드글기다리기('197 G', 20_000), '197 G');
-      const 가방 = await 가방창.열기(game);
-      const 한번 = await verify('조약돌이 1개만 늘어 표시된다', await 가방.개수('조약돌'), 앞 + 1);
-      await verify('구매가 한 번만 반영되고 게임이 멈추지 않는다', 살아있음 && 골드 && 한번, true);
     });
   });
 });

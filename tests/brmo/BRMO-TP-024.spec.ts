@@ -27,23 +27,12 @@ const 띠생김 = defineCase({
   expected: null,
 });
 
-const 읽기실패 = defineCase({
-  tcId: 'BRMO-FN-NOTICE-012',
-  name: '로그인 화면 공지 띠 노출 · 공지 읽기 실패 상태에서 다음 공지 읽기까지 대기 시 공지 띠에 바로 전 공지가 그대로 노출된다',
-  platforms: ['android'],
-  precondition: ['로그인 화면 · 공지 띠 노출 · 공지 읽기 실패 상태'],
-  techniques: ['동등 분할'],
-  held: '보류 — 공지 읽기 요청을 실패시키는 길이 가이드에 없다',
-  params: null,
-  expected: null,
-});
-
 export const procedure = defineProcedure({
   procId: 'BRMO-TP-024',
   name: '공지와 점검이 없을 때 로그인 화면 띠가 숨는지 보고, 공지를 하나 올려 띠가 생기는 것을 본다',
   platforms: ['android'],
   precondition: ['로그인 화면'],
-  cases: [띠숨김, 띠생김, 읽기실패],
+  cases: [띠숨김, 띠생김],
 });
 
 test(procedure, async ({ game, admin }) => {
@@ -87,15 +76,6 @@ test(procedure, async ({ game, admin }) => {
       await 공지올리기(admin, 공지제목, 'QA 본문');
       const 띠 = (await 화면.공지띠뜰때까지(공지제목, 90_000)) ?? '';
       await verify('공지 띠가 노출된다', 띠.includes(공지제목), true);
-    });
-  });
-
-  await test.case(읽기실패, async () => {
-    await test.step('다음 공지 읽기까지 대기', async () => {
-      const 앞글 = (await 화면.공지띠뜰때까지(공지제목, 90_000)) ?? '';
-      await verify('로그인 화면 공지 띠에 [QA] 공지가 노출된다', 앞글.includes(공지제목), true, { blocker: true });
-      const 뒤글 = await 화면.공지띠바뀔때까지(앞글, 70_000);
-      await verify('공지 띠에 바로 전 공지가 그대로 노출된다', 뒤글, 앞글);
     });
   });
 });

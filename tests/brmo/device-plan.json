@@ -84,22 +84,6 @@
       "seed": false
     },
     {
-      "id": "BRMO-TP-010",
-      "reads": [],
-      "writes": [
-        "게임 방"
-      ],
-      "seed": false
-    },
-    {
-      "id": "BRMO-TP-011",
-      "reads": [],
-      "writes": [
-        "게임 방"
-      ],
-      "seed": false
-    },
-    {
       "id": "BRMO-TP-012",
       "reads": [],
       "writes": [
@@ -564,14 +548,6 @@
       "seed": false
     },
     {
-      "id": "BRMO-TP-070",
-      "reads": [],
-      "writes": [
-        "게임 방"
-      ],
-      "seed": false
-    },
-    {
       "id": "BRMO-TP-071",
       "reads": [],
       "writes": [
@@ -869,14 +845,6 @@
     },
     {
       "id": "BRMO-GS-DMG-003",
-      "reads": [],
-      "writes": [
-        "게임 방"
-      ],
-      "seed": false
-    },
-    {
-      "id": "BRMO-GS-DMG-004",
       "reads": [],
       "writes": [
         "게임 방"

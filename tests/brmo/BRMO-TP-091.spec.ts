@@ -71,34 +71,12 @@ const 두번만들기 = defineCase({
   expected: null,
 });
 
-const 저장실패알림 = defineCase({
-  tcId: 'BRMO-FN-GUILD-037',
-  name: '로비 화면 [만들기 · 500G] 선택 시 "길드를 만들지 못했습니다" 알림이 노출된다',
-  platforms: ['android'],
-  precondition: ['로비 화면 · 길드 저장 실패 상태'],
-  techniques: ['동등 분할'],
-  held: '보류 — 길드 저장 요청을 실패시키는 길이 가이드에 없다',
-  params: null,
-  expected: null,
-});
-
-const 저장실패골드 = defineCase({
-  tcId: 'BRMO-FN-GUILD-038',
-  name: '로비 화면 [만들기 · 500G] 선택 후 골드 대기 시 골드가 600 그대로 표시된다',
-  platforms: ['android'],
-  precondition: ['로비 화면 · 길드 저장 실패 · 골드 600 상태'],
-  techniques: ['동등 분할'],
-  held: '보류 — 길드 저장 요청을 실패시키는 길이 가이드에 없다',
-  params: null,
-  expected: null,
-});
-
 export const procedure = defineProcedure({
   procId: 'BRMO-TP-091',
   name: '길드를 만들 때 이미 있는 이름 · 모자란 골드 · 이미 든 길드 · 빠른 두 번 누르기를 해 본다',
   platforms: ['android'],
   precondition: ['일반 회원 로그인 상태'],
-  cases: [이미있는이름, 골드499, 골드500, 골드100, 봇이미길드, 두번만들기, 저장실패알림, 저장실패골드],
+  cases: [이미있는이름, 골드499, 골드500, 골드100, 봇이미길드, 두번만들기],
 });
 
 test(procedure, async ({ game, admin, params }) => {
@@ -235,30 +213,6 @@ test(procedure, async ({ game, admin, params }) => {
       await new HUD부품(game).골드수기다리기(700);
       const 골드 = await verify('골드가 700 으로 표시된다', await new HUD부품(game).골드수기다리기(200, 5_000), 700);
       await verify('길드가 하나만 생기고 골드가 700 으로 표시된다', 하나 && 골드, true);
-    });
-  });
-
-  await test.case(저장실패알림, async () => {
-    await test.step('길드 저장 실패 앞 길드 없이 골드 600 맞추기', async () => {
-      await 길드없애고골드맞추기(600);
-      await verify('상단 바 골드가 600 으로 맞춰진다', await 골드수(game), 600, { blocker: true });
-      await 이름칸확인();
-    });
-    await test.step('[만들기 · 500G] 선택', async () => {
-      await (await 길드창.열기(game)).만들기(내길드);
-      await verify('"길드를 만들지 못했습니다" 알림이 노출된다', await 알림떴나('길드를 만들지 못했습니다'), true);
-    });
-  });
-
-  await test.case(저장실패골드, async () => {
-    await test.step('길드 저장 실패 뒤 골드 확인 앞 길드 없이 골드 600 맞추기', async () => {
-      await 길드없애고골드맞추기(600);
-      await verify('상단 바 골드가 600 으로 맞춰진다', await 골드수(game), 600, { blocker: true });
-      await 이름칸확인();
-    });
-    await test.step('[만들기 · 500G] 선택 후 골드 대기', async () => {
-      await (await 길드창.열기(game)).만들기(내길드);
-      await verify('골드가 600 그대로 표시된다', await new HUD부품(game).골드수기다리기(100, 10_000), 600);
     });
   });
 });
