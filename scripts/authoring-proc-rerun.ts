@@ -73,7 +73,7 @@ export interface 빨강줄 {
   오류: string | null;
   /** 실행 명령을 부른 때. 한 번 부른 것이 Fail 1번이다. 2026-12-07 ARL 전 줄에는 없어 그 줄은 수정한 때로 묶는다 */
   실행?: number;
-  /** 다른 디바이스 · 계정으로 다시 본 실행이다. 앞 실행과 같은 실행이라 Fail 로 세지 않는다 */
+  /** 다른 디바이스 · 계정으로 다시 본 실행이다. 앞 실행과 같은 실행이라 앞 실행 하나당 두 번(`다시상한`)까지는 Fail 로 세지 않는다 */
   다시?: true;
 }
 
@@ -141,11 +141,21 @@ const 다름Fail = (x: 빨강줄, 다름: ReadonlySet<string>) => x.오류 !== n
 
 // ARL 전 줄은 실행을 몰라 수정한 때로 묶는다(이전 규칙과 같은 단위)
 const 실행열쇠 = (x: 빨강줄) => (x.실행 === undefined ? `수${String(x.수정)}` : `실${String(x.실행)}`);
-/** 다시 본 실행은 앞 실행 하나당 이 횟수(디바이스 1번 · 계정 1번 — 작성-기획서.md "두 번까지 다시 본다")까지만 세지 않는다. #1338 전에는 다시 본 실행이 앞 케이스에 막히면 다시 줄을 끝없이 적어, 넘는 줄을 Fail 로 세야 옛 줄도 제외된다(#16251) */
+/** 다시 본 실행은 앞 실행 하나당 이 횟수(디바이스 1번 · 계정 1번. 작성-기획서.md "두 번까지 다시 본다")까지만 세지 않는다. #1338 전에는 다시 본 실행이 앞 케이스에 막히면 다시 줄을 끝없이 적어, 넘는 줄을 Fail 로 세야 옛 줄도 제외된다(#16251) */
 const 다시상한 = 2;
 
 /** 케이스마다 Fail 로 센 실행 수와 마지막 Fail 오류 줄. 한 실행 안에서는 마지막 줄이 판정이다. `센` 은 센 실행 열쇠다 */
 export function Fail집계(줄들: readonly 빨강줄[], 다름: ReadonlySet<string>): Map<string, { 파일: string; tcId: string | null; 수: number; 오류: string; 센: Set<string> }> {
+  // 다시 본 차례는 파일의 실행으로 센다. 앞 케이스에 막히거나 가운데부터 돌아 그 케이스 줄이 없는 실행 · 기획서와 다름 줄만 남은 실행도 앞 실행이다
+  const 다시차례 = new Map<string, number>();
+  const 이어진다시 = new Map<string, number>();
+  for (const x of 줄들) {
+    const k = `${x.파일}\0${실행열쇠(x)}`;
+    if (다시차례.has(k)) continue;
+    const n = x.다시 ? (이어진다시.get(x.파일) ?? 0) + 1 : 0;
+    이어진다시.set(x.파일, n);
+    다시차례.set(k, n);
+  }
   const 실행마다 = new Map<string, Map<string, 빨강줄>>();
   for (const x of 줄들) {
     if (다름Fail(x, 다름)) continue;
@@ -155,11 +165,7 @@ export function Fail집계(줄들: readonly 빨강줄[], 다름: ReadonlySet<str
   }
   const 셈 = new Map<string, { 파일: string; tcId: string | null; 수: number; 오류: string; 센: Set<string> }>();
   for (const [열쇠, 칸] of 실행마다) {
-    let 다시수 = 0;
-    const 들 = [...칸.values()].filter((x) => {
-      다시수 = x.다시 ? 다시수 + 1 : 0;
-      return x.오류 !== null && (!x.다시 || 다시수 > 다시상한);
-    });
+    const 들 = [...칸.values()].filter((x) => x.오류 !== null && (!x.다시 || (다시차례.get(`${x.파일}\0${실행열쇠(x)}`) ?? 0) > 다시상한));
     const 끝 = 들.at(-1);
     if (끝 !== undefined) 셈.set(열쇠, { 파일: 끝.파일, tcId: 끝.tcId, 수: 들.length, 오류: 끝.오류!, 센: new Set(들.map(실행열쇠)) });
   }
@@ -187,7 +193,7 @@ function 실행판정(줄들: readonly 빨강줄[], 실행?: number): { 때들: 
 
 /**
  * 그 실행에서 Fail 인 케이스를 누적 횟수로 나눈 꼬리. 예: " · 1번째 Fail 1건 · 2번째 Fail 9건 · 3번 Fail 로 제외 2건".
- * 기획서와 다름 표시의 확인 문장 Fail 과 다른 디바이스 · 계정으로 다시 본 Fail 은 누적에 안 들어가 따로 센다. n번째에 넣으면 새 Fail 이 쌓인 것처럼 보인다
+ * 기획서와 다름 표시의 확인 문장 Fail 과 상한 안에서 다른 디바이스 · 계정으로 다시 본 Fail 은 누적에 안 들어가 따로 센다. n번째에 넣으면 새 Fail 이 쌓인 것처럼 보인다
  */
 function Fail나눔말(줄들: readonly 빨강줄[], 다름: ReadonlySet<string>, 실행?: number): string {
   const Fail들 = (실행판정(줄들, 실행)?.판정 ?? []).filter((x) => x.오류 !== null);
