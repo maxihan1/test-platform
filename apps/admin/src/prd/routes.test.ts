@@ -77,7 +77,7 @@ describe.skipIf(연결 === undefined)('표준 기획서 API', () => {
       version: 0,
       items: [],
       cases: {},
-      held: { reqs: {}, roles: [], continueFrom: null },
+      held: { reqs: {}, roles: [], continueFrom: null, prep: { reqs: {}, guideSaved: false } },
       perf: {},
     });
     expect((await app.inject({ method: 'GET', url: '/api/prd' })).json()).toEqual({ error: 'SERVICE_REQUIRED' });
