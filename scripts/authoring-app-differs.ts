@@ -59,17 +59,23 @@ export function 맞대기다름들(맞대기글: string | null, 케이스표: (�
 /** 실행 명령이 맞대기 표에서 가려 적은 tcId */
 export const 맞대기표시읽기 = (결과폴더: string): Set<string> => new Set(첫단어들(맞대기다름파일(결과폴더)));
 
+// 화면에서 값을 읽었는데 기대와 달랐다는 Fail 줄 — 실행 명령이 붙인 두 값(authoring-proc-run 값꼬리)에서 화면 값이 글 · 숫자다.
+// 화면 값이 null · undefined(요소 없음) · true · false(참/거짓 확인)면 주소가 틀린 케이스와 구별이 안 돼 표시하지 않는다
+const 값다른줄 = /^(?:Error: )?검증 실패: .* \(기대 .* · 화면 (?!(?:null|undefined|true|false)\)$).+\)$/;
+
 /**
- * 맞대기 표의 다름 케이스 가운데 확인 문장 Fail(`검증 실패:`)이 한 번이라도 난 것을 표시 파일에 적고, 이번에 새로 적은 tcId 를 돌려준다. 앱 작성만이다(자료 폴더가 없으면 파일을 안 건드린다).
- * 부를 때마다 새로 써서 표의 갈래를 고치면 다음 실행부터 빠진다. 한 번은 실행해 확인 문장으로 Fail 한 것만 적는다 — 깨진 케이스를 실행 없이 가리지 않게.
+ * 맞대기 표의 다름 케이스 가운데 가장 늦은 판정이 화면 값이 기대와 다른 확인 문장 Fail 인 것을 표시 파일에 적고, 이번에 새로 적은 tcId 를 돌려준다. 앱 작성만이다(자료 폴더가 없으면 파일을 안 건드린다).
+ * 부를 때마다 새로 써서 표의 갈래를 고치면 다음 실행부터 빠진다. 한 번은 실행해 그렇게 Fail 한 것만 적는다 — 깨진 케이스를 실행 없이 가리지 않게.
+ * 가장 늦은 판정만 본다 — 수정해 Pass 한 케이스가 옛 Fail 줄로 계속 표시되지 않게. 참/거짓 · 못 찾음 Fail 은 지금처럼 AI 가 가른다(검증실패안내).
  * AI 가 spec-differs.txt 에 적기를 기다리지 않는다(MDA 2026-12-09 — 표에 다름이라 적은 항목을 실행 명령이 안 읽어 그 케이스를 다시 실행했다)
  */
 export function 맞대기다름적기(결과폴더: string, 트리: string, 자료: string | undefined): string[] {
   if (자료 === undefined || 자료 === '') return [];
   const 앞 = 맞대기표시읽기(결과폴더);
   const 표 = 맞대기다름들(안전히읽기(자료, 'app-compare.json', 1_000_000), (접두사) => 안전히읽기(join(트리, 'docs', 'cases'), `${접두사}.md`, 4_000_000));
-  const 확인Fail = new Set(빨강줄읽기(결과폴더, 'gate3-app').filter((x) => x.오류?.startsWith('검증 실패:') === true).map((x) => x.tcId ?? x.파일.split('/').pop()!.replace(/\.spec\.ts$/, '')));
-  const 적을 = [...표].filter(([t]) => 확인Fail.has(t));
+  // 판정 줄은 늦은 것이 뒤에 쌓인다(Pass 는 오류 null) — 케이스마다 마지막 줄이 가장 늦은 판정이다
+  const 늦은 = new Map(빨강줄읽기(결과폴더, 'gate3-app').map((x) => [x.tcId ?? x.파일.split('/').pop()!.replace(/\.spec\.ts$/, ''), x.오류] as const));
+  const 적을 = [...표].filter(([t]) => 값다른줄.test(늦은.get(t) ?? ''));
   writeFileSync(맞대기다름파일(결과폴더), 적을.map(([t, 요구들]) => `${t} 기획서 맞대기 표에서 다름: ${요구들.join(' · ')}\n`).join(''));
   return 적을.map(([t]) => t).filter((t) => !앞.has(t));
 }

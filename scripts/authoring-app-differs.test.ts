@@ -124,16 +124,27 @@ describe('맞대기다름적기 — 실행 명령이 표시 파일에 적는다'
     expect(맞대기다름적기(결과폴더, 트리, 자료)).toEqual([]);
   });
 
-  it('시간 초과 같은 다른 오류로만 Fail 한 케이스는 안 적는다. 깨진 케이스를 가리지 않게', () => {
+  it('시간 초과 · 참/거짓 · 화면 값을 못 읽은 확인 문장 Fail 은 안 적는다. 주소가 틀린 케이스를 가리지 않게', () => {
     const { 결과폴더, 트리, 자료 } = 준비();
-    빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-COMPOSE-071', 'TimeoutError: element not found')]);
+    for (const 오류 of ['TimeoutError: element not found', '검증 실패: 문구가 노출된다 (기대 true · 화면 false)', '검증 실패: 문구가 노출된다 (기대 "a" · 화면 null)', '검증 실패: 문구가 노출된다']) {
+      빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-COMPOSE-071', 오류)]);
+      expect(맞대기다름적기(결과폴더, 트리, 자료)).toEqual([]);
+    }
+    expect(다름읽기(결과폴더)).toEqual(new Set());
+  });
+
+  it('가장 늦은 판정만 본다. 수정해 Pass 하면 옛 Fail 줄이 있어도 빠진다', () => {
+    const { 결과폴더, 트리, 자료 } = 준비();
+    빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-COMPOSE-071', '검증 실패: 문구가 노출된다 (기대 "a" · 화면 "b")')]);
+    expect(맞대기다름적기(결과폴더, 트리, 자료)).toEqual(['MDA-FN-COMPOSE-071']);
+    빨강줄적기(결과폴더, 'gate3-app', [{ ...줄('MDA-FN-COMPOSE-071', ''), 오류: null, 실행: 2 }]);
     expect(맞대기다름적기(결과폴더, 트리, 자료)).toEqual([]);
     expect(다름읽기(결과폴더)).toEqual(new Set());
   });
 
   it('표의 갈래를 수정하면 다음 부름에서 빠진다. 자료 폴더가 없으면(게임 · 웹) 파일을 안 건드린다', () => {
     const { 결과폴더, 트리, 자료 } = 준비();
-    빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-COMPOSE-071', '검증 실패: 문구가 노출된다')]);
+    빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-COMPOSE-071', '검증 실패: 문구가 노출된다 (기대 3 · 화면 2)')]);
     맞대기다름적기(결과폴더, 트리, 자료);
     writeFileSync(join(자료, 'app-compare.json'), JSON.stringify({ 항목: [{ 요구: 'MDA-REQ-001', 갈래: '같음' }] }));
     expect(맞대기다름적기(결과폴더, 트리, undefined)).toEqual([]);
