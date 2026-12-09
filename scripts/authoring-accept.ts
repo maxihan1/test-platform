@@ -2,6 +2,7 @@
 // authoring-upload.ts 가 300줄을 넘어 새 로직은 여기에 둔다
 
 import type { 보고손 } from './authoring-io.js';
+import { 차수상한, 차수읽기 } from './authoring-rounds.js';
 import type { 돌려보기결과 } from './authoring-trials.js';
 
 /**
@@ -16,10 +17,11 @@ const 통과로적음 = /3번 돌려 보기:[^\n]*EXIT=0(?!\d)/;
 
 /**
  * 걸리면 올리지 않고 거절로 닫는 사유, 괜찮으면 null.
- * 이어하기는 앞 실행의 돌려 보기 기록을 물려받는다 — 지운 케이스 · 번호를 바꾼 케이스가 기준을 흔들지 않게 `지금tcId`(트리에 선언된 tcId)로 좁혀 센다
+ * 이어하기는 앞 실행의 돌려 보기 기록을 물려받는다 — 지운 케이스 · 번호를 바꾼 케이스가 기준을 흔들지 않게 `지금tcId`(트리에 선언된 tcId)로 좁혀 센다.
+ * `보류`(세지 않을 held tcId)는 `세지않을보류` 가 정한다
  */
-export function 받아들임거부사유(시도: 돌려보기결과, 자식출력: string, 지금tcId?: ReadonlySet<string>): string | null {
-  const 케이스 = Object.entries(시도.cases).filter(([id]) => 지금tcId === undefined || 지금tcId.has(id));
+export function 받아들임거부사유(시도: 돌려보기결과, 자식출력: string, 지금tcId?: ReadonlySet<string>, 보류?: ReadonlySet<string>): string | null {
+  const 케이스 = Object.entries(시도.cases).filter(([id]) => (지금tcId === undefined || 지금tcId.has(id)) && !(보류?.has(id) ?? false));
   if (케이스.length === 0) {
     return 통과로적음.test(자식출력)
       ? '돌려 보기에서 실제로 돈 케이스가 0건이다 — 결과 요약에는 3번 돌려 보기 EXIT=0 이라 적었지만 돌려 본 기록에 돈 케이스가 없다. 돌릴 케이스가 잡혔는지 보고 `npm run -s authoring:run -- 마지막 <폴더>` 를 다시 돌려 기록을 남긴 뒤 끝낸다'
@@ -32,6 +34,17 @@ export function 받아들임거부사유(시도: 돌려보기결과, 자식출�
   const 이름 = 나쁜.slice(0, 10).map(([id]) => id).join(' · ') + (나쁜.length > 10 ? ` 외 ${나쁜.length - 10}건` : '');
   return `돌려 보기에서 깨지거나 막힌 케이스가 많다 — 돈 케이스 ${돈.length}건 가운데 깨짐 ${깨짐}건 · 막힘 ${나쁜.length - 깨짐}건(기준은 ${Math.round(받아들임기준.비율 * 100)}% 초과 또는 ${받아들임기준.건수}건 이상). 기획서와 달라 빨간 값 다름은 세지 않았다. 대상은 ${이름} 이다. 고치고 다시 돌려 본 뒤 끝낸다`;
 }
+
+/**
+ * 받아들임 기준에서 뺄 held tcId — 3차까지 연 작성만이다. 3차 뒤에는 새 차수를 못 열어 남은 Fail 에 held 만 달 수 있고 마지막 기록이 Fail 로 남는다. 세면 이어 작성이 늘 거절된다(MDA #16383).
+ * 3차 전에는 빼지 않는다 — held 만 달면 Fail 을 얼마든지 기준 밖으로 뺄 수 있다(CGP #1008). (작성-프로시저 "실행은 3차까지다" 5 ③ · 작성-원장 "깨짐과 Blocked 가 많음")
+ */
+export function 세지않을보류(보류tcId: Iterable<string>, 연차수: number): Set<string> | undefined {
+  return 연차수 >= 차수상한 ? new Set(보류tcId) : undefined;
+}
+
+/** 결과 폴더의 차수 기록(게임 · 앱 · 웹 · API)에서 가장 많이 연 차수 */
+export const 연차수 = (임시: string): number => Math.max(...['game', 'app', 'web'].map((k) => 차수읽기(임시, `gate3-${k}`).length));
 
 /** `git diff --numstat` 출력에서 케이스(.spec.ts)가 아닌 파일의 늘어난 줄 — 더한 줄 − 뺀 줄 그대로다(줄었으면 음수 · 명세가 그렇게 정했다) */
 export function 늘어난도우미줄(낸것: string): number {

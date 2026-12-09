@@ -21,7 +21,7 @@ import { 설계막힘사유, 영역올리기판정 } from './authoring-upload-de
 import { 삭제요청읽기 } from './authoring-apply-proc.js';
 import { 케이스글들 } from './authoring-ledger-io.js';
 import { type 셈재료, 커버리지싣는손 } from './authoring-coverage.js';
-import { 거두며스캔, 보류싣는손 } from './authoring-held.js';
+import { 거두며스캔, 보류목록, 보류싣는손 } from './authoring-held.js';
 import { type 케이스재료, 바뀜풀기, 변경상태인자, 케이스싣는손 } from './authoring-cases.js';
 import { 모양보기, 트리실제 } from './authoring-child.js';
 import { type 자료, 자료출처, 화면만인가 } from './authoring-assets.js';
@@ -29,7 +29,7 @@ import { type 보고손, type 판정기, 다시하며, 친다 } from './authorin
 import { type 표시준비물, 표시올리기, 표시준비 } from './authoring-marking.js';
 import { 거절로 } from './authoring-progress.js';
 import { PR본문 } from './authoring-pr-body.js';
-import { 돌려보기못읽음줄, 돌려보기싣는손, 받아들임거부사유, 숫자줄만들기 } from './authoring-accept.js';
+import { 돌려보기못읽음줄, 돌려보기싣는손, 받아들임거부사유, 세지않을보류, 숫자줄만들기, 연차수 } from './authoring-accept.js';
 import { type 돌려보기결과, 돌려보기읽기 } from './authoring-trials.js';
 import { 가림표케이스, 계정섞였나, 글모두, 사유거르기, 올리기전검사, 보낼차이, type 차이, 차이정리 } from './authoring-reverse.js';
 
@@ -182,7 +182,7 @@ export async function 올리기(
   // 못 읽으면 기준 4 · 5 를 건너뛴다 — 건너뛴 것을 PR 머리에 적어 사람이 안다
   시도 = '까닭' in 읽은시도 ? null : 읽은시도;
   const 시도못읽음줄 = '까닭' in 읽은시도 ? [돌려보기못읽음줄(읽은시도.까닭)] : [];
-  const 받아들임 = 시도 === null ? null : 받아들임거부사유(시도, 자식출력, tcId들(글들));
+  const 받아들임 = 시도 === null ? null : 받아들임거부사유(시도, 자식출력, tcId들(글들), 세지않을보류(보류목록(스캔).map((b) => b.tcId), 연차수(자리.임시)));
   if (받아들임 !== null) return void (await 손.끝내기(거절(받아들임)));
   케이스자료 = { 바뀜: 바뀜풀기(바뀜표.낸것), 표글: 읽기(표), 접두사: 서비스, 읽기 };
   // 저장본이 바뀐 화면을 쓰는 기준 케이스와 그중 이번에 고친 것 — 자식 요약이 아니라 에이전트가 기준 SHA 로 센다 (§3.6 「바뀐 화면 — 닿는 케이스만 다시 본다」)
