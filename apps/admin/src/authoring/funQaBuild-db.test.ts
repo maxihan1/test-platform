@@ -74,6 +74,21 @@ describe.skipIf(연결 === undefined)('fun QA 측정의 빌드 고정', () => {
     expect((await q<{ build_no: string }>('SELECT build_no FROM authoring_request WHERE id = $1', [측정])).rows[0]!.build_no).toBe('2.1.3');
     const 모름 = await 요청넣기({ funQa: true, maps: ['stage:Winter'], players: [1] });
     expect(await 받기(모름, 'app-link?buildNo=없는빌드')).toMatchObject({ buildNo: '2.1.3-new', app: expect.stringContaining(`/api/builds/${새}/apk?`) });
+    // 이름을 못 찾아 최신 빌드로 간 측정은 그 빌드를 행에 적지 않는다 — 재지 않은 빌드의 리포트에 들지 않게
+    expect((await q<{ build_no: string | null }>('SELECT build_no FROM authoring_request WHERE id = $1', [모름])).rows[0]!.build_no).toBeNull();
+    // build(번호)가 있으면 buildNo 보다 앞선다
+    expect((await 받기(모름, `app-link?build=${새}&buildNo=2.1.3`)).buildNo).toBe('2.1.3-new');
+  });
+
+  it('실제 플레이만 하는 측정의 app-link 는 buildNo 를 보지 않고 원래 측정 빌드다', async () => {
+    await 올리기('2.1.3', '1 day');
+    await 올리기('2.1.3-new', '0 seconds');
+    const 원래 = Number((await q<{ id: string }>(
+      `INSERT INTO authoring_request (service_id, kind, params, requested_by, requested_by_name, status, build_no, build_env) VALUES ($1, 'AUTHOR', '{"funQa":true,"maps":["stage:Winter"],"players":[1]}', 'xfb', '검사', 'DONE', '2.1.3', 'qa') RETURNING id`,
+      [서비스],
+    )).rows[0]!.id);
+    const 다시 = await 요청넣기({ funQa: true, replayOf: 원래, maps: ['stage:Winter'], players: [1] });
+    expect((await 받기(다시, 'app-link?buildNo=2.1.3-new')).buildNo).toBe('2.1.3');
   });
 
   it('fun QA 가 아닌 작성은 buildNo 를 보지 않는다 — 게임 기능 작성은 늘 최신 빌드로 배운다', async () => {
@@ -89,5 +104,13 @@ describe.skipIf(연결 === undefined)('fun QA 측정의 빌드 고정', () => {
     const 측정 = await 요청넣기({ funQa: true, maps: ['stage:Winter'], players: [1] });
     await 받기(측정, 'game-screen?buildNo=2.1.3');
     expect((await q<{ build_no: string }>('SELECT build_no FROM authoring_request WHERE id = $1', [측정])).rows[0]!.build_no).toBe('2.1.3');
+  });
+
+  it('fun QA 가 아닌 게임 작성의 game-screen 은 buildNo 를 보지 않는다', async () => {
+    const 옛 = await 올리기('2.1.3', '1 day');
+    await 올리기('2.1.3-new', '0 seconds');
+    const 기능 = await 요청넣기({});
+    const 답 = await 받기(기능, 'game-screen?buildNo=2.1.3');
+    expect(JSON.stringify(답)).not.toContain(`/api/builds/${옛}/`);
   });
 });

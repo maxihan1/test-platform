@@ -174,7 +174,7 @@ export async function 다시플레이빌드(번호: number): Promise<number | un
  */
 export async function 이름빌드번호(서비스: number, env: string, 이름: string): Promise<number | undefined> {
   const r = await (await db()).query<{ id: string }>(
-    'SELECT id FROM app_build WHERE service_id = $1 AND env = $2 AND build_no = $3 AND file_path IS NOT NULL ORDER BY id DESC LIMIT 1',
+    'SELECT id FROM app_build WHERE service_id = $1 AND env = $2 AND build_no = $3 AND file_path IS NOT NULL ORDER BY uploaded_at DESC, id DESC LIMIT 1',
     [서비스, env, 이름],
   );
   return r.rows[0] === undefined ? undefined : Number(r.rows[0].id);

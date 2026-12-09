@@ -136,7 +136,8 @@ export default async function appScreenAgentRoutes(app: FastifyInstance): Promis
     const 고정 = 다시 ? await 다시플레이빌드(행.id) : 이름 !== undefined && 줄 !== null ? await 이름빌드번호(행.serviceId, 줄.env, 이름) : undefined;
     if (다시 && 고정 === undefined) return { screen: null, reason: '원래 측정의 빌드 파일이 없어 같은 빌드로 플레이할 수 없다', game: null };
     const 깐 = 줄 === null ? null : await 깔앱(행.serviceId, 줄.env, 줄.appPath, 고정);
-    if (게임만 && 줄 !== null && 깐 !== null) await 펀QA빌드적기(행, 줄.env, 깐.buildNo);
+    // 이름을 못 찾아 최신 빌드로 간 측정은 그 빌드를 행에 적지 않는다 — 게임 파일이 없어 시작 검사에서 닫히고, 재지 않은 빌드의 리포트에 들지 않게
+    if (게임만 && 줄 !== null && 깐 !== null && !(이름 !== undefined && 고정 === undefined)) await 펀QA빌드적기(행, 줄.env, 깐.buildNo);
     const appPath = 깐?.링크 ?? null;
     // 게임은 앱 파일이 없으면 켤 게임이 없다 — 앱처럼 「앱 없는 서비스」로 비우면 AI 가 까닭을 모른다. PC 게임은 에이전트가 이 까닭으로 PC 를 잡기 전에 멈춘다
     if (게임만 && appPath === null) return { screen: null, reason: PC게임 ? 'Windows 빌드가 없다 — 그 애플리케이션에 Windows 빌드 zip 을 업로드한 뒤 다시 작성한다' : '대상 서버 줄에 게임 앱 파일 경로가 없다', game: null };
@@ -163,11 +164,13 @@ export default async function appScreenAgentRoutes(app: FastifyInstance): Promis
     if (행 === null) return reply;
     const 번호 = /^\d{1,12}$/.test(req.query.build ?? '') ? Number(req.query.build) : undefined;
     const 줄 = await 작성앱줄(행);
-    const 이름 = 번호 === undefined && 펀QA인가(행.params) ? 빌드이름(req.query.buildNo) : undefined;
-    const 고정 = 번호 ?? (이름 !== undefined && 줄 !== null ? await 이름빌드번호(행.serviceId, 줄.env, 이름) : undefined);
+    // 실제 플레이만 하는 측정은 build 가 없어도 원래 측정 빌드다(game-screen 과 같다)
+    const 다시 = 번호 === undefined && 원래측정(행.params) !== null;
+    const 이름 = 번호 === undefined && !다시 && 펀QA인가(행.params) ? 빌드이름(req.query.buildNo) : undefined;
+    const 고정 = 번호 ?? (다시 ? await 다시플레이빌드(행.id) : 이름 !== undefined && 줄 !== null ? await 이름빌드번호(행.serviceId, 줄.env, 이름) : undefined);
     // buildNo 는 링크가 까는 빌드의 이름 — 에이전트가 crawl 결과를 앱 조작 맵에 올릴 때 「어느 빌드에서 통과」로 단다. 빌드 없이 app_path 면 null (§3.6 「★ 앱 탐색」 · APP-F4-05)
     const { 링크, buildNo } = 줄 === null ? { 링크: null, buildNo: null } : await 깔앱(행.serviceId, 줄.env, 줄.appPath, 고정);
-    if (줄 !== null) await 펀QA빌드적기(행, 줄.env, buildNo);
+    if (줄 !== null && !(이름 !== undefined && 고정 === undefined)) await 펀QA빌드적기(행, 줄.env, buildNo);
     // 링크가 없어도(도중에 앱 줄이 바뀜) 준다 — 잡은 폰은 그 토큰으로 놓아야 한다
     const 토큰 = 팜주소() === undefined ? undefined : await 서버팜토큰();
     // 게임을 배우느라 PC 를 쥔 작성이 세션 경계에서 보고 비켜 준다 — 기다리는 실행이 있을 때만 싣는다 (도메인/게임 §3.10 「게임 배우기」 양보)
