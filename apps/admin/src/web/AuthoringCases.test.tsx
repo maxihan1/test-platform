@@ -242,7 +242,7 @@ describe('준비 경로 없음 단계', () => {
   it('셈의 준비 경로 없음 수와 만들 상태 묶음 · 가이드 고리를 낸다', async () => {
     vi.spyOn(prdApi, 'now').mockResolvedValue({
       held: { reqs: {}, roles: [], continueFrom: null, prep: { reqs: { 'FR-021': '서버 규칙 만들기', 'FR-022': '서버 규칙 만들기' }, guideSaved: false } },
-    } as PrdNow);
+    } as unknown as PrdNow);
     const 셈: AuthoringCoverage = { total: 6, cased: 4, held: 0, excluded: { '준비 경로 없음': 2 }, missing: [], later: [] };
     render(<AuthoringTodo service="PAY" 요청={반영줄()} 커버리지={셈} 할수={운영} 차이수={0} reload={reload} />);
     expect(screen.getByText('준비 경로가 없어 못 쓴 요구사항 2건')).toBeTruthy();
