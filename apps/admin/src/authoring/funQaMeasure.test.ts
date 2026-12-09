@@ -107,6 +107,14 @@ describe.skipIf(연결 === undefined)('fun QA 측정 · 리포트 통로', () =>
     expect(runs[0]!.id).toBe(도는);
   });
 
+  it('측정 목록은 실패한 측정의 이유를 error 로 싣는다 — [측정]이 [테스트 작성] 상세로 가지 않고 보인다', async () => {
+    const 실패 = await 넣기({ status: 'FAILED', params: 측정 });
+    await q("UPDATE authoring_request SET error = '설계 검사를 못 실행했다' WHERE id = $1", [실패]);
+    const 끝 = await 끝난측정();
+    const { runs } = (await app.inject({ method: 'GET', url: `/api/authoring/funqa/runs?service=${접두사}` })).json<{ runs: { id: number; error: unknown }[] }>();
+    expect(runs.map((r) => [r.id, r.error])).toEqual([[끝, null], [실패, '설계 검사를 못 실행했다']]);
+  });
+
   it('번호로 읽으면 가장 늦게 끝난 실제 플레이만 한 측정의 리포트와 작전이 저장된 맵을 준다. 없는 번호 · 다시 플레이 번호는 404 다', async () => {
     const 원래 = await 끝난측정();
     const 읽기 = (id: number | string) => app.inject({ method: 'GET', url: `/api/authoring/funqa?service=${접두사}&id=${id}` });

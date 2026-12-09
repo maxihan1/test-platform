@@ -76,8 +76,9 @@ export function 본문(a: 알릴것, publicUrl: string): string {
   if (a.prUrl !== null) 줄.push(`PR ${a.prUrl}`);
 
   // 주소를 모르면 링크 줄을 뺀다 — 틀린 주소를 보내는 것보다 없는 편이 낫다
-  // 끝난 fun QA 는 리포트를 보러 간다. 실패 · 중단은 오류를 보러 작성 상세로 간다
-  const 고리 = a.status === 'DONE' && a.펀QA ? `#/funqa${a.리포트번호 === undefined ? '' : `/${a.리포트번호}`}?service=${encodeURIComponent(a.접두사)}` : `#/authoring/${a.뿌리}`;
+  // 끝난 fun QA 는 리포트를 보러 간다. 실패 · 중단은 [측정]이 이유를 보인다 — [테스트 작성] 상세로 보내지 않는다(2026-12-09 사용자)
+  const 측정고리 = a.status === 'DONE' ? `#/funqa${a.리포트번호 === undefined ? '' : `/${a.리포트번호}`}` : '#/funqa/run';
+  const 고리 = a.펀QA ? `${측정고리}?service=${encodeURIComponent(a.접두사)}` : `#/authoring/${a.뿌리}`;
   if (publicUrl !== '') 줄.push('', `결과 보기 ${publicUrl.replace(/\/$/, '')}/${고리}`);
   return 줄.join('\n');
 }

@@ -8,6 +8,7 @@ import { FunQaRun } from './FunQaRun.js';
 import { 물음누름 } from './startConfirm.fixture.js';
 
 const 만든본문: unknown[] = [];
+const 중단한번호: number[] = [];
 let 시작가능 = true;
 let 실행들: FunQa실행[] = [];
 const 선택지 = {
@@ -32,6 +33,10 @@ vi.mock('./api.js', async () => {
       },
       submitAuthoringRequest: () => Promise.resolve({ ok: true }),
       discardAuthoring: () => Promise.resolve({}),
+      stopAuthoring: (_service: string, id: number) => {
+        중단한번호.push(id);
+        return Promise.resolve({ status: 'STOPPED' as const });
+      },
     },
   };
 });
@@ -42,10 +47,11 @@ vi.mock('./guideApi.js', () => ({
   },
 }));
 
-const 줄 = (덮을: Partial<FunQa실행>): FunQa실행 => ({ id: 1, status: 'DONE', createdAt: '2026-12-09T01:00:00.000Z', finishedAt: null, buildNo: '59', maps: ['stage:Winter'], players: [1], replayOf: null, play: true, requestedByName: '테스터', stage: null, cleared1P: 1, played: 0, ...덮을 });
+const 줄 = (덮을: Partial<FunQa실행>): FunQa실행 => ({ id: 1, status: 'DONE', createdAt: '2026-12-09T01:00:00.000Z', finishedAt: null, buildNo: '59', maps: ['stage:Winter'], players: [1], replayOf: null, play: true, requestedByName: '테스터', stage: null, error: null, cleared1P: 1, played: 0, ...덮을 });
 
 beforeEach(() => {
   만든본문.length = 0;
+  중단한번호.length = 0;
   시작가능 = true;
   실행들 = [];
 });
@@ -103,6 +109,25 @@ describe('[Fun QA] › [측정] (도메인/게임-플레이 "fun QA 작성" "화
     const 기록 = within(screen.getByRole('region', { name: '측정 기록' }));
     expect(기록.getByText('실제 플레이만 · 리포트 #3 · 맵 1곳')).toBeTruthy();
     expect(기록.getByRole('link', { name: '리포트' }).getAttribute('href')).toBe('#/funqa/3');
+  });
+
+  it('[테스트 작성]으로 가는 링크가 없고, 진행 중인 측정은 확인 창 뒤 [측정 중단]으로 중단한다 (2026-12-09 사용자)', async () => {
+    실행들 = [줄({ id: 7, status: 'RUNNING', stage: 'fun QA 시뮬레이션' }), 줄({ id: 3 })];
+    render(<FunQaRun service="CAT" />);
+    const 진행 = within(await screen.findByRole('region', { name: '진행 중' }));
+    expect(document.querySelector('a[href^="#/authoring"]')).toBeNull();
+    fireEvent.click(진행.getByRole('button', { name: '측정 중단' }));
+    expect(screen.getByText('측정 #7 을 중단합니다. 지금까지 시뮬레이션한 결과는 리포트로 남지 않습니다')).toBeTruthy();
+    물음누름('측정 중단');
+    await waitFor(() => expect(중단한번호).toEqual([7]));
+  });
+
+  it('실패한 측정은 [측정 기록] 줄에 이유를 보인다', async () => {
+    실행들 = [줄({ id: 5, status: 'FAILED', error: 'fun QA 시뮬 설계 검사를 두 번 통과하지 못했다' }), 줄({ id: 3 })];
+    render(<FunQaRun service="CAT" />);
+    const 기록 = within(await screen.findByRole('region', { name: '측정 기록' }));
+    expect(기록.getByText('fun QA 시뮬 설계 검사를 두 번 통과하지 못했다')).toBeTruthy();
+    expect(기록.getByText('#5')).toBeTruthy();
   });
 
   it('끝난 게임 기능 작성이 없으면 시작 칸 대신 안내만 보인다', async () => {

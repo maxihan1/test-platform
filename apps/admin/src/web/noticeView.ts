@@ -33,8 +33,10 @@ function 번호(n: 알림재료): number {
 // E2E 실행도 같은 주소다 — 실행 결과 화면이 시나리오 실행이면 E2E 결과로 갈라 그린다.
 // 호환성은 결과 화면이 따로다 — 실행 결과 통로가 404 COMPAT_RUN 을 낸다 (도메인/호환성 §7 · §8.17 ④)
 function 열기주소(n: 알림재료): string {
-  // 끝난 fun QA 는 리포트를 보러 간다. 실패 · 중단은 오류를 보러 작성 상세로 간다 (공통/5-화면공통 §8 「알림」)
-  if (n.kind === 'authoring' && n.status === 'DONE' && n.title === 'fun QA') return `#/funqa${'funQa' in n && n.funQa !== null ? `/${String(n.funQa.reportId)}` : ''}?service=${encodeURIComponent(n.prefix)}`;
+  // 끝난 fun QA 는 리포트를 보러 간다. 도는 · 실패 · 중단은 [측정]이 단계 · 이유를 보인다 — [테스트 작성] 상세로 보내지 않는다 (공통/5-화면공통 §8 「알림」 · 2026-12-09 사용자)
+  if (n.kind === 'authoring' && n.title === 'fun QA') {
+    return n.status === 'DONE' ? `#/funqa${'funQa' in n && n.funQa !== null ? `/${String(n.funQa.reportId)}` : ''}?service=${encodeURIComponent(n.prefix)}` : `#/funqa/run?service=${encodeURIComponent(n.prefix)}`;
+  }
   if (n.kind === 'authoring') return `#/authoring/${String(n.requestId)}`;
   if (n.kind === 'compat' || (n.kind === 'run' && n.testKind === 'COMPAT')) return `#/compat/runs/${String(n.runId)}?service=${encodeURIComponent(n.prefix)}`;
   return `#/runs/${String(n.runId)}`;
@@ -171,11 +173,12 @@ export function 끝난줄만들기(n: NoticeRecent, 언어: 언어): 끝난줄 {
       확인필요: n.prdNeedsCheck,
     };
   }
+  const 펀 = n.title === 'fun QA';
   if (n.status === 'FAILED') {
     const 오류 = 오류첫줄(n.error);
-    return { ...작성, 모양: 'fail', 머리: t('#{번호} 작성 요청이 실패했습니다', 언어, 값), 집계: 오류 === null ? [] : [오류], 확인필요: 0 };
+    return { ...작성, 모양: 'fail', 머리: t(펀 ? '#{번호} fun QA 측정이 실패했습니다' : '#{번호} 작성 요청이 실패했습니다', 언어, 값), 집계: 오류 === null ? [] : [오류], 확인필요: 0 };
   }
-  return { ...작성, 모양: 'halt', 머리: t('#{번호} 작성 요청이 중단되었습니다', 언어, 값), 집계: [], 확인필요: 0 };
+  return { ...작성, 모양: 'halt', 머리: t(펀 ? '#{번호} fun QA 측정이 중단되었습니다' : '#{번호} 작성 요청이 중단되었습니다', 언어, 값), 집계: [], 확인필요: 0 };
 }
 
 const 지난 = (startedAt: string, 지금: number) => Math.max(0, 지금 - Date.parse(startedAt));
