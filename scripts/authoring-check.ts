@@ -1,4 +1,4 @@
-// 빠른 검사 명령 — 빠진 요구 · 타입 · 케이스 형식 · 케이스와 요구 목록 맞춰 보기 · 기대 결과 근거 · 확인 하나에 값 하나 · 케이스 모양 · 비밀번호 노출 점검을 한 번에 돌리고 틀린 것만 찍는다 (SPEC 도메인/작성 §3.6 「빠른 검사 명령」)
+// 빠른 검사 명령 — 빠진 요구 · 타입 · 케이스 형식 · 케이스와 요구 목록 맞춰 보기 · 기대 결과 근거 · 확인 하나에 값 하나 · 케이스 모양 · 전제 확인 짝 · 비밀번호 노출 점검을 한 번에 돌리고 틀린 것만 찍는다 (SPEC 도메인/작성 §3.6 「빠른 검사 명령」)
 // 자식이 검사 명령을 하나씩 부르고 긴 로그를 읽고, 맞춰 보기는 417건을 눈으로 하던 일이다. 비밀번호 점검은 문서의 프로그램을 매번 베껴 만들었다
 // 실행: npm run authoring:check -- 마지막 <원장 사본> <접두사> <폴더> [더 볼 경로…] | 보조 <케이스 파일…> | 비밀번호 <경로…> | 계획 <폴더>
 
@@ -32,6 +32,7 @@ import { 작성글검사 } from './authoring-words.js';
 import { 케이스조각들 } from './authoring-proc-pieces.js';
 import { 절검사 } from './authoring-proc-table.js';
 import { 기준글읽기, 품질검사들 } from './authoring-check-quality.js';
+import { 이번케이스, 전제짝결과, 전제짝마지막 } from './authoring-check-precondition.js';
 import { 기대결과근거결과 } from './authoring-check-expected.js';
 import { 교대알림찍기 } from './authoring-main-handoff.js';
 import { 계획검사, 계획읽기, 계획파일, 줄번호 } from '../apps/admin/src/catalog/devicePlan.js';
@@ -135,6 +136,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       const 기준글 = 기준글읽기(env.AUTHORING_BASE_LIST, 케이스파일);
       const 모양 = 모양확인들(옛문구빼기(문장들, 기준글 instanceof Map ? 기준글 : null));
       결과들.push({ 이름: '케이스 모양', ok: 모양.length === 0, 줄들: 모양 });
+      결과들.push(...전제짝결과(트리, 케이스파일, 이번케이스(문장들, 기준글)));
       문구비교경고(결과들, 문장들, 기준글 instanceof Map ? 기준글 : null);
       남은보류(결과들, 보류경고(문장들));
     }
@@ -171,6 +173,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     const 기준글 = 바뀐파일.length === 0 ? null : 기준글읽기(env.AUTHORING_BASE_LIST, 바뀐파일);
     const 모양 = 모양확인들(옛문구빼기(문장들, 기준글 instanceof Map ? 기준글 : null), 볼);
     결과들.push({ 이름: '케이스 모양', ok: 모양.length === 0 || 못좁힘 !== undefined, 경고: 모양.length > 0 && 못좁힘 !== undefined, 줄들: 모양 });
+    결과들.push(...전제짝마지막(트리, 바뀐 === null ? null : 못좁힘 !== undefined ? '못읽음' : 바뀐파일, 폴더경로들(트리, 폴더), 볼, 이번케이스(문장들, 기준글)));
     문구비교경고(결과들, 문장들.filter((c) => 볼 === undefined || 볼.has(c.tcId)), 기준글 instanceof Map ? 기준글 : null);
     // 작성 AI 가 쓴 글의 단어 — 기획서 결과 파일 · 차이 목록은 §3, 요구가 아닌 이유 · 보류 사유는 §1 (docs/WORDS.md · 2026-12-01 사용자)
     // 보류 사유는 기준과 글자가 달라진 것만 본다 — 문장은 그대로 두고 held 만 더한 케이스도 본다

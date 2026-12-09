@@ -28,8 +28,11 @@ export interface 케이스문장 {
 
 const 글자 = (n: ts.Node | undefined): string | null => (n !== undefined && ts.isStringLiteralLike(n) ? n.text : null);
 
-/** 케이스 파일에서 맞춰 볼 문장 — `defineCase` 의 tcId · name · precondition, `test.step` 제목, `verify` 첫 인자. 글자가 아닌 것(템플릿 · 상수)은 못 읽어 빠진다 */
-export function 케이스문장읽기(글: string): 케이스문장 | null {
+/**
+ * 케이스 파일에서 맞춰 볼 문장 — `defineCase` 의 tcId · name · precondition, `test.step` 제목, `verify` 첫 인자. 글자가 아닌 것(템플릿 · 상수)은 못 읽어 빠진다.
+ * `위전제` 는 프로시저 칸이다. 전제 칸 글자 그대로의 확인(전제 확인 짝)은 명사형이라 판정 문장 형태("~된다")를 안 본다
+ */
+export function 케이스문장읽기(글: string, 위전제: readonly string[] = []): 케이스문장 | null {
   const sf = 읽기(글);
   const 명세 = 명세글(sf);
   const tcId = 명세 === undefined ? null : 글자(속성(명세, 'tcId')?.initializer);
@@ -64,7 +67,7 @@ export function 케이스문장읽기(글: string): 케이스문장 | null {
     판정,
     묶은판정,
     참거짓문구,
-    모양: [...코드모양(sf), ...문구모양({ tcId, name, 전제: 전제글, 절차, 판정 })],
+    모양: [...코드모양(sf), ...문구모양({ tcId, name, 전제: 전제글, 절차, 판정: 판정.filter((p) => !전제글.includes(p) && !위전제.includes(p)) })],
     ...(held === null ? {} : { held }),
   };
 }
@@ -75,7 +78,7 @@ export function 케이스문장읽기(글: string): 케이스문장 | null {
  */
 export function 케이스문장들읽기(글: string): 케이스문장[] {
   return 케이스조각들(글).flatMap((c) => {
-    const 문장 = 케이스문장읽기(c.글);
+    const 문장 = 케이스문장읽기(c.글, c.프로시저?.전제);
     if (문장 === null || c.프로시저 === undefined) return 문장 ?? [];
     // 구간을 못 가른 파일은 맞춰 볼 절차 · 확인이 없다 — 줄마다 「없다」를 내면 진짜 원인(K19 · K20 — 케이스 형식 검사가 짚는다)이 묻힌다
     if (!c.프로시저.갈림) return [];
@@ -86,6 +89,12 @@ export function 케이스문장들읽기(글: string): 케이스문장[] {
   });
 }
 
+/** 케이스 파일 글에서 그 케이스의 전제 칸(프로시저 칸 포함) — 실행 명령이 전제 확인 Fail 을 가를 때 쓴다. 옛 꼴은 tcId 를 null 로 준다 */
+export function 전제칸들(글: string, tcId: string | null): string[] {
+  const 들 = 케이스문장들읽기(글);
+  return (tcId === null ? 들[0] : 들.find((c) => c.tcId === tcId))?.전제 ?? [];
+}
+
 /**
  * 기준 글과 name · 전제 · 절차 · 판정이 글자 그대로 같은 tcId — 이번 작성이 문장을 건드리지 않은 케이스다.
  * 케이스 문장 형태가 2026-12-01 에 개조식으로 변경됐다. 같은 파일에 케이스 하나를 더했다고 옛 케이스까지 다시 쓰게 하지 않는다(`wording.md` 「자리마다 형태」)
@@ -93,7 +102,8 @@ export function 케이스문장들읽기(글: string): 케이스문장[] {
 export function 문장그대로(
   지금: readonly 케이스문장[],
   기준글: ReadonlyMap<string, string>,
-  열쇠: (c: 케이스문장) => string = (c) => JSON.stringify([c.name, c.전제, c.절차, c.판정]),
+  // 전제 칸 글자 그대로의 확인은 뺀다 — 옛 케이스에 전제 확인 짝만 더했다고 이번에 쓴 케이스로 쳐서 옛 문장까지 다시 쓰게 하지 않는다
+  열쇠: (c: 케이스문장) => string = (c) => JSON.stringify([c.name, c.전제, c.절차, c.판정.filter((p) => !c.전제.includes(p))]),
 ): Set<string> {
   const 옛 = new Map([...기준글.values()].flatMap((글) => 케이스문장들읽기(글)).map((c) => [c.tcId, 열쇠(c)] as const));
   return new Set(지금.filter((c) => 옛.get(c.tcId) === 열쇠(c)).map((c) => c.tcId));

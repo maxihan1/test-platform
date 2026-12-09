@@ -19,7 +19,8 @@ import { Fail기록말 } from './authoring-run3-plan.js';
 import { 자리기다리기, 자리놓기 } from './authoring-slot.js';
 import { 웹기록머리, 웹제외, 웹제외말, 웹호출기록, 이번웹줄들 } from './authoring-run3-web-fail.js';
 import { 다름읽기, 다름파일 } from './authoring-app-differs.js';
-import { 남은Fail안내, 빨강줄읽기 } from './authoring-proc-rerun.js';
+import { 남은Fail안내, 빨강줄읽기, 준비붙이기, 준비실패말 } from './authoring-proc-rerun.js';
+import { 전제칸들 } from './authoring-check-match.js';
 import { 차수상한, 차수알림, 차수읽기, 차수적기, 차수정하기, 차수표시, 회귀들, 회귀말 } from './authoring-rounds.js';
 import { 교대알림찍기 } from './authoring-main-handoff.js';
 import { 웹묶음계정, 케이스가쓴계정번호들 } from './authoring-web-accounts.js';
@@ -357,7 +358,9 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
 
   const 뒤 = 읽기();
   const 이번파일 = new Set(차례들.flatMap((c) => c.파일들));
-  const 반복 = 웹호출기록(결과폴더, 이번웹줄들(이번파일, 뒤.찾기, 기기들, 돈기록, 대상, 시작), 시작, 차수 === null ? null : 차수표시(차수읽기(결과폴더, 웹기록머리), false));
+  // 전제 칸 확인이 Fail 한 줄은 전제 확인 Fail 로 표시한다(앱 · 게임과 같다)
+  const 이번줄들 = 준비붙이기(이번웹줄들(이번파일, 뒤.찾기, 기기들, 돈기록, 대상, 시작), (f, t) => 전제칸들(케이스들.find((c) => c.경로 === f)?.글 ?? '', t));
+  const 반복 = 웹호출기록(결과폴더, 이번줄들, 시작, 차수 === null ? null : 차수표시(차수읽기(결과폴더, 웹기록머리), false));
   const { 대상: 뒤대상, 멈춘: 멈춘뒤 } = 웹제외(결과폴더, 대상, 케이스들);
   const 남은들 = 기기들.map((기기) => 차수거르기(할일고르기(뒤대상, (파일) => 뒤.찾기(파일, 기기), 모드)));
   const 남은수 = new Set(남은들.flat()).size;
@@ -369,6 +372,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   console.log(`[돌려 보기] ${모드} · 케이스 ${Object.keys(대상).length}건 가운데 이번 ${차례들.map(말).join(' · ')} · ${Math.round((Date.now() - 시작) / 1000)}초 · 기록 ${결과폴더}`);
   // 반복 횟수는 부를 때마다 찍는다. 작성 상세 진행 기록 줄도 같은 줄이다(authoring-monitor-count · 작성-프로시저.md "반복 횟수를 실행할 때마다 보인다" · ARL D8)
   if (반복 !== null) console.log(`[돌려 보기] ${반복}`);
+  const 준비말 = 준비실패말(이번줄들, 시작);
+  if (준비말 !== null) console.log(`[돌려 보기] ${준비말}`);
   // 돌렸는데 한 건도 끝나지 않았으면 같은 명령을 다시 불러도 같다 — 케이스 문법 오류 · 브라우저 없음 같은 것이다
   if (이번파일.size > 0 && !진척) {
     console.log(`돌렸지만 끝난 케이스가 없다 — 로그를 본다: ${차례들.flatMap((c) => c.로그).join(' · ')}`);

@@ -440,6 +440,13 @@ describe('checkSpec', () => {
     expect(남은Fail보류인가('보류 — 남은 Fail 이 있어 확인 중')).toBe(false);
   });
 
+  it('K13 — 전제 칸을 만들 수단이 없는 준비 불가 보류도 --no-held 여도 막지 않는다. 작성이 해결할 길이 없다 (2026-12-09 사용자)', () => {
+    const held = '보류 — 준비 불가: 일반 회원이 잠긴 계정';
+    expect(checkSpec('x.spec.ts', spec({ held }), lines, { noHeld: true })).toEqual([]);
+    expect(남은Fail보류인가(held)).toBe(true);
+    expect(남은Fail보류인가('보류 — 준비 불가한 데이터를 찾는 중')).toBe(false);
+  });
+
   it('K13 — --no-held 여도 held 가 없으면 통과한다', () => {
     expect(checkSpec('x.spec.ts', spec(), lines, { noHeld: true })).toEqual([]);
   });

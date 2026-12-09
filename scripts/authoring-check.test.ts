@@ -278,10 +278,13 @@ describe('실행 보조 — 케이스 모양은 이번에 문장을 바꾼 케�
       const env = { AUTHORING_GATE3_DIR: 트리, AUTHORING_BASE_LIST: join(트리, 'base.z') };
       await 실행(['보조', 파일], 트리, env);
       expect(찍은[0]).toMatch(/케이스 모양 통과/);
+      // 전제 칸의 짝 확인이 없는 옛 케이스는 경고만, 문장을 바꾼 케이스는 막는다
+      expect(찍은[0]).toMatch(/전제 확인 짝 통과 · 전제 확인 짝\(앞 작성 케이스\) 경고 2줄/);
       찍은.length = 0;
       writeFileSync(join(트리, 파일), 옛글.replace("'로그인 화면'", "'로그인 화면 진입'"));
       await 실행(['보조', 파일], 트리, env);
       expect(찍은[0]).toMatch(/케이스 모양 어긋남/);
+      expect(찍은[0]).toMatch(/전제 확인 짝 어긋남 2줄/);
     } finally {
       console.log = 원래;
       rmSync(트리, { recursive: true, force: true });
