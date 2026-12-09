@@ -16,10 +16,11 @@ const 통과로적음 = /3번 돌려 보기:[^\n]*EXIT=0(?!\d)/;
 
 /**
  * 걸리면 올리지 않고 거절로 닫는 사유, 괜찮으면 null.
- * 이어하기는 앞 실행의 돌려 보기 기록을 물려받는다 — 지운 케이스 · 번호를 바꾼 케이스가 기준을 흔들지 않게 `지금tcId`(트리에 선언된 tcId)로 좁혀 센다
+ * 이어하기는 앞 실행의 돌려 보기 기록을 물려받는다 — 지운 케이스 · 번호를 바꾼 케이스가 기준을 흔들지 않게 `지금tcId`(트리에 선언된 tcId)로 좁혀 센다.
+ * 지금 held 가 달린 케이스(`보류`)도 뺀다. 3차를 다 쓴 작성은 남은 Fail 에 held 만 달 수 있어서 마지막 기록이 Fail 로 남는다. 세면 이어 작성이 늘 거절된다 (작성-원장 "깨짐과 Blocked 가 많음" · MDA #16383)
  */
-export function 받아들임거부사유(시도: 돌려보기결과, 자식출력: string, 지금tcId?: ReadonlySet<string>): string | null {
-  const 케이스 = Object.entries(시도.cases).filter(([id]) => 지금tcId === undefined || 지금tcId.has(id));
+export function 받아들임거부사유(시도: 돌려보기결과, 자식출력: string, 지금tcId?: ReadonlySet<string>, 보류?: ReadonlySet<string>): string | null {
+  const 케이스 = Object.entries(시도.cases).filter(([id]) => (지금tcId === undefined || 지금tcId.has(id)) && !(보류?.has(id) ?? false));
   if (케이스.length === 0) {
     return 통과로적음.test(자식출력)
       ? '돌려 보기에서 실제로 돈 케이스가 0건이다 — 결과 요약에는 3번 돌려 보기 EXIT=0 이라 적었지만 돌려 본 기록에 돈 케이스가 없다. 돌릴 케이스가 잡혔는지 보고 `npm run -s authoring:run -- 마지막 <폴더>` 를 다시 돌려 기록을 남긴 뒤 끝낸다'
