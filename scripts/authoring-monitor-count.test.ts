@@ -100,7 +100,7 @@ describe('실행집계기', () => {
     expect(실행집계기(임시, { 결과: () => undefined, 한가함: () => true })()).toEqual({ round: 2, pass: 2, fail: 1, total: 3 });
   });
 
-  it('폰 기록은 차례 · 폰 꼬리를 떼고 같은 회차로 · 끝 한 바퀴도 한 번 부른 것으로 센다', () => {
+  it('폰 기록은 차례 · 폰 꼬리를 떼고 같은 회차로 · 최종 확인도 한 번 부른 것으로 센다', () => {
     const 임시 = 새폴더();
     쓰기(임시, 'gate3-final-3.json', 기록글({ 'x/A.spec.ts': ['expected'] }), 1_000);
     쓰기(임시, 'gate3-game-2~폰~1.json', 기록글({ 'x/A.spec.ts': ['unexpected'] }), 2_000);

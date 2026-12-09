@@ -1,4 +1,4 @@
-// 폰 돌려 보기의 가운데부터 다시 돌기 몫 — 시작 케이스 고르기 · 끝 한 바퀴 · Fail 누적 3번 제외 · 반복 횟수 (SPEC 도메인/작성-프로시저.md "돌려 보기" · AIM-F5-01 · ARL-F2-01)
+// 폰 돌려 보기의 가운데부터 다시 돌기 몫 — 시작 케이스 고르기 · 최종 확인 · Fail 누적 3번 제외 · 반복 횟수 (SPEC 도메인/작성-프로시저.md "돌려 보기" · AIM-F5-01 · ARL-F2-01)
 // 판정 첨부 읽기 · 케이스마다 견주기는 authoring-proc-run 이 맡는다
 
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
@@ -46,11 +46,11 @@ export function 시작케이스(케이스들: readonly string[], 보류들: Read
   return 남은 === undefined || 남은 === 첫 ? null : 남은;
 }
 
-/** 끝 한 바퀴 기록의 머리 — `gate3-game-끝-3~폰~1.json`. 바퀴 번호는 도중 기록과 따로 센다 */
+/** 최종 확인 기록의 머리 — `gate3-game-끝-3~폰~1.json`. 바퀴 번호는 도중 기록과 따로 센다 */
 export const 끝머리 = (기록머리: string): string => `${기록머리}-끝`;
 
 /**
- * 끝 한 바퀴가 남은 프로시저 — 정식 실행처럼 처음부터 돈 끝 바퀴 기록이 고친 뒤에 없는 것. 3번 Fail 로 제외한 것 · 기획서와 다름 표시만 남은 것(`멈춤`)은 끝 바퀴를 한 번이라도 돌았으면 끝이다(고칠 때마다 다시 돌면 제외한 뜻이 없다).
+ * 최종 확인이 남은 프로시저 — 정식 실행처럼 처음부터 돈 최종 확인 기록이 고친 뒤에 없는 것. 3번 Fail 로 제외한 것 · 기획서와 다름 표시만 남은 것(`멈춤`)은 최종 확인을 한 번이라도 실행했으면 끝이다(고칠 때마다 다시 돌면 제외한 뜻이 없다).
  * 혼자 돌고도 못 끝낸 것(`빼기`)과 옛 꼴 파일은 뺀다 — 옛 꼴은 가운데부터 도는 일이 없다
  */
 export function 끝남은것들(대상: Record<string, number>, 판들: Map<string, 돌린판[]>, 기록머리: string, 프로시저인가: (파일: string) => boolean, 빼기: ReadonlySet<string>, 멈춤: ReadonlySet<string>): string[] {
