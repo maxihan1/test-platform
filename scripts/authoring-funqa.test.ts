@@ -13,7 +13,7 @@ import { 결과걸림, 엔진걸림 } from './authoring-funqa-check.js';
 import { 입력걸림, 파일없는맵 } from './authoring-funqa-design.js';
 import { 리포트만들기, 상한맞추기 } from './authoring-funqa-report.js';
 import { type 맵결과, type 팀결과, 맵시뮬, 팀들 } from './authoring-funqa-sim.js';
-import { 선택읽기, 앱링크길, 오류줄 } from './authoring-funqa.js';
+import { 단계표지, 선택읽기, 앱링크길, 오류줄, 표지잇기 } from './authoring-funqa.js';
 import { 맵, 설계본, 자료만들기, 자료지우기 } from './authoring-funqa.fixture.js';
 
 afterAll(자료지우기);
@@ -34,6 +34,19 @@ describe('선택 · 조합', () => {
   });
   it('캐릭터 셋이면 인원마다 중복 허용 · 순서 없는 조합이 3 · 6 · 10 · 15개다', () => {
     expect([1, 2, 3, 4].map((n) => 팀들(['보보', '루미', '캣피'], n).length)).toEqual([3, 6, 10, 15]);
+  });
+});
+
+describe('단계 표지', () => {
+  it('fun QA 표지는 진척 표와 서버 단계 글에 같이 적는다 — [측정] 카드가 단계 글로 지금 단계를 켠다(12-09 #16381 "케이스를 만드는 중"에 머묾)', async () => {
+    const 진척: string[] = [];
+    const 단계글: string[] = [];
+    const 표지 = 표지잇기((x) => void 진척.push(x), (x) => Promise.resolve(void 단계글.push(x)));
+    표지(단계표지.설계);
+    표지(단계표지.시뮬);
+    await Promise.resolve();
+    expect(진척).toEqual(['fun QA 엔진 설계', 'fun QA 시뮬레이션']);
+    expect(단계글).toEqual(['fun QA 엔진 설계', 'fun QA 시뮬레이션']);
   });
 });
 

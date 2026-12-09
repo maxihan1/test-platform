@@ -25,6 +25,14 @@ export const 설계마감ms = 30 * 60_000;
 /** 시뮬 프로세스 수 — 화면 예상 시간도 이 수로 나눈다 */
 export const 동시 = 4;
 export const 단계표지 = { 설계: 'fun QA 엔진 설계', 시뮬: 'fun QA 시뮬레이션', 실제: 'fun QA 실제 플레이', 리포트: 'fun QA 리포트' } as const;
+/**
+ * fun QA 표지는 진척 표와 서버 단계 글(stage)에 같이 적는다 — [측정] 카드는 stage 로 지금 단계를 켠다.
+ * 진척 표에만 적으면 stage 가 "케이스를 만드는 중"에 머물러 카드가 아무 단계도 안 켠다(12-09 #16381). 못 올리면 박동이 같은 글을 다시 보낸다
+ */
+export const 표지잇기 = (진척표지: (이름: string) => void, 단계: (글: string) => Promise<unknown>) => (이름: string): void => {
+  진척표지(이름);
+  단계(이름).catch((e: unknown) => console.error(`[작성] fun QA 단계 글을 못 올렸다(${이름}): ${e instanceof Error ? e.message : String(e)}`));
+};
 
 /** 작성 요청 params 의 맵 · 인원 선택 — 결정 47 전 요청이면 null */
 export function 선택읽기(params: unknown): 선택 | null {
