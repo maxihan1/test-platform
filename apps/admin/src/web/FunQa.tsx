@@ -82,7 +82,8 @@ function 상세({ service, 번호 }: { service: string; 번호: number }) {
   const 곳 = 리포트.stages.find((s) => s.key === 고른);
   const 메타 = [
     <a key="back" href="#/funqa">{t('← 리포트 목록')}</a>,
-    <a key="id" href={`#/authoring/${String(request.id)}`}>{t('작성 #{번호}', { 번호: request.id })}</a>,
+    // 측정은 [테스트 작성] 상세로 보내지 않는다(2026-12-09 사용자) — 번호는 글자로만
+    <span key="id">{t('측정 #{번호}', { 번호: request.id })}</span>,
     ...(리포트.build === undefined ? [] : [<span key="build">{t('빌드 {빌드}', { 빌드: 리포트.build })}</span>]),
     ...(request.finishedAt === null ? [] : [<span key="at">{t('완료 {시각}', { 시각: when(request.finishedAt, 언어) })}</span>]),
     <span key="plays">{t('플레이 {수}회', { 수: 플레이합(리포트.stages) })}</span>,

@@ -23,6 +23,7 @@ export const 펀QA말: Record<string, string> = {
   '게임 기능 작성이 완료되어야 fun QA 를 작성할 수 있습니다': 'Finish a game feature request first to write fun QA',
   'fun QA 는 게임 애플리케이션에만 있습니다': 'fun QA is only for game applications',
   '작성 #{번호}': 'Request #{번호}',
+  '측정 #{번호}': 'Measurement #{번호}',
   '빌드 {빌드}': 'Build {빌드}',
   '완료 {시각}': 'Done {시각}',
   '플레이 {수}회': '{수} plays',

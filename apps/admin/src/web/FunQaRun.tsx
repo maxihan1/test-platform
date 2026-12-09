@@ -193,7 +193,7 @@ export function FunQaRun({ service }: { service: string }) {
                       <td>{범위글(r, t)}</td>
                       <td>
                         {t(상태글[r.status] ?? r.status)}
-                        {r.status === 'FAILED' && r.error !== null ? <small className="fq-caveat"> {r.error}</small> : null}
+                        {r.status === 'FAILED' && r.error !== null ? <small className="fq-caveat"> {r.error.split('\n')[0]}</small> : null}
                       </td>
                       <td>{r.requestedByName}</td>
                       <td>{r.status === 'DONE' ? <a href={`#/funqa/${String(r.replayOf ?? r.id)}`}>{t('리포트')}</a> : null}</td>

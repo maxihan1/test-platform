@@ -83,7 +83,7 @@ describe('fun QA 화면 (도메인/게임 결정 42)', () => {
     render(<FunQa service="ARW" 번호={77} />);
     expect(await screen.findByRole('heading', { level: 1, name: /리포트 #77/ })).toBeTruthy();
     expect(screen.getByText('← 리포트 목록').getAttribute('href')).toBe('#/funqa');
-    expect(screen.getByText('작성 #77').getAttribute('href')).toBe('#/authoring/77');
+    expect(screen.getByText('측정 #77').closest('a')).toBeNull();
     expect(screen.getByText('빌드 59')).toBeTruthy();
     expect(screen.getByText('플레이 22회')).toBeTruthy();
     expect(screen.queryByRole('tab')).toBeNull();
