@@ -95,7 +95,8 @@ export function 실제덧붙이기(r: 펀QA리포트, 실제들: ReadonlyMap<str
   const cells = r.sim.cells.map((c) => {
     const 맵 = c.stage.endsWith('@1P') ? c.stage.slice(0, -'@1P'.length) : undefined;
     const 새 = 맵 === undefined ? undefined : 실제들.get(맵);
-    return 새 === undefined ? c : { ...c, actual: 새 };
+    // 플레이하지 못한(none) 다시 플레이가 앞에 플레이한 결과를 지우지 않게 한다 — PC 가 없거나 세션이 못 뜬 다시 플레이도 DONE 이라 지금 리포트가 된다
+    return 새 === undefined || (새.result === 'none' && c.actual !== undefined && c.actual.result !== 'none') ? c : { ...c, actual: 새 };
   });
   const 모든실제 = new Map(cells.flatMap((c) => (c.actual === undefined ? [] : [[c.stage, c.actual] as const])));
   const 끝말 = '확인하지 않았습니다.';

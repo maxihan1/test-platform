@@ -1,7 +1,7 @@
 // fun QA 작성의 DB 질의와 끝내기 검사 — 시작 문턱 · 가장 늦게 끝난 리포트 · result.funQa 판정 (도메인/작성 §7 · 도메인/게임 §3.10 결정 42)
 
 import { type 펀QA리포트, 리포트검사, 저장된리포트, 펀QA인가 } from './funQa.js';
-import { type 펀QA선택지, 펀QA선택지만들기 } from './funQaOptions.js';
+import { type 펀QA선택지, 선택맞나, 펀QA선택지만들기 } from './funQaOptions.js';
 import { type 펀QA작전, 원래측정, 작전검사, 저장된작전 } from './funQaPlan.js';
 
 export { 저장된리포트 } from './funQa.js';
@@ -37,15 +37,21 @@ export interface 최신펀QA {
   result: unknown;
 }
 
+/** 원래 측정(번호 글 식)을 replayOf 로 건 측정 가운데 가장 늦게 끝난 것의 리포트 — 없으면 NULL */
+const 덧붙인리포트 = (번호: string) => `(SELECT b.result->'funQa' FROM authoring_request b
+    WHERE b.service_id = a.service_id AND b.params->>'replayOf' = ${번호} AND b.status = 'DONE' AND b.discarded_at IS NULL
+    ORDER BY b.finished_at DESC NULLS LAST, b.id DESC LIMIT 1)`;
+
 /**
- * 그 애플리케이션에서 가장 늦게 끝난 fun QA DONE(폐기 안 됨) 하나. 실제 플레이만 한 측정도 원래 리포트에 결과를 덧붙인 리포트 전체라
- * 가장 늦은 것이 가장 새 결과다
+ * 그 애플리케이션에서 가장 늦게 끝난 원래 측정(fun QA DONE · 폐기 안 됨 · 실제 플레이만 한 측정이 아님) 하나. result 는 그 측정의 지금 리포트(실제 플레이만 한 측정이 덧붙인 것)다.
+ * 옛 측정을 나중에 다시 플레이해도 최신이 그 옛 측정으로 바뀌지 않고, 번호는 늘 [리포트] 상세로 열리는 원래 측정 번호다 (게임-플레이 "fun QA 작성" "작전 저장 · 실제 플레이만 다시")
  */
 export async function 최신펀QA읽기(서비스: number): Promise<최신펀QA | null> {
   const r = await (await db()).query<{ id: string; finished_at: Date | null; requested_by_name: string; build_no: string | null; result: unknown }>(
-    `SELECT id, finished_at, requested_by_name, build_no, result FROM authoring_request
-      WHERE service_id = $1 AND params->>'funQa' = 'true' AND status = 'DONE' AND discarded_at IS NULL
-      ORDER BY finished_at DESC NULLS LAST, id DESC LIMIT 1`,
+    `SELECT a.id, a.finished_at, a.requested_by_name, a.build_no, jsonb_build_object('funQa', COALESCE(${덧붙인리포트('a.id::text')}, a.result->'funQa')) AS result
+       FROM authoring_request a
+      WHERE a.service_id = $1 AND a.params->>'funQa' = 'true' AND a.status = 'DONE' AND a.discarded_at IS NULL AND NOT (a.params ? 'replayOf')
+      ORDER BY a.finished_at DESC NULLS LAST, a.id DESC LIMIT 1`,
     [서비스],
   );
   const 줄 = r.rows[0];
@@ -76,10 +82,6 @@ export interface 측정리포트 extends 최신펀QA {
   plans: string[];
 }
 
-const 덧붙인리포트 = (번호: string) => `(SELECT b.result->'funQa' FROM authoring_request b
-    WHERE b.service_id = a.service_id AND b.params->>'replayOf' = ${번호} AND b.status = 'DONE' AND b.discarded_at IS NULL
-    ORDER BY b.finished_at DESC NULLS LAST, b.id DESC LIMIT 1)`;
-
 /** 원래 측정과 지금 리포트 — 실제 플레이만 하는 측정의 원래 번호가 아니면(다른 애플리케이션 · 끝나지 않음 · 그 자체가 다시 플레이) null */
 async function 원래측정읽기(서비스: number, 번호: number): Promise<(최신펀QA & { report: unknown; plans: 펀QA작전 | null }) | null> {
   const r = await (await db()).query<{ id: string; finished_at: Date | null; requested_by_name: string; build_no: string | null; result: unknown; report: unknown }>(
@@ -92,10 +94,17 @@ async function 원래측정읽기(서비스: number, 번호: number): Promise<(�
   return { id: Number(줄.id), finishedAt: 줄.finished_at?.toISOString() ?? null, requestedByName: 줄.requested_by_name, buildNo: 줄.build_no, result: 줄.result, report: 줄.report, plans: 저장된작전(줄.result) };
 }
 
+/** 실제 플레이는 Windows PC 게임만 한다 — 다른 게임은 작전이 있어도 다시 플레이할 맵이 없다(늘 none 으로 끝나 앞 결과만 덮는다) */
+async function 윈도우게임인가(서비스: number): Promise<boolean> {
+  const r = await (await db()).query<{ win: boolean }>(`SELECT game_platform = 'windows' AS win FROM service WHERE id = $1`, [서비스]);
+  return r.rows[0]?.win === true;
+}
+
 export async function 측정리포트읽기(서비스: number, 번호: number, 접두사: string): Promise<측정리포트 | null> {
   const 원래 = await 원래측정읽기(서비스, 번호);
   if (원래 === null) return null;
-  return { ...원래, report: 저장된리포트({ funQa: 원래.report }, 접두사), plans: Object.keys(원래.plans?.maps ?? {}) };
+  const plans = (await 윈도우게임인가(서비스)) ? Object.keys(원래.plans?.maps ?? {}) : [];
+  return { ...원래, report: 저장된리포트({ funQa: 원래.report }, 접두사), plans };
 }
 
 /** 실제 플레이만 하는 측정의 에이전트 몫 — 원래 측정의 지금 리포트와 고른 맵의 작전 */
@@ -106,32 +115,54 @@ export async function 다시플레이자료(서비스: number, 번호: number, �
   return { report, plans: { world: 원래.plans.world, maps: Object.fromEntries(맵들.map((m) => [m, 원래.plans!.maps[m]!])) } };
 }
 
+export interface 원래빌드 { buildNo: string; buildEnv: string }
+
 /**
- * 실제 플레이만 하는 측정 요청이 맞나 — 원래 측정이 이 애플리케이션의 끝난 fun QA 이고, 맵이 그 측정에 작전이 저장된 맵이며, 인원은 1P 하나다.
- * 맞으면 원래 측정의 빌드(같은 빌드로 플레이한다), 틀리면 null
+ * 실제 플레이만 하는 측정 요청이 맞나 — Windows PC 게임이고, 원래 측정이 이 애플리케이션의 끝난 fun QA 이고, 맵이 그 측정에 작전이 저장된 맵이며, 인원은 1P 하나다.
+ * 맞으면 원래 측정의 빌드(같은 빌드로 플레이한다 · 없으면 null), 틀리면 undefined
  */
-export async function 다시플레이맞나(서비스: number, 값: Record<string, unknown>): Promise<{ buildNo: string | null; buildEnv: string | null } | null> {
+async function 다시플레이맞나(서비스: number, 값: Record<string, unknown>): Promise<원래빌드 | null | undefined> {
   const 번호 = 원래측정(값);
   const 맵 = 값.maps;
-  if (번호 === null || Object.hasOwn(값, 'play') || !Array.isArray(맵) || 맵.length === 0 || new Set(맵).size !== 맵.length) return null;
-  if (!Array.isArray(값.players) || 값.players.length !== 1 || 값.players[0] !== 1) return null;
+  if (번호 === null || Object.hasOwn(값, 'play') || !Array.isArray(맵) || 맵.length === 0 || new Set(맵).size !== 맵.length) return undefined;
+  if (!Array.isArray(값.players) || 값.players.length !== 1 || 값.players[0] !== 1 || !(await 윈도우게임인가(서비스))) return undefined;
   const 원래 = await 원래측정읽기(서비스, 번호);
-  if (원래?.plans == null || !맵.every((m) => typeof m === 'string' && 원래.plans!.maps[m] !== undefined)) return null;
+  if (원래?.plans == null || !맵.every((m) => typeof m === 'string' && 원래.plans!.maps[m] !== undefined)) return undefined;
   const r = await (await db()).query<{ build_env: string | null }>('SELECT build_env FROM authoring_request WHERE id = $1', [번호]);
-  return { buildNo: 원래.buildNo, buildEnv: r.rows[0]?.build_env ?? null };
+  const env = r.rows[0]?.build_env ?? null;
+  return 원래.buildNo === null || env === null ? null : { buildNo: 원래.buildNo, buildEnv: env };
+}
+
+/**
+ * fun QA 새 작성 요청 판정(자료 · 대조 · 패드 검사 뒤) — 막히면 응답 코드와 오류, 아니면 실제 플레이만 하는 측정이 새 행에 적을 원래 빌드(아니면 null).
+ * 시작 문턱은 GET /authoring/funqa 의 canStart 와 같은 함수다 (작성-통로 §7 params.funQa · 게임-플레이 "fun QA 작성")
+ */
+export async function 펀QA요청판정(서비스: number, 값: Record<string, unknown>): Promise<{ code: 400 | 409; error: string } | { 빌드: 원래빌드 | null }> {
+  if (!(await 게임인가(서비스))) return { code: 400, error: 'NOT_GAME_SERVICE' };
+  if (!(await 시작할수있나(서비스))) return { code: 409, error: 'FUNQA_NEEDS_FEATURE' };
+  if (Object.hasOwn(값, 'replayOf')) {
+    const 빌드 = await 다시플레이맞나(서비스, 값);
+    return 빌드 === undefined ? { code: 400, error: 'BAD_FUNQA' } : { 빌드 };
+  }
+  if ((Object.hasOwn(값, 'play') && 값.play !== false) || !선택맞나(값, await 선택지읽기(서비스))) return { code: 400, error: 'BAD_FUNQA' };
+  return { 빌드: null };
 }
 
 /** 실제 플레이만 하는 측정의 빌드를 세울 때 적는다 — 원래 측정과 같은 빌드로 플레이하고 그 빌드의 QA 리포트에 든다 */
-export async function 펀QA빌드미리적기(번호: number, buildNo: string, buildEnv: string): Promise<void> {
-  await (await db()).query('UPDATE authoring_request SET build_no = $2, build_env = $3 WHERE id = $1', [번호, buildNo, buildEnv]);
+export async function 펀QA빌드미리적기(번호: number, 빌드: 원래빌드): Promise<void> {
+  await (await db()).query('UPDATE authoring_request SET build_no = $2, build_env = $3 WHERE id = $1', [번호, 빌드.buildNo, 빌드.buildEnv]);
 }
 
-/** 실제 플레이만 하는 측정이 설치할 빌드 — 원래 측정의 빌드 파일이 남았으면 그 app_build 번호. 지워졌으면 undefined 라 최신 빌드로 간다 */
+/**
+ * 실제 플레이만 하는 측정이 설치할 빌드 — 원래 측정(params.replayOf)의 빌드 파일이 남았으면 그 app_build 번호. 지워졌으면 undefined 라 최신 빌드로 간다.
+ * 이 행이 아니라 원래 측정을 본다 — 다시 실행(RERUN) 행은 빌드를 미리 적지 않는다
+ */
 export async function 다시플레이빌드(번호: number): Promise<number | undefined> {
   const r = await (await db()).query<{ id: string }>(
     `SELECT b.id FROM authoring_request a
-       JOIN app_build b ON b.service_id = a.service_id AND b.env = a.build_env AND b.build_no = a.build_no AND b.file_path IS NOT NULL
-      WHERE a.id = $1 AND a.params ? 'replayOf' ORDER BY b.id DESC LIMIT 1`,
+       JOIN authoring_request o ON o.id::text = a.params->>'replayOf' AND o.service_id = a.service_id
+       JOIN app_build b ON b.service_id = o.service_id AND b.env = o.build_env AND b.build_no = o.build_no AND b.file_path IS NOT NULL
+      WHERE a.id = $1 ORDER BY b.id DESC LIMIT 1`,
     [번호],
   );
   return r.rows[0] === undefined ? undefined : Number(r.rows[0].id);
@@ -154,19 +185,20 @@ export interface 측정줄 {
   played: number | null;
 }
 
-/** 측정 목록 — 최근 것부터 50개. 초안(DRAFT) · 폐기한 측정은 빼다 */
-export async function 측정목록(서비스: number): Promise<측정줄[]> {
+/** 측정 목록 — 최근 것부터 50개. 초안(DRAFT) · 폐기한 측정은 뺀다. 리포트만이면 끝난 원래 측정만 50개다([리포트] 목록 · 다시 플레이 · 실패가 자리를 먹지 않게) */
+export async function 측정목록(서비스: number, 리포트만 = false): Promise<측정줄[]> {
   const r = await (await db()).query<{
     id: string; status: string; created_at: Date; finished_at: Date | null; build_no: string | null; params: Record<string, unknown>; requested_by_name: string; stage: string | null;
     cleared1p: string | null; played: string | null;
   }>(
     `SELECT a.id, a.status, a.created_at, a.finished_at, a.build_no, a.params, a.requested_by_name, a.stage,
-            CASE WHEN jsonb_typeof(x.rep->'stages') = 'array' THEN (SELECT count(*) FROM jsonb_array_elements(x.rep->'stages') s WHERE s->>'key' LIKE '%@1P' AND (s->>'cleared')::numeric > 0) END AS cleared1p,
+            CASE WHEN jsonb_typeof(x.rep->'stages') = 'array' THEN (SELECT count(*) FROM jsonb_array_elements(x.rep->'stages') s WHERE s->>'key' LIKE '%@1P' AND jsonb_typeof(s->'cleared') = 'number' AND (s->>'cleared')::numeric > 0) END AS cleared1p,
             CASE WHEN jsonb_typeof(x.rep->'stages') <> 'array' OR x.rep IS NULL THEN NULL WHEN jsonb_typeof(x.rep->'sim'->'cells') = 'array' THEN (SELECT count(*) FROM jsonb_array_elements(x.rep->'sim'->'cells') c WHERE c->'actual' IS NOT NULL AND c->'actual'->>'result' <> 'none') ELSE 0 END AS played
        FROM authoring_request a
        LEFT JOIN LATERAL (SELECT COALESCE(${덧붙인리포트('a.id::text')}, a.result->'funQa') AS rep) x
               ON a.status = 'DONE' AND a.params ? 'maps' AND NOT (a.params ? 'replayOf')
       WHERE a.service_id = $1 AND a.params->>'funQa' = 'true' AND a.status <> 'DRAFT' AND a.discarded_at IS NULL
+        ${리포트만 ? `AND a.status = 'DONE' AND NOT (a.params ? 'replayOf')` : ''}
       ORDER BY a.id DESC LIMIT 50`,
     [서비스],
   );

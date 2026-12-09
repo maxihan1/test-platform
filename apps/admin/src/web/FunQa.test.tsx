@@ -323,7 +323,7 @@ describe('fun QA 시뮬 화면 (결정 47)', () => {
     const 비교 = within(구획('시뮬 예측 vs 실제 플레이 (Sim vs Actual)'));
     expect((비교.getByRole('button', { name: '실제 플레이' }) as HTMLButtonElement).disabled).toBe(true);
     expect(비교.queryByRole('button', { name: /미플레이 맵/ })).toBeNull();
-    expect(비교.getByText('최선 작전을 저장하기 전에 측정한 리포트라 여기서 실제 플레이를 시작할 수 없습니다. [측정]에서 다시 측정하세요')).toBeTruthy();
+    expect(비교.getByText('저장된 최선 작전이 없어 여기서 실제 플레이를 시작할 수 없습니다. 실제 플레이는 Windows PC 게임에서 최선 작전을 저장한 측정만 할 수 있습니다')).toBeTruthy();
   });
 
   it('실제 플레이 결과가 있는 칸마다 시뮬 예측과 실제를 나란히 보이고, 예측과 다르면 다름 배지와 이유 · [다시 플레이]를 단다', async () => {

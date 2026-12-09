@@ -165,5 +165,8 @@ describe('리포트에 실제 플레이', () => {
     expect(r.sim?.cells.find((c) => c.stage === `${맵}@2P`)).toEqual(원래.sim?.cells.find((c) => c.stage === `${맵}@2P`));
     expect(r.caveat).toBe(`혼자(1P) 클리어한 맵 1곳만 최선 작전으로 실제 한 번 플레이했고 그중 1곳을 클리어했습니다. 나머지 칸은 시뮬레이션 결과이고 실제 플레이로 확인하지 않았습니다. ${뒤}`);
     expect(실제덧붙이기({ ...원래, sim: undefined }, new Map([[맵, 깸]])).sim).toBeUndefined();
+    // 다시 플레이가 PC 를 못 써 none 으로 끝나도 앞에 플레이한 결과는 남는다
+    const 못함다시 = 실제덧붙이기(r, new Map([[맵, 못함('PC 를 쓸 수 없어 플레이하지 못했습니다')]]));
+    expect(못함다시.sim?.cells.find((c) => c.stage === `${맵}@1P`)?.actual).toEqual(깸);
   });
 });

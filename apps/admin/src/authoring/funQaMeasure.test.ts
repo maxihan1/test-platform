@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import authoringAgentRoutes from './agentRoutes.js';
 import funQaRoutes from './funQaRoutes.js';
+import { 다시플레이빌드 } from './funQaStore.js';
 import authoringRoutes from './routes.js';
 
 const 연결 = process.env.DATABASE_URL;
@@ -48,6 +49,8 @@ describe.skipIf(연결 === undefined)('fun QA 측정 · 리포트 통로', () =>
   const 치우기 = async () => {
     await q('DELETE FROM qa_report WHERE service_id = $1', [서비스]);
     await q('DELETE FROM authoring_request WHERE service_id = $1', [서비스]);
+    await q('DELETE FROM app_build WHERE service_id = $1', [서비스]);
+    await q(`UPDATE service SET game_platform = 'windows' WHERE id = $1`, [서비스]);
   };
 
   beforeAll(async () => {
@@ -143,5 +146,41 @@ describe.skipIf(연결 === undefined)('fun QA 측정 · 리포트 통로', () =>
     expect(답.json()).toEqual({ report: 리포트(), plans: 작전 });
     const 보통 = await 넣기({ status: 'RUNNING', params: 측정 });
     expect((await app.inject({ method: 'GET', url: `/api/authoring/requests/${보통}/funqa-replay?service=${접두사}` })).json()).toEqual({ error: 'NOT_REPLAY' });
+  });
+
+  it('[리포트] 목록(reports=1)은 끝난 원래 측정만 50개다 — 다시 플레이 · 실패가 자리를 먹지 않는다. 형이 틀린 cleared 도 목록을 깨지 않는다', async () => {
+    const 원래 = await 끝난측정();
+    await 넣기({ status: 'DONE', params: { ...측정, maps: ['stage:Winter'], replayOf: 원래 }, result: { funQa: 리포트(깸) } });
+    await 넣기({ status: 'FAILED', params: 측정 });
+    const 이상한 = await 넣기({ status: 'DONE', params: 측정, result: { funQa: { ...리포트(), stages: [{ key: 'stage:X@1P', name: 'X', plays: 1, cleared: 'x' }] } } });
+    const 답 = await app.inject({ method: 'GET', url: `/api/authoring/funqa/runs?service=${접두사}&reports=1` });
+    expect(답.json<{ runs: { id: number; cleared1P: number | null }[] }>().runs.map((r) => [r.id, r.cleared1P])).toEqual([[이상한, 0], [원래, 1]]);
+  });
+
+  it('id 없이 읽는 최신 리포트는 가장 늦게 끝난 원래 측정이고 그 측정의 지금 리포트다 — 옛 측정을 나중에 다시 플레이해도 바뀌지 않는다', async () => {
+    const 옛 = await 끝난측정();
+    const 새 = await 끝난측정({ result: { funQa: 리포트(깸) } });
+    await q(`UPDATE authoring_request SET finished_at = now() + interval '1 hour' WHERE id = $1`, [새]);
+    await 넣기({ status: 'DONE', params: { ...측정, maps: ['stage:Winter'], replayOf: 옛 }, result: { funQa: 리포트({ ...깸, result: 'fail' }) } });
+    await q(`UPDATE authoring_request SET finished_at = now() + interval '2 hour' WHERE params->>'replayOf' = $1`, [String(옛)]);
+    expect((await app.inject({ method: 'GET', url: `/api/authoring/funqa?service=${접두사}` })).json()).toMatchObject({ request: { id: 새 }, report: 리포트(깸) });
+  });
+
+  it('Windows PC 게임이 아니면 작전이 있어도 실제 플레이만 하는 측정을 받지 않고 상세의 plans 가 빈다', async () => {
+    await 넣기({ kind: 'MERGE', status: 'DONE', source: await 넣기({ status: 'DONE' }) });
+    const 원래 = await 끝난측정();
+    await q(`UPDATE service SET game_platform = 'android' WHERE id = $1`, [서비스]);
+    expect((await 요청({ funQa: true, replayOf: 원래, maps: ['stage:Winter'], players: [1] })).json()).toEqual({ error: 'BAD_FUNQA' });
+    expect((await app.inject({ method: 'GET', url: `/api/authoring/funqa?service=${접두사}&id=${원래}` })).json()).toMatchObject({ plans: [] });
+  });
+
+  it('실제 플레이만 하는 측정과 그 다시 실행은 원래 측정의 빌드 파일을 설치하고, 파일이 지워졌으면 다른 빌드로 가지 않는다', async () => {
+    const 원래 = await 끝난측정();
+    const b = await q<{ id: string }>(`INSERT INTO app_build (service_id, env, build_no, file_path, uploaded_by) VALUES ($1, 'qa', '59', 'x.zip', 'xfm-맥'), ($1, 'qa', '61', 'y.zip', 'xfm-맥') RETURNING id`, [서비스]);
+    const 실패 = await 넣기({ status: 'FAILED', params: { ...측정, maps: ['stage:Winter'], replayOf: 원래 } });
+    const 다시 = await 넣기({ kind: 'RERUN', status: 'RUNNING', source: 실패, params: { ...측정, maps: ['stage:Winter'], replayOf: 원래 } });
+    expect(await 다시플레이빌드(다시)).toBe(Number(b.rows[0]!.id));
+    await q(`UPDATE app_build SET file_path = NULL, app_url = NULL WHERE id = $1`, [b.rows[0]!.id]);
+    expect(await 다시플레이빌드(다시)).toBeUndefined();
   });
 });

@@ -1643,7 +1643,7 @@ export const api = {
   /** 게임 fun QA — 리포트(번호를 주면 그 측정, 없으면 가장 늦은 것)와 새 측정을 걸 수 있는지 (도메인/작성-통로 §7 `GET /api/authoring/funqa`) */
   getFunQa: (service: string, id?: number) => call<FunQa응답>(`/authoring/funqa?service=${encodeURIComponent(service)}${id === undefined ? '' : `&id=${String(id)}`}`),
   /** fun QA 측정 기록 — 최근 것부터 50개. 진행 중이면 stage 가 지금 단계다 (도메인/작성-통로 §7 `GET /api/authoring/funqa/runs`) */
-  listFunQaRuns: (service: string) => call<{ runs: FunQa실행[] }>(`/authoring/funqa/runs?service=${encodeURIComponent(service)}`),
+  listFunQaRuns: (service: string, 리포트만 = false) => call<{ runs: FunQa실행[] }>(`/authoring/funqa/runs?service=${encodeURIComponent(service)}${리포트만 ? '&reports=1' : ''}`),
 
   /** 파일 바이트를 그대로 보낸다. 이름은 본문에 자리가 없어 주소에 싣는다 */
   uploadAuthoringAsset: (service: string, id: number, file: File) =>

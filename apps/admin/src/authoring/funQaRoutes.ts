@@ -31,11 +31,12 @@ export default async function funQaRoutes(app: FastifyInstance): Promise<void> {
     };
   });
 
-  app.get<{ Querystring: { service?: string } }>('/authoring/funqa/runs', async (req, reply) => {
+  // reports=1 이면 끝난 원래 측정만 — [리포트] 목록
+  app.get<{ Querystring: { service?: string; reports?: string } }>('/authoring/funqa/runs', async (req, reply) => {
     const 서비스 = await 서비스번호(req, reply);
     if (서비스 === null) return reply;
     if (!(await 게임인가(서비스))) return reply.code(400).send({ error: 'NOT_GAME_SERVICE' });
-    return { runs: await 측정목록(서비스) };
+    return { runs: await 측정목록(서비스, req.query.reports === '1') };
   });
 
   // 실제 플레이만 하는 측정 — 원래 측정의 지금 리포트와 고른 맵의 1P 최선 작전. 에이전트가 플레이한 결과를 그 리포트에 덧붙여 끝낸다

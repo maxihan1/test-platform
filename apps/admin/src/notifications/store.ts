@@ -2,6 +2,7 @@
 // 서비스 경계는 호출부가 넘긴 서비스 목록이 전부다. 여기서는 그 밖의 서비스 행을 읽지 않는다
 
 import { 다섯단계인가, 작성예상 } from '../authoring/eta.js';
+import { 원래측정 } from '../authoring/funQaPlan.js';
 import { 사슬식, 오류첫줄 } from '../authoring/history.js';
 import { 작성제목, type 펀QA알림셈, 펀QA알림셈읽기 } from '../authoring/notify.js';
 import { 실행남은시간 } from '../execution/eta.js';
@@ -137,8 +138,7 @@ interface 작성행 {
   fun_qa: boolean;
   /** fun QA DONE 행의 스테이지 줄만 — 그 밖은 null. 리포트 전체(지표 · 로그)는 종을 볼 때마다 읽기엔 무겁다 */
   funqa_stages: unknown;
-  /** fun QA 리포트 번호 — 사슬 최신 행, 실제 플레이만 한 측정이면 원래 측정 */
-  report_id: string;
+  report_id: string; // fun QA 리포트 번호 — 사슬 최신 행, 실제 플레이만 한 측정이면 원래 측정
   status: 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED' | 'STOPPED' | 'DRAFT';
   stage: string | null;
   started_at: Date | null;
@@ -261,7 +261,7 @@ export async function 알림(
         stage: 줄.stage,
         startedAt: 줄.started_at?.toISOString() ?? null,
         fiveSteps: 다섯,
-        expected: 다섯 ? (예상.get(예상열쇠(줄)) ?? null) : null,
+        expected: 다섯 && 원래측정(줄.params) === null ? (예상.get(예상열쇠(줄)) ?? null) : null,
       };
     }),
   ];

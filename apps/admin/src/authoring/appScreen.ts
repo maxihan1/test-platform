@@ -127,8 +127,10 @@ export default async function appScreenAgentRoutes(app: FastifyInstance): Promis
     if ((await 게임서비스인가(행.serviceId)) !== 게임만) return { ...비움, [칸]: null };
     const PC게임 = 게임만 && (await 게임칸읽기(행.serviceId))?.gamePlatform === 'windows';
     const 줄 = await 작성앱줄(행);
-    // 실제 플레이만 하는 fun QA 측정은 원래 측정의 빌드로 플레이한다 — 시뮬레이션한 빌드와 플레이한 빌드가 같게 (게임-플레이 "fun QA 작성")
-    const 고정 = 게임만 && 원래측정(행.params) !== null ? await 다시플레이빌드(행.id) : undefined;
+    // 실제 플레이만 하는 fun QA 측정은 원래 측정의 빌드로만 플레이한다. 그 빌드 파일이 지워졌으면 다른 빌드로 가지 않는다 — 결과가 원래 빌드 리포트에 붙는다 (게임-플레이 "fun QA 작성")
+    const 다시 = 게임만 && 원래측정(행.params) !== null;
+    const 고정 = 다시 ? await 다시플레이빌드(행.id) : undefined;
+    if (다시 && 고정 === undefined) return { screen: null, reason: '원래 측정의 빌드 파일이 없어 같은 빌드로 플레이할 수 없다', game: null };
     const 깐 = 줄 === null ? null : await 깔앱(행.serviceId, 줄.env, 줄.appPath, 고정);
     if (게임만 && 줄 !== null && 깐 !== null) await 펀QA빌드적기(행, 줄.env, 깐.buildNo);
     const appPath = 깐?.링크 ?? null;

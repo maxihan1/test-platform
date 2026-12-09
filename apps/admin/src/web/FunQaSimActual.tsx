@@ -143,7 +143,7 @@ export function 실제플레이탭({ service, 번호, 리포트, sim, plans }: {
         )}
       </div>
       {오류 === null ? null : <p className="fq-caveat" role="alert">{오류}</p>}
-      {클리어.length > 0 && plans.length === 0 ? <p className="fqs-note">{t('최선 작전을 저장하기 전에 측정한 리포트라 여기서 실제 플레이를 시작할 수 없습니다. [측정]에서 다시 측정하세요')}</p> : null}
+      {클리어.length > 0 && plans.length === 0 ? <p className="fqs-note">{t('저장된 최선 작전이 없어 여기서 실제 플레이를 시작할 수 없습니다. 실제 플레이는 Windows PC 게임에서 최선 작전을 저장한 측정만 할 수 있습니다')}</p> : null}
       {클리어.length === 0 ? <p className="fqs-note">{t('혼자(1P) 클리어한 맵이 없어 실제로 플레이할 맵이 없습니다')}</p> : null}
       <div className="fqs-two">
         {클리어.map((s) => {

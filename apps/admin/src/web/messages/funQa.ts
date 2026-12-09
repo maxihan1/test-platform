@@ -154,7 +154,7 @@ export const 펀QA말: Record<string, string> = {
   '혼자(1P) 클리어한 맵마다 시뮬레이션이 찾은 최선 작전을 Windows PC 에서 한 번 플레이합니다. 실선은 시뮬 예측, 점선은 실제 플레이의 웨이브별 거점 HP 입니다': 'Each map cleared solo (1P) is played once on a Windows PC with the best plan the simulation found. The solid line is the simulated Base HP per wave and the dashed line is the actual play',
   '미플레이 맵 {수}곳 실제 플레이': 'Play {수} unplayed maps',
   'Windows PC 를 할당해 빌드를 설치하고 최선 작전대로 게임을 플레이합니다 · 한 번에 최대 60분': 'Assigns a Windows PC, installs the build and plays with the best plan · up to 60 min at a time',
-  '최선 작전을 저장하기 전에 측정한 리포트라 여기서 실제 플레이를 시작할 수 없습니다. [측정]에서 다시 측정하세요': 'This report was measured before best plans were saved, so actual play cannot start here. Measure again in [Measure]',
+  '저장된 최선 작전이 없어 여기서 실제 플레이를 시작할 수 없습니다. 실제 플레이는 Windows PC 게임에서 최선 작전을 저장한 측정만 할 수 있습니다': 'No best plan is saved, so actual play cannot start here. Only measurements of Windows PC games that saved best plans can be played',
   '혼자(1P) 클리어한 맵이 없어 실제로 플레이할 맵이 없습니다': 'No map was cleared solo (1P), so there is nothing to play',
   미플레이: 'Unplayed',
   '최선 작전으로 이 맵만 플레이합니다 · 최대 60분': 'Plays only this map with the best plan · up to 60 min',

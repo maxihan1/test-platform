@@ -14,7 +14,7 @@ import { Failed, Loading, useAsync, when } from './ui.js';
 function 목록({ service }: { service: string }) {
   const t = use말();
   const 언어 = use언어();
-  const 실행들 = useAsync(() => api.listFunQaRuns(service), [service]);
+  const 실행들 = useAsync(() => api.listFunQaRuns(service, true), [service]);
   if (실행들.error !== null) return <Failed error={실행들.error} />;
   if (실행들.data === null) return <Loading />;
   const 줄들 = 실행들.data.runs.filter((r) => r.status === 'DONE' && r.replayOf === null);
