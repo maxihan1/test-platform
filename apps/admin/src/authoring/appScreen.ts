@@ -13,6 +13,8 @@ import { 도는집은요청 } from '../prd/agentRoutes.js';
 import { 게임서비스인가 } from '../prd/gameMap.js';
 
 import { 펀QA인가 } from './funQa.js';
+import { 원래측정 } from './funQaPlan.js';
+import { 다시플레이빌드 } from './funQaStore.js';
 import { 게임칸읽기 } from './gamePads.js';
 import { PC빌드줄고르기, 대상줄들읽기, 앱줄고르기 } from './reverse.js';
 import { db } from './store.js';
@@ -125,7 +127,9 @@ export default async function appScreenAgentRoutes(app: FastifyInstance): Promis
     if ((await 게임서비스인가(행.serviceId)) !== 게임만) return { ...비움, [칸]: null };
     const PC게임 = 게임만 && (await 게임칸읽기(행.serviceId))?.gamePlatform === 'windows';
     const 줄 = await 작성앱줄(행);
-    const 깐 = 줄 === null ? null : await 깔앱(행.serviceId, 줄.env, 줄.appPath);
+    // 실제 플레이만 하는 fun QA 측정은 원래 측정의 빌드로 플레이한다 — 시뮬레이션한 빌드와 플레이한 빌드가 같게 (게임-플레이 "fun QA 작성")
+    const 고정 = 게임만 && 원래측정(행.params) !== null ? await 다시플레이빌드(행.id) : undefined;
+    const 깐 = 줄 === null ? null : await 깔앱(행.serviceId, 줄.env, 줄.appPath, 고정);
     if (게임만 && 줄 !== null && 깐 !== null) await 펀QA빌드적기(행, 줄.env, 깐.buildNo);
     const appPath = 깐?.링크 ?? null;
     // 게임은 앱 파일이 없으면 켤 게임이 없다 — 앱처럼 「앱 없는 서비스」로 비우면 AI 가 까닭을 모른다. PC 게임은 에이전트가 이 까닭으로 PC 를 잡기 전에 멈춘다

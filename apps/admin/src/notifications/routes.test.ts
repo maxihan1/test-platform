@@ -297,7 +297,7 @@ describe.skipIf(연결 === undefined)('알림 통로', () => {
     const 끝 = (id: number) => recent.find((n) => n.kind === 'authoring' && n.requestId === id);
     const 도는 = (id: number) => running.find((n) => n.kind === 'authoring' && n.requestId === id);
 
-    expect(끝(펀)).toMatchObject({ title: 'fun QA', prdNeedsCheck: 0, funQa: { cleared: 1, stages: 2, plays: 15 } });
+    expect(끝(펀)).toMatchObject({ title: 'fun QA', prdNeedsCheck: 0, funQa: { cleared: 1, stages: 2, plays: 15, reportId: 펀 } });
     expect(recent.find((n) => n.kind === 'authoring' && n.requestId !== 펀)).toMatchObject({ title: '테스트 작성', prdNeedsCheck: 1, funQa: null });
     expect(도는(도는펀)).toMatchObject({ title: 'fun QA', expected: { ms: 360 * 60_000, samples: 1 } });
     expect(도는(도는기능)).toMatchObject({ title: '테스트 작성', expected: { ms: 30 * 60_000, samples: 1 } });

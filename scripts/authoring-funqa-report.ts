@@ -86,6 +86,24 @@ function 상세(결과들: readonly 맵결과[], 키들: readonly string[], 실�
   return 시뮬검사(sim, new Set(키들)) === null ? { sim } : {};
 }
 
+/**
+ * 실제 플레이만 한 측정의 리포트 — 원래 리포트의 그 맵 1P 칸에 actual 을 갈아 끼우고 주의 첫 문장을 지금 칸들로 다시 쓴다.
+ * 상세가 없는 리포트(크기 상한으로 sim 을 뺀 것)는 갈아 끼울 칸이 없어 그대로다
+ */
+export function 실제덧붙이기(r: 펀QA리포트, 실제들: ReadonlyMap<string, 시뮬실제>): 펀QA리포트 {
+  if (r.sim === undefined) return r;
+  const cells = r.sim.cells.map((c) => {
+    const 맵 = c.stage.endsWith('@1P') ? c.stage.slice(0, -'@1P'.length) : undefined;
+    const 새 = 맵 === undefined ? undefined : 실제들.get(맵);
+    return 새 === undefined ? c : { ...c, actual: 새 };
+  });
+  const 모든실제 = new Map(cells.flatMap((c) => (c.actual === undefined ? [] : [[c.stage, c.actual] as const])));
+  const 끝말 = '확인하지 않았습니다.';
+  const 옛 = r.caveat ?? '';
+  const 뒤 = 옛.startsWith('혼자(1P)') || 옛.startsWith('시뮬레이션 결과이고') ? 옛.slice(옛.indexOf(끝말) + 끝말.length).trimStart() : 옛;
+  return { ...r, caveat: [실제글(모든실제), 뒤].filter((x) => x !== '').join(' ').slice(0, 1000), sim: { ...r.sim, cells } };
+}
+
 /** 주의 첫 문장 — 실제 플레이는 1P 로 클리어한 맵만 한 번 한다. 플레이한 곳이 없으면 시뮬 결과일 뿐이라고 적는다 */
 function 실제글(실제들: ReadonlyMap<string, 시뮬실제>): string {
   const 한 = [...실제들.values()].filter((x) => x.result !== 'none');

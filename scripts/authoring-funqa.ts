@@ -9,7 +9,10 @@ import type { 시뮬실제 } from '../apps/admin/src/authoring/funQaSim.js';
 import { type 맵선택지, 펀QA선택지만들기 } from '../apps/admin/src/authoring/funQaOptions.js';
 import { 결과걸림, 엔진걸림 } from './authoring-funqa-check.js';
 import { type 설계, type 선택, 선택파일, 설계파일, 설계폴더, 읽기, 입력걸림, 파일없는맵 } from './authoring-funqa-design.js';
-import { 따라갈쓰기, 못함, 실제읽기, 실제할칸들, 실제프롬프트 } from './authoring-funqa-real.js';
+import type { 펀QA작전 } from '../apps/admin/src/authoring/funQaPlan.js';
+import { 원래측정 } from '../apps/admin/src/authoring/funQaPlan.js';
+import { 따라갈쓰기, 못함, 실제읽기, 실제할칸들, 실제프롬프트, 작전만들기, 작전칸들 } from './authoring-funqa-real.js';
+import { 다시플레이흐름 } from './authoring-funqa-replay.js';
 import { 리포트만들기 } from './authoring-funqa-report.js';
 import { type 맵결과, 결과파일 } from './authoring-funqa-sim.js';
 import { 게임자리 } from './authoring-game.js';
@@ -31,7 +34,7 @@ export function 선택읽기(params: unknown): 선택 | null {
   return maps.length === 0 || players.length === 0 ? null : { maps, players };
 }
 
-const 지도받기 = async (통로: 화면통로): Promise<{ 글: string } | { 까닭: string }> => {
+export const 지도받기 = async (통로: 화면통로): Promise<{ 글: string } | { 까닭: string }> => {
   try {
     const 답 = await 부른다(통로.주소기지, 통로.토큰, `/authoring/requests/${통로.번호}/game-map`);
     const 글 = (답.몸 as { text?: unknown } | null)?.text;
@@ -188,6 +191,9 @@ export function 실제세션만들기<R extends 세션결과>(o: { 윈도우: bo
 
 /** fun QA 한 번 — 세션 결과(사용량 보고용)와 끝내기 본문. 본문이 null 이면 세션이 그쳐 호출한 쪽이 세션 결과로 끝낸다 */
 export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | null; 몸: 끝몸 | null }> {
+  // 실제 플레이만 하는 측정 — 엔진 설계 · 시뮬 없이 원래 측정의 작전으로 플레이하고 그 리포트에 덧붙인다
+  const 원래 = 원래측정(o.params);
+  if (원래 !== null) return 다시플레이흐름(o, 원래);
   const 고른 = 선택읽기(o.params)!;
   o.파일가져오기(await 빌드받기(o.통로));
   const 지도 = await 지도받기(o.통로);
@@ -217,16 +223,24 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   const 설 = 읽기<설계>(설계파일(o.자료))!;
   const 결과틀림 = await 검사실행(o.자료, '결과', o.자식, o.임시);
   if (결과틀림.length > 0) return { 띄움, 몸: { status: 'FAILED', error: `fun QA 결과 · 기준선 검사에 걸렸다 — ${결과틀림.slice(0, 5).join(' / ')}` } };
-  // 1P 로 클리어한 맵만 최선 작전으로 한 번 실제 플레이한다(2026-12-08 사용자 "1p로 성공 하는 맵만 우선")
+  // 1P 로 클리어한 맵만 최선 작전으로 한 번 실제 플레이한다(2026-12-08 사용자 "1p로 성공 하는 맵만 우선"). 작전은 플레이를 안 해도 저장한다 — [리포트]에서 실제 플레이만 다시 한다
   const 할 = 실제할칸들(실행.결과들);
+  let 작전: 펀QA작전 | null = null;
+  try {
+    if (할.length > 0) 작전 = 작전만들기(o.자료, 설, 할);
+  } catch (e) {
+    o.알린다(`1P 최선 작전을 저장하지 못했다 — 리포트만 올린다: ${e instanceof Error ? e.message : String(e)}`);
+  }
   const 실제들 = new Map<string, 시뮬실제>();
-  if (할.length > 0 && typeof o.실제세션 === 'string') for (const c of 할) 실제들.set(c.맵, 못함(o.실제세션));
-  else if (할.length > 0 && typeof o.실제세션 !== 'string') {
+  // [측정]에서 "실제 플레이까지"를 끄면(params.play false) 플레이하지 않는다 — 리포트 칸은 미플레이로 남는다
+  const 플레이할 = 할.length > 0 && (o.params as { play?: unknown }).play !== false;
+  if (플레이할 && (typeof o.실제세션 === 'string' || 작전 === null)) for (const c of 할) 실제들.set(c.맵, 못함(typeof o.실제세션 === 'string' ? o.실제세션 : '최선 작전을 만들지 못해 플레이하지 못했습니다'));
+  else if (플레이할 && 작전 !== null && typeof o.실제세션 !== 'string') {
     o.표지(단계표지.실제);
     // 실제 플레이는 덧붙이는 확인이다 — 여기서 던져도 몇 시간 돈 시뮬 리포트는 올린다
     try {
-      const 해시들 = 따라갈쓰기(o.자료, 설, 할, o.자식);
-      const 플레이 = await o.실제세션(실제프롬프트(o.폴더, o.자료, 할, 맵이름));
+      const 해시들 = 따라갈쓰기(o.자료, 작전, o.자식);
+      const 플레이 = await o.실제세션(실제프롬프트(o.폴더, o.자료, 작전칸들(작전), 맵이름));
       if (플레이.멈춤) return { 띄움: 플레이.띄움, 몸: null };
       띄움 = 플레이.띄움;
       // 기록을 읽기 전에 자식을 거둔다 — 마감으로 끊긴 세션이 띄운 조작 도우미가 읽은 뒤에 기록을 쓰거나 PC 를 계속 조작하지 않게
@@ -240,7 +254,8 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   o.표지(단계표지.리포트);
   const 리포트 = 리포트만들기(실행.결과들, 설, 맵이름, o.접두사, 실제들);
   const 검 = 리포트검사(리포트, o.접두사);
-  return { 띄움, 몸: '까닭' in 검 ? { status: 'FAILED', error: `fun QA 리포트 형태가 틀렸다(코드 결함) — ${검.까닭}` } : { status: 'DONE', result: { funQa: 검.리포트 } } };
+  // 작전은 끝내기 본문 상한(413) · 모양 거절이면 authoring-io-reject 가 이 칸만 빼고 다시 보낸다 — 리포트는 남는다
+  return { 띄움, 몸: '까닭' in 검 ? { status: 'FAILED', error: `fun QA 리포트 형태가 틀렸다(코드 결함) — ${검.까닭}` } : { status: 'DONE', result: { funQa: 검.리포트, ...(작전 === null ? {} : { funQaPlans: 작전 }) } } };
 }
 
 // AI · 자식 프로세스의 검사 명령 — `npx tsx scripts/authoring-funqa.ts <자료 폴더> 설계|결과`. 마지막 줄이 "<무엇> 맞음" 이거나 "<무엇> 틀림 — …" 이다

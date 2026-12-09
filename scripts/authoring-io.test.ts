@@ -302,6 +302,12 @@ describe('거절된보고대신 — 끝났다는 보고가 400 이면 실패로 
     expect(거절된보고대신(400, { error: 'BAD_RESULT', detail: 'testFix' }, 몸)).toEqual({ status: 'DONE', prUrl: 'p', result: { held: [] } });
     expect(거절된보고대신(400, { error: 'BAD_RESULT', detail: 'diffs' }, 몸)).toMatchObject({ status: 'FAILED' });
   });
+  it('fun QA 1P 최선 작전이 거절되거나 본문이 넘치면(413) 작전만 뺀 같은 몸을 보낸다 — 리포트를 잃지 않게', () => {
+    const 몸 = { status: 'DONE', result: { funQa: { summary: '요약' }, funQaPlans: { world: '', maps: {} } } };
+    expect(거절된보고대신(400, { error: 'BAD_RESULT', detail: 'funQaPlans' }, 몸)).toEqual({ status: 'DONE', result: { funQa: { summary: '요약' } } });
+    expect(거절된보고대신(413, null, 몸)).toEqual({ status: 'DONE', result: { funQa: { summary: '요약' } } });
+  });
+
   it('영역 목록이 거절되면(BAD_RESULT caseAreas) 그 칸만 뺀 같은 몸을 보낸다 — PR 을 잃지 않게', () => {
     const 몸 = { status: 'DONE', prUrl: 'p', result: { held: [], caseAreas: [{ code: 'PLANT', name: '식물' }] } };
     expect(거절된보고대신(400, { error: 'BAD_RESULT', detail: 'caseAreas' }, 몸)).toEqual({ status: 'DONE', prUrl: 'p', result: { held: [] } });

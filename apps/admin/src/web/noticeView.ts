@@ -34,7 +34,7 @@ function 번호(n: 알림재료): number {
 // 호환성은 결과 화면이 따로다 — 실행 결과 통로가 404 COMPAT_RUN 을 낸다 (도메인/호환성 §7 · §8.17 ④)
 function 열기주소(n: 알림재료): string {
   // 끝난 fun QA 는 리포트를 보러 간다. 실패 · 중단은 오류를 보러 작성 상세로 간다 (공통/5-화면공통 §8 「알림」)
-  if (n.kind === 'authoring' && n.status === 'DONE' && n.title === 'fun QA') return `#/funqa?service=${encodeURIComponent(n.prefix)}`;
+  if (n.kind === 'authoring' && n.status === 'DONE' && n.title === 'fun QA') return `#/funqa${'funQa' in n && n.funQa !== null ? `/${String(n.funQa.reportId)}` : ''}?service=${encodeURIComponent(n.prefix)}`;
   if (n.kind === 'authoring') return `#/authoring/${String(n.requestId)}`;
   if (n.kind === 'compat' || (n.kind === 'run' && n.testKind === 'COMPAT')) return `#/compat/runs/${String(n.runId)}?service=${encodeURIComponent(n.prefix)}`;
   return `#/runs/${String(n.runId)}`;

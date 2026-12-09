@@ -345,8 +345,8 @@ export type NoticeRecent =
       prUrl: string | null;
       error: string | null;
       prdNeedsCheck: number;
-      /** fun QA DONE 줄만 — 그 밖은 null (공통/3-공유계약 §7.1) */
-      funQa: { cleared: number; stages: number; plays: number } | null;
+      /** fun QA DONE 줄만 — 그 밖은 null. reportId 는 리포트 상세 번호 (공통/3-공유계약 §7.1) */
+      funQa: { cleared: number; stages: number; plays: number; reportId: number } | null;
     });
 
 /** 그 리포트를 지금 승인할 수 있는 admin 에게만 오는 「승인 전 QA 리포트」 줄 — 새것 먼저 (도메인/리포팅 §3.17 「승인 전 알림」) */

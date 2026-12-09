@@ -58,10 +58,10 @@ describe('작성 완료 알림 본문', () => {
     );
   });
 
-  it('fun QA 완료는 클리어 · 플레이 · 시간을 싣고 fun QA 화면으로 잇는다', () => {
-    const 펀 = { ...기본, 제목: 'fun QA', caseFiles: null, 확인필요: null, prUrl: null, 펀QA: true, 펀QA셈: { cleared: 0, stages: 11, plays: 52 } };
+  it('fun QA 완료는 클리어 · 플레이 · 시간을 싣고 그 리포트 상세로 잇는다', () => {
+    const 펀 = { ...기본, 제목: 'fun QA', caseFiles: null, 확인필요: null, prUrl: null, 펀QA: true, 펀QA셈: { cleared: 0, stages: 11, plays: 52 }, 리포트번호: 15 };
     expect(본문(펀, 'https://qa.example.com')).toBe(
-      ['[완료] 데모마켓 · 작성 요청 #12 · fun QA', '클리어 0/11 · 플레이 52회 · 소요 시간 2분 05초', '', '결과 보기 https://qa.example.com/#/funqa?service=DM'].join('\n'),
+      ['[완료] 데모마켓 · 작성 요청 #12 · fun QA', '클리어 0/11 · 플레이 52회 · 소요 시간 2분 05초', '', '결과 보기 https://qa.example.com/#/funqa/15?service=DM'].join('\n'),
     );
     expect(본문({ ...펀, status: 'FAILED', error: '게임이 안 떠요' }, 'https://qa.example.com')).toBe(
       ['[실패] 데모마켓 · 작성 요청 #12 · fun QA', '게임이 안 떠요', '', '결과 보기 https://qa.example.com/#/authoring/12'].join('\n'),
@@ -199,7 +199,7 @@ describe.skipIf(연결 === undefined)('끝내기 통로의 Slack 알림', () => 
     expect(text).toContain(`[완료] XWF 작성 알림 검사용 · 작성 요청 #${id} · fun QA`);
     expect(text).toContain('클리어 1/3 · 플레이 15회 · 소요 시간 2분');
     expect(text).not.toContain('PRD 확인 필요');
-    expect(text).toContain(`결과 보기 https://qa.example.com/#/funqa?service=${접두사}`);
+    expect(text).toContain(`결과 보기 https://qa.example.com/#/funqa/${id}?service=${접두사}`);
   });
 
   it('Slack 이 응답하지 않아도 끝내기는 바로 200 이다', async () => {

@@ -251,7 +251,7 @@ async function 사본에서(
   // 앱 문구는 옮길 때만 — 기획서 화면 문구를 앱 문구와 맞댄다. 첫 화면을 받은 뒤 그 링크로 받고, 먼저가리기 앞이라 같이 가려진다 (§3.6 「종류별 기준」 화면 문구 · AUT-F4-09)
   // 서비스 가이드는 먼저가리기 앞에 받는다 — 자료 폴더째 가려 guide/ 의 계정 비밀번호도 가려진다. 못 받아도 간다 (§3.6 「★ 서비스 가이드」). 앱 첫 화면(앱이 있는 서비스만 — 폰이 앱을 켜는 데 오래 걸려 나란히 받는다)도 같다 (§3.6 「앱 화면」)
   // 게임(me 의 종류)은 앱 화면 대신 게임 첫 화면 — 창 기록 저장본 · 게임 지도도 받는다 (도메인/게임 §3.10 「작성 — 한 바퀴」)
-  const 펀QA실제할까 = 펀QA && 것.gamePlatform === 'windows' && (선택읽기(것.params)?.players.includes(1) ?? false);
+  const 펀QA실제할까 = 펀QA && 것.gamePlatform === 'windows' && (선택읽기(것.params)?.players.includes(1) ?? false) && (것.params as { play?: unknown }).play !== false;
   const [가이드판, [앱만, 앱문구], 받은게임화면] = await Promise.all([가이드받기({ 주소기지, 토큰 }, 서비스, 것.id, 자리.자료, 바꾸기, 자식), 설정.게임 === true ? [undefined, undefined] as const : 앱화면받기({ 주소기지, 토큰 }, 것.id, 자리.자료).then(async (앱) => [앱, 옮긴다 && 설정.종류 === 'APP' && 앱 !== undefined ? await 앱문구받기(앱.탐색?.app, 자리.자료, 바꾸기, (글) => console.error(`[작성] ${것.id}번 — ${글}`)) : undefined] as const), 설정.게임 === true && (!펀QA || 펀QA실제할까) ? 게임화면받기({ 주소기지, 토큰 }, 것.id, 자리.자료) : undefined]); // fun QA 는 1P 실제 플레이를 할 수 있을 때만 PC 정보(Device VISION 주소 · 토큰 · zip 링크)를 받는다 — PC 게임이라 디바이스는 잡지 않는다. 빌드는 펀QA흐름이 app-link 로 받는다
   // PC 게임은 폰 대신 PC 한 대에서 읽는다 — 팜 주소 · zip 링크가 없으면 AI 가 읽을 것이 없어 띄우기 전에 멈춘다 (도메인/게임 §3.10 「윈도우 PC」 「작성」)
   // 패드 값은 거르지 않고 넘긴다 — 서버가 넷 가운데 겹치지 않게 받았고, 틀린 값은 빠른 검사 · 스캐너가 짚는다
