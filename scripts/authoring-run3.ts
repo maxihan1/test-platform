@@ -318,11 +318,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   const 차수 = 모드 === '마지막' ? 차수정하기(차수들, 대상, (미룰) => [...처음할일.values()].some((h) => h.some((f) => !미룰.has(f)))) : null;
   const 차수거르기 = (할일: string[]) => (차수 === null || 차수.상태 === '새' ? 할일 : 차수.상태 === '끝' ? [] : 할일.filter((f) => !차수.미룸.includes(f)));
   const 할일들 = new Map([...처음할일].map(([기기, 할일]) => [기기, 차수거르기(할일)]));
-  if (차수 !== null) {
-    if (차수.상태 === '새') 차수적기(결과폴더, 웹기록머리, { 번: 차수.번, 시작: Date.now(), 대상 });
-    const 차수말 = 차수알림('[돌려 보기]', 차수, false);
-    if (차수말 !== null) console.log(차수말);
-  }
+  const 차수말 = 차수 === null ? null : 차수알림('[돌려 보기]', 차수, false);
+  if (차수말 !== null && 차수?.상태 !== '새') console.log(차수말);
   if ([...할일들.values()].some((h) => h.length > 0) && 주소없음()) return 2;
   const 머리 = 모드 === '마지막' ? 'gate3-final' : `gate3-part-${이름}`;
   const 시작 = Date.now();
@@ -332,6 +329,11 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   // 실행할 것이 있을 때만 준비한다. 기다린 시간은 이번 호출의 예산에서 빠진다
   const 쥠 = [...할일들.values()].some((h) => h.length > 0) ? await 실행전준비(env, 결과폴더, env.PLATFORM_BASE_URL, 준비기다림) : null;
   if (쥠 !== null && '코드' in 쥠) return 쥠.코드;
+  // 새 차수는 주소 확인 · 준비가 된 뒤 실제로 실행할 때만 센다. 이번 판정 줄 때(시작)와 같은 때로 적는다
+  if (차수?.상태 === '새') {
+    차수적기(결과폴더, 웹기록머리, { 번: 차수.번, 시작, 대상 });
+    if (차수말 !== null) console.log(차수말);
+  }
   const 차례들 = await Promise.all(
     기기들.map(async (기기) => {
       const 할일 = 할일들.get(기기)!;
@@ -389,9 +391,14 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   }
   console.log('다 돌았다');
   // 3차를 다 했으면 남은 Fail 은 수정하지 않고 나눈다 (2026-12-09 사용자 E2)
-  if (차수?.상태 === '끝' && (빨강.length > 0 || 멈춘뒤.length > 0)) console.log(`실행을 마쳤다(${차수.번}/${차수상한}차). 남은 Fail 은 더 수정하지 않는다. ${남은Fail안내(다름파일(결과폴더))}`);
+  // 3차를 다 한 뒤에만 마감한다. 1 · 2차 뒤에 고치지 않고 다시 부른 것은 아직 고칠 수 있다
+  const 마감 = 차수?.상태 === '끝' && 차수.번 >= 차수상한;
+  // 3차 뒤에 수정해 실행하지 않은 파일 — 기록이 수정보다 앞이라 빨강으로 안 잡혀 Pass 처럼 보이므로 따로 알리고 Fail 로 끝낸다
+  const 안돌림 = 마감 ? [...new Set([...처음할일.values()].flat())] : [];
+  if (안돌림.length > 0) console.log(`[돌려 보기] 3차 뒤에 수정한 파일 ${안돌림.length}개는 실행하지 않는다. 3차 뒤에는 held 만 단다 — 이 수정은 실행해 확인하지 못했다: ${안돌림.slice(0, 10).join(' · ')}${안돌림.length > 10 ? ` · 외 ${안돌림.length - 10}개` : ''}`);
+  if (마감 && (빨강.length > 0 || 멈춘뒤.length > 0 || 안돌림.length > 0)) console.log(`실행을 마쳤다(${차수.번}/${차수상한}차). 남은 Fail 은 더 수정하지 않는다. ${남은Fail안내(다름파일(결과폴더))}`);
   // 제외한 파일은 그 뒤 수정해도 다시 안 돌아 고친 뒤 기록이 없을 수 있다 — 빨강으로 센다
-  return 빨강.length > 0 || 멈춘뒤.length > 0 ? 1 : 0;
+  return 빨강.length > 0 || 멈춘뒤.length > 0 || 안돌림.length > 0 ? 1 : 0;
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {

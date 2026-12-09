@@ -141,6 +141,13 @@ describe('계산 — 프로시저 파일 안 보류 케이스 (TP-F5-27)', () =>
     expect(r).toEqual({ 사유: '보류 표시가 남아 반영하지 않는다: XQ-FN-103' });
   });
 
+  it('남은 Fail 보류는 남아도 반영한다 — 값이 필요한 보류만 막는다 (2026-12-09 사용자 E2)', () => {
+    const 글 = 프로시저.replace("held: '판정 불가 — 다른 기준 없음'", "held: '보류 — 남은 Fail(요소 없음)'");
+    const r = 계산(프로트리('p2b', 글), 'XQ', { 'XQ-FN-102': { params: { 수: 2 } } }, []);
+    if ('사유' in r) throw new Error(r.사유);
+    expect(r.쓰기.get(경로)).toContain("held: '보류 — 남은 Fail(요소 없음)'");
+  });
+
   it('제거는 파일을 지우지 않고 그 케이스를 걷고, 절과 표가 한 번에 바뀐다', () => {
     const r = 계산(프로트리('p3'), 'XQ', { 'XQ-FN-102': { removed: true }, 'XQ-FN-103': { params: { 수: 3 } } }, []);
     if ('사유' in r) throw new Error(r.사유);

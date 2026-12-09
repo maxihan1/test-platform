@@ -60,6 +60,15 @@ export function 차수정하기(차수들: readonly 차수[], 대상: Record<str
   return { 상태: '끝', 번 };
 }
 
+/**
+ * 지금 차수를 시작한 뒤 최종 확인을 시작했나 — 그러면 새 차수를 열지 않는다(최종 확인 뒤 수정은 실행하지 않는다).
+ * 차수 기록이 없으면 늘 거짓이다. 배포 전 옛 최종 확인 기록만 남은 작성이 이어하기로 와도 1차부터 시작한다(code-review)
+ */
+export function 최종시작했나(차수들: readonly 차수[], 판들: readonly { 기록: string; 시작: number }[], 끝기록머리: string): boolean {
+  const 지금 = 차수들.at(-1);
+  return 지금 !== undefined && 판들.some((p) => p.기록.startsWith(끝기록머리) && p.시작 >= 지금.시작);
+}
+
 /** 판단대로 이번에 실행할 파일만 — 끝이면 없고, 이으면 미룬 파일을 뺀다 */
 export function 차수거르기<T>(판단: 차수판단, 것들: readonly T[], 파일: (x: T) => string): T[] {
   if (판단.상태 === '끝') return [];

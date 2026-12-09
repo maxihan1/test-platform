@@ -82,7 +82,7 @@ describe('실행 — 3번 Fail 로 제외한 파일은 다시 실행하지 않�
 });
 
 describe('실행 — 마지막 실행은 3차까지다 (2026-12-09 사용자 E1)', () => {
-  it('3차를 다 했으면 고친 파일도 브라우저를 띄우지 않고 상한을 알린다', async () => {
+  it('3차를 다 했으면 고친 파일도 브라우저를 띄우지 않고 상한을 알리며, 실행하지 않은 수정이라 1 로 끝낸다', async () => {
     const 트리 = mkdtempSync(join(tmpdir(), 'run3-'));
     mkdirSync(join(트리, 'tests', 'mkt'), { recursive: true });
     writeFileSync(join(트리, 'tests', 'mkt', 'A.spec.ts'), '');
@@ -92,9 +92,24 @@ describe('실행 — 마지막 실행은 3차까지다 (2026-12-09 사용자 E1)
     const 찍은: string[] = [];
     vi.spyOn(console, 'log').mockImplementation((m: unknown) => void 찍은.push(String(m)));
 
-    expect(await 실행(['마지막', 'mkt'], 트리, { AUTHORING_GATE3_DIR: 기록, AUTHORING_BASE_LIST: join(트리, 'base.z'), PLATFORM_BASE_URL: 'http://127.0.0.1:9' })).toBe(0);
+    expect(await 실행(['마지막', 'mkt'], 트리, { AUTHORING_GATE3_DIR: 기록, AUTHORING_BASE_LIST: join(트리, 'base.z'), PLATFORM_BASE_URL: 'http://127.0.0.1:9' })).toBe(1);
     expect(찍은.join('\n')).toContain('[돌려 보기] 3차까지 실행했다 — 더 수정해 실행하지 않는다');
+    expect(찍은.join('\n')).toContain('[돌려 보기] 3차 뒤에 수정한 파일 1개는 실행하지 않는다');
+    expect(찍은.join('\n')).toContain('실행을 마쳤다(3/3차)');
     expect(찍은.join('\n')).not.toContain('최종 확인');
     expect(차수읽기(기록, 웹기록머리)).toHaveLength(3);
+  });
+
+  it('대상 서버 주소가 없어 실행하지 못한 부름은 차수를 쓰지 않는다', async () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'run3-'));
+    mkdirSync(join(트리, 'tests', 'mkt'), { recursive: true });
+    writeFileSync(join(트리, 'tests', 'mkt', 'A.spec.ts'), '');
+    writeFileSync(join(트리, 'base.z'), '');
+    const 기록 = mkdtempSync(join(tmpdir(), 'run3-기록-'));
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    expect(await 실행(['마지막', 'mkt'], 트리, { AUTHORING_GATE3_DIR: 기록, AUTHORING_BASE_LIST: join(트리, 'base.z') })).toBe(2);
+    expect(차수읽기(기록, 웹기록머리)).toEqual([]);
   });
 });

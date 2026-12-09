@@ -17,7 +17,7 @@ import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 다름알림 } from './authoring-run3-stop.js';
 import { 끊긴프로시저들, 케이스세기 } from './authoring-proc-run.js';
 import { 끝남은것들, 끝머리 } from './authoring-proc-rerun.js';
-import { type 차수판단, 차수거르기, 차수읽기, 차수정하기 } from './authoring-rounds.js';
+import { type 차수판단, 차수거르기, 차수읽기, 차수정하기, 최종시작했나 } from './authoring-rounds.js';
 import { type 폰갈래, 고칠케이스더하기, 고칠케이스환경, 앱줄주소, 윈도우값들, 폰판정들 } from './authoring-run3-env.js';
 import { 갈래들, 멈춘것읽기, 보류번호들, 잡은폰, 파일글, 폰기록, 폰앱링크, 폰판들 } from './authoring-run3-phone-base.js';
 
@@ -115,10 +115,7 @@ export async function 폰계획(c: 폰확인됨, 부르기: typeof fetch) {
   // 차수는 부를 때마다 새로 읽는다. 결과를 낼 때(폰결과)는 이번에 연 차수까지 보고 다음 부름이 무엇을 할지 정한다
   const 차수판단하기 = (판들: Map<string, 돌린판[]>, 후보: readonly string[]): 차수판단 => {
     const 차수들 = 차수읽기(결과폴더, 기록);
-    // 지금 차수를 시작한 뒤 최종 확인을 시작했으면 새 차수를 열지 않는다. 최종 확인 뒤 수정은 실행하지 않는다
-    const 지금시작 = 차수들.at(-1)?.시작 ?? -Infinity;
-    const 최종시작 = [...판들.values()].some((들) => 들.some((p) => p.기록.startsWith(`${끝머리(기록)}-`) && p.시작 >= 지금시작));
-    return 차수정하기(차수들, 대상, (미룰) => 후보.some((f) => !미룰.has(f)), 최종시작);
+    return 차수정하기(차수들, 대상, (미룰) => 후보.some((f) => !미룰.has(f)), 최종시작했나(차수들, [...판들.values()].flat(), `${끝머리(기록)}-`));
   };
   // 도중에 다시 돌 것이 없으면 최종 확인 — 정식 실행처럼 닿은 프로시저를 처음부터 돈다. 게임의 「한 번 초록이면 다시 안 돈다」는 도중에만 산다 (작성 §3.6 "돌려 보기")
   const 일고르기 = (판들: Map<string, 돌린판[]>, 있는폰들: readonly string[]): { 일들: 일[]; 끝: boolean; 차수: 차수판단 } => {

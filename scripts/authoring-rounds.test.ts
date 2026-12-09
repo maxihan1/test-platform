@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import type { 빨강줄 } from './authoring-proc-rerun.js';
-import { type 차수, 차수알림, 차수읽기, 차수적기, 차수정하기, 차수표시, 회귀들, 회귀말 } from './authoring-rounds.js';
+import { type 차수, 차수알림, 차수읽기, 차수적기, 차수정하기, 차수표시, 최종시작했나, 회귀들, 회귀말 } from './authoring-rounds.js';
 
 const 차 = (번: number, 시작: number, 대상: Record<string, number>): 차수 => ({ 번, 시작, 대상 });
 const 남은것 = (파일들: readonly string[]) => (미룰: ReadonlySet<string>) => 파일들.some((f) => !미룰.has(f));
@@ -43,6 +43,18 @@ describe('차수정하기 — 전체 3차까지 · 실행 중 수정은 다음 �
 
   it('실행할 것이 없으면 끝이다', () => {
     expect(차수정하기([차(1, 10, { A: 1 })], { A: 1 }, 남은것([]))).toEqual({ 상태: '끝', 번: 1 });
+  });
+});
+
+describe('최종시작했나 — 지금 차수 뒤에 최종 확인을 시작했으면 새 차수를 열지 않는다', () => {
+  const 끝판 = (시작: number) => ({ 기록: 'gate3-app-끝-1~P1~1.json', 시작 });
+  it('지금 차수 시작 뒤의 최종 확인 기록만 센다 — 앞 차수 때 것은 아니다', () => {
+    expect(최종시작했나([차(1, 10, {}), 차(2, 50, {})], [끝판(30), { 기록: 'gate3-app-3~P1~1.json', 시작: 60 }], 'gate3-app-끝-')).toBe(false);
+    expect(최종시작했나([차(1, 10, {}), 차(2, 50, {})], [끝판(60)], 'gate3-app-끝-')).toBe(true);
+  });
+
+  it('차수 기록이 없으면 옛 최종 확인 기록이 있어도 거짓이다 — 배포 전 작성이 이어하기로 와도 1차부터 시작한다', () => {
+    expect(최종시작했나([], [끝판(30)], 'gate3-app-끝-')).toBe(false);
   });
 });
 
