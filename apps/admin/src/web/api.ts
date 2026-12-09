@@ -1,7 +1,7 @@
 // Admin API 호출 한 곳 (SPEC §7). 응답 모양은 WS-A·WS-B가 실제로 내보내는 것을 그대로 옮겼다
 // 목 데이터는 두지 않는다 — 개발 서버도 /api를 진짜 admin으로 프록시한다 (vite.config.ts)
 
-import type { CaseResult, DeviceInfo, ElementCheck, FpsSample, ItemStatus, JsonSchema, Platform, RunningStep, StepResult } from '@platform/kit';
+import type { CaseResult, DeviceInfo, DoneCase, ElementCheck, FpsSample, ItemStatus, JsonSchema, Platform, RunningStep, StepResult } from '@platform/kit';
 import type { Technique } from '@platform/kit/types';
 
 import type { 고칠것 } from '../authoring/edit.js';
@@ -1214,6 +1214,8 @@ export interface TrialStep {
   elapsedMs: number;
   /** 프로시저만. 지금 도는 케이스 (도메인/실행 §7 케이스 테스트 실행 · 2026-12-07 사용자 승인) */
   tcId?: string;
+  /** 프로시저만. 판정이 이미 난 케이스 (도메인/실행 §7 케이스 테스트 실행 · 2026-12-09 사용자 승인) */
+  doneCases?: DoneCase[];
 }
 
 export type TrialState =

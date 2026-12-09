@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 
-import { PC항목인가 } from '@platform/kit/types';
+import { PC항목인가, type DoneCase } from '@platform/kit/types';
 import { api, type CaseRow } from './api.js';
 import { use말 } from './i18n.js';
 import { Modal } from './Modal.js';
@@ -12,7 +12,7 @@ import type { 여러건시험 } from './RunPickTrial.js';
 import { 결과바닥, 시험결과 } from './RunPickTrialDone.js';
 import { 장면칸 } from './TrialLive.js';
 import { 도는단계줄들, 시험막힘 } from './trialView.js';
-import { type 장면, type 진행줄, type 줄상태, 실행중화면, 실행정보띠 } from './RunLiveView.js';
+import { type 장면, type 진행줄, type 줄상태, 먼저온판정, 실행중화면, 실행정보띠 } from './RunLiveView.js';
 import { PLATFORM_LABEL } from './ui.js';
 import type { 시험줄 } from './useTrialQueue.js';
 
@@ -43,12 +43,16 @@ function 결과띠({ 시험, 케이스들, env, 앱 }: { 시험: 여러건시험
   return <실행정보띠 정식={false} 정보={[앱, t('대상 서버 {서버}', { 서버: env }), 디바이스, t('케이스 {건수}건', { 건수: 케이스들.length })]} />;
 }
 
-/** 시험 줄 하나의 상태. 같은 프로시저는 시험 하나로 같이 돌아 모두 run 으로 온다. 지금 케이스 앞은 판정 전이라 Not tested, 뒤는 대기다 (2026-12-07 사용자) */
-function 줄상태of(줄: 시험줄, c: CaseRow, 지금케이스: CaseRow | undefined, 첫케이스: boolean, 모르는케이스: boolean): 줄상태 {
+/**
+ * 시험 줄 하나의 상태. 같은 프로시저는 시험 하나로 같이 돌아 모두 run 으로 온다. 서버가 먼저 알린 판정이 있으면 그 판정이고,
+ * 없이 지금 케이스 앞이면 Not tested, 뒤는 대기다 (2026-12-07 · 2026-12-09 사용자)
+ */
+function 줄상태of(줄: 시험줄, c: CaseRow, 지금케이스: CaseRow | undefined, 첫케이스: boolean, 모르는케이스: boolean, 먼저: DoneCase | undefined): 줄상태 {
   if (줄.종류 === 'wait') return 'wait';
   if (줄.종류 === 'done') return 줄.결과.status === 'PASS' ? 'pass' : 줄.결과.status === 'FAIL' ? 'fail' : 시험막힘(줄.결과) ? 'blocked' : 'na';
   if (줄.종류 !== 'run') return 'na';
   if (c.procId == null) return 'run';
+  if (먼저 !== undefined) return 먼저온판정(먼저);
   // 알린 케이스가 창에 없다(프로시저 케이스를 못 받아 온 창) — 앞뒤를 모르니 진행 중을 짐작하지 않는다
   if (모르는케이스) return 'wait';
   // 지금 케이스를 아직 모르면(첫 단계 전 · 옛 서버) 프로시저 첫 케이스가 도는 것으로 둔다
@@ -82,7 +86,9 @@ function 진행({ 시험, 케이스들, env, 앱 }: { 시험: 여러건시험; �
   const 줄목록: 진행줄[] = 순서.flatMap((c) =>
     (줄들[c.tcId] ?? []).map((칸) => {
       const 첫케이스 = 순서.find((o) => o.procId != null && o.procId === c.procId && (줄들[o.tcId] ?? []).some((k) => k.platform === 칸.platform)) === c;
-      return { 키: `${c.tcId}·${칸.platform}`, tcId: c.tcId, 이름: c.name, procId: c.procId ?? null, procName: c.procName ?? null, 상태: 줄상태of(칸.줄, c, 지금케이스, 첫케이스, 지금?.케이스 !== undefined && 지금케이스 === undefined), 디바이스: t(PLATFORM_LABEL[칸.platform]) };
+      // 먼저 알린 판정은 지금 시험의 것이라 같은 디바이스 칸에만 쓴다
+      const 먼저 = 칸.platform === 지금?.platform ? 지금.끝난케이스?.find((d) => d.tcId === c.tcId) : undefined;
+      return { 키: `${c.tcId}·${칸.platform}`, tcId: c.tcId, 이름: c.name, procId: c.procId ?? null, procName: c.procName ?? null, 상태: 줄상태of(칸.줄, c, 지금케이스, 첫케이스, 지금?.케이스 !== undefined && 지금케이스 === undefined, 먼저), 디바이스: t(PLATFORM_LABEL[칸.platform]) };
     }),
   );
   // 요약은 판정이 실제로 난 줄만 센다. 프로시저가 지나간 판정 전 케이스는 줄에서만 Not tested 다 — 정식 실행 요약(서버 counts)과 같다

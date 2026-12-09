@@ -49,7 +49,7 @@ describe.skipIf(연결 === undefined)('케이스 테스트 실행 통로', () =>
   const 장면 = new Map<string, Buffer>();
   const 폰화면 = 'https://vision.example.com/#phone=s1&view=xtr-view';
   // 러너 GET /progress 가 내는 절차들 · 물은 횟수, POST /abort 로 받은 번호와 그 답
-  let 진행답: { historyId: number; seq: number; title: string; elapsedMs: number; tcId?: string }[] = [];
+  let 진행답: { historyId: number; seq: number; title: string; elapsedMs: number; tcId?: string; doneCases?: { tcId: string; status: string }[] }[] = [];
   let 진행물음 = 0;
   const 받은중단: number[] = [];
   let 중단답 = true;
@@ -554,6 +554,17 @@ describe.skipIf(연결 === undefined)('케이스 테스트 실행 통로', () =>
     진행답 = [{ historyId: 받은요청[0]!.historyId, seq: 4, title: '눈 버섯 심기', elapsedMs: 4000, tcId: 'XTR-FN-002' }];
     await new Promise((ok) => setTimeout(ok, 1100));
     expect((await 읽기(trialId)).json()).toEqual({ status: 'RUNNING', step: { seq: 4, title: '눈 버섯 심기', elapsedMs: 4000, tcId: 'XTR-FN-002' } });
+    끝낸다();
+    await 끝날때까지(trialId);
+  });
+
+  it('프로시저 시험은 이미 판정이 난 케이스를 단계에 같이 싣는다 — 프로시저가 끝나기 전에 그 줄을 Pass 로 칠한다 (2026-12-09 사용자)', async () => {
+    러너응답 = () => 멈춤;
+    const { trialId } = (await 시작(정상)).json<{ trialId: string }>();
+    await 러너에닿을때까지(1);
+    진행답 = [{ historyId: 받은요청[0]!.historyId, seq: 4, title: '눈 버섯 심기', elapsedMs: 4000, tcId: 'XTR-FN-002', doneCases: [{ tcId: 'XTR-FN-001', status: 'PASS' }] }];
+    await new Promise((ok) => setTimeout(ok, 1100));
+    expect((await 읽기(trialId)).json()).toMatchObject({ step: { tcId: 'XTR-FN-002', doneCases: [{ tcId: 'XTR-FN-001', status: 'PASS' }] } });
     끝낸다();
     await 끝날때까지(trialId);
   });
