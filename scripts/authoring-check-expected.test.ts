@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { API응답표만들기, type 근거, 근거없는것들, 근거표읽기, 기대결과근거, 기대결과근거결과, 기준표글읽기 } from './authoring-check-expected.js';
+import { API응답표만들기, 가이드근거글, type 근거, 근거없는것들, 근거표읽기, 기대결과근거, 기대결과근거결과, 기준표글읽기 } from './authoring-check-expected.js';
 
 const 머리 = '| 요구 | 축 | 항목 | 전제 | 조작 | 결과 | 출처 | tcId | 작성 시점 |\n|---|---|---|---|---|---|---|---|---|';
 const 표 = (...줄들: string[]) => `## 요구사항\n\n${머리}\n${줄들.join('\n')}\n`;
@@ -71,6 +71,17 @@ describe('근거없는것들', () => {
     expect(근거없는것들('토스트가 10초 안에 사라진다', '토스트가 잠깐 뜬다', '').없음).toEqual([]);
     expect(근거없는것들('qa_user1 프로필 화면이 노출된다', '프로필 탭은 내 프로필을 연다', '').없음).toEqual([]);
     expect(근거없는것들('토스트가 3초 뒤 사라진다', '토스트가 잠깐 뜬다', '').없음).toEqual(['숫자 3']);
+  });
+});
+
+describe('가이드근거글', () => {
+  it('테스트 데이터 절은 통째로, 그 밖 절은 식별자형 값만 남긴다', () => {
+    const 가이드 = ['## 서비스', '서버는 https://mastodon.maxihan.com 이고 저장하면 "저장 완료" 안내가 뜬다', '## 테스트할 때 지킬 것', '- 계정: 일반 회원 = qa_user1 · #카페 팔로우', '## 테스트 데이터', '- 시드 · qa_user1 — 리스트 "개발 소식"', '## 배운 것', '- 오류 창 "게시 실패" 가 뜬다'].join('\n');
+    const 글 = 가이드근거글(가이드);
+    expect(글).toContain('개발 소식');
+    for (const 값 of ['https://mastodon.maxihan.com', 'qa_user1', '#카페']) expect(글).toContain(값);
+    expect(글).not.toContain('저장 완료');
+    expect(글).not.toContain('게시 실패');
   });
 });
 
