@@ -133,18 +133,22 @@ export interface 빨강줄 {
 
 /**
  * 준비 실패 표시 — 오류가 "검증 실패: <문장>" 이고 그 문장이 케이스 전제 칸(프로시저 칸 포함) 글자와 같으면 그 칸을 단다.
- * [남은 Fail 수정]이 "앱이 틀림" 과 "준비 못 함" 을 나눠 보게 한다 (작성-프로시저 "프로시저 짜기" 전제 확인 짝 · MDA #16272)
+ * 남은 Fail 보류 사유가 "앱이 틀림" 과 "준비 못 함" 으로 나뉜다 (작성-프로시저 "프로시저 짜기" 전제 확인 짝 · MDA #16272)
  */
-export function 준비붙이기(줄들: readonly 빨강줄[], 전제: (파일: string, tcId: string | null) => readonly string[]): 빨강줄[] {
+export function 준비붙이기<T extends { 파일: string; tcId: string | null; 오류: string | null }>(줄들: readonly T[], 전제: (파일: string, tcId: string | null) => readonly string[]): (T & { 준비?: string })[] {
   return 줄들.map((x) => {
     const 문장 = /^(?:Error: )?검증 실패: (.+)$/.exec((x.오류 ?? '').replace(/ \(기대 .* · 화면 .*\)$/, ''))?.[1];
     return 문장 !== undefined && 전제(x.파일, x.tcId).includes(문장) ? { ...x, 준비: 문장 } : x;
   });
 }
 
-/** 이번 실행의 준비 실패 안내 — 없으면 null. 첫 번부터 알려 같은 준비 실패를 세 번 되풀이하지 않게 한다 */
+/**
+ * 이번 실행의 준비 실패 안내 — 없으면 null. 첫 번부터 알려 같은 준비 실패를 세 번 되풀이하지 않게 한다.
+ * 이번에 3번 Fail 로 제외된 케이스는 뺀다. 그 케이스는 제외 안내대로 '보류 — 남은 Fail(준비 실패: …)' 이고, '준비 불가' 는 반영을 막는 보류라 둘을 같이 안내하면 엇갈린다
+ */
 export function 준비실패말(줄들: readonly 빨강줄[], 실행: number): string | null {
-  const 들 = [...new Map(줄들.filter((x) => x.실행 === 실행).map((x) => [케이스열쇠(x), x])).values()].filter((x) => x.준비 !== undefined);
+  const 셈 = Fail집계(줄들, new Set());
+  const 들 = [...new Map(줄들.filter((x) => x.실행 === 실행).map((x) => [케이스열쇠(x), x])).values()].filter((x) => x.준비 !== undefined && (셈.get(케이스열쇠(x))?.수 ?? 0) < 제외Fail수);
   if (들.length === 0) return null;
   return `준비 실패 ${String(들.length)}건 — 전제 칸 상태를 못 만들었다(앱이 틀린 것이 아니다). 준비 도우미를 수정하거나, 만들 길이 없으면 held: '보류 — 준비 불가: <전제 칸>' 으로 둔다: ${들.map((x) => `${x.파일}${x.tcId === null ? '' : ` ${x.tcId}`} "${x.준비!}"`).join(' · ')}`;
 }
@@ -213,7 +217,8 @@ export const 멈춘오류말 = (m: 멈춘케이스): string => (m.준비 === und
 const 케이스열쇠 = (x: 빨강줄) => `${x.파일}\0${x.tcId ?? ''}`;
 const 줄번호 = (x: 빨강줄) => x.tcId ?? x.파일.split('/').pop()!.replace(/\.spec\.ts$/, '');
 /** 기획서와 다름 표시 케이스의 확인 문장 Fail 은 세지 않는다. 시간 초과 · 앱 종료는 센다 (작성-앱-배우기.md "앱 작성 개선" 4) */
-export const 다름Fail = (x: 빨강줄, 다름: ReadonlySet<string>) => x.오류 !== null && x.오류.startsWith('검증 실패:') && 다름.has(줄번호(x));
+/** 전제 칸 확인 Fail(준비 실패)은 표시 케이스라도 센다 — 앱이 틀린 것이 아니라 준비를 못 한 것이다 */
+export const 다름Fail = (x: 빨강줄, 다름: ReadonlySet<string>) => x.오류 !== null && x.준비 === undefined && x.오류.startsWith('검증 실패:') && 다름.has(줄번호(x));
 
 // ARL 전 줄은 실행을 몰라 수정한 때로 묶는다(이전 규칙과 같은 단위)
 const 실행열쇠 = (x: 빨강줄) => (x.실행 === undefined ? `수${String(x.수정)}` : `실${String(x.실행)}`);

@@ -1,7 +1,7 @@
 // 전제 확인 짝 — 전제 칸마다 같은 글자의 blocker 확인이 준비 구간에 있나 (작성-프로시저 "프로시저 짜기" · 공통/2-명세선언 "시작 상태 확인")
 import { describe, expect, it } from 'vitest';
 
-import { 케이스문장들읽기 } from './authoring-check-match.js';
+import { 문장그대로, 케이스문장들읽기 } from './authoring-check-match.js';
 import { 전제짝검사 } from './authoring-check-precondition.js';
 
 const 선언 = (이름: string, tcId: string, 전제: string[], 덧 = '') =>
@@ -43,7 +43,7 @@ describe('전제 확인 짝', () => {
     expect(r.map((x) => x.tcIds)).toEqual([['MDA-UI-NOTI-026', 'MDA-UI-NOTI-025'], ['MDA-UI-NOTI-026'], ['MDA-UI-NOTI-026'], ['MDA-UI-NOTI-025'], ['MDA-UI-NOTI-025']]);
     expect(r[0]!.줄).toMatch(/^tests\/x\/X-TP-001\.spec\.ts 프로시저 전제 "일반 회원 로그인 상태" — 공통 준비 구간에 같은 글자의 blocker 확인이 없다/);
     expect(r[1]!.줄).toMatch(/MDA-UI-NOTI-026 전제 "일반 회원 로그인 상태; .*" — 한 칸에 상태가 여럿이다/);
-    expect(r[2]!.줄).toMatch(/MDA-UI-NOTI-026 전제 "일반 회원 로그인 상태; .*" — 같은 글자의 blocker 확인이 그 케이스 준비 구간에 없다/);
+    expect(r[2]!.줄).toMatch(/MDA-UI-NOTI-026 전제 "일반 회원 로그인 상태; .*" — 같은 글자의 blocker 확인이 그 케이스 구간\(test\.case\) 안에 없다/);
   });
 
   it('칸 글자 그대로의 blocker 확인이 있으면 안 짚는다 — 프로시저 칸은 공통 준비 구간, 케이스 칸은 그 케이스 구간', () => {
@@ -134,5 +134,13 @@ describe('전제 확인 짝', () => {
     expect(검사(옛('로그인 상태', "await verify('로그인 상태', await 나(), 'a', { blocker: true });"))).toEqual([]);
     expect(검사(옛('로그인 상태', "await verify('값', await 나(), 'a');")).map((x) => x.tcIds)).toEqual([['X-FN-009']]);
     expect(검사(옛('잠긴 계정', '', " held: '보류 — 준비 불가: 잠긴 계정',"))).toEqual([]);
+    expect(검사(옛('로그인 상태', "await verify('값', await 나(), 'a'); await verify('로그인 상태', await 나(), 'a', { blocker: true });")).map((x) => x.tcIds)).toEqual([['X-FN-009']]);
+  });
+
+  it('옛 케이스에 전제 확인 짝만 더하면 문장이 기준과 같은 케이스로 친다', () => {
+    const 옛 = (확인: string) =>
+      `import { defineCase, test, verify } from '@platform/kit';\n${선언('가', 'X-FN-009', ['로그인 상태'])}\ntest(가, async ({ page }) => {\n  await test.step('본다', async () => { ${확인}await verify('값', await 나(), 'a'); });\n});\n`;
+    const 기준 = new Map([['a.spec.ts', 옛('')]]);
+    expect([...문장그대로(케이스문장들읽기(옛("await verify('로그인 상태', await 나(), 'a', { blocker: true }); ")), 기준)]).toEqual(['X-FN-009']);
   });
 });

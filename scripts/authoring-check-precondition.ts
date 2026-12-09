@@ -25,18 +25,21 @@ const 글자들 = (n: ts.Expression | undefined): string[] => (n !== undefined &
 /** 빈 칸('')은 상태가 아니다 — 옛 웹 케이스에 남아 있다 */
 const 빈칸빼기 = (칸들: string[]): string[] => 칸들.filter((칸) => 칸.trim() !== '');
 
-/** 노드들 안 `verify(문장, …, { blocker: true })` 의 문장 */
+/**
+ * 노드들 안에서 첫 판정 확인(blocker 아닌 verify) 앞의 `verify(문장, …, { blocker: true })` 문장.
+ * 첫 판정 뒤의 blocker 는 시작 상태 확인이 아니라 FAIL 이다(공통/2-명세선언 판정 표) — 짝으로 치지 않는다
+ */
 function 막는문장들(노드들: readonly ts.Node[]): Set<string> {
-  const 모음 = new Set<string>();
+  const 확인들: ts.CallExpression[] = [];
   const 걷기 = (n: ts.Node): void => {
-    if (ts.isCallExpression(n) && isVerify(n) && ts.isIdentifier(n.expression) && 차단확인(n)) {
-      const 문장 = 글자(n.arguments[0]);
-      if (문장 !== null) 모음.add(문장);
-    }
+    if (ts.isCallExpression(n) && isVerify(n)) 확인들.push(n);
     ts.forEachChild(n, 걷기);
   };
   노드들.forEach(걷기);
-  return 모음;
+  확인들.sort((a, b) => a.pos - b.pos);
+  const 첫판정 = 확인들.findIndex((v) => !차단확인(v));
+  const 앞 = 첫판정 < 0 ? 확인들 : 확인들.slice(0, 첫판정);
+  return new Set(앞.flatMap((v) => (ts.isIdentifier(v.expression) ? (글자(v.arguments[0]) ?? []) : [])));
 }
 
 interface 케이스 {
@@ -57,7 +60,7 @@ function 케이스지적(경로: string, c: 케이스): 짝지적[] {
   if (c.준비불가) return [];
   return c.전제.flatMap((칸) => [
     ...(칸.includes(';') ? [`${경로} ${c.tcId} 전제 "${칸}" — 한 칸에 상태가 여럿이다. 칸을 상태 하나씩 나누고 칸마다 확인을 둔다`] : []),
-    ...(c.막는.has(칸) ? [] : [`${경로} ${c.tcId} 전제 "${칸}" — 같은 글자의 blocker 확인이 그 케이스 준비 구간에 없다. 그 상태를 만든 뒤 첫 판정 앞에 verify('${칸}', <서버에서 읽은 값>, <기대>, { blocker: true }) 를 둔다. 만들 길이 없으면 held: '${준비불가머리}: ${칸}'`]),
+    ...(c.막는.has(칸) ? [] : [`${경로} ${c.tcId} 전제 "${칸}" — 같은 글자의 blocker 확인이 그 케이스 구간(test.case) 안에 없다. 그 상태를 만든 뒤 첫 판정 앞에 verify('${칸}', <서버에서 읽은 값>, <기대>, { blocker: true }) 를 둔다. 만들 길이 없으면 held: '${준비불가머리}: ${칸}'`]),
   ].map((줄) => ({ 줄, tcIds: [c.tcId] })));
 }
 
@@ -91,7 +94,8 @@ export function 전제짝검사(파일들: readonly 파일글[]): 짝지적[] {
       const 첫 = 값 !== undefined && ts.isCallExpression(값) ? 값.arguments[0] : undefined;
       return 첫 !== undefined && ts.isObjectLiteralExpression(첫) ? 첫 : undefined;
     };
-    const 케이스들 = 읽은.구간.flatMap((구) => 케이스읽기(선언인자(구.선언), 막는문장들([...구.준비, 구.부름])) ?? []);
+    // 케이스 칸은 그 케이스 구간 안만 본다. 케이스 사이 절차에서 blocker 가 틀리면 흐름이 중단돼 시작 상태 확인이 아니다(공통/2-명세선언 판정 표)
+    const 케이스들 = 읽은.구간.flatMap((구) => 케이스읽기(선언인자(구.선언), 막는문장들([구.부름])) ?? []);
     const 공통 = 막는문장들(읽은.구간[0]?.준비 ?? []);
     const 도는 = 케이스들.filter((c) => !c.준비불가);
     // 프로시저 칸은 공통 준비 구간에서 한 번 보거나, 케이스마다 자기 구간에서 본다

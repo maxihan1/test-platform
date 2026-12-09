@@ -102,7 +102,8 @@ export function 전제칸들(글: string, tcId: string | null): string[] {
 export function 문장그대로(
   지금: readonly 케이스문장[],
   기준글: ReadonlyMap<string, string>,
-  열쇠: (c: 케이스문장) => string = (c) => JSON.stringify([c.name, c.전제, c.절차, c.판정]),
+  // 전제 칸 글자 그대로의 확인은 뺀다 — 옛 케이스에 전제 확인 짝만 더했다고 이번에 쓴 케이스로 쳐서 옛 문장까지 다시 쓰게 하지 않는다
+  열쇠: (c: 케이스문장) => string = (c) => JSON.stringify([c.name, c.전제, c.절차, c.판정.filter((p) => !c.전제.includes(p))]),
 ): Set<string> {
   const 옛 = new Map([...기준글.values()].flatMap((글) => 케이스문장들읽기(글)).map((c) => [c.tcId, 열쇠(c)] as const));
   return new Set(지금.filter((c) => 옛.get(c.tcId) === 열쇠(c)).map((c) => c.tcId));

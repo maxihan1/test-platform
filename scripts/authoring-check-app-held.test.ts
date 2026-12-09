@@ -42,6 +42,8 @@ describe('앱안해본보류', () => {
     expect(앱안해본보류(표('보류 — 어드민 키 없음 — 신고를 만들 길이 관리 API 뿐'), 자료)).toEqual([]);
     expect(앱안해본보류(표('보류 — 어드민 키 없음 — 신고를 만들 길이 관리 API 뿐'), 자료, undefined, true)).toEqual([expect.stringMatching(/^요구 MTA-REQ-001/)]);
     expect(앱안해본보류(표('보류 — 두 번째 계정 없음'), 자료, undefined, true)).toEqual([]);
+    // 전제 칸을 만들 길이 없는 케이스는 디바이스 실행 전에 보류한다(procedure.md §4 전제 칸마다 만들기와 확인 짝)
+    expect(앱안해본보류(표('보류 — 준비 불가: 일반 회원이 잠긴 계정'), 자료, undefined, true)).toEqual([]);
   });
 
   it('바뀐 케이스를 주면 그 줄만 본다 — 이 검사 전에 쓴 보류 줄은 건드리지 않는다', () => {

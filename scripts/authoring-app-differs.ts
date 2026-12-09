@@ -74,7 +74,8 @@ export function 맞대기다름적기(결과폴더: string, 트리: string, 자�
   const 앞 = 맞대기표시읽기(결과폴더);
   const 표 = 맞대기다름들(안전히읽기(자료, 'app-compare.json', 1_000_000), (접두사) => 안전히읽기(join(트리, 'docs', 'cases'), `${접두사}.md`, 4_000_000));
   // 판정 줄은 늦은 것이 뒤에 쌓인다(Pass 는 오류 null) — 케이스마다 마지막 줄이 가장 늦은 판정이다
-  const 늦은 = new Map(빨강줄읽기(결과폴더, 'gate3-app').map((x) => [x.tcId ?? x.파일.split('/').pop()!.replace(/\.spec\.ts$/, ''), x.오류] as const));
+  // 전제 칸 확인 Fail(준비 실패)은 앱이 틀린 것이 아니라 기획서와 다름으로 표시하지 않는다
+  const 늦은 = new Map(빨강줄읽기(결과폴더, 'gate3-app').map((x) => [x.tcId ?? x.파일.split('/').pop()!.replace(/\.spec\.ts$/, ''), x.준비 === undefined ? x.오류 : null] as const));
   const 적을 = [...표].filter(([t]) => 값다른줄.test(늦은.get(t) ?? ''));
   writeFileSync(맞대기다름파일(결과폴더), 적을.map(([t, 요구들]) => `${t} 기획서 비교 표에서 다름: ${요구들.join(' · ')}\n`).join(''));
   return 적을.map(([t]) => t).filter((t) => !앞.has(t));
