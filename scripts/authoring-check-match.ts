@@ -28,8 +28,11 @@ export interface 케이스문장 {
 
 const 글자 = (n: ts.Node | undefined): string | null => (n !== undefined && ts.isStringLiteralLike(n) ? n.text : null);
 
-/** 케이스 파일에서 맞춰 볼 문장 — `defineCase` 의 tcId · name · precondition, `test.step` 제목, `verify` 첫 인자. 글자가 아닌 것(템플릿 · 상수)은 못 읽어 빠진다 */
-export function 케이스문장읽기(글: string): 케이스문장 | null {
+/**
+ * 케이스 파일에서 맞춰 볼 문장 — `defineCase` 의 tcId · name · precondition, `test.step` 제목, `verify` 첫 인자. 글자가 아닌 것(템플릿 · 상수)은 못 읽어 빠진다.
+ * `위전제` 는 프로시저 칸이다. 전제 칸 글자 그대로의 확인(전제 확인 짝)은 명사형이라 판정 문장 형태("~된다")를 안 본다
+ */
+export function 케이스문장읽기(글: string, 위전제: readonly string[] = []): 케이스문장 | null {
   const sf = 읽기(글);
   const 명세 = 명세글(sf);
   const tcId = 명세 === undefined ? null : 글자(속성(명세, 'tcId')?.initializer);
@@ -64,7 +67,7 @@ export function 케이스문장읽기(글: string): 케이스문장 | null {
     판정,
     묶은판정,
     참거짓문구,
-    모양: [...코드모양(sf), ...문구모양({ tcId, name, 전제: 전제글, 절차, 판정 })],
+    모양: [...코드모양(sf), ...문구모양({ tcId, name, 전제: 전제글, 절차, 판정: 판정.filter((p) => !전제글.includes(p) && !위전제.includes(p)) })],
     ...(held === null ? {} : { held }),
   };
 }
@@ -75,7 +78,7 @@ export function 케이스문장읽기(글: string): 케이스문장 | null {
  */
 export function 케이스문장들읽기(글: string): 케이스문장[] {
   return 케이스조각들(글).flatMap((c) => {
-    const 문장 = 케이스문장읽기(c.글);
+    const 문장 = 케이스문장읽기(c.글, c.프로시저?.전제);
     if (문장 === null || c.프로시저 === undefined) return 문장 ?? [];
     // 구간을 못 가른 파일은 맞춰 볼 절차 · 확인이 없다 — 줄마다 「없다」를 내면 진짜 원인(K19 · K20 — 케이스 형식 검사가 짚는다)이 묻힌다
     if (!c.프로시저.갈림) return [];
