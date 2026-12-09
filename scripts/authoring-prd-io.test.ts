@@ -136,6 +136,16 @@ describe('앞결과 — 이어받은 폴더의 결과 파일', () => {
     앞결과(자리, [올라간 as never], 'MKT');
     expect(readFileSync(join(자리.트리, 'docs', 'cases', 'MKT.design.json'), 'utf8')).toContain('"번호":"MKT-REQ-009"');
   });
+
+  it('앱 배운 줄은 업로드 상한(4MiB)까지 읽어 바꾼다. 4,000,000 바이트를 넘는 파일도 임시 번호가 남지 않는다', () => {
+    const 올라간 = { ...있던, reqId: 'MKT-REQ-009', text: '닉네임은 필수' };
+    결과쓰기({ items: [{ ...올라간, reqId: 'MKT-NEW-001' }] });
+    writeFileSync(join(자리.트리, 'docs', 'cases', 'MKT.md'), '| 1 | 정상 | 전 | 조 | 결 | MKT-NEW-001 | MKT-FN-010 |\n');
+    const 줄 = { kind: 'RULE', key: 'screen:가입규칙', name: '가입 규칙', screen: null, learned: { text: 'x'.repeat(4_100_000), data: { 요구: ['MKT-NEW-001'] } } };
+    writeFileSync(join(자리.자료, 'app-learned.json'), JSON.stringify({ rows: [줄] }));
+    앞결과(자리, [올라간 as never], 'MKT');
+    expect(readFileSync(join(자리.자료, 'app-learned.json'), 'utf8')).toContain('"요구":["MKT-REQ-009"]');
+  });
 });
 
 describe('옮기기올리기', () => {
