@@ -161,7 +161,8 @@ export function 근거없는것들(결과: string, 근거글: string, 줄글: st
   }
   const 코드근거 = 다듬기(근거글);
   const API = 큰글다듬기(API글);
-  for (const 이름 of new Set(결과.match(오류코드식) ?? [])) if (![코드근거, 자료, API].some((글) => 글.includes(다듬기(이름)))) 없음.push(`오류 코드 ${이름}(API 문서 · 기획서에 없음)`);
+  // 가이드는 근거로 치지 않는다 — 가이드에 규칙처럼 적힌 것도 기획서에 없으면 기대 결과가 아니다(tpx-cases R10)
+  for (const 이름 of new Set(결과.match(오류코드식) ?? [])) if (![코드근거, API].some((글) => 글.includes(다듬기(이름)))) 없음.push(`오류 코드 ${이름}(API 문서 · 기획서에 없음)`);
   const 보다들 = [...몸.matchAll(보다식)].map((m) => m[1]!);
   for (const 대상 of 보다들) if (!같은실행기준.has(대상) && !전체.includes(다듬기(대상))) 없음.push(`비교 대상 "${대상}"`);
   // "보다" 가 있으면 비교 대상만 본다 — "기절 안 한 악마보다 많이" 는 대상이 있는 비교다
