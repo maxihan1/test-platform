@@ -209,6 +209,8 @@ export function 원장과남은번호(입력: {
   옮긴몸?: unknown;
   /** 이번 집기 accounts 의 역할 이름 — 이 역할의 「계정 미등록」 번호가 남은 번호에 든다 */
   등록역할?: Set<string>;
+  /** 이어 작성 요청의 params.prepRetry — 참이면 "준비 경로 없음" 번호도 남은 번호에 든다(서버가 가이드를 그 뒤에 저장했다고 봤다) */
+  준비다시?: boolean;
   /** 반영 요청이면 현재 버전 번호와 기준 버전 · (화면이 맞음이면) 요청의 screenRight · (BTS 테스트 수정이면) 요청의 testFix · (프로시저 안 케이스 삭제면) 요청의 procDelete */
   반영?: { 지금판: number; 기준판: { version: number; items: PrdItem[] } | null; 화면이맞음?: 화면이맞음요청[] | null; 테스트고침?: 테스트고침요청 | null; 삭제?: string[] | null };
   /** API 애플리케이션 판의 API 줄 (도메인/API §3.8 「작성」 「원장」) */
@@ -271,7 +273,7 @@ export function 원장과남은번호(입력: {
     return { ...r, 반영: { 계획, 사본: 반영자리 } };
   }
   if (입력.이어작성원본 === null || 기준값 === null) return r;
-  const 남은 = '없음' in r.원장 ? [] : 남은번호(r.원장, 기준값.표글, 기준값.있는케이스, r.기준, 입력.등록역할);
+  const 남은 = '없음' in r.원장 ? [] : 남은번호(r.원장, 기준값.표글, 기준값.있는케이스, r.기준, 입력.등록역할, 입력.준비다시 === true);
   const 막힘 = 이어작성막힘(r.원장, 남은);
   if (막힘 !== null) return { 막힘 };
   const 남은자리 = join(입력.자료폴더, 이어작성사본이름);

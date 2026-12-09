@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { 남은번호 } from './authoring-continue.js';
-import { 계정보류읽기, 제거함번호들, 제거함읽기 } from './authoring-ledger-hold.js';
+import { 계정보류읽기, 제거함번호들, 제거함읽기, 준비경로읽기 } from './authoring-ledger-hold.js';
 import { 원장대조 } from './authoring-ledger-check.js';
 import { 기준결정만들기 } from './authoring-ledger-io.js';
 
@@ -101,5 +101,27 @@ describe('기준결정과 남은 번호', () => {
     expect(남은번호(원장값, 기준표글, new Set(), 기준)).toEqual(['REQ-A-4']);
     expect(남은번호(원장값, 기준표글, new Set(), 기준, new Set(['관리자']))).toEqual(['REQ-A-1', 'REQ-A-2', 'REQ-A-4']);
     expect(남은번호(원장값, 기준표글, new Set(), 기준, new Set(['관리자', '판매자']))).toEqual(['REQ-A-1', 'REQ-A-2', 'REQ-A-3', 'REQ-A-4']);
+  });
+});
+
+describe('준비 경로 없음', () => {
+  const 글 = 표([줄('REQ-A-1', 'X-001')], ['| REQ-A-2 | 준비 경로 없음 |  일반 회원을 잠긴 계정으로 만들기 |', '| REQ-A-3 | 준비 경로 없음 | 일반 회원을 잠긴 계정으로 만들기 |']);
+
+  it('준비 경로 없음 제외 줄은 빠짐이 아니고 종류별로 센다', () => {
+    const r = 원장대조(항목, 글, { 에이전트: true, 있는케이스: new Set(['X-001']) });
+    expect(r.형식오류).toEqual([]);
+    expect(r.빠짐).toEqual(['REQ-A-4']);
+    expect(r.셈.제외).toEqual({ '준비 경로 없음': 2 });
+  });
+
+  it('준비경로읽기는 번호 → 만들 상태다. 사유가 빈 줄 · 다른 종류는 안 든다', () => {
+    const 섞인 = 표([], ['| REQ-A-2 | 준비 경로 없음 |  서버 규칙 만들기  |', '| REQ-A-3 | 준비 경로 없음 | |', '| REQ-A-4 | 계정 미등록 | 관리자 |']);
+    expect([...준비경로읽기(섞인)]).toEqual([['REQ-A-2', '서버 규칙 만들기']]);
+  });
+
+  it('남은번호는 가이드를 그 뒤에 저장했을 때(준비다시)만 준비 경로 없음 번호를 더한다', () => {
+    const 기준 = { 사람이뺌: new Set<string>(), 다음요청: new Set<string>(), 제거함: new Set<string>() };
+    expect(남은번호(원장값, 글, new Set(['X-001']), 기준)).toEqual(['REQ-A-4']);
+    expect(남은번호(원장값, 글, new Set(['X-001']), 기준, undefined, true)).toEqual(['REQ-A-2', 'REQ-A-3', 'REQ-A-4']);
   });
 });

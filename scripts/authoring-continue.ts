@@ -12,6 +12,10 @@ export function 다시쓸읽기(것: { params?: unknown }): string[] {
   const v = (것.params as { heldLater?: unknown } | undefined)?.heldLater;
   return Array.isArray(v) ? v.filter((t): t is string => typeof t === 'string') : [];
 }
+/** 이어 작성 요청 params.prepRetry — 서버가 만들 때 "원본 작성이 받은 가이드 버전 < 지금 가이드 버전"이면 참으로 싣는다. 모양이 틀리면 거짓 */
+export function 준비다시읽기(것: { params?: unknown }): boolean {
+  return (것.params as { prepRetry?: unknown } | undefined)?.prepRetry === true;
+}
 /** 줄 프롬프트에 싣는 번호 수 — 나머지는 사본에서 읽는다. 124개를 다 실으면 프롬프트가 번호로 찬다 */
 const 절에싣는수 = 20;
 
@@ -23,14 +27,23 @@ export interface 이어작성입력 {
 
 /**
  * 남은 번호 — 원장 가운데 기준 표에서 「빠짐」이거나 「다음 요청」 제외이거나 역할 계정이 이제 있는 「계정 미등록」인 것, 원장 순서로.
+ * "준비 경로 없음"은 서버가 가이드를 그 뒤에 저장했다고 본 이어 작성(`준비다시` · params.prepRetry)에서만 든다. 가이드가 그대로면 또 같은 제외만 쓴다.
  * 케이스로 덮은 것 · 닫힌 제외(되돌릴 수 없음 · 자료 없음 · 요구 아님 · 기준 표에 있던 사람이 뺌)는 앞 요청이 끝낸 것이다.
  * 올리기 판정과 같은 대조(에이전트 모드)를 쓴다 — 둘이 다르면 셈에 남은 것이 이어 작성에서 안 잡히거나 그 반대가 된다
  */
-export function 남은번호(원장값: 원장, 표글: string, 있는케이스: Set<string>, 기준: Pick<기준결정, '사람이뺌' | '다음요청' | '제거함'>, 등록역할?: Set<string>): string[] {
+export function 남은번호(
+  원장값: 원장,
+  표글: string,
+  있는케이스: Set<string>,
+  기준: Pick<기준결정, '사람이뺌' | '다음요청' | '제거함'>,
+  등록역할?: Set<string>,
+  준비다시 = false,
+): string[] {
   const r = 원장대조(원장값.항목, 표글, { 있는케이스, 에이전트: true, 사람이뺌: 기준.사람이뺌, 다음요청: 기준.다음요청, 제거함: 기준.제거함 });
   // 계정 미등록은 그 역할 계정을 이제 넣었을 때만 남은 번호다 — 계정이 없는 채로 다시 맡기면 또 보류만 쓴다
   const 계정등록 = [...r.계정보류].filter(([, 역할]) => 등록역할?.has(역할) ?? false).map(([b]) => b);
-  const 남음 = new Set([...r.빠짐, ...[...r.제외번호].filter(([, 종류]) => 종류 === '다음 요청').map(([b]) => b), ...계정등록]);
+  const 다시볼종류 = new Set<string>(['다음 요청', ...(준비다시 ? ['준비 경로 없음'] : [])]);
+  const 남음 = new Set([...r.빠짐, ...[...r.제외번호].filter(([, 종류]) => 다시볼종류.has(종류)).map(([b]) => b), ...계정등록]);
   return 원장값.항목.map((h) => h.번호).filter((b) => 남음.has(b));
 }
 
