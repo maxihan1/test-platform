@@ -7,7 +7,7 @@ import { api, type RunItemSummary, type 항목진행 } from './api.js';
 import { use말, use언어, type 언어 } from './i18n.js';
 import { 실행남은글 } from './remainText.js';
 import { 제한경과글 } from './RunLiveCards.js';
-import { type 장면, type 진행줄, type 줄상태, 실행중화면, 실행정보띠 } from './RunLiveView.js';
+import { type 장면, type 진행줄, type 줄상태, 먼저온판정, 실행중화면, 실행정보띠 } from './RunLiveView.js';
 import { 막힌항목 } from './runFlow.js';
 import { type RunDetail, type 진행, type 도는것, 진행상황 } from './runProgress.js';
 import { 장면칸 } from './TrialLive.js';
@@ -18,10 +18,15 @@ import { 단계쌓기, type 쌓인단계 } from './useTrialQueue.js';
 
 const 판정상태 = { PASS: 'pass', FAIL: 'fail', NA: 'na' } as const;
 
-/** 러너가 지나갔지만 프로시저가 끝나야 판정이 오는 케이스는 Not tested 다 (2026-12-07 사용자 "Not tested로 처리 해도 됨") */
+/**
+ * 판정은 프로시저가 끝나야 저장된다. 그 전에는 테스트 실행기가 먼저 알린 판정(doneCases)으로 칠하고,
+ * 그것도 없이 지나간 케이스만 Not tested 다 (2026-12-09 사용자 · 12-07 "Not tested로 처리 해도 됨" 을 좁혔다)
+ */
 function 상태of(항목: RunItemSummary, 지금: 진행): 줄상태 {
   if (지금.지금도는것들.some((것) => 것.항목.historyId === 항목.historyId)) return 'run';
   if (항목.finishedAt !== null) return 막힌항목(항목) ? 'blocked' : 판정상태[항목.status];
+  const 먼저 = 지금.지금도는것들.find((것) => 것.항목.execId === 항목.execId)?.절차?.doneCases?.find((d) => d.tcId === 항목.tcId);
+  if (먼저 !== undefined) return 먼저온판정(먼저);
   return 지금.지나간것들.includes(항목) ? 'na' : 'wait';
 }
 

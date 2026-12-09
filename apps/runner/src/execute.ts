@@ -6,7 +6,7 @@ import { dirname, join, resolve, sep } from 'node:path';
 import type { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 
-import { runDir, type ExecuteRequest, type ExecuteResponse, type FpsSample, type StepProgress } from '@platform/kit';
+import { CASE_MARKER, runDir, type CaseResult, type DoneCase, type ExecuteRequest, type ExecuteResponse, type FpsSample, type StepProgress } from '@platform/kit';
 
 import { 판쓰기, 판지우기 } from './apiDoc.js';
 import { 앱연결을닫는다 } from './appSession.js';
@@ -41,6 +41,8 @@ export interface Running {
   progress?: { step: StepProgress; 시작한때: number };
   // 프로시저만 — 지금 케이스의 첫 단계 알림을 받은 때. 단계마다 0으로 돌아가는 progress.시작한때와 달리 케이스가 바뀔 때만 갱신한다
   케이스시작?: { tcId: string; 시작한때: number };
+  // 프로시저만 · 판정 줄이 이미 온 케이스. 판정은 프로시저가 끝나야 답으로 가서 실행 중 화면이 이것으로 줄을 칠한다 (도메인/러너 §5.2 진행)
+  끝난케이스?: Map<string, DoneCase>;
 }
 
 // 진행 줄이 올 때마다 마지막 것 하나로 갈아 끼운다. 쌓지 않는 이유는 화면이 묻는 것이
@@ -48,7 +50,12 @@ export interface Running {
 // 물어보는 그 순간에 경과를 재야 받는 쪽 시계와의 차가 오차로 남지 않는다 (SPEC §5.2)
 export function 진행을_모은다(entry: Running, stdout: Readable): void {
   const collector = createProgressCollector();
+  const 판정들 = createProgressCollector<CaseResult>(CASE_MARKER);
   stdout.on('data', (chunk: Buffer | string) => {
+    // 같은 케이스가 다시 오면(끝 정리 절차를 더한 줄) 마지막 판정이 이긴다 — parseCaseResults 를 쓰는 답과 같다
+    for (const { tcId, status, blockedBy } of 판정들.push(chunk.toString())) {
+      (entry.끝난케이스 ??= new Map()).set(tcId, { tcId, status, ...(blockedBy !== undefined && { blockedBy }) });
+    }
     for (const step of collector.push(chunk.toString())) {
       entry.progress = { step, 시작한때: Date.now() };
       // tcId 가 앞 단계와 달라졌을 때(처음 포함)만 갱신한다. 옛 꼴 케이스는 tcId 가 없어 건드리지 않는다

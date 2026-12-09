@@ -132,6 +132,12 @@ describe('시험 실행 중 — 시안 A ③', () => {
       expect(document.querySelector('.lv-sum .rl-pills')?.textContent).toBe('Pass 0Fail 0Not tested 0');
     });
 
+    it('서버가 이미 판정 난 케이스를 알리면 프로시저가 끝나기 전에도 그 판정으로 칠한다 (2026-12-09 사용자)', async () => {
+      시작하기([{ status: 'RUNNING', step: { seq: 1, title: '결제한다', elapsedMs: 500, tcId: 'ZRS-002', doneCases: [{ tcId: 'ZRS-001', status: 'PASS' }] } }]);
+
+      await waitFor(() => expect(알약들()).toEqual(['Pass', '진행 중', '대기']), { timeout: 4000 });
+    });
+
     it('지금 케이스를 아직 모르면(첫 단계 전 · 옛 서버) 프로시저 첫 케이스만 진행 중이다', async () => {
       시작하기([{ status: 'RUNNING' }]);
 

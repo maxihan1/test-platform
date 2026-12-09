@@ -65,6 +65,14 @@ describe('프로시저 헤더와 케이스 줄', () => {
     expect(document.querySelector('.lv-sum .rl-row')?.textContent).toContain('0 / 5 완료');
   });
 
+  it('테스트 실행기가 이미 알린 판정이 있으면 프로시저가 끝나기 전에도 그 판정으로 칠한다. 완료 수는 그대로 서버 집계다 (2026-12-09 사용자)', async () => {
+    await 그린다([절차(3, { live: true, doneCases: [{ tcId: 'ZZL-001', status: 'FAIL' }, { tcId: 'ZZL-002', status: 'NA', blockedBy: 'ZZL-001' }] })]);
+
+    const 줄들 = [...document.querySelectorAll('.lv-case')];
+    expect(줄들.map((li) => li.querySelector('.pill')?.textContent)).toEqual(['Fail', 'Blocked', '진행 중', '대기', '대기']);
+    expect(document.querySelector('.lv-sum .rl-row')?.textContent).toContain('0 / 5 완료');
+  });
+
   it('프로시저에 안 든 항목에는 헤더가 없고 차례 번호도 없다', async () => {
     await 그린다([절차(1, { live: true })], [항목(1, 'android')]);
 

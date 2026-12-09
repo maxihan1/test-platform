@@ -201,6 +201,14 @@ export interface StepProgress {
 export interface RunningStep extends StepProgress {
   elapsedMs: number;
   caseElapsedMs?: number;       // 프로시저만 · 지금 케이스가 시작한 뒤 흐른 시간. 러너가 그 케이스의 첫 단계 알림을 받은 때부터 잰다 (도메인/실행 §7 `GET /api/runs/:runId/progress`)
+  doneCases?: DoneCase[];       // 프로시저만 · 이미 판정 줄이 온 케이스. 판정은 프로시저가 끝나야 저장돼서 실행 중 화면이 이것으로 줄을 칠한다 (2026-12-09 사용자 · 도메인/러너 §5.2 진행)
+}
+
+// 진행 중에 먼저 알리는 케이스 판정. 저장되는 판정(CaseResult)에서 줄 색에 필요한 것만 싣는다
+export interface DoneCase {
+  tcId: TcId;
+  status: ItemStatus;
+  blockedBy?: TcId;
 }
 
 // 러너가 GET /progress 의 scenarios 로 답하는 것 (2026-11-06 WEB-F9-13 · 도메인/러너 §5.2 「시나리오 진행 · 중단」)

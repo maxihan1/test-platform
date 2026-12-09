@@ -473,6 +473,24 @@ describe('GET /progress — 케이스 경과', () => {
     expect(다음케이스.json().items[0]).toMatchObject({ tcId: 'MTA-FN-002', elapsedMs: 200, caseElapsedMs: 200 });
   });
 
+  it('프로시저가 끝나기 전에 온 케이스 판정 줄을 doneCases 로 싣는다. 같은 케이스가 다시 오면 마지막 판정이다', async () => {
+    const child = 진행을_흘리는_자식(7);
+    const 판정줄 = (r: object) => `\n@@CASE@@${JSON.stringify({ durationMs: 1, steps: [], ...r })}\n`;
+    child.stdin.write(진행줄({ historyId: 7, seq: 1, title: '글을 쓴다', tcId: 'MTA-FN-001' }));
+    await once(child.stdout, 'data');
+
+    child.stdin.write(판정줄({ tcId: 'MTA-FN-001', status: 'PASS' }) + 판정줄({ tcId: 'MTA-FN-002', status: 'NA', error: { message: 'BLOCKED' }, blockedBy: 'MTA-FN-001' }));
+    await once(child.stdout, 'data');
+    child.stdin.write(판정줄({ tcId: 'MTA-FN-001', status: 'FAIL' }));
+    await once(child.stdout, 'data');
+
+    const res = await 서버().inject({ method: 'GET', url: '/progress' });
+    expect(res.json().items[0].doneCases).toEqual([
+      { tcId: 'MTA-FN-001', status: 'FAIL' },
+      { tcId: 'MTA-FN-002', status: 'NA', blockedBy: 'MTA-FN-001' },
+    ]);
+  });
+
   it('tcId 가 없는 옛 꼴 케이스는 caseElapsedMs 를 싣지 않는다', async () => {
     const child = 진행을_흘리는_자식(7);
     child.stdin.write(진행줄({ historyId: 7, seq: 1, title: '화면을 연다' }));

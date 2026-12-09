@@ -2,11 +2,12 @@
 
 import { PROGRESS_MARKER, type StepProgress } from '@platform/kit';
 
-export interface ProgressCollector {
-  push(chunk: string): StepProgress[];
+export interface ProgressCollector<T = StepProgress> {
+  push(chunk: string): T[];
 }
 
-export function createProgressCollector(): ProgressCollector {
+// 표시자를 받는 것은 프로시저 판정 줄(CASE_MARKER)도 실행 중에 같은 방식으로 모으려고다 (도메인/러너 §5.2 진행)
+export function createProgressCollector<T = StepProgress>(marker: string = PROGRESS_MARKER): ProgressCollector<T> {
   let pending = '';
 
   return {
@@ -16,11 +17,11 @@ export function createProgressCollector(): ProgressCollector {
       // 개행이 아직 안 온 마지막 조각은 다음 청크와 이어 붙여야 한다
       pending = lines.pop() ?? '';
 
-      const found: StepProgress[] = [];
+      const found: T[] = [];
       for (const line of lines) {
-        if (!line.startsWith(PROGRESS_MARKER)) continue;
+        if (!line.startsWith(marker)) continue;
         try {
-          found.push(JSON.parse(line.slice(PROGRESS_MARKER.length)) as StepProgress);
+          found.push(JSON.parse(line.slice(marker.length)) as T);
         } catch {
           // 진행 표시가 깨졌다고 실행까지 죽이지 않는다. 판정은 결과 줄이 하고 이건 곁다리다
         }
