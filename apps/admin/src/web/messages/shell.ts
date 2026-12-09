@@ -108,6 +108,8 @@ export const 껍데기말: Record<string, string> = {
   '#{번호} 작성 요청이 순서를 기다리고 있습니다': 'Authoring request #{번호} is waiting its turn',
   '#{번호} 작성 요청이 완료되었습니다': 'Authoring request #{번호} finished',
   '#{번호} fun QA 완료': 'fun QA #{번호} finished',
+  '#{번호} fun QA 측정이 실패했습니다': 'fun QA measurement #{번호} failed',
+  '#{번호} fun QA 측정이 중단되었습니다': 'fun QA measurement #{번호} was stopped',
   '클리어 {클리어}/{전체}': 'Cleared {클리어}/{전체}',
   '#{번호} 작성 요청이 실패했습니다': 'Authoring request #{번호} failed',
   '#{번호} 작성 요청이 중단되었습니다': 'Authoring request #{번호} was stopped',
