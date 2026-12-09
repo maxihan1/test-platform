@@ -57,7 +57,7 @@ export const 최종확인상한 = 1;
 
 /** 더 수정하지 않기로 한 Fail 을 나누는 안내 — 기획서와 다른 값은 Fail 인 채, 그 밖은 남은 Fail 보류 (2026-12-09 사용자 E2) */
 export const 남은Fail안내 = (다름파일: string): string =>
-  `더 수정하지 말고 기획서와 다른 값이면 ${다름파일} 에 적고 Fail 인 채 결과 요약 "기획서와 다름:" 줄에 싣고, 그 밖이면 held: '보류 — 남은 Fail(<마지막 오류 줄>)' 을 단다(보류 형식은 지침대로). 오류 자리가 "준비 실패: <전제 칸>" 이면 held: '보류 — 남은 Fail(준비 실패: <전제 칸>)' 이다. 정식 실행 뒤 테스트 수정이면 기존 케이스라 held 를 달지 않고 지침(apply.md §7 · apply-game.md)대로 끝낸다`;
+  `더 수정하지 말고 기획서와 다른 값이면 ${다름파일} 에 적고 Fail 인 채 결과 요약 "기획서와 다름:" 줄에 싣고, 그 밖이면 held: '보류 — 남은 Fail(<마지막 오류 줄>)' 을 단다(보류 형식은 지침대로). 오류 자리가 "전제 확인 Fail: <전제 칸>" 이면 held: '보류 — 남은 Fail(전제 확인 Fail: <전제 칸>)' 이다. 정식 실행 뒤 테스트 수정이면 기존 케이스라 held 를 달지 않고 지침(apply.md §7 · apply-game.md)대로 끝낸다`;
 
 /** 그 파일의 최종 확인 기록을 회차 번호마다. 같은 부름에서 Playwright 를 다시 띄운 차례(`끝-1.1`)는 같은 회차다 */
 function 끝회차들(판들: readonly 돌린판[], 기록머리: string): Map<number, 돌린판[]> {
@@ -127,12 +127,12 @@ export interface 빨강줄 {
   실행?: number;
   /** 다른 디바이스 · 계정으로 다시 본 실행이다. 앞 실행과 같은 실행이라 앞 실행 하나당 두 번(`다시상한`)까지는 Fail 로 세지 않는다 */
   다시?: true;
-  /** Fail 한 확인 문장이 그 케이스 전제 칸 글자와 같다(준비 실패). 그 칸이다. Fail 누적에는 그대로 든다 */
+  /** Fail 한 확인 문장이 그 케이스 전제 칸 글자와 같다(전제 확인 Fail). 그 칸이다. Fail 누적에는 그대로 든다 */
   준비?: string;
 }
 
 /**
- * 준비 실패 표시 — 오류가 "검증 실패: <문장>" 이고 그 문장이 케이스 전제 칸(프로시저 칸 포함) 글자와 같으면 그 칸을 단다.
+ * 전제 확인 Fail 표시 — 오류가 "검증 실패: <문장>" 이고 그 문장이 케이스 전제 칸(프로시저 칸 포함) 글자와 같으면 그 칸을 단다.
  * 남은 Fail 보류 사유가 "앱이 틀림" 과 "준비 못 함" 으로 나뉜다 (작성-프로시저 "프로시저 짜기" 전제 확인 짝 · MDA #16272)
  */
 export function 준비붙이기<T extends { 파일: string; tcId: string | null; 오류: string | null }>(줄들: readonly T[], 전제: (파일: string, tcId: string | null) => readonly string[]): (T & { 준비?: string })[] {
@@ -143,14 +143,14 @@ export function 준비붙이기<T extends { 파일: string; tcId: string | null;
 }
 
 /**
- * 이번 실행의 준비 실패 안내 — 없으면 null. 첫 번부터 알려 같은 준비 실패를 세 번 되풀이하지 않게 한다.
- * 이번에 3번 Fail 로 제외된 케이스는 뺀다. 그 케이스는 제외 안내대로 '보류 — 남은 Fail(준비 실패: …)' 이고, '준비 불가' 는 반영을 막는 보류라 둘을 같이 안내하면 엇갈린다
+ * 이번 실행의 전제 확인 Fail 안내 — 없으면 null. 첫 번부터 알려 같은 전제 확인 Fail 을 세 번 되풀이하지 않게 한다.
+ * 이번에 3번 Fail 로 제외된 케이스는 뺀다. 그 케이스는 제외 안내대로 '보류 — 남은 Fail(전제 확인 Fail: …)' 이라 '준비 불가' 를 같이 안내하면 엇갈린다
  */
 export function 준비실패말(줄들: readonly 빨강줄[], 실행: number): string | null {
   const 셈 = Fail집계(줄들, new Set());
   const 들 = [...new Map(줄들.filter((x) => x.실행 === 실행).map((x) => [케이스열쇠(x), x])).values()].filter((x) => x.준비 !== undefined && (셈.get(케이스열쇠(x))?.수 ?? 0) < 제외Fail수);
   if (들.length === 0) return null;
-  return `준비 실패 ${String(들.length)}건 — 전제 칸 상태를 못 만들었다(앱이 틀린 것이 아니다). 준비 도우미를 수정하거나, 만들 길이 없으면 held: '보류 — 준비 불가: <전제 칸>' 으로 둔다: ${들.map((x) => `${x.파일}${x.tcId === null ? '' : ` ${x.tcId}`} "${x.준비!}"`).join(' · ')}`;
+  return `전제 확인 Fail ${String(들.length)}건 — 전제 칸 상태를 못 만들었다(앱이 틀린 것이 아니다). 준비 도우미를 수정하거나, 만들 길이 없으면 held: '보류 — 준비 불가: <전제 칸>' 으로 둔다: ${들.map((x) => `${x.파일}${x.tcId === null ? '' : ` ${x.tcId}`} "${x.준비!}"`).join(' · ')}`;
 }
 
 /** 기록 자리의 판정 줄 파일. `.json` 이 아니라 돌린 기록으로 안 읽힌다. 이어하기가 넘겨 집계를 이어 간다(2026-12-07 ARL D5 · authoring-gate3 기록남기며비우기) */
@@ -206,18 +206,18 @@ export interface 멈춘케이스 {
   파일: string;
   tcId: string | null;
   오류: string;
-  /** 마지막 Fail 이 준비 실패면 그 전제 칸 */
+  /** 마지막 Fail 이 전제 확인 Fail 이면 그 전제 칸 */
   준비?: string;
 }
 
 export const 멈춘이름 = (m: 멈춘케이스): string => (m.tcId === null ? m.파일 : `${m.파일} ${m.tcId}`);
-/** 제외 목록의 오류 자리 — 준비 실패면 보류 사유에 그대로 옮길 "준비 실패: <전제 칸>" 이다 */
-export const 멈춘오류말 = (m: 멈춘케이스): string => (m.준비 === undefined ? m.오류 : `준비 실패: ${m.준비}`);
+/** 제외 목록의 오류 자리 — 전제 확인 Fail 이면 보류 사유에 그대로 옮길 "전제 확인 Fail: <전제 칸>" 이다 */
+export const 멈춘오류말 = (m: 멈춘케이스): string => (m.준비 === undefined ? m.오류 : `전제 확인 Fail: ${m.준비}`);
 
 const 케이스열쇠 = (x: 빨강줄) => `${x.파일}\0${x.tcId ?? ''}`;
 const 줄번호 = (x: 빨강줄) => x.tcId ?? x.파일.split('/').pop()!.replace(/\.spec\.ts$/, '');
 /** 기획서와 다름 표시 케이스의 확인 문장 Fail 은 세지 않는다. 시간 초과 · 앱 종료는 센다 (작성-앱-배우기.md "앱 작성 개선" 4) */
-/** 전제 칸 확인 Fail(준비 실패)은 표시 케이스라도 센다 — 앱이 틀린 것이 아니라 준비를 못 한 것이다 */
+/** 전제 확인 Fail 은 표시 케이스라도 센다 — 앱이 틀린 것이 아니라 준비를 못 한 것이다 */
 export const 다름Fail = (x: 빨강줄, 다름: ReadonlySet<string>) => x.오류 !== null && x.준비 === undefined && x.오류.startsWith('검증 실패:') && 다름.has(줄번호(x));
 
 // ARL 전 줄은 실행을 몰라 수정한 때로 묶는다(이전 규칙과 같은 단위)
@@ -300,9 +300,9 @@ export function 반복말(줄들: readonly 빨강줄[], 다름: ReadonlySet<stri
   const r = 실행판정(줄들, 실행);
   if (r === null) return null;
   const fail = r.판정.filter((x) => x.오류 !== null).length;
-  // 준비 실패는 Fail 안에서 따로 보인다. 누적 · 제외는 다른 Fail 과 같다
+  // 전제 확인 Fail 은 Fail 안에서 따로 보인다. 누적 · 제외는 다른 Fail 과 같다
   const 준비 = r.판정.filter((x) => x.오류 !== null && x.준비 !== undefined).length;
-  return `${차수 === null ? '' : `${차수} · `}${String(new Set(r.때들).size)}회차 실행 완료 · Pass ${String(r.판정.length - fail)} · Fail ${String(fail)}${준비 === 0 ? '' : `(준비 실패 ${String(준비)}건)`}${Fail나눔말(줄들, 다름, 실행)}`;
+  return `${차수 === null ? '' : `${차수} · `}${String(new Set(r.때들).size)}회차 실행 완료 · Pass ${String(r.판정.length - fail)} · Fail ${String(fail)}${준비 === 0 ? '' : `(전제 확인 Fail ${String(준비)}건)`}${Fail나눔말(줄들, 다름, 실행)}`;
 }
 
 /**

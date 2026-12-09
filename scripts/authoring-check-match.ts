@@ -89,7 +89,7 @@ export function 케이스문장들읽기(글: string): 케이스문장[] {
   });
 }
 
-/** 케이스 파일 글에서 그 케이스의 전제 칸(프로시저 칸 포함) — 실행 명령이 준비 실패를 가를 때 쓴다. 옛 꼴은 tcId 를 null 로 준다 */
+/** 케이스 파일 글에서 그 케이스의 전제 칸(프로시저 칸 포함) — 실행 명령이 전제 확인 Fail 을 가를 때 쓴다. 옛 꼴은 tcId 를 null 로 준다 */
 export function 전제칸들(글: string, tcId: string | null): string[] {
   const 들 = 케이스문장들읽기(글);
   return (tcId === null ? 들[0] : 들.find((c) => c.tcId === tcId))?.전제 ?? [];

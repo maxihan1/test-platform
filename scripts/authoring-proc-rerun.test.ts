@@ -135,23 +135,23 @@ describe('최종 확인 · Fail 누적 3번', () => {
     expect(셈(다름줄, new Set(['B']))).toBe(0);
   });
 
-  it('Fail 한 확인 문장이 그 케이스 전제 칸 글자와 같으면 준비 실패로 따로 보인다. 3번 Fail 누적에는 그대로 든다', () => {
+  it('Fail 한 확인 문장이 그 케이스 전제 칸 글자와 같으면 전제 확인 Fail 로 따로 보인다. 3번 Fail 누적에는 그대로 든다', () => {
     const 칸 = '일반 회원이 잠긴 계정';
     const 전제 = (_f: string, t: string | null) => (t === 'B' ? [칸] : []);
     const 줄 = (tcId: string, 실행: number, 오류: string | null) => ({ 파일: 'p.spec.ts', tcId, 수정: 1, 오류, 실행 });
     const 준비멈춤B = () => 준비붙이기([1, 2, 3].map((n) => 줄('B', n, `검증 실패: ${칸}`)), 전제);
     const 줄들 = 준비붙이기([줄('A', 1, `검증 실패: ${칸}`), 줄('B', 1, `Error: 검증 실패: ${칸} (기대 true · 화면 false)`), 줄('B', 2, `검증 실패: ${칸}`), 줄('B', 3, '검증 실패: 문구가 노출된다'), 줄('C', 1, null)], 전제);
     expect(줄들.map((x) => x.준비)).toEqual([undefined, 칸, 칸, undefined, undefined]);
-    expect(반복말(줄들, new Set(), 1)).toBe('3회차 실행 완료 · Pass 1 · Fail 2(준비 실패 1건) · 1번째 Fail 1건 · 3번 Fail 로 제외 1건');
+    expect(반복말(줄들, new Set(), 1)).toBe('3회차 실행 완료 · Pass 1 · Fail 2(전제 확인 Fail 1건) · 1번째 Fail 1건 · 3번 Fail 로 제외 1건');
     // B 는 3번 Fail 로 제외돼 준비 불가 안내에서 빠진다(제외 안내는 남은 Fail 보류다)
     expect(준비실패말(줄들, 1)).toBeNull();
-    expect(준비실패말(준비붙이기([줄('B', 1, `검증 실패: ${칸}`)], 전제), 1)).toBe(`준비 실패 1건 — 전제 칸 상태를 못 만들었다(앱이 틀린 것이 아니다). 준비 도우미를 수정하거나, 만들 길이 없으면 held: '보류 — 준비 불가: <전제 칸>' 으로 둔다: p.spec.ts B "${칸}"`);
+    expect(준비실패말(준비붙이기([줄('B', 1, `검증 실패: ${칸}`)], 전제), 1)).toBe(`전제 확인 Fail 1건 — 전제 칸 상태를 못 만들었다(앱이 틀린 것이 아니다). 준비 도우미를 수정하거나, 만들 길이 없으면 held: '보류 — 준비 불가: <전제 칸>' 으로 둔다: p.spec.ts B "${칸}"`);
     expect(준비실패말(줄들, 3)).toBeNull();
     // 기획서와 다름 표시 케이스라도 전제 확인 Fail 은 누적에 센다
     expect(Fail집계(준비멈춤B(), new Set(['B'])).get('p.spec.ts\0B')?.수).toBe(3);
     const 준비멈춤 = 준비멈춤B();
     expect(멈춘것들(준비멈춤, { 'p.spec.ts': 0 }, () => new Set())).toEqual([{ 파일: 'p.spec.ts', tcId: 'B', 오류: `검증 실패: ${칸}`, 준비: 칸 }]);
-    expect(멈춘오류말({ 파일: 'p.spec.ts', tcId: 'B', 오류: 'x', 준비: 칸 })).toBe(`준비 실패: ${칸}`);
+    expect(멈춘오류말({ 파일: 'p.spec.ts', tcId: 'B', 오류: 'x', 준비: 칸 })).toBe(`전제 확인 Fail: ${칸}`);
     expect(멈춘오류말({ 파일: 'p.spec.ts', tcId: 'B', 오류: 'x' })).toBe('x');
   });
 
