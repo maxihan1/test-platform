@@ -87,7 +87,8 @@ describe('프롬프트 · PR 머리 줄 — 기획서대로 다시 쓰기', () =
   it('반영 절이 다시 쓸 케이스 · 근거 규칙 · 프로시저 줄을 싣고 PRD 관리 반영이라고 하지 않는다', () => {
     const 글 = 반영절({ 계획, 사본: '/w/자료/apply.json' }).join('\n');
     expect(글).toContain('기획서대로 다시 쓰기 2건: XQ-FN-102 · XQ-FN-900');
-    expect(글).toContain('근거가 없는 기대 결과는 지어내지 않고');
+    expect(글).toContain('근거가 없는 기대 결과는 지어내지 않는다');
+    expect(글).toContain('이 요청은 표준 기획서를 수정하지 않는다');
     expect(글).toContain('apply.md §9');
     expect(글).toContain('프로시저 밖 케이스(파일 하나가 케이스 하나): XQ-FN-900');
     expect(글).toContain('XQ-TP-001');
