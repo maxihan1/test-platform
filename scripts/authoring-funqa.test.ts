@@ -8,7 +8,7 @@ import { 결과걸림, 엔진걸림 } from './authoring-funqa-check.js';
 import { 입력걸림, 파일없는맵 } from './authoring-funqa-design.js';
 import { 리포트만들기, 상한맞추기 } from './authoring-funqa-report.js';
 import { type 맵결과, type 팀결과, 맵시뮬, 팀들 } from './authoring-funqa-sim.js';
-import { 선택읽기 } from './authoring-funqa.js';
+import { 선택읽기, 앱링크길 } from './authoring-funqa.js';
 import { 맵, 설계본, 자료만들기, 자료지우기 } from './authoring-funqa.fixture.js';
 
 afterAll(자료지우기);
@@ -16,6 +16,12 @@ afterAll(자료지우기);
 const 지도키 = new Set(['stage:캐릭터']);
 
 describe('선택 · 조합', () => {
+  it('빌드 이름을 알면 app-link 에 buildNo 로 실어 게임 파일을 만든 빌드를 받는다 — 모르면 서버가 최신 빌드를 준다', () => {
+    expect(앱링크길(7, '2.1.3')).toBe('/authoring/requests/7/app-link?buildNo=2.1.3');
+    expect(앱링크길(7, 'a b')).toBe('/authoring/requests/7/app-link?buildNo=a%20b');
+    expect(앱링크길(7)).toBe('/authoring/requests/7/app-link');
+  });
+
   it('맵 · 인원이 둘 다 있어야 선택이다 — 결정 47 전 요청은 null', () => {
     expect(선택읽기({ funQa: true, maps: ['stage:A'], players: [1, 2] })).toEqual({ maps: ['stage:A'], players: [1, 2] });
     expect(선택읽기({ funQa: true })).toBeNull();

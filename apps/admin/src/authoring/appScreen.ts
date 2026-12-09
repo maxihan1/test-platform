@@ -14,7 +14,7 @@ import { 게임서비스인가 } from '../prd/gameMap.js';
 
 import { 펀QA인가 } from './funQa.js';
 import { 원래측정 } from './funQaPlan.js';
-import { 다시플레이빌드 } from './funQaStore.js';
+import { 다시플레이빌드, 이름빌드번호 } from './funQaStore.js';
 import { 게임칸읽기 } from './gamePads.js';
 import { PC빌드줄고르기, 대상줄들읽기, 앱줄고르기 } from './reverse.js';
 import { db } from './store.js';
@@ -94,6 +94,8 @@ export function 앱탐색주소(appPath: string | null, 팜: string | undefined,
 
 
 const 비움 = { screen: null, reason: null };
+/** 빌드 이름 인자 — 1~100자 글만 받는다(app_build.build_no) */
+const 빌드이름 = (v: unknown): string | undefined => (typeof v === 'string' && v.length > 0 && v.length <= 100 ? v : undefined);
 
 /**
  * 작성 에이전트에 줄 앱 — app-screen 과 app-link 가 같은 줄 · 같은 규칙으로 고른다. 줄은 집기 계정 · 대상 서버와 같은 규칙(앱줄고르기)이고
@@ -121,7 +123,7 @@ async function PC빌드줄(행: { serviceId: number; env: string | null }): Prom
 
 export default async function appScreenAgentRoutes(app: FastifyInstance): Promise<void> {
   // 게임은 앱 화면을 안 읽는다 — Unity 화면은 Appium 에게 빈 판 하나다. 게임 첫 화면은 아래 game-screen 이 준다 (도메인/게임 §3.10 「작성 — 한 바퀴」 앱 규칙과 다른 곳)
-  const 읽어준다 = (게임만: boolean, 곳: 읽을곳, 칸: 'appium' | 'game') => async (req: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) => {
+  const 읽어준다 = (게임만: boolean, 곳: 읽을곳, 칸: 'appium' | 'game') => async (req: FastifyRequest<{ Params: { id: string }; Querystring: { buildNo?: string } }>, reply: FastifyReply) => {
     const 행 = await 도는집은요청(req, reply);
     if (행 === null) return reply;
     if ((await 게임서비스인가(행.serviceId)) !== 게임만) return { ...비움, [칸]: null };
@@ -129,10 +131,13 @@ export default async function appScreenAgentRoutes(app: FastifyInstance): Promis
     const 줄 = await 작성앱줄(행);
     // 실제 플레이만 하는 fun QA 측정은 원래 측정의 빌드로만 플레이한다. 그 빌드 파일이 지워졌으면 다른 빌드로 가지 않는다 — 결과가 원래 빌드 리포트에 붙는다 (게임-플레이 "fun QA 작성")
     const 다시 = 게임만 && 원래측정(행.params) !== null;
-    const 고정 = 다시 ? await 다시플레이빌드(행.id) : undefined;
+    // fun QA 측정은 에이전트가 넘긴 빌드 이름(게임 파일을 만든 빌드)으로 설치한다 — 새 빌드가 올라와도 시뮬 입력 · 심기 지도와 같은 빌드다
+    const 이름 = 게임만 && !다시 && 펀QA인가(행.params) ? 빌드이름(req.query.buildNo) : undefined;
+    const 고정 = 다시 ? await 다시플레이빌드(행.id) : 이름 !== undefined && 줄 !== null ? await 이름빌드번호(행.serviceId, 줄.env, 이름) : undefined;
     if (다시 && 고정 === undefined) return { screen: null, reason: '원래 측정의 빌드 파일이 없어 같은 빌드로 플레이할 수 없다', game: null };
     const 깐 = 줄 === null ? null : await 깔앱(행.serviceId, 줄.env, 줄.appPath, 고정);
-    if (게임만 && 줄 !== null && 깐 !== null) await 펀QA빌드적기(행, 줄.env, 깐.buildNo);
+    // 이름을 못 찾아 최신 빌드로 간 측정은 그 빌드를 행에 적지 않는다 — 게임 파일이 없어 시작 검사에서 닫히고, 재지 않은 빌드의 리포트에 들지 않게
+    if (게임만 && 줄 !== null && 깐 !== null && !(이름 !== undefined && 고정 === undefined)) await 펀QA빌드적기(행, 줄.env, 깐.buildNo);
     const appPath = 깐?.링크 ?? null;
     // 게임은 앱 파일이 없으면 켤 게임이 없다 — 앱처럼 「앱 없는 서비스」로 비우면 AI 가 까닭을 모른다. PC 게임은 에이전트가 이 까닭으로 PC 를 잡기 전에 멈춘다
     if (게임만 && appPath === null) return { screen: null, reason: PC게임 ? 'Windows 빌드가 없다 — 그 애플리케이션에 Windows 빌드 zip 을 업로드한 뒤 다시 작성한다' : '대상 서버 줄에 게임 앱 파일 경로가 없다', game: null };
@@ -153,14 +158,19 @@ export default async function appScreenAgentRoutes(app: FastifyInstance): Promis
   // 링크만 — 서명 링크는 길어야 2시간이라 작성 동안 에이전트가 30분마다 다시 받아 자식의 링크 파일에 갈아 끼운다. 폰을 안 잡고 러너도 안 부른다 (§7 「앱 화면 통로」 app-link)
   // build 는 에이전트가 시작 때 받은 링크의 빌드 번호다 — 그 빌드가 남았으면 같은 빌드로 다시 서명한다(케이스를 쓴 빌드와 돌려 보는 빌드가 같게)
   // 팜 토큰도 같이 준다 — 대신 PAT 는 3시간이라 시작 때 것 하나로는 긴 작성 도중에 401 이다(11-14 MTA #15375). 서버는 2시간 아래로 남으면 새로 받는다
-  app.get('/authoring/requests/:id/app-link', async (req: FastifyRequest<{ Params: { id: string }; Querystring: { build?: string } }>, reply: FastifyReply) => {
+  // buildNo(빌드 이름)는 fun QA 만 받는다 — 게임 파일을 만든 빌드로 설치한다(위 game-screen 과 같다)
+  app.get('/authoring/requests/:id/app-link', async (req: FastifyRequest<{ Params: { id: string }; Querystring: { build?: string; buildNo?: string } }>, reply: FastifyReply) => {
     const 행 = await 도는집은요청(req, reply);
     if (행 === null) return reply;
-    const 고정 = /^\d{1,12}$/.test(req.query.build ?? '') ? Number(req.query.build) : undefined;
+    const 번호 = /^\d{1,12}$/.test(req.query.build ?? '') ? Number(req.query.build) : undefined;
     const 줄 = await 작성앱줄(행);
+    // 실제 플레이만 하는 측정은 build 가 없어도 원래 측정 빌드다(game-screen 과 같다)
+    const 다시 = 번호 === undefined && 원래측정(행.params) !== null;
+    const 이름 = 번호 === undefined && !다시 && 펀QA인가(행.params) ? 빌드이름(req.query.buildNo) : undefined;
+    const 고정 = 번호 ?? (다시 ? await 다시플레이빌드(행.id) : 이름 !== undefined && 줄 !== null ? await 이름빌드번호(행.serviceId, 줄.env, 이름) : undefined);
     // buildNo 는 링크가 까는 빌드의 이름 — 에이전트가 crawl 결과를 앱 조작 맵에 올릴 때 「어느 빌드에서 통과」로 단다. 빌드 없이 app_path 면 null (§3.6 「★ 앱 탐색」 · APP-F4-05)
     const { 링크, buildNo } = 줄 === null ? { 링크: null, buildNo: null } : await 깔앱(행.serviceId, 줄.env, 줄.appPath, 고정);
-    if (줄 !== null) await 펀QA빌드적기(행, 줄.env, buildNo);
+    if (줄 !== null && !(이름 !== undefined && 고정 === undefined)) await 펀QA빌드적기(행, 줄.env, buildNo);
     // 링크가 없어도(도중에 앱 줄이 바뀜) 준다 — 잡은 폰은 그 토큰으로 놓아야 한다
     const 토큰 = 팜주소() === undefined ? undefined : await 서버팜토큰();
     // 게임을 배우느라 PC 를 쥔 작성이 세션 경계에서 보고 비켜 준다 — 기다리는 실행이 있을 때만 싣는다 (도메인/게임 §3.10 「게임 배우기」 양보)
