@@ -4,15 +4,14 @@ import { useRef, useState } from 'react';
 
 import type { EnvRow, 패드 } from './api.js';
 import { 패드차례 } from './AuthoringNewPads.js';
-import { 종류칸, type 작성종류선택 } from './AuthoringNewKind.js';
 import { 받는종류 } from './authoringNewText.js';
 import { 크기글 } from './GuideSection.js';
 import { use말, type 값들 } from './i18n.js';
 
-export type 단계 = 'guide' | 'method' | 'pick' | 'material' | 'server' | 'device' | 'confirm';
+export type 단계 = 'guide' | 'method' | 'material' | 'server' | 'device' | 'confirm';
 export type 방법 = 'prd' | 'screen' | 'both';
 
-export const 단계이름: Record<단계, string> = { guide: '가이드', method: '작성 방식', pick: '맵 · 인원', material: '자료', server: '대상 서버', device: '디바이스', confirm: '확인' };
+export const 단계이름: Record<단계, string> = { guide: '가이드', method: '작성 방식', material: '자료', server: '대상 서버', device: '디바이스', confirm: '확인' };
 
 export const 방법표: { 값: 방법; 제목: string; 설명: string }[] = [
   { 값: 'prd', 제목: 'PRD 기준', 설명: 'PRD · 피그마의 요구사항별로 케이스를 작성합니다' },
@@ -50,27 +49,15 @@ export function 방법칸({
   고른,
   on고름,
   화면읽기,
-  종류,
 }: {
   고른: 방법 | null;
   on고름: (값: 방법) => void;
   /** Android 앱 · 게임은 Device VISION 디바이스에서 화면을 읽는다는 안내 (kind.ts 화면읽기) */
   화면읽기: { 제목: string; 줄들: readonly string[] } | null;
-  /** 게임만 온다 */
-  종류?: 작성종류선택;
 }) {
   const t = use말();
-  if (종류?.funQa === true) {
-    return (
-      <>
-        <단계머리 제목={t('작성 종류')} />
-        <종류칸 종류={종류} />
-      </>
-    );
-  }
   return (
     <>
-      {종류 === undefined ? null : <종류칸 종류={종류} />}
       <단계머리 제목={t('작성 방식 선택')} 설명={t('기대 결과는 PRD 요구사항 기준입니다. 화면에서 가져온 값은 미확정으로 표시됩니다')} />
       <div className="wiz-new-cards">
         {방법표.map((it) => (
@@ -247,9 +234,6 @@ export function 확인요약(p: {
   대조칸: boolean;
   방법값: 방법;
   API판: number | null | undefined;
-  /** fun QA 로 작성한다 — 방식 · 자료 · 서버 줄이 없고 맵 · 인원 · 예상 시간 줄(펀QA줄)이 붙는다 */
-  funQa?: boolean;
-  펀QA줄?: [string, string][];
   자료: { 파일들: string[]; 피그마수: number } | undefined;
   서버: string | null;
   /** 디바이스를 고르는 애플리케이션(Android 앱 · 폰 게임)만 온다 — 고른 디바이스 이름 */
@@ -259,7 +243,6 @@ export function 확인요약(p: {
   const { t } = p;
   const 요약: [string, string][] = [[t('가이드'), p.가이드버전 === 0 ? t('가이드 없음') : t('{가이드} 버전 {버전} 참고', { 가이드: p.가이드이름, 버전: p.가이드버전 })]];
   if (p.패드 !== undefined) 요약.push([t('지원 패드'), 패드차례.filter((it) => p.패드!.includes(it.값)).map((it) => it.이름).join(' · ') || t('없음 — 키보드만')]);
-  if (p.funQa === true) 요약.push([t('작성 종류'), 'fun QA'], ...(p.펀QA줄 ?? []));
   if (p.대조칸) 요약.push([t('작성 방식'), t(방법표.find((it) => it.값 === p.방법값)!.제목)]);
   if (p.API판 != null) 요약.push([t('API 문서'), t('버전 {버전}', { 버전: p.API판 })]);
   if (p.자료 !== undefined) {
@@ -269,9 +252,7 @@ export function 확인요약(p: {
   if (p.서버 !== null) 요약.push([t('대상 서버'), p.서버]);
   if (p.디바이스 !== undefined) 요약.push([t('디바이스'), p.디바이스.join(' · ') || t('선택 안 함 · 비어 있는 디바이스 한 대')]);
   const 할일 =
-    p.funQa === true
-      ? t('지도 데이터로 맵 · 인원마다 시뮬레이션해 fun QA 리포트를 작성합니다')
-      : p.API판 !== undefined
+    p.API판 !== undefined
       ? t('엔드포인트별로 케이스를 작성해 검토용 PR 로 등록합니다')
       : p.방법값 === 'both'
         ? t('PRD 에 있는 화면을 먼저 작성한 뒤 미검증 화면을 이어서 작성합니다')

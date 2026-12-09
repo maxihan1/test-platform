@@ -31,7 +31,7 @@ import { 머지집기칸 } from './held-routes.js';
 import { 끝냈다고알림 } from './notify.js';
 import { 게임칸읽기 } from './gamePads.js';
 import { 펀QA인가 } from './funQa.js';
-import { 끝내기펀QA맞나 } from './funQaStore.js';
+import { 끝내기작전맞나, 끝내기펀QA맞나 } from './funQaStore.js';
 import { 집기대상칸 } from './reverse.js';
 import { 로그검사 } from './log.js';
 import { 진척검사 } from './stop.js';
@@ -257,7 +257,7 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
     const 결과 = req.body?.result;
     const 결과칸 =
       typeof 결과 === 'object' && 결과 !== null
-        ? (결과 as { held?: unknown; heldUnknown?: unknown; coverage?: unknown; pulled?: unknown; conflicts?: unknown; cases?: unknown; testFix?: unknown; popupRows?: unknown; caseAreas?: unknown; funQa?: unknown })
+        ? (결과 as { held?: unknown; heldUnknown?: unknown; coverage?: unknown; pulled?: unknown; conflicts?: unknown; cases?: unknown; testFix?: unknown; popupRows?: unknown; caseAreas?: unknown; funQa?: unknown; funQaPlans?: unknown })
         : {};
     const 보류 = 결과칸.held === undefined ? [] : 보류모양검사(결과칸.held);
     if (보류 === null || (결과칸.heldUnknown !== undefined && 결과칸.heldUnknown !== true)) {
@@ -276,6 +276,7 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
     if (!끝내기영역맞나(행.kind, status, 행.params, 결과칸.caseAreas)) return reply.code(400).send({ error: 'BAD_RESULT', detail: 'caseAreas' });
     // fun QA 리포트는 fun QA 행의 DONE 만 싣는다 — 모양이 틀리면 에이전트가 이 칸만 고쳐 다시 보낸다 (도메인/게임 §3.10 결정 42)
     if (!끝내기펀QA맞나(행.params, status, 결과칸.funQa, req.query.service ?? '')) return reply.code(400).send({ error: 'BAD_RESULT', detail: 'funQa' });
+    if (!끝내기작전맞나(행.params, status, 결과칸.funQaPlans)) return reply.code(400).send({ error: 'BAD_RESULT', detail: 'funQaPlans' }); // 1P 최선 작전 — 틀리면 이 칸만 빼고 다시 보낸다
     // PRD 초안은 결과 통로(bts/draftRoutes.ts)로 초안을 먼저 올려야 끝난다 — 빈 DONE 이면 카드가 설 자리가 없다
     if (행.kind === 'PRD_DRAFT' && status === 'DONE' && !초안있나(행.result)) return reply.code(400).send({ error: 'BAD_DRAFT', detail: 'draft' });
     // 끝내기의 result 는 저장된 result 를 덮는다 — 초안 줄은 결과 통로로만 싣는다

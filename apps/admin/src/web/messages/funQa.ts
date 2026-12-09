@@ -1,4 +1,4 @@
-// fun QA 화면 · 새 작성의 게임 작성 종류 선택 · fun QA 오류의 영어 (도메인/게임 §3.10 결정 42). 키는 한국어 원문이다
+// [Fun QA] › [측정] · [리포트] 화면 · fun QA 오류의 영어 (도메인/게임 §3.10 결정 42). 키는 한국어 원문이다
 
 export const 펀QA말: Record<string, string> = {
   // 리포트 화면
@@ -20,17 +20,12 @@ export const 펀QA말: Record<string, string> = {
   '로그 보기': 'Show log',
   '아직 플레이하지 않아 항목이 없습니다': 'Not played yet, so there are no items',
   '아직 fun QA 리포트가 없습니다': 'No fun QA report yet',
-  '테스트 작성에서 새 작성을 요청할 때 작성 종류를 fun QA 로 선택하면 리포트가 생성됩니다':
-    'Choose fun QA as the writing type when you start a new request in Authoring, and the report appears here',
   '게임 기능 작성이 완료되어야 fun QA 를 작성할 수 있습니다': 'Finish a game feature request first to write fun QA',
   'fun QA 는 게임 애플리케이션에만 있습니다': 'fun QA is only for game applications',
-  '테스트 작성으로 이동': 'Go to Authoring',
   '작성 #{번호}': 'Request #{번호}',
   '빌드 {빌드}': 'Build {빌드}',
   '완료 {시각}': 'Done {시각}',
   '플레이 {수}회': '{수} plays',
-  '스테이지 {수}개': '{수} stages',
-  '항목 {수}건': '{수} items',
   // 대시보드 fun QA 칸 (리포팅 §8.12 「fun QA」)
   '게임마다 가장 최근 fun QA 리포트 · 지도 값으로 시뮬레이션한 결과': 'Latest fun QA report per game · results simulated from the map values',
   'fun QA #{번호}': 'fun QA #{번호}',
@@ -41,14 +36,7 @@ export const 펀QA말: Record<string, string> = {
   '플레이한 스테이지': 'Stages played',
   '측정한 지표': 'Metrics measured',
   '스테이지별 클리어 / 플레이 횟수': 'Clears / plays by stage',
-  // 새 작성 — 게임의 작성 종류
-  '작성 종류': 'Request type',
-  '기획서나 화면을 기준으로 케이스를 작성합니다': 'Writes cases from the spec or the screens',
-  '게임 기능': 'Game features',
-  '게임 기능 작성이 완료되어야 선택할 수 있습니다': 'Available after a game feature request is done',
-  '지도 데이터로 맵 · 인원마다 시뮬레이션해 fun QA 리포트를 작성합니다': 'Simulates each map and player count from the game map data and writes a fun QA report',
-  // 새 작성의 맵 · 인원 단계
-  '맵 · 인원': 'Maps and players',
+  // [측정]의 맵 · 인원 칸
   '맵 · 인원 선택': 'Choose maps and players',
   'fun QA 가 시뮬레이션할 맵과 인원을 선택합니다. 여러 개를 함께 선택할 수 있습니다': 'Choose the maps and player counts fun QA will simulate. You can choose several',
   맵: 'Maps',
@@ -61,7 +49,6 @@ export const 펀QA말: Record<string, string> = {
   '선택한 맵 또는 인원이 없습니다': 'No map or player count selected',
   '맵 {맵}곳 × 인원 {인원}개 · 예상 소요 시간 {시간}': '{맵} maps × {인원} player counts · estimated time {시간}',
   '예상 시간은 2026-12-08 CAT 실측의 인원별 평균을 동시 실행 4개로 나눈 값입니다': 'Estimated from the 2026-12-08 CAT measurements: the average per player count divided by 4 parallel runs',
-  '맵과 인원을 하나 이상 선택해야 다음으로 넘어갈 수 있습니다': 'Choose at least one map and one player count to continue',
   '{수}곳': '{수} maps',
   '약 {분}분': 'About {분} min',
   '약 {시간}시간 {분}분': 'About {시간} h {분} min',
@@ -120,8 +107,6 @@ export const 펀QA말: Record<string, string> = {
   '기획 난이도가 더 쉬운데 요구 전력이 1.2배를 넘게 더 높은 맵 쌍입니다': 'Map pairs where the design difficulty is easier but the Required Power is more than 1.2× higher', // words-ok
   '역전된 맵이 없습니다': 'No inverted maps',
   '시뮬 예측 vs 실제 플레이 (Sim vs Actual)': 'Sim vs Actual',
-  '혼자(1P) 클리어한 맵마다 시뮬이 찾은 최선 작전을 Windows PC 에서 한 번 플레이했습니다. 실선은 시뮬 예측, 점선은 실제 플레이의 웨이브별 거점 HP 입니다': 'For each map cleared solo (1P), the best plan the simulation found was played once on a Windows PC. The solid line is the simulated Base HP per wave and the dashed line is the actual play',
-  '실제로 플레이한 맵이 없습니다. 혼자(1P) 클리어한 맵만 실제로 플레이합니다': 'No map was actually played. Only maps cleared solo (1P) are played',
   '시뮬 예측': 'Simulated',
   '실제 플레이': 'Actual play',
   '예측과 같음': 'Matches',
@@ -135,6 +120,48 @@ export const 펀QA말: Record<string, string> = {
   '{분}분 {초}초': '{분}m {초}s',
   '{이름} · {웨이브}웨이브 · 거점 HP {체력}': '{이름} · wave {웨이브} · Base HP {체력}',
   '웨이브별 거점 HP, 시뮬 예측과 실제 플레이': 'Base HP per wave, simulated and actual',
+  // [리포트] 목록 · 상세 (2026-12-09 사용자)
+  '측정으로 이동': 'Go to Measure',
+  '리포트 목록': 'Report list',
+  '← 리포트 목록': '← Report list',
+  '측정 범위': 'Scope',
+  '혼자(1P) 클리어': 'Cleared solo (1P)',
+  '시뮬레이션 전 버전': 'Before simulation',
+  '맵 {맵}곳 · {인원}': '{맵} maps · {인원}',
+  '{한}/{전체}곳': '{한}/{전체} maps',
+  '리포트를 찾지 못했습니다': 'Report not found',
+  '리포트 #{번호}': 'Report #{번호}',
+  '리포트 구분': 'Report view',
+  '시뮬레이션 결과': 'Simulation results',
+  // [측정]
+  '엔진 설계': 'Engine design',
+  시뮬레이션: 'Simulation',
+  '실제 플레이만 · 리포트 #{번호} · 맵 {맵}곳': 'Actual play only · Report #{번호} · {맵} maps',
+  '진행 중 · 측정 #{번호}': 'Running · Measurement #{번호}',
+  '{시각} 시작 · {요청} · {범위}': 'Started {시각} · {요청} · {범위}',
+  '작성 상세 보기': 'View request details',
+  '신규 측정': 'New measurement',
+  '시뮬레이션 뒤에 혼자(1P) 클리어한 맵을 Windows PC 에서 실제 플레이까지 합니다': 'After the simulation, also play the maps cleared solo (1P) on a Windows PC',
+  '측정 시작': 'Start measuring',
+  '측정을 시작하는 중': 'Starting measurement',
+  '진행 중인 측정이 완료되면 시작할 수 있습니다': 'You can start after the running measurement is done',
+  '측정을 시작할까요?': 'Start measuring?',
+  '맵 {맵}곳 · {인원} 시뮬레이션을 시작합니다. 혼자(1P) 클리어한 맵은 Windows PC 를 할당해 실제로 플레이합니다': 'Simulates {맵} maps · {인원}. Maps cleared solo (1P) are then played on an assigned Windows PC',
+  '맵 {맵}곳 · {인원} 시뮬레이션을 시작합니다. 실제 플레이는 하지 않습니다': 'Simulates {맵} maps · {인원}. No actual play',
+  '측정 기록': 'Measurement history',
+  '아직 측정 기록이 없습니다': 'No measurements yet',
+  // [실제 플레이] 탭
+  '혼자(1P) 클리어한 맵마다 시뮬레이션이 찾은 최선 작전을 Windows PC 에서 한 번 플레이합니다. 실선은 시뮬 예측, 점선은 실제 플레이의 웨이브별 거점 HP 입니다': 'Each map cleared solo (1P) is played once on a Windows PC with the best plan the simulation found. The solid line is the simulated Base HP per wave and the dashed line is the actual play',
+  '미플레이 맵 {수}곳 실제 플레이': 'Play {수} unplayed maps',
+  'Windows PC 를 할당해 빌드를 설치하고 최선 작전대로 게임을 플레이합니다 · 한 번에 최대 60분': 'Assigns a Windows PC, installs the build and plays with the best plan · up to 60 min at a time',
+  '저장된 최선 작전이 없어 여기서 실제 플레이를 시작할 수 없습니다. 실제 플레이는 Windows PC 게임에서 최선 작전을 저장한 측정만 할 수 있습니다': 'No best plan is saved, so actual play cannot start here. Only measurements of Windows PC games that saved best plans can be played',
+  '혼자(1P) 클리어한 맵이 없어 실제로 플레이할 맵이 없습니다': 'No map was cleared solo (1P), so there is nothing to play',
+  미플레이: 'Unplayed',
+  '최선 작전으로 이 맵만 플레이합니다 · 최대 60분': 'Plays only this map with the best plan · up to 60 min',
+  '다시 플레이': 'Play again',
+  '혼자(1P) 클리어하지 못한 맵 {수}곳은 실제 플레이 대상이 아닙니다': '{수} maps not cleared solo (1P) are not played',
+  '실제 플레이를 시작할까요?': 'Start actual play?',
+  '{맵} · 이 리포트의 최선 작전으로 Windows PC 에서 플레이합니다. 결과는 이 리포트에 덧붙습니다': '{맵} · Played on a Windows PC with this report\'s best plan. The result is added to this report',
   // 서버 오류
   'fun QA 는 게임 기능 작성이 완료된 뒤에 작성할 수 있습니다': 'fun QA can be written after a game feature request is done',
   'fun QA 요청은 자료나 대상 서버 없이 보내야 합니다': 'A fun QA request must be sent without files or a target server',

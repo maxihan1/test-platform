@@ -17,8 +17,11 @@ export function 거절된보고대신(
   const 실렸나 = (키: string) => typeof 결과 === 'object' && 결과 !== null && 키 in 결과;
   // 만든 케이스(result.cases)도 같다 — BAD_CASES 면 목록만 뺀다 (§7 finish)
   // 413 은 본문 상한이다 — 셈이 실린 몸이면 셈이 넘친 것이라 셈만 뺀다. 둘 다 실렸으면 큰 쪽인 케이스 목록을 먼저 뺀다. 아무것도 없는 413 은 전처럼 그대로 돌려준다
-  const 뺄것 =
-    상태 === 400 && 까닭 === 'BAD_COVERAGE' && 실렸나('coverage')
+  const 작전뺄것 = (상태 === 413 || (상태 === 400 && 까닭 === 'BAD_RESULT' && (답몸 as { detail?: unknown } | null)?.detail === 'funQaPlans')) && 실렸나('funQaPlans');
+  // fun QA 1P 최선 작전도 같다 — 빼고 보내면 리포트는 남고 실제 플레이만 다시 하기만 못 한다 (게임-플레이 "fun QA 작성"). 413 이면 리포트보다 먼저 뺀다
+  const 뺄것 = 작전뺄것
+    ? 'funQaPlans'
+    : 상태 === 400 && 까닭 === 'BAD_COVERAGE' && 실렸나('coverage')
       ? 'coverage'
       : 상태 === 400 && 까닭 === 'BAD_CASES' && 실렸나('cases')
         ? 'cases'

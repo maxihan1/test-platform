@@ -164,6 +164,7 @@ export const 등급표: Record<string, 표값> = {
   'GET /api/authoring/decisions': 작성읽기,
   // fun QA 리포트 — 목록 · 상세와 같은 작성 read (작성 §7 GET /api/authoring/funqa)
   'GET /api/authoring/funqa': 작성읽기,
+  'GET /api/authoring/funqa/runs': 작성읽기,
   'POST /api/authoring/decisions/run': 작성쓰기,
   'POST /api/authoring/decisions/skip-screen': 작성쓰기,
   // 표준 기획서 — 주소에 authoring 이 없지만 작성 기능이다. 반영 PR 의 병합은 아래 merges 가 admin 으로 따로 본다 (작성 §7 「표준 기획서 통로」)
@@ -223,6 +224,8 @@ export const 등급표: Record<string, 표값> = {
   'GET /api/authoring/requests/:id/game-screen': 작성쓰기,
   // 앱 링크만 다시 받기 — 서명 링크가 2시간이라 작성 동안 에이전트가 30분마다 부른다. 폰은 안 잡는다
   'GET /api/authoring/requests/:id/app-link': 작성쓰기,
+  // 실제 플레이만 하는 fun QA 측정의 원래 리포트와 1P 최선 작전 — 작성 에이전트가 부른다 (도메인/작성-통로 §7)
+  'GET /api/authoring/requests/:id/funqa-replay': 작성쓰기,
   // AI 가 만든 계정을 역할 계정으로 등록한다. 작성 에이전트가 끝내기 앞에 부른다. 라우트가 맥 계정 · 집은 쪽 · 도는 중을 다시 본다 (작성 §7 role-accounts)
   'POST /api/authoring/requests/:id/role-accounts': 작성쓰기,
   // 작성 실행 명령이 케이스 실행 직전에 준비 · 잠금을 요청하고 끝나면 푼다. 에이전트가 자식 대신 부른다 (작성-환경.md "작성 중 실행 전 준비" · ARL-F5-01)
@@ -407,6 +410,7 @@ export const 토큰통로 = new Set([
   'GET /api/authoring/requests/:id/app-screen',
   'GET /api/authoring/requests/:id/game-screen',
   'GET /api/authoring/requests/:id/app-link',
+  'GET /api/authoring/requests/:id/funqa-replay',
   'POST /api/authoring/requests/:id/role-accounts',
   'POST /api/authoring/requests/:id/prep',
   'DELETE /api/authoring/requests/:id/prep/:hold',

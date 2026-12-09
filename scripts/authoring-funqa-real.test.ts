@@ -1,5 +1,5 @@
 // fun QA 실제 플레이 — 1P 클리어 칸 고르기 · 시뮬 작전을 따라갈 입력으로 · 가짜 판에서 기록 남기기와 이어 붙이기 · 기록을 리포트 칸으로 · 주의 문장 (도메인/게임-플레이 "fun QA 작성" "실제 플레이")
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
@@ -8,9 +8,10 @@ import type { 따라갈 } from '@platform/kit/gameplay';
 
 import { 가짜판, 기본, 모델로, 사이, 중 } from '../packages/kit/src/gameplay/followFake.js';
 import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
-import { 기록파일, 따라갈만들기, 따라갈쓰기, 따라갈파일, 못함, 실제읽기, 실제할칸들, 펀QA준비 } from './authoring-funqa-real.js';
+import { 작전검사 } from '../apps/admin/src/authoring/funQaPlan.js';
+import { 기록파일, 따라갈만들기, 따라갈쓰기, 따라갈파일, 못함, 실제읽기, 실제할칸들, 작전만들기, 작전칸들, 펀QA준비 } from './authoring-funqa-real.js';
 import { 실제세션만들기 } from './authoring-funqa.js';
-import { 리포트만들기 } from './authoring-funqa-report.js';
+import { 리포트만들기, 실제덧붙이기 } from './authoring-funqa-report.js';
 import { type 맵결과, 맵시뮬 } from './authoring-funqa-sim.js';
 import { 맵, 설계본, 자료만들기, 자료지우기 } from './authoring-funqa.fixture.js';
 
@@ -41,9 +42,16 @@ describe('실제로 플레이할 칸과 따라갈 입력', () => {
     expect(갈.모델.담당 !== undefined).toBe(a.담당 >= 0);
   });
 
-  it('따라갈 파일을 맵마다 쓴다', () => {
-    따라갈쓰기(d, 설, 실제할칸들([결과]), null);
-    expect(existsSync(따라갈파일(d, 맵))).toBe(true);
+  it('저장할 작전은 세계 코드를 한 번만 싣고 서버 검사를 Pass 한다. 따라갈 파일은 그 작전에 세계 코드를 다시 넣어 맵마다 쓴다', () => {
+    const 칸 = 실제할칸들([결과])[0]!;
+    const 작전 = 작전만들기(d, 설, [칸]);
+    expect(작전검사(작전)).toBe(작전);
+    expect(작전.maps[맵]).toMatchObject({ character: '가', waves: 칸.웨이브수 });
+    expect('세계글' in (작전.maps[맵]!.follow.모델 as object)).toBe(false);
+    따라갈쓰기(d, 작전, null);
+    const 쓴 = JSON.parse(readFileSync(따라갈파일(d, 맵), 'utf8')) as 따라갈;
+    expect(쓴).toEqual(따라갈만들기(d, 설, 칸));
+    expect(작전칸들(작전)).toEqual([{ 맵, 캐릭터: '가', 설치물: 칸.팀.역할[0]?.설치물 ?? '-', 웨이브수: 칸.웨이브수 }]);
   });
 });
 
@@ -145,5 +153,20 @@ describe('리포트에 실제 플레이', () => {
     const 못한 = 리포트만들기([결과], 설, [], 'TST', new Map([[맵, 못함('Windows PC 게임만 실제로 플레이합니다')]]));
     expect(못한.sim?.cells[0]?.actual).toMatchObject({ result: 'none', why: 'Windows PC 게임만 실제로 플레이합니다' });
     expect(못한.caveat?.startsWith('시뮬레이션 결과이고 실제 플레이로 확인하지 않았습니다.')).toBe(true);
+  });
+
+  it('실제 플레이만 한 측정은 원래 리포트의 그 맵 1P 칸만 갈아 끼우고 주의 첫 문장을 다시 쓴다. 뒤 문장(시뮬 횟수 · 가정)은 남는다', () => {
+    const 원래 = 리포트만들기([결과], 설, [], 'TST', new Map([[맵, 못함('PC 를 쓸 수 없어 플레이하지 못했습니다')]]));
+    const 뒤 = 원래.caveat!.slice('시뮬레이션 결과이고 실제 플레이로 확인하지 않았습니다. '.length);
+    const 깸 = { result: 'clear' as const, reached: 6, hp: [9, 9, 9, 9, 9, 9], sec: 300, why: null };
+    const r = 실제덧붙이기(원래, new Map([[맵, 깸]]));
+    expect('리포트' in 리포트검사(r, 'TST')).toBe(true);
+    expect(r.sim?.cells.find((c) => c.stage === `${맵}@1P`)?.actual).toEqual(깸);
+    expect(r.sim?.cells.find((c) => c.stage === `${맵}@2P`)).toEqual(원래.sim?.cells.find((c) => c.stage === `${맵}@2P`));
+    expect(r.caveat).toBe(`혼자(1P) 클리어한 맵 1곳만 최선 작전으로 실제 한 번 플레이했고 그중 1곳을 클리어했습니다. 나머지 칸은 시뮬레이션 결과이고 실제 플레이로 확인하지 않았습니다. ${뒤}`);
+    expect(실제덧붙이기({ ...원래, sim: undefined }, new Map([[맵, 깸]])).sim).toBeUndefined();
+    // 다시 플레이가 PC 를 못 써 none 으로 끝나도 앞에 플레이한 결과는 남는다
+    const 못함다시 = 실제덧붙이기(r, new Map([[맵, 못함('PC 를 쓸 수 없어 플레이하지 못했습니다')]]));
+    expect(못함다시.sim?.cells.find((c) => c.stage === `${맵}@1P`)?.actual).toEqual(깸);
   });
 });

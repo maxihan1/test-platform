@@ -135,10 +135,10 @@ describe('끝난 줄', () => {
     expect(끝난글(끝난줄만들기(끝난작성(9, { caseFiles: null }), 'ko'))).toBe('#9 작성 요청이 완료되었습니다');
   });
 
-  it('fun QA 완료는 클리어 · 플레이를 적고 fun QA 화면으로 간다. 실패는 다른 작성과 같다', () => {
-    const 줄 = 끝난줄만들기(끝난작성(16054, { title: 'fun QA', caseFiles: null, funQa: { cleared: 0, stages: 11, plays: 52 } }), 'ko');
+  it('fun QA 완료는 클리어 · 플레이를 적고 그 리포트 상세로 간다. 실패는 다른 작성과 같다', () => {
+    const 줄 = 끝난줄만들기(끝난작성(16054, { title: 'fun QA', caseFiles: null, funQa: { cleared: 0, stages: 11, plays: 52, reportId: 16050 } }), 'ko');
     expect(끝난글(줄)).toBe('#16054 fun QA 완료 · 클리어 0/11 · 플레이 52회');
-    expect(줄).toMatchObject({ 확인필요: 0, 열기: '#/funqa?service=PAY' });
+    expect(줄).toMatchObject({ 확인필요: 0, 열기: '#/funqa/16050?service=PAY' });
     expect(끝난줄만들기(끝난작성(16055, { title: 'fun QA', status: 'FAILED', error: '게임이 안 떠요' }), 'ko')).toMatchObject({
       머리: '#16055 작성 요청이 실패했습니다',
       열기: '#/authoring/16055',

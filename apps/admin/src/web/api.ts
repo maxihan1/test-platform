@@ -345,8 +345,8 @@ export type NoticeRecent =
       prUrl: string | null;
       error: string | null;
       prdNeedsCheck: number;
-      /** fun QA DONE 줄만 — 그 밖은 null (공통/3-공유계약 §7.1) */
-      funQa: { cleared: number; stages: number; plays: number } | null;
+      /** fun QA DONE 줄만 — 그 밖은 null. reportId 는 리포트 상세 번호 (공통/3-공유계약 §7.1) */
+      funQa: { cleared: number; stages: number; plays: number; reportId: number } | null;
     });
 
 /** 그 리포트를 지금 승인할 수 있는 admin 에게만 오는 「승인 전 QA 리포트」 줄 — 새것 먼저 (도메인/리포팅 §3.17 「승인 전 알림」) */
@@ -862,13 +862,36 @@ export interface FunQa선택지 {
   players: number[];
 }
 
+/** [측정] 기록 한 줄 — 서버 `authoring/funQaStore.ts` `측정줄` 이 정본이다 */
+export interface FunQa실행 {
+  id: number;
+  status: string;
+  createdAt: string;
+  finishedAt: string | null;
+  buildNo: string | null;
+  maps: string[];
+  players: number[];
+  requestedByName: string;
+  /** 진행 중이면 지금 단계 표지 */
+  stage: string | null;
+  /** 실제 플레이만 하는 측정이면 원래 측정 번호 */
+  replayOf: number | null;
+  /** false 면 [측정]에서 실제 플레이까지를 끄고 건 측정 */
+  play: boolean;
+  /** 혼자(1P) 클리어한 맵 수 · 그중 실제 플레이한 맵 수. 시뮬레이션 전 버전이면 null */
+  cleared1P: number | null;
+  played: number | null;
+}
+
 /** 서버 `authoring/funQa.ts` 의 리포트 검사를 지난 값이다 — 모양의 정본은 거기다 */
 export interface FunQa응답 {
   /** 끝난 게임 기능 작성이 있어 fun QA 를 걸 수 있다 */
   canStart: boolean;
   options: FunQa선택지;
-  request: { id: number; finishedAt: string | null; requestedByName: string } | null;
+  request: { id: number; finishedAt: string | null; requestedByName: string; buildNo: string | null } | null;
   report: 펀QA리포트 | null;
+  /** 번호로 읽을 때만 — 1P 최선 작전이 저장된 맵 키. 이 맵만 [실제 플레이]로 다시 플레이할 수 있다 */
+  plans?: string[];
 }
 
 export interface AuthoringRow {
@@ -1614,11 +1637,13 @@ export const api = {
       | { kind: 'AUTHOR'; figma: string[]; apiDoc: number; env: string }
       | { kind: 'RERUN'; sourceId: number; resume?: true }
       | { kind: 'AUTHOR'; continueFrom: number }
-      | { kind: 'AUTHOR'; params: { funQa: true; maps: string[]; players: number[] } },
+      | { kind: 'AUTHOR'; params: { funQa: true; maps: string[]; players: number[]; play?: false; replayOf?: number } },
   ) => call<{ id: number }>(`/authoring/requests?service=${encodeURIComponent(service)}`, json(body)),
 
-  /** 게임 fun QA — 가장 늦게 끝난 리포트 하나와 새 fun QA 작성을 걸 수 있는지 (도메인/작성 §7 `GET /api/authoring/funqa`) */
-  getFunQa: (service: string) => call<FunQa응답>(`/authoring/funqa?service=${encodeURIComponent(service)}`),
+  /** 게임 fun QA — 리포트(번호를 주면 그 측정, 없으면 가장 늦은 것)와 새 측정을 걸 수 있는지 (도메인/작성-통로 §7 `GET /api/authoring/funqa`) */
+  getFunQa: (service: string, id?: number) => call<FunQa응답>(`/authoring/funqa?service=${encodeURIComponent(service)}${id === undefined ? '' : `&id=${String(id)}`}`),
+  /** fun QA 측정 기록 — 최근 것부터 50개. 진행 중이면 stage 가 지금 단계다 (도메인/작성-통로 §7 `GET /api/authoring/funqa/runs`) */
+  listFunQaRuns: (service: string, 리포트만 = false) => call<{ runs: FunQa실행[] }>(`/authoring/funqa/runs?service=${encodeURIComponent(service)}${리포트만 ? '&reports=1' : ''}`),
 
   /** 파일 바이트를 그대로 보낸다. 이름은 본문에 자리가 없어 주소에 싣는다 */
   uploadAuthoringAsset: (service: string, id: number, file: File) =>

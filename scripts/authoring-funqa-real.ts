@@ -6,6 +6,7 @@ import { basename, join } from 'node:path';
 
 import { type 따라가기덧, type 따라갈, type 따라간기록, type 모델, 따라가기, 새기록, 손읽기 } from '@platform/kit/gameplay';
 
+import type { 맵작전, 펀QA작전 } from '../apps/admin/src/authoring/funQaPlan.js';
 import type { 시뮬실제 } from '../apps/admin/src/authoring/funQaSim.js';
 import type { 맵선택지 } from '../apps/admin/src/authoring/funQaOptions.js';
 import { type 설계, 설계폴더, 읽기 } from './authoring-funqa-design.js';
@@ -62,24 +63,45 @@ export function 따라갈만들기(자료: string, 설: 설계, 칸: 실제할�
 }
 
 /**
- * 맵마다 따라갈 파일을 쓰고 그 해시를 돌려준다. 실제 플레이 세션(자식 계정)이 같은 폴더에 기록을 쓰게 폴더를 자식 것으로 넘긴다.
+ * 저장할 작전 — 맵마다 따라갈 입력에서 세계 코드를 빼고(맵마다 같아 world 로 한 번만) 세션 글에 실을 이름 셋을 단다.
+ * 끝내기 result.funQaPlans 로 서버에 남아 실제 플레이만 하는 측정(params.replayOf)이 다시 쓴다
+ */
+export function 작전만들기(자료: string, 설: 설계, 칸들: readonly 실제할칸[]): 펀QA작전 {
+  let world = '';
+  const maps: Record<string, 맵작전> = {};
+  for (const 칸 of 칸들) {
+    const 갈 = 따라갈만들기(자료, 설, 칸);
+    const { 세계글, ...모델 } = 갈.모델;
+    world = 세계글 ?? world;
+    maps[칸.맵] = { character: 칸.팀.팀[0]!, loadout: 칸.팀.역할[0]?.설치물 ?? '-', waves: 칸.웨이브수, follow: { ...갈, 모델 } as unknown as Record<string, unknown> };
+  }
+  return { world, maps };
+}
+
+/** 세션 글에 싣는 맵 한 줄 — 저장한 작전의 이름 셋 */
+export const 작전칸들 = (작전: 펀QA작전): 실제프롬프트칸[] => Object.entries(작전.maps).map(([맵, m]) => ({ 맵, 캐릭터: m.character, 설치물: m.loadout, 웨이브수: m.waves }));
+
+/**
+ * 맵마다 따라갈 파일(세계 코드를 다시 넣은 것)을 쓰고 그 해시를 돌려준다. 실제 플레이 세션(자식 계정)이 같은 폴더에 기록을 쓰게 폴더를 자식 것으로 넘긴다.
  * 자식이 따라갈 파일을 바꿔 다른 작전으로 플레이하면 기록의 해시가 달라 실제읽기가 none 으로 둔다
  */
-export function 따라갈쓰기(자료: string, 설: 설계, 칸들: readonly 실제할칸[], 자식: { uid: number; gid: number } | null): Map<string, string> {
+export function 따라갈쓰기(자료: string, 작전: 펀QA작전, 자식: { uid: number; gid: number } | null): Map<string, string> {
   mkdirSync(실제폴더(자료), { recursive: true });
   const 해시들 = new Map<string, string>();
-  for (const 칸 of 칸들) {
-    const 글 = JSON.stringify(따라갈만들기(자료, 설, 칸));
-    writeFileSync(따라갈파일(자료, 칸.맵), 글);
-    해시들.set(칸.맵, 해시(글));
+  for (const [맵, m] of Object.entries(작전.maps)) {
+    const 갈 = m.follow as unknown as 따라갈;
+    const 글 = JSON.stringify({ ...갈, 모델: { ...갈.모델, ...(작전.world === '' ? {} : { 세계글: 작전.world }) } });
+    writeFileSync(따라갈파일(자료, 맵), 글);
+    해시들.set(맵, 해시(글));
   }
   if (자식 !== null) chownSync(실제폴더(자료), 자식.uid, 자식.gid);
   return 해시들;
 }
 
 /** 실제 플레이 세션 글 — 정본 지침은 tpx-author references/funqa-play.md */
-export function 실제프롬프트(폴더: string, 자료: string, 칸들: readonly 실제할칸[], 맵들: readonly 맵선택지[]): string {
-  const 줄 = 칸들.map((c) => `- ${c.맵}(${맵들.find((m) => m.key === c.맵)?.name ?? c.맵}) · 캐릭터 ${c.팀.팀[0]} · 설치물 ${c.팀.역할[0]?.설치물 ?? '-'} · ${c.웨이브수}웨이브`);
+export interface 실제프롬프트칸 { 맵: string; 캐릭터: string; 설치물: string; 웨이브수: number }
+export function 실제프롬프트(폴더: string, 자료: string, 칸들: readonly 실제프롬프트칸[], 맵들: readonly 맵선택지[]): string {
+  const 줄 = 칸들.map((c) => `- ${c.맵}(${맵들.find((m) => m.key === c.맵)?.name ?? c.맵}) · 캐릭터 ${c.캐릭터} · 설치물 ${c.설치물} · ${c.웨이브수}웨이브`);
   return [
     '`[단계] fun QA 실제 플레이` 를 말하고 시작해라. 시뮬이 혼자(1P) 클리어한 맵을 Windows PC 에서 맵마다 한 번 실제로 플레이한다. 작전은 정해져 있고 순서는 코드가 따른다. 너는 게임에 들어가는 함수와 손동작만 쓴다. 케이스 · PRD · PR 은 없다.',
     '플레이할 맵:',
