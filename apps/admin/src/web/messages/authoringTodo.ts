@@ -58,6 +58,9 @@ export const 작성할일말: Record<string, string> = {
   '미검증 화면이 없습니다. 이 요청은 삭제해도 됩니다': 'No unverified screens are left. You can delete this request',
   // ⑫-10 작성 상세 할 일 흐름 (2026-10-19 · 점검 12.2~12.6 · 12.10~12.13 · 12.15 · N16 · N17 · 낱말은 시작 질문에서 사용자가 고른 것)
   '계정이 없어 못 쓴 요구사항 {수}건': '{수} requirements not written for lack of an account',
+  '준비 경로가 없어 못 쓴 요구사항 {수}건': '{수} requirements not written for lack of a setup path',
+  '{가이드}에 아래 상태를 만드는 방법(API · 관리 명령)을 적고 저장하면 이 요구사항만 이어 작성합니다':
+    'Write how to set up each state below (API · admin command) in the {가이드} and save it to resume only these requirements',
   '필요한 계정을 모두 등록했습니다. PRD 관리에서 이 요구사항만 이어 작성하세요': 'All needed accounts are in. Continue just these requirements from PRD management',
   'PRD 관리로 가기': 'Go to PRD management',
   '역할 계정이 없어 테스트를 못 쓴 요구사항입니다. 계정을 등록하면 이 요구사항만 이어 작성합니다': 'No test was written for these because a role account is missing. Add the account to continue just these requirements',

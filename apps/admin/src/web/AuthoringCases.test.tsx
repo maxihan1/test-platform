@@ -195,7 +195,7 @@ describe('반영 끝 — 바로 실행', () => {
 
 const 계정셈: AuthoringCoverage = { total: 6, cased: 4, held: 0, excluded: { '계정 미등록': 2 }, missing: [], later: [] };
 const 지금 = (roles: { role: string; count: number; registered: boolean }[], reqs: Record<string, string[]>) =>
-  vi.spyOn(prdApi, 'now').mockResolvedValue({ held: { reqs, roles, continueFrom: null } } as PrdNow);
+  vi.spyOn(prdApi, 'now').mockResolvedValue({ held: { reqs, roles, continueFrom: null, prep: { reqs: {}, guideSaved: false } } } as PrdNow);
 
 describe('계정 없음 단계', () => {
   it('운영자에게는 없는 역할 이름 · 요구 번호 고리 · 설정에서 등록 고리를 낸다', async () => {
@@ -235,6 +235,20 @@ describe('계정 없음 단계', () => {
     render(<AuthoringTodo service="PAY" 요청={줄({})} 커버리지={계정셈} 할수={운영} 차이수={0} reload={reload} />);
     expect(screen.getByText('계정이 없어 못 쓴 요구사항 2건')).toBeTruthy();
     expect(await screen.findByRole('link', { name: '설정에서 판매자 계정 등록' })).toBeTruthy();
+  });
+});
+
+describe('준비 경로 없음 단계', () => {
+  it('셈의 준비 경로 없음 수와 만들 상태 묶음 · 가이드 고리를 낸다', async () => {
+    vi.spyOn(prdApi, 'now').mockResolvedValue({
+      held: { reqs: {}, roles: [], continueFrom: null, prep: { reqs: { 'FR-021': '서버 규칙 만들기', 'FR-022': '서버 규칙 만들기' }, guideSaved: false } },
+    } as PrdNow);
+    const 셈: AuthoringCoverage = { total: 6, cased: 4, held: 0, excluded: { '준비 경로 없음': 2 }, missing: [], later: [] };
+    render(<AuthoringTodo service="PAY" 요청={반영줄()} 커버리지={셈} 할수={운영} 차이수={0} reload={reload} />);
+    expect(screen.getByText('준비 경로가 없어 못 쓴 요구사항 2건')).toBeTruthy();
+    expect((await screen.findByText('서버 규칙 만들기')).closest('li')?.textContent).toBe('서버 규칙 만들기2건');
+    expect(screen.getByRole('link', { name: /가이드 열기/ }).getAttribute('href')).toBe('#/prd/guide');
+    expect(screen.queryByText(/계정이 없어 못 쓴 요구사항/)).toBeNull();
   });
 });
 

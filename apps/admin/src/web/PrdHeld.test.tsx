@@ -26,6 +26,7 @@ const 보류 = (덮을것: Partial<PrdHeld> = {}): PrdHeld => ({
     { role: '판매자', count: 1, registered: true },
   ],
   continueFrom: null,
+  prep: { reqs: {}, guideSaved: false },
   ...덮을것,
 });
 
@@ -139,5 +140,43 @@ describe('PRD 관리 — 보류 카드', () => {
     render(<Prd service="MKT" 할수={쓰는사람} />);
     expect(await screen.findByRole('region', { name: /보류 2건/ })).toBeTruthy();
     expect(screen.queryByText('확인할 요구도 테스트에 반영할 요구도 없습니다')).toBeNull();
+  });
+});
+
+describe('PRD 관리 — 준비 경로 카드', () => {
+  const 준비 = (guideSaved: boolean, continueFrom: number | null = null) =>
+    판({
+      held: 보류({
+        reqs: {},
+        roles: [],
+        continueFrom,
+        prep: { reqs: { 'MKT-REQ-031': '서버 규칙 만들기', 'MKT-REQ-032': '서버 규칙 만들기', 'MKT-REQ-040': '일반 회원을 잠긴 계정으로 만들기' }, guideSaved },
+      }),
+    });
+  const 카드 = () => screen.getByRole('region', { name: /준비 경로가 없어 못 쓴 요구사항 3건/ });
+
+  it('만들 상태끼리 묶어 건수 · 번호를 보이고, 가이드를 안 저장했으면 이어 작성을 막고 이유를 적는다', async () => {
+    지금.mockResolvedValue(준비(false, 5873));
+    render(<Prd service="MKT" 할수={쓰는사람} />);
+    await screen.findByText('버전 12 · 요구사항 4건');
+    const 줄들 = within(카드()).getAllByRole('listitem').map((li) => li.textContent);
+    expect(줄들).toEqual(['서버 규칙 만들기2건MKT-REQ-031MKT-REQ-032', '일반 회원을 잠긴 계정으로 만들기1건MKT-REQ-040']);
+    expect(within(카드()).getByRole('link', { name: /가이드 열기/ }).getAttribute('href')).toBe('#/prd/guide');
+    expect((within(카드()).getByRole('button', { name: '남은 요구사항으로 이어 작성' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(카드()).getByText('가이드를 저장한 뒤에 이어 작성할 수 있습니다')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: /보류 \d+건/ })).toBeNull();
+    expect(within(줄of('MKT-REQ-031')).getByText('보류 — 준비 경로 없음')).toBeTruthy();
+  });
+
+  it('가이드를 그 뒤에 저장했으면 이어 작성이 열리고 줄은 "가이드 저장됨"이다', async () => {
+    지금.mockResolvedValue(준비(true, 5873));
+    const 부름 = vi.spyOn(api, 'createAuthoringRequest').mockResolvedValue({ id: 5901 });
+    render(<Prd service="MKT" 할수={쓰는사람} />);
+    await screen.findByText('버전 12 · 요구사항 4건');
+    expect(within(줄of('MKT-REQ-040')).getByText('보류 — 가이드 저장됨 · 이어 작성 전')).toBeTruthy();
+    fireEvent.click(within(카드()).getByRole('button', { name: '남은 요구사항으로 이어 작성' }));
+    물음누름('작성 시작');
+    await vi.waitFor(() => expect(window.location.hash).toBe('#/authoring/5901'));
+    expect(부름).toHaveBeenCalledWith('MKT', { kind: 'AUTHOR', continueFrom: 5873 });
   });
 });
