@@ -6,7 +6,7 @@ import type { PoolClient } from 'pg';
 
 import { rm } from 'node:fs/promises';
 
-import { type 보류재료, 등록역할표, 보류줄들, 줄에등록된보류있나 } from '../prd/heldQuery.js';
+import { type 보류재료, 등록역할표, 보류줄들, 준비줄들, 줄에등록된보류있나 } from '../prd/heldQuery.js';
 import { 이어작성준비, 초안지우기 } from './assetStore.js';
 import { 자료파일복사, 자료폴더 } from './assets.js';
 import { 행커버리지 } from './coverage.js';
@@ -32,6 +32,11 @@ export interface 이어작성상태 {
   대조: boolean;
   /** 셈이 「남은 것 없음」이어도 뿌리의 대상 서버 줄에 계정을 넣은 역할의 보류 요구가 있나 — 그 번호는 이어 작성이 맡는다 (§3.6 「★ 역할별 계정」 「이어 작성」) */
   보류등록: boolean;
+  /**
+   * 준비 경로 없음 요구가 있고 뿌리의 마지막 반영 실행이 받은 가이드 버전보다 지금 가이드가 높은가 — 가이드를 그 뒤에 저장했다.
+   * 참이면 셈이 "남은 것 없음"이어도 이어 작성이 그 요구를 다시 맡고(params.prepRetry), 아니면 또 같은 제외만 나와 안 맡긴다 (작성-케이스 "★ 준비 경로 요청")
+   */
+  준비풀림: boolean;
   /** 폐기 안 된 이어 작성 요청 번호 — 한 원본에 하나뿐이다(유일 색인) */
   이은것: number | null;
   /** 반영 때 사람이 「다음에 작성」으로 뺀 보류 tcId — 셈은 「남은 것 없음」이어도 이어 작성이 그 요구를 다시 쓴다 (§3.6 「★ 보류 케이스」 · 2026-11-30 사용자) */
@@ -61,6 +66,8 @@ export async function 이어작성상태읽기(뿌리번호: number, 손?: PoolC
     대조env: string | null;
     뿌리env: string | null;
     종류: string;
+    받은가이드: number | null;
+    지금가이드: number | null;
   }>(
     // 최신은 실패한 머지를 뺀다(`최신식`). 셈은 반영된 그 실행(머지의 원본) 것이다 — 머지 행에는 셈이 없다 (LEARNINGS 2026-09-30)
     `WITH RECURSIVE ${사슬식('id = $1')}
@@ -70,7 +77,9 @@ export async function 이어작성상태읽기(뿌리번호: number, 손?: PoolC
             l.service_id AS "서비스",
             (SELECT env FROM authoring_request WHERE id = $1 AND compare) AS "대조env",
             (SELECT env FROM authoring_request WHERE id = $1) AS "뿌리env",
-            (SELECT kind FROM service WHERE id = l.service_id) AS "종류"
+            (SELECT kind FROM service WHERE id = l.service_id) AS "종류",
+            s.guide_version AS "받은가이드",
+            (SELECT max(version) FROM service_guide_version WHERE service_id = l.service_id) AS "지금가이드"
        FROM authoring_request l LEFT JOIN authoring_request s ON s.id = l.source_id
       WHERE l.id = ${최신식('사슬')}`,
     [뿌리번호],
@@ -78,6 +87,8 @@ export async function 이어작성상태읽기(뿌리번호: number, 손?: PoolC
   const 줄 = r.rows[0];
   const 병합됨 = 줄 !== undefined && 줄.kind === 'MERGE' && 줄.status === 'DONE';
   const 남음 = 병합됨 ? 남은것(줄.반영결과) : '모름';
+  // 받은 버전이 NULL 이면 이 필드 전 실행이라 0(가이드 없음)으로 본다 — 그 뒤 저장한 가이드가 하나라도 있으면 다시 맡긴다
+  const 가이드저장됨 = 병합됨 && (줄.지금가이드 ?? 0) > (줄.받은가이드 ?? 0);
   return {
     병합됨,
     남음,
@@ -91,6 +102,7 @@ export async function 이어작성상태읽기(뿌리번호: number, 손?: PoolC
         미리 ?? (await 보류재료읽기(Number(줄.서비스), 손)),
         await 계정줄env(Number(줄.서비스), { 대조env: 줄.대조env, 뿌리env: 줄.뿌리env }, 줄.종류, 손),
       ),
+    준비풀림: 가이드저장됨 && (미리 ?? (await 보류재료읽기(Number(줄.서비스), 손))).준비.length > 0,
     이은것: 줄?.이은것 == null ? null : Number(줄.이은것),
     다시쓸: 병합됨 ? Object.entries(줄.보류입력 ?? {}).flatMap(([tcId, e]) => (e.later === true ? [tcId] : [])).sort() : [],
   };
@@ -114,7 +126,9 @@ export async function 계정줄env(
 
 export async function 보류재료읽기(서비스: number, 손?: PoolClient): Promise<보류재료> {
   const 보류 = await 보류줄들(서비스, 손);
-  return { 보류, 표: 보류.length === 0 ? new Map() : await 등록역할표(서비스, 손) };
+  const 준비 = await 준비줄들(서비스, 손);
+  // 계정 줄은 이어 갈 뿌리를 고를 때 쓴다(일반 회원 계정이 있는 줄). 맡길 보류가 없으면 읽지 않는다
+  return { 보류, 표: 보류.length === 0 && 준비.length === 0 ? new Map() : await 등록역할표(서비스, 손), 준비 };
 }
 
 /** 이어 작성을 막는 까닭. 없으면 null — 통로의 409 와 상세의 canContinue 가 같은 판정을 쓴다 */
@@ -122,7 +136,7 @@ export function 막는까닭(상태: 이어작성상태): 'NOT_MERGED' | 'ALREAD
   if (!상태.병합됨) return 'NOT_MERGED';
   if (상태.이은것 !== null) return 'ALREADY_CONTINUED';
   // 화면만의 이어 작성은 막힌 채다 — 「다음에 작성」 보류만 연다(2026-11-30 사용자 · CGP 16046 은 자료 없는 게임 대조다)
-  if (!(상태.입력있음 || (상태.대조 && 상태.다시쓸.length > 0)) || (상태.남음 === '없음' && !상태.보류등록 && 상태.다시쓸.length === 0) || 상태.남음 === '원장없음') return 'NOTHING_LEFT';
+  if (!(상태.입력있음 || (상태.대조 && 상태.다시쓸.length > 0)) || (상태.남음 === '없음' && !상태.보류등록 && !상태.준비풀림 && 상태.다시쓸.length === 0) || 상태.남음 === '원장없음') return 'NOTHING_LEFT';
   return null;
 }
 
@@ -183,6 +197,7 @@ export async function 이어작성세우기(
           ...(대조.compare ? { 대조: { env: 대조.env, startUrl: 대조.startUrl } } : {}),
           ...(api.env === undefined ? {} : { apiEnv: api.env }),
           heldLater: 상태.다시쓸,
+          prepRetry: 상태.준비풀림,
         },
         손,
       );

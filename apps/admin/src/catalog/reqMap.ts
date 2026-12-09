@@ -1,4 +1,4 @@
-// 요구사항 표 출처 칸에서 지도 ①(요구 ↔ 케이스)을 뽑아 req_case 의 그 서비스 몫을, 계정이 없어 보류된 요구는 req_hold 를 다시 채운다 (카탈로그 §3.1 「지도」)
+// 요구사항 표 출처 칸에서 지도 ①(요구 ↔ 케이스)을 뽑아 req_case 의 그 서비스 몫을, 계정이 없어 보류된 요구는 req_hold 를, 준비 경로가 없는 요구는 req_prep_need 를 다시 채운다 (카탈로그 §3.1 「지도」)
 
 import { readFile, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import type { Pool } from 'pg';
 
 import { 덮는번호들, 요구줄들 } from '../../../../scripts/authoring-ledger-check.js';
-import { 계정보류읽기 } from '../../../../scripts/authoring-ledger-hold.js';
+import { 계정보류읽기, 준비경로읽기 } from '../../../../scripts/authoring-ledger-hold.js';
 import { type 종류, 종류들 } from './context.js';
 import { TCID } from './rules.js';
 
@@ -61,6 +61,7 @@ export async function 지도채우기(serviceId: number, prefix: string): Promis
   }
   const 줄들 = 지도줄들(표글, prefix);
   const 보류 = [...계정보류읽기(표글)];
+  const 준비 = [...준비경로읽기(표글)];
 
   const client = await (await db()).connect();
   try {
@@ -78,6 +79,13 @@ export async function 지도채우기(serviceId: number, prefix: string): Promis
       `INSERT INTO req_hold (service_id, req_id, role)
        SELECT $1, * FROM unnest($2::text[], $3::text[]) ON CONFLICT DO NOTHING`,
       [serviceId, 보류.map(([b]) => b), 보류.map(([, 역할]) => 역할)],
+    );
+    // 가이드에 준비 경로가 없어 못 쓴 요구도 같은 사본이다. req_hold 와 따로 두어 계정 카드에 상태가 역할처럼 안 뜬다 (공통/4 "준비 경로 요청 표")
+    await client.query('DELETE FROM req_prep_need WHERE service_id = $1', [serviceId]);
+    await client.query(
+      `INSERT INTO req_prep_need (service_id, req_id, need)
+       SELECT $1, * FROM unnest($2::text[], $3::text[])`,
+      [serviceId, 준비.map(([b]) => b), 준비.map(([, 상태]) => 상태)],
     );
     await client.query('COMMIT');
     return 줄들.length;
