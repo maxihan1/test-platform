@@ -98,6 +98,7 @@ export const 작성말: Record<string, string> = {
   '지원하지 않는 파일입니다. PDF · 워드 · 엑셀 · md · txt · csv 만 업로드할 수 있습니다': 'File type not accepted. Only PDF · Word · Excel · md · txt · csv',
   '지원하지 않는 파일입니다. PDF · 워드 · md · txt 만 업로드할 수 있습니다': 'File type not accepted. Only PDF · Word · md · txt',
   '요청을 접수하지 못했습니다. 다시 요청하세요': 'This request was not queued. Submit a new request',
+  '진행 중인 fun QA 측정 #{번호} 이 완료되면 시작할 수 있습니다. [Fun QA] › [측정]에서 볼 수 있습니다': 'You can start after fun QA measurement #{번호} is done. See it in [Fun QA] › [Measure]',
   '이 요청은 대기열에 들어가지 못했습니다. 삭제하고 새 요청으로 다시 넣으세요': 'This request was not queued. Delete it and submit a new request',
   '20MB 를 넘는 파일은 업로드할 수 없습니다': 'The file is larger than the per-file limit',
   '빈 파일은 업로드할 수 없습니다': 'Empty files cannot be uploaded',
