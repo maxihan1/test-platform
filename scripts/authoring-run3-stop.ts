@@ -1,6 +1,6 @@
 // 폰 돌려 보기가 도중에 다시 안 돌 케이스를 가르는 몫 — Fail 누적 3번 제외 · 기획서와 다름 표시 · 같은 첫 오류 중단 (authoring-run3-game 이 300줄을 넘어 몸통을 여기로 뗐다)
 
-import { 다름말, 다름읽기, 다름케이스들, 다름파일 } from './authoring-app-differs.js';
+import { 다름말, 다름읽기, 다름케이스들, 다름파일, 맞대기표시읽기 } from './authoring-app-differs.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import { type 멈춘케이스, 멈춘이름, 멈춘것들, 멈춘파일들, 빨강줄읽기 } from './authoring-proc-rerun.js';
 import { 같은오류말, 같은첫오류 } from './authoring-same-error.js';
@@ -30,9 +30,11 @@ export function 최종멈춘고르기(후보: readonly 멈춘케이스[], 빨강
   return 후보.filter((m) => 빨강이름들.has(멈춘이름(m)) && !셋째.has(멈춘이름(m)) && !(표시.has(멈춘이름(m)) && m.오류.startsWith('검증 실패:')));
 }
 
-/** 이번 부름에서 표시된 케이스가 있으면 한 줄 알린다 */
+/** 이번 부름에서 표시된 케이스가 있으면 한 줄 알린다. 실행 명령이 맞대기 표에서 가린 것은 그 수를 따로 적는다 */
 export function 다름알림(머리: string, 다름: readonly 멈춘케이스[], 결과폴더: string): void {
-  if (다름.length > 0) console.log(`${머리} ${다름말(다름.length, 결과폴더)}`);
+  const 맞대기 = 맞대기표시읽기(결과폴더);
+  const 맞대기수 = 다름.filter((m) => 맞대기.has(m.tcId ?? m.파일.split('/').pop()!.replace(/\.spec\.ts$/, ''))).length;
+  if (다름.length > 0) console.log(`${머리} ${다름말(다름.length, 결과폴더, 맞대기수)}`);
 }
 
 /**

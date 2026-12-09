@@ -3,7 +3,7 @@
 
 import { stripVTControlCharacters } from 'node:util';
 
-import { BLOCKED, CASE_ATTACHMENT, SKIPPED, UNREAD } from '@platform/kit/protocol';
+import { BLOCKED, CASE_ATTACHMENT, SKIPPED, STEP_ATTACHMENT, UNREAD } from '@platform/kit/protocol';
 
 import type { 돌린판 } from './authoring-gate3.js';
 import { type 판정, 기록자리, 기록종류, 판정하기 } from './authoring-phone-split.js';
@@ -15,6 +15,60 @@ import { 늦은판정 } from './authoring-proc-rerun.js';
 export function 첫줄(글: string): string {
   return (stripVTControlCharacters(글).split('\n').find((줄) => 줄.trim() !== '') ?? '').trim().slice(0, 200);
 }
+
+/** verify 가 결과에 남긴 확인 한 줄(packages/kit/src/runtime/verify.ts) */
+export interface 확인글 {
+  statement?: unknown;
+  status?: unknown;
+  actual?: unknown;
+  expected?: unknown;
+}
+
+// 글이 길면 처음 다른 자리 앞 20자부터 80자만 싣는다. 오타 한 글자(1개개에)가 긴 문구 가운데 있어도 보이게
+const 값창 = 80;
+const 다른자리앞 = 20;
+
+/**
+ * 확인 문장 Fail 줄 끝에 붙이는 두 값 — ` (기대 "…" · 화면 "…")`. 참 · 거짓 · 숫자는 그대로 싣는다(기대 true · 화면 false 면 화면 문구가 기록에 없다는 뜻이다).
+ * MDA 2026-12-09 확인 문장 Fail 의 실제 값이 Playwright 첨부에만 있어 AI 가 Fail 기록을 열지 않으면 기획서와 다름을 못 갈랐다(MDA-FN-COMPOSE-071 은 앱 오타인데 8번 실행했다).
+ * 비밀값은 밖으로 나가는 자리(진행 기록 `가리기` · 업로드 `사유거르기`)가 가린다
+ */
+export function 값꼬리(a: 확인글): string {
+  const 한줄 = (v: unknown) => (typeof v === 'string' ? v : (JSON.stringify(v) ?? String(v))).replace(/\s+/g, ' ');
+  const [기대, 화면] = [한줄(a.expected), 한줄(a.actual)];
+  let 같은 = 0;
+  while (같은 < 기대.length && 기대[같은] === 화면[같은]) 같은++;
+  const 시작 = typeof a.expected === 'string' && typeof a.actual === 'string' ? Math.max(0, 같은 - 다른자리앞) : 0;
+  const 보기 = (v: unknown, 글: string) => {
+    const 몸 = `${시작 > 0 ? '…' : ''}${글.slice(시작, 시작 + 값창)}${글.length > 시작 + 값창 ? '…' : ''}`;
+    return typeof v === 'string' ? `"${몸}"` : 몸;
+  };
+  return ` (기대 ${보기(a.expected, 기대)} · 화면 ${보기(a.actual, 화면)})`;
+}
+
+/** `검증 실패: <문장>` 오류 줄이면 그 문장의 첫 Fail 확인에서 두 값을 붙인다. 다른 오류 · 두 값이 안 남은 확인은 그대로 둔다 */
+export function 값붙이기(오류: string | null, 확인들: readonly 확인글[]): string | null {
+  const 문장 = /^(?:Error: )?검증 실패: (.+)$/.exec(오류 ?? '')?.[1];
+  if (오류 === null || 문장 === undefined) return 오류;
+  const a = 확인들.find((x) => x.status === 'FAIL' && typeof x.statement === 'string' && x.statement.startsWith(문장));
+  return a === undefined || !('actual' in a || 'expected' in a) ? 오류 : 오류 + 값꼬리(a);
+}
+
+/** 옛 꼴 케이스 한 회차의 확인들 — kit 이 절차마다 남긴 첨부(platform-step)에서 읽는다. trace 경계 첨부({ seq })와 못 읽는 첨부는 건너뛴다 */
+export function 절차확인들(첨부들: readonly { name?: unknown; body?: unknown }[] | undefined): 확인글[] {
+  return (첨부들 ?? []).flatMap((a) => {
+    if (a.name !== STEP_ATTACHMENT || typeof a.body !== 'string') return [];
+    try {
+      const 절차 = JSON.parse(Buffer.from(a.body, 'base64').toString('utf8')) as { assertions?: unknown };
+      return Array.isArray(절차.assertions) ? (절차.assertions as 확인글[]) : [];
+    } catch {
+      return [];
+    }
+  });
+}
+
+/** 확인 문장 Fail 줄에서 두 값을 뗀 것 — 같은 문장으로 빨간지 견줄 때 쓴다(화면 값이 회차마다 달라도 같은 문장이다) */
+export const 값꼬리떼기 = (오류: string | null): string | null => 오류?.replace(/ \(기대 .* · 화면 .*\)$/, '') ?? null;
 
 /**
  * 통째로 돈 프로시저 한 판에서 케이스 하나. 보류로 건너뛴 케이스는 초록이다(「다 초록(보류 건너뜀 포함)」).
@@ -50,7 +104,7 @@ export function 케이스판읽기(회차들: readonly { attachments?: 첨부글
   const 판들 = new Map<string, 케이스판>();
   for (const a of 회차들?.at(-1)?.attachments ?? []) {
     if (a.name !== CASE_ATTACHMENT || typeof a.body !== 'string') continue;
-    let r: { tcId?: unknown; status?: unknown; blockedBy?: unknown; startedAt?: unknown; finishedAt?: unknown; error?: { message?: unknown }; steps?: { assertions?: { statement?: unknown; status?: unknown; actual?: unknown }[] }[] };
+    let r: { tcId?: unknown; status?: unknown; blockedBy?: unknown; startedAt?: unknown; finishedAt?: unknown; error?: { message?: unknown }; steps?: { assertions?: 확인글[] }[] };
     try {
       // Playwright json 리포터는 첨부 몸을 base64 로 싣는다
       r = JSON.parse(Buffer.from(a.body, 'base64').toString('utf8')) as typeof r;
@@ -75,7 +129,7 @@ export function 케이스판읽기(회차들: readonly { attachments?: 첨부글
       ...(보류 ? { 보류: true as const } : {}),
       ...(Number.isFinite(처음) && Number.isFinite(끝) ? { 구간: [처음, 끝] as [number, number] } : {}),
       ...(확인전깨짐 ? { 확인전깨짐: true as const } : {}),
-      오류: 상태 !== '빨강' ? null : 말 === UNREAD ? 첫줄(`못 읽음: ${String(못읽은?.statement ?? '')}${typeof 못읽은?.actual === 'string' ? ` — ${못읽은.actual}` : ''}`) : 말 !== null ? 첫줄(말) : typeof 틀린문장 === 'string' ? `검증 실패: ${틀린문장}` : null,
+      오류: 상태 !== '빨강' ? null : 말 === UNREAD ? 첫줄(`못 읽음: ${String(못읽은?.statement ?? '')}${typeof 못읽은?.actual === 'string' ? ` — ${못읽은.actual}` : ''}`) : 값붙이기(말 !== null ? 첫줄(말) : typeof 틀린문장 === 'string' ? `검증 실패: ${틀린문장}` : null, (r.steps ?? []).flatMap((s) => s.assertions ?? [])),
     });
   }
   return 판들.size === 0 ? undefined : [...판들.values()];

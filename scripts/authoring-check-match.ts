@@ -4,7 +4,7 @@ import ts from 'typescript';
 
 import { 명세글, 속성, 읽기 } from './authoring-held-apply.js';
 import { type 모양지적, 문구모양, 코드모양 } from './authoring-case-shape.js';
-import { 묶었나 } from './authoring-one-value.js';
+import { 묶었나, 참거짓문구인가 } from './authoring-one-value.js';
 import { 백틱벗기기, 표읽기 } from './authoring-md-table.js';
 import { 케이스조각들 } from './authoring-proc-pieces.js';
 
@@ -16,6 +16,8 @@ export interface 케이스문장 {
   판정: string[];
   /** 실제 값을 배열 · 객체로 묶어 견주는 verify 의 문장 */
   묶은판정: string[];
+  /** 따옴표로 적은 문구의 노출을 참/거짓으로 비교하는 verify 의 문장 (`authoring-one-value.ts` 참거짓문구인가) */
+  참거짓문구: string[];
   /** 기다림 · 케이스 안 화면 요소 · 문구 꼴 지적 (`authoring-case-shape.ts`) */
   모양: 모양지적[];
   /** 보류 사유 — 글자일 때만. 남은 보류 경고가 쓴다 */
@@ -36,6 +38,7 @@ export function 케이스문장읽기(글: string): 케이스문장 | null {
   const 절차: string[] = [];
   const 판정: string[] = [];
   const 묶은판정: string[] = [];
+  const 참거짓문구: string[] = [];
   const 훑기 = (n: ts.Node): void => {
     if (ts.isCallExpression(n)) {
       const 부름 = n.expression;
@@ -44,6 +47,7 @@ export function 케이스문장읽기(글: string): 케이스문장 | null {
       if (첫 !== null && ts.isIdentifier(부름) && 부름.text === 'verify') {
         판정.push(첫);
         if (n.arguments[1] !== undefined && 묶었나(n.arguments[1])) 묶은판정.push(첫);
+        if (참거짓문구인가(첫, n.arguments[1], n.arguments[2])) 참거짓문구.push(첫);
       }
     }
     ts.forEachChild(n, 훑기);
@@ -59,6 +63,7 @@ export function 케이스문장읽기(글: string): 케이스문장 | null {
     절차,
     판정,
     묶은판정,
+    참거짓문구,
     모양: [...코드모양(sf), ...문구모양({ tcId, name, 전제: 전제글, 절차, 판정 })],
     ...(held === null ? {} : { held }),
   };
@@ -104,6 +109,11 @@ export function 옛문구빼기(문장들: readonly 케이스문장[], 기준글
 export function 묶은확인들(케이스들: readonly 케이스문장[], 볼?: ReadonlySet<string>): string[] {
   const 볼것 = 케이스들.filter((c) => 볼 === undefined || 볼.has(c.tcId));
   return 볼것.flatMap((c) => c.묶은판정.map((문장) => `${c.tcId} 「${문장}」 — 값을 배열 · 객체로 묶어 견준다. 값마다 verify 를 따로 쓴다`));
+}
+
+/** 문구 확인은 글자 비교(`tpx-cases` `references/5-writing.md` "문구 확인은 글자 비교") — 부르는 쪽이 이번에 문장을 바꾼 케이스만 넘긴다. 경고로만 낸다 */
+export function 참거짓문구들(케이스들: readonly 케이스문장[]): string[] {
+  return 케이스들.flatMap((c) => c.참거짓문구.map((문장) => `${c.tcId} "${문장}" — 문구 노출을 참/거짓으로 비교한다. 화면에서 읽은 글을 verify(문장, 읽은 글, '기대 문구') 로 비교한다. Fail 줄에 화면 글이 남아 기획서와 다름을 바로 가른다`));
 }
 
 const 칸 = (행: Record<string, string>, 이름: string) => (행[이름] ?? '').replace(/\\\|/g, '|').trim();

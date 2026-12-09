@@ -140,7 +140,7 @@ test(procedure, async ({ driver, params }) => {
     });
     await test.step('[게시] 버튼 선택', async () => {
       const 홈 = await 글쓰기.게시하기();
-      await verify('홈 맨 위에 입력한 글이 표시된다', await 홈.맨위글보일때까지(params.본문), true);
+      await verify('홈 맨 위에 입력한 글이 표시된다', await 홈.맨위글(), params.본문);
     });
   });
 });
