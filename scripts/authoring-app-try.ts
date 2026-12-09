@@ -14,6 +14,8 @@ import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
 // 판정 명령이 마지막 화면 글을 읽는다 — 2,000자에서 화면 읽기 174번 중 13번이 잘렸다(MDA #16272)
 const 출력상한 = 8_000;
 const 명령상한 = 50;
+// 명령 50줄 × 출력 8,000자면 한글로 1MiB 를 넘을 수 있다. 읽는 쪽이 넘는 기록을 말없이 빼지 않게 넉넉히 둔다
+export const 기록읽기상한 = 4 * 1024 * 1024;
 const 한명령_ms = 5 * 60_000;
 // 화면 읽기만 하는 appium-cli 명령은 「본 기록」이다 · 실패로 멈춰 안 돈 줄은 안 센다 — 누르기 · 적기 · 밀기 · 딥링크가 있어야 해 본 기록이다(장치 ② ③)
 const 해보는명령 = new Set(['tap', 'click', 'long-press', 'double-tap', 'swipe-in', 'drag', 'pinch-open', 'pinch-close', 'tap-xy', 'draw', 'fill', 'clear', 'swipe', 'press', 'type', 'back', 'deeplink', 'scroll-to']);
@@ -38,7 +40,7 @@ export function 디바이스동작인가(줄: string): boolean {
   return false;
 }
 
-const 앱cli줄 = /(?:^|[\s/])appium-cli(?:\s|$)/;
+export const 앱cli줄 = /(?:^|[\s/])appium-cli(?:\s|$)/;
 
 /** 해 본 기록이 결과를 봤나 — 끝까지 실행했고(멈춤 없음) 마지막 디바이스 동작 뒤에 화면을 읽은 appium-cli 명령이 성공했다 */
 export function 결과본기록인가(r: 해본기록): boolean {
@@ -48,7 +50,7 @@ export function 결과본기록인가(r: 해본기록): boolean {
 }
 
 export const 해본기록읽기 = (자료: string) => (이름: string): 해본기록 | null => {
-  const 글 = 안전히읽기(join(자료, 앱배움자리.기록), 이름, 1024 * 1024);
+  const 글 = 안전히읽기(join(자료, 앱배움자리.기록), 이름, 기록읽기상한);
   try {
     return 글 === null ? null : (JSON.parse(글) as 해본기록);
   } catch {

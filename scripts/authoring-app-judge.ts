@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 
 import { 낱말이차례로있다 } from '../packages/kit/src/runtime/verify.js';
 import { type 맞대기재료, type 맞대기항목, 맞대기재료읽기, 앱맞대기자리 } from './authoring-app-compare.js';
-import { type 해본기록, 결과본기록인가, 디바이스동작인가 } from './authoring-app-try.js';
+import { type 해본기록, 결과본기록인가, 디바이스동작인가, 앱cli줄 } from './authoring-app-try.js';
 import { 새로쓰기 } from './authoring-screens-keep-io.js';
 
 /** 도구가 표 항목에 다는 근거. 판정을 정한 기록 하나와, 다름이면 기획서 문구 · 화면 값 */
@@ -21,9 +21,12 @@ const 비운문구 = (글: string): string => 글.replace(자리표시, ' ');
 const 따옴표 = /[“"「『]([^”"」』\n]{1,300})[”"」』]/g; // words-ok
 const 화면글꼴 = /\b(?:text|desc)="((?:[^"\\]|\\.)*)"|Toast: 「([^」]*)」/g; // words-ok
 
-/** 항목 문장의 따옴표 문구. 자리 표시만 든 문구는 뺀다. 없으면 동작 규칙이라 글자로 판정 못 한다 */
+// 문구 바로 뒤가 "을 누르면" · "를 입력하면" 이면 조건(누를 버튼 · 넣을 값)이지 결과가 아니다. 버튼이 화면에 있다고 "확정을 누르면 수락한다"가 같음이 되면 안 된다(MDA-REQ-332)
+const 조건자리 = /^\s*(?:버튼|메뉴|탭|항목|칸)?\s*(?:을|를|에|에서)?\s*(?:누르|눌|길게|고르|골|선택|입력|켜|끄|넣)/;
+
+/** 항목 문장의 결과 문구. 조건 자리 문구와 자리 표시만 든 문구는 뺀다. 없으면 동작 규칙이라 글자로 판정 못 한다 */
 export const 기획서문구들 = (문장: string): string[] =>
-  [...문장.matchAll(따옴표)].map((m) => m[1]!.trim()).filter((q) => /[\p{L}\p{N}]/u.test(비운문구(q)));
+  [...문장.matchAll(따옴표)].filter((m) => !조건자리.test(문장.slice(m.index + m[0].length))).map((m) => m[1]!.trim()).filter((q) => /[\p{L}\p{N}]/u.test(비운문구(q)));
 
 const 풀기 = (글: string): string => {
   try {
@@ -33,12 +36,22 @@ const 풀기 = (글: string): string => {
   }
 };
 
-/** 마지막 디바이스 동작 뒤 읽은 화면 글(요소 글 · 설명 · 토스트). 결과를 못 본 기록(중단 · 마지막 동작 뒤 안 읽음)은 null */
-export function 마지막화면글(r: 해본기록): string[] | null {
+// appium-cli 출력만 화면 글이다. 아무 셸 줄(echo · 도우미)의 출력이 화면 글로 섞이면 도구 판정이 뚫린다
+const 읽은글 = (명령: 해본기록['명령']): string[] =>
+  명령.filter((c) => c.코드 === 0 && 앱cli줄.test(c.줄)).flatMap((c) => [...c.출력.matchAll(화면글꼴)].map((m) => (m[1] === undefined ? m[2]! : 풀기(m[1]))));
+
+/**
+ * 마지막 디바이스 동작 뒤 appium-cli 가 읽은 화면 글(요소 글 · 설명 · 토스트)과, 그 앞의 명령 줄 · 읽은 글(조건 문구를 가린다).
+ * 결과를 못 본 기록(중단 · 마지막 동작 뒤 안 읽음)은 null
+ */
+export function 화면글들(r: 해본기록): { 마지막: string[]; 앞: string[] } | null {
   if (!결과본기록인가(r)) return null;
   const 끝 = r.명령.map((c) => 디바이스동작인가(c.줄)).lastIndexOf(true);
-  return r.명령.slice(끝 + 1).filter((c) => c.코드 === 0).flatMap((c) => [...c.출력.matchAll(화면글꼴)].map((m) => (m[1] === undefined ? m[2]! : 풀기(m[1]))));
+  const 앞명령 = r.명령.slice(0, 끝 + 1);
+  return { 마지막: 읽은글(r.명령.slice(끝 + 1)), 앞: [...앞명령.map((c) => c.줄), ...읽은글(앞명령)] };
 }
+
+export const 마지막화면글 = (r: 해본기록): string[] | null => 화면글들(r)?.마지막 ?? null;
 
 const 쌍들 = (글: string): Map<string, number> => {
   const t = 글.replace(/[\s\p{P}]/gu, '');
@@ -58,35 +71,44 @@ function 닮음(가: string, 나: string): number {
 
 /**
  * 문구마다 화면 글에서 찾는다. kit 글 비교(공통/2 "글 비교". 띄어쓰기 · 구두점만 다르면 같다)로 있으면 같음이다.
- * 없을 때 같은 자리(가장 닮은 글이 80% 이상)가 있으면 다름이고 그 화면 값을 남긴다. 다름 없이 대상이 하나라도 없으면 확인 못 함
+ * 마지막 화면에 없는 문구가 명령 줄이나 동작 전 화면(조건)에 있었으면 누른 버튼 · 넣은 값이라 판정에서 뺀다. 동작 뒤 사라진다.
+ * 그 밖에 같은 자리(가장 닮은 글이 80% 이상)가 있으면 다름이고 그 화면 값을 남긴다. 다름 없이 대상이 하나라도 없거나 마지막 화면에서 찾은 문구가 없으면 확인 못 함
  */
-export function 기록대조(문구: readonly string[], 화면: readonly string[]): { 판정: '같음' | '확인 못 함' } | { 판정: '다름'; 화면: { 기획서: string; 화면: string }[] } {
+export function 기록대조(문구: readonly string[], 화면: readonly string[], 조건: readonly string[] = []): { 판정: '같음' | '확인 못 함' } | { 판정: '다름'; 화면: { 기획서: string; 화면: string }[] } {
   const 다름: { 기획서: string; 화면: string }[] = [];
   let 없음 = false;
+  let 찾음 = 0;
   for (const q of 문구) {
     const 빈 = 비운문구(q);
-    if (화면.some((s) => 낱말이차례로있다(s, 빈))) continue;
+    if (화면.some((s) => 낱말이차례로있다(s, 빈))) {
+      찾음 += 1;
+      continue;
+    }
+    if (조건.some((s) => 낱말이차례로있다(s, 빈))) continue;
     const 가장 = 화면.map((s) => ({ s, d: 닮음(s, 빈) })).sort((a, b) => b.d - a.d)[0];
     if (가장 !== undefined && 가장.d >= 같은자리) 다름.push({ 기획서: q, 화면: 가장.s });
     else 없음 = true;
   }
   if (다름.length > 0) return { 판정: '다름', 화면: 다름 };
-  return { 판정: 없음 ? '확인 못 함' : '같음' };
+  return { 판정: 없음 || 찾음 === 0 ? '확인 못 함' : '같음' };
 }
 
-/** 항목 하나를 댄 기록들로 판정한다. 다름이 하나라도 있으면 다름, 아니면 같음이 있으면 같음 */
+/**
+ * 항목 하나를 댄 기록들로 판정한다. 시각(이름 앞 17자리)이 가장 늦은 판정 기록이 정한다.
+ * 조건을 못 만든 앞 시도가 해본것에 남아도 다시 해 본 기록이 덮는다(2026-12-09 code-review)
+ */
 export function 항목대조(문장: string, 기록들: readonly { 이름: string; 기록: 해본기록 | null }[]): 대조결과 {
   const 문구 = 기획서문구들(문장);
   if (문구.length === 0) return { 판정: '문구 없음' };
-  let 같음: 대조근거 | undefined;
-  for (const { 이름, 기록 } of 기록들) {
-    const 글 = 기록 === null ? null : 마지막화면글(기록);
+  let 근거: 대조근거 | undefined;
+  for (const { 이름, 기록 } of [...기록들].sort((a, b) => (a.이름 < b.이름 ? -1 : 1))) {
+    const 글 = 기록 === null ? null : 화면글들(기록);
     if (글 === null) continue;
-    const r = 기록대조(문구, 글);
-    if (r.판정 === '다름') return { 판정: '다름', 근거: { 기록: 이름, 판정: '다름', 화면: r.화면 } };
-    if (r.판정 === '같음') 같음 ??= { 기록: 이름, 판정: '같음' };
+    const r = 기록대조(문구, 글.마지막, 글.앞);
+    if (r.판정 === '다름') 근거 = { 기록: 이름, 판정: '다름', 화면: r.화면 };
+    else if (r.판정 === '같음') 근거 = { 기록: 이름, 판정: '같음' };
   }
-  return 같음 === undefined ? { 판정: '확인 못 함' } : { 판정: '같음', 근거: 같음 };
+  return 근거 === undefined ? { 판정: '확인 못 함' } : { 판정: 근거.판정, 근거 };
 }
 
 /** 기획서 비교 시작 뒤의 해 본 기록만 쓴다. 배우기 때 기록은 기획서를 안 본 세션의 것이라 배운 줄로 이미 갔다 */
