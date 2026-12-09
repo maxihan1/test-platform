@@ -196,10 +196,13 @@ describe('앱탐색절', () => {
     expect(첫).toContain('npx tsx scripts/authoring-app-crawl.ts /w/d');
     expect(첫).toContain('npx tsx scripts/authoring-app-explore.ts /w/d');
     expect(첫).toContain('놓지 마라');
-    const 뒤 = 앱탐색절({ 끝: '앱 탐색: 목표 1개' }, '/w/d').join('\n');
+    expect(앱탐색절({ 까지: true }, '/w/d', 'MDA').join('\n')).toContain('판정 명령 `npx tsx scripts/authoring-app-judge.ts /w/d MDA`');
+    const 뒤 =앱탐색절({ 끝: '앱 탐색: 목표 1개' }, '/w/d').join('\n');
     expect(뒤).toContain('결과 요약에 이 줄을 그대로 넣어라: 앱 탐색: 목표 1개');
     expect(뒤).toContain('놓지 마라');
     expect(뒤).not.toContain('authoring-app-crawl.ts');
+    expect(뒤).toContain('`/w/d/app-try` 에 있다');
+    expect(뒤).toContain('명령 순서(명령[].줄)를 뼈대로 옮기고 같은 실행을 다시 탐색하지 않는다');
   });
 });
 

@@ -10,6 +10,8 @@ import type { PrdItem } from '@platform/kit/types';
 import { 본문상한 } from '../apps/admin/src/prd/rules.js';
 import { type 앱배운줄, type 적은앱줄, 배운것올리기, 배움상한, 앱배움자리, 적은줄들, 지금배운것, 지금빌드 } from './authoring-app-learned.js';
 import { 앱에만근거글, 여러화면묶음 } from './authoring-app-compare-check.js';
+import { type 대조근거, 대조틀림 } from './authoring-app-judge.js';
+import { type 해본기록, 기록읽기상한, 해본기록읽기 } from './authoring-app-try.js';
 import { 자름 } from './authoring-learn-map.js';
 import { type 옮긴항목, 옮긴것읽기 } from './authoring-prd.js';
 import { type 화면통로, 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
@@ -28,8 +30,8 @@ export const 기록꼴 = /\d{17}-[\p{L}\p{N}_-]{1,60}\.json/gu;
 // 까닭에서 뽑는 꼴과 같아야 센 기록을 댈 수 있다
 const 기록이름꼴 = /^\d{17}-[\p{L}\p{N}_-]{1,60}\.json$/u;
 
-/** 까닭 — 「기획서에만」을 해 볼 수 없는 환경(앱 서버에 못 닿음 등)일 때만 쓴다 */
-export interface 맞대기항목 { 요구: string; 갈래: (typeof 갈래들)[number]; 배운줄: string[]; 해본것: string[]; 까닭?: string }
+/** 까닭 — 「기획서에만」을 해 볼 수 없는 환경(앱 서버에 못 닿음 등)일 때만 쓴다. 대조 — 판정 명령(authoring-app-judge.ts)이 해 본 기록으로 정한 근거 */
+export interface 맞대기항목 { 요구: string; 갈래: (typeof 갈래들)[number]; 배운줄: string[]; 해본것: string[]; 까닭?: string; 대조?: 대조근거 }
 export interface 앱에만줄 { 배운줄: string; 요구?: string; 안옮김?: string }
 export interface 맞대기표 { 항목: 맞대기항목[]; 앱에만: 앱에만줄[] }
 /** 에이전트가 시작 표시에 적는 이번 범위 — 이어 작성 · 반영은 맡은 요구만, 화면만은 이번 결과 항목만 본다 */
@@ -61,7 +63,8 @@ export function 맞대기표읽기(글: string | null): 맞대기표 | string {
     if (!글인가(x?.요구) || !(갈래들 as readonly unknown[]).includes(x.갈래) || (x.배운줄 !== undefined && !글목록인가(x.배운줄)) || (x.해본것 !== undefined && !글목록인가(x.해본것)) || (x.까닭 !== undefined && !글인가(x.까닭))) {
       return `${이름} 항목 ${String(i + 1)} 의 꼴이 틀렸다 — 요구 · 갈래(「같음」 · 「다름」 · 「기획서에만」) · 배운줄(열쇠 배열) · 해본것(기록 이름 배열)`;
     }
-    항목.push({ 요구: x.요구, 갈래: x.갈래 as 맞대기항목['갈래'], 배운줄: (x.배운줄 as string[] | undefined) ?? [], 해본것: (x.해본것 as string[] | undefined) ?? [], ...(x.까닭 === undefined ? {} : { 까닭: x.까닭 as string }) });
+    // 대조는 검사가 기록을 다시 읽어 맞춰 보니 여기서는 객체인지만 본다
+    항목.push({ 요구: x.요구, 갈래: x.갈래 as 맞대기항목['갈래'], 배운줄: (x.배운줄 as string[] | undefined) ?? [], 해본것: (x.해본것 as string[] | undefined) ?? [], ...(x.까닭 === undefined ? {} : { 까닭: x.까닭 as string }), ...(typeof x.대조 === 'object' && x.대조 !== null ? { 대조: x.대조 as 대조근거 } : {}) });
   }
   const 앱에만: 앱에만줄[] = [];
   for (const [i, x] of ((몸.앱에만 ?? []) as Record<string, unknown>[]).entries()) {
@@ -106,7 +109,7 @@ export function 이번기록들(자료: string, 표시: string): Set<string> {
   return new Set(이름들.filter((x) => {
     if (!기록이름꼴.test(x)) return false;
     const f = lstatSync(join(폴더, x), { throwIfNoEntry: false });
-    return f?.isFile() === true && f.mtimeMs >= 뒤 && (JSON읽기(폴더, x, 1024 * 1024) as { 해봄?: unknown } | null)?.해봄 === true;
+    return f?.isFile() === true && f.mtimeMs >= 뒤 && (JSON읽기(폴더, x, 기록읽기상한) as { 해봄?: unknown } | null)?.해봄 === true;
   }));
 }
 
@@ -130,6 +133,8 @@ export interface 맞대기재료 {
   /** 기획서 비교 시작 뒤의 해 본 기록 */
   이번: ReadonlySet<string>;
   범위: 맞대기범위;
+  /** 해 본 기록 읽기 — 없으면 기록 대조가 다 확인 못 함이다 */
+  기록읽기?: (이름: string) => 해본기록 | null;
 }
 
 /** 갈래를 적어야 하는 항목 번호 — 이어 작성 · 반영은 맡은 요구, 이번 결과가 있으면 그 항목, 없으면 현재 버전(화면만은 이번 결과뿐이다) */
@@ -172,13 +177,14 @@ export function 맞대기검사(r: 맞대기재료): string[] {
       틀림.push(`${자리} — 표준 기획서에 없는 번호다`);
       continue;
     }
+    틀림.push(...대조틀림(x, 항목.text, r));
     if (x.갈래 === '기획서에만') {
       if (x.까닭 !== undefined && 환경까닭.test(x.까닭)) continue;
       const 댄 = x.해본것.filter((n) => r.이번.has(n));
       if (댄.length === 0) 틀림.push(`${자리} — 기획서 비교 시작 뒤의 해 본 기록을 안 댔다 — 폰에서 그 기능을 찾아 해 본 기록 명령으로 해 보고 그 이름을 「해본것」에 적는다${x.해본것.length > 0 ? `(댄 ${x.해본것.slice(0, 3).join(' · ')} 은 이번 기록이 아니거나 화면 읽기 · 도우미 줄만 든 기록이다)` : ''}`);
       continue;
     }
-    if (x.배운줄.length === 0) 틀림.push(`${자리} — 배운 확인 줄 열쇠를 안 댔다`);
+    // 배운 줄이 없는 같음 · 다름은 위 기록 대조가 근거를 본다
     for (const 열쇠 of x.배운줄) 틀림.push(...확인줄틀림(열쇠, 자리));
     if (x.갈래 === '다름' && 항목.status === 'NEEDS_CHECK' && 항목.observed === undefined) 틀림.push(`${자리} — 확인 필요 항목인데 배운 값을 현재 동작(observed · where APP_EXPLORE)으로 안 달았다`);
   }
@@ -214,7 +220,7 @@ export function 맞대기재료읽기(자료: string, 접두사: string, 없으�
   const 빌드 = 지금빌드(자료);
   return {
     표, 줄들: 지금배운것(자료), ...(빌드 === undefined ? {} : { 빌드 }), 결과: 옮긴 !== null && 'items' in 옮긴 ? 옮긴.items : null,
-    지금판: Array.isArray(판) ? (판 as PrdItem[]) : [], 이번: 이번기록들(자료, 앱맞대기자리.시작), 범위: 범위읽기(자료),
+    지금판: Array.isArray(판) ? (판 as PrdItem[]) : [], 이번: 이번기록들(자료, 앱맞대기자리.시작), 범위: 범위읽기(자료), 기록읽기: 해본기록읽기(자료),
   };
 }
 
