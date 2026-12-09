@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { 다름읽기, 다름파일 } from './authoring-app-differs.js';
+import { 다름읽기, 다름파일, 맞대기다름이름 } from './authoring-app-differs.js';
 import { type 돌린기록, 기록남기며비우기, 끝검사줄들, 끝돌려보기경고, 앱케이스나누기, 남은임시도우미, 살필케이스, 파일상태보기, 판들읽기 } from './authoring-gate3.js';
 import { 빨강줄읽기, 빨강줄적기 } from './authoring-proc-rerun.js';
 
@@ -305,6 +305,7 @@ describe('기록남기며비우기 — 끊긴 자리부터 다시 시작할 때 
   it('기획서와 다름 표시와 Fail 을 누적으로 세는 줄을 남긴다. 없으면 이어하기 뒤 같은 케이스를 다시 실행하고 0 부터 센다(MDA #16183 → #16190 · ARL D5)', () => {
     const 임시 = mkdtempSync(join(tmpdir(), 'gate3-임시-'));
     writeFileSync(다름파일(임시), 'MDA-001 금액 다름\n');
+    writeFileSync(join(임시, 맞대기다름이름), 'MDA-002 기획서 맞대기 표에서 다름: MDA-REQ-002\n');
     빨강줄적기(임시, 'gate3-app', [{ 파일: 'mda/TP-001.spec.ts', tcId: 'MDA-001', 수정: 1, 오류: '값 다름' }]);
     빨강줄적기(임시, 'gate3-game', [{ 파일: 'mdo/TP-001.spec.ts', tcId: 'MDO-001', 수정: 1, 오류: '값 다름' }]);
     빨강줄적기(임시, 'gate3-web', [{ 파일: 'mdw/MDW-001.spec.ts', tcId: null, 수정: 1, 오류: '요소 없음', 실행: 2 }]);
@@ -314,7 +315,7 @@ describe('기록남기며비우기 — 끊긴 자리부터 다시 시작할 때 
       mkdirSync(임시);
     });
 
-    expect([...다름읽기(임시)]).toEqual(['MDA-001']);
+    expect([...다름읽기(임시)]).toEqual(['MDA-001', 'MDA-002']);
     expect(빨강줄읽기(임시, 'gate3-app')).toEqual([{ 파일: 'mda/TP-001.spec.ts', tcId: 'MDA-001', 수정: 1, 오류: '값 다름' }]);
     expect(빨강줄읽기(임시, 'gate3-game')).toEqual([{ 파일: 'mdo/TP-001.spec.ts', tcId: 'MDO-001', 수정: 1, 오류: '값 다름' }]);
     expect(빨강줄읽기(임시, 'gate3-web')).toEqual([{ 파일: 'mdw/MDW-001.spec.ts', tcId: null, 수정: 1, 오류: '요소 없음', 실행: 2 }]);

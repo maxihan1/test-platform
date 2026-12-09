@@ -1,22 +1,77 @@
-// 앱 · 게임이 기획서와 달라 Fail 인 케이스를 디바이스 돌려 보기 도중에 다시 안 돌리는 표시 — 작성 AI 가 결과 폴더 spec-differs.txt 에 tcId 한 줄씩 적는다
+// 앱 · 게임이 기획서와 달라 Fail 인 케이스를 디바이스 돌려 보기 도중에 다시 안 돌리는 표시 — 작성 AI 가 결과 폴더 spec-differs.txt 에 tcId 한 줄씩 적는다.
+// 앱은 기획서 맞대기 표(app-compare.json)에서 다름인 요구사항만 커버하는 케이스를 실행 명령이 spec-differs-compare.txt 에 같이 적는다(2026-12-09 사용자)
 // 값 다름은 케이스를 고칠 일이 없는데 같은 Fail 3회차 규칙에 걸릴 때까지 매번 다시 돌았다(MTA 지난 작성 49건). 표시한 케이스는 다시 실행하지 않는다.
 // 그 프로시저의 최종 확인이 남았으면 같이 한 번 돌지만 그 확인 문장 Fail 은 Fail 누적에 안 센다 (2026-12-07 사용자 · ARL D1 · D6)
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { 돌린판 } from './authoring-gate3.js';
-import type { 멈춘케이스 } from './authoring-proc-rerun.js';
+import { 백틱벗기기, 표읽기 } from './authoring-md-table.js';
+import { type 멈춘케이스, 빨강줄읽기 } from './authoring-proc-rerun.js';
+import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
 /** 결과 폴더의 표시 파일 — phone-split-off.txt 처럼 기록(.json) 이 아니라 돌린 기록으로 안 읽힌다 */
 export const 다름이름 = 'spec-differs.txt';
 export const 다름파일 = (결과폴더: string): string => join(결과폴더, 다름이름);
+/** 실행 명령이 앱 기획서 맞대기 표에서 가려 적는 표시 파일. AI 가 적는 파일과 따로 둬 AI 의 줄을 덮지 않는다 */
+export const 맞대기다름이름 = 'spec-differs-compare.txt';
+const 맞대기다름파일 = (결과폴더: string): string => join(결과폴더, 맞대기다름이름);
 
-/** 표시한 tcId — 한 줄에 하나고 첫 단어만 본다(뒤에 메모를 붙여도 된다). 파일이 없으면 빈 목록 */
+const 첫단어들 = (파일: string): string[] => (existsSync(파일) ? readFileSync(파일, 'utf8').split('\n').map((줄) => 줄.trim().split(/\s+/)[0] ?? '').filter((t) => t !== '') : []);
+
+/** 표시한 tcId — AI 가 적은 것과 실행 명령이 맞대기 표에서 가린 것을 합친다. 한 줄에 하나고 첫 단어만 본다(뒤에 메모를 붙여도 된다). 파일이 없으면 빈 목록 */
 export function 다름읽기(결과폴더: string): Set<string> {
-  const 자리 = 다름파일(결과폴더);
-  if (!existsSync(자리)) return new Set();
-  return new Set(readFileSync(자리, 'utf8').split('\n').map((줄) => 줄.trim().split(/\s+/)[0] ?? '').filter((t) => t !== ''));
+  return new Set([...첫단어들(다름파일(결과폴더)), ...첫단어들(맞대기다름파일(결과폴더))]);
+}
+
+// 요구사항 번호 형태(공유 타입 PrdItem.reqId `<접두사>-REQ-<3자리>`) — 접두사로 docs/cases/<접두사>.md 를 찾는다
+const 요구번호꼴 = /^([A-Z][A-Z0-9]*)-REQ-\d{3}$/;
+const tcId꼴 = /^[A-Z][A-Z0-9]*-[A-Z]/;
+
+/**
+ * 맞대기 표에서 "다름"인 요구사항만 커버하는 tcId 와 그 요구사항들. 요구사항 표(`docs/cases/<접두사>.md`)의 출처 칸으로 잇는다.
+ * 케이스 하나가 "같음" · "기획서에만" 요구사항도 커버하면 뺀다 — 그 Fail 이 기획서와 다름 때문인지 모른다. 보류 줄은 케이스가 없어 안 본다
+ */
+export function 맞대기다름들(맞대기글: string | null, 케이스표: (접두사: string) => string | null): Map<string, string[]> {
+  let 항목: unknown;
+  try {
+    항목 = (JSON.parse(맞대기글 ?? 'null') as { 항목?: unknown } | null)?.항목;
+  } catch {
+    return new Map();
+  }
+  if (!Array.isArray(항목)) return new Map();
+  const 다름 = new Set(항목.flatMap((x: { 요구?: unknown; 갈래?: unknown }) => (x?.갈래 === '다름' && typeof x.요구 === 'string' && 요구번호꼴.test(x.요구) ? [x.요구] : [])));
+  const 출처들 = new Map<string, string[]>();
+  for (const 접두사 of new Set([...다름].map((r) => 요구번호꼴.exec(r)![1]!))) {
+    const 표글 = 케이스표(접두사);
+    if (표글 === null) continue;
+    for (const 줄 of 표읽기(표글, '요구사항')) {
+      const tcId = 백틱벗기기(줄['tcId'] ?? '');
+      const 출처 = 줄['출처'] ?? '';
+      if (!tcId꼴.test(tcId) || 출처.includes('보류 — ')) continue;
+      출처들.set(tcId, [...(출처들.get(tcId) ?? []), ...출처.split(/\s*·\s*/).filter((t) => 요구번호꼴.test(t))]);
+    }
+  }
+  return new Map([...출처들].filter(([, 요구들]) => 요구들.length > 0 && 요구들.every((r) => 다름.has(r))).map(([t, 요구들]) => [t, [...new Set(요구들)]]));
+}
+
+/** 실행 명령이 맞대기 표에서 가려 적은 tcId */
+export const 맞대기표시읽기 = (결과폴더: string): Set<string> => new Set(첫단어들(맞대기다름파일(결과폴더)));
+
+/**
+ * 맞대기 표의 다름 케이스 가운데 확인 문장 Fail(`검증 실패:`)이 한 번이라도 난 것을 표시 파일에 적고, 이번에 새로 적은 tcId 를 돌려준다. 앱 작성만이다(자료 폴더가 없으면 파일을 안 건드린다).
+ * 부를 때마다 새로 써서 표의 갈래를 고치면 다음 실행부터 빠진다. 한 번은 실행해 확인 문장으로 Fail 한 것만 적는다 — 깨진 케이스를 실행 없이 가리지 않게.
+ * AI 가 spec-differs.txt 에 적기를 기다리지 않는다(MDA 2026-12-09 — 표에 다름이라 적은 항목을 실행 명령이 안 읽어 그 케이스를 다시 실행했다)
+ */
+export function 맞대기다름적기(결과폴더: string, 트리: string, 자료: string | undefined): string[] {
+  if (자료 === undefined || 자료 === '') return [];
+  const 앞 = 맞대기표시읽기(결과폴더);
+  const 표 = 맞대기다름들(안전히읽기(자료, 'app-compare.json', 1_000_000), (접두사) => 안전히읽기(join(트리, 'docs', 'cases'), `${접두사}.md`, 4_000_000));
+  const 확인Fail = new Set(빨강줄읽기(결과폴더, 'gate3-app').filter((x) => x.오류?.startsWith('검증 실패:') === true).map((x) => x.tcId ?? x.파일.split('/').pop()!.replace(/\.spec\.ts$/, '')));
+  const 적을 = [...표].filter(([t]) => 확인Fail.has(t));
+  writeFileSync(맞대기다름파일(결과폴더), 적을.map(([t, 요구들]) => `${t} 기획서 맞대기 표에서 다름: ${요구들.join(' · ')}\n`).join(''));
+  return 적을.map(([t]) => t).filter((t) => !앞.has(t));
 }
 
 /**
@@ -34,5 +89,7 @@ export function 다름케이스들(표시: ReadonlySet<string>, 대상: Record<s
   });
 }
 
-/** 명령 출력에 한 줄 — 어느 파일에 적었는지 같이 알려 AI 가 틀리게 표시했으면 줄을 지우게 한다 */
-export const 다름말 = (건수: number, 결과폴더: string): string => `기획서와 다름 ${건수}건은 다시 실행하지 않는다. 그 프로시저의 최종 확인이 남았으면 한 번만 같이 실행하고 그 확인 문장 Fail 은 세지 않는다. 표시 파일: ${다름파일(결과폴더)} (표시를 취소하려면 그 줄을 지운다)`;
+/** 명령 출력에 한 줄 — 어느 파일에 적었는지 같이 알려 AI 가 틀리게 표시했으면 줄을 지우게 한다. `맞대기` 는 그 가운데 실행 명령이 맞대기 표에서 가린 건수다 */
+export const 다름말 = (건수: number, 결과폴더: string, 맞대기 = 0): string =>
+  `기획서와 다름 ${건수}건은 다시 실행하지 않는다. 그 프로시저의 최종 확인이 남았으면 한 번만 같이 실행하고 그 확인 문장 Fail 은 세지 않는다. 표시 파일: ${다름파일(결과폴더)} (표시를 취소하려면 그 줄을 지운다)` +
+  (맞대기 === 0 ? '' : `. 그 가운데 ${맞대기}건은 기획서 맞대기 표(app-compare.json)에서 다름인 요구사항만 커버하는 케이스라 명령이 ${맞대기다름파일(결과폴더)} 에 적었다. spec-differs.txt 에 다시 적지 않는다. 취소하려면 맞대기 표의 갈래를 수정한다`);

@@ -6,7 +6,8 @@
 import { resolve } from 'node:path';
 
 import { 계획파일 } from '../apps/admin/src/catalog/devicePlan.js';
-import { 다름읽기, 다름파일 } from './authoring-app-differs.js';
+import { 다름읽기, 다름파일, 맞대기다름적기 } from './authoring-app-differs.js';
+import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 게임자료환경 } from './authoring-check-game.js';
 import { 폰이름 } from './authoring-phone-farm.js';
 import { type 판정, 기록자리, 기록종류, 초록유지말, 판정말들, 폰고르기, 표본말 } from './authoring-phone-split.js';
@@ -106,6 +107,9 @@ function 폰결과(c: 폰계획됨 & 돈묶음): number {
   // 이번 부름의 케이스 판정을 남겨 Fail 을 누적으로 센다. 순서 확인 판은 뺀다. 같은 실행 안에서는 마지막 판정이 그 실행의 판정이라, 그 Pass 가 같은 묶음 앞 케이스 탓 Fail 을 Pass 로 덮는다
   const 순서뺀판들 = new Map([...뒤판들].map(([f, 들]) => [f, 들.filter((p) => !기록종류(p.기록).순서)]));
   빨강줄적기(결과폴더, 기록, 이번빨강줄들(묶음들.flatMap((b) => b.파일들), 순서뺀판들, 대상, 시작, 셈.목록, 다시본));
+  // 이번 실행에서 확인 문장으로 Fail 한 맞대기 표 다름 케이스를 바로 표시한다. 아래 검증 실패 안내가 그 케이스를 AI 에게 다시 가르라고 하지 않게
+  const 새다름 = 맞대기다름적기(결과폴더, 트리, env[앱자료환경]);
+  if (새다름.length > 0) console.log(`${머리} 기획서 맞대기 표에서 다름인 요구사항만 커버하는 케이스 ${새다름.length}건이 확인 문장으로 Fail 해 기획서와 다름으로 표시했다. 수정하지 않고 다음 실행부터 다시 실행하지 않는다: ${새다름.slice(0, 10).join(' · ')}${새다름.length > 10 ? ` · 외 ${새다름.length - 10}건` : ''}`);
   const { 멈춘: 멈춘뒤, 다름: 다름뒤, 멈춤: 멈춤뒤 } = 멈춘것읽기(결과폴더, 기록, 대상, 트리, 뒤판들, 셈.목록);
   const 못끝냄 = 끊긴프로시저들(대상, 뒤판들, 뒤기록.끊김, 프로시저인가).못끝냄;
   const 판정들: 판정줄[] = 폰판정들(대상, 뒤판들, 다시볼폰들(폰들.filter((p) => !끊긴폰들.includes(p) && !풀린폰들.includes(p))), 계정들, PC값들, 셈.목록, (f) => 보류번호들(트리, f));
