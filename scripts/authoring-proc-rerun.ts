@@ -1,4 +1,4 @@
-// 폰 돌려 보기의 가운데부터 다시 돌기 몫 — 시작 케이스 고르기 · 끝 한 바퀴 · Fail 누적 3번 제외 · 반복 횟수 (SPEC 도메인/작성-프로시저.md "돌려 보기" · AIM-F5-01 · ARL-F2-01)
+// 폰 돌려 보기의 가운데부터 다시 돌기 몫 — 시작 케이스 고르기 · 최종 확인 · Fail 누적 3번 제외 · 반복 횟수 (SPEC 도메인/작성-프로시저.md "돌려 보기" · AIM-F5-01 · ARL-F2-01)
 // 판정 첨부 읽기 · 케이스마다 견주기는 authoring-proc-run 이 맡는다
 
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
@@ -46,19 +46,64 @@ export function 시작케이스(케이스들: readonly string[], 보류들: Read
   return 남은 === undefined || 남은 === 첫 ? null : 남은;
 }
 
-/** 끝 한 바퀴 기록의 머리 — `gate3-game-끝-3~폰~1.json`. 바퀴 번호는 도중 기록과 따로 센다 */
+/** 최종 확인 기록의 머리 — `gate3-game-끝-3~폰~1.json`. 바퀴 번호는 도중 기록과 따로 센다 */
 export const 끝머리 = (기록머리: string): string => `${기록머리}-끝`;
 
-/**
- * 끝 한 바퀴가 남은 프로시저 — 정식 실행처럼 처음부터 돈 끝 바퀴 기록이 고친 뒤에 없는 것. 3번 Fail 로 제외한 것 · 기획서와 다름 표시만 남은 것(`멈춤`)은 끝 바퀴를 한 번이라도 돌았으면 끝이다(고칠 때마다 다시 돌면 제외한 뜻이 없다).
- * 혼자 돌고도 못 끝낸 것(`빼기`)과 옛 꼴 파일은 뺀다 — 옛 꼴은 가운데부터 도는 일이 없다
- */
-export function 끝남은것들(대상: Record<string, number>, 판들: Map<string, 돌린판[]>, 기록머리: string, 프로시저인가: (파일: string) => boolean, 빼기: ReadonlySet<string>, 멈춤: ReadonlySet<string>): string[] {
+/** 최종 확인은 프로시저마다 이 횟수까지다. 공용 도우미를 수정하면 그 도우미를 쓰는 프로시저가 한꺼번에 다시 대상이 돼, MDA #16271 은 최종 확인 세 번 뒤 네 번째를 기다리다 중단됐다(2026-12-09 사용자). 도우미 수정으로 다시 대상이 된 것도 같은 횟수에 센다 */
+export const 최종확인상한 = 2;
+
+/** 그 파일의 최종 확인 기록을 회차 번호마다. 같은 부름에서 Playwright 를 다시 띄운 차례(`끝-1.1`)는 같은 회차다 */
+function 끝회차들(판들: readonly 돌린판[], 기록머리: string): Map<number, 돌린판[]> {
+  const 꼴 = new RegExp(`^${끝머리(기록머리)}-(\\d+)`);
+  const 모음 = new Map<number, 돌린판[]>();
+  for (const p of 판들) {
+    const n = 꼴.exec(p.기록)?.[1];
+    if (n !== undefined) 모음.set(Number(n), [...(모음.get(Number(n)) ?? []), p]);
+  }
+  return 모음;
+}
+
+/** 고친 뒤 최종 확인 기록이 없는 프로시저(상한 전). 3번 Fail 로 제외한 것 · 기획서와 다름 표시만 남은 것(`멈춤`)은 최종 확인을 한 번이라도 실행했으면 끝이다(고칠 때마다 다시 돌면 제외한 뜻이 없다) */
+function 끝안한것들(대상: Record<string, number>, 판들: Map<string, 돌린판[]>, 기록머리: string, 프로시저인가: (파일: string) => boolean, 빼기: ReadonlySet<string>, 멈춤: ReadonlySet<string>): string[] {
   const 머리 = `${끝머리(기록머리)}-`;
   return Object.entries(대상)
     .filter(([f, 수정]) => 프로시저인가(f) && !빼기.has(f) && !(판들.get(f) ?? []).some((p) => p.기록.startsWith(머리) && (멈춤.has(f) || p.시작 >= 수정)))
     .map(([f]) => f)
     .sort();
+}
+
+const 상한닿음 = (판들: Map<string, 돌린판[]>, 기록머리: string, f: string) => 끝회차들(판들.get(f) ?? [], 기록머리).size >= 최종확인상한;
+
+/**
+ * 최종 확인이 남은 프로시저 — 정식 실행처럼 처음부터 돈 최종 확인 기록이 고친 뒤에 없는 것. 최종 확인을 `최종확인상한` 번 한 프로시저는 뺀다.
+ * 혼자 돌고도 못 끝낸 것(`빼기`)과 옛 꼴 파일은 뺀다 — 옛 꼴은 가운데부터 도는 일이 없다
+ */
+export function 끝남은것들(대상: Record<string, number>, 판들: Map<string, 돌린판[]>, 기록머리: string, 프로시저인가: (파일: string) => boolean, 빼기: ReadonlySet<string>, 멈춤: ReadonlySet<string>): string[] {
+  return 끝안한것들(대상, 판들, 기록머리, 프로시저인가, 빼기, 멈춤).filter((f) => !상한닿음(판들, 기록머리, f));
+}
+
+/** 최종 확인을 상한까지 한 뒤에 다시 수정해 처음부터 확인하지 않은 프로시저 — 끝 검사가 경고로 남긴다 */
+export function 상한뒤수정것들(대상: Record<string, number>, 판들: Map<string, 돌린판[]>, 기록머리: string, 프로시저인가: (파일: string) => boolean, 빼기: ReadonlySet<string>, 멈춤: ReadonlySet<string>): string[] {
+  return 끝안한것들(대상, 판들, 기록머리, 프로시저인가, 빼기, 멈춤).filter((f) => 상한닿음(판들, 기록머리, f));
+}
+
+/**
+ * 최종 확인을 `최종확인상한` 번 한 프로시저에서 마지막 최종 확인도 Fail 인 케이스(후보). 3번 Fail 제외처럼 더 수정하지 않는다.
+ * 판정 첨부 없이 죽은 판은 판정을 못 남긴 첫 케이스만 Fail 이다(`이번빨강줄들` 과 같다). 그 뒤 Pass 한 케이스 · 보류로 변경한 케이스는 뺀다. 옛 꼴 파일은 최종 확인을 하지 않아 없다
+ */
+export function 최종상한멈춘것들(대상: Record<string, number>, 판들: Map<string, 돌린판[]>, 기록머리: string, 목록: (파일: string) => string[] | null, 보류: (파일: string) => ReadonlySet<string>): 멈춘케이스[] {
+  return Object.keys(대상).flatMap((파일) => {
+    const 케이스들 = 목록(파일);
+    const 회차 = 끝회차들(판들.get(파일) ?? [], 기록머리);
+    if (케이스들 === null || 회차.size < 최종확인상한) return [];
+    const 이번판정 = new Map<string, string | null>();
+    for (const p of 회차.get(Math.max(...회차.keys()))!.sort((a, b) => a.시작 - b.시작)) {
+      for (const k of p.케이스들 ?? []) if (k.상태 === '초록' || k.상태 === '빨강') 이번판정.set(k.tcId, k.상태 === '빨강' ? (k.오류 ?? '오류 글 없음') : null);
+      const 죽은 = p.상태들.includes('unexpected') ? 케이스들.find((t) => !(p.케이스들 ?? []).some((k) => k.tcId === t)) : undefined;
+      if (죽은 !== undefined) 이번판정.set(죽은, p.오류 ?? '오류 글 없음');
+    }
+    return [...이번판정].flatMap(([tcId, 오류]) => (오류 !== null && !보류(파일).has(tcId) && 늦은판정(판들.get(파일)!, tcId)?.상태 !== '초록' ? [{ 파일, tcId, 오류 }] : []));
+  });
 }
 
 /** Fail 이 누적 이 횟수면 도중에 다시 실행하지 않는다. 연속이 아니어도 되고 오류 줄 · 수정 여부는 보지 않는다 (2026-12-07 사용자 · ARL D2 · D4). MDA #16198 은 Fail 과 Pass 를 오가는 케이스를 5시간 반 동안 943번 실행했다 */

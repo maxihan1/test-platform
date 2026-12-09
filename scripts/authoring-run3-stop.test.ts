@@ -5,7 +5,8 @@ import { join } from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { 검증실패안내, 같은오류안내, 다름번호들, 멈춘읽기, 실패빨강 } from './authoring-run3-stop.js';
+import { 최종상한멈춘것들 } from './authoring-proc-rerun.js';
+import { 검증실패안내, 같은오류안내, 다름번호들, 멈춘읽기, 실패빨강, 최종멈춘고르기 } from './authoring-run3-stop.js';
 
 const 표시 = (파일: string, tcId: string | null) => ({ 파일, tcId, 오류: '기획서와 다름 표시' });
 
@@ -26,6 +27,28 @@ describe('멈춘읽기', () => {
     } finally {
       rmSync(d, { recursive: true, force: true });
     }
+  });
+});
+
+describe('최종 확인 상한', () => {
+  const 판 = (기록: string, 시작: number, 케이스들: { tcId: string; 상태: '초록' | '빨강'; 오류: string | null }[], 오류: string | null = null) => ({ 기록, 시작, 느림: false, 끝: false, 상태들: [케이스들.length > 0 && 케이스들.every((k) => k.상태 === '초록') ? 'expected' : 'unexpected'], 시간들: [1], 오류, 케이스들 });
+  const 빨 = (tcId: string, 오류 = '시간 초과') => ({ tcId, 상태: '빨강' as const, 오류 });
+  const 초 = (tcId: string) => ({ tcId, 상태: '초록' as const, 오류: null });
+
+  it('2번째 최종 확인에서도 Fail 인 케이스가 후보다 — 뒤에 Pass 한 케이스 · 보류로 변경한 케이스 · 1번만 한 프로시저는 빼고, 첨부 없이 죽은 판은 첫 케이스만 Fail 이다 (2026-12-09 사용자)', () => {
+    const 판들 = new Map([
+      ['p.spec.ts', [판('gate3-game-끝-1~P1~1.json', 100, [초('A'), 빨('B'), 빨('C'), 빨('D')]), 판('gate3-game-끝-2~P1~1.json', 200, [초('A'), 빨('B', '검증 실패: 금액'), 빨('C'), 빨('D')]), 판('gate3-game-7_1~P1~1.json', 300, [초('C')])]],
+      ['q.spec.ts', [판('gate3-game-끝-1~P1~1.json', 100, [빨('A')])]],
+      ['r.spec.ts', [판('gate3-game-끝-1~P1~1.json', 100, [초('A'), 초('B')]), 판('gate3-game-끝-3~P1~1.json', 400, [], '앱이 꺼졌다')]],
+    ]);
+    const 후보 = 최종상한멈춘것들({ 'p.spec.ts': 0, 'q.spec.ts': 0, 'r.spec.ts': 0 }, 판들, 'gate3-game', () => ['A', 'B', 'C', 'D'], (f) => new Set(f === 'p.spec.ts' ? ['D'] : []));
+    expect(후보).toEqual([{ 파일: 'p.spec.ts', tcId: 'B', 오류: '검증 실패: 금액' }, { 파일: 'r.spec.ts', tcId: 'A', 오류: '앱이 꺼졌다' }]);
+  });
+
+  it('알리는 것은 지금 판정이 그냥 빨강인 것만이다 — 다시 볼 것 · 폰 차이 · 3번 Fail 로 이미 제외한 것 · 기획서와 다름 표시의 검증 실패는 빼고 표시 케이스의 시간 초과는 남긴다', () => {
+    const m = (tcId: string, 오류 = '시간 초과') => ({ 파일: 'p.spec.ts', tcId, 오류 });
+    const 후보 = [m('A'), m('B'), m('C'), m('D', '검증 실패: 금액'), m('E')];
+    expect(최종멈춘고르기(후보, new Set(['p.spec.ts A', 'p.spec.ts C', 'p.spec.ts D', 'p.spec.ts E']), [m('C')], [표시('p.spec.ts', 'D'), 표시('p.spec.ts', 'E')])).toEqual([m('A'), m('E')]);
   });
 });
 

@@ -1,4 +1,4 @@
-// 폰 돌려 보기의 가운데부터 다시 돌기 검사 — 건너뜀 · 시작 케이스 · 끝 한 바퀴 · Fail 누적 3번 제외 · 반복 횟수와 폰실행 흐름 (작성-프로시저.md "돌려 보기" · AIM-F5-01 · ARL-F2-01)
+// 폰 돌려 보기의 가운데부터 다시 돌기 검사 — 건너뜀 · 시작 케이스 · 최종 확인 · Fail 누적 3번 제외 · 반복 횟수와 폰실행 흐름 (작성-프로시저.md "돌려 보기" · AIM-F5-01 · ARL-F2-01)
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,7 +9,7 @@ import { 구간, 절차, 프로시저글 } from '../apps/admin/src/catalog/proce
 import { 다름파일 } from './authoring-app-differs.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import { 기록남기며비우기 } from './authoring-gate3.js';
-import { type 빨강줄, Fail집계, 끝남은것들, 멈춘것들, 멈춘파일들, 반복말, 시작케이스, 이번빨강줄들 } from './authoring-proc-rerun.js';
+import { type 빨강줄, Fail집계, 끝남은것들, 멈춘것들, 상한뒤수정것들, 멈춘파일들, 반복말, 시작케이스, 이번빨강줄들 } from './authoring-proc-rerun.js';
 import { 끊긴프로시저들, 케이스판읽기, 프로시저판정 } from './authoring-proc-run.js';
 import { 폰끝검사, 폰실행 } from './authoring-run3-game.js';
 import { 돌려보기읽기 } from './authoring-trials.js';
@@ -76,8 +76,8 @@ describe('건너뜀 · 시작 케이스', () => {
   });
 });
 
-describe('끝 한 바퀴 · Fail 누적 3번', () => {
-  it('끝 한 바퀴는 고친 뒤 끝 바퀴 기록이 없는 프로시저만 — 멈춘 것은 한 번 돌았으면 끝이고 못 끝낸 것과 옛 꼴은 뺀다', () => {
+describe('최종 확인 · Fail 누적 3번', () => {
+  it('최종 확인은 고친 뒤 최종 확인 기록이 없는 프로시저만 — 멈춘 것은 한 번 돌았으면 끝이고 못 끝낸 것과 옛 꼴은 뺀다', () => {
     const 끝판 = (시작: number) => ({ ...판('P1', 시작, [초('A')]), 기록: 'gate3-app-끝-1~P1~1.json' });
     const 판들 = new Map([
       ['a.spec.ts', [끝판(500)]],
@@ -87,6 +87,18 @@ describe('끝 한 바퀴 · Fail 누적 3번', () => {
     ]);
     const 대상 = { 'a.spec.ts': 200, 'b.spec.ts': 200, 'c.spec.ts': 200, 'd.spec.ts': 200, 'e.spec.ts': 0, 'f.spec.ts': 0 };
     expect(끝남은것들(대상, 판들, 'gate3-app', (f) => f !== 'f.spec.ts', new Set(['e.spec.ts']), new Set(['d.spec.ts']))).toEqual(['b.spec.ts', 'c.spec.ts']);
+  });
+
+  it('최종 확인은 프로시저마다 2번까지다 — 2번째 뒤에 도우미를 수정해 대상이 다시 바뀌어도 다시 하지 않는다 (2026-12-09 사용자 · MDA #16271)', () => {
+    const 끝판 = (바퀴: number, 시작: number) => ({ ...판('P1', 시작, [빨('A')]), 기록: `gate3-app-끝-${바퀴}~P1~1.json` });
+    const 판들 = new Map([
+      ['a.spec.ts', [끝판(1, 300), { ...끝판(1, 310), 기록: 'gate3-app-끝-1.1~P1~1.json' }, 끝판(3, 500)]],
+      ['b.spec.ts', [끝판(1, 300)]],
+      ['c.spec.ts', [끝판(1, 300), 끝판(2, 700)]],
+    ]);
+    const 대상 = { 'a.spec.ts': 600, 'b.spec.ts': 600, 'c.spec.ts': 600 };
+    expect(끝남은것들(대상, 판들, 'gate3-app', () => true, new Set(), new Set())).toEqual(['b.spec.ts']);
+    expect(상한뒤수정것들(대상, 판들, 'gate3-app', () => true, new Set(), new Set())).toEqual(['a.spec.ts']);
   });
 
   it('Fail 은 실행마다 한 번으로 누적해 센다. 연속이 아니어도 · 오류 줄 · 수정 여부와 상관없이 3번이면 제외다 (ARL D4)', () => {
@@ -217,21 +229,21 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
   };
 }
 
-describe('폰실행 — 가운데부터 다시 돌고 끝 한 바퀴를 돈다', () => {
-  it('고친 프로시저는 틀렸던 케이스부터 돌고, 다 초록이면 끝 한 바퀴를 처음부터 한 번 돈다', async () => {
+describe('폰실행 — 가운데부터 다시 돌고 최종 확인을 실행한다', () => {
+  it('고친 프로시저는 틀렸던 케이스부터 돌고, 다 초록이면 최종 확인으로 처음부터 한 번 실행한다', async () => {
     const t = 판짜기(false);
     expect(await t.부르기()).toBe(1);
-    expect(t.찍힌()).toMatch(/끝 한 바퀴가 남은 프로시저 1개 — 빨간 것을 고쳤거나 빨간 채 두기로 했으면/);
+    expect(t.찍힌()).toMatch(/최종 확인이 남은 프로시저 1개 — 빨간 것을 고쳤거나 빨간 채 두기로 했으면/);
 
     await t.고치기();
     t.지우기();
     expect(await t.부르기()).toBe(3);
     expect(t.찍힌()).toMatch(/가운데부터 다시 도는 프로시저 1개 — g\/XQ-TP-001\.spec\.ts\(XQ-FN-102 부터\)/);
-    expect(t.찍힌()).toMatch(/끝 한 바퀴가 남은 프로시저 1개 — 같은 명령을 다시 부른다/);
+    expect(t.찍힌()).toMatch(/최종 확인이 남은 프로시저 1개 — 같은 명령을 다시 부른다/);
 
     t.지우기();
     expect(await t.부르기()).toBe(0);
-    expect(t.찍힌()).toMatch(/끝 한 바퀴 — 도중에 다시 돌 것이 없어/);
+    expect(t.찍힌()).toMatch(/최종 확인 — 도중에 다시 돌 것이 없어/);
     expect(await t.부르기()).toBe(0);
     expect(t.판들()).toEqual([
       'g/XQ-TP-001.spec.ts 시작= gate3-app-1~R3CR10TCVCD~1.json',
@@ -243,7 +255,7 @@ describe('폰실행 — 가운데부터 다시 돌고 끝 한 바퀴를 돈다',
     expect('rounds' in 셈 && [셈.rounds, 셈.cases['XQ-FN-101']?.runs, 셈.cases['XQ-FN-102']?.runs]).toEqual([3, 2, 3]);
   });
 
-  it('Fail 이 누적 3번이면 도중에 다시 돌지 않고 끝 한 바퀴만 한 번 돈다. 실행마다 반복 횟수를 찍는다', async () => {
+  it('Fail 이 누적 3번이면 도중에 다시 돌지 않고 최종 확인만 한 번 실행한다. 실행마다 반복 횟수를 찍는다', async () => {
     const t = 판짜기(true);
     expect(await t.부르기()).toBe(1);
     expect(t.찍힌()).toMatch(/1회차 실행 완료 · Pass 1 · Fail 1 · 1번째 Fail 1건/);
@@ -267,7 +279,7 @@ describe('폰실행 — 가운데부터 다시 돌고 끝 한 바퀴를 돈다',
       '시작= gate3-app-끝-1~R3CR10TCVCD~1.json',
     ]);
     const 끝 = 폰끝검사(t.결과폴더, t.트리, 'g', ['tests/g/XQ-TP-001.spec.ts'], '앱').join('\n');
-    expect(끝).not.toMatch(/끝 한 바퀴/);
+    expect(끝).not.toMatch(/최종 확인/);
     expect(끝).toMatch(/3번 Fail 로 제외해 더 수정하지 않은 앱 케이스 1개 — g\/XQ-TP-001\.spec\.ts XQ-FN-102/);
   });
 
@@ -312,16 +324,16 @@ describe('폰실행 — 이어서 작성', () => {
 });
 
 describe('폰실행 — 기획서와 다름 표시', () => {
-  it('표시한 케이스는 고쳐도 도중에 다시 돌지 않고 끝 한 바퀴에서 한 번만 돈다 — 표시를 지우면 가운데부터 다시 돈다', async () => {
+  it('표시한 케이스는 고쳐도 도중에 다시 돌지 않고 최종 확인에서 한 번만 돈다 — 표시를 지우면 가운데부터 다시 돈다', async () => {
     const t = 판짜기(true);
     expect(await t.부르기()).toBe(1);
     writeFileSync(다름파일(t.결과폴더), 'XQ-FN-102 앱이 기획서와 다른 값을 낸다\n');
     await t.고치기();
     t.지우기();
     expect(await t.부르기()).toBe(1);
-    expect(t.찍힌()).toMatch(/기획서와 다름 1건은 다시 실행하지 않는다\. 그 프로시저의 끝 회차가 남았으면 한 번만 같이 실행하고 그 확인 문장 Fail 은 세지 않는다\. 표시 파일: .*spec-differs\.txt/);
+    expect(t.찍힌()).toMatch(/기획서와 다름 1건은 다시 실행하지 않는다\. 그 프로시저의 최종 확인이 남았으면 한 번만 같이 실행하고 그 확인 문장 Fail 은 세지 않는다\. 표시 파일: .*spec-differs\.txt/);
     expect(t.찍힌()).toMatch(/2회차 실행 완료 · Pass 1 · Fail 1 · 기획서와 다름 1건/);
-    expect(t.찍힌()).toMatch(/끝 한 바퀴 — 도중에 다시 돌 것이 없어/);
+    expect(t.찍힌()).toMatch(/최종 확인 — 도중에 다시 돌 것이 없어/);
     expect(t.찍힌()).not.toMatch(/가운데부터 다시 도는/);
     await t.고치기();
     expect(await t.부르기()).toBe(0);
