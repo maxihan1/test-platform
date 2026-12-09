@@ -61,12 +61,23 @@ describe('문구근거없음', () => {
     expect(r[0]).toMatch(/X-TP-001\.spec\.ts:3 — "\\"저장 중…\\" 진행 창이 노출된다"|X-TP-001\.spec\.ts:3 — /);
   });
 
-  it('같은 단계에 verify.note · API 도우미 · request 부르기 · logcat 이 있으면 지난다', () => {
+  it('같은 단계에 서버 · 로그 근거(API 도우미 · request · admin · logcat)와 verify.unread 가 둘 다 있으면 지난다', () => {
     const 확인 = "  await verify('\"뮤트 해제\" 스낵바가 노출된다', 글, '뮤트 해제');";
-    expect(문구근거없음([케이스(`${확인}\n  verify.note('진행 문구가 금방 사라져 서버 결과로 판정', 값);`)], new Set())).toEqual([]);
-    expect(문구근거없음([케이스(`${확인}\n  const 값 = await 뮤트목록(request, 나);`)], new Set(['뮤트목록']))).toEqual([]);
-    expect(문구근거없음([케이스(`${확인}\n  const r = await request.get('/api/v1/mutes');`)], new Set())).toEqual([]);
-    expect(문구근거없음([케이스(`${확인}\n  const 줄 = await 앱로그줄(driver);`)], new Set())).toEqual([]);
+    const 못읽음 = "  if (글 === null) await verify.unread('\"뮤트 해제\" 스낵바가 노출된다', '스낵바가 금방 사라져 못 읽었다');";
+    expect(문구근거없음([케이스(`  const 값 = await 뮤트목록(request, 나);\n${못읽음}\n${확인}`)], new Set(['뮤트목록']))).toEqual([]);
+    expect(문구근거없음([케이스(`  const r = await request.get('/api/v1/mutes');\n${못읽음}\n${확인}`)], new Set())).toEqual([]);
+    expect(문구근거없음([케이스(`  const 줄 = await 앱로그줄(driver);\n${못읽음}\n${확인}`)], new Set())).toEqual([]);
+  });
+
+  it('verify.note 로 서버 결과를 Pass 처리하거나 verify.unread 가 없으면 막는다 (2026-12-09 사용자 · 12-08 결정 변경)', () => {
+    const 확인 = "  await verify('\"뮤트 해제\" 스낵바가 노출된다', 글, '뮤트 해제');";
+    const note = 문구근거없음([케이스(`${확인}\n  verify.note('진행 문구가 금방 사라져 서버 결과로 판정', 값);`)], new Set());
+    expect(note).toHaveLength(1);
+    expect(note[0]).toContain('서버 · 로그 근거와 verify.unread 가 없다');
+    const 서버만 = 문구근거없음([케이스(`  const r = await request.get('/api/v1/mutes');\n${확인}`)], new Set());
+    expect(서버만[0]).toContain('verify.unread 가 없다');
+    const unread만 = 문구근거없음([케이스(`  if (글 === null) await verify.unread('\"뮤트 해제\" 스낵바가 노출된다', '못 읽었다');\n${확인}`)], new Set());
+    expect(unread만[0]).toContain('서버 · 로그 근거가 없다');
   });
 
   it('안 뜬다 · 사라진다는 확인과 사라지는 문구가 아닌 확인은 보지 않는다', () => {
