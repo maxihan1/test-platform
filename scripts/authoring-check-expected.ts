@@ -115,6 +115,12 @@ const 큰글다듬기 = (s: string): string => {
   return r;
 };
 
+/** 항목 문장의 따옴표 문구 가운데 근거 인용에 없는 것 — 표준 기획서 옮기기 대조가 경고한다(authoring-prd-check.ts). 914건 중 10건만 어긋나 막지 않는다 */
+export const 인용밖문구들 = (문장: string, 인용: string): string[] => {
+  const 글 = 다듬기(인용);
+  return [...문장.matchAll(따옴표식)].map((m) => m[1]!).filter((t) => 다듬기(t) !== '' && !글.includes(다듬기(t)));
+};
+
 /** 천 단위 쉼표를 뗀다 — "1,852" 를 1 과 852 로 읽지 않게 */
 const 쉼표떼기 = (s: string) => s.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
 
