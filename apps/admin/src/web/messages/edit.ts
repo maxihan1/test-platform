@@ -89,8 +89,8 @@ export const 고치기말: Record<string, string> = {
   '연결된 요구사항이 없는 {수}건은 제외했습니다': '{수} with no linked requirement left out',
   '확인 필요 요구사항에 연결된 {수}건은 제외했습니다(미확정 케이스는 화면 값 기준이라 다시 쓰지 않습니다)':
     '{수} linked to a needs-check requirement left out (unconfirmed cases follow the screen values, so they are not rewritten)',
-  '다른 작성 요청이 같은 프로시저를 수정 중인 {수}건은 제외했습니다 (작성 요청 {번호들}번)':
-    '{수} left out because another authoring request is changing the same procedure (authoring request {번호들})',
+  '다른 작성 요청이 수정 중인 {수}건은 제외했습니다 (작성 요청 {번호들}번)':
+    '{수} left out because another authoring request is changing them (authoring request {번호들})',
   '작성 요청 {번호} · {건수}건': 'Authoring request {번호} · {건수}',
   '지금 기대 결과': 'Current expected results',
   '따를 요구사항': 'Requirements to follow',

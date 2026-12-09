@@ -60,7 +60,7 @@ describe('목록 선택 바의 기획서대로 다시 쓰기', () => {
     expect(상자.getByText('연결된 요구사항이 없는 2건은 제외했습니다')).toBeTruthy();
     expect(상자.getByText(/확인 필요 요구사항에 연결된 1건은 제외했습니다/)).toBeTruthy();
     expect(상자.getByText('비활성 1건은 제외했습니다')).toBeTruthy();
-    expect(상자.getByText('다른 작성 요청이 같은 프로시저를 수정 중인 1건은 제외했습니다 (작성 요청 90번)')).toBeTruthy();
+    expect(상자.getByText('다른 작성 요청이 수정 중인 1건은 제외했습니다 (작성 요청 90번)')).toBeTruthy();
     expect(상자.getByText('작성 요청 1 · 2건')).toBeTruthy();
     expect(상자.getByText('XEW-TP-001')).toBeTruthy();
     expect(상자.getByText(/첫 요구사항 문장/)).toBeTruthy();
