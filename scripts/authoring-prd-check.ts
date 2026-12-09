@@ -6,6 +6,7 @@ import { 경고줄 } from './authoring-design-check.js';
 import type { 원장항목 } from './authoring-ledger.js';
 import type { 옮긴것 } from './authoring-prd.js';
 import { 숫자잃음 } from './authoring-prd-numbers.js';
+import { 인용밖문구들 } from './authoring-check-expected.js';
 
 export interface 옮기기대조결과 {
   요구수: number;
@@ -14,6 +15,8 @@ export interface 옮기기대조결과 {
   요구아님: string[];
   /** `번호 경계 「근거」` · `번호 예외 기법 「근거」` */
   설계잃음: string[];
+  /** `번호 "문구"` — 항목 문장의 따옴표 문구가 근거 인용에 없다. 작성은 항목 문장을 기대 결과로 쓰니 여기서 지어낸 문구가 케이스로 간다 (2026-12-09 사용자) */
+  인용밖?: string[];
 }
 
 /**
@@ -34,7 +37,9 @@ export function 옮기기대조(원장: readonly Pick<원장항목, '번호' | '
     }
   }
   const 아님 = new Map(옮긴.notRequirements.map((r) => [r.ref, r.reason]));
-  const 결과: 옮기기대조결과 = { 요구수: 원장.length, 빠짐: [], 요구아님: [], 설계잃음: [] };
+  // 확정 항목의 문서 근거만 본다 — 확인 필요 항목 · 화면 근거는 화면에서 본 글이라 인용이 그 일부뿐이다
+  const 인용밖 = 옮긴.items.filter((i) => i.status === 'CONFIRMED' && i.basis.every((b) => b.from !== '화면')).flatMap((i) => 인용밖문구들(i.text, i.basis.map((b) => b.quote).join(' ')).map((t) => `${i.reqId ?? i.임시 ?? '새 항목'} "${t}"`));
+  const 결과: 옮기기대조결과 = { 요구수: 원장.length, 빠짐: [], 요구아님: [], 설계잃음: [], ...(인용밖.length > 0 ? { 인용밖 } : {}) };
   for (const { 번호, 설계: 원 } of 원장) {
     const 설계들 = 덮은항목.get(번호);
     if (설계들 === undefined) {
@@ -66,9 +71,10 @@ export function 옮기기대조(원장: readonly Pick<원장항목, '번호' | '
 export function 대조줄들(r: 옮기기대조결과 | { 없음: string }, 제목밖: readonly string[] = []): string[] {
   if ('없음' in r) return [`⚠️ 옮기기 대조 없음 — ${r.없음}`];
   return [
-    `옮기기 대조: 요구 ${String(r.요구수)} 중 빠짐 ${String(r.빠짐.length)} · 요구 아님 ${String(r.요구아님.length)} · 설계 잃음 ${String(r.설계잃음.length)}`,
+    `옮기기 대조: 요구 ${String(r.요구수)} 중 빠짐 ${String(r.빠짐.length)} · 요구 아님 ${String(r.요구아님.length)} · 설계 잃음 ${String(r.설계잃음.length)}${r.인용밖?.length ? ` · 근거 인용에 없는 문구 ${String(r.인용밖.length)}` : ''}`,
     ...경고줄('옮기기 빠짐', r.빠짐, 10),
     ...경고줄('설계 잃음', r.설계잃음, 10),
+    ...경고줄('근거 인용에 없는 문구', r.인용밖 ?? [], 10),
     ...경고줄('기획서 제목에 없는 기능 묶음', [...제목밖], 10),
     ...경고줄('요구 아님', r.요구아님, 10, ''),
   ];

@@ -11,7 +11,7 @@ import { 세션등록 } from '../auth/session.js';
 import { createRun } from '../execution/store.js';
 
 import btsDeployRoutes from './deploy.js';
-import { 버그재검증 } from './deployFlow.js';
+import { 버그재검증 } from './deployRecheck.js';
 
 vi.mock('../execution/dispatcher.js', () => ({ dispatch: vi.fn(async () => undefined), markAborted: vi.fn() }));
 
@@ -116,8 +116,11 @@ describe.skipIf(연결 === undefined)('프로젝트 배포 신호 가장자리',
 
     const 다시 = await 신호('b7');
     expect(다시.statusCode).toBe(202);
-    expect(다시.json<{ deployId: number }>().deployId).not.toBe(첫번호);
+    const 다시번호 = 다시.json<{ deployId: number }>().deployId;
+    expect(다시번호).not.toBe(첫번호);
     expect((await pool.query('SELECT 1 FROM bts_deploy WHERE id = $1', [첫번호])).rowCount).toBe(0);
+    // 배포 신호 때 결함 이슈를 못 찾으면 스모크만 건다(여기는 CI 실행을 센다). 맡을 때도 못 닿아 FAILED 다
+    expect((await 상태기다림(다시번호, 'FAILED')).run_ids.map(Number)).toContain(CI실행);
   });
 
   it('두 애플리케이션에 걸친 버그는 케이스마다 맡은 뒤 마지막 실행이 통과해야 닫힌다', async () => {

@@ -103,3 +103,13 @@ export function 피그마거절말(까닭: string, 운영자: boolean, t: Return
   if (까닭 === 'TOKEN') return `${t(토큰틀림)} ${t(토큰다시[칸])}`;
   return t('피그마 파일을 열지 못했습니다. 파일이 없거나 토큰에 열람 권한이 없습니다 ({주소})', { 주소: 까닭.replace(/^FILE:/, '') });
 }
+
+/**
+ * 새 작성을 막은 번호(AUTHORING_OPEN)가 전부 진행 중인 fun QA 측정이면 그 번호들 — 측정은 [테스트 작성] 목록에 없어
+ * 번호만 보여 주면 찾을 곳이 없다(2026-12-09 사용자 "테스트 작성하는게 아닌데"). 아니면 null
+ */
+export function 측정막힘(err: unknown, 진행측정: readonly number[]): number[] | null {
+  if (!(err instanceof ApiError && err.code === 'AUTHORING_OPEN')) return null;
+  const 막은 = err.message.split(',').map((x) => Number(x.trim()));
+  return 막은.length > 0 && 막은.every((n) => 진행측정.includes(n)) ? 막은 : null;
+}

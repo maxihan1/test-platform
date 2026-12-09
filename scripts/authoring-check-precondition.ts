@@ -8,6 +8,7 @@ import ts from 'typescript';
 
 import { 프로시저글읽기 } from '../apps/admin/src/catalog/procedure.js';
 import { isVerify } from '../apps/admin/src/catalog/steps.js';
+import { type 케이스문장, 문장그대로 } from './authoring-check-match.js';
 import { type 파일글, 차단확인 } from './authoring-check-proc.js';
 import { 명세글, 속성, 읽기 } from './authoring-held-apply.js';
 
@@ -62,6 +63,23 @@ function 케이스지적(경로: string, c: 케이스): 짝지적[] {
     ...(칸.includes(';') ? [`${경로} ${c.tcId} 전제 "${칸}" — 한 칸에 상태가 여럿이다. 칸을 상태 하나씩 나누고 칸마다 확인을 둔다`] : []),
     ...(c.막는.has(칸) ? [] : [`${경로} ${c.tcId} 전제 "${칸}" — 같은 글자의 blocker 확인이 그 케이스 구간(test.case) 안에 없다. 그 상태를 만든 뒤 첫 판정 앞에 verify('${칸}', <서버에서 읽은 값>, <기대>, { blocker: true }) 를 둔다. 만들 길이 없으면 held: '${준비불가머리}: ${칸}'`]),
   ].map((줄) => ({ 줄, tcIds: [c.tcId] })));
+}
+
+/** 이번 작성이 문장을 쓰거나 수정한 케이스인가 — 기준 글과 문장이 같은 케이스는 앞 작성 것이다. 기준 글을 못 읽으면 다 이번 것으로 본다 */
+export function 이번케이스(문장들: readonly 케이스문장[], 기준글: ReadonlyMap<string, string> | { 까닭: string } | null): (tcId: string) => boolean {
+  const 그대로 = 기준글 instanceof Map ? 문장그대로(문장들, 기준글) : new Set<string>();
+  return (t) => !그대로.has(t);
+}
+
+/**
+ * `마지막` 모드 — 케이스 모양과 같은 범위다. 바뀐 파일 목록이 없으면(null · 첫 작성) 폴더 전체를 막고, 목록을 못 읽으면 폴더 전체를 경고로만 본다.
+ * 목록을 읽었으면 바뀐 케이스 파일만 보고, 그 안에서 이번에 문장을 쓴 케이스(`볼` · `이번`)만 막는다
+ */
+export function 전제짝마지막(트리: string, 바뀐파일: readonly string[] | '못읽음' | null, 폴더파일: readonly string[], 볼: ReadonlySet<string> | undefined, 이번: (tcId: string) => boolean): ReturnType<typeof 전제짝결과> {
+  const 전체 = 폴더파일.filter((f) => f.endsWith('.spec.ts'));
+  if (바뀐파일 === null) return 전제짝결과(트리, 전체, () => true);
+  if (바뀐파일 === '못읽음') return 전제짝결과(트리, 전체, () => false);
+  return 전제짝결과(트리, 바뀐파일, (t) => 볼?.has(t) === true && 이번(t));
 }
 
 /**

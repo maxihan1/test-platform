@@ -80,6 +80,16 @@ describe('케이스판읽기 — kit 이 남긴 판정 첨부', () => {
     ]);
   });
 
+  it('사라지는 문구 확인만 못 읽고 같은 케이스의 다른 확인 문장이 다 Pass 면 빨강으로 세지 않고 표시만 남긴다 (5-stable-app.md "기다림" 3)', () => {
+    const 못읽음 = { statement: '"고정됨" 스낵바가 노출된다', status: 'NA', actual: '스낵바가 금방 사라져 못 읽었다' };
+    const 판 = (확인들: object[]) => 케이스판읽기([{ attachments: [첨부({ tcId: 'V', status: 'NA', error: { message: 'UNREAD' }, steps: [{ assertions: 확인들 }] })] }])?.[0];
+    expect(판([{ statement: '고정 글이 1건 늘어난다', status: 'PASS' }, 못읽음])).toEqual({ tcId: 'V', 상태: '초록', 오류: null, 사라진문구: '"고정됨" 스낵바가 노출된다' });
+    // 서버 확인이 없거나 Fail 이면 · 못 읽은 문장이 사라지는 문구가 아니면 지금처럼 빨강이다
+    expect(판([못읽음])?.상태).toBe('빨강');
+    expect(판([{ statement: '고정 글이 1건 늘어난다', status: 'FAIL' }, 못읽음])?.상태).toBe('빨강');
+    expect(판([{ statement: '고정 글이 1건 늘어난다', status: 'PASS' }, { statement: '잔액이 보인다', status: 'NA' }])?.상태).toBe('빨강');
+  });
+
   it('재시도가 있으면 마지막 회차 첨부만 읽는다 — 앞 회차 판정이 남지 않게', () => {
     expect(케이스판읽기([{ attachments: [첨부({ tcId: 'A', status: 'FAIL', steps: [] }), 첨부({ tcId: 'B', status: 'PASS' })] }, { attachments: [첨부({ tcId: 'A', status: 'PASS' })] }])).toEqual([
       { tcId: 'A', 상태: '초록', 오류: null },

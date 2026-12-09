@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 
 import { 계획파일 } from '../apps/admin/src/catalog/devicePlan.js';
 import { 다름읽기, 다름파일, 맞대기다름적기 } from './authoring-app-differs.js';
+import { 사라진문구말 } from './authoring-vanishing.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 게임자료환경 } from './authoring-check-game.js';
 import { 폰이름 } from './authoring-phone-farm.js';
@@ -130,6 +131,8 @@ function 폰결과(c: 폰계획됨 & 돈묶음): number {
   // 최종 확인 뒤에는 수정하지 않아 준비 도우미 수정 안내를 찍지 않는다
   const 준비말 = 차수?.상태 === '끝' ? null : 준비실패말(빨강줄읽기(결과폴더, 기록), 시작);
   if (준비말 !== null) console.log(`${머리} ${준비말}`);
+  const 사라진 = 사라진문구말(뒤판들, 시작);
+  if (사라진 !== null) console.log(`${머리} ${사라진}`);
   // 2차부터 — 앞 차수 Pass 가 이번에 Fail 이면 그 사이 수정을 복원하게 한다. 최종 확인 뒤에는 수정하지 않아 안 찍는다 (작성-프로시저.md "실행은 3차까지다")
   const 지금차수 = 차수읽기(결과폴더, 기록).at(-1);
   const 회귀 = 차수 !== null && 차수.상태 !== '끝' && 지금차수 !== undefined && 지금차수.번 >= 2 ? 회귀말(회귀들(빨강줄읽기(결과폴더, 기록), 지금차수.시작, 시작, 다름읽기(결과폴더))) : null;
