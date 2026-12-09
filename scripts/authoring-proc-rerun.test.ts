@@ -9,7 +9,7 @@ import { 구간, 절차, 프로시저글 } from '../apps/admin/src/catalog/proce
 import { 다름파일 } from './authoring-app-differs.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import { 기록남기며비우기 } from './authoring-gate3.js';
-import { type 빨강줄, Fail집계, 끝남은것들, 멈춘것들, 멈춘파일들, 반복말, 시작케이스, 이번빨강줄들 } from './authoring-proc-rerun.js';
+import { type 빨강줄, Fail집계, 끝남은것들, 멈춘것들, 상한뒤수정것들, 멈춘파일들, 반복말, 시작케이스, 이번빨강줄들 } from './authoring-proc-rerun.js';
 import { 끊긴프로시저들, 케이스판읽기, 프로시저판정 } from './authoring-proc-run.js';
 import { 폰끝검사, 폰실행 } from './authoring-run3-game.js';
 import { 돌려보기읽기 } from './authoring-trials.js';
@@ -92,10 +92,13 @@ describe('끝 한 바퀴 · Fail 누적 3번', () => {
   it('최종 확인은 프로시저마다 2번까지다 — 2번째 뒤에 도우미를 수정해 대상이 다시 바뀌어도 다시 하지 않는다 (2026-12-09 사용자 · MDA #16271)', () => {
     const 끝판 = (바퀴: number, 시작: number) => ({ ...판('P1', 시작, [빨('A')]), 기록: `gate3-app-끝-${바퀴}~P1~1.json` });
     const 판들 = new Map([
-      ['a.spec.ts', [끝판(1, 300), { ...끝판(1, 310), 기록: 'gate3-app-끝-1.1~P2~1.json' }, 끝판(3, 500)]],
+      ['a.spec.ts', [끝판(1, 300), { ...끝판(1, 310), 기록: 'gate3-app-끝-1.1~P1~1.json' }, 끝판(3, 500)]],
       ['b.spec.ts', [끝판(1, 300)]],
+      ['c.spec.ts', [끝판(1, 300), 끝판(2, 700)]],
     ]);
-    expect(끝남은것들({ 'a.spec.ts': 600, 'b.spec.ts': 600 }, 판들, 'gate3-app', () => true, new Set(), new Set())).toEqual(['b.spec.ts']);
+    const 대상 = { 'a.spec.ts': 600, 'b.spec.ts': 600, 'c.spec.ts': 600 };
+    expect(끝남은것들(대상, 판들, 'gate3-app', () => true, new Set(), new Set())).toEqual(['b.spec.ts']);
+    expect(상한뒤수정것들(대상, 판들, 'gate3-app', () => true, new Set(), new Set())).toEqual(['a.spec.ts']);
   });
 
   it('Fail 은 실행마다 한 번으로 누적해 센다. 연속이 아니어도 · 오류 줄 · 수정 여부와 상관없이 3번이면 제외다 (ARL D4)', () => {
