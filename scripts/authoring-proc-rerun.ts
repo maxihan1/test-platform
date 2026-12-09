@@ -150,7 +150,7 @@ export function 준비실패말(줄들: readonly 빨강줄[], 실행: number): s
   const 셈 = Fail집계(줄들, new Set());
   const 들 = [...new Map(줄들.filter((x) => x.실행 === 실행).map((x) => [케이스열쇠(x), x])).values()].filter((x) => x.준비 !== undefined && (셈.get(케이스열쇠(x))?.수 ?? 0) < 제외Fail수);
   if (들.length === 0) return null;
-  return `전제 확인 Fail ${String(들.length)}건 — 전제 칸 상태를 못 만들었다(앱이 틀린 것이 아니다). 준비 도우미를 수정하거나, 만들 길이 없으면 held: '보류 — 준비 불가: <전제 칸>' 으로 둔다: ${들.map((x) => `${x.파일}${x.tcId === null ? '' : ` ${x.tcId}`} "${x.준비!}"`).join(' · ')}`;
+  return `전제 확인 Fail ${String(들.length)}건 — 전제 칸 상태를 못 만들었다(앱이 틀린 것이 아니다). 준비 도우미를 수정하거나, 가이드 · 맵 · API 정의서에 만들 경로가 없으면 케이스를 빼고 "제외" \`준비 경로 없음\` 으로, 앱 · 환경이 못 만들면 held: '보류 — 준비 불가(앱에 없음|환경 한계): <전제 칸>' 으로 둔다: ${들.map((x) => `${x.파일}${x.tcId === null ? '' : ` ${x.tcId}`} "${x.준비!}"`).join(' · ')}`;
 }
 
 /** 기록 자리의 판정 줄 파일. `.json` 이 아니라 돌린 기록으로 안 읽힌다. 이어하기가 넘겨 집계를 이어 간다(2026-12-07 ARL D5 · authoring-gate3 기록남기며비우기) */

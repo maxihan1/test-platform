@@ -172,7 +172,7 @@ describe('대상 서버 줄의 역할 계정 · 실서비스 서버 (도메인/�
 
 describe('역할 이름 제안 (점검 14.2)', () => {
   const 받음 = (roles: { role: string; registered: boolean }[]) =>
-    vi.spyOn(prdApi, 'now').mockResolvedValue({ held: { reqs: {}, roles: roles.map((r) => ({ ...r, count: 1 })), continueFrom: null } } as unknown as PrdNow);
+    vi.spyOn(prdApi, 'now').mockResolvedValue({ held: { reqs: {}, roles: roles.map((r) => ({ ...r, count: 1 })), continueFrom: null, prep: { reqs: {}, guideSaved: false } } } as unknown as PrdNow);
   const 제안들 = () => [...document.querySelectorAll('datalist option')].map((o) => o.getAttribute('value'));
 
   it('그 애플리케이션의 PRD 역할을 제안하고 안내 한 줄에는 계정이 아직 없는 역할만 적는다', async () => {

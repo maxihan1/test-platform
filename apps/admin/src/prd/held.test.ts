@@ -10,6 +10,7 @@ import { 테스트비밀번호들 } from './store.js';
 
 const 연결 = process.env.DATABASE_URL;
 const 다덮은셈 = { total: 3, cased: 3, held: 0, excluded: {}, missing: [], later: [] };
+const 준비셈 = { total: 3, cased: 2, held: 0, excluded: { '준비 경로 없음': 1 }, missing: [], later: [] };
 const 관리자비밀번호 = 'adm-pw-5512';
 const 일반비밀번호 = 'pw-7731';
 
@@ -26,8 +27,15 @@ describe.skipIf(연결 === undefined)('PRD 보류 칸', () => {
   };
   const 계정넣기 = (계정: object[], 운영 = false) =>
     q('UPDATE service_env SET role_accounts = $2, is_prod = $3 WHERE service_id = $1', [판.서비스, JSON.stringify(계정), 운영]);
+  const 준비넣기 = async (줄: [string, string][]) => {
+    for (const [req, need] of 줄) await q('INSERT INTO req_prep_need (service_id, req_id, need) VALUES ($1, $2, $3)', [판.서비스, req, need]);
+  };
+  const 가이드저장 = (version: number) =>
+    q(`INSERT INTO service_guide_version (service_id, version, saved_by, saved_by_name) VALUES ($1, $2, 'xhc', '검사')`, [판.서비스, version]);
   const 치우기 = async () => {
     await q('DELETE FROM req_hold WHERE service_id = $1', [판.서비스]);
+    await q('DELETE FROM req_prep_need WHERE service_id = $1', [판.서비스]);
+    await q('DELETE FROM service_guide_version WHERE service_id = $1', [판.서비스]);
     await q('DELETE FROM req_case WHERE service_id = $1', [판.서비스]);
     await q("DELETE FROM test_case WHERE tc_id = 'XHC-FN-001'");
     await q('DELETE FROM authoring_asset WHERE request_id IN (SELECT id FROM authoring_request WHERE service_id = $1)', [판.서비스]);
@@ -68,6 +76,7 @@ describe.skipIf(연결 === undefined)('PRD 보류 칸', () => {
         { role: '판매자', count: 1, registered: false },
       ],
       continueFrom: null,
+      prep: { reqs: {}, guideSaved: false },
     });
   });
 
@@ -201,6 +210,38 @@ describe.skipIf(연결 === undefined)('PRD 보류 칸', () => {
       await q(`DELETE FROM service_env WHERE service_id = $1 AND env = 'zz-dev'`, [판.서비스]);
       await q(`UPDATE service_env SET admin_key = NULL WHERE service_id = $1`, [판.서비스]);
     }
+  });
+
+  it('준비 경로 없음 요구는 현재 버전 · 테스트 없는 번호만 prep 에 싣고, 가이드를 뿌리 실행이 받은 버전보다 높게 저장해야 이어 작성이 열린다', async () => {
+    const 상관없는 = await 판.원본({ coverage: 다덮은셈, compare: true });
+    const { 뿌리 } = await 판.원본({ coverage: 준비셈, compare: true });
+    await q('UPDATE authoring_request SET guide_version = 1 WHERE id = ANY($1)', [[뿌리, 상관없는.뿌리]]);
+    await 가이드저장(1);
+    await 준비넣기([['XHC-REQ-001', '일반 회원을 잠긴 계정으로 만들기'], ['XHC-REQ-009', '판에 없는 번호']]);
+    expect(await 보류읽기(판.서비스)).toEqual({ reqs: {}, roles: [], continueFrom: null, prep: { reqs: { 'XHC-REQ-001': '일반 회원을 잠긴 계정으로 만들기' }, guideSaved: false } });
+    expect((await 판.상세(뿌리)).canContinue).toBe(false);
+    await 가이드저장(2);
+    const 응답 = await 보류읽기(판.서비스);
+    expect([응답.prep.guideSaved, 응답.continueFrom]).toEqual([true, 뿌리]);
+    expect((await 판.상세(뿌리)).canContinue).toBe(true);
+    // 마지막 반영 집계에 준비 경로 없음이 없는 뿌리는 가이드를 저장해도 안 열린다
+    expect((await 판.상세(상관없는.뿌리)).canContinue).toBe(false);
+  });
+
+  it('가이드를 그 뒤에 저장했으면 이어 작성 요청에 prepRetry 를 싣고, 아니면 안 싣는다 · 받은 버전이 비면(옛 실행) 0 으로 본다', async () => {
+    const { 뿌리 } = await 판.원본({ coverage: { ...준비셈, later: ['XHC-REQ-002'] }, compare: true });
+    await 준비넣기([['XHC-REQ-001', '서버 규칙 만들기']]);
+    const 만들기 = async () => {
+      const r = await 판.이어작성({ kind: 'AUTHOR', continueFrom: 뿌리 });
+      expect(r.statusCode).toBe(201);
+      const id = r.json<{ id: number }>().id;
+      const params = (await q<{ params: Record<string, unknown> }>('SELECT params FROM authoring_request WHERE id = $1', [id])).rows[0]?.params;
+      await q('UPDATE authoring_request SET discarded_at = now() WHERE id = $1', [id]);
+      return params;
+    };
+    expect((await 만들기())?.prepRetry).toBeUndefined();
+    await 가이드저장(1);
+    expect((await 만들기())?.prepRetry).toBe(true);
   });
 
   it('응답에 비밀번호 원문이 없다', async () => {

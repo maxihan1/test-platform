@@ -35,6 +35,29 @@ export async function 보류줄들(서비스: number, 손?: Pool | PoolClient): 
   return r.rows.map((x) => ({ reqId: x.req_id, role: x.role }));
 }
 
+export interface 준비줄 {
+  reqId: string;
+  need: string;
+}
+
+/** req_prep_need 가운데 현재 버전에 있고 활성 케이스가 없는 번호 — 보류줄들과 같은 거름이다 (공통/4 "준비 경로 요청 표") */
+export async function 준비줄들(서비스: number, 손?: Pool | PoolClient): Promise<준비줄[]> {
+  const r = await (손 ?? (await db())).query<{ req_id: string; need: string }>(
+    `SELECT h.req_id, h.need
+       FROM req_prep_need h
+      WHERE h.service_id = $1
+        AND EXISTS (SELECT 1 FROM prd_version v
+                     WHERE v.service_id = h.service_id
+                       AND v.version = (SELECT max(version) FROM prd_version WHERE service_id = h.service_id)
+                       AND v.items @> jsonb_build_array(jsonb_build_object('reqId', h.req_id)))
+        AND NOT EXISTS (SELECT 1 FROM req_case c JOIN test_case t ON t.tc_id = c.tc_id AND t.is_active
+                         WHERE c.service_id = h.service_id AND c.req_id = h.req_id)
+      ORDER BY h.req_id`,
+    [서비스],
+  );
+  return r.rows.map((x) => ({ reqId: x.req_id, need: x.need }));
+}
+
 /**
  * 대상 서버 줄(env)마다 아이디 · 비밀번호가 둘 다 있는 역할 — 「운영 서버」 줄은 뺀다.
  * 일반 회원은 옛 칸(login_id · login_password), 그 밖은 role_accounts 원소. 어드민 키가 있는 줄은 `어드민키역할` 도 선다 — 집기가 그 줄 키를 싣는다.
@@ -68,6 +91,8 @@ export const 어디든등록 = (표: Map<string, Set<string>>): Set<string> => n
 export interface 보류재료 {
   보류: 보류줄[];
   표: Map<string, Set<string>>;
+  /** 가이드에 준비 경로가 없어 못 쓴 요구 */
+  준비: 준비줄[];
 }
 
 /** 그 대상 서버 줄에 계정을 넣은 역할의 보류 번호가 있나. 줄이 없으면(운영 아닌 줄이 없는 정방향 뿌리) 없다 — 자식이 계정을 못 받는다. 정방향 뿌리는 부르는 쪽이 그 줄을 준다(`계정줄env`) */

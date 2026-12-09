@@ -46,7 +46,7 @@ export function 판(덮을것: Partial<PrdNow> = {}): PrdNow {
     version: 12,
     items: [아이디, 아이디칸, 로그인실패, 잠금],
     cases: {},
-    held: { reqs: {}, roles: [], continueFrom: null },
+    held: { reqs: {}, roles: [], continueFrom: null, prep: { reqs: {}, guideSaved: false } },
     perf: {},
     ...덮을것,
   };

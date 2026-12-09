@@ -75,3 +75,10 @@ describe('물려받을값 — fun QA', () => {
     expect(물려받을값({ kind: 'AUTHOR', params: p }, {})).toEqual(p);
   });
 });
+
+describe('물려받을값 — 준비 경로 요청', () => {
+  it('이어 작성의 prepRetry 를 다시 실행 · 이어서 작성이 물려받는다', () => {
+    expect(물려받을값({ kind: 'AUTHOR', params: { prepRetry: true } }, {})).toEqual({ prepRetry: true });
+    expect(물려받을값({ kind: 'AUTHOR', params: { prepRetry: 'true' } }, {})).toEqual({});
+  });
+});

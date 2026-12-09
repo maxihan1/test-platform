@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { 문장그대로, 케이스문장들읽기 } from './authoring-check-match.js';
-import { 전제짝검사 } from './authoring-check-precondition.js';
+import { 전제짝검사, 준비사유결과, 준비사유지적 } from './authoring-check-precondition.js';
 
 const 선언 = (이름: string, tcId: string, 전제: string[], 덧 = '') =>
   `const ${이름} = defineCase({ tcId: '${tcId}',${덧} name: '${이름}', platforms: ['android'], precondition: ${JSON.stringify(전제).replace(/"/g, "'")}, params: null, expected: null });`;
@@ -142,5 +142,44 @@ describe('전제 확인 짝', () => {
       `import { defineCase, test, verify } from '@platform/kit';\n${선언('가', 'X-FN-009', ['로그인 상태'])}\ntest(가, async ({ page }) => {\n  await test.step('본다', async () => { ${확인}await verify('값', await 나(), 'a'); });\n});\n`;
     const 기준 = new Map([['a.spec.ts', 옛('')]]);
     expect([...문장그대로(케이스문장들읽기(옛("await verify('로그인 상태', await 나(), 'a', { blocker: true }); ")), 기준)]).toEqual(['X-FN-009']);
+  });
+});
+
+describe('준비 불가 사유', () => {
+  const 줄 = (tcId: string, held: string) => ({ tcId, held });
+  const 안내 = '`준비 경로 없음`';
+
+  it('가이드 · 맵 탓 보류는 종류와 상관없이 막고 제외로 적으라고 한다', () => {
+    const 지적 = 준비사유지적([줄('X-FN-001', '보류 — 서버 규칙을 만드는 관리 API 경로가 가이드 · 맵에 없다'), 줄('X-FN-002', '보류 — 준비 불가(앱에 없음): 컬렉션을 만드는 API 경로가 앱 조작 맵에 없다 (해 본 것: a.json)')], false);
+    expect(지적.map((x) => x.tcIds)).toEqual([['X-FN-001'], ['X-FN-002']]);
+    expect(지적.every((x) => x.줄.includes(안내))).toBe(true);
+  });
+
+  it('"가이드" 단어만 든 보류 · 남은 Fail 보류는 가이드 탓으로 안 본다', () => {
+    const 목록 = [
+      줄('X-FN-007', '보류 — 남은 Fail(가이드 화면 버튼이 안 보임)'),
+      줄('X-FN-008', '보류 — 준비 불가(환경 한계): 가이드 투어가 뜬 상태'),
+      줄('X-FN-009', '보류 — 두 번째 맵에 보스가 없다'),
+    ];
+    expect(준비사유지적(목록, false)).toEqual([]);
+  });
+
+  it('종류 없는 준비 불가를 막는다 · 종류가 있으면 웹은 Pass · 앱은 해 본 기록이 있어야 한다', () => {
+    const 목록 = [
+      줄('X-FN-003', '보류 — 준비 불가: 일반 회원이 잠긴 계정'),
+      줄('X-FN-004', '보류 — 준비 불가(환경 한계): 모바일 데이터가 끊긴 상태'),
+      줄('X-FN-005', '보류 — 준비 불가(앱에 없음): 별도 창 문구 (해 본 것: 20261208-저장.json)'),
+      줄('X-FN-006', '보류 — 3번 Fail(검증 실패: 문구가 노출된다)'),
+    ];
+    expect(준비사유지적(목록, false).map((x) => x.tcIds[0])).toEqual(['X-FN-003']);
+    expect(준비사유지적(목록, true).map((x) => x.tcIds[0])).toEqual(['X-FN-003', 'X-FN-004']);
+  });
+
+  it('이번 케이스만 막고 앞 작성 케이스는 경고로 둔다', () => {
+    const 결과 = 준비사유결과([줄('X-FN-001', '보류 — 준비 불가: a'), 줄('X-FN-002', '보류 — 준비 불가: b')], (t) => t === 'X-FN-001', false);
+    expect(결과.map((r) => [r.이름, r.ok, r.줄들.length])).toEqual([
+      ['준비 불가 사유', false, 1],
+      ['준비 불가 사유(앞 작성 케이스)', true, 1],
+    ]);
   });
 });
