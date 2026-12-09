@@ -26,7 +26,7 @@ export async function 집기(서비스: number, 집는이: string): Promise<요�
         -- 앞 집기의 MCP 열쇠는 지운다 — 열쇠는 집을 때마다 새로 난다(mcp/jobKey.ts · 도메인/BTS 결정 20)
         SET status = 'RUNNING', claimed_by = $2, started_at = now(), mcp_key_hash = NULL,
             -- 노트 고치기 줄(서비스 칸이 빔)은 표준 기획서를 안 읽는다 — 집은 애플리케이션의 판을 적으면 틀린 판이 남는다
-            prd_version = CASE WHEN service_id IS NOT NULL AND (kind = 'AUTHOR' OR (kind = 'RERUN' AND NOT (params ? 'edits'))) AND NOT (params ? 'procDelete')
+            prd_version = CASE WHEN service_id IS NOT NULL AND (kind = 'AUTHOR' OR (kind = 'RERUN' AND NOT (params ? 'edits'))) AND NOT (params ? 'procDelete') AND NOT (params ? 'specRewrite')
                                THEN (SELECT max(version) FROM prd_version WHERE service_id = $1) END
       WHERE id = (
               SELECT id FROM authoring_request 줄
@@ -41,8 +41,9 @@ export async function 집기(서비스: number, 집는이: string): Promise<요�
                  -- 사슬은 반영 요청만 담아 다른 줄은 늘 통과한다. 병합(MERGE)은 자기 PR 을 닫는 일이라 기다리지 않는다
                  AND (줄.kind = 'MERGE'
                       OR NOT EXISTS (SELECT 1 FROM 열린반영 앞, 사슬 내것 WHERE 내것.id = 줄.id AND 앞.root_id < 내것.root_id))
-                 -- 결정 진행이 세운 요청은 그때 열려 있던 작성 · 앞서 세운 요청이 다 열린 작성이 아니게 될 때까지 기다린다 — 한 번에 하나씩 돈다 (§7 「결정 목록 통로」)
-                 AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text(COALESCE(줄.params->'decision'->'after', '[]'::jsonb)) 앞(id)
+                 -- 결정 진행이 세운 요청은 그때 열려 있던 작성 · 앞서 세운 요청이 다 열린 작성이 아니게 될 때까지 기다린다 — 한 번에 하나씩 돈다 (§7 「결정 목록 통로」).
+                 -- 기획서대로 다시 쓰기로 나눠 세운 요청도 같다(specRewrite.after)
+                 AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text(COALESCE(줄.params->'decision'->'after', 줄.params->'specRewrite'->'after', '[]'::jsonb)) 앞(id)
                                   WHERE ${열린뿌리식('앞.id::bigint')})
                ORDER BY id
                LIMIT 1

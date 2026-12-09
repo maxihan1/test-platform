@@ -131,6 +131,8 @@ export default async function authoringRoutes(app: FastifyInstance): Promise<voi
       if (Object.hasOwn(값, 'edits')) return reply.code(400).send({ error: 'BAD_EDIT', detail: 'params.edits' });
       // procDelete 도 같은 통로만 싣는다 — 여기로 실으면 카탈로그 검사 없이 지울 케이스가 줄에 선다
       if (Object.hasOwn(값, 'procDelete')) return reply.code(400).send({ error: 'BAD_EDIT', detail: 'params.procDelete' });
+      // specRewrite 는 기획서대로 다시 쓰기 통로(POST /api/authoring/rewrites)만 싣는다 — 여기로 실으면 확인 필요 · 겹침 제외 없이 다시 쓸 케이스가 줄에 선다
+      if (Object.hasOwn(값, 'specRewrite')) return reply.code(400).send({ error: 'BAD_EDIT', detail: 'params.specRewrite' });
       // BTS 가 세우는 칸 — testFix 는 BTS 「테스트 수정」 맡기만 싣는다. 사람이 실으면 판정 없이 테스트 고침 요청이 서고 남의 이슈에 댓글이 간다 (도메인/BTS §7).
       // rollback* · redeployed 는 롤백 배포만 싣는다(rollbackKeys 는 집기가 미룬 롤백 판을 세운다) — 사람이 실으면 다음 배포가 그 작성을 거두고 PR 을 닫는다(bts/rollback.ts)
       // heldLater 는 이어 작성 통로가 반영된 실행의 「다음에 작성」 보류에서만 싣는다 — 사람이 실으면 영영 제거한 요구가 다시 작성된다 (§3.6 「★ 보류 케이스」)
