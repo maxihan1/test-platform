@@ -1,4 +1,4 @@
-// APK 의 문자열 표(resources.arsc)에서 앱이 화면에 띄울 문구를 꺼낸다 — PRD 옮기기에서 기획서 화면 문구를 앱과 맞댄다 (도메인/작성 §3.6 「종류별 기준」 화면 문구 · AUT-F4-09)
+// APK 의 문자열 표(resources.arsc)에서 앱이 화면에 띄울 문구를 꺼낸다 — PRD 옮기기에서 기획서 화면 문구를 앱과 비교한다 (도메인/작성 §3.6 「종류별 기준」 화면 문구 · AUT-F4-09)
 // author 이미지에는 apktool · aapt · 자바가 없다. 이미 쓰는 jszip 으로 풀고 문자열 표의 첫 문자열 묶음(값 문자열)만 읽는다
 
 import { createWriteStream, rmSync, writeFileSync } from 'node:fs';
@@ -78,15 +78,15 @@ const 꺼내기 = [
 
 /**
  * 앱 링크(서명된 APK 주소)로 APK 를 받아 자료 폴더에 문구 파일을 둔다. 받은 APK 는 지운다.
- * 스토어 앱(패키지 이름) · 링크 없음 · 받기나 꺼내기 실패는 undefined — 맞대기 없이 작성은 간다.
+ * 스토어 앱(패키지 이름) · 링크 없음 · 받기나 꺼내기 실패는 undefined — 비교 없이 작성은 간다.
  * 꺼내기는 믿을 수 없는 파일을 여는 일이라 엑셀처럼 자리 uid 로 따로 띄운다(`바꾸기`)
  */
 export async function 앱문구받기(링크: string | undefined, 자료: string, 바꾸기: 바꾸기, 알림: (글: string) => void): Promise<string | undefined> {
   const 낼곳 = 앱문구파일(자료);
   const 받을곳 = join(자료, 'app.apk');
-  const 못함 = (까닭: string) => void 알림(`앱 문구를 못 꺼냈다(${까닭}) — 맞대기 없이 간다`);
+  const 못함 = (까닭: string) => void 알림(`앱 문구를 못 꺼냈다(${까닭}) — 비교 없이 간다`);
   try {
-    // 이어받은 폴더의 앞 실행 것 — 이번에 못 꺼냈는데 옛 문구로 맞대면 안 된다. 앞 자식이 폴더 · 링크를 심어 뒀을 수 있어 통째로 지운다(리뷰 H6)
+    // 이어받은 폴더의 앞 실행 것 — 이번에 못 꺼냈는데 옛 문구로 비교하면 안 된다. 앞 자식이 폴더 · 링크를 심어 뒀을 수 있어 통째로 지운다(리뷰 H6)
     rmSync(낼곳, { force: true, recursive: true });
     if (링크 === undefined || !/^https?:\/\//.test(링크)) return undefined;
     rmSync(받을곳, { force: true, recursive: true });

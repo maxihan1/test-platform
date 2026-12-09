@@ -1,5 +1,5 @@
 // 증적 요약 띠와 그 안의 판정 한 줄 — 미확정도 그대로 세고 「그중 미확정 N건」만 덧붙인다 (도메인/리포팅 · 실행 §3.2)
-// 꼬리 글자는 화면(web/unconfirmed.ts 의 그중미확정글)과 같다 — summary.test.ts 가 둘을 맞대 본다.
+// 꼬리 글자는 화면(web/unconfirmed.ts 의 그중미확정글)과 같다 — summary.test.ts 가 둘을 비교해 본다.
 // 화면 모듈을 가져오지 않는 까닭: 다국어 표·React 가 따라와 서버 쪽 문서 만들기에 쓸데없는 짐이 된다
 
 import type { EvidenceItem } from './collect.js';

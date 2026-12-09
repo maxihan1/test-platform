@@ -19,7 +19,7 @@ const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' &
 const 한칸 = (글: unknown): string => (typeof 글 === 'string' ? 글.replace(/\s+/g, ' ').trim() : '');
 
 /**
- * 기획서를 본 세션인가 — 기획서 맞대기 시작 표시(app-compare.start)가 있으면 그 뒤다.
+ * 기획서를 본 세션인가 — 기획서 비교 시작 표시(app-compare.start)가 있으면 그 뒤다.
  * 케이스 세션도 PRD 를 봐서 같다. 표시가 없으면(배우기 세션) 아니다
  */
 export const 기획서본세션인가 = (자료: string): boolean => lstatSync(join(자료, 앱맞대기자리.시작), { throwIfNoEntry: false })?.isFile() === true;
@@ -43,7 +43,7 @@ const 그대로인가 = (앞: 앱배운줄, 새: 적은앱줄['learned'] & objec
 
 /**
  * 새로 적는 확인 줄을 대 본다 — 틀리면 까닭 글, 맞으면 null.
- * 이미 확인으로 있는 줄에 요구 번호 같은 것만 덧단 다시 적기는 그대로 받는다(기획서 맞대기가 이렇게 적는다)
+ * 이미 확인으로 있는 줄에 요구 번호 같은 것만 덧단 다시 적기는 그대로 받는다(기획서 비교하기가 이렇게 적는다)
  */
 export function 확인대보기(새줄들: readonly 적은앱줄[], 지금: readonly 앱배운줄[], 자료: string): string | null {
   const 앞줄 = new Map(지금.map((x) => [x.key, x]));

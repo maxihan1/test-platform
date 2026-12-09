@@ -1,4 +1,4 @@
-// 배운 것 → PRD 옮김 표(game-prd.json) 읽기와 지도 → 요구 맞대기의 글 비교 (도메인/게임 §3.10 「배운 것을 PRD · 테스트로」)
+// 배운 것 → PRD 옮김 표(game-prd.json) 읽기와 지도 → 요구 비교의 글 비교 (도메인/게임 §3.10 「배운 것을 PRD · 테스트로」)
 // authoring-learn-prd 가 300줄을 넘어 떼어 냈다(AIM-F6-01)
 import { 게임자리 } from './authoring-game.js';
 

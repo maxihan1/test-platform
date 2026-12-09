@@ -136,6 +136,16 @@ describe('앞결과 — 이어받은 폴더의 결과 파일', () => {
     앞결과(자리, [올라간 as never], 'MKT');
     expect(readFileSync(join(자리.트리, 'docs', 'cases', 'MKT.design.json'), 'utf8')).toContain('"번호":"MKT-REQ-009"');
   });
+
+  it('앱 배운 줄은 업로드 상한(4MiB)까지 읽어 바꾼다. 4,000,000 바이트를 넘는 파일도 임시 번호가 남지 않는다', () => {
+    const 올라간 = { ...있던, reqId: 'MKT-REQ-009', text: '닉네임은 필수' };
+    결과쓰기({ items: [{ ...올라간, reqId: 'MKT-NEW-001' }] });
+    writeFileSync(join(자리.트리, 'docs', 'cases', 'MKT.md'), '| 1 | 정상 | 전 | 조 | 결 | MKT-NEW-001 | MKT-FN-010 |\n');
+    const 줄 = { kind: 'RULE', key: 'screen:가입규칙', name: '가입 규칙', screen: null, learned: { text: 'x'.repeat(4_100_000), data: { 요구: ['MKT-NEW-001'] } } };
+    writeFileSync(join(자리.자료, 'app-learned.json'), JSON.stringify({ rows: [줄] }));
+    앞결과(자리, [올라간 as never], 'MKT');
+    expect(readFileSync(join(자리.자료, 'app-learned.json'), 'utf8')).toContain('"요구":["MKT-REQ-009"]');
+  });
 });
 
 describe('옮기기올리기', () => {
@@ -200,7 +210,7 @@ describe('옮기기올리기', () => {
     expect(몸.items?.[0]?.basis?.[0]?.quote).toBe('관리자 비밀번호: ••••••');
   });
 
-  it('현재 버전에 합쳐 올리고 저장된 버전에서 새 번호를 읽어 표 · 결과 파일의 임시 번호를 바꾸고 원장을 그 판으로 만든다', async () => {
+  it('현재 버전에 합쳐 올리고 저장된 버전에서 새 번호를 읽어 표 · 결과 파일 · 아직 안 올린 앱 · 게임 배운 줄의 임시 번호를 바꾸고 원장을 그 판으로 만든다', async () => {
     const 남이더한 = { ...있던, reqId: 'MKT-REQ-002', feature: '장바구니', text: '장바구니는 20개까지' };
     const 새것 = { reqId: 'MKT-REQ-004', feature: '회원가입', text: '닉네임은 필수', basis: [{ from: '기획서.docx', ref: 'REQ-2', quote: '닉네임 필수' }], status: 'CONFIRMED' };
     let 몸: { baseVersion?: number; items?: Record<string, unknown>[] } = {};
@@ -214,8 +224,12 @@ describe('옮기기올리기', () => {
     결과쓰기({ items: [{ ...새것, reqId: 'MKT-NEW-001' }] });
     writeFileSync(join(자리.트리, 'docs', 'cases', 'MKT.md'), '| 1 | 정상 | 전 | 조 | 결 | MKT-NEW-001 | MKT-FN-010 |\n');
     writeFileSync(join(자리.자료, 'game-elements.json'), JSON.stringify({ elements: [{ kind: 'DATA', key: 'item:a', name: 'a', reqIds: ['MKT-NEW-001'] }] }));
+    writeFileSync(join(자리.자료, 'app-learned.json'), JSON.stringify({ rows: [{ kind: 'RULE', key: 'screen:가입규칙', name: '가입 규칙', screen: null, learned: { text: '닉네임이 비면 막힌다', data: { 요구: ['MKT-NEW-001'] } } }] }));
+    writeFileSync(join(자리.자료, 'game-learned.json'), JSON.stringify({ elements: [{ kind: 'RULE', key: 'rule:심기', name: '심기', learned: { text: '씨앗을 심는다', data: { 요구: ['MKT-NEW-001'] } } }] }));
     const r = await 올리기(원장하나, {}, { ...앞, items: [있던, 남이더한] as never[] });
     expect(readFileSync(join(자리.자료, 'game-elements.json'), 'utf8')).toContain('"reqIds":["MKT-REQ-004"]');
+    expect(readFileSync(join(자리.자료, 'app-learned.json'), 'utf8')).toContain('"요구":["MKT-REQ-004"]');
+    expect(readFileSync(join(자리.자료, 'game-learned.json'), 'utf8')).toContain('"요구":["MKT-REQ-004"]');
     expect(몸.baseVersion).toBe(2);
     expect(몸.items?.map((i) => [i.reqId, i.text, '임시' in i])).toEqual([
       ['MKT-REQ-001', '아이디는 4자 이상', false],

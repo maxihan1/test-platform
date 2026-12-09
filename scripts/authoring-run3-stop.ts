@@ -30,7 +30,7 @@ export function 최종멈춘고르기(후보: readonly 멈춘케이스[], 빨강
   return 후보.filter((m) => 빨강이름들.has(멈춘이름(m)) && !셋째.has(멈춘이름(m)) && !(표시.has(멈춘이름(m)) && m.오류.startsWith('검증 실패:')));
 }
 
-/** 이번 부름에서 표시된 케이스가 있으면 한 줄 알린다. 실행 명령이 맞대기 표에서 가린 것은 그 수를 따로 적는다 */
+/** 이번 부름에서 표시된 케이스가 있으면 한 줄 알린다. 실행 명령이 비교 표에서 가린 것은 그 수를 따로 적는다 */
 export function 다름알림(머리: string, 다름: readonly 멈춘케이스[], 결과폴더: string): void {
   const 맞대기 = 맞대기표시읽기(결과폴더);
   const 맞대기수 = 다름.filter((m) => 맞대기.has(m.tcId ?? m.파일.split('/').pop()!.replace(/\.spec\.ts$/, ''))).length;

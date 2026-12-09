@@ -60,9 +60,9 @@ describe('다름말', () => {
     expect(다름말(2, '/w/gate3')).toBe('기획서와 다름 2건은 다시 실행하지 않는다. 그 프로시저의 최종 확인이 남았으면 한 번만 같이 실행하고 그 확인 문장 Fail 은 세지 않는다. 표시 파일: /w/gate3/spec-differs.txt (표시를 취소하려면 그 줄을 지운다)');
   });
 
-  it('명령이 맞대기 표에서 적은 것이 있으면 그 수와 취소하는 법을 덧붙인다', () => {
+  it('명령이 비교 표에서 적은 것이 있으면 그 수와 취소하는 법을 덧붙인다', () => {
     expect(다름말(3, '/w/gate3', 2)).toBe(
-      '기획서와 다름 3건은 다시 실행하지 않는다. 그 프로시저의 최종 확인이 남았으면 한 번만 같이 실행하고 그 확인 문장 Fail 은 세지 않는다. 표시 파일: /w/gate3/spec-differs.txt (표시를 취소하려면 그 줄을 지운다). 그 가운데 2건은 기획서 맞대기 표(app-compare.json)에서 다름인 요구사항만 커버하는 케이스라 명령이 /w/gate3/spec-differs-compare.txt 에 적었다. spec-differs.txt 에 다시 적지 않는다. 취소하려면 맞대기 표의 갈래를 수정한다',
+      '기획서와 다름 3건은 다시 실행하지 않는다. 그 프로시저의 최종 확인이 남았으면 한 번만 같이 실행하고 그 확인 문장 Fail 은 세지 않는다. 표시 파일: /w/gate3/spec-differs.txt (표시를 취소하려면 그 줄을 지운다). 그 가운데 2건은 기획서 비교 표(app-compare.json)에서 다름인 요구사항만 커버하는 케이스라 명령이 /w/gate3/spec-differs-compare.txt 에 적었다. spec-differs.txt 에 다시 적지 않는다. 취소하려면 비교 표의 갈래를 수정한다',
     );
   });
 });
@@ -89,7 +89,7 @@ const 맞대기 = JSON.stringify({
   앱에만: [],
 });
 
-describe('맞대기다름들 — 기획서 맞대기 표의 다름 요구사항을 출처 칸으로 케이스에 잇는다', () => {
+describe('맞대기다름들 — 기획서 비교 표의 다름 요구사항을 출처 칸으로 케이스에 잇는다', () => {
   it('다름 요구사항만 커버하는 tcId 만 선택한다. 같음 · 기획서에만 요구사항도 커버하는 케이스 · 보류 줄 · 다른 접두사 표는 뺀다', () => {
     expect(맞대기다름들(맞대기, (접두사) => (접두사 === 'MDA' ? 케이스표 : null))).toEqual(new Map([['MDA-FN-COMPOSE-071', ['MDA-REQ-001']]]));
   });
@@ -119,7 +119,7 @@ describe('맞대기다름적기 — 실행 명령이 표시 파일에 적는다'
     빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-COMPOSE-071', '검증 실패: 문구가 노출된다 (기대 "a" · 화면 "b")')]);
     writeFileSync(다름파일(결과폴더), 'MDA-FN-TAB-001\n');
     expect(맞대기다름적기(결과폴더, 트리, 자료)).toEqual(['MDA-FN-COMPOSE-071']);
-    expect(readFileSync(join(결과폴더, 맞대기다름이름), 'utf8')).toBe('MDA-FN-COMPOSE-071 기획서 맞대기 표에서 다름: MDA-REQ-001\n');
+    expect(readFileSync(join(결과폴더, 맞대기다름이름), 'utf8')).toBe('MDA-FN-COMPOSE-071 기획서 비교 표에서 다름: MDA-REQ-001\n');
     expect(다름읽기(결과폴더)).toEqual(new Set(['MDA-FN-TAB-001', 'MDA-FN-COMPOSE-071']));
     expect(맞대기다름적기(결과폴더, 트리, 자료)).toEqual([]);
   });
