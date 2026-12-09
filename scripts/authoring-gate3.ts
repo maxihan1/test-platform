@@ -5,10 +5,10 @@ import { dirname, join, relative } from 'node:path';
 
 import { UNREAD } from '@platform/kit/protocol';
 
-import { 다름이름 } from './authoring-app-differs.js';
+import { 다름이름, 맞대기다름이름 } from './authoring-app-differs.js';
 import { 내용때, 내용때표 } from './authoring-file-times.js';
 import { 보류남음 } from './authoring-held-apply.js';
-import { type 끊긴판, type 케이스판, 첫줄, 케이스판읽기 } from './authoring-proc-run.js';
+import { type 끊긴판, type 케이스판, 값꼬리떼기, 값붙이기, 절차확인들, 첫줄, 케이스판읽기 } from './authoring-proc-run.js';
 import { type 파일글, 품질숫자, 품질줄 } from './authoring-quality.js';
 import { 살필케이스 } from './authoring-reach.js';
 import { 웹멈춘것들 } from './authoring-run3-web-fail.js';
@@ -61,7 +61,7 @@ export function 기록남기며비우기(임시: string, 비우기: () => void):
     // 1번 기록(once-)도 남긴다. 웹 준비 도우미 검사가 표본 실행 Pass 근거로 읽는다(authoring-check-web-prep · PRP-F4-01)
     // 기획서와 다름 표시도 남긴다. 없으면 이어하기 뒤 같은 케이스를 다시 실행하고 다시 판정한다(MDA #16183 → #16190).
     // Fail 을 누적으로 세는 줄(빨강.jsonl · 웹 · API 는 gate3-web)도 남긴다. 안 남겨 이어하기마다 0 부터 셌고 MDA 는 6번 초기화됐다(2026-12-07 사용자 · ARL D5)
-    ...이름들(임시).filter((n) => 돌린기록꼴.test(n) || /^gate3-(game|app)-.*\.json$/.test(n) || /^gate3-(game|app|web)-빨강\.jsonl$/.test(n) || /^once-.*\.json$/.test(n) || /^summary-[^/]+\.md$/.test(n) || n === 내용때표 || n === 다름이름), // 게임 · 앱 폰 기록(authoring-run3-game 게임기록꼴 · 앱기록꼴)도
+    ...이름들(임시).filter((n) => 돌린기록꼴.test(n) || /^gate3-(game|app)-.*\.json$/.test(n) || /^gate3-(game|app|web)-빨강\.jsonl$/.test(n) || /^once-.*\.json$/.test(n) || /^summary-[^/]+\.md$/.test(n) || n === 내용때표 || n === 다름이름 || n === 맞대기다름이름), // 게임 · 앱 폰 기록(authoring-run3-game 게임기록꼴 · 앱기록꼴)도
     ...이름들(join(임시, 'glossary'))
       .filter((n) => n.endsWith('.md'))
       .map((n) => join('glossary', n)),
@@ -248,8 +248,10 @@ export function 판들읽기(기록들: 돌린기록[], 깨진것빼기 = false)
           판.구간들 = [...(판.구간들 ?? []), [시작, 시작 + 회.duration]];
           if (t.status === 'unexpected' && 판.빨간구간 === undefined && 회.error !== undefined) 판.빨간구간 = [시작, 시작 + 회.duration];
         }
-        const 말 = t.results?.find((회) => typeof 회.error?.message === 'string')?.error?.message;
-        if (판.오류 === null && t.status === 'unexpected' && typeof 말 === 'string') 판.오류 = 첫줄(말);
+        const 오류회 = t.results?.find((회) => typeof 회.error?.message === 'string');
+        const 말 = 오류회?.error?.message;
+        // 옛 꼴 케이스는 절차마다 남긴 첨부(platform-step)에 확인 두 값이 있다 — 확인 문장 Fail 줄에 붙인다
+        if (판.오류 === null && t.status === 'unexpected' && typeof 말 === 'string') 판.오류 = 값붙이기(첫줄(말), 절차확인들(오류회?.attachments));
         const 케이스들 = 케이스판읽기(t.results);
         if (케이스들 !== undefined) 판.케이스들 = 케이스들;
         이번.set(t.projectName, 판);
@@ -311,7 +313,7 @@ export function 파일상태보기(판들: readonly 돌린판[] | undefined, 수
     끝세번돌림: 끝세번들.length > 0,
     먼저한번: 늦은 !== undefined && 늦은.느림 && !늦은.끝 && 확인빨강(늦은),
     같은빨강끝:
-      늦은 !== undefined && 그앞 !== undefined && 늦은.끝 && !늦은.느림 && 늦은.상태들.length === 1 && 확인빨강(늦은) && 그앞.느림 && 확인빨강(그앞) && 그앞.오류 === 늦은.오류,
+      늦은 !== undefined && 그앞 !== undefined && 늦은.끝 && !늦은.느림 && 늦은.상태들.length === 1 && 확인빨강(늦은) && 그앞.느림 && 확인빨강(그앞) && 값꼬리떼기(그앞.오류) === 값꼬리떼기(늦은.오류),
     끝판: 끝들.length === 0 ? null : 끝들.reduce((a, b) => (b.시작 > a.시작 ? b : a)),
   };
 }

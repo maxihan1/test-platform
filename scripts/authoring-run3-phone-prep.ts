@@ -12,6 +12,8 @@ import { type 팜, 고른폰들, 끊겼나, 빈폰질의, 폰목록 } from './au
 import { 통들짜기, 통피할 } from './authoring-phone-plan.js';
 import { type 일, 기록자리, 끈묶음읽기, 초록유지말, 폰고르기, 표본말, 혼자도나 } from './authoring-phone-split.js';
 import { 나누기준비, 늦은판 } from './authoring-run3-plan.js';
+import { 맞대기다름적기 } from './authoring-app-differs.js';
+import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 다름알림 } from './authoring-run3-stop.js';
 import { 끊긴프로시저들, 케이스세기 } from './authoring-proc-run.js';
 import { 끝남은것들, 끝머리 } from './authoring-proc-rerun.js';
@@ -104,6 +106,8 @@ export async function 폰계획(c: 폰확인됨, 부르기: typeof fetch) {
   const 프로시저인가 = (f: string) => 셈.목록(f) !== null;
   const 끊긴 = 끊긴프로시저들(대상, 앞판들, 앞기록.끊김, 프로시저인가);
   // Fail 이 누적 3번인 케이스 · 기획서와 다름 표시 케이스만 남은 파일은 도중에 다시 돌지 않는다. 최종 확인만 남는다
+  // 앱 기획서 맞대기 표의 다름 케이스는 명령이 기획서와 다름으로 표시한다. 표의 갈래를 고쳤을 수 있어 부를 때마다 새로 적는다
+  맞대기다름적기(결과폴더, 트리, env[앱자료환경]);
   const { 멈춤, 다름 } = 멈춘것읽기(결과폴더, 기록, 대상, 트리, 앞판들, 셈.목록);
   다름알림(머리, 다름, 결과폴더);
   // 도중에 다시 돌 것이 없으면 최종 확인 — 정식 실행처럼 닿은 프로시저를 처음부터 돈다. 게임의 「한 번 초록이면 다시 안 돈다」는 도중에만 산다 (작성 §3.6 "돌려 보기")
