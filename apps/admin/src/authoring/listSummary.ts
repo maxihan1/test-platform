@@ -9,6 +9,7 @@ import { 사슬식 } from './chainSql.js';
 import { 행커버리지 } from './coverage.js';
 import { 행의고칠것, 행의삭제케이스 } from './edit.js';
 import { 보류들 } from './held.js';
+import { 행의다시쓰기 } from './rewrite.js';
 import { 결정수, 밖화면뿌리 } from './params.js';
 import { 주소틀 } from '../../../../scripts/authoring-crawl-rules.js';
 import { 기준판 } from '../prd/store.js';
@@ -28,8 +29,8 @@ export interface 목록요약 {
     screenRight: number;
     tcIds: string[];
     tcMore: number;
-    // 케이스 고치기의 고친 것 — 모두 기대값이면 EXPECTED, 모두 지우기면 DELETE, 섞였거나 고치기가 아니면 null
-    fix: 'EXPECTED' | 'DELETE' | null;
+    // 케이스 고치기의 고친 것 — 모두 기대값이면 EXPECTED, 모두 지우기면 DELETE, 기획서대로 다시 쓰기면 REWRITE, 섞였거나 고치기가 아니면 null
+    fix: 'EXPECTED' | 'DELETE' | 'REWRITE' | null;
   };
   result: {
     casesMade: number | null;
@@ -78,7 +79,7 @@ function 수정케이스들(p: Record<string, unknown>): string[] {
 
 /** 고치기의 고칠 것 — 프로시저 안 케이스의 삭제로 선 작성은 그 케이스들의 지우기로 읽는다 */
 function 줄의고칠것(p: Record<string, unknown>): unknown[] | null {
-  return 행의삭제케이스(p)?.map((tcId) => ({ tcId, delete: true })) ?? 행의고칠것(p);
+  return 행의삭제케이스(p)?.map((tcId) => ({ tcId, delete: true })) ?? 행의다시쓰기(p)?.map((tcId) => ({ tcId })) ?? 행의고칠것(p);
 }
 
 /** 많은 차례로 셋과 나머지 수. 같으면 처음 나온 차례 — Map 은 넣은 차례를 지킨다 */
@@ -90,7 +91,8 @@ function 많은차례(셈: Map<string, number>): { 위: string[]; 더: number } 
 function 종류(x: 줄, api: boolean): 요약종류 {
   const p = x.root_params;
   // 프로시저 안 케이스의 삭제는 작성 행이지만 사람에게는 케이스 수정이다 (§3.6 「★ 테스트 프로시저 작성」 「삭제 작성 행」)
-  if (x.root_kind === 'EDIT' || 행의삭제케이스(p) !== null) return 'EDIT';
+  // 기획서대로 다시 쓰기도 같다 (작성-케이스 "★ 기획서대로 다시 쓰기")
+  if (x.root_kind === 'EDIT' || 행의삭제케이스(p) !== null || 행의다시쓰기(p) !== null) return 'EDIT';
   // Issue Bunker 테스트 수정은 결정(decision)도 같이 달고 오지만 목록에서는 따로 보인다
   if (typeof p.testFix === 'object' && p.testFix !== null) return 'TEST_FIX';
   if (p.prdApply === true) return 결정수(p.decision) === null ? 'PRD_APPLY' : 'DECISION';
@@ -227,7 +229,7 @@ export async function 목록요약들(서비스: number, 뿌리들: number[]): P
         screenRight: 화면칸들(x.root_params).length,
         tcIds: tcIds.slice(0, 보일수),
         tcMore: Math.max(0, tcIds.length - 보일수),
-        fix: 고칠것 === null || 고칠것.length === 0 ? null : 지우기수 === 고칠것.length ? 'DELETE' : 지우기수 === 0 ? 'EXPECTED' : null,
+        fix: 행의다시쓰기(x.root_params) !== null ? 'REWRITE' : 고칠것 === null || 고칠것.length === 0 ? null : 지우기수 === 고칠것.length ? 'DELETE' : 지우기수 === 0 ? 'EXPECTED' : null,
       },
       result: 결과(x, kind, 고칠것),
       from: 시작한곳(x, kind),

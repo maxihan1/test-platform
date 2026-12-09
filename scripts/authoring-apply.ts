@@ -9,7 +9,7 @@ import { type 조작실패, 게임고침틀 } from '../apps/admin/src/bts/gameFi
 import { type 지도줄, 지도줄들 } from '../apps/admin/src/catalog/reqMap.js';
 import { 반영안됨 } from '../apps/admin/src/prd/rules.js';
 import { type 설계, 설계하기 } from './authoring-design.js';
-import { type 고칠프로시저, type 기준프로시저, 고침프로시저절, 사라진케이스, 삭제뒤줄, 삭제요청읽기, 트리케이스들, 프로시저절 } from './authoring-apply-proc.js';
+import { type 고칠프로시저, type 기준프로시저, 고침프로시저절, 사라진케이스, 삭제나다시쓰기뒤줄, 삭제요청읽기, 다시쓰기머리, 다시쓰기요청읽기, 다시쓰기절, 트리케이스들, 프로시저절 } from './authoring-apply-proc.js';
 import { 경고줄 } from './authoring-design-check.js';
 
 /** 자식에게 주는 반영 계획 사본 — 자료 폴더 안. 지울 케이스 확인은 에이전트 메모리의 계획으로 한다 */
@@ -49,6 +49,9 @@ export interface 반영계획 {
   고침프로시저?: 기준프로시저[];
   /** 프로시저 안 케이스의 삭제 작성(params.procDelete)이면 지울 케이스 — 요구는 그대로라 다시 씀 · 새 항목 · 지움이 빈다 */
   삭제?: string[];
+  /** 기획서대로 다시 쓰기(params.specRewrite)면 다시 쓸 케이스(요구는 그대로) · 그 가운데 프로시저 파일 밖 단일 파일 케이스 */
+  다시쓰기?: string[];
+  다시쓰기단독?: string[];
 }
 
 /**
@@ -100,7 +103,7 @@ export interface 반영입력 {
  * 프로시저 안 케이스의 삭제 작성도 같은 길을 탄다 — 자료 없이 main 의 케이스를 고치는 요청이다
  */
 export function 반영요청인가(것: { params?: unknown }): boolean {
-  return (것.params as { prdApply?: unknown } | undefined)?.prdApply === true || 삭제요청읽기(것) !== undefined;
+  return (것.params as { prdApply?: unknown } | undefined)?.prdApply === true || 삭제요청읽기(것) !== undefined || 다시쓰기요청읽기(것) !== undefined;
 }
 
 /**
@@ -202,16 +205,17 @@ export const 실패trace자리 = (자료폴더: string, runId: number, tcId: str
  * 줄 프롬프트의 반영 절. 무엇을 어떻게 하는지는 자식 스킬 참고 파일이 정본이다.
  * 화면이 맞음이면 다시 돌릴 대상 서버가 프롬프트의 서버 목록에 있는지도 알린다 — 없으면 자식이 주소를 지어내지 않게
  */
-export function 반영절(입력: 반영입력, 서버들: readonly { env: string }[] = []): string[] {
+export function 반영절(입력: 반영입력, 서버들: readonly { env: string }[] = [], 게임 = false): string[] {
   const { 계획 } = 입력;
   const 화면 = 계획.화면이맞음;
   const 자료폴더 = dirname(입력.사본);
   return [
     '',
     '--- 반영 ---',
-    계획.삭제 !== undefined ? `이 요청은 테스트 프로시저 안 케이스 ${String(계획.삭제.length)}건을 지운다(${계획.삭제.join(' · ')}) — 요구는 그대로다. 자료(기획서)는 없다. 맡은 것은 apply.md §8 이다.` : `이 요청은 「PRD 관리」에서 고친 요구만 테스트에 반영한다 — 다시 씀 ${String(계획.다시씀.length)} · 새 항목 ${String(계획.새항목.length)} · 지움 ${String(계획.지움.length)}. 자료(기획서)는 없다.`,
-    계획.삭제 !== undefined ? `지울 케이스 · 그 케이스가 든 프로시저 파일 · 같은 프로시저의 케이스: ${입력.사본}` : `맡을 번호 · 덮던 케이스 · 다시 쓸 종류 · 지울 케이스: ${입력.사본}`,
+    계획.삭제 !== undefined ? `이 요청은 테스트 프로시저 안 케이스 ${String(계획.삭제.length)}건을 지운다(${계획.삭제.join(' · ')}) — 요구는 그대로다. 자료(기획서)는 없다. 맡은 것은 apply.md §8 이다.` : 계획.다시쓰기 !== undefined ? 다시쓰기머리(계획) : `이 요청은 「PRD 관리」에서 고친 요구만 테스트에 반영한다 — 다시 씀 ${String(계획.다시씀.length)} · 새 항목 ${String(계획.새항목.length)} · 지움 ${String(계획.지움.length)}. 자료(기획서)는 없다.`,
+    계획.삭제 !== undefined ? `지울 케이스 · 그 케이스가 든 프로시저 파일 · 같은 프로시저의 케이스: ${입력.사본}` : 계획.다시쓰기 !== undefined ? `다시 쓸 케이스 · 그 케이스가 든 프로시저 파일 · 같은 프로시저의 케이스: ${입력.사본}` : `맡을 번호 · 덮던 케이스 · 다시 쓸 종류 · 지울 케이스: ${입력.사본}`,
     ...프로시저절(계획.프로시저 ?? []),
+    ...다시쓰기절(계획, 게임),
     ...(화면 ?? []).flatMap((x) => [
       `화면이 맞음: 실행 RUN ${String(x.runId)} 에서 실패한 ${x.tcId} 를 사람이 「화면이 맞음」으로 판정했다 — 대상 서버 ${x.env} 에서 다시 돌려 보고 번호 ${x.번호들.map((n) => n.번호).join(' · ') || '없음'} 가운데 화면과 어긋난 요구만 고친다(apply.json 의 화면이맞음). 결과 파일: ${join(자료폴더, 'out', 'prd.json')} · 원장 다시 만들기: \`npm run prd:ledger -- ${자료폴더}\``,
       `그 실행의 실패 trace 요약(받았으면 있다 — 서버가 가린 몇 줄): ${실패trace자리(자료폴더, x.runId, x.tcId)} — 다시 돌리기 전에 읽고 그때 실패한 조작 · API · 콘솔을 먼저 본다(tpx-cases 6-gates.md 「관문이 빨개지면」).`,
@@ -275,13 +279,8 @@ export function 화면이맞음줄(화면: readonly { runId: number; tcId: strin
 /** PR 본문 머리 줄 — 판 견줌과, 자식이 끝낸 뒤에도 남은 지울 케이스 파일. 지우지 않고 보이기만 한다(사람이 병합 전에 본다) */
 export function 반영뒤줄(계획: 반영계획, 트리: string, 폴더: string): string[] {
   const 못봄 = (e: unknown) => `⚠️ 지울 케이스가 남았는지 못 봤다 — ${e instanceof Error ? e.message : String(e)}`;
-  if (계획.삭제 !== undefined) {
-    try {
-      return 삭제뒤줄(계획, 트리케이스들(트리, 폴더));
-    } catch (e) {
-      return [못봄(e)];
-    }
-  }
+  const 삭제뒤 = 삭제나다시쓰기뒤줄(계획, 트리, 폴더);
+  if (삭제뒤 !== null) return 삭제뒤;
   const 앞 = 계획.기준판 === null ? '기준 버전 없음' : `버전 ${String(계획.기준판)}`;
   const 머리 = `표준 기획서 반영: ${앞} → 버전 ${String(계획.지금판)} · 다시 씀 ${String(계획.다시씀.length)} · 새 항목 ${String(계획.새항목.length)} · 지움 ${String(계획.지움.length)}`;
   try {

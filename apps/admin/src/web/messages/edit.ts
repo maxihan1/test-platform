@@ -73,4 +73,31 @@ export const 고치기말: Record<string, string> = {
   '코드 기본값 변경을 요청할까요?': 'Request the code default change?',
   '변경 요청': 'Request the change',
   '변경한 기대 결과 칸만 담아 작성 요청을 만들고 반영은 테스트 작성 화면에서 합니다. 잘못 보냈으면 그 화면에서 요청을 삭제하고 값을 수정해 다시 보낼 수 있습니다': 'Creates an authoring request with only the expected-value fields you changed; the merge happens on the test authoring screen. If you sent it by mistake, delete the request there, fix the values and send again',
+
+  // 기획서대로 다시 쓰기 (CaseRewrite.tsx · CaseRewriteBody.tsx · AuthoringEditParts.tsx · 도메인/작성-케이스 "★ 기획서대로 다시 쓰기")
+  '기획서대로 다시 쓰기': 'Rewrite to match the spec',
+  '선택한 {건수}건 기획서대로 다시 쓰기': 'Rewrite {건수} selected to match the spec',
+  '{번호} 기획서대로 다시 쓰기': 'Rewrite {번호} to match the spec',
+  'AI 가 연결된 요구사항 문장에 있는 것만 기대 결과로 다시 쓰고, 디바이스에서 실행한 뒤 PR 을 등록합니다. 반영은 테스트 작성 화면에서 합니다':
+    'The AI rewrites the expected results using only what the linked requirement text says, runs them on a device, then opens a PR. Merge it from the test authoring screen',
+  '다시 쓰기 요청 보내기': 'Send rewrite request',
+  '다시 쓸 수 있는 케이스가 없습니다': 'No case can be rewritten',
+  '{수}건을 작성 요청 1건으로 보냅니다': 'Sending {수} as 1 authoring request',
+  '{수}건을 작성 요청 {n}건으로 나눠 보냅니다 ({건수들}). 요청은 차례로 실행됩니다':
+    'Splitting {수} into {n} authoring requests ({건수들}). The requests run one after another',
+  '테스트 프로시저는 나누지 않고 한 요청에 담습니다': 'A test procedure is never split; it goes in one request',
+  '연결된 요구사항이 없는 {수}건은 제외했습니다': '{수} with no linked requirement left out',
+  '확인 필요 요구사항에 연결된 {수}건은 제외했습니다(미확정 케이스는 화면 값 기준이라 다시 쓰지 않습니다)':
+    '{수} linked to a needs-check requirement left out (unconfirmed cases follow the screen values, so they are not rewritten)',
+  '기획서가 변경되어 반영을 기다리는 {수}건은 제외했습니다([테스트 업데이트]에서 반영합니다)':
+    '{수} left out because the spec changed and is waiting to be applied (apply it in [Test update])',
+  '다른 작성 요청이 수정 중인 {수}건은 제외했습니다 (작성 요청 {번호들}번)':
+    '{수} left out because another authoring request is changing them (authoring request {번호들})',
+  '작성 요청 {번호} · {건수}건': 'Authoring request {번호} · {건수}',
+  '지금 기대 결과': 'Current expected results',
+  '따를 요구사항': 'Requirements to follow',
+  '테스트 프로시저 {번호}의 케이스입니다. 프로시저를 다시 실행한 뒤 PR 을 등록합니다':
+    'This case belongs to test procedure {번호}. The procedure is run again before the PR opens',
+  '목록이 너무 길어 앞 {수}건까지만 담았습니다. 검색으로 좁혀서 다시 요청하세요': 'The list is too long, so only the first {수} were taken. Narrow it with a search and request again',
+  '그사이 보낼 케이스가 모두 제외됐습니다. 목록을 새로고침한 뒤 다시 선택합니다': 'Every case was left out in the meantime. Refresh the list and select again',
 };

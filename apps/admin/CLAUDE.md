@@ -241,6 +241,7 @@
   - `XQDP` (`perf/procedure-db.test.ts` · `perf/deviceFixture.ts`)
   - `XQDW` (`perf/devicePc-db.test.ts` · `perf/deviceFixture.ts`)
   - `XEQ` (`authoring/edit-procedure-db.test.ts`)
+  - `XRW` (`authoring/rewrite-routes-db.test.ts`)
   - `XSQ` (`scenario/procRun.test.ts`)
   - `XRX` (`execution/screenshotRoute-db.test.ts`)
   - `XFQ` · `XFQA` (`authoring/funQaRoutes.test.ts`)

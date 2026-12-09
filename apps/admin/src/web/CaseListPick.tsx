@@ -4,6 +4,7 @@ import { 고치기상한 } from '../authoring/edit.js';
 
 import type { Platform } from './api.js';
 import { 고른것고치기 } from './CaseBulkEdit.js';
+import { 고른것다시쓰기 } from './CaseRewrite.js';
 import { use지금앱 } from './Head.js';
 import { use말 } from './i18n.js';
 import { 종류 } from './kind.js';
@@ -118,6 +119,7 @@ export function 고르기바({
       {!할수('작성요청') ? null : (
         <>
           <span className="pick-bar-sep" aria-hidden="true" />
+          <고른것다시쓰기 service={service} 고른={뽑기.고른} 모두={뽑기.모두} 건수={수} 쪽모으기={뽑기.쪽모으기} 다되면={on풀기} />
           {뽑기.모두 ? (
             // ponytail: 띠는 한 쪽(50)을 넘을 때만 서고 삭제 상한도 50 이라 모두로는 늘 넘친다. 쪽 크기를 키우면 여기서 모아 보내게 고친다
             <button type="button" className="btn ghost" disabled>

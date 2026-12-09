@@ -84,7 +84,9 @@ async function 세우기(
       [서비스, 볼케이스],
     );
     const 작성 = await 케이스쓴열린작성(손, 서비스, 볼케이스, 프로시저들);
-    const 쥔 = 케이스들.length === 0 ? [] : await 케이스쥔열린작성(손, 서비스, 케이스들);
+    // 프로시저 밖 케이스는 열린 다시 쓰기가 같은 tcId 를 쥐었는지만 더 본다 — 다시 쓰기는 그 파일을 통째로 다시 쓴다
+    const 옛꼴 = edits.map((e) => e.tcId).filter((t) => !케이스들.includes(t));
+    const 쥔 = 케이스들.length + 옛꼴.length === 0 ? [] : await 케이스쥔열린작성(손, 서비스, 케이스들, 옛꼴);
     if (열린.rows.length + 작성.length + 쥔.length > 0) {
       await 손.query('ROLLBACK');
       return { 열린것: [...new Set([...열린.rows.map((r) => Number(r.id)), ...작성, ...쥔])].sort((a, b) => a - b) };

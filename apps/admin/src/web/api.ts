@@ -7,6 +7,7 @@ import type { Technique } from '@platform/kit/types';
 import type { 고칠것 } from '../authoring/edit.js';
 import type { 펀QA리포트 } from '../authoring/funQa.js';
 import type { 목록요약 } from '../authoring/listSummary.js';
+import type { 나눈결과 } from '../authoring/rewrite.js';
 import type { 네트워크줄, 조작줄, 콘솔줄 } from '../execution/traceParse.js';
 import type { 대시보드응답 } from '../reporting/dashboardResults.js';
 import type { 서비스판정, 화면차이 } from '../../../../scripts/authoring-crawl-viewport.js';
@@ -1689,6 +1690,10 @@ export const api = {
   /** 케이스 고치기 — 값과 동작만 보낸다. 코드는 작성 에이전트가 PR 로 고친다 (도메인/작성 §3.6 「★ 케이스 고치기」) */
   createAuthoringEdit: (service: string, edits: 고칠것[]) =>
     call<{ id: number }>(`/authoring/edits?service=${encodeURIComponent(service)}`, json({ edits })),
+
+  /** 기획서대로 다시 쓰기 — dryRun 은 나눈 결과만 받고, 아니면 작성 요청을 세워 번호를 채워 받는다 (도메인/작성-케이스 「★ 기획서대로 다시 쓰기」) */
+  authoringRewrite: (service: string, tcIds: string[], dryRun: boolean) =>
+    call<나눈결과>(`/authoring/rewrites?service=${encodeURIComponent(service)}`, json({ tcIds, dryRun })),
 
   /** 보류 케이스 한 건의 입력을 통째로 바꾼다 — 값이거나 제거. 누가 · 언제는 서버가 붙인다 */
   putAuthoringHeld: (
