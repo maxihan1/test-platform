@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { API응답표만들기, 가이드근거글, type 근거, 근거없는것들, 근거표읽기, 기대결과근거, 기대결과근거결과, 기준표글읽기 } from './authoring-check-expected.js';
+import { API응답표만들기, 가이드근거글, type 근거, 근거없는것들, 근거표읽기, 기대결과근거, 기대결과근거결과, 기준표글읽기, 기획서다시쓰기읽기 } from './authoring-check-expected.js';
 
 const 머리 = '| 요구 | 축 | 항목 | 전제 | 조작 | 결과 | 출처 | tcId | 작성 시점 |\n|---|---|---|---|---|---|---|---|---|';
 const 표 = (...줄들: string[]) => `## 요구사항\n\n${머리}\n${줄들.join('\n')}\n`;
@@ -115,6 +115,11 @@ describe('기대결과근거', () => {
     expect(기대결과근거(표(지어낸), 근거표, 표(지어낸))).toEqual({ 막음: [], 경고: [expect.stringContaining('MDA-FN-COMPOSE-024')] });
   });
 
+  it('기획서대로 다시 쓸 케이스의 줄은 기준 표에 같은 결과 칸이 있어도 막는다', () => {
+    expect(기대결과근거(표(지어낸), 근거표, 표(지어낸), {}, ['MDA-FN-COMPOSE-024']).막음).toEqual([expect.stringContaining('MDA-FN-COMPOSE-024')]);
+    expect(기대결과근거(표(지어낸), 근거표, 표(지어낸), {}, ['MDA-FN-OTHER-001'])).toEqual({ 막음: [], 경고: [expect.stringContaining('MDA-FN-COMPOSE-024')] });
+  });
+
   it('확인 필요 항목 · 오류 추정 · 화면 검사 줄과 케이스가 없는 줄은 안 본다', () => {
     const 줄들 = [
       줄('', '', '"알 수 없는 오류" 창이 노출된다', 'MDA-REQ-300', 'MDA-FN-X-001'),
@@ -143,6 +148,9 @@ describe('근거표읽기 · 기준표글읽기', () => {
     expect(표.get('MDA-REQ-001')?.확인필요).toBe(false);
     expect(표.get('MDA-NEW-001')).toEqual({ 글: expect.stringContaining('본 값 7'), 확인필요: true });
     expect(기준표글읽기(join(폴더, 'ledger.json'))).toBe('## 요구사항');
+    expect(기획서다시쓰기읽기(join(폴더, 'ledger.json'))).toEqual([]);
+    writeFileSync(join(폴더, 'ledger-base.json'), JSON.stringify({ 기준표: { 표글: '## 요구사항', 기획서다시쓰기: ['MDA-FN-COMPOSE-024'] } }));
+    expect(기획서다시쓰기읽기(join(폴더, 'ledger.json'))).toEqual(['MDA-FN-COMPOSE-024']);
   });
 
   it('빠른 검사 결과 줄 — 이번 작성 줄은 막고 원장 사본이 없으면 안 낸다', () => {

@@ -198,14 +198,15 @@ export function 가이드근거글(가이드: string): string {
 
 /**
  * 요구사항 표 줄마다 결과 칸을 근거와 대조한다. 기준 표(main)에 같은 tcId · 같은 결과 칸이 있던 줄은 앞 작성 것이라 경고로만 낸다.
+ * 기획서대로 다시 쓸 케이스(다시쓸)는 예외다. 그 결과 칸이 틀려서 다시 쓰는 것이라 옛 줄로 빠져나가지 못하게 이번 작성 줄로 막는다.
  * 케이스가 없는 줄(제외 · 제거함) · 화면 근거 줄 · 확인 필요 항목을 커버하는 줄(미확정 케이스 · R10 ①~⑦)은 안 본다.
  * 출처 번호를 근거표에서 못 찾으면 빠진 요구 검사가 짚으니 여기서는 넘어간다
  */
-export function 기대결과근거(표글: string, 근거표: ReadonlyMap<string, 근거>, 기준표글: string | null, 자료: { 가이드글?: string; API문서?: unknown } = {}): { 막음: string[]; 경고: string[] } {
+export function 기대결과근거(표글: string, 근거표: ReadonlyMap<string, 근거>, 기준표글: string | null, 자료: { 가이드글?: string; API문서?: unknown } = {}, 다시쓸: readonly string[] = []): { 막음: string[]; 경고: string[] } {
   const API표 = API응답표만들기(자료.API문서 ?? null);
   const 가이드 = 가이드근거글(자료.가이드글 ?? '');
   const API글 = 자료.API문서 === undefined ? '' : JSON.stringify(자료.API문서);
-  const 옛 = new Set(기준표글 === null ? [] : 표읽기(기준표글, '요구사항').map((r) => `${백틱벗기기(r['tcId'] ?? '')}\0${(r['결과'] ?? '').trim()}`));
+  const 옛 = new Set(기준표글 === null ? [] : 표읽기(기준표글, '요구사항').filter((r) => !다시쓸.includes(백틱벗기기(r['tcId'] ?? ''))).map((r) => `${백틱벗기기(r['tcId'] ?? '')}\0${(r['결과'] ?? '').trim()}`));
   const 앱글 = [...근거표.values()].map((g) => g.글).join(' ');
   const 막음: string[] = [];
   const 경고: string[] = [];
@@ -264,6 +265,13 @@ export function 기준표글읽기(원장사본: string): string | null {
   return typeof 재료?.기준표?.표글 === 'string' ? 재료.기준표.표글 : null;
 }
 
+/** 원장 사본 옆 기준 재료의 기획서대로 다시 쓰기 케이스 tcId — 없으면 빈 목록 */
+export function 기획서다시쓰기읽기(원장사본: string): string[] {
+  const 재료 = JSON읽기(join(dirname(원장사본), 'ledger-base.json')) as { 기준표?: { 기획서다시쓰기?: unknown } | null } | null;
+  const 목록 = 재료?.기준표?.기획서다시쓰기;
+  return Array.isArray(목록) ? 목록.filter((x): x is string => typeof x === 'string') : [];
+}
+
 const 고치는법 = '고치는 법: 결과 칸은 출처 항목 문장 그대로 쓴다. 화면 문구가 없는 규칙은 서버 값으로 확인하고, 기준이 없는 정도 · 숫자는 확인 필요 항목으로 올려 미확정 케이스로 쓴다 (tpx-cases 2-requirements.md "워딩 통일" · 5-writing.md "기준 없는 말")';
 
 /** 빠른 검사 `마지막` 의 결과 줄 — 원장 사본이 없으면 근거가 없어 안 낸다. 이번 작성 줄은 막고 앞 작성 줄 · 옆 항목 문구는 경고 줄로 따로 낸다 */
@@ -274,7 +282,7 @@ export function 기대결과근거결과(트리: string, 원장사본: string, �
   let r: { 막음: string[]; 경고: string[] };
   try {
     const 문서 = join(dirname(원장사본), 'api-doc.json');
-    r = 기대결과근거(readFileSync(표, 'utf8'), 근거표읽기(원장사본), 기준표글읽기(원장사본), { 가이드글: existsSync(가이드) ? readFileSync(가이드, 'utf8') : '', API문서: JSON읽기(문서) ?? undefined });
+    r = 기대결과근거(readFileSync(표, 'utf8'), 근거표읽기(원장사본), 기준표글읽기(원장사본), { 가이드글: existsSync(가이드) ? readFileSync(가이드, 'utf8') : '', API문서: JSON읽기(문서) ?? undefined }, 기획서다시쓰기읽기(원장사본));
   } catch (e) {
     // 자식이 쓴 out/prd.json 이 깨졌을 수 있다 — 이 줄만 실패로 찍고 다른 검사 결과는 그대로 낸다
     return [{ 이름: '기대 결과 근거', ok: false, 줄들: [`자료 폴더의 JSON 을 못 읽었다 — ${e instanceof Error ? e.message : String(e)}. out/prd.json 을 고친 뒤 다시 실행한다`] }];
