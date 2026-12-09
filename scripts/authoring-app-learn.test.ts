@@ -210,6 +210,7 @@ describe('앱 배우기', () => {
     expect(o.알린다).toHaveBeenCalledWith(expect.stringMatching(/이어서 작성은 배우지 않는다/));
     expect(existsSync(join(자료, 'app-compare.start'))).toBe(false);
     expect(상태().끝).toBe(true);
+    expect(readFileSync(join(자료, 'app-learn-build.txt'), 'utf8')).toBe('59');
     expect(await 앱학습끝줄(통로, 자료, [])).toEqual([]);
   });
 
