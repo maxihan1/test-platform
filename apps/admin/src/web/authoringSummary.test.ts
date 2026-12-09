@@ -18,6 +18,11 @@ describe('무슨 테스트', () => {
     expect(무슨테스트(요약({ kind: 'EDIT', what: { tcIds: ['A-FN-001', 'A-FN-002', 'A-FN-003'], tcMore: 4 } }), 'ko')).toBe('A-FN-001 외 6건 수정');
   });
 
+  it('기획서대로 다시 쓰기는 무엇이 다시 쓰기인지 말한다', () => {
+    expect(무슨테스트(요약({ kind: 'EDIT', what: { fix: 'REWRITE' } }), 'ko')).toBe('기획서대로 다시 쓰기');
+    expect(무슨테스트(요약({ kind: 'EDIT', what: { tcIds: ['A-FN-001', 'A-FN-002'], tcMore: 1, fix: 'REWRITE' } }), 'ko')).toBe('A-FN-001 외 2건 기획서대로 다시 쓰기');
+  });
+
   it('Issue Bunker 테스트 수정은 첫 번호와 나머지 수', () => {
     expect(무슨테스트(요약({ kind: 'TEST_FIX', what: { tcIds: ['DMW-FN-120'] } }), 'ko')).toBe('DMW-FN-120 테스트 수정');
     expect(무슨테스트(요약({ kind: 'TEST_FIX', what: { tcIds: ['A-FN-001', 'A-FN-002', 'A-FN-003'], tcMore: 2 } }), 'ko')).toBe('A-FN-001 외 4건 테스트 수정');

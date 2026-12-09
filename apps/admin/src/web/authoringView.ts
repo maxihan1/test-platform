@@ -3,6 +3,7 @@
 import type { 반영 } from '../authoring/applyTodo.js';
 import { 고치기실행인가 as 서버판정, 행의고칠것, 행의삭제케이스, type 기대값 } from '../authoring/edit.js';
 import { 펀QA인가 } from '../authoring/funQa.js';
+import { 행의다시쓰기 } from '../authoring/rewrite.js';
 
 import type { AuthoringRow, AuthoringTodoCount } from './api.js';
 import { t, type 언어 } from './i18n.js';
@@ -214,12 +215,16 @@ export interface 고칠줄 {
   /** [칸 이름, 새 값] — 글자로 바꾸는 것은 그리는 쪽이다(참거짓을 예 · 아니오로) */
   기대값: [string, 기대값][];
   확정: boolean;
+  /** 기획서대로 다시 쓰기로 선 작성의 케이스 — 값은 요청에 없고 AI 가 요구사항 문장에서 쓴다 */
+  다시쓰기?: boolean;
 }
 
-/** 행의 params 에서 고칠 내용을 꺼낸다. 프로시저 안 케이스의 삭제로 선 작성(procDelete)은 삭제 줄들이다. 모양을 믿지 않는다 — 배열이 아니면 null, tcId 없는 줄은 버린다 */
+/** 행의 params 에서 고칠 내용을 꺼낸다. 프로시저 안 케이스의 삭제로 선 작성(procDelete)은 삭제 줄들이고, 기획서대로 다시 쓰기로 선 작성(specRewrite)은 다시 쓰기 줄들이다. 모양을 믿지 않는다 — 배열이 아니면 null, tcId 없는 줄은 버린다 */
 export function 고칠것목록(params: unknown): 고칠줄[] | null {
   const 지울 = 행의삭제케이스(params);
   if (지울 !== null) return 지울.map((tcId) => ({ tcId, 삭제: true, 기대값: [], 확정: false }));
+  const 다시 = 행의다시쓰기(params);
+  if (다시 !== null) return 다시.map((tcId) => ({ tcId, 삭제: false, 기대값: [], 확정: false, 다시쓰기: true }));
   const edits = 행의고칠것(params);
   if (edits === null) return null;
   return edits
