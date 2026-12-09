@@ -124,37 +124,40 @@ function 다시쓰기창({
         )
       }
     >
-      {!보냄 ? null : (
-        <p role="status">
-          {t('요청을 보냈습니다.')}{' '}
-          {번호들.map((번호, i) => (
-            <span key={번호}>
-              {i > 0 ? ' · ' : null}
-              <a href={`#/authoring/${String(번호)}`}>{t('작성 요청 {번호}번', { 번호 })}</a>
-            </span>
-          ))}{' '}
-          {t('반영은 테스트 작성 화면에서 합니다.')}
-        </p>
-      )}
-      <p className="hint">{t('AI 가 연결된 요구사항 문장에 있는 것만 기대 결과로 다시 쓰고, 디바이스에서 실행한 뒤 PR 을 등록합니다. 반영은 테스트 작성 화면에서 합니다')}</p>
-      {읽음 === null && 오류 === null ? <p className="hint">{t('불러오는 중')}</p> : null}
-      {읽음 === null ? null : (
-        <>
-          {읽음.잘렸나 ? <p className="hint">{t('목록이 너무 길어 앞 {수}건까지만 담았습니다. 검색으로 좁혀서 다시 요청하세요', { 수: 읽음.tcIds.length })}</p> : null}
-          {row === undefined ? (
-            <>
-              <나눔줄 요청={요청} />
+      {/* 창을 넓히는 표시. display: contents 라 본문 배치는 그대로다 (caseRewrite.css) */}
+      <div className="rw-body">
+        {!보냄 ? null : (
+          <p role="status">
+            {t('요청을 보냈습니다.')}{' '}
+            {번호들.map((번호, i) => (
+              <span key={번호}>
+                {i > 0 ? ' · ' : null}
+                <a href={`#/authoring/${String(번호)}`}>{t('작성 요청 {번호}번', { 번호 })}</a>
+              </span>
+            ))}{' '}
+            {t('반영은 테스트 작성 화면에서 합니다.')}
+          </p>
+        )}
+        <p className="hint">{t('AI 가 연결된 요구사항 문장에 있는 것만 기대 결과로 다시 쓰고, 디바이스에서 실행한 뒤 PR 을 등록합니다. 반영은 테스트 작성 화면에서 합니다')}</p>
+        {읽음 === null && 오류 === null ? <p className="hint">{t('불러오는 중')}</p> : null}
+        {읽음 === null ? null : (
+          <>
+            {읽음.잘렸나 ? <p className="hint">{t('목록이 너무 길어 앞 {수}건까지만 담았습니다. 검색으로 좁혀서 다시 요청하세요', { 수: 읽음.tcIds.length })}</p> : null}
+            {row === undefined ? (
+              <>
+                <나눔줄 요청={요청} />
+                <제외줄들 제외={읽음.결과.excluded} 프로시저={요청.some((r) => r.cases.some((c) => c.procId !== null))} />
+                <요청목록 요청={요청} />
+              </>
+            ) : 첫케이스 === undefined ? (
               <제외줄들 제외={읽음.결과.excluded} />
-              <요청목록 요청={요청} />
-            </>
-          ) : 첫케이스 === undefined ? (
-            <제외줄들 제외={읽음.결과.excluded} />
-          ) : (
-            <두칸 기대={row.verifyStatements ?? []} 케이스={첫케이스} />
-          )}
-        </>
-      )}
-      {오류 === null ? null : <p className="error-text">{오류}</p>}
+            ) : (
+              <두칸 기대={row.verifyStatements ?? []} 케이스={첫케이스} />
+            )}
+          </>
+        )}
+        {오류 === null ? null : <p className="error-text">{오류}</p>}
+      </div>
     </Modal>
   );
 }

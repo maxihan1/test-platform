@@ -1,5 +1,25 @@
 /* 기획서대로 다시 쓰기 확인 창 — 나눈 요청 목록 · 한 건 창의 두 칸 (CaseRewriteBody.tsx). 색은 토큰만 쓴다 */
 
+/* 목록 · 두 칸이 한 줄에 읽히도록 공용 창(480px)보다 넓힌다. 창은 Modal 이라 안의 표시로 가른다 */
+.modal:has(.rw-body) {
+  max-width: 760px;
+}
+
+.rw-body {
+  display: contents;
+}
+
+/* 제외 이유 줄들은 한 묶음으로 촘촘하게 */
+.rw-ex {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+
+.rw-ex p {
+  margin: 0;
+}
+
 .rw-request h4 {
   margin: 14px 0 6px;
   padding-bottom: 6px;

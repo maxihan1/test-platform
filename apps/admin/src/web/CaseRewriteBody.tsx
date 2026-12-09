@@ -7,25 +7,26 @@ import { use말 } from './i18n.js';
 
 type 요청들 = 나눈결과['requests'];
 
-/** 제외 이유마다 한 줄. 0건이면 줄을 안 그린다 */
-export function 제외줄들({ 제외 }: { 제외: 나눈결과['excluded'] }) {
+/** 안내 줄 묶음 — 프로시저 안내(`프로시저`) 아래에 제외 이유마다 한 줄. 0건이면 줄을 안 그린다 */
+export function 제외줄들({ 제외, 프로시저 = false }: { 제외: 나눈결과['excluded']; 프로시저?: boolean }) {
   const t = use말();
   const 열린번호 = [...new Set(제외.open.map((x) => x.requestId))].join(' · ');
   return (
-    <>
-      {제외.noReq.length === 0 ? null : <p className="hint">{t('연결된 요구사항이 없는 {수}건은 제외했습니다', { 수: 제외.noReq.length })}</p>}
+    <div className="rw-ex hint">
+      {!프로시저 ? null : <p>{t('테스트 프로시저는 나누지 않고 한 요청에 담습니다')}</p>}
+      {제외.noReq.length === 0 ? null : <p>{t('연결된 요구사항이 없는 {수}건은 제외했습니다', { 수: 제외.noReq.length })}</p>}
       {제외.unconfirmed.length === 0 ? null : (
-        <p className="hint">{t('확인 필요 요구사항에 연결된 {수}건은 제외했습니다(미확정 케이스는 화면 값 기준이라 다시 쓰지 않습니다)', { 수: 제외.unconfirmed.length })}</p>
+        <p>{t('확인 필요 요구사항에 연결된 {수}건은 제외했습니다(미확정 케이스는 화면 값 기준이라 다시 쓰지 않습니다)', { 수: 제외.unconfirmed.length })}</p>
       )}
-      {제외.inactive.length === 0 ? null : <p className="hint">{t('비활성 {수}건은 제외했습니다', { 수: 제외.inactive.length })}</p>}
+      {제외.inactive.length === 0 ? null : <p>{t('비활성 {수}건은 제외했습니다', { 수: 제외.inactive.length })}</p>}
       {제외.open.length === 0 ? null : (
-        <p className="hint">{t('다른 작성 요청이 같은 프로시저를 수정 중인 {수}건은 제외했습니다 (작성 요청 {번호들}번)', { 수: 제외.open.length, 번호들: 열린번호 })}</p>
+        <p>{t('다른 작성 요청이 같은 프로시저를 수정 중인 {수}건은 제외했습니다 (작성 요청 {번호들}번)', { 수: 제외.open.length, 번호들: 열린번호 })}</p>
       )}
-    </>
+    </div>
   );
 }
 
-/** 건수 줄 — 요청이 하나면 나눈다는 말을 빼고, 여럿이면 건수와 차례로 실행된다는 말을 붙인다 */
+/** 건수 줄(굵게) — 요청이 하나면 나눈다는 말을 빼고, 여럿이면 건수와 차례로 실행된다는 말을 붙인다 */
 export function 나눔줄({ 요청 }: { 요청: 요청들 }) {
   const t = use말();
   const 수 = 요청.reduce((n, r) => n + r.cases.length, 0);
@@ -39,7 +40,6 @@ export function 나눔줄({ 요청 }: { 요청: 요청들 }) {
             : t('{수}건을 작성 요청 {n}건으로 나눠 보냅니다 ({건수들}). 요청은 차례로 실행됩니다', { 수, n: 요청.length, 건수들: 요청.map((r) => r.cases.length).join(' · ') })}
         </strong>
       </p>
-      {요청.some((r) => r.cases.some((c) => c.procId !== null)) ? <p className="hint">{t('테스트 프로시저는 나누지 않고 한 요청에 담습니다')}</p> : null}
     </>
   );
 }
