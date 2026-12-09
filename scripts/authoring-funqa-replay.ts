@@ -37,7 +37,7 @@ export async function 다시플레이흐름<R>(o: 흐름손<R>, 원래: number):
   let 띄움: R | null = null;
   if (typeof o.실제세션 === 'string') for (const c of 칸들) 실제들.set(c.맵, 못함(o.실제세션));
   else {
-    o.표지(단계표지.실제);
+    await o.표지(단계표지.실제);
     try {
       // 세션 글의 지도 경로와 맵 이름은 지금 지도다 — 조작 도우미가 맵에 들어갈 때 읽는다
       const 지도 = await 지도받기(o.통로);
@@ -54,7 +54,7 @@ export async function 다시플레이흐름<R>(o: 흐름손<R>, 원래: number):
       for (const c of 칸들) if (!실제들.has(c.맵)) 실제들.set(c.맵, 못함(왜));
     }
   }
-  o.표지(단계표지.리포트);
+  await o.표지(단계표지.리포트);
   const 검 = 리포트검사(실제덧붙이기(자료.report, 실제들), o.접두사);
   return { 띄움, 몸: '까닭' in 검 ? { status: 'FAILED', error: `fun QA 리포트 형태가 틀렸다(코드 결함) — ${검.까닭}` } : { status: 'DONE', result: { funQa: 검.리포트 } } };
 }

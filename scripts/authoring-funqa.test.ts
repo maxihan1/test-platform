@@ -41,12 +41,16 @@ describe('단계 표지', () => {
   it('fun QA 표지는 진척 표와 서버 단계 글에 같이 적는다 — [측정] 카드가 단계 글로 지금 단계를 켠다(12-09 #16381 "케이스를 만드는 중"에 머묾)', async () => {
     const 진척: string[] = [];
     const 단계글: string[] = [];
-    const 표지 = 표지잇기((x) => void 진척.push(x), (x) => Promise.resolve(void 단계글.push(x)));
-    표지(단계표지.설계);
-    표지(단계표지.시뮬);
-    await Promise.resolve();
+    // 단계 글은 늦게 도착해야 기다리는지 보인다 — 자식 박동보다 늦게 닿으면 서버가 childRunning 을 내려 [측정 중단]이 안 먹힌다
+    const 표지 = 표지잇기((x) => void 진척.push(x), (x) => new Promise((끝) => setTimeout(() => 끝(void 단계글.push(x)), 5)));
+    await 표지(단계표지.설계);
+    expect(단계글).toEqual(['fun QA 엔진 설계']);
+    await 표지(단계표지.시뮬);
     expect(진척).toEqual(['fun QA 엔진 설계', 'fun QA 시뮬레이션']);
     expect(단계글).toEqual(['fun QA 엔진 설계', 'fun QA 시뮬레이션']);
+  });
+  it('단계 글을 못 올려도 흐름은 멈추지 않는다 — 박동이 같은 글을 다시 보낸다', async () => {
+    await expect(표지잇기(() => {}, () => Promise.reject(new Error('502')))(단계표지.리포트)).resolves.toBeUndefined();
   });
 });
 
