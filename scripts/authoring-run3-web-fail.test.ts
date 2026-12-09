@@ -9,6 +9,7 @@ import type { 돌린판 } from './authoring-gate3.js';
 import { 반복말, 빨강줄읽기, 빨강줄적기 } from './authoring-proc-rerun.js';
 import { 실행 } from './authoring-run3.js';
 import { 웹기록머리, 웹멈춘것들, 웹제외말, 이번웹줄들 } from './authoring-run3-web-fail.js';
+import { 차수읽기, 차수적기 } from './authoring-rounds.js';
 
 const 판 = (덧: Partial<돌린판> = {}): 돌린판 => ({ 기록: 'gate3-final-2.json', 시작: 2_000, 느림: true, 끝: true, 상태들: ['expected', 'expected', 'expected'], 시간들: [], 오류: null, ...덧 });
 const 표찾기 = (표: Record<string, 돌린판[]>) => (파일: string, 기기: string) => 표[`${파일}|${기기}`];
@@ -57,7 +58,7 @@ describe('웹멈춘것들 — Fail 이 누적 3번이면 제외한다', () => {
 describe('웹제외말 — 보조는 held 를 달지 않고 돌려준다', () => {
   it('마지막은 held 사유 형식을, 보조는 돌려주라고 안내한다', () => {
     const 멈춘 = [{ 파일: 'mkt/A.spec.ts', tcId: null, 오류: '요소 없음' }];
-    expect(웹제외말(멈춘, '마지막')).toContain("held: '보류 — 3번 Fail(<에러 첫 줄>)'");
+    expect(웹제외말(멈춘, '마지막')).toContain("held: '보류 — 남은 Fail(<에러 첫 줄>)'");
     expect(웹제외말(멈춘, '마지막')).toContain('- mkt/A.spec.ts: 요소 없음');
     expect(웹제외말(멈춘, '보조')).toContain('held 를 달지 않은 채');
     expect(웹제외말(멈춘, '보조')).not.toContain("held: '보류");
@@ -77,5 +78,23 @@ describe('실행 — 3번 Fail 로 제외한 파일은 다시 실행하지 않�
     expect(await 실행(['보조', 'shop', 'tests/mkt/A.spec.ts'], 트리, { AUTHORING_GATE3_DIR: 기록, PLATFORM_BASE_URL: 'http://127.0.0.1:9' })).toBe(1);
     expect(찍은.join('\n')).toContain('3번 Fail 로 제외 1건');
     expect(빨강줄읽기(기록, 웹기록머리)).toHaveLength(3);
+  });
+});
+
+describe('실행 — 마지막 실행은 3차까지다 (2026-12-09 사용자 E1)', () => {
+  it('3차를 다 했으면 고친 파일도 브라우저를 띄우지 않고 상한을 알린다', async () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'run3-'));
+    mkdirSync(join(트리, 'tests', 'mkt'), { recursive: true });
+    writeFileSync(join(트리, 'tests', 'mkt', 'A.spec.ts'), '');
+    writeFileSync(join(트리, 'base.z'), '');
+    const 기록 = mkdtempSync(join(tmpdir(), 'run3-기록-'));
+    for (const 번 of [1, 2, 3]) 차수적기(기록, 웹기록머리, { 번, 시작: 번, 대상: {} });
+    const 찍은: string[] = [];
+    vi.spyOn(console, 'log').mockImplementation((m: unknown) => void 찍은.push(String(m)));
+
+    expect(await 실행(['마지막', 'mkt'], 트리, { AUTHORING_GATE3_DIR: 기록, AUTHORING_BASE_LIST: join(트리, 'base.z'), PLATFORM_BASE_URL: 'http://127.0.0.1:9' })).toBe(0);
+    expect(찍은.join('\n')).toContain('[돌려 보기] 3차까지 실행했다 — 더 수정해 실행하지 않는다');
+    expect(찍은.join('\n')).not.toContain('최종 확인');
+    expect(차수읽기(기록, 웹기록머리)).toHaveLength(3);
   });
 });

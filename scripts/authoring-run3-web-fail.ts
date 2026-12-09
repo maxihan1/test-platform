@@ -35,9 +35,9 @@ export function 웹제외(결과폴더: string, 대상: Record<string, number>, 
 }
 
 /** 이번 호출의 판정 줄을 더하고 반복 횟수 줄(이번 호출 줄이 없으면 null)을 돌려준다. 진행 기록(authoring-monitor-count)과 같은 줄이 되게 기획서와 다름 표시도 같이 읽는다 */
-export function 웹호출기록(결과폴더: string, 줄들: readonly 빨강줄[], 시작: number): string | null {
+export function 웹호출기록(결과폴더: string, 줄들: readonly 빨강줄[], 시작: number, 차수: string | null = null): string | null {
   빨강줄적기(결과폴더, 웹기록머리, 줄들);
-  return 반복말(빨강줄읽기(결과폴더, 웹기록머리), 다름읽기(결과폴더), 시작);
+  return 반복말(빨강줄읽기(결과폴더, 웹기록머리), 다름읽기(결과폴더), 시작, 차수);
 }
 
 /** 제외 안내. 보조(서브에이전트)는 held 를 달지 않고 돌려준다 — held 는 메인이 정한다(tpx-cases §6 종료 조건 1) */
@@ -45,6 +45,6 @@ export function 웹제외말(멈춘: readonly 멈춘케이스[], 모드: string)
   const 할일 =
     모드 === '보조'
       ? '더 수정하지 말고 held 를 달지 않은 채 그 파일과 오류 줄을 돌려준다(held 는 메인이 정한다)'
-      : `더 수정하지 말고 기획서와 다른 값이면 Fail 인 채 결과 요약 "기획서와 다름:" 줄에 싣고, 그 밖이면 held: '보류 — ${제외Fail수}번 Fail(<에러 첫 줄>)' 을 단다. 역방향의 바뀐 화면처럼 기존 케이스면 held 없이 지침대로 둔다`;
+      : `더 수정하지 말고 기획서와 다른 값이면 Fail 인 채 결과 요약 "기획서와 다름:" 줄에 싣고, 그 밖이면 held: '보류 — 남은 Fail(<에러 첫 줄>)' 을 단다. 역방향의 바뀐 화면처럼 기존 케이스면 held 없이 지침대로 둔다`;
   return [`${제외Fail수}번 Fail 로 제외 ${멈춘.length}건. Fail 이 누적 ${제외Fail수}번이라(연속이 아니어도 · 오류 줄 · 수정 여부와 상관없이) 다시 실행하지 않는다. ${할일}`, ...멈춘.map((m) => `- ${m.파일}: ${m.오류}`)].join('\n');
 }

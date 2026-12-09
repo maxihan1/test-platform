@@ -10,6 +10,7 @@ import { 돌린기록들, 케이스파일읽기, 판들읽기 } from './authorin
 import type { 원장 } from './authoring-ledger.js';
 import { type 기준결정, tcId들, 원장대조 } from './authoring-ledger-check.js';
 import { 반복말, 빨강줄읽기 } from './authoring-proc-rerun.js';
+import { type 차수, 차수읽기, 차수표시 } from './authoring-rounds.js';
 import type { 진척 } from './authoring-progress.js';
 import { 바퀴이름, 시도세기, 케이스목록읽기 } from './authoring-trials.js';
 
@@ -67,7 +68,7 @@ export function 요구집계기(o: {
 /** 실행 확인 기록 — 웹 마지막 전체(`gate3-final-2-mobile.json`) · 폰 돌려 보기(`gate3-game-3.1_1~폰~1.json` · 최종 확인 `gate3-app-끝-1…`). 보조 한 판(`gate3-part-`) · 한 번(`once-`)은 안 센다 */
 const 회차꼴 = /^gate3-(?:final|game|app)(?:-끝)?-\d+(?=[-_~.]).*\.json$/;
 /** 디바이스 · 웹 · API 실행의 Fail 누적 판정 줄과 기획서와 다름 표시. 바뀌면 반복 횟수 줄을 다시 센다 */
-const 판정줄꼴 = /^(?:gate3-(?:game|app|web)-빨강\.jsonl|spec-differs\.txt)$/;
+const 판정줄꼴 = /^(?:gate3-(?:game|app|web)-(?:빨강|차수)\.jsonl|spec-differs\.txt)$/;
 
 interface 기록 {
   이름: string;
@@ -120,7 +121,11 @@ export function 실행집계기(임시: string, o: { 결과: (글: string) => vo
       const 새열쇠 = 기록들.map((r) => `${r.이름}:${String(r.크기)}:${String(r.때)}`).sort().join('|');
       if (새열쇠 !== 열쇠) {
         값 = 회차값(임시, 기록들.filter((r) => 회차꼴.test(r.이름)), 목록);
-        반복 = 반복말(['game', 'app', 'web'].flatMap((k) => 빨강줄읽기(임시, `gate3-${k}`)), 다름읽기(임시));
+        // 차수는 가장 늦게 실행한 종류의 것이다. 최종 확인 기록이 그 차수 시작 뒤에 있으면 최종 확인 중이다
+        const 차수표들 = ['game', 'app', 'web'].map((k) => 차수읽기(임시, `gate3-${k}`)).filter((들) => 들.length > 0);
+        const 늦은차수 = 차수표들.reduce<차수[] | undefined>((a, b) => (a === undefined || b.at(-1)!.시작 > a.at(-1)!.시작 ? b : a), undefined);
+        const 최종중 = 늦은차수 !== undefined && 기록들.some((r) => /^gate3-(?:game|app)-끝-/.test(r.이름) && r.때 >= 늦은차수.at(-1)!.시작);
+        반복 = 반복말(['game', 'app', 'web'].flatMap((k) => 빨강줄읽기(임시, `gate3-${k}`)), 다름읽기(임시), undefined, 늦은차수 === undefined ? null : 차수표시(늦은차수, 최종중));
         열쇠 = 새열쇠;
       }
     } catch (e) {
