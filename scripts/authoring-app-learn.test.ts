@@ -1,5 +1,5 @@
 // 앱 배우기 — 건너뛰기 · 늘 한 번 띄우기 · 일찍 끝내기는 프로그램이 본다 · 빈손 두 번 · 컨텍스트 교대 · 이어 작성 30분 · 쪽지 · PR 머리 줄 · 프롬프트
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -198,6 +198,20 @@ describe('앱 배우기', () => {
     expect(거리들).toHaveLength(1);
     expect(거리들[0]).toMatchObject({ 남은분: 30, 부분: { 열쇠: ['rule:가'], 화면: ['app:.A/가'] } });
     expect(상태().남은화면).toBeUndefined();
+  });
+
+  it('이어서 작성은 맡은 줄이 있어도 배우지 않는다 — 기획서 비교 세션이 맡은 요구를 기획서대로 실행한다', async () => {
+    서버 = [{ kind: 'RULE', key: 'rule:가', name: '가', screen_key: 'app:.A/가', learned: { ...확인, data: { 요구: 'MTA-REQ-001' } } } as 읽은배운줄];
+    쓰기('app-learned.txt', 배운것글짓기(서버));
+    쓰기('app-compare.start', '{}');
+    const { o } = 손([() => crawl('app:.A/가')], { 번호들: ['MTA-REQ-001'], 이어작성: true });
+    expect(await 앱학습하기(o)).toEqual({ 앞낸것: [] });
+    expect(o.한번).not.toHaveBeenCalled();
+    expect(o.알린다).toHaveBeenCalledWith(expect.stringMatching(/이어서 작성은 배우지 않는다/));
+    expect(existsSync(join(자료, 'app-compare.start'))).toBe(false);
+    expect(상태().끝).toBe(true);
+    expect(readFileSync(join(자료, 'app-learn-build.txt'), 'utf8')).toBe('59');
+    expect(await 앱학습끝줄(통로, 자료, [])).toEqual([]);
   });
 
   it('자식이 못 떴거나 멈췄으면 작성을 끝낸다 — 앞에 돈 세션이 있으면 끊김(코드 1)으로', async () => {

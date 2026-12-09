@@ -9,8 +9,7 @@ import ts from 'typescript';
 
 import { type 맞대기표, 맞대기표읽기, 앱맞대기자리, 환경까닭 } from './authoring-app-compare.js';
 import { 다름읽기 } from './authoring-app-differs.js';
-import { 앱배움자리 } from './authoring-app-learned.js';
-import { type 해본기록, 디바이스동작인가 } from './authoring-app-try.js';
+import { type 해본기록, 결과본기록인가, 해본기록읽기 } from './authoring-app-try.js';
 import { API도우미들 } from './authoring-check-app-helpers.js';
 import type { 파일글 } from './authoring-check-proc.js';
 import { 도우미자리, 읽기, 줄번호 } from './authoring-check-smell.js';
@@ -142,15 +141,6 @@ export function 문구근거없음(케이스파일들: readonly 파일글[], API
   return 줄들;
 }
 
-const 앱cli줄 = /(?:^|[\s/])appium-cli(?:\s|$)/;
-
-/** 해 본 기록이 결과를 봤나 — 끝까지 실행했고(멈춤 없음) 마지막 디바이스 동작 뒤에 화면을 읽은 appium-cli 명령이 성공했다 */
-export function 결과본기록인가(r: 해본기록): boolean {
-  if (!r.해봄 || r.멈춤 !== undefined) return false;
-  const 끝동작 = r.명령.map((c) => 디바이스동작인가(c.줄)).lastIndexOf(true);
-  return 끝동작 >= 0 &&r.명령.slice(끝동작 + 1).some((c) => c.코드 === 0 && 앱cli줄.test(c.줄) && !디바이스동작인가(c.줄));
-}
-
 /**
  * 기획서에만 항목(배운 줄 없음)을 보류 없이 쓴 케이스 가운데 결과를 본 해 본 기록이 없는 것. 디바이스에서 이미 Pass 한 케이스는 그것이 근거라 뺀다.
  * 해 본 기록이 실패로 멈췄거나 조건을 못 만든 채로 케이스를 써서 영영 Fail · NA 였다(MDA TP-201 · 207 · 234 · 244)
@@ -204,14 +194,6 @@ export function 다름에기댄시작(케이스파일들: readonly 파일글[], 
 
 export interface 지침결과 { 이름: string; ok: boolean; 줄들: string[]; 머리?: string; 경고?: boolean }
 
-const 해본기록읽기 = (자료: string) => (이름: string): 해본기록 | null => {
-  const 글 = 안전히읽기(join(자료, 앱배움자리.기록), 이름, 1024 * 1024);
-  try {
-    return 글 === null ? null : (JSON.parse(글) as 해본기록);
-  } catch {
-    return null;
-  }
-};
 
 /**
  * 빠른 검사 `마지막` 모드가 앱 자료 폴더가 있을 때 부른다. kit 부품은 폴더 전체를 막고, 사라지는 문구는 이번에 변경된 케이스 파일만 막고 나머지는 경고한다.

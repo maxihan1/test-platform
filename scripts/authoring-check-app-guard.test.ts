@@ -7,8 +7,8 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import type { 맞대기표 } from './authoring-app-compare.js';
-import type { 해본기록 } from './authoring-app-try.js';
-import { kit부품어김, 결과본기록인가, 기획서에만근거없음, 다름에기댄시작, 문구근거없음, 앱주소경고, 앱지침결과 } from './authoring-check-app-guard.js';
+import { type 해본기록, 결과본기록인가 } from './authoring-app-try.js';
+import { kit부품어김, 기획서에만근거없음, 다름에기댄시작, 문구근거없음, 앱주소경고, 앱지침결과 } from './authoring-check-app-guard.js';
 
 const 파일 = (글: string, 경로 = 'tests/x/helpers/a.helper.ts') => ({ 경로, 글 });
 
