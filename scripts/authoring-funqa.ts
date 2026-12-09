@@ -142,6 +142,8 @@ export function 결과검사(자료: string): string[] {
 
 export interface 흐름손<R> {
   통로: 화면통로; 자료: string; 임시: string; 접두사: string; params: unknown; 자식: { uid: number; gid: number } | null;
+  /** 남겨 둔 게임 파일을 만든 빌드 이름 — app-link 가 이 빌드로 준다. 모르면 서버가 최신 빌드를 준다 */
+  빌드이름?: string;
   /** `tests/` 아래 케이스 폴더 — 실제 플레이 세션이 조작 도우미를 둔 곳 */
   폴더: string;
   /**
@@ -163,9 +165,10 @@ export interface 흐름손<R> {
 type 끝몸 = Record<string, unknown>;
 
 /** 앞 작성의 게임 파일을 고를 빌드 — 디바이스를 잡지 않는 app-link 로 받는다. 서버가 이 fun QA 의 빌드도 적는다(QA 리포트 묶음 열쇠) */
-async function 빌드받기(통로: 화면통로): Promise<string | undefined> {
+export const 앱링크길 = (번호: number, 빌드이름?: string): string => `/authoring/requests/${번호}/app-link${빌드이름 === undefined ? '' : `?buildNo=${encodeURIComponent(빌드이름)}`}`;
+async function 빌드받기(통로: 화면통로, 빌드이름?: string): Promise<string | undefined> {
   try {
-    const 답 = await 부른다(통로.주소기지, 통로.토큰, `/authoring/requests/${통로.번호}/app-link`);
+    const 답 = await 부른다(통로.주소기지, 통로.토큰, 앱링크길(통로.번호, 빌드이름));
     const 번호 = (답.몸 as { buildNo?: unknown } | null)?.buildNo;
     return 답.status === 200 && typeof 번호 === 'string' ? 번호 : undefined;
   } catch {
@@ -195,7 +198,7 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   const 원래 = 원래측정(o.params);
   if (원래 !== null) return 다시플레이흐름(o, 원래);
   const 고른 = 선택읽기(o.params)!;
-  o.파일가져오기(await 빌드받기(o.통로));
+  o.파일가져오기(await 빌드받기(o.통로, o.빌드이름));
   const 지도 = await 지도받기(o.통로);
   if ('까닭' in 지도) return { 띄움: null, 몸: { status: 'FAILED', error: `학습 지도를 못 받았다(${지도.까닭})` } };
   mkdirSync(join(o.자료, 설계폴더), { recursive: true });

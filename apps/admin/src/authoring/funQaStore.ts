@@ -168,6 +168,18 @@ export async function 다시플레이빌드(번호: number): Promise<number | un
   return r.rows[0] === undefined ? undefined : Number(r.rows[0].id);
 }
 
+/**
+ * 빌드 이름으로 그 줄의 빌드 파일 번호 — fun QA 가 게임 파일(시뮬 입력 · 심기 지도)을 만든 빌드를 설치하게 한다.
+ * 그 이름의 파일이 없으면 undefined 라 지금처럼 최신 빌드로 가고, 에이전트의 시작 검사가 게임 파일 없음으로 닫는다 (게임-플레이 "fun QA 작성" "받는 것")
+ */
+export async function 이름빌드번호(서비스: number, env: string, 이름: string): Promise<number | undefined> {
+  const r = await (await db()).query<{ id: string }>(
+    'SELECT id FROM app_build WHERE service_id = $1 AND env = $2 AND build_no = $3 AND file_path IS NOT NULL ORDER BY id DESC LIMIT 1',
+    [서비스, env, 이름],
+  );
+  return r.rows[0] === undefined ? undefined : Number(r.rows[0].id);
+}
+
 /** [측정] 기록 한 줄 — 진행 중이면 stage 가 지금 단계다. 혼자(1P) 클리어 · 실제 플레이 수는 끝난 원래 측정만 센다(시뮬레이션 전 버전은 null) */
 export interface 측정줄 {
   id: number;

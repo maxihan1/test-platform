@@ -41,6 +41,8 @@ export interface 이어받기자리 {
 
 const 둘곳 = (o: 이어받기자리): string => join(o.바탕, 'game-learn-files', o.접두사);
 const 앞빌드 = (o: 이어받기자리): string | undefined => 안전히읽기(둘곳(o), 빌드파일, 1_000)?.trim() || undefined;
+/** 남겨 둔 게임 파일을 만든 빌드 이름 — fun QA 가 이 빌드로 측정한다(빌드따라 파일이 같은 빌드라야 받아진다). 모르면 undefined */
+export const 남긴빌드 = 앞빌드;
 /** 둘 다 알 때만 다르다고 본다 — 모르면 빌드 다름을 안 본다(배운 것을 PRD · 테스트로 「빌드」와 같다) */
 const 빌드다름 = (앞: string | undefined, 지금: string | undefined): boolean => 앞 !== undefined && 지금 !== undefined && 앞 !== 지금;
 const 이름들 = (자리: string, k: 종류): string[] => (폴더인가(자리) ? readdirSync(자리).filter((n) => 이름꼴.test(n) && k.꼴.test(n)).sort() : []);
