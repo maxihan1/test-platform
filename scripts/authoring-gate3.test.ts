@@ -5,7 +5,8 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { 다름읽기, 다름파일 } from './authoring-app-differs.js';
+import { 다름읽기, 다름파일, 맞대기다름이름 } from './authoring-app-differs.js';
+import { 차수읽기, 차수적기 } from './authoring-rounds.js';
 import { type 돌린기록, 기록남기며비우기, 끝검사줄들, 끝돌려보기경고, 앱케이스나누기, 남은임시도우미, 살필케이스, 파일상태보기, 판들읽기 } from './authoring-gate3.js';
 import { 빨강줄읽기, 빨강줄적기 } from './authoring-proc-rerun.js';
 
@@ -305,6 +306,7 @@ describe('기록남기며비우기 — 끊긴 자리부터 다시 시작할 때 
   it('기획서와 다름 표시와 Fail 을 누적으로 세는 줄을 남긴다. 없으면 이어하기 뒤 같은 케이스를 다시 실행하고 0 부터 센다(MDA #16183 → #16190 · ARL D5)', () => {
     const 임시 = mkdtempSync(join(tmpdir(), 'gate3-임시-'));
     writeFileSync(다름파일(임시), 'MDA-001 금액 다름\n');
+    writeFileSync(join(임시, 맞대기다름이름), 'MDA-002 기획서 비교 표에서 다름: MDA-REQ-002\n');
     빨강줄적기(임시, 'gate3-app', [{ 파일: 'mda/TP-001.spec.ts', tcId: 'MDA-001', 수정: 1, 오류: '값 다름' }]);
     빨강줄적기(임시, 'gate3-game', [{ 파일: 'mdo/TP-001.spec.ts', tcId: 'MDO-001', 수정: 1, 오류: '값 다름' }]);
     빨강줄적기(임시, 'gate3-web', [{ 파일: 'mdw/MDW-001.spec.ts', tcId: null, 수정: 1, 오류: '요소 없음', 실행: 2 }]);
@@ -314,10 +316,20 @@ describe('기록남기며비우기 — 끊긴 자리부터 다시 시작할 때 
       mkdirSync(임시);
     });
 
-    expect([...다름읽기(임시)]).toEqual(['MDA-001']);
+    expect([...다름읽기(임시)]).toEqual(['MDA-001', 'MDA-002']);
     expect(빨강줄읽기(임시, 'gate3-app')).toEqual([{ 파일: 'mda/TP-001.spec.ts', tcId: 'MDA-001', 수정: 1, 오류: '값 다름' }]);
     expect(빨강줄읽기(임시, 'gate3-game')).toEqual([{ 파일: 'mdo/TP-001.spec.ts', tcId: 'MDO-001', 수정: 1, 오류: '값 다름' }]);
     expect(빨강줄읽기(임시, 'gate3-web')).toEqual([{ 파일: 'mdw/MDW-001.spec.ts', tcId: null, 수정: 1, 오류: '요소 없음', 실행: 2 }]);
+  });
+
+  it('차수 기록도 남긴다. 없으면 이어하기마다 1차부터 다시 세어 3차 상한이 없는 것과 같다 (2026-12-09 사용자 E1)', () => {
+    const 임시 = mkdtempSync(join(tmpdir(), 'gate3-임시-'));
+    for (const k of ['gate3-app', 'gate3-game', 'gate3-web']) 차수적기(임시, k, { 번: 1, 시작: 5, 대상: { 'a.spec.ts': 1 } });
+    기록남기며비우기(임시, () => {
+      rmSync(임시, { recursive: true, force: true });
+      mkdirSync(임시);
+    });
+    for (const k of ['gate3-app', 'gate3-game', 'gate3-web']) expect(차수읽기(임시, k)).toEqual([{ 번: 1, 시작: 5, 대상: { 'a.spec.ts': 1 } }]);
   });
 });
 
@@ -340,6 +352,33 @@ describe('판들읽기 — 돌려 보기 명령이 다음 차례 길이와 빨�
     expect(판?.시간들).toEqual([2000, 4000]);
     expect(판?.오류).toBe('기대: 15,000원');
     expect(파일상태보기(판 === undefined ? [] : [판], 앞수정)).toMatchObject({ 있음: true, 새것: true, 셋: false });
+  });
+});
+
+describe('판들읽기 — 옛 꼴 케이스의 확인 문장 Fail 줄에 두 값', () => {
+  const 절차첨부 = (절차: object) => ({ name: 'platform-step', body: Buffer.from(JSON.stringify(절차)).toString('base64') });
+  const 글 = (첨부들: object[], 말 = 'Error: 검증 실패: "이미지 1개에 대체 텍스트를 추가하세요" 문구가 노출된다') =>
+    JSON.stringify({
+      config: { workers: 1, metadata: { slowApi: true } },
+      stats: { startTime: 시작 },
+      suites: [{ file: 'mda/A.spec.ts', specs: [{ tests: [{ projectName: 'desktop', status: 'unexpected', results: [{ duration: 1, error: { message: 말 }, attachments: 첨부들 }] }] }] }],
+    });
+
+  it('절차 첨부의 첫 Fail 확인에서 기대 · 화면 값을 붙인다. trace 경계 첨부와 Pass 확인은 건너뛴다', () => {
+    const 첨부들 = [
+      절차첨부({ seq: 1 }),
+      절차첨부({ seq: 1, assertions: [{ statement: '[글쓰기] 화면이 노출된다', status: 'PASS', actual: true, expected: true }] }),
+      절차첨부({ seq: 2, assertions: [{ statement: '"이미지 1개에 대체 텍스트를 추가하세요" 문구가 노출된다', status: 'FAIL', actual: '이미지 1개개에 대체 텍스트를 추가하세요', expected: '이미지 1개에 대체 텍스트를 추가하세요' }] }),
+    ];
+    expect(판들읽기([끝(글(첨부들))])?.판들.get('mda/A.spec.ts\0desktop')?.[0]?.오류).toBe(
+      'Error: 검증 실패: "이미지 1개에 대체 텍스트를 추가하세요" 문구가 노출된다 (기대 "이미지 1개에 대체 텍스트를 추가하세요" · 화면 "이미지 1개개에 대체 텍스트를 추가하세요")',
+    );
+  });
+
+  it('첨부가 없거나 확인 문장 Fail 이 아니면 오류 줄 그대로다', () => {
+    expect(판들읽기([끝(글([]))])?.판들.get('mda/A.spec.ts\0desktop')?.[0]?.오류).toBe('Error: 검증 실패: "이미지 1개에 대체 텍스트를 추가하세요" 문구가 노출된다');
+    const 첨부 = [절차첨부({ seq: 1, assertions: [{ statement: '시간 초과', status: 'FAIL', actual: 1, expected: 2 }] })];
+    expect(판들읽기([끝(글(첨부, 'TimeoutError: locator.click: Timeout 5000ms exceeded.'))])?.판들.get('mda/A.spec.ts\0desktop')?.[0]?.오류).toBe('TimeoutError: locator.click: Timeout 5000ms exceeded.');
   });
 });
 

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { CaseSpec } from '@platform/kit';
 
 import { checkRegistration } from './registration.js';
-import { checkSource, checkSpec, formatViolation, k23, k24, tcId종류, 번호열쇠, 게임시나리오인가 } from './rules.js';
+import { checkSource, checkSpec, formatViolation, k23, k24, tcId종류, 번호열쇠, 게임시나리오인가, 남은Fail보류인가 } from './rules.js';
 
 const 정상 = `import { defineCase, test, verify } from '@platform/kit';
 import { z } from 'zod';
@@ -430,6 +430,14 @@ describe('checkSpec', () => {
     const 보류 = spec({ held: '보류 — 확인 중' });
     const found = checkSpec('x.spec.ts', 보류, lines, { noHeld: true });
     expect(found.map((x) => x.rule)).toEqual(['K13']);
+  });
+
+  it('K13 — 남은 Fail 보류는 --no-held 여도 막지 않는다. 작성이 3차 뒤 넘긴 Fail 이라 반영하고 정식 실행이 건너뛴다 (2026-12-09 사용자 E2)', () => {
+    for (const held of ['보류 — 남은 Fail(Error: 검증 실패: 금액)', '보류 — 3번 Fail(요소 없음)', '보류 — 최종 확인 2번째 Fail(앱이 꺼졌다)']) {
+      expect(checkSpec('x.spec.ts', spec({ held }), lines, { noHeld: true })).toEqual([]);
+      expect(남은Fail보류인가(held)).toBe(true);
+    }
+    expect(남은Fail보류인가('보류 — 남은 Fail 이 있어 확인 중')).toBe(false);
   });
 
   it('K13 — --no-held 여도 held 가 없으면 통과한다', () => {

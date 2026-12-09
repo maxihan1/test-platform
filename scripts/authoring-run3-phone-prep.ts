@@ -12,9 +12,12 @@ import { type 팜, 고른폰들, 끊겼나, 빈폰질의, 폰목록 } from './au
 import { 통들짜기, 통피할 } from './authoring-phone-plan.js';
 import { type 일, 기록자리, 끈묶음읽기, 초록유지말, 폰고르기, 표본말, 혼자도나 } from './authoring-phone-split.js';
 import { 나누기준비, 늦은판 } from './authoring-run3-plan.js';
+import { 맞대기다름적기 } from './authoring-app-differs.js';
+import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 다름알림 } from './authoring-run3-stop.js';
 import { 끊긴프로시저들, 케이스세기 } from './authoring-proc-run.js';
 import { 끝남은것들, 끝머리 } from './authoring-proc-rerun.js';
+import { type 차수판단, 차수거르기, 차수읽기, 차수정하기, 최종시작했나 } from './authoring-rounds.js';
 import { type 폰갈래, 고칠케이스더하기, 고칠케이스환경, 앱줄주소, 윈도우값들, 폰판정들 } from './authoring-run3-env.js';
 import { 갈래들, 멈춘것읽기, 보류번호들, 잡은폰, 파일글, 폰기록, 폰앱링크, 폰판들 } from './authoring-run3-phone-base.js';
 
@@ -104,18 +107,28 @@ export async function 폰계획(c: 폰확인됨, 부르기: typeof fetch) {
   const 프로시저인가 = (f: string) => 셈.목록(f) !== null;
   const 끊긴 = 끊긴프로시저들(대상, 앞판들, 앞기록.끊김, 프로시저인가);
   // Fail 이 누적 3번인 케이스 · 기획서와 다름 표시 케이스만 남은 파일은 도중에 다시 돌지 않는다. 최종 확인만 남는다
+  // 앱 기획서 비교 표의 다름 케이스는 명령이 기획서와 다름으로 표시한다. 표의 갈래를 고쳤을 수 있어 부를 때마다 새로 적는다
+  맞대기다름적기(결과폴더, 트리, env[앱자료환경]);
   const { 멈춤, 다름 } = 멈춘것읽기(결과폴더, 기록, 대상, 트리, 앞판들, 셈.목록);
   다름알림(머리, 다름, 결과폴더);
+  // 도중 실행은 전체 3차까지다. 차수 실행 중에 수정한 파일은 다음 차수로 미룬다 (작성-프로시저.md "실행은 3차까지다" · 2026-12-09 사용자 E1)
+  // 차수는 부를 때마다 새로 읽는다. 결과를 낼 때(폰결과)는 이번에 연 차수까지 보고 다음 부름이 무엇을 할지 정한다
+  const 차수판단하기 = (판들: Map<string, 돌린판[]>, 후보: readonly string[]): 차수판단 => {
+    const 차수들 = 차수읽기(결과폴더, 기록);
+    return 차수정하기(차수들, 대상, (미룰) => 후보.some((f) => !미룰.has(f)), 최종시작했나(차수들, [...판들.values()].flat(), `${끝머리(기록)}-`));
+  };
   // 도중에 다시 돌 것이 없으면 최종 확인 — 정식 실행처럼 닿은 프로시저를 처음부터 돈다. 게임의 「한 번 초록이면 다시 안 돈다」는 도중에만 산다 (작성 §3.6 "돌려 보기")
-  const 일고르기 = (판들: Map<string, 돌린판[]>, 있는폰들: readonly string[]): { 일들: 일[]; 끝: boolean } => {
+  const 일고르기 = (판들: Map<string, 돌린판[]>, 있는폰들: readonly string[]): { 일들: 일[]; 끝: boolean; 차수: 차수판단 } => {
     const 성질 = (파일: string) => ({ 혼자: 혼자맵.get(파일)!, 멀티: 멀티맵.get(파일)! });
-    const 중간 = 폰판정들(대상, 판들, 있는폰들, 계정들, PC값들, 셈.목록, (f) => 보류번호들(트리, f)).flatMap(([파일, p]): 일[] =>
+    const 전체중간 = 폰판정들(대상, 판들, 있는폰들, 계정들, PC값들, 셈.목록, (f) => 보류번호들(트리, f)).flatMap(([파일, p]): 일[] =>
       끊긴.못끝냄.has(파일) || 멈춤.has(파일) || 못돌림.has(파일) ? [] : p.상태 === '안돎' ? [{ 파일, 계정: null, 뺄폰: null, ...성질(파일) }] : p.상태 === '다시' ? [{ 파일, 계정: p.계정, 뺄폰: p.뺄폰, ...(p.쓸폰 === undefined ? {} : { 쓸폰: p.쓸폰 }), ...성질(파일) }] : [],
     );
+    const 차수 = 차수판단하기(판들, 전체중간.map((j) => j.파일));
+    const 중간 = 차수거르기(차수, 전체중간, (j) => j.파일);
     const 끝 = 중간.length === 0;
     const 일들 = 끝 ? 끝남은것들(대상, 판들, 기록, 프로시저인가, new Set([...끊긴.못끝냄, ...못돌림]), 멈춤).map((파일): 일 => ({ 파일, 계정: null, 뺄폰: null, ...성질(파일) })) : 중간;
     const 먼저 = 일들.filter((j) => 끊긴.먼저.has(j.파일));
-    return { 일들: 먼저.length > 0 ? 먼저 : 일들, 끝 };
+    return { 일들: 먼저.length > 0 ? 먼저 : 일들, 끝, 차수 };
   };
   // 끊긴 판은 프로시저 것만 진척으로 센다 — 옛 꼴은 끊겨도 「끝난 케이스가 없다」로 멈춘다
   const 판수 = (기록: ReturnType<typeof 폰기록>) =>
@@ -147,7 +160,7 @@ export async function 폰계획(c: 폰확인됨, 부르기: typeof fetch) {
   const 묶음수 = new Set(미리일.일들.filter((j) => !j.혼자 && !j.멀티).map((j) => 파일묶음.get(j.파일))).size;
   const 모자람 = 계정묶임 && !pc ? Math.min(고른.length > 0 ? 고른.length : 1 + 빈폰들.length, 묶음수) - 계정들.length : 0;
   if (모자람 > 0) console.log(`${머리} 계정이 모자라 묶음 ${묶음수}개 가운데 ${계정들.length}개씩만 나란히 돈다 — 일반 회원 계정을 ${모자람}개 더 만들어 자료 폴더 out/accounts-made.json 에 [{"loginId","password"}] 로 적으면 더 나눠 돈다(실서비스 서버 · 메일 인증 · 소셜 로그인만인 애플리케이션은 만들지 않는다)`);
-  return { ...c, 팜, 앱, CLI폴더, 끈것, 나누기, 계정글, 계정들, 계정묶임, 파일묶음, 시드, 못돌림, 팜목록, 주폰, 앞기록, 앞판들, 프로시저인가, 끊긴, 다름, 일고르기, 판수, 고른, 빈폰들, 다시볼폰들, 시간, 처음폰, 미리일, 미리, 필요, 덤수, 묶음수, 모자람 };
+  return { ...c, 팜, 앱, CLI폴더, 끈것, 나누기, 계정글, 계정들, 계정묶임, 파일묶음, 시드, 못돌림, 팜목록, 주폰, 앞기록, 앞판들, 프로시저인가, 끊긴, 다름, 차수판단하기, 일고르기, 판수, 고른, 빈폰들, 다시볼폰들, 시간, 처음폰, 미리일, 미리, 필요, 덤수, 묶음수, 모자람 };
 }
 
 export type 폰계획됨 = Awaited<ReturnType<typeof 폰계획>>;

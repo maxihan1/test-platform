@@ -49,8 +49,15 @@ export function 시작케이스(케이스들: readonly string[], 보류들: Read
 /** 최종 확인 기록의 머리 — `gate3-game-끝-3~폰~1.json`. 바퀴 번호는 도중 기록과 따로 센다 */
 export const 끝머리 = (기록머리: string): string => `${기록머리}-끝`;
 
-/** 최종 확인은 프로시저마다 이 횟수까지다. 공용 도우미를 수정하면 그 도우미를 쓰는 프로시저가 한꺼번에 다시 대상이 돼, MDA #16271 은 최종 확인 세 번 뒤 네 번째를 기다리다 중단됐다(2026-12-09 사용자). 도우미 수정으로 다시 대상이 된 것도 같은 횟수에 센다 */
-export const 최종확인상한 = 2;
+/**
+ * 최종 확인은 프로시저마다 이 횟수까지다. 공용 도우미를 수정하면 그 도우미를 쓰는 프로시저가 한꺼번에 다시 대상이 돼, MDA #16271 은 최종 확인 세 번 뒤 네 번째를 기다리다 중단됐다(2026-12-09 사용자). 도우미 수정으로 다시 대상이 된 것도 같은 횟수에 센다.
+ * 이전 버전은 2번이었다. 도중 실행을 3차까지로 정하면서 최종 확인은 3차 뒤 한 번만 하고 거기서 난 Fail 은 수정하지 않는다(2026-12-09 사용자 E1 · 작성-프로시저.md "실행은 3차까지다")
+ */
+export const 최종확인상한 = 1;
+
+/** 더 수정하지 않기로 한 Fail 을 나누는 안내 — 기획서와 다른 값은 Fail 인 채, 그 밖은 남은 Fail 보류 (2026-12-09 사용자 E2) */
+export const 남은Fail안내 = (다름파일: string): string =>
+  `더 수정하지 말고 기획서와 다른 값이면 ${다름파일} 에 적고 Fail 인 채 결과 요약 "기획서와 다름:" 줄에 싣고, 그 밖이면 held: '보류 — 남은 Fail(<마지막 오류 줄>)' 을 단다(보류 형식은 지침대로). 정식 실행 뒤 테스트 수정이면 기존 케이스라 held 를 달지 않고 지침(apply.md §7 · apply-game.md)대로 끝낸다`;
 
 /** 그 파일의 최종 확인 기록을 회차 번호마다. 같은 부름에서 Playwright 를 다시 띄운 차례(`끝-1.1`)는 같은 회차다 */
 function 끝회차들(판들: readonly 돌린판[], 기록머리: string): Map<number, 돌린판[]> {
@@ -182,7 +189,7 @@ export const 멈춘이름 = (m: 멈춘케이스): string => (m.tcId === null ? m
 const 케이스열쇠 = (x: 빨강줄) => `${x.파일}\0${x.tcId ?? ''}`;
 const 줄번호 = (x: 빨강줄) => x.tcId ?? x.파일.split('/').pop()!.replace(/\.spec\.ts$/, '');
 /** 기획서와 다름 표시 케이스의 확인 문장 Fail 은 세지 않는다. 시간 초과 · 앱 종료는 센다 (작성-앱-배우기.md "앱 작성 개선" 4) */
-const 다름Fail = (x: 빨강줄, 다름: ReadonlySet<string>) => x.오류 !== null && x.오류.startsWith('검증 실패:') && 다름.has(줄번호(x));
+export const 다름Fail = (x: 빨강줄, 다름: ReadonlySet<string>) => x.오류 !== null && x.오류.startsWith('검증 실패:') && 다름.has(줄번호(x));
 
 // ARL 전 줄은 실행을 몰라 수정한 때로 묶는다(이전 규칙과 같은 단위)
 const 실행열쇠 = (x: 빨강줄) => (x.실행 === undefined ? `수${String(x.수정)}` : `실${String(x.실행)}`);
@@ -257,14 +264,14 @@ function Fail나눔말(줄들: readonly 빨강줄[], 다름: ReadonlySet<string>
 
 /**
  * 반복 횟수 한 줄 (작성-프로시저.md "반복 횟수를 실행할 때마다 보인다" · ARL D8). 회차는 판정 줄 파일에 쌓인 실행 수라 이어하기를 넘어 이어 센다.
- * Pass · Fail 은 `실행`(없으면 가장 늦은 실행)의 케이스 판정이다. 그 실행 줄이 없으면 null. 작성 상세 진행 기록 줄도 이 줄을 싣는다(authoring-monitor-count).
+ * Pass · Fail 은 `실행`(없으면 가장 늦은 실행)의 케이스 판정이다. `차수`("2/3차" · "최종 확인")가 있으면 맨 앞에 붙인다. 그 실행 줄이 없으면 null. 작성 상세 진행 기록 줄도 이 줄을 싣는다(authoring-monitor-count).
  * ponytail: ARL 전 줄은 실행 때가 없어 회차에 안 센다. 배포 뒤 이어서 작성한 첫 실행은 회차가 1 부터다(Fail 집계는 이어 간다)
  */
-export function 반복말(줄들: readonly 빨강줄[], 다름: ReadonlySet<string>, 실행?: number): string | null {
+export function 반복말(줄들: readonly 빨강줄[], 다름: ReadonlySet<string>, 실행?: number, 차수: string | null = null): string | null {
   const r = 실행판정(줄들, 실행);
   if (r === null) return null;
   const fail = r.판정.filter((x) => x.오류 !== null).length;
-  return `${String(new Set(r.때들).size)}회차 실행 완료 · Pass ${String(r.판정.length - fail)} · Fail ${String(fail)}${Fail나눔말(줄들, 다름, 실행)}`;
+  return `${차수 === null ? '' : `${차수} · `}${String(new Set(r.때들).size)}회차 실행 완료 · Pass ${String(r.판정.length - fail)} · Fail ${String(fail)}${Fail나눔말(줄들, 다름, 실행)}`;
 }
 
 /**
