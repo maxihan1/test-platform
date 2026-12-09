@@ -232,7 +232,7 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   try {
     if (할.length > 0) 작전 = 작전만들기(o.자료, 설, 할);
   } catch (e) {
-    o.알린다(`1P 최선 작전을 저장하지 못했다 — 리포트만 올린다: ${e instanceof Error ? e.message : String(e)}`);
+    o.알린다(`1P 최선 작전을 저장하지 못했다 — 리포트만 업로드한다: ${e instanceof Error ? e.message : String(e)}`);
   }
   const 실제들 = new Map<string, 시뮬실제>();
   // [측정]에서 "실제 플레이까지"를 끄면(params.play false) 플레이하지 않는다 — 리포트 칸은 미플레이로 남는다
