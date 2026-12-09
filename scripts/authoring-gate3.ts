@@ -1,5 +1,6 @@
 // 돌려 본 결과 기록을 에이전트가 직접 판정한다 — 자식의 말이 아니라 Playwright json 결과로 (SPEC 도메인/작성 §3.6)
 
+import { 사라진문구만못읽음 } from './authoring-vanishing.js';
 import { lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 
@@ -198,6 +199,8 @@ export interface 돌린판 {
   빨간구간?: [number, number];
   /** 빨간 회차의 첫 오류 줄 */
   오류: string | null;
+  /** 옛 형태 파일만 — 사라지는 문구 확인만 못 읽어 빨강으로 안 센 그 문장(5-stable-app.md "기다림" 3) */
+  사라진문구?: string;
   /** 프로시저 파일만 — kit 이 남긴 케이스마다 판정 (작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기」) */
   케이스들?: 케이스판[];
 }
@@ -239,8 +242,11 @@ export function 판들읽기(기록들: 돌린기록[], 깨진것빼기 = false)
         const 판 = 이번.get(t.projectName) ?? { ...머리, 상태들: [], 시간들: [], 오류: null };
         // 값을 못 읽어 끝난 단일 케이스(verify.unread)는 kit 이 test.skip(UNREAD) 로 끝낸다. 보류의 skipped 와 달리 확인을 못 한 것이라 빨강(수정할 케이스)으로 센다
         const 못읽음 = t.status === 'skipped' && [...(t.annotations ?? []), ...(t.results ?? []).flatMap((회) => 회.annotations ?? [])].some((a) => a.type === 'skip' && a.description === UNREAD);
-        판.상태들.push(못읽음 ? 'unexpected' : t.status);
-        if (못읽음 && 판.오류 === null) 판.오류 = '못 읽음: verify.unread 로 끝났다';
+        // 사라지는 문구 확인만 못 읽고 서버 확인은 Pass 면 보류의 skipped 처럼 초록으로 본다(5-stable-app.md "기다림" 3)
+        const 사라진 = 못읽음 ? 사라진문구만못읽음(절차확인들(t.results?.at(-1)?.attachments)) : null;
+        판.상태들.push(못읽음 && 사라진 === null ? 'unexpected' : t.status);
+        if (사라진 !== null) 판.사라진문구 = 사라진;
+        if (못읽음 && 사라진 === null && 판.오류 === null) 판.오류 = '못 읽음: verify.unread 로 끝났다';
         for (const 회 of t.results ?? []) {
           if (typeof 회.duration !== 'number') continue;
           판.시간들.push(회.duration);

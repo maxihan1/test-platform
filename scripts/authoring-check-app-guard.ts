@@ -1,6 +1,7 @@
 // 빠른 검사 앱 지침 검사 — kit 부품 대신 짠 스크롤 · 토스트 읽기, 금방 사라지는 문구 확인의 서버 근거, 기획서에만 항목의 해 본 기록, 기획서와 다름 문장을 쓴 시작 상태 확인 (도메인/작성-앱-배우기 "앱 작성 개선" 11)
 // MDA #16262 Fail · NA 의 원인 다섯은 지침에 있거나 kit 부품이 있는데 안 지킨 것이었다. 지침을 더해도 앞 작성이 쓴 도우미는 그대로라 kit 부품 규칙은 폴더 전체를 본다(원인 5)
 
+import { 사라지는문구확인인가 } from './authoring-vanishing.js';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -103,10 +104,6 @@ export function 앱주소경고(파일들: readonly 파일글[]): string[] {
   return 줄들;
 }
 
-// 금방 사라지는 문구 — 진행 창 · 스낵바 · 토스트 · "저장 중…" · "Downloading…". "안 뜬다"는 사라져도 맞는 판정이라 뺀다
-const 사라지는문구 = /스낵바|토스트|진행\s*(?:창|문구|표시|막대)|(?:중|ing)\s*(?:…|\.\.\.)/;
-// 사라졌나 · 닫혔나도 늦게 읽어도 맞는 판정이다
-const 부정문장 = /않는다|않음|없다|사라진다|사라짐|닫힌다/;
 const 로그부름 = /logcat|getLogs|앱로그/i;
 const 단계인가 = (n: ts.Node): n is ts.CallExpression =>
   ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'step' && n.expression.expression.getText() === 'test';
@@ -135,7 +132,7 @@ export function 문구근거없음(케이스파일들: readonly 파일글[], API
         if (API이름들.has(이름) || 받는 === 'request' || 받는 === 'admin' || 로그부름.test(이름)) 근거 = true;
         if (이름 === 'unread' && 받는 === 'verify') 못읽음 = true;
         const 첫 = x.arguments[0] === undefined ? null : 글값(x.arguments[0]);
-        if (ts.isIdentifier(x.expression) && 이름 === 'verify' && 첫 !== null && 사라지는문구.test(첫) && !부정문장.test(첫)) 걸린.push({ 문장: 첫, 줄: 줄번호(x) });
+        if (ts.isIdentifier(x.expression) && 이름 === 'verify' && 첫 !== null && 사라지는문구확인인가(첫)) 걸린.push({ 문장: 첫, 줄: 줄번호(x) });
       });
       const 빠진 = !근거 && !못읽음 ? '서버 · 로그 근거와 verify.unread 가' : !근거 ? '서버 · 로그 근거가' : !못읽음 ? 'verify.unread 가' : null;
       if (빠진 !== null)
