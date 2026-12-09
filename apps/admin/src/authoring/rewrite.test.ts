@@ -20,6 +20,7 @@ describe('다시쓰기나누기', () => {
 
     expect(r.excluded.inactive).toEqual(['MDA-FN-X-001', 'MDA-FN-X-002']);
     expect(r.excluded.noReq).toEqual(['MDA-FN-X-003']);
+    expect(r.excluded.changed).toEqual([]);
     expect(r.excluded.unconfirmed).toHaveLength(8);
     expect(r.requests.map((x) => x.cases.length)).toEqual([48, 44]);
     expect(r.requests.every((x) => x.id === null && x.cases.length <= 50)).toBe(true);
@@ -27,6 +28,12 @@ describe('다시쓰기나누기', () => {
       const 든요청 = r.requests.filter((x) => x.cases.some((c) => c.procId === `MDA-TP-${String(p)}`));
       expect(든요청).toHaveLength(1);
     }
+  });
+
+  it('연결된 요구사항이 기준 버전과 현재 버전에서 다르면 반영을 기다리는 케이스로 뺀다', () => {
+    const r = 다시쓰기나누기([후보('MDA-FN-A-001', { changed: true }), 후보('MDA-FN-A-002')], [], new Map());
+    expect(r.excluded.changed).toEqual(['MDA-FN-A-001']);
+    expect(r.requests.map((x) => x.cases.map((c) => c.tcId))).toEqual([['MDA-FN-A-002']]);
   });
 
   it('현재 버전에 없는 요구사항 번호만 연결된 케이스는 따를 문장이 없어 뺀다', () => {

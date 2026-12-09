@@ -96,11 +96,29 @@ describe.skipIf(process.env.DATABASE_URL === undefined)('기획서대로 다시 
     const res = await 보내기(고정.map(([t]) => t), true);
     expect(res.statusCode, res.body).toBe(200);
     const 몸 = res.json();
-    expect(몸.excluded).toEqual({ inactive: ['XRW-FN-005'], noReq: ['XRW-FN-006'], unconfirmed: ['XRW-FN-007'], open: [] });
+    expect(몸.excluded).toEqual({ inactive: ['XRW-FN-005'], changed: [], noReq: ['XRW-FN-006'], unconfirmed: ['XRW-FN-007'], open: [] });
     expect(몸.requests).toHaveLength(1);
     expect(몸.requests[0].id).toBeNull();
     expect(몸.requests[0].cases[0]).toEqual({ tcId: 'XRW-FN-001', name: 'XRW-FN-001 이름', procId: 'XRW-TP-001', procName: '글쓰기', reqs: [{ reqId: 'XRW-REQ-1', axis: '정상', text: '글을 올리면 목록 맨 위에 보인다' }] });
     expect(await 행수()).toBe(0);
+  });
+
+  it('기획서를 고치고 아직 반영하지 않았으면 그 요구사항에 연결된 케이스는 반영을 기다리는 케이스로 뺀다', async () => {
+    const p = await pool();
+    const 작성 = await 행넣기({ kind: 'AUTHOR', status: 'DONE', claimed_by: 'xrw', prd_version: 1 });
+    await 행넣기({ kind: 'MERGE', source_id: 작성, status: 'DONE', finished_at: new Date() });
+    const 바뀐 = [
+      { reqId: 'XRW-REQ-1', feature: '글쓰기', text: '글을 올리면 목록 맨 위에 1초 안에 보인다', status: 'CONFIRMED' },
+      { reqId: 'XRW-REQ-2', feature: '글쓰기', text: '투표 항목 수는 정해지지 않았다', status: 'NEEDS_CHECK' },
+    ];
+    await p.query(`INSERT INTO prd_version (service_id, version, items, last_no, source, saved_by, saved_by_name) VALUES ($1, 2, $2, 2, 'PERSON', 'xrw', 'xrw')`, [서비스, JSON.stringify(바뀐)]);
+    try {
+      const 몸 = (await 보내기(['XRW-FN-004', 'XRW-FN-006'], true)).json();
+      expect(몸.excluded.changed).toEqual(['XRW-FN-004']);
+      expect(몸.requests).toEqual([]);
+    } finally {
+      await p.query('DELETE FROM prd_version WHERE service_id = $1 AND version = 2', [서비스]);
+    }
   });
 
   it('보내면 작성 행이 서고 첫 요청은 그때 열린 작성을, 뒤 요청은 앞 요청까지 기다린다 — 50건 넘으면 나눈다', async () => {

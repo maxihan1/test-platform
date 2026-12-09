@@ -14,6 +14,7 @@ export function 제외줄들({ 제외, 프로시저 = false }: { 제외: 나눈�
   return (
     <div className="rw-ex hint">
       {!프로시저 ? null : <p>{t('테스트 프로시저는 나누지 않고 한 요청에 담습니다')}</p>}
+      {제외.changed.length === 0 ? null : <p>{t('기획서가 변경되어 반영을 기다리는 {수}건은 제외했습니다([테스트 업데이트]에서 반영합니다)', { 수: 제외.changed.length })}</p>}
       {제외.noReq.length === 0 ? null : <p>{t('연결된 요구사항이 없는 {수}건은 제외했습니다', { 수: 제외.noReq.length })}</p>}
       {제외.unconfirmed.length === 0 ? null : (
         <p>{t('확인 필요 요구사항에 연결된 {수}건은 제외했습니다(미확정 케이스는 화면 값 기준이라 다시 쓰지 않습니다)', { 수: 제외.unconfirmed.length })}</p>

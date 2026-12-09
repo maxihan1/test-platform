@@ -5,6 +5,7 @@ import type { PrdItem } from '@platform/kit';
 import type { FastifyInstance } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 
+import { 기준판 } from '../prd/store.js';
 import { 뿌리최신식 } from './chainSql.js';
 import { 사슬식, 최신식 } from './history.js';
 import { 열린작성 } from './openRoots.js';
@@ -26,7 +27,11 @@ function 본문읽기(본문: unknown, 접두사: string): { tcIds: string[]; dr
   return { tcIds, dryRun: b.dryRun === true };
 }
 
-/** 고른 케이스와 그 요구사항(표준 기획서 현재 버전의 문장 · 상태), 든 프로시저의 활성 케이스. 카탈로그에 없는 tcId 를 하나라도 주면 그것 */
+/**
+ * 선택한 케이스와 그 요구사항, 든 프로시저의 활성 케이스. 카탈로그에 없는 tcId 를 하나라도 주면 그것.
+ * 요구사항 문장 · 상태는 에이전트가 따르는 기준 버전(없으면 현재 버전)에서 읽는다 — 다시 쓰기는 삭제 작성처럼 기준 버전으로 실행한다(scripts/authoring-run.ts).
+ * 두 버전에서 문장 · 상태가 다른 요구사항에 연결된 케이스는 changed 로 표시한다
+ */
 async function 후보읽기(손: 읽는손, 서비스: number, tcIds: string[]): Promise<{ 후보들: 다시쓸후보[]; 프로시저케이스: Map<string, string[]> } | { 없음: string }> {
   // 트랜잭션 연결 하나로도 부르므로 차례로 묻는다 — 한 연결에 동시에 보내면 pg 가 막는다(pg@9)
   const 케이스 = await 손.query<{ tc_id: string; name: string; is_active: boolean; proc_id: string | null; proc_name: string | null }>(
@@ -35,14 +40,18 @@ async function 후보읽기(손: 읽는손, 서비스: number, tcIds: string[]):
   );
   const 요구 = await 손.query<{ tc_id: string; req_id: string; axis: string }>('SELECT tc_id, req_id, axis FROM req_case WHERE service_id = $1 AND tc_id = ANY($2::text[]) ORDER BY req_id', [서비스, tcIds]);
   const 판 = await 손.query<{ items: PrdItem[] }>('SELECT items FROM prd_version WHERE service_id = $1 ORDER BY version DESC LIMIT 1', [서비스]);
+  // ponytail: 기준판은 풀에서 따로 읽는다(트랜잭션 밖). 세우는 사이에 반영이 끝나면 한 버전 차이가 날 수 있다 — 그때는 집기 뒤 에이전트가 새 기준으로 실행한다
+  const 기준 = await 기준판(서비스);
   const 행들 = new Map(케이스.rows.map((r) => [r.tc_id, r]));
   const 없음 = tcIds.find((t) => !행들.has(t));
   if (없음 !== undefined) return { 없음 };
-  const 항목 = new Map((판.rows[0]?.items ?? []).map((x) => [x.reqId, x]));
+  const 지금항목 = new Map((판.rows[0]?.items ?? []).map((x) => [x.reqId, x]));
+  const 항목 = 기준 === null ? 지금항목 : new Map(기준.items.map((x) => [x.reqId, x]));
   const 후보들 = tcIds.map((t) => {
     const r = 행들.get(t)!;
     const reqs = 요구.rows.filter((q) => q.tc_id === t).map((q) => ({ reqId: q.req_id, axis: q.axis, text: 항목.get(q.req_id)?.text ?? null, status: 항목.get(q.req_id)?.status ?? null }));
-    return { tcId: t, name: r.name, active: r.is_active, procId: r.proc_id, procName: r.proc_name, reqs };
+    const changed = reqs.some((q) => q.text !== (지금항목.get(q.reqId)?.text ?? null) || q.status !== (지금항목.get(q.reqId)?.status ?? null));
+    return { tcId: t, name: r.name, active: r.is_active, procId: r.proc_id, procName: r.proc_name, reqs, changed };
   });
   const 프로시저들 = [...new Set(후보들.flatMap((c) => (c.procId === null ? [] : [c.procId])))];
   const 같은 = 프로시저들.length === 0 ? { rows: [] } : await 손.query<{ tc_id: string; proc_id: string }>('SELECT tc_id, proc_id FROM test_case WHERE is_active AND proc_id = ANY($1::text[])', [프로시저들]);

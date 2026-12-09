@@ -41,7 +41,7 @@ const 나눔: 나눈결과 = {
     },
     { id: null, cases: [{ tcId: 'XEW-003', name: 'XEW-003 케이스', procId: null, procName: null, reqs: [요구('XEW-REQ-003', '셋째 요구사항 문장')] }] },
   ],
-  excluded: { inactive: ['XEW-004'], noReq: ['XEW-005', 'XEW-006'], unconfirmed: ['XEW-007'], open: [{ tcId: 'XEW-008', requestId: 90 }] },
+  excluded: { inactive: ['XEW-004'], changed: ['XEW-009'], noReq: ['XEW-005', 'XEW-006'], unconfirmed: ['XEW-007'], open: [{ tcId: 'XEW-008', requestId: 90 }] },
 };
 
 describe('목록 선택 바의 기획서대로 다시 쓰기', () => {
@@ -60,6 +60,7 @@ describe('목록 선택 바의 기획서대로 다시 쓰기', () => {
     expect(상자.getByText('연결된 요구사항이 없는 2건은 제외했습니다')).toBeTruthy();
     expect(상자.getByText(/확인 필요 요구사항에 연결된 1건은 제외했습니다/)).toBeTruthy();
     expect(상자.getByText('비활성 1건은 제외했습니다')).toBeTruthy();
+    expect(상자.getByText('기획서가 변경되어 반영을 기다리는 1건은 제외했습니다([테스트 업데이트]에서 반영합니다)')).toBeTruthy();
     expect(상자.getByText('다른 작성 요청이 수정 중인 1건은 제외했습니다 (작성 요청 90번)')).toBeTruthy();
     expect(상자.getByText('작성 요청 1 · 2건')).toBeTruthy();
     expect(상자.getByText('XEW-TP-001')).toBeTruthy();
@@ -77,7 +78,7 @@ describe('목록 선택 바의 기획서대로 다시 쓰기', () => {
   });
 
   it('모두 선택이면 목록 조건의 모든 쪽을 모은 tcId 로 미리 본다', async () => {
-    const 호출 = vi.spyOn(api, 'authoringRewrite').mockResolvedValue({ requests: [], excluded: { inactive: [], noReq: [], unconfirmed: [], open: [] } });
+    const 호출 = vi.spyOn(api, 'authoringRewrite').mockResolvedValue({ requests: [], excluded: { inactive: [], changed: [], noReq: [], unconfirmed: [], open: [] } });
     const 쪽모으기 = vi.fn().mockResolvedValue({ 모은: [케이스('XEW-001'), 케이스('XEW-002')], 잘렸나: true });
     render(<고른것다시쓰기 service="XEW" 고른={고름()} 모두 건수={103} 쪽모으기={쪽모으기} 다되면={() => {}} />);
 
@@ -104,7 +105,7 @@ describe('상세의 기획서대로 다시 쓰기', () => {
   it('눌러서 지금 기대 결과와 따를 요구사항을 두 칸으로 보이고 보낸다', async () => {
     const 한건: 나눈결과 = {
       requests: [{ id: null, cases: [{ tcId: 'XEW-001', name: '케이스', procId: 'XEW-TP-004', procName: '글쓰기', reqs: [요구('XEW-REQ-242', '서버는 같은 항목이 있는 투표를 받지 않는다')] }] }],
-      excluded: { inactive: [], noReq: [], unconfirmed: [], open: [] },
+      excluded: { inactive: [], changed: [], noReq: [], unconfirmed: [], open: [] },
     };
     const 호출 = vi.spyOn(api, 'authoringRewrite').mockImplementation(async (_s, _t, dryRun) => (dryRun ? 한건 : { ...한건, requests: [{ ...한건.requests[0]!, id: 77 }] }));
     render(<케이스다시쓰기 row={케이스('XEW-001', { verifyStatements: ['[새 게시물] 화면 투표 옵션이 노출된다'] })} service="XEW" />);
@@ -123,7 +124,7 @@ describe('상세의 기획서대로 다시 쓰기', () => {
   });
 
   it('제외되면 보내기 버튼 없이 이유 한 줄만 보인다', async () => {
-    vi.spyOn(api, 'authoringRewrite').mockResolvedValue({ requests: [], excluded: { inactive: [], noReq: ['XEW-001'], unconfirmed: [], open: [] } });
+    vi.spyOn(api, 'authoringRewrite').mockResolvedValue({ requests: [], excluded: { inactive: [], changed: [], noReq: ['XEW-001'], unconfirmed: [], open: [] } });
     render(<케이스다시쓰기 row={케이스('XEW-001')} service="XEW" />);
 
     fireEvent.click(screen.getByRole('button', { name: '기획서대로 다시 쓰기' }));
