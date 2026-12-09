@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { 돌린판 } from './authoring-gate3.js';
-import { 다름말, 다름읽기, 다름케이스들, 다름파일, 맞대기다름들, 맞대기다름이름, 맞대기다름적기 } from './authoring-app-differs.js';
+import { 다름말, 다름읽기, 다름케이스들, 다름파일, 다름표시거르기, 맞대기다름들, 맞대기다름이름, 맞대기다름적기 } from './authoring-app-differs.js';
 import { 빨강줄적기 } from './authoring-proc-rerun.js';
 
 let 폴더 = '';
@@ -151,5 +151,50 @@ describe('맞대기다름적기 — 실행 명령이 표시 파일에 적는다'
     expect(다름읽기(결과폴더)).toEqual(new Set(['MDA-FN-COMPOSE-071']));
     맞대기다름적기(결과폴더, 트리, 자료);
     expect(다름읽기(결과폴더)).toEqual(new Set());
+  });
+});
+
+describe('다름표시거르기 — 실행 명령이 기준 밖 표시를 뺀다', () => {
+  const 표 = [
+    '## 요구사항',
+    '',
+    '| 요구 | 축 | 항목 | 전제 | 조작 | 결과 | 출처 | tcId | 작성 시점 |',
+    '|---|---|---|---|---|---|---|---|---|',
+    '| 1 | 정상 | N1 | 로그인 상태 | 저장 | "저장됨" 이 노출된다 | MDA-REQ-001 | MDA-FN-A-001 | 2026-12-09 |',
+    '| 2 | 정상 | N1 | 로그인 상태 | 로그인 | 홈이 노출된다 | MDA-REQ-002 | MDA-FN-A-002 | 2026-12-09 |',
+    '| 3 | 예외 | E1 | 로그인 상태 | 빈 값 저장 | "필수" 가 노출된다 | MDA-REQ-003 · 오류 추정 — 빈 값 | MDA-FN-A-003 | 2026-12-09 |',
+    '| 4 | 정상 | N1 | 로그인 상태 | 목록 | 목록이 노출된다 | MDA-REQ-004 · 보류 — 3번 Fail | MDA-FN-A-004 | 2026-12-09 |',
+    '| 5 | 정상 | N1 | 로그인 상태 | 저장 | 홈이 노출된다 | MDA-REQ-005 | MDA-FN-A-005 | 2026-12-09 |',
+    '| 6 | 예외 | E1 | 로그인 상태 | 저장 | 오류 창이 노출된다 | MDA-REQ-006 · 모킹 — 저장 500 | MDA-FN-A-007 | 2026-12-09 |',
+  ].join('\n');
+  const 줄 = (tcId: string, 오류: string | null) => ({ 파일: 'mda/MDA-TP-001.spec.ts', tcId, 수정: 1, 오류, 실행: 1 });
+
+  it('마지막 판정이 확인 문장 Fail 이 아니거나 오류 추정 · 보류 · 모킹 줄이면 표시 파일에서 빼고 이유를 돌려준다', () => {
+    폴더 = mkdtempSync(join(tmpdir(), 'app-differs-filter-'));
+    const [결과폴더, 트리] = [join(폴더, 'gate3'), join(폴더, 'tree')];
+    mkdirSync(결과폴더, { recursive: true });
+    mkdirSync(join(트리, 'docs', 'cases'), { recursive: true });
+    writeFileSync(join(트리, 'docs', 'cases', 'MDA.md'), 표);
+    const 값다름 = (문장: string) => `검증 실패: ${문장} (기대 "a" · 화면 "b")`;
+    빨강줄적기(결과폴더, 'gate3-app', [
+      줄('MDA-FN-A-001', 값다름('"저장됨" 이 노출된다')),
+      줄('MDA-FN-A-002', 'TimeoutError: 30000ms exceeded'),
+      줄('MDA-FN-A-003', 값다름('"필수" 가 노출된다')),
+      줄('MDA-FN-A-004', 값다름('목록이 노출된다')),
+      줄('MDA-FN-A-005', 값다름('홈이 노출된다')),
+      줄('MDA-FN-A-005', null),
+      줄('MDA-FN-A-007', 값다름('오류 창이 노출된다')),
+    ]);
+    writeFileSync(다름파일(결과폴더), ['MDA-FN-A-001 문구 띄어쓰기 다름', 'MDA-FN-A-002', 'MDA-FN-A-003', 'MDA-FN-A-004', 'MDA-FN-A-005', 'MDA-FN-A-006', 'MDA-FN-A-007'].join('\n') + '\n');
+    expect(다름표시거르기(결과폴더, 트리, 'gate3-app')).toEqual([
+      'MDA-FN-A-002 — 마지막 Fail 이 확인 문장 Fail 이 아니다(TimeoutError: 30000ms exceeded)',
+      'MDA-FN-A-003 — 오류 추정 줄이다. 결과 요약 "오류 추정:" 줄에 싣는다',
+      'MDA-FN-A-004 — 보류 줄이다',
+      'MDA-FN-A-005 — 마지막 판정이 Pass 다',
+      'MDA-FN-A-006 — 실행 기록에 Fail 이 없다',
+      'MDA-FN-A-007 — 모킹 줄이다',
+    ]);
+    expect(readFileSync(다름파일(결과폴더), 'utf8')).toBe('MDA-FN-A-001 문구 띄어쓰기 다름\n');
+    expect(다름표시거르기(결과폴더, 트리, 'gate3-app')).toEqual([]);
   });
 });

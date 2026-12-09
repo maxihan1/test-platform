@@ -56,6 +56,45 @@ export function 맞대기다름들(맞대기글: string | null, 케이스표: (�
   return new Map([...출처들].filter(([, 요구들]) => 요구들.length > 0 && 요구들.every((r) => 다름.has(r))).map(([t, 요구들]) => [t, [...new Set(요구들)]]));
 }
 
+// 출처 칸 표시 — 이 줄의 기대 결과는 기획서가 아니라 점검 목록 · 보류 · 가짜 응답에서 왔다 (tpx-cases wording.md "출처 칸의 상태 표시")
+const 표시밖줄: readonly [RegExp, string][] = [
+  [/오류 추정 — /, '오류 추정 줄이다. 결과 요약 "오류 추정:" 줄에 싣는다'],
+  [/보류 — /, '보류 줄이다'],
+  [/모킹 — /, '모킹 줄이다'],
+];
+
+/**
+ * AI 가 적은 기획서와 다름 표시 가운데 기준 밖 줄을 표시 파일에서 빼고 `<tcId> — <이유>` 를 돌려준다. 디바이스 실행 명령이 부를 때마다 먼저 한 번 부른다.
+ * 기준은 정본 6-gates.md "Fail 을 가르는 순서" 3 — 가장 늦은 판정이 확인 문장 Fail(`검증 실패:`)이고 출처가 기획서 항목인 줄이다.
+ * 뺀 케이스는 다시 실행되고 Fail 로 센다. 그대로 두면 [결함 판정]에 "기획서와 다름" 으로 올라가 [화면이 맞음]이 엉뚱한 PRD 수정 요청을 만든다(MDA #16272 28건 중 5건 · 2026-12-09 사용자)
+ */
+export function 다름표시거르기(결과폴더: string, 트리: string, 기록머리: string): string[] {
+  const 파일 = 다름파일(결과폴더);
+  if (!existsSync(파일)) return [];
+  const 늦은 = new Map(빨강줄읽기(결과폴더, 기록머리).map((x) => [x.tcId ?? x.파일.split('/').pop()!.replace(/\.spec\.ts$/, ''), x.오류] as const));
+  const 표들 = new Map<string, Record<string, string>[]>();
+  const 출처들 = (tcId: string): string[] => {
+    const 접두사 = tcId.split('-')[0]!;
+    if (!표들.has(접두사)) 표들.set(접두사, 표읽기(안전히읽기(join(트리, 'docs', 'cases'), `${접두사}.md`, 4_000_000) ?? '', '요구사항'));
+    return 표들.get(접두사)!.filter((r) => 백틱벗기기(r['tcId'] ?? '') === tcId).map((r) => r['출처'] ?? '');
+  };
+  const 남길: string[] = [];
+  const 뺀: string[] = [];
+  for (const 줄 of readFileSync(파일, 'utf8').split('\n')) {
+    const tcId = 줄.trim().split(/\s+/)[0] ?? '';
+    if (tcId === '') continue;
+    const 오류 = 늦은.get(tcId);
+    const 밖 = 표시밖줄.find(([식]) => 출처들(tcId).some((출처) => 식.test(출처)))?.[1];
+    const 이유 =
+      밖 ??
+      (오류 === undefined ? '실행 기록에 Fail 이 없다' : 오류 === null ? '마지막 판정이 Pass 다' : !오류.startsWith('검증 실패:') ? `마지막 Fail 이 확인 문장 Fail 이 아니다(${오류.split('\n')[0]!.slice(0, 80)})` : null);
+    if (이유 === null) 남길.push(줄);
+    else 뺀.push(`${tcId} — ${이유}`);
+  }
+  if (뺀.length > 0) writeFileSync(파일, 남길.map((l) => `${l}\n`).join(''));
+  return 뺀;
+}
+
 /** 실행 명령이 비교 표에서 가려 적은 tcId */
 export const 맞대기표시읽기 = (결과폴더: string): Set<string> => new Set(첫단어들(맞대기다름파일(결과폴더)));
 
