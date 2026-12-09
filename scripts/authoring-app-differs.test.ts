@@ -169,7 +169,7 @@ describe('다름표시거르기 — 실행 명령이 기준 밖 표시를 뺀다
   ].join('\n');
   const 줄 = (tcId: string, 오류: string | null) => ({ 파일: 'mda/MDA-TP-001.spec.ts', tcId, 수정: 1, 오류, 실행: 1 });
 
-  it('마지막 판정이 확인 문장 Fail 이 아니거나 오류 추정 · 보류 · 모킹 줄이면 표시 파일에서 빼고 이유를 돌려준다', () => {
+  it('마지막 판정이 확인 문장 Fail 이 아니거나 오류 추정 · 보류 · 모킹 줄이면 표시 파일에서 빼고 이유를 돌려준다. 실행 기록이 없는 표시는 둔다', () => {
     폴더 = mkdtempSync(join(tmpdir(), 'app-differs-filter-'));
     const [결과폴더, 트리] = [join(폴더, 'gate3'), join(폴더, 'tree')];
     mkdirSync(결과폴더, { recursive: true });
@@ -191,10 +191,9 @@ describe('다름표시거르기 — 실행 명령이 기준 밖 표시를 뺀다
       'MDA-FN-A-003 — 오류 추정 줄이다. 결과 요약 "오류 추정:" 줄에 싣는다',
       'MDA-FN-A-004 — 보류 줄이다',
       'MDA-FN-A-005 — 마지막 판정이 Pass 다',
-      'MDA-FN-A-006 — 실행 기록에 Fail 이 없다',
       'MDA-FN-A-007 — 모킹 줄이다',
     ]);
-    expect(readFileSync(다름파일(결과폴더), 'utf8')).toBe('MDA-FN-A-001 문구 띄어쓰기 다름\n');
+    expect(readFileSync(다름파일(결과폴더), 'utf8')).toBe('MDA-FN-A-001 문구 띄어쓰기 다름\nMDA-FN-A-006\n');
     expect(다름표시거르기(결과폴더, 트리, 'gate3-app')).toEqual([]);
   });
 });
