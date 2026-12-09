@@ -1,6 +1,7 @@
 // 빠른 검사 앱 지침 검사 — kit 부품 대신 짠 스크롤 · 토스트 읽기, 금방 사라지는 문구 확인의 서버 근거, 기획서에만 항목의 해 본 기록, 기획서와 다름 문장을 쓴 시작 상태 확인 (도메인/작성-앱-배우기 "앱 작성 개선" 11)
 // MDA #16262 Fail · NA 의 원인 다섯은 지침에 있거나 kit 부품이 있는데 안 지킨 것이었다. 지침을 더해도 앞 작성이 쓴 도우미는 그대로라 kit 부품 규칙은 폴더 전체를 본다(원인 5)
 
+import { 사라지는문구확인인가 } from './authoring-vanishing.js';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -102,17 +103,14 @@ export function 앱주소경고(파일들: readonly 파일글[]): string[] {
   return 줄들;
 }
 
-// 금방 사라지는 문구 — 진행 창 · 스낵바 · 토스트 · "저장 중…" · "Downloading…". "안 뜬다"는 사라져도 맞는 판정이라 뺀다
-const 사라지는문구 = /스낵바|토스트|진행\s*(?:창|문구|표시|막대)|(?:중|ing)\s*(?:…|\.\.\.)/;
-// 사라졌나 · 닫혔나도 늦게 읽어도 맞는 판정이다
-const 부정문장 = /않는다|않음|없다|사라진다|사라짐|닫힌다/;
 const 로그부름 = /logcat|getLogs|앱로그/i;
 const 단계인가 = (n: ts.Node): n is ts.CallExpression =>
   ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'step' && n.expression.expression.getText() === 'test';
 
 /**
- * 사라지는 문구를 확인하는 `test.step` 에 서버 결과 · 앱 로그 근거가 있나 — 근거는 `verify.note` · API 도우미 부르기 · `request` / `admin` 부르기 · logcat 읽기다.
- * 문구를 못 잡으면 그 동작이 일어났는지로 판정한다(tpx-cases 5-stable-app.md "기다림" · MDA TP-189 · 200 · 205)
+ * 사라지는 문구를 확인하는 `test.step` 에 서버 · 로그 근거(API 도우미 부르기 · `request` / `admin` 부르기 · logcat 읽기)와 `verify.unread` 가 둘 다 있나.
+ * 문구를 못 잡으면 그 확인 문장은 못 읽음(NA)으로 남기고, 동작이 일어났는지는 따로 확인 문장으로 판정한다(tpx-cases 5-stable-app.md "기다림").
+ * `verify.note` 로 같은 문장을 Pass 로 두던 12-08 규칙은 QA 리포트에 "스낵바 노출 Pass" 로 보여 뒤집었다(2026-12-09 사용자 · MDA 34건)
  */
 export function 문구근거없음(케이스파일들: readonly 파일글[], API이름들: ReadonlySet<string>): string[] {
   const 줄들: string[] = [];
@@ -123,17 +121,22 @@ export function 문구근거없음(케이스파일들: readonly 파일글[], API
       if (몸 === undefined) return;
       const 걸린: { 문장: string; 줄: number }[] = [];
       let 근거 = false;
+      let 못읽음 = false;
       // 안쪽 단계는 따로 본다. 바깥 단계의 준비 부르기가 안쪽 확인의 근거가 되지 않게 한다
       훑기(몸, (x) => {
         if (단계인가(x)) return false;
         if (!ts.isCallExpression(x)) return;
         const 이름 = 부른이름(x);
         const 받는 = ts.isPropertyAccessExpression(x.expression) ? x.expression.expression.getText() : '';
-        if ((이름 === 'note' && 받는 === 'verify') || API이름들.has(이름) || 받는 === 'request' || 받는 === 'admin' || 로그부름.test(이름)) 근거 = true;
+        if (API이름들.has(이름) || 받는 === 'request' || 받는 === 'admin' || 로그부름.test(이름)) 근거 = true;
+        if (이름 === 'unread' && 받는 === 'verify') 못읽음 = true;
         const 첫 = x.arguments[0] === undefined ? null : 글값(x.arguments[0]);
-        if (ts.isIdentifier(x.expression) && 이름 === 'verify' && 첫 !== null && 사라지는문구.test(첫) && !부정문장.test(첫)) 걸린.push({ 문장: 첫, 줄: 줄번호(x) });
+        if (ts.isIdentifier(x.expression) && 이름 === 'verify' && 첫 !== null && 사라지는문구확인인가(첫)) 걸린.push({ 문장: 첫, 줄: 줄번호(x) });
       });
-      if (!근거) for (const g of 걸린) 줄들.push(`${f.경로}:${g.줄} — "${g.문장.slice(0, 50)}" 은 금방 사라지는 문구인데 같은 단계에 서버 결과 · 앱 로그 근거가 없다. 문구를 못 잡으면 그 동작이 서버에 반영됐는지(API 도우미) · logcat 줄로 판정하고 verify.note 로 남긴다`);
+      const 빠진 = !근거 && !못읽음 ? '서버 · 로그 근거와 verify.unread 가' : !근거 ? '서버 · 로그 근거가' : !못읽음 ? 'verify.unread 가' : null;
+      if (빠진 !== null)
+        for (const g of 걸린)
+          줄들.push(`${f.경로}:${g.줄} — "${g.문장.slice(0, 50)}" 은 금방 사라지는 문구인데 같은 단계에 ${빠진} 없다. 동작이 서버에 반영됐는지(API 도우미 · logcat)를 따로 확인 문장으로 판정하고, 문구를 못 읽으면 그 확인 문장은 verify.unread 로 남긴다. verify.note 로 Pass 처리하지 않는다`);
     });
   return 줄들;
 }

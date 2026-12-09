@@ -1,4 +1,4 @@
-// 빠른 검사 명령 — 빠진 요구 · 타입 · 케이스 형식 · 케이스와 요구 목록 맞춰 보기 · 확인 하나에 값 하나 · 케이스 모양 · 비밀번호 노출 점검을 한 번에 돌리고 틀린 것만 찍는다 (SPEC 도메인/작성 §3.6 「빠른 검사 명령」)
+// 빠른 검사 명령 — 빠진 요구 · 타입 · 케이스 형식 · 케이스와 요구 목록 맞춰 보기 · 기대 결과 근거 · 확인 하나에 값 하나 · 케이스 모양 · 비밀번호 노출 점검을 한 번에 돌리고 틀린 것만 찍는다 (SPEC 도메인/작성 §3.6 「빠른 검사 명령」)
 // 자식이 검사 명령을 하나씩 부르고 긴 로그를 읽고, 맞춰 보기는 417건을 눈으로 하던 일이다. 비밀번호 점검은 문서의 프로그램을 매번 베껴 만들었다
 // 실행: npm run authoring:check -- 마지막 <원장 사본> <접두사> <폴더> [더 볼 경로…] | 보조 <케이스 파일…> | 비밀번호 <경로…> | 계획 <폴더>
 
@@ -32,6 +32,7 @@ import { 작성글검사 } from './authoring-words.js';
 import { 케이스조각들 } from './authoring-proc-pieces.js';
 import { 절검사 } from './authoring-proc-table.js';
 import { 기준글읽기, 품질검사들 } from './authoring-check-quality.js';
+import { 기대결과근거결과 } from './authoring-check-expected.js';
 import { 교대알림찍기 } from './authoring-main-handoff.js';
 import { 계획검사, 계획읽기, 계획파일, 줄번호 } from '../apps/admin/src/catalog/devicePlan.js';
 
@@ -160,6 +161,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     const 어긋남 = existsSync(join(트리, 표)) ? 맞춰보기(readFileSync(join(트리, 표), 'utf8'), 문장들, 볼) : [`목록 ${표} 이 없다`];
     const 못좁힘 = 바뀐 !== null && '까닭' in 바뀐 ? `바뀐 파일을 못 읽어 케이스 전체를 봤다 — ${바뀐.까닭}` : undefined;
     결과들.push({ 이름: '케이스와 요구 목록 맞춰 보기', ok: 어긋남.length === 0, 줄들: 어긋남, 머리: 볼 === undefined ? 못좁힘 : `이번에 바뀐 케이스 ${볼.size}건만 봤다` });
+    // 결과 칸이 출처 항목에서 왔나 — 맞춰 보기는 표 → 코드 글자만 본다 (작성-에이전트.md "빠른 검사 명령" · 2026-12-09 사용자)
+    결과들.push(...기대결과근거결과(트리, 원장, 접두사));
     const 묶음 = 묶은확인들(문장들, 볼);
     결과들.push({ 이름: '확인 하나에 값 하나', ok: 묶음.length === 0, 줄들: 묶음 });
     // 바뀐 파일을 못 읽으면 앞 작성 케이스까지 섞여 경고만 — 이 검사가 생기기 전 케이스를 이번 작성에 고치게 하지 않는다

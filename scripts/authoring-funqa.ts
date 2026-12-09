@@ -25,6 +25,15 @@ export const 설계마감ms = 30 * 60_000;
 /** 시뮬 프로세스 수 — 화면 예상 시간도 이 수로 나눈다 */
 export const 동시 = 4;
 export const 단계표지 = { 설계: 'fun QA 엔진 설계', 시뮬: 'fun QA 시뮬레이션', 실제: 'fun QA 실제 플레이', 리포트: 'fun QA 리포트' } as const;
+/**
+ * fun QA 표지는 진척 표와 서버 단계 글(stage)에 같이 적는다 — [측정] 카드는 stage 로 지금 단계를 켠다.
+ * 진척 표에만 적으면 stage 가 "케이스를 만드는 중"에 머물러 카드가 아무 단계도 안 켠다(12-09 #16381). 못 올리면 박동이 같은 글을 다시 보낸다.
+ * 다음 일(자식 · 시뮬)을 띄우기 전에 저장을 기다린다 — 진척 없는 단계 글이 자식 박동보다 늦게 닿으면 서버가 childRunning 을 내려 [측정 중단]이 안 먹힌다
+ */
+export const 표지잇기 = (진척표지: (이름: string) => void, 단계: (글: string) => Promise<unknown>) => async (이름: string): Promise<void> => {
+  진척표지(이름);
+  await 단계(이름).catch((e: unknown) => console.error(`[작성] fun QA 단계 글을 못 올렸다(${이름}): ${e instanceof Error ? e.message : String(e)}`));
+};
 
 /** 작성 요청 params 의 맵 · 인원 선택 — 결정 47 전 요청이면 null */
 export function 선택읽기(params: unknown): 선택 | null {
@@ -163,7 +172,7 @@ export interface 흐름손<R> {
   /** 세션이 멈춤 · 한도 · 시간초과로 끝났나 — 그렇다면 흐름을 그치고 그 결과로 끝낸다 */
   그쳤나: (r: R) => boolean;
   거두기: () => Promise<boolean>;
-  표지: (이름: string) => void;
+  표지: (이름: string) => Promise<void>;
   /** 진척 · 멈춤 신호를 받으며 코드 단계를 실행한다(박동.자식동안) */
   동안: <T>(일: (신호: AbortSignal) => Promise<T>) => Promise<T>;
   알린다: (글: string) => void;
@@ -216,7 +225,7 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   // 앞 작성의 게임 파일이 없는 맵은 세션을 띄워도 설계를 못 쓴다 — claude 를 부르기 전에 닫는다
   const 없는 = 파일없는맵(o.자료, 고른.maps);
   if (없는.length > 0) return { 띄움: null, 몸: { status: 'FAILED', error: `${없는.join(' · ')} 의 시뮬 입력(game-calc) 이나 심기 지도(game-nav)가 없다 — 같은 빌드로 게임 기능 작성을 먼저 한다` } };
-  o.표지(단계표지.설계);
+  await o.표지(단계표지.설계);
   let 띄움: R = await o.설계세션(설계프롬프트(o.접두사, o.자료, 고른, 맵이름), false);
   if (o.그쳤나(띄움) || !(await o.거두기())) return { 띄움, 몸: null };
   let 걸림 = await 검사실행(o.자료, '설계', o.자식, o.임시);
@@ -226,7 +235,7 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
     걸림 = await 검사실행(o.자료, '설계', o.자식, o.임시);
     if (걸림.length > 0) return { 띄움, 몸: { status: 'FAILED', error: `fun QA 시뮬 설계 검사를 두 번 통과하지 못했다 — ${걸림.slice(0, 5).join(' / ')}` } };
   }
-  o.표지(단계표지.시뮬);
+  await o.표지(단계표지.시뮬);
   const 실행 = await o.동안((신호) => 맵나눠실행(o.자료, 고른.maps, o.자식, o.임시, 신호, o.알린다));
   if ('까닭' in 실행) return { 띄움, 몸: { status: 'FAILED', error: `fun QA 시뮬레이션을 못 끝냈다 — ${실행.까닭}` } };
   const 설 = 읽기<설계>(설계파일(o.자료))!;
@@ -245,7 +254,7 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   const 플레이할 = 할.length > 0 && (o.params as { play?: unknown }).play !== false;
   if (플레이할 && (typeof o.실제세션 === 'string' || 작전 === null)) for (const c of 할) 실제들.set(c.맵, 못함(typeof o.실제세션 === 'string' ? o.실제세션 : '최선 작전을 만들지 못해 플레이하지 못했습니다'));
   else if (플레이할 && 작전 !== null && typeof o.실제세션 !== 'string') {
-    o.표지(단계표지.실제);
+    await o.표지(단계표지.실제);
     // 실제 플레이는 덧붙이는 확인이다 — 여기서 던져도 몇 시간 돈 시뮬 리포트는 올린다
     try {
       const 해시들 = 따라갈쓰기(o.자료, 작전, o.자식);
@@ -260,7 +269,7 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
       for (const c of 할) if (!실제들.has(c.맵)) 실제들.set(c.맵, 못함(왜));
     }
   }
-  o.표지(단계표지.리포트);
+  await o.표지(단계표지.리포트);
   const 리포트 = 리포트만들기(실행.결과들, 설, 맵이름, o.접두사, 실제들);
   const 검 = 리포트검사(리포트, o.접두사);
   // 작전은 끝내기 본문 상한(413) · 모양 거절이면 authoring-io-reject 가 이 칸만 빼고 다시 보낸다 — 리포트는 남는다

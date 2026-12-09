@@ -136,6 +136,16 @@ describe('마지막 전체 돌려 보기 경고 (작성 §3.6 · 2026-10-26 사�
     expect(파일상태보기(읽음.판들.get('mkt/A.spec.ts\0desktop'), 앞수정).셋).toBe(false);
   });
 
+  it('사라지는 문구 확인만 못 읽고 서버 확인은 Pass 인 단일 케이스는 빨강으로 안 세고 그 문장을 남긴다 (5-stable-app.md "기다림" 3)', () => {
+    const 절차 = { assertions: [{ statement: '고정 글이 1건 늘어난다', status: 'PASS' }, { statement: '"고정됨" 스낵바가 노출된다', status: 'NA' }] };
+    const 기록 = JSON.stringify({
+      config: { workers: 1, metadata: { slowApi: true } },
+      stats: { startTime: 시작 },
+      suites: [{ file: 'mkt/A.spec.ts', specs: [{ tests: [{ projectName: 'desktop', status: 'skipped', annotations: [{ type: 'skip', description: 'UNREAD' }], results: [{ duration: 1000, attachments: [{ name: 'platform-step', body: Buffer.from(JSON.stringify(절차)).toString('base64') }] }] }] }] }],
+    });
+    expect(판들읽기([끝(기록)])!.판들.get('mkt/A.spec.ts\0desktop')).toMatchObject([{ 상태들: ['skipped'], 오류: null, 사라진문구: '"고정됨" 스낵바가 노출된다' }]);
+  });
+
   it('기록이 없거나 깨졌으면 경고', () => {
     expect(끝돌려보기경고([], 수정('mkt/A.spec.ts'))).toMatch(/^⚠️ 마지막 전체 돌려 보기가 규칙대로 돌지 않았다 — 돌려 본 기록이 없다/);
     expect(끝돌려보기경고([끝('{깨짐')], 수정('mkt/A.spec.ts'))).toMatch(/기록을 못 읽었다/);

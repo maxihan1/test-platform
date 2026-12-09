@@ -62,7 +62,7 @@ import { 도우미가져오기, 도우미남기기 } from './authoring-learn-hel
 import { 번호달기, 학습끝줄 } from './authoring-learn-io.js';
 import { 지금빌드, 화면만못옮김 } from './authoring-learn-prd.js';
 import { 게임파일가져오기, 게임파일남기기, 남긴빌드 } from './authoring-game-carry.js';
-import { 설계마감ms, 선택읽기, 실제세션만들기, 펀QA시작막힘, 펀QA흐름 } from './authoring-funqa.js';
+import { 설계마감ms, 선택읽기, 실제세션만들기, 펀QA시작막힘, 펀QA흐름, 표지잇기 } from './authoring-funqa.js';
 import { 실제마감ms } from './authoring-funqa-real.js';
 import { 펀QA인가 } from '../apps/admin/src/authoring/funQa.js';
 import { 원래측정 } from '../apps/admin/src/authoring/funQaPlan.js';
@@ -311,7 +311,8 @@ async function 사본에서(
   const 화면지도 = 것.target === undefined ? null : 화면지도준비({ 깃, 기준, 서비스, 폴더: 케이스자리, 자료폴더: 자리.자료, 화면만: 화면만인가(것, 자료들), 건너뛸: 것.target.skipScreens });
   if (화면지도 !== null && '막힘' in 화면지도) return void (await 손.끝내기({ status: 'FAILED', error: `테스트가 이미 확인한 화면을 못 셌다 — ${화면지도.막힘}` }));
   if (화면지도?.경고) console.error(`[작성] ${것.id}번 — 바뀐 화면 케이스 지도: ${화면지도.경고}`);
-  await 손.단계('케이스를 만드는 중');
+  // fun QA 는 케이스를 만들지 않는다 — 단계 글은 펀QA흐름 표지(엔진 설계 · 시뮬레이션 · …)가 적는다
+  if (!펀QA) await 손.단계('케이스를 만드는 중');
   if (박동.멈추라했다()) return void (await 손.끝내기({ status: 'STOPPED', stopReason: 'USER' }));
   // 환경은 **통째로** 준다. 피그마 토큰은 자식에게만, GitHub 자격증명과 에이전트 토큰은 뺀다.
   // 임시 자리는 작업마다 따로 — 공용 /tmp 면 같은 자리 uid 를 받은 다음 건이 앞 건이 심은 캐시를 돌린다.
@@ -481,7 +482,7 @@ async function 사본에서(
       도우미가져오기: () => void 파일잇기(() => 도우미가져오기({ 바탕: 판.바탕, 접두사: 서비스, 트리: 자리.트리, 폴더: 케이스자리 }, 자식), '앞 작성이 배운 조작 도우미를 가져왔다 —'),
       띄우기: (글) => 설계세션(글, false, 실제마감ms), 멈췄나: () => 박동.멈추라했다() || 멈춤.까닭 !== null,
     }),
-    설계세션, 그쳤나, 거두기: () => 자식거두기(자식), 표지: (이름) => 누적.표지(이름), 동안: (일) => 박동.자식동안(재기, 일), 알린다,
+    설계세션, 그쳤나, 거두기: () => 자식거두기(자식), 표지: 표지잇기((이름) => 누적.표지(이름), (글) => 손.단계(글)), 동안: (일) => 박동.자식동안(재기, 일), 알린다,
   }).finally(() => (링크끄기(), 늘리기끄기()));
   // 세션을 띄우기 전에 끝난 fun QA(지도 · 게임 파일 없음)는 안 뜬 세션으로 둔다 — 사용량 보고를 건너뛰고 아래에서 그 본문으로 닫는다
   const 안뜬세션: 띄운결과 = { 돌린것: { 코드: null, 낸것: '', 오류: '', 시간초과: false, 멈춤으로죽음: false }, 크레딧으로: false, 앞낸것: [] };
