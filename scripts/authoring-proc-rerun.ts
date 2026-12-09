@@ -1,4 +1,4 @@
-// 폰 돌려 보기의 가운데부터 다시 돌기 몫 — 시작 케이스 고르기 · 끝 한 바퀴 · Fail 누적 3번 제외 · 반복 횟수 (SPEC 도메인/작성-프로시저.md "돌려 보기" · AIM-F5-01 · ARL-F2-01)
+// 폰 돌려 보기의 가운데부터 다시 돌기 몫 — 시작 케이스 고르기 · 최종 확인 · Fail 누적 3번 제외 · 반복 횟수 (SPEC 도메인/작성-프로시저.md "돌려 보기" · AIM-F5-01 · ARL-F2-01)
 // 판정 첨부 읽기 · 케이스마다 견주기는 authoring-proc-run 이 맡는다
 
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
@@ -46,7 +46,7 @@ export function 시작케이스(케이스들: readonly string[], 보류들: Read
   return 남은 === undefined || 남은 === 첫 ? null : 남은;
 }
 
-/** 끝 한 바퀴 기록의 머리 — `gate3-game-끝-3~폰~1.json`. 바퀴 번호는 도중 기록과 따로 센다 */
+/** 최종 확인 기록의 머리 — `gate3-game-끝-3~폰~1.json`. 바퀴 번호는 도중 기록과 따로 센다 */
 export const 끝머리 = (기록머리: string): string => `${기록머리}-끝`;
 
 /** 최종 확인은 프로시저마다 이 횟수까지다. 공용 도우미를 수정하면 그 도우미를 쓰는 프로시저가 한꺼번에 다시 대상이 돼, MDA #16271 은 최종 확인 세 번 뒤 네 번째를 기다리다 중단됐다(2026-12-09 사용자). 도우미 수정으로 다시 대상이 된 것도 같은 횟수에 센다 */
@@ -63,7 +63,7 @@ function 끝회차들(판들: readonly 돌린판[], 기록머리: string): Map<n
   return 모음;
 }
 
-/** 고친 뒤 끝 바퀴 기록이 없는 프로시저(상한 전). 3번 Fail 로 제외한 것 · 기획서와 다름 표시만 남은 것(`멈춤`)은 끝 바퀴를 한 번이라도 돌았으면 끝이다(고칠 때마다 다시 돌면 제외한 뜻이 없다) */
+/** 고친 뒤 최종 확인 기록이 없는 프로시저(상한 전). 3번 Fail 로 제외한 것 · 기획서와 다름 표시만 남은 것(`멈춤`)은 최종 확인을 한 번이라도 실행했으면 끝이다(고칠 때마다 다시 돌면 제외한 뜻이 없다) */
 function 끝안한것들(대상: Record<string, number>, 판들: Map<string, 돌린판[]>, 기록머리: string, 프로시저인가: (파일: string) => boolean, 빼기: ReadonlySet<string>, 멈춤: ReadonlySet<string>): string[] {
   const 머리 = `${끝머리(기록머리)}-`;
   return Object.entries(대상)
@@ -75,7 +75,7 @@ function 끝안한것들(대상: Record<string, number>, 판들: Map<string, 돌
 const 상한닿음 = (판들: Map<string, 돌린판[]>, 기록머리: string, f: string) => 끝회차들(판들.get(f) ?? [], 기록머리).size >= 최종확인상한;
 
 /**
- * 끝 한 바퀴가 남은 프로시저 — 정식 실행처럼 처음부터 돈 끝 바퀴 기록이 고친 뒤에 없는 것. 최종 확인을 `최종확인상한` 번 한 프로시저는 뺀다.
+ * 최종 확인이 남은 프로시저 — 정식 실행처럼 처음부터 돈 최종 확인 기록이 고친 뒤에 없는 것. 최종 확인을 `최종확인상한` 번 한 프로시저는 뺀다.
  * 혼자 돌고도 못 끝낸 것(`빼기`)과 옛 꼴 파일은 뺀다 — 옛 꼴은 가운데부터 도는 일이 없다
  */
 export function 끝남은것들(대상: Record<string, number>, 판들: Map<string, 돌린판[]>, 기록머리: string, 프로시저인가: (파일: string) => boolean, 빼기: ReadonlySet<string>, 멈춤: ReadonlySet<string>): string[] {
