@@ -12,7 +12,7 @@ import { type 팜, 고른폰들, 끊겼나, 빈폰질의, 폰목록 } from './au
 import { 통들짜기, 통피할 } from './authoring-phone-plan.js';
 import { type 일, 기록자리, 끈묶음읽기, 초록유지말, 폰고르기, 표본말, 혼자도나 } from './authoring-phone-split.js';
 import { 나누기준비, 늦은판 } from './authoring-run3-plan.js';
-import { 맞대기다름적기 } from './authoring-app-differs.js';
+import { 다름표시거르기, 맞대기다름적기 } from './authoring-app-differs.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 다름알림 } from './authoring-run3-stop.js';
 import { 끊긴프로시저들, 케이스세기 } from './authoring-proc-run.js';
@@ -109,6 +109,9 @@ export async function 폰계획(c: 폰확인됨, 부르기: typeof fetch) {
   // Fail 이 누적 3번인 케이스 · 기획서와 다름 표시 케이스만 남은 파일은 도중에 다시 돌지 않는다. 최종 확인만 남는다
   // 앱 기획서 비교 표의 다름 케이스는 명령이 기획서와 다름으로 표시한다. 표의 갈래를 고쳤을 수 있어 부를 때마다 새로 적는다
   맞대기다름적기(결과폴더, 트리, env[앱자료환경]);
+  // AI 가 적은 표시 가운데 확인 문장 Fail 이 아니거나 오류 추정 · 보류 · 모킹 줄은 뺀다. 다시 실행해 Fail 로 센다 (6-gates.md "Fail 을 가르는 순서" 3)
+  const 뺀표시 = 다름표시거르기(결과폴더, 트리, 기록);
+  if (뺀표시.length > 0) console.log(`${머리} 기획서와 다름 표시 ${뺀표시.length}건은 기준 밖이라 표시 파일에서 뺐다. 다시 실행하고 Fail 로 센다: ${뺀표시.slice(0, 10).join(' · ')}${뺀표시.length > 10 ? ` · 외 ${뺀표시.length - 10}건` : ''}`);
   const { 멈춤, 다름 } = 멈춘것읽기(결과폴더, 기록, 대상, 트리, 앞판들, 셈.목록);
   다름알림(머리, 다름, 결과폴더);
   // 도중 실행은 전체 3차까지다. 차수 실행 중에 수정한 파일은 다음 차수로 미룬다 (작성-프로시저.md "실행은 3차까지다" · 2026-12-09 사용자 E1)
