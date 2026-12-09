@@ -77,7 +77,7 @@ describe('건너뜀 · 시작 케이스', () => {
 });
 
 describe('최종 확인 · Fail 누적 3번', () => {
-  it('최종 확인은 고친 뒤 최종 확인 기록이 없는 프로시저만 — 멈춘 것은 한 번 돌았으면 끝이고 못 끝낸 것과 옛 꼴은 뺀다', () => {
+  it('최종 확인은 아직 한 번도 안 한 프로시저만 — 한 번 했으면 그 뒤에 고쳐도 끝이고 못 끝낸 것과 옛 꼴은 뺀다 (상한 1번 · 2026-12-09 사용자 E1)', () => {
     const 끝판 = (시작: number) => ({ ...판('P1', 시작, [초('A')]), 기록: 'gate3-app-끝-1~P1~1.json' });
     const 판들 = new Map([
       ['a.spec.ts', [끝판(500)]],
@@ -86,10 +86,10 @@ describe('최종 확인 · Fail 누적 3번', () => {
       ['d.spec.ts', [끝판(100)]],
     ]);
     const 대상 = { 'a.spec.ts': 200, 'b.spec.ts': 200, 'c.spec.ts': 200, 'd.spec.ts': 200, 'e.spec.ts': 0, 'f.spec.ts': 0 };
-    expect(끝남은것들(대상, 판들, 'gate3-app', (f) => f !== 'f.spec.ts', new Set(['e.spec.ts']), new Set(['d.spec.ts']))).toEqual(['b.spec.ts', 'c.spec.ts']);
+    expect(끝남은것들(대상, 판들, 'gate3-app', (f) => f !== 'f.spec.ts', new Set(['e.spec.ts']), new Set(['d.spec.ts']))).toEqual(['c.spec.ts']);
   });
 
-  it('최종 확인은 프로시저마다 2번까지다 — 2번째 뒤에 도우미를 수정해 대상이 다시 바뀌어도 다시 하지 않는다 (2026-12-09 사용자 · MDA #16271)', () => {
+  it('최종 확인은 프로시저마다 1번까지다 — 그 뒤에 도우미를 수정해 대상이 다시 바뀌어도 다시 하지 않고, 같은 부름의 다시 띄운 차례는 같은 회차다 (2026-12-09 사용자 E1 · MDA #16271)', () => {
     const 끝판 = (바퀴: number, 시작: number) => ({ ...판('P1', 시작, [빨('A')]), 기록: `gate3-app-끝-${바퀴}~P1~1.json` });
     const 판들 = new Map([
       ['a.spec.ts', [끝판(1, 300), { ...끝판(1, 310), 기록: 'gate3-app-끝-1.1~P1~1.json' }, 끝판(3, 500)]],
@@ -97,8 +97,8 @@ describe('최종 확인 · Fail 누적 3번', () => {
       ['c.spec.ts', [끝판(1, 300), 끝판(2, 700)]],
     ]);
     const 대상 = { 'a.spec.ts': 600, 'b.spec.ts': 600, 'c.spec.ts': 600 };
-    expect(끝남은것들(대상, 판들, 'gate3-app', () => true, new Set(), new Set())).toEqual(['b.spec.ts']);
-    expect(상한뒤수정것들(대상, 판들, 'gate3-app', () => true, new Set(), new Set())).toEqual(['a.spec.ts']);
+    expect(끝남은것들(대상, 판들, 'gate3-app', () => true, new Set(), new Set())).toEqual([]);
+    expect(상한뒤수정것들(대상, 판들, 'gate3-app', () => true, new Set(), new Set())).toEqual(['a.spec.ts', 'b.spec.ts']);
   });
 
   it('Fail 은 실행마다 한 번으로 누적해 센다. 연속이 아니어도 · 오류 줄 · 수정 여부와 상관없이 3번이면 제외다 (ARL D4)', () => {
@@ -266,7 +266,8 @@ describe('폰실행 — 가운데부터 다시 돌고 최종 확인을 실행한
     t.지우기();
     expect(await t.부르기()).toBe(1);
     expect(t.찍힌()).toMatch(/3회차 실행 완료 · Pass 0 · Fail 1 · 3번 Fail 로 제외 1건/);
-    expect(t.찍힌()).toMatch(/3번 Fail 로 제외 1건\. [^\n]*held: '보류 — 3번 Fail\(<마지막 오류 줄>\)'[^\n]*\n- g\/XQ-TP-001\.spec\.ts XQ-FN-102: 검증 실패: 글자 수 초과 안내가 보인다/);
+    expect(t.찍힌()).toMatch(/3\/3차 · 3회차 실행 완료/);
+    expect(t.찍힌()).toMatch(/3번 Fail 로 제외 1건\. [^\n]*held: '보류 — 남은 Fail\(<마지막 오류 줄>\)'[^\n]*\n- g\/XQ-TP-001\.spec\.ts XQ-FN-102: 검증 실패: 글자 수 초과 안내가 보인다/);
 
     await t.고치기();
     expect(await t.부르기()).toBe(1);
@@ -288,6 +289,7 @@ describe('폰실행 — 가운데부터 다시 돌고 최종 확인을 실행한
     expect(await t.부르기()).toBe(1);
     await t.고치기();
     expect(await t.부르기()).toBe(3);
+    await t.고치기();
     expect(await t.부르기()).toBe(1);
     expect(t.찍힌()).not.toMatch(/3번 Fail 로 제외/);
     await t.고치기();
@@ -299,8 +301,33 @@ describe('폰실행 — 가운데부터 다시 돌고 최종 확인을 실행한
     expect(t.판들().map((l) => l.split(' ').slice(1).join(' '))).toEqual([
       '시작= gate3-app-1~R3CR10TCVCD~1.json',
       '시작=XQ-FN-102 gate3-app-2_1~R3CR10TCVCD~1.json',
+      '시작= gate3-app-3~R3CR10TCVCD~1.json',
       '시작= gate3-app-끝-1~R3CR10TCVCD~1.json',
+    ]);
+  });
+});
+
+describe('폰실행 — 실행은 3차까지다 (2026-12-09 사용자 E1)', () => {
+  it('3차 뒤에 고쳐도 도중에 다시 돌지 않고 최종 확인을 한 번 실행한다. 반복 횟수 줄 앞에 차수를 붙인다', async () => {
+    const t = 판짜기([1, 2]);
+    expect(await t.부르기()).toBe(1);
+    expect(t.찍힌()).toMatch(/1\/3차 시작/);
+    await t.고치기();
+    expect(await t.부르기()).toBe(1);
+    await t.고치기();
+    t.지우기();
+    expect(await t.부르기()).toBe(3);
+    expect(t.찍힌()).toMatch(/3\/3차 · 3회차 실행 완료 · Pass 2 · Fail 0/);
+    await t.고치기();
+    t.지우기();
+    expect(await t.부르기()).toBe(0);
+    expect(t.찍힌()).toMatch(/3차까지 실행했다 — 더 수정해 실행하지 않는다\. 최종 확인만 남았다/);
+    expect(t.찍힌()).toMatch(/최종 확인 · 4회차 실행 완료/);
+    expect(t.판들().map((l) => l.split(' ').slice(1).join(' '))).toEqual([
+      '시작= gate3-app-1~R3CR10TCVCD~1.json',
+      '시작=XQ-FN-102 gate3-app-2_1~R3CR10TCVCD~1.json',
       '시작=XQ-FN-102 gate3-app-3_1~R3CR10TCVCD~1.json',
+      '시작= gate3-app-끝-1~R3CR10TCVCD~1.json',
     ]);
   });
 });
@@ -339,11 +366,13 @@ describe('폰실행 — 기획서와 다름 표시', () => {
     expect(await t.부르기()).toBe(0);
     expect(t.판들().map((l) => l.split(' ').slice(1).join(' '))).toEqual(['시작= gate3-app-1~R3CR10TCVCD~1.json', '시작= gate3-app-끝-1~R3CR10TCVCD~1.json']);
 
+    // 최종 확인 뒤에는 표시를 지우고 고쳐도 다시 실행하지 않고 Fail 로 끝낸다 (2026-12-09 사용자 E1)
     writeFileSync(다름파일(t.결과폴더), '');
     await t.고치기();
     t.지우기();
     expect(await t.부르기()).toBe(1);
-    expect(t.찍힌()).toMatch(/가운데부터 다시 도는 프로시저 1개 — g\/XQ-TP-001\.spec\.ts\(XQ-FN-102 부터\)/);
-    expect(t.찍힌()).not.toMatch(/기획서와 다름 \d+건은/);
+    expect(t.찍힌()).toMatch(/3차 · 최종 확인 뒤에 수정한 파일 1개는 실행하지 않는다\. [^\n]*: g\/XQ-TP-001\.spec\.ts/);
+    expect(t.찍힌()).not.toMatch(/가운데부터 다시 도는/);
+    expect(t.판들()).toHaveLength(2);
   });
 });

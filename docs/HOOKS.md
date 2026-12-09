@@ -64,7 +64,7 @@ echo '{"tool_input":{"command":"git push --force origin main"}}' | node .claude/
 
 ## CI 와 병합 차단
 
-`.github/workflows/ci.yml` 은 **작성 에이전트 PR(`author-<번호>` 브랜치)에서만** 돈다 — `typecheck` · `check:tests -- --no-held` · `check:secret-names`.
+`.github/workflows/ci.yml` 은 **작성 에이전트 PR(`author-<번호>` 브랜치)에서만** 돈다 — `typecheck` · `check:tests -- --no-held` · `check:secret-names`. `--no-held` 는 남은 Fail 보류(`보류 — 남은 Fail(`)는 막지 않는다(2026-12-09 · [작성-케이스.md](spec/도메인/작성-케이스.md) "남은 Fail 보류는 막지 않는다").
 에이전트는 사본 저장소에서 push 해 pre-push 를 안 거치므로 이 잡이 유일한 검사이고, 에이전트가 이 결과를 읽고 병합한다(`scripts/authoring-merge.ts` `CI판정`).
 테스트만 바뀐 PR 이라 케이스를 실행하지는 않는다 — 병합 근거는 에이전트가 PR 본문에 싣는 관문 3(3회 실행) 기록이다(가벼운 길).
 

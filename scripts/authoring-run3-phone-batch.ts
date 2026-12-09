@@ -12,6 +12,7 @@ import { type 묶음, 끈묶음적기, 다음기록번호, 묶음계정글, 묶�
 import { 혼자다시보기 } from './authoring-run3-plan.js';
 import { 다름번호들 } from './authoring-run3-stop.js';
 import { 끝머리, 시작케이스 } from './authoring-proc-rerun.js';
+import { type 차수판단, 차수알림, 차수적기 } from './authoring-rounds.js';
 import { PC환경, 돌발팝업값, 차례짜기, 폰환경 } from './authoring-run3-env.js';
 import { 데이터남기나, 돌리기, 돌림상한, 보류번호들, 잡기풀림꼴, 파일글, 폰차례, 폰판들 } from './authoring-run3-phone-base.js';
 import { type 폰계획됨 } from './authoring-run3-phone-prep.js';
@@ -28,6 +29,7 @@ export async function 묶음돌리기(c: 폰계획됨) {
   const 빈묶음들: { 폰: string; 계정: number; 로그: string }[] = [];
   // 다른 디바이스 · 계정으로 다시 본 파일. 그 판정은 앞 실행과 같은 실행이라 앞 실행 하나당 두 번까지 Fail 누적에 안 센다 (작성-프로시저.md "Fail 이 누적 3번이면")
   let 다시본 = new Set<string>();
+  let 차수: 차수판단 | null = null;
   // 잡은 뒤로는 무엇이 던져도 놓는다 — 놓기를 놓쳐도 held-<번호> 기록으로 에이전트가 끝에 놓는다
   // 다시 보기가 정한 폰(최종 확인의 첫 디바이스)을 먼저 잡는다
   const 먼저쓸 = new Set(미리일.일들.flatMap((j) => (j.쓸폰 === undefined ? [] : [j.쓸폰])));
@@ -47,7 +49,12 @@ export async function 묶음돌리기(c: 폰계획됨) {
       return 2;
     }
     // 시간으로 나누지 않고 다 돈다 — 한도는 케이스마다 정식 실행과 같다(돌림상한)
-    const { 일들: 이번일, 끝 } = 일고르기(앞판들, 다시볼폰들(폰들));
+    const { 일들: 이번일, 끝, 차수: 이번차수 } = 일고르기(앞판들, 다시볼폰들(폰들));
+    차수 = 이번차수;
+    // 새 차수는 실제로 실행할 때만 센다. 이번 실행의 판정 줄 때(시작)보다 늦지 않게 같은 때로 적는다
+    if (이번차수.상태 === '새' && 이번일.length > 0) 차수적기(결과폴더, 기록, { 번: 이번차수.번, 시작, 대상: c.대상 });
+    const 차수말 = 차수알림(머리, 이번차수, true);
+    if (차수말 !== null) console.log(차수말);
     다시본 = new Set(이번일.filter((j) => j.계정 !== null).map((j) => j.파일));
     const 먼저돎 = 이번일.some((j) => 끊긴.먼저.has(j.파일));
     const 이번통 = 통들짜기(이번일, 파일묶음, 시드, 계정들, 계정묶임);
@@ -167,7 +174,7 @@ export async function 묶음돌리기(c: 폰계획됨) {
     await 늘리기끝?.();
     await 덤폰놓기(팜, 덤, CLI폴더);
   }
-  return { 시작, 묶음들, 단계, 로그들, 끊긴폰들, 풀린폰들, 빈묶음들, 폰들, 다시본 };
+  return { 시작, 묶음들, 단계, 로그들, 끊긴폰들, 풀린폰들, 빈묶음들, 폰들, 다시본, 차수 };
 }
 
 export type 돈묶음 = Exclude<Awaited<ReturnType<typeof 묶음돌리기>>, number>;

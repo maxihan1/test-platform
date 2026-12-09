@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { 다름읽기, 다름파일, 맞대기다름이름 } from './authoring-app-differs.js';
+import { 차수읽기, 차수적기 } from './authoring-rounds.js';
 import { type 돌린기록, 기록남기며비우기, 끝검사줄들, 끝돌려보기경고, 앱케이스나누기, 남은임시도우미, 살필케이스, 파일상태보기, 판들읽기 } from './authoring-gate3.js';
 import { 빨강줄읽기, 빨강줄적기 } from './authoring-proc-rerun.js';
 
@@ -319,6 +320,16 @@ describe('기록남기며비우기 — 끊긴 자리부터 다시 시작할 때 
     expect(빨강줄읽기(임시, 'gate3-app')).toEqual([{ 파일: 'mda/TP-001.spec.ts', tcId: 'MDA-001', 수정: 1, 오류: '값 다름' }]);
     expect(빨강줄읽기(임시, 'gate3-game')).toEqual([{ 파일: 'mdo/TP-001.spec.ts', tcId: 'MDO-001', 수정: 1, 오류: '값 다름' }]);
     expect(빨강줄읽기(임시, 'gate3-web')).toEqual([{ 파일: 'mdw/MDW-001.spec.ts', tcId: null, 수정: 1, 오류: '요소 없음', 실행: 2 }]);
+  });
+
+  it('차수 기록도 남긴다. 없으면 이어하기마다 1차부터 다시 세어 3차 상한이 없는 것과 같다 (2026-12-09 사용자 E1)', () => {
+    const 임시 = mkdtempSync(join(tmpdir(), 'gate3-임시-'));
+    for (const k of ['gate3-app', 'gate3-game', 'gate3-web']) 차수적기(임시, k, { 번: 1, 시작: 5, 대상: { 'a.spec.ts': 1 } });
+    기록남기며비우기(임시, () => {
+      rmSync(임시, { recursive: true, force: true });
+      mkdirSync(임시);
+    });
+    for (const k of ['gate3-app', 'gate3-game', 'gate3-web']) expect(차수읽기(임시, k)).toEqual([{ 번: 1, 시작: 5, 대상: { 'a.spec.ts': 1 } }]);
   });
 });
 

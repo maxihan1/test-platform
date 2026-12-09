@@ -17,7 +17,10 @@ import { 실행전준비 } from './authoring-run3-prep-hold.js';
 import { 앱케이스말, 폰실행 } from './authoring-run3-game.js';
 import { Fail기록말 } from './authoring-run3-plan.js';
 import { 자리기다리기, 자리놓기 } from './authoring-slot.js';
-import { 웹제외, 웹제외말, 웹호출기록, 이번웹줄들 } from './authoring-run3-web-fail.js';
+import { 웹기록머리, 웹제외, 웹제외말, 웹호출기록, 이번웹줄들 } from './authoring-run3-web-fail.js';
+import { 다름읽기, 다름파일 } from './authoring-app-differs.js';
+import { 남은Fail안내, 빨강줄읽기 } from './authoring-proc-rerun.js';
+import { 차수상한, 차수알림, 차수읽기, 차수적기, 차수정하기, 차수표시, 회귀들, 회귀말 } from './authoring-rounds.js';
 import { 교대알림찍기 } from './authoring-main-handoff.js';
 import { 웹묶음계정, 케이스가쓴계정번호들 } from './authoring-web-accounts.js';
 
@@ -309,7 +312,14 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   // Fail 이 누적 3번인 파일은 다시 실행하지 않는다. 호출 한 번이 Fail 1번이고 `한번` 은 세지 않는다 (작성-에이전트.md "웹 · API 도 Fail 이 누적 3번이면" · ARL D9)
   const 앞 = 읽기();
   const 앞대상 = 웹제외(결과폴더, 대상, 케이스들).대상;
-  const 할일들 = new Map(기기들.map((기기) => [기기, 할일고르기(앞대상, (파일) => 앞.찾기(파일, 기기), 모드)]));
+  // 마지막 실행은 전체 3차까지다. 차수 실행 중에 수정한 파일은 다음 차수로 미룬다. 보조 한 판은 세지 않는다 (작성-프로시저.md "실행은 3차까지다" · 2026-12-09 사용자 E1)
+  const 처음할일 = new Map(기기들.map((기기) => [기기, 할일고르기(앞대상, (파일) => 앞.찾기(파일, 기기), 모드)]));
+  const 차수들 = 모드 === '마지막' ? 차수읽기(결과폴더, 웹기록머리) : [];
+  const 차수 = 모드 === '마지막' ? 차수정하기(차수들, 대상, (미룰) => [...처음할일.values()].some((h) => h.some((f) => !미룰.has(f)))) : null;
+  const 차수거르기 = (할일: string[]) => (차수 === null || 차수.상태 === '새' ? 할일 : 차수.상태 === '끝' ? [] : 할일.filter((f) => !차수.미룸.includes(f)));
+  const 할일들 = new Map([...처음할일].map(([기기, 할일]) => [기기, 차수거르기(할일)]));
+  const 차수말 = 차수 === null ? null : 차수알림('[돌려 보기]', 차수, false);
+  if (차수말 !== null && 차수?.상태 !== '새') console.log(차수말);
   if ([...할일들.values()].some((h) => h.length > 0) && 주소없음()) return 2;
   const 머리 = 모드 === '마지막' ? 'gate3-final' : `gate3-part-${이름}`;
   const 시작 = Date.now();
@@ -319,6 +329,11 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   // 실행할 것이 있을 때만 준비한다. 기다린 시간은 이번 호출의 예산에서 빠진다
   const 쥠 = [...할일들.values()].some((h) => h.length > 0) ? await 실행전준비(env, 결과폴더, env.PLATFORM_BASE_URL, 준비기다림) : null;
   if (쥠 !== null && '코드' in 쥠) return 쥠.코드;
+  // 새 차수는 주소 확인 · 준비가 된 뒤 실제로 실행할 때만 센다. 이번 판정 줄 때(시작)와 같은 때로 적는다
+  if (차수?.상태 === '새') {
+    차수적기(결과폴더, 웹기록머리, { 번: 차수.번, 시작, 대상 });
+    if (차수말 !== null) console.log(차수말);
+  }
   const 차례들 = await Promise.all(
     기기들.map(async (기기) => {
       const 할일 = 할일들.get(기기)!;
@@ -342,9 +357,9 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
 
   const 뒤 = 읽기();
   const 이번파일 = new Set(차례들.flatMap((c) => c.파일들));
-  const 반복 = 웹호출기록(결과폴더, 이번웹줄들(이번파일, 뒤.찾기, 기기들, 돈기록, 대상, 시작), 시작);
+  const 반복 = 웹호출기록(결과폴더, 이번웹줄들(이번파일, 뒤.찾기, 기기들, 돈기록, 대상, 시작), 시작, 차수 === null ? null : 차수표시(차수읽기(결과폴더, 웹기록머리), false));
   const { 대상: 뒤대상, 멈춘: 멈춘뒤 } = 웹제외(결과폴더, 대상, 케이스들);
-  const 남은들 = 기기들.map((기기) => 할일고르기(뒤대상, (파일) => 뒤.찾기(파일, 기기), 모드));
+  const 남은들 = 기기들.map((기기) => 차수거르기(할일고르기(뒤대상, (파일) => 뒤.찾기(파일, 기기), 모드)));
   const 남은수 = new Set(남은들.flat()).size;
   // 끝까지 돈 회차가 하나라도 늘었나 — 시간 상한에 잘려 3번을 못 채웠어도 회차가 늘었으면 다음 차례가 배운 시간으로 줄여 이어 간다
   const 회차수 = (판들: readonly 돌린판[]) => 판들.reduce((합, p) => 합 + p.상태들.length, 0);
@@ -366,13 +381,24 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   const 기록말 = Fail기록말(뒤.판들, 볼파일들.flatMap((f) => 기기들.map((기기) => `${f}\0${기기}`)), 시작, resolve(트리, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts'));
   if (기록말 !== null) console.log(기록말);
   if (멈춘뒤.length > 0) console.log(웹제외말(멈춘뒤, 모드));
+  // 2차부터 — 앞 차수 Pass 가 이번에 Fail 이면 그 사이 수정(공용 부품 등)을 복원하게 한다
+  const 지금차수 = 차수 === null ? undefined : 차수읽기(결과폴더, 웹기록머리).at(-1);
+  const 회귀 = 지금차수 !== undefined && 지금차수.번 >= 2 && 이번파일.size > 0 ? 회귀말(회귀들(빨강줄읽기(결과폴더, 웹기록머리), 지금차수.시작, 시작, 다름읽기(결과폴더))) : null;
+  if (회귀 !== null) console.log(회귀);
   if (남은수 > 0) {
     console.log(`남은 것 ${남은수}건 — 같은 명령을 다시 부른다`);
     return 3;
   }
   console.log('다 돌았다');
+  // 3차를 다 했으면 남은 Fail 은 수정하지 않고 나눈다 (2026-12-09 사용자 E2)
+  // 3차를 다 한 뒤에만 마감한다. 1 · 2차 뒤에 고치지 않고 다시 부른 것은 아직 고칠 수 있다
+  const 마감 = 차수?.상태 === '끝' && 차수.번 >= 차수상한;
+  // 3차 뒤에 수정해 실행하지 않은 파일 — 기록이 수정보다 앞이라 빨강으로 안 잡혀 Pass 처럼 보이므로 따로 알리고 Fail 로 끝낸다
+  const 안돌림 = 마감 ? [...new Set([...처음할일.values()].flat())] : [];
+  if (안돌림.length > 0) console.log(`[돌려 보기] 3차 뒤에 수정한 파일 ${안돌림.length}개는 실행하지 않는다. 3차 뒤에는 held 만 단다 — 이 수정은 실행해 확인하지 못했다: ${안돌림.slice(0, 10).join(' · ')}${안돌림.length > 10 ? ` · 외 ${안돌림.length - 10}개` : ''}`);
+  if (마감 && (빨강.length > 0 || 멈춘뒤.length > 0 || 안돌림.length > 0)) console.log(`실행을 마쳤다(${차수.번}/${차수상한}차). 남은 Fail 은 더 수정하지 않는다. ${남은Fail안내(다름파일(결과폴더))}`);
   // 제외한 파일은 그 뒤 수정해도 다시 안 돌아 고친 뒤 기록이 없을 수 있다 — 빨강으로 센다
-  return 빨강.length > 0 || 멈춘뒤.length > 0 ? 1 : 0;
+  return 빨강.length > 0 || 멈춘뒤.length > 0 || 안돌림.length > 0 ? 1 : 0;
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {

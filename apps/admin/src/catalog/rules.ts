@@ -193,6 +193,12 @@ export function checkSource(file: string, text: string): SourceResult {
 // 소문자를 막는 이유 — Pay-001과 PAY-001이 서로 다른 케이스가 되면 중복 검출이 조용히 샌다
 // 영역 형식 `CGP-FN-PLANT-012` 은 종류가 있어야 하고, 영역은 종류 · TP 글자를 못 쓴다 (공통/1 §2 「tcId 형식」)
 export const TCID = /^[A-Z][A-Z0-9]{0,11}-(?:(?:UI|FN|GS)-(?:(?!(?:UI|FN|GS|TP)-)[A-Z][A-Z0-9]{1,7}-)?)?\d{3}$/;
+
+/**
+ * 작성이 3차 · 최종 확인 뒤에도 Fail 이라 수정하지 않고 넘긴 보류 — 반영을 막지 않는다. 정식 실행은 건너뛰고 [남은 Fail 수정]이 다룬다 (2026-12-09 사용자 E2 · 도메인/작성-케이스.md "보류가 main 에 들어가지 않게").
+ * 옛 사유 `3번 Fail(` · `최종 확인 2번째 Fail(` 도 같은 뜻이다. 값이 필요한 보류(판정 불가 · 그 밖의 보류)는 지금처럼 막는다
+ */
+export const 남은Fail보류인가 = (held: string): boolean => /^보류 — (?:남은|\d+번|최종 확인 \d+번째) Fail\(/.test(held.trim());
 // 종류 글자가 없는 옛 꼴은 기능 테스트로 본다 (SPEC 도메인/작성 §3.6 「★ 테스트 두 갈래」)
 export const tcId종류 = (tcId: string): 'UI' | 'FN' => (UI케이스인가(tcId) ? 'UI' : 'FN');
 export { 게임시나리오인가, UI케이스인가 } from '@platform/kit/protocol';
@@ -294,7 +300,7 @@ export function checkSpec(
   if (spec.held === undefined) {
     out.push(...requiredFields(file, at('params'), spec.paramSchema, 'params'));
     out.push(...requiredFields(file, at('expected'), spec.expectedSchema, 'expected'));
-  } else if (noHeld) {
+  } else if (noHeld && !남은Fail보류인가(spec.held)) {
     out.push(v(file, at('held'), 'K13', `held가 남아 있다(${spec.held}). 값을 채우거나 케이스를 제거해야 한다`));
   }
   // 프로시저 안 케이스는 check.ts 가 프로시저마다 한 번 본다 — 계정 칸이 첫 케이스에만 있어도 된다
