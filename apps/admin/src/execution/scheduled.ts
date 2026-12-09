@@ -29,6 +29,8 @@ export interface 빌드로 {
   id: number;
   buildNo: string;
   stage: 'SMOKE' | 'FULL';
+  /** 배포 신호가 결함 이슈의 딸린 케이스만 실행할 때 이 케이스만 담는다. 프로시저 안 케이스는 createRun 이 프로시저째 펼친다 (도메인/BTS §3.12 "새 기능 바퀴" 3) */
+  tcIds?: string[];
   /** 토큰을 발급한 사람 — 실행자다 */
   username: string;
   displayName: string;
@@ -45,7 +47,14 @@ export async function 정기실행을만든다(prefix: string, env: string, 로�
     pageSize: MAX_ITEMS,
     ...(빌드.stage === 'SMOKE' && { smoke: true }),
   });
-  if (목록.items.length === 0) {
+  const 고른 = 빌드.tcIds;
+  const 케이스 = 고른 === undefined ? 목록.items : 목록.items.filter((c) => 고른.includes(c.tcId));
+  // 딸린 케이스가 꺼졌거나 지워졌다. 돌릴 것이 없을 뿐 빌드가 잘못된 것이 아니다
+  if (고른 !== undefined && 케이스.length === 0) {
+    로그.info(`${꼬리} ${prefix} 딸린 케이스 ${고른.join(', ')} 가 활성 케이스에 없다`);
+    return { runIds: [], 실패: false, 끝: Promise.resolve() };
+  }
+  if (케이스.length === 0) {
     // 스모크 케이스가 없는 것은 흔하다(기본값이 꺼짐) — 부르는 쪽이 바로 회귀를 건다. 스캔 문제와 섞이지 않게 오류로 남기지 않는다
     if (빌드.stage === 'SMOKE') {
       로그.info(`${꼬리} ${prefix} 스모크 케이스가 없다`);
@@ -56,7 +65,7 @@ export async function 정기실행을만든다(prefix: string, env: string, 로�
   }
 
   // 팜이 없으면 앱 케이스를 돌릴 곳이 없다 (§9.2)
-  const { 남은, 뺀수 } = 앱케이스를뺀다(목록.items, process.env);
+  const { 남은, 뺀수 } = 앱케이스를뺀다(케이스, process.env);
   if (뺀수 > 0) 로그.info(`${꼬리} ${prefix} android 케이스 ${String(뺀수)}건은 뺐다 — Device VISION(DEVICE_FARM_URL)이 연결되어 있지 않다`);
   if (남은.length === 0) {
     로그.info(`${꼬리} ${prefix} 서비스에 돌릴 케이스가 없어 실행을 만들지 않았다`);

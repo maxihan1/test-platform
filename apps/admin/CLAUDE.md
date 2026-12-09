@@ -173,6 +173,7 @@
   - `XNR` · `XNRB` (`projectNote/sources.test.ts` · `xnr-agent`)
   - `XBN` · `XBNA` (`bts/deploy-db.test.ts` · `xbn-admin`)
   - `XBM` · `XBMB` (`bts/deploy-edge-db.test.ts` · `xbm-admin`)
+  - `XBV` · `XBVA` (`bts/deployRecheck-db.test.ts` · `xbv-admin`)
   - `XPT` · `XPT2` · `XPTB` (`bts/draft-db.test.ts` · `xpt-agent` · `xpt-person`)
   - `XPU` (`bts/draftDecide-db.test.ts`)
   - `XBG` · `XBG2` (`bts/bugfix-db.test.ts` · `xbg-agent` · `xbg-person`)
