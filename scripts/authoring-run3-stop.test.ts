@@ -27,6 +27,24 @@ describe('멈춘읽기', () => {
       rmSync(d, { recursive: true, force: true });
     }
   });
+
+  it('2번째 최종 확인에서도 Fail 인 케이스는 더 수정하지 않는다 — 뒤에 Pass 한 케이스 · 보류로 돌린 케이스 · 1번만 한 프로시저는 빼고 파일은 중간 실행에서도 뺀다 (2026-12-09 사용자)', () => {
+    const d = mkdtempSync(join(tmpdir(), 'run3-stop-'));
+    const 판 = (기록: string, 시작: number, 케이스들: { tcId: string; 상태: '초록' | '빨강'; 오류: string | null }[]) => ({ 기록, 시작, 느림: false, 끝: false, 상태들: [케이스들.every((k) => k.상태 === '초록') ? 'expected' : 'unexpected'], 시간들: [1], 오류: null, 케이스들 });
+    const 빨 = (tcId: string, 오류 = '시간 초과') => ({ tcId, 상태: '빨강' as const, 오류 });
+    const 초 = (tcId: string) => ({ tcId, 상태: '초록' as const, 오류: null });
+    try {
+      const 판들 = new Map([
+        ['p.spec.ts', [판('gate3-game-끝-1~P1~1.json', 100, [초('A'), 빨('B'), 빨('C'), 빨('D')]), 판('gate3-game-끝-2~P1~1.json', 200, [초('A'), 빨('B', '검증 실패: 금액'), 빨('C'), 빨('D')]), 판('gate3-game-7_1~P1~1.json', 300, [초('C')])]],
+        ['q.spec.ts', [판('gate3-game-끝-1~P1~1.json', 100, [빨('A')])]],
+      ]);
+      const 읽음 = 멈춘읽기(d, 'gate3-game', { 'p.spec.ts': 0, 'q.spec.ts': 0 }, 판들, () => ['A', 'B', 'C', 'D'], (f) => new Set(f === 'p.spec.ts' ? ['D'] : []));
+      expect(읽음.멈춘).toEqual([{ 파일: 'p.spec.ts', tcId: 'B', 오류: '검증 실패: 금액', 최종: true }]);
+      expect([...읽음.멈춤]).toEqual(['p.spec.ts']);
+    } finally {
+      rmSync(d, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('검증실패안내', () => {

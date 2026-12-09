@@ -22,6 +22,7 @@ describe('보류갈래', () => {
     expect(보류갈래('보류 — 3번 Fail(끊김: GET /api/products)')).toBeNull();
     expect(보류갈래('보류 — 3번 Fail(Error: 검증 실패: 금액이 49,999원이다)')).toBe('값 다름');
     expect(보류갈래('보류 — 3번 Fail(locator.click: Timeout 30000ms exceeded)')).toBe('그 밖');
+    expect(보류갈래('보류 — 최종 확인 2번째 Fail(Error: 검증 실패: 금액이 49,999원이다)')).toBe('값 다름');
   });
 
   it('버그로 보임 · 데이터끼리 비교는 사람이 고를 보류라 세지 않는다', () => {

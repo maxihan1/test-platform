@@ -89,6 +89,15 @@ describe('끝 한 바퀴 · Fail 누적 3번', () => {
     expect(끝남은것들(대상, 판들, 'gate3-app', (f) => f !== 'f.spec.ts', new Set(['e.spec.ts']), new Set(['d.spec.ts']))).toEqual(['b.spec.ts', 'c.spec.ts']);
   });
 
+  it('최종 확인은 프로시저마다 2번까지다 — 2번째 뒤에 도우미를 수정해 대상이 다시 바뀌어도 다시 하지 않는다 (2026-12-09 사용자 · MDA #16271)', () => {
+    const 끝판 = (바퀴: number, 시작: number) => ({ ...판('P1', 시작, [빨('A')]), 기록: `gate3-app-끝-${바퀴}~P1~1.json` });
+    const 판들 = new Map([
+      ['a.spec.ts', [끝판(1, 300), { ...끝판(1, 310), 기록: 'gate3-app-끝-1.1~P2~1.json' }, 끝판(3, 500)]],
+      ['b.spec.ts', [끝판(1, 300)]],
+    ]);
+    expect(끝남은것들({ 'a.spec.ts': 600, 'b.spec.ts': 600 }, 판들, 'gate3-app', () => true, new Set(), new Set())).toEqual(['b.spec.ts']);
+  });
+
   it('Fail 은 실행마다 한 번으로 누적해 센다. 연속이 아니어도 · 오류 줄 · 수정 여부와 상관없이 3번이면 제외다 (ARL D4)', () => {
     const 줄 = (실행: number, 오류: string | null, 덧: object = {}) => ({ 파일: 'p.spec.ts', tcId: 'B', 수정: 1, 오류, 실행, ...덧 });
     const 셈 = (줄들: readonly 빨강줄[], 다름: ReadonlySet<string> = new Set()) => Fail집계(줄들, 다름).get('p.spec.ts\0B')?.수 ?? 0;
