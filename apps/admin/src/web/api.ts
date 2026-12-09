@@ -874,6 +874,8 @@ export interface FunQa실행 {
   requestedByName: string;
   /** 진행 중이면 지금 단계 표지 */
   stage: string | null;
+  /** 실패한 측정의 이유 한 문장 */
+  error: string | null;
   /** 실제 플레이만 하는 측정이면 원래 측정 번호 */
   replayOf: number | null;
   /** false 면 [측정]에서 실제 플레이까지를 끄고 건 측정 */

@@ -1,4 +1,9 @@
 // fun QA 시뮬 흐름 — 선택 읽기 · 팀 조합 수 · 입력 검사 · 엔진 건강 검사 · 결과 · 기준선 검사 · 리포트 형태를 작은 가짜 맵으로 본다 (도메인/게임-플레이 "fun QA 작성" · 결정 47)
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { 기본세계글 } from '@platform/kit/gameplay';
@@ -8,7 +13,7 @@ import { 결과걸림, 엔진걸림 } from './authoring-funqa-check.js';
 import { 입력걸림, 파일없는맵 } from './authoring-funqa-design.js';
 import { 리포트만들기, 상한맞추기 } from './authoring-funqa-report.js';
 import { type 맵결과, type 팀결과, 맵시뮬, 팀들 } from './authoring-funqa-sim.js';
-import { 선택읽기, 앱링크길 } from './authoring-funqa.js';
+import { 선택읽기, 앱링크길, 오류줄 } from './authoring-funqa.js';
 import { 맵, 설계본, 자료만들기, 자료지우기 } from './authoring-funqa.fixture.js';
 
 afterAll(자료지우기);
@@ -29,6 +34,23 @@ describe('선택 · 조합', () => {
   });
   it('캐릭터 셋이면 인원마다 중복 허용 · 순서 없는 조합이 3 · 6 · 10 · 15개다', () => {
     expect([1, 2, 3, 4].map((n) => 팀들(['보보', '루미', '캣피'], n).length)).toEqual([3, 6, 10, 15]);
+  });
+});
+
+describe('검사 자식 프로세스', () => {
+  it('에이전트처럼 node --import tsx 로 떠도 검사가 실행된다 — 자료 · 임시 폴더가 저장소 밖이어도 tsx 를 찾는다(12-09 "설계 검사를 못 실행했다(1) Node.js v24")', () => {
+    const 임시 = mkdtempSync(join(tmpdir(), 'funqa-cwd-'));
+    // -e 로 띄우면 그 코드가 execArgv 에 실려 자식이 같은 코드를 다시 띄운다 — 에이전트처럼 파일로 띄운다
+    const 부를것 = join(임시, '부르기.mts');
+    writeFileSync(부를것, `import { 검사실행 } from ${JSON.stringify(join(process.cwd(), 'scripts/authoring-funqa.ts'))}; console.log(JSON.stringify(await 검사실행(${JSON.stringify(임시)}, '설계', null, ${JSON.stringify(임시)})));`);
+    const r = spawnSync(process.execPath, ['--import', 'tsx', 부를것], { cwd: process.cwd(), encoding: 'utf8', timeout: 50_000 });
+    const 걸림 = JSON.parse(r.stdout.trim().split('\n').at(-1) ?? '[]') as string[];
+    expect(걸림.join('\n')).not.toContain('검사를 못 실행했다');
+    expect(걸림.join('\n')).toContain('가 없다 — 에이전트가 쓴다');
+  }, 60_000);
+  it('잡히지 않은 예외면 마지막 "Node.js vX" 줄 말고 오류 이름이 든 줄을 보인다', () => {
+    expect(오류줄("node:internal/x:268\n  throw new ERR_MODULE_NOT_FOUND(a)\n        ^\n\nError [ERR_MODULE_NOT_FOUND]: Cannot find package 'tsx'\n    at f (node:x)\n\nNode.js v24.20.0")).toBe("Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'tsx'");
+    expect(오류줄('그냥 한 줄')).toBe('그냥 한 줄');
   });
 });
 

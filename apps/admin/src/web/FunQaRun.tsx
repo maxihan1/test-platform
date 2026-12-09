@@ -34,7 +34,7 @@ const 범위글 = (r: FunQa실행, t: ReturnType<typeof use말>): string =>
       ? t('시뮬레이션 전 버전')
       : t('맵 {맵}곳 · {인원}', { 맵: r.maps.length, 인원: r.players.map((n) => `${n}P`).join(' · ') });
 
-function 진행({ 실행 }: { 실행: FunQa실행 }) {
+function 진행({ 실행, on중단, 중단중 }: { 실행: FunQa실행; on중단: () => void; 중단중: boolean }) {
   const t = use말();
   const 언어 = use언어();
   const 목록 = 단계들(실행);
@@ -53,10 +53,11 @@ function 진행({ 실행 }: { 실행: FunQa실행 }) {
           </li>
         ))}
       </ol>
+      {/* 측정은 [테스트 작성] 상세로 보내지 않는다 — 중단 · 실패 이유를 여기서 본다(2026-12-09 사용자 "테스트 작성하는게 아닌데") */}
       <div>
-        <a className="btn ghost" href={`#/authoring/${String(실행.id)}`}>
-          {t('작성 상세 보기')}
-        </a>
+        <button type="button" className="btn ghost" disabled={중단중} onClick={on중단}>
+          <기다림글자 중={중단중} 평소={t('측정 중단')} 기다림={t('중단하는 중')} />
+        </button>
       </div>
     </section>
   );
@@ -75,6 +76,8 @@ export function FunQaRun({ service }: { service: string }) {
   const [묻나, set묻나] = useState(false);
   const [보내는중, set보내는중] = useState(false);
   const [오류, set오류] = useState<string | null>(null);
+  const [중단묻나, set중단묻나] = useState(false);
+  const [중단중, set중단중] = useState(false);
   const 도는 = 실행들.data?.runs.find((r) => r.status === 'RUNNING' || r.status === 'PENDING');
   const { reload } = 실행들;
   useEffect(() => {
@@ -96,11 +99,22 @@ export function FunQaRun({ service }: { service: string }) {
     }
     set보내는중(false);
   };
+  const 중단 = async (id: number) => {
+    set중단중(true);
+    set오류(null);
+    try {
+      await api.stopAuthoring(service, id);
+      await reload();
+    } catch (err) {
+      set오류(요청오류말(err, false, false, t, 언어));
+    }
+    set중단중(false);
+  };
   return (
     <>
       <Head 제목={t('측정')} />
       <div className="screen fq">
-        {도는 === undefined ? null : <진행 실행={도는} />}
+        {도는 === undefined ? null : <진행 실행={도는} 중단중={중단중} on중단={() => set중단묻나(true)} />}
         <section className="authoring-panel" aria-label={t('신규 측정')}>
           <h3>{t('신규 측정')}</h3>
           {선택.가능 ? (
@@ -139,6 +153,19 @@ export function FunQaRun({ service }: { service: string }) {
             </p>
           </확인창>
         )}
+        {!중단묻나 || 도는 === undefined ? null : (
+          <확인창
+            제목={t('측정을 중단할까요?')}
+            확인={t('측정 중단')}
+            onClose={() => set중단묻나(false)}
+            on확인={() => {
+              set중단묻나(false);
+              void 중단(도는.id);
+            }}
+          >
+            <p>{t('측정 #{번호} 을 중단합니다. 지금까지 시뮬레이션한 결과는 리포트로 남지 않습니다', { 번호: 도는.id })}</p>
+          </확인창>
+        )}
         <section className="authoring-panel" aria-label={t('측정 기록')}>
           <h3>{t('측정 기록')}</h3>
           {실행들.data.runs.length === 0 ? (
@@ -160,13 +187,14 @@ export function FunQaRun({ service }: { service: string }) {
                 <tbody>
                   {실행들.data.runs.map((r) => (
                     <tr key={r.id}>
-                      <td className="mono">
-                        <a href={`#/authoring/${String(r.id)}`}>#{r.id}</a>
-                      </td>
+                      <td className="mono">#{r.id}</td>
                       <td>{when(r.createdAt, 언어)}</td>
                       <td>{r.buildNo ?? '—'}</td>
                       <td>{범위글(r, t)}</td>
-                      <td>{t(상태글[r.status] ?? r.status)}</td>
+                      <td>
+                        {t(상태글[r.status] ?? r.status)}
+                        {r.status === 'FAILED' && r.error !== null ? <small className="fq-caveat"> {r.error.split('\n')[0]}</small> : null}
+                      </td>
                       <td>{r.requestedByName}</td>
                       <td>{r.status === 'DONE' ? <a href={`#/funqa/${String(r.replayOf ?? r.id)}`}>{t('리포트')}</a> : null}</td>
                     </tr>

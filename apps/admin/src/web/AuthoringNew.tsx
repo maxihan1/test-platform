@@ -12,7 +12,7 @@ import { 가이드저장다음, 작성시작 } from './AuthoringNewConfirm.js';
 import { 디바이스단계, 디바이스상한, type 고른디바이스 } from './AuthoringNewDevices.js';
 import { 빌드없음말, 패드칸, type PC게임 } from './AuthoringNewPads.js';
 import { 단계띠, 단계머리, 방법칸, 서버칸, 파일칸, 확인요약, 확인칸, type 단계, type 방법 } from './AuthoringNewSteps.js';
-import { 거절묶음, 자료상한, 요청오류말, 피그마거절말, 가이드까닭 } from './authoringNewText.js';
+import { 거절묶음, 자료상한, 요청오류말, 피그마거절말, 가이드까닭, 측정막힘 } from './authoringNewText.js';
 import { GuideBody, useGuideEdit } from './GuideBody.js';
 import { 구획들 } from './GuideSection.js';
 import { use말, use언어 } from './i18n.js';
@@ -168,7 +168,9 @@ export function AuthoringNew({
       올리는 = null;
       await api.submitAuthoringRequest(service, id);
     } catch (err) {
-      const 어디 = 올리는 === null ? 사유(err) : `${올리는.name} — ${사유(err)}`;
+      // 게임은 진행 중인 fun QA 측정도 새 작성을 막는다 — 측정은 [테스트 작성] 목록에 없어 [측정]을 가리킨다
+      const 측정 = 앱종류 === 'GAME' && 올리는 === null ? 측정막힘(err, await api.listFunQaRuns(service).then((r) => r.runs.filter((x) => x.status === 'PENDING' || x.status === 'RUNNING').map((x) => x.id), () => [])) : null;
+      const 어디 = 측정 !== null ? t('진행 중인 fun QA 측정 #{번호} 이 완료되면 시작할 수 있습니다. [Fun QA] › [측정]에서 볼 수 있습니다', { 번호: 측정.join(' · #') }) : 올리는 === null ? 사유(err) : `${올리는.name} — ${사유(err)}`;
       // 자료를 못 올린 요청은 삭제한다 — 남겨 두면 목록에 「자료 업로드 중」으로 영영 남는다 (점검 11.6).
       // 줄에 세우기(올리는 === null)에서 난 실패는 삭제하지 않는다 — 응답만 끊기고 서버는 세웠을 수 있다(코드 검토).
       // 서버 막기(AUTHORING_OPEN)는 안 세웠다고 확실히 답한 것이라 삭제한다 (도메인/작성 §3.6 「서버 막기」).
