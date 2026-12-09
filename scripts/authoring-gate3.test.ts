@@ -343,6 +343,33 @@ describe('판들읽기 — 돌려 보기 명령이 다음 차례 길이와 빨�
   });
 });
 
+describe('판들읽기 — 옛 꼴 케이스의 확인 문장 Fail 줄에 두 값', () => {
+  const 절차첨부 = (절차: object) => ({ name: 'platform-step', body: Buffer.from(JSON.stringify(절차)).toString('base64') });
+  const 글 = (첨부들: object[], 말 = 'Error: 검증 실패: "이미지 1개에 대체 텍스트를 추가하세요" 문구가 노출된다') =>
+    JSON.stringify({
+      config: { workers: 1, metadata: { slowApi: true } },
+      stats: { startTime: 시작 },
+      suites: [{ file: 'mda/A.spec.ts', specs: [{ tests: [{ projectName: 'desktop', status: 'unexpected', results: [{ duration: 1, error: { message: 말 }, attachments: 첨부들 }] }] }] }],
+    });
+
+  it('절차 첨부의 첫 Fail 확인에서 기대 · 화면 값을 붙인다. trace 경계 첨부와 Pass 확인은 건너뛴다', () => {
+    const 첨부들 = [
+      절차첨부({ seq: 1 }),
+      절차첨부({ seq: 1, assertions: [{ statement: '[글쓰기] 화면이 노출된다', status: 'PASS', actual: true, expected: true }] }),
+      절차첨부({ seq: 2, assertions: [{ statement: '"이미지 1개에 대체 텍스트를 추가하세요" 문구가 노출된다', status: 'FAIL', actual: '이미지 1개개에 대체 텍스트를 추가하세요', expected: '이미지 1개에 대체 텍스트를 추가하세요' }] }),
+    ];
+    expect(판들읽기([끝(글(첨부들))])?.판들.get('mda/A.spec.ts\0desktop')?.[0]?.오류).toBe(
+      'Error: 검증 실패: "이미지 1개에 대체 텍스트를 추가하세요" 문구가 노출된다 (기대 "이미지 1개에 대체 텍스트를 추가하세요" · 화면 "이미지 1개개에 대체 텍스트를 추가하세요")',
+    );
+  });
+
+  it('첨부가 없거나 확인 문장 Fail 이 아니면 오류 줄 그대로다', () => {
+    expect(판들읽기([끝(글([]))])?.판들.get('mda/A.spec.ts\0desktop')?.[0]?.오류).toBe('Error: 검증 실패: "이미지 1개에 대체 텍스트를 추가하세요" 문구가 노출된다');
+    const 첨부 = [절차첨부({ seq: 1, assertions: [{ statement: '시간 초과', status: 'FAIL', actual: 1, expected: 2 }] })];
+    expect(판들읽기([끝(글(첨부, 'TimeoutError: locator.click: Timeout 5000ms exceeded.'))])?.판들.get('mda/A.spec.ts\0desktop')?.[0]?.오류).toBe('TimeoutError: locator.click: Timeout 5000ms exceeded.');
+  });
+});
+
 describe('살필케이스 — 이번 작성이 바꾼 케이스 · 부품에 닿는 케이스만 (PRD-F9-13)', () => {
   const 파일 = (경로: string, 때: number, ...가져옴: string[]) => ({ 경로, 때, 글: 가져옴.map((p) => `import { x } from '${p}';`).join('\n') });
   const 폴더 = [
