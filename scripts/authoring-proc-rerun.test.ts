@@ -9,7 +9,7 @@ import { 구간, 절차, 프로시저글 } from '../apps/admin/src/catalog/proce
 import { 다름파일 } from './authoring-app-differs.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import { 기록남기며비우기 } from './authoring-gate3.js';
-import { type 빨강줄, Fail집계, 끝남은것들, 멈춘것들, 상한뒤수정것들, 멈춘파일들, 반복말, 시작케이스, 이번빨강줄들 } from './authoring-proc-rerun.js';
+import { type 빨강줄, Fail집계, 끝남은것들, 멈춘것들, 멈춘오류말, 상한뒤수정것들, 멈춘파일들, 반복말, 시작케이스, 이번빨강줄들, 준비붙이기, 준비실패말 } from './authoring-proc-rerun.js';
 import { 끊긴프로시저들, 케이스판읽기, 프로시저판정 } from './authoring-proc-run.js';
 import { 폰끝검사, 폰실행 } from './authoring-run3-game.js';
 import { 돌려보기읽기 } from './authoring-trials.js';
@@ -133,6 +133,21 @@ describe('최종 확인 · Fail 누적 3번', () => {
     expect(셈([줄('A', 1, 'a'), 줄('B', 2, 'b', 다시), 줄('B', 3, 'b', 다시), 줄('A', 4, 'a'), 줄('B', 5, 'b', 다시), 줄('B', 6, 'b', 다시)])).toBe(0);
     const 다름줄 = [줄('B', 1, '검증 실패: x'), 줄('B', 2, '시간 초과', 다시), 줄('B', 3, '시간 초과', 다시), 줄('B', 4, '검증 실패: x'), 줄('B', 5, '시간 초과', 다시)];
     expect(셈(다름줄, new Set(['B']))).toBe(0);
+  });
+
+  it('Fail 한 확인 문장이 그 케이스 전제 칸 글자와 같으면 준비 실패로 따로 보인다. 3번 Fail 누적에는 그대로 든다', () => {
+    const 칸 = '일반 회원이 잠긴 계정';
+    const 전제 = (_f: string, t: string | null) => (t === 'B' ? [칸] : []);
+    const 줄 = (tcId: string, 실행: number, 오류: string | null) => ({ 파일: 'p.spec.ts', tcId, 수정: 1, 오류, 실행 });
+    const 줄들 = 준비붙이기([줄('A', 1, `검증 실패: ${칸}`), 줄('B', 1, `Error: 검증 실패: ${칸} (기대 true · 화면 false)`), 줄('B', 2, `검증 실패: ${칸}`), 줄('B', 3, '검증 실패: 문구가 노출된다'), 줄('C', 1, null)], 전제);
+    expect(줄들.map((x) => x.준비)).toEqual([undefined, 칸, 칸, undefined, undefined]);
+    expect(반복말(줄들, new Set(), 1)).toBe('3회차 실행 완료 · Pass 1 · Fail 2(준비 실패 1건) · 1번째 Fail 1건 · 3번 Fail 로 제외 1건');
+    expect(준비실패말(줄들, 1)).toBe(`준비 실패 1건 — 전제 칸 상태를 못 만들었다(앱이 틀린 것이 아니다). 준비 도우미를 수정하거나, 만들 길이 없으면 held: '보류 — 준비 불가: <전제 칸>' 으로 둔다: p.spec.ts B "${칸}"`);
+    expect(준비실패말(줄들, 3)).toBeNull();
+    const 준비멈춤 = 준비붙이기([1, 2, 3].map((n) => 줄('B', n, `검증 실패: ${칸}`)), 전제);
+    expect(멈춘것들(준비멈춤, { 'p.spec.ts': 0 }, () => new Set())).toEqual([{ 파일: 'p.spec.ts', tcId: 'B', 오류: `검증 실패: ${칸}`, 준비: 칸 }]);
+    expect(멈춘오류말({ 파일: 'p.spec.ts', tcId: 'B', 오류: 'x', 준비: 칸 })).toBe(`준비 실패: ${칸}`);
+    expect(멈춘오류말({ 파일: 'p.spec.ts', tcId: 'B', 오류: 'x' })).toBe('x');
   });
 
   it('반복 횟수 한 줄은 회차 · 그 실행의 Pass · Fail 과 Fail 을 누적 횟수로 나눈 수다 (ARL D8)', () => {

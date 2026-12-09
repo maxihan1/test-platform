@@ -4,7 +4,7 @@
 import { 다름읽기 } from './authoring-app-differs.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import { 보류남음 } from './authoring-held-apply.js';
-import { type 멈춘케이스, type 빨강줄, 멈춘것들, 반복말, 빨강줄읽기, 빨강줄적기, 제외Fail수 } from './authoring-proc-rerun.js';
+import { type 멈춘케이스, type 빨강줄, 멈춘것들, 멈춘오류말, 반복말, 빨강줄읽기, 빨강줄적기, 제외Fail수 } from './authoring-proc-rerun.js';
 
 /** 판정 줄 파일 머리 — `gate3-web-빨강.jsonl`. 이어하기가 넘겨 집계를 이어 간다(authoring-gate3 기록남기며비우기 · ARL D5) */
 export const 웹기록머리 = 'gate3-web';
@@ -45,6 +45,6 @@ export function 웹제외말(멈춘: readonly 멈춘케이스[], 모드: string)
   const 할일 =
     모드 === '보조'
       ? '더 수정하지 말고 held 를 달지 않은 채 그 파일과 오류 줄을 돌려준다(held 는 메인이 정한다)'
-      : `더 수정하지 말고 기획서와 다른 값이면 Fail 인 채 결과 요약 "기획서와 다름:" 줄에 싣고, 그 밖이면 held: '보류 — 남은 Fail(<에러 첫 줄>)' 을 단다. 역방향의 바뀐 화면처럼 기존 케이스면 held 없이 지침대로 둔다`;
-  return [`${제외Fail수}번 Fail 로 제외 ${멈춘.length}건. Fail 이 누적 ${제외Fail수}번이라(연속이 아니어도 · 오류 줄 · 수정 여부와 상관없이) 다시 실행하지 않는다. ${할일}`, ...멈춘.map((m) => `- ${m.파일}: ${m.오류}`)].join('\n');
+      : `더 수정하지 말고 기획서와 다른 값이면 Fail 인 채 결과 요약 "기획서와 다름:" 줄에 싣고, 그 밖이면 held: '보류 — 남은 Fail(<에러 첫 줄>)' 을 단다(오류 자리가 "준비 실패: <전제 칸>" 이면 그 글자 그대로). 역방향의 바뀐 화면처럼 기존 케이스면 held 없이 지침대로 둔다`;
+  return [`${제외Fail수}번 Fail 로 제외 ${멈춘.length}건. Fail 이 누적 ${제외Fail수}번이라(연속이 아니어도 · 오류 줄 · 수정 여부와 상관없이) 다시 실행하지 않는다. ${할일}`, ...멈춘.map((m) => `- ${m.파일}: ${멈춘오류말(m)}`)].join('\n');
 }
