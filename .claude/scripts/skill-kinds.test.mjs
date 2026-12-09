@@ -75,13 +75,18 @@ test('뗀 파일마다 자기 종류 입구가 열고 다른 종류 입구는 �
   }
 });
 
-test('뗀 파일의 원래 파일이 있고 그 자리에 본문 위치를 남겼으며, 입구 없이 올 때 여는 목록에 원래 파일과 같은 줄로 있다', () => {
-  // 입구 없이 온 작성 세션과 사람 세션은 tpx-author SKILL.md "체인" 절의 표 하나로 뗀 파일을 찾는다. 빠지면 그 내용을 못 읽는다
-  const 목록줄 = readFileSync(join(스킬, 'tpx-author/SKILL.md'), 'utf8').split('\n').filter((줄) => 줄.startsWith('| `tpx-'));
+test('뗀 파일의 원래 파일이 있고 그 자리에 이어 여는 줄을 남겼다', () => {
   for (const { 경로, 원래 } of 뗀파일들) {
     const 이름 = 경로.split('/').pop();
     assert.ok(existsSync(join(스킬, 원래)), `${경로} 의 원래 파일 ${원래} 가 없다`);
-    assert.ok(readFileSync(join(스킬, 원래), 'utf8').includes(`본문은 \`${이름}\``), `${원래} 에 "본문은 ${이름}" 줄이 없다`);
+    assert.ok(readFileSync(join(스킬, 원래), 'utf8').includes(`\`${이름}\` 를 이어서 연다`), `${원래} 에 「${이름} 를 이어서 연다」 줄이 없다`);
+  }
+});
+
+test('뗀 파일마다 입구 없이 올 때 보는 tpx-author SKILL.md 목록에 원래 파일과 같은 줄로 있다', () => {
+  // 입구 없이 온 작성 세션과 사람 세션이 이 표로 뗀 파일을 한눈에 찾는다. 빠지면 그 내용을 못 읽는다
+  const 목록줄 = readFileSync(join(스킬, 'tpx-author/SKILL.md'), 'utf8').split('\n').filter((줄) => 줄.startsWith('| `tpx-'));
+  for (const { 경로, 원래 } of 뗀파일들) {
     assert.ok(목록줄.some((줄) => 줄.startsWith(`| \`${원래}\` |`) && 줄.includes(`\`${경로}\``)), `tpx-author SKILL.md 뗀 파일 표에 ${원래} → ${경로} 줄이 없다`);
   }
 });
