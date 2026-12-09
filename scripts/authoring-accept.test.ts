@@ -1,7 +1,11 @@
 // 작성 결과를 받아들이는 기준 · PR 머리 숫자 줄 · result.trials 싣기 검사
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
-import { 늘어난도우미줄, 돌려보기싣는손, 돌려보기못읽음줄, 받아들임거부사유, 숫자줄, 숫자줄만들기, 오류삼킨수 } from './authoring-accept.js';
+import { 늘어난도우미줄, 돌려보기싣는손, 돌려보기못읽음줄, 받아들임거부사유, 세지않을보류, 숫자줄, 숫자줄만들기, 연차수, 오류삼킨수 } from './authoring-accept.js';
 import type { 끝판정, 돌려보기결과 } from './authoring-trials.js';
 
 const 시도 = (케이스: Record<string, 끝판정>, rounds = 2): 돌려보기결과 => ({
@@ -55,6 +59,28 @@ describe('받아들임거부사유', () => {
     const 보류 = new Set(['T-broken-0', 'T-broken-1', 'T-blocked-0']);
     expect(받아들임거부사유(시도(케이스), '')).toContain('깨짐 6건 · 막힘 4건');
     expect(받아들임거부사유(시도(케이스), '', undefined, 보류)).toBeNull();
+  });
+});
+
+describe('세지않을보류', () => {
+  it('3차까지 연 작성만 held tcId 를 기준에서 뺀다', () => {
+    expect(세지않을보류(['A', 'B'], 3)).toEqual(new Set(['A', 'B']));
+  });
+
+  it('3차 전에는 held 를 달아도 빼지 않는다 — held 만 달면 Fail 을 기준 밖으로 뺄 수 있다', () => {
+    expect(세지않을보류(['A', 'B'], 2)).toBeUndefined();
+    expect(세지않을보류(['A'], 0)).toBeUndefined();
+  });
+});
+
+describe('연차수', () => {
+  it('게임 · 앱 · 웹 차수 기록 가운데 가장 많이 연 차수를 센다', () => {
+    const 폴더 = mkdtempSync(join(tmpdir(), 'accept-'));
+    expect(연차수(폴더)).toBe(0);
+    const 줄 = (번: number) => JSON.stringify({ 번, 시작: 번, 대상: {} });
+    writeFileSync(join(폴더, 'gate3-app-차수.jsonl'), [줄(1), 줄(2), 줄(3)].join('\n'));
+    writeFileSync(join(폴더, 'gate3-web-차수.jsonl'), 줄(1));
+    expect(연차수(폴더)).toBe(3);
   });
 });
 
