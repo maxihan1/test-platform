@@ -6,6 +6,7 @@ import { dirname, join, resolve, sep } from 'node:path';
 import type { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 
+import { BLOCKED } from '@platform/kit/protocol';
 import { CASE_MARKER, runDir, type CaseResult, type DoneCase, type ExecuteRequest, type ExecuteResponse, type FpsSample, type StepProgress } from '@platform/kit';
 
 import { 판쓰기, 판지우기 } from './apiDoc.js';
@@ -53,8 +54,9 @@ export function 진행을_모은다(entry: Running, stdout: Readable): void {
   const 판정들 = createProgressCollector<CaseResult>(CASE_MARKER);
   stdout.on('data', (chunk: Buffer | string) => {
     // 같은 케이스가 다시 오면(끝 정리 절차를 더한 줄) 마지막 판정이 이긴다 — parseCaseResults 를 쓰는 답과 같다
-    for (const { tcId, status, blockedBy } of 판정들.push(chunk.toString())) {
-      (entry.끝난케이스 ??= new Map()).set(tcId, { tcId, status, ...(blockedBy !== undefined && { blockedBy }) });
+    for (const { tcId, status, blockedBy, error } of 판정들.push(chunk.toString())) {
+      const blocked = status === 'NA' && error?.message === BLOCKED;
+      (entry.끝난케이스 ??= new Map()).set(tcId, { tcId, status, ...(blockedBy !== undefined && { blockedBy }), ...(blocked && { blocked }) });
     }
     for (const step of collector.push(chunk.toString())) {
       entry.progress = { step, 시작한때: Date.now() };

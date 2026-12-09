@@ -23,10 +23,11 @@ const 판정상태 = { PASS: 'pass', FAIL: 'fail', NA: 'na' } as const;
  * 그것도 없이 지나간 케이스만 Not tested 다 (2026-12-09 사용자 · 12-07 "Not tested로 처리 해도 됨" 을 좁혔다)
  */
 function 상태of(항목: RunItemSummary, 지금: 진행): 줄상태 {
-  if (지금.지금도는것들.some((것) => 것.항목.historyId === 항목.historyId)) return 'run';
   if (항목.finishedAt !== null) return 막힌항목(항목) ? 'blocked' : 판정상태[항목.status];
+  // 진행 중보다 먼저 본다 — 마지막 케이스는 판정이 와도 다음 단계 알림이 없어 테스트 실행기가 계속 지금 케이스로 알린다
   const 먼저 = 지금.지금도는것들.find((것) => 것.항목.execId === 항목.execId)?.절차?.doneCases?.find((d) => d.tcId === 항목.tcId);
   if (먼저 !== undefined) return 먼저온판정(먼저);
+  if (지금.지금도는것들.some((것) => 것.항목.historyId === 항목.historyId)) return 'run';
   return 지금.지나간것들.includes(항목) ? 'na' : 'wait';
 }
 

@@ -209,6 +209,7 @@ export interface DoneCase {
   tcId: TcId;
   status: ItemStatus;
   blockedBy?: TcId;
+  blocked?: true;               // Blocked 로 끝났다(NA + error BLOCKED). 막은 케이스 번호 없는 Blocked 도 있어 blockedBy 만으로는 못 가른다
 }
 
 // 러너가 GET /progress 의 scenarios 로 답하는 것 (2026-11-06 WEB-F9-13 · 도메인/러너 §5.2 「시나리오 진행 · 중단」)

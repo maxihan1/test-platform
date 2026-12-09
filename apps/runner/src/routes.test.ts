@@ -487,7 +487,7 @@ describe('GET /progress — 케이스 경과', () => {
     const res = await 서버().inject({ method: 'GET', url: '/progress' });
     expect(res.json().items[0].doneCases).toEqual([
       { tcId: 'MTA-FN-001', status: 'FAIL' },
-      { tcId: 'MTA-FN-002', status: 'NA', blockedBy: 'MTA-FN-001' },
+      { tcId: 'MTA-FN-002', status: 'NA', blockedBy: 'MTA-FN-001', blocked: true },
     ]);
   });
 

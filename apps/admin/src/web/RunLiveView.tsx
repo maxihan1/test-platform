@@ -12,7 +12,7 @@ import { 걸린글, 째글, type 도는단계줄 } from './trialView.js';
 export type 줄상태 = 'run' | 'wait' | 'pass' | 'fail' | 'na' | 'blocked';
 
 /** 프로시저가 끝나기 전에 테스트 실행기가 먼저 알린 케이스 판정의 줄 색 — 정식 실행 · 시험 실행이 같이 쓴다 (2026-12-09 사용자) */
-export const 먼저온판정 = (d: DoneCase): 줄상태 => (d.status === 'PASS' ? 'pass' : d.status === 'FAIL' ? 'fail' : d.blockedBy === undefined ? 'na' : 'blocked');
+export const 먼저온판정 = (d: DoneCase): 줄상태 => (d.status === 'PASS' ? 'pass' : d.status === 'FAIL' ? 'fail' : d.blocked === true ? 'blocked' : 'na');
 
 export interface 진행줄 {
   키: string;
