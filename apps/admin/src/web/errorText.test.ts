@@ -122,7 +122,7 @@ describe('서버가 준 오류 코드를 사람 말로', () => {
     },
   );
 
-  it.each(['BAD_EDIT', 'EDIT_OPEN'])('케이스 고치기의 %s 도 같은 말투로 적고 영어로 옮긴다', (code) => {
+  it.each(['BAD_EDIT', 'EDIT_OPEN', 'BAD_REWRITE'])('케이스 고치기의 %s 도 같은 말투로 적고 영어로 옮긴다', (code) => {
     const 한국어 = 요청오류문장(code, 'ko');
     const 영어 = 요청오류문장(code, 'en');
     expect(한국어).not.toContain(code);
