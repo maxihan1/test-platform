@@ -101,6 +101,7 @@ const 면제 = new Map([
   ['scripts/authoring-game-hold.test.ts', '테스트가 만든 임시 폴더에 쓴 주 디바이스 기다림 기록 · 나누기 사건 파일만 읽는다 (2026-12-08 PR #1340)'],
   ['scripts/authoring-app-differs.test.ts', '테스트가 만든 임시 폴더에 실행 명령이 쓴 기획서와 다름 표시 파일만 읽는다 (2026-12-09 PR #1363)'],
   ['scripts/authoring-app-judge.test.ts', '테스트가 만든 임시 자료 폴더에 판정 명령이 고쳐 쓴 비교 표만 읽는다 (2026-12-09 PR #1370)'],
+  ['scripts/authoring-apply-rewrite.test.ts', '테스트가 만든 임시 자료 폴더에 원장 준비가 쓴 apply.json · ledger-base.json 만 읽는다 (2026-12-10 PR #1374)'],
 ]);
 
 function 테스트파일들(폴더) {
