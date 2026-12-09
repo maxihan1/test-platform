@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { 토큰해시 } from '../auth/agentToken.js';
 import { 인증등록 } from '../auth/gate.js';
 import { 세션등록 } from '../auth/session.js';
-import { 스모크뒤 } from '../execution/buildRun.js';
+import { 빌드실행을건다, 스모크뒤 } from '../execution/buildRun.js';
 
 import type { BTS자리 } from './client.js';
 import btsDeployRoutes from './deploy.js';
@@ -137,10 +137,10 @@ describe.skipIf(연결 === undefined)('배포 신호가 거는 실행', { timeou
     await pool.query("INSERT INTO bts_issue_case (project_id, issue_key, service_id, tc_id, env) VALUES ($1, 'XBV-1', $2, 'XBV-FN-002', 'qa')", [프로젝트, 서비스.XBV]);
     QA요청 = [{ key: 'XBV-1', typeKey: 'task' }, { key: 'XBV-2', typeKey: 'task' }];
     const id = await 신호('a1b2c3d-202612091505');
-    const d = await 기다림(id, (x) => x.state !== 'SMOKE');
+    const d = await 기다림(id, (x) => x.run_ids.length > 0);
     expect(d.state).toBe('CLAIMED');
     const 실행 = await 실행들(d.run_ids);
-    expect(실행.map((r) => [r.prefix, r.build_stage, r.items])).toEqual([['XBV', 'FULL', ['XBV-FN-002', 'XBV-FN-003']]]);
+    expect(실행.map((r) => [r.prefix, r.build_stage, r.items])).toEqual([['XBV', 'RECHECK', ['XBV-FN-002', 'XBV-FN-003']]]);
     expect((await 맡음()).map((c) => [c.issue_key, c.issue_type])).toEqual([['XBV-1', 'BUG'], ['XBV-2', 'TASK']]);
     // 스모크를 안 거쳐도 task 는 PRD 초안을 세운다
     expect((await pool.query("SELECT 1 FROM authoring_request WHERE kind = 'PRD_DRAFT' AND service_id = $1", [서비스.XBV])).rowCount).toBe(1);
@@ -175,15 +175,23 @@ describe.skipIf(연결 === undefined)('배포 신호가 거는 실행', { timeou
     expect(await 늦은이슈점검(부르기)).toBe(1);
     const d = await 기다림(스모크배포, (x) => x.run_ids.length >= 3);
     const 새실행 = (await 실행들(d.run_ids)).at(-1)!;
-    expect([새실행.prefix, 새실행.build_stage, 새실행.items]).toEqual(['XBV', 'FULL', ['XBV-FN-004']]);
+    expect([새실행.prefix, 새실행.build_stage, 새실행.items]).toEqual(['XBV', 'RECHECK', ['XBV-FN-004']]);
   });
 
   it('앞 배포가 맡아 둔 결함 이슈도 아직 "QA 요청"이면 다음 배포가 딸린 케이스를 다시 건다', async () => {
     const id = await 신호('c9d0e1f-202612091700');
-    const d = await 기다림(id, (x) => x.state !== 'SMOKE');
+    const d = await 기다림(id, (x) => x.run_ids.length > 0);
     expect(d.state).toBe('CLAIMED');
-    expect((await 실행들(d.run_ids)).map((r) => [r.prefix, r.build_stage, r.items])).toEqual([['XBV', 'FULL', ['XBV-FN-004']]]);
+    expect((await 실행들(d.run_ids)).map((r) => [r.prefix, r.build_stage, r.items])).toEqual([['XBV', 'RECHECK', ['XBV-FN-004']]]);
     // 맡음은 앞 배포 그대로다 — 재검증은 맡은 배포 뒤의 실행이면 센다
     expect((await 맡음()).find((c) => c.issue_key === 'XBV-3')?.deploy_id).toBe(String(스모크배포));
+  });
+
+  it('Issue Bunker 를 이은 프로젝트는 스모크 케이스가 없어도 빌드 실행이 회귀로 넘어가지 않는다', async () => {
+    await pool.query("UPDATE test_case SET smoke = false WHERE tc_id = 'XBVA-FN-001'");
+    const 빌드 = Number((await pool.query<{ id: string }>("INSERT INTO app_build (service_id, env, build_no, uploaded_by) VALUES ($1, 'qa', 'ci-1', 'xbv-admin') RETURNING id", [서비스.XBVA])).rows[0]!.id);
+    const 사람 = { username: 'xbv-admin', displayName: '배포 관리자' };
+    expect(await 빌드실행을건다({ id: 빌드, serviceId: 서비스.XBVA!, prefix: 'XBVA', env: 'qa', buildNo: 'ci-1', ...사람 }, 조용히, true)).toEqual([]);
+    expect((await pool.query('SELECT 1 FROM test_run WHERE build_id = $1', [빌드])).rowCount).toBe(0);
   });
 });

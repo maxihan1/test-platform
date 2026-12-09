@@ -11,7 +11,7 @@ import { 세션등록 } from '../auth/session.js';
 import { createRun } from '../execution/store.js';
 
 import btsDeployRoutes from './deploy.js';
-import { 버그재검증 } from './deployFlow.js';
+import { 버그재검증 } from './deployRecheck.js';
 
 vi.mock('../execution/dispatcher.js', () => ({ dispatch: vi.fn(async () => undefined), markAborted: vi.fn() }));
 
@@ -26,10 +26,8 @@ describe.skipIf(연결 === undefined)('프로젝트 배포 신호 가장자리',
   let 프로젝트 = 0;
   const 서비스: Record<string, number> = {};
   const 옛세션 = process.env.SESSION_SECRET;
-  // BTS 에 못 닿는 가짜 — 맡기가 깨져 배포가 FAILED 로 끝나게. 검색은 정한 횟수만 빈 목록으로 답한다(배포 신호 때 결함 이슈를 찾는 검색)
-  let 검색답 = 0;
-  const 부르기 = async (_자리: unknown, _method: string, 경로: string) =>
-    경로 === '/api/v1/search/aql' && 검색답-- > 0 ? { status: 200, json: { data: [] } } : { status: 503, json: null };
+  // BTS 에 못 닿는 가짜 — 맡기가 깨져 배포가 FAILED 로 끝나게
+  const 부르기 = async () => ({ status: 503, json: null });
   const 신호 = (build: string) =>
     app.inject({ method: 'POST', url: `/api/projects/${String(프로젝트)}/deploys`, payload: { build }, headers: { authorization: `Bearer ${열쇠}` } });
   async function 상태기다림(id: number, 기대: string): Promise<{ run_ids: string[] }> {
@@ -108,7 +106,6 @@ describe.skipIf(연결 === undefined)('프로젝트 배포 신호 가장자리',
     // CI 토큰이 올린 것처럼 빌드 줄과 그 빌드의 회귀 실행(스모크 케이스가 없다)을 먼저 둔다
     const 빌드 = Number((await pool.query<{ id: string }>("INSERT INTO app_build (service_id, env, build_no, uploaded_by) VALUES ($1, 'qa', 'b7', 'xbm-admin') RETURNING id", [서비스.XBM])).rows[0]!.id);
     const CI실행 = (await createRun({ origin: 'BUILD', build: { id: 빌드, no: 'b7', stage: 'FULL' }, triggeredBy: 'xbm-admin', env: 'qa', items: [{ tcId: 'XBM-FN-001', platforms: ['desktop'], params: {}, expected: {} }] })).runId;
-    검색답 = 1;
     const 첫 = await 신호('b7');
     expect(첫.statusCode).toBe(202);
     const 첫번호 = 첫.json<{ deployId: number }>().deployId;
@@ -122,8 +119,8 @@ describe.skipIf(연결 === undefined)('프로젝트 배포 신호 가장자리',
     const 다시번호 = 다시.json<{ deployId: number }>().deployId;
     expect(다시번호).not.toBe(첫번호);
     expect((await pool.query('SELECT 1 FROM bts_deploy WHERE id = $1', [첫번호])).rowCount).toBe(0);
-    // 배포 신호 때 결함 이슈를 못 찾으면 무엇을 돌릴지 몰라 아무것도 걸지 않고 FAILED 다
-    expect((await 상태기다림(다시번호, 'FAILED')).run_ids).toEqual([]);
+    // 배포 신호 때 결함 이슈를 못 찾으면 스모크만 건다(여기는 CI 실행을 센다). 맡을 때도 못 닿아 FAILED 다
+    expect((await 상태기다림(다시번호, 'FAILED')).run_ids.map(Number)).toContain(CI실행);
   });
 
   it('두 애플리케이션에 걸친 버그는 케이스마다 맡은 뒤 마지막 실행이 통과해야 닫힌다', async () => {

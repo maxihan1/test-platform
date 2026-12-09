@@ -28,7 +28,7 @@ const 이름 = { UI: 'UI 테스트', FN: '기능 테스트' } as const;
 export interface 빌드로 {
   id: number;
   buildNo: string;
-  stage: 'SMOKE' | 'FULL';
+  stage: 'SMOKE' | 'FULL' | 'RECHECK';
   /** 배포 신호가 결함 이슈의 딸린 케이스만 실행할 때 이 케이스만 담는다. 프로시저 안 케이스는 createRun 이 프로시저째 펼친다 (도메인/BTS §3.12 "새 기능 바퀴" 3) */
   tcIds?: string[];
   /** 토큰을 발급한 사람 — 실행자다 */

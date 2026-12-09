@@ -1,6 +1,6 @@
 // 배포 신호 뒤에서 도는 일 — 애플리케이션마다 빌드 실행 · 스모크 판정 · 「QA 요청」 이슈 맡기 · 보류 댓글 · 늦은 이슈 · 버그 재검증 (도메인/BTS §3.12 「새 기능 바퀴」)
 
-import type { Pool, PoolClient } from 'pg';
+import type { Pool } from 'pg';
 
 import { 스모크안통과 } from '../execution/buildRun.js';
 
@@ -8,7 +8,7 @@ import { aql글 } from './aql.js';
 import { BTS부르기, type 부르기함수 } from './client.js';
 import { 초안세우기 } from './draft.js';
 import { 보류글 } from './holdComment.js';
-import { 딸린실행걸기, 딸린케이스, 맡은결함실행, 스모크걸기 } from './deployRecheck.js';
+import { 딸린실행걸기, 딸린케이스, 맡은결함실행, 버그재검증, 스모크걸기 } from './deployRecheck.js';
 import { 보낼줄넣기 } from './outbox.js';
 
 async function db(): Promise<Pool> {
@@ -37,31 +37,43 @@ export interface 배포사람 {
  */
 export async function 배포실행걸기(deployId: number, 앱들: 배포할앱[], 사람: 배포사람, 부르기: 부르기함수 = BTS부르기): Promise<void> {
   const pool = await db();
+  // 앞 배포가 맡아 둔 이슈도 "QA 요청"에 남았으면 다시 돈다. 새 배포에 다른 수정이 들 수 있다(2026-12-09 사용자).
+  // Issue Bunker 에 잠깐 못 닿으면 스모크만 건다 — 맡을 때 다시 찾고, 그때 맡은 결함은 맡기가 딸린 케이스를 건다
+  const { 케이스, 본키 } = await 배포결함케이스(deployId, 앱들, 부르기).catch((err: unknown) => {
+    console.error(`[bts] 배포 ${String(deployId)} 의 결함 이슈를 못 찾아 스모크만 건다: ${글(err)}`);
+    return { 케이스: new Map<number, string[]>(), 본키: new Set<string>() };
+  });
   const runIds: number[] = [];
-  let 결함있음 = false;
   try {
-    // 앞 배포가 맡아 둔 이슈도 "QA 요청"에 남았으면 다시 돈다. 새 배포에 다른 수정이 들 수 있다(2026-12-09 사용자)
-    const 케이스 = await 배포결함케이스(deployId, 앱들, 부르기);
-    결함있음 = 케이스.size > 0;
-    if (결함있음) runIds.push(...(await 딸린실행걸기(앱들, 케이스, 사람)));
-    else for (const 앱 of 앱들) runIds.push(...(await 스모크걸기(앱, 사람)));
+    if (케이스.size > 0) {
+      // 스모크가 없어 바로 맡는다. 상태를 먼저 옮겨 딸린 케이스 실행이 끝나도 판정이 맡기를 다시 부르지 않는다.
+      // 실행 번호를 먼저 적는다 — PRD 초안이 그 실행의 서버를 대상 서버로 쓴다(draft.ts)
+      await pool.query("UPDATE bts_deploy SET state = 'CLAIMED' WHERE id = $1 AND state = 'SMOKE'", [deployId]);
+      runIds.push(...(await 딸린실행걸기(앱들, 케이스, 사람)));
+      await pool.query('UPDATE bts_deploy SET run_ids = $2 WHERE id = $1', [deployId, runIds]);
+      // 신호 때 본 이슈의 딸린 케이스는 위에서 걸었다. 그 사이 "QA 요청"에 온 결함만 맡기가 건다
+      await 맡기(deployId, false, 부르기, 본키);
+      // 맡기 전에 끝난 실행은 재검증이 맡음을 못 찾았다 — 한 번 더 본다
+      for (const runId of runIds) await 버그재검증(runId);
+    } else {
+      for (const 앱 of 앱들) runIds.push(...(await 스모크걸기(앱, 사람)));
+    }
   } catch (err) {
-    // 스모크를 다 못 세웠으면 「다 통과」를 따질 수 없다 — 이슈는 그대로 「QA 요청」에 남아 다음 배포가 다시 잡는다
+    // 실행을 다 못 세웠거나 못 맡았다. 이슈는 그대로 "QA 요청"에 남고, 같은 빌드로 신호만 다시 보내면 지우고 새로 건다
     await pool.query("UPDATE bts_deploy SET state = 'FAILED', run_ids = $2 WHERE id = $1", [deployId, runIds]);
     throw new Error(`배포 ${String(deployId)} 의 실행을 다 걸지 못했다: ${글(err)}`);
   }
   await pool.query('UPDATE bts_deploy SET run_ids = $2 WHERE id = $1', [deployId, runIds]);
-  // 결함 이슈가 있으면 스모크가 없어 판정이 바로 맡는다. 딸린 케이스는 위에서 걸었으니 맡기가 또 걸지 않는다
-  await 배포판정(deployId, 부르기, !결함있음);
+  if (케이스.size === 0) await 배포판정(deployId, 부르기);
 }
 
-/** 이 배포 대상에 딸린 케이스가 있는 "QA 요청" 이슈의 케이스. 짝이 있으면 QA Hub 가 실패로 올린 결함이다(아래 맡기 "버그인지 가르기") */
-async function 배포결함케이스(deployId: number, 앱들: 배포할앱[], 부르기: 부르기함수): Promise<Map<number, string[]>> {
+/** 이 배포 대상에 딸린 케이스가 있는 "QA 요청" 이슈의 케이스와 신호 때 본 이슈 키. 짝이 있으면 QA Hub 가 실패로 올린 결함이다(아래 맡기 "버그인지 가르기") */
+async function 배포결함케이스(deployId: number, 앱들: 배포할앱[], 부르기: 부르기함수): Promise<{ 케이스: Map<number, string[]>; 본키: Set<string> }> {
   const projectId = Number((await (await db()).query<{ project_id: string }>('SELECT project_id FROM bts_deploy WHERE id = $1', [deployId])).rows[0]!.project_id);
   const 연결 = await 연결읽기(projectId);
-  if (연결 === undefined) return new Map();
-  const { 이슈 } = await QA요청이슈(연결, 부르기);
-  return 딸린케이스(projectId, 이슈.map((i) => i.key), 앱들);
+  if (연결 === undefined) return { 케이스: new Map(), 본키: new Set() };
+  const keys = (await QA요청이슈(연결, 부르기)).이슈.map((i) => i.key);
+  return { 케이스: await 딸린케이스(projectId, keys, 앱들), 본키: new Set(keys) };
 }
 
 const 글 = (err: unknown): string => (err instanceof Error ? err.message : String(err));
@@ -110,7 +122,7 @@ export async function QA요청이슈(연결: 연결행, 부르기: 부르기함�
  * 「QA 요청」이면서 맡는 중인 줄이 없는 이슈를 이 배포로 맡는다(BTS.md 결정 4). 버그는 딸린 테스트가 없으면 댓글만 단다.
  * 맡는 중인데 「QA 요청」을 떠난 이슈는 놓는다 — 알림을 놓쳤어도(QA Hub 가 꺼져 있었다) 다음 배포가 다시 맡게. 새로 맡은 키를 돌려준다
  */
-export async function 맡기(deployId: number, late: boolean, 부르기: 부르기함수 = BTS부르기, 딸린실행 = true): Promise<string[]> {
+export async function 맡기(deployId: number, late: boolean, 부르기: 부르기함수 = BTS부르기, 건키: Set<string> = new Set()): Promise<string[]> {
   const pool = await db();
   const 배포 = (await pool.query<{ project_id: string }>('SELECT project_id FROM bts_deploy WHERE id = $1', [deployId])).rows[0];
   if (배포 === undefined) return [];
@@ -171,8 +183,12 @@ export async function 맡기(deployId: number, late: boolean, 부르기: 부르�
   for (const key of 댓글감) {
     await 보낼줄넣기({ projectId: Number(배포.project_id), kind: 'COMMENT', issueKey: key, payload: { body: '딸린 테스트 없음 — 사람이 확인해 주세요\nTest Commander 에 이 결함을 확인하는 테스트가 없습니다' } });
   }
-  // 스모크 뒤 · 늦게 맡은 결함은 여기서 딸린 케이스를 건다. 배포 신호 때 이미 걸었으면(딸린실행 = false) 다시 걸지 않는다
-  if (딸린실행) await 맡은결함실행(deployId, Number(배포.project_id), 결함);
+  // 스모크 뒤 · 늦게 맡은 결함은 여기서 딸린 케이스를 건다. 배포 신호가 이미 건 이슈(건키)는 빼고 건다.
+  // 맡음은 이미 적었다 — 실패를 던지면 배포가 FAILED 가 되어 늦은 이슈 찾기가 멈춘다. 서버 기록만 남긴다(오래된 빌드 치우기와 같다)
+  const 걸결함 = 결함.filter((k) => !건키.has(k));
+  await 맡은결함실행(deployId, Number(배포.project_id), 걸결함).catch((err: unknown) =>
+    console.error(`[bts] 배포 ${String(deployId)} 가 맡은 ${걸결함.join(', ')} 의 딸린 케이스를 못 걸었다: ${글(err)}`),
+  );
   return 맡음;
 }
 
@@ -188,7 +204,7 @@ async function 보류댓글(projectId: number, body: string, 부르기: 부르�
  * 이 배포의 스모크가 다 끝났으면 판정한다 — 다 통과면 맡고, 하나라도 깨지면 보류 댓글.
  * 상태를 먼저 SMOKE 에서 옮긴 쪽만 일한다 — 스모크 둘이 같이 끝나 두 번 맡지 않게. 새 배포가 와 있으면 말없이 보류로 닫는다(새 배포가 맡는다 — 새 배포가 FAILED 면 이 배포가 판정한다)
  */
-export async function 배포판정(deployId: number, 부르기: 부르기함수 = BTS부르기, 딸린실행 = true): Promise<void> {
+export async function 배포판정(deployId: number, 부르기: 부르기함수 = BTS부르기): Promise<void> {
   const pool = await db();
   const 배포 = (await pool.query<{ project_id: string; build_no: string; run_ids: string[]; state: string; 새배포: boolean }>(
     `SELECT d.project_id, d.build_no, d.run_ids, d.state,
@@ -212,80 +228,12 @@ export async function 배포판정(deployId: number, 부르기: 부르기함수 
   const projectId = Number(배포.project_id);
   try {
     if (다음 === 'HELD') await 보류댓글(projectId, 보류글(배포.build_no, 깨진앱, 준비실패), 부르기);
-    else await 맡기(deployId, false, 부르기, 딸린실행);
+    else await 맡기(deployId, false, 부르기);
   } catch (err) {
     // BTS 에 못 닿으면 이 배포는 맡음 없이 끝난다. 이슈가 「QA 요청」에 남아 다음 배포가 다시 잡는다
     if (다음 === 'CLAIMED') await pool.query("UPDATE bts_deploy SET state = 'FAILED' WHERE id = $1", [deployId]);
     throw new Error(`배포 ${String(deployId)} 의 ${다음 === 'HELD' ? '보류 댓글' : '맡기'}가 깨졌다: ${글(err)}`);
   }
-}
-
-/**
- * 맡은 버그의 딸린 케이스가 이번 실행에서 다 통과했으면 「재검증 통과」 댓글과 함께 닫는다(새 기능 바퀴 5).
- * 딸린 케이스 실행은 배포가 건다(deployRecheck.ts). 그 밖에 맡은 배포 뒤의 어느 실행이든 센다.
- * 맡은 배포 뒤에 선 실행 · 깨진 대상 서버와 같은 서버만 센다 — qa 에서 깨진 것은 qa 에서 다시 통과해야 고친 것이다.
- * 딸린 케이스가 여러 애플리케이션에 걸치면 케이스마다 그 마지막 실행을 본다 — 실행 하나는 애플리케이션 하나라 이번 실행만 보면 영영 못 닫는다
- */
-export async function 버그재검증(runId: number): Promise<string[]> {
-  const pool = await db();
-  const 통과 = await pool.query<{ claim_id: string; project_id: string; issue_key: string; build_no: string; closed: string | null }>(
-    `SELECT c.id AS claim_id, c.project_id, c.issue_key, d.build_no, l.status_map->>'CLOSED' AS closed
-       FROM test_run t
-       JOIN service s ON s.id = t.service_id
-       JOIN bts_link l ON l.project_id = s.project_id
-       JOIN bts_claim c ON c.project_id = s.project_id AND c.released_at IS NULL AND c.issue_type = 'BUG'
-       JOIN bts_deploy d ON d.id = c.deploy_id AND t.started_at >= d.created_at
-      WHERE t.run_id = $1 AND t.status = 'FINISHED'
-        -- 이번 실행이 그 버그의 딸린 케이스를 하나라도 돌렸다
-        AND EXISTS (
-          SELECT 1 FROM bts_issue_case k
-           WHERE k.project_id = c.project_id AND k.issue_key = c.issue_key AND k.closed_at IS NULL AND k.service_id = t.service_id AND k.env = t.env
-             AND EXISTS (SELECT 1 FROM run_item i WHERE i.run_id = t.run_id AND i.tc_id = k.tc_id))
-        -- 딸린 케이스마다(다른 애플리케이션 · 대상 서버 것도) 맡은 배포 뒤 그 케이스를 돌린 마지막 실행에서 다 통과했다
-        AND NOT EXISTS (
-          SELECT 1 FROM bts_issue_case k
-           WHERE k.project_id = c.project_id AND k.issue_key = c.issue_key AND k.closed_at IS NULL
-             AND NOT EXISTS (
-               SELECT 1 FROM (
-                 SELECT r.run_id FROM test_run r
-                  WHERE r.service_id = k.service_id AND r.env = k.env AND r.status = 'FINISHED' AND r.started_at >= d.created_at
-                    AND EXISTS (SELECT 1 FROM run_item i WHERE i.run_id = r.run_id AND i.tc_id = k.tc_id)
-                  ORDER BY r.finished_at DESC NULLS LAST, r.run_id DESC LIMIT 1
-               ) 마지막
-                WHERE NOT EXISTS (SELECT 1 FROM run_item i WHERE i.run_id = 마지막.run_id AND i.tc_id = k.tc_id AND i.status <> 'PASS')))`,
-    [runId],
-  );
-  const 닫음: string[] = [];
-  for (const 줄 of 통과.rows) {
-    if (줄.closed === null || 줄.closed === '') continue;
-    const 손 = await pool.connect();
-    try {
-      await 손.query('BEGIN');
-      if (await 닫기적기(손, 줄, runId)) 닫음.push(줄.issue_key);
-      await 손.query('COMMIT');
-    } catch (err) {
-      await 손.query('ROLLBACK');
-      throw new Error(`${줄.issue_key} 재검증 통과를 적지 못했다: ${글(err)}`);
-    } finally {
-      손.release();
-    }
-  }
-  return 닫음;
-}
-
-/** 맡음을 놓은 쪽만 닫는다 — 실행 둘이 같이 끝나 댓글이 두 번 가지 않게. 닫힘은 BTS 해결 상태 짝이 없는 FIXED 다 */
-async function 닫기적기(손: PoolClient, 줄: { claim_id: string; project_id: string; issue_key: string; build_no: string; closed: string | null }, runId: number): Promise<boolean> {
-  const 놓음 = await 손.query('UPDATE bts_claim SET released_at = now() WHERE id = $1 AND released_at IS NULL', [줄.claim_id]);
-  if (놓음.rowCount !== 1) return false;
-  await 손.query("UPDATE bts_issue_case SET closed_at = now(), resolution = 'FIXED' WHERE project_id = $1 AND issue_key = $2 AND closed_at IS NULL", [
-    줄.project_id,
-    줄.issue_key,
-  ]);
-  await 손.query(
-    `INSERT INTO bts_outbox (project_id, kind, issue_key, run_id, payload) VALUES ($1, 'TRANSITION', $2, $3, $4)`,
-    [줄.project_id, 줄.issue_key, runId, JSON.stringify({ toStatusKey: 줄.closed, comment: `재검증 통과 — 빌드 ${줄.build_no}\nTest Commander 실행 ${String(runId)} 에서 딸린 테스트가 모두 통과했습니다` })],
-  );
-  return true;
 }
 
 /** 실행이 끝날 때마다 부른다(dispatcher) — 이 실행이 든 배포의 스모크 판정, 그리고 맡은 버그의 재검증 */

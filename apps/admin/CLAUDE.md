@@ -149,6 +149,7 @@
   - `XNF` (`execution/notify-db.test.ts`)
   - `XQS` (`perf/startStop-db.test.ts` · `perf/deviceFixture.ts` · `xqs-load-1` · `xqs-load-2`)
   - `XRG` (`reporting/smokeCompare-db.test.ts`)
+  - `XRH` (`reporting/recheckCompare-db.test.ts`)
   - `XWD` (`authoring/openRoots.test.ts`)
   - `XWX` (`authoring/decisions.test.ts`)
   - `XWB` (`authoring/listSummary.test.ts`)
