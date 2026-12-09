@@ -171,7 +171,7 @@ export class 강화창 {
 | 값 | 확인 | 형식 |
 |---|---|---|
 | 보이는 글자(창 제목 · 안내 · 숫자 표시) | 화면 | `await game.text('/HudCanvas/Gold/Value')` |
-| 잠깐 떴다 사라지는 글자(0.5초 안내 · 데미지 숫자) | 화면 글자 기록. 동작 전에 `game.texts()` 로 `last` 를 받아 두고 동작 뒤 그 번호 뒤만 읽는다. 처음 부를 때 떠 있던 글자는 기록에 없다 | `const { last } = await game.texts()` → 동작 → `(await game.texts(last)).texts.some((t) => t.text === '골드가 부족합니다')` |
+| 잠깐 떴다 사라지는 글자(0.5초 안내 · 데미지 숫자) | 화면 글자 기록. 동작 전에 `game.texts()` 로 `last` 를 받아 두고 동작 뒤 그 번호 뒤만 읽는다. 처음 부를 때 떠 있던 글자는 기록에 없다 | `const { last } = await game.texts()` → 동작 → `const 뜬글 = (await game.texts(last)).texts.map((t) => t.text).join(' / ') \|\| null` → `verify('"골드가 부족합니다" 안내가 노출된다', 뜬글, '골드가 부족합니다')`. `.some(…)` 으로 참/거짓을 만들지 않는다. 뜬 글을 그대로 넘겨야 Fail 줄에 화면 글이 남는다(`5-writing.md` "문구 확인은 글자 비교") |
 | 짧은 사이에 여러 번 바뀌는 값(HP 가 두 번 깎임 · 재화 증감 차례) | 값 변경 기록. 동작 전에 `game.watch(주소, 칸)`(static 칸은 `game.watchStatic('타입.칸')`)으로 등록하고 `game.changes()` 로 `last` 를 받아 둔다. 동작 뒤 그 번호 뒤 줄의 `before` · `value` 를 본다. 매 프레임 바뀌는 칸(위치 · 시간)은 watch 하지 않는다(500줄 기록이 밀려 kit 이 던진다). `restart` 하면 등록이 풀리고 두 기록 번호도 1 부터라 다시 등록하고 `last` 를 다시 받는다. 게임 SDK 가 Unity 0.16.0 · Godot 0.4.0(texts 는 Unity 0.15.0 · Godot 0.3.0)보다 낮으면 없는 명령이다 | `await game.watch('Player', 'PlayerStats.hp')` → `const { last } = await game.changes()` → 동작 → `(await game.changes(last)).changes.map((c) => c.value)` |
 | 서버가 정하는 값(재화 · 아이템 · 강화 결과) | 서버와 화면 둘 다. 값마다 `verify` 따로 | `admin.get(…)` 로 서버 값 · `game.text` 로 화면 값 |
 | 게임이 폰에서 셈하는 값(이동 속도 · 데미지) | 게임 안 속성 | `await game.get('Player', 'PlayerController.moveSpeed')` |

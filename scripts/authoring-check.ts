@@ -22,7 +22,7 @@ import { 앱Pass파일들, 앱준비결과 } from './authoring-check-app-prep.js
 import { 관리준비빈writes, 쓰는도우미들 } from './authoring-check-plan-admin.js';
 import { 웹자료환경, 웹준비결과 } from './authoring-check-web-prep.js';
 import { API자료환경, API준비결과 } from './authoring-check-api-prep.js';
-import { type 케이스문장, 맞춰보기, 묶은확인들, 문장그대로, 옛문구빼기, 케이스문장들읽기 } from './authoring-check-match.js';
+import { type 케이스문장, 맞춰보기, 묶은확인들, 문장그대로, 옛문구빼기, 참거짓문구들, 케이스문장들읽기 } from './authoring-check-match.js';
 import { 보류경고 } from './authoring-held-kinds.js';
 import { 비밀자리들, 파일모으기 } from './authoring-secret-spots.js';
 import { 기준경로들, 바뀐것 } from './authoring-base-list.js';
@@ -64,6 +64,13 @@ type 결과 = { 이름: string; ok: boolean; 줄들: string[]; 머리?: string; 
 /** 남은 보류는 막지 않는다 — 초안 PR 에는 보류가 정상이다. 애초에 안 나오게 하는 길만 짚는다 (도메인/작성 §3.6 「★ 보류 케이스」) */
 function 남은보류(결과들: 결과[], 줄들: string[]): void {
   if (줄들.length > 0) 결과들.push({ 이름: '남은 보류', ok: true, 경고: true, 줄들 });
+}
+
+/** 문구 노출을 참/거짓으로 비교한 확인은 경고만 한다. 문장이 기준과 같은 옛 케이스는 빼서 이번 작성이 쓴 문장만 본다 */
+function 문구비교경고(결과들: 결과[], 문장들: readonly 케이스문장[], 기준글: ReadonlyMap<string, string> | null): void {
+  const 그대로 = 기준글 === null ? new Set<string>() : 문장그대로(문장들, 기준글);
+  const 줄들 = 참거짓문구들(문장들.filter((c) => !그대로.has(c.tcId)));
+  if (줄들.length > 0) 결과들.push({ 이름: '문구 확인은 글자 비교', ok: true, 경고: true, 줄들 });
 }
 
 export async function 실행(인자: string[], 트리 = process.cwd(), env: NodeJS.ProcessEnv = process.env): Promise<number> {
@@ -127,6 +134,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       const 기준글 = 기준글읽기(env.AUTHORING_BASE_LIST, 케이스파일);
       const 모양 = 모양확인들(옛문구빼기(문장들, 기준글 instanceof Map ? 기준글 : null));
       결과들.push({ 이름: '케이스 모양', ok: 모양.length === 0, 줄들: 모양 });
+      문구비교경고(결과들, 문장들, 기준글 instanceof Map ? 기준글 : null);
       남은보류(결과들, 보류경고(문장들));
     }
   } else if (모드 === '마지막' && 나머지.length >= 3) {
@@ -160,6 +168,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     const 기준글 = 바뀐파일.length === 0 ? null : 기준글읽기(env.AUTHORING_BASE_LIST, 바뀐파일);
     const 모양 = 모양확인들(옛문구빼기(문장들, 기준글 instanceof Map ? 기준글 : null), 볼);
     결과들.push({ 이름: '케이스 모양', ok: 모양.length === 0 || 못좁힘 !== undefined, 경고: 모양.length > 0 && 못좁힘 !== undefined, 줄들: 모양 });
+    문구비교경고(결과들, 문장들.filter((c) => 볼 === undefined || 볼.has(c.tcId)), 기준글 instanceof Map ? 기준글 : null);
     // 작성 AI 가 쓴 글의 단어 — 기획서 결과 파일 · 차이 목록은 §3, 요구가 아닌 이유 · 보류 사유는 §1 (docs/WORDS.md · 2026-12-01 사용자)
     // 보류 사유는 기준과 글자가 달라진 것만 본다 — 문장은 그대로 두고 held 만 더한 케이스도 본다
     const 보류그대로 = 기준글 instanceof Map ? 문장그대로(문장들, 기준글, (c) => c.held ?? '') : new Set<string>();
