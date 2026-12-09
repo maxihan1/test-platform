@@ -199,7 +199,8 @@ export const TCID = /^[A-Z][A-Z0-9]{0,11}-(?:(?:UI|FN|GS)-(?:(?!(?:UI|FN|GS|TP)-
  * 옛 사유 `3번 Fail(` · `최종 확인 2번째 Fail(` 도 같은 뜻이다. 값이 필요한 보류(판정 불가 · 그 밖의 보류)는 지금처럼 막는다.
  * `보류 — 준비 불가: <전제 칸>` 도 막지 않는다. 전제 칸 상태를 만들 수단(API · 관리 키 · 앱 설정)이 없어 작성이 해결할 길이 없다 (2026-12-09 사용자 · 작성-프로시저.md "프로시저 짜기" 17)
  */
-export const 남은Fail보류인가 = (held: string): boolean => /^보류 — (?:(?:남은|\d+번|최종 확인 \d+번째) Fail\(|준비 불가: )/.test(held.trim());
+// 준비 불가는 종류(앱에 없음 · 환경 한계)를 붙인다. 종류 없는 옛 형태도 앞 작성 케이스에 남아 같이 받는다 (작성-케이스 "★ 준비 경로 요청")
+export const 남은Fail보류인가 = (held: string): boolean => /^보류 — (?:(?:남은|\d+번|최종 확인 \d+번째) Fail\(|준비 불가(?:\((?:앱에 없음|환경 한계)\))?: )/.test(held.trim());
 // 종류 글자가 없는 옛 꼴은 기능 테스트로 본다 (SPEC 도메인/작성 §3.6 「★ 테스트 두 갈래」)
 export const tcId종류 = (tcId: string): 'UI' | 'FN' => (UI케이스인가(tcId) ? 'UI' : 'FN');
 export { 게임시나리오인가, UI케이스인가 } from '@platform/kit/protocol';

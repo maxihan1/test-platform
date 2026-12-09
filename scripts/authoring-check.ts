@@ -32,7 +32,7 @@ import { 작성글검사 } from './authoring-words.js';
 import { 케이스조각들 } from './authoring-proc-pieces.js';
 import { 절검사 } from './authoring-proc-table.js';
 import { 기준글읽기, 품질검사들 } from './authoring-check-quality.js';
-import { 이번케이스, 전제짝결과, 전제짝마지막 } from './authoring-check-precondition.js';
+import { 이번케이스, 전제짝결과, 전제짝마지막, 준비사유결과 } from './authoring-check-precondition.js';
 import { 기대결과근거결과 } from './authoring-check-expected.js';
 import { 교대알림찍기 } from './authoring-main-handoff.js';
 import { 계획검사, 계획읽기, 계획파일, 줄번호 } from '../apps/admin/src/catalog/devicePlan.js';
@@ -137,6 +137,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       const 모양 = 모양확인들(옛문구빼기(문장들, 기준글 instanceof Map ? 기준글 : null));
       결과들.push({ 이름: '케이스 모양', ok: 모양.length === 0, 줄들: 모양 });
       결과들.push(...전제짝결과(트리, 케이스파일, 이번케이스(문장들, 기준글)));
+      결과들.push(...준비사유결과(문장들, 이번케이스(문장들, 기준글), Boolean(env[앱자료환경])));
       문구비교경고(결과들, 문장들, 기준글 instanceof Map ? 기준글 : null);
       남은보류(결과들, 보류경고(문장들));
     }
@@ -174,6 +175,9 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     const 모양 = 모양확인들(옛문구빼기(문장들, 기준글 instanceof Map ? 기준글 : null), 볼);
     결과들.push({ 이름: '케이스 모양', ok: 모양.length === 0 || 못좁힘 !== undefined, 경고: 모양.length > 0 && 못좁힘 !== undefined, 줄들: 모양 });
     결과들.push(...전제짝마지막(트리, 바뀐 === null ? null : 못좁힘 !== undefined ? '못읽음' : 바뀐파일, 폴더경로들(트리, 폴더), 볼, 이번케이스(문장들, 기준글)));
+    // 보류 사유도 같은 범위 — 첫 작성은 다 막고, 바뀐 파일을 못 읽으면 경고만, 아니면 이번에 쓴 케이스만 막는다 (작성-케이스 "★ 준비 경로 요청")
+    const 이번것 = 이번케이스(문장들, 기준글);
+    결과들.push(...준비사유결과(문장들, 바뀐 === null ? () => true : 못좁힘 !== undefined ? () => false : (t) => 볼?.has(t) === true && 이번것(t), Boolean(env[앱자료환경])));
     문구비교경고(결과들, 문장들.filter((c) => 볼 === undefined || 볼.has(c.tcId)), 기준글 instanceof Map ? 기준글 : null);
     // 작성 AI 가 쓴 글의 단어 — 기획서 결과 파일 · 차이 목록은 §3, 요구가 아닌 이유 · 보류 사유는 §1 (docs/WORDS.md · 2026-12-01 사용자)
     // 보류 사유는 기준과 글자가 달라진 것만 본다 — 문장은 그대로 두고 held 만 더한 케이스도 본다

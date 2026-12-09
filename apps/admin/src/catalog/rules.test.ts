@@ -445,6 +445,10 @@ describe('checkSpec', () => {
     expect(checkSpec('x.spec.ts', spec({ held }), lines, { noHeld: true })).toEqual([]);
     expect(남은Fail보류인가(held)).toBe(true);
     expect(남은Fail보류인가('보류 — 준비 불가한 데이터를 찾는 중')).toBe(false);
+    // 종류를 붙인 형태도 같다 (작성-케이스 "★ 준비 경로 요청")
+    expect(남은Fail보류인가('보류 — 준비 불가(앱에 없음): 일반 회원이 잠긴 계정 (해 본 것: a.json)')).toBe(true);
+    expect(남은Fail보류인가('보류 — 준비 불가(환경 한계): 모바일 데이터가 끊긴 상태')).toBe(true);
+    expect(남은Fail보류인가('보류 — 준비 불가(가이드에 없음): 서버 규칙')).toBe(false);
   });
 
   it('K13 — --no-held 여도 held 가 없으면 통과한다', () => {
