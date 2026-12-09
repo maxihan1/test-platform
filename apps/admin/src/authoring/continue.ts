@@ -89,6 +89,9 @@ export async function 이어작성상태읽기(뿌리번호: number, 손?: PoolC
   const 남음 = 병합됨 ? 남은것(줄.반영결과) : '모름';
   // 받은 버전이 NULL 이면 이 필드 전 실행이라 0(가이드 없음)으로 본다 — 그 뒤 저장한 가이드가 하나라도 있으면 다시 맡긴다
   const 가이드저장됨 = 병합됨 && (줄.지금가이드 ?? 0) > (줄.받은가이드 ?? 0);
+  // 그 뿌리의 마지막 반영 집계에 준비 경로 없음 제외가 있어야 맡길 번호가 있다 — 애플리케이션 전체 줄만 보면 상관없는 뿌리까지 열린다
+  const 반영셈 = 병합됨 ? 행커버리지(줄.반영결과) : null;
+  const 준비제외 = 반영셈 !== null && !('none' in 반영셈) && (반영셈.excluded['준비 경로 없음'] ?? 0) > 0;
   return {
     병합됨,
     남음,
@@ -102,7 +105,7 @@ export async function 이어작성상태읽기(뿌리번호: number, 손?: PoolC
         미리 ?? (await 보류재료읽기(Number(줄.서비스), 손)),
         await 계정줄env(Number(줄.서비스), { 대조env: 줄.대조env, 뿌리env: 줄.뿌리env }, 줄.종류, 손),
       ),
-    준비풀림: 가이드저장됨 && (미리 ?? (await 보류재료읽기(Number(줄.서비스), 손))).준비.length > 0,
+    준비풀림: 가이드저장됨 && 준비제외 && (미리 ?? (await 보류재료읽기(Number(줄.서비스), 손))).준비.length > 0,
     이은것: 줄?.이은것 == null ? null : Number(줄.이은것),
     다시쓸: 병합됨 ? Object.entries(줄.보류입력 ?? {}).flatMap(([tcId, e]) => (e.later === true ? [tcId] : [])).sort() : [],
   };

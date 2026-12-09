@@ -87,7 +87,7 @@ export function PrdHeldCard({ service, held, 쓰나 }: { service: string; held: 
         {쓰나 ? (
           <이어작성
             service={service}
-            뿌리={held.continueFrom}
+            뿌리={held.roles.some((r) => r.registered) ? held.continueFrom : null}
             건수={건수}
             막힘={다등록 ? t('이어 작성할 작성 요청이 없습니다') : t('계정을 등록한 뒤에 이어 작성할 수 있습니다')}
           />

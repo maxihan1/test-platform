@@ -168,6 +168,18 @@ describe('PRD 관리 — 준비 경로 카드', () => {
     expect(within(줄of('MKT-REQ-031')).getByText('보류 — 준비 경로 없음')).toBeTruthy();
   });
 
+  it('가이드만 저장했고 계정은 아직 없으면 계정 카드의 이어 작성은 막힌 채다', async () => {
+    지금.mockResolvedValue(
+      판({ held: 보류({ roles: [{ role: '관리자', count: 2, registered: false }], continueFrom: 5873, prep: { reqs: { 'MKT-REQ-040': '서버 규칙 만들기' }, guideSaved: true } }) }),
+    );
+    render(<Prd service="MKT" 할수={쓰는사람} />);
+    await screen.findByText('버전 12 · 요구사항 4건');
+    const 계정카드 = screen.getByRole('region', { name: /보류 2건/ });
+    expect((within(계정카드).getByRole('button', { name: '남은 요구사항으로 이어 작성' }) as HTMLButtonElement).disabled).toBe(true);
+    const 준비카드 = screen.getByRole('region', { name: /준비 경로가 없어 못 쓴 요구사항 1건/ });
+    expect((within(준비카드).getByRole('button', { name: '남은 요구사항으로 이어 작성' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it('가이드를 그 뒤에 저장했으면 이어 작성이 열리고 줄은 "가이드 저장됨"이다', async () => {
     지금.mockResolvedValue(준비(true, 5873));
     const 부름 = vi.spyOn(api, 'createAuthoringRequest').mockResolvedValue({ id: 5901 });

@@ -51,7 +51,7 @@ async function 최근뿌리(후보: 뿌리후보[], 재료: 보류재료): Promi
  * 뿌리의 대상 서버 줄이 작성이 갈 수 있는 줄(운영 아님 · 일반 회원 계정)이고 그 줄에 계정을 넣은 역할의 보류가 있어야 한다 —
  * 아니면 버튼이 열렸다가 400 BAD_ENV 이거나 에이전트가 남은 번호를 못 센다. 서비스 전체 재료는 한 번만 읽어 넘긴다(2026-10-12 코드 검토)
  */
-async function 이어갈뿌리(서비스: number, 후보: 뿌리후보[], 재료: 보류재료): Promise<number | null> {
+async function 이어갈뿌리(서비스: number, 후보: 뿌리후보[], 재료: 보류재료): Promise<{ 번호: number; 준비풀림: boolean } | null> {
   for (const 행 of 후보) {
     const env = await 뿌리줄env(서비스, 행);
     const 줄 = { id: 행.id, env };
@@ -62,7 +62,7 @@ async function 이어갈뿌리(서비스: number, 후보: 뿌리후보[], 재료
     const 상태 = await 이어작성상태읽기(번호, undefined, 재료);
     // 계정을 넣은 역할의 보류가 있거나, 가이드를 그 뒤에 저장한 준비 경로 없음 요구가 있어야 맡길 번호가 있다
     if (!줄에등록된보류있나(재료, 줄.env) && !상태.준비풀림) continue;
-    if (막는까닭(상태) === null) return 번호;
+    if (막는까닭(상태) === null) return { 번호, 준비풀림: 상태.준비풀림 };
   }
   return null;
 }
@@ -74,7 +74,7 @@ export async function 보류읽기(서비스: number): Promise<보류응답> {
   const 등록 = 어디든등록(재료.표);
   const 후보 = await 뿌리후보들(서비스);
   const 최근 = await 최근뿌리(후보, 재료);
-  const prep = { reqs: Object.fromEntries(재료.준비.map((x) => [x.reqId, x.need])), guideSaved: 최근?.상태.준비풀림 ?? false };
+  const 준비reqs = Object.fromEntries(재료.준비.map((x) => [x.reqId, x.need]));
   // 어드민 키는 작성이 가져가는 줄 키만 등록으로 본다. 집기는 그 줄 키만 싣기 때문에 다른 줄에만 넣으면 화면은 등록됨인데 작성은 키를 못 받는다(LEFT-F1-12).
   // 그 줄을 못 정하면(이어 갈 뿌리가 없거나 계정 줄이 없다) 지금처럼 어느 줄이든 등록으로 본다
   if (등록.has(어드민키역할)) {
@@ -88,5 +88,8 @@ export async function 보류읽기(서비스: number): Promise<보류응답> {
     건수.set(role, (건수.get(role) ?? 0) + 1);
   }
   const roles = [...건수].sort(([a], [b]) => a.localeCompare(b, 'ko')).map(([role, count]) => ({ role, count, registered: 등록.has(role) }));
-  return { reqs, roles, continueFrom: roles.some((x) => x.registered) || prep.guideSaved ? await 이어갈뿌리(서비스, 후보, 재료) : null, prep };
+  const 이어갈 = roles.some((x) => x.registered) || (최근?.상태.준비풀림 ?? false) ? await 이어갈뿌리(서비스, 후보, 재료) : null;
+  // 카드 버튼은 continueFrom 으로 간다 — 가이드 저장 여부도 그 뿌리 것이어야 prepRetry 가 실린다. 이어 갈 뿌리가 없으면 가장 최근 뿌리 것을 보인다
+  const prep = { reqs: 준비reqs, guideSaved: 이어갈 === null ? (최근?.상태.준비풀림 ?? false) : 이어갈.준비풀림 };
+  return { reqs, roles, continueFrom: 이어갈?.번호 ?? null, prep };
 }

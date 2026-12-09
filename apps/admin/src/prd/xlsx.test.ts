@@ -90,6 +90,13 @@ describe('추적표만들기', () => {
     expect(await 칸({ ...보류, roles: 보류.roles.map((r) => ({ ...r, registered: true })) })).toBe('보류 — 관리자 · 판매자 계정 등록됨 · 이어 작성 전');
   });
 
+  it('준비 경로가 없어 못 쓴 요구는 TC ID 칸에 준비 경로 없음 · 가이드를 저장했으면 이어 작성 전이라고 적는다', async () => {
+    const 칸 = async (guideSaved: boolean) =>
+      (await 읽기(await 추적표만들기({ ...자료(null), held: { reqs: {}, roles: [], prep: { reqs: { 'MKT-REQ-003': '서버 규칙 만들기' }, guideSaved } } }, []))).줄(3)[5];
+    expect(await 칸(false)).toBe('보류 — 준비 경로 없음');
+    expect(await 칸(true)).toBe('보류 — 가이드 저장됨 · 이어 작성 전');
+  });
+
   it('성능 목표 칸은 목표 수와 최근 판정을 싣고 판정이 아직 없으면 미실행, 목표가 없으면 비운다', async () => {
     const 칸 = async (perf: 추적표자료['perf']) => (await 읽기(await 추적표만들기({ ...자료(null), perf }, []))).줄;
     expect((await 칸({ 'MKT-REQ-001': { targets: 1, verdict: 'PASS', runId: 3 } }))(2)[13]).toBe('1개 · Pass');
