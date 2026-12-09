@@ -64,7 +64,7 @@ export function 요구집계기(o: {
   };
 }
 
-/** 실행 확인 기록 — 웹 마지막 전체(`gate3-final-2-mobile.json`) · 폰 돌려 보기(`gate3-game-3.1_1~폰~1.json` · 끝 한 바퀴 `gate3-app-끝-1…`). 보조 한 판(`gate3-part-`) · 한 번(`once-`)은 안 센다 */
+/** 실행 확인 기록 — 웹 마지막 전체(`gate3-final-2-mobile.json`) · 폰 돌려 보기(`gate3-game-3.1_1~폰~1.json` · 최종 확인 `gate3-app-끝-1…`). 보조 한 판(`gate3-part-`) · 한 번(`once-`)은 안 센다 */
 const 회차꼴 = /^gate3-(?:final|game|app)(?:-끝)?-\d+(?=[-_~.]).*\.json$/;
 /** 디바이스 · 웹 · API 실행의 Fail 누적 판정 줄과 기획서와 다름 표시. 바뀌면 반복 횟수 줄을 다시 센다 */
 const 판정줄꼴 = /^(?:gate3-(?:game|app|web)-빨강\.jsonl|spec-differs\.txt)$/;
@@ -77,7 +77,7 @@ interface 기록 {
 }
 
 /**
- * 회차는 명령을 부른 수다 — 기록 이름의 바퀴(부름 하나에 번호 하나 · 끝 한 바퀴도 한 부름)를 센다(돌려 보기 결과 trials.rounds 와 같은 기준 · AFX-F4-01 R6).
+ * 회차는 명령을 부른 수다 — 기록 이름의 바퀴(부름 하나에 번호 하나 · 최종 확인도 한 부름)를 센다(돌려 보기 결과 trials.rounds 와 같은 기준 · AFX-F4-01 R6).
  * 가장 늦게 고친 기록의 바퀴가 지금 회차다. 그 바퀴 기록을 다 읽어 케이스마다 마지막 판정을 센다
  */
 function 회차값(임시: string, 기록들: 기록[], 목록: ((파일: string) => string[] | null) | undefined): 진척['run'] {

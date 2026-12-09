@@ -1,5 +1,5 @@
-// 작성 디바이스 돌려 보기를 나누기 계획(device-plan.json)대로 묶고 디바이스에 담는다 — 묶음 계정 · 끝 한 바퀴 디바이스 바꾸기 · 계획 틀림 · 멀티 디바이스 · AI 가 만든 계정 (도메인/작성 §3.6 "★ 멀티 디바이스")
-// 묶기 규칙은 정식 실행과 같은 함수(admin catalog/devicePlan `묶기`)를 쓴다. 여기는 작성에만 있는 것 — 계정 칸 · 다시 보기 · 끝 한 바퀴 · 계획 고치기 — 만 둔다
+// 작성 디바이스 돌려 보기를 나누기 계획(device-plan.json)대로 묶고 디바이스에 담는다 — 묶음 계정 · 최종 확인 디바이스 바꾸기 · 계획 틀림 · 멀티 디바이스 · AI 가 만든 계정 (도메인/작성 §3.6 "★ 멀티 디바이스")
+// 묶기 규칙은 정식 실행과 같은 함수(admin catalog/devicePlan `묶기`)를 쓴다. 여기는 작성에만 있는 것 — 계정 칸 · 다시 보기 · 최종 확인 · 계획 고치기 — 만 둔다
 
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -99,7 +99,7 @@ export interface 통일 {
   파일: string;
   계정: number;
   뺄폰: string | null;
-  /** 이 폰에서 돈다 — 끝 한 바퀴에서 빨간 케이스를 첫 디바이스에서 처음부터 다시 볼 때 */
+  /** 이 폰에서 돈다 — 최종 확인에서 빨간 케이스를 첫 디바이스에서 처음부터 다시 볼 때 */
   쓸폰?: string;
 }
 
@@ -128,7 +128,7 @@ export function 통짜기(일들: readonly { 파일: string; 계정: number | nu
 }
 
 /**
- * 긴 덩어리부터 담긴 시간이 가장 짧은 디바이스에 담되 피할 디바이스(다시 보기가 뺀 폰 · 끝 한 바퀴의 첫 디바이스)는 비켜 간다. 다 피해야 하면 그냥 담고 못피함에 센다.
+ * 긴 덩어리부터 담긴 시간이 가장 짧은 디바이스에 담되 피할 디바이스(다시 보기가 뺀 폰 · 최종 확인의 첫 디바이스)는 비켜 간다. 다 피해야 하면 그냥 담고 못피함에 센다.
  * admin `담기`(정식 실행)와 같은 방식에 피하기만 더했다 (작성 §3.6 "묶기 · 배정 규칙" 7 · "검증" 3)
  */
 export function 피해담기<T>(통들: readonly T[], 폰들: readonly string[], 시간: (t: T) => number, 피할: (t: T) => ReadonlySet<string>): { 담음: Map<string, T[]>; 못피함: T[] } {
@@ -188,7 +188,7 @@ export function 없는역할들(글: string, 계정글: string | undefined, 주�
 /** 멀티 디바이스 기록의 폰 자리 — 첫째 + 둘째. 판정은 이 글자를 폰 하나로 읽어 역할을 바꾼 쌍(B+A)을 다른 폰으로 센다 */
 export const 쌍이름 = (첫: string, 둘: string): string => `${첫}+${둘}`;
 
-/** 멀티 디바이스 케이스를 돌릴 두 대 — 끝 한 바퀴 · 다시 보기는 앞 쌍의 역할을 바꾼다(두 대가 지금도 있을 때). 두 대가 없으면 null */
+/** 멀티 디바이스 케이스를 돌릴 두 대 — 최종 확인 · 다시 보기는 앞 쌍의 역할을 바꾼다(두 대가 지금도 있을 때). 두 대가 없으면 null */
 export function 두대고르기(폰들: readonly string[], 앞쌍: string | null, 바꾼다: boolean): [string, string] | null {
   if (폰들.length < 2) return null;
   const [a, b] = 앞쌍?.split('+') ?? [];
@@ -222,7 +222,7 @@ export function 통들짜기(일들: readonly 일[], 묶음: ReadonlyMap<string,
   return { 단계, 통들: 고른.length === 0 ? [] : [고른.map((j) => ({ 파일: j.파일, 계정: j.계정 ?? 1, 뺄폰: j.뺄폰, ...(j.쓸폰 === undefined ? {} : { 쓸폰: j.쓸폰 }) }))] };
 }
 
-/** 덩어리가 비켜 갈 폰 — 다시 보기가 뺀 폰과 끝 한 바퀴의 첫 디바이스. 쓸폰이 지금 폰들 가운데 있으면 그 밖의 폰을 다 비켜 간다 */
+/** 덩어리가 비켜 갈 폰 — 다시 보기가 뺀 폰과 최종 확인의 첫 디바이스. 쓸폰이 지금 폰들 가운데 있으면 그 밖의 폰을 다 비켜 간다 */
 export function 통피할(통: readonly 통일[], 처음폰: (파일: string) => string | null, 폰들: readonly string[] = []): Set<string> {
   const 쓸 = 통.find((j) => j.쓸폰 !== undefined && 폰들.includes(j.쓸폰))?.쓸폰;
   if (쓸 !== undefined) return new Set(폰들.filter((p) => p !== 쓸));
