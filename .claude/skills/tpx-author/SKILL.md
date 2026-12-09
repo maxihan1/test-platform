@@ -71,7 +71,7 @@ description: 작성 에이전트(scripts/authoring-agent.ts — 서버 author �
 
 ## 선행 읽기
 
-없음. `tpx-cases` 를 따라 읽는 것 말고는 여는 것이 없다. `/tpx` 컨트롤러와 명세 장을 싣지 않는다.
+먼저 여는 것은 둘이다. 자료를 읽기 전에 `korean-ai-tells.md`(위 「사람이 읽는 글」), 서비스 가이드 절이 늘 오므로 `references/guide.md`(위 「입력」)다. 그 밖에는 프롬프트에 붙은 절과 아래 절차가 단계마다 여는 파일뿐이다. `/tpx` 컨트롤러와 명세 장은 싣지 않는다.
 
 ---
 
