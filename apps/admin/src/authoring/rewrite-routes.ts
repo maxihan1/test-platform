@@ -17,10 +17,13 @@ type 읽는손 = Pick<Pool | PoolClient, 'query'>;
 /** 본문 { tcIds, dryRun? } 검사. 이 애플리케이션 접두사가 아니면 그 tcId 로 거절한다 */
 function 본문읽기(본문: unknown, 접두사: string): { tcIds: string[]; dryRun: boolean } | { detail: string } {
   const b = typeof 본문 === 'object' && 본문 !== null ? (본문 as Record<string, unknown>) : {};
-  if (!Array.isArray(b.tcIds) || b.tcIds.length === 0 || b.tcIds.length > 다시쓰기받는상한 || (b.dryRun !== undefined && typeof b.dryRun !== 'boolean')) return { detail: '' };
+  if (!Array.isArray(b.tcIds) || (b.dryRun !== undefined && typeof b.dryRun !== 'boolean')) return { detail: '' };
   const 틀린 = b.tcIds.find((x) => typeof x !== 'string' || !x.startsWith(`${접두사}-`));
   if (틀린 !== undefined) return { detail: typeof 틀린 === 'string' ? 틀린 : '' };
-  return { tcIds: [...new Set(b.tcIds as string[])], dryRun: b.dryRun === true };
+  // 같은 tcId 는 한 번으로 본 뒤 상한을 센다 (작성-통로 §7)
+  const tcIds = [...new Set(b.tcIds as string[])];
+  if (tcIds.length === 0 || tcIds.length > 다시쓰기받는상한) return { detail: '' };
+  return { tcIds, dryRun: b.dryRun === true };
 }
 
 /** 고른 케이스와 그 요구사항(표준 기획서 현재 버전의 문장 · 상태), 든 프로시저의 활성 케이스. 카탈로그에 없는 tcId 를 하나라도 주면 그것 */

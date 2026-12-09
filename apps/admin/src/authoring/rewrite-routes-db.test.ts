@@ -116,6 +116,12 @@ describe.skipIf(process.env.DATABASE_URL === undefined)('기획서대로 다시 
     expect((await 읽기(둘!)).params.specRewrite.after).toEqual([열린, 첫]);
   });
 
+  it('열린 다시 쓰기가 쥔 옛 꼴 케이스는 같은 tcId 의 기대값 고치기를 막는다', async () => {
+    const id = (await 보내기(['XRW-FN-004'])).json().requests[0].id as number;
+    const res = await app.inject({ method: 'POST', url: `/api/authoring/edits?service=${접두사}`, payload: { edits: [{ tcId: 'XRW-FN-004', expected: { title: '값' } }] } });
+    expect([res.statusCode, res.json()]).toEqual([409, { error: 'EDIT_OPEN', detail: [id] }]);
+  });
+
   it('같은 프로시저의 다른 케이스를 쥔 열린 고치기가 있으면 그 프로시저 케이스만 빼고 요청 번호를 준다', async () => {
     const 고침 = await 행넣기({ kind: 'EDIT', status: 'PENDING', params: { edits: [{ tcId: 'XRW-FN-002', expected: { title: '값' } }] } });
     const 몸 = (await 보내기(['XRW-FN-001', 'XRW-FN-003'], true)).json();

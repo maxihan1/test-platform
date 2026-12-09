@@ -63,9 +63,10 @@ export async function 케이스쓴열린작성(손: PoolClient, 서비스: numbe
 
 /**
  * 프로시저 안 케이스를 무엇을 고칠지 정해진 채 쥔 열린 작성 뿌리 — 삭제 작성(`params.procDelete`) · 테스트 수정(`params.testFix`) · 기획서대로 다시 쓰기(`params.specRewrite`). 대기 · 도는 중도 센다.
- * 열림은 `열린작성` 과 같다. 확인과 넣기 사이에 그 요청이 서지 않게 같은 잠금을 잡는다 (도메인/작성 §3.6 「★ 테스트 프로시저 작성」 「겹치는 요청」)
+ * 열림은 `열린작성` 과 같다. 확인과 넣기 사이에 그 요청이 서지 않게 같은 잠금을 잡는다 (도메인/작성 §3.6 「★ 테스트 프로시저 작성」 「겹치는 요청」).
+ * `옛꼴` 은 프로시저 밖 케이스 — 다시 쓰기만 같은 tcId 로 본다. 테스트 수정이 쥔 옛 꼴 케이스는 지금처럼 안 막는다(다시 쓰기는 그 파일을 통째로 다시 쓴다)
  */
-export async function 케이스쥔열린작성(손: PoolClient, 서비스: number, tcIds: string[]): Promise<number[]> {
+export async function 케이스쥔열린작성(손: PoolClient, 서비스: number, tcIds: string[], 옛꼴: string[] = []): Promise<number[]> {
   await 열린작성잠금(손, 서비스);
   const r = await 손.query<{ root_id: string }>(
     `WITH RECURSIVE ${뿌리최신식("service_id = $1 AND kind = 'AUTHOR' AND discarded_at IS NULL AND (params ? 'procDelete' OR params ? 'testFix' OR params ? 'specRewrite')")}
@@ -73,12 +74,13 @@ export async function 케이스쥔열린작성(손: PoolClient, 서비스: numbe
        JOIN authoring_request m ON m.id = 뿌리.latest
        JOIN authoring_request r ON r.id = 뿌리.root_id
       WHERE (m.status IN ('PENDING', 'RUNNING') OR (m.status = 'DONE' AND m.kind <> 'MERGE'))
-        AND EXISTS (SELECT 1 FROM unnest($2::text[]) t
-                     WHERE r.params->'procDelete'->'cases' @> to_jsonb(t)
-                        OR r.params->'specRewrite'->'cases' @> to_jsonb(t)
-                        OR r.params->'testFix'->'cases' @> jsonb_build_array(jsonb_build_object('tcId', t)))
+        AND (EXISTS (SELECT 1 FROM unnest($2::text[]) t
+                      WHERE r.params->'procDelete'->'cases' @> to_jsonb(t)
+                         OR r.params->'specRewrite'->'cases' @> to_jsonb(t)
+                         OR r.params->'testFix'->'cases' @> jsonb_build_array(jsonb_build_object('tcId', t)))
+             OR EXISTS (SELECT 1 FROM unnest($3::text[]) t WHERE r.params->'specRewrite'->'cases' @> to_jsonb(t)))
       ORDER BY 뿌리.root_id`,
-    [서비스, tcIds],
+    [서비스, tcIds, 옛꼴],
   );
   return r.rows.map((x) => Number(x.root_id));
 }
