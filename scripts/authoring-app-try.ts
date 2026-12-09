@@ -9,9 +9,10 @@ import { pathToFileURL } from 'node:url';
 import { 환경비밀번호들 } from './authoring-accounts.js';
 import { 앱배움자리 } from './authoring-app-learned.js';
 import { 가림표 } from './authoring-reverse.js';
-import { 새로쓰기 } from './authoring-screens-keep-io.js';
+import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
 
-const 출력상한 = 2_000;
+// 판정 명령이 마지막 화면 글을 읽는다 — 2,000자에서 화면 읽기 174번 중 13번이 잘렸다(MDA #16272)
+const 출력상한 = 8_000;
 const 명령상한 = 50;
 const 한명령_ms = 5 * 60_000;
 // 화면 읽기만 하는 appium-cli 명령은 「본 기록」이다 · 실패로 멈춰 안 돈 줄은 안 센다 — 누르기 · 적기 · 밀기 · 딥링크가 있어야 해 본 기록이다(장치 ② ③)
@@ -36,6 +37,24 @@ export function 디바이스동작인가(줄: string): boolean {
   }
   return false;
 }
+
+const 앱cli줄 = /(?:^|[\s/])appium-cli(?:\s|$)/;
+
+/** 해 본 기록이 결과를 봤나 — 끝까지 실행했고(멈춤 없음) 마지막 디바이스 동작 뒤에 화면을 읽은 appium-cli 명령이 성공했다 */
+export function 결과본기록인가(r: 해본기록): boolean {
+  if (!r.해봄 || r.멈춤 !== undefined) return false;
+  const 끝동작 = r.명령.map((c) => 디바이스동작인가(c.줄)).lastIndexOf(true);
+  return 끝동작 >= 0 && r.명령.slice(끝동작 + 1).some((c) => c.코드 === 0 && 앱cli줄.test(c.줄) && !디바이스동작인가(c.줄));
+}
+
+export const 해본기록읽기 = (자료: string) => (이름: string): 해본기록 | null => {
+  const 글 = 안전히읽기(join(자료, 앱배움자리.기록), 이름, 1024 * 1024);
+  try {
+    return 글 === null ? null : (JSON.parse(글) as 해본기록);
+  } catch {
+    return null;
+  }
+};
 
 /** 17자리 시각(UTC 연월일시분초 밀리초) — 이름 차례가 시각 차례다 */
 export const 시각글 = (ms: number): string => new Date(ms).toISOString().replace(/\D/g, '').slice(0, 17);
