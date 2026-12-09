@@ -12,8 +12,8 @@ export type 근거 = { 글: string; 확인필요: boolean };
 // 표준 기획서 번호와 API 애플리케이션의 API 줄 번호("API GET /v1/x 401" · authoring-api.ts API원장항목)
 const 번호식 = /\b[A-Z][A-Z0-9]*-(?:REQ|NEW)-\d+\b|\bAPI (?:GET|POST|PUT|PATCH|DELETE) \S+ [1-5]\d\d\b/g;
 const tcId꼴 = /^[A-Z][A-Z0-9]*-[A-Z]+(?:-[A-Z0-9]+)*-\d+$/;
-// 화면 값이 근거인 줄 — 오류 추정 점검 목록 · 화면 검사(R10 ③ · ② · ⑤ · 앱 문구). 확인 필요 항목을 커버하는 줄은 근거표로 가른다
-const 화면근거표시 = /오류 추정 —|화면 검사 —/;
+// 기획서가 아닌 곳이 근거인 줄 — 오류 추정 점검 목록 · 화면 검사(R10 ③ · ② · ⑤ · 앱 문구) · 가짜 응답(모킹). 확인 필요 항목을 커버하는 줄은 근거표로 가른다
+const 화면근거표시 = /오류 추정 —|화면 검사 —|모킹 —/;
 // 옛 표 · 기획서는 화면 글을 「」 로 적었다 — 같이 읽는다
 const 따옴표식 = /["“「]([^"”」]+)["”」]/g; // words-ok
 const 대괄호식 = /\[[^\]]*\]/g;
@@ -32,7 +32,9 @@ const 안쪽빼기 = (s: string) => s.replace(따옴표식, ' ').replace(대괄�
 // 숫자 — 계정 이름(qa_user1) · 주소 · 요구사항 번호(BRM-REQ-359) 속 숫자는 값이 아니다
 const 값숫자식 = /(?<![A-Za-z_@.\d/=-])\d+(?:\.\d+)?(?![A-Za-z_\d/])/g;
 // 같은 실행 안의 기준 — "게시 전보다" · "처음보다" 는 그 실행에서 먼저 읽은 값과 비교한다
-const 같은실행기준 = new Set(['전', '이전', '직전', '처음', '원래', '앞', '지금', '현재', '최대', '최초', '자기', '때']);
+// "평소보다" 는 넣지 않는다 — 기준 없는 정도라 CGP 가 지어낸 비교였다
+const 같은실행기준 = new Set(['전', '이전', '직전', '직후', '이후', '처음', '원래', '기존', '앞', '지금', '현재', '최대', '최초', '자기', '때']);
+const 같은실행인가 = (대상: string) => 같은실행기준.has(대상) || /[가-힣]전$/.test(대상);
 
 // 응답 코드 · 오류 코드는 API 정의서(작성 자료 api-doc.json) · 기획서 항목에 적힌 것만 기대 결과다. 회사마다 코드가 달라 관례로 정하지 않는다 (2026-12-09 사용자 "API 정의대로")
 // 숫자를 응답 코드로 보는 것은 같은 줄에 응답 · 코드 말이나 메서드 경로가 있을 때다 — 게임의 "체력이 200 이다" 는 그냥 숫자다
@@ -81,10 +83,12 @@ function 빈칸틀들(근거글: string): RegExp[] {
     // / 로 이은 단어는 갈래마다 틀을 하나씩 만든다 — "열람 주의 추가함/수정함/삭제함" → 셋
     let 펼친 = [틀];
     for (const 묶음 of 틀.match(/[^\s/]+(?:\/[^\s/]+)+/g) ?? []) if (!묶음.includes(':')) 펼친 = 펼친.flatMap((t) => 묶음.split('/').map((하나) => t.replace(묶음, 하나)));
-    return 펼친.map((t) => {
+    return 펼친.flatMap((t) => {
       const 표시 = 다듬기(t.replace(/<[^>]+>|\{[^}]+\}|(?<![A-Za-z])[nNA-C](?![A-Za-z])/g, '\u0001'));
+      // 빈칸뿐인 틀(“A” · “n” · “ ”)은 아무 문구나 맞아 틀로 안 친다
+      if (표시.replace(/\u0001/g, '') === '') return [];
       const 몸 = 표시.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\u0001/g, '.+');
-      return new RegExp(`^${/^\s/.test(t) ? '.*' : ''}${몸}${/\s$/.test(t) ? '.*' : ''}$`);
+      return [new RegExp(`^${/^\s/.test(t) ? '.*' : ''}${몸}${/\s$/.test(t) ? '.*' : ''}$`)];
     });
   });
 }
@@ -147,18 +151,19 @@ export function 근거없는것들(결과: string, 근거글: string, 줄글: st
   const 숫자들 = 허용숫자들(근거글, 줄글);
   const 본숫자 = new Set<string>();
   // 출처 칸은 API 경로를 찾는 데만 쓴다 — 보류 사유에 결과 문장이 그대로 들어 있어 근거 글로 치면 다 넘어간다
-  // API 문서가 있는 애플리케이션은 응답 말이 없어도 코드로 본다("200 으로 지급된다")
-  const 코드문맥 = API표.length > 0 || 코드문맥식.test(`${줄글} ${결과} ${출처}`);
+  const 코드문맥 = 코드문맥식.test(`${줄글} ${결과} ${출처}`);
   const 근거코드 = new Set([...근거글.matchAll(값숫자식)].map((m) => m[0]));
-  const 문서코드 = 코드문맥 ? 문서코드들(`${줄글} ${결과} ${출처}`, API표) : new Set<string>();
+  const 문서코드 = 문서코드들(`${줄글} ${결과} ${출처}`, API표);
   for (const m of 몸.matchAll(값숫자식)) {
     const n = m[0];
     if (본숫자.has(n)) continue;
     // 응답 코드는 근거 항목 · API 줄 문장에 그 코드가 있거나 같은 줄 메서드 · 경로의 API 문서 응답에 있어야 한다. 계산 · 0 · 1 로 넘기지 않는다
     const 뒤 = 몸.slice(m.index + n.length);
-    if (코드꼴.test(n) && !단위식.test(뒤) && (코드문맥 || 코드뒤식.test(뒤))) {
+    // API 문서가 있는 애플리케이션은 응답 말이 없어도 코드로 본다("200 으로 지급된다"). 근거 숫자로 계산되는 값("150 + 50 = 200")은 숫자다
+    const 계산됨 = 숫자들.has(String(Number(n)));
+    if (코드꼴.test(n) && !단위식.test(뒤) && (코드문맥 || 코드뒤식.test(뒤) || (API표.length > 0 && !계산됨))) {
       if (!근거코드.has(n) && !문서코드.has(n)) 없음.push(`응답 코드 ${n}(API 문서 · 기획서에 없음)`);
-    } else if (n !== '0' && n !== '1' && !숫자들.has(String(Number(n)))) 없음.push(`숫자 ${n}`);
+    } else if (n !== '0' && n !== '1' && !계산됨) 없음.push(`숫자 ${n}`);
     본숫자.add(n);
   }
   const 코드근거 = 다듬기(근거글);
@@ -166,16 +171,17 @@ export function 근거없는것들(결과: string, 근거글: string, 줄글: st
   // 가이드는 근거로 치지 않는다 — 가이드에 규칙처럼 적힌 것도 기획서에 없으면 기대 결과가 아니다(tpx-cases R10)
   for (const 이름 of new Set(결과.match(오류코드식) ?? [])) if (![코드근거, API].some((글) => 글.includes(다듬기(이름)))) 없음.push(`오류 코드 ${이름}(API 문서 · 기획서에 없음)`);
   const 보다들 = [...몸.matchAll(보다식)].map((m) => m[1]!);
-  for (const 대상 of 보다들) if (!같은실행기준.has(대상) && !전체.includes(다듬기(대상))) 없음.push(`비교 대상 "${대상}"`);
+  for (const 대상 of 보다들) if (!같은실행인가(대상) && !전체.includes(다듬기(대상))) 없음.push(`비교 대상 "${대상}"`);
   // "보다" 가 있으면 비교 대상만 본다 — "기절 안 한 악마보다 많이" 는 대상이 있는 비교다
   if (보다들.length === 0) for (const m of 몸.matchAll(맨비교식)) if (!다듬기(근거글).includes(다듬기(m[1]!))) 없음.push(`비교 "${m[1]}"(기준 없음)`);
   return { 없음, 옆항목 };
 }
 
 // 가이드에서 근거로 치는 값 — "무엇으로 돌리나"(시드 · 계정 · 주소)만이다. 가이드 문장은 기획서에 없으면 기대 결과가 아니다(tpx-cases R10)
-const 식별자식 = /[@#][^\s,·()"'`]+|https?:\/\/[^\s)"'`]+|[A-Za-z0-9][A-Za-z0-9-]*(?:[_.][A-Za-z0-9-]+)+/g;
+// "/" 로 시작하는 GM 명령("/gm stat")은 값을 읽는 수단이라 "어떻게 돌리나" 다(R10 이 허용한다)
+const 식별자식 = /\/[a-z][\w-]*(?: [a-z][\w-]*)*|[@#][^\s,·()"'`]+|https?:\/\/[^\s)"'`]+|[A-Za-z0-9][A-Za-z0-9-]*(?:[_.][A-Za-z0-9-]+)+/g;
 
-/** 가이드의 "## 테스트 데이터" 절 글과 그 밖 절의 식별자형 값(@아이디 · #태그 · 밑줄 든 이름 · 도메인 · 주소)만 이어 붙인 글 */
+/** 가이드의 "## 테스트 데이터" 절 글과 그 밖 절의 식별자형 값(@아이디 · #태그 · 밑줄 든 이름 · 도메인 · 주소 · "/" GM 명령)만 이어 붙인 글 */
 export function 가이드근거글(가이드: string): string {
   const 절 = /^## 테스트 데이터\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(가이드);
   const 나머지 = 절 === null ? 가이드 : 가이드.replace(절[0], ' ');
@@ -257,8 +263,14 @@ export function 기대결과근거결과(트리: string, 원장사본: string, �
   const 표 = join(트리, 'docs', 'cases', `${접두사}.md`);
   if (원장사본 === '없음' || !existsSync(표)) return [];
   const 가이드 = join(트리, 'docs', 'cases', `${접두사}.guide.md`);
-  const 문서 = join(dirname(원장사본), 'api-doc.json');
-  const r = 기대결과근거(readFileSync(표, 'utf8'), 근거표읽기(원장사본), 기준표글읽기(원장사본), { 가이드글: existsSync(가이드) ? readFileSync(가이드, 'utf8') : '', API문서: JSON읽기(문서) ?? undefined });
+  let r: { 막음: string[]; 경고: string[] };
+  try {
+    const 문서 = join(dirname(원장사본), 'api-doc.json');
+    r = 기대결과근거(readFileSync(표, 'utf8'), 근거표읽기(원장사본), 기준표글읽기(원장사본), { 가이드글: existsSync(가이드) ? readFileSync(가이드, 'utf8') : '', API문서: JSON읽기(문서) ?? undefined });
+  } catch (e) {
+    // 자식이 쓴 out/prd.json 이 깨졌을 수 있다 — 이 줄만 실패로 찍고 다른 검사 결과는 그대로 낸다
+    return [{ 이름: '기대 결과 근거', ok: false, 줄들: [`자료 폴더의 JSON 을 못 읽었다 — ${e instanceof Error ? e.message : String(e)}. out/prd.json 을 고친 뒤 다시 실행한다`] }];
+  }
   return [
     { 이름: '기대 결과 근거', ok: r.막음.length === 0, 줄들: r.막음.length === 0 ? [] : [고치는법, ...r.막음] },
     ...(r.경고.length === 0 ? [] : [{ 이름: '기대 결과 근거(앞 작성 · 옆 항목)', ok: true, 경고: true, 줄들: r.경고 }]),

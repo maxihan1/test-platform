@@ -56,6 +56,22 @@ describe('근거없는것들', () => {
     expect(근거없는것들('보스 체력이 200 이다', '보스 체력은 200 이다', '').없음).toEqual([]);
   });
 
+  it('빈칸뿐인 틀은 아무 문구나 넘기지 않는다', () => {
+    expect(근거없는것들('"아무 문구" 가 노출된다', '버튼 "A" 를 누르면 저장된다', '').없음).toEqual(['문구 "아무 문구"']);
+  });
+
+  it('기존 · 직후 · "적용전" 은 같은 실행 안 기준이고, "평소" 는 아니다', () => {
+    expect(근거없는것들('목록이 기존보다 1건 늘어난다', '게시물을 작성하면 목록에 추가된다', '').없음).toEqual([]);
+    expect(근거없는것들('값이 적용전보다 크다', '적용하면 값이 오른다', '').없음).toEqual([]);
+    expect(근거없는것들('평소보다 큰 피해를 받는다', '기절하면 추가 피해를 받는다', '').없음).toEqual(['비교 대상 "평소"']);
+  });
+
+  it('API 문서가 있어도 근거 숫자로 계산되는 값은 숫자로 넘긴다', () => {
+    const API표 = API응답표만들기({ paths: { '/v1/x': { get: { responses: { '200': {} } } } } });
+    expect(근거없는것들('잔액이 250 이 된다', '기본 200 포인트, 보너스 50', '', { API표 }).없음).toEqual([]);
+    expect(근거없는것들('지급하면 403 이다', '지급한다', '', { API표 }).없음).toEqual(['응답 코드 403(API 문서 · 기획서에 없음)']);
+  });
+
   it('입력값 · 시드 · 가이드의 이름과 계정 주소는 넘긴다', () => {
     expect(근거없는것들('"#qa열한번째"가 추가되지 않는다', '소개 해시태그는 10개까지다', '열한 번째 해시태그 "qa열한번째" 추가').없음).toEqual([]);
     expect(근거없는것들('자동 완성 줄에 "minjun_dev" 계정이 표시된다', '@ 를 치면 계정을 제안한다', '', { 자료글: '시드 계정 minjun_dev' }).없음).toEqual([]);
@@ -80,6 +96,7 @@ describe('가이드근거글', () => {
     const 글 = 가이드근거글(가이드);
     expect(글).toContain('개발 소식');
     for (const 값 of ['https://mastodon.maxihan.com', 'qa_user1', '#카페']) expect(글).toContain(값);
+    expect(가이드근거글('## 배운 것\n- 레벨은 /gm stat 으로 읽는다')).toContain('/gm stat');
     expect(글).not.toContain('저장 완료');
     expect(글).not.toContain('게시 실패');
   });
@@ -102,6 +119,7 @@ describe('기대결과근거', () => {
       줄('', '', '"알 수 없는 오류" 창이 노출된다', 'MDA-REQ-300', 'MDA-FN-X-001'),
       줄('', '', '"다시 시도" 창이 노출된다', 'MDA-REQ-242 · 오류 추정 — 빈 값', 'MDA-FN-X-002'),
       줄('', '', '"5 분 전" 이 노출된다', 'MDA-REQ-242 · 화면 검사 — 앱 문구 "5 분 전"', 'MDA-FN-X-003'),
+      줄('', '', '500 오류 화면이 노출된다', 'MDA-REQ-242 · 모킹 — 저장 500', 'MDA-FN-X-005'),
       줄('', '', '"게시물 작성 실패" 창이 노출된다', 'MDA-REQ-242 · 보류 — 3번 Fail', '제거함(MDA-FN-X-004)'),
     ];
     expect(기대결과근거(표(...줄들), 근거표, null)).toEqual({ 막음: [], 경고: [] });
@@ -135,5 +153,8 @@ describe('근거표읽기 · 기준표글읽기', () => {
     const 줄들 = 기대결과근거결과(폴더, join(폴더, 'ledger.json'), 'MDA');
     expect(줄들).toEqual([{ 이름: '기대 결과 근거', ok: false, 줄들: [expect.stringContaining('고치는 법'), expect.stringContaining('MDA-FN-COMPOSE-024')] }]);
     expect(기대결과근거결과(폴더, '없음', 'MDA')).toEqual([]);
+    mkdirSync(join(폴더, 'out'));
+    writeFileSync(join(폴더, 'out', 'prd.json'), '{ "items": [ ');
+    expect(기대결과근거결과(폴더, join(폴더, 'ledger.json'), 'MDA')).toEqual([{ 이름: '기대 결과 근거', ok: false, 줄들: [expect.stringContaining('JSON 을 못 읽었다')] }]);
   });
 });
