@@ -1,4 +1,4 @@
-// 앱 기획서 맞대기 — 표 읽기 · 장치 ③ · 시작 표시 · 해 본 기록 고르기 · 앱에만 번호 달기 · 명령
+// 앱 기획서 비교하기 — 표 읽기 · 장치 ③ · 시작 표시 · 해 본 기록 고르기 · 앱에만 번호 달기 · 명령
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

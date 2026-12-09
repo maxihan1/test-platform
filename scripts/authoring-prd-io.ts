@@ -131,7 +131,7 @@ export function 앞결과(자리: 사본, 지금: readonly PrdItem[], 서비스:
  * 올리기(authoring-game · 앱학습끝줄)는 이 뒤에 돈다. 배운 줄을 빼면 data.요구 에 임시 번호가 남아 이어서 작성이 그 줄을 못 찾는다(#16272 MDA 55줄) (도메인/게임 §3.10 「게임에만 있는 지도 넷」)
  */
 function 요소번호바꾸기(자료: string, 맞춤: ReadonlyMap<string, string>): void {
-  // app-compare.json(앱 기획서 맞대기 표) · app-learned.json 은 이름을 글자로 둔다 — 그 모듈을 가져오면 authoring-app-learned 를 거쳐 이 파일로 도는 고리가 생긴다
+  // app-compare.json(앱 기획서 비교 표) · app-learned.json 은 이름을 글자로 둔다 — 그 모듈을 가져오면 authoring-app-learned 를 거쳐 이 파일로 도는 고리가 생긴다
   for (const 이름 of 맞춤.size === 0 ? [] : [게임자리.요소, 게임자리.옮김, 게임자리.배운글, 'app-compare.json', 'app-learned.json']) {
     const 글 = 안전히읽기(자료, 이름, 4_000_000);
     if (글 !== null) writeFileSync(join(자료, 이름), 번호바꾸기(글, 맞춤));

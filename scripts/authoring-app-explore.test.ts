@@ -171,7 +171,7 @@ describe('앱체크포인트돌기', () => {
     expect(existsSync(join(자료, 'app-explore.done'))).toBe(false);
   });
 
-  it('기획서 맞대기를 거는 작성은 맞대기 표가 없거나 진행 불가가 해 본 기록을 안 대면 못 지난다', async () => {
+  it('기획서 비교하기를 거는 작성은 비교 표가 없거나 진행 불가가 해 본 기록을 안 대면 못 지난다', async () => {
     쓰기('app-route.txt', 맵);
     쓰기('app-explore.json', { 목표: [목표({ 기능: '알림', 화면: 알림, 결과: '진행 불가', 까닭: '알림이 안 온다' })], 계정비우기: '함' });
     서버({ 'GET /app-route': { status: 200, 몸: { text: 맵 } } });

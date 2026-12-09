@@ -28,7 +28,7 @@ export function 앱안해본보류(표글: string, 자료: string, 볼?: Readonl
   });
 }
 
-/** 진행 불가 목표 가운데 환경 까닭이 아니고 기획서 맞대기 시작 뒤의 해 본 기록을 셋 대지 않은 것 */
+/** 진행 불가 목표 가운데 환경 까닭이 아니고 기획서 비교 시작 뒤의 해 본 기록을 셋 대지 않은 것 */
 export function 안해본진행불가(표: 앱목표표, 이번: ReadonlySet<string>, 키있음 = false): string[] {
   return 표.목표.flatMap((g) => {
     if (g.결과 !== '진행 불가') return [];

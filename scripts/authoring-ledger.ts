@@ -1,4 +1,4 @@
-// 원장 — 기획서 글자본에서 요구 번호 목록을 뽑는다. 표와 맞대는 쪽은 authoring-ledger-check.ts 다
+// 원장 — 기획서 글자본에서 요구 번호 목록을 뽑는다. 표와 비교하는 쪽은 authoring-ledger-check.ts 다
 // 자식(AI)이 아니라 이 스크립트가 뽑는다 — 같은 글이면 같은 원장이 나와야 대조가 성립한다 (도메인/작성 §3.6 「★ 원장」)
 
 import { createHash } from 'node:crypto';

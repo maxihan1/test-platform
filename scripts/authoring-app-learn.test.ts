@@ -154,7 +154,7 @@ describe('앱 배우기', () => {
     expect(거리들).toHaveLength(2);
   });
 
-  it('앞 작성이 남긴 맞대기 · 케이스 시작 표시를 지워 이번 배우기가 기획서를 본 세션으로 잡히지 않는다', async () => {
+  it('앞 작성이 남긴 비교 · 케이스 시작 표시를 지워 이번 배우기가 기획서를 본 세션으로 잡히지 않는다', async () => {
     쓰기('app-compare.start', '');
     쓰기('app-cases.start', '');
     const { o } = 손([() => (crawl('app:.A/가'), 적기(줄('RULE', 'rule:가', 'app:.A/가'), ...꼭()))]);
