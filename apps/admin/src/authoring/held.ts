@@ -2,7 +2,7 @@
 
 import type { PoolClient } from 'pg';
 
-import { TCID } from '../catalog/rules.js';
+import { TCID, 남은Fail보류인가 } from '../catalog/rules.js';
 import { 뿌리, 사슬식 } from './history.js';
 import { db } from './store.js';
 
@@ -88,9 +88,9 @@ function 끝났나(보류: 보류, 입력: 입력한것 | undefined): boolean {
   return 보류.fields.length > 0 && 보류.fields.every((f) => 입력[f.side]?.[f.key] !== undefined);
 }
 
-/** 남은 보류(heldOpen) — 채우지도 제거하지도 않은 케이스 수 */
+/** 남은 보류(heldOpen) — 채우지도 제거하지도 않은 케이스 수. 남은 Fail 보류는 반영을 막지 않아 안 센다(2026-12-09 사용자 E2) */
 export function 남은수(보류들: 보류[], 입력: 보류입력 | null): number {
-  return 보류들.filter((h) => !끝났나(h, 입력?.[h.tcId])).length;
+  return 보류들.filter((h) => !남은Fail보류인가(h.reason) && !끝났나(h, 입력?.[h.tcId])).length;
 }
 
 /**
