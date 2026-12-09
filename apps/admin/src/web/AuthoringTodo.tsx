@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 
+import { 원래측정 } from '../authoring/funQaPlan.js';
+
 import { api, type AuthoringCoverage, type AuthoringMadeCase, type AuthoringRow } from './api.js';
 import { 반영끝, 작성끝단계 } from './AuthoringDoneSteps.js';
 import { 보류오류문장 } from './AuthoringHeld.js';
@@ -157,12 +159,12 @@ export function AuthoringTodo({ service, 요청, 할수, 차이수, 커버리지
       </>
     );
   } else if (요청.status === 'DONE' && 펀QA행인가(요청)) {
-    // 반영할 PR 이 없다 — 결과는 fun QA 화면의 리포트다 (도메인/게임 결정 42)
+    // 반영할 PR 이 없다 — 결과는 [Fun QA] › [리포트]의 그 측정 리포트다. 실제 플레이만 한 측정은 원래 측정의 리포트에 덧붙는다 (도메인/게임-플레이 "fun QA 작성")
     본문 = (
       <>
         <p>{t('fun QA 리포트를 작성했습니다. 반영할 케이스는 없습니다')}</p>
         <div className="btns">
-          <a className="btn" href="#/funqa">
+          <a className="btn" href={`#/funqa/${String(원래측정(요청.params) ?? 요청.id)}`}>
             {t('fun QA 리포트 보기')}
           </a>
           {폐기버튼}

@@ -1,4 +1,4 @@
-// 새 작성의 fun QA 단계 [맵 · 인원] — 시뮬레이션할 맵과 인원을 여러 개 선택하고 예상 소요 시간을 보인다 (도메인/작성 §7 params.maps · players)
+// [Fun QA] › [측정]의 맵 · 인원 칸 — 시뮬레이션할 맵과 인원을 여러 개 선택하고 예상 소요 시간을 보인다 (도메인/작성-통로 §7 params.maps · players)
 
 import { useState } from 'react';
 
@@ -51,16 +51,6 @@ export function use펀QA선택(service: string, 게임: boolean): 펀QA선택 {
     set맵들: set맵,
     set인원들: set인원,
   };
-}
-
-/** 확인 단계 요약 줄 — 맵 · 인원 · 예상 소요 시간 */
-export function 펀QA요약줄(선택: 펀QA선택, t: (키: string, 값?: 값들) => string): [string, string][] {
-  const 이름들 = (선택.옵션?.maps ?? []).filter((m) => 선택.맵들.includes(m.key)).map((m) => m.name);
-  return [
-    [t('맵'), [t('{수}곳', { 수: 이름들.length }), ...이름들].join(' · ')],
-    [t('인원'), 선택.인원들.map((n) => `${n}P`).join(' · ')],
-    [t('예상 소요 시간'), 분글(예상분(선택.맵들.length, 선택.인원들), t)],
-  ];
 }
 
 export function 맵인원칸({ 선택 }: { 선택: 펀QA선택 }) {

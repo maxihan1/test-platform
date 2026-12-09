@@ -1,0 +1,182 @@
+// [Fun QA] › [측정] — 맵 · 인원을 선택해 측정을 시작하고, 진행 중인 측정의 단계와 측정 기록을 보인다 (도메인/게임-플레이 "fun QA 작성" "화면" · 2026-12-09 사용자 "테스트 작성에 넣지 말고 Fun QA 하위에")
+
+import { useEffect, useState } from 'react';
+
+import { api, ApiError, type FunQa실행 } from './api.js';
+import { 맵인원칸, use펀QA선택 } from './AuthoringNewFunQaPick.js';
+import { 요청오류말 } from './authoringNewText.js';
+import { 확인창 } from './ConfirmBox.js';
+import { Head } from './Head.js';
+import { use말, use언어 } from './i18n.js';
+import { Failed, Loading, useAsync, when, 기다림글자 } from './ui.js';
+
+/** 측정을 건다 — 초안을 세우고 바로 제출한다. 제출이 열린 작성(AUTHORING_OPEN)으로 막히면 새 작성 마법사처럼 초안을 삭제한다 */
+export async function 측정걸기(service: string, params: { funQa: true; maps: string[]; players: number[]; play?: false; replayOf?: number }): Promise<number> {
+  const { id } = await api.createAuthoringRequest(service, { kind: 'AUTHOR', params });
+  try {
+    await api.submitAuthoringRequest(service, id);
+  } catch (err) {
+    if (err instanceof ApiError && err.code === 'AUTHORING_OPEN') await api.discardAuthoring(service, id);
+    throw err;
+  }
+  return id;
+}
+
+const 단계글 = { 'fun QA 엔진 설계': '엔진 설계', 'fun QA 시뮬레이션': '시뮬레이션', 'fun QA 실제 플레이': '실제 플레이', 'fun QA 리포트': '리포트' } as const;
+type 단계 = keyof typeof 단계글;
+/** 측정이 거치는 단계 — 실제 플레이만 하는 측정은 둘, 실제 플레이를 끈 측정은 셋이다 */
+const 단계들 = (r: FunQa실행): 단계[] =>
+  r.replayOf !== null ? ['fun QA 실제 플레이', 'fun QA 리포트'] : r.play ? ['fun QA 엔진 설계', 'fun QA 시뮬레이션', 'fun QA 실제 플레이', 'fun QA 리포트'] : ['fun QA 엔진 설계', 'fun QA 시뮬레이션', 'fun QA 리포트'];
+const 범위글 = (r: FunQa실행, t: ReturnType<typeof use말>): string =>
+  r.replayOf !== null
+    ? t('실제 플레이만 · 리포트 #{번호} · 맵 {맵}곳', { 번호: r.replayOf, 맵: r.maps.length })
+    : r.maps.length === 0
+      ? t('시뮬레이션 전 버전')
+      : t('맵 {맵}곳 · {인원}', { 맵: r.maps.length, 인원: r.players.map((n) => `${n}P`).join(' · ') });
+
+function 진행({ 실행 }: { 실행: FunQa실행 }) {
+  const t = use말();
+  const 언어 = use언어();
+  const 목록 = 단계들(실행);
+  const 지금 = 목록.findIndex((s) => s === 실행.stage);
+  return (
+    <section className="authoring-panel" aria-label={t('진행 중')}>
+      <h3>{t('진행 중 · 측정 #{번호}', { 번호: 실행.id })}</h3>
+      <p className="fq-summary">{t('{시각} 시작 · {요청} · {범위}', { 시각: when(실행.createdAt, 언어), 요청: 실행.requestedByName, 범위: 범위글(실행, t) })}</p>
+      <ol className="wiz-new-steps" aria-label={t('단계')}>
+        {목록.map((s, i) => (
+          <li key={s} className={i <= 지금 ? 'done' : undefined} aria-current={i === 지금 ? 'step' : undefined}>
+            <i aria-hidden="true" />
+            <span>
+              {i + 1} {t(단계글[s])}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div>
+        <a className="btn ghost" href={`#/authoring/${String(실행.id)}`}>
+          {t('작성 상세 보기')}
+        </a>
+      </div>
+    </section>
+  );
+}
+
+const 상태글: Record<string, string> = { DONE: '완료', RUNNING: '실행 중', PENDING: '대기', FAILED: '실패', STOPPED: '중단' };
+/** 진행 중인 측정이 있으면 단계를 따라가려고 다시 읽는 간격 */
+const 다시읽기ms = 30_000;
+
+export function FunQaRun({ service }: { service: string }) {
+  const t = use말();
+  const 언어 = use언어();
+  const 선택 = use펀QA선택(service, true);
+  const 실행들 = useAsync(() => api.listFunQaRuns(service), [service]);
+  const [플레이, set플레이] = useState(true);
+  const [묻나, set묻나] = useState(false);
+  const [보내는중, set보내는중] = useState(false);
+  const [오류, set오류] = useState<string | null>(null);
+  const 도는 = 실행들.data?.runs.find((r) => r.status === 'RUNNING' || r.status === 'PENDING');
+  const { reload } = 실행들;
+  useEffect(() => {
+    if (도는 === undefined) return;
+    const 타이머 = setInterval(() => void reload(), 다시읽기ms);
+    return () => clearInterval(타이머);
+  }, [도는?.id, reload]);
+  if (실행들.error !== null) return <Failed error={실행들.error} />;
+  if (실행들.data === null) return <Loading />;
+  const 비었다 = 선택.맵들.length === 0 || 선택.인원들.length === 0;
+  const 시작 = async () => {
+    set보내는중(true);
+    set오류(null);
+    try {
+      await 측정걸기(service, { funQa: true, maps: 선택.맵들, players: 선택.인원들, ...(플레이 ? {} : { play: false as const }) });
+      await reload();
+    } catch (err) {
+      set오류(요청오류말(err, false, false, t, 언어));
+    }
+    set보내는중(false);
+  };
+  return (
+    <>
+      <Head 제목={t('측정')} />
+      <div className="screen fq">
+        {도는 === undefined ? null : <진행 실행={도는} />}
+        <section className="authoring-panel" aria-label={t('신규 측정')}>
+          <h3>{t('신규 측정')}</h3>
+          {선택.가능 ? (
+            <>
+              <맵인원칸 선택={선택} />
+              <label className="wiz-fq-player">
+                <input type="checkbox" checked={플레이} onChange={(e) => set플레이(e.target.checked)} />
+                <span>{t('시뮬레이션 뒤에 혼자(1P) 클리어한 맵을 Windows PC 에서 실제 플레이까지 합니다')}</span>
+              </label>
+              <div>
+                <button type="button" className="btn" disabled={비었다 || 도는 !== undefined || 보내는중} onClick={() => set묻나(true)}>
+                  <기다림글자 중={보내는중} 평소={t('측정 시작')} 기다림={t('측정을 시작하는 중')} />
+                </button>
+                {도는 === undefined ? null : <small className="wiz-new-hint"> {t('진행 중인 측정이 완료되면 시작할 수 있습니다')}</small>}
+              </div>
+              {오류 === null ? null : <p className="fq-caveat" role="alert">{오류}</p>}
+            </>
+          ) : (
+            <p className="fq-summary">{t('게임 기능 작성이 완료되어야 fun QA 를 작성할 수 있습니다')}</p>
+          )}
+        </section>
+        {!묻나 ? null : (
+          <확인창
+            제목={t('측정을 시작할까요?')}
+            확인={t('측정 시작')}
+            onClose={() => set묻나(false)}
+            on확인={() => {
+              set묻나(false);
+              void 시작();
+            }}
+          >
+            <p>
+              {플레이
+                ? t('맵 {맵}곳 · {인원} 시뮬레이션을 시작합니다. 혼자(1P) 클리어한 맵은 Windows PC 를 할당해 실제로 플레이합니다', { 맵: 선택.맵들.length, 인원: 선택.인원들.map((n) => `${n}P`).join(' · ') })
+                : t('맵 {맵}곳 · {인원} 시뮬레이션을 시작합니다. 실제 플레이는 하지 않습니다', { 맵: 선택.맵들.length, 인원: 선택.인원들.map((n) => `${n}P`).join(' · ') })}
+            </p>
+          </확인창>
+        )}
+        <section className="authoring-panel" aria-label={t('측정 기록')}>
+          <h3>{t('측정 기록')}</h3>
+          {실행들.data.runs.length === 0 ? (
+            <p className="fq-summary">{t('아직 측정 기록이 없습니다')}</p>
+          ) : (
+            <div className="fqs-scroll">
+              <table className="perf-table">
+                <thead>
+                  <tr>
+                    <th>{t('번호')}</th>
+                    <th>{t('시작')}</th>
+                    <th>{t('빌드')}</th>
+                    <th>{t('측정 범위')}</th>
+                    <th>{t('상태')}</th>
+                    <th>{t('요청')}</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {실행들.data.runs.map((r) => (
+                    <tr key={r.id}>
+                      <td className="mono">
+                        <a href={`#/authoring/${String(r.id)}`}>#{r.id}</a>
+                      </td>
+                      <td>{when(r.createdAt, 언어)}</td>
+                      <td>{r.buildNo ?? '—'}</td>
+                      <td>{범위글(r, t)}</td>
+                      <td>{t(상태글[r.status] ?? r.status)}</td>
+                      <td>{r.requestedByName}</td>
+                      <td>{r.status === 'DONE' ? <a href={`#/funqa/${String(r.replayOf ?? r.id)}`}>{t('리포트')}</a> : null}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}

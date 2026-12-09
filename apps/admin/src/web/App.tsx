@@ -30,6 +30,7 @@ import { PasswordChange } from './PasswordChange.js';
 import { FlashNotice } from './FlashNotice.js';
 import { ProjectPick } from './ProjectPick.js';
 import { FunQa } from './FunQa.js';
+import { FunQaRun } from './FunQaRun.js';
 import { Guide } from './Guide.js';
 import { Prd } from './Prd.js';
 import { 기능보나, 판정을만든다 } from './role.js';
@@ -124,9 +125,13 @@ function Screen({
           케이스보나={기능보나(user, service?.prefix ?? null, 'cases')}
         />
       );
+    case 'funQaReport':
+      return 종류키(service?.kind) === 'GAME' ? <FunQa key={`${prefix}-${current.id}`} service={prefix} 번호={current.id} /> : <div className="empty">{t('fun QA 는 게임 애플리케이션에만 있습니다')}</div>;
     case 'funQa':
       // 애플리케이션마다 새로 그린다 — 앞 애플리케이션에서 고른 스테이지가 남지 않게. 메뉴는 게임에만 있어 주소로 온 다른 종류는 안내만 한다
       return 종류키(service?.kind) === 'GAME' ? <FunQa key={prefix} service={prefix} /> : <div className="empty">{t('fun QA 는 게임 애플리케이션에만 있습니다')}</div>;
+    case 'funQaRun':
+      return 종류키(service?.kind) === 'GAME' ? <FunQaRun key={prefix} service={prefix} /> : <div className="empty">{t('fun QA 는 게임 애플리케이션에만 있습니다')}</div>;
     case 'prdGuide':
       // 서비스마다 새로 그린다 — 앞 서비스에서 고치던 글이 남으면 다른 서비스의 가이드에 저장된다
       return <Guide key={prefix} service={prefix} 할수={할수} />;

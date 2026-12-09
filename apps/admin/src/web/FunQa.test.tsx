@@ -1,18 +1,37 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { 펀QA리포트 } from '../authoring/funQa.js';
 
-import type { FunQa응답 } from './api.js';
+import type { FunQa실행, FunQa응답 } from './api.js';
 import { FunQa } from './FunQa.js';
 import { 막대폭, 표열 } from './funQaView.js';
 
 let 답: FunQa응답;
+let 실행들: FunQa실행[] = [];
+const 만든본문: unknown[] = [];
 
 vi.mock('./api.js', async () => {
   const 진짜 = await vi.importActual<typeof import('./api.js')>('./api.js');
-  return { ...진짜, api: { getFunQa: () => Promise.resolve(답) } };
+  return {
+    ...진짜,
+    api: {
+      getFunQa: () => Promise.resolve(답),
+      listFunQaRuns: () => Promise.resolve({ runs: 실행들 }),
+      createAuthoringRequest: (_service: string, body: unknown) => {
+        만든본문.push(body);
+        return Promise.resolve({ id: 90 });
+      },
+      submitAuthoringRequest: () => Promise.resolve({ ok: true }),
+      discardAuthoring: () => Promise.resolve({}),
+    },
+  };
+});
+
+beforeEach(() => {
+  만든본문.length = 0;
+  실행들 = [];
 });
 
 const 목록단추 = (이름: RegExp) => within(screen.getByRole('navigation', { name: '스테이지' })).getByRole('button', { name: 이름 });
@@ -60,14 +79,14 @@ afterEach(cleanup);
 
 describe('fun QA 화면 (도메인/게임 결정 42)', () => {
   it('머리에 메타와 AI 요약 · 주의를 보이고 「전체」는 스테이지 표다 — 세 곳 넘게 나온 지표 이름만 열이 된다', async () => {
-    답 = { canStart: true, options: { maps: [], players: [1] }, request: { id: 77, finishedAt: '2026-11-30T03:00:00.000Z', requestedByName: '테스터' }, report: 리포트 };
-    render(<FunQa service="ARW" />);
-    expect(await screen.findByRole('heading', { level: 1, name: /Fun QA/ })).toBeTruthy();
+    답 = { canStart: true, options: { maps: [], players: [1] }, request: { id: 77, finishedAt: '2026-11-30T03:00:00.000Z', requestedByName: '테스터', buildNo: '59' }, report: 리포트 };
+    render(<FunQa service="ARW" 번호={77} />);
+    expect(await screen.findByRole('heading', { level: 1, name: /리포트 #77/ })).toBeTruthy();
+    expect(screen.getByText('← 리포트 목록').getAttribute('href')).toBe('#/funqa');
     expect(screen.getByText('작성 #77').getAttribute('href')).toBe('#/authoring/77');
     expect(screen.getByText('빌드 59')).toBeTruthy();
     expect(screen.getByText('플레이 22회')).toBeTruthy();
-    expect(screen.getByText('스테이지 4개')).toBeTruthy();
-    expect(screen.getByText('항목 4건')).toBeTruthy();
+    expect(screen.queryByRole('tab')).toBeNull();
     expect(screen.getByText('초반은 빠르고 3스테이지에서 막힙니다')).toBeTruthy();
     expect(screen.getByText(/2스테이지는 표본이 적습니다/)).toBeTruthy();
 
@@ -80,8 +99,8 @@ describe('fun QA 화면 (도메인/게임 결정 42)', () => {
   });
 
   it('왼쪽에 클리어 횟수 / 플레이 횟수가 서고, 표의 스테이지 이름을 누르면 그 스테이지 기록지로 간다', async () => {
-    답 = { canStart: true, options: { maps: [], players: [1] }, request: { id: 77, finishedAt: '2026-11-30T03:00:00.000Z', requestedByName: '테스터' }, report: 리포트 };
-    render(<FunQa service="ARW" />);
+    답 = { canStart: true, options: { maps: [], players: [1] }, request: { id: 77, finishedAt: '2026-11-30T03:00:00.000Z', requestedByName: '테스터', buildNo: '59' }, report: 리포트 };
+    render(<FunQa service="ARW" 번호={77} />);
     await screen.findByRole('table', { name: '스테이지별 지표' });
     expect(within(목록단추(/^3스테이지/)).getByText('3 / 10')).toBeTruthy();
 
@@ -106,8 +125,8 @@ describe('fun QA 화면 (도메인/게임 결정 42)', () => {
   });
 
   it('세 번보다 적게 시뮬레이션해서 측정한 값은 「횟수 적음」과 흔들릴 수 있다는 글을 단다', async () => {
-    답 = { canStart: true, options: { maps: [], players: [1] }, request: { id: 77, finishedAt: '2026-11-30T03:00:00.000Z', requestedByName: '테스터' }, report: 리포트 };
-    render(<FunQa service="ARW" />);
+    답 = { canStart: true, options: { maps: [], players: [1] }, request: { id: 77, finishedAt: '2026-11-30T03:00:00.000Z', requestedByName: '테스터', buildNo: '59' }, report: 리포트 };
+    render(<FunQa service="ARW" 번호={77} />);
     await screen.findByRole('table', { name: '스테이지별 지표' });
     fireEvent.click(목록단추(/^2스테이지/));
     const 카드 = screen.getByRole('article', { name: '클리어 시간' });
@@ -117,8 +136,8 @@ describe('fun QA 화면 (도메인/게임 결정 42)', () => {
   });
 
   it('플레이하지 않은 스테이지는 사정(note)과 항목이 없다는 글만 보인다', async () => {
-    답 = { canStart: true, options: { maps: [], players: [1] }, request: { id: 77, finishedAt: '2026-11-30T03:00:00.000Z', requestedByName: '테스터' }, report: 리포트 };
-    render(<FunQa service="ARW" />);
+    답 = { canStart: true, options: { maps: [], players: [1] }, request: { id: 77, finishedAt: '2026-11-30T03:00:00.000Z', requestedByName: '테스터', buildNo: '59' }, report: 리포트 };
+    render(<FunQa service="ARW" 번호={77} />);
     await screen.findByRole('table', { name: '스테이지별 지표' });
     fireEvent.click(목록단추(/^4스테이지/));
     expect(screen.getByText('앞 스테이지를 못 깨서 못 감')).toBeTruthy();
@@ -126,17 +145,21 @@ describe('fun QA 화면 (도메인/게임 결정 42)', () => {
     expect(screen.queryByRole('article')).toBeNull();
   });
 
-  it('리포트가 없으면 빈 화면 안내를 보이고, 게임 기능 작성이 먼저 끝나야 하는지로 안내가 갈린다', async () => {
-    답 = { canStart: true, options: { maps: [], players: [1] }, request: null, report: null };
+  it('리포트 목록은 끝난 원래 측정만 한 줄씩이고 줄 번호가 그 리포트로 간다. 없으면 [측정]으로 안내한다', async () => {
     render(<FunQa service="ARW" />);
     expect(await screen.findByText('아직 fun QA 리포트가 없습니다')).toBeTruthy();
-    expect(screen.getByText(/작성 종류를 fun QA 로 선택하면 리포트가 생성됩니다/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: '테스트 작성으로 이동' }).getAttribute('href')).toBe('#/authoring');
+    expect(screen.getByRole('link', { name: '측정으로 이동' }).getAttribute('href')).toBe('#/funqa/run');
     cleanup();
 
-    답 = { canStart: false, options: { maps: [], players: [1] }, request: null, report: null };
+    const 줄 = (덮을: Partial<FunQa실행>): FunQa실행 => ({ id: 1, status: 'DONE', createdAt: '2026-12-09T01:00:00.000Z', finishedAt: '2026-12-09T02:00:00.000Z', buildNo: '59', maps: ['a', 'b'], players: [1, 2], replayOf: null, play: true, requestedByName: '테스터', stage: null, cleared1P: 2, played: 1, ...덮을 });
+    실행들 = [줄({ id: 5, status: 'RUNNING', finishedAt: null }), 줄({ id: 4, replayOf: 3, maps: ['a'], players: [1] }), 줄({ id: 3 }), 줄({ id: 2, maps: [], players: [], cleared1P: null, played: null })];
     render(<FunQa service="ARW" />);
-    expect(await screen.findByText('게임 기능 작성이 완료되어야 fun QA 를 작성할 수 있습니다')).toBeTruthy();
+    const 표 = await screen.findByRole('table');
+    expect(within(표).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent).filter((_, i) => [0, 2, 3, 4, 5].includes(i)))).toEqual([
+      ['#3', '59', '맵 2곳 · 1P · 2P', '2곳', '1/2곳'],
+      ['#2', '59', '시뮬레이션 전 버전', '—', '—'],
+    ]);
+    expect(within(표).getByRole('link', { name: '#3' }).getAttribute('href')).toBe('#/funqa/3');
   });
 });
 
@@ -202,9 +225,9 @@ describe('fun QA 시뮬 화면 (결정 47)', () => {
       ],
     },
   };
-  const 열기 = async () => {
-    답 = { canStart: true, options: { maps: [], players: [1] }, request: { id: 78, finishedAt: '2026-12-08T03:00:00.000Z', requestedByName: '테스터' }, report: 시뮬 };
-    render(<FunQa service="CAT" />);
+  const 열기 = async (plans: string[] = ['눈']) => {
+    답 = { canStart: true, options: { maps: [], players: [1] }, request: { id: 78, finishedAt: '2026-12-08T03:00:00.000Z', requestedByName: '테스터', buildNo: '59' }, report: 시뮬, plans };
+    render(<FunQa service="CAT" 번호={78} />);
     await screen.findByRole('heading', { name: '난이도 곡선 (Difficulty Curve)' });
   };
   const 구획 = (이름: string) => screen.getByRole('region', { name: 이름 });
@@ -270,16 +293,45 @@ describe('fun QA 시뮬 화면 (결정 47)', () => {
     expect(screen.queryByRole('region', { name: '웨이브별 거점 HP (Base HP per Wave)' })).toBeNull();
   });
 
-  it('실제로 플레이한 칸이 없으면 시뮬 예측 vs 실제 플레이 구획에 안내 한 줄만 보인다', async () => {
+  const 실제탭 = () => fireEvent.click(screen.getByRole('tab', { name: '실제 플레이' }));
+
+  it('리포트 상세 맨 위에 [시뮬레이션 결과] · [실제 플레이] 탭이 있고, 실제 플레이 비교는 [실제 플레이] 탭에만 있다', async () => {
     await 열기();
-    expect(within(구획('시뮬 예측 vs 실제 플레이 (Sim vs Actual)')).getByText('실제로 플레이한 맵이 없습니다. 혼자(1P) 클리어한 맵만 실제로 플레이합니다')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: '시뮬레이션 결과' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.queryByRole('region', { name: '시뮬 예측 vs 실제 플레이 (Sim vs Actual)' })).toBeNull();
+    실제탭();
+    expect(screen.queryByRole('heading', { name: '난이도 곡선 (Difficulty Curve)' })).toBeNull();
+    expect(구획('시뮬 예측 vs 실제 플레이 (Sim vs Actual)')).toBeTruthy();
   });
 
-  it('실제 플레이 결과가 있는 칸마다 시뮬 예측과 실제를 나란히 보이고, 예측과 다르면 다름 배지와 이유를 단다', async () => {
+  it('미플레이 맵은 카드와 [실제 플레이] 버튼이 서고, 누르고 확인하면 그 맵만 플레이하는 측정을 건 뒤 [측정]으로 간다', async () => {
+    await 열기();
+    실제탭();
+    const 비교 = within(구획('시뮬 예측 vs 실제 플레이 (Sim vs Actual)'));
+    expect(비교.getByText('미플레이')).toBeTruthy();
+    expect(비교.getByText('혼자(1P) 클리어하지 못한 맵 2곳은 실제 플레이 대상이 아닙니다')).toBeTruthy();
+    fireEvent.click(비교.getByRole('button', { name: '미플레이 맵 1곳 실제 플레이' }));
+    expect(screen.getByText('눈사람 · 이 리포트의 최선 작전으로 Windows PC 에서 플레이합니다. 결과는 이 리포트에 덧붙습니다')).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '실제 플레이' }));
+    await waitFor(() => expect(window.location.hash).toBe('#/funqa/run'));
+    expect(만든본문).toEqual([{ kind: 'AUTHOR', params: { funQa: true, replayOf: 78, maps: ['눈'], players: [1] } }]);
+  });
+
+  it('작전이 저장되지 않은 리포트는 버튼이 꺼지고 다시 측정하라고 안내한다', async () => {
+    await 열기([]);
+    실제탭();
+    const 비교 = within(구획('시뮬 예측 vs 실제 플레이 (Sim vs Actual)'));
+    expect((비교.getByRole('button', { name: '실제 플레이' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(비교.queryByRole('button', { name: /미플레이 맵/ })).toBeNull();
+    expect(비교.getByText('최선 작전을 저장하기 전에 측정한 리포트라 여기서 실제 플레이를 시작할 수 없습니다. [측정]에서 다시 측정하세요')).toBeTruthy();
+  });
+
+  it('실제 플레이 결과가 있는 칸마다 시뮬 예측과 실제를 나란히 보이고, 예측과 다르면 다름 배지와 이유 · [다시 플레이]를 단다', async () => {
     const 원래 = 시뮬.sim!.cells[0]!;
     시뮬.sim!.cells[0] = { ...원래, actual: { result: 'fail', reached: 4, hp: [50, 40, 30, 20, 0], sec: 305, why: '5웨이브에서 거점이 무너졌다' } };
     try {
       await 열기();
+      실제탭();
       const 비교 = within(구획('시뮬 예측 vs 실제 플레이 (Sim vs Actual)'));
       expect(비교.getByRole('heading', { name: /눈사람 · 캣피/ })).toBeTruthy();
       expect(비교.getByText('예측과 다름')).toBeTruthy();
@@ -287,6 +339,23 @@ describe('fun QA 시뮬 화면 (결정 47)', () => {
       expect(비교.getByText('4/6 웨이브까지 버티고 실패했습니다 · 5분 5초')).toBeTruthy();
       expect(비교.getByText('5웨이브에서 거점이 무너졌다')).toBeTruthy();
       expect(비교.getByRole('img', { name: '웨이브별 거점 HP, 시뮬 예측과 실제 플레이' })).toBeTruthy();
+      expect(비교.getByRole('button', { name: '다시 플레이' })).toBeTruthy();
+      expect(비교.queryByRole('button', { name: /미플레이 맵/ })).toBeNull();
+    } finally {
+      시뮬.sim!.cells[0] = 원래;
+    }
+  });
+
+  it('플레이하지 못한 칸(none)은 미플레이로 세어 [실제 플레이] 버튼이 선다', async () => {
+    const 원래 = 시뮬.sim!.cells[0]!;
+    시뮬.sim!.cells[0] = { ...원래, actual: { result: 'none', reached: 0, hp: [], sec: 0, why: 'PC 를 쓸 수 없어 플레이하지 못했습니다' } };
+    try {
+      await 열기();
+      실제탭();
+      const 비교 = within(구획('시뮬 예측 vs 실제 플레이 (Sim vs Actual)'));
+      expect(비교.getByText('플레이하지 못했습니다')).toBeTruthy();
+      expect(비교.getByRole('button', { name: '미플레이 맵 1곳 실제 플레이' })).toBeTruthy();
+      expect(비교.getByRole('button', { name: '실제 플레이' })).toBeTruthy();
     } finally {
       시뮬.sim!.cells[0] = 원래;
     }
