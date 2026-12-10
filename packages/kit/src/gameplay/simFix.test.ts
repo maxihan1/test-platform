@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { type 모델, 입력읽기 } from './simInput.js';
 import { 돌리기 } from './sim.js';
+import { 겹친길이 } from './simGeo.js';
 import { 기본세계글 } from './worldDefault.js';
 
 // 본보기 세계에 앞자리만 더한 세계 — 적이 초 뒤에 설 자리를 길 위 진행으로 셈한다
@@ -100,6 +101,13 @@ describe('설치 자리 무게', () => {
     }));
     const 놓은 = 돌리기(m, m.정책들[0]!).행동기록.filter((x) => x.행동 === '놓기' && x.됨 !== false).map((x) => x.자리);
     expect(놓은.slice(0, 2)).toEqual([[30, 1], [50, 8]]);
+  });
+  it('겹친길이는 후보 원 안이면서 덮개 안인 길 길이다 — 후보 원 밖 · 안 닿는 덮개는 안 센다', () => {
+    const 길: [number, number][] = [[-10, 0], [10, 0]];
+    // 간격(0.25)마다 찍어 세니 그만큼의 오차는 받는다
+    expect(Math.abs(겹친길이(길, { 중심: [0, 0], 반지름: 3 }, [{ 중심: [2, 0], 반지름: 3 }]) - 4)).toBeLessThanOrEqual(0.25);
+    expect(겹친길이(길, { 중심: [0, 0], 반지름: 3 }, [{ 중심: [9, 0], 반지름: 1 }])).toBe(0);
+    expect(겹친길이(길, { 중심: [0, 0], 반지름: 3 }, [])).toBe(0);
   });
 });
 
