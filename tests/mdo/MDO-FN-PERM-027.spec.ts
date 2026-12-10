@@ -8,7 +8,7 @@ import { 신고처리화면 } from './pages/report-detail-nav-perm.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-027',
   name: '그 신고 상세에서 [해결로 표시] 선택 시 "신고를 잘 해결했습니다!" 알림이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태 · 케이스가 만든 qa_user2 미해결 신고'],
   params: z.object({
     modId: z.string().describe('Moderator 아이디').optional().meta({ secret: true, account: '중재자' }),

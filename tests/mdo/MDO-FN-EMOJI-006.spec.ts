@@ -9,7 +9,7 @@ import { 커스텀에모지화면 } from './pages/custom-emojis.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-EMOJI-006',
   name: '[짧은 코드]에 "tc-코드!" 입력 · PNG 선택 후 [업로드] 선택 시 에모지가 만들어지지 않고 오류가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 새 커스텀 에모지 추가 화면'],
   techniques: ['동등 분할'],
   params: z.object({

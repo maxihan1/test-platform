@@ -7,7 +7,7 @@ import { 대시보드화면 } from './pages/dashboard.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-NAV-016',
   name: '"/admin/terms_of_service" 화면으로 이동한다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 대시보드 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

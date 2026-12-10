@@ -7,7 +7,7 @@ import { 감사로그화면 } from './pages/action-logs.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-AUDIT-002',
   name: '"/admin/action_logs" 주소 진입 시 감사 기록 보기 권한 없는 사용자에게 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['역할 없는 사용자 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

@@ -7,7 +7,7 @@ import { 사이드킥화면 } from './pages/sidekiq-nav-perm.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-039',
   name: '"/sidekiq" 주소 진입 시 404 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

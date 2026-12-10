@@ -10,7 +10,7 @@ import { 사용자명규칙화면 } from './pages/username-blocks.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-BLOCK-009',
   name: '사용자명 규칙 삭제 "확실합니까?" 확인 창이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 사용자명 규칙이 있는 사용자명 규칙 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

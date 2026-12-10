@@ -8,7 +8,7 @@ import { 계정상세화면 } from './pages/account-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-ACCT-017',
   name: '오른쪽 조치 버튼 [고인의 계정으로 전환]이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

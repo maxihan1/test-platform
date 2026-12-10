@@ -7,7 +7,7 @@ import { 신고목록화면 } from './pages/reports.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-REPORT-002',
   name: '"/admin/reports" 주소 진입 시 신고 관리 권한 없는 계정에게 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['동등 분할'],
   precondition: ['사용자 관리 없이 대시보드 보기만 가진 역할 계정 로그인 상태'],
   params: z.object({

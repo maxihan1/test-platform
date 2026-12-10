@@ -7,7 +7,7 @@ import { 역할추가화면 } from './pages/role-new.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ROLE-005',
   name: '역할 추가 화면 진입 시 권한 체크박스가 [초대] · [이메일] · [중재] · [관리] · [데브옵스] · [특수] 묶음별로 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

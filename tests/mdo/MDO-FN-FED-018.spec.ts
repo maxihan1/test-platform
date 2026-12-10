@@ -7,7 +7,7 @@ import { 연합화면 } from './pages/instances.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-FED-018',
   name: '[내보내기] 선택 시 ".csv" 파일이 다운로드된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 연합 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

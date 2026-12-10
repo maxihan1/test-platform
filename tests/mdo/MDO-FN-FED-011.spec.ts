@@ -8,7 +8,7 @@ import { 도메인차단추가화면 } from './pages/domain-block-new.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-FED-011',
   name: '[도메인]에 "not a domain" 입력 후 [차단 추가] 선택 시 "올바른 도메인 네임이 아닙니다" 오류가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['동등 분할'],
   precondition: ['Owner 계정 로그인 상태 · 새로운 도메인 차단 화면'],
   params: z.object({

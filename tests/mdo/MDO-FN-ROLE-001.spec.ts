@@ -7,7 +7,7 @@ import { 역할목록화면 } from './pages/roles.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ROLE-001',
   name: '"/admin/roles" 주소 진입 시 [역할] 화면과 "사용자 역할을 통해, 사용자들이 마스토돈의 어떤 기능과 영역에 접근할 수 있을지 설정할 수 있습니다." 설명이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

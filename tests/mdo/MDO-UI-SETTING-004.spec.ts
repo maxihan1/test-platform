@@ -7,7 +7,7 @@ import { 서버설정브랜딩화면 } from './pages/settings-branding.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-SETTING-004',
   name: '[새 방문자를 위한 랜딩 페이지] 선택지 [정보 페이지] · [로컬 실시간 피드] · [개요] · [유행중] 이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

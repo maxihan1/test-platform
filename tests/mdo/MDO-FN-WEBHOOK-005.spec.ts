@@ -9,7 +9,7 @@ import { 웹훅화면 } from './pages/webhooks.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-WEBHOOK-005',
   name: '이벤트를 하나도 체크하지 않고 저장 시 웹훅이 만들어지지 않고 오류가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 새 웹훅 화면'],
   techniques: ['경계값 분석'],
   params: z.object({

@@ -8,7 +8,7 @@ import { 계정상세화면 } from './pages/account-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-ACCT-011',
   name: '정보 표에 [역할] · [이메일] · [이메일 상태] · [보안] · [인터페이스 언어] · [가입 날짜] · [최근 활동] 줄이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

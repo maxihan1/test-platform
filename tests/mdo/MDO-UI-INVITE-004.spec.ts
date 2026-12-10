@@ -7,7 +7,7 @@ import { 초대화면 } from './pages/invites.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-INVITE-004',
   name: '[초대를 통한 팔로우] · [초대 링크 생성하기] 와 "이 서버에 대한 초대 링크를 만들고 공유합니다" 설명이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

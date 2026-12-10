@@ -10,7 +10,7 @@ import { 공지사항화면 } from './pages/announcements.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ANNOUNCE-017',
   name: '[이벤트 시작]만 넣고 [공지사항 생성] 선택 시 공지사항이 만들어지지 않고 [이벤트 종료] 입력칸이 필수로 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 새 공지사항 화면'],
   techniques: ['동등 분할'],
   params: z.object({

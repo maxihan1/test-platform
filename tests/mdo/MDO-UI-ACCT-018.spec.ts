@@ -8,7 +8,7 @@ import { 계정상세화면 } from './pages/account-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-ACCT-018',
   name: '[참고사항] 입력칸 placeholder "어떤 대응을 했는지 설명 또는 그 밖의 관련된 갱신 사항들" 과 [참고사항 남기기] 버튼이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

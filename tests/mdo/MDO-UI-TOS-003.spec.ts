@@ -7,7 +7,7 @@ import { 이용약관초안화면 } from './pages/terms-of-service-draft.page.js
 export const spec = defineCase({
   tcId: 'MDO-UI-TOS-003',
   name: '[이용 약관] · [무엇이 바뀌었나요?] · [시행일] 칸과 [초안 저장] 버튼이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

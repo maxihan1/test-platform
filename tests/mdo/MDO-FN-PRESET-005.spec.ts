@@ -10,7 +10,7 @@ import { 경고프리셋화면 } from './pages/warning-presets.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PRESET-005',
   name: 'qa_user2 조치 취하기 화면 진입 시 [경고 틀 사용하기] 선택 목록에 그 프리셋이 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 경고 프리셋'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

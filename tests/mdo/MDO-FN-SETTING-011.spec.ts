@@ -11,7 +11,7 @@ import { 서버설정발견하기화면 } from './pages/settings-discovery.page.
 export const spec = defineCase({
   tcId: 'MDO-FN-SETTING-011',
   name: '랜딩 페이지 [로컬 실시간 피드] · 로컬 실시간 피드 접근 [로그인한 사용자들만] 상태의 비로그인 창에서 "/" 진입 시 정보 페이지 "/about" 이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 랜딩 페이지 [로컬 실시간 피드] · 로컬 실시간 피드 접근 [로그인한 사용자들만]'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

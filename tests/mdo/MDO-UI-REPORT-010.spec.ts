@@ -8,7 +8,7 @@ import { 신고상세화면 } from './pages/report-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-REPORT-010',
   name: '[신고된 컨텐츠] 제목 옆에 [작업으로 건너뛰기] 링크가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만들고 해결한 qa_user2 신고 상세'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

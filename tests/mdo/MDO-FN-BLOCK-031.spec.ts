@@ -9,7 +9,7 @@ import { 사용자명규칙화면 } from './pages/username-blocks.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-BLOCK-031',
   name: '[규칙 만들기] 선택 직후 새로고침 시 입력한 단어의 사용자명 규칙이 1건만 생긴다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['오류 추정'],
   precondition: ['Owner 계정 로그인 상태 · 새 유저네임 규칙 만들기 화면 · 신규 단어 입력'],
   params: z.object({

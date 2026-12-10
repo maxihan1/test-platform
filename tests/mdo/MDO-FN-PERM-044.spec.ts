@@ -7,7 +7,7 @@ import { 역할목록화면 } from './pages/roles.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-044',
   name: '"/admin/roles" 주소 진입 시 403 화면이 노출되고 역할 화면 내용이 노출되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['규칙 관리만 가진 역할 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

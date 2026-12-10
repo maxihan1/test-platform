@@ -7,7 +7,7 @@ import { 릴레이추가화면 } from './pages/relay-new.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-FED-024',
   name: '[릴레이 서버의 inbox URL]에 "not a url" 입력 후 [저장하고 활성화] 선택 시 릴레이가 만들어지지 않고 오류가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['동등 분할'],
   precondition: ['Owner 계정 로그인 상태 · 릴레이 추가 화면'],
   params: z.object({

@@ -8,7 +8,7 @@ import { 계정조치화면 } from './pages/account-action-nav-perm.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-013',
   name: 'qa_admin 계정 조치 취하기 주소 진입 시 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

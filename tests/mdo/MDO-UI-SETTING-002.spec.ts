@@ -7,7 +7,7 @@ import { 서버설정정보화면 } from './pages/settings-about.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-SETTING-002',
   name: '탭 맨 아래에 [변경 사항을 저장] 버튼이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

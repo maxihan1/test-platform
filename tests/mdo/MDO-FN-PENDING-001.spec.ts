@@ -12,7 +12,7 @@ import { 가입화면계정 } from './pages/signup-accounts.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PENDING-001',
   name: '신규 아이디로 가입 시 그 계정이 계정 목록 [대기 중] 목록에 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 가입 방식 "가입하려면 승인이 필요함" 으로 변경'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

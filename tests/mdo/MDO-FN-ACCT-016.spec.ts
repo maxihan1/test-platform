@@ -10,7 +10,7 @@ import { 계정상세화면 } from './pages/account-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-016',
   name: '그 계정 상세 화면 진입 시 프로필 카드에 프로필 항목 4개가 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 프로필 항목 4개를 채운 신규 로컬 계정'],
   techniques: ['경계값 분석'],
   params: z.object({

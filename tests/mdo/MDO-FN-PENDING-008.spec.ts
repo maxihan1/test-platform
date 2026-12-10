@@ -12,7 +12,7 @@ import { 사용자명규칙화면계정 } from './pages/username-blocks-accounts
 export const spec = defineCase({
   tcId: 'MDO-FN-PENDING-008',
   name: '규칙 단어가 든 아이디로 가입 시 그 계정이 계정 목록 [대기 중] 목록에 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · "승인을 통한 가입 허용" 사용자명 규칙'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

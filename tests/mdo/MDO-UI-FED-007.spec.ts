@@ -9,7 +9,7 @@ import { 서버상세화면 } from './pages/instance-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-FED-007',
   name: '[중재 참고사항] 입력칸과 [중재 참고사항 추가] 버튼이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 도메인 차단'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

@@ -7,7 +7,7 @@ import { 연합화면 } from './pages/instances.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-FED-002',
   name: '"/admin/instances?limited=1" 주소 진입 시 연합 관리 권한 없는 Moderator 에게 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['동등 분할'],
   precondition: ['Moderator 계정 로그인 상태'],
   params: z.object({

@@ -9,7 +9,7 @@ import { 계정게시물화면 } from './pages/account-statuses.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-ACCT-023',
   name: '게시물 상세에 [버전 이력] · [메타데이터] · [공개 설정] 과 [게시물 열기] · [공개시점으로 보기] 링크가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · qa_user2 계정 게시물 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

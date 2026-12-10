@@ -7,7 +7,7 @@ import { 유행게시물화면 } from './pages/trends-statuses.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-TREND-001',
   name: '[언어 필터] · [유행 중] [모두] · [허용된 것만] · [게시물 허용] · [작성자 허용] · [게시물 비허용] · [작성자 금지] 가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

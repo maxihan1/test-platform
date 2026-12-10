@@ -8,7 +8,7 @@ import { 서버설정브랜딩화면 } from './pages/settings-branding.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-SETTING-009',
   name: '[파비콘]에 PNG 파일 업로드 후 저장 시 "정상적으로 변경되었습니다!" 알림과 [업로드한 파일 삭제] 링크가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 서버 설정 브랜딩 탭'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

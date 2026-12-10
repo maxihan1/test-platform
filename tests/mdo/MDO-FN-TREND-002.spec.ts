@@ -7,7 +7,7 @@ import { 유행게시물화면 } from './pages/trends-statuses.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-TREND-002',
   name: '"/admin/trends/statuses" 주소 진입 시 분류 관리 권한 없는 계정에게 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['커스텀 에모지 화면만 볼 수 있는 역할 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

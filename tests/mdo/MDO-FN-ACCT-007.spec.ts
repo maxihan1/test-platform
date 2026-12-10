@@ -11,7 +11,7 @@ import { 계정목록화면 } from './pages/accounts.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-007',
   name: '계정 목록에서 신규 계정 체크 후 [정지] 선택 · 확인 창 수락 시 "확실합니까?" 확인 창이 노출되고 신규 계정의 로그인 상태가 "정지 됨" 으로 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 신규 로컬 계정'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

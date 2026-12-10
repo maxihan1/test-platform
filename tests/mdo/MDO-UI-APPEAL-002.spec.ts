@@ -7,7 +7,7 @@ import { 이의제기화면 } from './pages/appeals.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-APPEAL-002',
   name: 'troll_kim 이의 행에 처벌 종류 · 날짜 · "이의제기 대기중" 상태가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

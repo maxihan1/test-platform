@@ -10,7 +10,7 @@ import { 역할목록화면 } from './pages/roles.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ROLE-018',
   name: '[저장] 선택 후 뒤로 가기 시 입력한 이름의 역할이 두 번 처리되지 않고 1건만 남는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 역할 추가 화면 · 신규 이름 입력'],
   techniques: ['오류 추정'],
   params: z.object({

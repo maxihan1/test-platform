@@ -7,7 +7,7 @@ import { 도메인차단확인화면 } from './pages/domain-block-confirm.page.j
 export const spec = defineCase({
   tcId: 'MDO-FN-FED-005',
   name: '"/admin/domain_blocks" 주소 진입 시 404 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['동등 분할'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({

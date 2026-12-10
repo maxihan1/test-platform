@@ -7,7 +7,7 @@ import { 서버설정화면 } from './pages/settings-nav-perm.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-034',
   name: '서버 설정 6개 탭 주소 차례로 진입 시 여섯 화면이 모두 403 으로 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

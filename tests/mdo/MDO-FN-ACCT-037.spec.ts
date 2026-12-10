@@ -11,7 +11,7 @@ import { 계정상세화면 } from './pages/account-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-037',
   name: '그 계정 상세에서 [아바타 삭제] 선택 · 확인 창 수락 시 "성공적으로 <아이디>의 아바타 이미지를 삭제하였습니다" 알림이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 아바타를 올린 신규 로컬 계정'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

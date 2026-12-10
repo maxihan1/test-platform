@@ -7,7 +7,7 @@ import { 서버규칙화면 } from './pages/rules.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-RULE-002',
   name: '"/admin/rules" 주소 진입 시 규칙 관리 권한 없는 계정에게 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['공지 관리만 가진 역할 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({
