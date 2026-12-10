@@ -33,6 +33,28 @@ export interface 진행 {
   대기것들: RunItemSummary[];
 }
 
+const 웹항목 = (i: RunItemSummary) => i.platform === 'desktop' || i.platform === 'mobile';
+
+/**
+ * 실제로 실행되는 차례. 웹 항목은 같은 케이스(프로시저)의 실행 단위가 앞 단위가 완료돼야 대기열 맨 뒤에 들어가서
+ * 모든 케이스의 PC 가 한 바퀴 돈 뒤 모바일이 돈다(`execution/dispatcher.ts` · 도메인/실행 §3.2 "같은 케이스 항목은 하나씩 돈다").
+ * 앱 · 게임 · Windows 항목은 실행 단위 차례 그대로다. 항목 목록은 tc_id 순이라 그대로 쓰면 지금 실행 중인 줄 위에 대기가 낀다
+ */
+export function 실행순(items: RunItemSummary[]): RunItemSummary[] {
+  const 단위 = (i: RunItemSummary) => i.execId ?? i.historyId;
+  const 줄키 = (i: RunItemSummary) => i.procId ?? i.tcId;
+  const 줄들 = new Map<string, number[]>();
+  for (const i of items) {
+    const 줄 = 줄들.get(줄키(i)) ?? [];
+    if (!줄.includes(단위(i))) 줄.push(단위(i));
+    줄들.set(줄키(i), 줄);
+  }
+  for (const 줄 of 줄들.values()) 줄.sort((a, b) => a - b);
+  const 바퀴 = (i: RunItemSummary) => (웹항목(i) ? 줄들.get(줄키(i))!.indexOf(단위(i)) : 0);
+  const 줄첫단위 = (i: RunItemSummary) => 줄들.get(줄키(i))![0]!;
+  return [...items].sort((a, b) => 바퀴(a) - 바퀴(b) || 줄첫단위(a) - 줄첫단위(b) || 단위(a) - 단위(b) || (a.execSeq ?? 0) - (b.execSeq ?? 0));
+}
+
 /**
  * 모달이 그릴 것을 한 번에 낸다.
  *
@@ -65,7 +87,7 @@ export function 진행상황(data: RunDetail, 진행목록: 항목진행[]): 진
   // 답이 비는 때가 있다 — 러너가 아직 첫 절차를 안 흘렸거나 진행 조회가 실패한 순간이다.
   // 그때 빈칸을 두지 않고 안 끝난 첫째를 이름만 내보낸다. 사람이 러너 로그를 여는 이유가
   // 「무엇이 도는지」를 모르기 때문이라, 절차를 모르는 것과 아무것도 모르는 것은 다르다
-  const 지금도는것들: 도는것[] = (러너가답한것.length > 0 ? 러너가답한것 : 안끝난것.slice(0, 1).map((항목) => ({ 항목, 절차: null }))).map((것) => {
+  const 지금도는것들: 도는것[] = (러너가답한것.length > 0 ? 러너가답한것 : 실행순(data.items).filter((i) => i.finishedAt === null).slice(0, 1).map((항목) => ({ 항목, 절차: null }))).map((것) => {
     const { procId, execId, execSeq } = 것.항목;
     if (procId == null || execSeq == null) return 것;
     // 같은 실행 단위의 케이스 줄 수가 그 프로시저의 건수다 — 실행을 만들 때 펼친 수라 지금 카탈로그와 달라도 이 실행에는 맞다
