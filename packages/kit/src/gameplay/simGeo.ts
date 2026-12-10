@@ -38,6 +38,25 @@ export function 원안길이(길: readonly 점[], 원: 원): number {
   return 합;
 }
 
+/**
+ * 길이 원 안을 지나면서 덮개 원 가운데 하나에도 드는 길이 — 길을 간격마다 찍어 센다. 놓기 자리 점수에서 같은 종류 설치물이 이미 커버한 길을 뺀다.
+ * 빼지 않으면 두 길 맵에서 한쪽 길 같은 구간 옆에만 계속 심어 다른 길이 빈다(12-11 CAT 1스테이지 · 식물 위주 작전이 늘 1웨이브 패배)
+ */
+export function 겹친길이(길: readonly 점[], 원: 원, 덮개: readonly 원[], 간격 = 0.25): number {
+  if (덮개.length === 0) return 0;
+  let 합 = 0;
+  for (let i = 0; i + 1 < 길.length; i += 1) {
+    const [a, b] = [길[i]!, 길[i + 1]!];
+    const 길이 = 거리(a, b);
+    const n = Math.ceil(길이 / 간격);
+    for (let k = 0; k < n; k += 1) {
+      const q: 점 = [a[0] + ((b[0] - a[0]) * (k + 0.5)) / n, a[1] + ((b[1] - a[1]) * (k + 0.5)) / n];
+      if (거리(q, 원.중심) <= 원.반지름 && 덮개.some((d) => 거리(q, d.중심) <= d.반지름)) 합 += 길이 / n;
+    }
+  }
+  return 합;
+}
+
 export const 누적길이 = (길: readonly 점[]): number[] => 길.reduce<number[]>((a, p, i) => [...a, i === 0 ? 0 : a[i - 1]! + 거리(길[i - 1]!, p)], []);
 
 /** 길 위에서 진행만큼 간 자리 */
