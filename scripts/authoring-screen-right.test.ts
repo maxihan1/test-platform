@@ -84,6 +84,24 @@ describe('안옮김뒤', () => {
     expect(건것).not.toHaveBeenCalled();
   });
 
+  it('테스트 수정 묶음은 케이스 요구사항 번호 가운데 고친 것만 세고, 업로드는 나중에 부르는 함수로 미룬다 (도메인/BTS "테스트 수정 묶음" 6)', async () => {
+    const 몸들: unknown[] = [];
+    vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
+      if (init?.method !== 'POST') return 답(200, { version: 3, items: 판 });
+      몸들.push(JSON.parse(String(init.body)));
+      return 답(200, { version: 4, keptByPerson: [] });
+    });
+    결과쓰기({ items: [{ ...판[0], text: '비밀번호는 10자 이상이어야 한다' }, { ...판[2], text: '맡지 않은 번호' }] });
+    const 고침 = { issues: [{ issueKey: 'X-1', from: 'TEST_FIX' as const, note: '' }], cases: [{ issueKey: 'X-1', runId: 42, tcId: 'X-FN-001', env: 'qa', reqIds: ['X-REQ-001'] }], note: '' };
+    const r = await 부르기({ ...계획(false), 테스트고침: 고침 });
+    if ('거절' in r) throw new Error(r.거절);
+    expect(r.줄).toEqual([머리]);
+    expect(r.기획서변경).toEqual(['X-REQ-001']);
+    expect(몸들).toEqual([]);
+    expect(await r.기획서올리기!()).toBeNull();
+    expect(몸들).toHaveLength(1);
+  });
+
   it('결과 파일이 없거나 고친 번호가 없으면 올리지 않는다 — 케이스만 고친 PR 이다', async () => {
     const 건것 = vi.fn(async () => 답(200, { version: 3, items: 판 }));
     vi.stubGlobal('fetch', 건것);

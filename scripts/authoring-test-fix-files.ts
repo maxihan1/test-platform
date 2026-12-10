@@ -5,7 +5,7 @@ import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { type 걸린까닭, type 케이스끝, type 파일끝, 까닭글 } from '../apps/admin/src/bts/gameFixShared.js';
-import { type 잴건, 고장줄읽기, 고치기전후, 자동병합재기 } from './authoring-fix-measure.js';
+import { type 잴건, 고장줄읽기, 고치기전후, 자동병합재기, 케이스경로 } from './authoring-fix-measure.js';
 import type { 기준프로시저 } from './authoring-apply-proc.js';
 import { type 테스트고침요청, 테스트고침줄 } from './authoring-test-fix-request.js';
 import { 다시돌림글, 다시돌림세기, 케이스끝들읽기 } from './authoring-test-fix.js';
@@ -27,7 +27,9 @@ const 뺄까닭 = (걸림: readonly 걸린까닭[]): 걸린까닭 | undefined =>
 /**
  * 파일마다 판정. 예산을 넘겨 끊긴 묶음은 고장 내 보기까지 못 간 케이스(고장 줄이 없거나 고장 0)가 든 파일을 "시간 안에 수정하지 못했어요"로 뺀다.
  * 맡은 케이스 파일 밖의 테스트 파일이 변경됐으면(못 읽었으면) 맡은 파일이 그 변경에 기댈 수 있어 모든 파일을 "재지 못함"으로 뺀다.
- * 기대 결과가 변경된 파일은 그 파일 케이스의 요구사항이 이번 기획서 변경에 들 때만 PR 에 남긴다 — 사람 판정이 근거다
+ * 단 기획서를 변경한 묶음은 같은 요구사항을 커버하는 다른 케이스도 다시 쓰므로(명세 3) 그 파일은 PR 에 그대로 두고 막지 않는다 — 기획서 변경이 든 PR 은 사람이 반영한다.
+ * 기대 결과가 변경된 파일은 그 파일 케이스의 요구사항이 이번 기획서 변경에 들 때만 PR 에 남긴다 — 사람 판정이 근거다.
+ * 요구사항이 현재 버전에 없는(서버가 실은 reqIds 가 빈) 케이스는 [화면이 맞음]이거나 기대 결과가 변경됐으면 "기획서에 그 요구사항이 없어요"로 뺀다 (명세 3 · 8)
  */
 export function 파일판정하기(o: {
   고침: 테스트고침요청;
@@ -44,16 +46,19 @@ export function 파일판정하기(o: {
   const 끝 = new Map(케이스끝들읽기(o.자식출력, tcIds, o.비밀).map((x) => [x.tcId, x]));
   const 잼 = new Map(tcIds.map((t) => [t, o.재기(t)]));
   const 맡은파일 = new Set([...잼.values()].map((x) => x.경로));
-  const 딴파일 = o.바뀐 === null || o.바뀐.some((f) => !맡은파일.has(f));
+  const 딴파일 = o.바뀐 === null || (o.기획서변경.length === 0 && o.바뀐.some((f) => !맡은파일.has(f)));
   const 시도 = tcIds.filter((t) => !['FLAKY', 'NOT_FOUND'].includes(끝.get(t)?.outcome ?? 'FIXED'));
   const 파일별 = new Map<string, string[]>();
   for (const t of 시도) 파일별.set(잼.get(t)!.경로, [...(파일별.get(잼.get(t)!.경로) ?? []), t]);
   const 요구 = (t: string) => o.고침.cases.find((x) => x.tcId === t)?.reqIds ?? [];
+  const 화면이맞음 = (t: string) => o.고침.issues?.find((i) => i.issueKey === o.고침.cases.find((x) => x.tcId === t)?.issueKey)?.from === 'SCREEN_RIGHT';
+  const 요구없음 = (t: string) => o.고침.issues !== undefined && 요구(t).length === 0;
 
   const 하나 = (path: string, cs: string[]): 파일끝 => {
     const 뺌 = (why: 파일끝['why']): 파일끝 => ({ path, tcIds: cs, outcome: 'DROPPED', why });
     if (딴파일) return 뺌('NOT_MEASURED');
     if (o.예산넘음 && cs.some((t) => (고장줄읽기(o.자식출력, t)?.고장 ?? 0) < 1)) return 뺌('BUDGET');
+    if (cs.some((t) => 화면이맞음(t) && 요구없음(t))) return 뺌('NO_REQ');
     const 걸림 = 자동병합재기(
       cs.map((t) => ({ tcId: t, ...잼.get(t)! })),
       o.자식출력,
@@ -62,7 +67,8 @@ export function 파일판정하기(o: {
     const 까닭 = 뺄까닭(걸림);
     if (까닭 !== undefined) return 뺌(까닭);
     if (!걸림.includes('EXPECTED_CHANGED')) return { path, tcIds: cs, outcome: 'IN_PR' };
-    return cs.some((t) => 요구(t).some((r) => o.기획서변경.includes(r))) ? { path, tcIds: cs, outcome: 'IN_PR', why: 'EXPECTED_CHANGED' } : 뺌('EXPECTED_CHANGED');
+    if (cs.some((t) => 요구(t).some((r) => o.기획서변경.includes(r)))) return { path, tcIds: cs, outcome: 'IN_PR', why: 'EXPECTED_CHANGED' };
+    return 뺌(cs.every(요구없음) ? 'NO_REQ' : 'EXPECTED_CHANGED');
   };
   const files = [...파일별].map(([path, cs]) => 하나(path, cs));
 
@@ -79,7 +85,8 @@ export function 파일판정하기(o: {
     files,
     cases,
     든케이스: files.filter((f) => f.outcome === 'IN_PR').flatMap((f) => f.tcIds),
-    복원: (o.바뀐 ?? []).filter((f) => !든파일.has(f)),
+    // 기획서를 변경한 묶음의 맡지 않은 파일(같은 요구사항의 다른 케이스)은 PR 에 남긴다 — 그 밖에는 위에서 모든 파일을 뺐다
+    복원: (o.바뀐 ?? []).filter((f) => 맡은파일.has(f) && !든파일.has(f)),
   };
 }
 
@@ -114,7 +121,7 @@ export function 묶음마무리(o: {
     ...o,
     재기: (tcId) => {
       const r = 고치기전후(o.기준목록글, o.트리, o.깃, tcId, o.프로시저들);
-      return { ...r, 경로: r.파일 ?? `tests/${o.폴더}/${tcId}.spec.ts` };
+      return { ...r, 경로: 케이스경로(o.기준목록글, tcId, o.프로시저들) ?? r.파일 ?? `tests/${o.폴더}/${tcId}.spec.ts` };
     },
     바뀐: o.바뀐(),
   });

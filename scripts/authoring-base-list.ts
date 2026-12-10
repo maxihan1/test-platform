@@ -49,7 +49,8 @@ const 지문 = (몸: Buffer) => createHash('sha1').update(`blob ${몸.length}\0`
  * 기준 목록과 지금 트리의 tests 를 견줘 고친 · 지운 · 새 파일(저장소 기준 경로). 모드도 견준다 — `git diff` 는 실행 권한만 바꾼 파일도 낸다.
  * 링크는 따라가지 않고 링크 글을 견준다 — git 이 그렇게 담는다. 무시 목록(.DS_Store 같은)은 안 거른다 — 케이스가 가져오지 않아 고르는 데 안 걸린다
  */
-function 기준과다른것(트리: string, 목록글: string): string[] {
+// 뿌리 — 훑을 폴더. 테스트 수정 묶음은 packages/kit 도 견준다(authoring-check-test-fix)
+export function 기준과다른것(트리: string, 목록글: string, 뿌리 = 'tests'): string[] {
   const 기준 = new Map<string, string>();
   for (const 항목 of 목록글.split('\0')) {
     const 탭 = 항목.indexOf('\t');
@@ -68,7 +69,7 @@ function 기준과다른것(트리: string, 목록글: string): string[] {
       else if (d.isFile()) 지금.set(길, `${lstatSync(자리).mode & 0o100 ? '100755' : '100644'} ${지문(readFileSync(자리))}`);
     }
   };
-  if (existsSync(join(트리, 'tests'))) 훑기('tests');
+  if (existsSync(join(트리, 뿌리))) 훑기(뿌리);
   return [...new Set([...기준.keys(), ...지금.keys()])].filter((f) => 기준.get(f) !== 지금.get(f)).sort();
 }
 

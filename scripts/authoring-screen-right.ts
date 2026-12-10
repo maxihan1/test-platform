@@ -55,7 +55,7 @@ export async function 실패trace받기(서버: 서버, 것: { id: number; param
 }
 
 /** 기획서변경 — 이번에 올린 요구사항 번호(화면이 맞음 · 테스트 수정 묶음). 묶음의 파일 판정과 result.testFix.prdChanged 가 읽는다 */
-type 뒤결과 = { 줄: string[]; 원장: 원장 | { 없음: string }; 기준: 기준결정; 기획서변경?: string[] } | { 거절: string; 줄: string[] };
+type 뒤결과 = { 줄: string[]; 원장: 원장 | { 없음: string }; 기준: 기준결정; 기획서변경?: string[]; 기획서올리기?: () => Promise<string | null> } | { 거절: string; 줄: string[] };
 
 /**
  * 결과 파일에서 화면이 맞음 번호만 골라 판 자리에 넣는다. 판과 요구(기능 묶음 · 문장 · 근거)가 같은 번호는 고친 것이 아니다 — 서버와 같은 판정(`요구같나`).
@@ -104,35 +104,39 @@ export async function 안옮김뒤(
   const 번호들 = 화면 !== undefined ? [...new Set(화면.flatMap((x) => x.번호들.map((n) => n.번호)))] : 고침?.issues !== undefined ? [...new Set(고침.cases.flatMap((x) => x.reqIds ?? []))] : undefined;
   if (번호들 === undefined) return { 줄: 반영줄, 원장: 원장.원장, 기준: 원장.기준 };
   const 화면줄 = (고친: readonly string[]) => (화면 === undefined ? [] : [화면이맞음줄(화면, 고친)]);
-  const 그대로 = { 줄: [...반영줄, ...화면줄([])], 원장: 원장.원장, 기준: 원장.기준, 기획서변경: [] };
+  const 그대로 = { 줄: [...반영줄, ...화면줄([])], 원장: 원장.원장, 기준: 원장.기준 };
   const 읽음 = 결과읽기(자리, 서비스, 비밀);
   if (읽음 === null) return 그대로;
   if ('거절' in 읽음) return { 거절: 읽음.거절, 줄: 반영줄 };
-  const 못함 = (까닭: string) => ({ 거절: `표준 기획서를 못 올렸다 — ${까닭}`, 줄: 반영줄 });
   // 고쳤나는 자식이 본 판(가린 글)과 견준다 — 원문 판과 견주면 비밀번호가 든 요구가 늘 바뀐 것으로 잡혀 가림표가 올라간다
   const 고친 = 화면대로합치기(앞.items, 읽음.옮긴, 번호들).고친;
   if (고친.length === 0) return 그대로;
-  try {
-    // 반영 요청의 통로는 집을 때 읽은 버전을 준다 — 서버가 그 뒤 사람이 고친 항목을 남기고 화면이 맞음 번호만 덮는다
-    const 판 = await 지금판읽기(서버, 서비스, 번호);
-    if ('까닭' in 판) return 못함(`지금 버전을 못 읽었다 (${판.까닭})`);
-    const 합침 = 화면대로합치기(판.items, 읽음.옮긴, 고친);
-    const 답 = await 부른다(서버.주소기지, 서버.토큰, 통로(번호, 서비스), { method: 'POST', body: { baseVersion: 앞.version, items: 보낼항목(합침.items) } });
-    const 받음 = 답.몸 as { version?: unknown; error?: unknown; detail?: unknown } | null;
-    if (답.status !== 200 || typeof 받음?.version !== 'number') {
+  // 반영 요청의 통로는 집을 때 읽은 버전을 준다 — 서버가 그 뒤 사람이 고친 항목을 남기고 화면이 맞음 번호만 덮는다. 못 올리면 까닭
+  const 올리기 = async (): Promise<string | null> => {
+    try {
+      const 판 = await 지금판읽기(서버, 서비스, 번호);
+      if ('까닭' in 판) return `지금 버전을 못 읽었다 (${판.까닭})`;
+      const 합침 = 화면대로합치기(판.items, 읽음.옮긴, 고친);
+      const 답 = await 부른다(서버.주소기지, 서버.토큰, 통로(번호, 서비스), { method: 'POST', body: { baseVersion: 앞.version, items: 보낼항목(합침.items) } });
+      const 받음 = 답.몸 as { version?: unknown; error?: unknown; detail?: unknown } | null;
+      if (답.status === 200 && typeof 받음?.version === 'number') return null;
       const 까닭 = [받음?.error, 받음?.detail].filter((v) => typeof v === 'string').join(' ');
-      return 못함(`${String(답.status)}${까닭 === '' ? '' : ` ${까닭}`}`);
+      return `${String(답.status)}${까닭 === '' ? '' : ` ${까닭}`}`;
+    } catch (err) {
+      return 거절말고(err);
     }
-    // 원장은 자식이 본 것과 같게 — 자식 이전 버전(가린 항목)에 고친 번호를 넣는다. 올리기 판정이 새 문장으로 표를 본다
-    const 항목들 = 화면대로합치기(앞.items, 읽음.옮긴, 고친).items;
-    const 원장값 = 표준원장(항목들, api, 게임);
-    return {
-      줄: [...반영줄, ...화면줄(고친)],
-      원장: 원장값,
-      기준: 기준결정만들기(원장.기준표 === null ? null : { ...원장.기준표, 접두사: 서비스 }, '없음' in 원장값 ? [] : 원장값.항목, 옛번호지도(항목들)),
-      기획서변경: 고친,
-    };
-  } catch (err) {
-    return 못함(거절말고(err));
-  }
+  };
+  // 묶음은 파일 판정 뒤에 올린다 — PR 에 든 파일이 없으면 올리지 않아 PR 없는 기획서 버전이 남지 않는다(authoring-run)
+  const 바로 = 고침?.issues === undefined || 화면 !== undefined ? await 올리기() : null;
+  if (바로 !== null) return { 거절: `표준 기획서를 못 올렸다 — ${바로}`, 줄: 반영줄 };
+  // 원장은 자식이 본 것과 같게 — 자식 이전 버전(가린 항목)에 고친 번호를 넣는다. 올리기 판정이 새 문장으로 표를 본다
+  const 항목들 = 화면대로합치기(앞.items, 읽음.옮긴, 고친).items;
+  const 원장값 = 표준원장(항목들, api, 게임);
+  return {
+    줄: [...반영줄, ...화면줄(고친)],
+    원장: 원장값,
+    기준: 기준결정만들기(원장.기준표 === null ? null : { ...원장.기준표, 접두사: 서비스 }, '없음' in 원장값 ? [] : 원장값.항목, 옛번호지도(항목들)),
+    기획서변경: 고친,
+    ...(고침?.issues !== undefined && 화면 === undefined ? { 기획서올리기: 올리기 } : {}),
+  };
 }

@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 게임할당, 할당차례 } from './authoring-game-hold.js';
+import { 대기합ms } from './authoring-test-fix-budget.js';
 
 describe('할당차례 — control-cli hold 에 줄 --udid 순서', () => {
   it('선택한 디바이스가 있으면 그 순서대로 — 첫째가 주 디바이스다', () => {
@@ -52,6 +53,23 @@ describe('게임할당', () => {
     expect(w.시계.t - 1_000).toBeLessThanOrEqual(90_000);
     expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/주 디바이스 R58N 를 기다리는 중/));
     expect(readFileSync(기다림파일(w.폴더), 'utf8')).toMatch(/^1000 \d+\n$/);
+  });
+
+  it('테스트 수정 예산 — 서브가 있으면 쉬는 만큼, 한 대뿐이면 앞 거절부터 다시 부를 때까지를 디바이스 대기로 적는다 (도메인/BTS "테스트 수정 묶음" 4)', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const w = 기다림(1_000);
+    게임할당({ AUTHORING_DEVICES: 'R58N,R3CR', AUTHORING_GATE3_DIR: w.결과폴더 }, [], 할당(['R58N']), w);
+    expect(대기합ms(w.결과폴더)).toBe(w.시계.t - 1_000);
+    const 혼자 = 기다림(5_000);
+    const env = { AUTHORING_DEVICES: 'R58N', AUTHORING_GATE3_DIR: 혼자.결과폴더 };
+    expect(게임할당(env, [], 할당(['R58N']), 혼자)).toBe(3);
+    expect(대기합ms(혼자.결과폴더)).toBe(0);
+    혼자.시계.t += 40_000;
+    expect(게임할당(env, [], 할당([]), 혼자)).toBe(0);
+    expect(대기합ms(혼자.결과폴더)).toBe(40_000);
+    혼자.시계.t += 10 * 60_000;
+    expect(게임할당(env, [], 할당([]), 혼자)).toBe(0);
+    expect(대기합ms(혼자.결과폴더)).toBe(40_000);
   });
 
   it('다음 부름에서 주가 비면 주를 할당하고 기다림 기록을 지운다', () => {

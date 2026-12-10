@@ -11,6 +11,7 @@ import { 세지않을보류 } from './authoring-accept.js';
 import { 반영계획만들기, 반영절, 테스트고침읽기, 테스트고침줄 } from './authoring-apply.js';
 import { PR제목 } from './authoring-chain.js';
 import { 공용파일결과 } from './authoring-check-test-fix.js';
+import { 케이스경로 } from './authoring-fix-measure.js';
 import type { 보고손 } from './authoring-io.js';
 import { 대기더하기, 대기합ms, 예산감시, 예산끊김풀기 } from './authoring-test-fix-budget.js';
 import { 파일판정하기, 파일판정줄 } from './authoring-test-fix-files.js';
@@ -160,10 +161,49 @@ describe('파일마다 판정', () => {
     };
     expect(파일판정하기({ ...o, 기획서변경: ['MDA-REQ-001'] }).files.map((f) => [f.outcome, f.why])).toEqual([
       ['IN_PR', 'EXPECTED_CHANGED'],
-      ['DROPPED', 'EXPECTED_CHANGED'],
+      ['DROPPED', 'NO_REQ'],
       ['IN_PR', undefined],
     ]);
     expect(파일판정하기({ ...o, 기획서변경: [] }).files[0]).toMatchObject({ outcome: 'DROPPED', why: 'EXPECTED_CHANGED' });
+    expect(케이스경로('100644 blob a\ttests/mda/MDA-TP-088.spec.ts\0', 'MDA-FN-001', [{ 파일: 'tests/mda/MDA-TP-088.spec.ts', 케이스: ['MDA-FN-001'] } as never])).toBe('tests/mda/MDA-TP-088.spec.ts');
+  });
+});
+
+describe('파일마다 판정 — 요구사항 없음 · 기획서 변경 예외', () => {
+  const 고침 = 테스트고침읽기(요청)!;
+  const 출력 = ['MDA-FN-001', 'MDA-FN-002', 'MDA-FN-003'].map((t) => 고장(t)).join('\n');
+
+  it('[화면이 맞음] 케이스의 요구사항이 없으면 NO_REQ, 기대 결과가 변경됐는데 요구사항이 없으면 NO_REQ 로 뺀다', () => {
+    const 빈 = 테스트고침읽기({ params: { testFix: { ...묶음, cases: 묶음.cases.map((c) => ({ ...c, reqIds: [] })) } } })!;
+    const 판정 = 파일판정하기({
+      고침: 빈,
+      자식출력: 출력,
+      비밀: [],
+      예산넘음: false,
+      재기: (t) => ({ 앞: 케이스글(t), 뒤: t === 'MDA-FN-002' ? 케이스글(t, { 기대: '9' }) : 케이스글(t), 경로: 경로(t) }),
+      바뀐: [경로('MDA-FN-002'), 경로('MDA-FN-003')],
+      기획서변경: [],
+    });
+    expect(판정.files.map((f) => [f.tcIds[0], f.outcome, f.why])).toEqual([
+      ['MDA-FN-001', 'IN_PR', undefined],
+      ['MDA-FN-002', 'DROPPED', 'NO_REQ'],
+      ['MDA-FN-003', 'DROPPED', 'NO_REQ'],
+    ]);
+    expect(판정.cases[1]).toEqual({ tcId: 'MDA-FN-002', outcome: 'NOT_FOUND', note: '기획서에 그 요구사항이 없어요' });
+  });
+
+  it('기획서를 변경한 묶음은 같은 요구사항의 다른 케이스 파일이 변경돼도 막지 않고 복원하지 않는다', () => {
+    const 판정 = 파일판정하기({
+      고침,
+      자식출력: 출력,
+      비밀: [],
+      예산넘음: false,
+      재기: (t) => ({ 앞: 케이스글(t), 뒤: 케이스글(t), 경로: 경로(t) }),
+      바뀐: [경로('MDA-FN-001'), 경로('MDA-FN-009')],
+      기획서변경: ['MDA-REQ-001'],
+    });
+    expect(판정.files.every((f) => f.outcome === 'IN_PR')).toBe(true);
+    expect(판정.복원).toEqual([]);
   });
 });
 
@@ -220,9 +260,14 @@ describe('result.testFix · 되묻기 · 받아들임 · 공용 파일', () => {
     mkdirSync(join(트리, 'tests', 'mda', 'helpers'), { recursive: true });
     writeFileSync(join(트리, 'tests', 'mda', 'helpers', 'login.helper.ts'), 'export {}');
     writeFileSync(join(트리, 'tests', 'mda', 'MDA-FN-001.spec.ts'), 'x');
+    mkdirSync(join(트리, 'packages', 'kit', 'src'), { recursive: true });
+    writeFileSync(join(트리, 'packages', 'kit', 'src', 'index.ts'), 'export {}');
+    const 키트 = join(트리, 'kit.z');
+    writeFileSync(키트, '');
     expect(공용파일결과(트리, { AUTHORING_BASE_LIST: 목록 })).toEqual([]);
-    const [r] = 공용파일결과(트리, { AUTHORING_BASE_LIST: 목록, AUTHORING_TEST_FIX: '1' });
+    const [r] = 공용파일결과(트리, { AUTHORING_BASE_LIST: 목록, AUTHORING_TEST_FIX: '1', AUTHORING_KIT_BASE_LIST: 키트 });
     expect(r).toMatchObject({ 이름: '공용 파일', ok: false });
-    expect(r!.줄들).toEqual([expect.stringMatching(/^tests\/mda\/helpers\/login\.helper\.ts — /)]);
+    expect(r!.줄들).toEqual([expect.stringMatching(/^tests\/mda\/helpers\/login\.helper\.ts — /), expect.stringMatching(/^packages\/kit\/src\/index\.ts — /)]);
+    expect(공용파일결과(트리, { AUTHORING_BASE_LIST: 목록, AUTHORING_TEST_FIX: '1' })[0]).toMatchObject({ ok: false, 줄들: [expect.stringContaining('kit 기준 목록이 없어')] });
   });
 });

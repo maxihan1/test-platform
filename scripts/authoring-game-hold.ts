@@ -46,6 +46,29 @@ export function 할당차례(env: 할당환경, pc: boolean): (string | undefine
 }
 
 /**
+ * 한 대만 선택한 게임은 거절되면 바로 3 으로 끝나 AI 가 다시 부른다. 그 사이도 디바이스 할당 대기라 테스트 수정 예산에서 뺀다 (도메인/BTS §3.12 "테스트 수정 묶음" 4).
+ * 앞 거절 시각을 작업 폴더 파일로 넘겨 다음 부름이 그 뒤 흐른 시간을 더한다. 3분 넘은 기록은 다른 단계 것이라 안 센다
+ */
+const 혼자파일 = (폴더: string) => join(폴더, '.control-cli', 'alone-wait');
+function 혼자거절읽기(w: 기다림): number | null {
+  try {
+    const 때 = Number(readFileSync(혼자파일(w.폴더), 'utf8').trim());
+    return Number.isFinite(때) && w.지금() - 때 < 끊긴부름_ms ? 때 : null;
+  } catch {
+    return null; // 기록이 없으면 앞 거절이 없다
+  }
+}
+function 혼자대기적기(env: 할당환경, w: 기다림, 앞: number | null, 코드: number): number {
+  if (앞 !== null) 대기더하기(env.AUTHORING_GATE3_DIR, w.지금() - 앞);
+  rmSync(혼자파일(w.폴더), { force: true });
+  if (코드 === 사용중거절) {
+    mkdirSync(join(w.폴더, '.control-cli'), { recursive: true });
+    writeFileSync(혼자파일(w.폴더), String(w.지금()));
+  }
+  return 코드;
+}
+
+/**
  * 할당한다 — 0 이면 할당했다. 거절은 control-cli 가 이유를 찍는다. 할당 기록이 있는지는 지침대로 AI 가 먼저 본다(control-cli hold 와 같다).
  * 사용 중 거절(종료 코드 3)이면 주는 처음 거절부터 10분까지 기다리고(한 번 부를 때 90초 · 넘으면 3 으로 끝나 다시 부르게 한다), 그 뒤 선택한 다음 디바이스로 간다.
  * 서브를 할당하면 결과 요약에 싣게 나누기 사건 "주전환" 을 남긴다. 토큰 · 주소 · 닿지 못함 같은 실패는 다음 디바이스도 같아 거기서 멈춘다 (LEFT-F1-14)
@@ -62,8 +85,9 @@ export function 게임할당(env: 할당환경, 인자: readonly string[], 부�
   const [주, ...서브] = 차례;
   // 한 번 부르는 시간은 첫 할당 앞부터 센다 — 셸 제한 시간(2분)을 넘겨 할당 도중에 꺼지지 않게
   const 이번끝 = w.지금() + 한번기다림_ms;
+  const 혼자앞 = 서브.length === 0 ? 혼자거절읽기(w) : null;
   let 코드 = 할당(주);
-  if (서브.length === 0) return 코드;
+  if (서브.length === 0) return 혼자대기적기(env, w, 혼자앞, 코드);
   const 파일 = 기다림파일(w.폴더);
   if (코드 !== 사용중거절) {
     rmSync(파일, { force: true });
