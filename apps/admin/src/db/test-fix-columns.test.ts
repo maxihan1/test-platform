@@ -49,6 +49,14 @@ describe.skipIf(연결 === undefined)('테스트 수정 바퀴 표', () => {
     expect(Number(r.rows[0]!.n)).toBe(4);
   });
 
+  it('대기 줄(QUEUED)도 실행 중인 줄로 세고 state 를 적지 않으면 대기다 (TFB-F1)', async () => {
+    await q('DELETE FROM bts_test_fix WHERE service_id = $1', [서비스]);
+    await q(`INSERT INTO bts_test_fix (project_id, issue_key, service_id, tc_id, env) VALUES ($1, 'XTX-1', $2, 'XTX-001', 'demo')`, [프로젝트, 서비스]);
+    const r = await q<{ state: string }>('SELECT state FROM bts_test_fix WHERE service_id = $1', [서비스]);
+    expect(r.rows.map((x) => x.state)).toEqual(['QUEUED']);
+    await expect(줄('FIXING')).rejects.toThrow(/duplicate key/);
+  });
+
   it('held 는 정한 까닭만 받고 state 는 정한 값만 받는다', async () => {
     await q('DELETE FROM bts_test_fix WHERE service_id = $1', [서비스]);
     await 줄('PASSED', '{EXPECTED_CHANGED,NOT_MEASURED}');

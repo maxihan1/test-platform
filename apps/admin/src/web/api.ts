@@ -79,7 +79,7 @@ export interface CaseRow {
 }
 
 // FLAKY 는 게임 실패 자동 수정의 「다시 돌리니 통과」 — 고칠 곳이 없어 고치지 않고 끝났다 (도메인/게임 §3.10 「실패 자동 수정」 3)
-export type 바퀴상태 = 'FIXING' | 'WAIT_MERGE' | 'RERUNNING' | 'PASSED' | 'FAILED' | 'GAVE_UP' | 'FLAKY';
+export type 바퀴상태 = 'QUEUED' | 'FIXING' | 'WAIT_MERGE' | 'RERUNNING' | 'PASSED' | 'FAILED' | 'GAVE_UP' | 'FLAKY';
 
 export interface 자동수정줄 {
   /** null 이면 게임 실패 자동 수정 — 이슈 없이 서버가 조작 실패로 세웠다 (도메인/게임 §3.10 「실패 자동 수정」 7) */

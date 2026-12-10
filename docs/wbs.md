@@ -344,7 +344,8 @@
   - 근거 PR #1382 · 2026-12-11 (명세만 · `npm run check:spec` Pass). 다음 줄이 알 것: 정본은 `docs/spec/도메인/BTS.md` §3.12 "테스트 수정 묶음" 1 ~ 8 과 §7 "테스트 수정 묶음" 블록 · DB 는 `docs/spec/공통/4-데이터모델.md` "테스트 수정은 대기열을 거친다" 블록이다(둘 다 상태 대기 · F1 · F2 가 반영 완료로 변경) · 줄의 종류(테스트 수정 · 화면이 맞음 · 테스트 문제)는 표에 적지 않고 묶을 때 이슈를 다시 읽어 `params.testFix.issues[].from` 에 적는다 · 닫힌 이슈는 상태를 변경하지 않고 댓글만 단다(시작 질문 C안) · 화면이 맞음 등록 막기는 닫힌 뒤 그 케이스 줄이 FAILED · GAVE_UP · FLAKY 로 종료되면 풀린다 · 한 애플리케이션의 대기 줄은 한 종류다(게임 자동 수정은 Issue Bunker 없는 프로젝트만) · Issue Bunker 에 못 닿으면 다음 정각(마지막 시도 정각은 admin 메모리) · 게임 자동 수정은 params 형태가 그대로고 대기열만 거친다
 
 ### ② 서버
-- [ ] `TFB-F1-01` 서버 — 마이그레이션 QUEUED · 알림 수신과 닫기 사유가 QUEUED 줄로 · 대기열 댓글 · 정각 묶기(60초 점검) · 묶을 때 이슈 다시 읽기와 사람 댓글 앞에 싣기 · 여러 이슈 PR 댓글 · 파일마다 판정 읽기 · 제외 케이스 복원 · 닫힌 이슈는 댓글만 · 화면이 맞음 등록 막기 풀기 · 게임 자동 수정 대기열 · 자동 수정 표시 "수정 대기 중" (명세 "테스트 수정 묶음" 1 · 2 · 3 · 6 · 7 · 8)
+- [x] `TFB-F1-01` 서버 — 마이그레이션 QUEUED · 알림 수신과 닫기 사유가 QUEUED 줄로 · 대기열 댓글 · 정각 묶기(60초 점검) · 묶을 때 이슈 다시 읽기와 사람 댓글 앞에 싣기 · 여러 이슈 PR 댓글 · 파일마다 판정 읽기 · 제외 케이스 복원 · 닫힌 이슈는 댓글만 · 화면이 맞음 등록 막기 풀기 · 게임 자동 수정 대기열 · 자동 수정 표시 "수정 대기 중" (명세 "테스트 수정 묶음" 1 · 2 · 3 · 6 · 7 · 8)
+  - 근거 PR #1384 · 2026-12-11 (배포 안 함 · F2 와 같이 배포). 다음 줄이 알 것: 정각 묶기가 세우는 params 는 `testFix: { issues: [{ issueKey, from, note }], cases: [{ issueKey, runId, tcId, env, reqIds }] }` 이고 note 는 사람 댓글이 맨 앞 "## 수정 방향" 아래, 이슈 글 · 자동 댓글이 "## 참고 자료" 아래다(`bts/close.ts` 이슈글읽기) · 서버는 result.testFix 의 files · prdChanged · cases 를 읽어 줄을 나눈다(`bts/testFixDrop.ts` 케이스끝들). files 의 DROPPED 케이스는 그 파일 why 로 FAILED, cases 의 FLAKY 는 FLAKY, 표에 없는 케이스는 PR 에 든 것으로 본다 · prdChanged 가 차면 autoMerge 는 false 여야 400 이 아니다 · 에이전트 `scripts/authoring-apply.ts` 의 testFix 읽기는 아직 issueKey 하나만 읽어 F1 만 배포하면 묶음 요청을 못 읽는다
 
 ### ③ 에이전트
 - [ ] `TFB-F2-01` 에이전트 — 묶음 testFix 읽기 · 가벼운 단계 · 시간 예산(디바이스 할당 대기 제외) · 공용 파일 빠른 검사 · 파일 제외 · result.testFix.files · prdChanged · PR 제목과 본문 (명세 "테스트 수정 묶음" 4 · 5 · 6)

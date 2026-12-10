@@ -80,11 +80,12 @@ export async function BTS알림처리(연결: 알림연결, 몸: unknown, 부르
     const 이슈 = await 이슈읽기({ baseUrl: 연결.baseUrl, 봇: 연결.봇 }, 꼴.data.data.issueKey, 부르기);
     // 이슈가 「QA 요청」을 떠나면 맡음을 놓는다 — 다시 「QA 요청」에 오면 다음 배포가 새로 맡는다(결정 4)
     await 맡음놓기(연결.projectId, 이슈);
-    const 닫음 = await 닫기처리(연결, 이슈);
-    // 닫기만 하고 요청을 못 세운 케이스 — 사람의 판정이 QA Hub 에 닿지 않은 까닭을 남긴다(outbox.ts 처럼 서버 기록으로)
-    for (const 까닭 of 닫음.기록만) console.error(`[bts] ${이슈.key} 를 닫았지만 작성 요청을 못 세웠다: ${까닭}`);
+    // [테스트 수정]을 떠나며 바로 닫기 사유로 닫는 알림이면 떠남 처리(GAVE_UP)가 먼저다 — 거꾸로 하면 닫기 사유 대기 줄이 고유 색인에 걸린다 ("테스트 수정 묶음" 1)
     const 수정 = await 테스트수정처리(연결, 이슈, { from: 꼴.data.data.fromState, to: 꼴.data.data.toState }, 부르기);
-    for (const 까닭 of 수정.기록만) console.error(`[bts] ${이슈.key} 를 「테스트 수정」으로 맡았지만 고침을 못 세웠다: ${까닭}`);
+    for (const 까닭 of 수정.기록만) console.error(`[bts] ${이슈.key} 를 "테스트 수정"으로 맡았지만 대기열에 못 넣었다: ${까닭}`);
+    const 닫음 = await 닫기처리(연결, 이슈);
+    // 닫기만 하고 대기열에 못 넣은 케이스 — 사람의 판정이 QA Hub 에 닿지 않은 까닭을 남긴다(outbox.ts 처럼 서버 기록으로)
+    for (const 까닭 of 닫음.기록만) console.error(`[bts] ${이슈.key} 를 닫았지만 대기열에 못 넣었다: ${까닭}`);
     await 이슈노트사건(연결.projectId, 꼴.data.event, 이슈);
     return 이슈;
   } catch (err) {

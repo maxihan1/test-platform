@@ -1,14 +1,11 @@
-// BTS 에서 닫힌 이슈의 닫기 사유를 받아 QA Hub 가 할 일을 한다 — 화면이 맞음은 작성 요청, 테스트 문제 · 흔들림 · 환경 · 중복은 기록만 (도메인/BTS 「판정은 BTS 에서」)
+// BTS 에서 닫힌 이슈의 닫기 사유를 받아 QA Hub 가 할 일을 한다 — 화면이 맞음 · 테스트 문제는 테스트 수정 대기열, 흔들림 · 환경 · 중복은 기록만 (도메인/BTS "판정은 BTS 에서" · "테스트 수정 묶음" 8)
 // 같은 알림이 다시 와도 한 번만 한다 — 닫히지 않은 짝 줄을 닫는 UPDATE 가 돌려준 줄에만 일을 건다(알림 기억은 재기동 때 잊는다 — BTS-F3-02 시작 질문)
 
 import type { Pool, PoolClient } from 'pg';
 
-import { 열린작성 } from '../authoring/openRoots.js';
-import { 줄세우기 } from '../authoring/store.js';
-import { 화면이맞음채우기 } from '../prd/screenRight.js';
-import { 잠그고 } from '../prd/store.js';
 import { BTS부르기, type BTS이슈, type BTS자리, type 부르기함수 } from './client.js';
 import { type 상태짝, type 해결짝 } from './link.js';
+import { 대기열글, 대기열넣기, 댓글한번, type 짝줄 } from './testFixQueue.js';
 
 async function db(): Promise<Pool> {
   const { pool } = await import('../db/index.js');
@@ -31,19 +28,29 @@ export const BTS요청자 = (issueKey: string) => ({ 누가: 'bts', 이름: `Iss
 const 글상한 = 8000;
 
 /**
- * 이슈의 글 · 댓글 — 「테스트 수정」 고침(testFix.ts)과 수정 AI 의 자식이 무엇이 틀렸는지 읽는다.
- * BTS 가 바쁘거나 닿지 않으면(5xx · 408 · 429 · 끊김) 던진다 — 알림을 다시 받게. 권한 · 없음 같은 4xx 는 다시 받아도 같아 글 없이 간다(자식은 케이스를 다시 돌려 본다)
+ * 이슈의 글 · 댓글 — 테스트 수정 묶기(testFixBatch.ts)와 수정 AI 의 자식이 무엇이 틀렸는지 읽는다.
+ * BTS 가 바쁘거나 닿지 않으면(5xx · 408 · 429 · 끊김) 던진다 — 다시 받거나 다음 정각에 다시 읽게. 권한 · 없음 같은 4xx 는 다시 받아도 같아 글 없이 간다(자식은 케이스를 다시 돌려 본다).
+ * `봇번호` 를 주면(테스트 수정) 작성자가 "QA Hub AI"가 아닌 사람 댓글을 맨 앞 "수정 방향"에 싣고 이슈 글 · 자동 댓글은 뒤 "참고 자료"에 싣는다.
+ * 상한을 넘으면 뒤에서 자르고, 사람 댓글만으로 넘치면 오래된 사람 댓글부터 뺀다 ("테스트 수정 묶음" 3). 봇번호가 null 이면 사람 댓글을 가리지 못해 모두 참고 자료다
  */
-export async function 이슈글읽기(자리: BTS자리, issueKey: string, 부르기: 부르기함수 = BTS부르기): Promise<string> {
+export async function 이슈글읽기(자리: BTS자리, issueKey: string, 부르기: 부르기함수 = BTS부르기, 봇번호?: string | null): Promise<string> {
   const 키 = encodeURIComponent(issueKey);
   const [이슈, 댓글] = await Promise.all([부르기(자리, 'GET', `/api/v1/issues/${키}`), 부르기(자리, 'GET', `/api/v1/issues/${키}/comments`)]);
   const 다시받을 = (s: number) => s >= 500 || s === 408 || s === 429;
   if (다시받을(이슈.status) || 다시받을(댓글.status)) throw new Error(`Issue Bunker 이슈 ${issueKey} 글을 못 읽었다 (${String(이슈.status)} · ${String(댓글.status)})`);
   if (이슈.status !== 200 || 댓글.status !== 200) return `# ${issueKey}\n\n(Issue Bunker 에서 이슈 글을 못 읽었다 — ${String(이슈.status)} · ${String(댓글.status)}. Issue Bunker ${issueKey} 에서 보세요)`;
   const 본문 = (이슈.json as { data?: { summary?: string; description?: string | null } } | null)?.data;
-  const 댓글들 = ((댓글.json as { data?: { body?: string }[] } | null)?.data ?? []).flatMap((c) => (typeof c.body === 'string' ? [c.body] : []));
-  const 글 = [`# ${issueKey} ${본문?.summary ?? ''}`, '', 본문?.description ?? '', ...댓글들.flatMap((b, i) => ['', `## 댓글 ${String(i + 1)}`, b])].join('\n');
-  return 글.length > 글상한 ? `${글.slice(0, 글상한)}\n…(이하 생략 — Issue Bunker ${issueKey} 에서 보세요)` : 글;
+  const 줄들 = ((댓글.json as { data?: { body?: string; authorId?: string }[] } | null)?.data ?? []).flatMap((c) => (typeof c.body === 'string' ? [{ body: c.body, 사람: 봇번호 != null && c.authorId !== 봇번호 }] : []));
+  const 자르기 = (글: string) => (글.length > 글상한 ? `${글.slice(0, 글상한)}\n…(이하 생략 — Issue Bunker ${issueKey} 에서 보세요)` : 글);
+  const 머리 = `# ${issueKey} ${본문?.summary ?? ''}`;
+  if (봇번호 === undefined) return 자르기([머리, '', 본문?.description ?? '', ...줄들.flatMap((c, i) => ['', `## 댓글 ${String(i + 1)}`, c.body])].join('\n'));
+  const 자동 = 줄들.filter((c) => !c.사람).map((c) => c.body);
+  const 방향글 = (사람: string[]) =>
+    사람.length === 0 ? [] : ['', '## 수정 방향 (사람 댓글 — 따른다)', ...사람.flatMap((b, i) => ['', `### 사람 댓글 ${String(i + 1)}`, b])];
+  let 사람 = 줄들.filter((c) => c.사람).map((c) => c.body);
+  while (사람.length > 1 && [머리, ...방향글(사람)].join('\n').length > 글상한) 사람 = 사람.slice(1);
+  const 참고 = ['', '## 참고 자료 (이슈 글 · 자동 댓글)', '', 본문?.description ?? '', ...자동.flatMap((b, i) => ['', `### 자동 댓글 ${String(i + 1)}`, b])];
+  return 자르기([머리, ...방향글(사람), ...참고].join('\n'));
 }
 
 interface 닫은줄 {
@@ -64,58 +71,6 @@ async function 짝닫기(손: Pick<PoolClient, 'query'>, projectId: number, issu
   ).rows;
 }
 
-/**
- * 그 케이스가 실제로 실패한 실행 — 처음 올린 실행이 실패를 담았으면 그것, 아니면 거기 붙은 한 건 실행 가운데 실패한 가장 늦은 것.
- * 한 건 실행으로 올린 이슈는 짝 줄이 부모 실행을 가리키고 부모에서는 통과했을 수 있다(failReport.ts 「카드가 부모 자리에 선다」)
- */
-export async function 실패한실행(손: Pick<PoolClient, 'query'>, 첫실행: number, tcId: string): Promise<number | null> {
-  const r = await 손.query<{ run_id: string }>(
-    `SELECT r.run_id FROM test_run r
-      WHERE (r.run_id = $1 OR (r.rerun_of = $1 AND r.origin = 'SINGLE'))
-        AND EXISTS (SELECT 1 FROM run_item i WHERE i.run_id = r.run_id AND i.tc_id = $2 AND i.status = 'FAIL')
-      ORDER BY r.run_id = $1 DESC, r.run_id DESC LIMIT 1`,
-    [첫실행, tcId],
-  );
-  return r.rows[0] === undefined ? null : Number(r.rows[0].run_id);
-}
-
-/** 뒤 요청은 그때 열린 작성 전부를 기다린다 — 결정 진행이 세우는 요청과 같은 차례(authoring/decisionRun.ts) */
-export async function 반영요청세우기(손: PoolClient, 서비스: number, issueKey: string, 값: Record<string, unknown>, count = 1): Promise<number> {
-  const 열린 = await 열린작성(서비스, 손);
-  return 줄세우기({ 서비스, kind: 'AUTHOR', 기획서: null, 값: { prdApply: true, ...값, decision: { after: 열린, count } }, ...BTS요청자(issueKey) }, 손);
-}
-
-/**
- * 화면이 맞음 — 같은 앱에 Bunker 가 세운 아직 안 집힌(PENDING) 「화면이 맞음」 요청이 있으면 그 screenRight 에 이어 붙이고 그 번호를, 없으면 새로 세운다.
- * 이슈 여럿을 이어 닫을 때 이슈마다 다시 작성 · PR 이 하나씩 서지 않게(2026-11-15 사용자 — MTW 49건). 사람이 결정 진행으로 세운 요청에는 안 붙인다.
- * 같은 (실행 · 케이스)는 겹쳐 넣지 않고 decision.count 는 든 케이스 수다(결정 진행의 고른 수와 같은 단위).
- * 그 줄을 FOR UPDATE 로 잡고 PENDING 일 때만 고친다 — 고친 줄이 없으면(그 사이 집혔으면) 새로 세운다
- */
-async function 화면이맞음붙이거나세우기(손: PoolClient, 서비스: number, issueKey: string, 칸들: { runId: number; tcId: string }[]): Promise<number> {
-  const 대기 = (
-    await 손.query<{ id: string; params: { screenRight: { runId: number; tcId: string }[] } }>(
-      `SELECT id, params FROM authoring_request
-        WHERE service_id = $1 AND kind = 'AUTHOR' AND status = 'PENDING' AND discarded_at IS NULL AND requested_by = $2
-          AND params->>'prdApply' = 'true' AND jsonb_typeof(params->'screenRight') = 'array'
-        ORDER BY id DESC LIMIT 1 FOR UPDATE`,
-      [서비스, BTS요청자(issueKey).누가],
-    )
-  ).rows[0];
-  if (대기 === undefined) return 반영요청세우기(손, 서비스, issueKey, { screenRight: 칸들 }, 칸들.length);
-  const 열쇠 = (x: { runId: number; tcId: string }) => `${String(x.runId)}:${x.tcId}`;
-  const 있던 = new Set(대기.params.screenRight.map(열쇠));
-  const 새것 = 칸들.filter((x) => !있던.has(열쇠(x)));
-  if (새것.length === 0) return Number(대기.id);
-  const 고침 = await 손.query(
-    `UPDATE authoring_request
-        SET params = jsonb_set(jsonb_set(params, '{screenRight}', (params->'screenRight') || $2::jsonb),
-                               '{decision}', COALESCE(params->'decision', '{}'::jsonb) || jsonb_build_object('count', $3::int))
-      WHERE id = $1 AND status = 'PENDING'`,
-    [대기.id, JSON.stringify(새것), 대기.params.screenRight.length + 새것.length],
-  );
-  return 고침.rowCount === 1 ? Number(대기.id) : 반영요청세우기(손, 서비스, issueKey, { screenRight: 칸들 }, 칸들.length);
-}
-
 /** 세운 작성 요청 번호들과, 닫기만 하고 요청을 못 세운 케이스(까닭) — 받는 쪽이 로그에 남긴다 */
 export interface 닫기결과 {
   요청들: number[];
@@ -129,10 +84,10 @@ export interface 닫기연결 {
 }
 
 /**
- * 다시 읽은 이슈가 닫기 사유를 달았으면 그 사유대로 한다. 세운 작성 요청 번호들을 돌려준다.
- * 화면이 맞음 — 지금 「화면이 맞음」 다시 작성(사람이 판정했으므로 고친 요구는 확정 · byPerson). 첫 실패 실행이 지워졌거나 덮는 요구가 없으면 그 케이스는 기록만.
- * 테스트 문제 · 흔들림 · 환경 문제 · 중복 — 기록만. 테스트를 고치려면 이슈를 닫지 않고 「테스트 수정」으로 옮긴다(testFix.ts · 2026-11-11 결정 23).
- * 흔들림은 그 케이스를 고친 작성이 병합될 때까지 다음 실패를 올리지 않는다(failReport.ts)
+ * 다시 읽은 이슈가 닫기 사유를 달았으면 그 사유대로 한다. 작성은 세우지 않아 요청들은 늘 비어 있다.
+ * 화면이 맞음 · 테스트 문제 — 짝 줄을 닫고 케이스마다 테스트 수정 대기 줄을 둔다. 정각 묶기가 이슈를 다시 읽어 사유대로 수정하고, 이슈 상태는 변경하지 않는다
+ * ("테스트 수정 묶음" 8 · 결정 23 을 뒤집음). 같은 테스트를 다른 이슈가 이미 수정 중이면 줄을 두지 않고 댓글만 단다. 첫 실패 실행이 지워졌으면 기록만.
+ * 흔들림 · 환경 문제 · 중복 — 기록만. 흔들림은 그 케이스를 고친 작성이 병합될 때까지 다음 실패를 올리지 않는다(failReport.ts)
  */
 export async function 닫기처리(연결: 닫기연결, 이슈: BTS이슈): Promise<닫기결과> {
   const 없음: 닫기결과 = { 요청들: [], 기록만: [] };
@@ -151,33 +106,32 @@ export async function 닫기처리(연결: 닫기연결, 이슈: BTS이슈): Pro
     )
   ).rows.map((r) => Number(r.service_id));
   if (서비스들.length === 0) return 없음;
-  if (사유 !== 'SCREEN_RIGHT') {
+  if (사유 !== 'SCREEN_RIGHT' && 사유 !== 'TEST_PROBLEM') {
     for (const 서비스 of 서비스들) await 짝닫기(pool, 연결.projectId, 이슈.key, 서비스, 사유);
     return 없음;
   }
   const 결과: 닫기결과 = { 요청들: [], 기록만: [] };
+  const 다른이슈 = new Set<string>();
+  let 넣음 = 0;
   for (const 서비스 of 서비스들) {
-    const 번호 = await 잠그고(서비스, async (손) => {
-      const 닫은 = await 짝닫기(손, 연결.projectId, 이슈.key, 서비스, 사유);
-      for (const x of 닫은) if (x.first_run === null) 결과.기록만.push(`${x.tc_id} — 처음 등록한 실행이 삭제됐다`);
-      const 건들: { runId: number; tcId: string; env: string }[] = [];
-      for (const x of 닫은) {
-        if (x.first_run === null) continue;
-        const runId = await 실패한실행(손, Number(x.first_run), x.tc_id);
-        if (runId === null) 결과.기록만.push(`${x.tc_id} — 처음 등록한 실행에 그 케이스의 실패가 없다`);
-        else 건들.push({ runId, tcId: x.tc_id, env: x.env });
-      }
-      if (건들.length === 0) return null;
-      const at = new Date().toISOString();
-      const 칸들 = [];
-      for (const x of 건들) {
-        const 칸 = await 화면이맞음채우기(서비스, x.runId, x.tcId);
-        if ('error' in 칸) 결과.기록만.push(`${x.tcId} — ${칸.error}`);
-        else 칸들.push({ ...칸, byName: BTS요청자(이슈.key).이름, at });
-      }
-      return 칸들.length === 0 ? null : 화면이맞음붙이거나세우기(손, 서비스, 이슈.key, 칸들);
-    });
-    if (번호 !== null) 결과.요청들.push(번호);
+    // 닫은 줄에만 일을 건다 — 같은 알림이 다시 와도 짝 줄이 이미 닫혀 대기 줄이 겹치지 않는다.
+    // 닫기와 넣기는 한 트랜잭션이다 — 넣다 깨지면 닫기도 물러 다시 온 알림이 다시 넣는다
+    const 손 = await pool.connect();
+    try {
+      await 손.query('BEGIN');
+      const 닫은: 짝줄[] = await 짝닫기(손, 연결.projectId, 이슈.key, 서비스, 사유);
+      const 넣기 = await 대기열넣기(손, 연결.projectId, 이슈.key, 서비스, 닫은, { id: null, 이름: null }, 결과.기록만);
+      await 손.query('COMMIT');
+      넣음 += 넣기.넣음;
+      for (const k of 넣기.다른이슈) 다른이슈.add(k);
+    } catch (e) {
+      await 손.query('ROLLBACK');
+      throw e;
+    } finally {
+      손.release();
+    }
   }
+  for (const k of 다른이슈) await 댓글한번(연결.projectId, 이슈.key, `이 테스트는 ${k} 에서 이미 수정 중이에요`);
+  if (넣음 > 0) await 댓글한번(연결.projectId, 이슈.key, 대기열글());
   return 결과;
 }

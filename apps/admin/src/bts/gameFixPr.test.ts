@@ -5,6 +5,7 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { 게임자동수정실행뒤 } from './gameFix.js';
+import { 정각묶기 } from './testFixBatch.js';
 import { 테스트수정PR열림 } from './testFix.js';
 import { 반영한사람적기, 자동반영실패, 테스트수정병합판정 } from './testFixMerge.js';
 import { 테스트수정반영뒤, 테스트수정실행뒤 } from './testFixRerun.js';
@@ -72,11 +73,13 @@ describe.skipIf(연결 === undefined)('게임 실패 자동 수정', () => {
   const 요청 = async (id: number) =>
     (await pool.query<{ params: Record<string, unknown>; requested_by: string; requested_by_name: string; kind: string; discarded_at: Date | null }>('SELECT params, requested_by, requested_by_name, kind, discarded_at FROM authoring_request WHERE id = $1', [id])).rows[0]!;
 
-  /** 조작 실패 두 건을 낸 끝난 실행으로 고침 요청을 세운다 */
+  /** 조작 실패 두 건을 낸 끝난 실행을 대기열에 넣고 다음 정각에 묶어 고침 요청을 세운다 */
   const 세운다 = async (tcIds: string[] = [케이스들[0]!, 케이스들[1]!]) => {
     const runId = await 실행(tcIds.map((tcId, i) => ({ tcId, error: i % 2 === 0 ? 찾지못함 : 시간초과 })));
-    const 번호 = await 게임자동수정실행뒤(runId);
-    return { runId, 번호: 번호! };
+    await 게임자동수정실행뒤(runId);
+    await 정각묶기(undefined, new Date(Date.now() + 3_600_000));
+    const 번호 = Number((await pool.query<{ id: string }>('SELECT max(request_id) AS id FROM bts_test_fix WHERE service_id = $1', [서비스])).rows[0]!.id);
+    return { runId, 번호 };
   };
   const PR = async (번호: number, 주소: string, 결과: Record<string, unknown>) => {
     await pool.query(`UPDATE authoring_request SET status = 'DONE', pr_url = $2, result = $3 WHERE id = $1`, [번호, 주소, 결과]);
@@ -287,6 +290,23 @@ describe.skipIf(연결 === undefined)('게임 실패 자동 수정', () => {
       ['XQX-FN-002', 'FAILED', `Android 앱 에서 통과하지 못했어요 · RUN ${String(다시)}`],
     ]);
     expect(await 게임자동수정실행뒤(다시)).toBeNull();
+  });
+
+  it('정각 묶음이 실행 둘의 조작 실패를 담았으면 반영 뒤 처음 실패한 실행마다 다시 실행을 하나씩 건다', async () => {
+    const 앞 = await 실행([{ tcId: 'XQX-FN-001', error: 찾지못함 }]);
+    const 뒤 = await 실행([{ tcId: 'XQX-FN-002', error: 시간초과 }]);
+    await 게임자동수정실행뒤(앞);
+    await 게임자동수정실행뒤(뒤);
+    await 정각묶기(undefined, new Date(Date.now() + 3_600_000));
+    const 번호 = Number((await pool.query<{ id: string }>('SELECT max(request_id) AS id FROM bts_test_fix WHERE service_id = $1', [서비스])).rows[0]!.id);
+    await PR(번호, 'https://github.com/o/r/pull/410', { testFix: { summary: '', reruns: 1 } });
+    await pool.query(`INSERT INTO authoring_request (service_id, kind, source_id, params, requested_by, requested_by_name, status) VALUES ($1, 'MERGE', $2, '{}', 'agent', 'Agent', 'DONE')`, [서비스, 번호]);
+    await 테스트수정반영뒤(번호);
+    const 걸린 = await 줄들();
+    expect(걸린.map((r) => r.state)).toEqual(['RERUNNING', 'RERUNNING']);
+    expect(걸린[0]!.rerun_id).not.toBe(걸린[1]!.rerun_id);
+    const 붙은곳 = async (run: string | null) => (await pool.query<{ rerun_of: string }>('SELECT rerun_of FROM test_run WHERE run_id = $1', [run])).rows[0]!.rerun_of;
+    expect([await 붙은곳(걸린[0]!.rerun_id), await 붙은곳(걸린[1]!.rerun_id)]).toEqual([String(앞), String(뒤)]);
   });
 
   it('디바이스 팜이 없으면 다시 실행을 걸지 않고 줄을 실패로 끝낸다', async () => {

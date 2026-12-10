@@ -62,6 +62,14 @@ export async function 게임다시걸기(요청번호: number | string): Promise
       [요청번호],
     )
   ).rows;
+  // 정각 묶음은 여러 실행의 조작 실패를 담는다 — 처음 실패한 실행마다 실행 하나로 건다 (도메인/BTS §3.12 "테스트 수정 묶음" 2)
+  const 실행별 = new Map<string | null, typeof 줄들>();
+  for (const x of 줄들) 실행별.set(x.failed_run, [...(실행별.get(x.failed_run) ?? []), x]);
+  for (const 같은실행 of 실행별.values()) await 실행하나걸기(요청번호, 같은실행);
+}
+
+async function 실행하나걸기(요청번호: number | string, 줄들: { id: string; tc_id: string; env: string; failed_run: string | null }[]): Promise<void> {
+  const pool = await db();
   if (줄들[0] === undefined) return;
   const ids = 줄들.map((r) => r.id);
   const 실패실행 = 줄들[0].failed_run === null ? null : Number(줄들[0].failed_run);
