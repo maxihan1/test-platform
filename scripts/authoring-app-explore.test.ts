@@ -151,6 +151,17 @@ describe('앱맵올리기', () => {
     });
     expect(JSON.parse((부름.mock.calls[0]![1] as RequestInit).body as string)).toEqual({ ...이번, remove: [] });
   });
+
+  it('같은 줄이 둘이면 뒤에 적은 것을 남기고 줄 수 상한(5,000)을 넘는 뒤쪽 줄은 뺀다 — 경로 검색 · 게임 업로드와 같다', async () => {
+    서버({ 'PUT /app-route': { status: 204 } });
+    const 고친 = { ...이번.rows[1]!, toKey: 글쓰기 };
+    쓰기('app-route.json', { rows: [...이번.rows, 고친] });
+    expect((await 앱맵올리기(통로, 자료, [])).줄).toBe('앱 조작 맵: 탐색 줄 2개 올림 · 서버 규칙에 안 맞아 뺀 줄 1개(rows.1.action)');
+    expect(JSON.parse((부름.mock.calls[0]![1] as RequestInit).body as string)).toEqual({ rows: [이번.rows[0], 고친] });
+    const 많은 = Array.from({ length: 5_001 }, (_, i) => ({ kind: 'MOVE', fromKey: 홈, action: `${String(i)}번 누르기`, toKey: 상세, status: 'OK' }));
+    쓰기('app-route.json', { rows: 많은 });
+    expect((await 앱맵올리기(통로, 자료, [])).줄).toBe('앱 조작 맵: 탐색 줄 5000개 올림 · 서버 규칙에 안 맞아 뺀 줄 1개(rows.5000(줄 수 5000개 넘음))');
+  });
 });
 
 describe('앱체크포인트돌기', () => {

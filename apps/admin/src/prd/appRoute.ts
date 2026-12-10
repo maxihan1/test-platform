@@ -24,7 +24,7 @@ export interface 맵줄 {
 type 지울줄 = Pick<맵줄, 'kind' | 'fromKey' | 'action'>;
 
 // 2026-11-20 APP-F4-03 시작 질문 — 칸 한도는 게임 조작 맵과 같고 줄 수만 5,000. crawl 한 번이 화면 100장 · 화면마다 누르기 30 이면 이동 줄만 3,000 을 넘는다
-const 상한 = { 줄: 5_000, 열쇠: 200, 글: 500, 칸: 10_000, 빌드: 100, 소요: 86_400_000 } as const;
+export const 상한 = { 줄: 5_000, 열쇠: 200, 글: 500, 칸: 10_000, 빌드: 100, 소요: 86_400_000 } as const;
 // 경로 검색 명령이 맵 글을 한 줄씩 「 · 」 「 → 」로 잘라 읽는다 — 글 칸에 이것들이 들면 칸이 갈린다.
 // 앞뒤 빈칸 · 끝의 「·」 「→」 는 이어 붙일 때 가르개가 되고, NUL 은 jsonb 가 받지 않아 500 이 된다
 const 가르개 = /\n|\r|\u0000| · | → |^[·→]|[·→]$/;
@@ -101,31 +101,6 @@ export function 맵줄검사(본문: unknown): { rows: 맵줄[]; remove: 지울�
     remove.push(줄);
   }
   return { rows, remove };
-}
-
-/**
- * 작성 스크립트가 업로드 전에 부른다 — 맵줄검사와 같은 규칙으로 줄마다 보고, 틀린 줄만 빼고 나머지를 그대로 돌려준다. 빠른 검사도 같은 손으로 본다.
- * 서버는 줄 하나가 틀려도 본문 전체를 거절해서 MDA #16416 이 rows.20.fromKey 하나로 그 작성의 지도 줄을 다 잃었다
- */
-export function 맵줄가르기(본문: unknown): { 본문: Record<string, unknown>; 틀린: string[] } {
-  const b = 객체(본문);
-  // rows · remove 가 배열이 아니면 서버처럼 그 자리를 틀림으로 남긴다 — 빈 본문을 올리고 조용히 지나가지 않게
-  const 틀린: string[] = [...(Array.isArray(b.rows) ? [] : ['rows']), ...(b.remove === undefined || Array.isArray(b.remove) ? [] : ['remove'])];
-  const 본것 = new Set<string>();
-  const rows = (Array.isArray(b.rows) ? (b.rows as unknown[]) : []).filter((x, i) => {
-    const 줄 = 줄검사(x, `rows.${String(i)}`);
-    const 열쇠 = 'error' in 줄 ? null : 묶음열쇠(줄.kind, 줄.fromKey, 줄.action);
-    if (열쇠 !== null && !본것.has(열쇠)) return 본것.add(열쇠);
-    틀린.push('error' in 줄 ? 줄.detail : `rows.${String(i)}.action`);
-    return false;
-  });
-  const remove = (Array.isArray(b.remove) ? (b.remove as unknown[]) : []).filter((x, i) => {
-    const 줄 = 지울줄검사(x);
-    if (줄 !== null && !본것.has(묶음열쇠(줄.kind, 줄.fromKey, 줄.action))) return true;
-    틀린.push(`remove.${String(i)}`);
-    return false;
-  });
-  return { 본문: { ...b, rows, ...(b.remove === undefined ? {} : { remove }) }, 틀린 };
 }
 
 /** 종류 「Android 앱」만 앱 조작 맵을 쓴다 — 게임은 game_route 다 */
