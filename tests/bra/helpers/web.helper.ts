@@ -139,3 +139,7 @@ export function 주소경로(위치: string): string {
   const 주소 = new URL(위치, 'http://x');
   return `${주소.pathname}${주소.search}`;
 }
+
+export function 빨간알림있음(html: string): boolean {
+  return /<[a-z]+\b[^>]*class="[^"]*\balert-danger\b[^"]*"/.test(html.replace(/<!--[\s\S]*?-->/g, ''));
+}
