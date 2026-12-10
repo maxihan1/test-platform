@@ -777,13 +777,13 @@ POST /mcp
 # 작성 에이전트 완료 보고 — testFix 줄의 result.testFix 에 칸 둘(Issue Bunker 묶음과 게임 자동 수정 모두)
 #   files: [{ path, tcIds: string[], outcome: 'IN_PR' | 'DROPPED', why?: 'BUDGET' | 'EXPECTED_CHANGED' | 'VERIFY_FEWER' | 'MUTATION_MISSED' | 'NOT_MEASURED' | 'NO_REQ' }]
 #   prdChanged: string[] — 이 PR 이 수정한 요구사항 번호(화면이 맞음 · 댓글로 기대 결과 변경). 비었으면 테스트만 수정한 PR 이다
-#   — files 는 맡은 케이스가 든 케이스(프로시저) 파일마다 한 줄이다. DROPPED 는 PR 에 들지 않은 파일이고 why 가 꼭 찬다. IN_PR 줄의 why 는 비었거나 EXPECTED_CHANGED(기획서 변경과 함께 기대 결과가 변경됨)다
+#   — files 는 맡은 케이스가 든 케이스(프로시저) 파일마다 한 줄이다. 수정 전 Pass(FLAKY) · 수정할 곳 없음(NOT_FOUND)뿐인 파일은 줄 없이 cases 로만 싣고, 줄의 tcIds 는 그 파일에서 수정을 시도한 케이스다(TFB-F2). DROPPED 는 PR 에 들지 않은 파일이고 why 가 꼭 찬다. IN_PR 줄의 why 는 비었거나 EXPECTED_CHANGED(기획서 변경과 함께 기대 결과가 변경됨)다
 #   — autoMerge 는 IN_PR 줄이 하나 이상이고 모두 why 가 비었고 prdChanged 가 비었을 때만 true 다. held 는 IN_PR 줄의 why 를 모은 것이다(bts_test_fix.held 값 넷 안이다. BUDGET · NO_REQ 는 DROPPED 에만 쓴다)
 #   — cases(케이스마다 FIXED · FLAKY · NOT_FOUND — 게임 자동 수정이 이미 쓰는 형태)를 Issue Bunker 묶음도 싣는다. DROPPED 파일의 케이스는 NOT_FOUND 이고 note 가 제외 까닭이다
 #   — 형태가 틀리면 지금처럼 400 BAD_RESULT { detail: 'testFix' } 다. files 가 없는 결과는 이전 버전 에이전트로 보고 PR 하나를 통째로 판정한다(지금 규칙)
 # 자동 수정 표시 응답(GET /api/catalog/cases autoFix · /:tcId autoFix · GET /api/runs/:runId/failures autoFix · autoFixing)의 state 에 QUEUED 가 는다
 #   — 화면은 QUEUED 를 실행 중인 줄과 같이 다루고 상태 글만 "수정 대기 중"이다. PASSED 줄만 세는 autoFixCount · 표시 · 필터는 그대로다
-# 서버 쪽(알림 수신 · 정각 묶기가 세우는 params · result.testFix 읽기와 형태 검사 · QUEUED 표시)은 반영 완료 (2026-12-11, TFB-F1 — apps/admin/src/bts/testFixQueue.ts · testFixBatch.ts · testFixDrop.ts). files · prdChanged 를 싣는 에이전트 쪽은 TFB-F2 다
+# 서버 쪽(알림 수신 · 정각 묶기가 세우는 params · result.testFix 읽기와 형태 검사 · QUEUED 표시)은 반영 완료 (2026-12-11, TFB-F1 — apps/admin/src/bts/testFixQueue.ts · testFixBatch.ts · testFixDrop.ts). files · prdChanged · cases 를 싣는 에이전트 쪽(가벼운 단계 프롬프트 · 시간 예산 · 공용 파일 빠른 검사 · 파일마다 판정과 복원 · PR 없이 완료 · PR 제목과 본문)은 반영 완료 (2026-12-11, TFB-F2 — scripts/authoring-test-fix-request.ts · authoring-test-fix-budget.ts · authoring-test-fix-files.ts · authoring-check-test-fix.ts). 묶음의 요구사항 번호는 서버가 화면이 맞음 번호처럼 확정 · 사람이 고친 것으로 받는다(apps/admin/src/prd/rules.ts 화면번호들)
 ```
 
 ```
@@ -793,7 +793,7 @@ POST /mcp
 제안:    위 "테스트 수정 묶음" 형태
 이유:    도메인/BTS §3.12 결정 26 ~ 30 (2026-12-11 사용자 — 계획 승인 · TFB-F0-01 시작 질문 C안)
 영향:    bts/(알림 수신 · 닫기 사유 · 정각 묶기 · 복원 · 60초 점검 · testFix.ts 의 issueKey 읽기와 결과 형태 검사 · failReport.ts 와 testFixIssue.ts 의 실행 중 상태 목록) · authoring/(listSummary 작성자 · agentRoutes 완료 보고) · 작성 에이전트(scripts/authoring-apply.ts 테스트고침읽기 · authoring-chain.ts · 파일마다 판정) · WS-E(자동 수정 표시 문구) · tpx-author 지침
-상태:    대기
+상태:    반영 완료 (2026-12-11, 서버 TFB-F1 · 에이전트 TFB-F2 — 위 블록 끝 두 줄)
 ```
 
 ---

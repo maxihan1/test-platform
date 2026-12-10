@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 
 import { 고른폰들, 주기다림_ms } from './authoring-phone-farm.js';
 import { 사건적기 } from './authoring-phone-plan.js';
+import { 대기더하기 } from './authoring-test-fix-budget.js';
 
 /** control-cli(v0.25.0~)가 사용 시작을 VISION 이 409 로 거절했을 때(다른 일이 쓰는 중 · 예약 · 끊김 등) 주는 종료 코드. 아무것도 할당하지 않았다 */
 export const 사용중거절 = 3;
@@ -80,6 +81,7 @@ export function 게임할당(env: 할당환경, 인자: readonly string[], 부�
       console.error(`주 디바이스 ${주} 를 기다리는 중(${Math.floor((w.지금() - 시작) / 60_000)}분 / ${주기다림_ms / 60_000}분) — 같은 명령을 다시 부른다. 그 뒤에는 다음 디바이스로 간다`);
       return 사용중거절;
     }
+    대기더하기(env.AUTHORING_GATE3_DIR, 다시봄_ms); // 쉬기 전에 적는다 — 테스트 수정 예산 감시가 기다리는 도중에 세션을 끊지 않게 (도메인/BTS §3.12 "테스트 수정 묶음" 4)
     w.쉬기(다시봄_ms);
     코드 = 할당(주);
     if (코드 !== 사용중거절) {

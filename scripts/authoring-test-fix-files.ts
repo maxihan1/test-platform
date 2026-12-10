@@ -1,0 +1,133 @@
+// 테스트 수정 묶음의 파일마다 판정 — 맡은 케이스가 든 파일마다 자동 반영 조건을 재고, 못 지킨 파일 · 시간 안에 못 끝낸 파일은 PR 에서 제외한다 (도메인/BTS §3.12 "테스트 수정 묶음" 6 · §7)
+// 이전 버전은 PR 하나를 통째로 쟀다(authoring-test-fix.ts 자동병합재기). 재는 조건은 그대로이고 단위만 파일이다
+
+import { rmSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { type 걸린까닭, type 케이스끝, type 파일끝, 까닭글 } from '../apps/admin/src/bts/gameFixShared.js';
+import { type 잴건, 고장줄읽기, 고치기전후, 자동병합재기 } from './authoring-fix-measure.js';
+import type { 기준프로시저 } from './authoring-apply-proc.js';
+import { type 테스트고침요청, 테스트고침줄 } from './authoring-test-fix-request.js';
+import { 다시돌림글, 다시돌림세기, 케이스끝들읽기 } from './authoring-test-fix.js';
+
+export interface 묶음판정 {
+  /** result.testFix.files — 수정을 시도한 케이스(FLAKY · NOT_FOUND 밖)가 든 파일마다 한 줄. 그런 케이스가 없는 파일은 cases 로만 싣는다 */
+  files: 파일끝[];
+  /** result.testFix.cases — 맡은 케이스마다. 제외한 파일의 케이스는 NOT_FOUND 이고 note 가 제외 까닭이다 */
+  cases: 케이스끝[];
+  /** PR 에 든 케이스 — 다시 돌린 횟수를 이것만 센다 */
+  든케이스: string[];
+  /** 기준 버전으로 복원할 tests 아래 파일 — 변경됐는데 PR 에 들지 않는 것 */
+  복원: string[];
+}
+
+/** 자동 반영에 걸린 까닭 가운데 파일을 뺄 까닭 하나 — 기대 결과 변경은 기획서 변경과 함께면 PR 에 남아 따로 본다 */
+const 뺄까닭 = (걸림: readonly 걸린까닭[]): 걸린까닭 | undefined => 걸림.find((k) => k !== 'EXPECTED_CHANGED');
+
+/**
+ * 파일마다 판정. 예산을 넘겨 끊긴 묶음은 고장 내 보기까지 못 간 케이스(고장 줄이 없거나 고장 0)가 든 파일을 "시간 안에 수정하지 못했어요"로 뺀다.
+ * 맡은 케이스 파일 밖의 테스트 파일이 변경됐으면(못 읽었으면) 맡은 파일이 그 변경에 기댈 수 있어 모든 파일을 "재지 못함"으로 뺀다.
+ * 기대 결과가 변경된 파일은 그 파일 케이스의 요구사항이 이번 기획서 변경에 들 때만 PR 에 남긴다 — 사람 판정이 근거다
+ */
+export function 파일판정하기(o: {
+  고침: 테스트고침요청;
+  자식출력: string;
+  비밀: readonly string[];
+  예산넘음: boolean;
+  /** 케이스가 든 파일(저장소 기준 경로)과 고치기 전 · 뒤 글 */
+  재기: (tcId: string) => Omit<잴건, 'tcId'> & { 경로: string };
+  /** 기준과 비교해 변경된 tests 아래 파일 — 못 읽었으면 null */
+  바뀐: readonly string[] | null;
+  기획서변경: readonly string[];
+}): 묶음판정 {
+  const tcIds = [...new Set(o.고침.cases.map((x) => x.tcId))];
+  const 끝 = new Map(케이스끝들읽기(o.자식출력, tcIds, o.비밀).map((x) => [x.tcId, x]));
+  const 잼 = new Map(tcIds.map((t) => [t, o.재기(t)]));
+  const 맡은파일 = new Set([...잼.values()].map((x) => x.경로));
+  const 딴파일 = o.바뀐 === null || o.바뀐.some((f) => !맡은파일.has(f));
+  const 시도 = tcIds.filter((t) => !['FLAKY', 'NOT_FOUND'].includes(끝.get(t)?.outcome ?? 'FIXED'));
+  const 파일별 = new Map<string, string[]>();
+  for (const t of 시도) 파일별.set(잼.get(t)!.경로, [...(파일별.get(잼.get(t)!.경로) ?? []), t]);
+  const 요구 = (t: string) => o.고침.cases.find((x) => x.tcId === t)?.reqIds ?? [];
+
+  const 하나 = (path: string, cs: string[]): 파일끝 => {
+    const 뺌 = (why: 파일끝['why']): 파일끝 => ({ path, tcIds: cs, outcome: 'DROPPED', why });
+    if (딴파일) return 뺌('NOT_MEASURED');
+    if (o.예산넘음 && cs.some((t) => (고장줄읽기(o.자식출력, t)?.고장 ?? 0) < 1)) return 뺌('BUDGET');
+    const 걸림 = 자동병합재기(
+      cs.map((t) => ({ tcId: t, ...잼.get(t)! })),
+      o.자식출력,
+      (o.바뀐 ?? []).filter((f) => f === path),
+    );
+    const 까닭 = 뺄까닭(걸림);
+    if (까닭 !== undefined) return 뺌(까닭);
+    if (!걸림.includes('EXPECTED_CHANGED')) return { path, tcIds: cs, outcome: 'IN_PR' };
+    return cs.some((t) => 요구(t).some((r) => o.기획서변경.includes(r))) ? { path, tcIds: cs, outcome: 'IN_PR', why: 'EXPECTED_CHANGED' } : 뺌('EXPECTED_CHANGED');
+  };
+  const files = [...파일별].map(([path, cs]) => 하나(path, cs));
+
+  const 파일끝 = new Map(files.flatMap((f) => f.tcIds.map((t) => [t, f] as const)));
+  const cases = tcIds.map((t): 케이스끝 => {
+    const 적은 = 끝.get(t);
+    const f = 파일끝.get(t);
+    if (f === undefined) return 적은!; // 시도하지 않은 케이스는 자식이 FLAKY · NOT_FOUND 로 적은 것이다
+    if (f.outcome === 'DROPPED') return { tcId: t, outcome: 'NOT_FOUND', note: 까닭글[f.why!] };
+    return { tcId: t, outcome: 'FIXED', ...(적은?.note === undefined ? {} : { note: 적은.note }) };
+  });
+  const 든파일 = new Set(files.filter((f) => f.outcome === 'IN_PR').map((f) => f.path));
+  return {
+    files,
+    cases,
+    든케이스: files.filter((f) => f.outcome === 'IN_PR').flatMap((f) => f.tcIds),
+    복원: (o.바뀐 ?? []).filter((f) => !든파일.has(f)),
+  };
+}
+
+/** PR 본문 머리의 파일 판정 줄 — 뺀 파일과 까닭이 보이게 */
+export function 파일판정줄(판정: 묶음판정): string[] {
+  return 판정.files.map((f) => `파일 판정: ${f.path} · ${f.tcIds.join(', ')} · ${f.outcome === 'IN_PR' ? `PR 에 넣음${f.why === undefined ? '' : `(${까닭글[f.why]})`}` : `제외 — ${까닭글[f.why!]}`}`);
+}
+
+type 깃 = (인자: string[]) => { ok: boolean; 낸것: string; 까닭?: string };
+
+/**
+ * 묶음 자식이 끝난 뒤 · 올리기 전 — 파일마다 판정하고 PR 에 들지 않을 파일을 기준 버전으로 복원한 뒤 PR 머리 줄(테스트 고침 · 파일 판정)을 짓는다.
+ * PR 에 든 파일이 없으면 복원하지 않는다 — PR 을 열지 않고 완료로 보고한다(authoring-run). 복원에 실패하면 까닭을 돌려준다(뺀 파일이 PR 에 실리면 안 된다)
+ */
+export function 묶음마무리(o: {
+  고침: 테스트고침요청;
+  자식출력: string;
+  비밀: readonly string[];
+  예산넘음: boolean;
+  기획서변경: readonly string[];
+  /** 작업 트리 · 그 안의 git · 기준 SHA · 기준 tests 목록(`git ls-tree -r -z`) · 케이스 폴더 · 기준 프로시저 · 돌려 본 기록 자리 */
+  트리: string;
+  깃: 깃;
+  기준: string;
+  기준목록글: string;
+  폴더: string;
+  프로시저들?: readonly 기준프로시저[];
+  결과폴더: string;
+  바뀐: () => readonly string[] | null;
+}): { 판정: 묶음판정; 줄: string[] } | { 까닭: string } {
+  const 판정 = 파일판정하기({
+    ...o,
+    재기: (tcId) => {
+      const r = 고치기전후(o.기준목록글, o.트리, o.깃, tcId, o.프로시저들);
+      return { ...r, 경로: r.파일 ?? `tests/${o.폴더}/${tcId}.spec.ts` };
+    },
+    바뀐: o.바뀐(),
+  });
+  if (판정.든케이스.length > 0) {
+    const 기준에있나 = new Set(o.기준목록글.split('\0').map((x) => x.split('\t')[1]));
+    for (const f of 판정.복원) {
+      if (!기준에있나.has(f)) {
+        rmSync(join(o.트리, f), { force: true });
+        continue;
+      }
+      const r = o.깃(['checkout', o.기준, '--', f]);
+      if (!r.ok) return { 까닭: `PR 에서 제외할 파일을 기준 버전으로 복원하지 못했다(${f}): ${r.까닭 ?? ''}` };
+    }
+  }
+  return { 판정, 줄: [테스트고침줄(o.고침, 다시돌림글(다시돌림세기(o.결과폴더, 판정.든케이스, o.트리)), o.기획서변경), ...파일판정줄(판정)] };
+}

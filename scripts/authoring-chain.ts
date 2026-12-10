@@ -115,13 +115,17 @@ export function 커밋메시지(번호: number, 서비스: string): string {
  * 커밋 메시지는 덮어써도 되나 판정(덮어쓸수없는까닭)이 읽어 그대로 둔다
  */
 export function PR제목(번호: number, 서비스: string, params: unknown): string {
-  const 고침 = (params as { testFix?: { issueKey?: unknown; auto?: unknown; cases?: unknown } } | null | undefined)?.testFix;
-  const 건들 = Array.isArray(고침?.cases) ? (고침.cases as { tcId?: unknown; runId?: unknown }[]).filter((c) => typeof c?.tcId === 'string') : [];
+  const 고침 = (params as { testFix?: { issueKey?: unknown; issues?: unknown; auto?: unknown; cases?: unknown } } | null | undefined)?.testFix;
+  const 건들 = Array.isArray(고침?.cases) ? (고침.cases as { tcId?: unknown; runId?: unknown; issueKey?: unknown }[]).filter((c) => typeof c?.tcId === 'string') : [];
   const tcIds = 건들.map((c) => c.tcId as string);
   if (tcIds.length === 0) return 커밋메시지(번호, 서비스);
   // 게임 실패 자동 수정은 이슈가 없다 — 처음 실행 번호를 보인다 (도메인/게임 §3.10 「실패 자동 수정」)
   if (고침?.auto === true) return `[Test Commander] 게임 자동 수정 · RUN ${[...new Set(건들.map((c) => String(c.runId)))].join(', ')} · ${tcIds.join(', ')}`;
-  return typeof 고침?.issueKey === 'string' ? `[Test Commander] 테스트 수정 · ${고침.issueKey} · ${tcIds.join(', ')}` : 커밋메시지(번호, 서비스);
+  // 묶음은 이슈가 여럿이면 첫 이슈(가장 이른 대기 줄 — 서버가 cases 를 그 차례로 싣는다) 외 N건 (도메인/BTS §3.12 "테스트 수정 묶음" 2)
+  const 첫키 = Array.isArray(고침?.issues) ? 건들.find((c) => typeof c.issueKey === 'string')?.issueKey : 고침?.issueKey;
+  if (typeof 첫키 !== 'string') return 커밋메시지(번호, 서비스);
+  const 이슈수 = Array.isArray(고침?.issues) ? 고침.issues.length : 1;
+  return `[Test Commander] 테스트 수정 · ${첫키}${이슈수 > 1 ? ` 외 ${String(이슈수 - 1)}건` : ` · ${tcIds.join(', ')}`}`;
 }
 
 export function PR만들기인자(번호: number, 제목: string, 본문: string): string[] {

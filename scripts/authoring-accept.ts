@@ -39,8 +39,9 @@ export function 받아들임거부사유(시도: 돌려보기결과, 자식출�
  * 받아들임 기준에서 뺄 held tcId — 3차까지 연 작성만이다. 3차 뒤에는 새 차수를 못 열어 남은 Fail 에 held 만 달 수 있고 마지막 기록이 Fail 로 남는다. 세면 이어 작성이 늘 거절된다(MDA #16383).
  * 3차 전에는 빼지 않는다 — held 만 달면 Fail 을 얼마든지 기준 밖으로 뺄 수 있다(CGP #1008). (작성-프로시저 "실행은 3차까지다" 5 ③ · 작성-원장 "깨짐과 Blocked 가 많음")
  */
-export function 세지않을보류(보류tcId: Iterable<string>, 연차수: number): Set<string> | undefined {
-  return 연차수 >= 차수상한 ? new Set(보류tcId) : undefined;
+// 뺄 — 테스트 수정 묶음이 PR 에서 빼 기준 버전으로 복원한 케이스. 차수와 상관없이 세지 않는다 (도메인/BTS §3.12 "테스트 수정 묶음" 6)
+export function 세지않을보류(보류tcId: Iterable<string>, 연차수: number, 뺄: ReadonlySet<string> = new Set()): Set<string> | undefined {
+  return 연차수 >= 차수상한 ? new Set([...보류tcId, ...뺄]) : 뺄.size > 0 ? new Set(뺄) : undefined;
 }
 
 /** 결과 폴더의 차수 기록(게임 · 앱 · 웹 · API)에서 가장 많이 연 차수 */

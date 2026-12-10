@@ -122,7 +122,10 @@ export function 화면칸들(params: Record<string, unknown>): { reqIds?: unknow
  */
 export function 화면번호들(params: Record<string, unknown>): Map<string, string> {
   const 표 = new Map<string, string>();
-  for (const 칸 of 화면칸들(params)) {
+  // 테스트 수정 묶음(testFix.issues)의 케이스 요구사항도 사람 판정이다 — 화면이 맞음 이슈 · 사람 댓글로 기대 결과를 변경한 것 (도메인/BTS §3.12 "테스트 수정 묶음" 3 · 8)
+  const 고침 = params.testFix as { issues?: unknown; cases?: unknown } | undefined;
+  const 묶음칸 = Array.isArray(고침?.issues) && Array.isArray(고침.cases) ? (고침.cases as { reqIds?: unknown; tcId?: unknown }[]) : [];
+  for (const 칸 of [...화면칸들(params), ...묶음칸]) {
     if (!Array.isArray(칸?.reqIds)) continue;
     for (const 번호 of 칸.reqIds) if (typeof 번호 === 'string' && !표.has(번호)) 표.set(번호, typeof 칸.tcId === 'string' ? 칸.tcId : '');
   }

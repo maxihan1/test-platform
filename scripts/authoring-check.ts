@@ -28,6 +28,7 @@ import { 비밀자리들, 파일모으기 } from './authoring-secret-spots.js';
 import { 기준경로들, 바뀐것 } from './authoring-base-list.js';
 import { tsc인자, 앱tsc인자 } from './authoring-typecheck.js';
 import { 모양확인들 } from './authoring-case-shape.js';
+import { 공용파일결과 } from './authoring-check-test-fix.js';
 import { 작성글검사 } from './authoring-words.js';
 import { 케이스조각들 } from './authoring-proc-pieces.js';
 import { 절검사 } from './authoring-proc-table.js';
@@ -239,6 +240,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     return 2;
   }
 
+  결과들.push(...공용파일결과(트리, env)); // 테스트 수정 묶음만 — 어느 형태로 불러도 본다
   console.log(`[빠른 검사] ${결과들.map((r) => `${r.이름} ${r.건너뜀 ? '건너뜀' : r.경고 ? `경고 ${r.줄들.length}줄` : r.ok ? '통과' : `어긋남 ${r.줄들.length}줄`}`).join(' · ')}`);
   for (const r of 결과들) if (r.머리) console.log(`${r.이름}: ${r.머리}`);
   for (const r of 결과들.filter((x) => !x.ok || x.경고)) console.log([`${r.이름}:`, ...줄이기(r.줄들).map((l) => `  ${l}`)].join('\n'));
