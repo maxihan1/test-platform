@@ -1,5 +1,5 @@
 import type { AppDriver } from '@platform/kit/app';
-import { 글자들, 될때까지, 두번누르기, 뜰때까지, 스크롤해서찾기, 칸에적기, 줄찾기, 토스트글 } from '@platform/kit/parts';
+import { 글자들, 될때까지, 두번누르기, 뜰때까지, 스크롤해서찾기, 움직이는화면에서, 칸에적기, 줄찾기, 토스트글 } from '@platform/kit/parts';
 
 import { 굴려서찾았나, 글읽기, 꾸러미, 누르기, 앱id } from '../helpers/app.helper.js';
 import { 부모안글자들 } from '../helpers/locator.helper.js';
@@ -76,8 +76,23 @@ export class 신고화면 {
   async 글선택됐나(글자: string): Promise<boolean> {
     const 줄 = await 줄찾기(this.driver, 글자, { 목록: 신고화면.목록 });
     const 칸 = await 줄.$$(앱id('checkbox')).getElements();
-    const 대상 = 칸[0] ?? 줄;
-    return (await 대상.getAttribute('checked')) === 'true' || (await 대상.getAttribute('selected')) === 'true';
+    if (칸[0] !== undefined) return (await 칸[0].getAttribute('checked')) === 'true' || (await 줄.getAttribute('checked')) === 'true';
+    const 줄위 = (await this.driver.getElementRect(줄.elementId)).y;
+    const 머리후보 = await this.driver
+      .$$(`android=new UiSelector().resourceId("${꾸러미}:id/${신고화면.목록}").childSelector(new UiSelector().checkable(true))`)
+      .getElements();
+    let 머리줄: (typeof 머리후보)[number] | undefined;
+    let 머리아래 = -1;
+    for (const 후보 of 머리후보) {
+      const 칸 = await this.driver.getElementRect(후보.elementId);
+      const 아래 = 칸.y + 칸.height;
+      if (아래 <= 줄위 + 2 && 아래 > 머리아래) {
+        머리줄 = 후보;
+        머리아래 = 아래;
+      }
+    }
+    if (머리줄 === undefined) throw new Error(`"${글자}" 글 줄 위에 선택 칸이 있는 머리 줄을 찾지 못했다`);
+    return (await 머리줄.getAttribute('checked')) === 'true';
   }
 
   async 다음켜졌나(시간 = 10_000): Promise<boolean> {
@@ -93,6 +108,15 @@ export class 신고화면 {
     const 전 = await this.진행값();
     await 누르기(this.driver, 신고화면.다음버튼);
     await this.진행바뀔때까지(전);
+  }
+
+  async 다음누르고토스트읽기(시간 = 10_000): Promise<string> {
+    if (!(await 뜰때까지(this.driver, 신고화면.다음버튼, 10_000))) throw new Error('신고 [다음] 버튼이 안 보인다');
+    const 버튼 = await this.driver.$(신고화면.다음버튼).getElement();
+    return 움직이는화면에서(this.driver, async () => {
+      await 버튼.click();
+      return 토스트글(this.driver, '//android.widget.Toast', 시간);
+    });
   }
 
   async 다음두번누르기(): Promise<void> {

@@ -2,8 +2,8 @@ import type { AppDriver } from '@platform/kit/app';
 import { 될때까지, 뜰때까지, 먼저뜨는것, 보이나, 요소안에서밀기, 줄찾기, type 앱요소 } from '@platform/kit/parts';
 
 import { 하단탭 } from '../components/tabbar.component.js';
-import { 앱id, 목록안글자, 목록안글자포함, 누르기, 글읽기 } from '../helpers/app.helper.js';
-import { 굴려서id, 메뉴항목, 부모안id } from '../helpers/locator.helper.js';
+import { 앱id, 목록안글자, 목록안글자포함, 누르기, 글읽기, 밀며보일때까지 } from '../helpers/app.helper.js';
+import { 메뉴항목, 부모안id } from '../helpers/locator.helper.js';
 
 export type 프로필탭 = '타임라인' | '미디어' | '추천';
 
@@ -29,6 +29,7 @@ export class 프로필화면 {
   static readonly 아는팔로워글 = 앱id('familiar_followers_label');
   static readonly 자기소개 = 앱id('bio');
   static readonly 항목들 = 앱id('fields');
+  static readonly 항목더보기 = 앱id('value_ellipsis');
   static readonly 스크롤 = 앱id('scroller');
   static readonly 필터머리 = 앱id('filter_title');
   static readonly 필터버튼 = 앱id('filter_button');
@@ -163,7 +164,18 @@ export class 프로필화면 {
   }
 
   async 항목누르기(제목: string): Promise<void> {
-    await 누르기(this.driver, 목록안글자(제목, 'fields'));
+    const 제목주소 = 목록안글자(제목, 'fields');
+    if (!(await 뜰때까지(this.driver, 제목주소, 15_000))) throw new Error(`프로필 항목 "${제목}" 이 15000ms 안에 안 보인다`);
+    const 제목칸 = await this.driver.$(제목주소).getElement();
+    const 자리 = await 제목칸.getLocation();
+    for (const 더보기 of await this.driver.$$(프로필화면.항목더보기).getElements()) {
+      const 그자리 = await 더보기.getLocation();
+      if (그자리.y >= 자리.y && 그자리.y - 자리.y < 150 && 그자리.x >= 자리.x) {
+        await 더보기.click();
+        return;
+      }
+    }
+    await 제목칸.click();
   }
 
   async 탭보이나(탭: 프로필탭, 시간 = 5_000): Promise<boolean> {
@@ -180,8 +192,9 @@ export class 프로필화면 {
   }
 
   async 필터머리까지굴리기(): Promise<void> {
-    await this.driver.$(굴려서id('scroller', 'filter_title')).getElement();
-    if (!(await 뜰때까지(this.driver, 프로필화면.필터머리, 10_000))) throw new Error('프로필 타임라인 머리(filter_title)까지 굴렸지만 안 보인다');
+    if (await 밀며보일때까지(this.driver, 'scroller', 프로필화면.필터머리, 4)) return;
+    if (await 밀며보일때까지(this.driver, 'list', 프로필화면.필터머리, 6, '아래')) return;
+    throw new Error('프로필 타임라인 머리(filter_title)까지 굴렸지만 안 보인다');
   }
 
   async 필터머리읽기(): Promise<string> {
@@ -209,7 +222,7 @@ export class 프로필화면 {
   }
 
   async 당겨새로고침(): Promise<void> {
-    await this.driver.$(굴려서id('scroller', 'profile_header')).getElement();
+    if (!(await 밀며보일때까지(this.driver, 'scroller', 앱id('profile_header'), 10, '아래'))) throw new Error('프로필을 맨 위로 밀었지만 머리(profile_header)가 안 보인다');
     await 요소안에서밀기(this.driver, 프로필화면.스크롤, '아래');
     if (!(await this.떴나())) throw new Error('프로필을 당겨 새로고침한 뒤 머리가 안 보인다');
   }

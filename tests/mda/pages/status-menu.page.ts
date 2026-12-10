@@ -1,7 +1,7 @@
 import type { AppDriver } from '@platform/kit/app';
-import { 글자들, 될때까지, 두번누르기, 뜰때까지, 보이나, 사라질때까지, 토스트글 } from '@platform/kit/parts';
+import { 글자들, 될때까지, 두번누르기, 뜰때까지, 보이나, 사라질때까지, 움직이는화면에서, 토스트글 } from '@platform/kit/parts';
 
-import { 굴려서찾았나, 글읽기, 꾸러미, 누르기, 앱id } from '../helpers/app.helper.js';
+import { 굴려서찾았나, 글읽기, 꾸러미, 누르기, 누르고떠있는창글읽기, 앱id } from '../helpers/app.helper.js';
 import { 부모안글자들 } from '../helpers/locator.helper.js';
 
 const 항목 = (글자: string): string => `android=new UiSelector().resourceId("android:id/title").text(${JSON.stringify(글자)})`;
@@ -21,6 +21,8 @@ export class 글메뉴 {
   static readonly 시트확인 = 앱id('btn_confirm');
   static readonly 시트취소 = 앱id('btn_cancel');
   static readonly 스낵바 = 앱id('snackbar_text');
+  static readonly 답장사전시트확인 = 앱id('btn_got_it');
+  static readonly 답장사전시트다시안함 = 'android=new UiSelector().resourceIdMatches(".*:id/btn_dont_remind.*")';
 
   constructor(private readonly driver: AppDriver) {}
 
@@ -48,6 +50,10 @@ export class 글메뉴 {
   async 항목누르기(글자: string): Promise<void> {
     await 누르기(this.driver, 항목(글자), 10_000);
     await 사라질때까지(this.driver, 항목(글자), 10_000);
+  }
+
+  async 항목누르고떠있는글읽기(글자: string, 조각: string, 시간 = 3_000): Promise<string> {
+    return 누르고떠있는창글읽기(this.driver, () => 누르기(this.driver, 항목(글자), 10_000), 조각, 시간);
   }
 
   async 항목포함누르기(글자: string): Promise<void> {
@@ -80,16 +86,22 @@ export class 글메뉴 {
 
   async 확인누르고진행문구읽기(시간 = 10_000): Promise<string> {
     const 묻는글 = await 글읽기(this.driver, 글메뉴.창문구, 3_000);
-    await 누르기(this.driver, 글메뉴.창확인);
     let 글 = '';
-    await 될때까지(
+    await 움직이는화면에서(
       this.driver,
       async () => {
-        const 칸 = (await this.driver.$$(글메뉴.창문구).getElements())[0];
-        글 = 칸 === undefined ? '' : await 칸.getText().catch(() => '');
-        return 글 !== '' && 글 !== 묻는글;
+        await 누르기(this.driver, 글메뉴.창확인);
+        await 될때까지(
+          this.driver,
+          async () => {
+            const 칸 = (await this.driver.$$(글메뉴.창문구).getElements())[0];
+            글 = 칸 === undefined ? '' : await 칸.getText().catch(() => '');
+            return 글 !== '' && 글 !== 묻는글;
+          },
+          시간,
+        );
       },
-      시간,
+      0,
     );
     return 글 === 묻는글 ? '' : 글;
   }
@@ -132,6 +144,14 @@ export class 글메뉴 {
 
   async 시트취소글읽기(): Promise<string> {
     return 글읽기(this.driver, 글메뉴.시트취소);
+  }
+
+  async 답장사전시트확인글읽기(): Promise<string> {
+    return 글읽기(this.driver, 글메뉴.답장사전시트확인);
+  }
+
+  async 답장사전시트다시안함글읽기(): Promise<string> {
+    return 글읽기(this.driver, 글메뉴.답장사전시트다시안함);
   }
 
   async 시트확인누르기(): Promise<void> {

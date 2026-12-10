@@ -1,5 +1,5 @@
 import type { AppDriver } from '@platform/kit/app';
-import { 뜰때까지, 스크롤해서찾기, type 목록설정 } from '@platform/kit/parts';
+import { 글자들, 될때까지, 뜰때까지, 보이나, 스크롤해서찾기, 요소안에서밀기, 움직이는화면에서, type 목록설정 } from '@platform/kit/parts';
 
 export const 꾸러미 = 'org.joinmastodon.android';
 export const 서버 = 'mastodon.maxihan.com';
@@ -14,10 +14,6 @@ export function 목록안글자(글자: string, 목록 = 'list'): string {
 
 export function 목록안글자포함(글자: string, 목록 = 'list'): string {
   return `android=new UiSelector().resourceId("${꾸러미}:id/${목록}").childSelector(new UiSelector().textContains(${JSON.stringify(글자)}))`;
-}
-
-export function 굴려서글자포함(글자: string, 목록 = 'list'): string {
-  return `android=new UiScrollable(new UiSelector().resourceId("${꾸러미}:id/${목록}")).scrollIntoView(new UiSelector().textContains(${JSON.stringify(글자)}))`;
 }
 
 export function 사용자명(아이디: string): string {
@@ -60,4 +56,63 @@ export async function 굴려서찾았나(driver: AppDriver, 글자: string, 설�
     if (못찾음인가(err)) return false;
     return 찾기오류다시던지기(err, `"${글자}" 굴려 찾기`);
   }
+}
+
+export async function 밀며보일때까지(driver: AppDriver, 목록: string, 주소: string, 최대 = 10, 쪽: '위' | '아래' = '위'): Promise<boolean> {
+  for (let 번 = 0; 번 <= 최대; 번 += 1) {
+    if (await 보이나(driver, 주소)) return true;
+    if (번 < 최대) await 요소안에서밀기(driver, 앱id(목록), 쪽);
+  }
+  return false;
+}
+
+export async function 길게눌러끌어놓기(driver: AppDriver, 어디서: string, 어디로: string, 시간 = 10_000): Promise<void> {
+  if (!(await 뜰때까지(driver, 어디서, 시간))) throw new Error(`끌 요소 「${어디서}」가 ${String(시간)}ms 안에 안 보인다`);
+  if (!(await 뜰때까지(driver, 어디로, 시간))) throw new Error(`놓을 자리 「${어디로}」가 ${String(시간)}ms 안에 안 보인다`);
+  const 집을 = await driver.getElementRect((await driver.$(어디서).getElement()).elementId);
+  const 놓을 = await driver.getElementRect((await driver.$(어디로).getElement()).elementId);
+  const 시작 = { x: Math.round(집을.x + 집을.width / 2), y: Math.round(집을.y + 집을.height / 2) };
+  const 가운데 = { x: Math.round(놓을.x + 놓을.width / 2), y: Math.round(놓을.y + 놓을.height / 2) };
+  const 끝 = { x: 가운데.x, y: Math.max(1, Math.round(가운데.y + (가운데.y - 시작.y) / 2)) };
+  await driver.performActions([
+    {
+      type: 'pointer',
+      id: 'finger1',
+      parameters: { pointerType: 'touch' },
+      actions: [
+        { type: 'pointerMove', duration: 0, x: 시작.x, y: 시작.y },
+        { type: 'pointerDown', button: 0 },
+        { type: 'pause', duration: 1_000 },
+        { type: 'pointerMove', duration: 600, x: 가운데.x, y: 가운데.y },
+        { type: 'pointerMove', duration: 400, x: 끝.x, y: 끝.y },
+        { type: 'pause', duration: 500 },
+        { type: 'pointerUp', button: 0 },
+      ],
+    },
+  ]);
+}
+
+export async function 떠있는창글읽기(driver: AppDriver, 조각: string, 시간 = 10_000): Promise<string> {
+  return 누르고떠있는창글읽기(driver, async () => undefined, 조각, 시간);
+}
+
+export async function 누르고떠있는창글읽기(driver: AppDriver, 누르기: () => Promise<void>, 조각: string, 시간 = 10_000): Promise<string> {
+  const 주소 = `android=new UiSelector().className("android.widget.TextView").textContains(${JSON.stringify(조각)})`;
+  let 글 = '';
+  await 움직이는화면에서(
+    driver,
+    async () => {
+      await 누르기();
+      await 될때까지(
+        driver,
+        async () => {
+          글 = (await 글자들(driver, 주소).catch((): string[] => [])).find((하나) => 하나.includes(조각)) ?? '';
+          return 글 !== '';
+        },
+        시간,
+      );
+    },
+    0,
+  );
+  return 글;
 }

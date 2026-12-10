@@ -6,7 +6,7 @@ import { 목록안글자포함, 서버, 앱id } from './app.helper.js';
 import { 토큰받기 } from './login-inject.helper.js';
 import type { 계정 } from './mastodon-api.helper.js';
 
-type 받은글 = { id: string; content?: string; language?: string | null; in_reply_to_id?: string | null; quote_approval?: { current_user?: string } | null };
+type 받은글 = { id: string; content?: string; language?: string | null; in_reply_to_id?: string | null; quote_approval?: { current_user?: string } | null; quote?: { state?: string } | null };
 
 async function 부르기(누구: 계정, 어떻게: 'GET' | 'POST', 경로: string, 본문?: Record<string, unknown>): Promise<unknown> {
   const { token } = await 토큰받기(누구.아이디, 누구.암호);
@@ -55,10 +55,16 @@ export async function 인용범위글게시(누구: 계정, 본문: string, 인�
   return 올림.id;
 }
 
-export async function 언어글앞글자(누구: 계정, 사용자명: string, 언어: string): Promise<string> {
+export async function 언어글찾기(누구: 계정, 사용자명: string, 언어: string): Promise<{ 번호: string; 앞글자: string }> {
   const 찾음 = (await 사람글목록(누구, 사용자명)).find((g) => g.language === 언어 && 본문글자(g.content) !== '');
   if (찾음 === undefined) throw new Error(`${사용자명} 의 최근 글 40건에 언어가 ${언어} 인 글이 없다`);
-  return 본문글자(찾음.content).slice(0, 15);
+  return { 번호: 찾음.id, 앞글자: 본문글자(찾음.content).slice(0, 15) };
+}
+
+export async function 인용대기글찾기(누구: 계정, 사용자명: string): Promise<{ 번호: string; 앞글자: string }> {
+  const 찾음 = (await 사람글목록(누구, 사용자명)).find((g) => g.quote?.state === 'pending');
+  if (찾음 === undefined) throw new Error(`${사용자명} 의 최근 글 40건에 승인 대기 인용 글이 없다`);
+  return { 번호: 찾음.id, 앞글자: 본문글자(찾음.content).slice(0, 15) };
 }
 
 export async function 인용상태글찾기(누구: 계정, 사용자명: string, 상태: 'automatic' | 'manual' | 'denied'): Promise<{ 번호: string; 앞글자: string }> {

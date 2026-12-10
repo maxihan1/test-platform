@@ -1,8 +1,8 @@
 import type { AppDriver } from '@platform/kit/app';
-import { 권한창답하기, 글자들, 될때까지, 뜰때까지, 먼저뜨는것, 보이나, 사라질때까지, 웹뷰에서 } from '@platform/kit/parts';
+import { 권한창답하기, 글자들, 될때까지, 뜰때까지, 먼저뜨는것, 보이나, 사라질때까지, 토스트글, 웹뷰에서 } from '@platform/kit/parts';
 
 import { 하단탭 } from '../components/tabbar.component.js';
-import { 꾸러미, 서버 } from './app.helper.js';
+import { 꾸러미, 밀며보일때까지, 서버 } from './app.helper.js';
 import { 토큰받기 } from './login-inject.helper.js';
 import { 둘러보기화면 } from '../pages/explore.page.js';
 import { 프로필화면 } from '../pages/profile.page.js';
@@ -17,6 +17,8 @@ import { 자기소개편집화면 } from '../pages/bio-edit.page.js';
 import { 표시이름편집화면 } from '../pages/display-name-edit.page.js';
 import { 프로필항목화면 } from '../pages/profile-fields.page.js';
 import { 메뉴항목, 부모안글자들 } from './locator.helper.js';
+import { PNG풀기 } from './png.helper.js';
+import { 사람최근글, type 첨부 } from './mastodon-api.helper.js';
 import { 홈화면 } from '../pages/home.page.js';
 import { 목록관리화면 } from '../pages/lists.page.js';
 import { 목록편집화면 } from '../pages/list-edit.page.js';
@@ -25,6 +27,7 @@ import { 필터편집화면 } from '../pages/filter-edit.page.js';
 import { 동작화면 } from '../pages/behavior.page.js';
 import { 디스플레이화면 } from '../pages/display.page.js';
 import { 설정줄누르기, 설정줄스위치켜졌나, 설정줄부제읽기 } from './system.helper.js';
+import { 크롬첫화면넘기기 } from './signup.helper.js';
 
 export async function 탭화면으로(driver: AppDriver, 최대 = 6): Promise<void> {
   const 탭 = new 하단탭(driver);
@@ -54,13 +57,12 @@ export async function 남의프로필열기(driver: AppDriver, 사용자명: str
   if (!(await new 프로필화면(driver).떴나())) throw new Error(`${사용자명} 프로필 머리가 안 보인다`);
 }
 
-export async function 프로필글자까지굴리기(driver: AppDriver, 글자: string, 시간 = 10_000): Promise<boolean> {
-  const 주소 = `android=new UiSelector().resourceId("${꾸러미}:id/list").childSelector(new UiSelector().textContains(${JSON.stringify(글자)}))`;
-  if (await 보이나(driver, 주소)) return true;
-  await driver
-    .$(`android=new UiScrollable(new UiSelector().resourceId("${꾸러미}:id/scroller")).scrollIntoView(new UiSelector().textContains(${JSON.stringify(글자)}))`)
-    .getElement();
-  return 뜰때까지(driver, 주소, 시간);
+export async function 프로필글자까지굴리기(driver: AppDriver, 글자: string, _시간?: number): Promise<boolean> {
+  return 밀며보일때까지(driver, 'scroller', `android=new UiSelector().resourceId("${꾸러미}:id/scroller").childSelector(new UiSelector().textContains(${JSON.stringify(글자)}))`, 20);
+}
+
+export async function 프로필빈안내까지굴리기(driver: AppDriver, 글자: string, _시간?: number): Promise<boolean> {
+  return 밀며보일때까지(driver, 'scroller', `android=new UiSelector().resourceId("${꾸러미}:id/scroller").childSelector(new UiSelector().textContains(${JSON.stringify(글자)}))`, 20);
 }
 
 export async function 거른글본문들(driver: AppDriver, 글자: string, 시간 = 15_000): Promise<string[]> {
@@ -254,7 +256,7 @@ export async function 검색결과열기(driver: AppDriver, 검색어: string): 
 }
 
 export async function 토스트있나(driver: AppDriver, 글자: string, 시간 = 10_000): Promise<boolean> {
-  return 될때까지(driver, async () => (await 글자들(driver, '//android.widget.Toast')).some((글) => 글.includes(글자)), 시간);
+  return (await 토스트글(driver, '//android.widget.Toast', 시간)).includes(글자);
 }
 
 export async function 최근모두지우기보이나(driver: AppDriver, 시간 = 10_000): Promise<boolean> {
@@ -316,16 +318,7 @@ export async function 검색제안줄누르기(driver: AppDriver, 글자: string
 }
 
 export async function 사진글주소(누구: { 아이디: string; 암호: string }, 사용자명: string, 장수: number): Promise<string> {
-  const { token } = await 토큰받기(누구.아이디, 누구.암호);
-  const 부르기 = async (경로: string): Promise<unknown> => {
-    const res = await fetch(new URL(경로, `https://${서버}`), { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15_000) });
-    const 받은글 = await res.text();
-    if (!res.ok) throw new Error(`GET ${경로} 실패 — HTTP ${String(res.status)} ${받은글.slice(0, 200)}`);
-    return JSON.parse(받은글) as unknown;
-  };
-  const 사람 = (await 부르기(`/api/v1/accounts/lookup?acct=${encodeURIComponent(사용자명)}`)) as { id: string };
-  const 글들 = (await 부르기(`/api/v1/accounts/${사람.id}/statuses?limit=40`)) as { url?: string | null; media_attachments?: unknown[] }[];
-  const 찾음 = 글들.find((g) => (g.media_attachments ?? []).length === 장수 && typeof g.url === 'string');
+  const 찾음 = (await 사람최근글(누구, 사용자명)).find((g) => (g.media_attachments ?? []).length === 장수 && typeof g.url === 'string');
   if (찾음 === undefined || typeof 찾음.url !== 'string') throw new Error(`${사용자명} 의 최근 글 40건에 사진 ${String(장수)}장 글이 없다`);
   return 찾음.url;
 }
@@ -470,67 +463,16 @@ export async function 디스플레이설정되돌리기(driver: AppDriver): Prom
   await 설정스위치맞추기(driver, '게시물 상호작용 수', true);
 }
 
-async function 압축풀기(몸: Buffer): Promise<Buffer> {
-  const 흐름 = new Blob([new Uint8Array(몸)]).stream().pipeThrough(new DecompressionStream('deflate'));
-  return Buffer.from(await new Response(흐름).arrayBuffer());
-}
-
 async function PNG평균밝기(png: Buffer): Promise<number> {
-  let 자리 = 8;
-  let 너비 = 0;
-  let 높이 = 0;
-  let 깊이 = 0;
-  let 색 = 0;
-  const 조각: Buffer[] = [];
-  while (자리 + 8 <= png.length) {
-    const 길이 = png.readUInt32BE(자리);
-    const 종류 = png.toString('ascii', 자리 + 4, 자리 + 8);
-    const 몸 = png.subarray(자리 + 8, 자리 + 8 + 길이);
-    if (종류 === 'IHDR') {
-      너비 = 몸.readUInt32BE(0);
-      높이 = 몸.readUInt32BE(4);
-      깊이 = 몸[8] ?? 0;
-      색 = 몸[9] ?? 0;
-    } else if (종류 === 'IDAT') 조각.push(몸);
-    else if (종류 === 'IEND') break;
-    자리 += 12 + 길이;
-  }
-  const 칸 = 색 === 6 ? 4 : 색 === 2 ? 3 : 0;
-  if (깊이 !== 8 || 칸 === 0) throw new Error(`화면 사진 PNG 형식을 못 읽는다 — 깊이 ${String(깊이)} · 색 종류 ${String(색)}`);
-  const 날것 = await 압축풀기(Buffer.concat(조각));
-  const 줄길이 = 너비 * 칸;
-  let 앞줄 = Buffer.alloc(줄길이);
+  const { 너비, 높이, 칸, 점 } = await PNG풀기(png);
   let 합 = 0;
   let 수 = 0;
-  for (let y = 0; y < 높이; y += 1) {
-    const 시작 = y * (줄길이 + 1);
-    const 거름 = 날것[시작] ?? 0;
-    const 줄 = Buffer.from(날것.subarray(시작 + 1, 시작 + 1 + 줄길이));
-    for (let x = 0; x < 줄길이; x += 1) {
-      const a = x >= 칸 ? (줄[x - 칸] ?? 0) : 0;
-      const b = 앞줄[x] ?? 0;
-      const c = x >= 칸 ? (앞줄[x - 칸] ?? 0) : 0;
-      let 더함 = 0;
-      if (거름 === 1) 더함 = a;
-      else if (거름 === 2) 더함 = b;
-      else if (거름 === 3) 더함 = Math.floor((a + b) / 2);
-      else if (거름 === 4) {
-        const p = a + b - c;
-        const pa = Math.abs(p - a);
-        const pb = Math.abs(p - b);
-        const pc = Math.abs(p - c);
-        더함 = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
-      }
-      줄[x] = ((줄[x] ?? 0) + 더함) & 255;
+  for (let y = 0; y < 높이; y += 4) {
+    for (let x = 0; x < 너비; x += 4) {
+      const i = (y * 너비 + x) * 칸;
+      합 += 0.299 * (점[i] ?? 0) + 0.587 * (점[i + 1] ?? 0) + 0.114 * (점[i + 2] ?? 0);
+      수 += 1;
     }
-    if (y % 4 === 0) {
-      for (let x = 0; x < 너비; x += 4) {
-        const i = x * 칸;
-        합 += 0.299 * (줄[i] ?? 0) + 0.587 * (줄[i + 1] ?? 0) + 0.114 * (줄[i + 2] ?? 0);
-        수 += 1;
-      }
-    }
-    앞줄 = 줄;
   }
   return 수 === 0 ? 0 : 합 / 수 / 255;
 }
@@ -544,15 +486,7 @@ export async function 어두운화면될때까지(driver: AppDriver, 어둡게: 
 }
 
 export async function 열람주의글앞글자(누구: { 아이디: string; 암호: string }, 사용자명: string): Promise<string> {
-  const { token } = await 토큰받기(누구.아이디, 누구.암호);
-  const 부르기 = async (경로: string): Promise<unknown> => {
-    const res = await fetch(new URL(경로, `https://${서버}`), { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15_000) });
-    const 받은글 = await res.text();
-    if (!res.ok) throw new Error(`GET ${경로} 실패 — HTTP ${String(res.status)} ${받은글.slice(0, 200)}`);
-    return JSON.parse(받은글) as unknown;
-  };
-  const 사람 = (await 부르기(`/api/v1/accounts/lookup?acct=${encodeURIComponent(사용자명)}`)) as { id: string };
-  const 글들 = (await 부르기(`/api/v1/accounts/${사람.id}/statuses?limit=40`)) as { spoiler_text?: string; content?: string }[];
+  const 글들 = await 사람최근글(누구, 사용자명);
   const 찾음 = 글들.find((g) => (g.spoiler_text ?? '') !== '' && (g.content ?? '') !== '');
   if (찾음 === undefined) throw new Error(`${사용자명} 의 최근 글 40건에 내용 경고 글이 없다`);
   const 본문 = (찾음.content ?? '').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/g, ' ').replace(/\s+/g, ' ').trim();
@@ -588,8 +522,7 @@ export async function 확인창취소누르기(driver: AppDriver): Promise<void>
 }
 
 export async function 웹화면주소읽기(driver: AppDriver, 앞부분: string, 시간 = 20_000): Promise<string> {
-  const 크롬첫화면닫기 = 'id=com.android.chrome:id/signin_fre_dismiss_button';
-  if (await 뜰때까지(driver, 크롬첫화면닫기, 5_000)) await driver.$(크롬첫화면닫기).click();
+  await 크롬첫화면넘기기(driver, 5_000);
   return 웹뷰에서(driver, async () => {
     let 주소 = '';
     await 될때까지(
@@ -602,4 +535,40 @@ export async function 웹화면주소읽기(driver: AppDriver, 앞부분: string
     );
     return 주소;
   });
+}
+
+export async function 웹창들주소찾기(driver: AppDriver, 앞부분: string, 시간 = 20_000): Promise<string> {
+  await 크롬첫화면넘기기(driver, 5_000);
+  return 웹뷰에서(driver, async () => {
+    let 읽은것: string[] = [];
+    let 찾음 = '';
+    await 될때까지(
+      driver,
+      async () => {
+        읽은것 = [];
+        for (const 창 of await driver.getWindowHandles()) {
+          await driver.switchToWindow(창);
+          const 주소 = await driver.getUrl();
+          읽은것.push(주소);
+          if (주소.startsWith(앞부분)) {
+            찾음 = 주소;
+            return true;
+          }
+        }
+        return false;
+      },
+      시간,
+    );
+    return 찾음 !== '' ? 찾음 : 읽은것.join(' · ');
+  });
+}
+
+export async function 미디어글주소(누구: { 아이디: string; 암호: string }, 사용자명: string, 종류: '영상' | '설명 없는 사진'): Promise<string> {
+  const 맞나 = (첨부들: 첨부[]): boolean =>
+    종류 === '영상'
+      ? 첨부들.some((하나) => 하나.type === 'video')
+      : 첨부들.length > 0 && 첨부들.every((하나) => 하나.type === 'image' && (하나.description ?? '') === '');
+  const 찾음 = (await 사람최근글(누구, 사용자명)).find((g) => 맞나(g.media_attachments ?? []) && typeof g.url === 'string');
+  if (찾음 === undefined || typeof 찾음.url !== 'string') throw new Error(`${사용자명} 의 최근 글 40건에 ${종류} 글이 없다`);
+  return 찾음.url;
 }

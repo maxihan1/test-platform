@@ -12,7 +12,7 @@ import { 신고화면 } from '../pages/report.page.js';
 import { 검색입력화면 } from '../pages/search.page.js';
 import { 설정화면 } from '../pages/settings.page.js';
 import { 글메뉴 } from '../pages/status-menu.page.js';
-import { 굴려서글자포함, 꾸러미, 목록안글자포함, 못찾음인가, 앱id, 찾기오류다시던지기 } from './app.helper.js';
+import { 꾸러미, 목록안글자포함, 못찾음인가, 밀며보일때까지, 앱id, 찾기오류다시던지기 } from './app.helper.js';
 import { 부모안id } from './locator.helper.js';
 
 export async function 첫글메뉴열기(driver: AppDriver): Promise<void> {
@@ -53,41 +53,8 @@ export async function 위쪽글읽기(driver: AppDriver, 글자: string, 목록 
 }
 
 export async function 설명까지굴리기(driver: AppDriver, 설명: string, 목록 = 'list'): Promise<앱요소 | undefined> {
-  const 주소 = `android=new UiScrollable(new UiSelector().resourceId("${꾸러미}:id/${목록}")).setMaxSearchSwipes(10).scrollIntoView(new UiSelector().description(${JSON.stringify(설명)}))`;
-  try {
-    const 요소 = await driver.$(주소).getElement();
-    return 요소.elementId === undefined ? undefined : 요소;
-  } catch (err) {
-    if (못찾음인가(err)) return undefined;
-    return 찾기오류다시던지기(err, '목록 요소 찾기');
-  }
-}
-
-export async function 설명요소다보이게(driver: AppDriver, 설명: string, 목록 = 'list'): Promise<앱요소 | undefined> {
-  const 요소 = await 설명까지굴리기(driver, 설명, 목록);
-  if (요소 === undefined) return undefined;
-  const 목록칸 = await driver.$(앱id(목록)).getElement();
-  const 목록끝 = (await 목록칸.getLocation()).y + (await 목록칸.getSize()).height;
-  const 높이 = (await 요소.getSize()).height;
-  if ((await 요소.getLocation()).y + 높이 * 3 < 목록끝) return 요소;
-  await 요소안에서밀기(driver, 앱id(목록), '위');
-  return 설명까지굴리기(driver, 설명, 목록);
-}
-
-export async function 설명아래요소(driver: AppDriver, 설명: string, 이름: string): Promise<앱요소 | undefined> {
-  const 기준요소 = await 설명까지굴리기(driver, 설명);
-  if (기준요소 === undefined) return undefined;
-  const 기준 = (await 기준요소.getLocation()).y;
-  let 고른: 앱요소 | undefined;
-  let 고른y = Number.POSITIVE_INFINITY;
-  for (const 칸 of await driver.$$(앱id(이름)).getElements()) {
-    const y = (await 칸.getLocation()).y;
-    if (y >= 기준 && y < 고른y) {
-      고른y = y;
-      고른 = 칸;
-    }
-  }
-  return 고른;
+  if (!(await 밀며보일때까지(driver, 목록, `~${설명}`))) return undefined;
+  return driver.$(`~${설명}`).getElement();
 }
 
 export async function 힌트읽기(driver: AppDriver, 주소: string): Promise<string> {
@@ -158,11 +125,14 @@ export async function 사람프로필로(driver: AppDriver, 사용자명: string
   if (!(await new 프로필화면(driver).떴나())) throw new Error(`${사용자명} 프로필 머리가 안 보인다`);
 }
 
+const 고정글배지 = `android=new UiSelector().resourceId("${꾸러미}:id/list").childSelector(new UiSelector().resourceId("${꾸러미}:id/badge").text("Pinned"))`;
+
 export async function 목록에글자보일때까지(driver: AppDriver, 글자: string, 새로고침: () => Promise<void>, 시간 = 30_000): Promise<boolean> {
   return 될때까지(
     driver,
     async () => {
       if (await 뜰때까지(driver, 목록안글자포함(글자), 3_000)) return true;
+      if ((await 보이나(driver, 고정글배지)) && (await 목록글자있나(driver, 글자, 'list', 3))) return true;
       await 새로고침();
       return false;
     },
@@ -189,8 +159,8 @@ export async function 밀며글자찾기(driver: AppDriver, 글자: string, 목�
   return undefined;
 }
 
-export async function 프로필글까지굴리기(driver: AppDriver, 글자: string, 시간 = 15_000): Promise<boolean> {
-  return 뜰때까지(driver, 굴려서글자포함(글자, 'scroller'), 시간);
+export async function 프로필글까지굴리기(driver: AppDriver, 글자: string, _시간?: number): Promise<boolean> {
+  return 밀며보일때까지(driver, 'scroller', `android=new UiSelector().resourceId("${꾸러미}:id/scroller").childSelector(new UiSelector().textContains(${JSON.stringify(글자)}))`, 20);
 }
 
 export async function 목록글자있나(driver: AppDriver, 글자: string, 목록 = 'list', 최대 = 8): Promise<boolean> {
@@ -268,4 +238,19 @@ export async function 글카드아래요소(driver: AppDriver, 글자: string, �
     await 요소안에서밀기(driver, 앱id(목록), '위');
   }
   throw new Error(`"${글자}" 글 카드를 ${String(최대)}번 밀어도 ${이름} 을(를) 찾지 못했다`);
+}
+
+export async function 첫글카드아래요소(driver: AppDriver, 글자: string, 이름: string, 목록 = 'list', 최대 = 3): Promise<앱요소> {
+  for (let 번 = 0; 번 <= 최대; 번 += 1) {
+    const 글칸 = driver.$(목록안글자포함(글자, 목록));
+    if (await 글칸.isExisting()) {
+      const 기준 = (await 글칸.getLocation()).y;
+      const 다음머리 = Math.min(Number.POSITIVE_INFINITY, ...(await 요소y들(driver, 'clickable_thing')).map((칸) => 칸.y).filter((y) => y > 기준));
+      const 후보 = (await 요소y들(driver, 이름)).filter((칸) => 칸.y > 기준 && 칸.y < 다음머리).sort((가, 나) => 가.y - 나.y);
+      if (후보[0] !== undefined) return 후보[0].요소;
+      if (다음머리 !== Number.POSITIVE_INFINITY) throw new Error(`"${글자}" 가 든 첫 글 카드 안에 ${이름} 이(가) 없다`);
+    }
+    await 요소안에서밀기(driver, 앱id(목록), '위');
+  }
+  throw new Error(`"${글자}" 가 든 글 카드를 ${String(최대)}번 밀어도 ${이름} 을(를) 찾지 못했다`);
 }

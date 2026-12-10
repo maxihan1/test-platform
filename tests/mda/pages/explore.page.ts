@@ -79,6 +79,15 @@ export class 둘러보기화면 {
     return 보이나(this.driver, 둘러보기화면.안내글);
   }
 
+  async 게시물목록굴려안내숨기기(최대 = 5): Promise<boolean> {
+    const 목록 = 부모안id('discover_posts', 'list');
+    for (let i = 0; i < 최대; i++) {
+      if (!(await this.안내글보이나())) return true;
+      await 요소안에서밀기(this.driver, (await 보이나(this.driver, 목록)) ? 목록 : 둘러보기화면.탭자리, '위');
+    }
+    return !(await this.안내글보이나());
+  }
+
   async 목록아래로굴리기(): Promise<void> {
     await 요소안에서밀기(this.driver, 둘러보기화면.탭자리, '위');
   }

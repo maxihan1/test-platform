@@ -1,5 +1,5 @@
 import type { AppDriver } from '@platform/kit/app';
-import { 뜰때까지, 칸에적기 } from '@platform/kit/parts';
+import { 될때까지, 뜰때까지, 칸에적기, 클립보드쓰기, 키누르기 } from '@platform/kit/parts';
 
 import { 앱id, 목록안글자, 누르기, 글읽기 } from '../helpers/app.helper.js';
 
@@ -13,6 +13,7 @@ export class 대체텍스트화면 {
   static readonly 확대화면 = 앱id('photo_viewer_overlay');
   static readonly 도움말창제목 = 'android=new UiSelector().resourceId("org.joinmastodon.android:id/title").text("대체 텍스트란 무엇인가요?")';
   static readonly 창확인 = 'id=android:id/button1';
+  static readonly 한번에 = 2_000;
 
   constructor(private readonly driver: AppDriver) {}
 
@@ -34,7 +35,17 @@ export class 대체텍스트화면 {
 
   async 칸넣기(글: string): Promise<void> {
     if (!(await 뜰때까지(this.driver, 대체텍스트화면.칸, 5_000))) throw new Error('대체 텍스트 입력칸이 안 보인다');
-    await 칸에적기(await this.driver.$(대체텍스트화면.칸).getElement(), 글);
+    const 칸 = await this.driver.$(대체텍스트화면.칸).getElement();
+    if ([...글].length <= 대체텍스트화면.한번에) {
+      await 칸에적기(칸, 글);
+      return;
+    }
+    await 칸.clearValue();
+    await 클립보드쓰기(this.driver, 글);
+    await 칸.click();
+    await 키누르기(this.driver, '붙여 넣기');
+    const 길이 = [...글].length;
+    await 될때까지(this.driver, async () => (await this.칸글자수()) >= 길이, 15_000);
   }
 
   async 칸글자수(): Promise<number> {

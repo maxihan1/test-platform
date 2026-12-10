@@ -1,8 +1,8 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
-import { 뜰때까지, 보이나 } from '@platform/kit/parts';
+import { 보이나 } from '@platform/kit/parts';
 import { z } from 'zod';
 
-import { 계정줄, 굴려서글자포함, 목록안글자포함 } from './helpers/app.helper.js';
+import { 계정줄, 굴려서찾았나, 목록안글자포함 } from './helpers/app.helper.js';
 import { 설정열기, 창닫고탭화면으로, 홈업데이트아이콘보이나 } from './helpers/profile.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
@@ -102,7 +102,7 @@ test(procedure, async ({ driver, params }) => {
     await test.step('[설정] 화면 아래로 스크롤', async () => {
       await 설정열기(driver);
       await verify('[설정] 화면 제목이 노출된다', await 설정.떴나(), true, { blocker: true });
-      await verify('[Debug settings] 항목이 노출된다', await 뜰때까지(driver, 굴려서글자포함('Debug settings'), 10_000), true);
+      await verify('[Debug settings] 항목이 노출된다', await 굴려서찾았나(driver, 'Debug settings', { 목록: 'list' }), true);
     });
   });
 
@@ -110,7 +110,7 @@ test(procedure, async ({ driver, params }) => {
     await test.step('[설정] 화면 맨 위로 스크롤', async () => {
       await 설정열기(driver);
       await verify('[설정] 화면 제목이 노출된다', await 설정.떴나(), true, { blocker: true });
-      await 뜰때까지(driver, 굴려서글자포함('계정'), 10_000);
+      await 굴려서찾았나(driver, '계정', { 목록: 'list' });
       await verify('"새로운 업데이트가 있습니다." 배너가 노출되지 않는다', await 보이나(driver, 배너), false);
     });
     await test.step('[홈] 화면 진입', async () => {
@@ -124,7 +124,7 @@ test(procedure, async ({ driver, params }) => {
     await test.step('[설정] 화면 [계정] 구간까지 스크롤', async () => {
       await 설정열기(driver);
       await verify('[설정] 화면 제목이 노출된다', await 설정.떴나(), true, { blocker: true });
-      await verify('"@qa_user1@mastodon.maxihan.com" 계정 줄이 노출된다', await 뜰때까지(driver, 굴려서글자포함(계정줄(params.loginId ?? '')), 10_000), true);
+      await verify('"@qa_user1@mastodon.maxihan.com" 계정 줄이 노출된다', await 굴려서찾았나(driver, 계정줄(params.loginId ?? ''), { 목록: 'list' }), true);
     });
     await test.step('"@qa_user1@mastodon.maxihan.com" 계정 줄 선택', async () => {
       await 설정.항목누르기(계정줄(params.loginId ?? ''));
