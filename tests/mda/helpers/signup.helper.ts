@@ -14,7 +14,7 @@ import { 서버고르기화면 } from '../pages/server-pick.page.js';
 import { 서버규칙화면 } from '../pages/server-rules.page.js';
 import { 계정만들기화면, type 가입칸 } from '../pages/signup.page.js';
 import { 시작화면 } from '../pages/start.page.js';
-import { 꾸러미, 서버 as 대상서버, 앱id } from './app.helper.js';
+import { 꾸러미, 못찾음인가, 서버 as 대상서버, 앱id, 찾기오류다시던지기 } from './app.helper.js';
 import { 시작화면열기, 홈에들어가기 } from './start.helper.js';
 import { 설정줄누르기, 제목줄글자 } from './system.helper.js';
 
@@ -201,25 +201,6 @@ export async function 앱닫혔나(driver: AppDriver, 시간 = 10_000): Promise<
   return 될때까지(driver, async () => (await driver.getCurrentPackage()) !== 꾸러미, 시간);
 }
 
-export async function 진행창글읽기(driver: AppDriver, 시간 = 5_000): Promise<string> {
-  let 글 = '';
-  await 움직이는화면에서(
-    driver,
-    async () =>
-      될때까지(
-        driver,
-        async () => {
-          const 칸 = driver.$(서버창안내글);
-          글 = (await 칸.isExisting()) ? await 칸.getText() : '';
-          return 글 !== '';
-        },
-        시간,
-      ),
-    0,
-  );
-  return 글;
-}
-
 export async function 누르고진행창글읽기(driver: AppDriver, 누르기: () => Promise<void>, 시간 = 5_000): Promise<string> {
   let 글 = '';
   await 움직이는화면에서(
@@ -229,7 +210,11 @@ export async function 누르고진행창글읽기(driver: AppDriver, 누르기: 
       await 될때까지(
         driver,
         async () => {
-          글 = (await 글자들(driver, 서버창안내글).catch((): string[] => [])).find((하나) => 하나 !== '') ?? '';
+          const 읽은 = await 글자들(driver, 서버창안내글).catch((err: unknown): string[] => {
+            if (못찾음인가(err) || (err instanceof Error && /stale element|not attached/i.test(err.message))) return [];
+            return 찾기오류다시던지기(err, '진행 창 글 읽기');
+          });
+          글 = 읽은.find((하나) => 하나 !== '') ?? '';
           return 글 !== '';
         },
         시간,

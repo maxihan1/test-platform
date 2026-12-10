@@ -60,9 +60,9 @@ const UI_SETTINGS_004 = defineCase({
 
 const UI_SETTINGS_005 = defineCase({
   tcId: 'MDA-UI-SETTINGS-005',
-  name: '계정 추가 버튼 문구가 "계정 추가…"로 표시된다',
+  name: '계정 추가 버튼 문구가 "계정 추가..."로 표시된다',
   platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; [설정] 화면'],
+  precondition: ['[설정] 화면'],
   params: z.object({}),
   expected: null,
 });
@@ -85,6 +85,7 @@ test(procedure, async ({ driver, params }) => {
 
   await test.step('홈 화면 진입', async () => {
     await 홈에들어가기(driver);
+    await verify('일반 회원 로그인 상태', await new 홈화면(driver).떴나(), true, { blocker: true });
   });
 
   await test.case(UI_SETTINGS_006, async () => {
@@ -145,8 +146,10 @@ test(procedure, async ({ driver, params }) => {
   await test.case(UI_SETTINGS_005, async () => {
     await test.step('[계정] 구간 계정 추가 버튼까지 스크롤', async () => {
       await 설정열기(driver);
-      await verify('[설정] 화면 제목이 노출된다', await 설정.떴나(), true, { blocker: true });
-      await verify('계정 추가 버튼 문구가 "계정 추가…"로 표시된다', await 설정.계정추가읽기(), '계정 추가…');
+      await verify('[설정] 화면', await 설정.떴나(), true, { blocker: true });
+      const 문구 = await 설정.계정추가읽기();
+      await verify('계정 추가 버튼 문구가 "계정 추가..."로 표시된다', 문구, '계정 추가...');
+      await verify('계정 추가 버튼 문구 끝이 마침표 세 개다', 문구.endsWith('...'), true);
     });
   });
 });

@@ -1,12 +1,13 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
-import { 뒤로보냈다오기 } from '@platform/kit/parts';
+import { 될때까지, 뒤로보냈다오기 } from '@platform/kit/parts';
 import { z } from 'zod';
 
 import { 하단탭 } from './components/tabbar.component.js';
-import { 발견설정켜두기, 진행창글읽기, 첫사용프로필설정열기, 홈한번만떴나, 확인창보이나 } from './helpers/signup.helper.js';
+import { 누르고진행창글읽기, 발견설정켜두기, 첫사용프로필설정열기, 홈한번만떴나, 확인창보이나 } from './helpers/signup.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
-import { 계정꺼내기, 서버검색포함, 서버발견허용 } from './helpers/mastodon-api.helper.js';
+import { 계정꺼내기, 서버검색포함, 서버발견허용, 서버표시이름 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
+import { 홈화면 } from './pages/home.page.js';
 import { 프로필설정화면 } from './pages/onboarding-profile.page.js';
 import { 프로필화면 } from './pages/profile.page.js';
 
@@ -25,9 +26,9 @@ const FN_ONBOARD_018 = defineCase({
 
 const FN_ONBOARD_021 = defineCase({
   tcId: 'MDA-FN-ONBOARD-021',
-  name: '[프로필 설정] 화면 [프로필 설정] 화면 [다음] 버튼 선택 시 "저장 중…" 문구가 노출된다',
+  name: '[프로필 설정] 화면 [프로필 설정] 화면 [다음] 버튼 선택 시 "저장 중..." 문구가 노출된다',
   platforms: ['android'],
-  precondition: ['가입 직후 계정 로그인 상태; [프로필 설정] 화면'],
+  precondition: ['[프로필 설정] 화면'],
   params: z.object({}),
   expected: null,
 });
@@ -81,6 +82,7 @@ test(procedure, async ({ driver, params }) => {
 
   await test.step('홈 화면 진입', async () => {
     await 홈에들어가기(driver);
+    await verify('가입 직후 계정 로그인 상태', await new 홈화면(driver).떴나(), true, { blocker: true });
   });
 
   await test.case(FN_ONBOARD_018, async ({ params: 입력 }) => {
@@ -100,9 +102,17 @@ test(procedure, async ({ driver, params }) => {
   await test.case(FN_ONBOARD_021, async () => {
     await test.step('[프로필 설정] 화면 [다음] 버튼 선택', async () => {
       await 첫사용프로필설정열기(driver);
-      await verify('[프로필 설정] 화면이 노출된다', await 프로필설정.떴나(), true, { blocker: true });
-      await 프로필설정.다음누르기();
-      await verify('"저장 중…" 문구가 노출된다', await 진행창글읽기(driver), '저장 중…');
+      await verify('[프로필 설정] 화면', await 프로필설정.떴나(), true, { blocker: true });
+      const 앞이름 = await 서버표시이름(회원);
+      const 넣을이름 = 앞이름 === 'QA 저장 확인' ? 'QA 저장 확인 2' : 'QA 저장 확인';
+      await verify('저장 전 서버 표시 이름이 넣을 이름과 다르다', 앞이름 !== 넣을이름, true, { blocker: true });
+      await 프로필설정.이름적기(넣을이름);
+      const 진행창글 = await 누르고진행창글읽기(driver, async () => 프로필설정.다음누르기());
+      const 저장됨 = await 될때까지(driver, async () => (await 서버표시이름(회원)) === 넣을이름, 15_000);
+      await verify('서버의 가입 직후 계정 표시 이름이 입력한 이름으로 저장된다', 저장됨, true);
+      if (진행창글 === '') await verify.unread('"저장 중..." 문구가 노출된다', '[다음] 버튼을 누른 직후 진행 창이 금방 닫혀 글을 못 읽었다');
+      await verify('"저장 중..." 문구가 노출된다', 진행창글, '저장 중...');
+      await verify('프로필 설정 저장 진행 창 문구 끝이 마침표 세 개다', 진행창글.endsWith('...'), true);
     });
   });
 

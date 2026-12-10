@@ -6,6 +6,7 @@ import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기, 사람글찾기 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 글쓰기화면 } from './pages/compose.page.js';
+import { 홈화면 } from './pages/home.page.js';
 import { 글상세화면 } from './pages/status-detail.page.js';
 
 const FN_COMPOSE_059 = defineCase({
@@ -51,9 +52,9 @@ const UI_COMPOSE_004 = defineCase({
 
 const UI_THREAD_004 = defineCase({
   tcId: 'MDA-UI-THREAD-004',
-  name: '글 상세 하단 답장 막대에 "님에게 답장하기" 문구가 노출되고 선택 시 답장 사전 시트가 노출된다',
+  name: '글 상세 하단 답장 막대에 "님에게 답장하기" 문구가 노출되고 선택 시 답장 글쓰기 화면이 바로 열린다',
   platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; 시드 jiho_cafe 답글 상세 화면'],
+  precondition: ['시드 jiho_cafe 답글 상세 화면'],
   params: z.object({}),
   expected: null,
 });
@@ -79,6 +80,7 @@ test(procedure, async ({ driver, params }) => {
 
   await test.step('홈 화면 진입', async () => {
     await 홈에들어가기(driver);
+    await verify('일반 회원 로그인 상태', await new 홈화면(driver).떴나(), true, { blocker: true });
     조용한글주소 = 글주소만들기('seoyeon_books', await 사람글찾기(회원, 'seoyeon_books', params.조용한글));
     답글주소 = 글주소만들기('jiho_cafe', await 사람글찾기(회원, 'jiho_cafe', params.답글));
   });
@@ -143,12 +145,12 @@ test(procedure, async ({ driver, params }) => {
   await test.case(UI_THREAD_004, async () => {
     await test.step('글 상세 하단 답장 막대 영역 진입', async () => {
       await 글주소로상세열기(driver, 답글주소);
-      await verify('[글 상세] 화면이 노출된다', await 상세.떴나(), true, { blocker: true });
+      await verify('시드 jiho_cafe 답글 상세 화면', await 상세.떴나(), true, { blocker: true });
       await verify('하단 답장 막대에 "님에게 답장하기" 문구가 노출된다', (await 상세.답장막대글읽기()).endsWith('님에게 답장하기'), true);
     });
     await test.step('하단 답장 막대 선택', async () => {
       await 상세.답장막대누르기();
-      await verify('답장 사전 시트가 노출된다', await 글쓰기.창떴나(), true);
+      await verify('답장 글쓰기 화면이 바로 열린다', (await 글쓰기.답장머리읽기()) !== '', true);
     });
   });
 });

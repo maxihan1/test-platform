@@ -6,7 +6,9 @@ import { 꾸러미, 누르기 } from './helpers/app.helper.js';
 import { 탭줄로돌아가기 } from './helpers/timeline.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기 } from './helpers/mastodon-api.helper.js';
+import { 알림정책읽기 } from './helpers/prep-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
+import { 홈화면 } from './pages/home.page.js';
 import { 알림제외조건창 } from './pages/notification-policy.page.js';
 import { 알림화면 } from './pages/notifications.page.js';
 import { 글메뉴 } from './pages/status-menu.page.js';
@@ -62,18 +64,18 @@ const FN_NOTI_015 = defineCase({
 
 const UI_NOTI_003 = defineCase({
   tcId: 'MDA-UI-NOTI-003',
-  name: '[알림] 메뉴에 [알림 제외 조건…] 항목이 노출된다',
+  name: '[알림] 메뉴에 [알림 제외 조건...] 항목이 노출된다',
   platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; 알림 정책 불러오기 완료'],
+  precondition: ['알림 정책 불러오기 완료'],
   params: z.object({}),
   expected: null,
 });
 
 const UI_NOTI_021 = defineCase({
   tcId: 'MDA-UI-NOTI-021',
-  name: '창 제목 "알림 제외 조건…"이 노출된다',
+  name: '창 제목 "알림 제외 조건..."이 노출된다',
   platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; [알림 제외 조건…] 창'],
+  precondition: ['[알림 제외 조건...] 창'],
   params: z.object({}),
   expected: null,
 });
@@ -109,7 +111,7 @@ export const procedure = defineProcedure({
 });
 
 test(procedure, async ({ driver, params }) => {
-  계정꺼내기(params.loginId, params.loginPassword);
+  const 회원 = 계정꺼내기(params.loginId, params.loginPassword);
   const 알림 = new 알림화면(driver);
   const 창 = new 알림제외조건창(driver);
   const 새계정 = '새로운 계정';
@@ -147,6 +149,7 @@ test(procedure, async ({ driver, params }) => {
 
   await test.step('홈 화면 진입', async () => {
     await 홈에들어가기(driver);
+    await verify('일반 회원 로그인 상태', await new 홈화면(driver).떴나(), true, { blocker: true });
   });
 
   await test.case(UI_NOTI_022, async () => {
@@ -230,16 +233,21 @@ test(procedure, async ({ driver, params }) => {
       await 탭줄로돌아가기(driver);
       await 알림.열기();
       await verify('[알림] 화면이 노출된다', await 알림.떴나(), true, { blocker: true });
-      await verify('[알림] 메뉴에 [알림 제외 조건…] 항목이 노출된다', await 알림.제외조건버튼보이나(), true);
+      await verify('알림 정책 불러오기 완료', typeof (await 알림정책읽기(회원)).for_new_accounts, 'string', { blocker: true });
+      const 항목이름 = await 알림.제외조건이름읽기();
+      await verify('[알림] 메뉴에 [알림 제외 조건...] 항목이 노출된다', 항목이름, '알림 제외 조건...');
+      await verify('[알림 제외 조건...] 항목 이름 끝이 마침표 세 개다', 항목이름.endsWith('...'), true);
     });
   });
 
   await test.case(UI_NOTI_021, async () => {
-    await test.step('[알림 제외 조건…] 창 맨 위로 스크롤', async () => {
+    await test.step('[알림 제외 조건...] 창 맨 위로 스크롤', async () => {
       await 창열기();
-      await verify('[알림 제외 조건] 화면이 노출된다', await 창.떴나(), true, { blocker: true });
+      await verify('[알림 제외 조건...] 창', await 창.떴나(), true, { blocker: true });
       await 창.위로굴리기();
-      await verify('창 제목 "알림 제외 조건…"이 노출된다', await 창.제목읽기(), '알림 제외 조건…');
+      const 창제목 = await 창.제목읽기();
+      await verify('창 제목 "알림 제외 조건..."이 노출된다', 창제목, '알림 제외 조건...');
+      await verify('창 제목 끝이 마침표 세 개다', 창제목.endsWith('...'), true);
       await driver.back();
     });
   });

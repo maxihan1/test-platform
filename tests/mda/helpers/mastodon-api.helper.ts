@@ -75,6 +75,18 @@ export async function 서버팔로잉수(누구: 계정): Promise<number> {
   return 나.following_count;
 }
 
+export async function 서버표시이름(누구: 계정): Promise<string> {
+  const 나 = await api<{ display_name?: string }>(누구, 'GET', '/api/v1/accounts/verify_credentials');
+  if (typeof 나.display_name !== 'string') throw new Error(`verify_credentials 응답에 display_name 이 없다 — ${JSON.stringify(나).slice(0, 200)}`);
+  return 나.display_name;
+}
+
+export async function 서버자기소개(누구: 계정): Promise<string> {
+  const 나 = await api<{ source?: { note?: string } }>(누구, 'GET', '/api/v1/accounts/verify_credentials');
+  if (typeof 나.source?.note !== 'string') throw new Error(`verify_credentials 응답에 source.note 가 없다 — ${JSON.stringify(나).slice(0, 200)}`);
+  return 나.source.note;
+}
+
 export async function 글올리기(
   누구: 계정,
   본문: string,
