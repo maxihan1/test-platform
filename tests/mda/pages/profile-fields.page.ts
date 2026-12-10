@@ -1,7 +1,7 @@
 import type { AppDriver } from '@platform/kit/app';
-import { 끌어놓기, 뜰때까지, 두번누르기, 보이나, 칸비우기, 칸에적기 } from '@platform/kit/parts';
+import { 뜰때까지, 두번누르기, 보이나, 칸비우기, 칸에적기 } from '@platform/kit/parts';
 
-import { 앱id, 목록안글자, 목록안글자포함, 누르기, 글읽기 } from '../helpers/app.helper.js';
+import { 앱id, 목록안글자, 목록안글자포함, 누르기, 글읽기, 길게눌러끌어놓기 } from '../helpers/app.helper.js';
 import { 부모안클래스 } from '../helpers/locator.helper.js';
 
 export type 항목칸 = '라벨' | '내용';
@@ -153,6 +153,6 @@ export class 프로필항목화면 {
   }
 
   async 둘째를첫째로끌기(): Promise<void> {
-    await 끌어놓기(this.driver, 프로필항목화면.손잡이(1), 프로필항목화면.손잡이(0));
+    await 길게눌러끌어놓기(this.driver, 프로필항목화면.손잡이(1), 프로필항목화면.손잡이(0));
   }
 }

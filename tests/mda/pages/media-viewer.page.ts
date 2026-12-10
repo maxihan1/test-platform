@@ -1,5 +1,5 @@
 import type { AppDriver } from '@platform/kit/app';
-import { 뜰때까지 } from '@platform/kit/parts';
+import { 뜰때까지, 보이나, 움직이는화면에서 } from '@platform/kit/parts';
 
 import { 글읽기, 꾸러미, 누르기, 앱id } from '../helpers/app.helper.js';
 
@@ -22,7 +22,7 @@ export class 미디어뷰어화면 {
   static readonly 일시정지버튼 = '~일시정지';
   static readonly 재생버튼 = '~재생';
   static readonly 진행막대 = 앱id('seekbar');
-  static readonly 보기버튼 = 'android=new UiSelector().resourceId("android:id/content").childSelector(new UiSelector().className("android.widget.Button").text("보기"))';
+  static readonly 보기버튼 = 'android=new UiSelector().className("android.widget.Button").text("보기")';
 
   constructor(private readonly driver: AppDriver) {}
 
@@ -40,6 +40,21 @@ export class 미디어뷰어화면 {
 
   async 다운로드누르기(): Promise<void> {
     await 누르기(this.driver, 미디어뷰어화면.다운로드버튼);
+  }
+
+  async 안내떴나(글자: string, 시간 = 15_000): Promise<boolean> {
+    return 움직이는화면에서(this.driver, () => 뜰때까지(this.driver, `android=new UiSelector().className("android.widget.TextView").textContains(${JSON.stringify(글자)})`, 시간), 0);
+  }
+
+  async 다운로드누르고안내떴나(글자: string, 시간 = 15_000): Promise<boolean> {
+    return 움직이는화면에서(
+      this.driver,
+      async () => {
+        await 누르기(this.driver, 미디어뷰어화면.다운로드버튼);
+        return 뜰때까지(this.driver, `android=new UiSelector().className("android.widget.TextView").textContains(${JSON.stringify(글자)})`, 시간);
+      },
+      0,
+    );
   }
 
   async 대체텍스트보이나(): Promise<boolean> {
@@ -63,8 +78,36 @@ export class 미디어뷰어화면 {
     return 뜰때까지(this.driver, 미디어뷰어화면.일시정지버튼, 시간);
   }
 
+  async 재생중일시정지보이나(시간 = 3_000): Promise<boolean> {
+    return 움직이는화면에서(
+      this.driver,
+      async () => {
+        if (await 뜰때까지(this.driver, 미디어뷰어화면.일시정지버튼, 시간)) return true;
+        if (!(await 보이나(this.driver, 미디어뷰어화면.재생버튼))) return false;
+        await this.driver.$(미디어뷰어화면.재생버튼).click();
+        return 뜰때까지(this.driver, 미디어뷰어화면.일시정지버튼, 시간);
+      },
+      0,
+    );
+  }
+
   async 일시정지누르기(): Promise<void> {
     await 누르기(this.driver, 미디어뷰어화면.일시정지버튼);
+  }
+
+  async 재생누르기(): Promise<void> {
+    await 누르기(this.driver, 미디어뷰어화면.재생버튼);
+  }
+
+  async 재생중일시정지누르기(): Promise<void> {
+    await 움직이는화면에서(
+      this.driver,
+      async () => {
+        if (!(await 뜰때까지(this.driver, 미디어뷰어화면.일시정지버튼, 1_000))) await 누르기(this.driver, 미디어뷰어화면.재생버튼);
+        await 누르기(this.driver, 미디어뷰어화면.일시정지버튼, 3_000);
+      },
+      0,
+    );
   }
 
   async 재생보이나(시간 = 5_000): Promise<boolean> {

@@ -69,6 +69,12 @@ export async function 서버발견허용(누구: 계정): Promise<boolean> {
   return 나.discoverable === true;
 }
 
+export async function 서버팔로잉수(누구: 계정): Promise<number> {
+  const 나 = await api<{ following_count?: number }>(누구, 'GET', '/api/v1/accounts/verify_credentials');
+  if (typeof 나.following_count !== 'number') throw new Error(`verify_credentials 응답에 following_count 가 없다 — ${JSON.stringify(나).slice(0, 200)}`);
+  return 나.following_count;
+}
+
 export async function 글올리기(
   누구: 계정,
   본문: string,
@@ -100,6 +106,11 @@ export async function 내글목록(누구: 계정): Promise<글[]> {
   return api<글[]>(누구, 'GET', `/api/v1/accounts/${번호}/statuses?limit=40`);
 }
 
+export async function 고정글수(누구: 계정): Promise<number> {
+  const 번호 = await 내번호(누구);
+  return (await api<글[]>(누구, 'GET', `/api/v1/accounts/${번호}/statuses?pinned=true&limit=40`)).length;
+}
+
 export async function 내글비우기(누구: 계정, 표시: string): Promise<number> {
   const 지울것 = (await 내글목록(누구)).filter((g) => (g.content ?? '').includes(표시));
   for (const g of 지울것) {
@@ -111,6 +122,14 @@ export async function 내글비우기(누구: 계정, 표시: string): Promise<n
 
 export async function 사람번호(누구: 계정, 사용자명: string): Promise<string> {
   return (await api<사람>(누구, 'GET', `/api/v1/accounts/lookup?acct=${encodeURIComponent(사용자명)}`)).id;
+}
+
+export type 첨부 = { type?: string; description?: string | null; url?: string | null };
+export type 남의글 = 글 & { url?: string | null; spoiler_text?: string; media_attachments?: 첨부[] };
+
+export async function 사람최근글(누구: 계정, 사용자명: string): Promise<남의글[]> {
+  const 번호 = await 사람번호(누구, 사용자명);
+  return api<남의글[]>(누구, 'GET', `/api/v1/accounts/${번호}/statuses?limit=40`);
 }
 
 export async function 사람글찾기(누구: 계정, 사용자명: string, 글자: string): Promise<string> {
@@ -133,6 +152,43 @@ export async function 차단하기(누구: 계정, 사용자명: string, 켜기 
 export async function 뮤트하기(누구: 계정, 사용자명: string, 켜기 = true): Promise<void> {
   const 번호 = await 사람번호(누구, 사용자명);
   await api<unknown>(누구, 'POST', `/api/v1/accounts/${번호}/${켜기 ? 'mute' : 'unmute'}`);
+}
+
+type 쌓인글 = 글 & { created_at: string; reblog?: { id: string } | null };
+
+const 비울앱 = ['QA login inject', 'Mastodon for Android'];
+const 시드여유 = 60 * 60 * 1000;
+
+async function 내글모두(누구: 계정): Promise<쌓인글[]> {
+  const 번호 = await 내번호(누구);
+  const 모음: 쌓인글[] = [];
+  let 앞 = '';
+  for (let 페이지 = 0; 페이지 < 10; 페이지++) {
+    const 받음 = await api<쌓인글[]>(누구, 'GET', `/api/v1/accounts/${번호}/statuses?limit=40${앞 ? `&max_id=${앞}` : ''}`);
+    if (받음.length === 0) break;
+    모음.push(...받음);
+    앞 = 받음[받음.length - 1]!.id;
+  }
+  return 모음;
+}
+
+export async function 계정비우기(아이디: string, 암호: string): Promise<{ 지운글: number; 푼부스트: number }> {
+  const 누구 = 계정꺼내기(아이디, 암호);
+  const 글들 = await 내글모두(누구);
+  const 시드끝 = Math.max(0, ...글들.filter((g) => !g.reblog && !g.application).map((g) => Date.parse(g.created_at))) + 시드여유;
+  let 지운글 = 0;
+  let 푼부스트 = 0;
+  for (const g of 글들) {
+    const 대상 = g.reblog
+      ? Date.parse(g.created_at) > 시드끝 && { 어떻게: 'POST' as const, 경로: `/api/v1/statuses/${g.reblog.id}/unreblog` }
+      : 비울앱.includes(g.application?.name ?? '') && { 어떻게: 'DELETE' as const, 경로: `/api/v1/statuses/${g.id}` };
+    if (!대상) continue;
+    const { 코드, 값 } = await 부르기(누구, 대상.어떻게, 대상.경로);
+    if (코드 !== 404 && (코드 < 200 || 코드 >= 300)) throw new Error(`${대상.어떻게} ${대상.경로} 실패 — HTTP ${String(코드)} ${JSON.stringify(값).slice(0, 200)}`);
+    if (g.reblog) 푼부스트 += 1;
+    else 지운글 += 1;
+  }
+  return { 지운글, 푼부스트 };
 }
 
 export async function 글반응하기(누구: 계정, 글번호: string, 반응: '좋아요' | '부스트' | '북마크', 켜기 = true): Promise<void> {

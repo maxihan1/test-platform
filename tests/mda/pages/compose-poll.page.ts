@@ -1,7 +1,7 @@
 import type { AppDriver } from '@platform/kit/app';
-import { 끌어놓기, 뜰때까지, 칸에적기 } from '@platform/kit/parts';
+import { 뜰때까지, 칸에적기 } from '@platform/kit/parts';
 
-import { 글읽기, 꾸러미, 누르기, 앱id } from '../helpers/app.helper.js';
+import { 글읽기, 길게눌러끌어놓기, 꾸러미, 누르기, 앱id } from '../helpers/app.helper.js';
 import { 부모안글자들, 부모안순서 } from '../helpers/locator.helper.js';
 
 const 옵션칸자식 = 'new UiSelector().className("android.widget.EditText")';
@@ -60,7 +60,7 @@ export class 글쓰기투표 {
 
   async 옵션끌기(집을번호: number, 놓을번호: number): Promise<void> {
     if (!(await 뜰때까지(this.driver, this.손잡이(집을번호), 10_000))) throw new Error(`투표 옵션 ${String(집을번호)} 손잡이가 안 보인다`);
-    await 끌어놓기(this.driver, this.손잡이(집을번호), this.손잡이(놓을번호));
+    await 길게눌러끌어놓기(this.driver, this.손잡이(집을번호), this.손잡이(놓을번호));
   }
 
   async 옵션추가보이나(): Promise<boolean> {

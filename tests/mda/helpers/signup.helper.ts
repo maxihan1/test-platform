@@ -128,8 +128,14 @@ const 크롬첫화면닫기 = 'id=com.android.chrome:id/signin_fre_dismiss_butto
 const 크롬주소줄 = 'id=com.android.chrome:id/url_bar';
 const 크롬공유버튼 = 'android=new UiSelector().resourceId("com.android.chrome:id/toolbar").childSelector(new UiSelector().descriptionContains("공유"))';
 
+export async function 크롬첫화면넘기기(driver: AppDriver, 시간 = 8_000): Promise<boolean> {
+  if (!(await 뜰때까지(driver, 크롬첫화면닫기, 시간))) return false;
+  await driver.$(크롬첫화면닫기).click();
+  return true;
+}
+
 export async function 앱안브라우저주소줄읽기(driver: AppDriver, 시간 = 20_000): Promise<string> {
-  if (await 뜰때까지(driver, 크롬첫화면닫기, 3_000)) await driver.$(크롬첫화면닫기).click();
+  await 크롬첫화면넘기기(driver, 3_000);
   if (!(await 뜰때까지(driver, 크롬주소줄, 시간))) return '';
   return driver.$(크롬주소줄).getText();
 }
@@ -197,14 +203,39 @@ export async function 앱닫혔나(driver: AppDriver, 시간 = 10_000): Promise<
 
 export async function 진행창글읽기(driver: AppDriver, 시간 = 5_000): Promise<string> {
   let 글 = '';
-  await 될때까지(
+  await 움직이는화면에서(
+    driver,
+    async () =>
+      될때까지(
+        driver,
+        async () => {
+          const 칸 = driver.$(서버창안내글);
+          글 = (await 칸.isExisting()) ? await 칸.getText() : '';
+          return 글 !== '';
+        },
+        시간,
+      ),
+    0,
+  );
+  return 글;
+}
+
+export async function 누르고진행창글읽기(driver: AppDriver, 누르기: () => Promise<void>, 시간 = 5_000): Promise<string> {
+  let 글 = '';
+  await 움직이는화면에서(
     driver,
     async () => {
-      const 칸 = driver.$(서버창안내글);
-      글 = (await 칸.isExisting()) ? await 칸.getText() : '';
-      return 글 !== '';
+      await 누르기();
+      await 될때까지(
+        driver,
+        async () => {
+          글 = (await 글자들(driver, 서버창안내글).catch((): string[] => [])).find((하나) => 하나 !== '') ?? '';
+          return 글 !== '';
+        },
+        시간,
+      );
     },
-    시간,
+    0,
   );
   return 글;
 }

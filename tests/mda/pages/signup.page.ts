@@ -1,8 +1,8 @@
 import type { AppDriver } from '@platform/kit/app';
-import { 두번누르기, 뜰때까지, 보이나, 요소안에서밀기, 칸비우기, 칸에적기 } from '@platform/kit/parts';
+import { 두번누르기, 뜰때까지, 보이나, 사라질때까지, 요소안에서밀기, 요소위에그리기, type 요소안점, 칸비우기, 칸에적기 } from '@platform/kit/parts';
 
 import { 꾸러미, 앱id } from '../helpers/app.helper.js';
-import { 부모안클래스 } from '../helpers/locator.helper.js';
+import { 부모안요소들읽기, 부모안클래스글자 } from '../helpers/locator.helper.js';
 import { 제목줄 } from '../helpers/system.helper.js';
 import { 개인정보화면 } from './privacy-policy.page.js';
 import { 서버고르기화면 } from './server-pick.page.js';
@@ -37,16 +37,11 @@ export class 계정만들기화면 {
   }
 
   private async 칸오류글칸들(칸: 가입칸): Promise<{ 주소: string; 글: string }[]> {
-    const 찾은것: { 주소: string; 글: string }[] = [];
-    for (let 순서 = 0; 순서 < 6; 순서 += 1) {
-      const 주소 = 부모안클래스(`${칸id[칸]}_wrap`, 'android.widget.TextView', 순서);
-      const 글칸 = this.driver.$(주소);
-      if (!(await 글칸.isExisting())) break;
-      if (((await 글칸.getAttribute('resource-id')) ?? '') !== '') continue;
-      const 글 = await 글칸.getText();
-      if (글.trim() !== '' && 글 !== 칸) 찾은것.push({ 주소, 글 });
-    }
-    return 찾은것;
+    const 부모 = `${칸id[칸]}_wrap`;
+    const 글칸들 = await 부모안요소들읽기(this.driver, 부모, 'android.widget.TextView');
+    return 글칸들
+      .filter((글칸) => 글칸.id === '' && 글칸.글.trim() !== '' && 글칸.글 !== 칸)
+      .map((글칸) => ({ 주소: 부모안클래스글자(부모, 'android.widget.TextView', 글칸.글), 글: 글칸.글 }));
   }
 
   async 떴나(시간 = 15_000): Promise<boolean> {
@@ -99,9 +94,19 @@ export class 계정만들기화면 {
 
   async 칸오류누르기(칸: 가입칸): Promise<boolean> {
     const 첫것 = (await this.칸오류글칸들(칸))[0];
-    if (첫것 === undefined) return false;
+    if (첫것 === undefined || !(await this.driver.$(첫것.주소).isExisting())) return false;
     await this.driver.$(첫것.주소).click();
     return true;
+  }
+
+  async 칸오류링크누르기(칸: 가입칸, 링크자리들: readonly 요소안점[], 시간 = 8_000): Promise<boolean> {
+    for (const 자리 of 링크자리들) {
+      const 첫것 = (await this.칸오류글칸들(칸))[0];
+      if (첫것 === undefined) return false;
+      await 요소위에그리기(this.driver, 첫것.주소, [자리]);
+      if (await 사라질때까지(this.driver, 첫것.주소, 시간)) return true;
+    }
+    return false;
   }
 
   async 칸눌러적기(칸: 가입칸, 값: string): Promise<void> {

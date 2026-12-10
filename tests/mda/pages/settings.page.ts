@@ -64,6 +64,15 @@ export class 설정화면 {
     if (!(await new 동작화면(this.driver).떴나(시간))) throw new Error(`[동작] 화면이 ${String(시간)}ms 안에 안 떴다`);
   }
 
+  async 동작열기다시누르며(횟수 = 3, 한번시간 = 10_000): Promise<void> {
+    for (let i = 0; i < 횟수; i++) {
+      await 설정줄누르기(this.driver, '동작');
+      if (await new 동작화면(this.driver).떴나(한번시간)) return;
+      if (!(await this.떴나(3_000))) break;
+    }
+    throw new Error(`[동작] 줄을 ${String(횟수)}번 눌러도 [동작] 화면이 안 떴다`);
+  }
+
   async 디스플레이열기(시간 = 15_000): Promise<void> {
     await 설정줄누르기(this.driver, '디스플레이');
     if (!(await new 디스플레이화면(this.driver).떴나(시간))) throw new Error(`[디스플레이] 화면이 ${String(시간)}ms 안에 안 떴다`);

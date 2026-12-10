@@ -1,5 +1,5 @@
 import type { AppDriver } from '@platform/kit/app';
-import { 글자들, 길게누르기, 될때까지, 뜰때까지, 먼저뜨는것, 보이나, 사라질때까지, 줄찾기, 토스트글 } from '@platform/kit/parts';
+import { 글자들, 길게누르기, 될때까지, 뜰때까지, 먼저뜨는것, 보이나, 사라질때까지, 스크롤해서찾기, 요소안에서밀기, 움직이는화면에서, 줄찾기, 토스트글, type 앱요소 } from '@platform/kit/parts';
 
 import { 하단탭 } from '../components/tabbar.component.js';
 import { 계정설정화면 } from '../pages/account-settings.page.js';
@@ -59,7 +59,7 @@ export async function 미디어추가길게누르기(driver: AppDriver): Promise
 
 export async function 첨부부제기다리기(driver: AppDriver, 글자: string, 시간 = 30_000): Promise<boolean> {
   const 첨부 = new 글쓰기첨부(driver);
-  return 될때까지(driver, async () => (await 첨부.부제들읽기()).some((부제) => 부제.includes(글자)), 시간);
+  return 움직이는화면에서(driver, () => 될때까지(driver, async () => (await 첨부.부제들읽기()).some((부제) => 부제.includes(글자)), 시간), 0);
 }
 
 export async function 첨부업로드끝날때까지(driver: AppDriver, 개수: number, 시간 = 60_000): Promise<boolean> {
@@ -78,9 +78,33 @@ export async function 파일로첨부하고토스트읽기(driver: AppDriver, �
 }
 
 export async function 내프로필글수(driver: AppDriver, 글자: string): Promise<number> {
-  await new 프로필화면(driver).내프로필열기();
-  if (!(await 뜰때까지(driver, 목록안글자포함(글자), 15_000))) return 0;
-  return (await 글자들(driver, 목록안글자포함(글자))).length;
+  const 프로필 = new 프로필화면(driver);
+  await 프로필.내프로필열기();
+  for (let 번 = 0; 번 < 2; 번 += 1) {
+    if (번 > 0) await 프로필.당겨새로고침();
+    const 뜬것 = await 먼저뜨는것(driver, { 글: 목록안글자포함(글자), 글줄: 목록안id('time_and_username') }, 15_000);
+    if (뜬것 === undefined) continue;
+    if (뜬것 === '글') return (await 글자들(driver, 목록안글자포함(글자))).length;
+    try {
+      await 카드를목록위로(driver, await 스크롤해서찾기(driver, 글자, { 목록: 'list', 최대: 4 }));
+      return (await 글자들(driver, 목록안글자포함(글자))).length;
+    } catch (err) {
+      if (!(err instanceof Error && err.message.includes('굴려도 찾지 못했다'))) throw err;
+    }
+  }
+  return 0;
+}
+
+function 목록안id(이름: string): string {
+  return `android=new UiSelector().resourceId("${꾸러미}:id/list").childSelector(new UiSelector().resourceId("${꾸러미}:id/${이름}"))`;
+}
+
+async function 카드를목록위로(driver: AppDriver, 요소: 앱요소): Promise<void> {
+  const 목록 = await driver.$(앱id('list')).getElement();
+  const [{ y: 목록위 }, { height: 목록높이 }, { y: 요소위 }] = await Promise.all([목록.getLocation(), 목록.getSize(), 요소.getLocation()]);
+  const 올릴만큼 = (요소위 - 목록위 - 목록높이 * 0.1) / 목록높이;
+  if (올릴만큼 < 0.5) return;
+  await 요소안에서밀기(driver, 앱id('list'), '위');
 }
 
 const 글쓰기본문칸 = 앱id('toot_text');
@@ -218,12 +242,6 @@ export async function 글상세에서글열기(driver: AppDriver, 글자: string
   const 줄 = await 줄찾기(driver, 글자, { 목록: 'list' });
   await 줄.click();
   if (!(await new 글상세화면(driver).떴나())) throw new Error(`"${글자}" 줄을 눌렀지만 [글 상세] 화면이 안 떴다`);
-}
-
-export async function 프로필미디어누르기(driver: AppDriver, 설명: string): Promise<void> {
-  const 굴리기 = `android=new UiScrollable(new UiSelector().resourceId("${꾸러미}:id/list")).scrollIntoView(new UiSelector().description(${JSON.stringify(설명)}))`;
-  await driver.$(굴리기).getElement();
-  await 누르기(driver, `~${설명}`);
 }
 
 const 버리기창지우기 = 'android=new UiSelector().resourceId("android:id/buttonPanel").childSelector(new UiSelector().text("지우기"))';

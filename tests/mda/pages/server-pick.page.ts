@@ -1,8 +1,8 @@
 import type { AppDriver } from '@platform/kit/app';
-import { 글자들, 될때까지, 뜰때까지, 보이나, 요소안에서밀기, 움직이는화면에서, 줄찾기, 칸비우기, 칸에적기, 키보드완료 } from '@platform/kit/parts';
+import { 글자들, 될때까지, 뜰때까지, 보이나, 요소안에서밀기, 움직이는화면에서, 칸비우기, 칸에적기, 키보드완료 } from '@platform/kit/parts';
 
 import { 꾸러미, 앱id } from '../helpers/app.helper.js';
-import { 부모안클래스 } from '../helpers/locator.helper.js';
+import { 부모안요소들읽기, 부모안클래스 } from '../helpers/locator.helper.js';
 import { 제목줄 } from '../helpers/system.helper.js';
 import { 서버규칙화면 } from './server-rules.page.js';
 
@@ -73,6 +73,8 @@ export class 서버고르기화면 {
   }
 
   async 키보드완료누르기(): Promise<void> {
+    if (!(await 뜰때까지(this.driver, 서버고르기화면.서버칸, 10_000))) throw new Error('서버 입력칸이 안 보인다');
+    await this.driver.$(서버고르기화면.서버칸).click();
     await 키보드완료(this.driver);
   }
 
@@ -108,11 +110,30 @@ export class 서버고르기화면 {
     return this.driver.$(서버고르기화면.서버이름).getText();
   }
 
-  async 서버설명읽기(서버: string): Promise<string> {
-    const 줄 = await 줄찾기(this.driver, 서버, { 목록: 'list' });
-    const 설명 = 줄.$(앱id('description'));
-    if (!(await 설명.isExisting())) return '';
-    return 설명.getText();
+  async 서버설명처음읽기(서버: string, 시간 = 15_000): Promise<string> {
+    let 설명 = '';
+    await 움직이는화면에서(
+      this.driver,
+      async () =>
+        될때까지(
+          this.driver,
+          async () => {
+            const 글칸들 = await 부모안요소들읽기(this.driver, 'list', 'android.widget.TextView');
+            let 카드 = '';
+            for (const 글칸 of 글칸들) {
+              if (글칸.id === `${꾸러미}:id/title`) 카드 = 글칸.글;
+              else if (글칸.id === `${꾸러미}:id/description` && 카드 === 서버 && 글칸.글 !== '') {
+                설명 = 글칸.글;
+                return true;
+              }
+            }
+            return false;
+          },
+          시간,
+        ),
+      0,
+    );
+    return 설명;
   }
 
   async 서버카드누르기(서버: string): Promise<void> {
