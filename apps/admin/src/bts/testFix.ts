@@ -143,7 +143,14 @@ const 결과틀 = z
     prdChanged: 기획서변경틀.optional(),
     cases: 케이스끝틀.optional(),
   })
-  .refine((v) => (v.held === undefined ? v.autoMerge === undefined : v.autoMerge === (v.held.length === 0 && (v.prdChanged ?? []).length === 0)));
+  .refine((v) => (v.held === undefined ? v.autoMerge === undefined : v.autoMerge === (v.held.length === 0 && (v.prdChanged ?? []).length === 0)))
+  // 파일마다 판정이 오면 held 는 PR 에 든 파일의 까닭 모음이고, 자동 반영은 PR 에 든 파일이 있을 때만이다 — 어긋나면 기대 결과가 변경된 파일이 자동 반영된다 ("테스트 수정 묶음" 6)
+  .refine((v) => {
+    if (v.files === undefined || v.held === undefined) return true;
+    const 든 = v.files.filter((f) => f.outcome === 'IN_PR');
+    const 까닭 = new Set(든.flatMap((f) => (f.why === undefined ? [] : [f.why])));
+    return 까닭.size === new Set(v.held).size && [...까닭].every((k) => (v.held as string[]).includes(k)) && (v.autoMerge !== true || 든.length > 0);
+  });
 
 /** 자동 병합에 걸린 까닭 — 빈 배열이면 자동 병합한다. 판정 칸이 없거나 꼴이 틀리면 「재지 못함」 (도메인/BTS §3.12 「테스트 수정 바퀴」 3) */
 export function 걸린까닭읽기(결과: unknown): 걸린까닭[] {

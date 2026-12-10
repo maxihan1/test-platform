@@ -21,7 +21,7 @@ async function db(): Promise<Pool> {
 
 const 한시간 = 3_600_000;
 
-// 애플리케이션마다 Issue Bunker 를 읽으려 한 마지막 정각 — 못 닿으면 다음 정각까지 다시 안 읽는다. 재기동하면 잊어 같은 정각에 한 번 더 읽을 뿐이라 표에 두지 않는다
+// 애플리케이션마다 Issue Bunker 에 못 닿은 마지막 정각 — 다음 정각까지 다시 안 읽는다. 재기동하면 잊어 같은 정각에 한 번 더 읽을 뿐이라 표에 두지 않는다
 const 시도한정각 = new Map<number, number>();
 
 /** 테스트 — 메모리를 비운다 */
@@ -67,7 +67,9 @@ type 이슈읽음 = { 키: string; from: 줄종류; note: string } | { 키: stri
 
 /** 이슈마다 다시 읽는다 — Issue Bunker 가 바쁘면 던진다(이번 정각은 묶지 않는다). 권한 · 없음은 그 이슈만 그만둔다 */
 async function 이슈들읽기(첫: 대기줄, 키들: string[], 부르기: 부르기함수): Promise<이슈읽음[]> {
-  const 자리 = { baseUrl: 첫.base_url ?? '', 봇: 첫.bot_username ?? '' };
+  // 연결을 끊었으면 다시 읽을 곳이 없다 — 대기 줄이 영영 남지 않게 그만둔다
+  if (첫.base_url === null) return 키들.map((키) => ({ 키, 그만: 'Issue Bunker 연결을 읽지 못했어요' }));
+  const 자리 = { baseUrl: 첫.base_url, 봇: 첫.bot_username ?? '' };
   const 나 = await 봇번호(자리, 부르기);
   const 읽음: 이슈읽음[] = [];
   for (const 키 of 키들) {
@@ -107,9 +109,15 @@ async function 묶기(서비스: number, 정각: Date, 부르기: 부르기함�
   const 줄들 = 모두.filter((x) => x.env === 첫.env);
   // 한 애플리케이션의 대기 줄은 한 종류다 — 게임 자동 수정은 Issue Bunker 를 잇지 않은 프로젝트에만 선다
   const 게임 = 첫.issue_key === null;
-  if (!게임) 시도한정각.set(서비스, 정각.getTime());
   const 키들 = [...new Set(줄들.flatMap((x) => (x.issue_key === null ? [] : [x.issue_key])))];
-  const 읽음 = 게임 ? [] : await 이슈들읽기(첫, 키들, 부르기);
+  let 읽음: 이슈읽음[] = [];
+  try {
+    if (!게임) 읽음 = await 이슈들읽기(첫, 키들, 부르기);
+  } catch (err) {
+    // 못 닿았을 때만 기억한다 — 읽은 뒤 열린 작성에 막힌 것은 다음 60초 점검에서 다시 본다
+    시도한정각.set(서비스, 정각.getTime());
+    throw err;
+  }
   const 요구 = 게임 ? new Map<string, string[]>() : await 덮는요구들(서비스, [...new Set(줄들.map((x) => x.tc_id))]);
   return 잠그고(서비스, async (손) => {
     if ((await 열린작성(서비스, 손)).length > 0) return null;

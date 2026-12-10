@@ -292,6 +292,23 @@ describe.skipIf(연결 === undefined)('게임 실패 자동 수정', () => {
     expect(await 게임자동수정실행뒤(다시)).toBeNull();
   });
 
+  it('정각 묶음이 실행 둘의 조작 실패를 담았으면 반영 뒤 처음 실패한 실행마다 다시 실행을 하나씩 건다', async () => {
+    const 앞 = await 실행([{ tcId: 'XQX-FN-001', error: 찾지못함 }]);
+    const 뒤 = await 실행([{ tcId: 'XQX-FN-002', error: 시간초과 }]);
+    await 게임자동수정실행뒤(앞);
+    await 게임자동수정실행뒤(뒤);
+    await 정각묶기(undefined, new Date(Date.now() + 3_600_000));
+    const 번호 = Number((await pool.query<{ id: string }>('SELECT max(request_id) AS id FROM bts_test_fix WHERE service_id = $1', [서비스])).rows[0]!.id);
+    await PR(번호, 'https://github.com/o/r/pull/410', { testFix: { summary: '', reruns: 1 } });
+    await pool.query(`INSERT INTO authoring_request (service_id, kind, source_id, params, requested_by, requested_by_name, status) VALUES ($1, 'MERGE', $2, '{}', 'agent', 'Agent', 'DONE')`, [서비스, 번호]);
+    await 테스트수정반영뒤(번호);
+    const 걸린 = await 줄들();
+    expect(걸린.map((r) => r.state)).toEqual(['RERUNNING', 'RERUNNING']);
+    expect(걸린[0]!.rerun_id).not.toBe(걸린[1]!.rerun_id);
+    const 붙은곳 = async (run: string | null) => (await pool.query<{ rerun_of: string }>('SELECT rerun_of FROM test_run WHERE run_id = $1', [run])).rows[0]!.rerun_of;
+    expect([await 붙은곳(걸린[0]!.rerun_id), await 붙은곳(걸린[1]!.rerun_id)]).toEqual([String(앞), String(뒤)]);
+  });
+
   it('디바이스 팜이 없으면 다시 실행을 걸지 않고 줄을 실패로 끝낸다', async () => {
     const { 번호 } = await 세운다([케이스들[0]!]);
     await PR(번호, 'https://github.com/o/r/pull/405', { testFix: { summary: '', reruns: 1 } });

@@ -82,6 +82,23 @@ async function 묶음정리(뿌리번호: string, 부르기: 부르기함수): P
   if (!(await 버리기(Number(최신.id)))) console.error(`[bts] 테스트 수정 요청 ${뿌리번호} 를 삭제하지 못했다 — 열린 작성으로 남아 다음 묶기를 막을 수 있다`);
 }
 
+/**
+ * 도는 줄이 하나도 남지 않았는데 PR 없이 완료돼 열린 작성으로 남은 묶음을 정리한다 — 묶은 뒤 사람이 이슈를 모두 옮겨 줄이 다 그만둬진 때다.
+ * 위 작성끝살피기는 도는 줄에서 시작해 이 요청을 못 찾고, 그대로 두면 그 애플리케이션의 다음 정각 묶기가 영원히 기다린다. PR 을 연 요청은 사람이 반영하거나 삭제한다
+ */
+async function 남은묶음정리(부르기: 부르기함수): Promise<void> {
+  const 뿌리들 = await (await db()).query<{ request_id: string }>(
+    `WITH RECURSIVE ${사슬식(`id IN (SELECT f.request_id FROM bts_test_fix f JOIN authoring_request r ON r.id = f.request_id
+                                       WHERE r.discarded_at IS NULL AND f.updated_at > now() - interval '7 days'
+                                         AND NOT EXISTS (SELECT 1 FROM bts_test_fix g WHERE g.request_id = f.request_id AND g.state = ANY($1)))`)}
+     SELECT DISTINCT 사슬.root_id AS request_id FROM 사슬
+      WHERE 사슬.id = (SELECT max(s.id) FROM 사슬 s JOIN authoring_request x ON x.id = s.id WHERE s.root_id = 사슬.root_id AND NOT (x.kind = 'MERGE' AND x.status = 'FAILED'))
+        AND EXISTS (SELECT 1 FROM authoring_request a WHERE a.id = 사슬.id AND a.status = 'DONE' AND a.kind <> 'MERGE' AND a.pr_url IS NULL)`,
+    [도는상태],
+  );
+  for (const { request_id } of 뿌리들.rows) await 묶음정리(request_id, 부르기);
+}
+
 /** 고침 작성이 PR 없이 끝났거나 실패 · 중단 · 삭제됐으면 되돌리거나 케이스 끝대로 끝내고, 묶음이 다 끝났으면 정리한다 */
 async function 작성끝살피기(줄: 줄, 부르기: 부르기함수): Promise<boolean> {
   if (줄.issue_key === null) return 게임작성끝살피기(줄);
@@ -127,6 +144,7 @@ async function 판정다시(줄: 줄, 부르기: 부르기함수): Promise<void>
  */
 export async function 테스트수정점검(부르기: 부르기함수 = BTS부르기): Promise<void> {
   // 대기 줄을 먼저 묶는다 — 정각이 아니거나 열린 작성이 있으면 아무것도 안 한다 ("테스트 수정 묶음" 2)
+  await 남은묶음정리(부르기);
   await 정각묶기(부르기);
   const 줄들 = await (await db()).query<{ id: string }>(
     `SELECT f.id FROM bts_test_fix f LEFT JOIN test_run r ON r.run_id = f.rerun_id

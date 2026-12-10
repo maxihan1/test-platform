@@ -289,6 +289,16 @@ describe.skipIf(연결 === undefined)('테스트 수정 묶음', () => {
     expect((await 요청(id!)).discarded_at).not.toBeNull();
   });
 
+  it('묶은 뒤 사람이 이슈를 모두 옮겨 줄이 다 그만둬진 채 PR 없이 완료되면 점검이 요청을 삭제한다 — 다음 묶기가 기다리지 않게', async () => {
+    await 대기('DM-1', 'XQH-FN-001');
+    const [id] = await 정각묶기(답(), 한시간뒤());
+    await pool.query(`UPDATE bts_test_fix SET state = 'GAVE_UP', reason = '사람이 이슈를 옮겼어요' WHERE request_id = $1`, [id]);
+    await pool.query(`UPDATE authoring_request SET status = 'DONE' WHERE id = $1`, [id]);
+    await 테스트수정점검(답());
+    expect((await 요청(id!)).discarded_at).not.toBeNull();
+    expect(await 보낼것('DM-1')).toEqual([]);
+  });
+
   it('닫기 사유 줄은 다시 실행이 통과해도 실패해도 이슈 상태를 변경하지 않고 댓글만 단다', async () => {
     이슈상태.set('DM-3', { state: 'closed', resolution: 'Test issue' });
     이슈상태.set('DM-4', { state: 'closed', resolution: 'Works as designed' });

@@ -114,11 +114,22 @@ export async function 닫기처리(연결: 닫기연결, 이슈: BTS이슈): Pro
   const 다른이슈 = new Set<string>();
   let 넣음 = 0;
   for (const 서비스 of 서비스들) {
-    // 닫은 줄에만 일을 건다 — 같은 알림이 다시 와도 짝 줄이 이미 닫혀 대기 줄이 겹치지 않는다
-    const 닫은: 짝줄[] = await 짝닫기(pool, 연결.projectId, 이슈.key, 서비스, 사유);
-    const 넣기 = await 대기열넣기(pool, 연결.projectId, 이슈.key, 서비스, 닫은, { id: null, 이름: null }, 결과.기록만);
-    넣음 += 넣기.넣음;
-    for (const k of 넣기.다른이슈) 다른이슈.add(k);
+    // 닫은 줄에만 일을 건다 — 같은 알림이 다시 와도 짝 줄이 이미 닫혀 대기 줄이 겹치지 않는다.
+    // 닫기와 넣기는 한 트랜잭션이다 — 넣다 깨지면 닫기도 물러 다시 온 알림이 다시 넣는다
+    const 손 = await pool.connect();
+    try {
+      await 손.query('BEGIN');
+      const 닫은: 짝줄[] = await 짝닫기(손, 연결.projectId, 이슈.key, 서비스, 사유);
+      const 넣기 = await 대기열넣기(손, 연결.projectId, 이슈.key, 서비스, 닫은, { id: null, 이름: null }, 결과.기록만);
+      await 손.query('COMMIT');
+      넣음 += 넣기.넣음;
+      for (const k of 넣기.다른이슈) 다른이슈.add(k);
+    } catch (e) {
+      await 손.query('ROLLBACK');
+      throw e;
+    } finally {
+      손.release();
+    }
   }
   for (const k of 다른이슈) await 댓글한번(연결.projectId, 이슈.key, `이 테스트는 ${k} 에서 이미 수정 중이에요`);
   if (넣음 > 0) await 댓글한번(연결.projectId, 이슈.key, 대기열글());

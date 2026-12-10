@@ -52,6 +52,11 @@ describe('테스트 수정 끝내기 결과 꼴', () => {
     expect(테스트수정결과맞나(묶음, { ...몸, files: [{ path: 'a', tcIds: [], outcome: 'DROPPED' }] })).toBe(false);
     expect(테스트수정결과맞나(묶음, { ...몸, files: [{ path: 'a', tcIds: [], outcome: 'IN_PR', why: 'BUDGET' }] })).toBe(false);
     expect(테스트수정결과맞나({ testFix: { issues: [] } }, 몸)).toBe(false);
+    // held 는 PR 에 든 파일의 까닭 모음이어야 하고 PR 에 든 파일이 없으면 자동 반영할 수 없다
+    const 바뀐파일 = [{ path: 'a', tcIds: ['X-1'], outcome: 'IN_PR', why: 'EXPECTED_CHANGED' }];
+    expect(테스트수정결과맞나(묶음, { ...몸, autoMerge: true, held: [], files: 바뀐파일, prdChanged: [] })).toBe(false);
+    expect(테스트수정결과맞나(묶음, { ...몸, autoMerge: false, held: ['EXPECTED_CHANGED'], files: 바뀐파일, prdChanged: ['REQ-1'] })).toBe(true);
+    expect(테스트수정결과맞나(묶음, { ...몸, autoMerge: true, held: [], files: [{ path: 'b', tcIds: ['X-2'], outcome: 'DROPPED', why: 'BUDGET' }] })).toBe(false);
   });
 });
 
