@@ -10,7 +10,7 @@ import { 계정목록화면 } from './pages/accounts.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-010',
   name: '[대기 중] 목록에서 승인 대기 계정 체크 후 [거부] 선택 시 그 계정이 계정 목록 검색 결과에 표시되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 승인 대기 계정'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

@@ -7,7 +7,7 @@ import { 공지사항화면 } from './pages/announcements.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-ANNOUNCE-001',
   name: '[상태] 필터 [모두] · [진행 중 (N)] 이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

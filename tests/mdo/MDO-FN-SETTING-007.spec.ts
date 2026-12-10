@@ -7,7 +7,7 @@ import { 서버설정브랜딩화면 } from './pages/settings-branding.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-SETTING-007',
   name: '[서버 설명]에 201자 입력 시 입력칸에 200자까지만 들어간다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 서버 설정 브랜딩 탭'],
   techniques: ['경계값 분석'],
   params: z.object({

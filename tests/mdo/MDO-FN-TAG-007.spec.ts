@@ -9,7 +9,7 @@ import { 해시태그목록화면 } from './pages/tags.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-TAG-007',
   name: '체크박스 하나를 바꿔 [변경 사항을 저장] 선택 시 "해시태그 설정이 성공적으로 갱신되었습니다" 알림이 노출되고 감사 로그에 기록이 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 해시태그'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

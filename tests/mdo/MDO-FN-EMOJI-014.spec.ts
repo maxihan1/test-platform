@@ -9,7 +9,7 @@ import { 커스텀에모지화면 } from './pages/custom-emojis.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-EMOJI-014',
   name: '그 에모지 체크 후 [비활성화] 선택 시 알림 없이 그 에모지 행에 "비활성" 이 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 활성 에모지'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

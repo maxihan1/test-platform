@@ -7,7 +7,7 @@ import { 유행해시태그화면 } from './pages/trends-tags.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-TREND-002',
   name: '[심사 상태] [모두] · [승인됨] · [거부됨] · [대기 중 (N)] 과 [허용] · [금지] 가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

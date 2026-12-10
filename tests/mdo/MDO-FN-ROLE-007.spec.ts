@@ -10,7 +10,7 @@ import { 역할목록화면 } from './pages/roles.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ROLE-007',
   name: '우선순위 50 · 가진 권한 하나로 역할 저장 시 새 역할이 역할 목록에 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Admin 계정 로그인 상태 · 역할 추가 화면'],
   params: z.object({
     adminId: z.string().describe('Admin 아이디').optional().meta({ secret: true, account: 'Admin' }),

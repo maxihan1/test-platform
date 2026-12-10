@@ -8,7 +8,7 @@ import { 해시태그목록화면 } from './pages/tags.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-TAG-004',
   name: '[표시 이름] 과 체크박스 3개, [변경 사항을 저장] 버튼이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

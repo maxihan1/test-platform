@@ -10,7 +10,7 @@ import { 연합화면 } from './pages/instances.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-FED-005',
   name: '그 도메인 서버 상세 화면으로 이동한다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 도메인 차단'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

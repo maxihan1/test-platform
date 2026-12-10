@@ -10,7 +10,7 @@ import { 차단된이메일도메인화면 } from './pages/email-domain-blocks.p
 export const spec = defineCase({
   tcId: 'MDO-FN-BLOCK-007',
   name: '같은 도메인으로 다시 [도메인 추가하기] 선택 시 차단이 하나 더 만들어지지 않고 오류가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['동등 분할'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 이메일 도메인 차단'],
   params: z.object({

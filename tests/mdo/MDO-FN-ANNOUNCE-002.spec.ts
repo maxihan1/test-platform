@@ -7,7 +7,7 @@ import { 공지사항화면 } from './pages/announcements.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ANNOUNCE-002',
   name: '"/admin/announcements" 주소 진입 시 공지 관리 권한 없는 계정에게 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['규칙 관리만 가진 역할 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

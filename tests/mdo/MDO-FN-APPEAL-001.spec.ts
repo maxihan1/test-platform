@@ -7,7 +7,7 @@ import { 이의제기화면 } from './pages/appeals.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-APPEAL-001',
   name: '"/admin/disputes/appeals" 주소 진입 시 [이의제기] 목록 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

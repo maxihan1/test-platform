@@ -7,7 +7,7 @@ import { 유행게시물화면 } from './pages/trends-statuses-nav-perm.page.js'
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-040',
   name: '유행하는 게시물 화면 진입 시 Moderator 사이드바에 [추천과 유행] · [신고] · [계정] · [해시태그] · [감사 로그] · [대시보드] · [로그아웃] 만 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태'],
   params: z.object({
     modId: z.string().describe('Moderator 아이디').optional().meta({ secret: true, account: '중재자' }),

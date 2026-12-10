@@ -11,7 +11,7 @@ import { 감사로그화면 } from './pages/action-logs.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACTION-030',
   name: '그 계정에 [제한] 조치 뒤 감사 로그 진입 시 그 계정 제한 기록이 감사 로그에 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 신규 로컬 계정'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

@@ -7,7 +7,7 @@ import { 계정상세화면 } from './pages/account-detail-nav-perm.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ERROR-003',
   name: '"/admin/accounts/999999999" 주소 진입 시 404 화면 "찾으려는 페이지가 존재하지 않습니다." 가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

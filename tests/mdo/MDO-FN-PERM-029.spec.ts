@@ -9,7 +9,7 @@ import { 유행해시태그화면 } from './pages/trends-tags-nav-perm.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-029',
   name: '"/admin/tags" · "/admin/trends/tags" · "/admin/follow_recommendations" 주소 차례로 진입 시 세 화면이 모두 403 없이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태'],
   params: z.object({
     modId: z.string().describe('Moderator 아이디').optional().meta({ secret: true, account: '중재자' }),

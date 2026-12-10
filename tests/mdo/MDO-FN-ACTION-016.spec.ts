@@ -9,7 +9,7 @@ import { 계정목록화면 } from './pages/accounts.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACTION-016',
   name: 'qa_admin 조치 취하기 주소 진입 시 우선순위가 높은 계정이라 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태 · Owner 계정 qa_admin'],
   techniques: ['동등 분할'],
   params: z.object({

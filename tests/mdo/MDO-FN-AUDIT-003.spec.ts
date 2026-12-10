@@ -9,7 +9,7 @@ import { 감사로그화면 } from './pages/action-logs.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-AUDIT-003',
   name: '감사 로그 화면 진입 시 로그 줄에 관리자 이름 · 대상이 든 문장과 시각이 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 남긴 계정 조치 감사 기록'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

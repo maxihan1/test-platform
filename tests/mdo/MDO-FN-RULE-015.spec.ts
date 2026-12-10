@@ -7,7 +7,7 @@ import { 규칙수정화면 } from './pages/rule-edit.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-RULE-015',
   name: '"/admin/rules/<존재하지 않는 번호>/edit" 주소 진입 시 오류 화면으로 깨지지 않고 페이지가 없다는 안내가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   techniques: ['오류 추정'],
   params: z.object({

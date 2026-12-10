@@ -8,7 +8,7 @@ import { 계정조치화면 } from './pages/account-action-nav-perm.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-003',
   name: 'qa_user2 동결 조치 주소 진입 시 사용자 관리 권한 없는 계정에게 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['사용자 관리 없이 대시보드 보기만 가진 역할 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

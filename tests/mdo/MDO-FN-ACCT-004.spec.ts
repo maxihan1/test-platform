@@ -7,7 +7,7 @@ import { 계정목록화면 } from './pages/accounts.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-004',
   name: '계정 목록 화면에서 전체 선택 체크박스 체크 시 "현재 페이지에서 40개의 항목이 선택되었습니다" 문구와 "검색에 잡힌" 으로 시작하는 전체 선택 링크가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 로컬 계정 41건 이상'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

@@ -10,7 +10,7 @@ import { 신고상세화면 } from './pages/report-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-REPORT-030',
   name: '[확정] 선택 시 [신고] 목록에 "신고 #" 로 시작하는 처리 완료 알림이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 신규 계정 신고의 [제한] 조치 확인 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

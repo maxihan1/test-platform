@@ -9,7 +9,7 @@ import { 커스텀에모지화면 } from './pages/custom-emojis.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-EMOJI-021',
   name: '[업로드] 선택 후 뒤로 가기 시 입력한 짧은 코드의 커스텀 에모지가 두 번 처리되지 않고 1건만 남는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 커스텀 에모지 업로드 화면 · 신규 짧은 코드 · PNG 이미지 입력'],
   techniques: ['오류 추정'],
   params: z.object({

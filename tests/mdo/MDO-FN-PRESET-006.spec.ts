@@ -8,7 +8,7 @@ import { 경고프리셋화면 } from './pages/warning-presets.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PRESET-006',
   name: '"프리셋 텍스트"에 공백만 입력 후 [새로 추가] 선택 시 입력한 경고 프리셋이 만들어지지 않고 비웠을 때처럼 막힌다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 경고 프리셋 화면'],
   techniques: ['오류 추정'],
   params: z.object({

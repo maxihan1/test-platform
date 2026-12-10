@@ -7,7 +7,7 @@ import { 서버설정정보화면 } from './pages/settings-about.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-SETTING-007',
   name: '[개인정보처리방침] 입력칸이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

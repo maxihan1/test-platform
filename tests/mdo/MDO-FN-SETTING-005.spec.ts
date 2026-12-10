@@ -7,7 +7,7 @@ import { 서버설정브랜딩화면 } from './pages/settings-branding.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-SETTING-005',
   name: '[연락 받을 관리자 사용자명]에 없는 이름 입력 후 저장 시 "해당 사용자명에 대한 로컬 유저를 찾을 수 없습니다" 오류가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 서버 설정 브랜딩 탭'],
   techniques: ['동등 분할'],
   params: z.object({

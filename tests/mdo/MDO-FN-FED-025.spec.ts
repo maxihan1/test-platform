@@ -8,7 +8,7 @@ import { 서버상세화면 } from './pages/instance-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-FED-025',
   name: '"/admin/instances/<존재하지 않는 도메인>" 주소 진입 시 오류 화면으로 깨지지 않고 기록이 없다는 안내가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['오류 추정'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({

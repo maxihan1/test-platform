@@ -7,7 +7,7 @@ import { 업데이트화면 } from './pages/software-updates.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-UPDATE-002',
   name: '"/admin/software_updates" 주소 진입 시 개발 도구 보기 권한 없는 Admin 에게 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Admin 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

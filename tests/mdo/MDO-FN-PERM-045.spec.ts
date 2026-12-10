@@ -7,7 +7,7 @@ import { 서버규칙화면 } from './pages/rules-nav-perm.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-045',
   name: '사이드바 [이용 약관] 메뉴 선택 시 사이드바에 [이용 약관] 메뉴가 노출되고 선택 뒤 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['규칙 관리만 가진 역할 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

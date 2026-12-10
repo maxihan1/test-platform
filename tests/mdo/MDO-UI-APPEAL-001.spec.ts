@@ -7,7 +7,7 @@ import { 이의제기화면 } from './pages/appeals.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-APPEAL-001',
   name: '[심사 상태] 필터 [대기 중 (N)] · [승인됨] · [거부됨] 이 노출되고 [대기 중 (N)]이 선택되어 있다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

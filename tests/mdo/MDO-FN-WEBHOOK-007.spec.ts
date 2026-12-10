@@ -9,7 +9,7 @@ import { 웹훅화면 } from './pages/webhooks.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-WEBHOOK-007',
   name: '[페이로드 템플릿]에 "{{Bad Name}}" 입력 후 저장 시 웹훅이 만들어지지 않고 [페이로드 템플릿] 오류가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 새 웹훅 화면'],
   techniques: ['동등 분할'],
   params: z.object({

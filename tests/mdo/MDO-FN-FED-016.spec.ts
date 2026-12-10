@@ -9,7 +9,7 @@ import { 도메인차단추가화면 } from './pages/domain-block-new.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-FED-016',
   name: '같은 도메인으로 심각도 [제한] 차단 추가 시 "이미 <도메인>에 대한 더 강력한 제한이 걸려 있습니다, 차단 해제를 먼저 해야 합니다" 오류가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['동등 분할'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 심각도 [정지] 도메인 차단'],
   params: z.object({

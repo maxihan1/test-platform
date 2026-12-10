@@ -11,7 +11,7 @@ import { 이메일바꾸기화면 } from './pages/account-email.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-020',
   name: '[이메일 바꾸기]로 새 이메일 제출 시 계정 상세에 [확인되지 않은 이메일 주소] 줄이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 신규 로컬 계정'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

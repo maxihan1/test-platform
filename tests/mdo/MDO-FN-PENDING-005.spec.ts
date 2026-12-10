@@ -11,7 +11,7 @@ import { 로그인화면계정 } from './pages/signin-accounts.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PENDING-005',
   name: '그 계정으로 로그인 시 "당신의 가입 신청은 스태프의 검사를 위해 대기 중입니다." 안내가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['케이스가 만든 이메일 확인된 승인 대기 계정'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

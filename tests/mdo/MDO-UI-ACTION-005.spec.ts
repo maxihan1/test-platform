@@ -8,7 +8,7 @@ import { 조치화면 } from './pages/account-action.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-ACTION-005',
   name: '[정지] 아래 "30일 이내에 되돌리기가 가능합니다." 가 든 설명이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

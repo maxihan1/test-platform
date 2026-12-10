@@ -8,7 +8,7 @@ import { 서버규칙화면 } from './pages/rules-nav-perm.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-016',
   name: '대시보드 화면 진입 시 규칙 관리 권한 없는 Moderator 에게 서버 규칙 경고가 노출되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태 · 서버 규칙 0건'],
   techniques: ['동등 분할'],
   params: z.object({

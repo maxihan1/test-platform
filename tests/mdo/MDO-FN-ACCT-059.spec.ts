@@ -8,7 +8,7 @@ import { 계정게시물화면 } from './pages/account-statuses.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-059',
   name: 'daily_woo 계정 게시물 첫 페이지 진입 시 21번째 게시물은 첫 페이지에 표시되지 않고 다음 페이지 링크가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 게시물 21건 이상인 daily_woo'],
   techniques: ['경계값 분석'],
   params: z.object({

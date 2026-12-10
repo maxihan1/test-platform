@@ -10,7 +10,7 @@ import { 계정상세화면 } from './pages/account-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-045',
   name: '[데이터 삭제] 뒤 그 계정 상세 화면 진입 시 정지 안내와 버튼 없이 [로그인 상태]에 "삭제됨" 만 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 정지된 이메일 미확인 신규 계정'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

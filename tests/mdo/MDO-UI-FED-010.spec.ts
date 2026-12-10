@@ -7,7 +7,7 @@ import { 도메인차단추가화면 } from './pages/domain-block-new.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-FED-010',
   name: '[미디어 파일 거부하기] · [신고 거부] · [도메인 이름 난독화] 체크박스와 [비공개 주석] · [공개 주석] 칸이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

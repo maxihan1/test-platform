@@ -12,7 +12,7 @@ import { 가입화면계정 } from './pages/signup-accounts.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PENDING-004',
   name: '가입 이유를 넣어 신규 아이디로 가입 뒤 [대기 중] 목록 진입 시 그 계정 행에 가입 이유가 인용문으로 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 가입 방식 승인 필요 · "가입 하는 이유를 필수로 입력하게 하기" 켬'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

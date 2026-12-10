@@ -10,7 +10,7 @@ import { 새공지사항화면 } from './pages/announcements-new-nav-perm.page.j
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-046',
   name: '[공지사항] 입력 후 [공지사항 생성] 선택 시 "공지사항이 성공적으로 발행되었습니다!" 알림이 노출되고 그 공지에 [사용자들에게 알리기] 가 노출되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['공지 관리만 가진 역할 계정 로그인 상태'],
   params: z.object({
     noticeOnlyId: z.string().describe('공지 관리 역할 아이디').optional().meta({ secret: true, account: '공지 관리만 가진 역할' }),

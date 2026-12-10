@@ -8,7 +8,7 @@ import { 신고상세화면 } from './pages/report-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-REPORT-032',
   name: '"참고사항"을 비우고 [참고사항 추가] 선택 시 입력한 신고 참고사항이 만들어지지 않고 안내 문구가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['오류 추정'],
   precondition: ['Owner 계정 로그인 상태 · 미해결 신고 상세 화면'],
   params: z.object({

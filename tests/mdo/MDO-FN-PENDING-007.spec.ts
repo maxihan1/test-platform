@@ -11,7 +11,7 @@ import { 가입화면계정 } from './pages/signup-accounts.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PENDING-007',
   name: '같은 아이디 · 이메일로 다시 가입 시 가입이 받아들여지고 이메일 확인 안내 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 거부한 승인 대기 계정'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

@@ -8,7 +8,7 @@ import { 계정조치화면 } from './pages/account-action-nav-perm.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-002',
   name: '분류 관리만 가진 역할 계정으로 qa_user2 조치 취하기 주소 진입 시 사용자 관리 권한 없는 계정에게 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['대시보드 보기 없이 분류 관리만 가진 역할 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

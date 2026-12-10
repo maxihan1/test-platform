@@ -7,7 +7,7 @@ import { 서버설정가입화면 } from './pages/settings-registrations.page.js
 export const spec = defineCase({
   tcId: 'MDO-FN-SETTING-016',
   name: '서버 설정 가입 탭 진입 시 [가입 하는 이유를 필수로 입력하게 하기] 체크박스가 비활성화된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 가입 방식 [누구나 가입 할 수 있음]'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

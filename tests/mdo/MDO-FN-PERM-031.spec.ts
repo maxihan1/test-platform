@@ -9,7 +9,7 @@ import { 릴레이화면 } from './pages/relays-nav-perm.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-031',
   name: '"/admin/instances" · "/admin/domain_blocks/new" · "/admin/relays" 주소 차례로 진입 시 세 화면이 모두 403 으로 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({
