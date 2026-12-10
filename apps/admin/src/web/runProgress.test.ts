@@ -157,7 +157,8 @@ describe('진행상황 — 프로시저', () => {
     const 결과 = 진행상황(다섯다안끝남, []);
 
     expect(결과.지나간것들).toEqual([]);
-    expect(결과.대기것들.map((i) => i.historyId)).toEqual([11, 13, 14, 15, 16]);
+    expect(결과.지금도는것들[0]?.항목.historyId).toBe(11);
+    expect(결과.대기것들.map((i) => i.historyId)).toEqual([12, 13, 14, 15, 16]);
   });
 
   it('프로시저가 아닌 항목끼리는 지나간 것이 없다', () => {

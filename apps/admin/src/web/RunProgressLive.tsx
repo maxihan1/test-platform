@@ -9,7 +9,7 @@ import { 실행남은글 } from './remainText.js';
 import { 제한경과글 } from './RunLiveCards.js';
 import { type 장면, type 진행줄, type 줄상태, 먼저온판정, 실행중화면, 실행정보띠 } from './RunLiveView.js';
 import { 막힌항목 } from './runFlow.js';
-import { type RunDetail, type 진행, type 도는것, 진행상황 } from './runProgress.js';
+import { type RunDetail, type 진행, type 도는것, 실행순, 진행상황 } from './runProgress.js';
 import { 장면칸 } from './TrialLive.js';
 import { 도는단계줄들 } from './trialView.js';
 import { PLATFORM_LABEL } from './ui.js';
@@ -29,18 +29,6 @@ function 상태of(항목: RunItemSummary, 지금: 진행): 줄상태 {
   if (먼저 !== undefined) return 먼저온판정(먼저);
   if (지금.지금도는것들.some((것) => 것.항목.historyId === 항목.historyId)) return 'run';
   return 지금.지나간것들.includes(항목) ? 'na' : 'wait';
-}
-
-/** 같은 프로시저는 처음 나온 자리에 모으고 그 안은 실행 차례대로 */
-function 실행순(items: RunItemSummary[]): RunItemSummary[] {
-  const 첫자리 = new Map<string, number>();
-  items.forEach((i, n) => {
-    const 키 = i.procId ?? `#${String(i.historyId)}`;
-    if (!첫자리.has(키)) 첫자리.set(키, n);
-  });
-  const 자리 = (i: RunItemSummary) => 첫자리.get(i.procId ?? `#${String(i.historyId)}`) ?? 0;
-  // 같은 프로시저를 반복하면 실행 단위(execId)가 둘 이상이다. 실행 단위끼리 모아야 회차가 섞이지 않는다
-  return [...items].sort((a, b) => 자리(a) - 자리(b) || (a.execId ?? 0) - (b.execId ?? 0) || (a.execSeq ?? 0) - (b.execSeq ?? 0));
 }
 
 /** 진행 조회는 지금 단계만 준다. 2초마다 받은 단계를 쌓아 지난 단계의 걸린 시간을 낸다 — 시험 실행이 1.5초마다 쌓는 것과 같다 */
