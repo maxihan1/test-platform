@@ -8,17 +8,14 @@ import { 뿌리잠그고 } from '../authoring/history.js';
 import { 한건 } from '../authoring/store.js';
 import { BTS부르기, type 부르기함수 } from './client.js';
 import { BTS요청자 } from './close.js';
-import { 게임수정요청자 } from './gameFixShared.js';
-import { type 걸린까닭, 걸린까닭읽기, 댓글한번 } from './testFix.js';
-import { 그만두기, 이슈확인, type 이슈자리 } from './testFixIssue.js';
+import { 게임수정요청자, 기획서변경읽기, 까닭글 } from './gameFixShared.js';
+import { 걸린까닭읽기 } from './testFix.js';
+import { 그만두기, 이슈확인, 종류칸, type 이슈자리 } from './testFixIssue.js';
+import { 댓글한번 } from './testFixQueue.js';
 import { 사람확인글 } from './testFixView.js';
 
-const 까닭글: Record<걸린까닭, string> = {
-  EXPECTED_CHANGED: '기대 결과가 변경됐어요',
-  VERIFY_FEWER: '확인 문장이 줄었어요',
-  MUTATION_MISSED: '일부러 고장 내 보기에서 찾지 못한 고장이 있어요',
-  NOT_MEASURED: '자동 반영 조건을 확인하지 못했어요',
-};
+// 기획서를 변경한 PR 은 사람이 반영한다 — 이슈에 댓글을 달 수 있는 사람이면 누구나 기대 결과 변경을 요구할 수 있다 ("테스트 수정 묶음" 6)
+const 기획서변경글 = '기획서가 변경돼 사람이 반영해야 해요';
 
 // 머지세우기가 막은 까닭 — 사람이 테스트 작성 화면에서 풀 일이다
 const 막힘글: Record<string, string> = {
@@ -33,8 +30,8 @@ async function db(): Promise<Pool> {
   return pool;
 }
 
-// issueKey 가 null 이면 게임 줄이다 — 이슈가 없어 댓글 대신 줄에 까닭을 적는다
-type 판정끝 = { 끝: 'AUTO' | null } | { 끝: 'PERSON'; projectId: number; issueKey: string | null; 까닭: string[] };
+// 이슈들이 비고 게임이 참이면 게임 줄이다 — 이슈가 없어 댓글 대신 줄에 까닭을 적는다. 묶음은 이슈가 여럿이다
+type 판정끝 = { 끝: 'AUTO' | null } | { 끝: 'PERSON'; projectId: number; 이슈들: string[]; 게임: boolean; 까닭: string[] };
 
 /**
  * 고침 작성(요청번호 — 끝난 그 실행)이 PR 을 연 뒤 한 번. 그 PR 의 병합 기다림 줄이 없으면(바퀴 전 요청 · 사람이 이슈를 옮김 · 이미 반영함) 아무것도 안 한다.
@@ -51,35 +48,42 @@ export async function 테스트수정병합판정(
   부르기: 부르기함수 = BTS부르기,
 ): Promise<'AUTO' | 'PERSON' | null> {
   const 걸림 = 걸린까닭읽기(결과);
-  // 반영을 세우기 전에 이슈를 다시 읽는다 — 사람이 옮겼으면 그만, Issue Bunker 에 못 닿으면 60초 점검이 다시 판정한다(testFixRerun.ts) (「테스트 수정 바퀴」 6)
-  if (걸림.length === 0) {
+  const 기획서 = 기획서변경읽기(결과).length > 0;
+  // 반영을 세우기 전에 이슈를 다시 읽는다 — 사람이 옮겼으면 그만, Issue Bunker 에 못 닿으면 60초 점검이 다시 판정한다(testFixRerun.ts) ("테스트 수정 바퀴" 6)
+  if (걸림.length === 0 && !기획서) {
     const 줄들 = (
       await (await db()).query<이슈자리 & { id: string }>(
-        `SELECT f.id, f.issue_key, l.base_url, l.bot_username, l.status_map
+        `SELECT f.id, f.issue_key, l.base_url, l.bot_username, l.status_map, l.resolution_map, ${종류칸}
            FROM bts_test_fix f LEFT JOIN bts_link l ON l.project_id = f.project_id
-          WHERE f.request_id = $1 AND f.pr_url = $2 AND f.state = 'WAIT_MERGE' AND f.merge IS NULL`,
+          WHERE f.request_id = $1 AND f.pr_url = $2 AND f.state = 'WAIT_MERGE' AND f.merge IS NULL ORDER BY f.id`,
         [뿌리번호, prUrl],
       )
     ).rows;
     if (줄들[0] === undefined) return null;
-    const 확인 = await 이슈확인(줄들[0], 부르기);
-    if (확인 === '다시') return null;
-    // 한 요청이 테스트 여럿을 고쳤으면 줄이 여럿이다 — 같은 이슈라 다 놓는다
-    if (확인 !== '이어감') {
-      for (const 줄 of 줄들) await 그만두기(줄.id, 확인.그만);
-      return null;
+    // 묶음은 이슈가 여럿이다 — 이슈마다 읽어 사람이 옮긴 이슈의 줄만 놓는다. 하나라도 못 닿으면 다음 점검에서 다시 본다
+    const 이슈별 = new Map<string | null, (이슈자리 & { id: string })[]>();
+    for (const 줄 of 줄들) 이슈별.set(줄.issue_key, [...(이슈별.get(줄.issue_key) ?? []), 줄]);
+    const 놓을: { id: string; 까닭: string }[] = [];
+    for (const 묶음 of 이슈별.values()) {
+      const 확인 = await 이슈확인(묶음[0]!, 부르기);
+      if (확인 === '다시') return null;
+      if (확인 !== '이어감') for (const 줄 of 묶음) 놓을.push({ id: 줄.id, 까닭: 확인.그만 });
     }
+    for (const x of 놓을) await 그만두기(x.id, x.까닭);
+    if (놓을.length === 줄들.length) return null;
   }
   const 판정 = await 뿌리잠그고(뿌리번호, async (손): Promise<판정끝> => {
-    const 줄 = (
+    const 적은 = (
       await 손.query<{ project_id: string; issue_key: string | null }>(
         `UPDATE bts_test_fix SET held = $3, updated_at = now() WHERE request_id = $1 AND pr_url = $2 AND state = 'WAIT_MERGE' AND merge IS NULL RETURNING project_id, issue_key`,
         [뿌리번호, prUrl, 걸림],
       )
-    ).rows[0];
+    ).rows;
+    const 줄 = 적은[0];
     if (줄 === undefined) return { 끝: null };
-    const 사람에게 = (까닭: string[]): 판정끝 => ({ 끝: 'PERSON', projectId: Number(줄.project_id), issueKey: 줄.issue_key, 까닭 });
-    if (걸림.length > 0) return 사람에게(걸림.map((k) => 까닭글[k]));
+    const 이슈들 = [...new Set(적은.flatMap((x) => (x.issue_key === null ? [] : [x.issue_key])))].sort();
+    const 사람에게 = (까닭: string[]): 판정끝 => ({ 끝: 'PERSON', projectId: Number(줄.project_id), 이슈들, 게임: 적은.some((x) => x.issue_key === null), 까닭 });
+    if (걸림.length > 0 || 기획서) return 사람에게([...걸림.map((k) => 까닭글[k]), ...(기획서 ? [기획서변경글] : [])]);
     const 행 = await 한건(요청번호, 손);
     if (행 === null) return { 끝: null };
     const { 누가, 이름 } = 줄.issue_key === null ? { 누가: 게임수정요청자.누가, 이름: 게임수정요청자.이름 } : BTS요청자(줄.issue_key);
@@ -94,8 +98,8 @@ export async function 테스트수정병합판정(
     return 사람에게([막힘글[세움.error] ?? '자동 반영을 세우지 못했어요']);
   });
   if (판정.끝 === 'PERSON') {
-    if (판정.issueKey === null) await 까닭적기(뿌리번호, 판정.까닭);
-    else await 댓글한번(판정.projectId, 판정.issueKey, `${사람확인글} — ${판정.까닭.join(' · ')}\n${prUrl}`);
+    if (판정.게임) await 까닭적기(뿌리번호, 판정.까닭);
+    for (const 키 of 판정.이슈들) await 댓글한번(판정.projectId, 키, `${사람확인글} — ${판정.까닭.join(' · ')}\n${prUrl}`);
   }
   return 판정.끝;
 }

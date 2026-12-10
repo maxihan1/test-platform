@@ -5,6 +5,7 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { 게임자동수정실행뒤 } from './gameFix.js';
+import { 정각묶기 } from './testFixBatch.js';
 import { 테스트수정PR열림 } from './testFix.js';
 import { 반영한사람적기, 자동반영실패, 테스트수정병합판정 } from './testFixMerge.js';
 import { 테스트수정반영뒤, 테스트수정실행뒤 } from './testFixRerun.js';
@@ -72,11 +73,13 @@ describe.skipIf(연결 === undefined)('게임 실패 자동 수정', () => {
   const 요청 = async (id: number) =>
     (await pool.query<{ params: Record<string, unknown>; requested_by: string; requested_by_name: string; kind: string; discarded_at: Date | null }>('SELECT params, requested_by, requested_by_name, kind, discarded_at FROM authoring_request WHERE id = $1', [id])).rows[0]!;
 
-  /** 조작 실패 두 건을 낸 끝난 실행으로 고침 요청을 세운다 */
+  /** 조작 실패 두 건을 낸 끝난 실행을 대기열에 넣고 다음 정각에 묶어 고침 요청을 세운다 */
   const 세운다 = async (tcIds: string[] = [케이스들[0]!, 케이스들[1]!]) => {
     const runId = await 실행(tcIds.map((tcId, i) => ({ tcId, error: i % 2 === 0 ? 찾지못함 : 시간초과 })));
-    const 번호 = await 게임자동수정실행뒤(runId);
-    return { runId, 번호: 번호! };
+    await 게임자동수정실행뒤(runId);
+    await 정각묶기(undefined, new Date(Date.now() + 3_600_000));
+    const 번호 = Number((await pool.query<{ id: string }>('SELECT max(request_id) AS id FROM bts_test_fix WHERE service_id = $1', [서비스])).rows[0]!.id);
+    return { runId, 번호 };
   };
   const PR = async (번호: number, 주소: string, 결과: Record<string, unknown>) => {
     await pool.query(`UPDATE authoring_request SET status = 'DONE', pr_url = $2, result = $3 WHERE id = $1`, [번호, 주소, 결과]);

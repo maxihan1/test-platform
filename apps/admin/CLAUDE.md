@@ -192,6 +192,7 @@
   - `XCQ` · `XCQB` (`chat/routes.test.ts`) · `XQK` · `XQKB` (`mcp/questionKey.test.ts` · `chat/dbFixture.ts` · `<접두사> 프로젝트` · `<접두사> 다른 프로젝트` · `<소문자>-me` · `-other` · `-linked` · `-agent`)
   - `XTX` (`db/test-fix-columns.test.ts`)
   - `XQF` (`bts/testFix.test.ts`)
+  - `XQH` (`bts/testFixBatch.test.ts`)
   - `XQG` (`bts/testFixMerge.test.ts`)
   - `XQR` (`bts/testFixRerun.test.ts`)
   - `XQZ` · `XQZW` · `XQZB` (`bts/gameFix.test.ts`)

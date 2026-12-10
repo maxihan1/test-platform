@@ -20,6 +20,7 @@ import { 재검증실패넘기기 } from './bugfix.js';
 import { 작전미확인인가 } from './gameFixShared.js';
 import { 프로시저재료읽기 } from './failProc.js';
 import { 보낼줄넣기 } from './outbox.js';
+import { 도는상태 } from './testFixIssue.js';
 
 async function db(): Promise<Pool> {
   const { pool } = await import('../db/index.js');
@@ -56,7 +57,10 @@ const 짝SQL = `
   SELECT c.issue_key, c.closed_at IS NULL AS open, c.resolution,
          EXISTS (SELECT 1 FROM authoring_request m JOIN authoring_request d ON d.id = m.source_id
                   WHERE m.service_id = c.service_id AND m.kind = 'MERGE' AND m.status = 'DONE' AND m.finished_at > c.closed_at
-                    AND d.result->'cases' @> jsonb_build_array(jsonb_build_object('tcId', c.tc_id))) AS released
+                    AND d.result->'cases' @> jsonb_build_array(jsonb_build_object('tcId', c.tc_id)))
+         -- 화면이 맞음은 닫힌 뒤 그 케이스의 테스트 수정 줄이 고치지 못하고 끝나도 풀린다 — 못 고친 테스트의 다음 실패를 신규 이슈로 올린다 ("테스트 수정 묶음" 8)
+         OR (c.resolution = 'SCREEN_RIGHT' AND EXISTS (SELECT 1 FROM bts_test_fix f WHERE f.service_id = c.service_id AND f.tc_id = c.tc_id AND f.env = c.env
+                                                         AND f.state IN ('FAILED', 'GAVE_UP', 'FLAKY') AND f.updated_at > c.closed_at)) AS released
     FROM bts_issue_case c
    WHERE c.service_id = $1 AND c.tc_id = $2 AND c.env = $3
    ORDER BY c.closed_at IS NULL DESC, c.closed_at DESC
@@ -233,7 +237,7 @@ async function 확인실행케이스(pool: Pool, runId: number, 서비스: numbe
   const 대상 = (await pool.query<{ tc_id: string }>('SELECT tc_id FROM bts_test_fix WHERE rerun_id = $1', [runId])).rows;
   if (대상.length === 0) return new Set();
   const 고치는중 = (
-    await pool.query<{ tc_id: string }>(`SELECT tc_id FROM bts_test_fix WHERE service_id = $1 AND env = $2 AND state IN ('FIXING', 'WAIT_MERGE', 'RERUNNING')`, [서비스, env])
+    await pool.query<{ tc_id: string }>(`SELECT tc_id FROM bts_test_fix WHERE service_id = $1 AND env = $2 AND state = ANY($3)`, [서비스, env, 도는상태])
   ).rows;
   return new Set([...대상, ...고치는중].map((r) => r.tc_id));
 }

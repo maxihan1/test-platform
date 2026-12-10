@@ -42,5 +42,40 @@ export function 케이스끝읽기(결과: unknown): 케이스끝[] | null {
   return r.success ? r.data : null;
 }
 
+/** 자동 반영에 걸린 까닭 — bts_test_fix.held 값 넷 (도메인/BTS §3.12 "테스트 수정 바퀴" 3) */
+export const 걸린까닭들 = ['EXPECTED_CHANGED', 'VERIFY_FEWER', 'MUTATION_MISSED', 'NOT_MEASURED'] as const;
+export type 걸린까닭 = (typeof 걸린까닭들)[number];
+
+/** 묶음 작성이 파일을 PR 에서 뺀 까닭 — 걸린 까닭 넷에 예산 초과 · 요구사항 없음이 는다. 둘은 DROPPED 에만 쓴다 (도메인/BTS §7 "테스트 수정 묶음") */
+export const 제외까닭들 = [...걸린까닭들, 'BUDGET', 'NO_REQ'] as const;
+export type 제외까닭 = (typeof 제외까닭들)[number];
+
+/** 까닭을 사람이 읽는 글로 — 이슈 댓글 · 줄 까닭에 쓴다 */
+export const 까닭글: Record<제외까닭, string> = {
+  EXPECTED_CHANGED: '기대 결과가 변경됐어요',
+  VERIFY_FEWER: '확인 문장이 줄었어요',
+  MUTATION_MISSED: '일부러 고장 내 보기에서 찾지 못한 고장이 있어요',
+  NOT_MEASURED: '자동 반영 조건을 확인하지 못했어요',
+  BUDGET: '시간 안에 수정하지 못했어요',
+  NO_REQ: '기획서에 그 요구사항이 없어요',
+};
+
+/** result.testFix.files — 맡은 케이스가 든 파일마다 PR 에 넣었나 · 뺐나. DROPPED 는 까닭이 꼭 차고, IN_PR 의 까닭은 비었거나 EXPECTED_CHANGED 다 */
+export const 파일끝틀 = z.array(
+  z
+    .object({ path: z.string(), tcIds: z.array(z.string()), outcome: z.enum(['IN_PR', 'DROPPED']), why: z.enum(제외까닭들).optional() })
+    .refine((f) => (f.outcome === 'DROPPED' ? f.why !== undefined : f.why === undefined || f.why === 'EXPECTED_CHANGED')),
+);
+export type 파일끝 = z.infer<typeof 파일끝틀>[number];
+
+/** result.testFix.prdChanged — 이 PR 이 수정한 요구사항 번호. 비었으면 테스트만 수정한 PR 이다 */
+export const 기획서변경틀 = z.array(z.string());
+
+/** 끝내기 result 의 기획서 변경 번호 — 칸이 없거나 꼴이 틀리면 빈 목록 */
+export function 기획서변경읽기(결과: unknown): string[] {
+  const r = 기획서변경틀.safeParse((결과 as { testFix?: { prdChanged?: unknown } } | null)?.testFix?.prdChanged);
+  return r.success ? r.data : [];
+}
+
 /** 한 실행에서 맡는 조작 실패 수 상한 — 넘으면 빌드나 폰이 깨진 것으로 보고 안 세운다(2026-11-20 GAME-F5-12 시작 질문 — RUN 21154 284건에서 5건) */
 export const 맡을상한 = 10;

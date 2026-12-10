@@ -4,14 +4,12 @@
 import type { Pool, PoolClient } from 'pg';
 
 import { 사슬식, 최신식 } from '../authoring/chainSql.js';
-import { 열린작성 } from '../authoring/openRoots.js';
 import { 버리기 } from '../authoring/stop.js';
-import { 줄세우기 } from '../authoring/store.js';
 import { findItem } from '../execution/queries.js';
 import { 종류조건 } from '../execution/runKind.js';
 import { 잠그고 } from '../prd/store.js';
 import { 게임줄끝내기 } from './gameFixRerun.js';
-import { type 게임고침, 게임수정요청자, 맡을상한, type 조작실패, type 케이스끝, 케이스끝읽기, 작전미확인인가 } from './gameFixShared.js';
+import { 맡을상한, type 조작실패, type 케이스끝, 케이스끝읽기, 작전미확인인가 } from './gameFixShared.js';
 import { 도는상태 } from './testFixIssue.js';
 import type { 줄 } from './testFixRerun.js';
 
@@ -107,8 +105,8 @@ async function 맡을까(손: PoolClient, 서비스: number, tcId: string, env: 
 }
 
 /**
- * 실행이 끝날 때마다 부른다(dispatcher). 맡을 조작 실패가 있으면 고침 요청 하나를 세우고 그 번호를, 아니면 null.
- * 열린 작성이 있으면 안 세운다 — 사람 확인을 기다리는 앞 자동 수정도 열린 작성이다. 맡을 케이스가 상한을 넘으면 하나도 안 세운다
+ * 실행이 끝날 때마다 부른다(dispatcher). 맡을 조작 실패를 대기열(QUEUED 줄)에 넣고 넣은 수를, 맡을 것이 없으면 null.
+ * 작성은 세우지 않는다 — 정각 묶기(testFixBatch.ts)가 열린 작성이 없을 때 묶는다(도메인/BTS §3.12 "테스트 수정 묶음" 1 · 2). 맡을 케이스가 상한을 넘으면 하나도 안 넣는다
  */
 export async function 게임자동수정실행뒤(runId: number): Promise<number | null> {
   const pool = await db();
@@ -122,26 +120,16 @@ export async function 게임자동수정실행뒤(runId: number): Promise<number
   if (후보.length === 0) return null;
   const 서비스 = Number(실행.service_id);
   return 잠그고(서비스, async (손) => {
-    if ((await 열린작성(서비스, 손)).length > 0) return null;
-    const 넣음: 게임고침['cases'] = [];
-    const 줄들: number[] = [];
+    let 넣음 = 0;
     for (const c of 후보) {
       if (!(await 맡을까(손, 서비스, c.tcId, 실행.env))) continue;
-      const 줄 = await 손.query<{ id: string }>(
-        `INSERT INTO bts_test_fix (project_id, issue_key, service_id, tc_id, env, failed_run, failure) VALUES ($1, NULL, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING RETURNING id`,
+      const 줄 = await 손.query(
+        `INSERT INTO bts_test_fix (project_id, issue_key, service_id, tc_id, env, failed_run, failure, state) VALUES ($1, NULL, $2, $3, $4, $5, $6, 'QUEUED') ON CONFLICT DO NOTHING`,
         [실행.project_id, 서비스, c.tcId, 실행.env, runId, c.failure],
       );
-      if (줄.rows[0] === undefined) continue;
-      줄들.push(Number(줄.rows[0].id));
-      넣음.push({ runId, tcId: c.tcId, env: 실행.env, failure: c.failure });
+      넣음 += 줄.rowCount ?? 0;
     }
-    if (넣음.length === 0) return null;
-    const 번호 = await 줄세우기(
-      { 서비스, kind: 'AUTHOR', 기획서: null, 값: { prdApply: true, testFix: { auto: true, cases: 넣음, note: '' }, decision: { after: [], count: 넣음.length } }, 누가: 게임수정요청자.누가, 이름: 게임수정요청자.이름 },
-      손,
-    );
-    await 손.query('UPDATE bts_test_fix SET request_id = $2, updated_at = now() WHERE id = ANY($1::bigint[])', [줄들, 번호]);
-    return 번호;
+    return 넣음 === 0 ? null : 넣음;
   });
 }
 

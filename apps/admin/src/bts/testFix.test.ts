@@ -1,4 +1,4 @@
-// BTS 「테스트 수정」 바퀴 앞 절반 — 맡기(다시 읽기 · 옮긴 사람 · 담당자) · 한 번만 · 떠나면 놓기 · PR 열림 필드 · 댓글 (도메인/BTS 「테스트 수정 바퀴」 1 · 2)
+// BTS "테스트 수정" 바퀴 앞 절반 — 맡기(다시 읽기 · 옮긴 사람 · 담당자 · 대기열) · 한 번만 · 떠나면 놓기 · PR 열림 필드 · 댓글 (도메인/BTS "테스트 수정 바퀴" 1 · 2 · "테스트 수정 묶음" 1)
 // 결과 꼴 검사는 늘, 나머지는 DATABASE_URL 이 있을 때만 돈다
 
 import { Pool } from 'pg';
@@ -6,6 +6,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import type { BTS이슈, 부르기함수 } from './client.js';
 import { 걸린까닭읽기, 테스트수정PR열림, 테스트수정결과맞나, 테스트수정처리 } from './testFix.js';
+import { 시도기억비우기, 정각묶기 } from './testFixBatch.js';
+import { 대기열글 } from './testFixQueue.js';
 
 describe('테스트 수정 끝내기 결과 꼴', () => {
   it('testFix 줄이고 고친 곳 · 다시 돌린 횟수가 꼴에 맞을 때만', () => {
@@ -38,6 +40,18 @@ describe('테스트 수정 끝내기 결과 꼴', () => {
     expect(걸린까닭읽기({ testFix: { ...몸, autoMerge: false, held: ['MUTATION_MISSED', 'MUTATION_MISSED'] } })).toEqual(['MUTATION_MISSED']);
     expect(걸린까닭읽기({ testFix: 몸 })).toEqual(['NOT_MEASURED']);
     expect(걸린까닭읽기(null)).toEqual(['NOT_MEASURED']);
+  });
+
+  it('묶음 요청은 issues 로 받고 파일마다 판정 · 기획서 변경 · 케이스 끝을 싣는다 — 기획서를 변경했으면 autoMerge 는 false 다', () => {
+    const 묶음 = { testFix: { issues: [{ issueKey: 'DM-1', from: 'TEST_FIX', note: '' }], cases: [] } };
+    const 몸 = { summary: '고쳤어요', reruns: 1 };
+    const 파일 = [{ path: 'tests/x/a.spec.ts', tcIds: ['X-1'], outcome: 'IN_PR' }, { path: 'tests/x/b.spec.ts', tcIds: ['X-2'], outcome: 'DROPPED', why: 'BUDGET' }];
+    expect(테스트수정결과맞나(묶음, { ...몸, autoMerge: true, held: [], files: 파일, prdChanged: [], cases: [{ tcId: 'X-2', outcome: 'NOT_FOUND' }] })).toBe(true);
+    expect(테스트수정결과맞나(묶음, { ...몸, autoMerge: false, held: [], prdChanged: ['REQ-001'] })).toBe(true);
+    expect(테스트수정결과맞나(묶음, { ...몸, autoMerge: true, held: [], prdChanged: ['REQ-001'] })).toBe(false);
+    expect(테스트수정결과맞나(묶음, { ...몸, files: [{ path: 'a', tcIds: [], outcome: 'DROPPED' }] })).toBe(false);
+    expect(테스트수정결과맞나(묶음, { ...몸, files: [{ path: 'a', tcIds: [], outcome: 'IN_PR', why: 'BUDGET' }] })).toBe(false);
+    expect(테스트수정결과맞나({ testFix: { issues: [] } }, 몸)).toBe(false);
   });
 });
 
@@ -83,8 +97,8 @@ describe.skipIf(연결 === undefined)('Issue Bunker 테스트 수정 맡기', ()
           }
         : { status: 기록 ?? 500, json: null };
     }
-    if (경로.endsWith('/comments')) return { status: 200, json: { data: [{ body: '실제 폰에서만 새 창을 못 띄웁니다' }] } };
-    return { status: 200, json: { data: { key: 'DM-1', summary: '주문 실패', description: '테스트 쪽 문제' } } };
+    if (경로.endsWith('/comments')) return { status: 200, json: { data: [{ body: '실제 폰에서만 새 창을 못 띄웁니다', authorId: 'u-qa' }] } };
+    return { status: 200, json: { data: { key: 'DM-1', currentStateKey: 'fix', summary: '주문 실패', description: '테스트 쪽 문제' } } };
   };
 
   beforeAll(async () => {
@@ -126,21 +140,24 @@ describe.skipIf(연결 === undefined)('Issue Bunker 테스트 수정 맡기', ()
     await pool.end();
   });
 
-  it('「테스트 수정」으로 옮기면 맡는다 — 고침 요청 · 옮긴 사람 · 담당자 「QA Hub AI」 · 짝 줄은 연 채로, 같은 알림이 또 와도 한 번', async () => {
+  it('"테스트 수정"으로 옮기면 대기열에 넣는다 — 작성은 안 세우고 옮긴 사람 · 담당자 "QA Hub AI" · 대기열 댓글 · 짝 줄은 연 채로, 같은 알림이 또 와도 한 번', async () => {
     await 짝넣기('DM-1', 'XQF-FN-001');
-    const { 요청들: [id], 기록만 } = await 테스트수정처리(이은(), 이슈('DM-1'), 옮김, 답());
-    expect(기록만).toEqual([]);
-    const 행 = await 요청(id!);
-    expect(행).toMatchObject({ kind: 'AUTHOR', requested_by: 'bts', requested_by_name: 'Issue Bunker DM-1' });
-    expect(행.params).toMatchObject({ prdApply: true, testFix: { issueKey: 'DM-1', cases: [{ runId: 실행, tcId: 'XQF-FN-001', env: 'qa' }] }, decision: { count: 1 } });
-    expect((행.params.testFix as { note: string }).note).toContain('실제 폰에서만 새 창을 못 띄웁니다');
-    expect(await 줄('DM-1')).toEqual([expect.objectContaining({ tc_id: 'XQF-FN-001', state: 'FIXING', moved_by: 'QA 김', moved_by_id: 'u-qa', request_id: String(id) })]);
+    expect(await 테스트수정처리(이은(), 이슈('DM-1'), 옮김, 답())).toEqual({ 요청들: [], 기록만: [] });
+    expect(await 줄('DM-1')).toEqual([expect.objectContaining({ tc_id: 'XQF-FN-001', state: 'QUEUED', moved_by: 'QA 김', moved_by_id: 'u-qa', request_id: null })]);
     expect(await 짝열림('DM-1')).toBe(true);
-    expect(await 보낼것('DM-1')).toEqual([{ kind: 'ASSIGN', payload: { assigneeId: 'bot-1' } }]);
-    // 다시 온 알림은 새로 세우지 않고 담당자만 다시 넣는다 — 줄을 세운 뒤 깨졌어도 담당자가 바뀌게(이미 그 사람이면 보낼 줄이 건너뛴다)
+    expect(await 보낼것('DM-1')).toEqual([
+      { kind: 'ASSIGN', payload: { assigneeId: 'bot-1' } },
+      { kind: 'COMMENT', payload: { body: expect.stringMatching(/^대기열에 넣었어요\. 다음 정각\(\d\d:00\)에 수정을 시작해요/) } },
+    ]);
+    // 다시 온 알림은 새로 넣지 않고 담당자만 다시 넣는다 — 줄을 넣은 뒤 깨졌어도 담당자가 바뀌게(이미 그 사람이면 보낼 줄이 건너뛴다)
     expect(await 테스트수정처리(이은(), 이슈('DM-1'), 옮김, 답())).toEqual({ 요청들: [], 기록만: [] });
     expect(await 줄('DM-1')).toHaveLength(1);
-    expect((await 보낼것('DM-1')).map((r) => r.kind)).toEqual(['ASSIGN', 'ASSIGN']);
+    expect((await 보낼것('DM-1')).map((r) => r.kind)).toEqual(['ASSIGN', 'COMMENT', 'ASSIGN']);
+  });
+
+  it('대기열 댓글의 정각은 한국 시각 다음 정각이다', () => {
+    expect(대기열글(new Date('2026-12-11T04:10:00Z'))).toContain('다음 정각(14:00)');
+    expect(대기열글(new Date('2026-12-11T14:59:59Z'))).toContain('다음 정각(00:00)');
   });
 
   it('알림이 그 상태로 옮긴 것이 아니거나 다시 읽은 이슈가 그 상태가 아니면 아무것도 안 한다', async () => {
@@ -154,13 +171,12 @@ describe.skipIf(연결 === undefined)('Issue Bunker 테스트 수정 맡기', ()
   it('변경 기록을 BTS 가 바빠 못 읽으면 던지고 아무것도 안 세운다 — 권한 · 없음(4xx)은 옮긴 사람 없이 간다', async () => {
     await expect(테스트수정처리(이은(), 이슈('DM-2'), 옮김, 답(503))).rejects.toThrow('DM-2');
     expect(await 줄('DM-2')).toEqual([]);
-    const { 요청들 } = await 테스트수정처리(이은(), 이슈('DM-2'), 옮김, 답(403));
-    expect(요청들).toHaveLength(1);
-    expect(await 줄('DM-2')).toEqual([expect.objectContaining({ moved_by: null, moved_by_id: null, state: 'FIXING' })]);
-    expect(await 보낼것('DM-2')).toEqual([{ kind: 'ASSIGN', payload: { assigneeId: 'bot-1' } }]);
+    await 테스트수정처리(이은(), 이슈('DM-2'), 옮김, 답(403));
+    expect(await 줄('DM-2')).toEqual([expect.objectContaining({ moved_by: null, moved_by_id: null, state: 'QUEUED' })]);
+    expect((await 보낼것('DM-2')).map((r) => r.kind)).toEqual(['ASSIGN', 'COMMENT']);
     // whoami 가 4xx 면 담당자 바꾸기만 건너뛴다 — 알림을 503 으로 끝없이 되돌리지 않는다
     expect(await 테스트수정처리(이은(), 이슈('DM-2'), 옮김, 답(404))).toEqual({ 요청들: [], 기록만: [] });
-    expect(await 보낼것('DM-2')).toHaveLength(1);
+    expect(await 보낼것('DM-2')).toHaveLength(2);
   });
 
   it('사람이 올린 이슈는 맡지 않고 한 번만 알린다 · 다른 이슈가 이미 고치는 테스트는 그 이슈 키를 알린다', async () => {
@@ -190,17 +206,24 @@ describe.skipIf(연결 === undefined)('Issue Bunker 테스트 수정 맡기', ()
       [붙은],
     );
     await 짝넣기('DM-5', 'XQF-FN-004');
-    const { 요청들: [id] } = await 테스트수정처리(이은(), 이슈('DM-5'), 옮김, 답());
-    expect((await 요청(id!)).params.testFix).toMatchObject({ cases: [{ runId: 붙은, tcId: 'XQF-FN-004', env: 'qa' }] });
+    await 테스트수정처리(이은(), 이슈('DM-5'), 옮김, 답());
+    // 다른 이슈의 대기 줄은 빼고 묶는다
+    await pool.query(`UPDATE bts_test_fix SET state = 'GAVE_UP' WHERE service_id = $1 AND state = 'QUEUED' AND issue_key <> 'DM-5'`, [서비스]);
+    시도기억비우기();
+    const [id] = await 정각묶기(답(), new Date(Date.now() + 3_600_000));
+    expect((await 요청(id!)).params.testFix).toMatchObject({ cases: [{ issueKey: 'DM-5', runId: 붙은, tcId: 'XQF-FN-004', env: 'qa' }] });
+    await pool.query('UPDATE authoring_request SET discarded_at = now() WHERE id = $1', [id]);
+    await pool.query(`UPDATE bts_test_fix SET state = 'GAVE_UP' WHERE request_id = $1`, [id]);
   });
 
   it('PR 이 열리면 줄을 병합 기다림으로 두고 댓글 뒤에 필드를 넣는다 — 같은 PR 로 또 끝나면 한 번, 바퀴 전 요청은 댓글만', async () => {
+    await pool.query(`UPDATE bts_test_fix SET state = 'FIXING', request_id = (SELECT max(id) FROM authoring_request WHERE service_id = $1) WHERE service_id = $1 AND issue_key = 'DM-1'`, [서비스]);
     const 뿌리 = Number((await 줄('DM-1'))[0]!.request_id);
     const 고침 = { serviceId: 서비스, params: { testFix: { issueKey: 'DM-1' } } };
     const 주소 = 'https://github.com/o/r/pull/77';
     expect(await 테스트수정PR열림(고침, 뿌리, 주소, { testFix: { summary: '새 창 대신 지금 page.request 를 써요', reruns: 3 } })).toBe(true);
     expect(await 줄('DM-1')).toEqual([expect.objectContaining({ state: 'WAIT_MERGE', pr_url: 주소, summary: '새 창 대신 지금 page.request 를 써요' })]);
-    expect((await 보낼것('DM-1')).filter((r) => r.kind !== 'ASSIGN')).toEqual([
+    expect((await 보낼것('DM-1')).filter((r) => r.kind !== 'ASSIGN' && !String(r.payload.body).startsWith('대기열'))).toEqual([
       { kind: 'COMMENT', payload: { body: `테스트 수정 PR 을 열었어요 — 새 창 대신 지금 page.request 를 써요\n${주소}` } },
       { kind: 'FIELD', payload: { customFields: { qahub_test_fix_pr: 주소 } } },
     ]);
