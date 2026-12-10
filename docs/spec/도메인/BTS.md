@@ -783,6 +783,7 @@ POST /mcp
 #   — 형태가 틀리면 지금처럼 400 BAD_RESULT { detail: 'testFix' } 다. files 가 없는 결과는 이전 버전 에이전트로 보고 PR 하나를 통째로 판정한다(지금 규칙)
 # 자동 수정 표시 응답(GET /api/catalog/cases autoFix · /:tcId autoFix · GET /api/runs/:runId/failures autoFix · autoFixing)의 state 에 QUEUED 가 는다
 #   — 화면은 QUEUED 를 실행 중인 줄과 같이 다루고 상태 글만 "수정 대기 중"이다. PASSED 줄만 세는 autoFixCount · 표시 · 필터는 그대로다
+# 서버 쪽(알림 수신 · 정각 묶기가 세우는 params · result.testFix 읽기와 형태 검사 · QUEUED 표시)은 반영 완료 (2026-12-11, TFB-F1 — apps/admin/src/bts/testFixQueue.ts · testFixBatch.ts · testFixDrop.ts). files · prdChanged 를 싣는 에이전트 쪽은 TFB-F2 다
 ```
 
 ```
