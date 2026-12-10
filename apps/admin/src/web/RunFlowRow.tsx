@@ -214,7 +214,7 @@ function 실패펼침({ g, 깨진, runId, env, items, columns, device, 권한 }:
         <판정꼬리표 judgment={c.judgment} />
         {고치는중 === 'FAILED' || 고치는중 === 'GAVE_UP' ? (
           <span className="fix-tag">{t('자동 수정 실패')}</span>
-        ) : 고치는중 === 'FIXING' || 고치는중 === 'WAIT_MERGE' || 고치는중 === 'RERUNNING' ? (
+        ) : 고치는중 === 'QUEUED' || 고치는중 === 'FIXING' || 고치는중 === 'WAIT_MERGE' || 고치는중 === 'RERUNNING' ? (
           <span className="fix-tag">{t('자동 수정 중')}</span>
         ) : null}
       </div>

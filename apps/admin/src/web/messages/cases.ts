@@ -207,6 +207,7 @@ export const 케이스말: Record<string, string> = {
   '사람이 반영': 'Applied by a person',
   '변경 내용 보기': 'View changes',
   '확인§자동수정': 'Verified',
+  '수정 대기 중': 'Waiting to fix',
   '테스트를 수정하는 중': 'Fixing the test',
   '반영을 기다리는 중': 'Waiting to apply',
   '반영을 기다리는 중 — 사람 확인이 필요합니다': 'Waiting to apply — needs a person to check',

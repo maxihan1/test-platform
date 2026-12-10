@@ -10,6 +10,8 @@ export const 조작실패말 = { notFound: '요소를 찾지 못함', timeout: '
 /** PASSED 가 아닌 줄의 지금 상태 한 줄 */
 function 상태글(줄: 자동수정상세, t: ReturnType<typeof use말>): string {
   switch (줄.state) {
+    case 'QUEUED':
+      return t('수정 대기 중');
     case 'FIXING':
       return t('테스트를 수정하는 중');
     case 'WAIT_MERGE':

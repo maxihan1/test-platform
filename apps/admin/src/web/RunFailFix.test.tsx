@@ -99,6 +99,12 @@ describe('게임 실패 자동 수정 — 도는 중 · 통과 못 하고 끝남
     expect(screen.getByRole('link', { name: '작성 요청 #8801' }).getAttribute('href')).toBe('#/authoring/8801');
   });
 
+  it('대기열에서 정각을 기다리면 머리에 "자동 수정 중" · 자동 수정 줄은 수정 대기 중이다', async () => {
+    await 카드그리기(중({ state: 'QUEUED', requestId: null }));
+    expect(document.querySelector('.fc-card .fc-head .fix-tag')?.textContent).toBe('자동 수정 중');
+    expect(document.querySelector('.fc-judged')?.textContent).toMatch(/^수정 대기 중/);
+  });
+
   it('작성 요청 번호가 아직 없으면 줄표를 매달지 않는다', async () => {
     await 카드그리기(중({ requestId: null }));
     expect(document.querySelector('.fc-judged')?.textContent).toMatch(/^에이전트가 테스트를 수정하는 중입니다 \(/);
