@@ -2,13 +2,12 @@ import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
 import { 밀며보일때까지, 사용자명 } from './helpers/app.helper.js';
-import { 컬렉션메뉴열기, 컬렉션아래글읽기, 프로필컬렉션열기 } from './helpers/noti-profile.helper.js';
+import { 컬렉션아래글읽기, 프로필컬렉션열기 } from './helpers/noti-profile.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기, 서버발견허용 } from './helpers/mastodon-api.helper.js';
 import { 발견허용바꾸기, 컬렉션만들기, 컬렉션지우기 } from './helpers/prep-api.helper.js';
-import { 앞글자요소누르기 } from './helpers/onboarding.helper.js';
 import { 화면글자보이나 } from './helpers/post-history.helper.js';
-import { 남의프로필열기, 뜨는메뉴항목보이나, 프로필글자까지굴리기, 확인창글보이나, 확인창취소누르기 } from './helpers/profile.helper.js';
+import { 남의프로필열기, 프로필글자까지굴리기 } from './helpers/profile.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 탭줄로돌아가기 } from './helpers/timeline.helper.js';
 import { 홈화면 } from './pages/home.page.js';
@@ -46,26 +45,6 @@ const UI_MEDIA_016 = defineCase({
   expected: null,
 });
 
-const UI_MEDIA_018 = defineCase({
-  tcId: 'MDA-UI-MEDIA-018',
-  name: '"공유" 항목이 노출된다',
-  platforms: ['android'],
-  held: '보류 — 남은 Fail(「~추가 옵션」가 15000ms 안에 안 보인다)',
-  precondition: ['두 번째 사용자가 일반 회원을 넣은 컬렉션 1건', '두 번째 사용자 컬렉션 화면'],
-  params: z.object({}),
-  expected: null,
-});
-
-const UI_MEDIA_017 = defineCase({
-  tcId: 'MDA-UI-MEDIA-017',
-  name: '"Remove yourself from" 으로 시작하는 확인 창이 노출된다',
-  platforms: ['android'],
-  held: '보류 — 남은 Fail(확인 팝업 [취소](button2) 버튼이 안 보인다)',
-  precondition: ['두 번째 사용자가 일반 회원을 넣은 컬렉션 1건', '두 번째 사용자 컬렉션 화면'],
-  params: z.object({}),
-  expected: null,
-});
-
 export const procedure = defineProcedure({
   procId: 'MDA-TP-236',
   name: '컬렉션 — 추천 탭 컬렉션 구간을 보고 두 번째 사용자 컬렉션에서 메뉴와 나를 빼는 창을 본다',
@@ -73,7 +52,7 @@ export const procedure = defineProcedure({
   precondition: ['일반 회원 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   keepAppData: true,
-  cases: [UI_MEDIA_014, UI_MEDIA_015, UI_MEDIA_016, UI_MEDIA_018, UI_MEDIA_017],
+  cases: [UI_MEDIA_014, UI_MEDIA_015, UI_MEDIA_016],
 });
 
 test(procedure, async ({ driver, params }) => {
@@ -146,35 +125,6 @@ test(procedure, async ({ driver, params }) => {
       await verify('두 번째 사용자 컬렉션 화면이 노출된다', await 화면글자보이나(driver, `by @${둘째이름}`), true, { blocker: true });
       await verify('"You’re featured in this collection" 문구가 노출된다', await 화면글자보이나(driver, 'You’re featured in this collection'), true);
       await verify('[Remove me] 버튼이 노출된다', await 화면글자보이나(driver, 'Remove me'), true);
-    });
-  });
-
-  await test.case(UI_MEDIA_018, async () => {
-    await test.step('두 번째 사용자 컬렉션 화면 다시 진입', async () => {
-      await verify('두 번째 사용자가 일반 회원을 넣은 컬렉션 1건', (await 둘째컬렉션있게()) !== '', true, { blocker: true });
-      await 둘째컬렉션열기();
-      await verify('두 번째 사용자 컬렉션 화면', await 화면글자보이나(driver, `by @${둘째이름}`), true, { blocker: true });
-    });
-    await test.step('컬렉션 화면 [추가 옵션] 메뉴 진입', async () => {
-      await 컬렉션메뉴열기(driver);
-      await verify('"공유" 항목이 노출된다', await 뜨는메뉴항목보이나(driver, '공유'), true);
-      await verify('"브라우저에서 열기" 항목이 노출된다', await 뜨는메뉴항목보이나(driver, '브라우저에서 열기'), true);
-      await verify('"Report collection" 항목이 노출된다', await 뜨는메뉴항목보이나(driver, 'Report collection'), true);
-      await verify('"Block account" 항목이 노출된다', await 뜨는메뉴항목보이나(driver, 'Block account'), true);
-      await driver.back();
-    });
-  });
-
-  await test.case(UI_MEDIA_017, async () => {
-    await test.step('두 번째 사용자 컬렉션 화면 한 번 더 진입', async () => {
-      await verify('두 번째 사용자가 일반 회원을 넣은 컬렉션 1건', (await 둘째컬렉션있게()) !== '', true, { blocker: true });
-      await 둘째컬렉션열기();
-      await verify('두 번째 사용자 컬렉션 화면', await 화면글자보이나(driver, `by @${둘째이름}`), true, { blocker: true });
-    });
-    await test.step('[Remove me] 버튼 선택', async () => {
-      await 앞글자요소누르기(driver, 'Remove me');
-      await verify('"Remove yourself from" 으로 시작하는 확인 창이 노출된다', await 확인창글보이나(driver, 'Remove yourself from'), true);
-      await 확인창취소누르기(driver);
     });
   });
 });

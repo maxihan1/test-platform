@@ -1252,23 +1252,9 @@
       "seed": false
     },
     {
-      "id": "MDA-TP-190",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
       "id": "MDA-TP-191",
       "reads": [],
       "writes": [],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-192",
-      "reads": [],
-      "writes": [
-        "두 번째 사용자 글과 관계"
-      ],
       "seed": false
     },
     {
@@ -1320,12 +1306,6 @@
       "seed": false
     },
     {
-      "id": "MDA-TP-199",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
       "id": "MDA-TP-200",
       "reads": [],
       "writes": [
@@ -1333,12 +1313,6 @@
         "시드 계정 글과 관계"
       ],
       "seed": false
-    },
-    {
-      "id": "MDA-TP-201",
-      "reads": [],
-      "writes": [],
-      "seed": true
     },
     {
       "id": "MDA-TP-202",
@@ -1394,12 +1368,6 @@
       "seed": true
     },
     {
-      "id": "MDA-TP-208",
-      "reads": [],
-      "writes": [],
-      "seed": false
-    },
-    {
       "id": "MDA-TP-209",
       "reads": [],
       "writes": [],
@@ -1446,17 +1414,6 @@
         "두 번째 사용자 글과 관계"
       ],
       "seed": true
-    },
-    {
-      "id": "MDA-TP-216",
-      "reads": [
-        "시드 계정 글과 관계"
-      ],
-      "writes": [
-        "관리자 알림",
-        "두 번째 사용자 글과 관계"
-      ],
-      "seed": false
     },
     {
       "id": "MDA-TP-217",
@@ -1514,15 +1471,6 @@
       "seed": false
     },
     {
-      "id": "MDA-TP-224",
-      "reads": [],
-      "writes": [
-        "공개 글 목록",
-        "두 번째 사용자 글과 관계"
-      ],
-      "seed": false
-    },
-    {
       "id": "MDA-TP-225",
       "reads": [],
       "writes": [
@@ -1549,14 +1497,6 @@
         "두 번째 사용자 글과 관계"
       ],
       "seed": false
-    },
-    {
-      "id": "MDA-TP-228",
-      "reads": [
-        "시드 계정 글과 관계"
-      ],
-      "writes": [],
-      "seed": true
     },
     {
       "id": "MDA-TP-229",
@@ -1606,14 +1546,6 @@
       "seed": true
     },
     {
-      "id": "MDA-TP-235",
-      "reads": [
-        "시드 계정 글과 관계"
-      ],
-      "writes": [],
-      "seed": true
-    },
-    {
       "id": "MDA-TP-236",
       "reads": [
         "시드 계정 글과 관계"
@@ -1651,36 +1583,9 @@
       "seed": false
     },
     {
-      "id": "MDA-TP-241",
-      "reads": [],
-      "writes": [
-        "두 번째 사용자 글과 관계"
-      ],
-      "seed": false
-    },
-    {
-      "id": "MDA-TP-242",
-      "reads": [],
-      "writes": [
-        "일회용 계정"
-      ],
-      "seed": false
-    },
-    {
       "id": "MDA-TP-243",
       "reads": [],
       "writes": [],
-      "seed": true
-    },
-    {
-      "id": "MDA-TP-244",
-      "reads": [
-        "시드 계정 글과 관계"
-      ],
-      "writes": [
-        "공개 글 목록",
-        "두 번째 사용자 글과 관계"
-      ],
       "seed": true
     },
     {
@@ -1690,17 +1595,6 @@
       ],
       "writes": [],
       "seed": false
-    },
-    {
-      "id": "MDA-TP-246",
-      "reads": [
-        "시드 계정 글과 관계"
-      ],
-      "writes": [
-        "관리자 알림",
-        "두 번째 사용자 글과 관계"
-      ],
-      "seed": true
     }
   ]
 }

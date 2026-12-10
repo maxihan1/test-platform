@@ -2,7 +2,7 @@ import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { 될때까지 } from '@platform/kit/parts';
 import { z } from 'zod';
 
-import { 누르고떠있는창글읽기, 떠있는창글읽기, 서버 } from './helpers/app.helper.js';
+import { 누르고떠있는창글읽기, 서버 } from './helpers/app.helper.js';
 import { 스낵바사라질때까지 } from './helpers/noti-profile.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기 } from './helpers/mastodon-api.helper.js';
@@ -10,16 +10,6 @@ import { 남의알림종되돌리기, 남의프로필열기, 알림종끄기, �
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 홈화면 } from './pages/home.page.js';
 import { 프로필화면 } from './pages/profile.page.js';
-
-const UI_PROFILE_037 = defineCase({
-  tcId: 'MDA-UI-PROFILE-037',
-  name: '"Posts and boosts" 문구가 노출된다',
-  platforms: ['android'],
-  precondition: ['hana_photo 프로필 [타임라인] 탭'],
-  held: '보류 — 프로필 [필터] 메뉴가 별도 창에 그려져 화면 구조에 [Show replies] · [Show boosts] 항목이 없다',
-  params: z.object({}),
-  expected: null,
-});
 
 const FN_PROFILE_020 = defineCase({
   tcId: 'MDA-FN-PROFILE-020',
@@ -49,7 +39,7 @@ export const procedure = defineProcedure({
   precondition: ['일반 회원 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   keepAppData: true,
-  cases: [FN_PROFILE_020, FN_PROFILE_021, UI_PROFILE_037],
+  cases: [FN_PROFILE_020, FN_PROFILE_021],
 });
 
 test(procedure, async ({ driver, params }) => {
@@ -99,22 +89,6 @@ test(procedure, async ({ driver, params }) => {
       await verify('앱 로그에 daily_woo 알림 종 끄기 요청이 남는다', await 될때까지(driver, 앱로그에팔로우요청있나, 10_000), true);
       if (스낵바 === '') await verify.unread('"받지 않게 될 것입니다."로 끝나는 스낵바가 노출된다', '선택 직후 뜬 스낵바가 금방 사라져 글을 못 읽었다');
       else await verify('"받지 않게 될 것입니다."로 끝나는 스낵바가 노출된다', 스낵바.trim().endsWith('받지 않게 될 것입니다.'), true);
-    });
-  });
-
-  await test.case(UI_PROFILE_037, async () => {
-    await test.step('[Posts and boosts] 머리까지 스크롤', async () => {
-      await 남의프로필열기(driver, 'hana_photo');
-      await verify('hana_photo 프로필 [타임라인] 탭', await 프로필.탭선택됐나('타임라인'), true, { blocker: true });
-      await 프로필.필터머리까지굴리기();
-      await verify('"Posts and boosts" 문구가 노출된다', await 프로필.필터머리읽기(), 'Posts and boosts');
-      await verify('[Posts and boosts] 옆에 필터 버튼이 노출된다', await 프로필.필터버튼보이나(), true);
-    });
-    await test.step('[Posts and boosts] 필터 버튼 선택', async () => {
-      await 프로필.필터버튼누르기();
-      await verify('[Show replies] 체크 항목이 노출된다', await 떠있는창글읽기(driver, 'Show replies', 5_000), 'Show replies');
-      await verify('[Show boosts] 체크 항목이 노출된다', await 떠있는창글읽기(driver, 'Show boosts', 5_000), 'Show boosts');
-      await driver.back();
     });
   });
 });

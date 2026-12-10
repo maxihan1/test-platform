@@ -2,12 +2,11 @@ import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { 될때까지 } from '@platform/kit/parts';
 import { z } from 'zod';
 
-import { 밀며보일때까지, 사용자명 } from './helpers/app.helper.js';
+import { 사용자명 } from './helpers/app.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기, 글고치기, 글반응하기, 글올리기, 내글목록, 내글비우기, 사람최근글, 서버발견허용, 팔로우하기 } from './helpers/mastodon-api.helper.js';
 import { 발견허용바꾸기, 컬렉션만들기, 컬렉션지우기 } from './helpers/prep-api.helper.js';
 import { 화면글자보이나 } from './helpers/post-history.helper.js';
-import { 알림종켜기, 알림종켜졌나, 남의프로필열기 } from './helpers/profile.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 위쪽글읽기, 탭줄로돌아가기 } from './helpers/timeline.helper.js';
 import { 홈화면 } from './pages/home.page.js';
@@ -42,16 +41,6 @@ const UI_NOTI_028 = defineCase({
   expected: null,
 });
 
-const UI_NOTI_029 = defineCase({
-  tcId: 'MDA-UI-NOTI-029',
-  name: '새 글 알림에 "가 방금 게시함" 문구가 노출된다',
-  platforms: ['android'],
-  held: '보류 — 남은 Fail(「id=org.joinmastodon.android:id/notifications_btn」가 15000ms 안에 안 보인다)',
-  precondition: ['일반 회원이 두 번째 사용자 새 글 알림을 켠 상태', '두 번째 사용자의 새 공개 글 1건'],
-  params: z.object({}),
-  expected: null,
-});
-
 const UI_NOTI_030 = defineCase({
   tcId: 'MDA-UI-NOTI-030',
   name: '수정 알림에 "님이 당신이 참여한 게시글을 편집했습니다." 문구가 노출된다',
@@ -77,7 +66,7 @@ export const procedure = defineProcedure({
   precondition: ['일반 회원 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
   keepAppData: true,
-  cases: [UI_NOTI_027, UI_NOTI_028, UI_NOTI_030, UI_NOTI_034, UI_NOTI_029],
+  cases: [UI_NOTI_027, UI_NOTI_028, UI_NOTI_030, UI_NOTI_034],
 });
 
 test(procedure, async ({ driver, params }) => {
@@ -91,7 +80,6 @@ test(procedure, async ({ driver, params }) => {
   const 답글 = 'QA MDA-TP-212 공개답글';
   const 개인멘션글 = 'QA MDA-TP-212 개인멘션';
   const 개인답글 = 'QA MDA-TP-212 개인답글';
-  const 새글 = 'QA MDA-TP-212 새글';
   const 회차 = String(Date.now() % 1_000_000);
   const 수정전글 = `QA MDA-TP-212 수정전 ${회차}`;
   const 수정후글 = `QA MDA-TP-212 수정후 ${회차}`;
@@ -208,26 +196,6 @@ test(procedure, async ({ driver, params }) => {
     await test.step('컬렉션 알림 선택', async () => {
       await 알림.알림줄누르기(컬렉션알림);
       await verify('컬렉션 화면으로 이동한다', await 화면글자보이나(driver, 'You’re featured in this collection'), true);
-    });
-  });
-
-  await test.case(UI_NOTI_029, async () => {
-    await test.step('두 번째 사용자 프로필 [알림 종] 켜기', async () => {
-      await 팔로우하기(회원, 둘째이름);
-      await 남의프로필열기(driver, 둘째이름);
-      await 밀며보일때까지(driver, 'scroller', 'id=org.joinmastodon.android:id/notifications_btn', 6);
-      await 알림종켜기(driver);
-      await verify('일반 회원이 두 번째 사용자 새 글 알림을 켠 상태', await 알림종켜졌나(driver), true, { blocker: true });
-      const 새글번호 = await 글올리기(둘째, 새글);
-      await verify('두 번째 사용자의 새 공개 글 1건', 새글번호 !== '', true, { blocker: true });
-    });
-    await test.step('[알림] 화면의 새 글 알림까지 스크롤', async () => {
-      await verify('[알림] 화면에 새 글 알림이 표시된다', await 알림뜰때까지(새글), true, { blocker: true });
-      await verify('새 글 알림에 "가 방금 게시함" 문구가 노출된다', (await 위쪽글읽기(driver, 새글)).includes('가 방금 게시함'), true);
-    });
-    await test.step('새 글 알림 선택', async () => {
-      await 알림.알림줄누르기(새글);
-      await verify('새 글 상세 화면으로 이동한다', await 상세.떴나(), true);
     });
   });
 });

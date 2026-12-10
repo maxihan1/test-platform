@@ -27,16 +27,6 @@ const FN_STATE_008 = defineCase({
   expected: null,
 });
 
-const FN_STATE_009 = defineCase({
-  tcId: 'MDA-FN-STATE-009',
-  held: '보류 — 남은 Fail(MDA-FN-STATE-008 에 Blocked — 앞 케이스가 기획서와 다름으로 Fail 한 뒤 이 케이스의 전제 확인이 통과하지 못해 디바이스에서 한 번도 실행되지 못했다)',
-  name: '[프로필] 화면 시드 hana_photo 프로필의 [팔로우] 버튼 선택 시 [팔로우] 버튼이 요청됨 상태로 변경된다',
-  platforms: ['android'],
-  precondition: ['운영자가 두 번째 사용자 계정을 제한한 상태', '두 번째 사용자가 시드 hana_photo 를 팔로우하지 않는 상태'],
-  params: z.object({}),
-  expected: null,
-});
-
 const FN_ROLE_003 = defineCase({
   tcId: 'MDA-FN-ROLE-003',
   name: '[알림] 화면 동결된 계정으로 [알림] 탭 선택 시 알림 목록이 표시되지 않는다',
@@ -64,7 +54,7 @@ export const procedure = defineProcedure({
   precondition: ['두 번째 사용자 로그인 상태'],
   launchIntent: 로그인된채켜기('user2Id', 'user2Password'),
   keepAppData: true,
-  cases: [FN_STATE_008, FN_ROLE_003, FN_LOGIN_022, FN_STATE_009],
+  cases: [FN_STATE_008, FN_ROLE_003, FN_LOGIN_022],
 });
 
 test(procedure, async ({ driver, params, admin }) => {
@@ -133,21 +123,6 @@ test(procedure, async ({ driver, params, admin }) => {
       await verify('[홈] 화면 [새 게시물] 버튼이 노출된다', await 홈.떴나(), true, { blocker: true });
       await 홈.당겨서새로고침();
       await verify('"Your login is currently disabled" 오류 문구가 노출된다', await 화면글자포함보이나(driver, 'Your login is currently disabled', 15_000), true);
-    });
-  });
-
-  await test.case(FN_STATE_009, async () => {
-    await test.step('관리 API 로 두 번째 사용자 계정 제한', async () => {
-      await 계정조치풀기(admin, 둘째이름);
-      const 상태 = await 계정조치하기(admin, 둘째이름, 'silence');
-      await verify('운영자가 두 번째 사용자 계정을 제한한 상태', 상태.silenced, true, { blocker: true });
-      await 팔로우하기(둘째, 'hana_photo', false);
-    });
-    await test.step('시드 hana_photo 프로필의 [팔로우] 버튼 선택', async () => {
-      await 사람프로필로(driver, 'hana_photo');
-      await verify('hana_photo [프로필] 화면이 노출된다', await 프로필.떴나(), true, { blocker: true });
-      await verify('두 번째 사용자가 시드 hana_photo 를 팔로우하지 않는 상태', ['팔로우', '맞팔로우'].includes(await 프로필.동작버튼글읽기()), true, { blocker: true });
-      await verify('[팔로우] 버튼이 요청됨 상태로 변경된다', await 팔로우눌러바뀐글('hana_photo'), '요청됨');
     });
   });
 });

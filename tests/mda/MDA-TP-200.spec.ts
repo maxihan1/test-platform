@@ -5,7 +5,6 @@ import { z } from 'zod';
 import { 추천줄읽기, 팔로잉모두풀기 } from './helpers/invite-onboard.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기, 서버검색포함, 서버발견허용, 서버팔로잉수 } from './helpers/mastodon-api.helper.js';
-import { 목록앞글자모아세기 } from './helpers/onboarding.helper.js';
 import { 누르고진행창글읽기, 발견설정켜두기, 서버창글들, 첫사용안내열기, 첫사용프로필설정열기 } from './helpers/signup.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 홈화면 } from './pages/home.page.js';
@@ -42,28 +41,6 @@ const FN_ONBOARD_027 = defineCase({
   expected: null,
 });
 
-const FN_ONBOARD_024 = defineCase({
-  tcId: 'MDA-FN-ONBOARD-024',
-  name: '[내게 맞는 홈 피드 꾸미기] 화면 추천 계정 목록 끝까지 스크롤 시 추천 계정이 40명 표시된다',
-  platforms: ['android'],
-  precondition: ['[내게 맞는 홈 피드 꾸미기] 화면', '추천 대상 계정 40명'],
-  techniques: ['경계값 분석'],
-  held: '보류 — 준비 불가(환경 한계): 추천 대상 계정 40명 — 추천 대상은 웹 관리 화면에만 있는 서버 설정이고 시드는 42명이다 (해 본 것: 20261208013427955-둘러보기-추천계정-끝까지.json · 둘러보기 [추천] 탭을 끝까지 밀어 추천 계정 보기 1번)',
-  params: z.object({}),
-  expected: null,
-});
-
-const FN_ONBOARD_025 = defineCase({
-  tcId: 'MDA-FN-ONBOARD-025',
-  name: '[내게 맞는 홈 피드 꾸미기] 화면 추천 대상 41명 상태에서 추천 계정 목록 끝까지 스크롤 시 추천 계정이 40명 표시된다',
-  platforms: ['android'],
-  precondition: ['[내게 맞는 홈 피드 꾸미기] 화면', '추천 대상 계정 41명'],
-  techniques: ['경계값 분석'],
-  held: '보류 — 준비 불가(환경 한계): 추천 대상 계정 41명 — 추천 대상은 웹 관리 화면에만 있는 서버 설정이고 시드는 42명이다 (해 본 것: 20261208013427955-둘러보기-추천계정-끝까지.json · 둘러보기 [추천] 탭을 끝까지 밀어 추천 계정 보기 1번)',
-  params: z.object({}),
-  expected: null,
-});
-
 export const procedure = defineProcedure({
   procId: 'MDA-TP-200',
   name: '첫 사용 안내 — 팔로우 추천 목록을 보고 모두 팔로우로 프로필 설정에 가서 발견 가능을 끈다',
@@ -71,7 +48,7 @@ export const procedure = defineProcedure({
   precondition: ['가입 직후 계정 로그인 상태'],
   keepAppData: true,
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
-  cases: [UI_ONBOARD_011, FN_ONBOARD_026, FN_ONBOARD_027, FN_ONBOARD_024, FN_ONBOARD_025],
+  cases: [UI_ONBOARD_011, FN_ONBOARD_026, FN_ONBOARD_027],
 });
 
 test(procedure, async ({ driver, params }) => {
@@ -138,22 +115,6 @@ test(procedure, async ({ driver, params }) => {
         return !검색포함;
       }, 15_000);
       await verify('가입 직후 계정의 검색 포함 설정이 꺼짐으로 조회된다', 검색포함, false);
-    });
-  });
-
-  await test.case(FN_ONBOARD_024, async () => {
-    await test.step('추천 계정 목록 끝까지 스크롤', async () => {
-      await 첫사용안내열기(driver);
-      await verify('[내게 맞는 홈 피드 꾸미기] 화면', await 꾸미기.떴나(), true, { blocker: true });
-      await verify('추천 계정이 40명 표시된다', await 목록앞글자모아세기(driver, '@', 20), 40);
-    });
-  });
-
-  await test.case(FN_ONBOARD_025, async () => {
-    await test.step('추천 대상 41명 상태에서 추천 계정 목록 끝까지 스크롤', async () => {
-      await 첫사용안내열기(driver);
-      await verify('[내게 맞는 홈 피드 꾸미기] 화면', await 꾸미기.떴나(), true, { blocker: true });
-      await verify('추천 계정이 40명 표시된다', await 목록앞글자모아세기(driver, '@', 20), 40);
     });
   });
 });
