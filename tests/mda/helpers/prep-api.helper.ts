@@ -90,6 +90,13 @@ export async function 컬렉션지우기(누구: 계정, 번호: string): Promis
   if (코드 !== 404 && (코드 < 200 || 코드 >= 300)) throw new Error(`DELETE /api/v1/collections/${번호} 실패 — HTTP ${String(코드)} ${JSON.stringify(값).slice(0, 200)}`);
 }
 
+export async function 프로필글바꾸기(누구: 계정, 값: { 표시이름?: string; 자기소개?: string }): Promise<void> {
+  await api<unknown>(누구, 'PATCH', '/api/v1/accounts/update_credentials', {
+    ...(값.표시이름 !== undefined && { display_name: 값.표시이름 }),
+    ...(값.자기소개 !== undefined && { note: 값.자기소개 }),
+  });
+}
+
 export async function 발견허용바꾸기(누구: 계정, 켜기: boolean): Promise<boolean> {
   return (await api<{ discoverable?: boolean | null }>(누구, 'PATCH', '/api/v1/accounts/update_credentials', { discoverable: 켜기 })).discoverable === true;
 }

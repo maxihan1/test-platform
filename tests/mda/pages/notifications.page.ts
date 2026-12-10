@@ -74,8 +74,9 @@ export class 알림화면 {
     await 누르기(this.driver, 알림화면.모두읽음);
   }
 
-  async 제외조건버튼보이나(시간 = 10_000): Promise<boolean> {
-    return 뜰때까지(this.driver, 알림화면.제외조건, 시간);
+  async 제외조건이름읽기(시간 = 10_000): Promise<string> {
+    if (!(await 뜰때까지(this.driver, 알림화면.제외조건, 시간))) return '';
+    return (await this.driver.$(알림화면.제외조건).getAttribute('content-desc')) ?? '';
   }
 
   async 제외조건누르기(): Promise<void> {

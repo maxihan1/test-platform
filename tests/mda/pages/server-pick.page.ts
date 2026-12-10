@@ -1,5 +1,5 @@
 import type { AppDriver } from '@platform/kit/app';
-import { 글자들, 될때까지, 뜰때까지, 보이나, 요소안에서밀기, 움직이는화면에서, 칸비우기, 칸에적기, 키보드완료 } from '@platform/kit/parts';
+import { 글자들, 될때까지, 뜰때까지, 보이나, 요소안에서밀기, 움직이는화면에서, 칸비우기, 칸에적기, 키보드완료, 포커스칸에치기 } from '@platform/kit/parts';
 
 import { 꾸러미, 앱id } from '../helpers/app.helper.js';
 import { 부모안요소들읽기, 부모안클래스 } from '../helpers/locator.helper.js';
@@ -21,6 +21,7 @@ export class 서버고르기화면 {
   static readonly 초대안내 = 앱id('supporting_text');
   static readonly 초대창다음 = 'id=android:id/button1';
   static readonly 초대창취소 = 'id=android:id/button2';
+  static readonly 빈안내 = 앱id('empty_text');
 
   constructor(private readonly driver: AppDriver) {}
 
@@ -68,6 +69,12 @@ export class 서버고르기화면 {
     await 칸에적기(await this.driver.$(서버고르기화면.서버칸).getElement(), 글);
   }
 
+  async 서버칸에치기(글: string): Promise<void> {
+    if (!(await 뜰때까지(this.driver, 서버고르기화면.서버칸, 10_000))) throw new Error('서버 입력칸이 안 보인다');
+    await this.driver.$(서버고르기화면.서버칸).click();
+    await 포커스칸에치기(this.driver, 글);
+  }
+
   async 서버칸비우기(): Promise<void> {
     await 칸비우기(await this.driver.$(서버고르기화면.서버칸).getElement());
   }
@@ -100,9 +107,13 @@ export class 서버고르기화면 {
     return 모은것;
   }
 
-  async 서버이름들(): Promise<string[]> {
-    if (!(await 뜰때까지(this.driver, 서버고르기화면.서버이름, 15_000))) return [];
+  async 서버이름들(시간 = 15_000): Promise<string[]> {
+    if (!(await 뜰때까지(this.driver, 서버고르기화면.서버이름, 시간))) return [];
     return 글자들(this.driver, 서버고르기화면.서버이름);
+  }
+
+  async 빈안내보이나(): Promise<boolean> {
+    return 보이나(this.driver, 서버고르기화면.빈안내);
   }
 
   async 맨위서버이름읽기(시간 = 15_000): Promise<string> {

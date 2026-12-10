@@ -40,6 +40,18 @@ export async function 안드로이드버전(driver: AppDriver): Promise<number> 
   return typeof 판 === 'string' ? Number.parseInt(판, 10) || 0 : 0;
 }
 
+export async function 앱로그비우기(driver: AppDriver): Promise<void> {
+  await driver.getLogs('logcat');
+}
+
+export async function 앱로그줄기다리기(driver: AppDriver, 조각들: readonly string[], 시간 = 15_000): Promise<boolean> {
+  const 줄들: string[] = [];
+  return 될때까지(driver, async () => {
+    줄들.push(...(await driver.getLogs('logcat')).map((줄) => JSON.stringify(줄)));
+    return 줄들.some((줄) => 조각들.every((조각) => 줄.includes(조각)));
+  }, 시간);
+}
+
 export function 못찾음인가(err: unknown): boolean {
   return err instanceof Error && /찾지 못했다|no such element|could not be located/i.test(err.message);
 }
