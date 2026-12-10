@@ -15,6 +15,8 @@ import type { 파일글 } from './authoring-check-proc.js';
 import { 도우미자리, 읽기, 줄번호 } from './authoring-check-smell.js';
 import { 백틱벗기기, 표읽기 } from './authoring-md-table.js';
 import { 케이스조각들 } from './authoring-proc-pieces.js';
+import { 맵줄가르기 } from '../apps/admin/src/prd/appRoute.js';
+import { 새맵줄이름 } from './authoring-app-route.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
 const 부른이름 = (c: ts.CallExpression): string => (ts.isPropertyAccessExpression(c.expression) ? c.expression.name.text : ts.isIdentifier(c.expression) ? c.expression.text : '');
@@ -194,6 +196,24 @@ export function 다름에기댄시작(케이스파일들: readonly 파일글[], 
 
 export interface 지침결과 { 이름: string; ok: boolean; 줄들: string[]; 머리?: string; 경고?: boolean }
 
+/** app-route.json 의 줄을 업로드 전에 서버와 같은 규칙으로 본다 — 틀린 줄은 업로드에서 빠진다(MDA #16416 rows.20.fromKey). 파일이 없으면 null */
+function 맵줄형식(자료: string): 지침결과 | null {
+  const 글 = 안전히읽기(자료, 새맵줄이름, 4 * 1024 * 1024);
+  if (글 === null) return null;
+  let 줄들: string[];
+  try {
+    const 몸 = JSON.parse(글) as Record<string, Record<string, unknown>[] | undefined>;
+    줄들 = 맵줄가르기(몸).틀린.map((d) => {
+      const [칸, i, 필드] = d.split('.');
+      const v = 필드 === undefined ? undefined : 몸[칸 ?? '']?.[Number(i)]?.[필드];
+      return `${새맵줄이름} ${d}${typeof v === 'string' ? ` — ${필드} "${v.slice(0, 80)}"` : ''}`;
+    });
+  } catch {
+    줄들 = [`${새맵줄이름} 을 JSON 으로 못 읽었다`];
+  }
+  return { 이름: '앱 조작 맵 줄 형식', ok: 줄들.length === 0, 줄들, 머리: '서버 규칙(apps/admin/src/prd/appRoute.ts 맵줄가르기)과 같다. 글 칸은 빈 값 · 앞뒤 공백 · " · " " → " · 줄바꿈 · 앞뒤 ·→ 를 받지 않고 열쇠 칸은 200자까지다' };
+}
+
 
 /**
  * 빠른 검사 `마지막` 모드가 앱 자료 폴더가 있을 때 부른다. kit 부품은 폴더 전체를 막고, 사라지는 문구는 이번에 변경된 케이스 파일만 막고 나머지는 경고한다.
@@ -232,5 +252,7 @@ export function 앱지침결과(트리: string, 표: string, 폴더: string, 바
 
   const 경고 = 앱주소경고(파일들);
   if (경고.length > 0) 결과들.push({ 이름: '앱 순서 주소 · 밀기 반복', ok: true, 경고: true, 줄들: 경고 });
+  const 맵 = 맵줄형식(자료);
+  if (맵 !== null) 결과들.push(맵);
   return 결과들;
 }

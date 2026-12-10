@@ -179,4 +179,19 @@ describe('앱지침결과', () => {
     expect(r['사라지는 문구 근거']).toEqual({ ok: true, 경고: false, 수: 0 });
     expect(r['사라지는 문구 근거(앞 작성 케이스)']).toEqual({ ok: true, 경고: true, 수: 2 });
   });
+
+  it('app-route.json 의 줄을 서버와 같은 규칙으로 보고 틀린 줄을 막는다 — 없으면 항목도 없다 (MDA #16416 rows.20.fromKey)', () => {
+    const 부르기 = () => 앱지침결과(트리, 'docs/cases/X.md', 'x', [], 자료, undefined, undefined, new Set());
+    expect(부르기().some((x) => x.이름 === '앱 조작 맵 줄 형식')).toBe(false);
+    writeFileSync(join(자료, 'app-route.json'), JSON.stringify({ rows: [
+      { kind: 'SETUP', fromKey: '글 올리기', action: '상태 만들기', status: 'OK', helper: '준비' },
+      { kind: 'SETUP', fromKey: '글 올리기 · 지우기', action: '상태 만들기', status: 'OK', helper: '준비' },
+    ] }));
+    const 줄 = 부르기().find((x) => x.이름 === '앱 조작 맵 줄 형식');
+    expect(줄?.ok).toBe(false);
+    expect(줄?.줄들).toEqual(['app-route.json rows.1.fromKey — fromKey "글 올리기 · 지우기"']);
+    writeFileSync(join(자료, 'app-route.json'), '{깨짐');
+    expect(부르기().find((x) => x.이름 === '앱 조작 맵 줄 형식')?.줄들).toEqual(['app-route.json 을 JSON 으로 못 읽었다']);
+    rmSync(join(자료, 'app-route.json'));
+  });
 });
