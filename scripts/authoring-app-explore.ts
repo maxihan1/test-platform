@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { 맵줄가르기 } from '../apps/admin/src/prd/appRoute.js';
 import { 어드민키 } from './authoring-game-state.js';
 
 import { 앱배움자리 } from './authoring-app-learned.js';
@@ -127,7 +128,7 @@ export function 앱탐색줄(표: 앱목표표, 비밀: readonly string[]): stri
 }
 
 /**
- * 이번 작성이 적은 줄(app-route.json — PUT app-route 본문)을 올린다. 꼴이 틀려 서버가 거절하면(400) `틀림` — 체크포인트가 그것으로 멈춘다.
+ * 이번 작성이 적은 줄(app-route.json — PUT app-route 본문)을 올린다. 꼴이 틀려 서버가 거절하면(400) `틀림` — 체크포인트가 그것으로 멈춘다. 서버는 줄 하나가 틀려도 본문 전체를 거절해서 틀린 줄만 빼고 올리고 그것도 `틀림` 으로 알린다(MDA #16416).
  * 빌드를 안 단 「확인」 줄에는 이 작성이 깐 빌드를 단다 — 이 파일의 줄은 이 작성이 폰에서 해 봤거나(탐색 · 테스트 수정) 케이스를 폰에서 돌려 본 길이다.
  * 빌드 없는 확인은 정식 실행이 단 「다시 확인」을 못 풀어서, 달지 않으면 한 번 「다시 확인」이 된 줄이 영영 안 풀린다 (작성 §3.6 「★ 앱 탐색」 결정 10 · 2026-11-20 APP-F4-09 시작 질문)
  */
@@ -152,9 +153,11 @@ export async function 앱맵올리기(통로: 화면통로, 자료: string, 비�
   };
   const 단수 = 쓸빌드 === undefined || !Array.isArray(몸.rows) ? 0 : 몸.rows.filter(빌드없는확인).length;
   if (단수 > 0) 몸 = { ...몸, rows: (몸.rows as unknown[]).map((r) => (빌드없는확인(r) ? { ...r, buildNo: 쓸빌드 } : r)) };
+  const { 본문, 틀린 } = 맵줄가르기(몸);
+  const 뺀 = 틀린.length === 0 ? null : { 수: `${String(틀린.length)}개`, 자리: `${틀린.slice(0, 5).join(' · ')}${틀린.length > 5 ? ' 외' : ''}` };
   try {
-    const 답 = await 부른다(통로.주소기지, 통로.토큰, `/authoring/requests/${String(통로.번호)}/app-route`, { method: 'PUT', body: 몸 });
-    if (답.status === 204) return { 줄: `앱 조작 맵: 탐색 줄 ${String(수(몸.rows))}개 올림${수(몸.remove) > 0 ? ` · ${String(수(몸.remove))}개 지움` : ''}${단수 > 0 ? ` · 확인 줄 ${String(단수)}개에 빌드 ${쓸빌드 ?? ''}` : ''}`, 틀림: null };
+    const 답 = await 부른다(통로.주소기지, 통로.토큰, `/authoring/requests/${String(통로.번호)}/app-route`, { method: 'PUT', body: 본문 });
+    if (답.status === 204) return { 줄: `앱 조작 맵: 탐색 줄 ${String(수(본문.rows))}개 올림${수(본문.remove) > 0 ? ` · ${String(수(본문.remove))}개 지움` : ''}${단수 > 0 ? ` · 확인 줄 ${String(단수)}개에 빌드 ${쓸빌드 ?? ''}` : ''}${뺀 === null ? '' : ` · 서버 규칙에 안 맞아 뺀 줄 ${뺀.수}(${뺀.자리})`}`, 틀림: 뺀 === null ? null : `${새맵줄이름} 의 줄 ${뺀.수}가 서버 규칙에 안 맞아 빼고 올렸다 — ${뺀.자리}. 그 줄을 고쳐 다시 올린다` };
     const 자리 = (답.몸 as { detail?: unknown } | null)?.detail;
     const 왜 = `서버 ${String(답.status)}${typeof 자리 === 'string' ? ` (${자리.slice(0, 100)})` : ''}`;
     return { 줄: `앱 조작 맵: 탐색 줄 못 올림 — ${왜}`, 틀림: 답.status === 400 ? `${새맵줄이름} 을 서버가 거절했다 — ${왜}` : null };

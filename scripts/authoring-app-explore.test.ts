@@ -137,7 +137,19 @@ describe('앱맵올리기', () => {
     쓰기('app-route.json', { rows: [...이번.rows, 막힘, 적은, 빈빌드] });
     expect(await 앱맵올리기(통로, 자료, [], '31')).toEqual({ 줄: '앱 조작 맵: 탐색 줄 5개 올림 · 확인 줄 3개에 빌드 31', 틀림: null });
     expect(JSON.parse((부름.mock.calls[0]![1] as RequestInit).body as string)).toEqual({ rows: [...이번.rows.map((r) => ({ ...r, buildNo: '31' })), 막힘, 적은, { ...빈빌드, buildNo: '31' }] });
-    expect(await 앱맵올리기(통로, 자료, [], '빌드 · 31')).toEqual({ 줄: '앱 조작 맵: 탐색 줄 5개 올림', 틀림: null });
+    expect(await 앱맵올리기(통로, 자료, [], '빌드 · 31')).toEqual({ 줄: '앱 조작 맵: 탐색 줄 4개 올림 · 서버 규칙에 안 맞아 뺀 줄 1개(rows.4.buildNo)', 틀림: 'app-route.json 의 줄 1개가 서버 규칙에 안 맞아 빼고 올렸다 — rows.4.buildNo. 그 줄을 고쳐 다시 올린다' });
+  });
+
+  it('서버 규칙에 안 맞는 줄만 빼고 나머지는 올린다 — 줄 하나 때문에 본문 전체가 거절되지 않게 (MDA #16416 rows.20.fromKey)', async () => {
+    서버({ 'PUT /app-route': { status: 204 } });
+    const 긴 = { kind: 'SETUP', fromKey: '가'.repeat(201), action: '상태 만들기', status: 'OK', helper: '준비' };
+    const 가르개 = { kind: 'SETUP', fromKey: '글 올리기 · 지우기', action: '상태 만들기', status: 'OK', helper: '준비' };
+    쓰기('app-route.json', { rows: [...이번.rows, 긴, 가르개], remove: [{ kind: 'MOVE', fromKey: ' 홈', action: '누르기' }] });
+    expect(await 앱맵올리기(통로, 자료, [])).toEqual({
+      줄: '앱 조작 맵: 탐색 줄 2개 올림 · 서버 규칙에 안 맞아 뺀 줄 3개(rows.2.fromKey · rows.3.fromKey · remove.0)',
+      틀림: 'app-route.json 의 줄 3개가 서버 규칙에 안 맞아 빼고 올렸다 — rows.2.fromKey · rows.3.fromKey · remove.0. 그 줄을 고쳐 다시 올린다',
+    });
+    expect(JSON.parse((부름.mock.calls[0]![1] as RequestInit).body as string)).toEqual({ ...이번, remove: [] });
   });
 });
 

@@ -103,6 +103,31 @@ export function 맵줄검사(본문: unknown): { rows: 맵줄[]; remove: 지울�
   return { rows, remove };
 }
 
+/**
+ * 작성 스크립트가 업로드 전에 부른다 — 맵줄검사와 같은 규칙으로 줄마다 보고, 틀린 줄만 빼고 나머지를 그대로 돌려준다. 빠른 검사도 같은 손으로 본다.
+ * 서버는 줄 하나가 틀려도 본문 전체를 거절해서 MDA #16416 이 rows.20.fromKey 하나로 그 작성의 지도 줄을 다 잃었다
+ */
+export function 맵줄가르기(본문: unknown): { 본문: Record<string, unknown>; 틀린: string[] } {
+  const b = 객체(본문);
+  // rows · remove 가 배열이 아니면 서버처럼 그 자리를 틀림으로 남긴다 — 빈 본문을 올리고 조용히 지나가지 않게
+  const 틀린: string[] = [...(Array.isArray(b.rows) ? [] : ['rows']), ...(b.remove === undefined || Array.isArray(b.remove) ? [] : ['remove'])];
+  const 본것 = new Set<string>();
+  const rows = (Array.isArray(b.rows) ? (b.rows as unknown[]) : []).filter((x, i) => {
+    const 줄 = 줄검사(x, `rows.${String(i)}`);
+    const 열쇠 = 'error' in 줄 ? null : 묶음열쇠(줄.kind, 줄.fromKey, 줄.action);
+    if (열쇠 !== null && !본것.has(열쇠)) return 본것.add(열쇠);
+    틀린.push('error' in 줄 ? 줄.detail : `rows.${String(i)}.action`);
+    return false;
+  });
+  const remove = (Array.isArray(b.remove) ? (b.remove as unknown[]) : []).filter((x, i) => {
+    const 줄 = 지울줄검사(x);
+    if (줄 !== null && !본것.has(묶음열쇠(줄.kind, 줄.fromKey, 줄.action))) return true;
+    틀린.push(`remove.${String(i)}`);
+    return false;
+  });
+  return { 본문: { ...b, rows, ...(b.remove === undefined ? {} : { remove }) }, 틀린 };
+}
+
 /** 종류 「Android 앱」만 앱 조작 맵을 쓴다 — 게임은 game_route 다 */
 export async function 앱서비스인가(서비스: number): Promise<boolean> {
   const r = await (await db()).query<{ kind: string }>('SELECT kind FROM service WHERE id = $1', [서비스]);
