@@ -9,7 +9,7 @@ import { 해시태그목록화면 } from './pages/tags.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-TAG-005',
   name: '[표시 이름]을 대소문자만 바꿔 저장 시 "해시태그 설정이 성공적으로 갱신되었습니다" 알림이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 해시태그'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

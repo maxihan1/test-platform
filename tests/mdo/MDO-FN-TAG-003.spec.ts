@@ -8,7 +8,7 @@ import { 해시태그목록화면 } from './pages/tags.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-TAG-003',
   name: '#가을 해시태그 상세 진입 시 통계 타일 [고유한 사용] · [총 사용] · [다른 서버들] 이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

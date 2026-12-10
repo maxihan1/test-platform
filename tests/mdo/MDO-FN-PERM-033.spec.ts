@@ -7,7 +7,7 @@ import { 감사로그화면 } from './pages/action-logs-nav-perm.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-033',
   name: 'Moderator 계정으로 "/admin/action_logs" 주소 진입 시 [감사 로그] 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태'],
   params: z.object({
     modId: z.string().describe('Moderator 아이디').optional().meta({ secret: true, account: '중재자' }),

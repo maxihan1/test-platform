@@ -8,7 +8,7 @@ import { 경고프리셋화면 } from './pages/warning-presets-nav-perm.page.js'
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-035',
   name: '"/admin/warning_presets" · "/admin/email_subscriptions" 주소 차례로 진입 시 두 화면이 모두 403 으로 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

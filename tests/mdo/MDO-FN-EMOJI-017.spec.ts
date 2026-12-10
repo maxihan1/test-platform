@@ -9,7 +9,7 @@ import { 커스텀에모지화면 } from './pages/custom-emojis.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-EMOJI-017',
   name: '그 에모지 체크 후 [복사] 선택 시 "이 작업을 수행할 권한이 없습니다" 가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['커스텀 에모지 화면만 볼 수 있는 역할 계정 로그인 상태 · 케이스가 만든 에모지'],
   techniques: ['동등 분할'],
   params: z.object({

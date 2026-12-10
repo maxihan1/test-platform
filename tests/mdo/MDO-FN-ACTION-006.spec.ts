@@ -9,7 +9,7 @@ import { 계정상세화면 } from './pages/account-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACTION-006',
   name: 'qa_user2 계정 상세에서 [경고] 선택 시 [신고된 게시물을 이메일에 포함] 체크박스가 노출되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

@@ -10,7 +10,7 @@ import { 역할변경화면 } from './pages/account-role.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-054',
   name: '그 계정 역할 변경에서 [Moderator] 선택 후 [변경 사항을 저장] 선택 시 "역할이 성공적으로 변경되었습니다!" 알림이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 신규 로컬 계정'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

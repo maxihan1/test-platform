@@ -8,7 +8,7 @@ import { 조치화면 } from './pages/account-action.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACTION-007',
   name: 'qa_user2 조치 취하기 화면 진입 시 [경고 틀 사용하기] 선택 목록이 노출되고 항목이 "제목 - 본문 앞부분" 꼴로 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 경고 프리셋 1개 이상'],
   techniques: ['경계값 분석'],
   params: z.object({

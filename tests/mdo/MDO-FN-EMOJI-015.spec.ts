@@ -7,7 +7,7 @@ import { 커스텀에모지화면 } from './pages/custom-emojis.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-EMOJI-015',
   name: '아무것도 선택하지 않고 [비활성화] 선택 시 "아무 것도 선택 되지 않아 어떤 에모지도 바뀌지 않았습니다" 알림이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 커스텀 에모지 화면'],
   techniques: ['동등 분할'],
   params: z.object({

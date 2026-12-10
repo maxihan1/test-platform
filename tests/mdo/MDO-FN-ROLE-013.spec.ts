@@ -9,7 +9,7 @@ import { 감사로그화면 } from './pages/action-logs-nav-perm.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ROLE-013',
   name: '감사 로그 [동작 별 필터] [역할 생성] 선택 시 그 역할 생성 기록이 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 역할'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

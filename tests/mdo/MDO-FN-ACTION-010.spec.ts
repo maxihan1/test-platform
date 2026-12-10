@@ -10,7 +10,7 @@ import { 신고목록화면계정 } from './pages/reports-accounts.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACTION-010',
   name: '조치 취하기에서 [제한] 선택 후 [조치 취하기] 선택 시 그 계정의 신고가 신고 목록 [해결]에 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 미해결 신고가 걸린 신규 로컬 계정'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

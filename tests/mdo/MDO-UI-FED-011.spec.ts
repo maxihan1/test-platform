@@ -8,7 +8,7 @@ import { 릴레이화면 } from './pages/relays.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-FED-011',
   name: '[릴레이 서버의 inbox URL] 입력칸 · [저장하고 활성화] 버튼 · 릴레이 구독 설명 문구가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 릴레이 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

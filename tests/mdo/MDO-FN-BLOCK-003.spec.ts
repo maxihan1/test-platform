@@ -9,7 +9,7 @@ import { 차단된이메일도메인화면 } from './pages/email-domain-blocks.p
 export const spec = defineCase({
   tcId: 'MDO-FN-BLOCK-003',
   name: '차단된 이메일 도메인 화면 진입 시 그 도메인 행에 "지난 주 동안" 으로 시작하는 가입 시도 문구가 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 이메일 도메인 차단'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

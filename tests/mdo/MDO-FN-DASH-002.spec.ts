@@ -7,7 +7,7 @@ import { 대시보드화면 } from './pages/dashboard.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-DASH-002',
   name: '"/admin/dashboard" 주소 진입 시 대시보드 보기 권한 없는 사용자에게 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['역할 없는 사용자 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

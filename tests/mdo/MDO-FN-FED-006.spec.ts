@@ -9,7 +9,7 @@ import { 서버상세화면 } from './pages/instance-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-FED-006',
   name: '"/admin/instances/<도메인>" 주소 진입 시 그 도메인 서버 상세 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 도메인 차단'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

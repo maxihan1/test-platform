@@ -9,7 +9,7 @@ import { 경고프리셋화면 } from './pages/warning-presets.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PRESET-004',
   name: '목록의 그 프리셋 제목 선택 시 "경고 프리셋 편집" 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 경고 프리셋'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

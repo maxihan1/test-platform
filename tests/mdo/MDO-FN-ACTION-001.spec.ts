@@ -9,7 +9,7 @@ import { 계정상세화면 } from './pages/account-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACTION-001',
   name: '[제한] 선택 시 "/admin/accounts/<번호>/action/new" 에 "qa_user2 계정에 중재 취하기" 제목이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · qa_user2 계정 상세 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

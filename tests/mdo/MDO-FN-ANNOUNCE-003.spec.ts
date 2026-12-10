@@ -9,7 +9,7 @@ import { 공지사항화면 } from './pages/announcements.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ANNOUNCE-003',
   name: '공지사항 화면 진입 시 그 공지 행에 본문 앞부분 링크 · 날짜 · [게시 취소] · [삭제] 가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 게시 공지'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

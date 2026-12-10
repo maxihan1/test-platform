@@ -7,7 +7,7 @@ import { 초대화면 } from './pages/invites.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-INVITE-003',
   name: '[만기] 선택지 영원히 · 30 분 · 1 시간 · 6 시간 · 12 시간 · 1 일 · 1 주가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

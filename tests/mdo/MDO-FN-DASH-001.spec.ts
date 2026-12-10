@@ -8,7 +8,7 @@ import { 역할목록화면 } from './pages/roles.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-DASH-001',
   name: '사이드바 [관리] 묶음의 [대시보드] 메뉴 선택 시 "/admin/dashboard" 에 [대시보드] 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

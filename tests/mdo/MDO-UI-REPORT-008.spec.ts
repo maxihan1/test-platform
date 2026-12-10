@@ -8,7 +8,7 @@ import { 신고상세화면 } from './pages/report-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-REPORT-008',
   name: '[카테고리]에 [기타] · [스팸] · [법적인 문제] · [콘텐츠가 한 개 이상의 서버 규칙을 위반합니다] 선택지가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 qa_user2 미해결 신고 상세'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

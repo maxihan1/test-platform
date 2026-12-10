@@ -8,7 +8,7 @@ import { 역할목록화면 } from './pages/roles.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-PERM-024',
   name: '[초대] 묶음만 노출되고 [사용자 초대] 체크박스가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

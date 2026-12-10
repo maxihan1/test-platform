@@ -38,6 +38,20 @@ describe('정식 실행 중 화면 옮기기', () => {
     expect(알약들()).toEqual(['Pass', 'Pass', '진행 중', '대기']);
   });
 
+  it('웹 실행은 모든 케이스의 PC 를 먼저 실행하고 모바일을 나중에 실행하므로 목록도 그 차례로 선다', () => {
+    const 웹 = (n: number, tc: string, platform: 'desktop' | 'mobile', 덧: Partial<RunItemSummary> = {}): RunItemSummary => ({ ...항목(n, platform), tcId: tc, execId: n, ...덧 });
+    const items = [웹(1, 'ZZL-A', 'desktop', { finishedAt: '2026-11-05T00:01:00.000Z' }), 웹(2, 'ZZL-A', 'mobile'), 웹(3, 'ZZL-B', 'desktop'), 웹(4, 'ZZL-B', 'mobile')];
+    const 줄들 = () => [...document.querySelectorAll('.lv-case')].map((li) => `${li.querySelector('.lv-sub')?.textContent ?? ''} ${li.querySelector('.pill')?.textContent ?? ''}`);
+    const 기대 = ['ZZL-A · PC Pass', 'ZZL-B · PC 진행 중', 'ZZL-A · 모바일 대기', 'ZZL-B · 모바일 대기'];
+    const data = 실행(items, { counts: { total: 4, pass: 1, fail: 0, na: 0, running: 3 } });
+
+    const { rerender } = render(<RunProgressModal data={data} 진행목록={[절차(3)]} onClose={() => {}} />);
+    expect(줄들()).toEqual(기대);
+
+    rerender(<RunProgressModal data={data} 진행목록={[]} onClose={() => {}} />);
+    expect(줄들()).toEqual(기대);
+  });
+
   it('두 건이 동시에 실행 중이면 테스트 실행기 답 순서가 바뀌어도 단계 목록은 실행 단위가 앞선 항목을 따라간다', () => {
     const items = [{ ...항목(1, 'desktop'), execId: 1 }, { ...항목(2, 'desktop'), execId: 2 }];
     const 답 = (순서: number[]) => 순서.map((n) => 절차(n, { seq: 1, title: `${String(n)}번 단계`, stepTitles: [`${String(n)}번 단계`] }));

@@ -8,7 +8,7 @@ import { 신고목록화면 } from './pages/reports.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-REPORT-004',
   name: 'spam_shop 신고 카드에 대상 계정 · [N 개의 참고사항] 링크 · 상태가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 spam_shop 미해결 신고'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

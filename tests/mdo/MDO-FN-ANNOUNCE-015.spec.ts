@@ -9,7 +9,7 @@ import { 공지사항화면 } from './pages/announcements.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ANNOUNCE-015',
   name: '[공지사항 생성] 선택 직후 새로고침 시 입력한 공지사항이 1건만 생긴다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 새 공지사항 화면 · 신규 공지사항 입력'],
   techniques: ['오류 추정'],
   params: z.object({

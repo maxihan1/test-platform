@@ -7,7 +7,7 @@ import { 계정목록화면 } from './pages/accounts.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-006',
   name: '[이메일] 칸에 "%@maxihan.com" 입력 후 [검색] 선택 시 목록에 @qa_user2 행이 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 계정 목록 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

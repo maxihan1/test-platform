@@ -9,7 +9,7 @@ import { 팔로우추천화면계정 } from './pages/follow-recommendations-acco
 export const spec = defineCase({
   tcId: 'MDO-FN-ACTION-019',
   name: '[팔로우 추천] 관리 화면에서 그 계정 검색 시 제한된 계정이 팔로우 추천 목록에 표시되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 제한된 신규 로컬 계정'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

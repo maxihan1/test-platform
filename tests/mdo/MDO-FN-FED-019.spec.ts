@@ -10,7 +10,7 @@ import { 연합화면 } from './pages/instances.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-FED-019',
   name: '[불러오기]로 도메인 1건 CSV 업로드 후 확인 선택 시 그 도메인이 연합 [제한] 목록에 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 연합 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

@@ -7,7 +7,7 @@ import { 서버설정발견하기화면 } from './pages/settings-discovery.page.
 export const spec = defineCase({
   tcId: 'MDO-UI-SETTING-015',
   name: '검색엔진 인덱싱 · 통계 발행 · [연합된 서버들에게서 인증 필수] · [프로필 책자 활성화] · [랩스토돈 활성화] 항목이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

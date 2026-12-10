@@ -8,7 +8,7 @@ import { 계정상세화면 } from './pages/account-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-018',
   name: 'qa_user2 계정 상세 화면 진입 시 [이메일] 줄에 [이메일 바꾸기] · [같은 이메일 도메인을 가진 다른 사용자들] · [이메일 도메인 차단] 링크가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

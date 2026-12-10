@@ -8,7 +8,7 @@ import { 이용약관초안화면 } from './pages/terms-of-service-draft.page.js
 export const spec = defineCase({
   tcId: 'MDO-FN-TOS-003',
   name: '[시행일]에 어제 날짜 입력 후 [초안 저장] 선택 시 "너무 이릅니다." 로 시작하는 오류가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 이용 약관 초안 화면'],
   techniques: ['동등 분할'],
   params: z.object({

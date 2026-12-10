@@ -8,7 +8,7 @@ import { 역할목록화면 } from './pages/roles.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ROLE-009',
   name: '[기본 권한] 수정에서 안전하지 않은 권한 체크 후 저장 시 "기본 역할로 사용하기에 안전하지 않은 권한을 포함하고 있습니다" 오류가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

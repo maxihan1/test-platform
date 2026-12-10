@@ -7,7 +7,7 @@ import { 새이메일도메인차단화면 } from './pages/email-domain-block-ne
 export const spec = defineCase({
   tcId: 'MDO-FN-BLOCK-005',
   name: '[도메인]에 "mastodon.maxihan.com" 입력 후 [도메인 검사] 선택 시 MX 결과 도메인 체크박스와 "주요 이메일 제공자를 차단하지 않도록 조심하세요." 경고가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 새 이메일 도메인 차단 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

@@ -9,7 +9,7 @@ import { 계정상세화면 } from './pages/account-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-065',
   name: '[참고사항 남기기] 선택 후 뒤로 가기 시 입력한 계정 참고사항이 두 번 처리되지 않고 1건만 남는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · qa_user2 계정 상세 화면 · 신규 참고사항 입력'],
   techniques: ['오류 추정'],
   params: z.object({

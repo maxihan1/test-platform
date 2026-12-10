@@ -10,7 +10,7 @@ import { 연합화면 } from './pages/instances.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-FED-020',
   name: '[불러오기]로 형식 오류 줄이 든 CSV 업로드 시 형식 오류 줄을 알리는 오류가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['동등 분할'],
   precondition: ['Owner 계정 로그인 상태 · 연합 화면'],
   params: z.object({

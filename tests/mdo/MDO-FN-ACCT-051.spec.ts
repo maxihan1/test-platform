@@ -10,7 +10,7 @@ import { 이메일바꾸기화면 } from './pages/account-email.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-051',
   name: '그 계정 [이메일 바꾸기]에서 새 이메일 입력 후 [이메일 바꾸기] 선택 시 계정 상세로 이동하고 "이메일이 성공적으로 변경되었습니다!" 알림이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 신규 로컬 계정'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

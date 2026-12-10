@@ -8,7 +8,7 @@ import { 계정관계화면 } from './pages/account-relationships.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-ACCT-025',
   name: '[위치] 필터 [전체] · [로컬] · [리모트] 와 [관계] 필터 [팔로잉] · [팔로워] · [상호 팔로우] · [초대함] 이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

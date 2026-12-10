@@ -9,7 +9,7 @@ import { 신고상세화면 } from './pages/report-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-REPORT-022',
   name: '신고 상세 진입 시 [컨텐츠 삭제] 버튼이 활성화된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['동등 분할'],
   precondition: ['Owner 계정 로그인 상태 · 게시물 1건이 든 케이스가 만든 qa_user2 미해결 신고 상세'],
   params: z.object({

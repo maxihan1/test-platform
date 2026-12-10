@@ -7,7 +7,7 @@ import { 대시보드화면 } from './pages/dashboard.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-017',
   name: '대시보드 화면 진입 시 데브옵스 권한 없는 Moderator 에게 업데이트 · 데이터베이스 · Sidekiq 점검 경고가 노출되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

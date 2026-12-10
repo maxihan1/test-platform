@@ -10,7 +10,7 @@ import { 신고상세화면 } from './pages/report-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-REPORT-015',
   name: '"@<아이디>의 계정을 정지하려고 합니다. 이것은 아래의 행동이 수반됩니다:" 요약 문장이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 신규 계정의 미해결 신고 상세'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

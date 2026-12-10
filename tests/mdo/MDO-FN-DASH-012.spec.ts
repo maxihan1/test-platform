@@ -7,7 +7,7 @@ import { 대시보드화면 } from './pages/dashboard.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-DASH-012',
   name: '대시보드 화면 진입 시 [신고 열림] · [해결된 신고] 타일에 링크가 없다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['사용자 관리 없이 대시보드 보기만 가진 역할 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

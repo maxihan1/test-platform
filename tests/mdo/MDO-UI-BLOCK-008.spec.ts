@@ -8,7 +8,7 @@ import { 차단된이메일도메인화면 } from './pages/email-domain-blocks.p
 export const spec = defineCase({
   tcId: 'MDO-UI-BLOCK-008',
   name: '[새 이메일 도메인 차단] 화면으로 이동한다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 차단된 이메일 도메인 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

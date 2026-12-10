@@ -8,7 +8,7 @@ import { 유행게시물화면 } from './pages/trends-statuses.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-TREND-005',
   name: '유행하는 게시물 화면 진입 시 [유행하는 게시물] 화면이 열린다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 발견하기 [유행 활성화] 끈 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

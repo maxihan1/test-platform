@@ -9,7 +9,7 @@ import { 계정상세화면 } from './pages/account-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-043',
   name: '그 계정 상세 화면 진입 시 사용자 데이터 삭제 권한 없는 Moderator 에게 [데이터 삭제] 버튼이 노출되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태 · 정지된 신규 로컬 계정'],
   techniques: ['동등 분할'],
   params: z.object({

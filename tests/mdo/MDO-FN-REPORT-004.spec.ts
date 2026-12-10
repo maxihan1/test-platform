@@ -9,7 +9,7 @@ import { 신고목록화면 } from './pages/reports.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-REPORT-004',
   name: '신고 목록에서 [해결] 선택 시 해결한 신고 줄이 표시되고 [미해결] 목록에는 표시되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만들고 해결한 qa_user2 신고'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

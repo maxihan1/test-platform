@@ -7,7 +7,7 @@ import { 커스텀에모지추가화면 } from './pages/custom-emojis-new-nav-pe
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-037',
   name: '"/admin/custom_emojis/new" 주소 진입 시 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

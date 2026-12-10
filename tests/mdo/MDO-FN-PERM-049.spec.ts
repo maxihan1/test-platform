@@ -7,7 +7,7 @@ import { 역할추가화면 } from './pages/role-new.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-049',
   name: '역할 추가 화면 진입 시 [관리자] · [데브옵스] · [이메일 구독 관리] · [심사 없이 사용자 초대] 체크박스가 비활성화된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Admin 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

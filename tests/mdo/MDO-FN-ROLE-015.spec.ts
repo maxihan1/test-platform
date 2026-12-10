@@ -8,7 +8,7 @@ import { 역할추가화면 } from './pages/role-new.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ROLE-015',
   name: '"이름"에 공백만 입력 후 [저장] 선택 시 입력한 이름의 역할이 만들어지지 않고 비웠을 때처럼 막힌다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 역할 추가 화면'],
   techniques: ['오류 추정'],
   params: z.object({

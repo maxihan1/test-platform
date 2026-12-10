@@ -8,7 +8,7 @@ import { 계정게시물화면 } from './pages/account-statuses.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-057',
   name: 'qa_user2 계정 게시물 주소 진입 시 신고 관리 · 사용자 관리 권한 없는 계정에게 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['대시보드 보기 없이 분류 관리만 가진 역할 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

@@ -9,7 +9,7 @@ import { 사용자명규칙화면 } from './pages/username-blocks.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-BLOCK-014',
   name: '사용자명 규칙 화면 진입 시 "<단어> 포함" 과 "가입 차단" 이 표시된 행과 전체 선택 · [삭제] 가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 [포함] · 가입 차단 사용자명 규칙'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

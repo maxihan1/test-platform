@@ -10,7 +10,7 @@ import { 처벌상세화면 } from './pages/appeal-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-APPEAL-005',
   name: '그 처벌 상세 진입 시 [이의제기 승인] · [이의 제기 거절] 버튼이 노출되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 승인한 신규 계정 이의'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

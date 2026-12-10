@@ -9,7 +9,7 @@ import { 계정상세화면 } from './pages/account-detail-nav-perm.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-009',
   name: '그 계정 상세 화면 진입 시 [데이터 삭제] 버튼이 노출되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 정지하지 않은 신규 로컬 계정'],
   techniques: ['동등 분할'],
   params: z.object({

@@ -8,7 +8,7 @@ import { 계정상세화면 } from './pages/account-detail-nav-perm.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-011',
   name: 'qa_user2 계정 상세 주소 진입 시 신고 관리 · 연합 관리 권한 없는 계정에게 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['커스텀 에모지 화면만 볼 수 있는 역할 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

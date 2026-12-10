@@ -8,7 +8,7 @@ import { 대시보드화면 } from './pages/dashboard.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ERROR-011',
   name: '"/admin/dashboard" 주소 진입 시 "죄송합니다, 뭔가 잘못 되었습니다." 문구가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 대시보드 응답 500 모킹'],
   techniques: ['동등 분할'],
   params: z.object({

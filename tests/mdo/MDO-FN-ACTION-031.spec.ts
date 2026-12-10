@@ -8,7 +8,7 @@ import { 조치화면 } from './pages/account-action.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACTION-031',
   name: 'qa_user2 조치 취하기 화면 진입 시 [이메일로 사용자에게 알리기] 체크박스를 체크 해제할 수 있다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

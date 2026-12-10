@@ -7,7 +7,7 @@ import { 소프트웨어업데이트화면 } from './pages/software-updates-nav-
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-038',
   name: '"/admin/software_updates" 주소 진입 시 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

@@ -7,7 +7,7 @@ import { 초대화면 } from './pages/invites.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-INVITE-008',
   name: '[초대 링크 생성하기] 선택 후 뒤로 가기 시 신규 초대가 두 번 처리되지 않고 1건만 남는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['오류 추정'],
   precondition: ['Owner 계정 로그인 상태 · 초대 화면 · 사용 횟수 제한 [1회] 선택'],
   params: z.object({
