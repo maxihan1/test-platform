@@ -1,0 +1,273 @@
+// 테스트 수정 묶음의 에이전트 쪽 — 묶음 testFix 읽기 · 프롬프트 · PR 제목 · 시간 예산 · 파일마다 판정 · result.testFix · 공용 파일 검사 (도메인/BTS §3.12 "테스트 수정 묶음" 4 · 5 · 6 · §7)
+
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { describe, expect, it, vi } from 'vitest';
+
+import { 테스트수정결과맞나 } from '../apps/admin/src/bts/testFix.js';
+import { 세지않을보류 } from './authoring-accept.js';
+import { 반영계획만들기, 반영절, 테스트고침읽기, 테스트고침줄 } from './authoring-apply.js';
+import { PR제목 } from './authoring-chain.js';
+import { 공용파일결과 } from './authoring-check-test-fix.js';
+import { 케이스경로 } from './authoring-fix-measure.js';
+import type { 보고손 } from './authoring-io.js';
+import { 대기더하기, 대기합ms, 예산감시, 예산끊김풀기 } from './authoring-test-fix-budget.js';
+import { 파일판정하기, 파일판정줄 } from './authoring-test-fix-files.js';
+import { 요약되받기, 테스트고침싣는손 } from './authoring-test-fix.js';
+
+const 묶음 = {
+  issues: [
+    { issueKey: 'MDA-101', from: 'TEST_FIX', note: '## 수정 방향\n버튼 이름이 바뀌었어요' },
+    { issueKey: 'MDA-102', from: 'SCREEN_RIGHT', note: '' },
+  ],
+  cases: [
+    { issueKey: 'MDA-101', runId: 7, tcId: 'MDA-FN-001', env: 'qa', reqIds: ['MDA-REQ-001'] },
+    { issueKey: 'MDA-101', runId: 7, tcId: 'MDA-FN-002', env: 'qa', reqIds: [] },
+    { issueKey: 'MDA-102', runId: 8, tcId: 'MDA-FN-003', env: 'qa', reqIds: ['MDA-REQ-003'] },
+  ],
+};
+const 요청 = { params: { prdApply: true, testFix: 묶음 } };
+
+describe('묶음 testFix 읽기 · 프롬프트 · 제목', () => {
+  it('issues 와 케이스마다 issueKey · reqIds 를 읽는다 — 이슈에 없는 키 · 모르는 from 이면 null', () => {
+    expect(테스트고침읽기(요청)).toEqual({ ...묶음, note: '' });
+    expect(테스트고침읽기({ params: { testFix: { ...묶음, cases: [{ ...묶음.cases[0], issueKey: 'MDA-999' }] } } })).toBeNull();
+    expect(테스트고침읽기({ params: { testFix: { ...묶음, issues: [{ ...묶음.issues[0], from: 'FLAKY' }] } } })).toBeNull();
+    expect(테스트고침읽기({ params: { testFix: { ...묶음, issues: [] } } })).toBeNull();
+  });
+
+  it('프롬프트에 이슈 · 예산(케이스 3건 × 2분 = 6분) · 공용 파일 금지 · 케이스마다 요구사항이 실린다 — note 원문은 싣지 않는다', () => {
+    const 고침 = 테스트고침읽기(요청)!;
+    const 계획 = 반영계획만들기({ version: 3, items: [] }, { version: 3, items: [] }, '', 'MDA', undefined, false, 고침);
+    const 글 = 반영절({ 계획, 사본: '/자료/apply.json' }, [{ env: 'qa' }]).join('\n');
+    expect(글).toContain('MDA-101(테스트 수정) · MDA-102(화면이 맞음)');
+    expect(글).toContain('케이스 3건 × 2분 = 6분');
+    expect(글).toContain('helpers · pages · components');
+    expect(글).toContain('- MDA-FN-003 — MDA-102 · 실행 RUN 8 에서 실패 · 대상 서버 qa · 요구사항 MDA-REQ-003');
+    expect(글).not.toContain('버튼 이름이 바뀌었어요');
+  });
+
+  it('PR 제목은 이슈가 여럿이면 첫 이슈 외 N건, 하나면 이슈 키와 tcId 다', () => {
+    expect(PR제목(7, 'MDA', 요청.params)).toBe('[Test Commander] 테스트 수정 · MDA-101 외 1건');
+    expect(PR제목(7, 'MDA', { testFix: { issues: [묶음.issues[0]], cases: 묶음.cases.slice(0, 2) } })).toBe('[Test Commander] 테스트 수정 · MDA-101 · MDA-FN-001, MDA-FN-002');
+  });
+
+  it('PR 머리 줄은 이슈 키들과 기획서 변경 번호를 싣는다', () => {
+    const 고침 = 테스트고침읽기(요청)!;
+    expect(테스트고침줄(고침, '다시 돌림 1번(PC 1)', ['MDA-REQ-003'])).toBe(
+      '테스트 고침: Issue Bunker MDA-101 · MDA-102 · RUN 7 · MDA-FN-001, RUN 7 · MDA-FN-002, RUN 8 · MDA-FN-003 · 다시 돌림 1번(PC 1) · 기획서 변경 1건(MDA-REQ-003)',
+    );
+  });
+});
+
+describe('시간 예산', () => {
+  it('케이스 수 × 2분을 넘으면 끊는다 — 디바이스 할당 대기는 빼고 센다', () => {
+    vi.useFakeTimers();
+    try {
+      const 임시 = mkdtempSync(join(tmpdir(), 'tfb-budget-'));
+      let 지금 = 0;
+      const 예산 = 예산감시({ 시작: 0, 케이스수: 2, 임시, 지금: () => 지금, 간격ms: 1000 });
+      const 감 = 예산.붙이기({ 끊기: new AbortController().signal, 먹기: () => undefined });
+      대기더하기(임시, 60_000);
+      expect(대기합ms(임시)).toBe(60_000);
+      지금 = 4 * 60_000 + 59_000;
+      vi.advanceTimersByTime(1000);
+      expect(예산.넘었나()).toBe(false);
+      지금 = 5 * 60_000 + 1000;
+      vi.advanceTimersByTime(1000);
+      expect(예산.넘었나()).toBe(true);
+      expect(감.끊기.aborted).toBe(true);
+      expect(예산끊김풀기({ 코드: null, 마감으로끊김: true }, 예산)).toEqual({ 코드: 0, 마감으로끊김: true });
+      expect(예산끊김풀기({ 코드: null }, 예산)).toEqual({ 코드: null });
+      expect(예산끊김풀기({ 코드: null, 마감으로끊김: true }, undefined)).toEqual({ 코드: null, 마감으로끊김: true });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('임시 자리가 없으면 대기를 적지 않는다', () => {
+    expect(() => 대기더하기(undefined, 1000)).not.toThrow();
+    expect(() => 대기더하기('/없는/자리', 1000)).not.toThrow();
+  });
+});
+
+const 케이스글 = (tcId: string, o: { 기대?: string; 확인?: number } = {}) =>
+  [
+    "import { defineCase, test, verify } from '@platform/kit';",
+    `export const spec = defineCase({ tcId: '${tcId}', name: '주문', precondition: [], expected: null });`,
+    `test(spec, async () => { ${Array.from({ length: o.확인 ?? 1 }, () => `await verify('합계', 합계, ${o.기대 ?? '3'});`).join(' ')} });`,
+  ].join('\n');
+const 고장 = (tcId: string, n = 1, m = 1) => `테스트 고침 고장 내 보기: ${tcId} · 고장 ${String(n)} · 그 자리 빨강 ${String(m)}`;
+const 끝 = (tcId: string, o: string, note = '') => `테스트 고침 끝: ${tcId} · ${o}${note === '' ? '' : ` · ${note}`}`;
+const 경로 = (t: string) => `tests/mda/${t}.spec.ts`;
+
+describe('파일마다 판정', () => {
+  const 고침 = 테스트고침읽기(요청)!;
+  const 재기 = (뒤: Record<string, string>) => (tcId: string) => ({ 앞: 케이스글(tcId), 뒤: 뒤[tcId] ?? 케이스글(tcId), 경로: 경로(tcId) });
+
+  it('조건을 지킨 파일은 PR 에 넣고, 확인 문장이 준 파일은 빼고, 수정 전 Pass(FLAKY)는 파일 줄 없이 케이스 끝으로만 싣는다', () => {
+    const 판정 = 파일판정하기({
+      고침,
+      자식출력: [끝('MDA-FN-001', 'FIXED', '버튼 이름'), 고장('MDA-FN-001'), 끝('MDA-FN-002', 'FIXED'), 고장('MDA-FN-002'), 끝('MDA-FN-003', 'FLAKY', '그대로 통과')].join('\n'),
+      비밀: [],
+      예산넘음: false,
+      재기: 재기({ 'MDA-FN-002': 케이스글('MDA-FN-002', { 확인: 0 }) }),
+      바뀐: [경로('MDA-FN-001'), 경로('MDA-FN-002'), 경로('MDA-FN-003')],
+      기획서변경: [],
+    });
+    expect(판정.files).toEqual([
+      { path: 경로('MDA-FN-001'), tcIds: ['MDA-FN-001'], outcome: 'IN_PR' },
+      { path: 경로('MDA-FN-002'), tcIds: ['MDA-FN-002'], outcome: 'DROPPED', why: 'VERIFY_FEWER' },
+    ]);
+    expect(판정.cases).toEqual([
+      { tcId: 'MDA-FN-001', outcome: 'FIXED', note: '버튼 이름' },
+      { tcId: 'MDA-FN-002', outcome: 'NOT_FOUND', note: '확인 문장이 줄었어요' },
+      { tcId: 'MDA-FN-003', outcome: 'FLAKY', note: '그대로 통과' },
+    ]);
+    expect(판정.든케이스).toEqual(['MDA-FN-001']);
+    expect(판정.복원).toEqual([경로('MDA-FN-002'), 경로('MDA-FN-003')]);
+    expect(파일판정줄(판정)).toEqual([`파일 판정: ${경로('MDA-FN-001')} · MDA-FN-001 · PR 에 넣음`, `파일 판정: ${경로('MDA-FN-002')} · MDA-FN-002 · 제외 — 확인 문장이 줄었어요`]);
+  });
+
+  it('예산을 넘겨 끊겼으면 고장 내 보기까지 못 간 케이스의 파일은 BUDGET 으로 뺀다 — 끊기지 않았으면 재지 못함이다', () => {
+    const o = { 고침, 자식출력: 고장('MDA-FN-001'), 비밀: [], 재기: 재기({}), 바뀐: [경로('MDA-FN-001')], 기획서변경: [] };
+    expect(파일판정하기({ ...o, 예산넘음: true }).files.map((f) => [f.tcIds[0], f.outcome, f.why])).toEqual([
+      ['MDA-FN-001', 'IN_PR', undefined],
+      ['MDA-FN-002', 'DROPPED', 'BUDGET'],
+      ['MDA-FN-003', 'DROPPED', 'BUDGET'],
+    ]);
+    expect(파일판정하기({ ...o, 예산넘음: false }).files.map((f) => f.why)).toEqual([undefined, 'NOT_MEASURED', 'NOT_MEASURED']);
+  });
+
+  it('맡은 케이스 파일 밖의 테스트 파일이 변경됐거나 변경 목록을 못 읽으면 모든 파일을 재지 못함으로 뺀다', () => {
+    const o = { 고침, 자식출력: ['MDA-FN-001', 'MDA-FN-002', 'MDA-FN-003'].map((t) => 고장(t)).join('\n'), 비밀: [], 예산넘음: false, 재기: 재기({}), 기획서변경: [] };
+    for (const 바뀐 of [[경로('MDA-FN-001'), 'tests/mda/helpers/login.helper.ts'], null]) {
+      const 판정 = 파일판정하기({ ...o, 바뀐 });
+      expect(판정.files.every((f) => f.outcome === 'DROPPED' && f.why === 'NOT_MEASURED')).toBe(true);
+      expect(판정.든케이스).toEqual([]);
+    }
+  });
+
+  it('기대 결과가 변경된 파일은 그 케이스의 요구사항이 기획서 변경에 들 때만 PR 에 남는다', () => {
+    const o = {
+      고침,
+      자식출력: ['MDA-FN-001', 'MDA-FN-002', 'MDA-FN-003'].map((t) => 고장(t)).join('\n'),
+      비밀: [],
+      예산넘음: false,
+      재기: 재기({ 'MDA-FN-001': 케이스글('MDA-FN-001', { 기대: '4' }), 'MDA-FN-002': 케이스글('MDA-FN-002', { 기대: '5' }) }),
+      바뀐: [경로('MDA-FN-001'), 경로('MDA-FN-002')],
+    };
+    expect(파일판정하기({ ...o, 기획서변경: ['MDA-REQ-001'] }).files.map((f) => [f.outcome, f.why])).toEqual([
+      ['IN_PR', 'EXPECTED_CHANGED'],
+      ['DROPPED', 'NO_REQ'],
+      ['IN_PR', undefined],
+    ]);
+    expect(파일판정하기({ ...o, 기획서변경: [] }).files[0]).toMatchObject({ outcome: 'DROPPED', why: 'EXPECTED_CHANGED' });
+    expect(케이스경로('100644 blob a\ttests/mda/MDA-TP-088.spec.ts\0', 'MDA-FN-001', [{ 파일: 'tests/mda/MDA-TP-088.spec.ts', 케이스: ['MDA-FN-001'] } as never])).toBe('tests/mda/MDA-TP-088.spec.ts');
+  });
+});
+
+describe('파일마다 판정 — 요구사항 없음 · 기획서 변경 예외', () => {
+  const 고침 = 테스트고침읽기(요청)!;
+  const 출력 = ['MDA-FN-001', 'MDA-FN-002', 'MDA-FN-003'].map((t) => 고장(t)).join('\n');
+
+  it('[화면이 맞음] 케이스의 요구사항이 없으면 NO_REQ, 기대 결과가 변경됐는데 요구사항이 없으면 NO_REQ 로 뺀다', () => {
+    const 빈 = 테스트고침읽기({ params: { testFix: { ...묶음, cases: 묶음.cases.map((c) => ({ ...c, reqIds: [] })) } } })!;
+    const 판정 = 파일판정하기({
+      고침: 빈,
+      자식출력: 출력,
+      비밀: [],
+      예산넘음: false,
+      재기: (t) => ({ 앞: 케이스글(t), 뒤: t === 'MDA-FN-002' ? 케이스글(t, { 기대: '9' }) : 케이스글(t), 경로: 경로(t) }),
+      바뀐: [경로('MDA-FN-002'), 경로('MDA-FN-003')],
+      기획서변경: [],
+    });
+    expect(판정.files.map((f) => [f.tcIds[0], f.outcome, f.why])).toEqual([
+      ['MDA-FN-001', 'IN_PR', undefined],
+      ['MDA-FN-002', 'DROPPED', 'NO_REQ'],
+      ['MDA-FN-003', 'DROPPED', 'NO_REQ'],
+    ]);
+    expect(판정.cases[1]).toEqual({ tcId: 'MDA-FN-002', outcome: 'NOT_FOUND', note: '기획서에 그 요구사항이 없어요' });
+  });
+
+  it('기획서를 변경한 묶음은 같은 요구사항의 다른 케이스 파일이 변경돼도 막지 않고 복원하지 않는다', () => {
+    const 판정 = 파일판정하기({
+      고침,
+      자식출력: 출력,
+      비밀: [],
+      예산넘음: false,
+      재기: (t) => ({ 앞: 케이스글(t), 뒤: 케이스글(t), 경로: 경로(t) }),
+      바뀐: [경로('MDA-FN-001'), 경로('MDA-FN-009')],
+      기획서변경: ['MDA-REQ-001'],
+    });
+    expect(판정.files.every((f) => f.outcome === 'IN_PR')).toBe(true);
+    expect(판정.복원).toEqual([]);
+  });
+});
+
+describe('result.testFix · 되묻기 · 받아들임 · 공용 파일', () => {
+  const 고침 = 테스트고침읽기(요청)!;
+  const 끝내기들 = () => {
+    const 받은: Record<string, unknown>[] = [];
+    const 손 = { 끝내기: async (몸: Record<string, unknown>) => void 받은.push(몸) } as unknown as 보고손;
+    return { 받은, 손 };
+  };
+  const 재료 = (자식출력: string, 기획서변경: string[], 예산넘음 = false) => () => {
+    const 판정 = 파일판정하기({ 고침, 자식출력, 비밀: [], 예산넘음, 재기: (t) => ({ 앞: 케이스글(t), 뒤: 케이스글(t), 경로: 경로(t) }), 바뀐: [경로('MDA-FN-001')], 기획서변경 });
+    return { 자식출력, 결과폴더: mkdtempSync(join(tmpdir(), 'tfb-res-')), 비밀: [], 파일: () => ({ 앞: null, 뒤: null }), 바뀐: () => [], 묶음: { 판정, 기획서변경 } };
+  };
+
+  it('PR 에 든 파일이 있으면 autoMerge · held 를 싣고 서버 결과틀을 지난다 — 기획서 변경이 있으면 autoMerge 는 false 다', async () => {
+    const { 받은, 손 } = 끝내기들();
+    const 출력 = ['테스트 고침: BTS MDA-101 · 고친 곳 버튼 이름', ...['MDA-FN-001', 'MDA-FN-002', 'MDA-FN-003'].map((t) => 고장(t))].join('\n');
+    await 테스트고침싣는손(손, 요청, 재료(출력, [])).끝내기({ status: 'DONE', prUrl: 'p' });
+    await 테스트고침싣는손(손, 요청, 재료(출력, ['MDA-REQ-003'])).끝내기({ status: 'DONE', prUrl: 'p' });
+    const [a, b] = 받은.map((x) => (x.result as { testFix: Record<string, unknown> }).testFix);
+    expect(a).toMatchObject({ summary: '버튼 이름', autoMerge: true, held: [], prdChanged: [] });
+    expect(b).toMatchObject({ autoMerge: false, held: [], prdChanged: ['MDA-REQ-003'] });
+    expect(테스트수정결과맞나(요청.params, a)).toBe(true);
+    expect(테스트수정결과맞나(요청.params, b)).toBe(true);
+  });
+
+  it('PR 에 든 파일이 없으면(PR 없이 완료) autoMerge · held 없이 싣고 서버 결과틀을 지난다', async () => {
+    const { 받은, 손 } = 끝내기들();
+    await 테스트고침싣는손(손, 요청, 재료('', [], true)).끝내기({ status: 'DONE' });
+    const t = (받은[0]!.result as { testFix: Record<string, unknown> }).testFix;
+    expect(t).not.toHaveProperty('autoMerge');
+    expect(t.files).toEqual([{ path: 경로('MDA-FN-001'), tcIds: ['MDA-FN-001'], outcome: 'DROPPED', why: 'BUDGET' }, expect.anything(), expect.anything()]);
+    expect(테스트수정결과맞나(요청.params, t)).toBe(true);
+  });
+
+  it('묶음은 고장 내 보기 단계 밖에서도 빠진 케이스 끝 줄을 되묻는다', async () => {
+    const 부름 = vi.fn(async () => JSON.stringify({ type: 'result', result: '다시 적은 요약' }));
+    await 요약되받기(요청, 끝('MDA-FN-001', 'FLAKY'), 's1', false, 부름);
+    expect(부름).toHaveBeenCalledOnce();
+    expect((부름.mock.calls[0] as unknown as [unknown, string])[1]).toContain('MDA-FN-002 · MDA-FN-003');
+  });
+
+  it('받아들이는 기준은 PR 에서 뺀 케이스를 차수와 상관없이 세지 않는다', () => {
+    expect(세지않을보류(['A'], 1, new Set(['B']))).toEqual(new Set(['B']));
+    expect(세지않을보류(['A'], 1)).toBeUndefined();
+    expect(세지않을보류(['A'], 9, new Set(['B']))).toEqual(new Set(['A', 'B']));
+  });
+
+  it('빠른 검사는 묶음 작성에서만 공용 파일 변경을 막는다', () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'tfb-tree-'));
+    const 목록 = join(트리, 'base.txt');
+    writeFileSync(목록, '');
+    mkdirSync(join(트리, 'tests', 'mda', 'helpers'), { recursive: true });
+    writeFileSync(join(트리, 'tests', 'mda', 'helpers', 'login.helper.ts'), 'export {}');
+    writeFileSync(join(트리, 'tests', 'mda', 'MDA-FN-001.spec.ts'), 'x');
+    mkdirSync(join(트리, 'packages', 'kit', 'src'), { recursive: true });
+    writeFileSync(join(트리, 'packages', 'kit', 'src', 'index.ts'), 'export {}');
+    const 키트 = join(트리, 'kit.z');
+    writeFileSync(키트, '');
+    expect(공용파일결과(트리, { AUTHORING_BASE_LIST: 목록 })).toEqual([]);
+    const [r] = 공용파일결과(트리, { AUTHORING_BASE_LIST: 목록, AUTHORING_TEST_FIX: '1', AUTHORING_KIT_BASE_LIST: 키트 });
+    expect(r).toMatchObject({ 이름: '공용 파일', ok: false });
+    expect(r!.줄들).toEqual([expect.stringMatching(/^tests\/mda\/helpers\/login\.helper\.ts — /), expect.stringMatching(/^packages\/kit\/src\/index\.ts — /)]);
+    expect(공용파일결과(트리, { AUTHORING_BASE_LIST: 목록, AUTHORING_TEST_FIX: '1' })[0]).toMatchObject({ ok: false, 줄들: [expect.stringContaining('kit 기준 목록이 없어')] });
+  });
+});

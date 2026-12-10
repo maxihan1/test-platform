@@ -267,6 +267,8 @@
    - 앱 조작 맵 · 게임 조작 맵 행은 막지 않는다. 정식 실행이 읽지 않는 작성용 데이터다(내 결정). 위 2 의 앱 맵 줄 수정과 게임 맵 행 다시 해 보기는 그대로다
 6. **파일마다 판정** — 위 3 의 세 조건(기대 결과 그대로 · 확인 문장 수 그대로 · 고장 내 보기)과 "변경된 테스트 파일이 맡은 케이스 파일뿐"을 케이스(프로시저) 파일마다 잰다. 이전 버전은 PR 하나를 통째로 쟀다
    - 조건을 못 지킨 파일은 PR 에서 제외하고 남은 파일로 PR 을 연다. 다만 기획서 변경(위 3 · 아래 8)과 함께 기대 결과가 변경된 파일은 제외하지 않는다. 사람 판정이 근거다
+   - 맡은 케이스 파일 밖의 테스트 파일이 변경됐으면 맡은 파일이 그 변경에 기댈 수 있어 모든 파일을 "재지 못함"으로 제외한다. 기획서를 변경한 묶음은 예외다. 위 3 이 같은 요구사항을 커버하는 다른 케이스도 다시 쓰게 해서 그 파일은 PR 에 그대로 두고, 그 PR 은 사람이 반영한다(TFB-F2)
+   - 기획서 새 버전은 파일 판정 뒤 PR 에 든 파일이 있을 때만 업로드한다. PR 없이 종료되면 기획서도 그대로라 `prdChanged` 가 빈다(TFB-F2)
    - 남은 파일이 모두 조건을 지켰고 기획서 변경이 없으면 서버가 반영을 스스로 세운다(결정 24 · [작성-환경.md](작성-환경.md) §3.6 "예외 하나"). 기획서 변경이 든 PR 은 사람이 반영한다(내 결정 · 사용자가 자동을 원하면 변경한다)
    - 남은 파일이 없으면 PR 을 열지 않는다. PR 없이 종료된 묶음(완료 · 실패 · 중단)은 이슈를 복원한 뒤 서버가 요청을 삭제한다. 그대로 두면 열린 작성으로 남아 다음 정각 묶기가 영원히 기다린다(게임 자동 수정과 같은 규칙 · [게임-작성.md](게임-작성.md) §3.10 "실패 자동 수정" 3)
    - 제외한 파일의 줄은 작성이 완료될 때 바로 `FAILED`(까닭은 `why` 의 글), 수정 전 Pass 인 줄은 `FLAKY` 로 종료한다. 반영 기다림(WAIT_MERGE)으로 두지 않아 반영 뒤 다시 실행에 들지 않는다. 이슈 복원과 댓글만 아래 7 대로 반영 뒤에 보낸다
@@ -777,13 +779,13 @@ POST /mcp
 # 작성 에이전트 완료 보고 — testFix 줄의 result.testFix 에 칸 둘(Issue Bunker 묶음과 게임 자동 수정 모두)
 #   files: [{ path, tcIds: string[], outcome: 'IN_PR' | 'DROPPED', why?: 'BUDGET' | 'EXPECTED_CHANGED' | 'VERIFY_FEWER' | 'MUTATION_MISSED' | 'NOT_MEASURED' | 'NO_REQ' }]
 #   prdChanged: string[] — 이 PR 이 수정한 요구사항 번호(화면이 맞음 · 댓글로 기대 결과 변경). 비었으면 테스트만 수정한 PR 이다
-#   — files 는 맡은 케이스가 든 케이스(프로시저) 파일마다 한 줄이다. DROPPED 는 PR 에 들지 않은 파일이고 why 가 꼭 찬다. IN_PR 줄의 why 는 비었거나 EXPECTED_CHANGED(기획서 변경과 함께 기대 결과가 변경됨)다
+#   — files 는 맡은 케이스가 든 케이스(프로시저) 파일마다 한 줄이다. 수정 전 Pass(FLAKY) · 수정할 곳 없음(NOT_FOUND)뿐인 파일은 줄 없이 cases 로만 싣고, 줄의 tcIds 는 그 파일에서 수정을 시도한 케이스다(TFB-F2). DROPPED 는 PR 에 들지 않은 파일이고 why 가 꼭 찬다. IN_PR 줄의 why 는 비었거나 EXPECTED_CHANGED(기획서 변경과 함께 기대 결과가 변경됨)다
 #   — autoMerge 는 IN_PR 줄이 하나 이상이고 모두 why 가 비었고 prdChanged 가 비었을 때만 true 다. held 는 IN_PR 줄의 why 를 모은 것이다(bts_test_fix.held 값 넷 안이다. BUDGET · NO_REQ 는 DROPPED 에만 쓴다)
 #   — cases(케이스마다 FIXED · FLAKY · NOT_FOUND — 게임 자동 수정이 이미 쓰는 형태)를 Issue Bunker 묶음도 싣는다. DROPPED 파일의 케이스는 NOT_FOUND 이고 note 가 제외 까닭이다
 #   — 형태가 틀리면 지금처럼 400 BAD_RESULT { detail: 'testFix' } 다. files 가 없는 결과는 이전 버전 에이전트로 보고 PR 하나를 통째로 판정한다(지금 규칙)
 # 자동 수정 표시 응답(GET /api/catalog/cases autoFix · /:tcId autoFix · GET /api/runs/:runId/failures autoFix · autoFixing)의 state 에 QUEUED 가 는다
 #   — 화면은 QUEUED 를 실행 중인 줄과 같이 다루고 상태 글만 "수정 대기 중"이다. PASSED 줄만 세는 autoFixCount · 표시 · 필터는 그대로다
-# 서버 쪽(알림 수신 · 정각 묶기가 세우는 params · result.testFix 읽기와 형태 검사 · QUEUED 표시)은 반영 완료 (2026-12-11, TFB-F1 — apps/admin/src/bts/testFixQueue.ts · testFixBatch.ts · testFixDrop.ts). files · prdChanged 를 싣는 에이전트 쪽은 TFB-F2 다
+# 서버 쪽(알림 수신 · 정각 묶기가 세우는 params · result.testFix 읽기와 형태 검사 · QUEUED 표시)은 반영 완료 (2026-12-11, TFB-F1 — apps/admin/src/bts/testFixQueue.ts · testFixBatch.ts · testFixDrop.ts). files · prdChanged · cases 를 싣는 에이전트 쪽(가벼운 단계 프롬프트 · 시간 예산 · 공용 파일과 kit 빠른 검사(kit 은 에이전트가 자료 폴더에 둔 기준 목록과 견준다) · 파일마다 판정과 복원 · 요구사항 없음 제외 · 판정 뒤 기획서 업로드 · PR 없이 완료 · PR 제목과 본문)은 반영 완료 (2026-12-11, TFB-F2 — scripts/authoring-test-fix-request.ts · authoring-test-fix-budget.ts · authoring-test-fix-files.ts · authoring-check-test-fix.ts). 묶음의 요구사항 번호는 서버가 화면이 맞음 번호처럼 확정 · 사람이 고친 것으로 받는다(apps/admin/src/prd/rules.ts 화면번호들)
 ```
 
 ```
@@ -793,7 +795,7 @@ POST /mcp
 제안:    위 "테스트 수정 묶음" 형태
 이유:    도메인/BTS §3.12 결정 26 ~ 30 (2026-12-11 사용자 — 계획 승인 · TFB-F0-01 시작 질문 C안)
 영향:    bts/(알림 수신 · 닫기 사유 · 정각 묶기 · 복원 · 60초 점검 · testFix.ts 의 issueKey 읽기와 결과 형태 검사 · failReport.ts 와 testFixIssue.ts 의 실행 중 상태 목록) · authoring/(listSummary 작성자 · agentRoutes 완료 보고) · 작성 에이전트(scripts/authoring-apply.ts 테스트고침읽기 · authoring-chain.ts · 파일마다 판정) · WS-E(자동 수정 표시 문구) · tpx-author 지침
-상태:    대기
+상태:    반영 완료 (2026-12-11, 서버 TFB-F1 · 에이전트 TFB-F2 — 위 블록 끝 두 줄. 형태는 다 반영됐고 자식 지침 tpx-author apply.md 는 TFB-F3 이 맡는다)
 ```
 
 ---

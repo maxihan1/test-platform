@@ -348,7 +348,8 @@
   - 근거 PR #1384 · 2026-12-11 (배포 안 함 · F2 와 같이 배포). 다음 줄이 알 것: 정각 묶기가 세우는 params 는 `testFix: { issues: [{ issueKey, from, note }], cases: [{ issueKey, runId, tcId, env, reqIds }] }` 이고 note 는 사람 댓글이 맨 앞 "## 수정 방향" 아래, 이슈 글 · 자동 댓글이 "## 참고 자료" 아래다(`bts/close.ts` 이슈글읽기) · 서버는 result.testFix 의 files · prdChanged · cases 를 읽어 줄을 나눈다(`bts/testFixDrop.ts` 케이스끝들). files 의 DROPPED 케이스는 그 파일 why 로 FAILED, cases 의 FLAKY 는 FLAKY, 표에 없는 케이스는 PR 에 든 것으로 본다 · prdChanged 가 차면 autoMerge 는 false 여야 400 이 아니다 · 에이전트 `scripts/authoring-apply.ts` 의 testFix 읽기는 아직 issueKey 하나만 읽어 F1 만 배포하면 묶음 요청을 못 읽는다
 
 ### ③ 에이전트
-- [ ] `TFB-F2-01` 에이전트 — 묶음 testFix 읽기 · 가벼운 단계 · 시간 예산(디바이스 할당 대기 제외) · 공용 파일 빠른 검사 · 파일 제외 · result.testFix.files · prdChanged · PR 제목과 본문 (명세 "테스트 수정 묶음" 4 · 5 · 6)
+- [x] `TFB-F2-01` 에이전트 — 묶음 testFix 읽기 · 가벼운 단계 · 시간 예산(디바이스 할당 대기 제외) · 공용 파일 빠른 검사 · 파일 제외 · result.testFix.files · prdChanged · PR 제목과 본문 (명세 "테스트 수정 묶음" 4 · 5 · 6)
+  - 근거 PR #1386 · 2026-12-11 (배포 안 함 · F1 과 같이 배포). 다음 줄이 알 것: 자식 프롬프트(`scripts/authoring-test-fix-request.ts` 묶음규칙줄)가 가벼운 단계 · 예산 분 · 공용 파일 금지 · 결과 요약의 케이스 끝 줄과 고장 내 보기 줄을 적게 한다. 지침 apply.md §7 은 그 줄 형태를 그대로 정본으로 적는다 · 예산을 넘기면 에이전트가 세션을 끊고 고장 내 보기 줄이 없는(고장 0) 케이스의 파일을 BUDGET 으로 뺀다 · 맡은 케이스 파일 밖 tests 파일을 변경하면 묶음 전체가 NOT_MEASURED 로 빠진다 · 기획서 변경은 케이스 reqIds 안 번호만 업로드하고 서버가 확정 · 사람 판정으로 받는다(`apps/admin/src/prd/rules.ts` 화면번호들) · 빠른 검사의 공용 파일 검사는 `AUTHORING_TEST_FIX=1` 일 때만이다
 
 ### ④ 자식 지침
 - [ ] `TFB-F3-01` 지침 — `tpx-author` `references/apply.md` §7 · §5 · `apply-game.md`: 사람 댓글을 수정 방향으로 · 댓글이 기대 결과를 변경하면 기획서 수정 · 공용 파일 대신 케이스 파일 안 함수 · 2분 예산 (명세 "테스트 수정 묶음" 3 · 4 · 5)
