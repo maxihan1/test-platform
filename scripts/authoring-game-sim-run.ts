@@ -147,9 +147,9 @@ export function 격자걷기(자료: string, m: 모델): { 걷기: 걷는거리;
     if (!섬표.has(열쇠)) 섬표.set(열쇠, 설수있나(g, p));
     return 섬표.get(열쇠)!;
   };
-  // 시뮬 캐릭터가 걷는 동안 따라 가는 꺾임점(걷는 중 자리 둘레 바닥 재화를 줍는다 · kit 걷기시작) — 칸 쌍마다 한 번만 찾는다
+  // 시뮬 캐릭터가 걷는 동안 따라 가는 꺾임점(걷는 중 자리 둘레 바닥 재화를 줍는다 · kit 걷기시작) — 칸 쌍마다 한 번만 찾고, 양 끝은 그 처음 부른 출발 · 도착이라 빼고 가운데만 준다
   const 꺾임표 = new Map<string, readonly 점[] | null>();
-  const 꺾임 = (a: 점, b: 점): readonly 점[] | null => { const k = `${Math.floor(a[0])},${Math.floor(a[1])}>${Math.floor(b[0])},${Math.floor(b[1])}`; if (!꺾임표.has(k)) { const r = 길내기(g, a, b); 꺾임표.set(k, '점들' in r ? 곧게펴기(g, r.점들) : null); } return 꺾임표.get(k)!; };
+  const 꺾임 = (a: 점, b: 점): readonly 점[] | null => { const k = `${Math.floor(a[0])},${Math.floor(a[1])}>${Math.floor(b[0])},${Math.floor(b[1])}`; if (!꺾임표.has(k)) { const r = 길내기(g, a, b); 꺾임표.set(k, '점들' in r ? 곧게펴기(g, r.점들).slice(1, -1) : null); } return 꺾임표.get(k)!; };
   return {
     글: ['걷는 거리는 격자 길찾기', ...맨쌍글(g)].join(' · '),
     걷기: Object.assign((a: 점, b: 점): number => {

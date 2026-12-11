@@ -41,6 +41,8 @@ export function 돌리기(m: 모델, 정책: readonly 규칙[], 걷기: 걷는�
   let 캐자리: 점 = m.시작?.자리 ?? m.캐릭터.자리;
   let 할: 할일 | null = null;
   let 걷는: 걷는중 | null = null;
+  /** 재현 줍기가 걷기 시작할 때 바닥 재화 자리 — 걷는 동안 주운 것은 재현 줍기에서 뺀다 */
+  let 걷기전바닥: Map<string, 점> | null = null;
   let 앞행동 = '';
   let 지금 = 0;
   const 기록: 행동[] = [];
@@ -202,8 +204,17 @@ export function 돌리기(m: 모델, 정책: readonly 규칙[], 걷기: 걷는�
       if (x.행동 === '놓기') return 세.놓기(x.대상 ?? '', 자[0], 자[1], true);
       if (x.행동 === '먹이') { const 탑 = 가까운탑(true); return 탑 !== undefined && 세.먹이(탑.번호); }
       if (x.행동 === '키우기') { const 탑 = 가까운탑(false); return 탑 !== undefined && 세.키우기(탑.번호); }
-      // 판에서 한 번에 주운 자리들 — 세계가 그 자리마다 재현 줍기 규칙대로 넣는다
-      if (x.행동 === '줍기' && x.자리들 !== undefined) { for (const p of x.자리들) 세.재현줍기(p[0], p[1]); return true; }
+      // 판에서 한 번에 주운 자리들 — 세계가 그 자리마다 재현 줍기 규칙대로 넣는다. 걸어오며 이미 주운 수만큼은 뺀다(또 넣으면 두 번 센다)
+      if (x.행동 === '줍기' && x.자리들 !== undefined) {
+        // 판이 주운 자리들 둘레(재현 줍기 반경)에서 사라진 것만 센다 — 그 밖에서 지나가다 주운 것은 판에도 자리들 밖이다
+        const 남은 = new Set(세.떨어진().map((d) => `${d.x},${d.z}`));
+        const 둘레 = Math.max(3, m.재화.줍는거리 * 3);
+        const 사라진 = 걷기전바닥 === null ? [] : [...걷기전바닥].filter(([k]) => !남은.has(k)).map(([, p]) => p);
+        const 주운 = Math.min(x.자리들.length, 사라진.filter((p) => x.자리들!.some((q) => 거리(p, q) <= 둘레)).length);
+        걷기전바닥 = null;
+        for (const p of x.자리들.slice(주운)) 세.재현줍기(p[0], p[1]);
+        return true;
+      }
       const 계 = 계획(규, x.초, true);
       return 계 === null ? false : 계.효과();
     };
@@ -223,8 +234,12 @@ export function 돌리기(m: 모델, 정책: readonly 규칙[], 걷기: 걷는�
       if (재현남은 !== null) {
         const 다음 = 재현남은[0];
         if (다음 !== undefined && (다음.도착초 ?? 다음.초) <= 지금) 할 = 재현할일(재현남은.shift()!);
-        // 판에서 걷기 시작한 때부터 도착까지 걷는다 — 판도 그 길 위 바닥 재화를 지나가며 주웠다
-        else if (다음?.자리 !== undefined && 다음.시작초 !== undefined && 다음.시작초 <= 지금 && 걷는 === null) 걷는 = 걷기시작(걷기, 캐자리, 다음.자리, 지금, 다음.도착초 ?? 다음.초);
+        // 판에서 걷기 시작한 때부터 도착까지 걷는다 — 판도 그 길 위 바닥 재화를 지나가며 주웠다. 묶음 줍기는 주운 자리들을 차례로 거친다
+        else if (다음?.자리 !== undefined && 다음.시작초 !== undefined && 다음.시작초 <= 지금 && 걷는 === null) {
+          const 거쳐 = 다음.자리들 === undefined ? 걷기 : { 길: () => 다음.자리들!.slice(0, -1) };
+          걷는 = 걷기시작(거쳐, 캐자리, 다음.자리, 지금, 다음.도착초 ?? 다음.초);
+          if (다음.행동 === '줍기' && 다음.자리들 !== undefined) 걷기전바닥 = new Map(세.떨어진().map((d) => [`${d.x},${d.z}`, [d.x, d.z] as 점]));
+        }
       } else {
         let 고른: 계획된 | null = null;
         let 걸음 = 0;
