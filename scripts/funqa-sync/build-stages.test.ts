@@ -1,7 +1,7 @@
 // build-stages 순수 함수 — 출현 다시 매기기 · 심을 자리 후보 · 빌드 타입 이름 짝
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { 세계글고치기, 소환타입, 자리후보만들기, 출현다시매기기, 타입이름 } from './build-stages.js';
+import { 능력치짝, 막기거리, 세계글고치기, 소환타입, 자리후보만들기, 출현다시매기기, 타입이름 } from './build-stages.js';
 
 describe('출현다시매기기', () => {
   it('길마다 출현 목록 차례대로 1.52초 간격으로 잇고 보스는 81.5초다', () => {
@@ -16,17 +16,29 @@ describe('출현다시매기기', () => {
 });
 
 describe('자리후보만들기', () => {
-  it('걸을 수 있는 짝수 칸 가운데 길에서 1.2~6 이고 세계수 둘레 밖인 칸만 낸다', () => {
-    const 칸 = '1'.repeat(20 * 20);
-    const r = 자리후보만들기({ 최소i: 0, 최소j: 0, 너비: 20, 높이: 20, 칸 }, { 길: [[0, 10], [19, 10]] }, [18, 18], 2.3);
+  const 칸 = '1'.repeat(20 * 20);
+  const 격 = { 최소i: 0, 최소j: 0, 너비: 20, 높이: 20, 칸 };
+  it('걸을 수 있는 짝수 칸 가운데 심기 금지 충돌체와 반지름 안에서 안 겹치고 길에서 6 안 · 세계수 둘레 밖인 칸만 낸다', () => {
+    const 길막기 = [{ 중심: [9.5, 10] as [number, number], 반: [10, 1.2] as [number, number], 각: 0 }];
+    const r = 자리후보만들기(격, { 길: [[0, 10], [19, 10]] }, [18, 18], 2.3, 길막기, 1.4);
     expect(r.every(([x, y]) => (x - 0.5) % 2 === 0 && (y - 0.5) % 2 === 0)).toBe(true);
-    expect(r.every(([, y]) => Math.abs(y - 10) >= 1.2 && Math.abs(y - 10) <= 6)).toBe(true);
+    expect(r.every(([x, y]) => 막기거리(길막기[0]!, [x, y]) >= 1.4 && Math.abs(y - 10) <= 6)).toBe(true);
     expect(r.some(([x, y]) => Math.hypot(x - 18, y - 18) < 2.3)).toBe(false);
-    expect(r).toContainEqual([4.5, 12.5]);
+    expect(r).toContainEqual([4.5, 14.5]);
+    expect(r).not.toContainEqual([4.5, 10.5]);
+    expect(자리후보만들기(격, { 길: [[0, 10], [19, 10]] }, [18, 18], 2.3, [], 1.4).some(([, y]) => Math.abs(y - 10) < 1.4)).toBe(false);
   });
   it('막힌 칸은 후보가 아니다', () => {
-    const 칸 = '2'.repeat(20 * 20);
-    expect(자리후보만들기({ 최소i: 0, 최소j: 0, 너비: 20, 높이: 20, 칸 }, { 길: [[0, 10], [19, 10]] }, [18, 18], 2.3)).toEqual([]);
+    expect(자리후보만들기({ ...격, 칸: '2'.repeat(20 * 20) }, { 길: [[0, 10], [19, 10]] }, [18, 18], 2.3, [], 1.4)).toEqual([]);
+  });
+});
+
+describe('막기거리', () => {
+  it('구는 중심 거리 − 반지름, 상자는 각도만큼 돌린 가장자리까지', () => {
+    expect(막기거리({ 중심: [0, 0], 반지름: 1 }, [3, 0])).toBeCloseTo(2);
+    expect(막기거리({ 중심: [0, 0], 반: [2, 1], 각: 0 }, [0, 3])).toBeCloseTo(2);
+    expect(막기거리({ 중심: [0, 0], 반: [2, 1], 각: 90 }, [0, 3])).toBeCloseTo(1);
+    expect(막기거리({ 중심: [0, 0], 반: [2, 1] }, [0, 0])).toBeLessThan(0);
   });
 });
 
@@ -60,9 +72,21 @@ describe('세계글고치기', () => {
   it('1스테이지 세계 코드의 고칠 자리를 모두 한 번씩 고친다', () => {
     const 글 = JSON.parse(readFileSync(new URL('./data/rules_code2_lumi.json', import.meta.url), 'utf8')).모델.세계글 as string;
     const r = 세계글고치기(글);
-    for (const 새 of ['공격간격 ?? 2.3', '닿음: false, 나온: 지금 });', '때림: 지금 + 2, 나온: 지금 });', '기절스킬', 't.기절끝 > 지금 && 지금 >= t.기절시작', '죽으면소환']) expect(r).toContain(새);
+    for (const 새 of ['공격간격 ?? 2.3', '닿음: false, 나온: 지금 });', '때림: 지금 + 2, 나온: 지금 });', '기절스킬', 't.기절끝 > 지금 && 지금 >= t.기절시작', '죽으면소환', 'm.기절씨 ?? 0', 'm.쉬는초인원별 ? m.쉬는초인원별[']) expect(r).toContain(새);
+    expect(r.split('Math.trunc(종.체력 * ([1, 1.5, 1.75, 2][(m.인원 ?? 1) - 1] ?? 1))').length).toBe(4);
   });
   it('고칠 자리가 없으면 던진다', () => {
     expect(() => 세계글고치기('다른 세계 코드')).toThrow('고칠 자리');
+  });
+});
+
+describe('능력치짝', () => {
+  const 타입들 = { B5_MonsterRedDevilData_Wave4: { MaxHP: 109, MaxSpeed: 7 }, B5_2_MonsterRedDevilData_Wave4: { MaxHP: 109, MaxSpeed: 7 }, B1_MonsterGhostData_Wave4: { MaxHP: 178, MaxSpeed: 6 }, B1_MonsterGhostData_Wave9: { MaxHP: 178, MaxSpeed: 6 } };
+  it('같은 접두(두 번째 단계 접두는 빼고)에서 체력 · 속도가 같은 타입이 하나면 그것', () => {
+    expect(능력치짝({ 체력: 109, 속도: 7 }, 'B5_', 타입들)).toBe('B5_MonsterRedDevilData_Wave4');
+  });
+  it('없거나 둘 이상이면 null', () => {
+    expect(능력치짝({ 체력: 1, 속도: 1 }, 'B5_', 타입들)).toBeNull();
+    expect(능력치짝({ 체력: 178, 속도: 6 }, 'B1_', 타입들)).toBeNull();
   });
 });

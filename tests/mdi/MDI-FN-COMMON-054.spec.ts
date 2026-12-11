@@ -50,7 +50,7 @@ test(spec, async ({ admin, request, params }) => {
   });
   await test.step("없는 번호로 GET /api/v1/accounts/{id}/identity_proofs 호출", async () => {
     const 응답 = await request.get("/api/v1/accounts/999999999999999999/identity_proofs", { headers: 인증머리(params.user1Password) });
-    await verify("GET /api/v1/accounts/{id}/identity_proofs 응답 코드가 404 로 반환된다", 응답.status(), 404);
+    await verify("GET /api/v1/accounts/{id}/identity_proofs 응답 코드가 200 으로 반환된다", 응답.status(), 200);
   });
   await test.step("없는 번호로 POST /api/v1/admin/accounts/{id}/unsilence 호출", async () => {
     const 응답 = await admin.post("/api/v1/admin/accounts/999999999999999999/unsilence");

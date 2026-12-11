@@ -26,6 +26,8 @@ export const 맵들 = [
 // 1스테이지 실제 기록(real-out8~10)으로 맞춘 출현 규칙: 길마다 출현 목록 차례대로 1.52초 간격(빌드 SpawnInverval 과 무관) · 첫 출현 1.5초 · 보스는 81.5초
 export const 출현간격 = 1.52;
 const 첫출현초 = 1.5;
+/** Blaster 미리보기 캡슐 반지름(빌드 PlantTypeData BlasterType ColRange 1.4) — 자리 후보는 쌍둥이 꽃 기준이다 */
+const 식물반지름 = 1.4;
 const 보스출현초 = 81.5;
 
 /** 길마다 출현 목록 차례대로 이어 나오게 처음초를 다시 매긴다 — 보스(이름이 보스)는 보스출현초 */
@@ -46,19 +48,36 @@ const 선분거리 = (p: 점, a: 점, b: 점): number => {
   return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
 };
 
+/** 심기 금지 충돌체(빌드 레이어 18) — 상자는 중심 · 반 크기 · y축 각도(도), 구는 중심 · 반지름. x · z 평면으로 본다 */
+export type 막기모양 = { 중심: 점; 반: 점; 각?: number } | { 중심: 점; 반지름: number };
+
+/** 점에서 막기 모양 가장자리까지 거리 — 안이면 0 이하 */
+export function 막기거리(m: 막기모양, p: 점): number {
+  if ('반지름' in m) return Math.hypot(p[0] - m.중심[0], p[1] - m.중심[1]) - m.반지름;
+  const a = ((m.각 ?? 0) * Math.PI) / 180;
+  const [dx, dz] = [p[0] - m.중심[0], p[1] - m.중심[1]];
+  const x = Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) - m.반[0];
+  const z = Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) - m.반[1];
+  return Math.hypot(Math.max(x, 0), Math.max(z, 0)) + Math.min(Math.max(x, z), 0);
+}
+
 /**
- * 심을 자리 후보 — 걸을 수 있는 짝수 칸 가운데, 길 위(1.2 안)가 아니고 세계수 둘레 밖이며 길에서 6 안(Blaster 1레벨 사거리 7).
- * ponytail: 게임의 실제 심기 가능 판정(IsPositionFree)이 아니다. 실제 플레이에서 막힌 자리가 나오면 그 맵 모델에서 뺀다(1스테이지 근거_자리)
+ * 심을 자리 후보 — 게임은 미리보기 캡슐(반지름 = 식물 ColRange)에 다른 충돌체가 겹치면 못 심는다(PlantPreview.RefreshOverlap · IsPositionFree).
+ * 걸을 수 있는 짝수 칸 가운데 심기 금지 충돌체(레이어 18 · 길 막기 · 물 · 막기 구)와 반지름 안에서 안 겹치고, 세계수 둘레 밖이며, 길 중심선에서 반지름 ~ 6(Blaster 1레벨 사거리 7)인 칸.
+ * 12-11 실제 놓기 기록 133건 중 127건과 맞다(이미 심은 식물 간격 2.8 포함 · 세계 코드 설치물둘레).
+ * ponytail: 모양 정보가 없는 메시 충돌체(돌 등)는 못 본다 — 1스테이지 (20.5,23.5) · (24.5,34.5) 처럼 실제 플레이에서 막힌 자리는 맵 모델에서 뺀다
  */
-export function 자리후보만들기(격: { 최소i: number; 최소j: number; 너비: number; 높이: number; 칸: string }, 길: Record<string, 점[]>, 지킬자리: 점, 둘레: number): 점[] {
+export function 자리후보만들기(격: { 최소i: number; 최소j: number; 너비: number; 높이: number; 칸: string }, 길: Record<string, 점[]>, 지킬자리: 점, 둘레: number, 막기: readonly 막기모양[], 반지름: number): 점[] {
   const 선분들 = Object.values(길).flatMap((점들) => 점들.slice(1).map((b, k) => [점들[k]!, b] as const));
   const 후보: 점[] = [];
   for (let i = 격.최소i; i < 격.최소i + 격.너비; i += 1) {
     for (let j = 격.최소j; j < 격.최소j + 격.높이; j += 1) {
       if (i % 2 !== 0 || j % 2 !== 0 || 격.칸[(j - 격.최소j) * 격.너비 + (i - 격.최소i)] !== '1') continue;
       const p: 점 = [i + 0.5, j + 0.5];
+      if (막기.some((m) => 막기거리(m, p) < 반지름)) continue;
       const d = Math.min(...선분들.map(([a, b]) => 선분거리(p, a, b)));
-      if (d >= 1.2 && d <= 6 && Math.hypot(p[0] - 지킬자리[0], p[1] - 지킬자리[1]) >= 둘레) 후보.push(p);
+      // 길 막기 충돌체가 없는 맵(BossRoom2 · 3 · 4 · 5 는 PlantBlocking 길 막기가 없다)도 길 위에 심지 않게 길 중심선에서 반지름 안은 뺀다
+      if (d >= 반지름 && d <= 6 && Math.hypot(p[0] - 지킬자리[0], p[1] - 지킬자리[1]) >= 둘레) 후보.push(p);
     }
   }
   return 후보;
@@ -77,6 +96,15 @@ export function 타입이름(근거: string | undefined, 접두: string, 타입�
   return 후보.find((k) => k in 타입들) ?? null;
 }
 
+/**
+ * 이름으로 못 찾은 적은 같은 접두에서 체력 · 속도가 같은 빌드 타입이 하나뿐일 때 그것 — 계산 파일 능력치는 장면 프리팹이 가리킨 타입 값이라 같으면 그 타입이다
+ * (12-11 B5 들쑥날쑥 해변 MonsterSlime_Wave4 는 B5_MonsterRedDevilData_Wave4 값을 쓴다 · 분열하지 않는다)
+ */
+export function 능력치짝(적: { 체력: number; 속도: number }, 접두: string, 타입들: Record<string, Record<string, unknown>>): string | null {
+  const 같은 = Object.keys(타입들).filter((k) => k.startsWith(접두) && !k.slice(접두.length).startsWith('2_') && 타입들[k]!.MaxHP === 적.체력 && 타입들[k]!.MaxSpeed === 적.속도);
+  return 같은.length === 1 ? 같은[0]! : null;
+}
+
 /** 죽을 때 소환하는 적의 빌드 타입 — SLIME(5)은 같은 웨이브 미니 슬라임 2마리, MIMIC(3)은 비홀더 1마리(monster-rules.md 4절) */
 export function 소환타입(타입: string, 종: number, 타입들: Record<string, unknown>): { 타입: string; 수: number } | null {
   const 접두 = /^(B\d(?:_2)?_)/.exec(타입)?.[1] ?? '';
@@ -93,11 +121,23 @@ export function 소환타입(타입: string, 종: number, 타입들: Record<stri
  * 2. 죽으면 그 자리 · 같은 길 진행에서 소환(죽으면소환)
  * 3. 보스 식물 기절 — 나온 뒤 쓰기[i].초가 지나면 1초 서서 식물 수만큼 표식, 표식초 뒤 기절초 동안 식물이 못 쏜다(유지는 계속 준다).
  *    게임은 세계수를 치는 동안 다음 대기 틈(1초 안)까지 미루는데 시뮬은 미루지 않는다. 판 중간에서 이어 흘리면 나온 시각을 이은 때로 친다
- * ponytail: 기절 대상은 게임에서 균등 무작위지만 시뮬은 무작위를 안 써 적 번호로 정한 차례로 고른다
+ * 4. 인원수 — 적은 나올 때 체력이 시작 인원수(모델 인원 · 기본 1)에 따라 1 · 1.5 · 1.75 · 2배(정수로 버림 · MonsterNetworkHP.OnNetworkSpawn). 소환된 적도 같다.
+ *    웨이브 사이 쉬는 시간은 모델 쉬는초인원별[인원 - 1](맵 BreakTimes · break-times.json)이고, 아직 못 읽은 맵은 1인 값이다
+ * 기절 대상은 게임처럼 균등 무작위 — 시뮬이 재현되게 모델 기절씨(없으면 0)와 적 번호로 정한 의사 난수를 쓴다. 씨를 바꿔 여러 번 흘리면 운의 폭이 보인다
  */
+/** 시작 인원수별 적 체력 배율 — 그 밖의 인원은 1배(MonsterNetworkHP.OnNetworkSpawn) */
+export const 인원체력배 = [1, 1.5, 1.75, 2] as const;
+const 인원체력 = `Math.trunc(종.체력 * ([${인원체력배.join(', ')}][(m.인원 ?? 1) - 1] ?? 1))`;
+/** 웨이브 사이 쉬는 시간 — 게임은 BreakTimes[Clamp(인원 - 1)] 을 쓴다. 모델 쉬는초인원별(실제 플레이에서 읽은 배열)이 없으면 웨이브 쉬는초(1인 값) */
+const 인원쉬는초 = (웨이브: string): string => `(m.쉬는초인원별 ? m.쉬는초인원별[Math.min(Math.max((m.인원 ?? 1) - 1, 0), m.쉬는초인원별.length - 1)] : ${웨이브}.쉬는초)`;
+
 export function 세계글고치기(글: string): string {
   const 바꿀 = [
     ['e.때림 += 2.3;', 'e.때림 += m.적종류[e.종류].공격간격 ?? 2.3;'],
+    [': m.웨이브[0].쉬는초;', `: ${인원쉬는초('m.웨이브[0]')};`],
+    ['다음시작 = t + 다음.쉬는초;', `다음시작 = t + ${인원쉬는초('다음')};`],
+    ['적들.push({ 번호, 종류: 종.이름, 체력: 종.체력, 길, 누적, 진행: Math.min(', `적들.push({ 번호, 종류: 종.이름, 체력: ${인원체력}, 길, 누적, 진행: Math.min(`],
+    ['적들.push({ 번호, 종류: 종.이름, 체력: 종.체력, 길, 누적: 누적길이(길), 진행: 0', `적들.push({ 번호, 종류: 종.이름, 체력: ${인원체력}, 길, 누적: 누적길이(길), 진행: 0`],
     ['웨이브: s.웨이브, 쿨: 0, 닿음: false });', '웨이브: s.웨이브, 쿨: 0, 닿음: false, 나온: 지금 });'],
     ['닿음: e.진행 >= 끝, 때림: 지금 + 2 });', '닿음: e.진행 >= 끝, 때림: 지금 + 2, 나온: 지금 });'],
     ['      for (const e of 산적()) {\n        if (e.기절 > 0) e.기절 -= 칸초;',
@@ -107,7 +147,8 @@ export function 세계글고치기(글: string): string {
         if (u === undefined || 지금 < (e.나온 ?? 0) + u.초) continue;
         e.술 = (e.술 || 0) + 1; e.기절 = Math.max(e.기절, 1);
         const 후보 = 탑들.filter((t) => !(t.기절끝 > 지금));
-        for (let k = 0; k < u.수 && 후보.length > 0; k += 1) { const t = 후보.splice((e.번호 * 7 + e.술 * 13 + k * 5) % 후보.length, 1)[0]; t.기절시작 = 지금 + 술.표식초; t.기절끝 = t.기절시작 + u.기절초; }
+        const 난수 = (n) => { const x = Math.sin(((m.기절씨 ?? 0) + 1) * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
+        for (let k = 0; k < u.수 && 후보.length > 0; k += 1) { const t = 후보.splice(Math.floor(난수(e.번호 * 31 + e.술 * 7 + k) * 후보.length), 1)[0]; t.기절시작 = 지금 + 술.표식초; t.기절끝 = t.기절시작 + u.기절초; }
       }
       for (const e of 산적()) {
         if (e.기절 > 0) e.기절 -= 칸초;`],
@@ -115,7 +156,7 @@ export function 세계글고치기(글: string): string {
     ['        else 지갑[0] += 보상;\n',
       `        else 지갑[0] += 보상;
         const 소 = m.적종류[e.종류].죽으면소환;
-        if (소 !== undefined) for (let j = 0; j < 소.수; j += 1) { 번호 += 1; const 종 = m.적종류[소.종류]; 적들.push({ 번호, 종류: 종.이름, 체력: 종.체력, 길: e.길, 누적: e.누적, 진행: e.진행, 둔화: 0, 배율: 1, 기절: 0, 웨이브: e.웨이브, 쿨: 0, 닿음: e.닿음, 때림: 지금 + 0.3, 나온: 지금 }); }
+        if (소 !== undefined) for (let j = 0; j < 소.수; j += 1) { 번호 += 1; const 종 = m.적종류[소.종류]; 적들.push({ 번호, 종류: 종.이름, 체력: ${인원체력}, 길: e.길, 누적: e.누적, 진행: e.진행, 둔화: 0, 배율: 1, 기절: 0, 웨이브: e.웨이브, 쿨: 0, 닿음: e.닿음, 때림: 지금 + 0.3, 나온: 지금 }); }
 `],
   ] as const;
   return 바꿀.reduce((s, [옛, 새]) => {
@@ -131,18 +172,28 @@ function 만들기(): void {
   const 타입들 = 빌드.MonsterTypeData as Record<string, Record<string, unknown>>;
   const 기절표 = 빌드.BossPlantStunSkillData as Record<string, { Uses: { TimeAfterSpawn: number; TargetCount: number; StunDuration: number }[]; MarkDuration: number }>;
   const 세계글 = 세계글고치기(W.세계글);
+  const 막기표 = JSON.parse(readFileSync(join(자료, 'stages/plant-blocking.json'), 'utf8')).장면 as Record<string, { 모양: 막기모양 }[]>;
+  // 맵별 BreakTimes(인원수별 쉬는 시간) — 실제 플레이 기록의 쉬는시간을 옮겨 적는다. 없는 맵은 1인 값으로 흘린다
+  const 쉬는표 = JSON.parse(readFileSync(join(자료, 'stages/break-times.json'), 'utf8')).장면 as Record<string, number[]>;
+  // 식물끼리 간격 — 두 미리보기 캡슐(Blaster ColRange 1.4)이 겹치면 못 심는다. 세계 코드 놓을수있나가 이 반경을 쓴다
+  const 설치물둘레 = { 반경: 식물반지름 * 2, 근거: `PlantPreview 캡슐 겹침 · ColRange ${식물반지름} + ${식물반지름} (실제 놓기 133건 중 127건)` };
   for (const [파일, 장면, 이름, 접두] of 맵들) {
     const A = JSON.parse(readFileSync(join(자료, `stages/calc/${파일}.json`), 'utf8')) as 계산;
-    // 1스테이지는 실제 플레이로 맞춘 모델을 그대로 쓴다
+    // 1스테이지는 실제 플레이로 맞춘 모델을 그대로 쓰고, 보스(B3_MonsterGhostBigData_Wave6 · 식물 기절 Easy)에만 다른 맵과 같은 보스 규칙을 붙인다.
+    // 끝초당피해도 1 → 0.5(한 번에 1) — 게임 코드는 타입과 상관없이 DamageLumikantle(1)이고(monster-rules.md 1절), 예전 1은 실제 3번 플레이에서 보스가 세계수에 안 닿아 실측으로 맞춘 값이 아니다.
+    // 싱크 측정은 rules_code2_lumi.json 을 그대로 쓰므로 이 파일과 상관없다
     if (파일 === 'winter') {
-      writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델: { ...W, 세계글, 맵: { 파일, 장면, 이름 } } }));
-      console.log(`${이름}(${장면}) 1스테이지 보정 모델 그대로`);
+      const 보스원본 = 타입들.B3_MonsterGhostBigData_Wave6!;
+      const 술 = 기절표[String(보스원본.PlantStunSkill).split('/')[1]!]!;
+      const 큰유령보스 = { ...W.적종류.큰유령보스, 끝초당피해: 0.5, 공격간격: Number(보스원본.AttackTime) + 0.3, 보스: true, 기절스킬: { 표식초: 술.MarkDuration, 쓰기: 술.Uses.map((u) => ({ 초: u.TimeAfterSpawn, 수: u.TargetCount, 기절초: u.StunDuration })) } };
+      writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델: { ...W, 세계글, 설치물둘레, 맵: { 파일, 장면, 이름 }, 적종류: { ...W.적종류, 큰유령보스 }, ...(쉬는표[장면] ? { 쉬는초인원별: 쉬는표[장면] } : {}) } }));
+      console.log(`${이름}(${장면}) 1스테이지 보정 모델 + 보스 규칙`);
       continue;
     }
     const 적종류: Record<string, unknown> = {};
     const 못찾은: string[] = [];
     for (const e of A.적종류) {
-      const t = 타입이름(A.근거들[`적종류.${e.이름}`], 접두, 타입들);
+      const t = 타입이름(A.근거들[`적종류.${e.이름}`], 접두, 타입들) ?? 능력치짝(e, 접두, 타입들);
       if (t === null) 못찾은.push(e.이름);
       const 원본 = t === null ? undefined : 타입들[t]!;
       // 게임 코드 규칙(monster-rules.md): 세계수 피해는 늘 1(끝초당피해 0.5 × 2) · 간격 AttackTime + 0.3 · 보스(IsBoss)만 경직 없음 · 중간보스는 일반과 같다
@@ -167,10 +218,10 @@ function 만들기(): void {
     });
     const 격 = 장면격자[장면];
     if (격 === undefined) throw new Error(`${장면} 격자가 tests/cat/helpers/grid.helper.ts 에 없다`);
-    const 자리후보 = 자리후보만들기(격, A.길, A.지킬것.자리, W.설치물둘레.반경);
-    const 모델: Record<string, unknown> = { ...W, 세계글, 맵: { 파일, 장면, 이름 }, 곳: A.곳, 길: A.길, 지킬것: { ...W.지킬것, 자리: A.지킬것.자리 }, 담당: A.지킬것.자리, 캐릭터: { ...W.캐릭터, 자리: A.캐릭터.자리 }, 재화: { ...W.재화, 시작: A.재화.시작 }, 적종류, 웨이브, 자리후보 };
+    const 자리후보 = 자리후보만들기(격, A.길, A.지킬것.자리, W.설치물둘레.반경, (막기표[장면] ?? []).map((x) => x.모양), 식물반지름);
+    const 모델: Record<string, unknown> = { ...W, 세계글, 설치물둘레, 맵: { 파일, 장면, 이름 }, 곳: A.곳, 길: A.길, 지킬것: { ...W.지킬것, 자리: A.지킬것.자리 }, 담당: A.지킬것.자리, 캐릭터: { ...W.캐릭터, 자리: A.캐릭터.자리 }, 재화: { ...W.재화, 시작: A.재화.시작 }, 적종류, 웨이브, 자리후보, ...(쉬는표[장면] ? { 쉬는초인원별: 쉬는표[장면] } : {}) };
     for (const k of ['근거_출현', '근거_자리']) delete 모델[k];
-    모델.근거_맵 = `계산 파일 calc/${파일}.json(맵 값) + rules_code2_lumi.json(게임 규칙) · 출현 ${출현간격}초 차례 · 끝 피해 0.5/1 · 처치 고기 1 · 자리후보 격자 짝수 칸 ${자리후보.length}곳 · 적 규칙(공격 간격 · 죽으면 소환 · 보스 식물 기절)은 monster-rules.md`;
+    모델.근거_맵 = `계산 파일 calc/${파일}.json(맵 값) + rules_code2_lumi.json(게임 규칙) · 출현 ${출현간격}초 차례 · 끝 피해 0.5/1 · 처치 고기 1 · 자리후보 격자 짝수 칸 중 심기 금지 충돌체(plant-blocking.json)와 안 겹치는 ${자리후보.length}곳 · 적 규칙(공격 간격 · 죽으면 소환 · 보스 식물 기절)은 monster-rules.md`;
     writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델 }));
     const 수 = 웨이브.map((w) => w.출현.reduce((a, o) => a + o.수, 0));
     console.log(`${이름}(${장면}) 길 ${Object.keys(A.길).length} · 웨이브 ${웨이브.length} · 적 ${수.join('/')} · 자리후보 ${자리후보.length}${못찾은.length > 0 ? ` · 빌드 타입 못 찾음 ${못찾은.join(',')}` : ''}`);
