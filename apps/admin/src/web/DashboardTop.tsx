@@ -14,6 +14,8 @@ export const 수글 = (n: number): string => n.toLocaleString('en-US');
 /** 소수 한 자리에서 내린다 — 덜 덮었는데(99.96%) 「100.0」으로 읽히지 않게 */
 export const 퍼센트 = (분자: number, 분모: number): string | null => (분모 === 0 ? null : (Math.floor((분자 * 1000) / 분모) / 10).toFixed(1));
 export const 합 = (c: 셈): number => c.pass + c.fail + c.notRun;
+/** 통과율. 전부 Not tested 면 0.0% 가 아니라 없음이다 — 판정이 하나도 없는데 0.0% 면 다 Fail 로 읽혔다 (2026-12-11 화면 점검) */
+export const 통과율 = (c: 셈): string | null => (c.pass + c.fail === 0 ? null : 퍼센트(c.pass, 합(c)));
 export const 더하기 = (셈들: 셈[]): 셈 =>
   셈들.reduce((a, b) => ({ pass: a.pass + b.pass, fail: a.fail + b.fail, notRun: a.notRun + b.notRun }), { pass: 0, fail: 0, notRun: 0 });
 
@@ -121,7 +123,7 @@ export function 다섯칸({ 요약, 덧칸 }: { 요약: 요약; 덧칸?: ReactNo
         차례={2}
         그림="run"
         이름={t('최근 실행 결과')}
-        값={퍼센트(마지막.pass, 합(마지막))}
+        값={통과율(마지막)}
         단위="%"
         보조={t('통과율 · Fail {수}', { 수: 수글(마지막.fail) })}
       />
@@ -129,7 +131,7 @@ export function 다섯칸({ 요약, 덧칸 }: { 요약: 요약; 덧칸?: ReactNo
         차례={3}
         그림="scenarios"
         이름={t('E2E 시나리오')}
-        값={퍼센트(e2e.pass, 합(e2e))}
+        값={통과율(e2e)}
         단위="%"
         보조={t('Pass {통과} · Fail {실패} · 시나리오 {수}개', { 통과: e2e.pass, 실패: e2e.fail, 수: e2e.total })}
       />

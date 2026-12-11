@@ -113,4 +113,18 @@ describe('회귀 실패 서랍', () => {
 
     expect(await screen.findByText('이 실행에서 실패 카드를 찾지 못했습니다')).toBeTruthy();
   });
+
+  it('디바이스 이름이 없는 실패(앱 실행)에는 빈 디바이스 칩을 그리지 않는다', () => {
+    const 앱실패 = { ...실패, platform: 'android' } as unknown as typeof 실패;
+    render(<신규실패표 값={{ ...값, newFailures: [앱실패] }} 이동={{ 서비스번호: null, 서비스열기: vi.fn() }} />);
+
+    const 줄 = screen.getByRole('link', { name: /카드로 결제한다/ });
+    expect(줄.querySelector('.dash-chip.t')).toBeNull();
+    expect(줄.querySelector('.dash-chip.f')?.textContent).toBe('기대 결과 불일치');
+  });
+
+  it('웹 실패에는 디바이스 칩이 그대로 있다', () => {
+    const 줄 = 그리기();
+    expect(줄.querySelector('.dash-chip.t')?.textContent).toBe('PC');
+  });
 });

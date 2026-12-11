@@ -282,6 +282,14 @@ describe('맨 위 다섯 칸', () => {
     expect(칸들.textContent).toContain('부하 테스트 기록 없음');
     expect(within(칸들).getAllByText('—')).toHaveLength(2);
   });
+
+  it('판정된 케이스(Pass · Fail)가 하나도 없으면 최근 실행 결과가 0.0% 가 아니라 「—」다 — 전부 Not tested 라 통과율이 없다', async () => {
+    읽기를(응답({ project: 요약({ apps: [앱하나(1, 'ZDA 결제', 'SCREEN', { last: 건(0, 0, 395) })] }) }));
+    render(<Dashboard 서비스열기={() => {}} {...기본재료} />);
+    const 칸들 = await screen.findByRole('region', { name: '프로젝트 요약' });
+    const 칸 = within(칸들).getByText('최근 실행 결과').closest('.dash-stat')!;
+    expect(칸.querySelector('.v')?.textContent).toBe('—');
+  });
 });
 
 describe('요구사항 추적 · 테스트 케이스', () => {

@@ -202,7 +202,8 @@
 /* 한 줄 = 요구 하나. 번호 · 문장(한 줄로 자름) · 테스트 수 · 결과 꼬리표 */
 .prd-row {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) minmax(0, 14rem) 64px;
+  /* 결과 칸 104px 은 가장 긴 칩 "미커버(못 읽음)"(88px)이 든다. 64px 일 때 칩이 왼쪽 테스트 수 글자를 가렸다 (2026-12-11 화면 점검) */
+  grid-template-columns: 112px minmax(0, 1fr) minmax(0, 14rem) 104px;
   grid-template-areas: 'id sent tests res';
   align-items: center;
   gap: 10px;
@@ -272,6 +273,12 @@
 .prd-res {
   grid-area: res;
   justify-self: end;
+  max-width: 100%;
+}
+.prd-res > * {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .prd-res .case-tag {
   margin-left: 0;

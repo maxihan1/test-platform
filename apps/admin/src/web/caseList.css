@@ -400,7 +400,8 @@ button.smoke-chip:focus-visible {
    이름이 길면 말줄임하고 전체는 서랍에서 본다. 미확정 · 스모크 칩은 이름 뒤에 줄지 않고 선다.
    2026-11-24 5차 시안 — 이름이 주인공이다. 번호는 가늘고 흐리게, 줄은 낮게(36px), 결과 칸은 좁게 (DESIGN.md 「테스트 목록」) */
 .case-rows.dev-1 {
-  --list-cols: 4px 20px 124px minmax(180px, 1fr) 150px;
+  /* 번호 칸 164px 은 프로시저 순번(26px)과 19자 번호(137px)가 한 줄에 든다. 124px 일 때 "1 MDA-FN-TAB-" 에서 줄이 넘어갔다 (2026-12-11 화면 점검) */
+  --list-cols: 4px 20px 164px minmax(180px, 1fr) 150px;
 }
 
 .row.case-line {
@@ -417,6 +418,9 @@ button.smoke-chip:focus-visible {
   font-size: 12px;
   font-weight: 400;
   color: var(--ink-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .row.case-line .title {

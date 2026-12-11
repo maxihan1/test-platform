@@ -579,12 +579,22 @@ a {
   align-items: center;
 }
 
+/* 내용이 짧은 화면에서도 바닥 줄이 창 맨 아래에 선다. margin-top 20px 이면 내용 바로 밑, 화면 가운데쯤에 떴다 (2026-12-11 화면 점검).
+   auto 여백은 내용이 길면 0 이 되므로 내용과의 20px 사이는 선을 아래로 내려 padding 으로 둔다 */
 .foot {
-  margin-top: 20px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line-2);
+  position: relative;
+  margin-top: auto;
+  padding-top: 30px;
   font-size: 12px;
   color: var(--ink-faint);
+}
+.foot::before {
+  content: '';
+  position: absolute;
+  top: 20px;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--line-2);
 }
 
 /* 목록 화면에서는 바닥 줄을 숨긴다 (2026-09-22). 그 화면은 표가 창을 꽉 채우는 것이 일이라
@@ -1623,8 +1633,10 @@ input[type='file']::file-selector-button {
   cursor: pointer;
 }
 
+/* 글자색만 흐리면 테두리가 그대로라 누를 수 있는 버튼과 같아 보였다 — .btn:disabled 와 같이 통째로 흐린다 (2026-12-11 화면 점검) */
 .pager button:disabled {
   color: var(--ink-faint);
+  opacity: 0.4;
   cursor: default;
 }
 
@@ -2648,6 +2660,16 @@ input[type='file']::file-selector-button {
   gap: 2px;
   position: sticky;
   top: 0;
+}
+
+/* 휴대폰은 메뉴 220px 을 빼면 오른쪽 설정이 112px 만 남아 글자가 세로로 쌓였다 — 메뉴를 위에, 설정을 아래에 쌓는다 (2026-12-11 화면 점검) */
+@media (max-width: 620px) {
+  .set-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .set-nav {
+    position: static;
+  }
 }
 
 /* 묶음 이름은 구획 제목 라벨 잉크다 (화면공통 §8 껍데기 목록) */
