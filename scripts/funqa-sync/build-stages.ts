@@ -121,16 +121,21 @@ export function 소환타입(타입: string, 종: number, 타입들: Record<stri
  * 2. 죽으면 그 자리 · 같은 길 진행에서 소환(죽으면소환)
  * 3. 보스 식물 기절 — 나온 뒤 쓰기[i].초가 지나면 1초 서서 식물 수만큼 표식, 표식초 뒤 기절초 동안 식물이 못 쏜다(유지는 계속 준다).
  *    게임은 세계수를 치는 동안 다음 대기 틈(1초 안)까지 미루는데 시뮬은 미루지 않는다. 판 중간에서 이어 흘리면 나온 시각을 이은 때로 친다
- * 4. 인원수 — 적은 나올 때 체력이 시작 인원수(모델 인원 · 기본 1)에 따라 1 · 1.5 · 1.75 · 2배(정수로 버림 · MonsterNetworkHP.OnNetworkSpawn). 소환된 적도 같다
+ * 4. 인원수 — 적은 나올 때 체력이 시작 인원수(모델 인원 · 기본 1)에 따라 1 · 1.5 · 1.75 · 2배(정수로 버림 · MonsterNetworkHP.OnNetworkSpawn). 소환된 적도 같다.
+ *    웨이브 사이 쉬는 시간은 모델 쉬는초인원별[인원 - 1](맵 BreakTimes · break-times.json)이고, 아직 못 읽은 맵은 1인 값이다
  * 기절 대상은 게임처럼 균등 무작위 — 시뮬이 재현되게 모델 기절씨(없으면 0)와 적 번호로 정한 의사 난수를 쓴다. 씨를 바꿔 여러 번 흘리면 운의 폭이 보인다
  */
 /** 시작 인원수별 적 체력 배율 — 그 밖의 인원은 1배(MonsterNetworkHP.OnNetworkSpawn) */
 export const 인원체력배 = [1, 1.5, 1.75, 2] as const;
 const 인원체력 = `Math.trunc(종.체력 * ([${인원체력배.join(', ')}][(m.인원 ?? 1) - 1] ?? 1))`;
+/** 웨이브 사이 쉬는 시간 — 게임은 BreakTimes[Clamp(인원 - 1)] 을 쓴다. 모델 쉬는초인원별(실제 플레이에서 읽은 배열)이 없으면 웨이브 쉬는초(1인 값) */
+const 인원쉬는초 = (웨이브: string): string => `(m.쉬는초인원별 ? m.쉬는초인원별[Math.min(Math.max((m.인원 ?? 1) - 1, 0), m.쉬는초인원별.length - 1)] : ${웨이브}.쉬는초)`;
 
 export function 세계글고치기(글: string): string {
   const 바꿀 = [
     ['e.때림 += 2.3;', 'e.때림 += m.적종류[e.종류].공격간격 ?? 2.3;'],
+    [': m.웨이브[0].쉬는초;', `: ${인원쉬는초('m.웨이브[0]')};`],
+    ['다음시작 = t + 다음.쉬는초;', `다음시작 = t + ${인원쉬는초('다음')};`],
     ['적들.push({ 번호, 종류: 종.이름, 체력: 종.체력, 길, 누적, 진행: Math.min(', `적들.push({ 번호, 종류: 종.이름, 체력: ${인원체력}, 길, 누적, 진행: Math.min(`],
     ['적들.push({ 번호, 종류: 종.이름, 체력: 종.체력, 길, 누적: 누적길이(길), 진행: 0', `적들.push({ 번호, 종류: 종.이름, 체력: ${인원체력}, 길, 누적: 누적길이(길), 진행: 0`],
     ['웨이브: s.웨이브, 쿨: 0, 닿음: false });', '웨이브: s.웨이브, 쿨: 0, 닿음: false, 나온: 지금 });'],
@@ -168,6 +173,8 @@ function 만들기(): void {
   const 기절표 = 빌드.BossPlantStunSkillData as Record<string, { Uses: { TimeAfterSpawn: number; TargetCount: number; StunDuration: number }[]; MarkDuration: number }>;
   const 세계글 = 세계글고치기(W.세계글);
   const 막기표 = JSON.parse(readFileSync(join(자료, 'stages/plant-blocking.json'), 'utf8')).장면 as Record<string, { 모양: 막기모양 }[]>;
+  // 맵별 BreakTimes(인원수별 쉬는 시간) — 실제 플레이 기록의 쉬는시간을 옮겨 적는다. 없는 맵은 1인 값으로 흘린다
+  const 쉬는표 = JSON.parse(readFileSync(join(자료, 'stages/break-times.json'), 'utf8')).장면 as Record<string, number[]>;
   // 식물끼리 간격 — 두 미리보기 캡슐(Blaster ColRange 1.4)이 겹치면 못 심는다. 세계 코드 놓을수있나가 이 반경을 쓴다
   const 설치물둘레 = { 반경: 식물반지름 * 2, 근거: `PlantPreview 캡슐 겹침 · ColRange ${식물반지름} + ${식물반지름} (실제 놓기 133건 중 127건)` };
   for (const [파일, 장면, 이름, 접두] of 맵들) {
@@ -179,7 +186,7 @@ function 만들기(): void {
       const 보스원본 = 타입들.B3_MonsterGhostBigData_Wave6!;
       const 술 = 기절표[String(보스원본.PlantStunSkill).split('/')[1]!]!;
       const 큰유령보스 = { ...W.적종류.큰유령보스, 끝초당피해: 0.5, 공격간격: Number(보스원본.AttackTime) + 0.3, 보스: true, 기절스킬: { 표식초: 술.MarkDuration, 쓰기: 술.Uses.map((u) => ({ 초: u.TimeAfterSpawn, 수: u.TargetCount, 기절초: u.StunDuration })) } };
-      writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델: { ...W, 세계글, 설치물둘레, 맵: { 파일, 장면, 이름 }, 적종류: { ...W.적종류, 큰유령보스 } } }));
+      writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델: { ...W, 세계글, 설치물둘레, 맵: { 파일, 장면, 이름 }, 적종류: { ...W.적종류, 큰유령보스 }, ...(쉬는표[장면] ? { 쉬는초인원별: 쉬는표[장면] } : {}) } }));
       console.log(`${이름}(${장면}) 1스테이지 보정 모델 + 보스 규칙`);
       continue;
     }
@@ -212,7 +219,7 @@ function 만들기(): void {
     const 격 = 장면격자[장면];
     if (격 === undefined) throw new Error(`${장면} 격자가 tests/cat/helpers/grid.helper.ts 에 없다`);
     const 자리후보 = 자리후보만들기(격, A.길, A.지킬것.자리, W.설치물둘레.반경, (막기표[장면] ?? []).map((x) => x.모양), 식물반지름);
-    const 모델: Record<string, unknown> = { ...W, 세계글, 설치물둘레, 맵: { 파일, 장면, 이름 }, 곳: A.곳, 길: A.길, 지킬것: { ...W.지킬것, 자리: A.지킬것.자리 }, 담당: A.지킬것.자리, 캐릭터: { ...W.캐릭터, 자리: A.캐릭터.자리 }, 재화: { ...W.재화, 시작: A.재화.시작 }, 적종류, 웨이브, 자리후보 };
+    const 모델: Record<string, unknown> = { ...W, 세계글, 설치물둘레, 맵: { 파일, 장면, 이름 }, 곳: A.곳, 길: A.길, 지킬것: { ...W.지킬것, 자리: A.지킬것.자리 }, 담당: A.지킬것.자리, 캐릭터: { ...W.캐릭터, 자리: A.캐릭터.자리 }, 재화: { ...W.재화, 시작: A.재화.시작 }, 적종류, 웨이브, 자리후보, ...(쉬는표[장면] ? { 쉬는초인원별: 쉬는표[장면] } : {}) };
     for (const k of ['근거_출현', '근거_자리']) delete 모델[k];
     모델.근거_맵 = `계산 파일 calc/${파일}.json(맵 값) + rules_code2_lumi.json(게임 규칙) · 출현 ${출현간격}초 차례 · 끝 피해 0.5/1 · 처치 고기 1 · 자리후보 격자 짝수 칸 중 심기 금지 충돌체(plant-blocking.json)와 안 겹치는 ${자리후보.length}곳 · 적 규칙(공격 간격 · 죽으면 소환 · 보스 식물 기절)은 monster-rules.md`;
     writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델 }));

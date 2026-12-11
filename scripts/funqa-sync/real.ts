@@ -31,8 +31,17 @@ await game.watch("//*[@name='MonsterSpawner']", 'MonsterSpawner.MonsterNumber.Va
 await game.watch('/Player(Clone)', 'PlayerStatus.MeatNum.Value').catch(() => undefined);
 // 인원수별 웨이브 사이 쉬는 시간 — 게임은 BreakTimes[인원수 - 1] 을 쓴다(MonsterSpawner.TimerUpdateServerRPC). 계산 파일에는 1인 값 하나뿐이라 플레이마다 읽어 남긴다
 const 출현기 = "//*[@name='MonsterSpawner']";
-const 쉬는수 = Number(await game.get(출현기, 'MonsterSpawner.BreakTimes.Length').catch(() => 'NaN'));
+// 배열이면 Length, List 면 Count 로 길이를 읽는다(authoring-game-bundles 와 같은 순서). 못 읽으면 이유를 알림에 남긴다
+const 쉬는길이 = async (): Promise<number> => {
+  for (const 칸 of ['Length', 'Count']) {
+    const n = Number(await game.get(출현기, `MonsterSpawner.BreakTimes.${칸}`).catch(() => 'NaN'));
+    if (Number.isInteger(n)) return n;
+  }
+  return Number.NaN;
+};
+const 쉬는수 = await 쉬는길이();
 const 쉬는시간 = Number.isInteger(쉬는수) ? await Promise.all(Array.from({ length: 쉬는수 }, (_, i) => game.get(출현기, `MonsterSpawner.BreakTimes[${i}]`).then(Number).catch(() => null))) : null;
+if (쉬는시간 === null) 알림들.push('0 [쉬는시간] MonsterSpawner.BreakTimes 길이를 Length · Count 둘 다 못 읽었다');
 const 손 = 손읽기(준, [b.정책]);
 if (typeof 손 === 'string') throw new Error(손);
 // 막힌 칸을 한 칸 부풀린 격자로 길을 낸다 — 길이 장애물 모서리를 스치면 캐릭터 몸이 걸린다
