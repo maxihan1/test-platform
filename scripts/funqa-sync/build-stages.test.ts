@@ -72,7 +72,8 @@ describe('세계글고치기', () => {
   it('1스테이지 세계 코드의 고칠 자리를 모두 한 번씩 고친다', () => {
     const 글 = JSON.parse(readFileSync(new URL('./data/rules_code2_lumi.json', import.meta.url), 'utf8')).모델.세계글 as string;
     const r = 세계글고치기(글);
-    for (const 새 of ['공격간격 ?? 2.3', '닿음: false, 나온: 지금 });', '때림: 지금 + 2, 나온: 지금 });', '기절스킬', 't.기절끝 > 지금 && 지금 >= t.기절시작', '죽으면소환', 'm.기절씨 ?? 0']) expect(r).toContain(새);
+    for (const 새 of ['공격간격 ?? 2.3', '닿음: false, 나온: 지금 });', '때림: 지금 + 2, 나온: 지금 });', '기절스킬', 't.기절끝 > 지금 && 지금 >= t.기절시작', '죽으면소환', 'm.기절씨 ?? 0', 'm.쉬는초인원별 ? m.쉬는초인원별[']) expect(r).toContain(새);
+    expect(r.split('Math.trunc(종.체력 * ([1, 1.5, 1.75, 2][(m.인원 ?? 1) - 1] ?? 1))').length).toBe(4);
   });
   it('고칠 자리가 없으면 던진다', () => {
     expect(() => 세계글고치기('다른 세계 코드')).toThrow('고칠 자리');
