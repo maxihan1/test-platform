@@ -47,7 +47,7 @@ export function 요구줄({ x, 추적, 보류, 열림, on열기 }: { x: PrdItem;
       <span className="prd-tests" title={테스트글}>
         {테스트글}
       </span>
-      <span className="prd-res">{꼬리 === null ? null : <span className={꼬리.꼴}>{꼬리.글}</span>}</span>
+      <span className="prd-res">{꼬리 === null ? null : <span className={꼬리.꼴} title={꼬리.글}>{꼬리.글}</span>}</span>
     </button>
   );
 }
