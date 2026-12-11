@@ -86,7 +86,8 @@ export function 신규실패표({ 값, 이동 }: { 값: 자료; 이동: 이동�
               <span className="mono dash-lab">{실패.tcId}</span>
               <span className="dash-cut">{실패.tcName}</span>
               <span className="chips">
-                <span className="dash-chip t hide">{디바이스들.map((p) => t(PLATFORM_LABEL[p])).join(' · ')}</span>
+                {/* 앱 · 게임 실행은 PC · 모바일 구분이 없어 디바이스들이 비고, 빈 칩이 회색 알약으로 남았다 (2026-12-11 화면 점검) */}
+                {디바이스들.length === 0 ? null : <span className="dash-chip t hide">{디바이스들.map((p) => t(PLATFORM_LABEL[p])).join(' · ')}</span>}
                 {/* 칩은 유형이다 — 확인 문장 글자는 실행 결과의 카드가 보인다 (실행 §8.3 「실패 유형으로 묶는다」) */}
                 <span className="dash-chip f" title={실패.reason ?? undefined}>
                   {t(실패유형이름[실패.type])}
