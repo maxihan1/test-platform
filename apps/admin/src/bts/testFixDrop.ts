@@ -52,6 +52,7 @@ interface 끝낸줄 extends 이슈자리 {
   state: string;
   reason: string | null;
   moved_by_id: string | null;
+  created_at: Date;
 }
 
 /**
@@ -64,7 +65,7 @@ export async function 제외복원(뿌리번호: number | string, 부르기: 부
   const pool = await db();
   const 줄들 = (
     await pool.query<끝낸줄>(
-      `SELECT f.id, f.project_id, f.issue_key, f.state, f.reason, f.moved_by_id, l.base_url, l.bot_username, l.status_map, l.resolution_map, ${종류칸}
+      `SELECT f.id, f.project_id, f.issue_key, f.state, f.reason, f.moved_by_id, f.created_at, l.base_url, l.bot_username, l.status_map, l.resolution_map, ${종류칸}
          FROM bts_test_fix f LEFT JOIN bts_link l ON l.project_id = f.project_id
         WHERE f.request_id = $1 AND f.issue_key IS NOT NULL AND f.pr_url IS NULL AND f.state IN ('FAILED', 'FLAKY')
         ORDER BY f.id`,
@@ -75,9 +76,13 @@ export async function 제외복원(뿌리번호: number | string, 부르기: 부
   for (const x of 줄들) 이슈들.set(x.issue_key, [...(이슈들.get(x.issue_key) ?? []), x]);
   for (const [키, 묶음] of 이슈들) {
     const 첫 = 묶음[0]!;
+    // 이번 회차 줄이 생긴 뒤 보낸 댓글만 본다. 사람이 다시 옮긴 이슈가 앞 회차와 같은 이유로 또 끝나면 같은 글이 이미 있어 복원을 통째로 건너뛰었다(운영 MDQ 8건, 2026-12-11)
     const 보냄 = new Set(
       (
-        await pool.query<{ body: string }>(`SELECT payload->>'body' AS body FROM bts_outbox WHERE project_id = $1 AND issue_key = $2 AND kind = 'COMMENT'`, [첫.project_id, 키])
+        await pool.query<{ body: string }>(
+          `SELECT payload->>'body' AS body FROM bts_outbox WHERE project_id = $1 AND issue_key = $2 AND kind = 'COMMENT' AND created_at >= $3`,
+          [첫.project_id, 키, 첫.created_at],
+        )
       ).rows.map((r) => r.body),
     );
     // 되돌리기(testFixRerun.ts)로 끝난 줄은 까닭 그대로 댓글이 이미 갔다 — 다시 복원하지 않는다
