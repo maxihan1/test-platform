@@ -248,7 +248,7 @@ describe('openGame', () => {
     await expect(game.keyDown('W', { power: 1, duration: 1 } as never)).rejects.toThrow('keyDown 은 키와 { power } 만 받는다');
     await expect(game.keyDown('W', 0.7 as never)).rejects.toThrow('keyDown 은 키와 { power } 만 받는다');
     await expect(game.key('Pad.A', { pad: 2 } as never)).rejects.toThrow('key 는 키와 { duration, power } 만 받는다');
-    await expect(game.keyUp('Pad.A', { pad: 2 } as never)).rejects.toThrow('keyUp 은 키만 받는다');
+    await expect((game.keyUp as (...인자: unknown[]) => Promise<void>)('Pad.A', { pad: 2 })).rejects.toThrow('keyUp 은 키만 받는다');
     expect(보낸).toEqual([]);
     const 케이스: GameDriver = game;
     await 케이스.keyDown('JoystickButton16', { power: -0.5 });
