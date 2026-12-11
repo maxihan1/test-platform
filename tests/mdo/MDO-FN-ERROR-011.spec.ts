@@ -7,7 +7,7 @@ import { 대시보드화면 } from './pages/dashboard.page.js';
 
 export const spec = defineCase({
   tcId: 'MDO-FN-ERROR-011',
-  name: '"/admin/dashboard" 주소 진입 시 "죄송합니다, 뭔가 잘못 되었습니다." 문구가 노출된다',
+  name: '"/admin/dashboard" 주소 진입 시 "We\'re sorry, but something went wrong on our end." 문구가 노출된다',
   platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 대시보드 응답 500 모킹'],
   techniques: ['동등 분할'],
@@ -16,7 +16,7 @@ export const spec = defineCase({
     ownerPassword: z.string().describe('Owner 비밀번호').optional().meta({ secret: true, account: '일반 회원' }),
   }),
   expected: z.object({
-    문구: z.string().describe('서버 오류 화면 문구').default('죄송합니다, 뭔가 잘못 되었습니다.'),
+    문구: z.string().describe('서버 오류 화면 문구').default("We're sorry, but something went wrong on our end."),
   }),
 });
 
@@ -34,7 +34,7 @@ test(spec, async ({ page, params, expected }) => {
 
     await test.step('"/admin/dashboard" 주소 진입', async () => {
       await 화면.응답만열기();
-      await verify('"죄송합니다, 뭔가 잘못 되었습니다." 문구가 노출된다', await 화면.글자(expected.문구).isVisible(), true);
+      await verify(`"We're sorry, but something went wrong on our end." 문구가 노출된다`, await 화면.글자(expected.문구).isVisible(), true);
     });
   } finally {
     if (풀기 !== undefined) await 풀기();

@@ -6,7 +6,7 @@ import { 이의제기화면 } from './pages/appeals.page.js';
 
 export const spec = defineCase({
   tcId: 'MDO-UI-APPEAL-001',
-  name: '[심사 상태] 필터 [대기 중 (N)] · [승인됨] · [거부됨] 이 노출되고 [대기 중 (N)]이 선택되어 있다',
+  name: '[심사 상태] 필터 [대기 중 (N)] · [승인됨] · [거부됨] 이 노출되고 아무 필터도 선택되어 있지 않다',
   platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
@@ -26,7 +26,7 @@ test(spec, async ({ page, params }) => {
     const 확인1 = await verify('[대기 중 (N)] 필터가 노출된다', await 화면.대기중.isVisible(), true);
     const 확인2 = await verify('[승인됨] 필터가 노출된다', await 화면.승인됨.isVisible(), true);
     const 확인3 = await verify('[거부됨] 필터가 노출된다', await 화면.거부됨.isVisible(), true);
-    const 확인4 = await verify('[대기 중 (N)]이 선택되어 있다', await 화면.선택됐나(화면.대기중), true);
-    await verify('[심사 상태] 필터 [대기 중 (N)] · [승인됨] · [거부됨] 이 노출되고 [대기 중 (N)]이 선택되어 있다', 확인1 && 확인2 && 확인3 && 확인4, true);
+    const 확인4 = await verify('아무 필터도 선택되어 있지 않다', !(await 화면.선택됐나(화면.대기중)) && !(await 화면.선택됐나(화면.승인됨)) && !(await 화면.선택됐나(화면.거부됨)), true);
+    await verify('[심사 상태] 필터 [대기 중 (N)] · [승인됨] · [거부됨] 이 노출되고 아무 필터도 선택되어 있지 않다', 확인1 && 확인2 && 확인3 && 확인4, true);
   });
 });

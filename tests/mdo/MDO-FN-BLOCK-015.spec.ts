@@ -7,7 +7,7 @@ import { 사용자명규칙화면 } from './pages/username-blocks.page.js';
 
 export const spec = defineCase({
   tcId: 'MDO-FN-BLOCK-015',
-  name: '[일치할 단어]에 "tc-규칙!" 입력 후 [규칙 만들기] 선택 시 규칙이 만들어지지 않는다',
+  name: '[일치할 단어]에 "tc-규칙!" 입력 후 [규칙 만들기] 선택 시 규칙이 만들어진다',
   platforms: ['desktop'],
   techniques: ['동등 분할'],
   precondition: ['Owner 계정 로그인 상태 · 새 유저네임 규칙 만들기 화면'],
@@ -34,7 +34,7 @@ test(spec, async ({ page, params }) => {
       await 새규칙.채우기(params.단어);
       await 새규칙.만들기누르기();
       await 목록.열기();
-      await verify('규칙이 만들어지지 않는다', await 목록.규칙줄(params.단어).count(), 0);
+      await verify('규칙이 만들어진다', await 목록.규칙줄(params.단어).count(), 1);
     });
   } finally {
     await 목록.지우기(params.단어);
