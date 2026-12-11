@@ -7,7 +7,7 @@ import { 내보내기화면 } from './pages/export.page.js';
 
 export const spec = defineCase({
   tcId: 'MDW-FN-IMPORT-011',
-  name: '[아카이브 요청하기] 선택 시 "아카이브를 컴파일 중…" 문구가 노출된다',
+  name: '[아카이브 요청하기] 선택 시 "아카이브를 컴파일 중..." 문구가 노출된다',
   precondition: ['신규 가입 계정 로그인 상태'],
   params: z.object({
     adminId: z.string().describe('관리자 아이디').optional().meta({ secret: true, account: '관리자' }),
@@ -32,6 +32,6 @@ test(spec, async ({ page, params }) => {
 
   await test.step('[아카이브 요청하기] 선택', async () => {
     await 화면.아카이브요청누르기();
-    await verify('"아카이브를 컴파일 중…" 문구가 노출된다', await 화면.알림('아카이브를 컴파일 중…').isVisible(), true);
+    await verify('"아카이브를 컴파일 중..." 문구가 노출된다', await 화면.알림('아카이브를 컴파일 중...').isVisible(), true);
   });
 });

@@ -7,7 +7,7 @@ import { 프로필편집화면 } from './pages/profile-edit.page.js';
 
 export const spec = defineCase({
   tcId: 'MDW-FN-PROFEDIT-017',
-  name: '필드 창에서 내용을 바꾸고 저장하지 않고 닫기 시 "저장되지 않은 변경사항이 있습니다. 정말로 폐기하시겠습니까?" 확인 창이 노출된다',
+  name: '필드 창에서 라벨과 내용을 입력하고 저장하지 않고 닫기 시 "저장되지 않은 변경사항이 있습니다. 정말로 폐기하시겠습니까?" 확인 창이 노출된다',
   precondition: ['신규 가입 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({
@@ -26,11 +26,12 @@ test(spec, async ({ page, params }) => {
     await verify('[프로필 편집] 화면이 노출된다', await 편집.제목.isVisible(), true, { blocker: true });
   });
 
-  await test.step('필드 창에서 내용을 바꾸고 저장하지 않고 닫기', async () => {
-
+  await test.step('필드 창에서 라벨과 내용을 입력하고 저장하지 않고 닫기', async () => {
     await 편집.필드창열기();
+    await 편집.칸채우기(편집.라벨칸, '바꾼 라벨');
     await 편집.칸채우기(편집.내용칸, '바꾼 내용');
     await 편집.창닫기();
-    await verify('"저장되지 않은 변경사항이 있습니다. 정말로 폐기하시겠습니까?" 확인 창이 노출된다', await 나타났나(편집.문구('저장되지 않은 변경사항이 있습니다. 정말로 폐기하시겠습니까?')), true);
+    const 창글 = (await 나타났나(편집.확인창)) ? ((await 편집.확인창.textContent()) ?? '') : '';
+    await verify('"저장되지 않은 변경사항이 있습니다. 정말로 폐기하시겠습니까?" 확인 창이 노출된다', 창글, '저장되지 않은 변경사항이 있습니다. 정말로 폐기하시겠습니까?');
   });
 });

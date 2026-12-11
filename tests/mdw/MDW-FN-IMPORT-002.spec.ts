@@ -1,8 +1,9 @@
 import { defineCase, test, verify } from '@platform/kit';
+import type { Page } from '@playwright/test';
 import { z } from 'zod';
 
 import { 신규계정로그인 } from './helpers/account.helper.js';
-import { 가져오기화면 } from './pages/imports.page.js';
+import { 가져오기화면, type 올릴파일 } from './pages/imports.page.js';
 import { 계정확인웹화면 } from './pages/account-web.page.js';
 
 export const spec = defineCase({
@@ -16,6 +17,18 @@ export const spec = defineCase({
   }),
   expected: z.object({}),
 });
+
+async function 올리고확인화면열기(page: Page, 화면: 가져오기화면, 종류값: string, 파일: 올릴파일): Promise<void> {
+  await 화면.종류.selectOption(종류값);
+  await 화면.파일.setInputFiles(파일);
+  const 응답 = page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === 가져오기화면.주소);
+  await 화면.업로드.click({ noWaitAfter: true });
+  const 이동 = (await 응답).headers()['location'];
+  if (!이동) throw new Error(`업로드 응답에 Location 이 없다 — 상태 ${String((await 응답).status())}`);
+  await page.waitForURL(new URL(이동, page.url()).href);
+  await page.reload();
+  await 화면.제목.waitFor();
+}
 
 test(spec, async ({ page, params }) => {
   const 웹 = new 계정확인웹화면(page);
@@ -32,7 +45,7 @@ test(spec, async ({ page, params }) => {
   });
 
   await test.step('차단 목록 같은 CSV 를 팔로잉 유형으로 업로드', async () => {
-    await 화면.올리고결과기다리기('following', { name: 'blocks.csv', mimeType: 'text/csv', buffer: Buffer.from('troll_kim@mastodon.maxihan.com\nnoisy_cho@mastodon.maxihan.com\n') });
+    await 올리고확인화면열기(page, 화면, 'following', { name: 'blocks.csv', mimeType: 'text/csv', buffer: Buffer.from('troll_kim@mastodon.maxihan.com\nnoisy_cho@mastodon.maxihan.com\n') });
     await verify('"가져오기할 때 잘못된 유형을 선택했을 수 있으니, 꼭 두 번 체크해주세요." 문구가 노출된다', await 화면.알림('가져오기할 때 잘못된 유형을 선택했을 수 있으니, 꼭 두 번 체크해주세요.').isVisible(), true);
   });
 });

@@ -6,7 +6,7 @@ import { 작성화면 } from './pages/compose.page.js';
 
 export const spec = defineCase({
   tcId: 'MDW-FN-COMPOSE-008',
-  name: '공개 범위 [팔로워] 상태에서 본문에 "#테스트" 입력 시 "이 게시물은 전체공개가 아니기 때문에 어떤 해시태그로도 검색 되지 않습니다" 문구가 노출된다',
+  name: '공개 범위 [조용한 공개] 상태에서 본문에 "#테스트" 입력 시 "이 게시물은 전체공개가 아니기 때문에 어떤 해시태그로도 검색 되지 않습니다" 문구가 노출된다',
   precondition: ['일반 회원 로그인 상태'],
   params: z.object({
     userId: z.string().describe('일반 회원 아이디').optional().meta({ secret: true, account: '일반 회원' }),
@@ -25,8 +25,8 @@ test(spec, async ({ page, params }) => {
     await verify('작성 상자가 노출된다', await 화면.본문입력칸.isVisible(), true, { blocker: true });
   });
 
-  await test.step('공개 범위 [팔로워] 상태에서 본문에 "#테스트" 입력', async () => {
-    await 화면.공개범위바꾸기('팔로워');
+  await test.step('공개 범위 [조용한 공개] 상태에서 본문에 "#테스트" 입력', async () => {
+    await 화면.공개범위바꾸기('조용한 공개');
     await 화면.쓰기(params.해시태그);
     const 떴다 = await 화면.문구('이 게시물은 전체공개가 아니기 때문에 어떤 해시태그로도 검색 되지 않습니다').waitFor({ timeout: 10_000 }).then(() => true, () => false);
     await verify('"이 게시물은 전체공개가 아니기 때문에 어떤 해시태그로도 검색 되지 않습니다" 문구가 노출된다', 떴다, true);

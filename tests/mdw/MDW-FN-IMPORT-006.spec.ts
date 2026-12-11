@@ -7,13 +7,13 @@ import { 계정확인웹화면 } from './pages/account-web.page.js';
 
 export const spec = defineCase({
   tcId: 'MDW-FN-IMPORT-006',
-  name: '/settings/imports 20,000행 팔로잉 CSV 업로드 시 "20000개 이상의 열을 포함합니다" 문구가 노출된다',
+  name: '/settings/imports 20,001행 팔로잉 CSV 업로드 시 "20000개 이상의 열을 포함합니다" 문구가 노출된다',
   precondition: ['신규 가입 계정 로그인 상태'],
   techniques: ['경계값 분석'],
   params: z.object({
     adminId: z.string().describe('관리자 아이디').optional().meta({ secret: true, account: '관리자' }),
     adminPassword: z.string().describe('관리자 비밀번호').optional().meta({ secret: true, account: '관리자' }),
-    줄수: z.number().int().describe('CSV 계정 줄 수 — 20,000줄 이상').default(20000),
+    줄수: z.number().int().describe('CSV 계정 줄 수 — 20,000줄 초과').default(20001),
   }),
   expected: z.object({}),
 });
@@ -36,7 +36,7 @@ test(spec, async ({ page, params }) => {
     await verify('[업로드]가 노출된다', await 화면.업로드.isVisible(), true, { blocker: true });
   });
 
-  await test.step('20,000행 팔로잉 CSV 업로드', async () => {
+  await test.step('20,001행 팔로잉 CSV 업로드', async () => {
     await 화면.올리고결과기다리기('following', 줄파일(params.줄수));
     await verify('"20000개 이상의 열을 포함합니다" 문구가 노출된다', await 화면.알림('20000개 이상의 열을 포함합니다').isVisible(), true);
   });

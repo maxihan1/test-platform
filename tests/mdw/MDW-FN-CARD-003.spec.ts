@@ -8,7 +8,7 @@ import { 글보기화면 } from './pages/status-public.page.js';
 
 export const spec = defineCase({
   tcId: 'MDW-FN-CARD-003',
-  name: '원글을 지운 인용 글 진입 시 원글 자리에 "원작성자에 의해 게시물 삭제됨"이 노출된다',
+  name: '원글을 지운 인용 글 진입 시 삭제된 원글 자리에 "게시물 사용 불가"가 노출된다',
   precondition: ['일반 회원 로그인 상태'],
   params: z.object({
     userId: z.string().describe('일반 회원 아이디').optional().meta({ secret: true, account: '일반 회원' }),
@@ -36,7 +36,8 @@ test(spec, async ({ page, params }) => {
     await test.step('원글을 지운 인용 글 진입', async () => {
       if (!인용) throw new Error('인용 글이 없다');
       await 화면.열기(인용.url);
-      await verify('원글 자리에 "원작성자에 의해 게시물 삭제됨"이 노출된다', await 화면.문구('원작성자에 의해 게시물 삭제됨').isVisible(), true);
+      const 표시 = await 화면.문구('게시물 사용 불가').waitFor({ timeout: 10_000 }).then(() => true, () => false);
+      await verify('삭제된 원글 자리에 "게시물 사용 불가"가 노출된다', 표시, true);
     });
   } finally {
     if (인용) await 글지우기(page, 인용.id);

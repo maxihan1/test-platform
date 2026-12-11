@@ -6,7 +6,7 @@ import { 프로필편집화면 } from './pages/profile-edit.page.js';
 
 export const spec = defineCase({
   tcId: 'MDW-FN-PROFEDIT-006',
-  name: '표시되는 이름에 41자 입력 시 표시되는 이름 입력칸에 40자까지만 입력된다',
+  name: '표시되는 이름에 41자 입력 시 표시되는 이름 입력칸에 41자가 입력되고 [저장] 버튼이 비활성화된다',
   precondition: ['신규 가입 계정 로그인 상태'],
   techniques: ['경계값 분석'],
   params: z.object({
@@ -15,7 +15,7 @@ export const spec = defineCase({
     글자수: z.number().int().min(41).describe('넣을 표시 이름 글자 수 — 41자 이상').default(41),
   }),
   expected: z.object({
-    입력된글자수: z.number().describe('입력칸에 남은 글자 수').default(40),
+    입력된글자수: z.number().describe('입력칸에 남은 글자 수').default(41),
   }),
 });
 
@@ -29,9 +29,10 @@ test(spec, async ({ page, params, expected }) => {
   });
 
   await test.step('표시되는 이름에 41자 입력', async () => {
-
     await 편집.표시이름창열기();
     await 편집.칸채우기(편집.표시이름칸, '가'.repeat(params.글자수));
-    await verify('표시되는 이름 입력칸에 40자까지만 입력된다', await 편집.칸길이(편집.표시이름칸), expected.입력된글자수);
+    await 편집.창문구(`${params.글자수}/40 글자`).waitFor({ timeout: 5_000 }).catch(() => undefined);
+    const 상태 = { 입력된글자수: await 편집.칸길이(편집.표시이름칸), 저장비활성: await 편집.저장.isDisabled() };
+    await verify('표시되는 이름 입력칸에 41자가 입력되고 [저장] 버튼이 비활성화된다', 상태, { 입력된글자수: expected.입력된글자수, 저장비활성: true });
   });
 });

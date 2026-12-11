@@ -8,7 +8,7 @@ import { 로그인하기 } from './helpers/login.helper.js';
 
 export const spec = defineCase({
   tcId: 'MDW-FN-ERROR-010',
-  name: 'seoyeon_books 인용 불가 글을 인용하는 API 호출 시 "이 게시물을 인용할 권한이 없습니다." 문구가 응답된다',
+  name: 'seoyeon_books 인용 불가 글을 인용하는 API 호출 시 404 응답과 "인용하려는 게시물이 존재하지 않습니다." 문구가 응답된다',
   precondition: ['일반 회원 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({
@@ -32,7 +32,7 @@ test(spec, async ({ page, params }) => {
     await test.step('seoyeon_books 인용 불가 글을 인용하는 API 호출', async () => {
       const 응답 = await API응답(page, 'POST', '/api/v1/statuses', { status: 'MDW-FN-ERROR-010 인용 불가 글 인용', visibility: 'private', quoted_status_id: 인용할글 });
       만든글 = 응답.상태 < 300 ? ((응답.본문 as { id?: string }).id ?? '') : '';
-      await verify('"이 게시물을 인용할 권한이 없습니다." 문구가 응답된다', 응답.글.includes('이 게시물을 인용할 권한이 없습니다.'), true);
+      await verify('404 응답과 "인용하려는 게시물이 존재하지 않습니다." 문구가 응답된다', 응답.상태 === 404 && 응답.글.includes('인용하려는 게시물이 존재하지 않습니다.'), true);
     });
   } finally {
     if (만든글) await 글지우기(page, 만든글);

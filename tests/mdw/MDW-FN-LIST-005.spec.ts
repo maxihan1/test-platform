@@ -1,9 +1,10 @@
 import { defineCase, test, verify } from '@platform/kit';
+import type { Locator } from '@playwright/test';
 import { z } from 'zod';
 
 import { 로그인하기 } from './helpers/login.helper.js';
 import { 응답바꾸기 } from './helpers/mock.helper.js';
-import { 나타났나 } from './helpers/wait.helper.js';
+import { 계정확인웹화면 } from './pages/account-web.page.js';
 import { 리스트만들기화면 } from './pages/list-new.page.js';
 
 export const spec = defineCase({
@@ -18,8 +19,18 @@ export const spec = defineCase({
   expected: z.object({}),
 });
 
+async function 잠깐보였나(대상: Locator, 초: number): Promise<boolean> {
+  const 끝 = Date.now() + 초 * 1000;
+  while (Date.now() < 끝) {
+    if (await 대상.isVisible()) return true;
+    await new Promise((쉼) => setTimeout(쉼, 200));
+  }
+  return false;
+}
+
 test(spec, async ({ page, params }) => {
   const 만들기 = new 리스트만들기화면(page);
+  const 웹 = new 계정확인웹화면(page);
   let 풀기: (() => Promise<void>) | undefined;
 
   try {
@@ -33,7 +44,8 @@ test(spec, async ({ page, params }) => {
 
     await test.step('리스트 만들기 응답 500 상태에서 [만들기] 선택', async () => {
       await 만들기.만들기누르기();
-      const 알림 = await verify('오류 알림이 노출된다', await 나타났나(만들기.오류알림), true);
+      const 오류알림보였나 = 잠깐보였나(웹.알림띠('Internal Server Error'), 5);
+      const 알림 = await verify('오류 알림이 노출된다', await 오류알림보였나, true);
       const 화면 = await verify('리스트 만들기 화면이 깨지지 않는다', await 만들기.이름칸.isVisible(), true);
       await verify('화면이 깨지지 않고 오류 알림이 노출된다', 알림 && 화면, true);
     });

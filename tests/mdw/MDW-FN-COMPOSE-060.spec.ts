@@ -27,7 +27,7 @@ test(spec, async ({ page, params }) => {
 
   await test.step('본문에 "@qa_user" 입력', async () => {
     await 화면.한글자씩쓰기(params.멘션);
-    const 떴다 = await 화면.자동완성항목들.first().waitFor({ timeout: 10_000 }).then(() => true, () => false);
+    const 떴다 = await page.getByRole('button', { name: /@qa_user/ }).first().waitFor({ timeout: 10_000 }).then(() => true, () => false);
     await verify('계정 자동완성 목록이 노출된다', 떴다, true);
   });
 });
