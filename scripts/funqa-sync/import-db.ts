@@ -40,7 +40,7 @@ async function 실행(): Promise<void> {
     const calc: Record<string, unknown> = {};
     for (const p of 목록(join(자료, 'stages/calc'), /\.json$/)) calc[`calc/${basename(p)}`] = 읽기(p);
     for (const f of ['plant-blocking.json', 'break-times.json', 'monster-types.json']) calc[f] = 읽기(join(자료, 'stages', f));
-    const buildDataId = await 빌드데이터넣기(c, serviceId, buildId, 읽기(join(원본, 'data/build.json')), calc);
+    const buildDataId = await 빌드데이터넣기(c, serviceId, buildId, v.build, 읽기(join(원본, 'data/build.json')), calc);
     // 2. 맵 모델 — 빌드에서 만든 맵 10개 + 손으로 수정한 1스테이지 모델(실제 플레이가 이것을 썼다 · 맵 정보가 없으면 real.ts 처럼 1스테이지)
     let 모델수 = 0;
     for (const [파일, 장면] of 맵들) {
@@ -51,14 +51,14 @@ async function 실행(): Promise<void> {
     const 손맵 = 맵들.find(([, 장면]) => 장면 === ((손모델['모델'] as { 맵?: { 장면: string } }).맵?.장면 ?? 'BossRoom3'))!;
     await 맵모델넣기(c, serviceId, buildDataId, { map: 손맵[0], scene: 손맵[1], name: 'rules_code2_lumi', source: 'hand', model: 손모델, grid: 장면격자[손맵[1]]! });
     모델수 += 1;
-    // 3. 실제 기록 — 플레이(fast/real-out*) · 측정(measure/out · fast/melee-out*)
+    // 3. 실제 기록 — 플레이(fast/real-out*) · 측정(measure/out · fast/melee-out*). 파일에 빌드 번호가 없어 --build 로 준 빌드로 적는다(명세 공통/4 같은 절)
     const 기록들: [string, 실제기록['kind']][] = [
       ...목록(join(원본, 'fast'), /^real-out.*\.json$/).map((p): [string, 실제기록['kind']] => [p, 'play']),
       ...목록(join(원본, 'measure/out'), /\.json$/).map((p): [string, 실제기록['kind']] => [p, 'measure']),
       ...목록(join(원본, 'fast'), /^melee-out.*\.json$/).map((p): [string, 실제기록['kind']] => [p, 'measure']),
     ];
     let 새기록 = 0;
-    for (const [p, kind] of 기록들) if (await 실제기록넣기(c, serviceId, buildId, 실제기록값(p, kind, 읽기(p), 표본장면))) 새기록 += 1;
+    for (const [p, kind] of 기록들) if (await 실제기록넣기(c, serviceId, buildId, v.build, 실제기록값(p, kind, 읽기(p), 표본장면))) 새기록 += 1;
     // 4. 작전 — 저장소 data/ 와 원본 data/ 의 best_*.json. 같은 작전은 한 줄
     const 작전들 = [...목록(자료, /^best_.*\.json$/), ...목록(join(원본, 'data'), /^best.*\.json$/)];
     const 작전번호 = new Set<number>();

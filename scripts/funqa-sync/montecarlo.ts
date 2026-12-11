@@ -14,7 +14,7 @@ import { type 행동, type 모델, type 규칙, type 시뮬결과, type 캐릭�
 import { 장면격자 } from '../../tests/cat/helpers/grid.helper.js';
 import { 맵들 } from './build-stages.js';
 import { 격자걷기 } from './walk.js';
-import { type 회차줄, 맵모델넣기, 묶음넣기, 빌드데이터번호, 빌드찾기, 실제기록번호들, 작전넣기, 회차넣기 } from './db.js';
+import { type 회차줄, 맵모델넣기, 묶음넣기, 빌드데이터번호, 실제기록번호들, 작전넣기, 회차넣기 } from './db.js';
 
 /** 씨앗으로 정한 난수(mulberry32) — 같은 씨앗이면 같은 회차들이 나온다 */
 export function 난수만들기(씨: number): () => number {
@@ -107,8 +107,8 @@ async function 실행(): Promise<void> {
   console.log(`행동 표본: ${표본장면.join(' · ')}`);
   // 시뮬 전에 DB 에 필요한 줄이 다 있는지 본다 — 몇 분 실행한 뒤에 빌드 데이터가 없어 멈추지 않게
   const 디비 = v.db ? await 연결해서(async (c) => {
-    const { serviceId, buildId } = await 빌드찾기(c, v.service, v.build!);
-    return { serviceId, buildDataId: await 빌드데이터번호(c, buildId), handPlayIds: await 실제기록번호들(c, serviceId, 판들.map((p) => p.파일)) };
+    const { serviceId, buildDataId } = await 빌드데이터번호(c, v.service, v.build!);
+    return { serviceId, buildDataId, handPlayIds: await 실제기록번호들(c, serviceId, 판들.map((p) => p.파일)) };
   }) : null;
   const 줄들: { 파일: string; 장면: string; 줄: Omit<회차줄, 'mapModelId' | 'planId'> }[] = [];
   // 걷기 속도가 안 나온 회차(걸은 시간 3초 미만)는 판별 측정 걷기 속도의 중앙값 — 빌드 값은 실제보다 빠르다
@@ -139,6 +139,8 @@ async function 실행(): Promise<void> {
     const 짐 = Object.entries(s.웨이브별짐).map(([w, n]) => `${w} ${n}`).join(' · ');
     console.log(`${팀 === null ? '' : `[${팀.join('+')}] `}${이름}(${파일}) ${s.회수}회 · 클리어 ${(s.클리어율 * 100).toFixed(1)}% · 마지막 세계수 평균 ${s.세계수.평균} · p10/50/90 ${s.세계수.p10}/${s.세계수.p50}/${s.세계수.p90}${짐 ? ` · 짐 ${짐}` : ''}`);
   }
+  // 결과 파일을 DB 보다 먼저 쓴다 — 끝에 SSH 터널이 끊겨도 몇 분 실행한 결과는 남는다
+  if (v.out) writeFileSync(v.out, JSON.stringify(v.players === undefined ? { 작전: 작전이름, 인원: 1, 회수, 씨, 표본장면, 결과: 결과['루미'] } : { 작전: 작전이름, 인원: v.players, 회수, 씨, 표본장면, 걷기: '표본 속도 × 빌드 걷기 / 루미 6', 결과 }, null, 1));
   if (디비) {
     // 묶음 · 작전 · 맵 모델 · 회차를 한 트랜잭션으로 — 중간에 끊기면 반쪽 묶음을 남기지 않는다
     const 커밋 = (() => { try { return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(); } catch { return null; } })();
@@ -159,7 +161,6 @@ async function 실행(): Promise<void> {
     });
     console.log(`DB 실행 묶음 ${묶음번호} · 회차 ${줄들.length}줄`);
   }
-  if (v.out) writeFileSync(v.out, JSON.stringify(v.players === undefined ? { 작전: 작전이름, 인원: 1, 회수, 씨, 표본장면, 결과: 결과['루미'] } : { 작전: 작전이름, 인원: v.players, 회수, 씨, 표본장면, 걷기: '표본 속도 × 빌드 걷기 / 루미 6', 결과 }, null, 1));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await 실행();

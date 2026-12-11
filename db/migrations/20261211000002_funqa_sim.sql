@@ -6,10 +6,12 @@
 CREATE TABLE funqa_build_data (
   id           BIGSERIAL   PRIMARY KEY,
   service_id   BIGINT      NOT NULL REFERENCES service(id) ON DELETE CASCADE,
-  build_id     BIGINT      NOT NULL UNIQUE REFERENCES app_build(id) ON DELETE CASCADE,
+  build_id     BIGINT      UNIQUE REFERENCES app_build(id) ON DELETE SET NULL,   -- 서버가 오래된 빌드를 정리하면 비고 build_no 가 남는다
+  build_no     TEXT        NOT NULL,   -- app_build.build_no 사본. 몬테카를로 --build 가 이 칸으로 찾는다
   build_values JSONB       NOT NULL CHECK (jsonb_typeof(build_values) = 'object'),   -- build.json 전체
   calc         JSONB       NOT NULL CHECK (jsonb_typeof(calc) = 'object'),           -- 파일 이름("calc/winter.json" · "plant-blocking.json") → 내용
-  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (service_id, build_no)
 );
 
 -- 빌드 · 맵마다 시뮬이 쓰는 모델과 걷기 격자. 같은 모델 · 격자는 한 줄(hash)
@@ -28,18 +30,19 @@ CREATE TABLE funqa_map_model (
   UNIQUE (build_data_id, hash)
 );
 
--- 실제 플레이 기록과 측정 기록. 원본 JSON 은 통째로 둔다. 같은 파일은 한 줄
+-- 실제 플레이 기록과 측정 기록. 원본 JSON 은 통째로 둔다. 같은 빌드의 같은 파일은 한 줄
 CREATE TABLE funqa_real_play (
   id         BIGSERIAL   PRIMARY KEY,
   service_id BIGINT      NOT NULL REFERENCES service(id) ON DELETE CASCADE,
-  build_id   BIGINT      NOT NULL REFERENCES app_build(id) ON DELETE CASCADE,
+  build_id   BIGINT      REFERENCES app_build(id) ON DELETE SET NULL,
+  build_no   TEXT        NOT NULL,   -- app_build.build_no 사본
   kind       TEXT        NOT NULL CHECK (kind IN ('play', 'measure')),
   file       TEXT        NOT NULL,   -- 원래 파일 이름(real-out20.json)
   scene      TEXT,                   -- 기록에 맵이 없는 옛 기록은 NULL
   started_at TIMESTAMPTZ,            -- 기록의 시작 시각. 없는 측정 기록은 NULL
   data       JSONB       NOT NULL CHECK (jsonb_typeof(data) = 'object'),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  UNIQUE (service_id, file)
+  UNIQUE (service_id, build_no, file)
 );
 
 -- 작전. 같은 작전은 한 줄(hash)이고 이름은 처음 넣은 것

@@ -19,18 +19,19 @@ export async function 빌드찾기(c: ClientBase, 접두사: string, 빌드번�
   return { serviceId: Number(r.rows[0]!.service_id), buildId: Number(r.rows[0]!.id) };
 }
 
-export async function 빌드데이터번호(c: ClientBase, buildId: number): Promise<number> {
-  const r = await c.query<{ id: string }>('SELECT id FROM funqa_build_data WHERE build_id = $1', [buildId]);
-  if (r.rows.length === 0) throw new Error(`빌드 데이터가 없습니다 — 먼저 import-db.ts 로 넣어 주세요(app_build ${buildId})`);
-  return Number(r.rows[0]!.id);
+/** 빌드 번호 사본으로 찾는다 — 서버가 오래된 app_build 행을 정리해도 몬테카를로는 계속 실행된다 */
+export async function 빌드데이터번호(c: ClientBase, 접두사: string, 빌드번호: string): Promise<{ serviceId: number; buildDataId: number }> {
+  const r = await c.query<{ service_id: string; id: string }>('SELECT d.service_id, d.id FROM funqa_build_data d JOIN service s ON s.id = d.service_id WHERE s.prefix = $1 AND d.build_no = $2', [접두사, 빌드번호]);
+  if (r.rows.length === 0) throw new Error(`${접두사} 빌드 ${빌드번호} 의 빌드 데이터가 없습니다 — 먼저 import-db.ts 로 넣어 주세요`);
+  return { serviceId: Number(r.rows[0]!.service_id), buildDataId: Number(r.rows[0]!.id) };
 }
 
 /** 빌드 데이터는 빌드마다 한 줄 — 다시 넣으면 새 값으로 덮는다(빌드에서 다시 뽑았을 때) */
-export async function 빌드데이터넣기(c: ClientBase, serviceId: number, buildId: number, 값: object, calc: Record<string, unknown>): Promise<number> {
+export async function 빌드데이터넣기(c: ClientBase, serviceId: number, buildId: number, 빌드번호: string, 값: object, calc: Record<string, unknown>): Promise<number> {
   const r = await c.query<{ id: string }>(
-    `INSERT INTO funqa_build_data (service_id, build_id, build_values, calc) VALUES ($1, $2, $3, $4)
-     ON CONFLICT (build_id) DO UPDATE SET build_values = EXCLUDED.build_values, calc = EXCLUDED.calc RETURNING id`,
-    [serviceId, buildId, JSON.stringify(값), JSON.stringify(calc)],
+    `INSERT INTO funqa_build_data (service_id, build_id, build_no, build_values, calc) VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (service_id, build_no) DO UPDATE SET build_id = EXCLUDED.build_id, build_values = EXCLUDED.build_values, calc = EXCLUDED.calc RETURNING id`,
+    [serviceId, buildId, 빌드번호, JSON.stringify(값), JSON.stringify(calc)],
   );
   return Number(r.rows[0]!.id);
 }
@@ -58,23 +59,24 @@ export async function 작전넣기(c: ClientBase, serviceId: number, 이름: str
 
 export interface 실제기록 { kind: 'play' | 'measure'; file: string; scene: string | null; startedAt: Date | null; data: object }
 
-/** 같은 파일은 한 줄 — 이미 있으면 건너뛰고 false */
-export async function 실제기록넣기(c: ClientBase, serviceId: number, buildId: number, x: 실제기록): Promise<boolean> {
+/** 같은 빌드의 같은 파일은 한 줄 — 이미 있으면 건너뛰고 false */
+export async function 실제기록넣기(c: ClientBase, serviceId: number, buildId: number, 빌드번호: string, x: 실제기록): Promise<boolean> {
   const r = await c.query(
-    `INSERT INTO funqa_real_play (service_id, build_id, kind, file, scene, started_at, data) VALUES ($1, $2, $3, $4, $5, $6, $7)
-     ON CONFLICT (service_id, file) DO NOTHING`,
-    [serviceId, buildId, x.kind, x.file, x.scene, x.startedAt, JSON.stringify(x.data)],
+    `INSERT INTO funqa_real_play (service_id, build_id, build_no, kind, file, scene, started_at, data) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+     ON CONFLICT (service_id, build_no, file) DO NOTHING`,
+    [serviceId, buildId, 빌드번호, x.kind, x.file, x.scene, x.startedAt, JSON.stringify(x.data)],
   );
   return r.rowCount === 1;
 }
 
-/** 손 표본 파일 이름들 → funqa_real_play 번호(같은 순서). 없는 파일이 있으면 멈춘다 — 표본 출처가 빈 묶음을 남기지 않는다 */
+/** 손 표본 파일 이름들 → funqa_real_play 번호(같은 순서). 없거나 여러 빌드에 같은 이름이 있으면 멈춘다 — 표본 출처를 짐작하지 않는다 */
 export async function 실제기록번호들(c: ClientBase, serviceId: number, 파일들: readonly string[]): Promise<number[]> {
   const r = await c.query<{ id: string; file: string }>('SELECT id, file FROM funqa_real_play WHERE service_id = $1 AND file = ANY($2)', [serviceId, [...파일들]]);
-  const 번호 = new Map(r.rows.map((x) => [x.file, Number(x.id)]));
-  const 없음 = 파일들.filter((f) => !번호.has(f));
-  if (없음.length > 0) throw new Error(`손 표본 실제 기록이 DB 에 없습니다 — 먼저 import-db.ts 로 넣어 주세요: ${없음.join(' · ')}`);
-  return 파일들.map((f) => 번호.get(f)!);
+  const 번호 = new Map<string, number[]>();
+  for (const x of r.rows) 번호.set(x.file, [...(번호.get(x.file) ?? []), Number(x.id)]);
+  const 틀림 = 파일들.filter((f) => 번호.get(f)?.length !== 1);
+  if (틀림.length > 0) throw new Error(`손 표본 실제 기록이 DB 에 없거나 여러 빌드에 있습니다 — import-db.ts 로 넣었는지 보세요: ${틀림.join(' · ')}`);
+  return 파일들.map((f) => 번호.get(f)![0]!);
 }
 
 export interface 묶음 { serviceId: number; command: string; gitCommit: string | null; engineVersion: number; handPlayIds: number[] }
