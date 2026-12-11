@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { type 걷는거리, 격자읽기, 길내기, 돌리기 } from '@platform/kit/gameplay';
+import { type 걷는거리, 격자읽기, 길내기, 돌리기, 설수있나 } from '@platform/kit/gameplay';
 import { 장면격자 } from '../../tests/cat/helpers/grid.helper.js';
 import { 맵들 } from './build-stages.js';
 
@@ -26,7 +26,7 @@ for (const [파일, 장면, 이름] of 맵들) {
     let v = 표.get(k);
     if (v === undefined) { const r = 길내기(격, a, c); v = '길이' in r ? r.길이 : Math.hypot(a[0] - c[0], a[1] - c[1]); 표.set(k, v); }
     return v;
-  }, { 설수: () => true });
+  }, { 설수: (p: 점) => 설수있나(격, p) });
   console.log(`== ${이름}(${파일})`);
   for (const [k, v] of 조건들) {
     const r = 돌리기({ ...f.모델, 손: 손(k), 캐릭터: { ...f.모델.캐릭터, 걷기속도: v }, 정책들: [작전.정책] }, 작전.정책, 걷기);

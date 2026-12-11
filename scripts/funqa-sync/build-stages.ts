@@ -9,7 +9,7 @@ import { 장면격자 } from '../../tests/cat/helpers/grid.helper.js';
 type 점 = [number, number];
 interface 출현 { 길: string; 수: number; 간격: number; 종류: string; 처음초: number }
 interface 계산적 { 이름: string; 체력: number; 속도: number; 끝초당피해: number }
-interface 계산 { 곳: string; 근거들: Record<string, string>; 지킬것: { 자리: 점 }; 길: Record<string, 점[]>; 캐릭터: { 자리: 점 }; 적종류: 계산적[]; 웨이브: { 이름: string; 쉬는초: number; 출현: 출현[] }[] }
+interface 계산 { 곳: string; 근거들: Record<string, string>; 지킬것: { 자리: 점 }; 길: Record<string, 점[]>; 캐릭터: { 자리: 점 }; 재화: { 시작: number }; 적종류: 계산적[]; 웨이브: { 이름: string; 쉬는초: number; 출현: 출현[] }[] }
 
 const 여기 = dirname(fileURLToPath(import.meta.url));
 const 자료 = join(여기, 'data');
@@ -91,17 +91,19 @@ export function 소환타입(타입: string, 종: number, 타입들: Record<stri
  * 세계 코드에 게임 코드 규칙 셋을 더한다(monster-rules.md) — 적종류에 필드가 없으면 예전과 같다
  * 1. 세계수 공격 간격 = AttackTime + 0.3(공격간격) · 피해는 늘 1(끝초당피해 0.5 × 2)
  * 2. 죽으면 그 자리 · 같은 길 진행에서 소환(죽으면소환)
- * 3. 보스 식물 기절 — 나온 뒤 쓰기[i].초가 지나고 걷는 중이면 1초 서서 식물 수만큼 표식, 표식초 뒤 기절초 동안 식물이 못 쏜다(유지는 계속 준다)
+ * 3. 보스 식물 기절 — 나온 뒤 쓰기[i].초가 지나면 1초 서서 식물 수만큼 표식, 표식초 뒤 기절초 동안 식물이 못 쏜다(유지는 계속 준다).
+ *    게임은 세계수를 치는 동안 다음 대기 틈(1초 안)까지 미루는데 시뮬은 미루지 않는다. 판 중간에서 이어 흘리면 나온 시각을 이은 때로 친다
  * ponytail: 기절 대상은 게임에서 균등 무작위지만 시뮬은 무작위를 안 써 적 번호로 정한 차례로 고른다
  */
 export function 세계글고치기(글: string): string {
   const 바꿀 = [
     ['e.때림 += 2.3;', 'e.때림 += m.적종류[e.종류].공격간격 ?? 2.3;'],
     ['웨이브: s.웨이브, 쿨: 0, 닿음: false });', '웨이브: s.웨이브, 쿨: 0, 닿음: false, 나온: 지금 });'],
+    ['닿음: e.진행 >= 끝, 때림: 지금 + 2 });', '닿음: e.진행 >= 끝, 때림: 지금 + 2, 나온: 지금 });'],
     ['      for (const e of 산적()) {\n        if (e.기절 > 0) e.기절 -= 칸초;',
       `      for (const e of 산적()) {
         const 술 = m.적종류[e.종류].기절스킬;
-        const u = 술 === undefined || e.닿음 ? undefined : 술.쓰기[e.술 || 0];
+        const u = 술 === undefined ? undefined : 술.쓰기[e.술 || 0];
         if (u === undefined || 지금 < (e.나온 ?? 0) + u.초) continue;
         e.술 = (e.술 || 0) + 1; e.기절 = Math.max(e.기절, 1);
         const 후보 = 탑들.filter((t) => !(t.기절끝 > 지금));
@@ -166,7 +168,7 @@ function 만들기(): void {
     const 격 = 장면격자[장면];
     if (격 === undefined) throw new Error(`${장면} 격자가 tests/cat/helpers/grid.helper.ts 에 없다`);
     const 자리후보 = 자리후보만들기(격, A.길, A.지킬것.자리, W.설치물둘레.반경);
-    const 모델: Record<string, unknown> = { ...W, 세계글, 맵: { 파일, 장면, 이름 }, 곳: A.곳, 길: A.길, 지킬것: { ...W.지킬것, 자리: A.지킬것.자리 }, 담당: A.지킬것.자리, 캐릭터: { ...W.캐릭터, 자리: A.캐릭터.자리 }, 적종류, 웨이브, 자리후보 };
+    const 모델: Record<string, unknown> = { ...W, 세계글, 맵: { 파일, 장면, 이름 }, 곳: A.곳, 길: A.길, 지킬것: { ...W.지킬것, 자리: A.지킬것.자리 }, 담당: A.지킬것.자리, 캐릭터: { ...W.캐릭터, 자리: A.캐릭터.자리 }, 재화: { ...W.재화, 시작: A.재화.시작 }, 적종류, 웨이브, 자리후보 };
     for (const k of ['근거_출현', '근거_자리']) delete 모델[k];
     모델.근거_맵 = `계산 파일 calc/${파일}.json(맵 값) + rules_code2_lumi.json(게임 규칙) · 출현 ${출현간격}초 차례 · 끝 피해 0.5/1 · 처치 고기 1 · 자리후보 격자 짝수 칸 ${자리후보.length}곳 · 적 규칙(공격 간격 · 죽으면 소환 · 보스 식물 기절)은 monster-rules.md`;
     writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델 }));
