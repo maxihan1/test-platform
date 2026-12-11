@@ -20,17 +20,8 @@ function 줄하나({ 줄, t, 언어 }: { 줄: 리포트줄; t: 말; 언어: 언�
   const 승인됨 = 줄.approvedAt !== null;
   return (
     <li>
-      <a className="qar-row" href={`#/qa-reports/${String(줄.id)}`}>
-        <span className="qar-row-top">
-          <b className="qar-name">{리포트이름(줄, t)}</b>
-          {/* 상태를 색으로만 말하지 않는다 — 글자가 먼저다 */}
-          <span className={승인됨 ? 'qar-state ok' : 'qar-state wait'}>{승인됨 ? t('승인됨 · {승인자}', { 승인자: 줄.approvedBy ?? '' }) : t('승인 전')}</span>
-        </span>
-        <span className="qar-meta">
-          {줄.env} · {t('버전 {버전}', { 버전: 줄.version })}
-          {/* 아직 다 돌기 전이면 끝난 시각이 없다 — 빈 칸 대신 아래 「진행 중」이 말한다 */}
-          {줄.finishedAt === null ? null : <> · {t('마지막 실행 {시각}', { 시각: when(줄.finishedAt, 언어) })}</>}
-        </span>
+      <a className="qar-row qar-line" href={`#/qa-reports/${String(줄.id)}`}>
+        <b className="qar-name">{리포트이름(줄, t)}</b>
         <span className="qar-kinds">
           {줄.kinds.map((k) => (
             <span key={k} className="qar-kind">
@@ -40,6 +31,15 @@ function 줄하나({ 줄, t, 언어 }: { 줄: 리포트줄; t: 말; 언어: 언�
           ))}
           {줄.running > 0 ? <span className="qar-kind running">{t('진행 중')}</span> : null}
         </span>
+        {/* 넓은 화면에서는 칸마다 한 열, 휴대폰에서는 한 줄로 잇는다 (qaReports.css .qar-meta) */}
+        <span className="qar-meta">
+          <span>{줄.env}</span>
+          <span>{t('버전 {버전}', { 버전: 줄.version })}</span>
+          {/* 아직 다 돌기 전이면 끝난 시각이 없다. 빈 칸 대신 종류 칸의 "진행 중"이 말한다 */}
+          <span className="qar-time">{줄.finishedAt === null ? '' : when(줄.finishedAt, 언어)}</span>
+        </span>
+        {/* 상태를 색으로만 말하지 않는다. 글자가 먼저다 */}
+        <span className={승인됨 ? 'qar-state ok' : 'qar-state wait'}>{승인됨 ? t('승인됨 · {승인자}', { 승인자: 줄.approvedBy ?? '' }) : t('승인 전')}</span>
       </a>
     </li>
   );
@@ -126,6 +126,16 @@ function 애플리케이션탭({ service, t }: { service: ServiceRow; t: 말 }) 
         <>
           <p className="qar-count">{t('리포트 {수}건', { 수: 목록.data.total })}</p>
           <ul className="qar-list">
+            <li className="qar-head" aria-hidden="true">
+              <span>{t('리포트')}</span>
+              <span>{t('종류')}</span>
+              <span className="qar-meta">
+                <span>{t('대상 서버')}</span>
+                <span>{t('버전')}</span>
+                <span>{t('마지막 실행')}</span>
+              </span>
+              <span>{t('승인')}</span>
+            </li>
             {목록.data.items.map((줄) => (
               <줄하나 key={줄.id} 줄={줄} t={t} 언어={언어} />
             ))}
