@@ -1633,8 +1633,10 @@ input[type='file']::file-selector-button {
   cursor: pointer;
 }
 
+/* 글자색만 흐리면 테두리가 그대로라 누를 수 있는 버튼과 같아 보였다 — .btn:disabled 와 같이 통째로 흐린다 (2026-12-11 화면 점검) */
 .pager button:disabled {
   color: var(--ink-faint);
+  opacity: 0.4;
   cursor: default;
 }
 
