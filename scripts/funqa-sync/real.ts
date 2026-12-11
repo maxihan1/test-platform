@@ -1,4 +1,4 @@
-// fun QA 싱크 측정 — 시뮬 작전을 kit 따라가기로 CAT 1스테이지(소심한 눈사람) 1P 실제 플레이하고 행동 · 세계수 · 고기 · 적 · 식물 표본을 남긴다(run.sh 가 부른다)
+// fun QA 싱크 측정 — 시뮬 작전을 kit 따라가기로 CAT 맵 하나(모델의 맵 · 없으면 1스테이지 소심한 눈사람) 1P 실제 플레이하고 행동 · 세계수 · 고기 · 적 · 식물 표본을 남긴다(run.sh 가 부른다)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { Game } from 'control-cli';
@@ -19,7 +19,11 @@ const b = JSON.parse(readFileSync(작전파일!, 'utf8'));
 const game = new Game(await gameLink(process.env));
 const t0 = Date.now();
 const 알림들: string[] = [];
-const 준 = await 판손(game as never, '소심한 눈사람', true, Number(캐릭터), 카드글!.split(','));
+// 맵은 모델이 정한다(build-stages.ts 가 넣는 맵 · 1스테이지 보정 모델 rules_code2_lumi.json 에는 없다)
+const 맵: { 이름: string; 장면: string } = f.모델.맵 ?? { 이름: '소심한 눈사람', 장면: 'BossRoom3' };
+const g0 = 장면격자[맵.장면];
+if (g0 === undefined) throw new Error(`${맵.장면} 격자가 tests/cat/helpers/grid.helper.ts 에 없다`);
+const 준 = await 판손(game as never, 맵.이름, true, Number(캐릭터), 카드글!.split(','));
 if ('못들어감' in 준) throw new Error(String(준.못들어감));
 await game.watch('/Lumikantle', 'Lumikantle.LumikantleHP.Value').catch(() => undefined);
 await game.watch("//*[@name='MonsterSpawner']", 'MonsterSpawner.MonsterNumber.Value').catch(() => undefined);
@@ -27,7 +31,6 @@ await game.watch("//*[@name='MonsterSpawner']", 'MonsterSpawner.MonsterNumber.Va
 await game.watch('/Player(Clone)', 'PlayerStatus.MeatNum.Value').catch(() => undefined);
 const 손 = 손읽기(준, [b.정책]);
 if (typeof 손 === 'string') throw new Error(손);
-const g0 = 장면격자.BossRoom3!;
 // 막힌 칸을 한 칸 부풀린 격자로 길을 낸다 — 길이 장애물 모서리를 스치면 캐릭터 몸이 걸린다
 const 부푼 = (() => {
   const { 너비, 높이, 칸 } = g0;

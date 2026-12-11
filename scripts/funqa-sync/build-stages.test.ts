@@ -1,7 +1,7 @@
 // build-stages 순수 함수 — 출현 다시 매기기 · 심을 자리 후보 · 빌드 타입 이름 짝
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { 세계글고치기, 소환타입, 자리후보만들기, 출현다시매기기, 타입이름 } from './build-stages.js';
+import { 능력치짝, 세계글고치기, 소환타입, 자리후보만들기, 출현다시매기기, 타입이름 } from './build-stages.js';
 
 describe('출현다시매기기', () => {
   it('길마다 출현 목록 차례대로 1.52초 간격으로 잇고 보스는 81.5초다', () => {
@@ -60,9 +60,20 @@ describe('세계글고치기', () => {
   it('1스테이지 세계 코드의 고칠 자리를 모두 한 번씩 고친다', () => {
     const 글 = JSON.parse(readFileSync(new URL('./data/rules_code2_lumi.json', import.meta.url), 'utf8')).모델.세계글 as string;
     const r = 세계글고치기(글);
-    for (const 새 of ['공격간격 ?? 2.3', '닿음: false, 나온: 지금 });', '때림: 지금 + 2, 나온: 지금 });', '기절스킬', 't.기절끝 > 지금 && 지금 >= t.기절시작', '죽으면소환']) expect(r).toContain(새);
+    for (const 새 of ['공격간격 ?? 2.3', '닿음: false, 나온: 지금 });', '때림: 지금 + 2, 나온: 지금 });', '기절스킬', 't.기절끝 > 지금 && 지금 >= t.기절시작', '죽으면소환', 'm.기절씨 ?? 0']) expect(r).toContain(새);
   });
   it('고칠 자리가 없으면 던진다', () => {
     expect(() => 세계글고치기('다른 세계 코드')).toThrow('고칠 자리');
+  });
+});
+
+describe('능력치짝', () => {
+  const 타입들 = { B5_MonsterRedDevilData_Wave4: { MaxHP: 109, MaxSpeed: 7 }, B5_2_MonsterRedDevilData_Wave4: { MaxHP: 109, MaxSpeed: 7 }, B1_MonsterGhostData_Wave4: { MaxHP: 178, MaxSpeed: 6 }, B1_MonsterGhostData_Wave9: { MaxHP: 178, MaxSpeed: 6 } };
+  it('같은 접두(두 번째 단계 접두는 빼고)에서 체력 · 속도가 같은 타입이 하나면 그것', () => {
+    expect(능력치짝({ 체력: 109, 속도: 7 }, 'B5_', 타입들)).toBe('B5_MonsterRedDevilData_Wave4');
+  });
+  it('없거나 둘 이상이면 null', () => {
+    expect(능력치짝({ 체력: 1, 속도: 1 }, 'B5_', 타입들)).toBeNull();
+    expect(능력치짝({ 체력: 178, 속도: 6 }, 'B1_', 타입들)).toBeNull();
   });
 });
