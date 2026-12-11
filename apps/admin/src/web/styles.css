@@ -4334,6 +4334,25 @@ dl.detail dd small { display: block; margin-top: 2px; color: var(--ink-faint); f
   overflow-y: auto;
 }
 
+/* 휴대폰은 두 칸을 위아래로 쌓는다. 두 칸 합 640px 가 390px 화면에서 가로로 굴러 단계 이름과 설정이 반씩 잘렸다(2026-12-11 화면 점검).
+   단계 목록은 화면 절반 높이 안에서 굴러, 단계를 누르면 바로 아래 설정이 보인다 */
+@media (max-width: 620px) {
+  .scn-build {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-x: visible;
+  }
+
+  .scn-build-list {
+    max-height: 45dvh;
+    border-right: 0;
+    border-bottom: 1px solid var(--line-2);
+  }
+
+  .scn-build-panel {
+    max-height: none;
+  }
+}
+
 .scn-cards-wrap {
   padding: 12px 16px;
 }
