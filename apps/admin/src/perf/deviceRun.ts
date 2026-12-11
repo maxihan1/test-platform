@@ -4,16 +4,16 @@
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { type 대상줄, 대상줄읽기 } from '../authoring/reverse.js';
+import { 빌드링크 } from '../execution/buildFile.js';
 import { 엔진칸 } from '../execution/engineField.js';
 import { 실행표시 } from '../execution/farmToken.js';
 import { 기본제한ms } from '../execution/location.js';
 import { artifactsDir } from '../execution/routes.js';
 import { PC를놓는다 } from '../execution/phone.js';
 import { abortRunner, 보낸다 } from '../execution/runner.js';
-import { type 도는단위, type 단위답, 단위로펼친다, 답풀기, 알릴말 } from './deviceProc.js';
+import { type 도는단위, type 단위답, 답풀기, 알릴말 } from './deviceProc.js';
 import { type 기록기, 로컬기록기, 팜기록기 } from './deviceRecorder.js';
-import { PC잡기, PC준비, 읽은뒤, 종류읽기 } from './deviceRunPc.js';
+import { PC잡기, PC준비, 읽은뒤, type 조작재료, 조작재료읽기, 종류읽기, 폰빌드 } from './deviceRunPc.js';
 import { 구간붙이기, 다시켜짐남기기, 줄넣기, type 구간표시 } from './deviceStore.js';
 import type { 끝 } from './finish.js';
 import * as 표 from './store.js';
@@ -39,11 +39,6 @@ interface 기기상태 {
   연장경고함: boolean; // 연장 거절은 틱마다 다시 부르니 경고는 연장이 다시 될 때까지 한 번만 남긴다 (LEFT-F1-16)
   구간들: 구간표시[];
   끊김: boolean; 보냄: boolean; 다시켠: number[]; // 게임 케이스 측정은 켜진 게임에 붙고(keepGame attach) 앞 요청이 끊겼으면 다시 켠다(relaunch) — 끊겼나 · 보낸 적 있나 · 다시 켜진 회차 (§3.9 「게임을 한 번 켜고 이어 간다」)
-}
-
-interface 조작재료 {
-  줄: 대상줄;
-  단위들: 도는단위[];
 }
 
 interface 도는기기 {
@@ -108,16 +103,6 @@ export function 기기실행시작(run: 표.실행행, onEnd: 도는기기['onEn
   return s.시작약속;
 }
 
-async function 조작재료읽기(run: 표.실행행, cfg: DeviceRunConfig, PC: boolean): Promise<조작재료> {
-  const 줄 = await 대상줄읽기(run.serviceId, run.env);
-  // PC 는 앱 파일 대신 깐 게임 이름을 보낸다
-  if (줄 === null || (!PC && 줄.appPath === null)) throw new Error('대상 서버 줄이나 앱 파일이 없어졌습니다');
-  const { 단위들, 뺀 } = await 단위로펼친다(await 표.풀(), cfg.caseIds, 줄.계정들);
-  for (const id of 뺀) await 표.로그(run.id, `${id} 는 테스트 프로시저에서 빠져 실행하지 않습니다`, 'WARN');
-  if (단위들.length === 0) throw new Error('선택한 케이스가 모두 테스트 프로시저에서 빠져 실행할 케이스가 없습니다');
-  return { 줄, 단위들 };
-}
-
 async function 시작하기(run: 표.실행행, s: 도는기기): Promise<void> {
   if (!(await 표.대기에서시작(run.id, 'RUNNING'))) {
     도는기기들.delete(run.id);
@@ -128,11 +113,12 @@ async function 시작하기(run: 표.실행행, s: 도는기기): Promise<void> 
   if (cfg.devices.some((d) => d.where === 'LOCAL') && (process.env.LOCAL_RUNNER_URL ?? '') === '') throw new Error('내 컴퓨터 러너(LOCAL_RUNNER_URL)가 연결되어 있지 않습니다');
   const { 게임, PC } = await 종류읽기(run.serviceId);
   if (PC) s.pc = await PC잡기(run, () => void (s.PC잡음 = true));
-  const 재료 = cfg.drive === 'MANUAL' ? null : await 조작재료읽기(run, cfg, s.pc !== null);
+  const 폰 = PC ? { 빌드: null } : await 폰빌드(run.serviceId, run.env);
+  const 재료 = cfg.drive === 'MANUAL' ? null : await 조작재료읽기(run, cfg, s.pc !== null, 폰.빌드);
   const 표시 = await 실행표시(run.id, 'perf_run');
   if (s.ending) return;
   const 결과 = await Promise.allSettled(s.devices.map(async (d) => {
-    await d.rec.켜기({ runId: run.id, package: cfg.package, game: 게임, intervalSec: cfg.intervalSec, record: cfg.record, holdMinutes: 잡을분(cfg), 표시 });
+    await d.rec.켜기({ runId: run.id, package: cfg.package, game: 게임, intervalSec: cfg.intervalSec, record: cfg.record, holdMinutes: 잡을분(cfg), 표시, ...(폰.apk !== undefined && { apk: 폰.apk }) });
     d.켰음 = true;
     d.오프셋 = Math.max(0, Math.round((Date.now() - s.startMs) / 1000));
     if (s.pc !== null) await PC준비(s.runId, s.cfg.drive, s.pc, d);
@@ -217,12 +203,12 @@ async function 기기조작(s: 도는기기, d: 기기상태, 재료: 조작재�
 }
 
 /** 옛 꼴 케이스는 하나씩, 테스트 프로시저는 케이스 전부를 요청 하나로 보낸다 (§3.9 「기기 성능」 「프로시저 안 케이스를 고르면 그 프로시저가 통째로 돈다」) */
-async function 단위보내기(s: 도는기기, d: 기기상태, loop: number, u: 도는단위, { 줄 }: 조작재료): Promise<void> {
+async function 단위보내기(s: 도는기기, d: 기기상태, loop: number, u: 도는단위, { 줄, 빌드 }: 조작재료): Promise<void> {
   const historyId = Date.now() * 100 + (보낸수++ % 100);
   // 팜 폰은 기록기가 서버 몫(DEVICE_FARM_RUN_AS) 이름으로 잡았다 — Appium 세션도 같은 주인이어야 팜이 받는다 (러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」)
   const farmToken = await d.rec.팜토큰();
-  // PC 는 깐 게임 이름을 app 으로 보내고 kit 이 VISION 에 끄고 켜 달라고 한다 (도메인/게임 §3.10 「윈도우 PC」)
-  const [플랫폼, 앱] = s.pc === null ? (['android', 줄.appPath] as const) : (['windows', s.pc.게임] as const);
+  // PC 는 깐 게임 이름을 app 으로 보내고 kit 이 VISION 에 끄고 켜 달라고 한다 (도메인/게임 §3.10 「윈도우 PC」). 폰은 고정한 빌드의 서명 주소를 요청마다 새로 만든다 — 측정이 서명 기한(1~2시간)보다 길 수 있다
+  const [플랫폼, 앱] = s.pc === null ? (['android', 빌드링크(빌드, 줄.appPath)] as const) : (['windows', s.pc.게임] as const);
   const 공통 = {
     runId: 0, historyId, platform: 플랫폼, filePath: u.케이스들[0]!.filePath, baseUrl: 줄.baseUrl, udid: d.serial,
     ...(앱 !== null && { app: 앱 }), ...엔진칸(s.cfg.drive === 'GAME' ? 'GAME' : 'APP', 플랫폼, 줄.adminKey),
