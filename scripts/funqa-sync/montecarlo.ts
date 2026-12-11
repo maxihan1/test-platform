@@ -2,15 +2,19 @@
 // kit 손 계산으로 손 시간 · 걷기 속도 · 실패 비용을 다시 내고, 보스 식물 기절 씨앗도 회차마다 달리한다(FQS-F2-02)
 // 한 번 실행하는 예측은 걷기 속도 0.3 차이로 결과가 뒤집혀(FQS-F2-01) 클리어 확률로 본다
 // --players 를 주면 그 인원마다 고양이 조합 전부(중복 허용 · 순서 없음)를 돌리기여럿 으로 실행하고, 고양이마다 같은 작전을 쓴다(FQS-F2-03)
-// 실행: npx tsx scripts/funqa-sync/montecarlo.ts [--runs 1000] [--seed 1] [--maps winter,winter2] [--plan <작전 json>] [--players 2,3,4] [--out <결과 json>]
+// 실행: npx tsx scripts/funqa-sync/montecarlo.ts [--runs 1000] [--seed 1] [--maps winter,winter2] [--plan <작전 json>] [--players 2,3,4] [--out <결과 json>] [--db --build 67 [--service CAT]]
+// --db 는 회차를 운영 DB(DATABASE_URL · 이 맥은 SSH 터널)의 funqa_sim_batch · funqa_sim_round 에 쓴다. 빌드 데이터 · 손 표본 실제 기록은 import-db.ts 로 먼저 넣어 둔다(FQS-F2-05)
+import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { type 행동, type 모델, type 규칙, type 시뮬결과, type 캐릭터작전, 돌리기, 돌리기여럿, 손셈 } from '@platform/kit/gameplay';
+import { Client } from 'pg';
+import { type 행동, type 모델, type 규칙, type 시뮬결과, type 캐릭터작전, 돌리기, 돌리기여럿, 손셈, 엔진판 } from '@platform/kit/gameplay';
 import { 장면격자 } from '../../tests/cat/helpers/grid.helper.js';
 import { 맵들 } from './build-stages.js';
 import { 격자걷기 } from './walk.js';
+import { type 회차줄, 맵모델넣기, 묶음넣기, 빌드데이터번호, 실제기록번호들, 작전넣기, 회차넣기 } from './db.js';
 
 /** 씨앗으로 정한 난수(mulberry32) — 같은 씨앗이면 같은 회차들이 나온다 */
 export function 난수만들기(씨: number): () => number {
@@ -80,16 +84,33 @@ export function 양의정수(이름: string, 글: string): number {
 
 interface 표본파일 { 판들: { 파일: string; 장면: string; 행동들: 행동[] }[] }
 
-function 실행(): void {
-  const { values: v } = parseArgs({ options: { runs: { type: 'string', default: '1000' }, maps: { type: 'string' }, plan: { type: 'string' }, players: { type: 'string' }, out: { type: 'string' }, seed: { type: 'string', default: '1' } } });
+/** DATABASE_URL 로 한 번 붙어 일을 하고 닫는다 — 시뮬이 몇 분씩 걸려 그동안 연결을 들고 있지 않는다(SSH 터널이 끊길 수 있다) */
+async function 연결해서<T>(일: (c: Client) => Promise<T>): Promise<T> {
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error('--db 는 DATABASE_URL 이 필요합니다');
+  const c = new Client({ connectionString: url });
+  await c.connect();
+  try { return await 일(c); } finally { await c.end(); }
+}
+
+async function 실행(): Promise<void> {
+  const { values: v } = parseArgs({ options: { runs: { type: 'string', default: '1000' }, maps: { type: 'string' }, plan: { type: 'string' }, players: { type: 'string' }, out: { type: 'string' }, seed: { type: 'string', default: '1' }, db: { type: 'boolean', default: false }, build: { type: 'string' }, service: { type: 'string', default: 'CAT' } } });
   const 회수 = 양의정수('runs', v.runs), 씨 = 양의정수('seed', v.seed);
+  if (v.db && v.build === undefined) throw new Error('--db 는 --build <빌드 번호> 가 필요합니다');
   const 자료 = join(dirname(fileURLToPath(import.meta.url)), 'data');
+  const 작전이름 = v.plan ?? 'best_upgrade_focus_lumi.json';
   const 작전 = JSON.parse(readFileSync(v.plan ?? join(자료, 'best_upgrade_focus_lumi.json'), 'utf8')) as { 정책: 규칙[] };
   const 판들 = (JSON.parse(readFileSync(join(자료, 'hand-samples.json'), 'utf8')) as 표본파일).판들;
   const 표본 = 판들.map((p) => p.행동들);
   // 표본이 어느 맵 플레이인지 — 다른 맵에도 같은 손을 쓰므로 결과와 함께 남긴다
   const 표본장면 = 판들.map((p) => `${p.파일} ${p.장면}`);
   console.log(`행동 표본: ${표본장면.join(' · ')}`);
+  // 시뮬 전에 DB 에 필요한 줄이 다 있는지 본다 — 몇 분 실행한 뒤에 빌드 데이터가 없어 멈추지 않게
+  const 디비 = v.db ? await 연결해서(async (c) => {
+    const { serviceId, buildDataId } = await 빌드데이터번호(c, v.service, v.build!);
+    return { serviceId, buildDataId, handPlayIds: await 실제기록번호들(c, serviceId, 판들.map((p) => p.파일)) };
+  }) : null;
+  const 줄들: { 파일: string; 장면: string; 줄: Omit<회차줄, 'mapModelId' | 'planId'> }[] = [];
   // 걷기 속도가 안 나온 회차(걸은 시간 3초 미만)는 판별 측정 걷기 속도의 중앙값 — 빌드 값은 실제보다 빠르다
   const 판속도 = 표본.flatMap((p) => { const s = 손셈(p)?.걷기속도; return s === undefined ? [] : [s]; }).sort((a, b) => a - b);
   const 고른 = v.maps?.split(',');
@@ -109,15 +130,37 @@ function 실행(): void {
       // 기절씨 · 인원은 build-stages 가 고친 세계 코드만 읽는 값이라 kit 모델 타입에 없다
       const m: 모델 & { 기절씨: number; 인원: number } = { ...f.모델, 기절씨: Math.floor(난수() * 1e6), 인원: 팀?.length ?? 1, 손, 캐릭터: { ...f.모델.캐릭터, 걷기속도: 걸음 }, 정책들: [작전.정책] };
       const r = 팀 === null ? 돌리기(m, 작전.정책, 걷기) : 돌리기여럿(m, 팀작전(m, 팀, 작전.정책, 걸음), false, 걷기);
-      회차들.push(회차로(r));
+      const x = 회차로(r);
+      회차들.push(x);
+      if (디비) 줄들.push({ 파일, 장면, 줄: { team: 팀 === null ? ['루미'] : [...팀], hand: { ...손, 걷기속도: 걸음 }, seed: m.기절씨, win: x.이김, lostWave: x.짐웨이브 ?? null, lostAt: x.짐초 ?? null, waveHp: x.웨이브끝지킬것 } });
     }
     const s = 모으기(회차들);
     (결과[팀?.join('+') ?? '루미'] ??= {})[파일] = s;
     const 짐 = Object.entries(s.웨이브별짐).map(([w, n]) => `${w} ${n}`).join(' · ');
     console.log(`${팀 === null ? '' : `[${팀.join('+')}] `}${이름}(${파일}) ${s.회수}회 · 클리어 ${(s.클리어율 * 100).toFixed(1)}% · 마지막 세계수 평균 ${s.세계수.평균} · p10/50/90 ${s.세계수.p10}/${s.세계수.p50}/${s.세계수.p90}${짐 ? ` · 짐 ${짐}` : ''}`);
   }
-  const 작전이름 = v.plan ?? 'best_upgrade_focus_lumi.json';
+  // 결과 파일을 DB 보다 먼저 쓴다 — 끝에 SSH 터널이 끊겨도 몇 분 실행한 결과는 남는다
   if (v.out) writeFileSync(v.out, JSON.stringify(v.players === undefined ? { 작전: 작전이름, 인원: 1, 회수, 씨, 표본장면, 결과: 결과['루미'] } : { 작전: 작전이름, 인원: v.players, 회수, 씨, 표본장면, 걷기: '표본 속도 × 빌드 걷기 / 루미 6', 결과 }, null, 1));
+  if (디비) {
+    // 묶음 · 작전 · 맵 모델 · 회차를 한 트랜잭션으로 — 중간에 끊기면 반쪽 묶음을 남기지 않는다
+    const 커밋 = (() => { try { return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(); } catch { return null; } })();
+    const 묶음번호 = await 연결해서(async (c) => {
+      await c.query('BEGIN');
+      try {
+        const planId = await 작전넣기(c, 디비.serviceId, basename(작전이름, '.json'), 작전);
+        const 모델번호 = new Map<string, number>();
+        for (const [파일, 장면] of new Map(줄들.map((x) => [x.파일, x.장면]))) {
+          const 모델파일 = JSON.parse(readFileSync(join(자료, `stages/${파일}_lumi.json`), 'utf8')) as object;
+          모델번호.set(파일, await 맵모델넣기(c, 디비.serviceId, 디비.buildDataId, { map: 파일, scene: 장면, name: `${파일}_lumi`, source: 'build', model: 모델파일, grid: 장면격자[장면]! }));
+        }
+        const batchId = await 묶음넣기(c, { serviceId: 디비.serviceId, command: ['montecarlo.ts', ...process.argv.slice(2)].join(' '), gitCommit: 커밋, engineVersion: 엔진판, handPlayIds: 디비.handPlayIds });
+        await 회차넣기(c, 디비.serviceId, batchId, 줄들.map((x) => ({ ...x.줄, mapModelId: 모델번호.get(x.파일)!, planId })));
+        await c.query('COMMIT');
+        return batchId;
+      } catch (e) { await c.query('ROLLBACK'); throw e; }
+    });
+    console.log(`DB 실행 묶음 ${묶음번호} · 회차 ${줄들.length}줄`);
+  }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) 실행();
+if (process.argv[1] === fileURLToPath(import.meta.url)) await 실행();
