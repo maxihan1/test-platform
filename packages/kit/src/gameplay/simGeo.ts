@@ -123,3 +123,13 @@ export function 지킬자리(지킬것: 점, 캐자리: 점, 갈수: (p: 점) =>
   const 거리들 = Array.from({ length: Math.floor((지킬것서는거리최대 - 지킬것서는거리) / 0.5) + 1 }, (_, k) => 지킬것서는거리 + k * 0.5);
   return 둘레점(지킬것, 캐자리, 거리들, 갈수);
 }
+
+/** 걷는 중 — 출발초부터 도착초까지 점들을 따라 같은 빠르기로 간다 */
+export interface 걷는중 { 점들: readonly 점[]; 누적: readonly number[]; 출발초: number; 도착초: number }
+/** a 에서 b 로 걷기 시작 — 걷기에 거쳐 갈 점(길)이 있으면 그 점들을, 없으면 곧게. 걷는 동안 캐릭터 자리가 이 길을 따라 가 바닥 재화를 지나가며 줍는다 */
+export function 걷기시작(걷기: { 길?: (a: 점, b: 점) => readonly 점[] | null } | undefined, a: 점, b: 점, 출발초: number, 도착초: number): 걷는중 {
+  const 점들 = [a, ...(걷기?.길?.(a, b) ?? []), b];
+  return { 점들, 누적: 누적길이(점들), 출발초, 도착초 };
+}
+export const 걷는자리 = (w: 걷는중, 지금: number): 점 =>
+  길위자리(w.점들, w.누적, w.누적.at(-1)! * Math.min(1, Math.max(0, (지금 - w.출발초) / Math.max(1e-6, w.도착초 - w.출발초))));
