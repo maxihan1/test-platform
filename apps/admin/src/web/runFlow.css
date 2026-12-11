@@ -160,8 +160,9 @@
 .rf-head,
 .rf-line {
   display: grid;
-  /* 디바이스마다 판정 칸과 소요 시간 칸이 한 벌이다 — 칸 수는 표가 --rf-devs 로 넘긴다 */
-  grid-template-columns: 22px 108px minmax(0, 1fr) repeat(var(--rf-devs, 1), 92px 70px) 12px;
+  /* 디바이스마다 판정 칸과 소요 시간 칸이 한 벌이다 — 칸 수는 표가 --rf-devs 로 넘긴다.
+     번호 칸 140px 은 지금 가장 긴 번호(19자 · 137px)가 든다. 108px 일 때 긴 번호가 이름 글자를 가렸다 (2026-12-11 화면 점검) */
+  grid-template-columns: 22px 140px minmax(0, 1fr) repeat(var(--rf-devs, 1), 92px 70px) 12px;
   gap: 0 12px;
   align-items: center;
   padding: 0 14px;
@@ -250,6 +251,8 @@
   font-size: 12px;
   color: var(--ink-faint);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .rf-name {

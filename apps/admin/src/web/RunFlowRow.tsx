@@ -119,7 +119,9 @@ export function 케이스줄({
         onClick={() => on펼침(!열림)}
       >
         <span className="rf-seq num">{seq ?? ''}</span>
-        <span className="mono rf-id">{g.tcId}</span>
+        <span className="mono rf-id" title={g.tcId}>
+          {g.tcId}
+        </span>
         <span className="rf-name">
           <span>
             {g.tcName}
