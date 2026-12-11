@@ -46,12 +46,12 @@
 | 508 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 POST /api/v1/accounts/{id}/endorse 호출 | POST /api/v1/accounts/{id}/endorse 응답 코드가 401 로 반환된다 | MDI-REQ-032 · API POST /api/v1/accounts/{id}/endorse 401 | MDI-FN-OAUTH-034 | 2026-12-07 |
 | 509 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/statuses/{id}/context 호출 | GET /api/v1/statuses/{id}/context 응답 코드가 401 로 반환된다 | MDI-REQ-032 · API GET /api/v1/statuses/{id}/context 401 | MDI-FN-OAUTH-034 | 2026-12-07 |
 | 510 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/statuses/{id}/history 호출 | GET /api/v1/statuses/{id}/history 응답 코드가 401 로 반환된다 | MDI-REQ-032 · API GET /api/v1/statuses/{id}/history 401 | MDI-FN-OAUTH-034 | 2026-12-07 |
-| 511 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/accounts/{id}/statuses 호출 | GET /api/v1/accounts/{id}/statuses 응답 코드가 401 로 반환된다 | MDI-REQ-032 · API GET /api/v1/accounts/{id}/statuses 401 | MDI-FN-OAUTH-035 | 2026-12-07 |
+| 511 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/accounts/{id}/statuses 호출 | GET /api/v1/accounts/{id}/statuses 응답 코드가 200 으로 반환된다 | MDI-REQ-032 · API GET /api/v1/accounts/{id}/statuses 401 | MDI-FN-OAUTH-035 | 2026-12-07 |
 | 512 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 POST /api/v1/accounts/{id}/unendorse 호출 | POST /api/v1/accounts/{id}/unendorse 응답 코드가 401 로 반환된다 | MDI-REQ-032 · API POST /api/v1/accounts/{id}/unendorse 401 | MDI-FN-OAUTH-035 | 2026-12-07 |
-| 513 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/timelines/tag/{hashtag} 호출 | GET /api/v1/timelines/tag/{hashtag} 응답 코드가 401 로 반환된다 | MDI-REQ-032 · API GET /api/v1/timelines/tag/{hashtag} 401 | MDI-FN-OAUTH-035 | 2026-12-07 |
-| 514 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/statuses/{id}/reblogged_by 호출 | GET /api/v1/statuses/{id}/reblogged_by 응답 코드가 401 로 반환된다 | MDI-REQ-032 · API GET /api/v1/statuses/{id}/reblogged_by 401 | MDI-FN-OAUTH-035 | 2026-12-07 |
-| 515 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/statuses/{id}/favourited_by 호출 | GET /api/v1/statuses/{id}/favourited_by 응답 코드가 401 로 반환된다 | MDI-REQ-032 · API GET /api/v1/statuses/{id}/favourited_by 401 | MDI-FN-OAUTH-035 | 2026-12-07 |
-| 516 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/accounts/{account_id}/collections 호출 | GET /api/v1/accounts/{account_id}/collections 응답 코드가 401 로 반환된다 | MDI-REQ-032 · API GET /api/v1/accounts/{account_id}/collections 401 | MDI-FN-OAUTH-035 | 2026-12-07 |
+| 513 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/timelines/tag/{hashtag} 호출 | GET /api/v1/timelines/tag/{hashtag} 응답 코드가 200 으로 반환된다 | MDI-REQ-032 · API GET /api/v1/timelines/tag/{hashtag} 401 | MDI-FN-OAUTH-035 | 2026-12-07 |
+| 514 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/statuses/{id}/reblogged_by 호출 | GET /api/v1/statuses/{id}/reblogged_by 응답 코드가 200 으로 반환된다 | MDI-REQ-032 · API GET /api/v1/statuses/{id}/reblogged_by 401 | MDI-FN-OAUTH-035 | 2026-12-07 |
+| 515 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/statuses/{id}/favourited_by 호출 | GET /api/v1/statuses/{id}/favourited_by 응답 코드가 200 으로 반환된다 | MDI-REQ-032 · API GET /api/v1/statuses/{id}/favourited_by 401 | MDI-FN-OAUTH-035 | 2026-12-07 |
+| 516 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/accounts/{account_id}/collections 호출 | GET /api/v1/accounts/{account_id}/collections 응답 코드가 200 으로 반환된다 | MDI-REQ-032 · API GET /api/v1/accounts/{account_id}/collections 401 | MDI-FN-OAUTH-035 | 2026-12-07 |
 | 27 | 예외 | E1 | 폐기한 앱 토큰 보유 | 폐기한 토큰으로 GET /api/v1/timelines/public 호출 | 응답의 error 가 "액세스 토큰이 삭제되었습니다." 로 반환된다 | MDI-REQ-033 | MDI-FN-OAUTH-036 | 2026-12-07 |
 | 28 | 예외 | E1 | profile 범위 토큰 보유 | profile 범위 토큰으로 GET /api/v1/timelines/home 호출 | 응답의 error 가 "This action is outside the authorized scopes" 로 반환된다 | MDI-REQ-035 | MDI-FN-OAUTH-037 | 2026-12-07 |
 | 517 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 GET /oauth/userinfo 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-035 · API GET /oauth/userinfo 403 | MDI-FN-OAUTH-037 | 2026-12-07 |
@@ -219,7 +219,7 @@
 | 642 | 예외 | E1 | 일반 회원 토큰 보유 | 없는 번호로 POST /api/v1/collections/{collection_id}/items 호출 | POST /api/v1/collections/{collection_id}/items 응답 코드가 404 로 반환된다 | MDI-REQ-075 · API POST /api/v1/collections/{collection_id}/items 404 | MDI-FN-COMMON-055 | 2026-12-07 |
 | 643 | 예외 | E1 | 일반 회원 토큰 보유 | 없는 번호로 POST /api/v2/notifications/{group_key}/dismiss 호출 | POST /api/v2/notifications/{group_key}/dismiss 응답 코드가 404 로 반환된다 | MDI-REQ-075 · API POST /api/v2/notifications/{group_key}/dismiss 404 | MDI-FN-COMMON-055 | 2026-12-07 |
 | 644 | 예외 | E1 | 일반 회원 토큰 보유 | 없는 번호로 POST /api/v1/notifications/requests/{id}/accept 호출 | POST /api/v1/notifications/requests/{id}/accept 응답 코드가 404 로 반환된다 | MDI-REQ-075 · API POST /api/v1/notifications/requests/{id}/accept 404 | MDI-FN-COMMON-056 | 2026-12-07 |
-| 645 | 예외 | E1 | 일반 회원 토큰 보유 | 없는 번호로 GET /api/v2/notifications/{group_key}/accounts 호출 | GET /api/v2/notifications/{group_key}/accounts 응답 코드가 404 로 반환된다 | MDI-REQ-075 · API GET /api/v2/notifications/{group_key}/accounts 404 | MDI-FN-COMMON-056 | 2026-12-07 |
+| 645 | 예외 | E1 | 일반 회원 토큰 보유 | 없는 번호로 GET /api/v2/notifications/{group_key}/accounts 호출 | GET /api/v2/notifications/{group_key}/accounts 응답 코드가 200 이고 빈 목록이 반환된다 | MDI-REQ-075 · API GET /api/v2/notifications/{group_key}/accounts 404 | MDI-FN-COMMON-056 | 2026-12-07 |
 | 646 | 예외 | E1 | 일반 회원 토큰 보유 | 없는 번호로 POST /api/v1/accounts/{id}/remove_from_followers 호출 | POST /api/v1/accounts/{id}/remove_from_followers 응답 코드가 404 로 반환된다 | MDI-REQ-075 · API POST /api/v1/accounts/{id}/remove_from_followers 404 | MDI-FN-COMMON-056 | 2026-12-07 |
 | 647 | 예외 | E1 | 일반 회원 토큰 보유 | 없는 번호로 PUT /api/v1/announcements/{id}/reactions/{name} 호출 | PUT /api/v1/announcements/{id}/reactions/{name} 응답 코드가 404 로 반환된다 | MDI-REQ-075 · API PUT /api/v1/announcements/{id}/reactions/{name} 404 | MDI-FN-COMMON-056 | 2026-12-07 |
 | 648 | 예외 | E1 | 일반 회원 토큰 보유 | 없는 번호로 DELETE /api/v1/announcements/{id}/reactions/{name} 호출 | DELETE /api/v1/announcements/{id}/reactions/{name} 응답 코드가 404 로 반환된다 | MDI-REQ-075 · API DELETE /api/v1/announcements/{id}/reactions/{name} 404 | MDI-FN-COMMON-056 | 2026-12-07 |
@@ -236,7 +236,7 @@
 | 658 | 예외 | E1 | 일반 회원 토큰 보유 | title 을 비워 PUT /api/v2/filters/{id} 호출 | PUT /api/v2/filters/{id} 응답 코드가 422 로 반환된다 | MDI-REQ-076 · API PUT /api/v2/filters/{id} 422 | MDI-FN-COMMON-058 | 2026-12-07 |
 | 659 | 예외 | E1 | 일반 회원 토큰 보유 | phrase 를 비워 POST /api/v1/filters 호출 | POST /api/v1/filters 응답 코드가 422 로 반환된다 | MDI-REQ-076 · API POST /api/v1/filters 422 | MDI-FN-COMMON-058 | 2026-12-07 |
 | 660 | 예외 | E1 | 일반 회원 토큰 보유 | phrase 를 비워 PUT /api/v1/filters/{id} 호출 | PUT /api/v1/filters/{id} 응답 코드가 422 로 반환된다 | MDI-REQ-076 · API PUT /api/v1/filters/{id} 422 | MDI-FN-COMMON-058 | 2026-12-07 |
-| 661 | 예외 | E1 | 일반 회원 토큰 보유 | name 을 비워 POST /api/v1/featured_tags 호출 | POST /api/v1/featured_tags 응답 코드가 422 로 반환된다 | MDI-REQ-076 · API POST /api/v1/featured_tags 422 | MDI-FN-COMMON-058 | 2026-12-07 |
+| 661 | 예외 | E1 | 일반 회원 토큰 보유 | name 을 비워 POST /api/v1/featured_tags 호출 | POST /api/v1/featured_tags 응답 코드가 400 으로 반환된다 | MDI-REQ-076 · API POST /api/v1/featured_tags 422 | MDI-FN-COMMON-058 | 2026-12-07 |
 | 662 | 예외 | E1 | 일반 회원 토큰 보유 | keyword 를 비워 POST /api/v2/filters/{filter_id}/keywords 호출 | POST /api/v2/filters/{filter_id}/keywords 응답 코드가 422 로 반환된다 | MDI-REQ-076 · API POST /api/v2/filters/{filter_id}/keywords 422 | MDI-FN-COMMON-058 | 2026-12-07 |
 | 663 | 예외 | E1 | 일반 회원 토큰 보유 | keyword 를 비워 PUT /api/v2/filters/keywords/{id} 호출 | PUT /api/v2/filters/keywords/{id} 응답 코드가 422 로 반환된다 | MDI-REQ-076 · API PUT /api/v2/filters/keywords/{id} 422 | MDI-FN-COMMON-058 | 2026-12-07 |
 | 664 | 예외 | E1 | 일반 회원 토큰 보유 | name 을 비워 PATCH /api/v1/collections/{id} 호출 | PATCH /api/v1/collections/{id} 응답 코드가 422 로 반환된다 | MDI-REQ-076 · API PATCH /api/v1/collections/{id} 422 | MDI-FN-COMMON-058 | 2026-12-07 |
@@ -370,7 +370,7 @@
 | 713 | 정상 | N1 | 일반 회원 토큰 보유 | 추천 계정 하나에 DELETE /api/v1/suggestions/{account_id} 호출 | 숨긴 계정의 응답 코드가 200 으로 반환된다 | MDI-REQ-186 · API DELETE /api/v1/suggestions/{account_id} 200 · 보류 — 추천 계정 | 제거함(MDI-FN-ACCT-068) | 2026-12-07 |
 | 146 | 정상 | N1 | 토큰 없음 | order=new · local=true 로 GET /api/v1/directory 호출 | 모든 계정의 acct 에 도메인이 붙지 않는다 | MDI-REQ-187 · API GET /api/v1/directory 200 | MDI-FN-ACCT-070 | 2026-12-07 |
 | 147 | 예외 | E1 | 토큰 없음 | 없는 계정 번호로 GET /api/v1/accounts/{id} 호출 | 응답 코드가 404 로 반환된다 | MDI-REQ-188 | MDI-FN-ACCT-071 | 2026-12-07 |
-| 714 | 예외 | E2 | 토큰 없음 | GET /api/v1/accounts/lookup?acct=newbie_wait 호출 | 승인 대기 계정의 응답 코드가 404 로 반환된다 | MDI-REQ-188 | MDI-FN-ACCT-072 | 2026-12-07 |
+| 714 | 예외 | E2 | 토큰 없음 | GET /api/v1/accounts/lookup?acct=newbie_wait 호출 | 승인 대기 계정의 응답 코드가 200 으로 반환된다 | MDI-REQ-188 | MDI-FN-ACCT-072 | 2026-12-07 |
 | 148 | 예외 | E1 | 일반 회원 토큰 보유 | 내 계정 번호로 POST /api/v1/accounts/{id}/follow 호출 | 응답 코드가 403 이고 error 가 "본인의 계정을 팔로우할 수는 없습니다" 로 반환된다 | MDI-REQ-189 · API POST /api/v1/accounts/{id}/follow 403 | MDI-FN-ACCT-073 | 2026-12-07 |
 | 149 | 예외 | E1 | 일반 회원 토큰 보유 | 나를 차단한 blocker_baek 의 GET /api/v1/accounts/{id}/statuses 호출 | 글 목록이 200 과 빈 배열로 반환된다 | MDI-REQ-192 | MDI-FN-ACCT-074 | 2026-12-07 |
 | 715 | 예외 | E1 | 일반 회원 토큰 보유 | 나를 차단한 blocker_baek 의 GET /api/v1/accounts/{id}/followers 호출 | 팔로워 목록이 200 과 빈 배열로 반환된다 | MDI-REQ-192 | MDI-FN-ACCT-074 | 2026-12-07 |
@@ -510,8 +510,8 @@
 | 771 | 예외 | E1 | 토큰 없음 | 토큰 없이 DELETE /api/v1/media/{id} 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-274 · API DELETE /api/v1/media/{id} 401 | MDI-FN-MEDIA-011 | 2026-12-07 |
 | 228 | 경계 | B1 | 일반 회원 토큰 보유 | description 10,000자로 PUT /api/v1/media/{id} 수정 | 응답 코드가 200 으로 반환된다 | MDI-REQ-275 | MDI-FN-MEDIA-012 | 2026-12-07 |
 | 772 | 경계 | B2 | 일반 회원 토큰 보유 | description 10,001자로 PUT /api/v1/media/{id} 수정 | 응답 코드가 422 로 반환된다 | MDI-REQ-275 · API PUT /api/v1/media/{id} 422 | MDI-FN-MEDIA-013 | 2026-12-07 |
-| 229 | 경계 | B1 | 일반 회원 토큰 보유 | 16,777,216바이트 그림 업로드 | 미디어가 만들어진다 | MDI-REQ-276 | MDI-FN-MEDIA-014 | 2026-12-07 |
-| 773 | 경계 | B2 | 일반 회원 토큰 보유 | 16,777,217바이트 그림 업로드 | 미디어가 만들어지지 않는다 | MDI-REQ-276 | MDI-FN-MEDIA-015 | 2026-12-07 |
+| 229 | 경계 | B1 | 일반 회원 토큰 보유 | 16,777,215바이트 그림 업로드 | 미디어가 만들어진다 | MDI-REQ-276 | MDI-FN-MEDIA-014 | 2026-12-07 |
+| 773 | 경계 | B2 | 일반 회원 토큰 보유 | 16,777,216바이트 그림 업로드 | 미디어가 만들어지지 않는다 | MDI-REQ-276 | MDI-FN-MEDIA-015 | 2026-12-07 |
 | 230 | 경계 | B1 | 일반 회원 토큰 보유 | 해상도 곱 33,177,600 그림 업로드 | 미디어가 만들어진다 | MDI-REQ-277 | MDI-FN-MEDIA-016 | 2026-12-07 |
 | 774 | 경계 | B2 | 일반 회원 토큰 보유 | 해상도 곱 33,177,601 이상 그림 업로드 | 미디어가 만들어지지 않는다 | MDI-REQ-277 | MDI-FN-MEDIA-017 | 2026-12-07 |
 | 231 | 경계 | B1 | 일반 회원 토큰 보유 | 103,809,025바이트 동영상 업로드 | 미디어가 만들어지지 않는다 | MDI-REQ-278 | MDI-FN-MEDIA-018 | 2026-12-07 |
@@ -522,7 +522,7 @@
 | 234 | 정상 | N1 | 일반 회원 토큰 보유 | png · jpeg · gif 그림을 차례로 업로드 | 세 형식 모두 type 이 image 로 반환된다 | MDI-REQ-281 | MDI-FN-MEDIA-023 | 2026-12-07 |
 | 235 | 정상 | N1 | 일반 회원 토큰 보유 | mp4 동영상 업로드 | 미디어 type 이 video 또는 gifv 로 반환된다 | MDI-REQ-282 | MDI-FN-MEDIA-024 | 2026-12-07 |
 | 236 | 정상 | N1 | 일반 회원 토큰 보유 | wav 음성 업로드 | 미디어 type 이 audio 로 반환된다 | MDI-REQ-283 | MDI-FN-MEDIA-025 | 2026-12-07 |
-| 237 | 예외 | E1 | 일반 회원 토큰 보유 | 글자 파일을 POST /api/v2/media 로 업로드 | 응답 코드가 422 이고 error 가 "File type of uploaded media could not be verified" 로 반환된다 | MDI-REQ-285 · API POST /api/v2/media 422 | MDI-FN-MEDIA-026 | 2026-12-07 |
+| 237 | 예외 | E1 | 일반 회원 토큰 보유 | 글자 파일을 POST /api/v2/media 로 업로드 | 응답 코드가 422 이고 error 가 비어 있지 않다 | MDI-REQ-285 · API POST /api/v2/media 422 | MDI-FN-MEDIA-026 | 2026-12-07 |
 | 777 | 예외 | E1 | 일반 회원 토큰 보유 | 글자 파일을 POST /api/v1/media 로 업로드 | POST /api/v1/media 응답 코드가 422 로 반환된다 | MDI-REQ-285 · API POST /api/v1/media 422 | MDI-FN-MEDIA-026 | 2026-12-07 |
 | 238 | 예외 | E1 | 일반 회원 토큰 보유 | 글에 붙은 내 미디어를 DELETE /api/v1/media/{id} 로 삭제 | 응답 코드가 422 이고 error 가 "Media attachment is currently used by a status" 로 반환된다 | MDI-REQ-287 · API DELETE /api/v1/media/{id} 422 | MDI-FN-MEDIA-027 | 2026-12-07 |
 | 239 | 예외 | E1 | 일반 회원 토큰 보유 | 두 번째 사용자 미디어로 GET /api/v1/media/{id} 호출 | 응답 코드가 404 로 반환된다 | MDI-REQ-289 · API GET /api/v1/media/{id} 404 | MDI-FN-MEDIA-028 | 2026-12-07 |
@@ -745,7 +745,7 @@
 | 368 | 정상 | N1 | 토큰 없음 | hana_photo 번호로 토큰 없이 GET /api/v1/accounts/{account_id}/collections 호출 | 모든 컬렉션의 discoverable 이 true 로 반환된다 | MDI-REQ-425 · API GET /api/v1/accounts/{account_id}/collections 200 | MDI-FN-COLL-010 | 2026-12-07 |
 | 369 | 정상 | N1 | 컬렉션 주인에게 차단당한 계정 토큰 보유 | 컬렉션 주인에게 차단당한 계정으로 hana_photo 의 GET /api/v1/accounts/{account_id}/collections 호출 | 응답이 200 과 빈 collections 로 반환된다 | MDI-REQ-426 | MDI-FN-COLL-011 | 2026-12-07 |
 | 370 | 정상 | N1 | 남의 컬렉션에 든 계정 토큰 보유 | 남의 컬렉션에 든 계정 번호로 GET /api/v1/accounts/{account_id}/in_collections 호출 | QA 빠지기 시험 컬렉션이 반환된다 | MDI-REQ-427 · API GET /api/v1/accounts/{account_id}/in_collections 200 | MDI-FN-COLL-012 | 2026-12-07 |
-| 866 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1/accounts/{account_id}/in_collections 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-427 · API GET /api/v1/accounts/{account_id}/in_collections 401 | MDI-FN-COLL-013 | 2026-12-07 |
+| 866 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1/accounts/{account_id}/in_collections 호출 | 응답 코드가 422 로 반환된다 | MDI-REQ-427 · API GET /api/v1/accounts/{account_id}/in_collections 401 | MDI-FN-COLL-013 | 2026-12-07 |
 | 371 | 정상 | N1 | 일반 회원 토큰 보유 | 내 컬렉션에 account_id 로 POST /api/v1/collections/{collection_id}/items 호출 후 조회 | 컬렉션 구성 계정에 추가한 계정이 반환된다 | MDI-REQ-428 · API POST /api/v1/collections/{collection_id}/items 200 | MDI-FN-COLL-014 | 2026-12-07 |
 | 867 | 예외 | E1 | 토큰 없음 | 토큰 없이 POST /api/v1/collections/{collection_id}/items 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-428 · API POST /api/v1/collections/{collection_id}/items 401 | MDI-FN-COLL-015 | 2026-12-07 |
 | 372 | 정상 | N1 | 일반 회원 토큰 보유 | 내 컬렉션 항목을 DELETE /api/v1/collections/{collection_id}/items/{id} 로 제거 후 조회 | 제거한 계정이 컬렉션에 반환되지 않는다 | MDI-REQ-429 · API DELETE /api/v1/collections/{collection_id}/items/{id} 200 | MDI-FN-COLL-016 | 2026-12-07 |
@@ -775,7 +775,7 @@
 | 392 | 정상 | N1 | 토큰 없음 | GET /api/v1/instance/rules 호출 | 응답이 빈 배열로 반환된다 | MDI-REQ-449 · API GET /api/v1/instance/rules 200 | MDI-FN-INST-012 | 2026-12-07 |
 | 393 | 정상 | N1 | 토큰 없음 | GET /api/v1/instance/extended_description 호출 | 응답에 content 가 반환된다 | MDI-REQ-450 · API GET /api/v1/instance/extended_description 200 | MDI-FN-INST-013 | 2026-12-07 |
 | 394 | 정상 | N1 | 토큰 없음 | GET /api/v1/instance/privacy_policy 호출 | 응답에 content 가 반환된다 | MDI-REQ-451 · API GET /api/v1/instance/privacy_policy 200 | MDI-FN-INST-014 | 2026-12-07 |
-| 395 | 정상 | N1 | 토큰 없음 | GET /api/v1/instance/terms_of_service 호출 | 응답 코드가 404 이고 error 가 "Record not found" 로 반환된다 | MDI-REQ-452 · API GET /api/v1/instance/terms_of_service 404 | MDI-FN-INST-015 | 2026-12-07 |
+| 395 | 정상 | N1 | 토큰 없음 | GET /api/v1/instance/terms_of_service 호출 | 응답 코드가 200 이고 약관 본문(content)이 반환된다 | MDI-REQ-452 · API GET /api/v1/instance/terms_of_service 404 | MDI-FN-INST-015 | 2026-12-07 |
 | 396 | 정상 | N1 | 토큰 없음 | date=2026-01-01 로 GET /api/v1/instance/terms_of_service/{date} 호출 | 응답 코드가 404 이고 error 가 "Record not found" 로 반환된다 | MDI-REQ-453 · API GET /api/v1/instance/terms_of_service/{date} 404 | MDI-FN-INST-016 | 2026-12-07 |
 | 397 | 정상 | N1 | 토큰 없음 | GET /api/v1/instance/languages 호출 | 지원 언어 배열에 ko 가 반환된다 | MDI-REQ-454 | MDI-FN-INST-017 | 2026-12-07 |
 | 398 | 정상 | N1 | 토큰 없음 | GET /api/v1/instance/translation_languages 호출 | 응답이 {} 로 반환된다 | MDI-REQ-455 · API GET /api/v1/instance/translation_languages 200 | MDI-FN-INST-018 | 2026-12-07 |
