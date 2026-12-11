@@ -110,7 +110,7 @@ export function 케이스파일읽기(트리: string, 폴더: string, 기록폴�
  * `바뀐` 은 커밋한 뒤 기준과의 차이(저장소 기준 경로) — 그 파일에 닿는 케이스만 본다(살필케이스).
  * 부르는 쪽은 예외를 잡아 「끝 검사를 못 했다」로 적는다 — 이 검사로 올리기가 죽으면 안 된다
  */
-export function 끝검사줄들(결과폴더: string, 트리: string, 폴더: string, 바뀐: readonly string[]): string[] {
+export function 끝검사줄들(결과폴더: string, 트리: string, 폴더: string, 바뀐: readonly string[], 테스트수정 = false): string[] {
   const 파일들 = 케이스파일읽기(트리, 폴더, 결과폴더);
   const 바뀐테스트 = new Set([...바뀐].filter((p) => p.startsWith('tests/')).map((p) => p.slice('tests/'.length)));
   // 게임 · 앱 케이스는 잡은 폰에서 1번씩 돈다 — 그 줄은 폰끝검사(authoring-run3-game)가 쓴다
@@ -119,7 +119,8 @@ export function 끝검사줄들(결과폴더: string, 트리: string, 폴더: st
   const 보류파일 = new Set(파일들.filter((f) => 보류남음(f.글)).map((f) => f.경로));
   // Fail 누적 3번으로 제외한 파일은 마지막에 다시 안 돌아 경고에 "빠진 파일"로 섞인다 — 따로 한 줄로 싣는다 (작성-에이전트.md "웹 · API 도 Fail 이 누적 3번이면")
   const 멈춘 = new Set(웹멈춘것들(결과폴더, 나머지, 보류파일).map((m) => m.파일));
-  const 경고 = 끝돌려보기경고(돌린기록들(결과폴더), Object.fromEntries(Object.entries(나머지).filter(([f]) => !보류파일.has(f) && !멈춘.has(f))));
+  // 테스트 수정 묶음은 마지막을 1번만 실행해 3번 경고를 싣지 않는다 (도메인/BTS §3.12 "테스트 수정 묶음" 4)
+  const 경고 = 테스트수정 ? null : 끝돌려보기경고(돌린기록들(결과폴더), Object.fromEntries(Object.entries(나머지).filter(([f]) => !보류파일.has(f) && !멈춘.has(f))));
   const 멈춘줄 = 멈춘.size === 0 ? null : `⚠️ 3번 Fail 로 제외해 더 수정하지 않은 웹 · API 케이스 ${멈춘.size}건 — ${[...멈춘].slice(0, 10).join(' · ')}${멈춘.size > 10 ? ` · 외 ${멈춘.size - 10}건` : ''}`;
   const 임시 = 남은임시도우미(파일들.map((f) => f.경로));
   return [...[경고, 멈춘줄, 임시].filter((줄) => 줄 !== null), 품질줄(품질숫자(파일들))];
@@ -145,9 +146,9 @@ export function 남은임시도우미(경로들: string[]): string | null {
 }
 
 /** 올리기가 부르는 문 — 끝 검사가 예외를 던져도 올리기는 간다. 경고만 하고 막지 않는 장치다 (작성 §3.6) */
-export function 끝검사(결과폴더: string, 트리: string, 폴더: string, 바뀐: readonly string[]): string[] {
+export function 끝검사(결과폴더: string, 트리: string, 폴더: string, 바뀐: readonly string[], 테스트수정 = false): string[] {
   try {
-    return 끝검사줄들(결과폴더, 트리, 폴더, 바뀐);
+    return 끝검사줄들(결과폴더, 트리, 폴더, 바뀐, 테스트수정);
   } catch (e) {
     return [`⚠️ 끝 검사를 못 했다 — ${e instanceof Error ? e.message.split('\n')[0] : String(e)}`];
   }

@@ -1,11 +1,11 @@
 // 웹 · API 돌려 보기의 Fail 누적 3번 제외 · 반복 횟수 테스트 (ARL-F3-01)
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { 돌린판 } from './authoring-gate3.js';
+import { type 돌린판, 끝검사줄들 } from './authoring-gate3.js';
 import { 반복말, 빨강줄읽기, 빨강줄적기 } from './authoring-proc-rerun.js';
 import { 실행 } from './authoring-run3.js';
 import { 웹기록머리, 웹멈춘것들, 웹제외말, 이번웹줄들 } from './authoring-run3-web-fail.js';
@@ -15,7 +15,10 @@ const 판 = (덧: Partial<돌린판> = {}): 돌린판 => ({ 기록: 'gate3-final
 const 표찾기 = (표: Record<string, 돌린판[]>) => (파일: string, 기기: string) => 표[`${파일}|${기기}`];
 const 한줄 = (파일: string, 실행: number, 오류: string | null) => ({ 파일, tcId: null, 수정: 1, 오류, 실행 });
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 
 describe('이번웹줄들 — 실행 명령 호출 한 번이 Fail 1번이다 (작성-에이전트.md "웹 · API 도 Fail 이 누적 3번이면")', () => {
   it('이번 호출이 쓴 기록만 보고, PC · 휴대폰 어느 회차든 Fail 이면 파일마다 Fail 한 줄 · 건너뜀은 Pass · 끝까지 못 돈 파일은 안 적는다', () => {
@@ -111,5 +114,44 @@ describe('실행 — 마지막 실행은 3차까지다 (2026-12-09 사용자 E1)
 
     expect(await 실행(['마지막', 'mkt'], 트리, { AUTHORING_GATE3_DIR: 기록, AUTHORING_BASE_LIST: join(트리, 'base.z') })).toBe(2);
     expect(차수읽기(기록, 웹기록머리)).toEqual([]);
+  });
+});
+
+describe('실행 — 테스트 수정 묶음의 마지막 실행은 파일마다 1번이다 (도메인/BTS §3.12 "테스트 수정 묶음" 4)', () => {
+  it('3번 · 차수 없이 1번 실행하고, 지정한 파일만 실행하며, 이미 실행한 파일은 다시 실행하지 않는다', async () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'run3-'));
+    mkdirSync(join(트리, 'tests', 'mkt'), { recursive: true });
+    for (const f of ['A', 'B']) writeFileSync(join(트리, 'tests', 'mkt', `${f}.spec.ts`), '');
+    writeFileSync(join(트리, 'base.z'), '');
+    const 기록 = mkdtempSync(join(tmpdir(), 'run3-기록-'));
+    const 가짜 = join(트리, 'bin');
+    mkdirSync(가짜);
+    writeFileSync(
+      join(가짜, 'pw.mjs'),
+      `import { appendFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+const 파일들 = process.argv.slice(2).filter((a) => a.startsWith('tests/')).map((a) => a.slice(6));
+const 번 = Number(process.argv.find((a) => a.startsWith('--repeat-each='))?.split('=')[1]);
+appendFileSync(dirname(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE) + '/runs.txt', 번 + ' ' + 파일들.join(',') + '\\n');
+writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: { metadata: { slowApi: process.env.PLATFORM_SLOW_API === '1' } }, stats: { startTime: new Date().toISOString() }, suites: 파일들.map((file) => ({ file, specs: [{ tests: Array.from({ length: 번 }, () => ({ projectName: 'desktop', status: 'expected', results: [{ duration: 10 }] })) }] })) }));
+`,
+    );
+    writeFileSync(join(가짜, 'npx'), `#!/bin/sh\nshift\nshift\nexec node "${join(가짜, 'pw.mjs')}" "$@"\n`, { mode: 0o755 });
+    // Playwright 자식은 이 프로세스의 환경을 받는다 — PATH 는 여기서 바꾼다
+    vi.stubEnv('PATH', `${가짜}:${process.env.PATH ?? ''}`);
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const env = { AUTHORING_GATE3_DIR: 기록, AUTHORING_BASE_LIST: join(트리, 'base.z'), PLATFORM_BASE_URL: 'http://127.0.0.1:9', AUTHORING_TEST_FIX: '1' };
+    const 판들 = () => readFileSync(join(기록, 'runs.txt'), 'utf8').trim().split('\n');
+
+    expect(await 실행(['마지막', 'mkt', 'tests/mkt/A.spec.ts'], 트리, env)).toBe(0);
+    expect(판들()).toEqual(['1 mkt/A.spec.ts']);
+    expect(await 실행(['마지막', 'mkt', 'tests/mkt/A.spec.ts'], 트리, env)).toBe(0);
+    expect(판들()).toEqual(['1 mkt/A.spec.ts']);
+    expect(await 실행(['마지막', 'mkt'], 트리, env)).toBe(0);
+    expect(판들()).toEqual(['1 mkt/A.spec.ts', '1 mkt/B.spec.ts']);
+    expect(차수읽기(기록, 웹기록머리)).toEqual([]);
+    const 바뀐 = ['tests/mkt/A.spec.ts', 'tests/mkt/B.spec.ts'];
+    expect(끝검사줄들(기록, 트리, 'mkt', 바뀐).join('\n')).toMatch(/마지막 전체 돌려 보기가 규칙대로 돌지 않았다/);
+    expect(끝검사줄들(기록, 트리, 'mkt', 바뀐, true).join('\n')).not.toMatch(/마지막 전체 돌려 보기/);
   });
 });
