@@ -124,6 +124,7 @@ export const 껍데기말: Record<string, string> = {
   '최근 7일 동안 종료된 실행과 작성이 없습니다': 'No runs or authoring finished in the last 7 days',
   '조건에 맞는 알림이 없습니다': 'No matching notifications',
   '{이름} QA 리포트 · 승인 전': '{이름} QA report · Not approved',
+  '승인 전 QA 리포트 {수}건': '{수} QA reports not approved',
   방금: 'Just now',
   '{분}분 전': '{분}m ago',
   '{시간}시간 전': '{시간}h ago',

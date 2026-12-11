@@ -137,6 +137,38 @@
   font-size: 12px;
 }
 
+/* 승인 전 QA 리포트 묶음. 한 줄로 접혀 있고 펼치면 리포트 줄이 들여 서다 (공통/5-화면공통 §8 "알림") */
+.nt-group summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.nt-group summary::-webkit-details-marker {
+  display: none;
+}
+
+.nt-group-caret {
+  flex: none;
+  color: var(--ink-faint);
+  font-size: 12px;
+  transition: transform var(--t2) var(--ease);
+}
+
+.nt-group details[open] .nt-group-caret {
+  transform: rotate(90deg);
+}
+
+.nt-sublist {
+  margin: 0;
+  padding: 0 0 0 18px;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.nt-sublist > .nt-item:last-child {
+  border-bottom: 0;
+}
+
 .nt-item-prd {
   display: flex;
   flex-wrap: wrap;

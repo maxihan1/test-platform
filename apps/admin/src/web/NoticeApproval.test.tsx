@@ -90,6 +90,26 @@ describe('알림 서랍의 승인 전 QA 리포트', () => {
     expect(읽음들().has('qa_report:7')).toBe(true);
   });
 
+  it('2건 이상이면 한 줄로 묶어 애플리케이션별 건수를 적고, 누르면 리포트 줄이 펼쳐진다', async () => {
+    const 승인들 = [승인전(7), 승인전(8, { buildNo: '125' }), 승인전(9, { serviceName: '관리 웹', buildNo: '126' })];
+    const 서랍 = await 연다({ running: [], recent: [끝난실행(1)], approvals: 승인들 }, '안 읽은 알림 4건');
+    const 맨위 = [...document.querySelectorAll('.nt-list > li')];
+    expect(맨위).toHaveLength(2);
+    expect(맨위[0]?.classList.contains('nt-group')).toBe(true);
+    expect(서랍.getByText('승인 전 QA 리포트 3건')).toBeTruthy();
+    expect(서랍.getByText('결제 애플리케이션 2 · 관리 웹 1')).toBeTruthy();
+
+    const 묶음 = 맨위[0]?.querySelector('details') as HTMLDetailsElement;
+    expect(묶음.open).toBe(false);
+    fireEvent.click(서랍.getByText('승인 전 QA 리포트 3건'));
+    expect(묶음.open).toBe(true);
+    expect([...묶음.querySelectorAll('.nt-sublist .nt-item-title')].map((el) => el.textContent)).toEqual([
+      '빌드 124 QA 리포트 · 승인 전',
+      '빌드 125 QA 리포트 · 승인 전',
+      '빌드 126 QA 리포트 · 승인 전',
+    ]);
+  });
+
   it('approvals 칸이 없는 옛 응답도 그린다', async () => {
     const 서랍 = await 연다({ running: [], recent: [끝난실행(1)] }, '안 읽은 알림 1건');
     expect(서랍.getAllByRole('listitem')).toHaveLength(1);
