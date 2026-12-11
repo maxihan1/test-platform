@@ -3,11 +3,11 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { type 걷는거리, 격자읽기, 길내기, 돌리기, 설수있나 } from '@platform/kit/gameplay';
+import { 돌리기 } from '@platform/kit/gameplay';
 import { 장면격자 } from '../../tests/cat/helpers/grid.helper.js';
 import { 맵들 } from './build-stages.js';
+import { 격자걷기 } from './walk.js';
 
-type 점 = Parameters<걷는거리>[0];
 const 자료 = join(dirname(fileURLToPath(import.meta.url)), 'data');
 const 작전 = JSON.parse(readFileSync(process.argv[2] ?? join(자료, 'best_upgrade_focus_lumi.json'), 'utf8'));
 const 고른 = process.argv[3]?.split(',');
@@ -19,14 +19,8 @@ const 조건들 = [[0.7, 3.6], [1, 3.6], [1.3, 3.6], [1, 3.1]] as const;
 for (const [파일, 장면, 이름] of 맵들) {
   if (고른 !== undefined && !고른.includes(파일)) continue;
   const f = JSON.parse(readFileSync(join(자료, `stages/${파일}_lumi.json`), 'utf8'));
-  const 격 = 격자읽기(장면격자[장면]!);
-  const 표 = new Map<string, number>();
-  const 걷기 = Object.assign((a: 점, c: 점) => {
-    const k = `${a.map((x) => Math.round(x * 2)).join()}>${c.map((x) => Math.round(x * 2)).join()}`;
-    let v = 표.get(k);
-    if (v === undefined) { const r = 길내기(격, a, c); v = '길이' in r ? r.길이 : Math.hypot(a[0] - c[0], a[1] - c[1]); 표.set(k, v); }
-    return v;
-  }, { 설수: (p: 점) => 설수있나(격, p) });
+  // 걷는 거리는 실제 플레이(real.ts)와 같은 함수 — 측정 걷기 속도와 같은 길로 잰다
+  const { 걷기 } = 격자걷기(장면격자[장면]!);
   console.log(`== ${이름}(${파일})`);
   // 보스 식물 기절 대상은 무작위라 보스가 있는 맵은 씨앗 다섯으로 흘려 클리어 수와 가장 나쁜 결과를 본다
   const 씨앗들 = Object.values(f.모델.적종류 as Record<string, { 기절스킬?: unknown }>).some((e) => e.기절스킬 !== undefined) ? [0, 1, 2, 3, 4] : [0];
