@@ -1,6 +1,7 @@
 // build-stages 순수 함수 — 출현 다시 매기기 · 심을 자리 후보 · 빌드 타입 이름 짝
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { 자리후보만들기, 출현다시매기기, 타입이름 } from './build-stages.js';
+import { 세계글고치기, 소환타입, 자리후보만들기, 출현다시매기기, 타입이름 } from './build-stages.js';
 
 describe('출현다시매기기', () => {
   it('길마다 출현 목록 차례대로 1.52초 간격으로 잇고 보스는 81.5초다', () => {
@@ -41,5 +42,27 @@ describe('타입이름', () => {
   it('없으면 null', () => {
     expect(타입이름('값파일:B1_MonsterGhostBig_Wave4', 'B1_', 타입들)).toBeNull();
     expect(타입이름(undefined, 'B1_', 타입들)).toBeNull();
+  });
+});
+
+describe('소환타입', () => {
+  const 타입들 = { B3_2_MonsterSlimeMiniData_Wave5: {}, B5_MonsterSlimeMiniData_Wav5: {}, 'B4_MonsterBeholderData_Wave 3': {}, MonsterBeholderData: {} };
+  it('슬라임은 같은 웨이브 미니 슬라임 2마리 · 미믹은 비홀더 1마리 · 그 밖은 null', () => {
+    expect(소환타입('B3_2_MonsterSlimeData_Wave5', 5, 타입들)).toEqual({ 타입: 'B3_2_MonsterSlimeMiniData_Wave5', 수: 2 });
+    expect(소환타입('B5_MonsterSlimeData_Wave5', 5, 타입들)).toEqual({ 타입: 'B5_MonsterSlimeMiniData_Wav5', 수: 2 });
+    expect(소환타입('B4_MonsterMimicData_Wave 3', 3, 타입들)).toEqual({ 타입: 'B4_MonsterBeholderData_Wave 3', 수: 1 });
+    expect(소환타입('B1_MonsterMimicData_Wave 9', 3, 타입들)).toEqual({ 타입: 'MonsterBeholderData', 수: 1 });
+    expect(소환타입('B3_2_MonsterGhostData_Wave1', 0, 타입들)).toBeNull();
+  });
+});
+
+describe('세계글고치기', () => {
+  it('1스테이지 세계 코드의 고칠 자리를 모두 한 번씩 고친다', () => {
+    const 글 = JSON.parse(readFileSync(new URL('./data/rules_code2_lumi.json', import.meta.url), 'utf8')).모델.세계글 as string;
+    const r = 세계글고치기(글);
+    for (const 새 of ['공격간격 ?? 2.3', '나온: 지금 });', '기절스킬', 't.기절끝 > 지금 && 지금 >= t.기절시작', '죽으면소환']) expect(r).toContain(새);
+  });
+  it('고칠 자리가 없으면 던진다', () => {
+    expect(() => 세계글고치기('다른 세계 코드')).toThrow('고칠 자리');
   });
 });

@@ -77,15 +77,63 @@ export function 타입이름(근거: string | undefined, 접두: string, 타입�
   return 후보.find((k) => k in 타입들) ?? null;
 }
 
+/** 죽을 때 소환하는 적의 빌드 타입 — SLIME(5)은 같은 웨이브 미니 슬라임 2마리, MIMIC(3)은 비홀더 1마리(monster-rules.md 4절) */
+export function 소환타입(타입: string, 종: number, 타입들: Record<string, unknown>): { 타입: string; 수: number } | null {
+  const 접두 = /^(B\d(?:_2)?_)/.exec(타입)?.[1] ?? '';
+  const 웨이브 = /Wave ?(\d+)$/.exec(타입)?.[1];
+  const [찾을, 수] = 종 === 5 ? ['MonsterSlimeMiniData', 2] : 종 === 3 ? ['MonsterBeholderData', 1] : [null, 0];
+  if (찾을 === null) return null;
+  const 맞음 = Object.keys(타입들).find((k) => k.startsWith(`${접두}${찾을}_Wav`) && /(\d+)$/.exec(k)?.[1] === 웨이브) ?? (찾을 in 타입들 ? 찾을 : undefined);
+  return 맞음 === undefined ? null : { 타입: 맞음, 수 };
+}
+
+/**
+ * 세계 코드에 게임 코드 규칙 셋을 더한다(monster-rules.md) — 적종류에 필드가 없으면 예전과 같다
+ * 1. 세계수 공격 간격 = AttackTime + 0.3(공격간격) · 피해는 늘 1(끝초당피해 0.5 × 2)
+ * 2. 죽으면 그 자리 · 같은 길 진행에서 소환(죽으면소환)
+ * 3. 보스 식물 기절 — 나온 뒤 쓰기[i].초가 지나고 걷는 중이면 1초 서서 식물 수만큼 표식, 표식초 뒤 기절초 동안 식물이 못 쏜다(유지는 계속 준다)
+ * ponytail: 기절 대상은 게임에서 균등 무작위지만 시뮬은 무작위를 안 써 적 번호로 정한 차례로 고른다
+ */
+export function 세계글고치기(글: string): string {
+  const 바꿀 = [
+    ['e.때림 += 2.3;', 'e.때림 += m.적종류[e.종류].공격간격 ?? 2.3;'],
+    ['웨이브: s.웨이브, 쿨: 0, 닿음: false });', '웨이브: s.웨이브, 쿨: 0, 닿음: false, 나온: 지금 });'],
+    ['      for (const e of 산적()) {\n        if (e.기절 > 0) e.기절 -= 칸초;',
+      `      for (const e of 산적()) {
+        const 술 = m.적종류[e.종류].기절스킬;
+        const u = 술 === undefined || e.닿음 ? undefined : 술.쓰기[e.술 || 0];
+        if (u === undefined || 지금 < (e.나온 ?? 0) + u.초) continue;
+        e.술 = (e.술 || 0) + 1; e.기절 = Math.max(e.기절, 1);
+        const 후보 = 탑들.filter((t) => !(t.기절끝 > 지금));
+        for (let k = 0; k < u.수 && 후보.length > 0; k += 1) { const t = 후보.splice((e.번호 * 7 + e.술 * 13 + k * 5) % 후보.length, 1)[0]; t.기절시작 = 지금 + 술.표식초; t.기절끝 = t.기절시작 + u.기절초; }
+      }
+      for (const e of 산적()) {
+        if (e.기절 > 0) e.기절 -= 칸초;`],
+    ['if (t.자람 > 0) { t.자람 -= 칸초; continue; }', 'if (t.자람 > 0) { t.자람 -= 칸초; continue; }\n        if (t.기절끝 > 지금 && 지금 >= t.기절시작) continue;'],
+    ['        else 지갑[0] += 보상;\n',
+      `        else 지갑[0] += 보상;
+        const 소 = m.적종류[e.종류].죽으면소환;
+        if (소 !== undefined) for (let j = 0; j < 소.수; j += 1) { 번호 += 1; const 종 = m.적종류[소.종류]; 적들.push({ 번호, 종류: 종.이름, 체력: 종.체력, 길: e.길, 누적: e.누적, 진행: e.진행, 둔화: 0, 배율: 1, 기절: 0, 웨이브: e.웨이브, 쿨: 0, 닿음: e.닿음, 때림: 지금 + 0.3, 나온: 지금 }); }
+`],
+  ] as const;
+  return 바꿀.reduce((s, [옛, 새]) => {
+    if (s.split(옛).length !== 2) throw new Error(`세계 코드에서 고칠 자리를 하나로 못 찾았다: ${옛.slice(0, 40)}`);
+    return s.replace(옛, 새);
+  }, 글);
+}
+
 function 만들기(): void {
   const 기준 = JSON.parse(readFileSync(join(자료, 'rules_code2_lumi.json'), 'utf8'));
   const W = 기준.모델;
-  const 타입들 = JSON.parse(readFileSync(join(자료, 'stages/monster-types.json'), 'utf8')).MonsterTypeData as Record<string, Record<string, unknown>>;
+  const 빌드 = JSON.parse(readFileSync(join(자료, 'stages/monster-types.json'), 'utf8'));
+  const 타입들 = 빌드.MonsterTypeData as Record<string, Record<string, unknown>>;
+  const 기절표 = 빌드.BossPlantStunSkillData as Record<string, { Uses: { TimeAfterSpawn: number; TargetCount: number; StunDuration: number }[]; MarkDuration: number }>;
+  const 세계글 = 세계글고치기(W.세계글);
   for (const [파일, 장면, 이름, 접두] of 맵들) {
     const A = JSON.parse(readFileSync(join(자료, `stages/calc/${파일}.json`), 'utf8')) as 계산;
     // 1스테이지는 실제 플레이로 맞춘 모델을 그대로 쓴다
     if (파일 === 'winter') {
-      writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델: { ...W, 맵: { 파일, 장면, 이름 } } }));
+      writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델: { ...W, 세계글, 맵: { 파일, 장면, 이름 } } }));
       console.log(`${이름}(${장면}) 1스테이지 보정 모델 그대로`);
       continue;
     }
@@ -95,9 +143,21 @@ function 만들기(): void {
       const t = 타입이름(A.근거들[`적종류.${e.이름}`], 접두, 타입들);
       if (t === null) 못찾은.push(e.이름);
       const 원본 = t === null ? undefined : 타입들[t]!;
-      const 보스 = 원본 === undefined ? e.끝초당피해 > 0.3 : Number(원본.IsBoss) === 1 || Number(원본.IsMiddleBoss) === 1;
-      // 끝 피해 · 보상은 1스테이지 실측(일반 0.5 · 보스 1 · 처치 고기 1). 원본은 특수 행동(원거리 · 기절 스킬)을 모델에 넣을 때 쓴다
-      적종류[e.이름] = { 이름: e.이름, 체력: e.체력, 속도: e.속도, 닿으면피해: 0, 끝초당피해: 보스 ? 1 : 0.5, 보상: 1, ...(원본 === undefined ? {} : { 원본: { 타입: t, ...원본 } }) };
+      // 게임 코드 규칙(monster-rules.md): 세계수 피해는 늘 1(끝초당피해 0.5 × 2) · 간격 AttackTime + 0.3 · 보스(IsBoss)만 경직 없음 · 중간보스는 일반과 같다
+      const 종: Record<string, unknown> = { 이름: e.이름, 체력: e.체력, 속도: e.속도, 닿으면피해: 0, 끝초당피해: 0.5, 보상: 1 };
+      if (원본 !== undefined) {
+        Object.assign(종, { 공격간격: Number(원본.AttackTime) + 0.3, 원본: { 타입: t, ...원본 } });
+        if (Number(원본.IsBoss) === 1) 종.보스 = true;
+        const 술 = typeof 원본.PlantStunSkill === 'string' ? 기절표[원본.PlantStunSkill.split('/')[1]!] : undefined;
+        if (술 !== undefined) 종.기절스킬 = { 표식초: 술.MarkDuration, 쓰기: 술.Uses.map((u) => ({ 초: u.TimeAfterSpawn, 수: u.TargetCount, 기절초: u.StunDuration })) };
+        const 소 = 소환타입(t!, Number(원본.Species), 타입들);
+        if (소 !== null) {
+          const 미 = 타입들[소.타입]!;
+          적종류[소.타입] = { 이름: 소.타입, 체력: 미.MaxHP, 속도: 미.MaxSpeed, 닿으면피해: 0, 끝초당피해: 0.5, 보상: 1, 공격간격: Number(미.AttackTime) + 0.3 };
+          종.죽으면소환 = { 종류: 소.타입, 수: 소.수 };
+        }
+      }
+      적종류[e.이름] = 종;
     }
     const 웨이브 = A.웨이브.map((w) => {
       const 출현 = 출현다시매기기(w.출현);
@@ -106,9 +166,9 @@ function 만들기(): void {
     const 격 = 장면격자[장면];
     if (격 === undefined) throw new Error(`${장면} 격자가 tests/cat/helpers/grid.helper.ts 에 없다`);
     const 자리후보 = 자리후보만들기(격, A.길, A.지킬것.자리, W.설치물둘레.반경);
-    const 모델: Record<string, unknown> = { ...W, 맵: { 파일, 장면, 이름 }, 곳: A.곳, 길: A.길, 지킬것: { ...W.지킬것, 자리: A.지킬것.자리 }, 담당: A.지킬것.자리, 캐릭터: { ...W.캐릭터, 자리: A.캐릭터.자리 }, 적종류, 웨이브, 자리후보 };
+    const 모델: Record<string, unknown> = { ...W, 세계글, 맵: { 파일, 장면, 이름 }, 곳: A.곳, 길: A.길, 지킬것: { ...W.지킬것, 자리: A.지킬것.자리 }, 담당: A.지킬것.자리, 캐릭터: { ...W.캐릭터, 자리: A.캐릭터.자리 }, 적종류, 웨이브, 자리후보 };
     for (const k of ['근거_출현', '근거_자리']) delete 모델[k];
-    모델.근거_맵 = `계산 파일 calc/${파일}.json(맵 값) + rules_code2_lumi.json(게임 규칙) · 출현 ${출현간격}초 차례 · 끝 피해 0.5/1 · 처치 고기 1 · 자리후보 격자 짝수 칸 ${자리후보.length}곳 · 적 특수 행동(원거리 · 분열 · 보스 식물 기절)은 세계 코드에 아직 없다(monster-rules.md)`;
+    모델.근거_맵 = `계산 파일 calc/${파일}.json(맵 값) + rules_code2_lumi.json(게임 규칙) · 출현 ${출현간격}초 차례 · 끝 피해 0.5/1 · 처치 고기 1 · 자리후보 격자 짝수 칸 ${자리후보.length}곳 · 적 규칙(공격 간격 · 죽으면 소환 · 보스 식물 기절)은 monster-rules.md`;
     writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델 }));
     const 수 = 웨이브.map((w) => w.출현.reduce((a, o) => a + o.수, 0));
     console.log(`${이름}(${장면}) 길 ${Object.keys(A.길).length} · 웨이브 ${웨이브.length} · 적 ${수.join('/')} · 자리후보 ${자리후보.length}${못찾은.length > 0 ? ` · 빌드 타입 못 찾음 ${못찾은.join(',')}` : ''}`);
