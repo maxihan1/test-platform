@@ -116,6 +116,24 @@ describe('상태재료', () => {
     expect(await 상태재료({ ...재, PC빌드: '/builds/cats.zip' }, 'pc-pc1', [{ id: 7 }])).toMatchObject({ app: 'CatsGo.exe' });
   });
 
+  it('빌드를 올린 줄의 Android 상태는 app_path 대신 그 빌드의 서명 주소를 쓰고, 주소를 못 만들면 상태의 케이스를 NA 로 닫는다', async () => {
+    vi.stubEnv('PLATFORM_PUBLIC_URL', 'http://hub.test');
+    vi.stubEnv('SESSION_SECRET', 'xcr-secret');
+    try {
+      const 재 = { ...재료(), app: '/Users/old/mastodon.apk', 빌드: { id: 72, buildNo: '72', hasFile: true, appUrl: null } } as 실행재료;
+      expect((await 상태재료(재, 'A1', []))?.app).toMatch(/^http:\/\/hub\.test\/api\/builds\/72\/apk\?exp=\d+&sig=/);
+      vi.mocked(케이스끝).mockClear();
+      vi.stubEnv('PLATFORM_PUBLIC_URL', '');
+      expect(await 상태재료(재, 'A1', [{ id: 9 }])).toBeNull();
+      expect(vi.mocked(케이스끝).mock.calls.map((c) => [c[0], c[1].status, (c[1].error as { message?: string } | null)?.message])).toEqual([
+        [9, 'NA', '빌드 72 를 받을 주소를 못 만들었다 — PLATFORM_PUBLIC_URL 을 채운다'],
+      ]);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.mocked(케이스끝).mockClear();
+    }
+  });
+
   it('설치가 실패하면 상태의 케이스를 그 문장으로 NA 로 닫고 null 이다', async () => {
     expect(await 상태재료({ ...재료(), PC빌드: '/builds/cats.zip' }, 'pc-bad', [{ id: 7 }, { id: 8 }])).toBeNull();
     expect(vi.mocked(케이스끝).mock.calls.map((c) => [c[0], c[1].status, (c[1].error as { message?: string } | null)?.message])).toEqual([
