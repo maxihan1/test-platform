@@ -81,6 +81,22 @@ export function 고친곳읽기(자식출력: string): string {
   return 곳들.join(' · ').slice(0, 요약상한);
 }
 
+/**
+ * 묶음의 케이스마다 고친 곳 — 자식 줄 `테스트 고침: BTS <이슈 키> · RUN <runId> · <tcId> · 고친 곳: …` 에서 읽는다. tcId 가 없는 줄은 그 이슈의 케이스에 단다.
+ * 서버가 이슈 댓글에 그 이슈 케이스 것만 싣는다 — 한 줄로 이어 보내면 다른 이슈의 고친 곳까지 실렸다(2026-12-11 MDI 묶음 #16607). 비밀번호가 섞인 줄은 뺀다
+ */
+export function 케이스고친곳읽기(자식출력: string, cases: readonly { tcId: string; issueKey?: string }[], 비밀: readonly string[]): Map<string, string> {
+  const 곳 = new Map<string, string>();
+  for (const m of 자식출력.matchAll(/^[\s>*-]*테스트 고침: BTS (.*?)· 고친 곳:?\s*(.+)$/gm)) {
+    const 글 = m[2]!.trim().slice(0, 300);
+    if (글 === '' || 사유거르기(글, 비밀) !== 글) continue;
+    const 조각 = new Set(m[1]!.split(/[\s·`*]+/)); // 자식이 `MDA-FN-001` · **MDA-FN-001** 로 감싸 적기도 한다
+    const 맞은 = cases.filter((c) => 조각.has(c.tcId));
+    for (const c of 맞은.length > 0 ? 맞은 : cases.filter((c) => c.issueKey !== undefined && 조각.has(c.issueKey))) 곳.set(c.tcId, 글);
+  }
+  return 곳;
+}
+
 const 끝들 = ['FIXED', 'FLAKY', 'NOT_FOUND'] as const;
 
 /**
@@ -139,7 +155,11 @@ export function 테스트고침싣는손(
       const 곳 = 고친곳읽기(자식출력);
       const summary = 사유거르기(곳, 비밀) === 곳 ? 곳 : '';
       const 결과 = typeof 몸.result === 'object' && 몸.result !== null ? (몸.result as Record<string, unknown>) : {};
-      if (묶음인가(고침) && 묶음 !== undefined) return 손.끝내기({ ...몸, result: { ...결과, testFix: { summary, ...묶음결과(묶음.판정, 묶음.기획서변경, 결과폴더, 트리) } } });
+      if (묶음인가(고침) && 묶음 !== undefined) {
+        const 고친곳 = 케이스고친곳읽기(자식출력, 고침.cases, 비밀);
+        const 판정 = { ...묶음.판정, cases: 묶음.판정.cases.map((c) => (고친곳.has(c.tcId) ? { ...c, fix: 고친곳.get(c.tcId) } : c)) };
+        return 손.끝내기({ ...몸, result: { ...결과, testFix: { summary, ...묶음결과(판정, 묶음.기획서변경, 결과폴더, 트리) } } });
+      }
       const tcIds = [...new Set(고침.cases.map((x) => x.tcId))];
       // 게임 자동 수정은 케이스마다 끝이 있다 — 고친(FIXED) 케이스만 PR 에 들어 반영을 기다리니 그것만 잰다.
       // 끝 줄이 하나도 없으면 칸을 안 싣는다 — 빈 목록이면 서버가 모든 케이스를 「결과에 없음」으로 그만두고 연 PR 째 폐기한다. 칸이 없으면 PR 이 연 고침을 다 반영 대기로 둔다(gameFix.ts)

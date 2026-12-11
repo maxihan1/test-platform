@@ -8,7 +8,7 @@ import { 가린다, 긴것부터, 항목비밀 } from '../execution/trial.js';
 import { BTS부르기, type BTS이슈, type BTS자리, type 부르기함수 } from './client.js';
 import type { 닫기결과, 닫기연결 } from './close.js';
 import { 게임PR열림 } from './gameFix.js';
-import { 걸린까닭들, 게임고침인가, 기획서변경읽기, 기획서변경틀, 케이스끝틀, 파일끝틀, type 걸린까닭 } from './gameFixShared.js';
+import { 걸린까닭들, 게임고침인가, 기획서변경읽기, 기획서변경틀, 케이스끝읽기, 케이스끝틀, 파일끝틀, type 걸린까닭 } from './gameFixShared.js';
 import { BTS이은프로젝트 } from './link.js';
 import { 보낼줄넣기 } from './outbox.js';
 import { 케이스끝들 } from './testFixDrop.js';
@@ -217,6 +217,9 @@ export async function 테스트수정PR열림(요청: { serviceId: number; param
   // 단계마다 따로 한 번만 한다 — 중간에 깨진 뒤 같은 PR 로 또 끝나면 남은 단계만 이어 간다
   const 요약 = await 요약가리기(뿌리번호, 요약읽기(결과));
   const 끝들 = 케이스끝들(결과);
+  // 케이스마다 고친 곳 — 이슈 댓글 · 줄에 그 케이스 것만 싣는다. 하나도 없으면 이전 버전 에이전트라 전체 요약을 쓴다 ("테스트 수정 묶음" 7)
+  const 고친것들 = (케이스끝읽기(결과) ?? []).filter((c) => c.fix !== undefined && c.fix.trim() !== '');
+  const 고친곳 = 고친것들.length === 0 ? null : new Map(await Promise.all(고친것들.map(async (c) => [c.tcId, await 요약가리기(뿌리번호, c.fix!.trim())] as const)));
   // 병합 전 재실행 · 이어서 작성이 다른 PR 로 끝났으면 그 PR 로 바꾼다 — 안 바꾸면 자동 병합 판정(testFixMerge.ts)이 새 PR 의 줄을 못 찾는다
   const 줄들 = (
     await pool.query<{ id: string; tc_id: string }>(
@@ -227,15 +230,25 @@ export async function 테스트수정PR열림(요청: { serviceId: number; param
   for (const 줄 of 줄들) {
     const 끝 = 끝들?.get(줄.tc_id) ?? { 끝: 'IN_PR' as const };
     if (끝.끝 === 'IN_PR') {
-      await pool.query(`UPDATE bts_test_fix SET pr_url = $2, summary = $3, state = 'WAIT_MERGE', updated_at = now() WHERE id = $1`, [줄.id, prUrl, 요약 === '' ? null : 요약]);
+      const 줄요약 = 고친곳 === null ? 요약 : (고친곳.get(줄.tc_id) ?? '');
+      await pool.query(`UPDATE bts_test_fix SET pr_url = $2, summary = $3, state = 'WAIT_MERGE', updated_at = now() WHERE id = $1`, [줄.id, prUrl, 줄요약 === '' ? null : 줄요약]);
     } else {
       // PR 주소를 비워 둔다 — 반영 뒤 복원(제외복원)이 이 줄을 PR 에 들지 않은 줄로 찾는다
       await pool.query(`UPDATE bts_test_fix SET pr_url = NULL, state = $2, reason = $3, updated_at = now() WHERE id = $1`, [줄.id, 끝.끝, 끝.끝 === 'FAILED' ? 끝.까닭 : null]);
     }
   }
-  const 든이슈 = (
-    await pool.query<{ issue_key: string }>(`SELECT DISTINCT issue_key FROM bts_test_fix WHERE request_id = $1 AND pr_url = $2 AND issue_key IS NOT NULL ORDER BY issue_key`, [뿌리번호, prUrl])
-  ).rows.map((r) => r.issue_key);
+  const 든줄 = (
+    await pool.query<{ issue_key: string; tc_id: string }>(
+      `SELECT issue_key, tc_id FROM bts_test_fix WHERE request_id = $1 AND pr_url = $2 AND issue_key IS NOT NULL ORDER BY issue_key, id`,
+      [뿌리번호, prUrl],
+    )
+  ).rows;
+  const 든이슈 = [...new Set(든줄.map((r) => r.issue_key))];
+  // 바퀴 전 요청(줄 없음)은 이슈 하나라 전체 요약이 그 이슈 것이다
+  const 이슈요약 = (issueKey: string) =>
+    고친곳 === null || !든이슈.includes(issueKey)
+      ? 요약
+      : [...new Set(든줄.filter((r) => r.issue_key === issueKey).flatMap((r) => 고친곳.get(r.tc_id) ?? []))].join(' · ').slice(0, 요약상한);
   const 키들 = 든이슈.length > 0 || 줄들.length > 0 ? 든이슈 : typeof 고침?.issueKey === 'string' ? [고침.issueKey] : [];
   const 기획서 = 기획서변경읽기(결과);
   const 필드 = (await pool.query<{ test_fix_field: string | null }>('SELECT test_fix_field FROM bts_link WHERE project_id = $1', [프로젝트])).rows[0]?.test_fix_field ?? null;
@@ -254,7 +267,8 @@ export async function 테스트수정PR열림(요청: { serviceId: number; param
       // 번호는 아래 줄 주소에 보인다 — 머리에 "#729 을"처럼 넣으면 조사가 숫자 읽기와 어긋난다(BTS-F10-09 시험)
       const 머리 = '테스트 수정 PR 을 열었어요';
       const 기획서줄 = 기획서.length === 0 ? '' : `\n기획서 변경 ${String(기획서.length)}건(${기획서.join(' · ')})`;
-      await 보낼줄넣기({ projectId: 프로젝트, kind: 'COMMENT', issueKey, payload: { body: `${요약 === '' ? 머리 : `${머리} — ${요약}`}${기획서줄}\n${prUrl}` } });
+      const 글 = 이슈요약(issueKey);
+      await 보낼줄넣기({ projectId: 프로젝트, kind: 'COMMENT', issueKey, payload: { body: `${글 === '' ? 머리 : `${머리} — ${글}`}${기획서줄}\n${prUrl}` } });
       넣음 = true;
     }
     // 필드는 바퀴의 줄이 있을 때만 — 자동 설정이 필드를 못 만든 연결은 건너뛴다. 댓글 뒤에 넣는다: 쓰기 문이 막아(403) 그만둬도 댓글은 이미 갔다

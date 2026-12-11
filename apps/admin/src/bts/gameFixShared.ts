@@ -30,10 +30,11 @@ export function 게임고침인가(params: unknown): boolean {
 
 /**
  * result.testFix.cases — 게임 고침 자식이 케이스마다 남긴 끝(GAME-F5-13 이 채운다). FIXED 는 PR 에 든 고침,
- * FLAKY 는 그대로 돌려 보니 통과해 안 고침, NOT_FOUND 는 「수정할 곳을 찾지 못했어요」 — note 에 본 것 한 줄
+ * FLAKY 는 그대로 돌려 보니 통과해 안 고침, NOT_FOUND 는 「수정할 곳을 찾지 못했어요」 — note 에 본 것 한 줄.
+ * fix 는 Issue Bunker 묶음의 그 케이스 고친 곳 한 줄이다 — 이슈 댓글에 그 이슈 케이스 것만 싣는다 (도메인/BTS §3.12 "테스트 수정 묶음" 7)
  */
 export const 게임고침끝들 = ['FIXED', 'FLAKY', 'NOT_FOUND'] as const;
-export const 케이스끝틀 = z.array(z.object({ tcId: z.string(), outcome: z.enum(게임고침끝들), note: z.string().max(300).optional() }));
+export const 케이스끝틀 = z.array(z.object({ tcId: z.string(), outcome: z.enum(게임고침끝들), note: z.string().max(300).optional(), fix: z.string().max(300).optional() }));
 export type 케이스끝 = z.infer<typeof 케이스끝틀>[number];
 
 /** 끝내기 result 에서 케이스마다의 끝 — 칸이 없거나 꼴이 틀리면 null(이전 버전 에이전트 · 모름) */
