@@ -21,7 +21,8 @@ export async function 판손(game: GameDriver, 맵: string, 새판 = true, 캐�
       const 출현중 = 볼때 ? String(await game.get(출현기, 'MonsterSpawner.IsOnSpawning').catch(() => 'false')).toLowerCase() === 'true' : true;
       const 끝남 = 결과 === '' && (지킬것 <= 0 || (남은적 <= 0 && !출현중 && (await game.find(받침대).catch(() => null)) !== null));
       if (끝남) {
-        if (Date.now() - 손상태.넘김때 > 2500) { await game.key('Return'); 손상태.넘김때 = Date.now(); }
+        // 웨이브 사이 받침대만 넘긴다 — 세계수가 다한 뒤 누르면 곧 뜰 결과 화면을 넘겨 짐을 못 읽는다
+        if (지킬것 > 0 && Date.now() - 손상태.넘김때 > 2500) { await game.key('Return'); 손상태.넘김때 = Date.now(); }
         return { 판안: false, 웨이브: await 웨이브수(game), 웨이브중: false, 지킬것, 재화: await 고기수(game), 자리: await 위치(game) };
       }
       return {
@@ -53,7 +54,7 @@ export async function 판손(game: GameDriver, 맵: string, 새판 = true, 캐�
     },
     놓기: async (종류: string, 자리: 점, 까지 = Date.now() + 8000): Promise<점 | boolean | { 왜: string }> => {
       await 멈춤(game);
-      const 고기앞 = await 고기수(game);
+      let 고기앞 = await 고기수(game);
       const 떨어짐 = await 미리보기거리재기(game, 종류);
       await 카드닫기(game);
       const 시작 = Date.now();
@@ -93,6 +94,8 @@ export async function 판손(game: GameDriver, 맵: string, 새판 = true, 캐�
         return { 왜: `심을 수 없음 표시 · ${값들.join(' · ')} · 고기 ${고기앞}` };
       }
       const 맞춘초 = (Date.now() - 시작) / 1000;
+      // 걸어오며 고기를 주웠을 수 있다 — 누르기 바로 전 고기와 견줘야 심어서 줄었는지 안다
+      고기앞 = await 고기수(game);
       await game.key('X');
       for (let i = 0; i < 25; i++) {
         if ((await 고기수(game)) < 고기앞) {
@@ -237,8 +240,12 @@ export async function 판손(game: GameDriver, 맵: string, 새판 = true, 캐�
     줍기: async (자리들: 점[]) => {
       await 카드닫기(game);
       const 앞 = await 고기수(game);
-      // 고기 덩이는 닿으면 주워진다 — 자리마다 0.9 안에 들어오면 다음 자리로 이어 간다
-      for (const p of 자리들) await 이동(game, p, 0.9, 4000);
+      // 고기 덩이는 닿으면 주워진다 — 자리마다 0.9 안에 들어오면 다음 자리로 이어 간다. 끝나면 키를 뗀다(누른 채 두면 다음 행동 전까지 계속 걷는다)
+      try {
+        for (const p of 자리들) await 이동(game, p, 0.9, 4000);
+      } finally {
+        await 멈춤(game);
+      }
       return (await 고기수(game)) > 앞;
     },
     아이템: async (대상: string, 자리: 점): Promise<boolean | { 왜: string }> => {
@@ -248,6 +255,7 @@ export async function 판손(game: GameDriver, 맵: string, 새판 = true, 캐�
       const 키 = 팔방(자리[0] - 나[0], 자리[1] - 나[1]);
       await game.key(키.join('+'), { duration: 0.05 });
       await game.key('Q', { duration: 0.1 });
+      // ponytail: 던져졌는지 안 본다(폭탄 쿨 · 던짐을 읽을 게임 값을 아직 모른다) — 쿨 중 Q 는 됨으로 기록된다. 값을 찾으면 앞뒤로 견준다
       return true;
     },
   };

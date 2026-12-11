@@ -7,7 +7,7 @@ import type { GameDriver } from '@platform/kit';
 
 // 파일 사이에 같이 쓰는 손동작 상태 — 달리는 중 · 스태미나 · 움직이는 중 · 심기 미리보기 거리 · 마지막 넘김 시각
 export const 식물최대체력 = 5;
-export const 손상태 = { 달림: false, 기력: 10, 기력때: Date.now(), 움직임중: false, 미리보기거리: 0, 넘김때: 0 };
+export const 손상태 = { 달림: false, 기력: 10, 기력때: Date.now(), 움직임중: false, 미리보기거리: 0, 넘김때: 0, 웨이브: 0 };
 
 
 
@@ -64,7 +64,9 @@ export async function 판열기(game: GameDriver, 맵: string, 캐릭터번호: 
 export async function 웨이브수(game: GameDriver): Promise<number> {
   const 글 = (await game.text(웨이브글).catch(() => '')).replace(/<[^>]+>/g, '');
   const n = Number(글.match(/(\d+)\s*\//)?.[1]);
-  return Number.isFinite(n) ? n : NaN;
+  // 한 번 못 읽으면 마지막으로 읽은 값 — NaN 을 주면 따라가기가 웨이브가 바뀐 줄 알고 다시 계산한다
+  if (Number.isFinite(n)) 손상태.웨이브 = n;
+  return 손상태.웨이브;
 }
 
 export async function 식물들(game: GameDriver): Promise<식물줄[]> {

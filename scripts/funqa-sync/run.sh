@@ -2,6 +2,7 @@
 # fun QA 싱크 측정 — admin 컨테이너 안에서 토큰을 한 번 받아 VISION PC 를 잡고 CAT 을 켠 뒤 실제 플레이를 한 판 하고 반드시 놓는다.
 # 결과는 배포 뒤에도 남는 /artifacts/funqa-sync/ 에 쓴다. 실행 예:
 #   docker exec -d qahub-admin-1 sh -c "TOKEN_ACCOUNT=<계정> /app/scripts/funqa-sync/run.sh > /artifacts/funqa-sync/run.log 2>&1"
+# 실행마다 대신 PAT 를 1건 받는다 — Auth 는 한 계정에 3시간 10건까지고 지우는 API 가 없어, 짧게 여러 번 돌리면 그 계정의 정식 실행이 토큰을 못 받는다.
 # 환경값: TOKEN_ACCOUNT(필수 · 대신 PAT 를 받을 계정) · R_MODEL · R_PLAN(data/ 아래 파일 이름) · R_CHAR(빌드 캐릭터 번호) · R_CARDS · R_HAND(손 시간 배수) · R_SPEED(걷기 속도)
 cd "$(dirname "$0")"
 mkdir -p /artifacts/funqa-sync
