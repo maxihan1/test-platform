@@ -19,15 +19,20 @@ export async function 판손(game: GameDriver, 맵: string, 새판 = true, 캐�
       const 볼때 = 지킬것 <= 0 || !(남은적 > 0);
       const 결과 = 볼때 ? await 결과읽기(game) : '';
       const 출현중 = 볼때 ? String(await game.get(출현기, 'MonsterSpawner.IsOnSpawning').catch(() => 'false')).toLowerCase() === 'true' : true;
+      // 마지막 웨이브 적이 한 번 나온 뒤 다 잡고 세계수가 남은 채 8초면 이김 — 이기면 결과 글보다 받침대 세리머니가 먼저 뜬다(EndingUI.BeginEnding). 적이 나온 뒤만 보는 것은 웨이브 글이 쉬는 시간에 먼저 넘어가도 보스 전에 이김이 안 되게
+      const 웨이브 = await 웨이브수(game);
+      if (손상태.웨이브전체 > 0 && 웨이브 >= 손상태.웨이브전체 && (남은적 > 0 || 출현중)) 손상태.마지막적봄 = true;
+      const 다잡음 = 결과 === '' && 지킬것 > 0 && 남은적 <= 0 && !출현중 && 손상태.마지막적봄;
+      if ((손상태.다잡은때 = 다잡음 ? 손상태.다잡은때 || Date.now() : 0) > 0 && Date.now() - 손상태.다잡은때 >= 8000) return { 끝: '이김' as const, 웨이브, 웨이브중: false, 남은적, 지킬것, 재화: await 고기수(game), 자리: await 위치(game), 판안: true };
       const 끝남 = 결과 === '' && (지킬것 <= 0 || (남은적 <= 0 && !출현중 && (await game.find(받침대).catch(() => null)) !== null));
       if (끝남) {
         // 웨이브 사이 받침대만 넘긴다 — 세계수가 다한 뒤 누르면 곧 뜰 결과 화면을 넘겨 짐을 못 읽는다
         if (지킬것 > 0 && Date.now() - 손상태.넘김때 > 2500) { await game.key('Return'); 손상태.넘김때 = Date.now(); }
-        return { 판안: false, 웨이브: await 웨이브수(game), 웨이브중: false, 지킬것, 재화: await 고기수(game), 자리: await 위치(game) };
+        return { 판안: false, 웨이브, 웨이브중: false, 지킬것, 재화: await 고기수(game), 자리: await 위치(game) };
       }
       return {
-        끝: 결과 === '승 리' ? ('이김' as const) : 결과 === '패 배' ? ('짐' as const) : undefined,
-        웨이브: await 웨이브수(game),
+        끝: 결과.includes('승') ? ('이김' as const) : 결과.includes('패') ? ('짐' as const) : undefined,
+        웨이브,
         웨이브중: 출현중 || 남은적 > 0,
         남은적,
         지킬것,
