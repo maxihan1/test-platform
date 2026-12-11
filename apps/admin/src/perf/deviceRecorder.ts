@@ -1,7 +1,7 @@
 // 기기 성능 기록기 — 팜 폰과 내 컴퓨터 러너 폰을 한 꼴(켜기 · 새 줄 · 파일 받기 · 놓기)로 다룬다 (도메인/러너 「기기 측정 — 팜 폰 · 내 컴퓨터 러너」)
 
-import { createWriteStream } from 'node:fs';
-import { mkdir, readdir, rename } from 'node:fs/promises';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { mkdir, readdir, rename, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -62,6 +62,8 @@ export interface 켜기옵션 {
   holdMinutes: number;
   /** 팜만 — 사용 시작 본문의 요청한 사람 · 용도 (러너 §5.2 "요청한 사람 · 용도") */
   표시?: 요청표시;
+  /** 팜 폰만 — 측정을 켜기 전에 설치할 빌드(볼륨의 APK 경로나 회사 저장소 주소). 없으면 폰에 이미 있는 앱을 잰다 */
+  apk?: string;
 }
 
 export interface 기록기 {
@@ -83,6 +85,7 @@ export const 녹화이름 = /^rec-(\d+)\.mp4$/;
 const 팜제한ms = 10_000;
 const 켜기제한ms = 60_000;
 const 파일제한ms = 120_000;
+const 설치제한ms = 10 * 60_000;
 
 // 팜이 주는 시각은 숫자(ms)나 ISO 글자일 수 있다
 function 시각ms(v: unknown): number | null {
@@ -123,6 +126,22 @@ export function 팜기록기(serial: string, 부르기: typeof fetch = fetch): �
     return 팜머리(process.env, 토큰);
   };
 
+  // 올린 APK 는 볼륨 파일을, 회사 저장소 주소는 받아 오며 흘려보낸다 — 1GB 까지라 메모리에 올리지 않는다
+  async function 빌드설치(apk: string): Promise<void> {
+    const 원본 = /^https?:\/\//.test(apk) ? await 부르기(apk, { signal: AbortSignal.timeout(설치제한ms) }) : null;
+    if (원본 !== null && (!원본.ok || 원본.body === null)) throw new Error(`빌드를 받지 못했습니다: HTTP ${원본.status}`);
+    // 크기를 알면 싣는다 — VISION 이 다 받기 전에 상한(1GB)으로 거절할 수 있게. 저장소가 길이를 안 주면 chunked 로 보낸다
+    const 길이 = 원본 === null ? String((await stat(apk)).size) : 원본.headers.get('content-length');
+    const res = await 부르기(`${주소()}/install`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/vnd.android.package-archive', ...(길이 !== null && { 'content-length': 길이 }), ...(await 머리()) },
+      body: 원본?.body ?? (Readable.toWeb(createReadStream(apk)) as ReadableStream),
+      duplex: 'half',
+      signal: AbortSignal.timeout(설치제한ms),
+    } as RequestInit);
+    if (!res.ok) throw new Error(`Device VISION 이 빌드를 설치하지 않았습니다: ${await 거절문장(res)}`);
+  }
+
   // 할당 끝을 VISION 시계 차이로 이 서버 시각에 옮긴다. 못 읽으면 null
   function 끝읽기(몸: unknown): number | null {
     const held = (몸 as { held?: { until?: unknown; now?: unknown } } | null)?.held;
@@ -142,23 +161,32 @@ export function 팜기록기(serial: string, 부르기: typeof fetch = fetch): �
     },
     async 켜기(o) {
       분 = o.holdMinutes;
-      let res: Response;
-      try {
-        res = await 부르기(`${주소()}/hold`, {
-          method: 'POST', headers: { 'content-type': 'application/json', ...(await 머리()) },
-          // 같은 계정(qahub-runner)의 정기 실행 · 작성이 쓰는 디바이스는 VISION 이 거절하게 exclusive 를 싣는다 (AFX-F8-01 · Devicefarm ADR-066)
-          body: JSON.stringify({ minutes: o.holdMinutes, exclusive: true, ticket: 번호표, perf: { ...(o.package === '' ? {} : { package: o.package }), intervalSec: o.intervalSec, record: o.record, ...(o.game && o.package !== '' && { game: true }) }, ...o.표시 }),
-          signal: AbortSignal.timeout(팜제한ms),
-        });
-      } catch (e) {
-        // 답이 늦어 끊겼으면 팜은 잡았을 수 있다 — 놓기를 한 번 보내게 둔다 (러너 §5.2 「디바이스 팜 접속 방식」)
-        시도함 = true;
-        throw e;
+      const 할당 = async (perf: boolean) => {
+        let res: Response;
+        try {
+          res = await 부르기(`${주소()}/hold`, {
+            method: 'POST', headers: { 'content-type': 'application/json', ...(await 머리()) },
+            // 같은 계정(qahub-runner)의 정기 실행 · 작성이 쓰는 디바이스는 VISION 이 거절하게 exclusive 를 싣는다 (AFX-F8-01 · Devicefarm ADR-066)
+            body: JSON.stringify({ minutes: o.holdMinutes, exclusive: true, ticket: 번호표, ...(perf && { perf: { ...(o.package === '' ? {} : { package: o.package }), intervalSec: o.intervalSec, record: o.record, ...(o.game && o.package !== '' && { game: true }) } }), ...o.표시 }),
+            signal: AbortSignal.timeout(팜제한ms),
+          });
+        } catch (e) {
+          // 답이 늦어 끊겼으면 팜은 잡았을 수 있다 — 놓기를 한 번 보내게 둔다 (러너 §5.2 「디바이스 팜 접속 방식」)
+          시도함 = true;
+          throw e;
+        }
+        // 거절이면 남이 잡은 폰이다. 그 폰에 놓기를 보내면 쓰던 사람이 쫓겨난다
+        if (res.ok) 시도함 = true;
+        if (!res.ok) throw new Error(`Device VISION 이 디바이스를 할당하지 않았습니다: ${await 거절문장(res)}`);
+        끝 = 끝읽기(풀기(await res.json().catch(() => null))) ?? Date.now() + 분 * 60_000;
+      };
+      // VISION 은 할당할 때만 측정을 켜고 그때 앱이 설치돼 있어야 한다. 설치는 할당한 사람만 할 수 있다.
+      // 그래서 측정 없이 할당하고 빌드를 설치한 뒤 같은 번호표로 다시 할당하며 측정을 켠다 (§3.9 "기기 성능" "업로드한 빌드")
+      if (o.apk !== undefined) {
+        await 할당(false);
+        await 빌드설치(o.apk);
       }
-      // 거절이면 남이 잡은 폰이다. 그 폰에 놓기를 보내면 쓰던 사람이 쫓겨난다
-      if (res.ok) 시도함 = true;
-      if (!res.ok) throw new Error(`Device VISION 이 디바이스를 할당하지 않았습니다: ${await 거절문장(res)}`);
-      끝 = 끝읽기(풀기(await res.json().catch(() => null))) ?? Date.now() + 분 * 60_000;
+      await 할당(true);
     },
     async 새줄(since) {
       const res = await 부르기(`${주소()}/perf?since=${since}`, { headers: await 머리(), signal: AbortSignal.timeout(팜제한ms) });

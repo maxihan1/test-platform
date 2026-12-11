@@ -147,6 +147,30 @@ describe('팜기록기 · VISION 응답은 { value } 로 감싸져 온다', () =
   });
 });
 
+describe('측정 전 빌드 설치', () => {
+  it('회사 저장소 주소 빌드는 받아 온 바이트를 그대로 설치하고, 설치가 거절되면 측정을 켜지 않고 VISION 이유를 보인다', async () => {
+    vi.stubEnv('DEVICE_FARM_URL', 'http://farm.test');
+    const 부름: string[] = [];
+    let 설치답 = Response.json({ value: { installed: true } });
+    const 가짜 = vi.fn(async (url: string | URL | Request, 설정?: RequestInit) => {
+      const 글 = String(url);
+      if (글 === 'https://repo.test/app-72.apk') return new Response('APK72');
+      if (글.endsWith('/install')) {
+        부름.push(`install ${new Headers(설정?.headers).get('content-type') ?? ''} ${await new Response(설정?.body).text()}`);
+        return 설치답;
+      }
+      부름.push(`hold ${'perf' in (JSON.parse(String(설정?.body)) as object) ? 'perf' : '-'}`);
+      return Response.json({ value: { held: { until: 2, now: 1 } } });
+    }) as unknown as typeof fetch;
+    await 팜기록기('R3CR', 가짜).켜기({ ...켜기, apk: 'https://repo.test/app-72.apk' });
+    expect(부름).toEqual(['hold -', 'install application/vnd.android.package-archive APK72', 'hold perf']);
+    부름.length = 0;
+    설치답 = Response.json({ value: { error: 'unknown error', message: 'INSTALL_FAILED_VERSION_DOWNGRADE' } }, { status: 422 });
+    await expect(팜기록기('R3CS', 가짜).켜기({ ...켜기, apk: 'https://repo.test/app-72.apk' })).rejects.toThrow('Device VISION 이 빌드를 설치하지 않았습니다: INSTALL_FAILED_VERSION_DOWNGRADE');
+    expect(부름).toEqual(['hold -', 'install application/vnd.android.package-archive APK72']);
+  });
+});
+
 describe('PC · 게임 (PERF-F2-05)', () => {
   it('VISION Android 는 게임일 때만 사용 시작 perf 에 game: true 를 싣는다. 실행 시간을 SDK 첫 답까지로 재게 하려는 것이다', async () => {
     vi.stubEnv('DEVICE_FARM_URL', 'http://farm.test');

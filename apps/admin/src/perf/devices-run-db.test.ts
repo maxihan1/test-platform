@@ -1,9 +1,13 @@
 // 기기 성능 실행 — Appium 2대 × 2회 · 게임 케이스의 구간 · 회차 붙이기 · 사람의 중단 · 도중 중단의 러너 끊기 · 무소식 AGENT_LOST 를 실제 DB 와 가짜 팜 · 가짜 서버 러너로 본다
 
+import { mkdir, writeFile, rm } from 'node:fs/promises';
+
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { 보관개수, 빌드파일자리, 빌드폴더, 오래된빌드치우기 } from '../execution/buildFile.js';
+
 import type { 차림 } from './dbFixture.js';
-import { type 기기차림타입, 기기차림, 쉼, type 가짜 } from './deviceFixture.js';
+import { type 기기차림타입, 기기차림, 쉼, type 가짜, 환경로 } from './deviceFixture.js';
 import { 설정 } from './deviceRun.js';
 
 vi.mock('../execution/farmToken.js', async (원래) => ({ ...(await 원래<typeof import('../execution/farmToken.js')>()), 서버팜토큰: vi.fn(async () => 'pat_runas') }));
@@ -179,6 +183,68 @@ describe.skipIf(연결 === undefined)('기기 성능 실행', { timeout: 90_000 
     } finally {
       설정.무소식ms = 2500;
       f.줄끔.delete('FA2');
+    }
+  });
+
+  it('그 줄에 업로드한 빌드가 있으면 측정을 켜기 전에 설치하고 케이스도 그 빌드의 서명 주소로 보낸다 (app_path 가 없어도)', async () => {
+    await 판.pool.query(`UPDATE service_env SET app_path = NULL WHERE service_id = $1 AND env = 'qa'`, [판.서비스]);
+    const id = Number((await 판.pool.query<{ id: string }>(`INSERT INTO app_build (service_id, env, build_no, file_path, uploaded_by) VALUES ($1, 'qa', '72', 'x', 'xqd') RETURNING id`, [판.서비스])).rows[0]!.id);
+    try {
+      await mkdir(빌드폴더(), { recursive: true });
+      await writeFile(빌드파일자리(id), 'APK-BYTES');
+      await 판.pool.query('UPDATE app_build SET file_path = $2 WHERE id = $1', [id, 빌드파일자리(id)]);
+      await 환경로({ PLATFORM_PUBLIC_URL: 'http://hub.xqdr.test', SESSION_SECRET: 'xqdr-secret' }, async () => {
+        const 전팜 = 팜.호출들.length;
+        const 전러너 = 러너.호출들.length;
+        const runId = await 만들기({ drive: 'APPIUM', durationSec: undefined, caseIds: ['XQDR-001'], repeat: 1, devices: [{ serial: 'FA1', where: 'FARM' }] }, 0);
+        expect(await 끝날때까지(runId)).toMatchObject({ status: 'DONE' });
+        const 부름 = 팜.호출들.slice(전팜).filter((h) => h.method === 'POST' && h.path.startsWith('/api/devices/FA1/'));
+        expect(부름.map((h) => h.path)).toEqual(['/api/devices/FA1/hold', '/api/devices/FA1/install', '/api/devices/FA1/hold']);
+        expect(부름[0]?.body).not.toHaveProperty('perf');
+        expect(부름[1]?.body).toEqual({ bytes: 'APK-BYTES'.length });
+        expect(부름[2]?.body).toMatchObject({ exclusive: true, ticket: 부름[0]?.body.ticket, perf: { package: 'com.demo.market' } });
+        const 보냄 = 러너.호출들.slice(전러너).filter((h) => h.path === '/execute');
+        expect(보냄).toHaveLength(1);
+        expect(보냄[0]?.body.app).toMatch(new RegExp(`^http://hub\\.xqdr\\.test/api/builds/${id}/apk\\?exp=\\d+&sig=`));
+      });
+    } finally {
+      await rm(빌드파일자리(id), { force: true });
+      await 판.pool.query('DELETE FROM app_build WHERE id = $1', [id]);
+      await 판.pool.query(`UPDATE service_env SET app_path = '/apps/demo.apk' WHERE service_id = $1 AND env = 'qa'`, [판.서비스]);
+    }
+  });
+
+  it('내 컴퓨터 러너 디바이스에는 업로드한 빌드를 설치하지 않고 그 사실을 실행 로그에 남긴다', async () => {
+    const id = Number((await 판.pool.query<{ id: string }>(`INSERT INTO app_build (service_id, env, build_no, app_url, uploaded_by) VALUES ($1, 'qa', '73', 'https://repo.xqdr.test/73.apk', 'xqd') RETURNING id`, [판.서비스])).rows[0]!.id);
+    try {
+      const 전팜 = 팜.호출들.length;
+      const runId = await 만들기({ devices: [{ serial: 'LC1', where: 'LOCAL' }] }, 1);
+      expect(await 끝날때까지(runId)).toMatchObject({ status: 'DONE' });
+      expect(팜.호출들.slice(전팜).filter((h) => h.path.endsWith('/install'))).toEqual([]);
+      const 로그 = await 판.pool.query<{ message: string; level: string }>('SELECT message, level FROM perf_event WHERE run_id = $1', [runId]);
+      expect(로그.rows).toContainEqual(expect.objectContaining({ level: 'WARN', message: '내 컴퓨터 러너 디바이스에는 업로드한 빌드 73 를 설치하지 않습니다. 그 디바이스에 이미 설치된 앱을 측정합니다' }));
+    } finally {
+      await 판.pool.query('DELETE FROM app_build WHERE id = $1', [id]);
+    }
+  });
+
+  it('측정이 실행 중인 줄은 시작 전에 업로드한 빌드를 보관 수를 넘어도 남기고, 측정이 끝나면 보관 수만 남긴다', async () => {
+    const runId = await 만들기({}, 1);
+    await 끝날때까지(runId);
+    await 판.pool.query(`UPDATE perf_run SET status = 'RUNNING', verdict = NULL, stop_reason = NULL, started_at = now() WHERE id = $1`, [runId]);
+    const 수 = async () => (await 판.pool.query<{ n: number }>(`SELECT count(*)::int AS n FROM app_build WHERE service_id = $1 AND env = 'qa'`, [판.서비스])).rows[0]!.n;
+    try {
+      for (let i = 0; i < 보관개수 + 2; i++) {
+        await 판.pool.query(`INSERT INTO app_build (service_id, env, build_no, file_path, uploaded_by, uploaded_at) VALUES ($1, 'qa', $2, 'x', 'xqd', now() - make_interval(mins => 60 - $3::int))`, [판.서비스, String(80 + i), i]);
+      }
+      await 오래된빌드치우기(판.서비스, 'qa');
+      expect(await 수()).toBe(보관개수 + 2);
+      await 판.pool.query(`UPDATE perf_run SET status = 'ERROR' WHERE id = $1`, [runId]);
+      await 오래된빌드치우기(판.서비스, 'qa');
+      expect(await 수()).toBe(보관개수);
+    } finally {
+      await 판.pool.query(`UPDATE perf_run SET status = 'ERROR' WHERE id = $1`, [runId]);
+      await 판.pool.query('DELETE FROM app_build WHERE service_id = $1', [판.서비스]);
     }
   });
 });
