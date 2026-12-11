@@ -24,8 +24,8 @@ export function 난수만들기(씨: number): () => number {
   };
 }
 
-/** 고양이 종류별 빌드 값(PlayerData WalkSpeed · AttackDamage). 루미 오라 · 캣피 키우기 할인은 세계 코드가 종류로 센다 */
-export const 고양이 = { 루미: { 걷기: 6, 공격력: 20 }, 보보: { 걷기: 4, 공격력: 30 }, 캣피: { 걷기: 8, 공격력: 10 } } as const;
+/** 고양이 종류별 빌드 값(PlayerData WalkSpeed · AttackDamage). 루미 오라 · 캣피 키우기 할인은 세계 코드가 종류로 센다. 값배는 엔진이 키우기를 고를 때 할인된 값으로 보게 세계 코드 캣피값배와 같게 둔다 */
+export const 고양이: Record<string, { 걷기: number; 공격력: number; 값배?: number }> = { 루미: { 걷기: 6, 공격력: 20 }, 보보: { 걷기: 4, 공격력: 30 }, 캣피: { 걷기: 8, 공격력: 10, 값배: 0.75 } };
 
 /** 인원 n 의 고양이 조합 전부 — 같은 고양이 중복 허용 · 순서 없음 */
 export function 조합들(n: number, 종류들: readonly string[] = Object.keys(고양이)): string[][] {
@@ -35,9 +35,9 @@ export function 조합들(n: number, 종류들: readonly string[] = Object.keys(
 /** 팀의 캐릭터 작전 — 걷기는 표본(루미 플레이)에서 잰 속도에 루미 대비 빌드 걷기 비를 곱한다. 담당 · 줍기순서 · 자리무게는 모델 값을 다 같이 쓴다 */
 export function 팀작전(m: 모델, 팀: readonly string[], 정책: readonly 규칙[], 걸음: number): 캐릭터작전[] {
   return 팀.map((k) => {
-    const 값 = 고양이[k as keyof typeof 고양이];
+    const 값 = 고양이[k]!;
     return {
-      종류: k, 걷기속도: 걸음 * (값.걷기 / 고양이.루미.걷기), 정책, ...(m.캐릭터.공격 === undefined ? {} : { 공격: { ...m.캐릭터.공격, 공격력: 값.공격력 } }),
+      종류: k, 걷기속도: 걸음 * (값.걷기 / 고양이.루미!.걷기), ...(값.값배 === undefined ? {} : { 값배: 값.값배 }), 정책, ...(m.캐릭터.공격 === undefined ? {} : { 공격: { ...m.캐릭터.공격, 공격력: 값.공격력 } }),
       ...(m.담당 === undefined ? {} : { 담당: m.담당 }), ...(m.줍기순서 === undefined ? {} : { 줍기순서: m.줍기순서 }), ...(m.자리무게 === undefined ? {} : { 자리무게: m.자리무게 }),
     };
   });

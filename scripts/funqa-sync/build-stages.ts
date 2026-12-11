@@ -127,6 +127,7 @@ export function 소환타입(타입: string, 종: number, 타입들: Record<stri
  *    모델에 적 공격이 있으면 사거리 안의 쓰러지지 않은 가장 가까운 고양이를 친다(MonsterRangeAttackAction.FindTarget).
  *    고양이가 쓰러지는 길은 폭탄뿐이다 — 기절을 주는 아이템은 범위 안의 다른 고양이도 3초 기절시키고(BombProjectile.PerformAttack 이 Player 태그도 Stun · LumiStunAction Duration 3),
  *    기절이 시작되면 7초 동안 다시 안 걸리며(PlayerStunAction m_ImmuneUntil) 가진 고기 (고기 + 3) / 4 를 그 자리에 떨어뜨린다(DropMeatCount).
+ *    재화함께면 게임의 고양이별 고기(MeatNum) 대신 팀 지갑을 인원으로 나눈 몫을 그 고양이 고기로 본다
  *    던진 고양이는 안 걸린다 — 폭탄은 몸 앞 6.6(BombRange 6 × 1.1)에 떨어져 범위 5 밖이다
  * 기절 대상은 게임처럼 균등 무작위 — 시뮬이 재현되게 모델 기절씨(없으면 0)와 적 번호로 정한 의사 난수를 쓴다. 씨를 바꿔 여러 번 흘리면 운의 폭이 보인다
  */
@@ -187,7 +188,7 @@ export function 세계글고치기(글: string): string {
         if (i === k || 면역들[i] > t || 거리(캐자리들[i], 중심) > 템.범위) continue;
         쓰러짐들[i] = Math.max(쓰러짐들[i], t + 템.기절);
         면역들[i] = t + 7;
-        const 고기 = Math.floor(지갑[지(i)]);
+        const 고기 = Math.floor(지갑[지(i)] / (함께 ? 팀.length : 1));
         const 떨굼 = 고기 > 0 ? Math.floor((고기 + 3) / 4) : 0;
         지갑[지(i)] -= 떨굼;
         for (let j = 0; j < 떨굼; j += 1) 떨어진.push({ 자리: 캐자리들[i], 값: 1, 줍기만: true });
