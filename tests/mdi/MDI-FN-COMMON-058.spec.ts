@@ -70,7 +70,7 @@ test(spec, async ({ request, params }) => {
     });
     await test.step("name 을 비워 POST /api/v1/featured_tags 호출", async () => {
       const 응답 = await request.post('/api/v1/featured_tags', { headers: 인증머리(params.user1Password), data: { name: '' } });
-      await verify("POST /api/v1/featured_tags 응답 코드가 422 로 반환된다", 응답.status(), 422);
+      await verify("POST /api/v1/featured_tags 응답 코드가 400 으로 반환된다", 응답.status(), 400);
     });
     await test.step("keyword 를 비워 POST /api/v2/filters/{filter_id}/keywords 호출", async () => {
       const 응답 = await request.post(`/api/v2/filters/${필터}/keywords`, { headers: 인증머리(params.user1Password), data: { keyword: '' } });
