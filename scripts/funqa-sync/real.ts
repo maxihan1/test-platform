@@ -63,7 +63,8 @@ const 변화: { seq: number }[] = [];
 const 남기기 = async () => {
   const 새 = ((await game.changes(변화.at(-1)?.seq ?? 0).catch(() => ({ changes: [] }))) as { changes: { seq: number }[] }).changes;
   변화.push(...새);
-  writeFileSync(결과파일, JSON.stringify({ 시작: t0, 맵, 쉬는시간, 기록, 알림들, 이동기록, 근접기록, 심기기록, 표본, 변화, 나자리 }));
+  // 걸음재기 — 행동기록 걸음이 walk.ts 격자 길 길이라는 표시. extract-hand 가 이 표시 없는 옛 기록만 다시 잰다
+  writeFileSync(결과파일, JSON.stringify({ 시작: t0, 맵, 쉬는시간, 걸음재기: '격자', 기록, 알림들, 이동기록, 근접기록, 심기기록, 표본, 변화, 나자리 }));
 };
 // 적 · 식물 자리 표본(4초마다) — 시뮬과 적이 어디서 막히고 죽는지 비교한다(12-11 실제 2웨이브 적 27마리가 살아 있어도 세계수가 안 깎임)
 const 표본: { 초: number; 적: [number, number, number][]; 식물: [string, number, number, number, number?][] }[] = [];
