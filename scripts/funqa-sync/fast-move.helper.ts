@@ -7,7 +7,7 @@ import type { GameDriver } from '@platform/kit';
 
 // 파일 사이에 같이 쓰는 손동작 상태 — 달리는 중 · 스태미나 · 움직이는 중 · 심기 미리보기 거리 · 마지막 넘김 시각
 export const 식물최대체력 = 5;
-export const 손상태 = { 달림: false, 기력: 10, 기력때: Date.now(), 움직임중: false, 미리보기거리: 0, 넘김때: 0, 웨이브: 0 };
+export const 손상태 = { 달림: false, 기력: 10, 기력때: Date.now(), 움직임중: false, 미리보기거리: 0, 넘김때: 0, 웨이브: 0, 웨이브전체: 0, 다잡은때: 0 };
 
 
 
@@ -17,7 +17,8 @@ export type 식물줄 = { 주소: string; 종류: string; 레벨: number; 자리
 export const 세계수 = '/Lumikantle';
 export const 출현기 = "//*[@name='MonsterSpawner']";
 export const 웨이브글 = "//*[@name='WaveText']";
-export const 결과글 = '/BossRoomHudCanvas/EndingUIRoot/EndingUI/Def/Txt';
+// 결과 화면은 Victory · Defeat 둘이다(EndingUI.OnSetEndingUIs) — 켜진 쪽 글을 읽는다. Def 만 읽어 이긴 판을 못 읽었다(real-out22)
+export const 결과글 = '/BossRoomHudCanvas/EndingUIRoot/EndingUI/*/Txt';
 export const 식물찾기 = "/PooledObjectsRoot/*/*[contains(@name,'_Level')]";
 export const 고기찾기 = '/PooledObjectsRoot/MeatDrop/*';
 export const 방향 = { UpArrow: [0, 1], DownArrow: [0, -1], RightArrow: [1, 0], LeftArrow: [-1, 0] } as const;
@@ -31,7 +32,11 @@ export async function 판인가(game: GameDriver): Promise<boolean> {
 }
 
 export async function 결과읽기(game: GameDriver): Promise<string> {
-  return (await game.text(결과글).catch(() => '')).replace(/<[^>]+>/g, '').trim();
+  for (const x of ((await game.findAll(결과글).catch(() => [])) as { path: string }[])) {
+    const 글 = (await game.text(x.path).catch(() => '')).replace(/<[^>]+>/g, '').trim();
+    if (글 !== '') return 글;
+  }
+  return '';
 }
 
 export async function 캐릭터선택으로(game: GameDriver): Promise<void> {
@@ -63,9 +68,9 @@ export async function 판열기(game: GameDriver, 맵: string, 캐릭터번호: 
 
 export async function 웨이브수(game: GameDriver): Promise<number> {
   const 글 = (await game.text(웨이브글).catch(() => '')).replace(/<[^>]+>/g, '');
-  const n = Number(글.match(/(\d+)\s*\//)?.[1]);
+  const m = 글.match(/(\d+)\s*\/\s*(\d+)/);
   // 한 번 못 읽으면 마지막으로 읽은 값 — NaN 을 주면 따라가기가 웨이브가 바뀐 줄 알고 다시 계산한다
-  if (Number.isFinite(n)) 손상태.웨이브 = n;
+  if (m !== null) [손상태.웨이브, 손상태.웨이브전체] = [Number(m[1]), Number(m[2])];
   return 손상태.웨이브;
 }
 
