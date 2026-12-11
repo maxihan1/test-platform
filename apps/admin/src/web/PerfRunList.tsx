@@ -11,7 +11,7 @@ import { 메모리글자, 한자리 } from './perfDeviceView.js';
 import { 실행상태글자 } from './PerfScenarioList.js';
 import { type 말, 명글자, 분초, 시각글, 사유이름, 초글자, 측정자리, 퍼센트글자, 판정꼴, 판정이름, 판정종류 } from './perfRunView.js';
 import { 유형글자 } from './PerfStepLoad.js';
-import { Failed, Loading, useAsync } from './ui.js';
+import { Failed, Loading, 빈화면, useAsync } from './ui.js';
 
 /** 페이지 · 기기 줄의 핵심 수치 한 줄 — 결과 화면 숫자 칸과 같은 이름이다 (§8.14 「실행 기록」 · 11차 시안) */
 function 수치글(kind: string, 게임: boolean, m: 측정수치 | null, t: 말): string {
@@ -98,7 +98,15 @@ export function PerfRunList({ serviceId }: { serviceId: number }) {
           <Loading />
         ) : 줄들.length === 0 ? (
           시나리오 === undefined && 판정 === '' ? (
-            <div className="empty">{t('아직 성능 테스트 실행이 없습니다')}</div>
+            <빈화면
+              제목={t('아직 성능 테스트 실행이 없습니다')}
+              설명={t('부하 · 페이지 · 앱 성능을 측정하면 여기에 쌓입니다')}
+              행동={
+                <a className="btn" href="#/perf/scenarios">
+                  {t('성능 테스트로')}
+                </a>
+              }
+            />
           ) : (
             <div className="empty">
               {t('조건에 맞는 실행이 없습니다')}

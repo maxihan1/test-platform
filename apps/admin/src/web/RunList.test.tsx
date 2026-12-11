@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { api, type EnvRow } from './api.js';
+import { 판닫기, 판칩누르기 } from './CaseListFilterBar.fixture.js';
 import { RunList } from './RunList.js';
 import { 빈쪽, 실행, 한쪽, 줄들 } from './RunList.fixture.js';
 
@@ -96,10 +97,10 @@ describe('RunList 거르개 — 거르는 일은 서버가 한다', () => {
     const { 스파이 } = await 그리기();
     await screen.findByText('ZRL 실행 2113');
 
-    fireEvent.change(screen.getByLabelText('상태'), { target: { value: 'failed' } });
-    fireEvent.change(screen.getByLabelText('대상 서버'), { target: { value: 'stage' } });
-    fireEvent.change(screen.getByLabelText('시작 방식'), { target: { value: 'rerun' } });
-    fireEvent.change(screen.getByLabelText('기간'), { target: { value: '14' } });
+    판칩누르기('상태', 'Fail 있음');
+    판칩누르기('대상 서버', 'stage');
+    판칩누르기('시작 방식', 'Fail 다시 실행');
+    판칩누르기('기간', '최근 14일');
 
     await waitFor(() =>
       expect(스파이).toHaveBeenLastCalledWith('ZRL', 1, { kind: 'FN', state: 'failed', env: 'stage', origin: 'rerun', days: 14 }),
@@ -110,7 +111,7 @@ describe('RunList 거르개 — 거르는 일은 서버가 한다', () => {
 
   it('시작 방식 「빌드 실행」은 서버에 origin=build 로 거른다 (도메인/실행 §8.7)', async () => {
     const { 스파이 } = await 그리기();
-    fireEvent.change(screen.getByLabelText('시작 방식'), { target: { value: 'build' } });
+    판칩누르기('시작 방식', '빌드 실행');
     await waitFor(() => expect(스파이).toHaveBeenLastCalledWith('ZRL', 1, { kind: 'FN', origin: 'build' }));
     expect(window.location.hash).toBe('#/runs/fn?origin=build&service=ZRL');
   });
@@ -119,7 +120,7 @@ describe('RunList 거르개 — 거르는 일은 서버가 한다', () => {
     const { container } = await 그리기();
     await screen.findByText('ZRL 실행 2113');
 
-    fireEvent.change(screen.getByLabelText('상태'), { target: { value: 'failed' } });
+    판칩누르기('상태', 'Fail 있음');
     await waitFor(() => expect(줄들(container)[0]?.getAttribute('href')).toBe('#/runs/2113?list=state%3Dfailed%26service%3DZRL'));
     expect(줄들(container)[1]?.getAttribute('href')).toBe('#/runs/2112?list=state%3Dfailed%26service%3DZRL');
   });
@@ -198,7 +199,8 @@ describe('RunList 빈 목록', () => {
     await screen.findByText('ZRL 실행 2113');
 
     스파이.mockResolvedValue(빈쪽);
-    fireEvent.change(screen.getByLabelText('시작 방식'), { target: { value: 'scheduled' } });
+    판칩누르기('시작 방식', '정기 실행');
+    판닫기();
 
     expect(await screen.findByText(/조건에 맞는 실행이 없습니다/)).toBeTruthy();
     expect(screen.queryByText(/이 애플리케이션에서 아직/)).toBeNull();

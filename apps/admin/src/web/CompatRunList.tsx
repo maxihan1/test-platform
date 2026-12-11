@@ -10,7 +10,7 @@ import { use말, use언어 } from './i18n.js';
 import { use주소조건, 주소조건 } from './leaveGuard.js';
 import { 다음이있나 } from './paging.js';
 import { 실행자이름 } from './runState.js';
-import { Failed, Loading, useAsync, when } from './ui.js';
+import { Failed, Loading, 빈화면, useAsync, when } from './ui.js';
 
 const 묻는간격 = 5000;
 
@@ -133,14 +133,19 @@ export function CompatRunList({ service }: { service: string }) {
           </button>
         </form>
         {runs.data.items.length === 0 ? (
-          <div className="empty">
-            {q === '' ? t('이 애플리케이션에는 아직 실행된 호환성 실행이 없습니다') : t('조건에 맞는 실행이 없습니다')}
-            {q === '' ? (
-              <a className="btn" style={{ marginTop: '14px' }} href={`#/compat?service=${encodeURIComponent(service)}`}>
-                {t('호환성 세트로')}
-              </a>
-            ) : null}
-          </div>
+          q === '' ? (
+            <빈화면
+              제목={t('이 애플리케이션에는 아직 실행된 호환성 실행이 없습니다')}
+              설명={t('호환성 세트에서 실행하면 여기에 쌓입니다')}
+              행동={
+                <a className="btn" href={`#/compat?service=${encodeURIComponent(service)}`}>
+                  {t('호환성 세트로')}
+                </a>
+              }
+            />
+          ) : (
+            <빈화면 제목={t('조건에 맞는 실행이 없습니다')} 설명={t('검색어를 변경해 보세요')} />
+          )
         ) : (
           <div className="compat-panel">
             <table className="compat-table compat-list">

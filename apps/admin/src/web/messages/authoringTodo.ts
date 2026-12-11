@@ -74,6 +74,8 @@ export const 작성할일말: Record<string, string> = {
   '확인 내용': 'Checks',
   '신규': 'New',
   '외 {수}개': '{수} more',
+  '앞 {수}건만 보기': 'Show first {수} only',
+  '나머지 {수}건 펼치기': 'Show {수} more',
   '케이스 번호 중복': 'Same case ID',
   '요구사항 중복': 'Same requirement',
   '이름 중복': 'Same name',

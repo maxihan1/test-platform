@@ -9,7 +9,6 @@ export const QA리포트말: Record<string, string> = {
   승인됨: 'Approved',
   '승인됨 · {승인자}': 'Approved · {승인자}',
   '빌드 {빌드}': 'Build {빌드}',
-  '마지막 실행 {시각}': 'Last run {시각}',
   '리포트 {수}건': '{수} reports',
   '조건에 맞는 리포트가 없습니다': 'No reports match these filters',
   '아직 QA 리포트가 없습니다': 'No QA reports yet',

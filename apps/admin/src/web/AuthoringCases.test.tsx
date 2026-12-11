@@ -65,6 +65,26 @@ afterEach(() => {
 });
 
 describe('만든 케이스 표', () => {
+  it('10건이 넘으면 앞 10건만 보이고 나머지는 펼친다', () => {
+    const 열두건 = Array.from({ length: 12 }, (_, i) => ({ ...결제, tcId: `PAY-FN-${String(i + 1).padStart(3, '0')}` }));
+    render(<AuthoringCases cases={열두건} prUrl={null} 등록됨={false} />);
+    const 줄수 = () => document.querySelectorAll('#made-cases tbody tr').length;
+    expect(줄수()).toBe(10);
+    expect(screen.queryByText('PAY-FN-011')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: '나머지 2건 펼치기' }));
+    expect(줄수()).toBe(12);
+    expect(screen.getByText('PAY-FN-012')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: '앞 10건만 보기' }));
+    expect(줄수()).toBe(10);
+  });
+
+  it('10건 이하면 펼치기 단추가 없다', () => {
+    render(<AuthoringCases cases={[결제, 버튼]} prUrl={null} 등록됨={false} />);
+    expect(screen.queryByRole('button', { name: /펼치기/ })).toBeNull();
+  });
+
   it('이름 · 새로/바뀜 칩 · 확인 첫 줄 · 외 N개 · 요구사항 고리를 보인다', () => {
     render(<AuthoringCases cases={[결제, 버튼]} prUrl="https://github.com/x/y/pull/3" 등록됨={false} />);
     const 표 = screen.getByRole('table', { name: '만든 케이스' });

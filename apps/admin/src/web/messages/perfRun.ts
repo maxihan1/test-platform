@@ -62,6 +62,8 @@ export const 성능실행말: Record<string, string> = {
 
   // 실행 기록
   '아직 성능 테스트 실행이 없습니다': 'No performance runs yet',
+  '부하 · 페이지 · 앱 성능을 측정하면 여기에 쌓입니다': 'Load, page and app performance runs appear here',
+  '성능 테스트로': 'Go to performance tests',
   '성능 실행 목록': 'Performance runs',
   '테스트 유형 · 대상 서버': 'Test type · Target server',
   '소요 시간': 'Duration',

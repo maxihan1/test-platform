@@ -13,7 +13,7 @@ import { 세트카드들, 짧은날 } from './SchedCards.js';
 import { SchedReport } from './SchedReport.js';
 import { 날더하기, 시간대로, 실행주소, 주시작, 칩들, 프로젝트리포트주소, type 칩 } from './schedView.js';
 import { SchedWizard } from './SchedWizard.js';
-import { Failed, Loading, useAsync } from './ui.js';
+import { Failed, Loading, 빈화면, useAsync } from './ui.js';
 
 const 보기키 = 'sched-view';
 
@@ -165,12 +165,8 @@ export function Sched({ service, 앱들, 쓰나, 처음날 }: { service: Service
   if (세트들.length === 0)
     return (
       <div className="sched">
-        {머리}
-        <section className="sched-empty">
-          <h2>{t('아직 세트가 없습니다')}</h2>
-          <p>{t('작성한 테스트를 세트로 묶어 정해진 시각에 자동으로 실행합니다')}</p>
-          {신규단추}
-        </section>
+        {빈머리}
+        <빈화면 제목={t('아직 세트가 없습니다')} 설명={t('작성한 테스트를 세트로 묶어 정해진 시각에 자동으로 실행합니다')} 행동={신규단추} />
         {창}
       </div>
     );
