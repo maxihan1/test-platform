@@ -14,7 +14,7 @@ const 동시요청 = 4;
 export async function 폰케이스들(prefix: string, platform: 'android' | 'windows' = 'android'): Promise<CaseRow[]> {
   const 첫 = await api.cases({ service: prefix, platform, page: 1 });
   const 모음: CaseRow[] = [...첫.items];
-  const 쪽수 = 첫.items.length === 0 ? 1 : Math.ceil(첫.total / 첫.pageSize);
+  const 쪽수 = 첫.items.length === 0 ? 1 : Math.ceil(첫.total / 첫.items.length);
   for (let 시작 = 2; 시작 <= 쪽수; 시작 += 동시요청) {
     const 쪽들 = Array.from({ length: Math.min(동시요청, 쪽수 - 시작 + 1) }, (_, i) => 시작 + i);
     for (const 쪽 of await Promise.all(쪽들.map((page) => api.cases({ service: prefix, platform, page })))) 모음.push(...쪽.items);
