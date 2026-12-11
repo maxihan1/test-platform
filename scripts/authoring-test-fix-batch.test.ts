@@ -6,6 +6,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
 
+import { 케이스끝읽기 } from '../apps/admin/src/bts/gameFixShared.js';
 import { 테스트수정결과맞나 } from '../apps/admin/src/bts/testFix.js';
 import { 세지않을보류 } from './authoring-accept.js';
 import { 반영계획만들기, 반영절, 테스트고침읽기, 테스트고침줄 } from './authoring-apply.js';
@@ -238,6 +239,28 @@ describe('result.testFix · 되묻기 · 받아들임 · 공용 파일', () => {
     expect(t).not.toHaveProperty('autoMerge');
     expect(t.files).toEqual([{ path: 경로('MDA-FN-001'), tcIds: ['MDA-FN-001'], outcome: 'DROPPED', why: 'BUDGET' }, expect.anything(), expect.anything()]);
     expect(테스트수정결과맞나(요청.params, t)).toBe(true);
+  });
+
+  it('케이스마다 그 케이스 줄의 고친 곳을 싣는다 — tcId 가 없는 줄은 그 이슈의 케이스에 단다 · 서버가 읽어도 남는다', async () => {
+    const { 받은, 손 } = 끝내기들();
+    const 출력 = [
+      '테스트 고침: BTS MDA-101 · RUN 7 · MDA-FN-001 · 고친 곳: 버튼 이름',
+      '- 테스트 고침: BTS MDA-101 · RUN 7 · `MDA-FN-002` · 고친 곳: 기다리기',
+      '테스트 고침: BTS MDA-102 · 고친 곳 경계 값',
+      '테스트 고침: BTS MDA-101 · RUN 7 · MDA-FN-001 · 고친 곳: 이름 확인 추가',
+      ...['MDA-FN-001', 'MDA-FN-002', 'MDA-FN-003'].map((t) => 고장(t)),
+    ].join('\n');
+    await 테스트고침싣는손(손, 요청, 재료(출력, [])).끝내기({ status: 'DONE', prUrl: 'p' });
+    const t = (받은[0]!.result as { testFix: Record<string, unknown> }).testFix;
+    const 고친곳 = (cs: unknown) => (cs as { tcId: string; fix?: string }[]).map((c) => [c.tcId, c.fix]);
+    expect(고친곳(t.cases)).toEqual([
+      ['MDA-FN-001', '버튼 이름 · 이름 확인 추가'],
+      ['MDA-FN-002', '기다리기'],
+      ['MDA-FN-003', '경계 값'],
+    ]);
+    expect(t.summary).toBe('버튼 이름 · 기다리기 · 경계 값 · 이름 확인 추가');
+    expect(테스트수정결과맞나(요청.params, t)).toBe(true);
+    expect(고친곳(케이스끝읽기({ testFix: t }))).toEqual(고친곳(t.cases));
   });
 
   it('묶음은 고장 내 보기 단계 밖에서도 빠진 케이스 끝 줄을 되묻는다', async () => {

@@ -273,6 +273,51 @@ describe.skipIf(연결 === undefined)('테스트 수정 묶음', () => {
     ]);
   });
 
+  it('이슈마다 PR 댓글에는 그 이슈 케이스의 고친 곳만 싣고, 줄에도 그 케이스 것만 남긴다 — 케이스 고친 곳이 없는 결과는 전체 요약이다', async () => {
+    await 대기('DM-1', 'XQH-FN-001');
+    await 대기('DM-1', 'XQH-FN-002');
+    await 대기('DM-2', 'XQH-FN-003');
+    const [id] = await 정각묶기(답(), 한시간뒤());
+    const 주소 = 'https://github.com/o/r/pull/902';
+    const 결과 = {
+      testFix: {
+        summary: '기대 결과를 200 으로 변경 · 기다리기 추가 · 경계를 16,777,215바이트로',
+        reruns: 1,
+        autoMerge: true,
+        held: [],
+        prdChanged: [],
+        files: [
+          { path: 'tests/xqh/a.spec.ts', tcIds: ['XQH-FN-001', 'XQH-FN-002'], outcome: 'IN_PR' },
+          { path: 'tests/xqh/c.spec.ts', tcIds: ['XQH-FN-003'], outcome: 'IN_PR' },
+        ],
+        cases: [
+          { tcId: 'XQH-FN-001', outcome: 'FIXED', fix: '기대 결과를 200 으로 변경' },
+          { tcId: 'XQH-FN-002', outcome: 'FIXED', fix: '기다리기 추가' },
+          { tcId: 'XQH-FN-003', outcome: 'FIXED', fix: '경계를 16,777,215바이트로' },
+        ],
+      },
+    };
+    await 테스트수정PR열림({ serviceId: 서비스, params: (await 요청(id!)).params }, id!, 주소, 결과);
+    expect((await 보낼것('DM-1'))[0]).toEqual({ kind: 'COMMENT', payload: { body: `테스트 수정 PR 을 열었어요 — 기대 결과를 200 으로 변경 · 기다리기 추가\n${주소}` } });
+    expect((await 보낼것('DM-2'))[0]).toEqual({ kind: 'COMMENT', payload: { body: `테스트 수정 PR 을 열었어요 — 경계를 16,777,215바이트로\n${주소}` } });
+    const 요약들 = (await pool.query<{ tc_id: string; summary: string | null }>('SELECT tc_id, summary FROM bts_test_fix WHERE service_id = $1 ORDER BY id', [서비스])).rows;
+    expect(요약들.map((r) => [r.tc_id, r.summary])).toEqual([
+      ['XQH-FN-001', '기대 결과를 200 으로 변경'],
+      ['XQH-FN-002', '기다리기 추가'],
+      ['XQH-FN-003', '경계를 16,777,215바이트로'],
+    ]);
+
+    // 이전 버전 에이전트(케이스 고친 곳 없음)는 전체 요약 그대로다
+    await pool.query('DELETE FROM bts_test_fix WHERE service_id = $1', [서비스]);
+    await pool.query('DELETE FROM bts_outbox WHERE project_id = $1', [프로젝트]);
+    await pool.query('DELETE FROM authoring_request WHERE service_id = $1', [서비스]);
+    await 대기('DM-1', 'XQH-FN-001');
+    const [id2] = await 정각묶기(답(), 한시간뒤(2));
+    const 이전 = { testFix: { ...결과.testFix, files: [결과.testFix.files[0]!], cases: 결과.testFix.cases.map(({ tcId, outcome }) => ({ tcId, outcome })) } };
+    await 테스트수정PR열림({ serviceId: 서비스, params: (await 요청(id2!)).params }, id2!, 주소, 이전);
+    expect((await 보낼것('DM-1'))[0]).toEqual({ kind: 'COMMENT', payload: { body: `테스트 수정 PR 을 열었어요 — ${결과.testFix.summary}\n${주소}` } });
+  });
+
   it('PR 없이 완료된 묶음은 케이스 끝대로 끝내고 이슈를 복원한 뒤 요청을 삭제한다', async () => {
     await 대기('DM-1', 'XQH-FN-001');
     await 대기('DM-2', 'XQH-FN-002');
