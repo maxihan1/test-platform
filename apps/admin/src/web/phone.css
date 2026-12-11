@@ -490,6 +490,8 @@ a.sheet-row[aria-current='page'] {
 .ph tbody th {
   display: block;
   width: auto !important;
+  /* PC 표가 가로 스크롤용으로 둔 최소 폭(페이지 성능 760px · 성능 실행 560px)이 카드에 남으면 값이 화면 밖에 그려졌다 (2026-12-11 화면 점검) */
+  min-width: 0 !important;
 }
 
 .ph thead {
