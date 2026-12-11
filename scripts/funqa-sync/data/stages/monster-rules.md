@@ -182,11 +182,20 @@ RangeAttackTime 8 · AttackRange 8 인 타입(56종, 모두 `*_MonsterRangeDevil
 - 투표 웨이브: `MonsterSpawner.IsWaveSkipped` 는 `WaveData.IsVoteWave` 이고 `GlobalSetting.IsVoteModeAvailable(StartPlayerNum)` 이 false 면 건너뛰어요. 이 빌드의 `IsVoteModeAvailable`(`Crawler.Utils.dll`)은 늘 false 를 돌려줘서, 투표 웨이브는 인원수와 상관없이 늘 건너뛰어요(맵 모델 웨이브에도 없어요)
 - 모델: 세계 코드(`build-stages.ts` `세계글고치기` 4번)가 모델 `인원`(기본 1)으로 체력 배율을 곱해요
 
+## 10. 고양이 체력 · 기절 (12-11 · FQS-F2-03)
+
+- 고양이 체력을 깎는 코드는 없어요. 근접 공격은 세계수만 치고(1절) 원거리 공격은 꺼져 있어요(2절). 그래서 모델 캐릭터 체력이 없고 고양이가 쓰러지는 일도 없어요.
+- 고양이가 못 움직이는 경우는 폭탄 기절 하나예요(6절). 범위 안의 `"Player"` 는 6번 `PlayerStunAction`(`LumiStunAction` Duration 3초 · 끼어들기 불가)으로 가요.
+  - 시작할 때 `m_ImmuneUntil = time + 7` 을 잡고 `CanStart` 는 그 전까지 false 예요. 그래서 7초 안에 다시 맞아도 기절하지 않아요.
+  - 가진 고기 `MeatNum` 이 0 보다 크면 `DropMeatCount = (MeatNum + 3) / 4`(정수 나눗셈)만큼 빼서 그 자리에 떨어뜨려요(`SpawnMeat`). 떨어지는 동안은 `IsDropping` 이라 못 줍고, 땅에 닿은 뒤에는 다시 들어와야(`OnTriggerEnter`) 주워요.
+- 폭탄 값: 반지름 `PlayerData.ExplosionRange` 5 · 쿨 `set_BombCoolTime 5`(고양이마다 `PlayerStatus`). 떨어지는 자리는 던진 고양이 앞 `BombRange`(6) × 1.1 = 6.6 이에요(`PlayerBombAction.OnStartClient`). 6.6 이 반지름 5 보다 커서 던진 고양이는 자기 폭탄에 안 걸려요.
+- 모델: 세계 코드(`build-stages.ts` `세계글고치기` 5번)가 고양이마다 체력 · 쓰러짐 · 면역 · 아이템 쿨을 따로 두고, 폭탄은 범위 안의 다른 고양이를 기절시켜 고기를 떨어뜨려요(`줍기만` 덩이). 모델에 적 공격이 있으면 사거리 안의 쓰러지지 않은 고양이 가운데 가장 가까운 고양이를 쳐요(`FindTarget`). 재화함께 모델이면 팀 고기를 인원으로 나눈 몫을 그 고양이 고기로 봐요. 고양이 기절 시간은 폭탄의 기절 값(지금 3초 · 몬스터 기절과 같은 값)을 그대로 써요.
+- 시뮬과 다른 점 하나: 시뮬의 폭탄 중심은 노린 적 자리예요. 실제는 던진 고양이 앞 6.6 이에요. 중심을 옮기면 1P 결과가 바뀌어 이번에는 두었어요.
+
 ## 확인 못 한 것
 
 - 슬라임 · 미믹이 소환하는 프리팹(`MonsterAI.DeathSpawns`)의 MonsterTypeData. build.json 에 프리팹의 MonsterAI 필드가 없어서 4절의 짝은 이름으로 짐작한 거예요.
 - 원거리 투사체의 물리 충돌 레이어. `OnTriggerEnter` 가 몬스터 · 식물과도 부딪히는지는 레이어 설정에 달렸어요. 원거리 공격이 꺼져 있어 지금은 영향이 없어요. 프리팹(`tempRangeMonsterProjectile`)의 Speed 덮어쓰기 값도 확인 못 했어요(생성자 기본 10).
-- 폭탄 `AttackRange`(반지름) 값과 폭탄 쿨다운. `PlayerBombAction` 쪽 값이라 이번 범위에서 읽지 않았어요.
 - 보스 스킬이 미뤄질 때 실제 시각. IDLE/MOVE 일 때만 쓰므로 세계수 앞에서 공격 중이면 다음 IDLE 프레임까지 미뤄져요. 보스는 IDLE 이 길어서(AttackTime 1초) 길어야 1초 안쪽으로 짐작해요.
 - 식물이 기절 중에 업그레이드 · 먹이 주기 · 회수되면 기절이 어떻게 되는지(`PlantStatus.Upgrade` · `TryRetrieve` 미확인).
 - `B3_RabbitBossMonsterTypeData` 가 실제 웨이브에 나오는지와 `B4_*_TempMiddleBossMonsterTypeData_6` 이 어느 웨이브에 쓰이는지(MonsterSpawnData → 프리팹 → TypeData 연결이 build.json 에 없음).

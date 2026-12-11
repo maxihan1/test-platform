@@ -1,13 +1,13 @@
 // fun QA 싱크 — 맵마다 몬테카를로 N회 시뮬로 난이도를 잰다. 회차마다 실제 플레이 행동 표본(hand-samples.json)을 복원 추출해
 // kit 손 계산으로 손 시간 · 걷기 속도 · 실패 비용을 다시 내고, 보스 식물 기절 씨앗도 회차마다 달리한다(FQS-F2-02)
 // 한 번 실행하는 예측은 걷기 속도 0.3 차이로 결과가 뒤집혀(FQS-F2-01) 클리어 확률로 본다
-// 1P 만 — 멀티는 캐릭터 여럿을 움직여야 해서 FQS-F2-03 에서 돌리기여럿으로 한다
-// 실행: npx tsx scripts/funqa-sync/montecarlo.ts [--runs 1000] [--seed 1] [--maps winter,winter2] [--plan <작전 json>] [--out <결과 json>]
+// --players 를 주면 그 인원마다 고양이 조합 전부(중복 허용 · 순서 없음)를 돌리기여럿 으로 실행하고, 고양이마다 같은 작전을 쓴다(FQS-F2-03)
+// 실행: npx tsx scripts/funqa-sync/montecarlo.ts [--runs 1000] [--seed 1] [--maps winter,winter2] [--plan <작전 json>] [--players 2,3,4] [--out <결과 json>]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { type 행동, type 모델, type 규칙, type 시뮬결과, 돌리기, 손셈 } from '@platform/kit/gameplay';
+import { type 행동, type 모델, type 규칙, type 시뮬결과, type 캐릭터작전, 돌리기, 돌리기여럿, 손셈 } from '@platform/kit/gameplay';
 import { 장면격자 } from '../../tests/cat/helpers/grid.helper.js';
 import { 맵들 } from './build-stages.js';
 import { 격자걷기 } from './walk.js';
@@ -22,6 +22,25 @@ export function 난수만들기(씨: number): () => number {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/** 고양이 종류별 빌드 값(PlayerData WalkSpeed · AttackDamage). 루미 오라 · 캣피 키우기 할인은 세계 코드가 종류로 센다. 값배는 엔진이 키우기를 고를 때 할인된 값으로 보게 세계 코드 캣피값배와 같게 둔다 */
+export const 고양이: Record<string, { 걷기: number; 공격력: number; 값배?: number }> = { 루미: { 걷기: 6, 공격력: 20 }, 보보: { 걷기: 4, 공격력: 30 }, 캣피: { 걷기: 8, 공격력: 10, 값배: 0.75 } };
+
+/** 인원 n 의 고양이 조합 전부 — 같은 고양이 중복 허용 · 순서 없음 */
+export function 조합들(n: number, 종류들: readonly string[] = Object.keys(고양이)): string[][] {
+  return n === 0 ? [[]] : 종류들.flatMap((k, i) => 조합들(n - 1, 종류들.slice(i)).map((r) => [k, ...r]));
+}
+
+/** 팀의 캐릭터 작전 — 걷기는 표본(루미 플레이)에서 잰 속도에 루미 대비 빌드 걷기 비를 곱한다. 담당 · 줍기순서 · 자리무게는 모델 값을 다 같이 쓴다 */
+export function 팀작전(m: 모델, 팀: readonly string[], 정책: readonly 규칙[], 걸음: number): 캐릭터작전[] {
+  return 팀.map((k) => {
+    const 값 = 고양이[k]!;
+    return {
+      종류: k, 걷기속도: 걸음 * (값.걷기 / 고양이.루미!.걷기), ...(값.값배 === undefined ? {} : { 값배: 값.값배 }), 정책, ...(m.캐릭터.공격 === undefined ? {} : { 공격: { ...m.캐릭터.공격, 공격력: 값.공격력 } }),
+      ...(m.담당 === undefined ? {} : { 담당: m.담당 }), ...(m.줍기순서 === undefined ? {} : { 줍기순서: m.줍기순서 }), ...(m.자리무게 === undefined ? {} : { 자리무게: m.자리무게 }),
+    };
+  });
 }
 
 /** 복원 추출 — 판마다 행동 수만큼 판 하나를 고르고 그 판에서 행동을 뽑는다(판 사이 차이와 판 안 차이를 둘 다 싣는다) */
@@ -62,7 +81,7 @@ export function 양의정수(이름: string, 글: string): number {
 interface 표본파일 { 판들: { 파일: string; 장면: string; 행동들: 행동[] }[] }
 
 function 실행(): void {
-  const { values: v } = parseArgs({ options: { runs: { type: 'string', default: '1000' }, maps: { type: 'string' }, plan: { type: 'string' }, out: { type: 'string' }, seed: { type: 'string', default: '1' } } });
+  const { values: v } = parseArgs({ options: { runs: { type: 'string', default: '1000' }, maps: { type: 'string' }, plan: { type: 'string' }, players: { type: 'string' }, out: { type: 'string' }, seed: { type: 'string', default: '1' } } });
   const 회수 = 양의정수('runs', v.runs), 씨 = 양의정수('seed', v.seed);
   const 자료 = join(dirname(fileURLToPath(import.meta.url)), 'data');
   const 작전 = JSON.parse(readFileSync(v.plan ?? join(자료, 'best_upgrade_focus_lumi.json'), 'utf8')) as { 정책: 규칙[] };
@@ -74,8 +93,10 @@ function 실행(): void {
   // 걷기 속도가 안 나온 회차(걸은 시간 3초 미만)는 판별 측정 걷기 속도의 중앙값 — 빌드 값은 실제보다 빠르다
   const 판속도 = 표본.flatMap((p) => { const s = 손셈(p)?.걷기속도; return s === undefined ? [] : [s]; }).sort((a, b) => a - b);
   const 고른 = v.maps?.split(',');
-  const 결과: Record<string, 집계> = {};
-  for (const [파일, 장면, 이름] of 맵들) {
+  // 인원을 안 주면 1P 루미 하나(돌리기) · 주면 인원마다 조합 전부. 팀 이름은 고양이를 + 로 잇는다
+  const 팀들 = v.players === undefined ? [null] : v.players.split(',').flatMap((n) => 조합들(양의정수('players', n)));
+  const 결과: Record<string, Record<string, 집계>> = {};
+  for (const 팀 of 팀들) for (const [파일, 장면, 이름] of 맵들) {
     if (고른 !== undefined && !고른.includes(파일)) continue;
     const f = JSON.parse(readFileSync(join(자료, `stages/${파일}_lumi.json`), 'utf8')) as { 모델: 모델 };
     const { 걷기 } = 격자걷기(장면격자[장면]!);
@@ -85,17 +106,18 @@ function 실행(): void {
       const 잰 = 손셈(복원추출(표본, 난수));
       const 손 = { 행동초: 잰?.행동초 ?? 2.6, ...(잰?.종류별 ? { 종류별: 잰.종류별 } : {}) };
       const 걸음 = 잰?.걷기속도 ?? (판속도.length > 0 ? 분위(판속도, 0.5) : f.모델.캐릭터.걷기속도);
-      // 기절씨는 build-stages 가 고친 세계 코드만 읽는 값이라 kit 모델 타입에 없다
-      const m: 모델 & { 기절씨: number } = { ...f.모델, 기절씨: Math.floor(난수() * 1e6), 손, 캐릭터: { ...f.모델.캐릭터, 걷기속도: 걸음 }, 정책들: [작전.정책] };
-      const r = 돌리기(m, 작전.정책, 걷기);
+      // 기절씨 · 인원은 build-stages 가 고친 세계 코드만 읽는 값이라 kit 모델 타입에 없다
+      const m: 모델 & { 기절씨: number; 인원: number } = { ...f.모델, 기절씨: Math.floor(난수() * 1e6), 인원: 팀?.length ?? 1, 손, 캐릭터: { ...f.모델.캐릭터, 걷기속도: 걸음 }, 정책들: [작전.정책] };
+      const r = 팀 === null ? 돌리기(m, 작전.정책, 걷기) : 돌리기여럿(m, 팀작전(m, 팀, 작전.정책, 걸음), false, 걷기);
       회차들.push(회차로(r));
     }
     const s = 모으기(회차들);
-    결과[파일] = s;
+    (결과[팀?.join('+') ?? '루미'] ??= {})[파일] = s;
     const 짐 = Object.entries(s.웨이브별짐).map(([w, n]) => `${w} ${n}`).join(' · ');
-    console.log(`${이름}(${파일}) ${s.회수}회 · 클리어 ${(s.클리어율 * 100).toFixed(1)}% · 마지막 세계수 평균 ${s.세계수.평균} · p10/50/90 ${s.세계수.p10}/${s.세계수.p50}/${s.세계수.p90}${짐 ? ` · 짐 ${짐}` : ''}`);
+    console.log(`${팀 === null ? '' : `[${팀.join('+')}] `}${이름}(${파일}) ${s.회수}회 · 클리어 ${(s.클리어율 * 100).toFixed(1)}% · 마지막 세계수 평균 ${s.세계수.평균} · p10/50/90 ${s.세계수.p10}/${s.세계수.p50}/${s.세계수.p90}${짐 ? ` · 짐 ${짐}` : ''}`);
   }
-  if (v.out) writeFileSync(v.out, JSON.stringify({ 작전: v.plan ?? 'best_upgrade_focus_lumi.json', 인원: 1, 회수, 씨, 표본장면, 결과 }, null, 1));
+  const 작전이름 = v.plan ?? 'best_upgrade_focus_lumi.json';
+  if (v.out) writeFileSync(v.out, JSON.stringify(v.players === undefined ? { 작전: 작전이름, 인원: 1, 회수, 씨, 표본장면, 결과: 결과['루미'] } : { 작전: 작전이름, 인원: v.players, 회수, 씨, 표본장면, 걷기: '표본 속도 × 빌드 걷기 / 루미 6', 결과 }, null, 1));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) 실행();

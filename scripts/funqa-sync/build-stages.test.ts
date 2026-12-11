@@ -1,6 +1,7 @@
 // build-stages 순수 함수 — 출현 다시 매기기 · 심을 자리 후보 · 빌드 타입 이름 짝
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { type 모델, 세계만들기 } from '@platform/kit/gameplay';
 import { 능력치짝, 막기거리, 세계글고치기, 소환타입, 자리후보만들기, 출현다시매기기, 타입이름 } from './build-stages.js';
 
 describe('출현다시매기기', () => {
@@ -74,6 +75,32 @@ describe('세계글고치기', () => {
     const r = 세계글고치기(글);
     for (const 새 of ['공격간격 ?? 2.3', '닿음: false, 나온: 지금 });', '때림: 지금 + 2, 나온: 지금 });', '기절스킬', 't.기절끝 > 지금 && 지금 >= t.기절시작', '죽으면소환', 'm.기절씨 ?? 0', 'm.쉬는초인원별 ? m.쉬는초인원별[']) expect(r).toContain(새);
     expect(r.split('Math.trunc(종.체력 * ([1, 1.5, 1.75, 2][(m.인원 ?? 1) - 1] ?? 1))').length).toBe(4);
+  });
+  it('폭탄은 범위 안의 다른 고양이를 3초 기절시키고 고기 (고기 + 3) / 4 를 떨어뜨린다 · 던진 고양이는 안 걸린다 · 7초 면역 · 쿨은 고양이마다', () => {
+    const 룰 = JSON.parse(readFileSync(new URL('./data/rules_code2_lumi.json', import.meta.url), 'utf8')).모델.세계글 as string;
+    const 본 = JSON.parse(readFileSync(new URL('./data/stages/fall_lumi.json', import.meta.url), 'utf8')).모델 as 모델;
+    const 공 = { 간격: 0.55, 공격력: 20, 사거리: 2 };
+    const 세 = 세계만들기({ ...본, 세계글: 세계글고치기(룰), 팀: [{ 종류: '루미', 공격: 공 }, { 종류: '보보', 공격: 공 }] });
+    세.자리들?.(JSON.stringify([[0, 0], [3, 0]]));
+    const 본다 = (k: number) => { 세.캐릭터?.(k); return 세.읽기(); };
+    본다(0);
+    expect(세.아이템('폭탄', -1, 1, 0, 0)).toBe(true);
+    expect(본다(0).쓰러짐까지).toBe(0);
+    expect(본.재화.시작).toBe(30);
+    expect([본다(1).쓰러짐까지, 본다(1).재화]).toEqual([3, 22]);
+    expect(세.떨어진()).toHaveLength(8);
+    expect(세.쿨('아이템', '폭탄')).toBe(0);
+    본다(0);
+    expect(세.쿨('아이템', '폭탄')).toBe(5);
+    세.아이템('폭탄', -1, 1, 0, 5);
+    expect(본다(1).쓰러짐까지).toBe(3);
+    본다(0);
+    세.아이템('폭탄', -1, 1, 0, 10);
+    expect(본다(1).쓰러짐까지).toBe(13);
+    const 함께 = 세계만들기({ ...본, 세계글: 세계글고치기(룰), 재화함께: true, 팀: [{ 종류: '루미', 공격: 공 }, { 종류: '보보', 공격: 공 }] });
+    함께.자리들?.(JSON.stringify([[0, 0], [3, 0]]));
+    함께.아이템('폭탄', -1, 1, 0, 0);
+    expect([함께.읽기().재화, 함께.떨어진().length]).toEqual([52, 8]);
   });
   it('고칠 자리가 없으면 던진다', () => {
     expect(() => 세계글고치기('다른 세계 코드')).toThrow('고칠 자리');
