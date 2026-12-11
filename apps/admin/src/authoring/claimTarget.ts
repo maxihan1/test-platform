@@ -81,7 +81,7 @@ export async function 집기대상칸(
   const 웹작성행 = 행.kind === 'AUTHOR' || 행.kind === 'RERUN';
   // 테스트 수정 요청은 요청 env 가 비어 있다 — 행 env 를 채우면 API 행이 API 작성으로 읽힌다(scripts/authoring-api.ts API떼기). 케이스가 실패한 대상 서버가 그 줄이고 한 묶음에 하나다 (도메인/BTS §3.12 "테스트 수정 묶음" 2)
   const 고침env = 종류 === 'API' || 종류 === 'SCREEN' ? 테스트고침env(행.params) : null;
-  const 줄env = 행.env ?? 고침env;
+  const 줄env = 고침env ?? 행.env; // 테스트 수정 행은 케이스 대상 서버가 이긴다 — 요청 env 가 다른 줄이면 다른 서버 키가 실린다
   const 앞줄 = 줄로작성하나(종류, 줄env) && (종류 !== 'SCREEN' || 웹작성행) ? await 작성계정줄고르기(서비스, 종류, await 대상줄들읽기(서비스), 줄env) : undefined;
   const 줄들 = 앞줄 === undefined ? 그밖 : [앞줄, ...그밖.filter((z) => z.env !== 앞줄.env)];
   const accounts = 실을계정(줄들);

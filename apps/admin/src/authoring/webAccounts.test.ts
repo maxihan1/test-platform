@@ -126,7 +126,8 @@ describe.skipIf(연결 === undefined)('웹 애플리케이션 정방향 작성 �
     await pool.query('DELETE FROM authoring_request WHERE service_id = $1', [서비스]);
     await 하나만세운다();
     const 고침 = { prdApply: true, testFix: { issues: [{ issueKey: 'XAH-1', from: 'TEST_FIX', note: '' }], cases: [{ issueKey: 'XAH-1', runId: 1, tcId: 'XAH-FN-001', env: 'stg', reqIds: [] }] } };
-    await pool.query(`UPDATE authoring_request SET params = $2::jsonb WHERE service_id = $1 AND status = 'PENDING'`, [서비스, JSON.stringify(고침)]);
+    // 요청 env 가 다른 줄이어도 케이스가 실패한 줄이 이긴다
+    await pool.query(`UPDATE authoring_request SET params = $2::jsonb, env = 'qa' WHERE service_id = $1 AND status = 'PENDING'`, [서비스, JSON.stringify(고침)]);
     expect(((await 집기()) as { adminKey?: unknown }).adminKey).toEqual({ env: 'stg', baseUrl: 'http://stg.xah.test', header: 'X-Admin-Key', value: 'stg-xah-어드민-키-원문' });
   });
 
