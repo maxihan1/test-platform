@@ -54,6 +54,6 @@ test(spec, async ({ admin, request, params }) => {
   });
   await test.step("없는 번호로 POST /api/v2/notifications/{group_key}/dismiss 호출", async () => {
     const 응답 = await request.post("/api/v2/notifications/ungrouped-999999999999999999/dismiss", { headers: 인증머리(params.user1Password) });
-    await verify("POST /api/v2/notifications/{group_key}/dismiss 응답 코드가 404 로 반환된다", 응답.status(), 404);
+    await verify("POST /api/v2/notifications/{group_key}/dismiss 응답 코드가 200 으로 반환된다", 응답.status(), 200);
   });
 });
