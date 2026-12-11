@@ -2698,6 +2698,58 @@ input[type='file']::file-selector-button {
   }
 }
 
+/* 프로젝트가 8개 이상이면 메뉴 위에 검색 칸이 선다. 이름 · 애플리케이션 · 접두사로 좁힌다 */
+.set-nav-find {
+  margin: 0 0 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.set-nav-none {
+  margin: 4px 12px;
+}
+
+/* 휴대폰은 메뉴가 단추 하나로 접힌다. 지금 고른 것의 이름과 ▾. 누르면 메뉴가 그 아래로 펼쳐지고 하나를 고르면 다시 접힌다 */
+.set-nav-toggle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 8px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+
+.set-nav-toggle-cap {
+  grid-column: 1;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+}
+
+.set-nav-toggle b {
+  grid-column: 1;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.set-nav-toggle > span[aria-hidden] {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  color: var(--ink-faint);
+}
+
 /* 묶음 이름은 구획 제목 라벨 잉크다 (화면공통 §8 껍데기 목록) */
 .set-nav h2 {
   margin: 14px 12px 4px;

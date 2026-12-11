@@ -219,6 +219,8 @@ export const 설정말: Record<string, string> = {
   '서버는 .env 의 AUTHORING_AGENT_TOKEN 에, 맥은 처음 켤 때 묻는 칸에 넣습니다': 'On the server put it in AUTHORING_AGENT_TOKEN in .env; on a Mac paste it at the prompt on first start',
   // 설정 안 메뉴와 서비스 구획 (2026-10-09 UI 개편 묶음 4 시안 A)
   '설정 메뉴': 'Settings menu',
+  '프로젝트 · 애플리케이션 검색': 'Search projects and applications',
+  '맞는 프로젝트가 없습니다': 'No matching projects',
   '+ 애플리케이션 추가': '+ Add application',
   '프로젝트': 'Projects',
   '프로젝트§칸': 'Project',
