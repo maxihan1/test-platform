@@ -9,7 +9,7 @@ import { 도메인차단추가화면계정 } from './pages/domain-block-new-acco
 
 export const spec = defineCase({
   tcId: 'MDO-FN-COMMON-011',
-  name: '같은 도메인으로 도메인 차단 추가 시 차단이 하나 더 만들어지지 않고 오류가 노출된다',
+  name: '같은 도메인으로 도메인 차단 추가 시 오류 없이 [연합] 목록으로 이동하고 그 도메인 차단은 1건 그대로다',
   platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 도메인 차단'],
   techniques: ['동등 분할'],
@@ -36,9 +36,9 @@ test(spec, async ({ page, params, expected }) => {
 
     await test.step('같은 도메인으로 도메인 차단 추가', async () => {
       await 화면.추가(도메인);
-      const 오류 = await verify('오류가 노출된다', await 화면.오류글().isVisible(), true);
-      const 그대로 = await verify('차단이 하나 더 만들어지지 않는다', (await 도메인차단번호들(page, 도메인)).length, expected.차단수);
-      await verify('차단이 하나 더 만들어지지 않고 오류가 노출된다', 오류 && 그대로, true);
+      const 이동 = await verify('오류 없이 [연합] 목록으로 이동한다', new URL(page.url()).pathname === '/admin/instances' && !(await 화면.오류글().isVisible()), true);
+      const 그대로 = await verify('그 도메인 차단은 1건 그대로다', (await 도메인차단번호들(page, 도메인)).length, expected.차단수);
+      await verify('오류 없이 [연합] 목록으로 이동하고 그 도메인 차단은 1건 그대로다', 이동 && 그대로, true);
     });
   } finally {
     for (const 번호 of await 도메인차단번호들(page, 도메인)) await 도메인차단지우기(page, 번호);

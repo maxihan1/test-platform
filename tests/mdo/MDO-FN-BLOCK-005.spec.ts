@@ -6,7 +6,7 @@ import { 새이메일도메인차단화면 } from './pages/email-domain-block-ne
 
 export const spec = defineCase({
   tcId: 'MDO-FN-BLOCK-005',
-  name: '[도메인]에 "mastodon.maxihan.com" 입력 후 [도메인 검사] 선택 시 MX 결과 도메인 체크박스와 "주요 이메일 제공자를 차단하지 않도록 조심하세요." 경고가 노출된다',
+  name: '[도메인]에 "maxihan.com" 입력 후 [도메인 검사] 선택 시 MX 결과 도메인 체크박스와 "주요 이메일 제공자를 차단하지 않도록 조심하세요." 경고가 노출된다',
   platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 새 이메일 도메인 차단 화면'],
   params: z.object({
@@ -25,8 +25,8 @@ test(spec, async ({ page, params }) => {
     await verify('[새 이메일 도메인 차단] 제목이 노출된다', ((await 추가.틀.제목.textContent()) ?? '').trim(), '새 이메일 도메인 차단', { blocker: true });
   });
 
-  await test.step('[도메인]에 "mastodon.maxihan.com" 입력 후 [도메인 검사] 선택', async () => {
-    await 추가.검사하기('mastodon.maxihan.com');
+  await test.step('[도메인]에 "maxihan.com" 입력 후 [도메인 검사] 선택', async () => {
+    await 추가.검사하기('maxihan.com');
     const 체크 = await verify('MX 결과 도메인 체크박스가 노출된다', await 추가.MX체크박스들.first().isVisible(), true);
     const 경고 = await verify('"주요 이메일 제공자를 차단하지 않도록 조심하세요." 경고가 노출된다', await 추가.제공자경고.isVisible(), true);
     await verify('MX 결과 도메인 체크박스와 "주요 이메일 제공자를 차단하지 않도록 조심하세요." 경고가 노출된다', 체크 && 경고, true);

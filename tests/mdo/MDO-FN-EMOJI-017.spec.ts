@@ -8,7 +8,7 @@ import { 커스텀에모지화면 } from './pages/custom-emojis.page.js';
 
 export const spec = defineCase({
   tcId: 'MDO-FN-EMOJI-017',
-  name: '그 에모지 체크 후 [복사] 선택 시 "이 작업을 수행할 권한이 없습니다" 가 노출된다',
+  name: '그 에모지 체크 후 [복사] 선택 시 알림 없이 [커스텀 에모지] 목록으로 돌아온다',
   platforms: ['desktop'],
   precondition: ['커스텀 에모지 화면만 볼 수 있는 역할 계정 로그인 상태 · 케이스가 만든 에모지'],
   techniques: ['동등 분할'],
@@ -37,7 +37,7 @@ test(spec, async ({ page, params }) => {
 
     await test.step('그 에모지 체크 후 [복사] 선택', async () => {
       await 목록.체크하고누르기(코드, '복사');
-      await verify('"이 작업을 수행할 권한이 없습니다" 가 노출된다', await 목록.권한없음.isVisible(), true);
+      await verify('알림 없이 [커스텀 에모지] 목록으로 돌아온다', new URL(page.url()).pathname === '/admin/custom_emojis' && (await 목록.틀.알림.모두.count()) === 0, true);
     });
   } finally {
     await 로그인하기(page, params.ownerId, params.ownerPassword);

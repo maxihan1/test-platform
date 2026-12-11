@@ -7,7 +7,7 @@ import { 계정조치화면 } from './pages/account-action-nav-perm.page.js';
 
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-013',
-  name: 'qa_admin 계정 조치 취하기 주소 진입 시 403 화면이 노출된다',
+  name: 'qa_admin 계정 조치 취하기 주소 진입 후 [제한] 선택 · [조치 취하기] 선택 시 403 화면이 노출된다',
   platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태'],
   techniques: ['동등 분할'],
@@ -32,9 +32,11 @@ test(spec, async ({ page, params, expected }) => {
     await verify('대상 계정 번호가 조회된다', /^\d+$/.test(번호), true, { blocker: true });
   });
 
-  await test.step('qa_admin 계정 조치 취하기 주소 진입', async () => {
+  await test.step('qa_admin 계정 조치 취하기 주소 진입 후 [제한] 선택 · [조치 취하기] 선택', async () => {
     await 로그인하기(page, params.modId, params.modPassword);
     await 화면.열기(번호, 'none');
+    await 화면.조치('제한').check();
+    await Promise.all([page.waitForEvent('load'), 화면.조치취하기버튼.click()]);
     await verify('403 화면이 노출된다', await 화면.오류.문구(expected.권한없음문구).isVisible(), true);
   });
 });
