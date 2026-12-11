@@ -24,6 +24,7 @@ import { 전제칸들 } from './authoring-check-match.js';
 import { 차수상한, 차수알림, 차수읽기, 차수적기, 차수정하기, 차수표시, 회귀들, 회귀말 } from './authoring-rounds.js';
 import { 교대알림찍기 } from './authoring-main-handoff.js';
 import { 테스트수정환경 } from './authoring-check-test-fix.js';
+import { 내용때그대로 } from './authoring-file-times.js';
 import { 웹묶음계정, 케이스가쓴계정번호들 } from './authoring-web-accounts.js';
 
 /** 웹 돌려 보기를 한 번 부를 때 돌릴 시간 — Bash 도구 상한이 10분이라 나눠 돈다. 웹 케이스는 30초 한도라 잘리지 않고, 나눠야 브라우저 자리가 돌아간다(폰 · PC 는 뒤에서 케이스 한도까지 돈다 — authoring-run3-bg) */
@@ -235,7 +236,15 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   const 휴대폰만 = 인자.includes('--mobile-only');
   const 추적 = 인자.includes('--trace');
   const 바로 = 인자.includes('--바로');
-  const [모드, 이름, ...나머지] = 인자.filter((a) => a !== '--mobile' && a !== '--mobile-only' && a !== '--trace' && a !== '--바로');
+  const 고장 = 인자.includes('--고장');
+  const [모드, 이름, ...나머지] = 인자.filter((a) => a !== '--mobile' && a !== '--mobile-only' && a !== '--trace' && a !== '--바로' && a !== '--고장');
+  // 테스트 수정 묶음만 받는 것 — 파일 지정(앱 · 게임 · 마지막)과 일부러 고장 내 보기 표시(`--고장` · 앱 · 게임 · 한번) (도메인/BTS §3.12 "테스트 수정 묶음" 4)
+  const 묶음 = env[테스트수정환경] === '1';
+  const 폰 = 모드 === '게임' || 모드 === '앱';
+  if ((고장 && (!묶음 || !(폰 || 모드 === '한번') || 나머지.length === 0)) || (!묶음 && 나머지.length > 0 && (폰 || 모드 === '마지막'))) {
+    console.error('파일 지정(앱 · 게임 · 마지막)과 --고장(파일을 지정한 앱 · 게임 · 한번)은 테스트 수정 묶음에서만 쓴다');
+    return 2;
+  }
   // 메인 AI 컨텍스트 55% 알림 — 보조 AI 의 한 판 · 뒤에서 도는 몸에는 안 찍는다 (작성 §7 「메인 AI 교대」)
   if (모드 !== '보조' && !바로) 교대알림찍기(env);
   // 디바이스 팜 폰에서 1번씩 (도메인/게임 §3.10 「작성 — 한 바퀴」 6 · 작성 §3.6 「앱 화면」). 뒤에 띄우고 기다린다 — 뒤에서 도는 몸(--바로)과 잘못 부른 것은 바로 돈다
@@ -247,16 +256,18 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       return 2;
     }
     const 기록자리 = env.AUTHORING_GATE3_DIR;
-    if (바로 || !기록자리 || 이름 === undefined) return 폰실행(모드, 이름, 트리, env, fetch, 지정 as string[]);
-    // 키에 지정한 파일도 넣는다 — 다른 파일을 지정해 부르면 앞 부름의 결과를 이번 결과로 돌려주지 않는다
-    return 뒤돌기(기록자리, 모드, [이름, ...나머지].join(' '), [process.execPath, ...process.execArgv, process.argv[1] ?? '', 모드, 이름, ...나머지, '--바로'], `[${모드} 돌려 보기]`, { env, cwd: 트리 });
+    const 폰몸 = () => 폰실행(모드, 이름, 트리, env, fetch, 지정 as string[], 고장);
+    if (바로 || !기록자리 || 이름 === undefined) return 고장 && 기록자리 ? 내용때그대로(기록자리, 폰몸) : 폰몸();
+    // 키에 지정한 파일 · 고장 표시도 넣는다 — 다르게 부르면 앞 부름의 결과를 이번 결과로 돌려주지 않는다
+    const 덧 = [...나머지, ...(고장 ? ['--고장'] : [])];
+    return 뒤돌기(기록자리, 모드, [이름, ...덧].join(' '), [process.execPath, ...process.execArgv, process.argv[1] ?? '', 모드, 이름, ...덧, '--바로'], `[${모드} 돌려 보기]`, { env, cwd: 트리 });
   }
   if (모드 === '앱서버') return 앱서버확인(트리, env);
   const 결과폴더 = env.AUTHORING_GATE3_DIR;
   // 묶음 slug 는 기록 이름에 들어가 좁게, 폴더는 명세의 테스트 폴더 규칙(도메인/작성 §3.6 「테스트 폴더」)대로
   const 이름꼴 = 모드 === '마지막' ? /^[A-Za-z0-9._-]+$/ : /^[a-z0-9-]+$/;
   if ((모드 !== '보조' && 모드 !== '마지막' && 모드 !== '한번') || 이름 === undefined || !이름꼴.test(이름) || (모드 !== '마지막' && 나머지.length === 0) || ((추적 || 휴대폰만) && 모드 !== '한번')) {
-    console.error('쓰는 법: npm run authoring:run -- 보조 <묶음(영문 소문자 · 숫자 · -)> <케이스 파일…> [--mobile] | 마지막 <테스트 폴더> [--mobile] | 한번 <묶음> <케이스 파일…> [--mobile-only] [--trace] (1번은 기기 하나 — 기본 PC) | 게임|앱 <테스트 폴더> (잡은 팜 폰에서 1번씩) | 앱서버 (잡은 폰이 대상 서버에 닿나)');
+    console.error('쓰는 법: npm run authoring:run -- 보조 <묶음(영문 소문자 · 숫자 · -)> <케이스 파일…> [--mobile] | 마지막 <테스트 폴더> [케이스 파일…] [--mobile] | 한번 <묶음> <케이스 파일…> [--mobile-only] [--trace] [--고장] (1번은 기기 하나 — 기본 PC) | 게임|앱 <테스트 폴더> [케이스 파일…] [--고장] (잡은 팜 폰에서 1번씩 · 파일 지정과 --고장 은 테스트 수정 묶음만) | 앱서버 (잡은 폰이 대상 서버에 닿나)');
     return 2;
   }
   if (결과폴더 === undefined || 결과폴더 === '') {
@@ -266,14 +277,15 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   const 기기들 = 돌릴기기(모드, 휴대폰, 휴대폰만);
   const 맡은 = 나머지.map((f) => 케이스경로(트리, f));
   const 폴더 = 모드 === '마지막' ? 이름 : (맡은[0]?.split('/')[0] ?? '');
-  const 케이스들 = 케이스파일읽기(트리, 폴더, 결과폴더);
+  // 고장 내 보기 실행은 내용때 표를 남기지 않는다 — 복원한 파일이 앞 확인 실행의 때를 그대로 쓰게(authoring-file-times 내용때그대로)
+  const 케이스들 = 케이스파일읽기(트리, 폴더, 고장 ? undefined : 결과폴더);
   const 모름 = 나머지.filter((_, i) => 맡은[i] === null || !케이스들.some((f) => f.경로 === 맡은[i]));
   if (모름.length > 0) {
     console.error(`모르는 케이스 파일(tests/${폴더} 아래가 아니거나 없다): ${모름.join(' · ')}`);
     return 2;
   }
   // 테스트 수정 묶음의 마지막은 파일마다 1번 · 차수 없음이고, 파일을 지정하면 그 파일만 본다 — 일부러 고장 내 보기 뒤 복원한 파일을 또 실행하지 않게 (도메인/BTS §3.12 "테스트 수정 묶음" 4)
-  const 한번만 = 모드 === '마지막' && env[테스트수정환경] === '1';
+  const 한번만 = 모드 === '마지막' && 묶음;
   let 바뀐: Set<string>;
   if (모드 === '마지막' && !(한번만 && 나머지.length > 0)) {
     const 목록 = 바뀐것(트리, env.AUTHORING_BASE_LIST);

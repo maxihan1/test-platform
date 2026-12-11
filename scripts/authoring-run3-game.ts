@@ -3,6 +3,7 @@
 // 빈 폰과 폰마다 계정(「일반 회원 N」)이 있으면 여러 폰에 나눠 나란히 돈다 — 나누는 규칙은 authoring-phone-split (2026-11-16 · 작성 §3.6 「폰 여러 대로 나눠 돌린다」)
 // 돌려 보기 명령(authoring-run3)이 `게임` · `앱` · `앱서버` 모드를 여기로 넘긴다 — 여기서 그 파일을 import 하지 않는다(그쪽 맨 위 await 와 엮이면 서로 기다린다)
 
+import { existsSync, renameSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { 계획파일 } from '../apps/admin/src/catalog/devicePlan.js';
@@ -89,9 +90,9 @@ export function 앱케이스말(앱: readonly string[], 폴더: string, env: Nod
 
 /**
  * `npm run authoring:run -- 게임|앱 <폴더> [케이스 파일…]` — 끝 코드는 웹 돌려 보기와 같다: 0 다 초록 · 1 빨강 · 2 돌릴 수 없음 · 3 남은 것(다시 부른다).
- * `지정` 은 testDir 기준 경로(`mda/MDA-TP-004.spec.ts`)이고 테스트 수정 묶음에서만 받는다
+ * `지정` 은 testDir 기준 경로(`mda/MDA-TP-004.spec.ts`)이고 테스트 수정 묶음에서만 받는다. `고장` 은 일부러 고장 내 보기 실행이라 Fail 누적에 안 넣고 기록을 판정에서 뺀다(내용때 표는 부르는 쪽이 `내용때그대로` 로 지킨다)
  */
-export async function 폰실행(갈래: 폰갈래, 폴더: string | undefined, 트리: string, env: NodeJS.ProcessEnv, 부르기: typeof fetch = fetch, 지정: readonly string[] = []): Promise<number> {
+export async function 폰실행(갈래: 폰갈래, 폴더: string | undefined, 트리: string, env: NodeJS.ProcessEnv, 부르기: typeof fetch = fetch, 지정: readonly string[] = [], 고장 = false): Promise<number> {
   const 확인 = 폰확인(갈래, 폴더, 트리, env, 지정);
   if (typeof 확인 === 'number') return 확인;
   const 계획 = await 폰계획(확인, 부르기);
@@ -100,21 +101,26 @@ export async function 폰실행(갈래: 폰갈래, 폴더: string | undefined, �
   if (쥠 !== null && '코드' in 쥠) return 쥠.코드;
   try {
     const 돈 = await 묶음돌리기(계획);
-    return typeof 돈 === 'number' ? 돈 : 폰결과({ ...계획, ...돈 });
+    if (typeof 돈 === 'number') return 돈;
+    const 코드 = 폰결과({ ...계획, ...돈, 고장 });
+    // 고장 내 보기 실행의 기록은 판정 · 다시 돌림 집계에서 뺀다 — 끊긴 폰 기록처럼 이름을 바꿔 둔다
+    if (고장) for (const 로그 of 돈.로그들) if (existsSync(로그.replace(/\.log$/, '.json'))) renameSync(로그.replace(/\.log$/, '.json'), 로그.replace(/\.log$/, '.json.고장'));
+    return 코드;
   } finally {
     await 쥠?.풀기();
   }
 }
 
 /** 4단계 — 이번 부름의 판정을 찍고 끝 코드를 정한다: 0 다 초록 · 1 빨강 · 2 끝난 케이스 없음 · 잡기 풀림 · 3 남은 것 */
-function 폰결과(c: 폰계획됨 & 돈묶음): number {
+function 폰결과(c: 폰계획됨 & 돈묶음 & { 고장: boolean }): number {
   const { 갈래, 트리, env, 결과폴더, 머리, 기록, 도구, 대상, 셈, pc, PC값들, 판정계정들, 못돌림, 팜목록, 주폰, 앞기록, 프로시저인가, 판수, 다시볼폰들, 묶음수, 모자람, 시작, 묶음들, 단계, 로그들, 끊긴폰들, 풀린폰들, 빈묶음들, 폰들, 다시본, 차수 } = c;
   const 뒤기록 = 폰기록(결과폴더, 갈래);
   const 뒤판들 = 뒤기록.판들;
   // 이번 부름의 케이스 판정을 남겨 Fail 을 누적으로 센다. 순서 확인 판은 뺀다. 같은 실행 안에서는 마지막 판정이 그 실행의 판정이라, 그 Pass 가 같은 묶음 앞 케이스 탓 Fail 을 Pass 로 덮는다
   const 순서뺀판들 = new Map([...뒤판들].map(([f, 들]) => [f, 들.filter((p) => !기록종류(p.기록).순서)]));
   // 전제 칸 확인이 Fail 한 줄은 전제 확인 Fail 로 표시한다. 남은 Fail 보류 사유가 앱 결함과 준비 못 함으로 나뉜다
-  빨강줄적기(결과폴더, 기록, 준비붙이기(이번빨강줄들(묶음들.flatMap((b) => b.파일들), 순서뺀판들, 대상, 시작, 셈.목록, 다시본), (f, t) => 전제칸들(파일글(트리, f), t)));
+  // 고장 내 보기 실행의 Fail 은 누적에 넣지 않는다 — 일부러 낸 Fail 이다
+  if (!c.고장) 빨강줄적기(결과폴더, 기록, 준비붙이기(이번빨강줄들(묶음들.flatMap((b) => b.파일들), 순서뺀판들, 대상, 시작, 셈.목록, 다시본), (f, t) => 전제칸들(파일글(트리, f), t)));
   // 이번 실행에서 확인 문장으로 Fail 한 비교 표 다름 케이스를 바로 표시한다. 아래 검증 실패 안내가 그 케이스를 AI 에게 다시 가르라고 하지 않게
   const 새다름 = 맞대기다름적기(결과폴더, 트리, env[앱자료환경]);
   if (새다름.length > 0) console.log(`${머리} 기획서 비교 표에서 다름인 요구사항만 커버하는 케이스 ${새다름.length}건이 확인 문장으로 Fail 해 기획서와 다름으로 표시했다. 수정하지 않고 다음 실행부터 다시 실행하지 않는다: ${새다름.slice(0, 10).join(' · ')}${새다름.length > 10 ? ` · 외 ${새다름.length - 10}건` : ''}`);

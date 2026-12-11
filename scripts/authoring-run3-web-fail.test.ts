@@ -153,5 +153,18 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     const 바뀐 = ['tests/mkt/A.spec.ts', 'tests/mkt/B.spec.ts'];
     expect(끝검사줄들(기록, 트리, 'mkt', 바뀐).join('\n')).toMatch(/마지막 전체 돌려 보기가 규칙대로 돌지 않았다/);
     expect(끝검사줄들(기록, 트리, 'mkt', 바뀐, true).join('\n')).not.toMatch(/마지막 전체 돌려 보기/);
+
+    const 길 = join(트리, 'tests', 'mkt', 'A.spec.ts');
+    writeFileSync(길, '// 고장\n');
+    expect(await 실행(['한번', 'test-fix', 'tests/mkt/A.spec.ts', '--고장'], 트리, env)).toBe(0);
+    expect(판들()).toHaveLength(3);
+    writeFileSync(길, '');
+    expect(await 실행(['마지막', 'mkt', 'tests/mkt/A.spec.ts'], 트리, env)).toBe(0);
+    expect(판들()).toHaveLength(3);
+
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { AUTHORING_TEST_FIX: _, ...묶음아님 } = env;
+    expect(await 실행(['마지막', 'mkt', 'tests/mkt/A.spec.ts'], 트리, 묶음아님)).toBe(2);
+    expect(await 실행(['한번', 'test-fix', 'tests/mkt/A.spec.ts', '--고장'], 트리, 묶음아님)).toBe(2);
   });
 });

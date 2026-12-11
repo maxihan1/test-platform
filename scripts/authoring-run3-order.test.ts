@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 프로시저글, 정상본문 } from '../apps/admin/src/catalog/procedure-fixture.js';
+import { 내용때그대로 } from './authoring-file-times.js';
 import { 폰끝검사, 폰실행 } from './authoring-run3-game.js';
 import { 돌려보기읽기 } from './authoring-trials.js';
 
@@ -91,7 +92,7 @@ function 판짜기(파일들: Record<string, string>, 판정모듈: string, 계�
   vi.spyOn(console, 'error').mockImplementation(() => {});
   return {
     트리, 결과폴더,
-    부르기: (지정: string[] = []) => 폰실행('앱', 'g', 트리, env, 부르기, 지정),
+    부르기: (지정: string[] = [], 고장 = false) => (고장 ? 내용때그대로(결과폴더, () => 폰실행('앱', 'g', 트리, env, 부르기, 지정, true)) : 폰실행('앱', 'g', 트리, env, 부르기, 지정)),
     판들: () => readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n'),
     출력: () => 말.mock.calls.map((c) => String(c[0])).join('\n'),
     고치기: async (f: string) => {
@@ -250,6 +251,19 @@ export const 판정 = (f, x) => {
     expect(await t.부르기(['g/XQ-TP-001.spec.ts'])).toBe(0);
     expect(t.판들()).toHaveLength(3);
     expect(t.출력()).not.toMatch(/최종 확인|계획 틀림|가운데부터/);
+
+    const 길 = join(t.트리, 'tests', 'g', 'XQ-TP-001.spec.ts');
+    const 고친글 = readFileSync(길, 'utf8');
+    const 빨강줄수 = () => readFileSync(join(t.결과폴더, 'gate3-app-빨강.jsonl'), 'utf8').trim().split('\n').length;
+    const 앞줄수 = 빨강줄수();
+    writeFileSync(길, 고친글.replace('고침', '고장'));
+    expect(await t.부르기(['g/XQ-TP-001.spec.ts'], true)).toBe(1);
+    expect(빨강줄수()).toBe(앞줄수);
+    expect(t.판들()).toHaveLength(4);
+    writeFileSync(길, 고친글);
+    expect(await t.부르기(['g/XQ-TP-001.spec.ts'])).toBe(0);
+    expect(t.판들()).toHaveLength(4);
+    expect(폰끝검사(t.결과폴더, t.트리, 'g', ['tests/g/XQ-TP-001.spec.ts'], '앱', true)).toEqual([]);
     const 바뀐 = ['tests/g/XQ-TP-001.spec.ts'];
     expect(폰끝검사(t.결과폴더, t.트리, 'g', 바뀐, '앱').join('\n')).toMatch(/최종 확인\(정식 실행 순서로 처음부터\)을 안 한/);
     expect(폰끝검사(t.결과폴더, t.트리, 'g', 바뀐, '앱', true)).toEqual([]);

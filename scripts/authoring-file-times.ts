@@ -1,6 +1,6 @@
 // 케이스 · 부품 파일을 고친 때를 수정 시각이 아니라 내용이 바뀐 때로 본다 — 돌려 보기 · 끝 검사가 케이스파일읽기로 같이 쓴다 (SPEC 도메인/작성 §7 「이어하기」)
 import { createHash, randomUUID } from 'node:crypto';
-import { lstatSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** 결과 폴더 안 표 이름 — 이어하기가 돌린 기록과 같이 남긴다(기록남기며비우기) */
@@ -60,4 +60,23 @@ export function 내용때(기록폴더: string, 파일들: readonly { 경로: st
     }
   }
   return new Map(파일들.map((f) => [f.경로, 이번[f.경로]![1]]));
+}
+
+/**
+ * `일` 동안 바뀐 표를 남기지 않는다 — 테스트 수정 묶음의 일부러 고장 내 보기 실행(`--고장`)이 쓴다. 고장 낸 내용이 표에 남으면 복원한 파일이 새 내용으로 읽혀
+ * 앞 확인 실행이 "고친 뒤 안 돈 것"이 됐다(PR 헤더의 안 돈 케이스 · 다시 돌림 0번). 표를 그대로 두면 복원한 내용이 앞 내용과 같아 앞 확인 실행의 때를 쓴다 (도메인/BTS §3.12 "테스트 수정 묶음" 4)
+ */
+export async function 내용때그대로<T>(기록폴더: string, 일: () => Promise<T>): Promise<T> {
+  const 길 = join(기록폴더, 내용때표);
+  const 앞 = existsSync(길) ? readFileSync(길, 'utf8') : null;
+  try {
+    return await 일();
+  } finally {
+    if (앞 === null) rmSync(길, { force: true });
+    else {
+      const 임시 = `${길}.${randomUUID()}`;
+      writeFileSync(임시, 앞, { mode: 0o600, flag: 'wx' });
+      renameSync(임시, 길);
+    }
+  }
 }
