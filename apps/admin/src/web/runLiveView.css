@@ -233,6 +233,11 @@
     flex-basis: 0;
   }
 
+  /* 크게 보기는 왼쪽 칸이 없으니 장면이 높이를 다 쓴다. 위 34vh 줄만 쓰고 아래가 비어 있었다 */
+  .lv.big {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
   .lv-right {
     order: -1;
   }
