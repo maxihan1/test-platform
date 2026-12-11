@@ -64,7 +64,7 @@ npx control-cli release                  # 반드시 — 놓아야 팜이 깐 �
 게임 화면 절이 「PC 게임(Windows)」이면 폰 대신 Device VISION 의 Windows PC(`pc-<이름>`) 한 대에서 읽고 돌려 본다. 첫 화면은 미리 받지 않았다. PC 를 잡고 게임을 켠 뒤 `snapshot` 으로 읽는다(`docs/spec/도메인/게임-연결.md` §3.10 「작성 — PC 게임은 PC 에서 읽고 돌려 본다」). 위 규칙(단계마다 잡고 놓기 · 메인만 · 토큰 · 계정 값)은 그대로다.
 
 ```bash
-npx control-cli hold --pc --minutes 30   # 빈 PC 하나를 잡는다 — 폰과 같은 .control-cli/held 에 남는다
+npx control-cli hold --pc --minutes 30   # 빈 PC 하나를 잡는다 — 폰과 같은 .control-cli/held 에 남는다(-s 를 붙이면 held-<세션> 에 남아 에이전트가 할당을 늘리지 않는다)
 curl -sSfL -o "$TMPDIR/game.zip" "$(cat "$AUTHORING_APP_FILE")"   # 빌드 zip 을 받는다 — 링크는 2시간짜리라 에이전트가 30분마다 갈아 끼우는 이 파일에서 읽는다
 npx control-cli -s=g open --app "$TMPDIR/game.zip"   # VISION 이 깔고 켠다(1GB 까지 · 몇십 초) — 출력 「VISION PC pc-pc1 · <이름>」의 <이름>을 적어 둔다
 npx control-cli -s=g open --app <이름>   # 같은 PC 를 다시 잡았으면 깔지 않고 켠다 — 놓아도 깐 빌드는 PC 에 남는다
