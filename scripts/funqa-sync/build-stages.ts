@@ -143,7 +143,9 @@ function 만들기(): void {
   const 세계글 = 세계글고치기(W.세계글);
   for (const [파일, 장면, 이름, 접두] of 맵들) {
     const A = JSON.parse(readFileSync(join(자료, `stages/calc/${파일}.json`), 'utf8')) as 계산;
-    // 1스테이지는 실제 플레이로 맞춘 모델을 그대로 쓰고, 보스(B3_MonsterGhostBigData_Wave6 · 식물 기절 Easy)에만 다른 맵과 같은 보스 규칙을 붙인다
+    // 1스테이지는 실제 플레이로 맞춘 모델을 그대로 쓰고, 보스(B3_MonsterGhostBigData_Wave6 · 식물 기절 Easy)에만 다른 맵과 같은 보스 규칙을 붙인다.
+    // 끝초당피해도 1 → 0.5(한 번에 1) — 게임 코드는 타입과 상관없이 DamageLumikantle(1)이고(monster-rules.md 1절), 예전 1은 실제 3번 플레이에서 보스가 세계수에 안 닿아 실측으로 맞춘 값이 아니다.
+    // 싱크 측정은 rules_code2_lumi.json 을 그대로 쓰므로 이 파일과 상관없다
     if (파일 === 'winter') {
       const 보스원본 = 타입들.B3_MonsterGhostBigData_Wave6!;
       const 술 = 기절표[String(보스원본.PlantStunSkill).split('/')[1]!]!;
