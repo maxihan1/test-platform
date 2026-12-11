@@ -179,7 +179,7 @@ describe('측정 시작', () => {
     fireEvent.change(screen.getByLabelText('대상 서버'), { target: { value: 'qa' } });
     fireEvent.change(screen.getByLabelText('앱 패키지 이름'), { target: { value: 'market' } });
     fireEvent.click(screen.getByRole('button', { name: '측정 시작' }));
-    expect((await screen.findByRole('alert')).textContent).toBe('앱 패키지 이름을 com.demo.market 꼴로 적어 주세요');
+    expect((await screen.findByRole('alert')).textContent).toBe('앱 패키지 이름을 com.example.app 형태로 적어 주세요');
     expect(document.activeElement).toBe(screen.getByLabelText('앱 패키지 이름'));
     expect(확인상자있나()).toBe(false);
     expect(만들기).not.toHaveBeenCalled();
