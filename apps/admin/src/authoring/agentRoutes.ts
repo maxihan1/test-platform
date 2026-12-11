@@ -32,7 +32,7 @@ import { 끝냈다고알림 } from './notify.js';
 import { 게임칸읽기 } from './gamePads.js';
 import { 펀QA인가 } from './funQa.js';
 import { 끝내기작전맞나, 끝내기펀QA맞나 } from './funQaStore.js';
-import { 집기대상칸 } from './reverse.js';
+import { 집기대상칸 } from './claimTarget.js';
 import { 로그검사 } from './log.js';
 import { 진척검사 } from './stop.js';
 import { 사용량통로 } from './usage.js';
