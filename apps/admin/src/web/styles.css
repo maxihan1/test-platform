@@ -2662,6 +2662,16 @@ input[type='file']::file-selector-button {
   top: 0;
 }
 
+/* 휴대폰은 메뉴 220px 을 빼면 오른쪽 설정이 112px 만 남아 글자가 세로로 쌓였다 — 메뉴를 위에, 설정을 아래에 쌓는다 (2026-12-11 화면 점검) */
+@media (max-width: 620px) {
+  .set-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .set-nav {
+    position: static;
+  }
+}
+
 /* 묶음 이름은 구획 제목 라벨 잉크다 (화면공통 §8 껍데기 목록) */
 .set-nav h2 {
   margin: 14px 12px 4px;
