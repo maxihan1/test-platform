@@ -9,7 +9,7 @@ import { 계정확인웹화면 } from './pages/account-web.page.js';
 
 export const spec = defineCase({
   tcId: 'MDW-UI-LIMIT-002',
-  name: '[mastodon.maxihan.com에 대한 중재 화면 열기] 항목이 노출된다',
+  name: '[@qa_user1에 대한 중재 화면 열기] 항목이 노출된다',
   precondition: ['관리자 로그인 상태'],
   params: z.object({
     adminId: z.string().describe('관리자 아이디').optional().meta({ secret: true, account: '관리자' }),
@@ -44,7 +44,7 @@ test(spec, async ({ page, params }) => {
     await test.step('일반 회원 글 [자세히] 메뉴 선택', async () => {
       await 웹.프로필열기(회원);
       await 웹.글메뉴열기(웹.글들.글(머리));
-      await verify('[mastodon.maxihan.com에 대한 중재 화면 열기] 항목이 노출된다', await 웹.펼침.항목('mastodon.maxihan.com에 대한 중재 화면 열기').isVisible(), true);
+      await verify('[@qa_user1에 대한 중재 화면 열기] 항목이 노출된다', await 웹.펼침.항목('@qa_user1에 대한 중재 화면 열기').isVisible(), true);
     });
   } finally {
     if (창) {

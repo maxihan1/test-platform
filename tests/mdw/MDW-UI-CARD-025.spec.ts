@@ -3,11 +3,12 @@ import { z } from 'zod';
 
 import { 로그인하기 } from './helpers/login.helper.js';
 import { 필터만들기, 필터지우기 } from './helpers/settings-data.helper.js';
+import { 나타났나 } from './helpers/wait.helper.js';
 import { 글보기화면 } from './pages/status-public.page.js';
 
 export const spec = defineCase({
   tcId: 'MDW-UI-CARD-025',
-  name: '그 필터가 "만료된 필터!"로 노출된다',
+  name: '그 필터 옆에 "만료됨"이 붙고 그 필터 선택 시 "만료된 필터!"가 노출된다',
   precondition: ['만료된 필터가 있는 일반 회원 로그인 상태'],
   params: z.object({
     userId: z.string().describe('일반 회원 아이디').optional().meta({ secret: true, account: '일반 회원' }),
@@ -35,7 +36,11 @@ test(spec, async ({ page, params }) => {
       const 카드 = 화면.글들.글('대체 텍스트를 깜빡한 사진');
       await 화면.필터창열기(카드);
       await 화면.필터창검색(필터이름);
-      await verify('그 필터가 "만료된 필터!"로 노출된다', await 화면.필터항목문구(필터이름, '만료된 필터!').isVisible(), true);
+      await 나타났나(화면.필터항목(필터이름));
+      const 목록표시 = await 화면.필터항목문구(필터이름, '만료됨').isVisible();
+      await 화면.필터항목(필터이름).click();
+      const 결과표시 = await 나타났나(화면.창문구('만료된 필터!'));
+      await verify('그 필터 옆에 "만료됨"이 붙고 그 필터 선택 시 "만료된 필터!"가 노출된다', 목록표시 && 결과표시, true);
     });
   } finally {
     await 필터지우기(page, 필터이름);

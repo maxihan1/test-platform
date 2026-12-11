@@ -7,7 +7,7 @@ import { 프로필편집화면 } from './pages/profile-edit.page.js';
 
 export const spec = defineCase({
   tcId: 'MDW-UI-PROFEDIT-004',
-  name: '자르기 창에 [줌] · [다음] · [완료]가 노출된다',
+  name: '자르기 창에 [줌] · [뒤로가기] · [다음]이 노출되고 대체 텍스트 단계에 [완료] 버튼이 노출된다',
   precondition: ['신규 가입 계정 로그인 상태'],
   params: z.object({
     adminId: z.string().describe('관리자 아이디').optional().meta({ secret: true, account: '관리자' }),
@@ -27,9 +27,15 @@ test(spec, async ({ page, params }) => {
 
   await test.step('프로필 사진 이미지 선택', async () => {
     await 편집.사진고르기(그림파일());
-    const 줌 = await verify('[줌]이 노출된다', await 편집.줌.isVisible(), true);
-    const 다음 = await verify('[다음] 버튼이 노출된다', await 편집.다음.isVisible(), true);
-    const 완료 = await verify('[완료] 버튼이 노출된다', await 편집.창완료.isVisible(), true);
-    await verify('자르기 창에 [줌] · [다음] · [완료]가 노출된다', 줌 && 다음 && 완료, true);
+    await verify('[줌]이 노출된다', await 편집.줌.isVisible(), true);
+    await verify('[뒤로가기] 버튼이 노출된다', await 편집.뜬창.버튼('뒤로가기').isVisible(), true);
+    await verify('[다음] 버튼이 노출된다', await 편집.다음.isVisible(), true);
+  });
+
+  await test.step('[다음] 선택', async () => {
+    const 자르기 = (await 편집.줌.isVisible()) && (await 편집.뜬창.버튼('뒤로가기').isVisible()) && (await 편집.다음.isVisible());
+    await 편집.다음.click();
+    const 완료 = await 편집.창완료.waitFor({ timeout: 10_000 }).then(() => true, () => false);
+    await verify('자르기 창에 [줌] · [뒤로가기] · [다음]이 노출되고 대체 텍스트 단계에 [완료] 버튼이 노출된다', 자르기 && 완료, true);
   });
 });
