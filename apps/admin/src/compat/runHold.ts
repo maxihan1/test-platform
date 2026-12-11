@@ -1,7 +1,6 @@
 // 호환성 실행이 상태마다 디바이스를 할당한다 — 모델별 1대 대신하기 · 정기 실행이 예약한 디바이스 (도메인/호환성 §3.13 "실행" 3 · 도메인/정기실행 §3.16 "디바이스 예약")
 // runEngine.ts 가 300줄에 닿아 여기 둔다
 
-import { 빌드링크 } from '../execution/buildFile.js';
 import { 잡는다, 폰을돌려준다 } from '../execution/farm.js';
 import { 깐다 } from '../execution/pcFarm.js';
 import { PC를놓는다, PC를바로잡는다 } from '../execution/phone.js';
@@ -47,25 +46,14 @@ export async function 잡아보기(재: 실행재료, serial: string, model: str
 }
 
 /**
- * Windows 상태 — 할당한 PC 에 최신 PC 빌드를 설치하고 받은 게임 이름을 그 상태의 앱(테스트 실행기 요청 app)으로 쓴다. Android 상태는 그 줄에 빌드가 있으면 그 빌드 주소, 없으면 app_path 그대로다.
- * 설치가 실패하거나 빌드 주소를 못 만들면 상태의 케이스를 그 문장으로 NA 로 닫고 null 이다 — 모바일 웹 Chrome 을 못 켠 케이스와 같다 (§3.13 "Windows(PC 게임)" "빌드 설치")
+ * Windows 상태 — 할당한 PC 에 최신 PC 빌드를 설치하고 받은 게임 이름을 그 상태의 앱(테스트 실행기 요청 app)으로 쓴다. Android 상태는 그대로다.
+ * 설치가 실패하면 상태의 케이스를 그 문장으로 NA 로 닫고 null 이다 — 모바일 웹 Chrome 을 못 켠 케이스와 같다 (§3.13 "Windows(PC 게임)" "빌드 설치")
  */
 export async function 상태재료(재: 실행재료, serial: string, 케이스들: readonly { id: number }[]): Promise<실행재료 | null> {
-  let 까닭: string;
-  if (재.PC빌드 === undefined) {
-    if (재.빌드 == null) return 재;
-    // 올린 APK 는 디바이스를 할당한 상태마다 서명 주소를 새로 만든다 — 실행이 서명 기한(1~2시간)보다 길 수 있다 (정식 실행과 같다 · 도메인/실행 §3.11)
-    try {
-      return { ...재, app: 빌드링크(재.빌드, 재.app) };
-    } catch (e) {
-      까닭 = 글(e);
-    }
-  } else {
-    const 깔음 = await 깐다(재.팜, serial, 재.PC빌드, 재.토큰);
-    if ('게임' in 깔음) return { ...재, app: 깔음.게임 };
-    까닭 = 깔음.까닭;
-  }
-  for (const c of 케이스들) await 케이스끝(c.id, { status: 'NA', failedStep: null, steps: [], error: { message: 까닭 }, checkState: null });
+  if (재.PC빌드 === undefined) return 재;
+  const 깔음 = await 깐다(재.팜, serial, 재.PC빌드, 재.토큰);
+  if ('게임' in 깔음) return { ...재, app: 깔음.게임 };
+  for (const c of 케이스들) await 케이스끝(c.id, { status: 'NA', failedStep: null, steps: [], error: { message: 깔음.까닭 }, checkState: null });
   return null;
 }
 

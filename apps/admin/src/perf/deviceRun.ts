@@ -114,6 +114,8 @@ async function 시작하기(run: 표.실행행, s: 도는기기): Promise<void> 
   const { 게임, PC } = await 종류읽기(run.serviceId);
   if (PC) s.pc = await PC잡기(run, () => void (s.PC잡음 = true));
   const 폰 = PC ? { 빌드: null } : await 폰빌드(run.serviceId, run.env);
+  // 내 컴퓨터 러너 폰은 VISION 설치 통로가 없어 그 폰에 있던 앱을 잰다 — 팜 폰과 다른 빌드일 수 있어 남겨 둔다 (§3.9 "업로드한 빌드")
+  if (폰.apk !== undefined && cfg.devices.some((d) => d.where === 'LOCAL')) await 경고(s, `내 컴퓨터 러너 디바이스에는 업로드한 빌드 ${폰.빌드?.buildNo ?? ''} 를 설치하지 않습니다. 그 디바이스에 이미 설치된 앱을 측정합니다`);
   const 재료 = cfg.drive === 'MANUAL' ? null : await 조작재료읽기(run, cfg, s.pc !== null, 폰.빌드);
   const 표시 = await 실행표시(run.id, 'perf_run');
   if (s.ending) return;

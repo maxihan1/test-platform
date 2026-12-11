@@ -219,7 +219,10 @@ export async function 깔앞앱파일(serviceId: number, env: string): Promise<s
   return 앞?.hasFile === true ? 서명주소(앞.id) : null;
 }
 
-/** 줄마다 최근 보관개수만 남기고 파일과 행을 지운다. 도는 실행이 쥔 빌드는 남긴다 — 그 실행이 끝까지 그 빌드를 깐다 */
+/**
+ * 줄마다 최근 보관개수만 남기고 파일과 행을 지운다. 도는 실행이 쥔 빌드는 남긴다 — 그 실행이 끝까지 그 빌드를 깐다.
+ * 기기 성능 · 호환성 실행은 build_id 없이 시작 때 그 줄 최신 빌드를 고정한다 — 그 줄에서 도는 동안은 시작 전에 올린 빌드를 다 남긴다(어느 것을 쥐었는지 표에 없어서다)
+ */
 export async function 오래된빌드치우기(serviceId: number, env: string): Promise<void> {
   const pool = await db();
   const r = await pool.query<{ id: string; file_path: string | null }>(
@@ -227,6 +230,8 @@ export async function 오래된빌드치우기(serviceId: number, env: string): 
       WHERE b.service_id = $1 AND b.env = $2
         AND b.id NOT IN (SELECT id FROM app_build WHERE service_id = $1 AND env = $2 ORDER BY uploaded_at DESC, id DESC LIMIT $3)
         AND NOT EXISTS (SELECT 1 FROM test_run t WHERE t.build_id = b.id AND t.status = 'RUNNING')
+        AND NOT EXISTS (SELECT 1 FROM perf_run p WHERE p.service_id = b.service_id AND p.env = b.env AND p.status = 'RUNNING' AND p.started_at >= b.uploaded_at)
+        AND NOT EXISTS (SELECT 1 FROM test_run t WHERE t.compat_set_id IS NOT NULL AND t.service_id = b.service_id AND t.env = b.env AND t.status = 'RUNNING' AND t.started_at >= b.uploaded_at)
       RETURNING b.id, b.file_path`,
     [serviceId, env, 보관개수],
   );

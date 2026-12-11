@@ -130,9 +130,11 @@ export function 팜기록기(serial: string, 부르기: typeof fetch = fetch): �
   async function 빌드설치(apk: string): Promise<void> {
     const 원본 = /^https?:\/\//.test(apk) ? await 부르기(apk, { signal: AbortSignal.timeout(설치제한ms) }) : null;
     if (원본 !== null && (!원본.ok || 원본.body === null)) throw new Error(`빌드를 받지 못했습니다: HTTP ${원본.status}`);
+    // 크기를 알면 싣는다 — VISION 이 다 받기 전에 상한(1GB)으로 거절할 수 있게. 저장소가 길이를 안 주면 chunked 로 보낸다
+    const 길이 = 원본 === null ? String((await stat(apk)).size) : 원본.headers.get('content-length');
     const res = await 부르기(`${주소()}/install`, {
       method: 'POST',
-      headers: { 'content-type': 'application/vnd.android.package-archive', ...(원본 === null && { 'content-length': String((await stat(apk)).size) }), ...(await 머리()) },
+      headers: { 'content-type': 'application/vnd.android.package-archive', ...(길이 !== null && { 'content-length': 길이 }), ...(await 머리()) },
       body: 원본?.body ?? (Readable.toWeb(createReadStream(apk)) as ReadableStream),
       duplex: 'half',
       signal: AbortSignal.timeout(설치제한ms),
