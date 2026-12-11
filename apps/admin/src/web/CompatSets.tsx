@@ -9,7 +9,7 @@ import { CompatStart } from './CompatStart.js';
 import { 추정수, 커버율 } from './compatView.js';
 import { Head } from './Head.js';
 import { use말, use언어 } from './i18n.js';
-import { Failed, Loading, useAsync, when } from './ui.js';
+import { Failed, Loading, 빈화면, useAsync, when } from './ui.js';
 
 /** 세트 줄 · 세트 화면 주소. 애플리케이션을 담는다 — 받은 링크를 다른 애플리케이션을 고른 사람이 열어도 그 세트의 애플리케이션으로 연다 (공통/5-화면공통 §8 「링크에 애플리케이션이 담긴다」) */
 export const 세트주소 = (id: number | 'new', 접두사: string) => `#/compat/${String(id)}?service=${encodeURIComponent(접두사)}`;
@@ -64,7 +64,7 @@ export function CompatSets({ serviceId, service, envs, 쓰나 }: { serviceId: nu
         제목={t('호환성 테스트')}
         부제={t('Device VISION 디바이스별로 테스트 실행 화면을 AI 가 점검해 UI 결함을 찾습니다')}
         행동={
-          쓰나 ? (
+          쓰나 && 줄들.length > 0 ? (
             <a className="btn" href={세트주소('new', service)}>
               {t('세트 만들기')}
             </a>
@@ -73,10 +73,17 @@ export function CompatSets({ serviceId, service, envs, 쓰나 }: { serviceId: nu
       />
       <div className="screen">
         {줄들.length === 0 ? (
-          <div className="empty">
-            {t('아직 만든 호환성 세트가 없습니다')}
-            <small>{t('세트에 디바이스를 담으면 케이스는 화면 커버리지가 가장 높은 최소 조합으로 자동 선택합니다')}</small>
-          </div>
+          <빈화면
+            제목={t('아직 만든 호환성 세트가 없습니다')}
+            설명={t('세트에 디바이스를 담으면 케이스는 화면 커버리지가 가장 높은 최소 조합으로 자동 선택합니다')}
+            행동={
+              쓰나 ? (
+                <a className="btn" href={세트주소('new', service)}>
+                  {t('세트 만들기')}
+                </a>
+              ) : undefined
+            }
+          />
         ) : (
           <div className="compat-panel">
             <table className="compat-table compat-list">

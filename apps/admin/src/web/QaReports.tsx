@@ -10,7 +10,7 @@ import { 다음이있나 } from './paging.js';
 import { 종류이름 } from '../reporting/qaReportWords.js';
 import { QaProjectReports } from './QaProjectReports.js';
 import { qaReportApi, 리포트이름, 쪽크기, type 리포트줄 } from './qaReportApi.js';
-import { Failed, Loading, useAsync, when } from './ui.js';
+import { Failed, Loading, 빈화면, useAsync, when } from './ui.js';
 
 type 말 = ReturnType<typeof use말>;
 type 승인거르개 = '' | 'false' | 'true';
@@ -120,10 +120,7 @@ function 애플리케이션탭({ service, t }: { service: ServiceRow; t: 말 }) 
         거른 ? (
           <div className="empty">{t('조건에 맞는 리포트가 없습니다')}</div>
         ) : (
-          <div className="empty">
-            {t('아직 QA 리포트가 없습니다')}
-            <small>{t('실행이 완료되면 빌드마다 리포트를 만듭니다')}</small>
-          </div>
+          <빈화면 제목={t('아직 QA 리포트가 없습니다')} 설명={t('실행이 완료되면 빌드마다 리포트를 만듭니다')} />
         )
       ) : (
         <>

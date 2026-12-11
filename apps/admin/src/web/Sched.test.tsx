@@ -259,6 +259,9 @@ describe('정기 실행 화면', () => {
     render(<Sched service={앱} 앱들={[앱, 앱]} 쓰나 />);
     expect(await screen.findByText('아직 세트가 없습니다')).toBeTruthy();
     expect(screen.getByText('작성한 테스트를 세트로 묶어 정해진 시각에 자동으로 실행합니다')).toBeTruthy();
+    // 헤더와 안내에 같은 단추가 둘이면 어느 쪽인지 망설인다. 비어 있는 동안은 안내에만 둔다
+    expect(screen.getAllByRole('button', { name: '+ 신규 세트' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: '+ 리포트 일정' })).toHaveLength(1);
   });
 
   it('리포트 일정 — 카드는 담을 기간 · 마지막 리포트로 가는 고리, 지난 칸은 그 리포트로 바로 간다', async () => {

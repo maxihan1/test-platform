@@ -232,6 +232,8 @@ export const 호환성말: Record<string, string> = {
   '세트 이름으로 검색': 'Search by set name',
   '이 애플리케이션에는 아직 실행된 호환성 실행이 없습니다': 'No compatibility runs in this application yet',
   '호환성 세트로': 'Go to compatibility sets',
+  '호환성 세트에서 실행하면 여기에 쌓입니다': 'Runs from compatibility sets appear here',
+  '검색어를 변경해 보세요': 'Try a different search term',
   '실행 중 · 점검 상태 {끝난} / {전체} · AI 점검 {점검} / {총}장': 'Running · {끝난} / {전체} check states · AI check {점검} / {총} screens',
   진행: 'Progress',
   'UI 결함': 'UI defects',

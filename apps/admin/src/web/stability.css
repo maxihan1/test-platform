@@ -324,14 +324,6 @@
   gap: 8px;
 }
 
-.stab-empty {
-  padding: 8px 0 18px;
-}
-
-.stab-empty .stab-faint {
-  margin: 0 20px;
-}
-
 /* 휴대폰 — 판은 한 줄로 쌓고 숫자 칸은 두 줄 둘씩 (§8.19 「휴대폰」 · A6m) */
 @media (max-width: 620px) {
   .stab {

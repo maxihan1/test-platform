@@ -19,7 +19,7 @@ import { 결과주소 } from './ScenarioResultNext.js';
 import { ScenarioRunWindow } from './ScenarioRunWindow.js';
 import { ScenarioStartConfirm } from './ScenarioStartConfirm.js';
 import { 모바일실행위치, 폰실행위치 } from './ScenarioTrial.js';
-import { Failed, Loading, message, useAsync, Verdict, when } from './ui.js';
+import { Failed, Loading, 빈화면, message, useAsync, Verdict, when } from './ui.js';
 
 type 마지막 = NonNullable<ScenarioRow['lastRun']>;
 
@@ -83,7 +83,7 @@ export function ScenarioList({ service, kind, envs, 할수 }: { service: string;
       <Head
         제목={t('E2E 테스트')}
         부제={t('기능 케이스를 차례로 실행해 흐름이 끊기지 않는지 확인합니다')}
-        행동={새시나리오}
+        행동={줄들.length === 0 ? undefined : 새시나리오}
       />
 
       <div className="screen list-screen">
@@ -115,11 +115,7 @@ export function ScenarioList({ service, kind, envs, 할수 }: { service: string;
 
         <div className="rows-scroll">
           {줄들.length === 0 ? (
-            <div className="empty">
-              {t('아직 만든 시나리오가 없습니다')}
-              <small>{t('기능 케이스를 단계로 이어 붙여 만듭니다')}</small>
-              {새시나리오 === null ? null : <div style={{ marginTop: '14px' }}>{새시나리오}</div>}
-            </div>
+            <빈화면 제목={t('아직 만든 시나리오가 없습니다')} 설명={t('기능 케이스를 단계로 이어 붙여 만듭니다')} 행동={새시나리오} />
           ) : (
             <>
               <표머리 />
