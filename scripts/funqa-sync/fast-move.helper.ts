@@ -7,7 +7,7 @@ import type { GameDriver } from '@platform/kit';
 
 // 파일 사이에 같이 쓰는 손동작 상태 — 달리는 중 · 스태미나 · 움직이는 중 · 심기 미리보기 거리 · 마지막 넘김 시각
 export const 식물최대체력 = 5;
-export const 손상태 = { 달림: false, 기력: 10, 기력때: Date.now(), 움직임중: false, 미리보기거리: 0, 넘김때: 0, 웨이브: 0, 웨이브전체: 0, 다잡은때: 0 };
+export const 손상태 = { 달림: false, 기력: 10, 기력때: Date.now(), 움직임중: false, 미리보기거리: 0, 넘김때: 0, 웨이브: 0, 웨이브전체: 0, 다잡은때: 0, 마지막적봄: false };
 
 
 
@@ -17,7 +17,7 @@ export type 식물줄 = { 주소: string; 종류: string; 레벨: number; 자리
 export const 세계수 = '/Lumikantle';
 export const 출현기 = "//*[@name='MonsterSpawner']";
 export const 웨이브글 = "//*[@name='WaveText']";
-// 결과 화면은 Victory · Defeat 둘이다(EndingUI.OnSetEndingUIs) — 켜진 쪽 글을 읽는다. Def 만 읽어 이긴 판을 못 읽었다(real-out22)
+// 결과 화면은 Victory · Defeat 둘이다(EndingUI.OnSetEndingUIs) — 켜진 쪽 글을 읽는다(findAll 은 inactive 를 안 주면 켜진 것만 준다). Def 만 읽어 이긴 판을 못 읽었다(real-out22)
 export const 결과글 = '/BossRoomHudCanvas/EndingUIRoot/EndingUI/*/Txt';
 export const 식물찾기 = "/PooledObjectsRoot/*/*[contains(@name,'_Level')]";
 export const 고기찾기 = '/PooledObjectsRoot/MeatDrop/*';
