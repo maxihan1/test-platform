@@ -3,13 +3,14 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { Game } from 'control-cli';
 import { gameLink } from '@platform/kit/game';
-import { 격자읽기, 길내기, 곧게펴기, 따라가기, 새기록, 손읽기 } from '@platform/kit/gameplay';
+import { 따라가기, 새기록, 손읽기 } from '@platform/kit/gameplay';
 
 import { 장면격자 } from '../../tests/cat/helpers/grid.helper.js';
 import { 위치 } from '../../tests/cat/helpers/move.helper.js';
 import { 악마주소들 } from '../../tests/cat/helpers/observe.helper.js';
 import { 근접기록, 심기기록, 이동기록 } from './fast-move.helper.js';
 import { 판손 } from './fast.helper.js';
+import { 격자걷기 } from './walk.js';
 
 type 점 = [number, number];
 const [모델파일, 작전파일, 캐릭터, 카드글, 손초, 속도, 결과파일 = '/artifacts/funqa-sync/real-out.json'] = process.argv.slice(2);
@@ -44,39 +45,17 @@ const 쉬는시간 = Number.isInteger(쉬는수) ? await Promise.all(Array.from(
 if (쉬는시간 === null) 알림들.push('0 [쉬는시간] MonsterSpawner.BreakTimes 길이를 Length · Count 둘 다 못 읽었다');
 const 손 = 손읽기(준, [b.정책]);
 if (typeof 손 === 'string') throw new Error(손);
-// 막힌 칸을 한 칸 부풀린 격자로 길을 낸다 — 길이 장애물 모서리를 스치면 캐릭터 몸이 걸린다
-const 부푼 = (() => {
-  const { 너비, 높이, 칸 } = g0;
-  const 새 = 칸.split('');
-  for (let j = 0; j < 높이; j++) for (let i = 0; i < 너비; i++) {
-    if (칸[j * 너비 + i] !== '2') continue;
-    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-      const a = i + di, b = j + dj;
-      if (a >= 0 && b >= 0 && a < 너비 && b < 높이 && 새[b * 너비 + a] === '1') 새[b * 너비 + a] = '2';
-    }
-  }
-  return { ...g0, 칸: 새.join('') };
-})();
-const g = 격자읽기(부푼);
-const g원 = 격자읽기(g0);
-// 부푼 격자는 세계수와 가운데 구조물 사이 통로(z 36~38)를 막는다 — 부푼 길이 없거나 원래 격자 길보다 3 넘게 길면 원래 격자 길로 간다
-const 갈길 = (a: 점, c: 점): 점[] | null => {
-  const r = 길내기(g, a, c) as { 점들?: 점[]; 길이?: number };
-  const r0 = 길내기(g원, a, c) as { 점들?: 점[]; 길이?: number };
-  if (r.점들 && !(r0.점들 && (r.길이 ?? 0) > (r0.길이 ?? 0) + 3)) return 곧게펴기(g, r.점들) as 점[];
-  return r0.점들 ? (곧게펴기(g원, r0.점들) as 점[]) : null;
-};
+// 걷는 길 · 거리는 시뮬(sim-stages)과 같은 함수(walk.ts) — 부푼 격자 우선 · 편 길 길이 · 못 가면 Infinity
+const 걸음 = 격자걷기(g0);
 const 갈 = {
   모델: { ...f.모델, 손: { 행동초: Number(손초) }, 캐릭터: { ...f.모델.캐릭터, 걷기속도: Number(속도) }, 정책들: [b.정책] },
   정책: b.정책,
   버금: [],
-  길: 갈길,
-  // 걸은 거리도 실제로 걷는 격자 길 길이로 남긴다 — 직선거리로 남기면 손셈 걷기속도가 우회만큼 낮게 잡히고(12-11 3.12 vs 격자 길 3.33),
-  // 시뮬은 그 속도로 다시 격자 길을 걸어 우회가 두 번 들어간다(FQS-F2-01)
-  걷기: (a: 점, c: 점) => {
-    const 줄 = [a, ...(갈길(a, c) ?? []), c];
-    return 줄.slice(1).reduce((합, p, i) => 합 + Math.hypot(p[0] - 줄[i]![0], p[1] - 줄[i]![1]), 0);
-  },
+  길: 걸음.길,
+  // 걷기를 넘기면 따라가기가 걸은 거리를 실제로 걷는 격자 길 길이로 남긴다 — 직선으로 남기면 걷기 속도가 우회만큼 낮게 잡히고(12-11 3.12 vs 3.33)
+  // 시뮬은 그 속도로 다시 격자 길을 걸어 우회가 두 번 들어간다(FQS-F2-01). 줍기 묶음 · 먹이 대상 · 반응 · 다시 계산의 거리도 같은 길이로 정해져
+  // 시뮬과 같은 판단을 한다(일부러다 — 이 PR 전후 실측은 걷기 속도와 행동 선택이 같이 바뀐 것으로 본다)
+  걷기: 걸음.걷기,
 };
 const 기록 = 새기록();
 // SDK 는 변화를 500건까지만 들고 있어 긴 플레이는 앞이 밀려난다 — 받은 번호 뒤만 받아 이어 붙인다
