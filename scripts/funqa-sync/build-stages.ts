@@ -77,6 +77,15 @@ export function 타입이름(근거: string | undefined, 접두: string, 타입�
   return 후보.find((k) => k in 타입들) ?? null;
 }
 
+/**
+ * 이름으로 못 찾은 적은 같은 접두에서 체력 · 속도가 같은 빌드 타입이 하나뿐일 때 그것 — 계산 파일 능력치는 장면 프리팹이 가리킨 타입 값이라 같으면 그 타입이다
+ * (12-11 B5 들쑥날쑥 해변 MonsterSlime_Wave4 는 B5_MonsterRedDevilData_Wave4 값을 쓴다 · 분열하지 않는다)
+ */
+export function 능력치짝(적: { 체력: number; 속도: number }, 접두: string, 타입들: Record<string, Record<string, unknown>>): string | null {
+  const 같은 = Object.keys(타입들).filter((k) => k.startsWith(접두) && !k.slice(접두.length).startsWith('2_') && 타입들[k]!.MaxHP === 적.체력 && 타입들[k]!.MaxSpeed === 적.속도);
+  return 같은.length === 1 ? 같은[0]! : null;
+}
+
 /** 죽을 때 소환하는 적의 빌드 타입 — SLIME(5)은 같은 웨이브 미니 슬라임 2마리, MIMIC(3)은 비홀더 1마리(monster-rules.md 4절) */
 export function 소환타입(타입: string, 종: number, 타입들: Record<string, unknown>): { 타입: string; 수: number } | null {
   const 접두 = /^(B\d(?:_2)?_)/.exec(타입)?.[1] ?? '';
@@ -93,7 +102,7 @@ export function 소환타입(타입: string, 종: number, 타입들: Record<stri
  * 2. 죽으면 그 자리 · 같은 길 진행에서 소환(죽으면소환)
  * 3. 보스 식물 기절 — 나온 뒤 쓰기[i].초가 지나면 1초 서서 식물 수만큼 표식, 표식초 뒤 기절초 동안 식물이 못 쏜다(유지는 계속 준다).
  *    게임은 세계수를 치는 동안 다음 대기 틈(1초 안)까지 미루는데 시뮬은 미루지 않는다. 판 중간에서 이어 흘리면 나온 시각을 이은 때로 친다
- * ponytail: 기절 대상은 게임에서 균등 무작위지만 시뮬은 무작위를 안 써 적 번호로 정한 차례로 고른다
+ * 기절 대상은 게임처럼 균등 무작위 — 시뮬이 재현되게 모델 기절씨(없으면 0)와 적 번호로 정한 의사 난수를 쓴다. 씨를 바꿔 여러 번 흘리면 운의 폭이 보인다
  */
 export function 세계글고치기(글: string): string {
   const 바꿀 = [
@@ -107,7 +116,8 @@ export function 세계글고치기(글: string): string {
         if (u === undefined || 지금 < (e.나온 ?? 0) + u.초) continue;
         e.술 = (e.술 || 0) + 1; e.기절 = Math.max(e.기절, 1);
         const 후보 = 탑들.filter((t) => !(t.기절끝 > 지금));
-        for (let k = 0; k < u.수 && 후보.length > 0; k += 1) { const t = 후보.splice((e.번호 * 7 + e.술 * 13 + k * 5) % 후보.length, 1)[0]; t.기절시작 = 지금 + 술.표식초; t.기절끝 = t.기절시작 + u.기절초; }
+        const 난수 = (n) => { const x = Math.sin(((m.기절씨 ?? 0) + 1) * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
+        for (let k = 0; k < u.수 && 후보.length > 0; k += 1) { const t = 후보.splice(Math.floor(난수(e.번호 * 31 + e.술 * 7 + k) * 후보.length), 1)[0]; t.기절시작 = 지금 + 술.표식초; t.기절끝 = t.기절시작 + u.기절초; }
       }
       for (const e of 산적()) {
         if (e.기절 > 0) e.기절 -= 칸초;`],
@@ -133,16 +143,19 @@ function 만들기(): void {
   const 세계글 = 세계글고치기(W.세계글);
   for (const [파일, 장면, 이름, 접두] of 맵들) {
     const A = JSON.parse(readFileSync(join(자료, `stages/calc/${파일}.json`), 'utf8')) as 계산;
-    // 1스테이지는 실제 플레이로 맞춘 모델을 그대로 쓴다
+    // 1스테이지는 실제 플레이로 맞춘 모델을 그대로 쓰고, 보스(B3_MonsterGhostBigData_Wave6 · 식물 기절 Easy)에만 다른 맵과 같은 보스 규칙을 붙인다
     if (파일 === 'winter') {
-      writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델: { ...W, 세계글, 맵: { 파일, 장면, 이름 } } }));
-      console.log(`${이름}(${장면}) 1스테이지 보정 모델 그대로`);
+      const 보스원본 = 타입들.B3_MonsterGhostBigData_Wave6!;
+      const 술 = 기절표[String(보스원본.PlantStunSkill).split('/')[1]!]!;
+      const 큰유령보스 = { ...W.적종류.큰유령보스, 끝초당피해: 0.5, 공격간격: Number(보스원본.AttackTime) + 0.3, 보스: true, 기절스킬: { 표식초: 술.MarkDuration, 쓰기: 술.Uses.map((u) => ({ 초: u.TimeAfterSpawn, 수: u.TargetCount, 기절초: u.StunDuration })) } };
+      writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델: { ...W, 세계글, 맵: { 파일, 장면, 이름 }, 적종류: { ...W.적종류, 큰유령보스 } } }));
+      console.log(`${이름}(${장면}) 1스테이지 보정 모델 + 보스 규칙`);
       continue;
     }
     const 적종류: Record<string, unknown> = {};
     const 못찾은: string[] = [];
     for (const e of A.적종류) {
-      const t = 타입이름(A.근거들[`적종류.${e.이름}`], 접두, 타입들);
+      const t = 타입이름(A.근거들[`적종류.${e.이름}`], 접두, 타입들) ?? 능력치짝(e, 접두, 타입들);
       if (t === null) 못찾은.push(e.이름);
       const 원본 = t === null ? undefined : 타입들[t]!;
       // 게임 코드 규칙(monster-rules.md): 세계수 피해는 늘 1(끝초당피해 0.5 × 2) · 간격 AttackTime + 0.3 · 보스(IsBoss)만 경직 없음 · 중간보스는 일반과 같다
