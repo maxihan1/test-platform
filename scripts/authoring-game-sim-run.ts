@@ -147,6 +147,9 @@ export function 격자걷기(자료: string, m: 모델): { 걷기: 걷는거리;
     if (!섬표.has(열쇠)) 섬표.set(열쇠, 설수있나(g, p));
     return 섬표.get(열쇠)!;
   };
+  // 시뮬 캐릭터가 걷는 동안 따라 가는 꺾임점(걷는 중 자리 둘레 바닥 재화를 줍는다 · kit 걷기시작) — 칸 쌍마다 한 번만 찾는다
+  const 꺾임표 = new Map<string, readonly 점[] | null>();
+  const 꺾임 = (a: 점, b: 점): readonly 점[] | null => { const k = `${Math.floor(a[0])},${Math.floor(a[1])}>${Math.floor(b[0])},${Math.floor(b[1])}`; if (!꺾임표.has(k)) { const r = 길내기(g, a, b); 꺾임표.set(k, '점들' in r ? 곧게펴기(g, r.점들) : null); } return 꺾임표.get(k)!; };
   return {
     글: ['걷는 거리는 격자 길찾기', ...맨쌍글(g)].join(' · '),
     걷기: Object.assign((a: 점, b: 점): number => {
@@ -159,7 +162,7 @@ export function 격자걷기(자료: string, m: 모델): { 걷기: 걷는거리;
         표.set(열쇠, d);
       }
       return d;
-    }, { 설수 }),
+    }, { 설수, 길: 꺾임 }),
     // 판에서 손이 같은 길로 걷게 거쳐 갈 점을 낸다(2026-11-29 사용자 — 손이 곧게 가다 막혔다 · kit followWalk). 8방향 격자 길은 비스듬히 가면 칸마다 꺾여 손이 칸마다 멈춘다 — 막힘 없이 곧게 닿는 점까지 건너뛴다
     길: (a, b) => {
       const 열쇠 = `${a.join(',')}>${b.join(',')}`;
