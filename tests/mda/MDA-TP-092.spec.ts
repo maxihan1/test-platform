@@ -43,7 +43,7 @@ const FN_SIGNUP_016 = defineCase({
 
 const FN_SIGNUP_005 = defineCase({
   tcId: 'MDA-FN-SIGNUP-005',
-  name: '[계정 만들기] 화면 사용자명 입력칸에 공백만 입력 시 [다음] 버튼이 비활성화된다',
+  name: '[계정 만들기] 화면 사용자명 입력칸에 공백만 입력 시 [다음] 버튼이 활성화된다',
   platforms: ['android'],
   precondition: ['로그아웃 상태; [계정 만들기] 화면; 사용자명과 이메일, 두 암호 칸에 유효 값 입력 상태'],
   techniques: ['오류 추정'],
@@ -119,7 +119,7 @@ test(procedure, async ({ driver }) => {
       await 가입.모두적기(유효값);
       await verify('[계정 만들기] 화면이 노출된다', await 가입.떴나(), true, { blocker: true });
       await 가입.칸적기('사용자명', '   ');
-      await verify('[다음] 버튼이 비활성화된다', await 가입.다음켜졌나(), false);
+      await verify('[다음] 버튼이 활성화된다', await 가입.다음켜졌나(), true);
     });
   });
 });

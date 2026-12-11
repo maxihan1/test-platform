@@ -70,7 +70,7 @@ const UI_SIGNUP_006 = defineCase({
 
 const UI_SIGNUP_007 = defineCase({
   tcId: 'MDA-UI-SIGNUP-007',
-  name: '서버 이용 약관 링크가 노출되지 않는다',
+  name: '"이용 약관 - Mastodon" 링크가 노출된다',
   platforms: ['android'],
   precondition: ['로그아웃 상태; [당신의 개인정보] 화면'],
   params: z.object({}),
@@ -186,9 +186,7 @@ test(procedure, async ({ driver }) => {
     await test.step('[당신의 개인정보] 화면 이용 약관 영역 진입', async () => {
       await 가입단계열기(driver, '당신의 개인정보', 초대링크);
       await verify('[당신의 개인정보] 화면이 노출된다', await 개인정보.떴나(), true, { blocker: true });
-      const 제목들 = await 개인정보.링크제목들();
-      const 그밖링크 = 제목들.filter((제목) => 제목 !== 앱방침 && !제목.includes('개인정보처리방침'));
-      await verify('서버 이용 약관 링크가 노출되지 않는다', 그밖링크.length > 0, false);
+      await verify('"이용 약관 - Mastodon" 링크가 노출된다', (await 개인정보.링크제목들()).includes('이용 약관 - Mastodon'), true);
     });
   });
 

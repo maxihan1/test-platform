@@ -1,10 +1,10 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
-import { 뜰때까지 } from '@platform/kit/parts';
+import type { AppDriver } from '@platform/kit/app';
+import { 글자들, 될때까지, 뜰때까지 } from '@platform/kit/parts';
 import { z } from 'zod';
 
-import { 누르기, 목록안글자포함, 사용자명 } from './helpers/app.helper.js';
+import { 누르기, 목록안글자포함, 사용자명, 앱id } from './helpers/app.helper.js';
 import { 글주소로상세열기, 글주소만들기 } from './helpers/compose.helper.js';
-import { 설명창떴나, 설명창확인글읽기 } from './helpers/media-card.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기, type 남의글, 사람최근글 } from './helpers/mastodon-api.helper.js';
 import { 인용대기글찾기 } from './helpers/poll.helper.js';
@@ -12,6 +12,27 @@ import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 사람프로필로, 프로필글까지굴리기 } from './helpers/timeline.helper.js';
 import { 홈화면 } from './pages/home.page.js';
 import { 프로필화면 } from './pages/profile.page.js';
+
+const 인용대기설명 = '마스토돈에서는 누군가가 당신의 글을 인용할 수 있는지를 제어할 수 있습니다. 이 게시물은 원 작성자의 승인을 기다리는 중입니다.';
+const 화면글자칸 = 'android=new UiSelector().classNameMatches(".*(TextView|Button)")';
+
+function 한칸으로(글: string): string {
+  return 글.replace(/\s+/g, ' ').trim();
+}
+
+async function 더알아보기툴팁글자들(driver: AppDriver): Promise<string[]> {
+  await 누르기(driver, 앱id('btn_learn_more'));
+  let 글들: string[] = [];
+  await 될때까지(
+    driver,
+    async () => {
+      글들 = (await 글자들(driver, 화면글자칸)).map(한칸으로);
+      return 한칸으로(글들.join(' ')).includes(인용대기설명);
+    },
+    10_000,
+  );
+  return 글들;
+}
 
 type 시드글 = 남의글 & {
   visibility?: string;
@@ -95,10 +116,14 @@ test(procedure, async ({ driver, params }) => {
       await verify('[글 상세] 화면에 hana_photo 의 글이 표시된다', await 뜰때까지(driver, 목록안글자포함('@hana_photo'), 10_000), true, { blocker: true });
       await verify('인용 자리에 "게시 대기중"이 노출된다', await 뜰때까지(driver, 목록안글자포함('게시 대기중'), 10_000), true);
     });
-    await test.step('"게시 대기중" 인용 자리 선택', async () => {
-      await 누르기(driver, 목록안글자포함('게시 대기중'));
-      await verify('인용 승인 대기 설명 창이 노출된다', await 설명창떴나(driver), true);
-      await verify('설명 창에 [알겠습니다] 버튼이 노출된다', await 설명창확인글읽기(driver), '알겠습니다');
+    await test.step('"게시 대기중" 인용 자리의 [더 알아보기] 버튼 선택', async () => {
+      const 툴팁글들 = await 더알아보기툴팁글자들(driver);
+      await verify(
+        '툴팁에 "마스토돈에서는 누군가가 당신의 글을 인용할 수 있는지를 제어할 수 있습니다. 이 게시물은 원 작성자의 승인을 기다리는 중입니다." 문구가 노출된다',
+        한칸으로(툴팁글들.join(' ')).includes(인용대기설명),
+        true,
+      );
+      await verify('툴팁에 [알겠습니다] 버튼이 노출된다', 툴팁글들.includes('알겠습니다'), true);
       await driver.back();
     });
   });

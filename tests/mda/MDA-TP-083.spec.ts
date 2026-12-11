@@ -1,5 +1,6 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
-import { 될때까지 } from '@platform/kit/parts';
+import type { AppDriver } from '@platform/kit/app';
+import { 뜰때까지, 될때까지 } from '@platform/kit/parts';
 import { z } from 'zod';
 
 import { 누르기 } from './helpers/app.helper.js';
@@ -7,6 +8,11 @@ import { 서버고르기맞추기, 서버안내창보이나 } from './helpers/si
 import { 시작화면열기 } from './helpers/start.helper.js';
 import { 서버고르기화면 } from './pages/server-pick.page.js';
 import { 시작화면 } from './pages/start.page.js';
+
+async function 서버없음안내읽기(driver: AppDriver): Promise<string> {
+  if (!(await 뜰때까지(driver, 서버고르기화면.빈안내, 5_000))) return '';
+  return driver.$(서버고르기화면.빈안내).getText();
+}
 
 const FN_SERVER_004 = defineCase({
   tcId: 'MDA-FN-SERVER-004',
@@ -39,7 +45,7 @@ const FN_SERVER_023 = defineCase({
 
 const FN_SERVER_016 = defineCase({
   tcId: 'MDA-FN-SERVER-016',
-  name: '[서버 고르기] 화면 서버 입력칸에 "qanomatchzzz" 입력 시 서버 목록이 입력 전과 같게 표시된다',
+  name: '[서버 고르기] 화면 서버 입력칸에 "qanomatchzzz" 입력 시 서버 목록이 비어 있다',
   platforms: ['android'],
   precondition: ['가입 경로 서버 고르기 화면'],
   params: z.object({}),
@@ -130,8 +136,9 @@ test(procedure, async ({ driver }) => {
       await verify('가입 경로 서버 목록이 표시된다', 앞목록 !== '', true, { blocker: true });
       await 서버.서버칸에치기('qanomatchzzz');
       await 될때까지(driver, async () => (await 서버.빈안내보이나()) || (await 서버.서버이름들(0)).join(' · ') !== 앞목록, 10_000);
-      await verify('서버 목록이 입력 전과 같게 표시된다', (await 서버.서버이름들(0)).join(' · '), 앞목록);
-      await verify('안내 문구가 표시되지 않는다', await 서버.빈안내보이나(), false);
+      await verify('서버 목록이 비어 있다', (await 서버.서버이름들(0)).length, 0);
+      const 안내 = await 서버없음안내읽기(driver);
+      await verify('“qanomatchzzz” 서버를 찾을 수 없습니다 문구가 노출된다', 안내.includes('qanomatchzzz') && 안내.includes('서버를 찾을 수 없습니다'), true);
     });
   });
 });

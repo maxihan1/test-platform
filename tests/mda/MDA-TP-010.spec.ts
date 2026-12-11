@@ -1,10 +1,14 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
+import { 앱id } from './helpers/app.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
+import { 요소글자빨간가 } from './helpers/png.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 새게시물새로열기 } from './helpers/compose.helper.js';
 import { 글쓰기화면 } from './pages/compose.page.js';
+
+const 투표옵션영역 = 앱id('poll_options');
 
 const FN_COMPOSE_021 = defineCase({
   tcId: 'MDA-FN-COMPOSE-021',
@@ -21,7 +25,7 @@ const FN_COMPOSE_021 = defineCase({
 
 const FN_COMPOSE_022 = defineCase({
   tcId: 'MDA-FN-COMPOSE-022',
-  name: '[새 게시물] 화면 투표 옵션 2에 51자 입력 시 [게시] 버튼이 비활성화된다',
+  name: '[새 게시물] 화면 투표 옵션 2에 51자 입력 시 [게시] 버튼은 활성화 상태로 남고 투표 옵션 2 입력칸이 오류 테두리로 표시된다',
   platforms: ['android'],
   precondition: ['일반 회원 로그인 상태; [새 게시물] 화면; 본문 입력칸에 "QA 투표" 입력 상태; [투표 추가] 켬 상태; 투표 옵션 1에 "사과" 입력 상태'],
   techniques: ['경계값 분석'],
@@ -88,7 +92,9 @@ test(procedure, async ({ driver }) => {
       await 글쓰기.투표.옵션넣기(1, '사과');
       await verify('[새 게시물] 화면 투표 옵션 1에 "사과"가 표시된다', await 글쓰기.투표.옵션읽기(1), '사과', { blocker: true });
       await 글쓰기.투표.옵션넣기(2, '가'.repeat(51));
-      await verify('[게시] 버튼이 비활성화된다', await 글쓰기.게시켜졌나(), false);
+      const 게시켜짐 = await 글쓰기.게시켜졌나();
+      const 오류테두리 = await 요소글자빨간가(driver, 투표옵션영역);
+      await verify('[게시] 버튼은 활성화 상태로 남고 투표 옵션 2 입력칸이 오류 테두리로 표시된다', 게시켜짐 && 오류테두리, true);
     });
   });
 

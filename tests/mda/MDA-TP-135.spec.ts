@@ -1,7 +1,8 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
+import { 스크롤해서찾기 } from '@platform/kit/parts';
 import { z } from 'zod';
 
-import { 거른글본문들, 남의프로필열기, 프로필글자까지굴리기 } from './helpers/profile.helper.js';
+import { 거른글본문들, 남의프로필열기 } from './helpers/profile.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 프로필화면 } from './pages/profile.page.js';
@@ -60,6 +61,16 @@ export const procedure = defineProcedure({
 test(procedure, async ({ driver }) => {
   const 프로필 = new 프로필화면(driver);
 
+  const 고정글아래글자보이나 = async (글자: string): Promise<boolean> => {
+    try {
+      await 스크롤해서찾기(driver, 'Pinned', { 목록: 'list', 최대: 6 });
+      return await (await 스크롤해서찾기(driver, 글자, { 목록: 'list', 최대: 6 })).isDisplayed();
+    } catch (err) {
+      if (err instanceof Error && err.message.includes('굴려도 찾지 못했다')) return false;
+      throw err;
+    }
+  };
+
   await test.cleanup('치울 것 없음(프로필을 열어 보기만 한다)', async () => {});
 
   await test.step('홈 화면 진입', async () => {
@@ -89,8 +100,9 @@ test(procedure, async ({ driver }) => {
 
   await test.case(UI_PROFILE_019, async () => {
     await test.step('고정 글 아래로 스크롤', async () => {
+      await 남의프로필열기(driver, 'hana_photo');
       await verify('[남의 프로필] 화면이 노출된다', await 프로필.떴나(), true, { blocker: true });
-      await verify('[View all pinned posts] 버튼이 노출된다', await 프로필글자까지굴리기(driver, 'View all pinned posts'), true);
+      await verify('[View all pinned posts] 버튼이 노출된다', await 고정글아래글자보이나('View all pinned posts'), true);
     });
   });
 

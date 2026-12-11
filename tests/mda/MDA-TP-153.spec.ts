@@ -62,7 +62,7 @@ const FN_EXPLORE_011 = defineCase({
 });
 const FN_EXPLORE_012 = defineCase({
   tcId: 'MDA-FN-EXPLORE-012',
-  name: '[검색 입력] 화면 검색 입력칸에 "카페" 입력 시 [#카페가 포함된 게시물들] 줄이 노출된다',
+  name: '[검색 입력] 화면 검색 입력칸에 "카페" 입력 시 해시태그 줄은 노출되지 않고 ["카페"가 포함된 게시물들] 줄이 노출된다',
   platforms: ['android'],
   precondition: ['일반 회원 로그인 상태; 검색 입력 화면'],
   params: z.object({}),
@@ -78,7 +78,7 @@ const FN_EXPLORE_013 = defineCase({
 });
 const FN_EXPLORE_014 = defineCase({
   tcId: 'MDA-FN-EXPLORE-014',
-  name: '[검색 입력] 화면 검색 입력칸에 "hana_photo@mastodon.maxihan.com" 입력 시 [@hana_photo@mastodon.maxihan.com로 이동] 줄이 노출된다',
+  name: '[검색 입력] 화면 검색 입력칸에 "hana_photo@mastodon.maxihan.com" 입력 시 [@hana_photo로 이동] 줄이 노출된다',
   platforms: ['android'],
   precondition: ['일반 회원 로그인 상태; 검색 입력 화면'],
   params: z.object({}),
@@ -177,7 +177,11 @@ test(procedure, async ({ driver }) => {
       await 검색입력열기(driver);
       await verify('[검색 입력] 화면이 노출된다', await 검색.떴나(), true, { blocker: true });
       await 검색.검색어넣기('카페');
-      await verify('[#카페가 포함된 게시물들] 줄이 노출된다', await 검색.제안줄보이나('#카페가 포함된 게시물들', 15_000), true);
+      await verify(
+        '해시태그 줄은 노출되지 않고 ["카페"가 포함된 게시물들] 줄이 노출된다',
+        (await 검색.제안줄보이나('“카페”가 포함된 게시물들', 15_000)) && !(await 검색.제안줄보이나('#카페가 포함된 게시물들', 0)),
+        true,
+      );
     });
   });
 
@@ -195,7 +199,7 @@ test(procedure, async ({ driver }) => {
       await 검색입력열기(driver);
       await verify('[검색 입력] 화면이 노출된다', await 검색.떴나(), true, { blocker: true });
       await 검색.검색어넣기('hana_photo@mastodon.maxihan.com');
-      await verify('[@hana_photo@mastodon.maxihan.com로 이동] 줄이 노출된다', await 검색.제안줄보이나('@hana_photo@mastodon.maxihan.com로 이동', 15_000), true);
+      await verify('[@hana_photo로 이동] 줄이 노출된다', await 검색.제안줄보이나('@hana_photo로 이동', 15_000), true);
     });
   });
 
