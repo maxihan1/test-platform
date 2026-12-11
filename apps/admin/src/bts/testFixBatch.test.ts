@@ -334,6 +334,17 @@ describe.skipIf(연결 === undefined)('테스트 수정 묶음', () => {
     expect((await 요청(id!)).discarded_at).not.toBeNull();
   });
 
+  it('사람이 다시 옮긴 이슈가 앞 회차와 같은 이유로 또 실패해도 [QA 검토]로 복원한다', async () => {
+    const 결과 = { testFix: { summary: '', reruns: 0, cases: [{ tcId: 'XQH-FN-002', outcome: 'NOT_FOUND', note: '버튼이 없어요' }] } };
+    for (const 정각 of [1, 2]) {
+      await 대기('DM-2', 'XQH-FN-002');
+      const [id] = await 정각묶기(답(), 한시간뒤(정각));
+      await pool.query(`UPDATE authoring_request SET status = 'DONE', result = $2 WHERE id = $1`, [id, 결과]);
+      await 테스트수정점검(답());
+    }
+    expect((await 보낼것('DM-2')).map((r) => r.kind)).toEqual(['TRANSITION', 'ASSIGN', 'COMMENT', 'TRANSITION', 'ASSIGN', 'COMMENT']);
+  });
+
   it('묶은 뒤 사람이 이슈를 모두 옮겨 줄이 다 그만둬진 채 PR 없이 완료되면 점검이 요청을 삭제한다 — 다음 묶기가 기다리지 않게', async () => {
     await 대기('DM-1', 'XQH-FN-001');
     const [id] = await 정각묶기(답(), 한시간뒤());
