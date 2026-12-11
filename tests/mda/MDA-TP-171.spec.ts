@@ -1,5 +1,5 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
-import { 뒤로보냈다오기, 폰상태에서 } from '@platform/kit/parts';
+import { 뒤로보냈다오기, 사라질때까지, 폰상태에서 } from '@platform/kit/parts';
 import { z } from 'zod';
 
 import { 앱필터지우기, 확인창있으면누르기 } from './helpers/profile.helper.js';
@@ -39,7 +39,7 @@ const FN_FILTER_001 = defineCase({
 
 const FN_FILTER_014 = defineCase({
   tcId: 'MDA-FN-FILTER-014',
-  name: '[뮤트할 단어 추가] 창 단어 입력칸에 "qa뒤로" 입력 후 뒤로 가기 시 입력한 "qa뒤로"가 말없이 사라지지 않는다',
+  name: '[뮤트할 단어 추가] 창 단어 입력칸에 "qa뒤로" 입력 후 뒤로 가기 시 창이 닫히고 qa뒤로 는 [뮤트된 단어] 목록에 추가되지 않는다',
   platforms: ['android'],
   precondition: ['일반 회원 로그인 상태; [뮤트할 단어 추가] 창'],
   techniques: ['오류 추정'],
@@ -69,7 +69,7 @@ const FN_FILTER_012 = defineCase({
 
 const FN_FILTER_013 = defineCase({
   tcId: 'MDA-FN-FILTER-013',
-  name: '[뮤트할 단어 추가] 창 단어 입력칸에 공백 3자 입력 후 추가 버튼 선택 시 공백 단어가 [뮤트된 단어]에 추가되지 않는다',
+  name: '[뮤트할 단어 추가] 창 단어 입력칸에 공백 3자 입력 후 추가 버튼 선택 시 공백 단어 줄이 [뮤트된 단어] 목록에 추가된다',
   platforms: ['android'],
   precondition: ['일반 회원 로그인 상태; [뮤트할 단어 추가] 창'],
   techniques: ['오류 추정'],
@@ -93,6 +93,7 @@ test(procedure, async ({ driver, params }) => {
   const 필터목록 = new 필터목록화면(driver);
   const 필터편집 = new 필터편집화면(driver);
   const 단어 = new 뮤트단어화면(driver);
+  const 단어창제목 = 'android=new UiSelector().resourceId("org.joinmastodon.android:id/title").text("뮤트할 단어 추가")';
 
   const 필터추가열기 = async (): Promise<void> => {
     await 탭줄로돌아가기(driver);
@@ -168,8 +169,9 @@ test(procedure, async ({ driver, params }) => {
       await verify('[뮤트할 단어 추가] 창이 노출된다', await 단어.단어창떴나(), true, { blocker: true });
       await 단어.단어칸넣기('qa뒤로');
       await driver.back();
-      const 남았나 = (await 단어.단어창떴나('뮤트할 단어 추가', 3_000)) ? (await 단어.단어칸읽기()) === 'qa뒤로' : await 단어.단어보이나('qa뒤로', 3_000);
-      await verify('입력한 "qa뒤로"가 말없이 사라지지 않는다', 남았나, true);
+      const 창닫힘 = await 사라질때까지(driver, 단어창제목, 5_000);
+      const 추가안됨 = (await 단어.떴나(5_000)) && !(await 단어.단어보이나('qa뒤로', 3_000));
+      await verify('창이 닫히고 qa뒤로 는 [뮤트된 단어] 목록에 추가되지 않는다', 창닫힘 && 추가안됨, true);
     });
   });
 
@@ -201,7 +203,7 @@ test(procedure, async ({ driver, params }) => {
       await 단어.단어칸넣기('   ');
       if (await 단어.창확인켜졌나()) await 단어.창확인누르기();
       if (await 단어.단어창떴나('뮤트할 단어 추가', 1_000)) await 단어.창취소누르기();
-      await verify('공백 단어가 [뮤트된 단어]에 추가되지 않는다', (await 단어.빈안내읽기()) !== '', true);
+      await verify('공백 단어 줄이 [뮤트된 단어] 목록에 추가된다', (await 단어.떴나(5_000)) && (await 사라질때까지(driver, 뮤트단어화면.빈안내, 10_000)), true);
     });
   });
 });

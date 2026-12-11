@@ -148,6 +148,7 @@ test(procedure, async ({ driver }) => {
       await verify('[구성원 추가] 버튼이 노출된다', await 구성원.추가버튼보이나(), true);
       await 구성원.옵션더보기누르기();
       await verify('[선택] 버튼이 노출된다', await 뜨는메뉴항목보이나(driver, '선택'), true);
+      await verify('[전체 선택] 버튼이 노출된다', await 뜨는메뉴항목보이나(driver, '전체 선택'), true);
     });
     await test.step('[선택] 버튼 선택 후 첫 구성원 선택', async () => {
       await 뜨는메뉴항목누르기(driver, '선택');
@@ -155,7 +156,6 @@ test(procedure, async ({ driver }) => {
       await verify('[리스트 구성원] 목록에 구성원이 1명 이상 있다', 첫구성원 !== '', true, { blocker: true });
       await 구성원.구성원누르기(첫구성원.replace(/^@/, ''));
       await verify('"1개 선택됨" 문구가 노출된다', await 구성원.선택모드제목읽기(), '1개 선택됨');
-      await verify('[전체 선택] 버튼이 노출된다', await 뜨는메뉴항목보이나(driver, '전체 선택'), true);
     });
     await test.step('구성원 선택 상태에서 [제거] 선택', async () => {
       await 구성원.선택삭제누르기();

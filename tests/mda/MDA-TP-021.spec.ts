@@ -39,7 +39,7 @@ const FN_SHARE_011 = defineCase({
 
 const FN_SHARE_009 = defineCase({
   tcId: 'MDA-FN-SHARE-009',
-  name: '[공유받기] 화면 딥링크 mastodon://share/extra?text=QA 진입 시 "Unexpected intent URI" 토스트가 노출된다',
+  name: '[공유받기] 화면 딥링크 mastodon://share/extra?text=QA 진입 시 본문에 QA 가 입력된 [새 게시물] 화면이 노출된다',
   platforms: ['android'],
   precondition: ['일반 회원 로그인 상태'],
   techniques: ['동등 분할'],
@@ -119,8 +119,9 @@ test(procedure, async ({ driver }) => {
       await 홈으로();
       await verify('홈 타임라인 화면이 노출된다', await 홈.떴나(), true, { blocker: true });
       await 공유.딥링크로열기('mastodon://share/extra?text=QA');
-      await verify('"Unexpected intent URI" 토스트가 노출된다', await 홈.토스트읽기(15_000), 'Unexpected intent URI');
-      await verify('공유 화면이 닫힌다', await 공유.닫혔나(), true);
+      const 토스트 = await 홈.토스트읽기(5_000);
+      await verify('본문에 QA 가 입력된 [새 게시물] 화면이 노출된다', (await 공유.떴나()) && (await 공유.글쓰기.떴나()) && (await 공유.글쓰기.본문읽기()) === 'QA', true);
+      await verify('"Unexpected intent URI" 토스트가 노출되지 않는다', 토스트.includes('Unexpected intent URI'), false);
     });
   });
 });

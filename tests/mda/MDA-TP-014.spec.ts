@@ -1,9 +1,9 @@
 import { defineCase, defineProcedure, test, verify, 폰에파일넣기 } from '@platform/kit';
-import { 뒤로보냈다오기, 보이나 } from '@platform/kit/parts';
+import { 뒤로보냈다오기, 뜰때까지, 스크롤해서찾기 } from '@platform/kit/parts';
 import { z } from 'zod';
 
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
-import { 글읽기 } from './helpers/app.helper.js';
+import { 글읽기, 앱id } from './helpers/app.helper.js';
 import { 계정꺼내기, 내글비우기 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 게시뒤글쓰기닫힐때까지, 내프로필글수, 새게시물새로열기, 홈첫화면으로 } from './helpers/compose.helper.js';
@@ -129,6 +129,19 @@ test(procedure, async ({ driver, params }) => {
     await 대체.떴나();
   };
 
+  const 글사진설명보이나 = async (본문: string, 설명: string): Promise<boolean> => {
+    const 사진 = `android=new UiSelector().descriptionContains(${JSON.stringify(설명)})`;
+    try {
+      await 스크롤해서찾기(driver, 본문, { 목록: 'list', 최대: 8 });
+    } catch (err) {
+      if (err instanceof Error && err.message.includes('굴려도 찾지 못했다')) return false;
+      throw err;
+    }
+    if (await 뜰때까지(driver, 사진, 3_000)) return true;
+    await driver.swipe({ direction: 'up', percent: 0.3, duration: 1_500, scrollableElement: driver.$(앱id('list')) });
+    return 뜰때까지(driver, 사진, 10_000);
+  };
+
   await test.cleanup('올린 "QA MDA-TP-014" · "QA 대체" 글 삭제 · [대체 텍스트 리마인더 추가] 끔으로 되돌리기', async () => {
     await 내글비우기(회원, 'QA MDA-TP-014');
     await 내글비우기(회원, 'QA 대체');
@@ -197,7 +210,7 @@ test(procedure, async ({ driver, params }) => {
       await 글쓰기.게시누르기();
       await 게시뒤글쓰기닫힐때까지(driver);
       await 내프로필글수(driver, 'QA 대체 저장');
-      await verify('게시된 글 사진의 대체 텍스트가 "QA 설명"으로 표시된다', await 보이나(driver, 'android=new UiSelector().descriptionContains("QA 설명")'), true);
+      await verify('게시된 글 사진의 대체 텍스트가 "QA 설명"으로 표시된다', await 글사진설명보이나('QA 대체 저장', 'QA 설명'), true);
     });
   });
 

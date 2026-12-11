@@ -4,7 +4,6 @@ import { z } from 'zod';
 
 import { 로그인서버고르고다음, 서버고르기맞추기, 앱안브라우저떴나 } from './helpers/signup.helper.js';
 import { 시작화면열기 } from './helpers/start.helper.js';
-import { 서버고르기화면 } from './pages/server-pick.page.js';
 import { 시작화면 } from './pages/start.page.js';
 
 const FN_LOGIN_008 = defineCase({
@@ -37,7 +36,6 @@ export const procedure = defineProcedure({
 
 test(procedure, async ({ driver }) => {
   const 시작 = new 시작화면(driver);
-  const 서버 = new 서버고르기화면(driver);
   const 시스템토스트 = '//android.widget.Toast';
 
   const 브라우저까지가기 = async (): Promise<boolean> => {
@@ -66,7 +64,7 @@ test(procedure, async ({ driver }) => {
       await verify('[앱 안 브라우저] 화면이 노출된다', await 브라우저까지가기(), true, { blocker: true });
       await 딥링크열기(driver, 'org.joinmastodon.android-auth://callback');
       const 토스트 = await 토스트글(driver, 시스템토스트, 5_000);
-      await verify('새 화면이나 토스트가 노출되지 않는다', 토스트 === '' && (await 서버.로그인경로떴나()), true);
+      await verify('새 화면이나 토스트가 노출되지 않는다', 토스트 === '' && (await 앱안브라우저떴나(driver, 5_000)), true);
     });
   });
 });

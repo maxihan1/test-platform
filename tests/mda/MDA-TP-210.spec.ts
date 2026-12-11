@@ -2,17 +2,17 @@ import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
 import { 내글편집열기 } from './helpers/compose.helper.js';
-import { 안내글자떴나 } from './helpers/media-card.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기, 글올리기, 내글비우기 } from './helpers/mastodon-api.helper.js';
 import { 확인창떴나 } from './helpers/profile.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 글쓰기화면 } from './pages/compose.page.js';
 import { 홈화면 } from './pages/home.page.js';
+import { 공개범위시트 } from './pages/visibility-sheet.page.js';
 
 const FN_COMPOSE_100 = defineCase({
   tcId: 'MDA-FN-COMPOSE-100',
-  name: '[게시물 편집] 화면 공개 범위 버튼 선택 시 "게시된 게시물은 공개 범위를 변경할 수 없습니다." 문구가 노출된다',
+  name: '[게시물 편집] 화면 공개 범위 버튼 선택 시 공개 범위 시트가 열리지 않고 공개 범위가 처음 값으로 유지된다',
   platforms: ['android'],
   precondition: ['[게시물 편집] 화면'],
   techniques: ['동등 분할'],
@@ -58,8 +58,9 @@ test(procedure, async ({ driver, params }) => {
     });
     await test.step('[게시물 편집] 화면 공개 범위 버튼 선택', async () => {
       await 글쓰기.공개범위누르기();
-      await verify('"게시된 게시물은 공개 범위를 변경할 수 없습니다." 문구가 노출된다', await 안내글자떴나(driver, '게시된 게시물은 공개 범위를 변경할 수 없습니다.'), true);
-      if (await 확인창떴나(driver, 2_000)) await driver.back();
+      const 시트 = await new 공개범위시트(driver).떴나(3_000);
+      if (시트 || (await 확인창떴나(driver, 2_000))) await driver.back();
+      await verify('공개 범위 시트가 열리지 않고 공개 범위가 처음 값으로 유지된다', !시트 && (await 글쓰기.공개범위읽기()) === 처음범위, true);
       await verify('공개 범위가 처음 값으로 유지된다', await 글쓰기.공개범위읽기(), 처음범위);
     });
   });

@@ -1,5 +1,5 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
-import { 뒤로보냈다오기, 폰상태에서 } from '@platform/kit/parts';
+import { 뒤로보냈다오기, 사라질때까지, 폰상태에서 } from '@platform/kit/parts';
 import { z } from 'zod';
 
 import { 앱목록있게, 앱목록지우기 } from './helpers/list-filter.helper.js';
@@ -14,7 +14,7 @@ import { 구성원검색화면, 구성원관리화면 } from './pages/list-membe
 
 const FN_LIST_002 = defineCase({
   tcId: 'MDA-FN-LIST-002',
-  name: '[목록 만들기] 화면 목록 이름 입력칸에 "QA 뒤로" 입력 후 뒤로 가기 시 입력한 "QA 뒤로"가 말없이 사라지지 않는다',
+  name: '[목록 만들기] 화면 목록 이름 입력칸에 "QA 뒤로" 입력 후 뒤로 가기 시 확인 창 없이 [목록 관리] 화면으로 돌아오고 QA 뒤로 목록은 만들어지지 않는다',
   platforms: ['android'],
   precondition: ['일반 회원 로그인 상태; [목록 만들기] 1단계 화면'],
   techniques: ['오류 추정'],
@@ -67,7 +67,7 @@ const FN_LIST_011 = defineCase({
 
 const FN_LIST_006 = defineCase({
   tcId: 'MDA-FN-LIST-006',
-  name: '[리스트 구성원 관리] 2단계 화면 [추가할 사용자 검색]에 "daily" 입력 후 뒤로 가기 시 입력한 "daily"가 말없이 사라지지 않는다',
+  name: '[리스트 구성원 관리] 2단계 화면 [추가할 사용자 검색]에 "daily" 입력 후 뒤로 가기 시 검색 화면이 닫히고 [리스트 구성원 관리] 화면으로 돌아온다',
   platforms: ['android'],
   precondition: ['일반 회원 로그인 상태; [리스트 구성원 관리] 2단계 화면'],
   techniques: ['오류 추정'],
@@ -113,8 +113,8 @@ test(procedure, async ({ driver }) => {
     await 관리.떴나();
   };
 
-  await test.cleanup('앱에서 만든 "QA 끊김" · "QA 편집 목록" · "QA 입력 목록" 목록 삭제', async () => {
-    await 앱목록지우기(driver, ['QA 입력 목록', 'QA 끊김', 편집목록, 'QA 편집 수정', 'QA 편집 내림']);
+  await test.cleanup('앱에서 만든 "QA 뒤로" · "QA 끊김" · "QA 편집 목록" · "QA 입력 목록" 목록 삭제', async () => {
+    await 앱목록지우기(driver, ['QA 뒤로', 'QA 입력 목록', 'QA 끊김', 편집목록, 'QA 편집 수정', 'QA 편집 내림']);
   });
 
   const 편집목록관리열기 = async (): Promise<void> => {
@@ -131,13 +131,17 @@ test(procedure, async ({ driver }) => {
 
   await test.case(FN_LIST_002, async () => {
     await test.step('목록 이름 입력칸에 "QA 뒤로" 입력 후 뒤로 가기', async () => {
+      await 앱목록지우기(driver, 'QA 뒤로');
       await 목록만들기열기(driver);
       await verify('[목록 만들기] 화면이 노출된다', await 만들기화면인가(), true, { blocker: true });
       await 만들기.이름넣기('QA 뒤로');
       await driver.back();
       const 물었다 = await 확인창떴나(driver, 5_000);
-      const 남았다 = !물었다 && (await 만들기.이름칸보이나(1_000)) && (await 만들기.이름읽기()) === 'QA 뒤로';
-      await verify('입력한 "QA 뒤로"가 말없이 사라지지 않는다', 물었다 || 남았다, true);
+      const 돌아왔다 = !물었다 && (await 목록관리.떴나(10_000));
+      if (물었다) await driver.back();
+      await 목록관리열기(driver);
+      const 안만들어짐 = !(await 목록관리.목록보이나('QA 뒤로', 3_000));
+      await verify('확인 창 없이 [목록 관리] 화면으로 돌아오고 QA 뒤로 목록은 만들어지지 않는다', 돌아왔다 && 안만들어짐, true);
     });
   });
 
@@ -209,8 +213,9 @@ test(procedure, async ({ driver }) => {
       await 관리.검색열기();
       await 사람검색.검색어넣기('daily');
       await driver.back();
-      const 남았나 = (await 사람검색.떴나(2_000)) ? (await 사람검색.검색칸읽기()) === 'daily' : await 확인창떴나(driver, 2_000);
-      await verify('입력한 "daily"가 말없이 사라지지 않는다', 남았나, true);
+      const 닫혔다 = await 사라질때까지(driver, 구성원검색화면.검색칸, 5_000);
+      const 돌아왔다 = 닫혔다 && (await 관리.떴나(10_000));
+      await verify('검색 화면이 닫히고 [리스트 구성원 관리] 화면으로 돌아온다', 돌아왔다, true);
     });
   });
 

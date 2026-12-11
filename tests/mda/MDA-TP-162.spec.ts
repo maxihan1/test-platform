@@ -2,7 +2,7 @@ import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
 import { 안드로이드버전 } from './helpers/app.helper.js';
-import { 디스플레이열기 } from './helpers/profile.helper.js';
+import { 디스플레이설정되돌리기, 디스플레이열기 } from './helpers/profile.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 디스플레이화면 } from './pages/display.page.js';
@@ -87,7 +87,9 @@ export const procedure = defineProcedure({
 test(procedure, async ({ driver }) => {
   const 화면 = new 디스플레이화면(driver);
 
-  await test.cleanup('치울 것 없음(디스플레이 설정을 보기만 한다)', async () => {});
+  await test.cleanup('테마 · [열람 주의 표시] · [게시물 상호작용 수]를 기본값으로 되돌리기', async () => {
+    await 디스플레이설정되돌리기(driver);
+  });
 
   await test.step('홈 화면 진입', async () => {
     await 홈에들어가기(driver);

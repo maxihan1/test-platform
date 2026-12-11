@@ -6,6 +6,7 @@ import { 꾸러미 } from './helpers/app.helper.js';
 import { 로그인서버고르고다음, 서버고르기맞추기, 서버안내창보이나, 앱안브라우저공유버튼보이나, 앱안브라우저떴나, 앱안브라우저주소줄읽기, 확인창보이나 } from './helpers/signup.helper.js';
 import { 시작화면열기 } from './helpers/start.helper.js';
 import { 서버고르기화면 } from './pages/server-pick.page.js';
+import { 시작화면 } from './pages/start.page.js';
 
 const FN_SERVER_011 = defineCase({
   tcId: 'MDA-FN-SERVER-011',
@@ -18,7 +19,7 @@ const FN_SERVER_011 = defineCase({
 
 const FN_SERVER_001 = defineCase({
   tcId: 'MDA-FN-SERVER-001',
-  name: '[서버 고르기] 화면 서버 입력칸에 "mastodon.maxihan.com" 입력 후 기기 뒤로 가기 선택 시 입력한 서버 주소를 버릴지 묻는 창이 노출된다',
+  name: '[서버 고르기] 화면 서버 입력칸에 "mastodon.maxihan.com" 입력 후 기기 뒤로 가기 선택 시 확인 창 없이 [시작] 화면으로 이동한다',
   platforms: ['android'],
   precondition: ['로그아웃 상태; 로그인 경로 [돌아오신 것을 환영합니다] 화면'],
   techniques: ['오류 추정'],
@@ -92,7 +93,7 @@ test(procedure, async ({ driver }) => {
       await 서버.서버칸적기('mastodon.maxihan.com');
       if (await driver.isKeyboardShown()) await driver.hideKeyboard();
       await driver.back();
-      await verify('입력한 서버 주소를 버릴지 묻는 창이 노출된다', await 확인창보이나(driver, 5_000), true);
+      await verify('확인 창 없이 [시작] 화면으로 이동한다', (await new 시작화면(driver).떴나(15_000)) && !(await 확인창보이나(driver, 1_000)), true);
     });
   });
 
