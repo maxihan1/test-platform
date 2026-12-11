@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { type 모델, type 행동, 입력읽기 } from './simInput.js';
 import { type 캐릭터작전, 돌리기여럿 } from './simMulti.js';
+import { 돌리기 } from './sim.js';
 
 const 모델 = (덧: Record<string, unknown> = {}): 모델 => {
   const m = 입력읽기({
@@ -73,6 +74,7 @@ describe('돌리기여럿', () => {
     const 주움 = (역할습관: boolean): number => 돌리기여럿(m, [공격수(m, { 역할습관 })]).행동기록.filter((x) => x.행동 === '줍기').length;
     expect(주움(false)).toBeGreaterThan(0);
     expect(주움(true)).toBe(0);
+    expect(돌리기({ ...m, 역할습관: true }, m.정책들[0]!).행동기록.filter((x) => x.행동 === '줍기')).toHaveLength(0);
   });
   it('둘이 같은 자리로 심으러 가지 않는다 — 다른 캐릭터가 놓으러 가는 자리 둘레는 빼고 다음 자리로 간다', () => {
     const m = 모델({ 재화: { 시작: 10 }, 설치물종류: [{ 이름: '탑', 레벨: [{ 값: 5, 사거리: 3, 공격력: 5, 간격: 2 }] }], 자리후보: [[50, 1], [30, 1]], 정책: [{ 조건: [], 행동: { 무엇: '놓기', 대상: '탑' } }, { 조건: [], 행동: { 무엇: '공격' } }] });

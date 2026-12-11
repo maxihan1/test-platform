@@ -38,7 +38,7 @@ describe('실제로 플레이할 칸과 따라갈 입력', () => {
     expect(갈.모델.문턱후보).toEqual({});
     expect(갈.모델.캐릭터.걷기속도).toBe(2);
     expect(갈.모델.팀).toEqual([{ 종류: '가', 공격: { 사거리: 1, 공격력: 10, 간격: 1 } }]);
-    expect(갈.모델).toMatchObject({ 줍기순서: a.줍기순서, 자리무게: a.자리무게 });
+    expect(갈.모델).toMatchObject({ 줍기순서: a.줍기순서, 자리무게: a.자리무게, 역할습관: true });
     expect(갈.모델.담당 !== undefined).toBe(a.담당 >= 0);
   });
 
