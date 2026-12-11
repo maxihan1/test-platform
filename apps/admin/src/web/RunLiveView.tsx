@@ -241,6 +241,8 @@ export function 실행중화면({
 }) {
   const t = use말();
   const [크게, set크게] = useState<string | null>(null);
+  // 휴대폰은 장면 아래 칸이 좁아 단계와 케이스 목록을 탭으로 하나씩 보인다. PC 는 탭을 숨기고 둘 다 보인다
+  const [케이스봄, set케이스봄] = useState(false);
   // 크게 보던 장면이 끝나면 저절로 돌아온다
   const 큰것 = 장면들.find((장) => 장.키 === 크게);
   // 크게 보던 장면이 사라지면 기억도 비운다. 같은 키의 장면이 다음에 오면 누르지 않았는데 크게 열렸다
@@ -253,7 +255,15 @@ export function 실행중화면({
   return (
     <div className={큰것 === undefined ? 'lv' : 'lv big'}>
       {큰것 !== undefined ? null : (
-        <div className="lv-left">
+        <div className={케이스봄 ? 'lv-left on-cases' : 'lv-left'}>
+          <div className="lv-tabs" role="tablist">
+            <button type="button" role="tab" aria-selected={!케이스봄} onClick={() => set케이스봄(false)}>
+              {t('단계')}
+            </button>
+            <button type="button" role="tab" aria-selected={케이스봄} onClick={() => set케이스봄(true)}>
+              {t('케이스 목록')}
+            </button>
+          </div>
           <div className="lv-sum">
             <div className="rl-row">
               <span>{t('{끝난} / {전체} 완료', { 끝난: 요약.pass + 요약.fail + 요약.na, 전체: 요약.전체 })}</span>

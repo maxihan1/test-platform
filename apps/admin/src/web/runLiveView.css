@@ -216,14 +216,109 @@
   margin-left: 0;
 }
 
-/* 휴대폰은 위아래로 쌓는다. 장면이 위로 온다 (§8.16 틀 · 점검표 D12) */
+/* 단계 · 케이스 목록 탭은 휴대폰에서만 선다. PC 는 둘 다 늘 보인다 */
+.lv-tabs {
+  display: none;
+}
+
+/* 휴대폰은 위아래로 쌓는다. 장면이 위로 온다 (§8.16 틀 · 점검표 D12).
+   390×844 에서 제목 168 · 바닥 184 · 장면 321px 이 먼저 자리를 가져가 단계 칸이 0px 이었다 (2026-12-11 사용자 "모바일에서 테스트 스텝이 안보인다").
+   그래서 제목 · 띠 · 바닥을 한 줄로 줄이고, 장면 칸은 앱 · 웹 · 게임 모두 같은 높이에 그림만 비율대로 맞춘다. 아래 칸은 단계와 케이스 목록을 탭으로 하나씩 보인다 */
 @media (max-width: 620px) {
   .lv {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 38vh minmax(0, 1fr);
+    grid-template-rows: 34vh minmax(0, 1fr);
+    gap: 10px;
+    /* 남은 높이만 쓴다. 내용 높이를 바탕으로 잡으면 케이스 목록이 길 때 위 띠가 눌려 잘렸다 */
+    flex-basis: 0;
   }
 
   .lv-right {
     order: -1;
+  }
+
+  .modal.frame:has(.lv) .frame-head {
+    flex-wrap: nowrap;
+    padding: 0 4px 6px 16px;
+  }
+
+  .modal.frame:has(.lv) .frame-title {
+    flex: 1 1 auto;
+    font-size: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .modal.frame:has(.lv) .frame-steps,
+  .modal.frame:has(.lv) .rl-note {
+    display: none;
+  }
+
+  .modal.frame:has(.lv) .modal-body {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .lv-band {
+    flex: none;
+    margin: 0;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 바닥은 한 줄이다. 중단 · 경과 · 닫기 */
+  .modal.frame:has(.lv) .modal-foot {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px 12px;
+  }
+
+  .modal.frame:has(.lv) .modal-foot .btn {
+    width: auto;
+    flex: none;
+  }
+
+  .modal.frame:has(.lv) .modal-foot .btn[data-first] {
+    margin-left: auto;
+  }
+
+  .lv-tabs {
+    flex: none;
+    display: flex;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .lv-tabs button {
+    flex: 1 1 0;
+    min-height: 40px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--ink-muted);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .lv-tabs [aria-selected='true'] {
+    color: var(--ink);
+    border-bottom-color: var(--accent-mark);
+  }
+
+  /* 단계 탭: 요약 · 케이스 목록을 접고 단계가 아래 칸을 다 쓴다 */
+  .lv-left:not(.on-cases) .lv-sum,
+  .lv-left:not(.on-cases) .lv-list,
+  .lv-left.on-cases .lv-steps {
+    display: none;
+  }
+
+  .lv-left .lv-list {
+    flex: 1 1 auto;
+    border-bottom: 0;
   }
 }
