@@ -48,6 +48,7 @@ export const 결정말: Record<string, string> = {
   '변경된 API 의 테스트를 다시 만듭니다': 'Rewrite the tests for the changed APIs',
   '변경된 API {수}건의 테스트를 다시 만듭니다': 'Rewrite the tests for {수} changed APIs',
   '테스트가 확인하지 않은 화면의 테스트를 만듭니다': 'Write tests for the screens no test checks',
+  '이름 없는 화면': 'Unnamed screen',
   '저장된 화면 기록을 쓰지 않고 처음부터 다시 탐색해 테스트를 만듭니다': 'Explore every screen again from scratch, ignoring saved screen records, and write tests',
   '저장된 화면 기록을 쓰지 않고 모든 화면을 처음부터 다시 탐색합니다': 'Every screen will be explored again from scratch, ignoring saved screen records',
   '애플리케이션이 변경돼 목록이 맞지 않으면 처음부터 다시 탐색합니다': 'If the application changed and this list looks wrong, explore again from scratch',
