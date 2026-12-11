@@ -520,6 +520,11 @@ a.sheet-row[aria-current='page'] {
   text-align: left;
 }
 
+/* PC 표의 숫자 오른쪽 정렬(td.r)이 카드에 남으면 칸 이름과 값이 오른쪽 끝에 흩어진다 */
+.ph tbody td.r {
+  text-align: left;
+}
+
 .ph td[data-label]::before,
 .ph tbody th[data-label]::before {
   content: attr(data-label);
