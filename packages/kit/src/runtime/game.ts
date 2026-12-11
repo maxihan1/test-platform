@@ -145,6 +145,7 @@ export async function openGame(
   const 다시켜기전오류: 게임오류[][] = [];
   const 누르기 = game.touchDown.bind(game);
   const 떼기 = game.touchUp.bind(game);
+  const 키한번 = game.key.bind(game);
   const 키누르기 = game.keyDown.bind(game);
   const 키떼기 = game.keyUp.bind(game);
   const 마우스옮기기 = game.mouseMove.bind(game);
@@ -201,7 +202,14 @@ export async function openGame(
       모름 = false;
       눌린키.add(keys);
     },
-    keyUp: async (keys: string): Promise<void> => {
+    // key · keyUp 도 패드 번호(control-cli 0.29.0 { pad })를 받지 않는다 — 패드는 케이스 선언이 하나로 정한다
+    key: async (name: string, ...더: unknown[]): Promise<void> => {
+      const 옵션 = (더[0] ?? {}) as Record<string, unknown>;
+      if (더.length > 1 || typeof 옵션 !== 'object' || Array.isArray(옵션) || Object.keys(옵션).some((k) => k !== 'duration' && k !== 'power')) throw new 인자오류('key 는 키와 { duration, power } 만 받는다');
+      await 키한번(name, 옵션 as { duration?: number; power?: number });
+    },
+    keyUp: async (keys: string, ...더: unknown[]): Promise<void> => {
+      if (더.length > 0) throw new 인자오류('keyUp 은 키만 받는다');
       await 키떼기(keys);
       눌린키.delete(keys);
     },
