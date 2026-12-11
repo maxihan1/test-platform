@@ -283,12 +283,12 @@ describe('맨 위 다섯 칸', () => {
     expect(within(칸들).getAllByText('—')).toHaveLength(2);
   });
 
-  it('판정된 케이스(Pass · Fail)가 하나도 없으면 최근 실행 결과가 0.0% 가 아니라 「—」다 — 전부 Not tested 라 통과율이 없다', async () => {
+  it('최근 실행 결과가 전부 Not tested 면 0.0% 로 보인다. 통과율 분모에 Not tested 가 든다', async () => {
     읽기를(응답({ project: 요약({ apps: [앱하나(1, 'ZDA 결제', 'SCREEN', { last: 건(0, 0, 395) })] }) }));
     render(<Dashboard 서비스열기={() => {}} {...기본재료} />);
     const 칸들 = await screen.findByRole('region', { name: '프로젝트 요약' });
     const 칸 = within(칸들).getByText('최근 실행 결과').closest('.dash-stat')!;
-    expect(칸.querySelector('.v')?.textContent).toBe('—');
+    expect(칸.querySelector('.v .sr-only')?.textContent).toBe('0.0');
   });
 });
 
