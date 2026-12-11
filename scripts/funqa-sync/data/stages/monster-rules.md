@@ -173,6 +173,15 @@ RangeAttackTime 8 · AttackRange 8 인 타입(56종, 모두 `*_MonsterRangeDevil
 
 죽을 때 소환하는 타입: SLIME(5) 35종(`*_MonsterSlimeData_WaveN`, 2마리 소환), MIMIC(3) 16종(`*_MonsterMimicData_Wave N`, 1마리 소환). 전체 목록은 `il/out/build_monsters.txt` 에 있어요.
 
+## 9. 인원수 (12-11 · FQS-F1-02)
+
+시작 인원수는 `BossroomManager.StartPlayerNum`(정적 필드 · `CaptureStartPlayerNum` 이 판 시작 때 정한다)이에요.
+
+- 적 체력: `MonsterNetworkHP.OnNetworkSpawn` 이 나올 때 `MonsterTypeData.MaxHP` 에 인원수 배율을 곱해요. 1인 1배 · 2인 1.5배(`ldc.r4 1.5`) · 3인 1.75배(`ldc.r4 1.75`) · 4인 2배(`ldc.r4 2`)이고 `conv.i4` 로 정수로 버려요. 그 밖의 인원은 1배예요. 죽을 때 소환된 적도 같은 길로 나와요
+- 웨이브 사이 쉬는 시간: `MonsterSpawner.TimerUpdateServerRPC` 가 `WaitTime = BreakTimes[Clamp(StartPlayerNum - 1, 0, BreakTimes.Length - 1)]` 로 잡아요. `BreakTimes` 는 맵(장면) 출현기 값이라 빌드 데이터에 없어요. 계산 파일의 쉬는초는 1인 값 하나뿐이라, 실제 플레이(`real.ts`)가 판에 들어갈 때 배열을 읽어 기록 `쉬는시간` 에 남겨요
+- 투표 웨이브: `MonsterSpawner.IsWaveSkipped` 는 `WaveData.IsVoteWave` 이고 `GlobalSetting.IsVoteModeAvailable(StartPlayerNum)` 이 false 면 건너뛰어요. 이 빌드의 `IsVoteModeAvailable`(`Crawler.Utils.dll`)은 늘 false 를 돌려줘서, 투표 웨이브는 인원수와 상관없이 늘 건너뛰어요(맵 모델 웨이브에도 없어요)
+- 모델: 세계 코드(`build-stages.ts` `세계글고치기` 4번)가 모델 `인원`(기본 1)으로 체력 배율을 곱해요
+
 ## 확인 못 한 것
 
 - 슬라임 · 미믹이 소환하는 프리팹(`MonsterAI.DeathSpawns`)의 MonsterTypeData. build.json 에 프리팹의 MonsterAI 필드가 없어서 4절의 짝은 이름으로 짐작한 거예요.

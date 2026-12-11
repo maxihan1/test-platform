@@ -29,6 +29,10 @@ await game.watch('/Lumikantle', 'Lumikantle.LumikantleHP.Value').catch(() => und
 await game.watch("//*[@name='MonsterSpawner']", 'MonsterSpawner.MonsterNumber.Value').catch(() => undefined);
 // 고기 수가 바뀐 시각 — 실제 수입이 걷는 중 · 줍기 · 웨이브 끝 가운데 언제 들어오나 가른다(12-11 실제 수입 약 170 vs 재현 시뮬 30~44)
 await game.watch('/Player(Clone)', 'PlayerStatus.MeatNum.Value').catch(() => undefined);
+// 인원수별 웨이브 사이 쉬는 시간 — 게임은 BreakTimes[인원수 - 1] 을 쓴다(MonsterSpawner.TimerUpdateServerRPC). 계산 파일에는 1인 값 하나뿐이라 플레이마다 읽어 남긴다
+const 출현기 = "//*[@name='MonsterSpawner']";
+const 쉬는수 = Number(await game.get(출현기, 'MonsterSpawner.BreakTimes.Length').catch(() => 'NaN'));
+const 쉬는시간 = Number.isInteger(쉬는수) ? await Promise.all(Array.from({ length: 쉬는수 }, (_, i) => game.get(출현기, `MonsterSpawner.BreakTimes[${i}]`).then(Number).catch(() => null))) : null;
 const 손 = 손읽기(준, [b.정책]);
 if (typeof 손 === 'string') throw new Error(손);
 // 막힌 칸을 한 칸 부풀린 격자로 길을 낸다 — 길이 장애물 모서리를 스치면 캐릭터 몸이 걸린다
@@ -64,7 +68,7 @@ const 변화: { seq: number }[] = [];
 const 남기기 = async () => {
   const 새 = ((await game.changes(변화.at(-1)?.seq ?? 0).catch(() => ({ changes: [] }))) as { changes: { seq: number }[] }).changes;
   변화.push(...새);
-  writeFileSync(결과파일, JSON.stringify({ 시작: t0, 기록, 알림들, 이동기록, 근접기록, 심기기록, 표본, 변화, 나자리 }));
+  writeFileSync(결과파일, JSON.stringify({ 시작: t0, 맵, 쉬는시간, 기록, 알림들, 이동기록, 근접기록, 심기기록, 표본, 변화, 나자리 }));
 };
 // 적 · 식물 자리 표본(4초마다) — 시뮬과 적이 어디서 막히고 죽는지 비교한다(12-11 실제 2웨이브 적 27마리가 살아 있어도 세계수가 안 깎임)
 const 표본: { 초: number; 적: [number, number, number][]; 식물: [string, number, number, number, number?][] }[] = [];
