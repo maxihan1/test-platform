@@ -222,15 +222,18 @@ export async function 테스트수정PR열림(요청: { serviceId: number; param
   const 고친곳 = 고친것들.length === 0 ? null : new Map(await Promise.all(고친것들.map(async (c) => [c.tcId, await 요약가리기(뿌리번호, c.fix!.trim())] as const)));
   // 병합 전 재실행 · 이어서 작성이 다른 PR 로 끝났으면 그 PR 로 바꾼다 — 안 바꾸면 자동 병합 판정(testFixMerge.ts)이 새 PR 의 줄을 못 찾는다
   const 줄들 = (
-    await pool.query<{ id: string; tc_id: string }>(
-      `SELECT id, tc_id FROM bts_test_fix WHERE request_id = $1 AND issue_key IS NOT NULL AND (state = 'FIXING' OR (state = 'WAIT_MERGE' AND merge IS NULL)) ORDER BY id`,
+    await pool.query<{ id: string; tc_id: string; issue_key: string }>(
+      `SELECT id, tc_id, issue_key FROM bts_test_fix WHERE request_id = $1 AND issue_key IS NOT NULL AND (state = 'FIXING' OR (state = 'WAIT_MERGE' AND merge IS NULL)) ORDER BY id`,
       [뿌리번호],
     )
   ).rows;
+  // 자식이 어느 케이스 줄을 빠뜨렸을 때 — 이슈가 하나뿐이면 전체 요약이 그 이슈 것이라 그것을 쓰고, 여럿이면 다른 이슈 내용이 섞이지 않게 비워 둔다
+  const 한이슈 = new Set(줄들.map((r) => r.issue_key)).size <= 1;
+  const 빈자리 = (글: string) => (글 === '' && 한이슈 ? 요약 : 글);
   for (const 줄 of 줄들) {
     const 끝 = 끝들?.get(줄.tc_id) ?? { 끝: 'IN_PR' as const };
     if (끝.끝 === 'IN_PR') {
-      const 줄요약 = 고친곳 === null ? 요약 : (고친곳.get(줄.tc_id) ?? '');
+      const 줄요약 = 고친곳 === null ? 요약 : 빈자리(고친곳.get(줄.tc_id) ?? '');
       await pool.query(`UPDATE bts_test_fix SET pr_url = $2, summary = $3, state = 'WAIT_MERGE', updated_at = now() WHERE id = $1`, [줄.id, prUrl, 줄요약 === '' ? null : 줄요약]);
     } else {
       // PR 주소를 비워 둔다 — 반영 뒤 복원(제외복원)이 이 줄을 PR 에 들지 않은 줄로 찾는다
@@ -248,7 +251,7 @@ export async function 테스트수정PR열림(요청: { serviceId: number; param
   const 이슈요약 = (issueKey: string) =>
     고친곳 === null || !든이슈.includes(issueKey)
       ? 요약
-      : [...new Set(든줄.filter((r) => r.issue_key === issueKey).flatMap((r) => 고친곳.get(r.tc_id) ?? []))].join(' · ').slice(0, 요약상한);
+      : 빈자리([...new Set(든줄.filter((r) => r.issue_key === issueKey).flatMap((r) => 고친곳.get(r.tc_id) ?? []))].join(' · ').slice(0, 요약상한));
   const 키들 = 든이슈.length > 0 || 줄들.length > 0 ? 든이슈 : typeof 고침?.issueKey === 'string' ? [고침.issueKey] : [];
   const 기획서 = 기획서변경읽기(결과);
   const 필드 = (await pool.query<{ test_fix_field: string | null }>('SELECT test_fix_field FROM bts_link WHERE project_id = $1', [프로젝트])).rows[0]?.test_fix_field ?? null;

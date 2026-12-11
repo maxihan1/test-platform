@@ -277,7 +277,7 @@
    - 판정 형태는 §7 "테스트 수정 묶음" `result.testFix.files` 다
 7. **Issue Bunker 상태는 PR 반영 뒤에만 변경된다** (2026-12-11 사용자) — 대기 · 작성 · 반영 대기 동안 이슈는 [테스트 수정] 그대로이고 댓글만 단다
    - PR 이 열리면 이슈마다 "테스트 수정 PR 을 열었어요" 댓글과 필드를 남긴다(위 2 그대로)
-   - 댓글의 수정 내용은 PR 에 든 그 이슈 케이스의 것만 싣는다(`result.testFix.cases[].fix` · §7). 줄의 `summary` 도 그 케이스 것이다. 이전 버전은 묶음 전체의 수정 내용을 한 줄로 모든 이슈에 실어, 2026-12-11 MDI 묶음(#16607 · PR #1390)에서 MDQ-121 댓글에 MDQ-122 · 124 · 125 의 수정 내용까지 실렸다. `fix` 가 하나도 없는 이전 버전 에이전트 결과는 `summary` 를 그대로 쓴다
+   - 댓글의 수정 내용은 PR 에 든 그 이슈 케이스의 것만 싣는다(`result.testFix.cases[].fix` · §7). 줄의 `summary` 도 그 케이스 것이다. 이전 버전은 묶음 전체의 수정 내용을 한 줄로 모든 이슈에 실어, 2026-12-11 MDI 묶음(#16607 · PR #1390)에서 MDQ-121 댓글에 MDQ-122 · 124 · 125 의 수정 내용까지 실렸다. `fix` 가 하나도 없는 이전 버전 에이전트 결과는 `summary` 를 그대로 쓴다. 어느 이슈 · 줄에 `fix` 가 없으면 묶음의 이슈가 하나일 때만 `summary` 를 쓰고, 여럿이면 다른 이슈 내용이 섞이지 않게 수정 내용 없이 머리만 보낸다
    - PR 이 반영되면 반영된 케이스는 위 4 · 5 그대로 한 건 다시 실행하고 Pass 면 닫고 Fail 이면 복원한다
    - PR 에서 제외한 케이스(예산 초과 · 조건 미달 · 요구사항 없음)는 PR 이 반영된 뒤 복원하고 "사람 확인이 필요해요 — <까닭>" 댓글을 단다. PR 을 열지 않았으면 작성이 종료될 때 복원한다
    - 수정 전 실행에서 Pass 라 수정하지 않은 케이스(끝 FLAKY · 위 4 의 2)는 PR 에 들지 않는다. 그 줄은 `FLAKY` 로 종료하고 PR 에서 제외한 케이스처럼 복원하되 댓글은 "수정 전 실행에서 통과해 수정하지 않았어요. 흔들리는 테스트로 보여요"다. 묶음의 케이스가 모두 FLAKY 면 PR 이 없어 작성이 종료될 때 복원한다
@@ -783,7 +783,7 @@ POST /mcp
 #   — files 는 맡은 케이스가 든 케이스(프로시저) 파일마다 한 줄이다. 수정 전 Pass(FLAKY) · 수정할 곳 없음(NOT_FOUND)뿐인 파일은 줄 없이 cases 로만 싣고, 줄의 tcIds 는 그 파일에서 수정을 시도한 케이스다(TFB-F2). DROPPED 는 PR 에 들지 않은 파일이고 why 가 꼭 찬다. IN_PR 줄의 why 는 비었거나 EXPECTED_CHANGED(기획서 변경과 함께 기대 결과가 변경됨)다
 #   — autoMerge 는 IN_PR 줄이 하나 이상이고 모두 why 가 비었고 prdChanged 가 비었을 때만 true 다. held 는 IN_PR 줄의 why 를 모은 것이다(bts_test_fix.held 값 넷 안이다. BUDGET · NO_REQ 는 DROPPED 에만 쓴다)
 #   — cases(케이스마다 FIXED · FLAKY · NOT_FOUND — 게임 자동 수정이 이미 쓰는 형태)를 Issue Bunker 묶음도 싣는다. DROPPED 파일의 케이스는 NOT_FOUND 이고 note 가 제외 까닭이다
-#   — cases[].fix?: string(300자) — Issue Bunker 묶음의 그 케이스 수정 내용 한 줄(자식 결과 요약의 "테스트 고침: BTS <이슈 키> · RUN <runId> · <tcId> · 고친 곳: …" 줄. tcId 가 없는 줄은 그 이슈의 케이스에 단다). 서버가 이슈 댓글 · bts_test_fix.summary 에 그 이슈 · 그 케이스 것만 싣는다(§3.12 "테스트 수정 묶음" 7). summary 는 지금처럼 전체를 싣고, fix 가 하나도 없으면 서버가 summary 를 쓴다. 게임 자동 수정은 싣지 않는다
+#   — cases[].fix?: string(300자) — Issue Bunker 묶음의 그 케이스 수정 내용 한 줄(자식 결과 요약의 "테스트 고침: BTS <이슈 키> · RUN <runId> · <tcId> · 고친 곳: …" 줄. tcId 가 없는 줄은 그 이슈의 케이스에 단다. 한 케이스에 줄이 여럿이면 " · " 로 잇는다). 서버가 이슈 댓글 · bts_test_fix.summary 에 그 이슈 · 그 케이스 것만 싣는다(§3.12 "테스트 수정 묶음" 7). summary 는 지금처럼 전체를 싣고, fix 가 하나도 없으면 서버가 summary 를 쓴다. 게임 자동 수정은 싣지 않는다
 #     반영 완료 (2026-12-11, apps/admin/src/bts/gameFixShared.ts · testFix.ts · scripts/authoring-test-fix.ts)
 #   — 형태가 틀리면 지금처럼 400 BAD_RESULT { detail: 'testFix' } 다. files 가 없는 결과는 이전 버전 에이전트로 보고 PR 하나를 통째로 판정한다(지금 규칙)
 # 자동 수정 표시 응답(GET /api/catalog/cases autoFix · /:tcId autoFix · GET /api/runs/:runId/failures autoFix · autoFixing)의 state 에 QUEUED 가 는다

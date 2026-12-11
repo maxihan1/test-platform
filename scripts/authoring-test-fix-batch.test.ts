@@ -247,17 +247,18 @@ describe('result.testFix · 되묻기 · 받아들임 · 공용 파일', () => {
       '테스트 고침: BTS MDA-101 · RUN 7 · MDA-FN-001 · 고친 곳: 버튼 이름',
       '- 테스트 고침: BTS MDA-101 · RUN 7 · `MDA-FN-002` · 고친 곳: 기다리기',
       '테스트 고침: BTS MDA-102 · 고친 곳 경계 값',
+      '테스트 고침: BTS MDA-101 · RUN 7 · MDA-FN-001 · 고친 곳: 이름 확인 추가',
       ...['MDA-FN-001', 'MDA-FN-002', 'MDA-FN-003'].map((t) => 고장(t)),
     ].join('\n');
     await 테스트고침싣는손(손, 요청, 재료(출력, [])).끝내기({ status: 'DONE', prUrl: 'p' });
     const t = (받은[0]!.result as { testFix: Record<string, unknown> }).testFix;
     const 고친곳 = (cs: unknown) => (cs as { tcId: string; fix?: string }[]).map((c) => [c.tcId, c.fix]);
     expect(고친곳(t.cases)).toEqual([
-      ['MDA-FN-001', '버튼 이름'],
+      ['MDA-FN-001', '버튼 이름 · 이름 확인 추가'],
       ['MDA-FN-002', '기다리기'],
       ['MDA-FN-003', '경계 값'],
     ]);
-    expect(t.summary).toBe('버튼 이름 · 기다리기 · 경계 값');
+    expect(t.summary).toBe('버튼 이름 · 기다리기 · 경계 값 · 이름 확인 추가');
     expect(테스트수정결과맞나(요청.params, t)).toBe(true);
     expect(고친곳(케이스끝읽기({ testFix: t }))).toEqual(고친곳(t.cases));
   });

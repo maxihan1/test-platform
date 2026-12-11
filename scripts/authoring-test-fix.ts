@@ -86,15 +86,16 @@ export function 고친곳읽기(자식출력: string): string {
  * 서버가 이슈 댓글에 그 이슈 케이스 것만 싣는다 — 한 줄로 이어 보내면 다른 이슈의 고친 곳까지 실렸다(2026-12-11 MDI 묶음 #16607). 비밀번호가 섞인 줄은 뺀다
  */
 export function 케이스고친곳읽기(자식출력: string, cases: readonly { tcId: string; issueKey?: string }[], 비밀: readonly string[]): Map<string, string> {
-  const 곳 = new Map<string, string>();
+  const 곳 = new Map<string, string[]>();
   for (const m of 자식출력.matchAll(/^[\s>*-]*테스트 고침: BTS (.*?)· 고친 곳:?\s*(.+)$/gm)) {
-    const 글 = m[2]!.trim().slice(0, 300);
+    const 글 = m[2]!.trim();
     if (글 === '' || 사유거르기(글, 비밀) !== 글) continue;
-    const 조각 = new Set(m[1]!.split(/[\s·`*]+/)); // 자식이 `MDA-FN-001` · **MDA-FN-001** 로 감싸 적기도 한다
+    const 조각 = new Set(m[1]!.split(/[\s·`*,]+/)); // 자식이 `MDA-FN-001` · **MDA-FN-001** 로 감싸 적기도 한다
     const 맞은 = cases.filter((c) => 조각.has(c.tcId));
-    for (const c of 맞은.length > 0 ? 맞은 : cases.filter((c) => c.issueKey !== undefined && 조각.has(c.issueKey))) 곳.set(c.tcId, 글);
+    // 한 케이스에 줄이 여럿이면 이어 붙인다 — 덮어쓰면 앞 줄의 수정 내용이 사라진다
+    for (const c of 맞은.length > 0 ? 맞은 : cases.filter((c) => c.issueKey !== undefined && 조각.has(c.issueKey))) 곳.set(c.tcId, [...new Set([...(곳.get(c.tcId) ?? []), 글])]);
   }
-  return 곳;
+  return new Map([...곳].map(([t, 글들]) => [t, 글들.join(' · ').slice(0, 300)]));
 }
 
 const 끝들 = ['FIXED', 'FLAKY', 'NOT_FOUND'] as const;
