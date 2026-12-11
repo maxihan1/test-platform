@@ -1,6 +1,7 @@
 // 폰 돌려 보기 1 · 2단계 — 인자 · 환경 · 잡은 폰을 확인해 돌릴 케이스를 고르고(폰확인), 팜 · 계정 · 묶음 계획과 더 잡을 디바이스 수를 정한다(폰계획) (작성 §3.6 "★ 멀티 디바이스")
 // authoring-run3-game 의 폰실행에서 나눴다(LEFT-F1-03 07). 몸통은 옮기기만 했다
 
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { 줄시간 } from '../apps/admin/src/catalog/devicePlan.js';
@@ -14,6 +15,7 @@ import { type 일, 기록자리, 끈묶음읽기, 초록유지말, 폰고르기,
 import { 나누기준비, 늦은판 } from './authoring-run3-plan.js';
 import { 다름표시거르기, 맞대기다름적기 } from './authoring-app-differs.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
+import { 테스트수정환경 } from './authoring-check-test-fix.js';
 import { 다름알림 } from './authoring-run3-stop.js';
 import { 끊긴프로시저들, 케이스세기 } from './authoring-proc-run.js';
 import { 끝남은것들, 끝머리 } from './authoring-proc-rerun.js';
@@ -22,12 +24,14 @@ import { type 폰갈래, 고칠케이스더하기, 고칠케이스환경, 앱줄
 import { 갈래들, 멈춘것읽기, 보류번호들, 잡은폰, 파일글, 폰기록, 폰앱링크, 폰판들 } from './authoring-run3-phone-base.js';
 
 /** 1단계 — 못 돌리면 끝 코드(0 돌릴 것 없음 · 2 돌릴 수 없음)를, 돌릴 수 있으면 다음 단계가 쓸 값을 돌려준다 */
-export function 폰확인(갈래: 폰갈래, 폴더: string | undefined, 트리: string, env: NodeJS.ProcessEnv) {
+export function 폰확인(갈래: 폰갈래, 폴더: string | undefined, 트리: string, env: NodeJS.ProcessEnv, 지정: readonly string[] = []) {
   const 결과폴더 = env.AUTHORING_GATE3_DIR;
   const 머리 = `[${갈래} 돌려 보기]`;
   const { 기록, 도구, 세션 } = 갈래들[갈래];
+  // 테스트 수정 묶음은 파일마다 수정 전 1번 · 수정 후 1번만 실행한다 — 다시 보기 · 3차 · 최종 확인을 열지 않는다 (도메인/BTS §3.12 "테스트 수정 묶음" 4)
+  const 묶음 = env[테스트수정환경] === '1';
   if (폴더 === undefined || !/^[A-Za-z0-9._-]+$/.test(폴더) || !결과폴더) {
-    console.error(`쓰는 법: npm run authoring:run -- ${갈래} <테스트 폴더> (작성 에이전트가 준 AUTHORING_GATE3_DIR 가 있어야 한다)`);
+    console.error(`쓰는 법: npm run authoring:run -- ${갈래} <테스트 폴더> [케이스 파일…] (파일 지정은 테스트 수정 묶음만 · 작성 에이전트가 준 AUTHORING_GATE3_DIR 가 있어야 한다)`);
     return 2;
   }
   // 게임 작성의 android 케이스는 게임 케이스다 — 앱 갈래로 돌리면 kit 이 게임 설정 없이 붙는다
@@ -35,12 +39,23 @@ export function 폰확인(갈래: 폰갈래, 폴더: string | undefined, 트리:
     console.error(갈래 === '게임' ? `${머리} 게임 작성이 아니다 — 앱 케이스는 \`앱 ${폴더}\` 로 돌린다` : `${머리} 게임 작성이다 — \`게임 ${폴더}\` 로 돌린다`);
     return 2;
   }
-  const 목록 = 바뀐것(트리, env.AUTHORING_BASE_LIST);
+  // 파일 지정은 묶음만 — 일부러 고장 내 보기 뒤 복원한 파일이 다음 파일을 실행할 때 또 실행되지 않게 한다. 일반 작성은 바뀐 파일을 다 실행해야 차수 · 최종 확인이 맞다
+  if (지정.length > 0 && !묶음) {
+    console.error(`${머리} 파일 지정은 테스트 수정 묶음에서만 쓴다 — \`${갈래} ${폴더}\` 로 부른다`);
+    return 2;
+  }
+  const 모름 = 지정.filter((f) => !f.startsWith(`${폴더}/`) || !existsSync(join(트리, 'tests', f)));
+  if (모름.length > 0) {
+    console.error(`${머리} 모르는 케이스 파일(tests/${폴더} 아래가 아니거나 없다): ${모름.join(' · ')}`);
+    return 2;
+  }
+  const 목록 = 지정.length > 0 ? 지정.map((f) => `tests/${f}`) : 바뀐것(트리, env.AUTHORING_BASE_LIST);
   if ('까닭' in 목록) {
     console.error(`바뀐 파일을 못 읽었다: ${목록.까닭}`);
     return 2;
   }
-  const { 대상, 뺀기존, 초록유지 } = 폰고르기(트리, 폴더, 고칠케이스더하기(목록, env[고칠케이스환경], () => 케이스파일읽기(트리, 폴더)), 폰판들(결과폴더, 갈래), 결과폴더, 갈래 === '게임');
+  const 고를 = 지정.length > 0 ? 목록 : 고칠케이스더하기(목록, env[고칠케이스환경], () => 케이스파일읽기(트리, 폴더));
+  const { 대상, 뺀기존, 초록유지 } = 폰고르기(트리, 폴더, 고를, 폰판들(결과폴더, 갈래), 결과폴더, 갈래 === '게임');
   const 셈 = 케이스세기((f) => 파일글(트리, f));
   if (뺀기존.length > 0) console.log(`${머리} ${표본말(셈.수(뺀기존), 셈.수(Object.keys(대상).filter((f) => !초록유지.includes(f))), 갈래).slice(3)}`);
   if (초록유지.length > 0) console.log(`${머리} ${초록유지말(셈.수(초록유지), 갈래).slice(3)}`);
@@ -79,14 +94,14 @@ export function 폰확인(갈래: 폰갈래, 폴더: string | undefined, 트리:
     console.error(`${머리} PC 게임인데 platforms 에 윈도우 값이 없는 케이스 ${값없음.length}건 — ${값없음.join(' · ')}. 빠른 검사대로 platforms 를 고친 뒤 다시 부른다`);
     return 2;
   }
-  return { 갈래, 폴더, 트리, env, 결과폴더, 머리, 기록, 도구, 대상, 셈, 주소, pc, 폰, PC게임, PC값들, 팜주소: env.PLATFORM_APPIUM_URL };
+  return { 갈래, 폴더, 트리, env, 결과폴더, 머리, 기록, 도구, 대상, 셈, 주소, pc, 폰, PC게임, PC값들, 팜주소: env.PLATFORM_APPIUM_URL, 묶음 };
 }
 
 export type 폰확인됨 = Exclude<ReturnType<typeof 폰확인>, number>;
 
 /** 2단계 — 팜 · 계정 · 묶음 계획을 읽고, 이번에 돌 일과 더 잡을 디바이스 수를 어림한다. 아직 아무것도 잡지 않는다 */
 export async function 폰계획(c: 폰확인됨, 부르기: typeof fetch) {
-  const { 갈래, 폴더, 트리, env, 결과폴더, 머리, 기록, 도구, 대상, 셈, 주소, pc, 폰, PC값들, 팜주소 } = c;
+  const { 갈래, 폴더, 트리, env, 결과폴더, 머리, 기록, 도구, 대상, 셈, 주소, pc, 폰, PC값들, 팜주소, 묶음 } = c;
   // 덤 디바이스도 AI 가 hold 로 잡은 디바이스처럼 VISION 에 요청한 사람과 테스트 작성을 보인다 (러너 §5.2 "요청한 사람 · 용도")
   const 팜: 팜 = { 부르기, 주소: 팜주소.replace(/\/wd\/hub\/?$/, ''), 토큰: env.PLATFORM_APPIUM_TOKEN, 표시: 표시본문(env.PLATFORM_APPIUM_REQUESTED_BY, env.PLATFORM_APPIUM_PURPOSE) };
   const 앱 = 폰앱링크(env);
@@ -116,19 +131,21 @@ export async function 폰계획(c: 폰확인됨, 부르기: typeof fetch) {
   다름알림(머리, 다름, 결과폴더);
   // 도중 실행은 전체 3차까지다. 차수 실행 중에 수정한 파일은 다음 차수로 미룬다 (작성-프로시저.md "실행은 3차까지다" · 2026-12-09 사용자 E1)
   // 차수는 부를 때마다 새로 읽는다. 결과를 낼 때(폰결과)는 이번에 연 차수까지 보고 다음 부름이 무엇을 할지 정한다
+  // 묶음은 차수를 열지 않는다 — 파일 하나씩 수정 · 확인하니 파일마다 차수가 늘어 3차에 금방 닿는다. 미루는 파일 · 상한 · 기록이 없다
   const 차수판단하기 = (판들: Map<string, 돌린판[]>, 후보: readonly string[]): 차수판단 => {
+    if (묶음) return { 상태: '이어', 번: 0, 미룸: [] };
     const 차수들 = 차수읽기(결과폴더, 기록);
     return 차수정하기(차수들, 대상, (미룰) => 후보.some((f) => !미룰.has(f)), 최종시작했나(차수들, [...판들.values()].flat(), `${끝머리(기록)}-`));
   };
   // 도중에 다시 돌 것이 없으면 최종 확인 — 정식 실행처럼 닿은 프로시저를 처음부터 돈다. 게임의 「한 번 초록이면 다시 안 돈다」는 도중에만 산다 (작성 §3.6 "돌려 보기")
   const 일고르기 = (판들: Map<string, 돌린판[]>, 있는폰들: readonly string[]): { 일들: 일[]; 끝: boolean; 차수: 차수판단 } => {
     const 성질 = (파일: string) => ({ 혼자: 혼자맵.get(파일)!, 멀티: 멀티맵.get(파일)! });
-    const 전체중간 = 폰판정들(대상, 판들, 있는폰들, 계정들, PC값들, 셈.목록, (f) => 보류번호들(트리, f)).flatMap(([파일, p]): 일[] =>
+    const 전체중간 = 폰판정들(대상, 판들, 있는폰들, 판정계정들, PC값들, 셈.목록, (f) => 보류번호들(트리, f)).flatMap(([파일, p]): 일[] =>
       끊긴.못끝냄.has(파일) || 멈춤.has(파일) || 못돌림.has(파일) ? [] : p.상태 === '안돎' ? [{ 파일, 계정: null, 뺄폰: null, ...성질(파일) }] : p.상태 === '다시' ? [{ 파일, 계정: p.계정, 뺄폰: p.뺄폰, ...(p.쓸폰 === undefined ? {} : { 쓸폰: p.쓸폰 }), ...성질(파일) }] : [],
     );
     const 차수 = 차수판단하기(판들, 전체중간.map((j) => j.파일));
     const 중간 = 차수거르기(차수, 전체중간, (j) => j.파일);
-    const 끝 = 중간.length === 0;
+    const 끝 = !묶음 && 중간.length === 0;
     const 일들 = 끝 ? 끝남은것들(대상, 판들, 기록, 프로시저인가, new Set([...끊긴.못끝냄, ...못돌림]), 멈춤).map((파일): 일 => ({ 파일, 계정: null, 뺄폰: null, ...성질(파일) })) : 중간;
     const 먼저 = 일들.filter((j) => 끊긴.먼저.has(j.파일));
     return { 일들: 먼저.length > 0 ? 먼저 : 일들, 끝, 차수 };
@@ -141,7 +158,9 @@ export async function 폰계획(c: 폰확인됨, 부르기: typeof fetch) {
   // 어림에만 쓴다 — 잡기는 팜이 고른다(덤폰잡기). 목록이 상태를 안 거른 팜이어도 IDLE 만 센다
   const 빈폰들 = pc ? [] : ((await 폰목록(팜, 빈폰질의(앱))) ?? []).filter((p) => p.state === undefined || p.state === 'IDLE').map((p) => p.serial).filter((p) => p !== 폰 && !끈것.폰들.has(p) && (고른.length === 0 || 고른.includes(p)));
   // PC 는 다른 PC 로 다시 보지 않는다 — 패드마다 갈린 기록(`pc-pc1:ps5`)이 다른 폰으로 읽혀 같은 PC 에서 끝없이 다시 돌지 않게
-  const 다시볼폰들 = (폰들: readonly string[]) => (pc ? [] : 폰들);
+  const 다시볼폰들 = (폰들: readonly string[]) => (pc || 묶음 ? [] : 폰들);
+  // 다른 계정으로 다시 보기도 묶음은 하지 않는다 — 계정 목록이 비면 판정이 「다시」를 내지 않는다(판정하기)
+  const 판정계정들 = 묶음 ? [] : 계정들;
   // 담기는 지난 시간으로 — 모르는 파일은 아는 파일의 케이스당 평균으로 어림한다 (작성 §3.6 "묶기 · 배정 규칙" 7)
   const 시간표 = 줄시간(Object.keys(대상).map((f) => {
     const 들 = 늦은판(앞판들.get(f) ?? [])?.시간들 ?? [];
@@ -163,7 +182,7 @@ export async function 폰계획(c: 폰확인됨, 부르기: typeof fetch) {
   const 묶음수 = new Set(미리일.일들.filter((j) => !j.혼자 && !j.멀티).map((j) => 파일묶음.get(j.파일))).size;
   const 모자람 = 계정묶임 && !pc ? Math.min(고른.length > 0 ? 고른.length : 1 + 빈폰들.length, 묶음수) - 계정들.length : 0;
   if (모자람 > 0) console.log(`${머리} 계정이 모자라 묶음 ${묶음수}개 가운데 ${계정들.length}개씩만 나란히 돈다 — 일반 회원 계정을 ${모자람}개 더 만들어 자료 폴더 out/accounts-made.json 에 [{"loginId","password"}] 로 적으면 더 나눠 돈다(실서비스 서버 · 메일 인증 · 소셜 로그인만인 애플리케이션은 만들지 않는다)`);
-  return { ...c, 팜, 앱, CLI폴더, 끈것, 나누기, 계정글, 계정들, 계정묶임, 파일묶음, 시드, 못돌림, 팜목록, 주폰, 앞기록, 앞판들, 프로시저인가, 끊긴, 다름, 차수판단하기, 일고르기, 판수, 고른, 빈폰들, 다시볼폰들, 시간, 처음폰, 미리일, 미리, 필요, 덤수, 묶음수, 모자람 };
+  return { ...c, 팜, 앱, CLI폴더, 끈것, 나누기, 계정글, 계정들, 판정계정들, 계정묶임, 파일묶음, 시드, 못돌림, 팜목록, 주폰, 앞기록, 앞판들, 프로시저인가, 끊긴, 다름, 차수판단하기, 일고르기, 판수, 고른, 빈폰들, 다시볼폰들, 시간, 처음폰, 미리일, 미리, 필요, 덤수, 묶음수, 모자람 };
 }
 
 export type 폰계획됨 = Awaited<ReturnType<typeof 폰계획>>;

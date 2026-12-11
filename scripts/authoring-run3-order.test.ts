@@ -1,11 +1,12 @@
 // 폰 돌려 보기의 판정 · 회차 — 같은 묶음 앞 케이스 탓 빨강 · 가운데부터 돈 판과 처음부터 돈 판 비교 · 한 부름 한 회차 (도메인/작성 §3.6 "★ 멀티 디바이스" "검증" 2 · 3, AFX-F4-01 R2 · R3 · R6)
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 프로시저글, 정상본문 } from '../apps/admin/src/catalog/procedure-fixture.js';
+import { 내용때그대로 } from './authoring-file-times.js';
 import { 폰끝검사, 폰실행 } from './authoring-run3-game.js';
 import { 돌려보기읽기 } from './authoring-trials.js';
 
@@ -51,7 +52,7 @@ const 깸 = (t, 말) => ({ tcId: t, status: 'FAIL', error: { message: 'Error: ' 
 `;
 
 /** 작업 트리 · 가짜 팜(A1 은 AI 가 잡은 폰, B1 은 빈 폰 — 고른 디바이스 둘) */
-function 판짜기(파일들: Record<string, string>, 판정모듈: string, 계획?: object) {
+function 판짜기(파일들: Record<string, string>, 판정모듈: string, 계획?: object, 덧env: Record<string, string> = {}) {
   const 트리 = mkdtempSync(join(tmpdir(), 'run3-order-'));
   자리들.push(트리);
   mkdirSync(join(트리, 'tests', 'g'), { recursive: true });
@@ -85,13 +86,13 @@ function 판짜기(파일들: Record<string, string>, 판정모듈: string, 계�
   }) as unknown as typeof fetch;
   const env = {
     PATH: `${가짜}:${process.env.PATH ?? ''}`, AUTHORING_GATE3_DIR: 결과폴더, AUTHORING_BASE_LIST: join(트리, 'base.z'), AUTHORING_DEVICES: 'A1,B1',
-    PLATFORM_APPIUM_URL: 'http://farm.test/wd/hub', PLATFORM_APP: '/apk/g.apk', PLATFORM_BASE_URL: 'http://qa.g.test', PLATFORM_ACCOUNTS: '[]', FAKE_BEHAVIOR: join(가짜, 'behavior.mjs'),
+    PLATFORM_APPIUM_URL: 'http://farm.test/wd/hub', PLATFORM_APP: '/apk/g.apk', PLATFORM_BASE_URL: 'http://qa.g.test', PLATFORM_ACCOUNTS: '[]', FAKE_BEHAVIOR: join(가짜, 'behavior.mjs'), ...덧env,
   };
   const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
   return {
     트리, 결과폴더,
-    부르기: () => 폰실행('앱', 'g', 트리, env, 부르기),
+    부르기: (지정: string[] = [], 고장 = false) => (고장 ? 내용때그대로(결과폴더, () => 폰실행('앱', 'g', 트리, env, 부르기, 지정, true)) : 폰실행('앱', 'g', 트리, env, 부르기, 지정)),
     판들: () => readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n'),
     출력: () => 말.mock.calls.map((c) => String(c[0])).join('\n'),
     고치기: async (f: string) => {
@@ -214,5 +215,62 @@ export const 판정 = (f, x) => {
     await t.부르기();
     expect(t.판들().at(-1)).toMatch(/ XQ-FN-102 /);
     expect(t.출력()).not.toMatch(/시작 상태 없음/);
+  });
+});
+
+describe('폰실행 — 테스트 수정 묶음은 파일마다 한 번만 실행한다 (도메인/BTS §3.12 "테스트 수정 묶음" 4)', () => {
+  const 묶음판 = (덧env: Record<string, string>) =>
+    판짜기(
+      { 'XQ-TP-001.spec.ts': 프로시저글(정상본문), 'G-050.spec.ts': 케이스('G-050') },
+      `import { readFileSync } from 'node:fs';
+export const 판정 = (f, x) => {
+  const 고침 = readFileSync('tests/' + f, 'utf8').includes('고침');
+  if (f.includes('G-050')) return 고침 ? 'pass' : 'fail';
+  return [x.시작 === '' ? 초('XQ-FN-101') : 건('XQ-FN-101'), 고침 ? 초('XQ-FN-102') : 빨('XQ-FN-102', '글자 수 초과 안내가 보인다'), 초('XQ-FN-103')];
+};`,
+      { data: [{ name: 'X', note: '' }, { name: 'Y', note: '' }], units: [줄('XQ-TP-001', [], ['X']), 줄('G-050', [], ['Y'])] },
+      { AUTHORING_FIX_CASES: 'XQ-FN-102,G-050', ...덧env },
+    );
+
+  it('같이 실행하다 Fail 해도 혼자 다시 보기 · 다른 디바이스로 다시 보기 · 가운데부터 · 차수 · 최종 확인 없이, 지정한 파일만 처음부터 한 번 실행한다', async () => {
+    const t = 묶음판({ AUTHORING_TEST_FIX: '1' });
+    const 계획 = readFileSync(join(t.트리, 'tests', 'g', 'device-plan.json'), 'utf8');
+
+    expect(await t.부르기()).toBe(1);
+    expect(t.판들().map((l) => l.split(' ').slice(2).join(' ')).sort()).toEqual(['- g/G-050.spec.ts', '- g/XQ-TP-001.spec.ts']);
+    expect(new Set(t.판들().map((l) => l.split(' ')[1])).size).toBe(2);
+    expect(readFileSync(join(t.트리, 'tests', 'g', 'device-plan.json'), 'utf8')).toBe(계획);
+    expect(existsSync(join(t.결과폴더, 'gate3-app-차수.jsonl'))).toBe(false);
+
+    await t.고치기('XQ-TP-001.spec.ts');
+    await t.고치기('G-050.spec.ts');
+    expect(await t.부르기(['g/XQ-TP-001.spec.ts'])).toBe(0);
+    expect(t.판들()).toHaveLength(3);
+    expect(t.판들().at(-1)).toMatch(/^gate3-app-2~\w+~1 \w+ - g\/XQ-TP-001\.spec\.ts$/);
+
+    expect(await t.부르기(['g/XQ-TP-001.spec.ts'])).toBe(0);
+    expect(t.판들()).toHaveLength(3);
+    expect(t.출력()).not.toMatch(/최종 확인|계획 틀림|가운데부터/);
+
+    const 길 = join(t.트리, 'tests', 'g', 'XQ-TP-001.spec.ts');
+    const 고친글 = readFileSync(길, 'utf8');
+    const 빨강줄수 = () => readFileSync(join(t.결과폴더, 'gate3-app-빨강.jsonl'), 'utf8').trim().split('\n').length;
+    const 앞줄수 = 빨강줄수();
+    writeFileSync(길, 고친글.replace('고침', '고장'));
+    expect(await t.부르기(['g/XQ-TP-001.spec.ts'], true)).toBe(1);
+    expect(빨강줄수()).toBe(앞줄수);
+    expect(t.판들()).toHaveLength(4);
+    writeFileSync(길, 고친글);
+    expect(await t.부르기(['g/XQ-TP-001.spec.ts'])).toBe(0);
+    expect(t.판들()).toHaveLength(4);
+    expect(폰끝검사(t.결과폴더, t.트리, 'g', ['tests/g/XQ-TP-001.spec.ts'], '앱', true)).toEqual([]);
+    const 바뀐 = ['tests/g/XQ-TP-001.spec.ts'];
+    expect(폰끝검사(t.결과폴더, t.트리, 'g', 바뀐, '앱').join('\n')).toMatch(/최종 확인\(정식 실행 순서로 처음부터\)을 안 한/);
+    expect(폰끝검사(t.결과폴더, t.트리, 'g', 바뀐, '앱', true)).toEqual([]);
+  });
+
+  it('파일 지정은 테스트 수정 묶음에서만 받는다', async () => {
+    const t = 묶음판({});
+    expect(await t.부르기(['g/XQ-TP-001.spec.ts'])).toBe(2);
   });
 });
