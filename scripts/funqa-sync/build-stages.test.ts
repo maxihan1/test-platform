@@ -26,6 +26,7 @@ describe('자리후보만들기', () => {
     expect(r.some(([x, y]) => Math.hypot(x - 18, y - 18) < 2.3)).toBe(false);
     expect(r).toContainEqual([4.5, 14.5]);
     expect(r).not.toContainEqual([4.5, 10.5]);
+    expect(자리후보만들기(격, { 길: [[0, 10], [19, 10]] }, [18, 18], 2.3, [], 1.4).some(([, y]) => Math.abs(y - 10) < 1.4)).toBe(false);
   });
   it('막힌 칸은 후보가 아니다', () => {
     expect(자리후보만들기({ ...격, 칸: '2'.repeat(20 * 20) }, { 길: [[0, 10], [19, 10]] }, [18, 18], 2.3, [], 1.4)).toEqual([]);
