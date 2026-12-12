@@ -95,7 +95,7 @@ function 도우미실력({ learn }: { learn: 시뮬배움 }) {
   return (
     <section className="fqs-card" aria-label={제목}>
       <h3>{제목}</h3>
-      <p className="fqs-sub">{t('규칙 확인 측정에서 조작 도우미가 행동마다 몇 번 해냈고 한 번에 몇 초 걸렸는지입니다. 클리어율은 이 실력으로 최선 작전을 여러 번 실행해 냅니다')}</p>
+      <p className="fqs-sub">{t('규칙 확인 측정에서 조작 도우미가 행동마다 몇 번 해냈고 한 번에 몇 초 걸렸는지입니다. 예상 클리어율은 이 실력으로 최선 작전을 여러 번 실행해 냅니다')}</p>
       {learn.hand.length === 0 ? (
         <p className="fqs-note">{t('규칙 확인 측정을 하지 않아 도우미 실력이 없습니다')}</p>
       ) : (

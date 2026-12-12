@@ -192,7 +192,7 @@ export const 펀QA말: Record<string, string> = {
   '사람 클리어율': 'Human clear rate',
   '사람 작전': 'Human plan',
   '도우미 실력 (Helper Skill)': 'Helper Skill',
-  '규칙 확인 측정에서 조작 도우미가 행동마다 몇 번 해냈고 한 번에 몇 초 걸렸는지입니다. 클리어율은 이 실력으로 최선 작전을 여러 번 실행해 냅니다': 'How often the control helper managed each action in the rule check and how long one took. Clear rates come from running the best plan many times with this skill',
+  '규칙 확인 측정에서 조작 도우미가 행동마다 몇 번 해냈고 한 번에 몇 초 걸렸는지입니다. 예상 클리어율은 이 실력으로 최선 작전을 여러 번 실행해 냅니다': 'How often the control helper managed each action in the rule check and how long one took. Expected clear rates come from running the best plan many times with this skill',
   '규칙 확인 측정을 하지 않아 도우미 실력이 없습니다': 'No helper skill because the rule check was not run',
   '행동': 'Action',
   '해낸 비율': 'Done rate',

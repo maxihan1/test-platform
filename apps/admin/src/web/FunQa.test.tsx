@@ -277,6 +277,7 @@ describe('fun QA 시뮬 화면 (결정 47)', () => {
     expect(팀().getByText('캣피')).toBeTruthy();
     const 선택 = within(구획('로드아웃 순위 (Loadout Ranking)')).getByRole('combobox', { name: '캐릭터' });
     expect(within(선택).getAllByRole('option').map((o) => o.textContent)).toEqual(['캣피', '루미']);
+    expect(within(구획('로드아웃 순위 (Loadout Ranking)')).getByText('팀 비교 점수 80')).toBeTruthy();
     fireEvent.change(선택, { target: { value: '1' } });
     expect(within(구획('로드아웃 순위 (Loadout Ranking)')).getByText('라마바')).toBeTruthy();
     fireEvent.change(screen.getByRole('combobox', { name: '맵' }), { target: { value: '절벽' } });
