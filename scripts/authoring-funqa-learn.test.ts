@@ -1,7 +1,7 @@
 // fun QA 게임 규칙 배우기 — 규칙 목록 검사 · 측정 기록 읽기 · 도우미 실력 · 엔진 싱크 · 리포트 learn (도메인/게임-플레이 "게임 규칙 배우기" · 결정 48)
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
@@ -38,8 +38,25 @@ describe('규칙 목록 검사', () => {
     expect(틀림).toEqual([
       expect.stringContaining('규칙 1번: 맵 은 고른 맵 키'),
       expect.stringContaining('규칙 2번: 내용 · 근거'),
-      expect.stringContaining('규칙 3번: 상태 는 assumed'),
+      expect.stringContaining('규칙 3번: 상태 는 code'),
       expect.stringContaining(`맵 ${맵}: 그 맵 규칙이 한 줄도 없다`),
+    ]);
+  });
+
+  it('상태 code 는 근거가 게임 코드 글에 실제로 있는 메서드일 때만 받는다 — 타입은 전체 이름 · 끝 이름 · 안쪽 타입 이름 다 된다', () => {
+    const d = 자료만들기();
+    mkdirSync(join(d, 'game-code'));
+    writeFileSync(join(d, 'game-code', 'Game.Logic.txt'), '#### type Game.Logic.Spawner extends Object\nfields: Rest\n== method SpawnWave\n0: ret\n#### type Game.Logic.Spawner/<Run>d__3 extends Object\nfields: \n== method MoveNext\n== method Tick (몸 없음)\n');
+    const 코드 = (근거: string) => 줄({ 근거, 상태: 'code' });
+    규칙쓰기(d, [코드('게임 코드:Game.Logic:Game.Logic.Spawner::SpawnWave'), 코드('게임 코드:Game.Logic:Spawner::SpawnWave'), 코드('게임 코드:Game.Logic:Spawner/<Run>d__3::MoveNext'), 코드('게임 코드:Game.Logic:<Run>d__3::Tick')]);
+    expect(규칙걸림(d, 고른)).toEqual([]);
+    규칙쓰기(d, [코드('빌드 데이터:WaveData#Interval'), 코드('게임 코드:Game.Logic:Spawner::Spawn'), 코드('게임 코드:Game.Logic:Monster::SpawnWave'), 코드('게임 코드:Other:Spawner::SpawnWave'), 코드('게임 코드:../x:Spawner::SpawnWave')]);
+    expect(규칙걸림(d, 고른)).toEqual([
+      expect.stringContaining('규칙 1번: 상태 code 의 근거는 "게임 코드:<dll>:<타입>::<메서드>"'),
+      expect.stringContaining('규칙 2번: 게임 코드 Game.Logic.txt 에 Spawner::Spawn 이 없다'),
+      expect.stringContaining('규칙 3번: 게임 코드 Game.Logic.txt 에 Monster::SpawnWave 이 없다'),
+      expect.stringContaining('규칙 4번: 게임 코드 Other.txt 가 없다'),
+      expect.stringContaining('규칙 5번: 상태 code 의 근거는'),
     ]);
   });
 });
@@ -181,7 +198,7 @@ describe('규칙 확인 단계', () => {
         writeFileSync(기록파일(d, 맵, '확인'), JSON.stringify({ 조각들: [{ 행동기록: [{ 초: 1, 행동: '놓기', 도착초: 2, 끝초: 4, 됨: true }], 다시계산: [], 시작때: 0, 걸린초: 120 }], hp: [10], 따라갈해시, 상태들: [[0, 10, 0], [1, 10, 3], [119, 10, 0]] }));
         return { 띄움: '측정', 멈춤: false };
       },
-      파일가져오기: () => undefined,
+      파일가져오기: () => undefined, 빌드데이터꺼내기: async () => undefined,
       설계세션: async (글, 이어서) => { 부름.push(`설계 ${String(이어서)} ${글.includes('엔진 싱크가 95% 미만')}`); return '설계'; },
       그쳤나: () => false, 거두기: async () => true, 표지: async (이름) => { 부름.push(이름); }, 동안: (일) => 일(new AbortController().signal), 알린다: () => undefined,
       ...덧,

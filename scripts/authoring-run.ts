@@ -53,7 +53,7 @@ import { 앱문구받기 } from './authoring-apk-strings.js';
 import { PC게임환경 } from './authoring-check-game.js';
 import { 고칠케이스값 } from './authoring-run3-env.js';
 import { 게임올리기, 게임준비, 안다룬요소줄 } from './authoring-game.js';
-import { 캐시자리만들기 } from './authoring-game-build-data.js';
+import { 게임빌드데이터꺼내기, 캐시자리만들기 } from './authoring-game-build-data.js';
 import { 게임가린뒤받기 } from './authoring-run-game.js';
 import { 미션줄 } from './authoring-missions.js';
 import { type 띄운결과, type 탐색단계, 병합팝업행, 세션띄우기, 탐색끝줄, 탐색하나, 팝업싣는손 } from './authoring-explore.js';
@@ -493,6 +493,7 @@ async function 사본에서(
   const 펀QA결과 = !펀QA ? undefined : await 펀QA흐름<띄운결과>({
     통로, 자료: 자리.자료, 임시: 자리.임시, 접두사: 서비스, params: 것.params, 자식, 폴더: 케이스자리, 빌드이름: 펀QA빌드,
     파일가져오기: (빌드) => void 파일잇기(() => 게임파일가져오기(이어받기, 빌드, 자식), '앞 작성이 남긴 게임 파일을 가져왔다 —'),
+    빌드데이터꺼내기: (링크, 신호) => 게임빌드데이터꺼내기({ 링크, 신호, 자료: 자리.자료, 임시: 자리.임시, 집: 자리.집, 관리주소: 주소기지, 자식, 알린다, ...(빌드캐시 === undefined ? {} : { 캐시자리: 빌드캐시 }) }),
     // 1P 클리어 맵 실제 플레이 — 앞 작성이 배운 조작 도우미를 트리로 가져와 같은 대화 누적(사용량)으로 띄운다
     실제세션: 실제세션만들기<띄운결과>({
       윈도우: 것.gamePlatform === 'windows', PC: 펀QA화면 && { 탐색: 펀QA화면.탐색, ...('못읽음' in 펀QA화면 && { 못읽음: 펀QA화면.못읽음 }) },

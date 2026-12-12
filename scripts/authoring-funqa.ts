@@ -75,7 +75,7 @@ export function 설계프롬프트(서비스: string, 자료: string, 고른: �
   return [
     `\`[단계] ${단계표지.설계}\` 를 말하고 시작해라. ${서비스} 게임의 fun QA 시뮬 설계서와 세계 코드를 쓴다. 디바이스를 잡지 않고 플레이하지 않는다. PRD · 케이스 · PR 도 없다.`,
     `시뮬할 맵: ${맵글}. 인원: ${고른.players.map((n) => `${n}P`).join(' · ')}.`,
-    `먼저 \`.claude/skills/tpx-author/references/funqa-author.md\` 를 읽는다. 지도는 ${join(자료, 게임자리.지도)}, 앞 작성이 남긴 시뮬 입력 · 세계 코드는 ${join(자료, 'game-calc')}, 값 파일은 ${join(자료, 게임자리.값파일)}, 심기 지도는 ${join(자료, 'game-nav')} 에 있다.`,
+    `먼저 \`.claude/skills/tpx-author/references/funqa-author.md\` 를 읽는다. 지도는 ${join(자료, 게임자리.지도)}, 앞 작성이 남긴 시뮬 입력 · 세계 코드는 ${join(자료, 'game-calc')}, 값 파일은 ${join(자료, 게임자리.값파일)}, 심기 지도는 ${join(자료, 'game-nav')} 에 있다. 같은 빌드의 빌드 데이터는 ${join(자료, 게임자리.빌드데이터)} · ${join(자료, 게임자리.종류표)}, 게임 코드(dll 을 풀어 쓴 IL 글)는 ${join(자료, 게임자리.게임코드)}/ 에 있다. 규칙은 게임 코드에서 읽는다. 없으면 이 빌드는 게임 코드를 읽을 수 없어 규칙을 assumed 로 쓴다.`,
     `쓸 것: ${설계파일(자료)}(설계서) 와 세계 코드 파일(설계서 세계 칸이 가리킨다 · ${설계폴더}/ 아래), 규칙 목록 ${join(자료, 설계폴더, '규칙.json')}(맵마다 게임 규칙 · 근거 · 상태). 숫자 묶음마다 근거(지도 키 · 값 파일 · 빌드 데이터 경로)를 단다. 지도에 없어 정한 값은 가정 에 적는다.`,
     `다 쓰면 \`npx tsx scripts/authoring-funqa.ts ${자료} 설계\` 가 "설계 맞음" 을 낼 때까지 고친 뒤 "설계 끝" 한 줄만 쓰고 끝낸다. 시뮬 실행 · 리포트는 에이전트가 한다.`,
   ].join('\n');
@@ -172,6 +172,7 @@ export interface 흐름손<R> {
   실제세션: ((글: string, 마감ms: number) => Promise<{ 띄움: R; 멈춤: boolean }>) | string;
   /** 같은 빌드의 앞 작성 게임 파일(game-calc · game-nav · 값 파일)을 자료 폴더로 */
   파일가져오기: (빌드: string | undefined) => void;
+  빌드데이터꺼내기: (링크: string, 신호: AbortSignal) => Promise<void>; // 같은 빌드의 빌드 데이터 · 게임 코드(game-code/)를 그 빌드 링크로 꺼낸다 — 설계 세션이 규칙을 게임 코드에서 읽는다(게임 규칙 배우기 1). 못 꺼내도 간다
   설계세션: (글: string, 이어서: boolean) => Promise<R>;
   /** 세션이 멈춤 · 한도 · 시간초과로 끝났나 — 그렇다면 흐름을 그치고 그 결과로 끝낸다 */
   그쳤나: (r: R) => boolean;
@@ -185,14 +186,10 @@ type 끝몸 = Record<string, unknown>;
 
 /** 앞 작성의 게임 파일을 고를 빌드 — 디바이스를 잡지 않는 app-link 로 받는다. 서버가 이 fun QA 의 빌드도 적는다(QA 리포트 묶음 열쇠) */
 export const 앱링크길 = (번호: number, 빌드이름?: string): string => `/authoring/requests/${번호}/app-link${빌드이름 === undefined ? '' : `?buildNo=${encodeURIComponent(빌드이름)}`}`;
-async function 빌드받기(통로: 화면통로, 빌드이름?: string): Promise<string | undefined> {
-  try {
-    const 답 = await 부른다(통로.주소기지, 통로.토큰, 앱링크길(통로.번호, 빌드이름));
-    const 번호 = (답.몸 as { buildNo?: unknown } | null)?.buildNo;
-    return 답.status === 200 && typeof 번호 === 'string' ? 번호 : undefined;
-  } catch {
-    return undefined;
-  }
+async function 빌드받기(통로: 화면통로, 빌드이름?: string): Promise<{ 번호?: string; 링크?: string }> {
+  const 답 = await 부른다(통로.주소기지, 통로.토큰, 앱링크길(통로.번호, 빌드이름)).catch(() => null);
+  const 몸 = (답?.status === 200 ? (답.몸 ?? {}) : {}) as { buildNo?: unknown; app?: unknown };
+  return { ...(typeof 몸.buildNo === 'string' && { 번호: 몸.buildNo }), ...(typeof 몸.app === 'string' && { 링크: 몸.app }) };
 }
 
 type 세션결과 = { 돌린것: { 코드: number | null; 시간초과: boolean; 멈춤으로죽음: boolean } };
@@ -217,7 +214,12 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   const 원래 = 원래측정(o.params);
   if (원래 !== null) return 다시플레이흐름(o, 원래);
   const 고른 = 선택읽기(o.params)!;
-  o.파일가져오기(await 빌드받기(o.통로, o.빌드이름));
+  const 빌드 = await 빌드받기(o.통로, o.빌드이름);
+  o.파일가져오기(빌드.번호);
+  // 새 빌드면 zip 받기 · 풀기가 수십 분이다 — 단계 표지를 먼저 달고 멈춤 신호를 받으며 꺼낸다(끝 검사 지적)
+  await o.표지(단계표지.설계);
+  const 링크 = 빌드.링크;
+  if (링크 !== undefined && (await o.동안(async (신호) => (await o.빌드데이터꺼내기(링크, 신호), 신호.aborted)))) return { 띄움: null, 몸: { status: 'FAILED', error: '빌드 데이터를 꺼내다 중단했다' } };
   const 지도 = await 지도받기(o.통로);
   if ('까닭' in 지도) return { 띄움: null, 몸: { status: 'FAILED', error: `학습 지도를 못 받았다(${지도.까닭})` } };
   mkdirSync(join(o.자료, 설계폴더), { recursive: true });
@@ -229,7 +231,6 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   // 앞 작성의 게임 파일이 없는 맵은 세션을 띄워도 설계를 못 쓴다 — claude 를 부르기 전에 닫는다
   const 없는 = 파일없는맵(o.자료, 고른.maps);
   if (없는.length > 0) return { 띄움: null, 몸: { status: 'FAILED', error: `${없는.join(' · ')} 의 시뮬 입력(game-calc) 이나 심기 지도(game-nav)가 없다 — 같은 빌드로 게임 기능 작성을 먼저 한다` } };
-  await o.표지(단계표지.설계);
   let 띄움: R = await o.설계세션(설계프롬프트(o.접두사, o.자료, 고른, 맵이름), false);
   if (o.그쳤나(띄움) || !(await o.거두기())) return { 띄움, 몸: null };
   let 걸림 = await 검사실행(o.자료, '설계', o.자식, o.임시);

@@ -10,6 +10,7 @@ import { type 선택, 설계폴더, 읽기 } from './authoring-funqa-design.js';
 import { type 싱크결과, type 측정기록, 배움만들기, 손줄들, 손파일쓰기, 싱크파일, 작전파일, 측정기록읽기, 측정파일, 측정폴더 } from './authoring-funqa-learn.js';
 import { 따라갈쓰기, 실제프롬프트, 작전칸들 } from './authoring-funqa-real.js';
 import type { 흐름손 } from './authoring-funqa.js';
+import { 게임자리 } from './authoring-game.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
 export const 확인표지 = 'fun QA 규칙 확인';
@@ -104,7 +105,7 @@ export function 되묻는글(자료: string, 모자람: readonly string[]): stri
   return [
     `\`[단계] fun QA 엔진 설계\` 를 말하고 시작해라. 앞 엔진 설계 세션이 쓴 설계서 · 세계 코드 · 규칙 목록으로 규칙 확인 측정 기록을 재현했더니 엔진 싱크가 ${규칙확인값.문턱 * 100}% 미만인 맵이 있다: ${모자람.join(' · ')}.`,
     `먼저 \`.claude/skills/tpx-author/references/funqa-author.md\` 의 "엔진 싱크를 되물으면" 을 읽는다. 측정 기록(행동마다 시작 · 도착 · 끝 시각과 결과, 거점 HP · 남은 적 변화)은 ${join(자료, 측정폴더)}/ 에 있다. 측정 플레이는 다시 하지 않는다.`,
-    `어긋난 구간에서 실제와 재현이 왜 다른지 보고 그 맵 규칙(${join(자료, 'funqa-sim', '규칙.json')}) · 세계 코드 · 설계서를 고친다. 숫자를 비틀어 맞추지 말고 빌드 데이터 · 지도 근거와 다시 비교한다.`,
+    `어긋난 구간에서 실제와 재현이 왜 다른지 보고 그 맵 규칙(${join(자료, 'funqa-sim', '규칙.json')}) · 세계 코드 · 설계서를 고친다. 숫자를 비틀어 맞추지 말고 게임 코드(${join(자료, 게임자리.게임코드)}/) · 빌드 데이터 · 지도 근거와 다시 비교한다.`,
     `\`npx tsx scripts/authoring-funqa.ts ${자료} 설계\` 가 "설계 맞음" 을 낼 때까지 고치고, \`npx tsx scripts/authoring-funqa.ts ${자료} 싱크\` 로 엔진 싱크를 다시 본다. 다 하면 "설계 끝" 한 줄만 쓰고 끝낸다.`,
   ].join('\n');
 }

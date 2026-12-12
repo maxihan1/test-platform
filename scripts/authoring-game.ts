@@ -35,6 +35,8 @@ export const 게임자리 = {
   빌드데이터: 'game-build-data.json', 종류표: 'game-types.txt', 빌드열쇠: 'game-build-data.key',
   // 같은 빌드의 장면마다 켜진 충돌체(위에서 본 모양 · 층) — 심기 지도를 물을 때 어디가 막혔을지 고르는 단서다. 못 심는 곳은 게임에 물어 정한다(authoring-game-plant-ask --맵 · 2026-11-29 사용자 「빌드 데이터가 아니라 cli 로 확인한 데이터!!」)
   장면충돌체: 'game-scene-colliders.json',
+  // 같은 빌드의 게임 dll 을 이름을 풀어 쓴 IL 글(`<dll>.txt`) — fun QA 엔진 설계 세션이 게임 규칙을 읽는 근거다. dll 은 남기지 않는다(authoring-game-code.py · 도메인/게임-플레이 "게임 규칙 배우기" 1)
+  게임코드: 'game-code',
   // 정보 모으기가 웨이브를 넘긴 뒤 같은 판에서 부른 조작 도우미 기록에 치트 표시를 달게 하는 표시 파일 — 장면 이름 · 때 (authoring-game-cheat-mark)
   치트표시: 'game-cheat.json',
   // 판 도중 처음 나온 종류마다 펼쳐 읽은 값 파일 `game-props/<종류>.json`(출처 실행 중) — authoring-game-bundles
