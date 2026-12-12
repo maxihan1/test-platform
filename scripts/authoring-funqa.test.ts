@@ -12,7 +12,7 @@ import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
 import { 결과걸림, 엔진걸림 } from './authoring-funqa-check.js';
 import { 입력걸림, 파일없는맵 } from './authoring-funqa-design.js';
 import { 리포트만들기, 상한맞추기 } from './authoring-funqa-report.js';
-import { type 맵결과, type 팀결과, 맵시뮬, 팀들 } from './authoring-funqa-sim.js';
+import { type 맵결과, type 팀결과, 맵시뮬, 탐색기, 팀들, 틀만들기 } from './authoring-funqa-sim.js';
 import { type 흐름손, 단계표지, 선택읽기, 앱링크길, 오류줄, 펀QA흐름, 표지잇기 } from './authoring-funqa.js';
 import { 맵, 설계본, 자료만들기, 자료지우기 } from './authoring-funqa.fixture.js';
 
@@ -172,6 +172,16 @@ describe('시뮬 · 결과 · 기준선 · 리포트', () => {
     expect(상한맞추기(r, 10).items.every((x) => (x.bars?.length ?? 0) <= 5)).toBe(true);
     expect(r.sim).toBeDefined();
     expect(상한맞추기(r, 10).sim).toBeUndefined();
+  });
+  it('1배에서 이긴 작전의 Required Power 는 엔진이 전력에 대해 단조가 아니어도 1배 이하다(#16824 가을 맵 0.8배 클리어 · 1배 패배 · 1.05배 클리어)', () => {
+    const 지는간격 = (조건: string) => 기본세계글.replace('    끝내기(t) {', `    끝내기(t) {\n      if (Object.values(m.설치물종류).some((x) => ${조건})) return '짐';`);
+    for (const 조건 of ['x.레벨[0].간격 > 0.7 && x.레벨[0].간격 < 0.95', '(x.레벨[0].간격 > 0.7 && x.레벨[0].간격 < 0.95) || x.레벨[0].간격 < 0.05']) {
+      const d2 = 자료만들기(지는간격(조건));
+      const s = 탐색기(틀만들기(d2, 설, 맵), '단조');
+      const a = Array.from({ length: 50 }, () => [s.무작위작전(true)]).find((x) => s.실행(['가'], x).이김)!;
+      expect(s.실행(['가'], a, 1.2).이김).toBe(false);
+      expect(s.화력(['가'], [a])).toBeLessThanOrEqual(1);
+    }
   });
   it('작은 인원이 견고하게 이긴 조합만 있는 칸은 항목 없이 이김(추정) 줄이다', () => {
     const 칸 = 결과.칸들[0]!;
