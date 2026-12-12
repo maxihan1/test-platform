@@ -132,11 +132,11 @@ describe('끝 판정 · 기록 믿기 (끝 검사 지적)', () => {
     let 멈춤 = true;
     const 세션 = 실제세션만들기({ 윈도우: true, PC: { 탐색: {} }, 도우미가져오기: () => undefined, 띄우기: async () => 결과(0), 멈췄나: () => 멈춤 });
     if (typeof 세션 === 'string') throw new Error(세션);
-    expect(await 세션('글')).toEqual({ 띄움: { 돌린것: { 코드: 0, 시간초과: false, 멈춤으로죽음: true } }, 멈춤: true });
+    expect(await 세션('글', 1000)).toEqual({ 띄움: { 돌린것: { 코드: 0, 시간초과: false, 멈춤으로죽음: true } }, 멈춤: true });
     멈춤 = false;
     const 마감 = 실제세션만들기({ 윈도우: true, PC: { 탐색: {} }, 도우미가져오기: () => undefined, 띄우기: async () => 결과(null), 멈췄나: () => 멈춤 });
     if (typeof 마감 === 'string') throw new Error(마감);
-    expect(await 마감('글')).toEqual({ 띄움: { 돌린것: { 코드: 0, 시간초과: false, 멈춤으로죽음: false } }, 멈춤: false });
+    expect(await 마감('글', 1000)).toEqual({ 띄움: { 돌린것: { 코드: 0, 시간초과: false, 멈춤으로죽음: false } }, 멈춤: false });
     expect(실제세션만들기({ 윈도우: false, PC: undefined, 도우미가져오기: () => undefined, 띄우기: async () => 결과(0), 멈췄나: () => false })).toBe('Windows PC 게임만 실제로 플레이합니다');
     expect(실제세션만들기({ 윈도우: true, PC: { 못읽음: '팜 꺼짐' }, 도우미가져오기: () => undefined, 띄우기: async () => 결과(0), 멈췄나: () => false })).toBe('PC 를 쓸 수 없어 플레이하지 못했습니다(팜 꺼짐)');
   });

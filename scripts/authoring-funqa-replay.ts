@@ -7,7 +7,7 @@ import { 펀QA선택지만들기 } from '../apps/admin/src/authoring/funQaOption
 import { type 펀QA작전, 작전검사 } from '../apps/admin/src/authoring/funQaPlan.js';
 import type { 시뮬실제 } from '../apps/admin/src/authoring/funQaSim.js';
 import { type 흐름손, 단계표지, 지도받기 } from './authoring-funqa.js';
-import { 따라갈쓰기, 못함, 실제읽기, 실제프롬프트, 작전칸들 } from './authoring-funqa-real.js';
+import { 따라갈쓰기, 못함, 실제마감ms, 실제읽기, 실제프롬프트, 작전칸들 } from './authoring-funqa-real.js';
 import { 실제덧붙이기 } from './authoring-funqa-report.js';
 import { 게임자리 } from './authoring-game.js';
 import { 지도읽기 } from './authoring-game-find.js';
@@ -44,7 +44,7 @@ export async function 다시플레이흐름<R>(o: 흐름손<R>, 원래: number):
       const 맵이름 = '까닭' in 지도 ? [] : 펀QA선택지만들기(지도읽기(지도.글).줄들).maps;
       if (!('까닭' in 지도)) writeFileSync(join(o.자료, 게임자리.지도), 지도.글);
       const 해시들 = 따라갈쓰기(o.자료, 자료.plans, o.자식);
-      const 플레이 = await o.실제세션(실제프롬프트(o.폴더, o.자료, 칸들, 맵이름));
+      const 플레이 = await o.실제세션(실제프롬프트(o.폴더, o.자료, 칸들, 맵이름), 실제마감ms);
       if (플레이.멈춤) return { 띄움: 플레이.띄움, 몸: null };
       띄움 = 플레이.띄움;
       if (!(await o.거두기())) return { 띄움, 몸: null };

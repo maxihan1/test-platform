@@ -63,7 +63,6 @@ import { 번호달기, 학습끝줄 } from './authoring-learn-io.js';
 import { 지금빌드, 화면만못옮김 } from './authoring-learn-prd.js';
 import { 게임파일가져오기, 게임파일남기기, 남긴빌드 } from './authoring-game-carry.js';
 import { 설계마감ms, 선택읽기, 실제세션만들기, 펀QA시작막힘, 펀QA흐름, 표지잇기 } from './authoring-funqa.js';
-import { 실제마감ms } from './authoring-funqa-real.js';
 import { 펀QA인가 } from '../apps/admin/src/authoring/funQa.js';
 import { 원래측정 } from '../apps/admin/src/authoring/funQaPlan.js';
 import { 학습프롬프트 } from './authoring-learn-prompt.js';
@@ -258,11 +257,12 @@ async function 사본에서(
   // 앱 문구는 옮길 때만 — 기획서 화면 문구를 앱 문구와 비교한다. 첫 화면을 받은 뒤 그 링크로 받고, 먼저가리기 앞이라 같이 가려진다 (§3.6 「종류별 기준」 화면 문구 · AUT-F4-09)
   // 서비스 가이드는 먼저가리기 앞에 받는다 — 자료 폴더째 가려 guide/ 의 계정 비밀번호도 가려진다. 못 받아도 간다 (§3.6 「★ 서비스 가이드」). 앱 첫 화면(앱이 있는 서비스만 — 폰이 앱을 켜는 데 오래 걸려 나란히 받는다)도 같다 (§3.6 「앱 화면」)
   // 게임(me 의 종류)은 앱 화면 대신 게임 첫 화면 — 창 기록 저장본 · 게임 지도도 받는다 (도메인/게임 §3.10 「작성 — 한 바퀴」)
-  const 펀QA실제할까 = 펀QA && 것.gamePlatform === 'windows' && (선택읽기(것.params)?.players.includes(1) ?? false) && (것.params as { play?: unknown }).play !== false;
+  // 규칙 확인 측정(결정 48)이 인원과 상관없이 같은 PC 를 쓴다 — 1P 를 안 골라도 받는다. 실제 플레이만 하는 측정은 1P 만 건다
+  const 펀QA실제할까 = 펀QA && 것.gamePlatform === 'windows' && 선택읽기(것.params) !== null && (것.params as { play?: unknown }).play !== false;
   // fun QA 측정은 남겨 둔 게임 파일을 만든 빌드로 받는다 — 새 빌드가 올라와도 시뮬 입력 · 심기 지도와 같은 빌드다(실제 플레이만 하는 측정은 서버가 원래 측정 빌드로 고정한다)
   const 이어받기 = { 바탕: 판.바탕, 접두사: 서비스, 자료: 자리.자료 };
   const 펀QA빌드 = 펀QA && 원래측정(것.params) === null ? 남긴빌드(이어받기) : undefined;
-  const [가이드판, [앱만, 앱문구], 받은게임화면] = await Promise.all([가이드받기({ 주소기지, 토큰 }, 서비스, 것.id, 자리.자료, 바꾸기, 자식), 설정.게임 === true ? [undefined, undefined] as const : 앱화면받기({ 주소기지, 토큰 }, 것.id, 자리.자료).then(async (앱) => [앱, 옮긴다 && 설정.종류 === 'APP' && 앱 !== undefined ? await 앱문구받기(앱.탐색?.app, 자리.자료, 바꾸기, (글) => console.error(`[작성] ${것.id}번 — ${글}`)) : undefined] as const), 설정.게임 === true && (!펀QA || 펀QA실제할까) ? 게임화면받기({ 주소기지, 토큰 }, 것.id, 자리.자료, 펀QA빌드) : undefined]); // fun QA 는 1P 실제 플레이를 할 수 있을 때만 PC 정보(Device VISION 주소 · 토큰 · zip 링크)를 받는다 — PC 게임이라 디바이스는 잡지 않는다. 빌드는 펀QA흐름이 app-link 로 받는다
+  const [가이드판, [앱만, 앱문구], 받은게임화면] = await Promise.all([가이드받기({ 주소기지, 토큰 }, 서비스, 것.id, 자리.자료, 바꾸기, 자식), 설정.게임 === true ? [undefined, undefined] as const : 앱화면받기({ 주소기지, 토큰 }, 것.id, 자리.자료).then(async (앱) => [앱, 옮긴다 && 설정.종류 === 'APP' && 앱 !== undefined ? await 앱문구받기(앱.탐색?.app, 자리.자료, 바꾸기, (글) => console.error(`[작성] ${것.id}번 — ${글}`)) : undefined] as const), 설정.게임 === true && (!펀QA || 펀QA실제할까) ? 게임화면받기({ 주소기지, 토큰 }, 것.id, 자리.자료, 펀QA빌드) : undefined]); // fun QA 는 PC 에서 플레이할 수 있을 때만(규칙 확인 측정 · 1P 실제 플레이) PC 정보(Device VISION 주소 · 토큰 · zip 링크)를 받는다 — PC 게임이라 디바이스는 잡지 않는다. 빌드는 펀QA흐름이 app-link 로 받는다
   // PC 게임은 폰 대신 PC 한 대에서 읽는다 — 팜 주소 · zip 링크가 없으면 AI 가 읽을 것이 없어 띄우기 전에 멈춘다 (도메인/게임 §3.10 「윈도우 PC」 「작성」)
   // 패드 값은 거르지 않고 넘긴다 — 서버가 넷 가운데 겹치지 않게 받았고, 틀린 값은 빠른 검사 · 스캐너가 짚는다
   // fun QA 의 PC 정보는 게임 작성처럼 쓰지 않는다 — 코드 저장소 · 게임 준비 · 게임 줄 올리기는 기능 작성 것이다. 자식 환경 · 링크 갈기 · 끝의 PC 놓기에만 쓴다
@@ -497,7 +497,7 @@ async function 사본에서(
     실제세션: 실제세션만들기<띄운결과>({
       윈도우: 것.gamePlatform === 'windows', PC: 펀QA화면 && { 탐색: 펀QA화면.탐색, ...('못읽음' in 펀QA화면 && { 못읽음: 펀QA화면.못읽음 }) },
       도우미가져오기: () => void 파일잇기(() => 도우미가져오기({ 바탕: 판.바탕, 접두사: 서비스, 트리: 자리.트리, 폴더: 케이스자리 }, 자식), '앞 작성이 배운 조작 도우미를 가져왔다 —'),
-      띄우기: (글) => 설계세션(글, false, 실제마감ms), 멈췄나: () => 박동.멈추라했다() || 멈춤.까닭 !== null,
+      띄우기: (글, 마감ms) => 설계세션(글, false, 마감ms), 멈췄나: () => 박동.멈추라했다() || 멈춤.까닭 !== null,
     }),
     설계세션, 그쳤나, 거두기: () => 자식거두기(자식), 표지: 표지잇기((이름) => 누적.표지(이름), (글) => 손.단계(글)), 동안: (일) => 박동.자식동안(재기, 일), 알린다,
   }).finally(() => (링크끄기(), 늘리기끄기()));

@@ -1,0 +1,206 @@
+// fun QA 게임 규칙 배우기 — 규칙 목록 검사 · 측정 기록 읽기 · 도우미 실력 · 엔진 싱크 · 리포트 learn (도메인/게임-플레이 "게임 규칙 배우기" · 결정 48)
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+
+import { afterAll, describe, expect, it } from 'vitest';
+
+import { 돌리기 } from '@platform/kit/gameplay';
+
+import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
+import { 선택파일, 설계파일 } from './authoring-funqa-design.js';
+import { 규칙확인, 되묻는글 } from './authoring-funqa-learn-flow.js';
+import { type 측정기록, 규칙걸림, 규칙파일, 배움만들기, 손줄들, 손파일, 싱크재기, 엔진싱크, 측정기록읽기, 측정작전만들기, 측정작전쓰기, 측정파일 } from './authoring-funqa-learn.js';
+import { 기록파일, 따라갈파일 } from './authoring-funqa-real.js';
+import type { 흐름손 } from './authoring-funqa.js';
+import { 리포트만들기 } from './authoring-funqa-report.js';
+import { 맵시뮬, 틀만들기 } from './authoring-funqa-sim.js';
+import { 맵, 설계본, 자료만들기, 자료지우기 } from './authoring-funqa.fixture.js';
+
+afterAll(자료지우기);
+
+const 고른 = { maps: [맵], players: [1] };
+const 규칙쓰기 = (자료: string, 줄들: unknown): void => writeFileSync(규칙파일(자료), JSON.stringify(줄들));
+const 줄 = (덧: Record<string, unknown> = {}) => ({ 맵, 내용: '웨이브 사이 쉬는 시간은 10초다', 근거: 'game-calc/m.json#웨이브', 상태: 'assumed', ...덧 });
+
+describe('규칙 목록 검사', () => {
+  it('고른 맵마다 그 맵 줄이 있고 상태가 assumed 인 목록은 통과한다. 모든 맵 공통 줄(맵 null)도 받는다', () => {
+    const d = 자료만들기();
+    규칙쓰기(d, [줄(), 줄({ 맵: null, 내용: '거점에 닿은 적은 사라진다' })]);
+    expect(규칙걸림(d, 고른)).toEqual([]);
+  });
+
+  it('파일이 없거나, 고른 맵이 아닌 맵 · 빈 근거 · measured 상태 · 맵 줄 없음을 짚는다', () => {
+    const d = 자료만들기();
+    expect(규칙걸림(d, 고른)[0]).toContain('가 없거나 목록이 아니다');
+    규칙쓰기(d, [줄({ 맵: 'stage:없음' }), 줄({ 맵: null, 근거: '' }), 줄({ 맵: null, 상태: 'measured' })]);
+    const 틀림 = 규칙걸림(d, 고른);
+    expect(틀림).toEqual([
+      expect.stringContaining('규칙 1번: 맵 은 고른 맵 키'),
+      expect.stringContaining('규칙 2번: 내용 · 근거'),
+      expect.stringContaining('규칙 3번: 상태 는 assumed'),
+      expect.stringContaining(`맵 ${맵}: 그 맵 규칙이 한 줄도 없다`),
+    ]);
+  });
+});
+
+describe('측정 작전', () => {
+  it('맵마다 첫 캐릭터 1P 작전 하나를 만든다. 같은 자료면 같은 작전이다', () => {
+    const d = 자료만들기();
+    const 작전 = 측정작전만들기(d, 설계본(), 고른);
+    expect(Object.keys(작전.maps)).toEqual([맵]);
+    expect(작전.maps[맵]).toMatchObject({ character: '가' });
+    expect(측정작전만들기(d, 설계본(), 고른)).toEqual(작전);
+  });
+});
+
+describe('측정 기록 읽기 · 도우미 실력', () => {
+  const 묶음쓰기 = (자료: string, 묶음: unknown): void => {
+    mkdirSync(dirname(기록파일(자료, 맵, '확인')), { recursive: true });
+    writeFileSync(기록파일(자료, 맵, '확인'), JSON.stringify(묶음));
+  };
+  const 시작 = Date.parse('2026-12-12T00:00:00Z');
+
+  it('조각을 이어 붙이고, 판 상태는 값이 바뀐 때만 변화 줄로 만든다. 칸 형태가 틀린 행동 줄은 뺀다', () => {
+    const d = 자료만들기();
+    묶음쓰기(d, {
+      조각들: [
+        { 행동기록: [{ 초: 1, 행동: '놓기', 도착초: 2, 끝초: 3, 됨: true }, { 초: 'x', 행동: '놓기' }], 다시계산: [], 시작때: 시작, 걸린초: 50 },
+        { 행동기록: [{ 초: 60, 행동: '놓기', 도착초: 61, 끝초: 64, 됨: false }, { 초: 62, 행동: '이동' }], 다시계산: [], 시작초: 50, 걸린초: 30, 끝: '짐' },
+      ],
+      hp: [10, 0], 따라갈해시: 'h',
+      상태들: [[0, 10, 0], [5, 10, 3], [20, 5, 2], [21, 5, 2], [70, 0, 1]],
+    });
+    const 실 = 측정기록읽기(d, 맵, 'h') as 측정기록;
+    expect(실.기록).toMatchObject({ 끝: '짐', 시작때: 시작, 걸린초: 80 });
+    expect(실.기록.행동기록.map((x) => x.초)).toEqual([1, 60, 62]);
+    expect(실.변화.map((c) => [c.prop, c.value, c.before, (Date.parse(c.occurredAt) - 시작) / 1000])).toEqual([
+      ['지킬것', 10, null, 0], ['남은적', 0, null, 0], ['남은적', 3, 0, 5], ['지킬것', 5, 10, 20], ['남은적', 2, 3, 20], ['지킬것', 0, 5, 70], ['남은적', 1, 2, 70],
+    ]);
+    expect(실.변화.map((c) => c.seq)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(손줄들([실])).toEqual([{ action: '놓기', tries: 2, ok: 1, sec: 1 }]);
+  });
+
+  it('기록이 없거나 작전 파일 해시가 다르면 이유를 돌려준다', () => {
+    const d = 자료만들기();
+    expect(측정기록읽기(d, 맵, 'h')).toEqual({ 왜: '측정 기록이 없습니다(시간 상한 안에 이 맵을 측정하지 못했습니다)' });
+    묶음쓰기(d, { 조각들: [{ 행동기록: [], 다시계산: [], 걸린초: 5 }], hp: [], 따라갈해시: 'h' });
+    expect(측정기록읽기(d, 맵, 'g')).toEqual({ 왜: '측정에 쓴 작전 파일이 에이전트가 쓴 것과 달라 쓰지 않았습니다' });
+  });
+});
+
+describe('엔진 싱크', () => {
+  const d = 자료만들기();
+  const m = 틀만들기(d, 설계본(), 맵).m;
+  const 시뮬 = 돌리기({ ...m, 손: { 행동초: 0 }, 볼값연결: { ...m.볼값연결, 지킬것: '지킬것' } }, m.정책들[0] ?? [], undefined, []);
+  const 웨1 = m.웨이브[0]!;
+  const 첫출현 = (웨1.시작초 ?? 웨1.쉬는초) + Math.min(...웨1.출현.map((x) => x.처음초));
+  const 끝 = 시뮬.예상.at(-1)!.초;
+  /** 실제 시계가 밀림초만큼 늦게 시작한 측정 — HP 는 hp(시뮬 시각) 로 */
+  const 기록 = (밀림초: number, hp: (t: number) => number): 측정기록 => {
+    const 변화: 측정기록['변화'] = [{ seq: 0, prop: '남은적', value: 3, before: 0, occurredAt: new Date((첫출현 + 밀림초) * 1000).toISOString() }];
+    let 앞: number | null = null;
+    for (const t of 시뮬.예상.map((x) => x.초)) {
+      const v = hp(t);
+      if (v !== 앞) 변화.push({ seq: 0, prop: '지킬것', value: v, before: 앞, occurredAt: new Date((t + 밀림초) * 1000).toISOString() });
+      앞 = v;
+    }
+    return { 시작: 0, 맵: { 이름: 맵 }, 기록: { 행동기록: [], 다시계산: [], 시작때: 0, 걸린초: 끝 + 밀림초 }, 알림들: [], 변화 };
+  };
+  const 시뮬HP = (t: number): number => 시뮬.예상.filter((x) => x.초 <= t).at(-1)?.값.지킬것 ?? m.지킬것.체력;
+
+  it('시뮬과 같은 HP 흐름이면 시계가 밀려 있어도 첫 출현으로 맞춰 싱크 100% 다', () => {
+    expect(엔진싱크(m, 기록(7, 시뮬HP))).toEqual({ 싱크: 1, 어긋남: '' });
+  });
+
+  it('HP 가 다르게 움직인 구간은 맞지 않은 점으로 세고 어긋난 구간 글을 단다', () => {
+    expect(시뮬.예상.some((x) => x.값.지킬것 !== m.지킬것.체력)).toBe(true);
+    const r = 엔진싱크(m, 기록(0, () => m.지킬것.체력));
+    if (!('싱크' in r)) throw new Error(r.왜);
+    expect(r.싱크).toBeLessThan(0.95);
+    expect(r.어긋남).toMatch(/^\d+(~\d+)?초/);
+  });
+
+  it('첫 적이 나오기 전에 끝난 측정은 비교할 구간이 없다는 이유다', () => {
+    const 짧은 = { ...기록(0, 시뮬HP), 기록: { 행동기록: [], 다시계산: [], 시작때: 0, 걸린초: 0 } };
+    expect(엔진싱크(m, 짧은)).toEqual({ 왜: '비교할 구간이 없습니다(측정이 첫 적이 나오기 전에 끝났습니다)' });
+  });
+});
+
+describe('리포트 learn', () => {
+  it('싱크 95% 이상인 맵의 규칙만 measured 가 되고, 공통 규칙은 측정한 맵이 모두 95% 이상일 때만이다. 리포트 검사를 통과한다', () => {
+    const d = 자료만들기();
+    규칙쓰기(d, [줄(), 줄({ 맵: null, 내용: '공통' })]);
+    const 맞음 = 배움만들기(d, 고른, new Map([[맵, { 싱크: 0.96, 어긋남: '' }]]), [{ action: '놓기', tries: 2, ok: 1, sec: 1 }]);
+    expect(맞음.rules.map((r) => r.status)).toEqual(['measured', 'measured']);
+    expect(맞음.maps).toEqual([{ map: 맵, sync: 0.96, why: null, refSync: null }]);
+    const 모자람 = 배움만들기(d, 고른, new Map([[맵, { 싱크: 0.5, 어긋남: '10~20초' }]]), []);
+    expect(모자람.rules.map((r) => r.status)).toEqual(['assumed', 'assumed']);
+    const 못함 = 배움만들기(d, 고른, new Map([[맵, { 왜: '[측정]에서 실제 플레이를 꺼 규칙 확인 측정을 하지 않았습니다' }]]), []);
+    expect(못함.maps).toEqual([{ map: 맵, sync: null, why: '[측정]에서 실제 플레이를 꺼 규칙 확인 측정을 하지 않았습니다', refSync: null }]);
+    const r = 리포트만들기([맵시뮬(d, 설계본(), 맵, [1])], 설계본(), [], 'TST', new Map(), 맞음);
+    expect('리포트' in 리포트검사(r, 'TST')).toBe(true);
+    expect(r.sim?.learn).toEqual(맞음);
+  });
+
+  it('되묻는 글은 맵 · 싱크 · 어긋난 구간과 측정 기록 위치를 싣는다', () => {
+    const 글 = 되묻는글('/자료', [`${맵} 50%(어긋난 구간 10~20초)`]);
+    expect(글).toContain(`${맵} 50%(어긋난 구간 10~20초)`);
+    expect(글).toContain('/자료/funqa-measure/');
+    expect(글).toContain('측정 플레이는 다시 하지 않는다');
+  });
+});
+
+describe('규칙 확인 단계', () => {
+  const 준비 = (): string => {
+    const d = 자료만들기();
+    writeFileSync(설계파일(d), JSON.stringify(설계본()));
+    writeFileSync(선택파일(d), JSON.stringify(고른));
+    규칙쓰기(d, [줄()]);
+    return d;
+  };
+  /** 측정 세션 대신 — 에이전트가 쓴 작전 파일로 플레이한 것처럼 거점 HP 가 끝까지 그대로인 기록을 남긴다 */
+  const 손 = (d: string, 덧: Partial<흐름손<string>> = {}) => {
+    const 부름: string[] = [];
+    const o: 흐름손<string> = {
+      통로: { 주소기지: '', 토큰: '', 번호: 1 }, 자료: d, 임시: d, 접두사: 'TST', params: {}, 자식: null, 폴더: 'tst',
+      실제세션: async (글, 마감ms) => {
+        부름.push(`측정 ${마감ms}`);
+        expect(글).toContain('--funqa-check');
+        const 따라갈해시 = createHash('sha256').update(readFileSync(따라갈파일(d, 맵, '확인'), 'utf8')).digest('hex');
+        writeFileSync(기록파일(d, 맵, '확인'), JSON.stringify({ 조각들: [{ 행동기록: [{ 초: 1, 행동: '놓기', 도착초: 2, 끝초: 4, 됨: true }], 다시계산: [], 시작때: 0, 걸린초: 120 }], hp: [10], 따라갈해시, 상태들: [[0, 10, 0], [1, 10, 3], [119, 10, 0]] }));
+        return { 띄움: '측정', 멈춤: false };
+      },
+      파일가져오기: () => undefined,
+      설계세션: async (글, 이어서) => { 부름.push(`설계 ${String(이어서)} ${글.includes('엔진 싱크가 95% 미만')}`); return '설계'; },
+      그쳤나: () => false, 거두기: async () => true, 표지: async (이름) => { 부름.push(이름); }, 동안: (일) => 일(new AbortController().signal), 알린다: () => undefined,
+      ...덧,
+    };
+    return { o, 부름 };
+  };
+  const 검사 = (d: string) => async (무엇: '설계' | '측정작전' | '싱크'): Promise<string[]> => (무엇 === '측정작전' ? 측정작전쓰기(d) : 무엇 === '싱크' ? 싱크재기(d) : []);
+
+  it('측정 기록을 에이전트 폴더로 옮기고, 싱크가 95% 미만이면 설계 세션을 새 대화로 한 번 되물은 뒤 다시 잰다', async () => {
+    const d = 준비();
+    const { o, 부름 } = 손(d);
+    const r = await 규칙확인(o, 고른, [], 검사(d));
+    if (!('배움' in r)) throw new Error(JSON.stringify(r));
+    expect(부름).toEqual(['fun QA 규칙 확인', '측정 3600000', '설계 false true']);
+    expect(r.띄움).toBe('설계');
+    expect(r.배움.maps[0]!.sync).toBeLessThan(0.95);
+    expect(r.배움.hand).toEqual([{ action: '놓기', tries: 1, ok: 1, sec: 2 }]);
+    expect(r.배움.rules[0]!.status).toBe('assumed');
+    expect(existsSync(측정파일(d, 맵))).toBe(true);
+    expect(existsSync(손파일(d))).toBe(true);
+  });
+
+  it('측정에서 플레이를 껐거나 PC 를 못 쓰면 측정하지 않고 맵마다 이유를 남긴다. 사람이 측정을 중단하면 흐름을 그친다', async () => {
+    const d = 준비();
+    const 끔 = await 규칙확인(손(d, { params: { play: false } }).o, 고른, [], 검사(d));
+    expect('배움' in 끔 && 끔.배움.maps).toEqual([{ map: 맵, sync: null, why: '[측정]에서 실제 플레이를 꺼 규칙 확인 측정을 하지 않았습니다', refSync: null }]);
+    const PC없음 = await 규칙확인(손(d, { 실제세션: 'Windows PC 게임만 실제로 플레이합니다' }).o, 고른, [], 검사(d));
+    expect('배움' in PC없음 && PC없음.배움.maps[0]!.why).toBe('Windows PC 게임만 실제로 플레이합니다');
+    const 중단 = await 규칙확인(손(d, { 실제세션: async () => ({ 띄움: '측정', 멈춤: true }) }).o, 고른, [], 검사(d));
+    expect(중단).toEqual({ 그침: '측정' });
+  });
+});
