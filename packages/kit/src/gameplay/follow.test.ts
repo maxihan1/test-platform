@@ -1,7 +1,7 @@
 // 순서대로 하기 — 순서표 묶기 · 판 중간 모델 · 반응 고르기 · 가짜 판에서 따라가기(다시 계산 · 한 바퀴 줍기 · 안 됨 빼기 · 반응 동작 · 손동작 검사)
 import { describe, expect, it } from 'vitest';
 
-import { 반응고르기, 순서표, 예상값, 이어모델, 표글 } from './followPlan.js';
+import { 다시고르기, 반응고르기, 순서표, 예상값, 이어모델, 표글 } from './followPlan.js';
 import { 가까운순 } from './habit.js';
 import { 돌리기 } from './sim.js';
 import { type 따라간기록, 따라가기 } from './follow.js';
@@ -130,6 +130,10 @@ describe('가짜 판에서 따라가기', () => {
     const 판 = 가짜판([사이(0), 중(1), 중(1), 사이(1), 사이(1), { ...사이(2), 끝: '이김' }], { 팀읽기 });
     await 따라가기(판.손, { 모델: m, 정책: m.정책들[0]!, 버금: [], 팀: { 작전들: [작전, 작전], 나: 1 } }, 판.기록, 판.덧);
     expect(판.부름.find((x) => x.startsWith('놓기'))).toBe('놓기 탑 5,1');
+    // 팀 계산은 다음 웨이브 끝까지만 흘리고 내 행동만 남긴다
+    const { 안 } = 다시고르기(m, [m.정책들[0]!], undefined, { 작전들: [작전, 작전], 나: 1 });
+    expect(안.결과.웨이브.map((w) => w.이름)).toEqual(['1웨이브']);
+    expect(안.결과.행동기록.some((x) => '누구' in x)).toBe(false);
   });
 
   it('팀을 줬는데 판 함수에 팀읽기가 없으면 판을 시작하지 않고 던진다', async () => {
