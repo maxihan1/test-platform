@@ -6,7 +6,7 @@ import type { 펀QA리포트 } from '../authoring/funQa.js';
 import type { 시뮬상세 } from '../authoring/funQaSim.js';
 import { 난이도곡선 } from '../reporting/difficultyCurve.js';
 
-import { 로드아웃, 웨이브HP, 최적배치, 역할분담, 팀티어 } from './FunQaSimParts.js';
+import { 로드아웃, 웨이브HP, 최적배치, 역할분담, 팀티어, 패배비율 } from './FunQaSimParts.js';
 import { 매트릭스칸계산, 맵과인원, 역전쌍계산, 칸찾기, 칸키, 핵심숫자계산 } from './funQaSimView.js';
 import { use말 } from './i18n.js';
 
@@ -176,6 +176,7 @@ export function FunQaSim({ 리포트, sim }: { 리포트: 펀QA리포트; sim: �
         <div key={키} className="fqs-two">
           <팀티어 칸={칸} />
           <웨이브HP 칸={칸} baseHp={맵틀?.baseHp ?? 1} />
+          <패배비율 칸={칸} />
           <최적배치 맵={맵틀} 칸={칸} />
           <역할분담 칸={칸} />
           <로드아웃 칸={칸} 인원={인원} />

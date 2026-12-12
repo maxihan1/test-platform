@@ -104,9 +104,11 @@ export function 실제플레이탭({ service, 번호, 리포트, sim, plans }: {
   const [묻는맵, set묻는맵] = useState<string[] | null>(null);
   const [보내는중, set보내는중] = useState(false);
   const [오류, set오류] = useState<string | null>(null);
-  const 클리어 = 리포트.stages.filter((s) => s.key.endsWith('@1P') && s.cleared > 0);
-  const 못깬 = 리포트.stages.filter((s) => s.key.endsWith('@1P') && s.cleared === 0).length;
   const 칸찾기 = (key: string) => sim.cells.find((c) => c.stage === key);
+  // 몬테카를로 칸은 cleared 가 1000회 중 이긴 수라 최선 작전이 이겨 실제로 플레이했거나 작전을 저장한 맵도 0 일 수 있다. 그런 맵도 카드로 남긴다(결정 48)
+  const 혼자깸 = (s: (typeof 리포트.stages)[number]): boolean => s.cleared > 0 || 칸찾기(s.key)?.actual !== undefined || plans.includes(맵키(s.key));
+  const 클리어 = 리포트.stages.filter((s) => s.key.endsWith('@1P') && 혼자깸(s));
+  const 못깬 = 리포트.stages.filter((s) => s.key.endsWith('@1P') && !혼자깸(s)).length;
   const 미플레이 = 클리어.filter((s) => { const a = 칸찾기(s.key)?.actual; return a === undefined || a.result === 'none'; }).map((s) => 맵키(s.key)).filter((m) => plans.includes(m));
   const 이름 = t('시뮬 예측 vs 실제 플레이 (Sim vs Actual)');
   const 맵이름 = (m: string): string => 클리어.find((s) => 맵키(s.key) === m)?.name.replace(/\s*\d+P$/, '') ?? m;
