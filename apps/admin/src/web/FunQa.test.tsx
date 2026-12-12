@@ -250,7 +250,7 @@ describe('fun QA 시뮬 화면 (결정 47)', () => {
     expect(screen.getByText('2명도 실패한 맵').previousElementSibling!.textContent).toBe('1');
     expect(screen.getByText('실패한 맵 중 가장 작은 요구 전력 (Required Power)').previousElementSibling!.textContent).toBe('3×');
     const 표 = within(screen.getByRole('table', { name: '인원별 클리어 매트릭스 (Clear Matrix)' }));
-    expect(표.getByText('클리어 80%')).toBeTruthy();
+    expect(표.getByText('팀 비교 점수 80')).toBeTruthy();
     expect(표.getByText('추정')).toBeTruthy();
     expect(표.getByText('3/6 웨이브')).toBeTruthy();
     expect(within(구획('난이도 역전 (Difficulty Inversion)')).getByText('눈사람 (쉬움) 1× > 절벽 (어려움) 0.5×')).toBeTruthy();
@@ -277,6 +277,7 @@ describe('fun QA 시뮬 화면 (결정 47)', () => {
     expect(팀().getByText('캣피')).toBeTruthy();
     const 선택 = within(구획('로드아웃 순위 (Loadout Ranking)')).getByRole('combobox', { name: '캐릭터' });
     expect(within(선택).getAllByRole('option').map((o) => o.textContent)).toEqual(['캣피', '루미']);
+    expect(within(구획('로드아웃 순위 (Loadout Ranking)')).getByText('팀 비교 점수 80')).toBeTruthy();
     fireEvent.change(선택, { target: { value: '1' } });
     expect(within(구획('로드아웃 순위 (Loadout Ranking)')).getByText('라마바')).toBeTruthy();
     fireEvent.change(screen.getByRole('combobox', { name: '맵' }), { target: { value: '절벽' } });
