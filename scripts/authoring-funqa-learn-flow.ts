@@ -7,7 +7,7 @@ import { 작전검사 } from '../apps/admin/src/authoring/funQaPlan.js';
 import type { 시뮬배움 } from '../apps/admin/src/authoring/funQaSim.js';
 import { 규칙확인값 } from './authoring-funqa-check.js';
 import { type 선택, 설계폴더, 읽기 } from './authoring-funqa-design.js';
-import { type 싱크결과, type 측정기록, 배움만들기, 손줄들, 손파일쓰기, 싱크파일, 작전파일, 측정기록읽기, 측정파일, 측정폴더 } from './authoring-funqa-learn.js';
+import { type 싱크결과, type 측정기록, 배움만들기, 손줄들, 손파일, 손파일쓰기, 싱크파일, 작전파일, 측정기록읽기, 측정파일, 측정폴더 } from './authoring-funqa-learn.js';
 import { 따라갈쓰기, 실제프롬프트, 작전칸들 } from './authoring-funqa-real.js';
 import type { 흐름손 } from './authoring-funqa.js';
 import { 게임자리 } from './authoring-game.js';
@@ -24,6 +24,8 @@ const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(
  * 측정하지 못한 측정(params.play false · Windows 가 아님 · PC 정보 없음)은 맵마다 그 이유를 남기고 지금처럼 시뮬레이션으로 간다
  */
 export async function 규칙확인<R>(o: 흐름손<R>, 고른: 선택, 맵이름: readonly 맵선택지[], 검사: 검사): Promise<{ 배움: 시뮬배움; 띄움?: R } | { 그침: R } | { 실패: string; 띄움: R }> {
+  // 앞 측정(이어서 작성 · 다시 실행)이 남긴 손 표본을 이번 측정에 쓰지 않게 먼저 지운다 — 측정하지 못하면 시뮬은 도우미 실력 없이 간다
+  rmSync(손파일(o.자료), { force: true });
   const 모두 = (왜: string): 싱크들 => new Map(고른.maps.map((m) => [m, { 왜 }]));
   const 못함 = (왜: string) => ({ 배움: 배움만들기(o.자료, 고른, 모두(왜), []) });
   if ((o.params as { play?: unknown }).play === false) return 못함('[측정]에서 실제 플레이를 꺼 규칙 확인 측정을 하지 않았습니다');

@@ -3,6 +3,7 @@ import { type 리포트막대, type 리포트항목, type 리포트스테이지,
 import type { 맵선택지 } from '../apps/admin/src/authoring/funQaOptions.js';
 import { type 시뮬배움, type 시뮬상세, type 시뮬실제, 시뮬검사 } from '../apps/admin/src/authoring/funQaSim.js';
 
+import { 규칙확인값 } from './authoring-funqa-check.js';
 import type { 설계 } from './authoring-funqa-design.js';
 import { 시뮬상세만들기 } from './authoring-funqa-report-sim.js';
 import { type 맵결과, type 칸결과, type 팀결과, 탐색값 } from './authoring-funqa-sim.js';
@@ -24,9 +25,12 @@ function 칸리포트(칸: 칸결과, 이름: string, 난이도: string | null, 
   if (최선 === undefined) return { 줄: { key: 키, name: `${이름} ${칸.인원}P`, ...띠, plays: 0, cleared: 0, note: '더 작은 인원의 팀 구성이 이미 클리어율 80% 이상으로 클리어해 이 인원은 클리어(추정)로 건너뛰었습니다' }, 항목: [], 이김: true };
   const 견고판 = 탐색값.견고수;
   const 가장배 = 실제.reduce<number | null>((a, t) => (t.배수 === null ? a : a === null ? t.배수 : Math.min(a, t.배수)), null);
+  // 몬테카를로가 있으면 칸의 플레이 · 클리어 횟수와 클리어율은 그 값이다(결정 48 · 작성-통로-에이전트 §7). 팀끼리 비교하는 값은 흔든 클리어율로 남는다
+  const 몬 = 칸.몬테;
   const 줄: 리포트스테이지 = {
-    key: 키, name: `${이름} ${칸.인원}P`, ...띠, power: 가장배, plays: 견고판, cleared: 최선.이김 ? Math.max(1, Math.round((최선.견고 / 100) * 견고판)) : 0,
-    line: `최선 ${최선.팀.join('+')} · ${결과글(최선, 칸.웨이브수)} · 요구 전력 ${배글(최선.배수)}`,
+    key: 키, name: `${이름} ${칸.인원}P`, ...띠, power: 가장배,
+    ...(몬 === null ? { plays: 견고판, cleared: 최선.이김 ? Math.max(1, Math.round((최선.견고 / 100) * 견고판)) : 0 } : { plays: 몬.회수, cleared: 몬.이김 }),
+    line: `최선 ${최선.팀.join('+')} · ${몬 === null ? 결과글(최선, 칸.웨이브수) : `클리어율 ${Math.round((몬.이김 / 몬.회수) * 100)}%(몬테카를로 ${몬.회수}회)`} · 요구 전력 ${배글(최선.배수)}`,
     ...(칸.팀들.some((t) => t.건너뜀 !== undefined) ? { note: `건너뛴 팀 구성 ${칸.팀들.filter((t) => t.건너뜀 !== undefined).length}개 — 더 작은 팀이 이미 클리어율 80% 이상으로 클리어해 클리어(추정)` } : {}),
   };
   const 실행수 = Math.max(1, 실제.reduce((a, t) => a + t.실행수, 0));
@@ -112,6 +116,23 @@ function 실제글(실제들: ReadonlyMap<string, 시뮬실제>): string {
   return `혼자(1P) 클리어한 맵 ${한.length}곳만 최선 작전으로 실제 한 번 플레이했고 그중 ${한.filter((x) => x.result === 'clear').length}곳을 클리어했습니다. 나머지 칸은 시뮬레이션 결과이고 실제 플레이로 확인하지 않았습니다.`;
 }
 
+/**
+ * 주의의 실제 플레이 문장 다음 문장들 — 엔진 싱크 95% 미만 맵 · 규칙 확인 측정을 못 한 이유 · 도우미 실력 가정 · 멀티 낙관(게임 규칙 배우기 2 · 3 · 결정 48).
+ * 측정을 못 한 이유는 같은 이유끼리 맵 이름을 묶는다(모든 맵이 같은 이유인 때가 많다)
+ */
+export function 배움주의(배움: 시뮬배움 | undefined, 이름: (맵: string) => string, 몬테있음: boolean, 멀티: boolean): string[] {
+  if (배움 === undefined) return [];
+  const 모자람 = 배움.maps.flatMap((m) => (m.sync !== null && m.sync < 규칙확인값.문턱 ? [`${이름(m.map)} ${Math.round(m.sync * 100)}%`] : []));
+  const 이유별 = new Map<string, string[]>();
+  for (const m of 배움.maps) if (m.sync === null && m.why !== null) 이유별.set(m.why, [...(이유별.get(m.why) ?? []), 이름(m.map)]);
+  return [
+    ...(모자람.length === 0 ? [] : [`엔진 싱크 ${규칙확인값.문턱 * 100}% 미만: ${모자람.join(' · ')}.`]),
+    ...[...이유별].map(([왜, 맵들]) => `규칙 확인 측정을 하지 못한 맵 ${맵들.join(' · ')}: ${왜.replace(/[.。]$/, '')}.`),
+    몬테있음 ? '' : '도우미 실력을 재지 못해 클리어율은 최선 작전을 흔들어 낸 값입니다.',
+    몬테있음 && 멀티 ? '2P 이상도 1P 측정에서 잰 도우미 실력을 써서 실제보다 낙관적일 수 있습니다(4인 실측에서 놓기가 된 비율이 1P 보다 크게 낮았습니다).' : '',
+  ].filter((x) => x !== '');
+}
+
 /** 리포트 — 선택한 맵 순서 · 작은 인원부터. 이름 · 난이도는 서버와 같은 지도 선택지에서 */
 export function 리포트만들기(결과들: readonly 맵결과[], 설: 설계, 맵이름: readonly 맵선택지[], 접두사: string, 실제들: ReadonlyMap<string, 시뮬실제> = new Map(), 배움?: 시뮬배움): 펀QA리포트 {
   let n = 0;
@@ -121,13 +142,20 @@ export function 리포트만들기(결과들: readonly 맵결과[], 설: 설계,
   // 견고성이 0% 로 반올림돼도 최선 팀이 이겼으면 이긴 칸이다 — cleared 로 가르지 않는다
   const 이긴 = 만든.filter((x) => x.이김);
   const 못이김 = 만든.filter((x) => !x.이김);
+  const 몬테있음 = 칸들.some((x) => x.칸.몬테 !== null);
+  const 근거 = 배움 === undefined ? '지도 값으로' : 몬테있음 ? '지도 값과 게임 규칙, 측정한 도우미 실력으로' : '지도 값과 게임 규칙으로';
+  const 맵글 = (맵: string): string => 맵이름.find((m) => m.key === 맵)?.name ?? 맵.replace(/^stage:/, '');
   const 가장어려운 = 못이김.map((x) => ({ x, 배: x.칸.팀들.reduce<number | null>((a, t) => (t.배수 === null || t.건너뜀 !== undefined ? a : a === null ? t.배수 : Math.min(a, t.배수)), null) })).sort((a, b) => (b.배 ?? 999) - (a.배 ?? 999))[0];
   return 상한맞추기({
     summary: [
-      `맵 ${결과들.length}곳 × 인원 ${new Set(칸들.map((x) => x.칸.인원)).size}개(${칸들.length}칸)를 지도 값으로 시뮬레이션했습니다. 클리어하는 팀 구성이 있는 칸 ${이긴.length} · 없는 칸 ${못이김.length}입니다.`,
+      `맵 ${결과들.length}곳 × 인원 ${new Set(칸들.map((x) => x.칸.인원)).size}개(${칸들.length}칸)를 ${근거} 시뮬레이션했습니다. 클리어하는 팀 구성이 있는 칸 ${이긴.length} · 없는 칸 ${못이김.length}입니다.`,
       ...(가장어려운 === undefined ? [] : [`난이도 곡선(Difficulty Curve)에서 가장 높은 칸은 ${가장어려운.x.이름} ${가장어려운.x.칸.인원}P 로 요구 전력이 ${배글(가장어려운.배)}입니다.`]),
     ].join(' '),
-    caveat: [실제글(실제들), `플레이 횟수는 시뮬 횟수(클리어율 시험 ${탐색값.견고수}번), 클리어 횟수는 그중 클리어한 횟수입니다.`, ...설.가정.map((g) => `가정: ${g}`)].join(' ').slice(0, 1000),
+    caveat: [
+      실제글(실제들), ...배움주의(배움, 맵글, 몬테있음, 칸들.some((x) => x.칸.인원 > 1)),
+      몬테있음 ? `플레이 횟수는 최선 작전을 측정한 도우미 실력으로 실행한 몬테카를로 횟수(${탐색값.몬테}번), 클리어 횟수는 그중 클리어한 횟수입니다.` : `플레이 횟수는 시뮬 횟수(클리어율 시험 ${탐색값.견고수}번), 클리어 횟수는 그중 클리어한 횟수입니다.`,
+      ...설.가정.map((g) => `가정: ${g}`),
+    ].join(' ').slice(0, 1000),
     stages: 만든.map((x) => x.줄),
     items: 만든.flatMap((x) => x.항목),
     ...상세(결과들, 만든.map((x) => x.줄.key), 실제들, 배움),

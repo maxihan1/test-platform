@@ -11,24 +11,14 @@ import { basename, dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { Client } from 'pg';
-import { type 모델, type 규칙, type 시뮬결과, type 캐릭터작전, 돌리기, 돌리기여럿, 손셈, 엔진판, 행동종류들 } from '@platform/kit/gameplay';
+import { type 모델, type 규칙, type 시뮬결과, type 캐릭터작전, 돌리기, 돌리기여럿, 손셈, 엔진판, 행동종류들, 난수만들기, 복원추출, 첫웨이브당기기 } from '@platform/kit/gameplay';
+// 회차 뽑기는 fun QA 시뮬레이션과 같은 kit 함수다(FQS-F5-04) — 이 파일 테스트가 그대로 가져가게 다시 낸다
+export { 난수만들기, 복원추출, 첫웨이브당기기 };
 import { 장면격자 } from '../../tests/cat/helpers/grid.helper.js';
 import { 맵들 } from './build-stages.js';
 import { 격자걷기 } from './walk.js';
 import type { 표본행동 } from './extract-hand.js';
 import { type 회차줄, 맵모델넣기, 묶음넣기, 빌드데이터번호, 실제기록번호들, 작전넣기, 회차넣기 } from './db.js';
-
-/** 씨앗으로 정한 난수(mulberry32) — 같은 씨앗이면 같은 회차들이 나온다 */
-export function 난수만들기(씨: number): () => number {
-  let a = 씨 >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** 고양이 종류별 빌드 값(PlayerData WalkSpeed · AttackDamage). 루미 오라 · 캣피 키우기 할인은 세계 코드가 종류로 센다. 값배는 엔진이 키우기를 고를 때 할인된 값으로 보게 세계 코드 캣피값배와 같게 둔다 */
 export const 고양이: Record<string, { 걷기: number; 공격력: number; 값배?: number }> = { 루미: { 걷기: 6, 공격력: 20 }, 보보: { 걷기: 4, 공격력: 30 }, 캣피: { 걷기: 8, 공격력: 10, 값배: 0.75 } };
@@ -47,11 +37,6 @@ export function 팀작전(m: 모델, 팀: readonly string[], 정책: readonly �
       ...(m.담당 === undefined ? {} : { 담당: m.담당 }), ...(m.줍기순서 === undefined ? {} : { 줍기순서: m.줍기순서 }), ...(m.자리무게 === undefined ? {} : { 자리무게: m.자리무게 }),
     };
   });
-}
-
-/** 복원 추출 — 고른 판(부르는 쪽이 판들[⌊난수 × 판 수⌋] 로 고른다)의 행동 수만큼 그 판에서 행동을 뽑는다(판 사이 차이와 판 안 차이를 둘 다 싣는다) */
-export function 복원추출<T>(판: readonly T[], 난수: () => number): T[] {
-  return Array.from({ length: 판.length }, () => 판[Math.floor(난수() * 판.length)]!);
 }
 
 /**
@@ -105,13 +90,6 @@ export function 양의정수(이름: string, 글: string): number {
 
 interface 표본파일 { 고양이?: string; 판들: { 파일: string; 장면: string; 행동들: 표본행동[]; 첫여유초?: number }[] }
 interface 작전파일 { 정책: 규칙[]; 팀?: string[]; 정책들?: 규칙[][] }
-
-/** 첫 웨이브를 당긴 웨이브 — 첫 적이 시뮬 0초(고양이가 첫 행동을 고르는 때)부터 여유초 뒤에 나오게 첫 웨이브 쉬는초를 맞춘다. 여유가 없으면 그대로. 여유는 맵(PreTime)마다 달라 표본과 같은 장면의 맵에만 쓴다 */
-export function 첫웨이브당기기(웨이브: 모델['웨이브'], 여유초: number | undefined): 모델['웨이브'] {
-  if (여유초 === undefined) return 웨이브;
-  const [첫, ...나머지] = 웨이브;
-  return [{ ...첫!, 쉬는초: 여유초 - Math.min(...첫!.출현.map((o) => o.처음초)) }, ...나머지];
-}
 
 /** DATABASE_URL 로 한 번 붙어 일을 하고 닫는다 — 시뮬이 몇 분씩 걸려 그동안 연결을 들고 있지 않는다(SSH 터널이 끊길 수 있다) */
 async function 연결해서<T>(일: (c: Client) => Promise<T>): Promise<T> {

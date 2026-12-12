@@ -2,22 +2,21 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { type 따라간기록, type 모델, type 행동, 돌리기, 손셈 } from '@platform/kit/gameplay';
+import { type 따라간기록, type 모델, type 행동, 돌리기 } from '@platform/kit/gameplay';
 
 import type { 펀QA작전 } from '../apps/admin/src/authoring/funQaPlan.js';
 import type { 시뮬배움 } from '../apps/admin/src/authoring/funQaSim.js';
 import { 규칙확인값 } from './authoring-funqa-check.js';
+import { type 손표본, 손파일, 측정폴더 } from './authoring-funqa-mc.js';
 import { type 설계, type 선택, 선택파일, 설계파일, 설계폴더, 읽기 } from './authoring-funqa-design.js';
 import { 맵이름, 묶음읽기, 작전만들기 } from './authoring-funqa-real.js';
 import { type 팀결과, 점수, 탐색기, 탐색값, 틀만들기 } from './authoring-funqa-sim.js';
 import { 게임자리 } from './authoring-game.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
-/** 측정 기록 · 도우미 실력은 에이전트(root) 폴더에 둔다 — 되묻는 설계 세션(자식 계정)이 읽기만 하고 기록을 바꿔 엔진 싱크를 맞추지 못하게 */
-export const 측정폴더 = 'funqa-measure';
+export { 손파일, 측정폴더 };
 export const 규칙파일 = (자료: string): string => join(자료, 설계폴더, '규칙.json');
 export const 측정파일 = (자료: string, 맵: string): string => join(자료, 측정폴더, `${맵이름(맵)}.json`);
-export const 손파일 = (자료: string): string => join(자료, 측정폴더, '손.json');
 /** 측정작전 · 싱크 검사(자식 계정)가 쓰는 파일 — 에이전트가 그 프로세스가 끝난 직후에 읽는다 */
 export const 작전파일 = (자료: string): string => join(자료, 설계폴더, '확인', '작전.json');
 export const 싱크파일 = (자료: string): string => join(자료, 설계폴더, '확인', '싱크.json');
@@ -218,15 +217,16 @@ export function 손줄들(기록들: readonly 측정기록[]): 시뮬배움['han
   });
 }
 
-/** FQS-F5-04 몬테카를로가 쓸 실력 전체 — 손셈(손 시간 · 걷기 속도 · 안 된 시도 시간)과 맵마다 첫 행동부터 첫 적까지 여유(초) */
+/** 몬테카를로가 쓸 도우미 실력 표본 — 측정한 맵마다 행동기록과 첫 행동부터 첫 적까지 여유(초). 시뮬 프로세스가 회차마다 여기서 뽑는다(authoring-funqa-mc.ts) */
 export function 손파일쓰기(자료: string, 기록들: readonly 측정기록[]): void {
-  const 첫여유초 = Object.fromEntries(기록들.flatMap((x) => {
+  const 판들: 손표본['판들'] = 기록들.map((x) => {
     const 첫행동 = x.기록.행동기록[0];
     const 첫적 = x.변화.find((c) => c.prop === '남은적' && c.value > (c.before ?? 0));
-    return 첫행동 === undefined || 첫적 === undefined ? [] : [[x.맵.이름, 둥((Date.parse(첫적.occurredAt) - x.시작) / 1000 - (첫행동.시작초 ?? 첫행동.초))]];
-  }));
+    const 여유 = 첫행동 === undefined || 첫적 === undefined ? undefined : 둥((Date.parse(첫적.occurredAt) - x.시작) / 1000 - (첫행동.시작초 ?? 첫행동.초));
+    return { 맵: x.맵.이름, 행동들: x.기록.행동기록, ...(여유 === undefined ? {} : { 첫여유초: 여유 }) };
+  });
   mkdirSync(join(자료, 측정폴더), { recursive: true });
-  writeFileSync(손파일(자료), JSON.stringify({ 손: 손셈(기록들.flatMap((x) => x.기록.행동기록)), 첫여유초 }));
+  writeFileSync(손파일(자료), JSON.stringify({ 판들 } satisfies 손표본));
 }
 
 /**

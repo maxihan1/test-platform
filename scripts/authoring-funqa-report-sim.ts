@@ -39,6 +39,8 @@ function 칸줄(칸: 칸결과, 실제: 시뮬실제 | undefined): 시뮬칸 | n
     loadouts: 칸.식물.slice(0, 상.캐릭터).map((p) => ({ cat: p.캐릭터번호, name: p.캐릭터, ranks: p.순위.slice(0, 상.순위).map((r) => ({ loadout: r.설치물, clear: r.이김, rate: r.견고, reached: r.이김 ? 칸.웨이브수 : r.웨이브 })) })),
     shared: 최선.공유 === null ? null : { clear: 최선.공유.이김, reached: 최선.공유.이김 ? 칸.웨이브수 : 최선.공유.웨이브 },
     ...(실제 === undefined ? {} : { actual: { ...실제, hp: 실제.hp.slice(0, 상.웨이브) } }),
+    // 비율은 반올림하지 않는다 — 검사가 합이 진 비율(1 - wins / runs)을 넘지 않는지 본다
+    ...(칸.몬테 === null ? {} : { mc: { runs: 칸.몬테.회수, wins: 칸.몬테.이김, waveLoss: 칸.몬테.웨이브짐.map((x) => x / 칸.몬테!.회수) } }),
   };
 }
 
