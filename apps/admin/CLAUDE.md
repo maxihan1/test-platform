@@ -248,6 +248,7 @@
   - `XFQ` · `XFQA` (`authoring/funQaRoutes.test.ts`)
   - `XFM` (`authoring/funQaMeasure.test.ts` · `xfm-맥`)
   - `XFB` (`authoring/funQaBuild-db.test.ts` · `xfb-agent`)
+  - `XFN` (`authoring/funQaReference-db.test.ts` · `xfn-맥`)
   - `XFR` · `XFRW` (`reporting/qaReportFunQa-db.test.ts`)
   - `XMF` · `XMFA` (`mcp/funQa.test.ts`)
   - `XCA` (`prd/caseAreasMerge-db.test.ts` · `xca-agent`)
