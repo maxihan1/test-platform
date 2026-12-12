@@ -5,7 +5,7 @@ import { type 펀QA선택지, 선택맞나, 펀QA선택지만들기 } from './fu
 import { type 펀QA작전, 원래측정, 작전검사, 저장된작전 } from './funQaPlan.js';
 
 export { 저장된리포트 } from './funQa.js';
-import { db } from './store.js';
+import { db, 이어받기되나 } from './store.js';
 
 /** 게임 애플리케이션인가 — fun QA 는 게임만 받는다 */
 export async function 게임인가(서비스: number): Promise<boolean> {
@@ -195,6 +195,8 @@ export interface 측정줄 {
   stage: string | null;
   /** 실패한 측정의 이유 한 문장 — [측정] 기록이 [테스트 작성] 상세로 가지 않고 보인다(2026-12-09 사용자) */
   error: string | null;
+  /** 이어서 측정할 수 있나 — 실패 · 중단 뒤 7일 안이고 아직 안 이어받음(store.ts 이어받기되나 · #16824) */
+  canResume: boolean;
   cleared1P: number | null;
   played: number | null;
 }
@@ -202,10 +204,10 @@ export interface 측정줄 {
 /** 측정 목록 — 최근 것부터 50개. 초안(DRAFT) · 폐기한 측정은 뺀다. 리포트만이면 끝난 원래 측정만 50개다([리포트] 목록 · 다시 플레이 · 실패가 자리를 먹지 않게) */
 export async function 측정목록(서비스: number, 리포트만 = false): Promise<측정줄[]> {
   const r = await (await db()).query<{
-    id: string; status: string; created_at: Date; finished_at: Date | null; build_no: string | null; params: Record<string, unknown>; requested_by_name: string; stage: string | null; error: string | null;
+    id: string; status: string; created_at: Date; finished_at: Date | null; build_no: string | null; params: Record<string, unknown>; requested_by_name: string; stage: string | null; error: string | null; resumable: boolean;
     cleared1p: string | null; played: string | null;
   }>(
-    `SELECT a.id, a.status, a.created_at, a.finished_at, a.build_no, a.params, a.requested_by_name, a.stage, a.error,
+    `SELECT a.id, a.status, a.created_at, a.finished_at, a.build_no, a.params, a.requested_by_name, a.stage, a.error, ${이어받기되나('a')} AS resumable,
             CASE WHEN jsonb_typeof(x.rep->'stages') = 'array' THEN (SELECT count(*) FROM jsonb_array_elements(x.rep->'stages') s WHERE s->>'key' LIKE '%@1P' AND jsonb_typeof(s->'cleared') = 'number' AND (s->>'cleared')::numeric > 0) END AS cleared1p,
             CASE WHEN jsonb_typeof(x.rep->'stages') <> 'array' OR x.rep IS NULL THEN NULL WHEN jsonb_typeof(x.rep->'sim'->'cells') = 'array' THEN (SELECT count(*) FROM jsonb_array_elements(x.rep->'sim'->'cells') c WHERE c->'actual' IS NOT NULL AND c->'actual'->>'result' <> 'none') ELSE 0 END AS played
        FROM authoring_request a
@@ -231,6 +233,7 @@ export async function 측정목록(서비스: number, 리포트만 = false): Pro
     requestedByName: 줄.requested_by_name,
     stage: 줄.stage,
     error: 줄.error,
+    canResume: 줄.resumable,
     cleared1P: 줄.cleared1p === null ? null : Number(줄.cleared1p),
     played: 줄.played === null ? null : Number(줄.played),
   }));

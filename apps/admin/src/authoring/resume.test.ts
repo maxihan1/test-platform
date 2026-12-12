@@ -37,6 +37,7 @@ describe.skipIf(연결 === undefined)('작성 이어하기', () => {
     집은이?: string | null;
     폐기?: boolean;
     compare?: boolean;
+    params?: Record<string, unknown>;
   } = {}): Promise<number> {
     const { pool } = await import('../db/index.js');
     const 상태 = 칸.status ?? 'STOPPED';
@@ -44,9 +45,9 @@ describe.skipIf(연결 === undefined)('작성 이어하기', () => {
     const r = await pool.query<{ id: string }>(
       `INSERT INTO authoring_request
          (service_id, kind, source_id, resume_from, requested_by, requested_by_name, status, claimed_by,
-          stop_reason, stopped_by, finished_at, discarded_at, compare, env)
+          stop_reason, stopped_by, finished_at, discarded_at, compare, env, params)
        VALUES ($1, $2, $3, $4, 'xwm', '이어하기 검사', $5, $6, $7, $8, now() - $9::interval,
-               CASE WHEN $10 THEN now() END, $11, CASE WHEN $11 THEN 'qa' END)
+               CASE WHEN $10 THEN now() END, $11, CASE WHEN $11 THEN 'qa' END, $12::jsonb)
        RETURNING id`,
       [
         서비스,
@@ -60,6 +61,7 @@ describe.skipIf(연결 === undefined)('작성 이어하기', () => {
         칸.끝난지 ?? '1 hour',
         칸.폐기 === true,
         칸.compare === true,
+        JSON.stringify(칸.params ?? {}),
       ],
     );
     return Number(r.rows[0]!.id);
@@ -151,6 +153,15 @@ describe.skipIf(연결 === undefined)('작성 이어하기', () => {
       expect(res.statusCode, `원본 ${id}`).toBe(409);
       expect(res.json()).toMatchObject({ error: 'NOT_RESUMABLE' });
     }
+  });
+
+  it('실패한 fun QA 측정은 이어받는다 — 완료된 맵 결과가 든 작업 폴더를 7일 남긴다(#16824). 실패한 작성 요청은 그대로 409', async () => {
+    const 측정 = await 멈춘것({ status: 'FAILED', params: { funQa: true, maps: ['stage:A'], players: [1] } });
+    expect(await 상세(측정)).toMatchObject({ canResume: true, keepWorkspace: true });
+    const res = await 이어서(측정);
+    expect(res.statusCode).toBe(201);
+    expect(await 한건(res.json<{ id: number }>().id)).toMatchObject({ kind: 'RERUN', resumeFrom: 측정 });
+    expect(await 상세(await 멈춘것({ status: 'FAILED', params: { funQa: true }, 끝난지: '8 days' }))).toMatchObject({ canResume: false, keepWorkspace: false });
   });
 
   it('상세는 이어받을 수 있는지와 누가 이어받았는지를 준다', async () => {

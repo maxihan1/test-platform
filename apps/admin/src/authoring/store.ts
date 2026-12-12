@@ -153,8 +153,9 @@ export const 보관일 = 7;
 
 /** `별칭` 행이 보관 기간 안의 살아 있는 중단인가 — 아래 두 식의 바탕 */
 function 보관중(별칭: string): string {
-  // 고치기 실행은 자식 없이 main 사본에서 돌아 넘겨받을 작업 폴더가 없다 (§3.6 「★ 케이스 고치기」)
-  return `(${별칭}.status = 'STOPPED' AND ${별칭}.kind IN ('AUTHOR', 'RERUN') AND ${별칭}.discarded_at IS NULL
+  // 고치기 실행은 자식 없이 main 사본에서 돌아 넘겨받을 작업 폴더가 없다 (§3.6 「★ 케이스 고치기」).
+  // fun QA 측정은 실패도 남긴다 — 몇 시간 돈 맵 결과가 폴더에 있어 남은 맵만 이어서 측정한다(#16824)
+  return `((${별칭}.status = 'STOPPED' OR (${별칭}.status = 'FAILED' AND ${별칭}.params->>'funQa' = 'true')) AND ${별칭}.kind IN ('AUTHOR', 'RERUN') AND ${별칭}.discarded_at IS NULL
            AND NOT ${고치기실행식(별칭)}
            AND ${별칭}.finished_at > now() - interval '${보관일} days')`;
 }

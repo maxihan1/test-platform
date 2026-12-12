@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { 사본자리 } from './authoring-copy.js';
-import { type 보관, 기준올리기되돌리기, 기준올리기명령, 보관글, 보관읽기, 이어받을폴더, 잠그기명령, 넘겨받기명령, 훑기판정 } from './authoring-keep.js';
+import { type 보관, 기준올리기되돌리기, 기준올리기명령, 보관글, 보관읽기, 이어받을폴더, 잠그기명령, 넘겨받기명령, 폴더남기나, 훑기판정 } from './authoring-keep.js';
 
 const 기준 = 'a'.repeat(40);
 const 좋은것: 보관 = { 서비스: 'PAY', 기준, 옛케이스: ['pay/a.spec.ts'], 끝: true };
@@ -166,5 +166,16 @@ describe('기준올리기명령 — 넘겨받은 사본을 최신 main 위로 �
     } finally {
       rmSync(바탕, { recursive: true, force: true });
     }
+  });
+});
+
+describe('폴더남기나 — 끝낸 건의 폴더를 남길지', () => {
+  it('중단은 남기고, 실패는 fun QA 측정만 남긴다(#16824 남은 맵 이어서 측정). 끝내기 없이 멈추는 중이면 남긴다', () => {
+    expect(폴더남기나('STOPPED', false, false)).toBe(true);
+    expect(폴더남기나('FAILED', true, false)).toBe(true);
+    expect(폴더남기나('FAILED', false, false)).toBe(false);
+    expect(폴더남기나('DONE', true, false)).toBe(false);
+    expect(폴더남기나(null, false, true)).toBe(true);
+    expect(폴더남기나(null, false, false)).toBe(false);
   });
 });
