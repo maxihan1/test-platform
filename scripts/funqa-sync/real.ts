@@ -9,7 +9,7 @@ import { 장면격자 } from '../../tests/cat/helpers/grid.helper.js';
 import { 위치 } from '../../tests/cat/helpers/move.helper.js';
 import { 악마주소들 } from '../../tests/cat/helpers/observe.helper.js';
 import { 근접기록, 손상태, 심기기록, 이동기록 } from './fast-move.helper.js';
-import { 고양이 as 고양이값 } from './montecarlo.js';
+import { 고양이 as 고양이값, 팀작전 } from './montecarlo.js';
 import { 패드게임 } from './pad-game.js';
 import { 판손 } from './fast.helper.js';
 import { 격자걷기 } from './walk.js';
@@ -52,7 +52,9 @@ const 쉬는수 = await 쉬는길이();
 const 쉬는시간 = Number.isInteger(쉬는수) ? await Promise.all(Array.from({ length: 쉬는수 }, (_, i) => game.get(출현기, `MonsterSpawner.BreakTimes[${i}]`).then(Number).catch(() => null))) : null;
 if (쉬는시간 === null) 알림들.push('0 [쉬는시간] MonsterSpawner.BreakTimes 길이를 Length · Count 둘 다 못 읽었다');
 const 정책 = 고양이번호 === undefined ? b.정책 : b.정책들[고양이번호];
-const 손 = 손읽기(준, [정책]);
+// 4인이면 판 함수에 팀읽기 — 고양이 넷의 자리 · 고기를 번호 차례로(다시 계산이 팀 전체를 흘린다 · kit 따라갈 팀). [k] 를 붙인 주소라 패드 감싸기가 안 바꾼다
+const 팀읽기 = async (): Promise<{ 자리: 점; 재화: number }[]> => Promise.all((b.팀 as string[]).map(async (_, j) => ({ 자리: await 위치(맨game as never, `/Player(Clone)[${j}]`), 재화: Number(await 맨game.get(`/Player(Clone)[${j}]`, 'PlayerStatus.MeatNum.Value')) })));
+const 손 = 손읽기(고양이번호 === undefined ? 준 : { ...준, 팀읽기 }, [정책]);
 if (typeof 손 === 'string') throw new Error(손);
 // 걷는 길 · 거리는 시뮬(sim-stages)과 같은 함수(walk.ts) — 부푼 격자 우선 · 편 길 길이 · 못 가면 Infinity
 const 걸음 = 격자걷기(g0);
@@ -66,6 +68,8 @@ const 갈 = {
   // 시뮬은 그 속도로 다시 격자 길을 걸어 우회가 두 번 들어간다(FQS-F2-01). 줍기 묶음 · 먹이 대상 · 반응 · 다시 계산의 거리도 같은 길이로 정해져
   // 시뮬과 같은 판단을 한다(일부러다 — 이 PR 전후 실측은 걷기 속도와 행동 선택이 같이 바뀐 것으로 본다)
   걷기: 걸음.걷기,
+  // 팀 작전 — 몬테카를로 4인 평가(작전 파일을 만든 계산)와 같은 팀작전에 고양이마다 그 정책 · 실제 걷기 속도
+  ...(고양이번호 === undefined ? {} : { 팀: { 작전들: (b.팀 as string[]).map((k, j) => ({ ...팀작전(f.모델, [k], b.정책들[j], Number(속도))[0]!, 걷기속도: Number(속도) })), 나: 고양이번호 } }),
 };
 const 기록 = 새기록();
 // SDK 는 변화를 500건까지만 들고 있어 긴 플레이는 앞이 밀려난다 — 받은 번호 뒤만 받아 이어 붙인다
