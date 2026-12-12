@@ -52,8 +52,13 @@ export async function 판손(game: GameDriver, 맵: string, 새판 = true, 캐�
     걷기: async (자리: 점) => {
       await 카드닫기(game);
       // 도착하면 방향키를 뗀다 — 달리던 채로 두면 관성으로 1.5 쯤 지나쳐 따라가기의 도착 확인에 걸린다(12-10 실제 플레이)
-      const 닿음 = await 이동(game, 자리, 0.6, 8000, 1.5);
+      let 닿음 = await 이동(game, 자리, 0.6, 8000, 1.5);
       await 키맞추기(game, []);
+      // 뗀 뒤에도 미끄러졌으면 짧게 다시 걷는다 — 패드 스틱은 떼는 요청이 늦게 닿아 1.7~3.3 지나쳤다(FQS-F4-03 4인 1회 · 따라가기 닿음거리 1.5)
+      for (let 번 = 0; 닿음 && 번 < 2 && 거리(await 위치(game), 자리) > 1.2; 번++) {
+        닿음 = await 이동(game, 자리, 0.6, 3000, 1.5);
+        await 키맞추기(game, []);
+      }
       손상태.움직임중 = false;
       return 닿음;
     },
