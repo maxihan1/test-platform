@@ -129,12 +129,16 @@ export function 탐색기(t: 틀, 씨앗: string) {
     return { 판: 지금, 수 };
   };
   const 견고재기 = (구성: readonly string[], a: 작전[], 수: number, 고정k?: number): number => Array.from({ length: 수 }, () => 실행(구성, 흔들기(a, 고정k)).이김).filter(Boolean).length / Math.max(1, 수);
-  /** 요구 전력(Required Power) — 설치물 발사 간격을 나누는 배수를 0.25~상한 로그 이분 탐색. 상한에서도 못 이기면 null */
+  /**
+   * 요구 전력(Required Power) — 설치물 발사 간격을 나누는 배수를 0.25~상한 로그 이분 탐색. 1배 · 상한에서 다 못 이기면 null.
+   * 엔진은 전력에 대해 단조가 아니다(CAT 가을 맵 같은 작전이 0.8배 클리어 · 1배 패배 · 1.05배 클리어). 그래서 1배에서 이긴 작전은 1배 아래만 찾는다(#16824)
+   */
   const 화력 = (구성: readonly string[], 후보: 작전[][]): number | null => {
     let 배수 = Infinity;
     for (const a of 후보) {
-      if (!실행(구성, a, 탐색값.배수상한).이김) continue;
-      let 낮 = 0.25; let 높 = Math.min(탐색값.배수상한, 배수);
+      const 이긴곳 = 실행(구성, a).이김 ? 1 : 실행(구성, a, 탐색값.배수상한).이김 ? 탐색값.배수상한 : null;
+      if (이긴곳 === null) continue;
+      let 낮 = 0.25; let 높 = Math.min(이긴곳, 배수);
       for (let k = 0; k < 8; k += 1) { const 중 = Math.sqrt(낮 * 높); if (실행(구성, a, 중).이김) 높 = 중; else 낮 = 중; }
       배수 = Math.min(배수, 높);
     }

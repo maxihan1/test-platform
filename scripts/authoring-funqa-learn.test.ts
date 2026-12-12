@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { 돌리기 } from '@platform/kit/gameplay';
+import { 기본세계글, 돌리기 } from '@platform/kit/gameplay';
 
 import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
 import { 선택파일, 설계파일 } from './authoring-funqa-design.js';
@@ -219,6 +219,19 @@ describe('규칙 확인 단계', () => {
     expect(r.배움.rules[0]!.status).toBe('assumed');
     expect(existsSync(측정파일(d, 맵))).toBe(true);
     expect(JSON.parse(readFileSync(손파일(d), 'utf8'))).toEqual({ 판들: [{ 맵, 행동들: [{ 초: 1, 행동: '놓기', 도착초: 2, 끝초: 4, 됨: true }], 첫여유초: 0 }] });
+  });
+
+  it('측정 작전이 서버로 보내는 작전 크기 상한(200KB)을 넘어도 측정한다. 건너뛰면 이유를 작성 기록에도 남긴다(#16824 10맵 · 24초 만에 건너뜀)', async () => {
+    const d = 자료만들기(`${기본세계글}\n/* ${'x'.repeat(250_000)} */`);
+    writeFileSync(설계파일(d), JSON.stringify(설계본()));
+    writeFileSync(선택파일(d), JSON.stringify(고른));
+    규칙쓰기(d, [줄()]);
+    const { o, 부름 } = 손(d);
+    await 규칙확인(o, 고른, [], 검사(d));
+    expect(부름).toContain('측정 3600000');
+    const 알림: string[] = [];
+    await 규칙확인(손(d, { params: { play: false }, 알린다: (글) => 알림.push(글) }).o, 고른, [], 검사(d));
+    expect(알림).toEqual(['fun QA 규칙 확인 측정을 건너뛴다: [측정]에서 실제 플레이를 꺼 규칙 확인 측정을 하지 않았습니다']);
   });
 
   it('되물은 설계 세션이 설계를 망가뜨리면 되묻기 전 설계로 복원하고 앞 싱크로 시뮬레이션에 간다 (끝 검사 지적)', async () => {

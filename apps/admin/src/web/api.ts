@@ -884,6 +884,8 @@ export interface FunQa실행 {
   /** 혼자(1P) 클리어한 맵 수 · 그중 실제 플레이한 맵 수. 시뮬레이션 전 버전이면 null */
   cleared1P: number | null;
   played: number | null;
+  /** 실패 · 중단 뒤 7일 안이고 아직 안 이어받은 측정 — [이어서 측정]으로 완료된 맵 결과를 다시 쓰고 남은 단계만 실행한다 */
+  canResume: boolean;
 }
 
 /** 서버 `authoring/funQa.ts` 의 리포트 검사를 지난 값이다 — 모양의 정본은 거기다 */

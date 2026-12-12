@@ -20,8 +20,11 @@ export const 작전바이트상한 = 200_000;
 const 객체인가 = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const 글인가 = (v: unknown, 끝: number): v is string => typeof v === 'string' && v.length > 0 && v.length <= 끝;
 
-/** 저장할 작전이 맞나 — 맞으면 그 값, 틀리면 null. 맵 키는 리포트 stages 의 맵 키(`<맵>@1P` 의 앞)다 */
-export function 작전검사(v: unknown): 펀QA작전 | null {
+/**
+ * 저장할 작전이 맞나 — 맞으면 그 값, 틀리면 null. 맵 키는 리포트 stages 의 맵 키(`<맵>@1P` 의 앞)다.
+ * 상한은 서버로 보내는 작전만이다. 규칙 확인 측정 작전은 에이전트 안에서만 쓰여 맵 열 곳이면 넘는다(#16824)
+ */
+export function 작전검사(v: unknown, 상한 = 작전바이트상한): 펀QA작전 | null {
   if (!객체인가(v) || typeof v.world !== 'string' || !객체인가(v.maps)) return null;
   const 맵들 = Object.entries(v.maps);
   if (맵들.length === 0 || 맵들.length > 100) return null;
@@ -29,7 +32,7 @@ export function 작전검사(v: unknown): 펀QA작전 | null {
     if (!글인가(k, 100) || !객체인가(m) || !글인가(m.character, 100) || !글인가(m.loadout, 200) || !객체인가(m.follow)) return null;
     if (typeof m.waves !== 'number' || !Number.isSafeInteger(m.waves) || m.waves < 1) return null;
   }
-  return new TextEncoder().encode(JSON.stringify(v)).length <= 작전바이트상한 ? (v as unknown as 펀QA작전) : null;
+  return new TextEncoder().encode(JSON.stringify(v)).length <= 상한 ? (v as unknown as 펀QA작전) : null;
 }
 
 /** 실제 플레이만 하는 측정이면 원래 측정 번호 — 아니면 null */

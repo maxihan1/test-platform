@@ -16,6 +16,7 @@ import { 자식환경 } from './authoring-chain.js';
 import { type 계정, 사본환경 } from './authoring-copy.js';
 import { MCP설정쓰기, 사본치우기, 자식거두기, 자식빈환경 } from './authoring-child.js';
 import { type 작업방, 도는번호, 보관하기, 작업방준비 } from './authoring-keeping.js';
+import { 폴더남기나 } from './authoring-keep.js';
 import { type 보고손, type 돌린결과, type 칠때, type 판정기, 거절글, 닫으며, 돌린다, 멈춤, 보고손만들기, 부른다, 친다 } from './authoring-io.js';
 import { 머지행처리 } from './authoring-merge-row.js';
 import { 고치기실행인가, 편집처리 } from './authoring-edit.js';
@@ -186,10 +187,9 @@ async function 한건(
       }
     }
   } finally {
-    // 성공·실패는 받은 기획서와 자식이 만든 것을 남기지 않는다. 중단은 7일 남긴다 —
-    // 단 자식을 못 거뒀으면 손대지 않는다. 살아 있는 자식이 지우는 도중에 폴더를 링크로 바꿔 트리 밖을 지우게 할 수 있다.
-    // 에이전트가 거절로 빠지면 끝내기 없이 나간다 — 다시 켜질 때 AGENT_RESTART 중단으로 닫히므로 그때를 위해 남긴다
-    const 남긴다 = 끝낸상태 === 'STOPPED' || (끝낸상태 === null && 멈춤.까닭 !== null);
+    // 성공·실패는 받은 기획서와 자식이 만든 것을 남기지 않는다. 중단(fun QA 는 실패도)은 7일 남긴다(폴더남기나) —
+    // 단 자식을 못 거뒀으면 손대지 않는다. 살아 있는 자식이 지우는 도중에 폴더를 링크로 바꿔 트리 밖을 지우게 할 수 있다
+    const 남긴다 = 폴더남기나(끝낸상태, 펀QA, 멈춤.까닭 !== null);
     if (방 !== null && (await 자식거두기(자식))) (남긴다 ? 보관하기 : 사본치우기)(방.자리, 자식);
     도는번호.delete(것.id);
   }

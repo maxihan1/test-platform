@@ -60,6 +60,14 @@ export function 훑기판정(
   return 표시.끝 ? '둔다' : '잠근다';
 }
 
+/**
+ * 끝낸 건의 폴더를 남기나 — 중단은 7일 남긴다. fun QA 측정은 실패도 남긴다(몇 시간 돈 맵 결과를 이어서 측정에 쓴다 · #16824).
+ * 끝내기 없이 거절로 빠지면(끝낸 상태 없음 · 멈추는 중) 다시 켜질 때 AGENT_RESTART 중단으로 닫히니 남긴다. 판정 정본은 서버 store.ts 보관중
+ */
+export function 폴더남기나(끝낸상태: unknown, 펀QA: boolean, 멈추는중: boolean): boolean {
+  return 끝낸상태 === 'STOPPED' || (펀QA && 끝낸상태 === 'FAILED') || (끝낸상태 === null && 멈추는중);
+}
+
 /** 이어받은 사슬(가까운 것부터)에서 처음 찾은, 보관이 끝난 폴더의 번호 */
 export function 이어받을폴더(사슬: number[], 폴더들: ReadonlyMap<number, 보관 | null>): number | null {
   return 사슬.find((번호) => 폴더들.get(번호)?.끝 === true) ?? null;
