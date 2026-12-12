@@ -59,7 +59,7 @@ function 복사(원: string, 대상: string): void {
   if (정보.isSymbolicLink()) return;
   if (정보.isDirectory()) {
     const 이름들 = readdirSync(원);
-    if (realpathSync(원) !== join(realpathSync(dirname(원)), basename(원))) throw new Error(`${원} 이 링크로 바뀌었다`);
+    if (realpathSync(원) !== join(realpathSync(dirname(원)), basename(원))) throw new Error(`${원} 이 링크로 변경됐다`);
     mkdirSync(대상, { mode: 0o755 });
     chmodSync(대상, 0o755);
     for (const 이름 of 이름들) 복사(join(원, 이름), join(대상, 이름));
