@@ -8,7 +8,9 @@ import { 따라가기, 새기록, 손읽기 } from '@platform/kit/gameplay';
 import { 장면격자 } from '../../tests/cat/helpers/grid.helper.js';
 import { 위치 } from '../../tests/cat/helpers/move.helper.js';
 import { 악마주소들 } from '../../tests/cat/helpers/observe.helper.js';
-import { 근접기록, 심기기록, 이동기록 } from './fast-move.helper.js';
+import { 근접기록, 손상태, 심기기록, 이동기록 } from './fast-move.helper.js';
+import { 고양이 as 고양이값 } from './montecarlo.js';
+import { 패드게임 } from './pad-game.js';
 import { 판손 } from './fast.helper.js';
 import { 격자걷기 } from './walk.js';
 
@@ -17,14 +19,20 @@ const [모델파일, 작전파일, 캐릭터, 카드글, 손초, 속도, 결과�
 mkdirSync(dirname(결과파일), { recursive: true });
 const f = JSON.parse(readFileSync(모델파일!, 'utf8'));
 const b = JSON.parse(readFileSync(작전파일!, 'utf8'));
-const game = new Game(await gameLink(process.env));
+// FUNQA_CAT=k 면 4인 실제 플레이의 k 번 고양이 — 로비는 enter4.ts 가 이미 지났고, 1P 판손이 k+1 번 패드로 [k] 고양이를 몬다(FQS-F4-03)
+const 고양이번호 = process.env.FUNQA_CAT === undefined ? undefined : Number(process.env.FUNQA_CAT);
+// 패드 버튼은 게임의 PlayerInputSender.SubscribeInput 연결대로 — 웨이브 사이 확인(Return)은 0 번 고양이만 누른다
+const 패드표 = { X: 'Pad.Y', E: 'Pad.RB', F: 'Pad.B', C: 'Pad.A', Z: 'Pad.X', Q: 'Pad.RB', Space: 'Pad.LB', Return: 고양이번호 === 0 ? 'Pad.A' : '' };
+const 맨game = new Game(await gameLink(process.env));
+const game = 고양이번호 === undefined ? 맨game : 패드게임(맨game, 고양이번호, 패드표);
+if (고양이번호 !== undefined) 손상태.먹이누름ms = 1200;
 const t0 = Date.now();
 const 알림들: string[] = [];
 // 맵은 모델이 정한다(build-stages.ts 가 넣는 맵 · 1스테이지 보정 모델 rules_code2_lumi.json 에는 없다)
 const 맵: { 이름: string; 장면: string } = f.모델.맵 ?? { 이름: '소심한 눈사람', 장면: 'BossRoom3' };
 const g0 = 장면격자[맵.장면];
 if (g0 === undefined) throw new Error(`${맵.장면} 격자가 tests/cat/helpers/grid.helper.ts 에 없다`);
-const 준 = await 판손(game as never, 맵.이름, true, Number(캐릭터), 카드글!.split(','));
+const 준 = await 판손(game as never, 맵.이름, 고양이번호 === undefined, Number(캐릭터), 카드글!.split(','));
 if ('못들어감' in 준) throw new Error(String(준.못들어감));
 await game.watch('/Lumikantle', 'Lumikantle.LumikantleHP.Value').catch(() => undefined);
 await game.watch("//*[@name='MonsterSpawner']", 'MonsterSpawner.MonsterNumber.Value').catch(() => undefined);
@@ -43,13 +51,15 @@ const 쉬는길이 = async (): Promise<number> => {
 const 쉬는수 = await 쉬는길이();
 const 쉬는시간 = Number.isInteger(쉬는수) ? await Promise.all(Array.from({ length: 쉬는수 }, (_, i) => game.get(출현기, `MonsterSpawner.BreakTimes[${i}]`).then(Number).catch(() => null))) : null;
 if (쉬는시간 === null) 알림들.push('0 [쉬는시간] MonsterSpawner.BreakTimes 길이를 Length · Count 둘 다 못 읽었다');
-const 손 = 손읽기(준, [b.정책]);
+const 정책 = 고양이번호 === undefined ? b.정책 : b.정책들[고양이번호];
+const 손 = 손읽기(준, [정책]);
 if (typeof 손 === 'string') throw new Error(손);
 // 걷는 길 · 거리는 시뮬(sim-stages)과 같은 함수(walk.ts) — 부푼 격자 우선 · 편 길 길이 · 못 가면 Infinity
 const 걸음 = 격자걷기(g0);
 const 갈 = {
-  모델: { ...f.모델, 손: { 행동초: Number(손초) }, 캐릭터: { ...f.모델.캐릭터, 걷기속도: Number(속도) }, 정책들: [b.정책] },
-  정책: b.정책,
+  // 4인이면 다시 계산하는 1P 시뮬에 인원(적 체력) · 그 고양이 종류와 값배를 준다
+  모델: { ...f.모델, 손: { 행동초: Number(손초) }, 캐릭터: { ...f.모델.캐릭터, 걷기속도: Number(속도) }, 정책들: [정책], ...(고양이번호 === undefined ? {} : { 인원: b.팀.length, 팀: [{ 종류: b.팀[고양이번호] }], ...(고양이값[b.팀[고양이번호]]?.값배 === undefined ? {} : { 값배: 고양이값[b.팀[고양이번호]]!.값배 }) }) },
+  정책,
   버금: [],
   길: 걸음.길,
   // 걷기를 넘기면 따라가기가 걸은 거리를 실제로 걷는 격자 길 길이로 남긴다 — 직선으로 남기면 걷기 속도가 우회만큼 낮게 잡히고(12-11 3.12 vs 3.33)

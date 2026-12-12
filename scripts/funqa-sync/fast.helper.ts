@@ -136,7 +136,7 @@ export async function 판손(game: GameDriver, 맵: string, 새판 = true, 캐�
             const 지금 = await 가까운식물(game, 종류, 식물.자리);
             if (지금 !== undefined && 지금.레벨 > 식물.레벨) { 올랐다 = true; break; }
             if ((await 고기수(game)) <= 0) break;
-            if (Date.now() - 누른 > 400 && (await 동작없음(game))) break;
+            if (Date.now() - 누른 > 손상태.먹이누름ms && (await 동작없음(game))) break;
             await 쉬기(100);
           }
         } finally {
