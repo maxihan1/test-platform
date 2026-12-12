@@ -16,6 +16,7 @@ describe('출현다시매기기', () => {
     for (const k of ['유령', '원거리', '빨강']) expect(하나.filter((o) => o.종류 === k).reduce((a, o) => a + o.수, 0)).toBe(길1.find((o) => o.종류 === k)!.수);
     expect(r.filter((o) => o.길 === '길2')).toHaveLength(하나.length);
     expect(r.find((o) => o.종류 === '보스')).toMatchObject({ 처음초: 81.5, 간격: 0 });
+    expect(출현다시매기기([{ 길: '왼', 수: 1, 간격: 0, 종류: '큰유령', 처음초: 1.5 }])).toEqual([{ 길: '왼', 수: 1, 간격: 1.5, 종류: '큰유령', 처음초: 1.5 }]);
   });
 });
 

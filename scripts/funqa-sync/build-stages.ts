@@ -44,7 +44,8 @@ export function 출현다시매기기(출현들: readonly 출현[]): 출현[] {
     for (let i = 0; 목록.some((x) => x.남은 > 0); i = (i + 1) % 목록.length) {
       const x = 목록[i]!;
       if (x.남은 === 0) continue;
-      const 수 = Math.min(x.o.간격, x.남은);
+      // 간격 0 줄(보스 밖에 이름이 다른 한 마리)도 한 마리씩 낸다 — 0 이면 남은 수가 안 줄어 끝나지 않는다
+      const 수 = Math.min(Math.max(1, x.o.간격), x.남은);
       r.push({ ...x.o, 수, 간격: x.o.처음초, 처음초: Math.round(t * 100) / 100 });
       x.남은 -= 수;
       t += 수 * x.o.처음초;
