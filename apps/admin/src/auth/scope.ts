@@ -153,6 +153,7 @@ export const 라우트표: Record<string, 원천> = {
   '/api/authoring/requests/:id/game-screen': { 종류: '작성요청', 칸: 'id' },
   '/api/authoring/requests/:id/app-link': { 종류: '작성요청', 칸: 'id' },
   '/api/authoring/requests/:id/funqa-replay': { 종류: '작성요청', 칸: 'id' },
+  '/api/authoring/requests/:id/funqa-reference': { 종류: '작성요청', 칸: 'id' },
   '/api/authoring/requests/:id/role-accounts': { 종류: '작성요청', 칸: 'id' },
   '/api/authoring/requests/:id/prep': { 종류: '작성요청', 칸: 'id' },
   '/api/authoring/requests/:id/prep/:hold': { 종류: '작성요청', 칸: 'id' },

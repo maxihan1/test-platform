@@ -1,9 +1,11 @@
-// fun QA 읽기 통로 — 화면이 「고를 수 있나」와 리포트(가장 늦은 것 또는 번호로)를 읽고, [측정] 기록을 읽는다. 에이전트는 실제 플레이만 하는 측정의 자료를 받는다 (도메인/작성-통로 §7 GET /api/authoring/funqa · 게임-플레이 "fun QA 작성")
+// fun QA 읽기 통로 — 화면이 「고를 수 있나」와 리포트(가장 늦은 것 또는 번호로)를 읽고, [측정] 기록을 읽는다. 에이전트는 실제 플레이만 하는 측정의 자료와 정답지를 받는다 (도메인/작성-통로 §7 GET /api/authoring/funqa · 게임-플레이 "fun QA 작성")
 
 import type { FastifyInstance } from 'fastify';
 
 import { 도는집은요청 } from '../prd/agentRoutes.js';
+import { 펀QA인가 } from './funQa.js';
 import { 원래측정 } from './funQaPlan.js';
+import { 정답지읽기 } from './funQaReference.js';
 import { 게임인가, 다시플레이자료, 시작할수있나, 선택지읽기, 저장된리포트, 최신펀QA읽기, 측정리포트읽기, 측정목록 } from './funQaStore.js';
 import { 서비스번호 } from './routes.js';
 
@@ -48,5 +50,13 @@ export default async function funQaRoutes(app: FastifyInstance): Promise<void> {
     const 맵들 = Array.isArray(행.params.maps) ? 행.params.maps.filter((m): m is string => typeof m === 'string') : [];
     const 자료 = await 다시플레이자료(행.serviceId, 원래, 맵들, req.query.service ?? '');
     return 자료 ?? reply.code(404).send({ error: 'NOT_FOUND' });
+  });
+
+  // 정답지 — 시뮬레이션 뒤 에이전트 스크립트만 읽어 비교한다. AI 세션에는 넘기지 않는다 (게임-결정 48)
+  app.get<{ Params: { id: string } }>('/authoring/requests/:id/funqa-reference', async (req, reply) => {
+    const 행 = await 도는집은요청(req, reply);
+    if (행 === null) return reply;
+    if (!펀QA인가(행.params)) return reply.code(400).send({ error: 'NOT_FUNQA' });
+    return 정답지읽기(행.serviceId, 행.id);
   });
 }
