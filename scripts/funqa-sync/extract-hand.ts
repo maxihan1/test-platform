@@ -1,16 +1,46 @@
 // fun QA 싱크 — 실제 플레이 기록(real-out)에서 행동 표본을 뽑아 data/hand-samples.json 에 쓴다. 몬테카를로(montecarlo.ts)가 회차마다 이 표본을 복원 추출한다
 // 옛 기록(걸음재기 표시 없음)은 걸음을 그 시각 위치(나자리)에서 walk.ts 격자 길 길이로 다시 잰다 — FQS-F2-01 이전 기록은 직선거리로 남아 걷기 속도가 낮게 잡혔다.
 // 새 기록(real.ts 가 걸음재기: '격자' 를 남김)은 걸음을 행동 순간의 위치로 이미 격자 길로 쟀으니 그대로 둔다 — 나자리는 1초 표본이라 늦을 수 있다
-// 실행: npx tsx scripts/funqa-sync/extract-hand.ts <real-out.json>[:장면]... — 맵 정보가 없는 옛 기록은 :BossRoom3_2 처럼 장면을 붙인다(없으면 BossRoom3)
+// 안 된 시도에는 버린초(고른 때부터 끝날 때까지 + 뒤따른 다시 계산 대기)를, 판에는 첫여유초(첫 행동부터 첫 적이 나오기까지)를 단다. 몬테카를로가 이 둘로 도우미 실력을 시뮬에 넣는다(FQS-F4-04)
+// 실행: npx tsx scripts/funqa-sync/extract-hand.ts [--out <표본 json>] [--cat <고양이>] <real-out.json>[:장면]... — 맵 정보가 없는 옛 기록은 :BossRoom3_2 처럼 장면을 붙인다(없으면 BossRoom3)
+// --out 이 없으면 data/hand-samples.json · --cat 은 기록을 플레이한 고양이(없으면 루미 · montecarlo 가 걷기 속도를 고양이 빌드 걷기 비로 옮긴다)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { type 행동 } from '@platform/kit/gameplay';
 import { 장면격자 } from '../../tests/cat/helpers/grid.helper.js';
 import { 격자걷기 } from './walk.js';
 
 type 점 = readonly [number, number];
-interface 기록파일 { 맵?: { 장면: string }; 나자리?: number[][]; 걸음재기?: '격자'; 기록: { 행동기록: 행동[] } }
+interface 기록파일 { 맵?: { 장면: string }; 나자리?: number[][]; 걸음재기?: '격자'; 기록: { 행동기록: 행동[]; 다시계산?: { 초: number; 걸린초?: number }[]; 시작때?: number }; 변화?: { prop: string; value: unknown; occurredAt: string }[] }
+export type 표본행동 = 행동 & { 버린초?: number };
+const 둘째자리 = (v: number): number => Math.round(v * 100) / 100;
+
+/**
+ * 안 된 시도에 버린 초 — 고른 때부터 끝날 때까지(못 닿은 걷기 · 시간 상한을 넘긴 손 포함)와 바로 뒤 다시 계산 대기(다음 행동을 고르기 전까지)의 합.
+ * 다시 계산하는 동안 고양이는 서 있다(F4-03 지옥 유적지 4인 한 번에 2~10초 · 다시 계산 102번 중 66번이 안 된 놓기 뒤)
+ */
+export function 버린초달기(들: readonly 행동[], 다시계산: readonly { 초: number; 걸린초?: number }[]): 표본행동[] {
+  return 들.map((x, i) => {
+    if (x.됨 !== false) return x;
+    const 끝 = x.끝초 ?? x.도착초 ?? x.초;
+    const 다음 = 들[i + 1]?.초 ?? Infinity;
+    const 대기 = 다시계산.filter((d) => d.초 >= 끝 && d.초 < 다음).reduce((a, d) => a + (d.걸린초 ?? 0), 0);
+    return { ...x, 버린초: 둘째자리(끝 - x.초 + 대기) };
+  });
+}
+
+/**
+ * 첫 행동을 고른 때부터 첫 적이 나오기까지 초(출현기 MonsterNumber 가 처음 0 보다 커진 때) — 못 읽으면 undefined.
+ * 시뮬은 고양이가 0초에 첫 행동을 고르니, 실제는 입장 뒤 늦게 붙고 판 시작 다시 계산(F4-03 9초)을 기다린 만큼 준비 시간이 짧다
+ */
+export function 첫여유초(r: 기록파일): number | undefined {
+  const 출현 = r.변화?.find((c) => c.prop.endsWith('MonsterNumber.Value') && Number(c.value) > 0);
+  const 첫 = r.기록.행동기록[0];
+  if (출현 === undefined || 첫 === undefined || r.기록.시작때 === undefined) return undefined;
+  return 둘째자리((Date.parse(출현.occurredAt) - r.기록.시작때) / 1000 - 첫.초);
+}
 
 /** 그 시각 이전 마지막 위치(나자리 [초, x, z]) — 없으면 null */
 export function 그때자리(나자리: readonly number[][], 초: number): 점 | null {
@@ -30,25 +60,29 @@ export function 다시잰걸음(x: 행동, 출발: 점 | null, 걷기: (a: 점, 
   return Number.isFinite(d) ? d : undefined;
 }
 
-/** 표본에 남길 칸만 — 손 계산(kit hand.ts)이 보는 것. 걸음은 넘긴 값만(undefined 면 안 남긴다) */
-export function 표본행동(x: 행동, 걸음: number | undefined): 행동 {
-  const { 초, 행동: 종류, 시작초, 도착초, 끝초, 됨, 닿음 } = x;
-  return { 초, 행동: 종류, ...(시작초 === undefined ? {} : { 시작초 }), ...(도착초 === undefined ? {} : { 도착초 }), ...(끝초 === undefined ? {} : { 끝초 }), ...(됨 === undefined ? {} : { 됨 }), ...(닿음 === undefined ? {} : { 닿음 }), ...(걸음 === undefined ? {} : { 걸음: Math.round(걸음 * 100) / 100 }) };
+/** 표본에 남길 칸만 — 손 계산(kit hand.ts · montecarlo 버린손셈)이 보는 것. 걸음은 넘긴 값만(undefined 면 안 남긴다) */
+export function 표본행동(x: 표본행동, 걸음: number | undefined): 표본행동 {
+  const { 초, 행동: 종류, 시작초, 도착초, 끝초, 됨, 닿음, 버린초 } = x;
+  return { 초, 행동: 종류, ...(시작초 === undefined ? {} : { 시작초 }), ...(도착초 === undefined ? {} : { 도착초 }), ...(끝초 === undefined ? {} : { 끝초 }), ...(됨 === undefined ? {} : { 됨 }), ...(닿음 === undefined ? {} : { 닿음 }), ...(걸음 === undefined ? {} : { 걸음: Math.round(걸음 * 100) / 100 }), ...(버린초 === undefined ? {} : { 버린초 }) };
 }
 
-function 뽑기(파일들: readonly string[]): void {
+function 뽑기(): void {
+  const { values: v, positionals: 파일들 } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, cat: { type: 'string' } } });
   const 판들 = 파일들.map((인자) => {
     const [f, 붙인장면] = 인자.split(':') as [string, string | undefined];
     const r = JSON.parse(readFileSync(f, 'utf8')) as 기록파일;
     const 장면 = 붙인장면 ?? r.맵?.장면 ?? 'BossRoom3';
     const { 걷기 } = 격자걷기(장면격자[장면]!);
-    const 행동들 = r.기록.행동기록.map((x) =>
+    const 행동들 = 버린초달기(r.기록.행동기록, r.기록.다시계산 ?? []).map((x) =>
       표본행동(x, r.걸음재기 === '격자' ? x.걸음 : 다시잰걸음(x, r.나자리 === undefined ? null : 그때자리(r.나자리, x.시작초 ?? x.초), 걷기)));
-    return { 파일: basename(f), 장면, 행동들 };
+    const 여유 = 첫여유초(r);
+    // 4인 기록은 회마다 cat0~3.json 이라 회 폴더 이름을 붙여 판을 가른다
+    const 파일 = /^cat\d\.json$/.test(basename(f)) ? `${basename(dirname(f))}/${basename(f)}` : basename(f);
+    return { 파일, 장면, 행동들, ...(여유 === undefined ? {} : { 첫여유초: 여유 }) };
   });
-  const 출력 = join(dirname(fileURLToPath(import.meta.url)), 'data/hand-samples.json');
-  writeFileSync(출력, JSON.stringify({ 출처: '실제 플레이 기록(real-out) 행동 — 걸음은 walk.ts 격자 길 길이(옛 기록은 다시 잼)', 판들 }));
-  console.log(판들.map((p) => `${p.파일} ${p.장면} 행동 ${p.행동들.length}`).join('\n'));
+  const 출력 = v.out ?? join(dirname(fileURLToPath(import.meta.url)), 'data/hand-samples.json');
+  writeFileSync(출력, JSON.stringify({ 출처: '실제 플레이 기록(real-out) 행동 — 걸음은 walk.ts 격자 길 길이(옛 기록은 다시 잼) · 버린초 · 첫여유초는 FQS-F4-04', ...(v.cat === undefined ? {} : { 고양이: v.cat }), 판들 }));
+  console.log(판들.map((p) => `${p.파일} ${p.장면} 행동 ${p.행동들.length}${p.첫여유초 === undefined ? '' : ` · 첫여유 ${p.첫여유초}초`}`).join('\n'));
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) 뽑기(process.argv.slice(2));
+if (process.argv[1] === fileURLToPath(import.meta.url)) 뽑기();
