@@ -48,7 +48,9 @@ export function 매트릭스칸계산(stages: readonly 리포트스테이지[], 
   // 실패 칸에 건너뛴(클리어 추정) 팀 이름을 붙이지 않는다. 팀 구성 티어와 말이 어긋난다
   const 팀 = [...칸.teams].filter((x) => s.cleared > 0 || x.result !== 'skip').sort(팀순서)[0];
   const 이름 = 팀?.team.join(' · ') ?? '';
-  return s.cleared > 0 ? { 종류: 'clear', rate: 팀?.rate ?? 0, team: 이름 } : { 종류: 'fail', reached: 칸.reached, waves: 칸.waves, team: 이름 };
+  // 몬테카를로 칸은 흔든 팀 클리어율이 아니라 도우미 실력으로 1000회 실행한 클리어율을 쓴다(결정 48 · 작성-통로-에이전트 §7 계약 블록)
+  const 율 = 칸.mc === undefined ? (팀?.rate ?? 0) : Math.round((칸.mc.wins / 칸.mc.runs) * 100);
+  return s.cleared > 0 ? { 종류: 'clear', rate: 율, team: 이름 } : { 종류: 'fail', reached: 칸.reached, waves: 칸.waves, team: 이름 };
 }
 
 const 클리어함 = (s: 리포트스테이지, sim: 시뮬상세): boolean => s.cleared > 0 || 칸찾기(sim, s.key) === undefined;

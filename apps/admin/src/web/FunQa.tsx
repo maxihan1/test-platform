@@ -1,9 +1,10 @@
-// [Fun QA] › [리포트] — 측정마다 리포트 목록, 줄을 누르면 그 리포트. 리포트 안은 [시뮬레이션 결과] · [실제 플레이] 탭이다 (도메인/게임 §3.10 「fun QA 작성」 · 2026-12-09 사용자)
+// [Fun QA] › [리포트] — 측정마다 리포트 목록, 줄을 누르면 그 리포트. 리포트 안은 [시뮬레이션 결과] · [실제 플레이] · [게임 규칙] 탭이다 (도메인/게임 §3.10 「fun QA 작성」 · 2026-12-09 사용자)
 
 import { useState } from 'react';
 
 import { api } from './api.js';
 import { 스테이지본문, 한눈에표 } from './FunQaParts.js';
+import { 게임규칙탭 } from './FunQaRules.js';
 import { FunQaSim } from './FunQaSim.js';
 import { 실제플레이탭 } from './FunQaSimActual.js';
 import { 플레이합 } from './funQaView.js';
@@ -71,7 +72,7 @@ function 목록({ service }: { service: string }) {
 function 상세({ service, 번호 }: { service: string; 번호: number }) {
   const t = use말();
   const 언어 = use언어();
-  const [탭, set탭] = useState<'sim' | 'actual'>('sim');
+  const [탭, set탭] = useState<'sim' | 'actual' | 'rules'>('sim');
   const 읽음 = useAsync(() => api.getFunQa(service, 번호), [service, 번호]);
   // 빈 글이 「전체」다 — 스테이지 key 는 1자 이상이라 겹치지 않는다
   const [고른, set고른] = useState('');
@@ -131,12 +132,19 @@ function 상세({ service, 번호 }: { service: string; 번호: number }) {
               <button type="button" role="tab" className="scn-tab" aria-selected={탭 === 'actual'} onClick={() => set탭('actual')}>
                 {t('실제 플레이')}
               </button>
+              {리포트.sim.learn === undefined ? null : (
+                <button type="button" role="tab" className="scn-tab" aria-selected={탭 === 'rules'} onClick={() => set탭('rules')}>
+                  {t('게임 규칙')}
+                </button>
+              )}
             </div>
             {탭 === 'sim' ? (
               <>
                 {요약}
                 <FunQaSim 리포트={리포트} sim={리포트.sim} />
               </>
+            ) : 탭 === 'rules' && 리포트.sim.learn !== undefined ? (
+              <게임규칙탭 리포트={리포트} sim={리포트.sim} learn={리포트.sim.learn} />
             ) : (
               <실제플레이탭 service={service} 번호={request.id} 리포트={리포트} sim={리포트.sim} plans={읽음.data.plans ?? []} />
             )}

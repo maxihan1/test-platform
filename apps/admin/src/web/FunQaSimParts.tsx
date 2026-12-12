@@ -1,4 +1,4 @@
-// fun QA 시뮬 화면의 칸 하나(맵 · 인원)에 딸린 구획. 팀 구성 티어 · 웨이브별 거점 HP · 최적 배치 · 역할 분담 · 로드아웃 순위 (결정 47)
+// fun QA 시뮬 화면의 칸 하나(맵 · 인원)에 딸린 구획. 팀 구성 티어 · 웨이브별 거점 HP · 웨이브별 패배 비율 · 최적 배치 · 역할 분담 · 로드아웃 순위 (결정 47 · 48)
 
 import { useState } from 'react';
 
@@ -83,6 +83,30 @@ export function 웨이브HP({ 칸, baseHp }: { 칸: 시뮬칸; baseHp: number })
           </circle>
         ))}
       </svg>
+    </section>
+  );
+}
+
+const 퍼센트 = (v: number): string => `${Math.round(v * 1000) / 10}%`;
+
+/** 몬테카를로 칸만 — 웨이브마다 진 회차 비율과 클리어 비율. 합이 1 이라 가장 큰 줄 기준으로 막대를 늘인다 (결정 48) */
+export function 패배비율({ 칸 }: { 칸: 시뮬칸 }) {
+  const t = use말();
+  const mc = 칸.mc;
+  if (mc === undefined) return null;
+  const 클리어 = mc.wins / mc.runs;
+  const 줄 = [...mc.waveLoss.map((v, i) => ({ 이름: t('{웨이브}웨이브에서 패배', { 웨이브: i + 1 }), v, 강: false })), { 이름: t('클리어'), v: 클리어, 강: true }];
+  const 큰 = Math.max(...줄.map((r) => r.v)) || 1;
+  const 이름 = t('웨이브별 패배 비율 (Wave Loss Rate)');
+  return (
+    <section className="fqs-card" aria-label={이름}>
+      <h3>{이름}</h3>
+      <p className="fqs-sub">{t('최선 작전을 측정한 도우미 실력으로 {회}회 실행해 어느 웨이브에서 졌는지 집계했습니다', { 회: mc.runs })}</p>
+      <div className="fqs-rows">
+        {줄.map((r) => (
+          <막대줄 key={r.이름} 이름={r.이름} 비율={(r.v / 큰) * 100} 강={r.강} 값={퍼센트(r.v)} />
+        ))}
+      </div>
     </section>
   );
 }
