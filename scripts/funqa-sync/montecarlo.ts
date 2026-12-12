@@ -2,7 +2,8 @@
 // kit 손 계산으로 손 시간 · 걷기 속도 · 실패 비용을 다시 내고, 보스 식물 기절 씨앗도 회차마다 달리한다(FQS-F2-02)
 // 한 번 실행하는 예측은 걷기 속도 0.3 차이로 결과가 뒤집혀(FQS-F2-01) 클리어 확률로 본다
 // --players 를 주면 그 인원마다 고양이 조합 전부(중복 허용 · 순서 없음)를 돌리기여럿 으로 실행하고, 고양이마다 같은 작전을 쓴다(FQS-F2-03)
-// 실행: npx tsx scripts/funqa-sync/montecarlo.ts [--runs 1000] [--seed 1] [--maps winter,winter2] [--plan <작전 json>] [--players 2,3,4] [--out <결과 json>] [--db --build 2.1.3-sdk0.20 [--service CAT]]
+// 작전 파일에 팀 · 정책들이 있으면 그 팀 하나를 고양이마다 그 정책으로 실행한다(--players 는 안 본다). --hand 로 다른 손 표본(4인 실제 기록 · extract-hand --out)을 준다(FQS-F4-04)
+// 실행: npx tsx scripts/funqa-sync/montecarlo.ts [--runs 1000] [--seed 1] [--maps winter,winter2] [--plan <작전 json>] [--hand <손 표본 json>] [--players 2,3,4] [--out <결과 json>] [--db --build 2.1.3-sdk0.20 [--service CAT]]
 // --db 는 회차를 운영 DB(DATABASE_URL · 이 맥은 SSH 터널)의 funqa_sim_batch · funqa_sim_round 에 쓴다. 빌드 데이터 · 손 표본 실제 기록은 import-db.ts 로 먼저 넣어 둔다(FQS-F2-05)
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -10,10 +11,11 @@ import { basename, dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { Client } from 'pg';
-import { type 행동, type 모델, type 규칙, type 시뮬결과, type 캐릭터작전, 돌리기, 돌리기여럿, 손셈, 엔진판 } from '@platform/kit/gameplay';
+import { type 모델, type 규칙, type 시뮬결과, type 캐릭터작전, 돌리기, 돌리기여럿, 손셈, 엔진판, 행동종류들 } from '@platform/kit/gameplay';
 import { 장면격자 } from '../../tests/cat/helpers/grid.helper.js';
 import { 맵들 } from './build-stages.js';
 import { 격자걷기 } from './walk.js';
+import type { 표본행동 } from './extract-hand.js';
 import { type 회차줄, 맵모델넣기, 묶음넣기, 빌드데이터번호, 실제기록번호들, 작전넣기, 회차넣기 } from './db.js';
 
 /** 씨앗으로 정한 난수(mulberry32) — 같은 씨앗이면 같은 회차들이 나온다 */
@@ -36,21 +38,40 @@ export function 조합들(n: number, 종류들: readonly string[] = Object.keys(
   return n === 0 ? [[]] : 종류들.flatMap((k, i) => 조합들(n - 1, 종류들.slice(i)).map((r) => [k, ...r]));
 }
 
-/** 팀의 캐릭터 작전 — 걷기는 표본(루미 플레이)에서 잰 속도에 루미 대비 빌드 걷기 비를 곱한다. 담당 · 줍기순서 · 자리무게는 모델 값을 다 같이 쓴다 */
-export function 팀작전(m: 모델, 팀: readonly string[], 정책: readonly 규칙[], 걸음: number): 캐릭터작전[] {
+/** 팀의 캐릭터 작전 — 걷기는 표본(기준 고양이 플레이 · 없으면 루미)에서 잰 속도에 기준 고양이 대비 빌드 걷기 비를 곱한다. 담당 · 줍기순서 · 자리무게는 모델 값을 다 같이 쓴다 */
+export function 팀작전(m: 모델, 팀: readonly string[], 정책: readonly 규칙[], 걸음: number, 기준 = '루미'): 캐릭터작전[] {
   return 팀.map((k) => {
     const 값 = 고양이[k]!;
     return {
-      종류: k, 걷기속도: 걸음 * (값.걷기 / 고양이.루미!.걷기), ...(값.값배 === undefined ? {} : { 값배: 값.값배 }), 정책, ...(m.캐릭터.공격 === undefined ? {} : { 공격: { ...m.캐릭터.공격, 공격력: 값.공격력 } }),
+      종류: k, 걷기속도: 걸음 * (값.걷기 / 고양이[기준]!.걷기), ...(값.값배 === undefined ? {} : { 값배: 값.값배 }), 정책, ...(m.캐릭터.공격 === undefined ? {} : { 공격: { ...m.캐릭터.공격, 공격력: 값.공격력 } }),
       ...(m.담당 === undefined ? {} : { 담당: m.담당 }), ...(m.줍기순서 === undefined ? {} : { 줍기순서: m.줍기순서 }), ...(m.자리무게 === undefined ? {} : { 자리무게: m.자리무게 }),
     };
   });
 }
 
-/** 복원 추출 — 판마다 행동 수만큼 판 하나를 고르고 그 판에서 행동을 뽑는다(판 사이 차이와 판 안 차이를 둘 다 싣는다) */
-export function 복원추출(판들: readonly (readonly 행동[])[], 난수: () => number): 행동[] {
-  const 판 = 판들[Math.floor(난수() * 판들.length)]!;
+/** 복원 추출 — 고른 판(부르는 쪽이 판들[⌊난수 × 판 수⌋] 로 고른다)의 행동 수만큼 그 판에서 행동을 뽑는다(판 사이 차이와 판 안 차이를 둘 다 싣는다) */
+export function 복원추출<T>(판: readonly T[], 난수: () => number): T[] {
   return Array.from({ length: 판.length }, () => 판[Math.floor(난수() * 판.length)]!);
+}
+
+/**
+ * 손 재기 — 안 된 시도에 버린초(extract-hand 버린초달기)가 있으면 그 종류의 된 시도 하나에 버린초 합 / 된 수를 더한다(된 시도가 없으면 버린초 합).
+ * kit 손셈은 안 된 시도를 손 시간 5초까지만 넣고 못 닿은 걷기 · 뒤따른 다시 계산 대기는 안 넣는다 — 4인 실제는 놓기 하나에 그보다 훨씬 오래 서 있었다(F4-03).
+ * 버린초가 하나도 없으면(옛 표본) 손셈 그대로다. 줍기 · 이동은 손셈처럼 뺀다
+ */
+export function 버린손셈(들: readonly 표본행동[]): ReturnType<typeof 손셈> {
+  if (!들.some((x) => x.버린초 !== undefined)) return 손셈(들);
+  const 된 = 들.filter((x) => x.됨 !== false);
+  const 기본 = 손셈(된);
+  const 종류별 = { ...기본?.종류별 };
+  for (const k of 행동종류들) {
+    if (k === '줍기' || k === '이동') continue;
+    const 버린 = 들.filter((x) => x.행동 === k && x.됨 === false).reduce((a, x) => a + (x.버린초 ?? 0), 0);
+    if (버린 === 0) continue;
+    const 된수 = 된.filter((x) => x.행동 === k).length;
+    종류별[k] = Math.round(((종류별[k] ?? (된수 === 0 ? 0 : (기본?.행동초 ?? 2.6))) + 버린 / Math.max(1, 된수)) * 100) / 100;
+  }
+  return { ...(기본 ?? { 행동초: 2.6 }), ...(Object.keys(종류별).length === 0 ? {} : { 종류별 }) };
 }
 
 export interface 회차 { 이김: boolean; 짐웨이브?: string; 짐초?: number; 끝지킬것: number; 웨이브끝지킬것: number[] }
@@ -82,7 +103,15 @@ export function 양의정수(이름: string, 글: string): number {
   return n;
 }
 
-interface 표본파일 { 판들: { 파일: string; 장면: string; 행동들: 행동[] }[] }
+interface 표본파일 { 고양이?: string; 판들: { 파일: string; 장면: string; 행동들: 표본행동[]; 첫여유초?: number }[] }
+interface 작전파일 { 정책: 규칙[]; 팀?: string[]; 정책들?: 규칙[][] }
+
+/** 첫 웨이브를 당긴 웨이브 — 첫 적이 시뮬 0초(고양이가 첫 행동을 고르는 때)부터 여유초 뒤에 나오게 첫 웨이브 쉬는초를 맞춘다. 여유가 없으면 그대로. 여유는 맵(PreTime)마다 달라 표본과 같은 장면의 맵에만 쓴다 */
+export function 첫웨이브당기기(웨이브: 모델['웨이브'], 여유초: number | undefined): 모델['웨이브'] {
+  if (여유초 === undefined) return 웨이브;
+  const [첫, ...나머지] = 웨이브;
+  return [{ ...첫!, 쉬는초: 여유초 - Math.min(...첫!.출현.map((o) => o.처음초)) }, ...나머지];
+}
 
 /** DATABASE_URL 로 한 번 붙어 일을 하고 닫는다 — 시뮬이 몇 분씩 걸려 그동안 연결을 들고 있지 않는다(SSH 터널이 끊길 수 있다) */
 async function 연결해서<T>(일: (c: Client) => Promise<T>): Promise<T> {
@@ -94,13 +123,16 @@ async function 연결해서<T>(일: (c: Client) => Promise<T>): Promise<T> {
 }
 
 async function 실행(): Promise<void> {
-  const { values: v } = parseArgs({ options: { runs: { type: 'string', default: '1000' }, maps: { type: 'string' }, plan: { type: 'string' }, players: { type: 'string' }, out: { type: 'string' }, seed: { type: 'string', default: '1' }, db: { type: 'boolean', default: false }, build: { type: 'string' }, service: { type: 'string', default: 'CAT' } } });
+  const { values: v } = parseArgs({ options: { runs: { type: 'string', default: '1000' }, maps: { type: 'string' }, plan: { type: 'string' }, hand: { type: 'string' }, players: { type: 'string' }, out: { type: 'string' }, seed: { type: 'string', default: '1' }, db: { type: 'boolean', default: false }, build: { type: 'string' }, service: { type: 'string', default: 'CAT' } } });
   const 회수 = 양의정수('runs', v.runs), 씨 = 양의정수('seed', v.seed);
   if (v.db && v.build === undefined) throw new Error('--db 는 --build <빌드 번호> 가 필요합니다');
   const 자료 = join(dirname(fileURLToPath(import.meta.url)), 'data');
   const 작전이름 = v.plan ?? 'best_upgrade_focus_lumi.json';
-  const 작전 = JSON.parse(readFileSync(v.plan ?? join(자료, 'best_upgrade_focus_lumi.json'), 'utf8')) as { 정책: 규칙[] };
-  const 판들 = (JSON.parse(readFileSync(join(자료, 'hand-samples.json'), 'utf8')) as 표본파일).판들;
+  const 작전 = JSON.parse(readFileSync(v.plan ?? join(자료, 'best_upgrade_focus_lumi.json'), 'utf8')) as 작전파일;
+  // 고양이 j 의 정책 — 작전에 정책들이 있으면 j 번째, 없으면 모두 같은 정책
+  const 정책 = (j: number): 규칙[] => 작전.정책들?.[j] ?? 작전.정책;
+  const 손파일 = JSON.parse(readFileSync(v.hand ?? join(자료, 'hand-samples.json'), 'utf8')) as 표본파일;
+  const 판들 = 손파일.판들;
   const 표본 = 판들.map((p) => p.행동들);
   // 표본이 어느 맵 플레이인지 — 다른 맵에도 같은 손을 쓰므로 결과와 함께 남긴다
   const 표본장면 = 판들.map((p) => `${p.파일} ${p.장면}`);
@@ -112,10 +144,10 @@ async function 실행(): Promise<void> {
   }) : null;
   const 줄들: { 파일: string; 장면: string; 줄: Omit<회차줄, 'mapModelId' | 'planId'> }[] = [];
   // 걷기 속도가 안 나온 회차(걸은 시간 3초 미만)는 판별 측정 걷기 속도의 중앙값 — 빌드 값은 실제보다 빠르다
-  const 판속도 = 표본.flatMap((p) => { const s = 손셈(p)?.걷기속도; return s === undefined ? [] : [s]; }).sort((a, b) => a - b);
+  const 판속도 = 표본.flatMap((p) => { const s = 버린손셈(p)?.걷기속도; return s === undefined ? [] : [s]; }).sort((a, b) => a - b);
   const 고른 = v.maps?.split(',');
   // 인원을 안 주면 1P 루미 하나(돌리기) · 주면 인원마다 조합 전부. 팀 이름은 고양이를 + 로 잇는다
-  const 팀들 = v.players === undefined ? [null] : v.players.split(',').flatMap((n) => 조합들(양의정수('players', n)));
+  const 팀들 = 작전.팀 !== undefined ? [작전.팀] : v.players === undefined ? [null] : v.players.split(',').flatMap((n) => 조합들(양의정수('players', n)));
   const 결과: Record<string, Record<string, 집계>> = {};
   for (const 팀 of 팀들) for (const [파일, 장면, 이름] of 맵들) {
     if (고른 !== undefined && !고른.includes(파일)) continue;
@@ -124,12 +156,13 @@ async function 실행(): Promise<void> {
     const 난수 = 난수만들기(씨);
     const 회차들: 회차[] = [];
     for (let i = 0; i < 회수; i += 1) {
-      const 잰 = 손셈(복원추출(표본, 난수));
+      const 판 = 판들[Math.floor(난수() * 판들.length)]!;
+      const 잰 = 버린손셈(복원추출(판.행동들, 난수));
       const 손 = { 행동초: 잰?.행동초 ?? 2.6, ...(잰?.종류별 ? { 종류별: 잰.종류별 } : {}) };
       const 걸음 = 잰?.걷기속도 ?? (판속도.length > 0 ? 분위(판속도, 0.5) : f.모델.캐릭터.걷기속도);
       // 기절씨 · 인원은 build-stages 가 고친 세계 코드만 읽는 값이라 kit 모델 타입에 없다
-      const m: 모델 & { 기절씨: number; 인원: number } = { ...f.모델, 기절씨: Math.floor(난수() * 1e6), 인원: 팀?.length ?? 1, 손, 캐릭터: { ...f.모델.캐릭터, 걷기속도: 걸음 }, 정책들: [작전.정책] };
-      const r = 팀 === null ? 돌리기(m, 작전.정책, 걷기) : 돌리기여럿(m, 팀작전(m, 팀, 작전.정책, 걸음), false, 걷기);
+      const m: 모델 & { 기절씨: number; 인원: number } = { ...f.모델, 웨이브: 첫웨이브당기기(f.모델.웨이브, 판.장면 === 장면 ? 판.첫여유초 : undefined), 기절씨: Math.floor(난수() * 1e6), 인원: 팀?.length ?? 1, 손, 캐릭터: { ...f.모델.캐릭터, 걷기속도: 걸음 }, 정책들: 작전.정책들 ?? [작전.정책] };
+      const r = 팀 === null ? 돌리기(m, 작전.정책, 걷기) : 돌리기여럿(m, 팀.map((k, j) => 팀작전(m, [k], 정책(j), 걸음, 손파일.고양이)[0]!), false, 걷기);
       const x = 회차로(r);
       회차들.push(x);
       if (디비) 줄들.push({ 파일, 장면, 줄: { team: 팀 === null ? ['루미'] : [...팀], hand: { ...손, 걷기속도: 걸음 }, seed: m.기절씨, win: x.이김, lostWave: x.짐웨이브 ?? null, lostAt: x.짐초 ?? null, waveHp: x.웨이브끝지킬것 } });
@@ -140,7 +173,7 @@ async function 실행(): Promise<void> {
     console.log(`${팀 === null ? '' : `[${팀.join('+')}] `}${이름}(${파일}) ${s.회수}회 · 클리어 ${(s.클리어율 * 100).toFixed(1)}% · 마지막 세계수 평균 ${s.세계수.평균} · p10/50/90 ${s.세계수.p10}/${s.세계수.p50}/${s.세계수.p90}${짐 ? ` · 짐 ${짐}` : ''}`);
   }
   // 결과 파일을 DB 보다 먼저 쓴다 — 끝에 SSH 터널이 끊겨도 몇 분 실행한 결과는 남는다
-  if (v.out) writeFileSync(v.out, JSON.stringify(v.players === undefined ? { 작전: 작전이름, 인원: 1, 회수, 씨, 표본장면, 결과: 결과['루미'] } : { 작전: 작전이름, 인원: v.players, 회수, 씨, 표본장면, 걷기: '표본 속도 × 빌드 걷기 / 루미 6', 결과 }, null, 1));
+  if (v.out) writeFileSync(v.out, JSON.stringify(팀들[0] === null ? { 작전: 작전이름, 인원: 1, 회수, 씨, 표본장면, 결과: 결과['루미'] } : { 작전: 작전이름, 인원: 작전.팀?.length ?? v.players, 회수, 씨, 표본장면, 걷기: `표본 속도 × 빌드 걷기 / ${손파일.고양이 ?? '루미'} ${고양이[손파일.고양이 ?? '루미']!.걷기}`, 결과 }, null, 1));
   if (디비) {
     // 묶음 · 작전 · 맵 모델 · 회차를 한 트랜잭션으로 — 중간에 끊기면 반쪽 묶음을 남기지 않는다
     const 커밋 = (() => { try { return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(); } catch { return null; } })();

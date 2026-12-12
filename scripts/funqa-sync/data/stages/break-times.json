@@ -1,1 +1,1 @@
-{"출처":"실제 플레이 기록(real-out)의 쉬는시간 — 게임 MonsterSpawner.BreakTimes 배열. 인원수 n 이면 [n-1] 을 쓴다(TimerUpdateServerRPC)","장면":{"BossRoom3":[15,10,10,10]}}
+{"출처":"실제 플레이 기록(real-out · real4 cat*.json)의 쉬는시간 — 게임 MonsterSpawner.BreakTimes 배열. 인원수 n 이면 [n-1] 을 쓴다(TimerUpdateServerRPC) · 웨이브 사이에만 쓰고 첫 웨이브 대기는 PreTime 이다","장면":{"BossRoom3":[15,10,10,10],"BossRoom4":[50,40,30,30]}}

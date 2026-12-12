@@ -1,8 +1,8 @@
 // montecarlo · extract-hand 순수 함수 — 난수 · 복원 추출 · 결과 모으기 · 위치 · 표본 행동
 import { describe, expect, it } from 'vitest';
-import { 그때자리, 다시잰걸음, 표본행동 } from './extract-hand.js';
-import type { 모델 } from '@platform/kit/gameplay';
-import { 난수만들기, 모으기, 복원추출, 양의정수, 조합들, 팀작전 } from './montecarlo.js';
+import { 그때자리, 다시잰걸음, 버린초달기, 첫여유초, 표본행동 } from './extract-hand.js';
+import { type 모델, 손셈 } from '@platform/kit/gameplay';
+import { 난수만들기, 모으기, 버린손셈, 복원추출, 양의정수, 조합들, 첫웨이브당기기, 팀작전 } from './montecarlo.js';
 
 describe('난수만들기', () => {
   it('같은 씨앗이면 같은 수열이고 0 이상 1 미만이다', () => {
@@ -14,11 +14,11 @@ describe('난수만들기', () => {
 });
 
 describe('복원추출', () => {
-  it('판 하나를 골라 그 판의 행동 수만큼 그 판 안에서 뽑는다', () => {
-    const 판들 = [[{ 초: 1, 행동: '놓기' }, { 초: 2, 행동: '놓기' }], [{ 초: 3, 행동: '먹이' }, { 초: 4, 행동: '먹이' }, { 초: 5, 행동: '먹이' }]];
-    const r = 복원추출(판들, 난수만들기(3));
-    expect([2, 3]).toContain(r.length);
-    expect(new Set(r.map((x) => x.행동)).size).toBe(1);
+  it('고른 판의 행동 수만큼 그 판 안에서 뽑는다', () => {
+    const 판 = [{ 초: 3, 행동: '먹이' }, { 초: 4, 행동: '먹이' }, { 초: 5, 행동: '먹이' }];
+    const r = 복원추출(판, 난수만들기(3));
+    expect(r).toHaveLength(3);
+    expect(r.every((x) => 판.includes(x))).toBe(true);
   });
 });
 
@@ -64,6 +64,40 @@ describe('다시잰걸음', () => {
   });
 });
 
+describe('버린초달기 · 첫여유초', () => {
+  it('안 된 시도에 고른 때부터 끝날 때까지와 다음 행동 전 다시 계산 대기를 더해 단다 · 된 시도는 그대로', () => {
+    const r = 버린초달기([{ 초: 1, 행동: '놓기', 끝초: 5, 됨: false }, { 초: 9, 행동: '놓기', 끝초: 12, 됨: true }], [{ 초: 0.3, 걸린초: 9 }, { 초: 5.4, 걸린초: 3 }, { 초: 8, 걸린초: 0.5 }, { 초: 12.5, 걸린초: 4 }]);
+    expect(r.map((x) => x.버린초)).toEqual([7.5, undefined]);
+    expect(버린초달기([{ 초: 2, 행동: '놓기', 도착초: 6, 됨: false, 닿음: false }], [])[0]!.버린초).toBe(4);
+  });
+  it('첫 행동을 고른 때부터 출현기 적 수가 처음 0 보다 커진 때까지 · 못 읽으면 undefined', () => {
+    const 변화 = [{ prop: 'MonsterSpawner.MonsterNumber.Value', value: 0, occurredAt: new Date(20_000).toISOString() }, { prop: 'MonsterSpawner.MonsterNumber.Value', value: 4, occurredAt: new Date(42_800).toISOString() }];
+    expect(첫여유초({ 기록: { 행동기록: [{ 초: 9.3, 행동: '놓기' }], 시작때: 1000 }, 변화 })).toBe(32.5);
+    expect(첫여유초({ 기록: { 행동기록: [{ 초: 9.3, 행동: '놓기' }], 시작때: 1000 } })).toBeUndefined();
+  });
+});
+
+describe('버린손셈', () => {
+  const 된 = { 초: 0, 행동: '놓기', 시작초: 0, 도착초: 2, 끝초: 4, 됨: true };
+  it('그 종류 된 시도 하나에 안 된 시도 버린초 합 / 된 수를 더한다 · 된 시도가 없으면 버린초 합', () => {
+    expect(버린손셈([된, { 초: 5, 행동: '놓기', 됨: false, 버린초: 10 }, { 초: 9, 행동: '놓기', 됨: false, 버린초: 6 }])).toEqual({ 행동초: 2, 종류별: { 놓기: 18 } });
+    expect(버린손셈([{ 초: 5, 행동: '놓기', 됨: false, 버린초: 7 }])).toEqual({ 행동초: 2.6, 종류별: { 놓기: 7 } });
+    expect(버린손셈([{ 초: 1, 행동: '놓기', 됨: true }, { 초: 5, 행동: '놓기', 됨: false, 버린초: 7 }])).toEqual({ 행동초: 2.6, 종류별: { 놓기: 9.6 } });
+  });
+  it('버린초가 없는 옛 표본은 kit 손셈 그대로', () => {
+    const 들 = [된, { ...된, 초: 5, 끝초: 9, 됨: false }];
+    expect(버린손셈(들)).toEqual(손셈(들));
+  });
+});
+
+describe('첫웨이브당기기', () => {
+  it('첫 적이 여유초에 나오게 첫 웨이브 쉬는초를 맞추고 나머지 웨이브는 그대로 · 여유가 없으면 그대로', () => {
+    const 웨이브 = [{ 이름: '1', 쉬는초: 50, 보스: false, 출현: [{ 종류: 'a', 수: 2, 간격: 0.4, 길: '길1', 처음초: 1.5 }, { 종류: 'b', 수: 1, 간격: 0.4, 길: '길1', 처음초: 2.3 }] }, { 이름: '2', 쉬는초: 30, 보스: false, 출현: [] }];
+    expect(첫웨이브당기기(웨이브, 32.5).map((w) => w.쉬는초)).toEqual([31, 30]);
+    expect(첫웨이브당기기(웨이브, undefined)).toBe(웨이브);
+  });
+});
+
 describe('양의정수', () => {
   it('양의 정수만 받고 나머지는 오류', () => {
     expect(양의정수('runs', '1000')).toBe(1000);
@@ -84,5 +118,9 @@ describe('팀작전', () => {
     const 팀 = 팀작전(m, ['보보', '캣피'], [], 3);
     expect(팀.map((c) => [c.종류, c.걷기속도, c.공격?.공격력, c.값배])).toEqual([['보보', 2, 30, undefined], ['캣피', 4, 10, 0.75]]);
     expect(팀.every((c) => c.담당?.[1] === 2 && c.줍기순서 === '공격먼저' && c.자리무게 === 1 && c.공격?.간격 === 0.55)).toBe(true);
+  });
+  it('기준 고양이를 주면 그 고양이 플레이에서 잰 속도로 본다', () => {
+    const m = { 캐릭터: { 자리: [0, 0], 걷기속도: 9 } } as unknown as 모델;
+    expect(팀작전(m, ['캣피', '보보'], [], 4, '캣피').map((c) => c.걷기속도)).toEqual([4, 2]);
   });
 });
