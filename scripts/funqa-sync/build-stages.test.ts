@@ -102,6 +102,15 @@ describe('세계글고치기', () => {
     함께.아이템('폭탄', -1, 1, 0, 0);
     expect([함께.읽기().재화, 함께.떨어진().length]).toEqual([52, 8]);
   });
+  it('판 중간에서 이으면 고양이마다 시작 상태 팀의 고기에서 잇고, 팀이 없으면 모두 재화에서 잇는다', () => {
+    const 룰 = JSON.parse(readFileSync(new URL('./data/rules_code2_lumi.json', import.meta.url), 'utf8')).모델.세계글 as string;
+    const 본 = JSON.parse(readFileSync(new URL('./data/stages/fall_lumi.json', import.meta.url), 'utf8')).모델 as 모델;
+    const 팀 = [{ 종류: '루미' }, { 종류: '보보' }];
+    const 시작 = { 지킬것: 50, 재화: 7, 자리: [0, 0] as [number, number], 설치물: [], 떨어진: [], 첫웨이브까지초: 10 };
+    const 고기들 = (m: 모델) => { const 세 = 세계만들기({ ...m, 세계글: 세계글고치기(룰), 팀 }); return [0, 1].map((k) => (세.캐릭터?.(k), 세.읽기().재화)); };
+    expect(고기들({ ...본, 시작 })).toEqual([7, 7]);
+    expect(고기들({ ...본, 시작: { ...시작, 팀: [{ 자리: [0, 0], 재화: 40 }, { 자리: [3, 0], 재화: 2 }] } })).toEqual([40, 2]);
+  });
   it('고칠 자리가 없으면 던진다', () => {
     expect(() => 세계글고치기('다른 세계 코드')).toThrow('고칠 자리');
   });

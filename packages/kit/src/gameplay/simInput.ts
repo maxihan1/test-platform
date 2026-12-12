@@ -44,7 +44,8 @@ export interface 시뮬결과 {
   행동기록: 행동[];
 }
 /** 적 — 웨이브 도중 이어 흘릴 때 판에서 읽은 적. 첫 웨이브가 시작할 때 그 길의 진행 거리에 바로 선다. 지난웨이브 — 판 중간에서 이을 때 이미 지난 웨이브 수. 상태 웨이브(정책 조건 · 예상 값)가 남은 웨이브만 센 수가 아니라 판의 웨이브 번호가 되게 더한다 */
-export interface 시작상태 { 지킬것: number; 재화: number; 자리: 점; 설치물: { 종류: string; 레벨: number; 자리: 점; 유지?: number }[]; 떨어진: 점[]; 첫웨이브까지초: number; 적?: { 종류: string; 길: string; 진행: number }[]; 지난웨이브?: number }
+/** 팀 — 캐릭터 번호 차례로 판에서 읽은 자리 · 재화(멀티 실제 플레이의 다시 계산 · 세계 코드가 시작글에서 읽는다). 없으면 캐릭터 모두 자리 · 재화에서 잇는다 */
+export interface 시작상태 { 지킬것: number; 재화: number; 자리: 점; 설치물: { 종류: string; 레벨: number; 자리: 점; 유지?: number }[]; 떨어진: 점[]; 첫웨이브까지초: number; 적?: { 종류: string; 길: string; 진행: number }[]; 지난웨이브?: number; 팀?: { 자리: 점; 재화: number }[] }
 export interface 모델 {
   곳: string;
   지킬것: { 체력: number; 자리: 점 };

@@ -6,7 +6,7 @@ import { 정책글 } from './simSearch.js';
 import { type 안됨, 손결과, 손셈, 잰걷기, 행동상한초 } from './hand.js';
 import { type 걷는거리, type 시뮬결과, type 행동, 둘레반경 } from './sim.js';
 import { 나감손, 놓기재기, 떨어진읽기초, 읽는눈, 판들어가기 } from './followEyes.js';
-import { type 단계, 기대여유, 다시고르기, 못친반경, 못친초, 반응고르기, 순서표, 예상값, 이어모델, 표글 } from './followPlan.js';
+import { type 단계, type 따라갈팀, 기대여유, 다시고르기, 못친반경, 못친초, 반응고르기, 순서표, 예상값, 이어모델, 표글 } from './followPlan.js';
 import { type 길내기, 거쳐갈점, 길따라걷기 } from './followWalk.js';
 import { 긴급, 먹일것, 묶음경로, 반응행동, 습관먹이종류, 전부경로 } from './habit.js';
 
@@ -36,10 +36,13 @@ export interface 손 {
   공격?: (자리: 점) => Promise<boolean | 안됨>;
   아이템?: (이름: string, 자리: 점) => Promise<boolean | 안됨>;
   회복?: (이름: string) => Promise<boolean | 안됨>;
+  /** 멀티 실제 플레이 — 캐릭터 번호 차례로 판의 자리 · 재화. 따라갈에 팀이 있으면 있어야 한다 */
+  팀읽기?: () => Promise<{ 자리: 점; 재화: number }[]>;
 }
 /** 맞추기판 — 이기는 순서가 없거나 재현이 어긋나 자료를 모으려고 도는 판이면 그 이유(곳마다 10판 상한에 안 센다) */
 /** 길 — 시뮬과 같은 격자에서 두 점 사이 거쳐 갈 점(있으면 걷기를 점마다 부른다 · followWalk.ts) */
-export interface 따라갈 { 모델: 모델; 정책: 규칙[]; 버금: 규칙[][]; 걷기?: 걷는거리; 길?: 길내기; 맞추기판?: string }
+/** 팀 — 멀티 실제 플레이에서 캐릭터마다 따로 도는 조작 도우미가 다시 계산을 팀 전체로 한다(followPlan 따라갈팀) */
+export interface 따라갈 { 모델: 모델; 정책: 규칙[]; 버금: 규칙[][]; 걷기?: 걷는거리; 길?: 길내기; 맞추기판?: string; 팀?: 따라갈팀 }
 export interface 다시계산 { 초: number; 까닭: string; 웨이브: number; 지킬것: number; 재화: number; 이김: boolean; 순서: number; 단계: number; 걸린초: number }
 /**
  * 판 기록에 그대로 남는다 — 함수가 끊겨도 여기까지 한 것은 남는다.
@@ -62,6 +65,7 @@ export async function 따라가기(받은손: 손, 갈: 따라갈, 기록: 따�
   const 쉼 = 덧.쉼 ?? ((ms: number): Promise<void> => new Promise((깨운다) => setTimeout(깨운다, ms)));
   const 알림 = 덧.알림 ?? ((글: string): void => console.log(글));
   const 걷기: 걷는거리 = 갈.걷기 ?? ((a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]));
+  if (갈.팀 !== undefined && 받은손.팀읽기 === undefined) throw new Error('따라갈에 팀이 있으면 판 함수에 팀읽기() 가 있어야 한다 — 없으면 다른 캐릭터가 모두 내 자리 · 재화에서 시작한다고 계산한다');
   const 처음 = 지금();
   const 들어감 = await 판들어가기(받은손.상태, 기록.이어 !== undefined, 지금, 쉼);
   if ('못들어감' in 들어감) return 들어감;
@@ -112,11 +116,13 @@ export async function 따라가기(받은손: 손, 갈: 따라갈, 기록: 따�
     const 쓸: 모델 = { ...갈.모델, 자리후보: 갈.모델.자리후보.filter((p) => !못놓음.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 둘레반경(갈.모델)) && !못닿은자리.some((q) => q[0] === p[0] && q[1] === p[1])), ...(잰 === null ? {} : { 손: { 행동초: 잰.행동초, ...(잰.종류별 === undefined ? {} : { 종류별: 잰.종류별 }) }, 캐릭터: { ...갈.모델.캐릭터, 걷기속도: 잰걷기(갈.모델.캐릭터, 잰.걷기속도) } }) };
     const 이은 = 이어모델(쓸, { 초: t(), 웨이브: 상태.웨이브, 웨이브중: 상태.웨이브중, ...(상태.남은적 === undefined ? {} : { 남은적: 상태.남은적 }), 지킬것: 상태.지킬것, 재화: 상태.재화, 자리: 상태.자리, 설치물: 그림.설치물, 떨어진: 그림.떨어진, 사이지난초: t() - 사이시작, ...(본적 === undefined ? {} : { 적: 본적 }) });
     계획초 = t();
+    const 팀본 = 갈.팀 === undefined || 이은 === null ? undefined : await 손.팀읽기!();
+    if (팀본 !== undefined && 이은 !== null) 이은.시작 = { ...이은.시작!, 팀: 팀본 };
     if (이은 === null) {
       [표, 예상] = [[], []];
       return;
     }
-    const { 안, 번호 } = 다시고르기(이은, 순서들.map((p) => p.filter((r) => !금지.has(`${r.행동.무엇}:${r.행동.대상 ?? ''}`))), 걷기);
+    const { 안, 번호 } = 다시고르기(이은, 순서들.map((p) => p.filter((r) => !금지.has(`${r.행동.무엇}:${r.행동.대상 ?? ''}`))), 걷기, 갈.팀);
     [표, 예상, 지금정책] = [순서표(안.결과), 안.결과.예상, 안.정책];
     const 줄: 다시계산 = { 초: 계획초, 까닭: 왜, 웨이브: 상태.웨이브, 지킬것: 상태.지킬것, 재화: 상태.재화, 이김: 안.결과.이김, 순서: 번호, 단계: 표.length, 걸린초: 둥((지금() - 앞시각) / 1000) };
     // 할 것이 없어 되풀이하는 다시 계산은 기록 · 알림에 안 쌓는다

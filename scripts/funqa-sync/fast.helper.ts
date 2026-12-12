@@ -8,6 +8,9 @@ import { 받침대, 미리보기거리재기, 빠른미리보기, 다가가기, 
 
 export const 캐릭터번호표 = { 루미: 0, 보보: 1, 캣피: 2 } as const;
 
+// 걷기에서 방향키를 뗀 뒤 더 미끄러진 거리 — 다음 걷기는 이만큼 일찍 뗀다(고양이마다 따로 실행되는 프로세스라 하나로 충분)
+let 미끄럼 = 0;
+
 export async function 판손(game: GameDriver, 맵: string, 새판 = true, 캐릭터번호 = 0, 식물 = ['아기별꽃', '불 꽃', '눈 버섯']) {
   if (새판 || !(await 판인가(game))) await 판열기(game, 맵, 캐릭터번호, 식물);
   if (!(await 판인가(game))) return { 못들어감: `${맵} 판 장면이 아니다 (장면 ${await 장면이름(game)})` };
@@ -52,8 +55,20 @@ export async function 판손(game: GameDriver, 맵: string, 새판 = true, 캐�
     걷기: async (자리: 점) => {
       await 카드닫기(game);
       // 도착하면 방향키를 뗀다 — 달리던 채로 두면 관성으로 1.5 쯤 지나쳐 따라가기의 도착 확인에 걸린다(12-10 실제 플레이)
-      const 닿음 = await 이동(game, 자리, 0.6, 8000, 1.5);
-      await 키맞추기(game, []);
+      // 지난번 미끄러진 만큼 일찍 뗀다 — 패드 스틱은 떼는 요청이 늦게 닿아 뗀 뒤 1.6 쯤 더 갔다. 다시 걸어도 같은 만큼 지나쳐 세 번 다 못 닿았다(FQS-F4-03 4인 2회 · 회마다 6~11건)
+      // 일찍 떼는 거리는 1.5(따라가기 닿음거리)까지만 — 덜 미끄러진 걸음이 먼 데서 닿았다고 하지 않게
+      const 한걸음 = async (한도ms: number, 가까이: number): Promise<{ 닿: boolean; 미끄러짐: number }> => {
+        const 닿 = await 이동(game, 자리, 가까이, 한도ms, 1.5);
+        const 뗀곳 = await 위치(game);
+        await 키맞추기(game, []);
+        await 쉬기(300);
+        return { 닿, 미끄러짐: 거리(뗀곳, await 위치(game)) };
+      };
+      const 첫 = await 한걸음(8000, Math.min(1.5, Math.max(0.6, 미끄럼)));
+      if (첫.닿) 미끄럼 = 첫.미끄러짐;
+      let 닿음 = 첫.닿;
+      // 그래도 1.2 넘게 떨어졌으면 짧게 다시 걷는다. 다시 걷기는 0.6 안까지 가고 미끄럼을 다시 재지 않는다(짧은 걸음은 덜 미끄러진다)
+      for (let 번 = 0; 닿음 && 번 < 2 && 거리(await 위치(game), 자리) > 1.2; 번++) 닿음 = (await 한걸음(3000, 0.6)).닿;
       손상태.움직임중 = false;
       return 닿음;
     },
@@ -136,7 +151,7 @@ export async function 판손(game: GameDriver, 맵: string, 새판 = true, 캐�
             const 지금 = await 가까운식물(game, 종류, 식물.자리);
             if (지금 !== undefined && 지금.레벨 > 식물.레벨) { 올랐다 = true; break; }
             if ((await 고기수(game)) <= 0) break;
-            if (Date.now() - 누른 > 400 && (await 동작없음(game))) break;
+            if (Date.now() - 누른 > 손상태.먹이누름ms && (await 동작없음(game))) break;
             await 쉬기(100);
           }
         } finally {
