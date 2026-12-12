@@ -78,6 +78,7 @@ export function FunQaRun({ service }: { service: string }) {
   const [오류, set오류] = useState<string | null>(null);
   const [중단묻나, set중단묻나] = useState(false);
   const [중단중, set중단중] = useState(false);
+  const [이을것, set이을것] = useState<number | null>(null);
   const 도는 = 실행들.data?.runs.find((r) => r.status === 'RUNNING' || r.status === 'PENDING');
   const { reload } = 실행들;
   useEffect(() => {
@@ -109,6 +110,17 @@ export function FunQaRun({ service }: { service: string }) {
       set오류(요청오류말(err, false, false, t, 언어));
     }
     set중단중(false);
+  };
+  const 이어서 = async (id: number) => {
+    set보내는중(true);
+    set오류(null);
+    try {
+      await api.createAuthoringRequest(service, { kind: 'RERUN', sourceId: id, resume: true });
+      await reload();
+    } catch (err) {
+      set오류(요청오류말(err, false, false, t, 언어));
+    }
+    set보내는중(false);
   };
   return (
     <>
@@ -164,7 +176,21 @@ export function FunQaRun({ service }: { service: string }) {
               void 중단(도는.id);
             }}
           >
-            <p>{t('측정 #{번호} 을 중단합니다. 지금까지 시뮬레이션한 결과는 리포트로 남지 않습니다', { 번호: 도는.id })}</p>
+            <p>{t('측정 #{번호} 을 중단합니다. 완료된 맵 결과는 7일 동안 남아 [이어서 측정]으로 남은 맵만 실행할 수 있습니다', { 번호: 도는.id })}</p>
+          </확인창>
+        )}
+        {이을것 === null ? null : (
+          <확인창
+            제목={t('측정을 이어서 할까요?')}
+            확인={t('이어서 측정')}
+            onClose={() => set이을것(null)}
+            on확인={() => {
+              const id = 이을것;
+              set이을것(null);
+              void 이어서(id);
+            }}
+          >
+            <p>{t('측정 #{번호} 의 엔진 설계 · 규칙 확인 · 완료된 맵 결과를 다시 쓰고 남은 단계만 실행합니다', { 번호: 이을것 })}</p>
           </확인창>
         )}
         <section className="authoring-panel" aria-label={t('측정 기록')}>
@@ -197,7 +223,14 @@ export function FunQaRun({ service }: { service: string }) {
                         {r.status === 'FAILED' && r.error !== null ? <small className="fq-caveat"> {r.error.split('\n')[0]}</small> : null}
                       </td>
                       <td>{r.requestedByName}</td>
-                      <td>{r.status === 'DONE' ? <a href={`#/funqa/${String(r.replayOf ?? r.id)}`}>{t('리포트')}</a> : null}</td>
+                      <td>
+                        {r.status === 'DONE' ? <a href={`#/funqa/${String(r.replayOf ?? r.id)}`}>{t('리포트')}</a> : null}
+                        {r.canResume ? (
+                          <button type="button" className="btn ghost" disabled={도는 !== undefined || 보내는중} onClick={() => set이을것(r.id)}>
+                            {t('이어서 측정')}
+                          </button>
+                        ) : null}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

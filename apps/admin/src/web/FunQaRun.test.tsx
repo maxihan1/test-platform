@@ -47,7 +47,7 @@ vi.mock('./guideApi.js', () => ({
   },
 }));
 
-const 줄 = (덮을: Partial<FunQa실행>): FunQa실행 => ({ id: 1, status: 'DONE', createdAt: '2026-12-09T01:00:00.000Z', finishedAt: null, buildNo: '59', maps: ['stage:Winter'], players: [1], replayOf: null, play: true, requestedByName: '테스터', stage: null, error: null, cleared1P: 1, played: 0, ...덮을 });
+const 줄 = (덮을: Partial<FunQa실행>): FunQa실행 => ({ id: 1, status: 'DONE', createdAt: '2026-12-09T01:00:00.000Z', finishedAt: null, buildNo: '59', maps: ['stage:Winter'], players: [1], replayOf: null, play: true, requestedByName: '테스터', stage: null, error: null, cleared1P: 1, played: 0, canResume: false, ...덮을 });
 
 beforeEach(() => {
   만든본문.length = 0;
@@ -125,7 +125,7 @@ describe('[Fun QA] › [측정] (도메인/게임-플레이 "fun QA 작성" "화
     const 진행 = within(await screen.findByRole('region', { name: '진행 중' }));
     expect(document.querySelector('a[href^="#/authoring"]')).toBeNull();
     fireEvent.click(진행.getByRole('button', { name: '측정 중단' }));
-    expect(screen.getByText('측정 #7 을 중단합니다. 지금까지 시뮬레이션한 결과는 리포트로 남지 않습니다')).toBeTruthy();
+    expect(screen.getByText('측정 #7 을 중단합니다. 완료된 맵 결과는 7일 동안 남아 [이어서 측정]으로 남은 맵만 실행할 수 있습니다')).toBeTruthy();
     물음누름('측정 중단');
     await waitFor(() => expect(중단한번호).toEqual([7]));
   });
@@ -136,6 +136,17 @@ describe('[Fun QA] › [측정] (도메인/게임-플레이 "fun QA 작성" "화
     const 기록 = within(await screen.findByRole('region', { name: '측정 기록' }));
     expect(기록.getByText('fun QA 시뮬 설계 검사를 두 번 통과하지 못했다')).toBeTruthy();
     expect(기록.getByText('#5')).toBeTruthy();
+  });
+
+  it('이어서 측정할 수 있는 줄에만 [이어서 측정]이 있고, 확인 창 뒤 그 측정을 이어받는 요청을 보낸다(#16824)', async () => {
+    실행들 = [줄({ id: 5, status: 'FAILED', error: '시뮬레이션을 못 끝냈다', canResume: true }), 줄({ id: 4, status: 'FAILED' }), 줄({ id: 3 })];
+    render(<FunQaRun service="CAT" />);
+    const 기록 = within(await screen.findByRole('region', { name: '측정 기록' }));
+    expect(기록.getAllByRole('button', { name: '이어서 측정' })).toHaveLength(1);
+    fireEvent.click(기록.getByRole('button', { name: '이어서 측정' }));
+    expect(screen.getByText('측정 #5 의 엔진 설계 · 규칙 확인 · 완료된 맵 결과를 다시 쓰고 남은 단계만 실행합니다')).toBeTruthy();
+    물음누름('이어서 측정');
+    await waitFor(() => expect(만든본문).toEqual([{ kind: 'RERUN', sourceId: 5, resume: true }]));
   });
 
   it('끝난 게임 기능 작성이 없으면 시작 칸 대신 안내만 보인다', async () => {
