@@ -1,10 +1,10 @@
 // fun QA 작성 — 시작 검사 · 엔진 설계 세션 글 · 검사(입력 · 엔진 건강) · 시뮬(프로세스 4개) · 검사(결과 · 기준선) · 리포트 · 끝내기 본문 (도메인/게임-플레이 "fun QA 작성" · 결정 47)
-import { spawn } from 'node:child_process';
-import { chownSync, mkdirSync, writeFileSync } from 'node:fs';
+import { chownSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 
 import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
+import { type 자식, 검사명들, 검사실행, 이파일, 자식실행 } from './authoring-funqa-child.js';
 import type { 시뮬실제 } from '../apps/admin/src/authoring/funQaSim.js';
 import { type 맵선택지, 펀QA선택지만들기 } from '../apps/admin/src/authoring/funQaOptions.js';
 import { 결과걸림, 엔진걸림 } from './authoring-funqa-check.js';
@@ -16,6 +16,7 @@ import { 규칙걸림, 싱크재기, 측정작전쓰기 } from './authoring-funq
 import { 정답지비교, 정답지싱크재기 } from './authoring-funqa-ref.js';
 import { 다시플레이흐름 } from './authoring-funqa-replay.js';
 import { 리포트만들기 } from './authoring-funqa-report.js';
+import { 남은맵, 뒤결과지우기, 배움쓰기, 앞배움 } from './authoring-funqa-resume.js';
 import { type 맵결과, 결과파일 } from './authoring-funqa-sim.js';
 import { 게임자리 } from './authoring-game.js';
 import { 지도읽기 } from './authoring-game-find.js';
@@ -93,48 +94,10 @@ export function 설계걸림(자료: string): string[] {
   return 입력.length > 0 ? 입력 : 엔진걸림(자료, 설, 고른);
 }
 
-type 자식 = { uid: number; gid: number } | null;
-/** stderr 에서 보일 한 줄 — 잡히지 않은 예외는 마지막 줄이 늘 "Node.js vX" 라 오류 이름이 든 줄을 찾는다 */
-export const 오류줄 = (stderr: string): string => {
-  const 줄들 = stderr.trim().split('\n');
-  return [...줄들].reverse().find((x) => /\b\w*Error\b/.test(x)) ?? 줄들.at(-1) ?? '';
-};
-/**
- * AI 가 쓴 세계 코드를 실행하는 일(검사 ② · ③ · 시뮬)은 에이전트 프로세스가 아니라 자식 계정 프로세스로 띄운다 — node:vm 은 보안 경계가 아니다.
- * 표준 출력의 마지막 줄을 돌려준다
- */
-function 자식실행(인자: readonly string[], 자식: 자식, 임시: string, 신호?: AbortSignal): Promise<{ 코드: number | null; 끝줄: string; 오류: string }> {
-  return new Promise((끝) => {
-    // cwd 는 에이전트 것(저장소)을 물려받는다 — `node --import tsx` 가 tsx 를 cwd 기준으로 찾아서 임시 폴더에서 띄우면 검사 · 시뮬이 시작부터 죽는다(12-09). 자식 계정은 저장소에 쓸 수 없다
-    const p = spawn(process.execPath, [...process.execArgv, ...인자], { stdio: ['ignore', 'pipe', 'pipe'], env: { PATH: process.env.PATH ?? '', TMPDIR: 임시, HOME: 임시 }, ...(자식 === null ? {} : { uid: 자식.uid, gid: 자식.gid }) });
-    let 출력 = '';
-    let 오류 = '';
-    // 띄우기 실패(EACCES · ENOENT)는 이 검사 · 시뮬만 실패로 닫는다 — 듣는 곳이 없으면 에이전트 전체가 죽는다
-    p.on('error', (e) => 끝({ 코드: null, 끝줄: '', 오류: e.message }));
-    p.stdout.on('data', (b: Buffer) => void (출력 = (출력 + b.toString()).slice(-20_000)));
-    p.stderr.on('data', (b: Buffer) => void (오류 = (오류 + b.toString()).slice(-2000)));
-    const 끄기 = () => p.kill('SIGKILL');
-    신호?.addEventListener('abort', 끄기, { once: true });
-    p.on('close', (코드) => {
-      신호?.removeEventListener('abort', 끄기);
-      끝({ 코드, 끝줄: 출력.trim().split('\n').at(-1) ?? '', 오류: 오류줄(오류) });
-    });
-  });
-}
-const 이파일 = (이름: string): string => fileURLToPath(new URL(`./${이름}`, import.meta.url));
-
-type 검사명 = '설계' | '결과' | '측정작전' | '싱크' | '정답지';
-const 검사명들: readonly string[] = ['설계', '결과', '측정작전', '싱크', '정답지'] satisfies readonly 검사명[];
-/** 검사 명령(authoring-funqa.ts <자료> 설계|결과|측정작전|싱크|정답지)을 자식 계정으로 — 틀린 곳 글 목록 */
-export async function 검사실행(자료: string, 무엇: 검사명, 자식: 자식, 임시: string): Promise<string[]> {
-  const r = await 자식실행([이파일('authoring-funqa.ts'), 자료, 무엇], 자식, 임시);
-  if (r.끝줄 === `${무엇} 맞음`) return [];
-  return [r.끝줄.startsWith(`${무엇} 틀림 — `) ? r.끝줄.slice(`${무엇} 틀림 — `.length) : `${무엇} 검사를 못 실행했다(${String(r.코드)}) ${r.오류}`];
-}
-
 /** 맵마다 시뮬 프로세스 하나 — 동시 개수만큼 나눠 실행한다 */
 export async function 맵나눠실행(자료: string, 맵들: readonly string[], 자식: 자식, 임시: string, 신호: AbortSignal, 알린다: (글: string) => void): Promise<{ 결과들: 맵결과[] } | { 까닭: string }> {
-  const 남은 = [...맵들];
+  const 남은 = 남은맵(자료, 맵들);
+  if (남은.length < 맵들.length) 알린다(`fun QA 이어서 측정 — 완료된 맵 ${맵들.length - 남은.length}곳의 결과를 다시 쓴다`);
   const 틀림: string[] = [];
   const 일꾼 = async () => {
     for (let 맵 = 남은.shift(); 맵 !== undefined && !신호.aborted; 맵 = 남은.shift()) {
@@ -143,7 +106,7 @@ export async function 맵나눠실행(자료: string, 맵들: readonly string[],
       else 알린다(`fun QA 시뮬 — ${맵} 완료`);
     }
   };
-  await Promise.all(Array.from({ length: Math.min(동시, 맵들.length) }, 일꾼));
+  await Promise.all(Array.from({ length: Math.min(동시, 남은.length) }, 일꾼));
   if (신호.aborted) return { 까닭: '중단했다' };
   if (틀림.length > 0) return { 까닭: 틀림.join(' / ') };
   const 결과들 = 맵들.map((m) => 읽기<맵결과>(결과파일(자료, m)));
@@ -231,9 +194,17 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   // 앞 작성의 게임 파일이 없는 맵은 세션을 띄워도 설계를 못 쓴다 — claude 를 부르기 전에 닫는다
   const 없는 = 파일없는맵(o.자료, 고른.maps);
   if (없는.length > 0) return { 띄움: null, 몸: { status: 'FAILED', error: `${없는.join(' · ')} 의 시뮬 입력(game-calc) 이나 심기 지도(game-nav)가 없다 — 같은 빌드로 게임 기능 작성을 먼저 한다` } };
-  let 띄움: R = await o.설계세션(설계프롬프트(o.접두사, o.자료, 고른, 맵이름), false);
-  if (o.그쳤나(띄움) || !(await o.거두기())) return { 띄움, 몸: null };
-  let 걸림 = await 검사실행(o.자료, '설계', o.자식, o.임시);
+  // 이어서 측정 — 앞 측정이 쓴 설계가 검사를 통과하면 설계 세션을 다시 띄우지 않는다. 다시 띄우면 그 설계로 낸 배움 · 맵 결과를 지운다
+  const 앞설계 = existsSync(설계파일(o.자료)) && (await 검사실행(o.자료, '설계', o.자식, o.임시)).length === 0;
+  let 띄움: R | null = null;
+  if (앞설계) o.알린다('fun QA 이어서 측정 — 앞 측정의 엔진 설계를 다시 쓴다');
+  else 뒤결과지우기(o.자료, true);
+  let 걸림: string[] = [];
+  if (!앞설계) {
+    띄움 = await o.설계세션(설계프롬프트(o.접두사, o.자료, 고른, 맵이름), false);
+    if (o.그쳤나(띄움) || !(await o.거두기())) return { 띄움, 몸: null };
+    걸림 = await 검사실행(o.자료, '설계', o.자식, o.임시);
+  }
   if (걸림.length > 0) {
     띄움 = await o.설계세션(`설계 검사가 틀렸다 — ${걸림.slice(0, 20).join(' / ')}. 고친 뒤 \`npx tsx scripts/authoring-funqa.ts ${o.자료} 설계\` 가 "설계 맞음" 을 낼 때까지 보고 "설계 끝" 한 줄만 쓰고 끝낸다.`, true);
     if (o.그쳤나(띄움) || !(await o.거두기())) return { 띄움, 몸: null };
@@ -241,16 +212,24 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
     if (걸림.length > 0) return { 띄움, 몸: { status: 'FAILED', error: `fun QA 시뮬 설계 검사를 두 번 통과하지 못했다 — ${걸림.slice(0, 5).join(' / ')}` } };
   }
   // 규칙 확인 측정 · 엔진 싱크(결정 48) — 측정하지 못하면 맵마다 이유를 남기고 시뮬레이션으로 간다
-  const 확인 = await 규칙확인(o, 고른, 맵이름, (무엇) => 검사실행(o.자료, 무엇, o.자식, o.임시));
+  const 앞배운 = 앞설계 ? 앞배움(o.자료) : null;
+  if (앞배운 !== null) o.알린다('fun QA 이어서 측정 — 앞 측정의 규칙 확인 결과를 다시 쓴다');
+  const 확인 = 앞배운 !== null ? { 배움: 앞배운 } : await 규칙확인(o, 고른, 맵이름, (무엇) => 검사실행(o.자료, 무엇, o.자식, o.임시));
   if ('그침' in 확인) return { 띄움: 확인.그침, 몸: null };
   if ('실패' in 확인) return { 띄움: 확인.띄움, 몸: { status: 'FAILED', error: 확인.실패 } };
-  if (확인.띄움 !== undefined) 띄움 = 확인.띄움;
+  if ('띄움' in 확인 && 확인.띄움 !== undefined) 띄움 = 확인.띄움;
+  if (앞배운 === null) {
+    // 규칙 확인을 새로 했으면 도우미 실력이 바뀌었다 — 앞 맵 결과는 못 쓴다
+    뒤결과지우기(o.자료, false);
+    배움쓰기(o.자료, 확인.배움);
+  }
   await o.표지(단계표지.시뮬);
   const 실행 = await o.동안((신호) => 맵나눠실행(o.자료, 고른.maps, o.자식, o.임시, 신호, o.알린다));
   if ('까닭' in 실행) return { 띄움, 몸: { status: 'FAILED', error: `fun QA 시뮬레이션을 못 끝냈다 — ${실행.까닭}` } };
   const 설 = 읽기<설계>(설계파일(o.자료))!;
+  // 결과 · 기준선 검사에 걸린 칸은 리포트 주의에 적고 리포트는 올린다 — 몇 시간 시뮬레이션한 맵 결과를 검사 하나로 버리지 않는다(#16824)
   const 결과틀림 = await 검사실행(o.자료, '결과', o.자식, o.임시);
-  if (결과틀림.length > 0) return { 띄움, 몸: { status: 'FAILED', error: `fun QA 결과 · 기준선 검사에 걸렸다 — ${결과틀림.slice(0, 5).join(' / ')}` } };
+  if (결과틀림.length > 0) o.알린다(`fun QA 결과 · 기준선 검사에 걸린 곳 ${결과틀림.length}건 — 리포트 주의에 적는다: ${결과틀림.slice(0, 5).join(' / ')}`);
   // 1P 로 클리어한 맵만 최선 작전으로 한 번 실제 플레이한다(2026-12-08 사용자 "1p로 성공 하는 맵만 우선"). 작전은 플레이를 안 해도 저장한다 — [리포트]에서 실제 플레이만 다시 한다
   const 할 = 실제할칸들(실행.결과들);
   let 작전: 펀QA작전 | null = null;
@@ -280,7 +259,7 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
     }
   }
   await o.표지(단계표지.리포트);
-  const 리포트 = 리포트만들기(실행.결과들, 설, 맵이름, o.접두사, 실제들, await 정답지비교(o.통로, o.자료, 고른, 확인.배움, 지도.글, () => 검사실행(o.자료, '정답지', o.자식, o.임시), o.알린다));
+  const 리포트 = 리포트만들기(실행.결과들, 설, 맵이름, o.접두사, 실제들, await 정답지비교(o.통로, o.자료, 고른, 확인.배움, 지도.글, () => 검사실행(o.자료, '정답지', o.자식, o.임시), o.알린다), 결과틀림);
   const 검 = 리포트검사(리포트, o.접두사);
   // 작전은 끝내기 본문 상한(413) · 모양 거절이면 authoring-io-reject 가 이 칸만 빼고 다시 보낸다 — 리포트는 남는다
   return { 띄움, 몸: '까닭' in 검 ? { status: 'FAILED', error: `fun QA 리포트 형태가 틀렸다(코드 결함) — ${검.까닭}` } : { status: 'DONE', result: { funQa: 검.리포트, ...(작전 === null ? {} : { funQaPlans: 작전 }) } } };

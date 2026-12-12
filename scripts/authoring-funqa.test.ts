@@ -13,7 +13,8 @@ import { 결과걸림, 엔진걸림 } from './authoring-funqa-check.js';
 import { 입력걸림, 파일없는맵 } from './authoring-funqa-design.js';
 import { 리포트만들기, 상한맞추기 } from './authoring-funqa-report.js';
 import { type 맵결과, type 팀결과, 맵시뮬, 탐색기, 팀들, 틀만들기 } from './authoring-funqa-sim.js';
-import { type 흐름손, 단계표지, 선택읽기, 앱링크길, 오류줄, 펀QA흐름, 표지잇기 } from './authoring-funqa.js';
+import { 오류줄 } from './authoring-funqa-child.js';
+import { type 흐름손, 단계표지, 선택읽기, 앱링크길, 펀QA흐름, 표지잇기 } from './authoring-funqa.js';
 import { 맵, 설계본, 자료만들기, 자료지우기 } from './authoring-funqa.fixture.js';
 
 afterAll(자료지우기);
@@ -84,7 +85,7 @@ describe('검사 자식 프로세스', () => {
     const 임시 = mkdtempSync(join(tmpdir(), 'funqa-cwd-'));
     // -e 로 띄우면 그 코드가 execArgv 에 실려 자식이 같은 코드를 다시 띄운다 — 에이전트처럼 파일로 띄운다
     const 부를것 = join(임시, '부르기.mts');
-    writeFileSync(부를것, `import { 검사실행 } from ${JSON.stringify(join(process.cwd(), 'scripts/authoring-funqa.ts'))}; console.log(JSON.stringify(await 검사실행(${JSON.stringify(임시)}, '설계', null, ${JSON.stringify(임시)})));`);
+    writeFileSync(부를것, `import { 검사실행 } from ${JSON.stringify(join(process.cwd(), 'scripts/authoring-funqa-child.ts'))}; console.log(JSON.stringify(await 검사실행(${JSON.stringify(임시)}, '설계', null, ${JSON.stringify(임시)})));`);
     const r = spawnSync(process.execPath, ['--import', 'tsx', 부를것], { cwd: process.cwd(), encoding: 'utf8', timeout: 50_000 });
     const 걸림 = JSON.parse(r.stdout.trim().split('\n').at(-1) ?? '[]') as string[];
     expect(걸림.join('\n')).not.toContain('검사를 못 실행했다');
