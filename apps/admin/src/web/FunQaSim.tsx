@@ -36,7 +36,7 @@ function 매트릭스({ 리포트, sim, 인원들 }: { 리포트: 펀QA리포트
   return (
     <section className="fqs-card" aria-label={이름}>
       <h3>{이름}</h3>
-      <p className="fqs-sub">{t('칸마다 그 인원에서 가장 좋은 조합의 결과입니다. 진한 칸은 클리어(숫자는 클리어율), 옅은 칸은 몇 웨이브까지 버텼는지입니다')}</p>
+      <p className="fqs-sub">{t('칸마다 그 인원에서 가장 좋은 조합의 결과입니다. 진한 칸은 클리어(숫자는 예상 클리어율), 옅은 칸은 몇 웨이브까지 버텼는지입니다')}</p>
       <div className="fqs-scroll">
         <div className="fqs-matrix" style={{ gridTemplateColumns: `minmax(7em, 1.4fr) repeat(${인원들.length}, minmax(5.5em, 1fr))` }} role="table" aria-label={이름}>
           <div className="fqs-h" role="columnheader" />
@@ -55,7 +55,7 @@ function 매트릭스({ 리포트, sim, 인원들 }: { 리포트: 펀QA리포트
               if (c.종류 === 'skip') return <div className="fqs-c skip" role="cell" key={키}>{t('추정')}</div>;
               return (
                 <div className={c.종류 === 'clear' ? 'fqs-c clear' : 'fqs-c fail'} role="cell" key={키}>
-                  {c.종류 === 'clear' ? t('클리어 {율}%', { 율: c.rate }) : t('{넘김}/{웨이브} 웨이브', { 넘김: c.reached, 웨이브: c.waves })}
+                  {c.종류 === 'clear' ? (c.예상 ? t('예상 클리어율 {율}%', { 율: c.rate }) : t('팀 비교 점수 {점수}', { 점수: c.rate })) : t('{넘김}/{웨이브} 웨이브', { 넘김: c.reached, 웨이브: c.waves })}
                   <small>{c.team}</small>
                 </div>
               );
@@ -64,6 +64,7 @@ function 매트릭스({ 리포트, sim, 인원들 }: { 리포트: 펀QA리포트
         </div>
       </div>
       <p className="fqs-note">{t('"추정"은 더 적은 인원이 클리어한 맵이라 이 인원도 클리어한다고 본 칸입니다')}</p>
+      <p className="fqs-note">{t('예상 클리어율은 최선 작전을 측정한 도우미 실력으로 여러 번 실행해 클리어한 비율입니다. 도우미 실력을 재지 못한 칸은 팀 비교 점수를 보입니다')}</p>
     </section>
   );
 }

@@ -30,7 +30,7 @@ export function 팀티어({ 칸 }: { 칸: 시뮬칸 }) {
   return (
     <section className="fqs-card" aria-label={t('팀 구성 티어 (Team Comp Tier)')}>
       <h3>{t('팀 구성 티어 (Team Comp Tier)')}</h3>
-      <p className="fqs-sub">{t('이 인원의 조합을 클리어율 순서로 상위 10개까지 보입니다. 진한 막대는 클리어한 조합의 클리어율, 옅은 막대는 실패한 조합이 버틴 웨이브 비율입니다')}</p>
+      <p className="fqs-sub">{t('이 인원의 조합을 팀 비교 점수 순서로 상위 10개까지 보입니다. 진한 막대는 클리어한 조합의 팀 비교 점수, 옅은 막대는 실패한 조합이 버틴 웨이브 비율입니다. 팀 비교 점수는 최선 작전의 값을 하나씩 흔들어 여러 번 실행해 클리어한 비율이라 예상 클리어율과 다를 수 있습니다')}</p>
       <div className="fqs-rows">
         {팀들.map((팀) => {
           const 이김 = 팀.result !== 'fail';
@@ -44,7 +44,7 @@ export function 팀티어({ 칸 }: { 칸: 시뮬칸 }) {
                 팀.result === 'skip'
                   ? t('클리어(추정)')
                   : 이김
-                    ? t('클리어 {율}%', { 율: 팀.rate })
+                    ? t('팀 비교 점수 {점수}', { 점수: 팀.rate })
                     : t('{넘김}/{웨이브} · {전력}', { 넘김: 팀.reached, 웨이브: 칸.waves, 전력: 팀.power === null ? '>128×' : `${팀.power}×` })
               }
             />
@@ -197,7 +197,7 @@ export function 로드아웃({ 칸, 인원 }: { 칸: 시뮬칸; 인원: number }
   return (
     <section className="fqs-card" aria-label={이름}>
       <h3>{이름}</h3>
-      <p className="fqs-sub">{t('팀과 다른 캐릭터는 그대로 두고, 한 캐릭터의 설치물 조합만 변경해 다시 찾은 결과입니다. "≈1위"는 1위와 클리어율 차이가 오차({오차}%p) 안입니다', { 오차 })}</p>
+      <p className="fqs-sub">{t('팀과 다른 캐릭터는 그대로 두고, 한 캐릭터의 설치물 조합만 변경해 다시 찾은 결과입니다. 숫자는 팀 비교 점수입니다. "≈1위"는 1위와 점수 차이가 오차({오차}) 안입니다', { 오차 })}</p>
       {줄 === undefined ? (
         <p className="fqs-note">{t('이 칸의 로드아웃 비교가 없습니다')}</p>
       ) : (
@@ -218,7 +218,7 @@ export function 로드아웃({ 칸, 인원 }: { 칸: 시뮬칸; 인원: number }
                 강={r.clear}
                 값={
                   r.clear
-                    ? t('클리어 {율}%', { 율: r.rate }) + (i > 0 && 일등?.clear === true && 일등.rate - r.rate <= 오차 ? ` ${t('≈1위')}` : '')
+                    ? t('팀 비교 점수 {점수}', { 점수: r.rate }) + (i > 0 && 일등?.clear === true && 일등.rate - r.rate <= 오차 ? ` ${t('≈1위')}` : '')
                     : t('{넘김}/{웨이브} 웨이브', { 넘김: r.reached, 웨이브: 칸.waves })
                 }
               />

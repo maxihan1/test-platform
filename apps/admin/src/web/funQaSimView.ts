@@ -27,14 +27,14 @@ export function 맵과인원(stages: readonly 리포트스테이지[]): { 맵들
 const 순위 = { clear: 0, skip: 1, fail: 2 } as const;
 const 전력순 = (p: number | null): number => p ?? Infinity;
 
-/** 클리어한 팀이 앞, 그다음 클리어율 · 넘긴 웨이브가 큰 순, 같으면 요구 전력이 작은 순 */
+/** 클리어한 팀이 앞, 그다음 팀 비교 점수 · 넘긴 웨이브가 큰 순, 같으면 요구 전력이 작은 순 */
 export const 팀순서 = (a: 시뮬팀, b: 시뮬팀): number =>
   순위[a.result] - 순위[b.result] || b.rate - a.rate || b.reached - a.reached || (전력순(a.power) < 전력순(b.power) ? -1 : 전력순(a.power) > 전력순(b.power) ? 1 : 0);
 
 export type 매트릭스칸 =
   | { 종류: 'none' }
   | { 종류: 'skip' }
-  | { 종류: 'clear'; rate: number; team: string }
+  | { 종류: 'clear'; rate: number; team: string; 예상: boolean }
   | { 종류: 'fail'; reached: number; waves: number; team: string };
 
 export const 칸찾기 = (sim: 시뮬상세, 키: string): 시뮬칸 | undefined => sim.cells.find((c) => c.stage === 키);
@@ -48,9 +48,10 @@ export function 매트릭스칸계산(stages: readonly 리포트스테이지[], 
   // 실패 칸에 건너뛴(클리어 추정) 팀 이름을 붙이지 않는다. 팀 구성 티어와 말이 어긋난다
   const 팀 = [...칸.teams].filter((x) => s.cleared > 0 || x.result !== 'skip').sort(팀순서)[0];
   const 이름 = 팀?.team.join(' · ') ?? '';
-  // 몬테카를로 칸은 흔든 팀 클리어율이 아니라 도우미 실력으로 1000회 실행한 클리어율을 쓴다(결정 48 · 작성-통로-에이전트 §7 계약 블록)
+  // 몬테카를로 칸은 흔든 팀 비교 점수가 아니라 도우미 실력으로 실행한 예상 클리어율을 쓴다(결정 48 · 작성-통로-에이전트 §7 계약 블록).
+  // mc 가 없는 칸(도우미 실력을 재지 못한 측정 · 결정 48 전 리포트)은 최선 팀의 팀 비교 점수를 그 이름 그대로 보인다
   const 율 = 칸.mc === undefined ? (팀?.rate ?? 0) : Math.round((칸.mc.wins / 칸.mc.runs) * 100);
-  return s.cleared > 0 ? { 종류: 'clear', rate: 율, team: 이름 } : { 종류: 'fail', reached: 칸.reached, waves: 칸.waves, team: 이름 };
+  return s.cleared > 0 ? { 종류: 'clear', rate: 율, team: 이름, 예상: 칸.mc !== undefined } : { 종류: 'fail', reached: 칸.reached, waves: 칸.waves, team: 이름 };
 }
 
 const 클리어함 = (s: 리포트스테이지, sim: 시뮬상세): boolean => s.cleared > 0 || 칸찾기(sim, s.key) === undefined;

@@ -98,12 +98,13 @@ describe('fun QA 게임 규칙 탭 · 몬테카를로 (결정 48)', () => {
     expect(규칙.getByText('추정')).toBeTruthy();
   });
 
-  it('클리어 매트릭스는 몬테카를로 칸에서 흔든 팀 클리어율 대신 몬테카를로 클리어율을 쓴다', async () => {
+  it('클리어 매트릭스는 몬테카를로 칸에서 예상 클리어율을 쓰고, 팀 구성 티어는 같은 칸이라도 % 없는 팀 비교 점수를 쓴다', async () => {
     await 열기(리포트());
     const 표 = within(screen.getByRole('table', { name: '인원별 클리어 매트릭스 (Clear Matrix)' }));
-    expect(표.getByText('클리어 94%')).toBeTruthy();
-    expect(표.queryByText('클리어 86%')).toBeNull();
-    expect(표.getByText('클리어 40%')).toBeTruthy();
+    expect(표.getByText('예상 클리어율 94%')).toBeTruthy();
+    expect(표.queryByText('팀 비교 점수 86')).toBeNull();
+    expect(표.getByText('팀 비교 점수 40')).toBeTruthy();
+    expect(구획('팀 구성 티어 (Team Comp Tier)').getByText('팀 비교 점수 86')).toBeTruthy();
   });
 
   it('맵별 상세의 웨이브별 패배 비율은 몬테카를로 칸에만 서고 웨이브마다 진 비율과 클리어 비율을 보인다', async () => {
