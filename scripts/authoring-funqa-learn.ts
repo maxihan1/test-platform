@@ -31,13 +31,13 @@ const 글 = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '
 const 코드근거꼴 = /^게임 코드:([A-Za-z0-9_-][A-Za-z0-9._-]{0,120}):(.+)::([^:]+)$/;
 /**
  * 상태 code 줄의 근거가 게임 코드 글(game-code/<dll>.txt · authoring-game-code.py)에 실제로 있나 — 없는 함수를 지어내 code 로 적지 않게. 틀린 이유 글이나 null.
- * 타입은 전체 이름이나 끝 이름(`.` · `/` 뒤)으로 맞춘다. 글은 한 번 읽어 둔다(300줄이 같은 dll 을 가리킨다)
+ * 타입은 전체 이름이나 끝 이름(`.` · `/` 뒤)으로 맞춘다. 글은 한 번 읽어 둔다(300줄이 같은 dll 을 가리킨다). 읽기 상한은 꺼내기 상한 2천만 자를 UTF-8 4바이트로 센 것이다
  */
 function 코드근거걸림(자료: string, 근거: string, 글들: Map<string, string | null>): string | null {
   const m = 코드근거꼴.exec(근거);
   if (m === null) return '상태 code 의 근거는 "게임 코드:<dll>:<타입>::<메서드>" 다 — 빌드 데이터 · 지도만 근거면 assumed 로 쓴다';
   const [, dll, 타입, 메서드] = m as unknown as [string, string, string, string];
-  if (!글들.has(dll)) 글들.set(dll, 안전히읽기(join(자료, 게임자리.게임코드), `${dll}.txt`, 50_000_000));
+  if (!글들.has(dll)) 글들.set(dll, 안전히읽기(join(자료, 게임자리.게임코드), `${dll}.txt`, 80_000_000));
   const 글 = 글들.get(dll);
   if (글 === null || 글 === undefined) return `게임 코드 ${dll}.txt 가 없다 — ${join(자료, 게임자리.게임코드)} 에 있는 dll 이름을 쓴다. 게임 코드가 없는 빌드(IL2CPP)면 assumed 로 쓴다`;
   const 있다 = 글.split('#### type ').slice(1).some((b) => {
