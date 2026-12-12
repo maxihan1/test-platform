@@ -84,7 +84,7 @@ export async function 정답지비교(통로: 화면통로, 자료: string, 고�
   const reference = 고른.maps.flatMap((맵) => 고른.players.flatMap((n) => {
     const 곳 = 장면들.get(맵);
     const b = 곳 === null || 곳 === undefined ? undefined : 정답.best.find((x) => x.scene === 곳.장면 && x.players === n);
-    return b === undefined || b.plan === '' ? [] : [{ stage: `${맵}@${n}P`, clear: Math.min(1, Math.max(0, b.clear)), plan: b.plan.slice(0, 100) }];
+    return b === undefined || typeof b.plan !== 'string' || b.plan === '' || !Number.isFinite(b.clear) ? [] : [{ stage: `${맵}@${n}P`, clear: Math.min(1, Math.max(0, b.clear)), plan: b.plan.slice(0, 100) }];
   }));
   let 싱크: Record<string, unknown> = {};
   if (정답.plays.length > 0) {
@@ -95,6 +95,9 @@ export async function 정답지비교(통로: 화면통로, 자료: string, 고�
       const 틀림 = await 검사();
       if (틀림.length > 0) 알린다(`fun QA 사람 기록 엔진 싱크를 내지 못했다: ${틀림.join(' / ')}`);
       싱크 = 읽기<Record<string, unknown>>(정답지싱크파일(자료)) ?? {};
+    } catch (e) {
+      // 몇 시간 실행한 시뮬 · 실제 플레이를 비교 하나 때문에 잃지 않게 알리고 비교 없이 간다
+      알린다(`fun QA 사람 기록 엔진 싱크를 내지 못했다: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       rmSync(dirname(정답지파일(자료)), { recursive: true, force: true });
       rmSync(정답지싱크파일(자료), { force: true });

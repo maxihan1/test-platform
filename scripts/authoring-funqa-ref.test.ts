@@ -71,5 +71,10 @@ describe('정답지 비교 (결정 48)', () => {
     const 알림: string[] = [];
     expect(await 정답지비교(통로, d, 고른, 배움, 지도(맵data), async () => [], (x) => void 알림.push(x))).toBe(배움);
     expect(알림[0]).toContain('정답지를 받지 못해');
+    서버({ plays: [{ id: 1, buildNo: 'b', scene: 'SceneA', data: 사람 }], best: [{ scene: 'SceneA', players: 1, plan: 'x', runs: 0, clear: null }] });
+    const 던짐 = await 정답지비교(통로, d, 고른, 배움, 지도(맵data), async () => { throw new Error('자식 실행 오류'); }, (x) => void 알림.push(x));
+    expect(던짐).toEqual({ ...배움, reference: [] });
+    expect(알림[1]).toContain('자식 실행 오류');
+    expect(existsSync(정답지파일(d))).toBe(false);
   });
 });

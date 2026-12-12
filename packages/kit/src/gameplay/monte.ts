@@ -22,5 +22,7 @@ export function 복원추출<T>(판: readonly T[], 난수: () => number): T[] {
 export function 첫웨이브당기기(웨이브: 모델['웨이브'], 여유초: number | undefined): 모델['웨이브'] {
   if (여유초 === undefined) return 웨이브;
   const [첫, ...나머지] = 웨이브;
-  return [{ ...첫!, 쉬는초: 여유초 - Math.min(...첫!.출현.map((o) => o.처음초)) }, ...나머지];
+  // 첫 웨이브는 시작초가 있으면 시작초, 없으면 쉬는초에 시작한다(worldDefault). 음수가 되어도 첫 적은 여유초에 나온다
+  const 시작 = 여유초 - Math.min(...첫!.출현.map((o) => o.처음초));
+  return [첫!.시작초 === undefined ? { ...첫!, 쉬는초: 시작 } : { ...첫!, 시작초: 시작 }, ...나머지];
 }
