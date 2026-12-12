@@ -196,7 +196,7 @@ export const 펀QA말: Record<string, string> = {
   '해낸 비율': 'Done rate',
   '소요 시간(가운데값)': 'Time (median)',
   '게임 규칙 (Game Rules)': 'Game Rules',
-  '시뮬레이션이 따르는 규칙입니다. 게임 코드는 게임 코드에서 읽은 규칙, 측정 확인은 엔진 싱크 95% 이상으로 확인한 규칙, 추정은 빌드 데이터와 지도만 보고 정한 규칙입니다': 'Rules the simulation follows. Game code means read from the game code, measured means confirmed by engine sync of 95% or more, assumed means set from the build data and the map only',
+  '시뮬레이션이 따르는 규칙입니다. 게임 코드는 게임 코드에서 읽은 규칙, 측정 확인은 규칙 확인 측정 기록으로 확인한 규칙, 추정은 아직 근거로 확인하지 못한 규칙입니다': 'Rules the simulation follows. Game code means read from the game code, measured means confirmed by the rule check record, assumed means not yet confirmed by any source',
   '게임 코드 {코드} · 측정 확인 {측정} · 추정 {추정}': 'Game code {코드} · measured {측정} · assumed {추정}',
   '내용': 'Rule',
   '근거': 'Basis',

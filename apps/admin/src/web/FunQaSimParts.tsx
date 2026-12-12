@@ -89,7 +89,7 @@ export function 웨이브HP({ 칸, baseHp }: { 칸: 시뮬칸; baseHp: number })
 
 const 퍼센트 = (v: number): string => `${Math.round(v * 1000) / 10}%`;
 
-/** 몬테카를로 칸만 — 웨이브마다 진 회차 비율과 클리어 비율. 합이 1 이라 가장 큰 줄 기준으로 막대를 늘인다 (결정 48) */
+/** 몬테카를로 칸만 — 웨이브마다 진 회차 비율과 클리어 비율. 비율 사이를 비교하기 쉽게 가장 큰 줄 기준으로 막대를 늘인다 (결정 48) */
 export function 패배비율({ 칸 }: { 칸: 시뮬칸 }) {
   const t = use말();
   const mc = 칸.mc;

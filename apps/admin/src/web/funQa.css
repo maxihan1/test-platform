@@ -114,8 +114,8 @@
   .fqs-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .fqs-row .fqs-name { grid-column: 1 / -1; }
 }
-.fqs-low { color: var(--fail-text); font-weight: 600; }
+.fqs-low { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .fqs-all { color: var(--ink-faint); font-size: 12px; }
+/* 판정이 아니라 근거 종류라 Pass · Fail 색 · 대표색을 쓰지 않는다 */
 .fqs-state { font-size: 12px; padding: 1px 8px; border-radius: 10px; white-space: nowrap; border: 1px solid var(--line-2); color: var(--ink-muted); }
-.fqs-state.code { background: var(--blue-soft); color: var(--ink); border-color: transparent; }
-.fqs-state.measured { background: var(--accent-soft); color: var(--ink); border-color: transparent; }
+.fqs-state.code, .fqs-state.measured { background: var(--well); color: var(--ink); }

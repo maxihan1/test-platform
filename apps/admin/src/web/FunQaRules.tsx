@@ -112,7 +112,7 @@ function 도우미실력({ learn }: { learn: 시뮬배움 }) {
               {learn.hand.map((h) => (
                 <tr key={h.action}>
                   <td>{h.action}</td>
-                  <td className={h.ok === 0 ? 'num fqs-low' : 'num'}>{`${h.ok}/${h.tries} · ${h.tries === 0 ? '—' : 퍼센트(h.ok / h.tries)}`}</td>
+                  <td className={h.tries > 0 && h.ok === 0 ? 'num fqs-low' : 'num'}>{`${h.ok}/${h.tries} · ${h.tries === 0 ? '—' : 퍼센트(h.ok / h.tries)}`}</td>
                   <td className="num">{t('{초}초', { 초: Math.round(h.sec * 100) / 100 })}</td>
                 </tr>
               ))}
@@ -133,7 +133,7 @@ function 규칙표({ learn, 맵들 }: { learn: 시뮬배움; 맵들: { key: stri
   return (
     <section className="fqs-card" aria-label={제목}>
       <h3>{제목}</h3>
-      <p className="fqs-sub">{t('시뮬레이션이 따르는 규칙입니다. 게임 코드는 게임 코드에서 읽은 규칙, 측정 확인은 엔진 싱크 95% 이상으로 확인한 규칙, 추정은 빌드 데이터와 지도만 보고 정한 규칙입니다')}</p>
+      <p className="fqs-sub">{t('시뮬레이션이 따르는 규칙입니다. 게임 코드는 게임 코드에서 읽은 규칙, 측정 확인은 규칙 확인 측정 기록으로 확인한 규칙, 추정은 아직 근거로 확인하지 못한 규칙입니다')}</p>
       <div className="fqs-controls">
         <select aria-label={t('맵')} value={맵} onChange={(e) => set맵(e.target.value)}>
           {맵들.map((m, i) => (
