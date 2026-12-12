@@ -22,6 +22,7 @@ const b = JSON.parse(readFileSync(작전파일!, 'utf8'));
 // FUNQA_CAT=k 면 4인 실제 플레이의 k 번 고양이 — 로비는 enter4.ts 가 이미 지났고, 1P 판손이 k+1 번 패드로 [k] 고양이를 몬다(FQS-F4-03)
 const 고양이번호 = process.env.FUNQA_CAT === undefined ? undefined : Number(process.env.FUNQA_CAT);
 // 패드 버튼은 게임의 PlayerInputSender.SubscribeInput 연결대로 — 웨이브 사이 확인(Return)은 0 번 고양이만 누른다
+// E(카드 넘기기)와 Q(폭탄)가 둘 다 RB 인 것은 게임 연결 그대로다. 카드가 열려 있으면 넘기기, 닫혀 있으면 폭탄이다
 const 패드표 = { X: 'Pad.Y', E: 'Pad.RB', F: 'Pad.B', C: 'Pad.A', Z: 'Pad.X', Q: 'Pad.RB', Space: 'Pad.LB', Return: 고양이번호 === 0 ? 'Pad.A' : '' };
 const 맨game = new Game(await gameLink(process.env));
 const game = 고양이번호 === undefined ? 맨game : 패드게임(맨game, 고양이번호, 패드표);
