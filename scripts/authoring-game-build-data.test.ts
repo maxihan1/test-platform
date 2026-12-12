@@ -133,6 +133,17 @@ describe('게임빌드데이터꺼내기', () => {
     expect(캐시맞나(자료, '6889-3')).toBe(true);
   });
 
+  it('멈춤 신호가 오면 받기를 끊고 열쇠를 안 남긴다(fun QA [측정 중단])', async () => {
+    const 자료 = 새폴더();
+    const 멈춘 = new AbortController();
+    멈춘.abort();
+    const 받는것 = vi.fn(async (_: string, 선택: RequestInit) => (선택.signal?.aborted === true ? Promise.reject(new Error('중단')) : new Response('x')));
+    const { 알림, 입력: 값 } = 입력(자료, { 링크, 신호: 멈춘.signal, 파이썬: 가짜파이썬('echo ok'), 받는것: 받는것 as unknown as typeof fetch });
+    await 게임빌드데이터꺼내기(값);
+    expect(알림[0]).toContain('중단');
+    expect(캐시맞나(자료, '6889-3')).toBe(false);
+  });
+
   it('zip 은 스트림으로 디스크 파일에 받아 파이썬에 경로로 넘긴다 — 길이를 안 알려도 된다', async () => {
     const 자료 = 새폴더();
     링크쓰기(자료);
@@ -232,6 +243,7 @@ describe('게임빌드데이터꺼내기', () => {
       expect(readFileSync(join(둘째자료, 게임자리.게임코드, 'Game.txt'), 'utf8')).toBe('== method SpawnWave\n');
       expect(캐시맞나(둘째자료, '6889-3')).toBe(true);
     });
+
 
     it('앞 판으로 꺼낸 캐시(게임 코드가 없다)는 같은 빌드여도 다시 받아 바꾼다', async () => {
       const 캐시 = join(새폴더(), 'game-build-data', 'MTI');

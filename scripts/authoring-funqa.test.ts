@@ -36,11 +36,17 @@ describe('선택 · 조합', () => {
     try {
       const 부름: string[] = [];
       const o = { 통로: { 주소기지: 'http://admin', 토큰: 't', 번호: 7 }, 자료: 자료만들기(), params: { maps: [맵], players: [1] }, 빌드이름: '2.1.3',
-        파일가져오기: (빌드: string | undefined) => void 부름.push(`파일 ${String(빌드)}`), 빌드데이터꺼내기: async (링크: string) => void 부름.push(`꺼내기 ${링크}`) } as unknown as 흐름손<string>;
+        파일가져오기: (빌드: string | undefined) => void 부름.push(`파일 ${String(빌드)}`), 빌드데이터꺼내기: async (링크: string) => void 부름.push(`꺼내기 ${링크}`),
+        표지: async (이름: string) => void 부름.push(이름), 동안: (일: (신호: AbortSignal) => Promise<unknown>) => 일(new AbortController().signal) } as unknown as 흐름손<string>;
       const r = await 펀QA흐름(o);
-      expect(부름).toEqual(['파일 2.1.3', '꺼내기 https://hub/api/builds/6889/x.zip?sig=1']);
+      expect(부름).toEqual(['파일 2.1.3', 단계표지.설계, '꺼내기 https://hub/api/builds/6889/x.zip?sig=1']);
       expect(부른길[0]).toBe('http://admin/api/authoring/requests/7/app-link?buildNo=2.1.3');
       expect(r.몸).toMatchObject({ status: 'FAILED' });
+      const 멈춘 = new AbortController();
+      멈춘.abort();
+      const 중단 = await 펀QA흐름({ ...o, 동안: (일: (신호: AbortSignal) => Promise<unknown>) => 일(멈춘.signal) } as unknown as 흐름손<string>);
+      expect(중단.몸).toEqual({ status: 'FAILED', error: '빌드 데이터를 꺼내다 중단했다' });
+      expect(부른길.filter((x) => x.includes('/game-map'))).toHaveLength(1);
     } finally {
       vi.unstubAllGlobals();
     }

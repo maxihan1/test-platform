@@ -172,7 +172,7 @@ export interface 흐름손<R> {
   실제세션: ((글: string, 마감ms: number) => Promise<{ 띄움: R; 멈춤: boolean }>) | string;
   /** 같은 빌드의 앞 작성 게임 파일(game-calc · game-nav · 값 파일)을 자료 폴더로 */
   파일가져오기: (빌드: string | undefined) => void;
-  빌드데이터꺼내기: (링크: string) => Promise<void>; // 같은 빌드의 빌드 데이터 · 게임 코드(game-code/)를 그 빌드 링크로 꺼낸다 — 설계 세션이 규칙을 게임 코드에서 읽는다(게임 규칙 배우기 1). 못 꺼내도 간다
+  빌드데이터꺼내기: (링크: string, 신호: AbortSignal) => Promise<void>; // 같은 빌드의 빌드 데이터 · 게임 코드(game-code/)를 그 빌드 링크로 꺼낸다 — 설계 세션이 규칙을 게임 코드에서 읽는다(게임 규칙 배우기 1). 못 꺼내도 간다
   설계세션: (글: string, 이어서: boolean) => Promise<R>;
   /** 세션이 멈춤 · 한도 · 시간초과로 끝났나 — 그렇다면 흐름을 그치고 그 결과로 끝낸다 */
   그쳤나: (r: R) => boolean;
@@ -216,7 +216,10 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   const 고른 = 선택읽기(o.params)!;
   const 빌드 = await 빌드받기(o.통로, o.빌드이름);
   o.파일가져오기(빌드.번호);
-  if (빌드.링크 !== undefined) await o.빌드데이터꺼내기(빌드.링크);
+  // 새 빌드면 zip 받기 · 풀기가 수십 분이다 — 단계 표지를 먼저 달고 멈춤 신호를 받으며 꺼낸다(끝 검사 지적)
+  await o.표지(단계표지.설계);
+  const 링크 = 빌드.링크;
+  if (링크 !== undefined && (await o.동안(async (신호) => (await o.빌드데이터꺼내기(링크, 신호), 신호.aborted)))) return { 띄움: null, 몸: { status: 'FAILED', error: '빌드 데이터를 꺼내다 중단했다' } };
   const 지도 = await 지도받기(o.통로);
   if ('까닭' in 지도) return { 띄움: null, 몸: { status: 'FAILED', error: `학습 지도를 못 받았다(${지도.까닭})` } };
   mkdirSync(join(o.자료, 설계폴더), { recursive: true });
@@ -228,7 +231,6 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   // 앞 작성의 게임 파일이 없는 맵은 세션을 띄워도 설계를 못 쓴다 — claude 를 부르기 전에 닫는다
   const 없는 = 파일없는맵(o.자료, 고른.maps);
   if (없는.length > 0) return { 띄움: null, 몸: { status: 'FAILED', error: `${없는.join(' · ')} 의 시뮬 입력(game-calc) 이나 심기 지도(game-nav)가 없다 — 같은 빌드로 게임 기능 작성을 먼저 한다` } };
-  await o.표지(단계표지.설계);
   let 띄움: R = await o.설계세션(설계프롬프트(o.접두사, o.자료, 고른, 맵이름), false);
   if (o.그쳤나(띄움) || !(await o.거두기())) return { 띄움, 몸: null };
   let 걸림 = await 검사실행(o.자료, '설계', o.자식, o.임시);
