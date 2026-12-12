@@ -1,7 +1,7 @@
 // 게임 빌드 zip 을 받아 게임 데이터 묶음 값 · 칸 이름을 꺼낸다 — 전략 계산과 get 점 경로 읽기에 쓰고 지도에는 적지 않는다 (게임 정보 먼저 쌓기 · 도메인/게임 §3.10)
 // 고객 zip 은 믿을 수 없는 파일이다. 받기는 스트림으로 디스크에 쓰며 상한을 세고, 풀기 · 읽기는 전부 자리 uid · 빈 환경의 파이썬(authoring-game-build-data.py)이 한다 — 이 쪽은 zip 을 열지 않는다
 
-import { chmodSync, chownSync, copyFileSync, createWriteStream, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { chmodSync, chownSync, copyFileSync, createWriteStream, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import type { ReadableStream as 웹스트림 } from 'node:stream/web';
@@ -45,19 +45,28 @@ export function 캐시맞나(자료: string, 열쇠: string): boolean {
 /** 빌드 데이터 캐시 자리 — 작업 바탕의 `game-build-data/<서비스 접두사>`. 작성마다 새로 생기는 자료 폴더와 달리 같은 서비스의 다음 작성도 쓴다(조작 도우미 이어 쓰기 `game-helpers/<접두사>` 와 같은 곳). 접두사가 경로로 못 쓰는 글자면 undefined */
 export const 캐시자리만들기 = (바탕: string, 접두사: string): string | undefined => (/^[A-Za-z0-9_-]{1,40}$/.test(접두사) ? join(바탕, 'game-build-data', 접두사) : undefined);
 
-const 꺼낸것들 = [게임자리.빌드데이터, 게임자리.종류표, 게임자리.장면충돌체] as const;
-/** 꺼내는 것이 늘면 올린다 — 열쇠 파일에 빌드 번호와 같이 적어, 앞 판으로 꺼낸 캐시(장면 충돌체가 없다)를 다시 안 쓰게 한다 */
-const 꺼내기판 = 2;
+const 꺼낸것들 = [게임자리.빌드데이터, 게임자리.종류표, 게임자리.장면충돌체, 게임자리.게임코드] as const;
+/** 꺼내는 것이 늘면 올린다 — 열쇠 파일에 빌드 번호와 같이 적어, 앞 판으로 꺼낸 캐시(장면 충돌체 · 게임 코드가 없다)를 다시 안 쓰게 한다 */
+const 꺼내기판 = 3;
+
+/** 파일이나 폴더(게임 코드) 복사. 자식 계정이 읽게 파일 0644 · 폴더 0755 로 둔다. 자식이 쓸 수 있는 자료 폴더에서 읽으니 링크는 따라가지 않는다 */
+function 복사(원: string, 대상: string): void {
+  const 정보 = lstatSync(원);
+  if (정보.isSymbolicLink()) return;
+  if (!정보.isDirectory()) {
+    copyFileSync(원, 대상);
+    return chmodSync(대상, 0o644);
+  }
+  mkdirSync(대상, { recursive: true, mode: 0o755 });
+  chmodSync(대상, 0o755);
+  for (const 이름 of readdirSync(원)) 복사(join(원, 이름), join(대상, 이름));
+}
 
 /** 캐시 → 자료 폴더 — 열쇠가 맞는 것만. 꺼낼 게 없던 빌드는 파일이 없고 열쇠만 있다 */
 function 캐시에서가져오기(캐시자리: string, 자료: string, 열쇠: string): boolean {
   const 빌드 = join(캐시자리, 열쇠);
   if (!캐시맞나(빌드, 열쇠)) return false;
-  for (const 이름 of 꺼낸것들) {
-    if (!existsSync(join(빌드, 이름))) continue;
-    copyFileSync(join(빌드, 이름), join(자료, 이름));
-    chmodSync(join(자료, 이름), 0o644);
-  }
+  for (const 이름 of 꺼낸것들) if (existsSync(join(빌드, 이름))) 복사(join(빌드, 이름), join(자료, 이름));
   새로쓰기(join(자료, 게임자리.빌드열쇠), 열쇠);
   return true;
 }
@@ -67,7 +76,7 @@ function 캐시에남기기(캐시자리: string, 자료: string, 열쇠: string
   mkdirSync(캐시자리, { recursive: true, mode: 0o755 });
   const 새 = mkdtempSync(join(캐시자리, '.새-'));
   try {
-    for (const 이름 of 꺼낸것들) if (existsSync(join(자료, 이름))) copyFileSync(join(자료, 이름), join(새, 이름));
+    for (const 이름 of 꺼낸것들) if (existsSync(join(자료, 이름))) 복사(join(자료, 이름), join(새, 이름));
     새로쓰기(join(새, 게임자리.빌드열쇠), 열쇠);
     for (const 옛 of readdirSync(캐시자리)) if (/^\d+(-\d+)?$/.test(옛)) rmSync(join(캐시자리, 옛), { recursive: true, force: true });
     renameSync(새, join(캐시자리, 열쇠));
@@ -106,6 +115,8 @@ export interface 꺼내기입력 {
   알린다: (글: string) => void;
   /** 같은 서비스의 다음 작성이 다시 안 받게 꺼낸 것을 두는 자리(캐시자리만들기) — 없으면 자료 폴더에만 둔다 */
   캐시자리?: string;
+  /** 앱 링크 — 없으면 자료 폴더의 링크 파일(app-link.txt)을 읽는다. fun QA 는 디바이스 없이 app-link 로 받은 링크를 넘긴다 */
+  링크?: string;
   /** 시험용 — 파이썬 길 · 받기 · 받기 상한 */
   파이썬?: string;
   받는것?: typeof fetch;
@@ -113,17 +124,17 @@ export interface 꺼내기입력 {
 }
 
 const 지울것 = (자료: string): void => {
-  for (const 이름 of [...꺼낸것들, 게임자리.빌드열쇠]) rmSync(join(자료, 이름), { force: true });
+  for (const 이름 of [...꺼낸것들, 게임자리.빌드열쇠]) rmSync(join(자료, 이름), { recursive: true, force: true });
 };
 
 /**
- * 자료 폴더의 앱 링크로 빌드 zip 을 받아 `game-build-data.json` · `game-types.txt` · `game-scene-colliders.json` 을 만든다. 못 해도 작성은 간다 — 까닭 한 줄을 알리고 돌아온다.
+ * 자료 폴더의 앱 링크로 빌드 zip 을 받아 `game-build-data.json` · `game-types.txt` · `game-scene-colliders.json` · `game-code/` 를 만든다. 못 해도 작성은 간다 — 까닭 한 줄을 알리고 돌아온다.
  * 같은 빌드면 다시 안 받는다 — 자료 폴더의 열쇠(`game-build-data.key`)나 작업 바탕의 캐시에 같은 열쇠(빌드 번호와 꺼내기 판)가 있으면 거기서 가져온다. 앞 빌드의 낡은 값은 새로 꺼내기 전에 지운다
  */
 export async function 게임빌드데이터꺼내기(입력: 꺼내기입력): Promise<void> {
   const { 자료, 알린다, 캐시자리 } = 입력;
   const 건너뜀 = (까닭: string): void => 알린다(`게임 빌드 데이터를 안 꺼낸다(작성은 간다): ${까닭}`);
-  const 링크 = 안전히읽기(자료, basename(앱링크파일(자료)), 8_192)?.trim() ?? '';
+  const 링크 = 입력.링크 ?? 안전히읽기(자료, basename(앱링크파일(자료)), 8_192)?.trim() ?? '';
   const 주소 = 링크 === '' ? null : 받을주소(링크, 입력.관리주소);
   const 빌드 = 링크 === '' ? null : 빌드열쇠(링크);
   if (주소 === null || 빌드 === null) return 건너뜀('앱 링크가 빌드 링크가 아니다');

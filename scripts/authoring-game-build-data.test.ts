@@ -86,9 +86,9 @@ describe('게임빌드데이터꺼내기', () => {
   it('같은 빌드 열쇠가 있으면 다시 받지 않는다', async () => {
     const 자료 = 새폴더();
     링크쓰기(자료);
-    writeFileSync(join(자료, 게임자리.빌드열쇠), '6889-2\n');
-    expect(캐시맞나(자료, '6889-2')).toBe(true);
-    expect(캐시맞나(자료, '6890-2')).toBe(false);
+    writeFileSync(join(자료, 게임자리.빌드열쇠), '6889-3\n');
+    expect(캐시맞나(자료, '6889-3')).toBe(true);
+    expect(캐시맞나(자료, '6890-3')).toBe(false);
     const 받는것 = vi.fn();
     const { 알림, 입력: 값 } = 입력(자료, { 받는것: 받는것 as unknown as typeof fetch });
     await 게임빌드데이터꺼내기(값);
@@ -121,8 +121,16 @@ describe('게임빌드데이터꺼내기', () => {
     expect(줄[1]!.trim()).toBe('1');
     expect(줄[2]).toMatch(/game-build-[^/]+\/data$/);
     expect(알림[0]).toContain('타입 3 묶음 종류 2');
-    expect(캐시맞나(자료, '6889-2')).toBe(true);
+    expect(캐시맞나(자료, '6889-3')).toBe(true);
     expect(readdirSync(값.임시)).toEqual([]);
+  });
+
+  it('링크를 넘기면(fun QA) 자료 폴더에 링크 파일이 없어도 그 링크로 받는다', async () => {
+    const 자료 = 새폴더();
+    const 받는것 = vi.fn(응답(await 압축({ 'G_Data/Managed/A.dll': 'x' })));
+    await 게임빌드데이터꺼내기(입력(자료, { 링크, 파이썬: 가짜파이썬('echo ok'), 받는것: 받는것 as unknown as typeof fetch }).입력);
+    expect(받는것).toHaveBeenCalledWith(expect.stringMatching(/^http:\/\/admin:3000\/api\/builds\/6889\//), expect.anything());
+    expect(캐시맞나(자료, '6889-3')).toBe(true);
   });
 
   it('zip 은 스트림으로 디스크 파일에 받아 파이썬에 경로로 넘긴다 — 길이를 안 알려도 된다', async () => {
@@ -159,7 +167,7 @@ describe('게임빌드데이터꺼내기', () => {
     const { 알림, 입력: 값 } = 입력(자료, { 파이썬: 가짜, 받는것: 응답(await 압축({ 'G_Data/il2cpp_data/Metadata/global-metadata.dat': 'x' })) as unknown as typeof fetch });
     await 게임빌드데이터꺼내기(값);
     expect(알림[0]).toContain('IL2CPP');
-    expect(캐시맞나(자료, '6889-2')).toBe(true);
+    expect(캐시맞나(자료, '6889-3')).toBe(true);
   });
 
   it('파이썬이 zip 을 거절(2)하면 열쇠를 안 남기고 까닭을 알린다', async () => {
@@ -169,7 +177,7 @@ describe('게임빌드데이터꺼내기', () => {
     const { 알림, 입력: 값 } = 입력(자료, { 파이썬: 가짜, 받는것: 응답(await 압축({ 'G_Data/Managed/A.dll': 'x' })) as unknown as typeof fetch });
     await 게임빌드데이터꺼내기(값);
     expect(알림[0]).toContain('자리 밖으로');
-    expect(캐시맞나(자료, '6889-2')).toBe(false);
+    expect(캐시맞나(자료, '6889-3')).toBe(false);
     expect(readdirSync(값.임시)).toEqual([]);
   });
 
@@ -180,7 +188,7 @@ describe('게임빌드데이터꺼내기', () => {
     const { 알림, 입력: 값 } = 입력(자료, { 파이썬: 가짜, 받는것: 응답(await 압축({ 'G_Data/Managed/A.dll': 'x' })) as unknown as typeof fetch });
     await 게임빌드데이터꺼내기(값);
     expect(알림[0]).toContain('터졌다');
-    expect(캐시맞나(자료, '6889-2')).toBe(false);
+    expect(캐시맞나(자료, '6889-3')).toBe(false);
   });
 
   it.skipIf(!existsSync(시스템파이썬))('진짜 파이썬 — .. 이름이 든 zip 은 거절하고 어디에도 안 쓴다 · IL2CPP zip 은 건너뛰며 열쇠를 남긴다', async () => {
@@ -189,7 +197,7 @@ describe('게임빌드데이터꺼내기', () => {
     const 나쁜 = 입력(슬립, { 파이썬: 시스템파이썬, 받는것: 응답(await 압축({ 'G_Data/Managed/A.dll': 'x', 'G_Data/../../evil.txt': 'x' })) as unknown as typeof fetch });
     await 게임빌드데이터꺼내기(나쁜.입력);
     expect(나쁜.알림[0]).toContain('자리 밖으로');
-    expect(캐시맞나(슬립, '6889-2')).toBe(false);
+    expect(캐시맞나(슬립, '6889-3')).toBe(false);
     for (const 위 of ['..', '../..']) expect(existsSync(join(나쁜.입력.임시, 위, 'evil.txt'))).toBe(false);
     expect(readdirSync(나쁜.입력.임시)).toEqual([]);
 
@@ -198,18 +206,19 @@ describe('게임빌드데이터꺼내기', () => {
     const 끝 = 입력(자료, { 파이썬: 시스템파이썬, 받는것: 응답(await 압축({ 'G_Data/il2cpp_data/Metadata/global-metadata.dat': 'x' })) as unknown as typeof fetch });
     await 게임빌드데이터꺼내기(끝.입력);
     expect(끝.알림[0]).toContain('IL2CPP');
-    expect(캐시맞나(자료, '6889-2')).toBe(true);
+    expect(캐시맞나(자료, '6889-3')).toBe(true);
   });
 
   describe('작업 바탕 캐시', () => {
     it('꺼낸 데이터를 캐시에 남기고, 다음 작성의 새 자료 폴더는 받지 않고 거기서 복사한다 · 앞 빌드 캐시는 지운다', async () => {
       const 캐시 = join(새폴더(), 'game-build-data', 'MTI');
-      const 가짜 = 가짜파이썬('echo \'{"A":{}}\' > "$5/game-build-data.json"; echo "Mob a:int" > "$5/game-types.txt"; echo \'{"S":[]}\' > "$5/game-scene-colliders.json"; echo "타입 1 묶음 종류 1"');
+      const 가짜 = 가짜파이썬('echo \'{"A":{}}\' > "$5/game-build-data.json"; echo "Mob a:int" > "$5/game-types.txt"; echo \'{"S":[]}\' > "$5/game-scene-colliders.json"; mkdir "$5/game-code"; echo "== method SpawnWave" > "$5/game-code/Game.txt"; ln -s /etc/hosts "$5/game-code/링크.txt"; echo "타입 1 묶음 종류 1"');
       const 첫자료 = 새폴더();
       링크쓰기(첫자료);
       await 게임빌드데이터꺼내기(입력(첫자료, { 파이썬: 가짜, 캐시자리: 캐시, 받는것: 응답(await 압축({ 'G_Data/Managed/A.dll': 'x' })) as unknown as typeof fetch }).입력);
-      expect(readdirSync(캐시)).toEqual(['6889-2']);
-      expect(readdirSync(join(캐시, '6889-2')).sort()).toEqual(['game-build-data.json', 'game-build-data.key', 'game-scene-colliders.json', 'game-types.txt']);
+      expect(readdirSync(캐시)).toEqual(['6889-3']);
+      expect(readdirSync(join(캐시, '6889-3')).sort()).toEqual(['game-build-data.json', 'game-build-data.key', 'game-code', 'game-scene-colliders.json', 'game-types.txt']);
+      expect(readdirSync(join(캐시, '6889-3', 'game-code'))).toEqual(['Game.txt']);
 
       const 둘째자료 = 새폴더();
       링크쓰기(둘째자료);
@@ -220,10 +229,11 @@ describe('게임빌드데이터꺼내기', () => {
       expect(둘째.알림[0]).toContain('캐시에서 가져왔다');
       expect(readFileSync(join(둘째자료, 게임자리.종류표), 'utf8')).toBe('Mob a:int\n');
       expect(readFileSync(join(둘째자료, 게임자리.장면충돌체), 'utf8')).toBe('{"S":[]}\n');
-      expect(캐시맞나(둘째자료, '6889-2')).toBe(true);
+      expect(readFileSync(join(둘째자료, 게임자리.게임코드, 'Game.txt'), 'utf8')).toBe('== method SpawnWave\n');
+      expect(캐시맞나(둘째자료, '6889-3')).toBe(true);
     });
 
-    it('앞 판으로 꺼낸 캐시(장면 충돌체가 없다)는 같은 빌드여도 다시 받아 바꾼다', async () => {
+    it('앞 판으로 꺼낸 캐시(게임 코드가 없다)는 같은 빌드여도 다시 받아 바꾼다', async () => {
       const 캐시 = join(새폴더(), 'game-build-data', 'MTI');
       mkdirSync(join(캐시, '6889'), { recursive: true });
       writeFileSync(join(캐시, '6889', 게임자리.빌드열쇠), '6889');
@@ -234,7 +244,7 @@ describe('게임빌드데이터꺼내기', () => {
       const 받는것 = vi.fn(응답(await 압축({ 'G_Data/Managed/A.dll': 'x' })));
       await 게임빌드데이터꺼내기(입력(자료, { 파이썬: 가짜파이썬('echo \'{}\' > "$5/game-scene-colliders.json"; echo ok'), 캐시자리: 캐시, 받는것: 받는것 as unknown as typeof fetch }).입력);
       expect(받는것).toHaveBeenCalled();
-      expect(readdirSync(캐시)).toEqual(['6889-2']);
+      expect(readdirSync(캐시)).toEqual(['6889-3']);
       expect(existsSync(join(자료, 게임자리.장면충돌체))).toBe(true);
     });
 
@@ -246,7 +256,7 @@ describe('게임빌드데이터꺼내기', () => {
         writeFileSync(join(자료, 'app-link.txt'), 링크.replace('6889', 번호));
         await 게임빌드데이터꺼내기(입력(자료, { 파이썬: 가짜, 캐시자리: 캐시, 받는것: 응답(await 압축({ 'G_Data/Managed/A.dll': 'x' })) as unknown as typeof fetch }).입력);
       }
-      expect(readdirSync(캐시)).toEqual(['6890-2']);
+      expect(readdirSync(캐시)).toEqual(['6890-3']);
     });
 
     it('캐시 자리가 없으면(접두사를 못 구함) 자료 폴더에만 둔다', async () => {
@@ -254,8 +264,15 @@ describe('게임빌드데이터꺼내기', () => {
       링크쓰기(자료);
       const { 입력: 값 } = 입력(자료, { 파이썬: 가짜파이썬('echo ok'), 받는것: 응답(await 압축({ 'G_Data/Managed/A.dll': 'x' })) as unknown as typeof fetch });
       await 게임빌드데이터꺼내기(값);
-      expect(캐시맞나(자료, '6889-2')).toBe(true);
+      expect(캐시맞나(자료, '6889-3')).toBe(true);
     });
+  });
+
+  it.skipIf(!existsSync(시스템파이썬))('게임 코드 풀기 파이썬의 자체 검사가 -I 로 통과한다 — 데이터 dll 과 그것을 참조하는 dll 만 · 다른 dll 이름 풀이 · 깨진 dll', () => {
+    const r = spawnSync(시스템파이썬, ['-I', join(import.meta.dirname, 'authoring-game-code.py'), '--self-check'], { encoding: 'utf8' });
+    expect(r.stderr).toBe('');
+    expect(r.stdout).toContain('자체 검사 통과');
+    expect(r.status).toBe(0);
   });
 
   it.skipIf(!existsSync(시스템파이썬))('장면 충돌체 꺼내기 파이썬의 순수 함수 자체 검사가 -I 로 통과한다 — 돌린 상자 · 기운 상자 · 캡슐', () => {
