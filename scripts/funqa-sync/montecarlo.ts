@@ -2,7 +2,7 @@
 // kit 손 계산으로 손 시간 · 걷기 속도 · 실패 비용을 다시 내고, 보스 식물 기절 씨앗도 회차마다 달리한다(FQS-F2-02)
 // 한 번 실행하는 예측은 걷기 속도 0.3 차이로 결과가 뒤집혀(FQS-F2-01) 클리어 확률로 본다
 // --players 를 주면 그 인원마다 고양이 조합 전부(중복 허용 · 순서 없음)를 돌리기여럿 으로 실행하고, 고양이마다 같은 작전을 쓴다(FQS-F2-03)
-// 실행: npx tsx scripts/funqa-sync/montecarlo.ts [--runs 1000] [--seed 1] [--maps winter,winter2] [--plan <작전 json>] [--players 2,3,4] [--out <결과 json>] [--db --build 67 [--service CAT]]
+// 실행: npx tsx scripts/funqa-sync/montecarlo.ts [--runs 1000] [--seed 1] [--maps winter,winter2] [--plan <작전 json>] [--players 2,3,4] [--out <결과 json>] [--db --build 2.1.3-sdk0.20 [--service CAT]]
 // --db 는 회차를 운영 DB(DATABASE_URL · 이 맥은 SSH 터널)의 funqa_sim_batch · funqa_sim_round 에 쓴다. 빌드 데이터 · 손 표본 실제 기록은 import-db.ts 로 먼저 넣어 둔다(FQS-F2-05)
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';

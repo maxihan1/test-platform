@@ -1,7 +1,7 @@
 // fun QA 싱크 — 지금까지 파일로만 있던 빌드 데이터 · 맵 모델 · 실제 기록 · 작전을 운영 DB(funqa_*)에 처음 한 번 옮겨 넣는다(FQS-F2-05)
 // 몬테카를로 결과(montecarlo-1p · multi JSON)는 집계만 있어 옮기지 않는다 — 같은 씨앗으로 montecarlo.ts --db 를 다시 실행하면 회차까지 들어간다.
 // 다시 실행해도 된다: 같은 파일 · 같은 작전 · 같은 모델은 한 줄로 남고 빌드 데이터는 새 값으로 덮는다
-// 실행: DATABASE_URL=… npx tsx scripts/funqa-sync/import-db.ts --build 67 [--service CAT] [--from ~/.claude/plans/funqa-sync95]
+// 실행: DATABASE_URL=… npx tsx scripts/funqa-sync/import-db.ts --build 2.1.3-sdk0.20 [--service CAT] [--from ~/.claude/plans/funqa-sync95]
 import { readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
