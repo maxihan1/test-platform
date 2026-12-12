@@ -86,7 +86,8 @@ export function 상한맞추기(r: 펀QA리포트, 상한 = 리포트바이트�
 
 /** 상세가 검사(시뮬검사)를 못 넘으면 빼고 칸별 표 화면으로 둔다. 몇 시간 돈 시뮬 결과를 상세 하나 때문에 잃지 않게 */
 function 상세(결과들: readonly 맵결과[], 키들: readonly string[], 실제들: ReadonlyMap<string, 시뮬실제>, 배움?: 시뮬배움): { sim?: 시뮬상세 } {
-  const sim = 시뮬상세만들기(결과들, 실제들, 배움);
+  // 정답지 비교는 선택한 칸 전부로 만든다. 시뮬에서 빠진 칸의 비교 하나 때문에 상세 전체를 빼지 않게 리포트에 있는 칸만 남긴다
+  const sim = 시뮬상세만들기(결과들, 실제들, 배움 && { ...배움, reference: 배움.reference.filter((r) => 키들.includes(r.stage)) });
   return 시뮬검사(sim, new Set(키들)) === null ? { sim } : {};
 }
 

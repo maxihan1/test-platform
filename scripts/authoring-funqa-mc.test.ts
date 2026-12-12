@@ -52,8 +52,9 @@ describe('fun QA 몬테카를로 (결정 48)', () => {
   it('몬테카를로가 있는 칸은 플레이 · 클리어 횟수가 그 회차 수이고, 요약 첫 문장과 주의가 측정한 도우미 실력 · 엔진 싱크 미만 · 멀티 낙관을 말한다', () => {
     const 판들 = [{ 맵, 행동들: [손(0.5), 손(0.6), 손(0.7)] }];
     const 결과 = 맵시뮬(d, 설, 맵, [1, 2], undefined, 판들);
-    const 배움: 시뮬배움 = { rules: [], hand: [], maps: [{ map: 맵, sync: 0.5, why: null, refSync: null }], reference: [] };
+    const 배움: 시뮬배움 = { rules: [], hand: [], maps: [{ map: 맵, sync: 0.5, why: null, refSync: null }], reference: [{ stage: `${맵}@1P`, clear: 0.5, plan: '사람' }, { stage: `${맵}@9P`, clear: 1, plan: '시뮬에 없는 칸' }] };
     const r = 리포트만들기([결과], 설, [], 'TST', new Map(), 배움);
+    expect(r.sim?.learn?.reference).toEqual([{ stage: `${맵}@1P`, clear: 0.5, plan: '사람' }]);
     expect('리포트' in 리포트검사(r, 'TST')).toBe(true);
     const 몬 = 결과.칸들[0]!.몬테!;
     expect(r.stages[0]).toMatchObject({ plays: 탐색값.몬테, cleared: 몬.이김 });
