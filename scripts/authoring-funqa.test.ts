@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 
 import { 기본세계글 } from '@platform/kit/gameplay';
 
@@ -13,7 +13,7 @@ import { 결과걸림, 엔진걸림 } from './authoring-funqa-check.js';
 import { 입력걸림, 파일없는맵 } from './authoring-funqa-design.js';
 import { 리포트만들기, 상한맞추기 } from './authoring-funqa-report.js';
 import { type 맵결과, type 팀결과, 맵시뮬, 팀들 } from './authoring-funqa-sim.js';
-import { 단계표지, 선택읽기, 앱링크길, 오류줄, 표지잇기 } from './authoring-funqa.js';
+import { type 흐름손, 단계표지, 선택읽기, 앱링크길, 오류줄, 펀QA흐름, 표지잇기 } from './authoring-funqa.js';
 import { 맵, 설계본, 자료만들기, 자료지우기 } from './authoring-funqa.fixture.js';
 
 afterAll(자료지우기);
@@ -25,6 +25,25 @@ describe('선택 · 조합', () => {
     expect(앱링크길(7, '2.1.3')).toBe('/authoring/requests/7/app-link?buildNo=2.1.3');
     expect(앱링크길(7, 'a b')).toBe('/authoring/requests/7/app-link?buildNo=a%20b');
     expect(앱링크길(7)).toBe('/authoring/requests/7/app-link');
+  });
+
+  it('app-link 가 준 빌드 이름으로 앞 작성 게임 파일을, 빌드 링크로 빌드 데이터 · 게임 코드를 꺼낸다 (게임 규칙 배우기 1)', async () => {
+    const 부른길: string[] = [];
+    vi.stubGlobal('fetch', async (주소: string) => {
+      부른길.push(주소);
+      return 주소.includes('/app-link') ? Response.json({ app: 'https://hub/api/builds/6889/x.zip?sig=1', buildNo: '2.1.3' }) : new Response('{}', { status: 500 });
+    });
+    try {
+      const 부름: string[] = [];
+      const o = { 통로: { 주소기지: 'http://admin', 토큰: 't', 번호: 7 }, 자료: 자료만들기(), params: { maps: [맵], players: [1] }, 빌드이름: '2.1.3',
+        파일가져오기: (빌드: string | undefined) => void 부름.push(`파일 ${String(빌드)}`), 빌드데이터꺼내기: async (링크: string) => void 부름.push(`꺼내기 ${링크}`) } as unknown as 흐름손<string>;
+      const r = await 펀QA흐름(o);
+      expect(부름).toEqual(['파일 2.1.3', '꺼내기 https://hub/api/builds/6889/x.zip?sig=1']);
+      expect(부른길[0]).toBe('http://admin/api/authoring/requests/7/app-link?buildNo=2.1.3');
+      expect(r.몸).toMatchObject({ status: 'FAILED' });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('맵 · 인원이 둘 다 있어야 선택이다 — 결정 47 전 요청은 null', () => {

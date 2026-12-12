@@ -172,6 +172,7 @@ export interface 흐름손<R> {
   실제세션: ((글: string, 마감ms: number) => Promise<{ 띄움: R; 멈춤: boolean }>) | string;
   /** 같은 빌드의 앞 작성 게임 파일(game-calc · game-nav · 값 파일)을 자료 폴더로 */
   파일가져오기: (빌드: string | undefined) => void;
+  빌드데이터꺼내기: (링크: string) => Promise<void>; // 같은 빌드의 빌드 데이터 · 게임 코드(game-code/)를 그 빌드 링크로 꺼낸다 — 설계 세션이 규칙을 게임 코드에서 읽는다(게임 규칙 배우기 1). 못 꺼내도 간다
   설계세션: (글: string, 이어서: boolean) => Promise<R>;
   /** 세션이 멈춤 · 한도 · 시간초과로 끝났나 — 그렇다면 흐름을 그치고 그 결과로 끝낸다 */
   그쳤나: (r: R) => boolean;
@@ -185,14 +186,10 @@ type 끝몸 = Record<string, unknown>;
 
 /** 앞 작성의 게임 파일을 고를 빌드 — 디바이스를 잡지 않는 app-link 로 받는다. 서버가 이 fun QA 의 빌드도 적는다(QA 리포트 묶음 열쇠) */
 export const 앱링크길 = (번호: number, 빌드이름?: string): string => `/authoring/requests/${번호}/app-link${빌드이름 === undefined ? '' : `?buildNo=${encodeURIComponent(빌드이름)}`}`;
-async function 빌드받기(통로: 화면통로, 빌드이름?: string): Promise<string | undefined> {
-  try {
-    const 답 = await 부른다(통로.주소기지, 통로.토큰, 앱링크길(통로.번호, 빌드이름));
-    const 번호 = (답.몸 as { buildNo?: unknown } | null)?.buildNo;
-    return 답.status === 200 && typeof 번호 === 'string' ? 번호 : undefined;
-  } catch {
-    return undefined;
-  }
+async function 빌드받기(통로: 화면통로, 빌드이름?: string): Promise<{ 번호?: string; 링크?: string }> {
+  const 답 = await 부른다(통로.주소기지, 통로.토큰, 앱링크길(통로.번호, 빌드이름)).catch(() => null);
+  const 몸 = (답?.status === 200 ? (답.몸 ?? {}) : {}) as { buildNo?: unknown; app?: unknown };
+  return { ...(typeof 몸.buildNo === 'string' && { 번호: 몸.buildNo }), ...(typeof 몸.app === 'string' && { 링크: 몸.app }) };
 }
 
 type 세션결과 = { 돌린것: { 코드: number | null; 시간초과: boolean; 멈춤으로죽음: boolean } };
@@ -217,7 +214,9 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   const 원래 = 원래측정(o.params);
   if (원래 !== null) return 다시플레이흐름(o, 원래);
   const 고른 = 선택읽기(o.params)!;
-  o.파일가져오기(await 빌드받기(o.통로, o.빌드이름));
+  const 빌드 = await 빌드받기(o.통로, o.빌드이름);
+  o.파일가져오기(빌드.번호);
+  if (빌드.링크 !== undefined) await o.빌드데이터꺼내기(빌드.링크);
   const 지도 = await 지도받기(o.통로);
   if ('까닭' in 지도) return { 띄움: null, 몸: { status: 'FAILED', error: `학습 지도를 못 받았다(${지도.까닭})` } };
   mkdirSync(join(o.자료, 설계폴더), { recursive: true });

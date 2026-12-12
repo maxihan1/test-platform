@@ -181,7 +181,7 @@ describe('규칙 확인 단계', () => {
         writeFileSync(기록파일(d, 맵, '확인'), JSON.stringify({ 조각들: [{ 행동기록: [{ 초: 1, 행동: '놓기', 도착초: 2, 끝초: 4, 됨: true }], 다시계산: [], 시작때: 0, 걸린초: 120 }], hp: [10], 따라갈해시, 상태들: [[0, 10, 0], [1, 10, 3], [119, 10, 0]] }));
         return { 띄움: '측정', 멈춤: false };
       },
-      파일가져오기: () => undefined,
+      파일가져오기: () => undefined, 빌드데이터꺼내기: async () => undefined,
       설계세션: async (글, 이어서) => { 부름.push(`설계 ${String(이어서)} ${글.includes('엔진 싱크가 95% 미만')}`); return '설계'; },
       그쳤나: () => false, 거두기: async () => true, 표지: async (이름) => { 부름.push(이름); }, 동안: (일) => 일(new AbortController().signal), 알린다: () => undefined,
       ...덧,
