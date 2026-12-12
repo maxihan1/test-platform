@@ -148,15 +148,17 @@ const 구간글 = (들: readonly number[]): string => {
 
 /**
  * 엔진 싱크 — 측정 기록의 실제 행동을 세계 코드로 그대로 재현해 거점 HP 를 간격초마다 비교한다. 최대 체력의 허용 비율 안이면 맞은 점이다.
- * 시계는 첫 적이 나온 때로 맞춘다(남은 적이 처음 늘어난 때 = 시뮬 첫 웨이브 첫 출현). 키는 변화 prop 에서 찾을 글이다 — 사람 기록(real.ts)은 게임 watch 이름이라 정답지 비교가 다른 키를 준다
+ * 시계는 첫 적이 나온 때로 맞춘다(남은 적이 처음 늘어난 때 = 시뮬 첫 웨이브 첫 출현). 키는 변화 prop 에서 찾을 글이다 — 사람 기록(real.ts)은 게임 watch 이름이라 정답지 비교가 다른 키를 준다.
+ * 적 키가 없으면(사람 기록 · 지도에 남은 적 값 이름이 없다) 시계를 맞추지 않고 판 시작부터 비교한다
  */
-export function 엔진싱크(m: 모델, 실: 측정기록, 키: { hp: string; 적: string } = { hp: '지킬것', 적: '남은적' }): 싱크결과 | { 왜: string } {
+export function 엔진싱크(m: 모델, 실: 측정기록, 키: { hp: string; 적?: string } = { hp: '지킬것', 적: '남은적' }): 싱크결과 | { 왜: string } {
   const 웨1 = m.웨이브[0];
   if (웨1 === undefined) return { 왜: '시뮬 모델에 웨이브가 없습니다' };
   const 시작때 = 실.기록.시작때 ?? 실.시작;
   const 초 = (iso: string): number => (Date.parse(iso) - 시작때) / 1000;
   const 시뮬첫출현 = (웨1.시작초 ?? 웨1.쉬는초) + Math.min(...웨1.출현.map((x) => x.처음초));
-  const 첫출현 = 실.변화.find((c) => c.prop.includes(키.적) && c.value > (c.before ?? 0));
+  const 적 = 키.적;
+  const 첫출현 = 적 === undefined ? undefined : 실.변화.find((c) => c.prop.includes(적) && c.value > (c.before ?? 0));
   const 당김 = 첫출현 === undefined ? 0 : 초(첫출현.occurredAt) - 시뮬첫출현;
   const 처음HP = m.지킬것.체력;
   const 값에 = (줄: readonly (readonly [number, number])[], t: number): number => {

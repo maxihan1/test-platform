@@ -9,11 +9,11 @@ import type { 시뮬실제 } from '../apps/admin/src/authoring/funQaSim.js';
 import { type 맵선택지, 펀QA선택지만들기 } from '../apps/admin/src/authoring/funQaOptions.js';
 import { 결과걸림, 엔진걸림 } from './authoring-funqa-check.js';
 import { type 설계, type 선택, 선택파일, 설계파일, 설계폴더, 읽기, 입력걸림, 파일없는맵 } from './authoring-funqa-design.js';
-import type { 펀QA작전 } from '../apps/admin/src/authoring/funQaPlan.js';
-import { 원래측정 } from '../apps/admin/src/authoring/funQaPlan.js';
+import { type 펀QA작전, 원래측정 } from '../apps/admin/src/authoring/funQaPlan.js';
 import { 따라갈쓰기, 못함, 실제마감ms, 실제읽기, 실제할칸들, 실제프롬프트, 작전만들기, 작전칸들 } from './authoring-funqa-real.js';
 import { 규칙확인, 확인표지 } from './authoring-funqa-learn-flow.js';
 import { 규칙걸림, 싱크재기, 측정작전쓰기 } from './authoring-funqa-learn.js';
+import { 정답지비교, 정답지싱크재기 } from './authoring-funqa-ref.js';
 import { 다시플레이흐름 } from './authoring-funqa-replay.js';
 import { 리포트만들기 } from './authoring-funqa-report.js';
 import { type 맵결과, 결과파일 } from './authoring-funqa-sim.js';
@@ -123,9 +123,9 @@ function 자식실행(인자: readonly string[], 자식: 자식, 임시: string,
 }
 const 이파일 = (이름: string): string => fileURLToPath(new URL(`./${이름}`, import.meta.url));
 
-type 검사명 = '설계' | '결과' | '측정작전' | '싱크';
-const 검사명들: readonly string[] = ['설계', '결과', '측정작전', '싱크'] satisfies readonly 검사명[];
-/** 검사 명령(authoring-funqa.ts <자료> 설계|결과|측정작전|싱크)을 자식 계정으로 — 틀린 곳 글 목록 */
+type 검사명 = '설계' | '결과' | '측정작전' | '싱크' | '정답지';
+const 검사명들: readonly string[] = ['설계', '결과', '측정작전', '싱크', '정답지'] satisfies readonly 검사명[];
+/** 검사 명령(authoring-funqa.ts <자료> 설계|결과|측정작전|싱크|정답지)을 자식 계정으로 — 틀린 곳 글 목록 */
 export async function 검사실행(자료: string, 무엇: 검사명, 자식: 자식, 임시: string): Promise<string[]> {
   const r = await 자식실행([이파일('authoring-funqa.ts'), 자료, 무엇], 자식, 임시);
   if (r.끝줄 === `${무엇} 맞음`) return [];
@@ -280,7 +280,7 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
     }
   }
   await o.표지(단계표지.리포트);
-  const 리포트 = 리포트만들기(실행.결과들, 설, 맵이름, o.접두사, 실제들, 확인.배움);
+  const 리포트 = 리포트만들기(실행.결과들, 설, 맵이름, o.접두사, 실제들, await 정답지비교(o.통로, o.자료, 고른, 확인.배움, 지도.글, () => 검사실행(o.자료, '정답지', o.자식, o.임시), o.알린다));
   const 검 = 리포트검사(리포트, o.접두사);
   // 작전은 끝내기 본문 상한(413) · 모양 거절이면 authoring-io-reject 가 이 칸만 빼고 다시 보낸다 — 리포트는 남는다
   return { 띄움, 몸: '까닭' in 검 ? { status: 'FAILED', error: `fun QA 리포트 형태가 틀렸다(코드 결함) — ${검.까닭}` } : { status: 'DONE', result: { funQa: 검.리포트, ...(작전 === null ? {} : { funQaPlans: 작전 }) } } };
@@ -290,10 +290,10 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [자료, 무엇] = process.argv.slice(2);
   if (자료 === undefined || 무엇 === undefined || !검사명들.includes(무엇)) {
-    console.log('쓰는 법: npx tsx scripts/authoring-funqa.ts <자료 폴더> 설계|결과|측정작전|싱크');
+    console.log('쓰는 법: npx tsx scripts/authoring-funqa.ts <자료 폴더> 설계|결과|측정작전|싱크|정답지');
     process.exitCode = 2;
   } else {
-    const 걸림 = 무엇 === '설계' ? 설계걸림(자료) : 무엇 === '결과' ? 결과검사(자료) : 무엇 === '싱크' ? 싱크재기(자료) : 측정작전쓰기(자료);
+    const 걸림 = 무엇 === '설계' ? 설계걸림(자료) : 무엇 === '결과' ? 결과검사(자료) : 무엇 === '싱크' ? 싱크재기(자료) : 무엇 === '정답지' ? 정답지싱크재기(자료) : 측정작전쓰기(자료);
     console.log(걸림.length === 0 ? `${무엇} 맞음` : `${무엇} 틀림 — ${걸림.join(' / ').replace(/\n/g, ' ')}`);
     if (걸림.length > 0) process.exitCode = 2;
   }
