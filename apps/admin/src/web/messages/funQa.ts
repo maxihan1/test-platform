@@ -136,6 +136,7 @@ export const 펀QA말: Record<string, string> = {
   '시뮬레이션 결과': 'Simulation results',
   // [측정]
   '엔진 설계': 'Engine design',
+  '규칙 확인': 'Rule check',
   시뮬레이션: 'Simulation',
   '실제 플레이만 · 리포트 #{번호} · 맵 {맵}곳': 'Actual play only · Report #{번호} · {맵} maps',
   '진행 중 · 측정 #{번호}': 'Running · Measurement #{번호}',

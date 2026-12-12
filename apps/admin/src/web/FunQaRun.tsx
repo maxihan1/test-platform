@@ -22,11 +22,11 @@ export async function 측정걸기(service: string, params: { funQa: true; maps:
   return id;
 }
 
-const 단계글 = { 'fun QA 엔진 설계': '엔진 설계', 'fun QA 시뮬레이션': '시뮬레이션', 'fun QA 실제 플레이': '실제 플레이', 'fun QA 리포트': '리포트' } as const;
+const 단계글 = { 'fun QA 엔진 설계': '엔진 설계', 'fun QA 규칙 확인': '규칙 확인', 'fun QA 시뮬레이션': '시뮬레이션', 'fun QA 실제 플레이': '실제 플레이', 'fun QA 리포트': '리포트' } as const;
 type 단계 = keyof typeof 단계글;
-/** 측정이 거치는 단계 — 실제 플레이만 하는 측정은 둘, 실제 플레이를 끈 측정은 셋이다 */
+/** 측정이 거치는 단계 — 실제 플레이만 하는 측정은 둘, 실제 플레이를 끈 측정은 셋이다(규칙 확인 측정도 실제 플레이를 켰을 때만 한다 · 결정 48) */
 const 단계들 = (r: FunQa실행): 단계[] =>
-  r.replayOf !== null ? ['fun QA 실제 플레이', 'fun QA 리포트'] : r.play ? ['fun QA 엔진 설계', 'fun QA 시뮬레이션', 'fun QA 실제 플레이', 'fun QA 리포트'] : ['fun QA 엔진 설계', 'fun QA 시뮬레이션', 'fun QA 리포트'];
+  r.replayOf !== null ? ['fun QA 실제 플레이', 'fun QA 리포트'] : r.play ? ['fun QA 엔진 설계', 'fun QA 규칙 확인', 'fun QA 시뮬레이션', 'fun QA 실제 플레이', 'fun QA 리포트'] : ['fun QA 엔진 설계', 'fun QA 시뮬레이션', 'fun QA 리포트'];
 const 범위글 = (r: FunQa실행, t: ReturnType<typeof use말>): string =>
   r.replayOf !== null
     ? t('실제 플레이만 · 리포트 #{번호} · 맵 {맵}곳', { 번호: r.replayOf, 맵: r.maps.length })
