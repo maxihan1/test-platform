@@ -10,6 +10,8 @@ import { 규칙확인값 } from './authoring-funqa-check.js';
 import { type 설계, type 선택, 선택파일, 설계파일, 설계폴더, 읽기 } from './authoring-funqa-design.js';
 import { 맵이름, 묶음읽기, 작전만들기 } from './authoring-funqa-real.js';
 import { type 팀결과, 점수, 탐색기, 탐색값, 틀만들기 } from './authoring-funqa-sim.js';
+import { 게임자리 } from './authoring-game.js';
+import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
 /** 측정 기록 · 도우미 실력은 에이전트(root) 폴더에 둔다 — 되묻는 설계 세션(자식 계정)이 읽기만 하고 기록을 바꿔 엔진 싱크를 맞추지 못하게 */
 export const 측정폴더 = 'funqa-measure';
@@ -26,20 +28,43 @@ const 줄상한 = 300;
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const 글 = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '' && v.length <= 글상한;
 
+const 코드근거꼴 = /^게임 코드:([A-Za-z0-9_-][A-Za-z0-9._-]{0,120}):(.+)::([^:]+)$/;
+/**
+ * 상태 code 줄의 근거가 게임 코드 글(game-code/<dll>.txt · authoring-game-code.py)에 실제로 있나 — 없는 함수를 지어내 code 로 적지 않게. 틀린 이유 글이나 null.
+ * 타입은 전체 이름이나 끝 이름(`.` · `/` 뒤)으로 맞춘다. 글은 한 번 읽어 둔다(300줄이 같은 dll 을 가리킨다)
+ */
+function 코드근거걸림(자료: string, 근거: string, 글들: Map<string, string | null>): string | null {
+  const m = 코드근거꼴.exec(근거);
+  if (m === null) return '상태 code 의 근거는 "게임 코드:<dll>:<타입>::<메서드>" 다 — 빌드 데이터 · 지도만 근거면 assumed 로 쓴다';
+  const [, dll, 타입, 메서드] = m as unknown as [string, string, string, string];
+  if (!글들.has(dll)) 글들.set(dll, 안전히읽기(join(자료, 게임자리.게임코드), `${dll}.txt`, 50_000_000));
+  const 글 = 글들.get(dll);
+  if (글 === null || 글 === undefined) return `게임 코드 ${dll}.txt 가 없다 — ${join(자료, 게임자리.게임코드)} 에 있는 dll 이름을 쓴다. 게임 코드가 없는 빌드(IL2CPP)면 assumed 로 쓴다`;
+  const 있다 = 글.split('#### type ').slice(1).some((b) => {
+    const 이름 = b.slice(0, b.indexOf(' extends'));
+    return (이름 === 타입 || 이름.endsWith(`.${타입}`) || 이름.endsWith(`/${타입}`)) && b.split('\n').some((l) => l === `== method ${메서드}` || l === `== method ${메서드} (몸 없음)`);
+  });
+  return 있다 ? null : `게임 코드 ${dll}.txt 에 ${타입}::${메서드} 이 없다 — "#### type" · "== method" 줄의 이름을 그대로 쓴다`;
+}
+
 /**
  * 규칙 목록 검사(검사 넷 ① 에 더한다) — 틀린 곳 글 목록. 고른 맵마다 그 맵 줄이 한 줄 이상 있어야 한다(한 맵에서 맞춘 규칙을 다른 맵에 그대로 쓰지 않게 · FQS-F4-04).
- * 상태는 assumed 만 받는다 — 게임 코드를 읽는 도구가 아직 없고(code 는 다음 줄), measured 는 에이전트가 측정 뒤에 단다
+ * 상태는 code(근거가 게임 코드 글에 있는 메서드) · assumed 만 받는다 — measured 는 에이전트가 측정 뒤에 단다
  */
 export function 규칙걸림(자료: string, 고른: 선택): string[] {
   const v = 읽기<unknown>(규칙파일(자료));
   if (!Array.isArray(v)) return [`${규칙파일(자료)} 가 없거나 목록이 아니다 — 맵마다 게임 규칙 줄을 쓴다(funqa-author.md "규칙 목록")`];
   const 틀림: string[] = v.length > 줄상한 ? [`규칙 목록은 ${줄상한}줄까지다`] : [];
+  const 글들 = new Map<string, string | null>();
   for (const [i, r0] of v.entries()) {
     const r = 객체(r0);
     const 어디 = `규칙 ${i + 1}번`;
     if (!(r.맵 === null || (typeof r.맵 === 'string' && 고른.maps.includes(r.맵)))) 틀림.push(`${어디}: 맵 은 고른 맵 키(${고른.maps.join(' · ')})이거나 null(모든 맵에 같음)이다`);
-    if (!글(r.내용) || !글(r.근거)) 틀림.push(`${어디}: 내용 · 근거(빌드 데이터 경로 · 값 파일 · 지도 키)는 1~${글상한}자다`);
-    if (r.상태 !== 'assumed') 틀림.push(`${어디}: 상태 는 assumed 로 쓴다 — measured 는 에이전트가 규칙 확인 측정 뒤에 단다`);
+    if (!글(r.내용) || !글(r.근거)) 틀림.push(`${어디}: 내용 · 근거(게임 코드 위치 · 빌드 데이터 경로 · 값 파일 · 지도 키)는 1~${글상한}자다`);
+    else if (r.상태 === 'code') {
+      const 왜 = 코드근거걸림(자료, r.근거, 글들);
+      if (왜 !== null) 틀림.push(`${어디}: ${왜}`);
+    } else if (r.상태 !== 'assumed') 틀림.push(`${어디}: 상태 는 code(게임 코드에서 읽음) · assumed 로 쓴다 — measured 는 에이전트가 규칙 확인 측정 뒤에 단다`);
   }
   for (const 맵 of 고른.maps) if (!v.some((r) => 객체(r).맵 === 맵)) 틀림.push(`맵 ${맵}: 그 맵 규칙이 한 줄도 없다 — 출현 · 웨이브 사이 · 피해 규칙을 맵마다 따로 읽는다`);
   return 틀림;
