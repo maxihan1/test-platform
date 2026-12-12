@@ -121,6 +121,16 @@ describe('엔진 싱크', () => {
     expect(r.어긋남).toMatch(/^\d+(~\d+)?초/);
   });
 
+  it('재현이 먼저 지면 실제 측정이 끝날 때까지 재현 HP 를 0 으로 보고 비교한다 (끝 검사 지적)', () => {
+    expect(시뮬.짐).toBeDefined();
+    const 버팀 = 기록(0, 시뮬HP);
+    버팀.기록.걸린초 = 300;
+    const r = 엔진싱크(m, 버팀);
+    if (!('싱크' in r)) throw new Error(r.왜);
+    expect(r.싱크).toBeLessThan(0.5);
+    expect(r.어긋남).toMatch(/^4[5-9]~295초$/);
+  });
+
   it('첫 적이 나오기 전에 끝난 측정은 비교할 구간이 없다는 이유다', () => {
     const 짧은 = { ...기록(0, 시뮬HP), 기록: { 행동기록: [], 다시계산: [], 시작때: 0, 걸린초: 0 } };
     expect(엔진싱크(m, 짧은)).toEqual({ 왜: '비교할 구간이 없습니다(측정이 첫 적이 나오기 전에 끝났습니다)' });
@@ -192,6 +202,17 @@ describe('규칙 확인 단계', () => {
     expect(r.배움.rules[0]!.status).toBe('assumed');
     expect(existsSync(측정파일(d, 맵))).toBe(true);
     expect(existsSync(손파일(d))).toBe(true);
+  });
+
+  it('되물은 설계 세션이 설계를 망가뜨리면 되묻기 전 설계로 복원하고 앞 싱크로 시뮬레이션에 간다 (끝 검사 지적)', async () => {
+    const d = 준비();
+    const 앞규칙 = readFileSync(규칙파일(d), 'utf8');
+    const { o } = 손(d, { 설계세션: async () => { writeFileSync(규칙파일(d), '[]'); return '설계'; } });
+    const r = await 규칙확인(o, 고른, [], async (무엇) => (무엇 === '설계' ? 규칙걸림(d, 고른) : 검사(d)(무엇)));
+    if (!('배움' in r)) throw new Error(JSON.stringify(r));
+    expect(readFileSync(규칙파일(d), 'utf8')).toBe(앞규칙);
+    expect(r.배움.maps[0]!.sync).toBeLessThan(0.95);
+    expect(r.배움.rules).toHaveLength(1);
   });
 
   it('측정에서 플레이를 껐거나 PC 를 못 쓰면 측정하지 않고 맵마다 이유를 남긴다. 사람이 측정을 중단하면 흐름을 그친다', async () => {

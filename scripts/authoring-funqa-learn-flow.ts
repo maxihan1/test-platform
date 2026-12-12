@@ -1,15 +1,16 @@
 // fun QA 규칙 확인 단계 — 측정 작전 → 규칙 확인 측정 세션(Windows PC) → 측정 기록 · 도우미 실력 → 엔진 싱크 → 문턱 미만이면 설계 세션에 한 번 되묻기 (도메인/게임-플레이 "게임 규칙 배우기" 2 · 3 · 결정 48)
-import { rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { 맵선택지 } from '../apps/admin/src/authoring/funQaOptions.js';
 import { 작전검사 } from '../apps/admin/src/authoring/funQaPlan.js';
 import type { 시뮬배움 } from '../apps/admin/src/authoring/funQaSim.js';
 import { 규칙확인값 } from './authoring-funqa-check.js';
-import { type 선택, 읽기 } from './authoring-funqa-design.js';
+import { type 선택, 설계폴더, 읽기 } from './authoring-funqa-design.js';
 import { type 싱크결과, type 측정기록, 배움만들기, 손줄들, 손파일쓰기, 싱크파일, 작전파일, 측정기록읽기, 측정파일, 측정폴더 } from './authoring-funqa-learn.js';
 import { 따라갈쓰기, 실제프롬프트, 작전칸들 } from './authoring-funqa-real.js';
 import type { 흐름손 } from './authoring-funqa.js';
+import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
 export const 확인표지 = 'fun QA 규칙 확인';
 /** 검사 명령(authoring-funqa.ts <자료> <무엇>)을 자식 계정으로 — 틀린 곳 글 목록 */
@@ -60,13 +61,42 @@ export async function 규칙확인<R>(o: 흐름손<R>, 고른: 선택, 맵이름
   const 모자람 = [...싱크].flatMap(([맵, x]) => ('싱크' in x && x.싱크 < 규칙확인값.문턱 ? [`${맵} ${Math.round(x.싱크 * 100)}%(어긋난 구간 ${x.어긋남})`] : []));
   if (모자람.length > 0) {
     // 같은 대화로 잇지 않는다 — 사이에 측정 세션이 있어 --continue 가 측정 대화를 잇는다. 설계 세션을 한 번 더 띄우고 할 일을 글에 다 싣는다
+    const 앞설계 = 설계읽어두기(o.자료);
     띄움 = await o.설계세션(되묻는글(o.자료, 모자람), false);
     if (o.그쳤나(띄움) || !(await o.거두기())) return { 그침: 띄움 };
     const 걸림 = await 검사('설계');
-    if (걸림.length > 0) return { 실패: `엔진 싱크를 되물은 뒤 설계 검사가 틀렸다 — ${걸림.slice(0, 5).join(' / ')}`, 띄움 };
-    싱크 = await 싱크재기();
+    if (걸림.length === 0) 싱크 = await 싱크재기();
+    else {
+      // 되묻기가 설계를 망가뜨렸으면 측정 전에 검사를 통과한 설계로 복원해 앞 싱크로 간다 — 엔진 싱크 미달은 실패가 아니다(결정 48 · 끝 검사 지적)
+      o.알린다(`fun QA 엔진 싱크를 되물은 뒤 설계 검사가 틀려 되묻기 전 설계로 복원한다: ${걸림.slice(0, 3).join(' / ')}`);
+      const 복원 = 설계복원(o.자료, 앞설계);
+      const 다시 = 복원 === null ? await 검사('설계') : [복원];
+      if (다시.length > 0) return { 실패: `엔진 싱크를 되물은 뒤 설계 검사가 틀렸고 되묻기 전 설계로 복원하지 못했다 — ${다시.slice(0, 5).join(' / ')}`, 띄움 };
+    }
   }
   return { 배움: 배움만들기(o.자료, 고른, 싱크, 손줄들(잰)), 띄움 };
+}
+
+/** 설계 폴더 맨 위 파일(설계서 · 규칙 목록 · 세계 코드) — 자식 계정 폴더라 링크 · 하드 링크는 읽지 않는다 */
+function 설계읽어두기(자료: string): Map<string, string> {
+  const 폴더 = join(자료, 설계폴더);
+  return new Map(readdirSync(폴더).flatMap((n) => {
+    const 글 = 안전히읽기(폴더, n, 2_000_000);
+    return 글 === null ? [] : [[n, 글] as const];
+  }));
+}
+/** 읽어 둔 파일을 제자리에 다시 쓴다. 자식이 그 자리에 링크를 둬도 따라가지 않게 지우고 새로 만든다(wx). 못 하면 그 이유 */
+function 설계복원(자료: string, 앞: ReadonlyMap<string, string>): string | null {
+  try {
+    for (const [n, 글] of 앞) {
+      const 파일 = join(자료, 설계폴더, n);
+      rmSync(파일, { force: true });
+      writeFileSync(파일, 글, { flag: 'wx' });
+    }
+    return null;
+  } catch (e) {
+    return 까닭(e);
+  }
 }
 
 /** 엔진 싱크 되묻기 글 — 새 대화라 맡은 일 · 파일 · 검사를 다 싣는다. 정본 지침은 funqa-author.md "엔진 싱크를 되물으면" */
