@@ -7,9 +7,10 @@ import { join } from 'node:path';
 import { type 규칙, type 모델, type 여럿결과, type 캐릭터작전, 돌리기여럿, 모델규칙, 문턱격자, 문턱넣기 } from '@platform/kit/gameplay';
 
 import { type 설계, type 선택, 모델만들기, 선택파일, 설계파일, 설계폴더, 읽기, 자료안 } from './authoring-funqa-design.js';
+import { type 몬테결과, type 손표본, 몬테실행, 손표본읽기 } from './authoring-funqa-mc.js';
 
-/** 판 수 · 걸음 수의 정본 — 12-08 CAT 시험(mc-best)과 같은 값 */
-export const 탐색값 = { 무작위: 120, 오를씨앗: 4, 오를최대: 120, 참을걸음: 40, 견고수: 50, 배수씨앗: 3, 비교무작위: 20, 비교걸음: 60, 비교견고: 30, 견고문턱: 0.8, 배수상한: 128 } as const;
+/** 판 수 · 걸음 수의 정본 — 12-08 CAT 시험(mc-best)과 같은 값. 몬테는 칸의 최선 작전을 도우미 실력 분포로 실행하는 회차 수다(결정 48 · 사람 싱크 도구와 같은 1000) */
+export const 탐색값 = { 무작위: 120, 오를씨앗: 4, 오를최대: 120, 참을걸음: 40, 견고수: 50, 배수씨앗: 3, 비교무작위: 20, 비교걸음: 60, 비교견고: 30, 견고문턱: 0.8, 배수상한: 128, 몬테: 1000 } as const;
 
 const 역할들 = ['공격수', '심기', '둘다'] as const;
 type 역할 = (typeof 역할들)[number];
@@ -28,6 +29,8 @@ export interface 칸결과 {
     /** 같은 작전을 재화를 팀이 같이 쓰게 다시 실행한 결과. 1P 는 null (자원 공유 비교) */
     공유: { 이김: boolean; 웨이브: number } | null;
   } | null;
+  /** 최선 작전을 도우미 실력 분포로 실행한 몬테카를로. 도우미 실력을 재지 못했으면 null(결정 48) */
+  몬테: 몬테결과 | null;
 }
 export interface 맵결과 {
   맵: string; 칸들: 칸결과[];
@@ -39,6 +42,7 @@ export interface 맵결과 {
 export interface 틀 { 설: 설계; m: 모델; 규칙들: 규칙[]; 격자: Record<string, number[]>; 길이름: string[]; 길끝: [number, number][]; 조합들: string[][]; 배모델: (배: number) => 모델 }
 type 판 = { a: 작전[]; 점: number; 이김: boolean };
 
+const 씨수 = (글: string): number => createHash('sha256').update(글).digest().readUInt32BE(0);
 /** 결정적 무작위 — 같은 맵 · 같은 설계면 같은 결과(결과 검사가 다시 돌려 본다) */
 function 무작위(씨앗: string): { 무: () => number; 하나: <T>(xs: readonly T[]) => T } {
   let 씨 = (createHash('sha256').update(씨앗).digest().readUInt32BE(0) % 2147483646) + 1;
@@ -142,7 +146,7 @@ export function 탐색기(t: 틀, 씨앗: string) {
 const 순위 = (x: 팀결과, y: 팀결과): number => Number(y.이김) - Number(x.이김) || y.견고 - x.견고 || (x.배수 ?? 999) - (y.배수 ?? 999) || y.점 - x.점;
 
 /** 맵 하나 — 작은 인원부터. 작은 팀이 견고문턱 이상으로 이긴 조합을 품은 큰 팀은 건너뛴다("이김(추정)") */
-export function 맵시뮬(자료: string, 설: 설계, 맵: string, 인원들: readonly number[], 알린다: (글: string) => void = () => undefined): 맵결과 {
+export function 맵시뮬(자료: string, 설: 설계, 맵: string, 인원들: readonly number[], 알린다: (글: string) => void = () => undefined, 손판들: 손표본['판들'] = []): 맵결과 {
   const t = 틀만들기(자료, 설, 맵);
   const s = 탐색기(t, `${맵}:${JSON.stringify(설)}`);
   const 이름들 = 설.캐릭터들.map((c) => c.이름);
@@ -169,13 +173,13 @@ export function 맵시뮬(자료: string, 설: 설계, 맵: string, 인원들: r
       });
       알린다(`${맵} ${n}P ${구성.join('+')} ${최선.이김 ? `이김 견고 ${Math.round(견고 * 100)}%` : `${최선.웨이브.length}웨이브`}`);
     }
-    칸들.push(칸채우기(t, s, 맵, n, 결과들));
+    칸들.push(칸채우기(t, s, 맵, n, 결과들, 손판들));
   }
   return { 맵, 칸들, 길: Object.entries(t.m.길).map(([이름, 점들]) => ({ 이름, 점들: 점들.map((p) => [p[0], p[1]] as [number, number]) })), 지킬것: { 자리: [t.m.지킬것.자리[0], t.m.지킬것.자리[1]], 체력: t.m.지킬것.체력 } };
 }
 
 /** 인원마다 가장 좋은 팀(1P 는 캐릭터마다)에서 캐릭터 하나씩 설치물 조합을 모두 고정해 다시 찾아 순위를 낸다 · 가장 좋은 팀의 웨이브 · 행동을 다시 실행해 싣는다 */
-function 칸채우기(t: 틀, s: ReturnType<typeof 탐색기>, 맵: string, n: number, 결과들: 팀결과[]): 칸결과 {
+function 칸채우기(t: 틀, s: ReturnType<typeof 탐색기>, 맵: string, n: number, 결과들: 팀결과[], 손판들: 손표본['판들']): 칸결과 {
   const 실제 = 결과들.filter((x) => x.작전 !== undefined).sort(순위);
   const 식물: 칸결과['식물'] = [];
   for (const 후보 of n === 1 ? 실제 : 실제.slice(0, 1)) {
@@ -204,7 +208,10 @@ function 칸채우기(t: 틀, s: ReturnType<typeof 탐색기>, 맵: string, n: n
     배치: 배치(r),
     공유: n === 1 ? null : ((함께) => ({ 이김: 함께.이김, 웨이브: 함께.웨이브.length }))(s.실행(최선팀.팀, 최선팀.작전!, 1, true)),
   };
-  return { 맵, 인원: n, 웨이브수: t.m.웨이브.length, 팀들: 결과들, 식물, 최선 };
+  // 팀 선택 · 건너뛰기는 흔든 클리어율(견고) 그대로이고, 칸의 클리어율만 최선 작전 몬테카를로다. 팀마다 1000회면 시뮬레이션이 너무 길어져서다(결정 48)
+  const 몬테 = 최선팀 === undefined || 손판들.length === 0 ? null : 몬테실행(t.m, 맵, 손판들, 탐색값.몬테, 씨수(`몬테:${맵}:${n}`), t.설.캐릭터들[0]!.걷기속도,
+    (m, 배) => 최선팀.팀.map((c, k) => { const x = 캐릭터작전만들기(t, m, c, 최선팀.작전![k]!); return { ...x, 걷기속도: x.걷기속도 * 배 }; }));
+  return { 맵, 인원: n, 웨이브수: t.m.웨이브.length, 팀들: 결과들, 식물, 최선, 몬테 };
 }
 
 /** 놓기로 심은 자리마다 레벨 1, 키우기는 같은 종류 중 가장 가까운 자리를 한 단계 올린다 (12-08 시험 mc-best 와 같은 셈) */
@@ -232,7 +239,7 @@ if (process.argv[1]?.endsWith('authoring-funqa-sim.ts')) {
     console.error('쓰는 법: npx tsx scripts/authoring-funqa-sim.ts <자료 폴더> <맵 키> — funqa-sim/설계.json · 선택.json 이 있어야 한다');
     process.exit(2);
   }
-  const 결과 = 맵시뮬(자료, 설, 맵, 고른.players, (글) => console.log(글));
+  const 결과 = 맵시뮬(자료, 설, 맵, 고른.players, (글) => console.log(글), 손표본읽기(자료));
   mkdirSync(join(자료, 설계폴더, '결과'), { recursive: true });
   writeFileSync(결과파일(자료, 맵), JSON.stringify(결과));
 }

@@ -1,0 +1,78 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { afterAll, describe, expect, it } from 'vitest';
+
+import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
+import type { 시뮬배움 } from '../apps/admin/src/authoring/funQaSim.js';
+import { 리포트만들기 } from './authoring-funqa-report.js';
+import { type 손표본, 몬테실행, 손파일, 손표본읽기, 측정폴더 } from './authoring-funqa-mc.js';
+import { 캐릭터작전만들기, 맵시뮬, 탐색값, 틀만들기 } from './authoring-funqa-sim.js';
+import { 맵, 설계본, 자료만들기, 자료지우기 } from './authoring-funqa.fixture.js';
+
+afterAll(자료지우기);
+
+const 손 = (끝: number, 됨 = true): 손표본['판들'][number]['행동들'][number] => ({ 초: 0, 행동: '놓기', 도착초: 0, 끝초: 끝, 됨 });
+const 표본쓰기 = (d: string, 판들: unknown): void => {
+  mkdirSync(join(d, 측정폴더), { recursive: true });
+  writeFileSync(손파일(d), JSON.stringify({ 판들 }));
+};
+
+describe('fun QA 몬테카를로 (결정 48)', () => {
+  const d = 자료만들기();
+  const 설 = 설계본();
+  const 없이 = 맵시뮬(d, 설, 맵, [1]);
+  const 최선 = 없이.칸들[0]!.팀들.find((t) => t.작전 !== undefined)!;
+  const t = 틀만들기(d, 설, 맵);
+  const 팀 = (m: Parameters<typeof 캐릭터작전만들기>[1], 배: number) => 최선.팀.map((c, k) => ({ ...캐릭터작전만들기(t, m, c, 최선.작전![k]!), 걷기속도: 설.캐릭터들[0]!.걷기속도 * 배 }));
+
+  it('손 표본이 없으면 칸에 몬테카를로가 없고(도우미 실력을 재지 못한 측정), 있으면 최선 작전을 정해진 회수만큼 실행해 이긴 수와 웨이브마다 진 수를 낸다', () => {
+    expect(없이.칸들[0]!.몬테).toBeNull();
+    const 판들 = [{ 맵, 행동들: [손(0.5), 손(0.6), 손(0.7), 손(3, false)] }];
+    const 있게 = 맵시뮬(d, 설, 맵, [1], undefined, 판들).칸들[0]!.몬테!;
+    expect(있게.회수).toBe(탐색값.몬테);
+    expect(있게.이김 + 있게.웨이브짐.reduce((a, x) => a + x, 0)).toBe(탐색값.몬테);
+    expect(있게.웨이브짐).toHaveLength(없이.칸들[0]!.웨이브수);
+    expect(맵시뮬(d, 설, 맵, [1], undefined, 판들).칸들[0]!.몬테).toEqual(있게);
+  });
+
+  it('손이 느린 표본은 빠른 표본보다 덜 이긴다 — 측정한 손 시간이 회차마다 시뮬에 들어간다', () => {
+    const 빠름 = 몬테실행(t.m, 맵, [{ 맵, 행동들: [손(0.1), 손(0.1), 손(0.1)] }], 50, 1, 2, 팀);
+    const 느림 = 몬테실행(t.m, 맵, [{ 맵, 행동들: [손(60), 손(60), 손(60)] }], 50, 1, 2, 팀);
+    expect(빠름.이김).toBeGreaterThan(느림.이김);
+  });
+
+  it('손 표본 파일이 없거나 행동이 빈 판은 읽지 않는다', () => {
+    const e = 자료만들기();
+    expect(손표본읽기(e)).toEqual([]);
+    표본쓰기(e, [{ 맵, 행동들: [] }, { 맵, 행동들: [손(1)] }, { 행동들: [손(1)] }]);
+    expect(손표본읽기(e)).toEqual([{ 맵, 행동들: [손(1)] }]);
+  });
+
+  it('몬테카를로가 있는 칸은 플레이 · 클리어 횟수가 그 회차 수이고, 요약 첫 문장과 주의가 측정한 도우미 실력 · 엔진 싱크 미만 · 멀티 낙관을 말한다', () => {
+    const 판들 = [{ 맵, 행동들: [손(0.5), 손(0.6), 손(0.7)] }];
+    const 결과 = 맵시뮬(d, 설, 맵, [1, 2], undefined, 판들);
+    const 배움: 시뮬배움 = { rules: [], hand: [{ action: '놓기', tries: 3, ok: 2, sec: 1 }, { action: '먹이', tries: 4, ok: 0, sec: 2 }], maps: [{ map: 맵, sync: 0.5, why: null, refSync: null }], reference: [{ stage: `${맵}@1P`, clear: 0.5, plan: '사람' }, { stage: `${맵}@9P`, clear: 1, plan: '시뮬에 없는 칸' }] };
+    const r = 리포트만들기([결과], 설, [], 'TST', new Map(), 배움);
+    expect(r.sim?.learn?.reference).toEqual([{ stage: `${맵}@1P`, clear: 0.5, plan: '사람' }]);
+    expect('리포트' in 리포트검사(r, 'TST')).toBe(true);
+    const 몬 = 결과.칸들[0]!.몬테!;
+    expect(r.stages[0]).toMatchObject({ plays: 탐색값.몬테, cleared: 몬.이김 });
+    expect(r.sim?.cells[0]?.mc).toEqual({ runs: 탐색값.몬테, wins: 몬.이김, waveLoss: 몬.웨이브짐.map((x) => x / 탐색값.몬테) });
+    expect(r.summary).toContain('지도 값과 게임 규칙, 측정한 도우미 실력으로 시뮬레이션했습니다');
+    expect(r.caveat).toContain('시뮬레이션 결과이고 실제 플레이로 확인하지 않았습니다. 엔진 싱크 95% 미만: 시험 50%.');
+    expect(r.caveat).toContain('조작 도우미 수정 대상(측정에서 한 번도 되지 않은 행동): 먹이.');
+    expect(r.caveat).toContain('2P 이상도 1P 측정에서 잰 도우미 실력을 써서');
+    expect(r.caveat).toContain(`몬테카를로 횟수(${탐색값.몬테}번)`);
+  });
+
+  it('도우미 실력을 재지 못한 측정은 지금처럼 흔든 클리어율이고, 주의에 측정하지 못한 이유와 그 가정을 싣는다', () => {
+    const 배움: 시뮬배움 = { rules: [], hand: [], maps: [{ map: 맵, sync: null, why: 'Windows PC 게임만 실제로 플레이합니다', refSync: null }], reference: [] };
+    const r = 리포트만들기([없이], 설, [], 'TST', new Map(), 배움);
+    expect(r.stages[0]!.plays).toBe(탐색값.견고수);
+    expect(r.sim?.cells[0]?.mc).toBeUndefined();
+    expect(r.summary).toContain('지도 값과 게임 규칙으로 시뮬레이션했습니다');
+    expect(r.caveat).toContain('규칙 확인 측정을 하지 못한 맵 시험: Windows PC 게임만 실제로 플레이합니다. 도우미 실력을 재지 못해');
+    expect(리포트만들기([없이], 설, [], 'TST').summary).toContain('지도 값으로 시뮬레이션했습니다');
+  });
+});

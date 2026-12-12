@@ -10,7 +10,7 @@ import { 돌리기 } from '@platform/kit/gameplay';
 import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
 import { 선택파일, 설계파일 } from './authoring-funqa-design.js';
 import { 규칙확인, 되묻는글 } from './authoring-funqa-learn-flow.js';
-import { type 측정기록, 규칙걸림, 규칙파일, 배움만들기, 손줄들, 손파일, 싱크재기, 엔진싱크, 측정기록읽기, 측정작전만들기, 측정작전쓰기, 측정파일 } from './authoring-funqa-learn.js';
+import { type 측정기록, 규칙걸림, 규칙파일, 배움만들기, 손줄들, 손파일, 싱크재기, 엔진싱크, 측정기록읽기, 측정작전만들기, 측정작전쓰기, 측정파일, 측정폴더 } from './authoring-funqa-learn.js';
 import { 기록파일, 따라갈파일 } from './authoring-funqa-real.js';
 import type { 흐름손 } from './authoring-funqa.js';
 import { 리포트만들기 } from './authoring-funqa-report.js';
@@ -218,7 +218,7 @@ describe('규칙 확인 단계', () => {
     expect(r.배움.hand).toEqual([{ action: '놓기', tries: 1, ok: 1, sec: 2 }]);
     expect(r.배움.rules[0]!.status).toBe('assumed');
     expect(existsSync(측정파일(d, 맵))).toBe(true);
-    expect(existsSync(손파일(d))).toBe(true);
+    expect(JSON.parse(readFileSync(손파일(d), 'utf8'))).toEqual({ 판들: [{ 맵, 행동들: [{ 초: 1, 행동: '놓기', 도착초: 2, 끝초: 4, 됨: true }], 첫여유초: 0 }] });
   });
 
   it('되물은 설계 세션이 설계를 망가뜨리면 되묻기 전 설계로 복원하고 앞 싱크로 시뮬레이션에 간다 (끝 검사 지적)', async () => {
@@ -234,7 +234,10 @@ describe('규칙 확인 단계', () => {
 
   it('측정에서 플레이를 껐거나 PC 를 못 쓰면 측정하지 않고 맵마다 이유를 남긴다. 사람이 측정을 중단하면 흐름을 그친다', async () => {
     const d = 준비();
+    mkdirSync(join(d, 측정폴더), { recursive: true });
+    writeFileSync(손파일(d), JSON.stringify({ 판들: [{ 맵, 행동들: [{ 초: 1, 행동: '놓기' }] }] }));
     const 끔 = await 규칙확인(손(d, { params: { play: false } }).o, 고른, [], 검사(d));
+    expect(existsSync(손파일(d))).toBe(false);
     expect('배움' in 끔 && 끔.배움.maps).toEqual([{ map: 맵, sync: null, why: '[측정]에서 실제 플레이를 꺼 규칙 확인 측정을 하지 않았습니다', refSync: null }]);
     const PC없음 = await 규칙확인(손(d, { 실제세션: 'Windows PC 게임만 실제로 플레이합니다' }).o, 고른, [], 검사(d));
     expect('배움' in PC없음 && PC없음.배움.maps[0]!.why).toBe('Windows PC 게임만 실제로 플레이합니다');
