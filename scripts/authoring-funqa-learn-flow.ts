@@ -27,12 +27,13 @@ export async function 규칙확인<R>(o: 흐름손<R>, 고른: 선택, 맵이름
   // 앞 측정(이어서 작성 · 다시 실행)이 남긴 손 표본을 이번 측정에 쓰지 않게 먼저 지운다 — 측정하지 못하면 시뮬은 도우미 실력 없이 간다
   rmSync(손파일(o.자료), { force: true });
   const 모두 = (왜: string): 싱크들 => new Map(고른.maps.map((m) => [m, { 왜 }]));
-  const 못함 = (왜: string) => ({ 배움: 배움만들기(o.자료, 고른, 모두(왜), []) });
+  // 건너뛴 이유는 리포트 sim.learn 에만 남았다 — 측정이 실패하면 리포트째 사라져 감시 중에 못 봤다(#16824)
+  const 못함 = (왜: string) => (o.알린다(`fun QA 규칙 확인 측정을 건너뛴다: ${왜}`), { 배움: 배움만들기(o.자료, 고른, 모두(왜), []) });
   if ((o.params as { play?: unknown }).play === false) return 못함('[측정]에서 실제 플레이를 꺼 규칙 확인 측정을 하지 않았습니다');
   if (typeof o.실제세션 === 'string') return 못함(o.실제세션);
   await o.표지(확인표지);
   const 작전걸림 = await 검사('측정작전');
-  const 작전 = 작전걸림.length === 0 ? 작전검사(읽기(작전파일(o.자료))) : null;
+  const 작전 = 작전걸림.length === 0 ? 작전검사(읽기(작전파일(o.자료)), Infinity) : null;
   if (작전 === null) return 못함(`측정 작전을 만들지 못했습니다${작전걸림.length > 0 ? `: ${작전걸림[0]}` : ''}`);
   let 해시들: Map<string, string>;
   try {
