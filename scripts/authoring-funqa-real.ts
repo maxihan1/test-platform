@@ -17,13 +17,18 @@ import { 게임자리 } from './authoring-game.js';
 export const 실제마감ms = 60 * 60_000;
 const 이유상한 = 300;
 
-const 실제폴더 = (자료: string): string => join(자료, 설계폴더, '실제');
-const 맵이름 = (맵: string): string => basename(결과파일('', 맵), '.json');
-export const 따라갈파일 = (자료: string, 맵: string): string => join(실제폴더(자료), `${맵이름(맵)}-따라갈.json`);
-export const 기록파일 = (자료: string, 맵: string): string => join(실제폴더(자료), `${맵이름(맵)}-기록.json`);
+/** 실제 — 시뮬 최선 작전 플레이 · 확인 — 시뮬 전 규칙 확인 측정(결정 48). 폴더만 다르고 따라 하기 · 기록은 같다 */
+export type 플레이종류 = '실제' | '확인';
+const 실제폴더 = (자료: string, 종류: 플레이종류 = '실제'): string => join(자료, 설계폴더, 종류);
+export const 맵이름 = (맵: string): string => basename(결과파일('', 맵), '.json');
+export const 따라갈파일 = (자료: string, 맵: string, 종류: 플레이종류 = '실제'): string => join(실제폴더(자료, 종류), `${맵이름(맵)}-따라갈.json`);
+export const 기록파일 = (자료: string, 맵: string, 종류: 플레이종류 = '실제'): string => join(실제폴더(자료, 종류), `${맵이름(맵)}-기록.json`);
 
-/** 조각들은 시간 한도로 나눠 부른 기록이다(이어 붙인다). hp 는 웨이브마다 마지막으로 읽은 거점 HP. 따라갈해시는 플레이에 쓴 따라갈 파일의 sha256 */
-interface 기록묶음 { 조각들: 따라간기록[]; hp: (number | null)[]; 따라갈해시?: string }
+/**
+ * 조각들은 시간 한도로 나눠 부른 기록이다(이어 붙인다). hp 는 웨이브마다 마지막으로 읽은 거점 HP. 따라갈해시는 플레이에 쓴 따라갈 파일의 sha256.
+ * 상태들은 규칙 확인 측정만 — 판 상태를 읽을 때마다 [판 시작부터 초, 거점 HP, 남은 적 | null]. 엔진 싱크가 5초마다 비교하는 실제 값이다
+ */
+export interface 기록묶음 { 조각들: 따라간기록[]; hp: (number | null)[]; 따라갈해시?: string; 상태들?: [number, number, number | null][] }
 const 해시 = (글: string): string => createHash('sha256').update(글).digest('hex');
 
 export interface 실제할칸 { 맵: string; 팀: 팀결과; 웨이브수: number }
@@ -86,29 +91,31 @@ export const 작전칸들 = (작전: 펀QA작전): 실제프롬프트칸[] => Ob
  * 맵마다 따라갈 파일(세계 코드를 다시 넣은 것)을 쓰고 그 해시를 돌려준다. 실제 플레이 세션(자식 계정)이 같은 폴더에 기록을 쓰게 폴더를 자식 것으로 넘긴다.
  * 자식이 따라갈 파일을 바꿔 다른 작전으로 플레이하면 기록의 해시가 달라 실제읽기가 none 으로 둔다
  */
-export function 따라갈쓰기(자료: string, 작전: 펀QA작전, 자식: { uid: number; gid: number } | null): Map<string, string> {
-  mkdirSync(실제폴더(자료), { recursive: true });
+export function 따라갈쓰기(자료: string, 작전: 펀QA작전, 자식: { uid: number; gid: number } | null, 종류: 플레이종류 = '실제'): Map<string, string> {
+  mkdirSync(실제폴더(자료, 종류), { recursive: true });
   const 해시들 = new Map<string, string>();
   for (const [맵, m] of Object.entries(작전.maps)) {
     const 갈 = m.follow as unknown as 따라갈;
     const 글 = JSON.stringify({ ...갈, 모델: { ...갈.모델, ...(작전.world === '' ? {} : { 세계글: 작전.world }) } });
-    writeFileSync(따라갈파일(자료, 맵), 글);
+    writeFileSync(따라갈파일(자료, 맵, 종류), 글);
     해시들.set(맵, 해시(글));
   }
-  if (자식 !== null) chownSync(실제폴더(자료), 자식.uid, 자식.gid);
+  if (자식 !== null) chownSync(실제폴더(자료, 종류), 자식.uid, 자식.gid);
   return 해시들;
 }
 
 /** 실제 플레이 세션 글 — 정본 지침은 tpx-author references/funqa-play.md */
 export interface 실제프롬프트칸 { 맵: string; 캐릭터: string; 설치물: string; 웨이브수: number }
-export function 실제프롬프트(폴더: string, 자료: string, 칸들: readonly 실제프롬프트칸[], 맵들: readonly 맵선택지[]): string {
+export function 실제프롬프트(폴더: string, 자료: string, 칸들: readonly 실제프롬프트칸[], 맵들: readonly 맵선택지[], 종류: 플레이종류 = '실제'): string {
   const 줄 = 칸들.map((c) => `- ${c.맵}(${맵들.find((m) => m.key === c.맵)?.name ?? c.맵}) · 캐릭터 ${c.캐릭터} · 설치물 ${c.설치물} · ${c.웨이브수}웨이브`);
   return [
-    '`[단계] fun QA 실제 플레이` 를 말하고 시작해라. 시뮬이 혼자(1P) 클리어한 맵을 Windows PC 에서 맵마다 한 번 실제로 플레이한다. 작전은 정해져 있고 순서는 코드가 따른다. 너는 게임에 들어가는 함수와 손동작만 쓴다. 케이스 · PRD · PR 은 없다.',
-    '플레이할 맵:',
+    종류 === '확인'
+      ? '`[단계] fun QA 규칙 확인` 을 말하고 시작해라. 시뮬레이션 전에 게임 규칙과 조작 도우미 실력을 확인하려고 Windows PC 에서 맵마다 한 번 측정 플레이를 한다. 이기는 것이 목적이 아니다. 작전은 정해져 있고 순서는 코드가 따른다. 너는 게임에 들어가는 함수와 손동작만 쓴다. 케이스 · PRD · PR 은 없다.'
+      : '`[단계] fun QA 실제 플레이` 를 말하고 시작해라. 시뮬이 혼자(1P) 클리어한 맵을 Windows PC 에서 맵마다 한 번 실제로 플레이한다. 작전은 정해져 있고 순서는 코드가 따른다. 너는 게임에 들어가는 함수와 손동작만 쓴다. 케이스 · PRD · PR 은 없다.',
+    '플레이할 맵(이 차례대로):',
     ...줄,
     `먼저 \`.claude/skills/tpx-author/references/funqa-play.md\` 를 읽는다. 앞 작성이 배운 조작 도우미는 tests/${폴더}/helpers/ 에 있다. 지도는 ${join(자료, 게임자리.지도)} 다.`,
-    `맵마다 \`npx tsx scripts/authoring-game-play.ts ${폴더} <도우미 파일> <함수> '<인자 JSON 배열>' --funqa <맵 키>\` 를 출력에 "fun QA 플레이 끝" 줄이 나올 때까지 부른다("이어 하기" 줄이면 같은 명령을 다시 부른다).`,
+    `맵마다 \`npx tsx scripts/authoring-game-play.ts ${폴더} <도우미 파일> <함수> '<인자 JSON 배열>' ${종류 === '확인' ? '--funqa-check' : '--funqa'} <맵 키>\` 를 출력에 "fun QA 플레이 끝" 줄이 나올 때까지 부른다("이어 하기" 줄이면 같은 명령을 다시 부른다).`,
     '다 하면 PC 를 놓고(`npx control-cli release`) "플레이 끝" 한 줄만 쓰고 끝낸다. 결과 정리 · 리포트는 에이전트가 한다.',
   ].join('\n');
 }
@@ -122,16 +129,18 @@ const 못들어감인가 = (v: unknown): boolean => typeof v === 'object' && v !
  * 조작 도우미(--funqa)가 부른다 — 판 함수가 돌려준 손으로 따라 하고, 판 상태를 읽을 때마다 그 웨이브의 거점 HP 를 남긴다.
  * 앞 조각이 안 끝났으면 이어 붙인다. 끝난 맵은 다시 플레이하지 않는다(맵마다 한 번)
  */
-export function 펀QA준비(자료: string, 맵: string, 덧: 따라가기덧 = {}): { 함수: (판함수: (game: unknown) => unknown) => (game: unknown) => Promise<unknown>; 남기기: () => string | undefined | null } | string {
+export function 펀QA준비(자료: string, 맵: string, 덧: 따라가기덧 = {}, 종류: 플레이종류 = '실제'): { 함수: (판함수: (game: unknown) => unknown) => (game: unknown) => Promise<unknown>; 남기기: () => string | undefined | null } | string {
   let 갈글: string;
   let 갈: 따라갈;
   try {
-    갈글 = readFileSync(따라갈파일(자료, 맵), 'utf8');
+    갈글 = readFileSync(따라갈파일(자료, 맵, 종류), 'utf8');
     갈 = JSON.parse(갈글) as 따라갈;
   } catch {
-    return `${맵} 의 따라갈 파일이 없다 — 시뮬이 혼자(1P) 클리어한 맵만 플레이한다. 프롬프트의 맵 키를 그대로 쓴다`;
+    return 종류 === '확인' ? `${맵} 의 따라갈 파일이 없다 — 프롬프트의 맵 키를 그대로 쓴다` : `${맵} 의 따라갈 파일이 없다 — 시뮬이 혼자(1P) 클리어한 맵만 플레이한다. 프롬프트의 맵 키를 그대로 쓴다`;
   }
-  const 묶음: 기록묶음 = { ...(읽기<기록묶음>(기록파일(자료, 맵)) ?? { 조각들: [], hp: [] }), 따라갈해시: 해시(갈글) };
+  const 묶음: 기록묶음 = { ...(읽기<기록묶음>(기록파일(자료, 맵, 종류)) ?? { 조각들: [], hp: [] }), 따라갈해시: 해시(갈글) };
+  // 읽은 때(epoch ms)로 모았다가 남길 때 판 시작부터 초로 바꾼다 — 판에 들어가기 전 읽기도 이 함수를 지나 시작때가 아직 없다
+  const 읽은: [number, number, number | null][] = [];
   const 앞 = 묶음.조각들.at(-1);
   const 앞끝 = 앞 === undefined ? undefined : 끝글(앞);
   if (앞끝 !== undefined) return `${맵} 은 이미 끝까지 플레이했다(${앞끝}) — 맵마다 한 번이다`;
@@ -144,6 +153,7 @@ export function 펀QA준비(자료: string, 맵: string, 덧: 따라가기덧 = 
     const 상태 = async () => {
       const s = await 손.상태();
       if (s.판안 !== false && s.웨이브 >= 1) 묶음.hp[s.웨이브 - 1] = s.지킬것;
+      if (종류 === '확인' && s.판안 !== false) 읽은.push([Date.now(), s.지킬것, s.남은적 ?? null]);
       return s;
     };
     return 따라가기({ ...손, 상태 }, 갈, 기록, 덧);
@@ -152,18 +162,25 @@ export function 펀QA준비(자료: string, 맵: string, 덧: 따라가기덧 = 
   const 남기기 = (): string | undefined | null => {
     if (기록.행동기록.length === 0 && 끝글(기록) === undefined) return null;
     묶음.조각들.push(기록);
-    writeFileSync(기록파일(자료, 맵), JSON.stringify(묶음));
+    if (종류 === '확인') {
+      // 따라가기의 행동 초와 같은 시계 — 앞 조각들이 쓴 초(시작초)에 이번 부르기가 판에 들어간 때부터 흐른 초를 더한다
+      const 앞초 = 기록.시작초 ?? 0;
+      const t0 = 기록.시작때 ?? 읽은[0]?.[0] ?? 0;
+      묶음.상태들 = [...(묶음.상태들 ?? []), ...읽은.map(([ms, hp, 적]): [number, number, number | null] => [둥(앞초 + Math.max(0, ms - t0) / 1000), hp, 적])];
+    }
+    writeFileSync(기록파일(자료, 맵, 종류), JSON.stringify(묶음));
     return 끝글(기록);
   };
   return { 함수, 남기기 };
 }
 
 /** 기록 파일이 조작 도우미가 쓴 형태인가 — 자식 계정이 쓰는 파일이라 숫자 칸을 본다 */
-function 묶음읽기(자료: string, 맵: string): 기록묶음 | null {
-  const v = 읽기<기록묶음>(기록파일(자료, 맵));
+export function 묶음읽기(자료: string, 맵: string, 종류: 플레이종류 = '실제'): 기록묶음 | null {
+  const v = 읽기<기록묶음>(기록파일(자료, 맵, 종류));
   const 수 = (x: unknown): boolean => typeof x === 'number' && Number.isFinite(x);
   const 맞음 = v !== null && Array.isArray(v.조각들) && Array.isArray(v.hp) && v.hp.every((x) => x === null || 수(x))
-    && v.조각들.every((x) => typeof x === 'object' && x !== null && Array.isArray(x.행동기록) && (x.걸린초 === undefined || 수(x.걸린초)) && (x.끝 === undefined || x.끝 === '이김' || x.끝 === '짐'));
+    && v.조각들.every((x) => typeof x === 'object' && x !== null && Array.isArray(x.행동기록) && (x.걸린초 === undefined || 수(x.걸린초)) && (x.끝 === undefined || x.끝 === '이김' || x.끝 === '짐'))
+    && (v.상태들 === undefined || (Array.isArray(v.상태들) && v.상태들.every((x) => Array.isArray(x) && 수(x[0]) && 수(x[1]) && (x[2] === null || 수(x[2])))));
   return 맞음 ? v : null;
 }
 

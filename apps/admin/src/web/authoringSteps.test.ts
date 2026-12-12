@@ -99,9 +99,10 @@ describe('남은 단계 · N / M 단계', () => {
     expect(판?.남은[0]).toBe('표준 기획서로 옮기기');
   });
 
-  it('fun QA 는 엔진을 설계한 뒤 시뮬레이션 · 실제 플레이 · 리포트가 남는다', () => {
+  it('fun QA 는 엔진을 설계한 뒤 규칙 확인 · 시뮬레이션 · 실제 플레이 · 리포트가 남는다. 규칙 확인 뒤에는 시뮬레이션부터 남는다', () => {
     const 판 = 단계판만들기([{ name: '(첫 표지 전)', sec: 30 }, { name: 'fun QA 엔진 설계', sec: 300 }], 'FUNQA');
-    expect(판?.남은).toEqual(['fun QA 시뮬레이션', 'fun QA 실제 플레이', 'fun QA 리포트']);
+    expect(판?.남은).toEqual(['fun QA 규칙 확인', 'fun QA 시뮬레이션', 'fun QA 실제 플레이', 'fun QA 리포트']);
+    expect(단계판만들기([{ name: 'fun QA 엔진 설계', sec: 300 }, { name: 'fun QA 규칙 확인', sec: 600 }], 'FUNQA')?.남은).toEqual(['fun QA 시뮬레이션', 'fun QA 실제 플레이', 'fun QA 리포트']);
   });
 
   it('fun QA 는 시뮬레이션 뒤에 실제 플레이 · 리포트가 남고, 실제 플레이 뒤에는 리포트만 남는다 (LEFT-F1-10)', () => {

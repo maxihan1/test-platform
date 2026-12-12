@@ -248,6 +248,8 @@ describe('조작 도우미 부르기', () => {
     expect(깃발읽기(['g', '--shots', '0'])).toMatchObject({ 화면초: 0 });
     expect(깃발읽기(['g', 'play', '걷기', '--funqa', 'stage:Winter'])).toMatchObject({ 남음: ['g', 'play', '걷기'], 펀QA: 'stage:Winter' });
     expect(깃발읽기(['g', '--funqa'])).toBeNull();
+    expect(깃발읽기(['g', 'play', '걷기', '--funqa-check', 'stage:Winter'])).toMatchObject({ 남음: ['g', 'play', '걷기'], 펀QA: 'stage:Winter', 펀QA확인: true });
+    expect(깃발읽기(['g', '--funqa-check'])).toBeNull();
     expect([깃발읽기(['--shots', '-1']), 깃발읽기(['--shots', '가나']), 깃발읽기(['--shots', '301']), 깃발읽기(['--shots']), 깃발읽기(['--max', '9999']), 깃발읽기(['--max'])]).toEqual([null, null, null, null, null, null]);
   });
 

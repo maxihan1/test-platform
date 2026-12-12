@@ -111,6 +111,14 @@ describe('[Fun QA] › [측정] (도메인/게임-플레이 "fun QA 작성" "화
     expect(기록.getByRole('link', { name: '리포트' }).getAttribute('href')).toBe('#/funqa/3');
   });
 
+  it('실제 플레이를 켠 측정은 엔진 설계 뒤에 규칙 확인 단계가 있다', async () => {
+    실행들 = [줄({ id: 7, status: 'RUNNING', play: true, stage: 'fun QA 규칙 확인' }), 줄({ id: 3 })];
+    render(<FunQaRun service="CAT" />);
+    const 진행 = within(await screen.findByRole('region', { name: '진행 중' }));
+    expect(진행.getAllByRole('listitem').map((x) => x.textContent)).toEqual(['1 엔진 설계', '2 규칙 확인', '3 시뮬레이션', '4 실제 플레이', '5 리포트']);
+    expect(진행.getByRole('listitem', { current: 'step' }).textContent).toBe('2 규칙 확인');
+  });
+
   it('[테스트 작성]으로 가는 링크가 없고, 진행 중인 측정은 확인 창 뒤 [측정 중단]으로 중단한다 (2026-12-09 사용자)', async () => {
     실행들 = [줄({ id: 7, status: 'RUNNING', stage: 'fun QA 시뮬레이션' }), 줄({ id: 3 })];
     render(<FunQaRun service="CAT" />);

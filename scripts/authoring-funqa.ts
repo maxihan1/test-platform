@@ -11,7 +11,9 @@ import { 결과걸림, 엔진걸림 } from './authoring-funqa-check.js';
 import { type 설계, type 선택, 선택파일, 설계파일, 설계폴더, 읽기, 입력걸림, 파일없는맵 } from './authoring-funqa-design.js';
 import type { 펀QA작전 } from '../apps/admin/src/authoring/funQaPlan.js';
 import { 원래측정 } from '../apps/admin/src/authoring/funQaPlan.js';
-import { 따라갈쓰기, 못함, 실제읽기, 실제할칸들, 실제프롬프트, 작전만들기, 작전칸들 } from './authoring-funqa-real.js';
+import { 따라갈쓰기, 못함, 실제마감ms, 실제읽기, 실제할칸들, 실제프롬프트, 작전만들기, 작전칸들 } from './authoring-funqa-real.js';
+import { 규칙확인, 확인표지 } from './authoring-funqa-learn-flow.js';
+import { 규칙걸림, 싱크재기, 측정작전쓰기 } from './authoring-funqa-learn.js';
 import { 다시플레이흐름 } from './authoring-funqa-replay.js';
 import { 리포트만들기 } from './authoring-funqa-report.js';
 import { type 맵결과, 결과파일 } from './authoring-funqa-sim.js';
@@ -24,7 +26,7 @@ import { type 화면통로, 안전히읽기 } from './authoring-screens-keep-io.
 export const 설계마감ms = 30 * 60_000;
 /** 시뮬 프로세스 수 — 화면 예상 시간도 이 수로 나눈다 */
 export const 동시 = 4;
-export const 단계표지 = { 설계: 'fun QA 엔진 설계', 시뮬: 'fun QA 시뮬레이션', 실제: 'fun QA 실제 플레이', 리포트: 'fun QA 리포트' } as const;
+export const 단계표지 = { 설계: 'fun QA 엔진 설계', 확인: 확인표지, 시뮬: 'fun QA 시뮬레이션', 실제: 'fun QA 실제 플레이', 리포트: 'fun QA 리포트' } as const;
 /**
  * fun QA 표지는 진척 표와 서버 단계 글(stage)에 같이 적는다 — [측정] 카드는 stage 로 지금 단계를 켠다.
  * 진척 표에만 적으면 stage 가 "케이스를 만드는 중"에 머물러 카드가 아무 단계도 안 켠다(12-09 #16381). 못 올리면 박동이 같은 글을 다시 보낸다.
@@ -74,7 +76,7 @@ export function 설계프롬프트(서비스: string, 자료: string, 고른: �
     `\`[단계] ${단계표지.설계}\` 를 말하고 시작해라. ${서비스} 게임의 fun QA 시뮬 설계서와 세계 코드를 쓴다. 디바이스를 잡지 않고 플레이하지 않는다. PRD · 케이스 · PR 도 없다.`,
     `시뮬할 맵: ${맵글}. 인원: ${고른.players.map((n) => `${n}P`).join(' · ')}.`,
     `먼저 \`.claude/skills/tpx-author/references/funqa-author.md\` 를 읽는다. 지도는 ${join(자료, 게임자리.지도)}, 앞 작성이 남긴 시뮬 입력 · 세계 코드는 ${join(자료, 'game-calc')}, 값 파일은 ${join(자료, 게임자리.값파일)}, 심기 지도는 ${join(자료, 'game-nav')} 에 있다.`,
-    `쓸 것: ${설계파일(자료)}(설계서) 와 세계 코드 파일(설계서 세계 칸이 가리킨다 · ${설계폴더}/ 아래). 숫자 묶음마다 근거(지도 키 · 값 파일 · 빌드 데이터 경로)를 단다. 지도에 없어 정한 값은 가정 에 적는다.`,
+    `쓸 것: ${설계파일(자료)}(설계서) 와 세계 코드 파일(설계서 세계 칸이 가리킨다 · ${설계폴더}/ 아래), 규칙 목록 ${join(자료, 설계폴더, '규칙.json')}(맵마다 게임 규칙 · 근거 · 상태). 숫자 묶음마다 근거(지도 키 · 값 파일 · 빌드 데이터 경로)를 단다. 지도에 없어 정한 값은 가정 에 적는다.`,
     `다 쓰면 \`npx tsx scripts/authoring-funqa.ts ${자료} 설계\` 가 "설계 맞음" 을 낼 때까지 고친 뒤 "설계 끝" 한 줄만 쓰고 끝낸다. 시뮬 실행 · 리포트는 에이전트가 한다.`,
   ].join('\n');
 }
@@ -87,7 +89,7 @@ export function 설계걸림(자료: string): string[] {
   if (고른 === null) return [`${선택파일(자료)} 가 없다 — 에이전트가 쓴다`];
   if (설 === null) return [`${설계파일(자료)} 가 없거나 JSON 이 아니다`];
   if (지도글 === null) return [`${join(자료, 게임자리.지도)} 가 없다`];
-  const 입력 = 입력걸림(자료, 설, new Set(지도읽기(지도글).줄들.map((x) => x.key)), 고른);
+  const 입력 = [...입력걸림(자료, 설, new Set(지도읽기(지도글).줄들.map((x) => x.key)), 고른), ...규칙걸림(자료, 고른)];
   return 입력.length > 0 ? 입력 : 엔진걸림(자료, 설, 고른);
 }
 
@@ -121,8 +123,10 @@ function 자식실행(인자: readonly string[], 자식: 자식, 임시: string,
 }
 const 이파일 = (이름: string): string => fileURLToPath(new URL(`./${이름}`, import.meta.url));
 
-/** 검사 명령(authoring-funqa.ts <자료> 설계|결과)을 자식 계정으로 — 틀린 곳 글 목록 */
-export async function 검사실행(자료: string, 무엇: '설계' | '결과', 자식: 자식, 임시: string): Promise<string[]> {
+type 검사명 = '설계' | '결과' | '측정작전' | '싱크';
+const 검사명들: readonly string[] = ['설계', '결과', '측정작전', '싱크'] satisfies readonly 검사명[];
+/** 검사 명령(authoring-funqa.ts <자료> 설계|결과|측정작전|싱크)을 자식 계정으로 — 틀린 곳 글 목록 */
+export async function 검사실행(자료: string, 무엇: 검사명, 자식: 자식, 임시: string): Promise<string[]> {
   const r = await 자식실행([이파일('authoring-funqa.ts'), 자료, 무엇], 자식, 임시);
   if (r.끝줄 === `${무엇} 맞음`) return [];
   return [r.끝줄.startsWith(`${무엇} 틀림 — `) ? r.끝줄.slice(`${무엇} 틀림 — `.length) : `${무엇} 검사를 못 실행했다(${String(r.코드)}) ${r.오류}`];
@@ -162,10 +166,10 @@ export interface 흐름손<R> {
   /** `tests/` 아래 케이스 폴더 — 실제 플레이 세션이 조작 도우미를 둔 곳 */
   폴더: string;
   /**
-   * 1P 클리어 맵을 디바이스에서 플레이하는 세션. 멈춤은 사람이 멈춘 것(흐름을 그친다) — 그 밖의 끝(마감 · 한도 · 오류)은 리포트를 그대로 올린다.
+   * PC 에서 플레이하는 세션 — 규칙 확인 측정과 1P 클리어 맵 실제 플레이가 같이 쓴다. 멈춤은 사람이 멈춘 것(흐름을 그친다) — 그 밖의 끝(마감 · 한도 · 오류)은 리포트를 그대로 올린다.
    * 플레이할 수 없으면(Windows 게임이 아님 · Device VISION 없음) 그 이유 글
    */
-  실제세션: ((글: string) => Promise<{ 띄움: R; 멈춤: boolean }>) | string;
+  실제세션: ((글: string, 마감ms: number) => Promise<{ 띄움: R; 멈춤: boolean }>) | string;
   /** 같은 빌드의 앞 작성 게임 파일(game-calc · game-nav · 값 파일)을 자료 폴더로 */
   파일가져오기: (빌드: string | undefined) => void;
   설계세션: (글: string, 이어서: boolean) => Promise<R>;
@@ -196,12 +200,12 @@ type 세션결과 = { 돌린것: { 코드: number | null; 시간초과: boolean;
  * 실제 플레이 세션 — 플레이할 수 없으면 이유 글. 사람이 멈췄으면 멈춤으로 끝낸 결과(공통 끝내기가 STOPPED · USER 로 닫는다)이고,
  * 그 밖의 끝(마감 · 한도 · 세션 오류)은 리포트를 막지 않게 정상 끝으로 둔다. 세션 출력은 그대로라 사용량은 센다
  */
-export function 실제세션만들기<R extends 세션결과>(o: { 윈도우: boolean; PC: { 탐색?: unknown; 못읽음?: string } | undefined; 도우미가져오기: () => void; 띄우기: (글: string) => Promise<R>; 멈췄나: () => boolean }): 흐름손<R>['실제세션'] {
+export function 실제세션만들기<R extends 세션결과>(o: { 윈도우: boolean; PC: { 탐색?: unknown; 못읽음?: string } | undefined; 도우미가져오기: () => void; 띄우기: (글: string, 마감ms: number) => Promise<R>; 멈췄나: () => boolean }): 흐름손<R>['실제세션'] {
   if (!o.윈도우) return 'Windows PC 게임만 실제로 플레이합니다';
   if (o.PC?.탐색 === undefined) return `PC 를 쓸 수 없어 플레이하지 못했습니다(${o.PC?.못읽음 ?? 'Device VISION 이 연결되어 있지 않습니다'})`;
-  return async (글) => {
+  return async (글, 마감ms) => {
     o.도우미가져오기();
-    const r = await o.띄우기(글);
+    const r = await o.띄우기(글, 마감ms);
     const 멈춤 = r.돌린것.멈춤으로죽음 || o.멈췄나();
     return { 띄움: { ...r, 돌린것: { ...r.돌린것, ...(멈춤 ? { 멈춤으로죽음: true } : { 코드: 0, 시간초과: false }) } }, 멈춤 };
   };
@@ -235,6 +239,11 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
     걸림 = await 검사실행(o.자료, '설계', o.자식, o.임시);
     if (걸림.length > 0) return { 띄움, 몸: { status: 'FAILED', error: `fun QA 시뮬 설계 검사를 두 번 통과하지 못했다 — ${걸림.slice(0, 5).join(' / ')}` } };
   }
+  // 규칙 확인 측정 · 엔진 싱크(결정 48) — 측정하지 못하면 맵마다 이유를 남기고 시뮬레이션으로 간다
+  const 확인 = await 규칙확인(o, 고른, 맵이름, (무엇) => 검사실행(o.자료, 무엇, o.자식, o.임시));
+  if ('그침' in 확인) return { 띄움: 확인.그침, 몸: null };
+  if ('실패' in 확인) return { 띄움: 확인.띄움, 몸: { status: 'FAILED', error: 확인.실패 } };
+  if (확인.띄움 !== undefined) 띄움 = 확인.띄움;
   await o.표지(단계표지.시뮬);
   const 실행 = await o.동안((신호) => 맵나눠실행(o.자료, 고른.maps, o.자식, o.임시, 신호, o.알린다));
   if ('까닭' in 실행) return { 띄움, 몸: { status: 'FAILED', error: `fun QA 시뮬레이션을 못 끝냈다 — ${실행.까닭}` } };
@@ -258,7 +267,7 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
     // 실제 플레이는 덧붙이는 확인이다 — 여기서 던져도 몇 시간 돈 시뮬 리포트는 올린다
     try {
       const 해시들 = 따라갈쓰기(o.자료, 작전, o.자식);
-      const 플레이 = await o.실제세션(실제프롬프트(o.폴더, o.자료, 작전칸들(작전), 맵이름));
+      const 플레이 = await o.실제세션(실제프롬프트(o.폴더, o.자료, 작전칸들(작전), 맵이름), 실제마감ms);
       if (플레이.멈춤) return { 띄움: 플레이.띄움, 몸: null };
       띄움 = 플레이.띄움;
       // 기록을 읽기 전에 자식을 거둔다 — 마감으로 끊긴 세션이 띄운 조작 도우미가 읽은 뒤에 기록을 쓰거나 PC 를 계속 조작하지 않게
@@ -270,7 +279,7 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
     }
   }
   await o.표지(단계표지.리포트);
-  const 리포트 = 리포트만들기(실행.결과들, 설, 맵이름, o.접두사, 실제들);
+  const 리포트 = 리포트만들기(실행.결과들, 설, 맵이름, o.접두사, 실제들, 확인.배움);
   const 검 = 리포트검사(리포트, o.접두사);
   // 작전은 끝내기 본문 상한(413) · 모양 거절이면 authoring-io-reject 가 이 칸만 빼고 다시 보낸다 — 리포트는 남는다
   return { 띄움, 몸: '까닭' in 검 ? { status: 'FAILED', error: `fun QA 리포트 형태가 틀렸다(코드 결함) — ${검.까닭}` } : { status: 'DONE', result: { funQa: 검.리포트, ...(작전 === null ? {} : { funQaPlans: 작전 }) } } };
@@ -279,11 +288,11 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
 // AI · 자식 프로세스의 검사 명령 — `npx tsx scripts/authoring-funqa.ts <자료 폴더> 설계|결과`. 마지막 줄이 "<무엇> 맞음" 이거나 "<무엇> 틀림 — …" 이다
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [자료, 무엇] = process.argv.slice(2);
-  if (자료 === undefined || (무엇 !== '설계' && 무엇 !== '결과')) {
-    console.log('쓰는 법: npx tsx scripts/authoring-funqa.ts <자료 폴더> 설계|결과');
+  if (자료 === undefined || 무엇 === undefined || !검사명들.includes(무엇)) {
+    console.log('쓰는 법: npx tsx scripts/authoring-funqa.ts <자료 폴더> 설계|결과|측정작전|싱크');
     process.exitCode = 2;
   } else {
-    const 걸림 = 무엇 === '설계' ? 설계걸림(자료) : 결과검사(자료);
+    const 걸림 = 무엇 === '설계' ? 설계걸림(자료) : 무엇 === '결과' ? 결과검사(자료) : 무엇 === '싱크' ? 싱크재기(자료) : 측정작전쓰기(자료);
     console.log(걸림.length === 0 ? `${무엇} 맞음` : `${무엇} 틀림 — ${걸림.join(' / ').replace(/\n/g, ' ')}`);
     if (걸림.length > 0) process.exitCode = 2;
   }

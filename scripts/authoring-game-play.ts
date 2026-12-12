@@ -233,7 +233,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   // 멈춰 둔 판을 같은 계획으로 이어 부르면 앞 기록에 이어 붙인다(시간 한도를 넘는 판은 여러 번에 나눠 돈다)
   const 따라감: 따라간기록 | undefined = 막?.따라갈 === undefined ? undefined : 새기록(자료 !== undefined && 멈춤표시읽기(자료) !== null ? 판기록들(자료).filter((r) => r.값기록?.계획 === 것.계획).at(-1) : undefined);
   // fun QA 실제 플레이 — 시뮬 최선 작전으로 따라 하고 기록을 그 맵 기록 파일에 잇는다. 끊겨도 이어 부를 수 있게 게임을 멈춘 채 둔다
-  const 펀 = 것.펀QA === undefined ? null : 자료 === undefined ? '자료 폴더가 없어 --funqa 를 쓸 수 없다 — 작성 세션 안에서 부른다' : 펀QA준비(자료, 것.펀QA);
+  const 펀 = 것.펀QA === undefined ? null : 자료 === undefined ? '자료 폴더가 없어 --funqa 를 쓸 수 없다 — 작성 세션 안에서 부른다' : 펀QA준비(자료, 것.펀QA, {}, 것.펀QA확인 === true ? '확인' : '실제');
   if (typeof 펀 === 'string') {
     console.error(`[조작 도우미] ${펀}`);
     return 2;
