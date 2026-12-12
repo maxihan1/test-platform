@@ -12,7 +12,7 @@ import { type 설계, type 선택, 선택파일, 설계파일, 설계폴더, 읽
 import { type 펀QA작전, 원래측정 } from '../apps/admin/src/authoring/funQaPlan.js';
 import { 따라갈쓰기, 못함, 실제마감ms, 실제읽기, 실제할칸들, 실제프롬프트, 작전만들기, 작전칸들 } from './authoring-funqa-real.js';
 import { 규칙확인, 확인표지 } from './authoring-funqa-learn-flow.js';
-import { 규칙걸림, 싱크재기, 측정작전쓰기 } from './authoring-funqa-learn.js';
+import { 규칙걸림, 배움만들기, 싱크재기, 측정작전쓰기 } from './authoring-funqa-learn.js';
 import { 정답지비교, 정답지싱크재기 } from './authoring-funqa-ref.js';
 import { 다시플레이흐름 } from './authoring-funqa-replay.js';
 import { 리포트만들기 } from './authoring-funqa-report.js';
@@ -212,8 +212,11 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
     if (걸림.length > 0) return { 띄움, 몸: { status: 'FAILED', error: `fun QA 시뮬 설계 검사를 두 번 통과하지 못했다 — ${걸림.slice(0, 5).join(' / ')}` } };
   }
   // 규칙 확인 측정 · 엔진 싱크(결정 48) — 측정하지 못하면 맵마다 이유를 남기고 시뮬레이션으로 간다
-  const 앞배운 = 앞설계 ? 앞배움(o.자료) : null;
+  // 배움 파일이 없는데 맵 결과가 있으면 배움 파일을 남기기 전 버전의 측정이다 — 규칙 확인을 다시 하면 맵 결과를 지워야 하니 측정 없이 맵 결과를 쓴다
+  const 옛결과 = 앞설계 && 앞배움(o.자료) === null && 남은맵(o.자료, 고른.maps).length < 고른.maps.length;
+  const 앞배운 = 옛결과 ? 배움만들기(o.자료, 고른, new Map(고른.maps.map((m) => [m, { 왜: '앞 측정이 규칙 확인 결과를 남기지 않아 측정 없이 완료된 맵 결과를 다시 썼습니다' }] as const)), []) : 앞설계 ? 앞배움(o.자료) : null;
   if (앞배운 !== null) o.알린다('fun QA 이어서 측정 — 앞 측정의 규칙 확인 결과를 다시 쓴다');
+  if (옛결과 && 앞배운 !== null) 배움쓰기(o.자료, 앞배운);
   const 확인 = 앞배운 !== null ? { 배움: 앞배운 } : await 규칙확인(o, 고른, 맵이름, (무엇) => 검사실행(o.자료, 무엇, o.자식, o.임시));
   if ('그침' in 확인) return { 띄움: 확인.그침, 몸: null };
   if ('실패' in 확인) return { 띄움: 확인.띄움, 몸: { status: 'FAILED', error: 확인.실패 } };
@@ -228,7 +231,11 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   if ('까닭' in 실행) return { 띄움, 몸: { status: 'FAILED', error: `fun QA 시뮬레이션을 못 끝냈다 — ${실행.까닭}` } };
   const 설 = 읽기<설계>(설계파일(o.자료))!;
   // 결과 · 기준선 검사에 걸린 칸은 리포트 주의에 적고 리포트는 올린다 — 몇 시간 시뮬레이션한 맵 결과를 검사 하나로 버리지 않는다(#16824)
-  const 결과틀림 = await 검사실행(o.자료, '결과', o.자식, o.임시);
+  const 결과줄 = await 검사실행(o.자료, '결과', o.자식, o.임시);
+  // 검사 프로세스가 죽었으면 칸을 하나도 확인하지 못한 것이다 — 주의 한 줄로 넘기지 않고 실패로 닫는다(작업 폴더는 남아 이어서 측정할 수 있다)
+  if (결과줄.some((x) => x.startsWith('결과 검사를 못 실행했다'))) return { 띄움, 몸: { status: 'FAILED', error: 결과줄[0]! } };
+  // 검사 명령은 걸린 곳을 " / " 로 이어 한 줄로 찍는다 — 곳마다 나눠야 건수와 앞 세 곳이 맞다
+  const 결과틀림 = 결과줄.flatMap((x) => x.split(' / '));
   if (결과틀림.length > 0) o.알린다(`fun QA 결과 · 기준선 검사에 걸린 곳 ${결과틀림.length}건 — 리포트 주의에 적는다: ${결과틀림.slice(0, 5).join(' / ')}`);
   // 1P 로 클리어한 맵만 최선 작전으로 한 번 실제 플레이한다(2026-12-08 사용자 "1p로 성공 하는 맵만 우선"). 작전은 플레이를 안 해도 저장한다 — [리포트]에서 실제 플레이만 다시 한다
   const 할 = 실제할칸들(실행.결과들);

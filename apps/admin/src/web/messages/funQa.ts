@@ -148,7 +148,7 @@ export const 펀QA말: Record<string, string> = {
   '측정 #{번호} 을 중단합니다. 완료된 맵 결과는 7일 동안 남아 [이어서 측정]으로 남은 맵만 실행할 수 있습니다': 'Stops measurement #{번호}. Finished map results are kept for 7 days, and [Resume measurement] runs only the remaining maps',
   '측정을 이어서 할까요?': 'Resume this measurement?',
   '이어서 측정': 'Resume measurement',
-  '측정 #{번호} 의 엔진 설계 · 규칙 확인 · 완료된 맵 결과를 다시 쓰고 남은 단계만 실행합니다': 'Reuses the engine design, rule check, and finished map results of measurement #{번호} and runs only the remaining steps',
+  '측정 #{번호} 의 엔진 설계 · 규칙 확인 · 완료된 맵 결과를 다시 쓰고 남은 단계만 실행합니다. 작업 폴더가 남아 있지 않으면 처음부터 실행합니다': 'Reuses the engine design, rule check, and finished map results of measurement #{번호} and runs only the remaining steps. If the work folder is no longer kept, it starts over',
   '신규 측정': 'New measurement',
   'Windows PC 에서 규칙 확인과 실제 플레이까지 합니다': 'Also run the rule check and the actual play on a Windows PC',
   '시뮬레이션 전에 맵마다 한 번 플레이해 게임 규칙과 도우미 실력을 확인하고, 시뮬레이션 뒤에 혼자(1P) 클리어한 맵을 플레이합니다. 끄면 규칙 확인과 실제 플레이 없이 시뮬레이션만 합니다': 'Before the simulation each map is played once to check the game rules and the helper skill, and after it the maps cleared solo (1P) are played. Turn it off to run the simulation only',

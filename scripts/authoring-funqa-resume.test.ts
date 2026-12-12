@@ -1,5 +1,5 @@
 // fun QA 이어서 측정 — 앞 측정이 남긴 설계 · 배움 · 맵 결과를 다시 쓰고, 결과 · 기준선 검사에 걸려도 리포트를 올린다 (도메인/게임-플레이 "fun QA 작성" "이어서 측정" · #16824)
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -60,11 +60,29 @@ describe('이어서 측정', () => {
   it('결과 · 기준선 검사에 걸린 칸이 있어도 실패로 닫지 않고 리포트 주의에 적는다(#16824 7시간 반 시뮬레이션이 검사 하나로 사라짐)', async () => {
     const { d, 결과 } = 앞측정();
     const 칸 = 결과.칸들[0]!;
-    writeFileSync(결과파일(d, 맵), JSON.stringify({ ...결과, 칸들: [{ ...칸, 팀들: 칸.팀들.map((t) => ({ ...t, 점: t.무작위최고점 - 1 })) }] }));
+    const 걸린칸 = { ...칸, 팀들: 칸.팀들.map((t) => ({ ...t, 점: t.무작위최고점 - 1 })), 최선: { ...칸.최선!, 이김: !칸.최선!.이김 } };
+    writeFileSync(결과파일(d, 맵), JSON.stringify({ ...결과, 칸들: [걸린칸] }));
     const { o } = 손(d);
     const r = await 펀QA흐름(o);
     expect(r.몸).toMatchObject({ status: 'DONE' });
-    expect(((r.몸 as { result: { funQa: { caveat: string } } }).result.funQa.caveat)).toContain('결과 · 기준선 검사에 걸린 곳 1건이라 그 칸 값은 믿기 어렵습니다');
+    expect(((r.몸 as { result: { funQa: { caveat: string } } }).result.funQa.caveat)).toContain('결과 · 기준선 검사에 걸린 곳 2건이라 그 칸 값은 믿기 어렵습니다');
+  }, 60_000);
+
+  it('배움 파일을 남기기 전 버전의 측정은 규칙 확인을 다시 하지 않고 완료된 맵 결과를 그대로 쓴다', async () => {
+    const { d } = 앞측정();
+    rmSync(배움파일(d));
+    const { o, 알림 } = 손(d);
+    const r = await 펀QA흐름(o);
+    expect(알림).toEqual(expect.arrayContaining(['fun QA 이어서 측정 — 완료된 맵 1곳의 결과를 다시 쓴다']));
+    expect(((r.몸 as { result: { funQa: { caveat: string } } }).result.funQa.caveat)).toContain('앞 측정이 규칙 확인 결과를 남기지 않아 측정 없이 완료된 맵 결과를 다시 썼습니다');
+  }, 60_000);
+
+  it('결과 검사 프로세스가 죽으면 칸을 하나도 확인하지 못했으니 리포트 없이 실패로 닫는다', async () => {
+    const { d, 결과 } = 앞측정();
+    writeFileSync(결과파일(d, 맵), JSON.stringify({ ...결과, 칸들: null }));
+    const { o } = 손(d);
+    const r = await 펀QA흐름(o);
+    expect(r.몸).toMatchObject({ status: 'FAILED', error: expect.stringMatching(/^결과 검사를 못 실행했다/) });
   }, 60_000);
 
   it('앞 설계가 없거나 검사를 못 넘으면 설계 세션을 다시 띄우고 그 설계로 낸 배움 · 맵 결과를 지운다', async () => {

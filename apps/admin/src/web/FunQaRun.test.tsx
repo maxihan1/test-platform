@@ -144,7 +144,7 @@ describe('[Fun QA] › [측정] (도메인/게임-플레이 "fun QA 작성" "화
     const 기록 = within(await screen.findByRole('region', { name: '측정 기록' }));
     expect(기록.getAllByRole('button', { name: '이어서 측정' })).toHaveLength(1);
     fireEvent.click(기록.getByRole('button', { name: '이어서 측정' }));
-    expect(screen.getByText('측정 #5 의 엔진 설계 · 규칙 확인 · 완료된 맵 결과를 다시 쓰고 남은 단계만 실행합니다')).toBeTruthy();
+    expect(screen.getByText('측정 #5 의 엔진 설계 · 규칙 확인 · 완료된 맵 결과를 다시 쓰고 남은 단계만 실행합니다. 작업 폴더가 남아 있지 않으면 처음부터 실행합니다')).toBeTruthy();
     물음누름('이어서 측정');
     await waitFor(() => expect(만든본문).toEqual([{ kind: 'RERUN', sourceId: 5, resume: true }]));
   });

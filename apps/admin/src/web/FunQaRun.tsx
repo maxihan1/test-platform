@@ -190,7 +190,7 @@ export function FunQaRun({ service }: { service: string }) {
               void 이어서(id);
             }}
           >
-            <p>{t('측정 #{번호} 의 엔진 설계 · 규칙 확인 · 완료된 맵 결과를 다시 쓰고 남은 단계만 실행합니다', { 번호: 이을것 })}</p>
+            <p>{t('측정 #{번호} 의 엔진 설계 · 규칙 확인 · 완료된 맵 결과를 다시 쓰고 남은 단계만 실행합니다. 작업 폴더가 남아 있지 않으면 처음부터 실행합니다', { 번호: 이을것 })}</p>
           </확인창>
         )}
         <section className="authoring-panel" aria-label={t('측정 기록')}>

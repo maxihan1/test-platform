@@ -155,13 +155,14 @@ describe.skipIf(연결 === undefined)('작성 이어하기', () => {
     }
   });
 
-  it('실패한 fun QA 측정은 이어받는다 — 완료된 맵 결과가 든 작업 폴더를 7일 남긴다(#16824). 실패한 작성 요청은 그대로 409', async () => {
+  it('실패한 fun QA 측정은 이어받는다 — 완료된 맵 결과가 든 작업 폴더를 7일 남긴다(#16824). 실제 플레이만 하는 측정 · 실패한 작성 요청은 그대로다', async () => {
     const 측정 = await 멈춘것({ status: 'FAILED', params: { funQa: true, maps: ['stage:A'], players: [1] } });
     expect(await 상세(측정)).toMatchObject({ canResume: true, keepWorkspace: true });
     const res = await 이어서(측정);
     expect(res.statusCode).toBe(201);
     expect(await 한건(res.json<{ id: number }>().id)).toMatchObject({ kind: 'RERUN', resumeFrom: 측정 });
     expect(await 상세(await 멈춘것({ status: 'FAILED', params: { funQa: true }, 끝난지: '8 days' }))).toMatchObject({ canResume: false, keepWorkspace: false });
+    expect(await 상세(await 멈춘것({ status: 'FAILED', params: { funQa: true, maps: ['stage:A'], players: [1], replayOf: 측정 } }))).toMatchObject({ canResume: false, keepWorkspace: false });
   });
 
   it('상세는 이어받을 수 있는지와 누가 이어받았는지를 준다', async () => {
