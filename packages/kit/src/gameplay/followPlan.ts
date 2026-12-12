@@ -1,7 +1,8 @@
 // 순서표 — 시뮬이 고른 순서로 흘린 행동기록을 판에서 따라 할 단계로 묶고, 판에서 읽은 상태로 남은 판을 다시 흘릴 모델을 만든다 (도메인/게임 §3.10 「게임플레이」 순서대로 하기)
 // 게임을 모른다. 판을 읽고 손을 움직이는 것은 follow.ts 가 판 함수의 손동작으로 한다
-import type { 모델, 규칙, 조건, 점, 시작상태, 행동종류 } from './simInput.js';
-import { type 찾은안, 나은가, 돌려보기, 점수 } from './simSearch.js';
+import type { 모델, 규칙, 조건, 점, 시작상태, 행동종류, 캐릭터작전 } from './simInput.js';
+import { type 찾은안, 나은가, 느린손, 돌려보기, 점수 } from './simSearch.js';
+import { 돌리기여럿 } from './simMulti.js';
 import type { 걷는거리, 시뮬결과 } from './sim.js';
 import { 반응행동 } from './habit.js';
 import { 누적길이, 칠적 } from './simGeo.js';
@@ -92,11 +93,24 @@ export function 이어모델(m: 모델, 판: 본판): 모델 | null {
   return { ...m, 웨이브, 시작 };
 }
 
-/** 후보 순서들을 지금 상태에서 흘려 가장 나은 것 — 고른 순서와 버금 순서를 같이 견준다 */
-export function 다시고르기(m: 모델, 정책들: readonly 규칙[][], 걷기?: 걷는거리): { 안: 찾은안; 번호: number } {
+/** 멀티 실제 플레이의 팀 — 캐릭터마다 작전(번호 차례) · 이 조작 도우미가 맡은 번호 · 재화를 팀이 같이 쓰나 */
+export interface 따라갈팀 { 작전들: 캐릭터작전[]; 나: number; 재화함께?: boolean }
+
+/** 팀이면 내 번호 자리에 이 정책을 넣어 팀 전체를 흘리고 내 행동만 남긴다. 느린 손 확인은 견줄 후보가 둘 이상일 때만(4인 한 판이 0.6초라 판 도중에 두 번 흘리지 않게) */
+function 팀돌려보기(m: 모델, 팀: 따라갈팀, 정책: 규칙[], 걷기: 걷는거리 | undefined, 견줌: boolean): 찾은안 {
+  const 흘리기 = (mm: 모델): 시뮬결과 => {
+    const r = 돌리기여럿(mm, 팀.작전들.map((c, i) => (i === 팀.나 ? { ...c, 정책 } : c)), 팀.재화함께 ?? false, 걷기);
+    return { ...r, 행동기록: r.행동기록.filter((x) => x.누구 === 팀.나).map(({ 누구: _누구, ...x }) => x) };
+  };
+  const 결과 = 흘리기(m);
+  return { 정책, 문턱: {}, 결과, 느려도이김: 결과.이김 && 견줌 && 흘리기(느린손(m)).이김 };
+}
+
+/** 후보 순서들을 지금 상태에서 흘려 가장 나은 것 — 고른 순서와 버금 순서를 같이 견준다. 팀을 주면 팀 전체를 흘린다(followPlan 팀으로 다시 계산) */
+export function 다시고르기(m: 모델, 정책들: readonly 규칙[][], 걷기?: 걷는거리, 팀?: 따라갈팀): { 안: 찾은안; 번호: number } {
   let 고른: { 안: 찾은안; 번호: number } | null = null;
   for (const [번호, 정책] of 정책들.entries()) {
-    const 안 = 돌려보기(m, 정책, 걷기);
+    const 안 = 팀 === undefined ? 돌려보기(m, 정책, 걷기) : 팀돌려보기(m, 팀, 정책, 걷기, 정책들.length > 1);
     if (고른 === null || 나은가(점수(안), 점수(고른.안))) 고른 = { 안, 번호 };
   }
   return 고른!;
