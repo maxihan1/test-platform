@@ -52,7 +52,7 @@ describe('fun QA 몬테카를로 (결정 48)', () => {
   it('몬테카를로가 있는 칸은 플레이 · 클리어 횟수가 그 회차 수이고, 요약 첫 문장과 주의가 측정한 도우미 실력 · 엔진 싱크 미만 · 멀티 낙관을 말한다', () => {
     const 판들 = [{ 맵, 행동들: [손(0.5), 손(0.6), 손(0.7)] }];
     const 결과 = 맵시뮬(d, 설, 맵, [1, 2], undefined, 판들);
-    const 배움: 시뮬배움 = { rules: [], hand: [], maps: [{ map: 맵, sync: 0.5, why: null, refSync: null }], reference: [{ stage: `${맵}@1P`, clear: 0.5, plan: '사람' }, { stage: `${맵}@9P`, clear: 1, plan: '시뮬에 없는 칸' }] };
+    const 배움: 시뮬배움 = { rules: [], hand: [{ action: '놓기', tries: 3, ok: 2, sec: 1 }, { action: '먹이', tries: 4, ok: 0, sec: 2 }], maps: [{ map: 맵, sync: 0.5, why: null, refSync: null }], reference: [{ stage: `${맵}@1P`, clear: 0.5, plan: '사람' }, { stage: `${맵}@9P`, clear: 1, plan: '시뮬에 없는 칸' }] };
     const r = 리포트만들기([결과], 설, [], 'TST', new Map(), 배움);
     expect(r.sim?.learn?.reference).toEqual([{ stage: `${맵}@1P`, clear: 0.5, plan: '사람' }]);
     expect('리포트' in 리포트검사(r, 'TST')).toBe(true);
@@ -61,6 +61,7 @@ describe('fun QA 몬테카를로 (결정 48)', () => {
     expect(r.sim?.cells[0]?.mc).toEqual({ runs: 탐색값.몬테, wins: 몬.이김, waveLoss: 몬.웨이브짐.map((x) => x / 탐색값.몬테) });
     expect(r.summary).toContain('지도 값과 게임 규칙, 측정한 도우미 실력으로 시뮬레이션했습니다');
     expect(r.caveat).toContain('시뮬레이션 결과이고 실제 플레이로 확인하지 않았습니다. 엔진 싱크 95% 미만: 시험 50%.');
+    expect(r.caveat).toContain('조작 도우미 수정 대상(측정에서 한 번도 되지 않은 행동): 먹이.');
     expect(r.caveat).toContain('2P 이상도 1P 측정에서 잰 도우미 실력을 써서');
     expect(r.caveat).toContain(`몬테카를로 횟수(${탐색값.몬테}번)`);
   });

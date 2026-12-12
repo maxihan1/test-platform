@@ -126,8 +126,10 @@ export function 배움주의(배움: 시뮬배움 | undefined, 이름: (맵: str
   const 모자람 = 배움.maps.flatMap((m) => (m.sync !== null && m.sync < 규칙확인값.문턱 ? [`${이름(m.map)} ${Math.round(m.sync * 100)}%`] : []));
   const 이유별 = new Map<string, string[]>();
   for (const m of 배움.maps) if (m.sync === null && m.why !== null) 이유별.set(m.why, [...(이유별.get(m.why) ?? []), 이름(m.map)]);
+  const 못함 = 배움.hand.filter((h) => h.tries > 0 && h.ok === 0).map((h) => h.action);
   return [
     ...(모자람.length === 0 ? [] : [`엔진 싱크 ${규칙확인값.문턱 * 100}% 미만: ${모자람.join(' · ')}.`]),
+    ...(못함.length === 0 ? [] : [`조작 도우미 수정 대상(측정에서 한 번도 되지 않은 행동): ${못함.join(' · ')}.`]),
     ...[...이유별].map(([왜, 맵들]) => `규칙 확인 측정을 하지 못한 맵 ${맵들.join(' · ')}: ${왜.replace(/[.。]$/, '')}.`),
     몬테있음 ? '' : '도우미 실력을 재지 못해 클리어율은 최선 작전을 흔들어 낸 값입니다.',
     몬테있음 && 멀티 ? '2P 이상도 1P 측정에서 잰 도우미 실력을 써서 실제보다 낙관적일 수 있습니다(4인 실측에서 놓기가 된 비율이 1P 보다 크게 낮았습니다).' : '',
