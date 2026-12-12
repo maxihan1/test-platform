@@ -10,7 +10,7 @@ export PLATFORM_APPIUM_TOKEN="$T" PLATFORM_APPIUM_URL="$DEVICE_FARM_URL" PLATFOR
 unset T
 release_pc() { npx control-cli -s=g close >/dev/null 2>&1; npx control-cli release 2>&1 | tail -2; }
 trap release_pc EXIT
-npx control-cli hold --pc --minutes 90 2>&1 | tail -1
+npx control-cli hold --pc --minutes 120 2>&1 | tail -1
 SERIAL=$(cat .control-cli/held 2>/dev/null | head -1 | tr -d '[:space:]')
 [ -n "$SERIAL" ] || exit 3
 export PLATFORM_DEVICE_UDID="$SERIAL"
