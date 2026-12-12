@@ -130,6 +130,12 @@ export function 리포트검사(v: unknown, 접두사?: string): { 리포트: �
   if (v.sim !== undefined) {
     const 왜 = 시뮬검사(v.sim, 곳);
     if (왜 !== null) return 틀림(왜);
+    // 몬테카를로가 있는 칸은 클리어 매트릭스 · 난이도 곡선이 읽는 stages 숫자가 그 회차 수여야 한다 — 둘이 다르면 화면마다 클리어율이 갈린다
+    const 줄 = new Map((v.stages as { key: string; plays: number; cleared: number }[]).map((x) => [x.key, x]));
+    for (const c of (v.sim as 시뮬상세).cells) {
+      const s = 줄.get(c.stage)!;
+      if (c.mc !== undefined && (s.plays !== c.mc.runs || s.cleared !== c.mc.wins)) return 틀림(`stages ${c.stage} 의 plays · cleared 는 sim 의 mc.runs · mc.wins 와 같다`);
+    }
   }
   const 크기 = new TextEncoder().encode(JSON.stringify(v)).length;
   if (크기 > 리포트바이트상한) return 틀림(`리포트가 ${크기}바이트다 — ${리포트바이트상한}바이트까지다(log 줄을 줄인다)`);
