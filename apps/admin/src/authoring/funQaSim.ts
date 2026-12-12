@@ -145,6 +145,7 @@ function 칸검사(c: Record<string, unknown>): string | null {
   const a = c.actual;
   if (a !== undefined && !(객체(a) && 칸만(a, ['result', 'reached', 'hp', 'sec', 'why']) && ['clear', 'fail', 'none'].includes(a.result as string) && 정수(a.reached) && 목록(a.hp, 상한.웨이브) && a.hp.every(수) && 수(a.sec) && a.sec >= 0 && (a.why === null || (typeof a.why === 'string' && a.why.length > 0 && a.why.length <= 상한.이유)))) return `actual 은 { result(clear|fail|none), reached, hp, sec(0 이상), why(~${상한.이유}자 | null) } 이다`;
   const m = c.mc;
-  if (m !== undefined && !(객체(m) && 칸만(m, ['runs', 'wins', 'waveLoss']) && 정수(m.runs) && m.runs >= 1 && 정수(m.wins) && m.wins <= m.runs && 목록(m.waveLoss, 상한.웨이브) && m.waveLoss.every(비율))) return `mc 는 { runs(1 이상 정수), wins(0 ~ runs), waveLoss(0~1 목록 · ~${상한.웨이브}) } 이다`;
+  // 진 회차는 한 웨이브에서만 지므로 웨이브별 패배 비율의 합은 진 비율(1 - wins / runs)을 넘지 않는다. 소수 오차만 봐준다
+  if (m !== undefined && !(객체(m) && 칸만(m, ['runs', 'wins', 'waveLoss']) && 정수(m.runs) && m.runs >= 1 && 정수(m.wins) && m.wins <= m.runs && 목록(m.waveLoss, 상한.웨이브) && m.waveLoss.length === c.waves && m.waveLoss.every(비율) && m.waveLoss.reduce((a, x) => a + x, 0) <= 1 - m.wins / m.runs + 1e-9)) return `mc 는 { runs(1 이상 정수), wins(0 ~ runs), waveLoss(웨이브 수만큼 0~1 · 합은 진 비율 이하) } 이다`;
   return null;
 }

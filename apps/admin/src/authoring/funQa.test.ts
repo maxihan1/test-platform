@@ -58,11 +58,13 @@ describe('리포트검사', () => {
     const 칸 = { stage: 'stage:A@1P', waves: 2, reached: 2, hp: [10, 9], teams: [], plants: [], actions: [], loadouts: [], shared: null };
     const 리포트 = (mc: unknown, plays = 1000, cleared = 870) => ({ summary: '요약', stages: [{ key: 'stage:A@1P', name: 'A 1P', plays, cleared }], items: [], sim: { maps: [], cells: [{ ...칸, mc }] } });
     expect('리포트' in 리포트검사(리포트({ runs: 1000, wins: 870, waveLoss: [0.1, 0.03] }))).toBe(true);
-    expect(리포트검사(리포트({ runs: 1000, wins: 870, waveLoss: [] }, 50, 45))).toEqual({ 까닭: 'stages stage:A@1P 의 plays · cleared 는 sim 의 mc.runs · mc.wins 와 같다' });
-    const 틀림 = { 까닭: 'sim.cells stage:A@1P — mc 는 { runs(1 이상 정수), wins(0 ~ runs), waveLoss(0~1 목록 · ~100) } 이다' };
-    expect(리포트검사(리포트({ runs: 0, wins: 0, waveLoss: [] }, 0, 0))).toEqual(틀림);
-    expect(리포트검사(리포트({ runs: 10, wins: 11, waveLoss: [] }, 10, 10))).toEqual(틀림);
-    expect(리포트검사(리포트({ runs: 10, wins: 5, waveLoss: [1.5] }, 10, 5))).toEqual(틀림);
+    expect(리포트검사(리포트({ runs: 1000, wins: 870, waveLoss: [0.1, 0.03] }, 50, 45))).toEqual({ 까닭: 'stages stage:A@1P 의 plays · cleared 는 sim 의 mc.runs · mc.wins 와 같다' });
+    const 틀림 = { 까닭: 'sim.cells stage:A@1P — mc 는 { runs(1 이상 정수), wins(0 ~ runs), waveLoss(웨이브 수만큼 0~1 · 합은 진 비율 이하) } 이다' };
+    expect(리포트검사(리포트({ runs: 0, wins: 0, waveLoss: [0, 0] }, 0, 0))).toEqual(틀림);
+    expect(리포트검사(리포트({ runs: 10, wins: 11, waveLoss: [0, 0] }, 10, 10))).toEqual(틀림);
+    expect(리포트검사(리포트({ runs: 10, wins: 5, waveLoss: [1.5, 0] }, 10, 5))).toEqual(틀림);
+    expect(리포트검사(리포트({ runs: 10, wins: 5, waveLoss: [0.5] }, 10, 5))).toEqual(틀림);
+    expect(리포트검사(리포트({ runs: 10, wins: 5, waveLoss: [0.4, 0.4] }, 10, 5))).toEqual(틀림);
   });
 
   it('시뮬 상세의 배운 것(learn)을 받고, 없는 맵 · 칸을 가리키거나 sync 와 why 가 같이 있으면 거절한다', () => {

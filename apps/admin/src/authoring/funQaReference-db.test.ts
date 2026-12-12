@@ -85,7 +85,7 @@ describe.skipIf(연결 === undefined)('fun QA 정답지 통로', () => {
     });
   });
 
-  it('칸마다 작전별로 엔진판이 가장 높은 묶음 가운데 가장 늦은 묶음만 세서 클리어율이 가장 높은 작전 하나를 준다', async () => {
+  it('칸마다 가장 높은 엔진판에서 모델 · 작전별로 가장 늦은 묶음만 세서 클리어율이 가장 높은 작전 하나를 준다', async () => {
     const 빌드 = await 빌드넣기('59');
     const 손모델 = await 모델넣기(빌드, 'BossRoom3', 'hand');
     const 가 = await 작전넣기('best_upgrade_focus_lumi');
@@ -97,6 +97,12 @@ describe.skipIf(연결 === undefined)('fun QA 정답지 통로', () => {
     await 회차넣기(늦은, 손모델, 가, ['루미'], 10, 3);
     await 회차넣기(늦은, 손모델, 나, ['루미'], 5, 3);
     await 회차넣기(늦은, 손모델, 가, ['캣피', '캣피'], 4, 1);
+    // 옛 엔진판에서만 돈 작전은 10/10 이어도 최선이 아니다
+    await 회차넣기(await 묶음넣기(1, '2026-12-11T07:00:00Z'), 손모델, await 작전넣기('old_engine_only'), ['루미'], 10, 10);
+    // 같은 장면의 다른 모델 회차는 한 클리어율에 더하지 않는다(더하면 나는 3/10 이 된다)
+    await 회차넣기(늦은, await 모델넣기(빌드, 'BossRoom3'), 나, ['루미'], 5, 0);
+    // 작전 이름은 리포트 상한(100자)까지만 준다
+    await 회차넣기(늦은, 손모델, await 작전넣기('긴'.repeat(120)), ['루미', '루미', '루미'], 2, 1);
     // 다른 빌드의 회차는 정답지가 아니다
     await 회차넣기(늦은, await 모델넣기(await 빌드넣기('60'), 'BossRoom3'), 나, ['루미'], 10, 10);
     expect((await 읽기(await 요청넣기({ funQa: true }))).json()).toEqual({
@@ -104,6 +110,7 @@ describe.skipIf(연결 === undefined)('fun QA 정답지 통로', () => {
       best: [
         { scene: 'BossRoom3', players: 1, plan: 'plant_first', runs: 5, clear: 0.6 },
         { scene: 'BossRoom3', players: 2, plan: 'best_upgrade_focus_lumi', runs: 4, clear: 0.25 },
+        { scene: 'BossRoom3', players: 3, plan: '긴'.repeat(100), runs: 2, clear: 0.5 },
       ],
     });
   });
