@@ -111,12 +111,25 @@ export interface 잴건 {
   파일?: string;
 }
 
-/** 글 둘의 판정을 견준다 — 고치기 전 기대값이 하나도 빠지거나 바뀌지 않았나(더한 것은 괜찮다) · 확인 문장이 줄지 않았나 · 보류를 켜거나 끄지 않았나 */
+/** 뒤 보류가 앞 보류에 없는 것을 하나라도 담나 — 판정읽기의 보류는 파일 안 선언마다 held 사유를 ' ⟂ ' 로 이은 글이고 held 없는 선언은 빈 칸이다 */
+function 보류켬(앞: string, 뒤: string): boolean {
+  const 사유들 = (글: string) => 글.split(' ⟂ ').filter((x) => x !== '');
+  const 남은 = 사유들(앞);
+  return 사유들(뒤).some((h) => {
+    const i = 남은.indexOf(h);
+    if (i < 0) return true;
+    남은.splice(i, 1);
+    return false;
+  });
+}
+
+/** 글 둘의 판정을 견준다 — 고치기 전 기대값이 하나도 빠지거나 바뀌지 않았나(더한 것은 괜찮다) · 확인 문장이 줄지 않았나 · 보류를 켜지 않았나 */
 function 판정견주기(앞글: string | null, 뒤글: string | null): 걸린까닭[] {
   const 앞 = 앞글 === null ? null : 판정읽기(앞글);
   const 뒤 = 뒤글 === null ? null : 판정읽기(뒤글);
-  // 보류를 켜면 그 케이스를 건너뛰어 앞을 막던 케이스를 꺼 버릴 수 있다 — 사람이 본다
-  if (앞 === null || 뒤 === null || 앞.보류 !== 뒤.보류) return ['NOT_MEASURED'];
+  // 보류를 켜거나 사유를 바꾸면 그 케이스를 건너뛰어 앞을 막던 케이스를 꺼 버릴 수 있다 — 사람이 본다.
+  // 끄는 것은 그 케이스가 다시 실행되는 쪽이라 잰다 — 남은 Fail 수정이 held 를 뗀다(작성-케이스 "남은 Fail 수정")
+  if (앞 === null || 뒤 === null || 보류켬(앞.보류, 뒤.보류)) return ['NOT_MEASURED'];
   const 남은 = [...뒤.기대값];
   const 다있나 = 앞.기대값.every((v) => {
     const i = 남은.indexOf(v);

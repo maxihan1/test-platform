@@ -29,7 +29,9 @@ export { 테스트고침싣는손, 요약되받기 } from './authoring-test-fix.
  */
 export async function 실패trace받기(서버: 서버, 것: { id: number; params?: unknown }, 자료: string): Promise<number> {
   let 받음 = 0;
-  for (const x of [...(화면이맞음읽기(것) ?? []), ...(테스트고침읽기(것)?.cases ?? [])]) {
+  // 남은 Fail 수정은 작성 중 Fail 이라 실행 번호가 없다 — 받을 trace 가 없다
+  const 건들 = [...(화면이맞음읽기(것) ?? []), ...(테스트고침읽기(것)?.cases ?? [])].flatMap((x) => (x.runId === undefined ? [] : [{ ...x, runId: x.runId }]));
+  for (const x of 건들) {
     const 길 = `/authoring/requests/${String(것.id)}/trace?runId=${String(x.runId)}&tcId=${encodeURIComponent(x.tcId)}`;
     const 못받음 = (까닭: string) => console.error(`[작성] ${String(것.id)}번 — RUN ${String(x.runId)} ${x.tcId} 의 실패 trace 를 못 받았다: ${까닭}`);
     try {
