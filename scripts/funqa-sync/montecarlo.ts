@@ -129,6 +129,18 @@ export function 팀클리어율(기본: 모델, 장면: string, 판들: readonly
   return 이김 / 회수;
 }
 
+/**
+ * 1P 작전 파일의 정책 — 휴리스틱 결과(--heuristic --out 의 맵작전)면 모델 파일 이름(stages/<맵>_lumi.json)의 맵 작전을, 아니면 정책을 쓴다.
+ * 실제 플레이(real.ts) · 싱크(sync.ts)가 휴리스틱이 선택한 작전을 옮겨 적지 않고 그대로 쓴다(FQS-F4-01). 그 맵 작전이 없으면 오류로 멈춘다
+ */
+export function 맵정책(작전: { 정책?: 규칙[]; 맵작전?: Record<string, { 정책: 규칙[] }> }, 모델파일: string): 규칙[] {
+  if (작전.맵작전 === undefined) return 작전.정책 ?? [];
+  const 맵 = basename(모델파일).replace(/_lumi\.json$/, '');
+  const 정책 = 작전.맵작전[맵]?.정책;
+  if (정책 === undefined) throw new Error(`휴리스틱 결과에 ${맵} 작전이 없습니다(있는 맵: ${Object.keys(작전.맵작전).join(' · ')})`);
+  return 정책;
+}
+
 /** --teams 글 — 쉼표로 팀, + 로 고양이. 모르는 고양이면 오류로 멈춘다 */
 export function 팀글읽기(글: string): string[][] {
   return 글.split(',').map((t) => {
