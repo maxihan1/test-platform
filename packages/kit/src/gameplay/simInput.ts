@@ -60,8 +60,8 @@ export interface 모델 {
   아이템: Record<string, 아이템>;
   회복: Record<string, 회복수단>;
   재화: { 시작: number; 초당: number; 줍기: boolean; 줍는거리: number };
-  /** 종류별 — 판에서 잰 종류마다 손 시간(없는 종류는 행동초). 입력 파일에는 못 적는다 */
-  손: { 행동초: number; 종류별?: Partial<Record<행동종류, number>> };
+  /** 종류별 — 판에서 잰 종류마다 손 시간(없는 종류는 행동초). 차례별 — 캐릭터마다 그 종류 n번째 시도의 손 시간 · 됨 · 걷기 속도(싱크 예측이 한 기록의 손을 순서대로 쓴다 · 안 됨이면 그 시간만 쓰고 효과 없이 · 다 쓰면 종류별). 입력 파일에는 못 적는다 */
+  손: { 행동초: number; 종류별?: Partial<Record<행동종류, number>>; 차례별?: Partial<Record<행동종류, readonly { 초: number; 됨: boolean; 걷기속도?: number }[]>> };
   /** 처치 — 재현 비교가 판에서 올라간 처치 수와 견준다(판 값이 누적이든 웨이브마다 0 으로 돌아가든) */
   볼값연결: { 웨이브?: string; 지킬것?: string; 재화?: string; 처치?: string };
   정책들: 규칙[][];
