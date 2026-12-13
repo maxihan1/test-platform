@@ -2,7 +2,7 @@
 // authoring-game-watch 가 300줄을 넘어 떼어 냈다
 import { Game } from 'control-cli';
 
-import { type 자리, type 칸정보, type 표본, 엔진것, 이름만, 틀칸, 화면그림인가 } from './authoring-game-watch-report.js';
+import { type 자리, type 칸정보, type 표본, 엔진것가르기, 이름만, 틀칸, 화면그림인가 } from './authoring-game-watch-report.js';
 
 /** 한 번 보고 쉬는 시간 — 조작 도우미의 명령이 밀리지 않게 */
 const 간격ms = 500;
@@ -148,7 +148,9 @@ async function 알아두기(game: Game, [이름, 주소]: readonly [string, stri
 
 /** 그 오브젝트의 게임 컴포넌트와 값이 있는 칸 — 칸 이름이 곧 「이것이 무엇인가」의 단서다 */
 async function 알아본다(game: Game, 주소: string): Promise<칸정보[string]> {
-  const 컴포넌트 = (await game.components(주소)).filter((c) => !엔진것.test(c.type)).slice(0, 6);
+  const 목록 = await game.components(주소);
+  const 엔진것 = 엔진것가르기(목록);
+  const 컴포넌트 = 목록.filter((c) => !엔진것(c.type)).slice(0, 6);
   const 칸: string[] = [];
   for (const c of 컴포넌트) {
     const m = await game.members(주소, c.name);

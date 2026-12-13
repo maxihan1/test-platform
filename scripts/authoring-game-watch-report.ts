@@ -24,8 +24,16 @@ const 길점 = 8;
 // 펼치기 · 판 돌리기도 쓴다 — 지켜보기(판 돌리기를 부른다)에 두면 import 가 고리를 돈다
 /** 네트워크 틀(Netcode)이 모든 컴포넌트에 물려준 칸 — 게임 값이 아니다 */
 export const 틀칸 = /^(?:m_TargetIdBeingSynchronized|m_VarInit|IsLocalPlayer|IsOwner|IsOwnedByServer|IsServer|IsClient|IsHost|IsSpawned|HasAuthority|NetworkObjectId|OwnerClientId|NetworkBehaviourId.*|ServerIsHost|IsSessionOwner|HasNetworkObject|IsDestroying|enabled|isActiveAndEnabled)$/;
-// ControlCli. 는 테스트 도구 SDK 부품(ControlCliId · ControlCliAxes)이라 게임 값이 아니다 — Id 하나로 값 줄을 요구받았다(2026-11-27 CGP Lobby · MenuCamera)
-export const 엔진것 = /^(?:UnityEngine|UnityEditor|Unity\.|TMPro|Cinemachine|DG\.|ControlCli\.)/;
+/**
+ * 오브젝트 하나의 컴포넌트 목록 → 엔진 · 도구 부품인가. 이름 접두사로 가르면 게임 코드(Unity.BossRoom.*)까지 엔진이 됐다(BRMO #16830) — 엔진마다 SDK 가 주는 형태로 가른다.
+ * Unity — type 은 전체 이름이고 오브젝트마다 UnityEngine.Transform 이 붙는다. 엔진 본체(UnityEngine · UnityEditor)와 테스트 도구 SDK(ControlCli — Id 하나로 값 줄을 요구받았다, 2026-11-27 CGP)만 뺀다.
+ *   패키지(Unity.Netcode · TMPro)는 이름만으로 게임 코드와 못 가르고 IL2CPP 빌드는 빌드 데이터에 게임 코드 목록도 없어 게임 것으로 둔다 — 게임 값을 놓치는 것보다 낫다(2026-12-13 사용자)
+ * Godot — 스크립트는 type 이 res:// 경로, 스크립트 없는 내장 노드는 점 없는 클래스 이름이다. res://addons/ 는 도구(테스트 SDK 포함), 그 밖 res:// 만 게임 것이다
+ */
+export function 엔진것가르기(목록: readonly { type: string }[]): (type: string) => boolean {
+  const godot = 목록.some((c) => c.type.startsWith('res://')) || !목록.some((c) => c.type.includes('.'));
+  return godot ? (t) => !t.startsWith('res://') || t.startsWith('res://addons/') : (t) => /^(?:UnityEngine|UnityEditor|ControlCli)\./.test(t);
+}
 
 export const 이름만 = (경로: string): string => 경로.split('/').pop()!.replace(/\[-?\d+\]$/, '');
 /** 화면 그림(HUD · 창) 아래 것 — 판에서 움직이는 것이 아니다 */
