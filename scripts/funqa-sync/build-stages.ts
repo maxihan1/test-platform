@@ -179,6 +179,21 @@ export function 세계글고치기(글: string): string {
       for (const e of 산적()) {
         if (e.기절 > 0) e.기절 -= 칸초;`],
     ['if (t.자람 > 0) { t.자람 -= 칸초; continue; }', 'if (t.자람 > 0) { t.자람 -= 칸초; continue; }\n        if (t.기절끝 > 지금 && 지금 >= t.기절시작) continue;'],
+    // Blaster 는 한 번에 쏘는 여러 발(ShotNum)을 모두 지금 노리는 적 하나(CurTarget)에 쏜다(BlasterAttackAction AttackCo · PlantAI SpawnAttackOnServer).
+    // 맞기 전에 그 적이 죽으면 남은 탄은 옆 적으로 튄다(BlasterProjectile TryBounce). 그래서 한 발씩 다음 적에게 넘긴다
+    // ponytail: 튀는 반경 5 는 안 따진다. 사거리 안 다음 적으로 넘긴다. 탄이 멀리 튀어 빗나가는 일이 싱크를 깨면 그때 넣는다
+    ['.sort((a, b) => 먼저얼림(a) - 먼저얼림(b) || 남은(a) - 남은(b)).slice(0, l.타깃수);',
+      `.sort((a, b) => 먼저얼림(a) - 먼저얼림(b) || 남은(a) - 남은(b)).slice(0, m.설치물종류[t.종류].한적에 ? undefined : l.타깃수);
+        if (m.설치물종류[t.종류].한적에) {
+          const 후보 = 대상들.splice(0);
+          const 이번 = new Map();
+          for (let n = 0; n < l.타깃수; n += 1) {
+            const e = 후보.find((x) => 날아감(x) + (이번.get(x.번호) ?? 0) < x.체력);
+            if (e === undefined) break;
+            대상들.push(e);
+            이번.set(e.번호, (이번.get(e.번호) ?? 0) + l.공격력);
+          }
+        }`],
     ['        else 지갑[0] += 보상;\n',
       `        else 지갑[0] += 보상;
         const 소 = m.적종류[e.종류].죽으면소환;
@@ -235,6 +250,8 @@ function 만들기(): void {
   // 맵별 BreakTimes(인원수별 쉬는 시간) — 실제 플레이 기록의 쉬는시간을 옮겨 적는다. 없는 맵은 1인 값으로 흘린다
   const 쉬는표 = JSON.parse(readFileSync(join(자료, 'stages/break-times.json'), 'utf8')).장면 as Record<string, number[]>;
   // 식물끼리 간격 — 두 미리보기 캡슐(Blaster ColRange 1.4)이 겹치면 못 심는다. 세계 코드 놓을수있나가 이 반경을 쓴다
+  // Blaster 의 레벨별 타깃수(1 · 2 · 2 · 3 · 3)는 빌드 ShotNum 이다. 서로 다른 적 수가 아니라 한 적에게 쏘는 발 수다(TargetNum 0 · 세계글고치기 참고)
+  const 설치물종류 = { ...W.설치물종류, Blaster: { ...W.설치물종류.Blaster, 한적에: true } };
   const 설치물둘레 = { 반경: 식물반지름 * 2, 근거: `PlantPreview 캡슐 겹침 · ColRange ${식물반지름} + ${식물반지름} (실제 놓기 133건 중 127건)` };
   for (const [파일, 장면, 이름, 접두] of 맵들) {
     const A = JSON.parse(readFileSync(join(자료, `stages/calc/${파일}.json`), 'utf8')) as 계산;
@@ -247,7 +264,7 @@ function 만들기(): void {
       const 큰유령보스 = { ...W.적종류.큰유령보스, 끝초당피해: 0.5, 공격간격: Number(보스원본.AttackTime) + 0.3, 보스: true, 기절스킬: { 표식초: 술.MarkDuration, 쓰기: 술.Uses.map((u) => ({ 초: u.TimeAfterSpawn, 수: u.TargetCount, 기절초: u.StunDuration })) } };
       // 1스테이지 출현은 실측(차례대로 1.52초)이 출현기 순서와 같아 그대로 두고 보스만 목록 끝 뒤로 옮긴다
       const 웨이브 = (W.웨이브 as { 출현: 출현[] }[]).map((w) => ({ ...w, 출현: w.출현.map((o) => (o.종류 === '큰유령보스' ? { ...o, 처음초: 보스출현초(w.출현.filter((x) => x.종류 !== '큰유령보스')) } : o)) }));
-      writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델: { ...W, 세계글, 설치물둘레, 맵: { 파일, 장면, 이름 }, 적종류: { ...W.적종류, 큰유령보스 }, 웨이브, ...(쉬는표[장면] ? { 쉬는초인원별: 쉬는표[장면] } : {}) } }));
+      writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델: { ...W, 세계글, 설치물둘레, 설치물종류, 맵: { 파일, 장면, 이름 }, 적종류: { ...W.적종류, 큰유령보스 }, 웨이브, ...(쉬는표[장면] ? { 쉬는초인원별: 쉬는표[장면] } : {}) } }));
       console.log(`${이름}(${장면}) 1스테이지 보정 모델 + 보스 규칙`);
       continue;
     }
@@ -280,7 +297,7 @@ function 만들기(): void {
     const 격 = 장면격자[장면];
     if (격 === undefined) throw new Error(`${장면} 격자가 tests/cat/helpers/grid.helper.ts 에 없다`);
     const 자리후보 = 자리후보만들기(격, A.길, A.지킬것.자리, W.설치물둘레.반경, (막기표[장면] ?? []).map((x) => x.모양), 식물반지름);
-    const 모델: Record<string, unknown> = { ...W, 세계글, 설치물둘레, 맵: { 파일, 장면, 이름 }, 곳: A.곳, 길: A.길, 지킬것: { ...W.지킬것, 자리: A.지킬것.자리 }, 담당: A.지킬것.자리, 캐릭터: { ...W.캐릭터, 자리: A.캐릭터.자리 }, 재화: { ...W.재화, 시작: A.재화.시작 }, 적종류, 웨이브, 자리후보, ...(쉬는표[장면] ? { 쉬는초인원별: 쉬는표[장면] } : {}) };
+    const 모델: Record<string, unknown> = { ...W, 세계글, 설치물둘레, 설치물종류, 맵: { 파일, 장면, 이름 }, 곳: A.곳, 길: A.길, 지킬것: { ...W.지킬것, 자리: A.지킬것.자리 }, 담당: A.지킬것.자리, 캐릭터: { ...W.캐릭터, 자리: A.캐릭터.자리 }, 재화: { ...W.재화, 시작: A.재화.시작 }, 적종류, 웨이브, 자리후보, ...(쉬는표[장면] ? { 쉬는초인원별: 쉬는표[장면] } : {}) };
     for (const k of ['근거_출현', '근거_자리']) delete 모델[k];
     모델.근거_맵 = `계산 파일 calc/${파일}.json(맵 값) + rules_code2_lumi.json(게임 규칙) · 출현은 게임 출현기처럼 목록을 돌며(SpawnInverval · SpawnDelay) · 끝 피해 0.5/1 · 처치 고기 1 · 자리후보 격자 짝수 칸 중 심기 금지 충돌체(plant-blocking.json)와 안 겹치는 ${자리후보.length}곳 · 적 규칙(공격 간격 · 죽으면 소환 · 보스 식물 기절)은 monster-rules.md`;
     writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델 }));

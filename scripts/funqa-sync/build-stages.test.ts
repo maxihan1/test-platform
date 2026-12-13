@@ -129,6 +129,20 @@ describe('세계글고치기', () => {
     for (let n = 0; n <= 600 && 첫 < 0; n += 1) { 세.흘리기(n / 10, 0, 0); if (세.적들().length > 0) 첫 = n / 10; }
     expect(첫).toBeGreaterThan(본.웨이브[0]!.쉬는초);
   });
+  it('한적에 식물(Blaster)은 레벨 타깃수만큼의 탄을 한 적에게 모두 쏜다 · 아니면 서로 다른 적에게 한 발씩', () => {
+    const 룰 = JSON.parse(readFileSync(new URL('./data/rules_code2_lumi.json', import.meta.url), 'utf8')).모델.세계글 as string;
+    const 본 = JSON.parse(readFileSync(new URL('./data/stages/winter_lumi.json', import.meta.url), 'utf8')).모델 as 모델;
+    const 처치초 = (한적에: boolean) => {
+      const 세 = 세계만들기({ ...본, 세계글: 세계글고치기(룰), 재화: { ...본.재화, 시작: 999 }, 설치물종류: { ...본.설치물종류, Blaster: { ...본.설치물종류.Blaster!, 한적에 } as 모델['설치물종류'][string] },
+        적종류: { ...본.적종류, 단단: { 이름: '단단', 체력: 600, 속도: 1, 닿으면피해: 0, 끝초당피해: 0.5, 보상: 1 } }, 웨이브: [{ 보스: false, 이름: '시험', 쉬는초: 1, 출현: [{ 종류: '단단', 수: 1, 간격: 0, 길: '왼', 처음초: 0 }] }] } as 모델);
+      expect(세.놓기('Blaster', 6.87, 3.74, true)).toBe(true);
+      for (let i = 0; i < 3; i += 1) 세.키우기(세.설치물들()[0]!.번호);
+      for (let n = 0; n < 600; n += 1) { 세.흘리기(n / 10, 0, 0); if (n > 20 && 세.적들().length === 0) return n / 10; }
+      return Infinity;
+    };
+    expect(처치초(true)).toBeLessThan(6);
+    expect(처치초(false)).toBeGreaterThan(12);
+  });
   it('고칠 자리가 없으면 던진다', () => {
     expect(() => 세계글고치기('다른 세계 코드')).toThrow('고칠 자리');
   });
