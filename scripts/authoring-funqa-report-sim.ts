@@ -44,7 +44,7 @@ function 칸줄(칸: 칸결과, 실제: 시뮬실제 | undefined): 시뮬칸 | n
   };
 }
 
-/** 모든 칸이 건너뛴 칸(최선 없음)이면 그 칸은 cells 에 없다 — 화면이 "건너뛴 칸" 안내를 낸다. 실제들은 맵 키마다 1P 칸의 실제 플레이 결과, 배움은 게임 규칙 배우기 결과다(결정 48) */
+/** 모든 칸이 건너뛴 칸(최선 없음)이면 그 칸은 cells 에 없다 — 화면이 "건너뛴 칸" 안내를 낸다. 실제들은 칸 키(`<맵>@<n>P`)마다 실제 플레이 결과, 배움은 게임 규칙 배우기 결과다(결정 48) */
 export function 시뮬상세만들기(결과들: readonly 맵결과[], 실제들: ReadonlyMap<string, 시뮬실제> = new Map(), 배움?: 시뮬배움): 시뮬상세 {
   return {
     maps: 결과들.slice(0, 상.맵).map((r) => ({
@@ -53,7 +53,7 @@ export function 시뮬상세만들기(결과들: readonly 맵결과[], 실제들
       base: r.지킬것.자리,
       paths: r.길.slice(0, 상.길).map((g) => ({ name: g.이름, points: g.점들.slice(0, 상.점) })),
     })),
-    cells: 결과들.slice(0, 상.맵).flatMap((r) => r.칸들.flatMap((칸) => { const 줄 = 칸줄(칸, 칸.인원 === 1 ? 실제들.get(r.맵) : undefined); return 줄 === null ? [] : [줄]; })),
+    cells: 결과들.slice(0, 상.맵).flatMap((r) => r.칸들.flatMap((칸) => { const 줄 = 칸줄(칸, 실제들.get(`${r.맵}@${칸.인원}P`)); return 줄 === null ? [] : [줄]; })),
     ...(배움 === undefined ? {} : { learn: 배움 }),
   };
 }

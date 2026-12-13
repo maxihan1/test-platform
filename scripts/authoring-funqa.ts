@@ -10,7 +10,7 @@ import { type 맵선택지, 펀QA선택지만들기 } from '../apps/admin/src/au
 import { 결과걸림, 엔진걸림 } from './authoring-funqa-check.js';
 import { type 설계, type 선택, 선택파일, 설계파일, 설계폴더, 읽기, 입력걸림, 파일없는맵 } from './authoring-funqa-design.js';
 import { type 펀QA작전, 원래측정 } from '../apps/admin/src/authoring/funQaPlan.js';
-import { 따라갈쓰기, 못함, 실제마감ms, 실제읽기, 실제할칸들, 실제프롬프트, 작전만들기, 작전칸들 } from './authoring-funqa-real.js';
+import { 따라갈쓰기, 못함, 실제마감ms, 실제읽기, 실제할칸들, 실제프롬프트, 저장할작전, 작전만들기, 작전칸들, 할칸키 } from './authoring-funqa-real.js';
 import { 규칙확인, 확인표지 } from './authoring-funqa-learn-flow.js';
 import { 규칙걸림, 배움만들기, 싱크재기, 측정작전쓰기 } from './authoring-funqa-learn.js';
 import { 정답지비교, 정답지싱크재기 } from './authoring-funqa-ref.js';
@@ -237,39 +237,40 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   // 검사 명령은 걸린 곳을 " / " 로 이어 한 줄로 찍는다 — 곳마다 나눠야 건수와 앞 세 곳이 맞다
   const 결과틀림 = 결과줄.flatMap((x) => x.split(' / '));
   if (결과틀림.length > 0) o.알린다(`fun QA 결과 · 기준선 검사에 걸린 곳 ${결과틀림.length}건 — 리포트 주의에 적는다: ${결과틀림.slice(0, 5).join(' / ')}`);
-  // 1P 로 클리어한 맵만 최선 작전으로 한 번 실제 플레이한다(2026-12-08 사용자 "1p로 성공 하는 맵만 우선"). 작전은 플레이를 안 해도 저장한다 — [리포트]에서 실제 플레이만 다시 한다
+  // 시뮬이 클리어한 칸(맵 × 인원)만 최선 작전으로 한 번 실제 플레이한다(2026-12-13 사용자 "1P~4P 모두"). 작전은 플레이를 안 해도 저장한다 — [리포트]에서 실제 플레이만 다시 한다
   const 할 = 실제할칸들(실행.결과들);
   let 작전: 펀QA작전 | null = null;
   try {
     if (할.length > 0) 작전 = 작전만들기(o.자료, 설, 할);
   } catch (e) {
-    o.알린다(`1P 최선 작전을 저장하지 못했다 — 리포트만 업로드한다: ${e instanceof Error ? e.message : String(e)}`);
+    o.알린다(`최선 작전을 저장하지 못했다 — 리포트만 업로드한다: ${e instanceof Error ? e.message : String(e)}`);
   }
   const 실제들 = new Map<string, 시뮬실제>();
   // [측정]에서 "실제 플레이까지"를 끄면(params.play false) 플레이하지 않는다 — 리포트 칸은 미플레이로 남는다
   const 플레이할 = 할.length > 0 && (o.params as { play?: unknown }).play !== false;
-  if (플레이할 && (typeof o.실제세션 === 'string' || 작전 === null)) for (const c of 할) 실제들.set(c.맵, 못함(typeof o.실제세션 === 'string' ? o.실제세션 : '최선 작전을 만들지 못해 플레이하지 못했습니다'));
+  if (플레이할 && (typeof o.실제세션 === 'string' || 작전 === null)) for (const c of 할) 실제들.set(할칸키(c), 못함(typeof o.실제세션 === 'string' ? o.실제세션 : '최선 작전을 만들지 못해 플레이하지 못했습니다'));
   else if (플레이할 && 작전 !== null && typeof o.실제세션 !== 'string') {
     await o.표지(단계표지.실제);
     // 실제 플레이는 덧붙이는 확인이다 — 여기서 던져도 몇 시간 돈 시뮬 리포트는 올린다
     try {
       const 해시들 = 따라갈쓰기(o.자료, 작전, o.자식);
-      const 플레이 = await o.실제세션(실제프롬프트(o.폴더, o.자료, 작전칸들(작전), 맵이름), 실제마감ms);
+      const 플레이 = await o.실제세션(실제프롬프트(o.폴더, o.자료, 작전칸들(작전), 맵이름), 실제마감ms(할.length));
       if (플레이.멈춤) return { 띄움: 플레이.띄움, 몸: null };
       띄움 = 플레이.띄움;
       // 기록을 읽기 전에 자식을 거둔다 — 마감으로 끊긴 세션이 띄운 조작 도우미가 읽은 뒤에 기록을 쓰거나 PC 를 계속 조작하지 않게
       if (!(await o.거두기())) return { 띄움, 몸: null };
-      for (const c of 할) 실제들.set(c.맵, 실제읽기(o.자료, c.맵, c.웨이브수, 해시들.get(c.맵)));
+      for (const c of 할) 실제들.set(할칸키(c), 실제읽기(o.자료, 할칸키(c), c.웨이브수, 해시들.get(할칸키(c))));
     } catch (e) {
       const 왜 = `실제 플레이를 준비하지 못했습니다: ${e instanceof Error ? e.message : String(e)}`;
-      for (const c of 할) if (!실제들.has(c.맵)) 실제들.set(c.맵, 못함(왜));
+      for (const c of 할) if (!실제들.has(할칸키(c))) 실제들.set(할칸키(c), 못함(왜));
     }
   }
   await o.표지(단계표지.리포트);
   const 리포트 = 리포트만들기(실행.결과들, 설, 맵이름, o.접두사, 실제들, await 정답지비교(o.통로, o.자료, 고른, 확인.배움, 지도.글, () => 검사실행(o.자료, '정답지', o.자식, o.임시), o.알린다), 결과틀림);
   const 검 = 리포트검사(리포트, o.접두사);
-  // 작전은 끝내기 본문 상한(413) · 모양 거절이면 authoring-io-reject 가 이 칸만 빼고 다시 보낸다 — 리포트는 남는다
-  return { 띄움, 몸: '까닭' in 검 ? { status: 'FAILED', error: `fun QA 리포트 형태가 틀렸다(코드 결함) — ${검.까닭}` } : { status: 'DONE', result: { funQa: 검.리포트, ...(작전 === null ? {} : { funQaPlans: 작전 }) } } };
+  // 작전은 200KB 를 넘으면 인원 많은 칸부터 뺀다. 끝내기 본문 상한(413) · 모양 거절이면 authoring-io-reject 가 이 필드만 빼고 다시 보낸다 — 리포트는 남는다
+  const 저장 = 작전 === null ? null : 저장할작전(작전);
+  return { 띄움, 몸: '까닭' in 검 ? { status: 'FAILED', error: `fun QA 리포트 형태가 틀렸다(코드 결함) — ${검.까닭}` } : { status: 'DONE', result: { funQa: 검.리포트, ...(저장 === null ? {} : { funQaPlans: 저장 }) } } };
 }
 
 // AI · 자식 프로세스의 검사 명령 — `npx tsx scripts/authoring-funqa.ts <자료 폴더> 설계|결과`. 마지막 줄이 "<무엇> 맞음" 이거나 "<무엇> 틀림 — …" 이다
