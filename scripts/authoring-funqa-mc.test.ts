@@ -7,7 +7,7 @@ import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
 import type { 시뮬배움 } from '../apps/admin/src/authoring/funQaSim.js';
 import { 리포트만들기 } from './authoring-funqa-report.js';
 import { type 손표본, 몬테실행, 손파일, 손표본읽기, 측정폴더 } from './authoring-funqa-mc.js';
-import { 캐릭터작전만들기, 맵시뮬, 탐색값, 틀만들기 } from './authoring-funqa-sim.js';
+import { 캐릭터작전만들기, 맵시뮬, 몬테씨, 탐색값, 틀만들기 } from './authoring-funqa-sim.js';
 import { 맵, 설계본, 자료만들기, 자료지우기 } from './authoring-funqa.fixture.js';
 
 afterAll(자료지우기);
@@ -76,3 +76,28 @@ describe('fun QA 몬테카를로 (결정 48)', () => {
     expect(리포트만들기([없이], 설, [], 'TST').summary).toContain('지도 값으로 시뮬레이션했습니다');
   });
 });
+
+describe('2P 이상 칸의 최선 팀 (#16831)', () => {
+  const d = 자료만들기();
+  const 설 = 설계본({ 캐릭터들: [...설계본().캐릭터들, { 이름: '나', 걷기속도: 0.2, 공격: { 사거리: 1, 공격력: 1, 간격: 5 }, 근거: ['stage:캐릭터'] }] });
+  const 판들 = [{ 맵, 행동들: [손(0.5), 손(0.6), 손(0.7)] }];
+  const 결과 = 맵시뮬(d, 설, 맵, [1, 2], undefined, 판들);
+
+  it('작은 팀이 이긴 조합을 품은 큰 팀도 건너뛰지 않고 계산해, 2P 칸의 값이 약한 팀만으로 정해지지 않는다(#16831 메리 크리스마스 1P 97% · 3P 12%)', () => {
+    const [한, 둘] = 결과.칸들;
+    expect(한!.최선).toMatchObject({ 팀: ['가'], 이김: true });
+    expect(둘!.팀들.filter((t) => t.건너뜀 !== undefined)).toEqual([]);
+    expect(둘!.최선!.팀).toContain('가');
+    expect(둘!.몬테!.이김).toBeGreaterThanOrEqual(한!.몬테!.이김);
+  });
+
+  it('칸의 최선은 순위 상위 몇 팀 가운데 몬테카를로로 가장 많이 이긴 팀이다', () => {
+    const 둘 = 결과.칸들[1]!;
+    const 후보 = 둘.팀들.filter((t) => t.작전 !== undefined).sort((x, y) => Number(y.이김) - Number(x.이김) || y.견고 - x.견고 || (x.배수 ?? 999) - (y.배수 ?? 999) || y.점 - x.점).slice(0, 탐색값.몬테후보);
+    const t = 틀만들기(d, 설, 맵);
+    const 이긴수 = 후보.map((c) => 몬테실행(t.m, 맵, 판들, 탐색값.몬테, 몬테씨(맵, 2), 설.캐릭터들[0]!.걷기속도, (m, 배) => c.팀.map((x, k) => { const a = 캐릭터작전만들기(t, m, x, c.작전![k]!); return { ...a, 걷기속도: a.걷기속도 * 배 }; })).이김);
+    expect(둘.몬테!.이김).toBe(Math.max(...이긴수));
+    expect(둘.최선!.팀).toEqual(후보[이긴수.indexOf(Math.max(...이긴수))]!.팀);
+  });
+});
+

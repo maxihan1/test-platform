@@ -10,7 +10,7 @@ import { type 설계, type 선택, 모델만들기, 선택파일, 설계파일, 
 import { type 몬테결과, type 손표본, 몬테실행, 손표본읽기 } from './authoring-funqa-mc.js';
 
 /** 판 수 · 걸음 수의 정본 — 12-08 CAT 시험(mc-best)과 같은 값. 몬테는 칸의 최선 작전을 도우미 실력 분포로 실행하는 회차 수다(결정 48 · 사람 싱크 도구와 같은 1000) */
-export const 탐색값 = { 무작위: 120, 오를씨앗: 4, 오를최대: 120, 참을걸음: 40, 견고수: 50, 배수씨앗: 3, 비교무작위: 20, 비교걸음: 60, 비교견고: 30, 견고문턱: 0.8, 배수상한: 128, 몬테: 1000 } as const;
+export const 탐색값 = { 무작위: 120, 오를씨앗: 4, 오를최대: 120, 참을걸음: 40, 견고수: 50, 배수씨앗: 3, 비교무작위: 20, 비교걸음: 60, 비교견고: 30, 배수상한: 128, 몬테: 1000, 몬테후보: 3 } as const;
 
 const 역할들 = ['공격수', '심기', '둘다'] as const;
 type 역할 = (typeof 역할들)[number];
@@ -63,7 +63,6 @@ export const 팀들 = (이름들: readonly string[], n: number): string[][] => {
   쌓기([], 0);
   return 들;
 };
-const 품나 = (작은: readonly string[], 큰: readonly string[]): boolean => { const 남 = [...큰]; return 작은.every((c) => { const i = 남.indexOf(c); if (i < 0) return false; 남.splice(i, 1); return true; }); };
 export const 점수 = (r: 여럿결과): number => (r.이김 ? 1000 + (r.웨이브.at(-1)?.끝지킬것 ?? 0) : r.웨이브.length * 10 + ((r.짐?.초 ?? 0) - (r.웨이브.at(-1)?.끝초 ?? 0)) / 100);
 
 export function 틀만들기(자료: string, 설: 설계, 맵: string): 틀 {
@@ -147,21 +146,24 @@ export function 탐색기(t: 틀, 씨앗: string) {
   return { 무작위작전, 흔들기, 실행, 오르기, 견고재기, 화력 };
 }
 
+/** 몬테카를로 씨앗 — 칸의 후보 팀이 같은 씨앗을 써야 운이 아니라 작전 차이로 갈린다 */
+export const 몬테씨 = (맵: string, n: number): number => 씨수(`몬테:${맵}:${n}`);
+
 const 순위 = (x: 팀결과, y: 팀결과): number => Number(y.이김) - Number(x.이김) || y.견고 - x.견고 || (x.배수 ?? 999) - (y.배수 ?? 999) || y.점 - x.점;
 
-/** 맵 하나 — 작은 인원부터. 작은 팀이 견고문턱 이상으로 이긴 조합을 품은 큰 팀은 건너뛴다("이김(추정)") */
+/**
+ * 맵 하나 — 인원마다 팀을 모두 찾는다. 작은 팀이 이긴 조합을 품은 큰 팀을 건너뛰던 것은 뺐다(#16831).
+ * 건너뛴 큰 팀은 작전이 없어 칸의 최선 · 몬테카를로 후보에서 빠지고, 약한 팀만 남아 2P 이상 칸의 클리어율이 1P 보다 낮게 나왔다
+ */
 export function 맵시뮬(자료: string, 설: 설계, 맵: string, 인원들: readonly number[], 알린다: (글: string) => void = () => undefined, 손판들: 손표본['판들'] = []): 맵결과 {
   const t = 틀만들기(자료, 설, 맵);
   const s = 탐색기(t, `${맵}:${JSON.stringify(설)}`);
   const 이름들 = 설.캐릭터들.map((c) => c.이름);
-  const 견고이긴: string[][] = [];
   const 칸들: 칸결과[] = [];
   const 역할글 = (구성: readonly string[], a: 작전[]) => a.map((x, k) => ({ 캐릭터: 구성[k]!, 역할: x.역할, 설치물: t.조합들[x.조합]!.join('+'), 담당: x.담당 < 0 ? '지킬것' : t.길이름[x.담당]! }));
   for (const n of [...인원들].sort((a, b) => a - b)) {
     const 결과들: 팀결과[] = [];
     for (const 구성 of 팀들(이름들, n)) {
-      const 작은 = 견고이긴.find((x) => x.length < n && 품나(x, 구성));
-      if (작은 !== undefined) { 결과들.push({ 인원: n, 팀: 구성, 이김: true, 견고: 0, 배수: null, 점: 0, 무작위승률: 0, 무작위최고점: 0, 최선웨이브: t.m.웨이브.length, 짐: null, 실행수: 0, 역할: [], 건너뜀: `${작은.join('+')} 가 이미 견고하게 이김` }); continue; }
       let 수 = 0;
       const 판들: 판[] = [];
       for (let i = 0; i < 탐색값.무작위; i += 1) { const a = 구성.map(() => s.무작위작전(n === 1)); const r = s.실행(구성, a); 판들.push({ a, 점: 점수(r), 이김: r.이김 }); 수 += 1; }
@@ -169,7 +171,6 @@ export function 맵시뮬(자료: string, 설: 설계, 맵: string, 인원들: r
       const 가장 = 상위[0]!;
       const 최선 = s.실행(구성, 가장.a);
       const 견고 = 가장.이김 ? s.견고재기(구성, 가장.a, 탐색값.견고수) : 0;
-      if (가장.이김 && 견고 >= 탐색값.견고문턱) 견고이긴.push(구성);
       결과들.push({
         인원: n, 팀: 구성, 이김: 최선.이김, 견고: Math.round(견고 * 100), 배수: s.화력(구성, 상위.slice(0, 탐색값.배수씨앗).map((x) => x.a)), 점: 가장.점,
         무작위승률: Math.round((판들.filter((p) => p.이김).length / 판들.length) * 1000) / 10, 무작위최고점: Math.max(...판들.map((p) => p.점)),
@@ -185,8 +186,15 @@ export function 맵시뮬(자료: string, 설: 설계, 맵: string, 인원들: r
 /** 인원마다 가장 좋은 팀(1P 는 캐릭터마다)에서 캐릭터 하나씩 설치물 조합을 모두 고정해 다시 찾아 순위를 낸다 · 가장 좋은 팀의 웨이브 · 행동을 다시 실행해 싣는다 */
 function 칸채우기(t: 틀, s: ReturnType<typeof 탐색기>, 맵: string, n: number, 결과들: 팀결과[], 손판들: 손표본['판들']): 칸결과 {
   const 실제 = 결과들.filter((x) => x.작전 !== undefined).sort(순위);
+  // 팀 순위는 흔든 클리어율(손이 완벽하다고 본 값)이고 칸의 클리어율은 도우미 실력 몬테카를로다. 기준이 달라 순위 1등이 몬테카를로로도 1등이라는 보장이 없어
+  // 상위 몇 팀에 몬테카를로를 실행해 가장 많이 이긴 팀을 칸의 최선으로 한다(#16831). 팀마다 1000회면 시뮬레이션이 너무 길어져 상위만 본다(결정 48)
+  const 몬테들 = 손판들.length === 0 ? [] : 실제.slice(0, 탐색값.몬테후보).map((팀) => ({ 팀, 몬테: 몬테실행(t.m, 맵, 손판들, 탐색값.몬테, 몬테씨(맵, n), t.설.캐릭터들[0]!.걷기속도,
+    (m, 배) => 팀.팀.map((c, k) => { const x = 캐릭터작전만들기(t, m, c, 팀.작전![k]!); return { ...x, 걷기속도: x.걷기속도 * 배 }; })) }));
+  const 고른 = 몬테들.reduce<(typeof 몬테들)[number] | undefined>((a, x) => (a === undefined || x.몬테.이김 > a.몬테.이김 ? x : a), undefined);
+  const 최선팀 = 고른?.팀 ?? 실제[0];
+  const 몬테 = 고른?.몬테 ?? null;
   const 식물: 칸결과['식물'] = [];
-  for (const 후보 of n === 1 ? 실제 : 실제.slice(0, 1)) {
+  for (const 후보 of n === 1 ? 실제 : 최선팀 === undefined ? [] : [최선팀]) {
     for (let k = 0; k < n; k += 1) {
       const 내것 = 후보.작전![k]!;
       const 비교 = t.조합들.map((_, c) => {
@@ -203,7 +211,6 @@ function 칸채우기(t: 틀, s: ReturnType<typeof 탐색기>, 맵: string, n: n
       식물.push({ 캐릭터번호: k, 캐릭터: 후보.팀[k]!, 역할: 내것.역할, 순위: 비교 });
     }
   }
-  const 최선팀 = 실제[0];
   const r = 최선팀 === undefined ? null : s.실행(최선팀.팀, 최선팀.작전!);
   const 최선 = 최선팀 === undefined || r === null ? null : {
     팀: 최선팀.팀, 이김: r.이김,
@@ -212,9 +219,6 @@ function 칸채우기(t: 틀, s: ReturnType<typeof 탐색기>, 맵: string, n: n
     배치: 배치(r),
     공유: n === 1 ? null : ((함께) => ({ 이김: 함께.이김, 웨이브: 함께.웨이브.length }))(s.실행(최선팀.팀, 최선팀.작전!, 1, true)),
   };
-  // 팀 선택 · 건너뛰기는 흔든 클리어율(견고) 그대로이고, 칸의 클리어율만 최선 작전 몬테카를로다. 팀마다 1000회면 시뮬레이션이 너무 길어져서다(결정 48)
-  const 몬테 = 최선팀 === undefined || 손판들.length === 0 ? null : 몬테실행(t.m, 맵, 손판들, 탐색값.몬테, 씨수(`몬테:${맵}:${n}`), t.설.캐릭터들[0]!.걷기속도,
-    (m, 배) => 최선팀.팀.map((c, k) => { const x = 캐릭터작전만들기(t, m, c, 최선팀.작전![k]!); return { ...x, 걷기속도: x.걷기속도 * 배 }; }));
   return { 맵, 인원: n, 웨이브수: t.m.웨이브.length, 팀들: 결과들, 식물, 최선, 몬테 };
 }
 
