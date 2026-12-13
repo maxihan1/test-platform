@@ -107,6 +107,14 @@ describe.skipIf(연결 === undefined)('fun QA 측정 · 리포트 통로', () =>
     expect(runs[0]!.id).toBe(도는);
   });
 
+  it('측정 목록의 실제 플레이 수는 1P 클리어 수와 같은 1P 칸만 센다 — 2P 칸을 플레이해도 n/m 이 1P 칸 수를 넘지 않는다', async () => {
+    const r = 리포트(깸);
+    const 둘 = { ...r, stages: [...r.stages, { key: 'stage:Winter@2P', name: '소심한 눈사람 2P', plays: 10, cleared: 5 }], sim: { ...r.sim!, cells: [...r.sim!.cells, 칸('stage:Winter@2P', { actual: 깸 })] } };
+    const 원래 = await 끝난측정({ result: { funQa: 둘 } });
+    const { runs } = (await app.inject({ method: 'GET', url: `/api/authoring/funqa/runs?service=${접두사}` })).json<{ runs: Record<string, unknown>[] }>();
+    expect(runs.find((x) => x.id === 원래)).toMatchObject({ cleared1P: 1, played: 1 });
+  });
+
   it('측정 목록은 실패한 측정의 이유를 error 로, 이어서 측정할 수 있는지를 canResume 으로 싣는다 — [측정]이 [테스트 작성] 상세로 가지 않고 보인다', async () => {
     const 실패 = await 넣기({ status: 'FAILED', params: 측정 });
     await q("UPDATE authoring_request SET error = '설계 검사를 못 실행했다', finished_at = now() WHERE id = $1", [실패]);
