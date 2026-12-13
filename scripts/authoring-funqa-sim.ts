@@ -4,21 +4,23 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { type 규칙, type 모델, type 여럿결과, type 캐릭터작전, 돌리기여럿, 모델규칙, 문턱격자, 문턱넣기 } from '@platform/kit/gameplay';
+import { type 규칙, type 모델, type 여럿결과, type 캐릭터작전, 돌리기여럿, 모델규칙, 문턱격자, 문턱넣기, 캐릭터모델, 휴리스틱고르기 } from '@platform/kit/gameplay';
 
 import { type 설계, type 선택, 모델만들기, 선택파일, 설계파일, 설계폴더, 읽기, 자료안 } from './authoring-funqa-design.js';
 import { type 몬테결과, type 손표본, 몬테실행, 손표본읽기 } from './authoring-funqa-mc.js';
 
 /** 판 수 · 걸음 수의 정본 — 12-08 CAT 시험(mc-best)과 같은 값. 몬테는 칸의 최선 작전을 도우미 실력 분포로 실행하는 회차 수다(결정 48 · 사람 싱크 도구와 같은 1000) */
-export const 탐색값 = { 무작위: 120, 오를씨앗: 4, 오를최대: 120, 참을걸음: 40, 견고수: 50, 배수씨앗: 3, 비교무작위: 20, 비교걸음: 60, 비교견고: 30, 배수상한: 128, 몬테: 1000, 몬테후보: 3 } as const;
+/** 휴리거름 · 휴리거름회수 — 1P 휴리스틱 후보 가운데 앞쪽 몇 개를 몇 회 몬테카를로로 줄 세워 하나를 몬테 비교 후보에 넣나(FQS-F3-01) */
+export const 탐색값 = { 무작위: 120, 오를씨앗: 4, 오를최대: 120, 참을걸음: 40, 견고수: 50, 배수씨앗: 3, 비교무작위: 20, 비교걸음: 60, 비교견고: 30, 배수상한: 128, 몬테: 1000, 몬테후보: 3, 휴리거름: 10, 휴리거름회수: 100 } as const;
 
 const 역할들 = ['공격수', '심기', '둘다'] as const;
 type 역할 = (typeof 역할들)[number];
 const 역할행동: Record<역할, readonly string[]> = { 공격수: ['공격', '줍기', '이동'], 심기: ['먹이', '놓기', '키우기', '줍기', '이동'], 둘다: ['공격', '먹이', '놓기', '키우기', '줍기', '이동'] };
 const 흔들값 = { 줍기순서: ['줍기먼저', '공격먼저'] as const, 자리무게: [0, 0.5, 1, 2], 공반경: [undefined, 3, 5, 8] };
 
-export interface 작전 { 조합: number; 역할: 역할; 담당: number; 순서: number[]; 고르기: Record<number, '높은' | '낮은' | undefined>; 문턱: Record<string, number>; 자리끔: boolean[]; 줍기순서: '줍기먼저' | '공격먼저'; 자리무게: number; 공반경: number | undefined }
-export interface 팀결과 { 인원: number; 팀: string[]; 이김: boolean; 견고: number; 배수: number | null; 점: number; 무작위승률: number; 무작위최고점: number; 최선웨이브: number; 짐: string | null; 실행수: number; 역할: { 캐릭터: string; 역할: 역할; 설치물: string; 담당: string }[]; 작전?: 작전[]; 건너뜀?: string }
+/** 정책 — 1P 휴리스틱 작전이면 순서 · 고르기 · 문턱 · 공반경 대신 이 정책을 쓴다(kit 휴리스틱고르기 · FQS-F3-01). 다른 값(조합 · 담당 · 자리끔 · 줍기순서 · 자리무게)은 그 팀이 찾은 작전 것이다 */
+export interface 작전 { 조합: number; 역할: 역할; 담당: number; 순서: number[]; 고르기: Record<number, '높은' | '낮은' | undefined>; 문턱: Record<string, number>; 자리끔: boolean[]; 줍기순서: '줍기먼저' | '공격먼저'; 자리무게: number; 공반경: number | undefined; 정책?: 규칙[] }
+export interface 팀결과 { 인원: number; 팀: string[]; 이김: boolean; 견고: number; 배수: number | null; 점: number; 무작위승률: number; 무작위최고점: number; 최선웨이브: number; 짐: string | null; 실행수: number; 역할: { 캐릭터: string; 역할: 역할; 설치물: string; 담당: string }[]; 작전?: 작전[]; 건너뜀?: string; /** 몬테카를로 비교에서 휴리스틱 작전이 이겨 작전을 그것으로 바꿨으면 그 이름. 견고 · 배수 · 점은 찾은 작전 값이다 */ 휴리스틱?: string }
 export interface 칸결과 {
   맵: string; 인원: number; 웨이브수: number; 팀들: 팀결과[];
   식물: { 캐릭터번호: number; 캐릭터: string; 역할: 역할; 순위: { 설치물: string; 이김: boolean; 견고: number; 웨이브: number }[] }[];
@@ -76,7 +78,7 @@ export function 틀만들기(자료: string, 설: 설계, 맵: string): 틀 {
 /** 작전 하나를 엔진의 캐릭터작전으로 — 시뮬과 실제 플레이(authoring-funqa-real.ts)가 같은 함수를 쓴다 */
 export function 캐릭터작전만들기(t: 틀, m: 모델, 캐릭터: string, a: 작전): 캐릭터작전 {
   const 캐 = t.설.캐릭터들.find((c) => c.이름 === 캐릭터)!;
-  const 정책 = 문턱넣기(a.순서.map((i) => { const r = t.규칙들[i]!; return r.행동.무엇 === '키우기' && a.고르기[i] !== undefined ? { ...r, 행동: { ...r.행동, 고르기: a.고르기[i] } } : r.행동.무엇 === '공격' && a.공반경 !== undefined ? { ...r, 행동: { ...r.행동, 반경: a.공반경 } } : r; }), a.문턱);
+  const 정책 = a.정책 ?? 문턱넣기(a.순서.map((i) => { const r = t.규칙들[i]!; return r.행동.무엇 === '키우기' && a.고르기[i] !== undefined ? { ...r, 행동: { ...r.행동, 고르기: a.고르기[i] } } : r.행동.무엇 === '공격' && a.공반경 !== undefined ? { ...r, 행동: { ...r.행동, 반경: a.공반경 } } : r; }), a.문턱);
   const 자리후보 = m.자리후보.filter((_, i) => !a.자리끔[i]);
   // 역할습관 — 공격수 역할은 정책에 줍기 · 놓기가 없어 습관으로도 고기를 안 줍고 먹이를 안 준다(1P 엔진과 합치기 전 여러 캐릭터 엔진이 늘 그랬다)
   return { 종류: 캐.이름, 걷기속도: 캐.걷기속도, 공격: 캐.공격, 정책, 역할습관: true, ...(a.담당 < 0 ? {} : { 담당: t.길끝[a.담당]! }), 줍기순서: a.줍기순서, 자리무게: a.자리무게, 자리후보: 자리후보.length > 2 ? 자리후보 : m.자리후보, ...(캐.값배 === undefined ? {} : { 값배: 캐.값배 }) };
@@ -220,13 +222,37 @@ export function 맵시뮬(자료: string, 설: 설계, 맵: string, 인원들: r
 }
 
 /** 인원마다 가장 좋은 팀(1P 는 캐릭터마다)에서 캐릭터 하나씩 설치물 조합을 모두 고정해 다시 찾아 순위를 낸다 · 가장 좋은 팀의 웨이브 · 행동을 다시 실행해 싣는다 */
+/**
+ * 1P 팀의 휴리스틱 작전 — 그 팀이 찾은 작전의 캐릭터 값(걷기 · 공격 · 담당 · 자리 후보 · 줍기 순서 · 자리 무게)으로 모델을 만들고, kit 휴리스틱 후보를 몬테카를로 거름 회수로 줄 세워 하나를 고른다.
+ * 조합은 고른 설치물을 모두 담은 첫 조합이다(캐릭터 하나가 설치물 하나만 가져가면 보조를 안 붙인다). 담은 조합이 없으면 찾은 작전 조합 그대로다
+ */
+export function 휴리스틱팀(t: 틀, 팀: 팀결과, 클리어율: (팀: 팀결과, 회수: number) => number): 팀결과 {
+  const 바탕 = 팀.작전![0]!;
+  const 바꿈 = (정책: 규칙[]): 팀결과 => ({ ...팀, 작전: [{ ...바탕, 정책 }] });
+  const r = 휴리스틱고르기(캐릭터모델(t.m, 캐릭터작전만들기(t, t.m, 팀.팀[0]!, 바탕)), (정책, 회수) => 클리어율(바꿈(정책), 회수), undefined,
+    { 거름수: 탐색값.휴리거름, 거름회수: 탐색값.휴리거름회수, 남길수: 1, 최종회수: 0, 보조: t.설.캐릭터당설치물 > 1 });
+  const 쓴 = [r.안.틀.주력, ...(r.안.틀.보조 === undefined ? [] : [r.안.틀.보조])];
+  const 조합 = t.조합들.findIndex((c) => 쓴.every((k) => c.includes(k)));
+  return { ...팀, 작전: [{ ...바탕, 정책: r.안.정책, ...(조합 < 0 ? {} : { 조합 }) }], 역할: 팀.역할.map((x) => (조합 < 0 ? x : { ...x, 설치물: t.조합들[조합]!.join('+') })), 휴리스틱: r.안.이름 };
+}
+
 function 칸채우기(t: 틀, s: ReturnType<typeof 탐색기>, 맵: string, n: number, 결과들: 팀결과[], 손판들: 손표본['판들']): 칸결과 {
-  const 실제 = 결과들.filter((x) => x.작전 !== undefined).sort(순위);
+  let 실제 = 결과들.filter((x) => x.작전 !== undefined).sort(순위);
   // 팀 순위는 흔든 클리어율(손이 완벽하다고 본 값)이고 칸의 클리어율은 도우미 실력 몬테카를로다. 기준이 달라 순위 1등이 몬테카를로로도 1등이라는 보장이 없어
   // 상위 몇 팀에 몬테카를로를 실행해 가장 많이 이긴 팀을 칸의 최선으로 한다(#16831). 팀마다 1000회면 시뮬레이션이 너무 길어져 상위만 본다(결정 48)
-  const 몬테들 = 손판들.length === 0 ? [] : 실제.slice(0, 탐색값.몬테후보).map((팀) => ({ 팀, 몬테: 몬테실행(t.m, 맵, 손판들, 탐색값.몬테, 몬테씨(맵, n), t.설.캐릭터들[0]!.걷기속도,
-    (m, 배) => 팀.팀.map((c, k) => { const x = 캐릭터작전만들기(t, m, c, 팀.작전![k]!); return { ...x, 걷기속도: x.걷기속도 * 배 }; })) }));
+  const 팀몬테 = (팀: 팀결과, 회수: number) => 몬테실행(t.m, 맵, 손판들, 회수, 몬테씨(맵, n), t.설.캐릭터들[0]!.걷기속도,
+    (m, 배) => 팀.팀.map((c, k) => { const x = 캐릭터작전만들기(t, m, c, 팀.작전![k]!); return { ...x, 걷기속도: x.걷기속도 * 배 }; }));
+  const 후보팀 = 손판들.length === 0 ? [] : 실제.slice(0, 탐색값.몬테후보);
+  // 1P 는 상위 팀마다 휴리스틱 작전 하나를 같이 비교한다. 같은 수면 찾은 작전이 앞이라 남는다(FQS-F3-01)
+  const 휴리팀 = n === 1 ? 후보팀.map((팀) => 휴리스틱팀(t, 팀, (x, 회수) => 팀몬테(x, 회수).이김 / 회수)) : [];
+  const 몬테들 = [...후보팀, ...휴리팀].map((팀) => ({ 팀, 몬테: 팀몬테(팀, 탐색값.몬테) }));
   const 고른 = 몬테들.reduce<(typeof 몬테들)[number] | undefined>((a, x) => (a === undefined || x.몬테.이김 > a.몬테.이김 ? x : a), undefined);
+  // 휴리스틱 작전이 이기면 팀 목록의 그 팀 작전도 바꾼다 — 실제 플레이 · 작전 저장이 팀 목록에서 최선 팀의 작전을 읽는다
+  if (고른?.팀.휴리스틱 !== undefined) {
+    const 바꿀 = 고른.팀;
+    결과들 = 결과들.map((r) => (r.팀.join('+') === 바꿀.팀.join('+') && r.건너뜀 === undefined ? 바꿀 : r));
+    실제 = 실제.map((r) => (r.팀.join('+') === 바꿀.팀.join('+') ? 바꿀 : r));
+  }
   const 최선팀 = 고른?.팀 ?? 실제[0];
   const 몬테 = 고른?.몬테 ?? null;
   const 식물: 칸결과['식물'] = [];
