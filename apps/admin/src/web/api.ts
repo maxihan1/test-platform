@@ -895,7 +895,7 @@ export interface FunQa응답 {
   options: FunQa선택지;
   request: { id: number; finishedAt: string | null; requestedByName: string; buildNo: string | null } | null;
   report: 펀QA리포트 | null;
-  /** 번호로 읽을 때만 — 1P 최선 작전이 저장된 맵 키. 이 맵만 [실제 플레이]로 다시 플레이할 수 있다 */
+  /** 번호로 읽을 때만 — 최선 작전이 저장된 칸 키(`<맵>@<n>P`). 이 칸만 [실제 플레이]로 다시 플레이할 수 있다 */
   plans?: string[];
 }
 
