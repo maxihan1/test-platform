@@ -1,8 +1,9 @@
-// 휴리스틱 작전 후보 — 틀을 정책으로 바꾸는 차례 · 틀 묶음 수 · 거름 뒤 최종 평가로 고르기
+// 휴리스틱 작전 후보 — 틀을 정책으로 바꾸는 차례 · 틀 묶음 수 · 거름 뒤 최종 평가로 고르기 · 팀 배치(맡을 길 · 구역 · 고기 쓰는 법)
 import { describe, expect, it } from 'vitest';
 
 import { type 모델, 입력읽기 } from './simInput.js';
-import { 휴리스틱고르기, 휴리스틱정책, 휴리스틱틀들 } from './simHeuristic.js';
+import type { 캐릭터작전 } from './simMulti.js';
+import { 맡은길들, 몫싣기, 팀몫들, 팀배치들, 팀휴리스틱고르기, 휴리스틱고르기, 휴리스틱정책, 휴리스틱틀들 } from './simHeuristic.js';
 
 const 레벨 = (값: number, 공격력: number): Record<string, number> => ({ 값, 사거리: 3, 공격력, 간격: 1 });
 const 모델로 = (덧: Record<string, unknown> = {}): 모델 => {
@@ -85,5 +86,51 @@ describe('휴리스틱고르기', () => {
     휴리스틱고르기(모델로(), (p) => { 평가된.push(JSON.stringify(p)); return 0.5; }, undefined, { 거름수: 100, 거름회수: 1, 남길수: 1, 최종회수: 0 });
     const 이긴놓기 = new Set(평가된.map((x) => (JSON.parse(x) as { 행동: { 무엇: string; 대상?: string } }[]).filter((r) => r.행동.무엇 === '놓기').map((r) => r.행동.대상).join()));
     expect(이긴놓기.size).toBeGreaterThan(1);
+  });
+});
+
+describe('팀 배치', () => {
+  // 길 둘(가 · 나)이 지킬것 [10, 0] 에서 만난다 — 자리 0 · 1 · 2 는 가 곁, 3 · 4 · 5 는 나 곁
+  const 두길 = (): 모델 => 모델로({
+    길: { 가: [[0, 0], [10, 0]], 나: [[10, 10], [10, 0]] },
+    웨이브: [{ 이름: '1웨이브', 출현: [{ 종류: '슬라임', 수: 1, 간격: 0, 길: '가' }, { 종류: '슬라임', 수: 1, 간격: 0, 길: '나' }] }],
+    자리후보: [[5, 1], [4, -1], [6, 1], [9, 5], [11, 6], [9, 7]],
+  });
+  const 틀 = { 주력: '탑', 고르기: '높은', 여유심기: false, 먹이나중: false, 공격: false } as const;
+  const 팀 = (m: 모델, n: number): 캐릭터작전[] => Array.from({ length: n }, () => ({ 종류: '', 걷기속도: 1, 정책: [], 담당: m.지킬것.자리 }));
+
+  it('맡은 길 — 길이 인원보다 많으면 나눠 갖고, 적거나 같으면 차례로 돈다', () => {
+    expect([0, 1].map((i) => 맡은길들(4, 2, i))).toEqual([[0, 2], [1, 3]]);
+    expect([0, 1, 2, 3].map((i) => 맡은길들(3, 4, i))).toEqual([[0], [1], [2], [0]]);
+  });
+
+  it('길 나눔 + 구역 나눔이면 캐릭터마다 맡은 길 번호와 그 길에 가장 가까운 자리만 받는다', () => {
+    const 몫 = 팀몫들(두길(), 2, 틀, { 길나눔: true, 구역나눔: true, 고기함께: false });
+    expect(몫.map((x) => [x.길, x.자리])).toEqual([[0, [0, 1, 2]], [1, [3, 4, 5]]]);
+    expect(몫.every((x) => x.정책.some((r) => r.행동.무엇 === '놓기'))).toBe(true);
+  });
+
+  it('고기 함께면 첫 캐릭터만 심고 나머지는 놓기 없이 키우기 · 먹이를 한다', () => {
+    const 몫 = 팀몫들(두길(), 3, 틀, { 길나눔: false, 구역나눔: false, 고기함께: true });
+    expect(몫.map((x) => x.정책.some((r) => r.행동.무엇 === '놓기'))).toEqual([true, false, false]);
+    expect(몫[1]!.정책.map((r) => r.행동.무엇)).toEqual(['먹이', '키우기', '줍기', '이동']);
+    expect(몫.every((x) => x.길 === undefined && x.자리 === undefined)).toBe(true);
+  });
+
+  it('몫을 실으면 담당은 맡은 길 끝 · 자리 후보는 받은 자리(2 곳 이하면 그대로)', () => {
+    const m = 두길();
+    const 실은 = 몫싣기(m, 팀(m, 2), [{ 정책: [], 길: 1, 자리: [3, 4, 5] }, { 정책: [], 자리: [0, 1] }]);
+    expect(실은[0]).toMatchObject({ 담당: [10, 0], 자리후보: [[9, 5], [11, 6], [9, 7]] });
+    expect(실은[1]!.자리후보).toBeUndefined();
+  });
+
+  it('팀 휴리스틱은 틀수 × 배치 후보를 평가로 고르고, 팀이 비면 null', () => {
+    const m = 두길();
+    const 본: string[] = [];
+    const r = 팀휴리스틱고르기(m, 팀(m, 2), (몫들) => { 본.push(JSON.stringify(몫들)); return 몫들[1]!.정책.some((x) => x.행동.무엇 === '놓기') ? 0.2 : 0.8; }, undefined, { 틀수: 2, 거름수: 100, 거름회수: 1, 남길수: 1, 최종회수: 0 })!;
+    expect(r.안.배치.고기함께).toBe(true);
+    expect(r.안.이름).toContain('고기 함께');
+    expect(본.length).toBeLessThanOrEqual(2 * 팀배치들.length);
+    expect(팀휴리스틱고르기(m, [], () => 1, undefined, { 틀수: 2, 거름수: 3, 거름회수: 1, 남길수: 1, 최종회수: 0 })).toBeNull();
   });
 });
