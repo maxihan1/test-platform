@@ -21,7 +21,8 @@ function 칸리포트(칸: 칸결과, 이름: string, 난이도: string | null, 
   // 리포트 검사의 level 상한(20자)에 맞춘다. 지도 글의 괄호 조각은 길이 제한이 없다
   const 띠 = 난이도 === null || 난이도.trim() === '' ? {} : { level: 난이도.trim().slice(0, 20) };
   const 실제 = 칸.팀들.filter((t) => t.건너뜀 === undefined).sort(순위);
-  const 최선 = 실제[0];
+  // 칸의 최선은 시뮬레이션이 몬테카를로로 선택한 팀이다. 순위 1등과 다를 수 있어 그 팀을 쓴다(#16831)
+  const 최선 = 실제.find((t) => 칸.최선 !== null && t.팀.join('+') === 칸.최선.팀.join('+')) ?? 실제[0];
   if (최선 === undefined) return { 줄: { key: 키, name: `${이름} ${칸.인원}P`, ...띠, plays: 0, cleared: 0, note: '더 작은 인원의 팀 구성이 이미 팀 비교 점수 80 이상으로 클리어해 이 인원은 클리어(추정)로 건너뛰었습니다' }, 항목: [], 이김: true };
   const 견고판 = 탐색값.견고수;
   const 가장배 = 실제.reduce<number | null>((a, t) => (t.배수 === null ? a : a === null ? t.배수 : Math.min(a, t.배수)), null);
@@ -37,7 +38,7 @@ function 칸리포트(칸: 칸결과, 이름: string, 난이도: string | null, 
   const 공통 = { stage: 키, plays: 실행수, where: '지도 값 시뮬레이션(funqa-sim/설계.json · 세계 코드)', span: `웨이브 1~${칸.웨이브수}` };
   const 배막대: 리포트막대[] = 실제.slice(0, 막대상한).map((t) => ({ label: t.팀.join('+'), value: t.배수 ?? 탐색값.배수상한, text: 배글(t.배수), ...(t.배수 !== null && t.배수 === 가장배 ? { hot: true as const } : {}) }));
   const 팀막대: 리포트막대[] = 칸.팀들.slice().sort((x, y) => Number(x.건너뜀 !== undefined) - Number(y.건너뜀 !== undefined) || 순위(x, y)).slice(0, 막대상한)
-    .map((t, i) => ({ label: t.팀.join('+'), value: t.건너뜀 !== undefined ? 100 : 진행(t, 칸.웨이브수), text: 결과글(t, 칸.웨이브수), ...(i === 0 ? { hot: true as const } : {}) }));
+    .map((t) => ({ label: t.팀.join('+'), value: t.건너뜀 !== undefined ? 100 : 진행(t, 칸.웨이브수), text: 결과글(t, 칸.웨이브수), ...(t === 최선 ? { hot: true as const } : {}) }));
   const 식물막대: 리포트막대[] = 칸.식물.flatMap((p) => p.순위.slice(0, 3).map((x, i) => ({ label: `${p.캐릭터}${칸.인원 > 1 ? ` ${p.캐릭터번호 + 1}번` : ''}: ${x.설치물}`, value: x.이김 ? 100 : Math.round((x.웨이브 / Math.max(1, 칸.웨이브수)) * 100), text: x.이김 ? `클리어 · 팀 비교 점수 ${x.견고}` : `${x.웨이브 + 1}웨이브 실패`, ...(i === 0 ? { hot: true as const } : {}) }))).slice(0, 막대상한);
   const 웨이브 = 칸.최선?.웨이브 ?? [];
   const 진웨이브 = 칸.최선 !== null && !칸.최선.이김;

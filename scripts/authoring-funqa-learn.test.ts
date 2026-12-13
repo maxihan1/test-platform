@@ -27,14 +27,14 @@ describe('규칙 목록 검사', () => {
   it('고른 맵마다 그 맵 줄이 있고 상태가 assumed 인 목록은 통과한다. 모든 맵 공통 줄(맵 null)도 받는다', () => {
     const d = 자료만들기();
     규칙쓰기(d, [줄(), 줄({ 맵: null, 내용: '거점에 닿은 적은 사라진다' })]);
-    expect(규칙걸림(d, 고른)).toEqual([]);
+    expect(규칙걸림(d, 고른, ['가'])).toEqual([]);
   });
 
   it('파일이 없거나, 고른 맵이 아닌 맵 · 빈 근거 · measured 상태 · 맵 줄 없음을 짚는다', () => {
     const d = 자료만들기();
-    expect(규칙걸림(d, 고른)[0]).toContain('가 없거나 목록이 아니다');
+    expect(규칙걸림(d, 고른, ['가'])[0]).toContain('가 없거나 목록이 아니다');
     규칙쓰기(d, [줄({ 맵: 'stage:없음' }), 줄({ 맵: null, 근거: '' }), 줄({ 맵: null, 상태: 'measured' })]);
-    const 틀림 = 규칙걸림(d, 고른);
+    const 틀림 = 규칙걸림(d, 고른, ['가']);
     expect(틀림).toEqual([
       expect.stringContaining('규칙 1번: 맵 은 고른 맵 키'),
       expect.stringContaining('규칙 2번: 내용 · 근거'),
@@ -43,15 +43,22 @@ describe('규칙 목록 검사', () => {
     ]);
   });
 
+  it('캐릭터가 둘 이상이면 캐릭터마다 이름이 든 규칙 줄이 있어야 한다(#16831 보보의 특수 능력인 공격 보너스가 규칙 목록에 없었다)', () => {
+    const d = 자료만들기();
+    규칙쓰기(d, [줄(), 줄({ 맵: null, 내용: '루미는 7칸 안 식물 피해를 1.2배로 한다' })]);
+    expect(규칙걸림(d, 고른, ['루미', '보보'])).toEqual([expect.stringContaining('캐릭터 보보: 그 캐릭터 규칙이 한 줄도 없다')]);
+    expect(규칙걸림(d, 고른, ['보보'])).toEqual([]);
+  });
+
   it('상태 code 는 근거가 게임 코드 글에 실제로 있는 메서드일 때만 받는다 — 타입은 전체 이름 · 끝 이름 · 안쪽 타입 이름 다 된다', () => {
     const d = 자료만들기();
     mkdirSync(join(d, 'game-code'));
     writeFileSync(join(d, 'game-code', 'Game.Logic.txt'), '#### type Game.Logic.Spawner extends Object\nfields: Rest\n== method SpawnWave\n0: ret\n#### type Game.Logic.Spawner/<Run>d__3 extends Object\nfields: \n== method MoveNext\n== method Tick (몸 없음)\n');
     const 코드 = (근거: string) => 줄({ 근거, 상태: 'code' });
     규칙쓰기(d, [코드('게임 코드:Game.Logic:Game.Logic.Spawner::SpawnWave'), 코드('게임 코드:Game.Logic:Spawner::SpawnWave'), 코드('게임 코드:Game.Logic:Spawner/<Run>d__3::MoveNext'), 코드('게임 코드:Game.Logic:<Run>d__3::Tick')]);
-    expect(규칙걸림(d, 고른)).toEqual([]);
+    expect(규칙걸림(d, 고른, ['가'])).toEqual([]);
     규칙쓰기(d, [코드('빌드 데이터:WaveData#Interval'), 코드('게임 코드:Game.Logic:Spawner::Spawn'), 코드('게임 코드:Game.Logic:Monster::SpawnWave'), 코드('게임 코드:Other:Spawner::SpawnWave'), 코드('게임 코드:../x:Spawner::SpawnWave')]);
-    expect(규칙걸림(d, 고른)).toEqual([
+    expect(규칙걸림(d, 고른, ['가'])).toEqual([
       expect.stringContaining('규칙 1번: 상태 code 의 근거는 "게임 코드:<dll>:<타입>::<메서드>"'),
       expect.stringContaining('규칙 2번: 게임 코드 Game.Logic.txt 에 Spawner::Spawn 이 없다'),
       expect.stringContaining('규칙 3번: 게임 코드 Game.Logic.txt 에 Monster::SpawnWave 이 없다'),
@@ -238,7 +245,7 @@ describe('규칙 확인 단계', () => {
     const d = 준비();
     const 앞규칙 = readFileSync(규칙파일(d), 'utf8');
     const { o } = 손(d, { 설계세션: async () => { writeFileSync(규칙파일(d), '[]'); return '설계'; } });
-    const r = await 규칙확인(o, 고른, [], async (무엇) => (무엇 === '설계' ? 규칙걸림(d, 고른) : 검사(d)(무엇)));
+    const r = await 규칙확인(o, 고른, [], async (무엇) => (무엇 === '설계' ? 규칙걸림(d, 고른, ['가']) : 검사(d)(무엇)));
     if (!('배움' in r)) throw new Error(JSON.stringify(r));
     expect(readFileSync(규칙파일(d), 'utf8')).toBe(앞규칙);
     expect(r.배움.maps[0]!.sync).toBeLessThan(0.95);
