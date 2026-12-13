@@ -244,7 +244,7 @@ describe.skipIf(연결 === undefined)('Issue Bunker 테스트 수정 맡기', ()
     await pool.query(`INSERT INTO bts_issue_case (project_id, issue_key, service_id, tc_id, env, first_run) VALUES ($1, 'DM-8', $2, 'XQF-FN-006', 'qa', NULL)`, [프로젝트, 서비스]);
     const { 요청들, 기록만 } = await 테스트수정처리(이은(), 이슈('DM-8'), 옮김, 답());
     expect(요청들).toEqual([]);
-    expect(기록만).toEqual(['XQF-FN-006 — 처음 등록한 실행이 삭제됐다']);
+    expect(기록만).toEqual(['XQF-FN-006 — 처음 실패한 실행이 없다(삭제됐거나 작성 결과로 등록해 아직 정식 실행 Fail 이 없다)']);
     expect(await 보낼것('DM-8')).toEqual([
       { kind: 'ASSIGN', payload: { assigneeId: 'u-qa' } },
       { kind: 'COMMENT', payload: { body: '테스트를 수정하지 못했어요 — 처음 실패한 실행이 삭제됐거나 그 실행에 이 테스트의 실패 기록이 없어요' } },

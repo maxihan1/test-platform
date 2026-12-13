@@ -21,6 +21,7 @@ import { 남은사건있으면세우기, 앱노트사건쌓기 } from '../projec
 import { QA리포트를맡긴다 } from '../reporting/qaReport.js';
 import { 자료목록 } from './assetStore.js';
 import { 끝내기케이스맞나 } from './cases.js';
+import { 끝내기다름맞나 } from './specDiffers.js';
 import { 끝내기겹침맞나, 집기겹침칸 } from './conflict-routes.js';
 import { 커버리지모양검사, 커버리지칸 } from './coverage.js';
 import { 행의고칠것 } from './edit.js';
@@ -257,7 +258,7 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
     const 결과 = req.body?.result;
     const 결과칸 =
       typeof 결과 === 'object' && 결과 !== null
-        ? (결과 as { held?: unknown; heldUnknown?: unknown; coverage?: unknown; pulled?: unknown; conflicts?: unknown; cases?: unknown; testFix?: unknown; popupRows?: unknown; caseAreas?: unknown; funQa?: unknown; funQaPlans?: unknown })
+        ? (결과 as { held?: unknown; heldUnknown?: unknown; coverage?: unknown; pulled?: unknown; conflicts?: unknown; cases?: unknown; testFix?: unknown; popupRows?: unknown; caseAreas?: unknown; funQa?: unknown; funQaPlans?: unknown; specDiffers?: unknown })
         : {};
     const 보류 = 결과칸.held === undefined ? [] : 보류모양검사(결과칸.held);
     if (보류 === null || (결과칸.heldUnknown !== undefined && 결과칸.heldUnknown !== true)) {
@@ -268,6 +269,8 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
     if (결과칸.coverage !== undefined && 셈 === null) return reply.code(400).send({ error: 'BAD_COVERAGE' });
     if (!끝내기겹침맞나(행.kind, status, 결과칸.conflicts)) return reply.code(400).send({ error: 'BAD_CONFLICTS' });
     if (!끝내기케이스맞나(행.kind, status, 행.params, 결과칸.cases, req.query.service)) return reply.code(400).send({ error: 'BAD_CASES' });
+    // 기획서와 다름은 결정 목록 [결함 판정]에 바로 선다 — 형식이 틀리면 에이전트가 이 필드만 빼고 다시 보낸다 (작성-결정.md "작성 결과의 기획서와 다름 판정")
+    if (!끝내기다름맞나(행.kind, status, 행.params, 결과칸.specDiffers, req.query.service)) return reply.code(400).send({ error: 'BAD_RESULT', detail: 'specDiffers' });
     // 고친 곳 · 다시 돌린 횟수는 「테스트 수정」 고침 줄만 싣는다 — 남의 줄에 실리면 이슈 댓글이 엉뚱한 글을 단다 (도메인/BTS §7 「테스트 수정 바퀴」)
     if (결과칸.testFix !== undefined && !테스트수정결과맞나(행.params, 결과칸.testFix)) return reply.code(400).send({ error: 'BAD_RESULT', detail: 'testFix' });
     // 작성이 찾은 돌발 팝업 행은 병합 뒤에 맵에 오른다 — 꼴이 틀리면 에이전트가 이 칸만 빼고 다시 보낸다 (도메인/게임 §3.10 「돌발 팝업 자동 닫기」 · GAME-F5-15)

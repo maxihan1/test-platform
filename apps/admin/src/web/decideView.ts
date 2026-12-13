@@ -31,11 +31,11 @@ export function 탭읽기(글: string | null): 탭 | null {
 
 /**
  * 항목이 드는 탭 — 승인 대기 · 결함 판정 · 요구사항 확인 · 테스트 업데이트(2026-11-04 사용자 · §3.6 「★ 결정 목록」 「탭」).
- * 서버 묶음(group)은 셋이라 ② 를 실패 · 설명 안 되는 줄과 그 밖으로 가른다
+ * 서버 묶음(group)은 셋이라 ② 를 실패 · 설명 안 되는 줄 · 작성 결과의 기획서와 다름과 그 밖으로 가른다
  */
 export function 탭of(x: 결정항목): 탭 {
   if (x.kind === 'APPLY' || x.kind === 'FIX') return 'approve';
-  if (x.kind === 'FAIL' || x.kind === 'NOTE') return 'fail';
+  if (x.kind === 'FAIL' || x.kind === 'NOTE' || x.kind === 'DIFF') return 'fail';
   if (x.kind === 'CHECK' || x.kind === 'PRD_DRAFT') return 'check';
   return 'update';
 }
@@ -76,7 +76,7 @@ export function 보낼것(items: readonly 결정항목[], 고른: 고른표): �
       if (새문장 === null) return [];
       return [값.pick === 'PICK' ? { key: x.key, pick: 'PICK', option: 값.option! } : { key: x.key, pick: 값.pick, text: 새문장 }];
     }
-    if (x.kind === 'NOTE' && 값.pick === 'EDIT') {
+    if ((x.kind === 'NOTE' || x.kind === 'DIFF') && 값.pick === 'EDIT') {
       // 고칠 요구의 문장과 같으면 고친 것이 없다 — 서버도 BAD_PICK 으로 거절한다
       const 요구 = x.reqs[값.option ?? 0];
       const 글 = 값.text ?? '';
@@ -142,10 +142,10 @@ export function 차례(items: readonly 결정항목[], 고른: 고른표, prdVer
   const 고른항목 = items.filter((x) => 보냄.has(x.key));
   const 줄: 차례줄[] = [];
   for (const x of 고른항목) {
-    if ((x.kind === 'FAIL' || x.kind === 'NOTE') && 보냄.get(x.key)!.pick === 'BUG') 줄.push({ 곳: 'BUG', 종류: 'bug', keys: [x.key], tcId: x.tcId, 설명: x.kind === 'NOTE' });
+    if ((x.kind === 'FAIL' || x.kind === 'NOTE' || x.kind === 'DIFF') && 보냄.get(x.key)!.pick === 'BUG') 줄.push({ 곳: 'BUG', 종류: 'bug', keys: [x.key], tcId: x.tcId, 설명: x.kind === 'NOTE' });
   }
-  // 설명 안 되는 줄의 PRD 수정 — 덮는 요구 하나의 문장을 바꾼다. 확인 필요 결정과 한 버전에 든다
-  const 설명수정 = 고른항목.filter((x): x is 항목of<'NOTE'> => x.kind === 'NOTE' && 보냄.get(x.key)!.pick === 'EDIT');
+  // 설명 안 되는 줄 · 작성 결과의 기획서와 다름의 PRD 수정 — 덮는 요구 하나의 문장을 바꾼다. 확인 필요 결정과 한 버전에 든다
+  const 설명수정 = 고른항목.filter((x): x is 항목of<'NOTE' | 'DIFF'> => (x.kind === 'NOTE' || x.kind === 'DIFF') && 보냄.get(x.key)!.pick === 'EDIT');
 
   const 확인 = 고른항목.filter((x): x is 항목of<'CHECK'> => x.kind === 'CHECK');
   const 바뀜 = 확인.map((x) => {

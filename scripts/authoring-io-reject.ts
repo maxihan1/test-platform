@@ -34,8 +34,14 @@ export function 거절된보고대신(
             : // 영역 목록도 같다 — 빼고 보내면 PR 은 남고 새 영역만 서비스 설정에 안 더해진다 (도메인/작성 §3.6 「영역 번호」)
               상태 === 400 && 까닭 === 'BAD_RESULT' && (답몸 as { detail?: unknown } | null)?.detail === 'caseAreas' && 실렸나('caseAreas')
               ? 'caseAreas'
-              : 상태 === 413
-                ? 실렸나('cases')
+              : // 기획서와 다름 목록도 같다 — 빼고 보내면 PR 은 남고 [결함 판정]에만 안 선다(반영 뒤 정식 실행 Fail 로 온다 · 작성-결정.md "작성 결과의 기획서와 다름 판정")
+                상태 === 400 && 까닭 === 'BAD_RESULT' && (답몸 as { detail?: unknown } | null)?.detail === 'specDiffers' && 실렸나('specDiffers')
+                ? 'specDiffers'
+                : 상태 === 413
+                ? // 기획서와 다름은 500 × 1,000자까지라 본문 상한을 넘길 수 있다 — 케이스 목록보다 먼저 뺀다(빼도 반영 뒤 정식 실행 Fail 로 온다)
+                  실렸나('specDiffers')
+                  ? 'specDiffers'
+                  : 실렸나('cases')
                   ? 'cases'
                   : 실렸나('coverage')
                     ? 'coverage'

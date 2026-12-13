@@ -1,0 +1,80 @@
+// 완료 보고 result.specDiffers 만들기 — 기준 안 표시만 · 기록 종류 셋 · 비밀번호 가림 · DONE 에만 싣는 손
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { 다름파일 } from './authoring-app-differs.js';
+import type { 보고손 } from './authoring-io.js';
+import { 빨강줄적기 } from './authoring-proc-rerun.js';
+import { 다름목록만들기, 다름싣는손 } from './authoring-spec-differs.js';
+
+let 폴더 = '';
+afterEach(() => rmSync(폴더, { recursive: true, force: true }));
+
+const 표 = [
+  '## 요구사항',
+  '',
+  '| 요구 | 축 | 항목 | 전제 | 조작 | 결과 | 출처 | tcId | 작성 시점 |',
+  '|---|---|---|---|---|---|---|---|---|',
+  '| 1 | 정상 | N1 | 로그인 상태 | 저장 | 닉네임이 저장된다 | MDA-REQ-001 | MDA-FN-001 | 2026-12-14 |',
+  '| 2 | 정상 | N1 | 로그인 상태 | 저장 | 홈이 노출된다 | MDA-REQ-002 | MDA-FN-002 | 2026-12-14 |',
+  '| 3 | 정상 | N1 | 로그인 상태 | 목록 | 목록이 노출된다 | MDA-REQ-003 · 보류 — 3번 Fail | MDA-FN-003 | 2026-12-14 |',
+  '| 4 | 정상 | N1 | 로그인 상태 | 저장 | 저장된다 | MDA-REQ-004 | MDA-FN-004 | 2026-12-14 |',
+  '| 5 | 정상 | N1 | 로그인 상태 | 저장 | 저장된다 | MDA-REQ-005 | MDA-FN-005 | 2026-12-14 |',
+  '| 6 | 정상 | N1 | 로그인 상태 | 저장 | 저장된다 | MDA-REQ-006 | MDA-FN-006 | 2026-12-14 |',
+].join('\n');
+const 줄 = (tcId: string, 오류: string | null) => ({ 파일: 'mda/MDA-TP-001.spec.ts', tcId, 수정: 1, 오류, 실행: 1 });
+
+function 자리만들기(): { 결과폴더: string; 트리: string } {
+  폴더 = mkdtempSync(join(tmpdir(), 'spec-differs-'));
+  const [결과폴더, 트리] = [join(폴더, 'gate3'), join(폴더, 'tree')];
+  mkdirSync(결과폴더, { recursive: true });
+  mkdirSync(join(트리, 'docs', 'cases'), { recursive: true });
+  writeFileSync(join(트리, 'docs', 'cases', 'MDA.md'), 표);
+  return { 결과폴더, 트리 };
+}
+
+describe('다름목록만들기', () => {
+  it('가장 늦은 판정이 확인 문장 Fail 이고 출처가 기획서 항목인 표시만 그 첫 줄과 함께 싣는다. 앱 · 게임 · 웹 기록을 다 보고 비밀번호는 가린다', () => {
+    const { 결과폴더, 트리 } = 자리만들기();
+    빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-001', '검증 실패: 닉네임 20자 (기대 20 · 화면 pw-9988)\n    at x.spec.ts:3'), 줄('MDA-FN-002', 'TimeoutError: 30000ms exceeded'), 줄('MDA-FN-003', '검증 실패: 목록')]);
+    빨강줄적기(결과폴더, 'gate3-web', [줄('MDA-FN-004', '검증 실패: 웹 저장'), 줄('MDA-FN-005', '검증 실패: 앞 Fail'), 줄('MDA-FN-005', null)]);
+    writeFileSync(다름파일(결과폴더), ['MDA-FN-001 글자 수가 다르다', 'MDA-FN-002', 'MDA-FN-003', 'MDA-FN-004', 'MDA-FN-005', 'MDA-FN-006'].join('\n') + '\n');
+    expect(다름목록만들기(결과폴더, 트리, ['pw-9988'])).toEqual([
+      { tcId: 'MDA-FN-001', statement: '검증 실패: 닉네임 20자 (기대 20 · 화면 ********)' },
+      { tcId: 'MDA-FN-004', statement: '검증 실패: 웹 저장' },
+    ]);
+  });
+
+  it('표시 파일이 없으면 빈 목록이다', () => {
+    const { 결과폴더, 트리 } = 자리만들기();
+    expect(다름목록만들기(결과폴더, 트리, [])).toEqual([]);
+  });
+});
+
+describe('다름싣는손', () => {
+  const 손만들기 = () => {
+    const 끝내기 = vi.fn(async (_몸: Record<string, unknown>) => {});
+    return { 손: { 끝내기 } as unknown as 보고손, 끝내기 };
+  };
+
+  it('DONE 끝내기에만 result.specDiffers 를 더하고, 목록이 비면 몸을 그대로 보낸다', async () => {
+    const { 결과폴더, 트리 } = 자리만들기();
+    빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-001', '검증 실패: 닉네임')]);
+    writeFileSync(다름파일(결과폴더), 'MDA-FN-001\n');
+    const { 손, 끝내기 } = 손만들기();
+    const 실은 = 다름싣는손(손, () => ({ 결과폴더, 트리, 비밀: [] }));
+    await 실은.끝내기({ status: 'DONE', result: { held: [] } });
+    await 실은.끝내기({ status: 'FAILED', error: '가' });
+    expect(끝내기.mock.calls.map((c) => c[0])).toEqual([
+      { status: 'DONE', result: { held: [], specDiffers: [{ tcId: 'MDA-FN-001', statement: '검증 실패: 닉네임' }] } },
+      { status: 'FAILED', error: '가' },
+    ]);
+
+    rmSync(다름파일(결과폴더));
+    await 실은.끝내기({ status: 'DONE' });
+    expect(끝내기.mock.calls.at(-1)![0]).toEqual({ status: 'DONE' });
+  });
+});

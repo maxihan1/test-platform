@@ -64,7 +64,7 @@ type 결정줄 = { serviceId: number; kind: string; text: string | null };
 // 결정 목록 항목 하나를 한 줄로 — 글이 있는 갈래(확인 필요 · 실패)만 글을 싣고 나머지는 화면이 갈래 이름으로 적는다
 function 한줄(serviceId: number, x: 결정항목): 결정줄 {
   if (x.kind === 'CHECK') return { serviceId, kind: x.kind, text: x.text };
-  if (x.kind === 'FAIL') return { serviceId, kind: x.kind, text: x.reqs[0]?.text ?? x.tcId };
+  if (x.kind === 'FAIL' || x.kind === 'DIFF') return { serviceId, kind: x.kind, text: x.reqs[0]?.text ?? x.tcId };
   return { serviceId, kind: x.kind, text: null };
 }
 
