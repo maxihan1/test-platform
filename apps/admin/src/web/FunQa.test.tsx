@@ -310,7 +310,7 @@ describe('fun QA 시뮬 화면 (결정 47)', () => {
     실제탭();
     const 비교 = within(구획('시뮬 예측 vs 실제 플레이 (Sim vs Actual)'));
     expect(비교.getByText('미플레이')).toBeTruthy();
-    expect(비교.getByText('1P 로 클리어하지 못한 맵 2곳은 실제 플레이 대상이 아닙니다')).toBeTruthy();
+    expect(비교.getByText('1P 맵 2곳은 저장된 최선 작전이 없어 실제 플레이 대상이 아닙니다')).toBeTruthy();
     fireEvent.click(비교.getByRole('button', { name: '1P 미플레이 맵 1곳 실제 플레이' }));
     expect(screen.getByText('눈사람 · 1P · 이 리포트의 최선 작전으로 Windows PC 에서 플레이합니다. 결과는 이 리포트에 덧붙습니다')).toBeTruthy();
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '실제 플레이' }));
@@ -326,7 +326,7 @@ describe('fun QA 시뮬 화면 (결정 47)', () => {
     fireEvent.click(비교.getByRole('button', { name: '2P' }));
     expect(비교.getByRole('heading', { name: /절벽 · 캣피 \+ 루미/ })).toBeTruthy();
     expect(비교.queryByRole('heading', { name: /눈사람/ })).toBeNull();
-    expect(비교.getByText('2P 로 클리어하지 못한 맵 2곳은 실제 플레이 대상이 아닙니다')).toBeTruthy();
+    expect(비교.getByText('2P 맵 2곳은 저장된 최선 작전이 없어 실제 플레이 대상이 아닙니다')).toBeTruthy();
     fireEvent.click(비교.getByRole('button', { name: '실제 플레이' }));
     expect(screen.getByText('절벽 · 2P · 이 리포트의 최선 작전으로 Windows PC 에서 플레이합니다. 결과는 이 리포트에 덧붙습니다')).toBeTruthy();
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '실제 플레이' }));
@@ -360,6 +360,28 @@ describe('fun QA 시뮬 화면 (결정 47)', () => {
       expect(비교.queryByRole('button', { name: /미플레이 맵/ })).toBeNull();
     } finally {
       시뮬.sim!.cells[0] = 원래;
+    }
+  });
+
+  it('시뮬이 클리어하지 못한 칸도 작전이 있으면 클리어 칸 뒤에 카드가 서고, 같은 웨이브까지 버티고 실패하면 예측과 같음이다', async () => {
+    await 열기(['눈@1P', '절벽@1P']);
+    실제탭();
+    const 비교 = within(구획('시뮬 예측 vs 실제 플레이 (Sim vs Actual)'));
+    expect(비교.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)).toEqual(['눈사람 · 캣피미플레이', '절벽 · 보보미플레이']);
+    expect(비교.getByText('클리어하지 못함 · 3/6 웨이브까지 버팀')).toBeTruthy();
+    expect(비교.getByText('1P 맵 1곳은 저장된 최선 작전이 없어 실제 플레이 대상이 아닙니다')).toBeTruthy();
+    expect(비교.getByRole('button', { name: '1P 미플레이 맵 2곳 실제 플레이' })).toBeTruthy();
+    cleanup();
+    const 원래 = 시뮬.sim!.cells[1]!;
+    시뮬.sim!.cells[1] = { ...원래, actual: { result: 'fail', reached: 3, hp: [50, 30, 10, 0], sec: 200, why: '4웨이브에서 실패했습니다(마지막으로 읽은 거점 HP 10)' } };
+    try {
+      await 열기(['눈@1P', '절벽@1P']);
+      실제탭();
+      const 다시 = within(구획('시뮬 예측 vs 실제 플레이 (Sim vs Actual)'));
+      expect(다시.getByRole('heading', { name: /절벽 · 보보/ }).textContent).toContain('예측과 같음');
+      expect(다시.getByText('3/6 웨이브까지 버티고 실패했습니다 · 3분 20초')).toBeTruthy();
+    } finally {
+      시뮬.sim!.cells[1] = 원래;
     }
   });
 
