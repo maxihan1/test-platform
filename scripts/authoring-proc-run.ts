@@ -2,6 +2,7 @@
 // 돌려 보기는 kit 리포터 없이 Playwright json 을 읽어서 케이스 판정은 kit 이 남긴 첨부(platform-case)에서 읽는다 (도메인/러너 §5.2 「프로시저 실행」)
 
 import { 사라진문구만못읽음 } from './authoring-vanishing.js';
+import { 도우미자리 } from './authoring-helper-rewrite.js';
 import { stripVTControlCharacters } from 'node:util';
 
 import { BLOCKED, CASE_ATTACHMENT, SKIPPED, STEP_ATTACHMENT, UNREAD } from '@platform/kit/protocol';
@@ -89,6 +90,8 @@ export interface 케이스판 {
   사라진문구?: string;
   /** 빨강 가운데 확인 문장이 하나도 판정되기 전에 오류로 깨진 것. 가운데부터 돈 판의 시작 케이스면 앞 케이스가 만들던 상태가 없어서일 수 있다(시작상태없음말) */
   확인전깨짐?: true;
+  /** 빨강의 오류가 난 자리가 도우미 파일이면 그 경로(`tests/…/helpers/*.helper.ts`) — 3번 Fail 에 도우미 없이 다시 쓰게 한다(authoring-helper-rewrite) */
+  도우미?: string;
 }
 
 // kit 이 보류 케이스에 다는 사유의 머리 — 공유 타입 `held` 칸
@@ -107,7 +110,7 @@ export function 케이스판읽기(회차들: readonly { attachments?: 첨부글
   const 판들 = new Map<string, 케이스판>();
   for (const a of 회차들?.at(-1)?.attachments ?? []) {
     if (a.name !== CASE_ATTACHMENT || typeof a.body !== 'string') continue;
-    let r: { tcId?: unknown; status?: unknown; blockedBy?: unknown; startedAt?: unknown; finishedAt?: unknown; error?: { message?: unknown }; steps?: { assertions?: 확인글[] }[] };
+    let r: { tcId?: unknown; status?: unknown; blockedBy?: unknown; startedAt?: unknown; finishedAt?: unknown; error?: { message?: unknown; stack?: unknown }; steps?: { assertions?: 확인글[] }[] };
     try {
       // Playwright json 리포터는 첨부 몸을 base64 로 싣는다
       r = JSON.parse(Buffer.from(a.body, 'base64').toString('utf8')) as typeof r;
@@ -127,6 +130,7 @@ export function 케이스판읽기(회차들: readonly { attachments?: 첨부글
     const 상태 = 말 === SKIPPED ? '건너뜀' : r.status === 'PASS' || 보류 || 사라진문구 !== null ? '초록' : 말 === BLOCKED ? '막힘' : '빨강';
     const [처음, 끝] = [Date.parse(String(r.startedAt)), Date.parse(String(r.finishedAt))];
     const 확인전깨짐 = 상태 === '빨강' && 말 !== null && 말 !== UNREAD && !/^(Error: )?검증 실패:/.test(첫줄(말)) && !(r.steps ?? []).some((s) => (s.assertions ?? []).some((x) => x.status === 'PASS' || x.status === 'FAIL'));
+    const 도우미 = 상태 === '빨강' ? 도우미자리(r.error?.stack) : undefined;
     판들.set(r.tcId, {
       tcId: r.tcId,
       상태,
@@ -135,6 +139,7 @@ export function 케이스판읽기(회차들: readonly { attachments?: 첨부글
       ...(사라진문구 !== null ? { 사라진문구 } : {}),
       ...(Number.isFinite(처음) && Number.isFinite(끝) ? { 구간: [처음, 끝] as [number, number] } : {}),
       ...(확인전깨짐 ? { 확인전깨짐: true as const } : {}),
+      ...(도우미 !== undefined ? { 도우미 } : {}),
       오류: 상태 !== '빨강' ? null : 말 === UNREAD ? 첫줄(`못 읽음: ${String(못읽은?.statement ?? '')}${typeof 못읽은?.actual === 'string' ? ` — ${못읽은.actual}` : ''}`) : 값붙이기(말 !== null ? 첫줄(말) : typeof 틀린문장 === 'string' ? `검증 실패: ${틀린문장}` : null, (r.steps ?? []).flatMap((s) => s.assertions ?? [])),
     });
   }

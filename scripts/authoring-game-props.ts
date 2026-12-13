@@ -13,7 +13,7 @@ import { 값파일기록들 } from './authoring-learn-check.js';
 import { 진행만덧 } from './authoring-game-cheat-mark.js';
 import { 만든길 } from './authoring-game-made-path.js';
 import { 정리알림 } from './authoring-game-find.js';
-import { 엔진것, 이름만, 틀칸 } from './authoring-game-watch-report.js';
+import { 엔진것가르기, 이름만, 틀칸 } from './authoring-game-watch-report.js';
 import { 비밀가리기 } from './authoring-reverse.js';
 import { 게임환경, 돌발팝업값 } from './authoring-run3-env.js';
 import { 잡은폰 } from './authoring-run3-game.js';
@@ -129,7 +129,8 @@ export interface 펼침 {
 export async function 펼쳐읽기(game: Game, 주소: string, 이름 = 주소.split('/').pop()!.replace(/\[\d+\]$/, ''), 표: 종류표 = new Map(), 그침인가?: (e: unknown) => boolean): Promise<펼침> {
   const 컴포넌트 = await game.components(주소);
   const 들: 펼친것[] = [];
-  const 게임것 = 컴포넌트.filter((x) => !엔진것.test(x.type));
+  const 엔진것 = 엔진것가르기(컴포넌트);
+  const 게임것 = 컴포넌트.filter((x) => !엔진것(x.type));
   for (const c of 게임것.filter((x, i) => 게임것.findIndex((y) => y.type === x.type) === i)) 들.push({ ...c, ...(await game.members(주소, c.name)), 수: 게임것.filter((x) => x.type === c.type).length });
   const 읽은 = new Map<string, unknown>();
   for (const 칸이름 of 더읽을것(들)) {
@@ -159,7 +160,7 @@ export async function 펼쳐읽기(game: Game, 주소: string, 이름 = 주소.s
   const 값: Record<string, unknown> = {};
   for (const c of 들) for (const f of 볼칸들(c)) if (!네트워크값(f) && f.value !== undefined && f.value !== null && !목록꼴.test(f.type)) 값[`${c.name}.${f.name}`] = f.value;
   for (const [열쇠, v] of 읽은) 값[열쇠] = v;
-  return { 글: 펼친글(주소, 이름, 들, 컴포넌트.filter((x) => 엔진것.test(x.type)).map((x) => x.name), 읽은), 값, 목록칸, 칸없음: 들.every((c) => 볼칸들(c).length === 0) };
+  return { 글: 펼친글(주소, 이름, 들, 컴포넌트.filter((x) => 엔진것(x.type)).map((x) => x.name), 읽은), 값, 목록칸, 칸없음: 들.every((c) => 볼칸들(c).length === 0) };
 }
 
 export const 펼친다 = async (game: Game, 주소: string, 이름?: string, 표?: 종류표): Promise<string[]> => (await 펼쳐읽기(game, 주소, 이름, 표)).글;

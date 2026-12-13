@@ -63,6 +63,19 @@ describe('맵 파악', () => {
     const 들 = [계획, 줄('GOAL', 'goal:나아감', { 주소: 'ClearCount' }), 줄('STAGE', 'stage:셋째 맵', { 상태: '가봄', 장면: 'BossRoom3', 맵: { 걷기: 바닥 } })];
     expect(배움막기(자료, 300, 'trial:첫 맵', 들 as never, [{ 이름: '20261126060000000-판' }])).toMatchObject({ 막음: expect.stringContaining('맵을 다 안 채운 곳이 있어 배우기를 못 끝낸다: stage:셋째 맵') });
   });
+
+  it('값 기록이 안 붙는 판(값을 못 읽는 SDK)이 이어져도 다섯 번 안 늚을 센다 — 값 기록 붙은 판만 보면 0 에 멈췄다(BRMO #16829)', () => {
+    writeFileSync(join(자료, 'game-learning.now'), '1');
+    const 계획 = 줄('TRIAL', 'trial:첫 맵', { 볼값: [{ 이름: '웨이브', 주소: 'WaveText' }], 기대: [{ 값: '웨이브', 비교: '>=', 기준: 1 }], 목표: { 값: '웨이브', 기준: 6 } });
+    const 들 = [계획, 줄('GOAL', 'goal:나아감', { 주소: 'ClearCount' }), 줄('STAGE', 'stage:셋째 맵', { 상태: '가봄', 장면: 'BossRoom3', 맵: 다맵 })];
+    const 판들: 판기록[] = [];
+    let 결과: ReturnType<typeof 배움막기> = null;
+    for (let n = 0; n < 7; n++) {
+      결과 = 배움막기(자료, 300, 'trial:첫 맵', 들 as never, [...판들]);
+      판들.push({ 이름: `2026121221000000${n}-판` });
+    }
+    expect(결과).toMatchObject({ 막음: expect.stringContaining('배우기를 끝낸다') });
+  });
 });
 
 describe('게임플레이 — 곳마다 깰 때까지', () => {

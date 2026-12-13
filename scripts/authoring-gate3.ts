@@ -9,6 +9,7 @@ import { UNREAD } from '@platform/kit/protocol';
 import { 다름이름, 맞대기다름이름 } from './authoring-app-differs.js';
 import { 내용때, 내용때표 } from './authoring-file-times.js';
 import { 보류남음 } from './authoring-held-apply.js';
+import { 도우미자리 } from './authoring-helper-rewrite.js';
 import { type 끊긴판, type 케이스판, 값꼬리떼기, 값붙이기, 절차확인들, 첫줄, 케이스판읽기 } from './authoring-proc-run.js';
 import { type 파일글, 품질숫자, 품질줄 } from './authoring-quality.js';
 import { 살필케이스 } from './authoring-reach.js';
@@ -162,7 +163,7 @@ interface 시험글 {
   projectName?: unknown;
   status?: unknown;
   annotations?: 표시글[];
-  results?: { duration?: unknown; startTime?: unknown; error?: { message?: unknown }; annotations?: 표시글[]; attachments?: { name?: unknown; body?: unknown }[] }[];
+  results?: { duration?: unknown; startTime?: unknown; error?: { message?: unknown; stack?: unknown }; annotations?: 표시글[]; attachments?: { name?: unknown; body?: unknown }[] }[];
 }
 
 /**
@@ -200,6 +201,8 @@ export interface 돌린판 {
   빨간구간?: [number, number];
   /** 빨간 회차의 첫 오류 줄 */
   오류: string | null;
+  /** 그 오류가 난 자리가 도우미 파일이면 그 경로 — 옛 꼴 · 웹 · API 케이스(authoring-helper-rewrite) */
+  도우미?: string;
   /** 옛 형태 파일만 — 사라지는 문구 확인만 못 읽어 빨강으로 안 센 그 문장(5-stable-app.md "기다림" 3) */
   사라진문구?: string;
   /** 프로시저 파일만 — kit 이 남긴 케이스마다 판정 (작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기」) */
@@ -259,7 +262,11 @@ export function 판들읽기(기록들: 돌린기록[], 깨진것빼기 = false)
         const 오류회 = t.results?.find((회) => typeof 회.error?.message === 'string');
         const 말 = 오류회?.error?.message;
         // 옛 꼴 케이스는 절차마다 남긴 첨부(platform-step)에 확인 두 값이 있다 — 확인 문장 Fail 줄에 붙인다
-        if (판.오류 === null && t.status === 'unexpected' && typeof 말 === 'string') 판.오류 = 값붙이기(첫줄(말), 절차확인들(오류회?.attachments));
+        if (판.오류 === null && t.status === 'unexpected' && typeof 말 === 'string') {
+          판.오류 = 값붙이기(첫줄(말), 절차확인들(오류회?.attachments));
+          const 도우미 = 도우미자리(오류회?.error?.stack);
+          if (도우미 !== undefined) 판.도우미 = 도우미;
+        }
         const 케이스들 = 케이스판읽기(t.results);
         if (케이스들 !== undefined) 판.케이스들 = 케이스들;
         이번.set(t.projectName, 판);
