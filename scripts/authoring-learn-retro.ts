@@ -118,7 +118,7 @@ export function 늚셈(줄들: readonly 줄[]): { 확인: number; 가봄: number
 }
 
 /** 해 볼 때마다 부른다 — 앞 해 보기 때보다 셋 다 안 늘었으면 하나 더 센다. 센 수를 돌려준다.
- * 마지막 기록 — 계획으로 해 본 가장 새 기록 이름. 그 뒤로 해 본 판이 없으면(붙지 못해 기록이 안 남았으면) 다시 세지 않는다 */
+ * 마지막 기록 — 가장 새 판 기록 이름(값 기록이 없어도). 그 뒤로 해 본 판이 없으면(붙지 못해 기록이 안 남았으면) 다시 세지 않는다 */
 export function 늚재기(자료: string, 줄들: readonly 줄[], 마지막기록: string | null = null): number {
   const 지금 = 늚셈(줄들);
   let 앞: { 셈?: ReturnType<typeof 늚셈>; 안늚?: number; 기록?: string | null } = {};
@@ -227,7 +227,8 @@ export function 배움막기(자료: string | undefined, 초: number, 계획열�
   if (막힘 !== null && 열린.length > 0 && (막힘.계획들.includes(계획열쇠) || !열린.includes(칸(줄).어디서 as string))) {
     return { 막음: `${막힘.곳} 에서 ${안늚판상한}판 이어 나아감이 안 늘었다 — 물음 트리(\`npx tsx scripts/authoring-game-tree.ts ${자료}\`)를 보고 열린 물음 하나를 골라, 그 물음을 싼 길로 푸는 새 계획을 적는다(계획의 data.어디서 에 그 물음 열쇠 · 앞 세 계획(${막힘.계획들.join(' · ')}) 말고)` };
   }
-  if (!놀이 && 늚재기(자료, 줄들, [...기록들].reverse().find((r) => r.값기록 !== undefined)?.이름 ?? null) >= 안늚상한) {
+  // 값 기록이 없는 판도 해 본 판이다 — 값을 못 읽는 SDK(BRMO 0.14.0)는 계획 판에도 값 기록이 안 붙어 집계가 0 에 멈췄다(#16829)
+  if (!놀이 && 늚재기(자료, 줄들, 기록들.at(-1)?.이름 ?? null) >= 안늚상한) {
     // 맵을 다 알기 전에는 안 끝낸다 — 게임플레이가 그 맵을 쓴다
     const 빈 = 맵빈곳(줄들);
     if (빈.length > 0) return { 막음: `${안늚상한}번 해 보는 동안 지도가 안 늘었다 — 맵을 다 안 채운 곳이 있어 배우기를 못 끝낸다: ${빈.join(' · ')}. 그 곳 STAGE 의 data.맵 ${맵종류.length}종류를 먼저 채운다(지침 「맵 파악」)` };
