@@ -196,7 +196,7 @@ export function 펀QA준비(자료: string, 키: string, 덧: 따라가기덧 = 
     const 준 = await 판함수(game);
     if (못들어감인가(준)) return 준;
     const 받은 = n === 1 ? [준] : 준;
-    if (!Array.isArray(받은) || 받은.length !== n) throw new Error(`${n}명 칸이다 — 판 함수가 손동작 ${n}개를 캐릭터 차례대로 배열로 돌려줘야 한다(지침 funqa-play.md "여러 캐릭터")`);
+    if (!Array.isArray(받은) || 받은.length !== n) throw new Error(`${n}명 칸이다 — 게임 입장 함수가 손동작 ${n}개를 캐릭터 차례대로 배열로 반환해야 한다(지침 funqa-play.md "여러 캐릭터")`);
     const 손들 = 받은.map((x, k) => {
       const h = 손읽기(x, [갈들[k]!.정책]);
       if (typeof h === 'string') throw new Error(n === 1 ? h : `${k + 1}번 캐릭터: ${h}`);
@@ -215,7 +215,7 @@ export function 펀QA준비(자료: string, 키: string, 덧: 따라가기덧 = 
     // 한 캐릭터가 오류로 끝나면 나머지 손도 다음 명령에서 같이 끝낸다. 부르기가 끝난 뒤에도 패드를 누르고 기록을 바꾸지 않게 한다
     const 막은손 = (h: 손, 읽기: 손['상태'], k: number): 손 => {
       const 막음 = <A extends unknown[], R>(f: (...a: A) => Promise<R>) => async (...a: A): Promise<R> => {
-        if (깨짐 !== undefined) throw new Error('다른 캐릭터가 오류로 끝나 같이 끝낸다');
+        if (깨짐 !== undefined) throw new Error('다른 캐릭터가 오류로 중단돼 같이 중단한다');
         return f(...a);
       };
       const 손k = Object.fromEntries(Object.entries(h).map(([이름, f]) => [이름, typeof f === 'function' ? 막음(f as (...a: unknown[]) => Promise<unknown>) : f])) as unknown as 손;
