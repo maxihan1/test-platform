@@ -4,6 +4,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import type { 서비스권한 } from '../auth/permissions.js';
+import { 보낼줄넣기, 보낼줄점검 } from '../bts/outbox.js';
 import prdRoutes from '../prd/routes.js';
 import authoringAgentRoutes from './agentRoutes.js';
 import decisionRoutes from './decisionRoutes.js';
@@ -48,6 +49,7 @@ describe.skipIf(연결 === undefined)('결정 목록 · 작성 결과의 기획�
     await q('DELETE FROM bts_outbox WHERE service_id = $1', [서비스]);
     await q('DELETE FROM bts_issue_case WHERE service_id = $1', [서비스]);
     await q('DELETE FROM bts_link WHERE project_id = $1', [프로젝트]);
+    await q('DELETE FROM test_run WHERE service_id = $1', [서비스]);
     await q('DELETE FROM authoring_case_diff WHERE request_id IN (SELECT id FROM authoring_request WHERE service_id = $1)', [서비스]);
     await q('UPDATE authoring_request SET prd_version = NULL WHERE service_id = $1', [서비스]);
     await q('DELETE FROM prd_version WHERE service_id = $1', [서비스]);
@@ -137,6 +139,16 @@ describe.skipIf(연결 === undefined)('결정 목록 · 작성 결과의 기획�
     expect(await 다름들()).toEqual([]);
   });
 
+  it('실패한 재작성은 앞 실행의 항목을 그대로 두고, 뿌리 안 앞 실행에서 판정한 케이스는 다음 실행이 또 보고해도 안 선다', async () => {
+    const 뿌리 = await 작성넣기({ result: 결과 });
+    await 작성넣기({ result: {}, source: 뿌리, status: 'FAILED' });
+    expect((await 다름들()).map((x) => x.key)).toEqual([`diff:${String(뿌리)}:${케이스}`]);
+
+    expect((await 진행({ prdVersion: 1, picks: [{ key: `diff:${String(뿌리)}:${케이스}`, pick: 'BUG' }] })).statusCode).toBe(201);
+    await 작성넣기({ result: 결과, source: 뿌리 });
+    expect(await 다름들()).toEqual([]);
+  });
+
   it('이슈 등록은 판정 기록을 남기고, Issue Bunker 를 잇지 않았으면 보낼 줄이 없다. 같은 것을 또 고르면 낡음이다', async () => {
     const id = await 작성넣기({ result: 결과 });
     const key = `diff:${String(id)}:${케이스}`;
@@ -174,6 +186,23 @@ describe.skipIf(연결 === undefined)('결정 목록 · 작성 결과의 기획�
     expect((await q<{ kind: string; issue_key: string | null }>(`SELECT kind, issue_key FROM bts_outbox WHERE service_id = $1 AND kind = 'COMMENT'`, [서비스])).rows).toEqual([
       { kind: 'COMMENT', issue_key: 'XNDB-1' },
     ]);
+  });
+
+  it('작성 결과로 만든 이슈는 첫 실패 실행이 비어 있다가 정식 실행의 댓글이 닿으면 그 실행으로 채워진다', async () => {
+    await q(
+      `INSERT INTO bts_link (project_id, base_url, bts_project, bot_username, webhook_secret, status_map, resolution_map, updated_by)
+       VALUES ($1, 'https://bts.xnd.test', 'XNDB', 'qahub-xnd', 's', '{}', '{}', 'xnd')`,
+      [프로젝트],
+    );
+    await q(`INSERT INTO bts_issue_case (project_id, issue_key, service_id, tc_id, env) VALUES ($1, 'XNDB-2', $2, $3, 'qa')`, [프로젝트, 서비스, 케이스]);
+    const runId = Number((await q<{ run_id: string }>(
+      `INSERT INTO test_run (title, triggered_by, env, status, service_id, service_name, tests_repo, base_url, kind, finished_at)
+       VALUES ('XND 실행', 'xnd', 'qa', 'FINISHED', $1, 'XND', '', '', 'FN', now()) RETURNING run_id`,
+      [서비스],
+    )).rows[0]!.run_id);
+    await 보낼줄넣기({ projectId: 프로젝트, kind: 'COMMENT', issueKey: 'XNDB-2', payload: { body: '또 실패' }, serviceId: 서비스, runId, tcId: 케이스, env: 'qa' });
+    expect((await 보낼줄점검(async () => ({ status: 201, json: {} }))).보냄).toBe(1);
+    expect((await q<{ first_run: string }>(`SELECT first_run FROM bts_issue_case WHERE issue_key = 'XNDB-2'`)).rows).toEqual([{ first_run: String(runId) }]);
   });
 
   it('PRD 수정은 커버하는 요구사항 문장을 고친 새 버전과 다시 만들기 요청을 세우고 변경 기록에 케이스 번호를 단다', async () => {

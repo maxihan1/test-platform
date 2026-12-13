@@ -17,8 +17,9 @@ type 다름항목 = Extract<결정항목, { kind: 'DIFF' }>;
 type 손 = Pick<Pool, 'query'>;
 
 /**
- * 뿌리마다 가장 늦은 작성 실행(반영 · 결과 없이 중단한 재작성 빼고)이 끝났고 specDiffers 를 실었으면 그 줄들. 폐기한 뿌리 · 케이스 고치기 뿌리는 안 본다.
- * 이어서 작성하면 앞 실행의 줄은 사라지고 새 실행의 줄만 남는다 — 뒤 실행이 같은 결과 폴더로 다시 판정했다
+ * 뿌리마다 가장 늦은 작성 실행(반영 · 실패하거나 중단한 재작성 빼고)이 끝났고 specDiffers 를 실었으면 그 줄들. 폐기한 뿌리 · 케이스 고치기 뿌리는 안 본다.
+ * 이어서 작성하면 앞 실행의 줄은 사라지고 새 실행의 줄만 남는다 — 뒤 실행이 같은 결과 폴더로 다시 판정했다. 실패 · 중단한 재작성은 새 결과가 없어 앞 실행 줄을 그대로 둔다.
+ * 판정은 뿌리 안 어느 실행에서 했든 그 케이스에 한 번이다 — 이어서 작성은 표시 파일을 물려받아 같은 케이스를 다시 보고한다
  */
 async function 판정없는다름들(서비스: number): Promise<{ requestId: number; rootId: number; env: string | null; prUrl: string | null; finishedAt: string | null; result: unknown; 판정됨: Set<string> }[]> {
   const r = await (await db()).query<{ id: string; root_id: string; env: string | null; pr_url: string | null; finished_at: Date | null; result: unknown; judged: string[] }>(
@@ -26,11 +27,11 @@ async function 판정없는다름들(서비스: number): Promise<{ requestId: nu
      최근 AS (
        SELECT DISTINCT ON (사슬.root_id) 사슬.root_id, a.id, a.status, a.env, a.pr_url, a.finished_at, a.result
          FROM 사슬 JOIN authoring_request a ON a.id = 사슬.id
-        WHERE a.kind <> 'MERGE' AND NOT (a.kind = 'RERUN' AND a.status = 'STOPPED' AND a.pr_url IS NULL)
+        WHERE a.kind <> 'MERGE' AND NOT (a.kind = 'RERUN' AND a.status IN ('FAILED', 'STOPPED'))
         ORDER BY 사슬.root_id, a.id DESC
      )
      SELECT 최근.id, 최근.root_id, 최근.env, 최근.pr_url, 최근.finished_at, 최근.result,
-            COALESCE((SELECT array_agg(d.tc_id) FROM authoring_case_diff d WHERE d.request_id = 최근.id), '{}') AS judged
+            COALESCE((SELECT array_agg(d.tc_id) FROM authoring_case_diff d JOIN 사슬 s ON s.id = d.request_id WHERE s.root_id = 최근.root_id), '{}') AS judged
        FROM 최근
       WHERE 최근.status = 'DONE' AND jsonb_typeof(최근.result->'specDiffers') = 'array'
       ORDER BY 최근.finished_at DESC NULLS LAST, 최근.id DESC`,

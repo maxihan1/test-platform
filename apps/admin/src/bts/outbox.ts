@@ -212,6 +212,14 @@ export async function 보낼줄점검(
             [줄.project_id, 끝.issueKey, 줄.service_id, 줄.tc_id, 줄.env, 줄.run_id],
           );
         }
+        // 작성 결과의 기획서와 다름으로 만든 이슈는 첫 실패 실행이 없다 — 정식 실행이 처음 댓글을 달면 그 실행을 첫 실패로 적어 닫을 때 테스트 수정이 고칠 실행을 찾게 한다
+        if (줄.kind === 'COMMENT' && 줄.run_id !== null && 줄.issue_key !== null && 줄.tc_id !== null && 줄.env !== null) {
+          await 연결.query(
+            `UPDATE bts_issue_case SET first_run = $5
+              WHERE project_id = $1 AND issue_key = $2 AND tc_id = $3 AND env = $4 AND first_run IS NULL AND closed_at IS NULL`,
+            [줄.project_id, 줄.issue_key, 줄.tc_id, 줄.env, 줄.run_id],
+          );
+        }
         // 안정화 등록은 짝을 짓지 않는다 — 지으면 그 케이스의 다음 실패 댓글이 이 이슈에 붙는다
         const 오류번호 = Number((줄.payload as { stabErrorId?: unknown }).stabErrorId);
         if (줄.kind === 'STAB_CREATE' && 끝.issueKey && Number.isSafeInteger(오류번호)) {

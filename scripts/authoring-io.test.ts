@@ -312,6 +312,7 @@ describe('거절된보고대신 — 끝났다는 보고가 400 이면 실패로 
     const 몸 = { status: 'DONE', prUrl: 'p', result: { held: [], specDiffers: [{ tcId: 'MDA-FN-001', statement: '검증 실패: 가' }] } };
     expect(거절된보고대신(400, { error: 'BAD_RESULT', detail: 'specDiffers' }, 몸)).toEqual({ status: 'DONE', prUrl: 'p', result: { held: [] } });
     expect(거절된보고대신(400, { error: 'BAD_RESULT', detail: 'specDiffers' }, { status: 'DONE', prUrl: 'p' })).toMatchObject({ status: 'FAILED' });
+    expect(거절된보고대신(413, null, { status: 'DONE', prUrl: 'p', result: { cases: [], specDiffers: [] } })).toEqual({ status: 'DONE', prUrl: 'p', result: { cases: [] } });
   });
 
   it('영역 목록이 거절되면(BAD_RESULT caseAreas) 그 칸만 뺀 같은 몸을 보낸다 — PR 을 잃지 않게', () => {
