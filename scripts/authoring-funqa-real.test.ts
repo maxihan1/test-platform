@@ -128,6 +128,24 @@ describe('조작 도우미 --funqa — 가짜 판에서 플레이 기록', () =>
     expect(실제읽기(자료, 키, 2)).toMatchObject({ result: 'clear', reached: 2, hp: [8, 7] });
   });
 
+  it('2P 칸에서 한 캐릭터가 오류로 끝나면 나머지 캐릭터도 같이 멈추고, 부르기는 그 오류로 끝난다', async () => {
+    const 자료 = 자료만들기();
+    const 키 = `${맵}@2P`;
+    const m = 모델로(기본({ 자리후보: [[5, 1], [3, 1]] }));
+    const 작전 = { 종류: '가', 걷기속도: 1, 정책: m.정책들[0]! };
+    mkdirSync(dirname(따라갈파일(자료, 키)), { recursive: true });
+    writeFileSync(따라갈파일(자료, 키), JSON.stringify([0, 1].map((k) => 캐릭터따라갈(m, [작전, 작전], k))));
+    const 상태들 = (): Parameters<typeof 가짜판>[0] => [사이(0), 중(1, { 지킬것: 9 }), 사이(1, { 지킬것: 8 }), { ...사이(2, { 지킬것: 7 }), 끝: '이김' }];
+    const 판들 = [가짜판(상태들()), 가짜판(상태들(), { 걷기: async () => { throw new Error('패드 끊김'); } })];
+    const 준비 = 펀QA준비(자료, 키, 판들[0]!.덧);
+    if (typeof 준비 === 'string') throw new Error(준비);
+    await expect(준비.함수(() => 판들.map((p) => p.손))(null)).rejects.toThrow('패드 끊김');
+    const 전 = 판들[0]!.부름.length;
+    await new Promise((r) => setTimeout(r, 30));
+    expect(판들[0]!.부름.length).toBe(전);
+    expect(준비.남기기()).not.toBe('이김');
+  });
+
   it('지면 진 웨이브를 0 으로 끝내고 넘긴 웨이브 수와 이유를 단다', async () => {
     const 자료 = 판자료();
     await 플레이(자료, [사이(0), 중(1, { 지킬것: 9 }), 사이(1, { 지킬것: 9 }), 중(2, { 지킬것: 3 }), { ...중(2, { 지킬것: 0 }), 끝: '짐' }]);

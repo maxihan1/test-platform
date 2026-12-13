@@ -208,23 +208,35 @@ export function 펀QA준비(자료: string, 키: string, 덧: 따라가기덧 = 
       if (종류 === '확인' && s.판안 !== false) 읽은.push([Date.now(), s.지킬것, s.남은적 ?? null]);
       return s;
     };
-    // 첫 캐릭터 상태는 거점 HP 를 남기는 것으로 읽는다 — 팀읽기가 읽은 웨이브도 기록에 든다
-    const 읽기들 = 손들.map((h, k) => (k === 0 ? 상태 : h.상태));
-    const 팀읽기 = () => Promise.all(읽기들.map(async (읽) => { const s = await 읽(); return { 자리: s.자리, 재화: s.재화 }; }));
+    if (n === 1) return 따라가기({ ...손들[0]!, 상태 }, 갈들[0]!, 기록들[0]!, 덧);
+    // 팀읽기는 캐릭터마다 마지막으로 읽은 자리 · 재화를 준다. 다시 읽으면 한 번 계산에 상태 읽기가 n번, 팀 전체로 n²번이 PC 한 대에 몰린다
+    const 마지막: (Awaited<ReturnType<NonNullable<손['팀읽기']>>>[number] | undefined)[] = [];
+    let 깨짐: { 이유: unknown } | undefined;
+    // 한 캐릭터가 오류로 끝나면 나머지 손도 다음 명령에서 같이 끝낸다. 부르기가 끝난 뒤에도 패드를 누르고 기록을 바꾸지 않게 한다
+    const 막은손 = (h: 손, 읽기: 손['상태'], k: number): 손 => {
+      const 막음 = <A extends unknown[], R>(f: (...a: A) => Promise<R>) => async (...a: A): Promise<R> => {
+        if (깨짐 !== undefined) throw new Error('다른 캐릭터가 오류로 끝나 같이 끝낸다');
+        return f(...a);
+      };
+      const 손k = Object.fromEntries(Object.entries(h).map(([이름, f]) => [이름, typeof f === 'function' ? 막음(f as (...a: unknown[]) => Promise<unknown>) : f])) as unknown as 손;
+      return { ...손k, 상태: 막음(async () => { const st = await 읽기(); 마지막[k] = { 자리: st.자리, 재화: st.재화 }; return st; }) };
+    };
+    // 첫 캐릭터 상태는 거점 HP 를 남기는 것으로 읽는다
+    const 막은들 = 손들.map((h, k) => 막은손(h, k === 0 ? 상태 : h.상태, k));
+    const 팀읽기 = () => Promise.all(막은들.map(async (h, k) => 마지막[k] ?? (await h.상태(), 마지막[k]!)));
     const 알림 = 덧.알림 ?? ((글: string): void => console.log(글));
-    // ponytail: 한 캐릭터가 중단돼도 나머지는 판 끝 · 시간 한도까지 간다. 결과는 첫 캐릭터 기록으로 읽는다
-    const 결과들 = await Promise.all(
-      손들.map((h, k): Promise<unknown> => {
-        const 손k: 손 = { ...h, 상태: 읽기들[k]! };
-        return 따라가기(n === 1 ? 손k : { ...손k, 팀읽기 }, 갈들[k]!, 기록들[k]!, n === 1 ? 덧 : { ...덧, 알림: (글) => 알림(`[${k + 1}P] ${글}`) });
-      }),
+    const 결과들 = await Promise.allSettled(
+      막은들.map((h, k) => 따라가기({ ...h, 팀읽기 }, 갈들[k]!, 기록들[k]!, { ...덧, 알림: (글) => 알림(`[${k + 1}P] ${글}`) }).catch((e: unknown) => { 깨짐 ??= { 이유: e }; throw e; })),
     );
-    return 결과들[0];
+    if (깨짐 !== undefined) throw 깨짐.이유;
+    // ponytail: 결과는 첫 캐릭터 기록으로 읽는다. 다른 캐릭터가 중단된 이유는 리포트에 안 남는다(진행판 LEFT-F1-98)
+    return (결과들[0] as PromiseFulfilledResult<unknown>).value;
   };
   // 게임에 못 들어간 부르기는 남기지 않는다 — 다음 부르기가 처음부터 한다. 돌려주는 글이 있으면 그 칸은 끝이다(이김 · 짐 · 판 나감 · 중단)
   const 남기기 = (): string | undefined | null => {
     const 기록 = 기록들[0]!;
-    if (기록.행동기록.length === 0 && 끝글(기록) === undefined) return null;
+    // 2P 이상은 동료가 움직였으면 첫 캐릭터가 아직 가만히 있어도 남긴다. 안 남기면 다음 부르기에서 동료가 같은 판을 처음부터 다시 한다
+    if (기록들.every((x) => x.행동기록.length === 0 && 끝글(x) === undefined)) return null;
     묶음.조각들.push(기록);
     if (n > 1) 묶음.동료조각들 = 기록들.slice(1).map((x, i) => [...(묶음.동료조각들?.[i] ?? []), x]);
     if (종류 === '확인') {
