@@ -149,6 +149,28 @@ export function 탐색기(t: 틀, 씨앗: string) {
 /** 몬테카를로 씨앗 — 칸의 후보 팀이 같은 씨앗을 써야 운이 아니라 작전 차이로 갈린다 */
 export const 몬테씨 = (맵: string, n: number): number => 씨수(`몬테:${맵}:${n}`);
 
+/** 고양이 한 마리만 다른 같은 인원 팀이면 이긴 작전을 그 팀 자리 순서로 옮긴다. 같은 캐릭터는 그 작전을, 바뀐 자리는 빠진 캐릭터의 작전을 받는다 */
+export function 이웃작전(w: Pick<팀결과, '팀' | '작전'>, 구성: readonly string[]): 작전[] | null {
+  if (w.작전 === undefined || w.팀.length !== 구성.length) return null;
+  const 남 = w.팀.map((c, k) => ({ c, a: w.작전![k]! }));
+  const 맞춤 = 구성.map((c) => { const i = 남.findIndex((x) => x.c === c); return i < 0 ? undefined : 남.splice(i, 1)[0]!.a; });
+  return 남.length === 1 ? 맞춤.map((a) => a ?? 남[0]!.a) : null;
+}
+
+/**
+ * 진 팀을 고양이 한 마리만 다른 이긴 팀의 작전에서 다시 찾는다. 팀마다 탐색이 따로라 이웃 팀이 이긴 작전을 못 찾고 끝나,
+ * 능력이 같거나 나은 캐릭터로 바꾼 팀이 지는 일이 있었다(#16831 57쌍). 다시 찾은 결과가 순위로 앞서면 변경한다
+ */
+export function 이웃다시찾기(결과들: 팀결과[], 다시: (구성: string[], 씨앗들: 작전[][], 앞: 팀결과) => 팀결과): 팀결과[] {
+  return 결과들.map((r) => {
+    if (r.이김) return r;
+    const 씨앗들 = 결과들.filter((w) => w.이김).flatMap((w) => { const a = 이웃작전(w, r.팀); return a === null ? [] : [a]; });
+    if (씨앗들.length === 0) return r;
+    const 새 = 다시(r.팀, 씨앗들, r);
+    return 순위(새, r) < 0 ? 새 : { ...r, 실행수: 새.실행수 };
+  });
+}
+
 const 순위 = (x: 팀결과, y: 팀결과): number => Number(y.이김) - Number(x.이김) || y.견고 - x.견고 || (x.배수 ?? 999) - (y.배수 ?? 999) || y.점 - x.점;
 
 /**
@@ -163,22 +185,35 @@ export function 맵시뮬(자료: string, 설: 설계, 맵: string, 인원들: r
   const 역할글 = (구성: readonly string[], a: 작전[]) => a.map((x, k) => ({ 캐릭터: 구성[k]!, 역할: x.역할, 설치물: t.조합들[x.조합]!.join('+'), 담당: x.담당 < 0 ? '지킬것' : t.길이름[x.담당]! }));
   for (const n of [...인원들].sort((a, b) => a - b)) {
     const 결과들: 팀결과[] = [];
-    for (const 구성 of 팀들(이름들, n)) {
-      let 수 = 0;
-      const 판들: 판[] = [];
-      for (let i = 0; i < 탐색값.무작위; i += 1) { const a = 구성.map(() => s.무작위작전(n === 1)); const r = s.실행(구성, a); 판들.push({ a, 점: 점수(r), 이김: r.이김 }); 수 += 1; }
-      const 상위 = [...판들].sort((x, y) => y.점 - x.점).slice(0, 탐색값.오를씨앗).map((p) => { const o = s.오르기(구성, p, 탐색값.오를최대); 수 += o.수; return o.판; }).sort((x, y) => y.점 - x.점);
+    // 오른 판들(점 높은 순)로 팀 결과 한 줄 — 무작위 판 값은 결과 · 기준선 검사의 기준이라 처음 찾기의 것을 쓴다
+    const 결과만들기 = (구성: string[], 상위: 판[], 수: number, 무작위: Pick<팀결과, '무작위승률' | '무작위최고점'>): 팀결과 => {
       const 가장 = 상위[0]!;
       const 최선 = s.실행(구성, 가장.a);
       const 견고 = 가장.이김 ? s.견고재기(구성, 가장.a, 탐색값.견고수) : 0;
-      결과들.push({
-        인원: n, 팀: 구성, 이김: 최선.이김, 견고: Math.round(견고 * 100), 배수: s.화력(구성, 상위.slice(0, 탐색값.배수씨앗).map((x) => x.a)), 점: 가장.점,
-        무작위승률: Math.round((판들.filter((p) => p.이김).length / 판들.length) * 1000) / 10, 무작위최고점: Math.max(...판들.map((p) => p.점)),
-        최선웨이브: 최선.웨이브.length, 짐: 최선.짐 === undefined ? null : `${최선.짐.웨이브}@${Math.round(최선.짐.초)}s`, 실행수: 수, 역할: 역할글(구성, 가장.a), 작전: 가장.a,
-      });
       알린다(`${맵} ${n}P ${구성.join('+')} ${최선.이김 ? `이김 견고 ${Math.round(견고 * 100)}%` : `${최선.웨이브.length}웨이브`}`);
+      return {
+        인원: n, 팀: 구성, 이김: 최선.이김, 견고: Math.round(견고 * 100), 배수: s.화력(구성, 상위.slice(0, 탐색값.배수씨앗).map((x) => x.a)), 점: 가장.점, ...무작위,
+        최선웨이브: 최선.웨이브.length, 짐: 최선.짐 === undefined ? null : `${최선.짐.웨이브}@${Math.round(최선.짐.초)}s`, 실행수: 수, 역할: 역할글(구성, 가장.a), 작전: 가장.a,
+      };
+    };
+    const 오른판들 = (구성: string[], 씨판들: 판[]): { 상위: 판[]; 수: number } => {
+      let 수 = 0;
+      const 상위 = 씨판들.map((p) => { const o = s.오르기(구성, p, 탐색값.오를최대); 수 += o.수; return o.판; }).sort((x, y) => y.점 - x.점);
+      return { 상위, 수 };
+    };
+    for (const 구성 of 팀들(이름들, n)) {
+      const 판들: 판[] = [];
+      for (let i = 0; i < 탐색값.무작위; i += 1) { const a = 구성.map(() => s.무작위작전(n === 1)); const r = s.실행(구성, a); 판들.push({ a, 점: 점수(r), 이김: r.이김 }); }
+      const o = 오른판들(구성, [...판들].sort((x, y) => y.점 - x.점).slice(0, 탐색값.오를씨앗));
+      결과들.push(결과만들기(구성, o.상위, 판들.length + o.수, {
+        무작위승률: Math.round((판들.filter((p) => p.이김).length / 판들.length) * 1000) / 10, 무작위최고점: Math.max(...판들.map((p) => p.점)),
+      }));
     }
-    칸들.push(칸채우기(t, s, 맵, n, 결과들, 손판들));
+    const 다시찾은 = 이웃다시찾기(결과들, (구성, 씨앗들, 앞) => {
+      const o = 오른판들(구성, 씨앗들.map((a) => { const r = s.실행(구성, a); return { a, 점: 점수(r), 이김: r.이김 }; }));
+      return 결과만들기(구성, o.상위, 앞.실행수 + 씨앗들.length + o.수, { 무작위승률: 앞.무작위승률, 무작위최고점: 앞.무작위최고점 });
+    });
+    칸들.push(칸채우기(t, s, 맵, n, 다시찾은, 손판들));
   }
   return { 맵, 칸들, 길: Object.entries(t.m.길).map(([이름, 점들]) => ({ 이름, 점들: 점들.map((p) => [p[0], p[1]] as [number, number]) })), 지킬것: { 자리: [t.m.지킬것.자리[0], t.m.지킬것.자리[1]], 체력: t.m.지킬것.체력 } };
 }
