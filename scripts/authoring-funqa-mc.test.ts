@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
@@ -7,7 +7,7 @@ import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
 import type { 시뮬배움 } from '../apps/admin/src/authoring/funQaSim.js';
 import { 리포트만들기 } from './authoring-funqa-report.js';
 import { type 손표본, 몬테실행, 손파일, 손표본읽기, 측정폴더 } from './authoring-funqa-mc.js';
-import { type 작전, type 팀결과, 캐릭터작전만들기, 맵시뮬, 몬테씨, 이웃다시찾기, 이웃작전, 탐색값, 틀만들기, 휴리스틱팀 } from './authoring-funqa-sim.js';
+import { type 작전, type 팀결과, 캐릭터작전만들기, 맵시뮬, 몬테씨, 이웃다시찾기, 이웃작전, 탐색값, 틀만들기, 팀휴리스틱팀, 휴리스틱팀 } from './authoring-funqa-sim.js';
 import { 맵, 설계본, 자료만들기, 자료지우기 } from './authoring-funqa.fixture.js';
 
 afterAll(자료지우기);
@@ -137,6 +137,48 @@ describe('1P 휴리스틱 작전 (FQS-F3-01)', () => {
     expect(칸.몬테!.이김).toBe(이긴수(팀));
     const 찾은만 = 칸.팀들.filter((x) => x.작전 !== undefined).map((x) => (x.휴리스틱 === undefined ? x : null)).filter((x): x is 팀결과 => x !== null);
     for (const x of 찾은만) expect(칸.몬테!.이김).toBeGreaterThanOrEqual(이긴수(x));
+  });
+});
+
+describe('2P 이상 팀 휴리스틱 작전 (FQS-F3-02)', () => {
+  const d = 자료만들기();
+  const 설 = 설계본();
+  const 판들 = [{ 맵, 행동들: [손(0.5), 손(0.6), 손(0.7)] }];
+  const t = 틀만들기(d, 설, 맵);
+  const 칸 = 맵시뮬(d, 설, 맵, [2], undefined, 판들).칸들[0]!;
+  const 찾은 = ((팀: 팀결과) => ({ ...팀, 작전: 팀.작전!.map(({ 정책: _, ...a }) => a) }))(칸.팀들.find((x) => x.작전 !== undefined)!);
+  const 놓나 = (a: 작전): boolean => a.정책!.some((r) => r.행동.무엇 === '놓기');
+
+  it('고기 함께가 고르면 둘째 캐릭터는 심지 않고, 찾은 작전의 다른 값을 두고 정책 · 조합 · 이름만 바꾼다. 캐릭터 작전은 그 정책으로 실행한다', () => {
+    const h = 팀휴리스틱팀(t, 찾은, (x, 회수) => (!놓나(x.작전![1]!) && x.작전![0]!.정책!.some((r) => r.행동.무엇 === '놓기' && r.행동.대상 === '둔탑') ? 회수 : 0) / 회수)!;
+    expect(h.휴리스틱).toContain('고기 함께');
+    expect(h.휴리스틱).toContain('둔탑');
+    expect(h.작전!.map(놓나)).toEqual([true, false]);
+    expect(h.작전!.map((a) => t.조합들[a.조합])).toEqual([['둔탑'], ['둔탑']]);
+    expect(h.역할.map((x) => x.설치물)).toEqual(['둔탑', '둔탑']);
+    expect(h.작전![1]).toMatchObject({ 담당: 찾은.작전![1]!.담당, 자리무게: 찾은.작전![1]!.자리무게, 줍기순서: 찾은.작전![1]!.줍기순서, 자리끔: 찾은.작전![1]!.자리끔 });
+    h.작전!.forEach((a, k) => expect(캐릭터작전만들기(t, t.m, h.팀[k]!, a).정책).toEqual(a.정책));
+  });
+
+  it('길 나눔이 고르면 담당이 맡은 길 번호가 되고 역할의 담당도 그 길 이름이다', () => {
+    // 길 둘 — 둘째 길 끝이 지킬것에서 떨어져 있어야 길 나눔이 모두 지킬것 곁과 다른 판이 된다(같은 판이면 중복으로 빠진다)
+    const d2 = 자료만들기();
+    const 파일 = join(d2, 'game-calc', 'm.json');
+    const 원 = JSON.parse(readFileSync(파일, 'utf8')) as Record<string, unknown>;
+    writeFileSync(파일, JSON.stringify({ ...원, 길: { 가: [[0, 0], [20, 0]], 나: [[20, 20], [20, 6]] }, 웨이브: [{ 이름: '1웨이브', 출현: [{ 종류: '슬라임', 수: 2, 간격: 3, 길: '가' }, { 종류: '슬라임', 수: 2, 간격: 3, 길: '나' }] }] }));
+    const t2 = 틀만들기(d2, 설, 맵);
+    const 팀 = 맵시뮬(d2, 설, 맵, [2], undefined, 판들).칸들[0]!.팀들.find((x) => x.작전 !== undefined)!;
+    const 곁 = { ...팀, 작전: 팀.작전!.map(({ 정책: _, ...a }) => ({ ...a, 담당: -1 })) };
+    const h = 팀휴리스틱팀(t2, 곁, (x, 회수) => (x.작전![1]!.담당 === 1 ? 회수 : 0) / 회수)!;
+    expect(h.휴리스틱).toContain('길 나눔');
+    expect(h.작전!.map((a) => a.담당)).toEqual([0, 1]);
+    expect(h.역할.map((x) => x.담당)).toEqual(['가', '나']);
+  });
+
+  it('2P 칸은 1위 팀에만 팀 휴리스틱을 비교에 넣고, 칸의 최선은 그 가운데 몬테카를로로 가장 많이 이긴 것이다', () => {
+    expect(칸.팀들.filter((x) => x.휴리스틱 !== undefined).length).toBeLessThanOrEqual(1);
+    const 팀 = 칸.팀들.find((x) => x.팀.join('+') === 칸.최선!.팀.join('+') && x.작전 !== undefined)!;
+    expect(칸.몬테!.이김).toBe(몬테실행(t.m, 맵, 판들, 탐색값.몬테, 몬테씨(맵, 2), 설.캐릭터들[0]!.걷기속도, (m, 배) => 팀.팀.map((x, k) => { const a = 캐릭터작전만들기(t, m, x, 팀.작전![k]!); return { ...a, 걷기속도: a.걷기속도 * 배 }; })).이김);
   });
 });
 
