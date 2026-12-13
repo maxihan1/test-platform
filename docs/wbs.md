@@ -235,7 +235,8 @@
   - 근거 PR #1301 · 2026-12-07. 다음 줄이 알 것: 화면은 `GET /api/compat-devices?platform=windows` 로 PC 를 부른다(쿼리를 안 주면 지금처럼 android) · 줄마다 `platform` 이 실리고 PC 는 `formFactor: 'pc'` 다 · 세트의 플랫폼은 화면이 애플리케이션 종류와 `gamePlatform` 으로 낸다(서버 `compat/devices.ts` `앱플랫폼` 과 같은 규칙) · Windows 세트는 서버가 `onePerModel` 을 false 로 저장한다 · 실행 만들기 400 `NO_PC_BUILD` 는 `detail` 이 "Windows 빌드가 없습니다" 다 · 정기 실행 예약은 Windows 호환성 줄의 PC 를 빼고 대수에도 안 센다. 마법사가 device-busy `serials` 에 PC 를 넣지 않으려면 Windows 호환성 줄을 알아야 하는데 `GET /api/sched/candidates` 의 `compatSets[]` · `services[]` 에는 플랫폼 칸이 없다(spec-review 참고). 칸을 더하면 계약 변경이라 F6 시작 질문에서 확인한다 → CWX-F6-01 끝 검사에서 `compatSets[].platform` 추가로 해결(사용자 승인)
 - [x] `CWX-F6-01` 화면 — 시안 A(`compat-windows-mock.patch` 참고) · 세트 입력 영역 재디자인 · 미커버 화면 [외 N개 더 보기] · 실행 창 · 결과 · 실행 기록 · QA 리포트의 플랫폼별 표기 · 정기 실행 마법사가 Windows 호환성 줄에 예약 칸을 띄우지 않음 (계획 "내가 정한 것" 1 · 13 · 14 · 시안은 승인됨)
   - 근거 PR #1305 · 2026-12-07. 끝 검사 지적으로 응답 칸 둘을 추가했다(사용자 승인 · 계약 블록 반영 완료). `GET /api/compat-runs/:runId` 의 `run.platform` 으로 실행 창 · 결과 · QA 리포트가 OS 를 적고(결과 링크에 애플리케이션이 없어도 맞다), `GET /api/sched/candidates` 의 `compatSets[].platform` 으로 정기 실행 마법사가 Windows 호환성 줄을 예약에서 제외한다 · 실행 기록 › 호환성 표에는 OS 칸이 없어 변경이 없다
-- [ ] `CWX-F7-01` 시험 — Device VISION 을 pc-pc1 에 배포 · Commander 서버 배포 · Cats Go! PC 세트로 실행해 찍힌 화면 · AI 점검 · 소요 시간 확인 (사용자가 시작할 때만)
+- [x] `CWX-F7-01` 시험 — Device VISION 을 pc-pc1 에 배포 · Commander 서버 배포 · Cats Go! PC 세트로 실행해 찍힌 화면 · AI 점검 · 소요 시간 확인 (사용자가 시작할 때만)
+  - 근거 실행 21265 · 2026-12-14 확인 — 12-08 Cats Go! PC 세트 11분 · 찍힌 화면 153장 · AI 점검 결함 의심 10장(그 전 21263 · 21264 는 pc-pc1 claude CLI 없어 점검 꺼짐)
 
 ## ARL — 작성 실행 반복 줄이기 (12-07)
 
@@ -310,7 +311,8 @@
   - 근거 PR #1335 · 2026-12-08 (시안 2차 https://claude.ai/artifact/SjpcdQeg9atercD1ccC4g5 승인 · 결과를 판정 화면으로). 다음 줄이 알 것: 화면은 `devices[].checking` · `cards[].second` 가 없으면 옛 화면처럼 동작한다. 실행 21265 그림이 404 였던 것은 CUX-F3-01 의 이미지 통로 수정(프로시저는 exec_id 폴더)으로 풀렸을 가능성이 크다. CUX-F5-01 시험에서 결과 카드 그림이 보이는지 본다
 
 ### ③ 시험
-- [ ] `CUX-F5-01` 시험. Device VISION 배포 · Commander 서버 배포 뒤 Cats Go! PC 세트를 다시 실행해 실행 21265 와 결함 아님 수 · 연결된 그림 수 · 점검 시간 · 토큰 · Pass 비율을 비교 (사용자가 시작할 때만)
+- [x] `CUX-F5-01` 시험. Device VISION 배포 · Commander 서버 배포 뒤 Cats Go! PC 세트를 다시 실행해 실행 21265 와 결함 아님 수 · 연결된 그림 수 · 점검 시간 · 토큰 · Pass 비율을 비교 (사용자가 시작할 때만)
+  - 근거 실행 21266 · 2026-12-14 확인 — CUX 반영 뒤 12-08 18:14 · 화면 103장 · 21265 와 비교한 결과(세트 미커버 2 · 결과 미점검 15)가 CVR 로 이어짐
 
 ## CVR — 호환성 커버 · 화면 연결 바로잡기 (12-08 · F2 · F3 · F4 동시 진행)
 
@@ -356,7 +358,8 @@
   - 근거 PR #1388 · 2026-12-11 (지침만 · 배포는 F4 에서 F1 · F2 와 같이). 다음 줄이 알 것: 묶음 규칙은 `apply.md` §7 "묶음" 이 정본이다 · 웹 · API 의 수정 전 실행은 `한번 test-fix`, 수정 후는 `마지막 <폴더>` 라 다시 실행 횟수가 마지막 기록으로 집계된다 · 파일 하나를 고장 내 보기까지 마친 뒤 다음 파일로 가고 끝 줄 · 고장 줄은 케이스마다 바로 적게 했다(예산으로 끊겨도 마친 파일은 PR 에 남게) · 사람 댓글을 따른 내용은 "고친 곳" 한 줄에 같이 적어 이슈의 PR 댓글로 나간다
 
 ### ⑤ 시험
-- [ ] `TFB-F4-01` 시험 — 서버 · 작성 에이전트 배포 · MDA 이슈 5~10건을 [테스트 수정]으로 옮겨 정각 묶음 실측 (사용자가 시작할 때만)
+- [x] `TFB-F4-01` 시험 — 서버 · 작성 에이전트 배포 · MDA 이슈 5~10건을 [테스트 수정]으로 옮겨 정각 묶음 실측 (사용자가 시작할 때만)
+  - 근거 bts_test_fix · 2026-12-14 확인 — 12-11 반영 뒤 MDA 이슈 287건 정각 묶음 처리(PASSED 114 · FAILED 169 · FLAKY 4)
 
 ## FQS — fun QA 시뮬 · 실제 플레이 싱크 (12-11 · 위에서부터 차례로)
 
