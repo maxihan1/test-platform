@@ -63,15 +63,27 @@ describe('휴리스틱고르기', () => {
     const m = 모델로();
     const 부름: number[] = [];
     // 덤불을 심는 정책만 이긴다고 치는 평가 — 시뮬 점수와 상관없이 평가가 고른다
-    const r = 휴리스틱고르기(m, (p, n) => { 부름.push(n); return p.some((x) => x.행동.무엇 === '놓기' && x.행동.대상 === '덤불') ? 0.9 : 0.1; }, undefined, { 거름수: 40, 거름회수: 10, 남길수: 2, 최종회수: 50 });
+    const r = 휴리스틱고르기(m, (p, n) => { 부름.push(n); return p.some((x) => x.행동.무엇 === '놓기' && x.행동.대상 === '덤불') ? 0.9 : 0.1; }, undefined, { 거름수: 40, 거름회수: 10, 남길수: 2, 최종회수: 50 })!;
     expect(r.안.정책.some((x) => x.행동.무엇 === '놓기' && x.행동.대상 === '덤불')).toBe(true);
     expect(r.클리어율).toBe(0.9);
     expect(부름.filter((n) => n === 50)).toHaveLength(2);
     expect(r.후보[0]).toMatchObject({ 클리어율: 0.9, 회수: 50 });
   });
   it('최종회수가 0 이면 거름 클리어율로 고른다', () => {
-    const r = 휴리스틱고르기(모델로(), () => 0.3, undefined, { 거름수: 3, 거름회수: 10, 남길수: 1, 최종회수: 0 });
+    const r = 휴리스틱고르기(모델로(), () => 0.3, undefined, { 거름수: 3, 거름회수: 10, 남길수: 1, 최종회수: 0 })!;
     expect(r.클리어율).toBe(0.3);
     expect(r.후보.every((x) => x.회수 === 10)).toBe(true);
+  });
+  it('종류들을 주면 그 설치물만 주력 · 보조로 쓰고, 후보가 없으면 null', () => {
+    const 쓴 = new Set<string>();
+    휴리스틱고르기(모델로(), (p) => { p.filter((x) => x.행동.무엇 === '놓기').forEach((x) => 쓴.add(x.행동.대상!)); return 0.5; }, undefined, { 거름수: 40, 거름회수: 1, 남길수: 1, 최종회수: 0, 종류들: ['탑'] });
+    expect([...쓴]).toEqual(['탑']);
+    expect(휴리스틱고르기(모델로(), () => 1, undefined, { 거름수: 3, 거름회수: 1, 남길수: 1, 최종회수: 0, 종류들: ['없는 것'] })).toBeNull();
+  });
+  it('점수가 같아도 행동이 다른 판은 둘 다 거름에 남는다(체력을 다 지키고 이긴 작전들)', () => {
+    const 평가된: string[] = [];
+    휴리스틱고르기(모델로(), (p) => { 평가된.push(JSON.stringify(p)); return 0.5; }, undefined, { 거름수: 100, 거름회수: 1, 남길수: 1, 최종회수: 0 });
+    const 이긴놓기 = new Set(평가된.map((x) => (JSON.parse(x) as { 행동: { 무엇: string; 대상?: string } }[]).filter((r) => r.행동.무엇 === '놓기').map((r) => r.행동.대상).join()));
+    expect(이긴놓기.size).toBeGreaterThan(1);
   });
 });

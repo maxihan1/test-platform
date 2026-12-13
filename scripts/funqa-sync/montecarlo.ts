@@ -88,6 +88,9 @@ export function 양의정수(이름: string, 글: string): number {
   return n;
 }
 
+/** 휴리스틱 후보를 비교하는 씨앗 = 보고 씨앗 + 이 값 */
+export const 선택씨차 = 1_000_003;
+
 interface 표본판 { 파일: string; 장면: string; 행동들: 표본행동[]; 첫여유초?: number }
 interface 표본파일 { 고양이?: string; 판들: 표본판[] }
 interface 작전파일 { 정책: 규칙[]; 팀?: string[]; 정책들?: 규칙[][] }
@@ -129,7 +132,7 @@ async function 실행(): Promise<void> {
   if (v.db && v.build === undefined) throw new Error('--db 는 --build <빌드 번호> 가 필요합니다');
   // 휴리스틱은 1P 만 — 멀티는 FQS-F3-02. 작전 파일 대신 맵마다 선택한 정책을 쓴다
   const 휴리 = v.heuristic;
-  if (휴리 && (v.players !== undefined || v.plan !== undefined)) throw new Error('--heuristic 은 1P 만이고 작전 파일을 쓰지 않습니다(--players · --plan 없이)');
+  if (휴리 && (v.players !== undefined || v.plan !== undefined || v.db)) throw new Error('--heuristic 은 1P 만이고 작전 파일 · DB 저장을 쓰지 않습니다(--players · --plan · --db 없이) — DB 작전 표가 맵마다 다른 작전을 담지 못한다');
   const 휴리작전: Record<string, { 이름: string; 틀: 휴리스틱틀; 정책: 규칙[]; 후보: 휴리스틱선택['후보'] }> = {};
   const 자료 = join(dirname(fileURLToPath(import.meta.url)), 'data');
   const 작전이름 = 휴리 ? 'heuristic' : v.plan ?? 'best_upgrade_focus_lumi.json';
@@ -160,8 +163,9 @@ async function 실행(): Promise<void> {
     const { 걷기 } = 격자걷기(장면격자[장면]!);
     const 난수 = 난수만들기(씨);
     const 회차들: 회차[] = [];
-    // 휴리스틱 — 맵마다 후보를 만들어 같은 씨앗의 클리어율로 선택하고, 선택한 정책으로 아래 회차들을 실행한다(FQS-F3-01)
-    const 휴리안 = 휴리 ? 휴리스틱고르기(f.모델, (p, n) => 클리어율(f.모델, 장면, 판들, 판속도, 씨, p, n, 걷기), 걷기, { 거름수: 10, 거름회수: Math.min(100, 회수), 남길수: 2, 최종회수: 회수 }) : null;
+    // 휴리스틱 — 맵마다 후보를 만들어 같은 씨앗의 클리어율로 선택하고, 선택한 정책으로 아래 회차들을 실행한다(FQS-F3-01).
+    // 선택은 보고하는 회차와 다른 씨앗으로 한다 — 같은 회차에서 가장 많이 이긴 후보를 그 회차로 보고하면 클리어율이 부풀려진다
+    const 휴리안 = 휴리 ? 휴리스틱고르기(f.모델, (p, n) => 클리어율(f.모델, 장면, 판들, 판속도, 씨 + 선택씨차, p, n, 걷기), 걷기, { 거름수: 10, 거름회수: Math.min(100, 회수), 남길수: 2, 최종회수: 회수 }) : null;
     if (휴리안 !== null) {
       휴리작전[파일] = { 이름: 휴리안.안.이름, 틀: 휴리안.안.틀, 정책: 휴리안.안.정책, 후보: 휴리안.후보 };
       console.log(`${이름}(${파일}) 후보 ${휴리안.후보.map((x) => `${x.이름} ${(x.클리어율 * 100).toFixed(1)}%/${x.회수}`).join(' | ')}`);
