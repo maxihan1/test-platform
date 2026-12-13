@@ -7,7 +7,7 @@ import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
 import type { 시뮬배움 } from '../apps/admin/src/authoring/funQaSim.js';
 import { 리포트만들기 } from './authoring-funqa-report.js';
 import { type 손표본, 몬테실행, 손파일, 손표본읽기, 측정폴더 } from './authoring-funqa-mc.js';
-import { type 작전, type 팀결과, 캐릭터작전만들기, 맵시뮬, 몬테씨, 이웃다시찾기, 이웃작전, 탐색값, 틀만들기 } from './authoring-funqa-sim.js';
+import { type 작전, type 팀결과, 캐릭터작전만들기, 맵시뮬, 몬테씨, 이웃다시찾기, 이웃작전, 탐색값, 틀만들기, 휴리스틱팀 } from './authoring-funqa-sim.js';
 import { 맵, 설계본, 자료만들기, 자료지우기 } from './authoring-funqa.fixture.js';
 
 afterAll(자료지우기);
@@ -106,6 +106,37 @@ describe('2P 이상 칸의 최선 팀 (#16831)', () => {
     const 이긴수 = 후보.map((c) => 몬테실행(t.m, 맵, 판들, 탐색값.몬테, 몬테씨(맵, 2), 설.캐릭터들[0]!.걷기속도, (m, 배) => c.팀.map((x, k) => { const a = 캐릭터작전만들기(t, m, x, c.작전![k]!); return { ...a, 걷기속도: a.걷기속도 * 배 }; })).이김);
     expect(둘.몬테!.이김).toBe(Math.max(...이긴수));
     expect(둘.최선!.팀).toEqual(후보[이긴수.indexOf(Math.max(...이긴수))]!.팀);
+  });
+});
+
+describe('1P 휴리스틱 작전 (FQS-F3-01)', () => {
+  const d = 자료만들기();
+  const 설 = 설계본();
+  const 판들 = [{ 맵, 행동들: [손(0.5), 손(0.6), 손(0.7)] }];
+  const t = 틀만들기(d, 설, 맵);
+  const 결과 = 맵시뮬(d, 설, 맵, [1], undefined, 판들);
+  const 칸 = 결과.칸들[0]!;
+  const 이긴수 = (c: 팀결과): number => 몬테실행(t.m, 맵, 판들, 탐색값.몬테, 몬테씨(맵, 1), 설.캐릭터들[0]!.걷기속도, (m, 배) => c.팀.map((x, k) => { const a = 캐릭터작전만들기(t, m, x, c.작전![k]!); return { ...a, 걷기속도: a.걷기속도 * 배 }; })).이김;
+
+  it('휴리스틱 팀은 찾은 작전의 다른 값을 두고 정책 · 이름 · 고른 설치물을 담은 조합만 바꾸고, 캐릭터 작전은 그 정책으로 실행한다', () => {
+    const 팀 = 칸.팀들.find((x) => x.작전 !== undefined && x.휴리스틱 === undefined) ?? 칸.팀들[0]!;
+    const 찾은 = { ...팀, 작전: 팀.작전!.map(({ 정책: _, ...a }) => a) };
+    // 둔탑을 쓰는 정책만 이긴다고 치는 평가 — 평가가 고른 안이 들어간다
+    const h = 휴리스틱팀(t, 찾은, (x, 회수) => (x.작전![0]!.정책!.some((r) => r.행동.무엇 === '놓기' && r.행동.대상 === '둔탑') ? 회수 : 0) / 회수)!;
+    expect(h.휴리스틱).toContain('둔탑');
+    expect(h.작전![0]).toMatchObject({ 담당: 찾은.작전![0]!.담당, 자리무게: 찾은.작전![0]!.자리무게, 줍기순서: 찾은.작전![0]!.줍기순서 });
+    expect(t.조합들[h.작전![0]!.조합]).toEqual(['둔탑']);
+    expect(h.역할[0]!.설치물).toBe('둔탑');
+    // 캐릭터당설치물 1 이라 보조를 붙이지 않는다
+    expect(h.작전![0]!.정책!.filter((r) => r.행동.무엇 === '놓기').every((r) => r.행동.대상 === '둔탑')).toBe(true);
+    expect(캐릭터작전만들기(t, t.m, h.팀[0]!, h.작전![0]!).정책).toEqual(h.작전![0]!.정책);
+  });
+
+  it('1P 칸의 최선은 상위 팀의 찾은 작전 · 휴리스틱 작전 가운데 몬테카를로로 가장 많이 이긴 것이고, 팀 목록의 그 팀 작전이 최선과 같다(실제 플레이가 팀 목록에서 읽는다)', () => {
+    const 팀 = 칸.팀들.find((x) => x.팀.join('+') === 칸.최선!.팀.join('+') && x.작전 !== undefined)!;
+    expect(칸.몬테!.이김).toBe(이긴수(팀));
+    const 찾은만 = 칸.팀들.filter((x) => x.작전 !== undefined).map((x) => (x.휴리스틱 === undefined ? x : null)).filter((x): x is 팀결과 => x !== null);
+    for (const x of 찾은만) expect(칸.몬테!.이김).toBeGreaterThanOrEqual(이긴수(x));
   });
 });
 
