@@ -103,18 +103,31 @@ export function 실제덧붙이기(r: 펀QA리포트, 실제들: ReadonlyMap<str
     // 플레이하지 못한(none) 다시 플레이가 앞에 플레이한 결과를 지우지 않게 한다 — PC 가 없거나 세션이 못 뜬 다시 플레이도 DONE 이라 지금 리포트가 된다
     return 새 === undefined || (새.result === 'none' && c.actual !== undefined && c.actual.result !== 'none') ? c : { ...c, actual: 새 };
   });
-  const 모든실제 = new Map(cells.flatMap((c) => (c.actual === undefined ? [] : [[c.stage, c.actual] as const])));
+  const 모든실제 = cells.flatMap((c) => (c.actual === undefined ? [] : [{ 실제: c.actual, 클리어: c.reached >= c.waves, 넘김: c.reached }]));
   const 끝말 = '확인하지 않았습니다.';
   const 옛 = r.caveat ?? '';
-  const 뒤 = 옛.startsWith('혼자(1P)') || 옛.startsWith('시뮬이 클리어한') || 옛.startsWith('시뮬레이션 결과이고') ? 옛.slice(옛.indexOf(끝말) + 끝말.length).trimStart() : 옛;
+  const 뒤 = 옛.startsWith('혼자(1P)') || 옛.startsWith('시뮬이 클리어') || 옛.startsWith('시뮬레이션 결과이고') ? 옛.slice(옛.indexOf(끝말) + 끝말.length).trimStart() : 옛;
   return { ...r, caveat: [실제글(모든실제), 뒤].filter((x) => x !== '').join(' ').slice(0, 1000), sim: { ...r.sim, cells } };
 }
 
-/** 주의 첫 문장 — 실제 플레이는 시뮬이 클리어한 칸(맵 × 인원)만 한 번 한다. 플레이한 곳이 없으면 시뮬 결과일 뿐이라고 적는다 */
-function 실제글(실제들: ReadonlyMap<string, 시뮬실제>): string {
-  const 한 = [...실제들.values()].filter((x) => x.result !== 'none');
+/** 실제 플레이한 칸 하나 — 클리어는 시뮬 최선이 클리어했나, 넘김은 시뮬 최선이 넘긴 웨이브 수 */
+interface 플레이한칸 { 실제: 시뮬실제; 클리어: boolean; 넘김: number }
+
+/**
+ * 주의 첫 문장 — 칸마다 최선 작전으로 한 번 플레이한다. 시뮬이 클리어한 칸은 실제로도 클리어한 수, 클리어하지 못한 칸은 시뮬과 같은 웨이브에서 실패한 수를 센다(LEFT-F1-75).
+ * 플레이한 곳이 없으면 시뮬 결과일 뿐이라고 적는다. 끝 문장은 실제덧붙이기가 앞 문장을 잘라 내는 표지라 셋 다 같게 둔다
+ */
+function 실제글(칸들: readonly 플레이한칸[]): string {
+  const 한 = 칸들.filter((x) => x.실제.result !== 'none');
   if (한.length === 0) return '시뮬레이션 결과이고 실제 플레이로 확인하지 않았습니다.';
-  return `시뮬이 클리어한 칸 ${한.length}곳만 최선 작전으로 실제 한 번 플레이했고 그중 ${한.filter((x) => x.result === 'clear').length}곳을 클리어했습니다. 나머지 칸은 시뮬레이션 결과이고 실제 플레이로 확인하지 않았습니다.`;
+  const 깸 = 한.filter((x) => x.클리어);
+  const 못 = 한.filter((x) => !x.클리어);
+  const 깸수 = 깸.filter((x) => x.실제.result === 'clear').length;
+  const 같음 = 못.filter((x) => x.실제.result === 'fail' && x.실제.reached === x.넘김).length;
+  const 끝 = '나머지 칸은 시뮬레이션 결과이고 실제 플레이로 확인하지 않았습니다.';
+  if (못.length === 0) return `시뮬이 클리어한 칸 ${깸.length}곳만 최선 작전으로 실제 한 번 플레이했고 그중 ${깸수}곳을 클리어했습니다. ${끝}`;
+  if (깸.length === 0) return `시뮬이 클리어하지 못한 칸 ${못.length}곳만 최선 작전으로 실제 한 번 플레이했고 그중 ${같음}곳이 예측과 같은 웨이브에서 실패했습니다. ${끝}`;
+  return `시뮬이 클리어한 칸 ${깸.length}곳 · 클리어하지 못한 칸 ${못.length}곳을 최선 작전으로 실제 한 번 플레이했습니다. 클리어한 칸은 ${깸수}곳을 클리어했고, 클리어하지 못한 칸은 ${같음}곳이 예측과 같은 웨이브에서 실패했습니다. ${끝}`;
 }
 
 /**
@@ -156,7 +169,10 @@ export function 리포트만들기(결과들: readonly 맵결과[], 설: 설계,
       ...(가장어려운 === undefined ? [] : [`난이도 곡선(Difficulty Curve)에서 가장 높은 칸은 ${가장어려운.x.이름} ${가장어려운.x.칸.인원}P 로 요구 전력이 ${배글(가장어려운.배)}입니다.`]),
     ].join(' '),
     caveat: [
-      실제글(실제들),
+      실제글(결과들.flatMap((r) => r.칸들.flatMap((칸) => {
+        const 실제 = 실제들.get(`${r.맵}@${칸.인원}P`);
+        return 실제 === undefined || 칸.최선 === null ? [] : [{ 실제, 클리어: 칸.최선.이김, 넘김: 칸.최선.이김 ? 칸.웨이브수 : 칸.최선.웨이브.length }];
+      }))),
       ...(검사걸림.length === 0 ? [] : [`결과 · 기준선 검사에 걸린 곳 ${검사걸림.length}건이라 그 칸 값은 믿기 어렵습니다: ${검사걸림.slice(0, 3).join(' / ')}${검사걸림.length > 3 ? ' 외' : ''}.`]),
       ...배움주의(배움, 맵글, 몬테있음, 칸들.some((x) => x.칸.인원 > 1)),
       몬테있음 ? `플레이 횟수는 최선 작전을 측정한 도우미 실력으로 실행한 몬테카를로 횟수(${탐색값.몬테}번), 클리어 횟수는 그중 클리어한 횟수입니다.` : `플레이 횟수는 시뮬 횟수(팀 비교 점수 시험 ${탐색값.견고수}번), 클리어 횟수는 그중 클리어한 횟수입니다.`,
