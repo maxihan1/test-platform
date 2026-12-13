@@ -90,7 +90,7 @@ export function 설계걸림(자료: string): string[] {
   if (고른 === null) return [`${선택파일(자료)} 가 없다 — 에이전트가 쓴다`];
   if (설 === null) return [`${설계파일(자료)} 가 없거나 JSON 이 아니다`];
   if (지도글 === null) return [`${join(자료, 게임자리.지도)} 가 없다`];
-  const 입력 = [...입력걸림(자료, 설, new Set(지도읽기(지도글).줄들.map((x) => x.key)), 고른), ...규칙걸림(자료, 고른)];
+  const 입력 = [...입력걸림(자료, 설, new Set(지도읽기(지도글).줄들.map((x) => x.key)), 고른), ...규칙걸림(자료, 고른, 설.캐릭터들.map((c) => c.이름))];
   return 입력.length > 0 ? 입력 : 엔진걸림(자료, 설, 고른);
 }
 

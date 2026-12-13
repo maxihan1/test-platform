@@ -50,7 +50,7 @@ function 코드근거걸림(자료: string, 근거: string, 글들: Map<string, 
  * 규칙 목록 검사(검사 넷 ① 에 더한다) — 틀린 곳 글 목록. 고른 맵마다 그 맵 줄이 한 줄 이상 있어야 한다(한 맵에서 맞춘 규칙을 다른 맵에 그대로 쓰지 않게 · FQS-F4-04).
  * 상태는 code(근거가 게임 코드 글에 있는 메서드) · assumed 만 받는다 — measured 는 에이전트가 측정 뒤에 단다
  */
-export function 규칙걸림(자료: string, 고른: 선택): string[] {
+export function 규칙걸림(자료: string, 고른: 선택, 캐릭터들: readonly string[]): string[] {
   const v = 읽기<unknown>(규칙파일(자료));
   if (!Array.isArray(v)) return [`${규칙파일(자료)} 가 없거나 목록이 아니다 — 맵마다 게임 규칙 줄을 쓴다(funqa-author.md "규칙 목록")`];
   const 틀림: string[] = v.length > 줄상한 ? [`규칙 목록은 ${줄상한}줄까지다`] : [];
@@ -66,6 +66,8 @@ export function 규칙걸림(자료: string, 고른: 선택): string[] {
     } else if (r.상태 !== 'assumed') 틀림.push(`${어디}: 상태 는 code(게임 코드에서 읽음) · assumed 로 쓴다 — measured 는 에이전트가 규칙 확인 측정 뒤에 단다`);
   }
   for (const 맵 of 고른.maps) if (!v.some((r) => 객체(r).맵 === 맵)) 틀림.push(`맵 ${맵}: 그 맵 규칙이 한 줄도 없다 — 출현 · 웨이브 사이 · 피해 규칙을 맵마다 따로 읽는다`);
+  // 캐릭터마다 다른 능력은 설계에서 빠지기 쉽다. #16831 은 보보의 특수 능력(공격 보너스)이 빠져 한 마리만 다른 팀끼리 클리어가 갈렸다
+  if (캐릭터들.length > 1) for (const c of 캐릭터들) if (!v.some((r) => { const x = 객체(r).내용; return 글(x) && x.includes(c); })) 틀림.push(`캐릭터 ${c}: 그 캐릭터 규칙이 한 줄도 없다 — 캐릭터마다 다른 빌드 데이터 값 · 특수 능력을 게임 코드에서 읽어 내용에 캐릭터 이름과 함께 적는다(funqa-author.md "규칙 목록")`);
   return 틀림;
 }
 
