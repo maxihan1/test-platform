@@ -159,7 +159,7 @@ async function 실행(): Promise<void> {
   const 휴리 = v.heuristic;
   if (휴리 && (v.plan !== undefined || v.db)) throw new Error('--heuristic 은 작전 파일 · DB 저장을 쓰지 않습니다(--plan · --db 없이) — DB 작전 표가 맵마다 다른 작전을 담지 못한다');
   const 휴리작전: Record<string, { 이름: string; 틀: 휴리스틱틀; 정책: 규칙[]; 후보: 휴리스틱선택['후보'] }> = {};
-  // 팀 휴리스틱 — 팀(+ 로 이음)마다 맵마다. 기준은 고른 틀을 모두 지킬것 곁에서 각자 따라 한(배치 첫째 · 1P 작전을 다 같이 따라 하던 것) 보고 회차 클리어율이다
+  // 팀 휴리스틱 — 팀(+ 로 이음)마다 맵마다. 기준은 고른 틀을 담당 그대로(모델 담당) 각자 따라 한(배치 첫째 · 1P 작전을 다 같이 따라 하던 것) 보고 회차 클리어율이다
   const 팀휴리작전: Record<string, Record<string, { 이름: string; 틀: 휴리스틱틀; 배치: 팀배치; 몫들: 캐릭터몫[]; 후보: 휴리스틱선택['후보']; 기준: { 이름: string; 클리어율: number } }>> = {};
   const 자료 = join(dirname(fileURLToPath(import.meta.url)), 'data');
   const 작전이름 = 휴리 ? 'heuristic' : v.plan ?? 'best_upgrade_focus_lumi.json';

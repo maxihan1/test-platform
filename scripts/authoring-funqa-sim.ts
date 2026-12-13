@@ -290,7 +290,9 @@ function 칸채우기(t: 틀, s: ReturnType<typeof 탐색기>, 맵: string, n: n
   const 최선팀 = 고른?.팀 ?? 실제[0];
   const 몬테 = 고른?.몬테 ?? null;
   const 식물: 칸결과['식물'] = [];
-  for (const 후보 of n === 1 ? 실제 : 최선팀 === undefined ? [] : [최선팀]) {
+  // 2P 이상 설치물 순위는 찾은 작전으로 비교한다 — 팀 휴리스틱 작전이면 동료 정책이 그 설치물에 묶여(고기 함께의 동료는 주력만 키운다) 다른 설치물이 모두 지는 순위가 나온다(FQS-F3-02 끝 검사)
+  const 순위팀 = 최선팀?.휴리스틱 !== undefined && n > 1 ? 후보팀.find((x) => x.팀.join('+') === 최선팀.팀.join('+')) ?? 최선팀 : 최선팀;
+  for (const 후보 of n === 1 ? 실제 : 순위팀 === undefined ? [] : [순위팀]) {
     for (let k = 0; k < n; k += 1) {
       const 내것 = 후보.작전![k]!;
       const 비교 = t.조합들.map((_, c) => {
