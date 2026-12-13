@@ -226,7 +226,7 @@ export const 등급표: Record<string, 표값> = {
   'GET /api/authoring/requests/:id/game-screen': 작성쓰기,
   // 앱 링크만 다시 받기 — 서명 링크가 2시간이라 작성 동안 에이전트가 30분마다 부른다. 폰은 안 잡는다
   'GET /api/authoring/requests/:id/app-link': 작성쓰기,
-  // 실제 플레이만 하는 fun QA 측정의 원래 리포트와 1P 최선 작전 — 작성 에이전트가 부른다 (도메인/작성-통로 §7)
+  // 실제 플레이만 하는 fun QA 측정의 원래 리포트와 칸(맵 × 인원)마다 최선 작전 — 작성 에이전트가 부른다 (도메인/작성-통로 §7)
   'GET /api/authoring/requests/:id/funqa-replay': 작성쓰기,
   // fun QA 정답지(같은 빌드의 싱크 측정 도구 데이터) — 작성 에이전트 스크립트가 시뮬레이션 뒤에 부른다 (게임-결정 48)
   'GET /api/authoring/requests/:id/funqa-reference': 작성쓰기,

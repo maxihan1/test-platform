@@ -94,10 +94,10 @@ describe('fun QA 몬테카를로 (결정 48)', () => {
   });
 
   it('[실제 플레이] 탭은 몬테카를로 클리어가 0회여도 작전이 저장된 1P 맵을 카드로 남긴다', async () => {
-    await 열기(리포트(), ['눈']);
+    await 열기(리포트(), ['눈@1P']);
     fireEvent.click(screen.getByRole('tab', { name: '실제 플레이' }));
     const 비교 = 구획('시뮬 예측 vs 실제 플레이 (Sim vs Actual)');
-    expect(비교.getByRole('button', { name: '미플레이 맵 1곳 실제 플레이' })).toBeTruthy();
-    expect(비교.queryByText(/혼자\(1P\) 클리어하지 못한 맵/)).toBeNull();
+    expect(비교.getByRole('button', { name: '1P 미플레이 맵 1곳 실제 플레이' })).toBeTruthy();
+    expect(비교.queryByText(/1P 로 클리어하지 못한 맵/)).toBeNull();
   });
 });
