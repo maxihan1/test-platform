@@ -65,6 +65,7 @@ export function 파일판정하기(o: {
       cs.map((t) => ({ tcId: t, ...잼.get(t)! })),
       o.자식출력,
       (o.바뀐 ?? []).filter((f) => f === path),
+      o.고침.held === true,
     );
     const 까닭 = 뺄까닭(걸림);
     if (까닭 !== undefined) return 뺌(까닭);

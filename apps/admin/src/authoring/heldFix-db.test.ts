@@ -24,10 +24,10 @@ describe.skipIf(process.env.DATABASE_URL === undefined)('남은 Fail 수정', ()
     );
     return Number(q.rows[0]!.id);
   };
-  /** 끝난 작성과 그 반영 — 반영 시각 순서가 뒤 작성이 앞 작성을 덮는 기준이다 */
-  const 반영된작성 = async (env: string, result: Record<string, unknown>, 분: number, held_input?: Record<string, unknown>): Promise<number> => {
-    const id = await 행넣기({ kind: 'AUTHOR', status: 'DONE', env, result, ...(held_input === undefined ? {} : { held_input }) });
-    await 행넣기({ kind: 'MERGE', source_id: id, status: 'DONE', finished_at: new Date(Date.UTC(2026, 11, 1, 0, 분)) });
+  /** 끝난 작성과 그 반영 — 반영 시각 순서가 뒤 작성이 앞 작성을 덮는 기준이다. 대상 서버는 반영 행에만 있다(작성 행 env 는 대조 · API 만) */
+  const 반영된작성 = async (env: string | null, result: Record<string, unknown>, 분: number, 더: Record<string, unknown> = {}): Promise<number> => {
+    const id = await 행넣기({ kind: 'AUTHOR', status: 'DONE', result, ...더 });
+    await 행넣기({ kind: 'MERGE', source_id: id, status: 'DONE', env, finished_at: new Date(Date.UTC(2026, 11, 1, 0, 분)) });
     return id;
   };
   const 보내기 = (method: 'GET' | 'POST') => app.inject({ method, url: `/api/authoring/held-fail?service=${접두사}` });
@@ -79,21 +79,38 @@ describe.skipIf(process.env.DATABASE_URL === undefined)('남은 Fail 수정', ()
       'qa',
       { cases: 번호들.slice(0, 4).map((tcId) => ({ tcId })), held: [남은('XHF-FN-001'), 남은('XHF-FN-002'), { ...남은('XHF-FN-003'), reason: '보류 — 값을 넣어야 한다' }, 남은('XHF-FN-004'), 남은('XHF-FN-006')] },
       1,
-      { 'XHF-FN-002': { removed: true, by: 'xhf', at: '2026-12-01T00:00:00Z' } },
+      { held_input: { 'XHF-FN-002': { removed: true, by: 'xhf', at: '2026-12-01T00:00:00Z' } } },
     );
     await 반영된작성('qa', { cases: [{ tcId: 'XHF-FN-004' }] }, 2);
-    await 행넣기({ kind: 'AUTHOR', status: 'DONE', env: 'qa', result: { held: [남은('XHF-FN-005')] } });
+    const 열린 = await 행넣기({ kind: 'AUTHOR', status: 'DONE', result: { held: [남은('XHF-FN-005')] } });
     await 반영된작성('stg', { cases: [{ tcId: 'XHF-FN-007' }], held: [남은('XHF-FN-007', 'Error: 버튼 없음')] }, 3);
+    await 반영된작성('stg', { cases: [{ tcId: 'XHF-FN-003' }], held: [남은('XHF-FN-003')] }, 4);
+    // 케이스 수정이 다룬 케이스는 빠진다
+    await 반영된작성('stg', {}, 5, { kind: 'EDIT', params: { edits: [{ tcId: 'XHF-FN-003' }] } });
     const 몸 = (await 보내기('GET')).json();
-    expect(몸.cases).toEqual([
-      { tcId: 'XHF-FN-001', name: 'XHF-FN-001 이름', reason: '보류 — 남은 Fail(Error: 시간 초과)', env: 'qa' },
-      { tcId: 'XHF-FN-007', name: 'XHF-FN-007 이름', reason: '보류 — 남은 Fail(Error: 버튼 없음)', env: 'stg' },
-    ]);
+    // 누르면 세울 것은 가장 최근 반영의 대상 서버(stg) 케이스뿐이다 — qa 의 001 은 수만
+    expect(몸).toEqual({ cases: [{ tcId: 'XHF-FN-007', name: 'XHF-FN-007 이름', reason: '보류 — 남은 Fail(Error: 버튼 없음)', env: 'stg' }], rest: 1, open: true });
     // 반영 안 된 작성이 열려 있다
-    expect(몸.open).toBe(true);
     const 열림 = await 보내기('POST');
     expect(열림.statusCode).toBe(409);
-    expect(열림.json()).toEqual({ error: 'AUTHORING_OPEN' });
+    expect(열림.json()).toEqual({ error: 'AUTHORING_OPEN', detail: String(열린) });
+  });
+
+  it('뒤 반영이 다시 다룬 케이스는 그 반영 차례로 옮기고, 반영 안 된 다시 작성 · FIXED 로 반영된 남은 Fail 수정은 따른다', async () => {
+    await 반영된작성('qa', { cases: [{ tcId: 'XHF-FN-001' }], held: [남은('XHF-FN-001')] }, 1);
+    const 가운데 = await 반영된작성('stg', { cases: [{ tcId: 'XHF-FN-002' }], held: [남은('XHF-FN-002')] }, 2);
+    await 반영된작성('qa', { cases: [{ tcId: 'XHF-FN-002' }], held: [남은('XHF-FN-002', 'Error: 다시')] }, 3);
+    // 반영 안 된 다시 작성은 main 에 없다 — 001 을 다시 써도 그대로 대상이다
+    await 행넣기({ kind: 'RERUN', source_id: 가운데, status: 'DONE', result: { cases: [{ tcId: 'XHF-FN-001' }] } });
+    let 몸 = (await 보내기('GET')).json();
+    expect(몸.cases.map((x: { tcId: string; env: string }) => `${x.tcId}@${x.env}`)).toEqual(['XHF-FN-001@qa', 'XHF-FN-002@qa']);
+    expect(몸.rest).toBe(0);
+
+    // 남은 Fail 수정이 001 은 FIXED, 002 는 NOT_FOUND(파일 그대로)로 반영됐다
+    const 고침 = { prdApply: true, testFix: { held: true, cases: [{ tcId: 'XHF-FN-001', env: 'qa', reason: 'x' }, { tcId: 'XHF-FN-002', env: 'qa', reason: 'x' }], note: '' } };
+    await 반영된작성(null, { testFix: { cases: [{ tcId: 'XHF-FN-001', outcome: 'FIXED' }, { tcId: 'XHF-FN-002', outcome: 'NOT_FOUND' }] } }, 4, { params: 고침 });
+    몸 = (await 보내기('GET')).json();
+    expect(몸.cases.map((x: { tcId: string }) => x.tcId)).toEqual(['XHF-FN-002']);
   });
 
   it('요청은 가장 최근에 반영된 케이스의 대상 서버 것만 담아 테스트 수정 묶음 칸(held 종류)으로 세운다 · 대상이 없으면 409', async () => {
@@ -129,8 +146,15 @@ describe.skipIf(process.env.DATABASE_URL === undefined)('남은 Fail 수정', ()
     expect(await 남은Fail병합판정(맞음, 서비스, 맞음, 판정([]))).toBe('AUTO');
     expect(await 머지들(맞음)).toEqual([{ requested_by: 'agent', requested_by_name: 'Agent' }]);
 
+    const 삭제됐나 = async (id: number) => (await (await pool()).query('SELECT discarded_at IS NOT NULL AS gone FROM authoring_request WHERE id = $1', [id])).rows[0].gone;
     const PR없음 = await 행넣기({ kind: 'AUTHOR', status: 'DONE', params, result: { testFix: { summary: '', reruns: 0, files: [], prdChanged: [], cases: [] } } });
     await 남은FailPR없음(PR없음);
-    expect((await (await pool()).query('SELECT discarded_at IS NOT NULL AS gone FROM authoring_request WHERE id = $1', [PR없음])).rows[0].gone).toBe(true);
+    expect(await 삭제됐나(PR없음)).toBe(true);
+
+    // 앞 실행이 연 PR 이 있으면 다시 작성이 PR 없이 끝나도 사람이 반영할 수 있게 둔다
+    const 앞 = await 행넣기({ kind: 'AUTHOR', status: 'DONE', params, pr_url: 'https://github.com/o/r/pull/3', result: 판정(['MUTATION_MISSED']) });
+    const 뒤 = await 행넣기({ kind: 'RERUN', source_id: 앞, status: 'DONE', params, result: { testFix: { summary: '', reruns: 0, files: [], prdChanged: [], cases: [] } } });
+    await 남은FailPR없음(뒤);
+    expect(await 삭제됐나(앞)).toBe(false);
   });
 });

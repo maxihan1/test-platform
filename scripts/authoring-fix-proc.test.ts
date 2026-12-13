@@ -51,10 +51,17 @@ describe('자동 병합 조건 — 프로시저는 케이스마다 잰다', () =
     expect(잼(프로시저({ 선언들 }))).toEqual(['NOT_MEASURED']);
   });
 
-  it('보류를 끄는 것은 잰다 — 남은 Fail 수정이 held 를 떼면 그 케이스가 다시 실행된다 · 사유를 바꾸면 켠 것으로 본다', () => {
-    const 켠 = (사유?: string) => 선언('본문없음', 'XQ-FN-101', 사유 === undefined ? undefined : `\n  held: '${사유}',`) + 선언('글자수초과', 대상) + 선언('게시확인', 'XQ-FN-103');
-    expect(잼(프로시저({ 선언들: 켠() }), 프로시저({ 선언들: 켠('보류 — 남은 Fail(Error: 시간 초과)') }))).toEqual([]);
-    expect(잼(프로시저({ 선언들: 켠('보류 — 값 모름') }), 프로시저({ 선언들: 켠('보류 — 남은 Fail(Error: 시간 초과)') }))).toEqual(['NOT_MEASURED']);
+  it('보류를 끄는 것은 남은 Fail 수정이 맡은 케이스만 잰다 — 그 밖의 테스트 수정 · 맡지 않은 케이스의 held 떼기 · 사유 변경은 「재지 못함」', () => {
+    const 선언들 = (본문없음?: string, 글자수초과?: string) =>
+      선언('본문없음', 'XQ-FN-101', 본문없음 === undefined ? undefined : `\n  held: '${본문없음}',`) +
+      선언('글자수초과', 대상, 글자수초과 === undefined ? undefined : `\n  held: '${글자수초과}',`) +
+      선언('게시확인', 'XQ-FN-103');
+    const 사유 = '보류 — 남은 Fail(Error: 시간 초과)';
+    const 잼떼기 = (뒤: string, 앞: string, 보류떼기: boolean) => 자동병합재기([{ tcId: 대상, 앞, 뒤, 파일 }], 고장, [파일], 보류떼기);
+    expect(잼떼기(프로시저({ 선언들: 선언들() }), 프로시저({ 선언들: 선언들(undefined, 사유) }), true)).toEqual([]);
+    expect(잼떼기(프로시저({ 선언들: 선언들() }), 프로시저({ 선언들: 선언들(undefined, 사유) }), false)).toEqual(['NOT_MEASURED']);
+    expect(잼떼기(프로시저({ 선언들: 선언들() }), 프로시저({ 선언들: 선언들(사유) }), true)).toEqual(['NOT_MEASURED']);
+    expect(잼떼기(프로시저({ 선언들: 선언들(undefined, '보류 — 값 모름') }), 프로시저({ 선언들: 선언들(undefined, 사유) }), true)).toEqual(['NOT_MEASURED']);
   });
 
   it('한 문에 선언한 케이스 둘 가운데 앞 것의 expected 가 바뀌어도 걸린다', () => {

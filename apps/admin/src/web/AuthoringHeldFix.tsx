@@ -58,6 +58,7 @@ export function AuthoringHeldFix({ service, 목록신호, on세웠다 }: { servi
               </li>
             ))}
           </ul>
+          {대상.data.rest === 0 ? null : <p className="hint">{t('대상 서버가 다른 케이스 {수}건은 이 작성을 반영한 뒤에 다시 수정합니다', { 수: 대상.data.rest })}</p>}
           {오류 === null ? null : <p className="error-text">{오류}</p>}
         </확인창>
       )}
