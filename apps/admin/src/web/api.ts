@@ -1652,6 +1652,12 @@ export const api = {
   /** fun QA 측정 기록 — 최근 것부터 50개. 진행 중이면 stage 가 지금 단계다 (도메인/작성-통로 §7 `GET /api/authoring/funqa/runs`) */
   listFunQaRuns: (service: string, 리포트만 = false) => call<{ runs: FunQa실행[] }>(`/authoring/funqa/runs?service=${encodeURIComponent(service)}${리포트만 ? '&reports=1' : ''}`),
 
+  /** 남은 Fail 수정 대상 케이스와 열린 작성이 있는지 (도메인/작성-케이스 "남은 Fail 수정" `GET /api/authoring/held-fail`) */
+  getHeldFail: (service: string) =>
+    call<{ cases: { tcId: string; name: string; reason: string; env: string }[]; open: boolean }>(`/authoring/held-fail?service=${encodeURIComponent(service)}`),
+  /** 대상 케이스 전부를 다시 수정하는 작성을 세운다. 열린 작성이 있으면 409 AUTHORING_OPEN · 대상이 없으면 409 NO_HELD_FAIL */
+  startHeldFail: (service: string) => call<{ id: number; count: number }>(`/authoring/held-fail?service=${encodeURIComponent(service)}`, json({})),
+
   /** 파일 바이트를 그대로 보낸다. 이름은 본문에 자리가 없어 주소에 싣는다 */
   uploadAuthoringAsset: (service: string, id: number, file: File) =>
     call<{ id: number }>(

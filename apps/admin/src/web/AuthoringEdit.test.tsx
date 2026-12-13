@@ -31,6 +31,7 @@ vi.mock('./api.js', async () => {
         const 것 = 답들.get(id);
         return 것 === undefined ? Promise.reject(new Error(`없는 번호 ${String(id)}`)) : Promise.resolve(것);
       },
+      getHeldFail: () => Promise.resolve({ cases: [], open: false }),
       authoringRequests: () =>
         Promise.resolve({
           items: 줄들.map((x) => ({ ...x, todo: { heldOpen: 0, conflictsOpen: 0, apply: null } })),

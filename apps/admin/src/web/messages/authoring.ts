@@ -495,4 +495,11 @@ export const 작성말: Record<string, string> = {
   '케이스와 기록에 비밀번호가 없는지 점검하는 중입니다': 'Checking that no password is in the cases or logs',
   '지침을 읽고 작업을 준비합니다': 'Reads the guidelines and prepares',
   '지침을 읽고 작업을 준비하는 중입니다': 'Reading the guidelines and preparing',
+  // 남은 Fail 수정 (도메인/작성-케이스 "남은 Fail 수정")
+  '남은 Fail 수정 {수}건': 'Fix remaining Fails ({수})',
+  '남은 Fail 케이스 {수}건을 다시 수정합니다': 'Fix {수} remaining Fail cases again',
+  '수정 시작': 'Start fixing',
+  '반영하지 않은 테스트 작성 요청이 있습니다': 'An authoring request is not merged yet',
+  '케이스마다 그대로 한 번 실행하고, Fail 이면 3차까지 수정합니다. 조건을 지킨 수정은 자동으로 반영하고, 나머지는 목록에서 반영을 선택합니다':
+    'Runs each case once as is and fixes it up to 3 rounds if it fails. Fixes that meet the conditions merge automatically. Merge the rest from the list',
 };
