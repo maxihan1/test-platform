@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { type 모델, 세계만들기 } from '@platform/kit/gameplay';
-import { 능력치짝, 막기거리, 보스출현초, 세계글고치기, 소환타입, 자리후보만들기, 출현다시매기기, 타입이름 } from './build-stages.js';
+import { 능력치짝, 막기거리, 맵들, 보스출현초, 세계글고치기, 소환타입, 자리후보만들기, 출현다시매기기, 타입이름 } from './build-stages.js';
 
 describe('출현다시매기기', () => {
   it('길마다 출현 목록을 돌아가며 간격(SpawnInverval)만큼씩 내보내고 한 마리마다 처음초(SpawnDelay)를 기다린다 · 보스는 마지막 일반 출현 24초 뒤다', () => {
@@ -23,6 +23,15 @@ describe('출현다시매기기', () => {
 describe('보스출현초', () => {
   it('1스테이지 6웨이브 목록(유령 40 · 빨간 악마 20 · 1.52초 차례)은 마지막 일반 출현 91.18초에 24초를 더한다', () => {
     expect(보스출현초([{ 길: '왼', 수: 40, 간격: 1.52, 종류: '유령6', 처음초: 1.5 }, { 길: '왼', 수: 20, 간격: 1.52, 종류: '빨간악마6', 처음초: 62.3 }])).toBe(115.18);
+  });
+});
+
+describe('맵 모델', () => {
+  it('모든 맵의 담당은 그 맵 세계수 자리다(1스테이지 왼쪽 길 끝은 근거 없이 놓기를 한쪽에 몰았다)', () => {
+    for (const [파일] of 맵들) {
+      const m = JSON.parse(readFileSync(new URL(`./data/stages/${파일}_lumi.json`, import.meta.url), 'utf8')).모델 as 모델;
+      expect([파일, m.담당]).toEqual([파일, m.지킬것.자리]);
+    }
   });
 });
 
