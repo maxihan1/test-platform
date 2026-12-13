@@ -6,7 +6,7 @@ import { 반영계획만들기, 반영절, 묶음인가, 테스트고침읽기, 
 import { PR제목 } from './authoring-chain.js';
 import { 예산케이스수 } from './authoring-test-fix-request.js';
 import { 파일판정하기 } from './authoring-test-fix-files.js';
-import { 요약되받기 } from './authoring-test-fix.js';
+import { 고친곳읽기, 케이스고친곳읽기, 요약되받기 } from './authoring-test-fix.js';
 
 const 남은Fail = {
   held: true,
@@ -47,6 +47,7 @@ describe('남은 Fail 수정 요청 읽기 · 프롬프트 · 제목 · 예산',
     expect(글).toContain('케이스 2건 × 6분 = 12분');
     expect(글).toContain('- MDA-FN-002 — 반영 때 사유: 보류 — 남은 Fail(Error: 버튼 없음) · 대상 서버 qa');
     expect(글).not.toContain('RUN');
+    expect(글).toContain('`테스트 고침: 남은 Fail · <tcId> · 고친 곳: <한 줄>`');
     expect(PR제목(7, 'MDA', 요청.params)).toBe('[Test Commander] 남은 Fail 수정 · MDA-FN-001, MDA-FN-002');
     expect(테스트고침줄(고침, '다시 돌림 2번(PC 2)')).toBe('테스트 고침: 남은 Fail 수정 · MDA-FN-001, MDA-FN-002 · 다시 돌림 2번(PC 2) · 요구는 그대로');
   });
@@ -76,5 +77,16 @@ describe('남은 Fail 수정 파일 판정 · 되묻기', () => {
     await 요약되받기(요청, [끝('MDA-FN-001', 'FLAKY'), 끝('MDA-FN-002', 'NOT_FOUND')].join('\n'), 's1', true, 부름);
     expect(부름).toHaveBeenCalledOnce();
     expect((부름.mock.calls[0] as unknown as [unknown, string])[1]).toContain('빠진 케이스: MDA-FN-001)');
+  });
+
+  it('결과 요약의 "테스트 고침: 남은 Fail · <tcId> · 고친 곳" 줄을 요약과 케이스마다 고친 곳으로 읽는다', () => {
+    const 출력 = ['- 테스트 고침: 남은 Fail · MDA-FN-001 · 고친 곳: held 만 뗌 · 수정 전 그대로 Pass(FLAKY)', '테스트 고침: 남은 Fail · `MDA-FN-002` · 고친 곳: 버튼 기다리기 추가'].join('\n');
+    expect(고친곳읽기(출력)).toBe('held 만 뗌 · 수정 전 그대로 Pass(FLAKY) · 버튼 기다리기 추가');
+    expect(케이스고친곳읽기(출력, 남은Fail.cases, [])).toEqual(
+      new Map([
+        ['MDA-FN-001', 'held 만 뗌 · 수정 전 그대로 Pass(FLAKY)'],
+        ['MDA-FN-002', '버튼 기다리기 추가'],
+      ]),
+    );
   });
 });

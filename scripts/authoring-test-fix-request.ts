@@ -152,7 +152,7 @@ function 묶음공통줄(): string[] {
 function 남은Fail절(고침: 테스트고침요청, 서버들: readonly { env: string }[]): string[] {
   return [
     `테스트 고침(남은 Fail 수정): 작성이 3차 · 최종 확인 뒤에도 Fail 이라 \`held: '보류 — 남은 Fail(…)'\` 로 반영한 케이스 ${String(맡은수(고침))}건을 사람이 [남은 Fail 수정]으로 다시 맡겼다. 요구(결과 파일 prd.json)는 수정하지 않는다. \`.claude/skills/tpx-author/references/apply.md\` §7 "남은 Fail 수정" 을 따른다.`,
-    `케이스마다 held 줄을 떼고 수정 전 그대로 1회 실행한다. Pass 면 수정하지 않고 FLAKY(held 만 뗀 채 둔다). Fail 이면 수정 → 빠른 검사(변경한 파일만) → 실행을 차수로 되풀이하되 ${String(남은Fail차수)}차까지만 한다. Pass 가 되면 FIXED, ${String(남은Fail차수)}차까지 Fail 이면 그 파일을 기준 버전 그대로(held 줄 포함) 두고 NOT_FOUND 로 적는다. FIXED · FLAKY 둘 다 일부러 고장 내 보기를 한다(한 번도 Pass 한 적 없는 케이스라 확인 문장이 고장을 잡는지 본 적이 없다). 결과 요약의 고장 내 보기 줄도 FIXED · FLAKY 둘 다 적는다. 자료 읽기 · 앱 탐색 · 기획서 비교 · 케이스 리뷰 · 최종 확인 전체 실행은 하지 않는다.`,
+    `케이스마다 held 줄을 떼고 수정 전 그대로 1회 실행한다. Pass 면 수정하지 않고 FLAKY(held 만 뗀 채 둔다). Fail 이면 수정 → 빠른 검사(변경한 파일만) → 실행을 차수로 되풀이하되 ${String(남은Fail차수)}차까지만 한다. Pass 가 되면 FIXED, ${String(남은Fail차수)}차까지 Fail 이면 그 파일을 기준 버전 그대로(held 줄 포함) 두고 NOT_FOUND 로 적는다. FIXED · FLAKY 둘 다 일부러 고장 내 보기를 한다(한 번도 Pass 한 적 없는 케이스라 확인 문장이 고장을 잡는지 본 적이 없다). 결과 요약의 고장 내 보기 줄도 FIXED · FLAKY 둘 다 적는다. 이슈 줄 대신 케이스마다 \`테스트 고침: 남은 Fail · <tcId> · 고친 곳: <한 줄>\` 을 적는다. 자료 읽기 · 앱 탐색 · 기획서 비교 · 케이스 리뷰 · 최종 확인 전체 실행은 하지 않는다.`,
     예산줄(맡은수(고침), 남은Fail차수),
     ...묶음공통줄(),
     ...고침.cases.flatMap((x) => [

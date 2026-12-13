@@ -73,11 +73,11 @@ export function 다시돌림글(돌림: 다시돌림): string {
 const 요약상한 = 500;
 
 /**
- * 자식 결과 요약의 `테스트 고침: BTS <키> · … · 고친 곳 <한 줄>`(게임 자동 수정은 `테스트 고침: 게임 · …`) 들에서 고친 곳만 — 이슈 댓글 · 자동 수정 기록에 실린다(tpx-author apply.md §7).
+ * 자식 결과 요약의 `테스트 고침: BTS <키> · … · 고친 곳 <한 줄>`(게임 자동 수정은 `테스트 고침: 게임 · …` · 남은 Fail 수정은 `테스트 고침: 남은 Fail · <tcId> · …`) 들에서 고친 곳만 — 이슈 댓글 · 자동 수정 기록에 실린다(tpx-author apply.md §7).
  * 목록 기호 · 들여쓰기로 적어도 읽는다
  */
 export function 고친곳읽기(자식출력: string): string {
-  const 곳들 = [...자식출력.matchAll(/^[\s>*-]*테스트 고침: (?:BTS|게임) .*?· 고친 곳:?\s*(.+)$/gm)].map((m) => m[1]!.trim()).filter((t) => t !== '');
+  const 곳들 = [...자식출력.matchAll(/^[\s>*-]*테스트 고침: (?:BTS|게임|남은 Fail) .*?· 고친 곳:?\s*(.+)$/gm)].map((m) => m[1]!.trim()).filter((t) => t !== '');
   return 곳들.join(' · ').slice(0, 요약상한);
 }
 
@@ -87,7 +87,7 @@ export function 고친곳읽기(자식출력: string): string {
  */
 export function 케이스고친곳읽기(자식출력: string, cases: readonly { tcId: string; issueKey?: string }[], 비밀: readonly string[]): Map<string, string> {
   const 곳 = new Map<string, string[]>();
-  for (const m of 자식출력.matchAll(/^[\s>*-]*테스트 고침: BTS (.*?)· 고친 곳:?\s*(.+)$/gm)) {
+  for (const m of 자식출력.matchAll(/^[\s>*-]*테스트 고침: (?:BTS|남은 Fail) (.*?)· 고친 곳:?\s*(.+)$/gm)) {
     const 글 = m[2]!.trim();
     if (글 === '' || 사유거르기(글, 비밀) !== 글) continue;
     const 조각 = new Set(m[1]!.split(/[\s·`*,]+/)); // 자식이 `MDA-FN-001` · **MDA-FN-001** 로 감싸 적기도 한다
