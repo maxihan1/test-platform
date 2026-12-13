@@ -27,6 +27,8 @@ import { 커버리지모양검사, 커버리지칸 } from './coverage.js';
 import { 행의고칠것 } from './edit.js';
 import { 반영뒤저장값 } from './edit-finish.js';
 import { 보류모양검사, 옮겨올입력 } from './held.js';
+import { 남은FailPR없음, 남은Fail병합판정 } from './heldFix.js';
+import { 남은Fail고침인가 } from './heldFixShared.js';
 import { 뿌리, 뿌리잠그고 } from './history.js';
 import { 머지집기칸 } from './held-routes.js';
 import { 끝냈다고알림 } from './notify.js';
@@ -346,8 +348,14 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
     // 판정은 댓글 뒤다 — 「사람 확인이 필요해요」가 「PR 을 열었어요」보다 먼저 가지 않게
     if (status === 'DONE' && typeof prUrl === 'string' && 행.kind !== 'MERGE') {
       void 테스트수정PR열림({ ...행, serviceId: 서비스 }, 뿌리번호, prUrl, 결과)
-        .then(() => ((행.params as { testFix?: unknown } | null)?.testFix === undefined ? null : 테스트수정병합판정(행.id, 서비스, 뿌리번호, prUrl, 결과)))
+        .then(() => ((행.params as { testFix?: unknown } | null)?.testFix === undefined || 남은Fail고침인가(행.params) ? null : 테스트수정병합판정(행.id, 서비스, 뿌리번호, prUrl, 결과)))
         .catch((err: unknown) => app.log.error(`[bts] ${String(행.id)}번 테스트 수정 PR 알림 · 병합 판정을 못 했다: ${String(err)}`));
+    }
+    // 남은 Fail 수정은 Issue Bunker 없이 세 조건을 지키면 자동 반영, PR 없이 끝나면 요청을 삭제한다 — 기다리지 않는다 (작성-케이스 "남은 Fail 수정")
+    if (status === 'DONE' && 행.kind !== 'MERGE' && 남은Fail고침인가(행.params)) {
+      void (typeof prUrl === 'string' ? 남은Fail병합판정(행.id, 서비스, 뿌리번호, 결과) : 남은FailPR없음(행.id)).catch((err: unknown) =>
+        app.log.error(`[held-fix] ${String(행.id)}번 남은 Fail 수정 반영 판정을 못 했다: ${String(err)}`),
+      );
     }
     // 「테스트 수정」 고침의 반영이 끝나면 다시 실행, Commander 가 세운 반영이 실패하면 사람에게 — 기다리지 않는다 (도메인/BTS 「테스트 수정 바퀴」 3 · 4)
     if (행.kind === 'MERGE') {
