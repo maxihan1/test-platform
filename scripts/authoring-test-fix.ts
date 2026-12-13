@@ -73,11 +73,11 @@ export function 다시돌림글(돌림: 다시돌림): string {
 const 요약상한 = 500;
 
 /**
- * 자식 결과 요약의 `테스트 고침: BTS <키> · … · 고친 곳 <한 줄>`(게임 자동 수정은 `테스트 고침: 게임 · …`) 들에서 고친 곳만 — 이슈 댓글 · 자동 수정 기록에 실린다(tpx-author apply.md §7).
+ * 자식 결과 요약의 `테스트 고침: BTS <키> · … · 고친 곳 <한 줄>`(게임 자동 수정은 `테스트 고침: 게임 · …` · 남은 Fail 수정은 `테스트 고침: 남은 Fail · <tcId> · …`) 들에서 고친 곳만 — 이슈 댓글 · 자동 수정 기록에 실린다(tpx-author apply.md §7).
  * 목록 기호 · 들여쓰기로 적어도 읽는다
  */
 export function 고친곳읽기(자식출력: string): string {
-  const 곳들 = [...자식출력.matchAll(/^[\s>*-]*테스트 고침: (?:BTS|게임) .*?· 고친 곳:?\s*(.+)$/gm)].map((m) => m[1]!.trim()).filter((t) => t !== '');
+  const 곳들 = [...자식출력.matchAll(/^[\s>*-]*테스트 고침: (?:BTS|게임|남은 Fail) .*?· 고친 곳:?\s*(.+)$/gm)].map((m) => m[1]!.trim()).filter((t) => t !== '');
   return 곳들.join(' · ').slice(0, 요약상한);
 }
 
@@ -87,7 +87,7 @@ export function 고친곳읽기(자식출력: string): string {
  */
 export function 케이스고친곳읽기(자식출력: string, cases: readonly { tcId: string; issueKey?: string }[], 비밀: readonly string[]): Map<string, string> {
   const 곳 = new Map<string, string[]>();
-  for (const m of 자식출력.matchAll(/^[\s>*-]*테스트 고침: BTS (.*?)· 고친 곳:?\s*(.+)$/gm)) {
+  for (const m of 자식출력.matchAll(/^[\s>*-]*테스트 고침: (?:BTS|남은 Fail) (.*?)· 고친 곳:?\s*(.+)$/gm)) {
     const 글 = m[2]!.trim();
     if (글 === '' || 사유거르기(글, 비밀) !== 글) continue;
     const 조각 = new Set(m[1]!.split(/[\s·`*,]+/)); // 자식이 `MDA-FN-001` · **MDA-FN-001** 로 감싸 적기도 한다
@@ -231,7 +231,9 @@ export async function 요약되받기(
   const tcIds = [...new Set(고침.cases.map((x) => x.tcId))];
   // 게임 자동 수정은 끝 줄이 없는 케이스를(단계와 상관없이 — 없으면 서버가 「다시 돌리니 통과」도 그만둠으로 끝낸다), 고장 내 보기에 들어갔으면 고쳤다면서(FIXED) 고장 줄이 없는 케이스도 짚는다
   const 끝 = 게임 ? new Map(케이스끝들읽기(자식글, tcIds).map((x) => [x.tcId, x.outcome])) : undefined;
-  const 빠진 = tcIds.filter((tcId) => (끝 !== undefined && !끝.has(tcId)) || (고장단계 && (끝?.get(tcId) ?? 'FIXED') === 'FIXED' && 고장줄읽기(자식글, tcId) === undefined));
+  // 남은 Fail 수정은 held 만 뗀 FLAKY 도 고장 내 보기를 한다(authoring-test-fix-files 파일판정하기)
+  const 고장볼끝 = 고침.held === true ? ['FIXED', 'FLAKY'] : ['FIXED'];
+  const 빠진 = tcIds.filter((tcId) => (끝 !== undefined && !끝.has(tcId)) || (고장단계 && 고장볼끝.includes(끝?.get(tcId) ?? 'FIXED') && 고장줄읽기(자식글, tcId) === undefined));
   if (빠진.length === 0) return '';
   const 글 = 흐름풀기(await 부르기((인자) => 되묻기인자(인자, 세션), 되묻기글(빠진, 게임))).글;
   // 고장 내 보기를 안 한 자식이 되물음에 고장 숫자를 지어 적으면 자동 반영이 된다 — 그 줄은 버린다

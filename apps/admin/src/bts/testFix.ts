@@ -9,6 +9,7 @@ import { BTS부르기, type BTS이슈, type BTS자리, type 부르기함수 } fr
 import type { 닫기결과, 닫기연결 } from './close.js';
 import { 게임PR열림 } from './gameFix.js';
 import { 걸린까닭들, 게임고침인가, 기획서변경읽기, 기획서변경틀, 케이스끝읽기, 케이스끝틀, 파일끝틀, type 걸린까닭 } from './gameFixShared.js';
+import { 남은Fail고침인가 } from '../authoring/heldFixShared.js';
 import { BTS이은프로젝트 } from './link.js';
 import { 보낼줄넣기 } from './outbox.js';
 import { 케이스끝들 } from './testFixDrop.js';
@@ -171,7 +172,8 @@ export function 테스트수정결과맞나(params: unknown, 값: unknown): bool
       (칸?.prdChanged === undefined || 기획서변경틀.safeParse(칸.prdChanged).success)
     );
   }
-  return 이슈묶음인가(params) && 결과틀.safeParse(값).success;
+  // 남은 Fail 수정은 Issue Bunker 묶음과 같은 결과를 싣는다 — 파일마다 판정 · 자동 반영 판정 (작성-케이스 "남은 Fail 수정")
+  return (이슈묶음인가(params) || 남은Fail고침인가(params)) && 결과틀.safeParse(값).success;
 }
 
 /** Issue Bunker 고침 요청인가 — 묶음(issues)이거나 이전 버전(issueKey 하나). 재실행 · 이어서 작성은 원본 params 를 물려받는다 */

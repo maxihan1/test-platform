@@ -47,7 +47,9 @@ export function 파일판정하기(o: {
   const 잼 = new Map(tcIds.map((t) => [t, o.재기(t)]));
   const 맡은파일 = new Set([...잼.values()].map((x) => x.경로));
   const 딴파일 = o.바뀐 === null || (o.기획서변경.length === 0 && o.바뀐.some((f) => !맡은파일.has(f)));
-  const 시도 = tcIds.filter((t) => !['FLAKY', 'NOT_FOUND'].includes(끝.get(t)?.outcome ?? 'FIXED'));
+  // 남은 Fail 수정의 FLAKY 는 held 줄만 뗀 파일이다 — 수정한 케이스처럼 판정해 PR 에 넣는다(고장 내 보기도 한다 · 작성-케이스 "남은 Fail 수정")
+  const 안든끝 = o.고침.held === true ? ['NOT_FOUND'] : ['FLAKY', 'NOT_FOUND'];
+  const 시도 = tcIds.filter((t) => !안든끝.includes(끝.get(t)?.outcome ?? 'FIXED'));
   const 파일별 = new Map<string, string[]>();
   for (const t of 시도) 파일별.set(잼.get(t)!.경로, [...(파일별.get(잼.get(t)!.경로) ?? []), t]);
   const 요구 = (t: string) => o.고침.cases.find((x) => x.tcId === t)?.reqIds ?? [];
@@ -63,6 +65,7 @@ export function 파일판정하기(o: {
       cs.map((t) => ({ tcId: t, ...잼.get(t)! })),
       o.자식출력,
       (o.바뀐 ?? []).filter((f) => f === path),
+      o.고침.held === true,
     );
     const 까닭 = 뺄까닭(걸림);
     if (까닭 !== undefined) return 뺌(까닭);
@@ -78,7 +81,7 @@ export function 파일판정하기(o: {
     const f = 파일끝.get(t);
     if (f === undefined) return 적은!; // 시도하지 않은 케이스는 자식이 FLAKY · NOT_FOUND 로 적은 것이다
     if (f.outcome === 'DROPPED') return { tcId: t, outcome: 'NOT_FOUND', note: 까닭글[f.why!] };
-    return { tcId: t, outcome: 'FIXED', ...(적은?.note === undefined ? {} : { note: 적은.note }) };
+    return { tcId: t, outcome: 적은?.outcome === 'FLAKY' ? 'FLAKY' : 'FIXED', ...(적은?.note === undefined ? {} : { note: 적은.note }) };
   });
   const 든파일 = new Set(files.filter((f) => f.outcome === 'IN_PR').map((f) => f.path));
   return {

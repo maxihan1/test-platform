@@ -115,10 +115,12 @@ export function 커밋메시지(번호: number, 서비스: string): string {
  * 커밋 메시지는 덮어써도 되나 판정(덮어쓸수없는까닭)이 읽어 그대로 둔다
  */
 export function PR제목(번호: number, 서비스: string, params: unknown): string {
-  const 고침 = (params as { testFix?: { issueKey?: unknown; issues?: unknown; auto?: unknown; cases?: unknown } } | null | undefined)?.testFix;
+  const 고침 = (params as { testFix?: { issueKey?: unknown; issues?: unknown; auto?: unknown; held?: unknown; cases?: unknown } } | null | undefined)?.testFix;
   const 건들 = Array.isArray(고침?.cases) ? (고침.cases as { tcId?: unknown; runId?: unknown; issueKey?: unknown }[]).filter((c) => typeof c?.tcId === 'string') : [];
   const tcIds = 건들.map((c) => c.tcId as string);
   if (tcIds.length === 0) return 커밋메시지(번호, 서비스);
+  // 남은 Fail 수정은 이슈도 실행 번호도 없다 — 케이스만 보인다 (작성-케이스 "남은 Fail 수정")
+  if (고침?.held === true) return `[Test Commander] 남은 Fail 수정 · ${tcIds.join(', ')}`;
   // 게임 실패 자동 수정은 이슈가 없다 — 처음 실행 번호를 보인다 (도메인/게임 §3.10 「실패 자동 수정」)
   if (고침?.auto === true) return `[Test Commander] 게임 자동 수정 · RUN ${[...new Set(건들.map((c) => String(c.runId)))].join(', ')} · ${tcIds.join(', ')}`;
   // 묶음은 이슈가 여럿이면 첫 이슈(가장 이른 대기 줄 — 서버가 cases 를 그 차례로 싣는다) 외 N건 (도메인/BTS §3.12 "테스트 수정 묶음" 2)
