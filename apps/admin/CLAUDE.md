@@ -222,6 +222,7 @@
   - `XQL` (`reporting/qaReportAi-db.test.ts` · `xql-agent` · `xql-writer` · `xql-reader`)
   - `XQJ` (`reporting/qaProjectReport-db.test.ts` · `xqj-agent` · `xqj-writer` · `xqj-reader` · `xqj-none`)
   - `XNE` (`authoring/decisionNotes.test.ts`)
+  - `XND` (`authoring/decisionDiffs.test.ts` · 프로젝트 이름 `XND 프로젝트`)
   - `XPW` · `XPWM` · `XPWA` (`execution/pcBuild-db.test.ts` · `xpcb-admin`)
   - `XGPA` · `XGPB` · `XGPC` (`catalog/gamePlatform-db.test.ts` · `XGP`)
   - `XGF` (`authoring/gamePads-db.test.ts` · `xgf-agent`)

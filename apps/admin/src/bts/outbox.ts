@@ -31,8 +31,8 @@ export interface 보낼줄 {
 }
 
 /** 줄 번호를 돌려준다. 한 테스트 · 한 대상 서버에 기다리는 CREATE 가 이미 있으면 새로 안 넣고 null — 첫 실패 실행으로 올린다 */
-export async function 보낼줄넣기(줄: 보낼줄): Promise<number | null> {
-  const pool = await db();
+export async function 보낼줄넣기(줄: 보낼줄, 손?: Pick<Pool, 'query'>): Promise<number | null> {
+  const pool = 손 ?? (await db());
   const r = await pool.query<{ id: string }>(
     `INSERT INTO bts_outbox (project_id, kind, payload, issue_key, service_id, run_id, tc_id, env)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)

@@ -12,6 +12,7 @@ import { 버그남기기 } from '../reporting/failReqs.js';
 import { 결정판 } from './decisionItems.js';
 import type { 부른이 } from './decisions.js';
 import { 낡음, 준비하기, 틀림, type 진행결과, type 진행단계 } from './decisionPrep.js';
+import { 다름이슈넣기, 다름판정남기기 } from './decisionDiffs.js';
 import { 설명판정남기기 } from './decisionNotes.js';
 import { 본문읽기 } from './decisionBody.js';
 import { 머지세우기 } from './merge.js';
@@ -83,6 +84,12 @@ export async function 결정진행(서비스: number, 누구: 부른이, 사람:
       for (const x of 준.설명) {
         if (!(await 설명판정남기기(손, x.runId, x.tcId, x.verdict, 사람))) throw new 되돌림(낡음);
         if (x.verdict === 'BUG') steps.push({ step: 1, key: x.key, requestId: null, version: null });
+      }
+      for (const x of 준.다름) {
+        if (!(await 다름판정남기기(손, x.항목.requestId, x.항목.tcId, x.verdict, 사람))) throw new 되돌림(낡음);
+        if (x.verdict !== 'BUG') continue;
+        await 다름이슈넣기(손, 서비스, x.항목, 사람.displayName);
+        steps.push({ step: 1, key: x.key, requestId: null, version: null });
       }
       const version = 판 !== null && (준.확인.length > 0 || 초안바뀜) ? await 결정판넣기(손, 서비스, 판.items, 사람, 판.changes, 판.lastNo) : null;
       for (const x of [...준.확인, ...준.초안]) steps.push({ step: 2, key: x.key, requestId: null, version });
