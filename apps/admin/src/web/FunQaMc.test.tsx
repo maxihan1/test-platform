@@ -68,34 +68,10 @@ const 열기 = async (report: 펀QA리포트, plans: string[] = []) => {
 };
 const 구획 = (이름: string) => within(screen.getByRole('region', { name: 이름 }));
 
-describe('fun QA 게임 규칙 탭 · 몬테카를로 (결정 48)', () => {
-  it('규칙 확인 데이터(learn)가 없는 리포트에는 [게임 규칙] 탭이 없다', async () => {
-    await 열기(리포트());
-    expect(screen.queryByRole('tab', { name: '게임 규칙' })).toBeNull();
-  });
-
-  it('[게임 규칙] 탭은 엔진 싱크 · 사람 기록 비교 · 도우미 실력 · 맵별 규칙을 보인다', async () => {
+describe('fun QA 몬테카를로 (결정 48)', () => {
+  it('규칙 확인 데이터(learn)가 있어도 리포트에 [게임 규칙] 탭이 없다(2026-12-13 사용자)', async () => {
     await 열기(리포트(배움));
-    fireEvent.click(screen.getByRole('tab', { name: '게임 규칙' }));
-    const 싱크 = 구획('엔진 싱크 (Engine Sync)');
-    expect(싱크.getByText('96%')).toBeTruthy();
-    expect(싱크.getByText('95%')).toBeTruthy();
-    expect(싱크.getByText('측정 기록이 없습니다')).toBeTruthy();
-    const 비교 = 구획('사람 기록과 비교 (Reference)');
-    expect(비교.getByText('눈사람 1P')).toBeTruthy();
-    expect(비교.getByText('0%')).toBeTruthy();
-    expect(비교.getByText('90.2%')).toBeTruthy();
-    const 손 = 구획('도우미 실력 (Helper Skill)');
-    expect(손.getByText('20/22 · 90.9%')).toBeTruthy();
-    expect(손.getByText('0/5 · 0%').className).toContain('fqs-low');
-    const 규칙 = 구획('게임 규칙 (Game Rules)');
-    expect(규칙.getByText('1웨이브는 유령 15마리다')).toBeTruthy();
-    expect(규칙.getByText('처치하면 고기 1개가 떨어진다')).toBeTruthy();
-    expect(규칙.queryByText('절벽 길은 하나다')).toBeNull();
-    fireEvent.change(규칙.getByRole('combobox', { name: '맵' }), { target: { value: '절벽' } });
-    expect(규칙.getByText('절벽 길은 하나다')).toBeTruthy();
-    expect(규칙.queryByText('1웨이브는 유령 15마리다')).toBeNull();
-    expect(규칙.getByText('추정')).toBeTruthy();
+    expect(screen.getAllByRole('tab').map((x) => x.textContent)).toEqual(['시뮬레이션 결과', '실제 플레이']);
   });
 
   it('클리어 매트릭스는 몬테카를로 칸에서 예상 클리어율을 쓰고, 팀 구성 티어는 같은 칸이라도 % 없는 팀 비교 점수를 쓴다', async () => {
