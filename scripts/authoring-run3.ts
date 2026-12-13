@@ -409,7 +409,9 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   if (빨강.length > 0) console.log([`빨강 ${빨강.length}줄${남은수 === 0 ? ' (전체)' : ' (이번 차례)'}`, ...빨강].join('\n'));
   const 기록말 = Fail기록말(뒤.판들, 볼파일들.flatMap((f) => 기기들.map((기기) => `${f}\0${기기}`)), 시작, resolve(트리, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts'));
   if (기록말 !== null) console.log(기록말);
-  if (멈춘뒤.length > 0) console.log(웹제외말(멈춘뒤, 모드));
+  // 도우미 다시 쓰기 안내 케이스는 제외 안내에 싣지 않는다. 두 안내가 서로 다른 일을 시킨다
+  const 제외만 = 멈춘뒤.filter((m) => !다시쓸.some((d) => d.파일 === m.파일));
+  if (제외만.length > 0) console.log(웹제외말(제외만, 모드));
   const 다시쓸말 = 도우미다시쓰기말(다시쓸);
   if (다시쓸말 !== null) console.log(다시쓸말);
   // 2차부터 — 앞 차수 Pass 가 이번에 Fail 이면 그 사이 수정(공용 부품 등)을 복원하게 한다

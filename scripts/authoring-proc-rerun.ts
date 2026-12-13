@@ -231,9 +231,9 @@ const 다시상한 = 2;
 
 /**
  * 케이스마다 Fail 로 센 실행 수와 마지막 Fail 오류 줄. 한 실행 안에서는 마지막 줄이 판정이다. `센` 은 센 실행 열쇠다.
- * `다시쓸` 은 3번째 Fail 이 도우미 안에서 났을 때 그 도우미다. 전제 확인 Fail · 서버 오류는 도우미를 빼도 같아 안 단다(authoring-helper-rewrite)
+ * `다시쓸` 은 3번째 Fail 이 도우미 안에서 났을 때 그 도우미와 그때 파일의 수정 시각이다. 전제 확인 Fail · 서버 오류는 도우미를 빼도 같아 안 단다(authoring-helper-rewrite)
  */
-export function Fail집계(줄들: readonly 빨강줄[], 다름: ReadonlySet<string>): Map<string, { 파일: string; tcId: string | null; 수: number; 오류: string; 준비?: string; 센: Set<string>; 다시쓸?: string }> {
+export function Fail집계(줄들: readonly 빨강줄[], 다름: ReadonlySet<string>): Map<string, { 파일: string; tcId: string | null; 수: number; 오류: string; 준비?: string; 센: Set<string>; 다시쓸?: { 도우미: string; 수정: number } }> {
   // 다시 본 차례는 파일의 실행으로 센다. 앞 케이스에 막히거나 가운데부터 돌아 그 케이스 줄이 없는 실행 · 기획서와 다름 줄만 남은 실행도 앞 실행이다
   const 다시차례 = new Map<string, number>();
   const 이어진다시 = new Map<string, number>();
@@ -251,12 +251,12 @@ export function Fail집계(줄들: readonly 빨강줄[], 다름: ReadonlySet<str
     칸.set(실행열쇠(x), x);
     실행마다.set(케이스열쇠(x), 칸);
   }
-  const 셈 = new Map<string, { 파일: string; tcId: string | null; 수: number; 오류: string; 준비?: string; 센: Set<string>; 다시쓸?: string }>();
+  const 셈 = new Map<string, { 파일: string; tcId: string | null; 수: number; 오류: string; 준비?: string; 센: Set<string>; 다시쓸?: { 도우미: string; 수정: number } }>();
   for (const [열쇠, 칸] of 실행마다) {
     const 들 = [...칸.values()].filter((x) => x.오류 !== null && (!x.다시 || (다시차례.get(`${x.파일}\0${실행열쇠(x)}`) ?? 0) > 다시상한));
     const 끝 = 들.at(-1);
     const 셋째 = 들[제외Fail수 - 1];
-    const 다시쓸 = 셋째?.도우미 !== undefined && 셋째.준비 === undefined && !서버오류(셋째.오류!) ? 셋째.도우미 : undefined;
+    const 다시쓸 = 셋째?.도우미 !== undefined && 셋째.준비 === undefined && !서버오류(셋째.오류!) ? { 도우미: 셋째.도우미, 수정: 셋째.수정 } : undefined;
     if (끝 !== undefined) 셈.set(열쇠, { 파일: 끝.파일, tcId: 끝.tcId, 수: 들.length, 오류: 끝.오류!, ...(끝.준비 === undefined ? {} : { 준비: 끝.준비 }), 센: new Set(들.map(실행열쇠)), ...(다시쓸 === undefined ? {} : { 다시쓸 }) });
   }
   return 셈;
@@ -266,18 +266,19 @@ const 안보류 = (m: { 파일: string; tcId: string | null }, 대상: Record<st
 
 /**
  * 이번에 닿은 파일에서 Fail 이 누적 `제외Fail수` 번인 케이스. 그 뒤 보류로 돌린 케이스는 뺀다. 제외하라는 말대로 보류로 넘긴 것이라 다시 실행해 Pass(보류 건너뜀)가 되어야 한다.
- * 3번째 Fail 이 도우미 안이면 도우미 없이 다시 쓴 한 번을 더 실행하고 그다음 Fail 에 제외한다(`도우미다시쓸것들`).
+ * 3번째 Fail 이 도우미 안이고 그 뒤 파일을 수정했으면 한 번 더 실행하고 그다음 Fail 에 제외한다. 수정하지 않았으면 3번에 제외한 것과 같다 —
+ *   실행 명령은 수정하지 않은 파일을 다시 실행하지 않아 4번째 Fail 이 생기지 않는다(code-review). 안내는 `도우미다시쓸것들` 이 따로 한다
  * `보류` 는 지금 파일의 보류 번호(옛 꼴은 보류면 파일 번호 하나)
  */
 export function 멈춘것들(줄들: readonly 빨강줄[], 대상: Record<string, number>, 보류: (파일: string) => ReadonlySet<string>, 다름: ReadonlySet<string> = new Set()): 멈춘케이스[] {
   return [...Fail집계(줄들, 다름).values()]
-    .filter((m) => m.수 >= 제외Fail수 + (m.다시쓸 === undefined ? 0 : 1) && 안보류(m, 대상, 보류))
+    .filter((m) => m.수 >= 제외Fail수 && !(m.수 === 제외Fail수 && m.다시쓸 !== undefined && 대상[m.파일] !== m.다시쓸.수정) && 안보류(m, 대상, 보류))
     .map(({ 파일, tcId, 오류, 준비 }) => ({ 파일, tcId, 오류, ...(준비 === undefined ? {} : { 준비 }) }));
 }
 
-/** 3번째 Fail 이 도우미 안에서 나 도우미 없이 다시 써서 한 번 더 실행할 케이스 (2026-12-13 사용자 · authoring-helper-rewrite) */
+/** 3번째 Fail 이 도우미 안에서 났고 아직 파일을 수정하지 않아 도우미 없이 다시 쓰라고 안내할 케이스 (2026-12-13 사용자 · authoring-helper-rewrite). `멈춘것들` 에도 든다 */
 export function 도우미다시쓸것들(줄들: readonly 빨강줄[], 대상: Record<string, number>, 보류: (파일: string) => ReadonlySet<string>, 다름: ReadonlySet<string> = new Set()): (멈춘케이스 & { 도우미: string })[] {
-  return [...Fail집계(줄들, 다름).values()].flatMap(({ 파일, tcId, 수, 오류, 다시쓸 }) => (수 === 제외Fail수 && 다시쓸 !== undefined && 안보류({ 파일, tcId }, 대상, 보류) ? [{ 파일, tcId, 오류, 도우미: 다시쓸 }] : []));
+  return [...Fail집계(줄들, 다름).values()].flatMap(({ 파일, tcId, 수, 오류, 다시쓸 }) => (수 === 제외Fail수 && 다시쓸 !== undefined && 대상[파일] === 다시쓸.수정 && 안보류({ 파일, tcId }, 대상, 보류) ? [{ 파일, tcId, 오류, 도우미: 다시쓸.도우미 }] : []));
 }
 
 /** `실행`(없으면 가장 늦은 실행)의 케이스 판정. 케이스마다 그 실행의 마지막 줄이다. 그 실행 줄이 없으면 null */

@@ -73,7 +73,7 @@ describe('요약', () => {
 describe('엔진것가르기', () => {
   const 가른다 = (목록: { name: string; type: string }[]) => 목록.filter((c) => 엔진것가르기(목록)(c.type)).map((c) => c.name);
 
-  it('Unity 는 엔진 본체와 테스트 SDK 만 엔진이다 — 게임 코드 Unity.BossRoom.* 를 엔진으로 빼지 않는다(BRMO #16830)', () => {
+  it('Unity 는 엔진 본체 · 테스트 SDK · 공식 패키지가 엔진이다 — 게임 코드 Unity.BossRoom.* 를 엔진으로 빼지 않는다(BRMO #16830)', () => {
     const 목록 = [
       { name: 'Transform', type: 'UnityEngine.Transform' },
       { name: 'Image', type: 'UnityEngine.UI.Image' },
@@ -81,8 +81,9 @@ describe('엔진것가르기', () => {
       { name: 'NetworkObject', type: 'Unity.Netcode.NetworkObject' },
       { name: 'Lumikantle', type: 'Lumikantle' },
       { name: 'ControlCliId', type: 'ControlCli.ControlCliId' },
+      { name: 'TextMeshProUGUI', type: 'TMPro.TextMeshProUGUI' },
     ];
-    expect(가른다(목록)).toEqual(['Transform', 'Image', 'ControlCliId']);
+    expect(가른다(목록)).toEqual(['Transform', 'Image', 'NetworkObject', 'ControlCliId', 'TextMeshProUGUI']);
   });
 
   it('Godot 는 스크립트 경로로 가른다 — res://addons/ 와 내장 클래스는 엔진 · 도구, 그 밖 res:// 는 게임', () => {

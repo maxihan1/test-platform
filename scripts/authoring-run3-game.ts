@@ -182,7 +182,7 @@ function 폰결과(c: 폰계획됨 & 돈묶음 & { 고장: boolean }): number {
   if (막힘 !== null) console.log(막힘);
   if (못끝냄.size > 0) console.log(`한 번에 못 끝낸 프로시저 ${못끝냄.size}개 — 혼자 돌아도 케이스 수만큼의 한도 안에 못 끝났다. 케이스를 나눠 프로시저를 둘로 뗀 뒤 다시 부른다: ${[...못끝냄].join(' · ')}`);
   for (const [것들, 이름, 이유] of [
-    [멈춘뒤, `${제외Fail수}번 Fail`, `Fail 이 누적 ${제외Fail수}번이라(연속이 아니어도 · 오류 줄 · 수정 여부와 상관없이)`],
+    [멈춘뒤.filter((m) => !다시쓸.some((d) => d.파일 === m.파일 && d.tcId === m.tcId)), `${제외Fail수}번 Fail`, `Fail 이 누적 ${제외Fail수}번이라(연속이 아니어도 · 오류 줄 · 수정 여부와 상관없이)`],
     [최종멈춘, '최종 확인 Fail', '최종 확인에서 Fail 이라'],
   ] as const) {
     if (것들.length === 0) continue;

@@ -8,12 +8,12 @@ import { 케이스판읽기 } from './authoring-proc-run.js';
 
 const 도우미 = 'tests/brmo/helpers/shop.helper.ts';
 const 줄 = (실행: number, 오류: string | null, 덧: Partial<빨강줄> = {}): 빨강줄 => ({ 파일: 'p.spec.ts', tcId: 'B', 수정: 1, 오류, 실행, ...덧 });
-const 대상 = { 'p.spec.ts': 0 };
+const 대상 = { 'p.spec.ts': 1 };
 const 보류없음 = () => new Set<string>();
 
 describe('도우미자리', () => {
   it('라이브러리를 뺀 첫 프레임이 케이스 폴더의 도우미일 때만 그 경로다', () => {
-    const stack = (첫: string) => `Error: 상점 줄을 못 찾았다\n    at Object.x (/work/a/node_modules/@platform/kit/dist/game.js:10:3)\n    at buy (${첫}:12:5)\n    at /work/a/tests/brmo/x.spec.ts:30:7`;
+    const stack = (첫: string) => `Error: 상점 줄을 못 찾았다\n    at waitFor (/work/a/packages/kit/src/runtime/game.ts:133:11)\n    at Object.x (/work/a/node_modules/playwright/lib/x.js:10:3)\n    at buy (${첫}:12:5)\n    at /work/a/tests/brmo/x.spec.ts:30:7`;
     expect(도우미자리(stack(`/work/a/${도우미}`))).toBe(도우미);
     expect(도우미자리(stack('/work/a/tests/brmo/pages/shop.page.ts'))).toBeUndefined();
     expect(도우미자리('Error: x\n    at /work/a/tests/brmo/x.spec.ts:30:7')).toBeUndefined();
@@ -32,19 +32,22 @@ describe('도우미자리', () => {
   it('서버 고장으로 보이는 오류는 도우미를 빼도 같아 가른다', () => {
     expect(서버오류('로그인 실패: status 502')).toBe(true);
     expect(서버오류('connect ECONNREFUSED 10.0.0.1:443')).toBe(true);
+    expect(서버오류('구매 실패: 응답 502')).toBe(true);
     expect(서버오류('상점 줄 5번째를 못 찾았다')).toBe(false);
   });
 });
 
 describe('도우미 안 3번 Fail', () => {
-  it('3번째 Fail 이 도우미 안이면 제외하지 않고 한 번 더 실행하고, 그 한 번도 Fail 이면 제외한다 (2026-12-13 사용자)', () => {
+  it('3번째 Fail 이 도우미 안이면 다시 쓰라고 알리고, 파일을 수정하면 한 번 더 실행하고 그 한 번도 Fail 이면 제외한다 (2026-12-13 사용자)', () => {
     const 셋 = [줄(1, 'a', { 도우미 }), 줄(2, 'b'), 줄(3, 'c', { 도우미 })];
-    expect(멈춘것들(셋, 대상, 보류없음)).toEqual([]);
     expect(도우미다시쓸것들(셋, 대상, 보류없음)).toEqual([{ 파일: 'p.spec.ts', tcId: 'B', 오류: 'c', 도우미 }]);
+    expect(멈춘것들(셋, 대상, 보류없음)).toEqual([{ 파일: 'p.spec.ts', tcId: 'B', 오류: 'c' }]);
     expect(반복말(셋, new Set(), 3)).toBe('3회차 실행 완료 · Pass 0 · Fail 1 · 도우미 없이 다시 쓰기 1건');
-    const 넷 = [...셋, 줄(4, 'd')];
-    expect(멈춘것들(넷, 대상, 보류없음)).toEqual([{ 파일: 'p.spec.ts', tcId: 'B', 오류: 'd' }]);
-    expect(도우미다시쓸것들(넷, 대상, 보류없음)).toEqual([]);
+    const 고친뒤 = { 'p.spec.ts': 2 };
+    expect(멈춘것들(셋, 고친뒤, 보류없음)).toEqual([]);
+    expect(도우미다시쓸것들(셋, 고친뒤, 보류없음)).toEqual([]);
+    const 넷 = [...셋, 줄(4, 'd', { 수정: 2 })];
+    expect(멈춘것들(넷, 고친뒤, 보류없음)).toEqual([{ 파일: 'p.spec.ts', tcId: 'B', 오류: 'd' }]);
   });
 
   it('3번째 Fail 이 도우미 밖 · 전제 확인 Fail · 서버 오류 · 기획서와 다름이면 지금처럼 3번에 제외한다', () => {
