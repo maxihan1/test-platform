@@ -42,7 +42,7 @@ describe.skipIf(process.env.DATABASE_URL === undefined)('남은 Fail 수정', ()
     서비스 = Number(
       (
         await p.query<{ id: string }>(
-          `INSERT INTO service (prefix, name, color, tests_repo, tests_dir, kind) VALUES ($1, 'XHF 남은 Fail 검사용', '#3A5FCD', 'https://github.com/acme/xhf', 'xhf', 'WEB')
+          `INSERT INTO service (prefix, name, color, tests_repo, tests_dir) VALUES ($1, 'XHF 남은 Fail 검사용', '#3A5FCD', 'https://github.com/acme/xhf', 'xhf')
            ON CONFLICT (prefix) DO UPDATE SET is_active = true RETURNING id`,
           [접두사],
         )
@@ -132,12 +132,23 @@ describe.skipIf(process.env.DATABASE_URL === undefined)('남은 Fail 수정', ()
 
   it('세 조건을 지킨 PR 은 Agent 이름으로 반영을 세우고, 걸리면 사람에게 둔다 · PR 없이 끝나면 요청을 삭제한다', async () => {
     const params = { prdApply: true, testFix: { held: true, cases: [{ tcId: 'XHF-FN-001', env: 'qa', reason: '보류 — 남은 Fail(x)' }], note: '' } };
-    const 판정 = (held: string[]) => ({ testFix: { summary: 'held 를 뗐어요', reruns: 1, autoMerge: held.length === 0, held, files: [], prdChanged: [], cases: [] } });
+    // PR 에 든 파일의 까닭이 held 다 — 기대 결과가 변경된 파일이 들면 사람이 반영한다
+    const 판정 = (held: 'EXPECTED_CHANGED'[]) => ({
+      testFix: {
+        summary: 'held 를 뗐어요',
+        reruns: 1,
+        autoMerge: held.length === 0,
+        held,
+        files: [{ path: 'tests/xhf/XHF-FN-001.spec.ts', tcIds: ['XHF-FN-001'], outcome: 'IN_PR', ...(held.length === 0 ? {} : { why: held[0] }) }],
+        prdChanged: [],
+        cases: [{ tcId: 'XHF-FN-001', outcome: 'FIXED' }],
+      },
+    });
     expect(테스트수정결과맞나(params, 판정([]).testFix)).toBe(true);
     expect(테스트수정결과맞나(params, { summary: '', reruns: 1, autoMerge: true, held: ['MUTATION_MISSED'] })).toBe(false);
 
-    const 걸림 = await 행넣기({ kind: 'AUTHOR', status: 'DONE', params, pr_url: 'https://github.com/o/r/pull/1', result: 판정(['MUTATION_MISSED']) });
-    expect(await 남은Fail병합판정(걸림, 서비스, 걸림, 판정(['MUTATION_MISSED']))).toBeNull();
+    const 걸림 = await 행넣기({ kind: 'AUTHOR', status: 'DONE', params, pr_url: 'https://github.com/o/r/pull/1', result: 판정(['EXPECTED_CHANGED']) });
+    expect(await 남은Fail병합판정(걸림, 서비스, 걸림, 판정(['EXPECTED_CHANGED']))).toBeNull();
     const 머지들 = async (id: number) =>
       (await (await pool()).query(`SELECT requested_by, requested_by_name FROM authoring_request WHERE kind = 'MERGE' AND source_id = $1`, [id])).rows;
     expect(await 머지들(걸림)).toEqual([]);
@@ -152,7 +163,7 @@ describe.skipIf(process.env.DATABASE_URL === undefined)('남은 Fail 수정', ()
     expect(await 삭제됐나(PR없음)).toBe(true);
 
     // 앞 실행이 연 PR 이 있으면 다시 작성이 PR 없이 끝나도 사람이 반영할 수 있게 둔다
-    const 앞 = await 행넣기({ kind: 'AUTHOR', status: 'DONE', params, pr_url: 'https://github.com/o/r/pull/3', result: 판정(['MUTATION_MISSED']) });
+    const 앞 = await 행넣기({ kind: 'AUTHOR', status: 'DONE', params, pr_url: 'https://github.com/o/r/pull/3', result: 판정(['EXPECTED_CHANGED']) });
     const 뒤 = await 행넣기({ kind: 'RERUN', source_id: 앞, status: 'DONE', params, result: { testFix: { summary: '', reruns: 0, files: [], prdChanged: [], cases: [] } } });
     await 남은FailPR없음(뒤);
     expect(await 삭제됐나(앞)).toBe(false);
