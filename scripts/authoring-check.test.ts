@@ -8,17 +8,22 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import { 기준글묶기, 기준글이름 } from './authoring-base-list.js';
-import { type 케이스문장, 맞춰보기, 묶은확인들, 실행, 케이스문장읽기 } from './authoring-check.js';
+import { type 케이스문장, 끝코드, 맞춰보기, 묶은확인들, 실행, 원장줄나누기, 케이스문장읽기 } from './authoring-check.js';
 import { 문장그대로, 참거짓문구들 } from './authoring-check-match.js';
 import { 관리준비빈writes, 쓰는도우미들 } from './authoring-check-plan-admin.js';
 import { 비밀자리들 } from './authoring-secret-spots.js';
 
-// 마지막 모드는 타입 검사 · 형식 검사를 자식 프로세스로 돌린다 — 여기서는 곧바로 성공하는 가짜로 바꾼다
+// 마지막 모드는 타입 검사 · 형식 검사를 자식 프로세스로 돌린다 — 여기서는 곧바로 성공하는 가짜로 바꾼다. 원장 대조만 정해 둔 출력과 코드를 낸다
+const 원장가짜 = vi.hoisted(() => ({ 글: '', 코드: 0 }));
 vi.mock('node:child_process', async (원본) => ({
   ...(await 원본<typeof import('node:child_process')>()),
-  spawn: () => {
+  spawn: (_명령: string, 인자: string[]) => {
     const 자식 = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter() });
-    setTimeout(() => 자식.emit('close', 0, null), 0);
+    const 원장 = 인자.includes('check:ledger');
+    setTimeout(() => {
+      if (원장 && 원장가짜.글 !== '') 자식.stdout.emit('data', Buffer.from(원장가짜.글));
+      자식.emit('close', 원장 ? 원장가짜.코드 : 0, null);
+    }, 0);
     return 자식;
   },
 }));
@@ -218,6 +223,52 @@ describe('실행 — 잘못 부르면 2', () => {
     expect(await 실행(['다시'], '/없는곳', {})).toBe(2);
     expect(await 실행(['마지막', 'ledger.json', 'MKT'], '/없는곳', {})).toBe(2);
     expect(await 실행(['보조'], '/없는곳', {})).toBe(2);
+  });
+});
+
+describe('실행 마지막 — 업로드를 막는 원장 줄', () => {
+  const 원장글 = [
+    '원장: 요구 764 → 케이스 687 · 빠짐 26',
+    ...Array.from({ length: 24 }, (_, i) => `형식 오류: 요구 줄의 tcId BRMO-FN-X-${i} 케이스 파일이 없다`),
+    '빠짐: BRMO-REQ-052 · BRMO-REQ-089',
+    '설계: 요구 764 중 항목 698',
+    '설계 거절: BRMO-REQ-018 예외',
+    '기법 어긋남: BRMO-FN-SAVE-005 — 「동등 분할」이어야 한다(지금 「동등 분할 · 상태 전이」)', // words-ok 원장 대조가 찍는 원문
+    '커버리지: BRMO-REQ-1 경계 항목이 케이스에 없다',
+  ];
+
+  it('설계 칸 빠짐 · 설계 형식 오류 · 커버리지 · 기법 어긋남만 막는 줄로 떼고 원장의 형식 오류 · 빠짐 · 설계 거절은 남긴다', () => {
+    const { 막는, 나머지 } = 원장줄나누기([...원장글, '설계 칸 빠짐: BRMO-REQ-9 경계', '설계 형식 오류: 기준 설계 항목 없음']);
+    expect(막는).toEqual([원장글[28], 원장글[29], '설계 칸 빠짐: BRMO-REQ-9 경계', '설계 형식 오류: 기준 설계 항목 없음']);
+    expect(나머지).toEqual(원장글.slice(0, 28));
+  });
+
+  it('막는 줄이 남으면 알려진 누락이 있어도 3 이고, 그 줄은 20줄 자르기와 상관없이 맨 앞 항목으로 찍힌다(#16830)', async () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'authoring-check-block-'));
+    Object.assign(원장가짜, { 글: 원장글.join('\n'), 코드: 1 });
+    const 찍은: string[] = [];
+    const 원래 = console.log;
+    console.log = (...a: unknown[]) => void 찍은.push(a.join(' '));
+    try {
+      mkdirSync(join(트리, 'tests', 'x'), { recursive: true });
+      expect(await 실행(['마지막', 'ledger.json', 'X', 'x'], 트리, { AUTHORING_GATE3_DIR: 트리 })).toBe(3);
+      Object.assign(원장가짜, { 글: 원장글.slice(0, 28).join('\n'), 코드: 1 });
+      expect(await 실행(['마지막', 'ledger.json', 'X', 'x'], 트리, { AUTHORING_GATE3_DIR: 트리 })).toBe(1);
+    } finally {
+      console.log = 원래;
+      Object.assign(원장가짜, { 글: '', 코드: 0 });
+      rmSync(트리, { recursive: true, force: true });
+    }
+    const 첫출력 = 찍은.slice(0, 찍은.findIndex((l) => l.startsWith('긴 로그는')) + 1).join('\n');
+    expect(첫출력).toMatch(/^\[업로드 막힘\] 2줄/);
+    expect(첫출력).toMatch(/\[빠른 검사\] 업로드 막힘 어긋남 2줄 · 빠진 요구 검사 어긋남/);
+    expect(첫출력).toContain('기법 어긋남: BRMO-FN-SAVE-005');
+  });
+
+  it('끝 코드 — 막는 항목이 어긋나면 다른 어긋남보다 앞서 3', () => {
+    expect(끝코드([{ 이름: 'a', ok: true, 줄들: [] }])).toBe(0);
+    expect(끝코드([{ 이름: 'a', ok: false, 줄들: ['x'] }])).toBe(1);
+    expect(끝코드([{ 이름: 'a', ok: false, 줄들: ['x'] }, { 이름: '업로드 막힘', ok: false, 막힘: true, 줄들: ['y'] }])).toBe(3);
   });
 });
 

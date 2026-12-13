@@ -62,7 +62,17 @@ function 돌린다(트리: string, 명령: string, 인자: string[], 로그: str
 /** 걸러 낸 줄이 없는데 실패면(시간 초과 · 메모리 부족 · 명령 없음) 끝 몇 줄을 보인다 — 「어긋남 0줄」만 남으면 왜 빨간지 모른다 */
 const 줄또는끝 = (r: { ok: boolean; 줄들: string[] }, 거른: string[]) => (r.ok ? [] : 거른.length > 0 ? 거른 : r.줄들.slice(-5));
 
-type 결과 = { 이름: string; ok: boolean; 줄들: string[]; 머리?: string; 건너뜀?: boolean; 경고?: boolean };
+type 결과 = { 이름: string; ok: boolean; 줄들: string[]; 머리?: string; 건너뜀?: boolean; 경고?: boolean; 막힘?: boolean };
+
+/** 업로드 판정(authoring-upload-design.ts 설계막힘사유)이 막는 원장 줄. 알려진 누락 때문에 늘 1 이 나와 이 줄이 묻혔고, 20줄 자르기에 맨 끝 기법 줄이 안 보였다(#16830) */
+const 업로드막는머리 = /^(?:설계 칸 빠짐|설계 형식 오류|커버리지|기법 어긋남):/;
+const 원장어긋남머리 = /^(?:빠짐|형식 오류|칸 번호 어긋남):/;
+export function 원장줄나누기(줄들: readonly string[]): { 막는: string[]; 나머지: string[] } {
+  return { 막는: 줄들.filter((l) => 업로드막는머리.test(l)), 나머지: 줄들.filter((l) => !업로드막는머리.test(l)) };
+}
+
+/** 0 다 통과 · 1 어긋남 · 3 업로드를 막는 줄이 남음(이대로 끝내면 PR 없이 중단된다) */
+export const 끝코드 = (결과들: readonly 결과[]): number => (결과들.some((r) => r.막힘 === true && !r.ok) ? 3 : 결과들.every((r) => r.ok) ? 0 : 1);
 
 /** 남은 보류는 막지 않는다 — 초안 PR 에는 보류가 정상이다. 애초에 안 나오게 하는 길만 짚는다 (도메인/작성 §3.6 「★ 보류 케이스」) */
 function 남은보류(결과들: 결과[], 줄들: string[]): void {
@@ -155,7 +165,11 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       돌린다(트리, 'npm', ['run', '-s', 'check:tests'], 로그('tests')),
     ]);
     const 원장머리 = 원장검사.줄들.find((l) => l.startsWith('원장:') || l.startsWith('원장 없음'));
-    결과들.push({ 이름: '빠진 요구 검사', ok: 원장검사.ok, 줄들: 줄또는끝(원장검사, 원장검사.줄들.filter((l) => l !== 원장머리)), 머리: 원장머리, 건너뜀: 원장머리?.startsWith('원장 없음') });
+    const { 막는, 나머지: 원장나머지 } = 원장줄나누기(원장검사.줄들);
+    if (막는.length > 0) 결과들.push({ 이름: '업로드 막힘', ok: false, 막힘: true, 줄들: 막는 });
+    // 막는 줄만으로 1 이 났으면 빠진 요구 검사 자체는 통과다
+    const 원장ok = 원장검사.ok || (막는.length > 0 && !원장나머지.some((l) => 원장어긋남머리.test(l)));
+    결과들.push({ 이름: '빠진 요구 검사', ok: 원장ok, 줄들: 줄또는끝({ ok: 원장ok, 줄들: 원장검사.줄들 }, 원장나머지.filter((l) => l !== 원장머리)), 머리: 원장머리, 건너뜀: 원장머리?.startsWith('원장 없음') });
     결과들.push({ 이름: '타입 검사', ok: tsc.ok, 줄들: 줄또는끝(tsc, tsc.줄들.filter((l) => /error TS/.test(l))) });
     결과들.push({ 이름: '케이스 형식 검사', ok: 형식.ok, 줄들: 줄또는끝(형식, 형식.줄들.filter((l) => / — \[K\d+\] /.test(l))) });
     // 에이전트가 기준 SHA 의 tests 목록을 주면 이번 작성이 바꾼 케이스만 본다 — 앞 작성의 케이스가 이 규칙에 걸려도 이번 요청 밖이라 고치지 않는다(첫 작성은 다 새것이라 전체다)
@@ -241,11 +255,13 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   }
 
   결과들.push(...공용파일결과(트리, env)); // 테스트 수정 묶음만 — 어느 형태로 불러도 본다
+  const 막힘 = 결과들.find((r) => r.막힘 === true && !r.ok);
+  if (막힘) console.log(`[업로드 막힘] ${막힘.줄들.length}줄 — 이대로 끝내면 업로드 판정에 막혀 PR 없이 중단된다. 아래 "업로드 막힘" 줄을 수정하고 빠른 검사를 다시 불러 EXIT 가 3 이 아닐 때 끝낸다`);
   console.log(`[빠른 검사] ${결과들.map((r) => `${r.이름} ${r.건너뜀 ? '건너뜀' : r.경고 ? `경고 ${r.줄들.length}줄` : r.ok ? '통과' : `어긋남 ${r.줄들.length}줄`}`).join(' · ')}`);
   for (const r of 결과들) if (r.머리) console.log(`${r.이름}: ${r.머리}`);
   for (const r of 결과들.filter((x) => !x.ok || x.경고)) console.log([`${r.이름}:`, ...줄이기(r.줄들).map((l) => `  ${l}`)].join('\n'));
   console.log(`긴 로그는 ${자리}/check-*.log`);
-  return 결과들.every((r) => r.ok) ? 0 : 1;
+  return 끝코드(결과들);
 }
 
 /**
