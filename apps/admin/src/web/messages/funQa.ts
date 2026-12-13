@@ -180,4 +180,6 @@ export const 펀QA말: Record<string, string> = {
   '{웨이브}웨이브에서 패배': 'Lost in wave {웨이브}',
   '웨이브별 패배 비율 (Wave Loss Rate)': 'Wave Loss Rate',
   '최선 작전을 측정한 도우미 실력으로 {회}회 실행해 어느 웨이브에서 졌는지 집계했습니다': 'The best plan was run {회} times with the measured helper skill, counting the wave where each run was lost',
+  // 성능 화면 표 헤더도 이 키를 쓴다
+  '근거': 'Basis',
 };
