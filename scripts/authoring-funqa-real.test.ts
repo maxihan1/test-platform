@@ -81,6 +81,12 @@ describe('실제로 플레이할 칸과 따라갈 입력', () => {
     expect(Object.keys(저장할작전(작전, 하나)!.maps)).toEqual([`${맵}@1P`]);
     expect(저장할작전(작전, 하나 - 1)).toBeNull();
   });
+
+  it('상한을 넘으면 시뮬이 클리어하지 못한 칸을 인원과 상관없이 먼저 뺀다 — 클리어한 2P 칸이 클리어하지 못한 1P 칸보다 남는다', () => {
+    const 작전 = 작전만들기(d, 설, 실제할칸들([결과]));
+    const 이P만 = new TextEncoder().encode(JSON.stringify({ world: 작전.world, maps: { [`${맵}@2P`]: 작전.maps[`${맵}@2P`] } })).length;
+    expect(Object.keys(저장할작전(작전, 이P만, new Set([`${맵}@1P`]))!.maps)).toEqual([`${맵}@2P`]);
+  });
 });
 
 describe('조작 도우미 --funqa — 가짜 판에서 플레이 기록', () => {

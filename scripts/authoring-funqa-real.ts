@@ -99,10 +99,13 @@ export function 작전만들기(자료: string, 설: 설계, 칸들: readonly �
 
 const 키인원 = (키: string): number => Number(/@(\d+)P$/.exec(키)?.[1] ?? 1);
 
-/** 서버에 보낼 작전 — 상한을 넘으면 인원 많은 칸부터 뺀다. 플레이는 빼기 전 작전으로 한다. 다 빼도 넘으면 null */
-export function 저장할작전(작전: 펀QA작전, 상한 = 작전바이트상한): 펀QA작전 | null {
+/**
+ * 서버에 보낼 작전 — 상한을 넘으면 시뮬이 클리어하지 못한 칸(먼저뺄)부터, 그다음 인원 많은 칸부터 뺀다. 클리어하지 못한 칸까지 저장하면서(LEFT-F1-75) 상한에 더 자주 닿아
+ * 클리어한 큰 인원 칸이 먼저 빠지지 않게 한다. 플레이는 빼기 전 작전으로 한다. 다 빼도 넘으면 null
+ */
+export function 저장할작전(작전: 펀QA작전, 상한 = 작전바이트상한, 먼저뺄: ReadonlySet<string> = new Set()): 펀QA작전 | null {
   const maps = { ...작전.maps };
-  for (const k of Object.keys(maps).sort((a, b) => 키인원(b) - 키인원(a))) {
+  for (const k of Object.keys(maps).sort((a, b) => Number(먼저뺄.has(b)) - Number(먼저뺄.has(a)) || 키인원(b) - 키인원(a))) {
     if (작전검사({ world: 작전.world, maps }, 상한) !== null) break;
     delete maps[k];
   }

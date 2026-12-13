@@ -129,7 +129,7 @@ export interface 흐름손<R> {
   /** `tests/` 아래 케이스 폴더 — 실제 플레이 세션이 조작 도우미를 둔 곳 */
   폴더: string;
   /**
-   * PC 에서 플레이하는 세션 — 규칙 확인 측정과 클리어 칸 실제 플레이가 같이 쓴다. 멈춤은 사람이 멈춘 것(흐름을 그친다) — 그 밖의 끝(마감 · 한도 · 오류)은 리포트를 그대로 올린다.
+   * PC 에서 플레이하는 세션 — 규칙 확인 측정과 칸마다 실제 플레이가 같이 쓴다. 멈춤은 사람이 멈춘 것(흐름을 그친다) — 그 밖의 끝(마감 · 한도 · 오류)은 리포트를 그대로 올린다.
    * 플레이할 수 없으면(Windows 게임이 아님 · Device VISION 없음) 그 이유 글
    */
   실제세션: ((글: string, 마감ms: number) => Promise<{ 띄움: R; 멈춤: boolean }>) | string;
@@ -269,7 +269,7 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   const 리포트 = 리포트만들기(실행.결과들, 설, 맵이름, o.접두사, 실제들, await 정답지비교(o.통로, o.자료, 고른, 확인.배움, 지도.글, () => 검사실행(o.자료, '정답지', o.자식, o.임시), o.알린다), 결과틀림);
   const 검 = 리포트검사(리포트, o.접두사);
   // 작전은 200KB 를 넘으면 인원 많은 칸부터 뺀다. 끝내기 본문 상한(413) · 모양 거절이면 authoring-io-reject 가 이 필드만 빼고 다시 보낸다 — 리포트는 남는다
-  const 저장 = 작전 === null ? null : 저장할작전(작전);
+  const 저장 = 작전 === null ? null : 저장할작전(작전, undefined, new Set(할.filter((c) => !c.이김).map(할칸키)));
   return { 띄움, 몸: '까닭' in 검 ? { status: 'FAILED', error: `fun QA 리포트 형태가 틀렸다(코드 결함) — ${검.까닭}` } : { status: 'DONE', result: { funQa: 검.리포트, ...(저장 === null ? {} : { funQaPlans: 저장 }) } } };
 }
 
