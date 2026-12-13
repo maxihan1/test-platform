@@ -2,7 +2,7 @@
 
 import { 다름말, 다름읽기, 다름케이스들, 다름파일, 맞대기표시읽기 } from './authoring-app-differs.js';
 import type { 돌린판 } from './authoring-gate3.js';
-import { type 멈춘케이스, 멈춘이름, 멈춘것들, 멈춘파일들, 빨강줄읽기 } from './authoring-proc-rerun.js';
+import { type 멈춘케이스, 도우미다시쓸것들, 멈춘이름, 멈춘것들, 멈춘파일들, 빨강줄읽기 } from './authoring-proc-rerun.js';
 import { 같은오류말, 같은첫오류 } from './authoring-same-error.js';
 
 type 빨강줄 = readonly (readonly [이름: string, 판정: { 상태: string; 오류?: string | null }])[];
@@ -11,11 +11,12 @@ type 빨강줄 = readonly (readonly [이름: string, 판정: { 상태: string; �
  * Fail 누적 3번으로 제외한 케이스와 도중에 다시 안 돌릴 파일 (작성-프로시저.md "돌려 보기" "Fail 이 누적 3번이면").
  * AI 가 "기획서와 다름" 으로 표시한 케이스(spec-differs.txt)도 같은 길로 뺀다 — 앱 · 게임이 기획서와 달라 Fail 인 케이스는 수정할 일이 없다(게임은 2026-12-06 사용자 "기획서와 다르게 동작 하는건 굳이 수정 안해도")
  */
-export function 멈춘읽기(결과폴더: string, 기록머리: string, 대상: Record<string, number>, 판들: Map<string, 돌린판[]>, 목록: (파일: string) => string[] | null, 보류: (파일: string) => ReadonlySet<string>): { 멈춘: 멈춘케이스[]; 다름: 멈춘케이스[]; 멈춤: Set<string> } {
+export function 멈춘읽기(결과폴더: string, 기록머리: string, 대상: Record<string, number>, 판들: Map<string, 돌린판[]>, 목록: (파일: string) => string[] | null, 보류: (파일: string) => ReadonlySet<string>): { 멈춘: 멈춘케이스[]; 다름: 멈춘케이스[]; 멈춤: Set<string>; 다시쓸: (멈춘케이스 & { 도우미: string })[] } {
   const 표시 = 다름읽기(결과폴더);
-  const 멈춘 = 멈춘것들(빨강줄읽기(결과폴더, 기록머리), 대상, 보류, 표시);
+  const 줄들 = 빨강줄읽기(결과폴더, 기록머리);
+  const 멈춘 = 멈춘것들(줄들, 대상, 보류, 표시);
   const 다름 = 다름케이스들(표시, 대상, 목록, 보류, 판들);
-  return { 멈춘, 다름, 멈춤: 멈춘파일들([...멈춘, ...다름], 판들, 목록, 보류) };
+  return { 멈춘, 다름, 멈춤: 멈춘파일들([...멈춘, ...다름], 판들, 목록, 보류), 다시쓸: 도우미다시쓸것들(줄들, 대상, 보류, 표시) };
 }
 
 /**

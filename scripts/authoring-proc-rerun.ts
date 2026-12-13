@@ -5,6 +5,7 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { 돌린판 } from './authoring-gate3.js';
+import { 서버오류 } from './authoring-helper-rewrite.js';
 import type { 케이스판 } from './authoring-proc-run.js';
 
 /**
@@ -129,6 +130,8 @@ export interface 빨강줄 {
   다시?: true;
   /** Fail 한 확인 문장이 그 케이스 전제 칸 글자와 같다(전제 확인 Fail). 그 칸이다. Fail 누적에는 그대로 든다 */
   준비?: string;
+  /** Fail 의 오류가 난 자리가 도우미 파일이면 그 경로(authoring-helper-rewrite) */
+  도우미?: string;
 }
 
 /**
@@ -190,12 +193,13 @@ export function 이번빨강줄들(파일들: readonly string[], 판들: Map<str
       .sort((a, b) => a.시작 - b.시작)
       .flatMap((p): 빨강줄[] => {
         const 오류 = p.상태들.includes('unexpected') ? (p.오류 ?? '오류 글 없음') : null;
-        if (케이스들 === null) return [{ 파일, tcId: null, 수정, 오류, ...덧 }];
+        const 옛도우미 = 오류 !== null && p.도우미 !== undefined ? { 도우미: p.도우미 } : {};
+        if (케이스들 === null) return [{ 파일, tcId: null, 수정, 오류, ...덧, ...옛도우미 }];
         const 판정들 = p.케이스들 ?? [];
         const 죽은 = 오류 === null ? undefined : 케이스들.find((t) => !판정들.some((k) => k.tcId === t));
         return [
-          ...판정들.filter((k) => k.상태 === '초록' || k.상태 === '빨강').map((k) => ({ 파일, tcId: k.tcId, 수정, 오류: k.상태 === '빨강' ? (k.오류 ?? '오류 글 없음') : null, ...덧 })),
-          ...(죽은 === undefined ? [] : [{ 파일, tcId: 죽은, 수정, 오류, ...덧 }]),
+          ...판정들.filter((k) => k.상태 === '초록' || k.상태 === '빨강').map((k) => ({ 파일, tcId: k.tcId, 수정, 오류: k.상태 === '빨강' ? (k.오류 ?? '오류 글 없음') : null, ...덧, ...(k.도우미 === undefined ? {} : { 도우미: k.도우미 }) })),
+          ...(죽은 === undefined ? [] : [{ 파일, tcId: 죽은, 수정, 오류, ...덧, ...옛도우미 }]),
         ];
       });
   });
@@ -225,8 +229,11 @@ const 실행열쇠 = (x: 빨강줄) => (x.실행 === undefined ? `수${String(x.
 /** 다시 본 실행은 앞 실행 하나당 이 횟수(디바이스 1번 · 계정 1번. 작성-기획서.md "두 번까지 다시 본다")까지만 세지 않는다. #1338 전에는 다시 본 실행이 앞 케이스에 막히면 다시 줄을 끝없이 적어, 넘는 줄을 Fail 로 세야 옛 줄도 제외된다(#16251) */
 const 다시상한 = 2;
 
-/** 케이스마다 Fail 로 센 실행 수와 마지막 Fail 오류 줄. 한 실행 안에서는 마지막 줄이 판정이다. `센` 은 센 실행 열쇠다 */
-export function Fail집계(줄들: readonly 빨강줄[], 다름: ReadonlySet<string>): Map<string, { 파일: string; tcId: string | null; 수: number; 오류: string; 준비?: string; 센: Set<string> }> {
+/**
+ * 케이스마다 Fail 로 센 실행 수와 마지막 Fail 오류 줄. 한 실행 안에서는 마지막 줄이 판정이다. `센` 은 센 실행 열쇠다.
+ * `다시쓸` 은 3번째 Fail 이 도우미 안에서 났을 때 그 도우미다. 전제 확인 Fail · 서버 오류는 도우미를 빼도 같아 안 단다(authoring-helper-rewrite)
+ */
+export function Fail집계(줄들: readonly 빨강줄[], 다름: ReadonlySet<string>): Map<string, { 파일: string; tcId: string | null; 수: number; 오류: string; 준비?: string; 센: Set<string>; 다시쓸?: string }> {
   // 다시 본 차례는 파일의 실행으로 센다. 앞 케이스에 막히거나 가운데부터 돌아 그 케이스 줄이 없는 실행 · 기획서와 다름 줄만 남은 실행도 앞 실행이다
   const 다시차례 = new Map<string, number>();
   const 이어진다시 = new Map<string, number>();
@@ -244,23 +251,33 @@ export function Fail집계(줄들: readonly 빨강줄[], 다름: ReadonlySet<str
     칸.set(실행열쇠(x), x);
     실행마다.set(케이스열쇠(x), 칸);
   }
-  const 셈 = new Map<string, { 파일: string; tcId: string | null; 수: number; 오류: string; 준비?: string; 센: Set<string> }>();
+  const 셈 = new Map<string, { 파일: string; tcId: string | null; 수: number; 오류: string; 준비?: string; 센: Set<string>; 다시쓸?: string }>();
   for (const [열쇠, 칸] of 실행마다) {
     const 들 = [...칸.values()].filter((x) => x.오류 !== null && (!x.다시 || (다시차례.get(`${x.파일}\0${실행열쇠(x)}`) ?? 0) > 다시상한));
     const 끝 = 들.at(-1);
-    if (끝 !== undefined) 셈.set(열쇠, { 파일: 끝.파일, tcId: 끝.tcId, 수: 들.length, 오류: 끝.오류!, ...(끝.준비 === undefined ? {} : { 준비: 끝.준비 }), 센: new Set(들.map(실행열쇠)) });
+    const 셋째 = 들[제외Fail수 - 1];
+    const 다시쓸 = 셋째?.도우미 !== undefined && 셋째.준비 === undefined && !서버오류(셋째.오류!) ? 셋째.도우미 : undefined;
+    if (끝 !== undefined) 셈.set(열쇠, { 파일: 끝.파일, tcId: 끝.tcId, 수: 들.length, 오류: 끝.오류!, ...(끝.준비 === undefined ? {} : { 준비: 끝.준비 }), 센: new Set(들.map(실행열쇠)), ...(다시쓸 === undefined ? {} : { 다시쓸 }) });
   }
   return 셈;
 }
 
+const 안보류 = (m: { 파일: string; tcId: string | null }, 대상: Record<string, number>, 보류: (파일: string) => ReadonlySet<string>) => m.파일 in 대상 && (m.tcId === null ? 보류(m.파일).size === 0 : !보류(m.파일).has(m.tcId));
+
 /**
  * 이번에 닿은 파일에서 Fail 이 누적 `제외Fail수` 번인 케이스. 그 뒤 보류로 돌린 케이스는 뺀다. 제외하라는 말대로 보류로 넘긴 것이라 다시 실행해 Pass(보류 건너뜀)가 되어야 한다.
+ * 3번째 Fail 이 도우미 안이면 도우미 없이 다시 쓴 한 번을 더 실행하고 그다음 Fail 에 제외한다(`도우미다시쓸것들`).
  * `보류` 는 지금 파일의 보류 번호(옛 꼴은 보류면 파일 번호 하나)
  */
 export function 멈춘것들(줄들: readonly 빨강줄[], 대상: Record<string, number>, 보류: (파일: string) => ReadonlySet<string>, 다름: ReadonlySet<string> = new Set()): 멈춘케이스[] {
   return [...Fail집계(줄들, 다름).values()]
-    .filter((m) => m.수 >= 제외Fail수 && m.파일 in 대상 && (m.tcId === null ? 보류(m.파일).size === 0 : !보류(m.파일).has(m.tcId)))
+    .filter((m) => m.수 >= 제외Fail수 + (m.다시쓸 === undefined ? 0 : 1) && 안보류(m, 대상, 보류))
     .map(({ 파일, tcId, 오류, 준비 }) => ({ 파일, tcId, 오류, ...(준비 === undefined ? {} : { 준비 }) }));
+}
+
+/** 3번째 Fail 이 도우미 안에서 나 도우미 없이 다시 써서 한 번 더 실행할 케이스 (2026-12-13 사용자 · authoring-helper-rewrite) */
+export function 도우미다시쓸것들(줄들: readonly 빨강줄[], 대상: Record<string, number>, 보류: (파일: string) => ReadonlySet<string>, 다름: ReadonlySet<string> = new Set()): (멈춘케이스 & { 도우미: string })[] {
+  return [...Fail집계(줄들, 다름).values()].flatMap(({ 파일, tcId, 수, 오류, 다시쓸 }) => (수 === 제외Fail수 && 다시쓸 !== undefined && 안보류({ 파일, tcId }, 대상, 보류) ? [{ 파일, tcId, 오류, 도우미: 다시쓸 }] : []));
 }
 
 /** `실행`(없으면 가장 늦은 실행)의 케이스 판정. 케이스마다 그 실행의 마지막 줄이다. 그 실행 줄이 없으면 null */
@@ -280,10 +297,12 @@ function Fail나눔말(줄들: readonly 빨강줄[], 다름: ReadonlySet<string>
   const Fail들 = (실행판정(줄들, 실행)?.판정 ?? []).filter((x) => x.오류 !== null);
   const 셈 = Fail집계(줄들, 다름);
   const 센것 = (x: 빨강줄) => 셈.get(케이스열쇠(x))?.센.has(실행열쇠(x)) === true;
-  const 칸 = (n: number) => Fail들.filter((x) => 센것(x) && Math.min(Math.max(셈.get(케이스열쇠(x))?.수 ?? 1, 1), 제외Fail수) === n).length;
+  const 다시쓸것 = (x: 빨강줄) => 셈.get(케이스열쇠(x))?.수 === 제외Fail수 && 셈.get(케이스열쇠(x))?.다시쓸 !== undefined;
+  const 칸 = (n: number) => Fail들.filter((x) => 센것(x) && !다시쓸것(x) && Math.min(Math.max(셈.get(케이스열쇠(x))?.수 ?? 1, 1), 제외Fail수) === n).length;
   return [
     ...Array.from({ length: 제외Fail수 - 1 }, (_, i) => [칸(i + 1), `${String(i + 1)}번째 Fail`] as const),
     [칸(제외Fail수), `${String(제외Fail수)}번 Fail 로 제외`] as const,
+    [Fail들.filter((x) => 센것(x) && 다시쓸것(x)).length, '도우미 없이 다시 쓰기'] as const,
     [Fail들.filter((x) => !x.다시 && 다름Fail(x, 다름)).length, '기획서와 다름'] as const,
     [Fail들.filter((x) => x.다시 && !센것(x)).length, '다른 디바이스로 다시 본 Fail'] as const,
   ]

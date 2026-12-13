@@ -4,7 +4,7 @@
 import { 다름읽기 } from './authoring-app-differs.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import { 보류남음 } from './authoring-held-apply.js';
-import { type 멈춘케이스, type 빨강줄, 멈춘것들, 멈춘오류말, 반복말, 빨강줄읽기, 빨강줄적기, 제외Fail수 } from './authoring-proc-rerun.js';
+import { type 멈춘케이스, type 빨강줄, 도우미다시쓸것들, 멈춘것들, 멈춘오류말, 반복말, 빨강줄읽기, 빨강줄적기, 제외Fail수 } from './authoring-proc-rerun.js';
 
 /** 판정 줄 파일 머리 — `gate3-web-빨강.jsonl`. 이어하기가 넘겨 집계를 이어 간다(authoring-gate3 기록남기며비우기 · ARL D5) */
 export const 웹기록머리 = 'gate3-web';
@@ -19,7 +19,7 @@ export function 이번웹줄들(파일들: Iterable<string>, 찾기: (파일: st
     const 판들 = 기기들.flatMap((기기) => (찾기(파일, 기기) ?? []).filter((p) => p.상태들.length >= (회수.get(p.기록) ?? Infinity)));
     if (판들.length === 0) return [];
     const 빨간 = 판들.find((p) => p.상태들.includes('unexpected'));
-    return [{ 파일, tcId: null, 수정: 대상[파일] ?? 0, 오류: 빨간 === undefined ? null : (빨간.오류 ?? '오류 글 없음'), 실행: 시작 }];
+    return [{ 파일, tcId: null, 수정: 대상[파일] ?? 0, 오류: 빨간 === undefined ? null : (빨간.오류 ?? '오류 글 없음'), 실행: 시작, ...(빨간?.도우미 === undefined ? {} : { 도우미: 빨간.도우미 }) }];
   });
 }
 
@@ -27,11 +27,12 @@ export function 이번웹줄들(파일들: Iterable<string>, 찾기: (파일: st
 export const 웹멈춘것들 = (결과폴더: string, 대상: Record<string, number>, 보류파일: ReadonlySet<string>): 멈춘케이스[] =>
   멈춘것들(빨강줄읽기(결과폴더, 웹기록머리), 대상, (f) => new Set(보류파일.has(f) ? [f] : []));
 
-/** 제외한 파일과 그것을 뺀 대상. 실행 명령이 호출 앞뒤로 부른다 */
-export function 웹제외(결과폴더: string, 대상: Record<string, number>, 케이스들: readonly { 경로: string; 글: string }[]): { 대상: Record<string, number>; 멈춘: 멈춘케이스[] } {
+/** 제외한 파일과 그것을 뺀 대상, 도우미 없이 다시 써서 한 번 더 실행할 파일. 실행 명령이 호출 앞뒤로 부른다 */
+export function 웹제외(결과폴더: string, 대상: Record<string, number>, 케이스들: readonly { 경로: string; 글: string }[]): { 대상: Record<string, number>; 멈춘: 멈춘케이스[]; 다시쓸: (멈춘케이스 & { 도우미: string })[] } {
   const 보류파일 = new Set(케이스들.filter((f) => 보류남음(f.글)).map((f) => f.경로));
   const 멈춘 = 웹멈춘것들(결과폴더, 대상, 보류파일);
-  return { 대상: Object.fromEntries(Object.entries(대상).filter(([f]) => !멈춘.some((m) => m.파일 === f))), 멈춘 };
+  const 다시쓸 = 도우미다시쓸것들(빨강줄읽기(결과폴더, 웹기록머리), 대상, (f) => new Set(보류파일.has(f) ? [f] : []));
+  return { 대상: Object.fromEntries(Object.entries(대상).filter(([f]) => !멈춘.some((m) => m.파일 === f))), 멈춘, 다시쓸 };
 }
 
 /** 이번 호출의 판정 줄을 더하고 반복 횟수 줄(이번 호출 줄이 없으면 null)을 돌려준다. 진행 기록(authoring-monitor-count)과 같은 줄이 되게 기획서와 다름 표시도 같이 읽는다 */
