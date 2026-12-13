@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { chownSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import { type 따라가기덧, type 따라갈, type 따라간기록, type 모델, type 손, type 캐릭터작전, 따라가기, 새기록, 손읽기 } from '@platform/kit/gameplay';
+import { type 따라가기덧, type 따라갈, type 따라간기록, type 모델, type 손, type 캐릭터작전, 따라가기, 새기록, 손읽기, 캐릭터모델 } from '@platform/kit/gameplay';
 
 import { type 맵작전, type 펀QA작전, 작전검사, 작전바이트상한, 칸키 } from '../apps/admin/src/authoring/funQaPlan.js';
 import type { 시뮬실제 } from '../apps/admin/src/authoring/funQaSim.js';
@@ -70,19 +70,7 @@ export function 따라갈만들기(자료: string, 설: 설계, 칸: 실제할�
  */
 export function 캐릭터따라갈(m: 모델, 작전들: readonly 캐릭터작전[], 나 = 0): 따라갈 {
   const c = 작전들[나]!;
-  const 모델: 모델 = {
-    ...m,
-    캐릭터: { ...m.캐릭터, 걷기속도: c.걷기속도, 공격: c.공격 },
-    팀: [{ 종류: c.종류, 공격: c.공격 }],
-    자리후보: c.자리후보 ?? m.자리후보,
-    줍기순서: c.줍기순서 === '공격먼저' ? '공격먼저' : '줍기먼저',
-    자리무게: c.자리무게,
-    ...(c.담당 === undefined ? {} : { 담당: c.담당 }),
-    ...(c.값배 === undefined ? {} : { 값배: c.값배 }),
-    ...(c.역할습관 === undefined ? {} : { 역할습관: c.역할습관 }),
-    정책들: [[...c.정책]],
-    문턱후보: {},
-  };
+  const 모델 = 캐릭터모델(m, c);
   return { 모델, 정책: [...c.정책], 버금: [], ...(작전들.length > 1 ? { 팀: { 작전들: [...작전들], 나 } } : {}) };
 }
 

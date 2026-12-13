@@ -17,3 +17,4 @@ export * from './grid.js';
 export { 길내기 } from './grid.js';
 export * from './simMulti.js';
 export * from './monte.js';
+export * from './simHeuristic.js';
