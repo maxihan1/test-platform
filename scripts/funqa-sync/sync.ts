@@ -7,36 +7,13 @@ import { fileURLToPath } from 'node:url';
 import { type 모델, type 시뮬결과, 돌리기, 첫웨이브당기기 } from '@platform/kit/gameplay';
 
 import { 장면격자 } from '../../tests/cat/helpers/grid.helper.js';
-import { 규칙확인값 } from '../authoring-funqa-check.js';
-import { type 측정기록, 엔진싱크 } from '../authoring-funqa-learn.js';
+import { HP싱크, type 측정기록, 엔진싱크 } from '../authoring-funqa-learn.js';
 import { 기록표본, 첫여유초 } from './extract-hand.js';
 import { 맵정책, 버린손셈 } from './montecarlo.js';
 import { 격자걷기 } from './walk.js';
 
 /** real.ts 출력 — 엔진싱크가 읽는 측정기록에 맵 장면이 더 있다. 맵이 없는 옛 기록은 1스테이지(real.ts · extract-hand 와 같은 기본) */
 type 실제기록 = 측정기록 & { 맵?: { 이름: string; 장면: string } };
-
-/** 그 시각까지 마지막 값(처음은 처음값) — 0 아래는 0 */
-const 값에 = (줄: readonly (readonly [number, number])[], t: number, 처음: number): number => {
-  let v = 처음;
-  for (const [s, x] of 줄) {
-    if (s > t) break;
-    v = x;
-  }
-  return Math.max(0, v);
-};
-
-/**
- * HP 줄 둘을 첫출현초부터 끝초 앞까지 간격초마다 비교한다 — 엔진싱크와 같은 기준(시뮬이 먼저 지면 그 뒤는 0 · 끝 시각은 넣지 않음).
- * 비교할 점이 없으면 null
- */
-export function HP싱크(실HP: readonly (readonly [number, number])[], 시HP: readonly (readonly [number, number])[], 처음HP: number, 첫출현초: number, 끝초: number): { 싱크: number; 틀린초: number[] } | null {
-  const 표본: number[] = [];
-  for (let t = Math.max(0, 첫출현초); t < 끝초; t += 규칙확인값.간격초) 표본.push(t);
-  if (표본.length === 0) return null;
-  const 틀린초 = 표본.filter((t) => Math.abs(값에(실HP, t, 처음HP) - 값에(시HP, t, 처음HP)) > 처음HP * 규칙확인값.허용);
-  return { 싱크: Math.round(((표본.length - 틀린초.length) / 표본.length) * 1000) / 1000, 틀린초 };
-}
 
 /** 시뮬 결과의 지킬것 HP 줄 — 지면 그 초에 0 */
 const 시뮬HP = (r: 시뮬결과, 키: string): [number, number][] => [...r.예상.flatMap((x) => (typeof x.값[키] === 'number' ? [[x.초, x.값[키]!] as [number, number]] : [])), ...(r.짐 === undefined ? [] : [[r.짐.초, 0] as [number, number]])];
