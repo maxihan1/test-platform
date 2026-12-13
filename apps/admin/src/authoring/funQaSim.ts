@@ -39,7 +39,7 @@ export interface 시뮬칸 {
   loadouts: { cat: number; name: string; ranks: { loadout: string; clear: boolean; rate: number; reached: number }[] }[];
   /** 같은 최선 작전을 재화를 팀이 같이 쓰게 다시 실행한 결과. 1P 는 null */
   shared: { clear: boolean; reached: number } | null;
-  /** 최선 작전을 디바이스에서 실제로 한 번 플레이한 결과. 1P 로 클리어한 칸만 있다(none 은 플레이하지 못한 칸 · why 가 이유) */
+  /** 최선 작전을 디바이스에서 실제로 한 번 플레이한 결과. 시뮬이 클리어한 칸만 있다(2026-12-13 전은 1P 칸만)(none 은 플레이하지 못한 칸 · why 가 이유) */
   actual?: 시뮬실제;
   /** 최선 작전을 도우미 실력 분포에서 뽑아 실행한 몬테카를로. 있으면 stages 줄의 plays · cleared 가 runs · wins 다(결정 48) */
   mc?: 시뮬몬테;
