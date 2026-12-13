@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 
 import { 도는집은요청 } from '../prd/agentRoutes.js';
 import { 펀QA인가 } from './funQa.js';
-import { 원래측정 } from './funQaPlan.js';
+import { 다시플레이인원, 원래측정 } from './funQaPlan.js';
 import { 정답지읽기 } from './funQaReference.js';
 import { 게임인가, 다시플레이자료, 시작할수있나, 선택지읽기, 저장된리포트, 최신펀QA읽기, 측정리포트읽기, 측정목록 } from './funQaStore.js';
 import { 서비스번호 } from './routes.js';
@@ -41,14 +41,14 @@ export default async function funQaRoutes(app: FastifyInstance): Promise<void> {
     return { runs: await 측정목록(서비스, req.query.reports === '1') };
   });
 
-  // 실제 플레이만 하는 측정 — 원래 측정의 지금 리포트와 고른 맵의 1P 최선 작전. 에이전트가 플레이한 결과를 그 리포트에 덧붙여 끝낸다
+  // 실제 플레이만 하는 측정 — 원래 측정의 지금 리포트와 고른 맵 × 인원 칸의 최선 작전. 에이전트가 플레이한 결과를 그 리포트에 덧붙여 끝낸다
   app.get<{ Params: { id: string }; Querystring: { service?: string } }>('/authoring/requests/:id/funqa-replay', async (req, reply) => {
     const 행 = await 도는집은요청(req, reply);
     if (행 === null) return reply;
     const 원래 = 원래측정(행.params);
     if (원래 === null) return reply.code(400).send({ error: 'NOT_REPLAY' });
     const 맵들 = Array.isArray(행.params.maps) ? 행.params.maps.filter((m): m is string => typeof m === 'string') : [];
-    const 자료 = await 다시플레이자료(행.serviceId, 원래, 맵들, req.query.service ?? '');
+    const 자료 = await 다시플레이자료(행.serviceId, 원래, 맵들, 다시플레이인원(행.params) ?? 1, req.query.service ?? '');
     return 자료 ?? reply.code(404).send({ error: 'NOT_FOUND' });
   });
 

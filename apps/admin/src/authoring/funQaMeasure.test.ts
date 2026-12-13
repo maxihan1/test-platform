@@ -118,7 +118,7 @@ describe.skipIf(연결 === undefined)('fun QA 측정 · 리포트 통로', () =>
   it('번호로 읽으면 가장 늦게 끝난 실제 플레이만 한 측정의 리포트와 작전이 저장된 맵을 준다. 없는 번호 · 다시 플레이 번호는 404 다', async () => {
     const 원래 = await 끝난측정();
     const 읽기 = (id: number | string) => app.inject({ method: 'GET', url: `/api/authoring/funqa?service=${접두사}&id=${id}` });
-    expect((await 읽기(원래)).json()).toMatchObject({ request: { id: 원래, buildNo: '59' }, report: 리포트(), plans: ['stage:Winter'] });
+    expect((await 읽기(원래)).json()).toMatchObject({ request: { id: 원래, buildNo: '59' }, report: 리포트(), plans: ['stage:Winter@1P'] });
     const 다시 = await 넣기({ status: 'DONE', params: { ...측정, maps: ['stage:Winter'], replayOf: 원래 }, result: { funQa: 리포트(깸) } });
     expect((await 읽기(원래)).json<{ report: unknown }>().report).toEqual(리포트(깸));
     expect((await 읽기(다시)).statusCode).toBe(404);
@@ -141,6 +141,22 @@ describe.skipIf(연결 === undefined)('fun QA 측정 · 리포트 통로', () =>
     expect([행.build_no, 행.build_env]).toEqual(['59', 'qa']);
   });
 
+  it('2P 이상 칸 작전이 저장됐으면 그 인원 하나로 실제 플레이만 하는 측정을 걸고, 에이전트는 맵 × 인원 칸의 작전만 받는다', async () => {
+    await 넣기({ kind: 'MERGE', status: 'DONE', source: await 넣기({ status: 'DONE' }) });
+    const 팀칸 = { character: '보보 + 루미', loadout: '해바라기 / 선인장', waves: 2, follow: { 모델: {}, 작전들: [] } };
+    const 원래 = await 끝난측정({ result: { funQa: 리포트(), funQaPlans: { world: 작전.world, maps: { 'stage:Winter@1P': 작전.maps['stage:Winter'], 'stage:Winter@2P': 팀칸 } } } });
+    const 읽기 = (id: number) => app.inject({ method: 'GET', url: `/api/authoring/funqa?service=${접두사}&id=${id}` });
+    expect((await 읽기(원래)).json<{ plans: string[] }>().plans).toEqual(['stage:Winter@1P', 'stage:Winter@2P']);
+    const 막힘 = { error: 'BAD_FUNQA' };
+    expect((await 요청({ funQa: true, replayOf: 원래, maps: ['stage:Winter'], players: [3] })).json()).toEqual(막힘);
+    expect((await 요청({ funQa: true, replayOf: 원래, maps: ['stage:Winter'], players: [1, 2] })).json()).toEqual(막힘);
+    expect((await 요청({ funQa: true, replayOf: 원래, maps: ['stage:Winter'], players: [5] })).json()).toEqual(막힘);
+    expect((await 요청({ funQa: true, replayOf: 원래, maps: ['stage:Winter'], players: [2] })).statusCode).toBe(201);
+    const 다시 = await 넣기({ status: 'RUNNING', params: { ...측정, maps: ['stage:Winter'], players: [2], replayOf: 원래 } });
+    const 답 = await app.inject({ method: 'GET', url: `/api/authoring/requests/${다시}/funqa-replay?service=${접두사}` });
+    expect(답.json()).toEqual({ report: 리포트(), plans: { world: 작전.world, maps: { 'stage:Winter@2P': 팀칸 } } });
+  });
+
   it('[측정]의 play 는 false 만 받는다', async () => {
     await 넣기({ kind: 'MERGE', status: 'DONE', source: await 넣기({ status: 'DONE' }) });
     expect((await 요청({ ...측정, play: true })).json()).toEqual({ error: 'BAD_FUNQA' });
@@ -151,7 +167,7 @@ describe.skipIf(연결 === undefined)('fun QA 측정 · 리포트 통로', () =>
     const 원래 = await 끝난측정();
     const 다시 = await 넣기({ status: 'RUNNING', params: { ...측정, maps: ['stage:Winter'], replayOf: 원래 } });
     const 답 = await app.inject({ method: 'GET', url: `/api/authoring/requests/${다시}/funqa-replay?service=${접두사}` });
-    expect(답.json()).toEqual({ report: 리포트(), plans: 작전 });
+    expect(답.json()).toEqual({ report: 리포트(), plans: { world: 작전.world, maps: { 'stage:Winter@1P': 작전.maps['stage:Winter'] } } });
     const 보통 = await 넣기({ status: 'RUNNING', params: 측정 });
     expect((await app.inject({ method: 'GET', url: `/api/authoring/requests/${보통}/funqa-replay?service=${접두사}` })).json()).toEqual({ error: 'NOT_REPLAY' });
   });

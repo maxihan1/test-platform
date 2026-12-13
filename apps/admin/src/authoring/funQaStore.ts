@@ -2,7 +2,7 @@
 
 import { type 펀QA리포트, 리포트검사, 저장된리포트, 펀QA인가 } from './funQa.js';
 import { type 펀QA선택지, 선택맞나, 펀QA선택지만들기 } from './funQaOptions.js';
-import { type 펀QA작전, 원래측정, 작전검사, 저장된작전 } from './funQaPlan.js';
+import { type 펀QA작전, 다시플레이인원, 원래측정, 작전검사, 저장된작전, 칸키 } from './funQaPlan.js';
 
 export { 저장된리포트 } from './funQa.js';
 import { db, 이어받기되나 } from './store.js';
@@ -78,7 +78,7 @@ export function 끝내기작전맞나(params: unknown, status: string, v: unknow
 /** 리포트 상세 — 원래 측정 하나와, 실제 플레이만 한 측정이 있으면 그중 가장 늦게 끝난 것의 리포트(원래 리포트에 결과를 덧붙인 것)다 */
 export interface 측정리포트 extends 최신펀QA {
   report: 펀QA리포트 | null;
-  /** 1P 최선 작전이 저장된 맵 키 — 이 맵만 실제 플레이만 다시 할 수 있다 */
+  /** 최선 작전이 저장된 칸 키(`<맵>@<n>P`) — 이 칸만 실제 플레이만 다시 할 수 있다 */
   plans: string[];
 }
 
@@ -107,27 +107,29 @@ export async function 측정리포트읽기(서비스: number, 번호: number, �
   return { ...원래, report: 저장된리포트({ funQa: 원래.report }, 접두사), plans };
 }
 
-/** 실제 플레이만 하는 측정의 에이전트 몫 — 원래 측정의 지금 리포트와 고른 맵의 작전 */
-export async function 다시플레이자료(서비스: number, 번호: number, 맵들: readonly string[], 접두사: string): Promise<{ report: 펀QA리포트; plans: 펀QA작전 } | null> {
+/** 실제 플레이만 하는 측정의 에이전트 몫 — 원래 측정의 지금 리포트와 고른 맵 × 인원 칸의 작전(칸 키) */
+export async function 다시플레이자료(서비스: number, 번호: number, 맵들: readonly string[], 인원: number, 접두사: string): Promise<{ report: 펀QA리포트; plans: 펀QA작전 } | null> {
   const 원래 = await 원래측정읽기(서비스, 번호);
   const report = 원래 === null ? null : 저장된리포트({ funQa: 원래.report }, 접두사);
-  if (원래?.plans == null || report === null || !맵들.every((m) => 원래.plans!.maps[m] !== undefined)) return null;
-  return { report, plans: { world: 원래.plans.world, maps: Object.fromEntries(맵들.map((m) => [m, 원래.plans!.maps[m]!])) } };
+  const 키들 = 맵들.map((m) => 칸키(m, 인원));
+  if (원래?.plans == null || report === null || !키들.every((k) => 원래.plans!.maps[k] !== undefined)) return null;
+  return { report, plans: { world: 원래.plans.world, maps: Object.fromEntries(키들.map((k) => [k, 원래.plans!.maps[k]!])) } };
 }
 
 export interface 원래빌드 { buildNo: string; buildEnv: string }
 
 /**
- * 실제 플레이만 하는 측정 요청이 맞나 — Windows PC 게임이고, 원래 측정이 이 애플리케이션의 끝난 fun QA 이고, 맵이 그 측정에 작전이 저장된 맵이며, 인원은 1P 하나다.
+ * 실제 플레이만 하는 측정 요청이 맞나 — Windows PC 게임이고, 원래 측정이 이 애플리케이션의 끝난 fun QA 이고, 인원은 1~4 하나이며, 맵마다 그 인원 칸에 작전이 저장돼 있다.
  * 맞으면 원래 측정의 빌드(같은 빌드로 플레이한다 · 없으면 null), 틀리면 undefined
  */
 async function 다시플레이맞나(서비스: number, 값: Record<string, unknown>): Promise<원래빌드 | null | undefined> {
   const 번호 = 원래측정(값);
   const 맵 = 값.maps;
   if (번호 === null || Object.hasOwn(값, 'play') || !Array.isArray(맵) || 맵.length === 0 || new Set(맵).size !== 맵.length) return undefined;
-  if (!Array.isArray(값.players) || 값.players.length !== 1 || 값.players[0] !== 1 || !(await 윈도우게임인가(서비스))) return undefined;
+  const 인원 = 다시플레이인원(값);
+  if (인원 === null || !(await 윈도우게임인가(서비스))) return undefined;
   const 원래 = await 원래측정읽기(서비스, 번호);
-  if (원래?.plans == null || !맵.every((m) => typeof m === 'string' && 원래.plans!.maps[m] !== undefined)) return undefined;
+  if (원래?.plans == null || !맵.every((m) => typeof m === 'string' && 원래.plans!.maps[칸키(m, 인원)] !== undefined)) return undefined;
   const r = await (await db()).query<{ build_env: string | null }>('SELECT build_env FROM authoring_request WHERE id = $1', [번호]);
   const env = r.rows[0]?.build_env ?? null;
   return 원래.buildNo === null || env === null ? null : { buildNo: 원래.buildNo, buildEnv: env };
