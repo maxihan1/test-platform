@@ -9,6 +9,7 @@ import { 물음누름 } from './startConfirm.fixture.js';
 
 const 만든본문: unknown[] = [];
 const 중단한번호: number[] = [];
+const 삭제한번호: number[] = [];
 let 시작가능 = true;
 let 실행들: FunQa실행[] = [];
 const 선택지 = {
@@ -32,7 +33,13 @@ vi.mock('./api.js', async () => {
         return Promise.resolve({ id: 9 });
       },
       submitAuthoringRequest: () => Promise.resolve({ ok: true }),
-      discardAuthoring: () => Promise.resolve({}),
+      discardAuthoring: (_service: string, id: number) => {
+        삭제한번호.push(id);
+        실행들 = 실행들.filter((r) => r.id !== id);
+        return Promise.resolve({ ok: true });
+      },
+      authoringRequest: (_service: string, id: number) =>
+        Promise.resolve({ id, log: id === 5 ? [{ at: '2026-12-09T01:10:00.000Z', kind: 'SAID', text: '시뮬 설계 검사를 다시 실행합니다', until: null }] : [] }),
       stopAuthoring: (_service: string, id: number) => {
         중단한번호.push(id);
         return Promise.resolve({ status: 'STOPPED' as const });
@@ -47,11 +54,12 @@ vi.mock('./guideApi.js', () => ({
   },
 }));
 
-const 줄 = (덮을: Partial<FunQa실행>): FunQa실행 => ({ id: 1, status: 'DONE', createdAt: '2026-12-09T01:00:00.000Z', finishedAt: null, buildNo: '59', maps: ['stage:Winter'], players: [1], replayOf: null, play: true, requestedByName: '테스터', stage: null, error: null, cleared1P: 1, played: 0, canResume: false, ...덮을 });
+const 줄 = (덮을: Partial<FunQa실행>): FunQa실행 => ({ id: 1, status: 'DONE', createdAt: '2026-12-09T01:00:00.000Z', finishedAt: null, buildNo: '59', maps: ['stage:Winter'], players: [1], replayOf: null, play: true, requestedByName: '테스터', stage: null, error: null, cleared1P: 1, played: 0, canResume: false, canDiscard: false, ...덮을 });
 
 beforeEach(() => {
   만든본문.length = 0;
   중단한번호.length = 0;
+  삭제한번호.length = 0;
   시작가능 = true;
   실행들 = [];
 });
@@ -147,6 +155,33 @@ describe('[Fun QA] › [측정] (도메인/게임-플레이 "fun QA 작성" "화
     expect(screen.getByText('측정 #5 의 엔진 설계 · 규칙 확인 · 완료된 맵 결과를 다시 쓰고 남은 단계만 실행합니다. 작업 폴더가 남아 있지 않으면 처음부터 실행합니다')).toBeTruthy();
     물음누름('이어서 측정');
     await waitFor(() => expect(만든본문).toEqual([{ kind: 'RERUN', sourceId: 5, resume: true }]));
+  });
+
+  it('FAILED · STOPPED 줄에는 [로그]가 있고, 누르면 그 줄 아래에 AI 작업 기록을 펼친다. [테스트 작성]으로 보내지 않는다(LEFT-F1-81)', async () => {
+    실행들 = [줄({ id: 5, status: 'FAILED' }), 줄({ id: 4, status: 'STOPPED' }), 줄({ id: 3 })];
+    render(<FunQaRun service="CAT" />);
+    const 기록 = within(await screen.findByRole('region', { name: '측정 기록' }));
+    expect(기록.getAllByRole('button', { name: '로그' })).toHaveLength(2);
+    const 로그 = 기록.getAllByRole('button', { name: '로그' })[0]!;
+    fireEvent.click(로그);
+    expect(await 기록.findByText('시뮬 설계 검사를 다시 실행합니다')).toBeTruthy();
+    expect(로그.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(기록.getAllByRole('button', { name: '로그' })[1]!);
+    expect(await 기록.findByText('아직 AI 작업 기록이 없습니다')).toBeTruthy();
+    expect(기록.queryByText('시뮬 설계 검사를 다시 실행합니다')).toBeNull();
+    expect(document.querySelector('a[href^="#/authoring"]')).toBeNull();
+  });
+
+  it('삭제할 수 있는 줄(canDiscard)에만 [삭제]가 있고, 확인 창 뒤 삭제해 목록에서 뺀다(LEFT-F1-81)', async () => {
+    실행들 = [줄({ id: 5, status: 'FAILED', canDiscard: true }), 줄({ id: 4, status: 'FAILED' }), 줄({ id: 3 })];
+    render(<FunQaRun service="CAT" />);
+    const 기록 = within(await screen.findByRole('region', { name: '측정 기록' }));
+    expect(기록.getAllByRole('button', { name: '삭제' })).toHaveLength(1);
+    fireEvent.click(기록.getByRole('button', { name: '삭제' }));
+    expect(screen.getByText('#5 측정을 [측정 기록]에서 삭제합니다. 삭제한 측정은 복원하거나 이어서 측정할 수 없습니다')).toBeTruthy();
+    물음누름('삭제');
+    await waitFor(() => expect(삭제한번호).toEqual([5]));
+    await waitFor(() => expect(기록.queryByText('#5')).toBeNull());
   });
 
   it('끝난 게임 기능 작성이 없으면 시작 칸 대신 안내만 보인다', async () => {

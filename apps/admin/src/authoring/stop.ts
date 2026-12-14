@@ -150,6 +150,17 @@ async function 폐기한펀QA(id: number): Promise<number[]> {
 }
 
 /**
+ * 이 사람이 이 행을 폐기할 수 있나 — 상세 canDiscard 와 fun QA [측정 기록] canDiscard 가 같이 쓴다.
+ * 폐기는 요청 통째라 맨 처음 요청한 사람 · 최신 실행 · 도는 실행 없음을 버리기(위)와 같게 본다
+ */
+export async function 버릴수있나(req: FastifyRequest, 행: 요청): Promise<boolean> {
+  if (행.discardedAt !== null || !(['FAILED', 'STOPPED', 'DRAFT'].includes(행.status) || (행.status === 'DONE' && 행.kind !== 'MERGE'))) return false;
+  const 뿌리번호 = (await 뿌리(행.id)) ?? 행.id;
+  const 주인 = 뿌리번호 === 행.id ? 행 : await 한건(뿌리번호);
+  return 주인 !== null && 손댈수있나(req, 주인) && (await 최신실행(뿌리번호)) === 행.id && !(await 도는실행있나(뿌리번호));
+}
+
+/**
  * 상세 한 건을 한 번에 읽는다 — 행과 중단 칸을 따로 읽으면 그 사이에 상태가 바뀌어 버튼이 어긋난다.
  * 버튼 두 개는 부른 사람 기준으로 서버가 정한다 — 화면은 이것만 보고 그린다
  */
@@ -179,12 +190,6 @@ export async function 상세읽기(req: FastifyRequest, id: number) {
   const { progress, stopped_by, stopped_by_name: display_name, stale, resumable, keep, resumed_by } = row;
   const 행 = 빚기(row);
   const 됨 = 손댈수있나(req, 행) && 행.discardedAt === null;
-  // 폐기는 요청 통째 — 맨 처음 요청한 사람 · 최신 실행 · 도는 실행 없음을 버리기(아래)와 같게 본다
-  const 뿌리번호 = (await 뿌리(행.id)) ?? 행.id;
-  const 주인 = 뿌리번호 === 행.id ? 행 : await 한건(뿌리번호);
-  const 버릴수 =
-    주인 !== null && 손댈수있나(req, 주인) && 행.discardedAt === null &&
-    (await 최신실행(뿌리번호)) === 행.id && !(await 도는실행있나(뿌리번호));
   // 자식 전(NULL)도 멈출 수 있다 — 에이전트가 자식을 띄우기 직전에 요청을 본다 (§7 고침 3)
   const 도는중 = (progress === null || progress.childRunning === true) && 행.stopRequestedAt === null;
   const 고치기 = 고치기실행인가(행);
@@ -197,7 +202,7 @@ export async function 상세읽기(req: FastifyRequest, id: number) {
       됨 &&
       행.kind !== 'MERGE' &&
       (행.status === 'PENDING' || (행.status === 'RUNNING' && (stale === true || (!고치기 && 도는중)))),
-    canDiscard: 버릴수 && (['FAILED', 'STOPPED', 'DRAFT'].includes(행.status) || (행.status === 'DONE' && 행.kind !== 'MERGE')),
+    canDiscard: await 버릴수있나(req, 행),
     // 이어서 작성은 재실행과 같은 규칙 — 요청한 사람만이 아니라 작성 권한이면 누구나 (§7 「이어하기」)
     canResume: resumable,
     // 화면이 「10월 5일까지」를 그린다 — 보관일을 화면에 또 적지 않게 여기서 날짜로 준다

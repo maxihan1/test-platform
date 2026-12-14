@@ -1,11 +1,12 @@
 // [Fun QA] › [측정] — 맵 · 인원을 선택해 측정을 시작하고, 진행 중인 측정의 단계와 측정 기록을 보인다 (도메인/게임-플레이 "fun QA 작성" "화면" · 2026-12-09 사용자 "테스트 작성에 넣지 말고 Fun QA 하위에")
 
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 
 import { api, ApiError, type FunQa실행 } from './api.js';
 import { 맵인원칸, use펀QA선택 } from './AuthoringNewFunQaPick.js';
 import { 요청오류말 } from './authoringNewText.js';
 import { 확인창 } from './ConfirmBox.js';
+import { 측정로그 } from './FunQaRunLog.js';
 import { Head } from './Head.js';
 import { use말, use언어 } from './i18n.js';
 import { Failed, Loading, useAsync, when, 기다림글자 } from './ui.js';
@@ -79,6 +80,8 @@ export function FunQaRun({ service }: { service: string }) {
   const [중단묻나, set중단묻나] = useState(false);
   const [중단중, set중단중] = useState(false);
   const [이을것, set이을것] = useState<number | null>(null);
+  const [로그열린, set로그열린] = useState<number | null>(null);
+  const [삭제할것, set삭제할것] = useState<number | null>(null);
   const 도는 = 실행들.data?.runs.find((r) => r.status === 'RUNNING' || r.status === 'PENDING');
   const { reload } = 실행들;
   useEffect(() => {
@@ -116,6 +119,17 @@ export function FunQaRun({ service }: { service: string }) {
     set오류(null);
     try {
       await api.createAuthoringRequest(service, { kind: 'RERUN', sourceId: id, resume: true });
+      await reload();
+    } catch (err) {
+      set오류(요청오류말(err, false, false, t, 언어));
+    }
+    set보내는중(false);
+  };
+  const 삭제 = async (id: number) => {
+    set보내는중(true);
+    set오류(null);
+    try {
+      await api.discardAuthoring(service, id);
       await reload();
     } catch (err) {
       set오류(요청오류말(err, false, false, t, 언어));
@@ -193,6 +207,20 @@ export function FunQaRun({ service }: { service: string }) {
             <p>{t('측정 #{번호} 의 엔진 설계 · 규칙 확인 · 완료된 맵 결과를 다시 쓰고 남은 단계만 실행합니다. 작업 폴더가 남아 있지 않으면 처음부터 실행합니다', { 번호: 이을것 })}</p>
           </확인창>
         )}
+        {삭제할것 === null ? null : (
+          <확인창
+            제목={t('측정을 삭제할까요?')}
+            확인={t('삭제')}
+            onClose={() => set삭제할것(null)}
+            on확인={() => {
+              const id = 삭제할것;
+              set삭제할것(null);
+              void 삭제(id);
+            }}
+          >
+            <p>{t('#{번호} 측정을 [측정 기록]에서 삭제합니다. 삭제한 측정은 복원하거나 이어서 측정할 수 없습니다', { 번호: 삭제할것 })}</p>
+          </확인창>
+        )}
         <section className="authoring-panel" aria-label={t('측정 기록')}>
           <h3>{t('측정 기록')}</h3>
           {실행들.data.runs.length === 0 ? (
@@ -213,25 +241,44 @@ export function FunQaRun({ service }: { service: string }) {
                 </thead>
                 <tbody>
                   {실행들.data.runs.map((r) => (
-                    <tr key={r.id}>
-                      <td className="mono">#{r.id}</td>
-                      <td>{when(r.createdAt, 언어)}</td>
-                      <td>{r.buildNo ?? '—'}</td>
-                      <td>{범위글(r, t)}</td>
-                      <td>
-                        {t(상태글[r.status] ?? r.status)}
-                        {r.status === 'FAILED' && r.error !== null ? <small className="fq-caveat"> {r.error.split('\n')[0]}</small> : null}
-                      </td>
-                      <td>{r.requestedByName}</td>
-                      <td>
-                        {r.status === 'DONE' ? <a href={`#/funqa/${String(r.replayOf ?? r.id)}`}>{t('리포트')}</a> : null}
-                        {r.canResume ? (
-                          <button type="button" className="btn ghost" disabled={도는 !== undefined || 보내는중} onClick={() => set이을것(r.id)}>
-                            {t('이어서 측정')}
-                          </button>
-                        ) : null}
-                      </td>
-                    </tr>
+                    <Fragment key={r.id}>
+                      <tr>
+                        <td className="mono">#{r.id}</td>
+                        <td>{when(r.createdAt, 언어)}</td>
+                        <td>{r.buildNo ?? '—'}</td>
+                        <td>{범위글(r, t)}</td>
+                        <td>
+                          {t(상태글[r.status] ?? r.status)}
+                          {r.status === 'FAILED' && r.error !== null ? <small className="fq-caveat"> {r.error.split('\n')[0]}</small> : null}
+                        </td>
+                        <td>{r.requestedByName}</td>
+                        <td className="fq-run-acts">
+                          {r.status === 'DONE' ? <a href={`#/funqa/${String(r.replayOf ?? r.id)}`}>{t('리포트')}</a> : null}
+                          {r.canResume ? (
+                            <button type="button" className="btn ghost small" disabled={도는 !== undefined || 보내는중} onClick={() => set이을것(r.id)}>
+                              {t('이어서 측정')}
+                            </button>
+                          ) : null}
+                          {r.status === 'FAILED' || r.status === 'STOPPED' ? (
+                            <button type="button" className="btn ghost small" aria-expanded={로그열린 === r.id} onClick={() => set로그열린(로그열린 === r.id ? null : r.id)}>
+                              {t('로그')}
+                            </button>
+                          ) : null}
+                          {r.canDiscard ? (
+                            <button type="button" className="btn ghost small" disabled={보내는중} onClick={() => set삭제할것(r.id)}>
+                              {t('삭제')}
+                            </button>
+                          ) : null}
+                        </td>
+                      </tr>
+                      {로그열린 === r.id ? (
+                        <tr>
+                          <td colSpan={7} aria-label={t('AI 작업 기록')}>
+                            <측정로그 service={service} id={r.id} />
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
                   ))}
                 </tbody>
               </table>
