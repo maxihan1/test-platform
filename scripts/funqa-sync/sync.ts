@@ -31,7 +31,9 @@ export function 차례손(들: readonly 표본행동[]): Partial<Record<행동�
     const 초 = x.됨 === false ? (x.버린초 ?? 0) - ((x.도착초 ?? 시작) - 시작) : x.끝초 === undefined ? undefined : x.끝초 - (x.도착초 ?? x.초) + (시작 - x.초);
     const 걸은초 = (x.도착초 ?? 시작) - 시작;
     const 속도 = x.걸음 !== undefined && x.걸음 > 1 && 걸은초 > 0.5 ? { 걷기속도: Math.round((x.걸음 / 걸은초) * 100) / 100 } : {};
-    if (초 !== undefined) (목록[k] ??= []).push({ 초: Math.round(Math.max(0, 초) * 100) / 100, 됨: x.됨 !== false, ...속도 });
+    // 키우기는 식물에 닿았으면 레벨이 안 올라도 고기를 냈으니 시뮬 세계가 결과를 정한다(kit 재현과 같은 규칙)
+    const 됨 = x.됨 !== false || (k === '키우기' && x.닿음 !== false);
+    if (초 !== undefined) (목록[k] ??= []).push({ 초: Math.round(Math.max(0, 초) * 100) / 100, 됨, ...속도 });
   }
   return 목록;
 }
@@ -68,7 +70,7 @@ function 재기(): void {
   for (const 파일 of 기록파일들) {
     const 실 = JSON.parse(readFileSync(파일, 'utf8')) as 실제기록;
     const 예 = 예측싱크(m, 실);
-    const 엔 = 엔진싱크(m, 실, { hp: 'Lumikantle', 적: 'MonsterNumber' });
+    const 엔 = 엔진싱크(m, 실, { hp: 'Lumikantle', 적: 'MonsterNumber', 재화: 'MeatNum' });
     const 실끝 = `${실.기록.끝 ?? '끝 모름'} ${Math.round(실.기록.걸린초 ?? 0)}초`;
     console.log(`${파일} · 실제 ${실끝} · 행동 ${실.기록.행동기록.length}`);
     console.log('왜' in 예 ? `  예측 싱크: 못 냄(${예.왜})` : `  예측 싱크 ${퍼(예.싱크)} · 시뮬 ${예.시뮬.이김 ? '이김' : `짐 ${예.시뮬.짐?.웨이브} ${Math.round(예.시뮬.짐?.초 ?? 0)}초`} · 손 ${JSON.stringify(예.손)} · 걷기 ${예.걷기속도.toFixed(2)}${초글(예.틀린초)}`);

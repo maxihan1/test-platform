@@ -149,11 +149,23 @@ const 구간글 = (들: readonly number[]): string => {
 };
 
 /**
+ * 그 행동 직전에 실제로 쥔 재화 — 행동 동안 재화가 처음 준 변화의 앞 값. 안 줄었으면 도착 전 마지막 값, 기록이 없으면 undefined.
+ * 도착초보다 먼저 재화가 빠지기 시작하는 일이 있어(도우미가 닿은 뒤 도착을 남긴다) 행동 시작부터 본다
+ */
+export function 쥔재화(변화: 측정기록['변화'], 시작때: number, 이름: string, x: 행동): number | undefined {
+  const 초 = (iso: string): number => (Date.parse(iso) - 시작때) / 1000;
+  const 줄 = 변화.filter((c) => c.prop.includes(이름));
+  const 첫내림 = 줄.find((c) => c.before !== null && c.value < c.before && 초(c.occurredAt) >= x.초 && 초(c.occurredAt) <= (x.끝초 ?? x.초) + 1);
+  if (첫내림 !== undefined) return 첫내림.before!;
+  return 줄.filter((c) => 초(c.occurredAt) <= (x.도착초 ?? x.초)).at(-1)?.value;
+}
+
+/**
  * 엔진 싱크 — 측정 기록의 실제 행동을 세계 코드로 그대로 재현해 거점 HP 를 간격초마다 비교한다. 최대 체력의 허용 비율 안이면 맞은 점이다.
  * 시계는 첫 적이 나온 때로 맞춘다(남은 적이 처음 늘어난 때 = 시뮬 첫 웨이브 첫 출현). 키는 변화 prop 에서 찾을 글이다 — 사람 기록(real.ts)은 게임 watch 이름이라 정답지 비교가 다른 키를 준다.
  * 적 키가 없으면(사람 기록 · 지도에 남은 적 값 이름이 없다) 시계를 맞추지 않고 판 시작부터 비교한다
  */
-export function 엔진싱크(m: 모델, 실: 측정기록, 키: { hp: string; 적?: string } = { hp: '지킬것', 적: '남은적' }): 싱크결과 | { 왜: string } {
+export function 엔진싱크(m: 모델, 실: 측정기록, 키: { hp: string; 적?: string; 재화?: string } = { hp: '지킬것', 적: '남은적' }): 싱크결과 | { 왜: string } {
   const 웨1 = m.웨이브[0];
   if (웨1 === undefined) return { 왜: '시뮬 모델에 웨이브가 없습니다' };
   const 시작때 = 실.기록.시작때 ?? 실.시작;
@@ -165,7 +177,12 @@ export function 엔진싱크(m: 모델, 실: 측정기록, 키: { hp: string; �
   const 처음HP = m.지킬것.체력;
   const 실HP = 실.변화.filter((c) => c.prop.includes(키.hp)).map((c) => [초(c.occurredAt) - 당김, c.value] as const);
   const s = (v: number | undefined): number | undefined => (v === undefined ? undefined : Math.max(0, v - 당김));
-  const 재현: 행동[] = 실.기록.행동기록.map((x) => ({ ...x, 초: s(x.초)!, ...(x.시작초 === undefined ? {} : { 시작초: s(x.시작초) }), ...(x.도착초 === undefined ? {} : { 도착초: s(x.도착초) }), ...(x.끝초 === undefined ? {} : { 끝초: s(x.끝초) }) }));
+  // 재화 키가 있으면 재화를 쓰는 행동에 실제 쥔 재화를 실어 재현 지갑이 줍기 어림으로 모자라지 않게 한다(kit 재현할일)
+  const 쥔 = (x: 행동): { 재화?: number } => {
+    const v = 키.재화 === undefined || !['놓기', '키우기', '먹이'].includes(x.행동) ? undefined : 쥔재화(실.변화, 시작때, 키.재화, x);
+    return v === undefined ? {} : { 재화: v };
+  };
+  const 재현: 행동[] = 실.기록.행동기록.map((x) => ({ ...x, ...쥔(x), 초: s(x.초)!, ...(x.시작초 === undefined ? {} : { 시작초: s(x.시작초) }), ...(x.도착초 === undefined ? {} : { 도착초: s(x.도착초) }), ...(x.끝초 === undefined ? {} : { 끝초: s(x.끝초) }) }));
   // 예상 값에 거점 HP 를 싣게 볼값 이름을 하나 준다 — 지도가 연결을 안 적은 게임도 비교한다
   const 볼 = m.볼값연결.지킬것 ?? '지킬것';
   const r = 돌리기({ ...m, 손: { 행동초: 0 }, 볼값연결: { ...m.볼값연결, 지킬것: 볼 } }, m.정책들[0] ?? [], undefined, 재현);
