@@ -150,7 +150,7 @@ export function FunQaRun({ service }: { service: string }) {
                 <input type="checkbox" checked={플레이} onChange={(e) => set플레이(e.target.checked)} />
                 <span>{t('Windows PC 에서 규칙 확인과 실제 플레이까지 합니다')}</span>
               </label>
-              <small className="wiz-new-hint">{t('시뮬레이션 전에 맵마다 한 번 플레이해 게임 규칙과 도우미 실력을 확인하고, 시뮬레이션 뒤에 칸(맵 × 인원)마다 최선 작전을 플레이합니다. 끄면 규칙 확인과 실제 플레이 없이 시뮬레이션만 합니다')}</small>
+              <small className="wiz-new-hint">{t('시뮬레이션 전에 맵마다 두 번 플레이해 게임 규칙과 도우미 실력을 확인하고, 시뮬레이션 뒤에 칸(맵 × 인원)마다 최선 작전을 플레이합니다. 끄면 규칙 확인과 실제 플레이 없이 시뮬레이션만 합니다')}</small>
               <div>
                 <button type="button" className="btn" disabled={비었다 || 도는 !== undefined || 보내는중} onClick={() => set묻나(true)}>
                   <기다림글자 중={보내는중} 평소={t('측정 시작')} 기다림={t('측정을 시작하는 중')} />
