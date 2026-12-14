@@ -1,9 +1,9 @@
 // 작성 모니터링 — 자식 흐름 줄과 에이전트 알림으로 진척의 세션 · 컨텍스트 · 마지막 말 · 대기 칸과 AI 작업 기록 줄을 모은다 (도메인/작성 §7 「작성 모니터링」)
 // 16129 → 16131 동안 화면에 단계 한 줄과 파일 수만 보여 무엇을 하는지 알 수 없었다(2026-12-01 사용자). 요구사항 · 실행 확인 집계는 authoring-monitor-count
 
-import { createHash } from 'node:crypto';
 import { readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join } from 'node:path';
+import { 트리지문, 표주인 } from './authoring-slot.js';
 
 import { 글자자르기, 컨텍스트크기 } from './authoring-usage.js';
 
@@ -44,9 +44,13 @@ interface 세션 {
   컨텍스트: number;
 }
 
-/** 브라우저 자리 대기열에 이 작업 트리 줄이 섰나 — 돌려 보기 명령이 자리를 기다린다(authoring-slot 줄서기 · authoring-run3 줄열쇠) */
+/**
+ * 브라우저 자리 대기열에 이 작업 트리 줄이 섰나 — 돌려 보기 명령이 자리를 기다린다(authoring-slot 줄서기 · authoring-run3 줄열쇠).
+ * 주인이 없는 표(마감으로 돌아와 다시 부르기 전 · 죽은 주인)는 아무도 기다리지 않는 것이라 안 센다. 테스트 수정 예산이 이 대기를 빼고 센다(도메인/BTS §3.12 "테스트 수정 묶음" 4)
+ */
 export function 자리대기(트리: string, 폴더: string): { since: string } | null {
-  const 지문 = createHash('sha1').update(resolve(트리)).digest('hex').slice(0, 8);
+  const 지문 = 트리지문(트리);
+  const 지금 = Date.now();
   let 이름들: string[];
   try {
     이름들 = readdirSync(폴더);
@@ -55,7 +59,7 @@ export function 자리대기(트리: string, 폴더: string): { since: string } 
   }
   const 때들 = 이름들
     .map((이름) => /^\.줄-(\d+)-([0-9a-f]{8})-/.exec(이름))
-    .filter((m): m is RegExpExecArray => m !== null && m[2] === 지문)
+    .filter((m): m is RegExpExecArray => m !== null && m[2] === 지문 && 표주인(join(폴더, m.input), 지금) !== null)
     .map((m) => Number(m[1]));
   return 때들.length === 0 ? null : { since: 때글(Math.min(...때들)) };
 }

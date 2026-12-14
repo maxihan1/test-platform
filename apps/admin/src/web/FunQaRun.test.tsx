@@ -71,7 +71,7 @@ const 맵체크 = (이름: string) => screen.getByRole('checkbox', { name: new R
 
 describe('[Fun QA] › [측정] (도메인/게임-플레이 "fun QA 작성" "화면")', () => {
   it('기본은 맵 전부 · 인원 첫 값 · 실제 플레이까지 켜짐이고, 맵이나 인원이 0개면 [측정 시작]이 꺼진다', async () => {
-    render(<FunQaRun service="CAT" />);
+    render(<FunQaRun service="CAT" 윈도우 />);
     await screen.findByText('3곳 선택 · 3곳 중');
     expect(맵체크('소심한 눈사람').checked).toBe(true);
     expect((screen.getByRole('checkbox', { name: '1P' }) as HTMLInputElement).checked).toBe(true);
@@ -84,7 +84,7 @@ describe('[Fun QA] › [측정] (도메인/게임-플레이 "fun QA 작성" "화
   });
 
   it('난이도 칩은 그 난이도 맵이 다 켜져 있으면 끄고 아니면 켠다', async () => {
-    render(<FunQaRun service="CAT" />);
+    render(<FunQaRun service="CAT" 윈도우 />);
     const 쉬움 = await screen.findByRole('button', { name: '쉬움' });
     fireEvent.click(쉬움);
     expect(맵체크('소심한 눈사람').checked).toBe(false);
@@ -94,7 +94,7 @@ describe('[Fun QA] › [측정] (도메인/게임-플레이 "fun QA 작성" "화
   });
 
   it('[측정 시작]을 누르고 확인하면 고른 맵 · 인원으로 측정을 건다. 실제 플레이까지를 끄면 play false 를 싣는다', async () => {
-    render(<FunQaRun service="CAT" />);
+    render(<FunQaRun service="CAT" 윈도우 />);
     fireEvent.click(await screen.findByRole('button', { name: '쉬움' }));
     fireEvent.click(screen.getByRole('checkbox', { name: '2P' }));
     fireEvent.click(screen.getByRole('checkbox', { name: /실제 플레이까지/ }));
@@ -107,7 +107,7 @@ describe('[Fun QA] › [측정] (도메인/게임-플레이 "fun QA 작성" "화
 
   it('진행 중인 측정이 있으면 단계를 보이고 [측정 시작]을 끈다. 실제 플레이만 하는 측정은 두 단계다', async () => {
     실행들 = [줄({ id: 7, status: 'RUNNING', replayOf: 3, stage: 'fun QA 실제 플레이' }), 줄({ id: 3 })];
-    render(<FunQaRun service="CAT" />);
+    render(<FunQaRun service="CAT" 윈도우 />);
     const 진행 = within(await screen.findByRole('region', { name: '진행 중' }));
     expect(진행.getByText('진행 중 · 측정 #7')).toBeTruthy();
     expect(진행.getAllByRole('listitem').map((x) => x.textContent)).toEqual(['1 실제 플레이', '2 리포트']);
@@ -121,15 +121,23 @@ describe('[Fun QA] › [측정] (도메인/게임-플레이 "fun QA 작성" "화
 
   it('실제 플레이를 켠 측정은 엔진 설계 뒤에 규칙 확인 단계가 있다', async () => {
     실행들 = [줄({ id: 7, status: 'RUNNING', play: true, stage: 'fun QA 규칙 확인' }), 줄({ id: 3 })];
-    render(<FunQaRun service="CAT" />);
+    render(<FunQaRun service="CAT" 윈도우 />);
     const 진행 = within(await screen.findByRole('region', { name: '진행 중' }));
     expect(진행.getAllByRole('listitem').map((x) => x.textContent)).toEqual(['1 엔진 설계', '2 규칙 확인', '3 시뮬레이션', '4 실제 플레이', '5 리포트']);
     expect(진행.getByRole('listitem', { current: 'step' }).textContent).toBe('2 규칙 확인');
   });
 
+  it('Windows PC 게임이 아니면 실제 플레이를 켠 측정도 규칙 확인 · 실제 플레이 단계가 없다', async () => {
+    실행들 = [줄({ id: 7, status: 'RUNNING', play: true, stage: 'fun QA 시뮬레이션' }), 줄({ id: 3 })];
+    render(<FunQaRun service="CAT" 윈도우={false} />);
+    const 진행 = within(await screen.findByRole('region', { name: '진행 중' }));
+    expect(진행.getAllByRole('listitem').map((x) => x.textContent)).toEqual(['1 엔진 설계', '2 시뮬레이션', '3 리포트']);
+    expect(진행.getByRole('listitem', { current: 'step' }).textContent).toBe('2 시뮬레이션');
+  });
+
   it('[테스트 작성]으로 가는 링크가 없고, 진행 중인 측정은 확인 창 뒤 [측정 중단]으로 중단한다 (2026-12-09 사용자)', async () => {
     실행들 = [줄({ id: 7, status: 'RUNNING', stage: 'fun QA 시뮬레이션' }), 줄({ id: 3 })];
-    render(<FunQaRun service="CAT" />);
+    render(<FunQaRun service="CAT" 윈도우 />);
     const 진행 = within(await screen.findByRole('region', { name: '진행 중' }));
     expect(document.querySelector('a[href^="#/authoring"]')).toBeNull();
     fireEvent.click(진행.getByRole('button', { name: '측정 중단' }));
@@ -140,7 +148,7 @@ describe('[Fun QA] › [측정] (도메인/게임-플레이 "fun QA 작성" "화
 
   it('실패한 측정은 [측정 기록] 줄에 이유를 보인다', async () => {
     실행들 = [줄({ id: 5, status: 'FAILED', error: 'fun QA 시뮬 설계 검사를 두 번 통과하지 못했다' }), 줄({ id: 3 })];
-    render(<FunQaRun service="CAT" />);
+    render(<FunQaRun service="CAT" 윈도우 />);
     const 기록 = within(await screen.findByRole('region', { name: '측정 기록' }));
     expect(기록.getByText('fun QA 시뮬 설계 검사를 두 번 통과하지 못했다')).toBeTruthy();
     expect(기록.getByText('#5')).toBeTruthy();
@@ -148,7 +156,7 @@ describe('[Fun QA] › [측정] (도메인/게임-플레이 "fun QA 작성" "화
 
   it('이어서 측정할 수 있는 줄에만 [이어서 측정]이 있고, 확인 창 뒤 그 측정을 이어받는 요청을 보낸다(#16824)', async () => {
     실행들 = [줄({ id: 5, status: 'FAILED', error: '시뮬레이션을 못 끝냈다', canResume: true }), 줄({ id: 4, status: 'FAILED' }), 줄({ id: 3 })];
-    render(<FunQaRun service="CAT" />);
+    render(<FunQaRun service="CAT" 윈도우 />);
     const 기록 = within(await screen.findByRole('region', { name: '측정 기록' }));
     expect(기록.getAllByRole('button', { name: '이어서 측정' })).toHaveLength(1);
     fireEvent.click(기록.getByRole('button', { name: '이어서 측정' }));
@@ -159,7 +167,7 @@ describe('[Fun QA] › [측정] (도메인/게임-플레이 "fun QA 작성" "화
 
   it('FAILED · STOPPED 줄에는 [로그]가 있고, 누르면 그 줄 아래에 AI 작업 기록을 펼친다. [테스트 작성]으로 보내지 않는다(LEFT-F1-81)', async () => {
     실행들 = [줄({ id: 5, status: 'FAILED' }), 줄({ id: 4, status: 'STOPPED' }), 줄({ id: 3 })];
-    render(<FunQaRun service="CAT" />);
+    render(<FunQaRun service="CAT" 윈도우 />);
     const 기록 = within(await screen.findByRole('region', { name: '측정 기록' }));
     expect(기록.getAllByRole('button', { name: '로그' })).toHaveLength(2);
     const 로그 = 기록.getAllByRole('button', { name: '로그' })[0]!;
@@ -174,7 +182,7 @@ describe('[Fun QA] › [측정] (도메인/게임-플레이 "fun QA 작성" "화
 
   it('삭제할 수 있는 줄(canDiscard)에만 [삭제]가 있고, 확인 창 뒤 삭제해 목록에서 뺀다(LEFT-F1-81)', async () => {
     실행들 = [줄({ id: 5, status: 'FAILED', canDiscard: true }), 줄({ id: 4, status: 'FAILED' }), 줄({ id: 3 })];
-    render(<FunQaRun service="CAT" />);
+    render(<FunQaRun service="CAT" 윈도우 />);
     const 기록 = within(await screen.findByRole('region', { name: '측정 기록' }));
     expect(기록.getAllByRole('button', { name: '삭제' })).toHaveLength(1);
     fireEvent.click(기록.getByRole('button', { name: '삭제' }));
@@ -186,7 +194,7 @@ describe('[Fun QA] › [측정] (도메인/게임-플레이 "fun QA 작성" "화
 
   it('끝난 게임 기능 작성이 없으면 시작 칸 대신 안내만 보인다', async () => {
     시작가능 = false;
-    render(<FunQaRun service="CAT" />);
+    render(<FunQaRun service="CAT" 윈도우 />);
     expect(await screen.findByText('게임 기능 작성이 완료되어야 fun QA 를 작성할 수 있습니다')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '측정 시작' })).toBeNull();
   });

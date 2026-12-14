@@ -11,6 +11,14 @@ import { 서울날 } from './seoul.js';
 
 type 프로젝트 = 대시보드응답['project'];
 type 카드재료 = 프로젝트['funQa'][number];
+type 근거 = NonNullable<카드재료['report']>['basis'];
+
+// 리포트 summary 첫 문장과 같은 세 가지 — 헤더 한 줄이 게임 여럿에 같은 근거를 붙이지 않게 카드마다 둔다 (LEFT-F1-95 · 2026-12-14 사용자)
+const 근거글: Record<근거, string> = {
+  map: '지도 값으로 시뮬레이션한 결과',
+  rules: '지도 값과 게임 규칙으로 시뮬레이션한 결과',
+  skill: '지도 값과 게임 규칙, 측정한 도우미 실력으로 시뮬레이션한 결과',
+};
 
 export const 펀QA주소 = (접두사: string) => `#/funqa?service=${encodeURIComponent(접두사)}`;
 
@@ -39,6 +47,7 @@ function 카드({ 재료, 접두사, 서비스열기, 차례 }: { 재료: 카드
       ) : 곡선있음(r.stages) ? (
         // 시뮬 리포트는 난이도 곡선 한 장이다 (2026-12-08 사용자 "이 차트 하나면 되겠다"). SVG 안 글은 난이도곡선 이 escape 한다
         <>
+          <div className="dash-lab">{t(근거글[r.basis])}</div>
           <div className="dash-lab dash-fq-cap">
             {t('난이도 곡선 (Difficulty Curve)')} · {셈.curve}
           </div>
@@ -111,7 +120,7 @@ export function 펀QA칸({ 프로젝트, 서비스열기 }: { 프로젝트: 프�
     <>
       <div className="dash-sec dash-rise" style={떠오름(15)}>
         <h2>{t('fun QA')}</h2>
-        <span className="dash-lab">{t('게임마다 가장 최근 fun QA 리포트 · 지도 값과 게임 규칙, 측정한 도우미 실력으로 시뮬레이션한 결과')}</span>
+        <span className="dash-lab">{t('게임마다 가장 최근 fun QA 리포트')}</span>
       </div>
       {프로젝트.funQa.map((재료, i) => (
         <카드 key={재료.serviceId} 재료={재료} 접두사={접두사.get(재료.serviceId)} 서비스열기={서비스열기} 차례={16 + i} />

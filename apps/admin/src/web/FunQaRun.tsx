@@ -25,9 +25,12 @@ export async function 측정걸기(service: string, params: { funQa: true; maps:
 
 const 단계글 = { 'fun QA 엔진 설계': '엔진 설계', 'fun QA 규칙 확인': '규칙 확인', 'fun QA 시뮬레이션': '시뮬레이션', 'fun QA 실제 플레이': '실제 플레이', 'fun QA 리포트': '리포트' } as const;
 type 단계 = keyof typeof 단계글;
-/** 측정이 거치는 단계 — 실제 플레이만 하는 측정은 둘, 실제 플레이를 끈 측정은 셋이다(규칙 확인 측정도 실제 플레이를 켰을 때만 한다 · 결정 48) */
-const 단계들 = (r: FunQa실행): 단계[] =>
-  r.replayOf !== null ? ['fun QA 실제 플레이', 'fun QA 리포트'] : r.play ? ['fun QA 엔진 설계', 'fun QA 규칙 확인', 'fun QA 시뮬레이션', 'fun QA 실제 플레이', 'fun QA 리포트'] : ['fun QA 엔진 설계', 'fun QA 시뮬레이션', 'fun QA 리포트'];
+/**
+ * 측정이 거치는 단계 — 실제 플레이만 하는 측정은 둘, 실제 플레이를 끈 측정은 셋이다(규칙 확인 측정도 실제 플레이를 켰을 때만 한다 · 결정 48).
+ * 에이전트는 Windows PC 게임에서만 규칙 확인 · 실제 플레이를 하므로(authoring-funqa 실제세션만들기) 다른 게임은 켜도 셋이다
+ */
+const 단계들 = (r: FunQa실행, 윈도우: boolean): 단계[] =>
+  r.replayOf !== null ? ['fun QA 실제 플레이', 'fun QA 리포트'] : r.play && 윈도우 ? ['fun QA 엔진 설계', 'fun QA 규칙 확인', 'fun QA 시뮬레이션', 'fun QA 실제 플레이', 'fun QA 리포트'] : ['fun QA 엔진 설계', 'fun QA 시뮬레이션', 'fun QA 리포트'];
 const 범위글 = (r: FunQa실행, t: ReturnType<typeof use말>): string =>
   r.replayOf !== null
     ? t('실제 플레이만 · 리포트 #{번호} · 맵 {맵}곳', { 번호: r.replayOf, 맵: r.maps.length })
@@ -35,10 +38,10 @@ const 범위글 = (r: FunQa실행, t: ReturnType<typeof use말>): string =>
       ? t('시뮬레이션 전 버전')
       : t('맵 {맵}곳 · {인원}', { 맵: r.maps.length, 인원: r.players.map((n) => `${n}P`).join(' · ') });
 
-function 진행({ 실행, on중단, 중단중 }: { 실행: FunQa실행; on중단: () => void; 중단중: boolean }) {
+function 진행({ 실행, 윈도우, on중단, 중단중 }: { 실행: FunQa실행; 윈도우: boolean; on중단: () => void; 중단중: boolean }) {
   const t = use말();
   const 언어 = use언어();
-  const 목록 = 단계들(실행);
+  const 목록 = 단계들(실행, 윈도우);
   const 지금 = 목록.findIndex((s) => s === 실행.stage);
   return (
     <section className="authoring-panel" aria-label={t('진행 중')}>
@@ -68,7 +71,8 @@ const 상태글: Record<string, string> = { DONE: '완료', RUNNING: '실행 중
 /** 진행 중인 측정이 있으면 단계를 따라가려고 다시 읽는 간격 */
 const 다시읽기ms = 30_000;
 
-export function FunQaRun({ service }: { service: string }) {
+/** 윈도우 — 이 게임이 Windows PC 게임인가(애플리케이션 gamePlatform) */
+export function FunQaRun({ service, 윈도우 }: { service: string; 윈도우: boolean }) {
   const t = use말();
   const 언어 = use언어();
   const 선택 = use펀QA선택(service, true);
@@ -140,7 +144,7 @@ export function FunQaRun({ service }: { service: string }) {
     <>
       <Head 제목={t('측정')} />
       <div className="screen fq">
-        {도는 === undefined ? null : <진행 실행={도는} 중단중={중단중} on중단={() => set중단묻나(true)} />}
+        {도는 === undefined ? null : <진행 실행={도는} 윈도우={윈도우} 중단중={중단중} on중단={() => set중단묻나(true)} />}
         <section className="authoring-panel" aria-label={t('신규 측정')}>
           <h3>{t('신규 측정')}</h3>
           {선택.가능 ? (
@@ -150,7 +154,7 @@ export function FunQaRun({ service }: { service: string }) {
                 <input type="checkbox" checked={플레이} onChange={(e) => set플레이(e.target.checked)} />
                 <span>{t('Windows PC 에서 규칙 확인과 실제 플레이까지 합니다')}</span>
               </label>
-              <small className="wiz-new-hint">{t('시뮬레이션 전에 맵마다 한 번 플레이해 게임 규칙과 도우미 실력을 확인하고, 시뮬레이션 뒤에 칸(맵 × 인원)마다 최선 작전을 플레이합니다. 끄면 규칙 확인과 실제 플레이 없이 시뮬레이션만 합니다')}</small>
+              <small className="wiz-new-hint">{t('시뮬레이션 전에 맵마다 두 번 플레이해 게임 규칙과 도우미 실력을 확인하고, 시뮬레이션 뒤에 칸(맵 × 인원)마다 최선 작전을 플레이합니다. 끄면 규칙 확인과 실제 플레이 없이 시뮬레이션만 합니다')}</small>
               <div>
                 <button type="button" className="btn" disabled={비었다 || 도는 !== undefined || 보내는중} onClick={() => set묻나(true)}>
                   <기다림글자 중={보내는중} 평소={t('측정 시작')} 기다림={t('측정을 시작하는 중')} />

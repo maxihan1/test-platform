@@ -1,9 +1,10 @@
 // 돌려 보기 브라우저 번호표 — 같은 컨테이너의 자식 · 보조가 다 같이 세는 자리를 받아야 Playwright 를 띄운다 (SPEC 도메인/작성 §3.6 「돌려 보기 명령」)
 // 14644 는 보조 넷이 PC · 휴대폰 브라우저를 나란히 띄워 CPU 615% — 통과할 케이스도 30초 한도에 걸려 시간 초과가 브라우저 시간의 56%였다(PRD-F14-02)
 
-import { chmodSync, closeSync, constants, existsSync, fchmodSync, ftruncateSync, linkSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, statSync, writeSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { chmodSync, closeSync, constants, existsSync, fchmodSync, ftruncateSync, linkSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { setTimeout as 쉬기 } from 'node:timers/promises';
 
 /**
@@ -43,7 +44,21 @@ export function 자리폴더열기(폴더 = 자리폴더, root = false): void {
   }
 }
 
-function 살았나(pid: number): boolean {
+/**
+ * 작업 트리 지문 — 줄 표 키 앞에 붙여 다른 작성의 표와 가른다. 돌려 보기 명령(자식 cwd)과 에이전트(작업 트리 경로)가 같은 값을 내도록 실제 경로로 센다.
+ * 한쪽만 심볼릭 링크를 거쳐도 지문이 달라 자리 대기를 못 본다(code-review)
+ */
+export function 트리지문(트리: string): string {
+  let 경로: string;
+  try {
+    경로 = realpathSync(트리);
+  } catch {
+    경로 = resolve(트리); // 트리가 없다 — 테스트 · 이미 지운 트리
+  }
+  return createHash('sha1').update(경로).digest('hex').slice(0, 8);
+}
+
+export function 살았나(pid: number): boolean {
   try {
     process.kill(pid, 0);
     return true;
@@ -128,7 +143,7 @@ function 나이(경로: string, 지금: number): number {
  * 표 주인 — 다시 부르기 전 빈 표(0) · 죽은 주인 · `낡음` 넘게 안 고친 표는 null.
  * 한 번 부를 때 기다림은 7분 30초 안이라, 그보다 훨씬 오래된 표의 「산 주인」은 같은 번호를 물려받은 다른 프로세스다(자리 파일과 같은 까닭)
  */
-function 표주인(경로: string, 지금: number): number | null {
+export function 표주인(경로: string, 지금: number): number | null {
   try {
     const pid = Number(readFileSync(경로, 'utf8'));
     return Number.isInteger(pid) && pid > 0 && 살았나(pid) && 나이(경로, 지금) <= 낡음 ? pid : null;

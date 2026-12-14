@@ -186,7 +186,7 @@ describe.skipIf(연결 === undefined)('기기 성능 실행', { timeout: 90_000 
     }
   });
 
-  it('그 줄에 업로드한 빌드가 있으면 측정을 켜기 전에 설치하고 케이스도 그 빌드의 서명 주소로 보낸다 (app_path 가 없어도)', async () => {
+  it('그 줄에 업로드한 빌드가 있으면 측정을 켜기 전에 설치하고 케이스도 그 빌드의 서명 주소로 보낸다 (app_path 가 없어도) · 연결이 열린 요청까지만 설치했다고 알린다', async () => {
     await 판.pool.query(`UPDATE service_env SET app_path = NULL WHERE service_id = $1 AND env = 'qa'`, [판.서비스]);
     const id = Number((await 판.pool.query<{ id: string }>(`INSERT INTO app_build (service_id, env, build_no, file_path, uploaded_by) VALUES ($1, 'qa', '72', 'x', 'xqd') RETURNING id`, [판.서비스])).rows[0]!.id);
     try {
@@ -196,7 +196,8 @@ describe.skipIf(연결 === undefined)('기기 성능 실행', { timeout: 90_000 
       await 환경로({ PLATFORM_PUBLIC_URL: 'http://hub.xqdr.test', SESSION_SECRET: 'xqdr-secret' }, async () => {
         const 전팜 = 팜.호출들.length;
         const 전러너 = 러너.호출들.length;
-        const runId = await 만들기({ drive: 'APPIUM', durationSec: undefined, caseIds: ['XQDR-001'], repeat: 1, devices: [{ serial: 'FA1', where: 'FARM' }] }, 0);
+        f.상태.답덧 = [{}, { device: { model: 'SM-A236', osVersion: '14', appVersion: null } }];
+        const runId = await 만들기({ drive: 'APPIUM', durationSec: undefined, caseIds: ['XQDR-001'], repeat: 3, devices: [{ serial: 'FA1', where: 'FARM' }] }, 0);
         expect(await 끝날때까지(runId)).toMatchObject({ status: 'DONE' });
         const 부름 = 팜.호출들.slice(전팜).filter((h) => h.method === 'POST' && h.path.startsWith('/api/devices/FA1/'));
         expect(부름.map((h) => h.path)).toEqual(['/api/devices/FA1/hold', '/api/devices/FA1/install', '/api/devices/FA1/hold']);
@@ -204,10 +205,12 @@ describe.skipIf(연결 === undefined)('기기 성능 실행', { timeout: 90_000 
         expect(부름[1]?.body).toEqual({ bytes: 'APK-BYTES'.length });
         expect(부름[2]?.body).toMatchObject({ exclusive: true, ticket: 부름[0]?.body.ticket, perf: { package: 'com.demo.market' } });
         const 보냄 = 러너.호출들.slice(전러너).filter((h) => h.path === '/execute');
-        expect(보냄).toHaveLength(1);
+        expect(보냄).toHaveLength(3);
         expect(보냄[0]?.body.app).toMatch(new RegExp(`^http://hub\\.xqdr\\.test/api/builds/${id}/apk\\?exp=\\d+&sig=`));
+        expect(보냄.map((h) => h.body.appInstalled)).toEqual([true, true, undefined]);
       });
     } finally {
+      f.상태.답덧 = [];
       await rm(빌드파일자리(id), { force: true });
       await 판.pool.query('DELETE FROM app_build WHERE id = $1', [id]);
       await 판.pool.query(`UPDATE service_env SET app_path = '/apps/demo.apk' WHERE service_id = $1 AND env = 'qa'`, [판.서비스]);

@@ -44,10 +44,12 @@ const 초 = (글: string): number => Date.parse(`${글.replace(' ', 'T')}Z`);
  * 연결을 연 뒤 켜기 전에 부른다. 폰에 남긴 쪽지(빌드 해시 + 깐 시각)와 지금 깔린 앱의 깐 시각을 견준다.
  * - 쪽지가 이번 빌드이고 깐 시각도 같다 → 그대로(같은 실행의 다음 항목 — 데이터를 둔다)
  * - 깐 시각이 연결을 연 뒤이고 쪽지의 깐 시각과 다르다 → 이 연결이 넘긴 APK 를 막 깔았다. 쪽지만 쓴다
+ * - 서버가 그 빌드를 연결 전에 깔았다고 알렸다(VISION깖 — 성능 측정이 Device VISION 에 설치한 디바이스의 첫 요청) → 쪽지만 쓴다.
+ *   VISION 은 adb install -r -d 가 Success 일 때만 설치를 받았다고 답해 깔린 앱이 그 빌드다(Devicefarm packages/control-adb/install.ts)
  * - 그 밖(쪽지가 없다 · 다른 빌드 · 그사이 누가 다시 깔았다) → 지우고 넘긴 APK 를 깐다. Appium 은 버전 번호가 같거나 낮으면 안 깐다
  * 폰 셸을 못 쓰는 팜(adb_shell 안 켬)이면 알리고 지금처럼 켠다. 다시 깔기가 실패하면 던진다 — 앱이 지워진 채로 돌면 안 된다
  */
-export async function 빌드맞추기(실행: 실행기, 꾸러미: string, 앱: string, 연결걸린_ms: number): Promise<빌드확인> {
+export async function 빌드맞추기(실행: 실행기, 꾸러미: string, 앱: string, 연결걸린_ms: number, VISION깖 = false): Promise<빌드확인> {
   const 열쇠 = 열쇠글(앱);
   let 지금깐: string | null;
   let 쪽지: string;
@@ -66,7 +68,7 @@ export async function 빌드맞추기(실행: 실행기, 꾸러미: string, 앱:
   }
   if (쪽지 === `${열쇠} ${지금깐}`) return '그대로';
   // 쪽지의 깐 시각과 같으면 이 연결은 안 깔았다 — 다른 빌드의 쪽지를 남긴 앞 실행이 방금 깐 것이다
-  const 막깖 = 초(폰지금) - 초(지금깐) <= 연결걸린_ms + 여유_ms && !쪽지.endsWith(` ${지금깐}`);
+  const 막깖 = VISION깖 || (초(폰지금) - 초(지금깐) <= 연결걸린_ms + 여유_ms && !쪽지.endsWith(` ${지금깐}`));
   if (!막깖) {
     await 실행('mobile: removeApp', { appId: 꾸러미 }).catch((err: unknown) => {
       throw new Error(`디바이스에 설치된 앱이 이번 빌드가 아니라 삭제하려 했는데 삭제하지 못했다 — ${err instanceof Error ? err.message : String(err)}`);

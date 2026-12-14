@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { 자리기다리기, 자리놓기, 자리수, 자리잡기, 자리폴더열기, 줄서기 } from './authoring-slot.js';
+import { 자리기다리기, 자리놓기, 자리수, 자리잡기, 자리폴더열기, 줄서기, 트리지문 } from './authoring-slot.js';
 
 const 새폴더 = () => join(mkdtempSync(join(tmpdir(), 'slot-')), '자리');
 /** 리눅스 pid 상한(4194304) · macOS 상한(99999) 밖이라 늘 없는 번호 */
@@ -129,5 +129,19 @@ describe('자리폴더열기 — root', () => {
     expect(() => 자리폴더열기(자리, true)).toThrow();
     expect(lstatSync(자리).isSymbolicLink()).toBe(false);
     expect(statSync(남의).mode & 0o777).toBe(0o700);
+  });
+});
+
+describe('트리지문 — 돌려 보기 명령과 에이전트가 같은 트리에 같은 지문을 낸다', () => {
+  it('심볼릭 링크로 부른 경로도 실제 경로와 같은 지문이다', () => {
+    const 바탕 = mkdtempSync(join(tmpdir(), 'tree-'));
+    try {
+      mkdirSync(join(바탕, '진짜'));
+      symlinkSync(join(바탕, '진짜'), join(바탕, '링크'));
+      expect(트리지문(join(바탕, '링크'))).toBe(트리지문(join(바탕, '진짜')));
+      expect(트리지문(join(바탕, '없음'))).toMatch(/^[0-9a-f]{8}$/);
+    } finally {
+      rmSync(바탕, { recursive: true, force: true });
+    }
   });
 });

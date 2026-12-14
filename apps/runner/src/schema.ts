@@ -67,6 +67,9 @@ const 둘째폰글 = '두 번째 디바이스(udid2)는 android 항목에만 오
 // 게임을 이어 쓰는 것은 게임 항목뿐이다 — 앱 항목에 오면 끄고 켜기를 건너뛸 길이 없다 (공통/3-공유계약 "성능 테스트 타입")
 const 이어쓰기는게임만 = (r: { platform: string; engine?: string; keepGame?: string }): boolean => r.keepGame === undefined || (r.engine === 'GAME' && (r.platform === 'android' || PC항목인가(r.platform)));
 const 이어쓰기는게임만글 = 'keepGame 은 디바이스 게임 항목(android · windows* 에 engine GAME)에만 온다';
+// 설치 기록을 맞추는 것은 Android 빌드 맞추기뿐이다 (공통/3-공유계약 "성능 테스트 타입")
+const 설치됨은폰만 = (r: { platform: string; app?: string; appInstalled?: true }): boolean => r.appInstalled === undefined || (r.platform === 'android' && r.app !== undefined);
+const 설치됨은폰만글 = 'appInstalled 는 app 이 있는 android 항목에만 온다';
 
 // 실행 단위에 한 벌인 칸
 const 실행칸 = {
@@ -91,6 +94,8 @@ const 실행칸 = {
   uiCheck: z.literal(true).optional(),
   // 정기 실행 android · windows* 항목. 안 적으면 z.object 가 버려 android 는 통과 항목 logcat 을 안 받고, 게임은 kit 이 통과 항목 게임 오류 파일을 안 남긴다 (도메인/안정화 §3.15 결정 3 · 15)
   stability: z.literal(true).optional(),
+  // 기기 성능 측정이 VISION 에 설치한 빌드 — 안 적으면 z.object 가 버려 kit 이 1회차에 다시 지우고 깐다 (도메인/성능 §3.9 "업로드한 빌드")
+  appInstalled: z.literal(true).optional(),
   // 게임 성능 측정 — 안 적으면 z.object 가 버려 회차마다 게임을 끄고 켠다 (도메인/성능 §3.9 "게임을 한 번 켜고 이어 간다")
   keepGame: z.enum(['attach', 'relaunch']).optional(),
   adminKey,
@@ -117,7 +122,8 @@ export const executeRequest = z
   .refine(PC는셋이다, PC는셋이다글)
   .refine(앱값, 앱값글)
   .refine(둘째폰, 둘째폰글)
-  .refine(이어쓰기는게임만, 이어쓰기는게임만글);
+  .refine(이어쓰기는게임만, 이어쓰기는게임만글)
+  .refine(설치됨은폰만, 설치됨은폰만글);
 
 // farmToken 은 admin 이 그 폰을 잡은 팜 토큰이다 — 연결 열기 · 닫기 · 게임 명령이 같은 주인이어야 팜이 받는다 (러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」)
 export const appScreenRequest = z.object({ app: 앱파일경로.optional(), udid: z.string().min(1).optional(), farmToken: 팜토큰.optional() });

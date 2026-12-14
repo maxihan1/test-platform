@@ -118,7 +118,8 @@ export async function openApp(env: Env, options: AppOpenOptions = {}, 자리: 1 
     const 실행: 실행기 = (script, args) => driver.execute(script, args);
     // Appium 은 깔린 버전 번호가 같거나 높으면 넘긴 APK 를 안 깐다 — 빌드마다 버전 번호를 안 올리는 QA 빌드는 옛 앱으로 돈다(2026-11-21 BRM 21177).
     // 스토어 앱은 깔 파일이 없다
-    if (!패키지이름인가(앱)) await 빌드맞추기(실행, 꾸러미, 앱, Date.now() - 연결시작);
+    // 성능 측정은 Device VISION 에 빌드를 설치한 뒤 첫 요청에 PLATFORM_APP_INSTALLED 를 싣는다 — 다시 지우고 깔면 1회차에 설치 구간이 들어간다 (도메인/성능 §3.9 "업로드한 빌드")
+    if (!패키지이름인가(앱)) await 빌드맞추기(실행, 꾸러미, 앱, Date.now() - 연결시작, env.PLATFORM_APP_INSTALLED === '1');
     const 게임 = env.PLATFORM_ENGINE === 'GAME';
     // 게임 성능 측정의 attach — 살아 있는 게임은 끄지 않고 앞으로 가져오기만 한다. 빌드 맞추기가 다시 설치했으면 앱이 꺼져 있어 끄고 켠다 (도메인/성능 §3.9)
     const 붙는다 = 게임 && env.PLATFORM_KEEP_GAME === 'attach' && (await 살아있나(실행, 꾸러미));

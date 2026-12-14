@@ -21,6 +21,7 @@ const 리포트 = {
   ],
   plays: 52,
   items: 9,
+  basis: 'map' as const,
 };
 
 function 프로젝트(funQa: 프로젝트['funQa']): 프로젝트 {
@@ -80,6 +81,29 @@ describe('대시보드 fun QA 칸', () => {
     expect(container.querySelector('.dash-fq-curve svg')?.getAttribute('aria-label')).toContain('난이도 곡선');
     expect(screen.queryByText('클리어한 스테이지')).toBeNull();
     expect(screen.getByText('AI 요약')).toBeTruthy();
+  });
+
+  it('헤더는 근거를 싣지 않고, 시뮬 카드마다 요약 첫 문장과 같은 기준의 근거 한 줄을 단다', () => {
+    const 시뮬 = (basis: 'map' | 'rules' | 'skill') => ({ ...리포트, stages: [{ key: 'stage:W@1P', name: '소심한 눈사람 1P', plays: 50, cleared: 32, level: '쉬움', power: 0.5 }], plays: 50, basis });
+    render(
+      <펀QA칸
+        프로젝트={프로젝트([
+          { serviceId: 7, name: '옛 게임', report: 시뮬('map') },
+          { serviceId: 8, name: '규칙 게임', report: 시뮬('rules') },
+          { serviceId: 9, name: '실력 게임', report: 시뮬('skill') },
+        ])}
+        서비스열기={() => {}}
+      />,
+    );
+    expect(screen.getByText('게임마다 가장 최근 fun QA 리포트')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: '옛 게임' })).getByText('지도 값으로 시뮬레이션한 결과')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: '규칙 게임' })).getByText('지도 값과 게임 규칙으로 시뮬레이션한 결과')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: '실력 게임' })).getByText('지도 값과 게임 규칙, 측정한 도우미 실력으로 시뮬레이션한 결과')).toBeTruthy();
+  });
+
+  it('시뮬 리포트가 아닌 카드(AI 가 직접 플레이한 리포트)에는 근거 줄이 없다', () => {
+    render(<펀QA칸 프로젝트={프로젝트([{ serviceId: 7, name: 'Cats Go! PC', report: 리포트 }])} 서비스열기={() => {}} />);
+    expect(screen.queryByText(/시뮬레이션한 결과/)).toBeNull();
   });
 
   it('빌드가 비면 머리에서 빌드를 뺀다', () => {

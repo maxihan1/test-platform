@@ -14,7 +14,7 @@ import { PR제목 } from './authoring-chain.js';
 import { 공용파일결과 } from './authoring-check-test-fix.js';
 import { 케이스경로 } from './authoring-fix-measure.js';
 import type { 보고손 } from './authoring-io.js';
-import { 대기더하기, 대기합ms, 예산감시, 예산끊김풀기 } from './authoring-test-fix-budget.js';
+import { 대기더하기, 대기합ms, 예산감시, 예산끊김풀기, 자리실행중, 자리실행표시 } from './authoring-test-fix-budget.js';
 import { 파일판정하기, 파일판정줄 } from './authoring-test-fix-files.js';
 import { 요약되받기, 테스트고침싣는손 } from './authoring-test-fix.js';
 
@@ -86,6 +86,44 @@ describe('시간 예산', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('브라우저 실행 자리 대기열에 서 있던 간격도 빼고 센다', () => {
+    vi.useFakeTimers();
+    try {
+      const 임시 = mkdtempSync(join(tmpdir(), 'tfb-budget-'));
+      let 지금 = 0;
+      let 섰나 = false;
+      const 예산 = 예산감시({ 시작: 0, 케이스수: 1, 임시, 자리대기: () => 섰나, 지금: () => 지금, 간격ms: 1000 });
+      지금 = 60_000;
+      vi.advanceTimersByTime(1000);
+      섰나 = true;
+      지금 = 150_000;
+      vi.advanceTimersByTime(1000);
+      expect(예산.넘었나()).toBe(false);
+      섰나 = false;
+      지금 = 209_000;
+      vi.advanceTimersByTime(1000);
+      expect(예산.넘었나()).toBe(false);
+      지금 = 211_000;
+      vi.advanceTimersByTime(1000);
+      expect(예산.넘었나()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('자리를 쥐고 실행하는 동안만 실행 중이다 — 끄면 · 주인이 죽으면 아니다', () => {
+    const 임시 = mkdtempSync(join(tmpdir(), 'tfb-run-'));
+    expect(자리실행중(임시)).toBe(false);
+    const 끄기 = 자리실행표시(임시);
+    expect(자리실행중(임시)).toBe(true);
+    끄기();
+    expect(자리실행중(임시)).toBe(false);
+    자리실행표시(임시, 2 ** 22 + 12345);
+    expect(자리실행중(임시)).toBe(false);
+    expect(자리실행중('/없는/자리')).toBe(false);
+    expect(자리실행표시(undefined)).not.toThrow();
   });
 
   it('임시 자리가 없으면 대기를 적지 않는다', () => {
