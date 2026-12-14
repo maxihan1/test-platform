@@ -4,7 +4,6 @@
 // Playwright 를 띄우기 전에 컨테이너 전체가 같이 세는 브라우저 자리를 받는다(authoring-slot) — 기다린 시간도 한 번 부를 때의 예산 안이다
 
 import { spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { closeSync, openSync, readdirSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -16,7 +15,8 @@ import { 뒤돌기 } from './authoring-run3-bg.js';
 import { 실행전준비 } from './authoring-run3-prep-hold.js';
 import { 앱케이스말, 폰실행 } from './authoring-run3-game.js';
 import { Fail기록말 } from './authoring-run3-plan.js';
-import { 자리기다리기, 자리놓기 } from './authoring-slot.js';
+import { 자리기다리기, 자리놓기, 트리지문 } from './authoring-slot.js';
+import { 자리실행표시 } from './authoring-test-fix-budget.js';
 import { 웹기록머리, 웹제외, 웹제외말, 웹호출기록, 이번웹줄들 } from './authoring-run3-web-fail.js';
 import { 도우미다시쓰기말 } from './authoring-helper-rewrite.js';
 import { 다름읽기, 다름파일 } from './authoring-app-differs.js';
@@ -164,19 +164,22 @@ export const 부름기록이름 = (결과폴더: string, 머리: string) => {
  * 줄 열쇠 — 같으면 「남은 것」으로 돌아온 뒤 다시 부를 때 앞 차례를 잇는다(PRD-F14-08). 모드 · 묶음 · 기기마다 하나이고(같은 명령을 다시 부를 때만 잇는다),
  * 동시에 도는 다른 작성 요청의 같은 묶음 이름과 섞이지 않게 작업 트리 지문을 앞에 붙인다
  */
-export const 줄열쇠 = (트리: string, 이름: string, 기기: string): string => `${createHash('sha1').update(resolve(트리)).digest('hex').slice(0, 8)}-${이름}-${기기}`;
+export const 줄열쇠 = (트리: string, 이름: string, 기기: string): string => `${트리지문(트리)}-${이름}-${기기}`;
 
 /**
  * 브라우저 자리를 받아 `일` 을 돌리고 놓는다. 기다린 시간(ms)을, 자리가 안 났으면 null.
  * 받은 뒤 적어도 `기다림여유` 는 남게 마감을 당긴다 — 막 받고 30초만 남으면 아무 회차도 못 끝내 「케이스 문법 오류」(2)로 읽힌다(code-review)
+ * 쥐고 실행하는 동안 기록 자리에 표시를 둔다 — 그동안 같은 트리의 다른 줄 표(휴대폰 등)가 기다려도 테스트 수정 예산이 대기로 세지 않게
  */
-async function 자리받아(시작: number, 열쇠: string, 일: () => Promise<void>): Promise<number | null> {
+async function 자리받아(시작: number, 열쇠: string, 결과폴더: string, 일: () => Promise<void>): Promise<number | null> {
   const 자리 = await 자리기다리기(시작 + 차례예산 - 기다림여유, undefined, undefined, undefined, 열쇠);
   if (자리 === null) return null;
   const 기다림 = Date.now() - 시작;
+  const 표시끄기 = 자리실행표시(결과폴더);
   try {
     await 일();
   } finally {
+    표시끄기();
     자리놓기(자리);
   }
   return 기다림;
@@ -193,7 +196,7 @@ async function 한번(트리: string, 결과폴더: string, 이름: string, 파�
   const 기록이름 = 부름기록이름(결과폴더, 머리);
   const 기다림들 = await Promise.all(
     기기들.map((기기) =>
-      자리받아(시작, 줄열쇠(트리, `한번-${이름}`, 기기), async () => {
+      자리받아(시작, 줄열쇠(트리, `한번-${이름}`, 기기), 결과폴더, async () => {
         const 기록 = 기록이름(기기);
         돈.push({ 기기, 이름: 기록 });
         await 돌리기(트리, 결과폴더, 기록, 파일들, 1, 기기, 차례예산 - (Date.now() - 시작), { 느림: false, 추적, ...(계정 === undefined ? {} : { 계정 }) });
@@ -366,7 +369,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       const 차례 = 모드 === '마지막' && !한번만 ? 먼저한번차례(할일, 대상, (파일) => 앞.찾기(파일, 기기)) : { 파일들: 할일, 번: 한번만 ? 1 : 회수(모드) };
       const 고른 = { 기기, 파일들: [] as string[], 로그: [] as string[], 기다림: 0, 자리없음: false, 번: 차례.번 };
       if (할일.length === 0) return 고른;
-      const 기다림 = await 자리받아(시작, 줄열쇠(트리, `${모드}-${이름}`, 기기), async () => {
+      const 기다림 = await 자리받아(시작, 줄열쇠(트리, `${모드}-${이름}`, 기기), 결과폴더, async () => {
         // 덩어리는 자리를 받은 뒤 남은 예산으로 자른다 — 기다린 만큼 덜 돈다
         const 남은예산 = 차례예산 - (Date.now() - 시작);
         고른.파일들 = 차례나누기(차례.파일들, 차례.번, (파일) => 회차어림(앞.찾기(파일, 기기), 앞.전체), 남은예산);
