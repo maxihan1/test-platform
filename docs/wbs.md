@@ -642,7 +642,8 @@
 - [x] `LEFT-F1-95` 대시보드 fun QA 헤더 "지도 값과 게임 규칙, 측정한 도우미 실력으로 시뮬레이션한 결과" 가 결정 48 전 리포트 · 규칙 확인을 끈 리포트에도 같이 보인다(`DashboardFunQa.tsx`). summary 처럼 `learn` 유무로 문구를 나눌지 정한다 (PR #1426 남은 것)
   - 2026-12-14 사용자 결정(PR #1438 확인): 대시보드 fun QA 헤더 문구를 규칙 확인 결과(`learn`)가 있는 리포트와 없는 리포트로 나눈다
   - 근거 PR #1456 · 2026-12-14
-- [ ] `LEFT-F1-96` [Fun QA] › [측정] 단계 막대가 `play` 가 켜져 있으면 Windows PC 게임이 아니어도 [규칙 확인]을 세운다(`apps/admin/src/web/FunQaRun.tsx`). 명세는 규칙 확인 측정을 하는 측정만이다(FQS-F5-03 때부터 · PR #1426 spec-review)
+- [x] `LEFT-F1-96` [Fun QA] › [측정] 단계 막대가 `play` 가 켜져 있으면 Windows PC 게임이 아니어도 [규칙 확인]을 세운다(`apps/admin/src/web/FunQaRun.tsx`). 명세는 규칙 확인 측정을 하는 측정만이다(FQS-F5-03 때부터 · PR #1426 spec-review)
+  - 근거 PR #1457 · 2026-12-14
 - [x] `LEFT-F1-97` fun QA [게임 규칙] › [사람 기록과 비교]의 "AI 클리어율 N%" 는 `mc` 가 없는 칸이면 cleared / plays, 곧 흔든 값이라 같은 칸을 [시뮬레이션 결과] 매트릭스는 "팀 비교 점수 86", 이 표는 "AI 클리어율 86%" 로 부른다(`apps/admin/src/web/FunQaRules.tsx` · 게임-플레이 "화면" 절 · WORDS.md fun QA 표). "—" 로 둘지 "팀 비교 점수 N" 으로 둘지 사용자가 정한다 (PR #1427 spec-review)
   - 근거 PR #1430 · 2026-12-13 — [게임 규칙] 탭을 화면에서 빼(사용자) 할 일이 없어졌다
 - [ ] `LEFT-F1-98` fun QA 2P 이상 실제 플레이는 결과를 첫 캐릭터 기록으로 읽어, 다른 캐릭터의 조작 도우미가 중단돼도 리포트 이유에 남지 않는다(`scripts/authoring-funqa-real.ts` 펀QA준비). [리포트] 목록 "실제 플레이 n/m" 도 1P 칸만 센다. 첫 2P~4P 실제 플레이를 해 본 뒤 정한다 (PR #1431 남은 것)
