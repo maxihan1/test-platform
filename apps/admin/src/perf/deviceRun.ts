@@ -38,6 +38,7 @@ interface 기기상태 {
   경고함: boolean;
   연장경고함: boolean; // 연장 거절은 틱마다 다시 부르니 경고는 연장이 다시 될 때까지 한 번만 남긴다 (LEFT-F1-16)
   구간들: 구간표시[];
+  VISION설치: boolean; // 측정 전에 VISION 에 업로드한 빌드를 설치했고 아직 케이스 요청을 안 보냈다 — 첫 요청에 appInstalled 를 실어 kit 이 다시 지우고 깔지 않게 한다 (§3.9 "업로드한 빌드")
   끊김: boolean; 보냄: boolean; 다시켠: number[]; // 게임 케이스 측정은 켜진 게임에 붙고(keepGame attach) 앞 요청이 끊겼으면 다시 켠다(relaunch) — 끊겼나 · 보낸 적 있나 · 다시 켜진 회차 (§3.9 「게임을 한 번 켜고 이어 간다」)
 }
 
@@ -95,7 +96,7 @@ export function 기기실행시작(run: 표.실행행, onEnd: 도는기기['onEn
     조작: null, 보낸것: new Set(), 닫는중: null, 놓는중: false, pc: null, PC잡음: false, 직접시작ms: Date.now(), onEnd,
     devices: cfg.devices.map((d, index) => ({
       index, serial: d.serial, model: d.model, rec: d.where === 'FARM' ? 팜기록기(d.serial) : 로컬기록기(d.serial, 로컬),
-      오프셋: 0, 본마지막: -1, 마지막줄: Date.now(), 켰음: false, 실행시간씀: d.launchMs !== null, 사양씀: d.spec != null, 열알림: false, 경고함: false, 연장경고함: false, 구간들: [], 끊김: false, 보냄: false, 다시켠: [],
+      오프셋: 0, 본마지막: -1, 마지막줄: Date.now(), 켰음: false, 실행시간씀: d.launchMs !== null, 사양씀: d.spec != null, 열알림: false, 경고함: false, 연장경고함: false, 구간들: [], VISION설치: false, 끊김: false, 보냄: false, 다시켠: [],
     })),
   };
   도는기기들.set(run.id, s);
@@ -122,6 +123,7 @@ async function 시작하기(run: 표.실행행, s: 도는기기): Promise<void> 
   const 결과 = await Promise.allSettled(s.devices.map(async (d) => {
     await d.rec.켜기({ runId: run.id, package: cfg.package, game: 게임, intervalSec: cfg.intervalSec, record: cfg.record, holdMinutes: 잡을분(cfg), 표시, ...(폰.apk !== undefined && { apk: 폰.apk }) });
     d.켰음 = true;
+    d.VISION설치 = 폰.apk !== undefined && d.rec.where === 'FARM';
     d.오프셋 = Math.max(0, Math.round((Date.now() - s.startMs) / 1000));
     if (s.pc !== null) await PC준비(s.runId, s.cfg.drive, s.pc, d);
     d.마지막줄 = Date.now();
@@ -215,18 +217,23 @@ async function 단위보내기(s: 도는기기, d: 기기상태, loop: number, u
     runId: 0, historyId, platform: 플랫폼, filePath: u.케이스들[0]!.filePath, baseUrl: 줄.baseUrl, udid: d.serial,
     ...(앱 !== null && { app: 앱 }), ...엔진칸(s.cfg.drive === 'GAME' ? 'GAME' : 'APP', 플랫폼, 줄.adminKey),
     ...(farmToken !== undefined && { farmToken }), ...(s.cfg.drive === 'GAME' && { keepGame: d.끊김 ? ('relaunch' as const) : ('attach' as const) }),
+    ...(플랫폼 === 'android' && 앱 !== null && d.VISION설치 && { appInstalled: true as const }),
   };
   s.보낸것.add(historyId);
   const t0 = Date.now();
   let 답: 단위답;
   try {
     // 프로시저 한도는 케이스 한도의 합이다 — 러너 한도가 kit 이 케이스마다 거는 한도의 합보다 짧으면 러너가 먼저 끊어 kit 정리가 안 돈다 (러너 §5.2 「케이스별 한도」)
-    답 = 답풀기(await 보낸다({
+    const 원답 = await 보낸다({
       ...공통,
       ...(u.procId !== null && { procId: u.procId }),
       cases: u.케이스들.map(({ tcId, params, expected }) => ({ tcId, params, expected })),
       timeoutMs: 기본제한ms(플랫폼) * u.케이스들.length,
-    }));
+    });
+    // 연결이 열린 요청(device 가 온다 — kit 이 빌드 맞추기를 마친 뒤에 남긴다)까지만 싣는다. 테스트 실행기가 거절했거나 닿지 못했으면 다음 요청에 다시 싣는다.
+    // 그 뒤로는 안 싣는다 — 케이스가 도중에 다른 버전을 깔 수 있어 kit 이 설치 기록으로 본다
+    if (원답.device !== undefined) d.VISION설치 = false;
+    답 = 답풀기(원답);
   } finally {
     s.보낸것.delete(historyId);
     await rm(join(artifactsDir(), 'runs', '0', String(historyId)), { recursive: true, force: true }).catch(() => undefined);
