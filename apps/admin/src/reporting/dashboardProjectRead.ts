@@ -3,7 +3,7 @@
 import type { Platform } from '@platform/kit/types';
 
 import { lastByCase } from '../execution/history.js';
-import { 저장된리포트 } from '../authoring/funQa.js';
+import { 시뮬근거읽기, 저장된리포트, type 시뮬근거 } from '../authoring/funQa.js';
 import { 최신펀QA읽기 } from '../authoring/funQaStore.js';
 import { 기기요약하기 } from '../perf/deviceStats.js';
 import { 줄읽기 as 기기줄읽기 } from '../perf/deviceStore.js';
@@ -51,6 +51,8 @@ export interface 펀QA요약 {
     stages: { key: string; name: string; plays: number; cleared: number; level?: string; power?: number | null }[];
     plays: number;
     items: number;
+    /** 시뮬 리포트 카드의 근거 문구 — 요약 첫 문장과 같은 기준이다(LEFT-F1-95). 시뮬 리포트가 아니면 화면이 쓰지 않는다 */
+    basis: 시뮬근거;
   } | null;
 }
 
@@ -74,6 +76,7 @@ export async function 펀QA요약읽기(서비스들: 볼서비스[]): Promise<�
                 stages: 리포트.stages.map((x) => ({ key: x.key, name: x.name, plays: x.plays, cleared: x.cleared, ...(x.level === undefined ? {} : { level: x.level }), ...(x.power === undefined ? {} : { power: x.power }) })),
                 plays: 리포트.stages.reduce((a, x) => a + x.plays, 0),
                 items: 리포트.items.length,
+                basis: 시뮬근거읽기(리포트),
               },
       };
     }),
