@@ -98,7 +98,7 @@ describe('안옮김뒤', () => {
     expect(r.줄).toEqual([머리]);
     expect(r.기획서변경).toEqual(['X-REQ-001']);
     expect(몸들).toEqual([]);
-    expect(await r.기획서올리기!()).toBeNull();
+    expect(await r.기획서올리기!(['X-REQ-001'])).toBeNull();
     expect(몸들).toHaveLength(1);
   });
 

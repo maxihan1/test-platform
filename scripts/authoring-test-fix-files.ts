@@ -19,6 +19,12 @@ export interface 묶음판정 {
   든케이스: string[];
   /** 기준 버전으로 복원할 tests 아래 파일 — 변경됐는데 PR 에 들지 않는 것 */
   복원: string[];
+  /** PR 헤더 · result.testFix.prdChanged · 기획서 업로드에 쓰는 요구사항 번호 — PR 에 든 케이스가 커버하는 것만 */
+  기획서변경: string[];
+  /** 기획서 변경에서 뺀 번호 — PR 에서 제외한 파일의 케이스가 커버하고 PR 에 든 케이스는 커버하지 않는다 */
+  업로드제외: string[];
+  /** 번호를 뺐는데 PR 에 남은 맡은 파일 밖 테스트 파일 — 뺀 번호로 다시 쓴 것일 수 있어 사람이 반영할 때 본다 */
+  확인할파일: string[];
 }
 
 /** 자동 반영에 걸린 까닭 가운데 파일을 뺄 까닭 하나 — 기대 결과 변경은 기획서 변경과 함께면 PR 에 남아 따로 본다 */
@@ -30,6 +36,9 @@ const 뺄까닭 = (걸림: readonly 걸린까닭[]): 걸린까닭 | undefined =>
  * 단 기획서를 변경한 묶음은 같은 요구사항을 커버하는 다른 케이스도 다시 쓰므로(명세 3) 그 파일은 PR 에 그대로 두고 막지 않는다 — 기획서 변경이 든 PR 은 사람이 반영한다.
  * 기대 결과가 변경된 파일은 그 파일 케이스의 요구사항이 이번 기획서 변경에 들 때만 PR 에 남긴다 — 사람 판정이 근거다.
  * 요구사항이 현재 버전에 없는(서버가 실은 reqIds 가 빈) 케이스는 [화면이 맞음]이거나 기대 결과가 변경됐으면 "기획서에 그 요구사항이 없어요"로 뺀다 (명세 3 · 8)
+ * PR 에서 제외한 파일의 케이스가 커버하고 PR 에 든 케이스는 커버하지 않는 기획서 변경 번호는 업로드에서 빼고, 줄어든 번호로 다시 판정한다 — 테스트는 복원되는데 기획서만 변경되면 서로 어긋난다 (명세 6 · 2026-12-14 사용자 LEFT-F1-83).
+ * 수정을 시도하지 않은 케이스(FLAKY · NOT_FOUND)만 커버하는 번호는 그대로 둔다 — 제외한 파일이 아니다.
+ * 번호가 모두 빠지면 기획서 변경이 없는 묶음의 규칙(맡은 파일 밖 변경이면 모두 재지 못함)을 따른다. 일부만 빠지면 판정은 그대로다
  */
 export function 파일판정하기(o: {
   고침: 테스트고침요청;
@@ -84,18 +93,31 @@ export function 파일판정하기(o: {
     return { tcId: t, outcome: 적은?.outcome === 'FLAKY' ? 'FLAKY' : 'FIXED', ...(적은?.note === undefined ? {} : { note: 적은.note }) };
   });
   const 든파일 = new Set(files.filter((f) => f.outcome === 'IN_PR').map((f) => f.path));
+  const 든케이스 = files.filter((f) => f.outcome === 'IN_PR').flatMap((f) => f.tcIds);
+  const 커버 = (tcIds: readonly string[], r: string) => tcIds.some((t) => 요구(t).includes(r));
+  const 뺀케이스 = files.filter((f) => f.outcome === 'DROPPED').flatMap((f) => f.tcIds);
+  const 남길 = o.기획서변경.filter((r) => !커버(뺀케이스, r) || 커버(든케이스, r));
+  if (남길.length < o.기획서변경.length) {
+    const 다시 = 파일판정하기({ ...o, 기획서변경: 남길 });
+    return { ...다시, 업로드제외: o.기획서변경.filter((r) => !남길.includes(r)), 확인할파일: (o.바뀐 ?? []).filter((f) => !맡은파일.has(f)) };
+  }
   return {
     files,
     cases,
-    든케이스: files.filter((f) => f.outcome === 'IN_PR').flatMap((f) => f.tcIds),
+    든케이스,
     // 기획서를 변경한 묶음의 맡지 않은 파일(같은 요구사항의 다른 케이스)은 PR 에 남긴다 — 그 밖에는 위에서 모든 파일을 뺐다
     복원: (o.바뀐 ?? []).filter((f) => 맡은파일.has(f) && !든파일.has(f)),
+    기획서변경: [...o.기획서변경],
+    업로드제외: [],
+    확인할파일: [],
   };
 }
 
 /** PR 본문 머리의 파일 판정 줄 — 뺀 파일과 까닭이 보이게 */
 export function 파일판정줄(판정: 묶음판정): string[] {
-  return 판정.files.map((f) => `파일 판정: ${f.path} · ${f.tcIds.join(', ')} · ${f.outcome === 'IN_PR' ? `PR 에 넣음${f.why === undefined ? '' : `(${까닭글[f.why]})`}` : `제외 — ${까닭글[f.why!]}`}`);
+  const 볼파일 = 판정.확인할파일.length === 0 ? '' : ` 맡은 파일 밖에서 변경된 ${판정.확인할파일.join(' · ')} 가 이 번호로 다시 쓴 것이면 반영하기 전에 빼 주세요`;
+  const 제외줄 = 판정.업로드제외.length === 0 ? [] : [`기획서 업로드에서 뺀 요구사항: ${판정.업로드제외.join(' · ')}. PR 에서 제외한 파일의 케이스만 커버해요.${볼파일}`];
+  return [...제외줄, ...판정.files.map((f) => `파일 판정: ${f.path} · ${f.tcIds.join(', ')} · ${f.outcome === 'IN_PR' ? `PR 에 넣음${f.why === undefined ? '' : `(${까닭글[f.why]})`}` : `제외 — ${까닭글[f.why!]}`}`)];
 }
 
 type 깃 = (인자: string[]) => { ok: boolean; 낸것: string; 까닭?: string };
@@ -139,5 +161,5 @@ export function 묶음마무리(o: {
       if (!r.ok) return { 까닭: `PR 에서 제외할 파일을 기준 버전으로 복원하지 못했다(${f}): ${r.까닭 ?? ''}` };
     }
   }
-  return { 판정, 줄: [테스트고침줄(o.고침, 다시돌림글(다시돌림세기(o.결과폴더, 판정.든케이스, o.트리)), o.기획서변경), ...파일판정줄(판정)] };
+  return { 판정, 줄: [테스트고침줄(o.고침, 다시돌림글(다시돌림세기(o.결과폴더, 판정.든케이스, o.트리)), 판정.기획서변경), ...파일판정줄(판정)] };
 }
