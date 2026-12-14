@@ -8,10 +8,11 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { 기본세계글, 돌리기 } from '@platform/kit/gameplay';
 
 import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
+import { 작전검사 } from '../apps/admin/src/authoring/funQaPlan.js';
 import { 선택파일, 설계파일 } from './authoring-funqa-design.js';
 import { 규칙확인, 되묻는글 } from './authoring-funqa-learn-flow.js';
-import { type 측정기록, 규칙걸림, 쥔재화, 규칙파일, 배움만들기, 손줄들, 손파일, 싱크재기, 엔진싱크, HP싱크, 측정기록읽기, 측정작전만들기, 측정작전쓰기, 측정파일, 측정폴더 } from './authoring-funqa-learn.js';
-import { 기록파일, 따라갈파일 } from './authoring-funqa-real.js';
+import { type 측정기록, 규칙걸림, 기록들싱크, 쥔재화, 규칙파일, 배움만들기, 손줄들, 손파일, 싱크재기, 엔진싱크, HP싱크, 측정기록읽기, 측정작전만들기, 측정작전쓰기, 측정파일, 측정폴더 } from './authoring-funqa-learn.js';
+import { 기록파일, 따라갈파일, 실제프롬프트, 작전칸들 } from './authoring-funqa-real.js';
 import type { 흐름손 } from './authoring-funqa.js';
 import { 리포트만들기 } from './authoring-funqa-report.js';
 import { 맵시뮬, 틀만들기 } from './authoring-funqa-sim.js';
@@ -69,12 +70,32 @@ describe('규칙 목록 검사', () => {
 });
 
 describe('측정 작전', () => {
-  it('맵마다 첫 캐릭터 1P 작전 하나를 만든다. 같은 자료면 같은 작전이다', () => {
+  it('맵마다 첫 캐릭터 1P 작전을 두 개 만든다. 두 번째는 키 끝에 #2 가 붙고 씨앗이 달라 작전이 다르다. 같은 자료면 같은 작전이다', () => {
     const d = 자료만들기();
     const 작전 = 측정작전만들기(d, 설계본(), 고른);
-    expect(Object.keys(작전.maps)).toEqual([맵]);
+    expect(Object.keys(작전.maps)).toEqual([맵, `${맵}#2`]);
     expect(작전.maps[맵]).toMatchObject({ character: '가' });
+    expect(작전.maps[`${맵}#2`]).toMatchObject({ character: '가' });
+    expect(작전.maps[`${맵}#2`]!.follow).not.toEqual(작전.maps[맵]!.follow);
     expect(측정작전만들기(d, 설계본(), 고른)).toEqual(작전);
+  });
+
+  it('맵 키가 길어 두 번째 키가 작전 키 상한(100자)을 넘으면 그 맵은 한 번만 재고 측정 작전 전체는 검사를 통과한다 (끝 검사 지적)', () => {
+    const d = 자료만들기();
+    const 긴 = `stage:${'가'.repeat(93)}`;
+    writeFileSync(join(d, 'game-calc', '긴.json'), JSON.stringify({ ...JSON.parse(readFileSync(join(d, 'game-calc', 'm.json'), 'utf8')), 곳: 긴 }));
+    const 작전 = 측정작전만들기(d, 설계본({ 맵들: { [맵]: 'game-calc/m.json', [긴]: 'game-calc/긴.json' } }), { maps: [맵, 긴], players: [1] });
+    expect(Object.keys(작전.maps)).toEqual([맵, 긴, `${맵}#2`]);
+    expect(작전검사(작전, Infinity)).not.toBeNull();
+  });
+
+  it('측정 세션 글은 맵마다 두 번이라고 적고, 두 번째 키는 맵 이름 뒤에 몇 번째 측정인지 붙인다', () => {
+    const d = 자료만들기();
+    const 글 = 실제프롬프트('tst', d, 작전칸들(측정작전만들기(d, 설계본(), 고른)), [{ key: 맵, name: '첫 맵', level: null }], '확인');
+    expect(글).toContain('맵마다 두 번');
+    expect(글).toContain(`- ${맵}(첫 맵) · 캐릭터 가`);
+    expect(글).toContain(`- ${맵}#2(첫 맵 2번째 측정) · 캐릭터 가`);
+    expect(글).toContain('--funqa-check <목록의 키>');
   });
 });
 
@@ -159,6 +180,22 @@ describe('엔진 싱크', () => {
     const 짧은 = { ...기록(0, 시뮬HP), 기록: { 행동기록: [], 다시계산: [], 시작때: 0, 걸린초: 0 } };
     expect(엔진싱크(m, 짧은)).toEqual({ 왜: '비교할 구간이 없습니다(측정이 첫 적이 나오기 전에 끝났습니다)' });
   });
+
+  it('기록 여럿은 비교한 점을 모아 맞은 비율을 낸다. 한 기록에서만 맞으면 그 사이 값이고 어긋난 구간은 기록마다 적는다 (LEFT-F1-90)', () => {
+    const 맞음 = 기록(7, 시뮬HP);
+    const 틀림 = 기록(0, () => m.지킬것.체력);
+    const 하나 = 엔진싱크(m, 틀림);
+    if (!('싱크' in 하나)) throw new Error(하나.왜);
+    expect(기록들싱크(m, [틀림])).toEqual(하나);
+    const 둘 = 기록들싱크(m, [맞음, 틀림]);
+    if (!('싱크' in 둘)) throw new Error(둘.왜);
+    expect(둘.싱크).toBeGreaterThan(하나.싱크);
+    expect(둘.싱크).toBeLessThan(1);
+    expect(둘.어긋남).toBe(`1번 기록 없음 / 2번 기록 ${하나.어긋남}`);
+    const 짧은 = { ...맞음, 기록: { 행동기록: [], 다시계산: [], 시작때: 0, 걸린초: 0 } };
+    expect(기록들싱크(m, [짧은, 맞음])).toEqual({ 싱크: 1, 어긋남: '1번 기록 비교 못 함(비교할 구간이 없습니다(측정이 첫 적이 나오기 전에 끝났습니다)) / 2번 기록 없음' });
+    expect(기록들싱크(m, [짧은])).toEqual({ 왜: '비교할 구간이 없습니다(측정이 첫 적이 나오기 전에 끝났습니다)' });
+  });
 });
 
 describe('쥔재화', () => {
@@ -177,13 +214,13 @@ describe('쥔재화', () => {
 
 describe('HP싱크', () => {
   it('첫 출현부터 5초마다 비교해 최대 체력 5% 를 넘게 다르면 틀린 점이다', () => {
-    expect(HP싱크([[12, 45]], [[12, 47], [22, 40]], 50, 10, 30)).toEqual({ 싱크: 0.75, 틀린초: [25] });
+    expect(HP싱크([[12, 45]], [[12, 47], [22, 40]], 50, 10, 30)).toEqual({ 싱크: 0.75, 틀린초: [25], 점: 4 });
   });
   it('시뮬이 먼저 지면 그 뒤도 0 으로 비교하고 끝 시각은 넣지 않는다', () => {
-    expect(HP싱크([], [[3, 0]], 50, 0, 10)).toEqual({ 싱크: 0.5, 틀린초: [5] });
+    expect(HP싱크([], [[3, 0]], 50, 0, 10)).toEqual({ 싱크: 0.5, 틀린초: [5], 점: 2 });
   });
   it('시뮬 값은 2초마다만 있어서 그 격자 시각에서 비교한다. 격자 사이에 실제가 먼저 줄어도 어긋나지 않는다 (FQS-F4-01 소심한 눈사람 2회차 61.5초)', () => {
-    expect(HP싱크([[60, 20], [61.5, 16]], [[60, 20], [62, 15]], 50, 56.5, 62)).toEqual({ 싱크: 1, 틀린초: [] });
+    expect(HP싱크([[60, 20], [61.5, 16]], [[60, 20], [62, 15]], 50, 56.5, 62)).toEqual({ 싱크: 1, 틀린초: [], 점: 2 });
   });
   it('첫 출현 전에 끝났으면 비교할 점이 없다', () => {
     expect(HP싱크([], [], 50, 20, 20)).toBeNull();
@@ -223,15 +260,17 @@ describe('규칙 확인 단계', () => {
     return d;
   };
   /** 측정 세션 대신 — 에이전트가 쓴 작전 파일로 플레이한 것처럼 거점 HP 가 끝까지 그대로인 기록을 남긴다 */
-  const 손 = (d: string, 덧: Partial<흐름손<string>> = {}) => {
+  const 손 = (d: string, 덧: Partial<흐름손<string>> = {}, 두번 = false) => {
     const 부름: string[] = [];
     const o: 흐름손<string> = {
       통로: { 주소기지: '', 토큰: '', 번호: 1 }, 자료: d, 임시: d, 접두사: 'TST', params: {}, 자식: null, 폴더: 'tst',
       실제세션: async (글, 마감ms) => {
         부름.push(`측정 ${마감ms}`);
         expect(글).toContain('--funqa-check');
-        const 따라갈해시 = createHash('sha256').update(readFileSync(따라갈파일(d, 맵, '확인'), 'utf8')).digest('hex');
-        writeFileSync(기록파일(d, 맵, '확인'), JSON.stringify({ 조각들: [{ 행동기록: [{ 초: 1, 행동: '놓기', 도착초: 2, 끝초: 4, 됨: true }], 다시계산: [], 시작때: 0, 걸린초: 120 }], hp: [10], 따라갈해시, 상태들: [[0, 10, 0], [1, 10, 3], [119, 10, 0]] }));
+        for (const 키 of 두번 ? [맵, `${맵}#2`] : [맵]) {
+          const 따라갈해시 = createHash('sha256').update(readFileSync(따라갈파일(d, 키, '확인'), 'utf8')).digest('hex');
+          writeFileSync(기록파일(d, 키, '확인'), JSON.stringify({ 조각들: [{ 행동기록: [{ 초: 1, 행동: '놓기', 도착초: 2, 끝초: 4, 됨: true }], 다시계산: [], 시작때: 0, 걸린초: 120 }], hp: [10], 따라갈해시, 상태들: [[0, 10, 0], [1, 10, 3], [119, 10, 0]] }));
+        }
         return { 띄움: '측정', 멈춤: false };
       },
       파일가져오기: () => undefined, 빌드데이터꺼내기: async () => undefined,
@@ -255,6 +294,24 @@ describe('규칙 확인 단계', () => {
     expect(r.배움.rules[0]!.status).toBe('assumed');
     expect(existsSync(측정파일(d, 맵))).toBe(true);
     expect(JSON.parse(readFileSync(손파일(d), 'utf8'))).toEqual({ 판들: [{ 맵, 행동들: [{ 초: 1, 행동: '놓기', 도착초: 2, 끝초: 4, 됨: true }], 첫여유초: 0 }] });
+  });
+
+  it('맵마다 두 번째 측정 기록도 에이전트 폴더로 옮겨 엔진 싱크 · 도우미 실력에 같이 쓴다. 두 번째를 못 하면 첫 번째 하나로 재고 앞 측정의 두 번째 기록 · 기록 묶음은 지운다 (LEFT-F1-90)', async () => {
+    const d = 준비();
+    const 둘 = await 규칙확인(손(d, {}, true).o, 고른, [], 검사(d));
+    if (!('배움' in 둘)) throw new Error(JSON.stringify(둘));
+    expect(existsSync(측정파일(d, 맵, 2))).toBe(true);
+    expect(둘.배움.hand).toEqual([{ action: '놓기', tries: 2, ok: 2, sec: 2 }]);
+    expect(둘.배움.maps[0]!.sync).toBeLessThan(0.95);
+    const d2 = 준비();
+    mkdirSync(join(d2, 측정폴더), { recursive: true });
+    writeFileSync(측정파일(d2, 맵, 2), readFileSync(측정파일(d, 맵, 2), 'utf8'));
+    mkdirSync(dirname(기록파일(d2, `${맵}#2`, '확인')), { recursive: true });
+    writeFileSync(기록파일(d2, `${맵}#2`, '확인'), readFileSync(기록파일(d, `${맵}#2`, '확인'), 'utf8'));
+    const 하나 = await 규칙확인(손(d2).o, 고른, [], 검사(d2));
+    if (!('배움' in 하나)) throw new Error(JSON.stringify(하나));
+    expect(existsSync(측정파일(d2, 맵, 2))).toBe(false);
+    expect(하나.배움.hand).toEqual([{ action: '놓기', tries: 1, ok: 1, sec: 2 }]);
   });
 
   it('측정 작전이 서버로 보내는 작전 크기 상한(200KB)을 넘어도 측정한다. 건너뛰면 이유를 작성 기록에도 남긴다(#16824 10맵 · 24초 만에 건너뜀)', async () => {

@@ -139,21 +139,23 @@ export function 따라갈쓰기(자료: string, 작전: 펀QA작전, 자식: { u
 export interface 실제프롬프트칸 { 키: string; 캐릭터: string; 설치물: string; 웨이브수: number }
 export function 실제프롬프트(폴더: string, 자료: string, 칸들: readonly 실제프롬프트칸[], 맵들: readonly 맵선택지[], 종류: 플레이종류 = '실제'): string {
   const 이름 = (키: string): string => {
-    const [맵, n] = 키.split('@') as [string, string | undefined];
+    // 규칙 확인 측정의 두 번째부터는 `<맵 키>#<회>` 다(authoring-funqa-learn.ts 측정키)
+    const 회 = /#(\d+)$/.exec(키)?.[1];
+    const [맵, n] = 키.replace(/#\d+$/, '').split('@') as [string, string | undefined];
     const 맵이름 = 맵들.find((m) => m.key === 맵)?.name ?? 맵;
-    return n === undefined ? 맵이름 : `${맵이름} ${n}`;
+    return `${n === undefined ? 맵이름 : `${맵이름} ${n}`}${회 === undefined ? '' : ` ${회}번째 측정`}`;
   };
   const 줄 = 칸들.map((c) => `- ${c.키}(${이름(c.키)}) · 캐릭터 ${c.캐릭터} · 설치물 ${c.설치물} · ${c.웨이브수}웨이브`);
   const 여럿 = 칸들.some((c) => 키인원(c.키) > 1);
   return [
     종류 === '확인'
-      ? '`[단계] fun QA 규칙 확인` 을 말하고 시작해라. 시뮬레이션 전에 게임 규칙과 조작 도우미 실력을 확인하려고 Windows PC 에서 맵마다 한 번 측정 플레이를 한다. 이기는 것이 목적이 아니다. 작전은 정해져 있고 순서는 코드가 따른다. 너는 게임에 들어가는 함수와 손동작만 쓴다. 케이스 · PRD · PR 은 없다.'
+      ? '`[단계] fun QA 규칙 확인` 을 말하고 시작해라. 시뮬레이션 전에 게임 규칙과 조작 도우미 실력을 확인하려고 Windows PC 에서 맵마다 두 번(모든 맵 첫 번째를 한 뒤 두 번째) 측정 플레이를 한다. 두 번째는 다른 작전이다. 이기는 것이 목적이 아니다. 작전은 정해져 있고 순서는 코드가 따른다. 너는 게임에 들어가는 함수와 손동작만 쓴다. 케이스 · PRD · PR 은 없다.'
       : '`[단계] fun QA 실제 플레이` 를 말하고 시작해라. 시뮬이 최선 작전을 찾은 칸(맵 × 인원)을 Windows PC 에서 칸마다 한 번 실제로 플레이한다. 시뮬이 클리어하지 못한 칸도 지는 웨이브까지 끝까지 플레이한다(지는 것도 결과다). 작전은 정해져 있고 순서는 코드가 따른다. 너는 게임에 들어가는 함수와 손동작만 쓴다. 케이스 · PRD · PR 은 없다.',
     종류 === '확인' ? '플레이할 맵(이 차례대로):' : '플레이할 칸(이 차례대로):',
     ...줄,
     ...(여럿 ? ['2P 이상 칸은 PC 한 대에서 가상 패드로 캐릭터마다 조작한다. 판 함수는 그 인원으로 로비에 들어가 좌석마다 캐릭터 · 설치물을 맞춘 뒤 손동작을 캐릭터 차례대로 배열로 돌려준다(지침 "여러 캐릭터").'] : []),
     `먼저 \`.claude/skills/tpx-author/references/funqa-play.md\` 를 읽는다. 앞 작성이 배운 조작 도우미는 tests/${폴더}/helpers/ 에 있다. 지도는 ${join(자료, 게임자리.지도)} 다.`,
-    `${종류 === '확인' ? '맵' : '칸'}마다 \`npx tsx scripts/authoring-game-play.ts ${폴더} <도우미 파일> <함수> '<인자 JSON 배열>' ${종류 === '확인' ? '--funqa-check <맵 키>' : '--funqa <칸 키>'}\` 를 출력에 "fun QA 플레이 끝" 줄이 나올 때까지 부른다("이어 하기" 줄이면 같은 명령을 다시 부른다).`,
+    `${종류 === '확인' ? '목록 줄' : '칸'}마다 \`npx tsx scripts/authoring-game-play.ts ${폴더} <도우미 파일> <함수> '<인자 JSON 배열>' ${종류 === '확인' ? '--funqa-check <목록의 키>' : '--funqa <칸 키>'}\` 를 출력에 "fun QA 플레이 끝" 줄이 나올 때까지 부른다("이어 하기" 줄이면 같은 명령을 다시 부른다).`,
     '다 하면 PC 를 놓고(`npx control-cli release`) "플레이 끝" 한 줄만 쓰고 끝낸다. 결과 정리 · 리포트는 에이전트가 한다.',
   ].join('\n');
 }
@@ -176,7 +178,7 @@ export function 펀QA준비(자료: string, 키: string, 덧: 따라가기덧 = 
     const v = JSON.parse(갈글) as 따라갈 | 따라갈[];
     갈들 = Array.isArray(v) ? v : [v];
   } catch {
-    return 종류 === '확인' ? `${키} 의 따라갈 파일이 없다 — 프롬프트의 맵 키를 그대로 쓴다` : `${키} 의 따라갈 파일이 없다 — 프롬프트의 칸 키를 그대로 쓴다`;
+    return 종류 === '확인' ? `${키} 의 따라갈 파일이 없다 — 프롬프트 목록의 키(두 번째 측정은 끝의 #2 까지)를 그대로 쓴다` : `${키} 의 따라갈 파일이 없다 — 프롬프트의 칸 키를 그대로 쓴다`;
   }
   const n = 갈들.length;
   const 묶음: 기록묶음 = { ...(읽기<기록묶음>(기록파일(자료, 키, 종류)) ?? { 조각들: [], hp: [] }), 따라갈해시: 해시(갈글) };
@@ -184,7 +186,7 @@ export function 펀QA준비(자료: string, 키: string, 덧: 따라가기덧 = 
   const 읽은: [number, number, number | null][] = [];
   const 앞들 = 갈들.map((_, k) => (k === 0 ? 묶음.조각들 : (묶음.동료조각들?.[k - 1] ?? [])).at(-1));
   const 앞끝 = 앞들[0] === undefined ? undefined : 끝글(앞들[0]);
-  if (앞끝 !== undefined) return `${키} 은 이미 끝까지 플레이했다(${앞끝}) — ${종류 === '확인' ? '맵' : '칸'}마다 한 번이다`;
+  if (앞끝 !== undefined) return `${키} 은 이미 끝까지 플레이했다(${앞끝}) — ${종류 === '확인' ? '목록의 키' : '칸'}마다 한 번이다`;
   const 기록들 = 앞들.map((앞) => 새기록(앞 === undefined ? undefined : { 이름: `${키}#${묶음.조각들.length}`, 따라감: 앞 }));
   const 함수 = (판함수: (game: unknown) => unknown) => async (game: unknown): Promise<unknown> => {
     const 준 = await 판함수(game);
