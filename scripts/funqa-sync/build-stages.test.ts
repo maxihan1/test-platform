@@ -2,10 +2,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { type 모델, 세계만들기 } from '@platform/kit/gameplay';
-import { 능력치짝, 막기거리, 세계글고치기, 소환타입, 자리후보만들기, 출현다시매기기, 타입이름 } from './build-stages.js';
+import { 능력치짝, 막기거리, 맵들, 보스출현초, 세계글고치기, 소환타입, 자리후보만들기, 출현다시매기기, 타입이름 } from './build-stages.js';
 
 describe('출현다시매기기', () => {
-  it('길마다 출현 목록을 돌아가며 간격(SpawnInverval)만큼씩 내보내고 한 마리마다 처음초(SpawnDelay)를 기다린다 · 보스는 81.5초다', () => {
+  it('길마다 출현 목록을 돌아가며 간격(SpawnInverval)만큼씩 내보내고 한 마리마다 처음초(SpawnDelay)를 기다린다 · 보스는 마지막 일반 출현 24초 뒤다', () => {
     const 길1 = [{ 길: '길1', 수: 15, 간격: 2, 종류: '유령', 처음초: 0.4 }, { 길: '길1', 수: 5, 간격: 1, 종류: '원거리', 처음초: 0.4 }, { 길: '길1', 수: 3, 간격: 1, 종류: '빨강', 처음초: 0.3 }];
     const r = 출현다시매기기([...길1, ...길1.map((o) => ({ ...o, 길: '길2' })), { 길: '길1', 수: 1, 간격: 0, 종류: '보스', 처음초: 1.5 }]);
     const 하나 = r.filter((o) => o.길 === '길1' && o.종류 !== '보스');
@@ -15,8 +15,23 @@ describe('출현다시매기기', () => {
     expect(Math.round((끝 - 1.5) * 100) / 100).toBe(8.5);
     for (const k of ['유령', '원거리', '빨강']) expect(하나.filter((o) => o.종류 === k).reduce((a, o) => a + o.수, 0)).toBe(길1.find((o) => o.종류 === k)!.수);
     expect(r.filter((o) => o.길 === '길2')).toHaveLength(하나.length);
-    expect(r.find((o) => o.종류 === '보스')).toMatchObject({ 처음초: 81.5, 간격: 0 });
+    expect(r.find((o) => o.종류 === '보스')).toMatchObject({ 처음초: Math.round((끝 + 24) * 100) / 100, 간격: 0 });
     expect(출현다시매기기([{ 길: '왼', 수: 1, 간격: 0, 종류: '큰유령', 처음초: 1.5 }])).toEqual([{ 길: '왼', 수: 1, 간격: 1.5, 종류: '큰유령', 처음초: 1.5 }]);
+  });
+});
+
+describe('보스출현초', () => {
+  it('1스테이지 6웨이브 목록(유령 40 · 빨간 악마 20 · 1.52초 차례)은 마지막 일반 출현 91.18초에 24초를 더한다', () => {
+    expect(보스출현초([{ 길: '왼', 수: 40, 간격: 1.52, 종류: '유령6', 처음초: 1.5 }, { 길: '왼', 수: 20, 간격: 1.52, 종류: '빨간악마6', 처음초: 62.3 }])).toBe(115.18);
+  });
+});
+
+describe('맵 모델', () => {
+  it('모든 맵의 담당은 그 맵 세계수 자리다(1스테이지 왼쪽 길 끝은 근거 없이 놓기를 한쪽에 몰았다)', () => {
+    for (const [파일] of 맵들) {
+      const m = JSON.parse(readFileSync(new URL(`./data/stages/${파일}_lumi.json`, import.meta.url), 'utf8')).모델 as 모델;
+      expect([파일, m.담당]).toEqual([파일, m.지킬것.자리]);
+    }
   });
 });
 
@@ -122,6 +137,52 @@ describe('세계글고치기', () => {
     let 첫 = -1;
     for (let n = 0; n <= 600 && 첫 < 0; n += 1) { 세.흘리기(n / 10, 0, 0); if (세.적들().length > 0) 첫 = n / 10; }
     expect(첫).toBeGreaterThan(본.웨이브[0]!.쉬는초);
+  });
+  it('한적에 식물(Blaster)은 레벨 타깃수만큼의 탄을 한 적에게 모두 쏜다 · 아니면 서로 다른 적에게 한 발씩', () => {
+    const 룰 = JSON.parse(readFileSync(new URL('./data/rules_code2_lumi.json', import.meta.url), 'utf8')).모델.세계글 as string;
+    const 본 = JSON.parse(readFileSync(new URL('./data/stages/winter_lumi.json', import.meta.url), 'utf8')).모델 as 모델;
+    const 처치초 = (한적에: boolean) => {
+      const 세 = 세계만들기({ ...본, 세계글: 세계글고치기(룰), 재화: { ...본.재화, 시작: 999 }, 설치물종류: { ...본.설치물종류, Blaster: { ...본.설치물종류.Blaster!, 한적에 } as 모델['설치물종류'][string] },
+        적종류: { ...본.적종류, 단단: { 이름: '단단', 체력: 600, 속도: 1, 닿으면피해: 0, 끝초당피해: 0.5, 보상: 1 } }, 웨이브: [{ 보스: false, 이름: '시험', 쉬는초: 1, 출현: [{ 종류: '단단', 수: 1, 간격: 0, 길: '왼', 처음초: 0 }] }] } as 모델);
+      expect(세.놓기('Blaster', 6.87, 3.74, true)).toBe(true);
+      for (let i = 0; i < 3; i += 1) 세.키우기(세.설치물들()[0]!.번호);
+      for (let n = 0; n < 600; n += 1) { 세.흘리기(n / 10, 0, 0); if (n > 20 && 세.적들().length === 0) return n / 10; }
+      return Infinity;
+    };
+    expect(처치초(true)).toBeLessThan(6);
+    expect(처치초(false)).toBeGreaterThan(12);
+  });
+  it('웨이브는 마지막 적이 죽고 3초 뒤(시체가 사라져 남은 적 수가 줄 때)에 닫힌다', () => {
+    const 룰 = JSON.parse(readFileSync(new URL('./data/rules_code2_lumi.json', import.meta.url), 'utf8')).모델.세계글 as string;
+    const 본 = JSON.parse(readFileSync(new URL('./data/stages/winter_lumi.json', import.meta.url), 'utf8')).모델 as 모델;
+    const 세 = 세계만들기({ ...본, 세계글: 세계글고치기(룰), 재화: { ...본.재화, 시작: 999 },
+      적종류: { ...본.적종류, 약한: { 이름: '약한', 체력: 1, 속도: 1, 닿으면피해: 0, 끝초당피해: 0.5, 보상: 1 } }, 웨이브: [{ 보스: false, 이름: '시험', 쉬는초: 1, 출현: [{ 종류: '약한', 수: 1, 간격: 0, 길: '왼', 처음초: 0 }] }] } as 모델);
+    expect(세.놓기('Blaster', 6.87, 3.74, true)).toBe(true);
+    let 죽은초 = Infinity;
+    for (let n = 0; n < 300; n += 1) {
+      const t = n / 10;
+      세.흘리기(t, 0, 0);
+      if (n > 10 && 세.적들().length === 0 && 죽은초 === Infinity) 죽은초 = t;
+      if (세.끝내기(t) === '이김') { expect(t - 죽은초).toBeCloseTo(3, 0); return; }
+    }
+    throw new Error('웨이브가 안 닫혔다');
+  });
+  it('키우기도 체력이 80% 아래인 식물은 고기 한 덩이에 체력 1씩 치료부터 하고, 남은 고기는 식물에 쌓여 다 차면 레벨이 오른다', () => {
+    const 룰 = JSON.parse(readFileSync(new URL('./data/rules_code2_lumi.json', import.meta.url), 'utf8')).모델.세계글 as string;
+    const 본 = JSON.parse(readFileSync(new URL('./data/stages/winter_lumi.json', import.meta.url), 'utf8')).모델 as 모델;
+    const 세계 = (지갑: number) => 세계만들기({ ...본, 세계글: 세계글고치기(룰), 재화: { ...본.재화, 시작: 지갑 }, 시작: { 지킬것: 50, 재화: 지갑, 자리: [0, 0], 설치물: [{ 종류: 'Blaster', 레벨: 1, 자리: [6.87, 3.74], 유지: 0.2 }], 떨어진: [], 첫웨이브까지초: 100 } } as 모델);
+    const 키움 = (세: ReturnType<typeof 세계>) => {
+      const 됨 = 세.키우기(세.설치물들()[0]!.번호);
+      const t = 세.설치물들()[0]!;
+      return [됨, t.레벨, t.유지] as const;
+    };
+    expect(키움(세계(4))).toEqual([false, 0, 4]);
+    expect(키움(세계(8))).toEqual([true, 1, 5]);
+    const 세 = 세계(6);
+    expect(키움(세)).toEqual([false, 0, 4]);
+    세.재현줍기(0, 0);
+    세.재현줍기(0, 0);
+    expect(키움(세)).toEqual([true, 1, 5]);
   });
   it('고칠 자리가 없으면 던진다', () => {
     expect(() => 세계글고치기('다른 세계 코드')).toThrow('고칠 자리');

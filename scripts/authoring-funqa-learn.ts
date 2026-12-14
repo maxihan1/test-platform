@@ -2,7 +2,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { type 따라간기록, type 모델, type 행동, 돌리기 } from '@platform/kit/gameplay';
+import { type 따라간기록, type 모델, type 행동, 돌리기, 예상간격초 } from '@platform/kit/gameplay';
 
 import type { 펀QA작전 } from '../apps/admin/src/authoring/funQaPlan.js';
 import type { 시뮬배움 } from '../apps/admin/src/authoring/funQaSim.js';
@@ -149,11 +149,23 @@ const 구간글 = (들: readonly number[]): string => {
 };
 
 /**
+ * 그 행동 직전에 실제로 쥔 재화 — 행동 동안 재화가 처음 준 변화의 앞 값. 안 줄었으면 도착 전 마지막 값, 기록이 없으면 undefined.
+ * 도착초보다 먼저 재화가 빠지기 시작하는 일이 있어(도우미가 닿은 뒤 도착을 남긴다) 행동 시작부터 본다
+ */
+export function 쥔재화(변화: 측정기록['변화'], 시작때: number, 이름: string, x: 행동): number | undefined {
+  const 초 = (iso: string): number => (Date.parse(iso) - 시작때) / 1000;
+  const 줄 = 변화.filter((c) => c.prop.includes(이름));
+  const 첫내림 = 줄.find((c) => c.before !== null && c.value < c.before && 초(c.occurredAt) >= x.초 && 초(c.occurredAt) <= (x.끝초 ?? x.초) + 1);
+  if (첫내림 !== undefined) return 첫내림.before!;
+  return 줄.filter((c) => 초(c.occurredAt) <= (x.도착초 ?? x.초)).at(-1)?.value;
+}
+
+/**
  * 엔진 싱크 — 측정 기록의 실제 행동을 세계 코드로 그대로 재현해 거점 HP 를 간격초마다 비교한다. 최대 체력의 허용 비율 안이면 맞은 점이다.
  * 시계는 첫 적이 나온 때로 맞춘다(남은 적이 처음 늘어난 때 = 시뮬 첫 웨이브 첫 출현). 키는 변화 prop 에서 찾을 글이다 — 사람 기록(real.ts)은 게임 watch 이름이라 정답지 비교가 다른 키를 준다.
  * 적 키가 없으면(사람 기록 · 지도에 남은 적 값 이름이 없다) 시계를 맞추지 않고 판 시작부터 비교한다
  */
-export function 엔진싱크(m: 모델, 실: 측정기록, 키: { hp: string; 적?: string } = { hp: '지킬것', 적: '남은적' }): 싱크결과 | { 왜: string } {
+export function 엔진싱크(m: 모델, 실: 측정기록, 키: { hp: string; 적?: string; 재화?: string } = { hp: '지킬것', 적: '남은적' }): 싱크결과 | { 왜: string } {
   const 웨1 = m.웨이브[0];
   if (웨1 === undefined) return { 왜: '시뮬 모델에 웨이브가 없습니다' };
   const 시작때 = 실.기록.시작때 ?? 실.시작;
@@ -163,6 +175,30 @@ export function 엔진싱크(m: 모델, 실: 측정기록, 키: { hp: string; �
   const 첫출현 = 적 === undefined ? undefined : 실.변화.find((c) => c.prop.includes(적) && c.value > (c.before ?? 0));
   const 당김 = 첫출현 === undefined ? 0 : 초(첫출현.occurredAt) - 시뮬첫출현;
   const 처음HP = m.지킬것.체력;
+  const 실HP = 실.변화.filter((c) => c.prop.includes(키.hp)).map((c) => [초(c.occurredAt) - 당김, c.value] as const);
+  const s = (v: number | undefined): number | undefined => (v === undefined ? undefined : Math.max(0, v - 당김));
+  // 재화 키가 있으면 재화를 쓰는 행동에 실제 쥔 재화를 실어 재현 지갑이 줍기 어림으로 모자라지 않게 한다(kit 재현할일)
+  const 쥔 = (x: 행동): { 재화?: number } => {
+    const v = 키.재화 === undefined || !['놓기', '키우기', '먹이'].includes(x.행동) ? undefined : 쥔재화(실.변화, 시작때, 키.재화, x);
+    return v === undefined ? {} : { 재화: v };
+  };
+  const 재현: 행동[] = 실.기록.행동기록.map((x) => ({ ...x, ...쥔(x), 초: s(x.초)!, ...(x.시작초 === undefined ? {} : { 시작초: s(x.시작초) }), ...(x.도착초 === undefined ? {} : { 도착초: s(x.도착초) }), ...(x.끝초 === undefined ? {} : { 끝초: s(x.끝초) }) }));
+  // 예상 값에 거점 HP 를 싣게 볼값 이름을 하나 준다 — 지도가 연결을 안 적은 게임도 비교한다
+  const 볼 = m.볼값연결.지킬것 ?? '지킬것';
+  const r = 돌리기({ ...m, 손: { 행동초: 0 }, 볼값연결: { ...m.볼값연결, 지킬것: 볼 } }, m.정책들[0] ?? [], undefined, 재현);
+  const 시HP = [...r.예상.flatMap((x) => (typeof x.값[볼] === 'number' ? [[x.초, x.값[볼]!] as const] : [])), ...(r.짐 === undefined ? [] : [[r.짐.초, 0] as const])];
+  // 실제 측정 길이까지 비교한다 — 재현이 먼저 지면 그 뒤는 재현의 마지막 HP(0)로 본다. 재현 길이에서 자르면 일찍 진 엔진이 앞 구간만 맞아 100% 가 된다
+  const 비교 = HP싱크(실HP, 시HP, 처음HP, 시뮬첫출현, (실.기록.걸린초 ?? 0) - 당김);
+  if (비교 === null) return { 왜: '비교할 구간이 없습니다(측정이 첫 적이 나오기 전에 끝났습니다)' };
+  return { 싱크: 비교.싱크, 어긋남: 구간글(비교.틀린초) };
+}
+
+/**
+ * 실제 · 시뮬 HP 줄을 첫출현초부터 끝초 앞까지 간격초마다 비교한다. 끝 시각은 넣지 않는다(첫 적이 나온 순간 끝난 측정이 한 점으로 100% 가 되지 않게).
+ * 시뮬 값은 예상간격초마다만 있어서 비교 시각을 그 격자로 내린다. 안 내리면 묵은 시뮬 값을 그 순간의 실제 값과 비교해
+ * HP 가 빨리 줄 때 엔진이 맞아도 어긋난다(FQS-F4-01 · 1.5초 묵은 값과 비교해 4 차이). 비교할 점이 없으면 null
+ */
+export function HP싱크(실HP: readonly (readonly [number, number])[], 시HP: readonly (readonly [number, number])[], 처음HP: number, 첫출현초: number, 끝초: number): { 싱크: number; 틀린초: number[] } | null {
   const 값에 = (줄: readonly (readonly [number, number])[], t: number): number => {
     let v = 처음HP;
     for (const [s, x] of 줄) {
@@ -171,21 +207,12 @@ export function 엔진싱크(m: 모델, 실: 측정기록, 키: { hp: string; �
     }
     return Math.max(0, v);
   };
-  const 실HP = 실.변화.filter((c) => c.prop.includes(키.hp)).map((c) => [초(c.occurredAt) - 당김, c.value] as const);
-  const s = (v: number | undefined): number | undefined => (v === undefined ? undefined : Math.max(0, v - 당김));
-  const 재현: 행동[] = 실.기록.행동기록.map((x) => ({ ...x, 초: s(x.초)!, ...(x.시작초 === undefined ? {} : { 시작초: s(x.시작초) }), ...(x.도착초 === undefined ? {} : { 도착초: s(x.도착초) }), ...(x.끝초 === undefined ? {} : { 끝초: s(x.끝초) }) }));
-  // 예상 값에 거점 HP 를 싣게 볼값 이름을 하나 준다 — 지도가 연결을 안 적은 게임도 비교한다
-  const 볼 = m.볼값연결.지킬것 ?? '지킬것';
-  const r = 돌리기({ ...m, 손: { 행동초: 0 }, 볼값연결: { ...m.볼값연결, 지킬것: 볼 } }, m.정책들[0] ?? [], undefined, 재현);
-  const 시HP = [...r.예상.flatMap((x) => (typeof x.값[볼] === 'number' ? [[x.초, x.값[볼]!] as const] : [])), ...(r.짐 === undefined ? [] : [[r.짐.초, 0] as const])];
-  // 실제 측정 길이까지 비교한다 — 재현이 먼저 지면 그 뒤는 재현의 마지막 HP(0)로 본다. 재현 길이에서 자르면 일찍 진 엔진이 앞 구간만 맞아 100% 가 된다
-  const 끝 = (실.기록.걸린초 ?? 0) - 당김;
   const 표본: number[] = [];
-  // 끝 시각은 넣지 않는다. 첫 적이 나온 순간 끝난 측정이 한 점으로 100% 가 되지 않게
-  for (let t = Math.max(0, 시뮬첫출현); t < 끝; t += 규칙확인값.간격초) 표본.push(t);
-  if (표본.length === 0) return { 왜: '비교할 구간이 없습니다(측정이 첫 적이 나오기 전에 끝났습니다)' };
-  const 틀린 = 표본.filter((t) => Math.abs(값에(실HP, t) - 값에(시HP, t)) > 처음HP * 규칙확인값.허용);
-  return { 싱크: 둥((표본.length - 틀린.length) / 표본.length), 어긋남: 구간글(틀린) };
+  for (let t = Math.max(0, 첫출현초); t < 끝초; t += 규칙확인값.간격초) 표본.push(t);
+  if (표본.length === 0) return null;
+  const 격자 = (t: number): number => Math.floor(t / 예상간격초 + 1e-9) * 예상간격초;
+  const 틀린초 = 표본.filter((t) => Math.abs(값에(실HP, 격자(t)) - 값에(시HP, 격자(t))) > 처음HP * 규칙확인값.허용);
+  return { 싱크: 둥((표본.length - 틀린초.length) / 표본.length), 틀린초 };
 }
 
 /** 싱크 검사(자식 계정) — 측정 기록이 있는 맵마다 엔진 싱크를 싱크파일에 쓰고, 문턱 미만인 맵 글 목록을 돌려준다 */

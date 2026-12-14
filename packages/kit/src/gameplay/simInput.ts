@@ -34,7 +34,7 @@ export interface 규칙 { 조건: 조건[]; 행동: { 무엇: 행동종류; 대�
 /** 자리들 — 한 번에 주운 자리들(순서대로 하기가 이어진 줍기를 한 단계로 묶는다). 시작초 — 걷기 시작한 때(앞 행동이 끝난 뒤 읽고 고르는 데 든 시간이 초와 시작초 사이다). 걸음 — 그 행동을 하러 걸은 거리. 값 — 그 행동에 드는 재화(놓기 · 키우기 · 먹이) */
 /** 닿음 — false 면 판에서 그 자리에 못 닿아 행동을 못 했다(땅이 막은 것이 아니다 · 순서대로 하기가 남긴다) */
 /** 놓인자리 · 어긋남 — 놓기가 된 뒤 판에서 읽은 놓인 자리와 받은 자리 사이 거리(조작 도우미 followEyes.ts 놓기재기) */
-export interface 행동 { 초: number; 행동: string; 대상?: string; 자리?: 점; 자리들?: 점[]; 시작초?: number; 도착초?: number; 끝초?: number; 됨?: boolean; 걸음?: number; 값?: number; 닿음?: false; 왜?: string; 놓인자리?: 점; 어긋남?: number }
+export interface 행동 { 초: number; 행동: string; 대상?: string; 자리?: 점; 자리들?: 점[]; 시작초?: number; 도착초?: number; 끝초?: number; 됨?: boolean; 걸음?: number; 값?: number; 닿음?: false; 왜?: string; 놓인자리?: 점; 어긋남?: number; /** 재현 — 실제 그 행동 직전에 쥔 재화(엔진싱크가 기록의 재화 변화에서 읽는다) */ 재화?: number }
 export interface 웨이브결과 { 이름: string; 처치: number; 새어나감: number; 끝지킬것: number; 끝재화: number; 끝초: number }
 export interface 시뮬결과 {
   이김: boolean;
@@ -60,8 +60,8 @@ export interface 모델 {
   아이템: Record<string, 아이템>;
   회복: Record<string, 회복수단>;
   재화: { 시작: number; 초당: number; 줍기: boolean; 줍는거리: number };
-  /** 종류별 — 판에서 잰 종류마다 손 시간(없는 종류는 행동초). 입력 파일에는 못 적는다 */
-  손: { 행동초: number; 종류별?: Partial<Record<행동종류, number>> };
+  /** 종류별 — 판에서 잰 종류마다 손 시간(없는 종류는 행동초). 차례별 — 캐릭터마다 그 종류 n번째 시도의 손 시간 · 됨 · 걷기 속도(싱크 예측이 한 기록의 손을 순서대로 쓴다 · 안 됨이면 그 시간만 쓰고 효과 없이 · 다 쓰면 종류별). 입력 파일에는 못 적는다 */
+  손: { 행동초: number; 종류별?: Partial<Record<행동종류, number>>; 차례별?: Partial<Record<행동종류, readonly { 초: number; 됨: boolean; 걷기속도?: number }[]>> };
   /** 처치 — 재현 비교가 판에서 올라간 처치 수와 견준다(판 값이 누적이든 웨이브마다 0 으로 돌아가든) */
   볼값연결: { 웨이브?: string; 지킬것?: string; 재화?: string; 처치?: string };
   정책들: 규칙[][];

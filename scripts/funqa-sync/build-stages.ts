@@ -23,14 +23,21 @@ export const 맵들 = [
   ['seashore', 'BossRoom5', '들쑥날쑥 해변', 'B5_'], ['seashore2', 'BossRoom5_2', '들쑥날쑥 해변 2', 'B5_2_'],
 ] as const;
 
-// 1스테이지 실제 기록(real-out8~10)으로 맞춘 것: 첫 출현은 웨이브 시작 1.5초 뒤 · 보스는 81.5초
+// 1스테이지 실제 기록(real-out8~10)으로 맞춘 것: 첫 출현은 웨이브 시작 1.5초 뒤
 const 첫출현초 = 1.5;
 /** Blaster 미리보기 캡슐 반지름(빌드 PlantTypeData BlasterType ColRange 1.4) — 자리 후보는 쌍둥이 꽃 기준이다 */
 const 식물반지름 = 1.4;
-const 보스출현초 = 81.5;
+/**
+ * 보스는 출현 목록의 마지막 일반 적보다 이만큼 뒤에 나온다. 게임은 목록을 다 낸 뒤 SpawnBossServerRPC 를 부른다(MonsterSpawner SpawnWave @532~551).
+ * 간격은 1스테이지 실제 4회(12-11 045518 · 050603 · 051627 24.6초 · 12-14 205708 20.9초 · 처음 보인 자리에서 보스 속도 4 로 거꾸로 셈)에서 쟀다.
+ * 출현 수(MonsterNumber)에는 보스가 안 잡혀 표본(4초마다)으로만 보인다. 예전 값 81.5초(웨이브 시작 기준)는 실제보다 33초 일러 6웨이브 엔진 싱크가 74~86% 였다(FQS-F4-01)
+ */
+const 보스뒤초 = 24;
+/** 일반 적 마지막 출현 초(처음초 + (수 - 1) × 간격)에 보스뒤초를 더한 보스 출현 초 */
+export const 보스출현초 = (일반: readonly 출현[]): number => Math.round((Math.max(0, ...일반.map((o) => o.처음초 + (o.수 - 1) * o.간격)) + 보스뒤초) * 100) / 100;
 
 /**
- * 길마다 게임 출현기(MonsterSpawner SpawnWave)처럼 출현 목록을 돌아가며 처음초를 다시 매긴다 — 보스(이름이 보스)는 보스출현초.
+ * 길마다 게임 출현기(MonsterSpawner SpawnWave)처럼 출현 목록을 돌아가며 처음초를 다시 매긴다 — 보스(이름이 보스)는 보스출현초(목록 끝 뒤).
  * 계산 파일의 간격은 한 번 들를 때 내보내는 수(SpawnInverval)이고 처음초는 한 마리 내보낸 뒤 기다리는 초(SpawnDelay)다. 다 나온 줄은 기다리지 않고 건너뛴다.
  * 들를 때마다 출현 한 줄(수 = 그때 내보낸 수 · 간격 = 기다리는 초)로 나눈다.
  * 예전에는 1스테이지 실측(목록 차례대로 1.52초)을 모든 맵에 썼다. 1스테이지는 SpawnDelay 가 1.5 라 맞았고, 지옥 고요한 유적지 4인 실제는 1웨이브 92마리가 8.75초에 다 나왔는데 모델은 37초로 나눠 냈다(2026-12-12 FQS-F4-04)
@@ -51,7 +58,7 @@ export function 출현다시매기기(출현들: readonly 출현[]): 출현[] {
       t += 수 * x.o.처음초;
     }
   }
-  return [...r, ...출현들.filter((o) => o.종류 === '보스').map((o) => ({ ...o, 간격: 0, 처음초: 보스출현초 }))];
+  return [...r, ...출현들.filter((o) => o.종류 === '보스').map((o) => ({ ...o, 간격: 0, 처음초: 보스출현초(r) }))];
 }
 
 const 선분거리 = (p: 점, a: 점, b: 점): number => {
@@ -151,8 +158,28 @@ const 인원체력 = `Math.trunc(종.체력 * ([${인원체력배.join(', ')}][(
 /** 웨이브 사이 쉬는 시간 — 게임은 BreakTimes[Clamp(인원 - 1)] 을 쓴다. 모델 쉬는초인원별(실제 플레이에서 읽은 배열)이 없으면 웨이브 쉬는초(1인 값) */
 const 인원쉬는초 = (웨이브: string): string => `(m.쉬는초인원별 ? m.쉬는초인원별[Math.min(Math.max((m.인원 ?? 1) - 1, 0), m.쉬는초인원별.length - 1)] : ${웨이브}.쉬는초)`;
 
+/** 적이 죽고 사라지기까지 초 — 남은 적 수(MonsterNumber)는 사라질 때(OnNetworkDespawn) 준다. 그 전까지 웨이브가 안 끝나 쉬는 시간도 안 켜지고 식물 체력도 준다(MonsterDeathAction DeathCo WaitForSeconds 3) */
+const 사라짐초 = 3;
+
 export function 세계글고치기(글: string): string {
   const 바꿀 = [
+    // 웨이브는 마지막 적이 죽고 사라짐초 뒤에 닫힌다. 1스테이지 실제 웨이브 끝이 웨이브마다 3초씩 늦어 쉬는 시간 · 식물 체력이 밀렸다(F4-01 225116 · 왼쪽 식물이 시뮬에서만 먹이 1초 전에 사라졌다)
+    // 키우기도 C 다. 식물 체력이 80%(HealFirstHPRate) 아래면 고기를 치료에 먼저 쓰고 남은 고기로 키운다(PlayerPlantHPAction · rule:치료우선).
+    // 시뮬은 바로 키워 체력을 가득 채웠고, 실제는 치료만 되고 레벨이 안 오른 일(C 2번 · 고기 0)을 안 된 행동으로만 봤다(F4-01 225116 · 230214 왼쪽 식물이 시뮬에서만 사라졌다)
+    ['      if (값 === undefined) return false;\n      const 낼값 =', `      if (값 === undefined) return false;
+      const 유 = m.설치물종류[t.종류].유지;
+      if (유 !== undefined && 유.먹이 !== undefined && 유지받나(t)) while (t.유지 < 유.체력 * 0.8 && 지갑[지(k)] >= 1) { 지갑[지(k)] -= 1; t.유지 = Math.min(유.체력, t.유지 + 유.먹이.양 / 유.먹이.값); }
+      const 낼값 =`],
+    // 남은 고기는 한 덩이씩 식물에 쌓이고(PlantStatus.AddMeatServerRpc MeatNum + 1) MaxMeatnum 이 차면 레벨이 오른다. 고기가 모자라도 낸 만큼은 식물에 남는다
+    ['      if (지갑[지(k)] < 낼값) return false;\n      지갑[지(k)] -= 낼값;\n      t.레벨 += 1;\n', `      const 낼 = Math.min(지갑[지(k)], 낼값 - (t.고기 ?? 0));
+      지갑[지(k)] -= 낼;
+      t.고기 = (t.고기 ?? 0) + 낼;
+      if (t.고기 < 낼값) return false;
+      t.고기 = 0;
+      t.레벨 += 1;
+`],
+    ['        셈[e.웨이브].처치 += 1;\n', '        셈[e.웨이브].처치 += 1;\n        셈[e.웨이브].막죽 = 지금;\n'],
+    ['셈[j].남은출현 === 0 && !적들.some((e) => e.웨이브 === j); j += 1) {', `셈[j].남은출현 === 0 && !적들.some((e) => e.웨이브 === j) && t >= (셈[j].막죽 ?? -Infinity) + ${사라짐초}; j += 1) {`],
     ['e.때림 += 2.3;', 'e.때림 += m.적종류[e.종류].공격간격 ?? 2.3;'],
     ['다음시작 = t + 다음.쉬는초;', `다음시작 = t + ${인원쉬는초('다음')};`],
     ['적들.push({ 번호, 종류: 종.이름, 체력: 종.체력, 길, 누적, 진행: Math.min(', `적들.push({ 번호, 종류: 종.이름, 체력: ${인원체력}, 길, 누적, 진행: Math.min(`],
@@ -172,6 +199,21 @@ export function 세계글고치기(글: string): string {
       for (const e of 산적()) {
         if (e.기절 > 0) e.기절 -= 칸초;`],
     ['if (t.자람 > 0) { t.자람 -= 칸초; continue; }', 'if (t.자람 > 0) { t.자람 -= 칸초; continue; }\n        if (t.기절끝 > 지금 && 지금 >= t.기절시작) continue;'],
+    // Blaster 는 한 번에 쏘는 여러 발(ShotNum)을 모두 지금 노리는 적 하나(CurTarget)에 쏜다(BlasterAttackAction AttackCo · PlantAI SpawnAttackOnServer).
+    // 맞기 전에 그 적이 죽으면 남은 탄은 옆 적으로 튄다(BlasterProjectile TryBounce). 그래서 한 발씩 다음 적에게 넘긴다
+    // ponytail: 튀는 반경 5 는 안 따진다. 사거리 안 다음 적으로 넘긴다. 탄이 멀리 튀어 빗나가는 일이 싱크를 깨면 그때 넣는다
+    ['.sort((a, b) => 먼저얼림(a) - 먼저얼림(b) || 남은(a) - 남은(b)).slice(0, l.타깃수);',
+      `.sort((a, b) => 먼저얼림(a) - 먼저얼림(b) || 남은(a) - 남은(b)).slice(0, m.설치물종류[t.종류].한적에 ? undefined : l.타깃수);
+        if (m.설치물종류[t.종류].한적에) {
+          const 후보 = 대상들.splice(0);
+          const 이번 = new Map();
+          for (let n = 0; n < l.타깃수; n += 1) {
+            const e = 후보.find((x) => 날아감(x) + (이번.get(x.번호) ?? 0) < x.체력);
+            if (e === undefined) break;
+            대상들.push(e);
+            이번.set(e.번호, (이번.get(e.번호) ?? 0) + l.공격력);
+          }
+        }`],
     ['        else 지갑[0] += 보상;\n',
       `        else 지갑[0] += 보상;
         const 소 = m.적종류[e.종류].죽으면소환;
@@ -228,6 +270,8 @@ function 만들기(): void {
   // 맵별 BreakTimes(인원수별 쉬는 시간) — 실제 플레이 기록의 쉬는시간을 옮겨 적는다. 없는 맵은 1인 값으로 흘린다
   const 쉬는표 = JSON.parse(readFileSync(join(자료, 'stages/break-times.json'), 'utf8')).장면 as Record<string, number[]>;
   // 식물끼리 간격 — 두 미리보기 캡슐(Blaster ColRange 1.4)이 겹치면 못 심는다. 세계 코드 놓을수있나가 이 반경을 쓴다
+  // Blaster 의 레벨별 타깃수(1 · 2 · 2 · 3 · 3)는 빌드 ShotNum 이다. 서로 다른 적 수가 아니라 한 적에게 쏘는 발 수다(TargetNum 0 · 세계글고치기 참고)
+  const 설치물종류 = { ...W.설치물종류, Blaster: { ...W.설치물종류.Blaster, 한적에: true } };
   const 설치물둘레 = { 반경: 식물반지름 * 2, 근거: `PlantPreview 캡슐 겹침 · ColRange ${식물반지름} + ${식물반지름} (실제 놓기 133건 중 127건)` };
   for (const [파일, 장면, 이름, 접두] of 맵들) {
     const A = JSON.parse(readFileSync(join(자료, `stages/calc/${파일}.json`), 'utf8')) as 계산;
@@ -238,7 +282,10 @@ function 만들기(): void {
       const 보스원본 = 타입들.B3_MonsterGhostBigData_Wave6!;
       const 술 = 기절표[String(보스원본.PlantStunSkill).split('/')[1]!]!;
       const 큰유령보스 = { ...W.적종류.큰유령보스, 끝초당피해: 0.5, 공격간격: Number(보스원본.AttackTime) + 0.3, 보스: true, 기절스킬: { 표식초: 술.MarkDuration, 쓰기: 술.Uses.map((u) => ({ 초: u.TimeAfterSpawn, 수: u.TargetCount, 기절초: u.StunDuration })) } };
-      writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델: { ...W, 세계글, 설치물둘레, 맵: { 파일, 장면, 이름 }, 적종류: { ...W.적종류, 큰유령보스 }, ...(쉬는표[장면] ? { 쉬는초인원별: 쉬는표[장면] } : {}) } }));
+      // 1스테이지 출현은 실측(차례대로 1.52초)이 출현기 순서와 같아 그대로 두고 보스만 목록 끝 뒤로 옮긴다
+      // 담당은 다른 맵처럼 세계수 자리다. 보정 모델의 왼쪽 길 끝은 근거가 없고, 놓기가 왼쪽 길에 몰려 오른쪽 첫 식물이 늦어 1웨이브에 졌다(FQS-F4-01 · 휴리스틱 클리어 65.7% → 83.8%)
+      const 웨이브 = (W.웨이브 as { 출현: 출현[] }[]).map((w) => ({ ...w, 출현: w.출현.map((o) => (o.종류 === '큰유령보스' ? { ...o, 처음초: 보스출현초(w.출현.filter((x) => x.종류 !== '큰유령보스')) } : o)) }));
+      writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델: { ...W, 세계글, 설치물둘레, 설치물종류, 담당: W.지킬것.자리, 맵: { 파일, 장면, 이름 }, 적종류: { ...W.적종류, 큰유령보스 }, 웨이브, ...(쉬는표[장면] ? { 쉬는초인원별: 쉬는표[장면] } : {}) } }));
       console.log(`${이름}(${장면}) 1스테이지 보정 모델 + 보스 규칙`);
       continue;
     }
@@ -271,7 +318,7 @@ function 만들기(): void {
     const 격 = 장면격자[장면];
     if (격 === undefined) throw new Error(`${장면} 격자가 tests/cat/helpers/grid.helper.ts 에 없다`);
     const 자리후보 = 자리후보만들기(격, A.길, A.지킬것.자리, W.설치물둘레.반경, (막기표[장면] ?? []).map((x) => x.모양), 식물반지름);
-    const 모델: Record<string, unknown> = { ...W, 세계글, 설치물둘레, 맵: { 파일, 장면, 이름 }, 곳: A.곳, 길: A.길, 지킬것: { ...W.지킬것, 자리: A.지킬것.자리 }, 담당: A.지킬것.자리, 캐릭터: { ...W.캐릭터, 자리: A.캐릭터.자리 }, 재화: { ...W.재화, 시작: A.재화.시작 }, 적종류, 웨이브, 자리후보, ...(쉬는표[장면] ? { 쉬는초인원별: 쉬는표[장면] } : {}) };
+    const 모델: Record<string, unknown> = { ...W, 세계글, 설치물둘레, 설치물종류, 맵: { 파일, 장면, 이름 }, 곳: A.곳, 길: A.길, 지킬것: { ...W.지킬것, 자리: A.지킬것.자리 }, 담당: A.지킬것.자리, 캐릭터: { ...W.캐릭터, 자리: A.캐릭터.자리 }, 재화: { ...W.재화, 시작: A.재화.시작 }, 적종류, 웨이브, 자리후보, ...(쉬는표[장면] ? { 쉬는초인원별: 쉬는표[장면] } : {}) };
     for (const k of ['근거_출현', '근거_자리']) delete 모델[k];
     모델.근거_맵 = `계산 파일 calc/${파일}.json(맵 값) + rules_code2_lumi.json(게임 규칙) · 출현은 게임 출현기처럼 목록을 돌며(SpawnInverval · SpawnDelay) · 끝 피해 0.5/1 · 처치 고기 1 · 자리후보 격자 짝수 칸 중 심기 금지 충돌체(plant-blocking.json)와 안 겹치는 ${자리후보.length}곳 · 적 규칙(공격 간격 · 죽으면 소환 · 보스 식물 기절)은 monster-rules.md`;
     writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델 }));

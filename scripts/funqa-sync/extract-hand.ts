@@ -66,15 +66,20 @@ export function 표본행동(x: 표본행동, 걸음: number | undefined): 표�
   return { 초, 행동: 종류, ...(시작초 === undefined ? {} : { 시작초 }), ...(도착초 === undefined ? {} : { 도착초 }), ...(끝초 === undefined ? {} : { 끝초 }), ...(됨 === undefined ? {} : { 됨 }), ...(닿음 === undefined ? {} : { 닿음 }), ...(걸음 === undefined ? {} : { 걸음: Math.round(걸음 * 100) / 100 }), ...(버린초 === undefined ? {} : { 버린초 }) };
 }
 
+/** 기록 하나의 행동 표본 — 안 된 시도에 버린초를 달고, 옛 기록(걸음재기 표시 없음)은 걸음을 격자 길로 다시 잰다. 싱크(sync.ts) 예측도 같은 표본으로 손을 잰다 */
+export function 기록표본(r: 기록파일, 장면: string): 표본행동[] {
+  const { 걷기 } = 격자걷기(장면격자[장면]!);
+  return 버린초달기(r.기록.행동기록, r.기록.다시계산 ?? []).map((x) =>
+    표본행동(x, r.걸음재기 === '격자' ? x.걸음 : 다시잰걸음(x, r.나자리 === undefined ? null : 그때자리(r.나자리, x.시작초 ?? x.초), 걷기)));
+}
+
 function 뽑기(): void {
   const { values: v, positionals: 파일들 } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, cat: { type: 'string' } } });
   const 판들 = 파일들.map((인자) => {
     const [f, 붙인장면] = 인자.split(':') as [string, string | undefined];
     const r = JSON.parse(readFileSync(f, 'utf8')) as 기록파일;
     const 장면 = 붙인장면 ?? r.맵?.장면 ?? 'BossRoom3';
-    const { 걷기 } = 격자걷기(장면격자[장면]!);
-    const 행동들 = 버린초달기(r.기록.행동기록, r.기록.다시계산 ?? []).map((x) =>
-      표본행동(x, r.걸음재기 === '격자' ? x.걸음 : 다시잰걸음(x, r.나자리 === undefined ? null : 그때자리(r.나자리, x.시작초 ?? x.초), 걷기)));
+    const 행동들 = 기록표본(r, 장면);
     const 여유 = 첫여유초(r);
     // 4인 기록은 회마다 cat0~3.json 이라 회 폴더 이름을 붙여 판을 가른다
     const 파일 = /^cat\d\.json$/.test(basename(f)) ? `${basename(dirname(f))}/${basename(f)}` : basename(f);

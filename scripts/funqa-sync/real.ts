@@ -9,7 +9,7 @@ import { 장면격자 } from '../../tests/cat/helpers/grid.helper.js';
 import { 위치 } from '../../tests/cat/helpers/move.helper.js';
 import { 악마주소들 } from '../../tests/cat/helpers/observe.helper.js';
 import { 근접기록, 손상태, 심기기록, 이동기록 } from './fast-move.helper.js';
-import { 고양이 as 고양이값, 팀작전 } from './montecarlo.js';
+import { 고양이 as 고양이값, 맵정책, 팀작전 } from './montecarlo.js';
 import { 패드게임 } from './pad-game.js';
 import { 판손 } from './fast.helper.js';
 import { 격자걷기 } from './walk.js';
@@ -52,7 +52,7 @@ const 쉬는길이 = async (): Promise<number> => {
 const 쉬는수 = await 쉬는길이();
 const 쉬는시간 = Number.isInteger(쉬는수) ? await Promise.all(Array.from({ length: 쉬는수 }, (_, i) => game.get(출현기, `MonsterSpawner.BreakTimes[${i}]`).then(Number).catch(() => null))) : null;
 if (쉬는시간 === null) 알림들.push('0 [쉬는시간] MonsterSpawner.BreakTimes 길이를 Length · Count 둘 다 못 읽었다');
-const 정책 = 고양이번호 === undefined ? b.정책 : b.정책들[고양이번호];
+const 정책 = 고양이번호 === undefined ? 맵정책(b, 모델파일!) : b.정책들[고양이번호];
 // 4인이면 판 함수에 팀읽기 — 고양이 넷의 자리 · 고기를 번호 차례로(다시 계산이 팀 전체를 흘린다 · kit 따라갈 팀). [k] 를 붙인 주소라 패드 감싸기가 안 바꾼다
 const 팀읽기 = async (): Promise<{ 자리: 점; 재화: number }[]> => Promise.all((b.팀 as string[]).map(async (_, j) => ({ 자리: await 위치(맨game as never, `/Player(Clone)[${j}]`), 재화: Number(await 맨game.get(`/Player(Clone)[${j}]`, 'PlayerStatus.MeatNum.Value')) })));
 const 손 = 손읽기(고양이번호 === undefined ? 준 : { ...준, 팀읽기 }, [정책]);

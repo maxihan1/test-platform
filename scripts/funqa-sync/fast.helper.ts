@@ -159,6 +159,11 @@ export async function 판손(game: GameDriver, 맵: string, 새판 = true, 캐�
         }
         await 쉬기(100);
       }
+      // 마지막 고기로 레벨이 차면 고기가 0 이 되는 순간 반복을 나와 오른 레벨을 못 본다(F4-01 표본 · "C 1번 · 고기 0" 이 몇 초 뒤 올라 있었다). 1.5초 더 본다
+      for (const 끝2 = Date.now() + 1500; !올랐다 && Date.now() < 끝2; await 쉬기(100)) {
+        const 지금 = await 가까운식물(game, 종류, 식물.자리);
+        if (지금 !== undefined && 지금.레벨 > 식물.레벨) 올랐다 = true;
+      }
       if (!올랐다) return { 왜: `레벨이 안 오름 · C ${누름}번 · 고기 ${await 고기수(game)}` };
       return true;
     },

@@ -10,7 +10,7 @@ import { 기본세계글, 돌리기 } from '@platform/kit/gameplay';
 import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
 import { 선택파일, 설계파일 } from './authoring-funqa-design.js';
 import { 규칙확인, 되묻는글 } from './authoring-funqa-learn-flow.js';
-import { type 측정기록, 규칙걸림, 규칙파일, 배움만들기, 손줄들, 손파일, 싱크재기, 엔진싱크, 측정기록읽기, 측정작전만들기, 측정작전쓰기, 측정파일, 측정폴더 } from './authoring-funqa-learn.js';
+import { type 측정기록, 규칙걸림, 쥔재화, 규칙파일, 배움만들기, 손줄들, 손파일, 싱크재기, 엔진싱크, HP싱크, 측정기록읽기, 측정작전만들기, 측정작전쓰기, 측정파일, 측정폴더 } from './authoring-funqa-learn.js';
 import { 기록파일, 따라갈파일 } from './authoring-funqa-real.js';
 import type { 흐름손 } from './authoring-funqa.js';
 import { 리포트만들기 } from './authoring-funqa-report.js';
@@ -158,6 +158,35 @@ describe('엔진 싱크', () => {
   it('첫 적이 나오기 전에 끝난 측정은 비교할 구간이 없다는 이유다', () => {
     const 짧은 = { ...기록(0, 시뮬HP), 기록: { 행동기록: [], 다시계산: [], 시작때: 0, 걸린초: 0 } };
     expect(엔진싱크(m, 짧은)).toEqual({ 왜: '비교할 구간이 없습니다(측정이 첫 적이 나오기 전에 끝났습니다)' });
+  });
+});
+
+describe('쥔재화', () => {
+  const 때 = (초: number): string => new Date(초 * 1000).toISOString();
+  const 변화: 측정기록['변화'] = [
+    { seq: 1, prop: 'P.MeatNum', value: 10, before: 3, occurredAt: 때(5) },
+    { seq: 2, prop: 'P.MeatNum', value: 9, before: 10, occurredAt: 때(8) },
+    { seq: 3, prop: 'P.MeatNum', value: 0, before: 1, occurredAt: 때(9) },
+  ];
+  it('행동 동안 재화가 처음 준 직전 값을 쓰고, 안 줄었으면 도착 전 마지막 값, 그것도 없으면 없다', () => {
+    expect(쥔재화(변화, 0, 'MeatNum', { 초: 6, 행동: '키우기', 도착초: 9, 끝초: 10 })).toBe(10);
+    expect(쥔재화(변화, 0, 'MeatNum', { 초: 5.5, 행동: '키우기', 도착초: 6, 끝초: 6.5 })).toBe(10);
+    expect(쥔재화(변화, 0, 'MeatNum', { 초: 1, 행동: '놓기', 도착초: 2, 끝초: 3 })).toBeUndefined();
+  });
+});
+
+describe('HP싱크', () => {
+  it('첫 출현부터 5초마다 비교해 최대 체력 5% 를 넘게 다르면 틀린 점이다', () => {
+    expect(HP싱크([[12, 45]], [[12, 47], [22, 40]], 50, 10, 30)).toEqual({ 싱크: 0.75, 틀린초: [25] });
+  });
+  it('시뮬이 먼저 지면 그 뒤도 0 으로 비교하고 끝 시각은 넣지 않는다', () => {
+    expect(HP싱크([], [[3, 0]], 50, 0, 10)).toEqual({ 싱크: 0.5, 틀린초: [5] });
+  });
+  it('시뮬 값은 2초마다만 있어서 그 격자 시각에서 비교한다. 격자 사이에 실제가 먼저 줄어도 어긋나지 않는다 (FQS-F4-01 소심한 눈사람 2회차 61.5초)', () => {
+    expect(HP싱크([[60, 20], [61.5, 16]], [[60, 20], [62, 15]], 50, 56.5, 62)).toEqual({ 싱크: 1, 틀린초: [] });
+  });
+  it('첫 출현 전에 끝났으면 비교할 점이 없다', () => {
+    expect(HP싱크([], [], 50, 20, 20)).toBeNull();
   });
 });
 
