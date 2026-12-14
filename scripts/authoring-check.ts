@@ -5,7 +5,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { 환경비밀번호들 } from './authoring-accounts.js';
@@ -28,17 +28,19 @@ import { 비밀자리들, 파일모으기 } from './authoring-secret-spots.js';
 import { 기준경로들, 바뀐것 } from './authoring-base-list.js';
 import { tsc인자, 앱tsc인자 } from './authoring-typecheck.js';
 import { 모양확인들 } from './authoring-case-shape.js';
-import { 공용파일결과 } from './authoring-check-test-fix.js';
+import { 공용파일결과, 테스트수정환경 } from './authoring-check-test-fix.js';
 import { 작성글검사 } from './authoring-words.js';
 import { 케이스조각들 } from './authoring-proc-pieces.js';
 import { 절검사 } from './authoring-proc-table.js';
 import { 기준글읽기, 품질검사들 } from './authoring-check-quality.js';
 import { 이번케이스, 전제짝결과, 전제짝마지막, 준비사유결과 } from './authoring-check-precondition.js';
 import { 기대결과근거결과 } from './authoring-check-expected.js';
+import { 업로드막힘사유들, 원장줄나누기 } from './authoring-check-upload.js';
 import { 교대알림찍기 } from './authoring-main-handoff.js';
 import { 계획검사, 계획읽기, 계획파일, 줄번호 } from '../apps/admin/src/catalog/devicePlan.js';
 
 export { type 케이스문장, 맞춰보기, 묶은확인들, 케이스문장들읽기, 케이스문장읽기 } from './authoring-check-match.js';
+export { 원장줄나누기 } from './authoring-check-upload.js';
 
 const 줄상한 = 20;
 const 줄이기 = (줄들: string[]) => (줄들.length <= 줄상한 ? 줄들 : [...줄들.slice(0, 줄상한), `…외 ${줄들.length - 줄상한}줄`]);
@@ -64,12 +66,7 @@ const 줄또는끝 = (r: { ok: boolean; 줄들: string[] }, 거른: string[]) =>
 
 type 결과 = { 이름: string; ok: boolean; 줄들: string[]; 머리?: string; 건너뜀?: boolean; 경고?: boolean; 막힘?: boolean };
 
-/** 업로드 판정(authoring-upload-design.ts 설계막힘사유)이 막는 원장 줄. 알려진 누락 때문에 늘 1 이 나와 이 줄이 묻혔고, 20줄 자르기에 맨 끝 기법 줄이 안 보였다(#16830) */
-const 업로드막는머리 = /^(?:설계 칸 빠짐|설계 형식 오류|커버리지|기법 어긋남):/;
 const 원장어긋남머리 = /^(?:빠짐|형식 오류|칸 번호 어긋남):/;
-export function 원장줄나누기(줄들: readonly string[]): { 막는: string[]; 나머지: string[] } {
-  return { 막는: 줄들.filter((l) => 업로드막는머리.test(l)), 나머지: 줄들.filter((l) => !업로드막는머리.test(l)) };
-}
 
 /** 0 다 통과 · 1 어긋남 · 3 업로드를 막는 줄이 남음(이대로 끝내면 PR 없이 중단된다) */
 export const 끝코드 = (결과들: readonly 결과[]): number => (결과들.some((r) => r.막힘 === true && !r.ok) ? 3 : 결과들.every((r) => r.ok) ? 0 : 1);
@@ -92,7 +89,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   const 자리 = env.AUTHORING_GATE3_DIR || tmpdir();
   const 로그 = (이름: string) => join(자리, `check-${이름}.log`);
   const 결과들: 결과[] = [];
-  const 비밀검사 = (경로들: string[]): 결과 => {
+  // 올림 — 업로드가 보내는 파일인가. 마지막 모드는 그 파일에서 찾은 비밀번호만 업로드가 거절해 막힘이다. 비밀번호 모드는 찾음이 1 이다(reverse.md)
+  const 비밀검사 = (경로들: string[], 올림: (절대경로: string) => boolean = () => false): 결과 => {
     let 비밀들: string[];
     try {
       비밀들 = 환경비밀번호들(env);
@@ -101,7 +99,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     }
     const { 파일들, 없음 } = 파일모으기(경로들.map((p) => resolve(트리, p)));
     const 찾은 = 비밀자리들(파일들, 비밀들).map((l) => relative(트리, l));
-    return { 이름: '비밀번호 노출 점검', ok: 없음.length === 0 && 찾은.length === 0, 줄들: [...없음.map((p) => `없는 경로 ${relative(트리, p)} — 경로를 바로잡는다`), ...찾은], 머리: 비밀들.length === 0 ? '계정 없음' : undefined };
+    return { 이름: '비밀번호 노출 점검', ok: 없음.length === 0 && 찾은.length === 0, 줄들: [...없음.map((p) => `없는 경로 ${relative(트리, p)} — 경로를 바로잡는다`), ...찾은], 머리: 비밀들.length === 0 ? '계정 없음' : undefined, 막힘: 찾은.some((l) => 올림(resolve(트리, l.replace(/(?::\d+| \(푼 값\))$/, '')))) };
   };
 
   if (모드 === '비밀번호' && 나머지.length > 0) 결과들.push(비밀검사(나머지));
@@ -166,7 +164,6 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     ]);
     const 원장머리 = 원장검사.줄들.find((l) => l.startsWith('원장:') || l.startsWith('원장 없음'));
     const { 막는, 나머지: 원장나머지 } = 원장줄나누기(원장검사.줄들);
-    if (막는.length > 0) 결과들.push({ 이름: '업로드 막힘', ok: false, 막힘: true, 줄들: 막는 });
     // 막는 줄만으로 1 이 났으면 빠진 요구 검사 자체는 통과다
     const 원장ok = 원장검사.ok || (막는.length > 0 && !원장나머지.some((l) => 원장어긋남머리.test(l)));
     결과들.push({ 이름: '빠진 요구 검사', ok: 원장ok, 줄들: 줄또는끝({ ok: 원장ok, 줄들: 원장검사.줄들 }, 원장나머지.filter((l) => l !== 원장머리)), 머리: 원장머리, 건너뜀: 원장머리?.startsWith('원장 없음') });
@@ -175,6 +172,20 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     // 에이전트가 기준 SHA 의 tests 목록을 주면 이번 작성이 바꾼 케이스만 본다 — 앞 작성의 케이스가 이 규칙에 걸려도 이번 요청 밖이라 고치지 않는다(첫 작성은 다 새것이라 전체다)
     const 문장들 = 케이스문장들(트리, 폴더);
     const 바뀐 = env.AUTHORING_BASE_LIST ? 바뀐것(트리, env.AUTHORING_BASE_LIST) : null;
+    // 업로드가 작성 AI 가 수정할 수 있는 사유로 거절할 것을 같은 판정 함수로 미리 본다. 맨 앞 항목이라 20줄 자르기에 안 묻힌다 (작성-에이전트 "빠른 검사 명령" · BRMO #16840)
+    // 계정 목록을 못 읽으면 비밀번호 노출 점검이 그 오류를 어긋남으로 찍는다 — 여기서는 계정 없음으로 본다
+    const 계정비밀번호 = (() => {
+      try {
+        return 환경비밀번호들(env);
+      } catch {
+        return [];
+      }
+    })();
+    // 미리 보기가 던져도 나머지 검사 결과는 찍는다 — 못 본 것은 경고로 남긴다
+    const 미리 = await 업로드막힘사유들({ 트리, 원장사본: 원장 === '없음' ? 원장 : resolve(트리, 원장), 접두사, 폴더, 바뀐: 바뀐 === null || '까닭' in 바뀐 ? null : 바뀐, 결과폴더: env.AUTHORING_GATE3_DIR || undefined, 테스트수정: env[테스트수정환경] === '1', 비밀번호들: 계정비밀번호, 피그마토큰: env.FIGMA_TOKEN, 팜토큰: env.PLATFORM_APPIUM_TOKEN }).catch((e: unknown) => ({ 막힘: [], 못봄: [`업로드 미리 보기가 실패해 업로드 막힘을 다 못 봤다 — ${e instanceof Error ? e.message : String(e)}`] }));
+    const 막는줄 = [...막는, ...미리.막힘];
+    if (막는줄.length > 0) 결과들.unshift({ 이름: '업로드 막힘', ok: false, 막힘: true, 줄들: 막는줄 });
+    if (미리.못봄.length > 0) 결과들.push({ 이름: '업로드 미리 보기', ok: true, 경고: true, 줄들: 미리.못봄 });
     const 볼 = 바뀐 === null || '까닭' in 바뀐 ? undefined : new Set(바뀐.filter((f) => f.startsWith(`tests/${폴더}/`) && f.endsWith('.spec.ts')).flatMap((f) => (existsSync(join(트리, f)) ? 케이스조각들(readFileSync(join(트리, f), 'utf8')).map((c) => c.tcId) : [])));
     const 어긋남 = existsSync(join(트리, 표)) ? 맞춰보기(readFileSync(join(트리, 표), 'utf8'), 문장들, 볼) : [`목록 ${표} 이 없다`];
     const 못좁힘 = 바뀐 !== null && '까닭' in 바뀐 ? `바뀐 파일을 못 읽어 케이스 전체를 봤다 — ${바뀐.까닭}` : undefined;
@@ -248,15 +259,21 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     // 이번에 바뀐 케이스 · 도우미 코드의 구조 · 냄새 — 못 읽으면 폴더 전체를 경고로만 본다 (작성 §3.6 「프로시저 짜기」 · AIM-F4-01)
     결과들.push(...품질검사들(트리, 폴더, 바뀐, env));
     const 가이드 = join('docs', 'cases', `${접두사}.guide.md`);
-    결과들.push(비밀검사([`tests/${폴더}`, 표, ...(existsSync(join(트리, 가이드)) ? [가이드] : []), ...더]));
+    // 역방향 화면 기록도 업로드가 같은 비밀번호로 거절한다 — 원장 사본과 같은 자료 폴더에 있다
+    const 화면기록 = 원장 === '없음' ? null : join(dirname(resolve(트리, 원장)), 'screens');
+    // 업로드가 보내는 것 — 바뀐 tests 파일 · 목록 · 가이드 · 화면 기록 · 차이 파일. 바뀌지 않은 옛 케이스와 산출물은 안 보낸다
+    const 보내는 = new Set([...(바뀐 === null || '까닭' in 바뀐 ? [] : 바뀐), 표, 가이드].map((f) => resolve(트리, f)));
+    const 차이파일 = 원장 === '없음' ? null : join(dirname(resolve(트리, 원장)), 'out', 'diffs.json');
+    const 올림 = (p: string) => 보내는.has(p) || p === 차이파일 || (화면기록 !== null && p.startsWith(`${화면기록}/`));
+    결과들.push(비밀검사([`tests/${폴더}`, 표, ...(existsSync(join(트리, 가이드)) ? [가이드] : []), ...(화면기록 !== null && existsSync(화면기록) ? [화면기록] : []), ...더], 올림));
   } else {
     console.error('쓰는 법: npm run authoring:check -- 마지막 <원장 사본 | 없음> <접두사> <폴더> [더 볼 경로…] | 보조 <케이스 · 화면 파일…> | 비밀번호 <경로…> | 계획 <폴더>');
     return 2;
   }
 
   결과들.push(...공용파일결과(트리, env)); // 테스트 수정 묶음만 — 어느 형태로 불러도 본다
-  const 막힘 = 결과들.find((r) => r.막힘 === true && !r.ok);
-  if (막힘) console.log(`[업로드 막힘] ${막힘.줄들.length}줄 — 이대로 끝내면 업로드 판정에 막혀 PR 없이 중단된다. 아래 "업로드 막힘" 줄을 수정하고 빠른 검사를 다시 불러 EXIT 가 3 이 아닐 때 끝낸다`);
+  const 막힘 = 결과들.filter((r) => r.막힘 === true && !r.ok);
+  if (막힘.length > 0) console.log(`[업로드 막힘] ${막힘.reduce((합, r) => 합 + r.줄들.length, 0)}줄 — 이대로 끝내면 업로드 판정에 막혀 PR 없이 중단된다. 아래 ${막힘.map((r) => `"${r.이름}"`).join(' · ')} 줄을 수정하고 빠른 검사를 다시 불러 EXIT 가 3 이 아닐 때 끝낸다`);
   console.log(`[빠른 검사] ${결과들.map((r) => `${r.이름} ${r.건너뜀 ? '건너뜀' : r.경고 ? `경고 ${r.줄들.length}줄` : r.ok ? '통과' : `어긋남 ${r.줄들.length}줄`}`).join(' · ')}`);
   for (const r of 결과들) if (r.머리) console.log(`${r.이름}: ${r.머리}`);
   for (const r of 결과들.filter((x) => !x.ok || x.경고)) console.log([`${r.이름}:`, ...줄이기(r.줄들).map((l) => `  ${l}`)].join('\n'));

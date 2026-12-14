@@ -31,7 +31,10 @@ export function 바뀐틀읽기(자료: string, 게임: boolean): Set<string> | 
  * **root 가 읽는다** — 링크·하드링크(`nlink`)·`out` 폴더 바꿔치기(실제 경로 대조)를 거부해야 자식이 가리킨
  * 남의 파일(토큰·환경)이 PR·서버로 나가지 않는다. 자식은 이미 거둬져 읽는 사이에 바꿀 프로세스가 없다
  */
-export function 산출물읽기(자리: 사본, 이름: string, 상한: number): { 몸: Buffer | null } | { 사유: string } {
+/** 차이 파일(diffs.json) 상한 — 빠른 검사도 같은 값으로 미리 본다 */
+export const 산출물글상한 = 1024 * 1024;
+
+export function 산출물읽기(자리: Pick<사본, '자료'>, 이름: string, 상한: number): { 몸: Buffer | null } | { 사유: string } {
   const 파일 = join(자리.자료, 'out', 이름);
   let 정보;
   try {
