@@ -8,6 +8,8 @@ import { 다시플레이인원, 원래측정 } from './funQaPlan.js';
 import { 정답지읽기 } from './funQaReference.js';
 import { 게임인가, 다시플레이자료, 시작할수있나, 선택지읽기, 저장된리포트, 최신펀QA읽기, 측정리포트읽기, 측정목록 } from './funQaStore.js';
 import { 서비스번호 } from './routes.js';
+import { 버릴수있나 } from './stop.js';
+import { 한건 } from './store.js';
 
 export default async function funQaRoutes(app: FastifyInstance): Promise<void> {
   // id 를 주면 그 측정의 리포트(실제 플레이만 한 측정의 결과를 덧붙인 것)와 작전이 저장된 맵, 없으면 가장 늦게 끝난 리포트다
@@ -38,7 +40,15 @@ export default async function funQaRoutes(app: FastifyInstance): Promise<void> {
     const 서비스 = await 서비스번호(req, reply);
     if (서비스 === null) return reply;
     if (!(await 게임인가(서비스))) return reply.code(400).send({ error: 'NOT_GAME_SERVICE' });
-    return { runs: await 측정목록(서비스, req.query.reports === '1') };
+    // canDiscard 는 [측정 기록]의 [삭제] — FAILED · STOPPED 만 묻는다(DONE 리포트는 이 화면에서 삭제하지 않는다 · 2026-12-14 사용자)
+    const 줄들 = await 측정목록(서비스, req.query.reports === '1');
+    const runs = await Promise.all(
+      줄들.map(async (줄) => {
+        const 행 = 줄.status === 'FAILED' || 줄.status === 'STOPPED' ? await 한건(줄.id) : null;
+        return { ...줄, canDiscard: 행 !== null && (await 버릴수있나(req, 행)) };
+      }),
+    );
+    return { runs };
   });
 
   // 실제 플레이만 하는 측정 — 원래 측정의 지금 리포트와 고른 맵 × 인원 칸의 최선 작전. 에이전트가 플레이한 결과를 그 리포트에 덧붙여 끝낸다

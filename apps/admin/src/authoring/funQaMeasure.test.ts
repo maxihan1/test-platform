@@ -132,6 +132,19 @@ describe.skipIf(연결 === undefined)('fun QA 측정 · 리포트 통로', () =>
     expect(runs.map((r) => [r.id, r.error, r.canResume])).toEqual([[끝, null, false], [실패, '설계 검사를 못 실행했다', true]]);
   });
 
+  it('측정 목록의 canDiscard 는 삭제 통로와 같은 규칙이다 — 내가 건 마지막 FAILED · STOPPED 만 참이고, 이어받은 앞 측정 · 남이 건 측정 · DONE 은 거짓이다', async () => {
+    const 이어받힌 = await 넣기({ status: 'FAILED', params: 측정 });
+    const 이은것 = await 넣기({ kind: 'RERUN', status: 'FAILED', params: 측정, source: 이어받힌 });
+    const 남의것 = await 넣기({ status: 'FAILED', params: 측정 });
+    await q("UPDATE authoring_request SET requested_by = 'xfm-남' WHERE id = $1", [남의것]);
+    const 끝 = await 끝난측정();
+    const 목록 = async () =>
+      (await app.inject({ method: 'GET', url: `/api/authoring/funqa/runs?service=${접두사}` })).json<{ runs: { id: number; canDiscard: unknown }[] }>().runs.map((r) => [r.id, r.canDiscard]);
+    expect(await 목록()).toEqual([[끝, false], [남의것, false], [이은것, true], [이어받힌, false]]);
+    expect((await app.inject({ method: 'POST', url: `/api/authoring/requests/${이은것}/discard?service=${접두사}` })).statusCode).toBe(200);
+    expect(await 목록()).toEqual([[끝, false], [남의것, false]]);
+  });
+
   it('번호로 읽으면 가장 늦게 끝난 실제 플레이만 한 측정의 리포트와 작전이 저장된 맵을 준다. 없는 번호 · 다시 플레이 번호는 404 다', async () => {
     const 원래 = await 끝난측정();
     const 읽기 = (id: number | string) => app.inject({ method: 'GET', url: `/api/authoring/funqa?service=${접두사}&id=${id}` });

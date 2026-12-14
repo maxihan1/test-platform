@@ -32,6 +32,29 @@ function 글({ 값 }: { 값: string }) {
   );
 }
 
+/** AI 작업 기록 줄들(최신순) — 작성 상세 모니터와 fun QA [측정 기록]의 [로그]가 같이 쓴다 */
+export function 작업기록줄들({ log }: { log: AuthoringLogLine[] }) {
+  const t = use말();
+  const 언어 = use언어();
+  const 꼬리표 = { SAID: '', WAIT: t('대기'), RESULT: t('결과'), SESSION: t('세션'), STOP: t('중단'), SILENT: t('응답 없음') };
+  return (
+    <ol className="mon-log">
+      {log.map((줄, i) => (
+        <li key={i} className={줄.kind === 'SAID' ? undefined : 'sys'}>
+          <time>
+            {시각(new Date(줄.at), 언어)}
+            {줄.kind === 'SILENT' && 줄.until !== null ? <>~{시각(new Date(줄.until), 언어)}</> : null}
+          </time>
+          <span>
+            {줄.kind === 'SAID' ? null : <i className={`mon-tag ${줄.kind.toLowerCase()}`}>{꼬리표[줄.kind]}</i>}
+            <글 값={줄.text} />
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export function AuthoringMonitor({
   진척,
   stage,
@@ -81,7 +104,6 @@ export function AuthoringMonitor({
   ];
   const 세션들 = 조각.length > 1 ? 조각.join(' · ') : null;
   const 최근대기 = log?.find((줄) => 줄.kind === 'WAIT');
-  const 꼬리표 = { SAID: '', WAIT: t('대기'), RESULT: t('결과'), SESSION: t('세션'), STOP: t('중단'), SILENT: t('응답 없음') };
   const 분석중 = run !== undefined && run.fail > 0 && 지금표지 !== null && 실행확인단계인가(지금표지);
 
   return (
@@ -249,20 +271,7 @@ export function AuthoringMonitor({
               <h3 className="mon-h">
                 {t('AI 작업 기록')} <span className="mon-s">{t('최신순 · 꼬리표가 붙은 줄은 시스템 기록')}</span>
               </h3>
-              <ol className="mon-log">
-                {log.map((줄, i) => (
-                  <li key={i} className={줄.kind === 'SAID' ? undefined : 'sys'}>
-                    <time>
-                      {시각(new Date(줄.at), 언어)}
-                      {줄.kind === 'SILENT' && 줄.until !== null ? <>~{시각(new Date(줄.until), 언어)}</> : null}
-                    </time>
-                    <span>
-                      {줄.kind === 'SAID' ? null : <i className={`mon-tag ${줄.kind.toLowerCase()}`}>{꼬리표[줄.kind]}</i>}
-                      <글 값={줄.text} />
-                    </span>
-                  </li>
-                ))}
-              </ol>
+              <작업기록줄들 log={log} />
             </>
           )}
         </div>
