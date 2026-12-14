@@ -35,3 +35,11 @@ Unity "Boss Room" 4인 협동 액션 RPG 를 Android 로 빌드한 온라인 게
 - 요령 · 게임 코드 — 로딩 화면은 오브젝트를 지우지 않고 CanvasGroup.alpha(1 · 0)로 숨긴다. 장면을 다 불러온 뒤 0.5초 기다렸다 0.1초 동안 흐려진다 (Packages/com.unity.multiplayer.samples.coop/Utilities/SceneManagement/ClientLoadingScreen.cs)
 - 요령 · 게임 코드 — 접속 안내 창은 PopupManager 가 PopupPanel 프리팹을 복제해 띄우고(PopupPanel(Clone)) 다음에 다시 쓴다. 그 캔버스는 장면이 바뀌어도 남는다 (Assets/Scripts/Gameplay/UI/PopupManager.cs)
 - 요령 · 게임 코드 — 받아 둔 코드 저장소에는 원래 Boss Room 코드만 있고 상점 · 우편 · GM · 시험 주소 같은 추가 기능 코드는 없다. 추가 기능 사실은 가이드 · 조작 맵에서 찾는다 (Assets/Scripts)
+- 요령 · 공용 서버 — 작성 중에는 일반 회원 계정이 기준 상태로 돌아가지 않는다(앞 작성이 만든 길드 · 레벨 · 받은 퀘스트 보상이 남아 있다) — 판정 전에 길드 · 레벨 · 퀘스트 상태를 읽고 준비 명령으로 맞춘다
+- 요령 · 기다리기 — 접속 안내 창(PopupPanel(Clone))은 루트가 아니라 /PopupPanelsCanvas/PopupPanelManager 아래에 생긴다. 주소를 전체 경로로 쓴다
+- 요령 · 기다리기 — 로비 · 던전에서 [X] 를 누르면 뜨는 나가기 확인 창의 버튼은 /SettingsPanelCanvas/QuitPanel/Confirm Button 이다(던전 조작 안내 창의 Confirmation Button 과 다르다)
+- 요령 · 기다리기 — 화면 좌표는 왼쪽 아래가 0 이다. 스크롤 영역보다 y 가 작은 줄은 영역 아래에 있어 아래 줄을 위로 끌어 올린다
+- 요령 · 기다리기 — 임프는 기본 누르기(발밑)를 입구 항아리 · 바닥이 자주 가린다. 몸(첫 자식) 가운데를 누르고, 임프가 움직일 때까지 몇 번 다시 누른다
+- 요령 · 공용 서버 — 체력이 접속을 넘어 저장된다. 처음 체력은 체력 막대의 최대값(Slider.maxValue)으로 읽는다
+- 요령 · 공용 서버 — 봇이 보낸 길드 초대 창이 둘 이상 포개져 뜨거나 길드 창 버튼을 가릴 수 있다. 초대 창은 패널 수로 세고 앞 패널부터 처리한다
+- 요령 · 기다리기 — 와이파이를 끊었다 다시 켠 직후 바로 로그인하면 장면이 로그인에 머물러 다음 케이스가 깨진다. 끊김 뒤에는 될때까지로그인시도(entry.helper)로 로비에 들어간다
