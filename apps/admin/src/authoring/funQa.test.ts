@@ -94,6 +94,14 @@ describe('리포트검사', () => {
     expect(읽기({ maps: [맵], cells: [{ ...칸, mc }] })).toBe('map');
     expect(읽기({ maps: [맵], cells: [칸], learn: 배움 })).toBe('rules');
     expect(읽기({ maps: [맵], cells: [{ ...칸, mc }], learn: 배움 })).toBe('skill');
+    const 상세없이 = (summary: string) => {
+      const r = 리포트검사({ summary, stages: [{ key: 'stage:A@1P', name: 'A 1P', plays: 1000, cleared: 870 }], items: [] });
+      if (!('리포트' in r)) throw new Error(r.까닭);
+      return 시뮬근거읽기(r.리포트);
+    };
+    expect(상세없이('맵 10곳 × 인원 4개(40칸)를 지도 값과 게임 규칙, 측정한 도우미 실력으로 시뮬레이션했습니다.')).toBe('skill');
+    expect(상세없이('맵 10곳 × 인원 4개(40칸)를 지도 값과 게임 규칙으로 시뮬레이션했습니다.')).toBe('rules');
+    expect(상세없이('맵 10곳 × 인원 4개(40칸)를 지도 값으로 시뮬레이션했습니다.')).toBe('map');
   });
 
   it('시뮬 칸의 level · power 를 받는다 — power 는 0 보다 큰 수이거나 null 이다', () => {

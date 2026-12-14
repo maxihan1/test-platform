@@ -150,10 +150,13 @@ export function 저장된리포트(result: unknown, 접두사?: string): 펀QA�
 }
 
 /** 시뮬레이션 근거 — 리포트 summary 첫 문장(scripts/authoring-funqa-report.ts 근거)과 같은 기준. 대시보드 카드가 요약과 다른 말을 하지 않게 (LEFT-F1-95 · 2026-12-14 사용자)
- *  map: 규칙 확인 결과(sim.learn) 없음 · rules: 있지만 몬테카를로 없음 · skill: 둘 다 있음
- *  ponytail: sim 이 검사를 못 넘어 빠진 리포트는 요약과 달리 map 이 된다. 만드는 코드가 같은 상한으로 잘라 드물다 */
+ *  map: 규칙 확인 결과(sim.learn) 없음 · rules: 있지만 몬테카를로 없음 · skill: 둘 다 있음.
+ *  sim 이 없으면(크기 상한 · 검사로 상세를 뺀 리포트 — authoring-funqa-report.ts 상한맞추기 · 상세) 코드가 쓴 summary 첫 문장의 근거 문구로 읽는다 */
 export type 시뮬근거 = 'map' | 'rules' | 'skill';
-export const 시뮬근거읽기 = (r: 펀QA리포트): 시뮬근거 => (r.sim?.learn === undefined ? 'map' : r.sim.cells.some((c) => c.mc !== undefined) ? 'skill' : 'rules');
+export function 시뮬근거읽기(r: 펀QA리포트): 시뮬근거 {
+  if (r.sim === undefined) return r.summary.includes('측정한 도우미 실력으로') ? 'skill' : r.summary.includes('지도 값과 게임 규칙으로') ? 'rules' : 'map';
+  return r.sim.learn === undefined ? 'map' : r.sim.cells.some((c) => c.mc !== undefined) ? 'skill' : 'rules';
+}
 
 /** params 가 fun QA 요청인가 — 요청 · 제출 · 열린 작성 · 끝내기가 같은 뜻으로 읽는다 */
 export const 펀QA인가 = (params: unknown): boolean => 객체인가(params) && params.funQa === true;
