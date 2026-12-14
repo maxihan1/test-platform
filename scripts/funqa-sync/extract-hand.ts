@@ -36,7 +36,7 @@ export function 버린초달기(들: readonly 행동[], 다시계산: readonly {
  * 놓기 도우미는 고기가 줄어든 것을 보자마자 끝나므로(fast.helper 80ms 간격) 된 놓기마다 끝초 − 그 놓기 동안 고기가 마지막으로 준 시각을 재고 가운데 값을 쓴다. 못 재면 0.
  * F4-02: 12-13 이후 기록이 모두 2.0~2.4초(PC 시계가 늦다). 재현이 행동을 2초씩 늦게 넣어 세계수 옆 적을 치는 공격이 늦었고, 첫여유초가 2초 짧게 잡혔다
  */
-export function 시계차(r: 기록파일): number {
+export function 시계차(r: Pick<기록파일, '기록' | '변화'>): number {
   const 시작때 = r.기록.시작때;
   if (시작때 === undefined || r.변화 === undefined) return 0;
   const 앞: Record<string, number> = {};
@@ -50,14 +50,15 @@ export function 시계차(r: 기록파일): number {
   const 차들 = r.기록.행동기록.flatMap((x) => {
     if (x.행동 !== '놓기' || x.됨 !== true || x.끝초 === undefined) return [];
     const 끝 = x.끝초;
-    const t = 내림.filter((s) => s >= x.초 && s <= 끝 + 1).at(-1);
+    // PC 시계가 앞서면 고기가 끝보다 늦게 찍힌다 — 끝 뒤 3초까지 보고 끝에 가장 가까운 내림을 쓴다(다음 행동의 고기는 걸어가는 시간만큼 더 멀다)
+    const t = 내림.filter((s) => s >= x.초 && s <= 끝 + 3).sort((a, b) => Math.abs(끝 - a) - Math.abs(끝 - b))[0];
     return t === undefined ? [] : [끝 - t];
   }).sort((a, b) => a - b);
   return 차들.length === 0 ? 0 : 둘째자리(차들[Math.floor(차들.length / 2)]!);
 }
 
 /** 변화 occurredAt 을 측정 서버 시계로 옮긴 기록 — 행동 시각과 같은 시계로 비교하게 기록을 읽자마자 한 번 부른다 */
-export function 서버시계로<T extends 기록파일>(r: T): T {
+export function 서버시계로<T extends Pick<기록파일, '기록' | '변화'>>(r: T): T {
   const 차 = 시계차(r);
   return 차 === 0 || r.변화 === undefined ? r : { ...r, 변화: r.변화.map((c) => ({ ...c, occurredAt: new Date(Date.parse(c.occurredAt) + 차 * 1000).toISOString() })) };
 }

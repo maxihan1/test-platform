@@ -178,7 +178,8 @@ export function 쥔재화(변화: 측정기록['변화'], 시작때: number, 이
 export function 재현재화(변화: 측정기록['변화'], 시작때: number, 이름: string, x: 행동): { 재화?: number; 닿음?: false } {
   if (!['놓기', '키우기', '먹이'].includes(x.행동)) return {};
   const v = 쥔재화(변화, 시작때, 이름, x);
-  const 안냄 = x.행동 === '키우기' && x.됨 === false && 재화첫내림(변화, 시작때, 이름, x) === undefined;
+  // 재화를 아예 안 읽은 기록은 줄었는지 알 수 없어 닿은 것으로 둔다
+  const 안냄 = x.행동 === '키우기' && x.됨 === false && 변화.some((c) => c.prop.includes(이름)) && 재화첫내림(변화, 시작때, 이름, x) === undefined;
   return { ...(v === undefined ? {} : { 재화: v }), ...(안냄 ? { 닿음: false as const } : {}) };
 }
 
