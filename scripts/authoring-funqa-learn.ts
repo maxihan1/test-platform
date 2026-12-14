@@ -16,7 +16,9 @@ import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
 export { 손파일, 측정폴더 };
 export const 규칙파일 = (자료: string): string => join(자료, 설계폴더, '규칙.json');
-export const 측정파일 = (자료: string, 맵: string): string => join(자료, 측정폴더, `${맵이름(맵)}.json`);
+/** 측정 키 — 맵마다 측정을 규칙확인값.회수 번 한다. 첫 번째는 맵 키 그대로, 그 뒤는 `<맵 키>#<회>` 다(따라갈 · 기록 · 측정 파일 이름) */
+export const 측정키 = (맵: string, 회: number): string => (회 === 1 ? 맵 : `${맵}#${회}`);
+export const 측정파일 = (자료: string, 맵: string, 회 = 1): string => join(자료, 측정폴더, `${맵이름(측정키(맵, 회))}.json`);
 /** 측정작전 · 싱크 검사(자식 계정)가 쓰는 파일 — 에이전트가 그 프로세스가 끝난 직후에 읽는다 */
 export const 작전파일 = (자료: string): string => join(자료, 설계폴더, '확인', '작전.json');
 export const 싱크파일 = (자료: string): string => join(자료, 설계폴더, '확인', '싱크.json');
@@ -73,13 +75,18 @@ export function 규칙걸림(자료: string, 고른: 선택, 캐릭터들: reado
 
 /**
  * 측정 작전 — 맵마다 첫 캐릭터(빌드 데이터 순서) 1P 무작위 작전 가운데 시뮬 점수가 가장 높은 것. 시뮬레이션 전이라 최선 작전이 없고,
- * 일찍 지는 작전이면 뒤 웨이브 규칙을 확인하지 못해서다(2026-12-12 FQS-F5-03 시작 질문). 세계 코드를 실행하니 자식 계정 프로세스가 부른다
+ * 일찍 지는 작전이면 뒤 웨이브 규칙을 확인하지 못해서다(2026-12-12 FQS-F5-03 시작 질문). 세계 코드를 실행하니 자식 계정 프로세스가 부른다.
+ * 맵마다 회수만큼 씨앗을 달리해 다른 작전을 만든다. 같은 작전이면 비슷한 기록이 나와 서로 가린 규칙이 드러나지 않는다. 차례는 모든 맵 첫 번째 → 모든 맵 두 번째다.
+ * 측정 시간 상한에 걸려도 맵마다 기록 하나는 남게 하려는 것이다(2026-12-14 LEFT-F1-90 시작 질문)
  */
 export function 측정작전만들기(자료: string, 설: 설계, 고른: 선택): 펀QA작전 {
   const 캐 = 설.캐릭터들[0]!.이름;
-  return 작전만들기(자료, 설, 고른.maps.map((맵) => {
-    const t = 틀만들기(자료, 설, 맵);
-    const s = 탐색기(t, `측정:${맵}`);
+  const 틀들 = new Map(고른.maps.map((맵) => [맵, 틀만들기(자료, 설, 맵)]));
+  const 회들 = Array.from({ length: 규칙확인값.회수 }, (_, i) => i + 1);
+  type 측정칸 = Parameters<typeof 작전만들기>[2][number] & { 키: string };
+  return 작전만들기(자료, 설, 회들.flatMap((회) => 고른.maps.map((맵): 측정칸 => {
+    const t = 틀들.get(맵)!;
+    const s = 탐색기(t, 회 === 1 ? `측정:${맵}` : `측정${회}:${맵}`);
     let 가장 = { a: s.무작위작전(true), 점: -Infinity };
     for (let i = 0; i < 탐색값.무작위; i += 1) {
       const a = i === 0 ? 가장.a : s.무작위작전(true);
@@ -87,8 +94,8 @@ export function 측정작전만들기(자료: string, 설: 설계, 고른: 선�
       if (점 > 가장.점) 가장 = { a, 점 };
     }
     const 팀: 팀결과 = { 인원: 1, 팀: [캐], 이김: false, 견고: 0, 배수: null, 점: 가장.점, 무작위승률: 0, 무작위최고점: 가장.점, 최선웨이브: 0, 짐: null, 실행수: 탐색값.무작위, 역할: [{ 캐릭터: 캐, 역할: 가장.a.역할, 설치물: t.조합들[가장.a.조합]!.join('+'), 담당: '-' }], 작전: [가장.a] };
-    return { 맵, 인원: 1, 팀, 웨이브수: t.m.웨이브.length };
-  }), (c) => c.맵);
+    return { 맵, 인원: 1, 팀, 웨이브수: t.m.웨이브.length, 키: 측정키(맵, 회) };
+  })), (c) => (c as 측정칸).키);
 }
 
 /** 측정 작전을 확인 폴더에 쓴다 — 세계 코드를 실행하니 자식 프로세스(authoring-funqa.ts <자료> 측정작전)가 부른다. 에이전트가 작전검사로 읽는다 */
@@ -105,9 +112,9 @@ export function 측정작전쓰기(자료: string): string[] {
 export interface 측정기록 { 시작: number; 맵: { 이름: string }; 기록: 따라간기록; 알림들: string[]; 변화: { seq: number; prop: string; value: number; before: number | null; occurredAt: string }[] }
 const 둥 = (v: number): number => Math.round(v * 1000) / 1000;
 
-/** 조작 도우미가 쓴 측정 기록(조각들)을 한 플레이로 잇는다. 기록이 없거나 작전 파일이 바뀐 맵은 이유 */
-export function 측정기록읽기(자료: string, 맵: string, 따라갈해시: string | undefined): 측정기록 | { 왜: string } {
-  const 묶음 = 묶음읽기(자료, 맵, '확인');
+/** 조작 도우미가 쓴 그 맵 회번째 측정 기록(조각들)을 한 플레이로 잇는다. 기록이 없거나 작전 파일이 바뀌었으면 이유 */
+export function 측정기록읽기(자료: string, 맵: string, 따라갈해시: string | undefined, 회 = 1): 측정기록 | { 왜: string } {
+  const 묶음 = 묶음읽기(자료, 측정키(맵, 회), '확인');
   const 조각들 = 묶음?.조각들 ?? [];
   const 끝 = 조각들.at(-1);
   if (묶음 === null || 끝 === undefined) return { 왜: '측정 기록이 없습니다(시간 상한 안에 이 맵을 측정하지 못했습니다)' };
@@ -137,6 +144,8 @@ export function 측정기록읽기(자료: string, 맵: string, 따라갈해시:
 }
 
 export interface 싱크결과 { 싱크: number; 어긋남: string }
+/** 기록 하나를 재현해 비교한 점 수와 어긋난 시각들 — 기록 여럿의 엔진 싱크는 이 점을 모아 낸다 */
+interface 재현비교결과 { 점: number; 틀린초: number[] }
 /** 어긋난 시각들을 이어진 구간 글로 — "45~60초 · 95초" */
 const 구간글 = (들: readonly number[]): string => {
   const 구간: [number, number][] = [];
@@ -160,12 +169,32 @@ export function 쥔재화(변화: 측정기록['변화'], 시작때: number, 이
   return 줄.filter((c) => 초(c.occurredAt) <= (x.도착초 ?? x.초)).at(-1)?.value;
 }
 
+/** 엔진 싱크 — 기록 하나를 재현해 맞은 점의 비율과 어긋난 구간 */
+export function 엔진싱크(m: 모델, 실: 측정기록, 키: { hp: string; 적?: string; 재화?: string } = { hp: '지킬것', 적: '남은적' }): 싱크결과 | { 왜: string } {
+  const r = 재현비교(m, 실, 키);
+  return '왜' in r ? r : { 싱크: 둥((r.점 - r.틀린초.length) / r.점), 어긋남: 구간글(r.틀린초) };
+}
+
 /**
- * 엔진 싱크 — 측정 기록의 실제 행동을 세계 코드로 그대로 재현해 거점 HP 를 간격초마다 비교한다. 최대 체력의 허용 비율 안이면 맞은 점이다.
+ * 같은 맵 측정 기록 여럿의 엔진 싱크 — 기록마다 재현해 비교한 점을 모아 맞은 비율을 낸다. 한 기록에서만 맞는 규칙이 다른 기록의 어긋난 점으로 드러나게 하려는 것이다
+ * (명세 "게임 규칙 배우기" 2 "규칙 후보는 기록 여러 개를 같이 재현해 선택한다" · LEFT-F1-90). 어긋난 구간은 기록마다 "N번 기록" 으로 나눠 적는다. 기록이 하나면 엔진싱크와 같다
+ */
+export function 기록들싱크(m: 모델, 실들: readonly 측정기록[]): 싱크결과 | { 왜: string } {
+  const 들 = 실들.map((x) => 재현비교(m, x));
+  const 잰 = 들.filter((x): x is 재현비교결과 => !('왜' in x));
+  if (잰.length === 0) return { 왜: (들[0] as { 왜: string } | undefined)?.왜 ?? '측정 기록이 없습니다' };
+  const 점 = 잰.reduce((a, x) => a + x.점, 0);
+  const 틀린 = 잰.reduce((a, x) => a + x.틀린초.length, 0);
+  const 어긋남 = 들.length === 1 ? 구간글(잰[0]!.틀린초) : 들.map((x, i) => `${i + 1}번 기록 ${'왜' in x ? `비교 못 함(${x.왜})` : x.틀린초.length === 0 ? '없음' : 구간글(x.틀린초)}`).join(' / ');
+  return { 싱크: 둥((점 - 틀린) / 점), 어긋남 };
+}
+
+/**
+ * 재현 비교 — 측정 기록의 실제 행동을 세계 코드로 그대로 재현해 거점 HP 를 간격초마다 비교한다. 최대 체력의 허용 비율 안이면 맞은 점이다.
  * 시계는 첫 적이 나온 때로 맞춘다(남은 적이 처음 늘어난 때 = 시뮬 첫 웨이브 첫 출현). 키는 변화 prop 에서 찾을 글이다 — 사람 기록(real.ts)은 게임 watch 이름이라 정답지 비교가 다른 키를 준다.
  * 적 키가 없으면(사람 기록 · 지도에 남은 적 값 이름이 없다) 시계를 맞추지 않고 판 시작부터 비교한다
  */
-export function 엔진싱크(m: 모델, 실: 측정기록, 키: { hp: string; 적?: string; 재화?: string } = { hp: '지킬것', 적: '남은적' }): 싱크결과 | { 왜: string } {
+function 재현비교(m: 모델, 실: 측정기록, 키: { hp: string; 적?: string; 재화?: string } = { hp: '지킬것', 적: '남은적' }): 재현비교결과 | { 왜: string } {
   const 웨1 = m.웨이브[0];
   if (웨1 === undefined) return { 왜: '시뮬 모델에 웨이브가 없습니다' };
   const 시작때 = 실.기록.시작때 ?? 실.시작;
@@ -190,7 +219,7 @@ export function 엔진싱크(m: 모델, 실: 측정기록, 키: { hp: string; �
   // 실제 측정 길이까지 비교한다 — 재현이 먼저 지면 그 뒤는 재현의 마지막 HP(0)로 본다. 재현 길이에서 자르면 일찍 진 엔진이 앞 구간만 맞아 100% 가 된다
   const 비교 = HP싱크(실HP, 시HP, 처음HP, 시뮬첫출현, (실.기록.걸린초 ?? 0) - 당김);
   if (비교 === null) return { 왜: '비교할 구간이 없습니다(측정이 첫 적이 나오기 전에 끝났습니다)' };
-  return { 싱크: 비교.싱크, 어긋남: 구간글(비교.틀린초) };
+  return { 점: 비교.점, 틀린초: 비교.틀린초 };
 }
 
 /**
@@ -198,7 +227,7 @@ export function 엔진싱크(m: 모델, 실: 측정기록, 키: { hp: string; �
  * 시뮬 값은 예상간격초마다만 있어서 비교 시각을 그 격자로 내린다. 안 내리면 묵은 시뮬 값을 그 순간의 실제 값과 비교해
  * HP 가 빨리 줄 때 엔진이 맞아도 어긋난다(FQS-F4-01 · 1.5초 묵은 값과 비교해 4 차이). 비교할 점이 없으면 null
  */
-export function HP싱크(실HP: readonly (readonly [number, number])[], 시HP: readonly (readonly [number, number])[], 처음HP: number, 첫출현초: number, 끝초: number): { 싱크: number; 틀린초: number[] } | null {
+export function HP싱크(실HP: readonly (readonly [number, number])[], 시HP: readonly (readonly [number, number])[], 처음HP: number, 첫출현초: number, 끝초: number): { 싱크: number; 틀린초: number[]; 점: number } | null {
   const 값에 = (줄: readonly (readonly [number, number])[], t: number): number => {
     let v = 처음HP;
     for (const [s, x] of 줄) {
@@ -212,20 +241,20 @@ export function HP싱크(실HP: readonly (readonly [number, number])[], 시HP: r
   if (표본.length === 0) return null;
   const 격자 = (t: number): number => Math.floor(t / 예상간격초 + 1e-9) * 예상간격초;
   const 틀린초 = 표본.filter((t) => Math.abs(값에(실HP, 격자(t)) - 값에(시HP, 격자(t))) > 처음HP * 규칙확인값.허용);
-  return { 싱크: 둥((표본.length - 틀린초.length) / 표본.length), 틀린초 };
+  return { 싱크: 둥((표본.length - 틀린초.length) / 표본.length), 틀린초, 점: 표본.length };
 }
 
-/** 싱크 검사(자식 계정) — 측정 기록이 있는 맵마다 엔진 싱크를 싱크파일에 쓰고, 문턱 미만인 맵 글 목록을 돌려준다 */
+/** 싱크 검사(자식 계정) — 측정 기록이 있는 맵마다 그 맵 기록들을 같이 재현한 엔진 싱크를 싱크파일에 쓰고, 문턱 미만인 맵 글 목록을 돌려준다 */
 export function 싱크재기(자료: string): string[] {
   const 고른 = 읽기<선택>(선택파일(자료));
   const 설 = 읽기<설계>(설계파일(자료));
   if (고른 === null || 설 === null) return ['선택 · 설계 파일이 없다'];
   const 결과: Record<string, 싱크결과 | { 왜: string }> = {};
   for (const 맵 of 고른.maps) {
-    const 실 = 읽기<측정기록>(측정파일(자료, 맵));
-    if (실 === null) continue;
+    const 실들 = Array.from({ length: 규칙확인값.회수 }, (_, i) => 읽기<측정기록>(측정파일(자료, 맵, i + 1))).filter((x): x is 측정기록 => x !== null);
+    if (실들.length === 0) continue;
     try {
-      결과[맵] = 엔진싱크(틀만들기(자료, 설, 맵).m, 실);
+      결과[맵] = 기록들싱크(틀만들기(자료, 설, 맵).m, 실들);
     } catch (e) {
       결과[맵] = { 왜: `엔진 싱크를 계산하지 못했습니다: ${e instanceof Error ? e.message : String(e)}`.slice(0, 글상한) };
     }
