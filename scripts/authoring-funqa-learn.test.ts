@@ -11,7 +11,7 @@ import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
 import { 작전검사 } from '../apps/admin/src/authoring/funQaPlan.js';
 import { 선택파일, 설계파일 } from './authoring-funqa-design.js';
 import { 규칙확인, 되묻는글 } from './authoring-funqa-learn-flow.js';
-import { type 측정기록, 규칙걸림, 기록들싱크, 쥔재화, 규칙파일, 배움만들기, 손줄들, 손파일, 싱크재기, 엔진싱크, HP싱크, 측정기록읽기, 측정작전만들기, 측정작전쓰기, 측정파일, 측정폴더 } from './authoring-funqa-learn.js';
+import { type 측정기록, 규칙걸림, 기록들싱크, 쥔재화, 재현재화, 규칙파일, 배움만들기, 손줄들, 손파일, 싱크재기, 엔진싱크, HP싱크, 측정기록읽기, 측정작전만들기, 측정작전쓰기, 측정파일, 측정폴더 } from './authoring-funqa-learn.js';
 import { 기록파일, 따라갈파일, 실제프롬프트, 작전칸들 } from './authoring-funqa-real.js';
 import type { 흐름손 } from './authoring-funqa.js';
 import { 리포트만들기 } from './authoring-funqa-report.js';
@@ -212,6 +212,24 @@ describe('쥔재화', () => {
   });
 });
 
+describe('재현재화', () => {
+  const 때 = (초: number): string => new Date(초 * 1000).toISOString();
+  const 변화: 측정기록['변화'] = [
+    { seq: 1, prop: 'P.MeatNum', value: 30, before: 20, occurredAt: 때(5) },
+    { seq: 2, prop: 'P.MeatNum', value: 25, before: 30, occurredAt: 때(12) },
+  ];
+  it('재화를 쓰는 행동이면 쥔 재화를 싣고, 안 된 키우기는 그동안 재화가 안 줄었을 때만 닿지 않은 것으로 본다 (FQS-F4-02 굶어 사라진 식물 "이미 레벨 5")', () => {
+    expect(재현재화(변화, 0, 'MeatNum', { 초: 6, 행동: '키우기', 됨: false, 도착초: 8, 끝초: 9 })).toEqual({ 재화: 30, 닿음: false });
+    expect(재현재화(변화, 0, 'MeatNum', { 초: 10, 행동: '키우기', 됨: false, 도착초: 11, 끝초: 12 })).toEqual({ 재화: 30 });
+    expect(재현재화(변화, 0, 'MeatNum', { 초: 6, 행동: '키우기', 됨: true, 도착초: 8, 끝초: 9 })).toEqual({ 재화: 30 });
+    expect(재현재화(변화, 0, 'MeatNum', { 초: 6, 행동: '공격', 됨: false, 도착초: 8, 끝초: 9 })).toEqual({});
+  });
+
+  it('재화 변화가 하나도 없는 기록이면 안 된 키우기를 닿지 않은 것으로 보지 않는다 (code-review 지적 · 고기를 안 읽은 기록)', () => {
+    expect(재현재화([], 0, 'MeatNum', { 초: 6, 행동: '키우기', 됨: false, 도착초: 8, 끝초: 9 })).toEqual({});
+  });
+});
+
 describe('HP싱크', () => {
   it('첫 출현부터 5초마다 비교해 최대 체력 5% 를 넘게 다르면 틀린 점이다', () => {
     expect(HP싱크([[12, 45]], [[12, 47], [22, 40]], 50, 10, 30)).toEqual({ 싱크: 0.75, 틀린초: [25], 점: 4 });
@@ -221,6 +239,11 @@ describe('HP싱크', () => {
   });
   it('시뮬 값은 2초마다만 있어서 그 격자 시각에서 비교한다. 격자 사이에 실제가 먼저 줄어도 어긋나지 않는다 (FQS-F4-01 소심한 눈사람 2회차 61.5초)', () => {
     expect(HP싱크([[60, 20], [61.5, 16]], [[60, 20], [62, 15]], 50, 56.5, 62)).toEqual({ 싱크: 1, 틀린초: [], 점: 2 });
+  });
+  it('세계수가 빨리 깎일 때 앞뒤 1초 안의 실제 값이 시뮬과 5% 안이면 맞은 점이다. 2초 차이는 틀린 점이다 (FQS-F4-02 메리 크리스마스 043601 · 초당 5 씩 깎일 때 1초 어긋나 두 점이 틀렸다)', () => {
+    const 실 = Array.from({ length: 11 }, (_, i) => [61 + i, 50 - 5 * (i + 1)] as const);
+    expect(HP싱크(실, Array.from({ length: 6 }, (_, i) => [60 + 2 * i, Math.max(0, 45 - 10 * i)] as const), 50, 55, 75)).toEqual({ 싱크: 1, 틀린초: [], 점: 4 });
+    expect(HP싱크(실, Array.from({ length: 6 }, (_, i) => [60 + 2 * i, 40 - 10 * i] as const), 50, 55, 75)).toEqual({ 싱크: 0.5, 틀린초: [60, 65], 점: 4 });
   });
   it('첫 출현 전에 끝났으면 비교할 점이 없다', () => {
     expect(HP싱크([], [], 50, 20, 20)).toBeNull();

@@ -1,6 +1,6 @@
 // fun QA 싱크 — 실제 플레이 기록(real.ts 출력)마다 예측 싱크 · 엔진 싱크를 낸다(절차 2 · 6단계 · FQS-F4-01)
 // 예측: 그 기록에서 잰 도우미 실력(시도 순서별 손 시간 · 됨 · 걷기 속도 · 첫여유초)을 넣고 작전을 시뮬로 한 번 실행한다(몬테카를로 회차모델과 같은 계산)
-// 엔진: 실제 행동을 그대로 재현한다(제품 규칙 확인 측정과 같은 엔진싱크 함수). 둘 다 세계수 HP 를 첫 적부터 실제 끝까지 5초마다 비교해 최대 체력 5% 안이면 맞은 점이다
+// 엔진: 실제 행동을 그대로 재현한다(제품 규칙 확인 측정과 같은 엔진싱크 함수). 둘 다 세계수 HP 를 첫 적부터 실제 끝까지 5초마다 비교해 그 시각 앞뒤 1초 안의 실제 값이 최대 체력 5% 안이면 맞은 점이다(HP싱크)
 // 실행: npx tsx scripts/funqa-sync/sync.ts <모델 json> <작전 json> <real-out.json>... — 작전이 휴리스틱 결과(montecarlo-1p-heuristic.json)면 모델 맵의 작전을 쓴다
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -8,7 +8,7 @@ import { type 모델, type 시뮬결과, type 행동종류, 돌리기, 첫웨이
 
 import { 장면격자 } from '../../tests/cat/helpers/grid.helper.js';
 import { HP싱크, type 측정기록, 엔진싱크 } from '../authoring-funqa-learn.js';
-import { type 표본행동, 기록표본, 첫여유초 } from './extract-hand.js';
+import { type 표본행동, 기록표본, 서버시계로, 첫여유초 } from './extract-hand.js';
 import { 맵정책, 버린손셈 } from './montecarlo.js';
 import { 격자걷기 } from './walk.js';
 
@@ -68,7 +68,7 @@ function 재기(): void {
   const 퍼 = (v: number): string => `${Math.round(v * 100)}%`;
   const 초글 = (들: readonly number[]): string => (들.length === 0 ? '' : ` · 어긋난 초 ${들.slice(0, 12).map(Math.round).join(' ')}${들.length > 12 ? ' …' : ''}`);
   for (const 파일 of 기록파일들) {
-    const 실 = JSON.parse(readFileSync(파일, 'utf8')) as 실제기록;
+    const 실 = 서버시계로(JSON.parse(readFileSync(파일, 'utf8')) as 실제기록);
     const 예 = 예측싱크(m, 실);
     const 엔 = 엔진싱크(m, 실, { hp: 'Lumikantle', 적: 'MonsterNumber', 재화: 'MeatNum' });
     const 실끝 = `${실.기록.끝 ?? '끝 모름'} ${Math.round(실.기록.걸린초 ?? 0)}초`;

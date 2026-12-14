@@ -8,6 +8,7 @@ import type { 시뮬배움 } from '../apps/admin/src/authoring/funQaSim.js';
 import { type 설계, type 선택, 선택파일, 설계파일, 설계폴더, 읽기 } from './authoring-funqa-design.js';
 import { type 측정기록, 엔진싱크 } from './authoring-funqa-learn.js';
 import { 틀만들기 } from './authoring-funqa-sim.js';
+import { 서버시계로 } from './funqa-sync/extract-hand.js';
 import { 지도읽기 } from './authoring-game-find.js';
 import { 게임자리 } from './authoring-game.js';
 import { 부른다 } from './authoring-io.js';
@@ -47,9 +48,10 @@ export function 정답지싱크재기(자료: string): string[] {
   const 결과: Record<string, number> = {};
   for (const 맵 of 고른.maps) {
     const 곳 = 맵장면(지도글, 맵);
-    const 기록들 = 곳 === null || 곳.hp === null ? [] : 정답.plays.filter((p) => p.scene === 곳.장면).map((p) => p.data).filter(기록꼴);
+    const 기록들 = 곳 === null || 곳.hp === null ? [] : 정답.plays.filter((p) => p.scene === 곳.장면).map((p) => p.data).filter(기록꼴).map(서버시계로);
     if (기록들.length === 0) continue;
     const m = 틀만들기(자료, 설, 맵).m;
+    // 사람 기록(real.ts)의 변화 시각은 게임 PC 시계라 행동 시각(측정 서버)과 같은 시계로 옮긴 뒤 재현한다(sync.ts 와 같은 값이 나오게)
     const 싱크들 = 기록들.flatMap((x) => {
       try {
         const r = 엔진싱크(m, x, { hp: 곳!.hp! });

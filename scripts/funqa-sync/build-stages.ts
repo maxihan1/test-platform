@@ -210,8 +210,10 @@ export function 세계글고치기(글: string): string {
     // Blaster 는 한 번에 쏘는 여러 발(ShotNum)을 모두 지금 노리는 적 하나(CurTarget)에 쏜다(BlasterAttackAction AttackCo · PlantAI SpawnAttackOnServer).
     // 맞기 전에 그 적이 죽으면 남은 탄은 옆 적으로 튄다(BlasterProjectile TryBounce). 그래서 한 발씩 다음 적에게 넘긴다
     // ponytail: 튀는 반경 5 는 안 따진다. 사거리 안 다음 적으로 넘긴다. 탄이 멀리 튀어 빗나가는 일이 싱크를 깨면 그때 넣는다
+    // 노리는 적은 화분에서 가장 가까운 적이다(PlantAI.FindTargetServerRPC 가 OverlapSphere 로 모은 적을 Vector3.Distance 로 정렬).
+    // 메리 크리스마스 실제 측정(FQS-F4-02 · CurTarget 88건 중 59건이 가장 가까운 적, 나머지도 1칸 안쪽 차이)과 맞는다. 길 끝에 가까운 적부터 쏘면 6웨이브 실제와 반대로 오른쪽 길 적부터 잡았다
     ['.sort((a, b) => 먼저얼림(a) - 먼저얼림(b) || 남은(a) - 남은(b)).slice(0, l.타깃수);',
-      `.sort((a, b) => 먼저얼림(a) - 먼저얼림(b) || 남은(a) - 남은(b)).slice(0, m.설치물종류[t.종류].한적에 ? undefined : l.타깃수);
+      `.sort((a, b) => 먼저얼림(a) - 먼저얼림(b) || (m.설치물종류[t.종류].한적에 ? 거리(자리(a), t.자리) - 거리(자리(b), t.자리) : 남은(a) - 남은(b))).slice(0, m.설치물종류[t.종류].한적에 ? undefined : l.타깃수);
         if (m.설치물종류[t.종류].한적에) {
           const 후보 = 대상들.splice(0);
           const 이번 = new Map();
