@@ -199,6 +199,14 @@ RangeAttackTime 8 · AttackRange 8 인 타입(56종, 모두 `*_MonsterRangeDevil
 - 실측: 지옥 고요한 유적지 4인 1웨이브(유령 15 · 2 · 0.4 / 원거리 악마 5 · 1 · 0.4 / 빨간 악마 3 · 1 · 0.3)는 23번 출현(길 4개라 92마리)이 첫 출현 뒤 8.75초에 끝났어요. 같은 규칙으로 8.5초예요. 1스테이지 소심한 눈사람은 `Delay` 가 1.5 라 예전 "차례대로 1.52초" 와 같아 보였어요
 - 모델: `build-stages.ts` `출현다시매기기` 가 이 순서로 출현을 다시 매기고, 세계 코드는 첫 웨이브에 인원별 쉬는 시간을 쓰지 않아요
 
+## 12. 출현 자리와 세계수 앞 몰림 (12-14 · LEFT-F1-87)
+
+- 출현 자리: `MonsterSpawner.SpawnMonsterServerRPC @175~370` 은 적을 `SpawnPos[spanwposIdx]` 자리(2 안의 NavMesh 점으로 맞춤)에 만들고, 그다음 `MonsterAI.Init(WaypointList[spanwposIdx])` 로 첫 웨이포인트를 목적지로 잡아요. 그래서 적은 출현 자리에서 첫 웨이포인트까지 먼저 걸어요. 길마다 NavMesh agent 종류도 따로예요(`NavMesh.GetSettingsByIndex(spanwposIdx + 2)`)
+- `SpawnPos` 좌표는 장면 값이라 빌드 데이터에 없어요. 실제 플레이 적 표본에서 잰 값을 `spawn-points.json` 에 적었어요. 고요한 유적지(BossRoom4)는 첫 웨이포인트에서 6.5~9.4, 메리 크리스마스(BossRoom3_2)는 1.9 · 9.5 떨어져 있어요. 1스테이지 소심한 눈사람은 실제 플레이로 맞춘 보정 길이라 따로 붙이지 않아요
+- 몰림: 세계수 공격은 마지막 웨이포인트에서 `Rad + 0.3` 안이면 도착(`MonsterAI.OnWayPoint`)이고, 공격(`MonsterAttackAction`)은 다른 적을 보지 않고 `DamageLumikantle(1)` 을 불러요. 몰려서 피해가 늦게 들어가는 규칙은 코드에 없어요. 지옥 4인 실제 표본에서도 세계수 앞 끝점 네 곳에 적이 같은 좌표로 수십 마리씩 겹쳐 서 있었어요
+- 실측: 지옥 고요한 유적지 4인 실제 행동 재현 6회에서 시뮬 세계수가 0 이 되는 시각은 실제보다 평균 2.85초 일렀어요. 출현 자리를 붙인 뒤 평균 +0.17초(절댓값 평균 0.4초)예요. 첫 피해도 3초 이르던 것이 1초 안으로 맞아요
+- 모델: `build-stages.ts` `출현자리붙이기` 가 계산 파일 길 앞에 출현 자리를 붙여요. 자리 후보도 그 길로 다시 만들어 출현 구간 옆 칸이 더해져요
+
 ## 확인 못 한 것
 
 - 슬라임 · 미믹이 소환하는 프리팹(`MonsterAI.DeathSpawns`)의 MonsterTypeData. build.json 에 프리팹의 MonsterAI 필드가 없어서 4절의 짝은 이름으로 짐작한 거예요.
@@ -206,3 +214,4 @@ RangeAttackTime 8 · AttackRange 8 인 타입(56종, 모두 `*_MonsterRangeDevil
 - 보스 스킬이 미뤄질 때 실제 시각. IDLE/MOVE 일 때만 쓰므로 세계수 앞에서 공격 중이면 다음 IDLE 프레임까지 미뤄져요. 보스는 IDLE 이 길어서(AttackTime 1초) 길어야 1초 안쪽으로 짐작해요.
 - 식물이 기절 중에 업그레이드 · 먹이 주기 · 회수되면 기절이 어떻게 되는지(`PlantStatus.Upgrade` · `TryRetrieve` 미확인).
 - `B3_RabbitBossMonsterTypeData` 가 실제 웨이브에 나오는지와 `B4_*_TempMiddleBossMonsterTypeData_6` 이 어느 웨이브에 쓰이는지(MonsterSpawnData → 프리팹 → TypeData 연결이 build.json 에 없음).
+- 출현 자리(`SpawnPos`)를 실제 기록으로 잰 맵은 고요한 유적지 · 메리 크리스마스 둘이에요. 나머지 7개 맵(1스테이지 제외)은 기록이 없어 첫 웨이포인트에서 출발하는 그대로라, 그 맵 시뮬 적은 실제보다 몇 초 일찍 세계수에 닿을 수 있어요. 그 맵을 실제 플레이하면 표본으로 재서 `spawn-points.json` 에 더해요.

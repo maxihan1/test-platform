@@ -61,6 +61,14 @@ export function 출현다시매기기(출현들: readonly 출현[]): 출현[] {
   return [...r, ...출현들.filter((o) => o.종류 === '보스').map((o) => ({ ...o, 간격: 0, 처음초: 보스출현초(r) }))];
 }
 
+/**
+ * 길 앞에 출현 자리를 붙인다. 게임은 적을 출현 자리(MonsterSpawner.SpawnPos)에 만들고 첫 웨이포인트까지 걷게 한다(monster-rules.md 12절).
+ * 계산 파일의 길은 웨이포인트부터라, 붙이지 않으면 시뮬 적이 6.5~9.4칸 앞에서 출발했다(지옥 고요한 유적지 4인 재현 세계수가 평균 3초 일찍 0 · LEFT-F1-87)
+ */
+export function 출현자리붙이기(길: Record<string, 점[]>, 자리들: Record<string, 점> | undefined): Record<string, 점[]> {
+  return Object.fromEntries(Object.entries(길).map(([이름, 점들]) => [이름, 자리들?.[이름] === undefined ? 점들 : [자리들[이름]!, ...점들]]));
+}
+
 const 선분거리 = (p: 점, a: 점, b: 점): number => {
   const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
   const L = dx * dx + dy * dy;
@@ -269,6 +277,8 @@ function 만들기(): void {
   const 막기표 = JSON.parse(readFileSync(join(자료, 'stages/plant-blocking.json'), 'utf8')).장면 as Record<string, { 모양: 막기모양 }[]>;
   // 맵별 BreakTimes(인원수별 쉬는 시간) — 실제 플레이 기록의 쉬는시간을 옮겨 적는다. 없는 맵은 1인 값으로 흘린다
   const 쉬는표 = JSON.parse(readFileSync(join(자료, 'stages/break-times.json'), 'utf8')).장면 as Record<string, number[]>;
+  // 맵별 출현 자리 — 실제 플레이 적 표본에서 잰 것. 없는 맵은 계산 파일 길(첫 웨이포인트부터) 그대로다
+  const 출현표 = JSON.parse(readFileSync(join(자료, 'stages/spawn-points.json'), 'utf8')).장면 as Record<string, Record<string, 점>>;
   // 식물끼리 간격 — 두 미리보기 캡슐(Blaster ColRange 1.4)이 겹치면 못 심는다. 세계 코드 놓을수있나가 이 반경을 쓴다
   // Blaster 의 레벨별 타깃수(1 · 2 · 2 · 3 · 3)는 빌드 ShotNum 이다. 서로 다른 적 수가 아니라 한 적에게 쏘는 발 수다(TargetNum 0 · 세계글고치기 참고)
   const 설치물종류 = { ...W.설치물종류, Blaster: { ...W.설치물종류.Blaster, 한적에: true } };
@@ -317,10 +327,11 @@ function 만들기(): void {
     });
     const 격 = 장면격자[장면];
     if (격 === undefined) throw new Error(`${장면} 격자가 tests/cat/helpers/grid.helper.ts 에 없다`);
-    const 자리후보 = 자리후보만들기(격, A.길, A.지킬것.자리, W.설치물둘레.반경, (막기표[장면] ?? []).map((x) => x.모양), 식물반지름);
-    const 모델: Record<string, unknown> = { ...W, 세계글, 설치물둘레, 설치물종류, 맵: { 파일, 장면, 이름 }, 곳: A.곳, 길: A.길, 지킬것: { ...W.지킬것, 자리: A.지킬것.자리 }, 담당: A.지킬것.자리, 캐릭터: { ...W.캐릭터, 자리: A.캐릭터.자리 }, 재화: { ...W.재화, 시작: A.재화.시작 }, 적종류, 웨이브, 자리후보, ...(쉬는표[장면] ? { 쉬는초인원별: 쉬는표[장면] } : {}) };
+    const 길 = 출현자리붙이기(A.길, 출현표[장면]);
+    const 자리후보 = 자리후보만들기(격, 길, A.지킬것.자리, W.설치물둘레.반경, (막기표[장면] ?? []).map((x) => x.모양), 식물반지름);
+    const 모델: Record<string, unknown> = { ...W, 세계글, 설치물둘레, 설치물종류, 맵: { 파일, 장면, 이름 }, 곳: A.곳, 길, 지킬것: { ...W.지킬것, 자리: A.지킬것.자리 }, 담당: A.지킬것.자리, 캐릭터: { ...W.캐릭터, 자리: A.캐릭터.자리 }, 재화: { ...W.재화, 시작: A.재화.시작 }, 적종류, 웨이브, 자리후보, ...(쉬는표[장면] ? { 쉬는초인원별: 쉬는표[장면] } : {}) };
     for (const k of ['근거_출현', '근거_자리']) delete 모델[k];
-    모델.근거_맵 = `계산 파일 calc/${파일}.json(맵 값) + rules_code2_lumi.json(게임 규칙) · 출현은 게임 출현기처럼 목록을 돌며(SpawnInverval · SpawnDelay) · 끝 피해 0.5/1 · 처치 고기 1 · 자리후보 격자 짝수 칸 중 심기 금지 충돌체(plant-blocking.json)와 안 겹치는 ${자리후보.length}곳 · 적 규칙(공격 간격 · 죽으면 소환 · 보스 식물 기절)은 monster-rules.md`;
+    모델.근거_맵 = `계산 파일 calc/${파일}.json(맵 값) + rules_code2_lumi.json(게임 규칙) · 출현은 게임 출현기처럼 목록을 돌며(SpawnInverval · SpawnDelay)${출현표[장면] ? ' · 길은 출현 자리(spawn-points.json)부터' : ''} · 끝 피해 0.5/1 · 처치 고기 1 · 자리후보 격자 짝수 칸 중 심기 금지 충돌체(plant-blocking.json)와 안 겹치는 ${자리후보.length}곳 · 적 규칙(공격 간격 · 죽으면 소환 · 보스 식물 기절)은 monster-rules.md`;
     writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델 }));
     const 수 = 웨이브.map((w) => w.출현.reduce((a, o) => a + o.수, 0));
     console.log(`${이름}(${장면}) 길 ${Object.keys(A.길).length} · 웨이브 ${웨이브.length} · 적 ${수.join('/')} · 자리후보 ${자리후보.length}${못찾은.length > 0 ? ` · 빌드 타입 못 찾음 ${못찾은.join(',')}` : ''}`);
