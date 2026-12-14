@@ -885,7 +885,8 @@ export interface FunQa실행 {
   cleared1P: number | null;
   played: number | null;
   /** 실패 · 중단 뒤 7일 안이고 아직 안 이어받은 측정 — [이어서 측정]으로 완료된 맵 결과를 다시 쓰고 남은 단계만 실행한다 */
-  canResume: boolean;  /** FAILED · STOPPED 이고 부른 사람이 삭제할 수 있다(작성 상세 canDiscard 와 같은 규칙) — [측정 기록]의 [삭제] */
+  canResume: boolean;
+  /** FAILED · STOPPED 이고 부른 사람이 삭제할 수 있다(작성 상세 canDiscard 와 같은 규칙) — [측정 기록]의 [삭제] */
   canDiscard: boolean;
 }
 

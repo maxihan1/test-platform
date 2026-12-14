@@ -152,7 +152,7 @@ export const 펀QA말: Record<string, string> = {
   로그: 'Log',
   '아직 AI 작업 기록이 없습니다': 'No AI activity log yet',
   '측정을 삭제할까요?': 'Delete this measurement?',
-  '측정 #{번호} 을 [측정 기록]에서 삭제합니다. 삭제한 측정은 복원하거나 이어서 측정할 수 없습니다': 'Deletes measurement #{번호} from [Measurement history]. A deleted measurement cannot be restored or resumed',
+  '#{번호} 측정을 [측정 기록]에서 삭제합니다. 삭제한 측정은 복원하거나 이어서 측정할 수 없습니다': 'Deletes measurement #{번호} from [Measurement history]. A deleted measurement cannot be restored or resumed',
   '측정 #{번호} 의 엔진 설계 · 규칙 확인 · 완료된 맵 결과를 다시 쓰고 남은 단계만 실행합니다. 작업 폴더가 남아 있지 않으면 처음부터 실행합니다': 'Reuses the engine design, rule check, and finished map results of measurement #{번호} and runs only the remaining steps. If the work folder is no longer kept, it starts over',
   '신규 측정': 'New measurement',
   'Windows PC 에서 규칙 확인과 실제 플레이까지 합니다': 'Also run the rule check and the actual play on a Windows PC',

@@ -218,7 +218,7 @@ export function FunQaRun({ service }: { service: string }) {
               void 삭제(id);
             }}
           >
-            <p>{t('측정 #{번호} 을 [측정 기록]에서 삭제합니다. 삭제한 측정은 복원하거나 이어서 측정할 수 없습니다', { 번호: 삭제할것 })}</p>
+            <p>{t('#{번호} 측정을 [측정 기록]에서 삭제합니다. 삭제한 측정은 복원하거나 이어서 측정할 수 없습니다', { 번호: 삭제할것 })}</p>
           </확인창>
         )}
         <section className="authoring-panel" aria-label={t('측정 기록')}>
@@ -252,20 +252,20 @@ export function FunQaRun({ service }: { service: string }) {
                           {r.status === 'FAILED' && r.error !== null ? <small className="fq-caveat"> {r.error.split('\n')[0]}</small> : null}
                         </td>
                         <td>{r.requestedByName}</td>
-                        <td>
+                        <td className="fq-run-acts">
                           {r.status === 'DONE' ? <a href={`#/funqa/${String(r.replayOf ?? r.id)}`}>{t('리포트')}</a> : null}
                           {r.canResume ? (
-                            <button type="button" className="btn ghost" disabled={도는 !== undefined || 보내는중} onClick={() => set이을것(r.id)}>
+                            <button type="button" className="btn ghost small" disabled={도는 !== undefined || 보내는중} onClick={() => set이을것(r.id)}>
                               {t('이어서 측정')}
                             </button>
                           ) : null}
                           {r.status === 'FAILED' || r.status === 'STOPPED' ? (
-                            <button type="button" className="btn ghost" aria-expanded={로그열린 === r.id} onClick={() => set로그열린(로그열린 === r.id ? null : r.id)}>
+                            <button type="button" className="btn ghost small" aria-expanded={로그열린 === r.id} onClick={() => set로그열린(로그열린 === r.id ? null : r.id)}>
                               {t('로그')}
                             </button>
                           ) : null}
                           {r.canDiscard ? (
-                            <button type="button" className="btn ghost" disabled={보내는중} onClick={() => set삭제할것(r.id)}>
+                            <button type="button" className="btn ghost small" disabled={보내는중} onClick={() => set삭제할것(r.id)}>
                               {t('삭제')}
                             </button>
                           ) : null}

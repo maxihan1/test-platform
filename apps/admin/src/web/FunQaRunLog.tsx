@@ -11,5 +11,12 @@ export function 측정로그({ service, id }: { service: string; id: number }) {
   if (상세.error !== null) return <Failed error={상세.error} />;
   if (상세.data === null) return <Loading />;
   const log = 상세.data.log ?? [];
-  return log.length === 0 ? <p className="fq-summary">{t('아직 AI 작업 기록이 없습니다')}</p> : <작업기록줄들 log={log} />;
+  // 기록 줄 모양(mon-log)은 작성 상세 모니터의 .mon 아래에만 걸려 있다
+  return log.length === 0 ? (
+    <p className="fq-summary">{t('아직 AI 작업 기록이 없습니다')}</p>
+  ) : (
+    <div className="mon">
+      <작업기록줄들 log={log} />
+    </div>
+  );
 }

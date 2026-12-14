@@ -178,7 +178,7 @@ describe('[Fun QA] › [측정] (도메인/게임-플레이 "fun QA 작성" "화
     const 기록 = within(await screen.findByRole('region', { name: '측정 기록' }));
     expect(기록.getAllByRole('button', { name: '삭제' })).toHaveLength(1);
     fireEvent.click(기록.getByRole('button', { name: '삭제' }));
-    expect(screen.getByText('측정 #5 을 [측정 기록]에서 삭제합니다. 삭제한 측정은 복원하거나 이어서 측정할 수 없습니다')).toBeTruthy();
+    expect(screen.getByText('#5 측정을 [측정 기록]에서 삭제합니다. 삭제한 측정은 복원하거나 이어서 측정할 수 없습니다')).toBeTruthy();
     물음누름('삭제');
     await waitFor(() => expect(삭제한번호).toEqual([5]));
     await waitFor(() => expect(기록.queryByText('#5')).toBeNull());
