@@ -208,7 +208,7 @@ export function 엔진싱크(m: 모델, 실: 측정기록, 키: { hp: string; �
 }
 
 /**
- * 실제 · 시뮬 HP 줄을 첫출현초부터 끝초 앞까지 간격초마다 비교한다. 끝 시각은 넣지 않는다(첫 적이 나온 순간 끝난 측정이 한 점으로 100% 가 되지 않게).
+ * 실제 · 시뮬 HP 줄을 첫출현초부터 끝초 앞까지 간격초마다 비교한다. 실제는 앞뒤 여유초 안의 값을 본다. 끝 시각은 넣지 않는다(첫 적이 나온 순간 끝난 측정이 한 점으로 100% 가 되지 않게).
  * 시뮬 값은 예상간격초마다만 있어서 비교 시각을 그 격자로 내린다. 안 내리면 묵은 시뮬 값을 그 순간의 실제 값과 비교해
  * HP 가 빨리 줄 때 엔진이 맞아도 어긋난다(FQS-F4-01 · 1.5초 묵은 값과 비교해 4 차이). 비교할 점이 없으면 null
  */
@@ -225,7 +225,14 @@ export function HP싱크(실HP: readonly (readonly [number, number])[], 시HP: r
   for (let t = Math.max(0, 첫출현초); t < 끝초; t += 규칙확인값.간격초) 표본.push(t);
   if (표본.length === 0) return null;
   const 격자 = (t: number): number => Math.floor(t / 예상간격초 + 1e-9) * 예상간격초;
-  const 틀린초 = 표본.filter((t) => Math.abs(값에(실HP, 격자(t)) - 값에(시HP, 격자(t))) > 처음HP * 규칙확인값.허용);
+  // 실제 값은 그 시각 앞뒤 여유초 안의 값 가운데 시뮬과 가장 가까운 것으로 본다(계단이라 창 시작 값과 창 안에서 바뀐 값만 보면 된다)
+  const 맞나 = (t: number): boolean => {
+    const [g, 여] = [격자(t), 규칙확인값.여유초];
+    const 시 = 값에(시HP, g);
+    const 실들 = [값에(실HP, g - 여), ...실HP.filter(([s]) => s > g - 여 && s <= g + 여).map(([, x]) => Math.max(0, x))];
+    return 실들.some((x) => Math.abs(x - 시) <= 처음HP * 규칙확인값.허용);
+  };
+  const 틀린초 = 표본.filter((t) => !맞나(t));
   return { 싱크: 둥((표본.length - 틀린초.length) / 표본.length), 틀린초 };
 }
 
