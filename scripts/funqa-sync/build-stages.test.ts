@@ -152,6 +152,38 @@ describe('세계글고치기', () => {
     expect(처치초(true)).toBeLessThan(6);
     expect(처치초(false)).toBeGreaterThan(12);
   });
+  it('웨이브는 마지막 적이 죽고 3초 뒤(시체가 사라져 남은 적 수가 줄 때)에 닫힌다', () => {
+    const 룰 = JSON.parse(readFileSync(new URL('./data/rules_code2_lumi.json', import.meta.url), 'utf8')).모델.세계글 as string;
+    const 본 = JSON.parse(readFileSync(new URL('./data/stages/winter_lumi.json', import.meta.url), 'utf8')).모델 as 모델;
+    const 세 = 세계만들기({ ...본, 세계글: 세계글고치기(룰), 재화: { ...본.재화, 시작: 999 },
+      적종류: { ...본.적종류, 약한: { 이름: '약한', 체력: 1, 속도: 1, 닿으면피해: 0, 끝초당피해: 0.5, 보상: 1 } }, 웨이브: [{ 보스: false, 이름: '시험', 쉬는초: 1, 출현: [{ 종류: '약한', 수: 1, 간격: 0, 길: '왼', 처음초: 0 }] }] } as 모델);
+    expect(세.놓기('Blaster', 6.87, 3.74, true)).toBe(true);
+    let 죽은초 = Infinity;
+    for (let n = 0; n < 300; n += 1) {
+      const t = n / 10;
+      세.흘리기(t, 0, 0);
+      if (n > 10 && 세.적들().length === 0 && 죽은초 === Infinity) 죽은초 = t;
+      if (세.끝내기(t) === '이김') { expect(t - 죽은초).toBeCloseTo(3, 0); return; }
+    }
+    throw new Error('웨이브가 안 닫혔다');
+  });
+  it('키우기도 체력이 80% 아래인 식물은 고기 한 덩이에 체력 1씩 치료부터 하고, 남은 고기는 식물에 쌓여 다 차면 레벨이 오른다', () => {
+    const 룰 = JSON.parse(readFileSync(new URL('./data/rules_code2_lumi.json', import.meta.url), 'utf8')).모델.세계글 as string;
+    const 본 = JSON.parse(readFileSync(new URL('./data/stages/winter_lumi.json', import.meta.url), 'utf8')).모델 as 모델;
+    const 세계 = (지갑: number) => 세계만들기({ ...본, 세계글: 세계글고치기(룰), 재화: { ...본.재화, 시작: 지갑 }, 시작: { 지킬것: 50, 재화: 지갑, 자리: [0, 0], 설치물: [{ 종류: 'Blaster', 레벨: 1, 자리: [6.87, 3.74], 유지: 0.2 }], 떨어진: [], 첫웨이브까지초: 100 } } as 모델);
+    const 키움 = (세: ReturnType<typeof 세계>) => {
+      const 됨 = 세.키우기(세.설치물들()[0]!.번호);
+      const t = 세.설치물들()[0]!;
+      return [됨, t.레벨, t.유지] as const;
+    };
+    expect(키움(세계(4))).toEqual([false, 0, 4]);
+    expect(키움(세계(8))).toEqual([true, 1, 5]);
+    const 세 = 세계(6);
+    expect(키움(세)).toEqual([false, 0, 4]);
+    세.재현줍기(0, 0);
+    세.재현줍기(0, 0);
+    expect(키움(세)).toEqual([true, 1, 5]);
+  });
   it('고칠 자리가 없으면 던진다', () => {
     expect(() => 세계글고치기('다른 세계 코드')).toThrow('고칠 자리');
   });
