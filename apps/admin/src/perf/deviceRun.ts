@@ -219,19 +219,21 @@ async function 단위보내기(s: 도는기기, d: 기기상태, loop: number, u
     ...(farmToken !== undefined && { farmToken }), ...(s.cfg.drive === 'GAME' && { keepGame: d.끊김 ? ('relaunch' as const) : ('attach' as const) }),
     ...(플랫폼 === 'android' && 앱 !== null && d.VISION설치 && { appInstalled: true as const }),
   };
-  // 첫 요청만 싣는다 — 케이스가 도중에 다른 버전을 깔 수 있어 그 뒤로는 kit 이 설치 기록으로 본다
-  d.VISION설치 = false;
   s.보낸것.add(historyId);
   const t0 = Date.now();
   let 답: 단위답;
   try {
     // 프로시저 한도는 케이스 한도의 합이다 — 러너 한도가 kit 이 케이스마다 거는 한도의 합보다 짧으면 러너가 먼저 끊어 kit 정리가 안 돈다 (러너 §5.2 「케이스별 한도」)
-    답 = 답풀기(await 보낸다({
+    const 원답 = await 보낸다({
       ...공통,
       ...(u.procId !== null && { procId: u.procId }),
       cases: u.케이스들.map(({ tcId, params, expected }) => ({ tcId, params, expected })),
       timeoutMs: 기본제한ms(플랫폼) * u.케이스들.length,
-    }));
+    });
+    // 연결이 열린 요청(device 가 온다 — kit 이 빌드 맞추기를 마친 뒤에 남긴다)까지만 싣는다. 테스트 실행기가 거절했거나 닿지 못했으면 다음 요청에 다시 싣는다.
+    // 그 뒤로는 안 싣는다 — 케이스가 도중에 다른 버전을 깔 수 있어 kit 이 설치 기록으로 본다
+    if (원답.device !== undefined) d.VISION설치 = false;
+    답 = 답풀기(원답);
   } finally {
     s.보낸것.delete(historyId);
     await rm(join(artifactsDir(), 'runs', '0', String(historyId)), { recursive: true, force: true }).catch(() => undefined);
