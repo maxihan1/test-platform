@@ -11,7 +11,7 @@ import { 바뀐파일들, 지운말, 치울새파일들 } from './authoring-stat
 import { 끝검사 } from './authoring-gate3.js';
 import { 폰끝검사 } from './authoring-run3-game.js';
 import { type 계정, type 사본, 사본환경, 파일거부사유 } from './authoring-copy.js';
-import { 바뀐틀읽기, 산출물읽기, 화면만다덮음 } from './authoring-upload-reverse.js';
+import { 바뀐틀읽기, 산출물글상한, 산출물읽기, 화면만다덮음 } from './authoring-upload-reverse.js';
 import { 저장본올리기 } from './authoring-screens-keep-io.js';
 import { 기준화면지도, 다덮음사유, 바뀐화면줄 } from './authoring-covered.js';
 import type { 원장 } from './authoring-ledger.js';
@@ -42,8 +42,6 @@ export interface 역방향올리기 {
   /** 사람이 넣은 입력 자료 — 표시할 원본이다 (§3.6 표시) */
   입력자료: 자료[];
 }
-
-const 글상한 = 1024 * 1024;
 
 /** 자식이 거둬진 뒤에 부른다 — 살아 있는 자식이 있으면 아래 검사 뒤에 파일을 바꿔치기한다 */
 export async function 올리기(
@@ -210,7 +208,7 @@ export async function 올리기(
   // 반영 행도 계정을 받아 자식이 케이스에 적을 수 있다 — 비밀번호를 받았으면 늘 본다. 차이 파일은 대조만 쓴다 (§3.6 「★ 역할별 계정」)
   let 역결과: { diffs: 차이[]; 표시: 표시준비물 | null; 남길말: string[] } | null = null;
   if (비밀.length > 0) {
-    const 차이파일 = 것.target === undefined ? { 몸: null } : 산출물읽기(자리, 'diffs.json', 글상한);
+    const 차이파일 = 것.target === undefined ? { 몸: null } : 산출물읽기(자리, 'diffs.json', 산출물글상한);
     if ('사유' in 차이파일) {
       await 손.끝내기(거절(차이파일.사유));
       return;

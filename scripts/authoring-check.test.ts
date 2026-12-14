@@ -265,6 +265,28 @@ describe('실행 마지막 — 업로드를 막는 원장 줄', () => {
     expect(첫출력).toContain('기법 어긋남: BRMO-FN-SAVE-005');
   });
 
+  it('원장이 깨끗해도 돌려 보기 기록이 받아들임 기준을 넘으면 3 이다(BRMO #16840)', async () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'authoring-check-accept-'));
+    const 결과폴더 = join(트리, 'tmp');
+    const 찍은: string[] = [];
+    const 원래 = console.log;
+    console.log = (...a: unknown[]) => void 찍은.push(a.join(' '));
+    try {
+      mkdirSync(join(트리, 'tests', 'x'), { recursive: true });
+      mkdirSync(결과폴더);
+      const 번호들 = Array.from({ length: 12 }, (_, i) => `X-FN-${String(i + 1).padStart(3, '0')}`);
+      for (const t of 번호들) writeFileSync(join(트리, 'tests', 'x', `${t}.spec.ts`), 케이스글.replace("'MKT-FN-105'", `'${t}'`));
+      const suites = 번호들.map((t) => ({ file: `x/${t}.spec.ts`, specs: [{ tests: [{ projectName: 'desktop', status: 'unexpected', results: [{ duration: 5, error: { message: 'TimeoutError: 30000ms' } }] }] }] }));
+      writeFileSync(join(결과폴더, 'gate3-final-1.json'), JSON.stringify({ config: { workers: 1 }, stats: { startTime: '2026-12-14T09:00:00.000Z' }, suites }));
+      expect(await 실행(['마지막', '없음', 'X', 'x'], 트리, { AUTHORING_GATE3_DIR: 결과폴더 })).toBe(3);
+    } finally {
+      console.log = 원래;
+      rmSync(트리, { recursive: true, force: true });
+    }
+    expect(찍은[0]).toMatch(/^\[업로드 막힘\] 1줄/);
+    expect(찍은.join('\n')).toContain('돌려 보기에서 깨지거나 막힌 케이스가 많다 — 돈 케이스 12건 가운데 깨짐 12건');
+  });
+
   it('끝 코드 — 막는 항목이 어긋나면 다른 어긋남보다 앞서 3', () => {
     expect(끝코드([{ 이름: 'a', ok: true, 줄들: [] }])).toBe(0);
     expect(끝코드([{ 이름: 'a', ok: false, 줄들: ['x'] }])).toBe(1);
