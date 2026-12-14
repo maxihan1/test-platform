@@ -206,6 +206,41 @@ describe('파일마다 판정 — 요구사항 없음 · 기획서 변경 예외
     expect(판정.files.every((f) => f.outcome === 'IN_PR')).toBe(true);
     expect(판정.복원).toEqual([]);
   });
+
+  it('PR 에서 제외한 파일의 케이스만 커버하는 요구사항 번호는 기획서 변경에서 빼고 헤더에 싣는다', () => {
+    const 판정 = 파일판정하기({
+      고침,
+      자식출력: 출력,
+      비밀: [],
+      예산넘음: false,
+      재기: (t) => ({ 앞: 케이스글(t), 뒤: t === 'MDA-FN-003' ? 케이스글(t, { 확인: 0 }) : 케이스글(t), 경로: 경로(t) }),
+      바뀐: [경로('MDA-FN-001'), 경로('MDA-FN-003'), 경로('MDA-FN-009')],
+      기획서변경: ['MDA-REQ-001', 'MDA-REQ-003'],
+    });
+    expect(판정.files.map((f) => [f.tcIds[0], f.outcome])).toEqual([
+      ['MDA-FN-001', 'IN_PR'],
+      ['MDA-FN-002', 'IN_PR'],
+      ['MDA-FN-003', 'DROPPED'],
+    ]);
+    expect(판정.기획서변경).toEqual(['MDA-REQ-001']);
+    expect(판정.업로드제외).toEqual(['MDA-REQ-003']);
+    expect(파일판정줄(판정)[0]).toBe('기획서 업로드에서 뺀 요구사항: MDA-REQ-003. PR 에서 제외한 파일의 케이스만 커버해요. 이 번호로 다시 쓴 다른 케이스 파일이 PR 에 남았는지 봐 주세요');
+  });
+
+  it('기획서 변경 번호가 모두 빠지면 기획서 변경이 없는 묶음으로 다시 판정한다', () => {
+    const 판정 = 파일판정하기({
+      고침,
+      자식출력: 출력,
+      비밀: [],
+      예산넘음: false,
+      재기: (t) => ({ 앞: 케이스글(t), 뒤: t === 'MDA-FN-003' ? 케이스글(t, { 확인: 0 }) : 케이스글(t), 경로: 경로(t) }),
+      바뀐: [경로('MDA-FN-001'), 경로('MDA-FN-003'), 경로('MDA-FN-009')],
+      기획서변경: ['MDA-REQ-003'],
+    });
+    expect(판정.files.every((f) => f.outcome === 'DROPPED' && f.why === 'NOT_MEASURED')).toBe(true);
+    expect(판정.기획서변경).toEqual([]);
+    expect(판정.업로드제외).toEqual(['MDA-REQ-003']);
+  });
 });
 
 describe('result.testFix · 되묻기 · 받아들임 · 공용 파일', () => {
