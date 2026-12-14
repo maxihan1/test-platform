@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { type 모델, 세계만들기 } from '@platform/kit/gameplay';
-import { 능력치짝, 막기거리, 맵들, 보스출현초, 세계글고치기, 소환타입, 자리후보만들기, 출현다시매기기, 타입이름 } from './build-stages.js';
+import { 능력치짝, 막기거리, 맵들, 보스출현초, 세계글고치기, 소환타입, 자리후보만들기, 출현다시매기기, 출현자리붙이기, 타입이름 } from './build-stages.js';
 
 describe('출현다시매기기', () => {
   it('길마다 출현 목록을 돌아가며 간격(SpawnInverval)만큼씩 내보내고 한 마리마다 처음초(SpawnDelay)를 기다린다 · 보스는 마지막 일반 출현 24초 뒤다', () => {
@@ -32,6 +32,24 @@ describe('맵 모델', () => {
       const m = JSON.parse(readFileSync(new URL(`./data/stages/${파일}_lumi.json`, import.meta.url), 'utf8')).모델 as 모델;
       expect([파일, m.담당]).toEqual([파일, m.지킬것.자리]);
     }
+  });
+  it('출현 자리를 잰 맵은 길이 출현 자리에서 시작하고 그다음이 계산 파일의 첫 웨이포인트다', () => {
+    const 표 = JSON.parse(readFileSync(new URL('./data/stages/spawn-points.json', import.meta.url), 'utf8')).장면 as Record<string, Record<string, [number, number]>>;
+    for (const [파일, 장면] of 맵들) {
+      const 자리들 = 표[장면];
+      if (자리들 === undefined) continue;
+      const m = JSON.parse(readFileSync(new URL(`./data/stages/${파일}_lumi.json`, import.meta.url), 'utf8')).모델 as 모델;
+      const 계 = JSON.parse(readFileSync(new URL(`./data/stages/calc/${파일}.json`, import.meta.url), 'utf8')).길 as Record<string, [number, number][]>;
+      for (const [길, 자리] of Object.entries(자리들)) expect([파일, 길, m.길[길]!.slice(0, 2)]).toEqual([파일, 길, [자리, 계[길]![0]]]);
+    }
+  });
+});
+
+describe('출현자리붙이기', () => {
+  it('출현 자리가 있는 길만 그 자리를 맨 앞에 붙이고 나머지 길은 그대로 둔다', () => {
+    const 길 = { 길1: [[15.99, 36.82], [37.63, 33.95]] as [number, number][], 길2: [[37.87, 59.04], [34.73, 36.92]] as [number, number][] };
+    expect(출현자리붙이기(길, { 길1: [6.6, 36.8] })).toEqual({ 길1: [[6.6, 36.8], [15.99, 36.82], [37.63, 33.95]], 길2: 길.길2 });
+    expect(출현자리붙이기(길, undefined)).toEqual(길);
   });
 });
 
