@@ -115,12 +115,34 @@ describe.skipIf(연결 === undefined)('fun QA 측정 · 리포트 통로', () =>
     expect(runs.find((x) => x.id === 원래)).toMatchObject({ cleared1P: 1, played: 1 });
   });
 
+  it('측정 목록의 실제 플레이 수는 시뮬이 클리어한 1P 칸만 센다 — 클리어하지 못한 칸을 플레이해도 n/m 이 1P 클리어 칸 수를 넘지 않는다', async () => {
+    const r = 리포트(깸);
+    const 진 = { result: 'fail', reached: 0, hp: [0], sec: 30, why: '1웨이브에서 실패했습니다(마지막으로 읽은 거점 HP 0)' };
+    const 둘 = { ...r, sim: { ...r.sim, cells: r.sim.cells.map((c) => (c.stage === 'stage:Desert@1P' ? { ...c, actual: 진 } : c)) } };
+    const 원래 = await 끝난측정({ result: { funQa: 둘 } });
+    const { runs } = (await app.inject({ method: 'GET', url: `/api/authoring/funqa/runs?service=${접두사}` })).json<{ runs: Record<string, unknown>[] }>();
+    expect(runs.find((x) => x.id === 원래)).toMatchObject({ cleared1P: 1, played: 1 });
+  });
+
   it('측정 목록은 실패한 측정의 이유를 error 로, 이어서 측정할 수 있는지를 canResume 으로 싣는다 — [측정]이 [테스트 작성] 상세로 가지 않고 보인다', async () => {
     const 실패 = await 넣기({ status: 'FAILED', params: 측정 });
     await q("UPDATE authoring_request SET error = '설계 검사를 못 실행했다', finished_at = now() WHERE id = $1", [실패]);
     const 끝 = await 끝난측정();
     const { runs } = (await app.inject({ method: 'GET', url: `/api/authoring/funqa/runs?service=${접두사}` })).json<{ runs: { id: number; error: unknown; canResume: unknown }[] }>();
     expect(runs.map((r) => [r.id, r.error, r.canResume])).toEqual([[끝, null, false], [실패, '설계 검사를 못 실행했다', true]]);
+  });
+
+  it('측정 목록의 canDiscard 는 삭제 통로와 같은 규칙이다 — 내가 건 마지막 FAILED · STOPPED 만 참이고, 이어받은 앞 측정 · 남이 건 측정 · DONE 은 거짓이다', async () => {
+    const 이어받힌 = await 넣기({ status: 'FAILED', params: 측정 });
+    const 이은것 = await 넣기({ kind: 'RERUN', status: 'FAILED', params: 측정, source: 이어받힌 });
+    const 남의것 = await 넣기({ status: 'FAILED', params: 측정 });
+    await q("UPDATE authoring_request SET requested_by = 'xfm-남' WHERE id = $1", [남의것]);
+    const 끝 = await 끝난측정();
+    const 목록 = async () =>
+      (await app.inject({ method: 'GET', url: `/api/authoring/funqa/runs?service=${접두사}` })).json<{ runs: { id: number; canDiscard: unknown }[] }>().runs.map((r) => [r.id, r.canDiscard]);
+    expect(await 목록()).toEqual([[끝, false], [남의것, false], [이은것, true], [이어받힌, false]]);
+    expect((await app.inject({ method: 'POST', url: `/api/authoring/requests/${이은것}/discard?service=${접두사}` })).statusCode).toBe(200);
+    expect(await 목록()).toEqual([[끝, false], [남의것, false]]);
   });
 
   it('번호로 읽으면 가장 늦게 끝난 실제 플레이만 한 측정의 리포트와 작전이 저장된 맵을 준다. 없는 번호 · 다시 플레이 번호는 404 다', async () => {

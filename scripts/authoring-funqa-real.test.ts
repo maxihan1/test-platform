@@ -23,11 +23,11 @@ const 설 = 설계본();
 const 결과 = 맵시뮬(d, 설, 맵, [1, 2]);
 
 describe('실제로 플레이할 칸과 따라갈 입력', () => {
-  it('시뮬이 클리어한 칸을 인원 적은 칸부터 선택한다 — 2P 칸도 들고 진 칸은 빠진다', () => {
+  it('시뮬이 클리어한 칸을 인원 적은 칸부터 먼저, 클리어하지 못한 칸은 그 뒤에 선택한다', () => {
     const 칸들 = 실제할칸들([결과]);
-    expect(칸들.map((c) => [c.맵, c.인원, c.팀.팀.length])).toEqual([[맵, 1, 1], [맵, 2, 2]]);
-    const 진: 맵결과 = { ...결과, 칸들: 결과.칸들.map((c) => ({ ...c, 최선: c.최선 === null ? null : { ...c.최선, 이김: false } })) };
-    expect(실제할칸들([진])).toEqual([]);
+    expect(칸들.map((c) => [c.맵, c.인원, c.팀.팀.length, c.이김])).toEqual([[맵, 1, 1, true], [맵, 2, 2, true]]);
+    const 일P진: 맵결과 = { ...결과, 칸들: 결과.칸들.map((c) => ({ ...c, 최선: c.최선 === null || c.인원 !== 1 ? c.최선 : { ...c.최선, 이김: false } })) };
+    expect(실제할칸들([일P진]).map((c) => [c.인원, c.이김])).toEqual([[2, true], [1, false]]);
   });
 
   it('따라갈 입력은 시뮬과 같은 캐릭터 값 · 작전 변수를 모델에 싣고, 다시 계산도 그 정책 하나만 본다', () => {
@@ -80,6 +80,12 @@ describe('실제로 플레이할 칸과 따라갈 입력', () => {
     expect(저장할작전(작전, 전체)).toEqual(작전);
     expect(Object.keys(저장할작전(작전, 하나)!.maps)).toEqual([`${맵}@1P`]);
     expect(저장할작전(작전, 하나 - 1)).toBeNull();
+  });
+
+  it('상한을 넘으면 시뮬이 클리어하지 못한 칸을 인원과 상관없이 먼저 뺀다 — 클리어한 2P 칸이 클리어하지 못한 1P 칸보다 남는다', () => {
+    const 작전 = 작전만들기(d, 설, 실제할칸들([결과]));
+    const 이P만 = new TextEncoder().encode(JSON.stringify({ world: 작전.world, maps: { [`${맵}@2P`]: 작전.maps[`${맵}@2P`] } })).length;
+    expect(Object.keys(저장할작전(작전, 이P만, new Set([`${맵}@1P`]))!.maps)).toEqual([`${맵}@2P`]);
   });
 });
 
@@ -219,6 +225,23 @@ describe('리포트에 실제 플레이', () => {
     const 못한 = 리포트만들기([결과], 설, [], 'TST', new Map([[`${맵}@1P`, 못함('Windows PC 게임만 실제로 플레이합니다')]]));
     expect(못한.sim?.cells[0]?.actual).toMatchObject({ result: 'none', why: 'Windows PC 게임만 실제로 플레이합니다' });
     expect(못한.caveat?.startsWith('시뮬레이션 결과이고 실제 플레이로 확인하지 않았습니다.')).toBe(true);
+  });
+
+  it('시뮬이 클리어하지 못한 칸도 플레이했으면 주의 첫 문장이 두 종류 칸을 나눠 말하고, 클리어하지 못한 칸은 예측과 같은 웨이브에서 실패한 수를 센다', () => {
+    const 일P진: 맵결과 = { ...결과, 칸들: 결과.칸들.map((c) => ({ ...c, 최선: c.최선 === null || c.인원 !== 1 ? c.최선 : { ...c.최선, 이김: false, 웨이브: c.최선.웨이브.slice(0, -1) } })) };
+    const 넘김 = 일P진.칸들.find((c) => c.인원 === 1)!.최선!.웨이브.length;
+    const 같게진 = { result: 'fail' as const, reached: 넘김, hp: [...Array<number>(넘김).fill(9), 0], sec: 30, why: `${넘김 + 1}웨이브에서 실패했습니다(마지막으로 읽은 거점 HP 0)` };
+    const 깸 = { result: 'clear' as const, reached: 6, hp: [9, 9, 9, 9, 9, 9], sec: 300, why: null };
+    const r = 리포트만들기([일P진], 설, [], 'TST', new Map<string, 시뮬실제>([[`${맵}@1P`, 같게진], [`${맵}@2P`, 깸]]));
+    expect('리포트' in 리포트검사(r, 'TST')).toBe(true);
+    expect(r.sim?.cells.find((c) => c.stage === `${맵}@1P`)).toMatchObject({ reached: 넘김, actual: 같게진 });
+    const 첫 = '시뮬이 클리어한 칸 1곳 · 클리어하지 못한 칸 1곳을 최선 작전으로 실제 한 번 플레이했습니다. 클리어한 칸은 1곳을 클리어했고, 클리어하지 못한 칸은 1곳이 예측과 같은 웨이브에서 실패했습니다. 나머지 칸은 시뮬레이션 결과이고 실제 플레이로 확인하지 않았습니다.';
+    expect(r.caveat?.startsWith(첫)).toBe(true);
+    const 더간 = 실제덧붙이기(r, new Map([[`${맵}@1P`, 깸]]));
+    expect(더간.caveat?.startsWith('시뮬이 클리어한 칸 1곳 · 클리어하지 못한 칸 1곳을 최선 작전으로 실제 한 번 플레이했습니다. 클리어한 칸은 1곳을 클리어했고, 클리어하지 못한 칸은 0곳이 예측과 같은 웨이브에서 실패했습니다.')).toBe(true);
+    expect(더간.caveat?.split('나머지 칸은').length).toBe(2);
+    const 진만 = 리포트만들기([일P진], 설, [], 'TST', new Map<string, 시뮬실제>([[`${맵}@1P`, 같게진]]));
+    expect(진만.caveat?.startsWith('시뮬이 클리어하지 못한 칸 1곳만 최선 작전으로 실제 한 번 플레이했고 그중 1곳이 예측과 같은 웨이브에서 실패했습니다. 나머지 칸은')).toBe(true);
   });
 
   it('실제 플레이만 한 측정은 원래 리포트의 그 칸만 갈아 끼우고 주의 첫 문장을 다시 쓴다. 뒤 문장(시뮬 횟수 · 가정)은 남는다', () => {

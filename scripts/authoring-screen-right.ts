@@ -29,7 +29,9 @@ export { 테스트고침싣는손, 요약되받기 } from './authoring-test-fix.
  */
 export async function 실패trace받기(서버: 서버, 것: { id: number; params?: unknown }, 자료: string): Promise<number> {
   let 받음 = 0;
-  for (const x of [...(화면이맞음읽기(것) ?? []), ...(테스트고침읽기(것)?.cases ?? [])]) {
+  // 남은 Fail 수정은 작성 중 Fail 이라 실행 번호가 없다 — 받을 trace 가 없다
+  const 건들 = [...(화면이맞음읽기(것) ?? []), ...(테스트고침읽기(것)?.cases ?? [])].flatMap((x) => (x.runId === undefined ? [] : [{ ...x, runId: x.runId }]));
+  for (const x of 건들) {
     const 길 = `/authoring/requests/${String(것.id)}/trace?runId=${String(x.runId)}&tcId=${encodeURIComponent(x.tcId)}`;
     const 못받음 = (까닭: string) => console.error(`[작성] ${String(것.id)}번 — RUN ${String(x.runId)} ${x.tcId} 의 실패 trace 를 못 받았다: ${까닭}`);
     try {
@@ -55,7 +57,7 @@ export async function 실패trace받기(서버: 서버, 것: { id: number; param
 }
 
 /** 기획서변경 — 이번에 올린 요구사항 번호(화면이 맞음 · 테스트 수정 묶음). 묶음의 파일 판정과 result.testFix.prdChanged 가 읽는다 */
-type 뒤결과 = { 줄: string[]; 원장: 원장 | { 없음: string }; 기준: 기준결정; 기획서변경?: string[]; 기획서올리기?: () => Promise<string | null> } | { 거절: string; 줄: string[] };
+type 뒤결과 = { 줄: string[]; 원장: 원장 | { 없음: string }; 기준: 기준결정; 기획서변경?: string[]; 기획서올리기?: (번호들: readonly string[]) => Promise<string | null> } | { 거절: string; 줄: string[] };
 
 /**
  * 결과 파일에서 화면이 맞음 번호만 골라 판 자리에 넣는다. 판과 요구(기능 묶음 · 문장 · 근거)가 같은 번호는 고친 것이 아니다 — 서버와 같은 판정(`요구같나`).
@@ -112,11 +114,12 @@ export async function 안옮김뒤(
   const 고친 = 화면대로합치기(앞.items, 읽음.옮긴, 번호들).고친;
   if (고친.length === 0) return 그대로;
   // 반영 요청의 통로는 집을 때 읽은 버전을 준다 — 서버가 그 뒤 사람이 고친 항목을 남기고 화면이 맞음 번호만 덮는다. 못 올리면 까닭
-  const 올리기 = async (): Promise<string | null> => {
+  // 묶음은 파일 판정이 좁힌 번호만 올린다 — PR 에서 제외한 파일의 케이스만 커버하는 번호는 뺀다(authoring-test-fix-files)
+  const 올리기 = async (올릴번호: readonly string[] = 고친): Promise<string | null> => {
     try {
       const 판 = await 지금판읽기(서버, 서비스, 번호);
       if ('까닭' in 판) return `지금 버전을 못 읽었다 (${판.까닭})`;
-      const 합침 = 화면대로합치기(판.items, 읽음.옮긴, 고친);
+      const 합침 = 화면대로합치기(판.items, 읽음.옮긴, 올릴번호);
       const 답 = await 부른다(서버.주소기지, 서버.토큰, 통로(번호, 서비스), { method: 'POST', body: { baseVersion: 앞.version, items: 보낼항목(합침.items) } });
       const 받음 = 답.몸 as { version?: unknown; error?: unknown; detail?: unknown } | null;
       if (답.status === 200 && typeof 받음?.version === 'number') return null;

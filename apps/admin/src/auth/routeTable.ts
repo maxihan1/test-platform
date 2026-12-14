@@ -162,6 +162,9 @@ export const 등급표: Record<string, 표값> = {
   'POST /api/authoring/edits': 작성쓰기,
   // 기획서대로 다시 쓰기 — 케이스 고치기와 같은 무게. 미리 보기(dryRun)도 같은 통로다 (작성-케이스 "★ 기획서대로 다시 쓰기")
   'POST /api/authoring/rewrites': 작성쓰기,
+  // 남은 Fail 수정 — 목록은 버튼 표시라 읽기, 세우기는 작성 요청과 같은 무게 (작성-케이스 "남은 Fail 수정")
+  'GET /api/authoring/held-fail': 작성읽기,
+  'POST /api/authoring/held-fail': 작성쓰기,
   // 결정 목록 — 항목마다 더 드는 권한(반영은 admin · 실행 read · write)은 라우트가 본다 (작성 §7 「결정 목록 통로」 · 인증 §7)
   'GET /api/authoring/decisions': 작성읽기,
   // fun QA 리포트 — 목록 · 상세와 같은 작성 read (작성 §7 GET /api/authoring/funqa)

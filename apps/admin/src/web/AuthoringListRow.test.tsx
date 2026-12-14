@@ -10,7 +10,7 @@ const 줄들: AuthoringListRow[] = [];
 
 vi.mock('./api.js', async () => {
   const 진짜 = await vi.importActual<typeof import('./api.js')>('./api.js');
-  return { ...진짜, api: { authoringRequests: (_s: string, page: number) => Promise.resolve({ items: 줄들, total: 줄들.length, page, pageSize: 50 }) } };
+  return { ...진짜, api: { authoringRequests: (_s: string, page: number) => Promise.resolve({ items: 줄들, total: 줄들.length, page, pageSize: 50 }), getHeldFail: () => Promise.resolve({ cases: [], rest: 0, open: false }) } };
 });
 
 vi.mock('./decideApi.js', () => ({ decideApi: { list: () => Promise.resolve({ prdVersion: 1, count: 0, open: [], items: [], failMore: 0 }) } }));

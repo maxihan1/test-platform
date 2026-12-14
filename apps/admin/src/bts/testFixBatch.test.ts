@@ -46,6 +46,13 @@ describe('테스트 수정 자료의 이슈 글', () => {
     expect(await 이슈글읽기(자리, 'DM-1', 댓글답(댓글들), null)).not.toContain('## 수정 방향');
     expect(await 이슈글읽기(자리, 'DM-1', 댓글답(댓글들))).toContain('## 댓글 1');
   });
+
+  it('봇 번호를 모르면 사람 댓글을 자동 댓글이라 부르지 않는다', async () => {
+    const 글 = await 이슈글읽기(자리, 'DM-1', 댓글답(댓글들), null);
+    expect(글).not.toContain('자동 댓글');
+    expect(글).toContain('## 참고 자료 (이슈 글 · 댓글');
+    expect(글.indexOf('### 댓글 2')).toBeLessThan(글.indexOf('버튼 이름이 바뀌었어요'));
+  });
 });
 
 const 연결 = process.env.DATABASE_URL;

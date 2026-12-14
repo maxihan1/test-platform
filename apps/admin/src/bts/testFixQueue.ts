@@ -73,7 +73,7 @@ export async function 대기열넣기(
       continue;
     }
     if (x.first_run === null || (await 실패한실행(손, Number(x.first_run), x.tc_id)) === null) {
-      기록만.push(`${x.tc_id} — ${x.first_run === null ? '처음 등록한 실행이 삭제됐다' : '처음 등록한 실행에 그 케이스의 실패가 없다'}`);
+      기록만.push(`${x.tc_id} — ${x.first_run === null ? '처음 실패한 실행이 없다(삭제됐거나 작성 결과로 등록해 아직 정식 실행 Fail 이 없다)' : '처음 등록한 실행에 그 케이스의 실패가 없다'}`);
       continue;
     }
     const 줄 = await 손.query(

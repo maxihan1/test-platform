@@ -886,6 +886,8 @@ export interface FunQa실행 {
   played: number | null;
   /** 실패 · 중단 뒤 7일 안이고 아직 안 이어받은 측정 — [이어서 측정]으로 완료된 맵 결과를 다시 쓰고 남은 단계만 실행한다 */
   canResume: boolean;
+  /** FAILED · STOPPED 이고 부른 사람이 삭제할 수 있다(작성 상세 canDiscard 와 같은 규칙) — [측정 기록]의 [삭제] */
+  canDiscard: boolean;
 }
 
 /** 서버 `authoring/funQa.ts` 의 리포트 검사를 지난 값이다 — 모양의 정본은 거기다 */
@@ -1651,6 +1653,12 @@ export const api = {
   getFunQa: (service: string, id?: number) => call<FunQa응답>(`/authoring/funqa?service=${encodeURIComponent(service)}${id === undefined ? '' : `&id=${String(id)}`}`),
   /** fun QA 측정 기록 — 최근 것부터 50개. 진행 중이면 stage 가 지금 단계다 (도메인/작성-통로 §7 `GET /api/authoring/funqa/runs`) */
   listFunQaRuns: (service: string, 리포트만 = false) => call<{ runs: FunQa실행[] }>(`/authoring/funqa/runs?service=${encodeURIComponent(service)}${리포트만 ? '&reports=1' : ''}`),
+
+  /** 누르면 세울 남은 Fail 수정 케이스 · 대상 서버가 달라 다음으로 미룬 수 · 열린 작성이 있는지 (도메인/작성-케이스 "남은 Fail 수정" `GET /api/authoring/held-fail`) */
+  getHeldFail: (service: string) =>
+    call<{ cases: { tcId: string; name: string; reason: string; env: string }[]; rest: number; open: boolean }>(`/authoring/held-fail?service=${encodeURIComponent(service)}`),
+  /** 위 cases 를 다시 수정하는 작성을 세운다. 열린 작성이 있으면 409 AUTHORING_OPEN · 대상이 없으면 409 NO_HELD_FAIL */
+  startHeldFail: (service: string) => call<{ id: number; count: number }>(`/authoring/held-fail?service=${encodeURIComponent(service)}`, json({})),
 
   /** 파일 바이트를 그대로 보낸다. 이름은 본문에 자리가 없어 주소에 싣는다 */
   uploadAuthoringAsset: (service: string, id: number, file: File) =>

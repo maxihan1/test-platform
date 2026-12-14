@@ -415,8 +415,8 @@ export const 작성말: Record<string, string> = {
   '선택한 맵 · 인원마다 시뮬레이션합니다': 'Simulates each selected map and player count',
   '선택한 맵 · 인원마다 시뮬레이션하는 중입니다': 'Simulating each selected map and player count',
   'fun QA 실제 플레이': 'fun QA actual play',
-  '시뮬이 클리어한 칸(맵 × 인원)을 최선 작전으로 Windows PC 에서 한 번 플레이합니다': 'Plays each cell (map × players) the simulation cleared once on a Windows PC with the best plan',
-  '시뮬이 클리어한 칸(맵 × 인원)을 최선 작전으로 Windows PC 에서 플레이하는 중입니다': 'Playing each cell (map × players) the simulation cleared on a Windows PC with the best plan',
+  '칸(맵 × 인원)마다 시뮬 최선 작전으로 Windows PC 에서 한 번 플레이합니다': 'Plays each cell (map × players) once on a Windows PC with the simulation’s best plan',
+  '칸(맵 × 인원)마다 시뮬 최선 작전으로 Windows PC 에서 플레이하는 중입니다': 'Playing each cell (map × players) on a Windows PC with the simulation’s best plan',
   게임플레이: 'Gameplay',
   '스테이지를 플레이합니다': 'Plays the stages',
   '스테이지를 플레이하는 중입니다': 'Playing the stages',
@@ -495,4 +495,12 @@ export const 작성말: Record<string, string> = {
   '케이스와 기록에 비밀번호가 없는지 점검하는 중입니다': 'Checking that no password is in the cases or logs',
   '지침을 읽고 작업을 준비합니다': 'Reads the guidelines and prepares',
   '지침을 읽고 작업을 준비하는 중입니다': 'Reading the guidelines and preparing',
+  // 남은 Fail 수정 (도메인/작성-케이스 "남은 Fail 수정")
+  '남은 Fail 수정 {수}건': 'Fix remaining Fails ({수})',
+  '남은 Fail 케이스 {수}건을 다시 수정합니다': 'Fix {수} remaining Fail cases again',
+  '수정 시작': 'Start fixing',
+  '대상 서버가 다른 케이스 {수}건은 이 작성을 반영한 뒤에 다시 수정합니다': '{수} cases on other target servers are fixed after this one is merged',
+  '반영하지 않은 테스트 작성 요청이 있습니다': 'An authoring request is not merged yet',
+  '케이스마다 그대로 한 번 실행하고, Fail 이면 3차까지 수정합니다. 조건을 지킨 수정은 자동으로 반영하고, 나머지는 목록에서 반영을 선택합니다':
+    'Runs each case once as is and fixes it up to 3 rounds if it fails. Fixes that meet the conditions merge automatically. Merge the rest from the list',
 };

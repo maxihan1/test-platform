@@ -13,6 +13,7 @@ import authoringAgentRoutes from './authoring/agentRoutes.js';
 import authoringAssetRoutes from './authoring/assets.js';
 import authoringEditRoutes from './authoring/edit-routes.js';
 import authoringRewriteRoutes from './authoring/rewrite-routes.js';
+import authoringHeldFixRoutes from './authoring/heldFix.js';
 import authoringDecisionRoutes from './authoring/decisionRoutes.js';
 import authoringFunQaRoutes from './authoring/funQaRoutes.js';
 import authoringPrepRoutes from './authoring/prepRoutes.js';
@@ -83,6 +84,7 @@ export function buildApp(sessionSecret = process.env.SESSION_SECRET ?? '') {
   app.register(authoringAgentRoutes, { prefix: '/api' });
   app.register(authoringEditRoutes, { prefix: '/api' });
   app.register(authoringRewriteRoutes, { prefix: '/api' });
+  app.register(authoringHeldFixRoutes, { prefix: '/api' });
   app.register(authoringDecisionRoutes, { prefix: '/api' });
   app.register(authoringFunQaRoutes, { prefix: '/api' });
   app.register(catalogRoutes, { prefix: '/api' });

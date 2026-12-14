@@ -44,6 +44,8 @@ export type 결정항목 = 머리 &
     | { kind: 'FAIL'; runId: number; tcId: string; reqs: { reqId: string; text: string }[]; verify: string | null; reason: string | null; finishedAt: string | null; autoFix?: 판정자동수정 | null }
     // 게임 시나리오의 설명 안 되는 줄 — BUG 이슈 등록 · EDIT PRD 수정(덮는 요구 하나의 문장을 고친다 · 도메인/게임 §3.10 결정 24 의 5)
     | { kind: 'NOTE'; runId: number; tcId: string; name: string; reqs: { reqId: string; text: string }[]; notes: { statement: string; actual: unknown }[]; finishedAt: string | null }
+    // 작성 결과의 기획서와 다름 — 작성 실행(requestId)이 완료 보고에 실은 케이스. BUG 이슈 등록 · EDIT PRD 수정(NOTE 와 같은 손 · 작성-결정 "작성 결과의 기획서와 다름 판정")
+    | { kind: 'DIFF'; requestId: number; rootId: number; tcId: string; name: string; reqs: { reqId: string; text: string }[]; statement: string; env: string | null; prUrl: string | null; finishedAt: string | null }
     // OBSERVED 는 판정 요청 카드 — 작성 · 실행이 본 현재 동작이 붙은 확인 필요다(도메인/게임 §3.10 결정 34)
     | { kind: 'CHECK'; reqId: string; feature: string; text: string; checkSince: string | null; basis: 'SCREEN' | 'DOCS' | 'OBSERVED' | 'OTHER'; options: { asset: string; quote: string }[]; observed: PrdObserved | null }
     | { kind: 'PRD_CHANGED'; changed: 바뀐요구줄[] | null; added: 바뀐요구줄[] | null; removed: 바뀐요구줄[] | null; scenarios: { id: number; name: string }[] }
