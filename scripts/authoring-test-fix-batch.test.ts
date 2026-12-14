@@ -88,6 +88,31 @@ describe('시간 예산', () => {
     }
   });
 
+  it('브라우저 실행 자리 대기열에 서 있던 간격도 빼고 센다', () => {
+    vi.useFakeTimers();
+    try {
+      const 임시 = mkdtempSync(join(tmpdir(), 'tfb-budget-'));
+      let 지금 = 0;
+      let 섰나 = false;
+      const 예산 = 예산감시({ 시작: 0, 케이스수: 1, 임시, 자리대기: () => 섰나, 지금: () => 지금, 간격ms: 1000 });
+      지금 = 60_000;
+      vi.advanceTimersByTime(1000);
+      섰나 = true;
+      지금 = 150_000;
+      vi.advanceTimersByTime(1000);
+      expect(예산.넘었나()).toBe(false);
+      섰나 = false;
+      지금 = 209_000;
+      vi.advanceTimersByTime(1000);
+      expect(예산.넘었나()).toBe(false);
+      지금 = 211_000;
+      vi.advanceTimersByTime(1000);
+      expect(예산.넘었나()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('임시 자리가 없으면 대기를 적지 않는다', () => {
     expect(() => 대기더하기(undefined, 1000)).not.toThrow();
     expect(() => 대기더하기('/없는/자리', 1000)).not.toThrow();

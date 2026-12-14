@@ -128,7 +128,7 @@ function 나이(경로: string, 지금: number): number {
  * 표 주인 — 다시 부르기 전 빈 표(0) · 죽은 주인 · `낡음` 넘게 안 고친 표는 null.
  * 한 번 부를 때 기다림은 7분 30초 안이라, 그보다 훨씬 오래된 표의 「산 주인」은 같은 번호를 물려받은 다른 프로세스다(자리 파일과 같은 까닭)
  */
-function 표주인(경로: string, 지금: number): number | null {
+export function 표주인(경로: string, 지금: number): number | null {
   try {
     const pid = Number(readFileSync(경로, 'utf8'));
     return Number.isInteger(pid) && pid > 0 && 살았나(pid) && 나이(경로, 지금) <= 낡음 ? pid : null;

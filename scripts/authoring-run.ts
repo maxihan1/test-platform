@@ -28,6 +28,8 @@ import { 요약단어되받기 } from './authoring-words.js';
 import { 거절로, 끝낼상태, 자식제한, 진척누적기, 진척재기, 케이스파일들, 새케이스들 } from './authoring-progress.js';
 import { type 이어하기, 교대하며 } from './authoring-main-handoff.js';
 import { 모니터잇기 } from './authoring-run-monitor.js';
+import { 자리대기 } from './authoring-monitor.js';
+import { 자리폴더 } from './authoring-slot.js';
 import { 거두며스캔, 보류목록 } from './authoring-held.js';
 import { type 박동, 박동손 } from './authoring-heartbeat.js';
 import { type 서비스설정 } from './authoring-token.js';
@@ -402,7 +404,7 @@ async function 사본에서(
   // 기획서 비교하기 · 케이스 세션을 띄우기 직전에 시작 표시를 쓴다 — 그 뒤에 바뀐 해 본 기록만 장치 ② ③ 의 근거다. 한 세션뿐인 작성은 둘 다 그 앞에 쓴다 (§3.6 「★ 앱 배우기」 「시작 표시」)
   const 앱시작 = (탐색?: 탐색단계): void => void (설정.종류 === 'APP' && 게임화면 === undefined && 앱시작적기(자리.자료, 탐색, { ...(맡은요구 === undefined ? {} : { 맡은요구 }), ...(역방향?.화면만 === true ? { 화면만: true } : {}) }));
   // 테스트 수정 묶음은 케이스당 2분(남은 Fail 수정은 3차라 6분) — 넘으면 교대 감시와 같은 끊기로 세션을 끊고 그때까지 한 것으로 판정한다 (도메인/BTS §3.12 "테스트 수정 묶음" 4)
-  const 예산 = 고침 != null && 묶음 ? 예산감시({ 시작: 받은때, 케이스수: 예산케이스수(고침), 임시: 자리.임시 }) : undefined;
+  const 예산 = 고침 != null && 묶음 ? 예산감시({ 시작: 받은때, 케이스수: 예산케이스수(고침), 임시: 자리.임시, 자리대기: () => 자리대기(자리.트리, 자리폴더) !== null }) : undefined;
   const 감 = <T extends { 끊기: AbortSignal }>(x: T): T => 예산?.붙이기(x) ?? x;
   // 메인 AI 는 컨텍스트 60% 에서 같은 폴더의 새 세션으로 바꾼다 — 시작 표시는 첫 세션 앞에만 (작성 §7 「메인 AI 교대」)
   const 한번 = (이어하기: 이어하기 | undefined, 탐색?: 탐색단계) => (앱시작(탐색), 교대하며({
