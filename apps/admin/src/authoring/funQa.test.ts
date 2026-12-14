@@ -1,7 +1,7 @@
 // fun QA 리포트 모양 검사 — 맞는 리포트는 받고 틀린 칸은 고칠 수 있는 까닭으로 거절한다
 import { describe, expect, it } from 'vitest';
 
-import { 리포트검사, 펀QA인가 } from './funQa.js';
+import { 리포트검사, 시뮬근거읽기, 펀QA인가 } from './funQa.js';
 
 const 항목 = (덮을: Record<string, unknown> = {}) => ({
   id: 'CGP-FQ-001', stage: 's1', name: '보스 웨이브 버틴 시간', value: '37초', plays: 2, ai: '보스에서 37초 만에 졌어요',
@@ -78,6 +78,30 @@ describe('리포트검사', () => {
     expect(리포트검사(리포트({ ...배움, reference: [{ stage: 'stage:B@1P', clear: 0.5, plan: 'x' }] }))).toEqual({ 까닭: 'sim.learn — reference 줄은 stage(stages 의 key · 겹치지 않음) · clear(0~1) · plan(1~100자) 다(stage:B@1P)' });
     expect(리포트검사(리포트({ ...배움, rules: [{ ...배움.rules[0], status: 'guess' }] }))).toEqual({ 까닭: 'sim.learn — rules 줄은 map(sim.maps 의 key | null) · text · source(1~300자) · status(code|measured|assumed) 다' });
     expect(리포트검사(리포트({ ...배움, hand: [{ action: '놓기', tries: 1, ok: 2, sec: 6 }] }))).toEqual({ 까닭: 'sim.learn — hand 줄은 action(1~50자) · tries · ok(0 ~ tries 정수) · sec(0 이상) 다' });
+  });
+
+  it('시뮬 근거는 요약 첫 문장과 같은 기준이다 — learn 없으면 map · learn 만 있으면 rules · learn 과 mc 가 있으면 skill', () => {
+    const 맵 = { key: 'stage:A', baseHp: 10, base: null, paths: [] };
+    const 칸 = { stage: 'stage:A@1P', waves: 2, reached: 2, hp: [10, 9], teams: [], plants: [], actions: [], loadouts: [], shared: null };
+    const 배움 = { rules: [], hand: [], maps: [], reference: [] };
+    const 읽기 = (sim: unknown) => {
+      const r = 리포트검사({ summary: '요약', stages: [{ key: 'stage:A@1P', name: 'A 1P', plays: 1000, cleared: 870 }], items: [], ...(sim === undefined ? {} : { sim }) });
+      if (!('리포트' in r)) throw new Error(r.까닭);
+      return 시뮬근거읽기(r.리포트);
+    };
+    const mc = { runs: 1000, wins: 870, waveLoss: [0.1, 0.03] };
+    expect(읽기(undefined)).toBe('map');
+    expect(읽기({ maps: [맵], cells: [{ ...칸, mc }] })).toBe('map');
+    expect(읽기({ maps: [맵], cells: [칸], learn: 배움 })).toBe('rules');
+    expect(읽기({ maps: [맵], cells: [{ ...칸, mc }], learn: 배움 })).toBe('skill');
+    const 상세없이 = (summary: string) => {
+      const r = 리포트검사({ summary, stages: [{ key: 'stage:A@1P', name: 'A 1P', plays: 1000, cleared: 870 }], items: [] });
+      if (!('리포트' in r)) throw new Error(r.까닭);
+      return 시뮬근거읽기(r.리포트);
+    };
+    expect(상세없이('맵 10곳 × 인원 4개(40칸)를 지도 값과 게임 규칙, 측정한 도우미 실력으로 시뮬레이션했습니다.')).toBe('skill');
+    expect(상세없이('맵 10곳 × 인원 4개(40칸)를 지도 값과 게임 규칙으로 시뮬레이션했습니다.')).toBe('rules');
+    expect(상세없이('맵 10곳 × 인원 4개(40칸)를 지도 값으로 시뮬레이션했습니다.')).toBe('map');
   });
 
   it('시뮬 칸의 level · power 를 받는다 — power 는 0 보다 큰 수이거나 null 이다', () => {

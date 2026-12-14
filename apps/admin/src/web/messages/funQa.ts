@@ -28,7 +28,10 @@ export const 펀QA말: Record<string, string> = {
   '완료 {시각}': 'Done {시각}',
   '플레이 {수}회': '{수} plays',
   // 대시보드 fun QA 칸 (리포팅 §8.12 「fun QA」)
-  '게임마다 가장 최근 fun QA 리포트 · 지도 값과 게임 규칙, 측정한 도우미 실력으로 시뮬레이션한 결과': 'Latest fun QA report per game · simulated from the map values, the game rules and the measured helper skill',
+  '게임마다 가장 최근 fun QA 리포트': 'Latest fun QA report per game',
+  '지도 값으로 시뮬레이션한 결과': 'Simulated from the map values',
+  '지도 값과 게임 규칙으로 시뮬레이션한 결과': 'Simulated from the map values and the game rules',
+  '지도 값과 게임 규칙, 측정한 도우미 실력으로 시뮬레이션한 결과': 'Simulated from the map values, the game rules and the measured helper skill',
   'fun QA #{번호}': 'fun QA #{번호}',
   'fun QA 보기 →': 'View fun QA →',
   'fun QA 기록 없음': 'No fun QA yet',

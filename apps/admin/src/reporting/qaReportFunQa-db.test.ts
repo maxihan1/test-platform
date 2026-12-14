@@ -193,7 +193,7 @@ describe.skipIf(연결 === undefined)('fun QA 를 리포트에 넣기', { timeou
 
   it('대시보드 fun QA 칸은 그 게임에서 가장 늦게 끝난 fun QA 하나의 요약과 스테이지 셈만 싣는다', async () => {
     const [칸] = await 펀QA요약읽기([{ id: 게임, prefix: 'XFR', name: 'XFR 게임', kind: 'GAME' }]);
-    expect(칸?.report).toMatchObject({ buildNo: null, finishedAt: '2026-11-28T14:00:00.000Z', summary: '첫 맵은 보스에서 졌어요', plays: 15, items: 2 });
+    expect(칸?.report).toMatchObject({ buildNo: null, finishedAt: '2026-11-28T14:00:00.000Z', summary: '첫 맵은 보스에서 졌어요', plays: 15, items: 2, basis: 'map' });
     expect(칸?.report?.stages[0]).toEqual({ key: 's1', name: '첫 맵', plays: 12, cleared: 0 });
     expect(JSON.stringify(칸)).not.toContain('웨이브 표시');
   });
