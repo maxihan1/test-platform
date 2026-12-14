@@ -8,6 +8,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { 기본세계글, 돌리기 } from '@platform/kit/gameplay';
 
 import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
+import { 작전검사 } from '../apps/admin/src/authoring/funQaPlan.js';
 import { 선택파일, 설계파일 } from './authoring-funqa-design.js';
 import { 규칙확인, 되묻는글 } from './authoring-funqa-learn-flow.js';
 import { type 측정기록, 규칙걸림, 기록들싱크, 쥔재화, 규칙파일, 배움만들기, 손줄들, 손파일, 싱크재기, 엔진싱크, HP싱크, 측정기록읽기, 측정작전만들기, 측정작전쓰기, 측정파일, 측정폴더 } from './authoring-funqa-learn.js';
@@ -77,6 +78,15 @@ describe('측정 작전', () => {
     expect(작전.maps[`${맵}#2`]).toMatchObject({ character: '가' });
     expect(작전.maps[`${맵}#2`]!.follow).not.toEqual(작전.maps[맵]!.follow);
     expect(측정작전만들기(d, 설계본(), 고른)).toEqual(작전);
+  });
+
+  it('맵 키가 길어 두 번째 키가 작전 키 상한(100자)을 넘으면 그 맵은 한 번만 재고 측정 작전 전체는 검사를 통과한다 (끝 검사 지적)', () => {
+    const d = 자료만들기();
+    const 긴 = `stage:${'가'.repeat(93)}`;
+    writeFileSync(join(d, 'game-calc', '긴.json'), JSON.stringify({ ...JSON.parse(readFileSync(join(d, 'game-calc', 'm.json'), 'utf8')), 곳: 긴 }));
+    const 작전 = 측정작전만들기(d, 설계본({ 맵들: { [맵]: 'game-calc/m.json', [긴]: 'game-calc/긴.json' } }), { maps: [맵, 긴], players: [1] });
+    expect(Object.keys(작전.maps)).toEqual([맵, 긴, `${맵}#2`]);
+    expect(작전검사(작전, Infinity)).not.toBeNull();
   });
 
   it('측정 세션 글은 맵마다 두 번이라고 적고, 두 번째 키는 맵 이름 뒤에 몇 번째 측정인지 붙인다', () => {
@@ -286,7 +296,7 @@ describe('규칙 확인 단계', () => {
     expect(JSON.parse(readFileSync(손파일(d), 'utf8'))).toEqual({ 판들: [{ 맵, 행동들: [{ 초: 1, 행동: '놓기', 도착초: 2, 끝초: 4, 됨: true }], 첫여유초: 0 }] });
   });
 
-  it('맵마다 두 번째 측정 기록도 에이전트 폴더로 옮겨 엔진 싱크 · 도우미 실력에 같이 쓴다. 두 번째를 못 하면 첫 번째 하나로 재고 앞 측정의 두 번째 기록은 지운다 (LEFT-F1-90)', async () => {
+  it('맵마다 두 번째 측정 기록도 에이전트 폴더로 옮겨 엔진 싱크 · 도우미 실력에 같이 쓴다. 두 번째를 못 하면 첫 번째 하나로 재고 앞 측정의 두 번째 기록 · 기록 묶음은 지운다 (LEFT-F1-90)', async () => {
     const d = 준비();
     const 둘 = await 규칙확인(손(d, {}, true).o, 고른, [], 검사(d));
     if (!('배움' in 둘)) throw new Error(JSON.stringify(둘));
@@ -296,6 +306,8 @@ describe('규칙 확인 단계', () => {
     const d2 = 준비();
     mkdirSync(join(d2, 측정폴더), { recursive: true });
     writeFileSync(측정파일(d2, 맵, 2), readFileSync(측정파일(d, 맵, 2), 'utf8'));
+    mkdirSync(dirname(기록파일(d2, `${맵}#2`, '확인')), { recursive: true });
+    writeFileSync(기록파일(d2, `${맵}#2`, '확인'), readFileSync(기록파일(d, `${맵}#2`, '확인'), 'utf8'));
     const 하나 = await 규칙확인(손(d2).o, 고른, [], 검사(d2));
     if (!('배움' in 하나)) throw new Error(JSON.stringify(하나));
     expect(existsSync(측정파일(d2, 맵, 2))).toBe(false);

@@ -8,7 +8,7 @@ import type { 시뮬배움 } from '../apps/admin/src/authoring/funQaSim.js';
 import { 규칙확인값 } from './authoring-funqa-check.js';
 import { type 선택, 설계폴더, 읽기 } from './authoring-funqa-design.js';
 import { type 싱크결과, type 측정기록, 배움만들기, 손줄들, 손파일쓰기, 싱크파일, 작전파일, 측정기록읽기, 측정키, 측정파일, 측정폴더 } from './authoring-funqa-learn.js';
-import { 따라갈쓰기, 실제프롬프트, 작전칸들 } from './authoring-funqa-real.js';
+import { 기록파일, 따라갈쓰기, 실제프롬프트, 작전칸들 } from './authoring-funqa-real.js';
 import type { 흐름손 } from './authoring-funqa.js';
 import { 게임자리 } from './authoring-game.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
@@ -38,6 +38,8 @@ export async function 규칙확인<R>(o: 흐름손<R>, 고른: 선택, 맵이름
   if (작전 === null) return 못함(`측정 작전을 만들지 못했습니다${작전걸림.length > 0 ? `: ${작전걸림[0]}` : ''}`);
   let 해시들: Map<string, string>;
   try {
+    // 측정 작전은 같은 설계면 같은 작전이라 앞 측정(이어서 측정)의 기록 묶음이 해시 검사를 통과한다 — 이번 측정 기록만 쓰게 지운다(끝 검사 지적)
+    for (const 키 of Object.keys(작전.maps)) rmSync(기록파일(o.자료, 키, '확인'), { force: true });
     해시들 = 따라갈쓰기(o.자료, 작전, o.자식, '확인');
   } catch (e) {
     return 못함(`규칙 확인 측정을 준비하지 못했습니다: ${까닭(e)}`);
