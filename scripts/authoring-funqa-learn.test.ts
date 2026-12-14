@@ -10,7 +10,7 @@ import { 기본세계글, 돌리기 } from '@platform/kit/gameplay';
 import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
 import { 선택파일, 설계파일 } from './authoring-funqa-design.js';
 import { 규칙확인, 되묻는글 } from './authoring-funqa-learn-flow.js';
-import { type 측정기록, 규칙걸림, 쥔재화, 규칙파일, 배움만들기, 손줄들, 손파일, 싱크재기, 엔진싱크, HP싱크, 측정기록읽기, 측정작전만들기, 측정작전쓰기, 측정파일, 측정폴더 } from './authoring-funqa-learn.js';
+import { type 측정기록, 규칙걸림, 쥔재화, 재현재화, 규칙파일, 배움만들기, 손줄들, 손파일, 싱크재기, 엔진싱크, HP싱크, 측정기록읽기, 측정작전만들기, 측정작전쓰기, 측정파일, 측정폴더 } from './authoring-funqa-learn.js';
 import { 기록파일, 따라갈파일 } from './authoring-funqa-real.js';
 import type { 흐름손 } from './authoring-funqa.js';
 import { 리포트만들기 } from './authoring-funqa-report.js';
@@ -172,6 +172,20 @@ describe('쥔재화', () => {
     expect(쥔재화(변화, 0, 'MeatNum', { 초: 6, 행동: '키우기', 도착초: 9, 끝초: 10 })).toBe(10);
     expect(쥔재화(변화, 0, 'MeatNum', { 초: 5.5, 행동: '키우기', 도착초: 6, 끝초: 6.5 })).toBe(10);
     expect(쥔재화(변화, 0, 'MeatNum', { 초: 1, 행동: '놓기', 도착초: 2, 끝초: 3 })).toBeUndefined();
+  });
+});
+
+describe('재현재화', () => {
+  const 때 = (초: number): string => new Date(초 * 1000).toISOString();
+  const 변화: 측정기록['변화'] = [
+    { seq: 1, prop: 'P.MeatNum', value: 30, before: 20, occurredAt: 때(5) },
+    { seq: 2, prop: 'P.MeatNum', value: 25, before: 30, occurredAt: 때(12) },
+  ];
+  it('재화를 쓰는 행동이면 쥔 재화를 싣고, 안 된 키우기는 그동안 재화가 안 줄었을 때만 닿지 않은 것으로 본다 (FQS-F4-02 굶어 사라진 식물 "이미 레벨 5")', () => {
+    expect(재현재화(변화, 0, 'MeatNum', { 초: 6, 행동: '키우기', 됨: false, 도착초: 8, 끝초: 9 })).toEqual({ 재화: 30, 닿음: false });
+    expect(재현재화(변화, 0, 'MeatNum', { 초: 10, 행동: '키우기', 됨: false, 도착초: 11, 끝초: 12 })).toEqual({ 재화: 30 });
+    expect(재현재화(변화, 0, 'MeatNum', { 초: 6, 행동: '키우기', 됨: true, 도착초: 8, 끝초: 9 })).toEqual({ 재화: 30 });
+    expect(재현재화(변화, 0, 'MeatNum', { 초: 6, 행동: '공격', 됨: false, 도착초: 8, 끝초: 9 })).toEqual({});
   });
 });
 

@@ -154,10 +154,27 @@ const 구간글 = (들: readonly number[]): string => {
  */
 export function 쥔재화(변화: 측정기록['변화'], 시작때: number, 이름: string, x: 행동): number | undefined {
   const 초 = (iso: string): number => (Date.parse(iso) - 시작때) / 1000;
-  const 줄 = 변화.filter((c) => c.prop.includes(이름));
-  const 첫내림 = 줄.find((c) => c.before !== null && c.value < c.before && 초(c.occurredAt) >= x.초 && 초(c.occurredAt) <= (x.끝초 ?? x.초) + 1);
+  const 첫내림 = 재화첫내림(변화, 시작때, 이름, x);
   if (첫내림 !== undefined) return 첫내림.before!;
-  return 줄.filter((c) => 초(c.occurredAt) <= (x.도착초 ?? x.초)).at(-1)?.value;
+  return 변화.filter((c) => c.prop.includes(이름) && 초(c.occurredAt) <= (x.도착초 ?? x.초)).at(-1)?.value;
+}
+
+/**
+ * 재현에 실을 재화 — 재화를 쓰는 행동이면 그 직전에 실제로 쥔 재화(재현 지갑이 줍기 어림으로 모자라지 않게 · kit 재현할일)와, 안 된 키우기가 식물에 닿았나.
+ * 안 된 키우기는 재화가 실제로 줄었을 때만 닿은 것으로 본다. F4-02 메리 크리스마스 011154 342초: 도우미가 도착했을 때 식물은 굶어 사라졌고
+ * "이미 레벨 5" 로 C 를 안 눌렀는데, 재현은 닿은 키우기로 보고 그 식물을 키워 살려 냈다
+ */
+export function 재현재화(변화: 측정기록['변화'], 시작때: number, 이름: string, x: 행동): { 재화?: number; 닿음?: false } {
+  if (!['놓기', '키우기', '먹이'].includes(x.행동)) return {};
+  const v = 쥔재화(변화, 시작때, 이름, x);
+  const 안냄 = x.행동 === '키우기' && x.됨 === false && 재화첫내림(변화, 시작때, 이름, x) === undefined;
+  return { ...(v === undefined ? {} : { 재화: v }), ...(안냄 ? { 닿음: false as const } : {}) };
+}
+
+/** 행동 동안(시작부터 끝 + 1초) 재화가 처음 준 변화 — 없으면 undefined */
+function 재화첫내림(변화: 측정기록['변화'], 시작때: number, 이름: string, x: 행동): 측정기록['변화'][number] | undefined {
+  const 초 = (iso: string): number => (Date.parse(iso) - 시작때) / 1000;
+  return 변화.find((c) => c.prop.includes(이름) && c.before !== null && c.value < c.before && 초(c.occurredAt) >= x.초 && 초(c.occurredAt) <= (x.끝초 ?? x.초) + 1);
 }
 
 /**
@@ -177,11 +194,8 @@ export function 엔진싱크(m: 모델, 실: 측정기록, 키: { hp: string; �
   const 처음HP = m.지킬것.체력;
   const 실HP = 실.변화.filter((c) => c.prop.includes(키.hp)).map((c) => [초(c.occurredAt) - 당김, c.value] as const);
   const s = (v: number | undefined): number | undefined => (v === undefined ? undefined : Math.max(0, v - 당김));
-  // 재화 키가 있으면 재화를 쓰는 행동에 실제 쥔 재화를 실어 재현 지갑이 줍기 어림으로 모자라지 않게 한다(kit 재현할일)
-  const 쥔 = (x: 행동): { 재화?: number } => {
-    const v = 키.재화 === undefined || !['놓기', '키우기', '먹이'].includes(x.행동) ? undefined : 쥔재화(실.변화, 시작때, 키.재화, x);
-    return v === undefined ? {} : { 재화: v };
-  };
+  // 재화 키가 있으면 재화를 쓰는 행동에 실제 쥔 재화와 키우기가 닿았나를 싣는다(재현재화)
+  const 쥔 = (x: 행동): { 재화?: number; 닿음?: false } => (키.재화 === undefined ? {} : 재현재화(실.변화, 시작때, 키.재화, x));
   const 재현: 행동[] = 실.기록.행동기록.map((x) => ({ ...x, ...쥔(x), 초: s(x.초)!, ...(x.시작초 === undefined ? {} : { 시작초: s(x.시작초) }), ...(x.도착초 === undefined ? {} : { 도착초: s(x.도착초) }), ...(x.끝초 === undefined ? {} : { 끝초: s(x.끝초) }) }));
   // 예상 값에 거점 HP 를 싣게 볼값 이름을 하나 준다 — 지도가 연결을 안 적은 게임도 비교한다
   const 볼 = m.볼값연결.지킬것 ?? '지킬것';
