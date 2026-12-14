@@ -25,6 +25,12 @@ export const 맵들 = [
 
 // 1스테이지 실제 기록(real-out8~10)으로 맞춘 것: 첫 출현은 웨이브 시작 1.5초 뒤
 const 첫출현초 = 1.5;
+/**
+ * 계산 파일 길보다 앞에서 적이 나오는 맵의 실제 출현 자리 — 길 이름별로 앞에 붙인다.
+ * 메리 크리스마스는 빌드 길 막기 상자(Lane PathBlock) 끝에서 나오고, 화분 표적 측정(FQS-F4-02)에서 적이 (23.98,4.09) · (17.78,41.87) 에 처음 보였다
+ * ponytail: 근거가 있는 맵만 적는다. 다른 맵도 같은 상자가 있지만 실제 출현 자리를 재지 않아 넣지 않았다(가을 2 · 해변 2 는 길이 크게 늘어난다)
+ */
+const 길시작표: Record<string, Record<string, 점>> = { BossRoom3_2: { 하나: [23.92, 2.42], 둘: [18.45, 43.07] } };
 /** Blaster 미리보기 캡슐 반지름(빌드 PlantTypeData BlasterType ColRange 1.4) — 자리 후보는 쌍둥이 꽃 기준이다 */
 const 식물반지름 = 1.4;
 /**
@@ -202,8 +208,10 @@ export function 세계글고치기(글: string): string {
     // Blaster 는 한 번에 쏘는 여러 발(ShotNum)을 모두 지금 노리는 적 하나(CurTarget)에 쏜다(BlasterAttackAction AttackCo · PlantAI SpawnAttackOnServer).
     // 맞기 전에 그 적이 죽으면 남은 탄은 옆 적으로 튄다(BlasterProjectile TryBounce). 그래서 한 발씩 다음 적에게 넘긴다
     // ponytail: 튀는 반경 5 는 안 따진다. 사거리 안 다음 적으로 넘긴다. 탄이 멀리 튀어 빗나가는 일이 싱크를 깨면 그때 넣는다
+    // 노리는 적은 화분에서 가장 가까운 적이다(PlantAI.FindTargetServerRPC 가 OverlapSphere 로 모은 적을 Vector3.Distance 로 정렬).
+    // 메리 크리스마스 실제 측정(FQS-F4-02 · CurTarget 88건 중 59건이 가장 가까운 적, 나머지도 1칸 안쪽 차이)과 맞는다. 길 끝에 가까운 적부터 쏘면 6웨이브 실제와 반대로 오른쪽 길 적부터 잡았다
     ['.sort((a, b) => 먼저얼림(a) - 먼저얼림(b) || 남은(a) - 남은(b)).slice(0, l.타깃수);',
-      `.sort((a, b) => 먼저얼림(a) - 먼저얼림(b) || 남은(a) - 남은(b)).slice(0, m.설치물종류[t.종류].한적에 ? undefined : l.타깃수);
+      `.sort((a, b) => 먼저얼림(a) - 먼저얼림(b) || (m.설치물종류[t.종류].한적에 ? 거리(자리(a), t.자리) - 거리(자리(b), t.자리) : 남은(a) - 남은(b))).slice(0, m.설치물종류[t.종류].한적에 ? undefined : l.타깃수);
         if (m.설치물종류[t.종류].한적에) {
           const 후보 = 대상들.splice(0);
           const 이번 = new Map();
@@ -317,8 +325,10 @@ function 만들기(): void {
     });
     const 격 = 장면격자[장면];
     if (격 === undefined) throw new Error(`${장면} 격자가 tests/cat/helpers/grid.helper.ts 에 없다`);
-    const 자리후보 = 자리후보만들기(격, A.길, A.지킬것.자리, W.설치물둘레.반경, (막기표[장면] ?? []).map((x) => x.모양), 식물반지름);
-    const 모델: Record<string, unknown> = { ...W, 세계글, 설치물둘레, 설치물종류, 맵: { 파일, 장면, 이름 }, 곳: A.곳, 길: A.길, 지킬것: { ...W.지킬것, 자리: A.지킬것.자리 }, 담당: A.지킬것.자리, 캐릭터: { ...W.캐릭터, 자리: A.캐릭터.자리 }, 재화: { ...W.재화, 시작: A.재화.시작 }, 적종류, 웨이브, 자리후보, ...(쉬는표[장면] ? { 쉬는초인원별: 쉬는표[장면] } : {}) };
+    const 시작 = 길시작표[장면] ?? {};
+    const 길 = Object.fromEntries(Object.entries(A.길).map(([k, 점들]) => [k, 시작[k] === undefined ? 점들 : [시작[k], ...점들]]));
+    const 자리후보 = 자리후보만들기(격, 길, A.지킬것.자리, W.설치물둘레.반경, (막기표[장면] ?? []).map((x) => x.모양), 식물반지름);
+    const 모델: Record<string, unknown> = { ...W, 세계글, 설치물둘레, 설치물종류, 맵: { 파일, 장면, 이름 }, 곳: A.곳, 길, 지킬것: { ...W.지킬것, 자리: A.지킬것.자리 }, 담당: A.지킬것.자리, 캐릭터: { ...W.캐릭터, 자리: A.캐릭터.자리 }, 재화: { ...W.재화, 시작: A.재화.시작 }, 적종류, 웨이브, 자리후보, ...(쉬는표[장면] ? { 쉬는초인원별: 쉬는표[장면] } : {}) };
     for (const k of ['근거_출현', '근거_자리']) delete 모델[k];
     모델.근거_맵 = `계산 파일 calc/${파일}.json(맵 값) + rules_code2_lumi.json(게임 규칙) · 출현은 게임 출현기처럼 목록을 돌며(SpawnInverval · SpawnDelay) · 끝 피해 0.5/1 · 처치 고기 1 · 자리후보 격자 짝수 칸 중 심기 금지 충돌체(plant-blocking.json)와 안 겹치는 ${자리후보.length}곳 · 적 규칙(공격 간격 · 죽으면 소환 · 보스 식물 기절)은 monster-rules.md`;
     writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델 }));
