@@ -8,7 +8,7 @@ import { type 모델, type 시뮬결과, type 행동종류, 돌리기, 첫웨이
 
 import { 장면격자 } from '../../tests/cat/helpers/grid.helper.js';
 import { HP싱크, type 측정기록, 엔진싱크 } from '../authoring-funqa-learn.js';
-import { type 표본행동, 기록표본, 첫여유초 } from './extract-hand.js';
+import { type 표본행동, 기록표본, 서버시계로, 첫여유초 } from './extract-hand.js';
 import { 맵정책, 버린손셈 } from './montecarlo.js';
 import { 격자걷기 } from './walk.js';
 
@@ -68,7 +68,7 @@ function 재기(): void {
   const 퍼 = (v: number): string => `${Math.round(v * 100)}%`;
   const 초글 = (들: readonly number[]): string => (들.length === 0 ? '' : ` · 어긋난 초 ${들.slice(0, 12).map(Math.round).join(' ')}${들.length > 12 ? ' …' : ''}`);
   for (const 파일 of 기록파일들) {
-    const 실 = JSON.parse(readFileSync(파일, 'utf8')) as 실제기록;
+    const 실 = 서버시계로(JSON.parse(readFileSync(파일, 'utf8')) as 실제기록);
     const 예 = 예측싱크(m, 실);
     const 엔 = 엔진싱크(m, 실, { hp: 'Lumikantle', 적: 'MonsterNumber', 재화: 'MeatNum' });
     const 실끝 = `${실.기록.끝 ?? '끝 모름'} ${Math.round(실.기록.걸린초 ?? 0)}초`;

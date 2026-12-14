@@ -32,6 +32,37 @@ export function 버린초달기(들: readonly 행동[], 다시계산: readonly {
 }
 
 /**
+ * 측정 서버 시계 − 게임 PC 시계(초). 행동 시각은 측정 서버(admin 컨테이너) Date.now() 이고 변화 occurredAt 은 VISION PC 의 게임 시각이다.
+ * 놓기 도우미는 고기가 줄어든 것을 보자마자 끝나므로(fast.helper 80ms 간격) 된 놓기마다 끝초 − 그 놓기 동안 고기가 마지막으로 준 시각을 재고 가운데 값을 쓴다. 못 재면 0.
+ * F4-02: 12-13 이후 기록이 모두 2.0~2.4초(PC 시계가 늦다). 재현이 행동을 2초씩 늦게 넣어 세계수 옆 적을 치는 공격이 늦었고, 첫여유초가 2초 짧게 잡혔다
+ */
+export function 시계차(r: 기록파일): number {
+  const 시작때 = r.기록.시작때;
+  if (시작때 === undefined || r.변화 === undefined) return 0;
+  const 앞: Record<string, number> = {};
+  const 내림: number[] = [];
+  for (const c of r.변화) {
+    if (!c.prop.endsWith('MeatNum.Value')) continue;
+    const v = Number(c.value);
+    if (c.prop in 앞 && v < 앞[c.prop]!) 내림.push((Date.parse(c.occurredAt) - 시작때) / 1000);
+    앞[c.prop] = v;
+  }
+  const 차들 = r.기록.행동기록.flatMap((x) => {
+    if (x.행동 !== '놓기' || x.됨 !== true || x.끝초 === undefined) return [];
+    const 끝 = x.끝초;
+    const t = 내림.filter((s) => s >= x.초 && s <= 끝 + 1).at(-1);
+    return t === undefined ? [] : [끝 - t];
+  }).sort((a, b) => a - b);
+  return 차들.length === 0 ? 0 : 둘째자리(차들[Math.floor(차들.length / 2)]!);
+}
+
+/** 변화 occurredAt 을 측정 서버 시계로 옮긴 기록 — 행동 시각과 같은 시계로 비교하게 기록을 읽자마자 한 번 부른다 */
+export function 서버시계로<T extends 기록파일>(r: T): T {
+  const 차 = 시계차(r);
+  return 차 === 0 || r.변화 === undefined ? r : { ...r, 변화: r.변화.map((c) => ({ ...c, occurredAt: new Date(Date.parse(c.occurredAt) + 차 * 1000).toISOString() })) };
+}
+
+/**
  * 첫 행동을 고른 때부터 첫 적이 나오기까지 초(출현기 MonsterNumber 가 처음 0 보다 커진 때) — 못 읽으면 undefined.
  * 시뮬은 고양이가 0초에 첫 행동을 고르니, 실제는 입장 뒤 늦게 붙고 판 시작 다시 계산(F4-03 9초)을 기다린 만큼 준비 시간이 짧다
  */
@@ -77,7 +108,7 @@ function 뽑기(): void {
   const { values: v, positionals: 파일들 } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, cat: { type: 'string' } } });
   const 판들 = 파일들.map((인자) => {
     const [f, 붙인장면] = 인자.split(':') as [string, string | undefined];
-    const r = JSON.parse(readFileSync(f, 'utf8')) as 기록파일;
+    const r = 서버시계로(JSON.parse(readFileSync(f, 'utf8')) as 기록파일);
     const 장면 = 붙인장면 ?? r.맵?.장면 ?? 'BossRoom3';
     const 행동들 = 기록표본(r, 장면);
     const 여유 = 첫여유초(r);
