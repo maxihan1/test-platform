@@ -25,7 +25,7 @@ function 차림(케이스수: number) {
   const 자료 = join(뿌리, 'data');
   for (const 폴더 of [join(트리, 'tests', 'x'), join(트리, 'docs', 'cases'), 결과폴더, 자료]) mkdirSync(폴더, { recursive: true });
   for (let i = 1; i <= 케이스수; i += 1) writeFileSync(join(트리, 'tests', 'x', `${번호(i)}.spec.ts`), 케이스(번호(i)));
-  const 재료: 미리보기재료 = { 트리, 원장사본: '없음', 접두사: 'X', 폴더: 'x', 바뀐: null, 결과폴더, 비밀번호들: [], 피그마토큰: undefined, 팜토큰: undefined };
+  const 재료: 미리보기재료 = { 트리, 원장사본: '없음', 접두사: 'X', 폴더: 'x', 바뀐: null, 결과폴더, 테스트수정: false, 비밀번호들: [], 피그마토큰: undefined, 팜토큰: undefined };
   return { 트리, 결과폴더, 자료, 재료 };
 }
 
@@ -53,6 +53,12 @@ describe('업로드막힘사유들', () => {
     const { 막힘 } = await 업로드막힘사유들(재료);
     expect(막힘).toHaveLength(1);
     expect(막힘[0]).toMatch(/^돌려 보기에서 깨지거나 막힌 케이스가 많다 — 돈 케이스 12건 가운데 깨짐 11건/);
+  });
+
+  it('테스트 수정 묶음은 PR 에서 뺄 케이스를 몰라 받아들임 기준을 안 본다', async () => {
+    const { 결과폴더, 재료 } = 차림(12);
+    기록쓰기(결과폴더, 12, 11);
+    expect((await 업로드막힘사유들({ ...재료, 테스트수정: true })).막힘).toEqual([]);
   });
 
   it('기준 안이면 막지 않고, 돌려 보기 기록이 없으면(첫 실행 전) 아무것도 막지 않는다', async () => {

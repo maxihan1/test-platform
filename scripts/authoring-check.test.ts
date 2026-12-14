@@ -287,6 +287,26 @@ describe('실행 마지막 — 업로드를 막는 원장 줄', () => {
     expect(찍은.join('\n')).toContain('돌려 보기에서 깨지거나 막힌 케이스가 많다 — 돈 케이스 12건 가운데 깨짐 12건');
   });
 
+  it('비밀번호는 업로드가 보내는 파일(목록)에서 찾을 때만 3 이고, 업로드가 안 보내는 산출물에서 찾으면 1 이다', async () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'authoring-check-secret-'));
+    const env = { AUTHORING_GATE3_DIR: 트리, PLATFORM_ACCOUNTS: JSON.stringify([{ loginPassword: 'pw-secret-77' }]) };
+    const 원래 = console.log;
+    console.log = () => undefined;
+    try {
+      mkdirSync(join(트리, 'tests', 'x'), { recursive: true });
+      mkdirSync(join(트리, 'out'));
+      mkdirSync(join(트리, 'docs', 'cases'), { recursive: true });
+      writeFileSync(join(트리, 'out', 'prd.json'), '{"memo":"pw-secret-77"}\n');
+      writeFileSync(join(트리, 'docs', 'cases', 'X.md'), '## 요구사항\n');
+      expect(await 실행(['마지막', '없음', 'X', 'x', 'out'], 트리, env)).toBe(1);
+      writeFileSync(join(트리, 'docs', 'cases', 'X.md'), '## 요구사항\n비밀번호 pw-secret-77\n');
+      expect(await 실행(['마지막', '없음', 'X', 'x', 'out'], 트리, env)).toBe(3);
+    } finally {
+      console.log = 원래;
+      rmSync(트리, { recursive: true, force: true });
+    }
+  });
+
   it('끝 코드 — 막는 항목이 어긋나면 다른 어긋남보다 앞서 3', () => {
     expect(끝코드([{ 이름: 'a', ok: true, 줄들: [] }])).toBe(0);
     expect(끝코드([{ 이름: 'a', ok: false, 줄들: ['x'] }])).toBe(1);

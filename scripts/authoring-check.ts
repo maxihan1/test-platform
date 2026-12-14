@@ -28,7 +28,7 @@ import { 비밀자리들, 파일모으기 } from './authoring-secret-spots.js';
 import { 기준경로들, 바뀐것 } from './authoring-base-list.js';
 import { tsc인자, 앱tsc인자 } from './authoring-typecheck.js';
 import { 모양확인들 } from './authoring-case-shape.js';
-import { 공용파일결과 } from './authoring-check-test-fix.js';
+import { 공용파일결과, 테스트수정환경 } from './authoring-check-test-fix.js';
 import { 작성글검사 } from './authoring-words.js';
 import { 케이스조각들 } from './authoring-proc-pieces.js';
 import { 절검사 } from './authoring-proc-table.js';
@@ -89,8 +89,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   const 자리 = env.AUTHORING_GATE3_DIR || tmpdir();
   const 로그 = (이름: string) => join(자리, `check-${이름}.log`);
   const 결과들: 결과[] = [];
-  // 막음 — 마지막 모드는 업로드가 같은 비밀번호로 거절해 막힘이다. 비밀번호 모드는 찾음이 1 이다(reverse.md)
-  const 비밀검사 = (경로들: string[], 막음 = false): 결과 => {
+  // 올림 — 업로드가 보내는 파일인가. 마지막 모드는 그 파일에서 찾은 비밀번호만 업로드가 거절해 막힘이다. 비밀번호 모드는 찾음이 1 이다(reverse.md)
+  const 비밀검사 = (경로들: string[], 올림: (절대경로: string) => boolean = () => false): 결과 => {
     let 비밀들: string[];
     try {
       비밀들 = 환경비밀번호들(env);
@@ -99,7 +99,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     }
     const { 파일들, 없음 } = 파일모으기(경로들.map((p) => resolve(트리, p)));
     const 찾은 = 비밀자리들(파일들, 비밀들).map((l) => relative(트리, l));
-    return { 이름: '비밀번호 노출 점검', ok: 없음.length === 0 && 찾은.length === 0, 줄들: [...없음.map((p) => `없는 경로 ${relative(트리, p)} — 경로를 바로잡는다`), ...찾은], 머리: 비밀들.length === 0 ? '계정 없음' : undefined, 막힘: 막음 && 찾은.length > 0 };
+    return { 이름: '비밀번호 노출 점검', ok: 없음.length === 0 && 찾은.length === 0, 줄들: [...없음.map((p) => `없는 경로 ${relative(트리, p)} — 경로를 바로잡는다`), ...찾은], 머리: 비밀들.length === 0 ? '계정 없음' : undefined, 막힘: 찾은.some((l) => 올림(resolve(트리, l.replace(/(?::\d+| \(푼 값\))$/, '')))) };
   };
 
   if (모드 === '비밀번호' && 나머지.length > 0) 결과들.push(비밀검사(나머지));
@@ -181,7 +181,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
         return [];
       }
     })();
-    const 미리 = await 업로드막힘사유들({ 트리, 원장사본: 원장 === '없음' ? 원장 : resolve(트리, 원장), 접두사, 폴더, 바뀐: 바뀐 === null || '까닭' in 바뀐 ? null : 바뀐, 결과폴더: env.AUTHORING_GATE3_DIR || undefined, 비밀번호들: 계정비밀번호, 피그마토큰: env.FIGMA_TOKEN, 팜토큰: env.PLATFORM_APPIUM_TOKEN });
+    // 미리 보기가 던져도 나머지 검사 결과는 찍는다 — 못 본 것은 경고로 남긴다
+    const 미리 = await 업로드막힘사유들({ 트리, 원장사본: 원장 === '없음' ? 원장 : resolve(트리, 원장), 접두사, 폴더, 바뀐: 바뀐 === null || '까닭' in 바뀐 ? null : 바뀐, 결과폴더: env.AUTHORING_GATE3_DIR || undefined, 테스트수정: env[테스트수정환경] === '1', 비밀번호들: 계정비밀번호, 피그마토큰: env.FIGMA_TOKEN, 팜토큰: env.PLATFORM_APPIUM_TOKEN }).catch((e: unknown) => ({ 막힘: [], 못봄: [`업로드 미리 보기가 실패해 업로드 막힘을 다 못 봤다 — ${e instanceof Error ? e.message : String(e)}`] }));
     const 막는줄 = [...막는, ...미리.막힘];
     if (막는줄.length > 0) 결과들.unshift({ 이름: '업로드 막힘', ok: false, 막힘: true, 줄들: 막는줄 });
     if (미리.못봄.length > 0) 결과들.push({ 이름: '업로드 미리 보기', ok: true, 경고: true, 줄들: 미리.못봄 });
@@ -260,7 +261,11 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     const 가이드 = join('docs', 'cases', `${접두사}.guide.md`);
     // 역방향 화면 기록도 업로드가 같은 비밀번호로 거절한다 — 원장 사본과 같은 자료 폴더에 있다
     const 화면기록 = 원장 === '없음' ? null : join(dirname(resolve(트리, 원장)), 'screens');
-    결과들.push(비밀검사([`tests/${폴더}`, 표, ...(existsSync(join(트리, 가이드)) ? [가이드] : []), ...(화면기록 !== null && existsSync(화면기록) ? [화면기록] : []), ...더], true));
+    // 업로드가 보내는 것 — 바뀐 tests 파일 · 목록 · 가이드 · 화면 기록 · 차이 파일. 바뀌지 않은 옛 케이스와 산출물은 안 보낸다
+    const 보내는 = new Set([...(바뀐 === null || '까닭' in 바뀐 ? [] : 바뀐), 표, 가이드].map((f) => resolve(트리, f)));
+    const 차이파일 = 원장 === '없음' ? null : join(dirname(resolve(트리, 원장)), 'out', 'diffs.json');
+    const 올림 = (p: string) => 보내는.has(p) || p === 차이파일 || (화면기록 !== null && p.startsWith(`${화면기록}/`));
+    결과들.push(비밀검사([`tests/${폴더}`, 표, ...(existsSync(join(트리, 가이드)) ? [가이드] : []), ...(화면기록 !== null && existsSync(화면기록) ? [화면기록] : []), ...더], 올림));
   } else {
     console.error('쓰는 법: npm run authoring:check -- 마지막 <원장 사본 | 없음> <접두사> <폴더> [더 볼 경로…] | 보조 <케이스 · 화면 파일…> | 비밀번호 <경로…> | 계획 <폴더>');
     return 2;
