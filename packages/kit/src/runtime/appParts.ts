@@ -233,3 +233,16 @@ export async function 움직이는화면에서<값>(driver: AppDriver, 할일: (
     await 네이티브에서(driver, () => driver.updateSettings({ waitForIdleTimeout: 앞 })).catch((err: unknown) => console.error(`[kit] 화면 멈춤 기다림을 되돌리지 못했다: ${err instanceof Error ? err.message : String(err)}`));
   }
 }
+
+/**
+ * 이 구간에서만 지금 앞에 있는 창 말고 다른 창까지 읽는다. UiAutomator2 는 활성 창 하나만 읽어 화면 아래 따로 뜨는 안내(Snackbar)나 길게 눌러 뜨는 이름표(툴팁)를 찾지 못한다.
+ * 설정(enableMultiWindows)은 XPath · 클래스 이름 주소에만 듣는다. `android=new UiSelector()` 는 구간 안에서도 활성 창만 본다. 겹쳐 쓰면 안쪽이 완료될 때 꺼진다
+ */
+export async function 모든창에서<값>(driver: AppDriver, 할일: () => Promise<값>): Promise<값> {
+  await 네이티브에서(driver, () => driver.updateSettings({ enableMultiWindows: true }));
+  try {
+    return await 할일();
+  } finally {
+    await 네이티브에서(driver, () => driver.updateSettings({ enableMultiWindows: false })).catch((err: unknown) => console.error(`[kit] 다른 창 읽기를 끄지 못했다: ${err instanceof Error ? err.message : String(err)}`));
+  }
+}
