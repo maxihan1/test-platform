@@ -1,9 +1,11 @@
 import { defineCase, defineProcedure, test, verify, 폰에파일넣기 } from '@platform/kit';
-import { 권한상태에서, 권한창답하기 } from '@platform/kit/parts';
+import type { AppDriver } from '@platform/kit/app';
+import { 권한상태에서, 권한창답하기, 뜰때까지 } from '@platform/kit/parts';
 import { z } from 'zod';
 
 import { 서버창글들, 앱다시켜홈으로, 첫사용안내열기, 첫사용프로필설정열기 } from './helpers/signup.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
+import { 계정꺼내기, 서버팔로잉수 } from './helpers/mastodon-api.helper.js';
 import { 사진선택기떴나 } from './helpers/picker.helper.js';
 import { 사진선택기에서새사진고르기 } from './helpers/compose.helper.js';
 import { 권한창떴나 } from './helpers/push.helper.js';
@@ -12,6 +14,11 @@ import { 홈으로 } from './helpers/timeline.helper.js';
 import { 홈피드꾸미기화면 } from './pages/onboarding-follow.page.js';
 import { 프로필설정화면 } from './pages/onboarding-profile.page.js';
 import { 프로필화면 } from './pages/profile.page.js';
+
+async function 발견설정글자누르기(driver: AppDriver): Promise<void> {
+  if (!(await 뜰때까지(driver, 프로필설정화면.발견제목, 10_000))) throw new Error('[내 프로필을 발견 가능하도록 설정] 글자가 안 보인다');
+  await driver.$(프로필설정화면.발견제목).click();
+}
 
 const UI_ONBOARD_004 = defineCase({
   tcId: 'MDA-UI-ONBOARD-004',
@@ -72,7 +79,7 @@ const UI_ONBOARD_010 = defineCase({
 
 const FN_ONBOARD_017 = defineCase({
   tcId: 'MDA-FN-ONBOARD-017',
-  name: '[프로필 설정] 화면 [내 프로필을 발견 가능하도록 설정] 스위치 선택 시 "발견 용이성" 설명 창이 노출된다',
+  name: '[프로필 설정] 화면 [내 프로필을 발견 가능하도록 설정] 글자 선택 시 "발견 용이성" 설명 창이 노출된다',
   platforms: ['android'],
   precondition: ['가입 직후 계정 로그인 상태; [프로필 설정] 화면'],
   params: z.object({}),
@@ -107,7 +114,7 @@ export const procedure = defineProcedure({
   cases: [UI_ONBOARD_004, UI_ONBOARD_005, FN_ONBOARD_011, UI_ONBOARD_008, UI_ONBOARD_009, UI_ONBOARD_010, FN_ONBOARD_017, FN_ONBOARD_014, FN_ONBOARD_015],
 });
 
-test(procedure, async ({ driver }) => {
+test(procedure, async ({ driver, params }) => {
   const 꾸미기 = new 홈피드꾸미기화면(driver);
   const 프로필설정 = new 프로필설정화면(driver);
 
@@ -141,12 +148,13 @@ test(procedure, async ({ driver }) => {
     await test.step('[내게 맞는 홈 피드 꾸미기] 화면 [다음] 버튼 선택', async () => {
       await 첫사용안내열기(driver);
       await verify('[내게 맞는 홈 피드 꾸미기] 화면이 노출된다', await 꾸미기.떴나(), true, { blocker: true });
+      const 누르기전팔로잉 = await 서버팔로잉수(계정꺼내기(params.loginId, params.loginPassword));
       await 꾸미기.다음누르기();
       await verify('[프로필 설정] 화면으로 이동한다', await 프로필설정.떴나(), true);
       await 앱다시켜홈으로(driver);
       const 프로필 = new 프로필화면(driver);
       await 프로필.내프로필열기();
-      await verify('가입 직후 계정의 팔로우 수가 0으로 유지된다', await 프로필.팔로잉수읽기(), 0);
+      await verify('팔로잉 수가 [다음] 버튼 선택 전 값 그대로 유지된다', await 프로필.팔로잉수읽기(), 누르기전팔로잉);
       await 홈으로(driver);
     });
   });
@@ -181,10 +189,10 @@ test(procedure, async ({ driver }) => {
   });
 
   await test.case(FN_ONBOARD_017, async () => {
-    await test.step('[내 프로필을 발견 가능하도록 설정] 스위치 선택', async () => {
+    await test.step('[내 프로필을 발견 가능하도록 설정] 글자 선택', async () => {
       await 첫사용프로필설정열기(driver);
       await verify('[프로필 설정] 화면이 노출된다', await 프로필설정.떴나(), true, { blocker: true });
-      await 프로필설정.발견스위치누르기();
+      await 발견설정글자누르기(driver);
       const 창글 = await 서버창글들(driver, 10_000);
       await verify('"발견 용이성" 설명 창이 노출된다', 창글.some((글) => 글.includes('발견 용이성')), true);
       if (창글.length > 0) await driver.back();

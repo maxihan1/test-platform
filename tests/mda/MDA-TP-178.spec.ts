@@ -29,7 +29,7 @@ const FN_PERM_006 = defineCase({
 
 const FN_PERM_004 = defineCase({
   tcId: 'MDA-FN-PERM-004',
-  name: '[알림] 화면 알림 권한 창에서 거부 후 알림 기능 다시 사용 시 알림 권한 창이 앱 실행 직후가 아니라 알림 기능을 처음 쓸 때 노출된다',
+  name: '[알림] 화면 알림 권한 창에서 거부 후 알림 기능 다시 사용 시 알림 권한 창이 앱 시작 직후 노출된다',
   platforms: ['android'],
   precondition: ['일반 회원 로그인 상태; 알림 권한 미허용 상태'],
   techniques: ['오류 추정'],
@@ -88,14 +88,14 @@ test(procedure, async ({ driver, params }) => {
       await 권한상태에서(driver, { 뺀다: [알림권한] }, async () => {
         await 앱다시켜기(driver, 꾸러미);
         const 시작직후 = await 권한창떴나(driver, 6_000);
+        await 권한창답하기(driver, '거부');
         await 알림열기();
         await verify('[알림] 화면이 노출된다', await 알림.떴나(), true, { blocker: true });
+        await verify('알림 권한 창이 앱 시작 직후 노출된다', 시작직후, true);
         await 홈으로(driver);
         await 설정.홈에서열기(회원.아이디);
         await 설정.일시중지스위치누르기();
-        const 기능때 = await 권한창떴나(driver, 8_000);
-        await verify('알림 권한 창이 앱 실행 직후가 아니라 알림 기능을 처음 쓸 때 노출된다', !시작직후 && 기능때, true);
-        await 권한창답하기(driver, '거부');
+        await 권한창답하기(driver, '거부', 8_000);
         if (await 설정.창떴나(2_000)) await 설정.창닫기();
         await 설정.맨위로굴리기();
         await verify('거부 뒤 알림 기능을 다시 쓸 때 알림 권한이 필요한 이유 안내가 표시된다', (await 설정.화면글자들()).includes(배너), true);

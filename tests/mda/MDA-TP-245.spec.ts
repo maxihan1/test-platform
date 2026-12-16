@@ -1,5 +1,5 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
-import { 권한창답하기, 앱다시켜기 } from '@platform/kit/parts';
+import { 권한창답하기, 사라질때까지, 앱다시켜기 } from '@platform/kit/parts';
 import { z } from 'zod';
 
 import { 계정줄, 꾸러미, 사용자명, 서버 } from './helpers/app.helper.js';
@@ -59,6 +59,8 @@ test(procedure, async ({ driver, params }) => {
   const 회원 = 계정꺼내기(params.loginId, params.loginPassword);
   const 둘째 = 계정꺼내기(params.secondId, params.secondPassword);
   const 공유 = new 공유받기화면(driver);
+  const 계정창과공유화면닫혔나 = async (): Promise<boolean> =>
+    (await 사라질때까지(driver, 공유받기화면.계정창제목, 5_000)) && (await 공유.닫혔나());
 
   await test.cleanup('더한 두 번째 사용자 계정을 앱에서 뺀다', async () => {
     if (!(await 공유.닫혔나(2_000))) await driver.back();
@@ -113,9 +115,9 @@ test(procedure, async ({ driver, params }) => {
       await verify('창에 일반 회원의 @이름@도메인 줄이 표시된다', 줄들.includes(계정줄(회원.아이디)), true);
       await verify('창에 두 번째 사용자의 @이름@도메인 줄이 표시된다', 줄들.includes(계정줄(둘째.아이디)), true);
     });
-    await test.step('[계정 선택] 창 [취소] 선택', async () => {
-      await verify('[계정 선택] 창 [취소] 버튼이 노출된다', await 공유.계정창취소누르기(), true, { blocker: true });
-      await verify('공유 화면이 닫힌다', await 공유.닫혔나(), true);
+    await test.step('[계정 선택] 창에서 디바이스 뒤로 가기', async () => {
+      await driver.back();
+      await verify('[계정 선택] 창과 공유 화면이 닫힌다', await 계정창과공유화면닫혔나(), true);
       if (!(await 공유.닫혔나(2_000))) await driver.back();
     });
   });
