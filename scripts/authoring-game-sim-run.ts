@@ -147,6 +147,9 @@ export function 격자걷기(자료: string, m: 모델): { 걷기: 걷는거리;
     if (!섬표.has(열쇠)) 섬표.set(열쇠, 설수있나(g, p));
     return 섬표.get(열쇠)!;
   };
+  // 시뮬 캐릭터가 걷는 동안 따라 가는 꺾임점(걷는 중 자리 둘레 바닥 재화를 줍는다 · kit 걷기시작) — 칸 쌍마다 한 번만 찾고, 양 끝은 그 처음 부른 출발 · 도착이라 빼고 가운데만 준다
+  const 꺾임표 = new Map<string, readonly 점[] | null>();
+  const 꺾임 = (a: 점, b: 점): readonly 점[] | null => { const k = `${Math.floor(a[0])},${Math.floor(a[1])}>${Math.floor(b[0])},${Math.floor(b[1])}`; if (!꺾임표.has(k)) { const r = 길내기(g, a, b); 꺾임표.set(k, '점들' in r ? 곧게펴기(g, r.점들).slice(1, -1) : null); } return 꺾임표.get(k)!; };
   return {
     글: ['걷는 거리는 격자 길찾기', ...맨쌍글(g)].join(' · '),
     걷기: Object.assign((a: 점, b: 점): number => {
@@ -159,7 +162,7 @@ export function 격자걷기(자료: string, m: 모델): { 걷기: 걷는거리;
         표.set(열쇠, d);
       }
       return d;
-    }, { 설수 }),
+    }, { 설수, 길: 꺾임 }),
     // 판에서 손이 같은 길로 걷게 거쳐 갈 점을 낸다(2026-11-29 사용자 — 손이 곧게 가다 막혔다 · kit followWalk). 8방향 격자 길은 비스듬히 가면 칸마다 꺾여 손이 칸마다 멈춘다 — 막힘 없이 곧게 닿는 점까지 건너뛴다
     길: (a, b) => {
       const 열쇠 = `${a.join(',')}>${b.join(',')}`;
@@ -216,7 +219,7 @@ export const 해시 = (글: string): string => createHash('sha256').update(글).
 const 정리 = (v: unknown): unknown =>
   Array.isArray(v) ? v.map(정리) : typeof v === 'object' && v !== null ? Object.fromEntries(Object.keys(v).filter((k) => k !== '근거').sort().map((k) => [k, 정리((v as Record<string, unknown>)[k])])) : v;
 /**
- * 시뮬이 읽는 모델과 맞추기 설정의 해시. 진 뒤 같은 작전인지 본다(authoring-funqa-learn 같은작전). 입력 파일 글은 시뮬과 상관없는 글(출발 물음 · 근거)만 바꿔도 달라져 같은 작전을 되풀이했다(#16192).
+ * 시뮬이 읽는 모델과 맞추기 설정의 해시. 같은 작전인지 본다. 입력 파일 글은 시뮬과 상관없는 글(출발 물음 · 근거)만 바꿔도 달라져 같은 작전을 되풀이했다(#16192).
  * 손 · 세계 글 · 재현 기록은 뺀다. 손은 판마다 다시 재고, 세계 코드는 줄의 세계 해시가 따로 본다. 맞추기 설정(경로 · 범위)은 넣는다. 맞춘 값은 판마다 바뀌지만 무엇을 맞추나는 작전이다
  */
 export const 모델해시 = (m: 모델, 입력: Record<string, unknown>): string => 해시(JSON.stringify(정리({ ...m, 손: undefined, 세계글: undefined, 재현: undefined, 맞추기: 입력.맞추기 })));

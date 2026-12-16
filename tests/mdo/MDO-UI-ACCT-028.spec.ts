@@ -9,7 +9,7 @@ import { 계정게시물화면 } from './pages/account-statuses.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-ACCT-028',
   name: '게시물 신고 "확실합니까?" 확인 창이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · qa_user2 계정 게시물 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

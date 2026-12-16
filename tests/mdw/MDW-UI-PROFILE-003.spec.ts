@@ -1,4 +1,5 @@
 import { defineCase, test, verify } from '@platform/kit';
+import type { Locator, Page } from '@playwright/test';
 import { z } from 'zod';
 
 import { 로그인하기 } from './helpers/login.helper.js';
@@ -24,12 +25,16 @@ test(spec, async ({ page, params }) => {
     await verify('hana_photo 프로필 화면이 노출된다', await 화면.이름.isVisible(), true, { blocker: true });
   });
 
-  await test.step('hana_photo 프로필 화면 진입', async () => {
-
+  await test.step('hana_photo 프로필 화면 진입 후 핸들 버튼 선택', async () => {
     const 이름 = await verify('표시 이름이 노출된다', await 화면.이름.isVisible(), true);
     const 핸들 = await verify('"@hana_photo@mastodon.maxihan.com" 핸들이 노출된다', await 화면.문구('@hana_photo@mastodon.maxihan.com').isVisible(), true);
     const 물음 = await verify('[?] 버튼이 노출된다', await 화면.핸들.isVisible(), true);
-    const 복사 = await verify('[핸들 복사] 버튼이 노출된다', await 화면.핸들복사.isVisible(), true);
+    await 화면.핸들.click();
+    const 복사 = await verify('[핸들 복사] 버튼이 노출된다', await 핸들복사(page).waitFor({ timeout: 10_000 }).then(() => true, () => false), true);
     await verify('표시 이름과 "@hana_photo@mastodon.maxihan.com" · [?] · [핸들 복사]가 노출된다', 이름 && 핸들 && 물음 && 복사, true);
   });
 });
+
+function 핸들복사(page: Page): Locator {
+  return page.getByRole('button', { name: '핸들 복사', exact: true }).first();
+}

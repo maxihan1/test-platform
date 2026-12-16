@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { 게임자료환경 } from './authoring-check-game.js';
 import { 멈춤표시쓰기, 멈춤표시읽기 } from './authoring-game-freeze.js';
 import { 인자읽기, 실행 } from './authoring-game-watch.js';
-import { type 자리, type 표본, 요약, 이름만, 자리묶기, 화면그림인가 } from './authoring-game-watch-report.js';
+import { type 자리, type 표본, 요약, 엔진것가르기, 이름만, 자리묶기, 화면그림인가 } from './authoring-game-watch-report.js';
 
 let 자리들: string[] = [];
 afterEach(() => {
@@ -67,6 +67,33 @@ describe('요약', () => {
     expect(이름만('/Pool/Ghost(Clone)[12]')).toBe('Ghost(Clone)');
     expect([화면그림인가('/BossRoomHudCanvas/Icon(Clone)'), 화면그림인가('/PlayerNameUI(Clone)'), 화면그림인가('/Pool/Ghost(Clone)')]).toEqual([true, true, false]);
     expect(요약([], {}, null)[0]).toContain('한 번도 못 봤다');
+  });
+});
+
+describe('엔진것가르기', () => {
+  const 가른다 = (목록: { name: string; type: string }[]) => 목록.filter((c) => 엔진것가르기(목록)(c.type)).map((c) => c.name);
+
+  it('Unity 는 엔진 본체 · 테스트 SDK · 공식 패키지가 엔진이다 — 게임 코드 Unity.BossRoom.* 를 엔진으로 빼지 않는다(BRMO #16830)', () => {
+    const 목록 = [
+      { name: 'Transform', type: 'UnityEngine.Transform' },
+      { name: 'Image', type: 'UnityEngine.UI.Image' },
+      { name: 'ServerCharacter', type: 'Unity.BossRoom.Gameplay.GameplayObjects.Character.ServerCharacter' },
+      { name: 'NetworkObject', type: 'Unity.Netcode.NetworkObject' },
+      { name: 'Lumikantle', type: 'Lumikantle' },
+      { name: 'ControlCliId', type: 'ControlCli.ControlCliId' },
+      { name: 'TextMeshProUGUI', type: 'TMPro.TextMeshProUGUI' },
+    ];
+    expect(가른다(목록)).toEqual(['Transform', 'Image', 'NetworkObject', 'ControlCliId', 'TextMeshProUGUI']);
+  });
+
+  it('Godot 는 스크립트 경로로 가른다 — res://addons/ 와 내장 클래스는 엔진 · 도구, 그 밖 res:// 는 게임', () => {
+    const 목록 = [
+      { name: 'CharacterBody2D', type: 'CharacterBody2D' },
+      { name: 'player', type: 'res://scripts/player.gd' },
+      { name: 'control_cli', type: 'res://addons/control_cli/control_cli.gd' },
+    ];
+    expect(가른다(목록)).toEqual(['CharacterBody2D', 'control_cli']);
+    expect(가른다([{ name: 'Sprite2D', type: 'Sprite2D' }])).toEqual(['Sprite2D']);
   });
 });
 

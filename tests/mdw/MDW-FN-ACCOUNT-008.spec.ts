@@ -6,7 +6,7 @@ import { 계정설정화면 } from './pages/account-edit.page.js';
 
 export const spec = defineCase({
   tcId: 'MDW-FN-ACCOUNT-008',
-  name: '계정 설정 새 암호 72자로 저장 시 "정상적으로 변경되었습니다!" 문구가 노출된다',
+  name: '계정 설정 새 암호 72자로 저장 시 "계정 정보가 성공적으로 업데이트 되었습니다." 문구가 노출된다',
   precondition: ['일회용 · 암호 변경 계정 로그인 상태'],
   techniques: ['경계값 분석'],
   params: z.object({
@@ -33,7 +33,7 @@ test(spec, async ({ page, params }) => {
     await test.step('새 암호 72자로 저장', async () => {
       시도함 = true;
       await 화면.암호바꾸기(원래, 새암호);
-      await verify('"정상적으로 변경되었습니다!" 문구가 노출된다', await 화면.알림('정상적으로 변경되었습니다!').isVisible(), true);
+      await verify('"계정 정보가 성공적으로 업데이트 되었습니다." 문구가 노출된다', await 화면.알림('계정 정보가 성공적으로 업데이트 되었습니다.').isVisible(), true);
     });
   } finally {
     if (시도함) {

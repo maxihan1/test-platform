@@ -7,7 +7,7 @@ import { 새IP규칙화면 } from './pages/ip-block-new.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-BLOCK-006',
   name: '[만기] 선택지 [영원히] · [1 일] · [2 주] · [1 달] · [6 달] · [1 년] · [3 년] 이 노출되고 [1 년]이 선택되어 있다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

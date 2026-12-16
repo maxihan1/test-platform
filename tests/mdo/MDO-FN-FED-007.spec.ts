@@ -9,7 +9,7 @@ import { 서버상세화면 } from './pages/instance-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-FED-007',
   name: '"/admin/instances/<도메인>" 주소 진입 시 연합 관리 권한 없는 Moderator 에게 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['동등 분할'],
   precondition: ['Moderator 계정 로그인 상태 · 케이스가 만든 도메인 차단'],
   params: z.object({

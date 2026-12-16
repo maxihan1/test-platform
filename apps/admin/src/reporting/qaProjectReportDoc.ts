@@ -262,7 +262,7 @@ export function renderProjectReportHtml(r: 프로젝트리포트응답, format: 
     `<header class="cover">`,
     `  <div><div class="kicker">프로젝트 QA 리포트</div><h1>${안전(제목)}</h1><div class="when">${안전(시각(r.createdAt))} 기준 집계</div></div>`,
     `</header>`,
-    ...첫장(덩이들),
+    ...첫장(덩이들, format === 'HTML'),
   ]);
 }
 

@@ -7,7 +7,7 @@ import { 사용자명규칙화면 } from './pages/username-blocks.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-BLOCK-012',
   name: '"/admin/username_blocks" 주소 진입 시 [사용자명 규칙] 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

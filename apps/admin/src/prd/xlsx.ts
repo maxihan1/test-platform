@@ -32,7 +32,9 @@ const 안덮임바탕 = 'FFFFF1E4';
 function 보류글(held: 보류모양 | undefined, reqId: string): string {
   const 보류 = held === undefined ? null : 줄보류of(held, reqId);
   if (보류 === null) return '미작성';
-  return 보류.미등록.length > 0 ? `보류 — ${보류.미등록.join(' · ')} 계정 미등록` : `보류 — ${보류.등록됨.join(' · ')} 계정 등록됨 · 이어 작성 전`;
+  if (보류.미등록.length > 0) return `보류 — ${보류.미등록.join(' · ')} 계정 미등록`;
+  if (보류.준비 !== undefined && !보류.준비.가이드저장) return '보류 — 준비 경로 없음';
+  return 보류.등록됨.length > 0 ? `보류 — ${보류.등록됨.join(' · ')} 계정 등록됨 · 이어 작성 전` : '보류 — 가이드 저장됨 · 이어 작성 전';
 }
 
 const 판정글 = { PASS: 'Pass', FAIL: 'Fail' } as const;

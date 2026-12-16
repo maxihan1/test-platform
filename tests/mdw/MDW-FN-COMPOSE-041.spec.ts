@@ -8,8 +8,8 @@ import { 작성화면 } from './pages/compose.page.js';
 
 export const spec = defineCase({
   tcId: 'MDW-FN-COMPOSE-041',
-  name: '[설문 추가] 버튼 선택 시 "인용과 투표를 함께 사용할 수 없습니다." 문구가 노출된다',
-  precondition: ['인용 중인 작성 상자'],
+  name: '작성 상자에 투표 추가 후 내 공개 글 [인용] 선택 시 "인용과 투표를 함께 사용할 수 없습니다." 문구가 노출된다',
+  precondition: ['투표를 추가한 작성 상자'],
   params: z.object({
     userId: z.string().describe('일반 회원 아이디').optional().meta({ secret: true, account: '일반 회원' }),
     userPassword: z.string().describe('일반 회원 비밀번호').optional().meta({ secret: true, account: '일반 회원' }),
@@ -32,15 +32,14 @@ test(spec, async ({ page, params }) => {
       await verify('내 공개 글이 노출된다', await 글화면.문구(머리).isVisible(), true, { blocker: true });
     });
 
-    await test.step('내 공개 글 인용 시작', async () => {
-      await 글화면.부스트메뉴열기();
-      await 글화면.메뉴항목선택('인용');
-      await 화면.인용될때까지();
-      await verify('작성 상자에 [인용 취소]가 노출된다', await 화면.인용취소.isVisible(), true, { blocker: true });
+    await test.step('작성 상자에 투표 추가', async () => {
+      await 화면.설문켜기();
+      await verify('투표를 추가한 작성 상자', await 화면.첫옵션.isVisible(), true, { blocker: true });
     });
 
-    await test.step('[설문 추가] 버튼 선택', async () => {
-      await 화면.설문억지로누르기();
+    await test.step('내 공개 글 [인용] 선택', async () => {
+      await 글화면.부스트메뉴열기();
+      await 글화면.메뉴항목선택('인용');
       const 떴다 = await 화면.화면문구('인용과 투표를 함께 사용할 수 없습니다.').waitFor({ timeout: 10_000 }).then(() => true, () => false);
       await verify('"인용과 투표를 함께 사용할 수 없습니다." 문구가 노출된다', 떴다, true);
     });

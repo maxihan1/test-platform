@@ -5,7 +5,8 @@ import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { type 케이스끝, 케이스끝틀 } from '../apps/admin/src/bts/gameFixShared.js';
-import { type 테스트고침요청, 테스트고침읽기 } from './authoring-apply.js';
+import { type 테스트고침요청, 묶음인가, 테스트고침읽기 } from './authoring-test-fix-request.js';
+import type { 묶음판정 } from './authoring-test-fix-files.js';
 import { 내용때 } from './authoring-file-times.js';
 import { type 걸린까닭, type 잴건, 고장줄읽기, 자동병합재기 } from './authoring-fix-measure.js';
 import { type 돌린판, 끝기록꼴, 돌린기록들, 판들읽기 } from './authoring-gate3.js';
@@ -72,12 +73,29 @@ export function 다시돌림글(돌림: 다시돌림): string {
 const 요약상한 = 500;
 
 /**
- * 자식 결과 요약의 `테스트 고침: BTS <키> · … · 고친 곳 <한 줄>`(게임 자동 수정은 `테스트 고침: 게임 · …`) 들에서 고친 곳만 — 이슈 댓글 · 자동 수정 기록에 실린다(tpx-author apply.md §7).
+ * 자식 결과 요약의 `테스트 고침: BTS <키> · … · 고친 곳 <한 줄>`(게임 자동 수정은 `테스트 고침: 게임 · …` · 남은 Fail 수정은 `테스트 고침: 남은 Fail · <tcId> · …`) 들에서 고친 곳만 — 이슈 댓글 · 자동 수정 기록에 실린다(tpx-author apply.md §7).
  * 목록 기호 · 들여쓰기로 적어도 읽는다
  */
 export function 고친곳읽기(자식출력: string): string {
-  const 곳들 = [...자식출력.matchAll(/^[\s>*-]*테스트 고침: (?:BTS|게임) .*?· 고친 곳:?\s*(.+)$/gm)].map((m) => m[1]!.trim()).filter((t) => t !== '');
+  const 곳들 = [...자식출력.matchAll(/^[\s>*-]*테스트 고침: (?:BTS|게임|남은 Fail) .*?· 고친 곳:?\s*(.+)$/gm)].map((m) => m[1]!.trim()).filter((t) => t !== '');
   return 곳들.join(' · ').slice(0, 요약상한);
+}
+
+/**
+ * 묶음의 케이스마다 고친 곳 — 자식 줄 `테스트 고침: BTS <이슈 키> · RUN <runId> · <tcId> · 고친 곳: …` 에서 읽는다. tcId 가 없는 줄은 그 이슈의 케이스에 단다.
+ * 서버가 이슈 댓글에 그 이슈 케이스 것만 싣는다 — 한 줄로 이어 보내면 다른 이슈의 고친 곳까지 실렸다(2026-12-11 MDI 묶음 #16607). 비밀번호가 섞인 줄은 뺀다
+ */
+export function 케이스고친곳읽기(자식출력: string, cases: readonly { tcId: string; issueKey?: string }[], 비밀: readonly string[]): Map<string, string> {
+  const 곳 = new Map<string, string[]>();
+  for (const m of 자식출력.matchAll(/^[\s>*-]*테스트 고침: (?:BTS|남은 Fail) (.*?)· 고친 곳:?\s*(.+)$/gm)) {
+    const 글 = m[2]!.trim();
+    if (글 === '' || 사유거르기(글, 비밀) !== 글) continue;
+    const 조각 = new Set(m[1]!.split(/[\s·`*,]+/)); // 자식이 `MDA-FN-001` · **MDA-FN-001** 로 감싸 적기도 한다
+    const 맞은 = cases.filter((c) => 조각.has(c.tcId));
+    // 한 케이스에 줄이 여럿이면 이어 붙인다 — 덮어쓰면 앞 줄의 수정 내용이 사라진다
+    for (const c of 맞은.length > 0 ? 맞은 : cases.filter((c) => c.issueKey !== undefined && 조각.has(c.issueKey))) 곳.set(c.tcId, [...new Set([...(곳.get(c.tcId) ?? []), 글])]);
+  }
+  return new Map([...곳].map(([t, 글들]) => [t, 글들.join(' · ').slice(0, 300)]));
 }
 
 const 끝들 = ['FIXED', 'FLAKY', 'NOT_FOUND'] as const;
@@ -125,6 +143,8 @@ export function 테스트고침싣는손(
     트리?: string;
     파일: (tcId: string) => Omit<잴건, 'tcId'>;
     바뀐: () => readonly string[] | null;
+    /** 묶음(Issue Bunker 묶음 · 게임 자동 수정)이면 올리기 전에 낸 파일마다 판정과 이 PR 의 기획서 변경 번호 */
+    묶음?: { 판정: 묶음판정; 기획서변경: readonly string[] };
   },
 ): 보고손 {
   return {
@@ -132,10 +152,15 @@ export function 테스트고침싣는손(
     끝내기: (몸) => {
       const 고침 = 테스트고침읽기(것);
       if (몸.status !== 'DONE' || 고침 === null || 고침 === undefined) return 손.끝내기(몸);
-      const { 자식출력, 결과폴더, 비밀, 파일, 바뀐, 트리 } = 재료();
+      const { 자식출력, 결과폴더, 비밀, 파일, 바뀐, 트리, 묶음 } = 재료();
       const 곳 = 고친곳읽기(자식출력);
       const summary = 사유거르기(곳, 비밀) === 곳 ? 곳 : '';
       const 결과 = typeof 몸.result === 'object' && 몸.result !== null ? (몸.result as Record<string, unknown>) : {};
+      if (묶음인가(고침) && 묶음 !== undefined) {
+        const 고친곳 = 케이스고친곳읽기(자식출력, 고침.cases, 비밀);
+        const 판정 = { ...묶음.판정, cases: 묶음.판정.cases.map((c) => (고친곳.has(c.tcId) ? { ...c, fix: 고친곳.get(c.tcId) } : c)) };
+        return 손.끝내기({ ...몸, result: { ...결과, testFix: { summary, ...묶음결과(판정, 묶음.기획서변경, 결과폴더, 트리) } } });
+      }
       const tcIds = [...new Set(고침.cases.map((x) => x.tcId))];
       // 게임 자동 수정은 케이스마다 끝이 있다 — 고친(FIXED) 케이스만 PR 에 들어 반영을 기다리니 그것만 잰다.
       // 끝 줄이 하나도 없으면 칸을 안 싣는다 — 빈 목록이면 서버가 모든 케이스를 「결과에 없음」으로 그만두고 연 PR 째 폐기한다. 칸이 없으면 PR 이 연 고침을 다 반영 대기로 둔다(gameFix.ts)
@@ -147,6 +172,22 @@ export function 테스트고침싣는손(
       const held = 잴것.length === 0 ? (['NOT_MEASURED'] as 걸린까닭[]) : 자동병합재기(잴것.map((tcId) => ({ tcId, ...파일(tcId) })), 자식출력, 바뀐());
       return 손.끝내기({ ...몸, result: { ...결과, testFix: { summary, reruns, autoMerge: held.length === 0, held, ...(cases === undefined ? {} : { cases }) } } });
     },
+  };
+}
+
+/**
+ * 묶음의 result.testFix — 파일마다 판정 · 기획서 변경 · 케이스 끝. autoMerge · held 는 PR 에 든 파일이 있을 때만 싣는다(PR 없이 끝나면 판정할 PR 이 없다).
+ * held 는 PR 에 든 파일의 까닭 모음이고 autoMerge 는 그것과 기획서 변경이 다 빌 때만 true 다 — 서버 결과틀과 같은 규칙 (도메인/BTS §7 "테스트 수정 묶음")
+ */
+function 묶음결과(판정: 묶음판정, 기획서변경: readonly string[], 결과폴더: string, 트리?: string): Record<string, unknown> {
+  const 든 = 판정.files.filter((f) => f.outcome === 'IN_PR');
+  const held = [...new Set(든.flatMap((f) => (f.why === undefined ? [] : [f.why as 걸린까닭])))].sort();
+  return {
+    reruns: 다시돌림세기(결과폴더, 판정.든케이스, 트리).횟수,
+    ...(든.length === 0 ? {} : { autoMerge: held.length === 0 && 기획서변경.length === 0, held }),
+    files: 판정.files,
+    prdChanged: [...기획서변경],
+    cases: 판정.cases,
   };
 }
 
@@ -184,12 +225,15 @@ export async function 요약되받기(
   부르기: (인자고치기: (인자: readonly string[]) => string[], 글: string) => Promise<string>,
 ): Promise<string> {
   const 고침 = 테스트고침읽기(것);
-  const 게임 = 고침?.auto === true;
+  // 끝 줄은 묶음(Issue Bunker 묶음 · 게임 자동 수정)이 케이스마다 싣는다 — 없으면 파일 판정이 그 케이스를 수정을 시도한 것으로 본다
+  const 게임 = 고침 !== null && 고침 !== undefined && 묶음인가(고침);
   if (고침 === null || 고침 === undefined || 세션 === undefined || (!고장단계 && !게임)) return '';
   const tcIds = [...new Set(고침.cases.map((x) => x.tcId))];
   // 게임 자동 수정은 끝 줄이 없는 케이스를(단계와 상관없이 — 없으면 서버가 「다시 돌리니 통과」도 그만둠으로 끝낸다), 고장 내 보기에 들어갔으면 고쳤다면서(FIXED) 고장 줄이 없는 케이스도 짚는다
   const 끝 = 게임 ? new Map(케이스끝들읽기(자식글, tcIds).map((x) => [x.tcId, x.outcome])) : undefined;
-  const 빠진 = tcIds.filter((tcId) => (끝 !== undefined && !끝.has(tcId)) || (고장단계 && (끝?.get(tcId) ?? 'FIXED') === 'FIXED' && 고장줄읽기(자식글, tcId) === undefined));
+  // 남은 Fail 수정은 held 만 뗀 FLAKY 도 고장 내 보기를 한다(authoring-test-fix-files 파일판정하기)
+  const 고장볼끝 = 고침.held === true ? ['FIXED', 'FLAKY'] : ['FIXED'];
+  const 빠진 = tcIds.filter((tcId) => (끝 !== undefined && !끝.has(tcId)) || (고장단계 && 고장볼끝.includes(끝?.get(tcId) ?? 'FIXED') && 고장줄읽기(자식글, tcId) === undefined));
   if (빠진.length === 0) return '';
   const 글 = 흐름풀기(await 부르기((인자) => 되묻기인자(인자, 세션), 되묻기글(빠진, 게임))).글;
   // 고장 내 보기를 안 한 자식이 되물음에 고장 숫자를 지어 적으면 자동 반영이 된다 — 그 줄은 버린다

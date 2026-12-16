@@ -117,7 +117,7 @@ describe('목록의 실행 위치', () => {
   });
 });
 
-describe('결과 화면 — 폰 줄과 Device VISION 기록', () => {
+describe('결과 화면 — 폰 줄과 실패 기록', () => {
   it('폰 연결이 열린 실행은 정보 칸에 폰 한 줄, 맨 아래에 영상 · 로그 · 게임 실패 파일을 둔다', async () => {
     연다(
       결과({
@@ -133,7 +133,7 @@ describe('결과 화면 — 폰 줄과 Device VISION 기록', () => {
     const 폰 = await screen.findByText('SM-S921N · Android 14');
     expect(폰.previousElementSibling?.textContent).toBe('디바이스');
 
-    const 칸 = screen.getByRole('region', { name: 'Device VISION 기록' });
+    const 칸 = screen.getByRole('region', { name: '실패 기록' });
     expect(칸.querySelector('video')?.getAttribute('src')).toBe('/api/runs/77/scenario/farm/screen-1.mp4');
     const 받기 = [...칸.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')]);
     expect(받기).toEqual([
@@ -146,7 +146,7 @@ describe('결과 화면 — 폰 줄과 Device VISION 기록', () => {
     연다(결과());
     await screen.findByText('단계별 결과');
     expect(screen.queryByText('디바이스')).toBeNull();
-    expect(screen.queryByRole('region', { name: 'Device VISION 기록' })).toBeNull();
+    expect(screen.queryByRole('region', { name: '실패 기록' })).toBeNull();
   });
 });
 

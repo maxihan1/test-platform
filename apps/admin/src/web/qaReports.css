@@ -88,6 +88,68 @@
   min-width: 0;
 }
 
+/* 애플리케이션 탭 줄. 넓은 화면에서는 한 줄 표다. 세 줄 카드는 가운데가 비어 한 화면에 여섯 줄만 섰다 */
+.qar-line,
+.qar-head {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.4fr) minmax(100px, 1fr) 64px 72px 150px minmax(110px, auto);
+  align-items: center;
+  gap: 12px;
+}
+
+.qar-head {
+  padding: 8px 14px;
+  font-size: 12px;
+  color: var(--ink-faint);
+  background: var(--well);
+}
+
+.qar-line .qar-meta,
+.qar-head .qar-meta {
+  display: contents;
+}
+
+.qar-time {
+  font-variant-numeric: tabular-nums;
+}
+
+.qar-line > .qar-state {
+  justify-self: end;
+}
+
+@media (max-width: 620px) {
+  .qar-head {
+    display: none;
+  }
+
+  .qar-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 8px;
+  }
+
+  .qar-line > .qar-state {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .qar-line > .qar-kinds,
+  .qar-line > .qar-meta {
+    grid-column: 1 / -1;
+  }
+
+  .qar-line .qar-meta {
+    display: block;
+  }
+
+  .qar-line .qar-meta > span:empty {
+    display: none;
+  }
+
+  .qar-line .qar-meta > span + span::before {
+    content: ' · ';
+  }
+}
+
 .qar-row:hover {
   background: var(--well);
 }
@@ -307,8 +369,7 @@
   resize: vertical;
 }
 
-.qar-edit .hint,
-.qar-sign .hint {
+.qar-edit .hint {
   margin: 0;
 }
 
@@ -439,5 +500,48 @@
 
   .qar-dates input {
     min-height: 44px;
+  }
+}
+
+/* 승인 줄. 문서 아래에 붙고 읽는 동안 화면 바닥에 고정된다 (§8.21 "승인"). 휴대폰은 아래 탭 위에 선다 */
+.qar-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.qar-bar p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.qar-bar-why {
+  display: block;
+}
+
+.qar-bar .qar-error {
+  flex-basis: 100%;
+}
+
+@media (max-width: 620px) {
+  .qar-bar {
+    bottom: var(--ph-tabs, 0px);
+    border-radius: 0;
+  }
+
+  .qar-bar .qar-acts,
+  .qar-bar .btn {
+    width: 100%;
   }
 }

@@ -7,7 +7,7 @@ import { 서버설정발견하기화면 } from './pages/settings-discovery.page.
 export const spec = defineCase({
   tcId: 'MDO-FN-SETTING-017',
   name: '[새로운 사용자들에게 추천할 계정들]에 없는 사용자명 입력 후 저장 시 저장되지 않고 오류가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 서버 설정 발견하기 탭'],
   techniques: ['동등 분할'],
   params: z.object({

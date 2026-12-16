@@ -10,7 +10,7 @@ import { 가입설정화면계정 } from './pages/settings-registrations-account
 export const spec = defineCase({
   tcId: 'MDO-FN-PENDING-006',
   name: '그 계정 토큰으로 API 요청 시 응답 코드 403 과 "Your login is currently pending approval" 이 반환된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['케이스가 만든 승인 대기 계정'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

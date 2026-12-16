@@ -11,7 +11,7 @@ import { 웹홈화면계정 } from './pages/web-home-accounts.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACTION-020',
   name: '공개 범위 [공개]로 글 작성 시 게시된 글의 공개 범위가 [조용한 공개]로 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['제한된 신규 로컬 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

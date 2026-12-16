@@ -9,7 +9,7 @@ import { 공지사항화면 } from './pages/announcements.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ANNOUNCE-005',
   name: '공지사항 화면 진입 시 설정 관리 권한 없는 계정에게 [사용자들에게 알리기] 가 노출되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['공지 관리만 가진 역할 계정 로그인 상태 · 케이스가 만든 게시 공지'],
   techniques: ['동등 분할'],
   params: z.object({

@@ -5,6 +5,7 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { 게임자동수정실행뒤 } from './gameFix.js';
+import { 정각묶기 } from './testFixBatch.js';
 
 vi.mock('../execution/dispatcher.js', () => ({ dispatch: vi.fn(async () => undefined) }));
 
@@ -79,11 +80,18 @@ describe.skipIf(연결 === undefined)('게임 실패 자동 수정', () => {
   const 요청 = async (id: number) =>
     (await pool.query<{ params: Record<string, unknown>; requested_by: string; requested_by_name: string; kind: string; discarded_at: Date | null }>('SELECT params, requested_by, requested_by_name, kind, discarded_at FROM authoring_request WHERE id = $1', [id])).rows[0]!;
 
-  /** 조작 실패 두 건을 낸 끝난 실행으로 고침 요청을 세운다 */
+  /** 다음 정각의 묶기 — 이 애플리케이션에 선 가장 늦은 고침 요청 번호 */
+  const 묶는다 = async () => {
+    await 정각묶기(undefined, new Date(Date.now() + 3_600_000));
+    const r = await pool.query<{ id: string | null }>('SELECT max(request_id) AS id FROM bts_test_fix WHERE service_id = $1', [서비스]);
+    return r.rows[0]?.id == null ? null : Number(r.rows[0].id);
+  };
+
+  /** 조작 실패 두 건을 낸 끝난 실행을 대기열에 넣고 다음 정각에 묶어 고침 요청을 세운다 */
   const 세운다 = async (tcIds: string[] = [케이스들[0]!, 케이스들[1]!]) => {
     const runId = await 실행(tcIds.map((tcId, i) => ({ tcId, error: i % 2 === 0 ? 찾지못함 : 시간초과 })));
-    const 번호 = await 게임자동수정실행뒤(runId);
-    return { runId, 번호: 번호! };
+    await 게임자동수정실행뒤(runId);
+    return { runId, 번호: (await 묶는다())! };
   };
   const 비운다 = async () => {
     await pool.query('DELETE FROM bts_test_fix WHERE service_id = ANY($1)', [[서비스, 이은서비스, 웹서비스]]);
@@ -145,7 +153,20 @@ describe.skipIf(연결 === undefined)('게임 실패 자동 수정', () => {
     if (공개 !== undefined) process.env.PLATFORM_PUBLIC_URL = 공개;
   });
 
-  it('요소를 찾지 못함 · 타임아웃만 맡아 요청 하나에 담는다 — 요청자는 Agent, 케이스마다 줄이 선다', async () => {
+  it('요소를 찾지 못함 · 타임아웃만 대기열에 넣는다 — 작성은 정각 묶기가 세운다', async () => {
+    const runId = await 실행([
+      { tcId: 'XQZ-FN-001', error: 찾지못함 },
+      { tcId: 'XQZ-FN-002', error: 시간초과 },
+    ]);
+    expect(await 게임자동수정실행뒤(runId)).toBe(2);
+    expect(await 줄들()).toEqual([
+      expect.objectContaining({ tc_id: 'XQZ-FN-001', state: 'QUEUED', request_id: null }),
+      expect.objectContaining({ tc_id: 'XQZ-FN-002', state: 'QUEUED', request_id: null }),
+    ]);
+    expect(await 정각묶기(undefined, new Date())).toEqual([]);
+  });
+
+  it('정각 묶기가 대기 줄을 요청 하나에 담는다 — 요청자는 Agent, 케이스마다 줄이 선다', async () => {
     const { runId, 번호 } = await 세운다();
     expect(await 요청(번호)).toMatchObject({ kind: 'AUTHOR', requested_by: 'agent', requested_by_name: 'Agent' });
     expect((await 요청(번호)).params).toMatchObject({
@@ -214,13 +235,21 @@ describe.skipIf(연결 === undefined)('게임 실패 자동 수정', () => {
     expect(await 게임자동수정실행뒤(await 실행(케이스들.slice(0, 10).map((tcId) => ({ tcId, error: 시간초과 }))))).not.toBeNull();
   });
 
-  it('열린 작성이 있으면 안 세운다 — 앞 자동 수정이 사람 확인을 기다려도 열린 작성이다', async () => {
+  it('열린 작성이 있어도 대기열에는 넣고, 묶기는 열린 작성이 끝난 뒤 정각까지 기다린다', async () => {
     const { 번호 } = await 세운다([케이스들[0]!]);
-    expect(await 게임자동수정실행뒤(await 실행([{ tcId: 'XQZ-FN-005', error: 찾지못함 }]))).toBeNull();
-    expect((await 줄들()).map((r) => r.tc_id)).toEqual(['XQZ-FN-001']);
+    expect(await 게임자동수정실행뒤(await 실행([{ tcId: 'XQZ-FN-005', error: 찾지못함 }]))).toBe(1);
+    expect(await 묶는다()).toBe(번호);
+    expect((await 줄들()).map((r) => [r.tc_id, r.state])).toEqual([
+      ['XQZ-FN-001', 'FIXING'],
+      ['XQZ-FN-005', 'QUEUED'],
+    ]);
     await pool.query('UPDATE authoring_request SET discarded_at = now() WHERE id = $1', [번호]);
-    await pool.query(`UPDATE bts_test_fix SET state = 'GAVE_UP' WHERE service_id = $1`, [서비스]);
-    expect(await 게임자동수정실행뒤(await 실행([{ tcId: 'XQZ-FN-005', error: 찾지못함 }]))).not.toBeNull();
+    await pool.query(`UPDATE bts_test_fix SET state = 'GAVE_UP' WHERE service_id = $1 AND state = 'FIXING'`, [서비스]);
+    // 앞 작성이 끝난 시각보다 늦은 정각이어야 한다 — 지금 시각의 정각은 삭제보다 이르다
+    expect(await 정각묶기(undefined, new Date())).toEqual([]);
+    const 다음 = await 묶는다();
+    expect(다음).not.toBe(번호);
+    expect((await 요청(다음!)).params).toMatchObject({ testFix: { auto: true, cases: [{ tcId: 'XQZ-FN-005' }] } });
   });
 
   it('실패 · 그만둠으로 끝난 케이스는 풀림 전까지 안 맡고, 그 뒤 모든 디바이스가 통과하면 다시 맡는다', async () => {

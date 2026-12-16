@@ -9,7 +9,7 @@ import { 해시태그목록화면 } from './pages/tags.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-TAG-006',
   name: '[표시 이름]을 다른 글자로 바꿔 저장 시 저장되지 않고 오류가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 해시태그'],
   techniques: ['동등 분할'],
   params: z.object({

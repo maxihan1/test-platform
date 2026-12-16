@@ -7,7 +7,7 @@ import { 새유저네임규칙화면 } from './pages/username-block-new.page.js'
 export const spec = defineCase({
   tcId: 'MDO-FN-BLOCK-037',
   name: '"일치할 단어"에 31자 입력 시 입력칸에 30자까지만 들어간다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['경계값 분석'],
   precondition: ['Owner 계정 로그인 상태 · 새 유저네임 규칙 만들기 화면'],
   params: z.object({

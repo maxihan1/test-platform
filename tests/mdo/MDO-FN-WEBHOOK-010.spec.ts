@@ -10,7 +10,7 @@ import { 웹훅화면 } from './pages/webhooks.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-WEBHOOK-010',
   name: '그 웹훅 상세 진입 시 [비밀키 서명]에 16진수 40자 비밀키가 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 웹훅'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

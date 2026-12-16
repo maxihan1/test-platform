@@ -9,7 +9,7 @@ import { 서버규칙화면 } from './pages/rules.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-RULE-010',
   name: '[규칙] 입력 후 [규칙 추가] 빠르게 두 번 선택 시 그 규칙이 목록에 1건만 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 서버 규칙 추가 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

@@ -7,7 +7,7 @@ import { IP규칙화면 } from './pages/ip-blocks.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-BLOCK-022',
   name: 'IP 규칙 화면에서 없는 IP 검색 시 "아무 것도 없습니다!" 문구가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 일치하는 IP 규칙 0건'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

@@ -94,6 +94,8 @@ export function 케이스응답(historyId: number, cases: readonly ExecuteCase[]
     ...(파일.device === undefined ? {} : { device: 파일.device }),
     // 멀티 디바이스 케이스의 둘째 폰 (공통/3-공유계약 「멀티 디바이스 타입」)
     ...(파일.device2 === undefined ? {} : { device2: 파일.device2 }),
+    // keepGame 요청에서 kit 이 게임을 다시 띄웠다. 끊긴 요청은 결과 줄을 안 읽어 없다 — admin 이 다음 요청을 relaunch 로 보내 거기서 남는다 (공통/3-공유계약 "성능 테스트 타입")
+    ...(파일.gameLaunched === true && { gameLaunched: true as const }),
     ...fps칸,
   };
   const 끊김 = 자식.killedBy === null ? {} : { error: { message: 자식.killedBy } };

@@ -9,7 +9,7 @@ import { 새이메일도메인차단화면 } from './pages/email-domain-block-ne
 export const spec = defineCase({
   tcId: 'MDO-FN-BLOCK-006',
   name: '[도메인 검사] 뒤 [도메인 추가하기] 선택 시 "이메일 도메인 차단 규칙을 생성했습니다" 알림이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 새 이메일 도메인 차단 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

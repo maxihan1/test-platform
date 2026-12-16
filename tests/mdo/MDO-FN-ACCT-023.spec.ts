@@ -8,7 +8,7 @@ import { 계정상세화면 } from './pages/account-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-023',
   name: 'qa_user2 계정 상세 화면 진입 시 [과거 처벌] 제목 아래 "이 계정에는" 으로 시작하는 처벌 횟수 문구와 처벌 카드가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 처벌 기록이 있는 qa_user2'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

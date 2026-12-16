@@ -55,7 +55,7 @@ describe('작성 상세 머리와 애플리케이션 (⑫ 점검 12.14 · 12.16)
     답 = 줄({ params: { funQa: true }, prUrl: null, summary: 요약({}) });
     render(<AuthoringDetail service="MKT" id={6120} 할수={() => true} 서비스번호={3} 배정번호들={[3]} on서비스번호={() => {}} />);
     expect(await screen.findByRole('heading', { level: 1, name: /fun QA/ })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'fun QA 리포트 보기' }).getAttribute('href')).toBe('#/funqa');
+    expect(screen.getByRole('link', { name: 'fun QA 리포트 보기' }).getAttribute('href')).toBe('#/funqa/6120');
     expect(screen.queryByRole('button', { name: /반영/ })).toBeNull();
     expect(screen.queryByText('등록한 PR 이 없습니다. 아래 만든 것을 확인하세요.')).toBeNull();
   });

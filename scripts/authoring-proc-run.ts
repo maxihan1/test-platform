@@ -1,9 +1,11 @@
 // 폰 돌려 보기의 프로시저 몫 — 통째로 돈 기록에서 케이스마다 판정을 읽고 견주며, 전체 상한에 걸리거나 도중에 꺼져 끊긴 프로시저를 가른다 (SPEC 도메인/작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기 — 프로시저 통째로 1번」)
 // 돌려 보기는 kit 리포터 없이 Playwright json 을 읽어서 케이스 판정은 kit 이 남긴 첨부(platform-case)에서 읽는다 (도메인/러너 §5.2 「프로시저 실행」)
 
+import { 사라진문구만못읽음 } from './authoring-vanishing.js';
+import { 도우미자리 } from './authoring-helper-rewrite.js';
 import { stripVTControlCharacters } from 'node:util';
 
-import { BLOCKED, CASE_ATTACHMENT, SKIPPED, UNREAD } from '@platform/kit/protocol';
+import { BLOCKED, CASE_ATTACHMENT, SKIPPED, STEP_ATTACHMENT, UNREAD } from '@platform/kit/protocol';
 
 import type { 돌린판 } from './authoring-gate3.js';
 import { type 판정, 기록자리, 기록종류, 판정하기 } from './authoring-phone-split.js';
@@ -15,6 +17,60 @@ import { 늦은판정 } from './authoring-proc-rerun.js';
 export function 첫줄(글: string): string {
   return (stripVTControlCharacters(글).split('\n').find((줄) => 줄.trim() !== '') ?? '').trim().slice(0, 200);
 }
+
+/** verify 가 결과에 남긴 확인 한 줄(packages/kit/src/runtime/verify.ts) */
+export interface 확인글 {
+  statement?: unknown;
+  status?: unknown;
+  actual?: unknown;
+  expected?: unknown;
+}
+
+// 글이 길면 처음 다른 자리 앞 20자부터 80자만 싣는다. 오타 한 글자(1개개에)가 긴 문구 가운데 있어도 보이게
+const 값창 = 80;
+const 다른자리앞 = 20;
+
+/**
+ * 확인 문장 Fail 줄 끝에 붙이는 두 값 — ` (기대 "…" · 화면 "…")`. 참 · 거짓 · 숫자는 그대로 싣는다(기대 true · 화면 false 면 화면 문구가 기록에 없다는 뜻이다).
+ * MDA 2026-12-09 확인 문장 Fail 의 실제 값이 Playwright 첨부에만 있어 AI 가 Fail 기록을 열지 않으면 기획서와 다름을 못 갈랐다(MDA-FN-COMPOSE-071 은 앱 오타인데 8번 실행했다).
+ * 비밀값은 밖으로 나가는 자리(진행 기록 `가리기` · 업로드 `사유거르기`)가 가린다
+ */
+export function 값꼬리(a: 확인글): string {
+  const 한줄 = (v: unknown) => (typeof v === 'string' ? v : (JSON.stringify(v) ?? String(v))).replace(/\s+/g, ' ');
+  const [기대, 화면] = [한줄(a.expected), 한줄(a.actual)];
+  let 같은 = 0;
+  while (같은 < 기대.length && 기대[같은] === 화면[같은]) 같은++;
+  const 시작 = typeof a.expected === 'string' && typeof a.actual === 'string' ? Math.max(0, 같은 - 다른자리앞) : 0;
+  const 보기 = (v: unknown, 글: string) => {
+    const 몸 = `${시작 > 0 ? '…' : ''}${글.slice(시작, 시작 + 값창)}${글.length > 시작 + 값창 ? '…' : ''}`;
+    return typeof v === 'string' ? `"${몸}"` : 몸;
+  };
+  return ` (기대 ${보기(a.expected, 기대)} · 화면 ${보기(a.actual, 화면)})`;
+}
+
+/** `검증 실패: <문장>` 오류 줄이면 그 문장의 첫 Fail 확인에서 두 값을 붙인다. 다른 오류 · 두 값이 안 남은 확인은 그대로 둔다 */
+export function 값붙이기(오류: string | null, 확인들: readonly 확인글[]): string | null {
+  const 문장 = /^(?:Error: )?검증 실패: (.+)$/.exec(오류 ?? '')?.[1];
+  if (오류 === null || 문장 === undefined) return 오류;
+  const a = 확인들.find((x) => x.status === 'FAIL' && typeof x.statement === 'string' && x.statement.startsWith(문장));
+  return a === undefined || !('actual' in a || 'expected' in a) ? 오류 : 오류 + 값꼬리(a);
+}
+
+/** 옛 꼴 케이스 한 회차의 확인들 — kit 이 절차마다 남긴 첨부(platform-step)에서 읽는다. trace 경계 첨부({ seq })와 못 읽는 첨부는 건너뛴다 */
+export function 절차확인들(첨부들: readonly { name?: unknown; body?: unknown }[] | undefined): 확인글[] {
+  return (첨부들 ?? []).flatMap((a) => {
+    if (a.name !== STEP_ATTACHMENT || typeof a.body !== 'string') return [];
+    try {
+      const 절차 = JSON.parse(Buffer.from(a.body, 'base64').toString('utf8')) as { assertions?: unknown };
+      return Array.isArray(절차.assertions) ? (절차.assertions as 확인글[]) : [];
+    } catch {
+      return [];
+    }
+  });
+}
+
+/** 확인 문장 Fail 줄에서 두 값을 뗀 것 — 같은 문장으로 빨간지 견줄 때 쓴다(화면 값이 회차마다 달라도 같은 문장이다) */
+export const 값꼬리떼기 = (오류: string | null): string | null => 오류?.replace(/ \(기대 .* · 화면 .*\)$/, '') ?? null;
 
 /**
  * 통째로 돈 프로시저 한 판에서 케이스 하나. 보류로 건너뛴 케이스는 초록이다(「다 초록(보류 건너뜀 포함)」).
@@ -30,8 +86,12 @@ export interface 케이스판 {
   보류?: true;
   /** 그 케이스가 돈 [시작, 끝](epoch ms) — 같이 돌다 빨간 케이스와 그때 다른 디바이스에서 돈 줄을 맞춘다. kit 이 시각을 안 남겼으면 없다 */
   구간?: [number, number];
+  /** 사라지는 문구 확인만 못 읽은 케이스의 그 문장 — 빨강으로 세지 않고 결과 요약에만 남긴다(5-stable-app.md "기다림" 3) */
+  사라진문구?: string;
   /** 빨강 가운데 확인 문장이 하나도 판정되기 전에 오류로 깨진 것. 가운데부터 돈 판의 시작 케이스면 앞 케이스가 만들던 상태가 없어서일 수 있다(시작상태없음말) */
   확인전깨짐?: true;
+  /** 빨강의 오류가 난 자리가 도우미 파일이면 그 경로(`tests/…/helpers/*.helper.ts`) — 3번 Fail 에 도우미 없이 다시 쓰게 한다(authoring-helper-rewrite) */
+  도우미?: string;
 }
 
 // kit 이 보류 케이스에 다는 사유의 머리 — 공유 타입 `held` 칸
@@ -50,7 +110,7 @@ export function 케이스판읽기(회차들: readonly { attachments?: 첨부글
   const 판들 = new Map<string, 케이스판>();
   for (const a of 회차들?.at(-1)?.attachments ?? []) {
     if (a.name !== CASE_ATTACHMENT || typeof a.body !== 'string') continue;
-    let r: { tcId?: unknown; status?: unknown; blockedBy?: unknown; startedAt?: unknown; finishedAt?: unknown; error?: { message?: unknown }; steps?: { assertions?: { statement?: unknown; status?: unknown; actual?: unknown }[] }[] };
+    let r: { tcId?: unknown; status?: unknown; blockedBy?: unknown; startedAt?: unknown; finishedAt?: unknown; error?: { message?: unknown; stack?: unknown }; steps?: { assertions?: 확인글[] }[] };
     try {
       // Playwright json 리포터는 첨부 몸을 base64 로 싣는다
       r = JSON.parse(Buffer.from(a.body, 'base64').toString('utf8')) as typeof r;
@@ -65,17 +125,22 @@ export function 케이스판읽기(회차들: readonly { attachments?: 첨부글
     // verify.unread 가 마지막 NA 문장이다 — 앞의 verify.note(NA)를 고르면 엉뚱한 문장이 보인다
     const 못읽은 = (r.steps ?? []).flatMap((s) => s.assertions ?? []).filter((x) => x.status === 'NA' && typeof x.statement === 'string').at(-1);
     const 보류 = r.status !== 'PASS' && 말 !== null && 보류꼴.test(말);
-    const 상태 = 말 === SKIPPED ? '건너뜀' : r.status === 'PASS' || 보류 ? '초록' : 말 === BLOCKED ? '막힘' : '빨강';
+    // 사라지는 문구 확인만 못 읽고 서버 확인은 Pass 면 고칠 것이 없다 — 다시 실행 · 보류로 보내면 정식 실행에서 서버 확인까지 빠진다
+    const 사라진문구 = 말 === UNREAD ? 사라진문구만못읽음((r.steps ?? []).flatMap((s) => s.assertions ?? [])) : null;
+    const 상태 = 말 === SKIPPED ? '건너뜀' : r.status === 'PASS' || 보류 || 사라진문구 !== null ? '초록' : 말 === BLOCKED ? '막힘' : '빨강';
     const [처음, 끝] = [Date.parse(String(r.startedAt)), Date.parse(String(r.finishedAt))];
     const 확인전깨짐 = 상태 === '빨강' && 말 !== null && 말 !== UNREAD && !/^(Error: )?검증 실패:/.test(첫줄(말)) && !(r.steps ?? []).some((s) => (s.assertions ?? []).some((x) => x.status === 'PASS' || x.status === 'FAIL'));
+    const 도우미 = 상태 === '빨강' ? 도우미자리(r.error?.stack) : undefined;
     판들.set(r.tcId, {
       tcId: r.tcId,
       상태,
       ...(상태 === '막힘' && typeof r.blockedBy === 'string' ? { 막은: r.blockedBy } : {}),
       ...(보류 ? { 보류: true as const } : {}),
+      ...(사라진문구 !== null ? { 사라진문구 } : {}),
       ...(Number.isFinite(처음) && Number.isFinite(끝) ? { 구간: [처음, 끝] as [number, number] } : {}),
       ...(확인전깨짐 ? { 확인전깨짐: true as const } : {}),
-      오류: 상태 !== '빨강' ? null : 말 === UNREAD ? 첫줄(`못 읽음: ${String(못읽은?.statement ?? '')}${typeof 못읽은?.actual === 'string' ? ` — ${못읽은.actual}` : ''}`) : 말 !== null ? 첫줄(말) : typeof 틀린문장 === 'string' ? `검증 실패: ${틀린문장}` : null,
+      ...(도우미 !== undefined ? { 도우미 } : {}),
+      오류: 상태 !== '빨강' ? null : 말 === UNREAD ? 첫줄(`못 읽음: ${String(못읽은?.statement ?? '')}${typeof 못읽은?.actual === 'string' ? ` — ${못읽은.actual}` : ''}`) : 값붙이기(말 !== null ? 첫줄(말) : typeof 틀린문장 === 'string' ? `검증 실패: ${틀린문장}` : null, (r.steps ?? []).flatMap((s) => s.assertions ?? [])),
     });
   }
   return 판들.size === 0 ? undefined : [...판들.values()];
@@ -152,7 +217,23 @@ export function 프로시저판정(케이스들: readonly string[], 판들: read
       if (k === undefined) return [{ ...자리, 빨강: p.상태들.includes('unexpected'), 오류: p.오류 }];
       return k.상태 === '막힘' || k.상태 === '건너뜀' ? [] : [{ ...자리, 빨강: k.상태 === '빨강', 오류: k.오류 }];
     });
-    if (한판들.length > 0) return [tcId, 판정하기(한판들, 있는폰들, 계정들)];
+    if (한판들.length > 0) {
+      const p = 판정하기(한판들, 있는폰들, 계정들);
+      if (p.상태 !== '다시') return [tcId, p];
+      // 다시 보기 대로 그 계정 · 다른 폰에서 프로시저를 처음부터 돌았는데 이 케이스가 앞 케이스에 막혀 판정을 못 남겼어도 다시 본 것이다.
+      // 또 고르면 그 폰에서 또 막혀 끝없이 다시 보고, 다시 본 Fail 은 누적에 안 들어가 제외도 안 됐다(#1352 전. 지금은 앞 실행 하나당 두 번 넘게 다시 본 Fail 은 센다) (작성-기획서.md "두 번까지 다시 본다" · #16248 이 5번 다시 봤다).
+      // 기준은 처음부터 돈 빨강 가운데 가장 늦은 것이다 — 그 뒤 가운데부터 돈 빨강이 다시 본 기록을 가리지 않게. 계정 다시 보기가 막혀 끝나면 계정 차이인지 모른 채 빨강이다
+      const 빨간들 = 한판들.filter((x) => x.빨강);
+      const 처음빨간 = 빨간들.filter((x) => x.가운데 !== true && x.순서 !== true);
+      const 빨간 = (처음빨간.length > 0 ? 처음빨간 : 빨간들).reduce((a, b) => (b.시작 > a.시작 ? b : a));
+      const 다시돎 = 새판.some((q) => {
+        const 자리 = 기록자리(q.기록);
+        const 종류 = 기록종류(q.기록);
+        const 맞는자리 = 빨간.계정 !== p.계정 || (자리.폰 !== null && 자리.폰 !== 빨간.폰);
+        return q.시작 > 빨간.시작 && !종류.가운데 && !종류.순서 && 자리.계정 === p.계정 && 맞는자리;
+      });
+      return [tcId, 다시돎 ? { 상태: '빨강', 오류: 빨간.오류 ?? '오류 글 없음' } : p];
+    }
     const 늦은것 = 늦은판.케이스들?.find((x) => x.tcId === tcId);
     if (늦은것?.상태 === '막힘') return [tcId, { 상태: '막힘', 막은: 늦은것.막은 ?? '앞 케이스' }];
     if (!새판.some((p) => p.케이스들?.some((x) => x.tcId === tcId && x.상태 === '건너뜀'))) return [tcId, { 상태: '안돎' }];

@@ -47,6 +47,7 @@ import './detailModal.css';
 import './runFlow.css';
 import './scenarioProc.css';
 import './casePick.css';
+import './caseRewrite.css';
 import './compat.css';
 import './compatResult.css';
 import './compatRun.css';

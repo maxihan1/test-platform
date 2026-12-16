@@ -9,7 +9,18 @@ export const 정본 = join(dirname(fileURLToPath(import.meta.url)), '../../../do
 // 「실패 {건수}」는 기록(trace) 탭의 요청 · 조작 실패 수다 — 케이스 판정값이 아니라 Fail 로 안 바꾼다(ItemTrace.tsx · WORDS 「테스트 판정이 아닌 일의 성패」)
 // 「선행 케이스 {케이스} 실패」는 Blocked 의 사유 문장이다 — 판정 이름표가 아니고 WORDS 「판정과 테스트 프로시저 화면에서 쓰는 말」이 그 글자로 정했다
 // 화면 낱말 검사(words.test.ts)와 쓰기 직전 훅(.claude/scripts/words-guard.mjs)이 같이 쓴다
-export const 화면예외 = new Set(['새로깨짐', '계속깨짐', '고쳐짐', '러너', '실패 {건수}', '선행 케이스 {케이스} 실패']);
+// fun QA 화면의 "요구 전력 (Required Power)"은 요구사항 뜻의 "요구"가 아니라 WORDS "fun QA 화면 · 리포트에서 쓰는 말"(2026-12-08 사용자)이 정한 용어다
+export const 화면예외 = new Set([
+  '새로깨짐',
+  '계속깨짐',
+  '고쳐짐',
+  '러너',
+  '실패 {건수}',
+  '선행 케이스 {케이스} 실패',
+  '실패한 맵 중 가장 작은 요구 전력 (Required Power)',
+  '인원별 최선 작전으로 클리어하는 데 필요한 요구 전력(Required Power, 설치물 발사 속도가 지금의 몇 배여야 하는지)입니다. 1× 선 아래면 현재 전력으로 클리어합니다. 배경 띠는 게임이 표시한 난이도입니다',
+  '기획 난이도가 더 쉬운데 요구 전력이 1.2배를 넘게 더 높은 맵 쌍입니다',
+]);
 
 export interface 낱말줄 {
   쓰는말: string;

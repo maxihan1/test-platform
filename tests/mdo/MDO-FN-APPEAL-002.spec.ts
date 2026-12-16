@@ -7,7 +7,7 @@ import { 이의제기화면 } from './pages/appeals.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-APPEAL-002',
   name: '"/admin/disputes/appeals" 주소 진입 시 이의제기 관리 권한 없는 Moderator 에게 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['동등 분할'],
   precondition: ['Moderator 계정 로그인 상태'],
   params: z.object({

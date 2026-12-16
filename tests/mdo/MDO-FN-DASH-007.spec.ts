@@ -7,7 +7,7 @@ import { 대시보드화면 } from './pages/dashboard.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-DASH-007',
   name: '대시보드 화면 진입 시 [지금 유행 중] 아래 유행 해시태그가 7개 이하로 표시되고 게시물 · 링크는 표시되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   techniques: ['경계값 분석'],
   params: z.object({

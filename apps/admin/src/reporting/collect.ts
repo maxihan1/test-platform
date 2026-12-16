@@ -273,7 +273,7 @@ export async function collectRun(runId: number, 고른?: string[]): Promise<Evid
 }
 
 /**
- * 「Device VISION 기록」 한 줄 — 영상 · logcat 은 실행 단위 폴더에 한 벌이라 그 폴더를 읽는다(옛 줄은 케이스 줄 번호 폴더다).
+ * 「실패 기록」 한 줄(옛 이름 Device VISION 기록) — 영상 · logcat 은 실행 단위 폴더에 한 벌이라 그 폴더를 읽는다(옛 줄은 케이스 줄 번호 폴더다).
  * 실행 단위에 통과가 아닌 케이스가 하나라도 있으면 logcat 까지 센다 — 화면 항목 상세와 같다(execution/farmEvidence.ts 항목팜증적).
  * 프로시저 줄은 영상 안 그 케이스의 자리를 시작 ~ 끝 시각으로 덧붙인다 (도메인/리포팅 §3.3 「증적 문서 · 엑셀」)
  */

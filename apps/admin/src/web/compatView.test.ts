@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CompatDevice } from './compatApi.js';
-import { 같은모델들, 모델별하나만, 안드로이드, 요약, 인치글, 커버율, 해상도글 } from './compatView.js';
+import { 같은모델들, 모델별하나만, 안드로이드, 요약, 인치글, os글, 커버율, 해상도글 } from './compatView.js';
 
 const 폰 = (serial: string, model: string, 더: Partial<CompatDevice> = {}): CompatDevice => ({
   serial,
@@ -69,5 +69,15 @@ describe('칸 글자', () => {
     expect(커버율({ covered: 31, total: 34 })).toBe(91);
     expect(커버율({ covered: 199, total: 200 })).toBe(99);
     expect(커버율({ covered: 0, total: 0 })).toBe(0);
+  });
+});
+
+describe('OS 표기', () => {
+  it('Android 는 짧게 A14, Windows 는 버전을 붙이고, 버전 대신 Windows 만 오면 한 번만 적는다', () => {
+    expect(os글('android', '14')).toBe('Android 14');
+    expect(os글('android', '14', true)).toBe('A14');
+    expect(os글('windows', '10.0.26100')).toBe('Windows 10.0.26100');
+    expect(os글('windows', 'Windows')).toBe('Windows');
+    expect(os글('windows', '')).toBe('Windows');
   });
 });

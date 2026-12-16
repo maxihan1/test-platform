@@ -28,7 +28,7 @@ afterEach(() => {
 describe('앱더볼것', () => {
   it('표에도 PRD 에도 안 이은 확인 줄이 있으면 개수와 열쇠를 한 줄로 돌려준다', () => {
     writeFileSync(join(자료, 앱맞대기자리.표), JSON.stringify({ 항목: [], 앱에만: [] }));
-    expect(앱더볼것(자료, 'MTA')).toEqual([expect.stringMatching(/^확인 줄 2개를 기획서 맞대기 표에 안 이었다 — rule:글 · rule:제목$/)]);
+    expect(앱더볼것(자료, 'MTA')).toEqual([expect.stringMatching(/^확인 줄 2개를 기획서 비교 표에 안 이었다 — rule:글 · rule:제목$/)]);
   });
 
   it('표에 다 있거나 표를 못 읽으면 빈 목록 — 못 읽는 것으로 막지 않는다', () => {
@@ -47,7 +47,7 @@ describe('앱더볼것', () => {
 
 describe('앱탐색절 — 빠진 줄', () => {
   it('빠진 줄이 있으면 케이스 목록보다 먼저 표를 채우라고 싣고 없으면 안 싣는다', () => {
-    const 있음 = 앱탐색절({ 끝: '앱 탐색: 목표 1개', 빠진: ['확인 줄 2개를 기획서 맞대기 표에 안 이었다 — rule:글 · rule:제목'] }, '/w/d', 'MTA').join('\n');
+    const 있음 = 앱탐색절({ 끝: '앱 탐색: 목표 1개', 빠진: ['확인 줄 2개를 기획서 비교 표에 안 이었다 — rule:글 · rule:제목'] }, '/w/d', 'MTA').join('\n');
     expect(있음).toContain('npx tsx scripts/authoring-app-compare.ts /w/d MTA');
     expect(있음).toContain('/w/d/app-compare.json');
     expect(있음).toContain('rule:글 · rule:제목');

@@ -257,3 +257,4 @@
 .side-by-side ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink-muted); }
 .side-same { background: var(--line); border-radius: 3px; padding: 0 3px; }
 .side-by-side .mono + .mono { margin-left: 6px; }
+.made-all { margin-top: 10px; }

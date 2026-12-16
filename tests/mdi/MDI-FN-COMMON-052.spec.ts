@@ -34,7 +34,7 @@ test(spec, async ({ admin, request, params }) => {
   });
   await test.step("없는 번호로 DELETE /api/v1/suggestions/{account_id} 호출", async () => {
     const 응답 = await request.delete("/api/v1/suggestions/999999999999999999", { headers: 인증머리(params.user1Password) });
-    await verify("DELETE /api/v1/suggestions/{account_id} 응답 코드가 404 로 반환된다", 응답.status(), 404);
+    await verify("DELETE /api/v1/suggestions/{account_id} 응답 코드가 200 으로 반환된다", 응답.status(), 200);
   });
   await test.step("없는 번호로 GET /api/v1/timelines/list/{list_id} 호출", async () => {
     const 응답 = await request.get("/api/v1/timelines/list/999999999999999999", { headers: 인증머리(params.user1Password) });

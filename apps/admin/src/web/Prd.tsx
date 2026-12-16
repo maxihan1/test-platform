@@ -8,7 +8,7 @@ import { api, ApiError } from './api.js';
 import { Head } from './Head.js';
 import { use말, use언어 } from './i18n.js';
 import { prdApi } from './prdApi.js';
-import { PrdHeldCard } from './PrdHeld.js';
+import { PrdHeldCard, PrdPrepCard } from './PrdHeld.js';
 import { PrdList } from './PrdList.js';
 import { PrdNew } from './PrdNew.js';
 import { PrdVersions } from './PrdVersions.js';
@@ -155,9 +155,10 @@ export function Prd({
         </div>
       ) : (
         <>
-          {now.version === 0 || Object.keys(now.held.reqs).length === 0 ? null : (
+          {now.version === 0 || (Object.keys(now.held.reqs).length === 0 && Object.keys(now.held.prep.reqs).length === 0) ? null : (
             <div className="prd-todo">
-              <PrdHeldCard service={service} held={now.held} 쓰나={쓰나} />
+              {Object.keys(now.held.reqs).length === 0 ? null : <PrdHeldCard service={service} held={now.held} 쓰나={쓰나} />}
+              {Object.keys(now.held.prep.reqs).length === 0 ? null : <PrdPrepCard service={service} held={now.held} 쓰나={쓰나} />}
             </div>
           )}
           <PrdList

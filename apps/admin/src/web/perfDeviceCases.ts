@@ -4,13 +4,20 @@ import { 게임시나리오인가 } from '@platform/kit/protocol';
 
 import { api, type CaseRow } from './api.js';
 
-/** 그 디바이스의 케이스만 고른다(모바일 게임 케이스도 android, PC 게임은 windows) — 서버도 아니면 거절한다. 목록은 쪽마다 50건이라 끝까지 받는다 */
+/** 한 번에 같이 보내는 페이지 요청 수. 서버 한 대에 케이스 조회가 몰리지 않게 묶는다 */
+const 동시요청 = 4;
+
+/**
+ * 그 디바이스의 케이스만 고른다(모바일 게임 케이스도 android, PC 게임은 windows) — 서버도 아니면 거절한다. 목록은 쪽마다 50건이라 끝까지 받는다.
+ * 첫 페이지로 전체 건수를 알고 나머지는 같이 요청한다. 한 페이지씩 기다리면 700건에 17초가 걸렸다 (2026-12-11 화면 점검)
+ */
 export async function 폰케이스들(prefix: string, platform: 'android' | 'windows' = 'android'): Promise<CaseRow[]> {
-  const 모음: CaseRow[] = [];
-  for (let page = 1; ; page += 1) {
-    const 쪽 = await api.cases({ service: prefix, platform, page });
-    모음.push(...쪽.items);
-    if (쪽.items.length === 0 || 모음.length >= 쪽.total) break;
+  const 첫 = await api.cases({ service: prefix, platform, page: 1 });
+  const 모음: CaseRow[] = [...첫.items];
+  const 쪽수 = 첫.items.length === 0 ? 1 : Math.ceil(첫.total / 첫.items.length);
+  for (let 시작 = 2; 시작 <= 쪽수; 시작 += 동시요청) {
+    const 쪽들 = Array.from({ length: Math.min(동시요청, 쪽수 - 시작 + 1) }, (_, i) => 시작 + i);
+    for (const 쪽 of await Promise.all(쪽들.map((page) => api.cases({ service: prefix, platform, page })))) 모음.push(...쪽.items);
   }
   // 게임 시나리오(-GS-)는 기기 성능에 안 쓴다 — 서버도 거절한다 (공통/3-공유계약 「게임 시나리오 도구」)
   return 한대케이스들(모음).filter((c) => !게임시나리오인가(c.tcId));

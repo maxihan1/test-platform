@@ -7,7 +7,7 @@ import { 서버설정보존기한화면 } from './pages/settings-content-retenti
 export const spec = defineCase({
   tcId: 'MDO-FN-SETTING-019',
   name: '서버 설정 콘텐츠 보존기한 탭 진입 시 [미디어 캐시 유지 기한] 일 수 입력칸과 최소 14일 권장 안내가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

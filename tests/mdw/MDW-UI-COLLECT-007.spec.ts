@@ -32,7 +32,8 @@ test(spec, async ({ page, params }) => {
     const 이름 = await verify('컬렉션 이름이 노출된다', await 컬렉션.이름.isVisible(), true);
     const 카드 = await verify('계정 카드가 노출된다', await 컬렉션.계정들.first().isVisible(), true);
     const 공유 = await verify('[이 컬렉션 공유] 버튼이 노출된다', await 컬렉션.공유.isVisible(), true);
-    const 복사 = await verify('[링크 복사] 버튼이 노출된다', await 컬렉션.버튼('링크 복사').isVisible(), true);
+    await 컬렉션.메뉴열기();
+    const 복사 = await verify('[링크 복사] 버튼이 노출된다', await 컬렉션.메뉴항목('링크 복사').isVisible(), true);
     await verify('이름 · 계정 카드와 [이 컬렉션 공유] · [링크 복사]가 노출된다', 이름 && 카드 && 공유 && 복사, true);
   });
 });

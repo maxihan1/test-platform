@@ -282,14 +282,14 @@ describe.skipIf(연결 === undefined)('알림 통로', () => {
     await 치우기();
     await 판('XNT', ['NEEDS_CHECK']);
     await 작성('XNT', { status: 'DONE', 끝난일전: 2 });
-    const 펀 = await 작성('XNT', { status: 'DONE', 끝난일전: 1, params: { funQa: true } });
+    const 펀 = await 작성('XNT', { status: 'DONE', 끝난일전: 1, params: { funQa: true, maps: ['stage:A'], players: [1] } });
     const 리포트 = {
       summary: '첫 맵은 못 깼어요',
       stages: [{ key: 's1', name: '첫 맵', plays: 12, cleared: 0 }, { key: 's2', name: '둘째 맵', plays: 3, cleared: 1 }],
       items: [],
     };
     await q(`UPDATE authoring_request SET result = $2::jsonb, started_at = finished_at - interval '6 hours' WHERE id = $1`, [펀, JSON.stringify({ funQa: 리포트 })]);
-    const 도는펀 = await 작성('XNT', { status: 'RUNNING', params: { funQa: true } });
+    const 도는펀 = await 작성('XNT', { status: 'RUNNING', params: { funQa: true, maps: ['stage:A'], players: [1] } });
     const 도는기능 = await 작성('XNT', { status: 'RUNNING' });
 
     배정 = { XNT: 모두 };
@@ -297,7 +297,7 @@ describe.skipIf(연결 === undefined)('알림 통로', () => {
     const 끝 = (id: number) => recent.find((n) => n.kind === 'authoring' && n.requestId === id);
     const 도는 = (id: number) => running.find((n) => n.kind === 'authoring' && n.requestId === id);
 
-    expect(끝(펀)).toMatchObject({ title: 'fun QA', prdNeedsCheck: 0, funQa: { cleared: 1, stages: 2, plays: 15 } });
+    expect(끝(펀)).toMatchObject({ title: 'fun QA', prdNeedsCheck: 0, funQa: { cleared: 1, stages: 2, plays: 15, reportId: 펀 } });
     expect(recent.find((n) => n.kind === 'authoring' && n.requestId !== 펀)).toMatchObject({ title: '테스트 작성', prdNeedsCheck: 1, funQa: null });
     expect(도는(도는펀)).toMatchObject({ title: 'fun QA', expected: { ms: 360 * 60_000, samples: 1 } });
     expect(도는(도는기능)).toMatchObject({ title: '테스트 작성', expected: { ms: 30 * 60_000, samples: 1 } });

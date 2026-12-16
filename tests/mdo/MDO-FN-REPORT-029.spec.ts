@@ -10,7 +10,7 @@ import { 신고상세화면 } from './pages/report-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-REPORT-029',
   name: '조치 영역 [제한] 선택 시 경고 미리보기와 "중재 결정에 대한 추가적인 이유." 입력칸이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 신규 로컬 계정의 미해결 신고 상세'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

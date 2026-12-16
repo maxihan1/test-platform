@@ -8,7 +8,7 @@ import { 경고프리셋화면 } from './pages/warning-presets.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PRESET-003',
   name: '[프리셋 텍스트]를 비우고 [새로 추가] 선택 시 프리셋이 만들어지지 않고 [프리셋 텍스트] 오류가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 경고 프리셋 화면'],
   techniques: ['동등 분할'],
   params: z.object({

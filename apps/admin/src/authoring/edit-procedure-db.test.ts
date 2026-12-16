@@ -7,7 +7,7 @@ import { 집기 } from './agentStore.js';
 import authoringEditRoutes from './edit-routes.js';
 import { 목록요약들 } from './listSummary.js';
 import authoringRoutes from './routes.js';
-import { 집기대상칸 } from './reverse.js';
+import { 집기대상칸 } from './claimTarget.js';
 
 const 접두사 = 'XEQ';
 const 케이스들: [tcId: string, procId: string | null, seq: number | null][] = [

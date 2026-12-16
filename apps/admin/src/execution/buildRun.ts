@@ -1,4 +1,4 @@
-// 빌드로 실행을 건다 — 앞 빌드의 시작 안 한 실행 건너뛰기 · 스모크 먼저 · 스모크가 다 통과하면 회귀 (도메인/실행 §3.11 「빌드마다 돌리기」)
+// 빌드로 실행을 건다 — 앞 빌드의 시작 안 한 실행 건너뛰기 · 스모크 먼저 · 스모크가 다 통과하면 회귀(Issue Bunker 이은 프로젝트는 스모크까지) (도메인/실행 §3.11 「빌드마다 돌리기」)
 
 import type { Pool } from 'pg';
 
@@ -23,10 +23,10 @@ async function db(): Promise<Pool> {
   return pool;
 }
 
-const 콘솔: 로그 = { info: (말) => console.log(말), error: (말) => console.error(말) };
+export const 콘솔: 로그 = { info: (말) => console.log(말), error: (말) => console.error(말) };
 
 // 분배는 안 기다린다. 깨지면 잡을 곳이 없어 프로세스가 죽으니 로그로만 남긴다 — 정기실행점검과 같다
-function 분배를맡긴다(결과: 만든정기실행, 빌드번호: string, 로그: 로그): 만든정기실행 {
+export function 분배를맡긴다(결과: 만든정기실행, 빌드번호: string, 로그: 로그): 만든정기실행 {
   void 결과.끝.catch((err: unknown) => 로그.error(`[build ${빌드번호}] 분배가 깨졌다: ${err instanceof Error ? err.message : String(err)}`));
   return 결과;
 }
@@ -53,13 +53,16 @@ async function 앞빌드건너뛰기(빌드: 올린빌드): Promise<void> {
   }
 }
 
-/** 올린 빌드로 실행을 건다. 스모크 케이스가 있으면 스모크만, 없거나 돌 곳이 없으면 바로 회귀다. 만든 실행 번호를 돌려준다 */
-export async function 빌드실행을건다(빌드: 올린빌드, 로그: 로그 = 콘솔): Promise<number[]> {
+/**
+ * 올린 빌드로 실행을 건다. 스모크 케이스가 있으면 스모크만, 없거나 돌 곳이 없으면 바로 회귀다. 만든 실행 번호를 돌려준다.
+ * 스모크만: Issue Bunker 배포 신호는 스모크가 없어도 회귀를 걸지 않는다. 전체 회귀는 정기 실행이 맡는다 (도메인/BTS §3.12 "새 기능 바퀴" 3)
+ */
+export async function 빌드실행을건다(빌드: 올린빌드, 로그: 로그 = 콘솔, 스모크만 = false): Promise<number[]> {
   await 앞빌드건너뛰기(빌드);
   const 스모크 = 분배를맡긴다(await 정기실행을만든다(빌드.prefix, 빌드.env, 로그, { ...빌드, stage: 'SMOKE' }), 빌드.buildNo, 로그);
   // 스모크를 반만 만들었으면 회귀로 넘어가지 않는다 — 부르는 쪽(빌드 올리기)이 빌드를 지우고 CI 가 다시 부른다
   if (스모크.실패) throw new Error('스모크 실행을 다 만들지 못했다');
-  if (스모크.runIds.length > 0) return 스모크.runIds;
+  if (스모크.runIds.length > 0 || 스모크만) return 스모크.runIds;
   return 분배를맡긴다(await 정기실행을만든다(빌드.prefix, 빌드.env, 로그, { ...빌드, stage: 'FULL' }), 빌드.buildNo, 로그).runIds;
 }
 
@@ -80,13 +83,17 @@ const 줄 = new Map<number, Promise<void>>();
 /** 실행이 끝날 때마다 부른다(dispatcher). 빌드 스모크의 마지막 실행이 다 통과로 끝났으면 회귀를 건다 */
 export async function 스모크뒤(runId: number, 로그: 로그 = 콘솔): Promise<void> {
   const pool = await db();
-  const r = await pool.query<{ build_id: string | null; build_stage: string | null; build_no: string; env: string; service_id: string; prefix: string; triggered_by: string; triggered_by_name: string | null }>(
-    `SELECT t.build_id, t.build_stage, t.build_no, t.env, t.service_id, s.prefix, t.triggered_by, t.triggered_by_name
+  const r = await pool.query<{ build_id: string | null; build_stage: string | null; build_no: string; env: string; service_id: string; prefix: string; triggered_by: string; triggered_by_name: string | null; bts: boolean }>(
+    `SELECT t.build_id, t.build_stage, t.build_no, t.env, t.service_id, s.prefix, t.triggered_by, t.triggered_by_name,
+            EXISTS (SELECT 1 FROM bts_link l WHERE l.project_id = s.project_id) AS bts
        FROM test_run t JOIN service s ON s.id = t.service_id WHERE t.run_id = $1`,
     [runId],
   );
   const 행 = r.rows[0];
   if (행 === undefined || 행.build_stage !== 'SMOKE' || 행.build_id === null) return;
+  // Issue Bunker 를 이은 프로젝트는 스모크가 통과해도 회귀로 넘어가지 않는다. 배포마다 전체를 돌려 딸린 케이스 결과가 1시간 넘게 밀렸다(2026-12-09 사용자).
+  // 전체 회귀는 정기 실행이 맡는다 (도메인/BTS §3.12 "새 기능 바퀴" 3)
+  if (행.bts) return;
   const buildId = Number(행.build_id);
   const 번호 = 행.build_no;
 

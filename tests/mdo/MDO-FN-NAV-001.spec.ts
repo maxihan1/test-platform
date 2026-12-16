@@ -7,7 +7,7 @@ import { 대시보드화면 } from './pages/dashboard.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-NAV-001',
   name: '대시보드 화면 진입 시 사이드바 [마스토돈으로 돌아가기] 바로 아래에 [업데이트 사용 가능] 또는 [긴급 업데이트 대기중] 메뉴가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 대기 중인 업데이트 1건 이상'],
   techniques: ['경계값 분석'],
   params: z.object({

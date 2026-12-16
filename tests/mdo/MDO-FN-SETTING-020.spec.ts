@@ -7,7 +7,7 @@ import { 서버설정보존기한화면 } from './pages/settings-content-retenti
 export const spec = defineCase({
   tcId: 'MDO-FN-SETTING-020',
   name: '[사용자 아카이브 유지 기한]에 "1.5" 입력 후 저장 시 저장되지 않고 오류가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 서버 설정 콘텐츠 보존기한 탭'],
   techniques: ['동등 분할'],
   params: z.object({

@@ -4,6 +4,20 @@ import type { 점 } from './simInput.js';
 export interface 원 { 중심: 점; 반지름: number }
 export const 거리 = (a: 점, b: 점): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
+/**
+ * 움직이는 적을 만날 자리 — 그 자리까지 걷는 시간과 그때 적 자리를 서로 맞춰 간다. 0.5 안으로 모이면 멈춘다(다가오는 적은 두 번으로는 왔다 갔다 한다).
+ * 지금 자리로 가면 도착했을 때 적이 사거리 밖이라 헛손질한다(12-08 CAT 헛손질 10연속 · 결정 47)
+ */
+export function 만날자리(지금: 점, 앞자리: (초: number) => 점 | null, 걸리는초: (p: 점) => number): 점 {
+  let p = 지금;
+  for (let i = 0; i < 8; i += 1) {
+    const q = 앞자리(걸리는초(p)) ?? p;
+    if (거리(q, p) < 0.5) return q;
+    p = q;
+  }
+  return p;
+}
+
 /** 길(꺾은선)이 원 안을 지나는 길이 — 선분마다 원과 만나는 구간만 센다 */
 export function 원안길이(길: readonly 점[], 원: 원): number {
   let 합 = 0;
@@ -20,6 +34,37 @@ export function 원안길이(길: readonly 점[], 원: 원): number {
     const t1 = Math.max(0, (-b - 근) / (2 * a));
     const t2 = Math.min(1, (-b + 근) / (2 * a));
     if (t2 > t1) 합 += (t2 - t1) * Math.sqrt(a);
+  }
+  return 합;
+}
+
+/**
+ * 길이 원 안을 지나면서 덮개 원 가운데 하나에도 드는 길이 — 길을 간격마다 찍어 센다. 놓기 자리 점수에서 같은 종류 설치물이 이미 커버한 길을 뺀다.
+ * 빼지 않으면 두 길 맵에서 한쪽 길 같은 구간 옆에만 계속 심어 다른 길이 빈다(12-11 CAT 1스테이지 · 식물 위주 작전이 늘 1웨이브 패배)
+ */
+export function 겹친길이(길: readonly 점[], 원: 원, 덮개: readonly 원[], 간격 = 0.25): number {
+  // 후보 원과 만나는 덮개만 · 선분은 후보 원 안 구간만 찍는다(놓기마다 자리후보 수만큼 불려 길 전체를 찍으면 느리다)
+  const 닿는 = 덮개.filter((d) => 거리(d.중심, 원.중심) < d.반지름 + 원.반지름);
+  if (닿는.length === 0) return 0;
+  let 합 = 0;
+  for (let i = 0; i + 1 < 길.length; i += 1) {
+    const [a, b] = [길[i]!, 길[i + 1]!];
+    const [dx, dy, fx, fy] = [b[0] - a[0], b[1] - a[1], a[0] - 원.중심[0], a[1] - 원.중심[1]];
+    const aa = dx * dx + dy * dy;
+    if (aa === 0) continue;
+    const bb = 2 * (fx * dx + fy * dy);
+    const 판별 = bb * bb - 4 * aa * (fx * fx + fy * fy - 원.반지름 ** 2);
+    if (판별 <= 0) continue;
+    const 근 = Math.sqrt(판별);
+    const [t1, t2] = [Math.max(0, (-bb - 근) / (2 * aa)), Math.min(1, (-bb + 근) / (2 * aa))];
+    if (t2 <= t1) continue;
+    const 길이 = (t2 - t1) * Math.sqrt(aa);
+    const n = Math.ceil(길이 / 간격);
+    for (let k = 0; k < n; k += 1) {
+      const t = t1 + ((t2 - t1) * (k + 0.5)) / n;
+      const q: 점 = [a[0] + dx * t, a[1] + dy * t];
+      if (닿는.some((d) => 거리(q, d.중심) <= d.반지름)) 합 += 길이 / n;
+    }
   }
   return 합;
 }
@@ -78,3 +123,13 @@ export function 지킬자리(지킬것: 점, 캐자리: 점, 갈수: (p: 점) =>
   const 거리들 = Array.from({ length: Math.floor((지킬것서는거리최대 - 지킬것서는거리) / 0.5) + 1 }, (_, k) => 지킬것서는거리 + k * 0.5);
   return 둘레점(지킬것, 캐자리, 거리들, 갈수);
 }
+
+/** 걷는 중 — 출발초부터 도착초까지 점들을 따라 같은 빠르기로 간다 */
+export interface 걷는중 { 점들: readonly 점[]; 누적: readonly number[]; 출발초: number; 도착초: number }
+/** a 에서 b 로 걷기 시작 — 걷기에 거쳐 갈 점(길)이 있으면 그 점들을, 없으면 곧게. 걷는 동안 캐릭터 자리가 이 길을 따라 가 바닥 재화를 지나가며 줍는다 */
+export function 걷기시작(걷기: { 길?: (a: 점, b: 점) => readonly 점[] | null } | undefined, a: 점, b: 점, 출발초: number, 도착초: number): 걷는중 {
+  const 점들 = [a, ...(걷기?.길?.(a, b) ?? []), b];
+  return { 점들, 누적: 누적길이(점들), 출발초, 도착초 };
+}
+export const 걷는자리 = (w: 걷는중, 지금: number): 점 =>
+  길위자리(w.점들, w.누적, w.누적.at(-1)! * Math.min(1, Math.max(0, (지금 - w.출발초) / Math.max(1e-6, w.도착초 - w.출발초))));

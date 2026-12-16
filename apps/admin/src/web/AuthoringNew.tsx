@@ -12,14 +12,14 @@ import { 가이드저장다음, 작성시작 } from './AuthoringNewConfirm.js';
 import { 디바이스단계, 디바이스상한, type 고른디바이스 } from './AuthoringNewDevices.js';
 import { 빌드없음말, 패드칸, type PC게임 } from './AuthoringNewPads.js';
 import { 단계띠, 단계머리, 방법칸, 서버칸, 파일칸, 확인요약, 확인칸, type 단계, type 방법 } from './AuthoringNewSteps.js';
-import { 거절묶음, 자료상한, 요청오류말, 피그마거절말, 가이드까닭 } from './authoringNewText.js';
+import { 거절묶음, 자료상한, 요청오류말, 피그마거절말, 가이드까닭, 측정막힘 } from './authoringNewText.js';
 import { GuideBody, useGuideEdit } from './GuideBody.js';
 import { 구획들 } from './GuideSection.js';
 import { use말, use언어 } from './i18n.js';
 import { 종류 } from './kind.js';
 import { 떠나기상자 } from './leaveGuard.js';
 import { Modal } from './Modal.js';
-import { Failed, Loading, useAsync } from './ui.js';
+import { Failed, Loading } from './ui.js';
 
 export { 가이드받는종류, 거절사유, 받는종류 } from './authoringNewText.js';
 
@@ -71,12 +71,7 @@ export function AuthoringNew({
   const api모드 = 문서.버전들 !== null;
   const [고른판, set고른판] = useState<number | null>(null);
   const [패드들, set패드들] = useState<패드[]>(pc?.패드 ?? []);
-  // 게임만 fun QA 를 고를 수 있다. 읽기에 실패하면 막아 둔다 — 서버도 문턱(FUNQA_NEEDS_FEATURE)을 다시 본다 (도메인/게임 결정 42)
-  const [고른펀QA, set고른펀QA] = useState(false);
-  const 펀QA문턱 = useAsync(async () => (앱종류 === 'GAME' ? (await api.getFunQa(service)).canStart : false), [service, 앱종류]);
-  const 펀QA가능 = 펀QA문턱.data === true;
-  const 펀QA = 앱종류 === 'GAME' && 고른펀QA && 펀QA가능;
-  const [디바이스들, set디바이스들] = useState<고른디바이스[]>([]);
+  const [디바이스들, set디바이스들] = useState([] as 고른디바이스[]);
 
   // API 애플리케이션은 화면이 없다 — 대조도 피그마도 없다 (도메인/작성 §7).
   // 「실서비스 서버」 표시는 /auth/me 에 안 와서 거를 수 없다 — 대신 기본값을 기준 서버(보통 stg)로 둔다. 실서비스를 고르면 서버가 BAD_ENV 로 막는다
@@ -87,11 +82,11 @@ export function AuthoringNew({
   // 웹은 크롤러, Android 앱은 appium-cli, 게임은 창 훑기가 훑는다 (도메인/작성 §7 AUTHOR · §3.6 「앱 · 게임 역방향」)
   const 대조칸 = !api모드 && 줄.대조 !== null;
   const 방법값: 방법 = 대조칸 ? (고른방법 ?? 'prd') : 'prd';
-  const 대조 = 대조칸 && !펀QA && 방법값 !== 'prd';
-  // 「화면을 훑어서」 · fun QA 는 자료 없이 간다 — 앞 단계에서 넣어 둔 파일이 있어도 싣지 않는다
-  const 자료없음 = 방법값 === 'screen' || 펀QA;
-  // Android 앱 · 모바일 게임만 작성에 쓸 디바이스를 고른다. PC 게임은 VISION PC 한 대 · fun QA 는 나눠 돌릴 케이스가 없다 (§3.6 "★ 멀티 디바이스")
-  const 디바이스고름 = 대조칸 && 줄.대조 === 'app' && pc === undefined && !펀QA;
+  const 대조 = 대조칸 && 방법값 !== 'prd';
+  // 「화면을 훑어서」는 자료 없이 간다 — 앞 단계에서 넣어 둔 파일이 있어도 싣지 않는다. fun QA 는 [Fun QA] › [측정]에서 건다 (2026-12-09 사용자)
+  const 자료없음 = 방법값 === 'screen';
+  // Android 앱 · 모바일 게임만 작성에 쓸 디바이스를 고른다. PC 게임은 VISION PC 한 대다 (§3.6 "★ 멀티 디바이스")
+  const 디바이스고름 = 대조칸 && 줄.대조 === 'app' && pc === undefined;
   const 보낼파일 = 자료없음 ? [] : 파일들;
   const 주소들 = (api모드 || 자료없음 ? '' : 피그마)
     .split('\n')
@@ -104,7 +99,7 @@ export function AuthoringNew({
     ...(대조칸 ? (['method'] as const) : []),
     ...(자료없음 ? [] : (['material'] as const)),
     // 방법을 고르기 전에도 대상 서버 칸을 보여 둔다 — 고르는 순간 단계 수가 바뀌면 막대가 흔들린다. 「기획서로」를 고르면 빠진다
-    ...(대조칸 && 고른방법 !== 'prd' && !펀QA ? (['server'] as const) : []),
+    ...(대조칸 && 고른방법 !== 'prd' ? (['server'] as const) : []),
     ...(디바이스고름 ? (['device'] as const) : []),
     'confirm',
   ];
@@ -124,7 +119,7 @@ export function AuthoringNew({
         if (문서.대기) return t('불러오는 중입니다');
         return 가이드.바뀜 && 빈가이드 === false ? t('수정 중인 가이드를 저장하거나 취소하세요') : null;
       case 'method':
-        return 고른방법 === null && !펀QA ? t('작성 방식을 선택하세요') : null;
+        return 고른방법 === null ? t('작성 방식을 선택하세요') : null;
       case 'material':
         if (문서.대기) return t('불러오는 중입니다');
         if (거절.size > 0 || 너무많다 || 토큰없는주소) return t('첨부한 자료를 확인하세요');
@@ -154,11 +149,9 @@ export function AuthoringNew({
         대조 && 서버 !== null ? { compare: true as const, env: 서버, ...(주소 === '' || 줄.대조 !== 'web' ? {} : { startUrl: 주소 }) } : {};
       ({ id } = await api.createAuthoringRequest(
         service,
-        펀QA
-          ? { kind: 'AUTHOR', params: { funQa: true } }
-          : api모드 && 판 !== null && 서버 !== null
-            ? { kind: 'AUTHOR', figma: [], apiDoc: 판, env: 서버 }
-            : { kind: 'AUTHOR', figma: 주소들, ...역방향, ...(pc === undefined ? {} : { gamePads: 패드들 }), ...(디바이스고름 && 디바이스들.length > 0 ? { params: { devices: 디바이스들.map((d) => d.serial) } } : {}) },
+        api모드 && 판 !== null && 서버 !== null
+          ? { kind: 'AUTHOR', figma: [], apiDoc: 판, env: 서버 }
+          : { kind: 'AUTHOR', figma: 주소들, ...역방향, ...(pc === undefined ? {} : { gamePads: 패드들 }), ...(디바이스고름 && 디바이스들.length > 0 ? { params: { devices: 디바이스들.map((d) => d.serial) } } : {}) },
       ));
     } catch (err) {
       set오류(사유(err));
@@ -175,7 +168,9 @@ export function AuthoringNew({
       올리는 = null;
       await api.submitAuthoringRequest(service, id);
     } catch (err) {
-      const 어디 = 올리는 === null ? 사유(err) : `${올리는.name} — ${사유(err)}`;
+      // 게임은 진행 중인 fun QA 측정도 새 작성을 막는다 — 측정은 [테스트 작성] 목록에 없어 [측정]을 가리킨다
+      const 측정 = 앱종류 === 'GAME' && 올리는 === null ? 측정막힘(err, await api.listFunQaRuns(service).then((r) => r.runs.filter((x) => x.status === 'PENDING' || x.status === 'RUNNING').map((x) => x.id), () => [])) : null;
+      const 어디 = 측정 !== null ? t('진행 중인 fun QA 측정 #{번호} 이 완료되면 시작할 수 있습니다. [Fun QA] › [측정]에서 볼 수 있습니다', { 번호: 측정.join(' · #') }) : 올리는 === null ? 사유(err) : `${올리는.name} — ${사유(err)}`;
       // 자료를 못 올린 요청은 삭제한다 — 남겨 두면 목록에 「자료 업로드 중」으로 영영 남는다 (점검 11.6).
       // 줄에 세우기(올리는 === null)에서 난 실패는 삭제하지 않는다 — 응답만 끊기고 서버는 세웠을 수 있다(코드 검토).
       // 서버 막기(AUTHORING_OPEN)는 안 세웠다고 확실히 답한 것이라 삭제한다 (도메인/작성 §3.6 「서버 막기」).
@@ -209,7 +204,7 @@ export function AuthoringNew({
 
   const 자료 = 자료없음 ? undefined : { 파일들: 보낼파일.map((f) => f.name), 피그마수: 주소들.length };
   const 요약서버 = (대조 || api모드) && 서버 !== null ? (대조 && 줄.대조 === 'web' && 주소 !== '' ? `${서버} · ${주소}` : 서버) : null;
-  const { 요약, 할일 } = 확인요약({ 가이드버전: 가이드.now?.version ?? 0, 가이드이름: t(줄.가이드), 패드: pc === undefined || 펀QA ? undefined : 패드들, funQa: 펀QA, 대조칸: 대조칸 && !펀QA, 방법값, API판: api모드 ? 판 : undefined, 자료, 서버: 요약서버, 디바이스: 디바이스고름 ? 디바이스들.map((d) => d.이름) : undefined, t });
+  const { 요약, 할일 } = 확인요약({ 가이드버전: 가이드.now?.version ?? 0, 가이드이름: t(줄.가이드), 패드: pc === undefined ? undefined : 패드들, 대조칸, 방법값, API판: api모드 ? 판 : undefined, 자료, 서버: 요약서버, 디바이스: 디바이스고름 ? 디바이스들.map((d) => d.이름) : undefined, t });
   // 확인 단계에서 시작이 꺼졌으면 앞 단계의 까닭을 보인다 — 말없이 꺼져 있으면 무엇을 고칠지 모른다
   const 첫막힘 = 단계들.map(막는이유).find((이유) => 이유 !== null) ?? null;
 
@@ -258,7 +253,7 @@ export function AuthoringNew({
             {가이드.오류 !== null ? <Failed error={가이드.오류} /> : 가이드.now === null ? <Loading /> : <GuideBody service={service} 가이드={가이드} 쓰나 예={줄.가이드예} 한번에={한번에} />}
           </>
         ) : 단계 === 'method' ? (
-          <방법칸 고른={고른방법} on고름={set고른방법} 화면읽기={줄.화면읽기} 종류={앱종류 === 'GAME' ? { funQa: 펀QA, on고름: set고른펀QA, 가능: 펀QA가능 } : undefined} />
+          <방법칸 고른={고른방법} on고름={set고른방법} 화면읽기={줄.화면읽기} />
         ) : 단계 === 'material' ? (
           <>
             <단계머리 제목={t(api모드 ? 'API 문서 · 자료 선택' : 'PRD · 디자인 첨부')} 설명={t('여러 파일을 함께 첨부할 수 있습니다')} />

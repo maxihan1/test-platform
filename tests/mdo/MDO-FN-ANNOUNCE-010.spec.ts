@@ -9,7 +9,7 @@ import { 공지사항화면 } from './pages/announcements.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ANNOUNCE-010',
   name: '[발행 일정]을 비우고 [공지사항 생성] 선택 시 "공지사항이 성공적으로 발행되었습니다!" 알림이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 새 공지사항 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

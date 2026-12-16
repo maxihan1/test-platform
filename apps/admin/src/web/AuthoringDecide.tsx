@@ -29,7 +29,7 @@ const 탭아이디 = (x: 탭) => `decide-tab-${x}`;
 function 탭말(x: 탭, t: 말): { 이름: string; 뜻: string } {
   return {
     approve: { 이름: t('승인 대기'), 뜻: t('AI 가 만든 테스트입니다. 승인하면 케이스 목록에 정식 테스트로 들어갑니다') },
-    fail: { 이름: t('결함 판정'), 뜻: t('실패한 테스트와 미션 테스트의 설명 안 되는 줄입니다. 화면이 틀렸으면 이슈로 등록하고 기획서가 틀렸으면 PRD 를 수정합니다') },
+    fail: { 이름: t('결함 판정'), 뜻: t('실패한 테스트, 미션 테스트의 설명 안 되는 줄, 기획서와 다른 작성 결과입니다. 화면이 틀렸으면 이슈로 등록하고 기획서가 틀렸으면 PRD 를 수정합니다') },
     check: { 이름: t('요구사항 확인'), 뜻: t('AI 가 확신하지 못한 요구사항입니다. 확정하거나 수정하면 PRD 새 버전으로 저장됩니다') },
     update: { 이름: t('테스트 업데이트'), 뜻: t('변경된 요구사항 · API 와 테스트가 없는 화면입니다. 테스트를 다시 만들거나 신규로 추가합니다') },
   }[x];
@@ -78,7 +78,7 @@ export function AuthoringDecide({ service, 목록, envs, 다시읽기, 탭: 주�
   const 고침 = [...편집].some(([key, 글]) => {
     const x = items.find((y) => y.key === key);
     // 설명 안 되는 줄은 덮는 요구 가운데 하나의 문장으로 칸이 열린다
-    if (x?.kind === 'NOTE') return 글 !== 고른.get(key)?.text && !x.reqs.some((r) => r.text === 글);
+    if (x?.kind === 'NOTE' || x?.kind === 'DIFF') return 글 !== 고른.get(key)?.text && !x.reqs.some((r) => r.text === 글);
     // 판정 요청 카드는 현재 동작으로 쓴 문장으로 칸이 열린다
     const 처음 = x?.kind !== 'CHECK' || x.basis === 'DOCS' ? undefined : x.basis === 'OBSERVED' ? x.observed?.proposal : x.text;
     return 글 !== (고른.get(key)?.text ?? 처음);
@@ -131,6 +131,7 @@ export function AuthoringDecide({ service, 목록, envs, 다시읽기, 탭: 주�
       case 'FAIL':
         return <실패판정 key={x.key} x={x} 고른={값} on고름={on고름} />;
       case 'NOTE':
+      case 'DIFF':
         return <설명판정 key={x.key} x={x} 고른={값} on고름={on고름} 편집={편집} on편집={on편집} />;
       case 'PRD_DRAFT':
         return <초안카드 key={x.key} x={x} 고른={값} on고름={on고름} />;

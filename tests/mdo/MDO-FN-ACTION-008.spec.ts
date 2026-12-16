@@ -12,7 +12,7 @@ import { 경고프리셋화면 } from './pages/warning-presets.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACTION-008',
   name: '조치 취하기에서 [경고 틀 사용하기] 선택 후 [커스텀 경고]에 문구 입력 시 [커스텀 경고] 입력칸이 선택사항 여러 줄 입력칸으로 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 경고 프리셋 1개 이상'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

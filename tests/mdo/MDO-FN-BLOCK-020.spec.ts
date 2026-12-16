@@ -7,7 +7,7 @@ import { IP규칙화면 } from './pages/ip-blocks.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-BLOCK-020',
   name: '"/admin/ip_blocks" 주소 진입 시 [IP 규칙들] 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

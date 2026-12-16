@@ -1,7 +1,7 @@
 // 모든 화면이 함께 쓰는 조각. 판정 배지·디바이스 이름·시간 표기와 데이터 읽기 훅
 // 화면 표기는 PC / 모바일이다. desktop / mobile은 코드 안에서만 쓴다 (SPEC §2)
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { t, use말, use언어, type 언어 } from './i18n.js';
 import { ApiError, type ItemStatus, type Platform } from './api.js';
@@ -115,6 +115,20 @@ export function 올라가는값({ 수, 글 }: { 수: number | null; 글: (n: num
   const 끝 = 수 === null ? 0 : Math.round(수 * 10);
   const 지금 = use올라가기(끝);
   return <b>{수 === null ? '-' : 지금 === 끝 ? 글(수) : 글(지금 / 10)}</b>;
+}
+
+/**
+ * 데이터가 없을 때의 한 모양. 왜 비었나 한 줄 · 무엇을 하면 되나 한 줄 · 다음 행동 버튼 하나.
+ * 같은 행동이 화면 헤더에 있으면 빈 동안은 헤더에서 뺀다. 한 화면에 같은 단추가 둘이면 어느 쪽인지 망설인다
+ */
+export function 빈화면({ 제목, 설명, 행동 }: { 제목: string; 설명?: string; 행동?: ReactNode }) {
+  return (
+    <div className="empty-state">
+      <p className="empty-state-title">{제목}</p>
+      {설명 === undefined ? null : <p className="empty-state-desc">{설명}</p>}
+      {행동 === undefined || 행동 === null ? null : <div className="empty-state-act">{행동}</div>}
+    </div>
+  );
 }
 
 export function Loading() {

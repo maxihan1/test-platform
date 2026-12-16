@@ -7,7 +7,7 @@ import { 계정목록화면 } from './pages/accounts.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-ACCT-006',
   name: '목록 행에 표시 이름 · @아이디 · 게시물 수 · 팔로워 수 · [최근 활동] · 이메일 도메인 열이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

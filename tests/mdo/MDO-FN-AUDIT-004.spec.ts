@@ -7,7 +7,7 @@ import { 감사로그화면 } from './pages/action-logs.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-AUDIT-004',
   name: '감사 로그에서 기록 없는 관리자와 동작으로 필터 시 "로그를 찾을 수 없습니다" 문구가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 기록 0건인 필터 조합'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

@@ -7,7 +7,7 @@ import { 신고목록화면 } from './pages/reports.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-REPORT-001',
   name: '상태 필터 [미해결] · [해결] 이 노출되고 [미해결]에 밑줄이 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

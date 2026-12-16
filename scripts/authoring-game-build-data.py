@@ -1,6 +1,6 @@
 # Unity 빌드 zip 을 풀어 데이터 묶음(ScriptableObject) 타입의 칸 이름과 값을 꺼낸다 — authoring-game-build-data.ts 가 자리 uid · 빈 환경으로 부른다
 # 쓰는 법: python3 -I authoring-game-build-data.py <zip 파일> <풀 폴더> <자료 폴더>   ·   자체 검사: python3 -I authoring-game-build-data.py --self-check
-# 믿을 수 없는 고객 빌드를 읽는다. 게임 코드는 실행하지 않고 dll 은 칸 구조(타입 트리)를 만드는 데만 쓴다. 풀기 안전장치는 순수 함수라 자체 검사가 UnityPy 없이 돈다
+# 믿을 수 없는 고객 빌드를 읽는다. 게임 코드는 실행하지 않고 dll 은 칸 구조(타입 트리)를 만들고 게임 코드 글(game-code/)로 풀어 쓰는 데만 쓴다. 풀기 안전장치는 순수 함수라 자체 검사가 UnityPy 없이 돈다
 # 끝 코드 — 0 꺼냈다(꺼낼 묶음이 없어도) · 2 zip 을 거절했다(열쇠를 안 남긴다) · 3 건너뛴다(IL2CPP 라 Managed 가 없다 · 열쇠는 남긴다) · 그 밖은 실패
 import io
 import json
@@ -186,18 +186,34 @@ def 참조이어주기(값, 해석):
             참조이어주기(v, 해석)
 
 
-def 장면충돌체쓰기(env, 자료):
-    # 심기 지도를 물을 때 어디가 막혔을지 고르는 단서(authoring-game-scene-colliders.py · 못 심는 곳은 게임에 물어 정한다) — 데이터 묶음을 다 쓴 뒤에 불러 시간이 모자라도 묶음은 남는다. -I 라 같은 폴더 모듈을 파일 자리로 연다
+def 모듈열기(이름, 파일):
+    # -I 라 같은 폴더 모듈을 파일 자리로 연다
     import importlib.util
     # 불러온 모듈의 바이트코드(__pycache__)를 scripts/ 에 남기지 않는다 — 작성 작업 폴더의 git 에 딸려 간다
     sys.dont_write_bytecode = True
+    명세 = importlib.util.spec_from_file_location(이름, os.path.join(os.path.dirname(os.path.abspath(__file__)), 파일))
+    모듈 = importlib.util.module_from_spec(명세)
+    명세.loader.exec_module(모듈)
+    return 모듈
+
+
+def 장면충돌체쓰기(env, 자료):
+    # 심기 지도를 물을 때 어디가 막혔을지 고르는 단서(authoring-game-scene-colliders.py · 못 심는 곳은 게임에 물어 정한다) — 데이터 묶음을 다 쓴 뒤에 불러 시간이 모자라도 묶음은 남는다
     try:
-        명세 = importlib.util.spec_from_file_location('장면충돌체', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'authoring-game-scene-colliders.py'))
-        모듈 = importlib.util.module_from_spec(명세)
-        명세.loader.exec_module(모듈)
-        모듈.쓰기(env, 자료, lambda 글: 쓰기(자료, 'game-scene-colliders.json', 글))
+        모듈열기('장면충돌체', 'authoring-game-scene-colliders.py').쓰기(env, 자료, lambda 글: 쓰기(자료, 'game-scene-colliders.json', 글))
     except Exception as e:
         print('장면 충돌체를 못 꺼냄', type(e).__name__, str(e)[:120])
+
+
+def 게임코드쓰기(관리, 자료, 데이터어셈블리):
+    # fun QA 엔진 설계 세션이 규칙을 읽을 게임 코드 글(authoring-game-code.py) — dll 은 남기지 않는다. 못 풀어도 데이터 묶음은 남는다
+    try:
+        폴더 = os.path.join(자료, 'game-code')
+        os.makedirs(폴더, exist_ok=True)
+        쓴 = 모듈열기('게임코드', 'authoring-game-code.py').쓰기(관리, 데이터어셈블리, lambda 이름, 글: 쓰기(폴더, 이름, 글), lambda 이름: not 이름.startswith(엔진접두사))
+        print('게임 코드', len(쓴))
+    except Exception as e:
+        print('게임 코드를 못 꺼냄', type(e).__name__, str(e)[:120])
 
 
 def 읽기(데이터, 자료):
@@ -220,6 +236,7 @@ def 읽기(데이터, 자료):
         if 이름표 is None or d['m_GameObject']['m_PathID'] != 0 or 이름표[0].startswith(엔진접두사):
             continue
         묶음.setdefault(이름표, []).append(o)
+    게임코드쓰기(관리, 자료, sorted({k[0] for k in 묶음}))
     if not 묶음:
         장면충돌체쓰기(env, 자료)
         print('게임의 데이터 묶음이 없다')

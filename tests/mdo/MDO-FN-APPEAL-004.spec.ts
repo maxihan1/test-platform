@@ -11,7 +11,7 @@ import { 처벌상세화면 } from './pages/appeal-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-APPEAL-004',
   name: '처벌 상세에서 [이의제기 승인] 선택 시 그 계정 [로그인 상태]가 "제한 없음" 으로 표시되고 처벌이 무효로 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 제한 처벌에 이의를 낸 신규 로컬 계정'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

@@ -64,8 +64,12 @@ export type Route =
   /** reqId — 케이스 목록의 요구 번호에서 왔다. 그 항목을 펴서 보인다 */
   | { name: 'prd'; reqId?: string }
   | { name: 'prdGuide' }
-  /** 게임 fun QA 리포트 — 가장 늦게 끝난 한 건 (도메인/게임 결정 42) */
+  /** [Fun QA] › [리포트] 목록 — 측정마다 한 줄 (2026-12-09 사용자) */
   | { name: 'funQa' }
+  /** [Fun QA] › [측정] — 맵 · 인원 선택 · 진행 · 측정 기록 (2026-12-09 사용자) */
+  | { name: 'funQaRun' }
+  /** [Fun QA] › [리포트] 상세 — id 는 원래 측정 번호 */
+  | { name: 'funQaReport'; id: number }
   /** version — 작성 상세의 「API 문서 버전 N」 자료에서 왔다. 그 버전 원문을 펴서 보인다 (도메인/API §8.13) */
   | { name: 'apiDocs'; version?: number }
   | { name: 'authoring' }
@@ -178,6 +182,8 @@ export function route(hash: string): Route {
   if (parts.length === 1 && parts[0] === 'prd') return { name: 'prd' };
   if (parts.length === 2 && parts[0] === 'prd' && parts[1] === 'guide') return { name: 'prdGuide' };
   if (parts.length === 1 && parts[0] === 'funqa') return { name: 'funQa' };
+  if (parts.length === 2 && parts[0] === 'funqa' && parts[1] === 'run') return { name: 'funQaRun' };
+  if (parts.length === 2 && parts[0] === 'funqa' && /^\d+$/.test(parts[1]!)) return { name: 'funQaReport', id: Number(parts[1]) };
   if (parts[0] === 'api' && parts[1] === 'docs') {
     if (parts.length === 2) return { name: 'apiDocs' };
     // 번호는 숫자 글자만 받는다 — 작성 상세와 같은 규칙

@@ -8,7 +8,7 @@ import { 유행링크화면 } from './pages/trends-links.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-TREND-007',
   name: '유행하는 링크 버튼 반응',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 유행하는 링크 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

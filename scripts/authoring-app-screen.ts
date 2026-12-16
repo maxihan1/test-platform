@@ -100,8 +100,9 @@ export async function 앱맵받기(서버: { 주소기지: string; 토큰: strin
  * 게임 애플리케이션(`/api/auth/me` 의 종류)만 부른다 — 게임 첫 화면 (도메인/게임 §7 「게임 첫 화면」). 늘 게임 표시가 붙은 값을 돌려준다:
  * 통로를 못 불렀어도(서버 오류 · 시간 초과) 게임 절 · 게임 지도 · 창 기록 올리기는 붙어야 한다 — 그때는 팜 주소를 몰라 CLI 탐색만 빠진다
  */
-export async function 게임화면받기(서버: { 주소기지: string; 토큰: string }, 번호: number, 자료: string): Promise<앱화면> {
-  const 답 = await 화면받기(서버, 번호, 자료, 게임곳);
+/** 빌드이름을 주면 서버가 그 이름의 빌드를 설치한다 — fun QA 가 게임 파일을 만든 빌드로 측정한다 (작성-앱-통로 §7 game-screen buildNo) */
+export async function 게임화면받기(서버: { 주소기지: string; 토큰: string }, 번호: number, 자료: string, 빌드이름?: string): Promise<앱화면> {
+  const 답 = await 화면받기(서버, 번호, 자료, 빌드이름 === undefined ? 게임곳 : { ...게임곳, 길: `${게임곳.길}?buildNo=${encodeURIComponent(빌드이름)}` });
   return { ...(답 ?? { 못읽음: '게임 화면 통로를 못 불렀다(서버 오류 · 시간 초과 — 에이전트 로그)' }), 게임: true };
 }
 

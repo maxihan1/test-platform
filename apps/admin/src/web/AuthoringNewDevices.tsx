@@ -59,10 +59,12 @@ function 디바이스칸({ 고른: 고른줄, on고름, disabled }: 칸값) {
       {팜.error === null ? null : <span className="error-text">{t('Device VISION 디바이스 목록을 불러오지 못했습니다')}</span>}
       {고른.length === 0 ? null : (
         <ul className="wiz-new-dev-list">
-          {고른.map((s) => {
+          {고른.map((s, i) => {
             const d = 고른것.find((x) => x.serial === s);
             return (
               <li key={s}>
+                {/* 맨 처음 선택한 디바이스가 작성 내내 주 디바이스다 — 나머지는 나눠 실행 · 다시 보기에만 쓴다 (작성 §3.6 "주 디바이스와 서브 디바이스") */}
+                {i === 0 && 고른.length > 1 ? <span className="wiz-new-dev-main">{t('주§디바이스')}</span> : null}
                 <b>{d === undefined ? (고른줄.find((x) => x.serial === s)?.이름 ?? s) : 이름(d)}</b>
                 <span className="mono">{d === undefined ? s : `${d.model} · Android ${d.os}`}</span>
               </li>

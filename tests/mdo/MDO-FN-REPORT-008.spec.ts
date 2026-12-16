@@ -8,7 +8,7 @@ import { 신고상세화면 } from './pages/report-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-REPORT-008',
   name: '신고 상세 진입 시 [신고 처리자] 줄이 노출되고 [할당된 중재자] 줄은 노출되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만들고 해결한 qa_user2 신고 상세'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

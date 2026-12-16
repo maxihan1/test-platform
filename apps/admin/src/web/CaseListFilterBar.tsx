@@ -168,7 +168,7 @@ export function 고른조건칩들({ 조건들 }: { 조건들: 필터조건[] })
  * 「필터」 단추와 그 아래 판. 고르면 바로 적용된다 — 판에 적용 단추가 없다.
  * 바깥 누르기 · Esc 로 닫히고 포커스는 단추로 돌아온다. 휴대폰에서는 아래 판이고 맨 아래가 「N건 보기」다 (DESIGN.md 「필터 판」)
  */
-export function 필터판({ 조건들, 건수 }: { 조건들: 필터조건[]; 건수: number | null }) {
+export function 필터판({ 조건들, 건수, 안내 }: { 조건들: 필터조건[]; 건수: number | null; 안내?: string }) {
   const t = use말();
   const 휴대폰 = use휴대폰();
   const [열림, set열림] = useState(false);
@@ -233,7 +233,7 @@ export function 필터판({ 조건들, 건수 }: { 조건들: 필터조건[]; �
           {휴대폰 ? <손잡이 끌기={끌기} /> : null}
           <div className="filter-pop-head">
             <b id={머리id}>{t('필터')}</b>
-            <span>{t('선택한 조건에 맞는 케이스만 목록에 남습니다')}</span>
+            <span>{안내 ?? t('선택한 조건에 맞는 케이스만 목록에 남습니다')}</span>
           </div>
           <div className="filter-pop-body">
             {조건들.filter((x) => x.칸들.length > 0).map((x) => (

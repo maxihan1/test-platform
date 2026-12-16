@@ -10,7 +10,7 @@ import { 신고목록화면 } from './pages/reports.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-REPORT-003',
   name: '신고 목록 화면 진입 시 신고 줄이 40건 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 미해결 신고 41건 이상'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

@@ -7,7 +7,7 @@ import { 초대화면 } from './pages/invites.page.js';
 
 export const spec = defineCase({
   tcId: 'MDW-FN-INVITE-002',
-  name: '초대 줄 [비활성화] 선택 시 초대 목록에서 그 링크가 표시되지 않는다',
+  name: '초대 줄 [비활성화] 선택 시 그 링크 줄에 "만료됨"이 표시되고 [비활성화]가 사라진다',
   precondition: ['초대 링크가 있는 신규 가입 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({
@@ -35,6 +35,8 @@ test(spec, async ({ page, params }) => {
 
   await test.step('초대 줄 [비활성화] 선택', async () => {
     await 화면.하나뿐인초대비활성화();
-    await verify('초대 목록에서 그 링크가 표시되지 않는다', await 화면.줄(링크).isVisible(), false);
+    const 만료됨 = (await 화면.줄(링크).innerText()).includes('만료됨');
+    const 비활성화남음 = await 화면.줄비활성화(링크).count();
+    await verify('그 링크 줄에 "만료됨"이 표시되고 [비활성화]가 사라진다', 만료됨 && 비활성화남음 === 0, true);
   });
 });

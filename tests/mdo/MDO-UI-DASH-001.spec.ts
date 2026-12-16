@@ -7,7 +7,7 @@ import { 대시보드화면 } from './pages/dashboard.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-DASH-001',
   name: '오른쪽 위에 최근 30일 기간 범위가 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

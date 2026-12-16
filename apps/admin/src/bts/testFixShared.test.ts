@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { 막힌대상, 통과못한다른케이스 } from './testFixShared.js';
+import { 디바이스이름, 막힌대상, 통과못한다른케이스 } from './testFixShared.js';
 
 const 막힘 = { status: 'NA', message: 'BLOCKED', blocked_by: 'MTA-FN-277' };
 
@@ -26,5 +26,14 @@ describe('통과못한다른케이스', () => {
     ];
     expect(통과못한다른케이스(줄들, 'MTA-FN-278')).toBe('\n같은 프로시저의 다른 테스트 2건은 통과하지 못했어요 — MTA-FN-279 · MTA-FN-280');
     expect(통과못한다른케이스([{ tc_id: 'MTA-FN-278', status: 'PASS' }], 'MTA-FN-278')).toBe('');
+  });
+});
+
+describe('디바이스이름', () => {
+  it('윈도우 PC 항목은 화면과 같은 글자로 적고 실제 디바이스로 적지 않는다', () => {
+    expect(디바이스이름('windows', true)).toBe('Windows');
+    expect(디바이스이름('windows-ps5', false)).toBe('Windows · PS5 패드');
+    expect(디바이스이름('mobile', true)).toBe('실제 디바이스');
+    expect(디바이스이름('android', false)).toBe('Android 앱');
   });
 });

@@ -23,7 +23,7 @@ const 판정본문 = z.object({ key: z.string().min(1).max(2000), seq: z.number(
 const 잘못 = (reply: FastifyReply, detail: string) => reply.code(400).send({ error: 'INVALID_REQUEST', detail });
 const 실행없음 = (reply: FastifyReply, detail: string) => reply.code(404).send({ error: 'RUN_NOT_FOUND', detail });
 
-const 오류응답: Record<호환성실행오류['code'], number> = { ENV_NOT_FOUND: 400, NO_CASE: 400, NO_DEVICE: 400, FARM_OFF: 409, RUNNER_NO_PROCEDURE: 409, NO_PC_BUILD: 400 };
+const 오류응답: Record<호환성실행오류['code'], number> = { ENV_NOT_FOUND: 400, NO_CASE: 400, NO_DEVICE: 400, FARM_OFF: 409, RUNNER_NO_PROCEDURE: 409, NO_PC_BUILD: 400, UI_CHECK_OFF: 409 };
 
 export default async function compatRunRoutes(app: FastifyInstance): Promise<void> {
   app.post<{ Params: { id: string } }>('/compat-sets/:id/runs', async (req, reply) => {
@@ -50,18 +50,24 @@ export default async function compatRunRoutes(app: FastifyInstance): Promise<voi
     return 보임;
   });
 
-  app.get<{ Params: { runId: string; screenId: string } }>('/compat-runs/:runId/screens/:screenId/image', async (req, reply) => {
+  // ?second=1 은 그 화면 줄의 두 번째 그림(같은 폴더의 ui-NNN-b.png)이다 (§3.13 "두 장 판정")
+  app.get<{ Params: { runId: string; screenId: string }; Querystring: { second?: string } }>('/compat-runs/:runId/screens/:screenId/image', async (req, reply) => {
     const runId = 정수(req.params.runId);
     const screenId = 정수(req.params.screenId);
     const 없음 = () => reply.code(404).send({ error: 'SCREENSHOT_NOT_FOUND', detail: req.url });
     if (runId === null || screenId === null) return 없음();
-    const r = await (await db()).query<{ case_run_id: string; file: string | null }>('SELECT case_run_id, file FROM compat_screen WHERE id = $1 AND run_id = $2', [screenId, runId]);
+    // 프로시저는 실행 단위 번호(exec_id) 폴더 하나에 점검 결과가 놓인다 (§3.13 "테스트 프로시저")
+    const r = await (await db()).query<{ folder: string; file: string | null }>(
+      'SELECT COALESCE(k.exec_id, s.case_run_id) AS folder, s.file FROM compat_screen s JOIN compat_run_case k ON k.id = s.case_run_id WHERE s.id = $1 AND s.run_id = $2',
+      [screenId, runId],
+    );
     const 줄 = r.rows[0];
+    const 파일 = req.query.second === '1' ? 줄?.file?.replace(/\.png$/, '-b.png') : 줄?.file;
     // 파일 이름은 저장할 때 꼴을 봤지만 경로에 넣기 전에 한 번 더 본다 — 볼륨 밖으로 못 나간다
-    if (줄?.file == null || !그림이름.test(줄.file)) return 없음();
+    if (줄 === undefined || 파일 == null || !그림이름.test(파일)) return 없음();
     let png: Buffer;
     try {
-      png = await 볼륨파일읽기(join(runDir(String(runId), 줄.case_run_id), FARM_EVIDENCE_DIR, 줄.file));
+      png = await 볼륨파일읽기(join(runDir(String(runId), 줄.folder), FARM_EVIDENCE_DIR, 파일));
     } catch (e) {
       // 의심 화면 그림을 못 받았을 수 있다(팜 받기 실패) — 없는 것은 404, 그 밖의 읽기 오류는 그대로 던진다
       if ((e as NodeJS.ErrnoException).code === 'ENOENT') return 없음();

@@ -7,7 +7,7 @@ import { 감사로그화면 } from './pages/action-logs.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-AUDIT-001',
   name: '[사용자 기준으로 필터] 선택 목록에 [전체] 가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

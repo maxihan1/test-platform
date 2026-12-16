@@ -11,6 +11,7 @@ import { use말 } from './i18n.js';
 import { use주소조건, 주소덮기, 주소조건 } from './leaveGuard.js';
 import { 다음이있나 } from './paging.js';
 import { 옛실행주소 } from './route.js';
+import { 고른조건칩들, 필터판, type 필터조건 } from './CaseListFilterBar.js';
 import { 실행표머리, 실행표줄 } from './RunListTable.js';
 import { 도는중 } from './runState.js';
 import { Failed, Loading, useAsync } from './ui.js';
@@ -135,6 +136,21 @@ function 실행목록({ service, envs, kind }: Props) {
     setPage(1);
   }
 
+  // 고르는 칸 넷을 필터 판 하나에 접는다. 휴대폰에서 셀렉트 넷이 두 줄을 차지해 첫 실행이 화면 절반 아래에서 시작했다 케이스 목록과 같은 필터 판이다
+  const 칸 = <T,>(값들: [T, string][], 지금: T, 바꾸기: (v: T) => void) =>
+    값들.map(([v, 글]) => ({ 글: t(글), 눌림: 지금 === v, 누르기: () => 거르기(() => 바꾸기(v)) }));
+  const 글찾기 = <T,>(값들: [T, string][], 지금: T, 기본: T): string | null => (지금 === 기본 ? null : t(값들.find(([v]) => v === 지금)?.[1] ?? ''));
+  const 상태칸: [RunQuery['state'], string][] = [[undefined, '전체'], ['failed', 'Fail 있음'], ['running', '진행 중']];
+  const 방식칸: [RunQuery['origin'], string][] = [[undefined, '전체'], ['manual', '직접 실행'], ['rerun', 'Fail 다시 실행'], ['scheduled', '정기 실행'], ['build', '빌드 실행']];
+  const 기간칸: [number | undefined, string][] = [[7, '최근 7일'], [14, '최근 14일'], [30, '최근 30일'], [undefined, '전체']];
+  const 서버칸: [string, string][] = [['', '전체'], ...envs.map((it): [string, string] => [it.env, it.env])];
+  const 필터조건들: 필터조건[] = [
+    { 이름: t('상태'), 설명: '', 칸들: 칸(상태칸, state, setState), 걸림: 글찾기(상태칸, state, undefined), 풀기: () => 거르기(() => setState(undefined)) },
+    { 이름: t('대상 서버'), 설명: '', 칸들: 칸(서버칸, env, setEnv), 걸림: env === '' ? null : env, 풀기: () => 거르기(() => setEnv('')) },
+    { 이름: t('시작 방식'), 설명: '', 칸들: 칸(방식칸, origin, setOrigin), 걸림: 글찾기(방식칸, origin, undefined), 풀기: () => 거르기(() => setOrigin(undefined)) },
+    { 이름: t('기간'), 설명: '', 칸들: 칸(기간칸, days, setDays), 걸림: 글찾기(기간칸, days, undefined), 풀기: () => 거르기(() => setDays(undefined)) },
+  ];
+
   function 다지우기() {
     setTyped('');
     거르기(() => {
@@ -173,44 +189,8 @@ function 실행목록({ service, envs, kind }: Props) {
           <button className="chip" type="submit">
             {t('검색')}
           </button>
-          <label className="run-filter">
-            <span className="filter-label">{t('상태')}</span>
-            <select value={state ?? ''} onChange={(e) => 거르기(() => setState(고른값(e.target.value, 상태들)))}>
-              <option value="">{t('전체')}</option>
-              <option value="failed">{t('Fail 있음')}</option>
-              <option value="running">{t('진행 중')}</option>
-            </select>
-          </label>
-          <label className="run-filter">
-            <span className="filter-label">{t('대상 서버')}</span>
-            <select value={env} onChange={(e) => 거르기(() => setEnv(e.target.value))}>
-              <option value="">{t('전체')}</option>
-              {envs.map((it) => (
-                <option key={it.env} value={it.env}>
-                  {it.env}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="run-filter">
-            <span className="filter-label">{t('시작 방식')}</span>
-            <select value={origin ?? ''} onChange={(e) => 거르기(() => setOrigin(고른값(e.target.value, 방식들)))}>
-              <option value="">{t('전체')}</option>
-              <option value="manual">{t('직접 실행')}</option>
-              <option value="rerun">{t('Fail 다시 실행')}</option>
-              <option value="scheduled">{t('정기 실행')}</option>
-              <option value="build">{t('빌드 실행')}</option>
-            </select>
-          </label>
-          <label className="run-filter">
-            <span className="filter-label">{t('기간')}</span>
-            <select value={days ?? ''} onChange={(e) => 거르기(() => setDays(기간들.find((일) => String(일) === e.target.value)))}>
-              <option value="7">{t('최근 7일')}</option>
-              <option value="14">{t('최근 14일')}</option>
-              <option value="30">{t('최근 30일')}</option>
-              <option value="">{t('전체')}</option>
-            </select>
-          </label>
+          <고른조건칩들 조건들={필터조건들} />
+          <필터판 조건들={필터조건들} 건수={runs.data.total} 안내={t('선택한 조건에 맞는 실행만 목록에 남습니다')} />
         </form>
 
         <div className="rows-scroll">

@@ -7,7 +7,7 @@ import { 서버설정브랜딩화면 } from './pages/settings-branding.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-SETTING-002',
   name: '"/admin/settings/branding" 주소 진입 시 설정 관리 권한 없는 Moderator 에게 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

@@ -58,7 +58,7 @@ describe('QA 리포트 보기', () => {
     expect(screen.getByTitle('리포트 본문').getAttribute('src')).toBe('/api/qa-reports/31/file?format=HTML');
   });
 
-  it('관리자이고 수행자가 아니면 승인하고, 승인 뒤 승인자와 지문 앞 12자를 보인다', async () => {
+  it('관리자면 승인하고, 승인 뒤 승인자와 지문 앞 12자를 보인다', async () => {
     const 읽기 = vi
       .spyOn(qaReportApi, 'get')
       .mockResolvedValueOnce(리포트())
@@ -79,11 +79,10 @@ describe('QA 리포트 보기', () => {
     expect(screen.queryByRole('button', { name: '남은 리스크 문장 수정' })).toBeNull();
   });
 
-  it('수행자 · 진행 중 · 마지막 버전이 아니면 승인 단추를 막고 까닭을 한 줄로 적는다', async () => {
+  it('수행자는 승인 단추를 누를 수 있고, 진행 중 · 마지막 버전이 아니면 단추를 막고 까닭을 한 줄로 적는다', async () => {
     vi.spyOn(qaReportApi, 'get').mockResolvedValue(리포트());
     render(<QaReport id={31} user={사람({ username: 'kim' })} />);
-    expect(((await screen.findByRole('button', { name: '승인' })) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText('수행자는 승인할 수 없습니다')).toBeTruthy();
+    expect(((await screen.findByRole('button', { name: '승인' })) as HTMLButtonElement).disabled).toBe(false);
     cleanup();
 
     vi.spyOn(qaReportApi, 'get').mockResolvedValue(리포트({ summary: { overview: { serviceName: '데모마켓 웹', running: 1 } } as 리포트응답['summary'] }));

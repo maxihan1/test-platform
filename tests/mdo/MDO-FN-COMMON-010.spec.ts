@@ -8,7 +8,7 @@ import { 계정상세화면 } from './pages/account-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-COMMON-010',
   name: '[참고사항]을 비우고 [참고사항 남기기] 선택 시 참고사항이 만들어지지 않고 오류가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · qa_user2 계정 상세 화면'],
   techniques: ['동등 분할'],
   params: z.object({

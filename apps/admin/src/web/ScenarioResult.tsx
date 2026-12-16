@@ -163,8 +163,8 @@ export function ScenarioResult({ runId, 판정하기 }: { runId: number; 판정�
           ))}
         </ol>
         {팜.length === 0 ? null : (
-          <section aria-label={t('Device VISION 기록')}>
-            <h2 className="scn-heading">{t('Device VISION 기록')}</h2>
+          <section aria-label={t('실패 기록')}>
+            <h2 className="scn-heading">{t('실패 기록')}</h2>
             <팜증적 주소={(name) => scenarioApi.runFarm(runId, name)} files={팜} />
           </section>
         )}

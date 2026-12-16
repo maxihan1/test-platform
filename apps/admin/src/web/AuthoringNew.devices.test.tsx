@@ -24,7 +24,7 @@ vi.mock('./api.js', async () => {
       uploadAuthoringAsset: () => Promise.resolve({ id: 1 }),
       submitAuthoringRequest: () => Promise.resolve({ ok: true }),
       discardAuthoring: () => Promise.resolve({}),
-      getFunQa: () => Promise.resolve({ canStart: false }),
+      getFunQa: () => Promise.resolve({ canStart: false, options: { maps: [], players: [1] } }),
     },
   };
 });
@@ -84,6 +84,7 @@ describe('새 작성 — 작성에 쓸 디바이스', () => {
     fireEvent.click(screen.getByRole('button', { name: '선택 완료' }));
 
     expect(screen.getByText('2대에 케이스를 나눠 실행하고, 마지막 회차는 디바이스를 변경해 실행합니다')).toBeTruthy();
+    expect(screen.getByText('주').closest('li')?.textContent).toContain('Galaxy S21+ 5G');
     fireEvent.click(다음버튼());
     expect(screen.getByText('Galaxy S21+ 5G · Galaxy A32')).toBeTruthy();
     await 시작한다();
@@ -108,6 +109,7 @@ describe('새 작성 — 작성에 쓸 디바이스', () => {
     fireEvent.click(screen.getByRole('button', { name: '선택 완료' }));
     expect(screen.getByText('한 대만 선택하면 나눠 실행하지 않고, 마지막 회차도 같은 디바이스에서 실행합니다')).toBeTruthy();
     expect(screen.queryByText('같은 모델이면 화면 차이를 확인할 수 없습니다')).toBeNull();
+    expect(screen.queryByText('주')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: '디바이스 선택' }));
     fireEvent.click(screen.getByRole('checkbox', { name: '보이는 디바이스 모두 선택' }));

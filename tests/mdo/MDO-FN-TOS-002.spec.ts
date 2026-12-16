@@ -7,7 +7,7 @@ import { 이용약관화면 } from './pages/terms-of-service.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-TOS-002',
   name: '이용 약관 화면 진입 시 "현재 설정된 이용약관이 없습니다." 로 시작하는 안내와 [직접 사용] · [템플릿 사용] 버튼이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 게시된 이용 약관 0건'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

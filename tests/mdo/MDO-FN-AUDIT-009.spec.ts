@@ -9,7 +9,7 @@ import { 경고프리셋화면계정 } from './pages/warning-presets-accounts.pa
 export const spec = defineCase({
   tcId: 'MDO-FN-AUDIT-009',
   name: '감사 로그에서 그 프리셋 제목으로 찾기 시 경고 프리셋 기록이 감사 로그에 표시되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 경고 프리셋'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

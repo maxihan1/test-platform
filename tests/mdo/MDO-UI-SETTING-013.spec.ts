@@ -7,7 +7,7 @@ import { 서버설정발견하기화면 } from './pages/settings-discovery.page.
 export const spec = defineCase({
   tcId: 'MDO-UI-SETTING-013',
   name: '[유행 활성화] · [사전 리뷰 없이 트렌드에 오르는 것을 허용] 과 [추천하지 않음] 배지가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

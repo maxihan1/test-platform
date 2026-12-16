@@ -83,6 +83,14 @@ test('뗀 파일의 원래 파일이 있고 그 자리에 이어 여는 줄을 �
   }
 });
 
+test('뗀 파일마다 입구 없이 올 때 보는 tpx-author SKILL.md 목록에 원래 파일과 같은 줄로 있다', () => {
+  // 입구 없이 온 작성 세션과 사람 세션이 이 표로 뗀 파일을 한눈에 찾는다. 빠지면 그 내용을 못 읽는다
+  const 목록줄 = readFileSync(join(스킬, 'tpx-author/SKILL.md'), 'utf8').split('\n').filter((줄) => 줄.startsWith('| `tpx-'));
+  for (const { 경로, 원래 } of 뗀파일들) {
+    assert.ok(목록줄.some((줄) => 줄.startsWith(`| \`${원래}\` |`) && 줄.includes(`\`${경로}\``)), `tpx-author SKILL.md 뗀 파일 표에 ${원래} → ${경로} 줄이 없다`);
+  }
+});
+
 test('종류와 상관없는 R9 · R10 은 모든 입구가 열고 케이스 작성 보조에게도 넘긴다', () => {
   const 공통 = 'tpx-cases/references/4-selector-common.md';
   assert.ok(readFileSync(join(스킬, 'tpx-cases/references/4-selector.md'), 'utf8').includes('`4-selector-common.md` 를 이어서 연다'), '4-selector.md 에 이어 여는 줄이 없다');

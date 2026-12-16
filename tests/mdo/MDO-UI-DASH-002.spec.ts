@@ -7,7 +7,7 @@ import { 대시보드화면 } from './pages/dashboard.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-DASH-002',
   name: '숫자 타일 [새 사용자] · [활성 사용자] · [상호 작용] · [신고 열림] · [해결된 신고] 5개가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

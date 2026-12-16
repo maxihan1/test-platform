@@ -136,7 +136,7 @@ export function 대봄대상(data: unknown): string | null {
   return 자리 !== undefined && 자리 !== null && '값파일' in 자리 ? 자리.값파일 : null;
 }
 
-/** 확인 줄 대봄이 적은 고정 값 · 조건값 — 요구 문장에 그대로 있어야 한다(지도 → 요구 맞대기). 값 파일 통째는 data 에 옮긴 칸의 수(통째검사가 값 파일과 맞춘 것). 셈 · 「아님」은 안 낸다 */
+/** 확인 줄 대봄이 적은 고정 값 · 조건값 — 요구 문장에 그대로 있어야 한다(지도 → 요구 비교). 값 파일 통째는 data 에 옮긴 칸의 수(통째검사가 값 파일과 맞춘 것). 셈 · 「아님」은 안 낸다 */
 export function 대봄적은값(data: unknown): (string | number)[] {
   const 대 = 객체(객체(data).대봄);
   // ponytail: 통째는 data 의 수를 다 칸으로 본다 — 수로 된 다른 메모 칸이 생기면 값 파일 칸 이름으로 거른다

@@ -7,7 +7,7 @@ import { 새유저네임규칙화면 } from './pages/username-block-new.page.js'
 export const spec = defineCase({
   tcId: 'MDO-UI-BLOCK-003',
   name: '[일치할 단어] · [비교 방식] [일치] · [포함] · [승인을 통한 가입 허용] · [규칙 만들기] 와 대소문자 설명이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

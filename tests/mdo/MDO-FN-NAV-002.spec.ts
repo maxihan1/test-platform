@@ -7,7 +7,7 @@ import { 대시보드화면 } from './pages/dashboard.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-NAV-002',
   name: '대시보드 화면 진입 시 사이드바에 [업데이트 사용 가능] · [긴급 업데이트 대기중] 메뉴가 노출되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Admin 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

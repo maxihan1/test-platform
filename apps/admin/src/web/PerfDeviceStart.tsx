@@ -21,7 +21,7 @@ import { 기본목표, 실행열기, 케이스조작, 측정종류of, 측정항�
 import { 기기시작확인 } from './PerfStartConfirm.js';
 import { message } from './ui.js';
 
-/** 서버와 같은 꼴 — 점으로 이은 앱 이름(`com.demo.market`) */
+/** 서버와 같은 꼴 — 점으로 이은 앱 이름(`com.example.app`) */
 const 앱이름 = /^[A-Za-z]\w*(\.[A-Za-z]\w*)+$/;
 const 케이스상한 = 20;
 
@@ -110,7 +110,7 @@ export function PerfDeviceStart({
 
   function 막는까닭(): { 칸: 시작칸; 글: string } | null {
     if (env === '') return { 칸: 'env', 글: t('대상 서버를 선택해 주세요') };
-    if (!PC && !앱이름.test(앱)) return { 칸: 'package', 글: t('앱 패키지 이름을 com.demo.market 꼴로 적어 주세요') };
+    if (!PC && !앱이름.test(앱)) return { 칸: 'package', 글: t('앱 패키지 이름을 com.example.app 형태로 적어 주세요') };
     // 목록을 못 읽었으면 무엇이 자동 포함되는지 몰라 확인 창이 덜 적는다
     if (케이스로 && 케이스들 === null) return { 칸: 'cases', 글: t('케이스 목록을 읽는 중입니다') };
     if (케이스로 && 케이스오류 !== null) return { 칸: 'cases', 글: 케이스오류 };
@@ -191,7 +191,7 @@ export function PerfDeviceStart({
             ) : <div className="perf-cell">
               <label className="perf-field">
                 {t('앱 패키지 이름')}
-                <input className="mono" value={앱} placeholder="com.demo.market" disabled={!쓰나} {...오류속성('pd-pkg-err', 틀린('package'))} onChange={(e) => set앱(e.target.value.trim())} />
+                <input className="mono" value={앱} placeholder="com.example.app" disabled={!쓰나} {...오류속성('pd-pkg-err', 틀린('package'))} onChange={(e) => set앱(e.target.value.trim())} />
               </label>
               <칸오류 id="pd-pkg-err" 사유={틀린('package')} />
             </div>}

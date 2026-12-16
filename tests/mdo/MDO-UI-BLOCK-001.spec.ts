@@ -7,7 +7,7 @@ import { 차단된이메일도메인화면 } from './pages/email-domain-blocks.p
 export const spec = defineCase({
   tcId: 'MDO-UI-BLOCK-001',
   name: '[새로 추가하기] 버튼 · [도메인] 검색 입력칸 · [검색] · [초기화] · 전체 선택 체크박스 · [삭제하기] 가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

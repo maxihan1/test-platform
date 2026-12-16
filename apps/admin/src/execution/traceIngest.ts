@@ -6,6 +6,8 @@ import { resolve } from 'node:path';
 
 import type { Pool } from 'pg';
 
+import { PC항목인가 } from '@platform/kit/types';
+
 import { 볼륨파일읽기 } from '../artifactFile.js';
 import { jsonb에맞춘다 } from '../jsonbText.js';
 import { 케이스지도를넣는다, 지도줄들 } from '../prd/apiMap.js';
@@ -171,8 +173,9 @@ export async function trace를적재한다(historyId: number): Promise<상태 | 
   if (row === undefined) return null;
   const 끊김 = typeof row.error?.message === 'string' && ['TIMEOUT', 'ABORTED', 'STOPPED'].includes(row.error.message);
 
-  if (row.platform === 'android') {
-    await 상태를남긴다(pool, historyId, 'NONE', trace없는까닭.앱);
+  // 앱 · 윈도우 PC 게임은 브라우저를 열지 않아 trace 가 없다 — 「파일을 남기지 않았다」로 적으면 테스트 실행기 탓으로 읽힌다
+  if (row.platform === 'android' || PC항목인가(row.platform)) {
+    await 상태를남긴다(pool, historyId, 'NONE', row.platform === 'android' ? trace없는까닭.앱 : trace없는까닭.PC);
     return 'NONE';
   }
   const 경로 = trace경로(Number(row.run_id), historyId);

@@ -1,12 +1,13 @@
 // 기획서와 다름 표시 검사 — 표시 파일 읽기 · 이번 대상 케이스로 옮기기(프로시저 · 옛 꼴 · 보류) · 안내 줄
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { 돌린판 } from './authoring-gate3.js';
-import { 다름말, 다름읽기, 다름케이스들, 다름파일 } from './authoring-app-differs.js';
+import { 다름말, 다름읽기, 다름케이스들, 다름파일, 다름표시거르기, 맞대기다름들, 맞대기다름이름, 맞대기다름적기 } from './authoring-app-differs.js';
+import { 빨강줄적기 } from './authoring-proc-rerun.js';
 
 let 폴더 = '';
 afterEach(() => rmSync(폴더, { recursive: true, force: true }));
@@ -56,6 +57,143 @@ describe('다름케이스들 — 옛 꼴 파일', () => {
 
 describe('다름말', () => {
   it('건수와 표시 파일을 한 줄로 알린다', () => {
-    expect(다름말(2, '/w/gate3')).toBe('기획서와 다름 2건은 다시 실행하지 않는다. 그 프로시저의 끝 회차가 남았으면 한 번만 같이 실행하고 그 확인 문장 Fail 은 세지 않는다. 표시 파일: /w/gate3/spec-differs.txt (표시를 취소하려면 그 줄을 지운다)');
+    expect(다름말(2, '/w/gate3')).toBe('기획서와 다름 2건은 다시 실행하지 않는다. 그 프로시저의 최종 확인이 남았으면 한 번만 같이 실행하고 그 확인 문장 Fail 은 세지 않는다. 표시 파일: /w/gate3/spec-differs.txt (표시를 취소하려면 그 줄을 지운다)');
+  });
+
+  it('명령이 비교 표에서 적은 것이 있으면 그 수와 취소하는 법을 덧붙인다', () => {
+    expect(다름말(3, '/w/gate3', 2)).toBe(
+      '기획서와 다름 3건은 다시 실행하지 않는다. 그 프로시저의 최종 확인이 남았으면 한 번만 같이 실행하고 그 확인 문장 Fail 은 세지 않는다. 표시 파일: /w/gate3/spec-differs.txt (표시를 취소하려면 그 줄을 지운다). 그 가운데 2건은 기획서 비교 표(app-compare.json)에서 다름인 요구사항만 커버하는 케이스라 명령이 /w/gate3/spec-differs-compare.txt 에 적었다. spec-differs.txt 에 다시 적지 않는다. 취소하려면 비교 표의 갈래를 수정한다',
+    );
+  });
+});
+
+const 케이스표 = [
+  '## 요구사항',
+  '',
+  '| 요구 | 축 | 항목 | 전제 | 조작 | 결과 | 출처 | tcId | 작성 시점 |',
+  '|------|----|------|------|------|------|------|------|----------|',
+  '| 1 | 정상 | N1 | 로그인 | 글 쓰기 | "이미지 1개에 대체 텍스트를" 문구가 노출된다 | MDA-REQ-001 | `MDA-FN-COMPOSE-071` | 2026-12-09 |',
+  '| 2 | 정상 | N1 | 로그인 | 글 쓰기 | 글이 올라간다 | MDA-REQ-001 · MDA-REQ-002 | MDA-FN-COMPOSE-072 | 2026-12-09 |',
+  '| 3 | 정상 | N1 | 로그인 | 탭 선택 | 홈이 노출된다 | MDA-REQ-003 | MDA-FN-TAB-001 | 2026-12-09 |',
+  '| 4 | 정상 | N1 | 로그인 | 탭 선택 | 배지가 노출된다 | MDA-REQ-004 · 보류 — 알림을 못 만든다 | 제거함(MDA-FN-TAB-004) | 2026-12-09 |',
+  '| 5 | 정상 | N1 | 로그인 | 탭 길게 선택 | 시트가 노출된다 | MDA-REQ-001 | MDA-FN-TAB-006 | 2026-12-09 |',
+  '| 6 | 정상 | N1 | 로그인 | 탭 길게 선택 | 시트 제목이 노출된다 | MDA-REQ-003 | MDA-FN-TAB-006 | 2026-12-09 |',
+].join('\n');
+const 맞대기 = JSON.stringify({
+  항목: [
+    { 요구: 'MDA-REQ-001', 갈래: '다름' },
+    { 요구: 'MDA-REQ-002', 갈래: '같음' },
+    { 요구: 'MDA-REQ-003', 갈래: '기획서에만' },
+    { 요구: 'MDA-REQ-004', 갈래: '다름' },
+  ],
+  앱에만: [],
+});
+
+describe('맞대기다름들 — 기획서 비교 표의 다름 요구사항을 출처 칸으로 케이스에 잇는다', () => {
+  it('다름 요구사항만 커버하는 tcId 만 선택한다. 같음 · 기획서에만 요구사항도 커버하는 케이스 · 보류 줄 · 다른 접두사 표는 뺀다', () => {
+    expect(맞대기다름들(맞대기, (접두사) => (접두사 === 'MDA' ? 케이스표 : null))).toEqual(new Map([['MDA-FN-COMPOSE-071', ['MDA-REQ-001']]]));
+  });
+
+  it('표가 없거나 깨졌거나 다름 항목이 없으면 빈 목록이다', () => {
+    expect(맞대기다름들(null, () => 케이스표)).toEqual(new Map());
+    expect(맞대기다름들('{깨짐', () => 케이스표)).toEqual(new Map());
+    expect(맞대기다름들(JSON.stringify({ 항목: [{ 요구: 'MDA-REQ-001', 갈래: '같음' }] }), () => 케이스표)).toEqual(new Map());
+    expect(맞대기다름들(맞대기, () => null)).toEqual(new Map());
+  });
+});
+
+describe('맞대기다름적기 — 실행 명령이 표시 파일에 적는다', () => {
+  const 준비 = () => {
+    폴더 = mkdtempSync(join(tmpdir(), 'app-differs-compare-'));
+    const [결과폴더, 트리, 자료] = ['gate3', 'tree', 'data'].map((d) => join(폴더, d)) as [string, string, string];
+    for (const d of [결과폴더, join(트리, 'docs', 'cases'), 자료]) mkdirSync(d, { recursive: true });
+    writeFileSync(join(트리, 'docs', 'cases', 'MDA.md'), 케이스표);
+    writeFileSync(join(자료, 'app-compare.json'), 맞대기);
+    return { 결과폴더, 트리, 자료 };
+  };
+  const 줄 = (tcId: string, 오류: string) => ({ 파일: 'mda/MDA-TP-001.spec.ts', tcId, 수정: 1, 오류, 실행: 1 });
+
+  it('확인 문장으로 Fail 한 다름 케이스만 적고 신규로 적은 것을 돌려준다. 다름읽기가 AI 의 표시와 합쳐 읽는다', () => {
+    const { 결과폴더, 트리, 자료 } = 준비();
+    expect(맞대기다름적기(결과폴더, 트리, 자료)).toEqual([]);
+    빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-COMPOSE-071', '검증 실패: 문구가 노출된다 (기대 "a" · 화면 "b")')]);
+    writeFileSync(다름파일(결과폴더), 'MDA-FN-TAB-001\n');
+    expect(맞대기다름적기(결과폴더, 트리, 자료)).toEqual(['MDA-FN-COMPOSE-071']);
+    expect(readFileSync(join(결과폴더, 맞대기다름이름), 'utf8')).toBe('MDA-FN-COMPOSE-071 기획서 비교 표에서 다름: MDA-REQ-001\n');
+    expect(다름읽기(결과폴더)).toEqual(new Set(['MDA-FN-TAB-001', 'MDA-FN-COMPOSE-071']));
+    expect(맞대기다름적기(결과폴더, 트리, 자료)).toEqual([]);
+  });
+
+  it('시간 초과 · 참/거짓 · 화면 값을 못 읽은 확인 문장 Fail 은 안 적는다. 주소가 틀린 케이스를 가리지 않게', () => {
+    const { 결과폴더, 트리, 자료 } = 준비();
+    for (const 오류 of ['TimeoutError: element not found', '검증 실패: 문구가 노출된다 (기대 true · 화면 false)', '검증 실패: 문구가 노출된다 (기대 "a" · 화면 null)', '검증 실패: 문구가 노출된다']) {
+      빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-COMPOSE-071', 오류)]);
+      expect(맞대기다름적기(결과폴더, 트리, 자료)).toEqual([]);
+    }
+    expect(다름읽기(결과폴더)).toEqual(new Set());
+  });
+
+  it('가장 늦은 판정만 본다. 수정해 Pass 하면 옛 Fail 줄이 있어도 빠진다', () => {
+    const { 결과폴더, 트리, 자료 } = 준비();
+    빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-COMPOSE-071', '검증 실패: 문구가 노출된다 (기대 "a" · 화면 "b")')]);
+    expect(맞대기다름적기(결과폴더, 트리, 자료)).toEqual(['MDA-FN-COMPOSE-071']);
+    빨강줄적기(결과폴더, 'gate3-app', [{ ...줄('MDA-FN-COMPOSE-071', ''), 오류: null, 실행: 2 }]);
+    expect(맞대기다름적기(결과폴더, 트리, 자료)).toEqual([]);
+    expect(다름읽기(결과폴더)).toEqual(new Set());
+  });
+
+  it('표의 갈래를 수정하면 다음 부름에서 빠진다. 자료 폴더가 없으면(게임 · 웹) 파일을 안 건드린다', () => {
+    const { 결과폴더, 트리, 자료 } = 준비();
+    빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-COMPOSE-071', '검증 실패: 문구가 노출된다 (기대 3 · 화면 2)')]);
+    맞대기다름적기(결과폴더, 트리, 자료);
+    writeFileSync(join(자료, 'app-compare.json'), JSON.stringify({ 항목: [{ 요구: 'MDA-REQ-001', 갈래: '같음' }] }));
+    expect(맞대기다름적기(결과폴더, 트리, undefined)).toEqual([]);
+    expect(다름읽기(결과폴더)).toEqual(new Set(['MDA-FN-COMPOSE-071']));
+    맞대기다름적기(결과폴더, 트리, 자료);
+    expect(다름읽기(결과폴더)).toEqual(new Set());
+  });
+});
+
+describe('다름표시거르기 — 실행 명령이 기준 밖 표시를 뺀다', () => {
+  const 표 = [
+    '## 요구사항',
+    '',
+    '| 요구 | 축 | 항목 | 전제 | 조작 | 결과 | 출처 | tcId | 작성 시점 |',
+    '|---|---|---|---|---|---|---|---|---|',
+    '| 1 | 정상 | N1 | 로그인 상태 | 저장 | "저장됨" 이 노출된다 | MDA-REQ-001 | MDA-FN-A-001 | 2026-12-09 |',
+    '| 2 | 정상 | N1 | 로그인 상태 | 로그인 | 홈이 노출된다 | MDA-REQ-002 | MDA-FN-A-002 | 2026-12-09 |',
+    '| 3 | 예외 | E1 | 로그인 상태 | 빈 값 저장 | "필수" 가 노출된다 | MDA-REQ-003 · 오류 추정 — 빈 값 | MDA-FN-A-003 | 2026-12-09 |',
+    '| 4 | 정상 | N1 | 로그인 상태 | 목록 | 목록이 노출된다 | MDA-REQ-004 · 보류 — 3번 Fail | MDA-FN-A-004 | 2026-12-09 |',
+    '| 5 | 정상 | N1 | 로그인 상태 | 저장 | 홈이 노출된다 | MDA-REQ-005 | MDA-FN-A-005 | 2026-12-09 |',
+    '| 6 | 예외 | E1 | 로그인 상태 | 저장 | 오류 창이 노출된다 | MDA-REQ-006 · 모킹 — 저장 500 | MDA-FN-A-007 | 2026-12-09 |',
+  ].join('\n');
+  const 줄 = (tcId: string, 오류: string | null) => ({ 파일: 'mda/MDA-TP-001.spec.ts', tcId, 수정: 1, 오류, 실행: 1 });
+
+  it('마지막 판정이 확인 문장 Fail 이 아니거나 오류 추정 · 보류 · 모킹 줄이면 표시 파일에서 빼고 이유를 돌려준다. 실행 기록이 없는 표시는 둔다', () => {
+    폴더 = mkdtempSync(join(tmpdir(), 'app-differs-filter-'));
+    const [결과폴더, 트리] = [join(폴더, 'gate3'), join(폴더, 'tree')];
+    mkdirSync(결과폴더, { recursive: true });
+    mkdirSync(join(트리, 'docs', 'cases'), { recursive: true });
+    writeFileSync(join(트리, 'docs', 'cases', 'MDA.md'), 표);
+    const 값다름 = (문장: string) => `검증 실패: ${문장} (기대 "a" · 화면 "b")`;
+    빨강줄적기(결과폴더, 'gate3-app', [
+      줄('MDA-FN-A-001', 값다름('"저장됨" 이 노출된다')),
+      줄('MDA-FN-A-002', 'TimeoutError: 30000ms exceeded'),
+      줄('MDA-FN-A-003', 값다름('"필수" 가 노출된다')),
+      줄('MDA-FN-A-004', 값다름('목록이 노출된다')),
+      줄('MDA-FN-A-005', 값다름('홈이 노출된다')),
+      줄('MDA-FN-A-005', null),
+      줄('MDA-FN-A-007', 값다름('오류 창이 노출된다')),
+    ]);
+    writeFileSync(다름파일(결과폴더), ['MDA-FN-A-001 문구 띄어쓰기 다름', 'MDA-FN-A-002', 'MDA-FN-A-003', 'MDA-FN-A-004', 'MDA-FN-A-005', 'MDA-FN-A-006', 'MDA-FN-A-007'].join('\n') + '\n');
+    expect(다름표시거르기(결과폴더, 트리, 'gate3-app')).toEqual([
+      'MDA-FN-A-002 — 마지막 Fail 이 확인 문장 Fail 이 아니다(TimeoutError: 30000ms exceeded)',
+      'MDA-FN-A-003 — 오류 추정 줄이다. 결과 요약 "오류 추정:" 줄에 싣는다',
+      'MDA-FN-A-004 — 보류 줄이다',
+      'MDA-FN-A-005 — 마지막 판정이 Pass 다',
+      'MDA-FN-A-007 — 모킹 줄이다',
+    ]);
+    expect(readFileSync(다름파일(결과폴더), 'utf8')).toBe('MDA-FN-A-001 문구 띄어쓰기 다름\nMDA-FN-A-006\n');
+    expect(다름표시거르기(결과폴더, 트리, 'gate3-app')).toEqual([]);
   });
 });

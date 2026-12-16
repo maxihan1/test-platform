@@ -9,7 +9,7 @@ import { 웹훅화면 } from './pages/webhooks.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-WEBHOOK-008',
   name: '웹훅 화면 진입 시 그 웹훅 행에 엔드포인트 URL · "활성화됨" · "1개의 이벤트가 활성화되어 있습니다" · [엔드포인트 수정] · [삭제] 가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 웹훅'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

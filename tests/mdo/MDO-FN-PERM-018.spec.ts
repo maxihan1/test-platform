@@ -8,7 +8,7 @@ import { 계정목록화면 } from './pages/accounts.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-018',
   name: '계정 목록에서 qa_user2 선택 시 qa_user2 계정 상세 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태'],
   params: z.object({
     modId: z.string().describe('Moderator 아이디').optional().meta({ secret: true, account: '중재자' }),

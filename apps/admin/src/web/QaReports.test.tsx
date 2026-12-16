@@ -68,7 +68,8 @@ describe('QA 리포트 › 애플리케이션 탭', () => {
     const [첫, 둘, 셋] = 줄들.map((li) => within(li));
     expect(첫!.getByText('빌드 124')).toBeTruthy();
     expect(첫!.getByText('승인 전')).toBeTruthy();
-    expect(첫!.getByText(/qa · 버전 2 · 마지막 실행/)).toBeTruthy();
+    expect(첫!.getByText('qa')).toBeTruthy();
+    expect(첫!.getByText('버전 2')).toBeTruthy();
     expect(첫!.getAllByText(/^(기능|UI|성능)$/).map((el) => el.textContent)).toEqual(['기능', 'UI', '성능']);
     expect(첫!.getByText('진행 중')).toBeTruthy();
     expect(둘!.getByText('RUN 812')).toBeTruthy();
@@ -117,7 +118,8 @@ describe('QA 리포트 › 끝 검사에서 나온 가장자리', () => {
     vi.spyOn(qaReportApi, 'list').mockResolvedValue({ items: [줄({ finishedAt: null, running: 2, kinds: ['FN', 'API' as 'FN'] })], total: 1 });
     render(<QaReports service={앱} tab="app" />);
     const 한줄 = within(await screen.findByRole('listitem'));
-    expect(한줄.getByText('qa · 버전 1')).toBeTruthy();
+    expect(한줄.getByText('qa')).toBeTruthy();
+    expect(한줄.getByText('버전 1')).toBeTruthy();
     expect(한줄.queryByText(/마지막 실행/)).toBeNull();
     expect(한줄.getByText('진행 중')).toBeTruthy();
     expect(한줄.getByText('API')).toBeTruthy();

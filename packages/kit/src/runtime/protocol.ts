@@ -7,6 +7,8 @@ export const STEP_ATTACHMENT = 'platform-step';
 export const DEVICE_ATTACHMENT = 'platform-device';
 // 멀티 디바이스 케이스의 둘째 폰 기기 정보 첨부 — 결과 줄 device2 로 간다 (공통/3-공유계약 「멀티 디바이스 타입」)
 export const DEVICE2_ATTACHMENT = 'platform-device2';
+// keepGame 요청에서 kit 이 게임을 다시 띄웠다는 첨부(본문 "true"). 결과 줄 gameLaunched 로 간다 (공통/3-공유계약 "성능 테스트 타입")
+export const GAME_LAUNCHED_ATTACHMENT = 'platform-game-launched';
 
 // 러너가 stdout에서 결과 줄을 찾을 때 쓰는 표시자
 export const RESULT_MARKER = '@@RESULT@@';

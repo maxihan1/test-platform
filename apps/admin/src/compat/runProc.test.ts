@@ -40,4 +40,18 @@ describe('연결칸', () => {
   it('게임 android 항목은 엔진 GAME 과 어드민 키를 같이 싣는다', async () => {
     expect(await 연결칸(재료('GAME'), 'android', 'FA1')).toEqual({ 칸: { uiCheck: true, app: '/apps/demo.apk', engine: 'GAME', adminKey: 키 }, Chrome세션: undefined });
   });
+
+  it('빌드를 업로드한 줄의 android 항목은 app_path 대신 그 빌드의 서명 주소를 요청마다 싣고, 주소를 못 만들면 이유를 돌려준다', async () => {
+    vi.stubEnv('SESSION_SECRET', 'xcr-secret');
+    vi.stubEnv('PLATFORM_PUBLIC_URL', 'http://hub.test');
+    try {
+      const 재 = { ...재료('APP'), app: '/Users/old/mastodon.apk', 빌드: { id: 72, buildNo: '72', hasFile: true, appUrl: null } } as 실행재료;
+      const r = await 연결칸(재, 'android', 'FA1');
+      expect('칸' in r && r.칸.app).toMatch(/^http:\/\/hub\.test\/api\/builds\/72\/apk\?exp=\d+&sig=/);
+      vi.stubEnv('PLATFORM_PUBLIC_URL', '');
+      expect(await 연결칸(재, 'android', 'FA1')).toEqual({ 까닭: '빌드 72 를 받을 주소를 못 만들었다 — PLATFORM_PUBLIC_URL 을 채운다' });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

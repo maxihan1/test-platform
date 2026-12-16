@@ -34,7 +34,7 @@ export const 성능기기말: Record<string, string> = {
   '앱 실행 시간은 측정을 시작할 때 디바이스마다 한 번 잽니다': 'App launch time is measured once per device at the start',
   '측정을 만드는 중': 'Creating measurement',
   '측정 시작': 'Start measuring',
-  '앱 패키지 이름을 com.demo.market 꼴로 적어 주세요': 'Enter the app package name like com.demo.market',
+  '앱 패키지 이름을 com.example.app 형태로 적어 주세요': 'Enter the app package name like com.example.app',
   '측정하며 실행할 Android 앱 케이스를 선택해 주세요': 'Choose the Android app cases to run while measuring',
   '측정하며 실행할 게임 케이스를 선택해 주세요': 'Choose the game cases to run while measuring',
   '측정할 디바이스를 선택해 주세요': 'Choose devices to measure',

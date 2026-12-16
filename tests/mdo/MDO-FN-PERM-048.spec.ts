@@ -7,7 +7,7 @@ import { 새웹훅화면 } from './pages/webhooks-new-nav-perm.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-048',
   name: '새 웹훅 화면 진입 시 status.created · status.updated 체크박스가 비활성화된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Admin 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

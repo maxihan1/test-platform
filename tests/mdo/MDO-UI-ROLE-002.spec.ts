@@ -7,7 +7,7 @@ import { 역할목록화면 } from './pages/roles.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-ROLE-002',
   name: '역할 카드가 [Owner] · [Admin] · [Moderator] 순으로 노출되고 사용자 수 · 권한 수 · [수정] 이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

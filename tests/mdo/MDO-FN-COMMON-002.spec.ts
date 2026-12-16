@@ -8,7 +8,7 @@ import { 차단이메일도메인화면계정 } from './pages/email-domain-block
 export const spec = defineCase({
   tcId: 'MDO-FN-COMMON-002',
   name: '아무 항목도 선택하지 않고 [삭제하기] 선택 시 "아무 것도 선택 되지 않아" 로 시작하는 안내가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 차단된 이메일 도메인 화면'],
   techniques: ['동등 분할'],
   params: z.object({

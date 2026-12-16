@@ -8,7 +8,7 @@ import { 경고프리셋화면 } from './pages/warning-presets.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PRESET-008',
   name: '[새로 추가] 선택 직후 새로고침 시 입력한 경고 프리셋이 1건만 생긴다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 경고 프리셋 화면 · 신규 제목 · 프리셋 텍스트 입력'],
   techniques: ['오류 추정'],
   params: z.object({

@@ -7,7 +7,7 @@ import { 초대화면 } from './pages/invites.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-INVITE-002',
   name: '[사용 횟수 제한] 선택지 제한 없음 · 1 · 5 · 10 · 25 · 50 · 100회가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

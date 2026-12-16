@@ -1,0 +1,51 @@
+import { defineCase, defineProcedure, test, verify } from '@platform/kit';
+import { z } from 'zod';
+
+import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
+import { 홈에들어가기 } from './helpers/start.helper.js';
+import { 홈화면 } from './pages/home.page.js';
+import { 알림화면 } from './pages/notifications.page.js';
+
+const UI_SCRERR_001 = defineCase({
+  tcId: 'MDA-UI-SCRERR-001',
+  name: '알림 목록에 빈 목록 안내 문구가 노출된다',
+  platforms: ['android'],
+  precondition: ['빈 계정 로그인 상태; 알림 0건', '빈 계정 로그인 상태; 홈 글 0건'],
+  params: z.object({
+    loginId: z.string().describe('빈 계정 아이디').optional().meta({ secret: true, account: '빈 계정' }),
+    loginPassword: z.string().describe('빈 계정 비밀번호').optional().meta({ secret: true, account: '빈 계정' }),
+  }),
+  expected: null,
+});
+
+export const procedure = defineProcedure({
+  procId: 'MDA-TP-027',
+  name: '빈 계정 — 빈 추천 탭과 빈 목록 안내를 본다',
+  platforms: ['android'],
+  precondition: ['빈 계정 로그인 상태'],
+  launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
+  cases: [UI_SCRERR_001],
+});
+
+test(procedure, async ({ driver }) => {
+  const 홈 = new 홈화면(driver);
+  const 알림 = new 알림화면(driver);
+
+  await test.cleanup('치울 것 없음', async () => {});
+
+  await test.step('홈 화면 진입', async () => {
+    await 홈에들어가기(driver);
+  });
+
+  await test.case(UI_SCRERR_001, async () => {
+    await test.step('[알림] 탭 진입', async () => {
+      await verify('홈 타임라인 화면이 노출된다', await 홈.떴나(), true, { blocker: true });
+      await 알림.열기();
+      await verify('알림 목록에 빈 목록 안내 문구가 노출된다', (await 알림.빈안내읽기()) !== '', true);
+    });
+    await test.step('홈 탭 진입', async () => {
+      await 홈.열기();
+      await verify('홈 목록에 빈 목록 안내 문구가 노출된다', (await 홈.빈안내읽기()) !== '', true);
+    });
+  });
+});

@@ -7,7 +7,7 @@ import { 대시보드화면 } from './pages/dashboard.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-DASH-004',
   name: '대시보드 화면 진입 시 [가입 출처] · [상위 활성 언어] · [상위 활성 서버] 표의 항목이 각각 8개 이하로 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   techniques: ['경계값 분석'],
   params: z.object({

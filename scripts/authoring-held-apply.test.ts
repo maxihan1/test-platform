@@ -11,6 +11,7 @@ import {
   명세글,
   보류남음,
   보류있나,
+  사유줄,
   반영커밋인가,
   반영푸시인자,
   새머리판정,
@@ -254,5 +255,31 @@ const 나 = defineCase({ tcId: 'XHA-FN-102', name: '나' });
     expect(명세글(sf, 'XHA-FN-102')?.getText(sf)).toContain("name: '나'");
     expect(명세글(sf)?.getText(sf)).toContain("name: '가'");
     expect(명세글(sf, 'XHA-FN-999')).toBeUndefined();
+  });
+});
+
+describe('사유줄 — 반영 검사 실패 사유에 실을 줄', () => {
+  it('tsc 오류 줄이 있으면 그것부터 싣는다 — 끝 줄만 실으면 npm notice 에 가려진다 (2026-12-08 MDA #16230)', () => {
+    const 낸것 = [
+      "tests/mda/A.spec.ts(1,9): error TS6133: '홈' is declared but its value is never read.",
+      "tests/mda/B.spec.ts(2,9): error TS6133: '메뉴' is declared but its value is never read.",
+      'npm notice',
+      'npm notice New major version of npm available!',
+      'npm notice To update run: npm install -g npm',
+    ].join('\n');
+    expect(사유줄(낸것)).toBe("tests/mda/A.spec.ts(1,9): error TS6133: '홈' is declared but its value is never read. / tests/mda/B.spec.ts(2,9): error TS6133: '메뉴' is declared but its value is never read.");
+  });
+
+  it('오류 줄이 셋보다 많으면 앞 셋과 전체 건수를 싣는다', () => {
+    const 낸것 = [1, 2, 3, 4].map((n) => `x.ts(${n},1): error TS6133: 'a${n}'`).join('\n');
+    expect(사유줄(낸것)).toBe("오류 4건 중 앞 3건: x.ts(1,1): error TS6133: 'a1' / x.ts(2,1): error TS6133: 'a2' / x.ts(3,1): error TS6133: 'a3'");
+  });
+
+  it('케이스 규칙 위반 줄도 오류 줄로 본다', () => {
+    expect(사유줄('mda/device-plan.json:1 — [K24] units 의 MDA-TP-180 는 …\n\n[check:tests] 위반 1건')).toBe('mda/device-plan.json:1 — [K24] units 의 MDA-TP-180 는 …');
+  });
+
+  it('오류 줄이 없으면 비지 않은 끝 세 줄이다', () => {
+    expect(사유줄('가\n\n나\n다\n라\n')).toBe('나 / 다 / 라');
   });
 });

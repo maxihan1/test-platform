@@ -257,6 +257,18 @@ describe('옮기기판', () => {
       new Map([['MKT-REQ-001', 'MKT-FN-001'], ['MKT-REQ-003', 'MKT-FN-002']]),
     );
   });
+
+  it('테스트 수정 묶음(testFix.issues)이면 케이스마다 실린 요구사항 번호도 사람 판정으로 읽는다 — 이전 버전 · 게임 자동 수정은 번호가 없다 (도메인/BTS "테스트 수정 묶음" 3 · 8)', () => {
+    const 묶음 = {
+      issues: [{ issueKey: 'MKT-1', from: 'SCREEN_RIGHT', note: '' }],
+      cases: [
+        { issueKey: 'MKT-1', runId: 1, tcId: 'MKT-FN-001', env: 'qa', reqIds: ['MKT-REQ-001'] },
+        { issueKey: 'MKT-1', runId: 1, tcId: 'MKT-FN-002', env: 'qa', reqIds: ['MKT-REQ-002', 'MKT-REQ-001'] },
+      ],
+    };
+    expect(화면번호들({ prdApply: true, testFix: 묶음 })).toEqual(new Map([['MKT-REQ-001', 'MKT-FN-001'], ['MKT-REQ-002', 'MKT-FN-002']]));
+    expect(화면번호들({ prdApply: true, testFix: { issueKey: 'MKT-1', cases: [{ runId: 1, tcId: 'MKT-FN-001', env: 'qa', reqIds: ['MKT-REQ-001'] }], note: '' } })).toEqual(new Map());
+  });
 });
 
 describe('반영안됨 · 확인필요', () => {

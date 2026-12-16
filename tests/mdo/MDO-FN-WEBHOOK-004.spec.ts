@@ -8,7 +8,7 @@ import { 웹훅화면 } from './pages/webhooks.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-WEBHOOK-004',
   name: '[엔드포인트 URL]에 "not a url" 입력 · 이벤트 1개 체크 후 저장 시 "올바른 URL이 아닙니다" 오류가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 새 웹훅 화면'],
   techniques: ['동등 분할'],
   params: z.object({

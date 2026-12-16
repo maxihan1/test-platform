@@ -62,6 +62,8 @@ export const 오류말: Record<string, string> = {
   BAD_EDIT: '수정할 내용을 받을 수 없는 케이스나 칸이 있습니다',
   // detail 은 열린 요청 번호들이다 — 화면(caseEditView.ts `고치기오류문장`)이 #번호로 붙인다
   EDIT_OPEN: '같은 케이스나 같은 프로시저를 수정하는 요청이 이미 열려 있습니다. 그 요청을 반영하거나 삭제한 뒤 다시 요청합니다',
+  // 기획서대로 다시 쓰기 (도메인/작성-케이스 "★ 기획서대로 다시 쓰기"). detail 은 찾지 못한 케이스 번호다 — 비어 있으면 보낸 수가 범위를 벗어난 것이다
+  BAD_REWRITE: '다시 쓸 수 없는 케이스가 있습니다. 이 애플리케이션의 케이스가 아니거나 스캔에서 빠졌습니다',
   // 반영 때 겹침 (도메인/작성 §3.6 「★ 반영 때 겹침 검사」). CONFLICT_OPEN 의 detail 은 서버가 쓴 문장이라 그대로 붙는다
   CONFLICT_OPEN: '중복 케이스를 아직 다 선택하지 않아 반영할 수 없습니다',
   BAD_CONFLICT: '이 반영의 중복 목록에 없는 케이스입니다. 새로고침해 보세요',
@@ -82,6 +84,8 @@ export const 오류말: Record<string, string> = {
   // 서버 detail("Windows 빌드가 없습니다")은 이 문장과 겹쳐 붙이지 않는다 (요청오류문장)
   NO_PC_BUILD: 'Windows 빌드가 없습니다. 이 대상 서버에 Windows 빌드를 업로드한 뒤 실행합니다',
   NOT_SUSPECT: '그 칸에는 결함 의심이 없습니다. 새로고침해 보세요',
+  // 서버 detail 은 이 문장 뒤에 ": <이유>" 를 붙인 한국어 한 줄이다. 문장은 옮기고 이유만 붙인다 (호환성 §3.13 "UI 점검 꺼짐 거절" · CUX)
+  UI_CHECK_OFF: 'Device VISION 의 UI 점검이 꺼져 있습니다',
 
   // E2E 시나리오 (도메인/시나리오 §7). TRIAL_BUSY · TRIAL_NOT_FOUND 는 시험 실행 화면이 따로 다룬다
   SCENARIO_NOT_FOUND: '그 시나리오를 찾지 못했습니다',
@@ -96,6 +100,8 @@ export const 오류말: Record<string, string> = {
   PRD_FULL: '요구사항 번호가 999 까지 찼습니다. 더 넣으려면 관리자와 정합니다',
   // 서버 막기 (도메인/작성 §3.6 「★ 결정 목록」 「서버 막기」) — 새 작성 · 다시 작성 · 이어 작성 · 반영 요청이 만난다. detail 은 열린 요청 번호들이다
   AUTHORING_OPEN: '반영하지 않은 테스트 작성 요청이 있습니다. 그 요청을 반영하거나 삭제한 뒤에 할 수 있습니다',
+  // 남은 Fail 수정 (도메인/작성-케이스 "남은 Fail 수정"). 버튼이 0건이면 꺼져 있어 그 사이 다른 사람이 먼저 시작했을 때만 만난다
+  NO_HELD_FAIL: '남은 Fail 케이스가 없습니다',
   // fun QA 작성 (도메인/작성 §7 `params.funQa` · 도메인/게임 결정 42). 새 작성 창이 canStart 로 미리 막아 늦게 걸린 경우만 만난다
   FUNQA_NEEDS_FEATURE: 'fun QA 는 게임 기능 작성이 완료된 뒤에 작성할 수 있습니다',
   BAD_FUNQA: 'fun QA 요청은 자료나 대상 서버 없이 보내야 합니다',
@@ -197,6 +203,11 @@ export function 요청오류문장(code: string, 언어: 언어, detail?: string
   if (code === 'BAD_DEVICES' && detail === 'MIN_2') return t('멀티 디바이스 케이스가 있어 디바이스를 2대 이상 선택해야 합니다', 언어);
   // 서버 detail 이 한국어 한 줄이라 붙이면 같은 말이 두 번 나오고 영어 화면에 한국어가 남는다 (호환성 §8.17 "시작 확인 창")
   if (code === 'NO_PC_BUILD') return t(오류말.NO_PC_BUILD!, 언어);
+  if (code === 'UI_CHECK_OFF') {
+    const 문장 = 오류말.UI_CHECK_OFF!;
+    const 이유 = detail?.startsWith(문장) === true ? detail.slice(문장.length).replace(/^:\s*/, '') : (detail ?? '');
+    return 이유 === '' ? t(문장, 언어) : `${t(문장, 언어)}: ${이유}`;
+  }
 
   const 있는말 = 오류말[code];
   if (있는말 === undefined) {

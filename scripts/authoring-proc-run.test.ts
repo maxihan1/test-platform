@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 구간, 선언, 절차, 프로시저글 } from '../apps/admin/src/catalog/procedure-fixture.js';
 import type { 돌린판 } from './authoring-gate3.js';
-import { 끊긴프로시저들, 못읽음장면말, 케이스판읽기, 프로시저판정 } from './authoring-proc-run.js';
+import { 값꼬리, 값꼬리떼기, 끊긴프로시저들, 못읽음장면말, 케이스판읽기, 프로시저판정 } from './authoring-proc-run.js';
 import { 폰끝검사, 폰실행 } from './authoring-run3-game.js';
 
 const 첨부 = (판정: object) => ({ name: 'platform-case', contentType: 'application/json', body: Buffer.from(JSON.stringify(판정)).toString('base64') });
@@ -80,6 +80,16 @@ describe('케이스판읽기 — kit 이 남긴 판정 첨부', () => {
     ]);
   });
 
+  it('사라지는 문구 확인만 못 읽고 같은 케이스의 다른 확인 문장이 다 Pass 면 빨강으로 세지 않고 표시만 남긴다 (5-stable-app.md "기다림" 3)', () => {
+    const 못읽음 = { statement: '"고정됨" 스낵바가 노출된다', status: 'NA', actual: '스낵바가 금방 사라져 못 읽었다' };
+    const 판 = (확인들: object[]) => 케이스판읽기([{ attachments: [첨부({ tcId: 'V', status: 'NA', error: { message: 'UNREAD' }, steps: [{ assertions: 확인들 }] })] }])?.[0];
+    expect(판([{ statement: '고정 글이 1건 늘어난다', status: 'PASS' }, 못읽음])).toEqual({ tcId: 'V', 상태: '초록', 오류: null, 사라진문구: '"고정됨" 스낵바가 노출된다' });
+    // 서버 확인이 없거나 Fail 이면 · 못 읽은 문장이 사라지는 문구가 아니면 지금처럼 빨강이다
+    expect(판([못읽음])?.상태).toBe('빨강');
+    expect(판([{ statement: '고정 글이 1건 늘어난다', status: 'FAIL' }, 못읽음])?.상태).toBe('빨강');
+    expect(판([{ statement: '고정 글이 1건 늘어난다', status: 'PASS' }, { statement: '잔액이 보인다', status: 'NA' }])?.상태).toBe('빨강');
+  });
+
   it('재시도가 있으면 마지막 회차 첨부만 읽는다 — 앞 회차 판정이 남지 않게', () => {
     expect(케이스판읽기([{ attachments: [첨부({ tcId: 'A', status: 'FAIL', steps: [] }), 첨부({ tcId: 'B', status: 'PASS' })] }, { attachments: [첨부({ tcId: 'A', status: 'PASS' })] }])).toEqual([
       { tcId: 'A', 상태: '초록', 오류: null },
@@ -89,6 +99,41 @@ describe('케이스판읽기 — kit 이 남긴 판정 첨부', () => {
   it('판정 첨부가 없으면(옛 꼴 · kit 이 판정 전에 죽음) undefined', () => {
     expect(케이스판읽기([{ attachments: [] }])).toBeUndefined();
     expect(케이스판읽기(undefined)).toBeUndefined();
+  });
+});
+
+describe('값꼬리 — 확인 문장 Fail 줄에 기대 · 화면 두 값', () => {
+  it('글은 따옴표로 싣고, 참 · 거짓 · 숫자 · null 은 그대로 싣는다', () => {
+    expect(값꼬리({ expected: '저장됨', actual: '저장 실패' })).toBe(' (기대 "저장됨" · 화면 "저장 실패")');
+    expect(값꼬리({ expected: true, actual: false })).toBe(' (기대 true · 화면 false)');
+    expect(값꼬리({ expected: 3, actual: null })).toBe(' (기대 3 · 화면 null)');
+    expect(값꼬리({ expected: '안내' })).toBe(' (기대 "안내" · 화면 undefined)');
+  });
+
+  it('긴 글은 처음 다른 자리 앞 20자부터 80자만 싣고 잘린 쪽에 … 을 단다. 줄바꿈은 빈칸 하나다', () => {
+    const 앞 = '가'.repeat(100);
+    expect(값꼬리({ expected: `${앞}나${'다'.repeat(100)}`, actual: `${앞}라\n마` })).toBe(` (기대 "…${'가'.repeat(20)}나${'다'.repeat(59)}…" · 화면 "…${'가'.repeat(20)}라 마")`);
+  });
+
+  it('두 값을 떼면 같은 문장끼리 같다', () => {
+    expect(값꼬리떼기(`검증 실패: 값이 맞다${값꼬리({ expected: 1, actual: 2 })}`)).toBe('검증 실패: 값이 맞다');
+    expect(값꼬리떼기(null)).toBeNull();
+  });
+});
+
+describe('케이스판읽기 — 확인 문장 Fail 의 두 값', () => {
+  it('첫 Fail 확인의 기대 · 화면 값을 오류 줄에 붙인다. 두 값을 안 남긴 확인 · 다른 오류는 그대로다', () => {
+    expect(
+      케이스판읽기([
+        {
+          attachments: [
+            첨부({ tcId: 'A', status: 'FAIL', steps: [{ assertions: [{ statement: '"게시됨" 문구가 노출된다', status: 'FAIL', actual: '게시 실패', expected: '게시됨' }] }] }),
+            첨부({ tcId: 'B', status: 'FAIL', error: { message: 'Error: 검증 실패: 버튼이 꺼진다' }, steps: [{ assertions: [{ statement: '버튼이 꺼진다', status: 'FAIL', actual: true, expected: false }] }] }),
+            첨부({ tcId: 'C', status: 'FAIL', error: { message: 'Error: 창이 안 열렸다' }, steps: [{ assertions: [{ statement: '창이 열린다', status: 'FAIL', actual: false, expected: true }] }] }),
+          ],
+        },
+      ])?.map((p) => p.오류),
+    ).toEqual(['검증 실패: "게시됨" 문구가 노출된다 (기대 "게시됨" · 화면 "게시 실패")', 'Error: 검증 실패: 버튼이 꺼진다 (기대 false · 화면 true)', 'Error: 창이 안 열렸다']);
   });
 });
 
@@ -219,13 +264,13 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n')).toEqual(['g/XQ-TP-001.spec.ts,g/XQ-TP-002.spec.ts', 'g/XQ-TP-001.spec.ts']);
     expect(찍힌()).toMatch(/끊긴 프로시저 1개를 파일마다 혼자 돌린다/);
     expect(찍힌()).toMatch(/한 번에 못 끝낸 프로시저 1개 — [^\n]*: g\/XQ-TP-001\.spec\.ts/);
-    expect(찍힌()).toMatch(/끝 한 바퀴가 남은 프로시저 1개 — 빨간 것을 고쳤거나 빨간 채 두기로 했으면 같은 명령을 한 번 더 부른다/);
+    expect(찍힌()).toMatch(/최종 확인이 남은 프로시저 1개 — 빨간 것을 고쳤거나 빨간 채 두기로 했으면 같은 명령을 한 번 더 부른다/);
 
-    // 세 번째 부름은 끝 한 바퀴 — 못 끝낸 프로시저는 빼고, 빨간 채 둔 프로시저도 처음부터 다시 돈다
+    // 세 번째 부름은 최종 확인 — 못 끝낸 프로시저는 빼고, 빨간 채 둔 프로시저도 처음부터 다시 돈다
     말.mockClear();
     expect(await 폰실행('앱', 'g', 트리, env, 팜 as unknown as typeof fetch)).toBe(1);
     expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n').at(-1)).toBe('g/XQ-TP-002.spec.ts');
-    expect(찍힌()).toMatch(/끝 한 바퀴 — 도중에 다시 돌 것이 없어 정식 실행처럼 닿은 프로시저 1개를 처음부터 돈다/);
+    expect(찍힌()).toMatch(/최종 확인 — 도중에 다시 돌 것이 없어 정식 실행처럼 닿은 프로시저 1개를 처음부터 돈다/);
 
     // 네 번째 부름은 돌 것이 없다
     expect(await 폰실행('앱', 'g', 트리, env, 팜 as unknown as typeof fetch)).toBe(1);
@@ -235,6 +280,8 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
       '**⚠️ 폰에서 돌려 보지 않은 앱 케이스 4개 / 이번에 닿은 6개(프로시저 2개)** — 정식 실행에서 처음 돈다 · g/XQ-TP-001.spec.ts XQ-FN-101 · g/XQ-TP-001.spec.ts XQ-FN-102 · g/XQ-TP-001.spec.ts XQ-FN-103 · g/XQ-TP-002.spec.ts XQ-FN-203(XQ-FN-202 에 막힘)',
       '⚠️ 앞 케이스에 막혀 폰에서 못 돌려 본 앱 케이스 1개 — g/XQ-TP-002.spec.ts XQ-FN-203(XQ-FN-202 에 막힘)',
       '⚠️ 폰에서 빨간 앱 케이스 1개 — g/XQ-TP-002.spec.ts XQ-FN-202',
+      // 최종 확인은 1번이라 거기서 난 Fail 은 더 수정하지 않는다 (2026-12-09 사용자 E1)
+      '⚠️ 최종 확인 Fail 로 제외해 더 수정하지 않은 앱 케이스 1개 — g/XQ-TP-002.spec.ts XQ-FN-202',
     ]);
   });
 });

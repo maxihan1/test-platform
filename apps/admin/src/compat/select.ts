@@ -7,11 +7,15 @@ export interface 화면 {
   name: string;
 }
 
-/** 고를 수 있는 케이스. 틀은 크롤러 같은 틀로 바꾼 화면 주소 · 여는 주소와 장소 열쇠(`game:World/zone:…`)다. proc 는 테스트 프로시저 안 케이스만 있다 */
+/**
+ * 고를 수 있는 케이스. 틀은 크롤러 같은 틀로 바꾼 화면 주소 · 여는 주소와 장소 열쇠(`game:World/zone:…`)다. proc 는 테스트 프로시저 안 케이스만 있다.
+ * 찍힌은 틀 가운데 지난 실행에서 실제로 찍힌 화면 키다 — 커버한 화면의 확인됨을 센다 (§3.13 "지나는 화면")
+ */
 export interface 후보 {
   tcId: string;
   name: string;
   틀: string[];
+  찍힌?: string[];
   proc?: { id: string; name: string; seq: number };
 }
 
@@ -27,7 +31,7 @@ export interface 고른것 {
 
 export interface 셈결과 {
   auto: 고른것[];
-  coverage: { covered: number; total: number; fallback: boolean };
+  coverage: { covered: number; captured: number; total: number; fallback: boolean };
   uncovered: 화면[];
 }
 
@@ -94,10 +98,13 @@ export const 고른케이스 = (auto: readonly 고른것[]): string[] => auto.fl
  */
 export function 셈하기(전체: readonly 화면[], 후보들: readonly 후보[], 더한: readonly string[], fallback: boolean, auto = 자동선택(전체, 후보들)): 셈결과 {
   const 고른 = new Set([...고른케이스(auto), ...펼치기(후보들, 더한).flat().map((c) => c.tcId)]);
-  const 지남 = new Set(후보들.filter((c) => 고른.has(c.tcId)).flatMap((c) => [...덮는것(전체, c.틀)]));
+  const 고른후보 = 후보들.filter((c) => 고른.has(c.tcId));
+  const 지남 = new Set(고른후보.flatMap((c) => [...덮는것(전체, c.틀)]));
+  // 확인됨 — 커버한 화면 가운데 찍힌 몫이 닿는 것. 나머지(추정)는 실행에서 안 찍히면 미점검으로 보인다
+  const 확인됨 = new Set(고른후보.flatMap((c) => [...덮는것(전체, c.찍힌 ?? [])]));
   return {
     auto,
-    coverage: { covered: 지남.size, total: 전체.length, fallback },
+    coverage: { covered: 지남.size, captured: 확인됨.size, total: 전체.length, fallback },
     uncovered: 전체.filter((u) => !지남.has(u.key)),
   };
 }

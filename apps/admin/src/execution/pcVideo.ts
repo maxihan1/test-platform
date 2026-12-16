@@ -201,7 +201,7 @@ export interface PC녹화자리 {
  */
 export async function PC영상을찍는다(자리: PC녹화자리, 일: () => Promise<void>): Promise<void> {
   const 폴더 = runDir(String(자리.runId), String(자리.execId));
-  // ponytail: admin 이 녹화 도중 다시 켜지면 이 파일이 남는다. 쌓이면 재기동 복구가 실행 단위 폴더의 pc-video.ts 를 지운다
+  // admin 이 녹화 도중 다시 켜지면 이 파일이 남는다. 재기동 복원(runLifecycle.ts recoverRunning)이 실행을 닫을 때 지운다
   // farm/ 밖에 둔다. farm/ 의 파일은 화면 · QA 리포트 목록에 그대로 뜬다
   const 중간 = join(폴더, 'pc-video.ts');
   let 녹화: { 끝낸다(): Promise<number> } | undefined;

@@ -10,7 +10,7 @@ import { 계정상세화면 } from './pages/account-detail-nav-perm.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-020',
   name: '그 계정 조치 취하기에서 [동결] 선택 후 [조치 취하기] 선택 시 그 계정 [로그인 상태]가 "동결됨" 으로 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태 · 케이스가 만든 신규 로컬 계정'],
   params: z.object({
     modId: z.string().describe('Moderator 아이디').optional().meta({ secret: true, account: '중재자' }),

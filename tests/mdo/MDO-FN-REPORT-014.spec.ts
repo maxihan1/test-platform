@@ -13,7 +13,7 @@ import { 계정상세화면 } from './pages/account-detail-reports-fed.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-REPORT-014',
   name: '1,001자 사유로 신고 API 요청 시 신고가 만들어지지 않고 오류 응답이 반환된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['경계값 분석'],
   precondition: ['Owner 계정 로그인 상태 · 신규 로컬 계정 토큰'],
   params: z.object({

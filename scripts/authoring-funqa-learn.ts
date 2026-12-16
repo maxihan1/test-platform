@@ -1,210 +1,334 @@
-// fun QA 이기기 학습 — 스테이지마다 학습이 닫혔나(클리어 · 점수 5번 무향상) · 측정 플레이 · 학습 플레이 전 검사(점수 자리 · 계산기 학습검사 · 진 뒤 가정 수정) (도메인/게임 §3.10 "fun QA 작성" 2026-12-05)
-// #16176 은 지표마다 3번만 세서 같은 작전을 세 번 되풀이하고 끝났다(처치 18 · 18 · 18). 학습이 닫힌 뒤 가장 좋은 작전으로 한 플레이만 측정으로 센다(2026-12-05 사용자 "그전에 학습을 제대로 해야 의미가 있을텐데")
-import { join } from 'node:path';
+// fun QA 게임 규칙 배우기 — 규칙 목록 검사 · 측정 작전 · 측정 기록(싱크 측정 도구 real.ts 와 같은 형식) · 도우미 실력 · 엔진 싱크 · 리포트 learn (도메인/게임-플레이 "게임 규칙 배우기" 1~3 · 결정 48)
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
-import type { 지도줄 } from './authoring-game-find.js';
-import { type 판기록, 가장큰, 수로, 앞조각들, 이어진조각, 플레이조각, 회고머리 } from './authoring-learn-check.js';
-import { 결과읽기, 계획곳, 곳줄들, 판결과 } from './authoring-learn-play.js';
-import { 상태읽기 } from './authoring-learn-io.js';
-import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
+import { type 따라간기록, type 모델, type 행동, 돌리기, 예상간격초 } from '@platform/kit/gameplay';
 
-type 줄 = Pick<지도줄, 'kind' | 'key' | 'learned'>;
+import type { 펀QA작전 } from '../apps/admin/src/authoring/funQaPlan.js';
+import type { 시뮬배움 } from '../apps/admin/src/authoring/funQaSim.js';
+import { 규칙확인값 } from './authoring-funqa-check.js';
+import { type 손표본, 손파일, 측정폴더 } from './authoring-funqa-mc.js';
+import { type 설계, type 선택, 선택파일, 설계파일, 설계폴더, 읽기 } from './authoring-funqa-design.js';
+import { 맵이름, 묶음읽기, 작전만들기 } from './authoring-funqa-real.js';
+import { type 팀결과, 점수, 탐색기, 탐색값, 틀만들기 } from './authoring-funqa-sim.js';
+import { 게임자리 } from './authoring-game.js';
+import { 안전히읽기 } from './authoring-screens-keep-io.js';
+
+export { 손파일, 측정폴더 };
+export const 규칙파일 = (자료: string): string => join(자료, 설계폴더, '규칙.json');
+/** 측정 키 — 맵마다 측정을 규칙확인값.회수 번 한다. 첫 번째는 맵 키 그대로, 그 뒤는 `<맵 키>#<회>` 다(따라갈 · 기록 · 측정 파일 이름) */
+export const 측정키 = (맵: string, 회: number): string => (회 === 1 ? 맵 : `${맵}#${회}`);
+export const 측정파일 = (자료: string, 맵: string, 회 = 1): string => join(자료, 측정폴더, `${맵이름(측정키(맵, 회))}.json`);
+/** 측정작전 · 싱크 검사(자식 계정)가 쓰는 파일 — 에이전트가 그 프로세스가 끝난 직후에 읽는다 */
+export const 작전파일 = (자료: string): string => join(자료, 설계폴더, '확인', '작전.json');
+export const 싱크파일 = (자료: string): string => join(자료, 설계폴더, '확인', '싱크.json');
+
+export interface 규칙줄 { 맵: string | null; 내용: string; 근거: string; 상태: 'code' | 'measured' | 'assumed' }
+const 글상한 = 300;
+const 줄상한 = 300;
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
-const 칸 = (x: 줄 | undefined): Record<string, unknown> => 객체(x?.learned?.data);
-const 글인가 = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
-const 목록 = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const 글 = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '' && v.length <= 글상한;
 
-/** 점수 최고 기록이 이만큼 이어 안 오르면 그 스테이지 학습을 미클리어로 닫는다(2026-12-05 사용자 "게임에 점수가 있잖아 그 조건으로 할까?") */
-export const 무향상상한 = 5;
-/** 계획 볼값에 기계가 더하는 스테이지 점수 이름 — STAGE data.점수 자리를 2초마다 읽는다 */
-export const 점수이름 = '점수';
-/** 한 플레이를 이만큼 조각으로 이어 불러도 결과가 안 나면 결과없음막기가 다시 막는다 — 420초 조각 다섯이면 35분이다(첫 값 · 보스 웨이브 플레이도 15분 안팎) */
-export const 이어상한 = 5;
-/** 학습이 닫힌 때를 남기는 파일(자료 폴더) — 게이트가 처음 본 닫힘을 놀이시작과 함께 적는다 */
-export const 학습닫힘자리 = 'funqa-learn.json';
-
-/** 놀이시작 — 닫힘을 남길 때의 학습 상태 놀이시작. 판 함수를 고쳐 놀이시작을 다시 적으면 앞 닫힘은 안 쓴다 */
-export interface 학습닫힘 { 까닭: '클리어' | '점수 무향상'; 마지막판: string | null; 놀이시작?: string | null }
-export interface 곳플레이 { 기록: 판기록; 결: '깸' | '짐'; 점수: number | null }
-
-/** STAGE data.점수 — 판이 끝날 때 그 스테이지에서 얼마나 나아갔나 보여 주는 수의 자리(결과 창 총점 · 없으면 진척 숫자). 없으면 null, 틀리면 까닭 */
-export function 점수자리읽기(data: unknown): { 주소: string; 칸?: string } | null | string {
-  const v = 객체(data).점수;
-  if (v === undefined) return null;
-  const x = 객체(v);
-  if (!글인가(x.주소) || (x.칸 !== undefined && !글인가(x.칸))) return 'data.점수 는 { 주소, 칸? } 이다 — 판이 끝날 때 그 스테이지 점수(결과 창 총점 · 없으면 진척 숫자)를 읽는 자리';
-  return { 주소: x.주소, ...(x.칸 === undefined ? {} : { 칸: x.칸 as string }) };
+const 코드근거꼴 = /^게임 코드:([A-Za-z0-9_-][A-Za-z0-9._-]{0,120}):(.+)::([^:]+)$/;
+/**
+ * 상태 code 줄의 근거가 게임 코드 글(game-code/<dll>.txt · authoring-game-code.py)에 실제로 있나 — 없는 함수를 지어내 code 로 적지 않게. 틀린 이유 글이나 null.
+ * 타입은 전체 이름이나 끝 이름(`.` · `/` 뒤)으로 맞춘다. 글은 한 번 읽어 둔다(300줄이 같은 dll 을 가리킨다). 읽기 상한은 꺼내기 상한 2천만 자를 UTF-8 4바이트로 센 것이다
+ */
+function 코드근거걸림(자료: string, 근거: string, 글들: Map<string, string | null>): string | null {
+  const m = 코드근거꼴.exec(근거);
+  if (m === null) return '상태 code 의 근거는 "게임 코드:<dll>:<타입>::<메서드>" 다 — 빌드 데이터 · 지도만 근거면 assumed 로 쓴다';
+  const [, dll, 타입, 메서드] = m as unknown as [string, string, string, string];
+  if (!글들.has(dll)) 글들.set(dll, 안전히읽기(join(자료, 게임자리.게임코드), `${dll}.txt`, 80_000_000));
+  const 글 = 글들.get(dll);
+  if (글 === null || 글 === undefined) return `게임 코드 ${dll}.txt 가 없다 — ${join(자료, 게임자리.게임코드)} 에 있는 dll 이름을 쓴다. 게임 코드가 없는 빌드(IL2CPP)면 assumed 로 쓴다`;
+  const 있다 = 글.split('#### type ').slice(1).some((b) => {
+    const 이름 = b.slice(0, b.indexOf(' extends'));
+    return (이름 === 타입 || 이름.endsWith(`.${타입}`) || 이름.endsWith(`/${타입}`)) && b.split('\n').some((l) => l === `== method ${메서드}` || l === `== method ${메서드} (몸 없음)`);
+  });
+  return 있다 ? null : `게임 코드 ${dll}.txt 에 ${타입}::${메서드} 이 없다 — "#### type" · "== method" 줄의 이름을 그대로 쓴다`;
 }
 
-/** 그 스테이지에서 결과(깸 · 짐)까지 간 치트 없는 플레이 — 판 중간 멈춤 조각 · 결과가 안 읽힌 기록은 뺀다(곳셈과 같은 기준). 이름순이 시간순이다.
- * 시간 한도로 끊겨 이어 부른 조각은 한 플레이다 — 결과는 마지막 조각, 점수는 조각 전체의 최고값(앞조각들) */
-export function 곳플레이들(줄들: readonly 줄[], 기록들: readonly 판기록[], 곳: string): 곳플레이[] {
-  const 곳칸 = 칸(곳줄들(줄들).find((x) => x.key === 곳));
-  const 결 = 결과읽기(곳칸);
-  if (결 === null || typeof 결 === 'string') return [];
-  const 점 = 점수자리읽기(곳칸);
-  // 결과 창이 마지막 2초 읽기 뒤에 뜨면 2초 기록에 점수가 없거나 중간 값만 있다. 그때는 판이 끝날 때 남긴 끝 화면 글에서 그 자리를 읽어 큰 쪽을 쓴다(#16185 두 번째).
-  // 끝 글은 화면 글자라 칸이 없거나 글자 칸(…text)일 때만 읽는다. 객체 필드 칸이면 같은 주소의 다른 글자를 점수로 읽게 된다
-  const 글자칸 = 점 !== null && typeof 점 !== 'string' && (점.칸 === undefined || /(^|\.)text$/i.test(점.칸));
-  const 끝점수 = (r: 판기록): number | null => (글자칸 && 점 !== null && typeof 점 !== 'string' ? 수로(r.끝글?.find((e) => e.주소 === 점.주소 || e.경로 === 점.주소)?.글) : null);
-  const 큰 = (a: number | null, b: number | null): number | null => (a === null ? b : b === null ? a : Math.max(a, b));
-  const 앞 = 앞조각들(기록들);
-  const 이어진 = new Set([...앞.values()].map((r) => r.이름));
-  return 기록들.flatMap((r) => {
-    if (r.값기록 === undefined || r.멈춤 !== undefined || r.치트 === true || 이어진.has(r.이름) || 계획곳(줄들, r.값기록.계획) !== 곳) return [];
-    const 끝 = 판결과(r, 결);
-    const 점수 = 플레이조각(앞, r).reduce<number | null>((m, x) => 큰(m, x.값기록 === undefined ? null : 가장큰(x.값기록, 점수이름)), 끝점수(r));
-    return 끝 === null ? [] : [{ 기록: r, 결: 끝, 점수 }];
+/**
+ * 규칙 목록 검사(검사 넷 ① 에 더한다) — 틀린 곳 글 목록. 고른 맵마다 그 맵 줄이 한 줄 이상 있어야 한다(한 맵에서 맞춘 규칙을 다른 맵에 그대로 쓰지 않게 · FQS-F4-04).
+ * 상태는 code(근거가 게임 코드 글에 있는 메서드) · assumed 만 받는다 — measured 는 에이전트가 측정 뒤에 단다
+ */
+export function 규칙걸림(자료: string, 고른: 선택, 캐릭터들: readonly string[]): string[] {
+  const v = 읽기<unknown>(규칙파일(자료));
+  if (!Array.isArray(v)) return [`${규칙파일(자료)} 가 없거나 목록이 아니다 — 맵마다 게임 규칙 줄을 쓴다(funqa-author.md "규칙 목록")`];
+  const 틀림: string[] = v.length > 줄상한 ? [`규칙 목록은 ${줄상한}줄까지다`] : [];
+  const 글들 = new Map<string, string | null>();
+  for (const [i, r0] of v.entries()) {
+    const r = 객체(r0);
+    const 어디 = `규칙 ${i + 1}번`;
+    if (!(r.맵 === null || (typeof r.맵 === 'string' && 고른.maps.includes(r.맵)))) 틀림.push(`${어디}: 맵 은 고른 맵 키(${고른.maps.join(' · ')})이거나 null(모든 맵에 같음)이다`);
+    if (!글(r.내용) || !글(r.근거)) 틀림.push(`${어디}: 내용 · 근거(게임 코드 위치 · 빌드 데이터 경로 · 값 파일 · 지도 키)는 1~${글상한}자다`);
+    else if (r.상태 === 'code') {
+      const 왜 = 코드근거걸림(자료, r.근거, 글들);
+      if (왜 !== null) 틀림.push(`${어디}: ${왜}`);
+    } else if (r.상태 !== 'assumed') 틀림.push(`${어디}: 상태 는 code(게임 코드에서 읽음) · assumed 로 쓴다 — measured 는 에이전트가 규칙 확인 측정 뒤에 단다`);
+  }
+  for (const 맵 of 고른.maps) if (!v.some((r) => 객체(r).맵 === 맵)) 틀림.push(`맵 ${맵}: 그 맵 규칙이 한 줄도 없다 — 출현 · 웨이브 사이 · 피해 규칙을 맵마다 따로 읽는다`);
+  // 캐릭터마다 다른 능력은 설계에서 빠지기 쉽다. #16831 은 보보의 특수 능력(공격 보너스)이 빠져 한 마리만 다른 팀끼리 클리어가 갈렸다
+  if (캐릭터들.length > 1) for (const c of 캐릭터들) if (!v.some((r) => { const x = 객체(r).내용; return 글(x) && x.includes(c); })) 틀림.push(`캐릭터 ${c}: 그 캐릭터 규칙이 한 줄도 없다 — 캐릭터마다 다른 빌드 데이터 값 · 특수 능력을 게임 코드에서 읽어 내용에 캐릭터 이름과 함께 적는다(funqa-author.md "규칙 목록")`);
+  return 틀림;
+}
+
+/**
+ * 측정 작전 — 맵마다 첫 캐릭터(빌드 데이터 순서) 1P 무작위 작전 가운데 시뮬 점수가 가장 높은 것. 시뮬레이션 전이라 최선 작전이 없고,
+ * 일찍 지는 작전이면 뒤 웨이브 규칙을 확인하지 못해서다(2026-12-12 FQS-F5-03 시작 질문). 세계 코드를 실행하니 자식 계정 프로세스가 부른다.
+ * 맵마다 회수만큼 씨앗을 달리해 다른 작전을 만든다. 같은 작전이면 비슷한 기록이 나와 서로 가린 규칙이 드러나지 않는다. 차례는 모든 맵 첫 번째 → 모든 맵 두 번째다.
+ * 측정 시간 상한에 걸려도 맵마다 기록 하나는 남게 하려는 것이다(2026-12-14 LEFT-F1-90 시작 질문)
+ */
+export function 측정작전만들기(자료: string, 설: 설계, 고른: 선택): 펀QA작전 {
+  const 캐 = 설.캐릭터들[0]!.이름;
+  const 틀들 = new Map(고른.maps.map((맵) => [맵, 틀만들기(자료, 설, 맵)]));
+  const 회들 = Array.from({ length: 규칙확인값.회수 }, (_, i) => i + 1);
+  type 측정칸 = Parameters<typeof 작전만들기>[2][number] & { 키: string };
+  // 작전 키는 100자까지다(funQaPlan.ts 작전검사). 키가 넘는 맵은 두 번째 측정을 빼고 한 번만 잰다 — 키 하나 때문에 측정 전체가 빠지지 않게(끝 검사 지적)
+  const 할것 = 회들.flatMap((회) => 고른.maps.filter((맵) => 측정키(맵, 회).length <= 100).map((맵) => [회, 맵] as const));
+  return 작전만들기(자료, 설, 할것.map(([회, 맵]): 측정칸 => {
+    const t = 틀들.get(맵)!;
+    const s = 탐색기(t, 회 === 1 ? `측정:${맵}` : `측정${회}:${맵}`);
+    let 가장 = { a: s.무작위작전(true), 점: -Infinity };
+    for (let i = 0; i < 탐색값.무작위; i += 1) {
+      const a = i === 0 ? 가장.a : s.무작위작전(true);
+      const 점 = 점수(s.실행([캐], [a]));
+      if (점 > 가장.점) 가장 = { a, 점 };
+    }
+    const 팀: 팀결과 = { 인원: 1, 팀: [캐], 이김: false, 견고: 0, 배수: null, 점: 가장.점, 무작위승률: 0, 무작위최고점: 가장.점, 최선웨이브: 0, 짐: null, 실행수: 탐색값.무작위, 역할: [{ 캐릭터: 캐, 역할: 가장.a.역할, 설치물: t.조합들[가장.a.조합]!.join('+'), 담당: '-' }], 작전: [가장.a] };
+    return { 맵, 인원: 1, 팀, 웨이브수: t.m.웨이브.length, 키: 측정키(맵, 회) };
+  }), (c) => (c as 측정칸).키);
+}
+
+/** 측정 작전을 확인 폴더에 쓴다 — 세계 코드를 실행하니 자식 프로세스(authoring-funqa.ts <자료> 측정작전)가 부른다. 에이전트가 작전검사로 읽는다 */
+export function 측정작전쓰기(자료: string): string[] {
+  const 고른 = 읽기<선택>(선택파일(자료));
+  const 설 = 읽기<설계>(설계파일(자료));
+  if (고른 === null || 설 === null) return ['선택 · 설계 파일이 없다'];
+  mkdirSync(dirname(작전파일(자료)), { recursive: true });
+  writeFileSync(작전파일(자료), JSON.stringify(측정작전만들기(자료, 설, 고른)));
+  return [];
+}
+
+/** 싱크 측정 도구의 실제 기록(scripts/funqa-sync/real.ts 출력 · funqa_real_play.data)과 같은 형식 — 정답지 비교가 사람 기록에도 같은 재현 코드(엔진싱크)를 쓴다 */
+export interface 측정기록 { 시작: number; 맵: { 이름: string }; 기록: 따라간기록; 알림들: string[]; 변화: { seq: number; prop: string; value: number; before: number | null; occurredAt: string }[] }
+const 둥 = (v: number): number => Math.round(v * 1000) / 1000;
+
+/** 조작 도우미가 쓴 그 맵 회번째 측정 기록(조각들)을 한 플레이로 잇는다. 기록이 없거나 작전 파일이 바뀌었으면 이유 */
+export function 측정기록읽기(자료: string, 맵: string, 따라갈해시: string | undefined, 회 = 1): 측정기록 | { 왜: string } {
+  const 묶음 = 묶음읽기(자료, 측정키(맵, 회), '확인');
+  const 조각들 = 묶음?.조각들 ?? [];
+  const 끝 = 조각들.at(-1);
+  if (묶음 === null || 끝 === undefined) return { 왜: '측정 기록이 없습니다(시간 상한 안에 이 맵을 측정하지 못했습니다)' };
+  if (따라갈해시 === undefined || 묶음.따라갈해시 !== 따라갈해시) return { 왜: '측정에 쓴 작전 파일이 에이전트가 쓴 것과 달라 쓰지 않았습니다' };
+  const 시작 = 조각들[0]!.시작때 ?? 0;
+  // 자식 계정이 쓴 파일이다 — 재현 · 손 집계가 읽는 칸이 숫자 · 글인 줄만 쓴다
+  const 수 = (v: unknown): boolean => v === undefined || (typeof v === 'number' && Number.isFinite(v));
+  const 맞는줄 = (x: 행동): boolean => typeof x === 'object' && x !== null && typeof x.행동 === 'string' && typeof x.초 === 'number' && Number.isFinite(x.초) && 수(x.시작초) && 수(x.도착초) && 수(x.끝초);
+  // 행동 초는 조각마다 앞 조각들이 쓴 초(시작초)에서 이어진다 — 그대로 붙인다
+  const 기록: 따라간기록 = {
+    행동기록: 조각들.flatMap((x) => x.행동기록.filter(맞는줄)), 다시계산: 조각들.flatMap((x) => (Array.isArray(x.다시계산) ? x.다시계산 : [])),
+    ...(끝.끝 === undefined ? {} : { 끝: 끝.끝 }), 시작때: 시작, 걸린초: 둥((끝.시작초 ?? 0) + (끝.걸린초 ?? 0)),
+  };
+  // 판 상태를 읽은 값이 바뀐 때만 변화 한 줄 — real.ts 의 watch 변화와 같은 모양(prop 이 거점 HP · 남은 적)
+  const 줄: { 초: number; prop: string; value: number; before: number | null }[] = [];
+  for (const [prop, i] of [['지킬것', 1], ['남은적', 2]] as const) {
+    let 앞: number | null = null;
+    for (const s of [...(묶음.상태들 ?? [])].sort((a, b) => a[0] - b[0])) {
+      const v = s[i];
+      if (v === null || v === 앞) continue;
+      줄.push({ 초: s[0], prop, value: v, before: 앞 });
+      앞 = v;
+    }
+  }
+  const 변화 = 줄.sort((a, b) => a.초 - b.초).map((x, k) => ({ seq: k + 1, prop: x.prop, value: x.value, before: x.before, occurredAt: new Date(시작 + x.초 * 1000).toISOString() }));
+  return { 시작, 맵: { 이름: 맵 }, 기록, 알림들: [], 변화 };
+}
+
+export interface 싱크결과 { 싱크: number; 어긋남: string }
+/** 기록 하나를 재현해 비교한 점 수와 어긋난 시각들 — 기록 여럿의 엔진 싱크는 이 점을 모아 낸다 */
+interface 재현비교결과 { 점: number; 틀린초: number[] }
+/** 어긋난 시각들을 이어진 구간 글로 — "45~60초 · 95초" */
+const 구간글 = (들: readonly number[]): string => {
+  const 구간: [number, number][] = [];
+  for (const t of 들) {
+    const 앞 = 구간.at(-1);
+    if (앞 !== undefined && t - 앞[1] <= 규칙확인값.간격초 + 1e-6) 앞[1] = t;
+    else 구간.push([t, t]);
+  }
+  return 구간.slice(0, 5).map(([a, b]) => (a === b ? `${Math.round(a)}초` : `${Math.round(a)}~${Math.round(b)}초`)).join(' · ');
+};
+
+/**
+ * 그 행동 직전에 실제로 쥔 재화 — 행동 동안 재화가 처음 준 변화의 앞 값. 안 줄었으면 도착 전 마지막 값, 기록이 없으면 undefined.
+ * 도착초보다 먼저 재화가 빠지기 시작하는 일이 있어(도우미가 닿은 뒤 도착을 남긴다) 행동 시작부터 본다
+ */
+export function 쥔재화(변화: 측정기록['변화'], 시작때: number, 이름: string, x: 행동): number | undefined {
+  const 초 = (iso: string): number => (Date.parse(iso) - 시작때) / 1000;
+  const 첫내림 = 재화첫내림(변화, 시작때, 이름, x);
+  if (첫내림 !== undefined) return 첫내림.before!;
+  return 변화.filter((c) => c.prop.includes(이름) && 초(c.occurredAt) <= (x.도착초 ?? x.초)).at(-1)?.value;
+}
+
+/**
+ * 재현에 실을 재화 — 재화를 쓰는 행동이면 그 직전에 실제로 쥔 재화(재현 지갑이 줍기 어림으로 모자라지 않게 · kit 재현할일)와, 안 된 키우기가 식물에 닿았나.
+ * 안 된 키우기는 재화가 실제로 줄었을 때만 닿은 것으로 본다. F4-02 메리 크리스마스 011154 342초: 도우미가 도착했을 때 식물은 굶어 사라졌고
+ * "이미 레벨 5" 로 C 를 안 눌렀는데, 재현은 닿은 키우기로 보고 그 식물을 키워 살려 냈다
+ */
+export function 재현재화(변화: 측정기록['변화'], 시작때: number, 이름: string, x: 행동): { 재화?: number; 닿음?: false } {
+  if (!['놓기', '키우기', '먹이'].includes(x.행동)) return {};
+  const v = 쥔재화(변화, 시작때, 이름, x);
+  // 재화를 아예 안 읽은 기록은 줄었는지 알 수 없어 닿은 것으로 둔다
+  const 안냄 = x.행동 === '키우기' && x.됨 === false && 변화.some((c) => c.prop.includes(이름)) && 재화첫내림(변화, 시작때, 이름, x) === undefined;
+  return { ...(v === undefined ? {} : { 재화: v }), ...(안냄 ? { 닿음: false as const } : {}) };
+}
+
+/** 행동 동안(시작부터 끝 + 1초) 재화가 처음 준 변화 — 없으면 undefined */
+function 재화첫내림(변화: 측정기록['변화'], 시작때: number, 이름: string, x: 행동): 측정기록['변화'][number] | undefined {
+  const 초 = (iso: string): number => (Date.parse(iso) - 시작때) / 1000;
+  return 변화.find((c) => c.prop.includes(이름) && c.before !== null && c.value < c.before && 초(c.occurredAt) >= x.초 && 초(c.occurredAt) <= (x.끝초 ?? x.초) + 1);
+}
+
+/** 엔진 싱크 — 기록 하나를 재현해 맞은 점의 비율과 어긋난 구간 */
+export function 엔진싱크(m: 모델, 실: 측정기록, 키: { hp: string; 적?: string; 재화?: string } = { hp: '지킬것', 적: '남은적' }): 싱크결과 | { 왜: string } {
+  const r = 재현비교(m, 실, 키);
+  return '왜' in r ? r : { 싱크: 둥((r.점 - r.틀린초.length) / r.점), 어긋남: 구간글(r.틀린초) };
+}
+
+/**
+ * 같은 맵 측정 기록 여럿의 엔진 싱크 — 기록마다 재현해 비교한 점을 모아 맞은 비율을 낸다. 한 기록에서만 맞는 규칙이 다른 기록의 어긋난 점으로 드러나게 하려는 것이다
+ * (명세 "게임 규칙 배우기" 2 "규칙 후보는 기록 여러 개를 같이 재현해 선택한다" · LEFT-F1-90). 어긋난 구간은 기록마다 "N번 기록" 으로 나눠 적는다. 기록이 하나면 엔진싱크와 같다
+ */
+export function 기록들싱크(m: 모델, 실들: readonly 측정기록[]): 싱크결과 | { 왜: string } {
+  const 들 = 실들.map((x) => 재현비교(m, x));
+  const 잰 = 들.filter((x): x is 재현비교결과 => !('왜' in x));
+  if (잰.length === 0) return { 왜: (들[0] as { 왜: string } | undefined)?.왜 ?? '측정 기록이 없습니다' };
+  const 점 = 잰.reduce((a, x) => a + x.점, 0);
+  const 틀린 = 잰.reduce((a, x) => a + x.틀린초.length, 0);
+  const 어긋남 = 들.length === 1 ? 구간글(잰[0]!.틀린초) : 들.map((x, i) => `${i + 1}번 기록 ${'왜' in x ? `비교 못 함(${x.왜})` : x.틀린초.length === 0 ? '없음' : 구간글(x.틀린초)}`).join(' / ');
+  return { 싱크: 둥((점 - 틀린) / 점), 어긋남 };
+}
+
+/**
+ * 재현 비교 — 측정 기록의 실제 행동을 세계 코드로 그대로 재현해 거점 HP 를 간격초마다 비교한다. 그 시각 앞뒤 여유초 안의 실제 값이 최대 체력의 허용 비율 안이면 맞은 점이다(HP싱크).
+ * 시계는 첫 적이 나온 때로 맞춘다(남은 적이 처음 늘어난 때 = 시뮬 첫 웨이브 첫 출현). 키는 변화 prop 에서 찾을 글이다 — 사람 기록(real.ts)은 게임 watch 이름이라 정답지 비교가 다른 키를 준다.
+ * 적 키가 없으면(사람 기록 · 지도에 남은 적 값 이름이 없다) 시계를 맞추지 않고 판 시작부터 비교한다
+ */
+function 재현비교(m: 모델, 실: 측정기록, 키: { hp: string; 적?: string; 재화?: string } = { hp: '지킬것', 적: '남은적' }): 재현비교결과 | { 왜: string } {
+  const 웨1 = m.웨이브[0];
+  if (웨1 === undefined) return { 왜: '시뮬 모델에 웨이브가 없습니다' };
+  const 시작때 = 실.기록.시작때 ?? 실.시작;
+  const 초 = (iso: string): number => (Date.parse(iso) - 시작때) / 1000;
+  const 시뮬첫출현 = (웨1.시작초 ?? 웨1.쉬는초) + Math.min(...웨1.출현.map((x) => x.처음초));
+  const 적 = 키.적;
+  const 첫출현 = 적 === undefined ? undefined : 실.변화.find((c) => c.prop.includes(적) && c.value > (c.before ?? 0));
+  const 당김 = 첫출현 === undefined ? 0 : 초(첫출현.occurredAt) - 시뮬첫출현;
+  const 처음HP = m.지킬것.체력;
+  const 실HP = 실.변화.filter((c) => c.prop.includes(키.hp)).map((c) => [초(c.occurredAt) - 당김, c.value] as const);
+  const s = (v: number | undefined): number | undefined => (v === undefined ? undefined : Math.max(0, v - 당김));
+  // 재화 키가 있으면 재화를 쓰는 행동에 실제 쥔 재화와 키우기가 닿았나를 싣는다(재현재화)
+  const 쥔 = (x: 행동): { 재화?: number; 닿음?: false } => (키.재화 === undefined ? {} : 재현재화(실.변화, 시작때, 키.재화, x));
+  const 재현: 행동[] = 실.기록.행동기록.map((x) => ({ ...x, ...쥔(x), 초: s(x.초)!, ...(x.시작초 === undefined ? {} : { 시작초: s(x.시작초) }), ...(x.도착초 === undefined ? {} : { 도착초: s(x.도착초) }), ...(x.끝초 === undefined ? {} : { 끝초: s(x.끝초) }) }));
+  // 예상 값에 거점 HP 를 싣게 볼값 이름을 하나 준다 — 지도가 연결을 안 적은 게임도 비교한다
+  const 볼 = m.볼값연결.지킬것 ?? '지킬것';
+  const r = 돌리기({ ...m, 손: { 행동초: 0 }, 볼값연결: { ...m.볼값연결, 지킬것: 볼 } }, m.정책들[0] ?? [], undefined, 재현);
+  const 시HP = [...r.예상.flatMap((x) => (typeof x.값[볼] === 'number' ? [[x.초, x.값[볼]!] as const] : [])), ...(r.짐 === undefined ? [] : [[r.짐.초, 0] as const])];
+  // 실제 측정 길이까지 비교한다 — 재현이 먼저 지면 그 뒤는 재현의 마지막 HP(0)로 본다. 재현 길이에서 자르면 일찍 진 엔진이 앞 구간만 맞아 100% 가 된다
+  const 비교 = HP싱크(실HP, 시HP, 처음HP, 시뮬첫출현, (실.기록.걸린초 ?? 0) - 당김);
+  if (비교 === null) return { 왜: '비교할 구간이 없습니다(측정이 첫 적이 나오기 전에 끝났습니다)' };
+  return { 점: 비교.점, 틀린초: 비교.틀린초 };
+}
+
+/**
+ * 실제 · 시뮬 HP 줄을 첫출현초부터 끝초 앞까지 간격초마다 비교한다. 실제는 앞뒤 여유초 안의 값을 본다. 끝 시각은 넣지 않는다(첫 적이 나온 순간 끝난 측정이 한 점으로 100% 가 되지 않게).
+ * 시뮬 값은 예상간격초마다만 있어서 비교 시각을 그 격자로 내린다. 안 내리면 묵은 시뮬 값을 그 순간의 실제 값과 비교해
+ * HP 가 빨리 줄 때 엔진이 맞아도 어긋난다(FQS-F4-01 · 1.5초 묵은 값과 비교해 4 차이). 비교할 점이 없으면 null
+ */
+export function HP싱크(실HP: readonly (readonly [number, number])[], 시HP: readonly (readonly [number, number])[], 처음HP: number, 첫출현초: number, 끝초: number): { 싱크: number; 틀린초: number[]; 점: number } | null {
+  const 값에 = (줄: readonly (readonly [number, number])[], t: number): number => {
+    let v = 처음HP;
+    for (const [s, x] of 줄) {
+      if (s > t) break;
+      v = x;
+    }
+    return Math.max(0, v);
+  };
+  const 표본: number[] = [];
+  for (let t = Math.max(0, 첫출현초); t < 끝초; t += 규칙확인값.간격초) 표본.push(t);
+  if (표본.length === 0) return null;
+  const 격자 = (t: number): number => Math.floor(t / 예상간격초 + 1e-9) * 예상간격초;
+  // 실제 값은 그 시각 앞뒤 여유초 안의 값 가운데 시뮬과 가장 가까운 것으로 본다(계단이라 창 시작 값과 창 안에서 바뀐 값만 보면 된다)
+  const 맞나 = (t: number): boolean => {
+    const [g, 여] = [격자(t), 규칙확인값.여유초];
+    const 시 = 값에(시HP, g);
+    const 실들 = [값에(실HP, g - 여), ...실HP.filter(([s]) => s > g - 여 && s <= g + 여).map(([, x]) => Math.max(0, x))];
+    return 실들.some((x) => Math.abs(x - 시) <= 처음HP * 규칙확인값.허용);
+  };
+  const 틀린초 = 표본.filter((t) => !맞나(t));
+  return { 싱크: 둥((표본.length - 틀린초.length) / 표본.length), 틀린초, 점: 표본.length };
+}
+
+/** 싱크 검사(자식 계정) — 측정 기록이 있는 맵마다 그 맵 기록들을 같이 재현한 엔진 싱크를 싱크파일에 쓰고, 문턱 미만인 맵 글 목록을 돌려준다 */
+export function 싱크재기(자료: string): string[] {
+  const 고른 = 읽기<선택>(선택파일(자료));
+  const 설 = 읽기<설계>(설계파일(자료));
+  if (고른 === null || 설 === null) return ['선택 · 설계 파일이 없다'];
+  const 결과: Record<string, 싱크결과 | { 왜: string }> = {};
+  for (const 맵 of 고른.maps) {
+    const 실들 = Array.from({ length: 규칙확인값.회수 }, (_, i) => 읽기<측정기록>(측정파일(자료, 맵, i + 1))).filter((x): x is 측정기록 => x !== null);
+    if (실들.length === 0) continue;
+    try {
+      결과[맵] = 기록들싱크(틀만들기(자료, 설, 맵).m, 실들);
+    } catch (e) {
+      결과[맵] = { 왜: `엔진 싱크를 계산하지 못했습니다: ${e instanceof Error ? e.message : String(e)}`.slice(0, 글상한) };
+    }
+  }
+  mkdirSync(join(자료, 설계폴더, '확인'), { recursive: true });
+  writeFileSync(싱크파일(자료), JSON.stringify(결과));
+  return Object.entries(결과).flatMap(([맵, x]) => ('싱크' in x && x.싱크 < 규칙확인값.문턱 ? [`${맵} ${Math.round(x.싱크 * 100)}%(어긋난 구간 ${x.어긋남})`] : []));
+}
+
+const 가운데 = (들: readonly number[]): number => Math.round([...들].sort((a, b) => a - b)[Math.floor(들.length / 2)]! * 100) / 100;
+
+/** 도우미 실력 — 행동 종류마다 시도 · 된 수 · 손 시간(도착부터 끝까지) 가운데값. 맵을 가리지 않는다(도우미 실력은 맵이 아니라 손이다 · 2P~4P 도 이 값을 쓴다) */
+export function 손줄들(기록들: readonly 측정기록[]): 시뮬배움['hand'] {
+  const 모든 = 기록들.flatMap((x) => x.기록.행동기록).filter((x) => x.행동 !== '이동' && x.행동.trim() !== '');
+  return [...new Set(모든.map((x) => x.행동))].slice(0, 30).map((k) => {
+    const 것 = 모든.filter((x) => x.행동 === k);
+    const 된 = 것.filter((x) => x.됨 !== false);
+    const 초들 = 된.flatMap((x) => (x.끝초 !== undefined && x.도착초 !== undefined && x.끝초 >= x.도착초 ? [x.끝초 - x.도착초] : []));
+    return { action: k.slice(0, 50), tries: 것.length, ok: 된.length, sec: 초들.length === 0 ? 0 : 가운데(초들) };
   });
 }
 
-/**
- * 상한이 없는 fun QA 에서 끝없이 돌지 않게 — 그 스테이지의 마지막 두 플레이가 결과(깸 · 짐) 없이 끝났으면 결과 자리부터 고치게 막는다. 맞추기 판만 세던 막기(시뮬막기)는 시뮬이 이긴 판 · 시뮬이 필요 없는 곳을 못 봤다.
- * 시간 한도로 끊겨 이어 부른 앞 조각은 플레이가 아니다. 이어판(끊긴 플레이를 같은 계획으로 이어 부르는 중)이면 마지막 조각도 아직 끝나지 않은 플레이라 안 보고, 그 플레이가 이어상한 조각을 넘었을 때만 막는다(끝나지 않는 플레이를 끝없이 이어 부르지 않게)
- */
-export function 결과없음막기(줄들: readonly 줄[], 기록들: readonly 판기록[], 곳: string, 이어판 = false): string | null {
-  const 결 = 결과읽기(칸(곳줄들(줄들).find((x) => x.key === 곳)));
-  if (결 === null || typeof 결 === 'string') return null;
-  if (이어판) {
-    const 끝 = 기록들.at(-1);
-    const 조각 = 끝 === undefined ? [] : 플레이조각(앞조각들(기록들), 끝);
-    return 조각.length < 이어상한 ? null : `${곳} 의 플레이 하나를 ${조각.length}조각(${조각[0]!.이름} 부터)으로 이어 불러도 결과(깸 · 짐)가 안 났다. 게임이 끝나지 않는 상태(멈춘 판 · 안 나오는 적)인지 마지막 조각의 끝 글 · 화면으로 보고, 판 함수 · STAGE data.결과 를 고친 뒤 새 플레이로 시작한다`;
-  }
-  const 이어진 = 이어진조각(기록들);
-  const 끝둘 = 기록들.filter((r) => r.값기록 !== undefined && r.멈춤 === undefined && r.치트 !== true && !이어진.has(r.이름) && 계획곳(줄들, r.값기록.계획) === 곳).slice(-2);
-  if (끝둘.length < 2 || 끝둘.some((r) => 판결과(r, 결) !== null)) return null;
-  return `${곳} 의 마지막 두 플레이(${끝둘.map((r) => r.이름).join(' · ')})가 결과(깸 · 짐) 없이 끝났다. 그 STAGE data.결과 { 주소, 칸?, 깸, 짐 } 가 판이 끝난 순간 읽히는 자리인지 두 기록의 끝 글로 확인해 고친다. 고치면 두 기록을 다시 읽어 풀린다`;
-}
-
-const 파일읽기 = (자료: string): Record<string, 학습닫힘> => {
-  try {
-    return 객체(JSON.parse(안전히읽기(자료, 학습닫힘자리, 1_000_000) ?? '{}')) as Record<string, 학습닫힘>;
-  } catch {
-    return {};
-  }
-};
-/** 지금 놀이시작에 남긴 닫힘만 — 다시 시작한 게임플레이가 앞 닫힘으로 학습을 건너뛰지 않게 */
-export const 저장읽기 = (자료: string): Record<string, 학습닫힘> => {
-  const 지금 = 상태읽기(자료).놀이시작 ?? null;
-  return Object.fromEntries(Object.entries(파일읽기(자료)).filter(([, v]) => (v.놀이시작 ?? null) === 지금));
-};
-export const 저장쓰기 = (자료: string, 곳: string, 닫힘: 학습닫힘): void =>
-  새로쓰기(join(자료, 학습닫힘자리), JSON.stringify({ ...파일읽기(자료), [곳]: { ...닫힘, 놀이시작: 상태읽기(자료).놀이시작 ?? null } }, null, 2));
-
-/**
- * 그 스테이지 학습이 닫혔나 — 남긴 것이 있으면 그것, 아니면 플레이로 센다. 클리어한 플레이 · 점수 최고 기록이 무향상상한 번 이어 안 오른 플레이에서 닫힌다.
- * 시뮬불가 · 못깸으로는 닫지 않는다. 시뮬불가는 시뮬로 이기는 안이 없다는 뜻일 뿐이라 가정을 고쳐 다음 플레이를 한다(2026-12-05 사용자 결정 · #16185 는 맞추기 2판 만에 시뮬불가로 닫혔다). 저장한 닫힘도 이 둘만 쓴다
- */
-export function 학습닫힘셈(줄들: readonly 줄[], 기록들: readonly 판기록[], 곳: string, 저장: Readonly<Record<string, 학습닫힘>> = {}): 학습닫힘 | null {
-  const 앞 = 저장[곳];
-  if (앞 !== undefined && (앞.까닭 === '클리어' || 앞.까닭 === '점수 무향상')) return 앞;
-  const 들 = 곳플레이들(줄들, 기록들, 곳);
-  let 최고 = -Infinity;
-  let 안오름 = 0;
-  for (const p of 들) {
-    if (p.결 === '깸') return { 까닭: '클리어', 마지막판: p.기록.이름 };
-    // 점수를 못 읽은 플레이는 나아갔는지 모른다 — 안 센다(게이트가 점수 자리를 고치게 막는다)
-    if (p.점수 === null) continue;
-    if (p.점수 > 최고) [최고, 안오름] = [p.점수, 0];
-    else if (++안오름 >= 무향상상한) return { 까닭: '점수 무향상', 마지막판: p.기록.이름 };
-  }
-  return null;
-}
-
-const 학습판인가 = (p: 곳플레이, 닫힘: 학습닫힘): boolean => 닫힘.마지막판 !== null && p.기록.이름 <= 닫힘.마지막판;
-export const 측정플레이들 = (들: readonly 곳플레이[], 닫힘: 학습닫힘): 곳플레이[] => 들.filter((p) => !학습판인가(p, 닫힘));
-
-/** 학습 플레이 가운데 가장 좋은 것 — 클리어가 먼저, 그다음 점수. 같으면 먼저 한 것 */
-export function 최고플레이(들: readonly 곳플레이[], 닫힘: 학습닫힘): 곳플레이 | null {
-  const 값 = (p: 곳플레이): [number, number] => [p.결 === '깸' ? 1 : 0, p.점수 ?? -Infinity];
-  return 들.filter((p) => 학습판인가(p, 닫힘)).reduce<곳플레이 | null>((a, p) => (a === null || 값(p)[0] > 값(a)[0] || (값(p)[0] === 값(a)[0] && 값(p)[1] > 값(a)[1]) ? p : a), null);
-}
-
-/**
- * 계산 줄 data JSON 의 작전 — 시뮬 모델 해시 · 입력 파일 해시 · 세계 코드 해시. 같은 작전인지 같은작전으로 본다(손 시간만 다시 잰 계산은 같은 작전이다).
- * 입력 파일 글만 다른 계산(출발 물음만 변경)을 다른 작전으로 받았다(#16192). 그래서 둘 다 모델 해시가 있으면 그것으로 보고, 한쪽이 옛 줄이면 입력 파일 해시로 본다
- */
-interface 작전 { 모델: string | null; 파일: string; 세계: string }
-const 작전읽기 = (data: unknown): 작전 | null => {
-  const 입 = 객체(객체(data).입력);
-  return 글인가(입.해시) ? { 모델: 글인가(입.모델해시) ? 입.모델해시 : null, 파일: 입.해시, 세계: 글인가(객체(입.세계).해시) ? (객체(입.세계).해시 as string) : '' } : null;
-};
-const 같은작전 = (a: 작전 | null, b: 작전 | null): boolean =>
-  a !== null && b !== null && a.세계 === b.세계 && (a.모델 !== null && b.모델 !== null ? a.모델 === b.모델 : a.파일 === b.파일);
-const 기록작전 = (r: 판기록, k: string): 작전 | null => {
-  const 글 = r.값기록?.계산?.[k];
-  if (글 === undefined) return null;
-  try { return 작전읽기(JSON.parse(글)); } catch { return null; }
-};
-/** 계획이 쓴 시뮬 계산 줄 — 자리 계산 줄은 작전이 아니라 학습검사 · 작전 비교에서 뺀다 */
-const 계산들 = (쓸것: readonly string[], 줄들: readonly 줄[]): { 열쇠: string; 줄: 줄 }[] =>
-  쓸것.flatMap((k) => { const x = 줄들.find((y) => y.key === k && y.learned !== null && y.kind === 'CALC' && 객체(칸(y).결과).계산 === '시뮬'); return x === undefined ? [] : [{ 열쇠: k, 줄: x }]; });
-
-/** 진 플레이의 웨이브마다 시뮬 예측과 실제 — 회고에 틀린 가정 하나를 적을 재료. 볼값연결 이름으로 2초 기록을 읽는다 */
-export function 웨이브비교글(r: 판기록): string[] {
-  return Object.entries(r.값기록?.계산 ?? {}).flatMap(([k, 글]) => {
-    let d: Record<string, unknown>;
-    try { d = 객체(JSON.parse(글)); } catch { return []; }
-    const 연결 = 객체(객체(d.입력).볼값연결);
-    const 이름 = (x: string): string | undefined => (글인가(연결[x]) ? (연결[x] as string) : undefined);
-    const 웨 = 이름('웨이브');
-    if (웨 === undefined) return [];
-    const 때 = r.값기록?.때 ?? [];
-    let 누적 = 0;
-    return [`${k} 예측 vs 실제(웨이브 끝)`, ...목록(객체(d.결과).웨이브).map((w, i) => {
-      const 예 = 객체(w);
-      누적 += typeof 예.처치 === 'number' ? 예.처치 : 0;
-      const 끝 = [...때].reverse().find((t) => t.값[웨] === i + 1)?.값;
-      const 실 = (x: string): string => { const n = 이름(x); const v = n === undefined || 끝 === undefined ? null : (끝[n] ?? null); return v === null ? '못 읽음' : String(v); };
-      return `  ${String(예.이름 ?? `${i + 1}웨이브`)} 지킬것 예측 ${String(예.끝지킬것)} · 실제 ${끝 === undefined ? '못 감' : 실('지킬것')} / 재화 예측 ${String(예.끝재화)} · 실제 ${끝 === undefined ? '-' : 실('재화')} / 누적 처치 예측 ${누적} · 실제 ${끝 === undefined ? '-' : 실('처치')}`;
-    })];
+/** 몬테카를로가 쓸 도우미 실력 표본 — 측정한 맵마다 행동기록과 첫 행동부터 첫 적까지 여유(초). 시뮬 프로세스가 회차마다 여기서 뽑는다(authoring-funqa-mc.ts) */
+export function 손파일쓰기(자료: string, 기록들: readonly 측정기록[]): void {
+  const 판들: 손표본['판들'] = 기록들.map((x) => {
+    const 첫행동 = x.기록.행동기록[0];
+    const 첫적 = x.변화.find((c) => c.prop === '남은적' && c.value > (c.before ?? 0));
+    const 여유 = 첫행동 === undefined || 첫적 === undefined ? undefined : 둥((Date.parse(첫적.occurredAt) - x.시작) / 1000 - (첫행동.시작초 ?? 첫행동.초));
+    return { 맵: x.맵.이름, 행동들: x.기록.행동기록, ...(여유 === undefined ? {} : { 첫여유초: 여유 }) };
   });
+  mkdirSync(join(자료, 측정폴더), { recursive: true });
+  writeFileSync(손파일(자료), JSON.stringify({ 판들 } satisfies 손표본));
 }
 
 /**
- * 학습 플레이 전에 본다 — 막을 까닭 글이나 null.
- * ① STAGE data.점수 자리 ② 계획이 쓴 계산 줄의 학습검사(값연결 · 규칙커버 · 작전표) ③ 그 스테이지 마지막 학습 플레이가 졌으면 회고 data.가정 과 다른 작전
+ * 리포트 sim.learn — 규칙 목록 · 도우미 실력 · 맵별 엔진 싱크. 엔진 싱크가 문턱 이상인 맵은 그 맵 규칙을 measured 로 단다.
+ * 모든 맵 공통 규칙은 측정한 맵이 하나 이상이고 모두 문턱 이상일 때만이다(2026-12-12 FQS-F5-03 시작 질문). 정답지 비교(refSync · reference)는 FQS-F5-04
  */
-export function 학습계획막기(계획: { 곳: string; 쓸것?: readonly string[] }, 줄들: readonly 줄[], 기록들: readonly 판기록[], 이어판: boolean): string | null {
-  const 곳줄 = 곳줄들(줄들).find((x) => x.key === 계획.곳);
-  const 점 = 점수자리읽기(칸(곳줄));
-  if (점 === null) return `${계획.곳} STAGE 에 data.점수 { 주소, 칸? } 를 먼저 적는다 — 판이 끝날 때 그 스테이지 점수(결과 창 총점 · 없으면 웨이브 · 진척 숫자)를 읽는 자리다. 학습은 클리어하거나 이 점수 최고 기록이 ${무향상상한}번 이어 안 오르면 닫힌다`;
-  if (typeof 점 === 'string') return 점;
-  for (const { 열쇠, 줄: x } of 계산들(계획.쓸것 ?? [], 줄들)) {
-    const 검 = 객체(객체(칸(x).결과).학습검사);
-    if (Object.keys(검).length === 0) return `${열쇠} 는 학습검사(값연결 · 규칙커버 · 작전표)가 없는 옛 계산이다 — \`npx tsx scripts/authoring-game-calc.ts <입력>\` 로 다시 계산해 찍힌 줄로 고친다`;
-    const 들 = (k: string): string[] => 목록(검[k]).filter(글인가);
-    if (들('연결안함').length > 0) return `${열쇠} 의 숫자 ${들('연결안함').length}칸(${들('연결안함').slice(0, 5).join(' · ')})을 AI 가 손으로 적었다 — 입력 값연결 에 출처("값파일:<종류>#<칸>" · "빌드 데이터:<타입>#<필드>")를 적어 계산기가 데이터에서 채우게 하고 다시 계산한다`;
-    if (들('규칙빠짐').length > 0) return `${열쇠} 의 입력 규칙커버 에 지도 규칙 ${들('규칙빠짐').length}줄(${들('규칙빠짐').slice(0, 5).join(' · ')})이 없다 — 규칙마다 시뮬 어디에 넣었는지(세계 코드 · 아이템 · 회복 · 캐릭터 값), 안 넣었으면 왜 이 작전에 필요 없는지 한 줄씩 적고 다시 계산한다`;
-    if (검.작전표어긋남 === null) return `${열쇠} 의 입력에 작전표가 없다 — 웨이브마다 끝 지킬것 · 처치 · 끝 재화를 숫자로 예측하고 근거(누가 어디서 잡나 · 무엇을 어디에 몇 레벨 · 걷는 시간)를 한 줄 적은 뒤 다시 계산한다`;
-    if (들('작전표어긋남').length > 0) return `${열쇠} 의 작전표가 시뮬과 다르다(${들('작전표어긋남').slice(0, 4).join(' · ')}) — 플레이 전에 어느 쪽이 틀렸나 찾는다. 작전표 계산이 틀렸으면 작전표를, 시뮬 입력 · 세계 코드에 빠진 규칙이면 그것을 고쳐 다시 계산한다`;
-  }
-  if (이어판) return null;
-  const 끝 = 곳플레이들(줄들, 기록들, 계획.곳).at(-1);
-  if (끝 === undefined) return null;
-  if (끝.점수 === null) return `${끝.기록.이름} 에서 스테이지 점수를 못 읽었다 — ${계획.곳} STAGE data.점수 { 주소, 칸? } 가 판이 끝날 때 숫자로 읽히는 자리인지 그 기록의 끝 글로 확인해 고친다. 결과 창 글자는 칸 없이(또는 …text 칸) 적어야 끝 글에서도 읽힌다(점수로 학습이 닫힌다)`;
-  if (끝.결 !== '짐') return null;
-  const 회고 = 칸(줄들.find((x) => x.key === `${회고머리}${끝.기록.이름}` && x.learned !== null));
-  const 가정 = 객체(회고.가정);
-  // 끊겨 이어 부른 플레이는 앞 조각의 2초 기록부터 잇는다 — 마지막 조각만 보면 앞 웨이브가 못 감으로 나온다
-  const 조각들 = 플레이조각(앞조각들(기록들), 끝.기록);
-  const 표 = 웨이브비교글({ ...끝.기록, 값기록: { ...끝.기록.값기록!, 때: 조각들.flatMap((x) => x.값기록?.때 ?? []) } });
-  if (!글인가(가정.틀린것) || !글인가(가정.고침)) return [`${끝.기록.이름} 에서 졌다 — 회고(${회고머리}${끝.기록.이름}) data.가정 { 틀린것, 고침 } 에 웨이브마다 예측과 실제를 비교해 틀린 가정 하나와 그래서 고친 곳(입력 경로 · 세계 코드 · 작전표)을 적어야 다음 플레이가 열린다`, ...표].join('\n');
-  const 쓸 = 계산들(계획.쓸것 ?? [], 줄들);
-  // 진 플레이에도 있던 시뮬 계산 줄이 하나도 안 바뀌었으면 같은 작전이다 — 다른 계산 줄을 덧붙여도 같은 작전이다
-  const 견줄 = 쓸.filter(({ 열쇠 }) => 기록작전(끝.기록, 열쇠) !== null);
-  const 같은 = 견줄.filter(({ 열쇠, 줄: x }) => 같은작전(기록작전(끝.기록, 열쇠), 작전읽기(칸(x))));
-  if (견줄.length > 0 && 같은.length === 견줄.length) return `${같은.map((x) => x.열쇠).join(' · ')} 의 입력이 진 플레이 ${끝.기록.이름} 와 같다 — 같은 작전을 다시 하지 않는다. 회고의 가정(${String(가정.틀린것).slice(0, 60)})대로 입력 · 세계 코드를 고쳐 다시 계산한다(작전마다 입력 파일을 새 이름으로 두면 가장 좋은 작전을 측정 때 다시 쓸 수 있다)`;
-  return null;
-}
-
-/** 측정 플레이 전에 본다 — 가장 좋은 학습 플레이가 쓴 작전(시뮬 계산 줄 입력 모두)과 같은 작전이어야 한다. 막을 까닭 글이나 null */
-export function 측정계획막기(계획: { 쓸것?: readonly string[] }, 줄들: readonly 줄[], 최고: 곳플레이 | null): string | null {
-  const 앞계산 = Object.fromEntries(Object.entries(최고?.기록.값기록?.계산 ?? {}).filter(([, 글]) => { try { return 객체(객체(JSON.parse(글)).결과).계산 === '시뮬'; } catch { return false; } }));
-  if (최고 === null || Object.keys(앞계산).length === 0) return null;
-  const 쓸 = 계산들(계획.쓸것 ?? [], 줄들);
-  const 맞음 = Object.keys(앞계산).every((k) => { const 앞 = 기록작전(최고.기록, k); const x = 쓸.find((c) => c.열쇠 === k); return x !== undefined && 같은작전(앞, 작전읽기(칸(x.줄))); });
-  if (맞음) return null;
-  const 파일들 = Object.values(앞계산).map((글) => { try { return String(객체(객체(JSON.parse(글)).입력).파일 ?? ''); } catch { return ''; } }).filter(글인가);
-  return `측정은 학습에서 가장 좋았던 작전으로 한다 — ${최고.기록.이름}(${최고.결 === '깸' ? '클리어' : `점수 ${최고.점수 ?? '못 읽음'}`})가 쓴 계산 줄(${Object.keys(앞계산).join(' · ')} · 입력 ${파일들.join(' · ') || '?'})을 그 입력 그대로 다시 계산해 계획 data.쓸것 에 넣는다`;
+export function 배움만들기(자료: string, 고른: 선택, 싱크들: ReadonlyMap<string, 싱크결과 | { 왜: string }>, hand: 시뮬배움['hand']): 시뮬배움 {
+  const 잰 = 고른.maps.flatMap((맵) => { const x = 싱크들.get(맵); return x !== undefined && '싱크' in x ? [[맵, x.싱크] as const] : []; });
+  const 맞은 = new Set(잰.filter(([, v]) => v >= 규칙확인값.문턱).map(([맵]) => 맵));
+  const 모두맞음 = 잰.length > 0 && 맞은.size === 잰.length;
+  const 줄들 = (읽기<unknown[]>(규칙파일(자료)) ?? []).map(객체).filter((r): r is Record<string, unknown> & 규칙줄 => (r.맵 === null || (typeof r.맵 === 'string' && 고른.maps.includes(r.맵))) && 글(r.내용) && 글(r.근거) && ['code', 'measured', 'assumed'].includes(r.상태 as string));
+  return {
+    rules: 줄들.slice(0, 줄상한).map((r) => ({ map: r.맵, text: r.내용, source: r.근거, status: (r.맵 === null ? 모두맞음 : 맞은.has(r.맵)) ? 'measured' : r.상태 })),
+    hand,
+    maps: 고른.maps.map((맵) => {
+      const x = 싱크들.get(맵);
+      return x !== undefined && '싱크' in x ? { map: 맵, sync: x.싱크, why: null, refSync: null } : { map: 맵, sync: null, why: (x?.왜 ?? '측정하지 않았습니다').slice(0, 글상한), refSync: null };
+    }),
+    reference: [],
+  };
 }

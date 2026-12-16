@@ -15,12 +15,13 @@ const 리포트 = {
   finishedAt: '2026-11-25T16:30:00.000Z',
   summary: '두 맵 모두 클리어하지 못했어요. 첫 맵은 보스 웨이브에서 실패했어요',
   stages: [
-    { name: '튜토리얼', plays: 0, cleared: 0 },
-    { name: '첫 맵', plays: 12, cleared: 0 },
-    { name: '둘째 맵', plays: 40, cleared: 3 },
+    { key: 'stage:튜토리얼', name: '튜토리얼', plays: 0, cleared: 0 },
+    { key: 'stage:첫맵', name: '첫 맵', plays: 12, cleared: 0 },
+    { key: 'stage:둘째맵', name: '둘째 맵', plays: 40, cleared: 3 },
   ],
   plays: 52,
   items: 9,
+  basis: 'map' as const,
 };
 
 function 프로젝트(funQa: 프로젝트['funQa']): 프로젝트 {
@@ -64,6 +65,45 @@ describe('대시보드 fun QA 칸', () => {
     expect(값('둘째 맵')?.textContent).toBe('3 / 40');
     expect(값('튜토리얼')?.textContent).toBe('—');
     expect(screen.getByText('튜토리얼').parentElement?.className).toBe('off');
+  });
+
+  it('시뮬 리포트(칸마다 요구 전력)는 숫자 넷 · 격자 대신 난이도 곡선 한 장과 요약 한 줄이다', () => {
+    const 시뮬 = {
+      ...리포트,
+      stages: [
+        { key: 'stage:Winter@1P', name: '소심한 눈사람 1P', plays: 50, cleared: 32, level: '쉬움', power: 0.5 },
+        { key: 'stage:Winter@2P', name: '소심한 눈사람 2P', plays: 50, cleared: 0, level: '쉬움', power: null },
+      ],
+      plays: 100,
+    };
+    const { container } = render(<펀QA칸 프로젝트={프로젝트([{ serviceId: 7, name: 'Cats Go! PC', report: 시뮬 }])} 서비스열기={() => {}} />);
+    expect(screen.getByText(/난이도 곡선 \(Difficulty Curve\) · 맵 1곳 · 1P~2P · 시뮬 100회 · 클리어 칸 1\/2/)).toBeTruthy();
+    expect(container.querySelector('.dash-fq-curve svg')?.getAttribute('aria-label')).toContain('난이도 곡선');
+    expect(screen.queryByText('클리어한 스테이지')).toBeNull();
+    expect(screen.getByText('AI 요약')).toBeTruthy();
+  });
+
+  it('헤더는 근거를 싣지 않고, 시뮬 카드마다 요약 첫 문장과 같은 기준의 근거 한 줄을 단다', () => {
+    const 시뮬 = (basis: 'map' | 'rules' | 'skill') => ({ ...리포트, stages: [{ key: 'stage:W@1P', name: '소심한 눈사람 1P', plays: 50, cleared: 32, level: '쉬움', power: 0.5 }], plays: 50, basis });
+    render(
+      <펀QA칸
+        프로젝트={프로젝트([
+          { serviceId: 7, name: '옛 게임', report: 시뮬('map') },
+          { serviceId: 8, name: '규칙 게임', report: 시뮬('rules') },
+          { serviceId: 9, name: '실력 게임', report: 시뮬('skill') },
+        ])}
+        서비스열기={() => {}}
+      />,
+    );
+    expect(screen.getByText('게임마다 가장 최근 fun QA 리포트')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: '옛 게임' })).getByText('지도 값으로 시뮬레이션한 결과')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: '규칙 게임' })).getByText('지도 값과 게임 규칙으로 시뮬레이션한 결과')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: '실력 게임' })).getByText('지도 값과 게임 규칙, 측정한 도우미 실력으로 시뮬레이션한 결과')).toBeTruthy();
+  });
+
+  it('시뮬 리포트가 아닌 카드(AI 가 직접 플레이한 리포트)에는 근거 줄이 없다', () => {
+    render(<펀QA칸 프로젝트={프로젝트([{ serviceId: 7, name: 'Cats Go! PC', report: 리포트 }])} 서비스열기={() => {}} />);
+    expect(screen.queryByText(/시뮬레이션한 결과/)).toBeNull();
   });
 
   it('빌드가 비면 머리에서 빌드를 뺀다', () => {

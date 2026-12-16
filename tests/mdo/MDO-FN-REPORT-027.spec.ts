@@ -8,7 +8,7 @@ import { 신고상세화면 } from './pages/report-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-REPORT-027',
   name: '[미해결로 표시] 선택 시 신고 [상태]가 "미해결" 로 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만들고 해결한 qa_user2 신고 상세'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

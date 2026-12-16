@@ -1,0 +1,51 @@
+{
+ "작전": "scripts/funqa-sync/data/hell-ruins-4p.json",
+ "인원": 4,
+ "회수": 100,
+ "씨": 1,
+ "표본장면": [
+  "real4-20261212-043359/cat0.json BossRoom4",
+  "real4-20261212-043359/cat1.json BossRoom4",
+  "real4-20261212-043359/cat2.json BossRoom4",
+  "real4-20261212-043359/cat3.json BossRoom4",
+  "real4-20261212-043703/cat0.json BossRoom4",
+  "real4-20261212-043703/cat1.json BossRoom4",
+  "real4-20261212-043703/cat2.json BossRoom4",
+  "real4-20261212-043703/cat3.json BossRoom4",
+  "real4-20261212-043930/cat0.json BossRoom4",
+  "real4-20261212-043930/cat1.json BossRoom4",
+  "real4-20261212-043930/cat2.json BossRoom4",
+  "real4-20261212-043930/cat3.json BossRoom4",
+  "real4-20261212-044420/cat0.json BossRoom4",
+  "real4-20261212-044420/cat1.json BossRoom4",
+  "real4-20261212-044420/cat2.json BossRoom4",
+  "real4-20261212-044420/cat3.json BossRoom4",
+  "real4-20261212-044718/cat0.json BossRoom4",
+  "real4-20261212-044718/cat1.json BossRoom4",
+  "real4-20261212-044718/cat2.json BossRoom4",
+  "real4-20261212-044718/cat3.json BossRoom4",
+  "real4-20261212-044949/cat0.json BossRoom4",
+  "real4-20261212-044949/cat1.json BossRoom4",
+  "real4-20261212-044949/cat2.json BossRoom4",
+  "real4-20261212-044949/cat3.json BossRoom4"
+ ],
+ "걷기": "표본 속도 × 빌드 걷기 / 캣피 8",
+ "결과": {
+  "캣피+캣피+캣피+캣피": {
+   "ruins": {
+    "회수": 100,
+    "클리어": 0,
+    "클리어율": 0,
+    "웨이브별짐": {
+     "1웨이브": 100
+    },
+    "세계수": {
+     "평균": 0,
+     "p10": 0,
+     "p50": 0,
+     "p90": 0
+    }
+   }
+  }
+ }
+}

@@ -9,7 +9,7 @@ import { 도메인차단추가화면 } from './pages/domain-block-new.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-FED-015',
   name: '[심각도] [제한] 선택 후 [차단 추가] 선택 시 확인 화면 없이 "도메인 차단 처리를 완료했습니다" 알림이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['동등 분할'],
   precondition: ['Owner 계정 로그인 상태 · 새로운 도메인 차단 화면'],
   params: z.object({

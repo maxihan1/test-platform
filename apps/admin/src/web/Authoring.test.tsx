@@ -23,6 +23,7 @@ vi.mock('./api.js', async () => {
         if (읽기.실패) return Promise.reject(new Error('목록을 못 읽었다'));
         return Promise.resolve({ items: 줄들, total: 읽기.총건수 ?? 줄들.length, page, pageSize: 50 });
       },
+      getHeldFail: () => Promise.resolve({ cases: [], rest: 0, open: false }),
     },
   };
 });

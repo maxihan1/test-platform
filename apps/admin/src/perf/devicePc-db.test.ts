@@ -138,5 +138,21 @@ describe.skipIf(연결 === undefined)('기기 성능 PC 게임 · 게임 실행 
       expect(팜.호출들.filter((h) => h.path === '/api/devices/pc-pc1/launch').length).toBe(켜기전);
       expect(PC가비었나()).toBe(true);
     });
+
+    it('게임 케이스는 요청마다 keepGame 을 싣고 끊긴 다음 요청은 relaunch 다. 게임이 다시 켜졌으면 로그와 relaunchedLoops 에 남기되 PC 첫 요청은 뺀다', async () => {
+      f.상태.답덧 = [{ gameLaunched: true }, { error: { message: '러너 한도 초과' } }, { gameLaunched: true }];
+      try {
+        const 전 = 러너.호출들.length;
+        const runId = await f.만들기({ ...PC본문, drive: 'GAME', durationSec: undefined, caseIds: [PC케이스], repeat: 3 }, 0);
+        const 끝 = await f.끝날때까지(runId);
+        expect(끝.status).toBe('DONE');
+        expect(러너.호출들.slice(전).filter((h) => h.path === '/execute').map((h) => h.body.keepGame)).toEqual(['attach', 'attach', 'relaunch']);
+        expect(끝.config.devices[0]?.relaunchedLoops).toEqual([3]);
+        const 로그 = (await 판.pool.query<{ message: string; level: string }>('SELECT message, level FROM perf_event WHERE run_id = $1', [runId])).rows;
+        expect(로그.filter((x) => x.message.includes('게임이 다시 켜졌습니다'))).toEqual([{ message: 'pc-pc1 3회차 XQDW-003 에서 게임이 다시 켜졌습니다', level: 'WARN' }]);
+      } finally {
+        f.상태.답덧 = [];
+      }
+    });
   });
 });

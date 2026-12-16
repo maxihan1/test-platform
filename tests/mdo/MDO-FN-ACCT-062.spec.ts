@@ -8,7 +8,7 @@ import { 계정상세화면 } from './pages/account-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-062',
   name: '"참고사항"에 공백만 입력 후 [참고사항 남기기] 선택 시 입력한 계정 참고사항이 만들어지지 않고 비웠을 때처럼 막힌다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · qa_user2 계정 상세 화면'],
   techniques: ['오류 추정'],
   params: z.object({

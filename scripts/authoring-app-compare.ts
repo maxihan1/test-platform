@@ -1,5 +1,5 @@
-// 앱 기획서 맞대기 — 표준 기획서 항목마다 배운 것과 견준 갈래 표(app-compare.json) 검사(장치 ③) · 시작 표시 · 해 본 기록 고르기 (도메인/작성 §3.6 「★ 앱 배우기」 「기획서 맞대기」 · APP-F5-04)
-// 쓰는 법(자식이 기획서 맞대기를 끝내기 전에 스스로 검사): npx tsx scripts/authoring-app-compare.ts <자료 폴더> <접두사> — 0 지남 · 1 고칠 것 있음 · 2 부를 수 없음
+// 앱 기획서 비교하기 — 표준 기획서 항목마다 배운 것과 비교한 갈래 표(app-compare.json) 검사(장치 ③) · 시작 표시 · 해 본 기록 고르기 (도메인/작성 §3.6 「★ 앱 배우기」 「기획서 비교하기」 · APP-F5-04)
+// 쓰는 법(자식이 기획서 비교하기를 끝내기 전에 스스로 검사): npx tsx scripts/authoring-app-compare.ts <자료 폴더> <접두사> — 0 지남 · 1 고칠 것 있음 · 2 부를 수 없음
 // 에이전트의 앱 탐색 체크포인트가 같은 손으로 다시 본다. 폰 없이 파일만 읽는다
 import { existsSync, lstatSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,6 +10,8 @@ import type { PrdItem } from '@platform/kit/types';
 import { 본문상한 } from '../apps/admin/src/prd/rules.js';
 import { type 앱배운줄, type 적은앱줄, 배운것올리기, 배움상한, 앱배움자리, 적은줄들, 지금배운것, 지금빌드 } from './authoring-app-learned.js';
 import { 앱에만근거글, 여러화면묶음 } from './authoring-app-compare-check.js';
+import { type 대조근거, 대조틀림 } from './authoring-app-judge.js';
+import { type 해본기록, 기록읽기상한, 해본기록읽기 } from './authoring-app-try.js';
 import { 자름 } from './authoring-learn-map.js';
 import { type 옮긴항목, 옮긴것읽기 } from './authoring-prd.js';
 import { type 화면통로, 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
@@ -21,15 +23,15 @@ const 요구종류 = new Set(['SCREEN', 'RULE', 'INPUT', 'STATE', 'FLOW', 'ROLE'
 const 갈래들 = ['같음', '다름', '기획서에만'] as const;
 /**
  * 해 본 기록 없이 진행 불가 · 보류가 되는 환경 까닭 — 닫힌 머리 목록이다. 「계정 레벨이 오르는 조건」 같은 앱 규칙이 빠지지 않게 머리로만 본다.
- * 어드민 키 없음은 시작 상태를 만들 길이 관리 API 뿐인데 대상 서버 줄에 키가 없을 때다(2026-12-04 PRP-F3-01)
+ * 어드민 키 없음은 시작 상태를 만들 길이 관리 API 뿐인데 대상 서버 줄에 키가 없을 때다(2026-12-04 PRP-F3-01). 준비 불가는 전제 칸 상태를 만들 API · 관리 키 · 앱 설정이 없어 디바이스 실행 전에 보류한 것이다(2026-12-09 사용자 · 전제 칸마다 만들기와 확인 짝)
  */
-export const 환경까닭 = /^(?:폰을 못 잡음|앱 서버에 못 닿음|테스트 계정 없음|두 번째 계정 없음|일회용 계정 없음|다른 앱 결제|다른 앱 로그인|어드민 키 없음)/;
+export const 환경까닭 = /^(?:폰을 못 잡음|앱 서버에 못 닿음|테스트 계정 없음|두 번째 계정 없음|일회용 계정 없음|다른 앱 결제|다른 앱 로그인|어드민 키 없음|준비 불가)/;
 export const 기록꼴 = /\d{17}-[\p{L}\p{N}_-]{1,60}\.json/gu;
 // 까닭에서 뽑는 꼴과 같아야 센 기록을 댈 수 있다
 const 기록이름꼴 = /^\d{17}-[\p{L}\p{N}_-]{1,60}\.json$/u;
 
-/** 까닭 — 「기획서에만」을 해 볼 수 없는 환경(앱 서버에 못 닿음 등)일 때만 쓴다 */
-export interface 맞대기항목 { 요구: string; 갈래: (typeof 갈래들)[number]; 배운줄: string[]; 해본것: string[]; 까닭?: string }
+/** 까닭 — 「기획서에만」을 해 볼 수 없는 환경(앱 서버에 못 닿음 등)일 때만 쓴다. 대조 — 판정 명령(authoring-app-judge.ts)이 해 본 기록으로 정한 근거 */
+export interface 맞대기항목 { 요구: string; 갈래: (typeof 갈래들)[number]; 배운줄: string[]; 해본것: string[]; 까닭?: string; 대조?: 대조근거 }
 export interface 앱에만줄 { 배운줄: string; 요구?: string; 안옮김?: string }
 export interface 맞대기표 { 항목: 맞대기항목[]; 앱에만: 앱에만줄[] }
 /** 에이전트가 시작 표시에 적는 이번 범위 — 이어 작성 · 반영은 맡은 요구만, 화면만은 이번 결과 항목만 본다 */
@@ -61,7 +63,8 @@ export function 맞대기표읽기(글: string | null): 맞대기표 | string {
     if (!글인가(x?.요구) || !(갈래들 as readonly unknown[]).includes(x.갈래) || (x.배운줄 !== undefined && !글목록인가(x.배운줄)) || (x.해본것 !== undefined && !글목록인가(x.해본것)) || (x.까닭 !== undefined && !글인가(x.까닭))) {
       return `${이름} 항목 ${String(i + 1)} 의 꼴이 틀렸다 — 요구 · 갈래(「같음」 · 「다름」 · 「기획서에만」) · 배운줄(열쇠 배열) · 해본것(기록 이름 배열)`;
     }
-    항목.push({ 요구: x.요구, 갈래: x.갈래 as 맞대기항목['갈래'], 배운줄: (x.배운줄 as string[] | undefined) ?? [], 해본것: (x.해본것 as string[] | undefined) ?? [], ...(x.까닭 === undefined ? {} : { 까닭: x.까닭 as string }) });
+    // 대조는 검사가 기록을 다시 읽어 맞춰 보니 여기서는 객체인지만 본다
+    항목.push({ 요구: x.요구, 갈래: x.갈래 as 맞대기항목['갈래'], 배운줄: (x.배운줄 as string[] | undefined) ?? [], 해본것: (x.해본것 as string[] | undefined) ?? [], ...(x.까닭 === undefined ? {} : { 까닭: x.까닭 as string }), ...(typeof x.대조 === 'object' && x.대조 !== null ? { 대조: x.대조 as 대조근거 } : {}) });
   }
   const 앱에만: 앱에만줄[] = [];
   for (const [i, x] of ((몸.앱에만 ?? []) as Record<string, unknown>[]).entries()) {
@@ -73,12 +76,12 @@ export function 맞대기표읽기(글: string | null): 맞대기표 | string {
   return { 항목, 앱에만 };
 }
 
-/** 시작 표시 — 이미 있으면 그대로 둔다(이어받은 실행이 앞 세션의 해 본 기록을 잃지 않게). 범위는 기획서 맞대기 표시에만 적는다 */
+/** 시작 표시 — 이미 있으면 그대로 둔다(이어받은 실행이 앞 세션의 해 본 기록을 잃지 않게). 범위는 기획서 비교 표시에만 적는다 */
 export function 시작적기(자료: string, 이름: string, 범위: 맞대기범위 = {}): void {
   if (!existsSync(join(자료, 이름))) 새로쓰기(join(자료, 이름), JSON.stringify(범위));
 }
 
-/** 에이전트가 세션을 띄우기 직전에 — 기획서 맞대기 표시는 늘, 케이스 표시는 케이스를 쓰는 세션(끝 갈래 · 한 세션뿐인 작성) 앞에 */
+/** 에이전트가 세션을 띄우기 직전에 — 기획서 비교 표시는 늘, 케이스 표시는 케이스를 쓰는 세션(끝 갈래 · 한 세션뿐인 작성) 앞에 */
 export function 앱시작적기(자료: string, 탐색: { 까지: true } | { 끝: string } | undefined, 범위: 맞대기범위): void {
   시작적기(자료, 앱맞대기자리.시작, 범위);
   if (탐색 === undefined || '끝' in 탐색) 시작적기(자료, 앱맞대기자리.케이스시작);
@@ -91,7 +94,7 @@ export function 범위읽기(자료: string): 맞대기범위 {
 
 /**
  * 시작 표시보다 늦게 바뀐 해 본 기록 이름 — 누르기 · 적기 · 밀기 · 딥링크가 없는 「본 기록」(해봄 false · 화면 읽기 · 도우미 줄만 든 묶음)은 안 센다. 표시가 없으면 다 받는다.
- * 배우기 때 남긴 기록이 기획서 맞대기 · 케이스의 근거가 되지 않게 표시로 가른다
+ * 배우기 때 남긴 기록이 기획서 비교하기 · 케이스의 근거가 되지 않게 표시로 가른다
  */
 export function 이번기록들(자료: string, 표시: string): Set<string> {
   const 정보 = lstatSync(join(자료, 표시), { throwIfNoEntry: false });
@@ -106,7 +109,7 @@ export function 이번기록들(자료: string, 표시: string): Set<string> {
   return new Set(이름들.filter((x) => {
     if (!기록이름꼴.test(x)) return false;
     const f = lstatSync(join(폴더, x), { throwIfNoEntry: false });
-    return f?.isFile() === true && f.mtimeMs >= 뒤 && (JSON읽기(폴더, x, 1024 * 1024) as { 해봄?: unknown } | null)?.해봄 === true;
+    return f?.isFile() === true && f.mtimeMs >= 뒤 && (JSON읽기(폴더, x, 기록읽기상한) as { 해봄?: unknown } | null)?.해봄 === true;
   }));
 }
 
@@ -116,7 +119,7 @@ export const 댄기록 = (까닭: string, 이번: ReadonlySet<string>): string[]
 
 /** 확인 줄 — 확인 믿음이고 지금 빌드에서 본 줄(지금 빌드를 모르면 빌드로 가르지 않는다). 다른 빌드의 확인 줄은 다시 볼 것이다 */
 const 확인줄인가 = (x: 앱배운줄, 빌드: string | undefined): boolean => x.learned.belief === 'CONFIRMED' && (빌드 === undefined || x.learned.build === 빌드);
-/** 덜 봄 줄 — 기획서 맞대기 세션이 새로 적은 줄은 확인을 못 받아 덜 봄에 머문다(§3.6 「지도 확인 기준」 4). 앱에만 항목으로는 올릴 수 있다 */
+/** 덜 봄 줄 — 기획서 비교 세션이 새로 적은 줄은 확인을 못 받아 덜 봄에 머문다(§3.6 「지도 확인 기준」 4). 앱에만 항목으로는 올릴 수 있다 */
 const 덜봄줄인가 = (x: 앱배운줄, 빌드: string | undefined): boolean => x.learned.belief === 'SEEN' && (빌드 === undefined || x.learned.build === 빌드);
 const 칸 = (x: 앱배운줄): Record<string, unknown> => (typeof x.learned.data === 'object' && x.learned.data !== null && !Array.isArray(x.learned.data) ? (x.learned.data as Record<string, unknown>) : {});
 
@@ -127,9 +130,11 @@ export interface 맞대기재료 {
   /** 이번 결과(out/prd.json) 항목 — 없으면 null */
   결과: readonly 옮긴항목[] | null;
   지금판: readonly PrdItem[];
-  /** 기획서 맞대기 시작 뒤의 해 본 기록 */
+  /** 기획서 비교 시작 뒤의 해 본 기록 */
   이번: ReadonlySet<string>;
   범위: 맞대기범위;
+  /** 해 본 기록 읽기 — 없으면 기록 대조가 다 확인 못 함이다 */
+  기록읽기?: (이름: string) => 해본기록 | null;
 }
 
 /** 갈래를 적어야 하는 항목 번호 — 이어 작성 · 반영은 맡은 요구, 이번 결과가 있으면 그 항목, 없으면 현재 버전(화면만은 이번 결과뿐이다) */
@@ -172,13 +177,14 @@ export function 맞대기검사(r: 맞대기재료): string[] {
       틀림.push(`${자리} — 표준 기획서에 없는 번호다`);
       continue;
     }
+    틀림.push(...대조틀림(x, 항목.text, r));
     if (x.갈래 === '기획서에만') {
       if (x.까닭 !== undefined && 환경까닭.test(x.까닭)) continue;
       const 댄 = x.해본것.filter((n) => r.이번.has(n));
-      if (댄.length === 0) 틀림.push(`${자리} — 기획서 맞대기 시작 뒤의 해 본 기록을 안 댔다 — 폰에서 그 기능을 찾아 해 본 기록 명령으로 해 보고 그 이름을 「해본것」에 적는다${x.해본것.length > 0 ? `(댄 ${x.해본것.slice(0, 3).join(' · ')} 은 이번 기록이 아니거나 화면 읽기 · 도우미 줄만 든 기록이다)` : ''}`);
+      if (댄.length === 0) 틀림.push(`${자리} — 기획서 비교 시작 뒤의 해 본 기록을 안 댔다 — 폰에서 그 기능을 찾아 해 본 기록 명령으로 해 보고 그 이름을 「해본것」에 적는다${x.해본것.length > 0 ? `(댄 ${x.해본것.slice(0, 3).join(' · ')} 은 이번 기록이 아니거나 화면 읽기 · 도우미 줄만 든 기록이다)` : ''}`);
       continue;
     }
-    if (x.배운줄.length === 0) 틀림.push(`${자리} — 배운 확인 줄 열쇠를 안 댔다`);
+    // 배운 줄이 없는 같음 · 다름은 위 기록 대조가 근거를 본다
     for (const 열쇠 of x.배운줄) 틀림.push(...확인줄틀림(열쇠, 자리));
     if (x.갈래 === '다름' && 항목.status === 'NEEDS_CHECK' && 항목.observed === undefined) 틀림.push(`${자리} — 확인 필요 항목인데 배운 값을 현재 동작(observed · where APP_EXPLORE)으로 안 달았다`);
   }
@@ -214,14 +220,14 @@ export function 맞대기재료읽기(자료: string, 접두사: string, 없으�
   const 빌드 = 지금빌드(자료);
   return {
     표, 줄들: 지금배운것(자료), ...(빌드 === undefined ? {} : { 빌드 }), 결과: 옮긴 !== null && 'items' in 옮긴 ? 옮긴.items : null,
-    지금판: Array.isArray(판) ? (판 as PrdItem[]) : [], 이번: 이번기록들(자료, 앱맞대기자리.시작), 범위: 범위읽기(자료),
+    지금판: Array.isArray(판) ? (판 as PrdItem[]) : [], 이번: 이번기록들(자료, 앱맞대기자리.시작), 범위: 범위읽기(자료), 기록읽기: 해본기록읽기(자료),
   };
 }
 
 /** 체크포인트가 부르는 손 — 못 지난 까닭들 */
 export function 맞대기못지남(자료: string, 접두사: string): string[] {
   const r = 맞대기재료읽기(자료, 접두사);
-  return typeof r === 'string' ? [r] : 맞대기검사(r).map((s) => `기획서 맞대기 — ${s}`);
+  return typeof r === 'string' ? [r] : 맞대기검사(r).map((s) => `기획서 비교하기 — ${s}`);
 }
 
 /** 화면만이 쓸 것이 하나도 없나 — 결과 파일이 없고 표에 넣을 확인 줄도 없다. 체크포인트로 막지 않고 「PRD 에 없는 화면 0」으로 닫는다 */
@@ -236,7 +242,7 @@ const 요구번호꼴 = /^[A-Z][A-Z0-9]*-REQ-\d{3}$/;
 
 /**
  * 표준 기획서를 올린 뒤(임시 번호가 받은 번호로 바뀐 뒤) 「앱에만」 줄에 더한 번호(data.요구)나 안 옮긴 까닭(data.안옮김)을 달아 올린다 —
- * 안 달면 다음 작성의 맞대기가 같은 줄을 또 「표에 없다」고 짚는다. 같음 · 다름은 기획서 맞대기 세션이 이미 적었다. 이어 작성 · 반영은 앱에만을 안 올려 건너뛴다. PR 머리 줄
+ * 안 달면 다음 작성의 비교가 같은 줄을 또 「표에 없다」고 짚는다. 같음 · 다름은 기획서 비교 세션이 이미 적었다. 이어 작성 · 반영은 앱에만을 안 올려 건너뛴다. PR 머리 줄
  */
 export async function 앱번호달기(통로: 화면통로, 자료: string, 비밀: readonly string[]): Promise<string[]> {
   const 표 = 맞대기표읽기(안전히읽기(자료, 앱맞대기자리.표, 1_000_000));
@@ -267,13 +273,13 @@ export function 실행(인자: string[]): number {
   }
   const r = 맞대기재료읽기(자료, 접두사);
   if (typeof r === 'string') {
-    console.error(`[기획서 맞대기] ${r}`);
+    console.error(`[기획서 비교하기] ${r}`);
     return 1;
   }
   const 빠짐 = 빠진줄들(r);
   const 틀림 = 맞대기검사(r);
   console.log([
-    `# 기획서 맞대기 — 항목 갈래 ${String(r.표.항목.length)} · 앱에만 ${String(r.표.앱에만.length)} · 표에 아직 없는 확인 줄 ${String(빠짐.length)} · 이번 해 본 기록 ${String(r.이번.size)}`,
+    `# 기획서 비교하기 — 항목 갈래 ${String(r.표.항목.length)} · 앱에만 ${String(r.표.앱에만.length)} · 표에 아직 없는 확인 줄 ${String(빠짐.length)} · 이번 해 본 기록 ${String(r.이번.size)}`,
     ...빠짐.slice(0, 30).map((x) => `- ${x.key} · ${x.kind}${x.screen === null ? '' : ` · ${x.screen}`} — ${자름(x.learned.text, 120)}`),
     ...(빠짐.length > 30 ? [`- … 외 ${String(빠짐.length - 30)}개(찾기 명령으로 본다)`] : []),
     ...틀림.map((s) => `고칠 것: ${s}`),

@@ -2,6 +2,7 @@
 // 서비스 경계는 호출부가 넘긴 서비스 목록이 전부다. 여기서는 그 밖의 서비스 행을 읽지 않는다
 
 import { 다섯단계인가, 작성예상 } from '../authoring/eta.js';
+import { 원래측정 } from '../authoring/funQaPlan.js';
 import { 사슬식, 오류첫줄 } from '../authoring/history.js';
 import { 작성제목, type 펀QA알림셈, 펀QA알림셈읽기 } from '../authoring/notify.js';
 import { 실행남은시간 } from '../execution/eta.js';
@@ -79,8 +80,8 @@ export type NoticeRecent =
       prUrl: string | null;
       error: string | null;
       prdNeedsCheck: number;
-      /** fun QA DONE 줄만 — 클리어한 스테이지 · 스테이지 · 플레이 횟수 합 (공통/3-공유계약 §7.1). 그 밖은 null */
-      funQa: 펀QA알림셈 | null;
+      /** fun QA DONE 줄만 — 클리어한 스테이지 · 스테이지 · 플레이 횟수 합과 리포트 번호(실제 플레이만 한 측정이면 원래 측정) (공통/3-공유계약 §7.1). 그 밖은 null */
+      funQa: (펀QA알림셈 & { reportId: number }) | null;
     });
 
 export interface 보이는서비스 {
@@ -137,6 +138,7 @@ interface 작성행 {
   fun_qa: boolean;
   /** fun QA DONE 행의 스테이지 줄만 — 그 밖은 null. 리포트 전체(지표 · 로그)는 종을 볼 때마다 읽기엔 무겁다 */
   funqa_stages: unknown;
+  report_id: string; // fun QA 리포트 번호 — 사슬 최신 행, 실제 플레이만 한 측정이면 원래 측정
   status: 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED' | 'STOPPED' | 'DRAFT';
   stage: string | null;
   started_at: Date | null;
@@ -167,6 +169,7 @@ async function 작성들(서비스들: 보이는서비스[]): Promise<작성행[
               (SELECT r.kind FROM authoring_request r WHERE r.id = 사슬.root_id) AS root_kind,
               a.kind AS latest_kind, a.params, a.fun_qa,
               CASE WHEN a.fun_qa AND a.status = 'DONE' THEN a.result->'funQa'->'stages' END AS funqa_stages,
+              COALESCE(a.params->>'replayOf', a.id::text) AS report_id,
               a.service_id, a.status, a.stage, a.started_at, a.finished_at, a.progress, a.pr_url, a.error, a.discarded_at
          FROM 사슬 JOIN authoring_request a ON a.id = 사슬.id
         ORDER BY 사슬.root_id, a.id DESC
@@ -258,7 +261,7 @@ export async function 알림(
         stage: 줄.stage,
         startedAt: 줄.started_at?.toISOString() ?? null,
         fiveSteps: 다섯,
-        expected: 다섯 ? (예상.get(예상열쇠(줄)) ?? null) : null,
+        expected: 다섯 && 원래측정(줄.params) === null ? (예상.get(예상열쇠(줄)) ?? null) : null,
       };
     }),
   ];
@@ -293,7 +296,7 @@ export async function 알림(
         prUrl: 줄.pr_url,
         error: 줄.error === null ? null : 오류첫줄(줄.error),
         prdNeedsCheck: 줄.fun_qa ? 0 : (확인수.get(서비스) ?? 0),
-        funQa: 줄.funqa_stages === null ? null : 펀QA알림셈읽기(줄.funqa_stages),
+        funQa: ((셈) => (셈 === null ? null : { ...셈, reportId: Number(줄.report_id) }))(줄.funqa_stages === null ? null : 펀QA알림셈읽기(줄.funqa_stages)),
       };
     }),
   ]

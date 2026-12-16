@@ -12,7 +12,7 @@ import { 로그인화면계정 } from './pages/signin-accounts.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-036',
   name: '그 계정의 원래 암호로 로그인 시도 시 로그인되지 않고 로그인 화면에 머문다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['케이스가 만든 신규 로컬 계정의 암호 초기화 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

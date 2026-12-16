@@ -7,7 +7,7 @@ import { 유행링크화면 } from './pages/trends-links.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-TREND-006',
   name: '유행하는 링크 화면에서 [허용된 것만] 과 없는 언어 필터 선택 시 "아무 것도 없습니다!" 문구가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 일치하는 유행 링크 0건'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

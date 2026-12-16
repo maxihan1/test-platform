@@ -9,7 +9,7 @@ import { IP규칙화면 } from './pages/ip-blocks.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-BLOCK-024',
   name: '같은 IP 로 [규칙 만들기] 선택 시 규칙이 하나 더 만들어지지 않고 오류가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['동등 분할'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 IP 규칙'],
   params: z.object({

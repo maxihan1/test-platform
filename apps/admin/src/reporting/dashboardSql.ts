@@ -71,8 +71,9 @@ export const 접은줄SQL = `
 // 스모크는 지금처럼 아무 앞 실행과 견준다 — 스모크끼리만 견주면 빌드 회귀 실행에서 이미 깨진 케이스를 다음 빌드 스모크가 또 회귀 실패로 센다.
 // 한 건 실행(SINGLE)도 앞 실행 후보가 아니다 — 실행으로 서지 않고 붙은 실행의 지금 결과로 이미 든다 (도메인/실행 §3.2).
 // 결과 견주기(insights.ts) · 실행 목록 줄(runChange.ts) · 실패 카드 최근 흐름(failures.ts) · 대시보드 회귀 실패(아래) 넷이 같이 쓴다
+// 재검증(RECHECK)은 어느 실행도 앞 실행으로 고르지 않는다 — 배포 신호가 딸린 케이스 1~2건만 담아 건 실행이라 스모크와 같은 문제가 난다 (2026-12-09 사용자)
 export const 스모크건너뛰기식 = (앞: string, 이번: string) =>
-  `(${이번}.build_stage IS NOT DISTINCT FROM 'SMOKE' OR ${앞}.build_stage IS DISTINCT FROM 'SMOKE') AND ${앞}.origin <> 'SINGLE'`;
+  `(${이번}.build_stage IS NOT DISTINCT FROM 'SMOKE' OR ${앞}.build_stage IS DISTINCT FROM 'SMOKE') AND ${앞}.build_stage IS DISTINCT FROM 'RECHECK' AND ${앞}.origin <> 'SINGLE'`;
 
 // 실행마다 바로 앞 끝난 실행 하나의 접은 판정이다. 같은 서비스 · env · kind 이고 진행 중은 건너뛴다. 스모크 아닌 실행은 스모크도 건너뛴다.
 // 앞 실행은 창 밖이어도 찾는다 — 창 첫날 실행이 「앞이 없다」가 되면 안 된다. insights.ts compareWithPrevious 와 같은 규칙.

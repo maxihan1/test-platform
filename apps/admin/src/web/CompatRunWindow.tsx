@@ -6,7 +6,7 @@ import { 알림바뀜 } from './api.js';
 import { compatApi, type CompatRunDevice, type CompatRunResult } from './compatApi.js';
 import { 요약띠 } from './CompatResultParts.js';
 import { CompatShot } from './CompatShot.js';
-import { 상태글자, 상태별의심, 케이스차례, 순서설명, 지금상태, 진행, 최근의심 } from './compatRunView.js';
+import { 상태글자, 상태별의심, 점검중글, 케이스차례, 순서설명, 지금상태, 진행, 최근의심 } from './compatRunView.js';
 import { os글, type 호환성플랫폼 } from './compatView.js';
 import { use말, use언어 } from './i18n.js';
 import { Modal } from './Modal.js';
@@ -27,6 +27,7 @@ function 지금카드({ d, 의심수, 플랫폼 }: { d: CompatRunDevice; 의심�
   const 언어 = use언어();
   const 시작 = d.now?.startedAt == null ? null : Date.parse(d.now.startedAt);
   const 경과 = use경과(시작);
+  const 점검글 = 점검중글(d, Date.now(), t);
   const 막대 = (끝난: number, 전체: number) => (
     <div className="cr-mini" aria-hidden="true">
       <i style={{ width: `${String(전체 === 0 ? 0 : Math.round((끝난 * 100) / 전체))}%` }} />
@@ -38,7 +39,7 @@ function 지금카드({ d, 의심수, 플랫폼 }: { d: CompatRunDevice; 의심�
         <b className="mono">
           {d.seq}. {d.model}
         </b>
-        <span className="compat-faint">{[d.name, d.os === null ? null : os글(플랫폼, d.os)].filter(Boolean).join(' · ')}</span>
+        <span className="compat-faint">{[d.name === d.model ? null : d.name, d.os === null ? null : os글(플랫폼, d.os)].filter(Boolean).join(' · ')}</span>
         <span className="cr-state now">{t(상태글자[d.state])}</span>
       </div>
       <p>
@@ -52,11 +53,27 @@ function 지금카드({ d, 의심수, 플랫폼 }: { d: CompatRunDevice; 의심�
         )}
       </p>
       {막대(d.cases.done, d.cases.total)}
-      <p>
-        {t('AI 점검 {끝난} / {전체}장', { 끝난: d.checks.done, 전체: d.checks.total })} <span className="compat-faint">{t('케이스 완료 시 점검 대기열에 추가')}</span>
-        {의심수 === 0 ? null : ' · ' + t('결함 의심 {수}', { 수: 의심수 })}
-      </p>
-      {막대(d.checks.done, d.checks.total)}
+      {/* 케이스가 다 완료되고 점검만 남으면 받은 장 수가 늘지 않는다 — 점검할 화면 수와 지난 분으로 적는다. 실행 21265 는 7 / 28 장이 7분 그대로라 중단된 줄 알았다 (§3.13 "점검 진행 표시") */}
+      {점검글 === null ? (
+        <>
+          <p>
+            {t('AI 점검 {끝난} / {전체}장', { 끝난: d.checks.done, 전체: d.checks.total })} <span className="compat-faint">{t('케이스 완료 시 점검 대기열에 추가')}</span>
+            {의심수 === 0 ? null : ' · ' + t('결함 의심 {수}', { 수: 의심수 })}
+          </p>
+          {막대(d.checks.done, d.checks.total)}
+        </>
+      ) : (
+        <>
+          <p>
+            <b>{점검글}</b>
+            {의심수 === 0 ? null : ' · ' + t('결함 의심 {수}', { 수: 의심수 })}
+          </p>
+          <div className="cr-mini busy" aria-hidden="true">
+            <i />
+          </div>
+          <p className="compat-faint">{t('Device VISION 이 화면을 한 장씩 AI 로 점검하고 있습니다. 완료되면 결과에 채워집니다')}</p>
+        </>
+      )}
     </div>
   );
 }

@@ -41,6 +41,26 @@ export async function 사양채우기(runId: number, index: number, spec: { cpu:
   );
 }
 
+/**
+ * 게임 케이스 요청 하나의 답을 본 뒤 — 끊겼으면 다음 요청을 relaunch 로 보내게 적고, 게임이 다시 켜졌으면 실행 로그 WARN 과 그 기기의 relaunchedLoops 로 남긴다.
+ * PC 첫 요청은 켜진 게임이 없어 kit 이 켜는 것이 정상이라 남기지 않는다 (도메인/성능 §3.9 「게임을 한 번 켜고 이어 간다」)
+ */
+export async function 다시켜짐남기기(
+  runId: number, d: { index: number; model: string; 끊김: boolean; 보냄: boolean; 다시켠: number[] }, PC: boolean, loop: number, 이름: string, 답: { 끊김: boolean; 다시켜짐: boolean },
+): Promise<void> {
+  const PC첫요청 = PC && !d.보냄;
+  d.보냄 = true;
+  d.끊김 = 답.끊김;
+  if (!답.다시켜짐 || PC첫요청) return;
+  await 표.로그(runId, `${d.model} ${loop}회차 ${이름} 에서 게임이 다시 켜졌습니다`, 'WARN');
+  if (d.다시켠.includes(loop)) return;
+  d.다시켠.push(loop);
+  await (await 표.풀()).query(
+    `UPDATE perf_run SET config = jsonb_set(config, ARRAY['devices', $2::text, 'relaunchedLoops'], $3::jsonb) WHERE id = $1`,
+    [runId, d.index, JSON.stringify(d.다시켠)],
+  );
+}
+
 export interface 구간표시 {
   loop: number;
   /** 없으면 회차만 붙인다 — 같은 회차면 구간 이름을 건드리지 않고, 앞 회차에 붙은 이름은 지운다 */

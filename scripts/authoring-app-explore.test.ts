@@ -137,7 +137,30 @@ describe('앱맵올리기', () => {
     쓰기('app-route.json', { rows: [...이번.rows, 막힘, 적은, 빈빌드] });
     expect(await 앱맵올리기(통로, 자료, [], '31')).toEqual({ 줄: '앱 조작 맵: 탐색 줄 5개 올림 · 확인 줄 3개에 빌드 31', 틀림: null });
     expect(JSON.parse((부름.mock.calls[0]![1] as RequestInit).body as string)).toEqual({ rows: [...이번.rows.map((r) => ({ ...r, buildNo: '31' })), 막힘, 적은, { ...빈빌드, buildNo: '31' }] });
-    expect(await 앱맵올리기(통로, 자료, [], '빌드 · 31')).toEqual({ 줄: '앱 조작 맵: 탐색 줄 5개 올림', 틀림: null });
+    expect(await 앱맵올리기(통로, 자료, [], '빌드 · 31')).toEqual({ 줄: '앱 조작 맵: 탐색 줄 4개 올림 · 서버 규칙에 안 맞아 뺀 줄 1개(rows.4.buildNo)', 틀림: 'app-route.json 의 줄 1개가 서버 규칙에 안 맞아 빼고 올렸다 — rows.4.buildNo. 그 줄을 고쳐 다시 올린다' });
+  });
+
+  it('서버 규칙에 안 맞는 줄만 빼고 나머지는 올린다 — 줄 하나 때문에 본문 전체가 거절되지 않게 (MDA #16416 rows.20.fromKey)', async () => {
+    서버({ 'PUT /app-route': { status: 204 } });
+    const 긴 = { kind: 'SETUP', fromKey: '가'.repeat(201), action: '상태 만들기', status: 'OK', helper: '준비' };
+    const 가르개 = { kind: 'SETUP', fromKey: '글 올리기 · 지우기', action: '상태 만들기', status: 'OK', helper: '준비' };
+    쓰기('app-route.json', { rows: [...이번.rows, 긴, 가르개], remove: [{ kind: 'MOVE', fromKey: ' 홈', action: '누르기' }] });
+    expect(await 앱맵올리기(통로, 자료, [])).toEqual({
+      줄: '앱 조작 맵: 탐색 줄 2개 올림 · 서버 규칙에 안 맞아 뺀 줄 3개(rows.2.fromKey · rows.3.fromKey · remove.0)',
+      틀림: 'app-route.json 의 줄 3개가 서버 규칙에 안 맞아 빼고 올렸다 — rows.2.fromKey · rows.3.fromKey · remove.0. 그 줄을 고쳐 다시 올린다',
+    });
+    expect(JSON.parse((부름.mock.calls[0]![1] as RequestInit).body as string)).toEqual({ ...이번, remove: [] });
+  });
+
+  it('같은 줄이 둘이면 뒤에 적은 것을 남기고 줄 수 상한(5,000)을 넘는 뒤쪽 줄은 뺀다 — 경로 검색 · 게임 업로드와 같다', async () => {
+    서버({ 'PUT /app-route': { status: 204 } });
+    const 고친 = { ...이번.rows[1]!, toKey: 글쓰기 };
+    쓰기('app-route.json', { rows: [...이번.rows, 고친] });
+    expect((await 앱맵올리기(통로, 자료, [])).줄).toBe('앱 조작 맵: 탐색 줄 2개 올림 · 서버 규칙에 안 맞아 뺀 줄 1개(rows.1.action)');
+    expect(JSON.parse((부름.mock.calls[0]![1] as RequestInit).body as string)).toEqual({ rows: [이번.rows[0], 고친] });
+    const 많은 = Array.from({ length: 5_001 }, (_, i) => ({ kind: 'MOVE', fromKey: 홈, action: `${String(i)}번 누르기`, toKey: 상세, status: 'OK' }));
+    쓰기('app-route.json', { rows: 많은 });
+    expect((await 앱맵올리기(통로, 자료, [])).줄).toBe('앱 조작 맵: 탐색 줄 5000개 올림 · 서버 규칙에 안 맞아 뺀 줄 1개(rows.5000(줄 수 5000개 넘음))');
   });
 });
 
@@ -171,7 +194,7 @@ describe('앱체크포인트돌기', () => {
     expect(existsSync(join(자료, 'app-explore.done'))).toBe(false);
   });
 
-  it('기획서 맞대기를 거는 작성은 맞대기 표가 없거나 진행 불가가 해 본 기록을 안 대면 못 지난다', async () => {
+  it('기획서 비교하기를 거는 작성은 비교 표가 없거나 진행 불가가 해 본 기록을 안 대면 못 지난다', async () => {
     쓰기('app-route.txt', 맵);
     쓰기('app-explore.json', { 목표: [목표({ 기능: '알림', 화면: 알림, 결과: '진행 불가', 까닭: '알림이 안 온다' })], 계정비우기: '함' });
     서버({ 'GET /app-route': { status: 200, 몸: { text: 맵 } } });
@@ -196,10 +219,13 @@ describe('앱탐색절', () => {
     expect(첫).toContain('npx tsx scripts/authoring-app-crawl.ts /w/d');
     expect(첫).toContain('npx tsx scripts/authoring-app-explore.ts /w/d');
     expect(첫).toContain('놓지 마라');
-    const 뒤 = 앱탐색절({ 끝: '앱 탐색: 목표 1개' }, '/w/d').join('\n');
+    expect(앱탐색절({ 까지: true }, '/w/d', 'MDA').join('\n')).toContain('판정 명령 `npx tsx scripts/authoring-app-judge.ts /w/d MDA`');
+    const 뒤 =앱탐색절({ 끝: '앱 탐색: 목표 1개' }, '/w/d').join('\n');
     expect(뒤).toContain('결과 요약에 이 줄을 그대로 넣어라: 앱 탐색: 목표 1개');
     expect(뒤).toContain('놓지 마라');
     expect(뒤).not.toContain('authoring-app-crawl.ts');
+    expect(뒤).toContain('`/w/d/app-try` 에 있다');
+    expect(뒤).toContain('명령 순서(명령[].줄)를 뼈대로 옮기고 같은 실행을 다시 탐색하지 않는다');
   });
 });
 

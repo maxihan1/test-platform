@@ -35,6 +35,8 @@ const 면제 = new Map([
   ['scripts/authoring-screen-right.test.ts', '테스트가 만든 임시 자료 폴더에 받은 trace.zip 만 읽는다 (2026-10-16 PR #275)'],
   ['apps/runner/src/scenario.test.ts', '테스트가 만든 임시 산출 폴더에 옮긴 trace.zip 만 읽는다 (2026-10-17 PR #296 — PR #300 에서 더함)'],
   ['scripts/authoring-guide.test.ts', '테스트가 만든 임시 자료 폴더에 받은 서비스 가이드만 읽는다 (2026-10-17 PR #300)'],
+  ['scripts/funqa-sync/build-stages.test.ts', '측정 도구 자료(data/rules_code2_lumi.json)만 읽는다 — 그 자료는 build-stages.ts 를 고치는 PR 에서 같이 바뀌어 --changed 가 고른다 (2026-12-11 PR #1398 — PR #1409 에서 더함)'],
+  ['scripts/authoring-run3-web-fail.test.ts','테스트가 만든 임시 트리와 가짜 Playwright 가 그 안에 남긴 runs.txt 만 읽는다 (2026-12-11 PR #1408)'],
   ['scripts/authoring-gate3.test.ts', '테스트가 만든 임시 폴더에 옮겨 둔 돌려 본 기록 · 보조 보고만 읽는다 (2026-10-19 PR #304)'],
   ['scripts/authoring-app-screen.test.ts', '테스트가 만든 임시 자료 폴더에 받은 앱 첫 화면 글만 읽는다 (2026-10-19 PR #326)'],
   ['scripts/authoring-app-crawl.test.ts', '테스트가 만든 임시 자료 폴더(crawl 자리)만 읽고 쓴다 (2026-11-20 APP-F4-06 PR #880 — PR #879 에서 더함)'],
@@ -77,7 +79,7 @@ const 면제 = new Map([
   ['scripts/authoring-app-learn.test.ts', '테스트가 만든 임시 자료 폴더의 배우기 상태 · 배운 것 글만 읽는다 (2026-11-26 PR #1013 — PR #1015 에서 더함)'],
   ['scripts/authoring-app-learned.test.ts', '테스트가 만든 임시 자료 폴더의 배운 것 글 · 올릴 줄 파일만 읽는다 (2026-11-26 PR #1013 — PR #1015 에서 더함)'],
   ['scripts/authoring-game-carry.test.ts', '테스트가 만든 임시 작업 바탕 · 자료 폴더의 게임 파일만 읽고 쓴다 (2026-11-29 PR #1073)'],
-  ['scripts/authoring-game-build-data.test.ts', '테스트가 만든 임시 폴더에 푼 가짜 빌드 파일만 읽고, 자체 검사로 돌리는 것은 바로 옆 scripts/authoring-game-build-data.py · authoring-game-scene-colliders.py 라 그 파일이 바뀌면 같은 차선에서 돈다 (2026-11-27 PR #1021 · 장면 충돌체 자체 검사는 2026-11-29 지운 plant-map 검사에서 옮겼다)'],
+  ['scripts/authoring-game-build-data.test.ts', '테스트가 만든 임시 폴더에 푼 가짜 빌드 파일만 읽고, 자체 검사로 돌리는 것은 바로 옆 scripts/authoring-game-build-data.py · authoring-game-scene-colliders.py · authoring-game-code.py(시험용 dll 은 scripts/fixtures/game-code) 라 그 파일이 바뀌면 같은 차선에서 돈다 (2026-11-27 PR #1021 · 장면 충돌체 자체 검사는 2026-11-29 지운 plant-map 검사에서 옮겼다)'],
   ['scripts/authoring-game-bundles.test.ts','테스트가 만든 임시 자료 폴더의 값 파일만 읽는다 (2026-11-27 PR #1021)'],
   ['scripts/authoring-game-info.test.ts', '테스트가 만든 임시 자료 폴더의 값 파일 · 정보 모으기 기록만 읽는다 (2026-11-27 PR #1021)'],
   ['scripts/authoring-game-call.test.ts', '테스트가 만든 임시 자료 폴더의 함수 부르기 기록 · 치트 표시만 읽는다 (2026-12-04 PR #1210)'],
@@ -98,6 +100,13 @@ const 면제 = new Map([
   ['scripts/authoring-check-quality.test.ts', '테스트가 만든 임시 폴더에 쓴 기준 글 파일만 읽는다 (2026-12-03 PR #1198 이 더함 · PR #1200 에서 면제)'],
   ['scripts/authoring-phone-split.test.ts', '테스트가 만든 임시 폴더에 쓴 번호표 파일만 읽는다 (2026-12-04 PR #1230 이 더함 · PR #1237 에서 면제)'],
   ['scripts/authoring-run3-phone-base.test.ts', '가짜 Playwright 가 임시 폴더에 쓴 설치 링크 기록만 읽는다 (2026-12-05 PR #1267 이 더함 · PR #1268 에서 면제)'],
+  ['scripts/authoring-game-hold.test.ts', '테스트가 만든 임시 폴더에 쓴 주 디바이스 기다림 기록 · 나누기 사건 파일만 읽는다 (2026-12-08 PR #1340)'],
+  ['scripts/authoring-app-differs.test.ts', '테스트가 만든 임시 폴더에 실행 명령이 쓴 기획서와 다름 표시 파일만 읽는다 (2026-12-09 PR #1363)'],
+  ['scripts/authoring-app-judge.test.ts', '테스트가 만든 임시 자료 폴더에 판정 명령이 고쳐 쓴 비교 표만 읽는다 (2026-12-09 PR #1370)'],
+  ['apps/admin/src/compat/run21266.test.ts', '같은 폴더의 운영 실행 21266 자료 사본(run21266.fixture.json)만 읽는다. 바뀌는 저장소 파일이 아니다 (2026-12-10 PR #1374 에서 면제 누락을 채움)'],
+  ['scripts/authoring-funqa-real.test.ts', '테스트가 만든 임시 폴더에 쓴 따라갈 입력 파일만 읽는다 (2026-12-10 PR #1374 에서 면제 누락을 채움)'],
+  ['scripts/authoring-apply-rewrite.test.ts', '테스트가 만든 임시 자료 폴더에 원장 준비가 쓴 apply.json · ledger-base.json 만 읽는다 (2026-12-10 PR #1374)'],  ['scripts/authoring-funqa-learn.test.ts', '테스트가 만든 임시 자료 폴더에 쓴 규칙 목록 · 따라갈 입력 파일만 읽는다 (2026-12-12 PR #1423)'],
+  ['scripts/authoring-funqa-mc.test.ts', '테스트가 만든 임시 자료 폴더의 시뮬 입력(game-calc/m.json)만 읽는다 (2026-12-14 PR #1437 이 더함 · PR #1454 에서 면제 누락을 채움)'],
 ]);
 
 function 테스트파일들(폴더) {

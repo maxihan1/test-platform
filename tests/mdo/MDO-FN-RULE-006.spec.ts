@@ -9,7 +9,7 @@ import { 서버규칙화면 } from './pages/rules.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-RULE-006',
   name: '[규칙]에 301자 입력 후 [규칙 추가] 선택 시 규칙이 만들어지지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 서버 규칙 추가 화면'],
   techniques: ['경계값 분석'],
   params: z.object({

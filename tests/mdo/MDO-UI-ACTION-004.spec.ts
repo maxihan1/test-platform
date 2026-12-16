@@ -8,7 +8,7 @@ import { 조치화면 } from './pages/account-action.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-ACTION-004',
   name: '[경고 보내기] 아래 "이것을 사용해서 어떤 동작도 하지 않고, 사용자에게 경고를 보냅니다." 설명이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

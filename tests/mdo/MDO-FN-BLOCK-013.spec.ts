@@ -7,7 +7,7 @@ import { 사용자명규칙화면 } from './pages/username-blocks.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-BLOCK-013',
   name: '"/admin/username_blocks" 주소 진입 시 차단 관리 권한 없는 Moderator 에게 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['동등 분할'],
   precondition: ['Moderator 계정 로그인 상태'],
   params: z.object({

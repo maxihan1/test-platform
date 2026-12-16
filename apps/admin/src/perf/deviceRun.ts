@@ -4,17 +4,17 @@
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { type 대상줄, 대상줄읽기 } from '../authoring/reverse.js';
+import { 빌드링크 } from '../execution/buildFile.js';
 import { 엔진칸 } from '../execution/engineField.js';
 import { 실행표시 } from '../execution/farmToken.js';
 import { 기본제한ms } from '../execution/location.js';
 import { artifactsDir } from '../execution/routes.js';
 import { PC를놓는다 } from '../execution/phone.js';
 import { abortRunner, 보낸다 } from '../execution/runner.js';
-import { type 도는단위, type 단위답, 단위로펼친다, 답풀기, 알릴말 } from './deviceProc.js';
+import { type 도는단위, type 단위답, 답풀기, 알릴말 } from './deviceProc.js';
 import { type 기록기, 로컬기록기, 팜기록기 } from './deviceRecorder.js';
-import { PC잡기, PC준비, 읽은뒤, 종류읽기 } from './deviceRunPc.js';
-import { 구간붙이기, 줄넣기, type 구간표시 } from './deviceStore.js';
+import { PC잡기, PC준비, 읽은뒤, type 조작재료, 조작재료읽기, 종류읽기, 폰빌드 } from './deviceRunPc.js';
+import { 구간붙이기, 다시켜짐남기기, 줄넣기, type 구간표시 } from './deviceStore.js';
 import type { 끝 } from './finish.js';
 import * as 표 from './store.js';
 import type { DeviceRunConfig } from './types.js';
@@ -38,11 +38,8 @@ interface 기기상태 {
   경고함: boolean;
   연장경고함: boolean; // 연장 거절은 틱마다 다시 부르니 경고는 연장이 다시 될 때까지 한 번만 남긴다 (LEFT-F1-16)
   구간들: 구간표시[];
-}
-
-interface 조작재료 {
-  줄: 대상줄;
-  단위들: 도는단위[];
+  VISION설치: boolean; // 측정 전에 VISION 에 업로드한 빌드를 설치했고 아직 케이스 요청을 안 보냈다 — 첫 요청에 appInstalled 를 실어 kit 이 다시 지우고 깔지 않게 한다 (§3.9 "업로드한 빌드")
+  끊김: boolean; 보냄: boolean; 다시켠: number[]; // 게임 케이스 측정은 켜진 게임에 붙고(keepGame attach) 앞 요청이 끊겼으면 다시 켠다(relaunch) — 끊겼나 · 보낸 적 있나 · 다시 켜진 회차 (§3.9 「게임을 한 번 켜고 이어 간다」)
 }
 
 interface 도는기기 {
@@ -99,22 +96,12 @@ export function 기기실행시작(run: 표.실행행, onEnd: 도는기기['onEn
     조작: null, 보낸것: new Set(), 닫는중: null, 놓는중: false, pc: null, PC잡음: false, 직접시작ms: Date.now(), onEnd,
     devices: cfg.devices.map((d, index) => ({
       index, serial: d.serial, model: d.model, rec: d.where === 'FARM' ? 팜기록기(d.serial) : 로컬기록기(d.serial, 로컬),
-      오프셋: 0, 본마지막: -1, 마지막줄: Date.now(), 켰음: false, 실행시간씀: d.launchMs !== null, 사양씀: d.spec != null, 열알림: false, 경고함: false, 연장경고함: false, 구간들: [],
+      오프셋: 0, 본마지막: -1, 마지막줄: Date.now(), 켰음: false, 실행시간씀: d.launchMs !== null, 사양씀: d.spec != null, 열알림: false, 경고함: false, 연장경고함: false, 구간들: [], VISION설치: false, 끊김: false, 보냄: false, 다시켠: [],
     })),
   };
   도는기기들.set(run.id, s);
   s.시작약속 = 시작하기(run, s).catch((e: unknown) => 알리기(s, { kind: 'ERROR', why: 글(e) }));
   return s.시작약속;
-}
-
-async function 조작재료읽기(run: 표.실행행, cfg: DeviceRunConfig, PC: boolean): Promise<조작재료> {
-  const 줄 = await 대상줄읽기(run.serviceId, run.env);
-  // PC 는 앱 파일 대신 깐 게임 이름을 보낸다
-  if (줄 === null || (!PC && 줄.appPath === null)) throw new Error('대상 서버 줄이나 앱 파일이 없어졌습니다');
-  const { 단위들, 뺀 } = await 단위로펼친다(await 표.풀(), cfg.caseIds, 줄.계정들);
-  for (const id of 뺀) await 표.로그(run.id, `${id} 는 테스트 프로시저에서 빠져 실행하지 않습니다`, 'WARN');
-  if (단위들.length === 0) throw new Error('선택한 케이스가 모두 테스트 프로시저에서 빠져 실행할 케이스가 없습니다');
-  return { 줄, 단위들 };
 }
 
 async function 시작하기(run: 표.실행행, s: 도는기기): Promise<void> {
@@ -127,12 +114,16 @@ async function 시작하기(run: 표.실행행, s: 도는기기): Promise<void> 
   if (cfg.devices.some((d) => d.where === 'LOCAL') && (process.env.LOCAL_RUNNER_URL ?? '') === '') throw new Error('내 컴퓨터 러너(LOCAL_RUNNER_URL)가 연결되어 있지 않습니다');
   const { 게임, PC } = await 종류읽기(run.serviceId);
   if (PC) s.pc = await PC잡기(run, () => void (s.PC잡음 = true));
-  const 재료 = cfg.drive === 'MANUAL' ? null : await 조작재료읽기(run, cfg, s.pc !== null);
+  const 폰 = PC ? { 빌드: null } : await 폰빌드(run.serviceId, run.env);
+  // 내 컴퓨터 러너 폰은 VISION 설치 통로가 없어 그 폰에 있던 앱을 잰다 — 팜 폰과 다른 빌드일 수 있어 남겨 둔다 (§3.9 "업로드한 빌드")
+  if (폰.apk !== undefined && cfg.devices.some((d) => d.where === 'LOCAL')) await 경고(s, `내 컴퓨터 러너 디바이스에는 업로드한 빌드 ${폰.빌드?.buildNo ?? ''} 를 설치하지 않습니다. 그 디바이스에 이미 설치된 앱을 측정합니다`);
+  const 재료 = cfg.drive === 'MANUAL' ? null : await 조작재료읽기(run, cfg, s.pc !== null, 폰.빌드);
   const 표시 = await 실행표시(run.id, 'perf_run');
   if (s.ending) return;
   const 결과 = await Promise.allSettled(s.devices.map(async (d) => {
-    await d.rec.켜기({ runId: run.id, package: cfg.package, game: 게임, intervalSec: cfg.intervalSec, record: cfg.record, holdMinutes: 잡을분(cfg), 표시 });
+    await d.rec.켜기({ runId: run.id, package: cfg.package, game: 게임, intervalSec: cfg.intervalSec, record: cfg.record, holdMinutes: 잡을분(cfg), 표시, ...(폰.apk !== undefined && { apk: 폰.apk }) });
     d.켰음 = true;
+    d.VISION설치 = 폰.apk !== undefined && d.rec.where === 'FARM';
     d.오프셋 = Math.max(0, Math.round((Date.now() - s.startMs) / 1000));
     if (s.pc !== null) await PC준비(s.runId, s.cfg.drive, s.pc, d);
     d.마지막줄 = Date.now();
@@ -216,28 +207,33 @@ async function 기기조작(s: 도는기기, d: 기기상태, 재료: 조작재�
 }
 
 /** 옛 꼴 케이스는 하나씩, 테스트 프로시저는 케이스 전부를 요청 하나로 보낸다 (§3.9 「기기 성능」 「프로시저 안 케이스를 고르면 그 프로시저가 통째로 돈다」) */
-async function 단위보내기(s: 도는기기, d: 기기상태, loop: number, u: 도는단위, { 줄 }: 조작재료): Promise<void> {
+async function 단위보내기(s: 도는기기, d: 기기상태, loop: number, u: 도는단위, { 줄, 빌드 }: 조작재료): Promise<void> {
   const historyId = Date.now() * 100 + (보낸수++ % 100);
   // 팜 폰은 기록기가 서버 몫(DEVICE_FARM_RUN_AS) 이름으로 잡았다 — Appium 세션도 같은 주인이어야 팜이 받는다 (러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」)
   const farmToken = await d.rec.팜토큰();
-  // PC 는 깐 게임 이름을 app 으로 보내고 kit 이 VISION 에 끄고 켜 달라고 한다 (도메인/게임 §3.10 「윈도우 PC」)
-  const [플랫폼, 앱] = s.pc === null ? (['android', 줄.appPath] as const) : (['windows', s.pc.게임] as const);
+  // PC 는 깐 게임 이름을 app 으로 보내고 kit 이 VISION 에 끄고 켜 달라고 한다 (도메인/게임 §3.10 「윈도우 PC」). 폰은 고정한 빌드의 서명 주소를 요청마다 새로 만든다 — 측정이 서명 기한(1~2시간)보다 길 수 있다
+  const [플랫폼, 앱] = s.pc === null ? (['android', 빌드링크(빌드, 줄.appPath)] as const) : (['windows', s.pc.게임] as const);
   const 공통 = {
     runId: 0, historyId, platform: 플랫폼, filePath: u.케이스들[0]!.filePath, baseUrl: 줄.baseUrl, udid: d.serial,
     ...(앱 !== null && { app: 앱 }), ...엔진칸(s.cfg.drive === 'GAME' ? 'GAME' : 'APP', 플랫폼, 줄.adminKey),
-    ...(farmToken !== undefined && { farmToken }),
+    ...(farmToken !== undefined && { farmToken }), ...(s.cfg.drive === 'GAME' && { keepGame: d.끊김 ? ('relaunch' as const) : ('attach' as const) }),
+    ...(플랫폼 === 'android' && 앱 !== null && d.VISION설치 && { appInstalled: true as const }),
   };
   s.보낸것.add(historyId);
   const t0 = Date.now();
   let 답: 단위답;
   try {
     // 프로시저 한도는 케이스 한도의 합이다 — 러너 한도가 kit 이 케이스마다 거는 한도의 합보다 짧으면 러너가 먼저 끊어 kit 정리가 안 돈다 (러너 §5.2 「케이스별 한도」)
-    답 = 답풀기(await 보낸다({
+    const 원답 = await 보낸다({
       ...공통,
       ...(u.procId !== null && { procId: u.procId }),
       cases: u.케이스들.map(({ tcId, params, expected }) => ({ tcId, params, expected })),
       timeoutMs: 기본제한ms(플랫폼) * u.케이스들.length,
-    }));
+    });
+    // 연결이 열린 요청(device 가 온다 — kit 이 빌드 맞추기를 마친 뒤에 남긴다)까지만 싣는다. 테스트 실행기가 거절했거나 닿지 못했으면 다음 요청에 다시 싣는다.
+    // 그 뒤로는 안 싣는다 — 케이스가 도중에 다른 버전을 깔 수 있어 kit 이 설치 기록으로 본다
+    if (원답.device !== undefined) d.VISION설치 = false;
+    답 = 답풀기(원답);
   } finally {
     s.보낸것.delete(historyId);
     await rm(join(artifactsDir(), 'runs', '0', String(historyId)), { recursive: true, force: true }).catch(() => undefined);
@@ -257,6 +253,7 @@ async function 단위보내기(s: 도는기기, d: 기기상태, loop: number, u
     await 구간붙이기(s.runId, d.serial, g);
   }
   if (s.ending) return;
+  await 다시켜짐남기기(s.runId, d, s.pc !== null, loop, u.procId ?? u.케이스들[0]!.tcId, 답).catch((e: unknown) => 경고(s, `${d.model} ${loop}회차 게임 다시 켜짐을 남기지 못했습니다 — ${글(e)}`));
   for (const 말 of 알릴말(d.model, loop, 답)) await 경고(s, 말);
 }
 

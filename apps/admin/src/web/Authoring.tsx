@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { api, type AuthoringListRow, type EnvRow, type Paged, type 앱종류 } from './api.js';
 import type { PC게임 } from './AuthoringNewPads.js';
 import { AuthoringDecide } from './AuthoringDecide.js';
+import { AuthoringHeldFix } from './AuthoringHeldFix.js';
 import { AuthoringNew } from './AuthoringNew.js';
 import { decideApi } from './decideApi.js';
 import { 탭읽기, type 탭 } from './decideView.js';
@@ -164,9 +165,19 @@ export function Authoring({ service, serviceId, envs = [], 피그마토큰 = tru
         부제={목록 === null ? undefined : t('모두 {건수}건', { 건수: 목록.total })}
         행동={
           할수('작성요청') ? (
-            <button className="btn" type="button" aria-haspopup="dialog" onClick={() => set마법사(true)}>
-              {t('새 작성')}
-            </button>
+            <>
+              <AuthoringHeldFix
+                service={service}
+                목록신호={목록?.items.map((x) => `${String(x.id)}:${x.status}`).join() ?? ''}
+                on세웠다={(id) => {
+                  줄들.reload();
+                  set방금(id);
+                }}
+              />
+              <button className="btn" type="button" aria-haspopup="dialog" onClick={() => set마법사(true)}>
+                {t('새 작성')}
+              </button>
+            </>
           ) : undefined
         }
       />

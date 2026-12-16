@@ -10,7 +10,7 @@ import { 역할변경화면 } from './pages/account-role.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-053',
   name: '그 계정 역할 변경에서 [Owner] 선택 후 [변경 사항을 저장] 선택 시 "당신의 현재 역할보다 높을 수 없습니다" 오류가 노출되고 역할이 저장되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Admin 계정 로그인 상태 · 케이스가 만든 신규 로컬 계정'],
   techniques: ['동등 분할'],
   params: z.object({

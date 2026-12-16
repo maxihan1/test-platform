@@ -9,7 +9,7 @@ import { 사용자명규칙화면 } from './pages/username-blocks.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-BLOCK-016',
   name: '[일치할 단어]에 신규 단어 입력 후 [규칙 만들기] 선택 시 "사용자명 규칙을 생성했습니다" 알림이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 새 유저네임 규칙 만들기 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

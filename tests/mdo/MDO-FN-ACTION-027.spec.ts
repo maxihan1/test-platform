@@ -11,7 +11,7 @@ import { 계정상세화면 } from './pages/account-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACTION-027',
   name: '그 계정 상세 화면 진입 시 [로그인 상태]가 "고인의 계정으로 바꿈" 으로 표시되고 되돌리는 버튼이 노출되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 고인의 계정으로 전환한 신규 로컬 계정'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

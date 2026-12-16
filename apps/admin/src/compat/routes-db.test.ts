@@ -171,11 +171,11 @@ describe.skipIf(연결 === undefined)('호환성 세트 · 디바이스 통로',
     expect(res.json()).toEqual({
       auto: [
         { tcId: 'XCP-001', name: 'XCP-001 이름', adds: 3 },
-        { tcId: 'XCP-002', name: 'XCP-002 이름', adds: 2 },
+        { tcId: 'XCP-002', name: 'XCP-002 이름', adds: 1 },
         { tcId: 'XCP-003', name: 'XCP-003 이름', adds: 1 },
       ],
-      coverage: { covered: 6, total: 7, fallback: false },
-      uncovered: [{ key: '/orphan', name: '외딴 화면' }],
+      coverage: { covered: 5, captured: 0, total: 7, fallback: false },
+      uncovered: [{ key: '/orphan', name: '외딴 화면' }, { key: 'game:Main/Canvas/Panel', name: '판' }],
     });
     expect((await 부르기('xcp-reader', 'POST', '/api/compat-sets/preview', { serviceId: 앱, addedCases: ['XCP-004', 'XCPB-001', 'XCP-999', 'XCP-GS-001'] })).json())
       .toEqual({ error: 'UNKNOWN_CASE', tcIds: ['XCP-004', 'XCPB-001', 'XCP-999', 'XCP-GS-001'] });
@@ -184,12 +184,12 @@ describe.skipIf(연결 === undefined)('호환성 세트 · 디바이스 통로',
       .toEqual({ error: 'UNKNOWN_CASE', tcIds: ['XCP-005', 'XCP-006'] });
   });
 
-  // 게임 요소 열쇠(game:…/Leaf)는 그 자체가 화면이 아니고 요소가 든 찾은 창(game:Main/Canvas/Panel)을 센다. 장소는 장면 없이 구역 이름으로 찾은 줄(game:BossRoom/zone:Town)에 맞춘다
+  // 게임 여는 주소(game:…/Leaf)는 요소 주소라 세지 않는다. 요소가 든 찾은 창(game:Main/Canvas/Panel)은 미커버다(§3.13 결정 18). 장소는 장면 없이 구역 이름으로 찾은 줄(game:BossRoom/zone:Town)에 맞춘다
   it('크롤 화면 기록이 없으면 케이스가 아는 화면으로 세고 그렇게 알린다', async () => {
     const res = await 부르기('xcp-reader', 'POST', '/api/compat-sets/preview', { serviceId: 남의앱, addedCases: [] });
     expect(res.json()).toEqual({
       auto: [{ tcId: 'XCPB-001', name: 'XCPB-001 이름', adds: 2 }],
-      coverage: { covered: 2, total: 2, fallback: true },
+      coverage: { covered: 2, captured: 0, total: 2, fallback: true },
       uncovered: [],
     });
   });
@@ -207,14 +207,14 @@ describe.skipIf(연결 === undefined)('호환성 세트 · 디바이스 통로',
       id, name: '주요 폰', onePerModel: true,
       devices: [{ serial: 'R3CR1', model: 'SM-G996N', name: 'Galaxy S21+ 5G' }, { serial: 'FOLD1', model: 'SM-F946N', name: 'SM-F946N' }],
       addedCases: ['XCP-003'],
-      coverage: { covered: 6, total: 7, fallback: false },
+      coverage: { covered: 5, captured: 0, total: 7, fallback: false },
       lastRun: null,
       auto: [
         { tcId: 'XCP-001', name: 'XCP-001 이름', adds: 3 },
-        { tcId: 'XCP-002', name: 'XCP-002 이름', adds: 2 },
+        { tcId: 'XCP-002', name: 'XCP-002 이름', adds: 1 },
         { tcId: 'XCP-003', name: 'XCP-003 이름', adds: 1 },
       ],
-      uncovered: [{ key: '/orphan', name: '외딴 화면' }],
+      uncovered: [{ key: '/orphan', name: '외딴 화면' }, { key: 'game:Main/Canvas/Panel', name: '판' }],
       estimate: { runs: 6, testMinutes: 8, checkMinutes: 1 },
     });
     expect((await 부르기('xcp-reader', 'GET', `/api/compat-sets?serviceId=${앱}`)).json<{ sets: { id: number }[] }>().sets.map((s) => s.id)).toEqual([id]);
@@ -225,7 +225,7 @@ describe.skipIf(연결 === undefined)('호환성 세트 · 디바이스 통로',
       await 팜으로(async () => {
         expect((await 부르기('xcp-writer', 'PUT', `/api/compat-sets/${id}`, { serviceId: 앱, name: '주요 폰', onePerModel: true, devices: [{ serial: 'R3CR1' }, { serial: 'FOLD1' }], addedCases: ['XCP-003'] })).statusCode).toBe(200);
       });
-      expect((await 부르기('xcp-reader', 'GET', `/api/compat-sets/${id}`)).json()).toMatchObject({ addedCases: ['XCP-003'], coverage: { covered: 5, total: 7 } });
+      expect((await 부르기('xcp-reader', 'GET', `/api/compat-sets/${id}`)).json()).toMatchObject({ addedCases: ['XCP-003'], coverage: { covered: 4, total: 7 } });
     } finally {
       await pool.query("UPDATE test_case SET is_active = true WHERE tc_id = 'XCP-003'");
     }

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { 남은번호 } from './authoring-continue.js';
-import { 계정보류읽기, 제거함번호들, 제거함읽기 } from './authoring-ledger-hold.js';
+import { 계정보류읽기, 제거함번호들, 제거함읽기, 준비경로읽기 } from './authoring-ledger-hold.js';
 import { 원장대조 } from './authoring-ledger-check.js';
 import { 기준결정만들기 } from './authoring-ledger-io.js';
 
@@ -31,6 +31,16 @@ describe('제거함 줄 읽기', () => {
     expect(제거함읽기({ 출처: 'REQ-A-2 · 보류 — 일반 회원 계정 아이디', tcId: '`제거함(X-002)`' })?.역할).toBe('일반 회원');
     expect(제거함읽기({ 출처: 'REQ-A-3 · 보류 — 쿠폰 기준이 없다', tcId: '제거함(X-003)' })?.역할).toBeNull();
     expect(제거함읽기({ 출처: 'REQ-A-1', tcId: 'X-001' })).toBeNull();
+  });
+
+  it('보류 이유 문장 안의 "계정"은 역할로 읽지 않는다. "<역할> 계정 비밀번호 · 아이디 · 미등록"만 역할이다', () => {
+    const 역할 = (출처: string) => 제거함읽기({ 출처: `REQ-A-1 · ${출처}`, tcId: '제거함(X-001)' })?.역할;
+    expect(역할('보류 — 일반 회원 계정 미등록')).toBe('일반 회원');
+    expect(역할('보류 — 3번 수정해 실행해도 같은 줄로 Fail("종료:" 문구가 노출된다) (해 본 것: 20261206031051603-목록-계정설정-필터.json · 이 계정으로 전환 1번)')).toBeNull();
+    expect(역할('보류 — 일반 회원 2 계정으로만 Fail(홈 목록이 10초 안에 안 뜬다) — 그 계정의 홈 타임라인이 비어 있다')).toBeNull();
+    expect(역할('보류 — 테스트 계정 없음 — 관리자 계정은 웹 로그인이 2단계 인증 화면에 머문다')).toBeNull();
+    expect(역할('보류 — 다른 앱 로그인 — 두 번째 계정을 앱에 더하려면 Chrome 웹 로그인이 필요하다')).toBeNull();
+    expect(역할('보류 — 아는 팔로워가 3명 이상인 계정 시드 없음')).toBeNull();
   });
 
   it('계정보류읽기는 계정 미등록 제외 줄과 역할이 적힌 제거함 줄을 합친다 — 판정 불가로 뺀 제거함은 안 든다', () => {
@@ -101,5 +111,27 @@ describe('기준결정과 남은 번호', () => {
     expect(남은번호(원장값, 기준표글, new Set(), 기준)).toEqual(['REQ-A-4']);
     expect(남은번호(원장값, 기준표글, new Set(), 기준, new Set(['관리자']))).toEqual(['REQ-A-1', 'REQ-A-2', 'REQ-A-4']);
     expect(남은번호(원장값, 기준표글, new Set(), 기준, new Set(['관리자', '판매자']))).toEqual(['REQ-A-1', 'REQ-A-2', 'REQ-A-3', 'REQ-A-4']);
+  });
+});
+
+describe('준비 경로 없음', () => {
+  const 글 = 표([줄('REQ-A-1', 'X-001')], ['| REQ-A-2 | 준비 경로 없음 |  일반 회원을 잠긴 계정으로 만들기 |', '| REQ-A-3 | 준비 경로 없음 | 일반 회원을 잠긴 계정으로 만들기 |']);
+
+  it('준비 경로 없음 제외 줄은 빠짐이 아니고 종류별로 센다', () => {
+    const r = 원장대조(항목, 글, { 에이전트: true, 있는케이스: new Set(['X-001']) });
+    expect(r.형식오류).toEqual([]);
+    expect(r.빠짐).toEqual(['REQ-A-4']);
+    expect(r.셈.제외).toEqual({ '준비 경로 없음': 2 });
+  });
+
+  it('준비경로읽기는 번호 → 만들 상태다. 사유가 빈 줄 · 다른 종류는 안 든다', () => {
+    const 섞인 = 표([], ['| REQ-A-2 | 준비 경로 없음 |  서버 규칙 만들기  |', '| REQ-A-3 | 준비 경로 없음 | |', '| REQ-A-4 | 계정 미등록 | 관리자 |']);
+    expect([...준비경로읽기(섞인)]).toEqual([['REQ-A-2', '서버 규칙 만들기']]);
+  });
+
+  it('남은번호는 가이드를 그 뒤에 저장했을 때(준비다시)만 준비 경로 없음 번호를 더한다', () => {
+    const 기준 = { 사람이뺌: new Set<string>(), 다음요청: new Set<string>(), 제거함: new Set<string>() };
+    expect(남은번호(원장값, 글, new Set(['X-001']), 기준)).toEqual(['REQ-A-4']);
+    expect(남은번호(원장값, 글, new Set(['X-001']), 기준, undefined, true)).toEqual(['REQ-A-2', 'REQ-A-3', 'REQ-A-4']);
   });
 });

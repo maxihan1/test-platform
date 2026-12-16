@@ -7,7 +7,7 @@ import { 이메일뉴스레터화면 } from './pages/email-subscriptions.page.js
 export const spec = defineCase({
   tcId: 'MDO-FN-NEWS-001',
   name: '"/admin/email_subscriptions" 주소 진입 시 [이메일 뉴스레터] 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

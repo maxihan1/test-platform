@@ -6,9 +6,11 @@ import type { Pool, PoolClient } from 'pg';
 
 import { 팜을본다 } from '../execution/location.js';
 import { BTS부르기, type 부르기함수 } from './client.js';
-import { BTS요청자, 실패한실행 } from './close.js';
+import { BTS요청자 } from './close.js';
 import { 게임다시걸기, 게임끝보기, 게임줄끝내기 } from './gameFixRerun.js';
-import { 그만두기, 다시받을, 도는상태, 되돌림넣기, 이슈잠그고, 이슈확인, 줄넣기, type 이슈자리 } from './testFixIssue.js';
+import { 제외복원 } from './testFixDrop.js';
+import { 그만두기, 다시받을, 닫힌복원글, 닫힌줄인가, 도는상태, 되돌림넣기, 이슈잠그고, 이슈확인, 종류칸, 줄넣기, type 이슈자리 } from './testFixIssue.js';
+import { 실패한실행 } from './testFixQueue.js';
 import { 디바이스이름, 막힌대상, 반영끝났나, 실행표시, 통과못한다른케이스 } from './testFixShared.js';
 
 async function db(): Promise<Pool> {
@@ -39,7 +41,7 @@ export async function 줄읽기(id: number | string): Promise<줄 | undefined> {
   return (
     await (await db()).query<줄>(
       `SELECT f.id, f.project_id, f.issue_key, f.tc_id, f.env, f.failed_run, f.moved_by_id, f.request_id, f.pr_url, f.merge, f.held, f.person_why, f.rerun_id, f.state, f.updated_at < now() - interval '10 minutes' AS stale,
-              l.base_url, l.bot_username, l.status_map, l.resolution_map
+              l.base_url, l.bot_username, l.status_map, l.resolution_map, ${종류칸}
          FROM bts_test_fix f LEFT JOIN bts_link l ON l.project_id = f.project_id WHERE f.id = $1`,
       [id],
     )
@@ -51,6 +53,13 @@ export async function 되돌리기(줄: 줄, 까닭: string): Promise<void> {
   // 게임 줄은 되돌릴 이슈가 없다 — 줄에 끝과 까닭만 적는다
   const 이슈 = 줄.issue_key;
   if (이슈 === null) return 게임줄끝내기([줄.id], 'FAILED', 까닭);
+  // 닫기 사유 줄은 이슈가 이미 닫혀 상태를 변경하지 않고 댓글만 단다 — 다음 실패가 신규 이슈로 등록된다 ("테스트 수정 묶음" 8)
+  if (닫힌줄인가(줄.from)) {
+    return 이슈잠그고(줄.project_id, 이슈, async (손) => {
+      const 끝 = await 손.query(`UPDATE bts_test_fix SET state = 'FAILED', reason = $2, updated_at = now() WHERE id = $1 AND state = ANY($3)`, [줄.id, 까닭, 도는상태]);
+      if (끝.rowCount === 1) await 줄넣기(손, 줄.project_id, 'COMMENT', 이슈, { body: 닫힌복원글(까닭) });
+    });
+  }
   await 이슈잠그고(줄.project_id, 이슈, async (손) => {
     const 끝 = await 손.query(`UPDATE bts_test_fix SET state = 'FAILED', reason = $2, updated_at = now() WHERE id = $1 AND state = ANY($3)`, [줄.id, 까닭, 도는상태]);
     if (끝.rowCount !== 1) return;
@@ -112,6 +121,9 @@ export async function 걸기(줄: 줄, 부르기: 부르기함수): Promise<void
   const 이슈 = 줄.issue_key;
   // 게임 줄은 그 요청의 병합 기다림 줄 전부를 실행 하나로 건다
   if (이슈 === null) return 게임다시걸기(줄.request_id);
+  // PR 에서 뺀 줄의 이슈를 먼저 복원한다 — 같은 이슈의 이 줄은 그만둬져 다시 실행하지 않는다 ("테스트 수정 묶음" 7)
+  await 제외복원(줄.request_id, 부르기);
+  if ((await 줄읽기(줄.id))?.state !== 'WAIT_MERGE') return;
   if (!(await 이어가나(줄, 부르기))) return;
   const pool = await db();
   const 차지 = await pool.query(`UPDATE bts_test_fix SET state = 'RERUNNING', updated_at = now() WHERE id = $1 AND state = 'WAIT_MERGE'`, [줄.id]);
@@ -189,7 +201,9 @@ export async function 끝보기(줄: 줄, 부르기: 부르기함수): Promise<v
     await 통과만적기(손);
     return true;
   };
-  if (통과 && (await 이슈잠그고(줄.project_id, 이슈, 기다림))) return;
+  const 닫힌 = 닫힌줄인가(줄.from);
+  // 닫기 사유 줄은 이슈를 닫지 않아 다른 줄을 기다리지 않는다 — 줄마다 통과 댓글만
+  if (통과 && !닫힌 && (await 이슈잠그고(줄.project_id, 이슈, 기다림))) return;
   if (!(await 이어가나(줄, 부르기))) return;
   // 고친 테스트가 틀린 것이 아니라 데이터 준비가 안 됐다 — 스스로 다시 걸지 않는다. 준비 주소가 꺼져 있으면 60초마다 실행이 쌓인다 (도메인/BTS 「테스트 수정 바퀴」 5)
   if (실행?.status === 'PREP_FAILED') {
@@ -204,6 +218,14 @@ export async function 끝보기(줄: 줄, 부르기: 부르기함수): Promise<v
   }
   if (!통과) {
     return 되돌리기(줄, 실행 === undefined || 항목.length === 0 ? '다시 실행 기록이 없어 확인하지 못했어요' : `${디바이스} 에서 통과하지 못했어요 · ${실행표시(실행)}`);
+  }
+  if (닫힌) {
+    return 이슈잠그고(줄.project_id, 이슈, async (손) => {
+      if ((await 통과만적기(손)).rowCount !== 1) return;
+      await 줄넣기(손, 줄.project_id, 'COMMENT', 이슈, {
+        body: `수정한 테스트가 ${디바이스} 에서 통과했어요 · ${실행 === undefined ? '' : 실행표시(실행)}${통과못한다른케이스(전부, 줄.tc_id)}`,
+      });
+    });
   }
   const 해결 = await 해결번호(줄, 부르기);
   if (해결 === '다시') return;

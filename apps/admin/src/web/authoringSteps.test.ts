@@ -80,10 +80,17 @@ describe('남은 단계 · N / M 단계', () => {
     expect(탐색?.전체).toBe(시작?.전체);
   });
 
-  it('앱 작성은 앱 배우기 · 앱 탐색 · 기획서 맞대기가 남은 것에 있다 (LEFT-F1-10)', () => {
+  it('앱 작성은 앱 배우기 · 앱 탐색 · 기획서 비교하기가 남은 것에 있다 (LEFT-F1-10)', () => {
     const 판 = 단계판만들기([{ name: '앱 배우기', sec: 30 }], 'APP');
-    expect(판?.남은.slice(0, 4)).toEqual(['자료 읽기', '표준 기획서로 옮기기', '앱 탐색', '기획서 맞대기']);
+    expect(판?.남은.slice(0, 4)).toEqual(['자료 읽기', '표준 기획서로 옮기기', '앱 탐색', '기획서 비교하기']);
     expect(판?.남은).toContain('폰에서 돌려 보기');
+  });
+
+  it('옛 표지 기획서 맞대기로 남은 기록도 기획서 비교하기와 같은 화면 이름 · 차례로 본다', () => {
+    expect(단계화면찾기('기획서 맞대기', 'ko').이름).toBe('기획서 비교');
+    const 판 = 단계판만들기([{ name: '앱 탐색', sec: 30 }, { name: '기획서 맞대기', sec: 60 }]);
+    expect(판?.남은).not.toContain('기획서 비교하기');
+    expect(판?.남은[0]).toBe('요구별 케이스 목록 쓰기');
   });
 
   it('배울 것이 없어 건너뛴 앞 단계는 뒤 단계가 오면 남은 것에서 빠진다', () => {
@@ -92,15 +99,17 @@ describe('남은 단계 · N / M 단계', () => {
     expect(판?.남은[0]).toBe('표준 기획서로 옮기기');
   });
 
-  it('fun QA 는 지표를 정한 뒤 게임플레이 · 리포트가 남는다', () => {
-    const 판 = 단계판만들기([{ name: '(첫 표지 전)', sec: 30 }, { name: 'fun QA 작성', sec: 300 }], 'FUNQA');
-    expect(판?.남은).toEqual(['게임플레이', 'fun QA 리포트']);
+  it('fun QA 는 엔진을 설계한 뒤 규칙 확인 · 시뮬레이션 · 실제 플레이 · 리포트가 남는다. 규칙 확인 뒤에는 시뮬레이션부터 남는다', () => {
+    const 판 = 단계판만들기([{ name: '(첫 표지 전)', sec: 30 }, { name: 'fun QA 엔진 설계', sec: 300 }], 'FUNQA');
+    expect(판?.남은).toEqual(['fun QA 규칙 확인', 'fun QA 시뮬레이션', 'fun QA 실제 플레이', 'fun QA 리포트']);
+    expect(단계판만들기([{ name: 'fun QA 엔진 설계', sec: 300 }, { name: 'fun QA 규칙 확인', sec: 600 }], 'FUNQA')?.남은).toEqual(['fun QA 시뮬레이션', 'fun QA 실제 플레이', 'fun QA 리포트']);
   });
 
-  it('fun QA 는 게임플레이 뒤에 리포트만 남는다 (LEFT-F1-10)', () => {
-    const 판 = 단계판만들기([{ name: '(첫 표지 전)', sec: 30 }, { name: '게임플레이', sec: 600 }], 'FUNQA');
-    expect(판?.남은).toEqual(['fun QA 리포트']);
-    expect(판?.전체).toBe(3);
+  it('fun QA 는 시뮬레이션 뒤에 실제 플레이 · 리포트가 남고, 실제 플레이 뒤에는 리포트만 남는다 (LEFT-F1-10)', () => {
+    const 판 = 단계판만들기([{ name: '(첫 표지 전)', sec: 30 }, { name: 'fun QA 시뮬레이션', sec: 600 }], 'FUNQA');
+    expect(판?.남은).toEqual(['fun QA 실제 플레이', 'fun QA 리포트']);
+    expect(단계판만들기([{ name: '(첫 표지 전)', sec: 30 }, { name: 'fun QA 실제 플레이', sec: 600 }], 'FUNQA')?.남은).toEqual(['fun QA 리포트']);
+    expect(판?.전체).toBe(4);
   });
 
   it('종류를 모르면 지난 표지로 게임 순서를 쓴다', () => {

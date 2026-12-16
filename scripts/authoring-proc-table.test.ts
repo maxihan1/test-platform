@@ -119,7 +119,7 @@ test(spec, async () => { await verify('옛', true, true); });
 });
 
 describe('절결과 — 빠른 검사 마지막 모드의 연결', () => {
-  it('스위치(AUTHORING_PROCEDURE)를 켜면 바뀐 프로시저 파일을 절과 맞대고, 바뀐 파일을 모르면 경고만 · 끄고 걸린 것이 없으면 줄을 안 낸다', () => {
+  it('스위치(AUTHORING_PROCEDURE)를 켜면 바뀐 프로시저 파일을 절과 비교하고, 바뀐 파일을 모르면 경고만 · 끄고 걸린 것이 없으면 줄을 안 낸다', () => {
     const 트리 = mkdtempSync(join(tmpdir(), 'proc-table-'));
     try {
       mkdirSync(join(트리, 'tests', 'xq'), { recursive: true });

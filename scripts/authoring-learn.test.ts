@@ -219,7 +219,7 @@ describe('학습하기 — 세션을 잇는다', () => {
     expect(다.거리들.map((x) => x.시험 === true)).toEqual([false, true]);
   });
 
-  it('게임 배우기가 끝나면 깰 곳이 남아도 게임플레이 없이 시험으로 간다 — 스테이지 깨기는 fun QA 몫이다 · PR 머리에 게임플레이 줄이 없다', async () => {
+  it('게임 배우기가 끝나면 깰 곳이 남아도 게임플레이 없이 시험으로 간다 — PR 머리에 게임플레이 줄이 없다', async () => {
     const 결과 = { 주소: 'ResultText', 깸: '승 리', 짐: '패 배' };
     const 곳 = { kind: 'STAGE', key: 'stage:첫 맵', name: '첫 맵', learned: { text: 'ㄱ', belief: 'SEEN', data: { 상태: '가봄', 결과, 안옮김: '진행 기록' } } };
     const 계획 = { kind: 'TRIAL', key: 'trial:첫 맵', name: '모서리판', learned: { text: 'ㄱ', belief: 'GUESS', data: { 곳: 'stage:첫 맵' } } };
@@ -233,37 +233,6 @@ describe('학습하기 — 세션을 잇는다', () => {
     expect(거리들.map((x) => (x.시험 === true ? '시험' : (x.단계 ?? '배우기')))).toEqual(['배우기', '시험']);
     expect(vi.mocked(o.알린다).mock.calls.map((c) => c[0]).join('\n')).not.toContain('못 깬 곳');
     expect((await 학습끝줄(통로, 자료, [])).join('\n')).not.toContain('게임플레이:');
-  });
-
-  it('fun QA 는 배울 것이 없어도 지표를 정하는 세션 한 번 뒤 게임플레이로 돌고, 깰 곳을 다 깨면 시험 없이 끝난다 — 정리 · 지도에 남길 것은 안 준다', async () => {
-    const 결과 = { 주소: 'ResultText', 깸: '승 리', 짐: '패 배' };
-    const 곳 = { kind: 'STAGE', key: 'stage:첫 맵', name: '첫 맵', learned: { text: 'ㄱ', belief: 'SEEN', data: { 상태: '가봄', 결과, 안옮김: '진행 기록' } } };
-    const 계획 = { kind: 'TRIAL', key: 'trial:첫 맵', name: '모서리판', learned: { text: 'ㄱ', belief: 'GUESS', data: { 곳: 'stage:첫 맵' } } };
-    const 판 = (n: number, 글: string): undefined => {
-      mkdirSync(join(자료, 'game-play'), { recursive: true });
-      쓰기(`game-play/2026112600000000${n}-판.json`, { 값기록: { 계획: 'trial:첫 맵', 볼값: [], 간격ms: 2000, 때: [], 어긋남: null, 화면다름: [] }, 끝글: [{ 주소: 'ResultText', 경로: '/C/ResultText', 글 }] });
-    };
-    const { o, 거리들 } = 손([() => undefined, () => (적기(곳, 계획), 판(1, '패 배')), () => 판(2, '승 리')], { 펀QA: true, 지표: { 글: () => '지표 정하기', 걸림: () => [] } });
-    await 학습하기(o);
-    expect(vi.mocked(o.한번).mock.calls.map((c) => c[3] === true)).toEqual([false, false, true]);
-    expect(vi.mocked(o.한번).mock.calls[0]?.[0]()).toBe('지표 정하기');
-    expect(거리들).toMatchObject([{ 단계: '게임플레이', 펀QA: true, 정리: [], 필드: 0, 차례: 2 }]);
-    expect(vi.mocked(o.한번).mock.calls[2]?.[0]()).not.toContain('덜 봄');
-    expect(vi.mocked(o.알린다).mock.calls.map((c) => c[0]).join('\n')).toContain('게임플레이를 끝낸다 — 남은 것이 없다 · 리포트를 쓴다');
-    expect(읽기('game-learn.json')).toMatchObject({ 끝: true, 단계: '게임플레이' });
-    expect(읽기('game-learn.json')).not.toHaveProperty('시험');
-  });
-
-  it('fun QA 지표 세션이 틀린 채 끝내면 같은 대화로 한 번 되묻고, 그래도 남으면 알리고 플레이한다. 이어받은 실행은 지표 세션을 건너뛴다', async () => {
-    const 걸림 = vi.fn().mockReturnValueOnce(['번호 형태']).mockReturnValue(['스테이지 없음']);
-    const { o } = 손([() => undefined, () => undefined, 그만], { 펀QA: true, 지표: { 글: () => '지표 정하기', 걸림 } });
-    await 학습하기(o);
-    expect(vi.mocked(o.한번).mock.calls.slice(0, 2).map((c) => [c[0](), c[3] === true])).toEqual([['지표 정하기', false], [expect.stringContaining('번호 형태'), true]]);
-    expect(vi.mocked(o.알린다).mock.calls.map((c) => c[0]).join('\n')).toContain('fun QA 지표가 틀린 채 플레이로 간다 — 스테이지 없음');
-    쓰기('game-learn.json', { 쓴ms: 분, 세션: 1, 끝: false, 열쇠: [] });
-    const 이어 = 손([그만], { 펀QA: true, 지표: { 글: () => '지표 정하기', 걸림: () => [] } }).o;
-    await 학습하기(이어);
-    expect(vi.mocked(이어.한번).mock.calls.map((c) => c[0]())).not.toContain('지표 정하기');
   });
 
   it('시험(예측 하나 — 첫 판 10분에 5분) · 틀린 줄 다시 배우기(15분)는 에이전트만 아는 시간이다', async () => {
@@ -760,14 +729,6 @@ describe('학습프롬프트', () => {
     expect(학습프롬프트(재료, { 배울것, 남은분: 30, 놓음: true, 못올림: [], 부분: false, 차례: 1 })).not.toContain('남긴 쪽지');
   });
 
-  it('fun QA 게임플레이 — 판이 리포트 재료라는 말과 잴 거리(영역 funqa)를 싣는다. 보통 게임플레이에는 없다', () => {
-    const 놀이 = { 배울것, 남은분: 0, 놓음: true, 못올림: [], 부분: false, 차례: 1, 단계: '게임플레이' as const };
-    expect(학습프롬프트(재료, { ...놀이, 펀QA: true })).toContain('이번 작성은 fun QA 다');
-    expect(학습프롬프트(재료, { ...놀이, 펀QA: true })).not.toContain('판 해 보고 못 깨면 다음 맵을 해 본다');
-    expect(학습프롬프트(재료, { ...놀이, 펀QA: true })).toContain('`data.영역` 이 `funqa`');
-    expect(학습프롬프트(재료, 놀이)).not.toContain('fun QA 다');
-  });
-
   it('이어진 세션 — 앞 세션의 대화가 없다고 알리고 쥔 디바이스를 다시 잡지 않게 하며 못 올린 것부터 고치게 한다', () => {
     const 글 = 학습프롬프트({ ...재료, 항목수: 3 }, { 배울것, 남은분: 20, 놓음: false, 못올림: ['elements.0.key 가 틀렸다'], 부분: false, 차례: 2 });
     expect(글).toContain('앞 세션의 대화는 없다');
@@ -788,7 +749,7 @@ describe('학습프롬프트', () => {
     expect(글).toContain('[단계] 게임플레이');
     expect(글).not.toContain('[단계] 게임 배우기');
     expect(글).toContain('`data.쓸것`(그 곳 맵 정보 하나 이상)');
-    expect(글).toContain(`${넘김판}판 해 보고 못 깨면 다음 맵을 해 본다 — 그 곳은 미클리어로 남는다. 다만 fun QA 에서는 학습 · 측정 모두 열 판 · 맞추기 판 2판 · 시뮬레이션상 불가 상한 없이 계속 플레이한다(웨이브 넘기기 · 게임 함수 부르기는 이 단계에서 거절된다`); expect(글).not.toContain('정보 모으기를 한 번'); expect(글).not.toContain('50판');
+    expect(글).toContain(`${넘김판}판 해 보고 못 깨면 다음 맵을 해 본다 — 그 곳은 미클리어로 남는다. 웨이브 넘기기 · 게임 함수 부르기는 이 단계에서 거절된다`); expect(글).not.toContain('정보 모으기를 한 번'); expect(글).not.toContain('50판');
     expect(글).toContain('깰 곳마다 깨거나 못깸으로 적을 때까지');
     expect(글).not.toContain('튜토리얼 끝까지');
   });

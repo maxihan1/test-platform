@@ -12,7 +12,7 @@ export interface 제목재료 {
   origin: 시작방식;
   rerunOf?: number;
   /** 빌드로 시작한 실행만 — 제목 머리에 빌드 번호와 스모크를 단다 */
-  build?: { no: string; stage: 'SMOKE' | 'FULL' };
+  build?: { no: string; stage: 'SMOKE' | 'FULL' | 'RECHECK' };
   /** 정기 실행 세트가 만든 실행만 — 「정기 · 」 뒤에 세트 이름을 끼운다 (도메인/정기실행 §3.16 「실행 만들기」) */
   setName?: string;
   kind: 케이스종류;

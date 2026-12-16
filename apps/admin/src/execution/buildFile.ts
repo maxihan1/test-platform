@@ -186,11 +186,20 @@ async function 깔빌드(serviceId: number, env: string, 고정?: number): Promi
  */
 export async function 깔앱(serviceId: number, env: string, appPath: string | null, 고정?: number): Promise<{ 링크: string | null; buildNo: string | null }> {
   const 빌드 = await 깔빌드(serviceId, env, 고정);
-  if (빌드?.appUrl != null) return { 링크: 빌드.appUrl, buildNo: 빌드.buildNo };
-  if (빌드?.hasFile !== true) return { 링크: appPath, buildNo: null };
+  const 링크 = 빌드링크(빌드, appPath);
+  return { 링크, buildNo: 빌드?.appUrl != null || 빌드?.hasFile === true ? 빌드.buildNo : null };
+}
+
+/**
+ * 이미 고른 빌드의 설치 주소 — 회사 저장소 주소 · 올린 파일의 서명 주소, 빌드가 없으면 app_path. 기기 성능 · 호환성처럼 빌드를 시작 때 고정하고
+ * 디바이스를 할당할 때마다 서명 주소를 새로 만드는 쪽이 쓴다. 서명 주소를 못 만들면 던진다(깔앱파일과 같은 이유)
+ */
+export function 빌드링크(빌드: 빌드행 | null, appPath: string | null): string | null {
+  if (빌드?.appUrl != null) return 빌드.appUrl;
+  if (빌드?.hasFile !== true) return appPath;
   const 주소 = 서명주소(빌드.id);
-  if (주소 === null) throw new Error(`${env} 줄의 최신 빌드 ${빌드.buildNo} 를 받을 주소를 못 만들었다 — PLATFORM_PUBLIC_URL 을 채운다`);
-  return { 링크: 주소, buildNo: 빌드.buildNo };
+  if (주소 === null) throw new Error(`빌드 ${빌드.buildNo} 를 받을 주소를 못 만들었다 — PLATFORM_PUBLIC_URL 을 채운다`);
+  return 주소;
 }
 
 /**
@@ -210,7 +219,10 @@ export async function 깔앞앱파일(serviceId: number, env: string): Promise<s
   return 앞?.hasFile === true ? 서명주소(앞.id) : null;
 }
 
-/** 줄마다 최근 보관개수만 남기고 파일과 행을 지운다. 도는 실행이 쥔 빌드는 남긴다 — 그 실행이 끝까지 그 빌드를 깐다 */
+/**
+ * 줄마다 최근 보관개수만 남기고 파일과 행을 지운다. 도는 실행이 쥔 빌드는 남긴다 — 그 실행이 끝까지 그 빌드를 깐다.
+ * 기기 성능 · 호환성 실행은 build_id 없이 시작 때 그 줄 최신 빌드를 고정한다 — 그 줄에서 도는 동안은 시작 전에 올린 빌드를 다 남긴다(어느 것을 쥐었는지 표에 없어서다)
+ */
 export async function 오래된빌드치우기(serviceId: number, env: string): Promise<void> {
   const pool = await db();
   const r = await pool.query<{ id: string; file_path: string | null }>(
@@ -218,6 +230,8 @@ export async function 오래된빌드치우기(serviceId: number, env: string): 
       WHERE b.service_id = $1 AND b.env = $2
         AND b.id NOT IN (SELECT id FROM app_build WHERE service_id = $1 AND env = $2 ORDER BY uploaded_at DESC, id DESC LIMIT $3)
         AND NOT EXISTS (SELECT 1 FROM test_run t WHERE t.build_id = b.id AND t.status = 'RUNNING')
+        AND NOT EXISTS (SELECT 1 FROM perf_run p WHERE p.service_id = b.service_id AND p.env = b.env AND p.status = 'RUNNING' AND p.started_at >= b.uploaded_at)
+        AND NOT EXISTS (SELECT 1 FROM test_run t WHERE t.compat_set_id IS NOT NULL AND t.service_id = b.service_id AND t.env = b.env AND t.status = 'RUNNING' AND t.started_at >= b.uploaded_at)
       RETURNING b.id, b.file_path`,
     [serviceId, env, 보관개수],
   );

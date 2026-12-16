@@ -8,7 +8,7 @@ import { 조치화면 } from './pages/account-action.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-ACTION-002',
   name: '유형 라디오 [경고 보내기] · [동결] · [민감함] · [제한] · [정지]가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

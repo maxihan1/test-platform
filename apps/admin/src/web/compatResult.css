@@ -76,6 +76,10 @@
   text-align: left;
 }
 
+.cr-more {
+  margin-top: 10px;
+}
+
 /* 휴대폰에서 가로로 밀어도 화면 이름 열은 남는다 (§8.17 「휴대폰」) */
 .cr-mx tbody th,
 .cr-mx thead th:first-child {
@@ -164,23 +168,211 @@
   margin: 0;
 }
 
-.cr-cards {
-  display: grid;
-  gap: 14px;
-  margin-bottom: 10px;
-}
-
-.cr-card {
+/* ④ 판정 화면 — 왼쪽 의심 카드 목록, 오른쪽 고른 카드 하나를 크게. 화면 비교 검토 도구(Chromatic · Percy)의 짜임이다 (2026-12-08 CUX) */
+.rv-sum {
   display: flex;
-  gap: 14px;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 32px;
 }
 
-.cr-card-body {
+.rv-sum-main {
   display: grid;
-  gap: 6px;
-  min-width: 0;
+  gap: 8px;
+  flex: 1 1 320px;
+}
+
+.rv-sum-main b {
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+
+.rv-sum-main span {
+  color: var(--ink-muted);
   font-size: 13px;
+}
+
+.rv-sum-side {
+  display: flex;
+  gap: 28px;
+  margin: 0;
+}
+
+.rv-sum-side div {
+  display: grid;
+  gap: 2px;
+}
+
+.rv-sum-side dt {
+  color: var(--ink-faint);
+  font-size: 12px;
+}
+
+.rv-sum-side dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.rv-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.rv {
+  display: grid;
+  grid-template-columns: minmax(230px, 300px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+/* 목록은 따라 내려온다 — 큰 그림을 보면서 다음 카드를 고른다 */
+.rv-list {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.rv-group h3 {
+  margin: 0;
+  padding: 12px 14px 4px;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.rv-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rv-group button {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 8px 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rv-group button:hover {
+  background: var(--well);
+}
+
+.rv-group button[aria-current='true'] {
+  background: var(--well);
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+
+.rv-item {
+  display: grid;
+  min-width: 0;
+}
+
+.rv-item span {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 판정 전 점은 빈 동그라미, 결함 확정만 판정 색이다 (§8.17 ③ "의심은 판정 전이라 잉크") */
+.rv-dot {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--ink-faint);
+  border-radius: 50%;
+}
+
+.rv-dot.confirmed {
+  border-color: var(--fail-text);
+  background: var(--fail-text);
+}
+
+.rv-dot.not_defect {
+  background: var(--ink-faint);
+}
+
+.rv-state {
+  color: var(--ink-faint);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.rv-detail {
+  display: grid;
+  gap: 14px;
+}
+
+.rv-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.rv-nav {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.rv-flip {
+  margin: 0;
+}
+
+.rv-shots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.rv-shots .cr-shot {
+  width: 300px;
+  max-width: 100%;
+}
+
+/* PC 는 한 장을 판정 화면 폭만큼 크게 두고 설명은 아래로 내려간다 */
+.rv-shots.wide .cr-shot {
+  flex: 0 0 100%;
+  width: 100%;
+  max-width: 1000px;
+}
+
+.rv-body {
+  display: grid;
+  flex: 1 1 280px;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.rv-body p {
+  margin: 0;
+}
+
+.rv-keys {
+  font-size: 12px;
 }
 
 .cr-kind {
@@ -190,6 +382,7 @@
 .cr-verdicts {
   display: flex;
   gap: 8px;
+  margin-top: 6px;
 }
 
 .cr-verdicts .btn[aria-pressed='true'] {
@@ -214,6 +407,12 @@
   display: block;
 }
 
+.cr-names {
+  display: block;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+
 /* ⑤ 실행 기록 — 줄 어디를 눌러도 결과로 간다 */
 .cr-row {
   cursor: pointer;
@@ -227,13 +426,34 @@
   text-align: right;
 }
 
+/* 좁으면 목록이 위로 올라가고 짧게 접힌다 — 큰 그림이 먼저 보이도록 목록 높이를 줄인다 */
+@media (max-width: 980px) {
+  .rv {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rv-list {
+    position: static;
+    max-height: 220px;
+  }
+}
+
 @media (max-width: 720px) {
   .cr-sums {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .cr-card {
-    flex-direction: column;
+  .rv-sum-side {
+    gap: 20px;
+  }
+
+  .rv-shots .cr-shot {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .rv-body {
+    flex-basis: 100%;
   }
 
   .cr-line {

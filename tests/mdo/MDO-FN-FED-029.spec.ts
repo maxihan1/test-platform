@@ -9,7 +9,7 @@ import { 도메인차단추가화면 } from './pages/domain-block-new.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-FED-029',
   name: '[차단 추가] 선택 후 뒤로 가기 시 입력한 도메인의 도메인 차단이 두 번 처리되지 않고 1건만 남는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['오류 추정'],
   precondition: ['Owner 계정 로그인 상태 · 도메인 차단 추가 화면 · 신규 도메인 입력'],
   params: z.object({

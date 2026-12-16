@@ -1,6 +1,8 @@
 // fun QA 리포트(끝내기 result.funQa)의 모양 검사 — 서버 끝내기 · 리포트 읽기 · 작성 에이전트가 같은 함수를 쓴다 (SPEC 도메인/작성 §7 finish · 도메인/게임 §3.10 결정 42)
 // DB · 서버 틀을 import 하지 않는다 — 에이전트가 올리기 전에 같은 검사로 보고, 틀리면 그 까닭으로 AI 에게 다시 묻는다
 
+import { type 시뮬상세, 시뮬검사 } from './funQaSim.js';
+
 export interface 리포트막대 {
   label: string;
   value: number;
@@ -20,6 +22,10 @@ export interface 리포트스테이지 {
   cleared: number;
   line?: string;
   note?: string;
+  /** 맵의 기획 난이도(지도 글의 괄호 마지막 조각) — 난이도 곡선의 띠. 시뮬 리포트만 (결정 47 · 2026-12-08 사용자) */
+  level?: string;
+  /** 요구 전력(Required Power) — 이 칸을 클리어하는 가장 작은 설치물 발사 속도 배수, 128× 로도 못 하면 null. 시뮬한 칸만 있다 */
+  power?: number | null;
 }
 
 export interface 리포트항목 {
@@ -44,6 +50,8 @@ export interface 펀QA리포트 {
   build?: string;
   stages: 리포트스테이지[];
   items: 리포트항목[];
+  /** 시뮬 리포트(결정 47)의 상세 — [fun QA] 화면이 시안대로 그린다. 옛 AI 플레이 리포트에는 없다 (funQaSim.ts) */
+  sim?: 시뮬상세;
 }
 
 // 상한은 명세 §7 finish 줄과 같다 — 무엇을 잴지는 AI 가 정하고 서버는 모양만 본다
@@ -80,19 +88,21 @@ function 로그검사(v: unknown): string | null {
 export function 리포트검사(v: unknown, 접두사?: string): { 리포트: 펀QA리포트 } | { 까닭: string } {
   const 틀림 = (까닭: string) => ({ 까닭 });
   if (!객체인가(v)) return 틀림('리포트는 JSON 객체다');
-  const 남 = 키만(v, ['summary', 'caveat', 'build', 'stages', 'items']);
+  const 남 = 키만(v, ['summary', 'caveat', 'build', 'stages', 'items', 'sim']);
   if (남 !== null) return 틀림(`모르는 칸 ${남}`);
   if (!글인가(v.summary, 상한.요약)) return 틀림(`summary 는 1~${상한.요약}자다`);
   if (!없거나글(v.caveat, 1000) || !없거나글(v.build, 100)) return 틀림('caveat 는 ~1000자 · build 는 ~100자다');
   if (!Array.isArray(v.stages) || v.stages.length === 0 || v.stages.length > 상한.스테이지) return 틀림(`stages 는 1~${상한.스테이지}개다`);
   const 곳 = new Set<string>();
   for (const x of v.stages) {
-    if (!객체인가(x) || 키만(x, ['key', 'name', 'plays', 'cleared', 'line', 'note']) !== null) return 틀림('stages 줄의 칸은 key · name · plays · cleared · line · note 뿐이다');
+    if (!객체인가(x) || 키만(x, ['key', 'name', 'plays', 'cleared', 'line', 'note', 'level', 'power']) !== null) return 틀림('stages 줄의 칸은 key · name · plays · cleared · line · note · level · power 뿐이다');
     if (!글인가(x.key, 100) || 곳.has(x.key)) return 틀림(`stages 의 key 는 1~100자이고 겹치지 않는다(${String(x.key)})`);
     곳.add(x.key);
     if (!글인가(x.name, 200)) return 틀림(`stages ${x.key} 의 name 은 1~200자다`);
     if (!정수인가(x.plays, 0) || !정수인가(x.cleared, 0) || x.cleared > x.plays) return 틀림(`stages ${x.key} 의 plays · cleared 는 0 이상 정수이고 cleared ≤ plays 다`);
     if (!없거나글(x.line, 300) || !없거나글(x.note, 300)) return 틀림(`stages ${x.key} 의 line · note 는 ~300자다`);
+    if (!없거나글(x.level, 20)) return 틀림(`stages ${x.key} 의 level 은 1~20자다`);
+    if (x.power !== undefined && x.power !== null && !(typeof x.power === 'number' && Number.isFinite(x.power) && x.power > 0)) return 틀림(`stages ${x.key} 의 power 는 0 보다 큰 수이거나 null 이다`);
   }
   if (!Array.isArray(v.items) || v.items.length > 상한.항목) return 틀림(`items 는 0~${상한.항목}개다`);
   const 번호 = new Set<string>();
@@ -117,6 +127,16 @@ export function 리포트검사(v: unknown, 접두사?: string): { 리포트: �
       if (왜 !== null) return 틀림(`${it.id} — ${왜}`);
     }
   }
+  if (v.sim !== undefined) {
+    const 왜 = 시뮬검사(v.sim, 곳);
+    if (왜 !== null) return 틀림(왜);
+    // 몬테카를로가 있는 칸은 클리어 매트릭스 · 난이도 곡선이 읽는 stages 숫자가 그 회차 수여야 한다 — 둘이 다르면 화면마다 클리어율이 갈린다
+    const 줄 = new Map((v.stages as { key: string; plays: number; cleared: number }[]).map((x) => [x.key, x]));
+    for (const c of (v.sim as 시뮬상세).cells) {
+      const s = 줄.get(c.stage)!;
+      if (c.mc !== undefined && (s.plays !== c.mc.runs || s.cleared !== c.mc.wins)) return 틀림(`stages ${c.stage} 의 plays · cleared 는 sim 의 mc.runs · mc.wins 와 같다`);
+    }
+  }
   const 크기 = new TextEncoder().encode(JSON.stringify(v)).length;
   if (크기 > 리포트바이트상한) return 틀림(`리포트가 ${크기}바이트다 — ${리포트바이트상한}바이트까지다(log 줄을 줄인다)`);
   return { 리포트: v as unknown as 펀QA리포트 };
@@ -127,6 +147,15 @@ export function 저장된리포트(result: unknown, 접두사?: string): 펀QA�
   const v = typeof result === 'object' && result !== null ? (result as { funQa?: unknown }).funQa : undefined;
   const 읽음 = 리포트검사(v, 접두사);
   return '리포트' in 읽음 ? 읽음.리포트 : null;
+}
+
+/** 시뮬레이션 근거 — 리포트 summary 첫 문장(scripts/authoring-funqa-report.ts 근거)과 같은 기준. 대시보드 카드가 요약과 다른 말을 하지 않게 (LEFT-F1-95 · 2026-12-14 사용자)
+ *  map: 규칙 확인 결과(sim.learn) 없음 · rules: 있지만 몬테카를로 없음 · skill: 둘 다 있음.
+ *  sim 이 없으면(크기 상한 · 검사로 상세를 뺀 리포트 — authoring-funqa-report.ts 상한맞추기 · 상세) 코드가 쓴 summary 첫 문장의 근거 문구로 읽는다 */
+export type 시뮬근거 = 'map' | 'rules' | 'skill';
+export function 시뮬근거읽기(r: 펀QA리포트): 시뮬근거 {
+  if (r.sim === undefined) return r.summary.includes('측정한 도우미 실력으로') ? 'skill' : r.summary.includes('지도 값과 게임 규칙으로') ? 'rules' : 'map';
+  return r.sim.learn === undefined ? 'map' : r.sim.cells.some((c) => c.mc !== undefined) ? 'skill' : 'rules';
 }
 
 /** params 가 fun QA 요청인가 — 요청 · 제출 · 열린 작성 · 끝내기가 같은 뜻으로 읽는다 */

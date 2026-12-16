@@ -1,8 +1,10 @@
 // QA 리포트 첫 장을 글 덩이(제목 · 문단 · 표)로 짓는다 — HTML · PDF(qaReportHtml.ts)와 워드(qaReportDocx.ts)가 같은 글을 그린다 (도메인/리포팅 §3.17 「첫 장 — 시안 B 차례」)
 // 빈 값을 무엇으로 적을지(「비교할 이전 빌드 없음」 · 「Issue Bunker 미연결」 …)는 여기 한 곳에서 정한다. 형식마다 따로 정하면 HTML 과 워드가 다른 말을 한다
 
+import { PC디바이스글 } from '../execution/pcPlatform.js';
 import { 한국시각 } from '../kst.js';
 import type { SecRow } from '../perf/judge.js';
+import type { 곡선칸 } from './difficultyCurve.js';
 import type { 실패유형 } from './failureType.js';
 import type { 리포트응답 } from './qaReportDoc.js';
 import type { 까닭, 테스트줄 } from './qaReportChanges.js';
@@ -21,7 +23,7 @@ export interface 표줄 {
 }
 
 export type 덩이 =
-  /** 상자 — 남은 리스크는 AI 상자, 승인은 점선 상자로 절 몸을 감싼다(HTML). 접기 — HTML 응답만 절을 접어 두고 머리에 요약(건수)을 단다(PDF · 워드는 다 펼친다) */
+  /** 상자 — 남은 리스크는 AI 상자, 승인은 점선 상자로 절 몸을 감싼다(HTML). 접기 — HTML 응답만 제목 옆에 요약(건수)을 단다. 절은 펼쳐 두고 긴 표만 앞 10줄을 보인다(PDF · 워드는 요약 없이 다 펼친다) */
   | { 꼴: '절'; 글: string; 상자?: 'AI' | '승인'; 접기?: { 요약: string } }
   | { 꼴: '소절'; 글: string }
   /** 「비기능 검증」 구분 머리 — 기능 구획과 비기능 구획 사이 띠 */
@@ -41,13 +43,15 @@ export type 덩이 =
   | { 꼴: '흐름'; 단계: { 글: string; 판정: string }[] }
   /** 성능 시간대별 추이 — HTML · PDF 는 성능 PDF 와 같은 그림, 워드는 그림 대신 안내 한 줄 */
   | { 꼴: '추이'; rows: SecRow[] }
+  /** fun QA 난이도 곡선 — HTML · PDF 는 SVG 그림, 워드는 그림 대신 안내 한 줄 (difficultyCurve.ts) */
+  | { 꼴: '난이도곡선'; stages: 곡선칸[] }
   /** 구획 안의 AI 글 상자(fun QA 요약) — 절 전체를 감싸는 상자와 달리 글 몇 줄만 감싼다. 워드는 글만 */
   | { 꼴: 'AI상자'; 글들: { 글: string; 결?: '흐림' | '머리' }[] };
 
 /** 문서 안 시각은 한 꼴이다 — 받는 사람이 어디서 열어도 한국 시간으로 적는다 (저장은 UTC) */
 export const 시각 = 한국시각;
 
-export const 디바이스이름: Record<string, string> = { desktop: 'PC', mobile: '모바일', android: 'Android 앱' };
+export const 디바이스이름: Record<string, string> = { desktop: 'PC', mobile: '모바일', android: 'Android 앱', ...PC디바이스글 };
 
 // 대시보드 「실패 유형」 이름(web/DashboardTypes.tsx 실패유형이름)과 같은 글자다 — 서버가 화면 모듈을 부르지 않게 옮겨 적었다
 const 원인이름: Record<실패유형 | 'stopped' | 'blocked' | 'unread' | 'prepFailed', string> = {
@@ -71,6 +75,7 @@ export const 빈글 = {
   AI분석없음: 'AI 분석이 아직 없습니다',
   추이숫자없음: '숫자가 없습니다',
   추이워드: '시간대별 추이 그림은 PDF 에 있습니다',
+  곡선워드: '난이도 곡선 그림은 PDF 에 있습니다',
   오류종류없음: '신규 · 증가 · 재발 오류 없음',
   변화없음: '신규 · 증가 · 재발 없음',
   AI요약없음: 'AI 요약 없음',
@@ -153,7 +158,7 @@ function 변경요약(c: NonNullable<첫장['changes']>): string {
       // 본문은 배포가 없으면 이슈 표를 안 그린다 — 머리도 같이 안 센다
       건('이슈', c.product.linked && c.product.deploys.length > 0 ? c.product.issues.length : 0),
       건('요구사항', q === null ? 0 : q.added.length + q.changed.length + q.removed.length),
-      // 기대 결과 변경은 접혀 있어도 먼저 봐야 할 줄이다 — 케이스 건수 뒤에 따로 단다
+      // 기대 결과 변경은 먼저 봐야 할 줄이라 케이스 건수 뒤에 따로 단다
       건('케이스', t === null ? 0 : t.modified.length + (t.flowChanged?.length ?? 0) + t.added.length + t.removed.length, 기대 > 0 ? ` (기대 결과 변경 ${기대})` : ''),
       건('사람 확인', c.confirmed.length),
     ],
@@ -165,7 +170,7 @@ function 변경사항(s: 첫장): 덩이[] {
   const c = s.changes;
   // 빌드 없는 리포트는 견줄 빌드가 없어 절을 통째로 그리지 않는다 (§3.17 「변경 사항」)
   if (c === null) return [];
-  // 표가 길어 아래 절(실패 분류 · 남은 리스크 · 승인)이 멀어진다 — 화면에서는 접어 두고 필요할 때 편다
+  // 표가 길면 아래 절(실패 분류 · 남은 리스크 · 승인)이 멀어진다. HTML 은 표마다 앞 10줄만 보이고 제목 옆에 건수를 단다 (§3.17)
   const 덩이들: 덩이[] = [{ 꼴: '절', 글: '변경 사항', 접기: { 요약: 변경요약(c) } }, { 꼴: '소절', 글: '제품' }];
   const p = c.product;
   if (!p.linked) 덩이들.push({ 꼴: '글', 글: 'Issue Bunker 미연결' });

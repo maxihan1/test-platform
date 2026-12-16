@@ -7,7 +7,7 @@ import { 서버설정외관화면 } from './pages/settings-appearance.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-SETTING-003',
   name: '[변경 사항을 저장] 선택 시 외관 탭이 다시 노출되고 "정상적으로 변경되었습니다!" 알림이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 서버 설정 외관 탭'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

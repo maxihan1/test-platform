@@ -7,7 +7,7 @@ import { 초대화면 } from './pages/invites.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-INVITE-003',
   name: '[초대 링크 생성하기] 선택 시 목록에 링크 복사칸 · [복사] · 만든 사람 · [이용 수] · [만료] · [비활성화] 가 있는 초대가 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 초대 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

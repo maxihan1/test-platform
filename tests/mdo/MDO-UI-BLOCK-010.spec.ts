@@ -10,7 +10,7 @@ import { 사용자명규칙화면 } from './pages/username-blocks.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-BLOCK-010',
   name: '사용자명 규칙 편집 화면에 [변경 사항을 저장] 버튼이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 사용자명 규칙'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

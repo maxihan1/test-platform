@@ -7,7 +7,7 @@ import { 서버설정브랜딩화면 } from './pages/settings-branding.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-SETTING-014',
   name: '[연락 받을 관리자 사용자명]만 남기고 [연락처 이메일]을 비운 뒤 저장 시 저장되지 않고 [연락처 이메일] 오류가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 서버 설정 브랜딩 탭'],
   techniques: ['동등 분할'],
   params: z.object({

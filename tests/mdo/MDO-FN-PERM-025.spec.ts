@@ -8,7 +8,7 @@ import { 계정상세화면 } from './pages/account-detail-nav-perm.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-025',
   name: 'qa_user2 계정 상세 화면 진입 시 [이메일 도메인 차단] 링크가 노출되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

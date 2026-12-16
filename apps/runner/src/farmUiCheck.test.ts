@@ -72,16 +72,51 @@ describe('점검결과를기다린다', () => {
     expect(부른곳.filter((u) => u === 목록주소)).toHaveLength(2);
   });
 
-  it('세션이 아직 안 닫혀 ready 가 false 면 점검 중과 같다', async () => {
+  it('세션이 아직 안 닫혀 ready 가 false 면 점검 중과 같다 · 목록에 점검 파일이 없으면 읽지 않는다', async () => {
     vi.useFakeTimers();
-    목록 = { ...목록, ready: false };
+    목록 = { ready: false, files: [] };
     const 끝 = 점검결과를기다린다(폴더, 팜, 'sess-1', undefined, Date.now());
     await vi.advanceTimersByTimeAsync(0);
     expect(부른곳.some((u) => u.endsWith('/ui-check.json'))).toBe(false);
+    expect(existsSync(둔곳('ui-check.json'))).toBe(false);
+    목록 = { ready: true, files: [파일('ui-check.json'), 파일('ui-001.png')] };
+    await vi.advanceTimersByTimeAsync(다시_ms);
+    await 끝;
+    expect(existsSync(둔곳('ui-check.json'))).toBe(true);
+  });
+
+  it('점검 중이면 ready 가 false 여도 점검 파일을 읽어 화면 줄 수만 progress 파일에 남긴다', async () => {
+    vi.useFakeTimers();
+    목록 = { ...목록, ready: false };
+    점검 = { status: 'checking', screens: [{ status: 'skipped' }, { status: 'skipped' }, { status: 'skipped' }] };
+    const 끝 = 점검결과를기다린다(폴더, 팜, 'sess-1', undefined, Date.now());
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.waitFor(() => expect(JSON.parse(readFileSync(둔곳('ui-check.progress.json'), 'utf8'))).toMatchObject({ screens: 3 }));
+    expect(existsSync(둔곳('ui-check.progress.json.part'))).toBe(false);
+    expect(existsSync(둔곳('ui-check.json'))).toBe(false);
+    점검 = 완료;
+    await vi.advanceTimersByTimeAsync(다시_ms);
+    expect(existsSync(둔곳('ui-check.json'))).toBe(false);
     목록 = { ...목록, ready: true };
     await vi.advanceTimersByTimeAsync(다시_ms);
     await 끝;
     expect(existsSync(둔곳('ui-check.json'))).toBe(true);
+  });
+
+  it('의심이 나온 화면 줄의 두 번째 그림(ui-NNN-b.png)도 같이 받는다', async () => {
+    점검 = { status: 'done', screens: [{ file: 'ui-001.png', second: { at: '2026-12-08T00:00:00.300Z', file: 'ui-001-b.png' } }] };
+    목록 = { ready: true, files: [파일('ui-check.json'), 파일('ui-001.png'), 파일('ui-001-b.png')] };
+    vi.stubGlobal('fetch', async (주소: string) => {
+      부른곳.push(주소);
+      if (주소 === 목록주소) return 답(JSON.stringify({ value: 목록 }));
+      if (주소.endsWith('/ui-check.json')) return 답(JSON.stringify(점검));
+      if (주소.endsWith('/ui-001.png')) return 답('PNG');
+      if (주소.endsWith('/ui-001-b.png')) return 답('PNG-B');
+      return 답('', 404);
+    });
+    await 점검결과를기다린다(폴더, 팜, 'sess-1', undefined, Date.now());
+    expect(readFileSync(둔곳('ui-001-b.png'), 'utf8')).toBe('PNG-B');
+    expect(readFileSync(둔곳('ui-001.png'), 'utf8')).toBe('PNG');
   });
 
   it('항목이 끝난 뒤 60분이 지나면 그만 받는다 — 점검 중 파일은 끝까지 안 둔다', async () => {

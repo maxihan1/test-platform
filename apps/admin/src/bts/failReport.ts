@@ -3,22 +3,24 @@
 
 import { setTimeout as 잠깐 } from 'node:timers/promises';
 
-import type { BrowserPlatform } from '@platform/kit';
+import { GAME_ERRORS_FILE, type BrowserPlatform } from '@platform/kit';
+import { PC항목인가 } from '@platform/kit/types';
 import type { Pool } from 'pg';
 
 import { 단위비밀들, 실행단위번호 } from '../execution/execRead.js';
-import { 팜logcat읽기, 팜증적받는중 } from '../execution/farmEvidence.js';
+import { 게임실패파일읽기, 팜logcat읽기, 팜증적받는중 } from '../execution/farmEvidence.js';
 import { trace줄끝 } from '../execution/traceIngest.js';
 import { 종류조건 } from '../execution/runKind.js';
 import { 지금항목 } from '../execution/single.js';
 import { 가린다, 긴것부터, 항목비밀 } from '../execution/trial.js';
 import { 실패카드, type FailureCase, type FailureDevice } from '../reporting/failures.js';
 import { 디바이스순서 } from '../reporting/failuresShape.js';
-import { logcat오류줄, 같은곳에서깨짐, 꼬리표고르기, 또실패댓글, 이슈본문, 이슈제목, 첨부상한, type 실패재료, type 화면재료 } from './failBody.js';
+import { logcat오류줄, 게임오류줄, 같은곳에서깨짐, 꼬리표고르기, 또실패댓글, 이슈본문, 이슈제목, 첨부상한, type 실패재료, type 화면재료 } from './failBody.js';
 import { 재검증실패넘기기 } from './bugfix.js';
 import { 작전미확인인가 } from './gameFixShared.js';
 import { 프로시저재료읽기 } from './failProc.js';
 import { 보낼줄넣기 } from './outbox.js';
+import { 도는상태 } from './testFixIssue.js';
 
 async function db(): Promise<Pool> {
   const { pool } = await import('../db/index.js');
@@ -55,7 +57,10 @@ const 짝SQL = `
   SELECT c.issue_key, c.closed_at IS NULL AS open, c.resolution,
          EXISTS (SELECT 1 FROM authoring_request m JOIN authoring_request d ON d.id = m.source_id
                   WHERE m.service_id = c.service_id AND m.kind = 'MERGE' AND m.status = 'DONE' AND m.finished_at > c.closed_at
-                    AND d.result->'cases' @> jsonb_build_array(jsonb_build_object('tcId', c.tc_id))) AS released
+                    AND d.result->'cases' @> jsonb_build_array(jsonb_build_object('tcId', c.tc_id)))
+         -- 화면이 맞음은 닫힌 뒤 그 케이스의 테스트 수정 줄이 고치지 못하고 끝나도 풀린다 — 못 고친 테스트의 다음 실패를 신규 이슈로 올린다 ("테스트 수정 묶음" 8)
+         OR (c.resolution = 'SCREEN_RIGHT' AND EXISTS (SELECT 1 FROM bts_test_fix f WHERE f.service_id = c.service_id AND f.tc_id = c.tc_id AND f.env = c.env
+                                                         AND f.state IN ('FAILED', 'GAVE_UP', 'FLAKY') AND f.updated_at > c.closed_at)) AS released
     FROM bts_issue_case c
    WHERE c.service_id = $1 AND c.tc_id = $2 AND c.env = $3
    ORDER BY c.closed_at IS NULL DESC, c.closed_at DESC
@@ -88,6 +93,22 @@ async function 기록읽기(pool: Pool, historyId: number): Promise<{ 네트워�
     네트워크: 망.rows.map((r) => `${r.method} ${r.url} → ${r.status === null ? (r.failure ?? '응답 없음') : String(r.status)}`.slice(0, 500)),
     콘솔: 콘솔.rows.map((r) => `[${r.level}] ${r.text}`.slice(0, 500)),
   };
+}
+
+/**
+ * 윈도우 PC 게임 항목의 게임 오류 줄. kit 이 테스트 실행기 응답 전에 파일을 남겨 logcat 처럼 기다리지 않는다.
+ * 파일이나 오류 줄이 없으면 비운다. 못 읽으면 실행의 다른 실패까지 막지 않게 이유를 남기고 본문에 못 읽었다고 적는다
+ */
+async function PC게임로그(platform: string, runId: number, historyId: number, 단위전체: boolean): Promise<Pick<실패재료, '게임로그'>> {
+  if (!PC항목인가(platform)) return {};
+  try {
+    const 글 = await 게임실패파일읽기(runId, (await 실행단위번호(runId, historyId)) ?? historyId, GAME_ERRORS_FILE);
+    const 오류 = 글 === null ? null : 게임오류줄(글);
+    return 오류 === null || 오류.줄.length === 0 ? {} : { 게임로그: { ...오류, 단위전체 } };
+  } catch (err) {
+    console.error(`[bts] 항목 ${String(historyId)} 의 게임 로그를 읽지 못해 없이 올린다: ${err instanceof Error ? err.message : String(err)}`);
+    return { 게임로그: '못읽음' };
+  }
 }
 
 /**
@@ -163,6 +184,8 @@ async function 재료만들기(pool: Pool, 실행: 실행행, 카드실행: numb
     ...첫재료,
     // 웹 항목(실제 폰 Chrome 포함)은 지금 그대로 네트워크 · 콘솔이다
     폰로그: d.platform === 'android' && 마감 !== null ? await 폰로그읽기(d.item.runId, d.item.historyId, 마감) : null,
+    // 「또 실패」 댓글(마감 null)은 로그를 싣지 않아 읽지 않는다
+    ...(마감 === null ? {} : await PC게임로그(d.platform, d.item.runId, d.item.historyId, 프로시저 !== null)),
     // 화면은 hash 주소다. 항목 상세는 실행 번호가 맞아야 찾아(execution/queries.ts findItem) 한 건 실행이 덮은 항목은 그 한 건 실행 번호로 간다
     결과주소: 공개주소 === '' ? null : `${공개주소}/#/runs/${String(d.item.runId)}/items/${String(d.item.historyId)}`,
     // 최근 흐름 맨 앞은 이번 실행이다 — 섞임은 앞 실행들로만 본다(이번 FAIL 을 넣으면 새로 깨진 회귀가 다 흔들림이 된다)
@@ -214,7 +237,7 @@ async function 확인실행케이스(pool: Pool, runId: number, 서비스: numbe
   const 대상 = (await pool.query<{ tc_id: string }>('SELECT tc_id FROM bts_test_fix WHERE rerun_id = $1', [runId])).rows;
   if (대상.length === 0) return new Set();
   const 고치는중 = (
-    await pool.query<{ tc_id: string }>(`SELECT tc_id FROM bts_test_fix WHERE service_id = $1 AND env = $2 AND state IN ('FIXING', 'WAIT_MERGE', 'RERUNNING')`, [서비스, env])
+    await pool.query<{ tc_id: string }>(`SELECT tc_id FROM bts_test_fix WHERE service_id = $1 AND env = $2 AND state = ANY($3)`, [서비스, env, 도는상태])
   ).rows;
   return new Set([...대상, ...고치는중].map((r) => r.tc_id));
 }

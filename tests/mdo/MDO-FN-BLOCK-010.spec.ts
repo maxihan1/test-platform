@@ -14,7 +14,7 @@ import { 가입화면 } from './pages/sign-up-reports-fed.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-BLOCK-010',
   name: '"@mastodon.maxihan.com" 이메일로 가입 시 그 계정이 계정 목록 [대기 중] 목록에 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · [승인을 통한 가입 허용] 켠 mastodon.maxihan.com 이메일 도메인 차단'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

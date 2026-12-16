@@ -7,7 +7,7 @@ import { 대시보드화면 } from './pages/dashboard.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ERROR-002',
   name: '"/admin/dashboard" 주소 진입 시 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['비로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

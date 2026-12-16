@@ -143,6 +143,26 @@ describe('단계 목록', () => {
   });
 });
 
+describe('휴대폰 단계 · 케이스 목록 탭', () => {
+  it('처음은 단계 탭이고 케이스 목록 탭을 누르면 왼쪽 칸이 케이스 목록으로, 다시 단계를 누르면 돌아온다', () => {
+    그린다([줄('A-1', 'run')]);
+    const 탭 = (이름: string) => screen.getByRole('tab', { name: 이름 });
+    const 왼쪽 = () => document.querySelector('.lv-left');
+
+    expect(탭('단계').getAttribute('aria-selected')).toBe('true');
+    expect(탭('케이스 목록').getAttribute('aria-selected')).toBe('false');
+    expect(왼쪽()?.classList.contains('on-cases')).toBe(false);
+
+    fireEvent.click(탭('케이스 목록'));
+    expect(탭('케이스 목록').getAttribute('aria-selected')).toBe('true');
+    expect(왼쪽()?.classList.contains('on-cases')).toBe(true);
+
+    fireEvent.click(탭('단계'));
+    expect(탭('단계').getAttribute('aria-selected')).toBe('true');
+    expect(왼쪽()?.classList.contains('on-cases')).toBe(false);
+  });
+});
+
 describe('크게 보기', () => {
   it('누르면 그 장면만 남고 왼쪽 목록이 사라지며 다시 누르면 돌아온다', () => {
     그린다([줄('A-1', 'run')], { 장면들: [장면하나('a'), 장면하나('b')] });

@@ -27,7 +27,8 @@ import { 상세읽기, 중단통로 } from './stop.js';
 import { 밖화면뿌리읽기 } from './uncovered.js';
 import { 열린작성 } from './openRoots.js';
 import { 펀QA인가 } from './funQa.js';
-import { 게임인가, 시작할수있나 } from './funQaStore.js';
+import { 원래측정 } from './funQaPlan.js';
+import { type 원래빌드, 펀QA빌드미리적기, 펀QA요청판정 } from './funQaStore.js';
 import { 도는실행있나, 뿌리, 뿌리잠그고, 실행들, 최신실행, 한쪽 } from './history.js';
 import { 서비스프로젝트 } from '../projectNote/events.js';
 import { 이어받을수있나, 줄세우기, 한건, type 요청, type 상태 } from './store.js';
@@ -130,10 +131,13 @@ export default async function authoringRoutes(app: FastifyInstance): Promise<voi
       if (Object.hasOwn(값, 'edits')) return reply.code(400).send({ error: 'BAD_EDIT', detail: 'params.edits' });
       // procDelete 도 같은 통로만 싣는다 — 여기로 실으면 카탈로그 검사 없이 지울 케이스가 줄에 선다
       if (Object.hasOwn(값, 'procDelete')) return reply.code(400).send({ error: 'BAD_EDIT', detail: 'params.procDelete' });
+      // specRewrite 는 기획서대로 다시 쓰기 통로(POST /api/authoring/rewrites)만 싣는다 — 여기로 실으면 확인 필요 · 겹침 제외 없이 다시 쓸 케이스가 줄에 선다
+      if (Object.hasOwn(값, 'specRewrite')) return reply.code(400).send({ error: 'BAD_EDIT', detail: 'params.specRewrite' });
       // BTS 가 세우는 칸 — testFix 는 BTS 「테스트 수정」 맡기만 싣는다. 사람이 실으면 판정 없이 테스트 고침 요청이 서고 남의 이슈에 댓글이 간다 (도메인/BTS §7).
       // rollback* · redeployed 는 롤백 배포만 싣는다(rollbackKeys 는 집기가 미룬 롤백 판을 세운다) — 사람이 실으면 다음 배포가 그 작성을 거두고 PR 을 닫는다(bts/rollback.ts)
       // heldLater 는 이어 작성 통로가 반영된 실행의 「다음에 작성」 보류에서만 싣는다 — 사람이 실으면 영영 제거한 요구가 다시 작성된다 (§3.6 「★ 보류 케이스」)
-      for (const 칸 of ['testFix', 'issueKey', 'repo', 'draft', 'rollbackDeploy', 'rollbackBuild', 'rollbackKeys', 'redeployed', 'heldLater']) {
+      // prepRetry 도 이어 작성 통로가 가이드 저장 판정 뒤에만 싣는다 — 사람이 실으면 판정을 건너뛰어 같은 제외만 다시 쓴다 (작성-케이스 "★ 준비 경로 요청")
+      for (const 칸 of ['testFix', 'issueKey', 'repo', 'draft', 'rollbackDeploy', 'rollbackBuild', 'rollbackKeys', 'redeployed', 'heldLater', 'prepRetry']) {
         if (Object.hasOwn(값, 칸)) return reply.code(400).send({ error: 'BAD_EDIT', detail: `params.${칸}` });
       }
       // prdApply · screenRight 는 결정 진행(POST /api/authoring/decisions/run)만 싣는다 — 여기로 실으면 실행 검사 없이 반영 · 화면이 맞음 요청이 선다
@@ -144,6 +148,8 @@ export default async function authoringRoutes(app: FastifyInstance): Promise<voi
       if (Object.hasOwn(값, 'decision')) return reply.code(400).send({ error: 'BAD_DECISION' });
       // fun QA 는 새 작성(AUTHOR)만 연다 — 재실행 · 이어하기 행은 원본의 funQa 를 물려받는다 (params.ts `물려받을값`)
       if (kind === 'RERUN' && Object.hasOwn(값, 'funQa')) return reply.code(400).send({ error: 'BAD_FUNQA' });
+      // maps · players · replayOf · play 는 fun QA 만 싣는다 — 다시 실행도 원본 것을 물려받는다 (게임-플레이 "fun QA 작성")
+      if (!Object.hasOwn(값, 'funQa') && ['maps', 'players', 'replayOf', 'play'].some((칸) => Object.hasOwn(값, 칸))) return reply.code(400).send({ error: 'BAD_FUNQA' });
       // 작성에 쓸 디바이스는 새 작성만 고른다 — 재실행 · 이어하기 · 이어 작성은 원본 것을 물려받는다 (devices.ts)
       const 디바이스 = await 디바이스판정(값, kind === 'AUTHOR' && req.body?.continueFrom === undefined, 서비스);
       if (디바이스 !== null) return reply.code(400).send(디바이스);
@@ -166,10 +172,12 @@ export default async function authoringRoutes(app: FastifyInstance): Promise<voi
         if (!Array.isArray(받은것)) return reply.code(400).send({ error: 'BAD_FIGMA_URL' });
         if (받은것.length > 자료상한) return reply.code(400).send({ error: 'TOO_MANY_ASSETS' });
         // fun QA 는 기획서 없이 앞 작성이 남긴 게임 파일로 돈다 — 자료 · 대조 · 패드와 같이 못 온다. 시작 문턱은 GET /authoring/funqa 의 canStart 와 같은 함수다 (게임.md §3.10 결정 42)
+        let 다시빌드: 원래빌드 | null = null;
         if (Object.hasOwn(값, 'funQa')) {
           if (값.funQa !== true || 받은것.length > 0 || req.body?.compare === true || req.body?.gamePads !== undefined || Object.hasOwn(값, 'devices')) return reply.code(400).send({ error: 'BAD_FUNQA' });
-          if (!(await 게임인가(서비스))) return reply.code(400).send({ error: 'NOT_GAME_SERVICE' });
-          if (!(await 시작할수있나(서비스))) return reply.code(409).send({ error: 'FUNQA_NEEDS_FEATURE' });
+          const 판정 = await 펀QA요청판정(서비스, 값);
+          if ('error' in 판정) return reply.code(판정.code).send({ error: 판정.error });
+          다시빌드 = 판정.빌드;
         }
         const 피그마: string[] = [];
         for (const 주소 of 받은것) {
@@ -203,6 +211,7 @@ export default async function authoringRoutes(app: FastifyInstance): Promise<voi
           ...(대조.compare ? { 대조: { env: 대조.env, startUrl: 대조.startUrl } } : {}),
           ...(api.api ? { api: { env: api.env, 판id: api.판id, version: api.version } } : {}),
         });
+        if (다시빌드 !== null) await 펀QA빌드미리적기(id, 다시빌드);
         return reply.code(201).send({ id });
       }
 
@@ -323,7 +332,7 @@ export default async function authoringRoutes(app: FastifyInstance): Promise<voi
         uncoveredOf: await 밖화면뿌리읽기(뿌리번호),
         // 상세 머리 제목 — 목록 줄과 같은 summary 다 (§7 「목록 줄 summary」)
         summary: (await 목록요약들(서비스, [뿌리번호])).get(뿌리번호)!,
-        expected: 다섯단계인가(행) ? await 작성예상(서비스, 펀QA인가(행.params)) : null,
+        expected: 다섯단계인가(행) && 원래측정(행.params) === null ? await 작성예상(서비스, 펀QA인가(행.params)) : null,
       };
     },
   );

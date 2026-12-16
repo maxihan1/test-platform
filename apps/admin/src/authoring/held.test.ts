@@ -94,6 +94,10 @@ describe('남은수', () => {
     expect(남은수([쿠폰], null)).toBe(1);
     expect(남은수([], null)).toBe(0);
   });
+
+  it('남은 Fail 보류는 반영을 막지 않아 세지 않는다 (2026-12-09 사용자 E2)', () => {
+    expect(남은수([쿠폰, { ...날짜칸만, reason: '보류 — 남은 Fail(요소 없음)' }], null)).toBe(1);
+  });
 });
 
 describe('입력옮기기', () => {

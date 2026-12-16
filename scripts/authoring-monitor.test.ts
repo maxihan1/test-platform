@@ -195,4 +195,13 @@ describe('자리대기 — 브라우저 자리 대기열에 이 작업 트리 �
     expect(자리대기(트리, 폴더)).toEqual({ since: '2026-12-01T00:03:00.000Z' });
     expect(자리대기(트리, join(폴더, '없음'))).toBeNull();
   });
+
+  it('주인이 없는 표(마감으로 돌아와 다시 부르기 전)는 기다리는 것으로 안 센다', () => {
+    const 폴더 = mkdtempSync(join(tmpdir(), 'slot-'));
+    폴더들.push(폴더);
+    const 트리 = '/work/author-16131/tree';
+    const 지문 = createHash('sha1').update(resolve(트리)).digest('hex').slice(0, 8);
+    writeFileSync(join(폴더, `.줄-${String(Date.parse('2026-12-01T00:03:00Z')).padStart(15, '0')}-${지문}-한번-a-pc`), '0');
+    expect(자리대기(트리, 폴더)).toBeNull();
+  });
 });

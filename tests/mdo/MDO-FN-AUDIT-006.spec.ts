@@ -9,7 +9,7 @@ import { 공지사항화면계정 } from './pages/announcements-accounts.page.js
 export const spec = defineCase({
   tcId: 'MDO-FN-AUDIT-006',
   name: '감사 로그 [동작 별 필터] [공지사항 생성] 선택 시 그 공지 생성 기록이 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 공지'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

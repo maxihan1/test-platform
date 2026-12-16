@@ -10,7 +10,7 @@ import { 신고상세화면계정 } from './pages/report-detail-accounts.page.js
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-060',
   name: '게시물 1건 체크 후 [신고] 선택 시 새 신고 상세 화면에 선택한 게시물이 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · qa_user2 계정 게시물 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

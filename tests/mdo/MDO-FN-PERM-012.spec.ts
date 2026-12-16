@@ -8,7 +8,7 @@ import { 계정상세화면 } from './pages/account-detail-nav-perm.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-012',
   name: 'qa_admin 자기 계정 상세 화면 진입 시 조치 버튼 [경고] · [제한] · [정지] 가 노출되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

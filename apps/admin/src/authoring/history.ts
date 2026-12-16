@@ -197,7 +197,8 @@ export async function 한쪽(입력: {
   // 상태 거르기에 기대면 화면이 그 상태로 거를 때 사람 작성 목록에 노트 고치기가 섞인다 (공통/4-데이터모델 「service_id 를 비우는 까닭」)
   const 노트도 = 입력.노트도 === true ? ' OR (service_id IS NULL AND project_id = (SELECT project_id FROM service WHERE id = $1))' : '';
   // PRD 초안 · 수정 AI 는 사람 작성 목록에 안 싣는다 — 사람은 결정 필요 「PRD 초안」 카드 · BTS 이슈에서 본다. 멈춘 줄 닫기는 노트도 로 부르므로 같이 본다 (도메인/BTS §7)
-  const 초안빼기 = 입력.노트도 === true ? '' : " AND kind NOT IN ('PRD_DRAFT', 'BUGFIX')";
+  // fun QA 측정도 사람 작성 목록에 안 싣는다 — [Fun QA] › [측정]이 단계 · 중단 · 실패 이유를 보인다(2026-12-09 사용자 "테스트 작성하는게 아닌데"). 멈춘 줄 닫기는 같이 본다
+  const 초안빼기 = 입력.노트도 === true ? '' : " AND kind NOT IN ('PRD_DRAFT', 'BUGFIX') AND (params->>'funQa') IS DISTINCT FROM 'true'";
   const 최신 = `WITH RECURSIVE ${사슬식(`(service_id = $1${노트도}) AND source_id IS NULL${초안빼기}`)},
     최신 AS (
       SELECT DISTINCT ON (사슬.root_id) 사슬.root_id, count(*) OVER (PARTITION BY 사슬.root_id) AS run_count,

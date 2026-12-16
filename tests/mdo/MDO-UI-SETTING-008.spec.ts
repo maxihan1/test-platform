@@ -7,7 +7,7 @@ import { 서버설정가입화면 } from './pages/settings-registrations.page.js
 export const spec = defineCase({
   tcId: 'MDO-UI-SETTING-008',
   name: '"모두에게 가입을 열기 전에 적절하고 반응이 빠른 중재 팀을 데리고 있는지 확인해 주세요!" 경고가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

@@ -15,8 +15,19 @@ type 질의 = Pick<PoolClient, 'query'>;
 /** Issue Bunker 가 잠깐 바쁜 답 — 다시 부르면 될 수 있다. 나머지 4xx 는 다시 불러도 같다 */
 export const 다시받을 = (status: number): boolean => status >= 500 || status === 408 || status === 429;
 
-/** 끝나지 않은 줄 — 한 테스트 · 한 대상 서버에 하나뿐이다(bts_test_fix 부분 고유 색인) */
-export const 도는상태 = ['FIXING', 'WAIT_MERGE', 'RERUNNING'];
+/** 끝나지 않은 줄 — 한 테스트 · 한 대상 서버에 하나뿐이다(bts_test_fix 부분 고유 색인). 대기 줄(QUEUED)도 든다 (도메인/BTS §3.12 "테스트 수정 묶음" 1) */
+export const 도는상태 = ['QUEUED', 'FIXING', 'WAIT_MERGE', 'RERUNNING'];
+
+/** 줄의 종류 — 묶을 때 이슈를 다시 읽어 요청 params.testFix.issues[].from 에 적는다. 표에는 없다 ("테스트 수정 묶음" 2) */
+export type 줄종류 = 'TEST_FIX' | 'SCREEN_RIGHT' | 'TEST_PROBLEM';
+
+/** bts_test_fix f 의 종류를 그 요청 params 에서 읽는 SQL 칸 — 묶음 전 요청 · 대기 줄은 NULL 이고 [테스트 수정]으로 본다 */
+export const 종류칸 = `(SELECT x->>'from' FROM authoring_request a
+    CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(a.params->'testFix'->'issues') = 'array' THEN a.params->'testFix'->'issues' ELSE '[]'::jsonb END) x
+    WHERE a.id = f.request_id AND x->>'issueKey' = f.issue_key LIMIT 1) AS "from"`;
+
+/** 닫기 사유 줄인가 — 이슈가 이미 닫혀 상태를 변경하지 않고 댓글만 단다 ("테스트 수정 묶음" 8) */
+export const 닫힌줄인가 = (종류: string | null | undefined): boolean => 종류 === 'SCREEN_RIGHT' || 종류 === 'TEST_PROBLEM';
 
 /** 이슈를 다시 읽는 데 드는 칸 — bts_test_fix 줄에 bts_link 를 붙여 읽는다 */
 export interface 이슈자리 {
@@ -25,15 +36,22 @@ export interface 이슈자리 {
   base_url: string | null;
   bot_username: string | null;
   status_map: Record<string, string> | null;
+  resolution_map?: Record<string, string> | null;
+  /** 줄의 종류(종류칸) — 없거나 NULL 이면 [테스트 수정] */
+  from?: string | null;
 }
 
 /** 이어감 — 아직 「테스트 수정」 · 다시 — Issue Bunker 에 못 닿아 다음 60초 점검에서 · 그만 — 사람이 옮겼거나 읽을 수 없다 */
 export type 이슈확인결과 = '이어감' | '다시' | { 그만: string };
 
-/** 다음 단계 전에 이슈를 다시 읽는다 — 알림을 놓쳤어도 사람이 옮긴 이슈에 손대지 않게 (「테스트 수정 바퀴」 6) */
+/**
+ * 다음 단계 전에 이슈를 다시 읽는다 — 알림을 놓쳤어도 사람이 옮긴 이슈에 손대지 않게 ("테스트 수정 바퀴" 6).
+ * 닫기 사유 줄은 [테스트 수정]인가 대신 그 사유로 닫혀 있는가를 본다 ("테스트 수정 묶음" 8)
+ */
 export async function 이슈확인(자리: 이슈자리, 부르기: 부르기함수 = BTS부르기): Promise<이슈확인결과> {
   // 게임 줄은 읽을 이슈가 없다 — 늘 이어간다
   if (자리.issue_key === null) return '이어감';
+  if (닫힌줄인가(자리.from)) return 닫힘확인(자리, 자리.issue_key, 자리.from as 줄종류, 부르기);
   const 수정 = 자리.status_map?.TEST_FIX ?? '';
   if (자리.base_url === null || 수정 === '') return { 그만: 'Issue Bunker 연결에서 「테스트 수정」 상태를 뺐어요' };
   try {
@@ -46,6 +64,39 @@ export async function 이슈확인(자리: 이슈자리, 부르기: 부르기함
   } catch {
     return '다시';
   }
+}
+
+/** 이슈의 지금 상태 · 해결 상태 이름에서 줄의 종류 — [테스트 수정]이면 TEST_FIX, 닫기 사유 짝으로 닫혔으면 그 사유, 둘 다 아니면 null ("테스트 수정 묶음" 2) */
+export function 이슈종류(자리: Pick<이슈자리, 'status_map' | 'resolution_map'>, 상태: unknown, 해결: unknown): 줄종류 | null {
+  const 수정 = 자리.status_map?.TEST_FIX ?? '';
+  if (수정 !== '' && 상태 === 수정) return 'TEST_FIX';
+  const 닫힘 = 자리.status_map?.CLOSED ?? '';
+  if ((닫힘 !== '' && 상태 !== 닫힘) || typeof 해결 !== 'string') return null;
+  const 이름 = 해결.trim().toLowerCase();
+  for (const k of ['SCREEN_RIGHT', 'TEST_PROBLEM'] as const) {
+    const v = (자리.resolution_map?.[k] ?? '').trim().toLowerCase();
+    if (v !== '' && v === 이름) return k;
+  }
+  return null;
+}
+
+async function 닫힘확인(자리: 이슈자리, issueKey: string, 종류: 줄종류, 부르기: 부르기함수): Promise<이슈확인결과> {
+  if (자리.base_url === null) return { 그만: 'Issue Bunker 연결을 읽지 못했어요' };
+  try {
+    const r = await 부르기({ baseUrl: 자리.base_url, 봇: 자리.bot_username ?? '' }, 'GET', `/api/v1/issues/${encodeURIComponent(issueKey)}`);
+    if (다시받을(r.status)) return '다시';
+    if (r.status !== 200) return { 그만: `Issue Bunker 이슈를 읽지 못했어요 (${String(r.status)})` };
+    const d = (r.json as { data?: { currentStateKey?: unknown; resolution?: { name?: unknown } | null } } | null)?.data;
+    return 이슈종류(자리, d?.currentStateKey, d?.resolution?.name) === 종류 ? '이어감' : { 그만: '사람이 이슈를 옮겼어요' };
+  } catch {
+    return '다시';
+  }
+}
+
+/** 닫기 사유 줄의 복원 댓글 — 이슈가 닫혀 있어 상태는 그대로 두고 알리기만 한다. 까닭 둘째 줄(실행 주소)은 끝에 붙인다 ("테스트 수정 묶음" 8) */
+export function 닫힌복원글(까닭: string): string {
+  const [첫, ...뒤] = 까닭.split('\n');
+  return `테스트를 수정하지 못했어요 — ${첫 ?? ''}. 다음 실행에서 다시 실패하면 신규 이슈로 등록돼요${뒤.length === 0 ? '' : `\n${뒤.join('\n')}`}`;
 }
 
 /** 도는 줄을 그만둔다 — Issue Bunker 에는 아무것도 안 보낸다. 열린 PR · 작성은 그대로 둔다 */

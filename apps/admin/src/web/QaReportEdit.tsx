@@ -13,7 +13,6 @@ type 말 = ReturnType<typeof use말>;
 
 /** 승인 통로의 거절 코드 — 같은 코드를 다른 화면(계정 승인 · 작성 반영)이 다른 뜻으로 써서 공용 표에 넣지 않는다 (§7 「승인 · 문장 고치기」) */
 const 승인거절: Record<string, string> = {
-  SELF_APPROVAL: '수행자는 승인할 수 없습니다',
   RUNNING: '진행 중인 실행이 완료되면 승인할 수 있습니다',
   AI_PENDING: 'AI 가 남은 리스크를 작성하는 중입니다. 작성이 완료되면 승인할 수 있습니다',
   ALREADY_APPROVED: '이미 승인된 리포트입니다',

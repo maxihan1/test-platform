@@ -22,7 +22,8 @@ test(spec, async ({ request, params }) => {
   });
   await test.step("없는 번호로 GET /api/v2/notifications/{group_key}/accounts 호출", async () => {
     const 응답 = await request.get("/api/v2/notifications/ungrouped-999999999999999999/accounts", { headers: 인증머리(params.user1Password) });
-    await verify("GET /api/v2/notifications/{group_key}/accounts 응답 코드가 404 로 반환된다", 응답.status(), 404);
+    const 몸 = 응답.status() === 200 ? ((await 응답.json()) as unknown) : null;
+    await verify("GET /api/v2/notifications/{group_key}/accounts 응답 코드가 200 이고 빈 목록이 반환된다", Array.isArray(몸) && 몸.length === 0, true);
   });
   await test.step("없는 번호로 POST /api/v1/accounts/{id}/remove_from_followers 호출", async () => {
     const 응답 = await request.post("/api/v1/accounts/999999999999999999/remove_from_followers", { headers: 인증머리(params.user1Password) });

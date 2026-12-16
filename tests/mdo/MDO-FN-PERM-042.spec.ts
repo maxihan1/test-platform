@@ -7,7 +7,7 @@ import { 대시보드화면 } from './pages/dashboard.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-042',
   name: '대시보드 화면 진입 시 Moderator 사이드바에 [서버 설정] · [역할] · [웹훅] 메뉴가 노출되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

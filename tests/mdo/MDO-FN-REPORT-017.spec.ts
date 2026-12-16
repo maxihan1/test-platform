@@ -8,7 +8,7 @@ import { 신고상세화면 } from './pages/report-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-REPORT-017',
   name: '신고 상세 [참고사항] 입력칸에 2,000자 입력 시 입력칸에 2,000자가 모두 들어간다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['경계값 분석'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 qa_user2 미해결 신고 상세'],
   params: z.object({

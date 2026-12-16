@@ -23,8 +23,7 @@
 }
 
 .sched-sets,
-.sched-cal,
-.sched-empty {
+.sched-cal {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 8px;

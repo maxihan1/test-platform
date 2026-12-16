@@ -1,4 +1,4 @@
-// BTS 닫기 사유 → QA Hub 가 할 일 — 사유 이름 짝 · 기록만(테스트 문제 포함) · 화면이 맞음 요청 · 한 번만 (도메인/BTS 「판정은 BTS 에서」)
+// BTS 닫기 사유 → QA Hub 가 할 일 — 사유 이름 짝 · 기록만 · 화면이 맞음과 테스트 문제는 테스트 수정 대기열 · 한 번만 (도메인/BTS "판정은 BTS 에서" · "테스트 수정 묶음" 8)
 // 사유찾기는 늘, 나머지는 DATABASE_URL 이 있을 때만 돈다
 
 import { Pool } from 'pg';
@@ -34,8 +34,6 @@ describe.skipIf(연결 === undefined)('Issue Bunker 닫기 사유 처리', () =>
     pool.query(`INSERT INTO bts_issue_case (project_id, issue_key, service_id, tc_id, env, first_run) VALUES ($1, $2, $3, $4, 'qa', $5)`, [프로젝트, key, 서비스, tcId, 실행]);
   const 짝 = async (key: string) =>
     (await pool.query<{ open: boolean; resolution: string | null }>('SELECT closed_at IS NULL AS open, resolution FROM bts_issue_case WHERE issue_key = $1 AND service_id = $2', [key, 서비스])).rows[0];
-  const 요청 = async (id: number) =>
-    (await pool.query<{ kind: string; params: Record<string, unknown>; requested_by: string; requested_by_name: string }>('SELECT kind, params, requested_by, requested_by_name FROM authoring_request WHERE id = $1', [id])).rows[0]!;
   const 요청수 = async () => Number((await pool.query<{ n: string }>('SELECT count(*) AS n FROM authoring_request WHERE service_id = $1', [서비스])).rows[0]!.n);
 
   beforeAll(async () => {
@@ -97,53 +95,39 @@ describe.skipIf(연결 === undefined)('Issue Bunker 닫기 사유 처리', () =>
     expect(await 요청수()).toBe(앞);
   });
 
-  it('테스트 문제는 짝 줄을 닫고 기록만 한다 — 고침을 세우지 않는다(고치려면 「테스트 수정」으로 옮긴다)', async () => {
+  const 줄들 = async () =>
+    (await pool.query<{ issue_key: string; tc_id: string; state: string; request_id: string | null }>('SELECT issue_key, tc_id, state, request_id FROM bts_test_fix WHERE service_id = $1 ORDER BY id', [서비스])).rows;
+  const 보낼것 = async (key: string) =>
+    (await pool.query<{ kind: string; body: string }>(`SELECT kind, payload->>'body' AS body FROM bts_outbox WHERE project_id = $1 AND issue_key = $2 ORDER BY id`, [프로젝트, key])).rows;
+
+  it('테스트 문제는 짝 줄을 닫고 대기열에 넣는다 — 작성은 세우지 않고 담당자도 안 바꾸고 대기열 댓글만, 같은 알림이 또 와도 한 번', async () => {
     await 짝넣기('DM-2', 'XBC-FN-001');
     const 앞 = await 요청수();
     expect(await 닫기처리({ projectId: 프로젝트, ...자리 }, 이슈('DM-2', 'Test issue'))).toEqual(없음);
     expect(await 짝('DM-2')).toEqual({ open: false, resolution: 'TEST_PROBLEM' });
     expect(await 요청수()).toBe(앞);
+    expect(await 줄들()).toEqual([{ issue_key: 'DM-2', tc_id: 'XBC-FN-001', state: 'QUEUED', request_id: null }]);
+    expect(await 보낼것('DM-2')).toEqual([{ kind: 'COMMENT', body: expect.stringMatching(/^대기열에 넣었어요/) }]);
+    await 닫기처리({ projectId: 프로젝트, ...자리 }, 이슈('DM-2', 'Test issue'));
+    expect(await 줄들()).toHaveLength(1);
+    expect(await 보낼것('DM-2')).toHaveLength(1);
   });
 
-  it('화면이 맞음은 지금 「화면이 맞음」 다시 작성 요청을 세운다 — 덮는 요구가 판에 없는 케이스는 기록만', async () => {
+  it('화면이 맞음도 대기열에 넣는다 — 같은 테스트를 다른 이슈가 이미 수정 중이면 줄을 두지 않고 그 이슈 키를 알린다 · 덮는 요구가 없어도 넣는다(묶음이 뺀다)', async () => {
     await 짝넣기('DM-4', 'XBC-FN-002');
-    const { 요청들: [id] } = await 닫기처리({ projectId: 프로젝트, ...자리 }, 이슈('DM-4', 'Works as designed'));
-    expect((await 요청(id!)).params).toMatchObject({
-      prdApply: true,
-      screenRight: [{ runId: 실행, tcId: 'XBC-FN-002', env: 'qa', reqIds: ['XBC-REQ-001'], byName: 'Issue Bunker DM-4' }],
-    });
     await 짝넣기('DM-5', 'XBC-FN-003');
-    expect(await 닫기처리({ projectId: 프로젝트, ...자리 }, 이슈('DM-5', 'Works as designed'))).toEqual({ 요청들: [], 기록만: ['XBC-FN-003 — NO_PRD_REQ'] });
-    expect(await 짝('DM-5')).toEqual({ open: false, resolution: 'SCREEN_RIGHT' });
-  });
-
-  it('화면이 맞음이 이어 닫히면 같은 앱의 아직 안 집힌 「화면이 맞음」 요청에 이어 붙인다 — 이슈마다 다시 작성이 따로 서지 않는다 · 집힌 뒤에는 새로 세운다', async () => {
-    await pool.query('DELETE FROM authoring_request WHERE service_id = $1', [서비스]);
-    await pool.query(`INSERT INTO req_case (service_id, req_id, tc_id, axis) VALUES ($1, 'XBC-REQ-001', 'XBC-FN-001', '정상')`, [서비스]);
+    expect(await 닫기처리({ projectId: 프로젝트, ...자리 }, 이슈('DM-4', 'Works as designed'))).toEqual(없음);
+    expect(await 닫기처리({ projectId: 프로젝트, ...자리 }, 이슈('DM-5', 'Works as designed'))).toEqual(없음);
+    expect(await 짝('DM-4')).toEqual({ open: false, resolution: 'SCREEN_RIGHT' });
+    expect((await 줄들()).map((x) => [x.issue_key, x.tc_id, x.state])).toEqual([
+      ['DM-2', 'XBC-FN-001', 'QUEUED'],
+      ['DM-4', 'XBC-FN-002', 'QUEUED'],
+      ['DM-5', 'XBC-FN-003', 'QUEUED'],
+    ]);
     await 짝넣기('DM-6', 'XBC-FN-002');
-    const { 요청들: [첫] } = await 닫기처리({ projectId: 프로젝트, ...자리 }, 이슈('DM-6', 'Works as designed'));
-    await 짝넣기('DM-7', 'XBC-FN-001');
-    expect(await 닫기처리({ projectId: 프로젝트, ...자리 }, 이슈('DM-7', 'Works as designed'))).toEqual({ 요청들: [첫], 기록만: [] });
-    expect(await 요청수()).toBe(1);
-    const 붙은 = (await 요청(첫!)).params as { screenRight: { tcId: string; byName: string }[]; decision: { count: number } };
-    expect(붙은.screenRight.map((x) => [x.tcId, x.byName])).toEqual([['XBC-FN-002', 'Issue Bunker DM-6'], ['XBC-FN-001', 'Issue Bunker DM-7']]);
-    expect(붙은.decision.count).toBe(2);
-    // 같은 케이스가 다시 오면 겹쳐 넣지 않는다
-    await 짝넣기('DM-8', 'XBC-FN-001');
-    await 닫기처리({ projectId: 프로젝트, ...자리 }, 이슈('DM-8', 'Works as designed'));
-    expect(((await 요청(첫!)).params as { screenRight: unknown[] }).screenRight).toHaveLength(2);
-    // 사람이 결정 진행으로 세운 요청에는 붙이지 않는다
-    await pool.query(`UPDATE authoring_request SET requested_by = 'xbc' WHERE id = $1`, [첫]);
-    await 짝넣기('DM-10', 'XBC-FN-002');
-    const { 요청들: [사람것옆] } = await 닫기처리({ projectId: 프로젝트, ...자리 }, 이슈('DM-10', 'Works as designed'));
-    expect(사람것옆).not.toBe(첫);
-    await pool.query('DELETE FROM authoring_request WHERE id = $1', [사람것옆]);
-    await pool.query(`UPDATE authoring_request SET requested_by = 'bts' WHERE id = $1`, [첫]);
-    // 에이전트가 집은 뒤에는 그 요청을 건드리지 않고 새로 세운다
-    await pool.query(`UPDATE authoring_request SET status = 'RUNNING' WHERE id = $1`, [첫]);
-    await 짝넣기('DM-9', 'XBC-FN-002');
-    const { 요청들: [둘째] } = await 닫기처리({ projectId: 프로젝트, ...자리 }, 이슈('DM-9', 'Works as designed'));
-    expect(둘째).not.toBe(첫);
-    expect(await 요청수()).toBe(2);
+    await 닫기처리({ projectId: 프로젝트, ...자리 }, 이슈('DM-6', 'Works as designed'));
+    expect(await 줄들()).toHaveLength(3);
+    expect(await 보낼것('DM-6')).toEqual([{ kind: 'COMMENT', body: '이 테스트는 DM-4 에서 이미 수정 중이에요' }]);
+    expect(await 요청수()).toBe(0);
   });
 });

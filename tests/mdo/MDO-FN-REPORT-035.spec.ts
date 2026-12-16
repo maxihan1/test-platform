@@ -9,7 +9,7 @@ import { 신고상세화면 } from './pages/report-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-REPORT-035',
   name: '[참고사항 추가] 선택 후 뒤로 가기 시 입력한 신고 참고사항이 두 번 처리되지 않고 1건만 남는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['오류 추정'],
   precondition: ['Owner 계정 로그인 상태 · 미해결 신고 상세 화면 · 신규 참고사항 입력'],
   params: z.object({

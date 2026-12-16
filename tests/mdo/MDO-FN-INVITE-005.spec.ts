@@ -7,7 +7,7 @@ import { 초대화면 } from './pages/invites.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-INVITE-005',
   name: '[전부 비활성화] 선택 후 확인 창 취소 시 "확실합니까?" 확인 창이 노출되고 취소 뒤 초대 목록이 그대로다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 초대 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

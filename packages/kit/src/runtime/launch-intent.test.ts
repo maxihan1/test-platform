@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 type Body = (fixtures: unknown, testInfo: unknown) => Promise<void>;
-type Fixture = (deps: object, use: (session: { open(): Promise<unknown> }) => Promise<void>, testInfo?: { status: string }) => Promise<void>;
+type Fixture = (deps: object, use: (session: { open(): Promise<unknown> }) => Promise<void>, testInfo?: object) => Promise<void>;
 
 const pw = vi.hoisted(() => ({ appRegistered: [] as Body[], fixtures: {} as Record<string, Fixture>, skip: vi.fn() }));
 const app = vi.hoisted(() => ({ openApp: vi.fn(), captureApp: vi.fn(), closeApp: vi.fn(), readDevice: vi.fn() }));
@@ -34,7 +34,7 @@ beforeEach(() => {
 });
 
 async function runApp(): Promise<void> {
-  await pw.fixtures.appSession({}, (session) => pw.appRegistered[0]({ request: {}, appSession: session }, { project: { name: 'android' } }));
+  await pw.fixtures.appSession({}, (session) => pw.appRegistered[0]({ request: {}, appSession: session }, { project: { name: 'android' } }), { timeout: 0 });
 }
 
 describe('launchIntent', () => {

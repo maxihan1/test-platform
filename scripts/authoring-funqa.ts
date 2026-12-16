@@ -1,276 +1,287 @@
-// fun QA 작성 — 시작 검사 · 지표를 정하는 세션 글 · 지도의 지표 줄 · 게임플레이 끝 조건 · 리포트 세션 글 · 리포트 파일 읽기 (도메인/게임 §3.10 「fun QA 작성」 결정 42)
-// 리포트 모양은 서버 끝내기와 같은 함수(apps/admin/src/authoring/funQa.ts)로 본다 — 서버가 400 으로 거절하기 전에 같은 까닭으로 AI 에게 다시 묻는다
+// fun QA 작성 — 시작 검사 · 엔진 설계 세션 글 · 검사(입력 · 엔진 건강) · 시뮬(프로세스 4개) · 검사(결과 · 기준선) · 리포트 · 끝내기 본문 (도메인/게임-플레이 "fun QA 작성" · 결정 47)
+import { chownSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { 리포트검사, type 펀QA리포트 } from '../apps/admin/src/authoring/funQa.js';
-import { 게임자리, 요소상한 } from './authoring-game.js';
-import { type 지도줄, 지금지도, 지도읽기 } from './authoring-game-find.js';
+import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
+import { type 자식, 검사명들, 검사실행, 이파일, 자식실행 } from './authoring-funqa-child.js';
+import type { 시뮬실제 } from '../apps/admin/src/authoring/funQaSim.js';
+import { type 맵선택지, 펀QA선택지만들기 } from '../apps/admin/src/authoring/funQaOptions.js';
+import { 결과걸림, 엔진걸림 } from './authoring-funqa-check.js';
+import { type 설계, type 선택, 선택파일, 설계파일, 설계폴더, 읽기, 입력걸림, 파일없는맵 } from './authoring-funqa-design.js';
+import { type 펀QA작전, 원래측정 } from '../apps/admin/src/authoring/funQaPlan.js';
+import { 따라갈쓰기, 못함, 실제마감ms, 실제읽기, 실제할칸들, 실제프롬프트, 저장할작전, 작전만들기, 작전칸들, 할칸키 } from './authoring-funqa-real.js';
+import { 규칙확인, 확인표지 } from './authoring-funqa-learn-flow.js';
+import { 규칙걸림, 배움만들기, 싱크재기, 측정작전쓰기 } from './authoring-funqa-learn.js';
+import { 정답지비교, 정답지싱크재기 } from './authoring-funqa-ref.js';
+import { 다시플레이흐름 } from './authoring-funqa-replay.js';
+import { 리포트만들기 } from './authoring-funqa-report.js';
+import { 남은맵, 뒤결과지우기, 배움쓰기, 앞배움 } from './authoring-funqa-resume.js';
+import { type 맵결과, 결과파일 } from './authoring-funqa-sim.js';
+import { 게임자리 } from './authoring-game.js';
+import { 지도읽기 } from './authoring-game-find.js';
 import { 부른다 } from './authoring-io.js';
-import { type 판기록, 앞조각들, 판기록들, 플레이조각 } from './authoring-learn-check.js';
-import { 놀이시작뒤, 상태읽기 } from './authoring-learn-io.js';
-import { type 곳플레이, type 학습닫힘, 곳플레이들, 무향상상한, 저장읽기, 최고플레이, 측정플레이들, 학습닫힘셈 } from './authoring-funqa-learn.js';
-import { 곳셈, 남은깰곳 } from './authoring-learn-play.js';
-import { 계정섞였나, 사유거르기 } from './authoring-reverse.js';
 import { type 화면통로, 안전히읽기 } from './authoring-screens-keep-io.js';
-import { type 글필드, 결과걸림 } from './authoring-words.js';
 
-/** 리포트 세션 한 번의 마감 — 판 기록을 읽고 세기만 한다 */
-export const 리포트마감ms = 30 * 60_000;
-
-/** 이번 fun QA 가 한 판 수 — 계획으로 해 본 기록만 · 웨이브 넘기기(치트)는 빼고 · 놀이시작 뒤 것만 */
-export const 이번판수 = (자료: string): number => 놀이시작뒤(자료, 판기록들(자료)).filter((r) => r.값기록 !== undefined && r.치트 !== true).length;
-
-/** AI 가 리포트를 쓰는 자리 — 자료 폴더 안 */
-export const 리포트자리 = 'funqa-report.json';
-
-const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
-const 글인가 = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
-
+/** 엔진 설계 세션 한 번의 마감 */
+export const 설계마감ms = 30 * 60_000;
+/** 시뮬 프로세스 수 — 화면 예상 시간도 이 수로 나눈다 */
+export const 동시 = 4;
+export const 단계표지 = { 설계: 'fun QA 엔진 설계', 확인: 확인표지, 시뮬: 'fun QA 시뮬레이션', 실제: 'fun QA 실제 플레이', 리포트: 'fun QA 리포트' } as const;
 /**
- * fun QA 시작 검사 — 자료 대신 서버 학습 지도에 깰 곳(data.결과 가 있는 STAGE)이 있나. 막으면 사유, 아니면 null.
- * claude 를 부르기 전에 본다 — 깰 곳이 없으면 게임플레이가 끝나지 않고 지표도 스테이지에 못 단다
+ * fun QA 표지는 진척 표와 서버 단계 글(stage)에 같이 적는다 — [측정] 카드는 stage 로 지금 단계를 켠다.
+ * 진척 표에만 적으면 stage 가 "케이스를 만드는 중"에 머물러 카드가 아무 단계도 안 켠다(12-09 #16381). 못 올리면 박동이 같은 글을 다시 보낸다.
+ * 다음 일(자식 · 시뮬)을 띄우기 전에 저장을 기다린다 — 진척 없는 단계 글이 자식 박동보다 늦게 닿으면 서버가 childRunning 을 내려 [측정 중단]이 안 먹힌다
  */
-export async function 펀QA시작막힘(통로: 화면통로): Promise<string | null> {
-  const 못받음 = (왜: string): string => `학습 지도를 못 받았다(${왜}) — fun QA 는 게임 기능 작성이 배운 지도로 실행한다`;
+export const 표지잇기 = (진척표지: (이름: string) => void, 단계: (글: string) => Promise<unknown>) => async (이름: string): Promise<void> => {
+  진척표지(이름);
+  await 단계(이름).catch((e: unknown) => console.error(`[작성] fun QA 단계 글을 못 올렸다(${이름}): ${e instanceof Error ? e.message : String(e)}`));
+};
+
+/** 작성 요청 params 의 맵 · 인원 선택 — 결정 47 전 요청이면 null */
+export function 선택읽기(params: unknown): 선택 | null {
+  const p = (typeof params === 'object' && params !== null ? params : {}) as { maps?: unknown; players?: unknown };
+  const maps = Array.isArray(p.maps) && p.maps.every((x) => typeof x === 'string') ? (p.maps as string[]) : [];
+  const players = Array.isArray(p.players) && p.players.every((x) => Number.isInteger(x) && (x as number) > 0) ? (p.players as number[]) : [];
+  return maps.length === 0 || players.length === 0 ? null : { maps, players };
+}
+
+export const 지도받기 = async (통로: 화면통로): Promise<{ 글: string } | { 까닭: string }> => {
   try {
     const 답 = await 부른다(통로.주소기지, 통로.토큰, `/authoring/requests/${통로.번호}/game-map`);
     const 글 = (답.몸 as { text?: unknown } | null)?.text;
-    if (답.status !== 200 || typeof 글 !== 'string') return 못받음(`서버 ${답.status}`);
-    return 곳셈(지도읽기(글).줄들, []).length > 0 ? null : '학습 지도에 클리어할 스테이지(data.결과 가 있는 STAGE)가 없다 — 게임 기능 작성으로 먼저 배운다';
+    return 답.status === 200 && typeof 글 === 'string' ? { 글 } : { 까닭: `서버 ${답.status}` };
   } catch (e) {
-    return 못받음(e instanceof Error ? e.message : String(e));
+    return { 까닭: e instanceof Error ? e.message : String(e) };
   }
-}
-
-/** 학습이 닫힌 뒤 지표마다 이만큼 측정해야 게임플레이가 끝난다 — 리포트 화면이 "횟수 적음"을 붙이는 기준(셋보다 적으면)과 같다 */
-export const 지표횟수 = 3;
-
-/** 지도의 fun QA 지표 — 스테이지는 그 지표를 재는 STAGE 열쇠, 못잼은 잴 수 없는 이유 */
-export interface 지표 { 열쇠: string; 번호: string; 이름: string; 스테이지?: string; 못잼?: string }
-
-/** data.영역 "funqa" 에 data.번호 를 단 줄 — 뒤집힌 줄도 든다. 뒤집힌 지표의 번호도 이미 쓴 번호라 다시 주지 않는다 */
-const 번호줄들 = (줄들: readonly 지도줄[]): (지도줄 & { 번호: string })[] =>
-  줄들.flatMap((x) => {
-    const d = 객체(x.learned?.data);
-    return x.learned !== null && d.영역 === 'funqa' && 글인가(d.번호) ? [{ ...x, 번호: d.번호 }] : [];
-  });
-
-/** fun QA 작성 세션이 정한 지표 줄 — 다음 fun QA 가 같은 번호로 다시 잰다(뒤집힌 줄은 측정하지 않는다) */
-export const 지표들 = (줄들: readonly 지도줄[]): 지표[] =>
-  번호줄들(줄들).flatMap((x) => {
-    const d = 객체(x.learned?.data);
-    if (x.learned?.belief === 'OVERTURNED') return [];
-    return [{ 열쇠: x.key, 번호: x.번호, 이름: x.name, ...(글인가(d.스테이지) ? { 스테이지: d.스테이지 } : {}), ...(글인가(d.못잼) ? { 못잼: d.못잼 } : {}) }];
-  });
-
-/** 접두사의 영숫자만 — 서버 리포트검사(apps/admin/src/authoring/funQa.ts)와 같게 정규식에 넣는다 */
-const 접두사만 = (접두사: string): string => 접두사.replace(/[^A-Za-z0-9]/g, '');
-
-/** 지표 줄의 틀린 곳 — 번호 형태(리포트 항목 id 와 같다) · 번호 겹침(뒤집힌 줄 포함) · 스테이지가 깰 곳(data.결과 가 있는 STAGE)이 아님. 리포트 항목은 모두 스테이지에 속하고, 게임플레이는 깰 곳의 판만 센다 */
-export function 지표걸림(줄들: readonly 지도줄[], 접두사: string): string[] {
-  const 들 = 지표들(줄들);
-  const 모든 = 번호줄들(줄들);
-  const 곳 = new Set(곳셈(줄들, []).map((x) => x.열쇠));
-  const 꼴 = new RegExp(`^${접두사만(접두사)}-FQ-\\d{3}$`);
-  return [
-    ...(들.length === 0 ? ['지표 줄이 없다(data.영역 "funqa" · data.번호 를 단 줄)'] : []),
-    ...들.filter((x) => !꼴.test(x.번호)).map((x) => `${x.열쇠} 의 번호 ${x.번호} 는 ${접두사}-FQ-<3자리> 형태가 아니다`),
-    ...들.filter((x) => 모든.some((y) => y.번호 === x.번호 && y.key !== x.열쇠)).map((x) => `번호 ${x.번호} 가 ${x.열쇠} 와 다른 줄에 겹친다(뒤집힌 지표의 번호도 다시 쓰지 않는다)`),
-    ...들.filter((x) => x.스테이지 === undefined || !곳.has(x.스테이지)).map((x) => `${x.열쇠} 의 data.스테이지 ${x.스테이지 ?? '(없음)'} 가 클리어할 스테이지(data.결과 가 있는 STAGE 줄 키)가 아니다`),
-    ...들.filter((x) => x.못잼 !== undefined && !정당한못잼(x.못잼)).map((x) => `${x.열쇠} 의 data.못잼 "${x.못잼!.slice(0, 40)}" 은 못잼 이유가 아니다 — 시뮬불가 · 미클리어 · 횟수를 못 채움은 플레이로 측정한다(진 플레이도 측정값 · 학습 · 측정 모두 플레이 상한이 없다). 게임에서 그 값을 읽을 자리가 아예 없을 때만 못잼을 적는다`),
-  ];
-}
-
-/** 자료 폴더 지도(배운 줄 얹은 것)의 지표 걸림 — 지표 세션 뒤 에이전트와 AI 가 스스로 보는 명령이 같이 쓴다 */
-export const 지도지표걸림 = (자료: string, 접두사: string): string[] => 지표걸림(지금지도(자료)?.줄들 ?? [], 접두사);
-
-/** 이어 달 번호 — 지도에 있는 가장 큰 번호(뒤집힌 지표 포함) 다음 */
-export const 다음지표번호 = (줄들: readonly 지도줄[], 접두사: string): string =>
-  `${접두사}-FQ-${String(Math.max(0, ...번호줄들(줄들).map((x) => Number(/-FQ-(\d{3})$/.exec(x.번호)?.[1] ?? 0))) + 1).padStart(3, '0')}`;
-
-/**
- * 못잼으로 안 받는 이유 — 시뮬불가 · 미클리어 · 횟수를 못 채움 · 상한은 플레이 결과라 측정값이다(진 플레이도 잰다).
- * 못잼은 게임에서 그 값을 읽을 자리가 아예 없을 때만이다(2026-12-05 사용자 · #16175 는 60건 모두에 "게이트가 맞추기 판을 2판까지만 열어" 를 적었다)
- */
-// "사망 횟수" 처럼 지표 이름에 든 말로 정당한 이유가 막히지 않게 플레이 결과를 말하는 꼴만 본다
-const 못잼아닌이유 = /시뮬|미클리어|클리어(하지)? ?못|못 ?깨|못 ?깬|못 ?깸|맞추기 ?판|(플레이|판) ?상한|게이트가|\d ?(회|판)를? ?(못|다 못|채우지)|(측정|플레이) ?\d ?회/u;
-export const 정당한못잼 = (글: string): boolean => !못잼아닌이유.test(글);
-
-/** 측정할 지표가 있는 스테이지 — 깰 곳에 단 · 정당한 못잼이 없는 지표. 이 스테이지만 학습 → 측정 두 단계로 센다 */
-export const 측정할곳 = (줄들: readonly 지도줄[]): Set<string> => {
-  const 깰곳 = new Set(곳셈(줄들, []).map((x) => x.열쇠));
-  return new Set(지표들(줄들).flatMap((x) => (x.스테이지 !== undefined && 깰곳.has(x.스테이지) && (x.못잼 === undefined || !정당한못잼(x.못잼)) ? [x.스테이지] : [])));
 };
+const 선택지 = (글: string) => 펀QA선택지만들기(지도읽기(글).줄들);
 
 /**
- * fun QA 스테이지 하나의 단계 — 학습(아직 안 닫힘) · 측정(닫혔고 측정 플레이가 지표횟수보다 적다) · 끝. 측정할 지표가 없는 스테이지면 null.
- * 측정 수는 학습이 닫힌 뒤의 플레이만 센다(2026-12-05 사용자 "그전에 학습을 제대로 해야 의미가 있을텐데"). 최고는 측정에 쓸 작전을 낸 학습 플레이
+ * fun QA 시작 검사 — claude 를 부르기 전에 본다. 맵 · 인원 선택이 있고, 고른 맵이 지금 지도에서도 시뮬 입력이 있는 맵이어야 한다(서버 선택지와 같은 함수)
  */
-export function 펀QA곳(줄들: readonly 지도줄[], 기록들: readonly 판기록[], 곳: string, 저장: Readonly<Record<string, 학습닫힘>> = {}): { 단계: '학습' | '측정' | '끝'; 닫힘: 학습닫힘 | null; 측정수: number; 최고: 곳플레이 | null } | null {
-  if (!측정할곳(줄들).has(곳)) return null;
-  const 닫힘 = 학습닫힘셈(줄들, 기록들, 곳, 저장);
-  if (닫힘 === null) return { 단계: '학습', 닫힘, 측정수: 0, 최고: null };
-  const 들 = 곳플레이들(줄들, 기록들, 곳);
-  const 측정수 = 측정플레이들(들, 닫힘).length;
-  return { 단계: 측정수 < 지표횟수 ? '측정' : '끝', 닫힘, 측정수, 최고: 최고플레이(들, 닫힘) };
+export async function 펀QA시작막힘(통로: 화면통로, params: unknown): Promise<string | null> {
+  const 고른 = 선택읽기(params);
+  if (고른 === null) return '맵 · 인원 선택이 없는 fun QA 요청이다 — 새 작성 [맵 · 인원] 단계에서 선택해 다시 건다(결정 47)';
+  const 지도 = await 지도받기(통로);
+  if ('까닭' in 지도) return `학습 지도를 못 받았다(${지도.까닭}) — fun QA 는 게임 기능 작성이 배운 지도로 실행한다`;
+  const 있는 = new Set(선택지(지도.글).maps.map((m) => m.key));
+  const 없는 = 고른.maps.filter((m) => !있는.has(m));
+  return 없는.length === 0 ? null : `고른 맵 ${없는.join(' · ')} 가 지도에 시뮬 입력(data.맵.적 · data.맵.지킬것 의 값)이 있는 STAGE 로 없다 — 게임 기능 작성으로 먼저 배운다`;
 }
 
-/** 측정이 남은 지표 — 그 스테이지의 학습이 안 닫혔거나, 닫힌 뒤 측정 플레이가 지표횟수보다 적은 것 */
-function 측정남은지표(줄들: readonly 지도줄[], 기록들: readonly 판기록[], 저장: Readonly<Record<string, 학습닫힘>>): { 번호: string; 스테이지: string; 놀이: number; 학습중: boolean }[] {
-  const 곳들 = 측정할곳(줄들);
-  return 지표들(줄들).flatMap((x) => {
-    if (x.스테이지 === undefined || !곳들.has(x.스테이지) || (x.못잼 !== undefined && 정당한못잼(x.못잼))) return [];
-    const 곳 = 펀QA곳(줄들, 기록들, x.스테이지, 저장)!;
-    return 곳.단계 === '끝' ? [] : [{ 번호: x.번호, 스테이지: x.스테이지, 놀이: 곳.측정수, 학습중: 곳.단계 === '학습' }];
-  });
-}
-
-/**
- * 스테이지마다 측정 플레이 이름 — 학습이 닫힌 뒤의 플레이만이다. 리포트 세션이 이것만 잰다(학습 플레이는 측정에 안 센다 · 결정 46).
- * 조각 — 시간 한도로 끊겨 이어 부른 플레이의 앞 조각 이름(마지막 조각 이름 → 앞 조각들). 앞 웨이브 2초 기록이 앞 조각에 있어 리포트가 같이 읽는다
- */
-export function 측정플레이목록(자료: string, 줄들: readonly 지도줄[]): { 스테이지: string; 닫힘: 학습닫힘 | null; 이름들: string[]; 조각?: Record<string, string[]> }[] {
-  const 기록들 = 놀이시작뒤(자료, 판기록들(자료));
-  const 저장 = 저장읽기(자료);
-  const 앞 = 앞조각들(기록들);
-  return [...측정할곳(줄들)].map((곳) => {
-    const 닫힘 = 학습닫힘셈(줄들, 기록들, 곳, 저장);
-    const 들 = 닫힘 === null ? [] : 측정플레이들(곳플레이들(줄들, 기록들, 곳), 닫힘);
-    const 조각 = Object.fromEntries(들.flatMap((p) => { const 앞들 = 플레이조각(앞, p.기록).slice(0, -1).map((x) => x.이름); return 앞들.length === 0 ? [] : [[p.기록.이름, 앞들]]; }));
-    return { 스테이지: 곳, 닫힘, 이름들: 들.map((p) => p.기록.이름), ...(Object.keys(조각).length === 0 ? {} : { 조각 }) };
-  });
-}
-
-/**
- * fun QA 게임플레이의 끝 — 지표마다 그 스테이지 학습이 닫히고(클리어 · 점수 무향상) 그 뒤 지표횟수만큼 플레이했거나 정당한 data.못잼 이 있어야 한다.
- * 지표 줄이 없는 옛 실행만 깰 곳으로 끝낸다. 정리할 줄 · 열린 물음 · 지도에 남길 것은 게임 기능 작성(PRD)의 끝 조건이라 fun QA 는 안 본다. 막힘(헛이음 · 빈손)은 에이전트가 따로 끊는다
- */
-export function 펀QA남은것(자료: string, 줄들: readonly 지도줄[]): string[] {
-  const 기록들 = 놀이시작뒤(자료, 판기록들(자료));
-  // 측정할 지표(깰 곳에 단 · 정당한 못잼이 없는)가 하나도 없으면 깰 곳으로 끝낸다 — 플레이 0회로 리포트로 가지 않게
-  if (측정할곳(줄들).size === 0) return 남은깰곳(줄들, 기록들);
-  const 남은 = 측정남은지표(줄들, 기록들, 저장읽기(자료));
-  const 학습 = [...new Set(남은.filter((x) => x.학습중).map((x) => x.스테이지))];
-  const 측정 = 남은.filter((x) => !x.학습중).map((x) => `${x.번호} ${x.놀이}회`);
+/** 엔진 설계 세션 글 — 정본 지침은 tpx-author references/funqa-author.md */
+export function 설계프롬프트(서비스: string, 자료: string, 고른: 선택, 맵이름: readonly 맵선택지[]): string {
+  const 맵글 = 고른.maps.map((m) => `${m}(${맵이름.find((x) => x.key === m)?.name ?? m})`).join(' · ');
   return [
-    ...(학습.length === 0 ? [] : [`학습이 안 닫힌 스테이지 ${학습.length}(${학습.slice(0, 5).join(' · ')}) — 클리어하거나 점수 최고 기록이 ${무향상상한}번 이어 안 오를 때까지 작전표를 계산하고 검산한 뒤 플레이한다. 지면 틀린 가정 하나를 고쳐 다른 작전으로 한다`]),
-    ...(측정.length === 0 ? [] : [`학습이 닫힌 뒤 측정 ${지표횟수}회가 안 된 지표 ${측정.length}(${측정.slice(0, 5).join(' · ')}) — 학습에서 가장 좋았던 작전으로 그 스테이지를 더 플레이한다. 이기든 지든 측정값이고 학습 · 측정 모두 플레이 상한이 없다. 못잼은 게임에서 그 값을 읽을 자리가 아예 없을 때만 적는다(시뮬불가 · 미클리어 · 횟수를 못 채움은 못잼 이유가 아니다)`]),
-  ];
-}
-
-/** 지표 세션이 틀린 채 끝냈을 때 같은 대화에 한 번 되묻는 글 */
-export const 지표다시글 = (걸림: readonly string[]): string =>
-  `지표가 아직 틀렸다 — ${걸림.slice(0, 10).join(' / ')}. 지표 줄을 고쳐 적고 \`npx tsx scripts/authoring-funqa.ts <자료 폴더> <접두사> 지표\` 가 "지표 맞음" 을 낼 때까지 본 뒤 "지표 끝" 한 줄만 쓰고 끝낸다.`;
-
-/** 지표를 정하는 세션 글 — 플레이 앞에 한 번. 무엇을 잴지는 AI 가 지도를 보고 정한다. 쓰는 법은 지침 funqa-author.md 가 정본이다 */
-export function 지표프롬프트(서비스: string, 자료: string): string {
-  const 줄들 = 지금지도(자료)?.줄들 ?? [];
-  const 있는 = 지표들(줄들);
-  const 못잰 = 있는.filter((x) => x.못잼 !== undefined);
-  return [
-    `\`[단계] fun QA 작성\` 을 말하고 시작해라. ${서비스} 게임의 fun QA 에서 측정할 지표를 정한다. 플레이하지 않고 디바이스도 잡지 않는다 — 플레이는 다음 세션이 한다.`,
-    '지침 `.claude/skills/tpx-author/references/funqa-author.md` 를 먼저 읽고 그대로 한다.',
-    '이 실행에는 답할 사람이 없다. AskUserQuestion · git · gh · 서브에이전트를 쓰지 마라. 계정 값 · 비밀번호를 글 · 파일에 적지 마라.',
-    `- 게임 지도: 찾기 \`npx tsx scripts/authoring-game-find.ts ${자료}\` · 적기 \`npx tsx scripts/authoring-learn-note.ts ${자료}\`(줄은 표준 입력 JSON). 통째로 읽지 마라`,
-    `- 값 파일: ${join(자료, 게임자리.값파일)} · 시뮬 입력 · 계산: ${join(자료, 'game-calc')}`,
-    있는.length === 0
-      ? `- 지도에 지표가 아직 없다. 번호는 \`${서비스}-FQ-001\` 부터 단다`
-      : `- 앞 fun QA 가 정한 지표 ${있는.length}건(${있는.slice(0, 10).map((x) => x.번호).join(' · ')}) — 번호와 뜻을 바꾸지 않는다. 이번 빌드에 필요한 지표만 \`${다음지표번호(줄들, 서비스)}\` 부터 더한다`,
-    '- 못잼은 게임에서 그 값을 읽을 자리가 아예 없을 때만 적는다. 시뮬레이션상 불가 · 미클리어 · 측정 횟수를 못 채울 것 같음은 이유가 아니다 — 학습 · 측정 모두 그 스테이지의 플레이 상한이 없고 진 플레이도 측정값이다(검사가 그런 못잼을 짚는다)',
-    ...(못잰.length === 0 ? [] : [`- 앞 fun QA 가 못 잰 지표 ${못잰.length}건(${못잰.slice(0, 10).map((x) => `${x.번호}: ${(x.못잼 ?? '').slice(0, 60)}`).join(' · ')}) — 이번 빌드에서 잴 수 있게 됐으면 그 줄의 data.못잼 을 빼고 다시 적는다. 여전히 못 재면 이유를 이번 빌드 기준으로 고쳐 적는다`]),
-    `- 다 적으면 \`npx tsx scripts/authoring-funqa.ts ${자료} ${서비스} 지표\` 로 본다. "지표 맞음" 이 나올 때까지 고친다`,
-    '다 했으면 "지표 끝" 한 줄만 쓰고 끝낸다. 진행 글은 한국어 해요체로 쓴다.',
+    `\`[단계] ${단계표지.설계}\` 를 말하고 시작해라. ${서비스} 게임의 fun QA 시뮬 설계서와 세계 코드를 쓴다. 디바이스를 잡지 않고 플레이하지 않는다. PRD · 케이스 · PR 도 없다.`,
+    `시뮬할 맵: ${맵글}. 인원: ${고른.players.map((n) => `${n}P`).join(' · ')}.`,
+    `먼저 \`.claude/skills/tpx-author/references/funqa-author.md\` 를 읽는다. 지도는 ${join(자료, 게임자리.지도)}, 앞 작성이 남긴 시뮬 입력 · 세계 코드는 ${join(자료, 'game-calc')}, 값 파일은 ${join(자료, 게임자리.값파일)}, 심기 지도는 ${join(자료, 'game-nav')} 에 있다. 같은 빌드의 빌드 데이터는 ${join(자료, 게임자리.빌드데이터)} · ${join(자료, 게임자리.종류표)}, 게임 코드(dll 을 풀어 쓴 IL 글)는 ${join(자료, 게임자리.게임코드)}/ 에 있다. 규칙은 게임 코드에서 읽는다. 없으면 이 빌드는 게임 코드를 읽을 수 없어 규칙을 assumed 로 쓴다.`,
+    `쓸 것: ${설계파일(자료)}(설계서) 와 세계 코드 파일(설계서 세계 칸이 가리킨다 · ${설계폴더}/ 아래), 규칙 목록 ${join(자료, 설계폴더, '규칙.json')}(맵마다 게임 규칙 · 근거 · 상태). 숫자 묶음마다 근거(지도 키 · 값 파일 · 빌드 데이터 경로)를 단다. 지도에 없어 정한 값은 가정 에 적는다.`,
+    `다 쓰면 \`npx tsx scripts/authoring-funqa.ts ${자료} 설계\` 가 "설계 맞음" 을 낼 때까지 고친 뒤 "설계 끝" 한 줄만 쓰고 끝낸다. 시뮬 실행 · 리포트는 에이전트가 한다.`,
   ].join('\n');
 }
 
-/** 리포트 세션 글 — 지도의 지표를 그 번호로 채운다. 쓰는 법은 지침 funqa-report.md 가 정본이다 */
-export function 리포트프롬프트(서비스: string, 자료: string): string {
-  const 시작 = 상태읽기(자료).놀이시작;
-  const 줄들 = 지금지도(자료)?.줄들 ?? [];
-  const 있는 = 지표들(줄들);
-  const 측정 = 측정플레이목록(자료, 줄들);
-  return [
-    `\`[단계] fun QA 리포트\` 를 말하고 시작해라. ${서비스} 게임의 fun QA 플레이가 끝났다. 이제 다시 플레이하지 않는다. 디바이스도 놓았다.`,
-    '지침 `.claude/skills/tpx-author/references/funqa-report.md` 를 먼저 읽고 그대로 한다.',
-    `- 이번 fun QA 의 플레이 기록: ${join(자료, 게임자리.조작기록)} 에서 이름(UTC 17자리 시각)이 ${시작 ?? '(놀이시작 없음 · 폴더의 모든 기록)'} 이후인 것만 측정한다. 그 앞 것은 게임 기능 작성이 남긴 기록이다`,
-    ...(측정.length === 0 ? [] : [`- 지표는 스테이지마다 아래 측정 플레이(학습이 닫힌 뒤 · 가장 좋은 작전으로 한 플레이)만 잰다. 학습 플레이는 작전을 바꿔 가며 한 것이라 지표 값 · plays 에 넣지 않는다(결정 46): ${측정.map((x) => `${x.스테이지} ${x.닫힘 === null ? '학습 안 닫힘 · 측정 0회' : `학습 닫힘(${x.닫힘.까닭}) · 측정 ${x.이름들.length}회(${x.이름들.map((n) => (x.조각?.[n] === undefined ? n : `${n} + 시간 한도로 끊긴 앞 조각 ${x.조각[n].join(' · ')}`)).join(' · ') || '없음'})`}`).join(' / ')}. 앞 조각이 붙은 플레이는 조각을 합쳐 한 플레이로 잰다(앞 웨이브 기록이 앞 조각에 있다)`]),
-    `- 게임 지도: ${join(자료, 게임자리.지도)}. \`STAGE\` 줄이 스테이지다`,
-    `- 시뮬 입력 · 계산: ${join(자료, 'game-calc')} · 값 파일: ${join(자료, 게임자리.값파일)}`,
-    있는.length === 0
-      ? `- 지도에 지표 줄이 없다 — 측정할 지표를 스스로 정하고 항목 번호는 \`${서비스}-FQ-001\` 부터 차례로 단다`
-      : `- 측정할 지표 ${있는.length}건은 fun QA 작성 세션이 지도에 정해 두었다(목록 \`npx tsx scripts/authoring-funqa.ts ${자료} ${서비스} 지표\`). 항목 id 는 그 지표 번호를 그대로 쓰고 지표마다 항목 하나다. 못 잰 지표(data.못잼 · 미플레이 스테이지)는 항목을 빼고 그 스테이지 note 에 이유를 적는다. 지도에 없는 지표는 만들지 않는다`,
-    `- 리포트는 ${join(자료, 리포트자리)} 에 JSON 하나로 쓴다`,
-    `- 다 쓰면 \`npx tsx scripts/authoring-funqa.ts ${자료} ${서비스}\` 로 모양을 본다. 「리포트 맞음」이 나올 때까지 고친다`,
-    '숫자는 플레이 기록에서 센 것만 쓴다. 지어내거나 어림하지 않는다. 미플레이 스테이지는 지표 없이 `note` 에 사정만 적는다. 글은 클리어 · 실패 · 미플레이 · 플레이 N회로 쓴다.',
-    '다 했으면 「리포트 끝」 한 줄만 쓰고 끝낸다. 진행 글은 한국어 해요체로 쓴다.',
-  ].join('\n');
+/** 설계 검사 ① · ② — AI 의 자기 검사 명령과 에이전트가 같은 함수를 쓴다 */
+export function 설계걸림(자료: string): string[] {
+  const 고른 = 읽기<선택>(선택파일(자료));
+  const 설 = 읽기<설계>(설계파일(자료));
+  const 지도글 = 안전히읽기(자료, 게임자리.지도, 20_000_000);
+  if (고른 === null) return [`${선택파일(자료)} 가 없다 — 에이전트가 쓴다`];
+  if (설 === null) return [`${설계파일(자료)} 가 없거나 JSON 이 아니다`];
+  if (지도글 === null) return [`${join(자료, 게임자리.지도)} 가 없다`];
+  const 입력 = [...입력걸림(자료, 설, new Set(지도읽기(지도글).줄들.map((x) => x.key)), 고른), ...규칙걸림(자료, 고른, 설.캐릭터들.map((c) => c.이름))];
+  return 입력.length > 0 ? 입력 : 엔진걸림(자료, 설, 고른);
 }
 
-/**
- * QA 리포트에 그대로 나가는 글 필드 — §1 로 본다(2026-12-01 사용자). 스테이지 · 항목 이름(name)은 게임 안의 이름이라 안 본다.
- * value · unit 은 값, log 는 플레이 기록 원문이다
- */
-const 리포트글필드: 글필드 = { summary: '화면', caveat: '화면', line: '화면', note: '화면', sub: '화면', ai: '화면', where: '화면', span: '화면', agg: '화면', text: '화면', label: '화면' };
-export const 리포트걸림 = (r: 펀QA리포트): string[] => 결과걸림(r, 리포트글필드);
+/** 맵마다 시뮬 프로세스 하나 — 동시 개수만큼 나눠 실행한다 */
+export async function 맵나눠실행(자료: string, 맵들: readonly string[], 자식: 자식, 임시: string, 신호: AbortSignal, 알린다: (글: string) => void): Promise<{ 결과들: 맵결과[] } | { 까닭: string }> {
+  const 남은 = 남은맵(자료, 맵들);
+  if (남은.length < 맵들.length) 알린다(`fun QA 이어서 측정 — 완료된 맵 ${맵들.length - 남은.length}곳의 결과를 다시 쓴다`);
+  const 틀림: string[] = [];
+  const 일꾼 = async () => {
+    for (let 맵 = 남은.shift(); 맵 !== undefined && !신호.aborted; 맵 = 남은.shift()) {
+      const r = await 자식실행([이파일('authoring-funqa-sim.ts'), 자료, 맵], 자식, 임시, 신호);
+      if (r.코드 !== 0) 틀림.push(`${맵}: 시뮬 프로세스가 ${String(r.코드)} 로 끝났다 — ${r.오류}`);
+      else 알린다(`fun QA 시뮬 — ${맵} 완료`);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(동시, 남은.length) }, 일꾼));
+  if (신호.aborted) return { 까닭: '중단했다' };
+  if (틀림.length > 0) return { 까닭: 틀림.join(' / ') };
+  const 결과들 = 맵들.map((m) => 읽기<맵결과>(결과파일(자료, m)));
+  return 결과들.every((x): x is 맵결과 => x !== null) ? { 결과들 } : { 까닭: '시뮬 결과 파일을 못 읽었다' };
+}
 
+/** 결과 · 기준선 검사(③ · ④) — 자식 프로세스가 부르는 쪽 */
+export function 결과검사(자료: string): string[] {
+  const 고른 = 읽기<선택>(선택파일(자료));
+  const 설 = 읽기<설계>(설계파일(자료));
+  if (고른 === null || 설 === null) return ['선택 · 설계 파일이 없다'];
+  const 결과들 = 고른.maps.map((m) => 읽기<맵결과>(결과파일(자료, m)));
+  return 결과들.every((x): x is 맵결과 => x !== null) ? 결과걸림(자료, 설, 결과들) : ['시뮬 결과 파일을 못 읽었다'];
+}
+
+export interface 흐름손<R> {
+  통로: 화면통로; 자료: string; 임시: string; 접두사: string; params: unknown; 자식: { uid: number; gid: number } | null;
+  /** 남겨 둔 게임 파일을 만든 빌드 이름 — app-link 가 이 빌드로 준다. 모르면 서버가 최신 빌드를 준다 */
+  빌드이름?: string;
+  /** `tests/` 아래 케이스 폴더 — 실제 플레이 세션이 조작 도우미를 둔 곳 */
+  폴더: string;
+  /**
+   * PC 에서 플레이하는 세션 — 규칙 확인 측정과 칸마다 실제 플레이가 같이 쓴다. 멈춤은 사람이 멈춘 것(흐름을 그친다) — 그 밖의 끝(마감 · 한도 · 오류)은 리포트를 그대로 올린다.
+   * 플레이할 수 없으면(Windows 게임이 아님 · Device VISION 없음) 그 이유 글
+   */
+  실제세션: ((글: string, 마감ms: number) => Promise<{ 띄움: R; 멈춤: boolean }>) | string;
+  /** 같은 빌드의 앞 작성 게임 파일(game-calc · game-nav · 값 파일)을 자료 폴더로 */
+  파일가져오기: (빌드: string | undefined) => void;
+  빌드데이터꺼내기: (링크: string, 신호: AbortSignal) => Promise<void>; // 같은 빌드의 빌드 데이터 · 게임 코드(game-code/)를 그 빌드 링크로 꺼낸다 — 설계 세션이 규칙을 게임 코드에서 읽는다(게임 규칙 배우기 1). 못 꺼내도 간다
+  설계세션: (글: string, 이어서: boolean) => Promise<R>;
+  /** 세션이 멈춤 · 한도 · 시간초과로 끝났나 — 그렇다면 흐름을 그치고 그 결과로 끝낸다 */
+  그쳤나: (r: R) => boolean;
+  거두기: () => Promise<boolean>;
+  표지: (이름: string) => Promise<void>;
+  /** 진척 · 멈춤 신호를 받으며 코드 단계를 실행한다(박동.자식동안) */
+  동안: <T>(일: (신호: AbortSignal) => Promise<T>) => Promise<T>;
+  알린다: (글: string) => void;
+}
+type 끝몸 = Record<string, unknown>;
+
+/** 앞 작성의 게임 파일을 고를 빌드 — 디바이스를 잡지 않는 app-link 로 받는다. 서버가 이 fun QA 의 빌드도 적는다(QA 리포트 묶음 열쇠) */
+export const 앱링크길 = (번호: number, 빌드이름?: string): string => `/authoring/requests/${번호}/app-link${빌드이름 === undefined ? '' : `?buildNo=${encodeURIComponent(빌드이름)}`}`;
+async function 빌드받기(통로: 화면통로, 빌드이름?: string): Promise<{ 번호?: string; 링크?: string }> {
+  const 답 = await 부른다(통로.주소기지, 통로.토큰, 앱링크길(통로.번호, 빌드이름)).catch(() => null);
+  const 몸 = (답?.status === 200 ? (답.몸 ?? {}) : {}) as { buildNo?: unknown; app?: unknown };
+  return { ...(typeof 몸.buildNo === 'string' && { 번호: 몸.buildNo }), ...(typeof 몸.app === 'string' && { 링크: 몸.app }) };
+}
+
+type 세션결과 = { 돌린것: { 코드: number | null; 시간초과: boolean; 멈춤으로죽음: boolean } };
 /**
- * AI 가 쓴 리포트를 읽는다 — 없거나 · JSON 이 아니거나 · 모양이 틀리면 고칠 수 있는 까닭.
- * 단어가 참이면 쓰지 않는 말도 까닭으로 낸다 — AI 가 스스로 보는 명령과 첫 끝내기가 쓴다
+ * 실제 플레이 세션 — 플레이할 수 없으면 이유 글. 사람이 멈췄으면 멈춤으로 끝낸 결과(공통 끝내기가 STOPPED · USER 로 닫는다)이고,
+ * 그 밖의 끝(마감 · 한도 · 세션 오류)은 리포트를 막지 않게 정상 끝으로 둔다. 세션 출력은 그대로라 사용량은 센다
  */
-export function 리포트읽기(자료: string, 서비스: string, 단어 = true): { 리포트: 펀QA리포트 } | { 까닭: string } {
-  const 글 = 안전히읽기(자료, 리포트자리, 요소상한);
-  if (글 === null || 글.trim() === '') return { 까닭: `${리포트자리} 가 없다` };
-  let 값: unknown;
-  try {
-    값 = JSON.parse(글);
-  } catch (e) {
-    return { 까닭: `${리포트자리} 가 JSON 이 아니다 — ${e instanceof Error ? e.message : String(e)}` };
+export function 실제세션만들기<R extends 세션결과>(o: { 윈도우: boolean; PC: { 탐색?: unknown; 못읽음?: string } | undefined; 도우미가져오기: () => void; 띄우기: (글: string, 마감ms: number) => Promise<R>; 멈췄나: () => boolean }): 흐름손<R>['실제세션'] {
+  if (!o.윈도우) return 'Windows PC 게임만 실제로 플레이합니다';
+  if (o.PC?.탐색 === undefined) return `PC 를 쓸 수 없어 플레이하지 못했습니다(${o.PC?.못읽음 ?? 'Device VISION 이 연결되어 있지 않습니다'})`;
+  return async (글, 마감ms) => {
+    o.도우미가져오기();
+    const r = await o.띄우기(글, 마감ms);
+    const 멈춤 = r.돌린것.멈춤으로죽음 || o.멈췄나();
+    return { 띄움: { ...r, 돌린것: { ...r.돌린것, ...(멈춤 ? { 멈춤으로죽음: true } : { 코드: 0, 시간초과: false }) } }, 멈춤 };
+  };
+}
+
+/** fun QA 한 번 — 세션 결과(사용량 보고용)와 끝내기 본문. 본문이 null 이면 세션이 그쳐 호출한 쪽이 세션 결과로 끝낸다 */
+export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | null; 몸: 끝몸 | null }> {
+  // 실제 플레이만 하는 측정 — 엔진 설계 · 시뮬 없이 원래 측정의 작전으로 플레이하고 그 리포트에 덧붙인다
+  const 원래 = 원래측정(o.params);
+  if (원래 !== null) return 다시플레이흐름(o, 원래);
+  const 고른 = 선택읽기(o.params)!;
+  const 빌드 = await 빌드받기(o.통로, o.빌드이름);
+  o.파일가져오기(빌드.번호);
+  // 새 빌드면 zip 받기 · 풀기가 수십 분이다 — 단계 표지를 먼저 달고 멈춤 신호를 받으며 꺼낸다(끝 검사 지적)
+  await o.표지(단계표지.설계);
+  const 링크 = 빌드.링크;
+  if (링크 !== undefined && (await o.동안(async (신호) => (await o.빌드데이터꺼내기(링크, 신호), 신호.aborted)))) return { 띄움: null, 몸: { status: 'FAILED', error: '빌드 데이터를 꺼내다 중단했다' } };
+  const 지도 = await 지도받기(o.통로);
+  if ('까닭' in 지도) return { 띄움: null, 몸: { status: 'FAILED', error: `학습 지도를 못 받았다(${지도.까닭})` } };
+  mkdirSync(join(o.자료, 설계폴더), { recursive: true });
+  writeFileSync(join(o.자료, 게임자리.지도), 지도.글);
+  writeFileSync(선택파일(o.자료), JSON.stringify(고른));
+  // 설계 세션 · 시뮬 자식은 자식 계정이다 — 에이전트(root)가 만든 폴더면 설계서 · 결과를 못 쓴다
+  if (o.자식 !== null) for (const f of [join(o.자료, 설계폴더), 선택파일(o.자료)]) chownSync(f, o.자식.uid, o.자식.gid);
+  const 맵이름 = 선택지(지도.글).maps;
+  // 앞 작성의 게임 파일이 없는 맵은 세션을 띄워도 설계를 못 쓴다 — claude 를 부르기 전에 닫는다
+  const 없는 = 파일없는맵(o.자료, 고른.maps);
+  if (없는.length > 0) return { 띄움: null, 몸: { status: 'FAILED', error: `${없는.join(' · ')} 의 시뮬 입력(game-calc) 이나 심기 지도(game-nav)가 없다 — 같은 빌드로 게임 기능 작성을 먼저 한다` } };
+  // 이어서 측정 — 앞 측정이 쓴 설계가 검사를 통과하면 설계 세션을 다시 띄우지 않는다. 다시 띄우면 그 설계로 낸 배움 · 맵 결과를 지운다
+  const 앞설계 = existsSync(설계파일(o.자료)) && (await 검사실행(o.자료, '설계', o.자식, o.임시)).length === 0;
+  let 띄움: R | null = null;
+  if (앞설계) o.알린다('fun QA 이어서 측정 — 앞 측정의 엔진 설계를 다시 쓴다');
+  else 뒤결과지우기(o.자료, true);
+  let 걸림: string[] = [];
+  if (!앞설계) {
+    띄움 = await o.설계세션(설계프롬프트(o.접두사, o.자료, 고른, 맵이름), false);
+    if (o.그쳤나(띄움) || !(await o.거두기())) return { 띄움, 몸: null };
+    걸림 = await 검사실행(o.자료, '설계', o.자식, o.임시);
   }
-  const 본 = 리포트검사(값, 서비스);
-  // 지도에 지표가 있으면 항목 id 는 그 번호여야 한다 — 같은 번호가 같은 지표라는 약속(결정 45)을 서버는 안 본다
-  const 번호들 = new Set(지표들(지금지도(자료)?.줄들 ?? []).map((x) => x.번호));
-  const 모름 = '리포트' in 본 && 번호들.size > 0 ? 본.리포트.items.filter((x) => !번호들.has(x.id)).map((x) => x.id) : [];
-  if (모름.length > 0) return { 까닭: `항목 id ${모름.slice(0, 10).join(' · ')} 가 지도의 지표 번호가 아니다 — 지도의 지표 번호를 그대로 쓰고 지도에 없는 지표는 만들지 않는다` };
-  const 걸림 = 단어 && '리포트' in 본 ? 리포트걸림(본.리포트) : [];
-  return 걸림.length === 0 ? 본 : { 까닭: `docs/WORDS.md 에서 쓰지 않는 말이 있다(게임 화면 문구면 " " 안에 원문 그대로 둔다) — ${걸림.join(' / ')}` };
-}
-
-/** 리포트를 다시 쓰라고 같은 대화에 줄 글 */
-export const 리포트다시글 = (까닭: string): string =>
-  `리포트가 틀렸다 — ${까닭}. ${리포트자리} 를 고쳐 쓰고 \`npx tsx scripts/authoring-funqa.ts <자료 폴더> <접두사>\` 가 「리포트 맞음」을 낼 때까지 본 뒤 「리포트 끝」 한 줄만 쓰고 끝낸다.`;
-
-/**
- * 끝내기 몸 — 리포트가 틀리면 같은 대화를 한 번 되묻는다(되묻기가 몸을 주면 멈춤 · 한도 · 거두기 실패라 그대로 끝낸다).
- * 또 틀리면 실패다. 리포트 글에 계정 원문이 섞였으면 올리지 않는다(§3.6 「★ 역방향」 남는 한계와 같은 까닭)
- */
-export async function 펀QA끝몸(자료: string, 서비스: string, 비밀: readonly string[], 되묻기: (글: string) => Promise<Record<string, unknown> | null>): Promise<Record<string, unknown>> {
-  let 읽음 = 리포트읽기(자료, 서비스);
-  if ('까닭' in 읽음) {
-    const 끝 = await 되묻기(리포트다시글(읽음.까닭));
-    if (끝 !== null) return 끝;
-    // 두 번째는 모양만 본다 — 단어만 남았으면 로그에 남기고 올린다
-    읽음 = 리포트읽기(자료, 서비스, false);
-    const 남은 = '리포트' in 읽음 ? 리포트걸림(읽음.리포트) : [];
-    if (남은.length > 0) console.error(`[단어] fun QA 리포트를 다시 받아도 쓰지 않는 말이 남았다: ${남은.join(' / ')}`);
-  }
-  if ('까닭' in 읽음) return { status: 'FAILED', error: 사유거르기(`fun QA 리포트가 틀렸다 — ${읽음.까닭}`, 비밀) };
-  if (계정섞였나([JSON.stringify(읽음.리포트)], 비밀)) return { status: 'FAILED', error: 'fun QA 리포트에 계정 원문이 섞였다 — 업로드하지 않는다' };
-  return { status: 'DONE', result: { funQa: 읽음.리포트 } };
-}
-
-// AI 가 리포트를 쓰고 스스로 보는 명령 — `npx tsx scripts/authoring-funqa.ts <자료 폴더> <접두사>`. 끝에 `지표` 를 붙이면 지도의 지표 줄을 본다
-if (process.argv[1] !== undefined && process.argv[2] !== undefined && process.argv[3] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href && process.argv[4] === '지표') {
-  const 줄들 = 지금지도(process.argv[2])?.줄들 ?? [];
-  const 걸림 = 지도지표걸림(process.argv[2], process.argv[3]);
   if (걸림.length > 0) {
-    console.log(`지표 틀림 — ${걸림.join(' / ')}`);
+    띄움 = await o.설계세션(`설계 검사가 틀렸다 — ${걸림.slice(0, 20).join(' / ')}. 고친 뒤 \`npx tsx scripts/authoring-funqa.ts ${o.자료} 설계\` 가 "설계 맞음" 을 낼 때까지 보고 "설계 끝" 한 줄만 쓰고 끝낸다.`, true);
+    if (o.그쳤나(띄움) || !(await o.거두기())) return { 띄움, 몸: null };
+    걸림 = await 검사실행(o.자료, '설계', o.자식, o.임시);
+    if (걸림.length > 0) return { 띄움, 몸: { status: 'FAILED', error: `fun QA 시뮬 설계 검사를 두 번 통과하지 못했다 — ${걸림.slice(0, 5).join(' / ')}` } };
+  }
+  // 규칙 확인 측정 · 엔진 싱크(결정 48) — 측정하지 못하면 맵마다 이유를 남기고 시뮬레이션으로 간다
+  // 배움 파일이 없는데 맵 결과가 있으면 배움 파일을 남기기 전 버전의 측정이다 — 규칙 확인을 다시 하면 맵 결과를 지워야 하니 측정 없이 맵 결과를 쓴다
+  const 옛결과 = 앞설계 && 앞배움(o.자료) === null && 남은맵(o.자료, 고른.maps).length < 고른.maps.length;
+  const 앞배운 = 옛결과 ? 배움만들기(o.자료, 고른, new Map(고른.maps.map((m) => [m, { 왜: '앞 측정이 규칙 확인 결과를 남기지 않아 측정 없이 완료된 맵 결과를 다시 썼습니다' }] as const)), []) : 앞설계 ? 앞배움(o.자료) : null;
+  if (앞배운 !== null) o.알린다('fun QA 이어서 측정 — 앞 측정의 규칙 확인 결과를 다시 쓴다');
+  if (옛결과 && 앞배운 !== null) 배움쓰기(o.자료, 앞배운);
+  const 확인 = 앞배운 !== null ? { 배움: 앞배운 } : await 규칙확인(o, 고른, 맵이름, (무엇) => 검사실행(o.자료, 무엇, o.자식, o.임시));
+  if ('그침' in 확인) return { 띄움: 확인.그침, 몸: null };
+  if ('실패' in 확인) return { 띄움: 확인.띄움, 몸: { status: 'FAILED', error: 확인.실패 } };
+  if ('띄움' in 확인 && 확인.띄움 !== undefined) 띄움 = 확인.띄움;
+  if (앞배운 === null) {
+    // 규칙 확인을 새로 했으면 도우미 실력이 바뀌었다 — 앞 맵 결과는 못 쓴다
+    뒤결과지우기(o.자료, false);
+    배움쓰기(o.자료, 확인.배움);
+  }
+  await o.표지(단계표지.시뮬);
+  const 실행 = await o.동안((신호) => 맵나눠실행(o.자료, 고른.maps, o.자식, o.임시, 신호, o.알린다));
+  if ('까닭' in 실행) return { 띄움, 몸: { status: 'FAILED', error: `fun QA 시뮬레이션을 못 끝냈다 — ${실행.까닭}` } };
+  const 설 = 읽기<설계>(설계파일(o.자료))!;
+  // 결과 · 기준선 검사에 걸린 칸은 리포트 주의에 적고 리포트는 올린다 — 몇 시간 시뮬레이션한 맵 결과를 검사 하나로 버리지 않는다(#16824)
+  const 결과줄 = await 검사실행(o.자료, '결과', o.자식, o.임시);
+  // 검사 프로세스가 죽었으면 칸을 하나도 확인하지 못한 것이다 — 주의 한 줄로 넘기지 않고 실패로 닫는다(작업 폴더는 남아 이어서 측정할 수 있다)
+  if (결과줄.some((x) => x.startsWith('결과 검사를 못 실행했다'))) return { 띄움, 몸: { status: 'FAILED', error: 결과줄[0]! } };
+  // 검사 명령은 걸린 곳을 " / " 로 이어 한 줄로 찍는다 — 곳마다 나눠야 건수와 앞 세 곳이 맞다
+  const 결과틀림 = 결과줄.flatMap((x) => x.split(' / '));
+  if (결과틀림.length > 0) o.알린다(`fun QA 결과 · 기준선 검사에 걸린 곳 ${결과틀림.length}건 — 리포트 주의에 적는다: ${결과틀림.slice(0, 5).join(' / ')}`);
+  // 칸(맵 × 인원)마다 최선 작전으로 한 번 실제 플레이한다. 클리어한 칸 먼저, 클리어하지 못한 칸은 그 뒤에 진 웨이브까지(2026-12-13 사용자 "1P~4P 모두" · 2026-12-14 LEFT-F1-75). 작전은 플레이를 안 해도 저장한다 — [리포트]에서 실제 플레이만 다시 한다
+  const 할 = 실제할칸들(실행.결과들);
+  let 작전: 펀QA작전 | null = null;
+  try {
+    if (할.length > 0) 작전 = 작전만들기(o.자료, 설, 할);
+  } catch (e) {
+    o.알린다(`최선 작전을 저장하지 못했다 — 리포트만 업로드한다: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  const 실제들 = new Map<string, 시뮬실제>();
+  // [측정]에서 "실제 플레이까지"를 끄면(params.play false) 플레이하지 않는다 — 리포트 칸은 미플레이로 남는다
+  const 플레이할 = 할.length > 0 && (o.params as { play?: unknown }).play !== false;
+  if (플레이할 && (typeof o.실제세션 === 'string' || 작전 === null)) for (const c of 할) 실제들.set(할칸키(c), 못함(typeof o.실제세션 === 'string' ? o.실제세션 : '최선 작전을 만들지 못해 플레이하지 못했습니다'));
+  else if (플레이할 && 작전 !== null && typeof o.실제세션 !== 'string') {
+    await o.표지(단계표지.실제);
+    // 실제 플레이는 덧붙이는 확인이다 — 여기서 던져도 몇 시간 돈 시뮬 리포트는 올린다
+    try {
+      const 해시들 = 따라갈쓰기(o.자료, 작전, o.자식);
+      const 플레이 = await o.실제세션(실제프롬프트(o.폴더, o.자료, 작전칸들(작전), 맵이름), 실제마감ms(할.length));
+      if (플레이.멈춤) return { 띄움: 플레이.띄움, 몸: null };
+      띄움 = 플레이.띄움;
+      // 기록을 읽기 전에 자식을 거둔다 — 마감으로 끊긴 세션이 띄운 조작 도우미가 읽은 뒤에 기록을 쓰거나 PC 를 계속 조작하지 않게
+      if (!(await o.거두기())) return { 띄움, 몸: null };
+      for (const c of 할) 실제들.set(할칸키(c), 실제읽기(o.자료, 할칸키(c), c.웨이브수, 해시들.get(할칸키(c))));
+    } catch (e) {
+      const 왜 = `실제 플레이를 준비하지 못했습니다: ${e instanceof Error ? e.message : String(e)}`;
+      for (const c of 할) if (!실제들.has(할칸키(c))) 실제들.set(할칸키(c), 못함(왜));
+    }
+  }
+  await o.표지(단계표지.리포트);
+  const 리포트 = 리포트만들기(실행.결과들, 설, 맵이름, o.접두사, 실제들, await 정답지비교(o.통로, o.자료, 고른, 확인.배움, 지도.글, () => 검사실행(o.자료, '정답지', o.자식, o.임시), o.알린다), 결과틀림);
+  const 검 = 리포트검사(리포트, o.접두사);
+  // 작전은 200KB 를 넘으면 인원 많은 칸부터 뺀다. 끝내기 본문 상한(413) · 모양 거절이면 authoring-io-reject 가 이 필드만 빼고 다시 보낸다 — 리포트는 남는다
+  const 저장 = 작전 === null ? null : 저장할작전(작전, undefined, new Set(할.filter((c) => !c.이김).map(할칸키)));
+  return { 띄움, 몸: '까닭' in 검 ? { status: 'FAILED', error: `fun QA 리포트 형태가 틀렸다(코드 결함) — ${검.까닭}` } : { status: 'DONE', result: { funQa: 검.리포트, ...(저장 === null ? {} : { funQaPlans: 저장 }) } } };
+}
+
+// AI · 자식 프로세스의 검사 명령 — `npx tsx scripts/authoring-funqa.ts <자료 폴더> 설계|결과`. 마지막 줄이 "<무엇> 맞음" 이거나 "<무엇> 틀림 — …" 이다
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [자료, 무엇] = process.argv.slice(2);
+  if (자료 === undefined || 무엇 === undefined || !검사명들.includes(무엇)) {
+    console.log('쓰는 법: npx tsx scripts/authoring-funqa.ts <자료 폴더> 설계|결과|측정작전|싱크|정답지');
     process.exitCode = 2;
-  } else console.log([`지표 맞음 — ${지표들(줄들).length}건`, ...지표들(줄들).map((x) => `  ${x.번호} ${x.이름} · ${x.스테이지}${x.못잼 === undefined ? '' : ` · 못 잼: ${x.못잼}`}`)].join('\n'));
-} else if (process.argv[1] !== undefined && process.argv[2] !== undefined && process.argv[3] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const r = 리포트읽기(process.argv[2], process.argv[3]);
-  if ('까닭' in r) {
-    console.log(`리포트 틀림 — ${r.까닭}`);
-    process.exitCode = 2;
-  } else console.log(`리포트 맞음 — 스테이지 ${r.리포트.stages.length} · 항목 ${r.리포트.items.length}`);
+  } else {
+    const 걸림 = 무엇 === '설계' ? 설계걸림(자료) : 무엇 === '결과' ? 결과검사(자료) : 무엇 === '싱크' ? 싱크재기(자료) : 무엇 === '정답지' ? 정답지싱크재기(자료) : 측정작전쓰기(자료);
+    console.log(걸림.length === 0 ? `${무엇} 맞음` : `${무엇} 틀림 — ${걸림.join(' / ').replace(/\n/g, ' ')}`);
+    if (걸림.length > 0) process.exitCode = 2;
+  }
 }

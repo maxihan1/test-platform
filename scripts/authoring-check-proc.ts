@@ -35,7 +35,7 @@ function 호출들(노드: ts.Node, 거름: (c: ts.CallExpression) => boolean): 
  * `{ blocker: true }` 옵션 — 옵션 자리(verify · verify.log 넷째, 나머지 다섯째)가 객체 리터럴일 때만.
  * catalog/steps.ts 의 isBlocker 와 같은 규칙이다(그쪽은 안 내보낸다). 변수로 넘기면 모르는 것이라 blocker 가 아니다
  */
-function 차단확인(call: ts.CallExpression): boolean {
+export function 차단확인(call: ts.CallExpression): boolean {
   const e = call.expression;
   const 옵션 = call.arguments[ts.isIdentifier(e) || (ts.isPropertyAccessExpression(e) && e.name.text === 'log') ? 3 : 4];
   return (

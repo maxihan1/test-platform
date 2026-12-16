@@ -41,6 +41,19 @@ export interface 이어받기자리 {
 
 const 둘곳 = (o: 이어받기자리): string => join(o.바탕, 'game-learn-files', o.접두사);
 const 앞빌드 = (o: 이어받기자리): string | undefined => 안전히읽기(둘곳(o), 빌드파일, 1_000)?.trim() || undefined;
+/**
+ * 남겨 둔 게임 파일을 만든 빌드 이름 — fun QA 가 이 빌드로 측정한다(빌드따라 파일이 같은 빌드라야 받아진다). 모르면 undefined.
+ * 접두사 검사는 다른 이어 받기 함수와 같다. 서버가 받는 빌드 이름은 100자까지라 넘으면 안 넘기고 기록만 남긴다
+ */
+export function 남긴빌드(o: 이어받기자리): string | undefined {
+  if (!접두사꼴.test(o.접두사)) return undefined;
+  const 이름 = 앞빌드(o);
+  if (이름 !== undefined && 이름.length > 100) {
+    console.error(`[작성] 남겨 둔 게임 파일의 빌드 이름이 100자를 넘어 fun QA 빌드를 고정하지 않는다(최신 빌드로 간다): ${이름.slice(0, 40)}…`);
+    return undefined;
+  }
+  return 이름;
+}
 /** 둘 다 알 때만 다르다고 본다 — 모르면 빌드 다름을 안 본다(배운 것을 PRD · 테스트로 「빌드」와 같다) */
 const 빌드다름 = (앞: string | undefined, 지금: string | undefined): boolean => 앞 !== undefined && 지금 !== undefined && 앞 !== 지금;
 const 이름들 = (자리: string, k: 종류): string[] => (폴더인가(자리) ? readdirSync(자리).filter((n) => 이름꼴.test(n) && k.꼴.test(n)).sort() : []);

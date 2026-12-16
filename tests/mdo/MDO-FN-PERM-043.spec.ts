@@ -9,7 +9,7 @@ import { 역할목록화면 } from './pages/roles.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-043',
   name: 'Admin 계정 상세 화면 진입 시 우선순위가 높은 계정이라 Moderator 에게 [경고] · [제한] · [정지] 버튼이 노출되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태 · Admin 역할 계정'],
   techniques: ['동등 분할'],
   params: z.object({

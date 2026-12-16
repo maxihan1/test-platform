@@ -18,7 +18,13 @@ export interface 점검화면 {
   file?: string;
   locator?: { using: string; value: string };
   url?: string;
-  game?: { target: string };
+  /**
+   * scene · paths 는 PC 게임만 — 찍을 때 SDK 가 알려 준 장면 이름과 보이는 오브젝트 경로(루트에서 4단계 이하) (§3.13 "화면 찾기" "PC 장면 단서").
+   * visibleOnly 는 paths 가 이미 보이는 경로뿐일 때 true 다(새 SDK). 없으면 옛 SDK 라 숨긴 창도 들어 있다 (결정 19)
+   */
+  game?: { target?: string; scene?: string; paths?: string[]; visibleOnly?: boolean };
+  /** 두 번째 그림 — 찍은 시각과, 의심이 나온 줄만 남긴 그림 ui-NNN-b.png (§3.13 "두 장 판정") */
+  second?: { at: string; file?: string };
 }
 
 export interface 점검파일 {
@@ -32,6 +38,18 @@ const 글자 = (v: unknown): v is string => typeof v === 'string';
 const 객체 = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 // 비전이 남긴 그림만 내준다 — 파일 이름으로 폴더 밖을 가리키지 못하게 꼴을 못 박는다 (러너 farmUiCheck.ts 점검화면이름과 같다)
 export const 그림이름 = /^ui-[\w-]+\.png$/;
+
+function 게임단서(v: unknown): 점검화면['game'] | undefined {
+  if (!객체(v)) return undefined;
+  const paths = Array.isArray(v.paths) ? v.paths.filter(글자) : undefined;
+  const g = {
+    ...(글자(v.target) && { target: v.target }),
+    ...(글자(v.scene) && { scene: v.scene }),
+    ...(paths !== undefined && { paths }),
+    ...(v.visibleOnly === true && { visibleOnly: true }),
+  };
+  return Object.keys(g).length === 0 ? undefined : g;
+}
 
 function 화면하나(v: unknown): 점검화면 | null {
   if (!객체(v) || !글자(v.at) || Number.isNaN(Date.parse(v.at))) return null;
@@ -48,7 +66,10 @@ function 화면하나(v: unknown): 점검화면 | null {
     ...(글자(v.file) && 그림이름.test(v.file) && { file: v.file }),
     ...(객체(v.locator) && 글자(v.locator.using) && 글자(v.locator.value) && { locator: { using: v.locator.using, value: v.locator.value } }),
     ...(글자(v.url) && { url: v.url }),
-    ...(객체(v.game) && 글자(v.game.target) && { game: { target: v.game.target } }),
+    ...(게임단서(v.game) !== undefined && { game: 게임단서(v.game) }),
+    ...(객체(v.second) && 글자(v.second.at) && !Number.isNaN(Date.parse(v.second.at)) && {
+      second: { at: v.second.at, ...(글자(v.second.file) && 그림이름.test(v.second.file) && { file: v.second.file }) },
+    }),
   };
 }
 
@@ -96,7 +117,9 @@ export function 열쇠찾기(s: 점검화면, 파일들: readonly 화면파일[]
     고른 = 하나로(케이스쪽.length > 0 ? 케이스쪽 : 앱파일들.filter(맞나), 앞파일);
   } else if (s.game !== undefined) {
     const t = s.game.target;
-    if (t.startsWith('/')) {
+    if (t === undefined) {
+      // 대상이 없는 명령(키 · 포인터) — 아래 장면 단서로만 찾는다
+    } else if (t.startsWith('/')) {
       // 경로면 그 아래인 창 가운데 가장 깊은 것 — 창 열쇠는 game:<장면>/<창 경로> 다
       const 아래 = 파일들
         .map((f) => ({ f, 길: f.key.startsWith('game:') ? f.key.replace(/^game:[^/]*/, '') : '' }))
@@ -106,8 +129,35 @@ export function 열쇠찾기(s: 점검화면, 파일들: readonly 화면파일[]
     } else {
       고른 = 하나로(파일들.filter((f) => 담았나(f.글, t)), 앞파일);
     }
+    // target 으로 못 정하면 PC 장면 단서로 정한다. 케이스 화면 파일에 맞는 것이 없으면 앱과 같이 같은 애플리케이션 화면 파일에서 한 번 더 찾는다
+    if (고른 === null && s.game.scene !== undefined) {
+      const 케이스쪽 = 장면후보(s.game.scene, s.game.paths ?? [], 파일들);
+      고른 = 하나로(케이스쪽.length > 0 ? 케이스쪽 : 장면후보(s.game.scene, s.game.paths ?? [], 앱파일들), 앞파일);
+    }
   }
   return 고른 === null ? { key: null, file: null } : { key: 고른.key, file: 고른.file };
+}
+
+// SDK 가 보이는 오브젝트 경로를 루트에서 4단계까지만 싣는다 — 더 깊은 창은 앞 4단계로 비교한다
+const 단서깊이 = 4;
+
+/**
+ * 장면이 같거나 * 인 창(game:<장면>/<창 경로>) 가운데 창 경로가 paths 에 든 가장 깊은 것들. 없으면 장면만인 화면 파일(game:<장면>)이다.
+ * ponytail: 늘 떠 있는 HUD 가 열린 팝업보다 깊으면 HUD 가 선택된다. 첫 실측(CUX-F5-01)에서 보고 정한다
+ */
+function 장면후보(scene: string, paths: readonly string[], 파일들: readonly 화면파일[]): 화면파일[] {
+  const 보임 = new Set(paths);
+  const 창들 = 파일들.flatMap((f) => {
+    const m = /^game:([^/]*)(\/.*)?$/.exec(f.key);
+    if (m === null || (m[1] !== scene && m[1] !== '*')) return [];
+    if (m[2] === undefined) return [{ f, 깊이: 0 }];
+    const 마디 = m[2].split('/').slice(1, 단서깊이 + 1);
+    // 장소(game:World/zone:…)는 창이 아니다 — 찍힌 화면은 창으로만 찾는다 (§3.13 "자동 선택")
+    if (마디[0]?.startsWith('zone:') === true || !보임.has(`/${마디.join('/')}`)) return [];
+    return [{ f, 깊이: 마디.length }];
+  });
+  const 가장 = Math.max(-1, ...창들.map((x) => x.깊이));
+  return 창들.filter((x) => x.깊이 === 가장).map((x) => x.f);
 }
 
 export interface 단계시간 {
@@ -149,10 +199,41 @@ export interface 화면줄 {
   file: string | null;
 }
 
+/**
+ * 옛 SDK 로 빌드한 PC 게임의 장면 단서에서 숨긴 창으로 보이는 경로를 뺀다 (§3.13 "PC 장면 단서" · 결정 19).
+ * 같은 점검 파일에서 장면이 같은 PC 화면 줄이 둘 이상이면 그 줄 모두의 paths 에 든 2단계 이상 경로를 뺀다. 루트 바로 아래 캔버스 · HUD(1단계)는 남긴다.
+ * 실행 21266 에서 투명도 0 으로 켜 둔 EndingUI · SettingPanel 이 모든 그림의 paths 에 있어 전투 · 메뉴 그림이 거기 붙었다.
+ * ponytail: 한 연결 내내 열려 있던 팝업은 위 창으로, 숨긴 채 켜 둔 창은 실제로 열렸을 때도 빠진다. 게임을 새 SDK(visibleOnly)로 다시 빌드하면 이 규칙을 안 탄다
+ */
+export function 숨긴창빼기(점검: 점검파일): 점검파일 {
+  const 장면줄 = new Map<string, Set<string>[]>();
+  for (const s of 점검.screens) {
+    const g = s.game;
+    // 단서가 빈 줄(로딩 중 · SDK tree 실패)까지 넣으면 늘 있는 경로가 하나도 없어 규칙 전체가 꺼진다
+    if (g?.scene === undefined || g.paths === undefined || g.paths.length === 0 || g.visibleOnly === true) continue;
+    장면줄.set(g.scene, [...(장면줄.get(g.scene) ?? []), new Set(g.paths)]);
+  }
+  const 뺄것 = new Map<string, Set<string>>();
+  for (const [장면, 줄들] of 장면줄) {
+    if (줄들.length < 2) continue;
+    const [첫, ...나머지] = 줄들;
+    뺄것.set(장면, new Set([...첫!].filter((p) => p.split('/').length > 2 && 나머지.every((x) => x.has(p)))));
+  }
+  if (뺄것.size === 0) return 점검;
+  return {
+    ...점검,
+    screens: 점검.screens.map((s) => {
+      const g = s.game;
+      const 뺄 = g?.scene === undefined || g.visibleOnly === true ? undefined : 뺄것.get(g.scene);
+      return 뺄 === undefined || g?.paths === undefined ? s : { ...s, game: { ...g, paths: g.paths.filter((p) => !뺄.has(p)) } };
+    }),
+  };
+}
+
 /** 파일 하나의 화면 줄을 저장할 꼴로. 못 찾은 화면은 unknown:<tcId>#<단계> 다 */
 export function 화면줄들(점검: 점검파일, tcId: string, 파일들: readonly 화면파일[], 끝: number, 단계들: readonly 단계시간[], 앱파일들: readonly 화면파일[] = []): 화면줄[] {
   let 앞파일: string | null = null;
-  return 점검.screens.map((s) => {
+  return 숨긴창빼기(점검).screens.map((s) => {
     const 찾음 = 열쇠찾기(s, 파일들, 앞파일, 앱파일들);
     if (찾음.file !== null) 앞파일 = 찾음.file;
     const step = 단계찾기(Date.parse(s.at), 끝, 단계들);
@@ -188,7 +269,7 @@ export function 프로시저화면줄들(
 ): Map<string, 화면줄[]> {
   const 나눔 = new Map<string, 화면줄[]>(케이스들.map((c) => [c.tcId, []]));
   let 앞파일: string | null = null;
-  for (const s of 점검.screens) {
+  for (const s of 숨긴창빼기(점검).screens) {
     const step = 단계찾기(Date.parse(s.at), 끝, 단계들);
     const 든 = 단계들.find((x) => x.seq === step)?.tcId;
     const c = 케이스들.find((x) => x.tcId === 든) ?? 케이스들[0];

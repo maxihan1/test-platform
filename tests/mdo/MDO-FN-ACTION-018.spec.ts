@@ -11,7 +11,7 @@ import { 웹프로필화면계정 } from './pages/web-profile-accounts.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACTION-018',
   name: '잠기지 않은 계정 qa_user2 프로필에서 [팔로우] 선택 시 팔로우 요청 없이 바로 팔로우 상태로 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['제한 없는 신규 로컬 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

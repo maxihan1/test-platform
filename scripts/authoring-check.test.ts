@@ -8,17 +8,22 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import { 기준글묶기, 기준글이름 } from './authoring-base-list.js';
-import { type 케이스문장, 맞춰보기, 묶은확인들, 실행, 케이스문장읽기 } from './authoring-check.js';
-import { 문장그대로 } from './authoring-check-match.js';
+import { type 케이스문장, 끝코드, 맞춰보기, 묶은확인들, 실행, 원장줄나누기, 케이스문장읽기 } from './authoring-check.js';
+import { 문장그대로, 참거짓문구들 } from './authoring-check-match.js';
 import { 관리준비빈writes, 쓰는도우미들 } from './authoring-check-plan-admin.js';
 import { 비밀자리들 } from './authoring-secret-spots.js';
 
-// 마지막 모드는 타입 검사 · 형식 검사를 자식 프로세스로 돌린다 — 여기서는 곧바로 성공하는 가짜로 바꾼다
+// 마지막 모드는 타입 검사 · 형식 검사를 자식 프로세스로 돌린다 — 여기서는 곧바로 성공하는 가짜로 바꾼다. 원장 대조만 정해 둔 출력과 코드를 낸다
+const 원장가짜 = vi.hoisted(() => ({ 글: '', 코드: 0 }));
 vi.mock('node:child_process', async (원본) => ({
   ...(await 원본<typeof import('node:child_process')>()),
-  spawn: () => {
+  spawn: (_명령: string, 인자: string[]) => {
     const 자식 = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter() });
-    setTimeout(() => 자식.emit('close', 0, null), 0);
+    const 원장 = 인자.includes('check:ledger');
+    setTimeout(() => {
+      if (원장 && 원장가짜.글 !== '') 자식.stdout.emit('data', Buffer.from(원장가짜.글));
+      자식.emit('close', 원장 ? 원장가짜.코드 : 0, null);
+    }, 0);
     return 자식;
   },
 }));
@@ -59,8 +64,25 @@ describe('케이스문장읽기', () => {
       절차: ['신규 회원 생성', '비밀번호 4회 오입력'],
       판정: ['안내 문구가 노출된다'],
       묶은판정: [],
+      참거짓문구: [],
       모양: [],
     });
+  });
+
+  it('따옴표로 적은 문구의 노출을 참/거짓으로 비교한 verify 를 참거짓문구에 넣는다. 글자 비교 · 없음 확인 · 확인 결과를 잇는 verify · 따옴표 없는 문장은 아니다', () => {
+    const 글 = 케이스글.replace(
+      "await verify('안내 문구가 노출된다', await page.title(), 'x');",
+      [
+        `await verify('"페이지를 찾을 수 없습니다" 문구가 노출된다', await 화면.안내.isVisible(), true);`,
+        `await verify('[홈] 화면에 "환영합니다" 가 표시된다', await 보이나(driver, 주소), true);`,
+        `await verify('"저장됨" 문구가 노출된다', await 화면.안내글(), '저장됨');`,
+        `await verify('"오류" 문구가 노출되지 않는다', await 화면.오류.isVisible(), false);`,
+        `await verify('"페이지를 찾을 수 없습니다" 문구와 [홈으로] 버튼이 노출된다', 안내 && 홈으로, true);`,
+        `await verify('토스트가 노출된다', 떴다, true);`,
+        `await verify('"알림 끄기" 스위치가 켜진다', await 스위치.isChecked(), true);`,
+      ].join('\n'),
+    );
+    expect(케이스문장읽기(글)?.참거짓문구).toEqual(['"페이지를 찾을 수 없습니다" 문구가 노출된다', '[홈] 화면에 "환영합니다" 가 표시된다']);
   });
 
   it('실제 값을 배열 · 객체로 묶거나 묶은 배열을 every 로 줄인 verify 를 묶은판정에 넣는다 — 화면에서 읽은 목록 하나는 아니다', () => {
@@ -95,13 +117,21 @@ describe('케이스문장읽기', () => {
 
 const 머리 = '## 요구사항\n\n| 요구 | 축 | 전제 | 조작 | 결과 | 출처 | tcId | 작성 시점 |\n|---|---|---|---|---|---|---|---|\n';
 const 줄 = (n: number, 전제: string, 조작: string, 결과: string, tcId: string) => `| ${n} | 정상 | ${전제} | ${조작} | ${결과} | R-${n} | ${tcId} | 2026-10-19 |\n`;
-const 케이스 = (덧: Partial<케이스문장> & { tcId: string }): 케이스문장 => ({ name: null, 전제: [], 절차: [], 판정: [], 묶은판정: [], 모양: [], ...덧 });
+const 케이스 = (덧: Partial<케이스문장> & { tcId: string }): 케이스문장 => ({ name: null, 전제: [], 절차: [], 판정: [], 묶은판정: [], 참거짓문구: [], 모양: [], ...덧 });
 
 describe('묶은확인들 — 확인 하나에 값 하나', () => {
   it('묶은 verify 를 tcId 와 문장으로 짚고, 볼 tcId 를 주면 그것만 본다', () => {
     const 들 = [케이스({ tcId: 'A-FN-001', 묶은판정: ['둘을 본다'] }), 케이스({ tcId: 'A-FN-002', 묶은판정: ['셋을 본다'] })];
     expect(묶은확인들(들)).toEqual(['A-FN-001 「둘을 본다」 — 값을 배열 · 객체로 묶어 견준다. 값마다 verify 를 따로 쓴다', 'A-FN-002 「셋을 본다」 — 값을 배열 · 객체로 묶어 견준다. 값마다 verify 를 따로 쓴다']);
     expect(묶은확인들(들, new Set(['A-FN-002']))).toHaveLength(1);
+  });
+});
+
+describe('참거짓문구들 — 문구 확인은 글자 비교', () => {
+  it('참/거짓으로 비교한 문구 확인을 tcId 와 문장으로 짚는다', () => {
+    expect(참거짓문구들([케이스({ tcId: 'A-FN-001', 참거짓문구: ['"저장됨" 문구가 노출된다'] }), 케이스({ tcId: 'A-FN-002' })])).toEqual([
+      `A-FN-001 ""저장됨" 문구가 노출된다" — 문구 노출을 참/거짓으로 비교한다. 화면에서 읽은 글을 verify(문장, 읽은 글, '기대 문구') 로 비교한다. Fail 줄에 화면 글이 남아 기획서와 다름을 바로 가른다`,
+    ]);
   });
 });
 
@@ -196,6 +226,94 @@ describe('실행 — 잘못 부르면 2', () => {
   });
 });
 
+describe('실행 마지막 — 업로드를 막는 원장 줄', () => {
+  const 원장글 = [
+    '원장: 요구 764 → 케이스 687 · 빠짐 26',
+    ...Array.from({ length: 24 }, (_, i) => `형식 오류: 요구 줄의 tcId BRMO-FN-X-${i} 케이스 파일이 없다`),
+    '빠짐: BRMO-REQ-052 · BRMO-REQ-089',
+    '설계: 요구 764 중 항목 698',
+    '설계 거절: BRMO-REQ-018 예외',
+    '기법 어긋남: BRMO-FN-SAVE-005 — 「동등 분할」이어야 한다(지금 「동등 분할 · 상태 전이」)', // words-ok 원장 대조가 찍는 원문
+    '커버리지: BRMO-REQ-1 경계 항목이 케이스에 없다',
+  ];
+
+  it('설계 칸 빠짐 · 설계 형식 오류 · 커버리지 · 기법 어긋남만 막는 줄로 떼고 원장의 형식 오류 · 빠짐 · 설계 거절은 남긴다', () => {
+    const { 막는, 나머지 } = 원장줄나누기([...원장글, '설계 칸 빠짐: BRMO-REQ-9 경계', '설계 형식 오류: 기준 설계 항목 없음']);
+    expect(막는).toEqual([원장글[28], 원장글[29], '설계 칸 빠짐: BRMO-REQ-9 경계', '설계 형식 오류: 기준 설계 항목 없음']);
+    expect(나머지).toEqual(원장글.slice(0, 28));
+  });
+
+  it('막는 줄이 남으면 알려진 누락이 있어도 3 이고, 그 줄은 20줄 자르기와 상관없이 맨 앞 항목으로 찍힌다(#16830)', async () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'authoring-check-block-'));
+    Object.assign(원장가짜, { 글: 원장글.join('\n'), 코드: 1 });
+    const 찍은: string[] = [];
+    const 원래 = console.log;
+    console.log = (...a: unknown[]) => void 찍은.push(a.join(' '));
+    try {
+      mkdirSync(join(트리, 'tests', 'x'), { recursive: true });
+      expect(await 실행(['마지막', 'ledger.json', 'X', 'x'], 트리, { AUTHORING_GATE3_DIR: 트리 })).toBe(3);
+      Object.assign(원장가짜, { 글: 원장글.slice(0, 28).join('\n'), 코드: 1 });
+      expect(await 실행(['마지막', 'ledger.json', 'X', 'x'], 트리, { AUTHORING_GATE3_DIR: 트리 })).toBe(1);
+    } finally {
+      console.log = 원래;
+      Object.assign(원장가짜, { 글: '', 코드: 0 });
+      rmSync(트리, { recursive: true, force: true });
+    }
+    const 첫출력 = 찍은.slice(0, 찍은.findIndex((l) => l.startsWith('긴 로그는')) + 1).join('\n');
+    expect(첫출력).toMatch(/^\[업로드 막힘\] 2줄/);
+    expect(첫출력).toMatch(/\[빠른 검사\] 업로드 막힘 어긋남 2줄 · 빠진 요구 검사 어긋남/);
+    expect(첫출력).toContain('기법 어긋남: BRMO-FN-SAVE-005');
+  });
+
+  it('원장이 깨끗해도 돌려 보기 기록이 받아들임 기준을 넘으면 3 이다(BRMO #16840)', async () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'authoring-check-accept-'));
+    const 결과폴더 = join(트리, 'tmp');
+    const 찍은: string[] = [];
+    const 원래 = console.log;
+    console.log = (...a: unknown[]) => void 찍은.push(a.join(' '));
+    try {
+      mkdirSync(join(트리, 'tests', 'x'), { recursive: true });
+      mkdirSync(결과폴더);
+      const 번호들 = Array.from({ length: 12 }, (_, i) => `X-FN-${String(i + 1).padStart(3, '0')}`);
+      for (const t of 번호들) writeFileSync(join(트리, 'tests', 'x', `${t}.spec.ts`), 케이스글.replace("'MKT-FN-105'", `'${t}'`));
+      const suites = 번호들.map((t) => ({ file: `x/${t}.spec.ts`, specs: [{ tests: [{ projectName: 'desktop', status: 'unexpected', results: [{ duration: 5, error: { message: 'TimeoutError: 30000ms' } }] }] }] }));
+      writeFileSync(join(결과폴더, 'gate3-final-1.json'), JSON.stringify({ config: { workers: 1 }, stats: { startTime: '2026-12-14T09:00:00.000Z' }, suites }));
+      expect(await 실행(['마지막', '없음', 'X', 'x'], 트리, { AUTHORING_GATE3_DIR: 결과폴더 })).toBe(3);
+    } finally {
+      console.log = 원래;
+      rmSync(트리, { recursive: true, force: true });
+    }
+    expect(찍은[0]).toMatch(/^\[업로드 막힘\] 1줄/);
+    expect(찍은.join('\n')).toContain('돌려 보기에서 깨지거나 막힌 케이스가 많다 — 돈 케이스 12건 가운데 깨짐 12건');
+  });
+
+  it('비밀번호는 업로드가 보내는 파일(목록)에서 찾을 때만 3 이고, 업로드가 안 보내는 산출물에서 찾으면 1 이다', async () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'authoring-check-secret-'));
+    const env = { AUTHORING_GATE3_DIR: 트리, PLATFORM_ACCOUNTS: JSON.stringify([{ loginPassword: 'pw-secret-77' }]) };
+    const 원래 = console.log;
+    console.log = () => undefined;
+    try {
+      mkdirSync(join(트리, 'tests', 'x'), { recursive: true });
+      mkdirSync(join(트리, 'out'));
+      mkdirSync(join(트리, 'docs', 'cases'), { recursive: true });
+      writeFileSync(join(트리, 'out', 'prd.json'), '{"memo":"pw-secret-77"}\n');
+      writeFileSync(join(트리, 'docs', 'cases', 'X.md'), '## 요구사항\n');
+      expect(await 실행(['마지막', '없음', 'X', 'x', 'out'], 트리, env)).toBe(1);
+      writeFileSync(join(트리, 'docs', 'cases', 'X.md'), '## 요구사항\n비밀번호 pw-secret-77\n');
+      expect(await 실행(['마지막', '없음', 'X', 'x', 'out'], 트리, env)).toBe(3);
+    } finally {
+      console.log = 원래;
+      rmSync(트리, { recursive: true, force: true });
+    }
+  });
+
+  it('끝 코드 — 막는 항목이 어긋나면 다른 어긋남보다 앞서 3', () => {
+    expect(끝코드([{ 이름: 'a', ok: true, 줄들: [] }])).toBe(0);
+    expect(끝코드([{ 이름: 'a', ok: false, 줄들: ['x'] }])).toBe(1);
+    expect(끝코드([{ 이름: 'a', ok: false, 줄들: ['x'] }, { 이름: '업로드 막힘', ok: false, 막힘: true, 줄들: ['y'] }])).toBe(3);
+  });
+});
+
 describe('실행 마지막 — 케이스 코드 품질 결과', () => {
   it('정리 구간이 없는 프로시저 파일이 있으면 「정리 없는 프로시저」 결과를 어긋남으로 찍고 1 을 돌려준다', async () => {
     const 트리 = mkdtempSync(join(tmpdir(), 'authoring-check-last-'));
@@ -253,10 +371,44 @@ describe('실행 보조 — 케이스 모양은 이번에 문장을 바꾼 케�
       const env = { AUTHORING_GATE3_DIR: 트리, AUTHORING_BASE_LIST: join(트리, 'base.z') };
       await 실행(['보조', 파일], 트리, env);
       expect(찍은[0]).toMatch(/케이스 모양 통과/);
+      // 전제 칸의 짝 확인이 없는 옛 케이스는 경고만, 문장을 바꾼 케이스는 막는다
+      expect(찍은[0]).toMatch(/전제 확인 짝 통과 · 전제 확인 짝\(앞 작성 케이스\) 경고 2줄/);
       찍은.length = 0;
       writeFileSync(join(트리, 파일), 옛글.replace("'로그인 화면'", "'로그인 화면 진입'"));
       await 실행(['보조', 파일], 트리, env);
       expect(찍은[0]).toMatch(/케이스 모양 어긋남/);
+      expect(찍은[0]).toMatch(/전제 확인 짝 어긋남 2줄/);
+    } finally {
+      console.log = 원래;
+      rmSync(트리, { recursive: true, force: true });
+    }
+  });
+
+  it('문구 노출을 참/거짓으로 비교한 확인은 문장이 기준과 같으면 안 짚고, 이번에 쓴 문장이면 경고한다', async () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'authoring-check-text-'));
+    const 찍은: string[] = [];
+    const 원래 = console.log;
+    console.log = (...a: unknown[]) => void 찍은.push(a.join(' '));
+    try {
+      const 깃 = (...a: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: 트리, encoding: 'utf8' });
+      mkdirSync(join(트리, 'tests', 'x'), { recursive: true });
+      const 파일 = join('tests', 'x', 'a.spec.ts');
+      const 옛글 = 케이스글.replace("await verify('안내 문구가 노출된다', await page.title(), 'x');", `await verify('"잠김" 문구가 노출된다', await page.getByText('잠김').isVisible(), true);`);
+      writeFileSync(join(트리, 파일), 옛글);
+      깃('init', '-q');
+      깃('add', '.');
+      깃('commit', '-qm', '기준');
+      const 목록글 = 깃('ls-tree', '-r', '-z', 'HEAD', '--', 'tests');
+      writeFileSync(join(트리, 'base.z'), 목록글);
+      writeFileSync(join(트리, 기준글이름), JSON.stringify(기준글묶기(목록글, 'x', (입력) => ({ ok: true, 낸것: execFileSync('git', ['cat-file', '--batch'], { cwd: 트리, input: 입력, encoding: 'utf8' }), 까닭: '' }))));
+      rmSync(join(트리, '.git'), { recursive: true, force: true });
+      const env = { AUTHORING_GATE3_DIR: 트리, AUTHORING_BASE_LIST: join(트리, 'base.z') };
+      await 실행(['보조', 파일], 트리, env);
+      expect(찍은.join('\n')).not.toMatch(/문구 확인은 글자 비교/);
+      찍은.length = 0;
+      writeFileSync(join(트리, 파일), 옛글.replace('"잠김" 문구가', '"계정이 잠겼습니다" 문구가'));
+      await 실행(['보조', 파일], 트리, env);
+      expect(찍은.join('\n')).toMatch(/문구 확인은 글자 비교[\s\S]*MKT-FN-105 ""계정이 잠겼습니다" 문구가 노출된다" — 문구 노출을 참\/거짓으로 비교한다/);
     } finally {
       console.log = 원래;
       rmSync(트리, { recursive: true, force: true });

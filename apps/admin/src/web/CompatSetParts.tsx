@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 import { type CompatAuto, type CompatDevice, type CompatPreview, type CompatSetDetail, type CompatSetDevice, 자동케이스 } from './compatApi.js';
-import { 디바이스요약글, 요약, 커버율, 플랫폼이름, type 호환성플랫폼 } from './compatView.js';
+import { 디바이스요약글, 요약, 추정수, 커버율, 플랫폼이름, type 호환성플랫폼 } from './compatView.js';
 import { 오류묶음, 칸오류 } from './FieldError.js';
 import { use말 } from './i18n.js';
 
@@ -166,6 +166,9 @@ export function 커버리지구획({ 셈 }: { 셈: CompatPreview }) {
   const [다봄, set다봄] = useState(false);
   const 보일 = 다봄 ? 셈.uncovered : 셈.uncovered.slice(0, 보이는미커버);
   const { covered, total, fallback } = 셈.coverage;
+  // 서버가 captured 를 안 주면(옛 서버) 막대 없이 옛 화면 그대로다
+  const 추정 = 추정수(셈.coverage);
+  const 비율 = (n: number) => `${String(total === 0 ? 0 : (n * 100) / total)}%`;
   return (
     <section className="compat-panel" aria-labelledby="cs-scr">
       <div className="compat-ph">
@@ -178,6 +181,20 @@ export function 커버리지구획({ 셈 }: { 셈: CompatPreview }) {
         <small className="compat-faint">{t('전체 화면 {전체}개 중 {덮음}개 커버', { 전체: total, 덮음: covered })}</small>
       </div>
       <div className="compat-pad">
+        {추정 === null ? null : (
+          <>
+            <div className="compat-cover-bar" aria-hidden="true">
+              <span className="compat-cover-ok" style={{ width: 비율(covered - 추정) }} />
+              <span className="compat-cover-guess" style={{ width: 비율(추정) }} />
+            </div>
+            <div className="compat-cover-legend">
+              <span><i className="compat-cover-ok" />{t('확인됨 {수}', { 수: covered - 추정 })}</span>
+              <span><i className="compat-cover-guess" />{t('추정 {수}', { 수: 추정 })}</span>
+              <span><i className="compat-cover-none" />{t('미커버 {수}', { 수: total - covered })}</span>
+            </div>
+          </>
+        )}
+        {추정 !== null && 추정 > 0 ? <p className="compat-faint">{t('추정은 최근 실행에서 찍히지 않은 화면입니다. 이번 실행에서도 찍히지 않으면 미점검으로 보입니다')}</p> : null}
         {fallback ? <p className="compat-faint">{t('전체 화면 목록이 없어 케이스가 아는 화면으로 집계합니다')}</p> : null}
         {셈.uncovered.length === 0 ? (
           <p className="compat-faint">{t('미커버 화면이 없습니다')}</p>

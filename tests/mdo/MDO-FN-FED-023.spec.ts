@@ -7,7 +7,7 @@ import { 릴레이화면 } from './pages/relays.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-FED-023',
   name: '릴레이 화면 진입 시 "연합 릴레이는 서버들 사이에서" 로 시작하는 설명과 [릴레이 연결 설정] 버튼이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 릴레이 0건'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

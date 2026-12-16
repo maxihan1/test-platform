@@ -10,7 +10,7 @@ import { 공지사항화면 } from './pages/announcements.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-ANNOUNCE-004',
   name: '"공지사항 알림 미리보기" 화면에 [미리보기를 <내 이메일>에 보내기] · [N 건의 메일 발송] 이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 게시 공지'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

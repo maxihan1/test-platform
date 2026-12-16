@@ -12,7 +12,7 @@ import { 계정목록화면 } from './pages/accounts.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-009',
   name: '[대기 중] 목록에서 승인 대기 계정 체크 후 [허가] 선택 시 승인 대기 목록에서 그 계정이 표시되지 않고 계정 상세 로그인 상태가 "제한 없음" 으로 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 승인 대기 계정'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

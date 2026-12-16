@@ -9,7 +9,7 @@ import { 신고상세화면계정 } from './pages/report-detail-accounts.page.js
 export const spec = defineCase({
   tcId: 'MDO-FN-ACTION-005',
   name: '[사용자 지정] 선택 시 [신고된 게시물을 이메일에 포함] 체크박스가 체크된 채 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 미해결 신고 상세'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

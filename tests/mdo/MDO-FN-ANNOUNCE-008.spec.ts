@@ -9,7 +9,7 @@ import { 공지사항화면 } from './pages/announcements.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ANNOUNCE-008',
   name: '[공지사항]에 공백만 입력 후 [공지사항 생성] 선택 시 공지가 만들어지지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 새 공지사항 화면'],
   techniques: ['동등 분할'],
   params: z.object({

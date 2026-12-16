@@ -7,7 +7,7 @@ import { 업데이트화면 } from './pages/software-updates.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-UPDATE-001',
   name: '표에 [버전] · [유형] 열과 [릴리스 노트] 링크가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

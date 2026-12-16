@@ -19,10 +19,9 @@ const 형식들: { 형식: 리포트형식; 이름: string }[] = [
 ];
 
 /** 화면이 미리 아는 막힘 — 서버가 잠금 안에서 다시 본다. AI 일은 응답에 상태가 없어 서버 거절로만 알린다 */
-function 승인못하는까닭(r: 리포트응답, 나: string): string | null {
+function 승인못하는까닭(r: 리포트응답): string | null {
   const 마지막 = Math.max(...r.versions.map((v) => v.version));
   if (r.version < 마지막) return '새 버전이 있습니다. 가장 최근 버전에서 승인할 수 있습니다';
-  if (r.performers.includes(나)) return '수행자는 승인할 수 없습니다';
   if (r.summary.overview.running > 0) return '진행 중인 실행이 완료되면 승인할 수 있습니다';
   return null;
 }
@@ -65,7 +64,7 @@ export function 문서칸({ src }: { src: string }) {
   );
 }
 
-function 승인칸({ r, 나, 관리자, on바뀜 }: { r: 리포트응답; 나: string; 관리자: boolean; on바뀜: () => void }) {
+function 승인칸({ r, 관리자, on바뀜 }: { r: 리포트응답; 관리자: boolean; on바뀜: () => void }) {
   const t = use말();
   const 언어 = use언어();
   const [중, set중] = useState(false);
@@ -99,7 +98,7 @@ function 승인칸({ r, 나, 관리자, on바뀜 }: { r: 리포트응답; 나: s
   }
   // 승인은 관리자 일이다 — 못 하는 사람에게는 자리를 안 그린다(role.ts). 상태는 머리 칩이 말한다
   if (!관리자) return null;
-  const 까닭 = 승인못하는까닭(r, 나);
+  const 까닭 = 승인못하는까닭(r);
   const 승인 = async () => {
     set묻나(false);
     set중(true);
@@ -116,8 +115,12 @@ function 승인칸({ r, 나, 관리자, on바뀜 }: { r: 리포트응답; 나: s
     }
   };
   return (
-    <div className="qar-sign">
-      <p>{t('승인은 이 리포트의 시험 범위와 결과를 확인했다는 뜻입니다')}</p>
+    // 문서를 읽는 동안 늘 보이는 아래 고정 줄이다. 위 칸에 두면 읽기 전에 누르는 자리였고, 다 읽은 뒤에는 위로 다시 올라가야 했다
+    <div className="qar-bar">
+      <p>
+        {t('승인은 이 리포트의 시험 범위와 결과를 확인했다는 뜻입니다')}
+        {까닭 === null ? null : <span className="hint qar-bar-why">{t(까닭)}</span>}
+      </p>
       <div className="qar-acts">
         <button type="button" className="btn primary" disabled={까닭 !== null || 중} onClick={() => set묻나(true)}>
           <기다림글자 중={중} 평소={t('승인')} 기다림={t('승인하는 중')} />
@@ -128,7 +131,6 @@ function 승인칸({ r, 나, 관리자, on바뀜 }: { r: 리포트응답; 나: s
           <p>{t('「{이름}」 버전 {버전} 을 지금 내용의 PDF 로 저장합니다. 승인은 취소할 수 없고 이 버전은 더 이상 수정할 수 없습니다', { 이름: 리포트이름(r, t), 버전: r.version })}</p>
         </확인창>
       )}
-      {까닭 === null ? null : <p className="hint">{t(까닭)}</p>}
       {오류 === null ? null : (
         <p className="qar-error" role="alert">
           {오류}
@@ -200,7 +202,7 @@ export function QaReport({ id, user }: { id: number; user: User }) {
         }
       />
       <div className="qar-panel">
-        <승인칸 r={r} 나={user.username} 관리자={user.role === 'admin'} on바뀜={다시} />
+        {승인됨 ? <승인칸 r={r} 관리자={user.role === 'admin'} on바뀜={다시} /> : null}
         {/* 승인된 버전은 서버가 409 로 막는다 — 단추를 안 그린다 */}
         {쓰나 && !승인됨 ? (
           <문장수정
@@ -215,6 +217,7 @@ export function QaReport({ id, user }: { id: number; user: User }) {
       </div>
       {/* 판이 바뀌면 칸을 새로 그린다 — 다시 싣는 동안 「불러오는 중」이 다시 보이게 */}
       <문서칸 key={판} src={리포트파일주소(r.id, 'HTML')} />
+      {승인됨 ? null : <승인칸 r={r} 관리자={user.role === 'admin'} on바뀜={다시} />}
     </div>
   );
 }

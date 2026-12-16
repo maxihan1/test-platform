@@ -11,17 +11,17 @@ import { 바뀐파일들, 지운말, 치울새파일들 } from './authoring-stat
 import { 끝검사 } from './authoring-gate3.js';
 import { 폰끝검사 } from './authoring-run3-game.js';
 import { type 계정, type 사본, 사본환경, 파일거부사유 } from './authoring-copy.js';
-import { 바뀐틀읽기, 산출물읽기, 화면만다덮음 } from './authoring-upload-reverse.js';
+import { 바뀐틀읽기, 산출물글상한, 산출물읽기, 화면만다덮음 } from './authoring-upload-reverse.js';
 import { 저장본올리기 } from './authoring-screens-keep-io.js';
 import { 기준화면지도, 다덮음사유, 바뀐화면줄 } from './authoring-covered.js';
 import type { 원장 } from './authoring-ledger.js';
 import { type 기준결정, tcId들 } from './authoring-ledger-check.js';
 import { tcId별글, 원장판정, 케이스없음사유 } from './authoring-ledger-verdict.js';
 import { 설계막힘사유, 영역올리기판정 } from './authoring-upload-design.js';
-import { 삭제요청읽기 } from './authoring-apply-proc.js';
+import { 다시쓰기요청읽기, 삭제요청읽기 } from './authoring-apply-proc.js';
 import { 케이스글들 } from './authoring-ledger-io.js';
 import { type 셈재료, 커버리지싣는손 } from './authoring-coverage.js';
-import { 거두며스캔, 보류싣는손 } from './authoring-held.js';
+import { 거두며스캔, 보류목록, 보류싣는손 } from './authoring-held.js';
 import { type 케이스재료, 바뀜풀기, 변경상태인자, 케이스싣는손 } from './authoring-cases.js';
 import { 모양보기, 트리실제 } from './authoring-child.js';
 import { type 자료, 자료출처, 화면만인가 } from './authoring-assets.js';
@@ -29,7 +29,7 @@ import { type 보고손, type 판정기, 다시하며, 친다 } from './authorin
 import { type 표시준비물, 표시올리기, 표시준비 } from './authoring-marking.js';
 import { 거절로 } from './authoring-progress.js';
 import { PR본문 } from './authoring-pr-body.js';
-import { 돌려보기못읽음줄, 돌려보기싣는손, 받아들임거부사유, 숫자줄만들기 } from './authoring-accept.js';
+import { 돌려보기못읽음줄, 돌려보기싣는손, 받아들임거부사유, 세지않을보류, 숫자줄만들기, 연차수 } from './authoring-accept.js';
 import { type 돌려보기결과, 돌려보기읽기 } from './authoring-trials.js';
 import { 가림표케이스, 계정섞였나, 글모두, 사유거르기, 올리기전검사, 보낼차이, type 차이, 차이정리 } from './authoring-reverse.js';
 
@@ -43,8 +43,6 @@ export interface 역방향올리기 {
   입력자료: 자료[];
 }
 
-const 글상한 = 1024 * 1024;
-
 /** 자식이 거둬진 뒤에 부른다 — 살아 있는 자식이 있으면 아래 검사 뒤에 파일을 바꿔치기한다 */
 export async function 올리기(
   자리: 사본,
@@ -55,8 +53,8 @@ export async function 올리기(
   자식출력: string,
   원손: 보고손,
   역: 역방향올리기 | undefined,
-  /** 게임은 끝 검사가 앱 경고 대신 폰 돌려 보기 줄을 싣는다 (도메인/게임 §3.10 「작성 — 한 바퀴」 6). 팜토큰은 서버가 앱 화면 응답으로 넘겨 자식 환경에 든 것이다 */
-  원장재료: { 값: 원장 | { 없음: string }; 폴더: string; 자식: 계정 | null; 기준: 기준결정; 게임?: boolean; 팜토큰?: string; 팜토큰들?: ReadonlySet<string> },
+  /** 게임은 끝 검사가 앱 경고 대신 폰 돌려 보기 줄을 싣는다 (도메인/게임 §3.10 「작성 — 한 바퀴」 6). 팜토큰은 서버가 앱 화면 응답으로 넘겨 자식 환경에 든 것이다. 뺄케이스는 테스트 수정 묶음이 PR 에서 빼 복원한 케이스라 받아들이는 기준에서 세지 않는다 (도메인/BTS §3.12 "테스트 수정 묶음" 6). 테스트수정은 묶음 작성이라 끝 검사가 최종 확인 · 3번 실행 경고를 싣지 않는다(같은 절 4) */
+  원장재료: { 값: 원장 | { 없음: string }; 폴더: string; 자식: 계정 | null; 기준: 기준결정; 게임?: boolean; 팜토큰?: string; 팜토큰들?: ReadonlySet<string>; 뺄케이스?: ReadonlySet<string>; 테스트수정?: boolean },
   단계표 = '',
   /** 표준 기획서 옮기기의 판 · 대조 줄 — 껍데기가 PR 을 만들기 전에 올리고 넘긴다 (§3.6 「★ 표준 기획서」 「옮기기」) */
   옮긴줄: string[] = [],
@@ -165,7 +163,7 @@ export async function 올리기(
   // 여기부터의 끝내기(DONE · 올리기 거절)에 셈이 실린다
   const 원장값 = 원장재료.값;
   // 삭제 작성의 셈은 기준 버전으로 센 것이라 싣지 않는다 — 실으면 대시보드 커버리지가 아직 반영 안 된 요구를 뺀 숫자로 덮인다 (§3.6 「★ 테스트 프로시저 작성」 「삭제 작성 행」)
-  셈 = 삭제요청읽기(것) !== undefined ? null : '없음' in 원장값 ? { 없음: 원장값.없음 } : '대조' in 원장결과 ? { 대조: 원장결과.대조, 원장: 원장값 } : null;
+  셈 = 삭제요청읽기(것) !== undefined || 다시쓰기요청읽기(것) !== undefined ? null : '없음' in 원장값 ? { 없음: 원장값.없음 } : '대조' in 원장결과 ? { 대조: 원장결과.대조, 원장: 원장값 } : null;
   // 케이스 0건 · 바뀐 파일 목록 · 보류 스캔을 못 읽음은 push 전에 거절로 닫는다 — DONE 이면 PR 이 서고 작업 폴더가 지워진다 (§3.6 「★ 원장」 「케이스 0건」 · #15285)
   const 영건 = 케이스없음사유(원장결과, 글들.length);
   if (영건 !== null) return void (await 손.끝내기(거절(영건)));
@@ -182,7 +180,7 @@ export async function 올리기(
   // 못 읽으면 기준 4 · 5 를 건너뛴다 — 건너뛴 것을 PR 머리에 적어 사람이 안다
   시도 = '까닭' in 읽은시도 ? null : 읽은시도;
   const 시도못읽음줄 = '까닭' in 읽은시도 ? [돌려보기못읽음줄(읽은시도.까닭)] : [];
-  const 받아들임 = 시도 === null ? null : 받아들임거부사유(시도, 자식출력, tcId들(글들));
+  const 받아들임 = 시도 === null ? null : 받아들임거부사유(시도, 자식출력, tcId들(글들), 세지않을보류(보류목록(스캔).map((b) => b.tcId), 연차수(자리.임시), 원장재료.뺄케이스));
   if (받아들임 !== null) return void (await 손.끝내기(거절(받아들임)));
   케이스자료 = { 바뀜: 바뀜풀기(바뀜표.낸것), 표글: 읽기(표), 접두사: 서비스, 읽기 };
   // 저장본이 바뀐 화면을 쓰는 기준 케이스와 그중 이번에 고친 것 — 자식 요약이 아니라 에이전트가 기준 SHA 로 센다 (§3.6 「바뀐 화면 — 닿는 케이스만 다시 본다」)
@@ -195,7 +193,7 @@ export async function 올리기(
     표: 읽기(표),
     // 결과 요약은 자식이 마지막에 찍는다 (tpx-author 「결과 요약」). 셈은 자식 말이 아니라 에이전트가 센 것을 머리에 둔다
     // 폰 줄은 원장 줄보다 앞에 둔다 — 폰에서 안 돈 수가 20번째 줄에 묻혔다(#15744 · 457건 중 403건)
-    요약: [...영역.줄, ...시도못읽음줄.map((줄) => 사유거르기(줄, 비밀)), ...폰끝검사(자리.임시, 자리.트리, 원장재료.폴더, 전체, 원장재료.게임 === true ? '게임' : '앱').map((줄) => 사유거르기(줄, 비밀)), 원장결과.머리글, 숫자줄만들기({ 깃: (인자) => 트리에서('git', 인자), 기준, 폴더: 원장재료.폴더, 바뀐: 전체, 읽기, 시도 }), ...옮긴줄, ...지운줄, ...저장줄, ...(바뀐줄 === null ? [] : [사유거르기(바뀐줄, 비밀)]), ...끝검사(자리.임시, 자리.트리, 원장재료.폴더, 전체).map((줄) => 사유거르기(줄, 비밀)), '', ...자식출력.trim().split('\n').slice(-40)].join('\n'),
+    요약: [...영역.줄, ...시도못읽음줄.map((줄) => 사유거르기(줄, 비밀)), ...폰끝검사(자리.임시, 자리.트리, 원장재료.폴더, 전체, 원장재료.게임 === true ? '게임' : '앱', 원장재료.테스트수정 === true).map((줄) => 사유거르기(줄, 비밀)), 원장결과.머리글, 숫자줄만들기({ 깃: (인자) => 트리에서('git', 인자), 기준, 폴더: 원장재료.폴더, 바뀐: 전체, 읽기, 시도 }), ...옮긴줄, ...지운줄, ...저장줄, ...(바뀐줄 === null ? [] : [사유거르기(바뀐줄, 비밀)]), ...끝검사(자리.임시, 자리.트리, 원장재료.폴더, 전체, 원장재료.테스트수정 === true).map((줄) => 사유거르기(줄, 비밀)), '', ...자식출력.trim().split('\n').slice(-40)].join('\n'),
     단계: 단계표,
   });
   // 사유에 토큰을 싣지 않는다 — 사유는 화면과 서버 기록에 남는다
@@ -210,7 +208,7 @@ export async function 올리기(
   // 반영 행도 계정을 받아 자식이 케이스에 적을 수 있다 — 비밀번호를 받았으면 늘 본다. 차이 파일은 대조만 쓴다 (§3.6 「★ 역할별 계정」)
   let 역결과: { diffs: 차이[]; 표시: 표시준비물 | null; 남길말: string[] } | null = null;
   if (비밀.length > 0) {
-    const 차이파일 = 것.target === undefined ? { 몸: null } : 산출물읽기(자리, 'diffs.json', 글상한);
+    const 차이파일 = 것.target === undefined ? { 몸: null } : 산출물읽기(자리, 'diffs.json', 산출물글상한);
     if ('사유' in 차이파일) {
       await 손.끝내기(거절(차이파일.사유));
       return;

@@ -198,7 +198,7 @@ describe.skipIf(연결 === undefined)('결정 목록 · 결정 진행', () => {
     expect(r.statusCode).toBe(201);
     const id = (r.json() as { steps: { requestId: number }[] }).steps[0]!.requestId;
     expect(await params(id)).toMatchObject({ skipScreens: ['/orders'] });
-    const { 집기대상칸 } = await import('./reverse.js');
+    const { 집기대상칸 } = await import('./claimTarget.js');
     const 칸 = await 집기대상칸(서비스, { kind: 'AUTHOR', compare: true, env: 'qa', startUrl: null, params: await params(id) }, undefined);
     expect(칸.target?.skipScreens).toEqual(['/reviews/new', '/orders']);
 

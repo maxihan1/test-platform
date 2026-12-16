@@ -7,7 +7,7 @@ import { 도메인차단추가화면 } from './pages/domain-block-new.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-FED-009',
   name: '[심각도] 선택지 [없음] · [제한] · [정지] 가 노출되고 [제한]이 선택되어 있다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

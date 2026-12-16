@@ -1,9 +1,9 @@
 // 디바이스 목록에 Device VISION 예약을 붙이는 판단 검사 (도메인/호환성 §7 GET /api/compat-devices reservation · DRS-F2-06)
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { 팜예약 } from '../sched/farmReservations.js';
-import { type 호환성디바이스, 디바이스로, 앱플랫폼, 예약붙은디바이스목록, 예약붙이기 } from './devices.js';
+import { type 호환성디바이스, 디바이스로, 앱플랫폼, 예약붙은디바이스목록, 예약붙이기, 팜목록읽기 } from './devices.js';
 
 const 지금 = Date.parse('2026-12-04T09:40:00Z');
 const 시 = 3_600_000;
@@ -31,6 +31,33 @@ describe('플랫폼', () => {
     expect([앱플랫폼('GAME', 'windows'), 앱플랫폼('GAME', 'android'), 앱플랫폼('GAME', null), 앱플랫폼('APP', null), 앱플랫폼('SCREEN', 'windows')]).toEqual([
       'windows', 'android', 'android', 'android', 'android',
     ]);
+  });
+});
+
+describe('팜목록읽기 — UI 점검 상태 (§3.13 "UI 점검 꺼짐 거절")', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+  const 응답 = (value: object) => {
+    vi.stubEnv('DEVICE_FARM_URL', 'http://farm.test');
+    vi.stubEnv('DEVICE_FARM_RUN_AS', '');
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ value })));
+  };
+  const 폰줄 = { serial: 'R3CR1', platform: 'android', state: 'IDLE', model: 'SM-G996N' };
+
+  it('목록 응답의 uiCheck 를 디바이스와 같이 읽는다 · 빈 이유는 싣지 않는다', async () => {
+    응답({ devices: [폰줄], uiCheck: { on: false, reason: 'claude 를 실행하지 못했습니다' } });
+    expect(await 팜목록읽기()).toMatchObject({ devices: [{ serial: 'R3CR1' }], uiCheck: { on: false, reason: 'claude 를 실행하지 못했습니다' } });
+    응답({ devices: [], uiCheck: { on: true, reason: '' } });
+    expect((await 팜목록읽기())?.uiCheck).toEqual({ on: true });
+  });
+
+  it('uiCheck 칸이 없거나 on 이 boolean 이 아니면(옛 Device VISION) 모른다', async () => {
+    응답({ devices: [폰줄] });
+    expect((await 팜목록읽기())?.uiCheck).toBeUndefined();
+    응답({ devices: [폰줄], uiCheck: { on: 'no' } });
+    expect((await 팜목록읽기())?.uiCheck).toBeUndefined();
   });
 });
 

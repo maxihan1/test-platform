@@ -1,6 +1,9 @@
 // 실행 항목의 결과를 되쓰고 실행 묶음을 닫는다 — 항목 완료 · 중단 · 재기동 복구 (SPEC §3.2 · §7)
 
-import type { CaseResult, ElementCheck, ExecuteResponse, FpsSample, Platform, StepResult } from '@platform/kit';
+import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import { PC_PLATFORMS, runDir, type CaseResult, type ElementCheck, type ExecuteResponse, type FpsSample, type Platform, type StepResult } from '@platform/kit';
 
 import type { Pool, PoolClient } from 'pg';
 
@@ -252,6 +255,7 @@ export async function recoverRunning(): Promise<number> {
   // 호환성 실행은 상태 · 점검 · 잡은 디바이스까지 닫아야 해서 compat/runEngine.ts 호환성다시켜기 가 따로 닫는다
   const running = await pool.query<{ run_id: string }>("SELECT run_id FROM test_run WHERE status = 'RUNNING' AND kind <> 'COMPAT'");
   for (const row of running.rows) {
+    await PC영상중간파일을지운다(Number(row.run_id));
     // 시나리오 실행의 부품도 닫는다 (SPEC 실행 §3.2). 실행보다 먼저 — 여기서 죽어도 실행이 RUNNING 으로 남아
     // 다음 기동이 다시 집는다. duration_ms 는 CLOSE_UNFINISHED 와 맞춘다 — 같은 마감이 두 표에서 다르게 보이지 않게
     await pool.query(CLOSE_UNFINISHED_PARTS, [Number(row.run_id)]);
@@ -264,6 +268,25 @@ export async function recoverRunning(): Promise<number> {
     void QA리포트를맡긴다({ runId: Number(row.run_id) });
   }
   return running.rowCount ?? 0;
+}
+
+// 윈도우 PC 실행 단위를 녹화하다 admin 이 꺼지면 mp4 로 만들고 지우는 단계가 안 돌아 중간 파일(길면 수 GB)이 남는다.
+// 변환 도중이었으면 ffmpeg 가 쓰던 임시 mp4(pcVideo.ts mp4로담는다 의 `<중간>.mp4`)도 남는다.
+// 실행을 닫는 김에 그 실행의 PC 실행 단위 폴더에서 지운다. 정상으로 끝난 단위에는 파일이 없어 지울 것이 없다 (도메인/게임-연결 §3.10 "증적 · 결과")
+// 무엇이 깨져도 던지지 않는다 — 여기서 던지면 뒤 실행들이 RUNNING 으로 남아 다음 기동까지 안 닫힌다. 남은 파일은 화면에 안 보여 로그로만 알린다
+async function PC영상중간파일을지운다(runId: number): Promise<void> {
+  try {
+    const 단위들 = await (await db()).query<{ unit: string }>(
+      'SELECT DISTINCT COALESCE(exec_id, history_id) AS unit FROM run_item WHERE run_id = $1 AND platform = ANY($2)',
+      [runId, PC_PLATFORMS],
+    );
+    for (const { unit } of 단위들.rows) {
+      const 폴더 = runDir(String(runId), unit);
+      for (const 이름 of ['pc-video.ts', 'pc-video.ts.mp4']) await rm(join(폴더, 이름), { force: true });
+    }
+  } catch (err) {
+    console.error(`[pc-video] 실행 ${String(runId)} 의 녹화 중간 파일을 지우지 못했다: ${err instanceof Error ? err.message : String(err)}`);
+  }
 }
 
 export async function finishRun(runId: number): Promise<void> {

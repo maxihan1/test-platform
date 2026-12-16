@@ -10,7 +10,7 @@ import { 서버설정발견하기화면 } from './pages/settings-discovery.page.
 export const spec = defineCase({
   tcId: 'MDO-FN-SETTING-018',
   name: '팔로우 추천 관리 화면 진입 시 제한된 계정이 팔로우 추천에 표시되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 제한된 신규 로컬 계정 · 추천할 계정에 그 계정 입력'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

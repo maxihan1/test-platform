@@ -113,7 +113,7 @@ export function 케이스줄({
           onChange={(e) => 뒤집기(row, (e.nativeEvent as MouseEvent).shiftKey === true)}
         />
       </label>
-      <div className="tcid">
+      <div className="tcid" title={row.tcId}>
         {!프로시저안 || row.procSeq == null ? null : (
           <span className="proc-seq" title={row.procCount == null ? undefined : t('{전체}건 중 {번째}번째', { 전체: row.procCount, 번째: row.procSeq })}>
             {row.procSeq}

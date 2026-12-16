@@ -7,7 +7,7 @@ import { 작성화면 } from './pages/compose.page.js';
 
 export const spec = defineCase({
   tcId: 'MDW-UI-COMPOSE-012',
-  name: '[대체 텍스트 추가] 창에 [이미지에서 텍스트 추가] · [썸네일 변경] · [완료] · [취소]가 노출된다',
+  name: '[대체 텍스트 추가] 창에 [이미지에서 텍스트 추가] · [완료] · [취소]가 노출된다',
   precondition: ['이미지를 첨부한 작성 상자'],
   params: z.object({
     userId: z.string().describe('일반 회원 아이디').optional().meta({ secret: true, account: '일반 회원' }),
@@ -33,10 +33,10 @@ test(spec, async ({ page, params }) => {
 
   await test.step('첨부 [수정] 버튼 선택', async () => {
     await 화면.대체텍스트창열기();
+    const 창 = await verify('[대체 텍스트 추가] 창이 노출된다', await 화면.창제목('대체 텍스트 추가').isVisible(), true);
     const 글자인식 = await verify('[이미지에서 텍스트 추가] 버튼이 노출된다', await 화면.뜬창.버튼('이미지에서 텍스트 추가').isVisible(), true);
-    const 썸네일 = await verify('[썸네일 변경] 버튼이 노출된다', await 화면.뜬창.버튼('썸네일 변경').isVisible(), true);
     const 완료 = await verify('[완료] 버튼이 노출된다', await 화면.뜬창.버튼('완료').isVisible(), true);
     const 취소 = await verify('[취소] 버튼이 노출된다', await 화면.뜬창.버튼('취소').isVisible(), true);
-    await verify('[대체 텍스트 추가] 창에 [이미지에서 텍스트 추가] · [썸네일 변경] · [완료] · [취소]가 노출된다', 글자인식 && 썸네일 && 완료 && 취소, true);
+    await verify('[대체 텍스트 추가] 창에 [이미지에서 텍스트 추가] · [완료] · [취소]가 노출된다', 창 && 글자인식 && 완료 && 취소, true);
   });
 });

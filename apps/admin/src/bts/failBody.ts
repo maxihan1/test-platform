@@ -40,6 +40,8 @@ export interface 실패재료 {
   콘솔: string[] | null;
   /** 앱 · 게임 항목만 — 있으면 네트워크 · 콘솔 절 대신 이 절이 나간다. 웹 항목은 null, 받아 둔 logcat 이 없으면 '없음' */
   폰로그: 폰오류줄 | '없음' | null;
+  /** 윈도우 PC 게임 항목만 — logcat 이 없어 game-errors.txt 의 오류 줄을 싣는다. 파일이나 오류 줄이 없으면 빠지고 네트워크 · 콘솔 한 줄이 그대로 나간다 (도메인/BTS 「버그 바퀴」) */
+  게임로그?: (폰오류줄 & { 단위전체: boolean }) | '못읽음';
   결과주소: string | null;
   꼬리표: 꼬리표;
   /** 웹만 — 깨진 화면과 이번 실행에서 통과한 화면. Android 앱 · 게임은 화면이 하나라 null */
@@ -120,6 +122,17 @@ export function logcat오류줄(글: string): 폰오류줄 {
   return { 줄: 실을.map((l) => l.trimEnd()), 더: 고른.length - 실을.length };
 }
 
+// kit 이 오류마다 남기는 첫 줄 `#12 2026-12-07T01:02:03Z Exception: 글` — 그 아래 스택 줄은 싣지 않는다 (kit gameEvidence.ts 게임오류를남긴다).
+// Warning · Log 는 뺀다 (도메인/BTS 「버그 바퀴」)
+// 시각이 빈 줄(`#3  Error: …` · 옛 SDK)도 잡는다
+const 게임오류머리 = /^#\d+ (?:\S+ )?\s*(?:Exception|Error):/;
+
+/** game-errors.txt 의 Exception · Error 첫 줄들. 처음 난 오류가 원인에 가까워 앞에서부터 싣는다 */
+export function 게임오류줄(글: string): 폰오류줄 {
+  const 고른 = 글.split('\n').filter((l) => 게임오류머리.test(l));
+  return { 줄: 고른.slice(0, 폰로그상한).map((l) => l.trimEnd()), 더: Math.max(고른.length - 폰로그상한, 0) };
+}
+
 const 바이트 = (글: string): number => Buffer.byteLength(글, 'utf8');
 
 const 짧게 = (값: unknown, 상한 = 300): string => {
@@ -184,16 +197,24 @@ function 기록줄(재료: 화면재료): string[] {
       ];
 }
 
+// 줄 안의 ``` 가 코드 블록을 닫으면 뒤 본문(실행 결과 고리)이 깨진다
+const 코드블록 = (줄: string[]): string[] => ['```', ...줄.map((l) => 짧게(l, 폰줄글자상한).replaceAll('```', "'''")), '```'];
+
 function 폰로그줄(폰: 폰오류줄 | '없음'): string[] {
   return [
     '### 디바이스 로그(logcat)',
-    ...(폰 === '없음'
-      ? ['이 항목은 받아 둔 디바이스 로그가 없습니다']
-      : 폰.줄.length === 0
-        ? ['- 앱 오류 줄 없음']
-        : // 줄 안의 ``` 가 코드 블록을 닫으면 뒤 본문(실행 결과 고리)이 깨진다
-          ['```', ...폰.줄.map((l) => 짧게(l, 폰줄글자상한).replaceAll('```', "'''")), '```']),
+    ...(폰 === '없음' ? ['이 항목은 받아 둔 디바이스 로그가 없습니다'] : 폰.줄.length === 0 ? ['- 앱 오류 줄 없음'] : 코드블록(폰.줄)),
     ...(폰 !== '없음' && 폰.더 > 0 ? [`나머지 오류 줄 ${String(폰.더)}개는 Test Commander 실행 결과의 logcat 에서 보세요`] : []),
+  ];
+}
+
+// 프로시저 실행 단위는 파일이 하나라 다른 케이스의 오류가 섞일 수 있어 머리에 적는다 (도메인/BTS 「버그 바퀴」)
+function 게임로그줄(게임: NonNullable<실패재료['게임로그']>): string[] {
+  if (게임 === '못읽음') return ['### 게임 오류 로그(game-errors.txt)', '이 항목의 게임 오류 기록을 읽지 못했습니다. Test Commander 실행 결과에서 보세요'];
+  return [
+    게임.단위전체 ? '### 게임 오류 로그(game-errors.txt · 실행 단위 전체 오류)' : '### 게임 오류 로그(game-errors.txt)',
+    ...코드블록(게임.줄),
+    ...(게임.더 > 0 ? [`나머지 오류 줄 ${String(게임.더)}개는 Test Commander 실행 결과의 게임 로그에서 보세요`] : []),
   ];
 }
 
@@ -250,10 +271,12 @@ function 본문(재료: 실패재료, 남길: number, 접기 = false): string {
     '### 기대 (PRD)',
     ...(재료.reqs.length === 0 ? ['이 케이스가 커버하는 PRD 요구사항이 없습니다'] : 재료.reqs.map((r) => `- ${r.reqId} ${r.text ?? ''}`.trimEnd())),
     ...화면.flatMap((h) => ['', 머리('실제', h.이름), ...실제줄(h.재료)]),
-    // 앱 · 게임 항목은 브라우저 trace 가 없다 — 네트워크 · 콘솔 대신 폰 logcat 오류 줄이다. 화면이 하나라 화면 이름이 없다
+    // 앱 · 게임 항목은 브라우저 trace 가 없다 — 네트워크 · 콘솔 대신 폰 logcat 오류 줄, 윈도우 PC 는 게임 오류 줄이다. 화면이 하나라 화면 이름이 없다
     ...(재료.폰로그 !== null
       ? ['', ...폰로그줄(재료.폰로그)]
-      : 화면.flatMap((h) => ['', 머리('네트워크 · 콘솔', h.이름), ...기록줄(h.재료)])),
+      : 재료.게임로그 !== undefined
+        ? ['', ...게임로그줄(재료.게임로그)]
+        : 화면.flatMap((h) => ['', 머리('네트워크 · 콘솔', h.이름), ...기록줄(h.재료)])),
     ...(재료.결과주소 === null ? [] : ['', `Test Commander 실행 결과 — ${재료.결과주소}`]),
   ].join('\n');
 }

@@ -13,6 +13,7 @@ import { testsRoot } from '../catalog/scanner.js';
 import { type 요청표시, 잡기를늘린다, 팜주소, 폰을돌려준다 } from '../execution/farm.js';
 import { 예약끝났나 } from '../execution/farmAcquire.js';
 import { 실행팜토큰, 실행표시 } from '../execution/farmToken.js';
+import { type 빌드행, 최신빌드 } from '../execution/buildFile.js';
 import { 최신PC빌드파일 } from '../execution/pcTrial.js';
 import { abortRunner, 보낸다, 한건 } from '../execution/runner.js';
 import { 저장값을채운다 } from '../execution/savedInput.js';
@@ -64,6 +65,7 @@ export interface 실행재료 extends 팜곳 {
   플랫폼: 호환성플랫폼;
   /** Windows 세트만 — 상태마다 PC 에 설치할 그 대상 서버의 최신 PC 빌드 zip (§3.13 "Windows(PC 게임)" "빌드 설치") */
   PC빌드?: string;
+  빌드?: 빌드행 | null; // 폰 세트만 — 실행을 시작할 때 고정한 그 줄의 최신 빌드. 요청마다 그 서명 주소를 app 으로 쓴다(runProc 연결칸)
   // 사용 시작 본문의 요청한 사람 · 용도 (러너 §5.2 "요청한 사람 · 용도")
   표시: 요청표시;
   /** 실행 시작 시각(test_run.started_at) — 번호표에 넣는다(runProc 호환성번호표) */
@@ -143,7 +145,7 @@ async function 재료읽기(runId: number): Promise<실행재료 | { 까닭: str
   }
   // 같은 파일에 화면 주소가 둘이면(다시 훑기 사이) 질의 차례(파일 · tc_id)에서 처음 것이다 — 실행마다 같은 열쇠가 나오게
   const 앱파일들 = [...new Map(화면.rows.flatMap(파일꼴).reverse().map((f) => [f.file, f])).values()];
-  return { runId, 팜, 토큰, baseUrl: 줄.baseUrl, app: 줄.appPath, serviceKind: 머리.serviceKind, adminKey: 줄.adminKey, onePerModel: 머리.onePerModel, 플랫폼: 머리.platform, ...(PC빌드 !== undefined && { PC빌드 }), 표시: await 실행표시(runId), 시작: 머리.startedAt, 예약: await 회차예약들(runId), 케이스, 앱파일들 };
+  return { runId, 팜, 토큰, baseUrl: 줄.baseUrl, app: 줄.appPath, serviceKind: 머리.serviceKind, adminKey: 줄.adminKey, onePerModel: 머리.onePerModel, 플랫폼: 머리.platform, ...(PC빌드 !== undefined && { PC빌드 }), 빌드: 머리.platform === 'windows' ? null : await 최신빌드(pool, 머리.serviceId, 머리.env), 표시: await 실행표시(runId), 시작: 머리.startedAt, 예약: await 회차예약들(runId), 케이스, 앱파일들 };
 }
 
 async function 돌기(runId: number, s: 도는실행): Promise<void> {

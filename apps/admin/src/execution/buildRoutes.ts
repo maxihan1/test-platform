@@ -142,7 +142,9 @@ export default async function buildRoutes(app: FastifyInstance): Promise<void> {
     let runIds: number[] = [];
     try {
       // BTS 를 이은 프로젝트의 앱 · 게임은 빌드만 남긴다 — 실행은 프로젝트 배포 신호가 그 줄의 최신 빌드로 건다(같은 빌드를 두 번 돌리지 않게 · 도메인/BTS 「새 기능 바퀴」 3)
-      if (!(앱인가 && (await BTS이은서비스인가(주인.serviceId)))) runIds = await 빌드실행을건다({
+      // 웹 · API 는 스모크만 건다. Issue Bunker 를 이은 프로젝트는 회귀로 넘어가지 않는다(전체 회귀는 정기 실행 · 도메인/실행 §3.11)
+      const 이음 = await BTS이은서비스인가(주인.serviceId);
+      if (!(앱인가 && 이음)) runIds = await 빌드실행을건다({
         id: buildId,
         serviceId: 주인.serviceId,
         prefix: 그줄!.prefix,
@@ -150,7 +152,7 @@ export default async function buildRoutes(app: FastifyInstance): Promise<void> {
         buildNo: 값.buildNo,
         username: 주인.username,
         displayName: 주인.displayName,
-      });
+      }, undefined, 이음);
     } catch (e) {
       // 실행을 못 걸었으면 빌드도 남기지 않는다 — 남기면 CI 가 같은 번호로 다시 불러도 409 라 그 빌드는 영영 안 돈다
       const 지움 = await pool.query<{ file_path: string | null }>('DELETE FROM app_build WHERE id = $1 RETURNING file_path', [buildId]);

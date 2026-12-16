@@ -89,7 +89,7 @@ describe('셈하기', () => {
       { tcId: 'X-FN-001', name: '', 틀: ['/a'], proc: { id: 'X-TP-001', name: '', seq: 1 } },
       { tcId: 'X-FN-002', name: '', 틀: ['/b'], proc: { id: 'X-TP-001', name: '', seq: 2 } },
     ];
-    expect(셈하기(전체, 후보들, ['X-FN-002'], false, []).coverage).toEqual({ covered: 2, total: 3, fallback: false });
+    expect(셈하기(전체, 후보들, ['X-FN-002'], false, []).coverage).toEqual({ covered: 2, captured: 0, total: 3, fallback: false });
   });
 
   it('직접 추가한 케이스도 지나는 화면에 세고 남은 화면은 미커버다', () => {
@@ -103,13 +103,22 @@ describe('셈하기', () => {
         { tcId: 'X-001', name: '', adds: 1 },
         { tcId: 'X-002', name: '', adds: 1 },
       ],
-      coverage: { covered: 2, total: 3, fallback: false },
+      coverage: { covered: 2, captured: 0, total: 3, fallback: false },
       uncovered: [{ key: '/c', name: '/c 이름' }],
     });
   });
 
+  it('커버한 화면 가운데 고른 케이스의 찍힌 몫이 닿는 것만 확인됨이다. * 화면 파일에서 찍힌 키는 장면별 크롤 키를 모두 확인됨으로 만든다', () => {
+    const 전체 = 화면들('game:Stage1/Hud', 'game:Stage2/Hud', 'game:Menu/Guide', 'game:Menu/Count');
+    const 후보들 = [
+      { tcId: 'X-001', name: '', 틀: ['game:*/Hud', 'game:Menu/Guide'], 찍힌: ['game:*/Hud'] },
+      { tcId: 'X-002', name: '', 틀: ['game:Menu/Count'], 찍힌: ['game:Menu/Count'] },
+    ];
+    expect(셈하기(전체, 후보들, [], false, [{ tcId: 'X-001', name: '', adds: 3 }]).coverage).toEqual({ covered: 3, captured: 2, total: 4, fallback: false });
+  });
+
   it('후보가 없으면 고른 것이 없고 전부 미커버다', () => {
-    expect(셈하기(화면들('/a'), [], [], true)).toEqual({ auto: [], coverage: { covered: 0, total: 1, fallback: true }, uncovered: [{ key: '/a', name: '/a 이름' }] });
+    expect(셈하기(화면들('/a'), [], [], true)).toEqual({ auto: [], coverage: { covered: 0, captured: 0, total: 1, fallback: true }, uncovered: [{ key: '/a', name: '/a 이름' }] });
   });
 });
 

@@ -13,6 +13,7 @@ import type { Platform, Technique } from '@platform/kit/types';
 
 import { api, type CaseRow, type HistoryRow } from './api.js';
 import { 코드기본값고치기 } from './CaseEdit.js';
+import { 케이스다시쓰기 } from './CaseRewrite.js';
 import { 케이스자리 } from './CaseListContext.js';
 import { DetailModal, 상세상자 } from './DetailModal.js';
 import { 오류없음, 채운글자, type 줄글자 } from './caseValues.js';
@@ -257,6 +258,7 @@ export function CaseDetail({
               <dt>{t('디바이스')}</dt>
               <dd>{row.platforms.map((p) => t(PLATFORM_LABEL[p])).join(' · ')}</dd>
             </dl>
+            {고칠서비스 === undefined ? null : <케이스다시쓰기 row={row} service={고칠서비스} />}
           </상세상자>
           {입력값.length === 0 ? null : (
             <상세상자 제목={t('입력값')}>

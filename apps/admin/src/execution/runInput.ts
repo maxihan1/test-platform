@@ -51,7 +51,7 @@ export interface CreateRunInput {
   // 제목은 받지 않는다 — 시작 방식과 담긴 케이스로 서버가 짓는다 (SPEC 실행 §7 「자동 제목」)
   origin: 'MANUAL' | 'SCHEDULED' | 'BUILD';
   // 빌드로 시작한 실행만. 없으면 그 줄의 최신 빌드를 고정한다 (도메인/실행 §3.11)
-  build?: { id: number; no: string; stage: 'SMOKE' | 'FULL' };
+  build?: { id: number; no: string; stage: 'SMOKE' | 'FULL' | 'RECHECK' };
   // 「실패 N건 다시 실행」이 싣는 원래 실행. 있으면 시작 방식이 RERUN 이다
   rerunOf?: number;
   // 로그인한 사람의 아이디. 요청 본문이 아니라 문(auth/gate.ts)이 실어 준 값에서 온다 (SPEC §3.5)

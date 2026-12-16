@@ -88,6 +88,7 @@ export interface ExecuteRequest {  // 파일 하나 + 케이스 목록 (공통/3
   cases: ExecuteCase[];         // 도는 차례대로. 프로시저는 그 프로시저의 케이스 전부, 옛 꼴 파일은 1건
   timeoutMs: number;            // 기본 300000(윈도우 PC 900000). 그 실행 단위 케이스 줄 한도의 합
   app?: string;                 // windows* 는 admin 이 VISION 에 깔고 받은 게임 이름(꼭 온다). android 는 그 대상 서버의 앱 파일 경로나 http(s) 주소(받는 쪽은 Appium 이 도는 PC). 폰에 깔린 스토어 앱이면 패키지 이름(§5.2 「플레이스토어 앱 — 패키지 이름」 · APP-F2-04). 없으면 러너 환경값 PLATFORM_APP (§5.2 · APP-F1-03)
+  appInstalled?: true;          // android 만. 기기 성능 측정에서 admin 이 Device VISION 에 이 빌드(app)를 설치한 디바이스의 첫 요청이다. kit 빌드 맞추기가 다시 지우고 깔지 않고 설치 기록만 쓴다. 러너는 PLATFORM_APP_INSTALLED 로 넘긴다 (공통/3-공유계약 "성능 테스트 타입" · 도메인/성능 §3.9 "업로드한 빌드")
   previousApp?: string;         // android 만. 실행 앱이 빌드 목록의 빌드일 때 그 줄의 바로 앞 빌드 주소 — kit 옛판에서올리기 가 깐다. 러너는 PLATFORM_APP_PREVIOUS 로 넘기고 없으면 비운다 (§5.2 「범용 앱 부품」 · APP-F3-08)
   udid?: string;                // android · windows*(VISION 이 잡아 준 pc-<이름> · 꼭 온다) · 실제 폰 mobile(cdpUrl 이 올 때 꼭 같이). admin 이 디바이스 팜에서 잡은 폰. android 는 없으면 러너 환경값 PLATFORM_DEVICE_UDID (§5.2 · APP-F1-10 · TMO-F4-02)
   udid2?: string;               // android 의 멀티 디바이스 케이스만 · admin 이 팜에서 같이 잡은 둘째 폰. farmToken 은 두 대에 같다. 러너는 PLATFORM_DEVICE_UDID2 로 넘긴다 (공통/3-공유계약 「멀티 디바이스 타입」)
@@ -99,7 +100,8 @@ export interface ExecuteRequest {  // 파일 하나 + 케이스 목록 (공통/3
   apiAuths?: ApiAuth[];         // 그 대상 서버 줄의 API 인증 전부. API 종류 애플리케이션 케이스만 (도메인/API §3.8 · API-F1-04)
   apiDoc?: ApiDocRef;           // 그 케이스의 판. CaseSpec.apiDoc 이 있을 때만 (도메인/API §3.8 · API-F1-05)
   recordHar?: { jobId: number }; // 성능 시나리오 녹화 — 오면 HAR 를 남긴다. jobId 는 기다리는 perf_ai_job 번호. 기록 · 증적에 안 남는다 (공통/3-공유계약 「성능 테스트 타입」)
-  stability?: true;             // 정기 실행의 android 항목(Android 앱 · 게임)만. 러너가 통과해도 팜 logcat 하나를 받는다 — 안정화 지표가 통과 항목의 크래시 · ANR 도 센다 (도메인/안정화 §3.15 결정 3 · STAB-F1-04)
+  keepGame?: 'attach' | 'relaunch';  // 게임 성능 측정(drive GAME)의 게임 항목만 · engine 'GAME' 없이 오면 400. attach 는 살아 있는 게임에 붙고 relaunch 는 끄고 켠다. 둘 다 요청 끝에 게임을 끄지 않는다. 러너는 PLATFORM_KEEP_GAME 으로 넘긴다 (공통/3-공유계약 "성능 테스트 타입" · 도메인/성능 §3.9 "게임을 한 번 켜고 이어 간다")
+  stability?: true;             // 정기 실행의 android 항목(Android 앱 · 게임)과 windows* 항목(윈도우 PC 게임)만. android 는 러너가 통과해도 팜 logcat 하나를 받는다 — 안정화 지표가 통과 항목의 크래시 · ANR 도 센다. 게임 항목은 kit 이 통과해도 게임 오류 파일(Exception 만)을 남긴다. windows* 는 logcat 이 없다 (도메인/안정화 §3.15 결정 3 · 15 · STAB-F1-04 · FVX-F5-01)
   uiCheck?: true;               // 호환성 실행 항목만. historyId 는 compat_run_case.id. android 면 kit 이 Appium 연결 capability 에 farm:uiCheck: true 를 넣고 러너가 통과해도 ui-check.json · ui-*.png 를 받는다. windows 면 kit 이 Device VISION PC 점검 세션을 켜고 러너가 그 결과만 받는다(영상 · logcat 없음). 모바일 웹 항목에는 안 싣는다 — admin 이 Chrome 을 켤 때 점검을 켜고 결과도 받는다 (도메인/호환성 §7 「러너 · kit」)
   live?: string;                // 장면 열쇠(UUID — 테스트 실행은 그 시험의 trialId · 정식 실행은 항목마다 새것). 오면 마지막 장면을 GET /live/:key 로 낸다. 테스트 실행(runId 0)이면 동작마다 1초 쉬고(누른 곳 표시는 2026-11-06 WEB-F9-14 에 뺐다), 정식 실행은 장면만 찍는다 · 정식 실행 android 도 폰 장면을 찍는다(2026-11-11 — 이전 버전은 400) (도메인/러너 §5.2 「테스트 모드 — 실시간 장면」)
 }
@@ -137,6 +139,7 @@ export interface ExecuteResponse {  // 묶은 판정은 없다 — 케이스 결
   device?: DeviceInfo;          // android 는 Appium 연결이 열렸을 때 · 실제 폰 mobile 은 늘 싣는다 (도메인/리포팅 §8.4 「증적 문서 머리말」 · APP-F1-05 · TMO-F4-02)
   device2?: DeviceInfo;         // 멀티 디바이스 케이스의 둘째 폰 연결이 열렸을 때. 모양은 device 와 같다 (공통/3-공유계약 「멀티 디바이스 타입」)
   fps?: FpsSample[];            // 게임 정식 실행 항목만 · 러너가 1초마다 읽은 FPS. 하나도 못 읽었으면 키가 없다. admin 이 표본의 seq(절차 번호)로 케이스에 갈라 run_item.fps 에 쓴다 (WEB-F7-25)
+  gameLaunched?: true;          // keepGame 요청에서 kit 이 게임 프로세스를 다시 띄웠을 때(붙을 게임 없음 · relaunch · 다시 설치 · game.restart() · Android 는 케이스 도우미 · 정리 절차가 Appium 으로 시험 대상 앱을 끈 것도). 아니면 키가 없다. 러너가 끊은 요청은 없어도 된다 (공통/3-공유계약 "성능 테스트 타입")
 }
 
 // 요청 · 응답이 주고받는 케이스 한 건씩 (공통/3-공유계약 「테스트 프로시저 타입」 · 도메인/러너 §5.2 「프로시저 실행」)
@@ -199,6 +202,15 @@ export interface StepProgress {
 export interface RunningStep extends StepProgress {
   elapsedMs: number;
   caseElapsedMs?: number;       // 프로시저만 · 지금 케이스가 시작한 뒤 흐른 시간. 러너가 그 케이스의 첫 단계 알림을 받은 때부터 잰다 (도메인/실행 §7 `GET /api/runs/:runId/progress`)
+  doneCases?: DoneCase[];       // 프로시저만 · 이미 판정 줄이 온 케이스. 판정은 프로시저가 끝나야 저장돼서 실행 중 화면이 이것으로 줄을 칠한다 (2026-12-09 사용자 · 도메인/러너 §5.2 진행)
+}
+
+// 진행 중에 먼저 알리는 케이스 판정. 저장되는 판정(CaseResult)에서 줄 색에 필요한 것만 싣는다
+export interface DoneCase {
+  tcId: TcId;
+  status: ItemStatus;
+  blockedBy?: TcId;
+  blocked?: true;               // Blocked 로 끝났다(NA + error BLOCKED). 막은 케이스 번호 없는 Blocked 도 있어 blockedBy 만으로는 못 가른다
 }
 
 // 러너가 GET /progress 의 scenarios 로 답하는 것 (2026-11-06 WEB-F9-13 · 도메인/러너 §5.2 「시나리오 진행 · 중단」)

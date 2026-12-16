@@ -146,7 +146,7 @@ export default async function qaReportRoutes(app: FastifyInstance): Promise<void
     return 보낸다(html);
   });
 
-  // admin 이고 그 애플리케이션에 배정됐는지는 문이 봤다. 수행자 · 버전 · 도는 실행 · AI 일은 승인 함수가 잠금 안에서 본다 (§3.17 결정 11 · 13)
+  // admin 이고 그 애플리케이션에 배정됐는지는 문이 봤다. 버전 · 도는 실행 · AI 일은 승인 함수가 잠금 안에서 본다 (§3.17 결정 11 · 13)
   app.post<{ Params: { id: string } }>('/qa-reports/:id/approve', async (req, reply) => {
     const id = 정수(req.params.id);
     if (id === null) return 잘못(reply, '리포트 번호가 틀렸습니다');

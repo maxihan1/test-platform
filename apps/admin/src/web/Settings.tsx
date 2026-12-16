@@ -1,7 +1,7 @@
 // 설정 화면의 틀 (SPEC §8.8). 왼쪽 설정 메뉴(프로젝트마다 · 애플리케이션마다 · 계정 · 가입 신청)와 고른 것 하나를 오른쪽에 얹는다. 운영 계정에게만 보인다
 // 책상에서만 쓰는 화면이라 좁은 화면 대응을 하지 않는다 (§8)
 
-import { Fragment, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { api, type SettingsProject, type SettingsServiceRow, type User, type UserRow } from './api.js';
 import { Head } from './Head.js';
@@ -9,6 +9,7 @@ import { 고른서비스를읽는다 } from './layout.js';
 import { 떠나기로했다, 주소덮기 } from './leaveGuard.js';
 import { use말 } from './i18n.js';
 import { 할수있나 } from './role.js';
+import { 설정메뉴 } from './SettingsMenu.js';
 import { PendingSection } from './SettingsPending.js';
 import { SettingsPerfAgents } from './SettingsPerfAgents.js';
 import { SettingsPerfDummy } from './SettingsPerfDummy.js';
@@ -16,7 +17,7 @@ import { ProjectPanel, type 프로젝트탭 } from './SettingsProject.js';
 import { ServicePanel } from './SettingsService.js';
 import { UserSection } from './SettingsUser.js';
 import { SettingsWizard } from './SettingsWizard.js';
-import { type 서비스탭, 프로젝트줄들, type 프로젝트줄 } from './settingsView.js';
+import { type 서비스탭, 프로젝트줄들 } from './settingsView.js';
 import { Failed, Loading, useAsync } from './ui.js';
 
 /**
@@ -197,84 +198,3 @@ export function Settings({ user, onMeChanged, 자리, on서비스번호 }: { use
 }
 
 const 메뉴낱말 = new Set(['users', 'pending', 'new', 'perf-agents']);
-
-/** 설정 안의 메뉴. 주소를 바꾸는 링크다 — 새로고침 · 뒤로 가기가 고른 것을 지킨다 */
-function 설정메뉴({
-  프로젝트들,
-  서비스들,
-  고른,
-  고른프로젝트,
-  지금프로젝트,
-  계정수,
-  대기수,
-}: {
-  프로젝트들: 프로젝트줄[];
-  서비스들: SettingsServiceRow[];
-  고른: string;
-  /** 프로젝트 화면을 보고 있으면 그 번호 — 프로젝트 탭(기본 정보 · 연결 · API 서버)이 어느 것이든 같은 줄이 지금 자리다 */
-  고른프로젝트: number | undefined;
-  /** 펼칠 프로젝트 하나 */
-  지금프로젝트: number | undefined;
-  계정수: number;
-  대기수: number;
-}) {
-  const t = use말();
-  const 자리 = (값: string) => (값 === 고른 ? { 'aria-current': 'page' as const } : {});
-
-  return (
-    <nav className="set-nav" aria-label={t('설정 메뉴')}>
-      <h2>{t('프로젝트')}</h2>
-      {프로젝트들.length === 0 ? <p className="hint">{t('아직 프로젝트가 없습니다')}</p> : null}
-      {/* 프로젝트는 다 보이고 지금 프로젝트 하나만 펼쳐 그 애플리케이션을 들여 쓴다 — 나란히 두면 어느 프로젝트 것인지 안 보였고(2026-10-20 ⑬-3), 다 펼치면 길었다 */}
-      {프로젝트들.map((it) => {
-        const 펼침 = it.id === 지금프로젝트;
-        return (
-          <Fragment key={it.id}>
-            <a href={`#/settings/project-${it.id}`} {...(it.id === 고른프로젝트 ? { 'aria-current': 'page' as const } : {})} aria-expanded={펼침}>
-              <span className="set-nav-caret" aria-hidden="true">{펼침 ? '▾' : '▸'}</span>
-              <span className="set-nav-name">{it.name}</span>
-              <span className="set-nav-sub">{t('애플리케이션 {수}개', { 수: it.앱수 })}</span>
-            </a>
-            {/* 묶음 이름을 프로젝트로 달아 화면 읽기에도 어느 프로젝트 것인지 들린다 */}
-            {펼침 ? (
-              <div className="set-nav-tree" role="group" aria-label={it.name}>
-                {서비스들
-                  .filter((앱) => 앱.projectId === it.id)
-                  .map((앱) => (
-                    <a key={앱.id} href={`#/settings/${encodeURIComponent(앱.prefix)}`} {...자리(앱.prefix)}>
-                      <span className="set-nav-name">{앱.name}</span>
-                      {/* 접두사는 늘 둔다 — 주소와 케이스 번호에 쓰이는 이름이다. 비활성이면 곁에 그 사실을 더한다 */}
-                      <span className="set-nav-sub">{앱.isActive ? 앱.prefix : `${앱.prefix} · ${t('비활성')}`}</span>
-                    </a>
-                  ))}
-              </div>
-            ) : null}
-          </Fragment>
-        );
-      })}
-      <a href="#/settings/project-new" className="set-nav-add" {...자리('project-new')}>
-        {t('+ 프로젝트 추가')}
-      </a>
-      <a href="#/settings/new" className="set-nav-add" {...자리('new')}>
-        {t('+ 애플리케이션 추가')}
-      </a>
-      <h2>{t('사람')}</h2>
-      <a href="#/settings/users" {...자리('users')}>
-        <span className="set-nav-name">{t('계정')}</span>
-        <span className="set-nav-sub">{계정수}</span>
-      </a>
-      {/* 기다리는 신청이 없으면 자리가 없다 — 승인 대기 묶음과 같은 규칙이다 (§8.8) */}
-      {대기수 === 0 ? null : (
-        <a href="#/settings/pending" {...자리('pending')}>
-          <span className="set-nav-name">{t('가입 신청')}</span>
-          <span className="set-nav-sub set-nav-count">{대기수}</span>
-        </a>
-      )}
-      {/* 맨 아래 — 프로젝트 · 사람과 따로 서는 기계 묶음이다 (도메인/인증 §8.8 「성능 에이전트」) */}
-      <h2>{t('성능 테스트')}</h2>
-      <a href="#/settings/perf-agents" {...자리('perf-agents')}>
-        <span className="set-nav-name">{t('성능 에이전트')}</span>
-      </a>
-    </nav>
-  );
-}

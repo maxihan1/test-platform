@@ -1,14 +1,16 @@
 // 돌려 본 결과 기록을 에이전트가 직접 판정한다 — 자식의 말이 아니라 Playwright json 결과로 (SPEC 도메인/작성 §3.6)
 
+import { 사라진문구만못읽음 } from './authoring-vanishing.js';
 import { lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 
 import { UNREAD } from '@platform/kit/protocol';
 
-import { 다름이름 } from './authoring-app-differs.js';
+import { 다름이름, 맞대기다름이름 } from './authoring-app-differs.js';
 import { 내용때, 내용때표 } from './authoring-file-times.js';
 import { 보류남음 } from './authoring-held-apply.js';
-import { type 끊긴판, type 케이스판, 첫줄, 케이스판읽기 } from './authoring-proc-run.js';
+import { 도우미자리 } from './authoring-helper-rewrite.js';
+import { type 끊긴판, type 케이스판, 값꼬리떼기, 값붙이기, 절차확인들, 첫줄, 케이스판읽기 } from './authoring-proc-run.js';
 import { type 파일글, 품질숫자, 품질줄 } from './authoring-quality.js';
 import { 살필케이스 } from './authoring-reach.js';
 import { 웹멈춘것들 } from './authoring-run3-web-fail.js';
@@ -61,7 +63,8 @@ export function 기록남기며비우기(임시: string, 비우기: () => void):
     // 1번 기록(once-)도 남긴다. 웹 준비 도우미 검사가 표본 실행 Pass 근거로 읽는다(authoring-check-web-prep · PRP-F4-01)
     // 기획서와 다름 표시도 남긴다. 없으면 이어하기 뒤 같은 케이스를 다시 실행하고 다시 판정한다(MDA #16183 → #16190).
     // Fail 을 누적으로 세는 줄(빨강.jsonl · 웹 · API 는 gate3-web)도 남긴다. 안 남겨 이어하기마다 0 부터 셌고 MDA 는 6번 초기화됐다(2026-12-07 사용자 · ARL D5)
-    ...이름들(임시).filter((n) => 돌린기록꼴.test(n) || /^gate3-(game|app)-.*\.json$/.test(n) || /^gate3-(game|app|web)-빨강\.jsonl$/.test(n) || /^once-.*\.json$/.test(n) || /^summary-[^/]+\.md$/.test(n) || n === 내용때표 || n === 다름이름), // 게임 · 앱 폰 기록(authoring-run3-game 게임기록꼴 · 앱기록꼴)도
+    // 차수 기록(차수.jsonl)도 남긴다. 안 남기면 이어하기마다 1차부터 다시 세어 3차 상한이 없는 것과 같다(2026-12-09 사용자 E1)
+    ...이름들(임시).filter((n) => 돌린기록꼴.test(n) || /^gate3-(game|app)-.*\.json$/.test(n) || /^gate3-(game|app|web)-(빨강|차수)\.jsonl$/.test(n) || /^once-.*\.json$/.test(n) || /^summary-[^/]+\.md$/.test(n) || n === 내용때표 || n === 다름이름 || n === 맞대기다름이름), // 게임 · 앱 폰 기록(authoring-run3-game 게임기록꼴 · 앱기록꼴)도
     ...이름들(join(임시, 'glossary'))
       .filter((n) => n.endsWith('.md'))
       .map((n) => join('glossary', n)),
@@ -108,7 +111,7 @@ export function 케이스파일읽기(트리: string, 폴더: string, 기록폴�
  * `바뀐` 은 커밋한 뒤 기준과의 차이(저장소 기준 경로) — 그 파일에 닿는 케이스만 본다(살필케이스).
  * 부르는 쪽은 예외를 잡아 「끝 검사를 못 했다」로 적는다 — 이 검사로 올리기가 죽으면 안 된다
  */
-export function 끝검사줄들(결과폴더: string, 트리: string, 폴더: string, 바뀐: readonly string[]): string[] {
+export function 끝검사줄들(결과폴더: string, 트리: string, 폴더: string, 바뀐: readonly string[], 테스트수정 = false): string[] {
   const 파일들 = 케이스파일읽기(트리, 폴더, 결과폴더);
   const 바뀐테스트 = new Set([...바뀐].filter((p) => p.startsWith('tests/')).map((p) => p.slice('tests/'.length)));
   // 게임 · 앱 케이스는 잡은 폰에서 1번씩 돈다 — 그 줄은 폰끝검사(authoring-run3-game)가 쓴다
@@ -117,7 +120,8 @@ export function 끝검사줄들(결과폴더: string, 트리: string, 폴더: st
   const 보류파일 = new Set(파일들.filter((f) => 보류남음(f.글)).map((f) => f.경로));
   // Fail 누적 3번으로 제외한 파일은 마지막에 다시 안 돌아 경고에 "빠진 파일"로 섞인다 — 따로 한 줄로 싣는다 (작성-에이전트.md "웹 · API 도 Fail 이 누적 3번이면")
   const 멈춘 = new Set(웹멈춘것들(결과폴더, 나머지, 보류파일).map((m) => m.파일));
-  const 경고 = 끝돌려보기경고(돌린기록들(결과폴더), Object.fromEntries(Object.entries(나머지).filter(([f]) => !보류파일.has(f) && !멈춘.has(f))));
+  // 테스트 수정 묶음은 마지막을 1번만 실행해 3번 경고를 싣지 않는다 (도메인/BTS §3.12 "테스트 수정 묶음" 4)
+  const 경고 = 테스트수정 ? null : 끝돌려보기경고(돌린기록들(결과폴더), Object.fromEntries(Object.entries(나머지).filter(([f]) => !보류파일.has(f) && !멈춘.has(f))));
   const 멈춘줄 = 멈춘.size === 0 ? null : `⚠️ 3번 Fail 로 제외해 더 수정하지 않은 웹 · API 케이스 ${멈춘.size}건 — ${[...멈춘].slice(0, 10).join(' · ')}${멈춘.size > 10 ? ` · 외 ${멈춘.size - 10}건` : ''}`;
   const 임시 = 남은임시도우미(파일들.map((f) => f.경로));
   return [...[경고, 멈춘줄, 임시].filter((줄) => 줄 !== null), 품질줄(품질숫자(파일들))];
@@ -143,9 +147,9 @@ export function 남은임시도우미(경로들: string[]): string | null {
 }
 
 /** 올리기가 부르는 문 — 끝 검사가 예외를 던져도 올리기는 간다. 경고만 하고 막지 않는 장치다 (작성 §3.6) */
-export function 끝검사(결과폴더: string, 트리: string, 폴더: string, 바뀐: readonly string[]): string[] {
+export function 끝검사(결과폴더: string, 트리: string, 폴더: string, 바뀐: readonly string[], 테스트수정 = false): string[] {
   try {
-    return 끝검사줄들(결과폴더, 트리, 폴더, 바뀐);
+    return 끝검사줄들(결과폴더, 트리, 폴더, 바뀐, 테스트수정);
   } catch (e) {
     return [`⚠️ 끝 검사를 못 했다 — ${e instanceof Error ? e.message.split('\n')[0] : String(e)}`];
   }
@@ -159,7 +163,7 @@ interface 시험글 {
   projectName?: unknown;
   status?: unknown;
   annotations?: 표시글[];
-  results?: { duration?: unknown; startTime?: unknown; error?: { message?: unknown }; annotations?: 표시글[]; attachments?: { name?: unknown; body?: unknown }[] }[];
+  results?: { duration?: unknown; startTime?: unknown; error?: { message?: unknown; stack?: unknown }; annotations?: 표시글[]; attachments?: { name?: unknown; body?: unknown }[] }[];
 }
 
 /**
@@ -197,6 +201,10 @@ export interface 돌린판 {
   빨간구간?: [number, number];
   /** 빨간 회차의 첫 오류 줄 */
   오류: string | null;
+  /** 그 오류가 난 자리가 도우미 파일이면 그 경로 — 옛 꼴 · 웹 · API 케이스(authoring-helper-rewrite) */
+  도우미?: string;
+  /** 옛 형태 파일만 — 사라지는 문구 확인만 못 읽어 빨강으로 안 센 그 문장(5-stable-app.md "기다림" 3) */
+  사라진문구?: string;
   /** 프로시저 파일만 — kit 이 남긴 케이스마다 판정 (작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기」) */
   케이스들?: 케이스판[];
 }
@@ -238,8 +246,11 @@ export function 판들읽기(기록들: 돌린기록[], 깨진것빼기 = false)
         const 판 = 이번.get(t.projectName) ?? { ...머리, 상태들: [], 시간들: [], 오류: null };
         // 값을 못 읽어 끝난 단일 케이스(verify.unread)는 kit 이 test.skip(UNREAD) 로 끝낸다. 보류의 skipped 와 달리 확인을 못 한 것이라 빨강(수정할 케이스)으로 센다
         const 못읽음 = t.status === 'skipped' && [...(t.annotations ?? []), ...(t.results ?? []).flatMap((회) => 회.annotations ?? [])].some((a) => a.type === 'skip' && a.description === UNREAD);
-        판.상태들.push(못읽음 ? 'unexpected' : t.status);
-        if (못읽음 && 판.오류 === null) 판.오류 = '못 읽음: verify.unread 로 끝났다';
+        // 사라지는 문구 확인만 못 읽고 서버 확인은 Pass 면 보류의 skipped 처럼 초록으로 본다(5-stable-app.md "기다림" 3)
+        const 사라진 = 못읽음 ? 사라진문구만못읽음(절차확인들(t.results?.at(-1)?.attachments)) : null;
+        판.상태들.push(못읽음 && 사라진 === null ? 'unexpected' : t.status);
+        if (사라진 !== null) 판.사라진문구 = 사라진;
+        if (못읽음 && 사라진 === null && 판.오류 === null) 판.오류 = '못 읽음: verify.unread 로 끝났다';
         for (const 회 of t.results ?? []) {
           if (typeof 회.duration !== 'number') continue;
           판.시간들.push(회.duration);
@@ -248,8 +259,14 @@ export function 판들읽기(기록들: 돌린기록[], 깨진것빼기 = false)
           판.구간들 = [...(판.구간들 ?? []), [시작, 시작 + 회.duration]];
           if (t.status === 'unexpected' && 판.빨간구간 === undefined && 회.error !== undefined) 판.빨간구간 = [시작, 시작 + 회.duration];
         }
-        const 말 = t.results?.find((회) => typeof 회.error?.message === 'string')?.error?.message;
-        if (판.오류 === null && t.status === 'unexpected' && typeof 말 === 'string') 판.오류 = 첫줄(말);
+        const 오류회 = t.results?.find((회) => typeof 회.error?.message === 'string');
+        const 말 = 오류회?.error?.message;
+        // 옛 꼴 케이스는 절차마다 남긴 첨부(platform-step)에 확인 두 값이 있다 — 확인 문장 Fail 줄에 붙인다
+        if (판.오류 === null && t.status === 'unexpected' && typeof 말 === 'string') {
+          판.오류 = 값붙이기(첫줄(말), 절차확인들(오류회?.attachments));
+          const 도우미 = 도우미자리(오류회?.error?.stack);
+          if (도우미 !== undefined) 판.도우미 = 도우미;
+        }
         const 케이스들 = 케이스판읽기(t.results);
         if (케이스들 !== undefined) 판.케이스들 = 케이스들;
         이번.set(t.projectName, 판);
@@ -311,7 +328,7 @@ export function 파일상태보기(판들: readonly 돌린판[] | undefined, 수
     끝세번돌림: 끝세번들.length > 0,
     먼저한번: 늦은 !== undefined && 늦은.느림 && !늦은.끝 && 확인빨강(늦은),
     같은빨강끝:
-      늦은 !== undefined && 그앞 !== undefined && 늦은.끝 && !늦은.느림 && 늦은.상태들.length === 1 && 확인빨강(늦은) && 그앞.느림 && 확인빨강(그앞) && 그앞.오류 === 늦은.오류,
+      늦은 !== undefined && 그앞 !== undefined && 늦은.끝 && !늦은.느림 && 늦은.상태들.length === 1 && 확인빨강(늦은) && 그앞.느림 && 확인빨강(그앞) && 값꼬리떼기(그앞.오류) === 값꼬리떼기(늦은.오류),
     끝판: 끝들.length === 0 ? null : 끝들.reduce((a, b) => (b.시작 > a.시작 ? b : a)),
   };
 }

@@ -7,7 +7,7 @@ import { 환경설정화면 } from './pages/preferences.page.js';
 
 export const spec = defineCase({
   tcId: 'MDW-UI-PREF-001',
-  name: '"중재 이메일 알림" 구획이 노출된다',
+  name: '중재 이메일 알림 구획에 "새 신고가 접수되었을 때" 항목이 노출된다',
   precondition: ['관리자 로그인 상태'],
   params: z.object({
     adminId: z.string().describe('관리자 아이디').optional().meta({ secret: true, account: '관리자' }),
@@ -28,6 +28,6 @@ test(spec, async ({ page, params }) => {
 
   await test.step('환경설정 [알림] 화면 진입', async () => {
     await 설정.열기('이메일 알림');
-    await verify('"중재 이메일 알림" 구획이 노출된다', await 설정.문구('중재 이메일 알림').isVisible(), true);
+    await verify('중재 이메일 알림 구획에 "새 신고가 접수되었을 때" 항목이 노출된다', await 설정.확인칸('새 신고가 접수되었을 때').isVisible(), true);
   });
 });

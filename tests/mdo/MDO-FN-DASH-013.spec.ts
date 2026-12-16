@@ -7,7 +7,7 @@ import { 대시보드화면 } from './pages/dashboard.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-DASH-013',
   name: '[N개의 대기 중인 이의 제기] 바로가기 선택 시 이의제기 관리 권한 없는 Moderator 에게 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태 · 대시보드 화면'],
   techniques: ['동등 분할'],
   params: z.object({

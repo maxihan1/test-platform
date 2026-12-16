@@ -5,8 +5,12 @@ import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 
 import { 사슬식, 최신식 } from '../authoring/chainSql.js';
+import { 버리기 } from '../authoring/stop.js';
 import { BTS부르기, type 부르기함수 } from './client.js';
 import { 게임작성끝살피기 } from './gameFix.js';
+import { 정각묶기 } from './testFixBatch.js';
+import { 고칠곳없음, 제외복원, 케이스끝들 } from './testFixDrop.js';
+import { 도는상태 } from './testFixIssue.js';
 import { 테스트수정병합판정 } from './testFixMerge.js';
 import { 걸기, 끝보기, 되돌리기, 이어가나, 줄읽기, type 줄 } from './testFixRerun.js';
 
@@ -32,16 +36,77 @@ async function 작성끝까닭(줄: 줄): Promise<string | null> {
   if (줄.state !== 'FIXING') return null;
   if (r.status === 'FAILED') return '테스트 수정 작성이 실패했어요';
   if (r.status === 'STOPPED') return '테스트 수정 작성이 중단됐어요';
-  if (r.status === 'DONE' && r.kind !== 'MERGE' && r.pr_url === null) return '수정할 곳을 찾지 못했어요';
+  if (r.status === 'DONE' && r.kind !== 'MERGE' && r.pr_url === null) return 고칠곳없음;
   return null;
 }
 
-/** 고침 작성이 PR 없이 끝났으면 되돌린다 */
+/**
+ * PR 없이 완료된 고침 — 그 요청의 고치는 줄 전부를 결과의 케이스 끝대로 끝낸다(수정 전 통과는 FLAKY, 그 밖은 FAILED). 복원은 묶음정리가 한다.
+ * 결과에 칸이 없으면(이전 버전 에이전트) 모두 "수정할 곳을 찾지 못했어요"다
+ */
+async function PR없이끝(뿌리번호: string): Promise<void> {
+  const pool = await db();
+  const 결과 = (
+    await pool.query<{ result: unknown }>(`WITH RECURSIVE ${사슬식('id = $1')} SELECT a.result FROM authoring_request a WHERE a.id = ${최신식('사슬')}`, [뿌리번호])
+  ).rows[0]?.result;
+  const 끝들 = 케이스끝들(결과);
+  const 줄들 = (await pool.query<{ id: string; tc_id: string }>(`SELECT id, tc_id FROM bts_test_fix WHERE request_id = $1 AND issue_key IS NOT NULL AND state = 'FIXING'`, [뿌리번호])).rows;
+  for (const x of 줄들) {
+    const 끝 = 끝들?.get(x.tc_id);
+    const flaky = 끝?.끝 === 'FLAKY';
+    await pool.query(`UPDATE bts_test_fix SET state = $2, reason = $3, updated_at = now() WHERE id = $1 AND state = 'FIXING'`, [
+      x.id,
+      flaky ? 'FLAKY' : 'FAILED',
+      flaky ? null : 끝?.끝 === 'FAILED' ? 끝.까닭 : 고칠곳없음,
+    ]);
+  }
+}
+
+/**
+ * 묶음의 도는 줄이 다 끝났으면 PR 에 들지 않은 줄의 이슈를 복원하고, 반영 없이 끝난 요청이면 서버가 삭제한다 —
+ * 그대로 두면 끝난 작성이 열린 작성으로 남아 다음 정각 묶기가 영원히 기다린다 ("테스트 수정 묶음" 6)
+ */
+async function 묶음정리(뿌리번호: string, 부르기: 부르기함수): Promise<void> {
+  const pool = await db();
+  if (((await pool.query('SELECT 1 FROM bts_test_fix WHERE request_id = $1 AND state = ANY($2) LIMIT 1', [뿌리번호, 도는상태])).rowCount ?? 0) > 0) return;
+  await 제외복원(뿌리번호, 부르기);
+  const 최신 = (
+    await pool.query<{ id: string; discarded: boolean; merged: boolean }>(
+      `WITH RECURSIVE ${사슬식('id = $1')}
+       SELECT a.id, (SELECT discarded_at IS NOT NULL FROM authoring_request WHERE id = $1) AS discarded, a.kind = 'MERGE' AND a.status = 'DONE' AS merged
+         FROM authoring_request a WHERE a.id = ${최신식('사슬')}`,
+      [뿌리번호],
+    )
+  ).rows[0];
+  if (최신 === undefined || 최신.discarded || 최신.merged) return;
+  if (!(await 버리기(Number(최신.id)))) console.error(`[bts] 테스트 수정 요청 ${뿌리번호} 를 삭제하지 못했다 — 열린 작성으로 남아 다음 묶기를 막을 수 있다`);
+}
+
+/**
+ * 도는 줄이 하나도 남지 않았는데 PR 없이 완료돼 열린 작성으로 남은 묶음을 정리한다 — 묶은 뒤 사람이 이슈를 모두 옮겨 줄이 다 그만둬진 때다.
+ * 위 작성끝살피기는 도는 줄에서 시작해 이 요청을 못 찾고, 그대로 두면 그 애플리케이션의 다음 정각 묶기가 영원히 기다린다. PR 을 연 요청은 사람이 반영하거나 삭제한다
+ */
+async function 남은묶음정리(부르기: 부르기함수): Promise<void> {
+  const 뿌리들 = await (await db()).query<{ request_id: string }>(
+    `WITH RECURSIVE ${사슬식(`id IN (SELECT f.request_id FROM bts_test_fix f JOIN authoring_request r ON r.id = f.request_id
+                                       WHERE r.discarded_at IS NULL AND f.updated_at > now() - interval '7 days'
+                                         AND NOT EXISTS (SELECT 1 FROM bts_test_fix g WHERE g.request_id = f.request_id AND g.state = ANY($1)))`)}
+     SELECT DISTINCT 사슬.root_id AS request_id FROM 사슬
+      WHERE 사슬.id = (SELECT max(s.id) FROM 사슬 s JOIN authoring_request x ON x.id = s.id WHERE s.root_id = 사슬.root_id AND NOT (x.kind = 'MERGE' AND x.status = 'FAILED'))
+        AND EXISTS (SELECT 1 FROM authoring_request a WHERE a.id = 사슬.id AND a.status = 'DONE' AND a.kind <> 'MERGE' AND a.pr_url IS NULL)`,
+    [도는상태],
+  );
+  for (const { request_id } of 뿌리들.rows) await 묶음정리(request_id, 부르기);
+}
+
+/** 고침 작성이 PR 없이 끝났거나 실패 · 중단 · 삭제됐으면 되돌리거나 케이스 끝대로 끝내고, 묶음이 다 끝났으면 정리한다 */
 async function 작성끝살피기(줄: 줄, 부르기: 부르기함수): Promise<boolean> {
   if (줄.issue_key === null) return 게임작성끝살피기(줄);
   const 까닭 = await 작성끝까닭(줄);
   if (까닭 === null) return false;
-  if (await 이어가나(줄, 부르기)) await 되돌리기(줄, 까닭);
+  if (까닭 === 고칠곳없음 && 줄.request_id !== null) await PR없이끝(줄.request_id);
+  else if (await 이어가나(줄, 부르기)) await 되돌리기(줄, 까닭);
+  if (줄.request_id !== null) await 묶음정리(줄.request_id, 부르기);
   return true;
 }
 
@@ -78,6 +143,9 @@ async function 판정다시(줄: 줄, 부르기: 부르기함수): Promise<void>
  * 한 줄이 깨져도 다음 줄은 본다
  */
 export async function 테스트수정점검(부르기: 부르기함수 = BTS부르기): Promise<void> {
+  // 대기 줄을 먼저 묶는다 — 정각이 아니거나 열린 작성이 있으면 아무것도 안 한다 ("테스트 수정 묶음" 2)
+  await 남은묶음정리(부르기);
+  await 정각묶기(부르기);
   const 줄들 = await (await db()).query<{ id: string }>(
     `SELECT f.id FROM bts_test_fix f LEFT JOIN test_run r ON r.run_id = f.rerun_id
       WHERE f.state IN ('FIXING', 'WAIT_MERGE')

@@ -47,6 +47,8 @@ export interface 알릴것 {
   펀QA: boolean;
   /** fun QA DONE 의 셈. 그 밖이거나 리포트를 못 읽으면 null */
   펀QA셈: 펀QA알림셈 | null;
+  /** fun QA 리포트 번호 — 그 행 번호, 실제 플레이만 한 측정이면 원래 측정 번호. 없으면 [리포트] 목록으로 간다 */
+  리포트번호?: number;
 }
 
 const 머리 = { DONE: '[완료]', FAILED: '[실패]', STOPPED: '[중단]' } as const;
@@ -74,8 +76,9 @@ export function 본문(a: 알릴것, publicUrl: string): string {
   if (a.prUrl !== null) 줄.push(`PR ${a.prUrl}`);
 
   // 주소를 모르면 링크 줄을 뺀다 — 틀린 주소를 보내는 것보다 없는 편이 낫다
-  // 끝난 fun QA 는 리포트를 보러 간다. 실패 · 중단은 오류를 보러 작성 상세로 간다
-  const 고리 = a.status === 'DONE' && a.펀QA ? `#/funqa?service=${encodeURIComponent(a.접두사)}` : `#/authoring/${a.뿌리}`;
+  // 끝난 fun QA 는 리포트를 보러 간다. 실패 · 중단은 [측정]이 이유를 보인다 — [테스트 작성] 상세로 보내지 않는다(2026-12-09 사용자)
+  const 측정고리 = a.status === 'DONE' ? `#/funqa${a.리포트번호 === undefined ? '' : `/${a.리포트번호}`}` : '#/funqa/run';
+  const 고리 = a.펀QA ? `${측정고리}?service=${encodeURIComponent(a.접두사)}` : `#/authoring/${a.뿌리}`;
   if (publicUrl !== '') 줄.push('', `결과 보기 ${publicUrl.replace(/\/$/, '')}/${고리}`);
   return 줄.join('\n');
 }
@@ -93,6 +96,7 @@ interface 끝난행 {
   root_kind: string;
   fun_qa: boolean;
   funqa_stages: unknown;
+  report_id: string;
 }
 
 /**
@@ -104,6 +108,7 @@ export async function 작성끝알림(id: number, 뿌리번호: number): Promise
   const r = await pool.query<끝난행>(
     `SELECT s.name, s.prefix, a.service_id, s.slack_webhook, a.status, a.progress, a.pr_url, a.error, a.fun_qa,
             CASE WHEN a.fun_qa AND a.status = 'DONE' THEN a.result->'funQa'->'stages' END AS funqa_stages,
+            COALESCE(a.params->>'replayOf', a.id::text) AS report_id,
             EXTRACT(EPOCH FROM (a.finished_at - a.started_at)) * 1000 AS ms,
             (SELECT kind FROM authoring_request WHERE id = $2) AS root_kind
        FROM authoring_request a JOIN service s ON s.id = a.service_id
@@ -128,6 +133,7 @@ export async function 작성끝알림(id: number, 뿌리번호: number): Promise
       prUrl: 행.pr_url,
       펀QA: 행.fun_qa,
       펀QA셈: 행.funqa_stages === null ? null : 펀QA알림셈읽기(행.funqa_stages),
+      리포트번호: Number(행.report_id),
     },
     process.env.PLATFORM_PUBLIC_URL ?? '',
   );

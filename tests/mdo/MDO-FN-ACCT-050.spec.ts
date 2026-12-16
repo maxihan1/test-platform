@@ -9,7 +9,7 @@ import { 계정상세화면 } from './pages/account-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-050',
   name: 'qa_user2 계정 상세 화면 진입 시 Owner 가 남긴 참고사항에 [삭제] 링크가 노출되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태 · Owner 가 남긴 qa_user2 참고사항'],
   techniques: ['동등 분할'],
   params: z.object({

@@ -7,6 +7,7 @@ import { compatApi, type CompatPreview, type CompatSetDetail, type CompatSetDevi
 import { 앱플랫폼, 플랫폼이름 } from './compatView.js';
 import { CompatCasePick } from './CompatCasePick.js';
 import { CompatDevicePick } from './CompatDevicePick.js';
+import { 결과주소 } from './CompatRunWindow.js';
 import { CompatStart } from './CompatStart.js';
 import { 세트주소 } from './CompatSets.js';
 import { 확인창 } from './ConfirmBox.js';
@@ -15,7 +16,7 @@ import { 오류속성, 칸오류, use첫오류 } from './FieldError.js';
 import { Head } from './Head.js';
 import { t as 번역, use말, use언어 } from './i18n.js';
 import { 떠나기로했다, 떠나기상자 } from './leaveGuard.js';
-import { Failed, Loading, message, useAsync } from './ui.js';
+import { Failed, Loading, message, useAsync, when } from './ui.js';
 
 interface 고칠것 {
   name: string;
@@ -184,6 +185,17 @@ export function CompatSet({ id, serviceId, service, kind, gamePlatform = null, e
         {쓰나 && id !== 'new' && 바뀜 ? <p className="compat-faint compat-why">{t('저장한 뒤 실행합니다')}</p> : null}
         <p className="compat-back">
           <a href={`#/compat?service=${encodeURIComponent(service)}`}>{t('세트 목록으로')}</a>
+          {/* 세트를 열면 지난 결과부터 궁금하다 — 목록에만 있던 최근 실행 링크를 여기도 둔다 (2026-12-08 CUX) */}
+          {상세?.lastRun == null ? null : (
+            <a className="compat-last" href={결과주소(상세.lastRun.runId, service)}>
+              {[
+                t('최근 실행 {일시}', { 일시: when(상세.lastRun.startedAt, 언어) }),
+                ...(상세.lastRun.confirmed === 0 ? [] : [t('결함 확정 {수}', { 수: 상세.lastRun.confirmed })]),
+                ...(상세.lastRun.pending === 0 ? [] : [t('미판정 {수}', { 수: 상세.lastRun.pending })]),
+                ...(상세.lastRun.unchecked === 0 ? [] : [t('미점검 {수}', { 수: 상세.lastRun.unchecked })]),
+              ].join(' · ')}
+            </a>
+          )}
         </p>
         <section className="compat-panel compat-info">
           <div className="compat-info-name">

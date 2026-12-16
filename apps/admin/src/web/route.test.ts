@@ -42,9 +42,11 @@ describe('route', () => {
     expect(route('#/cases/zz')).toMatchObject({ name: 'unknown' });
   });
 
-  it('fun QA 리포트 주소', () => {
+  it('fun QA 리포트 목록 · 상세와 측정 주소', () => {
     expect(route('#/funqa')).toEqual({ name: 'funQa' });
-    expect(route('#/funqa/1')).toMatchObject({ name: 'unknown' });
+    expect(route('#/funqa/16252')).toEqual({ name: 'funQaReport', id: 16252 });
+    expect(route('#/funqa/run')).toEqual({ name: 'funQaRun' });
+    expect(route('#/funqa/x')).toMatchObject({ name: 'unknown' });
   });
 
   it('`?` 뒤의 목록 조건은 화면을 고르지 않는다 (공통/5-화면공통 §8 「화면을 오가도 하던 일이 풀리지 않는다」)', () => {

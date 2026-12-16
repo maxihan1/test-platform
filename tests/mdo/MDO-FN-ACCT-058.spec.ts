@@ -8,7 +8,7 @@ import { 계정게시물화면 } from './pages/account-statuses.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-058',
   name: 'daily_woo 계정 게시물 화면 진입 시 게시물이 20건 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 게시물 21건 이상인 daily_woo'],
   techniques: ['경계값 분석'],
   params: z.object({

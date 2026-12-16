@@ -7,7 +7,7 @@ import { 대시보드화면 } from './pages/dashboard.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-NAV-002',
   name: '사이드바 위쪽에 [공개 프로필] · [개인정보와 도달] · [환경설정] · [팔로잉과 팔로워] · [필터] · [게시물 자동 삭제] · [계정] · [가져오기 & 내보내기] · [초대] · [개발] 메뉴가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

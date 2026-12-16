@@ -27,4 +27,22 @@ describe('폰케이스들', () => {
 
     expect((await 폰케이스들('XPD')).map((c) => c.tcId)).toEqual(['XPD-001', 'XPD-005', 'XPD-006']);
   });
+
+  it('첫 페이지로 전체 건수를 안 뒤 나머지 페이지는 기다리지 않고 함께 요청한다 — 차례로 받으면 700건에 17초가 걸렸다', async () => {
+    const 대기: ((v: Awaited<ReturnType<typeof api.cases>>) => void)[] = [];
+    const 요청 = vi.spyOn(api, 'cases').mockImplementation(({ page }) => {
+      if (page === 1) return Promise.resolve({ items: [케이스('XPD-001'), 케이스('XPD-002')], total: 6, page: 1, pageSize: 2 } as Awaited<ReturnType<typeof api.cases>>);
+      return new Promise((r) => {
+        대기.push(r);
+      });
+    });
+
+    const 결과 = 폰케이스들('XPD');
+    await vi.waitFor(() => expect(요청).toHaveBeenCalledTimes(3));
+    expect(요청.mock.calls.map(([q]) => q.page)).toEqual([1, 2, 3]);
+
+    대기[1]!({ items: [케이스('XPD-005'), 케이스('XPD-006')], total: 6, page: 3, pageSize: 2 } as Awaited<ReturnType<typeof api.cases>>);
+    대기[0]!({ items: [케이스('XPD-003'), 케이스('XPD-004')], total: 6, page: 2, pageSize: 2 } as Awaited<ReturnType<typeof api.cases>>);
+    expect((await 결과).map((c) => c.tcId)).toEqual(['XPD-001', 'XPD-002', 'XPD-003', 'XPD-004', 'XPD-005', 'XPD-006']);
+  });
 });

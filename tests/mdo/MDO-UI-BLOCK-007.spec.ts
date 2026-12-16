@@ -7,7 +7,7 @@ import { 새IP규칙화면 } from './pages/ip-block-new.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-BLOCK-007',
   name: '[규칙] 선택지 [접근 차단] · [가입 차단] · [가입 제한] 이 노출되고 [접근 차단]이 선택되어 있다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

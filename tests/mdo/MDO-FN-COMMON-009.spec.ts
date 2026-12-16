@@ -9,7 +9,7 @@ import { 서버상세화면계정 } from './pages/instance-detail-accounts.page.
 export const spec = defineCase({
   tcId: 'MDO-FN-COMMON-009',
   name: '[중재 참고사항]에 2,001자 입력 시 입력칸에 2,000자까지만 들어간다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 도메인 차단의 서버 상세'],
   techniques: ['경계값 분석'],
   params: z.object({

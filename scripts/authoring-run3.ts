@@ -4,7 +4,6 @@
 // Playwright 를 띄우기 전에 컨테이너 전체가 같이 세는 브라우저 자리를 받는다(authoring-slot) — 기다린 시간도 한 번 부를 때의 예산 안이다
 
 import { spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { closeSync, openSync, readdirSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -16,9 +15,17 @@ import { 뒤돌기 } from './authoring-run3-bg.js';
 import { 실행전준비 } from './authoring-run3-prep-hold.js';
 import { 앱케이스말, 폰실행 } from './authoring-run3-game.js';
 import { Fail기록말 } from './authoring-run3-plan.js';
-import { 자리기다리기, 자리놓기 } from './authoring-slot.js';
-import { 웹제외, 웹제외말, 웹호출기록, 이번웹줄들 } from './authoring-run3-web-fail.js';
+import { 자리기다리기, 자리놓기, 트리지문 } from './authoring-slot.js';
+import { 자리실행표시 } from './authoring-test-fix-budget.js';
+import { 웹기록머리, 웹제외, 웹제외말, 웹호출기록, 이번웹줄들 } from './authoring-run3-web-fail.js';
+import { 도우미다시쓰기말 } from './authoring-helper-rewrite.js';
+import { 다름읽기, 다름파일 } from './authoring-app-differs.js';
+import { 남은Fail안내, 빨강줄읽기, 준비붙이기, 준비실패말 } from './authoring-proc-rerun.js';
+import { 전제칸들 } from './authoring-check-match.js';
+import { 차수상한, 차수알림, 차수읽기, 차수적기, 차수정하기, 차수표시, 회귀들, 회귀말 } from './authoring-rounds.js';
 import { 교대알림찍기 } from './authoring-main-handoff.js';
+import { 테스트수정환경 } from './authoring-check-test-fix.js';
+import { 내용때그대로 } from './authoring-file-times.js';
 import { 웹묶음계정, 케이스가쓴계정번호들 } from './authoring-web-accounts.js';
 
 /** 웹 돌려 보기를 한 번 부를 때 돌릴 시간 — Bash 도구 상한이 10분이라 나눠 돈다. 웹 케이스는 30초 한도라 잘리지 않고, 나눠야 브라우저 자리가 돌아간다(폰 · PC 는 뒤에서 케이스 한도까지 돈다 — authoring-run3-bg) */
@@ -41,12 +48,13 @@ export const 회수 = (모드: 모드): number => (모드 === '마지막' ? 3 : 
  * - 보조: 응답 늦추기로 돌린 기록이 없으면 1번. 빨강이어도 돌렸으면 끝이다(고치면 수정 시각이 바뀌어 다시 고른다)
  * - 마지막: 마지막 기록으로 3번 돌린 것이 없으면 3번 — 보조 기록은 3번 다 초록이어도 안 센다. 빨강이어도 3번 돌렸으면 끝이다 —
  *   기획서와 화면이 달라 늘 빨간 케이스를 끝없이 다시 돌리지 않게. 보조 한 판과 마지막 1번이 같은 확인 문장으로 빨가도 끝이다(`먼저한번차례`)
+ * - 테스트 수정 묶음의 마지막(`한번만`): 고친 뒤 마지막 기록이 없으면 1번. 빨강이어도 한 번 돌았으면 끝이다 (도메인/BTS §3.12 "테스트 수정 묶음" 4)
  */
-export function 할일고르기(대상: Record<string, number>, 판들: 판찾기, 모드: 모드): string[] {
+export function 할일고르기(대상: Record<string, number>, 판들: 판찾기, 모드: 모드, 한번만 = false): string[] {
   return Object.entries(대상)
     .filter(([파일, 수정]) => {
       const 상태 = 파일상태보기(판들(파일), 수정);
-      return 모드 === '보조' ? !상태.느린판 : !(상태.끝세번돌림 || 상태.같은빨강끝);
+      return 모드 === '보조' ? !상태.느린판 : 한번만 ? 상태.끝판 === null : !(상태.끝세번돌림 || 상태.같은빨강끝);
     })
     .map(([파일]) => 파일)
     .sort();
@@ -156,19 +164,22 @@ export const 부름기록이름 = (결과폴더: string, 머리: string) => {
  * 줄 열쇠 — 같으면 「남은 것」으로 돌아온 뒤 다시 부를 때 앞 차례를 잇는다(PRD-F14-08). 모드 · 묶음 · 기기마다 하나이고(같은 명령을 다시 부를 때만 잇는다),
  * 동시에 도는 다른 작성 요청의 같은 묶음 이름과 섞이지 않게 작업 트리 지문을 앞에 붙인다
  */
-export const 줄열쇠 = (트리: string, 이름: string, 기기: string): string => `${createHash('sha1').update(resolve(트리)).digest('hex').slice(0, 8)}-${이름}-${기기}`;
+export const 줄열쇠 = (트리: string, 이름: string, 기기: string): string => `${트리지문(트리)}-${이름}-${기기}`;
 
 /**
  * 브라우저 자리를 받아 `일` 을 돌리고 놓는다. 기다린 시간(ms)을, 자리가 안 났으면 null.
  * 받은 뒤 적어도 `기다림여유` 는 남게 마감을 당긴다 — 막 받고 30초만 남으면 아무 회차도 못 끝내 「케이스 문법 오류」(2)로 읽힌다(code-review)
+ * 쥐고 실행하는 동안 기록 자리에 표시를 둔다 — 그동안 같은 트리의 다른 줄 표(휴대폰 등)가 기다려도 테스트 수정 예산이 대기로 세지 않게
  */
-async function 자리받아(시작: number, 열쇠: string, 일: () => Promise<void>): Promise<number | null> {
+async function 자리받아(시작: number, 열쇠: string, 결과폴더: string, 일: () => Promise<void>): Promise<number | null> {
   const 자리 = await 자리기다리기(시작 + 차례예산 - 기다림여유, undefined, undefined, undefined, 열쇠);
   if (자리 === null) return null;
   const 기다림 = Date.now() - 시작;
+  const 표시끄기 = 자리실행표시(결과폴더);
   try {
     await 일();
   } finally {
+    표시끄기();
     자리놓기(자리);
   }
   return 기다림;
@@ -185,7 +196,7 @@ async function 한번(트리: string, 결과폴더: string, 이름: string, 파�
   const 기록이름 = 부름기록이름(결과폴더, 머리);
   const 기다림들 = await Promise.all(
     기기들.map((기기) =>
-      자리받아(시작, 줄열쇠(트리, `한번-${이름}`, 기기), async () => {
+      자리받아(시작, 줄열쇠(트리, `한번-${이름}`, 기기), 결과폴더, async () => {
         const 기록 = 기록이름(기기);
         돈.push({ 기기, 이름: 기록 });
         await 돌리기(트리, 결과폴더, 기록, 파일들, 1, 기기, 차례예산 - (Date.now() - 시작), { 느림: false, 추적, ...(계정 === undefined ? {} : { 계정 }) });
@@ -229,21 +240,38 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   const 휴대폰만 = 인자.includes('--mobile-only');
   const 추적 = 인자.includes('--trace');
   const 바로 = 인자.includes('--바로');
-  const [모드, 이름, ...나머지] = 인자.filter((a) => a !== '--mobile' && a !== '--mobile-only' && a !== '--trace' && a !== '--바로');
+  const 고장 = 인자.includes('--고장');
+  const [모드, 이름, ...나머지] = 인자.filter((a) => a !== '--mobile' && a !== '--mobile-only' && a !== '--trace' && a !== '--바로' && a !== '--고장');
+  // 테스트 수정 묶음만 받는 것 — 파일 지정(앱 · 게임 · 마지막)과 일부러 고장 내 보기 표시(`--고장` · 앱 · 게임 · 한번) (도메인/BTS §3.12 "테스트 수정 묶음" 4)
+  const 묶음 = env[테스트수정환경] === '1';
+  const 폰 = 모드 === '게임' || 모드 === '앱';
+  if ((고장 && (!묶음 || !(폰 || 모드 === '한번') || 나머지.length === 0)) || (!묶음 && 나머지.length > 0 && (폰 || 모드 === '마지막'))) {
+    console.error('파일 지정(앱 · 게임 · 마지막)과 --고장(파일을 지정한 앱 · 게임 · 한번)은 테스트 수정 묶음에서만 쓴다');
+    return 2;
+  }
   // 메인 AI 컨텍스트 55% 알림 — 보조 AI 의 한 판 · 뒤에서 도는 몸에는 안 찍는다 (작성 §7 「메인 AI 교대」)
   if (모드 !== '보조' && !바로) 교대알림찍기(env);
   // 디바이스 팜 폰에서 1번씩 (도메인/게임 §3.10 「작성 — 한 바퀴」 6 · 작성 §3.6 「앱 화면」). 뒤에 띄우고 기다린다 — 뒤에서 도는 몸(--바로)과 잘못 부른 것은 바로 돈다
+  // 테스트 수정 묶음은 케이스 파일을 지정해 그 파일만 실행할 수 있다(authoring-run3-phone-prep 폰확인)
   if (모드 === '게임' || 모드 === '앱') {
+    const 지정 = 나머지.map((f) => 케이스경로(트리, f));
+    if (지정.includes(null)) {
+      console.error(`tests 밖 케이스 파일: ${나머지.filter((_, i) => 지정[i] === null).join(' · ')}`);
+      return 2;
+    }
     const 기록자리 = env.AUTHORING_GATE3_DIR;
-    if (바로 || !기록자리 || 이름 === undefined) return 폰실행(모드, 이름, 트리, env);
-    return 뒤돌기(기록자리, 모드, 이름, [process.execPath, ...process.execArgv, process.argv[1] ?? '', 모드, 이름, '--바로'], `[${모드} 돌려 보기]`, { env, cwd: 트리 });
+    const 폰몸 = () => 폰실행(모드, 이름, 트리, env, fetch, 지정 as string[], 고장);
+    if (바로 || !기록자리 || 이름 === undefined) return 고장 && 기록자리 ? 내용때그대로(기록자리, 폰몸) : 폰몸();
+    // 키에 지정한 파일 · 고장 표시도 넣는다 — 다르게 부르면 앞 부름의 결과를 이번 결과로 돌려주지 않는다
+    const 덧 = [...나머지, ...(고장 ? ['--고장'] : [])];
+    return 뒤돌기(기록자리, 모드, [이름, ...덧].join(' '), [process.execPath, ...process.execArgv, process.argv[1] ?? '', 모드, 이름, ...덧, '--바로'], `[${모드} 돌려 보기]`, { env, cwd: 트리 });
   }
   if (모드 === '앱서버') return 앱서버확인(트리, env);
   const 결과폴더 = env.AUTHORING_GATE3_DIR;
   // 묶음 slug 는 기록 이름에 들어가 좁게, 폴더는 명세의 테스트 폴더 규칙(도메인/작성 §3.6 「테스트 폴더」)대로
   const 이름꼴 = 모드 === '마지막' ? /^[A-Za-z0-9._-]+$/ : /^[a-z0-9-]+$/;
   if ((모드 !== '보조' && 모드 !== '마지막' && 모드 !== '한번') || 이름 === undefined || !이름꼴.test(이름) || (모드 !== '마지막' && 나머지.length === 0) || ((추적 || 휴대폰만) && 모드 !== '한번')) {
-    console.error('쓰는 법: npm run authoring:run -- 보조 <묶음(영문 소문자 · 숫자 · -)> <케이스 파일…> [--mobile] | 마지막 <테스트 폴더> [--mobile] | 한번 <묶음> <케이스 파일…> [--mobile-only] [--trace] (1번은 기기 하나 — 기본 PC) | 게임|앱 <테스트 폴더> (잡은 팜 폰에서 1번씩) | 앱서버 (잡은 폰이 대상 서버에 닿나)');
+    console.error('쓰는 법: npm run authoring:run -- 보조 <묶음(영문 소문자 · 숫자 · -)> <케이스 파일…> [--mobile] | 마지막 <테스트 폴더> [케이스 파일…] [--mobile] | 한번 <묶음> <케이스 파일…> [--mobile-only] [--trace] [--고장] (1번은 기기 하나 — 기본 PC) | 게임|앱 <테스트 폴더> [케이스 파일…] [--고장] (잡은 팜 폰에서 1번씩 · 파일 지정과 --고장 은 테스트 수정 묶음만) | 앱서버 (잡은 폰이 대상 서버에 닿나)');
     return 2;
   }
   if (결과폴더 === undefined || 결과폴더 === '') {
@@ -253,14 +281,17 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   const 기기들 = 돌릴기기(모드, 휴대폰, 휴대폰만);
   const 맡은 = 나머지.map((f) => 케이스경로(트리, f));
   const 폴더 = 모드 === '마지막' ? 이름 : (맡은[0]?.split('/')[0] ?? '');
-  const 케이스들 = 케이스파일읽기(트리, 폴더, 결과폴더);
+  // 고장 내 보기 실행은 내용때 표를 남기지 않는다 — 복원한 파일이 앞 확인 실행의 때를 그대로 쓰게(authoring-file-times 내용때그대로)
+  const 케이스들 = 케이스파일읽기(트리, 폴더, 고장 ? undefined : 결과폴더);
   const 모름 = 나머지.filter((_, i) => 맡은[i] === null || !케이스들.some((f) => f.경로 === 맡은[i]));
   if (모름.length > 0) {
     console.error(`모르는 케이스 파일(tests/${폴더} 아래가 아니거나 없다): ${모름.join(' · ')}`);
     return 2;
   }
+  // 테스트 수정 묶음의 마지막은 파일마다 1번 · 차수 없음이고, 파일을 지정하면 그 파일만 본다 — 일부러 고장 내 보기 뒤 복원한 파일을 또 실행하지 않게 (도메인/BTS §3.12 "테스트 수정 묶음" 4)
+  const 한번만 = 모드 === '마지막' && 묶음;
   let 바뀐: Set<string>;
-  if (모드 === '마지막') {
+  if (모드 === '마지막' && !(한번만 && 나머지.length > 0)) {
     const 목록 = 바뀐것(트리, env.AUTHORING_BASE_LIST);
     if ('까닭' in 목록) {
       console.error(`바뀐 파일을 못 읽었다: ${목록.까닭}`);
@@ -309,7 +340,14 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   // Fail 이 누적 3번인 파일은 다시 실행하지 않는다. 호출 한 번이 Fail 1번이고 `한번` 은 세지 않는다 (작성-에이전트.md "웹 · API 도 Fail 이 누적 3번이면" · ARL D9)
   const 앞 = 읽기();
   const 앞대상 = 웹제외(결과폴더, 대상, 케이스들).대상;
-  const 할일들 = new Map(기기들.map((기기) => [기기, 할일고르기(앞대상, (파일) => 앞.찾기(파일, 기기), 모드)]));
+  // 마지막 실행은 전체 3차까지다. 차수 실행 중에 수정한 파일은 다음 차수로 미룬다. 보조 한 판은 세지 않는다 (작성-프로시저.md "실행은 3차까지다" · 2026-12-09 사용자 E1)
+  const 처음할일 = new Map(기기들.map((기기) => [기기, 할일고르기(앞대상, (파일) => 앞.찾기(파일, 기기), 모드, 한번만)]));
+  const 차수들 = 모드 === '마지막' && !한번만 ? 차수읽기(결과폴더, 웹기록머리) : [];
+  const 차수 = 모드 === '마지막' && !한번만 ? 차수정하기(차수들, 대상, (미룰) => [...처음할일.values()].some((h) => h.some((f) => !미룰.has(f)))) : null;
+  const 차수거르기 = (할일: string[]) => (차수 === null || 차수.상태 === '새' ? 할일 : 차수.상태 === '끝' ? [] : 할일.filter((f) => !차수.미룸.includes(f)));
+  const 할일들 = new Map([...처음할일].map(([기기, 할일]) => [기기, 차수거르기(할일)]));
+  const 차수말 = 차수 === null ? null : 차수알림('[돌려 보기]', 차수, false);
+  if (차수말 !== null && 차수?.상태 !== '새') console.log(차수말);
   if ([...할일들.values()].some((h) => h.length > 0) && 주소없음()) return 2;
   const 머리 = 모드 === '마지막' ? 'gate3-final' : `gate3-part-${이름}`;
   const 시작 = Date.now();
@@ -319,14 +357,19 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   // 실행할 것이 있을 때만 준비한다. 기다린 시간은 이번 호출의 예산에서 빠진다
   const 쥠 = [...할일들.values()].some((h) => h.length > 0) ? await 실행전준비(env, 결과폴더, env.PLATFORM_BASE_URL, 준비기다림) : null;
   if (쥠 !== null && '코드' in 쥠) return 쥠.코드;
+  // 새 차수는 주소 확인 · 준비가 된 뒤 실제로 실행할 때만 센다. 이번 판정 줄 때(시작)와 같은 때로 적는다
+  if (차수?.상태 === '새') {
+    차수적기(결과폴더, 웹기록머리, { 번: 차수.번, 시작, 대상 });
+    if (차수말 !== null) console.log(차수말);
+  }
   const 차례들 = await Promise.all(
     기기들.map(async (기기) => {
       const 할일 = 할일들.get(기기)!;
       // 마지막만 — 보조 한 판에서 확인 문장으로 빨갰던 파일을 1번 먼저 본다. 기기마다 따로 고른다
-      const 차례 = 모드 === '마지막' ? 먼저한번차례(할일, 대상, (파일) => 앞.찾기(파일, 기기)) : { 파일들: 할일, 번: 회수(모드) };
+      const 차례 = 모드 === '마지막' && !한번만 ? 먼저한번차례(할일, 대상, (파일) => 앞.찾기(파일, 기기)) : { 파일들: 할일, 번: 한번만 ? 1 : 회수(모드) };
       const 고른 = { 기기, 파일들: [] as string[], 로그: [] as string[], 기다림: 0, 자리없음: false, 번: 차례.번 };
       if (할일.length === 0) return 고른;
-      const 기다림 = await 자리받아(시작, 줄열쇠(트리, `${모드}-${이름}`, 기기), async () => {
+      const 기다림 = await 자리받아(시작, 줄열쇠(트리, `${모드}-${이름}`, 기기), 결과폴더, async () => {
         // 덩어리는 자리를 받은 뒤 남은 예산으로 자른다 — 기다린 만큼 덜 돈다
         const 남은예산 = 차례예산 - (Date.now() - 시작);
         고른.파일들 = 차례나누기(차례.파일들, 차례.번, (파일) => 회차어림(앞.찾기(파일, 기기), 앞.전체), 남은예산);
@@ -342,9 +385,11 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
 
   const 뒤 = 읽기();
   const 이번파일 = new Set(차례들.flatMap((c) => c.파일들));
-  const 반복 = 웹호출기록(결과폴더, 이번웹줄들(이번파일, 뒤.찾기, 기기들, 돈기록, 대상, 시작), 시작);
-  const { 대상: 뒤대상, 멈춘: 멈춘뒤 } = 웹제외(결과폴더, 대상, 케이스들);
-  const 남은들 = 기기들.map((기기) => 할일고르기(뒤대상, (파일) => 뒤.찾기(파일, 기기), 모드));
+  // 전제 칸 확인이 Fail 한 줄은 전제 확인 Fail 로 표시한다(앱 · 게임과 같다)
+  const 이번줄들 = 준비붙이기(이번웹줄들(이번파일, 뒤.찾기, 기기들, 돈기록, 대상, 시작), (f, t) => 전제칸들(케이스들.find((c) => c.경로 === f)?.글 ?? '', t));
+  const 반복 = 웹호출기록(결과폴더, 이번줄들, 시작, 차수 === null ? null : 차수표시(차수읽기(결과폴더, 웹기록머리), false));
+  const { 대상: 뒤대상, 멈춘: 멈춘뒤, 다시쓸 } = 웹제외(결과폴더, 대상, 케이스들);
+  const 남은들 = 기기들.map((기기) => 차수거르기(할일고르기(뒤대상, (파일) => 뒤.찾기(파일, 기기), 모드, 한번만)));
   const 남은수 = new Set(남은들.flat()).size;
   // 끝까지 돈 회차가 하나라도 늘었나 — 시간 상한에 잘려 3번을 못 채웠어도 회차가 늘었으면 다음 차례가 배운 시간으로 줄여 이어 간다
   const 회차수 = (판들: readonly 돌린판[]) => 판들.reduce((합, p) => 합 + p.상태들.length, 0);
@@ -354,6 +399,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   console.log(`[돌려 보기] ${모드} · 케이스 ${Object.keys(대상).length}건 가운데 이번 ${차례들.map(말).join(' · ')} · ${Math.round((Date.now() - 시작) / 1000)}초 · 기록 ${결과폴더}`);
   // 반복 횟수는 부를 때마다 찍는다. 작성 상세 진행 기록 줄도 같은 줄이다(authoring-monitor-count · 작성-프로시저.md "반복 횟수를 실행할 때마다 보인다" · ARL D8)
   if (반복 !== null) console.log(`[돌려 보기] ${반복}`);
+  const 준비말 = 준비실패말(이번줄들, 시작);
+  if (준비말 !== null) console.log(`[돌려 보기] ${준비말}`);
   // 돌렸는데 한 건도 끝나지 않았으면 같은 명령을 다시 불러도 같다 — 케이스 문법 오류 · 브라우저 없음 같은 것이다
   if (이번파일.size > 0 && !진척) {
     console.log(`돌렸지만 끝난 케이스가 없다 — 로그를 본다: ${차례들.flatMap((c) => c.로그).join(' · ')}`);
@@ -365,14 +412,29 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   if (빨강.length > 0) console.log([`빨강 ${빨강.length}줄${남은수 === 0 ? ' (전체)' : ' (이번 차례)'}`, ...빨강].join('\n'));
   const 기록말 = Fail기록말(뒤.판들, 볼파일들.flatMap((f) => 기기들.map((기기) => `${f}\0${기기}`)), 시작, resolve(트리, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts'));
   if (기록말 !== null) console.log(기록말);
-  if (멈춘뒤.length > 0) console.log(웹제외말(멈춘뒤, 모드));
+  // 도우미 다시 쓰기 안내 케이스는 제외 안내에 싣지 않는다. 두 안내가 서로 다른 일을 시킨다
+  const 제외만 = 멈춘뒤.filter((m) => !다시쓸.some((d) => d.파일 === m.파일));
+  if (제외만.length > 0) console.log(웹제외말(제외만, 모드));
+  const 다시쓸말 = 도우미다시쓰기말(다시쓸);
+  if (다시쓸말 !== null) console.log(다시쓸말);
+  // 2차부터 — 앞 차수 Pass 가 이번에 Fail 이면 그 사이 수정(공용 부품 등)을 복원하게 한다
+  const 지금차수 = 차수 === null ? undefined : 차수읽기(결과폴더, 웹기록머리).at(-1);
+  const 회귀 = 지금차수 !== undefined && 지금차수.번 >= 2 && 이번파일.size > 0 ? 회귀말(회귀들(빨강줄읽기(결과폴더, 웹기록머리), 지금차수.시작, 시작, 다름읽기(결과폴더))) : null;
+  if (회귀 !== null) console.log(회귀);
   if (남은수 > 0) {
     console.log(`남은 것 ${남은수}건 — 같은 명령을 다시 부른다`);
     return 3;
   }
   console.log('다 돌았다');
+  // 3차를 다 했으면 남은 Fail 은 수정하지 않고 나눈다 (2026-12-09 사용자 E2)
+  // 3차를 다 한 뒤에만 마감한다. 1 · 2차 뒤에 고치지 않고 다시 부른 것은 아직 고칠 수 있다
+  const 마감 = 차수?.상태 === '끝' && 차수.번 >= 차수상한;
+  // 3차 뒤에 수정해 실행하지 않은 파일 — 기록이 수정보다 앞이라 빨강으로 안 잡혀 Pass 처럼 보이므로 따로 알리고 Fail 로 끝낸다
+  const 안돌림 = 마감 ? [...new Set([...처음할일.values()].flat())] : [];
+  if (안돌림.length > 0) console.log(`[돌려 보기] 3차 뒤에 수정한 파일 ${안돌림.length}개는 실행하지 않는다. 3차 뒤에는 held 만 단다 — 이 수정은 실행해 확인하지 못했다: ${안돌림.slice(0, 10).join(' · ')}${안돌림.length > 10 ? ` · 외 ${안돌림.length - 10}개` : ''}`);
+  if (마감 && (빨강.length > 0 || 멈춘뒤.length > 0 || 안돌림.length > 0)) console.log(`실행을 마쳤다(${차수.번}/${차수상한}차). 남은 Fail 은 더 수정하지 않는다. ${남은Fail안내(다름파일(결과폴더))}`);
   // 제외한 파일은 그 뒤 수정해도 다시 안 돌아 고친 뒤 기록이 없을 수 있다 — 빨강으로 센다
-  return 빨강.length > 0 || 멈춘뒤.length > 0 ? 1 : 0;
+  return 빨강.length > 0 || 멈춘뒤.length > 0 || 안돌림.length > 0 ? 1 : 0;
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {

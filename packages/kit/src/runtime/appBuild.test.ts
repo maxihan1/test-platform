@@ -69,6 +69,15 @@ describe('빌드맞추기', () => {
     expect(await 빌드맞추기(같은시각.실행, 'com.g', '/tmp/a.apk', 10_000)).toBe('다시깖');
   });
 
+  it('Device VISION 이 측정 전에 같은 빌드를 설치했다고 오면 다시 깔지 않고 쪽지만 쓴다 — 다음 항목은 그대로 둔다', async () => {
+    const p = 폰({ 깐: '2026-11-21 14:50:00', 지금: '2026-11-21T15:00:00' });
+    expect(await 빌드맞추기(p.실행, 'com.g', 서명('1', 'aa'), 5_000, true)).toBe('방금깖');
+    expect(p.했나('mobile: removeApp')).toBe(false);
+    expect(p.했나('mobile: installApp')).toBe(false);
+    const 다음 = 폰({ 깐: '2026-11-21 14:50:00', 지금: '2026-11-21T15:10:00', 쪽지: p.상태.쪽지 });
+    expect(await 빌드맞추기(다음.실행, 'com.g', 서명('2', 'bb'), 5_000)).toBe('그대로');
+  });
+
   it('쪽지가 다른 빌드거나 그사이 누가 다시 깔았으면 지우고 다시 깐다', async () => {
     const 앞 = 폰();
     await 빌드맞추기(앞.실행, 'com.g', 서명('1', 'aa'), 0);

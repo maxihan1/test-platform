@@ -187,7 +187,7 @@ describe('요약 한 줄 — 이전 실행 대비', () => {
     expect(screen.getByText(/이전 실행에 있었으나 이번에 실행되지 않은 케이스 3건/)).toBeTruthy();
   });
 
-  it('빠진 케이스는 눌렀을 때 직전 실행과 맞대 이름을 목록으로 보인다 (점검 2.20)', async () => {
+  it('빠진 케이스는 눌렀을 때 직전 실행과 비교해 이름을 목록으로 보인다 (점검 2.20)', async () => {
     const 줄 = (historyId: number, tcId: string): RunItemSummary => ({
       historyId, tcId, tcName: `${tcId} 이름`, platform: 'desktop', attempt: 1, params: {}, paramSchema: {}, status: 'PASS',
       durationMs: 1, error: null, startedAt: '2026-10-01T00:00:00Z', finishedAt: '2026-10-01T00:00:01Z',

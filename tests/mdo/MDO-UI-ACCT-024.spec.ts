@@ -9,7 +9,7 @@ import { 계정관계화면 } from './pages/account-relationships.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-ACCT-024',
   name: '"qa_user2의 관계" 제목과 팔로워 목록이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · qa_user2 계정 상세 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

@@ -119,6 +119,18 @@ describe.skipIf(연결 === undefined)('웹 애플리케이션 정방향 작성 �
     expect(받은것.accounts?.length).toBeGreaterThan(0);
   });
 
+  it('테스트 수정 반영 행은 케이스가 실패한 대상 서버 줄의 어드민 키를 싣는다 — 한 묶음은 대상 서버가 하나다 (2026-12-11 TFB 시험)', async () => {
+    const { pool } = await import('../db/index.js');
+    await pool.query(`UPDATE service_env SET admin_key = jsonb_build_object('header', 'X-Admin-Key', 'value', env || '-xah-어드민-키-원문') WHERE service_id = $1`, [서비스]);
+    // 앞 검사의 반영 행이 열린 반영으로 남아 이 반영 행을 막지 않게
+    await pool.query('DELETE FROM authoring_request WHERE service_id = $1', [서비스]);
+    await 하나만세운다();
+    const 고침 = { prdApply: true, testFix: { issues: [{ issueKey: 'XAH-1', from: 'TEST_FIX', note: '' }], cases: [{ issueKey: 'XAH-1', runId: 1, tcId: 'XAH-FN-001', env: 'stg', reqIds: [] }] } };
+    // 요청 env 가 다른 줄이어도 케이스가 실패한 줄이 이긴다
+    await pool.query(`UPDATE authoring_request SET params = $2::jsonb, env = 'qa' WHERE service_id = $1 AND status = 'PENDING'`, [서비스, JSON.stringify(고침)]);
+    expect(((await 집기()) as { adminKey?: unknown }).adminKey).toEqual({ env: 'stg', baseUrl: 'http://stg.xah.test', header: 'X-Admin-Key', value: 'stg-xah-어드민-키-원문' });
+  });
+
   it('보류 입력이 없는 머지 행은 계정을 안 싣는다 — 돌릴 케이스가 없다', async () => {
     await 하나만세운다('MERGE');
     expect('accounts' in (await 집기())).toBe(false);

@@ -1,8 +1,8 @@
 // 폰 돌려 보기가 도중에 다시 안 돌 케이스를 가르는 몫 — Fail 누적 3번 제외 · 기획서와 다름 표시 · 같은 첫 오류 중단 (authoring-run3-game 이 300줄을 넘어 몸통을 여기로 뗐다)
 
-import { 다름말, 다름읽기, 다름케이스들, 다름파일 } from './authoring-app-differs.js';
+import { 다름말, 다름읽기, 다름케이스들, 다름파일, 맞대기표시읽기 } from './authoring-app-differs.js';
 import type { 돌린판 } from './authoring-gate3.js';
-import { type 멈춘케이스, 멈춘이름, 멈춘것들, 멈춘파일들, 빨강줄읽기 } from './authoring-proc-rerun.js';
+import { type 멈춘케이스, 도우미다시쓸것들, 멈춘이름, 멈춘것들, 멈춘파일들, 빨강줄읽기 } from './authoring-proc-rerun.js';
 import { 같은오류말, 같은첫오류 } from './authoring-same-error.js';
 
 type 빨강줄 = readonly (readonly [이름: string, 판정: { 상태: string; 오류?: string | null }])[];
@@ -11,21 +11,36 @@ type 빨강줄 = readonly (readonly [이름: string, 판정: { 상태: string; �
  * Fail 누적 3번으로 제외한 케이스와 도중에 다시 안 돌릴 파일 (작성-프로시저.md "돌려 보기" "Fail 이 누적 3번이면").
  * AI 가 "기획서와 다름" 으로 표시한 케이스(spec-differs.txt)도 같은 길로 뺀다 — 앱 · 게임이 기획서와 달라 Fail 인 케이스는 수정할 일이 없다(게임은 2026-12-06 사용자 "기획서와 다르게 동작 하는건 굳이 수정 안해도")
  */
-export function 멈춘읽기(결과폴더: string, 기록머리: string, 대상: Record<string, number>, 판들: Map<string, 돌린판[]>, 목록: (파일: string) => string[] | null, 보류: (파일: string) => ReadonlySet<string>): { 멈춘: 멈춘케이스[]; 다름: 멈춘케이스[]; 멈춤: Set<string> } {
+export function 멈춘읽기(결과폴더: string, 기록머리: string, 대상: Record<string, number>, 판들: Map<string, 돌린판[]>, 목록: (파일: string) => string[] | null, 보류: (파일: string) => ReadonlySet<string>): { 멈춘: 멈춘케이스[]; 다름: 멈춘케이스[]; 멈춤: Set<string>; 다시쓸: (멈춘케이스 & { 도우미: string })[] } {
   const 표시 = 다름읽기(결과폴더);
-  const 멈춘 = 멈춘것들(빨강줄읽기(결과폴더, 기록머리), 대상, 보류, 표시);
+  const 줄들 = 빨강줄읽기(결과폴더, 기록머리);
+  const 멈춘 = 멈춘것들(줄들, 대상, 보류, 표시);
   const 다름 = 다름케이스들(표시, 대상, 목록, 보류, 판들);
-  return { 멈춘, 다름, 멈춤: 멈춘파일들([...멈춘, ...다름], 판들, 목록, 보류) };
+  return { 멈춘, 다름, 멈춤: 멈춘파일들([...멈춘, ...다름], 판들, 목록, 보류), 다시쓸: 도우미다시쓸것들(줄들, 대상, 보류, 표시) };
 }
 
-/** 이번 부름에서 표시된 케이스가 있으면 한 줄 알린다 */
+/**
+ * 최종 확인 상한째에도 Fail 인 케이스 가운데 더 수정하지 말라고 알릴 것(`최종상한멈춘것들` 후보에서 고른다).
+ * 지금 판정이 그냥 빨강(`빨강이름들`)인 것만이다. 다른 디바이스 · 계정으로 다시 볼 것 · 폰 차이 · 계정 차이는 그 확인을 먼저 한다.
+ * 도중 실행에서 빼지 않는다(`멈춤` 에 안 넣는다). 수정하지 않으면 다시 실행할 일이 없다.
+ * 3번 Fail 로 이미 제외한 것과 기획서와 다름 표시의 "검증 실패:" Fail 은 뺀다. 표시 케이스라도 시간 초과 · 크래시는 남긴다(`실패빨강` 과 같다)
+ */
+export function 최종멈춘고르기(후보: readonly 멈춘케이스[], 빨강이름들: ReadonlySet<string>, 멈춘: readonly 멈춘케이스[], 다름: readonly 멈춘케이스[]): 멈춘케이스[] {
+  const 셋째 = new Set(멈춘.map(멈춘이름));
+  const 표시 = new Set(다름.map(멈춘이름));
+  return 후보.filter((m) => 빨강이름들.has(멈춘이름(m)) && !셋째.has(멈춘이름(m)) && !(표시.has(멈춘이름(m)) && m.오류.startsWith('검증 실패:')));
+}
+
+/** 이번 부름에서 표시된 케이스가 있으면 한 줄 알린다. 실행 명령이 비교 표에서 가린 것은 그 수를 따로 적는다 */
 export function 다름알림(머리: string, 다름: readonly 멈춘케이스[], 결과폴더: string): void {
-  if (다름.length > 0) console.log(`${머리} ${다름말(다름.length, 결과폴더)}`);
+  const 맞대기 = 맞대기표시읽기(결과폴더);
+  const 맞대기수 = 다름.filter((m) => 맞대기.has(m.tcId ?? m.파일.split('/').pop()!.replace(/\.spec\.ts$/, ''))).length;
+  if (다름.length > 0) console.log(`${머리} ${다름말(다름.length, 결과폴더, 맞대기수)}`);
 }
 
 /**
  * 아직 표시 안 한 "검증 실패:" Fail 을 tcId 로 모아 한 줄(3번 Fail 로 제외해 이미 알린 것은 뺀다). 폰 차이 · 계정 차이는 기획서와 다름이 아니라 넘기지 않는다 — 수정하기 전에 기획서와 다름부터 가르게 한다. 없으면 null.
- * MDA #16183 은 기획서와 다름 40건을 같은 Fail 3번 뒤 · 끝 회차 뒤에 몰아 적어 그동안 다시 실행했다(2026-12-06 사용자)
+ * MDA #16183 은 기획서와 다름 40건을 같은 Fail 3번 뒤 · 최종 확인 뒤에 몰아 적어 그동안 다시 실행했다(2026-12-06 사용자)
  */
 export function 검증실패안내(빨강: 빨강줄, 다름: readonly 멈춘케이스[], 결과폴더: string, 멈춘: readonly 멈춘케이스[] = []): string | null {
   const 표시 = new Set([...다름, ...멈춘].map(멈춘이름));

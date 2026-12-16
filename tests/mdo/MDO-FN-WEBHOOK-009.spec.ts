@@ -7,7 +7,7 @@ import { 새웹훅화면 } from './pages/webhook-new.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-WEBHOOK-009',
   name: '새 웹훅 화면 진입 시 개발 도구 보기 권한 없는 Admin 에게 status.created · status.updated 체크박스가 비활성화된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Admin 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

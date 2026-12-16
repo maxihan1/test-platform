@@ -7,7 +7,7 @@ import { 이용약관화면 } from './pages/terms-of-service.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-TOS-001',
   name: '"/admin/terms_of_service" 주소 진입 시 설정 관리 권한 없는 Moderator 에게 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

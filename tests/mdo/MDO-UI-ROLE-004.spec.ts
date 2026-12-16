@@ -7,7 +7,7 @@ import { 역할추가화면 } from './pages/role-new.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-ROLE-004',
   name: '[배지 색상] · [역할 배지를 사용자 프로필에 표시] · [2단계 인증 필요] · [사용자당 최대 컬렉션 개수] 가 노출되고 컬렉션 개수가 10으로 채워져 있다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

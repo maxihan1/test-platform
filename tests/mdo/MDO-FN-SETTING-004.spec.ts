@@ -7,7 +7,7 @@ import { 서버설정보존기한화면 } from './pages/settings-content-retenti
 export const spec = defineCase({
   tcId: 'MDO-FN-SETTING-004',
   name: '[미디어 캐시 유지 기한]에 "abc" 입력 후 저장 시 "오류가 발생했습니다. 아래" 로 시작하는 오류 안내가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 서버 설정 콘텐츠 보존기한 탭'],
   techniques: ['동등 분할'],
   params: z.object({

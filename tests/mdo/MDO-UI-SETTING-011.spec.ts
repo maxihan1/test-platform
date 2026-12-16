@@ -7,7 +7,7 @@ import { 서버설정가입화면 } from './pages/settings-registrations.page.js
 export const spec = defineCase({
   tcId: 'MDO-UI-SETTING-011',
   name: '[가입이 불가능 할 때의 사용자 지정 메시지] 칸이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

@@ -29,7 +29,7 @@ test(spec, async ({ admin, request, params }) => {
     await verify("GET /api/v1/accounts/{id}/following 응답 코드가 404 로 반환된다", 응답.status(), 404);
   });
   await test.step("없는 번호로 POST /api/v1/accounts/{id}/unendorse 호출", async () => {
-    const 응답 = await request.post("/api/v1/accounts/999999999999999999/unendorse");
+    const 응답 = await request.post("/api/v1/accounts/999999999999999999/unendorse", { headers: 인증머리(params.user1Password) });
     await verify("POST /api/v1/accounts/{id}/unendorse 응답 코드가 404 로 반환된다", 응답.status(), 404);
   });
   await test.step("없는 번호로 POST /api/v1/conversations/{id}/read 호출", async () => {

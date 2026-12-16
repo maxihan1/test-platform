@@ -198,6 +198,8 @@ export async function 이어작성준비(
     apiEnv?: string;
     /** 원본 반영에서 「다음에 작성」으로 뺀 보류 tcId — 에이전트가 그 요구를 빠짐으로 센다 */
     heldLater?: string[];
+    /** 가이드를 원본 반영 뒤에 저장했다 — 에이전트가 준비 경로 없음 번호도 남은 번호에 넣는다 (작성-케이스 "★ 준비 경로 요청") */
+    prepRetry?: boolean;
   },
   // 뿌리 잠금을 쥔 연결 — 주면 그 트랜잭션 안에서 넣는다(잠금 안에서 풀 연결을 또 잡지 않게). 안 주면 제 묶음을 연다
   손?: PoolClient,
@@ -216,8 +218,9 @@ export async function 이어작성준비(
         // 미룬 롤백 판(rollbackKeys)도 — 물려받으면 이어 작성을 집을 때 롤백 판이 뒤늦게 선다 (도메인/BTS 「새 기능 바퀴」 8)
         // 원본이 이어 작성이면 그 heldLater 는 이미 맡은 것이다 — 물려받지 않고 이번 원본 반영 것으로 갈아 끼운다
         JSON.stringify({
-          ...Object.fromEntries(Object.entries(입력.원본.params).filter(([k]) => !['apiApply', 'decision', 'rollbackKeys', 'heldLater'].includes(k))),
+          ...Object.fromEntries(Object.entries(입력.원본.params).filter(([k]) => !['apiApply', 'decision', 'rollbackKeys', 'heldLater', 'prepRetry'].includes(k))),
           ...(입력.heldLater === undefined || 입력.heldLater.length === 0 ? {} : { heldLater: 입력.heldLater }),
+          ...(입력.prepRetry === true ? { prepRetry: true } : {}),
         }),
         입력.누가,
         입력.이름,

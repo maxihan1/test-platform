@@ -101,7 +101,9 @@ async function 새토큰(아이디: string, 암호: string): Promise<받은토�
   if (!토큰.access_token) throw new Error('토큰 받기 응답에 access_token 이 없다');
   const 로그아웃키 = /name="csrf-token" content="([^"]+)"/.exec(승인글)?.[1];
   if (로그아웃키 !== undefined) {
-    await 부르기(통, '/auth/sign_out', 끝, { _method: 'delete', authenticity_token: 로그아웃키 }).catch(() => undefined);
+    await 부르기(통, '/auth/sign_out', 끝, { _method: 'delete', authenticity_token: 로그아웃키 }).catch((err: unknown) => {
+      console.error(`[mda] 웹 세션 로그아웃 실패 — 받은 토큰은 그대로 쓴다: ${err instanceof Error ? err.message : String(err)}`);
+    });
   }
   return { ...앱, token: 토큰.access_token };
 }
@@ -118,12 +120,30 @@ export function 토큰받기(아이디: string, 암호: string): Promise<받은�
   return 받음;
 }
 
+async function 서버가거절하나(토큰: string): Promise<boolean> {
+  const 경로 = '/api/v1/accounts/verify_credentials';
+  const res = await fetch(new URL(경로, `https://${서버}`), { headers: { authorization: `Bearer ${토큰}` }, signal: AbortSignal.timeout(전체한도) });
+  await res.text();
+  if (res.status === 401) return true;
+  if (!res.ok) throw new Error(`GET ${경로} 실패 — HTTP ${String(res.status)}`);
+  return false;
+}
+
+export async function 산토큰받기(아이디: string, 암호: string): Promise<받은토큰> {
+  const 열쇠 = `${아이디}\n${암호}`;
+  const 담아둔것 = 토큰들.get(열쇠);
+  const 받음 = await 토큰받기(아이디, 암호);
+  if (담아둔것 === undefined || !(await 서버가거절하나(받음.token))) return 받음;
+  if (토큰들.get(열쇠) === 담아둔것) 토큰들.delete(열쇠);
+  return 토큰받기(아이디, 암호);
+}
+
 export function 로그인된채켜기<칸 extends string>(아이디칸: 칸, 암호칸: 칸): (params: Partial<Record<칸, string>>) => Promise<AppLaunchIntent> {
   return async (params) => {
     const 아이디 = params[아이디칸];
     const 암호 = params[암호칸];
     if (!아이디 || !암호) throw new Error(`${아이디칸} · ${암호칸} 값이 비어 로그인된 채로 켜지 않는다`);
-    const 받음 = await 토큰받기(아이디, 암호);
+    const 받음 = await 산토큰받기(아이디, 암호);
     return { activity: '.QaLoginActivity', extras: { server: 서버, token: 받음.token, clientId: 받음.clientId, clientSecret: 받음.clientSecret } };
   };
 }

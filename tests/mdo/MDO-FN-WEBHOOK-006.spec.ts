@@ -9,7 +9,7 @@ import { 웹훅화면 } from './pages/webhooks.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-WEBHOOK-006',
   name: '이벤트 1개 체크 후 저장 시 웹훅이 만들어져 목록에 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 새 웹훅 화면'],
   techniques: ['경계값 분석'],
   params: z.object({

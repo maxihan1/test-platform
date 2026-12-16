@@ -80,11 +80,21 @@ export const 기획서말: Record<string, string> = {
   '설정에서 계정 등록': 'Register accounts in Settings',
   '이어 작성할 작성 요청이 없습니다': 'No authoring request to resume from',
   '계정을 등록한 뒤에 이어 작성할 수 있습니다': 'Register the account first, then resume',
+  // 준비 경로 카드 — 가이드에 그 상태를 만드는 방법이 없어 못 쓴 요구사항 (작성-케이스 "★ 준비 경로 요청")
+  '준비 경로가 없어 못 쓴 요구사항 {건수}건': '{건수} requirements not written for lack of a setup path',
+  '{가이드}를 저장했습니다. 이어 작성하면 이 요구사항만 다시 작성합니다': '{가이드} saved. Resume to write only these requirements again',
+  '{가이드}에 아래 상태를 만드는 방법(API · 관리 명령)을 적고 저장하면 이 요구사항만 다시 작성합니다':
+    'Write how to set up each state below (API · admin command) in the {가이드} and save it to write only these requirements again',
+  '{가이드} 열기': 'Open {가이드}',
+  'API 문서 열기': 'Open API docs',
+  '가이드를 저장한 뒤에 이어 작성할 수 있습니다': 'Save the guide first, then resume',
 
   // 추적표 칸 — 요구마다 연결된 케이스 · 마지막 결과 (도메인/작성 §3.6 「메뉴가 곧 요구사항 추적표다」)
   미작성: 'Not written',
   '보류 — {역할} 계정 미등록': 'On hold — no {역할} account',
   '보류 — {역할} 계정 등록됨 · 이어 작성 전': 'On hold — {역할} account added, not resumed yet',
+  '보류 — 준비 경로 없음': 'On hold — no setup path',
+  '보류 — 가이드 저장됨 · 이어 작성 전': 'On hold — guide saved, not resumed yet',
   '기능 {건수}건': '{건수} functional',
   'UI {건수}건': '{건수} UI',
   'Fail {건수} / {전체}': 'Fail {건수} / {전체}',

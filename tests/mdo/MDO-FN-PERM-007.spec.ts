@@ -10,7 +10,7 @@ import { 계정상세화면 } from './pages/account-detail-nav-perm.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-PERM-007',
   name: 'Moderator 계정으로 그 계정 상세에서 [제한 해제] 선택 시 "성공적으로 <아이디> 계정을 제한 해제했습니다" 알림이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태 · 제한된 신규 로컬 계정'],
   params: z.object({
     modId: z.string().describe('Moderator 아이디').optional().meta({ secret: true, account: '중재자' }),

@@ -268,6 +268,24 @@ describe.skipIf(연결 === undefined)('실패 → Issue Bunker 등록', () => {
     }
   });
 
+  it('화면이 맞음으로 닫힌 뒤 그 케이스의 테스트 수정이 고치지 못하고 끝나면 다음 실패를 다시 올린다 — 닫히기 전에 끝난 줄은 풀지 않는다', async () => {
+    await pool.query(
+      `INSERT INTO bts_issue_case (project_id, issue_key, service_id, tc_id, env, closed_at, resolution) VALUES ($1, 'DM-XBF-019', $2, 'XBF-019', 'qa', now() - interval '1 hour', 'SCREEN_RIGHT')`,
+      [프로젝트, 서비스],
+    );
+    const 줄 = (state: string, 언제: string) =>
+      pool.query(`INSERT INTO bts_test_fix (project_id, issue_key, service_id, tc_id, env, state, updated_at) VALUES ($1, 'DM-XBF-019', $2, 'XBF-019', 'qa', $3, now() - $4::interval)`, [
+        프로젝트,
+        서비스,
+        state,
+        언제,
+      ]);
+    await 줄('GAVE_UP', '2 hours');
+    expect(await 실패등록(await 실행(서비스, [{ tcId: 'XBF-019', status: 'FAIL' }]))).toBe(0);
+    await 줄('FAILED', '0 seconds');
+    expect(await 실패등록(await 실행(서비스, [{ tcId: 'XBF-019', status: 'FAIL' }]))).toBe(1);
+  });
+
   it('웹은 깨진 화면 · 통과한 화면을 적고, 다른 확인에서 깨졌으면 두 화면 것을 다 싣고 사진도 화면마다 올린다', async () => {
     const runId = await 실행(서비스, [
       { tcId: 'XBF-011', status: 'FAIL', platform: 'desktop' },

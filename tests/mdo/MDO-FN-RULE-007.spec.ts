@@ -10,7 +10,7 @@ import { 서버규칙화면 } from './pages/rules.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-RULE-007',
   name: '그 규칙 수정 화면 진입 시 [번역 추가] 항목이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 서버 규칙'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

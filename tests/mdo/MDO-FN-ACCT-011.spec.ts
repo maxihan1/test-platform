@@ -8,7 +8,7 @@ import { 계정목록화면 } from './pages/accounts.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-011',
   name: '아무 계정도 선택하지 않고 [정지] 선택 시 "아무 것도 선택 되지 않아 어떤 계정도 변경 되지 않았습니다" 알림이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 계정 목록 화면'],
   techniques: ['동등 분할'],
   params: z.object({

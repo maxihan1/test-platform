@@ -111,12 +111,25 @@ export interface 잴건 {
   파일?: string;
 }
 
+/** 뒤 보류가 앞 보류에 없는 것을 하나라도 담나 — 판정읽기의 보류는 파일 안 선언마다 held 사유를 ' ⟂ ' 로 이은 글이고 held 없는 선언은 빈 칸이다 */
+function 보류켬(앞: string, 뒤: string): boolean {
+  const 사유들 = (글: string) => 글.split(' ⟂ ').filter((x) => x !== '');
+  const 남은 = 사유들(앞);
+  return 사유들(뒤).some((h) => {
+    const i = 남은.indexOf(h);
+    if (i < 0) return true;
+    남은.splice(i, 1);
+    return false;
+  });
+}
+
 /** 글 둘의 판정을 견준다 — 고치기 전 기대값이 하나도 빠지거나 바뀌지 않았나(더한 것은 괜찮다) · 확인 문장이 줄지 않았나 · 보류를 켜거나 끄지 않았나 */
-function 판정견주기(앞글: string | null, 뒤글: string | null): 걸린까닭[] {
+function 판정견주기(앞글: string | null, 뒤글: string | null, 끄기허용: boolean): 걸린까닭[] {
   const 앞 = 앞글 === null ? null : 판정읽기(앞글);
   const 뒤 = 뒤글 === null ? null : 판정읽기(뒤글);
-  // 보류를 켜면 그 케이스를 건너뛰어 앞을 막던 케이스를 꺼 버릴 수 있다 — 사람이 본다
-  if (앞 === null || 뒤 === null || 앞.보류 !== 뒤.보류) return ['NOT_MEASURED'];
+  // 보류를 켜면 그 케이스를 건너뛰어 앞을 막던 케이스를 꺼 버릴 수 있다 — 사람이 본다. 끄는 것도 사람이 본 적 없는 케이스를 켜는 일이라 사람이 본다.
+  // 예외는 남은 Fail 수정이 맡은 케이스의 held 를 떼는 것뿐이다 — 그 요청이 하는 일이 그것이다(작성-케이스 "남은 Fail 수정" 5)
+  if (앞 === null || 뒤 === null || (끄기허용 ? 보류켬(앞.보류, 뒤.보류) : 앞.보류 !== 뒤.보류)) return ['NOT_MEASURED'];
   const 남은 = [...뒤.기대값];
   const 다있나 = 앞.기대값.every((v) => {
     const i = 남은.indexOf(v);
@@ -130,26 +143,29 @@ function 판정견주기(앞글: string | null, 뒤글: string | null): 걸린�
  * 파일 전체도 한 번 더 본다 — 어느 케이스 것도 아닌 자리(정리 · 파일 안 도우미 함수)의 확인 · 기다리는 값이다.
  * `cases` 의 케이스나 차례가 바뀌었거나 구간을 못 갈랐으면 「재지 못함」
  */
-function 파일재기(앞글: string | null, 뒤글: string | null): 걸린까닭[] {
+function 파일재기(앞글: string | null, 뒤글: string | null, tcId: string, 뗄케이스: ReadonlySet<string>): 걸린까닭[] {
   const 앞 = 앞글 === null ? null : 프로시저값읽기(앞글);
   const 뒤 = 뒤글 === null ? null : 프로시저값읽기(뒤글);
-  if (앞 === null && 뒤 === null) return 판정견주기(앞글, 뒤글);
+  if (앞 === null && 뒤 === null) return 판정견주기(앞글, 뒤글, 뗄케이스.has(tcId));
   if (앞 === null || 뒤 === null || 앞.케이스.join() !== 뒤.케이스.join() || [...앞.조각, ...뒤.조각].some((c) => c.프로시저?.갈림 !== true)) return ['NOT_MEASURED'];
-  return [...앞.조각.flatMap((c, i) => 판정견주기(c.글, 뒤.조각[i]!.글)), ...판정견주기(앞글, 뒤글)];
+  // 맡지 않은 케이스의 held 를 떼면 그 조각에서 걸린다 — 파일 전체는 맡은 케이스가 하나라도 있으면 떼기를 허용한다
+  return [...앞.조각.flatMap((c, i) => 판정견주기(c.글, 뒤.조각[i]!.글, 뗄케이스.has(c.tcId))), ...판정견주기(앞글, 뒤글, 뗄케이스.size > 0)];
 }
 
 /**
  * 자동 병합 세 조건(도메인/BTS §3.12 「테스트 수정 바퀴」 3) — 걸린 까닭들. 비면 자동 병합한다.
  * 기대값 · 확인 문장 수는 고친 케이스가 든 파일에서 잰다(프로시저면 같은 프로시저의 다른 케이스까지) ·
  * 고장 내 보기는 고친 케이스마다 고장을 하나 이상 내 그 자리 문장이 다 빨개졌어야 한다. 고치기 전 · 뒤 파일이나 고장 줄이 없거나 빨강이 고장보다 많으면(숫자가 틀림) 「재지 못함」.
- * 고친 케이스가 든 파일 말고 다른 테스트 파일(다른 케이스 · 화면 부품)도 바뀌었으면(`바뀐` — tests 아래 바뀐 파일 · 못 읽었으면 null) 그것은 재지 않으므로 「재지 못함」
+ * 고친 케이스가 든 파일 말고 다른 테스트 파일(다른 케이스 · 화면 부품)도 바뀌었으면(`바뀐` — tests 아래 바뀐 파일 · 못 읽었으면 null) 그것은 재지 않으므로 「재지 못함」.
+ * `보류떼기` 는 남은 Fail 수정만 켠다 — 맡은 케이스의 held 를 떼는 것을 잰다(그 밖의 보류 변경은 여전히 「재지 못함」)
  */
-export function 자동병합재기(건들: readonly 잴건[], 자식출력: string, 바뀐: readonly string[] | null): 걸린까닭[] {
+export function 자동병합재기(건들: readonly 잴건[], 자식출력: string, 바뀐: readonly string[] | null, 보류떼기 = false): 걸린까닭[] {
   const 걸림 = new Set<걸린까닭>();
+  const 뗄케이스 = new Set(보류떼기 ? 건들.map((건) => 건.tcId) : []);
   const 고친것 = (f: string) => 건들.some((건) => (건.파일 === undefined ? f.endsWith(`/${건.tcId}.spec.ts`) : f === 건.파일));
   if (바뀐 === null || !바뀐.every(고친것)) 걸림.add('NOT_MEASURED');
   for (const 건 of 건들) {
-    for (const 까닭 of 파일재기(건.앞, 건.뒤)) 걸림.add(까닭);
+    for (const 까닭 of 파일재기(건.앞, 건.뒤, 건.tcId, 뗄케이스)) 걸림.add(까닭);
     const 고장 = 고장줄읽기(자식출력, 건.tcId);
     if (고장 === undefined || 고장.빨강 > 고장.고장) 걸림.add('NOT_MEASURED');
     else if (고장.고장 < 1 || 고장.빨강 < 고장.고장) 걸림.add('MUTATION_MISSED');
@@ -167,6 +183,13 @@ export function 고친테스트파일들(트리: string, 기준목록경로: str
  * 고친 케이스가 든 파일의 고치기 전 · 뒤 글. 고치기 전은 에이전트가 자료 폴더에 둔 기준 tests 목록(`git ls-tree -r -z <기준>`)의 blob 을 읽는다 — 자식이 커밋을 바꿔도 기준은 그대로다.
  * 옛 꼴 케이스 파일은 `tests/<폴더>/<tcId>.spec.ts`, 프로시저 안 케이스는 기준 버전에서 그 케이스가 든 프로시저 파일이다. 없으면 null
  */
+/** 그 케이스가 든 파일(저장소 기준 경로) — 고치기전후와 같은 규칙으로 기준 목록에서 찾는다. 없으면 undefined. 테스트 수정 묶음이 파일마다 판정할 때 쓴다(authoring-test-fix-files) */
+export function 케이스경로(기준목록글: string, tcId: string, 프로시저들: readonly 기준프로시저[] = []): string | undefined {
+  const 파일 = 프로시저들.find((p) => p.케이스.includes(tcId))?.파일;
+  const 항목 = 기준목록글.split('\0').find((x) => (파일 === undefined ? x.endsWith(`/${tcId}.spec.ts`) && x.includes('\ttests/') : x.endsWith(`\t${파일}`)));
+  return 항목?.split('\t')[1];
+}
+
 export function 고치기전후(기준목록글: string, 트리: string, 깃: (인자: string[]) => { ok: boolean; 낸것: string }, tcId: string, 프로시저들: readonly 기준프로시저[] = []): Omit<잴건, 'tcId'> {
   const 파일 = 프로시저들.find((p) => p.케이스.includes(tcId))?.파일;
   const 항목 = 기준목록글.split('\0').find((x) => (파일 === undefined ? x.endsWith(`/${tcId}.spec.ts`) && x.includes('\ttests/') : x.endsWith(`\t${파일}`)));

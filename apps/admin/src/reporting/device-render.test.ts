@@ -73,7 +73,7 @@ describe('증적 엑셀의 「기기」 칸', () => {
     const 끝 = ws.getRow(1).cellCount;
     const 칸 = (열: number) => [1, 2, 3].map((줄) => ws.getRow(줄).getCell(열).value ?? null);
     expect(칸(끝 - 2)).toEqual(['디바이스 정보', 'SM-G996N · Android 14 · 앱 1.4.2', null]);
-    expect(칸(끝 - 1)).toEqual(['Device VISION 기록', 팜, null]);
+    expect(칸(끝 - 1)).toEqual(['실패 기록', 팜, null]);
   });
 });
 
@@ -91,7 +91,7 @@ describe('증적 HTML 의 「팜 기록」 줄', () => {
   it('팜 기록이 있으면 절차 뒤에 한 줄 선다 — 없으면 줄도 없다', () => {
     const 팜 = '화면 영상 1개 · logcat.txt — 실행 화면의 이 항목에서 받는다';
     const 있음 = 본문({ ...항목(null), farm: 팜 }).join('\n');
-    expect(있음).toContain(`<div class="row-k">Device VISION 기록</div>`);
+    expect(있음).toContain(`<div class="row-k">실패 기록</div>`);
     expect(있음).toContain(팜);
     expect(본문(항목(null)).join('\n')).not.toContain('팜 기록');
   });

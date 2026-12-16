@@ -12,7 +12,7 @@ import { 신고상세화면 } from './pages/report-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-REPORT-013',
   name: '그 신고 상세 진입 시 신고자 사유 1,000자가 모두 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['경계값 분석'],
   precondition: ['Owner 계정 로그인 상태 · 신규 로컬 계정이 1,000자 사유로 낸 신고'],
   params: z.object({

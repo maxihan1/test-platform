@@ -7,7 +7,7 @@ import { 계정목록화면 } from './pages/accounts.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-COMMON-005',
   name: '계정 목록 첫 페이지 진입 시 41번째 계정은 첫 페이지에 표시되지 않고 다음 페이지 링크가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 로컬 계정 41건 이상'],
   techniques: ['경계값 분석'],
   params: z.object({

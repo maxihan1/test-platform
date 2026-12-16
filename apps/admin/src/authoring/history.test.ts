@@ -129,6 +129,17 @@ describe.skipIf(연결 === undefined)('작성 요청 실행 기록', () => {
     expect((await 목록('&status=DONE')).items.map((i) => i.rootId)).toEqual([나]);
   });
 
+  it('fun QA 측정은 사람 작성 목록에 안 싣는다 — [Fun QA] › [측정]이 보인다. 멈춘 줄 닫기(withNote=1)는 같이 본다', async () => {
+    const { pool } = await import('../db/index.js');
+    await pool.query('DELETE FROM authoring_request WHERE service_id = $1', [서비스]);
+    const 기능 = await 행({ status: 'DONE' });
+    const 측정 = await 행({ status: 'FAILED' });
+    await pool.query(`UPDATE authoring_request SET params = '{"funQa": true, "maps": ["stage:A"], "players": [1]}' WHERE id = $1`, [측정]);
+    const 전부 = await 목록();
+    expect([전부.total, 전부.items.map((i) => i.rootId)]).toEqual([1, [기능]]);
+    expect((await 목록('&withNote=1')).items.map((i) => i.rootId)).toEqual([측정, 기능]);
+  });
+
   it('상세는 어느 실행 번호로 읽어도 뿌리와 실행 기록 전부를 싣는다 — 토큰은 그 실행이 쓴 것만 네 칸', async () => {
     const 가 = await 행({ status: 'FAILED', 토큰: [100, 10, 1000, 50], error: '첫 줄\n둘째 줄' });
     const 가1 = await 행({ kind: 'RERUN', sourceId: 가, status: 'STOPPED', stopReason: 'REJECTED', error: '올리기 거절', 토큰: [7, 3, 200, 0] });

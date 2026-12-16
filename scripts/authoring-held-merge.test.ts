@@ -9,7 +9,8 @@ import { 구간, 선언, 절차, 프로시저글 } from '../apps/admin/src/catal
 
 import { 비밀번호들 } from './authoring-accounts.js';
 import type { 사본 } from './authoring-copy.js';
-import { 계산, 관문환경, 적용 } from './authoring-held-merge.js';
+import { 계산 } from './authoring-held-calc.js';
+import { 관문환경, 적용 } from './authoring-held-merge.js';
 
 const 케이스 = `import { defineCase, test, verify } from '@platform/kit';
 import { z } from 'zod';
@@ -140,6 +141,13 @@ describe('계산 — 프로시저 파일 안 보류 케이스 (TP-F5-27)', () =>
     expect(r).toEqual({ 사유: '보류 표시가 남아 반영하지 않는다: XQ-FN-103' });
   });
 
+  it('남은 Fail 보류는 남아도 반영한다 — 값이 필요한 보류만 막는다 (2026-12-09 사용자 E2)', () => {
+    const 글 = 프로시저.replace("held: '판정 불가 — 다른 기준 없음'", "held: '보류 — 남은 Fail(요소 없음)'");
+    const r = 계산(프로트리('p2b', 글), 'XQ', { 'XQ-FN-102': { params: { 수: 2 } } }, []);
+    if ('사유' in r) throw new Error(r.사유);
+    expect(r.쓰기.get(경로)).toContain("held: '보류 — 남은 Fail(요소 없음)'");
+  });
+
   it('제거는 파일을 지우지 않고 그 케이스를 걷고, 절과 표가 한 번에 바뀐다', () => {
     const r = 계산(프로트리('p3'), 'XQ', { 'XQ-FN-102': { removed: true }, 'XQ-FN-103': { params: { 수: 3 } } }, []);
     if ('사유' in r) throw new Error(r.사유);
@@ -161,5 +169,15 @@ describe('계산 — 프로시저 파일 안 보류 케이스 (TP-F5-27)', () =>
     expect(r.지우기).toEqual([경로]);
     expect(r.쓰기.has(경로)).toBe(false);
     expect(r.쓰기.get('docs/cases/XQ.md')).not.toContain('XQ-TP-001');
+  });
+
+  it('지운 프로시저의 줄을 나누기 계획에서도 뺀다 — 남기면 K24 로 반영이 늘 실패한다 (2026-12-08 MDA #16230)', () => {
+    const 하나 = 프로시저글(구간('나', '나를 한다'), { 선언들: 선언('나', 'XQ-FN-102', 보류줄('기준 없음')), cases: '[나]' });
+    const 트리 = 프로트리('p5', 하나);
+    const 줄 = (id: string) => ({ id, reads: [], writes: [], seed: false });
+    writeFileSync(join(트리, 'tests', 'xq', 'device-plan.json'), JSON.stringify({ data: [], units: [줄('XQ-TP-001'), 줄('XQ-TP-002')] }));
+    const r = 계산(트리, 'XQ', { 'XQ-FN-102': { removed: true } }, []);
+    if ('사유' in r) throw new Error(r.사유);
+    expect(JSON.parse(r.쓰기.get('tests/xq/device-plan.json') ?? '{}')).toEqual({ data: [], units: [줄('XQ-TP-002')] });
   });
 });

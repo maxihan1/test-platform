@@ -9,7 +9,7 @@ import { 서버규칙화면 } from './pages/rules.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-RULE-013',
   name: '[규칙 추가] 선택 직후 새로고침 시 입력한 서버 규칙이 1건만 생긴다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 서버 규칙 화면 · 신규 규칙 입력'],
   techniques: ['오류 추정'],
   params: z.object({

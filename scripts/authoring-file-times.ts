@@ -1,6 +1,6 @@
 // 케이스 · 부품 파일을 고친 때를 수정 시각이 아니라 내용이 바뀐 때로 본다 — 돌려 보기 · 끝 검사가 케이스파일읽기로 같이 쓴다 (SPEC 도메인/작성 §7 「이어하기」)
 import { createHash, randomUUID } from 'node:crypto';
-import { lstatSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** 결과 폴더 안 표 이름 — 이어하기가 돌린 기록과 같이 남긴다(기록남기며비우기) */
@@ -24,7 +24,7 @@ function 표읽기(길: string): Record<string, 줄> {
 
 /**
  * 케이스 파일(.spec.ts) 해시에서 뺄 held 줄 — held 를 단 것만으로 프로시저를 다시 실행하지 않는다. kit 은 그 케이스를 건너뛰고 작성 판정은 Pass 로 센다(폰판정들).
- * MDA #16183 은 끝 회차 뒤 held 를 달 때마다 그 프로시저를 다시 실행했다(2026-12-06 사용자). held 줄 수가 줄면(held 를 지움) 내용이 바뀐 것으로 본다 — 그 케이스는 다시 실행해야 한다.
+ * MDA #16183 은 최종 확인 뒤 held 를 달 때마다 그 프로시저를 다시 실행했다(2026-12-06 사용자). held 줄 수가 줄면(held 를 지움) 내용이 바뀐 것으로 본다 — 그 케이스는 다시 실행해야 한다.
  * ponytail: 줄 하나에 held 만 있는 꼴만 본다. 다른 필드와 한 줄에 적었거나 여러 줄 글이면 지금처럼 다시 실행한다. 한 케이스의 held 를 지우며 다른 케이스에 달면 수가 같아 다시 실행하지 않는다
  */
 const held줄 = /^[ \t]*held[ \t]*:[ \t]*(['"`])(?:(?!\1)[^\n])*\1[ \t]*,?[ \t]*\r?\n/gm;
@@ -60,4 +60,23 @@ export function 내용때(기록폴더: string, 파일들: readonly { 경로: st
     }
   }
   return new Map(파일들.map((f) => [f.경로, 이번[f.경로]![1]]));
+}
+
+/**
+ * `일` 동안 바뀐 표를 남기지 않는다 — 테스트 수정 묶음의 일부러 고장 내 보기 실행(`--고장`)이 쓴다. 고장 낸 내용이 표에 남으면 복원한 파일이 새 내용으로 읽혀
+ * 앞 확인 실행이 "고친 뒤 안 돈 것"이 됐다(PR 헤더의 안 돈 케이스 · 다시 돌림 0번). 표를 그대로 두면 복원한 내용이 앞 내용과 같아 앞 확인 실행의 때를 쓴다 (도메인/BTS §3.12 "테스트 수정 묶음" 4)
+ */
+export async function 내용때그대로<T>(기록폴더: string, 일: () => Promise<T>): Promise<T> {
+  const 길 = join(기록폴더, 내용때표);
+  const 앞 = existsSync(길) ? readFileSync(길, 'utf8') : null;
+  try {
+    return await 일();
+  } finally {
+    if (앞 === null) rmSync(길, { force: true });
+    else {
+      const 임시 = `${길}.${randomUUID()}`;
+      writeFileSync(임시, 앞, { mode: 0o600, flag: 'wx' });
+      renameSync(임시, 길);
+    }
+  }
 }

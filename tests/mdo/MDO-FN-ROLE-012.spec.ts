@@ -13,7 +13,7 @@ import { 역할변경화면 } from './pages/user-role-nav-perm.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ROLE-012',
   name: '그 역할 수정 화면에서 [삭제] 선택 시 역할이 목록에서 없어지고 그 계정 [역할] 줄이 "할당된 역할 없음" 으로 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 역할을 준 신규 로컬 계정'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

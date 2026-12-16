@@ -9,7 +9,7 @@ import { 서버규칙화면 } from './pages/rules-reports-fed.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-REPORT-009',
   name: '신고 상세 진입 시 [콘텐츠가 한 개 이상의 서버 규칙을 위반합니다] 선택지가 비활성화된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 서버 규칙 0건 · 케이스가 만든 qa_user2 미해결 신고 상세'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

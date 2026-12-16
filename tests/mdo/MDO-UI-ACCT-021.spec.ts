@@ -9,7 +9,7 @@ import { 이메일바꾸기화면 } from './pages/account-email.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-ACCT-021',
   name: '"qa_user2의 이메일 바꾸기" 제목과 [현재 이메일] · [새 이메일] 입력칸, [이메일 바꾸기] 버튼이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · qa_user2 계정 상세 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

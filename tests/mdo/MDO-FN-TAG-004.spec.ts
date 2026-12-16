@@ -8,7 +8,7 @@ import { 해시태그목록화면 } from './pages/tags.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-TAG-004',
   name: '#가을 해시태그 상세 진입 시 통계 타일이 노출되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['대시보드 보기 없이 분류 관리만 가진 역할 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

@@ -14,6 +14,12 @@ describe('답풀기', () => {
     ] });
     expect(답.steps.map((x) => [x.tcId, x.title])).toEqual([['A', '절차 1'], ['B', '절차 2'], ['B', '절차 3']]);
     expect(알릴말('S23', 1, 답)).toEqual([]);
+    expect(답).toMatchObject({ 끊김: false, 다시켜짐: false });
+  });
+
+  it('답 맨 위 error 면 끊긴 요청이고 gameLaunched 면 게임이 다시 켜진 것이다', () => {
+    expect(답풀기({ historyId: 1, durationMs: 0, error: { message: 'killed' }, results: [] })).toMatchObject({ 끊김: true, 다시켜짐: false });
+    expect(답풀기({ historyId: 1, durationMs: 0, gameLaunched: true, results: [] })).toMatchObject({ 끊김: false, 다시켜짐: true });
   });
 
   it('못 간 답은 케이스마다 같은 사유라 판정 밖 오류를 따로 안 적고, 사유 뒤에 원문을 붙인다', () => {

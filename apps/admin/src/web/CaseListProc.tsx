@@ -68,7 +68,9 @@ export function 프로시저머리({
           onChange={on고르기}
         />
       </label>
-      <div className="tcid">{번호}</div>
+      <div className="tcid" title={번호}>
+        {번호}
+      </div>
       <div className="title">
         <b className="proc-name">{첫.procName}</b>
         <판정점줄 결과들={결과들} />

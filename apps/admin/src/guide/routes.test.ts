@@ -239,6 +239,8 @@ describe.skipIf(연결 === undefined)('서비스 가이드 API', () => {
         rules: '훑지 말 것: /admin',
         files: [{ id: 남김.fileId, name: 'a.md', section: 'intro' }],
       });
+      // 이어 작성이 "가이드를 그 뒤에 저장했나"를 이 값으로 본다 (작성-케이스 "★ 준비 경로 요청")
+      expect((await q<{ guide_version: number | null }>('SELECT guide_version FROM authoring_request WHERE id = $1', [id])).rows[0]?.guide_version).toBe(4);
       const 받음 = await app.inject({ method: 'GET', url: `/api/authoring/requests/${String(id)}/guide/files/${String(남김.fileId)}` });
       expect([받음.body, 받음.headers['content-type']]).toEqual(['A', 'application/octet-stream']);
       expect((await app.inject({ method: 'GET', url: `/api/authoring/requests/${String(id)}/guide/files/${String(뺌.fileId)}` })).statusCode).toBe(404);

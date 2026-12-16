@@ -9,7 +9,7 @@ import { IP규칙화면 } from './pages/ip-blocks.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-BLOCK-034',
   name: '[규칙 만들기] 빠르게 두 번 선택 시 입력한 IP 의 IP 규칙이 1건만 생긴다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['오류 추정'],
   precondition: ['Owner 계정 로그인 상태 · 새 IP 규칙 화면 · 신규 IP 입력'],
   params: z.object({

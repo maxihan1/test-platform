@@ -86,6 +86,19 @@ describe.skipIf(연결 === undefined)('API 애플리케이션 작성 집기 acco
     expect('adminKey' in (await 집기())).toBe(false);
   });
 
+  it('테스트 수정 묶음 행은 요청 env 가 비어도 케이스가 실패한 대상 서버 줄의 어드민 키를 싣는다 — target 은 없다 (2026-12-11 TFB 시험)', async () => {
+    const { pool } = await import('../db/index.js');
+    await pool.query(`UPDATE authoring_request SET status = 'FAILED' WHERE service_id = $1 AND status IN ('PENDING', 'RUNNING')`, [서비스]);
+    const 고침 = { prdApply: true, testFix: { issues: [{ issueKey: 'XAJ-1', from: 'TEST_FIX', note: '' }], cases: [{ issueKey: 'XAJ-1', runId: 1, tcId: 'XAJ-FN-001', env: 'qa', reqIds: [] }] } };
+    await pool.query(
+      `INSERT INTO authoring_request (service_id, kind, params, requested_by, requested_by_name, status) VALUES ($1, 'AUTHOR', $2, $3, 'API 검사', 'PENDING')`,
+      [서비스, JSON.stringify(고침), 부르는이],
+    );
+    const r = await 집기();
+    expect(r.adminKey).toEqual({ env: 'qa', baseUrl: 'http://qa.xaj.test', header: 'X-Admin-Key', value: 'qa-xaj-admin-key-raw' });
+    expect('target' in r).toBe(false);
+  });
+
   it('만든 뒤 그 줄이 「실서비스 서버」로 바뀌면 계정 · 어드민 키를 안 싣는다', async () => {
     await 하나만세운다('live');
     const r = await 집기();

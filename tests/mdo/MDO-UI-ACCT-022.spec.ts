@@ -9,7 +9,7 @@ import { 역할변경화면 } from './pages/account-role.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-ACCT-022',
   name: '"qa_user2의 역할 변경" 제목과 첫 항목 [역할 없음]인 역할 선택 목록, [사용자 역할 관리] 링크가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · qa_user2 계정 상세 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

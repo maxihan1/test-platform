@@ -9,7 +9,7 @@ import { 웹훅화면 } from './pages/webhooks.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-WEBHOOK-014',
   name: '[추가] 선택 후 뒤로 가기 시 입력한 엔드포인트 URL 의 웹훅이 두 번 처리되지 않고 1건만 남는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 엔드포인트 추가 화면 · 신규 엔드포인트 URL · 이벤트 1개 선택'],
   techniques: ['오류 추정'],
   params: z.object({

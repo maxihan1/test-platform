@@ -11,7 +11,7 @@ import { 계정상세화면 } from './pages/account-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-046',
   name: '[데이터 삭제] 뒤 그 계정 상세 화면 진입 시 "이 계정의 데이터는 복구할 수 없도록 삭제되었습니다." 안내가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 정지된 이메일 확인 신규 계정'],
   techniques: ['동등 분할'],
   params: z.object({

@@ -42,6 +42,7 @@ describe.skipIf(연결 === undefined)('호환성 실행 · 결과 · 판정', { 
   const 보낸것: Record<string, unknown>[] = [];
   let 러너멈춤 = false;
   let Chrome켬 = 0;
+  let 점검꺼짐 = false;
   const 옛설정 = { ...설정 };
   const 옛환경 = { DEVICE_FARM_URL: process.env.DEVICE_FARM_URL, RUNNER_URL: process.env.RUNNER_URL, PLATFORM_ARTIFACTS_DIR: process.env.PLATFORM_ARTIFACTS_DIR, PLATFORM_TESTS_DIR: process.env.PLATFORM_TESTS_DIR, DEVICE_FARM_RUN_AS: process.env.DEVICE_FARM_RUN_AS };
 
@@ -76,7 +77,7 @@ describe.skipIf(연결 === undefined)('호환성 실행 · 결과 · 판정', { 
         }));
       }
       if (req.url === '/api/sessions/chrome-xcr/artifacts/ui-009.png') return res.writeHead(200, { 'content-type': 'image/png' }).end('png');
-      if (req.url?.startsWith('/api/devices') && m === null) return json(200, { devices: 팜기기, now: 0 });
+      if (req.url?.startsWith('/api/devices') && m === null) return json(200, { devices: 팜기기, now: 0, ...(점검꺼짐 && { uiCheck: { on: false, reason: 'claude 를 실행하지 못했습니다' } }) });
       if (m !== null && req.method === 'DELETE') {
         놓음.push(m[1]!);
         void 받기(req).then((b) => {
@@ -93,16 +94,18 @@ describe.skipIf(연결 === undefined)('호환성 실행 · 결과 · 판정', { 
       void (async () => {
         if (req.url === '/health') return res.writeHead(200).end('{}');
         if (req.url === '/abort') return res.writeHead(200, { 'content-type': 'application/json' }).end('{"aborted":true}');
+        if (req.url?.startsWith('/files')) return res.writeHead(404).end();
         const body = JSON.parse(await 받기(req)) as ExecuteRequest;
         보낸것.push({ ...body });
         if (러너멈춤) await 쉼(400);
         const 곳 = join(폴더, 'runs', String(body.runId), String(body.historyId), 'farm');
         await mkdir(곳, { recursive: true });
         await writeFile(join(곳, 'ui-001.png'), 'png');
+        const 찍음 = await writeFile(join(곳, 'ui-001-b.png'), 'png-b').then(() => Date.now());
         await writeFile(join(곳, 'ui-check.json'), JSON.stringify({
           version: 1, status: 'done', capped: { max: 400, at: new Date().toISOString() },
           screens: [
-            { before: 'element/click', at: new Date().toISOString(), w: 1, h: 1, status: 'done', file: 'ui-001.png', locator: { using: 'id', value: 'com.x:id/cart_button' }, issues: [{ kind: 'overlap', box: [0, 0, 1, 1], note: '겹침' }] },
+            { before: 'element/click', at: new Date(찍음).toISOString(), w: 1, h: 1, status: 'done', file: 'ui-001.png', second: { at: new Date(찍음 + 300).toISOString(), file: 'ui-001-b.png' }, locator: { using: 'id', value: 'com.x:id/cart_button' }, issues: [{ kind: 'overlap', box: [0, 0, 1, 1], note: '겹침' }] },
             { before: 'actions', at: new Date().toISOString(), w: 1, h: 1, status: 'done', issues: [] },
           ],
         }));
@@ -178,7 +181,7 @@ describe.skipIf(연결 === undefined)('호환성 실행 · 결과 · 판정', { 
 
     const 결과 = (await app.inject({ method: 'GET', url: `/api/compat-runs/${runId}` })).json<{
       run: { state: string }; devices: { serial: string; fold: string | null; state: string; os: string | null }[]; rows: { key: string; cells: { seq: number; value: string }[] }[];
-      counts: Record<string, number>; cards: { screenId: number; step: number; before: string }[]; hiddenOk: number;
+      counts: Record<string, number>; cards: { screenId: number; step: number; before: string; second: { ms: number } | null }[]; hiddenOk: number;
     }>();
     expect(결과.run.state).toBe('FINISHED');
     expect(결과.devices.map((d) => [d.serial, d.fold, d.state, d.os])).toEqual([['XCRA2', 'OPEN', 'DONE', '14'], ['XCRB1', null, 'DONE', '14']]);
@@ -201,6 +204,9 @@ describe.skipIf(연결 === undefined)('호환성 실행 · 결과 · 판정', { 
       const 그림 = await app.inject({ method: 'GET', url: `/api/compat-runs/${runId}/screens/${카드.screenId}/image` });
       expect([그림.statusCode, 그림.headers['content-type']]).toEqual([200, 'image/png']);
     }
+    expect(결과.cards.map((c) => [c.before, c.second]).sort()).toEqual([['cdp click', null], ['cdp click', null], ['element/click', { ms: 300 }], ['element/click', { ms: 300 }]]);
+    const 둘째 = await Promise.all(결과.cards.map(async (c) => (await app.inject({ method: 'GET', url: `/api/compat-runs/${runId}/screens/${c.screenId}/image?second=1` })).body));
+    expect(결과.cards.map((c, i) => (c.second === null ? JSON.parse(둘째[i]!).error : 둘째[i]))).toEqual(결과.cards.map((c) => (c.second === null ? 'SCREENSHOT_NOT_FOUND' : 'png-b')));
 
     expect((await app.inject({ method: 'PUT', url: `/api/compat-runs/${runId}/verdicts`, payload: { key: 'app:.Main/home', seq: 1, verdict: 'CONFIRMED' } })).statusCode).toBe(200);
     expect((await app.inject({ method: 'PUT', url: `/api/compat-runs/${runId}/verdicts`, payload: { key: '/없음', seq: 1, verdict: 'CONFIRMED' } })).json()).toEqual({ error: 'NOT_SUSPECT' });
@@ -213,6 +219,14 @@ describe.skipIf(연결 === undefined)('호환성 실행 · 결과 · 판정', { 
     expect(세트목록.sets[0]?.lastRun).toMatchObject({ runId, confirmed: 1, pending: 3 });
     const 알림 = await 호환성알림([{ id: 앱, prefix: 'XCR', name: 'XCR' }], (id) => ({ serviceId: id, prefix: 'XCR', serviceName: 'XCR' }), 7, 50);
     expect(알림.recent.find((n) => n.runId === runId)).toMatchObject({ kind: 'run', testKind: 'COMPAT', status: 'FINISHED', compat: { pending: 3, unchecked: 0 } });
+  });
+
+  it('Device VISION 의 UI 점검이 꺼져 있으면 실행 행을 세우지 않고 409 UI_CHECK_OFF 로 거절한다', async () => {
+    const 실행수 = async () => (await pool.query('SELECT 1 FROM test_run WHERE service_id = $1', [앱])).rowCount;
+    const 앞 = await 실행수();
+    점검꺼짐 = true;
+    const 답 = await app.inject({ method: 'POST', url: `/api/compat-sets/${세트}/runs`, payload: { env: 'qa' } }).finally(() => (점검꺼짐 = false));
+    expect([답.statusCode, 답.json(), await 실행수()]).toEqual([409, { error: 'UI_CHECK_OFF', detail: 'Device VISION 의 UI 점검이 꺼져 있습니다: claude 를 실행하지 못했습니다' }, 앞]);
   });
 
   it('팜 등록에서 빠진 디바이스의 상태는 기다리지 않고 건너뛴다', async () => {
@@ -260,6 +274,12 @@ describe.skipIf(연결 === undefined)('호환성 실행 · 결과 · 판정', { 
          ($1, 1, 'XCR-001', '홈 열기', 'AUTO', 'x', 1000, 'checking', now(), now()), ($1, 1, 'XCR-002', '웹 장바구니', 'AUTO', 'x', 1000, NULL, now(), NULL)`,
       [runId],
     );
+    // 점검 중인 연결은 테스트 실행기가 남긴 progress 파일로 점검할 화면 수를 싣는다 (§3.13 "점검 진행 표시")
+    const 점검중 = (await pool.query<{ id: string; finished_at: Date }>(`SELECT id, finished_at FROM compat_run_case WHERE run_id = $1 AND tc_id = 'XCR-001'`, [runId])).rows[0]!;
+    const 진행곳 = join(폴더, 'runs', String(runId), 점검중.id, 'farm');
+    await mkdir(진행곳, { recursive: true }).then(() => writeFile(join(진행곳, 'ui-check.progress.json'), JSON.stringify({ screens: 146, at: '' })));
+    const 진행 = (await app.inject({ method: 'GET', url: `/api/compat-runs/${runId}` })).json<{ devices: { checking: unknown[] }[] }>();
+    expect(진행.devices[0]?.checking).toEqual([{ tcId: 'XCR-001', screens: 146, since: 점검중.finished_at.toISOString() }]);
     놓음.length = 0;
     놓은번호표.length = 0;
     expect(await 호환성다시켜기()).toBe(1);

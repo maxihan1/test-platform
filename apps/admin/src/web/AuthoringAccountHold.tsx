@@ -1,7 +1,10 @@
-// 작성 상세 「다음 단계」의 계정 없음 칸 — 어느 역할 계정이 없어 어느 요구를 못 썼는지와 넣을 곳 (도메인/작성 §3.6 「★ 역할별 계정」 · 점검 12.4)
+// 작성 상세 「다음 단계」의 계정 없음 칸 — 어느 역할 계정이 없어 어느 요구를 못 썼는지와 넣을 곳 (도메인/작성 §3.6 「★ 역할별 계정」 · 점검 12.4) · 가이드에 준비 경로가 없어 못 쓴 요구 칸
 
+import { 준비묶음 } from '../prd/heldText.js';
 import { 일 } from './authoringTodoParts.js';
+import { use지금앱 } from './Head.js';
 import { use말 } from './i18n.js';
+import { 종류 } from './kind.js';
 import { prdApi, type PrdHeld } from './prdApi.js';
 import { PRD항목주소 } from './route.js';
 import { useAsync } from './ui.js';
@@ -54,6 +57,39 @@ export function 계정없음일({ service, 표, 수, 운영자 }: { service: str
       ) : (
         <p className="hint">{역할 === '' ? t('관리자에게 계정 등록을 요청하세요') : t('관리자에게 {역할} 계정 등록을 요청하세요', { 역할 })}</p>
       )}
+    </일>
+  );
+}
+
+/**
+ * [다음 단계]의 준비 경로 없음 칸. 수는 이 실행 셈이고 상태 묶음은 [PRD 관리] 카드가 읽는 애플리케이션 지금 값이다(계정 칸과 같은 이유).
+ * 가이드를 저장하면 이어 작성은 [PRD 관리] 카드가 맡는다
+ */
+export function 준비없음일({ service, 표, 수 }: { service: string; 표: string; 수: number }) {
+  const t = use말();
+  const { 가이드 } = 종류(use지금앱()?.kind);
+  const 지금 = useAsync<PrdHeld>(() => prdApi.now(service).then((p) => p.held), [service]);
+  const 묶음 = 지금.data === null ? [] : 준비묶음(지금.data.prep.reqs);
+  return (
+    <일
+      표={표}
+      제목={t('준비 경로가 없어 못 쓴 요구사항 {수}건', { 수 })}
+      설명={t('{가이드}에 아래 상태를 만드는 방법(API · 관리 명령)을 적고 저장하면 이 요구사항만 이어 작성합니다', { 가이드: t(가이드) })}
+    >
+      {지금.error === null ? null : <p className="hint">{지금.error}</p>}
+      {묶음.length === 0 ? null : (
+        <ul className="prd-prep-needs">
+          {묶음.map((x) => (
+            <li key={x.상태}>
+              <span className="prd-prep-need">{x.상태}</span>
+              <span className="prd-prep-count">{t('{건수}건', { 건수: x.번호들.length })}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <a className="btn ghost" href="#/prd/guide">
+        {t('{가이드} 열기', { 가이드: t(가이드) })}
+      </a>
     </일>
   );
 }

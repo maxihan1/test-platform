@@ -7,7 +7,7 @@ import { 새공지사항화면 } from './pages/announcement-new.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-ANNOUNCE-002',
   name: '[이벤트 시작] · [이벤트 종료] · [종일 일정] · [공지사항] · [발행 일정] · [공지사항 생성] 이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

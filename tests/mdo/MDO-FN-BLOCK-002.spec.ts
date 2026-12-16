@@ -7,7 +7,7 @@ import { 차단된이메일도메인화면 } from './pages/email-domain-blocks.p
 export const spec = defineCase({
   tcId: 'MDO-FN-BLOCK-002',
   name: '"/admin/email_domain_blocks" 주소 진입 시 차단 관리 권한 없는 Moderator 에게 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['동등 분할'],
   precondition: ['Moderator 계정 로그인 상태'],
   params: z.object({

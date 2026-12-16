@@ -87,7 +87,7 @@ export function 실패카드({
             {c.autoFix == null ? <Verdict status="FAIL" /> : <span className="fix-tag">{t('수정 후 Pass')}</span>}
             {c.autoFixing == null ? null : (c.autoFixing.state === 'FAILED' || c.autoFixing.state === 'GAVE_UP') ? (
               <span className="fix-tag">{t('자동 수정 실패')}</span>
-            ) : c.autoFixing.state === 'FIXING' || c.autoFixing.state === 'WAIT_MERGE' || c.autoFixing.state === 'RERUNNING' ? (
+            ) : c.autoFixing.state === 'QUEUED' || c.autoFixing.state === 'FIXING' || c.autoFixing.state === 'WAIT_MERGE' || c.autoFixing.state === 'RERUNNING' ? (
               <span className="fix-tag">{t('자동 수정 중')}</span>
             ) : null}
             <span className="mono fc-tc">{c.tcId}</span>

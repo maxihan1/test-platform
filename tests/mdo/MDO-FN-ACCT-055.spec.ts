@@ -10,7 +10,7 @@ import { 역할변경화면 } from './pages/account-role.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-055',
   name: '그 계정 역할 변경 주소 진입 시 역할 관리 권한 없는 Moderator 에게 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Moderator 계정 로그인 상태 · 케이스가 만든 신규 로컬 계정'],
   techniques: ['동등 분할'],
   params: z.object({

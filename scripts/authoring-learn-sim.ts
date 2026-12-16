@@ -11,8 +11,8 @@ import { 격자걷기, 근거틀림, 못심는곳빼기, 빌드글, 세계넣기
 import { 자리열쇠, 지도명령 } from './authoring-game-nav-file.js';
 import { 어긋남글, 지속초, 판값들 } from './authoring-game-sim-compare.js';
 import { 줄맞춘입력 } from './authoring-game-sim-fit.js';
-import { type 기대, type 볼값, type 값기록, type 판기록, 계산머리, 이어진조각, 판기록들 } from './authoring-learn-check.js';
-import { 결과읽기, 계획곳, 곳셈, 곳줄들, 못닿고짐, 시뮬불가읽기, 판결과 } from './authoring-learn-play.js';
+import { type 기대, type 볼값, type 값기록, type 판기록, 계산머리, 판기록들 } from './authoring-learn-check.js';
+import { 계획곳, 곳셈, 곳줄들, 못닿고짐, 시뮬불가읽기 } from './authoring-learn-play.js';
 import { 값근거보기, 맵복사, 빌드값글, 자료근거판단 } from './authoring-game-sim-sources.js';
 
 export { 기대여유 };
@@ -79,7 +79,7 @@ const 깬판수 = (줄들: readonly 줄[], 자료: string, 곳: string): number 
 export function 시뮬막기(...a: Parameters<typeof 시뮬막기안>): ReturnType<typeof 시뮬막기안> {
   return 세계오류면(() => 시뮬막기안(...a), (글) => ({ 막음: 글 }));
 }
-function 시뮬막기안(계획: { 곳?: string; 쓸것?: readonly string[]; 볼값: readonly 볼값[] }, 줄들: readonly 줄[], 자료: string, 기록들: readonly 판기록[], 이어판 = false, 상한없음 = false): { 막음: string } | { 기대: 기대[]; 따라갈: 따라갈 } | null {
+function 시뮬막기안(계획: { 곳?: string; 쓸것?: readonly string[]; 볼값: readonly 볼값[] }, 줄들: readonly 줄[], 자료: string, 기록들: readonly 판기록[], 이어판 = false): { 막음: string } | { 기대: 기대[]; 따라갈: 따라갈 } | null {
   // 이기는 안 없음 · 앞 판 재현 어긋남 · 다시 돌리니 짐은 막지 않고 맞추기 판의 이유로 모은다 — 아래 검사를 다 지나고 맞추기 판이 남았으면 연다
   let 맞출까닭: string | null = null;
   if (계획.곳 === undefined) return null;
@@ -87,7 +87,7 @@ function 시뮬막기안(계획: { 곳?: string; 쓸것?: readonly string[]; 볼
   const 곳줄 = 곳줄들(줄들).find((x) => x.key === 곳);
   if (!시뮬필요(곳줄)) return null;
   const s = (계획.쓸것 ?? []).filter((k) => k.startsWith(계산머리)).map((k) => 시뮬줄읽기(줄들.find((x) => x.key === k && x.learned !== null))).find((x): x is 시뮬줄 => x !== null && x.곳 === 곳);
-  if (s === undefined) return { 막음: `${상한없음 ? `(${펀QA안내}) ` : ''}${곳} 은 판을 돌기 전에 시뮬레이션으로 이기는 안이 있어야 한다 — 값 파일 · 판에서 잰 값(없으면 빌드 데이터) · 맵으로 값마다 근거들을 달아 입력(계산: 시뮬)을 \`${자료}/game-calc/<이름>.json\` 에 쓰고 \`npx tsx scripts/authoring-game-calc.ts <파일>\` 로 돌려 찍힌 CALC 줄(data.곳 이 이 곳)을 적고 계획 data.쓸것 에 넣는다. 정책 · 문턱 후보를 바꿔도 이기는 안이 없으면 그 STAGE 에 data.시뮬불가 를 적는다 — 그래도 그 곳을 한 번도 안 해 봤으면 진 계산 줄을 쓸것에 넣어 맞추기 판으로 한 번은 실제로 해 본다(시뮬이 틀렸으면 판이 아니고는 고칠 자료가 안 들어온다)` };
+  if (s === undefined) return { 막음: `${곳} 은 판을 돌기 전에 시뮬레이션으로 이기는 안이 있어야 한다 — 값 파일 · 판에서 잰 값(없으면 빌드 데이터) · 맵으로 값마다 근거들을 달아 입력(계산: 시뮬)을 \`${자료}/game-calc/<이름>.json\` 에 쓰고 \`npx tsx scripts/authoring-game-calc.ts <파일>\` 로 돌려 찍힌 CALC 줄(data.곳 이 이 곳)을 적고 계획 data.쓸것 에 넣는다. 정책 · 문턱 후보를 바꿔도 이기는 안이 없으면 그 STAGE 에 data.시뮬불가 를 적는다 — 그래도 그 곳을 한 번도 안 해 봤으면 진 계산 줄을 쓸것에 넣어 맞추기 판으로 한 번은 실제로 해 본다(시뮬이 틀렸으면 판이 아니고는 고칠 자료가 안 들어온다)` };
   let 깬 = 0;
   if (!s.결과.이김) {
     깬 = 깬판수(줄들, 자료, 곳);
@@ -168,30 +168,14 @@ function 시뮬막기안(계획: { 곳?: string; 쓸것?: readonly string[]; 볼
   if (맞출까닭 === null) return { 기대: 기대들, 따라갈: { 모델: 잰m, 정책, 버금, 걷기, ...(길 === undefined ? {} : { 길 }) } };
   // 맞추기 판 — 이길 순서가 아니라 재현 · 숫자 맞추기에 쓸 자료를 모으는 판이다. 계산이 못 이기면 판을 못 돌고 판을 안 돌면 계산을 못 맞춘다(2026-11-28 16104 · 16105 세션이 「다음 판을 못 돈다」며 스스로 끝났다)
   const 쓴 = 맞추기판수(줄들, 기록들, 곳);
-  // fun QA 에서는 학습 · 측정 모두 맞추기 판 상한을 안 건다(학습은 클리어 · 점수 무향상으로만 닫힌다 · #16185) — 시뮬불가 곳이 2판에서 막혀 측정 3회를 못 채웠다(2026-12-05 #16175 · 사용자 "지표 잴 때는 상한이 없어야")
-  // 상한없음이어도 결과가 안 읽힌 맞추기 판이 상한에 닿으면 막는다 — 결과 자리를 잘못 읽으면 측정 횟수가 안 늘어 판이 끝없이 돈다
-  const 결과없음 = 상한없음 ? 결과없는맞추기(줄들, 기록들, 곳) : 0;
-  if (!이어판 && 상한없음 && 결과없음 >= 맞추기판상한) return { 막음: `${곳} 은 맞추기 판 ${결과없음}판이 끝났는데 결과(data.결과)가 깸 · 짐으로 안 읽혔다 — 측정 횟수가 안 늘어 더 돌지 않는다. 그 STAGE data.결과 { 주소, 칸?, 깸, 짐 } 이 판이 끝난 순간 읽히는 자리인지 고친 뒤 놀이시작을 다시 적는다` };
-  if (!이어판 && !상한없음 && 쓴 >= 맞추기판상한) return { 막음: 깬 > 0
+  if (!이어판 && 쓴 >= 맞추기판상한) return { 막음: 깬 > 0
     ? `${맞출까닭} · 맞추기 판 ${맞추기판상한}판을 다 썼다 — 판에서 깬 곳이라 시뮬불가로 닫지 않는다. 맞추기 판 기록으로 재현 · 숫자 맞추기를 해 값 · 세계 코드를 고쳐 다시 계산한다`
     : `${맞출까닭} · 맞추기 판 ${맞추기판상한}판을 다 썼다 — 그래도 재현이 안 맞으면 그 STAGE data.시뮬불가 에 재현안맞음: "<판 기록 이름>" 을 달아 닫고, 재현은 맞는데 이기는 안이 없으면 data.시뮬불가 로 닫고 다음 맵으로 간다` };
-  // fun QA 는 맞추기 판 이유에 섞인 "시뮬불가로 닫고 다음 맵으로" 를 따르면 학습이 안 닫힌 채 스테이지를 떠난다(#16185)
-  return { 기대: 기대들, 따라갈: { 모델: 잰m, 정책, 버금, 걷기, ...(길 === undefined ? {} : { 길 }), 맞추기판: 상한없음 ? `${맞출까닭} (${펀QA안내})` : 맞출까닭 } };
-}
-
-/** 끝까지 간(판 중간 멈춤이 아닌) 맞추기 판 가운데 결과가 깸 · 짐으로 안 읽힌 수 — 결과 칸이 없는 곳은 0 */
-function 결과없는맞추기(줄들: readonly 줄[], 기록들: readonly 판기록[], 곳: string): number {
-  const 결 = 결과읽기(칸(곳줄들(줄들).find((x) => x.key === 곳)));
-  if (결 === null || typeof 결 === 'string') return 0;
-  // 시간 한도로 끊겨 이어 부른 앞 조각은 이어 부른 조각과 한 판이다
-  const 이어진 = 이어진조각(기록들);
-  return 기록들.filter((r) => r.값기록 !== undefined && r.멈춤 === undefined && r.치트 !== true && !이어진.has(r.이름) && 계획곳(줄들, r.값기록.계획) === 곳 && typeof 객체(r.따라감).맞추기판 === 'string' && 판결과(r, 결) === null).length;
+  return { 기대: 기대들, 따라갈: { 모델: 잰m, 정책, 버금, 걷기, ...(길 === undefined ? {} : { 길 }), 맞추기판: 맞출까닭 } };
 }
 
 /** 곳마다 맞추기 판 상한(첫 값) — 맞추기 판은 곳마다의 10판 상한에 안 센다 */
 export const 맞추기판상한 = 2;
-/** fun QA 게이트 안내 — 학습은 클리어 · 점수 무향상으로만 닫힌다(authoring-funqa-learn) */
-export const 펀QA안내 = 'fun QA 에서는 시뮬불가 · 재현안맞음을 적어도 학습이 닫히지 않는다. 다음 맵으로 가지 말고 틀린 가정 하나를 고쳐 같은 스테이지를 다시 플레이한다';
 /** 그 곳을 계획으로 돈 맞추기 판 수 — 이어 부른 조각은 한 판으로 센다 */
 export const 맞추기판수 = (줄들: readonly 줄[], 기록들: readonly 판기록[], 곳: string): number =>
   기록들.filter((r) => r.값기록 !== undefined && 계획곳(줄들, r.값기록.계획) === 곳 && typeof 객체(r.따라감).맞추기판 === 'string' && 객체(r.따라감).이어 === undefined).length;

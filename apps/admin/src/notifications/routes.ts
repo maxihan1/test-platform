@@ -25,7 +25,7 @@ export default async function notificationRoutes(app: FastifyInstance): Promise<
     const 읽는프로젝트 = [...new Set((나?.services ?? []).filter((s) => 칸이되나(s.permissions.runs, 'read')).map((s) => s.projectId))];
     const [본, approvals, reserveFails] = await Promise.all([
       알림(읽기되는서비스(req, 'runs'), 읽기되는서비스(req, 'authoring')),
-      승인전알림(나?.username ?? '', 승인할곳),
+      승인전알림(승인할곳),
       예약실패알림(읽는프로젝트),
     ]);
     return { ...본, approvals, reserveFails };

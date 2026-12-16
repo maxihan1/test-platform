@@ -96,6 +96,7 @@ export const 오류영어: Record<string, string> = {
   '원본 요청이 삭제됐거나 아직 준비 중입니다. 화면을 새로고침합니다': 'The original request was deleted or is still being prepared. Refresh the page',
   // 케이스 고치기 (도메인/작성 §3.6 「★ 케이스 고치기」)
   '수정할 내용을 받을 수 없는 케이스나 칸이 있습니다': 'A case or field cannot take this change',
+  '다시 쓸 수 없는 케이스가 있습니다. 이 애플리케이션의 케이스가 아니거나 스캔에서 빠졌습니다': 'Some cases cannot be rewritten. They are not in this application or were dropped by the scan',
   '같은 케이스나 같은 프로시저를 수정하는 요청이 이미 열려 있습니다. 그 요청을 반영하거나 삭제한 뒤 다시 요청합니다':
     'Another open request already changes the same case or procedure. Merge or discard it, then request again',
   // 반영 때 겹침 (도메인/작성 §3.6 「★ 반영 때 겹침 검사」)
@@ -134,6 +135,7 @@ export const 오류영어: Record<string, string> = {
   '텍스트를 가져올 수 없는 파일입니다. 파일 이름을 눌러 다운로드합니다': 'This file has no readable text. Click the file name to download it',
   '반영하지 않은 테스트 작성 요청이 있습니다. 그 요청을 반영하거나 삭제한 뒤에 할 수 있습니다':
     'An authoring request is not merged yet. Merge or discard it first',
+  '남은 Fail 케이스가 없습니다': 'No remaining Fail cases',
   '그 사이 변경된 것이 있습니다. 화면을 다시 불러온 뒤 다시 합니다': 'Something changed in the meantime. Reload the page and try again',
   '선택한 값으로 진행할 수 없습니다. 그 항목을 다시 선택합니다': 'Cannot run with that choice. Choose that item again',
   'API 애플리케이션이 아닙니다': 'Not an API application',

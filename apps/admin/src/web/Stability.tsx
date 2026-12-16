@@ -11,7 +11,7 @@ import { 오류목록판 } from './StabilityErrors.js';
 import { 요약판 } from './StabilitySummary.js';
 import { 추이판 } from './StabilityTrend.js';
 import { 날글자 } from './stabilityView.js';
-import { Failed, Loading, useAsync } from './ui.js';
+import { Failed, Loading, 빈화면, useAsync } from './ui.js';
 
 type 말 = ReturnType<typeof use말>;
 
@@ -87,10 +87,15 @@ export function Stability({ service, run, days }: { service: ServiceRow; run: nu
       ) : data === null ? (
         <Loading />
       ) : data.run === null ? (
-        <section className="stab-panel stab-empty">
-          <p className="stab-headline">{t('정기 실행 기록이 없습니다')}</p>
-          <p className="stab-faint">{t('정기 실행 메뉴에서 안정화 기준 세트를 정하면 매일 집계합니다')}</p>
-        </section>
+        <빈화면
+          제목={t('정기 실행 기록이 없습니다')}
+          설명={t('정기 실행 메뉴에서 안정화 기준 세트를 정하면 매일 집계합니다')}
+          행동={
+            <a className="btn" href="#/sched">
+              {t('정기 실행으로')}
+            </a>
+          }
+        />
       ) : (
         <>
           <요약판 요약={data.summary} run={data.run} tz={data.schedule?.tz} />

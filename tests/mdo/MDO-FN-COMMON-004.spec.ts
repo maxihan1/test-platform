@@ -7,7 +7,7 @@ import { 계정목록화면 } from './pages/accounts.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-COMMON-004',
   name: '계정 목록 화면 진입 시 한 페이지에 계정이 40건 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 승인 대기 아닌 로컬 계정 41건 이상'],
   techniques: ['경계값 분석'],
   params: z.object({

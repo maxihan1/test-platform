@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 비밀번호들 } from './authoring-accounts.js';
-import { 첫빈디바이스 } from './authoring-phone-farm.js';
+import { 주디바이스 } from './authoring-phone-farm.js';
 import { 등록할줄, 만든계정가리기, 만든계정등록, 작성디바이스글 } from './authoring-role-accounts.js';
 
 let 폴더들: string[] = [];
@@ -76,16 +76,51 @@ describe('만든계정등록 — 끝내기 전에 role-accounts 로 등록하고
   });
 });
 
-describe('첫빈디바이스 — AI 가 한 대로 쥘 디바이스는 고른 것 가운데 빈 첫 대', () => {
-  const 팜 = (빈것: string[] | null) => ({
-    부르기: (async () => (빈것 === null ? new Response('', { status: 500 }) : new Response(JSON.stringify({ value: { devices: 빈것.map((serial) => ({ serial, state: 'IDLE' })) } }), { status: 200 }))) as unknown as typeof fetch,
-    주소: 'http://farm.test',
+describe('주디바이스 — AI 가 한 대로 쥘 디바이스는 맨 처음 고른 주 디바이스 (작성 §3.6 "주 디바이스와 서브 디바이스")', () => {
+  // 부를 때마다 빈 목록을 차례로 돌려준다. 마지막 것은 계속 쓴다. null 은 목록을 못 읽음
+  const 팜 = (...빈것들: (string[] | null)[]) => {
+    let i = 0;
+    return {
+      부르기: (async () => {
+        const 빈것 = 빈것들[Math.min(i++, 빈것들.length - 1)]!;
+        return 빈것 === null ? new Response('', { status: 500 }) : new Response(JSON.stringify({ value: { devices: 빈것.map((serial) => ({ serial, state: 'IDLE' })) } }), { status: 200 });
+      }) as unknown as typeof fetch,
+      주소: 'http://farm.test',
+    };
+  };
+  const 시계 = () => {
+    const c = { t: 0, 쉰: 0 };
+    return { c, 지금: () => c.t, 쉬기: async (ms: number) => void ((c.t += ms), c.쉰++) };
+  };
+
+  it('안 골랐으면 null, 주가 비어 있거나 한 대만 골랐으면 기다리지 않고 주 — 앞쪽 서브가 비어 있어도 주다', async () => {
+    expect(await 주디바이스(팜(['A']), [], undefined)).toBeNull();
+    const s = 시계();
+    expect(await 주디바이스(팜(['B', 'A']), ['A', 'B'], undefined, s)).toEqual({ 폰: 'A', 전환: false });
+    expect(s.c.쉰).toBe(0);
+    expect(await 주디바이스(팜(['B']), ['A'], undefined, s)).toEqual({ 폰: 'A', 전환: false });
+    expect(s.c.쉰).toBe(0);
   });
 
-  it('안 골랐으면 null, 빈 것이 있으면 고른 차례의 첫 빈 대, 다 바쁘거나 목록을 못 읽으면 고른 첫 대', async () => {
-    expect(await 첫빈디바이스(팜(['A']), [], undefined)).toBeNull();
-    expect(await 첫빈디바이스(팜(['C', 'B']), ['A', 'B', 'C'], undefined)).toBe('B');
-    expect(await 첫빈디바이스(팜([]), ['A', 'B'], undefined)).toBe('A');
-    expect(await 첫빈디바이스(팜(null), ['A', 'B'], undefined)).toBe('A');
+  it('주가 바쁘다가 10분 안에 비면 주 — 서브로 전환하지 않는다', async () => {
+    const s = 시계();
+    expect(await 주디바이스(팜(['B'], ['B'], ['A', 'B']), ['A', 'B'], undefined, s)).toEqual({ 폰: 'A', 전환: false });
+    expect(s.c.쉰).toBe(2);
+  });
+
+  it('주가 10분 내내 바쁘면 고른 차례의 다음 빈 서브로 전환한다', async () => {
+    const s = 시계();
+    expect(await 주디바이스(팜(['C', 'B']), ['A', 'B', 'C'], undefined, s)).toEqual({ 폰: 'B', 전환: true });
+    expect(s.c.t).toBeGreaterThanOrEqual(10 * 60_000);
+  });
+
+  it('빈 서브도 없거나 처음부터 목록을 못 읽거나 중단했으면 주 — 고른 것 밖은 잡지 않는다', async () => {
+    expect(await 주디바이스(팜([]), ['A', 'B'], undefined, 시계())).toEqual({ 폰: 'A', 전환: false });
+    expect(await 주디바이스(팜(null), ['A', 'B'], undefined, 시계())).toEqual({ 폰: 'A', 전환: false });
+    // 기다리는 도중 한 번 못 읽은 것(VISION 재시작)은 계속 기다린다
+    expect(await 주디바이스(팜(['B'], null, ['B']), ['A', 'B'], undefined, 시계())).toEqual({ 폰: 'B', 전환: true });
+    const s = 시계();
+    expect(await 주디바이스(팜(['B']), ['A', 'B'], undefined, { ...s, 그만: () => true })).toEqual({ 폰: 'A', 전환: false });
+    expect(s.c.쉰).toBe(0);
   });
 });

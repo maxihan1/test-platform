@@ -25,6 +25,13 @@ interface Props {
   서비스바꿈: (접두사: string) => void;
 }
 
+/** 애플리케이션마다 몇 건인지. 많은 것 먼저. 같으면 서버가 준 차례(새것 먼저) */
+function 앱별수(approvals: readonly NoticeApproval[]): string[] {
+  const 수 = new Map<string, number>();
+  for (const a of approvals) 수.set(a.serviceName, (수.get(a.serviceName) ?? 0) + 1);
+  return [...수].sort((x, y) => y[1] - x[1]).map(([이름, n]) => `${이름} ${String(n)}`);
+}
+
 export function NoticeDrawer({ recent, approvals, reserveFails, 읽음, 지금, onClose, on읽음, 서비스바꿈 }: Props) {
   const t = use말();
   const 언어 = use언어();
@@ -58,6 +65,34 @@ export function NoticeDrawer({ recent, approvals, reserveFails, 읽음, 지금, 
     ['unread', t('안 읽음 {수}', { 수: 안읽음 })],
   ];
 
+  // 승인 전 리포트 한 줄. 묶음을 펼치면 이 줄들이 선다
+  const 승인줄그리기 = (a: NoticeApproval) => {
+        const 줄 = 승인줄만들기(a, 언어);
+        return (
+          <li key={줄.열쇠} className={읽음.has(줄.열쇠) ? 'nt-item' : 'nt-item unread'}>
+            <a
+              className="nt-item-link"
+              href={줄.열기}
+              onClick={() => {
+                // 리포트 화면의 머리 · 목록으로 돌아가기는 사이드바 애플리케이션을 따른다. 그 리포트의 애플리케이션으로 맞춘다
+                서비스바꿈(a.prefix);
+                on읽음([줄.열쇠]);
+                onClose();
+              }}
+            >
+              <span className="nt-dot" aria-hidden="true" />
+              <span className="nt-item-body">
+                <span className="nt-item-title">{줄.머리}</span>
+                <span className="nt-item-sub">{줄.서비스}</span>
+              </span>
+              <time className="nt-item-time" dateTime={줄.갱신때}>
+                {상대시각(줄.갱신때, 지금, 언어)}
+              </time>
+            </a>
+          </li>
+        );
+  };
+
   return (
     <aside className="nt-drawer" id="nt-drawer" aria-label={t('알림')} style={휴대폰 ? 끌기.판 : undefined}>
       {휴대폰 ? <손잡이 끌기={끌기} /> : null}
@@ -83,32 +118,26 @@ export function NoticeDrawer({ recent, approvals, reserveFails, 읽음, 지금, 
         <p className="nt-empty">{recent.length + approvals.length + reserveFails.length === 0 ? t('최근 7일 동안 종료된 실행과 작성이 없습니다') : t('조건에 맞는 알림이 없습니다')}</p>
       ) : (
         <ul className="nt-list">
-          {승인목록.map((a) => {
-            const 줄 = 승인줄만들기(a, 언어);
-            return (
-              <li key={줄.열쇠} className={읽음.has(줄.열쇠) ? 'nt-item' : 'nt-item unread'}>
-                <a
-                  className="nt-item-link"
-                  href={줄.열기}
-                  onClick={() => {
-                    // 리포트 화면의 머리 · 목록으로 돌아가기는 사이드바 애플리케이션을 따른다 — 그 리포트의 애플리케이션으로 맞춘다
-                    서비스바꿈(a.prefix);
-                    on읽음([줄.열쇠]);
-                    onClose();
-                  }}
-                >
+          {승인목록.length === 0 ? null : 승인목록.length === 1 ? (
+            승인줄그리기(승인목록[0])
+          ) : (
+            // 승인 전 리포트가 여럿이면 한 줄로 묶는다. 빌드 · 성능 실행마다 한 줄씩 쌓여 끝난 실행 · 작성 소식이 50줄 아래로 밀렸다
+            <li className={승인목록.some((a) => !읽음.has(승인열쇠(a))) ? 'nt-item nt-group unread' : 'nt-item nt-group'}>
+              <details>
+                <summary className="nt-item-link">
                   <span className="nt-dot" aria-hidden="true" />
                   <span className="nt-item-body">
-                    <span className="nt-item-title">{줄.머리}</span>
-                    <span className="nt-item-sub">{줄.서비스}</span>
+                    <span className="nt-item-title">{t('승인 전 QA 리포트 {수}건', { 수: 승인목록.length })}</span>
+                    <span className="nt-item-sub">{앱별수(승인목록).join(' · ')}</span>
                   </span>
-                  <time className="nt-item-time" dateTime={줄.갱신때}>
-                    {상대시각(줄.갱신때, 지금, 언어)}
-                  </time>
-                </a>
-              </li>
-            );
-          })}
+                  <span className="nt-group-caret" aria-hidden="true">
+                    ▸
+                  </span>
+                </summary>
+                <ul className="nt-sublist">{승인목록.map(승인줄그리기)}</ul>
+              </details>
+            </li>
+          )}
           {예약목록.map((r) => {
             const 줄 = 예약실패줄만들기(r, 언어);
             return (

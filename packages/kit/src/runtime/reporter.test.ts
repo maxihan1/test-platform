@@ -8,11 +8,12 @@ import type { TestCase, TestResult } from '@playwright/test/reporter';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { runDir } from './artifacts.js';
-import { DEVICE2_ATTACHMENT, DEVICE_ATTACHMENT, GAME_ATTACHMENT, PROGRESS_MARKER, RESULT_MARKER, STEP_ATTACHMENT } from './protocol.js';
+import { DEVICE2_ATTACHMENT, DEVICE_ATTACHMENT, GAME_ATTACHMENT, GAME_LAUNCHED_ATTACHMENT, PROGRESS_MARKER, RESULT_MARKER, STEP_ATTACHMENT } from './protocol.js';
 import PlatformReporter, {
   DEVICE_ATTACHMENT as REPORTER_DEVICE,
   DEVICE2_ATTACHMENT as REPORTER_DEVICE2,
   GAME_ATTACHMENT as REPORTER_GAME,
+  GAME_LAUNCHED_ATTACHMENT as REPORTER_GAME_LAUNCHED,
   moveTrace,
   RESULT_MARKER as REPORTER_MARKER,
   STEP_ATTACHMENT as REPORTER_ATTACHMENT,
@@ -26,6 +27,7 @@ describe('리포터가 들고 있는 표시자', () => {
     expect(REPORTER_DEVICE).toBe(DEVICE_ATTACHMENT);
     expect(REPORTER_DEVICE2).toBe(DEVICE2_ATTACHMENT);
     expect(REPORTER_GAME).toBe(GAME_ATTACHMENT);
+    expect(REPORTER_GAME_LAUNCHED).toBe(GAME_LAUNCHED_ATTACHMENT);
   });
 });
 
@@ -192,6 +194,11 @@ describe('결과 줄의 기기 정보 (APP-F1-05)', () => {
   it('기기 첨부가 깨졌으면 device 만 빼고 결과 줄은 낸다', () => {
     vi.spyOn(process.stderr, 'write').mockReturnValue(true);
     expect('device' in 끝줄([{ name: DEVICE_ATTACHMENT, contentType: 'application/json', body: Buffer.from('{깨짐') }])).toBe(false);
+  });
+
+  it('게임을 다시 띄운 첨부가 있으면 gameLaunched: true 를 싣고, 없으면 키가 없다', () => {
+    expect(끝줄([{ name: GAME_LAUNCHED_ATTACHMENT, contentType: 'text/plain', body: Buffer.from('true') }]).gameLaunched).toBe(true);
+    expect('gameLaunched' in 끝줄([])).toBe(false);
   });
 
   it('없으면 device 칸이 없다 — 브라우저 항목', () => {

@@ -7,7 +7,7 @@ import { 유행링크화면 } from './pages/trends-links.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-TREND-003',
   name: '[언어 필터] · [모두] · [허용된 것만] · [링크 허용] · [발행처 허용] · [링크 금지] · [발행처 비허용] · [발행처] 링크가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

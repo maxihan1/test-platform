@@ -23,6 +23,7 @@ test(spec, async ({ page, params }) => {
   const 화면 = new 작성화면(page);
   const 글화면 = new 글보기화면(page);
   const 머리 = 'MDW-FN-COMPOSE-046 둘째 글';
+  const 다시표시안함 = 화면.창문구('이 메시지를 다시 표시하지 않음');
   let 남: 다른계정글 | undefined;
 
   try {
@@ -40,12 +41,12 @@ test(spec, async ({ page, params }) => {
       await 화면.공개범위바꾸기('팔로워');
       await 화면.쓰기('MDW-FN-COMPOSE-046 첫 인용');
       await 화면.게시누르기();
-      const 떴다 = await 화면.다시표시안함.waitFor({ timeout: 10_000 }).then(() => true, () => false);
+      const 떴다 = await 다시표시안함.waitFor({ timeout: 10_000 }).then(() => true, () => false);
       await verify('공유 확인 창이 노출된다', 떴다, true, { blocker: true });
     });
 
     await test.step('확인 창에서 [이 메시지를 다시 표시하지 않음] 체크 후 [게시] 선택 뒤 같은 인용 다시 게시', async () => {
-      await 화면.다시표시안함체크();
+      await 다시표시안함.click();
       await 화면.창게시누르기();
       await 화면.알림('게시하였습니다.').waitFor({ timeout: 10_000 });
       await 글화면.부스트메뉴열기();

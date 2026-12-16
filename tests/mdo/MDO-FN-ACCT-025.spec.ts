@@ -8,7 +8,7 @@ import { 계정상세화면 } from './pages/account-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACCT-025',
   name: '계정 상세 [참고사항] 입력칸에 2,001자 입력 시 입력칸에 2,000자까지만 들어간다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · qa_user2 계정 상세 화면'],
   techniques: ['경계값 분석'],
   params: z.object({

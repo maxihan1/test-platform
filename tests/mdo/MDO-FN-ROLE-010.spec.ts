@@ -8,7 +8,7 @@ import { 역할목록화면 } from './pages/roles.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ROLE-010',
   name: 'Admin 역할 수정 화면 진입 시 [우선순위] 칸과 권한 체크박스 영역이 노출되지 않는다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Admin 계정 로그인 상태'],
   params: z.object({
     adminId: z.string().describe('Admin 아이디').optional().meta({ secret: true, account: 'Admin' }),

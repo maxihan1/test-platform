@@ -282,6 +282,14 @@ describe('맨 위 다섯 칸', () => {
     expect(칸들.textContent).toContain('부하 테스트 기록 없음');
     expect(within(칸들).getAllByText('—')).toHaveLength(2);
   });
+
+  it('최근 실행 결과가 전부 Not tested 면 0.0% 로 보인다. 통과율 분모에 Not tested 가 든다', async () => {
+    읽기를(응답({ project: 요약({ apps: [앱하나(1, 'ZDA 결제', 'SCREEN', { last: 건(0, 0, 395) })] }) }));
+    render(<Dashboard 서비스열기={() => {}} {...기본재료} />);
+    const 칸들 = await screen.findByRole('region', { name: '프로젝트 요약' });
+    const 칸 = within(칸들).getByText('최근 실행 결과').closest('.dash-stat')!;
+    expect(칸.querySelector('.v .sr-only')?.textContent).toBe('0.0');
+  });
 });
 
 describe('요구사항 추적 · 테스트 케이스', () => {
@@ -462,7 +470,7 @@ describe('비어 있을 때', () => {
 
   it('케이스가 없어도 fun QA 리포트가 있으면 안내 대신 칸을 보인다', async () => {
     const 빈것 = 빈응답();
-    const 리포트 = { requestId: 16054, buildNo: '59', finishedAt: '2026-11-26T03:00:00.000Z', summary: '두 맵 모두 클리어하지 못했어요', stages: [{ name: '첫 맵', plays: 12, cleared: 0 }], plays: 12, items: 3 };
+    const 리포트 = { requestId: 16054, buildNo: '59', finishedAt: '2026-11-26T03:00:00.000Z', summary: '두 맵 모두 클리어하지 못했어요', stages: [{ key: 's1', name: '첫 맵', plays: 12, cleared: 0 }], plays: 12, items: 3, basis: 'map' as const };
     읽기를({ ...빈것, project: { ...빈것.project, funQa: [{ serviceId: 1, name: 'ZDA 결제', report: 리포트 }] } });
     render(<Dashboard 서비스열기={() => {}} {...기본재료} />);
     expect(await screen.findByRole('heading', { name: 'fun QA' })).toBeTruthy();

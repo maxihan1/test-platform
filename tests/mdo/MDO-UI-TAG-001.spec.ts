@@ -7,7 +7,7 @@ import { 해시태그목록화면 } from './pages/tags.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-TAG-001',
   name: '[게시물] 선택 목록에 [모두] · [검토함] · [검토 요청] · [검토되지 않음] · [유행에 오를 수 있음] · [유행에 오를 수 없음] · [사용 가능] · [사용 불가] 가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

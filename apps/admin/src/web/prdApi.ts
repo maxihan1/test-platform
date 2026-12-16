@@ -11,6 +11,8 @@ export interface PrdHeld {
   reqs: Record<string, string[]>;
   roles: { role: string; count: number; registered: boolean }[];
   continueFrom: number | null;
+  /** 가이드에 준비 경로가 없어 못 쓴 요구 — 번호 → 만들 상태. guideSaved 는 그 제외를 적은 작성 뒤에 가이드를 저장했나 */
+  prep: { reqs: Record<string, string>; guideSaved: boolean };
 }
 
 export interface PrdNow {

@@ -52,14 +52,14 @@ describe('부르기깃발읽기', () => {
 });
 
 describe('실행', () => {
-  it('게임플레이(fun QA) 단계에서는 부르지 않는다 — 치트 없이 정상 플레이로 이긴다(2026-12-05 사용자)', async () => {
+  it('게임플레이 단계에서는 부르지 않는다 — 치트 없이 정상 플레이로 이긴다(2026-12-05 사용자 · 결정 47 뒤 fun QA 는 플레이하지 않는다)', async () => {
     const { 자료, 트리 } = 자리만들기();
     writeFileSync(join(자료, 'game-learn.json'), JSON.stringify({ 쓴ms: 0, 세션: 1, 끝: false, 열쇠: [], 단계: '게임플레이' }));
     const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
     const 명령: Record<string, unknown>[] = [];
     expect(await 실행([자료, '--call', '/L|L.Set|true'], 트리, {}, 가짜(명령, () => ({ ok: true })))).toBe(2);
     expect(명령).toEqual([]);
-    expect(String(오류.mock.calls[0]?.[0])).toContain('게임플레이(fun QA) 단계에서는 게임 함수 부르기를 하지 않는다');
+    expect(String(오류.mock.calls[0]?.[0])).toContain('게임플레이 단계에서는 게임 함수 부르기를 하지 않는다');
   });
 
   it('할당한 디바이스가 없으면 부르지 않는다', async () => {

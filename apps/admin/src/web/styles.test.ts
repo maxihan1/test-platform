@@ -85,6 +85,18 @@ describe('화면 토큰 (DESIGN.md)', () => {
     expect(본문).toMatch(/min-height:\s*0/);
   });
 
+  it('모달은 글자색을 직접 쥔다 — 뒤집은 고르기 바 안에서 열려도 제목과 본문이 바탕에 묻히지 않는다', () => {
+    // 확인 창이 .pick-bar(글자색 --bg) 안에서 열려 색을 물려받아 흰 상자 위에 흰 글자가 됐다
+    expect(/\.modal\s*\{[^}]*\bcolor:\s*var\(--ink\)/.exec(css)).not.toBeNull();
+  });
+
+  it('선택 바의 단추 규칙은 바 안에서 여는 확인 창의 단추까지 번지지 않는다', () => {
+    const 바 = readFileSync(new URL('./casePick.css', import.meta.url), 'utf8');
+    // 확인 창이 바의 자식이라 자손 선택자로 쓰면 창 안 [취소] · [닫기] 가 바 글자색으로 옅어졌다
+    expect(바).not.toMatch(/\.pick-bar\s+\.btn/);
+    expect(바).toMatch(/\.pick-bar\s*>\s*\.btn\.ghost\s*\{/);
+  });
+
   it('면은 판 8px 이고, 위에 뜨는 상자만 그림자를 갖고, 행에는 그림자가 없다', () => {
     // 원칙 2 (2026-10-07 새 토큰). 판 모서리는 8px 한 가지다.
     // 어두운 바탕에서는 그림자가 면을 가르지 못해 목록 면은 테두리로 가른다 — 그림자는 다른 화면 위에 뜨는 상자만 쓴다.

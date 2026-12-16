@@ -160,10 +160,16 @@ export const 등급표: Record<string, 표값> = {
   'DELETE /api/authoring/requests/:id/conflicts/:tcId': 작성쓰기,
   // 케이스 고치기 — 결과가 초안 PR 이라 작성 요청과 무게가 같다. 병합은 아래 merges 가 admin 으로 따로 본다 (작성 §3.6 「★ 케이스 고치기」)
   'POST /api/authoring/edits': 작성쓰기,
+  // 기획서대로 다시 쓰기 — 케이스 고치기와 같은 무게. 미리 보기(dryRun)도 같은 통로다 (작성-케이스 "★ 기획서대로 다시 쓰기")
+  'POST /api/authoring/rewrites': 작성쓰기,
+  // 남은 Fail 수정 — 목록은 버튼 표시라 읽기, 세우기는 작성 요청과 같은 무게 (작성-케이스 "남은 Fail 수정")
+  'GET /api/authoring/held-fail': 작성읽기,
+  'POST /api/authoring/held-fail': 작성쓰기,
   // 결정 목록 — 항목마다 더 드는 권한(반영은 admin · 실행 read · write)은 라우트가 본다 (작성 §7 「결정 목록 통로」 · 인증 §7)
   'GET /api/authoring/decisions': 작성읽기,
   // fun QA 리포트 — 목록 · 상세와 같은 작성 read (작성 §7 GET /api/authoring/funqa)
   'GET /api/authoring/funqa': 작성읽기,
+  'GET /api/authoring/funqa/runs': 작성읽기,
   'POST /api/authoring/decisions/run': 작성쓰기,
   'POST /api/authoring/decisions/skip-screen': 작성쓰기,
   // 표준 기획서 — 주소에 authoring 이 없지만 작성 기능이다. 반영 PR 의 병합은 아래 merges 가 admin 으로 따로 본다 (작성 §7 「표준 기획서 통로」)
@@ -223,6 +229,10 @@ export const 등급표: Record<string, 표값> = {
   'GET /api/authoring/requests/:id/game-screen': 작성쓰기,
   // 앱 링크만 다시 받기 — 서명 링크가 2시간이라 작성 동안 에이전트가 30분마다 부른다. 폰은 안 잡는다
   'GET /api/authoring/requests/:id/app-link': 작성쓰기,
+  // 실제 플레이만 하는 fun QA 측정의 원래 리포트와 칸(맵 × 인원)마다 최선 작전 — 작성 에이전트가 부른다 (도메인/작성-통로 §7)
+  'GET /api/authoring/requests/:id/funqa-replay': 작성쓰기,
+  // fun QA 정답지(같은 빌드의 싱크 측정 도구 데이터) — 작성 에이전트 스크립트가 시뮬레이션 뒤에 부른다 (게임-결정 48)
+  'GET /api/authoring/requests/:id/funqa-reference': 작성쓰기,
   // AI 가 만든 계정을 역할 계정으로 등록한다. 작성 에이전트가 끝내기 앞에 부른다. 라우트가 맥 계정 · 집은 쪽 · 도는 중을 다시 본다 (작성 §7 role-accounts)
   'POST /api/authoring/requests/:id/role-accounts': 작성쓰기,
   // 작성 실행 명령이 케이스 실행 직전에 준비 · 잠금을 요청하고 끝나면 푼다. 에이전트가 자식 대신 부른다 (작성-환경.md "작성 중 실행 전 준비" · ARL-F5-01)
@@ -310,7 +320,7 @@ export const 등급표: Record<string, 표값> = {
   'GET /api/qa-reports/:id/file': 실행읽기,
   'GET /api/runs/:runId/qa-report': 실행읽기,
   'GET /api/perf/runs/:id/qa-report': 실행읽기,
-  // 승인은 칸이 아니라 admin 이다. 수행자는 admin 이어도 못 한다 — 라우트가 본다 (도메인/인증 §7 · 리포팅 §3.17 결정 11)
+  // 승인은 칸이 아니라 admin 이다. 수행자도 한다 (도메인/인증 §7 · 리포팅 §3.17 결정 11)
   'POST /api/qa-reports/:id/approve': 'admin',
   'PATCH /api/qa-reports/:id/ai': 실행쓰기,
   // 프로젝트 QA 리포트 — 문은 어딘가의 실행 칸만 보고, 그 프로젝트의 칸은 라우트가 본다(reporting/qaProjectReportRoutes.ts — 정기 실행 세트와 같은 길)
@@ -367,7 +377,7 @@ export const 등급표: Record<string, 표값> = {
 };
 
 /**
- * **에이전트 토큰이 지나갈 수 있는 통로** (SPEC 도메인/인증 §7 「인증 적용 범위」가 정본이다).
+ * **에이전트 토큰이 지나갈 수 있는 통로** (통로 목록은 이 Set 이 정본이다. 발급 · 해시 · 403 규칙은 SPEC 도메인/인증 §7 「인증 적용 범위」).
  *
  * 맥이 실제로 부르는 것만 넣는다 — 접두사(`/api/authoring/`)로 열면 **새 요청 만들기(한도를 쓴다)와
  * 머지까지 열린다** (2026-09-23 계획 검토가 잡았다). 사진 올리기는 맥이 안 불러서 뺐다.
@@ -407,6 +417,8 @@ export const 토큰통로 = new Set([
   'GET /api/authoring/requests/:id/app-screen',
   'GET /api/authoring/requests/:id/game-screen',
   'GET /api/authoring/requests/:id/app-link',
+  'GET /api/authoring/requests/:id/funqa-replay',
+  'GET /api/authoring/requests/:id/funqa-reference',
   'POST /api/authoring/requests/:id/role-accounts',
   'POST /api/authoring/requests/:id/prep',
   'DELETE /api/authoring/requests/:id/prep/:hold',

@@ -2,7 +2,7 @@
 // 자기 author-<뿌리> 에 올리는 껍데기 (도메인/작성 §3.6 「★ 보류 케이스」 반영 · 「★ 반영 때 겹침 검사」). 순서는 작성-케이스.md "main 을 먼저 적용"
 // 판단은 authoring-held-apply · authoring-conflicts-apply 의 순수 함수에 있다. authoring-merge 가 300줄을 넘지 않게 뗐다
 
-import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { 집은것 } from './authoring-rules.js';
@@ -19,19 +19,8 @@ import { main합치기 } from './authoring-main-merge.js';
 import type { 모델 } from './authoring-model.js';
 import { AI부품합치기 } from './authoring-po-merge.js';
 import { 관문tsc인자 } from './authoring-typecheck.js';
-import {
-  type 보류입력,
-  보류남은번호들,
-  보류있나,
-  반영표시,
-  반영푸시인자,
-  새머리판정,
-  실패문장들,
-  실행입력,
-  케이스tcId들,
-  표고치기,
-} from './authoring-held-apply.js';
-import { 보류반영, 절케이스빼기 } from './authoring-held-proc.js';
+import { 보류있나, 반영표시, 반영푸시인자, 사유줄, 새머리판정, 실패문장들, 실행입력 } from './authoring-held-apply.js';
+import { type 쓸것, 계산, 비밀거절, 케이스들 } from './authoring-held-calc.js';
 import { type 실행대상, 세번판정, 채운대상들 } from './authoring-held-run.js';
 
 /** 머지 한 건이 반영에 쓰는 것. `자식` 은 그 머지가 잡은 자리의 uid 다(맥 · 자리 없는 반영이면 null) */
@@ -44,55 +33,6 @@ export interface 반영준비 {
   폴더: string | null;
   /** 원본이 고치기 실행이다 — 겹침을 안 보고 main 도 안 합친다 */
   고치기: boolean;
-}
-
-/** 보류 값을 적을 글. 커밋한 뒤에 관문이 돌아서 케이스 코드가 돌며 바꾼 것은 커밋에 안 들어간다 */
-export interface 쓸것 {
-  쓰기: Map<string, string>;
-  지우기: string[];
-}
-
-function 케이스들(트리: string): { 경로: string; 글: string }[] {
-  const 뿌리 = join(트리, 'tests');
-  if (!existsSync(뿌리)) return [];
-  return readdirSync(뿌리, { recursive: true, encoding: 'utf8' })
-    .filter((p) => p.endsWith('.spec.ts') && 모양보기(트리, join('tests', p)).종류 === '파일')
-    .map((p) => ({ 경로: join('tests', p), 글: readFileSync(join(뿌리, p), 'utf8') }));
-}
-
-/** 넣은 값이 비밀번호 원문이면 거절한다 — 사람이 값 칸에 계정을 적으면 그대로 코드에 박혀 저장소로 나간다 */
-export const 비밀거절 = '넣은 값에 테스트 계정 비밀번호가 들어 있어 올리지 않았다';
-
-export function 계산(
-  트리: string,
-  서비스: string,
-  held: Record<string, 보류입력>,
-  비밀: readonly string[],
-): 쓸것 | { 사유: string } {
-  const 모두 = 케이스들(트리);
-  const 쓰기 = new Map<string, string>();
-  const 지우기: string[] = [];
-  for (const [tcId, 입력] of Object.entries(held)) {
-    const 파일 = 모두.find((f) => 케이스tcId들(f.글).includes(tcId));
-    if (파일 === undefined) return { 사유: `${tcId} 케이스 파일을 못 찾았다` };
-    // 같은 파일에 보류가 여럿이면 앞 고침 결과 위에 적는다 — 원본에서 다시 읽으면 앞 고침을 덮는다
-    const r = 보류반영(쓰기.get(파일.경로) ?? 파일.글, tcId, 입력);
-    if ('사유' in r) return { 사유: `${tcId}: ${r.사유}` };
-    if (r.지움) {
-      쓰기.delete(파일.경로);
-      지우기.push(파일.경로);
-    } else 쓰기.set(파일.경로, r.글);
-  }
-  const 표 = join('docs', 'cases', `${서비스}.md`);
-  const 제거 = Object.entries(held).flatMap(([id, 입력]) => (입력.removed === true ? [id] : []));
-  if (제거.length > 0 && existsSync(join(트리, 표))) 쓰기.set(표, 표고치기(제거.reduce(절케이스빼기, readFileSync(join(트리, 표), 'utf8')), 제거));
-  // ⒝ — 입력에 없던 보류까지 본다. 남으면 값 없이 건너뛰는 케이스가 main 에 들어간다
-  const 남음 = 모두
-    .filter((f) => !지우기.includes(f.경로))
-    .flatMap((f) => 보류남은번호들(쓰기.get(f.경로) ?? f.글).map((t) => t ?? f.경로));
-  if (남음.length > 0) return { 사유: `보류 표시가 남아 반영하지 않는다: ${남음.join(' · ')}` };
-  if (계정섞였나([...쓰기.values()], 비밀)) return { 사유: 비밀거절 };
-  return { 쓰기, 지우기 };
 }
 
 export function 적용(자리: 사본, 쓸: 쓸것): string | null {
@@ -241,7 +181,7 @@ async function 보류관문(손: 보고손, 준비: 반영준비, 자리: 사본
     const 판정 = 설명 === '3회 실행' && 대상들.some((d) => d.tcIds !== null) ? 세번판정(r.낸것, 대상들) : null;
     if (판정 !== null ? 판정.length === 0 : r.코드 === 0) continue;
     const 문장들 = 판정 ?? (설명 === '3회 실행' ? 실패문장들(r.낸것) : null);
-    const 끝줄 = `${r.낸것}\n${r.오류}`.trim().split('\n').filter((줄) => 줄.trim() !== '').slice(-3).join(' / ');
+    const 끝줄 = 사유줄(`${r.낸것}\n${r.오류}`);
     return 문장들 !== null && 문장들.length > 0
       ? `3회 실행에서 실패했다 — ${문장들.join(' · ')}`
       : `${설명}가 실패했다 (${r.시간초과 ? '시간 초과' : `종료 ${String(r.코드)}`}): ${끝줄}`;

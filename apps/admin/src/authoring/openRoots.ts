@@ -14,7 +14,7 @@ async function 열린작성잠금(손: PoolClient, 서비스: number): Promise<v
 
 /**
  * 그 애플리케이션의 열린 작성 뿌리 번호들 — 폐기 안 됨 · 최신 실행이 대기 · 도는 중 · 끝났고 반영 전(작성 · 고치기 DONE) · 반영 중 · 반영 실패.
- * 끝난 fun QA 는 반영할 PR 이 없어 안 든다(대기 · 도는 중은 작성 디바이스를 같이 쓰므로 든다).
+ * 끝난 fun QA 는 반영할 PR 이 없어 안 든다(대기 · 도는 중은 같은 애플리케이션의 다른 작성과 작업 바탕 · 게임 파일을 같이 쓰므로 든다).
  * 반영 실패는 최신식이 실패한 머지를 건너뛰어 앞 DONE 이 최신이라 든다. 작성 실패 · 중단 · 초안 · 병합된 반영은 안 든다. `빼고` 는 그 뿌리 자신의 재실행 · 방금 병합한 뿌리처럼 셈에서 뺄 번호다.
  * `손`(트랜잭션)을 주면 서비스 잠금을 먼저 잡는다 — 확인과 넣기 사이에 다른 요청이 끼면 둘이 같이 열린다(#14679 꼴). 트랜잭션이 끝나면 풀린다
  */
@@ -62,22 +62,25 @@ export async function 케이스쓴열린작성(손: PoolClient, 서비스: numbe
 }
 
 /**
- * 프로시저 안 케이스를 무엇을 고칠지 정해진 채 쥔 열린 작성 뿌리 — 삭제 작성(`params.procDelete`)과 테스트 수정(`params.testFix`). 대기 · 도는 중도 센다.
- * 열림은 `열린작성` 과 같다. 확인과 넣기 사이에 그 요청이 서지 않게 같은 잠금을 잡는다 (도메인/작성 §3.6 「★ 테스트 프로시저 작성」 「겹치는 요청」)
+ * 프로시저 안 케이스를 무엇을 고칠지 정해진 채 쥔 열린 작성 뿌리 — 삭제 작성(`params.procDelete`) · 테스트 수정(`params.testFix`) · 기획서대로 다시 쓰기(`params.specRewrite`). 대기 · 도는 중도 센다.
+ * 열림은 `열린작성` 과 같다. 확인과 넣기 사이에 그 요청이 서지 않게 같은 잠금을 잡는다 (도메인/작성 §3.6 「★ 테스트 프로시저 작성」 「겹치는 요청」).
+ * `옛꼴` 은 프로시저 밖 케이스 — 다시 쓰기만 같은 tcId 로 본다. 테스트 수정이 쥔 옛 꼴 케이스는 지금처럼 안 막는다(다시 쓰기는 그 파일을 통째로 다시 쓴다)
  */
-export async function 케이스쥔열린작성(손: PoolClient, 서비스: number, tcIds: string[]): Promise<number[]> {
+export async function 케이스쥔열린작성(손: PoolClient, 서비스: number, tcIds: string[], 옛꼴: string[] = []): Promise<number[]> {
   await 열린작성잠금(손, 서비스);
   const r = await 손.query<{ root_id: string }>(
-    `WITH RECURSIVE ${뿌리최신식("service_id = $1 AND kind = 'AUTHOR' AND discarded_at IS NULL AND (params ? 'procDelete' OR params ? 'testFix')")}
+    `WITH RECURSIVE ${뿌리최신식("service_id = $1 AND kind = 'AUTHOR' AND discarded_at IS NULL AND (params ? 'procDelete' OR params ? 'testFix' OR params ? 'specRewrite')")}
      SELECT 뿌리.root_id FROM 뿌리
        JOIN authoring_request m ON m.id = 뿌리.latest
        JOIN authoring_request r ON r.id = 뿌리.root_id
       WHERE (m.status IN ('PENDING', 'RUNNING') OR (m.status = 'DONE' AND m.kind <> 'MERGE'))
-        AND EXISTS (SELECT 1 FROM unnest($2::text[]) t
-                     WHERE r.params->'procDelete'->'cases' @> to_jsonb(t)
-                        OR r.params->'testFix'->'cases' @> jsonb_build_array(jsonb_build_object('tcId', t)))
+        AND (EXISTS (SELECT 1 FROM unnest($2::text[]) t
+                      WHERE r.params->'procDelete'->'cases' @> to_jsonb(t)
+                         OR r.params->'specRewrite'->'cases' @> to_jsonb(t)
+                         OR r.params->'testFix'->'cases' @> jsonb_build_array(jsonb_build_object('tcId', t)))
+             OR EXISTS (SELECT 1 FROM unnest($3::text[]) t WHERE r.params->'specRewrite'->'cases' @> to_jsonb(t)))
       ORDER BY 뿌리.root_id`,
-    [서비스, tcIds],
+    [서비스, tcIds, 옛꼴],
   );
   return r.rows.map((x) => Number(x.root_id));
 }

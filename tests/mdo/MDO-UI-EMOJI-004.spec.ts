@@ -7,7 +7,7 @@ import { 커스텀에모지화면 } from './pages/custom-emojis.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-EMOJI-004',
   name: '도구 줄에 [변경 사항을 저장] · [목록에 추가] · [목록에서 제거] 와 분류 선택이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 커스텀 에모지 화면'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

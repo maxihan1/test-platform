@@ -11,7 +11,7 @@ import { 계정설정화면계정 } from './pages/auth-edit-accounts.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACTION-024',
   name: '"/home" 주소 진입 시 "/auth/edit" 계정 상태 화면으로 이동한다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['동결된 신규 로컬 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

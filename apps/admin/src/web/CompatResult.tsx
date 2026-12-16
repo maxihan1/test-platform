@@ -1,10 +1,10 @@
-// 실행 기록 › 호환성 › 실행 하나의 결과 — 머리 숫자 · 「화면 × 디바이스」 표 · 카드와 판정 · 미점검 · 미커버 (도메인/호환성 §8.17 ④)
+// 실행 기록 › 호환성 › 실행 하나의 결과 — 판정 진행 띠 · 판정 화면(목록 + 큰 그림) · 「화면 × 디바이스」 표 · 미점검 · 미커버 (도메인/호환성 §8.17 ④)
 
 import { useEffect, useState } from 'react';
 
-import { CompatCards } from './CompatCards.js';
 import { compatApi, type CompatCard } from './compatApi.js';
-import { 묶음자리, 미점검구획, 요약띠, 카드자리, 화면표 } from './CompatResultParts.js';
+import { 미점검구획, 판정띠, 화면표 } from './CompatResultParts.js';
+import { CompatReview, 카드키 } from './CompatReview.js';
 import { CompatRunWindow } from './CompatRunWindow.js';
 import { type 거르개, 카드묶기 } from './compatRunView.js';
 import { 세트주소 } from './CompatSets.js';
@@ -14,7 +14,7 @@ import { Failed, Loading, message, useAsync, when } from './ui.js';
 
 const 거르개들: 거르개[] = ['미판정 먼저', '결함 확정', '전체'];
 
-/** 그 자리로 부드럽게 내려간다. 펼친 뒤 그려질 때까지 한 프레임 기다린다 */
+/** 그 자리로 부드럽게 내려간다. 고른 카드가 그려질 때까지 한 프레임 기다린다 */
 const 내려가기 = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
 
 /**
@@ -26,7 +26,8 @@ export function CompatResult({ runId, service, 쓰나 }: { runId: number; servic
   const 언어 = use언어();
   const res = useAsync(() => compatApi.run(runId), [runId]);
   const [거름, set거름] = useState<거르개>('미판정 먼저');
-  const [펼친, set펼친] = useState<Set<string> | null>(null);
+  const [고른, set고른] = useState<string | null>(null);
+  const [열었나, set열었나] = useState(false);
   const [누르는중, set누르는중] = useState<string | null>(null);
   const [오류, set오류] = useState<string | null>(null);
   // 도는 실행을 열면 실행 창을 같이 띄운다 — 결과는 도는 동안 비어 있다 (§7 「결과」 「돌거나 점검 중인 칸은 cells 에 없다」)
@@ -43,37 +44,35 @@ export function CompatResult({ runId, service, 쓰나 }: { runId: number; servic
   }, [도는중, 창, reload]);
 
   useEffect(() => {
-    if (data === null || 펼친 !== null) return;
-    // 처음 열 때 첫 묶음만 편다 (시안 ④ — 둘째 묶음부터 「펼치기」)
-    set펼친(new Set(카드묶기(data.rows, data.cards, '미판정 먼저').slice(0, 1).map((m) => m.key)));
+    if (data === null || 열었나) return;
+    set열었나(true);
     if (data.run.state === 'RUNNING') set창(true);
-  }, [data, 펼친]);
+  }, [data, 열었나]);
 
   if (res.error !== null) return <Failed error={res.error} />;
-  if (data === null || 펼친 === null) return <Loading />;
+  if (data === null) return <Loading />;
 
   const 묶음들 = 카드묶기(data.rows, data.cards, 거름);
+  // 칩 옆 장 수 — 칸 수(화면 × 디바이스)가 아니라 판정할 카드 수다(실행 21265 는 칸 4 · 카드 10)
+  const 카드수: Record<거르개, number> = {
+    '미판정 먼저': data.cards.filter((c) => c.verdict === null).length,
+    '결함 확정': data.cards.filter((c) => c.verdict === 'CONFIRMED').length,
+    전체: data.cards.length,
+  };
   const 케이스수 = Math.max(0, ...data.devices.map((d) => d.cases.total));
   const 기록주소 = `#/runs/compat?service=${encodeURIComponent(service)}`;
 
-  function 펼침(key: string) {
-    set펼친((앞) => {
-      const 새 = new Set(앞);
-      if (새.has(key)) 새.delete(key);
-      else 새.add(key);
-      return 새;
-    });
-  }
-
-  async function 판정(c: CompatCard, v: CompatCard['verdict']) {
+  async function 판정(c: CompatCard, v: CompatCard['verdict']): Promise<boolean> {
     const 열쇠 = `${c.key}#${String(c.seq)}`;
     set누르는중(열쇠);
     set오류(null);
     try {
       await compatApi.verdict(runId, c.key, c.seq, v);
       await res.reload();
+      return true;
     } catch (err) {
       set오류(message(err, 언어));
+      return false;
     } finally {
       set누르는중(null);
     }
@@ -109,39 +108,46 @@ export function CompatResult({ runId, service, 쓰나 }: { runId: number; servic
             {오류}
           </p>
         )}
-        <요약띠 counts={data.counts} />
-        <화면표
-          data={data}
-          칸누름={(key, seq, 미점검) => {
-            if (미점검) return 내려가기('cr-unchecked');
-            // 확정만 보는 중이면 미판정 카드가 숨어 있다 — 전체로 돌려 보이게 한다
-            if (거름 === '결함 확정') set거름('전체');
-            set펼친((앞) => new Set([...(앞 ?? []), key]));
-            내려가기(카드자리(key, seq));
-          }}
-        />
-        <div className="chip-group cr-filters" role="group" aria-label={t('카드 필터')}>
-          {거르개들.map((g) => (
-            <button key={g} type="button" className="chip" aria-pressed={거름 === g} onClick={() => set거름(g)}>
-              {t(g)}
-            </button>
-          ))}
-        </div>
-        <CompatCards
-          runId={runId}
-          플랫폼={data.run.platform}
-          묶음들={묶음들}
-          rows={data.rows}
-          devices={data.devices}
-          펼친={펼친}
-          on펼침={(key) => {
-            펼침(key);
-            if (!펼친.has(key)) 내려가기(묶음자리(key));
-          }}
-          쓰나={쓰나}
-          누르는중={누르는중}
-          on판정={(c, v) => void 판정(c, v)}
-        />
+        <판정띠 data={data} on미점검={() => 내려가기('cr-unchecked')} />
+        {data.cards.length === 0 ? null : (
+          <>
+            <div className="chip-group cr-filters" role="group" aria-label={t('카드 필터')}>
+              {거르개들.map((g) => (
+                <button key={g} type="button" className="chip" aria-pressed={거름 === g} onClick={() => set거름(g)}>
+                  {t(g)} <span className="mono">{카드수[g]}</span>
+                </button>
+              ))}
+            </div>
+            <CompatReview
+              runId={runId}
+              플랫폼={data.run.platform}
+              묶음들={묶음들}
+              devices={data.devices}
+              고른={고른}
+              on고름={set고른}
+              쓰나={쓰나}
+              누르는중={누르는중}
+              on판정={판정}
+            />
+          </>
+        )}
+        {/* 디바이스가 1대면 표가 왼쪽 목록과 같은 말을 한다 — 여러 대일 때만 화면마다 어느 디바이스에서 났는지 보는 표가 선다 */}
+        {data.devices.length < 2 ? null : (
+          <화면표
+            data={data}
+            칸누름={(key, seq, 미점검) => {
+              if (미점검) return 내려가기('cr-unchecked');
+              // 확정만 보는 중이면 미판정 카드가 숨어 있다 — 전체로 돌려 보이게 한다
+              if (거름 === '결함 확정') set거름('전체');
+              // 목록에 보이는 차례(미판정 먼저)의 첫 카드를 연다 — 표의 미판정 칸을 눌렀는데 판정한 카드가 열리지 않게
+            const 첫 = 카드묶기(data.rows, data.cards, 거름 === '결함 확정' ? '전체' : 거름)
+              .flatMap((m) => m.cards)
+              .find((c) => c.key === key && c.seq === seq);
+              if (첫 !== undefined) set고른(카드키(첫));
+              내려가기('cr-review');
+            }}
+          />
+        )}
         <미점검구획 data={data} 세트주소={세트주소(data.run.setId, service)} />
       </div>
       {창 ? (

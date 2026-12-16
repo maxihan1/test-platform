@@ -130,7 +130,7 @@ export async function renderXlsx(doc: EvidenceDocument, options: RenderOptions):
   // 프로시저 칸은 프로시저 안 케이스가 있는 실행에만 선다 — 옛 실행 · 웹 · API 의 엑셀은 칸 수가 안 바뀐다 (도메인/리포팅 §3.3 「증적 문서 · 엑셀」)
   const 프로시저있음 = doc.items.some((i) => i.procedure != null || i.rerun?.original.procedure != null);
   // 「기기」는 종류 뒤 맨 끝이다 — E2E 엑셀과 같이 쓰는 머리행에 끼우면 그쪽 칸 위치가 밀린다 (APP-F1-05)
-  sheet.addRow([...머리행, '디바이스 정보', 'Device VISION 기록', '다시 실행', ...(프로시저있음 ? ['프로시저'] : [])]);
+  sheet.addRow([...머리행, '디바이스 정보', '실패 기록', '다시 실행', ...(프로시저있음 ? ['프로시저'] : [])]);
   // 한 건 실행이 덮은 디바이스는 원래 항목과 다시 돈 항목을 둘 다 펴고 맨 끝 칸으로 가른다. 앞 묶음 칸은 원래 실행 것이다 (도메인/리포팅 §8.4)
   const 끝칸 = (item: EvidenceItem, 다시: string | null) => (행: 칸값[]): 칸값[] => [
     ...행,

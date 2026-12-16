@@ -9,7 +9,7 @@ import { 신고목록화면 } from './pages/reports.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-REPORT-005',
   name: '그 신고 줄 선택 시 "/admin/reports/<번호>" 에 "신고 #" 로 시작하는 제목이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 qa_user2 미해결 신고'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

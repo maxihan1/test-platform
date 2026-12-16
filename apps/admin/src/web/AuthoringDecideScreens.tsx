@@ -22,6 +22,29 @@ function 상태글(state: string, t: ReturnType<typeof use말>): string {
   return 역할 === null ? state : t('{역할} 로그인', { 역할 });
 }
 
+/** 앱 화면 주소 `app:<액티비티>/<요소>` 의 요소가 기계 번호(12자리 16진수 · `패키지:id/이름` 리소스 id)인지 */
+const 기계번호 = (요소: string): boolean => /^[0-9a-f]{12}$/.test(요소) || 요소.includes(':id/');
+
+/**
+ * 줄의 이름. 기록된 이름이 있으면 그것, 없으면 요소가 사람 말일 때 그 끝 조각, 둘 다 없으면 null("이름 없는 화면").
+ * 웹 주소(`/settings/profile`)는 이름이 없을 때 주소 그대로가 가장 잘 읽힌다
+ */
+export function 화면이름(url: string, name: string): string | null {
+  if (name.trim() !== '') return name.trim();
+  if (!url.startsWith('app:')) return url;
+  const 사이 = url.indexOf('/');
+  const 요소 = 사이 < 0 ? '' : url.slice(사이 + 1);
+  if (요소 === '' || 기계번호(요소)) return null;
+  return 요소.split('/').filter((x) => x !== '').pop() ?? null;
+}
+
+/** 이름 옆에 작게 다는 자리. 앱 화면이면 액티비티 이름(`MainActivity`), 웹이면 이름이 따로 있을 때만 주소 */
+export function 화면자리(url: string, name: string): string {
+  if (!url.startsWith('app:')) return name.trim() === '' ? '' : url;
+  const 액티비티 = url.slice(4).split('/')[0] ?? '';
+  return 액티비티.split('.').pop() ?? 액티비티;
+}
+
 export function 화면고르기({
   service,
   x,
@@ -120,10 +143,10 @@ export function 화면고르기({
           ) : (
             <span />
           )}
-          <span>
-            {줄.name === '' ? null : <>{줄.name} · </>}
-            <span className="prd-id">{url}</span>
-            <small className="hint decide-states">{줄.states.map((s) => 상태글(s, t)).join(' · ')}</small>
+          {/* 사람이 읽는 이름이 먼저다. 앱 화면 주소는 액티비티 · 요소 번호라 그대로 보이면 어떤 화면인지 모른다. 주소는 말풍선에 남긴다 */}
+          <span title={url}>
+            <span className="decide-screen-name">{화면이름(url, 줄.name) ?? t('이름 없는 화면')}</span>
+            <small className="hint decide-states">{[화면자리(url, 줄.name), ...줄.states.map((s) => 상태글(s, t))].filter((x) => x !== '').join(' · ')}</small>
           </span>
           {!바꿀수있나 ? null : (
             <button className="btn ghost small" type="button" onClick={() => set뺄것({ url, name: 줄.name })}>

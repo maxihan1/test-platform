@@ -118,6 +118,14 @@ describe('서랍 「자동 수정 기록」', () => {
     expect(screen.getByText('테스트를 수정하는 중')).toBeTruthy();
   });
 
+  it('대기열에 든 줄은 상태 줄이 수정 대기 중이다', async () => {
+    vi.spyOn(api, 'caseFix').mockResolvedValue({
+      autoFix: 상세({ issueKey: null, issueUrl: null, failedRun: 21154, failure: 'notFound', requestId: null, movedBy: null, summary: null, state: 'QUEUED', merge: null, prUrl: null, rerunId: null, devices: [] }),
+    });
+    render(<상자 tcId="ARG-FN-012" />);
+    expect(await screen.findByText('수정 대기 중')).toBeTruthy();
+  });
+
   it('게임 줄이 사람 확인을 기다리면 까닭을 상태 줄에 싣는다', async () => {
     vi.spyOn(api, 'caseFix').mockResolvedValue({
       autoFix: 상세({ issueKey: null, issueUrl: null, failedRun: 21154, failure: 'timeout', state: 'WAIT_MERGE', merge: null, needsPerson: true, personWhy: ['확인 문장이 줄었어요'], rerunId: null, devices: [] }),

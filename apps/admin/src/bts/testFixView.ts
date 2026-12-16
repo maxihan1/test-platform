@@ -13,7 +13,7 @@ async function db(): Promise<Pool> {
 /** 사람 확인 댓글의 머리말 — 꼴은 `<머리말> — <까닭>` 다음 줄에 PR 주소(testFixMerge.ts 가 단다). needsPerson 이 이 꼴로 찾는다 */
 export const 사람확인글 = '사람 확인이 필요해요';
 
-export type 바퀴상태 = 'FIXING' | 'WAIT_MERGE' | 'RERUNNING' | 'PASSED' | 'FAILED' | 'GAVE_UP' | 'FLAKY';
+export type 바퀴상태 = 'QUEUED' | 'FIXING' | 'WAIT_MERGE' | 'RERUNNING' | 'PASSED' | 'FAILED' | 'GAVE_UP' | 'FLAKY';
 
 export interface 자동수정줄 {
   /** null 이면 게임 실패 자동 수정 — 이슈 없이 서버가 조작 실패로 세웠다(도메인/게임 §3.10 「실패 자동 수정」 7) */

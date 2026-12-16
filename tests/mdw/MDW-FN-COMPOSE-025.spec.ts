@@ -7,7 +7,7 @@ import { 작성화면 } from './pages/compose.page.js';
 
 export const spec = defineCase({
   tcId: 'MDW-FN-COMPOSE-025',
-  name: '대체 텍스트에 10,001자 입력 시 대체 텍스트 입력칸에 10,000자까지만 입력된다',
+  name: '대체 텍스트에 10,001자 입력 시 [완료] 버튼이 비활성화된다',
   precondition: ['이미지를 첨부한 작성 상자'],
   techniques: ['경계값 분석'],
   params: z.object({
@@ -17,6 +17,15 @@ export const spec = defineCase({
   }),
   expected: z.object({}),
 });
+
+async function 될때까지(확인: () => Promise<boolean>, 한도: number): Promise<boolean> {
+  const 끝 = Date.now() + 한도;
+  while (Date.now() < 끝) {
+    if (await 확인()) return true;
+    await new Promise((쉼) => setTimeout(쉼, 250));
+  }
+  return 확인();
+}
 
 test(spec, async ({ page, params }) => {
   const 화면 = new 작성화면(page);
@@ -36,6 +45,7 @@ test(spec, async ({ page, params }) => {
   await test.step('대체 텍스트에 10,001자 입력', async () => {
     await 화면.대체텍스트창열기();
     await 화면.대체텍스트쓰기('가'.repeat(params.글자수));
-    await verify('대체 텍스트 입력칸에 10,000자까지만 입력된다', await 화면.대체텍스트길이(), 10000);
+    const 막힘 = await 될때까지(async () => 화면.뜬창.버튼('완료').isDisabled(), 5_000);
+    await verify('[완료] 버튼이 비활성화된다', 막힘, true);
   });
 });

@@ -3,6 +3,7 @@
 
 import ts from 'typescript';
 
+import { 남은Fail보류인가 } from '../apps/admin/src/catalog/rules.js';
 import { 올릴브랜치 } from './authoring-chain.js';
 import { type 계정줄, 계정환경 } from './authoring-accounts.js';
 import type { 대상 } from './authoring-reverse.js';
@@ -139,9 +140,18 @@ export function 값적기(원문: string, 입력: Pick<보류입력, 'params' | 
   return { 글: 고치기(원문, 고침들) };
 }
 
-/** held 가 남은 케이스마다 번호(번호를 못 읽으면 null). 프로시저 파일은 케이스가 여럿이라 전부 본다 */
-export function 보류남은번호들(글: string): (string | null)[] {
-  return 명세들(읽기(글)).filter((명세) => 속성(명세, 'held') !== undefined).map(번호글);
+/**
+ * held 가 남은 케이스마다 번호(번호를 못 읽으면 null). 프로시저 파일은 케이스가 여럿이라 전부 본다.
+ * `남은Fail빼기` 면 남은 Fail 보류는 뺀다 — 반영을 막지 않는 보류다(작성-케이스.md "남은 Fail 보류는 막지 않는다")
+ */
+export function 보류남은번호들(글: string, 남은Fail빼기 = false): (string | null)[] {
+  return 명세들(읽기(글))
+    .filter((명세) => {
+      const held = 속성(명세, 'held');
+      if (held === undefined) return false;
+      return !(남은Fail빼기 && ts.isStringLiteralLike(held.initializer) && 남은Fail보류인가(held.initializer.text));
+    })
+    .map(번호글);
 }
 
 export const 보류남음 = (글: string): boolean => 보류남은번호들(글).length > 0;
@@ -224,4 +234,12 @@ export function 실패맵(낸것: string): Map<string, string> | null {
 export function 실패문장들(낸것: string): string[] | null {
   const 맵 = 실패맵(낸것);
   return 맵 === null ? null : [...맵].map(([파일, 문장]) => `${파일} — ${문장}`);
+}
+
+/** 반영 검사 실패 사유에 실을 줄. 오류 줄(tsc · K 규칙)이 있으면 앞 셋, 없으면 끝 셋이다 — 끝 셋만 실으면 npm notice 줄에 tsc 오류가 가려졌다(2026-12-08 MDA #16230) */
+export function 사유줄(낸것: string): string {
+  const 줄들 = 낸것.split('\n').filter((줄) => 줄.trim() !== '');
+  const 오류 = 줄들.filter((줄) => /error TS\d+|\[K\d+\]/.test(줄));
+  if (오류.length === 0) return 줄들.slice(-3).join(' / ');
+  return `${오류.length > 3 ? `오류 ${String(오류.length)}건 중 앞 3건: ` : ''}${오류.slice(0, 3).join(' / ')}`;
 }

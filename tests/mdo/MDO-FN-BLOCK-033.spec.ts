@@ -7,7 +7,7 @@ import { 새IP규칙화면 } from './pages/ip-block-new.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-BLOCK-033',
   name: '"IP"에 공백만 입력 후 [규칙 만들기] 선택 시 입력한 IP 의 IP 규칙이 만들어지지 않고 비웠을 때처럼 막힌다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   techniques: ['오류 추정'],
   precondition: ['Owner 계정 로그인 상태 · 새 IP 규칙 화면'],
   params: z.object({

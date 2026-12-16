@@ -15,7 +15,7 @@ import { renderQaReportHtml } from './qaReportHtml.js';
 
 export type 승인결과 =
   | { 됨: true; approval: NonNullable<리포트응답['approval']> }
-  | { 됨: false; code: 403; error: 'SELF_APPROVAL' | 'FORBIDDEN' }
+  | { 됨: false; code: 403; error: 'FORBIDDEN' }
   | { 됨: false; code: 404; error: 'NOT_FOUND' }
   | { 됨: false; code: 409; error: 'ALREADY_APPROVED' | 'NOT_LATEST' | 'RUNNING' | 'AI_PENDING' };
 
@@ -29,12 +29,11 @@ interface 승인행 {
 
 /**
  * 승인 전 버전을 이 사람이 지금 승인할 수 있나 — 승인 통로와 알림 서랍의 「승인 전」 줄이 같이 쓴다.
- * admin · 배정은 부르는 쪽이 이미 봤다(통로는 문, 알림은 배정 목록)
+ * admin · 배정은 부르는 쪽이 이미 봤다(통로는 문, 알림은 배정 목록). 수행자도 승인한다 (§3.17 결정 11)
  */
-export function 승인막힘(username: string, r: { running: number; aiPending: boolean; performers: readonly string[] }): 'RUNNING' | 'AI_PENDING' | 'SELF_APPROVAL' | null {
+export function 승인막힘(r: { running: number; aiPending: boolean }): 'RUNNING' | 'AI_PENDING' | null {
   if (r.running > 0) return 'RUNNING';
-  if (r.aiPending) return 'AI_PENDING';
-  return r.performers.includes(username) ? 'SELF_APPROVAL' : null;
+  return r.aiPending ? 'AI_PENDING' : null;
 }
 
 /**
@@ -64,7 +63,7 @@ interface 굳힐것 {
 }
 
 /**
- * 승인자는 문(gate)이 이미 그 애플리케이션에 배정된 admin 인지 봤다. 여기서는 수행자 · 버전 · 도는 실행 · AI 일을 본다.
+ * 승인자는 문(gate)이 이미 그 애플리케이션에 배정된 admin 인지 봤다. 여기서는 버전 · 도는 실행 · AI 일을 본다.
  * PDF 는 잠금 밖에서 그린다 — 그리기는 실행과 같은 대기줄을 타서 오래 걸릴 수 있는데, 그동안 묶음 잠금과 다시 만들기 줄을 붙들면 안 된다.
  * 그린 사이에 그 버전이 다시 만들어졌으면 처음부터 다시 한다
  */
@@ -84,10 +83,10 @@ export async function QA리포트를승인한다(pool: Pool, id: number, 승인�
   return { 됨: false, code: 409, error: 'RUNNING' };
 }
 
-async function 막는것(c: PoolClient, id: number, 승인자: string): Promise<승인결과 | { latest: boolean; updatedAt: string } > {
+async function 막는것(c: PoolClient, id: number): Promise<승인결과 | { latest: boolean; updatedAt: string } > {
   const r = (
-    await c.query<{ approved: boolean; latest: boolean; updated_at: string; performers: string[]; running: number; ai_pending: boolean }>(
-      `SELECT q.approved_at IS NOT NULL AS approved, q.updated_at::text AS updated_at, q.performers,
+    await c.query<{ approved: boolean; latest: boolean; updated_at: string; running: number; ai_pending: boolean }>(
+      `SELECT q.approved_at IS NOT NULL AS approved, q.updated_at::text AS updated_at,
               q.version = (SELECT max(version) FROM qa_report WHERE bundle_key = q.bundle_key) AS latest, ${막는일SQL}
          FROM qa_report q WHERE q.id = $1`,
       [id],
@@ -95,9 +94,7 @@ async function 막는것(c: PoolClient, id: number, 승인자: string): Promise<
   ).rows[0]!;
   if (r.approved) return { 됨: false, code: 409, error: 'ALREADY_APPROVED' };
   if (!r.latest) return { 됨: false, code: 409, error: 'NOT_LATEST' };
-  // 실패를 한 건 다시 돌려 통과로 바꾼 사람도 수행자다 — 다시 만든 뒤의 수행자로 본다 (§3.17 「수행자」)
-  const 막힘 = 승인막힘(승인자, { running: r.running, aiPending: r.ai_pending, performers: r.performers });
-  if (막힘 === 'SELF_APPROVAL') return { 됨: false, code: 403, error: 막힘 };
+  const 막힘 = 승인막힘({ running: r.running, aiPending: r.ai_pending });
   if (막힘 !== null) return { 됨: false, code: 409, error: 막힘 };
   return { latest: true, updatedAt: r.updated_at };
 }
@@ -108,10 +105,10 @@ async function 굳힐재료(pool: Pool, c: PoolClient, id: number, 승인자: { 
   if (q.approved_at !== null) return { 됨: false, code: 409, error: 'ALREADY_APPROVED' };
   // 애플리케이션을 지운 리포트는 배정을 볼 곳이 없다 — 아무도 그 애플리케이션의 admin 이 아니다 (도메인/인증 §7)
   if (q.service_id === null) return { 됨: false, code: 403, error: 'FORBIDDEN' };
-  const 앞검사 = await 막는것(c, id, 승인자.username);
+  const 앞검사 = await 막는것(c, id);
   if ('됨' in 앞검사) return 앞검사;
   if ((await 잠근채다시만든다(pool, c, 리포트방아쇠({ ...q, service_id: q.service_id }), false)) === null) return { 됨: false, code: 403, error: 'FORBIDDEN' };
-  const 뒤검사 = await 막는것(c, id, 승인자.username);
+  const 뒤검사 = await 막는것(c, id);
   if ('됨' in 뒤검사) return 뒤검사;
   // 이 트랜잭션이 고친 줄을 읽는다. 승인 시각은 누른 때(이 트랜잭션 시각)이고 PDF 의 승인 칸 · approved_at 이 같은 값이다
   const 읽음 = (await 리포트읽기(c, id))!;
@@ -122,7 +119,7 @@ async function 굳힐재료(pool: Pool, c: PoolClient, id: number, 승인자: { 
 
 /** 잠금 안 ② — 그리는 사이 그 버전이 그대로면 파일과 승인 칸을 같은 트랜잭션에서 남긴다 */
 async function 굳힌다(c: PoolClient, id: number, 승인자: { username: string; name: string }, 앞: 굳힐것, pdf: Buffer): Promise<승인결과 | '바뀜'> {
-  const 지금 = await 막는것(c, id, 승인자.username);
+  const 지금 = await 막는것(c, id);
   if ('됨' in 지금) return 지금;
   if (지금.updatedAt !== 앞.updatedAt) return '바뀜';
   const sha256 = createHash('sha256').update(pdf).digest('hex');

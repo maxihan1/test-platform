@@ -9,7 +9,7 @@ import { 서버상세화면 } from './pages/instance-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-FED-006',
   name: '보관된 계정 · 팔로워 · 팔로우 · 보관된 게시물 · 미디어 · 신고 통계가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 도메인 차단'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

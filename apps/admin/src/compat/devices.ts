@@ -76,6 +76,14 @@ export function 디바이스로(d: Record<string, unknown>, platform: 호환성�
  * 플랫폼을 안 주는 곳(실행 창 · 신규 작성 · 정기 실행 마법사 · execution/deviceRange.ts)은 android 라 PC 가 섞이지 않는다
  */
 export async function 호환성디바이스목록(platform: 호환성플랫폼 = 'android'): Promise<호환성디바이스[] | null> {
+  return (await 팜목록읽기(platform))?.devices ?? null;
+}
+
+/** Device VISION 의 UI 점검 상태. 칸이 없는 옛 Device VISION 이면 undefined 다 (도메인/호환성 §3.13 "UI 점검 꺼짐 거절") */
+export type UI점검 = { on: boolean; reason?: string };
+
+/** 디바이스 목록과 같은 응답에 실린 UI 점검 상태도 같이 읽는다. 호환성 실행 만들기가 쓴다 */
+export async function 팜목록읽기(platform: 호환성플랫폼 = 'android'): Promise<{ devices: 호환성디바이스[]; uiCheck: UI점검 | undefined } | null> {
   const 팜 = 팜주소();
   if (팜 === undefined) return null;
   try {
@@ -85,16 +93,19 @@ export async function 호환성디바이스목록(platform: 호환성플랫폼 =
       console.error(`[compat] 팜 기기 목록이 HTTP ${res.status} 로 답했다`);
       return null;
     }
-    const 몸 = (await res.json().catch(() => null)) as { value?: { devices?: unknown } } | null;
+    const 몸 = (await res.json().catch(() => null)) as { value?: { devices?: unknown; uiCheck?: { on?: unknown; reason?: unknown } } } | null;
     const 줄들 = 몸?.value?.devices;
+    const 점검 = 몸?.value?.uiCheck;
     if (!Array.isArray(줄들)) {
       console.error('[compat] 팜 기기 목록을 읽지 못했다 — DEVICE_FARM_URL 이 팜을 가리키는지 확인한다');
       return null;
     }
-    return 줄들.flatMap((d: unknown) => {
+    const devices = 줄들.flatMap((d: unknown) => {
       const x = typeof d === 'object' && d !== null ? 디바이스로(d as Record<string, unknown>, platform) : null;
       return x === null ? [] : [x];
     });
+    const uiCheck = typeof 점검?.on === 'boolean' ? { on: 점검.on, ...(typeof 점검.reason === 'string' && 점검.reason !== '' && { reason: 점검.reason }) } : undefined;
+    return { devices, uiCheck };
   } catch (err) {
     console.error(`[compat] 팜 기기 목록을 못 읽었다: ${err instanceof Error ? err.message : String(err)}`);
     return null;

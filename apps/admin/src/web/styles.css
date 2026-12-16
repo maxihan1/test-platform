@@ -579,12 +579,22 @@ a {
   align-items: center;
 }
 
+/* 내용이 짧은 화면에서도 바닥 줄이 창 맨 아래에 선다. margin-top 20px 이면 내용 바로 밑, 화면 가운데쯤에 떴다 (2026-12-11 화면 점검).
+   auto 여백은 내용이 길면 0 이 되므로 내용과의 20px 사이는 선을 아래로 내려 padding 으로 둔다 */
 .foot {
-  margin-top: 20px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line-2);
+  position: relative;
+  margin-top: auto;
+  padding-top: 30px;
   font-size: 12px;
   color: var(--ink-faint);
+}
+.foot::before {
+  content: '';
+  position: absolute;
+  top: 20px;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--line-2);
 }
 
 /* 목록 화면에서는 바닥 줄을 숨긴다 (2026-09-22). 그 화면은 표가 창을 꽉 채우는 것이 일이라
@@ -1337,6 +1347,32 @@ input[type='file']::file-selector-button {
   font-size: 12.5px;
 }
 
+/* 빈 화면 한 모양. 왼쪽 정렬 · 제목 한 줄 · 설명 한 줄 · 다음 행동 단추 하나. 화면마다 가운데 · 왼쪽 · 단추 유무가 달랐다 */
+.empty-state {
+  padding: 32px 24px;
+  min-width: 0;
+}
+
+.empty-state-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.empty-state-desc {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.empty-state-act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
 /* 절차 */
 .step {
   padding: 14px 0;
@@ -1623,8 +1659,10 @@ input[type='file']::file-selector-button {
   cursor: pointer;
 }
 
+/* 글자색만 흐리면 테두리가 그대로라 누를 수 있는 버튼과 같아 보였다 — .btn:disabled 와 같이 통째로 흐린다 (2026-12-11 화면 점검) */
 .pager button:disabled {
   color: var(--ink-faint);
+  opacity: 0.4;
   cursor: default;
 }
 
@@ -1967,6 +2005,8 @@ input[type='file']::file-selector-button {
   width: 100%;
   max-width: 480px;
   background: var(--panel);
+  /* 뒤집은 고르기 바(.pick-bar) 안에서 여는 확인 창이 그 글자색 --bg 를 물려받아 흰 바탕에 흰 글자가 됐다 */
+  color: var(--ink);
   border: 1px solid var(--line-2);
   /* 판이라 8px 이다 (DESIGN.md 원칙 2). 모달은 다른 화면 위에 뜨므로 그림자를 준다 — 목록 면과 다르다 */
   border-radius: 8px;
@@ -2646,6 +2686,68 @@ input[type='file']::file-selector-button {
   gap: 2px;
   position: sticky;
   top: 0;
+}
+
+/* 휴대폰은 메뉴 220px 을 빼면 오른쪽 설정이 112px 만 남아 글자가 세로로 쌓였다 — 메뉴를 위에, 설정을 아래에 쌓는다 (2026-12-11 화면 점검) */
+@media (max-width: 620px) {
+  .set-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .set-nav {
+    position: static;
+  }
+}
+
+/* 프로젝트가 8개 이상이면 메뉴 위에 검색 칸이 선다. 이름 · 애플리케이션 · 접두사로 좁힌다 */
+.set-nav-find {
+  margin: 0 0 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.set-nav-none {
+  margin: 4px 12px;
+}
+
+/* 휴대폰은 메뉴가 단추 하나로 접힌다. 지금 고른 것의 이름과 ▾. 누르면 메뉴가 그 아래로 펼쳐지고 하나를 고르면 다시 접힌다 */
+.set-nav-toggle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 8px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+
+.set-nav-toggle-cap {
+  grid-column: 1;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+}
+
+.set-nav-toggle b {
+  grid-column: 1;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.set-nav-toggle > span[aria-hidden] {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  color: var(--ink-faint);
 }
 
 /* 묶음 이름은 구획 제목 라벨 잉크다 (화면공통 §8 껍데기 목록) */
@@ -4230,6 +4332,25 @@ dl.detail dd small { display: block; margin-top: 2px; color: var(--ink-faint); f
   min-height: 160px;
   max-height: max(320px, calc(100vh - 240px));
   overflow-y: auto;
+}
+
+/* 휴대폰은 두 칸을 위아래로 쌓는다. 두 칸 합 640px 가 390px 화면에서 가로로 굴러 단계 이름과 설정이 반씩 잘렸다(2026-12-11 화면 점검).
+   단계 목록은 화면 절반 높이 안에서 굴러, 단계를 누르면 바로 아래 설정이 보인다 */
+@media (max-width: 620px) {
+  .scn-build {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-x: visible;
+  }
+
+  .scn-build-list {
+    max-height: 45dvh;
+    border-right: 0;
+    border-bottom: 1px solid var(--line-2);
+  }
+
+  .scn-build-panel {
+    max-height: none;
+  }
 }
 
 .scn-cards-wrap {

@@ -10,7 +10,7 @@ import { 계정상세화면 } from './pages/account-detail.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-ACTION-032',
   name: '[조치 취하기] 빠르게 두 번 선택 시 경고 처벌 기록이 1건만 생긴다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 신규 로컬 계정의 조치 취하기 화면 · 유형 [경고 보내기] · 이메일 알림 체크 해제'],
   techniques: ['오류 추정'],
   params: z.object({

@@ -1,0 +1,41 @@
+import { defineCase, test, verify } from '@platform/kit';
+import { z } from 'zod';
+
+import { 운영자로그인 } from './helpers/login.helper.js';
+import { 제목으로지급정리, 지급정리 } from './helpers/ops-api.helper.js';
+import { 고유제목, 보낸지급모으기 } from './helpers/data.helper.js';
+import { 지급화면 } from './pages/grants.page.js';
+
+export const spec = defineCase({
+  tcId: 'BRO-FN-GRANT-037',
+  name: '지급 · 회수 화면 체력 물약 수량 0 으로 지급 보내기 시 "아이템 수량은 1~99 입니다" 문구가 토스트로 노출된다',
+  platforms: ['desktop', 'mobile'],
+  techniques: ['경계값 분석'],
+  precondition: ['운영자 로그인 상태'],
+  params: z.object({
+    loginId: z.string().describe('운영자 아이디').optional().meta({ secret: true }),
+    password: z.string().describe('운영자 비밀번호').optional().meta({ secret: true }),
+    수량: z.number().int().describe('체력 물약 수량 — 0 이하').default(0),
+  }),
+  expected: z.object({}),
+});
+
+test(spec, async ({ page, params }) => {
+  const 화면 = new 지급화면(page);
+  await 운영자로그인(page, params.loginId ?? '', params.password ?? '');
+  const 제목 = 고유제목('[QA] BRO-FN-GRANT-037');
+  const 보냄 = 보낸지급모으기(page);
+  await test.cleanup('[QA] 지급 회수', async () => {
+    await 제목으로지급정리(page, 제목);
+    await 지급정리(page, 보냄.번호들);
+  });
+  await test.step('지급 · 회수 화면 진입', async () => {
+    await 화면.열기();
+    await verify('[지급 · 회수] 화면 제목이 노출된다', await 화면.제목.isVisible(), true, { blocker: true });
+  });
+  await test.step('체력 물약 수량 0 으로 지급 보내기', async () => {
+    await 화면.폼채우기({ 캐릭터: 'qa_player2', 아이템: [{ 이름: '체력 물약', 수량: params.수량 }], 제목, 사유: '[QA] 수량 경계' });
+    await 화면.폼보내기();
+    await verify('"아이템 수량은 1~99 입니다" 문구가 토스트로 노출된다', await 화면.토스트글(), '아이템 수량은 1~99 입니다');
+  });
+});

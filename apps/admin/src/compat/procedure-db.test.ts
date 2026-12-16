@@ -70,11 +70,12 @@ describe.skipIf(연결 === undefined)('호환성 실행 — 테스트 프로시�
         const 때 = (ms: number) => new Date(t0 + ms).toISOString();
         const 곳 = join(폴더, 'runs', String(body.runId), String(body.historyId), 'farm');
         await mkdir(곳, { recursive: true });
+        await writeFile(join(곳, 'ui-002.png'), 'png');
         await writeFile(join(곳, 'ui-check.json'), JSON.stringify(점검못함 ? { status: 'none' } : {
           version: 1, status: 'done', ...(한도걸림 && { capped: { max: 400, at: 때(2_200) } }),
           screens: [
             { before: 'element/click', at: 때(100), status: 'done', locator: { using: 'id', value: 'com.x:id/cart_button' }, issues: [] },
-            { before: 'element/click', at: 때(2_100), status: 'done', locator: { using: 'id', value: 'com.x:id/post_button' }, issues: [{ kind: 'overlap', box: [0, 0, 1, 1], note: '겹침' }] },
+            { before: 'element/click', at: 때(2_100), status: 'done', file: 'ui-002.png', locator: { using: 'id', value: 'com.x:id/post_button' }, issues: [{ kind: 'overlap', box: [0, 0, 1, 1], note: '겹침' }] },
           ],
         }));
         const 단계 = (seq: number, tcId: string, status: string, ms: number) => ({ seq, title: `${tcId} 단계`, status, durationMs: 900, startedAt: 때(ms), tcId, assertions: [] });
@@ -187,9 +188,11 @@ describe.skipIf(연결 === undefined)('호환성 실행 — 테스트 프로시�
     const 줄번호 = (t: string) => 줄.rows.find((x) => x.tc_id === t)?.id;
     expect(화면.rows.map((x) => [x.case_run_id, x.screen_key])).toEqual([[줄번호('XCV-FN-101'), 'app:.Main/home'], [줄번호('XCV-FN-103'), 'app:.Main/write']]);
 
-    const 결과 = (await app.inject({ method: 'GET', url: `/api/compat-runs/${runId}` })).json<{ rows: { key: string; cells: { value: string; reason?: string }[] }[]; cards: { tcId: string }[] }>();
+    const 결과 = (await app.inject({ method: 'GET', url: `/api/compat-runs/${runId}` })).json<{ rows: { key: string; cells: { value: string; reason?: string }[] }[]; cards: { tcId: string; screenId: number }[] }>();
     expect(결과.rows.find((r) => r.key === 'app:.Main/draft')?.cells).toEqual([{ seq: 1, value: 'UNCHECKED', reason: 'XCV-FN-102 Blocked · 선행 케이스 XCV-FN-101 실패' }]);
     expect(결과.cards.map((c) => c.tcId)).toEqual(['XCV-FN-103']);
+    // 프로시저의 그림은 케이스 줄 번호가 아닌 실행 단위 번호(exec_id) 폴더에 놓인다
+    expect((await app.inject({ method: 'GET', url: `/api/compat-runs/${runId}/screens/${결과.cards[0]!.screenId}/image` })).statusCode).toBe(200);
   });
 
   it('점검 파일에 상한 표시가 있으면 그때 돌던 케이스 줄에 남고 결과의 디바이스 줄에 실린다 — 없는 실행은 빈 목록이다', async () => {

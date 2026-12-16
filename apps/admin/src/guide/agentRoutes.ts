@@ -6,6 +6,7 @@ import type { FastifyInstance } from 'fastify';
 import { 번호 } from '../authoring/params.js';
 import { 도는집은요청 } from '../prd/agentRoutes.js';
 import { 내려받기 } from '../authoring/assets.js';
+import { db } from '../authoring/store.js';
 import { 가이드파일읽기 } from './routes.js';
 import { 지금가이드 } from './store.js';
 
@@ -15,6 +16,8 @@ export default async function guideAgentRoutes(app: FastifyInstance): Promise<vo
     const 행 = await 도는집은요청(req, reply);
     if (행 === null) return reply;
     const 판 = await 지금가이드(행.serviceId);
+    // 이 실행이 받아 간 버전을 남긴다. 이어 작성은 지금 가이드가 이보다 높을 때만 "준비 경로 없음" 요구를 다시 맡긴다 (작성-케이스 "★ 준비 경로 요청")
+    await (await db()).query('UPDATE authoring_request SET guide_version = $2 WHERE id = $1', [행.id, 판.version]);
     return {
       version: 판.version,
       intro: 판.intro,

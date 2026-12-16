@@ -42,7 +42,7 @@ function 응답(status: number) {
 
 // 정리 단계 testInfo.status 로 실패를 가른다 — Playwright 는 본문이 끝난 뒤 그 값을 채운다
 async function 돌린다(request: object, 판정: 'passed' | 'failed' = 'passed', 디바이스 = 'android') {
-  const testInfo = { project: { name: 디바이스 }, attach: vi.fn(async (..._인자: unknown[]) => {}), status: 판정, expectedStatus: 'passed' };
+  const testInfo = { project: { name: 디바이스 }, attach: vi.fn(async (..._인자: unknown[]) => {}), status: 판정, expectedStatus: 'passed', timeout: 0 };
   let 던짐: unknown;
   await pw.fixtures.appSession(
     {},
@@ -167,5 +167,51 @@ describe('게임 항목', () => {
     expect(game.openGame).not.toHaveBeenCalled();
     expect(() => args?.game).toThrow('ASH-FN-001은 게임 애플리케이션 항목이 아니라 game 이 없다');
     expect(() => args?.admin).toThrow('대상 서버 줄에 어드민 키가 없어 admin 을 쓸 수 없다');
+  });
+});
+
+describe('게임 성능 측정(PLATFORM_KEEP_GAME) — 게임을 다시 띄운 첨부', () => {
+  const pcSpec = defineCase({ tcId: 'CAT-TP-033', name: 'PC 성능', precondition: [], params: null, expected: null, platforms: ['windows'] });
+  const 다시띄움 = (testInfo: { attach: { mock: { calls: unknown[][] } } }) => testInfo.attach.mock.calls.filter(([이름]) => 이름 === 'platform-game-launched');
+
+  afterEach(() => {
+    delete process.env.PLATFORM_KEEP_GAME;
+  });
+
+  it('여는 쪽이 게임을 켰으면 정리 단계에서 첨부를 남긴다', async () => {
+    process.env.PLATFORM_KEEP_GAME = 'attach';
+    pc.PC를연다.mockImplementation(async (_env: unknown, 켰을때: () => void) => {
+      켰을때();
+      return { game: 게임, device: { model: 'pc-pc1', osVersion: 'Windows', appVersion: null, appBuild: null } };
+    });
+    test(pcSpec, async () => {});
+    const { testInfo } = await 돌린다({}, 'passed', 'windows');
+    expect(다시띄움(testInfo)).toEqual([['platform-game-launched', { body: 'true', contentType: 'text/plain' }]]);
+  });
+
+  it('켜다가 열기가 실패해도 남긴다', async () => {
+    process.env.PLATFORM_KEEP_GAME = 'relaunch';
+    pc.PC를연다.mockImplementation(async (_env: unknown, 켰을때: () => void) => {
+      켰을때();
+      throw new Error('게임이 120초 안에 답하지 않았습니다');
+    });
+    test(pcSpec, async () => {});
+    const { testInfo, 던짐 } = await 돌린다({}, 'failed', 'windows');
+    expect((던짐 as Error).message).toContain('120초');
+    expect(다시띄움(testInfo)).toHaveLength(1);
+  });
+
+  it('살아 있는 게임에 붙었거나 성능 측정이 아니면 남기지 않는다', async () => {
+    process.env.PLATFORM_KEEP_GAME = 'attach';
+    test(pcSpec, async () => {});
+    expect(다시띄움((await 돌린다({}, 'passed', 'windows')).testInfo)).toEqual([]);
+    delete process.env.PLATFORM_KEEP_GAME;
+    pc.PC를연다.mockImplementation(async (_env: unknown, 켰을때: () => void) => {
+      켰을때();
+      return { game: 게임, device: { model: 'pc-pc1', osVersion: 'Windows', appVersion: null, appBuild: null } };
+    });
+    pw.appRegistered.length = 0;
+    test(pcSpec, async () => {});
+    expect(다시띄움((await 돌린다({}, 'passed', 'windows')).testInfo)).toEqual([]);
   });
 });

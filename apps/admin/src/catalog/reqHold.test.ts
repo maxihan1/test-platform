@@ -36,6 +36,7 @@ describe.skipIf(연결 === undefined)('지도채우기 — req_hold', () => {
 
   afterAll(async () => {
     await q('DELETE FROM req_hold WHERE service_id = $1', [서비스]);
+    await q('DELETE FROM req_prep_need WHERE service_id = $1', [서비스]);
     await q('DELETE FROM req_case WHERE service_id = $1', [서비스]);
     await q('DELETE FROM service WHERE id = $1', [서비스]);
     if (옛뿌리 === undefined) delete process.env.PLATFORM_CASES_DIR;
@@ -68,5 +69,17 @@ describe.skipIf(연결 === undefined)('지도채우기 — req_hold', () => {
     await writeFile(join(폴더, 'XHD.md'), 표(['| 1 | 정상 | XHD-REQ-007 | XHD-FN-007 |'], ['| XHD-REQ-007 | 계정 미등록 | 관리자 |']));
     await 채우기();
     expect(await 보류()).toEqual(['XHD-REQ-007 관리자']);
+  });
+
+  it('준비 경로 없음 제외 줄을 req_prep_need 에 번호 → 만들 상태로 채우고 다시 스캔하면 다시 채운다', async () => {
+    const 준비 = async () =>
+      (await q<{ req_id: string; need: string }>('SELECT req_id, need FROM req_prep_need WHERE service_id = $1 ORDER BY req_id', [서비스])).rows.map((r) => `${r.req_id} ${r.need}`);
+    await writeFile(join(폴더, 'XHD.md'), 표([], ['| XHD-REQ-008 | 준비 경로 없음 | 서버 규칙 만들기 |', '| XHD-REQ-009 | 계정 미등록 | 관리자 |']));
+    await 채우기();
+    expect(await 준비()).toEqual(['XHD-REQ-008 서버 규칙 만들기']);
+    expect(await 보류()).toEqual(['XHD-REQ-009 관리자']);
+    await writeFile(join(폴더, 'XHD.md'), 표([], []));
+    await 채우기();
+    expect(await 준비()).toEqual([]);
   });
 });

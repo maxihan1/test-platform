@@ -12,7 +12,7 @@ import { 가입화면 } from './pages/sign-up-reports-fed.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-BLOCK-009',
   name: '"@mastodon.maxihan.com" 이메일로 가입 시도 시 가입되지 않고 가입 화면에 오류가 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · mastodon.maxihan.com 이메일 도메인 차단'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

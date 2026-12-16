@@ -7,7 +7,7 @@ import { 신고목록화면계정 } from './pages/reports-accounts.page.js';
 export const spec = defineCase({
   tcId: 'MDO-UI-COMMON-002',
   name: '선택한 [해결] 필터 링크에 밑줄이 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

@@ -89,6 +89,9 @@ export function RunFailFixing({ fix }: { fix: 카드자동수정중 }) {
   const 실행 = fix.rerunId === null ? null : fix.rerunPage ? <a href={`#/runs/${fix.rerunId}`}>RUN {fix.rerunId}</a> : `RUN ${fix.rerunId}`;
   let 글: React.ReactNode;
   switch (fix.state) {
+    case 'QUEUED':
+      글 = t('수정 대기 중');
+      break;
     case 'FIXING':
       글 = <>{t('에이전트가 테스트를 수정하는 중입니다')}{요청 === null ? null : <> — {요청}</>}</>;
       break;

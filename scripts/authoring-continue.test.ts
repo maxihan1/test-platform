@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { 남은번호, 다시쓸읽기, 이어작성막힘 } from './authoring-continue.js';
+import { 남은번호, 다시쓸읽기, 이어작성막힘, 준비다시읽기 } from './authoring-continue.js';
 import { 기준결정만들기, 기준읽기, 원장과남은번호, 표준원장사본 } from './authoring-ledger-io.js';
 import { 칸번호 } from './authoring-slots.js';
 
@@ -184,6 +184,12 @@ describe('기준결정만들기 — 반영 때 「다음에 작성」으로 뺀 
   it('다시쓸읽기는 params.heldLater 의 글자만 읽는다', () => {
     expect(다시쓸읽기({ params: { heldLater: ['X-FN-004', 3] } })).toEqual(['X-FN-004']);
     expect(다시쓸읽기({ params: {} })).toEqual([]);
+  });
+
+  it('준비다시읽기는 params.prepRetry 가 true 일 때만 참이다', () => {
+    expect(준비다시읽기({ params: { prepRetry: true } })).toBe(true);
+    expect(준비다시읽기({ params: { prepRetry: 'true' } })).toBe(false);
+    expect(준비다시읽기({})).toBe(false);
   });
 
   it('그 tcId 의 「제거함」 줄 요구는 사람이 뺀 것으로 안 쳐 남은 번호에 든다 — 번호는 새로 받는다', () => {

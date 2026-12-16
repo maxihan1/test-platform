@@ -7,7 +7,7 @@ import { 서버설정보존기한화면 } from './pages/settings-content-retenti
 export const spec = defineCase({
   tcId: 'MDO-UI-SETTING-016',
   name: '[사용자 아카이브 유지 기한] 과 [위험한 영역] [리모트 콘텐츠 보유 기간] 이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),

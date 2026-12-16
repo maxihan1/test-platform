@@ -57,6 +57,13 @@ export function 무슨테스트(s: 목록요약, 언어: 언어): string {
     ].filter((x): x is string => x !== null);
     return t('{조각} 테스트 수정', 언어, { 조각: 조각.join(' · ') });
   }
+  // 기획서대로 다시 쓰기는 케이스 고치기와 같은 EDIT 줄이다. 케이스 번호가 목록 줄에 실리면 번호와 건수를 붙이고, 없으면 무엇만 말한다
+  if (w.fix === 'REWRITE') {
+    const 무엇 = t('기획서대로 다시 쓰기', 언어);
+    const 나머지 = w.tcIds.length - 1 + w.tcMore;
+    if (w.tcIds.length === 0) return 무엇;
+    return 나머지 > 0 ? t('{번호} 외 {수}건 {무엇}', 언어, { 번호: w.tcIds[0]!, 수: 나머지, 무엇 }) : [w.tcIds[0]!, 무엇].join(' ');
+  }
   if (s.kind === 'EDIT' && w.tcIds.length > 0) {
     const 무엇 = t(w.fix === 'EXPECTED' ? '기대 결과 수정' : w.fix === 'DELETE' ? '삭제§목록 줄' : '수정§목록 줄', 언어);
     const 나머지 = w.tcIds.length - 1 + w.tcMore;

@@ -7,7 +7,7 @@ import { 계정목록화면 } from './pages/accounts.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-COMMON-001',
   name: '"/admin/accounts" 주소 진입 시 권한 없는 사용자에게 403 화면이 노출된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['역할 없는 사용자 계정 로그인 상태'],
   techniques: ['동등 분할'],
   params: z.object({

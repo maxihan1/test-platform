@@ -133,21 +133,35 @@ describe('QA 리포트 HTML', () => {
       { reqId: 'XQ-REQ-002', text: '로그아웃', tcIds: ['XQ-FN-002', 'XQ-FN-003'] },
     ];
     const 글 = renderQaReportHtml(읽기못함, 'HTML');
-    expect(글).toContain('<span>XQ-FN-001</span><span class="chip c-na">미커버(못 읽음)</span>');
-    expect(글).toContain('<span>XQ-FN-003</span><span class="chip c-na">Unread</span>');
+    expect(글).toContain('<span class="id">XQ-FN-001</span><span class="chip c-na">미커버(못 읽음)</span>');
+    expect(글).toContain('<span class="id">XQ-FN-003</span><span class="chip c-na">Unread</span>');
     expect(글).toContain('로그인 &lt;필수&gt;');
     expect(글).not.toContain('요구사항에 안 걸린 케이스');
   });
 
-  it('HTML 은 계획 대비 차이 절을 접어 두고 다음 절 앞에서 닫는다 — PDF 는 다 펼친다', () => {
-    expect(html).toMatch(/<details class="fold-sec"><summary>\s*<h2 class="sec">3\. 계획 대비 차이<\/h2>\s*<span class="fold-sum">차이 없음<\/span><\/summary>[\s\S]*?<\/details>\s*<h2 class="sec">4\. 실패 분류<\/h2>/);
-    expect(html.match(/<details class="fold-sec">/g)).toHaveLength(1);
-    expect(html).toContain('@media print{ .fold-sec::details-content{ content-visibility:visible; }');
-    expect(renderQaReportHtml(재료(), 'PDF')).not.toContain('<details class="fold-sec">');
+  it('HTML 은 계획 대비 차이 절을 펼쳐 두고 제목 옆에 건수를 단다 — PDF 는 건수를 안 단다', () => {
+    expect(html).toMatch(/<div class="sec-line">\s*<h2 class="sec">3\. 계획 대비 차이<\/h2>\s*<span class="fold-sum">차이 없음<\/span><\/div>/);
+    expect(html).not.toContain('<details class="fold-sec">');
+    expect(renderQaReportHtml(재료(), 'PDF')).not.toContain('class="sec-line"');
+  });
+
+  it('10줄을 넘는 표 · 케이스 목록은 앞 10줄만 보이고 나머지는 펼치기로 연다 — 10줄 이하는 그대로 · 인쇄는 다 찍는다', () => {
+    expect(html).not.toContain('class="more-t"');
+    const 긴 = 재료();
+    긴.요구 = Array.from({ length: 12 }, (_, i) => ({ reqId: `XQ-REQ-1${String(i).padStart(2, '0')}`, text: `요구 ${String(i)}`, tcIds: ['XQ-FN-002'] }));
+    긴.항목 = [...긴.항목, ...Array.from({ length: 11 }, (_, i) => 항목(`XQ-FN-1${String(i).padStart(2, '0')}`, 'PASS'))];
+    for (const x of 긴.항목) if (!긴.종류.has(x.tcId)) 긴.종류.set(x.tcId, 'FN');
+    const 글 = renderQaReportHtml(긴, 'HTML');
+    expect(글).toMatch(/<input type="checkbox" class="more-t" id="(more-\d+)">\s*<div class="tbl">[\s\S]*?<\/table><\/div>\s*<label class="more-b" for="\1"><span class="m-o">나머지 \d+줄 펼치기 ▾<\/span><span class="m-c">접기 ▴<\/span><\/label>/);
+    expect(글).toMatch(/<input type="checkbox" class="more-t" id="(more-\d+)">\s*<div class="more-lines">[\s\S]*?<\/div>\s*<label class="more-b" for="\1"><span class="m-o">나머지 2건 펼치기 ▾<\/span><span class="m-c">접기 ▴<\/span><\/label>/);
+    expect(글).toContain('@media screen{ .more-t:not(:checked) + .tbl tbody > tr:nth-child(n+11)');
+    expect(글).toContain('@media print{ .more-b{ display:none; }');
+    expect(renderQaReportHtml(긴, 'PDF')).not.toContain('class="more-t"');
   });
 
   it('추적표 · 화면별 · 흐름 한 줄에 케이스 판정을 적고 실패 케이스는 증적 카드로 그린다', () => {
-    expect(html).toContain('<span>XQ-FN-001</span><span class="chip c-fail">Fail</span>');
+    expect(html).toContain('<span class="id">XQ-FN-001</span><span class="chip c-fail">Fail</span>');
+    expect(html).toContain('<td class="s">XQ-REQ-001</td>');
     expect(html).toContain('요구사항에 안 걸린 케이스');
     expect(html).toContain('/login');
     expect(html).toContain('<span class="st">1 XQ-FN-001 이름 · Pass</span><span class="ar">→</span><span class="st f">2 XQ-FN-002 이름 · Fail</span><span class="ar">→</span><span class="st n">3 XQ-FN-003 이름 · 실행 안 함</span>');

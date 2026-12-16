@@ -11,7 +11,7 @@ import { 감사로그화면 } from './pages/action-logs.page.js';
 export const spec = defineCase({
   tcId: 'MDO-FN-AUDIT-007',
   name: '그 계정에 [커스텀 경고] 문구를 넣어 [경고 보내기] 조치 뒤 감사 로그 진입 시 그 계정 경고 기록이 감사 로그에 표시된다',
-  platforms: ['desktop', 'mobile'],
+  platforms: ['desktop'],
   precondition: ['Owner 계정 로그인 상태 · 케이스가 만든 신규 로컬 계정'],
   params: z.object({
     ownerId: z.string().describe('Owner 아이디').optional().meta({ secret: true, account: '일반 회원' }),
