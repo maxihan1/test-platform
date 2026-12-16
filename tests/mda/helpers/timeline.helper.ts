@@ -84,7 +84,8 @@ export async function 앞앱떴나(driver: AppDriver, 앱꾸러미: string, 시�
   return 될때까지(driver, async () => (await driver.getCurrentPackage()) === 앱꾸러미, 시간);
 }
 
-export async function 고정글수세기(driver: AppDriver, 밀기 = 5): Promise<number> {
+export async function 고정글수세기(driver: AppDriver, 밀기 = 12): Promise<number> {
+  const 모두보기 = `android=new UiSelector().text("View all pinned posts")`;
   const 본문들 = new Set<string>();
   for (let 번 = 0; 번 <= 밀기; 번 += 1) {
     const 칸위치: { 글: string; y: number }[] = [];
@@ -95,7 +96,8 @@ export async function 고정글수세기(driver: AppDriver, 밀기 = 5): Promise
       const 아래글 = 칸위치.filter((칸) => 칸.y > y).sort((가, 나) => 가.y - 나.y)[0];
       if (아래글 !== undefined) 본문들.add(아래글.글);
     }
-    if (번 < 밀기 && (await 보이나(driver, 앱id('list')))) await 요소안에서밀기(driver, 앱id('list'), '위');
+    if (await 보이나(driver, 모두보기)) await driver.$(모두보기).click();
+    else if (번 < 밀기) await driver.swipe({ direction: 'up', percent: 0.3, duration: 1_500, scrollableElement: driver.$(프로필화면.스크롤) });
   }
   return 본문들.size;
 }

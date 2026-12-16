@@ -1,7 +1,7 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
-import { 밀며글자찾기, 탭줄로돌아가기 } from './helpers/timeline.helper.js';
+import { 고정글수세기, 밀며글자찾기, 탭줄로돌아가기 } from './helpers/timeline.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기, 고정글수, 글고정하기, 글올리기, 내글비우기 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
@@ -63,7 +63,7 @@ test(procedure, async ({ driver, params }) => {
       await 탭줄로돌아가기(driver);
       await 프로필.내프로필열기();
       await 프로필.당겨새로고침();
-      await verify('[프로필] 화면의 고정 글이 이미 5건이다', await 고정글수(회원), 5, { blocker: true });
+      await verify('서버에 저장된 고정 글이 이미 5건이다', await 고정글수(회원), 5, { blocker: true });
       await 내글메뉴열기(여섯째);
       await verify('[프로필] 화면에 여섯째 글 메뉴가 노출된다', await 메뉴.떴나(), true, { blocker: true });
       await 메뉴.항목누르기('프로필에 고정');
@@ -71,7 +71,7 @@ test(procedure, async ({ driver, params }) => {
       await 탭줄로돌아가기(driver);
       await 프로필.내프로필열기();
       await 프로필.당겨새로고침();
-      await verify('[프로필] 화면의 고정 글이 5건 표시된다', await 고정글수(회원), 5);
+      await verify('[프로필] 화면의 고정 글이 5건 표시된다', await 고정글수세기(driver), 5);
     });
   });
 });

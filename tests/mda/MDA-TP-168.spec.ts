@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { 앱id, 목록안글자 } from './helpers/app.helper.js';
 import { 범위고르기 } from './helpers/list-filter.helper.js';
+import { 시스템토스트읽기 } from './helpers/onboarding.helper.js';
 import { 앱필터지우기, 필터목록열기, 확인창글보이나, 확인창있으면누르기, 확인창제목읽기 } from './helpers/profile.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기 } from './helpers/mastodon-api.helper.js';
@@ -178,13 +179,14 @@ test(procedure, async ({ driver, params }) => {
       await verify('[필터 편집] 화면이 노출된다', await 편집.떴나(), true, { blocker: true });
       await 편집.제목넣기(칸.공백제목);
       await 편집.저장누르기();
+      const 토스트 = await 시스템토스트읽기(driver, 10_000);
       const 머묾 = await 필터추가에머무나(driver);
       await 필터목록열기(driver, 회원.아이디);
       const 후 = await 필터줄수(driver);
       await verify(
         '[저장] 후 [필터 추가] 화면에 머물고 오류 토스트가 노출되며 필터가 만들어지지 않는다',
-        `${머묾 ? '[필터 추가] 화면에 머묾' : '[필터 추가] 화면을 벗어남'} · 필터 ${String(후)}건`,
-        `[필터 추가] 화면에 머묾 · 필터 ${String(전)}건`,
+        `${토스트 === '' ? '오류 토스트 없음' : '오류 토스트 노출'} · ${머묾 ? '[필터 추가] 화면에 머묾' : '[필터 추가] 화면을 벗어남'} · 필터 ${String(후)}건`,
+        `오류 토스트 노출 · [필터 추가] 화면에 머묾 · 필터 ${String(전)}건`,
       );
     });
   });
