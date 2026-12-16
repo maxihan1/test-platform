@@ -119,6 +119,12 @@ export class 대시보드화면 {
     return this.표제목(이름).evaluate((제목) => 제목.parentElement?.getElementsByTagName('tr').length ?? 0);
   }
 
+  async 표항목이름들(이름: string, 먼저보일항목: string): Promise<string[]> {
+    const 표 = this.표제목(이름).locator('..').getByRole('table');
+    await 표.getByRole('row').filter({ hasText: 먼저보일항목 }).waitFor();
+    return (await 표.getByRole('row').allInnerTexts()).map((줄) => 줄.split(/[\t\n]/)[0]?.trim() ?? '');
+  }
+
   async 기간일수(): Promise<number> {
     const 글 = (await this.기간.innerText()).trim();
     const [처음, 끝] = 글.split(' - ').map((날) => Date.parse(`${날}T00:00:00Z`));
