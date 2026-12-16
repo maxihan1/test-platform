@@ -122,7 +122,7 @@ let 목록갱신중 = 0;
 
 export async function 걸기(줄: 줄, 부르기: 부르기함수): Promise<void> {
   if (목록갱신중 > 0) return;
-  if (줄.state !== 'WAIT_MERGE' || 줄.request_id === null || !(await 반영끝났나(줄.request_id))) return;
+  if (줄.state !== 'WAIT_MERGE' || 줄.request_id === null || !(await 반영끝났나(줄.request_id)) || 목록갱신중 > 0) return;
   const 이슈 = 줄.issue_key;
   // 게임 줄은 그 요청의 병합 기다림 줄 전부를 실행 하나로 건다
   if (이슈 === null) return 게임다시걸기(줄.request_id);
@@ -130,6 +130,8 @@ export async function 걸기(줄: 줄, 부르기: 부르기함수): Promise<void
   await 제외복원(줄.request_id, 부르기);
   if ((await 줄읽기(줄.id))?.state !== 'WAIT_MERGE') return;
   if (!(await 이어가나(줄, 부르기))) return;
+  // 위에서 기다리는 사이 반영이 끝나 갱신이 시작됐을 수 있다 — 차지하기 직전에 다시 본다
+  if (목록갱신중 > 0) return;
   const pool = await db();
   const 차지 = await pool.query(`UPDATE bts_test_fix SET state = 'RERUNNING', updated_at = now() WHERE id = $1 AND state = 'WAIT_MERGE'`, [줄.id]);
   if (차지.rowCount !== 1) return;

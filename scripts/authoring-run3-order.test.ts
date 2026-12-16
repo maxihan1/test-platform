@@ -269,6 +269,19 @@ export const 판정 = (f, x) => {
     expect(폰끝검사(t.결과폴더, t.트리, 'g', 바뀐, '앱', true)).toEqual([]);
   });
 
+  it('고장 내 보기는 역할 계정을 쓰는 파일이 섞여도 한 번 호출로 지정한 파일을 모두 한 번씩 실행한다', async () => {
+    const 관리자 = (tcId: string) => 케이스(tcId).replace("platforms: ['android']", "platforms: ['android'], account: '관리자'");
+    const t = 판짜기(
+      { 'G-001.spec.ts': 케이스('G-001'), 'G-002.spec.ts': 관리자('G-002'), 'G-003.spec.ts': 케이스('G-003') },
+      `export const 판정 = (f) => (f === 'g/G-003.spec.ts' ? 'pass' : 'fail');`,
+      { data: [{ name: 'X', note: '' }, { name: 'Y', note: '' }], units: [줄('G-001', [], ['X']), 줄('G-003', [], ['Y'])] },
+      { AUTHORING_TEST_FIX: '1' },
+    );
+    expect(await t.부르기(['g/G-001.spec.ts', 'g/G-002.spec.ts', 'g/G-003.spec.ts'], true)).toBe(1);
+    expect(t.판들().map((l) => l.split(' ').at(-1)).sort()).toEqual(['g/G-001.spec.ts', 'g/G-002.spec.ts', 'g/G-003.spec.ts']);
+    expect(t.출력()).not.toMatch(/같은 명령을 다시 부른다/);
+  });
+
   it('파일 지정은 테스트 수정 묶음에서만 받는다', async () => {
     const t = 묶음판({});
     expect(await t.부르기(['g/XQ-TP-001.spec.ts'])).toBe(2);

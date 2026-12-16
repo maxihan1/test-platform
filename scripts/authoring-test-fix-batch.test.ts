@@ -146,6 +146,23 @@ describe('파일마다 판정', () => {
   const 고침 = 테스트고침읽기(요청)!;
   const 재기 = (뒤: Record<string, string>) => (tcId: string) => ({ 앞: 케이스글(tcId), 뒤: 뒤[tcId] ?? 케이스글(tcId), 경로: 경로(tcId) });
 
+  it('마지막으로 수정한 뒤 실행한 기록이 없는 파일은 고장 줄이 맞아도 뺀다 — 일부러 낸 고장이 복원되지 않은 채 남았을 수 있다', () => {
+    const 하나 = { ...고침, cases: 고침.cases.filter((c) => c.tcId !== 'MDA-FN-003') };
+    const 판정 = 파일판정하기({
+      고침: 하나,
+      자식출력: [고장('MDA-FN-001', 2, 2), 고장('MDA-FN-002', 2, 2)].join('\n'),
+      비밀: [],
+      예산넘음: true,
+      재기: 재기({}),
+      바뀐: [경로('MDA-FN-001'), 경로('MDA-FN-002')],
+      기획서변경: [],
+      실행안됨: (f) => f === 경로('MDA-FN-002'),
+    });
+    expect(판정.든케이스).toEqual(['MDA-FN-001']);
+    expect(판정.files.find((f) => f.path === 경로('MDA-FN-002'))).toMatchObject({ outcome: 'DROPPED', why: 'BUDGET' });
+    expect(판정.복원).toEqual([경로('MDA-FN-002')]);
+  });
+
   it('조건을 지킨 파일은 PR 에 넣고, 확인 문장이 준 파일은 빼고, 수정 전 Pass(FLAKY)는 파일 줄 없이 케이스 끝으로만 싣는다', () => {
     const 판정 = 파일판정하기({
       고침,
