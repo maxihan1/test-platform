@@ -1,7 +1,8 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
-import { 될때까지 } from '@platform/kit/parts';
+import { 될때까지, 뜰때까지 } from '@platform/kit/parts';
 import { z } from 'zod';
 
+import { 목록안글자 } from './helpers/app.helper.js';
 import { 프라이버시설정열기 } from './helpers/profile.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기, 서버검색포함 } from './helpers/mastodon-api.helper.js';
@@ -30,6 +31,7 @@ const FN_ACCOUNT_001 = defineCase({
 });
 
 const 검색포함 = '공개 게시물을 검색 결과에 포함시키기';
+const 계정설정의프라이버시줄 = 목록안글자('프라이버시와 노출 범위');
 
 export const procedure = defineProcedure({
   procId: 'MDA-TP-150',
@@ -50,6 +52,8 @@ test(procedure, async ({ driver, params }) => {
     if (처음값 === null) return;
     await 프라이버시설정열기(driver, 회원.아이디);
     if ((await 프라이버시.스위치켜졌나(검색포함)) !== 처음값) await 프라이버시.스위치누르기(검색포함);
+    await driver.back();
+    await 뜰때까지(driver, 계정설정의프라이버시줄, 10_000);
   });
 
   await test.step('홈 화면 진입', async () => {
@@ -73,6 +77,9 @@ test(procedure, async ({ driver, params }) => {
       처음값 = 이전;
       await verify('[공개 게시물을 검색 결과에 포함시키기] 스위치가 서버 값과 같게 표시된다', await 서버검색포함(회원), 이전, { blocker: true });
       await 프라이버시.스위치누르기(검색포함);
+      await 될때까지(driver, async () => (await 프라이버시.스위치켜졌나(검색포함)) === !이전, 5_000);
+      await driver.back();
+      await 뜰때까지(driver, 계정설정의프라이버시줄, 10_000);
       await verify('서버 계정 설정의 검색 포함 값이 바꾼 스위치 상태와 같게 저장된다', await 될때까지(driver, async () => (await 서버검색포함(회원)) === !이전, 15_000), true);
     });
   });

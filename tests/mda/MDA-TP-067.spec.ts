@@ -2,9 +2,10 @@ import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { 뒤로보냈다오기 } from '@platform/kit/parts';
 import { z } from 'zod';
 
+import { 사용자명 } from './helpers/app.helper.js';
 import { 글신고열기, 탭줄로돌아가기 } from './helpers/timeline.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
-import { 계정꺼내기, 글올리기, 내글비우기 } from './helpers/mastodon-api.helper.js';
+import { 계정꺼내기, 글올리기, 내글비우기, 팔로우하기 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 신고화면 } from './pages/report.page.js';
 import { 글메뉴 } from './pages/status-menu.page.js';
@@ -55,7 +56,7 @@ export const procedure = defineProcedure({
 });
 
 test(procedure, async ({ driver, params }) => {
-  계정꺼내기(params.loginId, params.loginPassword);
+  const 회원 = 계정꺼내기(params.loginId, params.loginPassword);
   const 둘째 = 계정꺼내기(params.user2Id, params.user2Password);
   const 신고 = new 신고화면(driver);
   const 둘째글 = 'QA MDA-TP-067 신고 대상';
@@ -74,7 +75,8 @@ test(procedure, async ({ driver, params }) => {
     await 내글비우기(둘째, 'QA MDA-TP-067');
   });
 
-  await test.step('홈 화면 진입', async () => {
+  await test.step('일반 회원이 두 번째 사용자를 팔로우한 뒤 홈 화면 진입', async () => {
+    await 팔로우하기(회원, 사용자명(둘째.아이디));
     await 글올리기(둘째, 둘째글);
     await 홈에들어가기(driver);
   });
