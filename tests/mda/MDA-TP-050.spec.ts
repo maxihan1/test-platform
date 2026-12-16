@@ -23,6 +23,8 @@ const UI_NOTI_023 = defineCase({
     loginPassword: z.string().describe('일반 회원 비밀번호').optional().meta({ secret: true }),
     user2Id: z.string().describe('두 번째 사용자 아이디').optional().meta({ secret: true, account: '두 번째 사용자' }),
     user2Password: z.string().describe('두 번째 사용자 비밀번호').optional().meta({ secret: true, account: '두 번째 사용자' }),
+    editId: z.string().describe('프로필 고쳐도 되는 계정 아이디').optional().meta({ secret: true, account: '프로필 고쳐도 되는 계정' }),
+    editPassword: z.string().describe('프로필 고쳐도 되는 계정 비밀번호').optional().meta({ secret: true, account: '프로필 고쳐도 되는 계정' }),
   }),
   expected: null,
 });
@@ -51,10 +53,7 @@ const FN_NOTI_020 = defineCase({
   name: '[알림 요청] 화면 프로필 고쳐도 되는 계정 요청 행의 허용(체크) 버튼 선택 시 "가 이제 알림 목록에 나타날 것입니다." 스낵바가 노출된다',
   platforms: ['android'],
   precondition: ['일반 회원 로그인 상태; 프로필 고쳐도 되는 계정이 보낸 걸러진 알림 요청'],
-  params: z.object({
-    editId: z.string().describe('프로필 고쳐도 되는 계정 아이디').optional().meta({ secret: true, account: '프로필 고쳐도 되는 계정' }),
-    editPassword: z.string().describe('프로필 고쳐도 되는 계정 비밀번호').optional().meta({ secret: true, account: '프로필 고쳐도 되는 계정' }),
-  }),
+  params: z.object({}),
   expected: null,
 });
 
@@ -73,7 +72,9 @@ test(procedure, async ({ driver, params }) => {
   const 둘째 = 계정꺼내기(params.user2Id, params.user2Password);
   const 둘째이름 = 사용자명(둘째.아이디);
   const 둘째줄 = `@${둘째이름}`;
-  let 보낸이: ReturnType<typeof 계정꺼내기> | undefined;
+  const 보낸이 = 계정꺼내기(params.editId, params.editPassword);
+  const 보낸이이름 = 사용자명(보낸이.아이디);
+  const 보낸이줄 = `@${보낸이이름}`;
   const 걸러질글 = 'QA MDA-TP-050 걸러짐';
   const 알림 = new 알림화면(driver);
   const 요청 = new 알림요청화면(driver);
@@ -114,14 +115,18 @@ test(procedure, async ({ driver, params }) => {
     );
 
   await test.cleanup('두 번째 사용자가 보낸 QA MDA-TP-050 개인 멘션 삭제와 두 번째 사용자 팔로우 되돌리기, 프로필 고쳐도 되는 계정이 보낸 개인 멘션 삭제와 알림 허용 기록 삭제', async () => {
-    await 걸러질글비우기();
-    await 팔로우하기(회원, 둘째이름);
-    if (보낸이 === undefined) return;
-    await 내글비우기(보낸이, 걸러질글);
-    await 허용기록지우기(사용자명(보낸이.아이디));
+    try {
+      await 허용기록지우기(보낸이이름);
+    } finally {
+      await 내글비우기(보낸이, 걸러질글);
+      await 걸러질글비우기();
+      await 팔로우하기(회원, 둘째이름);
+    }
   });
 
-  await test.step('홈 화면 진입', async () => {
+  await test.step('일반 회원이 두 번째 사용자와 프로필 고쳐도 되는 계정을 차단했다가 풀어 알림 허용 기록 삭제 후 홈 화면 진입', async () => {
+    await 허용기록지우기(둘째이름);
+    await 허용기록지우기(보낸이이름);
     await 홈에들어가기(driver);
   });
 
@@ -156,15 +161,10 @@ test(procedure, async ({ driver, params }) => {
     });
   });
 
-  await test.case(FN_NOTI_020, async ({ params: 입력 }) => {
-    const 보낼사람 = 계정꺼내기(입력.editId, 입력.editPassword);
-    const 보낸이줄 = `@${사용자명(보낼사람.아이디)}`;
-    await test.step('일반 회원이 프로필 고쳐도 되는 계정을 차단했다가 푼 뒤 그 계정이 개인 멘션 게시', async () => {
-      보낸이 = 보낼사람;
-      await 허용기록지우기(사용자명(보낼사람.아이디));
-      const 멘션 = `@${사용자명(회원.아이디)} ${걸러질글}`;
-      await 글올리기(보낼사람, 멘션, { 공개범위: 'direct' });
-      const 쌓임 = await 될때까지(driver, async () => (await 알림요청보낸이들(회원)).includes(사용자명(보낼사람.아이디)), 15_000);
+  await test.case(FN_NOTI_020, async () => {
+    await test.step('프로필 고쳐도 되는 계정이 일반 회원에게 개인 멘션 게시', async () => {
+      await 글올리기(보낸이, `@${사용자명(회원.아이디)} ${걸러질글}`, { 공개범위: 'direct' });
+      const 쌓임 = await 될때까지(driver, async () => (await 알림요청보낸이들(회원)).includes(보낸이이름), 15_000);
       await verify('서버에 프로필 고쳐도 되는 계정이 보낸 걸러진 알림 요청이 있다', 쌓임, true, { blocker: true });
     });
     await test.step('프로필 고쳐도 되는 계정 요청 행의 허용(체크) 버튼 선택', async () => {

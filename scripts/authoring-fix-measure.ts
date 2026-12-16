@@ -138,6 +138,12 @@ function 판정견주기(앞글: string | null, 뒤글: string | null, 끄기허
   return [...(!다있나 || 앞.expected !== 뒤.expected ? (['EXPECTED_CHANGED'] as const) : []), ...(뒤.수 < 앞.수 ? (['VERIFY_FEWER'] as const) : [])];
 }
 
+/** 그 케이스의 기대 결과가 변경됐나 — 프로시저 파일은 그 케이스 조각만 본다 */
+export function 기대변경인가(앞글: string | null, 뒤글: string | null, tcId: string): boolean {
+  const 조각 = (글: string | null) => (글 === null ? null : (프로시저값읽기(글)?.조각.find((c) => c.tcId === tcId)?.글 ?? 글));
+  return 판정견주기(조각(앞글), 조각(뒤글), true).includes('EXPECTED_CHANGED');
+}
+
 /**
  * 파일 하나를 잰다. 프로시저 파일은 케이스마다 — 파일 하나를 고치므로 고치지 않은 케이스의 구간도 같이 바뀔 수 있고, 확인을 다른 케이스 구간으로 옮긴 것은 파일 전체로는 안 보인다.
  * 파일 전체도 한 번 더 본다 — 어느 케이스 것도 아닌 자리(정리 · 파일 안 도우미 함수)의 확인 · 기다리는 값이다.

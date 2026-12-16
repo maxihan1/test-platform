@@ -247,6 +247,14 @@ describe('기획서가 앞서 변경된 케이스', () => {
 
   it('그 케이스의 요구사항 번호로 근거 줄을 적었으면 PR 에 남긴다. 이유가 남아 사람이 반영한다', () => {
     expect(판정('테스트 고침 기획서 그대로: MDA-FN-001 · MDA-REQ-001')[0]).toEqual(['IN_PR', 'EXPECTED_CHANGED']);
+    expect(판정('- `테스트 고침 기획서 그대로: MDA-FN-001` · MDA-REQ-003, MDA-REQ-001.'.replace('`', ''))[0]).toEqual(['IN_PR', 'EXPECTED_CHANGED']);
+  });
+
+  it('같은 파일에서 근거 줄이 없는 케이스의 기대 결과도 변경됐으면 그 이름을 PR 머리에 적는다', () => {
+    const 한파일 = { ...o, 재기: (t: string) => ({ ...o.재기(t), 경로: 경로('MDA-FN-001') }), 바뀐: [경로('MDA-FN-001')] };
+    const r = 파일판정하기({ ...한파일, 자식출력: [...출력, '테스트 고침 기획서 그대로: MDA-FN-001 · MDA-REQ-001'].join('\n') });
+    expect(r.근거없음).toEqual(['MDA-FN-002']);
+    expect(파일판정줄(r)[0]).toContain('MDA-FN-002');
   });
 
   it('근거 줄이 없거나 그 케이스의 요구사항 번호가 아니면 뺀다', () => {
@@ -262,6 +270,11 @@ describe('받아들이는 기준에서 세지 않을 맡지 않은 케이스', (
   it('이번 묶음에서 한 번도 Pass 하지 못한 케이스만 뺀다. Pass 했다가 Fail 로 변한 케이스는 이번 수정 탓일 수 있어 그대로 센다', () => {
     const cases = { A: 시도(0, 'broken'), B: 시도(0, 'broken'), C: 시도(1, 'broken'), D: 시도(0, 'blocked'), E: 시도(0, 'broken') };
     expect(맡지않은실패({ rounds: 2, cases }, new Set(['A', 'E']))).toEqual(['B', 'D']);
+  });
+
+  it('PR 에 드는 변경된 파일의 케이스는 Fail 기록이 하나뿐이면 센다. 수정 전 기록이 없어 이번 수정 탓인지 모른다', () => {
+    const 한번 = { ...시도(0, 'broken'), runs: 1, fail: 1 };
+    expect(맡지않은실패({ rounds: 1, cases: { A: 한번, B: 한번, C: 시도(0, 'broken') } }, new Set(), new Set(['A', 'C']))).toEqual(['B', 'C']);
   });
 });
 

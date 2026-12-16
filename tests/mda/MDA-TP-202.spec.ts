@@ -14,7 +14,6 @@ import { 홈화면 } from './pages/home.page.js';
 import { 프로필화면 } from './pages/profile.page.js';
 
 const 인용대기설명 = '마스토돈에서는 누군가가 당신의 글을 인용할 수 있는지를 제어할 수 있습니다. 이 게시물은 원 작성자의 승인을 기다리는 중입니다.';
-const 화면글자칸 = '//*[contains(@class, "TextView") or contains(@class, "Button")]';
 
 function 한칸으로(글: string): string {
   return 글.replace(/\s+/g, ' ').trim();
@@ -27,7 +26,7 @@ async function 더알아보기툴팁글자들(driver: AppDriver): Promise<string
     될때까지(
       driver,
       async () => {
-        글들 = (await 글자들(driver, 화면글자칸)).map(한칸으로);
+        글들 = (await 글자들(driver, '//*[contains(@class, "TextView") or contains(@class, "Button")]')).map(한칸으로);
         return 한칸으로(글들.join(' ')).includes(인용대기설명);
       },
       10_000,
