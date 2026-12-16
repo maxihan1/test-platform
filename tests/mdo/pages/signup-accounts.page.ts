@@ -20,7 +20,7 @@ export class 가입화면계정 {
     this.암호 = page.getByRole('textbox', { name: '암호', exact: true });
     this.암호확인 = page.getByRole('textbox', { name: '암호 다시 입력', exact: true });
     this.가입이유 = page.getByRole('textbox', { name: '가입하려는 이유가 무엇인가요?', exact: true });
-    this.동의 = page.getByRole('checkbox', { name: '개인정보처리방침을 읽었고 동의합니다', exact: true });
+    this.동의 = page.getByRole('checkbox', { name: /개인정보처리방침을 읽었고 동의합니다$/ });
     this.제출 = page.getByRole('button', { name: /^(등록하기|가입 요청하기)$/ });
     this.확인안내 = page.getByRole('heading', { name: '수신함 확인하기', exact: true });
   }

@@ -1,5 +1,6 @@
 import { defineCase, defineProcedure, test, verify, 폰에파일넣기 } from '@platform/kit';
-import { 뜰때까지, 폰상태에서 } from '@platform/kit/parts';
+import type { AppDriver } from '@platform/kit/app';
+import { 될때까지, 뜰때까지, 먼저뜨는것, 폰상태에서 } from '@platform/kit/parts';
 import { z } from 'zod';
 
 import { 목록안글자, 사용자명 } from './helpers/app.helper.js';
@@ -248,7 +249,7 @@ test(procedure, async ({ driver, params }) => {
         if (await 글쓰기.창떴나(10_000)) await 글쓰기.창버튼누르기('취소');
       });
       await verify('[새 게시물] 화면 본문 입력칸이 노출된다', await 글쓰기.떴나(), true, { blocker: true });
-      await 글쓰기.게시누르기();
+      await 서버에닿을때까지게시하기(driver, 글쓰기);
       await 홈.떴나(30_000);
       await verify('내 프로필에 "QA 재전송" 글이 1건만 표시된다', await 내프로필글수(driver, 'QA 재전송'), 1);
     });
@@ -271,3 +272,17 @@ test(procedure, async ({ driver, params }) => {
   });
 
 });
+
+async function 서버에닿을때까지게시하기(driver: AppDriver, 글쓰기: 글쓰기화면): Promise<void> {
+  await 글쓰기.게시누르기();
+  await 될때까지(
+    driver,
+    async () => {
+      const 뜬것 = await 먼저뜨는것(driver, { 홈: 홈화면.새글버튼, 실패창: 글쓰기화면.창버튼들 }, 15_000);
+      if (뜬것 !== '실패창') return 뜬것 === '홈';
+      await 글쓰기.창버튼누르기('재시도');
+      return false;
+    },
+    60_000,
+  );
+}

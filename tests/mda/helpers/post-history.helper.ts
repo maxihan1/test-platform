@@ -85,7 +85,7 @@ export async function 게시기본값열기(driver: AppDriver): Promise<void> {
 export async function 게시기본값되돌리기(driver: AppDriver): Promise<void> {
   await 게시기본값열기(driver);
   await 설정값고르기(driver, '게시 범위', '공개');
-  await 설정값고르기(driver, '공개 범위', '모든 사용자');
+  await 설정값고르기(driver, '인용 가능한 사용자', '모든 사용자');
   await 홈첫화면으로(driver);
 }
 

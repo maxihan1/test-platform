@@ -105,9 +105,11 @@ test(procedure, async ({ driver }) => {
   await test.case(FN_START_024, async () => {
     await test.step('서버 입력칸에 "mastodon.maxihan.com" 입력 후 1초 대기', async () => {
       await verify('가입 경로 서버 고르기 화면', await 가입경로로(), true, { blocker: true });
-      await 서버.서버칸적기('mastodon.maxihan.com');
+      await 서버.서버칸에치기('mastodon.maxihan.com');
       await 될때까지(driver, async () => (await 서버.맨위서버이름읽기(2_000)) === 'mastodon.maxihan.com', 15_000);
       await verify('서버 목록 맨 위에 "mastodon.maxihan.com" 카드가 표시된다', await 서버.맨위서버이름읽기(), 'mastodon.maxihan.com');
+      await 시작화면열기(driver);
+      await new 시작화면(driver).다른서버고르기열기();
     });
   });
 

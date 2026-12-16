@@ -1,8 +1,9 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
+import { 앱다시켜기 } from '@platform/kit/parts';
 import { z } from 'zod';
 
-import { 사용자명 } from './helpers/app.helper.js';
-import { 글카드아래요소, 목록에글자보일때까지, 사람프로필로, 홈으로 } from './helpers/timeline.helper.js';
+import { 꾸러미, 사용자명 } from './helpers/app.helper.js';
+import { 목록에글자보일때까지, 사람프로필로, 홈으로 } from './helpers/timeline.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기, 글올리기, 내글비우기, 팔로우하기 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
@@ -29,9 +30,9 @@ const UI_CARD_020 = defineCase({
 
 const FN_CARD_007 = defineCase({
   tcId: 'MDA-FN-CARD-007',
-  name: '[프로필] 화면 시드 hana_photo 공개 글의 [답장] 버튼 선택 시 "안녕하세요, 새로운 연결!" 시트가 노출된다',
+  name: '[홈] 화면 일반 회원을 팔로우하지 않는 두 번째 사용자 공개 글의 [답장] 버튼 선택 시 "안녕하세요, 새로운 연결!" 시트가 노출된다',
   platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; 시드 hana_photo 의 공개 글; 시드 hana_photo 가 일반 회원을 팔로우하지 않고 팔로잉 1명 이상인 상태'],
+  precondition: ['일반 회원 로그인 상태; 두 번째 사용자의 공개 글 1건; 두 번째 사용자가 일반 회원을 팔로우하지 않고 팔로잉 1명 이상인 상태'],
   params: z.object({}),
   expected: null,
 });
@@ -76,7 +77,6 @@ test(procedure, async ({ driver, params }) => {
   const 메뉴 = new 글메뉴(driver);
   const 둘째글 = 'QA MDA-TP-039 둘째';
   const 새글 = 'QA MDA-TP-039 새 계정';
-  const 사진글 = '한강 산책길';
 
   const 답장닫기 = async (): Promise<void> => {
     if (await 글쓰기.떴나(3_000)) await 글쓰기.뒤로가기();
@@ -109,10 +109,13 @@ test(procedure, async ({ driver, params }) => {
   });
 
   await test.case(FN_CARD_007, async () => {
-    await test.step('시드 hana_photo 공개 글의 [답장] 버튼 선택', async () => {
-      await 사람프로필로(driver, 'hana_photo');
-      await verify('[프로필] 화면이 노출된다', await 프로필.떴나(), true, { blocker: true });
-      await (await 글카드아래요소(driver, 사진글, 'reply_btn')).click();
+    await test.step('일반 회원을 팔로우하지 않는 두 번째 사용자 공개 글의 [답장] 버튼 선택', async () => {
+      await 팔로우하기(둘째, 'hana_photo');
+      await 팔로우하기(둘째, 사용자명(회원.아이디), false);
+      await 앱다시켜기(driver, 꾸러미);
+      await 홈에들어가기(driver);
+      await verify('[홈] 화면에 두 번째 사용자 공개 글이 표시된다', await 목록에글자보일때까지(driver, 둘째글, () => 홈.당겨서새로고침()), true, { blocker: true });
+      await 홈.버튼누르기(둘째글, '답장');
       await verify('"안녕하세요, 새로운 연결!" 시트가 노출된다', await 메뉴.시트제목읽기(), '안녕하세요, 새로운 연결!');
       await verify('시트에 [알겠습니다] 버튼이 노출된다', await 메뉴.시트확인글읽기(), '알겠습니다');
       await verify('시트에 [다시 알리지 않습니다] 버튼이 노출된다', await 메뉴.시트취소글읽기(), '다시 알리지 않습니다');

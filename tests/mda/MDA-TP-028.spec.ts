@@ -103,7 +103,13 @@ test(procedure, async ({ driver, params }) => {
   const 기본값 = new 게시기본값화면(driver);
   const 언어창 = new 언어선택창(driver);
   const 글쓰기 = new 글쓰기화면(driver);
-  const 인용줄 = '공개 범위';
+  const 인용줄 = '인용 가능한 사용자';
+  const 인용줄눌러선택창떴나 = async (): Promise<boolean> => {
+    await 기본값.항목누르기(인용줄);
+    const 창떴다 = await 선택창항목보이나(driver, '모든 사용자', 3_000);
+    if (창떴다) await driver.back();
+    return 창떴다;
+  };
 
   await test.cleanup('게시 기본값의 게시 범위 "공개" · 인용 가능한 사용자 "모든 사용자"로 되돌리기', async () => {
     await 게시기본값되돌리기(driver);
@@ -174,7 +180,7 @@ test(procedure, async ({ driver, params }) => {
     await test.step('[게시 범위]에서 "팔로워" 선택', async () => {
       await verify('[게시 기본값] 화면 [게시 범위]에 "공개"가 표시된다', await 기본값.항목값읽기('게시 범위'), '공개', { blocker: true });
       await 설정값고르기(driver, '게시 범위', '팔로워');
-      await verify('[인용 가능한 사용자] 항목이 비활성화된다', await 기본값.항목켜졌나(인용줄), false);
+      await verify('[인용 가능한 사용자] 항목이 비활성화된다', await 인용줄눌러선택창떴나(), false);
     });
   });
 

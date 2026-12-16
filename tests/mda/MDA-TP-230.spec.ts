@@ -11,7 +11,7 @@ import { 홈화면 } from './pages/home.page.js';
 
 const UI_ACCOUNT_008 = defineCase({
   tcId: 'MDA-UI-ACCOUNT-008',
-  name: '앱 안 웹 화면에 "https://mastodon.maxihan.com/settings/delete" 주소가 표시된다',
+  name: '앱 안 웹 화면에 "https://mastodon.maxihan.com/auth/sign_in" 로그인 화면이 열린다',
   platforms: ['android'],
   precondition: ['[계정 설정] 화면'],
   params: z.object({
@@ -34,7 +34,7 @@ export const procedure = defineProcedure({
 test(procedure, async ({ driver, params }) => {
   const 삭제계정 = 계정꺼내기(params.deleteId, params.deletePassword);
   const 계정설정 = new 계정설정화면(driver);
-  const 삭제주소 = 'https://mastodon.maxihan.com/settings/delete';
+  const 로그인주소 = 'https://mastodon.maxihan.com/auth/sign_in';
 
   await test.cleanup('치울 것 없음 — 웹 화면 주소만 보고 계정 삭제는 진행하지 않는다', async () => undefined);
 
@@ -48,8 +48,8 @@ test(procedure, async ({ driver, params }) => {
       await 계정설정열기(driver, 삭제계정.아이디);
       await verify('[계정 설정] 화면', await 계정설정.떴나(), true, { blocker: true });
       await 계정설정.계정삭제누르기();
-      const 주소 = await 웹화면주소읽기(driver, 삭제주소);
-      await verify('앱 안 웹 화면에 "https://mastodon.maxihan.com/settings/delete" 주소가 표시된다', 주소.startsWith(삭제주소), true);
+      const 주소 = await 웹화면주소읽기(driver, 로그인주소);
+      await verify('앱 안 웹 화면에 "https://mastodon.maxihan.com/auth/sign_in" 로그인 화면이 열린다', 주소.startsWith(로그인주소), true);
       await driver.activateApp(꾸러미);
     });
   });

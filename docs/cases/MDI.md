@@ -357,7 +357,7 @@
 | 139 | 정상 | N1 | 일반 회원 토큰 보유 | GET /api/v1/domain_blocks/preview?domain=spam.example 호출 | 응답에 영향받는 수가 숫자로 반환된다 | MDI-REQ-180 | MDI-FN-ACCT-056 | 2026-12-07 |
 | 707 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1/domain_blocks/preview?domain=spam.example 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-180 | MDI-FN-ACCT-057 | 2026-12-07 |
 | 140 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1/follow_requests 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-181 · API GET /api/v1/follow_requests 401 | MDI-FN-ACCT-059 | 2026-12-07 |
-| 708 | 정상 | N1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 GET /api/v1/follow_requests 호출 | 팔로우 요청 목록에 seoyeon_books 가 반환된다 | MDI-REQ-181 · API GET /api/v1/follow_requests 200 | MDI-FN-ACCT-058 | 2026-12-07 |
+| 708 | 정상 | N1 | 홈이 빈 계정 토큰 보유 · 일반 회원 토큰 보유 | 일반 회원이 잠긴 계정에 팔로우를 요청한 뒤 잠긴 계정 토큰으로 GET /api/v1/follow_requests 호출 | 팔로우 요청 목록에 일반 회원이 반환된다 | MDI-REQ-181 · API GET /api/v1/follow_requests 200 | MDI-FN-ACCT-058 | 2026-12-07 |
 | 141 | 예외 | E1 | 토큰 없음 | 토큰 없이 POST /api/v1/follow_requests/{account_id}/authorize 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-182 · API POST /api/v1/follow_requests/{account_id}/authorize 401 | MDI-FN-ACCT-061 | 2026-12-07 |
 | 709 | 정상 | N1 | 일반 회원 토큰 보유 | 두 번째 사용자가 보낸 팔로우 요청에 POST /api/v1/follow_requests/{account_id}/authorize 호출 | 관계의 followed_by 가 true 로 반환된다 | MDI-REQ-182 · API POST /api/v1/follow_requests/{account_id}/authorize 200 · 보류 — 팔로우 요청을 받는 잠긴 계정 | 제거함(MDI-FN-ACCT-060) | 2026-12-07 |
 | 142 | 예외 | E1 | 토큰 없음 | 토큰 없이 POST /api/v1/follow_requests/{account_id}/reject 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-183 · API POST /api/v1/follow_requests/{account_id}/reject 401 | MDI-FN-ACCT-063 | 2026-12-07 |
@@ -775,7 +775,7 @@
 | 392 | 정상 | N1 | 토큰 없음 | GET /api/v1/instance/rules 호출 | 응답이 빈 배열로 반환된다 | MDI-REQ-449 · API GET /api/v1/instance/rules 200 | MDI-FN-INST-012 | 2026-12-07 |
 | 393 | 정상 | N1 | 토큰 없음 | GET /api/v1/instance/extended_description 호출 | 응답에 content 가 반환된다 | MDI-REQ-450 · API GET /api/v1/instance/extended_description 200 | MDI-FN-INST-013 | 2026-12-07 |
 | 394 | 정상 | N1 | 토큰 없음 | GET /api/v1/instance/privacy_policy 호출 | 응답에 content 가 반환된다 | MDI-REQ-451 · API GET /api/v1/instance/privacy_policy 200 | MDI-FN-INST-014 | 2026-12-07 |
-| 395 | 정상 | N1 | 토큰 없음 | GET /api/v1/instance/terms_of_service 호출 | 응답 코드가 200 이고 약관 본문(content)이 반환된다 | MDI-REQ-452 · API GET /api/v1/instance/terms_of_service 404 | MDI-FN-INST-015 | 2026-12-07 |
+| 395 | 정상 | N1 | 토큰 없음 | GET /api/v1/instance/terms_of_service 호출 | 응답 코드가 200 이고 약관 본문(content)이 반환된다 | MDI-REQ-452 · API GET /api/v1/instance/terms_of_service 200 | MDI-FN-INST-015 | 2026-12-07 |
 | 396 | 정상 | N1 | 토큰 없음 | date=2026-01-01 로 GET /api/v1/instance/terms_of_service/{date} 호출 | 응답 코드가 404 이고 error 가 "Record not found" 로 반환된다 | MDI-REQ-453 · API GET /api/v1/instance/terms_of_service/{date} 404 | MDI-FN-INST-016 | 2026-12-07 |
 | 397 | 정상 | N1 | 토큰 없음 | GET /api/v1/instance/languages 호출 | 지원 언어 배열에 ko 가 반환된다 | MDI-REQ-454 | MDI-FN-INST-017 | 2026-12-07 |
 | 398 | 정상 | N1 | 토큰 없음 | GET /api/v1/instance/translation_languages 호출 | 응답이 {} 로 반환된다 | MDI-REQ-455 · API GET /api/v1/instance/translation_languages 200 | MDI-FN-INST-018 | 2026-12-07 |
@@ -1183,7 +1183,7 @@
 | API GET /api/v1/instance/rules 401 | 만들 수 없는 응답 | 토큰을 보지 않는 공개 API 라 401 을 낼 조건이 문서 · 기획서에 없다 |
 | API GET /api/v1/instance/rules 404 | 만들 수 없는 응답 | 경로에 번호가 없어 없는 대상을 가리킬 조건이 문서 · 기획서에 없다 |
 | API GET /api/v1/instance/rules 422 | 만들 수 없는 응답 | 422 를 내는 검증 조건이 문서 · 기획서에 없다 |
-| API GET /api/v1/instance/terms_of_service 200 | 만들 수 없는 응답 | 약관을 등록하지 않은 서버라(MDI-REQ-452) 200 을 낼 조건이 없다 |
+| API GET /api/v1/instance/terms_of_service 404 | 만들 수 없는 응답 | 약관이 게시된 서버라(MDI-REQ-452) 404 를 낼 조건이 없다 |
 | API GET /api/v1/instance/terms_of_service 401 | 만들 수 없는 응답 | 토큰을 보지 않는 공개 API 라 401 을 낼 조건이 문서 · 기획서에 없다 |
 | API GET /api/v1/instance/terms_of_service 422 | 만들 수 없는 응답 | 422 를 내는 검증 조건이 문서 · 기획서에 없다 |
 | API GET /api/v1/instance/terms_of_service/{date} 200 | 만들 수 없는 응답 | 약관을 등록하지 않은 서버라(MDI-REQ-453) 200 을 낼 조건이 없다 |
