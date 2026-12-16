@@ -1,5 +1,5 @@
 import type { AppDriver } from '@platform/kit/app';
-import { 글자들, 될때까지, 뜰때까지, 보이나, 스크롤해서찾기, 요소안에서밀기, 움직이는화면에서, type 목록설정 } from '@platform/kit/parts';
+import { 글자들, 될때까지, 모든창에서, 뜰때까지, 보이나, 스크롤해서찾기, 요소안에서밀기, 움직이는화면에서, type 목록설정 } from '@platform/kit/parts';
 
 export const 꾸러미 = 'org.joinmastodon.android';
 export const 서버 = 'mastodon.maxihan.com';
@@ -109,9 +109,9 @@ export async function 떠있는창글읽기(driver: AppDriver, 조각: string, �
 }
 
 export async function 누르고떠있는창글읽기(driver: AppDriver, 누르기: () => Promise<void>, 조각: string, 시간 = 10_000): Promise<string> {
-  const 주소 = `android=new UiSelector().className("android.widget.TextView").textContains(${JSON.stringify(조각)})`;
+  const 주소 = `//android.widget.TextView[contains(@text, ${JSON.stringify(조각)})]`;
   let 글 = '';
-  await 움직이는화면에서(
+  const 읽기 = () => 움직이는화면에서(
     driver,
     async () => {
       await 누르기();
@@ -126,5 +126,6 @@ export async function 누르고떠있는창글읽기(driver: AppDriver, 누르�
     },
     0,
   );
+  await 모든창에서(driver, 읽기);
   return 글;
 }

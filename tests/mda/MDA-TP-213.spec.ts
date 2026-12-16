@@ -1,5 +1,5 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
-import { 될때까지, 움직이는화면에서 } from '@platform/kit/parts';
+import { 될때까지 } from '@platform/kit/parts';
 import { z } from 'zod';
 
 import { 사용자명 } from './helpers/app.helper.js';
@@ -103,10 +103,7 @@ test(procedure, async ({ driver, params }) => {
     });
     await test.step('걸러진 알림 요청 행의 해제(X) 버튼 선택', async () => {
       const 처음요청수 = 걸러진요청수(await 알림정책읽기(회원));
-      const 스낵바 = await 움직이는화면에서(driver, async () => {
-        await 요청.해제누르기(요청자);
-        return 요청.스낵바읽기();
-      }, 0);
+      const 스낵바 = await 요청.해제누르고떠있는글읽기(요청자, '로부터의 알림이 해제되었습니다.');
       const 요청줄어듦 = await 될때까지(driver, async () => 걸러진요청수(await 알림정책읽기(회원)) < 처음요청수, 10_000);
       await verify('서버의 걸러진 알림 요청 수가 줄어든다', 요청줄어듦, true);
       if (스낵바 === '') await verify.unread('"로부터의 알림이 해제되었습니다." 스낵바가 노출된다', '해제 직후 뜬 스낵바가 금방 사라져 글을 못 읽었다');

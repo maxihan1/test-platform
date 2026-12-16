@@ -52,6 +52,10 @@ export async function 알림정책읽기(누구: 계정): Promise<알림정책> 
   return api<알림정책>(누구, 'GET', '/api/v2/notifications/policy');
 }
 
+export async function 알림요청보낸이들(누구: 계정): Promise<string[]> {
+  return (await api<{ account: { acct: string } }[]>(누구, 'GET', '/api/v1/notifications/requests?limit=80')).map((하나) => 하나.account.acct);
+}
+
 export async function 알림정책바꾸기(누구: 계정, 값: Partial<알림정책>): Promise<알림정책> {
   return api<알림정책>(누구, 'PATCH', '/api/v2/notifications/policy', 값);
 }

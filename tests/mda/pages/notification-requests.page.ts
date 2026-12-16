@@ -1,7 +1,7 @@
 import type { AppDriver } from '@platform/kit/app';
-import { 뜰때까지, 먼저뜨는것, 사라질때까지, 줄찾기, 토스트글, type 앱요소 } from '@platform/kit/parts';
+import { 뜰때까지, 먼저뜨는것, 사라질때까지, 줄찾기, type 앱요소 } from '@platform/kit/parts';
 
-import { 글읽기, 꾸러미, 못찾음인가, 앱id, 찾기오류다시던지기 } from '../helpers/app.helper.js';
+import { 글읽기, 꾸러미, 누르고떠있는창글읽기, 못찾음인가, 앱id, 찾기오류다시던지기 } from '../helpers/app.helper.js';
 
 export type 요청줄칸 = '아바타' | '표시이름' | '계정' | '배지' | '허용' | '해제';
 
@@ -15,7 +15,6 @@ export class 알림요청화면 {
   static readonly 제목 = `android=new UiSelector().resourceId("${꾸러미}:id/toolbar").childSelector(new UiSelector().className("android.widget.TextView"))`;
   static readonly 뒤로 = '~상위 메뉴로 이동';
   static readonly 계정알림뒤로 = '~뒤로 가기';
-  static readonly 스낵바 = 앱id('snackbar_text');
 
   constructor(private readonly driver: AppDriver) {}
 
@@ -70,8 +69,12 @@ export class 알림요청화면 {
     await 사라질때까지(this.driver, 알림요청화면.허용버튼, 15_000);
   }
 
-  async 스낵바읽기(시간 = 10_000): Promise<string> {
-    return 토스트글(this.driver, 알림요청화면.스낵바, 시간);
+  async 허용누르고떠있는글읽기(글자: string, 조각: string): Promise<string> {
+    return 누르고떠있는창글읽기(this.driver, () => this.허용누르기(글자), 조각);
+  }
+
+  async 해제누르고떠있는글읽기(글자: string, 조각: string): Promise<string> {
+    return 누르고떠있는창글읽기(this.driver, () => this.해제누르기(글자), 조각);
   }
 
   async 뒤로누르기(): Promise<void> {
