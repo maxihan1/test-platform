@@ -8,7 +8,7 @@ import { type 걸린까닭, type 케이스끝, type 파일끝, 까닭글 } from 
 import { type 잴건, 고장줄읽기, 고치기전후, 자동병합재기, 케이스경로 } from './authoring-fix-measure.js';
 import type { 기준프로시저 } from './authoring-apply-proc.js';
 import { type 테스트고침요청, 테스트고침줄 } from './authoring-test-fix-request.js';
-import { 다시돌림글, 다시돌림세기, 케이스끝들읽기 } from './authoring-test-fix.js';
+import { 고친뒤안돌았나, 다시돌림글, 다시돌림세기, 케이스끝들읽기 } from './authoring-test-fix.js';
 
 export interface 묶음판정 {
   /** result.testFix.files — 수정을 시도한 케이스(FLAKY · NOT_FOUND 밖)가 든 파일마다 한 줄. 그런 케이스가 없는 파일은 cases 로만 싣는다 */
@@ -31,7 +31,8 @@ export interface 묶음판정 {
 const 뺄까닭 = (걸림: readonly 걸린까닭[]): 걸린까닭 | undefined => 걸림.find((k) => k !== 'EXPECTED_CHANGED');
 
 /**
- * 파일마다 판정. 예산을 넘겨 끊긴 묶음은 고장 내 보기까지 못 간 케이스(고장 줄이 없거나 고장 0)가 든 파일을 "시간 안에 수정하지 못했어요"로 뺀다.
+ * 파일마다 판정. 고장 내 보기까지 못 간 케이스(고장 0 · 예산을 넘겨 끊긴 묶음이면 고장 줄이 없는 것도)가 든 파일을 "시간 안에 수정하지 못했어요"로 뺀다.
+ * 자식이 예산에 맞춰 스스로 끝내며 고장 0 으로 적은 것을 "찾지 못한 고장"이라고 하면 사람이 확인 문장을 의심한다(2026-12-11 MDA 47건).
  * 맡은 케이스 파일 밖의 테스트 파일이 변경됐으면(못 읽었으면) 맡은 파일이 그 변경에 기댈 수 있어 모든 파일을 "재지 못함"으로 뺀다.
  * 단 기획서를 변경한 묶음은 같은 요구사항을 커버하는 다른 케이스도 다시 쓰므로(명세 3) 그 파일은 PR 에 그대로 두고 막지 않는다 — 기획서 변경이 든 PR 은 사람이 반영한다.
  * 기대 결과가 변경된 파일은 그 파일 케이스의 요구사항이 이번 기획서 변경에 들 때만 PR 에 남긴다 — 사람 판정이 근거다.
@@ -50,6 +51,8 @@ export function 파일판정하기(o: {
   /** 기준과 비교해 변경된 tests 아래 파일 — 못 읽었으면 null */
   바뀐: readonly string[] | null;
   기획서변경: readonly string[];
+  /** 마지막으로 변경된 뒤 실행한 기록이 없는 파일 — 일부러 낸 고장이 남았을 수 있어 "시간 안에 수정하지 못했어요"로 뺀다 */
+  실행안됨?: (경로: string) => boolean;
 }): 묶음판정 {
   const tcIds = [...new Set(o.고침.cases.map((x) => x.tcId))];
   const 끝 = new Map(케이스끝들읽기(o.자식출력, tcIds, o.비밀).map((x) => [x.tcId, x]));
@@ -68,7 +71,8 @@ export function 파일판정하기(o: {
   const 하나 = (path: string, cs: string[]): 파일끝 => {
     const 뺌 = (why: 파일끝['why']): 파일끝 => ({ path, tcIds: cs, outcome: 'DROPPED', why });
     if (딴파일) return 뺌('NOT_MEASURED');
-    if (o.예산넘음 && cs.some((t) => (고장줄읽기(o.자식출력, t)?.고장 ?? 0) < 1)) return 뺌('BUDGET');
+    if (cs.some((t) => (고장줄읽기(o.자식출력, t)?.고장 ?? (o.예산넘음 ? 0 : 1)) < 1)) return 뺌('BUDGET');
+    if (o.실행안됨?.(path) === true) return 뺌('BUDGET');
     if (cs.some((t) => 화면이맞음(t) && 요구없음(t))) return 뺌('NO_REQ');
     const 걸림 = 자동병합재기(
       cs.map((t) => ({ tcId: t, ...잼.get(t)! })),
@@ -149,6 +153,7 @@ export function 묶음마무리(o: {
       return { ...r, 경로: 케이스경로(o.기준목록글, tcId, o.프로시저들) ?? r.파일 ?? `tests/${o.폴더}/${tcId}.spec.ts` };
     },
     바뀐: o.바뀐(),
+    실행안됨: (경로) => 고친뒤안돌았나(o.결과폴더, o.트리, 경로),
   });
   if (판정.든케이스.length > 0) {
     const 기준에있나 = new Set(o.기준목록글.split('\0').map((x) => x.split('\t')[1]));

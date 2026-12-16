@@ -94,19 +94,35 @@ export function 앱케이스말(앱: readonly string[], 폴더: string, env: Nod
  * `지정` 은 testDir 기준 경로(`mda/MDA-TP-004.spec.ts`)이고 테스트 수정 묶음에서만 받는다. `고장` 은 일부러 고장 내 보기 실행이라 Fail 누적에 안 넣고 기록을 판정에서 뺀다(내용때 표는 부르는 쪽이 `내용때그대로` 로 지킨다)
  */
 export async function 폰실행(갈래: 폰갈래, 폴더: string | undefined, 트리: string, env: NodeJS.ProcessEnv, 부르기: typeof fetch = fetch, 지정: readonly string[] = [], 고장 = false): Promise<number> {
+  if (!고장) return (await 한번실행(갈래, 폴더, 트리, env, 부르기, 지정, false)).코드;
+  // 고장 내 보기는 기록을 남기지 않아 다시 부르면 같은 파일부터 또 돈다. 역할 계정 · 멀티 디바이스 파일은 차례가 따로라, 이 부름에서 남은 파일을 이어 실행한다
+  let 남은 = 지정;
+  let 빨강 = 0;
+  for (;;) {
+    const { 코드, 돈파일들 } = await 한번실행(갈래, 폴더, 트리, env, 부르기, 남은, true);
+    if (코드 > 1) return 코드;
+    빨강 = Math.max(빨강, 코드);
+    const 다음 = 남은.filter((f) => !돈파일들.includes(f));
+    if (다음.length === 0 || 다음.length === 남은.length) return 빨강;
+    남은 = 다음;
+  }
+}
+
+/** 부름 한 번 — 같이 도는 파일 · 혼자 도는 파일 · 멀티 디바이스 파일 가운데 한 단계만 돈다(통들짜기). 이번에 돈 파일을 같이 돌려준다 */
+async function 한번실행(갈래: 폰갈래, 폴더: string | undefined, 트리: string, env: NodeJS.ProcessEnv, 부르기: typeof fetch, 지정: readonly string[], 고장: boolean): Promise<{ 코드: number; 돈파일들: string[] }> {
   const 확인 = 폰확인(갈래, 폴더, 트리, env, 지정);
-  if (typeof 확인 === 'number') return 확인;
+  if (typeof 확인 === 'number') return { 코드: 확인, 돈파일들: [] };
   const 계획 = await 폰계획(확인, 부르기);
   // 실행할 것이 있을 때만 케이스 실행 직전에 준비 주소를 한 번 부른다. 뒤에서 도는 몸이라 차례를 기한 없이 기다린다 (작성-환경.md "작성 중 실행 전 준비" · ARL-F5-01)
   const 쥠 = 계획.미리일.일들.length > 0 ? await 실행전준비(env, 계획.결과폴더, 계획.주소, null, 부르기) : null;
-  if (쥠 !== null && '코드' in 쥠) return 쥠.코드;
+  if (쥠 !== null && '코드' in 쥠) return { 코드: 쥠.코드, 돈파일들: [] };
   try {
     const 돈 = await 묶음돌리기(계획);
-    if (typeof 돈 === 'number') return 돈;
+    if (typeof 돈 === 'number') return { 코드: 돈, 돈파일들: [] };
     const 코드 = 폰결과({ ...계획, ...돈, 고장 });
     // 고장 내 보기 실행의 기록은 판정 · 다시 돌림 집계에서 뺀다 — 끊긴 폰 기록처럼 이름을 바꿔 둔다
     if (고장) for (const 로그 of 돈.로그들) if (existsSync(로그.replace(/\.log$/, '.json'))) renameSync(로그.replace(/\.log$/, '.json'), 로그.replace(/\.log$/, '.json.고장'));
-    return 코드;
+    return { 코드, 돈파일들: 돈.묶음들.flatMap((b) => b.파일들) };
   } finally {
     await 쥠?.풀기();
   }
@@ -159,7 +175,9 @@ function 폰결과(c: 폰계획됨 & 돈묶음 & { 고장: boolean }): number {
   // 다음 부름이 실행할 것만 남은 것으로 센다. 3차 · 최종 확인 뒤 수정한 파일은 실행하지 않아 남은 것이 아니다 (작성-프로시저.md "실행은 3차까지다")
   const 남은후보 = 판정들.filter(([f, p]) => (p.상태 === '안돎' || p.상태 === '다시') && !못끝냄.has(f) && !멈춤뒤.has(f) && !못돌림.has(f)).map(([f]) => f);
   const 다음차수 = c.차수판단하기(뒤판들, 남은후보);
-  const 남은 = 차수거르기(다음차수, 남은후보, (f) => f).length;
+  // 고장 내 보기는 아직 차례가 안 온 파일을 부르는 쪽(폰실행)이 이어 실행한다 — 이번에 돌다 끊긴 것만 남은 것이다
+  const 돈것 = new Set(묶음들.flatMap((b) => b.파일들));
+  const 남은 = 차수거르기(다음차수, c.고장 ? 남은후보.filter((f) => 돈것.has(f)) : 남은후보, (f) => f).length;
   // 안 잡고 같은 명령을 다시 부르면 또 다 409 다 — 3(바로 다시)이 아니라 2 로 다시 잡으라고 한다. 잡은 폰을 뺀 판정은 찍지 않는다
   if (풀린폰들.length > 0) {
     console.error(`${머리} 잡기가 풀린 ${pc ? 'PC' : '폰'} ${풀린폰들.join(' · ')} — 팜이 409 로 거절해 그 묶음 기록은 버렸다. \`npx ${도구} release\` 뒤 \`hold ${pc ? '--pc ' : ''}--minutes 30\` 으로 다시 잡고 같은 명령을 부른다(남은 것 ${남은}건)`);

@@ -357,13 +357,13 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
         app.log.error(`[held-fix] ${String(행.id)}번 남은 Fail 수정 반영 판정을 못 했다: ${String(err)}`),
       );
     }
-    // 「테스트 수정」 고침의 반영이 끝나면 다시 실행, Commander 가 세운 반영이 실패하면 사람에게 — 기다리지 않는다 (도메인/BTS 「테스트 수정 바퀴」 3 · 4)
-    if (행.kind === 'MERGE') {
-      void (status === 'DONE' ? 테스트수정반영뒤(뿌리번호) : 자동반영실패(뿌리번호)).catch((err: unknown) => app.log.error(`[bts] ${String(행.id)}번 반영 뒤 테스트 수정 단계를 못 했다: ${String(err)}`));
-    }
     // 병합한 테스트가 「PRD 관리」 · 목록에 바로 보이게 그 서비스를 다시 훑는다 (PRD-F9-03). main 을 못 받아 왔으면 훑어도 옛 파일이다.
     // 기다리지 않는다 — 큰 서비스는 훑기가 에이전트의 30초 제한을 넘겨, 이미 끝난 보고를 다시 보내게 된다
-    if (status === 'DONE' && 행.kind === 'MERGE' && 결과칸.pulled === true) void 병합뒤훑기(서비스, app.log);
+    const 갱신 = status === 'DONE' && 행.kind === 'MERGE' && 결과칸.pulled === true ? 병합뒤훑기(서비스, app.log) : undefined;
+    // 「테스트 수정」 고침의 반영이 끝나면 케이스 목록 갱신 뒤에 다시 실행, Commander 가 세운 반영이 실패하면 사람에게 — 기다리지 않는다 (도메인/BTS 「테스트 수정 바퀴」 3 · 4)
+    if (행.kind === 'MERGE') {
+      void (status === 'DONE' ? 테스트수정반영뒤(뿌리번호, undefined, 갱신) : 자동반영실패(뿌리번호)).catch((err: unknown) => app.log.error(`[bts] ${String(행.id)}번 반영 뒤 테스트 수정 단계를 못 했다: ${String(err)}`));
+    }
     return { ok: true };
   });
 

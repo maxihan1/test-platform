@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import type { 부르기함수 } from './client.js';
 import { 실패등록 } from './failReport.js';
 import { 자동반영실패 } from './testFixMerge.js';
-import { 다시실행걸기, 테스트수정실행뒤 } from './testFixRerun.js';
+import { 다시실행걸기, 테스트수정반영뒤, 테스트수정실행뒤 } from './testFixRerun.js';
 import { 테스트수정점검 } from './testFixSweep.js';
 
 vi.mock('../execution/dispatcher.js', () => ({ dispatch: vi.fn(async () => undefined) }));
@@ -94,7 +94,7 @@ describe.skipIf(연결 === undefined)('Issue Bunker 테스트 수정 다시 실�
         .rows[0]!.id,
     );
     await pool.query(`INSERT INTO service_env (service_id, env, base_url) VALUES ($1, 'qa', 'https://qa.xqr.test')`, [서비스]);
-    for (const tcId of ['XQR-FN-001', 'XQR-FN-002', 'XQR-FN-008', 'XQR-FN-012']) {
+    for (const tcId of ['XQR-FN-001', 'XQR-FN-002', 'XQR-FN-008', 'XQR-FN-012', 'XQR-FN-021', 'XQR-FN-022']) {
       await pool.query(
         `INSERT INTO test_case (tc_id, name, platforms, precondition, file_path, param_schema, expected_schema)
          VALUES ($1, $1, '["desktop","mobile"]', '[]', 'xqr/a.spec.ts', '{"type":"object","properties":{}}', '{"type":"object","properties":{}}')`,
@@ -122,12 +122,46 @@ describe.skipIf(연결 === undefined)('Issue Bunker 테스트 수정 다시 실�
     await pool.query('DELETE FROM test_run WHERE service_id = $1 AND rerun_of IS NOT NULL', [서비스]);
     await pool.query('DELETE FROM run_exec WHERE run_id IN (SELECT run_id FROM test_run WHERE service_id = $1)', [서비스]);
     await pool.query('DELETE FROM test_run WHERE service_id = $1', [서비스]);
-    await pool.query(`DELETE FROM test_case WHERE tc_id IN ('XQR-FN-001', 'XQR-FN-002', 'XQR-FN-008', 'XQR-FN-012')`);
+    await pool.query(`DELETE FROM test_case WHERE tc_id IN ('XQR-FN-001', 'XQR-FN-002', 'XQR-FN-008', 'XQR-FN-012', 'XQR-FN-021', 'XQR-FN-022')`);
     await pool.query('DELETE FROM service_env WHERE service_id = $1', [서비스]);
     await pool.query('DELETE FROM service WHERE id = $1', [서비스]);
     await pool.end();
     if (앞공개 === undefined) delete process.env.PLATFORM_PUBLIC_URL;
     else process.env.PLATFORM_PUBLIC_URL = 앞공개;
+  });
+
+  it('케이스 목록 갱신이 완료된 뒤에 다시 실행한다 — 갱신 중에는 60초 점검도 시작하지 않고, 실행은 갱신된 입력 칸을 쓴다', async () => {
+    const 실패 = await 실행넣기([{ tcId: 'XQR-FN-021', platform: 'desktop', status: 'FAIL' }]);
+    const id = await 바퀴('DM-21', 'XQR-FN-021', 실패, { 반영: true });
+    const 뿌리 = Number((await pool.query<{ request_id: string }>('SELECT request_id FROM bts_test_fix WHERE id = $1', [id])).rows[0]!.request_id);
+    let 갱신완료 = (): void => undefined;
+    const 뒤 = 테스트수정반영뒤(뿌리, 답(), new Promise<void>((r) => (갱신완료 = r)));
+    await 테스트수정점검(답());
+    expect((await 줄(id)).state).toBe('WAIT_MERGE');
+    const 칸 = '{"type":"object","properties":{"user2Id":{"type":"string","default":"둘째"}}}';
+    await pool.query('UPDATE test_case SET param_schema = $2 WHERE tc_id = $1', ['XQR-FN-021', 칸]);
+    갱신완료();
+    await 뒤;
+    const 걸린 = await 줄(id);
+    expect(걸린.state).toBe('RERUNNING');
+    expect((await pool.query('SELECT param_schema FROM run_item WHERE run_id = $1', [걸린.rerun_id])).rows[0]).toEqual({ param_schema: JSON.parse(칸) });
+  });
+
+  it('60초 점검이 먼저 시작했어도 이슈를 읽는 사이 케이스 목록 갱신이 시작되면 다시 실행하지 않고 갱신 뒤로 미룬다', async () => {
+    const 실패 = await 실행넣기([{ tcId: 'XQR-FN-022', platform: 'desktop', status: 'FAIL' }]);
+    const id = await 바퀴('DM-22', 'XQR-FN-022', 실패, { 반영: true });
+    const 뿌리 = Number((await pool.query<{ request_id: string }>('SELECT request_id FROM bts_test_fix WHERE id = $1', [id])).rows[0]!.request_id);
+    let 갱신완료 = (): void => undefined;
+    let 뒤: Promise<void> | undefined;
+    const 읽는사이갱신: 부르기함수 = (...인자) => {
+      뒤 ??= 테스트수정반영뒤(뿌리, 답(), new Promise<void>((r) => (갱신완료 = r)));
+      return 답()(...인자);
+    };
+    await 다시실행걸기(id, 읽는사이갱신);
+    expect((await 줄(id)).state).toBe('WAIT_MERGE');
+    갱신완료();
+    await 뒤;
+    expect((await 줄(id)).state).toBe('RERUNNING');
   });
 
   it('반영이 끝나면 처음 실패한 실행에 붙여 실패 디바이스와 통과 디바이스를 실제 폰으로 다시 돌리고, 다 통과하면 「닫힘 · 테스트 문제」로 닫는다', async () => {

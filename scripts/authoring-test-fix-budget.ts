@@ -1,4 +1,4 @@
-// 테스트 수정 묶음의 시간 예산 — 케이스당 2분(시작 준비 포함), 디바이스 할당 대기와 브라우저 실행 자리 대기는 빼고 센다. 넘으면 자식 세션을 끊는다 (도메인/BTS §3.12 "테스트 수정 묶음" 4)
+// 테스트 수정 묶음의 시간 예산 — 케이스당 6분(시작 준비 포함), 디바이스 할당 대기와 브라우저 실행 자리 대기는 빼고 센다. 넘으면 자식 세션을 끊는다 (도메인/BTS §3.12 "테스트 수정 묶음" 4)
 // 게임 할당 명령(authoring-game-hold)이 대기를 적으려고 부르므로 무거운 모듈을 import 하지 않는다
 
 import { randomUUID } from 'node:crypto';
@@ -6,7 +6,7 @@ import { appendFileSync, existsSync, readdirSync, readFileSync, rmSync, writeFil
 import { join } from 'node:path';
 import { 살았나 } from './authoring-slot.js';
 
-export const 케이스예산ms = 2 * 60_000;
+export const 케이스예산ms = 6 * 60_000;
 
 /** 임시 자리(AUTHORING_GATE3_DIR) 안의 대기 기록 — 줄마다 기다린 ms */
 const 대기파일 = 'device-wait.txt';
@@ -43,7 +43,7 @@ export function 자리실행중(임시: string): boolean {
 }
 
 /**
- * 예산 감시 — 간격마다 (지금 − 시작 − 디바이스 대기 − 자리 대기)가 케이스 수 × 2분을 넘었나 본다. 넘으면 신호를 끊는다.
+ * 예산 감시 — 간격마다 (지금 − 시작 − 디바이스 대기 − 자리 대기)가 케이스 수 × 6분을 넘었나 본다. 넘으면 신호를 끊는다.
  * 자리 대기는 간격마다 `자리대기` 를 보고 서 있었으면 앞 간격만큼 센다. PC · 휴대폰이 같이 기다려도 한 번만 센다.
  * 부르는 쪽은 같은 작성이 자리를 쥐고 실행 중이면(`자리실행중`) 기다림으로 넘기지 않는다. PC 가 실행하는 동안 휴대폰만 기다리는 시간은 일하는 시간이다.
  * 넘긴 것은 환경 탓이 아니라 시간 안에 못 고친 것이다. 끊은 뒤 그때까지 한 것으로 파일마다 판정한다(authoring-test-fix-files)
