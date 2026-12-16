@@ -1,7 +1,7 @@
 // 한 건 처리 전체(집은 뒤 ~ 끝내기 전)의 30초 신호 — 서버는 stage_at 이 3분 묵으면 에이전트가 죽었다고 본다 (도메인/작성 §7 「중단 · 폐기 · 진척」)
 // 자식이 도는 동안만 진척을 싣고(자식 밖은 PC 를 비켜 주고 기다릴 때만 — 작성 모니터링 대기 칸), 응답의 stop 으로 자식을 멈춘다. 자식 밖에서 받은 stop 은 띄우기 직전에 부르는 쪽이 본다
 
-import { type 보고손, 도는자식, 멈춤 } from './authoring-io.js';
+import { type 보고손, 전체중단 } from './authoring-io.js';
 import type { 기록줄 } from './authoring-monitor.js';
 import { type 진척, 멈추라했나 } from './authoring-progress.js';
 
@@ -13,6 +13,8 @@ export function 박동손(손: 보고손, 간격 = 30_000) {
   let 재기: (() => 진척) | null = null;
   let 멈출: AbortController | null = null;
   let 멈추라 = false;
+  let 줄닫힘 = false;
+  let 앞거절 = false;
   let 떠있음: Promise<void> | null = null;
   // 자식이 없는 동안(게임 학습이 PC 를 비켜 줄 때)에도 신호는 가므로 기록은 자식 밖에서도 싣는다
   let 기록: 기록원 | null = null;
@@ -45,6 +47,7 @@ export function 박동손(손: 보고손, 간격 = 30_000) {
     let 답: unknown = null;
     try {
       답 = 응답보기(await 손.단계(보낼글, 재기?.() ?? 밖재기?.(), 줄들));
+      앞거절 = false;
       const status = (답 as { status?: unknown } | null)?.status;
       if (멈추라했나(답)) 멈출?.abort();
       else if (status === 409) {
@@ -56,9 +59,15 @@ export function 박동손(손: 보고손, 간격 = 30_000) {
     } catch (err) {
       const 까닭 = err instanceof Error ? err.message : String(err);
       if (까닭.includes('서버가 거절했다')) {
-        멈춤.까닭 = 까닭;
+        const 범위 = await (손.거절처리?.(까닭, 앞거절) ?? 전체중단(까닭));
+        앞거절 = true;
+        if (범위 === '모름') return void console.error(`[남김] 신호가 거절됐는데 이유를 못 정해 다음 신호에 다시 본다: ${까닭}`);
+        if (범위 === '줄') {
+          console.error('[남김] 애플리케이션이 맡은 목록에서 빠져 이 건의 자식만 중단한다');
+          줄닫힘 = true;
+          멈추라 = true;
+        }
         멈출?.abort();
-        for (const 자식 of 도는자식) 자식.kill('SIGKILL');
       } else console.error(`[남김] 신호를 못 올렸다: ${까닭}`);
     } finally {
       기록마무리(줄들, 답);
@@ -97,7 +106,8 @@ export function 박동손(손: 보고손, 간격 = 30_000) {
         console.error(`[남김] 마지막 AI 작업 기록을 못 올렸다: ${typeof 답 === 'string' ? 답 : String((답 as { status?: unknown } | null)?.status)}`);
         break;
       }
-      return 손.끝내기(몸);
+      // 사람이 [작성 중단]을 누른 것이 아니다 — 그사이 다시 활성이 되면 서버가 USER 를 거절해 실패로 닫히고 이어서 작성할 수 없다
+      return 손.끝내기(줄닫힘 && 몸.stopReason === 'USER' ? { ...몸, stopReason: 'AGENT_RESTART' } : 몸);
     },
   };
 
@@ -110,6 +120,8 @@ export function 박동손(손: 보고손, 간격 = 30_000) {
     },
     /** 마지막 신호 응답에 멈추라는 말이 있었나 — 자식을 띄우기 직전에 본다. 참이면 안 돌렸으니 사용량보고 없이 STOPPED USER */
     멈추라했다: () => 멈추라,
+    /** 애플리케이션이 비활성 · 배정 해제로 빠져 자식을 멈췄나 — 이 건의 보고는 서버가 더 받지 않는다 */
+    줄닫힘: () => 줄닫힘,
     /** 자식이 도는 동안 진척을 싣는다. 띄운 직후 한 번은 기다리지 않고 곧바로 보낸다 */
     async 자식동안<T>(진척재기: () => 진척, 돌리기: (신호: AbortSignal) => Promise<T>): Promise<T> {
       재기 = 진척재기;

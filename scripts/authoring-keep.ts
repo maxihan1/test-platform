@@ -41,7 +41,7 @@ export function 보관읽기(글: string): 보관 | null {
 }
 
 /** 서버 상세의 답. 못 물었으면 UNKNOWN — 모르는 채 지우지 않는다 */
-export type 서버답 = { keepWorkspace?: unknown } | 'NOT_FOUND' | 'UNKNOWN';
+export type 서버답 = { keepWorkspace?: unknown; status?: unknown } | 'NOT_FOUND' | 'UNKNOWN';
 
 /**
  * 남은 폴더 하나를 어떻게 하나. 남길지는 **서버가 정한다**(보관일은 서버 한 곳에만 있다).
@@ -56,6 +56,8 @@ export function 훑기판정(
   if (도는번호.has(번호)) return '둔다';
   if (표시 === null) return '지운다';
   if (답 === 'UNKNOWN') return '둔다';
+  // 처리가 끝났는데 아직 RUNNING 이면 거절로 빠진 건이다 — 줄이 다시 열릴 때 중단으로 닫히고 이어서 작성할 수 있다
+  if (답 !== 'NOT_FOUND' && 답.status === 'RUNNING') return '둔다';
   if (답 === 'NOT_FOUND' || 답.keepWorkspace !== true) return '지운다';
   return 표시.끝 ? '둔다' : '잠근다';
 }

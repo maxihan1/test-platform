@@ -8,6 +8,19 @@ import type { 칠때 } from './authoring-io.js';
 /** 지금 도는 자식들. 거절로 에이전트가 나갈 때 남기지 않는다 — 남으면 구독 한도를 계속 쓴다 */
 export const 도는자식 = new Set<ChildProcess>();
 
+/**
+ * 서버가 거절해 에이전트가 멈추는 중인가. 줄 하나가 거절을 받으면 채운다 —
+ * 다른 줄의 머지는 CI 를 기다리는 중에, 작성은 자리를 받은 뒤에 이것을 보고 손을 뗀다 (2026-09-24 코드 검토)
+ */
+export const 멈춤: { 까닭: string | null } = { 까닭: null };
+
+/** 기다린다고 안 풀리고 사람이 손대야 한다. 다른 줄의 자식도 거둔다 — 남으면 한도를 계속 쓴다 */
+export function 전체중단(글: string): '전체' {
+  멈춤.까닭 = 글;
+  for (const 자식 of 도는자식) 자식.kill('SIGKILL');
+  return '전체';
+}
+
 export interface 돌린결과 {
   /** 못 띄웠으면 null */
   코드: number | null;
