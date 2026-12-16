@@ -16,5 +16,5 @@ export function 남은Fail고침인가(params: unknown): boolean {
   return (params as { testFix?: { held?: unknown } } | null)?.testFix?.held === true;
 }
 
-/** 시간 예산은 작성과 같은 3차까지라 Issue Bunker 묶음(케이스당 2분)의 세 배다 */
+/** 작성과 같이 3차까지 수정해 본다. 시간 예산은 Issue Bunker 묶음과 같은 케이스당 6분이다 */
 export const 남은Fail차수 = 3;

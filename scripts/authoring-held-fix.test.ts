@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { 반영계획만들기, 반영절, 묶음인가, 테스트고침읽기, 테스트고침줄 } from './authoring-apply.js';
 import { PR제목 } from './authoring-chain.js';
-import { 예산케이스수 } from './authoring-test-fix-request.js';
+import { 맡은수 } from './authoring-test-fix-request.js';
 import { 파일판정하기 } from './authoring-test-fix-files.js';
 import { 고친곳읽기, 케이스고친곳읽기, 요약되받기 } from './authoring-test-fix.js';
 
@@ -33,7 +33,7 @@ describe('남은 Fail 수정 요청 읽기 · 프롬프트 · 제목 · 예산',
     const 고침 = 테스트고침읽기(요청)!;
     expect(고침).toEqual(남은Fail);
     expect(묶음인가(고침)).toBe(true);
-    expect(예산케이스수(고침)).toBe(6);
+    expect(맡은수(고침)).toBe(2);
     expect(테스트고침읽기({ params: { testFix: { ...남은Fail, cases: [] } } })).toBeNull();
     expect(테스트고침읽기({ params: { testFix: { ...남은Fail, cases: [{ tcId: 'MDA-FN-001', env: 'qa' }] } } })).toBeNull();
   });

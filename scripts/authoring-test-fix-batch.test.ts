@@ -39,12 +39,12 @@ describe('묶음 testFix 읽기 · 프롬프트 · 제목', () => {
     expect(테스트고침읽기({ params: { testFix: { ...묶음, issues: [] } } })).toBeNull();
   });
 
-  it('프롬프트에 이슈 · 예산(케이스 3건 × 2분 = 6분) · 공용 파일 금지 · 케이스마다 요구사항이 실린다 — note 원문은 싣지 않는다', () => {
+  it('프롬프트에 이슈 · 예산(케이스 3건 × 6분 = 18분) · 공용 파일 금지 · 케이스마다 요구사항이 실린다 — note 원문은 싣지 않는다', () => {
     const 고침 = 테스트고침읽기(요청)!;
     const 계획 = 반영계획만들기({ version: 3, items: [] }, { version: 3, items: [] }, '', 'MDA', undefined, false, 고침);
     const 글 = 반영절({ 계획, 사본: '/자료/apply.json' }, [{ env: 'qa' }]).join('\n');
     expect(글).toContain('MDA-101(테스트 수정) · MDA-102(화면이 맞음)');
-    expect(글).toContain('케이스 3건 × 2분 = 6분');
+    expect(글).toContain('케이스 3건 × 6분 = 18분');
     expect(글).toContain('helpers · pages · components');
     expect(글).toContain('- MDA-FN-003 — MDA-102 · 실행 RUN 8 에서 실패 · 대상 서버 qa · 요구사항 MDA-REQ-003');
     expect(글).not.toContain('버튼 이름이 바뀌었어요');
@@ -64,7 +64,7 @@ describe('묶음 testFix 읽기 · 프롬프트 · 제목', () => {
 });
 
 describe('시간 예산', () => {
-  it('케이스 수 × 2분을 넘으면 끊는다 — 디바이스 할당 대기는 빼고 센다', () => {
+  it('케이스 수 × 6분을 넘으면 끊는다 — 디바이스 할당 대기는 빼고 센다', () => {
     vi.useFakeTimers();
     try {
       const 임시 = mkdtempSync(join(tmpdir(), 'tfb-budget-'));
@@ -73,10 +73,10 @@ describe('시간 예산', () => {
       const 감 = 예산.붙이기({ 끊기: new AbortController().signal, 먹기: () => undefined });
       대기더하기(임시, 60_000);
       expect(대기합ms(임시)).toBe(60_000);
-      지금 = 4 * 60_000 + 59_000;
+      지금 = 12 * 60_000 + 59_000;
       vi.advanceTimersByTime(1000);
       expect(예산.넘었나()).toBe(false);
-      지금 = 5 * 60_000 + 1000;
+      지금 = 13 * 60_000 + 1000;
       vi.advanceTimersByTime(1000);
       expect(예산.넘었나()).toBe(true);
       expect(감.끊기.aborted).toBe(true);
@@ -102,10 +102,10 @@ describe('시간 예산', () => {
       vi.advanceTimersByTime(1000);
       expect(예산.넘었나()).toBe(false);
       섰나 = false;
-      지금 = 209_000;
+      지금 = 449_000;
       vi.advanceTimersByTime(1000);
       expect(예산.넘었나()).toBe(false);
-      지금 = 211_000;
+      지금 = 451_000;
       vi.advanceTimersByTime(1000);
       expect(예산.넘었나()).toBe(true);
     } finally {
@@ -178,6 +178,13 @@ describe('파일마다 판정', () => {
       ['MDA-FN-003', 'DROPPED', 'BUDGET'],
     ]);
     expect(파일판정하기({ ...o, 예산넘음: false }).files.map((f) => f.why)).toEqual([undefined, 'NOT_MEASURED', 'NOT_MEASURED']);
+  });
+
+  it('자식이 스스로 끝냈어도 고장을 한 번도 못 낸 케이스는 BUDGET, 낸 고장을 못 찾은 케이스는 MUTATION_MISSED 다', () => {
+    const 줄 = (t: string, 낸: number, 빨강: number) => `테스트 고침 고장 내 보기: ${t} · 고장 ${String(낸)} · 그 자리 빨강 ${String(빨강)}`;
+    const 자식출력 = [줄('MDA-FN-001', 0, 0), 줄('MDA-FN-002', 2, 1), 줄('MDA-FN-003', 1, 1)].join('\n');
+    const 판정 = 파일판정하기({ 고침, 자식출력, 비밀: [], 예산넘음: false, 재기: 재기({}), 바뀐: [경로('MDA-FN-003')], 기획서변경: [] });
+    expect(판정.files.map((f) => f.why)).toEqual(['BUDGET', 'MUTATION_MISSED', undefined]);
   });
 
   it('맡은 케이스 파일 밖의 테스트 파일이 변경됐거나 변경 목록을 못 읽으면 모든 파일을 재지 못함으로 뺀다', () => {

@@ -75,11 +75,8 @@ export function 테스트고침읽기(것: { params?: unknown }): 테스트고�
  */
 export const 묶음인가 = (고침: 테스트고침요청): boolean => 고침.issues !== undefined || 고침.auto === true || 고침.held === true;
 
-/** 맡은 케이스 수 — 시간 예산 = 이 수 × 2분 */
+/** 맡은 케이스 수 — 시간 예산 = 이 수 × 6분 */
 export const 맡은수 = (고침: 테스트고침요청): number => new Set(고침.cases.map((x) => x.tcId)).size;
-
-/** 시간 예산을 셀 케이스 수 — 남은 Fail 수정은 작성과 같은 3차까지라 세 배로 센다 (작성-케이스 "남은 Fail 수정") */
-export const 예산케이스수 = (고침: 테스트고침요청): number => 맡은수(고침) * (고침.held === true ? 남은Fail차수 : 1);
 
 /** 화면이 맞음 건의 실패 trace 요약을 에이전트가 받아 두는 자리 — 받기와 프롬프트가 같은 이름을 쓴다 */
 export const 실패trace자리 = (자료폴더: string, runId: number, tcId: string): string => join(자료폴더, 'traces', `RUN${String(runId)}-${tcId}.txt`);
@@ -127,13 +124,13 @@ function 묶음고침절(고침: 테스트고침요청, 이슈들: readonly 고�
 function 묶음규칙줄(케이스수: number): string[] {
   return [
     '가벼운 단계만 한다 — 실패 trace 읽기 → 수정 전 그대로 1회 실행(Pass 면 수정하지 않고 FLAKY) → 수정 → 빠른 검사(변경한 파일만) → 수정 후 1회 실행 → 일부러 고장 내 보기. 자료 읽기 · 앱 탐색 · 기획서 비교 · 케이스 리뷰 · 3번 실행해 보기 · 최종 확인 전체 실행은 하지 않는다. 같은 프로시저의 맡은 케이스는 한 번 실행으로 같이 본다.',
-    예산줄(케이스수, 1),
+    예산줄(케이스수),
     ...묶음공통줄(),
   ];
 }
 
-const 예산줄 = (케이스수: number, 차수: number): string => {
-  const 분 = (케이스예산ms * 차수) / 60_000;
+const 예산줄 = (케이스수: number): string => {
+  const 분 = 케이스예산ms / 60_000;
   return `시간 예산은 케이스 ${String(케이스수)}건 × ${String(분)}분 = ${String(케이스수 * 분)}분이다(시작 준비 포함 · 디바이스 할당 대기와 브라우저 실행 자리 대기는 빼고 센다). 예산을 다 쓰면 에이전트가 세션을 끊고, 일부러 고장 내 보기까지 끝내지 못한 케이스의 파일은 PR 에서 제외한다.`;
 };
 
@@ -153,7 +150,7 @@ function 남은Fail절(고침: 테스트고침요청, 서버들: readonly { env:
   return [
     `테스트 고침(남은 Fail 수정): 작성이 3차 · 최종 확인 뒤에도 Fail 이라 \`held: '보류 — 남은 Fail(…)'\` 로 반영한 케이스 ${String(맡은수(고침))}건을 사람이 [남은 Fail 수정]으로 다시 맡겼다. 요구(결과 파일 prd.json)는 수정하지 않는다. \`.claude/skills/tpx-author/references/apply.md\` §7 "남은 Fail 수정" 을 따른다.`,
     `케이스마다 held 줄을 떼고 수정 전 그대로 1회 실행한다. Pass 면 수정하지 않고 FLAKY(held 만 뗀 채 둔다). Fail 이면 수정 → 빠른 검사(변경한 파일만) → 실행을 차수로 되풀이하되 ${String(남은Fail차수)}차까지만 한다. Pass 가 되면 FIXED, ${String(남은Fail차수)}차까지 Fail 이면 그 파일을 기준 버전 그대로(held 줄 포함) 두고 NOT_FOUND 로 적는다. FIXED · FLAKY 둘 다 일부러 고장 내 보기를 한다(한 번도 Pass 한 적 없는 케이스라 확인 문장이 고장을 잡는지 본 적이 없다). 결과 요약의 고장 내 보기 줄도 FIXED · FLAKY 둘 다 적는다. 이슈 줄 대신 케이스마다 \`테스트 고침: 남은 Fail · <tcId> · 고친 곳: <한 줄>\` 을 적는다. 자료 읽기 · 앱 탐색 · 기획서 비교 · 케이스 리뷰 · 최종 확인 전체 실행은 하지 않는다.`,
-    예산줄(맡은수(고침), 남은Fail차수),
+    예산줄(맡은수(고침)),
     ...묶음공통줄(),
     ...고침.cases.flatMap((x) => [
       `- ${x.tcId} — 반영 때 사유: ${x.reason ?? ''} · 대상 서버 ${x.env === '' ? '(작성이 고른 것)' : x.env}`,
