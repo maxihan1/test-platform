@@ -288,9 +288,15 @@ async function 돈다(): Promise<number> {
         const 글 = err instanceof Error ? err.message : String(err);
         // **거절만 끝낸다.** 기다린다고 안 풀리고 사람이 손대야 한다. 다른 줄의 자식도 거둔다 — 남으면 한도를 계속 쓴다
         if (글.includes('서버가 거절했다')) {
+          if (!자리넘김) 표.놓기(자리번호);
+          // 이 애플리케이션만 빠진 거절이면 이 줄만 닫는다. 다시 맡으면 새줄보기가 1분 안에 다시 연다
+          if (await 줄만닫을까(() => 부른다(주소, 토큰, '/auth/me').then((답) => 답.몸), 서비스)) {
+            console.error(`[작성] ${서비스} 가 맡은 목록에서 빠져 이 줄만 닫는다 (비활성 · 배정 해제 · 작성 권한 해제).`);
+            도는줄.delete(서비스);
+            return;
+          }
           멈춤.까닭 = 글;
           for (const 자식 of 도는자식) 자식.kill('SIGKILL');
-          if (!자리넘김) 표.놓기(자리번호);
           return;
         }
         // 연결이 끊긴 것은 서버가 다시 뜨는 중일 수 있다. **여기서 죽으면
