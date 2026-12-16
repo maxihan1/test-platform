@@ -139,7 +139,7 @@ describe('박동손 — 집은 뒤부터 끝내기 전까지 신호를 보낸다
 
   it('애플리케이션만 빠진 거절이면 이 건의 자식만 멈추고 에이전트는 중단하지 않는다', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const { 손 } = 가짜손((n) => (n >= 2 ? new Error('(403) 서버가 거절했다.') : 괜찮음()));
+    const { 손, 끝낸것 } = 가짜손((n) => (n >= 2 ? new Error('(403) 서버가 거절했다.') : 괜찮음()));
     const 박동 = 박동손({ ...손, 거절처리: async () => '줄' }, 10);
     await 박동.손.단계('케이스를 만드는 중');
     const 결과 = await 박동.자식동안(() => 진척값, 멈출때까지);
@@ -147,18 +147,21 @@ describe('박동손 — 집은 뒤부터 끝내기 전까지 신호를 보낸다
     expect(결과.멈춤으로죽음).toBe(true);
     expect(박동.멈추라했다()).toBe(true);
     expect(박동.줄닫힘()).toBe(true);
+    // 그사이 다시 활성이 되면 서버는 중단 요청 없는 USER 를 거절한다(BAD_STOP)
+    await 박동.손.끝내기({ status: 'STOPPED', stopReason: 'USER' });
+    expect(끝낸것).toEqual([{ status: 'STOPPED', stopReason: 'AGENT_RESTART' }]);
     expect(멈춤.까닭).toBeNull();
   });
 
-  it('거절됐는데 계정을 못 읽었으면 자식을 두고 다음 신호에 다시 본다', async () => {
+  it('거절됐는데 이유를 못 정했으면 자식을 두고 다음 신호에 다시 본다', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { 손 } = 가짜손((n) => (n >= 2 ? new Error('(403) 서버가 거절했다.') : 괜찮음()));
-    let 물음 = 0;
-    const 박동 = 박동손({ ...손, 거절처리: async () => (++물음 >= 3 ? '줄' : '모름') }, 10);
+    const 거듭들: boolean[] = [];
+    const 박동 = 박동손({ ...손, 거절처리: async (_글, 거듭) => (거듭들.push(거듭) >= 3 ? '줄' : '모름') }, 10);
     await 박동.손.단계('케이스를 만드는 중');
     await 박동.자식동안(() => 진척값, 멈출때까지);
     await 박동.멈추기();
-    expect(물음).toBe(3);
+    expect(거듭들).toEqual([false, true, true]);
     expect(멈춤.까닭).toBeNull();
   });
 

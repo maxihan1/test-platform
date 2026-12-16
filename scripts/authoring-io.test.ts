@@ -115,13 +115,15 @@ describe('닫으며 — 한 건을 감싸 예외를 실패로 닫는다', () => 
     expect(찍힘.mock.calls.flat().join('\n')).toContain(오류.stack);
   });
 
-  it('거절은 닫은 뒤에도 다시 던진다 — 줄 돌기가 멈춰야 한다', async () => {
+  it('거절은 FAILED 로 닫지 않고 다시 던진다 — 남은 RUNNING 이 이어 할 수 있는 중단으로 닫히게', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { 손, 끝낸것 } = 가짜손();
     await expect(
-      닫으며(가짜손().손, async () => {
+      닫으며(손, async () => {
         throw new Error('서버가 거절했다 (401)');
       }),
     ).rejects.toThrow('서버가 거절했다');
+    expect(끝낸것).toEqual([]);
   });
 });
 
@@ -363,17 +365,24 @@ describe('거절처리 — 거절이 애플리케이션 하나만의 일인지 m
     vi.mocked(자식.kill).mockClear();
     멈춤.까닭 = null;
   });
-  const me가 = (status: number, ...prefix: string[]) => {
+  const me가 = (status: number, prefix: string[] = [], 거듭 = false) => {
     const 몸 = { user: { username: 'author', role: 'member', services: prefix.map((p) => ({ prefix: p, permissions: { authoring: 'write' } })) } };
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(몸), { status })));
     도는자식.add(자식);
-    return 거절처리('http://x', 'c', 'BRPC', '(403) 서버가 거절했다');
+    return 거절처리('http://x', 'c', 'BRPC', '(403) 서버가 거절했다', 거듭);
   };
 
   it('그 애플리케이션만 빠졌으면 줄 — 다른 애플리케이션의 자식을 죽이지 않는다', async () => {
-    expect(await me가(200, 'MDA', 'BRO')).toBe('줄');
+    expect(await me가(200, ['MDA', 'BRO'])).toBe('줄');
     expect(멈춤.까닭).toBeNull();
     expect(자식.kill).not.toHaveBeenCalled();
+  });
+
+  it('맡고 있는데 거절이면 한 번은 넘기고 거듭되면 전체 — 비활성을 바로 되돌렸을 때 다른 애플리케이션을 중단하지 않는다', async () => {
+    expect(await me가(200, ['MDA', 'BRPC'])).toBe('모름');
+    expect(자식.kill).not.toHaveBeenCalled();
+    expect(await me가(200, ['MDA', 'BRPC'], true)).toBe('전체');
+    expect(자식.kill).toHaveBeenCalledWith('SIGKILL');
   });
 
   it('me 도 401 이면 전체 — 까닭을 남기고 자식을 모두 거둔다', async () => {

@@ -225,6 +225,20 @@ describe('성능일하기 · 성능일돌기', () => {
     expect(쉬기).toHaveBeenCalledWith(5000);
   });
 
+  it('일 하나의 보고만 거절되면(그 애플리케이션이 비활성) 다음 일을 계속 집는다', async () => {
+    const 오류 = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const 신호 = new AbortController();
+    let 번 = 0;
+    const 부른다 = vi.fn(async (_주소: string, _토큰: string, 길: string) => {
+      if (길.endsWith('/finish')) throw new Error('(403) 서버가 거절했다.');
+      return { status: 200, 몸: { job: 번++ === 0 ? 일 : null } };
+    });
+    const 돌린다 = vi.fn(async () => ({ 코드: 0, 낸것: '{"dailyVisitors": 1000}', 오류: '', 시간초과: false, 멈춤으로죽음: false }));
+    await 성능일돌기('http://admin', 'tpa_x', 신호.signal, { 부른다, 돌린다, 쉬기: vi.fn(async () => 신호.abort()) } as unknown as 성능손);
+    expect(번).toBe(2);
+    오류.mockRestore();
+  });
+
   it('거절이 오면 이 고리만 끝내고 작성 고리의 멈춤은 건드리지 않는다', async () => {
     const 부른다 = vi.fn(async () => {
       throw new Error('(403) 서버가 거절했다.');

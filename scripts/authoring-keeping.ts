@@ -194,7 +194,7 @@ export async function 작업방준비(
 async function 남길지묻기(주소기지: string, 토큰: string, 서비스: string, 번호: number): Promise<서버답> {
   try {
     const 답 = await 부른다(주소기지, 토큰, `/authoring/requests/${번호}?service=${encodeURIComponent(서비스)}`);
-    if (답.status === 200) return 답.몸 as { keepWorkspace?: unknown };
+    if (답.status === 200) return 답.몸 as { keepWorkspace?: unknown; status?: unknown };
     if (답.status === 404 || 답.status === 403) return 'NOT_FOUND';
     return 'UNKNOWN';
   } catch {

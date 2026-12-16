@@ -14,6 +14,7 @@ export function 박동손(손: 보고손, 간격 = 30_000) {
   let 멈출: AbortController | null = null;
   let 멈추라 = false;
   let 줄닫힘 = false;
+  let 앞거절 = false;
   let 떠있음: Promise<void> | null = null;
   // 자식이 없는 동안(게임 학습이 PC 를 비켜 줄 때)에도 신호는 가므로 기록은 자식 밖에서도 싣는다
   let 기록: 기록원 | null = null;
@@ -46,6 +47,7 @@ export function 박동손(손: 보고손, 간격 = 30_000) {
     let 답: unknown = null;
     try {
       답 = 응답보기(await 손.단계(보낼글, 재기?.() ?? 밖재기?.(), 줄들));
+      앞거절 = false;
       const status = (답 as { status?: unknown } | null)?.status;
       if (멈추라했나(답)) 멈출?.abort();
       else if (status === 409) {
@@ -57,8 +59,9 @@ export function 박동손(손: 보고손, 간격 = 30_000) {
     } catch (err) {
       const 까닭 = err instanceof Error ? err.message : String(err);
       if (까닭.includes('서버가 거절했다')) {
-        const 범위 = await (손.거절처리?.(까닭) ?? 전체중단(까닭));
-        if (범위 === '모름') return void console.error(`[남김] 신호가 거절됐는데 계정을 못 읽어 다음 신호에 다시 본다: ${까닭}`);
+        const 범위 = await (손.거절처리?.(까닭, 앞거절) ?? 전체중단(까닭));
+        앞거절 = true;
+        if (범위 === '모름') return void console.error(`[남김] 신호가 거절됐는데 이유를 못 정해 다음 신호에 다시 본다: ${까닭}`);
         if (범위 === '줄') {
           console.error('[남김] 애플리케이션이 맡은 목록에서 빠져 이 건의 자식만 중단한다');
           줄닫힘 = true;
@@ -103,7 +106,8 @@ export function 박동손(손: 보고손, 간격 = 30_000) {
         console.error(`[남김] 마지막 AI 작업 기록을 못 올렸다: ${typeof 답 === 'string' ? 답 : String((답 as { status?: unknown } | null)?.status)}`);
         break;
       }
-      return 손.끝내기(몸);
+      // 사람이 [작성 중단]을 누른 것이 아니다 — 그사이 다시 활성이 되면 서버가 USER 를 거절해 실패로 닫히고 이어서 작성할 수 없다
+      return 손.끝내기(줄닫힘 && 몸.stopReason === 'USER' ? { ...몸, stopReason: 'AGENT_RESTART' } : 몸);
     },
   };
 

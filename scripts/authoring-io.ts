@@ -13,7 +13,7 @@ import type { 진척 } from './authoring-progress.js';
 import { 거절인가, 기다렸다다시인가, 보고간격 } from './authoring-rules.js';
 import { 진짜main인자, 진짜main풀기, 한줄 } from './authoring-chain.js';
 import { 전체중단 } from './authoring-spawn.js';
-import { 줄만닫을까 } from './authoring-token.js';
+import { 거절원인 } from './authoring-token.js';
 
 // 돌린다 는 authoring-spawn 으로 옮겼다 — 이 파일이 300줄을 넘었다. 부르는 쪽은 그대로 여기서 받는다
 export { type 돌린결과, 도는자식, 돌린다, 멈춤, 전체중단 } from './authoring-spawn.js';
@@ -81,7 +81,7 @@ export type 보고손 = {
   단계(글: string, 진척?: 진척, 기록?: 기록줄[]): Promise<unknown>;
   끝내기(몸: Record<string, unknown>): Promise<unknown>;
   /** 신호가 거절됐을 때 이 애플리케이션만의 일인지 가린다 — 없으면 전체 중단으로 본다 */
-  거절처리?(글: string): Promise<거절범위>;
+  거절처리?(글: string, 거듭: boolean): Promise<거절범위>;
 };
 
 export const 쉬기 = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -89,7 +89,7 @@ export const 쉬기 = (ms: number) => new Promise((resolve) => setTimeout(resolv
 export function 보고손만들기(주소기지: string, 토큰: string, 서비스: string, id: number): 보고손 {
   const 뒤 = `?service=${encodeURIComponent(서비스)}`;
   return {
-    거절처리: (글) => 거절처리(주소기지, 토큰, 서비스, 글),
+    거절처리: (글, 거듭) => 거절처리(주소기지, 토큰, 서비스, 글, 거듭),
     단계: (글, 진척, 기록) =>
       부른다(주소기지, 토큰, `/authoring/requests/${id}/stage${뒤}`, {
         method: 'PATCH',
@@ -169,17 +169,21 @@ export function 친다(명령: string, 인자: string[], cwd: string, input?: st
   };
 }
 
-/** 거절이 걸린 범위. `모름` 은 me 를 못 읽은 것이라 다음 거절 때 다시 본다 */
+/** 거절이 걸린 범위. `모름` 은 아직 못 정한 것이라 다음 거절 때 다시 본다 */
 export type 거절범위 = '줄' | '전체' | '모름';
 
-/** 거절(401·403)을 받은 자리가 모두 부른다 — 애플리케이션 하나만 빠졌으면 `줄`, 토큰 · 계정 문제면 전체를 중단한다 (작성-에이전트 §3.6) */
-export async function 거절처리(주소: string, 토큰: string, 서비스: string, 글: string): Promise<거절범위> {
-  const 줄만 = await 줄만닫을까(async () => {
+/**
+ * 거절(401·403)을 받은 자리가 모두 부른다 — 애플리케이션 하나만 빠졌으면 `줄`, 토큰 · 계정 문제면 전체를 중단한다 (작성-에이전트 §3.6).
+ * 맡고 있는데 온 거절은 `거듭`(바로 앞도 거절)일 때만 전체 중단이다 — 비활성을 바로 되돌리면 거절을 받은 뒤 me 에는 다시 보인다
+ */
+export async function 거절처리(주소: string, 토큰: string, 서비스: string, 글: string, 거듭 = false): Promise<거절범위> {
+  const 원인 = await 거절원인(async () => {
     const 답 = await 부른다(주소, 토큰, '/auth/me');
     if (답.status !== 200) throw new Error(`서버 ${답.status}`);
     return 답.몸;
   }, 서비스);
-  return 줄만 === null ? '모름' : 줄만 ? '줄' : 전체중단(글);
+  if (원인 === '빠짐') return '줄';
+  return 원인 === '계정' || (원인 === '맡음' && 거듭) ? 전체중단(글) : '모름';
 }
 
 /** 동시에 도는 작업 자리. 번호(0..상한-1)가 곧 자식 uid 의 자리다 (`authoring-copy` 의 `계정들`) */
@@ -264,7 +268,7 @@ export async function 다시하며<T>(설명: string, 한번: () => { 값: T } |
 /**
  * 한 건을 통째로 감싼다. 예외(`JSON.parse` 포함)가 튀면 실패로 닫는다 — 안 닫으면 그 요청이 영원히 RUNNING 이다.
  * **이미 끝내기를 보냈으면 덮어쓰지 않는다** — DONE 보고·병합 뒤의 예외로 FAILED 를 보내면 된 일이 실패로 보인다.
- * 거절(401·403)은 닫은 뒤에도 다시 던진다 — 줄 돌기가 그걸 보고 멈춘다.
+ * 거절(401·403)은 FAILED 로 닫지 않고 다시 던진다 — 부르는 쪽이 범위를 가리고, 남은 RUNNING 은 `멈춘것닫기` 가 이어 할 수 있는 중단으로 닫는다.
  */
 export async function 닫으며(손: 보고손, 일: (손: 보고손) => Promise<void>): Promise<void> {
   let 끝냄 = false;
@@ -279,6 +283,7 @@ export async function 닫으며(손: 보고손, 일: (손: 보고손) => Promise
     await 일(감싼손);
   } catch (err) {
     console.error('[오류] 한 건 처리 중 예외:', err instanceof Error ? err.stack : String(err));
+    if (err instanceof Error && err.message.includes('서버가 거절했다')) throw err;
     if (!끝냄) {
       try {
         await 손.끝내기({ status: 'FAILED', error: 한줄(err) });
@@ -286,6 +291,5 @@ export async function 닫으며(손: 보고손, 일: (손: 보고손) => Promise
         console.error(`[남김] 실패 보고도 못 했다: ${한줄(닫기실패)}`);
       }
     }
-    if (err instanceof Error && err.message.includes('서버가 거절했다')) throw err;
   }
 }

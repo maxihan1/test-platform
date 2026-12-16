@@ -197,12 +197,17 @@ async function 돈다(): Promise<number> {
   const 일들 = 도는일들(async (err, 서비스) => {
     const 글 = err instanceof Error ? err.message : String(err);
     // 거절이면 그 애플리케이션만의 일인지 가린다. 토큰 · 계정 문제면 여기서 전체가 중단된다
-    if (글.includes('서버가 거절했다') && (await 거절처리(주소, 토큰, 서비스, 글)) === '전체') return;
+    if (글.includes('서버가 거절했다')) {
+      if ((await 거절처리(주소, 토큰, 서비스, 글)) === '전체') return;
+      남긴줄.add(서비스);
+    }
     console.error(`[작성] ${서비스} 건 처리 중 오류: ${글}`);
   });
   /** 지금 줄이 열려 있는 애플리케이션 · 지금 처리 중인 요청 번호 */
   const 도는줄 = new Set(서비스들);
   const 도는건 = new Set<number>();
+  /** 거절로 빠져 RUNNING 이 남은 건이 있는 애플리케이션 — 다시 집을 수 있게 되면 닫는다. 줄이 닫혔다 열리기 전에 되돌린 경우도 여기서 닫힌다 */
+  const 남긴줄 = new Set<string>();
   const 반영줄 = 반영줄들(60_000, () => 멈춤.까닭 !== null);
 
   /**
@@ -211,6 +216,7 @@ async function 돈다(): Promise<number> {
    * (작성 §3.6 「★ 반영 때 겹침 검사」)
    */
   const 줄돌기 = async (서비스: string): Promise<void> => {
+    let 앞거절 = false;
     while (멈춤.까닭 === null) {
       // 도는 claude(Scout 자식 포함)가 없을 때만 판을 바꾼다. 동기라 도는 동안 다른 줄도 안 집는다 — 그것이 잠금이다
       if (자동최신화 && 업데이트할까(Date.now(), 마지막최신화, 표.도는수() + 도는질문수())) {
@@ -229,6 +235,7 @@ async function 돈다(): Promise<number> {
         const 답 = await 부른다(주소, 토큰, `/authoring/requests/claim?service=${encodeURIComponent(서비스)}`, {
           method: 'POST',
         });
+        앞거절 = false;
         // **「204 가 아니면 집은 것」으로 가르지 않는다.** 500 의 오류 본문이
         // 집은 한 건으로 통과하면 빈 기획서로 claude 를 끝없이 돌린다
         if (집은것인가(답.status, 답.몸)) {
@@ -285,10 +292,16 @@ async function 돈다(): Promise<number> {
         } else if (기다렸다다시인가(답.status)) {
           console.error(`[기다림] ${서비스} 집기가 ${답.status} 를 냈다. 잠시 뒤 다시 묻는다.`);
         }
+        if (남긴줄.has(서비스)) {
+          await 멈춘것닫기(주소, 토큰, [서비스], 나, 도는건);
+          남긴줄.delete(서비스);
+        }
       } catch (err) {
         const 글 = err instanceof Error ? err.message : String(err);
         // **거절만 끝낸다.** 애플리케이션 하나만 빠진 거절이면 이 줄만 닫고, 토큰 · 계정 문제면 전체를 중단한다
-        const 범위 = 글.includes('서버가 거절했다') ? await 거절처리(주소, 토큰, 서비스, 글) : '모름';
+        const 거절 = 글.includes('서버가 거절했다');
+        const 범위 = 거절 ? await 거절처리(주소, 토큰, 서비스, 글, 앞거절) : '모름';
+        앞거절 = 거절;
         if (범위 !== '모름') {
           if (!자리넘김) 표.놓기(자리번호);
           if (범위 === '줄') {
