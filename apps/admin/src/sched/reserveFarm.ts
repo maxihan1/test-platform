@@ -1,5 +1,5 @@
 // 정기 실행 세트의 Device VISION 예약 · 예약 취소 호출 (도메인/정기실행 §3.16 "디바이스 예약" · Devicefarm 안내서 4절 "번호표 예약" · ADR-069)
-// 예약 통로는 사용 시작 통로와 달리 답을 { value } 로 감싸지 않는다
+// 예약 통로도 사용 시작 통로처럼 JSON 응답을 { value } 안에 담는다 — 밖에서 읽으면 예약만 남고 세트 저장이 막힌다 (2026-12-16)
 
 import { 팜머리, 팜_제한_ms, 표시본문 } from '../execution/farm.js';
 
@@ -31,7 +31,7 @@ export async function 예약하기(
   } catch (err) {
     throw 못닿음('예약', err);
   }
-  const 몸 = (await res.json().catch(() => null)) as { reservation?: { id?: unknown }; refused?: unknown } | null;
+  const 몸 = ((await res.json().catch(() => null)) as { value?: { reservation?: { id?: unknown }; refused?: unknown } } | null)?.value;
   if (res.status === 201 && typeof 몸?.reservation?.id === 'string') return { id: 몸.reservation.id };
   if (res.status === 409) return { 거절: typeof 몸?.refused === 'string' ? 몸.refused : '다른 예약이 있습니다' };
   if (res.status === 404) return { 없는디바이스: true };
@@ -53,7 +53,7 @@ export async function 예약취소(팜: string, 토큰: string | undefined, id: 
   if (res.status === 204 || res.status === 200) return 'cancelled';
   if (res.status === 404) return 'gone';
   if (res.status === 409) {
-    const 몸 = (await res.json().catch(() => null)) as { refused?: unknown } | null;
+    const 몸 = ((await res.json().catch(() => null)) as { value?: { refused?: unknown } } | null)?.value;
     return typeof 몸?.refused === 'string' && 몸.refused.includes('이미 시작') ? 'started' : 'gone';
   }
   throw 못닿음('예약 취소', `HTTP ${res.status}`);
