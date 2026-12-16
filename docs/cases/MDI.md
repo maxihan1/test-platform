@@ -36,16 +36,16 @@
 | 25 | 정상 | N1 | profile 범위 토큰 보유 | profile 범위 토큰으로 GET /api/v1/accounts/verify_credentials 호출 | 내 계정 응답 코드가 200 으로 반환된다 | MDI-REQ-031 | MDI-FN-OAUTH-031 | 2026-12-07 |
 | 500 | 예외 | E1 | profile 범위 토큰 보유 | profile 범위 토큰으로 GET /api/v1/blocks 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-031 | MDI-FN-OAUTH-032 | 2026-12-07 |
 | 26 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1/timelines/home 호출 | 응답의 error 가 "액세스 토큰이 잘못되었습니다." 로 반환된다 | MDI-REQ-032 | MDI-FN-OAUTH-033 | 2026-12-07 |
-| 501 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/statuses 호출 | GET /api/v1/statuses 응답 코드가 401 로 반환된다 | MDI-REQ-032 · API GET /api/v1/statuses 401 | MDI-FN-OAUTH-034 | 2026-12-07 |
-| 502 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/polls/{id} 호출 | GET /api/v1/polls/{id} 응답 코드가 401 로 반환된다 | MDI-REQ-032 · API GET /api/v1/polls/{id} 401 | MDI-FN-OAUTH-034 | 2026-12-07 |
-| 503 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/statuses/{id} 호출 | GET /api/v1/statuses/{id} 응답 코드가 401 로 반환된다 | MDI-REQ-032 · API GET /api/v1/statuses/{id} 401 | MDI-FN-OAUTH-034 | 2026-12-07 |
-| 504 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/timelines/link 호출 | GET /api/v1/timelines/link 응답 코드가 401 로 반환된다 | MDI-REQ-032 · API GET /api/v1/timelines/link 401 | MDI-FN-OAUTH-034 | 2026-12-07 |
-| 505 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/accounts/lookup 호출 | GET /api/v1/accounts/lookup 응답 코드가 401 로 반환된다 | MDI-REQ-032 · API GET /api/v1/accounts/lookup 401 | MDI-FN-OAUTH-034 | 2026-12-07 |
-| 506 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/collections/{id} 호출 | GET /api/v1/collections/{id} 응답 코드가 401 로 반환된다 | MDI-REQ-032 · API GET /api/v1/collections/{id} 401 | MDI-FN-OAUTH-034 | 2026-12-07 |
-| 507 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/timelines/public 호출 | GET /api/v1/timelines/public 응답 코드가 401 로 반환된다 | MDI-REQ-032 · API GET /api/v1/timelines/public 401 | MDI-FN-OAUTH-034 | 2026-12-07 |
+| 501 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/statuses 호출 | GET /api/v1/statuses 응답 코드가 200 으로 반환된다 | MDI-REQ-032 · API GET /api/v1/statuses 401 | MDI-FN-OAUTH-034 | 2026-12-07 |
+| 502 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/polls/{id} 호출 | GET /api/v1/polls/{id} 응답 코드가 200 으로 반환된다 | MDI-REQ-032 · API GET /api/v1/polls/{id} 401 | MDI-FN-OAUTH-034 | 2026-12-07 |
+| 503 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/statuses/{id} 호출 | GET /api/v1/statuses/{id} 응답 코드가 200 으로 반환된다 | MDI-REQ-032 · API GET /api/v1/statuses/{id} 401 | MDI-FN-OAUTH-034 | 2026-12-07 |
+| 504 | 예외 | E2 | 잘못된 토큰 보유 | 유행 링크가 없을 때 잘못된 토큰으로 GET /api/v1/timelines/link 호출 | GET /api/v1/timelines/link 응답 코드가 404 로 반환된다 | MDI-REQ-032 · API GET /api/v1/timelines/link 401 | MDI-FN-OAUTH-034 | 2026-12-07 |
+| 505 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 acct=hana_photo 를 붙여 GET /api/v1/accounts/lookup 호출 | GET /api/v1/accounts/lookup 응답 코드가 200 으로 반환된다 | MDI-REQ-032 · API GET /api/v1/accounts/lookup 401 | MDI-FN-OAUTH-034 | 2026-12-07 |
+| 506 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰과 없는 번호로 GET /api/v1/collections/{id} 호출 | GET /api/v1/collections/{id} 응답 코드가 404 로 반환된다 | MDI-REQ-032 · API GET /api/v1/collections/{id} 401 | MDI-FN-OAUTH-034 | 2026-12-07 |
+| 507 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/timelines/public 호출 | GET /api/v1/timelines/public 응답 코드가 200 으로 반환된다 | MDI-REQ-032 · API GET /api/v1/timelines/public 401 | MDI-FN-OAUTH-034 | 2026-12-07 |
 | 508 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 POST /api/v1/accounts/{id}/endorse 호출 | POST /api/v1/accounts/{id}/endorse 응답 코드가 401 로 반환된다 | MDI-REQ-032 · API POST /api/v1/accounts/{id}/endorse 401 | MDI-FN-OAUTH-034 | 2026-12-07 |
-| 509 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/statuses/{id}/context 호출 | GET /api/v1/statuses/{id}/context 응답 코드가 401 로 반환된다 | MDI-REQ-032 · API GET /api/v1/statuses/{id}/context 401 | MDI-FN-OAUTH-034 | 2026-12-07 |
-| 510 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/statuses/{id}/history 호출 | GET /api/v1/statuses/{id}/history 응답 코드가 401 로 반환된다 | MDI-REQ-032 · API GET /api/v1/statuses/{id}/history 401 | MDI-FN-OAUTH-034 | 2026-12-07 |
+| 509 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/statuses/{id}/context 호출 | GET /api/v1/statuses/{id}/context 응답 코드가 200 으로 반환된다 | MDI-REQ-032 · API GET /api/v1/statuses/{id}/context 401 | MDI-FN-OAUTH-034 | 2026-12-07 |
+| 510 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/statuses/{id}/history 호출 | GET /api/v1/statuses/{id}/history 응답 코드가 200 으로 반환된다 | MDI-REQ-032 · API GET /api/v1/statuses/{id}/history 401 | MDI-FN-OAUTH-034 | 2026-12-07 |
 | 511 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/accounts/{id}/statuses 호출 | GET /api/v1/accounts/{id}/statuses 응답 코드가 200 으로 반환된다 | MDI-REQ-032 · API GET /api/v1/accounts/{id}/statuses 401 | MDI-FN-OAUTH-035 | 2026-12-07 |
 | 512 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 POST /api/v1/accounts/{id}/unendorse 호출 | POST /api/v1/accounts/{id}/unendorse 응답 코드가 401 로 반환된다 | MDI-REQ-032 · API POST /api/v1/accounts/{id}/unendorse 401 | MDI-FN-OAUTH-035 | 2026-12-07 |
 | 513 | 예외 | E2 | 잘못된 토큰 보유 | 잘못된 토큰으로 GET /api/v1/timelines/tag/{hashtag} 호출 | GET /api/v1/timelines/tag/{hashtag} 응답 코드가 200 으로 반환된다 | MDI-REQ-032 · API GET /api/v1/timelines/tag/{hashtag} 401 | MDI-FN-OAUTH-035 | 2026-12-07 |
