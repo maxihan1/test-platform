@@ -17,6 +17,12 @@ describe('앱코드오류', () => {
     expect(앱코드오류([파일("const t = driver.$('//android.widget.Toast');\nconst u = driver.$(`//android.widget.Toast[@text=\"${글}\"]`);\nconst v = driver.$('xpath=//android.widget.Toast');")])).toEqual([]);
   });
 
+  it('모든창에서 구간 안의 XPath 는 허용하고 구간 밖 XPath 와 구간 안 좌표는 막는다 — 다른 창은 XPath 로만 찾는다', () => {
+    expect(앱코드오류([파일("await 모든창에서(driver, () => 글자들(driver, `//android.widget.TextView[contains(@text, ${글})]`));")])).toEqual([]);
+    expect(앱코드오류([파일("const 주소 = '//android.widget.TextView';\nawait 모든창에서(driver, () => 글자들(driver, 주소));")])).toHaveLength(1);
+    expect(앱코드오류([파일("await 모든창에서(driver, () => driver.tap(10, 20));")])).toHaveLength(1);
+  });
+
   it('웹뷰 구간 안의 XPath 는 웹 순서를 따르므로 안 막는다', () => {
     expect(앱코드오류([파일("await 웹뷰에서(driver, async () => { await driver.$('//div[@id=a]').click(); });")])).toEqual([]);
   });

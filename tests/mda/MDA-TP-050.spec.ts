@@ -5,7 +5,8 @@ import { z } from 'zod';
 import { 꾸러미, 사용자명, 앱id } from './helpers/app.helper.js';
 import { 탭줄로돌아가기 } from './helpers/timeline.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
-import { 계정꺼내기, 글올리기, 내글비우기, 팔로우하기 } from './helpers/mastodon-api.helper.js';
+import { 계정꺼내기, 글올리기, 내글비우기, 차단하기, 팔로우하기 } from './helpers/mastodon-api.helper.js';
+import { 알림요청보낸이들 } from './helpers/prep-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 홈화면 } from './pages/home.page.js';
 import { 알림요청화면 } from './pages/notification-requests.page.js';
@@ -22,6 +23,8 @@ const UI_NOTI_023 = defineCase({
     loginPassword: z.string().describe('일반 회원 비밀번호').optional().meta({ secret: true }),
     user2Id: z.string().describe('두 번째 사용자 아이디').optional().meta({ secret: true, account: '두 번째 사용자' }),
     user2Password: z.string().describe('두 번째 사용자 비밀번호').optional().meta({ secret: true, account: '두 번째 사용자' }),
+    editId: z.string().describe('프로필 고쳐도 되는 계정 아이디').optional().meta({ secret: true, account: '프로필 고쳐도 되는 계정' }),
+    editPassword: z.string().describe('프로필 고쳐도 되는 계정 비밀번호').optional().meta({ secret: true, account: '프로필 고쳐도 되는 계정' }),
   }),
   expected: null,
 });
@@ -47,16 +50,16 @@ const FN_NOTI_018 = defineCase({
 
 const FN_NOTI_020 = defineCase({
   tcId: 'MDA-FN-NOTI-020',
-  name: '[알림 요청] 화면 filt_hong 요청 행의 허용(체크) 버튼 선택 시 "가 이제 알림 목록에 나타날 것입니다." 스낵바가 노출된다',
+  name: '[알림 요청] 화면 프로필 고쳐도 되는 계정 요청 행의 허용(체크) 버튼 선택 시 "가 이제 알림 목록에 나타날 것입니다." 스낵바가 노출된다',
   platforms: ['android'],
-  precondition: ['일반 회원 로그인 상태; 시드 filt_hong 의 걸러진 알림 요청'],
+  precondition: ['일반 회원 로그인 상태; 프로필 고쳐도 되는 계정이 보낸 걸러진 알림 요청'],
   params: z.object({}),
   expected: null,
 });
 
 export const procedure = defineProcedure({
   procId: 'MDA-TP-050',
-  name: '필터링된 알림 목록을 열어 행을 보고 행을 눌러 그 사람 알림을 연 뒤 filt_hong 요청을 허용한다',
+  name: '필터링된 알림 목록을 열어 행을 보고 행을 눌러 그 사람 알림을 연 뒤 프로필 고쳐도 되는 계정 요청을 허용한다',
   platforms: ['android'],
   precondition: ['일반 회원 로그인 상태'],
   launchIntent: 로그인된채켜기('loginId', 'loginPassword'),
@@ -69,6 +72,9 @@ test(procedure, async ({ driver, params }) => {
   const 둘째 = 계정꺼내기(params.user2Id, params.user2Password);
   const 둘째이름 = 사용자명(둘째.아이디);
   const 둘째줄 = `@${둘째이름}`;
+  const 보낸이 = 계정꺼내기(params.editId, params.editPassword);
+  const 보낸이이름 = 사용자명(보낸이.아이디);
+  const 보낸이줄 = `@${보낸이이름}`;
   const 걸러질글 = 'QA MDA-TP-050 걸러짐';
   const 알림 = new 알림화면(driver);
   const 요청 = new 알림요청화면(driver);
@@ -87,6 +93,10 @@ test(procedure, async ({ driver, params }) => {
   const 메뉴항목보이나 = async (글자: string, 펼침: boolean): Promise<boolean> =>
     (펼침 && (await 메뉴.항목보이나(글자))) || (await 뜰때까지(driver, 도구줄항목(글자), 5_000));
 
+  const 허용기록지우기 = async (이름: string): Promise<void> => {
+    await 차단하기(회원, 이름);
+    await 차단하기(회원, 이름, false);
+  };
   const 걸러질글비우기 = async (): Promise<void> => {
     for (let 번 = 0; 번 < 5; 번 += 1) if ((await 내글비우기(둘째, 걸러질글)) === 0) return;
   };
@@ -104,12 +114,19 @@ test(procedure, async ({ driver, params }) => {
       45_000,
     );
 
-  await test.cleanup('두 번째 사용자가 보낸 QA MDA-TP-050 개인 멘션 삭제와 두 번째 사용자 팔로우 되돌리기(filt_hong 요청 허용은 시드 예외로 실행 준비가 되살린다)', async () => {
-    await 걸러질글비우기();
-    await 팔로우하기(회원, 둘째이름);
+  await test.cleanup('두 번째 사용자가 보낸 QA MDA-TP-050 개인 멘션 삭제와 두 번째 사용자 팔로우 되돌리기, 프로필 고쳐도 되는 계정이 보낸 개인 멘션 삭제와 알림 허용 기록 삭제', async () => {
+    try {
+      await 허용기록지우기(보낸이이름);
+    } finally {
+      await 내글비우기(보낸이, 걸러질글);
+      await 걸러질글비우기();
+      await 팔로우하기(회원, 둘째이름);
+    }
   });
 
-  await test.step('홈 화면 진입', async () => {
+  await test.step('일반 회원이 두 번째 사용자와 프로필 고쳐도 되는 계정을 차단했다가 풀어 알림 허용 기록 삭제 후 홈 화면 진입', async () => {
+    await 허용기록지우기(둘째이름);
+    await 허용기록지우기(보낸이이름);
     await 홈에들어가기(driver);
   });
 
@@ -145,12 +162,17 @@ test(procedure, async ({ driver, params }) => {
   });
 
   await test.case(FN_NOTI_020, async () => {
-    await test.step('filt_hong 요청 행의 허용(체크) 버튼 선택', async () => {
+    await test.step('프로필 고쳐도 되는 계정이 일반 회원에게 개인 멘션 게시', async () => {
+      await 글올리기(보낸이, `@${사용자명(회원.아이디)} ${걸러질글}`, { 공개범위: 'direct' });
+      const 쌓임 = await 될때까지(driver, async () => (await 알림요청보낸이들(회원)).includes(보낸이이름), 15_000);
+      await verify('서버에 프로필 고쳐도 되는 계정이 보낸 걸러진 알림 요청이 있다', 쌓임, true, { blocker: true });
+    });
+    await test.step('프로필 고쳐도 되는 계정 요청 행의 허용(체크) 버튼 선택', async () => {
       await 요청열기();
       await verify('[알림 요청] 화면이 노출된다', await 요청.떴나(), true, { blocker: true });
-      await verify('[알림 요청] 화면에 시드 filt_hong 요청 행이 표시된다', await 요청.칸보이나('@filt_hong', '허용'), true, { blocker: true });
-      await 요청.허용누르기('@filt_hong');
-      await verify('"가 이제 알림 목록에 나타날 것입니다." 스낵바가 노출된다', (await 요청.스낵바읽기()).includes('가 이제 알림 목록에 나타날 것입니다.'), true);
+      await verify('[알림 요청] 화면에 프로필 고쳐도 되는 계정 요청 행이 표시된다', await 요청.칸보이나(보낸이줄, '허용'), true, { blocker: true });
+      const 스낵바 = await 요청.허용누르고떠있는글읽기(보낸이줄, '가 이제 알림 목록에 나타날 것입니다.');
+      await verify('"가 이제 알림 목록에 나타날 것입니다." 스낵바가 노출된다', 스낵바.includes('가 이제 알림 목록에 나타날 것입니다.'), true);
     });
   });
 

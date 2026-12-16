@@ -1,6 +1,6 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import type { AppDriver } from '@platform/kit/app';
-import { 글자들, 될때까지, 뜰때까지 } from '@platform/kit/parts';
+import { 글자들, 될때까지, 뜰때까지, 모든창에서 } from '@platform/kit/parts';
 import { z } from 'zod';
 
 import { 누르기, 목록안글자포함, 사용자명, 앱id } from './helpers/app.helper.js';
@@ -14,7 +14,6 @@ import { 홈화면 } from './pages/home.page.js';
 import { 프로필화면 } from './pages/profile.page.js';
 
 const 인용대기설명 = '마스토돈에서는 누군가가 당신의 글을 인용할 수 있는지를 제어할 수 있습니다. 이 게시물은 원 작성자의 승인을 기다리는 중입니다.';
-const 화면글자칸 = 'android=new UiSelector().classNameMatches(".*(TextView|Button)")';
 
 function 한칸으로(글: string): string {
   return 글.replace(/\s+/g, ' ').trim();
@@ -23,13 +22,15 @@ function 한칸으로(글: string): string {
 async function 더알아보기툴팁글자들(driver: AppDriver): Promise<string[]> {
   await 누르기(driver, 앱id('btn_learn_more'));
   let 글들: string[] = [];
-  await 될때까지(
-    driver,
-    async () => {
-      글들 = (await 글자들(driver, 화면글자칸)).map(한칸으로);
-      return 한칸으로(글들.join(' ')).includes(인용대기설명);
-    },
-    10_000,
+  await 모든창에서(driver, () =>
+    될때까지(
+      driver,
+      async () => {
+        글들 = (await 글자들(driver, '//*[contains(@class, "TextView") or contains(@class, "Button")]')).map(한칸으로);
+        return 한칸으로(글들.join(' ')).includes(인용대기설명);
+      },
+      10_000,
+    ),
   );
   return 글들;
 }

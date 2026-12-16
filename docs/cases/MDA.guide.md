@@ -66,7 +66,7 @@ Mastodon 공식 Android 앱 2.13.5 포크의 디버그 빌드다(패키지 org.j
 - 관리자 — 관리자 계정이 필요한 요구
 
 ## 배운 것
-- 요령 · 기다리기 — 시스템 토스트 · 스낵바는 kit 토스트 읽기(//android.widget.Toast)로 한 번도 못 읽었다. 진행 창(저장 중... · 신고 보내는 중...)은 누르기와 android:id/message 읽기를 한 구간에 이은 누르고진행창글읽기로 읽혔다(12-10). 못 읽으면 동작은 서버 값이나 디버그 빌드 logcat 의 MastodonAPIController "Sending request" · "received response … code=…" 줄(앱로그줄기다리기)로 판정한다
+- 요령 · 기다리기 — 시스템 토스트 · 스낵바는 kit 토스트 읽기(//android.widget.Toast)로 한 번도 못 읽었다. 스낵바는 따로 뜬 창이라 도우미 누르고떠있는창글읽기(kit 모든창에서)로 읽는다(2026-12-16). 진행 창(저장 중... · 신고 보내는 중...)은 누르기와 android:id/message 읽기를 한 구간에 이은 누르고진행창글읽기로 읽혔다(12-10). 못 읽으면 동작은 서버 값이나 디버그 빌드 logcat 의 MastodonAPIController "Sending request" · "received response … code=…" 줄(앱로그줄기다리기)로 판정한다
 - 요령 · 기다리기 — 시작 화면은 배경 애니메이션이 계속 돌아 감싸지 않은 탐색 하나가 60초씩 걸린다. 시작 · 서버 고르기 화면 탐색은 움직이는화면에서 구간 안에서 한다
 - 요령 · 데이터 — 부모 id 의 childSelector 주소로 여러 요소를 읽으면 첫 요소 하나만 온다. 같은 종류 여러 개는 locator.helper 의 부모안글자들(instance 를 올리며 읽기)로 읽는다. list 가 없는 신고 완료 화면 글도 appkit_content 안을 이것으로 읽는다
 - 요령 · 데이터 — 프로필은 바깥 scroller 안에 글 목록(list)이 겹쳐 kit 스크롤해서찾기는 scroller · list 어느 쪽도 첫 밀기에서 멈추고, 손가락 밀기는 관성으로 목록 끝까지 간다(12-08). 아래쪽 글이 필요하면 글 주소로 상세를 연다

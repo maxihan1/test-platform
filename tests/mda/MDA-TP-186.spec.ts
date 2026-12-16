@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { 사용자명, 앱id } from './helpers/app.helper.js';
 import { 탭줄로돌아가기 } from './helpers/timeline.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
-import { 계정꺼내기, 글올리기, 내글비우기, 팔로우하기 } from './helpers/mastodon-api.helper.js';
+import { 계정꺼내기, 글올리기, 내글비우기, 차단하기, 팔로우하기 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 알림요청화면 } from './pages/notification-requests.page.js';
 import { 알림화면 } from './pages/notifications.page.js';
@@ -67,11 +67,13 @@ test(procedure, async ({ driver, params }) => {
       45_000,
     );
 
-  await test.cleanup('프로필 고쳐도 되는 계정이 보낸 QA MDA-TP-186 개인 멘션 삭제(요청 승인을 한 번도 안 한 계정이라 허용 기록이 없다)', async () => {
+  await test.cleanup('프로필 고쳐도 되는 계정이 보낸 QA MDA-TP-186 개인 멘션 삭제', async () => {
     await 걸러질글비우기();
   });
 
-  await test.step('홈 화면 진입', async () => {
+  await test.step('일반 회원이 프로필 고쳐도 되는 계정을 차단했다가 풀어 알림 허용 기록 삭제 후 홈 화면 진입', async () => {
+    await 차단하기(회원, 보낸이이름);
+    await 차단하기(회원, 보낸이이름, false);
     await 홈에들어가기(driver);
   });
 

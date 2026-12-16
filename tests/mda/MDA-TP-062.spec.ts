@@ -119,9 +119,9 @@ test(procedure, async ({ driver, params }) => {
       await verify('[프로필] 화면이 노출된다', await 프로필메뉴판.떴나(), true, { blocker: true });
       await 프로필메뉴판.끝까지굴리기();
       const 항목 = (await 프로필메뉴판.항목글자들()).find((글) => 글.includes('차단 해제') || 글 === 'Unblock account');
-      await 프로필메뉴판.항목누르기(항목 ?? '차단 해제');
+      const 스낵바 = await 프로필메뉴판.항목누르고떠있는글읽기(항목 ?? '차단 해제', `@${사용자명(새계정.아이디)} 차단 해제`);
       await verify('차단 해제 확인 창이 노출되지 않는다', (await 메뉴.시트떴나(3_000)) || (await 메뉴.확인창떴나(1_000)), false);
-      await verify('"차단 해제" 스낵바가 노출된다', (await 메뉴.스낵바읽기()).includes('차단 해제'), true);
+      await verify('"차단 해제" 스낵바가 노출된다', 스낵바.includes('차단 해제'), true);
     });
   });
 });

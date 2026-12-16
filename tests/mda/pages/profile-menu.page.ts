@@ -1,7 +1,7 @@
 import type { AppDriver } from '@platform/kit/app';
 import { 글자들, 뜰때까지, 보이나, 사라질때까지, 요소안에서밀기 } from '@platform/kit/parts';
 
-import { 누르기 } from '../helpers/app.helper.js';
+import { 누르고떠있는창글읽기, 누르기 } from '../helpers/app.helper.js';
 import { 메뉴목록, 메뉴항목 } from '../helpers/locator.helper.js';
 
 export class 프로필메뉴 {
@@ -33,6 +33,10 @@ export class 프로필메뉴 {
   async 항목누르기(글자: string): Promise<void> {
     if (!(await this.항목보이나(글자))) throw new Error(`프로필 메뉴에 "${글자}" 항목이 안 보인다`);
     await 누르기(this.driver, 메뉴항목(글자));
+  }
+
+  async 항목누르고떠있는글읽기(글자: string, 조각: string): Promise<string> {
+    return 누르고떠있는창글읽기(this.driver, () => this.항목누르기(글자), 조각);
   }
 
   async 닫기(): Promise<void> {
