@@ -207,6 +207,10 @@ export class 글보기화면 {
     return 카드.상자.getByRole('button', { name: 이름, exact: true });
   }
 
+  async 본문다보이나(카드: 글카드): Promise<boolean> {
+    return 카드.본문.evaluate((본문) => 본문.scrollHeight > 0 && 본문.scrollHeight <= 본문.clientHeight + 1);
+  }
+
   카드그림(카드: 글카드, 이름: string): Locator {
     return 카드.상자.getByRole('img', { name: 이름 }).first();
   }
