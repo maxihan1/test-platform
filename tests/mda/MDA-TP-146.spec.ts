@@ -98,8 +98,7 @@ test(procedure, async ({ driver }) => {
   const 라벨256 = 'Q'.repeat(256);
   const 남길라벨 = (글: string): boolean => !(글.startsWith('QQQQ') || 글.startsWith('QA값25') || 글 === 'QA백자' || 글.startsWith('QA채움'));
 
-  await test.cleanup('저장된 255자 · 256자 시험 항목과 MDA-TP-142 가 남긴 "QA백자" · "QA채움" 항목 삭제', async () => {
-    await 홈에들어가기(driver);
+  const 시험항목지우기 = async (): Promise<void> => {
     await 프로필편집열기(driver);
     await 편집.항목줄누르기();
     await 항목.떴나();
@@ -107,6 +106,11 @@ test(procedure, async ({ driver }) => {
     for (const 라벨 of await 항목.항목라벨들()) {
       if (!남길라벨(라벨)) await 항목.항목지우기(라벨);
     }
+  };
+
+  await test.cleanup('저장된 255자 · 256자 시험 항목과 MDA-TP-142 가 남긴 "QA백자" · "QA채움" 항목 삭제', async () => {
+    await 홈에들어가기(driver);
+    await 시험항목지우기();
   });
 
   await test.step('홈 화면 진입', async () => {
@@ -187,6 +191,7 @@ test(procedure, async ({ driver }) => {
 
   await test.case(FN_PROFEDIT_016, async () => {
     await test.step('내용 입력칸에 256자 입력 후 [저장] 선택', async () => {
+      await 시험항목지우기();
       await 추가창열기();
       await verify('[Add field] 편집 창이 노출된다', await 항목.창떴나(), true, { blocker: true });
       await 항목.창칸넣기('라벨', 'QA값256');

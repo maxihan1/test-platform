@@ -27,7 +27,7 @@ test(spec, async ({ page, params }) => {
   try {
     await test.step('승인 대기 계정 만들고 거부', async () => {
       await 로그인하기(page, params.ownerId, params.ownerPassword);
-      계정 = await 로컬계정만들기(page, { 승인대기: true });
+      계정 = await 로컬계정만들기(page, { 승인대기: true, 가입이유: '자동 테스트 가입' });
       await 계정조치풀기(page, 계정.번호, 'reject');
       await verify('거부한 계정이 계정 목록에서 사라진다', await 화면.사라질때까지(계정.아이디, 20_000), true, { blocker: true });
     });

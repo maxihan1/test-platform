@@ -101,6 +101,10 @@ export async function 글올리기(
   return 올림.id;
 }
 
+export async function 홈목록에들었나(누구: 계정, 글자: string): Promise<boolean> {
+  return (await api<글[]>(누구, 'GET', '/api/v1/timelines/home?limit=40')).some((g) => (g.content ?? '').includes(글자));
+}
+
 export async function 글고치기(누구: 계정, 번호: string, 본문: string, 설정: { 열람주의?: string; 투표?: string[] } = {}): Promise<void> {
   await api<글>(누구, 'PUT', `/api/v1/statuses/${번호}`, {
     status: 본문,

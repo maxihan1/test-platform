@@ -3,7 +3,6 @@ import { z } from 'zod';
 
 import { 계정조치풀기, 계정조치하기 } from './helpers/admin.helper.js';
 import { 사용자명 } from './helpers/app.helper.js';
-import { 화면글자포함보이나 } from './helpers/onboarding.helper.js';
 import { 사람프로필로, 탭줄로돌아가기, 홈으로 } from './helpers/timeline.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기, 팔로우하기 } from './helpers/mastodon-api.helper.js';
@@ -15,7 +14,7 @@ import { 프로필화면 } from './pages/profile.page.js';
 
 const FN_STATE_008 = defineCase({
   tcId: 'MDA-FN-STATE-008',
-  name: '[프로필] 화면 일반 회원 프로필의 [팔로우] 버튼 선택 시 [팔로우] 버튼이 요청됨 상태로 변경된다',
+  name: '[프로필] 화면 일반 회원 프로필의 [팔로우] 버튼 선택 시 [팔로우] 버튼이 Cancel request 로 변경된다',
   platforms: ['android'],
   precondition: ['잠긴 계정인 일반 회원', '두 번째 사용자가 일반 회원을 팔로우하지 않는 상태'],
   params: z.object({
@@ -72,11 +71,20 @@ test(procedure, async ({ driver, params, admin }) => {
     await 프로필.동작버튼누르기();
     return 프로필.동작버튼글바뀔때까지(이전);
   };
+  const 홈당겨서새로고침뒤토스트읽기 = async (): Promise<string> => {
+    for (let 번 = 0; 번 < 3; 번 += 1) {
+      await 홈.당겨서새로고침();
+      const 글 = await 홈.토스트읽기(5_000);
+      if (글 !== '') return 글;
+    }
+    return '';
+  };
 
-  await test.cleanup('두 번째 사용자 제한 · 동결 · 정지 해제, 두 번째 사용자가 보낸 일반 회원 · hana_photo 팔로우 요청 취소, 일반 회원 잠금 해제', async () => {
+  await test.cleanup('두 번째 사용자 제한 · 동결 · 정지 해제, 두 번째 사용자가 보낸 일반 회원 · hana_photo 팔로우 요청 취소, 일반 회원의 두 번째 사용자 팔로우 유지와 잠금 해제', async () => {
     await 계정조치풀기(admin, 둘째이름);
     await 팔로우하기(둘째, 회원이름, false);
     await 팔로우하기(둘째, 'hana_photo', false);
+    await 팔로우하기(회원, 둘째이름);
     await 계정잠그기(회원, false);
   });
 
@@ -86,15 +94,16 @@ test(procedure, async ({ driver, params, admin }) => {
   });
 
   await test.case(FN_STATE_008, async () => {
-    await test.step('일반 회원을 잠긴 계정으로 변경', async () => {
+    await test.step('일반 회원을 잠긴 계정으로 변경하고 두 번째 사용자를 팔로우한 상태로 맞추기', async () => {
       await verify('잠긴 계정인 일반 회원', await 계정잠그기(회원), true, { blocker: true });
       await 팔로우하기(둘째, 회원이름, false);
+      await 팔로우하기(회원, 둘째이름);
     });
     await test.step('일반 회원 프로필의 [팔로우] 버튼 선택', async () => {
       await 사람프로필로(driver, 회원이름);
       await verify('일반 회원 [프로필] 화면이 노출된다', await 프로필.떴나(), true, { blocker: true });
-      await verify('두 번째 사용자가 일반 회원을 팔로우하지 않는 상태', await 프로필.동작버튼글읽기(), '팔로우', { blocker: true });
-      await verify('[팔로우] 버튼이 요청됨 상태로 변경된다', await 팔로우눌러바뀐글(회원이름), '요청됨');
+      await verify('두 번째 사용자가 일반 회원을 팔로우하지 않는 상태', await 프로필.동작버튼글읽기(), 'Request to follow', { blocker: true });
+      await verify('[팔로우] 버튼이 Cancel request 로 변경된다', await 팔로우눌러바뀐글(회원이름), 'Cancel request');
     });
   });
 
@@ -121,8 +130,7 @@ test(procedure, async ({ driver, params, admin }) => {
     await test.step('홈 당겨서 새로고침', async () => {
       await 홈으로(driver);
       await verify('[홈] 화면 [새 게시물] 버튼이 노출된다', await 홈.떴나(), true, { blocker: true });
-      await 홈.당겨서새로고침();
-      await verify('"Your login is currently disabled" 오류 문구가 노출된다', await 화면글자포함보이나(driver, 'Your login is currently disabled', 15_000), true);
+      await verify('"Your login is currently disabled" 오류 문구가 노출된다', (await 홈당겨서새로고침뒤토스트읽기()).includes('Your login is currently disabled'), true);
     });
   });
 });

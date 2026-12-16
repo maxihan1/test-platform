@@ -1,7 +1,10 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
+import type { AppDriver } from '@platform/kit/app';
+import { 뜰때까지, 사라질때까지, type 앱요소 } from '@platform/kit/parts';
 import { z } from 'zod';
 
-import { 남의프로필열기, 소개와항목채우기, 탭화면으로, 프로필편집열기, 확인창글보이나 } from './helpers/profile.helper.js';
+import { 목록안글자포함 } from './helpers/app.helper.js';
+import { 남의프로필열기, 소개와항목채우기, 탭화면으로, 프로필편집열기 } from './helpers/profile.helper.js';
 import { 목록글자있나 } from './helpers/timeline.helper.js';
 import { 하단탭 } from './components/tabbar.component.js';
 import { 프로필편집화면 } from './pages/profile-edit.page.js';
@@ -10,6 +13,26 @@ import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기, 서버가입연도 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 프로필화면 } from './pages/profile.page.js';
+
+async function 말줄임눌러시트에값있나(driver: AppDriver, 값: string): Promise<boolean> {
+  const 값칸 = 목록안글자포함(값.slice(0, 20), 'fields');
+  if (!(await 뜰때까지(driver, 값칸, 10_000))) return false;
+  const 칸 = await driver.$(값칸).getElement();
+  const 칸가운데 = (await 칸.getLocation()).y + (await 칸.getSize()).height / 2;
+  let 말줄임: 앱요소 | undefined;
+  let 거리 = 150;
+  for (const 점 of await driver.$$(프로필화면.항목더보기).getElements()) {
+    const 차이 = Math.abs((await 점.getLocation()).y + (await 점.getSize()).height / 2 - 칸가운데);
+    if (차이 < 거리) {
+      거리 = 차이;
+      말줄임 = 점;
+    }
+  }
+  if (말줄임 === undefined) return false;
+  await 말줄임.click();
+  const 시트값 = `android=new UiSelector().resourceId("android:id/content").childSelector(new UiSelector().textContains(${JSON.stringify(값)}))`;
+  return (await 사라질때까지(driver, 프로필화면.항목들, 10_000)) && (await 뜰때까지(driver, 시트값, 10_000));
+}
 
 const UI_PROFILE_008 = defineCase({
   tcId: 'MDA-UI-PROFILE-008',
@@ -45,7 +68,7 @@ const FN_PROFILE_002 = defineCase({
 
 const UI_PROFILE_010 = defineCase({
   tcId: 'MDA-UI-PROFILE-010',
-  name: '항목 값 전체가 든 창이 노출된다',
+  name: '항목 값 전체가 든 시트가 노출된다',
   platforms: ['android'],
   precondition: ['프로필 고쳐도 되는 계정 로그인 상태; 값이 100자인 프로필 항목 등록 상태'],
   params: null,
@@ -146,9 +169,8 @@ test(procedure, async ({ driver, params }) => {
       await 내프로필로();
       await verify('내 [프로필] 화면에 "QA백자" 항목이 노출된다', await 목록글자있나(driver, 'QA백자', 'scroller'), true, { blocker: true });
     });
-    await test.step('100자 값 프로필 항목 선택', async () => {
-      await 프로필.항목누르기('QA백자');
-      await verify('항목 값 전체가 든 창이 노출된다', await 확인창글보이나(driver, 백자, 10_000), true);
+    await test.step('100자 값 프로필 항목 말줄임 표시 선택', async () => {
+      await verify('항목 값 전체가 든 시트가 노출된다', await 말줄임눌러시트에값있나(driver, 백자), true);
       await driver.back();
     });
   });
