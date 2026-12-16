@@ -1,15 +1,17 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
-import { 될때까지, 뒤로보냈다오기 } from '@platform/kit/parts';
+import { 될때까지, 뒤로보냈다오기, 먼저뜨는것 } from '@platform/kit/parts';
 import { z } from 'zod';
 
 import { 하단탭 } from './components/tabbar.component.js';
-import { 누르고진행창글읽기, 발견설정켜두기, 첫사용프로필설정열기, 홈한번만떴나, 확인창보이나 } from './helpers/signup.helper.js';
+import { 누르고진행창글읽기, 발견설정켜두기, 첫사용프로필설정열기, 홈한번만떴나 } from './helpers/signup.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기, 서버검색포함, 서버발견허용, 서버표시이름 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 홈화면 } from './pages/home.page.js';
+import { 홈피드꾸미기화면 } from './pages/onboarding-follow.page.js';
 import { 프로필설정화면 } from './pages/onboarding-profile.page.js';
 import { 프로필화면 } from './pages/profile.page.js';
+import { 서버고르기화면 } from './pages/server-pick.page.js';
 
 const FN_ONBOARD_018 = defineCase({
   tcId: 'MDA-FN-ONBOARD-018',
@@ -35,7 +37,7 @@ const FN_ONBOARD_021 = defineCase({
 
 const FN_ONBOARD_012 = defineCase({
   tcId: 'MDA-FN-ONBOARD-012',
-  name: '[프로필 설정] 화면 이름 입력칸에 "QA 뒤로" 입력 후 기기 뒤로 가기 선택 시 입력한 이름을 버릴지 묻는 창이 노출된다',
+  name: '[프로필 설정] 화면 이름 입력칸에 "QA 뒤로" 입력 후 기기 뒤로 가기 선택 시 확인 창 없이 [내게 맞는 홈 피드 꾸미기] 화면으로 이동한다',
   platforms: ['android'],
   precondition: ['가입 직후 계정 로그인 상태; [프로필 설정] 화면'],
   techniques: ['오류 추정'],
@@ -122,9 +124,9 @@ test(procedure, async ({ driver, params }) => {
       await verify('[프로필 설정] 화면이 노출된다', await 프로필설정.떴나(), true, { blocker: true });
       await 프로필설정.이름적기('QA 뒤로');
       await driver.back();
-      const 물었다 = await 확인창보이나(driver, 5_000);
-      await verify('입력한 이름을 버릴지 묻는 창이 노출된다', 물었다, true);
-      if (물었다) await driver.back();
+      const 뜬것 = await 먼저뜨는것(driver, { '확인 창': 서버고르기화면.초대창다음, '[내게 맞는 홈 피드 꾸미기] 화면': 홈피드꾸미기화면.다음버튼 }, 10_000);
+      await verify('확인 창 없이 [내게 맞는 홈 피드 꾸미기] 화면으로 이동한다', 뜬것 ?? '', '[내게 맞는 홈 피드 꾸미기] 화면');
+      if (뜬것 === '확인 창') await driver.back();
     });
   });
 

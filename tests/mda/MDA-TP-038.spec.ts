@@ -1,7 +1,10 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
+import type { AppDriver } from '@platform/kit/app';
+import { 글자들, 뜰때까지 } from '@platform/kit/parts';
 import { z } from 'zod';
 
-import { 사용자명 } from './helpers/app.helper.js';
+import { 꾸러미, 목록안글자포함, 사용자명 } from './helpers/app.helper.js';
+import { 글주소로상세열기, 글주소만들기 } from './helpers/compose.helper.js';
 import { 인용범위글게시, 인용상태글찾기, 인용상태원글찾기 } from './helpers/poll.helper.js';
 import { 목록글자있나, 목록에글자보일때까지, 사람프로필로, 홈으로 } from './helpers/timeline.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
@@ -9,9 +12,26 @@ import { 계정꺼내기, 글반응하기, 글올리기, 내글비우기, 팔로
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 부스트시트 } from './pages/boost-sheet.page.js';
 import { 홈화면 } from './pages/home.page.js';
-import { 프로필화면 } from './pages/profile.page.js';
 import { 알림화면 } from './pages/notifications.page.js';
 import { 글상세화면 } from './pages/status-detail.page.js';
+
+const 시트부제 = `android=new UiSelector().resourceId("${꾸러미}:id/list").childSelector(new UiSelector().resourceId("${꾸러미}:id/subtitle"))`;
+
+async function 시트부제들(driver: AppDriver): Promise<string[]> {
+  if (!(await 뜰때까지(driver, 시트부제, 5_000))) return [];
+  return 글자들(driver, 시트부제);
+}
+
+async function 시트글과부제들(driver: AppDriver, 시트: 부스트시트): Promise<string[]> {
+  return [...(await 시트.시트글자들()), ...(await 시트부제들(driver))];
+}
+
+async function 글주소로상세열고부스트누르기(driver: AppDriver, 작성자: string, 번호: string, 글자: string): Promise<boolean> {
+  await 글주소로상세열기(driver, 글주소만들기(작성자, 번호));
+  if (!(await 뜰때까지(driver, 목록안글자포함(글자), 15_000))) return false;
+  await new 글상세화면(driver).부스트누르기(글자);
+  return true;
+}
 
 const UI_CARD_022 = defineCase({
   tcId: 'MDA-UI-CARD-022',
@@ -98,7 +118,6 @@ test(procedure, async ({ driver, params }) => {
   const 멘션글 = 'QA MDA-TP-038 멘션';
   const 팔로워인용글 = 'QA MDA-TP-038 팔로워만 인용';
   const 둘째이름 = 사용자명(둘째.아이디);
-  const 프로필 = new 프로필화면(driver);
   let 반응글번호 = '';
   let 공개글번호 = '';
   const 숫자 = (글: string): number => Number(글.replace(/[^0-9]/g, '') || '0');
@@ -120,16 +139,10 @@ test(procedure, async ({ driver, params }) => {
   await test.case(UI_CARD_022, async () => {
     await test.step('인용 범위가 팔로워만인 글의 [부스트] 버튼 선택', async () => {
       await 팔로우하기(회원, 둘째이름, false);
-      await 인용범위글게시(둘째, 팔로워인용글, 'followers');
-      await 사람프로필로(driver, 둘째이름);
-      await 프로필.필터머리까지굴리기();
-      const 프로필글까지새로고침 = async (): Promise<void> => {
-        await 프로필.당겨새로고침();
-        await 프로필.필터머리까지굴리기();
-      };
-      await verify('[프로필] 화면에 인용 범위가 팔로워만인 글이 표시된다', await 목록에글자보일때까지(driver, 팔로워인용글, 프로필글까지새로고침), true, { blocker: true });
-      await 홈.버튼누르기(팔로워인용글, '부스트');
-      await verify('[부스트] 시트에 "오직 팔로워만 이 게시물을 인용할 수 있습니다." 문구가 노출된다', (await 시트.시트글자들()).includes('오직 팔로워만 이 게시물을 인용할 수 있습니다.'), true);
+      const 인용글번호 = await 인용범위글게시(둘째, 팔로워인용글, 'followers');
+      const 눌렀나 = await 글주소로상세열고부스트누르기(driver, 둘째이름, 인용글번호, 팔로워인용글);
+      await verify('[글 상세] 화면에 인용 범위가 팔로워만인 글이 표시된다', 눌렀나, true, { blocker: true });
+      await verify('[부스트] 시트에 "오직 팔로워만 이 게시물을 인용할 수 있습니다." 문구가 노출된다', (await 시트글과부제들(driver, 시트)).includes('오직 팔로워만 이 게시물을 인용할 수 있습니다.'), true);
       await 시트.닫기();
     });
     await test.step('시드 seoyeon_books 인용 불가 글의 [부스트] 버튼 선택', async () => {
@@ -137,7 +150,7 @@ test(procedure, async ({ driver, params }) => {
       await 사람프로필로(driver, 'seoyeon_books');
       await 목록글자있나(driver, 불가글, 'list', 12);
       await 홈.버튼누르기(불가글, '부스트');
-      await verify('[부스트] 시트에 "You are not allowed to quote this post" 문구가 노출된다', (await 시트.시트글자들()).includes('You are not allowed to quote this post'), true);
+      await verify('[부스트] 시트에 "You are not allowed to quote this post" 문구가 노출된다', (await 시트글과부제들(driver, 시트)).includes('You are not allowed to quote this post'), true);
       await 시트.닫기();
     });
   });
@@ -150,7 +163,7 @@ test(procedure, async ({ driver, params }) => {
       await verify('[프로필] 화면에 인용 승인 필요 글이 표시된다', await 목록글자있나(driver, 승인글, 'list', 12), true, { blocker: true });
       await 홈.버튼누르기(승인글, '부스트');
       await verify('[부스트] 시트에 [인용 요청] 항목이 노출된다', await 시트.항목보이나('인용 요청'), true);
-      await verify('[부스트] 시트에 "작성자가 수동으로 검토할 것입니다." 문구가 노출된다', (await 시트.시트글자들()).includes('작성자가 수동으로 검토할 것입니다.'), true);
+      await verify('[부스트] 시트에 "작성자가 수동으로 검토할 것입니다." 문구가 노출된다', (await 시트부제들(driver)).includes('작성자가 수동으로 검토할 것입니다.'), true);
       await 시트.닫기();
     });
   });

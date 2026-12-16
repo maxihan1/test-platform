@@ -1,11 +1,11 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
-import { 될때까지, 뜰때까지 } from '@platform/kit/parts';
+import { 될때까지 } from '@platform/kit/parts';
 import { z } from 'zod';
 
-import { 목록안글자포함, 사용자명 } from './helpers/app.helper.js';
+import { 사용자명 } from './helpers/app.helper.js';
 import { 빈틈줄보이나 } from './helpers/onboarding.helper.js';
 import { 홈피드로돌아가기 } from './helpers/signup.helper.js';
-import { 목록에글자보일때까지 } from './helpers/timeline.helper.js';
+import { 목록에글자보일때까지, 홈떠난사이새글받고돌아오기 } from './helpers/timeline.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기, 글올리기, 내글비우기, 팔로우하기 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
@@ -56,7 +56,7 @@ const FN_HOME_022 = defineCase({
 
 const FN_HOME_023 = defineCase({
   tcId: 'MDA-FN-HOME-023',
-  name: '[홈] 화면 두 번째 사용자 새 글 20건 게시 후 홈 새로고침 시 홈 목록에 빈틈 줄이 노출된다',
+  name: '[홈] 화면 두 번째 사용자 새 글 20건 게시 후 [둘러보기] 탭에 갔다가 [홈] 탭 선택 시 홈 목록에 빈틈 줄이 노출된다',
   platforms: ['android'],
   precondition: ['일반 회원 로그인 상태; [홈] 화면; 일반 회원이 두 번째 사용자 팔로우'],
   techniques: ['경계값 분석'],
@@ -118,18 +118,22 @@ test(procedure, async ({ driver, params }) => {
   });
 
   await test.case(FN_HOME_012, async () => {
-    await test.step('두 번째 사용자 새 글 게시 후 [둘러보기] 화면 진입', async () => {
+    await test.step('홈 목록을 몇 칸 내리고 [둘러보기] 화면 진입', async () => {
       await 팔로우하기(회원, 둘째이름);
       await 홈피드로돌아가기(driver);
-      await 홈.당겨서새로고침();
-      await 글올리기(둘째, 'QA 홈 새 글 QA MDA-TP-107');
-      const 둘러보기 = new 둘러보기화면(driver);
-      await 둘러보기.열기();
-      await verify('[둘러보기] 화면이 노출된다', await 둘러보기.떴나(), true, { blocker: true });
     });
-    await test.step('[둘러보기] 화면에서 하단 [홈] 탭 선택', async () => {
-      await 홈.탭.누르기('홈');
+    await test.step('[둘러보기] 화면에 있는 동안 두 번째 사용자 새 글이 게시된 뒤 하단 [홈] 탭 선택', async () => {
+      await 홈떠난사이새글받고돌아오기(
+        driver,
+        회원,
+        async () => {
+          await verify('[둘러보기] 화면이 노출된다', await new 둘러보기화면(driver).떴나(), true, { blocker: true });
+          await 글올리기(둘째, 'QA 홈 새 글 QA MDA-TP-107');
+        },
+        'QA 홈 새 글 QA MDA-TP-107',
+      );
       await verify('홈 위쪽에 [새 게시물] 버튼이 노출된다', await 홈.새게시물버튼보이나(20_000), true);
+      await 홈.맨위로굴리기(6);
     });
   });
 
@@ -167,11 +171,17 @@ test(procedure, async ({ driver, params }) => {
       await 홈.당겨서새로고침();
       await verify('[홈] 화면 글쓰기 버튼이 노출된다', await 홈.떴나(), true, { blocker: true });
     });
-    await test.step('두 번째 사용자 새 글 20건 게시 후 홈 새로고침', async () => {
-      for (let 번호 = 1; 번호 <= 20; 번호 += 1) await 글올리기(둘째, `QA 빈틈 스물 ${String(번호)} QA MDA-TP-107`);
-      await 홈.당겨서새로고침();
-      await 뜰때까지(driver, 목록안글자포함('QA 빈틈 스물 20 '), 20_000);
-      await verify('홈 목록에 빈틈 줄이 노출된다', await 홈.빈틈줄찾기('아래', 10), true);
+    await test.step('두 번째 사용자 새 글 20건 게시 후 [둘러보기] 탭에 갔다가 [홈] 탭 선택', async () => {
+      await 홈떠난사이새글받고돌아오기(
+        driver,
+        회원,
+        async () => {
+          for (let 번호 = 1; 번호 <= 20; 번호 += 1) await 글올리기(둘째, `QA 빈틈 스물 ${String(번호)} QA MDA-TP-107`);
+        },
+        'QA 빈틈 스물 20 ',
+      );
+      await verify('홈 위쪽에 [새 게시물] 버튼이 노출된다', await 홈.새게시물버튼보이나(20_000), true, { blocker: true });
+      await verify('홈 목록에 빈틈 줄이 노출된다', await 홈.빈틈줄굴려찾기(), true);
     });
   });
 

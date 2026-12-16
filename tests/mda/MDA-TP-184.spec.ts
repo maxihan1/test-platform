@@ -7,7 +7,7 @@ import { 홈피드로돌아가기 } from './helpers/signup.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기, 글올리기, 내글비우기, 팔로우하기 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
-import { 둘러보기화면 } from './pages/explore.page.js';
+import { 홈떠난사이새글받고돌아오기 } from './helpers/timeline.helper.js';
 import { 홈화면 } from './pages/home.page.js';
 
 const FN_HOME_013 = defineCase({
@@ -51,13 +51,17 @@ test(procedure, async ({ driver, params }) => {
   });
 
   await test.case(FN_HOME_013, async () => {
-    await test.step('두 번째 사용자 새 글 게시 후 [둘러보기] 화면에서 하단 [홈] 탭으로 돌아오기', async () => {
+    await test.step('홈 목록을 몇 칸 내리고 [둘러보기] 화면에 있는 동안 두 번째 사용자 새 글이 게시된 뒤 하단 [홈] 탭으로 돌아오기', async () => {
       await 팔로우하기(회원, 둘째이름);
       await 홈피드로돌아가기(driver);
-      await 홈.당겨서새로고침();
-      await 글올리기(둘째, 'QA 홈 새 글 QA MDA-TP-184');
-      await new 둘러보기화면(driver).열기();
-      await 홈.탭.누르기('홈');
+      await 홈떠난사이새글받고돌아오기(
+        driver,
+        회원,
+        async () => {
+          await 글올리기(둘째, 'QA 홈 새 글 QA MDA-TP-184');
+        },
+        'QA 홈 새 글 QA MDA-TP-184',
+      );
     });
     await test.step('홈 위쪽 [새 게시물] 버튼 선택', async () => {
       await verify('홈 위쪽 [새 게시물] 버튼이 노출된다', await 홈.새게시물버튼보이나(20_000), true, { blocker: true });

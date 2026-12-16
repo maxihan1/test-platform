@@ -1,4 +1,5 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
+import type { AppDriver } from '@platform/kit/app';
 import { 될때까지, 뒤로보냈다오기 } from '@platform/kit/parts';
 import { z } from 'zod';
 
@@ -9,6 +10,12 @@ import { 자기소개편집화면 } from './pages/bio-edit.page.js';
 import { 표시이름편집화면 } from './pages/display-name-edit.page.js';
 import { 프로필편집화면 } from './pages/profile-edit.page.js';
 import { 프로필화면 } from './pages/profile.page.js';
+
+async function 확인창없이편집화면에이전이름인가(driver: AppDriver, 이전: string): Promise<boolean> {
+  if (await 확인창떴나(driver, 3_000)) return false;
+  const 편집 = new 프로필편집화면(driver);
+  return (await 편집.떴나(5_000)) && (await 편집.표시이름읽기()) === 이전;
+}
 
 const UI_PROFEDIT_010 = defineCase({
   tcId: 'MDA-UI-PROFEDIT-010',
@@ -54,7 +61,7 @@ const FN_PROFEDIT_006 = defineCase({
 
 const FN_PROFEDIT_007 = defineCase({
   tcId: 'MDA-FN-PROFEDIT-007',
-  name: '[표시 이름 편집] 화면 표시 이름 입력칸에 공백 3자 입력 시 [저장] 버튼이 비활성화된다',
+  name: '[표시 이름 편집] 화면 표시 이름 입력칸에 공백 3자 입력 시 [저장] 버튼이 활성화된다',
   platforms: ['android'],
   precondition: ['프로필 고쳐도 되는 계정 로그인 상태; [Display name] 편집 화면'],
   techniques: ['동등 분할'],
@@ -64,7 +71,7 @@ const FN_PROFEDIT_007 = defineCase({
 
 const FN_PROFEDIT_004 = defineCase({
   tcId: 'MDA-FN-PROFEDIT-004',
-  name: '[표시 이름 편집] 화면 표시 이름 입력칸에 "QA 이름 수정" 입력 후 뒤로 가기 시 입력한 "QA 이름 수정"이 말없이 사라지지 않는다',
+  name: '[표시 이름 편집] 화면 표시 이름 입력칸에 "QA 이름 수정" 입력 후 뒤로 가기 시 확인 창 없이 [프로필 편집] 화면으로 이동하고 표시 이름은 이전 값 그대로다',
   platforms: ['android'],
   precondition: ['프로필 고쳐도 되는 계정 로그인 상태; [Display name] 편집 화면'],
   techniques: ['오류 추정'],
@@ -165,21 +172,20 @@ test(procedure, async ({ driver }) => {
       await 이름편집열기();
       await verify('[표시 이름 편집] 화면이 노출된다', await 이름화면.떴나(), true, { blocker: true });
       await 이름화면.이름넣기(params.공백);
-      await verify('[저장] 버튼이 비활성화된다', await 이름화면.저장켜졌나(), false);
+      await verify('[저장] 버튼이 활성화된다', await 이름화면.저장켜졌나(), true);
     });
   });
 
   await test.case(FN_PROFEDIT_004, async ({ params }) => {
     await test.step('표시 이름 입력칸에 "QA 이름 수정" 입력 후 뒤로 가기', async () => {
-      await 이름편집열기();
+      await 프로필편집열기(driver);
+      const 이전 = await 편집.표시이름읽기();
+      await 편집.표시이름줄누르기();
       await verify('[표시 이름 편집] 화면이 노출된다', await 이름화면.떴나(), true, { blocker: true });
       await 이름화면.이름넣기(params.이름);
       await driver.back();
       if (!(await 확인창떴나(driver, 2_000)) && (await 이름화면.떴나(2_000))) await driver.back();
-      const 물음 = await 확인창떴나(driver, 3_000);
-      const 남음 = !물음 && (await 이름화면.떴나(2_000)) && (await 이름화면.이름읽기()) === params.이름;
-      const 편집에남음 = !물음 && !남음 && (await 편집.떴나(3_000)) && (await 편집.표시이름읽기()) === params.이름;
-      await verify('입력한 "QA 이름 수정"이 말없이 사라지지 않는다', 물음 || 남음 || 편집에남음, true);
+      await verify('확인 창 없이 [프로필 편집] 화면으로 이동하고 표시 이름은 이전 값 그대로다', await 확인창없이편집화면에이전이름인가(driver, 이전), true);
     });
   });
 

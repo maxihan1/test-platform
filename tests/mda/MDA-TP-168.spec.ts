@@ -1,7 +1,11 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
+import type { AppDriver } from '@platform/kit/app';
+import { 글자들, 뜰때까지 } from '@platform/kit/parts';
 import { z } from 'zod';
 
+import { 앱id, 목록안글자 } from './helpers/app.helper.js';
 import { 범위고르기 } from './helpers/list-filter.helper.js';
+import { 시스템토스트읽기 } from './helpers/onboarding.helper.js';
 import { 앱필터지우기, 필터목록열기, 확인창글보이나, 확인창있으면누르기, 확인창제목읽기 } from './helpers/profile.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기 } from './helpers/mastodon-api.helper.js';
@@ -9,6 +13,16 @@ import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 필터편집화면 } from './pages/filter-edit.page.js';
 import { 필터목록화면 } from './pages/filters.page.js';
 import { 뮤트단어화면 } from './pages/mute-word.page.js';
+
+async function 필터줄수(driver: AppDriver): Promise<number> {
+  await 뜰때까지(driver, 목록안글자('스포일러'), 15_000);
+  return (await 글자들(driver, 앱id('title'))).length;
+}
+
+async function 필터추가에머무나(driver: AppDriver): Promise<boolean> {
+  if (await new 필터목록화면(driver).떴나(5_000)) return false;
+  return new 필터편집화면(driver).저장보이나(1_000);
+}
 
 const FN_FILTER_003 = defineCase({
   tcId: 'MDA-FN-FILTER-003',
@@ -25,7 +39,7 @@ const FN_FILTER_003 = defineCase({
 
 const FN_FILTER_004 = defineCase({
   tcId: 'MDA-FN-FILTER-004',
-  name: '[필터 편집] 화면 [제목] 입력칸에 공백 3자 입력 후 [저장] 선택 시 "비워둘 수 없습니다" 문구가 노출된다',
+  name: '[필터 편집] 화면 [제목] 입력칸에 공백 3자 입력 후 [저장] 선택 시 [저장] 후 [필터 추가] 화면에 머물고 오류 토스트가 노출되며 필터가 만들어지지 않는다',
   platforms: ['android'],
   precondition: ['일반 회원 로그인 상태; [필터 추가] 화면'],
   techniques: ['동등 분할'],
@@ -92,7 +106,7 @@ const FN_FILTER_016 = defineCase({
 
 const UI_FILTER_009 = defineCase({
   tcId: 'MDA-UI-FILTER-009',
-  name: '"1 단어를 삭제하시겠습니까?" 확인 팝업이 노출된다',
+  name: '["qa광고" 단어를 삭제하시겠습니까?] 확인 팝업이 노출된다',
   platforms: ['android'],
   precondition: ['일반 회원 로그인 상태; 뮤트할 단어 "qa스포" · "qa광고" 추가 상태'],
   params: null,
@@ -160,11 +174,20 @@ test(procedure, async ({ driver, params }) => {
   await test.case(FN_FILTER_004, async ({ params: 칸 }) => {
     await test.step('[제목] 입력칸에 공백 3자 입력 후 [저장] 선택', async () => {
       await 필터목록열기(driver, 회원.아이디);
+      const 전 = await 필터줄수(driver);
       await 목록.추가누르기();
       await verify('[필터 편집] 화면이 노출된다', await 편집.떴나(), true, { blocker: true });
       await 편집.제목넣기(칸.공백제목);
       await 편집.저장누르기();
-      await verify('"비워둘 수 없습니다" 문구가 노출된다', await 편집.안내보이나('비워둘 수 없습니다', 10_000), true);
+      const 토스트 = await 시스템토스트읽기(driver, 10_000);
+      const 머묾 = await 필터추가에머무나(driver);
+      await 필터목록열기(driver, 회원.아이디);
+      const 후 = await 필터줄수(driver);
+      await verify(
+        '[저장] 후 [필터 추가] 화면에 머물고 오류 토스트가 노출되며 필터가 만들어지지 않는다',
+        `${토스트 === '' ? '오류 토스트 없음' : '오류 토스트 노출'} · ${머묾 ? '[필터 추가] 화면에 머묾' : '[필터 추가] 화면을 벗어남'} · 필터 ${String(후)}건`,
+        `오류 토스트 노출 · [필터 추가] 화면에 머묾 · 필터 ${String(전)}건`,
+      );
     });
   });
 
@@ -252,7 +275,7 @@ test(procedure, async ({ driver, params }) => {
       await 단어.단어누르기('qa광고');
       await 단어.단어창떴나('뮤트된 단어 편집');
       await 단어.창삭제누르기();
-      await verify('"1 단어를 삭제하시겠습니까?" 확인 팝업이 노출된다', await 확인창제목읽기(driver, 10_000), '1 단어를 삭제하시겠습니까?');
+      await verify('["qa광고" 단어를 삭제하시겠습니까?] 확인 팝업이 노출된다', await 확인창제목읽기(driver, 10_000), '"qa광고" 단어를 삭제하시겠습니까?');
       await 확인창있으면누르기(driver);
     });
   });

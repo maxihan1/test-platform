@@ -14,6 +14,7 @@ import { 설정화면 } from '../pages/settings.page.js';
 import { 글메뉴 } from '../pages/status-menu.page.js';
 import { 꾸러미, 목록안글자포함, 못찾음인가, 밀며보일때까지, 앱id, 찾기오류다시던지기 } from './app.helper.js';
 import { 부모안id } from './locator.helper.js';
+import { 홈목록에들었나, type 계정 } from './mastodon-api.helper.js';
 
 export async function 첫글메뉴열기(driver: AppDriver): Promise<void> {
   const 더보기 = 부모안id('list', 'more');
@@ -83,7 +84,8 @@ export async function 앞앱떴나(driver: AppDriver, 앱꾸러미: string, 시�
   return 될때까지(driver, async () => (await driver.getCurrentPackage()) === 앱꾸러미, 시간);
 }
 
-export async function 고정글수세기(driver: AppDriver, 밀기 = 5): Promise<number> {
+export async function 고정글수세기(driver: AppDriver, 밀기 = 12): Promise<number> {
+  const 모두보기 = `android=new UiSelector().text("View all pinned posts")`;
   const 본문들 = new Set<string>();
   for (let 번 = 0; 번 <= 밀기; 번 += 1) {
     const 칸위치: { 글: string; y: number }[] = [];
@@ -94,7 +96,8 @@ export async function 고정글수세기(driver: AppDriver, 밀기 = 5): Promise
       const 아래글 = 칸위치.filter((칸) => 칸.y > y).sort((가, 나) => 가.y - 나.y)[0];
       if (아래글 !== undefined) 본문들.add(아래글.글);
     }
-    if (번 < 밀기 && (await 보이나(driver, 앱id('list')))) await 요소안에서밀기(driver, 앱id('list'), '위');
+    if (await 보이나(driver, 모두보기)) await driver.$(모두보기).click();
+    else if (번 < 밀기) await driver.swipe({ direction: 'up', percent: 0.3, duration: 1_500, scrollableElement: driver.$(프로필화면.스크롤) });
   }
   return 본문들.size;
 }
@@ -112,6 +115,16 @@ export async function 탭줄로돌아가기(driver: AppDriver, 최대 = 6): Prom
 export async function 홈으로(driver: AppDriver): Promise<void> {
   await 탭줄로돌아가기(driver);
   await new 홈화면(driver).열기();
+}
+
+export async function 홈떠난사이새글받고돌아오기(driver: AppDriver, 회원: 계정, 새글올리기: () => Promise<void>, 마지막글: string): Promise<void> {
+  const 홈 = new 홈화면(driver);
+  await 홈.당겨서새로고침();
+  for (let 번 = 0; 번 < 3; 번 += 1) await 홈.아래로굴리기();
+  await new 둘러보기화면(driver).열기();
+  await 새글올리기();
+  if (!(await 될때까지(driver, () => 홈목록에들었나(회원, 마지막글), 30_000))) throw new Error(`서버 홈 목록에 "${마지막글}" 글이 30초 안에 안 들어왔다`);
+  await 홈.탭.누르기('홈');
 }
 
 export async function 사람프로필로(driver: AppDriver, 사용자명: string): Promise<void> {

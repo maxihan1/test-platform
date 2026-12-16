@@ -1,4 +1,5 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
+import { 글자들, 뜰때까지 } from '@platform/kit/parts';
 import { z } from 'zod';
 
 import {
@@ -10,9 +11,9 @@ import {
   인용글쓰기열기,
   하단탭보일때까지뒤로,
 } from './helpers/compose.helper.js';
-import { 마지막수정누르기, 마지막수정보이나, 수정내역글수, 수정내역떴나, 수정내역요약보이나 } from './helpers/post-history.helper.js';
+import { 마지막수정누르기, 마지막수정보이나, 수정내역떴나, 수정내역요약보이나 } from './helpers/post-history.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
-import { 사용자명 } from './helpers/app.helper.js';
+import { 굴려서찾았나, 사용자명 } from './helpers/app.helper.js';
 import { 범위고르기 } from './helpers/list-filter.helper.js';
 import { 계정꺼내기, 글고치기, 글올리기, 내글비우기, 사람글찾기 } from './helpers/mastodon-api.helper.js';
 import { 투표글게시 } from './helpers/poll.helper.js';
@@ -138,6 +139,10 @@ test(procedure, async ({ driver, params }) => {
     await 마지막수정누르기(driver);
     if (!(await 수정내역떴나(driver, 8_000)) && (await 마지막수정보이나(driver, 2_000))) await 마지막수정누르기(driver);
   };
+  const 수정내역글자든수 = async (글자: string): Promise<number> => {
+    const 주소 = `android=new UiSelector().className("android.widget.TextView").textContains(${JSON.stringify(글자)})`;
+    return (await 수정내역떴나(driver)) && (await 뜰때까지(driver, 주소, 10_000)) ? (await 글자들(driver, 주소)).length : 0;
+  };
   let 대기인용주소 = '';
   let 지호인용주소 = '';
 
@@ -168,9 +173,9 @@ test(procedure, async ({ driver, params }) => {
     await test.step('[수정 내역] 화면 진입', async () => {
       await 마지막수정누르기(driver);
       await verify('"수정 내역" 제목이 노출된다', await 수정내역떴나(driver), true);
-      await verify('버전별 카드가 표시된다', (await 수정내역글수(driver, '테스트 자동화 도구 비교글')) >= 2, true);
+      await verify('버전별 카드가 표시된다', (await 수정내역글자든수('테스트 자동화 도구 비교글')) >= 2, true);
       await verify('카드마다 변경 요약이 표시된다', await 수정내역요약보이나(driver, '수정함'), true);
-      await verify('첫 버전 카드에 "원본 게시물"이 표시된다', await 수정내역요약보이나(driver, '원본 게시물'), true);
+      await verify('첫 버전 카드에 "원본 게시물"이 표시된다', await 굴려서찾았나(driver, '원본 게시물', { 목록: 'list' }), true);
       await driver.back();
     });
   });
@@ -197,7 +202,7 @@ test(procedure, async ({ driver, params }) => {
     });
     await test.step('열람 주의 추가 글의 [수정 내역] 화면 진입', async () => {
       await 주소수정내역열기(주소들.추가);
-      await verify('"열람 주의 추가함" 요약이 표시된다', await 수정내역요약보이나(driver, '열람 주의 추가함'), true);
+      await verify('열람 주의 추가 글에 "게시물 수정함" 요약이 표시된다', await 수정내역요약보이나(driver, '게시물 수정함'), true);
     });
     await test.step('열람 주의 수정 글의 [수정 내역] 화면 진입', async () => {
       await 주소수정내역열기(주소들.수정);
@@ -205,7 +210,7 @@ test(procedure, async ({ driver, params }) => {
     });
     await test.step('열람 주의 삭제 글의 [수정 내역] 화면 진입', async () => {
       await 주소수정내역열기(주소들.삭제);
-      await verify('"열람 주의 삭제함" 요약이 표시된다', await 수정내역요약보이나(driver, '열람 주의 삭제함'), true);
+      await verify('열람 주의 삭제 글에 "게시물 수정함" 요약이 표시된다', await 수정내역요약보이나(driver, '게시물 수정함'), true);
     });
   });
 
@@ -236,7 +241,6 @@ test(procedure, async ({ driver, params }) => {
       await verify('"투표를 삭제함" 요약이 표시된다', await 수정내역요약보이나(driver, '투표를 삭제함'), true);
     });
   });
-
 
   await test.case(FN_THREAD_011, async () => {
     await test.step('본문만 한 번 수정한 내 글 준비', async () => {

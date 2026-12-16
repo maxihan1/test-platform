@@ -5,8 +5,9 @@ import { 계정조치풀기, 계정조치하기 } from './helpers/admin.helper.j
 import { 사용자명 } from './helpers/app.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기, 글올리기, 내글비우기 } from './helpers/mastodon-api.helper.js';
-import { 남의프로필열기, 프로필글자까지굴리기 } from './helpers/profile.helper.js';
+import { 남의프로필열기 } from './helpers/profile.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
+import { 목록글자있나 } from './helpers/timeline.helper.js';
 import { 홈화면 } from './pages/home.page.js';
 import { 프로필화면 } from './pages/profile.page.js';
 
@@ -60,7 +61,7 @@ test(procedure, async ({ driver, params, admin }) => {
       await 남의프로필열기(driver, 사용자명(둘째.아이디));
       await verify('두 번째 사용자 [프로필] 화면이 노출된다', await 프로필.떴나(), true, { blocker: true });
       await verify('두 번째 사용자 프로필이 가림 없이 표시된다', await 프로필.숫자칸보이나('게시물'), true);
-      await verify('두 번째 사용자 글이 가림 없이 표시된다', await 프로필글자까지굴리기(driver, 둘째글), true);
+      await verify('두 번째 사용자 글이 가림 없이 표시된다', await 목록글자있나(driver, 둘째글, 'scroller'), true);
     });
   });
 });

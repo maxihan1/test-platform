@@ -1,4 +1,5 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
+import { 될때까지 } from '@platform/kit/parts';
 import { z } from 'zod';
 
 import { 사람프로필로, 탭줄로돌아가기 } from './helpers/timeline.helper.js';
@@ -40,8 +41,10 @@ test(procedure, async ({ driver, params }) => {
   const 프로필신고열기 = async (사용자명: string): Promise<void> => {
     await 사람프로필로(driver, 사용자명);
     await 프로필.추가옵션누르기();
-    const 항목 = (await 프로필메뉴판.항목글자들()).find((글) => 글.includes('신고') || 글 === 'Report account');
-    await 프로필메뉴판.항목누르기(항목 ?? '신고');
+    await 프로필메뉴판.끝까지굴리기();
+    const 신고항목 = async (): Promise<string | undefined> => (await 프로필메뉴판.항목글자들()).find((글) => 글.includes('신고') || 글.startsWith('Report'));
+    await 될때까지(driver, async () => (await 신고항목()) !== undefined);
+    await 프로필메뉴판.항목누르기((await 신고항목()) ?? '신고');
   };
 
   await test.cleanup('치울 것 없음 — 보낸 신고는 서버에 남는다', async () => undefined);

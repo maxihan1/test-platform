@@ -131,12 +131,8 @@ export class 홈화면 {
     await 누르기(this.driver, 홈화면.빈틈줄);
   }
 
-  async 빈틈줄찾기(방향: '아래' | '위', 횟수 = 8): Promise<boolean> {
-    for (let 번 = 0; 번 < 횟수; 번 += 1) {
-      if (await 보이나(this.driver, 홈화면.빈틈줄)) return true;
-      await 요소안에서밀기(this.driver, 홈화면.목록주소, 방향 === '아래' ? '위' : '아래');
-    }
-    return 보이나(this.driver, 홈화면.빈틈줄);
+  async 빈틈줄굴려찾기(): Promise<boolean> {
+    return 굴려서찾았나(this.driver, '놓친 게시물 불러오기', { 목록: 홈화면.목록, 최대: 6 });
   }
 
   async 빈틈줄읽기(): Promise<string> {
