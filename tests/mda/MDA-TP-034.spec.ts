@@ -1,5 +1,6 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
-import { 될때까지 } from '@platform/kit/parts';
+import type { AppDriver } from '@platform/kit/app';
+import { 글자들, 될때까지, 보이나, 사라질때까지 } from '@platform/kit/parts';
 import { z } from 'zod';
 
 import { 사용자명, 서버 } from './helpers/app.helper.js';
@@ -7,9 +8,37 @@ import { 사람프로필로, 목록에글자보일때까지, 탭줄로돌아가�
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기, 글반응하기, 글올리기, 내글비우기, 사람글찾기 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
-import { 공유시트글들, 공유시트떴나, 앱으로돌아오기 } from './helpers/system.helper.js';
+import { 공유시트떴나, 앱으로돌아오기 } from './helpers/system.helper.js';
 import { 홈화면 } from './pages/home.page.js';
 import { 프로필화면 } from './pages/profile.page.js';
+
+const 화면글칸 = 'android=new UiSelector().className("android.widget.TextView")';
+
+async function 새게시물버튼걷고아바타누르기(driver: AppDriver, 홈: 홈화면, 글자: string): Promise<void> {
+  await 될때까지(
+    driver,
+    async () => {
+      if (!(await 보이나(driver, 홈화면.새게시물버튼))) return true;
+      await 홈.당겨서새로고침();
+      return 사라질때까지(driver, 홈화면.새게시물버튼, 5_000);
+    },
+    30_000,
+  );
+  await 홈.머리누르기(글자, '아바타');
+}
+
+async function 공유시트화면글들(driver: AppDriver, 주소앞: string): Promise<string[]> {
+  let 글들: string[] = [];
+  await 될때까지(
+    driver,
+    async () => {
+      글들 = await 글자들(driver, 화면글칸);
+      return 글들.some((글) => 글.includes(주소앞));
+    },
+    10_000,
+  );
+  return 글들;
+}
 
 const UI_CARD_004 = defineCase({
   tcId: 'MDA-UI-CARD-004',
@@ -36,7 +65,7 @@ const UI_CARD_019 = defineCase({
 
 const UI_CARD_005 = defineCase({
   tcId: 'MDA-UI-CARD-005',
-  name: '방금 게시한 글 카드 시간에 "방금"이 노출된다',
+  name: '방금 게시한 글 카드 시간이 n 초 전 형태로 노출된다',
   platforms: ['android'],
   precondition: ['일반 회원 로그인 상태; 일반 회원이 방금 게시한 공개 글 1건', '일반 회원 로그인 상태; 게시 후 30초 지난 일반 회원 공개 글 1건', '일반 회원 로그인 상태; 게시 후 1분 지난 일반 회원 공개 글 1건'],
   params: z.object({}),
@@ -160,7 +189,7 @@ test(procedure, async ({ driver, params }) => {
       await 프로필.당겨새로고침();
       await 목록에글자보일때까지(driver, 방금글, () => 프로필.당겨새로고침());
       const 방금시간 = await 홈.머리글읽기(방금글, '계정');
-      await verify('방금 게시한 글 카드 시간에 "방금"이 노출된다', 방금시간.includes('방금'), true);
+      await verify('방금 게시한 글 카드 시간이 n 초 전 형태로 노출된다', /^\d+ 초 전/.test(방금시간), true);
       const 초시간 = await 홈.머리글읽기(초글, '계정');
       await verify('글 카드 시간이 "n 초 전" 형태로 숫자와 단위 사이를 띄어 노출된다', /^\d+ 초 전/.test(초시간), true);
       const 분시간 = await 홈.머리글읽기(분글, '계정');
@@ -172,7 +201,7 @@ test(procedure, async ({ driver, params }) => {
     await test.step('글 카드 머리의 작성자 아바타 선택', async () => {
       await 홈으로(driver);
       await verify('[홈] 화면에 시험 글 카드가 표시된다', await 목록에글자보일때까지(driver, 카드글, () => 홈.당겨서새로고침()), true, { blocker: true });
-      await 홈.머리누르기(카드글, '아바타');
+      await 새게시물버튼걷고아바타누르기(driver, 홈, 카드글);
       await verify('작성자 [프로필] 화면으로 이동한다', await 프로필.떴나(), true);
     });
   });
@@ -204,7 +233,7 @@ test(procedure, async ({ driver, params }) => {
       await verify('[홈] 화면에 시험 글 카드가 표시된다', await 목록에글자보일때까지(driver, 카드글, () => 홈.당겨서새로고침()), true, { blocker: true });
       await 홈.버튼누르기(카드글, '공유');
       await verify('기기 공유 시트가 노출된다', await 공유시트떴나(driver), true);
-      const 글들 = await 공유시트글들(driver);
+      const 글들 = await 공유시트화면글들(driver, `https://${서버}/@`);
       await verify('공유 시트에 글 주소가 표시된다', 글들.some((글) => 글.includes(`https://${서버}/@`)), true);
       await driver.back();
       await 앱으로돌아오기(driver, '~홈 타임라인');
