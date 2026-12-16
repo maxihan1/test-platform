@@ -120,9 +120,14 @@ export class 대시보드화면 {
   }
 
   async 표항목이름들(이름: string, 먼저보일항목: string): Promise<string[]> {
-    const 표 = this.표제목(이름).locator('..').getByRole('table');
-    await 표.getByRole('row').filter({ hasText: 먼저보일항목 }).waitFor();
-    return (await 표.getByRole('row').allInnerTexts()).map((줄) => 줄.split(/[\t\n]/)[0]?.trim() ?? '');
+    const 끝 = Date.now() + 10_000;
+    for (;;) {
+      const 이름들 = await this.표제목(이름).evaluate((제목) =>
+        [...(제목.parentElement?.getElementsByTagName('tr') ?? [])].map((줄) => 줄.cells[0]?.textContent?.trim() ?? ''),
+      );
+      if (이름들.includes(먼저보일항목) || Date.now() > 끝) return 이름들;
+      await new Promise((다음) => setTimeout(다음, 300));
+    }
   }
 
   async 기간일수(): Promise<number> {
