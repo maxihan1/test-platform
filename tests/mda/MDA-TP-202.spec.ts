@@ -9,7 +9,7 @@ import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기, type 남의글, 사람최근글 } from './helpers/mastodon-api.helper.js';
 import { 인용대기글찾기 } from './helpers/poll.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
-import { 사람프로필로, 프로필글까지굴리기 } from './helpers/timeline.helper.js';
+import { 목록글자있나, 사람프로필로 } from './helpers/timeline.helper.js';
 import { 홈화면 } from './pages/home.page.js';
 import { 프로필화면 } from './pages/profile.page.js';
 
@@ -102,8 +102,7 @@ test(procedure, async ({ driver, params }) => {
     await test.step('시드 jiho_cafe 프로필에서 인용 글 카드까지 스크롤', async () => {
       await verify('시드 jiho_cafe 의 qa_user1 글 인용', (await 시드글들('jiho_cafe')).some((g) => g.quote != null && 본문글자(g).includes(입력.인용글)), true, { blocker: true });
       await verify('[프로필] 화면에 jiho_cafe 프로필 머리가 표시된다', await 프로필열기('jiho_cafe'), true, { blocker: true });
-      await 프로필글까지굴리기(driver, `@${회원이름}`, 30_000);
-      await verify('[프로필] 화면에 인용 글 카드가 표시된다', await 홈.글보이나(입력.인용글), true, { blocker: true });
+      await verify('[프로필] 화면에 인용 글 카드가 표시된다', await 목록글자있나(driver, 입력.인용글, 'scroller', 20), true, { blocker: true });
       await verify('인용된 글이 카드 안의 작은 카드로 노출된다', await 뜰때까지(driver, 목록안글자포함(`@${회원이름}`), 5_000), true);
     });
   });
