@@ -13,6 +13,9 @@ vi.mock('../catalog/scanRun.js', () => ({
   },
 }));
 
+const 반영뒤 = vi.hoisted(() => vi.fn<(...인자: unknown[]) => Promise<void>>(async () => undefined));
+vi.mock('../bts/testFixRerun.js', async (원본) => ({ ...(await 원본<typeof import('../bts/testFixRerun.js')>()), 테스트수정반영뒤: 반영뒤 }));
+
 const 연결 = process.env.DATABASE_URL;
 const 접두사 = 'XEC';
 const 맥 = 'xec-맥';
@@ -199,6 +202,8 @@ describe.skipIf(연결 === undefined)('케이스 고치기 — 집기 · 반영 
       const res = await 끝내기(await 도는머지({ kind: 'AUTHOR', spec_text: '기획서' }), { status: 'DONE', result: { pulled: true } });
       expect(res.statusCode, res.body).toBe(200);
       expect(훑기.부름).toEqual([서비스]);
+      // 테스트 수정의 다시 실행은 이 갱신을 기다린다 — 옛 목록으로 실행하면 수정이 더한 계정 칸이 빈다 (도메인/BTS 「테스트 수정 바퀴」 4)
+      expect(반영뒤.mock.lastCall?.[2]).toBeInstanceOf(Promise);
     });
 
     it('원본이 작성 요청인 반영은 저장값을 건드리지 않는다', async () => {

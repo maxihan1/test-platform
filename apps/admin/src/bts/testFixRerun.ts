@@ -116,7 +116,12 @@ export async function 다시실행걸기(id: number | string, 부르기: 부르�
   if (줄 !== undefined) await 걸기(줄, 부르기);
 }
 
+/** 반영 뒤 케이스 목록을 갱신하는 중인 수 — 0 이 아니면 60초 점검도 다시 실행을 시작하지 않는다 */
+// ponytail: 애플리케이션을 가리지 않는다. 다른 애플리케이션의 갱신도 기다리지만 다음 점검(60초)이 이어 간다
+let 목록갱신중 = 0;
+
 export async function 걸기(줄: 줄, 부르기: 부르기함수): Promise<void> {
+  if (목록갱신중 > 0) return;
   if (줄.state !== 'WAIT_MERGE' || 줄.request_id === null || !(await 반영끝났나(줄.request_id))) return;
   const 이슈 = 줄.issue_key;
   // 게임 줄은 그 요청의 병합 기다림 줄 전부를 실행 하나로 건다
@@ -243,8 +248,17 @@ export async function 끝보기(줄: 줄, 부르기: 부르기함수): Promise<v
   });
 }
 
-/** 반영이 끝나면(작성 에이전트 끝내기 · MERGE DONE) 그 작성의 병합 기다림 줄마다 다시 실행 — 게임 줄은 요청 하나가 실행 하나다 */
-export async function 테스트수정반영뒤(뿌리번호: number, 부르기: 부르기함수 = BTS부르기): Promise<void> {
+/**
+ * 반영이 끝나면(작성 에이전트 끝내기 · MERGE DONE) 그 작성의 병합 기다림 줄마다 다시 실행 — 게임 줄은 요청 하나가 실행 하나다.
+ * 케이스 목록 갱신(`갱신`)을 기다린 뒤 건다. 실행은 목록의 입력 칸으로 계정을 채워서, 옛 목록으로 걸면 수정이 더한 계정 칸이 빈 채 실행된다(2026-12-11 MDW 6건)
+ */
+export async function 테스트수정반영뒤(뿌리번호: number, 부르기: 부르기함수 = BTS부르기, 갱신: Promise<unknown> = Promise.resolve()): Promise<void> {
+  목록갱신중 += 1;
+  try {
+    await 갱신;
+  } finally {
+    목록갱신중 -= 1;
+  }
   const 줄들 = await (await db()).query<{ id: string; issue_key: string | null }>(`SELECT id, issue_key FROM bts_test_fix WHERE request_id = $1 AND state = 'WAIT_MERGE' ORDER BY id`, [뿌리번호]);
   for (const { id, issue_key } of 줄들.rows) if (issue_key !== null) await 다시실행걸기(id, 부르기);
   if (줄들.rows.some((r) => r.issue_key === null)) await 게임다시걸기(뿌리번호);
