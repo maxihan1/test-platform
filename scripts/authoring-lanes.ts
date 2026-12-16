@@ -31,12 +31,12 @@ export function 반영줄들(알림간격 = 60_000, 멈췄나: () => boolean = (
   };
 }
 
-/** 뒤에서 도는 일 모음 — 끝낼 때 다 기다리고, 던진 오류는 `오류처리` 가 받는다(「서버가 거절했다」면 모두 멈춘다) */
-export function 도는일들(오류처리: (e: unknown) => void) {
+/** 뒤에서 도는 일 모음 — 끝낼 때 다 기다리고, 던진 오류는 `오류처리` 가 어느 애플리케이션 것인지와 같이 받는다 */
+export function 도는일들(오류처리: (e: unknown, 서비스: string) => unknown) {
   const 도는것 = new Set<Promise<unknown>>();
   return {
-    더하기(일: Promise<unknown>): void {
-      const 감싼 = 일.catch(오류처리).finally(() => 도는것.delete(감싼));
+    더하기(일: Promise<unknown>, 서비스 = ''): void {
+      const 감싼 = 일.catch((e: unknown) => 오류처리(e, 서비스)).finally(() => 도는것.delete(감싼));
       도는것.add(감싼);
     },
     수: () => 도는것.size,

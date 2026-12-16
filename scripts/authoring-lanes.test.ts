@@ -85,6 +85,14 @@ describe('도는일들', () => {
     expect(String(받은[0])).toContain('서버가 거절했다');
   });
 
+  it('던진 일이 어느 애플리케이션 것인지 같이 넘긴다 — 그 줄만 닫을지 가리는 데 쓴다', async () => {
+    const 받은: string[] = [];
+    const 일들 = 도는일들((_e, 서비스) => 받은.push(서비스));
+    일들.더하기(Promise.reject(new Error('서버가 거절했다')), 'BRPC');
+    await 일들.다기다리기();
+    expect(받은).toEqual(['BRPC']);
+  });
+
   it('도는 수를 센다', async () => {
     const 일들 = 도는일들(() => {});
     일들.더하기(잠깐(30));

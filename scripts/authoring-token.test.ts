@@ -271,6 +271,10 @@ describe('줄만닫을까 — 집기 403 이 애플리케이션 하나 때문이
     expect(await 줄만닫을까(() => Promise.reject(new Error('(401) 서버가 거절했다')), 'BRPC')).toBe(false);
   });
 
+  it('me 를 못 읽었으면(서버가 다시 뜨는 중) 정하지 않는다', async () => {
+    expect(await 줄만닫을까(() => Promise.reject(new Error('fetch failed')), 'BRPC')).toBeNull();
+  });
+
   it('작성 쓰기 권한이 아무 데도 없으면 전체를 중단한다', async () => {
     const 권한없음 = async () => ({ user: { username: 'author', role: 'member', services: [{ prefix: 'MDA', permissions: { authoring: 'read' } }] } });
     expect(await 줄만닫을까(권한없음, 'BRPC')).toBe(false);

@@ -140,7 +140,7 @@ export function 나풀기(몸: unknown): { username: string; 서비스들: strin
   if (user.role !== 'admin' && !user.services.some((s) => s.permissions?.authoring === 'write')) {
     return '이 계정은 어느 서비스에도 작성 쓰기 권한이 없어 줄을 집을 수 없다. 설정 > 계정에서 맡을 서비스의 작성 쓰기 권한을 켜라.';
   }
-  // 작성 읽기만인 서비스까지 실으면 그 줄을 집을 때 403 → 거절글로 에이전트 전체가 선다
+  // 작성 읽기만인 애플리케이션까지 실으면 그 줄은 집을 때마다 403 을 받는다
   const 맡은것 = user.role === 'admin' ? user.services : user.services.filter((s) => s.permissions?.authoring === 'write');
   return {
     username: user.username,
@@ -162,8 +162,23 @@ export function 건설정(몸: unknown, 서비스: string, 켤때: 서비스설�
 }
 
 /**
+ * 거절(401·403)이 애플리케이션 하나 때문인가 — me 를 다시 읽어 그 애플리케이션만 빠졌으면 `true`(비활성 · 배정 해제 · 작성 권한 해제).
+ * me 도 거절되거나 아직 맡고 있는데 거절이면 토큰 · 계정 문제라 `false`(전체 중단). me 를 못 읽었으면 `null` —
+ * 서버가 다시 뜨는 중일 수 있어 다음 거절 때 다시 본다
+ * (2026-12-07 BRPC 하나를 비활성으로 변경하자 실행 중이던 MDA · BRO 까지 중단됐다)
+ */
+export async function 줄만닫을까(읽기: () => Promise<unknown>, 서비스: string): Promise<boolean | null> {
+  try {
+    const 새것 = 나풀기(await 읽기());
+    return typeof 새것 !== 'string' && !새것.서비스들.includes(서비스);
+  } catch (err) {
+    return err instanceof Error && err.message.includes('서버가 거절했다') ? false : null;
+  }
+}
+
+/**
  * 켠 뒤 새로 맡은 애플리케이션 줄을 연다 — 간격마다 me 를 다시 읽어 아직 줄이 없는 것만 `열기` 로 넘긴다.
- * 빠진 애플리케이션의 줄은 그대로 둔다. 못 읽으면 까닭만 남기고 다음 차례에 다시 읽는다.
+ * 빠진 애플리케이션의 줄은 여기서 건드리지 않는다 — 다음 집기가 403 을 받고 스스로 닫는다(`줄만닫을까`). 못 읽으면 까닭만 남기고 다음 차례에 다시 읽는다.
  * 줄이 던지며 끝나면 다음 차례에 다시 연다 — 켤 때 줄은 던지면 에이전트가 서서 다시 뜨는데, 나중 줄만 조용히 사라지면 안 된다
  * (SPEC 도메인/작성 §3.6 · 2026-10-25 GAME-F2-14 — 새 프로젝트를 배정해도 author 를 다시 켜야 가져갔다)
  */

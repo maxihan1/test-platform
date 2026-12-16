@@ -12,9 +12,11 @@ import type { 기록줄 } from './authoring-monitor.js';
 import type { 진척 } from './authoring-progress.js';
 import { 거절인가, 기다렸다다시인가, 보고간격 } from './authoring-rules.js';
 import { 진짜main인자, 진짜main풀기, 한줄 } from './authoring-chain.js';
+import { 전체중단 } from './authoring-spawn.js';
+import { 줄만닫을까 } from './authoring-token.js';
 
 // 돌린다 는 authoring-spawn 으로 옮겼다 — 이 파일이 300줄을 넘었다. 부르는 쪽은 그대로 여기서 받는다
-export { type 돌린결과, 도는자식, 돌린다 } from './authoring-spawn.js';
+export { type 돌린결과, 도는자식, 돌린다, 멈춤, 전체중단 } from './authoring-spawn.js';
 export { 거절된보고대신 } from './authoring-io-reject.js';
 
 /**
@@ -78,6 +80,8 @@ export type 보고손 = {
   /** `기록` — AI 작업 기록 줄(50줄까지). 30초 신호만 싣는다 (작성 §7 「작성 모니터링」) */
   단계(글: string, 진척?: 진척, 기록?: 기록줄[]): Promise<unknown>;
   끝내기(몸: Record<string, unknown>): Promise<unknown>;
+  /** 신호가 거절됐을 때 이 애플리케이션만의 일인지 가린다 — 없으면 전체 중단으로 본다 */
+  거절처리?(글: string): Promise<거절범위>;
 };
 
 export const 쉬기 = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -85,6 +89,7 @@ export const 쉬기 = (ms: number) => new Promise((resolve) => setTimeout(resolv
 export function 보고손만들기(주소기지: string, 토큰: string, 서비스: string, id: number): 보고손 {
   const 뒤 = `?service=${encodeURIComponent(서비스)}`;
   return {
+    거절처리: (글) => 거절처리(주소기지, 토큰, 서비스, 글),
     단계: (글, 진척, 기록) =>
       부른다(주소기지, 토큰, `/authoring/requests/${id}/stage${뒤}`, {
         method: 'PATCH',
@@ -164,11 +169,18 @@ export function 친다(명령: string, 인자: string[], cwd: string, input?: st
   };
 }
 
-/**
- * 서버가 거절해 에이전트가 멈추는 중인가. 줄 하나가 거절을 받으면 채운다 —
- * 다른 줄의 머지는 CI 를 기다리는 중에, 작성은 자리를 받은 뒤에 이것을 보고 손을 뗀다 (2026-09-24 코드 검토)
- */
-export const 멈춤: { 까닭: string | null } = { 까닭: null };
+/** 거절이 걸린 범위. `모름` 은 me 를 못 읽은 것이라 다음 거절 때 다시 본다 */
+export type 거절범위 = '줄' | '전체' | '모름';
+
+/** 거절(401·403)을 받은 자리가 모두 부른다 — 애플리케이션 하나만 빠졌으면 `줄`, 토큰 · 계정 문제면 전체를 중단한다 (작성-에이전트 §3.6) */
+export async function 거절처리(주소: string, 토큰: string, 서비스: string, 글: string): Promise<거절범위> {
+  const 줄만 = await 줄만닫을까(async () => {
+    const 답 = await 부른다(주소, 토큰, '/auth/me');
+    if (답.status !== 200) throw new Error(`서버 ${답.status}`);
+    return 답.몸;
+  }, 서비스);
+  return 줄만 === null ? '모름' : 줄만 ? '줄' : 전체중단(글);
+}
 
 /** 동시에 도는 작업 자리. 번호(0..상한-1)가 곧 자식 uid 의 자리다 (`authoring-copy` 의 `계정들`) */
 export function 자리들(상한: number) {

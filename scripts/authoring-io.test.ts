@@ -8,7 +8,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   type 보고손,
   거절된보고대신,
+  거절처리,
   다시하며,
+  도는자식,
+  멈춤,
   보고손만들기,
   닫으며,
   부른다,
@@ -17,6 +20,7 @@ import {
   판정기만들기,
   한번더건다,
 } from './authoring-io.js';
+import { 멈춘것닫기 } from './authoring-closing.js';
 
 const 치울것: string[] = [];
 afterEach(() => {
@@ -348,5 +352,61 @@ describe('커밋받기 — SHA 꼴만 받는다', () => {
     const 없는곳 = join(tmpdir(), 'no-such-repo-커밋받기');
     expect(커밋받기(없는곳, '', 'PR 머리')).toEqual({ 까닭: 'PR 머리 이 커밋 SHA 꼴이 아니다 ()' });
     expect(커밋받기(없는곳, '--upload-pack=x', 'PR 머리')).toEqual({ 까닭: 'PR 머리 이 커밋 SHA 꼴이 아니다 (--upload-pack=x)' });
+  });
+});
+
+describe('거절처리 — 거절이 애플리케이션 하나만의 일인지 me 로 가린다 (2026-12-07 BRPC 비활성으로 MDA · BRO 까지 중단)', () => {
+  const 자식 = { kill: vi.fn() } as unknown as Parameters<typeof 도는자식.add>[0];
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    도는자식.clear();
+    vi.mocked(자식.kill).mockClear();
+    멈춤.까닭 = null;
+  });
+  const me가 = (status: number, ...prefix: string[]) => {
+    const 몸 = { user: { username: 'author', role: 'member', services: prefix.map((p) => ({ prefix: p, permissions: { authoring: 'write' } })) } };
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(몸), { status })));
+    도는자식.add(자식);
+    return 거절처리('http://x', 'c', 'BRPC', '(403) 서버가 거절했다');
+  };
+
+  it('그 애플리케이션만 빠졌으면 줄 — 다른 애플리케이션의 자식을 죽이지 않는다', async () => {
+    expect(await me가(200, 'MDA', 'BRO')).toBe('줄');
+    expect(멈춤.까닭).toBeNull();
+    expect(자식.kill).not.toHaveBeenCalled();
+  });
+
+  it('me 도 401 이면 전체 — 까닭을 남기고 자식을 모두 거둔다', async () => {
+    expect(await me가(401)).toBe('전체');
+    expect(멈춤.까닭).toContain('서버가 거절했다');
+    expect(자식.kill).toHaveBeenCalledWith('SIGKILL');
+  });
+
+  it('me 가 502 면 모름 — 서버가 다시 뜨는 중일 수 있어 아무것도 중단하지 않는다', async () => {
+    expect(await me가(502)).toBe('모름');
+    expect(멈춤.까닭).toBeNull();
+    expect(자식.kill).not.toHaveBeenCalled();
+  });
+});
+
+describe('멈춘것닫기 — 줄을 다시 열 때', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('지금 처리 중인 건은 두고 멈춘 채인 건만 닫는다', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const 주소들: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (주소: string) => {
+        주소들.push(주소);
+        const items = [1, 2].map((id) => ({ id, kind: 'AUTHOR', status: 'RUNNING', claimedBy: 'author' }));
+        return new Response(JSON.stringify({ items }), { status: 200 });
+      }),
+    );
+    await 멈춘것닫기('http://x', 'c', ['BRPC'], 'author', new Set([2]));
+    expect(주소들.filter((주소) => 주소.includes('/finish'))).toEqual(['http://x/api/authoring/requests/1/finish?service=BRPC']);
   });
 });
