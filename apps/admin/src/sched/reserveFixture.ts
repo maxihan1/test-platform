@@ -71,7 +71,8 @@ export function 예약차림(접두사: string) {
   };
 
   function 가짜팜(req: http.IncomingMessage, res: http.ServerResponse, 글: string) {
-    const 답 = (status: number, 몸?: unknown) => res.writeHead(status, { 'content-type': 'application/json' }).end(몸 === undefined ? '' : JSON.stringify(몸));
+    // 실제 Device VISION 은 JSON 응답을 모두 { value } 안에 담는다(Devicefarm integration-appium 의 reply)
+    const 답 = (status: number, 몸?: unknown) => res.writeHead(status, { 'content-type': 'application/json' }).end(몸 === undefined ? '' : JSON.stringify({ value: 몸 }));
     if (팜상태.고장) return 답(500, { error: 'x' });
     if (req.method === 'GET' && (req.url ?? '').startsWith('/api/reservations')) {
       팜상태.조회들.push(req.url ?? '');
@@ -99,12 +100,12 @@ export function 예약차림(접두사: string) {
     const 연장 = /^\/api\/devices\/([^/]+)\/hold\/extend$/.exec(url);
     if (req.method === 'POST' && 연장 !== null) {
       팜상태.연장들.push({ serial: decodeURIComponent(연장[1]!), ticket: body.ticket });
-      return 답(409, { value: { refused: '늘리기는 사용 종료 10분 전부터 할 수 있습니다. 그때 30분을 더합니다' } });
+      return 답(409, { refused: '늘리기는 사용 종료 10분 전부터 할 수 있습니다. 그때 30분을 더합니다' });
     }
     const 반납 = /^\/api\/devices\/([^/]+)\/hold$/.exec(url);
     if (req.method === 'DELETE' && 반납 !== null) {
       팜상태.반납들.push({ serial: decodeURIComponent(반납[1]!), ticket: body.ticket });
-      return 답(200, { value: { released: true } });
+      return 답(200, { released: true });
     }
     return 답(404, { error: 'x' });
   }
