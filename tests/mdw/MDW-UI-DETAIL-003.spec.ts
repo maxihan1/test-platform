@@ -31,7 +31,7 @@ test(spec, async ({ page, params }) => {
     const { 가운데, 위, 아래 } = 글들;
     await 화면.열기(가운데);
     await 화면.문구(아래).waitFor();
-    const 중심 = await 화면.위치(화면.중심글);
+    const 중심 = await 화면.위치(화면.게시일시);
     const 상위 = await verify('위에 상위 글이 노출된다', (await 화면.위치(화면.문구(위))) < 중심, true);
     const 답글 = await verify('아래에 답글이 노출된다', (await 화면.위치(화면.문구(아래))) > 중심, true);
     await verify('위에 상위 글, 아래에 답글이 노출된다', 상위 && 답글, true);
