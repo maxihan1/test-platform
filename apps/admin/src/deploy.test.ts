@@ -10,7 +10,7 @@ const dockerfile = readFileSync(resolve(process.cwd(), 'apps/admin/Dockerfile'),
 // 작성 에이전트 컨테이너가 지켜야 할 것 (SPEC 공통/6 §9 · 2026-09-23 게이트 1).
 // 글자로 본다 — 서비스 블록을 들여쓰기로 잘라 그 안만 본다
 const compose = readFileSync(resolve(process.cwd(), 'docker-compose.yml'), 'utf8');
-const author = /^ {2}author:\n((?: {4}.*\n|\s*\n)+)/m.exec(compose)?.[1] ?? '';
+const author = /^ {2}author: &author\n((?: {4}.*\n|\s*\n)+)/m.exec(compose)?.[1] ?? '';
 
 describe('작성 에이전트 컨테이너(author)', () => {
   it('있다 — 서버가 보내기를 바로 집는다', () => {
@@ -80,6 +80,45 @@ describe('작성 에이전트 컨테이너(author)', () => {
 
   it('메모리는 동시 2건 몫(한 건이 claude + Chromium 3회 4g)에 Scout 두 자리 몫(1g 씩)을 더한다', () => {
     expect(author).toMatch(/mem_limit:\s*10g/);
+  });
+});
+
+// fun QA 측정은 길게 걸려 작성 에이전트와 따로 다시 켠다 (SPEC 도메인/작성-에이전트 결정 1 · 2026-12-18).
+// 망 · init · root 시작 · uid 는 `<<: *author` 로 물려받는다. 여기서는 덮어쓰는 것만 본다
+describe('fun QA 전용 작성 에이전트 컨테이너(author-funqa)', () => {
+  const 펀QA = 서비스블록('author-funqa');
+
+  it('author 의 설정을 물려받고 프로필은 따로다 — author 만 쓰는 서버에는 안 뜬다', () => {
+    expect(펀QA).toMatch(/^ {4}<<: \*author$/m);
+    expect(펀QA).toMatch(/^ {6}<<: \*author-env$/m);
+    expect(펀QA).toMatch(/profiles:\s*\[\s*funqa\s*\]/);
+    for (const 칸 of ['networks', 'init', 'user', 'restart']) expect(펀QA).not.toMatch(new RegExp(`^ {4}${칸}:`, 'm'));
+  });
+
+  it('fun QA 만 맡는다 — author 는 AUTHORING_FUNQA 를 .env 에서 받고 비면 전부 맡는다', () => {
+    expect(펀QA).toMatch(/AUTHORING_FUNQA:\s*only\b/);
+    expect(author).toMatch(/AUTHORING_FUNQA:\s*"\$\{AUTHORING_FUNQA:-\}"/);
+  });
+
+  it('작업 폴더는 따로, 게임 파일은 author 와 같은 폴더를 본다', () => {
+    expect(펀QA).toMatch(/AUTHORING_WORK_DIR:\s*\/work\/funqa\b/);
+    expect(펀QA).toMatch(/AUTHORING_GAME_SHARED_DIR:\s*\/work\s/);
+    expect(펀QA).toMatch(/- author_work:\/work\b/);
+  });
+
+  it('volumes 를 새로 적으므로 .env 를 여기서도 가린다 · 부품 볼륨은 따로다', () => {
+    expect(펀QA).toMatch(/- \/dev\/null:\/repo\/\.env:ro/);
+    expect(펀QA).toMatch(/- author_funqa_node_modules:\/repo\/node_modules/);
+    expect(compose).toMatch(/^ {2}author_funqa_node_modules:\s*\{\}/m);
+  });
+
+  it('자식 uid 는 author 의 작성 · Scout 자리(20000 부터 많아야 16개)와 안 겹친다', () => {
+    expect(펀QA).toMatch(/AUTHORING_CHILD_UID:\s*"20100"/);
+  });
+
+  it('한 번에 한 건이고 메모리는 한 건 몫이다', () => {
+    expect(펀QA).toMatch(/AUTHORING_MAX_PARALLEL:\s*"1"/);
+    expect(펀QA).toMatch(/mem_limit:\s*4g/);
   });
 });
 
