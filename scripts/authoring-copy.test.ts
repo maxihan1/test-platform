@@ -18,6 +18,7 @@ import {
   사본환경,
   저장소이름,
   챗봇상한,
+  펀QA몫읽기,
   파일거부사유,
   호스트환경,
 } from './authoring-copy.js';
@@ -38,6 +39,19 @@ describe('챗봇상한 — Scout 챗봇 자리 수', () => {
     expect(챗봇상한({})).toBe(2);
     expect(챗봇상한({ CHAT_MAX_PARALLEL: '4' })).toBe(4);
     expect(챗봇상한({ CHAT_MAX_PARALLEL: '0' })).toEqual({ 까닭: expect.stringContaining('CHAT_MAX_PARALLEL') });
+  });
+});
+
+describe('펀QA몫읽기 — fun QA 전용 에이전트를 따로 띄웠나', () => {
+  it('비면 전부 맡는다 · only 와 none 만 받는다', () => {
+    expect(펀QA몫읽기({})).toBe('');
+    expect(펀QA몫읽기({ AUTHORING_FUNQA: '' })).toBe('');
+    expect(펀QA몫읽기({ AUTHORING_FUNQA: 'only' })).toBe('only');
+    expect(펀QA몫읽기({ AUTHORING_FUNQA: 'none' })).toBe('none');
+  });
+
+  it('틀린 값이면 켜지지 않는다 — 전부로 읽으면 다른 에이전트가 실행 중인 요청을 닫는다', () => {
+    expect(펀QA몫읽기({ AUTHORING_FUNQA: 'true' })).toEqual({ 까닭: expect.stringContaining('AUTHORING_FUNQA') });
   });
 });
 
