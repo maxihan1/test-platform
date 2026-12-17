@@ -283,7 +283,32 @@ Claude 토큰은 1년이면 만료된다 — 그때 3번을 다시 한다. 대�
 작업방에서 compose 를 띄우지 않는다 — 저장소 뿌리에서만.
 
 **켤 때 멈춘 요청을 정리한다.** 에이전트가 꺼지는 바람에 「진행 중」으로 멈춘 요청(이 계정 것)을
-켜자마자 **실패로 닫는다.** 화면에서 새로 넣으면 된다. 그래서 **서버와 맥에서 동시에 돌리지 않는다** — 서로의 진행 중 요청을 닫는다.
+켜자마자 **중단으로 닫는다**(반영만 실패로 닫는다). 작성과 측정은 화면의 [이어서 작성] · [이어서 측정]으로 잇는다. 그래서 **서버와 맥에서 동시에 돌리지 않는다** — 서로의 진행 중 요청을 닫는다.
+
+### fun QA 측정 전용 에이전트 따로 켜기 (선택)
+
+게임의 [Fun QA] › [측정]은 하나가 15시간까지 걸린다. 작성 에이전트와 같은 컨테이너에서 실행하면 에이전트를 다시 켤 때마다 측정이 끊긴다.
+측정만 맡는 컨테이너 `author-funqa` 를 하나 더 켜면 서로 영향을 주지 않는다. 토큰은 위에서 넣은 것을 같이 쓴다. 메모리는 4g 를 더 쓴다.
+
+**진행 중인 작성과 측정이 없을 때, 이 순서로 한다.** 2번을 빼먹고 3번을 하면 `author` 를 다시 켤 때 측정이 중단으로 닫힌다.
+
+1. admin 을 최신 버전으로 올린다. 옛 admin 은 나눠 주는 조건을 몰라 `author-funqa` 에 테스트 작성까지 준다
+2. `.env` 에 `AUTHORING_FUNQA=none` 을 적고 author 를 다시 켠다. 메모리가 빠듯하면 `AUTHORING_MAX_PARALLEL` 과 author 의 `mem_limit` 을 그만큼 낮춘다
+
+   ```bash
+   docker compose -p test_platform --env-file .env --profile authoring up -d --build author
+   docker compose -p test_platform logs --tail 20 author         # "줄을 본다: … · fun QA 측정 빼고" 가 나오면 정상이다
+   ```
+3. 전용 컨테이너를 켠다
+
+   ```bash
+   docker compose -p test_platform --env-file .env --profile funqa up -d --build --no-deps author-funqa
+   docker compose -p test_platform logs --tail 20 author-funqa   # "줄을 본다: … · fun QA 측정만" 이 나오면 정상이다
+   ```
+
+그만 쓰려면 `author-funqa` 를 끄고(`stop author-funqa`) `.env` 의 `AUTHORING_FUNQA` 를 비운 뒤 author 를 다시 켠다. 그때부터 author 가 측정도 맡는다.
+**`author-funqa` 만 꺼져 있으면 측정은 대기로 남는다.** 아무도 안 가져가서다. `docker compose -p test_platform ps author-funqa` 로 켜져 있는지 본다.
+Claude 토큰이나 에이전트 토큰을 다시 발급했으면 두 컨테이너를 모두 다시 켠다. 클라우드 서버는 명령의 `-p test_platform` 자리가 `-p qahub` 다.
 
 ### 맥에서 돌리기 — 개발용 대체
 
@@ -388,7 +413,7 @@ npm run authoring-agent
 
 | 하고 싶은 것 | 어떻게 |
 |---|---|
-| 기계를 바꾸거나 토큰이 샜을 때 | 화면에서 **[다시 발급]** → 확인 줄의 **[다시 발급 확인]**. 옛 토큰은 그 자리에서 안 먹는다. 서버 author 는 `.env` 의 `AUTHORING_AGENT_TOKEN` 을 새 값으로 바꿔 다시 띄우고, 맥은 `~/.test-platform/agent-token` 을 지우고 다시 켜 새 값을 넣는다 |
+| 기계를 바꾸거나 토큰이 샜을 때 | 화면에서 **[다시 발급]** → 확인 줄의 **[다시 발급 확인]**. 옛 토큰은 그 자리에서 안 먹는다. 서버 author(켜 두었으면 author-funqa 도)는 `.env` 의 `AUTHORING_AGENT_TOKEN` 을 새 값으로 바꿔 다시 띄우고, 맥은 `~/.test-platform/agent-token` 을 지우고 다시 켜 새 값을 넣는다 |
 | 작성 에이전트를 막고 싶을 때 | 화면에서 **[토큰 취소]** → **[토큰 취소 확인]**. 돌던 에이전트는 다음 서버 부르기에서 거절받고 멈춘다 — 서버 author · 맥 둘 다 |
 | 비밀번호를 다시 만들었을 때 | 토큰은 그대로다 — 두 열쇠는 따로 논다 |
 
@@ -1036,8 +1061,10 @@ ssh qahub 'cd /opt/qahub && git pull --ff-only origin main && docker compose up 
 
 1. **서버 작성 에이전트** — `authoring` 묶음이라 위 한 줄로는 안 올라간다. 테스트 프로시저 지침(TP-F5-31)도 다시 켜야 실린다. 도는 작성이 없을 때 켠다.
    ```bash
-   ssh qahub 'cd /opt/qahub && docker compose -p test_platform --env-file .env --profile authoring up -d --build author'
+   ssh qahub 'cd /opt/qahub && docker compose -p qahub --profile authoring up -d --build --no-deps author'
    ```
+   클라우드 서버의 compose 프로젝트 이름은 폴더 이름인 `qahub` 다(2026-12-18 확인. `-p test_platform` 으로 치면 다른 프로젝트로 보고 컨테이너를 따로 만든다).
+   fun QA 전용 컨테이너를 켜 둔 서버는 측정이 없을 때 그것도 다시 켠다(`--profile funqa up -d --build --no-deps author-funqa`). 켜는 순서는 §8 이다.
 2. **맥 러너** — §10 으로 켜 둔 맥 러너가 있으면 `git pull` 하고 `npm run runner:local` 을 다시 켠다. TP-F2-08 이전 버전 러너는 새 요청을 400 으로 거절하고 러너만 먼저 올려도 옛 admin 의 요청을 거절해 그 실행의 케이스가 「러너가 거절했다: INVALID_REQUEST …」 미실행으로 닫힌다.
 
 확인 — 웹 케이스 하나를 「시험 실행」으로 돌려 단계와 결과가 뜨면 정상이다. 「프로시저 작성」 스위치(설정 › 애플리케이션)는 기본이 꺼짐이라 배포만으로 케이스가 바뀌지 않는다.
