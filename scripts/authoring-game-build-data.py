@@ -214,6 +214,7 @@ def 게임코드쓰기(관리, 자료, 데이터어셈블리):
         print('게임 코드', len(쓴))
     except Exception as e:
         print('게임 코드를 못 꺼냄', type(e).__name__, str(e)[:120])
+        쓰기(폴더, 'skipped.json', '["?"]')
 
 
 def 읽기(데이터, 자료):

@@ -1,10 +1,13 @@
 # 게임 dll 의 타입 · 필드 · 메서드 IL 을 이름을 풀어 글 파일(game-code/<dll>.txt)로 남긴다 — fun QA 엔진 설계 세션이 게임 규칙을 게임 코드에서 읽는다 (도메인/게임-플레이 "게임 규칙 배우기" 1)
 # authoring-game-build-data.py 가 자식 uid · 빈 환경 · -I 로 불러 쓴다. 믿을 수 없는 고객 빌드라 dll 을 실행하지 않고 바이트만 읽는다. 표준 라이브러리만 쓴다(작성 이미지에 새 패키지를 안 넣는다)
 # 자체 검사: python3 -I authoring-game-code.py --self-check (scripts/fixtures/game-code 의 시험용 dll 셋)
+import json
 import os
 import re
+import shutil
 import struct
 import sys
+import tempfile
 
 # 한 dll 글 · 모두 합친 글 상한 — 넘는 dll 은 안 쓴다(CAT 빌드 두 dll 이 3MB)
 글상한 = 20_000_000
@@ -239,43 +242,49 @@ class Dll:
         return '\n'.join(out) + '\n'
 
 
-def 고르기(dll들, 데이터):
-    """풀 dll 이름 — 데이터 묶음을 정의한 dll(데이터)과 그 dll 을 참조하는 dll. 외부 라이브러리는 게임 dll 을 참조하지 않아 빠진다.
-    데이터 묶음이 없는 빌드면 Assembly-CSharp 를 데이터 자리에 둔다. dll들 = {이름: Dll}"""
-    씨앗 = {x[:-4] if x.lower().endswith('.dll') else x for x in 데이터} or {'Assembly-CSharp'}
-    return sorted(이름 for 이름, dll in dll들.items() if 이름 in 씨앗 or 씨앗 & set(dll.참조들()))
-
-
 def 쓰기(관리, 데이터, 남기기, 거르기=lambda 이름: True):
-    """Managed 폴더의 dll 을 읽어 고른 것을 남기기(파일 이름, 글)로 쓴다. 못 읽은 dll 은 건너뛴다. 돌려주는 것은 쓴 dll 이름"""
-    dll들 = {}
+    """Managed 폴더의 dll 을 읽어 고른 것을 남기기(파일 이름, 글)로 쓴다. 고르는 것은 데이터 묶음을 정의한 dll(데이터)과 그 dll 을 참조하는 dll 이다. 외부 라이브러리는 게임 dll 을 참조하지 않아 빠진다.
+    데이터 묶음이 없는 빌드면 Assembly-CSharp 를 데이터 자리에 둔다. 다 쓰지 못한 게임 dll 이 있으면 그 이름을 skipped.json 에 남긴다 — 그 dll 이 읽는 필드를 몰라 "게임이 읽지 않는 필드" 를 정하지 않는다(authoring-funqa-code.ts).
+    돌려주는 것은 쓴 dll 이름"""
+    씨앗 = {x[:-4] if x.lower().endswith('.dll') else x for x in 데이터} or {'Assembly-CSharp'}
+    dll들, 못쓴 = {}, []
     for f in sorted(os.listdir(관리)):
         if not f.lower().endswith('.dll') or not 거르기(f[:-4]):
             continue
+        몸 = b''
         try:
             with open(os.path.join(관리, f), 'rb') as h:
-                dll = Dll(h.read())
+                몸 = h.read()
+            dll = Dll(몸)
             이름 = dll.이름() or f[:-4]
             # 파일 이름으로 쓴다 — 고객 dll 이 적은 이름이라 자료 폴더 밖으로 새는 글자를 막는다
             if re.fullmatch(r'[A-Za-z0-9_-][A-Za-z0-9._-]{0,120}', 이름) is None:
-                print('게임 코드 dll 이름을 못 쓴다', f)
-                continue
+                raise ValueError('파일 이름으로 쓸 수 없는 이름이다')
             dll들[이름] = dll
         except (OSError, IndexError, ValueError, KeyError, struct.error) as e:
             print('게임 코드를 못 읽음', f, str(e)[:80])
+            # 외부 라이브러리는 게임 dll 이름을 담지 않는다
+            if 몸 == b'' or f[:-4] in 씨앗 or any(x.encode() in 몸 for x in 씨앗):
+                못쓴.append(f)
     쓴, 합 = [], 0
-    for 이름 in 고르기(dll들, 데이터):
+    for 이름 in sorted(이름 for 이름, dll in dll들.items() if 이름 in 씨앗 or 씨앗 & set(dll.참조들())):
         try:
             글 = dll들[이름].글()
         except (IndexError, ValueError, KeyError, struct.error) as e:
             print('게임 코드를 못 풀었다', 이름, str(e)[:80])
+            못쓴.append(이름)
             continue
         if len(글) > 글상한 or 합 + len(글) > 전체상한:
             print('게임 코드가 너무 커서 안 쓴다', 이름, len(글))
+            못쓴.append(이름)
             continue
+        if '\n(IL 을 못 읽음' in 글:
+            못쓴.append(이름)
         남기기(이름 + '.txt', 글)
         쓴.append(이름)
         합 += len(글)
+    if 못쓴:
+        남기기('skipped.json', json.dumps(못쓴, ensure_ascii=False))
     return 쓴
 
 
@@ -299,6 +308,30 @@ def 자체검사():
             Dll(bytes(깨진[:자리])).글()
         except (IndexError, ValueError, KeyError, struct.error):
             pass
+    assert 'skipped.json' not in 남김, '다 쓴 빌드에는 표시가 없다'
+    with tempfile.TemporaryDirectory() as 임시:
+        for f in os.listdir(관리):
+            shutil.copy(os.path.join(관리, f), 임시)
+
+        def 못쓴것(데이터=('Game.Data',)):
+            남김 = {}
+            쓰기(임시, 데이터, lambda 이름, 글: 남김.__setitem__(이름, 글))
+            return json.loads(남김.get('skipped.json', '[]'))
+
+        for 이름, 글자, 기대 in (('Broken.dll', b'MZ Game.Data', ['Broken.dll']), ('Broken.dll', b'MZ Newtonsoft', []), ('Broken.dll', b'', ['Broken.dll']), ('Game.Data.dll', b'MZ', ['Game.Data.dll'])):
+            자리 = os.path.join(임시, 이름)
+            앞 = open(자리, 'rb').read() if os.path.exists(자리) else None
+            open(자리, 'wb').write(글자)
+            assert 못쓴것() == 기대, (이름, 글자, 못쓴것())
+            os.remove(자리) if 앞 is None else open(자리, 'wb').write(앞)
+        global 글상한
+        앞상한, 글상한 = 글상한, 100
+        assert 못쓴것() == ['Game.Data', 'Game.Logic'], '너무 커서 안 쓴 dll'
+        글상한 = 앞상한
+        il, Dll.il = Dll.il, lambda self, rva: (_ for _ in ()).throw(ValueError('깨진 메서드'))
+        assert 못쓴것() == ['Game.Data', 'Game.Logic'], 'IL 을 못 읽은 메서드가 있는 dll'
+        Dll.il = il
+        assert 못쓴것() == []
     print('자체 검사 통과')
 
 

@@ -21,6 +21,11 @@ export interface 캐릭터설계 extends 근거 {
 }
 export interface 설치물레벨 { 값: number; 사거리: number; 공격력: number; 간격: number; 타깃수?: number; 범위?: number; 둔화?: { 배율: number; 초: number }; 유지없음?: boolean }
 export interface 설치물설계 extends 근거 { 이름: string; 자라는초?: number; 유지?: unknown; 레벨: 설치물레벨[] }
+/**
+ * 지도에 적힌 틀린 값 하나 — 키 줄들의 글에서 앞 조각을 뒤 조각으로 대체한다("공격 간격 4" → "공격 간격 8.3"). 조각의 마지막 숫자가 값이다.
+ * 식은 근거에서 읽은 숫자로 신규 값을 내는 계산이다("8 + 0.3"). 검사는 authoring-funqa-map.ts
+ */
+export interface 지도수정 { 필드: string; 키: string[]; 앞: string; 뒤: string; 식: string; 근거: string[] }
 export interface 설계 {
   /** 맵 키 → 자료 폴더 기준 시뮬 입력 파일(game-calc/…) */
   맵들: Record<string, string>;
@@ -36,6 +41,8 @@ export interface 설계 {
   자리후보반경: number;
   /** 지도에 없어 정한 값 — 리포트 주의에 그대로 실린다 */
   가정: string[];
+  /** 게임 코드 · 값 파일로 확인해 보니 지도가 틀린 값 — 에이전트가 DB 지도 줄을 업데이트한다(결정 49) */
+  지도수정?: 지도수정[];
 }
 export interface 선택 { maps: string[]; players: number[] }
 
