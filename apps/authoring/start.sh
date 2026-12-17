@@ -62,6 +62,17 @@ esac
 git_setup
 as_host /usr/local/bin/authoring-start git-setup
 
+# fun QA 전용 컨테이너(author-funqa)는 서버 저장소를 /origin 에 읽기 전용으로 붙인다. 서버 저장소는 1분마다 업데이트되는데(pull timer · 반영 뒤 당기기)
+# 측정은 맵마다 프로세스를 띄우며 코드를 다시 읽는다 — 켤 때 버전으로 끝까지 실행하게 /repo 에 한 벌 복사한다 (SPEC 공통/6 §9)
+if [ -e /origin/.git ]; then
+  find /repo -mindepth 1 -maxdepth 1 ! -name node_modules -exec rm -rf {} +
+  git init -q -b main /repo
+  git -C /repo fetch -q /origin HEAD
+  git -C /repo reset -q --hard FETCH_HEAD
+  git -C /repo remote add origin "$(git -C /origin remote get-url origin)"
+  echo "[작성] 서버 저장소를 복사했다 — $(git -C /repo log -1 --format='%h %s')"
+fi
+
 # 선행검사가 사용자 설정 자리에서 셸이 열려 있는지 본다. 자식은 작업마다 새 집에 따로 받는다
 printf '{"permissions":{"allow":["Bash(*)"]}}\n' > "$HOME/.claude/settings.json"
 

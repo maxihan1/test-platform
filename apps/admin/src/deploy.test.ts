@@ -106,8 +106,18 @@ describe('fun QA 전용 작성 에이전트 컨테이너(author-funqa)', () => {
     expect(펀QA).toMatch(/- author_work:\/work\b/);
   });
 
+  it('서버 저장소는 읽기 전용으로만 붙고 켤 때 복사한 것으로 실행한다 — 측정 도중 서버 코드가 업데이트돼도 섞이지 않게', () => {
+    expect(펀QA).toMatch(/- \.\/:\/origin:ro/);
+    expect(펀QA).not.toMatch(/- \.\/:\/repo\b/);
+    const 시작 = readFileSync(resolve(process.cwd(), 'apps/authoring/start.sh'), 'utf8');
+    const 복사 = 시작.indexOf('git -C /repo fetch -q /origin HEAD');
+    expect(복사).toBeGreaterThan(0);
+    // 부품은 복사한 버전의 package-lock 에 맞춘다
+    expect(시작.indexOf('npm ci')).toBeGreaterThan(복사);
+  });
+
   it('volumes 를 새로 적으므로 .env 를 여기서도 가린다 · 부품 볼륨은 따로다', () => {
-    expect(펀QA).toMatch(/- \/dev\/null:\/repo\/\.env:ro/);
+    expect(펀QA).toMatch(/- \/dev\/null:\/origin\/\.env:ro/);
     expect(펀QA).toMatch(/- author_funqa_node_modules:\/repo\/node_modules/);
     expect(compose).toMatch(/^ {2}author_funqa_node_modules:\s*\{\}/m);
   });

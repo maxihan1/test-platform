@@ -218,8 +218,8 @@ services:
       AUTHORING_WORK_DIR: /work/funqa  # 같은 폴더면 켤 때 훑기가 상대가 실행 중인 작업 폴더를 삭제한다
       AUTHORING_GAME_SHARED_DIR: /work   # 게임 작성이 남긴 빌드 데이터 · 게임 파일 · 조작 도우미는 같이 본다
     volumes:
-      - ./:/repo
-      - /dev/null:/repo/.env:ro
+      - ./:/origin:ro         # 켤 때 /repo 로 한 벌 복사한다(start.sh) — 측정 도중 서버 코드가 업데이트돼도 켤 때 버전으로 끝까지 실행한다
+      - /dev/null:/origin/.env:ro
       - author_funqa_node_modules:/repo/node_modules   # 같은 볼륨이면 둘을 켤 때 npm ci 가 부딪힌다
       - author_work:/work
     mem_limit: 4g
