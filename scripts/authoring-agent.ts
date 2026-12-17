@@ -68,7 +68,7 @@ function 설정들읽기(): 설정자리[] {
 const 쉬는시간 = 5000;
 
 /** 동시 상한 · 자리 계정 · 최신화 판을 켤 때 한 번 본다. root 인데 자식 uid 가 비면 여기서 멈춘다 */
-function 켤때검사(env: NodeJS.ProcessEnv) {
+export function 켤때검사(env: NodeJS.ProcessEnv) {
   const 상한 = 동시상한(env);
   if (typeof 상한 !== 'number') return 상한;
   const 몫 = 펀QA몫읽기(env);
