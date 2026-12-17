@@ -337,6 +337,18 @@ describe('켤 때 닫을 RUNNING', () => {
       { id: 4, 몸: { status: 'STOPPED', stopReason: 'AGENT_RESTART' } },
     ]);
   });
+
+  it('fun QA 전용 에이전트가 따로 있으면 자기가 맡은 요청만 닫는다 — 계정이 같아 맡은 일로 가린다', () => {
+    const 목록 = [
+      { id: 1, status: 'RUNNING', claimedBy: 'mac', kind: 'AUTHOR', params: { funQa: true } },
+      { id: 2, status: 'RUNNING', claimedBy: 'mac', kind: 'AUTHOR', params: {} },
+      { id: 3, status: 'RUNNING', claimedBy: 'mac', kind: 'MERGE', params: null },
+    ];
+    expect(닫을RUNNING(목록, 'mac', 'only').map((c) => c.id)).toEqual([1]);
+    expect(닫을RUNNING(목록, 'mac', 'none').map((c) => c.id)).toEqual([2, 3]);
+    // 따로 띄우지 않은 서버와 맥은 지금처럼 전부 닫는다
+    expect(닫을RUNNING(목록, 'mac').map((c) => c.id)).toEqual([1, 2, 3]);
+  });
 });
 
 describe('PR 이 이미 있나 — push 뒤 만들기가 실패했다 다시 돌 때', () => {

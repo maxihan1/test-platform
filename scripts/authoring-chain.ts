@@ -2,6 +2,8 @@
 //
 // **셸 문자열이 아니라 인자 배열이다.** 요약·제목에 따옴표나 `$` 가 섞여도 해석될 자리가 없다.
 
+import { 펀QA인가 } from '../apps/admin/src/authoring/funQa.js';
+import type { 펀QA몫 } from './authoring-copy.js';
 import { main만적용거슬러, merge커밋인가 } from './authoring-main-only.js';
 
 export interface 명령 {
@@ -274,14 +276,16 @@ export function 실패까닭(stderr: string): string {
 
 /**
  * 켤 때 닫을 것과 끝낼 몸. 남이 잡은 것은 그쪽이 아직 돌고 있을 수 있다.
+ * fun QA 전용 에이전트와 계정이 같아 이름만으로는 안 갈린다 — `몫` 밖의 것도 남의 것이다.
  * 작성·재실행은 다시 하면 이어질 수 있어 STOPPED, 머지(멈추는 통로가 없다)와 고치기 실행(params.edits — 이어갈 폴더가 없다)은 FAILED 다 (작성 §7 · §3.6 「★ 케이스 고치기」)
  */
 export function 닫을RUNNING(
-  목록: { id: number; status: string; claimedBy?: string | null; kind?: string; stopRequestedAt?: string | null; params?: { edits?: unknown } | null }[],
+  목록: { id: number; status: string; claimedBy?: string | null; kind?: string; stopRequestedAt?: string | null; params?: { edits?: unknown; funQa?: unknown } | null }[],
   나: string,
+  몫: 펀QA몫 = '',
 ): { id: number; 몸: Record<string, unknown> }[] {
   return 목록
-    .filter((r) => r.status === 'RUNNING' && r.claimedBy === 나)
+    .filter((r) => r.status === 'RUNNING' && r.claimedBy === 나 && (몫 === '' || 펀QA인가(r.params) === (몫 === 'only')))
     .map((r) => ({
       id: r.id,
       몸: r.kind === 'MERGE' || r.kind === 'EDIT' || Array.isArray(r.params?.edits)
