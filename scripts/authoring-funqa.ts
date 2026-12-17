@@ -84,8 +84,8 @@ export function 설계프롬프트(서비스: string, 자료: string, 고른: �
   ].join('\n');
 }
 
-/** 설계 검사 ① · ② — AI 의 자기 검사 명령과 에이전트가 같은 함수를 쓴다. 앞이 걸리면 뒤는 보지 않는다(입력 · 규칙 → 지도 비교 → 엔진 건강) */
-export function 설계걸림(자료: string): string[] {
+/** 설계 검사 ① · ② — AI 의 자기 검사 명령과 에이전트가 같은 함수를 쓴다. 앞이 걸리면 뒤는 보지 않는다(입력 · 규칙 → 지도 비교 → 엔진 건강). 지도도 false 면 지도 비교를 뺀다(검사 명령 "앞설계") */
+export function 설계걸림(자료: string, 지도도 = true): string[] {
   const 고른 = 읽기<선택>(선택파일(자료));
   const 설 = 읽기<설계>(설계파일(자료));
   const 지도글 = 안전히읽기(자료, 게임자리.지도, 20_000_000);
@@ -94,7 +94,7 @@ export function 설계걸림(자료: string): string[] {
   if (지도글 === null) return [`${join(자료, 게임자리.지도)} 가 없다`];
   const { 줄들 } = 지도읽기(지도글);
   const 입력 = [...입력걸림(자료, 설, new Set(줄들.map((x) => x.key)), 고른), ...규칙걸림(자료, 고른, 설.캐릭터들.map((c) => c.이름))];
-  const 지도 = 입력.length > 0 ? 입력 : 지도걸림(자료, 설, 고른, 줄들);
+  const 지도 = 입력.length > 0 || !지도도 ? 입력 : 지도걸림(자료, 설, 고른, 줄들);
   return 지도.length > 0 ? 지도 : 엔진걸림(자료, 설, 고른);
 }
 
@@ -201,7 +201,11 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   const 없는 = 파일없는맵(o.자료, 고른.maps);
   if (없는.length > 0) return { 띄움: null, 몸: { status: 'FAILED', error: `${없는.join(' · ')} 의 시뮬 입력(game-calc) 이나 심기 지도(game-nav)가 없다 — 같은 빌드로 게임 기능 작성을 먼저 한다` } };
   // 이어서 측정 — 앞 측정이 쓴 설계가 검사를 통과하면 설계 세션을 다시 띄우지 않는다. 다시 띄우면 그 설계로 낸 배움 · 맵 결과를 지운다
-  const 앞설계 = existsSync(설계파일(o.자료)) && (await 검사실행(o.자료, '설계', o.자식, o.임시)).length === 0;
+  const 앞걸림 = existsSync(설계파일(o.자료)) ? await 검사실행(o.자료, '설계', o.자식, o.임시) : null;
+  // 지도와 다른 설계로는 시뮬을 시작하지 않는다. 맵 결과가 다 있으면 시뮬할 것이 없으니, 몇 시간 걸린 결과를 지우지 않고 리포트까지 마친다
+  const 지도만다름 = 앞걸림 !== null && 앞걸림.length > 0 && 남은맵(o.자료, 고른.maps).length === 0 && (await 검사실행(o.자료, '앞설계', o.자식, o.임시)).length === 0;
+  if (앞걸림 !== null && 앞걸림.length > 0) o.알린다(`fun QA 이어서 측정 — 앞 측정의 엔진 설계가 검사에 걸렸다(${지도만다름 ? '지도와 다른 값 · 완료된 맵 결과는 그대로 쓴다' : '설계부터 다시 한다'}): ${앞걸림.join(' / ')}`);
+  const 앞설계 = 앞걸림?.length === 0 || 지도만다름;
   let 띄움: R | null = null;
   if (앞설계) o.알린다('fun QA 이어서 측정 — 앞 측정의 엔진 설계를 다시 쓴다');
   else 뒤결과지우기(o.자료, true);
@@ -233,7 +237,7 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
     배움쓰기(o.자료, 확인.배움);
   }
   // 확인한 값으로 DB 지도를 업데이트한다(결정 49) — 시뮬 전에 저장해 시뮬이 실패해도 다음 측정이 맞는 값으로 시작한다
-  const 지도글 = await 지도업데이트({ ...o, 빌드: 빌드.번호, 지도받기: () => 지도받기(o.통로), 비교: () => 검사실행(o.자료, '지도수정', o.자식, o.임시) });
+  const 지도글 = 지도만다름 ? '앞 측정이 시뮬레이션에 쓴 값 가운데 지금 게임 지도와 다른 것이 있습니다. 완료된 결과를 그대로 리포트했으니, 지도 값으로 보려면 신규 측정을 시작해 주세요.' : await 지도업데이트({ ...o, 빌드: 빌드.번호, 지도받기: () => 지도받기(o.통로), 비교: () => 검사실행(o.자료, '지도수정', o.자식, o.임시) });
   await o.표지(단계표지.시뮬);
   const 실행 = await o.동안((신호) => 맵나눠실행(o.자료, 고른.maps, o.자식, o.임시, 신호, o.알린다));
   if ('까닭' in 실행) return { 띄움, 몸: { status: 'FAILED', error: `fun QA 시뮬레이션을 못 끝냈다 — ${실행.까닭}` } };
@@ -285,10 +289,10 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [자료, 무엇] = process.argv.slice(2);
   if (자료 === undefined || 무엇 === undefined || !검사명들.includes(무엇)) {
-    console.log('쓰는 법: npx tsx scripts/authoring-funqa.ts <자료 폴더> 설계|결과|측정작전|싱크|지도수정|정답지');
+    console.log('쓰는 법: npx tsx scripts/authoring-funqa.ts <자료 폴더> 설계|앞설계|결과|측정작전|싱크|지도수정|정답지');
     process.exitCode = 2;
   } else {
-    const 걸림 = 무엇 === '설계' ? 설계걸림(자료) : 무엇 === '결과' ? 결과검사(자료) : 무엇 === '싱크' ? 싱크재기(자료) : 무엇 === '지도수정' ? 실측비교(자료) : 무엇 === '정답지' ? 정답지싱크재기(자료) : 측정작전쓰기(자료);
+    const 걸림 = 무엇 === '설계' || 무엇 === '앞설계' ? 설계걸림(자료, 무엇 === '설계') : 무엇 === '결과' ? 결과검사(자료) : 무엇 === '싱크' ? 싱크재기(자료) : 무엇 === '지도수정' ? 실측비교(자료) : 무엇 === '정답지' ? 정답지싱크재기(자료) : 측정작전쓰기(자료);
     console.log(걸림.length === 0 ? `${무엇} 맞음` : `${무엇} 틀림 — ${걸림.join(' / ').replace(/\n/g, ' ')}`);
     if (걸림.length > 0) process.exitCode = 2;
   }
