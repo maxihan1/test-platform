@@ -12,7 +12,8 @@ import { 실측비교, 안저장, 지도업데이트 } from './authoring-funqa-m
 import { 틀만들기 } from './authoring-funqa-sim.js';
 import { 지도읽기 } from './authoring-game-find.js';
 import { 합치기 } from './authoring-learn-note.js';
-import { 빌드근거인가 } from './authoring-learn-prd.js';
+import { 정리할줄 } from './authoring-learn-left.js';
+import { 가르기 } from './authoring-learn-prd.js';
 import { 게임자료쓰기, 맵, 자료만들기, 자료지우기, 지도본, 지도설계, 탑수정, 탑줄 } from './authoring-funqa.fixture.js';
 
 afterAll(자료지우기);
@@ -93,10 +94,10 @@ describe('지도 업데이트', () => {
     expect([없음.글, 없음.보낸, 없음.알림]).toEqual(['', [], []]);
   });
 
-  it('실제 플레이가 이전 값에 맞거나 게임 코드 없이 확인하지 못한 값은 저장하지 않고 이유를 알린다', async () => {
-    for (const [수정, 실측, 왜] of [[탑수정, { 이전: 1, 신규: 0.5 }, '실제 플레이가 이전 값에 맞는다(엔진 싱크가 이전 값 100% · 신규 값 50% 다)'], [값만, null, '실제 플레이로 확인하지 못했다(실제 플레이와 비교한 기록이 없다)']] as const) {
+  it('실제 플레이가 이전 값에 맞거나 게임 코드 없이 확인하지 못한 값은 저장하지 않고 이유를 리포트 주의에 적는다', async () => {
+    for (const [수정, 실측, 왜] of [[탑수정, { 이전: 1, 신규: 0.5 }, '실제 플레이가 이전 값에 맞는다(엔진 싱크가 이전 값 100% · 신규 값 50% 다)'], [값만, null, '게임 코드가 없는 빌드인데 실제 플레이로 확인하지 못했다(실제 플레이와 비교한 기록이 없다)']] as const) {
       const r = await 실행(쓰기([수정]), { 실측: [실측] });
-      expect([r.글, r.보낸]).toEqual(['', []]);
+      expect([r.글, r.보낸]).toEqual([`게임 지도와 다른 값으로 시뮬레이션했지만 지도에 저장하지 않은 값이 있습니다: 공격 간격 4 → 공격 간격 8.3(${왜}).`, []]);
       expect(r.알림.join('\n')).toContain(왜);
     }
   });
@@ -105,12 +106,13 @@ describe('지도 업데이트', () => {
     const 둘 = { ...탑수정, 키: ['tower:탑', 'tower:둔탑', 'tower:없음'] };
     const { 글, 보낸, 알림 } = await 실행(쓰기([둘]));
     expect(보낸.map((x) => x.elements.map((e) => e.key))).toEqual([['tower:탑']]);
-    expect(글).toContain('1줄을 업데이트했습니다');
+    expect(글).toBe('게임 지도에서 틀린 값이 적힌 1줄을 업데이트했습니다: 탑 · 레벨 1 공격 간격 4 → 공격 간격 8.3. 업데이트하지 못한 줄이 있습니다: tower:둔탑(그 사이 줄 글이 변경됐다) · tower:없음(지도에 없다).');
     expect(알림[0]).toBe('fun QA 게임 지도에서 업데이트하지 못한 줄 2건: tower:둔탑(그 사이 줄 글이 변경됐다) · tower:없음(지도에 없다)');
     for (const [줄, 왜] of [[탑줄({ marks: ['HUMAN'] }), '사람이 정하는 줄'], [탑줄({ data: { 긴: '가'.repeat(9_900) } }), 'elements.0.learned']] as const) {
       const r = await 실행(쓰기(), { 지도: 지도본(줄) });
-      expect([r.글, r.보낸]).toEqual(['', []]);
-      expect(r.알림[0]).toContain(왜);
+      expect(r.보낸).toEqual([]);
+      expect(r.글).toMatch(/^업데이트하지 못한 줄이 있습니다: tower:탑\(/);
+      expect([r.글, r.알림[0]]).toEqual([expect.stringContaining(왜), expect.stringContaining(왜)]);
     }
   });
 
@@ -134,13 +136,37 @@ describe('업데이트한 값 지키기', () => {
   it('다음 게임 기능 작성이 같은 줄을 다시 적으면 정정 기록을 이어 붙이고, 이전 값을 다시 적으면 안 받는다', () => {
     expect(적기('공격 간격 8.3 · 값 6', { 값: 6 })).toMatchObject({ elements: [{ learned: { data: { 값: 6, 정정 } } }] });
     expect(적기('공격 간격 4 · 값 5')).toContain('tower:탑 — "공격 간격 4" 은 fun QA 측정이 확인해 "공격 간격 8.3" 로 수정한 값이다(근거 게임 코드:Game:IdleAction::.ctor');
-    expect(typeof 적기('공격 간격 4 · 값 5', { 정정: [] })).toBe('object');
     expect(typeof 합치기(서버, [], { kind: 'DATA', key: 'tower:탑', name: '탑', learned: null })).toBe('object');
   });
 
-  it('정정 기록의 빌드 데이터 근거는 PRD 로 옮길 줄에서 빼는 이유가 아니다', () => {
-    const 줄 = (key: string): boolean => 빌드근거인가(서버.줄들.find((x) => x.key === key)!.learned!);
-    expect(JSON.stringify(정정)).toContain('빌드 데이터');
-    expect(줄('tower:탑')).toBe(false);
+  it('이전 값은 앞 기록을 그대로 옮겨 적어도 안 받는다. 값이 달라진 근거를 더한 기록이면 받고, 그 뒤로는 더한 기록의 값을 지킨다', () => {
+    for (const 앞기록만 of [정정, []]) expect(적기('공격 간격 4 · 값 5', { 정정: 앞기록만 })).toContain('수정한 값이다');
+    for (const 덧 of [{ 앞: '', 근거: ['값파일:탑#Status.Data.AttackTime'] }, {}, { 근거: [] }]) expect(적기('공격 간격 4 · 값 5', { 정정: [...정정, { 앞: '공격 간격 8.3', 뒤: '공격 간격 4', ...덧 }] })).toContain('수정한 값이다');
+    for (const [신규, 이전] of [['공격 간격 4', '공격 간격 8.3'], ['공격 간격 5.3', '공격 간격 8.3']] as const) {
+      const 더한 = { 앞: '공격 간격 8.3', 뒤: 신규, 근거: ['값파일:탑#Status.Data.Damage'], 빌드: '2.2.0' };
+      expect(적기(`${신규} · 값 5`, { 정정: [...정정, 더한] })).toMatchObject({ elements: [{ learned: { data: { 정정: [...정정, 더한] } } }] });
+      const 다음 = 지도읽기(지도본(탑줄({ text: `${신규} · 값 5`, data: { 정정: [...정정, 더한] } })));
+      const 다시 = (text: string) => 합치기(다음, [], { kind: 'DATA', key: 'tower:탑', name: '탑', learned: { text, belief: 'SEEN', data: {} } });
+      expect(다시(`${신규} · 값 6`)).toMatchObject({ elements: [{ learned: { data: { 정정: [...정정, 더한] } } }] });
+      expect(다시(`${이전} · 값 6`)).toContain(`"${이전}" 은`);
+    }
+  });
+
+  it('수정한 값을 빼거나 한 줄의 다른 레벨에만 남긴 글도 안 받는다', () => {
+    expect(적기('사거리 3 · 값 5')).toContain('수정한 값이다');
+    expect(적기('레벨 1 공격 간격 4 · 레벨 2 공격 간격 8.3')).toContain('수정한 값이다');
+  });
+
+  it('계산해 수정한 값이 든 줄은 PRD 로 옮기지 않는다(테스트 기대 결과가 되지 않게). 게임에서 다시 읽을 줄로도 내밀지 않는다', () => {
+    const 대봄 = { 값파일: '탑' };
+    const 본줄 = (data: Record<string, unknown>, text = 글) => 지도본(탑줄({ text, data: { 대봄, 'Status.Data.AttackTime': 4, ...data } }));
+    const 갈래 = (data: Record<string, unknown>) => 가르기(지도읽기(본줄(data)).줄들.find((x) => x.key === 'tower:탑')!, '2.1.3', undefined, 2);
+    expect(갈래({})).toEqual({ 갈래: '확인' });
+    for (const 근거 of [탑수정.근거, ['값파일:탑#Status.Data.Damage']]) expect(갈래({ 정정: [{ ...정정[0], 근거 }] })).toEqual({ 갈래: '지도', 까닭: 'fun QA 측정이 계산해 수정한 값이 든 줄 — PRD 로 옮기지 않는다' });
+    // 글에 그 값이 없거나, 배우기 세션이 게임에서 다시 읽어 더한 기록(식이 없다)이면 옮긴다
+    expect(갈래({ 정정: [{ ...정정[0], 뒤: '공격 간격 9' }] })).toEqual({ 갈래: '확인' });
+    expect(갈래({ 정정: [{ 앞: '공격 간격 4', 뒤: '공격 간격 8.3', 근거: ['값파일:탑#Status.Data.Damage'] }] })).toEqual({ 갈래: '확인' });
+    const 남은 = (지도: string): boolean => { const d = 쓰기([], {}, 지도); writeFileSync(join(d, 'game-build.txt'), '2.1.3'); return 정리할줄(d).includes('tower:탑'); };
+    expect([남은(본줄({ 정정 })), 남은(본줄({ 정정, 'Status.Data.AttackTime': 5 })), 남은(본줄({}, '빌드 데이터 값: 공격 간격 8.3'))]).toEqual([false, true, true]);
   });
 });

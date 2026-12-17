@@ -7,12 +7,12 @@ import { 규칙확인값 } from './authoring-funqa-check.js';
 import { 코드머리 } from './authoring-funqa-code.js';
 import { type 선택, type 설계, type 지도수정, 선택파일, 설계파일, 설계폴더, 읽기 } from './authoring-funqa-design.js';
 import { 맵싱크 } from './authoring-funqa-learn.js';
-import { 객체, 끝수, 목록, 몇개, 못고칠줄, 비교줄들, 수정형태맞나, 적용 } from './authoring-funqa-map.js';
+import { 객체, 목록, 몇개, 못고칠줄, 비교줄들, 수정형태맞나, 적용 } from './authoring-funqa-map.js';
 import { type 지도줄, 배움떼기, 지도읽기 } from './authoring-game-find.js';
 import { 게임자리 } from './authoring-game.js';
 import { 부른다 } from './authoring-io.js';
 import { 글자들 } from './authoring-learn-map.js';
-import { 조각수 } from './authoring-learn-prd-table.js';
+import { 끝수 } from './authoring-learn-prd-table.js';
 import { 계정섞였나 } from './authoring-reverse.js';
 import { type 화면통로, 안전히읽기 } from './authoring-screens-keep-io.js';
 
@@ -74,25 +74,26 @@ export function 안저장(c: 지도수정, 실: 실측): string | null {
 const 온이름 = (x: 지도줄): string => 배움떼기(x.line).앞.slice(`${x.key} · `.length).split(/ · (?:기획서 |근거 |기획서가 바뀜|서버 |케이스 |거친 케이스 없음)/)[0]!;
 
 /**
- * 에이전트 — 확인한 값을 지도 줄 글에 적용해 저장하고 리포트 주의 문장을 돌려준다(수정할 것이 없으면 빈 글). 이전 값 · 식 · 근거 · 실측 · 빌드 · 요청 번호는 줄의 data.정정 에 쌓는다.
+ * 에이전트 — 확인한 값을 지도 줄 글에 적용해 저장하고 리포트 주의 문장을 돌려준다(수정할 것이 없으면 빈 글). 저장하지 않은 값 · 줄도 이유와 같이 적는다. 이전 값 · 식 · 근거 · 실측 · 빌드 · 요청 번호는 줄의 data.정정 에 쌓는다.
  * 기획서 값과 믿음은 변경하지 않는다. 저장하지 못해도 측정은 계속한다 — 몇 시간 걸리는 시뮬을 지도 저장 하나로 버리지 않게
  */
 export async function 지도업데이트(o: { 통로: 화면통로; 자료: string; 비밀: readonly string[]; 빌드: string | undefined; 지도받기: () => Promise<{ 글: string } | { 까닭: string }>; 비교: () => Promise<string[]>; 알린다: (글: string) => void }): Promise<string> {
   const 수정들: unknown = 읽기<설계>(설계파일(o.자료))?.지도수정 ?? [];
   if (!수정형태맞나(수정들) || 수정들.length === 0) return '';
-  const 못함 = (왜: string): string => {
-    o.알린다(`fun QA 게임 지도를 업데이트하지 못했다: ${왜}`);
-    return `게임 지도에서 틀린 값을 찾았지만 업데이트하지 못했습니다(${왜}).`;
-  };
   rmSync(실측파일(o.자료), { force: true });
   const 걸림 = await o.비교();
   if (걸림.length > 0) o.알린다(`fun QA 지도 값을 실제 플레이와 비교하지 못했다: ${걸림.join(' / ')}`);
   const 실측들 = 읽기<실측[]>(실측파일(o.자료)) ?? [];
   const 볼 = 수정들.map((c, i) => ({ c, 실측: 실측들[i] ?? null, 왜: 안저장(c, 실측들[i] ?? null) }));
-  const 안함 = 볼.flatMap(({ c, 왜 }) => (왜 === null ? [] : [`${c.앞} → ${c.뒤}: ${왜}`]));
+  const 안함 = 볼.flatMap(({ c, 왜 }) => (왜 === null ? [] : [`${c.앞} → ${c.뒤}(${왜})`]));
   if (안함.length > 0) o.알린다(`fun QA 게임 지도에 저장하지 않은 값 ${안함.length}건: ${안함.join(' / ')}`);
+  const 주의 = (...글들: string[]): string => [...글들, 안함.length === 0 ? '' : `게임 지도와 다른 값으로 시뮬레이션했지만 지도에 저장하지 않은 값이 있습니다: ${몇개(안함, 3)}.`].filter((x) => x !== '').join(' ');
+  const 못함 = (왜: string): string => {
+    o.알린다(`fun QA 게임 지도를 업데이트하지 못했다: ${왜}`);
+    return 주의(`게임 지도에서 틀린 값을 찾았지만 업데이트하지 못했습니다(${왜}).`);
+  };
   const 할 = 볼.filter((x) => x.왜 === null);
-  if (할.length === 0) return '';
+  if (할.length === 0) return 주의();
   // 서버는 줄의 배운 것을 통째로 대체한다 — 보내기 바로 전에 다시 받은 지도에 적용한다
   const 지도 = await o.지도받기();
   if ('까닭' in 지도) return 못함(`지도를 다시 받지 못했다 · ${지도.까닭}`);
@@ -108,13 +109,13 @@ export async function 지도업데이트(o: { 통로: 화면통로; 자료: stri
     if (x === undefined || x.learned === null || 왜 !== null) { 뺀.push(`${키}(${왜 ?? '줄이 없다'})`); continue; }
     const 들 = 할.filter(({ c }) => c.키.includes(키));
     const 정정: Record<string, unknown>[] = [];
-    let 글 = x.learned.text;
+    let 글: string | null = x.learned.text;
     for (const { c, 실측 } of 들) {
-      const 다음 = 적용(글, c);
-      if (다음 !== 글) 정정.push({ 필드: c.필드, 앞: c.앞, 뒤: c.뒤, 식: c.식, 근거: c.근거, 실측, 빌드: o.빌드 ?? null, 요청: o.통로.번호 });
+      const 다음: string | null = 글 === null ? null : 적용(글, c);
+      if (다음 !== null && 다음 !== 글) 정정.push({ 필드: c.필드, 앞: c.앞, 뒤: c.뒤, 식: c.식, 근거: c.근거, 실측, 빌드: o.빌드 ?? null, 요청: o.통로.번호 });
       글 = 다음;
     }
-    if (들.some(({ c }) => 조각수(글, c.뒤) === 0)) { 뺀.push(`${키}(그 사이 줄 글이 변경됐다)`); continue; }
+    if (글 === null) { 뺀.push(`${키}(그 사이 줄 글이 변경됐다)`); continue; }
     if (정정.length === 0) 이미 += 1;
     else {
       const data = 객체(x.learned.data);
@@ -136,8 +137,9 @@ export async function 지도업데이트(o: { 통로: 화면통로; 자료: stri
       return 못함(e instanceof Error ? e.message : String(e));
     }
   }
-  if (된.size === 0) return '';
+  const 뺀글 = 뺀.length === 0 ? '' : `업데이트하지 못한 줄이 있습니다: ${몇개(뺀, 3)}.`;
+  if (된.size === 0) return 주의(뺀글);
   const 값들 = 몇개([...된].map((c) => `${온이름(c.키.map((k) => 줄들.find((x) => x.key === k)).find((x) => x !== undefined)!).slice(0, 40)} ${c.앞} → ${c.뒤}`), 3);
   o.알린다(`fun QA 게임 지도 업데이트 ${elements.length}줄${이미 > 0 ? `(앞 측정에서 이미 ${이미}줄)` : ''}: ${값들}`);
-  return `게임 지도에서 틀린 값이 적힌 ${elements.length + 이미}줄을 업데이트했습니다: ${값들}.`;
+  return 주의(`게임 지도에서 틀린 값이 적힌 ${elements.length + 이미}줄을 업데이트했습니다: ${값들}.`, 뺀글);
 }

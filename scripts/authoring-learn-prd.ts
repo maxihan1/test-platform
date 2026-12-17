@@ -14,7 +14,7 @@ import { 곳가르기, 대봄결과, 대봄적은값, 줄볼법 } from './author
 import { type 지도, 자름 } from './authoring-learn-map.js';
 import { type 옮긴항목, 옮긴것읽기 } from './authoring-prd.js';
 import { 두표묶음, 여러대상 } from './authoring-learn-prd-row.js';
-import { type 옮김표, 글에있나, 옮김읽기 } from './authoring-learn-prd-table.js';
+import { type 옮김표, 글에있나, 끝수, 옮김읽기 } from './authoring-learn-prd-table.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
 /** 2026-11-25 사용자가 정한 첫 값(계획 B-3) — 실측(GAME-F6-05)에서 고친다 */
@@ -46,6 +46,10 @@ export const 빌드근거인가 = (l: NonNullable<지도줄['learned']>): boolea
 const 글인가 = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
 const 한칸 = (글: string): string => 글.replace(/\s+/g, ' ').trim();
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+
+/** fun QA 측정이 계산해 수정한 값(식이 있는 data.정정)이 글에 든 줄 — 게임에서 읽은 값이 아니라 테스트 기대 결과가 될 수 없고, data 에는 이전 값이 남아 있어 옮기면 이전 값을 문장에 적게 된다(결정 49). 다시 읽어 바꿀 값이 아니라서 정리할 줄로도 안 내민다 */
+const 계산한값 = 'fun QA 측정이 계산해 수정한 값이 든 줄 — PRD 로 옮기지 않는다';
+const 계산한값인가 = (l: NonNullable<지도줄['learned']>): boolean => [객체(l.data).정정 ?? []].flat().map(객체).some((c) => 글인가(c.식) && 글에있나(l.text, 끝수(String(c.뒤))));
 
 /** 대봄이 값 파일 칸을 가리키는 줄 — fun QA 영역을 달아도 기능 쪽으로 가른다 */
 const 값파일줄인가 = (x: 지도줄): boolean => JSON.stringify(객체(객체(x.learned?.data).대봄)).includes('"값파일"');
@@ -97,6 +101,7 @@ export function 가르기(x: 지도줄, 빌드?: string, 있는번호?: Readonly
   if (l.data === undefined || l.build === undefined) return 지도에만('확인인데 잰 값이나 빌드가 없음');
   if (l.shape === 'UNKNOWN') return 지도에만('값의 꼴을 모름');
   if (typeof 판수 === 'string') return 지도에만(`${대봄틀림} — ${판수}`);
+  if (계산한값인가(l)) return 지도에만(계산한값);
   const 랜덤 = 랜덤꼴.has(l.shape ?? '');
   // 씨앗을 고정하고 본 것은 분포의 근거가 아니다
   if (랜덤 && l.marks?.includes('SEED') === true) return 지도에만('씨앗을 고정하고 봄');

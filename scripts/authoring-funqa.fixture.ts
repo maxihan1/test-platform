@@ -51,15 +51,22 @@ export function 게임자료쓰기(d: string): void {
     const 칸 = { 'Status.Data': `${종류.replace('미리보기', '')}_1 (Game.TowerData)`, 'Status.Data.AttackTime': AttackTime, 'Status.Data.Range': 3, 'Status.Data.Damage': Damage };
     writeFileSync(join(d, 'game-props', `${종류}.json`), JSON.stringify({ 종류, 출처: '실행 중', 칸, 목록칸: [] }));
   }
-  writeFileSync(join(d, 'game-types.txt'), 'TowerData AttackTime:float Range:float Damage:float\n');
-  writeFileSync(join(d, 'game-build-data.json'), JSON.stringify({ TowerAttack: { 탑공격: { Config: { Duration: 8 } } } }));
+  writeFileSync(join(d, 'game-types.txt'), 'TowerData AttackTime:float Range:float Damage:float\nTowerAttack Config:ActionConfig\nTowerType Data:TowerData\n');
+  writeFileSync(join(d, 'game-build-data.json'), JSON.stringify({ TowerAttack: { 탑공격: { Config: { Duration: 8 } } }, TowerType: { 탑형: { Data: { AttackTime: 4 } } } }));
   writeFileSync(join(d, 'game-code', 'Game.txt'), [
     '#### type Game.TowerData extends ScriptableObject', 'fields: AttackTime, Range, Damage',
     '#### type Game.ActionConfig extends Object', 'fields: Duration',
     '#### type Game.IdleAction extends Action', 'fields: FindRate',
     '== method .ctor', '0: ldarg.0', '1: ldc.r4 0.3', '6: stfld IdleAction::FindRate',
     '== method Fire', '0: ldfld TowerData::Damage', '5: ldfld TowerData::Range', '10: ret',
-    '== method Run', '0: ldfld ActionConfig::Duration', '5: ret', '',
+    '== method Run', '0: ldfld ActionConfig::Duration', '5: ret',
+    '#### type Game.Action extends Object', 'fields: Config',
+    '== method get_Duration', '0: ldfld Action::Config', '5: ldfld ActionConfig::Duration', '10: ret',
+    '== method Process', '0: callvirt Action::get_Duration', '5: ret',
+    '#### type Game.Monster extends Object', 'fields: AttackTime, Duration',
+    '== method get_Duration', '0: ldfld Monster::Duration', '5: ret',
+    '== method Chase', '0: callvirt Monster::get_Duration', '5: ret',
+    '== method Attack', '0: ldfld Monster::AttackTime', '5: ldfld Monster::Duration', '10: ret', '',
   ].join('\n'));
 }
 /** 게임 코드로 확인한 맞는 수정 */
