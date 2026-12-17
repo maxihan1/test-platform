@@ -107,6 +107,8 @@ const 면제 = new Map([
   ['scripts/authoring-funqa-real.test.ts', '테스트가 만든 임시 폴더에 쓴 따라갈 입력 파일만 읽는다 (2026-12-10 PR #1374 에서 면제 누락을 채움)'],
   ['scripts/authoring-apply-rewrite.test.ts', '테스트가 만든 임시 자료 폴더에 원장 준비가 쓴 apply.json · ledger-base.json 만 읽는다 (2026-12-10 PR #1374)'],  ['scripts/authoring-funqa-learn.test.ts', '테스트가 만든 임시 자료 폴더에 쓴 규칙 목록 · 따라갈 입력 파일만 읽는다 (2026-12-12 PR #1423)'],
   ['scripts/authoring-funqa-mc.test.ts', '테스트가 만든 임시 자료 폴더의 시뮬 입력(game-calc/m.json)만 읽는다 (2026-12-14 PR #1437 이 더함 · PR #1454 에서 면제 누락을 채움)'],
+  ['scripts/authoring-funqa-map.test.ts', '테스트가 만든 임시 자료 폴더의 시뮬 입력(game-calc/m.json)만 읽는다 (2026-12-18 PR #1469)'],
+  ['scripts/authoring-funqa-map-put.test.ts', '테스트가 만든 임시 자료 폴더에 실제 플레이 비교가 쓴 결과 파일만 읽는다 (2026-12-18 PR #1469)'],
 ]);
 
 function 테스트파일들(폴더) {

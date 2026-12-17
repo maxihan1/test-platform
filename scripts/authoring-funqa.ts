@@ -13,6 +13,8 @@ import { type 펀QA작전, 원래측정 } from '../apps/admin/src/authoring/funQ
 import { 따라갈쓰기, 못함, 실제마감ms, 실제읽기, 실제할칸들, 실제프롬프트, 저장할작전, 작전만들기, 작전칸들, 할칸키 } from './authoring-funqa-real.js';
 import { 규칙확인, 확인표지 } from './authoring-funqa-learn-flow.js';
 import { 규칙걸림, 배움만들기, 싱크재기, 측정작전쓰기 } from './authoring-funqa-learn.js';
+import { 지도걸림 } from './authoring-funqa-map.js';
+import { 실측비교, 지도업데이트 } from './authoring-funqa-map-put.js';
 import { 정답지비교, 정답지싱크재기 } from './authoring-funqa-ref.js';
 import { 다시플레이흐름 } from './authoring-funqa-replay.js';
 import { 리포트만들기 } from './authoring-funqa-report.js';
@@ -77,12 +79,12 @@ export function 설계프롬프트(서비스: string, 자료: string, 고른: �
     `\`[단계] ${단계표지.설계}\` 를 말하고 시작해라. ${서비스} 게임의 fun QA 시뮬 설계서와 세계 코드를 쓴다. 디바이스를 잡지 않고 플레이하지 않는다. PRD · 케이스 · PR 도 없다.`,
     `시뮬할 맵: ${맵글}. 인원: ${고른.players.map((n) => `${n}P`).join(' · ')}.`,
     `먼저 \`.claude/skills/tpx-author/references/funqa-author.md\` 를 읽는다. 지도는 ${join(자료, 게임자리.지도)}, 앞 작성이 남긴 시뮬 입력 · 세계 코드는 ${join(자료, 'game-calc')}, 값 파일은 ${join(자료, 게임자리.값파일)}, 심기 지도는 ${join(자료, 'game-nav')} 에 있다. 같은 빌드의 빌드 데이터는 ${join(자료, 게임자리.빌드데이터)} · ${join(자료, 게임자리.종류표)}, 게임 코드(dll 을 풀어 쓴 IL 글)는 ${join(자료, 게임자리.게임코드)}/ 에 있다. 규칙은 게임 코드에서 읽는다. 없으면 이 빌드는 게임 코드를 읽을 수 없어 규칙을 assumed 로 쓴다.`,
-    `쓸 것: ${설계파일(자료)}(설계서) 와 세계 코드 파일(설계서 세계 칸이 가리킨다 · ${설계폴더}/ 아래), 규칙 목록 ${join(자료, 설계폴더, '규칙.json')}(맵마다 게임 규칙 · 근거 · 상태). 숫자 묶음마다 근거(지도 키 · 값 파일 · 빌드 데이터 경로)를 단다. 지도에 없어 정한 값은 가정 에 적는다.`,
+    `쓸 것: ${설계파일(자료)}(설계서) 와 세계 코드 파일(설계서 세계 칸이 가리킨다 · ${설계폴더}/ 아래), 규칙 목록 ${join(자료, 설계폴더, '규칙.json')}(맵마다 게임 규칙 · 근거 · 상태). 숫자 묶음마다 근거(지도 키 · 값 파일 · 빌드 데이터 경로)를 단다. 시뮬에 넣은 값은 지도 줄의 값과 같아야 한다. 지도가 틀렸으면 게임 코드로 확인해 지도수정 에 적는다(에이전트가 DB 지도를 업데이트한다). 확인할 방법이 없는 값만 가정 에 적는다.`,
     `다 쓰면 \`npx tsx scripts/authoring-funqa.ts ${자료} 설계\` 가 "설계 맞음" 을 낼 때까지 고친 뒤 "설계 끝" 한 줄만 쓰고 끝낸다. 시뮬 실행 · 리포트는 에이전트가 한다.`,
   ].join('\n');
 }
 
-/** 설계 검사 ① · ② — AI 의 자기 검사 명령과 에이전트가 같은 함수를 쓴다 */
+/** 설계 검사 ① · ② — AI 의 자기 검사 명령과 에이전트가 같은 함수를 쓴다. 앞이 걸리면 뒤는 보지 않는다(입력 · 규칙 → 지도 비교 → 엔진 건강) */
 export function 설계걸림(자료: string): string[] {
   const 고른 = 읽기<선택>(선택파일(자료));
   const 설 = 읽기<설계>(설계파일(자료));
@@ -90,8 +92,10 @@ export function 설계걸림(자료: string): string[] {
   if (고른 === null) return [`${선택파일(자료)} 가 없다 — 에이전트가 쓴다`];
   if (설 === null) return [`${설계파일(자료)} 가 없거나 JSON 이 아니다`];
   if (지도글 === null) return [`${join(자료, 게임자리.지도)} 가 없다`];
-  const 입력 = [...입력걸림(자료, 설, new Set(지도읽기(지도글).줄들.map((x) => x.key)), 고른), ...규칙걸림(자료, 고른, 설.캐릭터들.map((c) => c.이름))];
-  return 입력.length > 0 ? 입력 : 엔진걸림(자료, 설, 고른);
+  const { 줄들 } = 지도읽기(지도글);
+  const 입력 = [...입력걸림(자료, 설, new Set(줄들.map((x) => x.key)), 고른), ...규칙걸림(자료, 고른, 설.캐릭터들.map((c) => c.이름))];
+  const 지도 = 입력.length > 0 ? 입력 : 지도걸림(자료, 설, 고른, 줄들);
+  return 지도.length > 0 ? 지도 : 엔진걸림(자료, 설, 고른);
 }
 
 /** 맵마다 시뮬 프로세스 하나 — 동시 개수만큼 나눠 실행한다 */
@@ -124,6 +128,8 @@ export function 결과검사(자료: string): string[] {
 
 export interface 흐름손<R> {
   통로: 화면통로; 자료: string; 임시: string; 접두사: string; params: unknown; 자식: { uid: number; gid: number } | null;
+  /** 테스트 계정 비밀번호들 — 지도에 저장하는 글에 섞였으면 저장하지 않는다 */
+  비밀: readonly string[];
   /** 남겨 둔 게임 파일을 만든 빌드 이름 — app-link 가 이 빌드로 준다. 모르면 서버가 최신 빌드를 준다 */
   빌드이름?: string;
   /** `tests/` 아래 케이스 폴더 — 실제 플레이 세션이 조작 도우미를 둔 곳 */
@@ -226,6 +232,8 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
     뒤결과지우기(o.자료, false);
     배움쓰기(o.자료, 확인.배움);
   }
+  // 확인한 값으로 DB 지도를 업데이트한다(결정 49) — 시뮬 전에 저장해 시뮬이 실패해도 다음 측정이 맞는 값으로 시작한다
+  const 지도글 = await 지도업데이트({ ...o, 빌드: 빌드.번호, 지도받기: () => 지도받기(o.통로), 비교: () => 검사실행(o.자료, '지도수정', o.자식, o.임시) });
   await o.표지(단계표지.시뮬);
   const 실행 = await o.동안((신호) => 맵나눠실행(o.자료, 고른.maps, o.자식, o.임시, 신호, o.알린다));
   if ('까닭' in 실행) return { 띄움, 몸: { status: 'FAILED', error: `fun QA 시뮬레이션을 못 끝냈다 — ${실행.까닭}` } };
@@ -266,7 +274,7 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
     }
   }
   await o.표지(단계표지.리포트);
-  const 리포트 = 리포트만들기(실행.결과들, 설, 맵이름, o.접두사, 실제들, await 정답지비교(o.통로, o.자료, 고른, 확인.배움, 지도.글, () => 검사실행(o.자료, '정답지', o.자식, o.임시), o.알린다), 결과틀림);
+  const 리포트 = 리포트만들기(실행.결과들, 설, 맵이름, o.접두사, 실제들, await 정답지비교(o.통로, o.자료, 고른, 확인.배움, 지도.글, () => 검사실행(o.자료, '정답지', o.자식, o.임시), o.알린다), 결과틀림, 지도글);
   const 검 = 리포트검사(리포트, o.접두사);
   // 작전은 200KB 를 넘으면 인원 많은 칸부터 뺀다. 끝내기 본문 상한(413) · 모양 거절이면 authoring-io-reject 가 이 필드만 빼고 다시 보낸다 — 리포트는 남는다
   const 저장 = 작전 === null ? null : 저장할작전(작전, undefined, new Set(할.filter((c) => !c.이김).map(할칸키)));
@@ -277,10 +285,10 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [자료, 무엇] = process.argv.slice(2);
   if (자료 === undefined || 무엇 === undefined || !검사명들.includes(무엇)) {
-    console.log('쓰는 법: npx tsx scripts/authoring-funqa.ts <자료 폴더> 설계|결과|측정작전|싱크|정답지');
+    console.log('쓰는 법: npx tsx scripts/authoring-funqa.ts <자료 폴더> 설계|결과|측정작전|싱크|지도수정|정답지');
     process.exitCode = 2;
   } else {
-    const 걸림 = 무엇 === '설계' ? 설계걸림(자료) : 무엇 === '결과' ? 결과검사(자료) : 무엇 === '싱크' ? 싱크재기(자료) : 무엇 === '정답지' ? 정답지싱크재기(자료) : 측정작전쓰기(자료);
+    const 걸림 = 무엇 === '설계' ? 설계걸림(자료) : 무엇 === '결과' ? 결과검사(자료) : 무엇 === '싱크' ? 싱크재기(자료) : 무엇 === '지도수정' ? 실측비교(자료) : 무엇 === '정답지' ? 정답지싱크재기(자료) : 측정작전쓰기(자료);
     console.log(걸림.length === 0 ? `${무엇} 맞음` : `${무엇} 틀림 — ${걸림.join(' / ').replace(/\n/g, ' ')}`);
     if (걸림.length > 0) process.exitCode = 2;
   }

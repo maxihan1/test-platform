@@ -17,6 +17,7 @@ import { 놀이시작뒤 } from './authoring-learn-io.js';
 import { 회고채우기 } from './authoring-learn-retro.js';
 import { 시뮬불가검사, 시뮬불가재현 } from './authoring-learn-sim.js';
 import { type 지도, 글자들, 빠진게임글 } from './authoring-learn-map.js';
+import { 조각수 } from './authoring-learn-prd-table.js';
 import { 계정섞였나 } from './authoring-reverse.js';
 import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
 import { 배운줄걸림, 배운줄걸림안내 } from './authoring-words.js';
@@ -91,6 +92,20 @@ function 기록대보기(서버지도: 지도, 앞: readonly { key: string }[], 
   return null;
 }
 
+/**
+ * fun QA 측정이 확인해 수정한 값(data.정정)은 같은 열쇠를 다시 적어도 남긴다 — 서버는 배운 것을 통째로 대체해서, 값 파일만 다시 읽은 세션이 이전 값을 적으면 수정한 값이 사라진다(결정 49).
+ * 이전 값을 다시 적은 글은 안 받는다(까닭 글). data.정정 을 직접 실으면 그대로 받는다 — 새 빌드에서 값이 달라진 것을 확인한 세션이 쓴다
+ */
+function 정정잇기(옛: 배운것 | null | undefined, 새: unknown): { learned: unknown } | string {
+  const 정정 = 객체(옛?.data).정정;
+  const l = 객체(새);
+  if (새 === null || !Array.isArray(정정) || Object.hasOwn(객체(l.data), '정정')) return { learned: 새 };
+  const 글 = String(l.text);
+  const 이전 = 정정.map(객체).find((c) => 조각수(글, String(c.앞)) > 0 && 조각수(글, String(c.뒤)) === 0);
+  if (이전 !== undefined) return `"${String(이전.앞)}" 은 fun QA 측정이 확인해 "${String(이전.뒤)}" 로 수정한 값이다(근거 ${[이전.근거].flat().join(' · ')}). 수정한 값으로 적는다. 새 빌드에서 값이 달라진 것을 확인했으면 data.정정 에 그 근거를 적어 같이 싣는다`;
+  return { learned: { ...l, data: { ...객체(l.data), 정정 } } };
+}
+
 /** 앞에 적은 줄에 합친다 — 같은 열쇠는 새것이 이긴다. 틀리면 까닭 글(아무것도 안 적는다 — 한 줄이 틀리면 서버가 통째로 거절한다) */
 export function 합치기(서버지도: 지도, 앞: readonly { key: string }[], 새: unknown, 기록들: readonly 판기록[] = [], 놀이기록: readonly 판기록[] = 기록들, 재현?: 재현틀림, 값파일기록: readonly 판기록[] = []): { elements: { key: string }[]; 수: number } | string {
   const 줄들 = (Array.isArray(새) ? 새 : [새]) as Record<string, unknown>[];
@@ -105,8 +120,11 @@ export function 합치기(서버지도: 지도, 앞: readonly { key: string }[],
   const 합 = new Map(앞.map((e) => [e.key, e]));
   const 서버줄 = new Map(서버지도.줄들.map((x) => [x.key, x]));
   for (const x of 줄들) {
-    const { kind, key, name, learned } = x;
+    const { kind, key, name } = x;
     const 옛 = 서버줄.get(key as string);
+    const 이은 = 정정잇기(옛?.learned, x.learned);
+    if (typeof 이은 === 'string') return `${key as string} — ${이은}`;
+    const { learned } = 이은;
     // 기획서에서 온 줄에 근거를 실으면 서버가 「기획서가 바뀜」을 비우고 값은 옛것 그대로다 — 다음 세션이 고칠 줄을 못 본다. 근거는 이미 있다
     const 근거 = 옛 !== undefined && 기획서종류.has(옛.kind) ? undefined : x.reqIds;
     // 서버는 근거를 통째로 바꾼다 — 앞에 확인한 요구가 빠지지 않게 합친다

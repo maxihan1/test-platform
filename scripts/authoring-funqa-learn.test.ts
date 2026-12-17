@@ -286,7 +286,7 @@ describe('규칙 확인 단계', () => {
   const 손 = (d: string, 덧: Partial<흐름손<string>> = {}, 두번 = false) => {
     const 부름: string[] = [];
     const o: 흐름손<string> = {
-      통로: { 주소기지: '', 토큰: '', 번호: 1 }, 자료: d, 임시: d, 접두사: 'TST', params: {}, 자식: null, 폴더: 'tst',
+      통로: { 주소기지: '', 토큰: '', 번호: 1 }, 자료: d, 임시: d, 접두사: 'TST', params: {}, 자식: null, 비밀: [], 폴더: 'tst',
       실제세션: async (글, 마감ms) => {
         부름.push(`측정 ${마감ms}`);
         expect(글).toContain('--funqa-check');

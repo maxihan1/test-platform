@@ -40,3 +40,7 @@ export function 글에있나(문장: string, v: string | number): boolean {
   const 빼기 = (글: string): string => 글.replace(/<[^>]*>/g, '').replace(/\s+/g, '');
   return 빼기(문장).includes(빼기(v));
 }
+
+/** 글에 그 조각이 몇 번 있나 — 조각 끝의 수가 더 긴 수의 앞부분이면 안 센다("공격 간격 4" 가 "공격 간격 4.5" · "공격 간격 40" 에 걸리지 않게) */
+export const 조각식 = (조각: string): RegExp => new RegExp(`${/^\d/.test(조각) ? '(?<![\\d.])' : ''}${조각.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\.?\\d)`, 'g');
+export const 조각수 = (글: string, 조각: string): number => [...글.matchAll(조각식(조각))].length;

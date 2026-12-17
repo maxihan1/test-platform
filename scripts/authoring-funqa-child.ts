@@ -32,9 +32,9 @@ export function 자식실행(인자: readonly string[], 자식: 자식, 임시: 
 }
 export const 이파일 = (이름: string): string => fileURLToPath(new URL(`./${이름}`, import.meta.url));
 
-export type 검사명 = '설계' | '결과' | '측정작전' | '싱크' | '정답지';
-export const 검사명들: readonly string[] = ['설계', '결과', '측정작전', '싱크', '정답지'] satisfies readonly 검사명[];
-/** 검사 명령(authoring-funqa.ts <자료> 설계|결과|측정작전|싱크|정답지)을 자식 계정으로 — 틀린 곳 글 목록 */
+export type 검사명 = '설계' | '결과' | '측정작전' | '싱크' | '지도수정' | '정답지';
+export const 검사명들: readonly string[] = ['설계', '결과', '측정작전', '싱크', '지도수정', '정답지'] satisfies readonly 검사명[];
+/** 검사 명령(authoring-funqa.ts <자료> 설계|결과|측정작전|싱크|지도수정|정답지)을 자식 계정으로 — 틀린 곳 글 목록 */
 export async function 검사실행(자료: string, 무엇: 검사명, 자식: 자식, 임시: string): Promise<string[]> {
   const r = await 자식실행([이파일('authoring-funqa.ts'), 자료, 무엇], 자식, 임시);
   if (r.끝줄 === `${무엇} 맞음`) return [];
