@@ -6,7 +6,6 @@
 import { existsSync, renameSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { 계획파일 } from '../apps/admin/src/catalog/devicePlan.js';
 import { 다름읽기, 다름파일, 맞대기다름적기 } from './authoring-app-differs.js';
 import { 사라진문구말 } from './authoring-vanishing.js';
 import { Fail찾기, 가이드접두사, 이유말, 준비명령꼴 } from './authoring-fail-why.js';
@@ -135,7 +134,7 @@ async function 한번실행(갈래: 폰갈래, 폴더: string | undefined, 트�
 
 /** 4단계 — 이번 부름의 판정을 찍고 끝 코드를 정한다: 0 다 초록 · 1 빨강 · 2 끝난 케이스 없음 · 잡기 풀림 · 3 남은 것 */
 function 폰결과(c: 폰계획됨 & 돈묶음 & { 고장: boolean }): number {
-  const { 갈래, 폴더, 트리, env, 결과폴더, 머리, 기록, 도구, 대상, 셈, pc, PC값들, 판정계정들, 못돌림, 팜목록, 주폰, 앞기록, 프로시저인가, 판수, 다시볼폰들, 묶음수, 모자람, 시작, 묶음들, 단계, 로그들, 끊긴폰들, 풀린폰들, 빈묶음들, 폰들, 차수 } = c;
+  const { 갈래, 폴더, 트리, env, 결과폴더, 머리, 기록, 도구, 대상, 셈, pc, PC값들, 판정계정들, 못돌림, 팜목록, 주폰, 앞기록, 프로시저인가, 판수, 다시볼폰들, 시작, 묶음들, 로그들, 끊긴폰들, 풀린폰들, 빈묶음들, 폰들, 차수 } = c;
   const 뒤기록 = 폰기록(결과폴더, 갈래);
   const 뒤판들 = 뒤기록.판들;
   // 순서 확인 판은 뺀다. 같은 실행 안에서는 마지막 판정이 그 실행의 판정이라, 그 Pass 가 같은 묶음 앞 케이스 탓 Fail 을 Pass 로 덮는다.
@@ -168,7 +167,6 @@ function 폰결과(c: 폰계획됨 & 돈묶음 & { 고장: boolean }): number {
   const 지금차수 = 차수읽기(결과폴더, 기록).at(-1);
   const 회귀 = 차수 !== null && 차수.상태 !== '끝' && 지금차수 !== undefined && 지금차수.번 >= 2 ? 회귀말(회귀들(빨강줄읽기(결과폴더, 기록), 지금차수.시작, 시작, 다름읽기(결과폴더))) : null;
   if (회귀 !== null) console.log(회귀);
-  if (단계 === '같이' && !pc && 묶음들.length > 0 && new Set(묶음들.map((b) => b.폰)).size === 1) console.log(`${머리} 디바이스 한 대로 돈다 — ${묶음수 <= 1 ? `이번에 돌 줄이 한 묶음이다(${계획파일} 이 없으면 모두 한 묶음)` : 모자람 > 0 ? '계정이 모자란다' : '빈 디바이스가 없다'}`);
   if (끊긴폰들.length > 0) console.log(`${머리} 도중에 끊긴 폰 ${끊긴폰들.join(' · ')} — 그 폰 기록은 버렸다. 남은 것은 다음 차례에 다른 폰으로 돈다`);
   const 끈말 = 빈묶음들.filter((b) => b.폰 !== 주폰 || b.계정 !== 1);
   if (끈말.length > 0) console.log(`${머리} 결과를 못 낸 묶음 — ${끈말.map((b) => `${b.폰} 계정 ${b.계정}`).join(' · ')}. 그 덤 폰 · 계정은 이 작성에서 다시 안 쓴다 — 로그: ${끈말.map((b) => b.로그).join(' · ')}`);

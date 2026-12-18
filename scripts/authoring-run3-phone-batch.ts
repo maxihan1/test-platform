@@ -10,7 +10,7 @@ import { 사본남기기 } from './authoring-fix-snapshot.js';
 import { 고른폰잡기, 끊겼나, 덤폰놓기, 덤폰잡기, 잡기계속늘리기, 폰목록 } from './authoring-phone-farm.js';
 import { 두대고르기, 묶음으로, 사건적기, 실행차례, 쌍이름, 통들짜기 } from './authoring-phone-plan.js';
 import { type 묶음, 끈묶음적기, 다음기록번호, 묶음계정글, 묶음기록이름 } from './authoring-phone-split.js';
-import { 혼자다시보기 } from './authoring-run3-plan.js';
+import { 한대이유, 혼자다시보기 } from './authoring-run3-plan.js';
 import { 다름번호들 } from './authoring-run3-stop.js';
 import { 끝머리, 빨강줄적기, 시작케이스, 이번빨강줄들, 준비붙이기 } from './authoring-proc-rerun.js';
 import { 전제칸들 } from './authoring-check-match.js';
@@ -78,6 +78,13 @@ export async function 묶음돌리기(c: 폰계획됨, 고장 = false) {
       묶음들 = 차례로(담은.묶음들);
       미룸 = 담은.미룸;
       if (끝 && 고른.length > 0) 사건적기(결과폴더, '끝같은폰', 담은.못피함);
+      // 여러 대를 쓸 수 있는데 한 대로 실행한 이유를 부름마다 남겨 끝 검사가 디바이스 경고 줄에 싣는다. 한 대만 선택한 작성 · 혼자 실행하는 줄 · PC · 일부러 고장 내 보기는 남기지 않는다 (작성 §3.6 "묶기 · 배정 규칙" 6)
+      if (단계 === '같이' && !pc && !고장 && 고른.length !== 1 && 묶음들.length > 0 && new Set(묶음들.map((b) => b.폰)).size === 1) {
+        const 같이일 = 이번통.통들.flat();
+        const 이유 = 한대이유(같이일.length, new Set(같이일.map((j) => 파일묶음.get(j.파일) ?? -1)).size, 이번통.통들.length, 폰들.length);
+        console.log(`${머리} 디바이스 한 대로 실행한다(${이유})`);
+        사건적기(결과폴더, '한대', [이유]);
+      }
     }
     if (먼저돎) console.log(`${머리} 앞 부름 끝에 끊긴 프로시저 ${이번일.length}개를 파일마다 혼자 돌린다`);
     // 미룬 파일은 다음 부름이 실행한다. 최종 확인 기록이 없어 폰결과가 "최종 확인이 남은 프로시저"로 다시 부르게 한다 (작성 §3.6 "검증" 3)

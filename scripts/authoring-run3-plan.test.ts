@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { 사건적기 } from './authoring-phone-plan.js';
 import { 폰끝검사, 폰실행 } from './authoring-run3-game.js';
 import type { 돌린판 } from './authoring-gate3.js';
-import { Fail기록말, 나누기사건줄, 혼자다시보기 } from './authoring-run3-plan.js';
+import { Fail기록말, 나누기사건줄, 한대이유, 혼자다시보기 } from './authoring-run3-plan.js';
 
 const 케이스 = (tcId: string, 더 = '') => `defineCase({ tcId: '${tcId}', platforms: ['android']${더} }, async ({ app }) => { await app.tap('Start'); });`;
 
@@ -137,7 +137,7 @@ describe('폰실행 — 나누기 계획대로', () => {
   });
 
   it('계정이 하나뿐이면 묶음이 둘이어도 한 대로 돌고 모자란 계정 수를 알린다', async () => {
-    const { 트리, env } = 트리만들기({ 'G-FN-001.spec.ts': 케이스('G-FN-001'), 'G-FN-003.spec.ts': 케이스('G-FN-003') });
+    const { 트리, 결과폴더, env } = 트리만들기({ 'G-FN-001.spec.ts': 케이스('G-FN-001'), 'G-FN-003.spec.ts': 케이스('G-FN-003') });
     writeFileSync(join(트리, 'tests', 'g', 'device-plan.json'), JSON.stringify({ data: [], units: [줄('G-FN-001'), 줄('G-FN-003')] }));
     const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});
     const 팜 = 팜만들기(['RF9R408GKRR']);
@@ -145,7 +145,8 @@ describe('폰실행 — 나누기 계획대로', () => {
     expect(await 폰실행('앱', 'g', 트리, { ...env, PLATFORM_ACCOUNTS: JSON.stringify([{ baseUrl: 'http://qa.g.test', role: '일반 회원', loginId: 'qa_user1', loginPassword: 'pw-123456' }]) }, 팜.부르기)).toBe(0);
     const 찍힌 = 말.mock.calls.map((c) => String(c[0])).join('\n');
     expect(찍힌).toMatch(/계정이 모자라 묶음 2개 가운데 1개씩만 나란히 돈다 — 일반 회원 계정을 1개 더 만들어/);
-    expect(찍힌).toMatch(/디바이스 한 대로 돈다 — 계정이 모자란다/);
+    expect(찍힌).toMatch(/디바이스 한 대로 실행한다\(계정 모자람\)/);
+    expect(readFileSync(join(결과폴더, 'phone-plan-notes.txt'), 'utf8')).toBe('한대\t계정 모자람\n');
     expect(팜.불림.some((c) => c.startsWith('POST') && !c.endsWith('/extend'))).toBe(false);
   });
 
@@ -239,6 +240,25 @@ describe('나누기사건줄 — 뒤 부름에서 풀린 사건은 남기지 않
     자리들.push(결과폴더);
     사건적기(결과폴더, '주전환', ['R3CR → RF9R']);
     expect(나누기사건줄(결과폴더, '게임', new Set(), 1, () => false)).toEqual(['⚠️ 주 디바이스를 전환해 작성했다 — 맨 처음 선택한 디바이스가 10분 동안 바쁘거나 끊겼다 · R3CR → RF9R']);
+  });
+
+  it('한 대로 실행한 이유는 실행할 파일이 하나인 부름을 빼고 이유마다 한 번 싣는다 (AHI-F1-07)', () => {
+    const 결과폴더 = mkdtempSync(join(tmpdir(), 'run3-plan-사건-'));
+    자리들.push(결과폴더);
+    사건적기(결과폴더, '한대', [한대이유(1, 1, 1, 1)]);
+    expect(나누기사건줄(결과폴더, '앱', new Set(), 3, () => false)).toEqual([]);
+    for (const [파일, 묶음, 덩어리, 폰] of [[3, 2, 1, 2], [3, 2, 1, 2], [4, 3, 2, 1]] as const) 사건적기(결과폴더, '한대', [한대이유(파일, 묶음, 덩어리, 폰)]);
+    expect(나누기사건줄(결과폴더, '앱', new Set(), 3, () => false)).toEqual(['⚠️ 디바이스 한 대로만 실행한 부름이 있다 · 계정 모자람 · 다른 디바이스를 할당하지 못함(다른 작성이나 실행이 사용 중이거나 끊김)']);
+  });
+});
+
+describe('한대이유 — 디바이스를 여러 대 쓸 수 있는데 한 대로 실행한 이유 (작성 §3.6 "묶기 · 배정 규칙" 6)', () => {
+  it('덩어리가 하나면 파일 · 묶음 · 계정 순서로, 둘 이상이면 할당한 디바이스 수로 가른다', () => {
+    expect(한대이유(1, 1, 1, 2)).toBe('실행할 파일 하나');
+    expect(한대이유(3, 1, 1, 2)).toBe('실행할 파일이 모두 한 묶음');
+    expect(한대이유(3, 2, 1, 2)).toBe('계정 모자람');
+    expect(한대이유(3, 2, 2, 1)).toMatch(/^다른 디바이스를 할당하지 못함/);
+    expect(한대이유(3, 2, 2, 2)).toMatch(/^앞 실행 디바이스를 피해 한 대에 담음/);
   });
 });
 
