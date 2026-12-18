@@ -115,6 +115,7 @@ export function 입력걸림(자료: string, 설: unknown, 지도키들: Readonl
   }
   const 설치들 = Array.isArray(s.설치물들) ? (s.설치물들 as unknown[]) : [];
   if (!Array.isArray(s.설치물들)) 틀림.push('설치물들 은 목록이다(설치물이 없는 게임이면 [])');
+  else if (설치들.length === 0 && 설치물게임(시뮬입력들(자료))) 틀림.push('설치물들 이 비었다 — game-calc 시뮬 입력에 설치물종류가 있는 게임이다. 플레이어가 놓을 수 있는 설치물을 모두 적는다');
   for (const [i, t0] of 설치들.entries()) {
     const t = 객체(t0);
     const 이름 = typeof t.이름 === 'string' && t.이름 !== '' ? t.이름 : `설치물 ${i + 1}`;
@@ -155,19 +156,26 @@ export function 규칙커버걸림(설: unknown, 줄들: readonly 지도줄[], �
   return 빠짐.length === 0 ? [] : [`규칙커버 에 지도 줄 ${빠짐.length}개가 없다 — 줄마다 "시뮬 어디에 넣었나" 또는 "왜 작전에 필요 없나" 를 한 줄 적는다: ${빠짐.join(' · ')}`];
 }
 
-/** 설계 세션 전에 본다 — 선택한 맵 가운데 시뮬 입력(game-calc/*.json 의 곳)이 없거나, 시뮬 입력에 설치물이 있는데 심기 지도가 없는 맵. 있으면 세션을 띄워도 설계를 못 쓴다 */
+/** 설계 세션 전에 본다 — 선택한 맵 가운데 시뮬 입력(game-calc/*.json 의 곳)이 없거나, 설치물이 있는 게임인데 심기 지도가 없는 맵. 있으면 세션을 띄워도 설계를 못 쓴다 */
 export function 파일없는맵(자료: string, 맵들: readonly string[]): string[] {
+  const 입력들 = 시뮬입력들(자료);
+  const 곳들 = new Set(입력들.map((x) => x.곳));
+  const 심는게임 = 설치물게임(입력들);
+  return 맵들.filter((m) => !곳들.has(m) || (심는게임 && 심기지도읽기(자료, m) === null));
+}
+
+/** game-calc 의 시뮬 입력 전부. 폴더가 없으면 [] */
+function 시뮬입력들(자료: string): { 곳?: unknown; 설치물종류?: unknown }[] {
   let 이름들: string[] = [];
   try {
     이름들 = readdirSync(join(자료, 'game-calc')).filter((f) => f.endsWith('.json'));
   } catch {
     // 폴더가 없으면 모든 맵이 없다
   }
-  const 입력들 = 이름들.map((f) => 읽기<{ 곳?: unknown; 설치물종류?: unknown }>(join(자료, 'game-calc', f)));
-  const 곳들 = new Set(입력들.map((x) => x?.곳));
-  const 심을곳 = new Set(입력들.filter((x) => Array.isArray(x?.설치물종류) && x.설치물종류.length > 0).map((x) => x?.곳));
-  return 맵들.filter((m) => !곳들.has(m) || (심을곳.has(m) && 심기지도읽기(자료, m) === null));
+  return 이름들.flatMap((f) => 읽기<{ 곳?: unknown; 설치물종류?: unknown }>(join(자료, 'game-calc', f)) ?? []);
 }
+/** 설치물이 있는 게임인가 — 맵 파일 하나가 아니라 게임으로 본다. 한 맵 파일에 설치물종류가 빠졌어도 다른 맵에 있으면 디펜스 게임이다 */
+const 설치물게임 = (입력들: readonly { 설치물종류?: unknown }[]): boolean => 입력들.some((x) => Array.isArray(x.설치물종류) && x.설치물종류.length > 0);
 
 const 선분거리 = (p: readonly number[], a: readonly number[], b: readonly number[]): number => {
   const dx = b[0]! - a[0]!;
