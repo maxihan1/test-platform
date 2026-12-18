@@ -1,7 +1,7 @@
 // 테스트 수정 정각 묶기 — 60초 점검이 애플리케이션마다 대기 줄을 보고, 정각이 지났고 열린 작성이 없으면 대기 줄 전부를 작성 하나로 묶는다 (도메인/BTS §3.12 "테스트 수정 묶음" 2 · 3)
 // 묶을 때 이슈마다 다시 읽어 줄의 종류(테스트 수정 · 화면이 맞음 · 테스트 문제)와 수정 자료(사람 댓글이 맨 앞)를 정한다
 
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 
 import { 사슬식 } from '../authoring/chainSql.js';
 import { 열린작성 } from '../authoring/openRoots.js';
@@ -37,6 +37,8 @@ interface 대기줄 {
   env: string;
   failed_run: string | null;
   failure: 조작실패 | null;
+  held: string[];
+  reason: string | null;
   base_url: string | null;
   bot_username: string | null;
   status_map: Record<string, string> | null;
@@ -61,6 +63,22 @@ async function 덮는요구들(서비스: number, tcIds: string[]): Promise<Map<
   const [판, 지도] = await Promise.all([지금판(서비스), (await db()).query<{ tc_id: string; req_id: string }>('SELECT DISTINCT tc_id, req_id FROM req_case WHERE service_id = $1 AND tc_id = ANY($2)', [서비스, tcIds])]);
   const 번호들 = (판?.items ?? []).map((x) => x.reqId);
   return new Map(tcIds.map((t) => [t, 번호들.filter((n) => 지도.rows.some((x) => x.tc_id === t && x.req_id === n))]));
+}
+
+/**
+ * 줄마다 앞 묶음이 남긴 글(prior) — 다시 넣은 줄(held 에 EXPECTED_CHANGED)은 그 줄의 수정 내용, 새 줄은 같은 케이스 · 대상 서버에서 가장 최근에 FAILED 로 종료된 줄의 까닭이다.
+ * 자식이 같은 시도를 되풀이하지 않게 넘긴다 (도메인/BTS §3.12 "테스트 수정 묶음" 2)
+ */
+async function 앞묶음글들(손: PoolClient, 서비스: number, 줄들: readonly 대기줄[]): Promise<Map<string, string>> {
+  const 끝난 = (
+    await 손.query<{ tc_id: string; env: string; reason: string | null }>(
+      `SELECT DISTINCT ON (tc_id, env) tc_id, env, reason FROM bts_test_fix
+        WHERE service_id = $1 AND state = 'FAILED' AND tc_id = ANY($2) ORDER BY tc_id, env, updated_at DESC, id DESC`,
+      [서비스, 줄들.map((x) => x.tc_id)],
+    )
+  ).rows;
+  const 글 = (x: 대기줄): string => (x.held.includes('EXPECTED_CHANGED') && x.reason !== null ? x.reason : (끝난.find((r) => r.tc_id === x.tc_id && r.env === x.env)?.reason ?? ''));
+  return new Map(줄들.flatMap((x) => (글(x) === '' ? [] : [[x.id, 글(x).slice(0, 300)] as const])));
 }
 
 type 이슈읽음 = { 키: string; from: 줄종류; note: string } | { 키: string; 그만: string };
@@ -98,7 +116,7 @@ async function 묶기(서비스: number, 정각: Date, 부르기: 부르기함�
   const pool = await db();
   const 모두 = (
     await pool.query<대기줄>(
-      `SELECT f.id, f.project_id, f.issue_key, f.tc_id, f.env, f.failed_run, f.failure, l.base_url, l.bot_username, l.status_map, l.resolution_map
+      `SELECT f.id, f.project_id, f.issue_key, f.tc_id, f.env, f.failed_run, f.failure, f.held, f.reason, l.base_url, l.bot_username, l.status_map, l.resolution_map
          FROM bts_test_fix f LEFT JOIN bts_link l ON l.project_id = f.project_id
         WHERE f.service_id = $1 AND f.state = 'QUEUED' ORDER BY f.created_at, f.id`,
       [서비스],
@@ -141,12 +159,16 @@ async function 묶기(서비스: number, 정각: Date, 부르기: 부르기함�
     }
     if (묶을.length === 0) return null;
     const 이슈칸 = 읽음.flatMap((i) => ('그만' in i || !묶을.some((m) => m.줄.issue_key === i.키) ? [] : [{ issueKey: i.키, from: i.from, note: i.note }]));
+    const 앞글 = 게임 ? new Map<string, string>() : await 앞묶음글들(손, 서비스, 묶을.map((m) => m.줄));
     const 값 = 게임
       ? { testFix: { auto: true, cases: 묶을.map((m) => ({ runId: m.runId, tcId: m.줄.tc_id, env: m.줄.env, failure: m.줄.failure })), note: '' } }
       : {
           testFix: {
             issues: 이슈칸,
-            cases: 묶을.map((m) => ({ issueKey: m.줄.issue_key, runId: m.runId, tcId: m.줄.tc_id, env: m.줄.env, reqIds: 요구.get(m.줄.tc_id) ?? [] })),
+            cases: 묶을.map((m) => {
+              const prior = 앞글.get(m.줄.id);
+              return { issueKey: m.줄.issue_key, runId: m.runId, tcId: m.줄.tc_id, env: m.줄.env, reqIds: 요구.get(m.줄.tc_id) ?? [], ...(prior === undefined ? {} : { prior }) };
+            }),
           },
         };
     const 이슈수 = 이슈칸.length;

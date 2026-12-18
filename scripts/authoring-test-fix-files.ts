@@ -10,7 +10,7 @@ import type { 기준프로시저 } from './authoring-apply-proc.js';
 import { 사본으로복원 } from './authoring-fix-snapshot.js';
 import { 케이스조각들 } from './authoring-proc-pieces.js';
 import { type 테스트고침요청, 테스트고침줄 } from './authoring-test-fix-request.js';
-import { 고친뒤안돌았나, 다시돌림글, 다시돌림세기, 케이스끝들읽기 } from './authoring-test-fix.js';
+import { 고친뒤안돌았나, 다시돌림글, 다시돌림세기, 케이스고친곳읽기, 케이스끝들읽기 } from './authoring-test-fix.js';
 import { type 돌려보기결과, 돌려보기읽기, 케이스목록읽기 } from './authoring-trials.js';
 
 export interface 묶음판정 {
@@ -127,11 +127,19 @@ export function 파일판정하기(o: {
   const files = [...파일별].map(([path, cs]) => 하나(path, cs));
 
   const 파일끝 = new Map(files.flatMap((f) => f.tcIds.map((t) => [t, f] as const)));
+  // Issue Bunker 묶음은 PR 에서 뺀 파일의 케이스에 해 본 것(고친 곳 · 본 것)을 싣는다. 서버가 제외 이유 뒤에 붙여 두고 다음 묶음에 prior 로 넘긴다 (도메인/BTS §3.12 "테스트 수정 묶음" 2 · 6)
+  const 고친곳 = o.고침.issues === undefined ? undefined : 케이스고친곳읽기(o.자식출력, o.고침.cases, o.비밀);
+  const 해본것 = (t: string, 본것: string | undefined): string =>
+    [...new Set([고친곳?.get(t), 본것].filter((x): x is string => x !== undefined && x !== ''))].join(' · ').slice(0, 300);
   const cases = tcIds.map((t): 케이스끝 => {
     const 적은 = 끝.get(t);
     const f = 파일끝.get(t);
     if (f === undefined) return 적은!; // 시도하지 않은 케이스는 자식이 FLAKY · NOT_FOUND 로 적은 것이다
-    if (f.outcome === 'DROPPED') return { tcId: t, outcome: 'NOT_FOUND', note: 까닭글[f.why!] };
+    if (f.outcome === 'DROPPED' && 고친곳 === undefined) return { tcId: t, outcome: 'NOT_FOUND', note: 까닭글[f.why!] };
+    if (f.outcome === 'DROPPED') {
+      const 해본 = 해본것(t, 적은?.note);
+      return { tcId: t, outcome: 'NOT_FOUND', ...(해본 === '' ? {} : { note: 해본 }) };
+    }
     return { tcId: t, outcome: 적은?.outcome === 'FLAKY' ? 'FLAKY' : 'FIXED', ...(적은?.note === undefined ? {} : { note: 적은.note }) };
   });
   const 든파일 = new Set(files.filter((f) => f.outcome === 'IN_PR').map((f) => f.path));

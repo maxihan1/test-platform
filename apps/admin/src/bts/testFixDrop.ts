@@ -18,6 +18,9 @@ export const 흔들림글 = '수정 전 실행에서 통과해 수정하지 않�
 
 export type 케이스끝 = { 끝: 'IN_PR' } | { 끝: 'FLAKY' } | { 끝: 'FAILED'; 까닭: string };
 
+/** 뺀 파일 케이스의 까닭 — 자식이 남긴 해 본 것을 뒤에 붙인다. 다음 묶음이 prior 로 이어받는다. 이전 에이전트는 note 에 까닭 글을 그대로 실어 그때는 까닭 글만이다 (도메인/BTS §3.12 "테스트 수정 묶음" 4) */
+const 제외까닭 = (글: string, 해본: string | undefined): string => (해본 === undefined || 해본 === '' || 해본 === 글 ? 글 : `${글} — ${해본}`.slice(0, 300));
+
 /**
  * result.testFix 의 files · cases 에서 케이스마다 끝 — 뺀 파일의 케이스는 그 까닭으로 FAILED, 수정 전 통과는 FLAKY, 수정할 곳 없음은 FAILED.
  * 둘 다 없으면 null — 이전 버전 에이전트라 PR 하나를 통째로 본다(지금 규칙). 표에 없는 케이스는 PR 에 든 것으로 본다
@@ -33,8 +36,9 @@ export function 케이스끝들(결과: unknown): Map<string, 케이스끝> | nu
     else if (c.outcome === 'NOT_FOUND') 끝.set(c.tcId, { 끝: 'FAILED', 까닭: c.note === undefined || c.note === '' ? 고칠곳없음 : `${고칠곳없음} — ${c.note}` });
   }
   // 파일 판정이 이긴다 — 뺀 파일의 케이스는 에이전트가 NOT_FOUND 로도 싣지만 까닭은 파일 쪽이 정확하다
+  const 해본 = new Map((케이스 ?? []).map((c) => [c.tcId, c.note]));
   for (const f of 파일.success ? 파일.data : []) {
-    if (f.outcome === 'DROPPED' && f.why !== undefined) for (const t of f.tcIds) if (끝.get(t)?.끝 !== 'FLAKY') 끝.set(t, { 끝: 'FAILED', 까닭: 까닭글[f.why] });
+    if (f.outcome === 'DROPPED' && f.why !== undefined) for (const t of f.tcIds) if (끝.get(t)?.끝 !== 'FLAKY') 끝.set(t, { 끝: 'FAILED', 까닭: 제외까닭(까닭글[f.why], 해본.get(t)) });
   }
   return 끝;
 }

@@ -190,6 +190,30 @@ describe.skipIf(연결 === undefined)('테스트 수정 묶음', () => {
     ]);
   });
 
+  it('케이스마다 앞 묶음 글(prior)을 싣는다 — 다시 넣은 줄은 그 줄의 수정 내용, 새 줄은 같은 케이스 · 대상 서버에서 가장 최근에 FAILED 로 종료된 줄의 까닭', async () => {
+    const 끝난 = (tcId: string, env: string, reason: string, 분전: number) =>
+      pool.query(
+        `INSERT INTO bts_test_fix (project_id, issue_key, service_id, tc_id, env, failed_run, state, reason, updated_at)
+         VALUES ($1, 'DM-0', $2, $3, $4, $5, 'FAILED', $6, now() - make_interval(mins => $7::int))`,
+        [프로젝트, 서비스, tcId, env, 실행, reason, 분전],
+      );
+    await 끝난('XQH-FN-001', 'qa', '시간 안에 수정하지 못했어요 — 앞의 앞 시도', 60);
+    await 끝난('XQH-FN-001', 'qa', '시간 안에 수정하지 못했어요 — 대기 시간을 10초로 늘려 봤어요', 10);
+    await 끝난('XQH-FN-001', 'stage', '다른 대상 서버', 1);
+    await 대기('DM-1', 'XQH-FN-001');
+    await 대기('DM-2', 'XQH-FN-002');
+    await pool.query(`UPDATE bts_test_fix SET held = '{EXPECTED_CHANGED}', reason = '버튼을 새 이름으로 찾게 변경' WHERE service_id = $1 AND tc_id = 'XQH-FN-002' AND state = 'QUEUED'`, [서비스]);
+    await 대기('DM-3', 'XQH-FN-003');
+    const [id] = await 정각묶기(답(), 한시간뒤());
+    const cases = ((await 요청(id!)).params.testFix as { cases: Record<string, unknown>[] }).cases;
+    expect(cases.map((c) => [c.tcId, c.prior])).toEqual([
+      ['XQH-FN-001', '시간 안에 수정하지 못했어요 — 대기 시간을 10초로 늘려 봤어요'],
+      ['XQH-FN-002', '버튼을 새 이름으로 찾게 변경'],
+      ['XQH-FN-003', undefined],
+    ]);
+    expect('prior' in cases[2]!).toBe(false);
+  });
+
   it('열린 작성이 있으면 기다리고, 앞 작성이 끝난 시각보다 늦은 정각에 묶는다', async () => {
     await 대기('DM-1', 'XQH-FN-001');
     const [첫] = await 정각묶기(답(), 한시간뒤());

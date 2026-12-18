@@ -16,7 +16,7 @@ import { 실행전준비 } from './authoring-run3-prep-hold.js';
 import { 앱케이스말, 폰실행 } from './authoring-run3-game.js';
 import { Fail기록말 } from './authoring-run3-plan.js';
 import { 자리기다리기, 자리놓기, 트리지문 } from './authoring-slot.js';
-import { 자리실행표시 } from './authoring-test-fix-budget.js';
+import { 남은예산줄, 자리실행표시 } from './authoring-test-fix-budget.js';
 import { 웹기록머리, 웹제외, 웹제외말, 웹호출기록, 이번웹줄들 } from './authoring-run3-web-fail.js';
 import { 도우미다시쓰기말 } from './authoring-helper-rewrite.js';
 import { 다름읽기, 다름파일 } from './authoring-app-differs.js';
@@ -449,4 +449,7 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
     console.error(`[돌려 보기] 실패 — ${e instanceof Error ? e.message : String(e)}`);
     return 2;
   });
+  // 묶음은 끝에 남은 예산을 알린다. 자식이 2차 수정을 할지 정한다. 뒤에서 도는 몸의 출력은 앞 명령이 옮겨 찍어 몸은 찍지 않는다 (도메인/BTS §3.12 "테스트 수정 묶음" 4)
+  const 남은 = process.env[테스트수정환경] === '1' && !process.argv.includes('--바로') ? 남은예산줄(process.env.AUTHORING_GATE3_DIR) : undefined;
+  if (남은 !== undefined) console.log(남은);
 }
