@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import type { Game } from 'control-cli';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { 값파일이름, 값파일있나, 값파일쓰기, 장면별종류, 넘겨본값다시읽을까, 목록원소상한, 목록읽기, 묶음읽기, 묶음타입, 읽기상한, 종류, 종류표만들기, 종류표읽기 } from './authoring-game-bundles.js';
+import { 값파일이름, 값파일있나, 값파일쓰기, 장면별종류, 넘겨본값다시읽을까, 목록원소상한, 펼침판, 목록읽기, 묶음읽기, 묶음타입, 읽기상한, 종류, 종류표만들기, 종류표읽기 } from './authoring-game-bundles.js';
 
 let 폴더들: string[] = [];
 afterEach(() => {
@@ -217,6 +217,21 @@ describe('값 파일', () => {
     expect(값파일있나(d, 'Ghost')).toBe(true);
     expect(값파일쓰기(d, { ...기록, 칸: { a: 2 } })).toBeNull();
     expect(JSON.parse(readFileSync(join(d, 'game-props', 'Ghost.json'), 'utf8')).칸).toEqual({ a: 1 });
+  });
+
+  it('펼침판이 없는 옛 펼치기에서 칸 없이 읽은 값은 다시 읽어 덮는다 — 12-13 전 엔진 구분이 Unity.BossRoom.* 게임 부품을 엔진으로 빼 BRMO 값 파일 87건 중 86건이 빈 채 남았다. 지금 펼침판에서 칸 없이 읽은 값은 다시 안 읽는다', () => {
+    const d = 새폴더();
+    const 빈 = { 종류: 'ServerCharacter', 장면: 'BossRoom', 읽은때: '2026-12-07T20:52:25.871Z', 출처: '실행 중' as const, 칸: {}, 목록칸: [], 칸없음: true as const };
+    const 읽음 = (): { 칸: Record<string, unknown>; 칸없음?: true; 펼침판?: number } => JSON.parse(readFileSync(join(d, 'game-props', 'ServerCharacter.json'), 'utf8'));
+    expect(값파일쓰기(d, 빈)).toBeNull();
+    expect(넘겨본값다시읽을까(d, 'ServerCharacter', false)).toBe(true);
+    expect(값파일쓰기(d, { 종류: 'ServerCharacter', 장면: 'BossRoom', 읽은때: 't', 출처: '실행 중', 칸: { m_HitPoints: 1000 }, 목록칸: [], 펼침판 })).toBeNull();
+    expect(읽음()).toMatchObject({ 칸: { m_HitPoints: 1000 }, 펼침판 });
+    expect(읽음().칸없음).toBeUndefined();
+
+    const 다른 = 새폴더();
+    expect(값파일쓰기(다른, { ...빈, 펼침판 })).toBeNull();
+    expect(넘겨본값다시읽을까(다른, 'ServerCharacter', false)).toBe(false);
   });
 
   it('치트로 처음 본 값은 보통 판에서 읽은 값이 덮고, 보통 값은 치트 값이 안 덮는다', () => {

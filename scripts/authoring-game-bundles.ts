@@ -192,6 +192,8 @@ export interface 값파일 {
   목록칸: string[];
   /** 펼칠 때 게임 부품에 볼 칸이 하나도 없었다 — 값 줄을 요구하지 않는다(authoring-game-values) */
   칸없음?: true;
+  /** 읽은 펼치기의 판(아래 펼침판) — 없으면 1(옛 펼치기) */
+  펼침판?: number;
   /** 값을 바꾸는 치트로 본 값이다 — 근거로 안 센다 */
   치트?: true;
   /** 웨이브 넘기기(authoring-game-info)로 진행만 넘겨 본 값이거나, 함수 부르기 · 웨이브 넘기기 뒤 같은 판에서 본 값이다(authoring-game-cheat-mark 진행만덧) — 쓴 call 과 함께 남긴다. 데이터 값은 안 바뀌어 정적 데이터 칸은 근거가 되고, 승패 근거로는 안 쓴다 */
@@ -209,32 +211,39 @@ export function 값파일이름(종류: string): string {
   return `${글자 === 종류 ? 글자 : `${글자}-${createHash('sha1').update(종류).digest('hex').slice(0, 6)}`}.json`;
 }
 
+/**
+ * 펼치기가 게임 부품을 가르는 방식의 판 — 바꾸면 하나 올린다. 옛 판에서 칸 없이 읽은 값 파일은 다시 읽는다.
+ * 2: 12-13 엔진 부품을 엔진별 형태로 구분(그 전에는 Unity. 접두사가 Unity.BossRoom.* 게임 부품까지 빼 BRMO 값 파일 87건 중 86건이 빈 채 남았다)
+ */
+export const 펼침판 = 2;
+
 export const 값파일있나 = (자료: string, 종류: string): boolean => existsSync(join(자료, 게임자리.값파일, 값파일이름(종류)));
 
 const 값파일글상한 = 2_000_000;
 
 /** 그 종류의 값 파일에 붙은 표시 */
-const 표시읽기 = (자료: string, 종류: string): { 치트: boolean; 진행만: boolean; 꺼진채: boolean } => {
+const 표시읽기 = (자료: string, 종류: string): { 치트: boolean; 진행만: boolean; 꺼진채: boolean; 옛빈것: boolean } => {
   try {
-    const x = JSON.parse(안전히읽기(join(자료, 게임자리.값파일), 값파일이름(종류), 값파일글상한) ?? 'null') as { 치트?: unknown; 진행만?: unknown; 꺼진채?: unknown } | null;
-    return { 치트: x?.치트 === true, 진행만: x?.진행만 === true, 꺼진채: x?.꺼진채 === true };
+    const x = JSON.parse(안전히읽기(join(자료, 게임자리.값파일), 값파일이름(종류), 값파일글상한) ?? 'null') as { 치트?: unknown; 진행만?: unknown; 꺼진채?: unknown; 칸없음?: unknown; 펼침판?: unknown } | null;
+    return { 치트: x?.치트 === true, 진행만: x?.진행만 === true, 꺼진채: x?.꺼진채 === true, 옛빈것: x?.칸없음 === true && (typeof x.펼침판 === 'number' ? x.펼침판 : 1) < 펼침판 };
   } catch {
-    return { 치트: false, 진행만: false, 꺼진채: false };
+    return { 치트: false, 진행만: false, 꺼진채: false, 옛빈것: false };
   }
 };
 
 /**
  * 이미 있는 값 파일을 다시 읽어 덮을까 — 치트 값은 웨이브 넘기기 · 보통 판 읽기가 덮고(옛 정보 모으기는 웨이브 넘기기에도 치트를 달았다),
  * 웨이브 넘기기 값은 보통 판 읽기가 덮는다(살아 있는 칸도 근거가 된다). 풀에서 꺼진 채 읽은 값은 켜진 채 읽은 값이면 웨이브 넘기기 중이어도 덮는다 —
- * 케이스는 켜진 인스턴스만 읽어서, 켜진 채 읽은 판의 만든길이 있어야 같은 길로 읽힌다(2026-12-03 #16145 레벨 2~5 식물)
+ * 케이스는 켜진 인스턴스만 읽어서, 켜진 채 읽은 판의 만든길이 있어야 같은 길로 읽힌다(2026-12-03 #16145 레벨 2~5 식물).
+ * 옛 펼침판에서 칸 없이 읽은 값은 언제든 다시 읽는다 — 첫 읽기가 정본이라 빈 채로 영영 남는다(#1472)
  */
 export const 넘겨본값다시읽을까 = (자료: string, 종류: string, 넘기는중: boolean, 꺼진채읽기 = false): boolean => {
   const x = 표시읽기(자료, 종류);
-  return x.치트 || (!넘기는중 && x.진행만) || (!꺼진채읽기 && x.꺼진채);
+  return x.치트 || x.옛빈것 || (!넘기는중 && x.진행만) || (!꺼진채읽기 && x.꺼진채);
 };
 
 /**
- * 값 파일을 쓴다 — 이미 있으면 안 덮는다(첫 읽기가 정본). 다만 치트 값 위에는 웨이브 넘기기 · 보통 판의 값이, 웨이브 넘기기 값 위에는 보통 판의 값이 덮는다.
+ * 값 파일을 쓴다 — 이미 있으면 안 덮는다(첫 읽기가 정본). 다만 치트 값 위에는 웨이브 넘기기 · 보통 판의 값이, 웨이브 넘기기 값 위에는 보통 판의 값이, 옛 펼침판의 빈 값 위에는 치트 밖 값이 덮는다.
  * 못 써도 던지지 않고 까닭을 돌려준다
  */
 export function 값파일쓰기(자료: string, 기록: 값파일, 가릴것: (글: string) => string = (글) => 글): string | null {
