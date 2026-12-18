@@ -37,6 +37,8 @@ export function 이번기록들(자료: string): Set<string> {
   const 표시 = lstatSync(join(자료, 게임자리.케이스시작), { throwIfNoEntry: false });
   const 뒤 = 표시?.isFile() === true ? 표시.mtimeMs : 0;
   const 폴더 = join(자료, 게임자리.조작기록);
+  // 앞 작성에서 이어받은 기록은 표시가 없어도 이번 기록이 아니다. 같은 요구사항 줄에서만 따로 받는다(authoring-held-carry)
+  const 넘긴 = 넘긴근거들(자료);
   let 이름들: string[];
   try {
     이름들 = readdirSync(폴더);
@@ -46,7 +48,7 @@ export function 이번기록들(자료: string): Set<string> {
   return new Set(
     이름들.filter((x) => /^\d{17}-.+\.json$/.test(x) && !/-지켜보기\.json$/.test(x)).filter((x) => {
       const 정보 = lstatSync(join(폴더, x), { throwIfNoEntry: false });
-      return 정보?.isFile() === true && 정보.mtimeMs >= 뒤;
+      return 정보?.isFile() === true && 정보.mtimeMs >= 뒤 && !넘긴.has(x);
     }),
   );
 }

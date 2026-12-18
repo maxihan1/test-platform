@@ -7,7 +7,7 @@ import { 앱맞대기자리, 이번기록들 as 앱이번기록들 } from './aut
 import { 앱배움자리 } from './authoring-app-learned.js';
 import { 이번기록들 as 게임이번기록들 } from './authoring-check-game-held.js';
 import { 기획서해시, 바탕에서읽기, 바탕에쓰기 } from './authoring-diff-carry.js';
-import { 새파일 } from './authoring-game-carry.js';
+import { 새파일, 파일상한 } from './authoring-game-carry.js';
 import { 게임자리 } from './authoring-game.js';
 import { 넘긴근거이름, 요구번호, 이어받은기록 } from './authoring-held-carried.js';
 import { 표읽기 } from './authoring-md-table.js';
@@ -45,7 +45,6 @@ export interface 근거넘김 {
 
 const 저장폴더 = 'held-evidence';
 const 저장상한 = 16_000_000;
-const 기록상한 = 1_000_000;
 const 사유상한 = 500;
 // 기록 이름은 자식이 쓴 줄에서 온다. 경로 글자가 든 이름은 받지 않는다(기록 폴더 밖을 못 가리키게)
 const 기록꼴 = /\d{17}-[^\s)·,/\\]+?\.json/g;
@@ -97,27 +96,38 @@ export function 넘길근거들(n: 근거넘김, 이번: ReadonlySet<string>, �
   for (const x of n.이어받은) for (const r of x.기록) 넘긴.set(r.이름, new Set([...(넘긴.get(r.이름) ?? []), ...x.요구]));
   const 기록폴더 = join(n.자료, n.기록자리);
   const 목록: 넘긴근거[] = [];
-  const 보류요구 = new Set<string>();
+  // 케이스 목록에 나온 요구사항. 이어받은 근거는 그 요구사항 줄이 목록에 아예 없을 때만(중간에 중단 · 아직 안 다룸) 그대로 넘긴다.
+  // 보류 줄을 다시 적었으면 아래에서 다시 정하고, 보류가 아닌 줄로 변경됐으면 그 근거는 더 쓰지 않는다
+  const 표요구 = new Set(줄들.flatMap((줄) => (줄['출처'] ?? '').match(요구번호) ?? []));
   for (const 줄 of 줄들) {
     const 출처 = 줄['출처'] ?? '';
     const 까닭 = /보류 — (.+)$/.exec(출처)?.[1];
     if (까닭 === undefined) continue;
     const 요구 = [...new Set(출처.match(요구번호) ?? [])].sort();
-    for (const r of 요구) 보류요구.add(r);
     const 기획서 = 기획서해시(요구, n.문장);
     if (기획서 === null || !/해 본 것:/.test(까닭) || !폴더인가(기록폴더)) continue;
     const 받는 = 이어받은기록(넘긴, 출처);
     const 기록 = [...new Set([...까닭.matchAll(기록꼴)].map((m) => m[0]))]
       .filter((이름) => 이번.has(이름) || 받는.has(이름))
       .flatMap((이름) => {
-        const 글 = 안전히읽기(기록폴더, 이름, 기록상한);
+        // 판 기록은 게임 파일 이어받기와 같은 상한(2MB)까지 넘긴다
+        const 글 = 안전히읽기(기록폴더, 이름, 파일상한);
+        if (글 === null) console.error(`[작성] 보류 근거 기록을 못 읽어 다음 작성에 넘기지 않는다(없음 · 링크 · 2MB 넘음): ${이름}`);
         return 글 === null || 계정섞였나([글], 비밀) ? [] : [{ 이름, 글 }];
       });
     if (기록.length > 0) 목록.push({ 요구, 기획서, 빌드: n.빌드, 사유: 가리기(까닭, 비밀).slice(0, 사유상한), 기록 });
   }
-  목록.push(...n.이어받은.filter((x) => !x.요구.some((r) => 보류요구.has(r))));
-  while (목록.length > 0 && JSON.stringify(목록).length > 저장상한) 목록.pop();
-  return 목록;
+  목록.push(...n.이어받은.filter((x) => !x.요구.some((r) => 표요구.has(r))));
+  return 바이트상한까지(목록, 저장상한);
+}
+
+/** JSON 으로 쓴 크기(UTF-8 바이트)가 상한 안에 들 때까지 뒤에서부터 뺀다. 읽는 쪽(안전히읽기)이 바이트로 재고, 한글은 글자당 3바이트라서다 */
+export function 바이트상한까지<T>(목록: readonly T[], 상한: number): T[] {
+  const 크기 = 목록.map((x) => Buffer.byteLength(JSON.stringify(x)) + 1);
+  let 합 = 1 + 크기.reduce((a, b) => a + b, 0);
+  let 끝 = 목록.length;
+  while (끝 > 0 && 합 > 상한) 합 -= 크기[--끝] ?? 0;
+  return 목록.slice(0, 끝);
 }
 
 /** run.ts 가 자식을 띄우기 전에 부른다. 빌드 번호를 모르면 같은지 볼 수 없어 받지도 넘기지도 않는다. 실패해도 작성은 간다 */

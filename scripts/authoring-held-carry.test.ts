@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { 넘긴근거들, 넘긴근거이름 } from './authoring-held-carried.js';
-import { 근거넘기기, 근거이어받기, 넘긴근거읽기 } from './authoring-held-carry.js';
+import { 근거넘기기, 근거이어받기, 넘긴근거읽기, 바이트상한까지 } from './authoring-held-carry.js';
 
 let 자리들: string[] = [];
 afterEach(() => {
@@ -76,19 +76,41 @@ describe('보류 근거 이어받기', () => {
     expect(넘긴근거읽기(바탕, 'CAT')).toEqual([]);
   });
 
-  it('이어받은 근거는 이번 작성이 그 요구사항의 보류 줄을 다시 적었을 때만 다시 정하고, 보류 줄이 없으면(중간에 중단 · 일반 케이스만 씀) 그대로 넘긴다', () => {
-    const 바탕 = 새자리();
-    const 앞 = 작성([`CAT-REQ-001 · 보류 — 둘이 판에 못 들어감(해 본 것: ${판})`], { [판]: '{}' });
-    근거넘기기(근거이어받기(재료(바탕, 앞), null).넘김, () => ({ 이번: new Set([판]), 비밀: [] }));
-    const 넘겨보기 = (출처들: string[]) => {
+  it('이어받은 근거는 케이스 목록에 그 요구사항 줄이 없을 때만 그대로 넘기고, 보류 줄을 다시 적었으면 다시 정하고, 보류가 아닌 줄로 변경됐으면 넘기지 않는다', () => {
+    const 처음 = (): string => {
+      const 바탕 = 새자리();
+      const 앞 = 작성([`CAT-REQ-001 · 보류 — 둘이 판에 못 들어감(해 본 것: ${판})`], { [판]: '{}' });
+      근거넘기기(근거이어받기(재료(바탕, 앞), null).넘김, () => ({ 이번: new Set([판]), 비밀: [] }));
+      return 바탕;
+    };
+    const 넘겨보기 = (바탕: string, 출처들: string[]) => {
       const w = 작성(출처들);
       근거넘기기(근거이어받기(재료(바탕, w), null).넘김, () => ({ 이번: new Set(), 비밀: [] }));
       return 넘긴근거읽기(바탕, 'CAT').map((x) => x.요구.join());
     };
-    expect(넘겨보기([])).toEqual(['CAT-REQ-001']);
-    expect(넘겨보기(['CAT-REQ-001 · 기획서'])).toEqual(['CAT-REQ-001']);
-    expect(넘겨보기([`CAT-REQ-001 · 보류 — 둘이 판에 못 들어감(해 본 것: ${판} · 앞 작성 기록)`])).toEqual(['CAT-REQ-001']);
-    expect(넘겨보기(['CAT-REQ-001 · 보류 — 다른 이유(해 본 것: 20261204000000009-배울때.json)'])).toEqual([]);
+    const 바탕 = 처음();
+    expect(넘겨보기(바탕, [])).toEqual(['CAT-REQ-001']);
+    expect(넘겨보기(바탕, ['CAT-REQ-002 · 기획서'])).toEqual(['CAT-REQ-001']);
+    expect(넘겨보기(바탕, [`CAT-REQ-001 · 보류 — 둘이 판에 못 들어감(해 본 것: ${판} · 앞 작성 기록)`])).toEqual(['CAT-REQ-001']);
+    expect(넘겨보기(바탕, ['CAT-REQ-001 · 기획서'])).toEqual([]);
+    expect(넘겨보기(처음(), ['CAT-REQ-001 · 보류 — 다른 이유(해 본 것: 20261204000000009-배울때.json)'])).toEqual([]);
+  });
+
+  it('1MB 를 넘는 판 기록도 게임 파일 이어받기 상한(2MB)까지는 넘긴다', () => {
+    const 바탕 = 새자리();
+    const 긴 = '20261204000000005-긴판.json';
+    const 앞 = 작성([`CAT-REQ-001 · 보류 — 둘이 판에 못 들어감(해 본 것: ${긴})`], { [긴]: `{"t":"${'1'.repeat(1_500_000)}"}` });
+    근거넘기기(근거이어받기(재료(바탕, 앞), null).넘김, () => ({ 이번: new Set([긴]), 비밀: [] }));
+    expect(넘긴근거읽기(바탕, 'CAT').map((x) => x.기록.map((r) => r.이름))).toEqual([[긴]]);
+  });
+
+  it('저장 크기는 UTF-8 바이트로 재서 상한을 넘으면 뒤쪽 근거부터 뺀다', () => {
+    const 근거 = (n: number) => ({ 요구: [`CAT-REQ-00${String(n)}`], 기획서: 'h', 빌드: '59', 사유: '가'.repeat(100), 기록: [] });
+    const 목록 = [근거(1), 근거(2), 근거(3)];
+    const 하나 = Buffer.byteLength(JSON.stringify(근거(1)));
+    expect(JSON.stringify(목록).length).toBeLessThanOrEqual(2 * 하나 + 3);
+    expect(바이트상한까지(목록, 2 * 하나 + 3)).toEqual([근거(1), 근거(2)]);
+    expect(바이트상한까지(목록, 3 * 하나 + 4)).toEqual(목록);
   });
 
   it('같은 이름의 기록이 이미 있으면(이어하기) 그대로 둔다', () => {
