@@ -1,55 +1,145 @@
 /* [PRD 관리 › 기능 그래프] 화면 (도메인/작성 §3.6 "기능 그래프" · 2026-12-18). 색은 토큰만 쓴다.
-   그래프라 대표색을 쓰지 않는다 — 마디는 파란 단계, 판정은 판정 색이다 (DESIGN.md 원칙 1) */
+   그래프라 대표색을 쓰지 않는다 — 애플리케이션 · 기능 묶음 마디는 파란 단계, 요구사항 · 케이스 마디는 판정 색이다 (DESIGN.md 원칙 1).
+   마디는 옅게 채우고 테두리로 구분한다. 자리와 움직임은 prdGraphForce.ts 가 계산해 PrdGraph.tsx 가 바로 적는다 */
 
 .pg-panel {
-  display: flex;
-  flex-direction: column;
+  position: relative;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 8px;
   overflow: hidden;
 }
 
-.pg-bar {
+/* 범례는 그림 위에 떠 있다 — 그림이 화면을 다 쓰고, 범례 아래로 마디가 지나가도 글자가 읽힌다 */
+.pg-legend {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--line);
-  font-size: 12.5px;
-  color: var(--ink-muted);
+  gap: 4px 12px;
+  max-width: calc(100% - 220px);
+  padding: 7px 11px;
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  font-size: 11.5px;
+  color: var(--ink);
 }
 
-.pg-legend,
-.pg-legend span,
-.pg-tools {
+.pg-legend > span {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  white-space: nowrap;
 }
 
-.pg-legend {
-  flex-wrap: wrap;
-  gap: 6px 14px;
+.pg-sep {
+  align-self: stretch;
+  width: 1px;
+  background: var(--line-2);
 }
 
-.pg-legend svg {
+.pg-dot {
   flex: none;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--ink-faint);
+  border-radius: 50%;
+  background: var(--panel);
+}
+
+.pg-dot.app {
+  width: 12px;
+  height: 12px;
+  border-width: 2px;
+}
+
+.pg-dot.app,
+.pg-dot.feature {
+  border-color: var(--blue-1);
+  background: var(--blue-soft);
+}
+
+.pg-dot.case {
+  width: 7px;
+  height: 7px;
+}
+
+.pg-dot.v-pass {
+  border-color: var(--pass);
+  background: var(--pass);
+}
+
+.pg-dot.v-fail {
+  border-color: var(--fail);
+  border-radius: 2px;
+  background: var(--fail);
+}
+
+.pg-dot.v-na {
+  border-color: var(--na);
+}
+
+.pg-dot.v-none {
+  border-style: dashed;
+  border-color: var(--ink-faint);
+}
+
+.pg-all {
+  padding: 2px 8px;
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pg-all:hover {
+  background: var(--well);
+  color: var(--ink);
 }
 
 .pg-hint {
-  margin-left: auto;
   color: var(--ink-faint);
 }
 
-/* 판 높이는 창을 따른다 — 그림이 화면 머리 아래 남는 자리를 다 쓴다 */
+.pg-tools {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: inline-flex;
+  gap: 6px;
+}
+
+/* 버튼 뒤로 그림이 비치면 글자가 안 읽힌다 */
+.pg-tools .btn {
+  background: var(--panel);
+}
+
+.pg-how {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  z-index: 1;
+  font-size: 11.5px;
+  pointer-events: none;
+}
+
+/* 그림 높이는 창을 따른다 — 화면 헤더 아래 남는 자리를 다 쓴다 */
 .pg-svg {
   display: block;
   width: 100%;
-  height: clamp(420px, calc(100vh - 190px), 1100px);
+  height: clamp(420px, calc(100vh - 150px), 1100px);
   cursor: grab;
-  /* 끄는 동안 화면이 같이 밀리거나 글자가 골라지지 않게 한다 */
+  /* 끄는 동안 화면이 같이 밀리거나 글자가 선택되지 않게 한다 */
   touch-action: none;
   user-select: none;
 }
@@ -70,6 +160,11 @@
   stroke-width: 1;
 }
 
+/* 케이스로 가는 선은 점선이다 — 요구사항까지가 기획이고 그 아래는 그것을 확인하는 테스트다 */
+.pg-edge.dash {
+  stroke-dasharray: 4 3;
+}
+
 .pg-node circle,
 .pg-node rect {
   stroke-width: 1.5;
@@ -80,53 +175,49 @@
   cursor: pointer;
 }
 
-.pg-node.app circle {
-  fill: var(--blue-soft);
-  stroke: var(--blue-1);
-  stroke-width: 3;
-}
-
-.pg-node.app text {
-  fill: var(--blue-1);
-  font-size: 12px;
-  font-weight: 600;
-}
-
+.pg-node.app circle,
 .pg-node.feature circle {
   fill: var(--blue-soft);
   stroke: var(--blue-1);
   stroke-width: 2;
 }
 
-/* 펼친 묶음은 채운다 — 어느 묶음이 열려 있는지 멀리서도 보인다 */
-.pg-node.feature[aria-expanded='true'] circle {
-  fill: var(--blue-1);
+.pg-node.app circle {
+  stroke-width: 3;
 }
 
-.pg-count {
-  fill: var(--blue-1);
-  font-size: 10px;
-  font-weight: 600;
-}
-
-.pg-label {
+/* 원 안의 글자 — 애플리케이션 이름, 기능 묶음을 펼치면 나올 마디 수. 옅은 파랑 위라 파란 글자는 명암비가 모자란다 */
+.pg-in {
   fill: var(--ink);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.pg-node.app .pg-in {
   font-size: 12px;
 }
 
-.pg-node.req .pg-label,
-.pg-node.case .pg-label {
+/* 라벨 둘레를 바탕색으로 감싼다 — 선이 글자 뒤를 지나가도 읽힌다 */
+.pg-label {
   fill: var(--ink-muted);
-  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 10px;
+  font-size: 11px;
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.pg-node.feature .pg-label {
+  fill: var(--blue-1);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .pg-fail {
   fill: var(--fail-text);
-  font-weight: 600;
 }
 
-/* 판정 — Fail 은 모양도 네모다(PrdGraph.tsx). 색만으로 말하지 않는다 */
+/* 판정 — 요구사항 · 케이스 마디의 색이다. 색만으로 말하지 않는다 — Pass 는 꽉 찬 동그라미, Fail 은 꽉 찬 네모(PrdGraph.tsx), Not tested 는 빈 동그라미, 미작성은 점선이다 */
 .pg-node.v-pass :is(circle, rect) {
   fill: var(--pass);
   stroke: var(--pass);
@@ -151,22 +242,45 @@
 
 /* 실행 보기 권한이 없어 판정을 못 읽었다 — 판정 색을 쓰지 않는다 */
 .pg-node.v-unknown :is(circle, rect) {
-  fill: var(--blue-3);
+  fill: var(--blue-soft);
   stroke: var(--blue-2);
 }
 
-/* 마우스를 올린 가지만 남기고 나머지를 흐린다 — 선이 수백 개여도 어느 묶음 · 요구사항의 것인지 따라갈 수 있다 */
-.pg-branch,
-.pg-twig {
+/* 케이스 라벨은 판정 색을 따른다 — 이름을 읽으면서 결과도 같이 본다 */
+.pg-node.case.v-pass .pg-label {
+  fill: var(--pass-text);
+}
+
+.pg-node.case.v-fail .pg-label {
+  fill: var(--fail-text);
+  font-weight: 600;
+}
+
+.pg-node.case.v-na .pg-label {
+  fill: var(--na-text);
+}
+
+/* 새로 나온 마디는 부모 자리에서 퍼지며 나타난다 */
+.pg-node,
+.pg-edge {
+  animation: pg-appear var(--t3) var(--ease);
   transition: opacity var(--t1);
 }
 
-.pg-tree:has(.pg-branch:hover) .pg-branch:not(:hover) {
-  opacity: 0.25;
+@keyframes pg-appear {
+  from {
+    opacity: 0;
+  }
 }
 
-.pg-branch:has(.pg-twig:hover) .pg-twig:not(:hover) {
-  opacity: 0.35;
+/* 가리킨 마디와 이어진 것만 남기고 나머지를 흐린다 — 선이 수백 건이어도 어느 묶음 · 요구사항의 것인지 따라갈 수 있다 */
+.pg-hover .pg-node:not(.on),
+.pg-hover .pg-edge:not(.on) {
+  opacity: 0.16;
+}
+
+.pg-hover .pg-edge.on {
+  stroke: var(--blue-1);
 }
 
 /* 브라우저 기본 테두리는 라벨까지 감싼 네모라 그림을 가린다 — 끄고 마디 테두리를 굵게 한다 */
