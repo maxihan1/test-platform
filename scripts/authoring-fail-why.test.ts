@@ -165,9 +165,19 @@ describe('Fail 줄 밑에 붙는 다른 디바이스 파일 (작성 §3.6 "검�
       { 파일: 'g/A.spec.ts', tcId: null, 수정: 0, 오류: 'x', 기록: 'a.json', 같이: ['g/B.spec.ts'] },
       { 파일: 'g/C.spec.ts', tcId: 'A-1', 수정: 0, 오류: 'y', 기록: 'c.json', 같이: ['g/D.spec.ts'] },
     ]);
-    expect(같이([앞, 고장], Fail찾기([앞, 고장], 0, null, 'x')!, null)).toBeUndefined();
-    expect(같이([앞], Fail찾기([앞], 0, null, 'x')!, null)).toEqual(['g/B.spec.ts']);
-    expect(같이([케이스], Fail찾기([케이스], 0, 'A-1', 'y')!, 'A-1')).toEqual(['g/D.spec.ts']);
+    expect(같이('g/A.spec.ts', [앞, 고장], Fail찾기([앞, 고장], 0, null, 'x')!, null)).toBeUndefined();
+    expect(같이('g/A.spec.ts', [앞], Fail찾기([앞], 0, null, 'x')!, null)).toEqual(['g/B.spec.ts']);
+    expect(같이('g/C.spec.ts', [케이스], Fail찾기([케이스], 0, 'A-1', 'y')!, 'A-1')).toEqual(['g/D.spec.ts']);
+  });
+
+  it('한 실행이 파일 여럿을 같이 실행해 기록 이름이 같아도 그 파일의 Fail 줄 것만 붙인다', () => {
+    const 판: 돌린판 = { 기록: 'a.json', 시작: 100, 느림: false, 끝: false, 상태들: ['unexpected'], 시간들: [10], 오류: 'x' };
+    const 같이 = 같이찾기([
+      { 파일: 'g/A.spec.ts', tcId: null, 수정: 0, 오류: 'x', 기록: 'a.json', 같이: ['g/X.spec.ts'] },
+      { 파일: 'g/B.spec.ts', tcId: null, 수정: 0, 오류: 'x', 기록: 'a.json', 같이: ['g/Y.spec.ts'] },
+    ]);
+    expect(같이('g/A.spec.ts', [판], Fail찾기([판], 0, null, 'x')!, null)).toEqual(['g/X.spec.ts']);
+    expect(같이('g/B.spec.ts', [판], Fail찾기([판], 0, null, 'x')!, null)).toEqual(['g/Y.spec.ts']);
   });
 });
 

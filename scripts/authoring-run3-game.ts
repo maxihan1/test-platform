@@ -201,7 +201,7 @@ function 폰결과(c: 폰계획됨 & 돈묶음 & { 고장: boolean }): number {
     const f = Fail(이름, 남은 === 0 ? 수정뒤 : () => 시작);
     if (f === undefined) return null;
     const [파일 = '', tcId = null] = 이름.split(' ');
-    const 다른 = 같이(순서뺀판들.get(파일), f, tcId);
+    const 다른 = 같이(파일, 순서뺀판들.get(파일), f, tcId);
     return `${이유말(갈래, f, tcId, 트리, 명령)}${다른 === undefined ? '' : ` · ${같이말(다른)}`}`;
   };
   for (const 말 of 판정말들(빨강, 폰차이, 계정차이, (x) => (pc ? 패드자리이름(x) : 폰이름(팜목록, x)), 밑줄)) console.log(말);

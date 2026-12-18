@@ -109,13 +109,14 @@ export const 같이말 = (파일들: readonly string[]): string => `그때 다�
 
 /**
  * Fail찾기가 고른 Fail 이 든 실행의 Fail 줄에서 그때 다른 디바이스에서 실행하던 파일을 찾는다. 파일 · 케이스 이름만으로 찾으면 이유는 이번 실행, 파일은 앞 실행 것이 붙는다.
- * 고장 내 보기처럼 Fail 줄을 남기지 않은 실행이면 없다
+ * 고장 내 보기처럼 Fail 줄을 남기지 않은 실행이면 없다. 한 실행이 파일 여럿을 같이 실행하면 기록 이름이 같아 파일 이름도 키에 넣는다
  */
-export function 같이찾기(줄들: readonly 빨강줄[]): (판들: readonly 돌린판[] | undefined, f: Fail판, tcId: string | null) => string[] | undefined {
-  const 같이 = new Map(줄들.flatMap((x) => (x.같이 === undefined ? [] : [[`${x.기록}\0${x.tcId ?? ''}`, x.같이] as const])));
-  return (판들, f, tcId) => {
+export function 같이찾기(줄들: readonly 빨강줄[]): (파일: string, 판들: readonly 돌린판[] | undefined, f: Fail판, tcId: string | null) => string[] | undefined {
+  const 키 = (파일: string, 기록: string | undefined, tcId: string | null | undefined) => `${파일}\0${기록}\0${tcId ?? ''}`;
+  const 같이 = new Map(줄들.flatMap((x) => (x.같이 === undefined ? [] : [[키(x.파일, x.기록, x.tcId), x.같이] as const])));
+  return (파일, 판들, f, tcId) => {
     const 판 = 판들?.find((p) => p === f || p.케이스들?.some((k) => k === f));
-    return 판 === undefined ? undefined : 같이.get(`${판.기록}\0${tcId ?? ''}`);
+    return 판 === undefined ? undefined : 같이.get(키(파일, 판.기록, tcId));
   };
 }
 
