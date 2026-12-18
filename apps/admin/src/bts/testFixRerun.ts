@@ -146,9 +146,11 @@ export async function 걸기(줄: 줄, 부르기: 부르기함수): Promise<void
   );
   const 줄들 = (await Promise.all(차지.rows.map((x) => (x.id === 줄.id ? 줄 : 줄읽기(x.id))))).filter((x): x is 줄 => x !== undefined).sort((a, b) => Number(a.id) - Number(b.id));
   const 재료들 = await Promise.all(줄들.map(실행재료));
-  const 걸줄 = 줄들.filter((_, i) => 재료들[i] !== null);
   for (const x of 줄들.filter((_, i) => 재료들[i] === null)) await 되돌리기(x, '처음 실패한 실행이 삭제돼 다시 실행하지 못했어요');
-  const 있는 = 재료들.filter((r): r is 실행재료 => r !== null);
+  // 되돌리기는 같은 이슈의 진행 중인 줄을 그만두게 한다. 함께 차지한 줄도 그만둬졌을 수 있어 다시 읽고 아직 RERUNNING 인 줄만 건다
+  const 남은 = new Set((await Promise.all(줄들.map((x) => 줄읽기(x.id)))).flatMap((x) => (x?.state === 'RERUNNING' ? [x.id] : [])));
+  const 걸줄 = 줄들.filter((x, i) => 재료들[i] !== null && 남은.has(x.id));
+  const 있는 = 재료들.filter((r, i): r is 실행재료 => r !== null && 남은.has(줄들[i]!.id));
   if (있는.length === 0) return;
   const 재료: 실행재료 = {
     items: 있는.flatMap((r) => r.items),
@@ -165,7 +167,7 @@ export async function 걸기(줄: 줄, 부르기: 부르기함수): Promise<void
     // 실행 쪽이 bts 를 가져오므로(실행 끝 실패 등록) 부를 때 가져온다
     const { createRun } = await import('../execution/store.js');
     const { dispatch } = await import('../execution/dispatcher.js');
-    const { 누가, 이름 } = BTS요청자(키들.length > 1 ? `${키들[0]!} 외 ${String(키들.length - 1)}건` : 이슈);
+    const { 누가, 이름 } = BTS요청자(키들.length > 1 ? `${키들[0]!} 외 ${String(키들.length - 1)}건` : (키들[0] ?? 이슈));
     const 실행 = await createRun({ origin: 'MANUAL', env: 줄.env, triggeredBy: 누가, triggeredByName: 이름, ...재료 });
     // 분배 전에 적는다 — 실행 끝 실패 등록이 이 실행을 건너뛰고(failReport.ts) 끝 판정이 이 줄을 찾게
     await pool.query('UPDATE bts_test_fix SET rerun_id = $2, updated_at = now() WHERE id = ANY($1::bigint[])', [걸줄.map((x) => x.id), 실행.runId]);
