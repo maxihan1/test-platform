@@ -8,7 +8,7 @@ import { Game, type Link } from 'control-cli';
 
 import { 환경비밀번호들 } from './authoring-accounts.js';
 import { 게임자료환경 } from './authoring-check-game.js';
-import { type 묶음읽음, type 종류표, 값파일있나, 값파일쓰기, 넘겨본값다시읽을까, 장면별종류, 종류, 목록읽기, 묶음읽기, 묶음타입, 종류표읽기 } from './authoring-game-bundles.js';
+import { type 묶음읽음, type 종류표, 값파일있나, 값파일쓰기, 넘겨본값다시읽을까, 장면별종류, 종류, 목록읽기, 묶음읽기, 묶음타입, 종류표읽기, 펼침판 } from './authoring-game-bundles.js';
 import { 값파일기록들 } from './authoring-learn-check.js';
 import { 진행만덧 } from './authoring-game-cheat-mark.js';
 import { 만든길 } from './authoring-game-made-path.js';
@@ -184,7 +184,7 @@ export async function 펼쳐남기기(game: Game, 주소: string, 이름: string
   const { 자료 } = 값파일정보;
   const r = await 펼쳐읽기(game, 주소, 이름, 종류표읽기(자료), 값파일정보.그침인가);
   if (자료 === undefined) return r.글;
-  const 못씀 = 값파일쓰기(자료, { 종류: 값파일정보.종류, 장면: 값파일정보.장면, 읽은때: new Date().toISOString(), 출처: '실행 중', 칸: r.값, 목록칸: r.목록칸, ...(r.칸없음 ? { 칸없음: true as const } : {}), ...값파일정보.덧, ...(값파일정보.꺼진채 ? { 꺼진채: true as const } : {}), 만든길: 만든길(자료, 값파일정보.장면, 값파일정보.부름) }, 비밀가리개());
+  const 못씀 = 값파일쓰기(자료, { 종류: 값파일정보.종류, 장면: 값파일정보.장면, 읽은때: new Date().toISOString(), 출처: '실행 중', 칸: r.값, 목록칸: r.목록칸, ...(r.칸없음 ? { 칸없음: true as const } : {}), 펼침판, ...값파일정보.덧, ...(값파일정보.꺼진채 ? { 꺼진채: true as const } : {}), 만든길: 만든길(자료, 값파일정보.장면, 값파일정보.부름) }, 비밀가리개());
   return 못씀 === null ? r.글 : [...r.글, `값 파일을 못 썼다: ${못씀}`];
 }
 

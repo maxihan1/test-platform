@@ -1,6 +1,6 @@
 // fun QA 시뮬 흐름 — 선택 읽기 · 팀 조합 수 · 입력 검사 · 엔진 건강 검사 · 결과 · 기준선 검사 · 리포트 형태를 작은 가짜 맵으로 본다 (도메인/게임-플레이 "fun QA 작성" · 결정 47)
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -130,6 +130,41 @@ describe('엔진 건강 검사', () => {
     const d = 자료만들기();
     expect(엔진걸림(d, 설계본(), { maps: [맵], players: [1, 2] }).join('\n')).toContain('캐릭터(번호) 함수가 없다');
     expect(엔진걸림(d, 설계본(), { maps: [맵], players: [1] })).toEqual([]);
+  });
+});
+
+/** 가짜 맵의 시뮬 입력에 값을 덧쓰고, 덧맵이 있으면 그 곳의 STAGE 줄(data.맵)을 게임 지도에 적는다 */
+const 바꾼자료 = (입력덧: Record<string, unknown>, 덧맵?: Record<string, unknown>): string => {
+  const d = 자료만들기();
+  const 경로 = join(d, 'game-calc', 'm.json');
+  writeFileSync(경로, JSON.stringify({ ...JSON.parse(readFileSync(경로, 'utf8')), ...입력덧 }));
+  if (덧맵 !== undefined) {
+    writeFileSync(join(d, 'game-map.txt'), '');
+    writeFileSync(join(d, 'game-learned.json'), JSON.stringify({ elements: [{ kind: 'STAGE', key: 맵, name: 맵, learned: { text: 'ㄱ', belief: 'SEEN', data: { 맵: 덧맵 } } }] }));
+  }
+  return d;
+};
+
+describe('시뮬이 게임의 길찾기 · 아이템을 쓴다 (#1472)', () => {
+  it('지도에 막힘이 있으면 시뮬 · 몬테카를로도 격자 길찾기로 걷는다 — 벽 너머 심을 칸 · 적 길에 곧게 걸어 가 이긴다고 보지 않는다', () => {
+    const 걷기 = { 값: [[0, -2], [20, 8]] };
+    // 캐릭터(10,6)와 적 길 · 심을 칸(y 0~1) 사이를 격자 범위 밖까지 벽으로 가른다
+    const 열림 = 바꾼자료({ 캐릭터: { 자리: [10, 6], 걷기속도: 1 } }, { 걷기 });
+    const 막힘 = 바꾼자료({ 캐릭터: { 자리: [10, 6], 걷기속도: 1 } }, { 걷기, 막힘: { 값: [{ 사각형: [[-30, 3], [50, 4]] }] } });
+    const 판들 = [{ 맵, 행동들: [0.5, 0.6, 0.7].map((끝초) => ({ 초: 0, 행동: '놓기', 도착초: 0, 끝초 })) }];
+    expect(맵시뮬(열림, 설계본(), 맵, [1]).칸들[0]!.팀들.some((t) => t.이김)).toBe(true);
+    const 칸 = 맵시뮬(막힘, 설계본(), 맵, [1], undefined, 판들).칸들[0]!;
+    expect(칸.팀들.some((t) => t.이김)).toBe(false);
+    expect(칸.몬테!.이김).toBe(0);
+  });
+
+  it('작전 탐색은 모델의 아이템 · 회복 규칙도 쓴다 — 역할마다 정한 여섯 행동만 쓰면 Cats Go! 폭탄 없이 클리어율을 낸다', () => {
+    const d = 바꾼자료({ 아이템: [{ 이름: '폭탄', 쿨타임: 5, 사거리: 3, 범위: 2, 피해: 10 }], 회복: [{ 이름: '물약', 대상: '지킬것', 값: 1, 양: 5 }], 재화: { 시작: 10 } });
+    const t = 틀만들기(d, 설계본(), 맵);
+    const s = 탐색기(t, '아이템');
+    const 쓴 = new Set(Array.from({ length: 40 }, () => s.무작위작전(true)).flatMap((a) => a.순서.map((i) => t.규칙들[i]!.행동.무엇)));
+    expect(쓴).toContain('아이템');
+    expect(쓴).toContain('회복');
   });
 });
 

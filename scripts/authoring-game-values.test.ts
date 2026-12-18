@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { 펼침판 } from './authoring-game-bundles.js';
 import { 막힘글 } from './authoring-game-play-gate.js';
 import { 곳정보남음, 값빠짐찾기, 값줄들, 값파일들, 빠짐, 이름글 } from './authoring-game-values.js';
 import { 끝조건남은것 } from './authoring-learn-left.js';
@@ -24,7 +25,7 @@ function 자료(파일들: { 종류: string; 장면?: string; 치트?: true; 진
   const d = mkdtempSync(join(tmpdir(), 'values-'));
   자리들.push(d);
   mkdirSync(join(d, 'game-props'));
-  파일들.forEach((f, i) => writeFileSync(join(d, 'game-props', `f${String(i).padStart(2, '0')}.json`), JSON.stringify({ 종류: f.종류, 장면: f.장면 ?? null, 읽은때: 'x', 출처: '실행 중', 칸: f.칸 ?? (f.칸없음 === undefined ? { 'Mob.MaxHP': 10 } : {}), 목록칸: [], ...(f.칸없음 === undefined ? {} : { 칸없음: true }), ...(f.치트 === undefined ? {} : { 치트: true, call: ['a|b'] }), ...(f.진행만 === undefined ? {} : { 진행만: true, call: ['a|b'] }) })));
+  파일들.forEach((f, i) => writeFileSync(join(d, 'game-props', `f${String(i).padStart(2, '0')}.json`), JSON.stringify({ 종류: f.종류, 장면: f.장면 ?? null, 읽은때: 'x', 출처: '실행 중', 칸: f.칸 ?? (f.칸없음 === undefined ? { 'Mob.MaxHP': 10 } : {}), 목록칸: [], ...(f.칸없음 === undefined ? {} : { 칸없음: true, 펼침판 }), ...(f.치트 === undefined ? {} : { 치트: true, call: ['a|b'] }), ...(f.진행만 === undefined ? {} : { 진행만: true, call: ['a|b'] }) })));
   writeFileSync(join(d, 'game-map.txt'), '');
   writeFileSync(join(d, 'game-learned.json'), JSON.stringify({ elements: 줄들 }));
   writeFileSync(join(d, 'game-learning.now'), '1');
@@ -51,6 +52,13 @@ describe('값 줄 판정', () => {
     // 칸이 비었을 뿐이면(나온 직후라 네트워크 값이 안 채워짐) 표시가 없어 줄을 요구한다 — 첫 읽기가 정본이라 다시 안 덮인다
     writeFileSync(join(e, 'game-props', 'f09.json'), JSON.stringify({ 종류: 'Boss', 장면: null, 읽은때: 'x', 출처: '실행 중', 칸: {}, 목록칸: [] }));
     expect(값빠짐찾기(값파일들(e), [])?.줄없음).toEqual(['Ghost', 'Boss']);
+  });
+
+  it('옛 펼침판(펼침판 없음)에서 칸 없이 읽은 파일은 다시 읽기 전까지 값 줄 면제가 아니다 — 게임 부품을 엔진 것으로 빼던 때의 빈 파일이다(BRMO 86건 · #1472)', () => {
+    const d = 자료([{ 종류: 'MenuCamera', 칸없음: true }], []);
+    writeFileSync(join(d, 'game-props', 'f09.json'), JSON.stringify({ 종류: 'ServerCharacter', 장면: null, 읽은때: 'x', 출처: '실행 중', 칸: {}, 목록칸: [], 칸없음: true }));
+    expect(값파일들(d).map((x) => [x.종류, x.값칸없음])).toEqual([['MenuCamera', true], ['ServerCharacter', false]]);
+    expect(값빠짐찾기(값파일들(d), [])?.줄없음).toEqual(['ServerCharacter']);
   });
 
   it('PROBE 줄은 값 칸이 있어도 값 줄이 아니다', () => {

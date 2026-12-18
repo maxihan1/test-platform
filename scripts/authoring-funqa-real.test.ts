@@ -1,6 +1,6 @@
 // fun QA 실제 플레이 — 클리어 칸(맵 × 인원) 선택 · 시뮬 작전을 따라갈 입력으로 · 가짜 판에서 기록 남기기와 이어 붙이기 · 기록을 리포트 칸으로 · 주의 문장 (도메인/게임-플레이 "fun QA 작성" "실제 플레이")
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
@@ -113,6 +113,22 @@ describe('조작 도우미 --funqa — 가짜 판에서 플레이 기록', () =>
     expect(실제).toMatchObject({ result: 'clear', reached: 2, hp: [8, 6], why: null });
     expect(실제.sec).toBeGreaterThanOrEqual(0);
     expect(펀QA준비(자료, 맵)).toBe(`${맵} 은 이미 끝까지 플레이했다(이김) — 칸마다 한 번이다`);
+  });
+
+  it('지도에 막힘이 있으면 시뮬과 같은 격자 길찾기로 벽을 돌아 걷는다 — 따라갈 파일에는 함수를 못 실어 읽을 때 붙인다(#1472)', async () => {
+    const 자료 = 자료만들기();
+    const m = 모델로(기본({ 캐릭터: { 자리: [5, 6], 걷기속도: 1 } }));
+    mkdirSync(dirname(따라갈파일(자료, 맵)), { recursive: true });
+    writeFileSync(따라갈파일(자료, 맵), JSON.stringify({ 모델: m, 정책: m.정책들[0]!, 버금: [] }));
+    writeFileSync(join(자료, 'game-map.txt'), '');
+    writeFileSync(join(자료, 'game-learned.json'), JSON.stringify({ elements: [{ kind: 'STAGE', key: 맵, name: 맵, learned: { text: 'ㄱ', belief: 'SEEN', data: { 맵: { 걷기: { 값: [[0, -2], [20, 8]] }, 막힘: { 값: [{ 사각형: [[-30, 3], [8, 4]] }] } } } } }] }));
+    const 판 = 가짜판([사이(0, { 자리: [5, 6] }), 중(1, { 지킬것: 9 }), { ...사이(1, { 지킬것: 8 }), 끝: '이김' }]);
+    const 준비 = 펀QA준비(자료, 맵, 판.덧);
+    if (typeof 준비 === 'string') throw new Error(준비);
+    await 준비.함수(() => 판.손)(null);
+    const 걸은곳 = 판.부름.filter((x) => x.startsWith('걷기 ')).map((x) => x.slice(3).split(',').map(Number));
+    expect(걸은곳[0]![0]).toBeGreaterThanOrEqual(8);
+    expect(판.부름.slice(-2)).toEqual(['걷기 5,1', '놓기 탑 5,1']);
   });
 
   it('2P 칸은 판 함수가 준 손동작 배열로 캐릭터마다 따라가기를 같이 실행하고, 첫 캐릭터 기록으로 읽으며 나머지는 동료 조각으로 남긴다', async () => {
