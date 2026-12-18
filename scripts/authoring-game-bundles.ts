@@ -221,11 +221,14 @@ export const 값파일있나 = (자료: string, 종류: string): boolean => exis
 
 const 값파일글상한 = 2_000_000;
 
+/** 옛 펼침판에서 칸 없이 읽은 파일 — 칸없음을 믿지 않는다. 다시 읽고(넘겨본값다시읽을까), 그 전까지 값 줄 면제도 안 준다(authoring-game-values) */
+export const 옛빈것 = (x: { 칸없음?: unknown; 펼침판?: unknown } | null): boolean => x?.칸없음 === true && (typeof x.펼침판 === 'number' ? x.펼침판 : 1) < 펼침판;
+
 /** 그 종류의 값 파일에 붙은 표시 */
 const 표시읽기 = (자료: string, 종류: string): { 치트: boolean; 진행만: boolean; 꺼진채: boolean; 옛빈것: boolean } => {
   try {
     const x = JSON.parse(안전히읽기(join(자료, 게임자리.값파일), 값파일이름(종류), 값파일글상한) ?? 'null') as { 치트?: unknown; 진행만?: unknown; 꺼진채?: unknown; 칸없음?: unknown; 펼침판?: unknown } | null;
-    return { 치트: x?.치트 === true, 진행만: x?.진행만 === true, 꺼진채: x?.꺼진채 === true, 옛빈것: x?.칸없음 === true && (typeof x.펼침판 === 'number' ? x.펼침판 : 1) < 펼침판 };
+    return { 치트: x?.치트 === true, 진행만: x?.진행만 === true, 꺼진채: x?.꺼진채 === true, 옛빈것: 옛빈것(x) };
   } catch {
     return { 치트: false, 진행만: false, 꺼진채: false, 옛빈것: false };
   }
