@@ -1,4 +1,4 @@
-// fun QA 규칙 확인 단계 — 측정 작전 → 규칙 확인 측정 세션(Windows PC) → 측정 기록 · 도우미 실력 → 엔진 싱크 → 문턱 미만이면 설계 세션에 한 번 되묻기 (도메인/게임-플레이 "게임 규칙 배우기" 2 · 3 · 결정 48)
+// fun QA 규칙 확인 단계 — 측정 작전 → 규칙 확인 측정 세션(Windows PC) → 측정 기록 · 도우미 실력 → 엔진 싱크 → 문턱 미만이면 설계 세션에 두 번까지 되묻기 → 그래도 미만인 맵은 시뮬레이션에서 뺀다 (도메인/게임-플레이 "게임 규칙 배우기" 2 · 3 · 결정 48 · 51)
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -6,8 +6,9 @@ import type { 맵선택지 } from '../apps/admin/src/authoring/funQaOptions.js';
 import { 작전검사 } from '../apps/admin/src/authoring/funQaPlan.js';
 import type { 시뮬배움 } from '../apps/admin/src/authoring/funQaSim.js';
 import { 규칙확인값 } from './authoring-funqa-check.js';
+import { type 싱크결과, 모자란글 } from './authoring-funqa-engine-sync.js';
 import { type 선택, 설계폴더, 읽기 } from './authoring-funqa-design.js';
-import { type 싱크결과, type 측정기록, 배움만들기, 손줄들, 손파일쓰기, 싱크파일, 작전파일, 측정기록읽기, 측정키, 측정파일, 측정폴더 } from './authoring-funqa-learn.js';
+import { type 측정기록, 배움만들기, 손줄들, 손파일쓰기, 싱크파일, 작전파일, 측정기록읽기, 측정키, 측정파일, 측정폴더 } from './authoring-funqa-learn.js';
 import { 기록파일, 따라갈쓰기, 실제프롬프트, 작전칸들 } from './authoring-funqa-real.js';
 import type { 흐름손 } from './authoring-funqa.js';
 import { 게임자리 } from './authoring-game.js';
@@ -71,22 +72,25 @@ export async function 규칙확인<R>(o: 흐름손<R>, 고른: 선택, 맵이름
     }));
   };
   let 싱크 = await 싱크재기();
-  const 모자람 = [...싱크].flatMap(([맵, x]) => ('싱크' in x && x.싱크 < 규칙확인값.문턱 ? [`${맵} ${Math.round(x.싱크 * 100)}%(어긋난 구간 ${x.어긋남})`] : []));
-  if (모자람.length > 0) {
+  const 모자란맵들 = (): string[] => [...싱크].flatMap(([맵, x]) => 모자란글(맵, x));
+  // 문턱 미만 맵이 남는 동안 되묻기 횟수까지 설계 세션에 되묻는다. 어긋난 자리(그 시각의 웨이브 · 실제 HP · 시뮬 HP · 남은 적)를 같이 싣는다(결정 51)
+  for (let 번 = 1; 번 <= 규칙확인값.되묻기 && 모자란맵들().length > 0; 번 += 1) {
     // 같은 대화로 잇지 않는다 — 사이에 측정 세션이 있어 --continue 가 측정 대화를 잇는다. 설계 세션을 한 번 더 띄우고 할 일을 글에 다 싣는다
     const 앞설계 = 설계읽어두기(o.자료);
-    띄움 = await o.설계세션(되묻는글(o.자료, 모자람), false);
+    띄움 = await o.설계세션(되묻는글(o.자료, 모자란맵들(), 번), false);
     if (o.그쳤나(띄움) || !(await o.거두기())) return { 그침: 띄움 };
     const 걸림 = await 검사('설계');
     if (걸림.length === 0) 싱크 = await 싱크재기();
     else {
-      // 되묻기가 설계를 망가뜨렸으면 측정 전에 검사를 통과한 설계로 복원해 앞 싱크로 간다 — 엔진 싱크 미달은 실패가 아니다(결정 48 · 끝 검사 지적)
+      // 되묻기가 설계를 망가뜨렸으면 측정 전에 검사를 통과한 설계로 복원해 앞 싱크로 간다. 남은 되묻기가 있으면 그 설계로 다시 묻는다(끝 검사 지적)
       o.알린다(`fun QA 엔진 싱크를 되물은 뒤 설계 검사가 틀려 되묻기 전 설계로 복원한다: ${걸림.slice(0, 3).join(' / ')}`);
       const 복원 = 설계복원(o.자료, 앞설계);
       const 다시 = 복원 === null ? await 검사('설계') : [복원];
       if (다시.length > 0) return { 실패: `엔진 싱크를 되물은 뒤 설계 검사가 틀렸고 되묻기 전 설계로 복원하지 못했다 — ${다시.slice(0, 5).join(' / ')}`, 띄움 };
     }
   }
+  const 남은 = 모자란맵들();
+  if (남은.length > 0) o.알린다(`fun QA 엔진 싱크가 ${규칙확인값.문턱 * 100}% 미만이라 시뮬레이션 · 실제 플레이를 하지 않는 맵: ${남은.join(' · ')}`.slice(0, 2000));
   return { 배움: 배움만들기(o.자료, 고른, 싱크, 손줄들(잰.map(([, x]) => x))), 띄움 };
 }
 
@@ -113,9 +117,10 @@ function 설계복원(자료: string, 앞: ReadonlyMap<string, string>): string 
 }
 
 /** 엔진 싱크 되묻기 글 — 새 대화라 맡은 일 · 파일 · 검사를 다 싣는다. 정본 지침은 funqa-author.md "엔진 싱크를 되물으면" */
-export function 되묻는글(자료: string, 모자람: readonly string[]): string {
+export function 되묻는글(자료: string, 모자람: readonly string[], 번 = 1): string {
   return [
     `\`[단계] fun QA 엔진 설계\` 를 말하고 시작해라. 앞 엔진 설계 세션이 쓴 설계서 · 세계 코드 · 규칙 목록으로 규칙 확인 측정 기록을 재현했더니 엔진 싱크가 ${규칙확인값.문턱 * 100}% 미만인 맵이 있다: ${모자람.join(' · ')}.`,
+    `어긋난 자리는 어긋난 구간마다 첫 시각에 재현(시뮬)이 있던 웨이브와 그때 실제 거점 HP · 시뮬 거점 HP · 실제 남은 적이다. 시각은 시뮬 시계이고 괄호 안은 측정 기록의 판 시작부터 초다. 이번이 ${규칙확인값.되묻기}번 가운데 ${번}번째 되묻기다. 마지막 되묻기 뒤에도 ${규칙확인값.문턱 * 100}% 미만인 맵은 시뮬레이션 · 실제 플레이를 하지 않는다.`,
     `먼저 \`.claude/skills/tpx-author/references/funqa-author.md\` 의 "엔진 싱크를 되물으면" 을 읽는다. 측정 기록(행동마다 시작 · 도착 · 끝 시각과 결과, 거점 HP · 남은 적 변화)은 ${join(자료, 측정폴더)}/ 에 맵마다 최대 ${규칙확인값.회수}개 있다. 엔진 싱크는 그 맵 기록을 모두 재현해 낸 값이라 규칙이 모든 기록에 맞아야 한다. 측정 플레이는 다시 하지 않는다.`,
     `어긋난 구간에서 실제와 재현이 왜 다른지 보고 그 맵 규칙(${join(자료, 'funqa-sim', '규칙.json')}) · 세계 코드 · 설계서를 고친다. 숫자를 비틀어 맞추지 말고 게임 코드(${join(자료, 게임자리.게임코드)}/) · 빌드 데이터 · 지도 근거와 다시 비교한다. 시뮬에 넣은 값이 달라지면 설계서 지도수정 도 그 값에 맞춘다.`,
     `\`npx tsx scripts/authoring-funqa.ts ${자료} 설계\` 가 "설계 맞음" 을 낼 때까지 고치고, \`npx tsx scripts/authoring-funqa.ts ${자료} 싱크\` 로 엔진 싱크를 다시 본다. 다 하면 "설계 끝" 한 줄만 쓰고 끝낸다.`,
