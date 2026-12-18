@@ -1,5 +1,5 @@
 // 돌려 보기 폰 갈래 검사 — 잡은 폰 읽기 · 돌릴 게임 · 앱 케이스 고르기 · 끝 검사 줄 · 폰 없이 끝나는 길 (도메인/게임 §3.10 「작성 — 한 바퀴」 6 · 도메인/작성 §3.6 「앱 화면」)
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -457,6 +457,63 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     expect(await 폰실행('앱', 'g', 트리, env, 팜 as unknown as typeof fetch)).toBe(3);
     expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n')).toEqual(['g/G-FN-001.spec.ts']);
     expect(말.mock.calls.map((c) => String(c[0])).join('\n')).toMatch(/도중에 끊긴 폰 R3CR10TCVCD — 그 폰 기록은 버렸다/);
+  });
+
+  it('다른 디바이스와 겹치지 않고 Fail 한 프로시저는 그 묶음의 맨 앞이면 혼자 다시 실행하지 않고, 맨 앞이 아니면 순서 확인으로 한 번 더 실행한다', async () => {
+    const { 트리, 결과폴더 } = 트리만들기();
+    writeFileSync(join(트리, 'tests', 'g', 'G-FN-003.spec.ts'), 게임케이스.replace('G-FN-001', 'G-FN-003'));
+    writeFileSync(join(트리, 'tests', 'g', 'G-FN-005.spec.ts'), 게임케이스.replace('G-FN-001', 'G-FN-005'));
+    writeFileSync(join(트리, 'tests', 'g', 'device-plan.json'), JSON.stringify({ data: [{ name: 'X', note: '' }, { name: 'Y', note: '' }], units: [{ id: 'G-FN-001', reads: [], writes: ['X'], seed: false }, { id: 'G-FN-003', reads: [], writes: ['X'], seed: false }, { id: 'G-FN-005', reads: [], writes: ['Y'], seed: false }] }));
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 가짜 = join(트리, 'bin');
+    mkdirSync(가짜);
+    writeFileSync(
+      join(가짜, 'pw.mjs'),
+      `import { appendFileSync, existsSync, writeFileSync } from 'node:fs';
+const 폴더 = process.env.AUTHORING_GATE3_DIR;
+const 파일 = process.argv.slice(2).find((a) => a.startsWith('tests/')).slice(6);
+const 빨강 = !파일.endsWith('G-FN-005.spec.ts');
+if (빨강) {
+  const 시한 = Date.now() + 5000;
+  while (!existsSync(폴더 + '/G-FN-005-완료') && Date.now() < 시한) await new Promise((r) => setTimeout(r, 20));
+  await new Promise((r) => setTimeout(r, 100));
+}
+const 시작 = new Date().toISOString();
+appendFileSync(폴더 + '/runs.txt', 파일 + '\\n');
+writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: {}, stats: { startTime: 시작 }, suites: [{ file: 파일, specs: [{ tests: [{ projectName: 'android', status: 빨강 ? 'unexpected' : 'expected', results: [{ duration: 1, startTime: 시작, ...(빨강 ? { error: { message: '골드가 0 이다' } } : {}) }] }] }] }] }));
+if (!빨강) writeFileSync(폴더 + '/G-FN-005-완료', '');
+`,
+    );
+    writeFileSync(join(가짜, 'npx'), `#!/bin/sh\nshift\nshift\nexec node "${join(가짜, 'pw.mjs')}" "$@"\n`, { mode: 0o755 });
+    mkdirSync(join(트리, '.appium-cli'));
+    writeFileSync(join(트리, '.appium-cli', 'held'), 'R3CR10TCVCD\n');
+    const 잡힘 = new Set<string>();
+    const 팜 = vi.fn(async (주소: string, 설정?: RequestInit) => {
+      if (주소.endsWith('/api/devices/acquire')) {
+        if (잡힘.has('RF9R408GKRR')) return new Response('{"value":{"refused":"빈 폰 없음"}}', { status: 409 });
+        잡힘.add('RF9R408GKRR');
+        return new Response(JSON.stringify({ value: { held: { serial: 'RF9R408GKRR' } } }), { status: 200 });
+      }
+      const 폰 = /devices\/([^/]+)\/hold/.exec(주소)?.[1];
+      if (폰 !== undefined && 설정?.method === 'DELETE') {
+        잡힘.delete(폰);
+        return new Response('{}', { status: 200 });
+      }
+      const 폰들 = [{ serial: 'R3CR10TCVCD', state: 'OCCUPIED' }, { serial: 'RF9R408GKRR', state: 잡힘.has('RF9R408GKRR') ? 'OCCUPIED' : 'IDLE' }];
+      return new Response(JSON.stringify({ value: { devices: 주소.includes('status=idle') ? 폰들.filter((p) => p.state === 'IDLE') : 폰들 } }), { status: 200 });
+    });
+    const env = {
+      PATH: `${가짜}:${process.env.PATH ?? ''}`, AUTHORING_GATE3_DIR: 결과폴더, AUTHORING_BASE_LIST: 기준목록(트리),
+      PLATFORM_APPIUM_URL: 'http://farm.test/wd/hub', PLATFORM_APP: '/apk/g.apk',
+      PLATFORM_ACCOUNTS: JSON.stringify([
+        { baseUrl: 'http://qa.g.test', role: '일반 회원', loginId: 'qa_user1', loginPassword: 'pw-123456' },
+        { baseUrl: 'http://qa.g.test', role: '일반 회원 2', loginId: 'qa_par2', loginPassword: 'pw-654321' },
+      ]),
+    };
+
+    await 폰실행('앱', 'g', 트리, env, 팜 as unknown as typeof fetch);
+    expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n').sort()).toEqual(['g/G-FN-001.spec.ts', 'g/G-FN-003.spec.ts', 'g/G-FN-003.spec.ts', 'g/G-FN-005.spec.ts']);
+    expect(readdirSync(결과폴더).filter((n) => /_순서~.+\.json$/.test(n))).toHaveLength(1);
   });
 
   it('PC 게임은 잡은 PC 한 대에서 선언한 윈도우 값마다 따로 돌고(패드 값은 PLATFORM_PAD) 덤 폰을 안 잡으며, 패드 하나에서만 빨간 케이스를 가른다', async () => {
