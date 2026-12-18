@@ -8,10 +8,13 @@ export interface 기획서다름 {
   tcId: string;
   /** 가장 늦은 판정의 Fail 한 줄(`검증 실패: …`) */
   statement: string;
+  /** 그 Fail 순간 화면의 글(앱 · 게임만). 비밀번호와 시험 계정 이름은 가렸다 */
+  screen?: string;
 }
 
 export const 다름건수상한 = 500;
 export const 다름문장상한 = 1000;
+export const 다름화면상한 = 1000;
 
 const 객체인가 = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -20,9 +23,10 @@ export function 다름모양검사(v: unknown): 기획서다름[] | null {
   if (!Array.isArray(v) || v.length > 다름건수상한) return null;
   const 본것 = new Set<string>();
   for (const x of v) {
-    if (!객체인가(x) || Object.keys(x).some((k) => k !== 'tcId' && k !== 'statement')) return null;
+    if (!객체인가(x) || Object.keys(x).some((k) => k !== 'tcId' && k !== 'statement' && k !== 'screen')) return null;
     if (typeof x.tcId !== 'string' || !TCID.test(x.tcId) || 본것.has(x.tcId)) return null;
     if (typeof x.statement !== 'string' || x.statement.trim() === '' || x.statement.length > 다름문장상한) return null;
+    if (x.screen !== undefined && (typeof x.screen !== 'string' || x.screen.trim() === '' || x.screen.length > 다름화면상한)) return null;
     본것.add(x.tcId);
   }
   return v as 기획서다름[];
