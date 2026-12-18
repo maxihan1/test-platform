@@ -1,5 +1,5 @@
-// 나누기 계획 검사 — AI 가 만든 계정 · 계획 줄로 묶기 · 묶음 계정 · 디바이스 담기 · 계획 틀림 · 멀티 디바이스 · 고른 디바이스 잡기 (도메인/작성 §3.6 "★ 멀티 디바이스")
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+// 나누기 계획 검사 — 계획 줄로 묶기 · 묶음 계정 · 디바이스 담기 · 계획 틀림 · 멀티 디바이스 · 고른 디바이스 잡기 (도메인/작성 §3.6 "★ 멀티 디바이스")
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 고른폰들, 고른폰잡기 } from './authoring-phone-farm.js';
 import {
-  같이돈파일들, 같이실패들, 계획틀림더하기, 계획틀림이름인가, 두대고르기, 만든계정붙이기, 만든계정읽기, 멀티인가, 묶음계정들, 묶음으로, 사건읽기, 사건적기, 없는역할들, 일반회원있나, 통들짜기, 통짜기, 파일묶기, 피해담기,
+  같이돈파일들, 같이실패들, 계획틀림더하기, 계획틀림이름인가, 두대고르기, 멀티인가, 묶음계정들, 묶음으로, 사건읽기, 사건적기, 없는역할들, 통들짜기, 통짜기, 파일묶기, 피해담기,
 } from './authoring-phone-plan.js';
 
 const 주소 = 'http://qa.app.test';
@@ -24,36 +24,6 @@ const 새폴더 = () => {
   폴더들.push(d);
   return d;
 };
-
-describe('만든계정읽기 · 만든계정붙이기 — AI 가 만든 계정도 일반 회원 N 처럼 나눠 쓴다', () => {
-  it('자료 폴더 out/accounts-made.json 에서 아이디 · 비밀번호가 다 찬 줄만 읽고, 파일이 없거나 깨졌으면 빈 목록', () => {
-    const 자료 = 새폴더();
-    expect(만든계정읽기(자료)).toEqual([]);
-    mkdirSync(join(자료, 'out'));
-    writeFileSync(join(자료, 'out', 'accounts-made.json'), JSON.stringify([{ loginId: 'ai1', password: 'pw-ai-111' }, { loginId: '', password: 'x' }, { loginId: 'ai2' }]));
-    expect(만든계정읽기(자료)).toEqual([{ loginId: 'ai1', password: 'pw-ai-111' }]);
-    writeFileSync(join(자료, 'out', 'accounts-made.json'), '깨짐');
-    expect(만든계정읽기(자료)).toEqual([]);
-    expect(만든계정읽기(undefined)).toEqual([]);
-  });
-
-  it('그 앱 줄에서 비어 있는 번호부터 일반 회원 N 으로 붙이고, 이미 있는 아이디는 건너뛴다', () => {
-    const 글 = JSON.stringify([계정('일반 회원', 'qa_user1'), 계정('일반 회원 2', 'qa_par2'), 계정('일반 회원 2', 'web2', 'http://web.test')]);
-    const 붙인 = JSON.parse(만든계정붙이기(글, 주소, [{ loginId: 'qa_par2', password: 'p' }, { loginId: 'ai1', password: 'pw-ai-111' }, { loginId: 'ai2', password: 'pw-ai-222' }])!) as { role: string; loginId: string; loginPassword: string; baseUrl: string }[];
-    expect(붙인.slice(3)).toEqual([
-      { baseUrl: 주소, role: '일반 회원 3', loginId: 'ai1', loginPassword: 'pw-ai-111' },
-      { baseUrl: 주소, role: '일반 회원 4', loginId: 'ai2', loginPassword: 'pw-ai-222' },
-    ]);
-    expect(만든계정붙이기(글, 주소, [])).toBe(글);
-    expect(만든계정붙이기('깨짐', 주소, [{ loginId: 'ai1', password: 'p' }])).toBe('깨짐');
-  });
-
-  it('일반회원있나 — 그 앱 줄에 원래 일반 회원 아이디가 있어야 계정에 묶는다', () => {
-    expect(일반회원있나(JSON.stringify([계정('일반 회원', 'qa_user1')]), `${주소}/api`)).toBe(true);
-    expect(일반회원있나(JSON.stringify([계정('일반 회원', 'qa_user1', 'http://other.test')]), 주소)).toBe(false);
-    expect(일반회원있나(undefined, 주소)).toBe(false);
-  });
-});
 
 describe('파일묶기 · 묶음계정들 — 계획 줄로 묶고 묶음마다 계정 하나', () => {
   const 번호 = (f: string) => /([A-Z]+-\d+)/.exec(f)?.[1] ?? null;
@@ -129,6 +99,43 @@ describe('피해담기 · 묶음으로 — 긴 덩어리부터 비켜 갈 디바
     expect(묶음으로([[{ 파일: 'a', 계정: 1, 뺄폰: null }]], ['S21'], () => 1, (f) => 처음.get(f) ?? null).못피함).toEqual(['a']);
   });
 
+  it('최종 확인에서 같은 계정으로 이어진 묶음들의 앞 디바이스가 할당한 디바이스를 모두 차지하면 실행 시간이 긴 앞 디바이스의 묶음만 담고 나머지 묶음은 다음 부름으로 미룬다', () => {
+    const 처음 = new Map([['a', 'S21'], ['b', 'S21'], ['c', 'A32']]);
+    const 시간 = (f: string) => ({ a: 10, b: 10, c: 5 })[f] ?? 1;
+    const 묶음 = (f: string) => ({ a: 1, b: 1, c: 2 })[f] ?? 3;
+    const 통 = ['a', 'b', 'c', 'd'].map((파일) => ({ 파일, 계정: 1, 뺄폰: null }));
+    expect(묶음으로([통], ['S21', 'A32'], 시간, (f) => 처음.get(f) ?? null, 묶음)).toEqual({ 묶음들: [{ 폰: 'A32', 계정: 1, 파일들: ['a', 'b', 'd'] }], 못피함: [], 미룸: ['c'] });
+  });
+
+  it('앞 디바이스가 이번에 할당하지 않은 디바이스인 묶음은 미루지 않고, 이번에 실행할 앞 디바이스도 할당한 디바이스 가운데서만 정한다', () => {
+    const 처음 = (f: string) => new Map([['x', 'Z9'], ['y', 'S21'], ['w', 'A32']]).get(f) ?? null;
+    const 시간 = (f: string) => ({ x: 30, y: 10, w: 5 })[f] ?? 1;
+    const 통 = ['w', 'x', 'y'].map((파일) => ({ 파일, 계정: 1, 뺄폰: null }));
+    expect(묶음으로([통], ['S21', 'A32'], 시간, 처음, (f) => ({ x: 1, y: 2, w: 3 })[f] ?? 0)).toEqual({ 묶음들: [{ 폰: 'A32', 계정: 1, 파일들: ['x', 'y'] }], 못피함: [], 미룸: ['w'] });
+  });
+
+  it('같은 데이터를 쓰는 묶음은 나누지 않는다. 묶음 안 파일마다 앞 디바이스가 달라 피할 곳이 없으면 그 묶음이 앞에서 덜 실행한 디바이스에 담는다', () => {
+    const 처음 = (f: string) => new Map([['a', 'A32'], ['b', 'S21']]).get(f) ?? null;
+    const 시간 = (f: string) => ({ a: 10, b: 5, e: 20 })[f] ?? 1;
+    const 통 = ['a', 'b'].map((파일) => ({ 파일, 계정: 1, 뺄폰: null }));
+    expect(묶음으로([통, [{ 파일: 'e', 계정: 2, 뺄폰: null }]], ['S21', 'A32'], 시간, 처음)).toEqual({
+      묶음들: [
+        { 폰: 'S21', 계정: 2, 파일들: ['e'] },
+        { 폰: 'S21', 계정: 1, 파일들: ['a', 'b'] },
+      ],
+      못피함: ['a', 'b'],
+      미룸: [],
+    });
+  });
+
+  it('미룬 파일만 남은 다음 부름은 그 앞 디바이스를 피하고, 디바이스가 한 대이거나 비켜 갈 디바이스가 남으면 나누지 않는다', () => {
+    const 처음 = (f: string) => new Map([['a', 'S21'], ['c', 'A32']]).get(f) ?? null;
+    const 통 = ['a', 'c'].map((파일) => ({ 파일, 계정: 1, 뺄폰: null }));
+    expect(묶음으로([[통[1]!]], ['S21', 'A32'], () => 1, 처음)).toEqual({ 묶음들: [{ 폰: 'S21', 계정: 1, 파일들: ['c'] }], 못피함: [], 미룸: [] });
+    expect(묶음으로([통], ['S21'], () => 1, 처음)).toEqual({ 묶음들: [{ 폰: 'S21', 계정: 1, 파일들: ['a', 'c'] }], 못피함: ['a', 'c'], 미룸: [] });
+    expect(묶음으로([통], ['S21', 'A32', 'Z9'], () => 1, 처음)).toEqual({ 묶음들: [{ 폰: 'Z9', 계정: 1, 파일들: ['a', 'c'] }], 못피함: [], 미룸: [] });
+  });
+
   it('다시 보기가 쓸폰을 정했으면 디바이스가 셋 이상이어도 그 디바이스에 담는다 — 지금 없으면 뺄폰만 비켜 간다', () => {
     const 일 = [{ 파일: 'a', 계정: 1, 뺄폰: 'A32', 쓸폰: 'S21' }];
     expect(묶음으로([일], ['Z9', 'A32', 'S21'], () => 1, () => null).묶음들).toEqual([{ 폰: 'S21', 계정: 1, 파일들: ['a'] }]);
@@ -136,7 +143,7 @@ describe('피해담기 · 묶음으로 — 긴 덩어리부터 비켜 갈 디바
   });
 
   it('하나씩이면 파일마다 따로 띄운다', () => {
-    expect(묶음으로([[{ 파일: 'a', 계정: 1, 뺄폰: null }, { 파일: 'b', 계정: 1, 뺄폰: null }]], ['S21'], () => 1, () => null, true).묶음들).toEqual([
+    expect(묶음으로([[{ 파일: 'a', 계정: 1, 뺄폰: null }, { 파일: 'b', 계정: 1, 뺄폰: null }]], ['S21'], () => 1, () => null, () => 0, true).묶음들).toEqual([
       { 폰: 'S21', 계정: 1, 파일들: ['a'] },
       { 폰: 'S21', 계정: 1, 파일들: ['b'] },
     ]);

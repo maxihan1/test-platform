@@ -1,64 +1,14 @@
-// 작성 디바이스 돌려 보기를 나누기 계획(device-plan.json)대로 묶고 디바이스에 담는다 — 묶음 계정 · 최종 확인 디바이스 바꾸기 · 계획 틀림 · 멀티 디바이스 · AI 가 만든 계정 (도메인/작성 §3.6 "★ 멀티 디바이스")
+// 작성 디바이스 돌려 보기를 나누기 계획(device-plan.json)대로 묶고 디바이스에 담는다 — 묶음 계정 · 최종 확인 디바이스 바꾸기 · 계획 틀림 · 멀티 디바이스 (도메인/작성 §3.6 "★ 멀티 디바이스")
 // 묶기 규칙은 정식 실행과 같은 함수(admin catalog/devicePlan `묶기`)를 쓴다. 여기는 작성에만 있는 것 — 계정 칸 · 다시 보기 · 최종 확인 · 계획 고치기 — 만 둔다
 
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { 기본역할, 출처 } from '@platform/kit/accounts';
+import { 출처 } from '@platform/kit/accounts';
 
 import { type 계획줄, type 나누기계획, 묶기 } from '../apps/admin/src/catalog/devicePlan.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import type { 일 } from './authoring-phone-split.js';
-import { 동시계정번호 } from './authoring-roles.js';
-
-/** AI 가 만든 계정 — 자료 폴더 `out/` 에 메인 AI 가 적고, 돌려 보기와 에이전트(역할 계정 등록)가 읽는다 */
-export const 만든계정파일 = (자료: string): string => join(자료, 'out', 'accounts-made.json');
-
-export interface 만든계정 {
-  loginId: string;
-  password: string;
-}
-
-/** 만든 계정 목록. 없거나 모양이 틀리면 빈 목록 — 줄 하나가 틀려도 나머지는 쓴다 */
-export function 만든계정읽기(자료: string | undefined): 만든계정[] {
-  if (자료 === undefined || 자료 === '') return [];
-  let 값: unknown;
-  try {
-    값 = JSON.parse(readFileSync(만든계정파일(자료), 'utf8'));
-  } catch {
-    return [];
-  }
-  const 줄들 = Array.isArray(값) ? 값 : [];
-  return 줄들.filter((a): a is 만든계정 => typeof a?.loginId === 'string' && a.loginId !== '' && typeof a.password === 'string' && a.password !== '');
-}
-
-/**
- * 만든 계정을 그 앱 줄의 "일반 회원 N"(비어 있는 번호부터)으로 계정 글에 붙인다 — 나누는 쪽은 등록된 계정과 같은 길로 고른다.
- * 서버 등록(role-accounts)과 번호가 다를 수 있다. 돌려 보기 안에서만 쓰는 이름이라 상관없다
- */
-export function 만든계정붙이기(계정글: string | undefined, 주소: string, 만든: readonly 만든계정[]): string | undefined {
-  if (만든.length === 0) return 계정글;
-  let 줄들: { baseUrl?: unknown; role?: unknown; loginId?: unknown }[];
-  try {
-    const 값: unknown = JSON.parse(계정글 || '[]');
-    줄들 = Array.isArray(값) ? 값 : [];
-  } catch {
-    return 계정글;
-  }
-  const 같은줄 = 줄들.filter((a) => 출처(a.baseUrl) === 출처(주소));
-  const 쓴번호 = new Set(같은줄.map((a) => (typeof a.role === 'string' ? 동시계정번호(a.role) : null)));
-  const 쓴아이디 = new Set(같은줄.map((a) => a.loginId));
-  const 더할: unknown[] = [];
-  let n = 2;
-  for (const a of 만든) {
-    if (쓴아이디.has(a.loginId)) continue;
-    while (쓴번호.has(n)) n++;
-    쓴번호.add(n);
-    쓴아이디.add(a.loginId);
-    더할.push({ baseUrl: 주소, role: `${기본역할} ${n}`, loginId: a.loginId, loginPassword: a.password });
-  }
-  return JSON.stringify([...줄들, ...더할]);
-}
 
 /**
  * 파일마다 묶음 번호와 묶음마다 시드 여부 — 계획에 줄이 있는 파일은 그 줄 번호로 묶고, 계획 밖(줄이 없거나 번호를 못 읽은 파일)은 모두 한 묶음이다.
@@ -128,10 +78,11 @@ export function 통짜기(일들: readonly { 파일: string; 계정: number | nu
 }
 
 /**
- * 긴 덩어리부터 담긴 시간이 가장 짧은 디바이스에 담되 피할 디바이스(다시 보기가 뺀 폰 · 최종 확인의 첫 디바이스)는 비켜 간다. 다 피해야 하면 그냥 담고 못피함에 센다.
+ * 긴 덩어리부터 담긴 시간이 가장 짧은 디바이스에 담되 피할 디바이스(다시 보기가 뺀 폰 · 최종 확인의 첫 디바이스)는 비켜 간다. 다 피해야 하면 겹침이 가장 작은 디바이스에 담고 못피함에 센다.
+ * 겹침은 그 디바이스를 피해야 하는 파일의 실행 시간 합이다. 가장 빈 디바이스에 담았더니 MDA 12-09 최종 확인 86번 중 68번이 앞과 같은 디바이스였다.
  * admin `담기`(정식 실행)와 같은 방식에 피하기만 더했다 (작성 §3.6 "묶기 · 배정 규칙" 7 · "검증" 3)
  */
-export function 피해담기<T>(통들: readonly T[], 폰들: readonly string[], 시간: (t: T) => number, 피할: (t: T) => ReadonlySet<string>): { 담음: Map<string, T[]>; 못피함: T[] } {
+export function 피해담기<T>(통들: readonly T[], 폰들: readonly string[], 시간: (t: T) => number, 피할: (t: T) => ReadonlySet<string>, 겹침: (t: T, 폰: string) => number = () => 0): { 담음: Map<string, T[]>; 못피함: T[] } {
   const 합 = new Map(폰들.map((p) => [p, 0]));
   const 담음 = new Map<string, T[]>(폰들.map((p) => [p, []]));
   const 못피함: T[] = [];
@@ -140,7 +91,8 @@ export function 피해담기<T>(통들: readonly T[], 폰들: readonly string[],
     const 가장빈 = (후보: readonly string[]) => 후보.reduce((a, b) => (합.get(b)! < 합.get(a)! ? b : a));
     const 비킨 = 폰들.filter((p) => !피할(t).has(p));
     if (비킨.length === 0 && 피할(t).size > 0) 못피함.push(t);
-    const 폰 = 가장빈(비킨.length > 0 ? 비킨 : 폰들);
+    const 덜겹침 = Math.min(...폰들.map((p) => 겹침(t, p)));
+    const 폰 = 가장빈(비킨.length > 0 ? 비킨 : 폰들.filter((p) => 겹침(t, p) === 덜겹침));
     담음.get(폰)!.push(t);
     합.set(폰, 합.get(폰)! + 걸림);
   }
@@ -196,16 +148,6 @@ export function 두대고르기(폰들: readonly string[], 앞쌍: string | null
   return [폰들[0]!, 폰들[1]!];
 }
 
-/** 이 앱 줄에 원래 일반 회원 계정이 있나 — 없으면 로그인 없는 앱 · 게스트 로그인 게임으로 보고 묶음을 계정 수에 묶지 않는다 (작성 §3.6 "묶기 · 배정 규칙" 6) */
-export function 일반회원있나(계정글: string | undefined, 주소: string): boolean {
-  try {
-    const 값: unknown = JSON.parse(계정글 || '[]');
-    return Array.isArray(값) && 값.some((a: { baseUrl?: unknown; role?: unknown; loginId?: unknown }) => 출처(a?.baseUrl) === 출처(주소) && a.role === 기본역할 && typeof a.loginId === 'string' && a.loginId !== '');
-  } catch {
-    return false;
-  }
-}
-
 export type 단계 = '같이' | '혼자' | '멀티';
 
 /**
@@ -230,17 +172,43 @@ export function 통피할(통: readonly 통일[], 처음폰: (파일: string) =>
 }
 
 /**
- * 덩어리를 디바이스에 담아 돌릴 차례로 — 한 디바이스에 덩어리가 여럿이면 차례로 돌고, 덩어리 안에서는 계정마다 따로 띄운다(계정을 갈아 끼운다).
- * 하나씩이면 파일마다 따로 띄운다 — 앞 부름 끝에 끊긴 프로시저는 혼자 돌아야 케이스 수만큼의 한도를 다 쓴다
+ * 최종 확인에서 같은 계정으로 이어진 묶음들의 앞 디바이스가 할당한 디바이스를 모두 차지하면 덩어리째로는 피할 곳이 없다. 앞 디바이스가 같은 묶음만 이번에 담고 나머지 묶음은 미룬다.
+ * 묶음은 나누지 않는다. 같은 데이터를 쓰는 파일을 두 부름에 나누면 실행 순서가 정식 실행과 달라져 결과가 달라질 수 있다. 묶음의 앞 디바이스는 그 파일들의 앞 디바이스 가운데 실행 시간 합이 가장 긴 것이다.
+ * 이번에 담는 것은 할당한 디바이스 가운데 시간 합이 가장 긴 앞 디바이스의 묶음과, 앞 디바이스가 없거나 할당하지 않은 디바이스인 묶음이다. 미룬 파일은 최종 확인 기록이 없어 다음 부름이 실행한다 (작성 §3.6 "검증" 3)
  */
-export function 묶음으로(통들: readonly 통일[][], 폰들: readonly string[], 시간: (파일: string) => number, 처음폰: (파일: string) => string | null, 하나씩 = false): { 묶음들: { 폰: string; 계정: number; 파일들: string[] }[]; 못피함: string[] } {
-  const { 담음, 못피함 } = 피해담기(통들, 폰들, (t) => t.reduce((합, j) => 합 + 시간(j.파일), 0), (t) => 통피할(t, 처음폰, 폰들));
+function 앞폰나누기(통: readonly 통일[], 폰들: readonly string[], 시간: (파일: string) => number, 처음폰: (파일: string) => string | null, 묶음번호: (파일: string) => number): { 이번: 통일[]; 미룸: string[] } {
+  const 가장긴 = (합: ReadonlyMap<string, number>) => [...합].sort(([a, x], [b, y]) => y - x || a.localeCompare(b))[0]?.[0] ?? null;
+  const 더하기 = (합: Map<string, number>, p: string | null, t: number) => void (p !== null && 합.set(p, (합.get(p) ?? 0) + t));
+  const 묶음합 = new Map<number, Map<string, number>>();
+  for (const j of 통) {
+    const k = 묶음번호(j.파일);
+    if (!묶음합.has(k)) 묶음합.set(k, new Map());
+    더하기(묶음합.get(k)!, 처음폰(j.파일), 시간(j.파일));
+  }
+  const 앞폰 = (j: 통일) => 가장긴(묶음합.get(묶음번호(j.파일))!);
+  const 앞 = new Map<string, number>();
+  for (const j of 통) 더하기(앞, 폰들.includes(앞폰(j) ?? '') ? 앞폰(j) : null, 시간(j.파일));
+  if (폰들.length < 2 || 폰들.some((p) => !앞.has(p))) return { 이번: [...통], 미룸: [] };
+  const 고른 = 가장긴(앞);
+  const 미룰 = (j: 통일) => 앞폰(j) !== 고른 && 폰들.includes(앞폰(j) ?? '');
+  return { 이번: 통.filter((j) => !미룰(j)), 미룸: 통.filter(미룰).map((j) => j.파일) };
+}
+
+/**
+ * 덩어리를 디바이스에 담아 돌릴 차례로 — 한 디바이스에 덩어리가 여럿이면 차례로 돌고, 덩어리 안에서는 계정마다 따로 띄운다(계정을 갈아 끼운다).
+ * 하나씩이면 파일마다 따로 띄운다 — 앞 부름 끝에 끊긴 프로시저는 혼자 돌아야 케이스 수만큼의 한도를 다 쓴다. 최종 확인에서 앞 디바이스로 나눠 미룬 파일은 미룸으로 돌려준다.
+ * 묶음번호는 파일의 나누기 계획 묶음이다. 주지 않으면 덩어리 전체를 한 묶음으로 보고 나누지 않는다
+ */
+export function 묶음으로(통들: readonly 통일[][], 폰들: readonly string[], 시간: (파일: string) => number, 처음폰: (파일: string) => string | null, 묶음번호: (파일: string) => number = () => 0, 하나씩 = false): { 묶음들: { 폰: string; 계정: number; 파일들: string[] }[]; 못피함: string[]; 미룸: string[] } {
+  const 나눔 = 통들.map((통) => 앞폰나누기(통, 폰들, 시간, 처음폰, 묶음번호));
+  const 겹침 = (t: 통일[], 폰: string) => t.reduce((합, j) => 합 + ([j.뺄폰, 처음폰(j.파일)].includes(폰) ? 시간(j.파일) : 0), 0);
+  const { 담음, 못피함 } = 피해담기(나눔.map((n) => n.이번), 폰들, (t) => t.reduce((합, j) => 합 + 시간(j.파일), 0), (t) => 통피할(t, 처음폰, 폰들), 겹침);
   const 묶음들 = 폰들.flatMap((폰) =>
     (담음.get(폰) ?? []).flatMap((통) =>
       하나씩 ? 통.map((j) => ({ 폰, 계정: j.계정, 파일들: [j.파일] })) : [...new Set(통.map((j) => j.계정))].map((계정) => ({ 폰, 계정, 파일들: 통.filter((j) => j.계정 === 계정).map((j) => j.파일) })),
     ),
   );
-  return { 묶음들, 못피함: 못피함.flatMap((t) => t.map((j) => j.파일)) };
+  return { 묶음들, 못피함: 못피함.flatMap((t) => t.map((j) => j.파일)), 미룸: 나눔.flatMap((n) => n.미룸) };
 }
 
 /** 같이 돈 한 차례 — 한 디바이스 · 한 계정 · 한 Playwright 기록 */

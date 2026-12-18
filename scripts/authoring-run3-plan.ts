@@ -9,9 +9,10 @@ import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 게임자료환경 } from './authoring-check-game.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import {
-  type 배치줄, 같이돈파일들, 같이실패들, 계획틀림더하기, 만든계정붙이기, 만든계정읽기, 멀티인가, 사건읽기, 사건적기, 없는역할들, 일반회원있나, 파일묶기,
+  type 배치줄, 같이돈파일들, 같이실패들, 계획틀림더하기, 멀티인가, 사건읽기, 사건적기, 없는역할들, 파일묶기,
 } from './authoring-phone-plan.js';
 import { 계정번호들, 기록종류 } from './authoring-phone-split.js';
+import { 만든계정붙이기, 만든계정읽기, 일반회원있나 } from './authoring-role-accounts.js';
 
 export interface 나누기재료 {
   계정글: string | undefined;
