@@ -41,6 +41,8 @@ export interface 근거넘김 {
   /** 이번 작성이 쓰는 기획서 버전의 요구사항 번호 → 문장 */
   문장: ReadonlyMap<string, string>;
   이어받은: readonly 넘긴근거[];
+  /** 작성을 시작할 때 케이스 목록의 요구사항 번호 → 그 줄들. 이번 작성이 건드리지 않은 요구사항을 가른다 */
+  시작: ReadonlyMap<string, string>;
 }
 
 const 저장폴더 = 'held-evidence';
@@ -51,6 +53,18 @@ const 기록꼴 = /\d{17}-[^\s)·,/\\]+?\.json/g;
 const 이름꼴 = /^\d{17}-[^\s)·,/\\]+\.json$/;
 
 const 문자열들 = (x: unknown): x is string[] => Array.isArray(x) && x.every((y) => typeof y === 'string');
+
+/** 케이스 목록 요구사항 표의 줄 */
+const 표줄들 = (트리: string, 접두사: string): Record<string, string>[] => 표읽기(안전히읽기(join(트리, 'docs', 'cases'), `${접두사}.md`, 4_000_000) ?? '', '요구사항');
+/** 요구사항 번호 → 출처 칸에 그 번호가 든 줄들. 맨 앞 번호 열은 줄을 추가하면 밀리니 뺀다 */
+function 요구줄들(줄들: readonly Record<string, string>[]): Map<string, string> {
+  const 모음 = new Map<string, string[]>();
+  for (const 줄 of 줄들) {
+    const 글 = Object.entries(줄).filter(([k]) => k !== '요구').map(([, v]) => v).join(' | ');
+    for (const r of new Set((줄['출처'] ?? '').match(요구번호) ?? [])) 모음.set(r, [...(모음.get(r) ?? []), 글]);
+  }
+  return new Map([...모음].map(([r, 글들]) => [r, 글들.sort().join('\n')]));
+}
 
 /** 기록 폴더. 게임은 판 기록(game-play), 앱은 해 본 기록(app-try)이다 */
 export const 근거기록자리 = (게임: boolean): string => (게임 ? 게임자리.조작기록 : 앱배움자리.기록);
@@ -71,7 +85,7 @@ export const 넘긴근거읽기 = (바탕: string, 접두사: string): 넘긴근
  * 자식을 띄우기 전. 저장해 둔 보류 근거 가운데 빌드와 요구사항의 기획서 문장이 지금과 같은 것만 그 기록을 자료 폴더에 받아 오고 held-carried.json 에 적는다.
  * 같은 이름의 기록이 이미 있으면(이어하기) 그대로 둔다. 받아 온 기록은 수정 시각을 1970년으로 두어 이번 기록으로 세지 않는다. 그 요구사항의 보류 줄에서만 근거가 된다
  */
-export function 근거이어받기(o: Omit<근거넘김, '이어받은'>, 자식: { uid: number; gid: number } | null): { 넘김: 근거넘김; 안넘김: number } {
+export function 근거이어받기(o: Omit<근거넘김, '이어받은' | '시작'>, 자식: { uid: number; gid: number } | null): { 넘김: 근거넘김; 안넘김: number } {
   const 저장 = 넘긴근거읽기(o.바탕, o.접두사);
   const 맞는 = 저장.filter((x) => x.빌드 === o.빌드 && x.기획서 === 기획서해시(x.요구, o.문장));
   const 자리 = join(o.자료, o.기록자리);
@@ -83,7 +97,7 @@ export function 근거이어받기(o: Omit<근거넘김, '이어받은'>, 자식
   const 파일 = join(o.자료, 넘긴근거이름);
   if (맞는.length === 0) rmSync(파일, { force: true });
   else 새로쓰기(파일, JSON.stringify(맞는.map((x) => ({ 요구: x.요구, 기록: x.기록.map((r) => r.이름), 사유: x.사유 }))));
-  return { 넘김: { ...o, 이어받은: 맞는 }, 안넘김: 저장.length - 맞는.length };
+  return { 넘김: { ...o, 이어받은: 맞는, 시작: 요구줄들(표줄들(o.트리, o.접두사)) }, 안넘김: 저장.length - 맞는.length };
 }
 
 /**
@@ -91,19 +105,21 @@ export function 근거이어받기(o: Omit<근거넘김, '이어받은'>, 자식
  * 이어받은 근거는 이번 작성이 그 요구사항의 보류 줄을 다시 적었으면 위에서 다시 정하고, 적지 않았으면(중간에 중단 · 일반 케이스만 씀) 그대로 넘긴다
  */
 export function 넘길근거들(n: 근거넘김, 이번: ReadonlySet<string>, 비밀: readonly string[]): 넘긴근거[] {
-  const 줄들 = 표읽기(안전히읽기(join(n.트리, 'docs', 'cases'), `${n.접두사}.md`, 4_000_000) ?? '', '요구사항');
+  const 줄들 = 표줄들(n.트리, n.접두사);
+  // 이번 작성이 시작 때와 같게 둔 요구사항(중간에 중단 · 안 다룸)은 이어받은 근거를 그대로 넘긴다. 줄을 변경했으면 아래에서 다시 정한다.
+  // 보류 줄로 다시 적었으면 그 줄이 댄 기록으로 저장하고, 보류가 아닌 줄로 변경했으면 넘기지 않는다
+  const 끝 = 요구줄들(줄들);
+  const 그대로 = (r: string): boolean => 끝.get(r) === n.시작.get(r);
   const 넘긴 = new Map<string, Set<string>>();
   for (const x of n.이어받은) for (const r of x.기록) 넘긴.set(r.이름, new Set([...(넘긴.get(r.이름) ?? []), ...x.요구]));
   const 기록폴더 = join(n.자료, n.기록자리);
   const 목록: 넘긴근거[] = [];
-  // 케이스 목록에 나온 요구사항. 이어받은 근거는 그 요구사항 줄이 목록에 아예 없을 때만(중간에 중단 · 아직 안 다룸) 그대로 넘긴다.
-  // 보류 줄을 다시 적었으면 아래에서 다시 정하고, 보류가 아닌 줄로 변경됐으면 그 근거는 더 쓰지 않는다
-  const 표요구 = new Set(줄들.flatMap((줄) => (줄['출처'] ?? '').match(요구번호) ?? []));
   for (const 줄 of 줄들) {
     const 출처 = 줄['출처'] ?? '';
     const 까닭 = /보류 — (.+)$/.exec(출처)?.[1];
     if (까닭 === undefined) continue;
     const 요구 = [...new Set(출처.match(요구번호) ?? [])].sort();
+    if (요구.every(그대로)) continue;
     const 기획서 = 기획서해시(요구, n.문장);
     if (기획서 === null || !/해 본 것:/.test(까닭) || !폴더인가(기록폴더)) continue;
     const 받는 = 이어받은기록(넘긴, 출처);
@@ -117,7 +133,7 @@ export function 넘길근거들(n: 근거넘김, 이번: ReadonlySet<string>, �
       });
     if (기록.length > 0) 목록.push({ 요구, 기획서, 빌드: n.빌드, 사유: 가리기(까닭, 비밀).slice(0, 사유상한), 기록 });
   }
-  목록.push(...n.이어받은.filter((x) => !x.요구.some((r) => 표요구.has(r))));
+  목록.push(...n.이어받은.filter((x) => x.요구.every(그대로)));
   return 바이트상한까지(목록, 저장상한);
 }
 
@@ -131,7 +147,7 @@ export function 바이트상한까지<T>(목록: readonly T[], 상한: number): 
 }
 
 /** run.ts 가 자식을 띄우기 전에 부른다. 빌드 번호를 모르면 같은지 볼 수 없어 받지도 넘기지도 않는다. 실패해도 작성은 간다 */
-export function 근거이어받기알림(번호: number, o: Omit<근거넘김, '이어받은' | '빌드'> & { 빌드: string | null }, 자식: { uid: number; gid: number } | null): 근거넘김 | undefined {
+export function 근거이어받기알림(번호: number, o: Omit<근거넘김, '이어받은' | '시작' | '빌드'> & { 빌드: string | null }, 자식: { uid: number; gid: number } | null): 근거넘김 | undefined {
   if (o.빌드 === null) return undefined;
   try {
     const { 넘김, 안넘김 } = 근거이어받기({ ...o, 빌드: o.빌드 }, 자식);
