@@ -14,6 +14,7 @@ import { 통들짜기, 통피할 } from './authoring-phone-plan.js';
 import { type 일, 기록자리, 끈묶음읽기, 초록유지말, 폰고르기, 표본말, 혼자도나 } from './authoring-phone-split.js';
 import { 나누기준비, 늦은판 } from './authoring-run3-plan.js';
 import { 다름표시거르기, 맞대기다름적기 } from './authoring-app-differs.js';
+import { 가이드접두사, 다시볼판, 준비명령꼴 } from './authoring-fail-why.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 테스트수정환경 } from './authoring-check-test-fix.js';
 import { 다름알림 } from './authoring-run3-stop.js';
@@ -140,7 +141,9 @@ export async function 폰계획(c: 폰확인됨, 부르기: typeof fetch) {
   // 도중에 다시 돌 것이 없으면 최종 확인 — 정식 실행처럼 닿은 프로시저를 처음부터 돈다. 게임의 「한 번 초록이면 다시 안 돈다」는 도중에만 산다 (작성 §3.6 "돌려 보기")
   const 일고르기 = (판들: Map<string, 돌린판[]>, 있는폰들: readonly string[]): { 일들: 일[]; 끝: boolean; 차수: 차수판단 } => {
     const 성질 = (파일: string) => ({ 혼자: 혼자맵.get(파일)!, 멀티: 멀티맵.get(파일)! });
-    const 전체중간 = 폰판정들(대상, 판들, 있는폰들, 판정계정들, PC값들, 셈.목록, (f) => 보류번호들(트리, f)).flatMap(([파일, p]): 일[] =>
+    // 빨간 케이스는 Fail 이유가 다시 볼 이유일 때만 다른 디바이스 · 계정으로 다시 본다 (작성-기획서.md "빨간 케이스는 이유에 따라 한 번 다시 본다")
+    const 명령 = 갈래 === '게임' ? 준비명령꼴(파일글(트리, `../docs/cases/${가이드접두사(판들, 폴더)}.guide.md`)) : null;
+    const 전체중간 = 폰판정들(대상, 판들, 있는폰들, 판정계정들, PC값들, 셈.목록, (f) => 보류번호들(트리, f), 다시볼판(갈래, 명령)).flatMap(([파일, p]): 일[] =>
       끊긴.못끝냄.has(파일) || 멈춤.has(파일) || 못돌림.has(파일) ? [] : p.상태 === '안돎' ? [{ 파일, 계정: null, 뺄폰: null, ...성질(파일) }] : p.상태 === '다시' ? [{ 파일, 계정: p.계정, 뺄폰: p.뺄폰, ...(p.쓸폰 === undefined ? {} : { 쓸폰: p.쓸폰 }), ...성질(파일) }] : [],
     );
     const 차수 = 차수판단하기(판들, 전체중간.map((j) => j.파일));

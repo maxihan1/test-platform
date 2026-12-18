@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 
 import { 다름읽기, 다름파일, 맞대기다름적기 } from './authoring-app-differs.js';
 import { 사라진문구말 } from './authoring-vanishing.js';
-import { Fail찾기, 가이드접두사, 같이말, 같이찾기, 이유말, 준비명령꼴 } from './authoring-fail-why.js';
+import { Fail찾기, 가이드접두사, 같이말, 같이찾기, 다시볼판, 이유말, 준비명령꼴 } from './authoring-fail-why.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 닿은판정, 디바이스나누기 } from './authoring-device-runs.js';
 import { 보류글들 } from './authoring-held-apply.js';
@@ -146,7 +146,7 @@ function 폰결과(c: 폰계획됨 & 돈묶음 & { 고장: boolean }): number {
   if (새다름.length > 0) console.log(`${머리} 기획서 비교 표에서 다름인 요구사항만 커버하는 케이스 ${새다름.length}건이 확인 문장으로 Fail 해 기획서와 다름으로 표시했다. 수정하지 않고 다음 실행부터 다시 실행하지 않는다: ${새다름.slice(0, 10).join(' · ')}${새다름.length > 10 ? ` · 외 ${새다름.length - 10}건` : ''}`);
   const { 멈춘: 멈춘뒤, 다름: 다름뒤, 멈춤: 멈춤뒤, 다시쓸 } = 멈춘것읽기(결과폴더, 기록, 대상, 트리, 뒤판들, 셈.목록);
   const 못끝냄 = 끊긴프로시저들(대상, 뒤판들, 뒤기록.끊김, 프로시저인가).못끝냄;
-  const 판정들: 판정줄[] = 폰판정들(대상, 뒤판들, 다시볼폰들(폰들.filter((p) => !끊긴폰들.includes(p) && !풀린폰들.includes(p))), 판정계정들, PC값들, 셈.목록, (f) => 보류번호들(트리, f));
+  const 판정들: 판정줄[] = 폰판정들(대상, 뒤판들, 다시볼폰들(폰들.filter((p) => !끊긴폰들.includes(p) && !풀린폰들.includes(p))), 판정계정들, PC값들, 셈.목록, (f) => 보류번호들(트리, f), 다시볼판(갈래, 명령));
   // 고르기는 파일(프로시저)로, 판정 출력은 케이스로 센다
   const 케이스판정들 = 케이스줄들(판정들);
   const 모음 = (...상태들: 판정['상태'][]) => 케이스판정들.filter((줄): 줄 is [string, 판정] => (상태들 as string[]).includes(줄[1].상태));
