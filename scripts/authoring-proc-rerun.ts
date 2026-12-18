@@ -5,7 +5,7 @@ import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { 돌린판 } from './authoring-gate3.js';
-import { 서버오류 } from './authoring-helper-rewrite.js';
+import { 다름정하는말, 서버오류 } from './authoring-helper-rewrite.js';
 import type { 케이스판 } from './authoring-proc-run.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
@@ -57,9 +57,9 @@ export const 끝머리 = (기록머리: string): string => `${기록머리}-끝`
  */
 export const 최종확인상한 = 1;
 
-/** 더 수정하지 않기로 한 Fail 을 나누는 안내 — 기획서와 다른 값은 Fail 인 채, 그 밖은 남은 Fail 보류 (2026-12-09 사용자 E2) */
-export const 남은Fail안내 = (다름파일: string): string =>
-  `더 수정하지 말고 네 가지 확인에서 기획서와 다름이나 모르겠음이면 ${다름파일} 에 적고 Fail 인 채 결과 요약 "기획서와 다름:" 줄에 싣고(마지막 Fail 이 확인 문장 Fail 인데 아직 맡기지 않았으면 이때 맡긴다), 그 밖이면 held: '보류 — 남은 Fail(<마지막 오류 줄>)' 을 단다(보류 형식은 지침대로). 오류 자리가 "전제 확인 Fail: <전제 칸>" 이면 held: '보류 — 남은 Fail(전제 확인 Fail: <전제 칸>)' 이다. 정식 실행 뒤 테스트 수정이면 기존 케이스라 held 를 달지 않고 지침(apply.md §7 · apply-game.md)대로 끝낸다`;
+/** 더 수정하지 않기로 한 Fail 을 나누는 안내 — 네 가지 확인에서 기획서와 다름으로 정한 것은 Fail 인 채, 그 밖은 남은 Fail 보류 (2026-12-09 사용자 E2). 표시 파일(다름파일)은 그 파일을 쓰는 앱 · 게임만 넘긴다 */
+export const 남은Fail안내 = (다름파일?: string): string =>
+  `더 수정하지 말고 ${다름정하는말} ${다름파일 === undefined ? '' : `${다름파일} 에 적고 `}Fail 인 채 결과 요약 "기획서와 다름:" 줄에 싣고(마지막 Fail 이 확인 문장 Fail 인데 아직 맡기지 않았으면 이때 맡긴다), 그 밖이면 held: '보류 — 남은 Fail(<마지막 오류 줄>)' 을 단다(보류 형식은 지침대로). 오류 자리가 "전제 확인 Fail: <전제 칸>" 이면 held: '보류 — 남은 Fail(전제 확인 Fail: <전제 칸>)' 이다. 정식 실행 뒤 테스트 수정이면 기존 케이스라 held 를 달지 않고 지침(apply.md §7 · apply-game.md)대로 끝낸다`;
 
 /** 그 파일의 최종 확인 기록을 회차 번호마다. 같은 부름에서 Playwright 를 다시 띄운 차례(`끝-1.1`)는 같은 회차다 */
 function 끝회차들(판들: readonly 돌린판[], 기록머리: string): Map<number, 돌린판[]> {

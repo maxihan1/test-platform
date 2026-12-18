@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type 돌린판, 끝검사줄들 } from './authoring-gate3.js';
 import { 반복말, 빨강줄읽기, 빨강줄적기 } from './authoring-proc-rerun.js';
 import { 실행 } from './authoring-run3.js';
+import { 다름정하는말 } from './authoring-helper-rewrite.js';
 import { 웹기록머리, 웹멈춘것들, 웹제외말, 이번웹줄들 } from './authoring-run3-web-fail.js';
 import { 차수읽기, 차수적기 } from './authoring-rounds.js';
 
@@ -65,6 +66,7 @@ describe('웹제외말 — 보조는 held 를 달지 않고 돌려준다', () =>
     const 멈춘 = [{ 파일: 'mkt/A.spec.ts', tcId: null, 오류: '요소 없음' }];
     expect(웹제외말(멈춘, '마지막')).toContain("held: '보류 — 남은 Fail(<에러 첫 줄>)'");
     expect(웹제외말(멈춘, '마지막')).toContain('- mkt/A.spec.ts: 요소 없음');
+    expect(웹제외말(멈춘, '마지막')).toContain(`${다름정하는말} Fail 인 채`);
     expect(웹제외말(멈춘, '보조')).toContain('held 를 달지 않은 채');
     expect(웹제외말(멈춘, '보조')).not.toContain("held: '보류");
   });
@@ -101,6 +103,7 @@ describe('실행 — 마지막 실행은 3차까지다 (2026-12-09 사용자 E1)
     expect(찍은.join('\n')).toContain('[돌려 보기] 3차까지 실행했다 — 더 수정해 실행하지 않는다');
     expect(찍은.join('\n')).toContain('[돌려 보기] 3차 뒤에 수정한 파일 1개는 실행하지 않는다');
     expect(찍은.join('\n')).toContain('실행을 마쳤다(3/3차)');
+    expect(찍은.join('\n')).not.toContain('spec-differs');
     expect(찍은.join('\n')).not.toContain('최종 확인');
     expect(차수읽기(기록, 웹기록머리)).toHaveLength(3);
   });

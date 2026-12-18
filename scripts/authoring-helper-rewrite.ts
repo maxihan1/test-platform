@@ -40,11 +40,14 @@ export function 도우미자리(stack: unknown): string | undefined {
  */
 export const 서버오류 = (오류: string): boolean => /(?:\bHTTP|\bstatus|응답|상태|서버)\D{0,6}5\d\d\b|\b5\d\d (?:Internal|Bad Gateway|Service)|ECONNREFUSED|ECONNRESET|ETIMEDOUT|socket hang up/i.test(오류);
 
-/** 실행 명령이 찍는 안내. 웹 · API 는 파일 하나가 케이스 하나라 tcId 가 없다 */
-export function 도우미다시쓰기말(것들: readonly { 파일: string; tcId: string | null; 오류: string; 도우미?: string }[]): string | null {
+/** 기획서와 다름으로 정하는 세 경우(명세 작성-앱-배우기.md "네 가지 확인"). 3번 Fail 제외 · 마감 · 도우미 안내가 같이 쓴다. 이 파일은 다른 작성 스크립트를 import 하지 않아 세 곳이 순환 없이 부른다 */
+export const 다름정하는말 = '네 가지 확인에서 기획서와 다름으로 정하면(넷 다 맞음 · 아님 없이 모르겠음 · 근거 둘을 못 댐)';
+
+/** 실행 명령이 찍는 안내. 웹 · API 는 파일 하나가 케이스 하나라 tcId 가 없다. 표시 파일(다름파일)은 그 파일을 쓰는 앱 · 게임만 넘긴다 */
+export function 도우미다시쓰기말(것들: readonly { 파일: string; tcId: string | null; 오류: string; 도우미?: string }[], 다름파일?: string): string | null {
   if (것들.length === 0) return null;
   return [
-    `도우미 안에서 3번 Fail ${것들.length}건. 이 케이스만 도우미 호출을 빼고 같은 동작을 케이스 파일에 Page Object 로 직접 써서 같은 명령을 부르면 한 번 더 실행한다. 도우미 파일과 다른 케이스는 그대로 둔다. 그 한 번도 Fail 이면 제외한다. 게임에서 배운 플레이 함수(\`{ 이김 }\` 을 돌려주는 함수)를 부르는 케이스처럼 직접 쓰지 않을 케이스는 3번 Fail 제외와 같다. 수정하지 않으면 다시 실행하지 않으니 네 가지 확인에서 기획서와 다름이나 모르겠음이면 Fail 인 채 결과 요약 "기획서와 다름:" 줄에 싣고, 그 밖이면 held: '보류 — 남은 Fail(<오류 줄>)' 을 단다`,
+    `도우미 안에서 3번 Fail ${것들.length}건. 이 케이스만 도우미 호출을 빼고 같은 동작을 케이스 파일에 Page Object 로 직접 써서 같은 명령을 부르면 한 번 더 실행한다. 도우미 파일과 다른 케이스는 그대로 둔다. 그 한 번도 Fail 이면 제외한다. 게임에서 배운 플레이 함수(\`{ 이김 }\` 을 돌려주는 함수)를 부르는 케이스처럼 직접 쓰지 않을 케이스는 3번 Fail 제외와 같다. 수정하지 않으면 다시 실행하지 않으니 ${다름정하는말} ${다름파일 === undefined ? '' : `${다름파일} 에 적고 `}Fail 인 채 결과 요약 "기획서와 다름:" 줄에 싣고, 그 밖이면 held: '보류 — 남은 Fail(<오류 줄>)' 을 단다`,
     ...것들.map((m) => `- ${m.tcId === null ? m.파일 : `${m.파일} ${m.tcId}`} (${m.도우미 ?? '도우미'}): ${m.오류}`),
   ].join('\n');
 }

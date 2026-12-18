@@ -2,7 +2,7 @@
 import { CASE_ATTACHMENT } from '@platform/kit/protocol';
 import { describe, expect, it } from 'vitest';
 import { 판들읽기 } from './authoring-gate3.js';
-import { 도우미다시쓰기말, 도우미자리, 서버오류, 오류자리 } from './authoring-helper-rewrite.js';
+import { 다름정하는말, 도우미다시쓰기말, 도우미자리, 서버오류, 오류자리 } from './authoring-helper-rewrite.js';
 import { type 빨강줄, 도우미다시쓸것들, 멈춘것들, 반복말 } from './authoring-proc-rerun.js';
 import { 케이스판읽기 } from './authoring-proc-run.js';
 
@@ -77,5 +77,13 @@ describe('도우미 안 3번 Fail', () => {
     expect(말).toContain('도우미 안에서 3번 Fail 2건');
     expect(말).toContain(`- p.spec.ts B (${도우미}): c`);
     expect(말).toContain('- w.spec.ts (tests/mdw/helpers/login.helper.ts): d');
+    expect(말).toContain(`${다름정하는말} Fail 인 채`);
+  });
+
+  it('기획서와 다름으로 정하는 기준은 세 경우다. 앱 · 게임만 표시 파일에 적으라고 한다', () => {
+    expect(다름정하는말).toBe('네 가지 확인에서 기획서와 다름으로 정하면(넷 다 맞음 · 아님 없이 모르겠음 · 근거 둘을 못 댐)');
+    const 것들 = [{ 파일: 'p.spec.ts', tcId: 'B', 오류: 'c', 도우미 }];
+    expect(도우미다시쓰기말(것들, '/r/spec-differs.txt')).toContain(`${다름정하는말} /r/spec-differs.txt 에 적고 Fail 인 채`);
+    expect(도우미다시쓰기말(것들)).not.toContain('spec-differs');
   });
 });
