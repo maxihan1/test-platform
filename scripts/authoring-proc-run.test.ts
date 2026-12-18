@@ -7,7 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 구간, 선언, 절차, 프로시저글 } from '../apps/admin/src/catalog/procedure-fixture.js';
 import type { 돌린판 } from './authoring-gate3.js';
-import { 값꼬리, 값꼬리떼기, 끊긴프로시저들, 못읽음장면말, 케이스판읽기, 프로시저판정 } from './authoring-proc-run.js';
+import { 값꼬리, 값꼬리떼기 } from './authoring-fail-step.js';
+import { 끊긴프로시저들, 못읽음장면말, 케이스판읽기, 프로시저판정 } from './authoring-proc-run.js';
 import { 폰끝검사, 폰실행 } from './authoring-run3-game.js';
 
 const 첨부 = (판정: object) => ({ name: 'platform-case', contentType: 'application/json', body: Buffer.from(JSON.stringify(판정)).toString('base64') });
@@ -41,10 +42,10 @@ describe('케이스판읽기 — kit 이 남긴 판정 첨부', () => {
         },
       ]),
     ).toEqual([
-      { tcId: 'A', 상태: '빨강', 오류: '검증 실패: 사진은 4장까지다' },
+      { tcId: 'A', 상태: '빨강', 오류: '검증 실패: 사진은 4장까지다', 재료: { 확인: { statement: '사진은 4장까지다', status: 'FAIL' } } },
       { tcId: 'B', 상태: '막힘', 막은: 'A', 오류: null },
       { tcId: 'C', 상태: '초록', 오류: null, 보류: true },
-      { tcId: 'D', 상태: '빨강', 오류: 'Test timeout of 300000ms exceeded.', 확인전깨짐: true },
+      { tcId: 'D', 상태: '빨강', 오류: 'Test timeout of 300000ms exceeded.', 확인전깨짐: true, 재료: {} },
       { tcId: 'E', 상태: '초록', 오류: null, 구간: [Date.parse('2026-12-01T09:00:00.000Z'), Date.parse('2026-12-01T09:00:05.000Z')] },
     ]);
   });
@@ -75,7 +76,7 @@ describe('케이스판읽기 — kit 이 남긴 판정 첨부', () => {
         },
       ]),
     ).toEqual([
-      { tcId: 'U', 상태: '빨강', 오류: '못 읽음: 잔액이 보인다 — 화면에서 값을 못 찾았다' },
+      { tcId: 'U', 상태: '빨강', 오류: '못 읽음: 잔액이 보인다 — 화면에서 값을 못 찾았다', 재료: {} },
       { tcId: 'S', 상태: '건너뜀', 오류: null },
     ]);
   });
@@ -134,6 +135,23 @@ describe('케이스판읽기 — 확인 문장 Fail 의 두 값', () => {
         },
       ])?.map((p) => p.오류),
     ).toEqual(['검증 실패: "게시됨" 문구가 노출된다 (기대 "게시됨" · 화면 "게시 실패")', 'Error: 검증 실패: 버튼이 꺼진다 (기대 false · 화면 true)', 'Error: 창이 안 열렸다']);
+  });
+
+  it('Fail 케이스에 첫 Fail 확인 · 그 단계 사진 · 오류가 난 함수를 남긴다. Pass 케이스에는 없다', () => {
+    const 확인 = { statement: '골드가 100 이다', status: 'FAIL', actual: '90', expected: '100' };
+    const 단계들 = [{ status: 'PASS', screenshotPath: '/a/1.png', assertions: [{ statement: '창이 열린다', status: 'PASS' }] }, { status: 'FAIL', screenshotPath: '/a/2.png', assertions: [확인, { ...확인, statement: '둘째 Fail' }] }];
+    const stack = 'Error: 검증 실패\n    at async 상점창.골드 (/w/a/tests/g/shop.ts:12:3)';
+    expect(
+      케이스판읽기([{ attachments: [첨부({ tcId: 'A', status: 'FAIL', error: { message: 'Error: 검증 실패: 골드가 100 이다', stack }, steps: 단계들 }), 첨부({ tcId: 'B', status: 'PASS', steps: 단계들 })] }])?.map((p) => p.재료),
+    ).toEqual([{ 확인, 사진: '/a/2.png', 자리: { 파일: 'tests/g/shop.ts', 줄: 12, 함수: '상점창.골드' } }, undefined]);
+  });
+
+  it('게임 미션이 예외로 끊긴 뒤 끝에 남은 "확인 못 함" Fail 은 싣지 않고, 검증 실패면 싣는다', () => {
+    const 못함 = { statement: '확인 못 함 — 처치 줄이 3줄이다', status: 'FAIL', actual: { 줄수: 0, 벗어난값: [] }, expected: { 값: 1, 최소줄수: 3 } };
+    const 단계들 = [{ status: 'FAIL', screenshotPath: '/a/3.png', assertions: [못함] }];
+    expect(
+      케이스판읽기([{ attachments: [첨부({ tcId: 'A', status: 'FAIL', error: { message: 'Error: 게임 포트 13000 에 붙지 못했습니다' }, steps: 단계들 }), 첨부({ tcId: 'B', status: 'FAIL', error: { message: 'Error: 검증 실패: 확인 못 함 — 처치 줄이 3줄이다' }, steps: 단계들 })] }])?.map((p) => p.재료),
+    ).toEqual([{ 사진: '/a/3.png' }, { 확인: 못함, 사진: '/a/3.png' }]);
   });
 });
 

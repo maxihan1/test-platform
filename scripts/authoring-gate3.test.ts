@@ -390,6 +390,14 @@ describe('판들읽기 — 옛 꼴 케이스의 확인 문장 Fail 줄에 두 �
     const 첨부 = [절차첨부({ seq: 1, assertions: [{ statement: '시간 초과', status: 'FAIL', actual: 1, expected: 2 }] })];
     expect(판들읽기([끝(글(첨부, 'TimeoutError: locator.click: Timeout 5000ms exceeded.'))])?.판들.get('mda/A.spec.ts\0desktop')?.[0]?.오류).toBe('TimeoutError: locator.click: Timeout 5000ms exceeded.');
   });
+
+  it('첫 Fail 확인과 그 단계 사진을 남긴다. 오류가 확인 문장이 아니면 확인은 빼고 사진만 남긴다 — 중단된 게임 미션이 끝에 적는 "확인 못 함" 을 이유로 잡지 않게', () => {
+    const 확인 = { statement: '버튼이 보인다', status: 'FAIL', actual: false, expected: true };
+    const 첨부들 = [절차첨부({ seq: 1, screenshotPath: '/a/1.png', assertions: [] }), 절차첨부({ seq: 2, status: 'FAIL', screenshotPath: '/a/2.png', assertions: [확인] })];
+    const 재료 = (말: string) => 판들읽기([끝(글(첨부들, 말))])?.판들.get('mda/A.spec.ts\0desktop')?.[0]?.재료;
+    expect(재료('Error: 검증 실패: 버튼이 보인다')).toEqual({ 확인, 사진: '/a/2.png' });
+    expect(재료('Error: 미션이 120초 동안 나아가지 않았습니다')).toEqual({ 사진: '/a/2.png' });
+  });
 });
 
 describe('살필케이스 — 이번 작성이 바꾼 케이스 · 부품에 닿는 케이스만 (PRD-F9-13)', () => {

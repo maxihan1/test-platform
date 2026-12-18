@@ -1,29 +1,44 @@
 // 도우미 안에서 Fail 이 누적 3번이면 그 케이스만 도우미 없이 직접 써서 한 번 더 실행하게 하는 판단 — 오류 위치 읽기와 안내 문구 (2026-12-13 사용자 · BRMO #16830)
 // 집계는 authoring-proc-rerun 의 Fail집계가 하고, 여기는 stack 에서 도우미 파일을 찾는 것과 실행 명령이 찍는 말만 둔다
 
-const 자리 = /(?:\(|@|\s)(?:file:\/\/)?(\/[^\s()]+?):\d+:\d+\)?$/;
+const 자리 = /(?:\(|@|\s)(?:file:\/\/)?(\/[^\s()]+?):(\d+):\d+\)?$/;
+
+/** 오류가 난 tests/ 코드 — `tests/` 부터의 경로 · 줄 · 함수 이름(케이스 본문이면 없다) */
+export interface 오류자리말 {
+  파일: string;
+  줄: number;
+  함수?: string;
+}
 
 /**
- * 오류가 난 자리가 케이스 폴더의 도우미(`tests/<폴더>/helpers/*.helper.ts`)면 `tests/` 부터의 경로. 아니면 undefined.
- * 오류 위치는 라이브러리(node_modules · kit)를 뺀 첫 프레임이다. kit 은 작업 폴더에서 packages/kit 으로 이어진 링크라 stack 에 그 실제 경로로 찍힌다.
- * 도우미가 부른 Page Object 에서 났으면 Page Object 자리라 도우미가 아니다
+ * 오류가 난 자리가 `tests/` 안이면 그 자리, 아니면 undefined.
+ * 오류 위치는 라이브러리(node_modules · kit)를 뺀 첫 프레임이다. kit 은 작업 폴더에서 packages/kit 으로 이어진 링크라 stack 에 그 실제 경로로 찍힌다
  */
-export function 도우미자리(stack: unknown): string | undefined {
+export function 오류자리(stack: unknown): 오류자리말 | undefined {
   if (typeof stack !== 'string') return undefined;
   for (const 줄 of stack.split('\n').slice(1)) {
     const m = 자리.exec(줄.trim());
     if (m === null || m[1]!.includes('/node_modules/') || m[1]!.includes('/packages/kit/')) continue;
-    const t = /\/(tests\/[^/]+\/helpers\/[^/]+\.helper\.ts)$/.exec(m[1]!);
-    return t?.[1];
+    const 파일 = /\/(tests\/.+\.ts)$/.exec(m[1]!)?.[1];
+    if (파일 === undefined) return undefined;
+    // 이름 없는 함수와 케이스 본문은 이름을 안 단다 — 파일과 줄로 찾는다
+    const 함수 = /^at (?:async )?(?:new )?([^\s(/]+) \(/.exec(줄.trim())?.[1]?.replace(/^Object\./, '');
+    return { 파일, 줄: Number(m[2]), ...(함수 === undefined || 함수.includes('<anonymous>') || 파일.endsWith('.spec.ts') ? {} : { 함수 }) };
   }
   return undefined;
+}
+
+/** 오류가 난 자리가 케이스 폴더의 도우미(`tests/<폴더>/helpers/*.helper.ts`)면 그 경로. 도우미가 부른 Page Object 에서 났으면 Page Object 자리라 도우미가 아니다 */
+export function 도우미자리(stack: unknown): string | undefined {
+  const 파일 = 오류자리(stack)?.파일;
+  return 파일 !== undefined && /^tests\/[^/]+\/helpers\/[^/]+\.helper\.ts$/.test(파일) ? 파일 : undefined;
 }
 
 /**
  * 서버 고장으로 보이는 오류 — 도우미를 빼고 다시 써도 같은 오류라 한 번 더 실행하지 않는다.
  * ponytail: 도우미가 직접 던진 글은 AI 가 쓴 문장이라 5xx 숫자 · 연결 오류 단어로만 가른다. 다른 말로 쓴 서버 오류는 놓친다
  */
-export const 서버오류 = (오류: string): boolean => /(?:\bHTTP|\bstatus|응답|상태)\D{0,6}5\d\d\b|\b5\d\d (?:Internal|Bad Gateway|Service)|ECONNREFUSED|ECONNRESET|ETIMEDOUT|socket hang up/i.test(오류);
+export const 서버오류 = (오류: string): boolean => /(?:\bHTTP|\bstatus|응답|상태|서버)\D{0,6}5\d\d\b|\b5\d\d (?:Internal|Bad Gateway|Service)|ECONNREFUSED|ECONNRESET|ETIMEDOUT|socket hang up/i.test(오류);
 
 /** 실행 명령이 찍는 안내. 웹 · API 는 파일 하나가 케이스 하나라 tcId 가 없다 */
 export function 도우미다시쓰기말(것들: readonly { 파일: string; tcId: string | null; 오류: string; 도우미?: string }[]): string | null {

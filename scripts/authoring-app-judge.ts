@@ -60,7 +60,7 @@ const 쌍들 = (글: string): Map<string, number> => {
   return 들;
 };
 /** 글자 둘씩 묶음이 겹치는 비율(Dice) */
-function 닮음(가: string, 나: string): number {
+export function 닮음(가: string, 나: string): number {
   const x = 쌍들(가);
   const y = 쌍들(나);
   let 겹침 = 0;

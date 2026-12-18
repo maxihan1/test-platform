@@ -249,9 +249,10 @@ export const 초록유지말 = (수: number, 갈래: string): string =>
 export const 표본말 = (뺀수: number, 돌수: number, 갈래: string): string =>
   `⚠️ 도우미가 바뀌었는데 폰에서 안 돈 기존 ${갈래} 케이스 ${뺀수}개 — 「바뀐 파일 · 케이스가 바로 쓰는 화면」 짝마다 표본 1개만 돈다(돌릴 것 ${돌수}개). 정식 실행에서 처음 돈다`;
 
-/** 돌려 보기 출력 — 빨강 · 폰 차이 · 계정 차이를 묶음마다 머리 한 줄과 파일 줄로 */
-export function 판정말들(빨강: [string, 판정][], 폰차이: [string, 판정][], 계정차이: [string, 판정][], 이름: (폰: string) => string): string[] {
-  const 묶음 = (머리: string, 것들: [string, 판정][], 줄: (f: string, p: 판정) => string) => (것들.length === 0 ? [] : [[머리, ...것들.map(([f, p]) => 줄(f, p))].join('\n')]);
+/** 돌려 보기 출력 — 빨강 · 폰 차이 · 계정 차이를 묶음마다 머리 한 줄과 파일 줄로. `밑줄` 은 파일 줄마다 그 밑에 붙일 이유 줄이다(없으면 null) */
+export function 판정말들(빨강: [string, 판정][], 폰차이: [string, 판정][], 계정차이: [string, 판정][], 이름: (폰: string) => string, 밑줄: (f: string, p: 판정) => string | null = () => null): string[] {
+  const 묶음 = (머리: string, 것들: [string, 판정][], 줄: (f: string, p: 판정) => string) =>
+    것들.length === 0 ? [] : [[머리, ...것들.flatMap(([f, p]) => [줄(f, p), 밑줄(f, p)]).filter((x) => x !== null)].join('\n')];
   return [
     ...묶음(`빨강 ${빨강.length}건`, 빨강, (f, p) => `- ${f}: ${p.상태 === '빨강' ? p.오류 : ''}`),
     ...묶음(`폰 차이 ${폰차이.length}건 — 다른 폰에서는 초록이다. 도우미가 그 폰 화면 갈래를 타게 고친다(폰을 살펴보려면 지금 폰을 놓고 \`hold --udid <그 폰>\`)`, 폰차이, (f, p) =>

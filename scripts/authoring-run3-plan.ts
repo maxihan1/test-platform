@@ -65,7 +65,7 @@ export function Fail기록말(판들: Map<string, 돌린판[]>, 열쇠들: reado
     return 판 === undefined || !빨강인가(판) ? [] : [join(산출물, 'playwright', 판.기록.replace(/\.json$/, ''))];
   }))];
   if (폴더들.length === 0) return null;
-  const 머리 = `Fail 기록 ${폴더들.length}곳. 수정하기 전에 먼저 본다. 케이스 회차 폴더마다 단계 사진(<절차 번호>.png)이 있고 게임이면 game-tree.txt · game-errors.txt 도 있다`;
+  const 머리 = `Fail 기록 ${폴더들.length}곳. 수정하기 전에 먼저 본다. 케이스 회차 폴더마다 단계 사진(<절차 번호>.png)이 있고, 화면 글은 앱이면 Fail 한 순간의 app-screen-<tcId>.xml, 게임이면 그 케이스가 끝난 때의 game-tree-<tcId>.txt 다(프로시저가 아니면 app-screen.xml · game-tree.txt). 게임이면 game-errors.txt 도 있다. 스낵바 · 아이콘 · 비활성 버튼은 화면 글에 없을 수 있으니 사진도 같이 본다`;
   return [머리, ...폴더들.map((d) => `- ${d}`)].join('\n');
 }
 

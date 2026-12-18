@@ -1,0 +1,104 @@
+// 앱 · 게임 케이스가 Fail 한 이유를 정하고, Fail 줄 밑에 이유 · 사진 · 그 순간의 화면 글을 붙인다 (도메인/작성-에이전트 §3.6 "Fail 기록")
+// 표는 앱과 게임이 따로다. 같은 이유라도 수정 없이 다시 실행했을 때의 결과가 달랐다(시작 상태가 다름 — MDA 는 11번 중 1번, BRMO 는 5번 중 3번 Pass)
+
+import { relative } from 'node:path';
+
+import { UNREAD } from '@platform/kit/protocol';
+
+import { type 확인글, 값꼬리 } from './authoring-fail-step.js';
+import type { 돌린판 } from './authoring-gate3.js';
+import { 빈값인가, 화면글말 } from './authoring-screen-text.js';
+
+type 갈래 = '앱' | '게임';
+
+/** Fail 하나 — 프로시저의 케이스 판정(케이스판)이나 옛 형태 파일의 실행 한 번(돌린판) */
+export type Fail판 = Pick<돌린판, '오류' | '재료'>;
+
+interface 재료 {
+  오류: string;
+  확인: 확인글 | undefined;
+  명령: RegExp | null;
+}
+
+/**
+ * 위에서부터 처음 맞는 줄이 이유다. Fail 한 확인 문장이 있으면 그 뒤에 난 예외보다 그것이 이유다(verify 는 Fail 해도 케이스를 이어 간다).
+ * `다시` 는 수정 없이 한 번 더 실행해 볼 이유인가다. 지금은 기록에만 쓰고 다시 실행하는 규칙은 그대로다 — 첫 작성의 기록이 계산과 맞으면 켠다(진행판 AHI)
+ */
+type 규칙 = readonly [이유: string, 다시: boolean, 맞나: (r: 재료) => boolean];
+
+const 못읽음표시 = (r: 재료) => r.오류.startsWith('못 읽음:') || r.오류 === UNREAD;
+const 제한시간 = (r: 재료) => /Test timeout of|단계 제한 시간/.test(r.오류);
+const 참거짓 = (r: 재료) => typeof r.확인?.actual === 'boolean' || typeof r.확인?.expected === 'boolean';
+const 못읽은값 = (r: 재료) => r.확인 !== undefined && 빈값인가(r.확인.actual) && !빈값인가(r.확인.expected);
+
+const 앱규칙: readonly 규칙[] = [
+  ['값을 못 읽음', false, 못읽음표시],
+  ['제한 시간 초과', true, 제한시간],
+  ['시작 상태가 다름', false, (r) => r.확인?.blocker === true],
+  ['값을 못 읽음', false, 못읽은값],
+  ['참/거짓만 남음', false, 참거짓],
+  ['값이 다름', false, (r) => r.확인 !== undefined],
+  ['연결이 끊김', true, (r) => /WebDriverError|ECONN|socket hang up|session|비전에 없는/.test(r.오류)],
+  ['준비 API Fail', false, (r) => /HTTP \d{3}/.test(r.오류)],
+  ['계정 값이 없음', false, (r) => r.오류.includes('계정 칸이 비었다')],
+  ['요소를 못 찾음', true, () => true],
+];
+
+const 게임규칙: readonly 규칙[] = [
+  ['값을 못 읽음', false, 못읽음표시],
+  ['시작 상태가 다름', true, (r) => r.확인?.blocker === true || /장면이 .+ 아니다/.test(r.오류)],
+  ['값이 아직 안 뜸', true, (r) => typeof r.확인?.actual === 'string' && /^(?:[-—…]|\.{3})$/.test(r.확인.actual.trim())],
+  ['값을 못 읽음', false, 못읽은값],
+  ['시간을 재는 확인', true, (r) => 참거짓(r) && /\d+(?:\.\d+)?\s*초/.test(String(r.확인!.statement))],
+  ['참/거짓만 남음', false, 참거짓],
+  ['준비 명령 글을 읽음', false, (r) => typeof r.확인?.actual === 'string' && r.명령?.test(r.확인.actual) === true],
+  ['값이 다름', false, (r) => r.확인 !== undefined],
+  ['게임이 꺼짐', true, (r) => /HTTP \d{3} 로 거절|답 없이 연결을 닫|포트 \d+ 에 붙지 못|답하지 않았습니다|net::ERR_|ECONN/.test(r.오류)],
+  ['준비 명령 답이 없음', false, (r) => r.명령?.test(r.오류) === true],
+  ['조작이 안 먹음', false, (r) => /덮고 있습니다|대상으로 안 골라졌|끌어도 .*못 올렸/.test(r.오류)],
+  ['오브젝트 주소가 틀림', false, (r) => /맞는 것이 \d+개라|하나로 못 읽었/.test(r.오류)],
+  ['오브젝트가 없음', false, (r) => /켜진 오브젝트 중에 .+ 없습니다/.test(r.오류)],
+  ['기다렸는데 안 뜸', true, (r) => /초 안에 .*(?:뜨지|사라지지|넘어가지|되지) 않/.test(r.오류)],
+  ['미션이 안 나아감', false, (r) => /미션이 .*나아가지/.test(r.오류)],
+  ['제한 시간 초과', true, 제한시간],
+  ['그 밖', false, () => true],
+];
+
+const 규칙들: Record<갈래, readonly 규칙[]> = { 앱: 앱규칙, 게임: 게임규칙 };
+
+/** 가이드에 `/gm killall` 처럼 적힌 준비 명령이 화면과 도우미 오류에 남긴 글(`[GM] …` · `/gm …` · `GM …`). 앞말은 게임마다 다르다. 적힌 명령이 없으면 null */
+export function 준비명령꼴(가이드: string): RegExp | null {
+  const 앞말 = [...new Set([...가이드.matchAll(/(?<![\w/])\/([a-z]+) (?=[a-z])/gi)].map((m) => m[1]!.toLowerCase()))].join('|');
+  return 앞말 === '' ? null : new RegExp(`\\[(?:${앞말})\\]|/(?:${앞말}) |^(?:${앞말}) `, 'i');
+}
+
+/** 가이드(`docs/cases/<접두사>.guide.md`) 이름은 케이스 접두사(tcId 앞부분)다. 테스트 폴더 이름은 설정에서 따로 정할 수 있어 판정 기록에 tcId 가 없을 때만 쓴다 */
+export function 가이드접두사(판들: ReadonlyMap<string, readonly Pick<돌린판, '케이스들'>[]>, 폴더: string): string {
+  return [...판들.values()].flat().flatMap((p) => p.케이스들 ?? [])[0]?.tcId.split('-')[0] || 폴더.toUpperCase();
+}
+
+export const Fail이유 = (갈래: 갈래, f: Fail판, 명령: RegExp | null = null): string =>
+  규칙들[갈래].find(([, , 맞나]) => 맞나({ 오류: f.오류 ?? '', 확인: f.재료?.확인, 명령 }))![0];
+
+/** 수정 없이 한 번 더 실행해 볼 이유인가. 표에 없는 이름(이름이 변경된 옛 줄)은 아니다 */
+export const 다시볼이유 = (갈래: 갈래, 이유: string): boolean => 규칙들[갈래].some(([이름, 다시]) => 이름 === 이유 && 다시);
+
+/** `부터` 뒤에 그 케이스가 Fail 한 실행 — 찍힌 오류와 같은 것, 없으면 가장 늦은 것이다. 판정을 못 남기고 죽은 케이스는 실행 한 번의 오류를 쓴다 */
+export function Fail찾기(판들: readonly 돌린판[] | undefined, 부터: number, tcId: string | null, 오류: string): Fail판 | undefined {
+  const 들 = (판들 ?? [])
+    .filter((p) => p.시작 >= 부터)
+    .sort((a, b) => b.시작 - a.시작)
+    .flatMap((p): Fail판[] => {
+      const k = p.케이스들?.find((x) => x.tcId === tcId);
+      return k === undefined ? (p.상태들.includes('unexpected') ? [p] : []) : k.상태 === '빨강' ? [k] : [];
+    });
+  return 들.find((x) => x.오류 === 오류) ?? 들[0];
+}
+
+/** Fail 줄 밑에 붙이는 말. 오류 줄이 뒤에 난 예외면 먼저 Fail 한 확인 문장도 적는다. 사진은 작업 폴더부터의 경로다 */
+export function 이유말(갈래: 갈래, f: Fail판, tcId: string | null, 트리: string, 명령: RegExp | null = null): string {
+  const { 확인, 사진 } = f.재료 ?? {};
+  const 앞문장 = 확인 === undefined || /^(?:Error: )?검증 실패:/.test(f.오류 ?? '') ? null : `먼저 Fail 한 확인 문장 "${String(확인.statement)}"${값꼬리(확인)}`;
+  const 화면 = 사진 === undefined ? null : 화면글말(갈래, 확인, 사진, tcId);
+  return `  ${[Fail이유(갈래, f, 명령), 앞문장, 사진 === undefined ? null : `사진 ${relative(트리, 사진)}`, 화면].filter((x) => x !== null).join(' · ')}`;
+}

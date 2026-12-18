@@ -9,8 +9,9 @@ import { UNREAD } from '@platform/kit/protocol';
 import { 다름이름, 맞대기다름이름 } from './authoring-app-differs.js';
 import { 내용때, 내용때표 } from './authoring-file-times.js';
 import { 보류남음 } from './authoring-held-apply.js';
-import { 도우미자리 } from './authoring-helper-rewrite.js';
-import { type 끊긴판, type 케이스판, 값꼬리떼기, 값붙이기, 절차확인들, 첫줄, 케이스판읽기 } from './authoring-proc-run.js';
+import { type Fail재료, 값꼬리떼기, 값붙이기, 절차들, 절차확인들, 첫Fail } from './authoring-fail-step.js';
+import { type 오류자리말, 도우미자리, 오류자리 } from './authoring-helper-rewrite.js';
+import { type 끊긴판, type 케이스판, 첫줄, 케이스판읽기 } from './authoring-proc-run.js';
 import { type 파일글, 품질숫자, 품질줄 } from './authoring-quality.js';
 import { 살필케이스 } from './authoring-reach.js';
 import { 웹멈춘것들 } from './authoring-run3-web-fail.js';
@@ -203,6 +204,8 @@ export interface 돌린판 {
   오류: string | null;
   /** 그 오류가 난 자리가 도우미 파일이면 그 경로 — 옛 꼴 · 웹 · API 케이스(authoring-helper-rewrite) */
   도우미?: string;
+  /** 그 오류의 첫 Fail 확인 원본 · 단계 사진 · 오류가 난 함수 — 케이스판의 재료와 같다. 프로시저가 판정을 못 남기고 죽은 케이스도 이것을 쓴다 */
+  재료?: Fail재료 & { 자리?: 오류자리말 };
   /** 옛 형태 파일만 — 사라지는 문구 확인만 못 읽어 빨강으로 안 센 그 문장(5-stable-app.md "기다림" 3) */
   사라진문구?: string;
   /** 프로시저 파일만 — kit 이 남긴 케이스마다 판정 (작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기」) */
@@ -266,6 +269,10 @@ export function 판들읽기(기록들: 돌린기록[], 깨진것빼기 = false)
           판.오류 = 값붙이기(첫줄(말), 절차확인들(오류회?.attachments));
           const 도우미 = 도우미자리(오류회?.error?.stack);
           if (도우미 !== undefined) 판.도우미 = 도우미;
+          const 자리 = 오류자리(오류회?.error?.stack);
+          // 게임 미션은 도중에 중단돼도 남은 확인을 끝에서 Fail 로 적는다("확인 못 함 — …"). 그 확인은 중단된 오류 뒤에 난 것이라 싣지 않는다
+          const { 확인, ...나머지 } = 첫Fail(절차들(오류회?.attachments));
+          판.재료 = { ...나머지, ...(확인 !== undefined && /^(Error: )?검증 실패:/.test(판.오류 ?? '') ? { 확인 } : {}), ...(자리 === undefined ? {} : { 자리 }) };
         }
         const 케이스들 = 케이스판읽기(t.results);
         if (케이스들 !== undefined) 판.케이스들 = 케이스들;
