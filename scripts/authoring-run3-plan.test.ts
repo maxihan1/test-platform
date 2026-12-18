@@ -381,6 +381,24 @@ describe('혼자다시보기 — 같이 돌다 빨간 케이스', () => {
     await 혼자다시보기({ ...재료, 다시볼 });
     expect(불림).toEqual(['f2', 'f2', 'f2']);
   });
+
+  it('도중 실행에서 Fail 이 모두 연결이 끊긴 것이면 그 시각 다른 디바이스에서 실행한 줄이 있어도 혼자 다시 실행하지 않는다. 서버 · 디바이스 문제라 혼자 실행해도 알 것이 없다', async () => {
+    const 결과폴더 = mkdtempSync(join(tmpdir(), 'run3-plan-혼자-'));
+    자리들.push(결과폴더);
+    const 끊김 = { ...판('a2.json', true, [10, 20]), 오류: 'socket hang up' };
+    const 판들 = new Map<string, 돌린판[]>([['f1', [판('a1.json', false, [0, 10])]], ['f2', [끊김]], ['f3', [판('b.json', false, [5, 15])]]]);
+    const 불림: string[] = [];
+    const 재료 = { 배치, 판들: () => 판들, 돌리기: async (_줄: unknown, 파일: string) => (불림.push(파일), 'solo.json'), 줄번호읽기: () => null, 계획: null, 계획자리: 결과폴더, 요청: undefined, 결과폴더 };
+    const 연결 = (f: Pick<돌린판, '오류' | '재료'>) => f.오류 === 'socket hang up';
+    await 혼자다시보기({ ...재료, 다시볼: () => true, 연결 });
+    expect(불림).toEqual([]);
+    판들.set('f3', [판('b.json', false, [50, 60])]);
+    await 혼자다시보기({ ...재료, 다시볼: () => true, 연결 });
+    expect(불림).toEqual([]);
+    판들.set('f2', [{ ...끊김, 오류: null, 케이스들: [{ tcId: 'A', 상태: '빨강', 오류: 'socket hang up' }, { tcId: 'B', 상태: '빨강', 오류: '요소를 못 찾았다' }] }]);
+    await 혼자다시보기({ ...재료, 다시볼: () => true, 연결 });
+    expect(불림).toEqual(['f2']);
+  });
 });
 
 describe('Fail기록말', () => {

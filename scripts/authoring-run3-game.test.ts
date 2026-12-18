@@ -388,6 +388,59 @@ if (파일들.includes('g/G-FN-001.spec.ts')) writeFileSync(폴더 + '/G-FN-001-
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-003.spec.ts'], '앱')).toEqual(['⚠️ 폰마다 결과가 다른 앱 케이스 1개 — g/G-FN-003.spec.ts(RF9R408GKRR 에서만 빨강)']);
   });
 
+  it('두 디바이스에서 서로 다른 파일 셋이 연결이 끊겨 Fail 하면 다른 디바이스로 다시 볼 차례여도 혼자 · 다른 디바이스로 다시 실행하지 않고 1 을 반환한다', async () => {
+    const { 트리, 결과폴더 } = 트리만들기();
+    const 아이디들 = ['G-FN-001', 'G-FN-003', 'G-FN-004'];
+    for (const id of 아이디들.slice(1)) writeFileSync(join(트리, 'tests', 'g', `${id}.spec.ts`), 게임케이스.replace('G-FN-001', id));
+    writeFileSync(join(트리, 'tests', 'g', 'device-plan.json'), JSON.stringify({ data: [], units: 아이디들.map((id) => ({ id, reads: [], writes: [], seed: false })) }));
+    const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 가짜 = join(트리, 'bin');
+    mkdirSync(가짜);
+    writeFileSync(
+      join(가짜, 'pw.mjs'),
+      `import { appendFileSync, writeFileSync } from 'node:fs';
+const 오류들 = { 'g/G-FN-001.spec.ts': 'socket hang up', 'g/G-FN-003.spec.ts': 'connect ECONNREFUSED 10.0.0.5:8080', 'g/G-FN-004.spec.ts': 'WebDriverError: A session is either terminated or not started' };
+const 파일들 = process.argv.slice(2).filter((a) => a.startsWith('tests/')).map((a) => a.slice(6));
+const 시작 = new Date().toISOString();
+appendFileSync(process.env.AUTHORING_GATE3_DIR + '/runs.txt', 파일들.join(',') + '\\n');
+writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: {}, stats: { startTime: 시작 }, suites: 파일들.map((file) => ({ file, specs: [{ tests: [{ projectName: 'android', status: 'unexpected', results: [{ duration: 1, startTime: 시작, error: { message: 오류들[file] } }] }] }] })) }));
+`,
+    );
+    writeFileSync(join(가짜, 'npx'), `#!/bin/sh\nshift\nshift\nexec node "${join(가짜, 'pw.mjs')}" "$@"\n`, { mode: 0o755 });
+    mkdirSync(join(트리, '.appium-cli'));
+    writeFileSync(join(트리, '.appium-cli', 'held'), 'R3CR10TCVCD\n');
+    const 잡힘 = new Set<string>();
+    const 팜 = vi.fn(async (주소: string, 설정?: RequestInit) => {
+      if (주소.endsWith('/api/devices/acquire')) {
+        if (잡힘.has('RF9R408GKRR')) return new Response('{"value":{"refused":"빈 폰 없음"}}', { status: 409 });
+        잡힘.add('RF9R408GKRR');
+        return new Response(JSON.stringify({ value: { held: { serial: 'RF9R408GKRR' } } }), { status: 200 });
+      }
+      const 폰 = /devices\/([^/]+)\/hold/.exec(주소)?.[1];
+      if (폰 !== undefined && 설정?.method === 'DELETE') {
+        잡힘.delete(폰);
+        return new Response('{}', { status: 200 });
+      }
+      const 폰들 = [
+        { serial: 'R3CR10TCVCD', state: 'OCCUPIED', marketName: 'Galaxy S21+ 5G' },
+        { serial: 'RF9R408GKRR', state: 잡힘.has('RF9R408GKRR') ? 'OCCUPIED' : 'IDLE', marketName: 'Galaxy A32' },
+      ];
+      return new Response(JSON.stringify({ value: { devices: 주소.includes('status=idle') ? 폰들.filter((p) => p.state === 'IDLE') : 폰들 } }), { status: 200 });
+    });
+    const env = {
+      PATH: `${가짜}:${process.env.PATH ?? ''}`, AUTHORING_GATE3_DIR: 결과폴더, AUTHORING_BASE_LIST: 기준목록(트리),
+      PLATFORM_APPIUM_URL: 'http://farm.test/wd/hub', PLATFORM_APP: '/apk/g.apk',
+      PLATFORM_ACCOUNTS: JSON.stringify([
+        { baseUrl: 'http://qa.g.test', role: '일반 회원', loginId: 'qa_user1', loginPassword: 'pw-123456' },
+        { baseUrl: 'http://qa.g.test', role: '일반 회원 2', loginId: 'qa_par2', loginPassword: 'pw-654321' },
+      ]),
+    };
+
+    expect(await 폰실행('앱', 'g', 트리, env, 팜 as unknown as typeof fetch)).toBe(1);
+    expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n').flatMap((줄) => 줄.split(',')).sort()).toEqual(아이디들.map((id) => `g/${id}.spec.ts`));
+    expect(말.mock.calls.map((c) => String(c[0])).join('\n')).toMatch(/서로 다른 케이스 3건이 같은 이유\(연결이 끊김\)로 Fail/);
+  });
+
   it('도중에 끊긴 폰의 기록은 버리고, 계획이 없으면 한 묶음이라 한 대로 돈다', async () => {
     const { 트리, 결과폴더 } = 트리만들기();
     const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});

@@ -105,6 +105,16 @@ describe('같은오류안내', () => {
     말.mockRestore();
   });
 
+  it('연결 이유는 다시 볼 이유라 다른 디바이스가 있으면 다시 판정이다. 다른 디바이스에서 다시 실행하기 전에 중단하게 다시 판정 케이스도 포함한다. 같은 첫 오류 묶음은 빨강만 본다', () => {
+    const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 다시 = (이름: string) => [이름, { 상태: '다시', 오류: 'socket hang up' }] as const;
+    const 다시들 = [다시('a'), 다시('b'), 다시('c')];
+    expect(같은오류안내(다시들, [], [], new Set(), '앱')).toBe(false);
+    expect(같은오류안내(다시들, [], [], new Set(), '앱', undefined, () => '연결이 끊김')).toBe(true);
+    expect(같은오류안내(다시들, [], [], new Set(), '앱', undefined, () => '요소를 못 찾음')).toBe(false);
+    말.mockRestore();
+  });
+
   it('묶음의 케이스마다 오류가 난 자리를 물어 안내에 싣는다. 한 케이스라도 모르면 함수 이름은 적지 않는다', () => {
     const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});
     const 못올림 = (이름: string) => [이름, { 상태: '빨강', 오류: '줄을 영역 안으로 못 올렸다' }] as const;

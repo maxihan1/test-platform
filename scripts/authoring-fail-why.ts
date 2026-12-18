@@ -92,8 +92,11 @@ export const 연결이유들: ReadonlySet<string> = new Set(['연결이 끊김',
 /** 판정이 다른 디바이스 · 계정 · 혼자로 다시 볼지 정할 때 쓰는 함수 — 그 Fail 의 이유가 다시 볼 이유인가 */
 export const 다시볼판 = (갈래: 갈래, 명령: RegExp | null): ((f: Fail판) => boolean) => (f) => 다시볼이유(갈래, Fail이유(갈래, f, 명령));
 
-/** `부터` 뒤에 그 케이스가 Fail 한 실행 — 찍힌 오류와 같은 것, 없으면 가장 늦은 것이다. 판정을 못 남기고 죽은 케이스는 실행 한 번의 오류를 쓴다 */
-export function Fail찾기(판들: readonly 돌린판[] | undefined, 부터: number, tcId: string | null, 오류: string): Fail판 | undefined {
+/** 혼자 다시 실행 전에 그 Fail 이 연결이 끊긴 것인지 보는 함수. 서버 · 디바이스 문제라 혼자 실행해도 알 것이 없다 */
+export const 연결판 = (갈래: 갈래, 명령: RegExp | null): ((f: Fail판) => boolean) => (f) => 연결이유들.has(Fail이유(갈래, f, 명령));
+
+/** `부터` 뒤에 그 케이스가 Fail 한 실행 — 찍힌 오류와 같은 것, 없으면 가장 늦은 것이다. 판정을 못 남기고 죽은 케이스는 실행 한 번의 오류를 쓴다. 오류가 null 이면(다시 판정은 오류 글이 없다) 가장 늦은 것이다 */
+export function Fail찾기(판들: readonly 돌린판[] | undefined, 부터: number, tcId: string | null, 오류: string | null): Fail판 | undefined {
   const 들 = (판들 ?? [])
     .filter((p) => p.시작 >= 부터)
     .sort((a, b) => b.시작 - a.시작)
@@ -101,7 +104,7 @@ export function Fail찾기(판들: readonly 돌린판[] | undefined, 부터: num
       const k = p.케이스들?.find((x) => x.tcId === tcId);
       return k === undefined ? (p.상태들.includes('unexpected') ? [p] : []) : k.상태 === '빨강' ? [k] : [];
     });
-  return 들.find((x) => x.오류 === 오류) ?? 들[0];
+  return 들.find((x) => 오류 !== null && x.오류 === 오류) ?? 들[0];
 }
 
 /** Fail 줄 밑에 붙이는 말. 오류 줄이 뒤에 난 예외면 먼저 Fail 한 확인 문장도 적는다. 사진은 작업 폴더부터의 경로다 */
