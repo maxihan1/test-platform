@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 /**
- * 가짜 Playwright — 도는 동안 `running-<폰>` 표시를 두고, 다른 폰 표시가 보이면 `같이빨강` 에 적힌 파일을 빨갛게 낸다.
+ * 가짜 Playwright — 도는 동안 `running-<폰>` 표시를 두고, 다른 폰 표시가 보이면 `같이빨강` 에 적힌 파일을 빨갛게 낸다. `혼자빨강` 에 적힌 파일은 늘 빨갛다.
  * 폰 번호 · 둘째 폰 · 일반 회원 아이디 · 파일을 runs.txt 에 남긴다
  */
 function 트리만들기(파일들: Record<string, string>): { 트리: string; 결과폴더: string; 자료: string; env: Record<string, string> } {
@@ -43,6 +43,7 @@ const 폰 = process.env.PLATFORM_DEVICE_UDID;
 const 아이디 = JSON.parse(process.env.PLATFORM_ACCOUNTS).find((a) => a.role === '일반 회원').loginId;
 const 파일들 = process.argv.slice(2).filter((a) => a.startsWith('tests/')).map((a) => a.slice(6));
 const 같이빨강 = existsSync(폴더 + '/같이빨강') ? readFileSync(폴더 + '/같이빨강', 'utf8') : '';
+const 혼자빨강 = existsSync(폴더 + '/혼자빨강') ? readFileSync(폴더 + '/혼자빨강', 'utf8') : '';
 writeFileSync(폴더 + '/running-' + 폰, '');
 const 시작 = Date.now();
 const 남이도나 = () => readdirSync(폴더).some((n) => n.startsWith('running-') && n !== 'running-' + 폰);
@@ -57,7 +58,7 @@ if (process.env.PLATFORM_DEVICE_UDID2 && existsSync(폴더 + '/둘째안붙음')
   rmSync(폴더 + '/running-' + 폰);
   process.exit(1);
 }
-const 빨강 = (f) => 같이 && 같이빨강.includes(f);
+const 빨강 = (f) => (같이 && 같이빨강.includes(f)) || 혼자빨강.includes(f);
 writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: {}, stats: { startTime: new Date(시작).toISOString() }, suites: 파일들.map((file) => ({ file, specs: [{ tests: [{ projectName: 'android', status: 빨강(file) ? 'unexpected' : 'expected', results: [{ duration: Date.now() - 시작, startTime: new Date(시작).toISOString(), ...(빨강(file) ? { error: { message: '팔로우 수가 다르다' } } : {}) }] }] }] })) }));
 rmSync(폴더 + '/running-' + 폰);
 `,
@@ -137,6 +138,30 @@ describe('폰실행 — 나누기 계획대로', () => {
     ]);
     // 같이 실행하다 난 Fail 줄에는 그때 다른 디바이스에서 실행하던 파일이 붙고, 혼자 다시 실행한 줄에는 없다 (AHI-F1-07)
     expect(빨강줄읽기(결과폴더, 'gate3-app').filter((x) => x.파일 === 'g/G-FN-003.spec.ts').map((x) => [x.오류 === null, x.같이])).toEqual([[false, ['g/G-FN-001.spec.ts']], [true, undefined]]);
+  });
+
+  it('테스트 수정 묶음은 혼자 다시 보지 않아 같이 실행하다 난 Fail 밑에 그때 다른 디바이스에서 실행하던 파일을 찍고, 다음 고장 내 보기 Fail 밑에는 앞 부름 것을 찍지 않는다 (AHI-F1-07)', async () => {
+    const { 트리, 결과폴더, 자료, env } = 트리만들기({ 'G-FN-001.spec.ts': 케이스('G-FN-001'), 'G-FN-003.spec.ts': 케이스('G-FN-003') });
+    writeFileSync(join(트리, 'tests', 'g', 'device-plan.json'), JSON.stringify({ data: [], units: [줄('G-FN-001'), 줄('G-FN-003')] }));
+    writeFileSync(join(자료, 'out', 'accounts-made.json'), JSON.stringify([{ loginId: 'ai_made1', password: 'pw-made-111' }]));
+    writeFileSync(join(결과폴더, '같이빨강'), 'g/G-FN-003.spec.ts');
+    const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 찍은 = () => 말.mock.calls.map((c) => String(c[0])).join('\n');
+    const 팜 = 팜만들기(['RZ8N00000AA', 'RF9R408GKRR']);
+    const 묶음env = {
+      ...env, AUTHORING_DEVICES: 'RF9R408GKRR', AUTHORING_REQUEST: '78', AUTHORING_TEST_FIX: '1',
+      PLATFORM_ACCOUNTS: JSON.stringify([{ baseUrl: 'http://qa.g.test', role: '일반 회원', loginId: 'qa_user1', loginPassword: 'pw-123456' }]),
+    };
+
+    await 폰실행('앱', 'g', 트리, 묶음env, 팜.부르기);
+    expect(찍은()).toContain('- g/G-FN-003.spec.ts: 팔로우 수가 다르다\n  요소를 못 찾음 · 그때 다른 디바이스에서 실행 중 g/G-FN-001.spec.ts\n');
+    말.mockClear();
+    rmSync(join(결과폴더, '같이빨강'));
+    writeFileSync(join(결과폴더, '혼자빨강'), 'g/G-FN-003.spec.ts');
+    writeFileSync(join(트리, 'tests', 'g', 'G-FN-003.spec.ts'), 케이스('G-FN-003').replace("'Start'", "'Stop'"));
+    await 폰실행('앱', 'g', 트리, 묶음env, 팜.부르기, ['g/G-FN-003.spec.ts'], true);
+    expect(찍은()).toContain('- g/G-FN-003.spec.ts: 팔로우 수가 다르다\n  요소를 못 찾음\n');
+    expect(찍은()).not.toContain('그때 다른 디바이스에서 실행 중');
   });
 
   it('계정이 하나뿐이면 묶음이 둘이어도 한 대로 돌고 모자란 계정 수를 알린다', async () => {

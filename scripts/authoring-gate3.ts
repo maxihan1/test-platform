@@ -67,7 +67,9 @@ export function 기록남기며비우기(임시: string, 비우기: () => void):
     // 기획서와 다름 표시도 남긴다. 없으면 이어하기 뒤 같은 케이스를 다시 실행하고 다시 판정한다(MDA #16183 → #16190).
     // Fail 을 누적으로 세는 줄(빨강.jsonl · 웹 · API 는 gate3-web)도 남긴다. 안 남겨 이어하기마다 0 부터 셌고 MDA 는 6번 초기화됐다(2026-12-07 사용자 · ARL D5)
     // 차수 기록(차수.jsonl)도 남긴다. 안 남기면 이어하기마다 1차부터 다시 세어 3차 상한이 없는 것과 같다(2026-12-09 사용자 E1)
-    ...이름들(임시).filter((n) => 돌린기록꼴.test(n) || /^gate3-(game|app)-.*\.json$/.test(n) || /^gate3-(game|app|web)-(빨강|차수)\.jsonl$/.test(n) || /^once-.*\.json$/.test(n) || /^summary-[^/]+\.md$/.test(n) || n === 내용때표 || n === 다름이름 || n === 맞대기다름이름), // 게임 · 앱 폰 기록(authoring-run3-game 게임기록꼴 · 앱기록꼴)도
+    // 나누기 사건(phone-plan-notes.txt · authoring-phone-plan 사건적기)도 남긴다. 안 남기면 이어하기 전 부름의 한 대 이유 · 계획 틀림이 결과 요약에서 누락된다(AHI-F1-07).
+    // 이름을 가져오면 phone-plan → phone-split 을 거쳐 이 파일로 도는 import 가 생겨 글자로 적는다
+    ...이름들(임시).filter((n) => 돌린기록꼴.test(n) || /^gate3-(game|app)-.*\.json$/.test(n) || /^gate3-(game|app|web)-(빨강|차수)\.jsonl$/.test(n) || /^once-.*\.json$/.test(n) || /^summary-[^/]+\.md$/.test(n) || n === 내용때표 || n === 다름이름 || n === 맞대기다름이름 || n === 'phone-plan-notes.txt'), // 게임 · 앱 폰 기록(authoring-run3-game 게임기록꼴 · 앱기록꼴)도
     ...이름들(join(임시, 'glossary'))
       .filter((n) => n.endsWith('.md'))
       .map((n) => join('glossary', n)),
