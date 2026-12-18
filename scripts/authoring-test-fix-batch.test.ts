@@ -523,11 +523,11 @@ describe('result.testFix · 되묻기 · 받아들임 · 공용 파일', () => {
     expect((부름.mock.calls[0] as unknown as [unknown, string])[1]).toContain('MDA-FN-002 · MDA-FN-003');
   });
 
-  it('생략 줄은 고장 내 보기 줄로 친다. 단계 밖에서 되물은 글의 고장 숫자 줄은 버리고 생략 줄은 남긴다', async () => {
+  it('생략 줄은 고장 내 보기 줄로 친다. 단계 밖에서 되물은 글의 고장 숫자 줄은 끝에 "· 생략"을 붙여도 버리고 생략 줄은 남긴다', async () => {
     const 안부름 = vi.fn(async () => '');
     await 요약되받기(요청, [끝('MDA-FN-001', 'FIXED'), 생략줄('MDA-FN-001'), 끝('MDA-FN-002', 'FLAKY'), 끝('MDA-FN-003', 'FLAKY')].join('\n'), 's1', true, 안부름);
     expect(안부름).not.toHaveBeenCalled();
-    const 답 = [끝('MDA-FN-002', 'FIXED'), 고장('MDA-FN-002'), 생략줄('MDA-FN-003')].join('\n');
+    const 답 = [끝('MDA-FN-002', 'FIXED'), 고장('MDA-FN-002'), `${고장('MDA-FN-003', 2, 2)} · 생략`, 생략줄('MDA-FN-003')].join('\n');
     const 부름 = vi.fn(async () => JSON.stringify({ type: 'result', result: 답 }));
     expect(await 요약되받기(요청, 끝('MDA-FN-001', 'FLAKY'), 's1', false, 부름)).toBe([끝('MDA-FN-002', 'FIXED'), 생략줄('MDA-FN-003')].join('\n'));
   });
