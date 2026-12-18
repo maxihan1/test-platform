@@ -436,6 +436,29 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     ]);
   });
 
+  it('결과 파일을 못 남긴 프로시저도 디바이스 끊김을 확인하고, 끊겼으면 그 디바이스에서 남은 프로시저를 더 실행하지 않는다', async () => {
+    const { 트리, 결과폴더 } = 트리만들기();
+    writeFileSync(join(트리, 'tests', 'g', 'G-FN-003.spec.ts'), 게임케이스.replace('G-FN-001', 'G-FN-003'));
+    const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 가짜 = join(트리, 'bin');
+    mkdirSync(가짜);
+    writeFileSync(join(가짜, 'npx'), `#!/bin/sh\nfor a; do case "$a" in tests/*) echo "\${a#tests/}" >> "$AUTHORING_GATE3_DIR/runs.txt";; esac; done\nexit 1\n`, { mode: 0o755 });
+    mkdirSync(join(트리, '.appium-cli'));
+    writeFileSync(join(트리, '.appium-cli', 'held'), 'R3CR10TCVCD\n');
+    const 팜 = vi.fn(async (주소: string) => {
+      const 끊김 = existsSync(join(결과폴더, 'runs.txt'));
+      return new Response(JSON.stringify({ value: { devices: 주소.includes('status=idle') ? [] : [{ serial: 'R3CR10TCVCD', state: 끊김 ? 'OFFLINE' : 'OCCUPIED' }] } }), { status: 200 });
+    });
+    const env = {
+      PATH: `${가짜}:${process.env.PATH ?? ''}`, AUTHORING_GATE3_DIR: 결과폴더, AUTHORING_BASE_LIST: 기준목록(트리),
+      PLATFORM_APPIUM_URL: 'http://farm.test/wd/hub', PLATFORM_APP: '/apk/g.apk', PLATFORM_BASE_URL: 'http://qa.g.test',
+    };
+
+    expect(await 폰실행('앱', 'g', 트리, env, 팜 as unknown as typeof fetch)).toBe(3);
+    expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n')).toEqual(['g/G-FN-001.spec.ts']);
+    expect(말.mock.calls.map((c) => String(c[0])).join('\n')).toMatch(/도중에 끊긴 폰 R3CR10TCVCD — 그 폰 기록은 버렸다/);
+  });
+
   it('PC 게임은 잡은 PC 한 대에서 선언한 윈도우 값마다 따로 돌고(패드 값은 PLATFORM_PAD) 덤 폰을 안 잡으며, 패드 하나에서만 빨간 케이스를 가른다', async () => {
     const { 트리, 결과폴더 } = 트리만들기();
     writeFileSync(join(트리, 'tests', 'g', 'G-FN-001.spec.ts'), 게임케이스.replace("['android']", "['windows']"));

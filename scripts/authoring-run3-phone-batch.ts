@@ -128,21 +128,21 @@ export async function 묶음돌리기(c: 폰계획됨, 고장 = false) {
     const 멈춘폰 = new Set<string>();
     const 끝난뒤 = async (폰: string, 이름: string, 파일들: readonly string[], 순서확인 = false) => {
       const 기록파일 = join(결과폴더, `${이름}.json`);
-      if (!existsSync(기록파일)) return;
-      const 판들 = 폰기록(결과폴더, 갈래, { test: (n) => n === `${이름}.json` }).판들;
+      // 결과 파일이 없어도 끊김은 본다. 디바이스가 빠져 Playwright 가 기록을 못 쓰면 남은 프로시저가 죽은 디바이스에서 상한까지 실행되고 그 묶음이 결과 없는 묶음으로 꺼진다
+      const 판들 = existsSync(기록파일) ? 폰기록(결과폴더, 갈래, { test: (n) => n === `${이름}.json` }).판들 : null;
       const 목록 = await 폰목록(팜);
       const 쌍 = 폰.split('+');
       // 게임 잡기 30분이 도중에 끝나면 팜이 409 로 거절한다 — 끊김으로 안 보이지만 케이스 탓 빨강이 아니다(BRP #15938 · 33건 중 27건).
       // 팜 목록에서 잡은 폰이 IDLE 일 때만 — 잡혀 있는데 409 면(토큰 어긋남 등) 다시 잡아도 같아 빨강으로 원인을 보인다. 앱 · 덤 폰은 에이전트 · 이 명령이 쥐는 잡기라 안 본다
-      const 풀림 = 갈래 === '게임' && 주폰 !== null && 쌍.includes(주폰) && 목록?.find((p) => p.serial === 주폰)?.state === 'IDLE' && [...판들.values()].flat().some((p) => 잡기풀림꼴.test(p.오류 ?? ''));
+      const 풀림 = 판들 !== null && 갈래 === '게임' && 주폰 !== null && 쌍.includes(주폰) && 목록?.find((p) => p.serial === 주폰)?.state === 'IDLE' && [...판들.values()].flat().some((p) => 잡기풀림꼴.test(p.오류 ?? ''));
       if (풀림 || 쌍.some((p) => 끊겼나(목록, p))) {
         const 들 = 풀림 ? 풀린폰들 : 끊긴폰들;
         들.push(...쌍.filter((p) => !들.includes(p)));
         멈춘폰.add(폰);
-        renameSync(기록파일, `${기록파일}.끊김`);
+        if (판들 !== null) renameSync(기록파일, `${기록파일}.끊김`);
         return;
       }
-      if (고장 || 순서확인) return;
+      if (판들 === null || 고장 || 순서확인) return;
       const 명령 = 갈래 === '게임' ? 준비명령꼴(파일글(트리, `../docs/cases/${가이드접두사(new Map([...앞판들, ...판들]), 폴더)}.guide.md`)) : null;
       빨강줄적기(결과폴더, 기록, 준비붙이기(이번빨강줄들(파일들, 판들, c.대상, 시작, 셈.목록, 다시본, (f) => Fail이유(갈래, f, 명령)), (f, t) => 전제칸들(파일글(트리, f), t)));
     };
