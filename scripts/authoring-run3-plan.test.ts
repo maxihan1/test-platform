@@ -170,6 +170,27 @@ describe('폰실행 — 나누기 계획대로', () => {
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-004.spec.ts'], '앱')).toEqual([]);
   });
 
+  it('멀티 디바이스 케이스도 앞 기록 뒤에 수정한 파일을 이번에 처음 실행하는 파일보다 먼저 실행한다', async () => {
+    const 두대 = (tcId: string) => 케이스(tcId, ", devices: 2, params: z.object({ id2: z.string().meta({ secret: true, account: '일반 회원 2' }) })");
+    const { 트리, 결과폴더, env } = 트리만들기({ 'G-FN-005.spec.ts': 두대('G-FN-005') });
+    writeFileSync(join(트리, 'tests', 'g', 'device-plan.json'), JSON.stringify({ data: [{ name: 'X', note: '' }, { name: 'Y', note: '' }], units: [{ ...줄('G-FN-004'), writes: ['X'] }, { ...줄('G-FN-005'), writes: ['Y'] }] }));
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 팜 = 팜만들기(['RF9R408GKRR']);
+    const 계정들 = JSON.stringify([
+      { baseUrl: 'http://qa.g.test', role: '일반 회원', loginId: 'qa_user1', loginPassword: 'pw-123456' },
+      { baseUrl: 'http://qa.g.test', role: '일반 회원 2', loginId: 'qa_par2', loginPassword: 'pw-654321' },
+    ]);
+    const 실행들 = () => readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n');
+
+    await 폰실행('앱', 'g', 트리, { ...env, PLATFORM_ACCOUNTS: 계정들 }, 팜.부르기);
+    expect(실행들().map((l) => l.split(' ').at(-1))).toEqual(['g/G-FN-005.spec.ts']);
+    writeFileSync(join(트리, 'tests', 'g', 'G-FN-005.spec.ts'), 두대('G-FN-005').replace("'Start'", "'Begin'"));
+    writeFileSync(join(트리, 'tests', 'g', 'G-FN-004.spec.ts'), 두대('G-FN-004'));
+    const 앞 = 실행들().length;
+    await 폰실행('앱', 'g', 트리, { ...env, PLATFORM_ACCOUNTS: 계정들 }, 팜.부르기);
+    expect(실행들().slice(앞).map((l) => l.split(' ').at(-1))).toEqual(['g/G-FN-005.spec.ts', 'g/G-FN-004.spec.ts']);
+  });
+
   it('둘째 계정이 그 앱 줄에 없는 멀티 디바이스 케이스는 안 돌리고 남은 것으로도 안 세며 결과 요약에 남긴다', async () => {
     const 두대 = 케이스('G-FN-004', ", devices: 2, params: z.object({ id2: z.string().meta({ secret: true, account: '일반 회원 2' }) })");
     const { 트리, 결과폴더, env } = 트리만들기({ 'G-FN-001.spec.ts': 케이스('G-FN-001'), 'G-FN-004.spec.ts': 두대 });
