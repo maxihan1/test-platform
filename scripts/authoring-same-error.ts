@@ -57,7 +57,7 @@ export function 같은오류말(묶음: { 오류: string; 케이스들: readonly
   return [`서로 다른 케이스 ${묶음.케이스들.length}건이 같은 첫 오류로 Fail — ${할일}`, `첫 오류: ${묶음.오류}`, ...케이스목록(묶음.케이스들)].join('\n');
 }
 
-const 상태확인 = (갈래: '앱' | '게임') =>
+export const 상태확인 = (갈래: '앱' | '게임') =>
   갈래 === '앱' ? '앱은 `npm run -s authoring:run -- 앱서버`' : '게임은 가이드의 서버 상태 주소를 부르고 tpx-cases references/game.md 의 "같은 첫 오류로 서로 다른 케이스 셋이 실패하면" 절 순서대로 본다';
 
 const 케이스목록 = (케이스들: readonly string[]) => [...케이스들.slice(0, 10).map((이름) => `- ${이름}`), ...(케이스들.length > 10 ? [`- 외 ${케이스들.length - 10}건`] : [])];
