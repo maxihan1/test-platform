@@ -66,21 +66,22 @@ export interface 결정목록 {
 
 /**
  * 확인 필요 요구가 어느 갈래인가 — 볼 수 있는 현재 동작이 붙었으면 OBSERVED(다른 갈래에 들어도 이 줄 하나로만), 근거가 모두 화면이면 SCREEN,
- * 근거 자료가 둘 이상이고 원문이 서로 다르면 DOCS, 그 밖은 OTHER. DOCS 만 options(근거 차례)를 싣는다 — 「문구 선택」이 고른 출처의 원문을 그대로 요구 문장으로 쓴다.
+ * 근거 자료가 둘 이상이고 원문이 서로 다르면 DOCS, 그 밖은 OTHER. options(근거 차례)는 갈래와 상관없이 늘 싣는다.
+ * DOCS 는 [문구 선택]이 고른 출처의 원문을 그대로 요구 문장으로 쓰고, 그 밖은 카드의 출처 줄에 보이기만 한다 (작성-결정 "출처 줄" · 2026-12-18).
  * 실행(RUN)에서 온 현재 동작은 실행을 못 보는 사람에게 싣지 않는다 — 실패 판정을 거르는 것과 같은 까닭(도메인/인증 §7 「결정 목록 보기」)
  */
 export function 확인갈래(x: PrdItem, 실행읽기: boolean): { basis: 'SCREEN' | 'DOCS' | 'OBSERVED' | 'OTHER'; options: { asset: string; quote: string }[]; observed: PrdObserved | null } {
   const 본것 = x.observed !== undefined && (typeof x.observed.where !== 'number' || 실행읽기) ? x.observed : null;
-  if (본것 !== null) return { basis: 'OBSERVED', options: [], observed: 본것 };
-  return { ...확인갈래몸(x), observed: null };
+  const options = x.basis.map((b) => ({ asset: b.from, quote: b.quote }));
+  if (본것 !== null) return { basis: 'OBSERVED', options, observed: 본것 };
+  return { basis: 확인갈래몸(x), options, observed: null };
 }
 
-function 확인갈래몸(x: PrdItem): { basis: 'SCREEN' | 'DOCS' | 'OTHER'; options: { asset: string; quote: string }[] } {
-  if (x.basis.every((b) => b.from === 화면에서)) return { basis: 'SCREEN', options: [] };
+function 확인갈래몸(x: PrdItem): 'SCREEN' | 'DOCS' | 'OTHER' {
+  if (x.basis.every((b) => b.from === 화면에서)) return 'SCREEN';
   const 자료 = new Set(x.basis.map((b) => b.from));
   const 원문 = new Set(x.basis.map((b) => b.quote));
-  if (자료.size >= 2 && 원문.size >= 2) return { basis: 'DOCS', options: x.basis.map((b) => ({ asset: b.from, quote: b.quote })) };
-  return { basis: 'OTHER', options: [] };
+  return 자료.size >= 2 && 원문.size >= 2 ? 'DOCS' : 'OTHER';
 }
 
 /** 「반영 안 됨」 번호들을 문장과 옛 문장으로 편다 — 더한 것은 옛 문장이, 지운 것은 새 문장이 없다 */
