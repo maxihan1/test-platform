@@ -86,11 +86,11 @@ export function 펼친글(주소: string, 이름: string, 들: readonly 펼친�
       else if (typeof f.value !== 'string' || f.type === 'String') 값.push(`${이름표}=${JSON.stringify(f.value)}`);
       else {
         const m = 묶음값.exec(f.value);
-        if (m === null) (f.value.includes('.') ? 묶음 : 값).push(f.value.includes('.') ? `${이름표} → (${짧은(f.value)})` : `${이름표}=${f.value}`);
+        if (m === null && !f.value.includes('.')) 값.push(`${이름표}=${f.value}`);
         // 자기 오브젝트의 다른 컴포넌트를 가리키는 칸은 이미 여기 펼쳐진다
-        else if (m[1] !== 이름) {
-          묶음.push(`${이름표} → ${m[1]!} (${짧은(m[2]!)})`);
-          // 칸 이름 표(game-types.txt)로 읽은 묶음 안 값 — 하위 칸마다 `묶음.하위=값`
+        else if (m === null || m[1] !== 이름) {
+          묶음.push(m === null ? `${이름표} → (${짧은(f.value)})` : `${이름표} → ${m[1]!} (${짧은(m[2]!)})`);
+          // 묶음 안에서 읽은 값(칸 이름 표 game-types.txt · 표가 없으면 칸 경로 펼치기) — 하위 칸마다 `묶음.하위=값`
           for (const [열쇠, v] of 읽은) if (열쇠.startsWith(`${c.name}.${f.name}.`)) 값.push(`${열쇠.slice(c.name.length + 1)}=${JSON.stringify(v)}`);
         }
       }
@@ -109,7 +109,7 @@ export function 펼친글(주소: string, 이름: string, 들: readonly 펼친�
   }
   return [
     ...줄.map(자름),
-    '값은 `get <주소> <컴포넌트.칸>` 으로 다시 읽는다(static 은 `static-get <컴포넌트>.<칸>` — get 은 「칸이 없습니다」라고 한다). 묶음 안은 칸 이름을 알아야 읽힌다(`get <주소> <컴포넌트.묶음.칸>`) — 칸 이름은 자료 폴더 game-types.txt 에 있고 그 표로 읽은 값은 위에 `묶음.칸=값` 으로 나온다. 목록은 원소를 `get <주소> <컴포넌트.목록[i].칸>` 으로 읽고 읽은 값은 위에 `목록[i].칸=값` 으로 나온다(옛 SDK 는 `[i]` 를 거절해 `.Count` · `.Length` 만).',
+    '값은 `get <주소> <컴포넌트.칸>` 으로 다시 읽는다(static 은 `static-get <컴포넌트>.<칸>` — get 은 「칸이 없습니다」라고 한다). 묶음 안은 칸 이름을 알아야 읽힌다(`get <주소> <컴포넌트.묶음.칸>`) — 칸 이름은 자료 폴더 game-types.txt 에 있고, 그 파일이 비었으면 `members <주소> <컴포넌트.묶음>` 이 묶음 안 칸을 보여 준다(SDK 0.14.0 이상). 읽은 값은 위에 `묶음.칸=값` 으로 나온다. 목록은 원소를 `get <주소> <컴포넌트.목록[i].칸>` 으로 읽고 읽은 값은 위에 `목록[i].칸=값` 으로 나온다(옛 SDK 는 `[i]` 를 거절해 `.Count` · `.Length` 만).',
   ];
 }
 

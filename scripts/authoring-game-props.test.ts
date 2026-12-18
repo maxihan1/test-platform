@@ -118,11 +118,12 @@ describe('펼쳐읽기 · 묶음 칸', () => {
   const 칸경로게임 = (옛SDK = false): { game: Game; 부름: string[] } => {
     const 칸 = (name: string, type: string, value: unknown) => ({ name, type, value });
     const 답: Record<string, { name: string; type: string; value: unknown }[]> = {
-      MonsterAI: [칸('TypeData', 'MonsterTypeData', 'GhostData_1 (Game.Configuration.MonsterTypeData)'), 칸('Boss', 'MonsterTypeData', 'BossData (Game.Configuration.MonsterTypeData)'), 칸('Self', 'MonsterAI', 'Ghost(Clone) (Game.MonsterAI)'), 칸('Target', 'PlayerController', 'Hero (Game.PlayerController)'), 칸('Icon', 'Sprite', 'ghost (UnityEngine.Sprite)'), 칸('Speed', 'Single', 3)],
+      MonsterAI: [칸('TypeData', 'MonsterTypeData', 'GhostData_1 (Game.Configuration.MonsterTypeData)'), 칸('Boss', 'MonsterTypeData', 'BossData (Game.Configuration.MonsterTypeData)'), 칸('Self', 'MonsterAI', 'Ghost(Clone) (Game.MonsterAI)'), 칸('Target', 'PlayerController', 'Hero (Game.PlayerController)'), 칸('Icon', 'Sprite', 'ghost (UnityEngine.Sprite)'), 칸('Speed', 'Single', 3), 칸('Stats', 'StatBlock', 'Game.StatBlock')],
       'MonsterAI.TypeData': [칸('MaxHP', 'Int32', 30), 칸('Config', 'AttackConfig', 'Game.Configuration.AttackConfig'), 칸('Drops', 'List<DropData>', 'System.Collections.Generic.List`1[Game.DropData]')],
       'MonsterAI.TypeData.Config': [칸('Range', 'Single', 2.5)],
       'MonsterAI.TypeData.Drops[0]': [칸('Weight', 'Single', 0.5)],
       'MonsterAI.Boss': [칸('MaxHP', 'Int32', 900)],
+      'MonsterAI.Stats': [칸('Armor', 'Int32', 4)],
     };
     const 값: Record<string, unknown> = { 'MonsterAI.TypeData.Drops.Count': 1, 'MonsterAI.TypeData.Drops[0]': 'Drop_1 (Game.DropData)', 'MonsterAI.Target.gameObject': 'Hero (UnityEngine.GameObject)' };
     const 부름: string[] = [];
@@ -145,7 +146,9 @@ describe('펼쳐읽기 · 묶음 칸', () => {
     const g = 칸경로게임();
     const 펼침 = await 펼쳐읽기(g.game, '//*[@id=7]', 'Ghost(Clone)');
     expect(펼침.값).toMatchObject({ 'MonsterAI.Speed': 3, 'MonsterAI.TypeData.MaxHP': 30, 'MonsterAI.TypeData.Config.Range': 2.5, 'MonsterAI.TypeData.Drops[0].Weight': 0.5, 'MonsterAI.Boss.MaxHP': 900 });
-    expect(g.부름).toEqual(['MonsterAI', 'MonsterAI.TypeData', 'MonsterAI.TypeData.Config', 'MonsterAI.TypeData.Drops[0]', 'MonsterAI.Boss']);
+    expect(g.부름).toEqual(['MonsterAI', 'MonsterAI.TypeData', 'MonsterAI.TypeData.Config', 'MonsterAI.TypeData.Drops[0]', 'MonsterAI.Boss', 'MonsterAI.Stats']);
+    expect(펼침.글.join('\n')).toContain('Stats.Armor=4');
+    expect(펼침.글.join('\n')).toContain('TypeData.Config.Range=2.5');
     expect(펼침.칸없음).toBe(false);
   });
 
