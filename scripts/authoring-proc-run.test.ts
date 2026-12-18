@@ -137,13 +137,13 @@ describe('케이스판읽기 — 확인 문장 Fail 의 두 값', () => {
     ).toEqual(['검증 실패: "게시됨" 문구가 노출된다 (기대 "게시됨" · 화면 "게시 실패")', 'Error: 검증 실패: 버튼이 꺼진다 (기대 false · 화면 true)', 'Error: 창이 안 열렸다']);
   });
 
-  it('Fail 케이스에 첫 Fail 확인 · 그 단계 사진을 남긴다. Pass 케이스에는 없다', () => {
+  it('Fail 케이스에 첫 Fail 확인 · 그 단계 사진 · 오류가 난 함수를 남긴다. Pass 케이스에는 없다', () => {
     const 확인 = { statement: '골드가 100 이다', status: 'FAIL', actual: '90', expected: '100' };
     const 단계들 = [{ status: 'PASS', screenshotPath: '/a/1.png', assertions: [{ statement: '창이 열린다', status: 'PASS' }] }, { status: 'FAIL', screenshotPath: '/a/2.png', assertions: [확인, { ...확인, statement: '둘째 Fail' }] }];
     const stack = 'Error: 검증 실패\n    at async 상점창.골드 (/w/a/tests/g/shop.ts:12:3)';
     expect(
       케이스판읽기([{ attachments: [첨부({ tcId: 'A', status: 'FAIL', error: { message: 'Error: 검증 실패: 골드가 100 이다', stack }, steps: 단계들 }), 첨부({ tcId: 'B', status: 'PASS', steps: 단계들 })] }])?.map((p) => p.재료),
-    ).toEqual([{ 확인, 사진: '/a/2.png' }, undefined]);
+    ).toEqual([{ 확인, 사진: '/a/2.png', 자리: { 파일: 'tests/g/shop.ts', 줄: 12, 함수: '상점창.골드' } }, undefined]);
   });
 });
 

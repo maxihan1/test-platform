@@ -3,7 +3,7 @@
 
 import { 사라진문구만못읽음 } from './authoring-vanishing.js';
 import { type Fail재료, type 단계글, 값붙이기, 첫Fail } from './authoring-fail-step.js';
-import { 도우미자리 } from './authoring-helper-rewrite.js';
+import { type 오류자리말, 도우미자리, 오류자리 } from './authoring-helper-rewrite.js';
 import { stripVTControlCharacters } from 'node:util';
 
 import { BLOCKED, CASE_ATTACHMENT, SKIPPED, UNREAD } from '@platform/kit/protocol';
@@ -39,8 +39,8 @@ export interface 케이스판 {
   확인전깨짐?: true;
   /** 빨강의 오류가 난 자리가 도우미 파일이면 그 경로(`tests/…/helpers/*.helper.ts`) — 3번 Fail 에 도우미 없이 다시 쓰게 한다(authoring-helper-rewrite) */
   도우미?: string;
-  /** 빨강의 첫 Fail 확인 원본 · 단계 사진 — Fail 줄 밑의 이유와 화면 글을 만든다(authoring-fail-why) */
-  재료?: Fail재료;
+  /** 빨강의 첫 Fail 확인 원본 · 단계 사진 · 오류가 난 tests/ 함수 — Fail 줄 밑의 이유와 화면 글을 만든다(authoring-fail-why) */
+  재료?: Fail재료 & { 자리?: 오류자리말 };
 }
 
 // kit 이 보류 케이스에 다는 사유의 머리 — 공유 타입 `held` 칸
@@ -80,6 +80,7 @@ export function 케이스판읽기(회차들: readonly { attachments?: 첨부글
     const [처음, 끝] = [Date.parse(String(r.startedAt)), Date.parse(String(r.finishedAt))];
     const 확인전깨짐 = 상태 === '빨강' && 말 !== null && 말 !== UNREAD && !/^(Error: )?검증 실패:/.test(첫줄(말)) && !(r.steps ?? []).some((s) => (s.assertions ?? []).some((x) => x.status === 'PASS' || x.status === 'FAIL'));
     const 도우미 = 상태 === '빨강' ? 도우미자리(r.error?.stack) : undefined;
+    const 자리 = 오류자리(r.error?.stack);
     판들.set(r.tcId, {
       tcId: r.tcId,
       상태,
@@ -89,7 +90,7 @@ export function 케이스판읽기(회차들: readonly { attachments?: 첨부글
       ...(Number.isFinite(처음) && Number.isFinite(끝) ? { 구간: [처음, 끝] as [number, number] } : {}),
       ...(확인전깨짐 ? { 확인전깨짐: true as const } : {}),
       ...(도우미 !== undefined ? { 도우미 } : {}),
-      ...(상태 === '빨강' ? { 재료: 첫Fail(r.steps ?? []) } : {}),
+      ...(상태 === '빨강' ? { 재료: { ...첫Fail(r.steps ?? []), ...(자리 === undefined ? {} : { 자리 }) } } : {}),
       오류: 상태 !== '빨강' ? null : 말 === UNREAD ? 첫줄(`못 읽음: ${String(못읽은?.statement ?? '')}${typeof 못읽은?.actual === 'string' ? ` — ${못읽은.actual}` : ''}`) : 값붙이기(말 !== null ? 첫줄(말) : typeof 틀린문장 === 'string' ? `검증 실패: ${틀린문장}` : null, (r.steps ?? []).flatMap((s) => s.assertions ?? [])),
     });
   }
