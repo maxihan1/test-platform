@@ -102,13 +102,26 @@ describe('이어서 측정', () => {
     expect(설계부름).toEqual([]);
   }, 60_000);
 
+  it('규칙커버 · 출현 표가 없는 옛 설계서도 맵 결과가 다 있으면 지우지 않고 그 결과로 리포트한다. 시뮬할 맵이 남았으면 설계부터 다시 한다', async () => {
+    const { 규칙커버: _커버, 출현: _출현, ...옛설계 } = 지도설계(4);
+    const { d } = 앞측정(옛설계 as ReturnType<typeof 지도설계>);
+    const { o, 설계부름 } = 손(d);
+    const r = await 펀QA흐름(o);
+    expect(설계부름).toEqual([]);
+    expect(existsSync(결과파일(d, 맵))).toBe(true);
+    expect((r.몸 as { result: { funQa: { caveat: string } } }).result.funQa.caveat).toContain('지금 설계 검사(게임 지도 값 · 규칙 줄 · 웨이브 출현)에 걸립니다');
+    rmSync(결과파일(d, 맵));
+    await 펀QA흐름(o);
+    expect(설계부름).toHaveLength(2);
+  }, 60_000);
+
   it('앞 설계가 지금 지도와만 다르고 맵 결과가 다 있으면 지우지 않고 그 결과로 리포트한다. 주의에 적고 지도는 업데이트하지 않는다. 시뮬할 맵이 남았으면 설계부터 다시 한다', async () => {
     const { d } = 앞측정(지도설계(9, { 지도수정: [{ ...탑수정, 앞: '공격 간격 5', 뒤: '공격 간격 9', 식: '9' }] }));
     게임자료쓰기(d);
     const { o, 알림, 저장, 설계부름 } = 손(d);
     const r = await 펀QA흐름(o);
     expect([설계부름, 저장]).toEqual([[], []]);
-    expect((r.몸 as { result: { funQa: { caveat: string } } }).result.funQa.caveat).toContain('앞 측정이 시뮬레이션에 쓴 값 가운데 지금 게임 지도와 다른 것이 있습니다');
+    expect((r.몸 as { result: { funQa: { caveat: string } } }).result.funQa.caveat).toContain('앞 측정의 시뮬레이션 설계가 지금 설계 검사(게임 지도 값 · 규칙 줄 · 웨이브 출현)에 걸립니다');
     expect(알림.join('\n')).toContain('글에 "공격 간격 5" 이 0번 있다');
     rmSync(결과파일(d, 맵));
     await 펀QA흐름(o);

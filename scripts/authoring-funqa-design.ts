@@ -81,7 +81,7 @@ export function 읽기<T>(파일: string): T | null {
  * 입력 검사(검사 넷 ①) — 틀린 곳 글 목록. 빈 목록이면 Pass.
  * 숫자 묶음마다 근거가 있고 근거의 지도 키가 지도에 있어야 한다(값 파일 · 빌드 데이터 경로는 그 꼴만 본다). 선택한 맵마다 시뮬 입력 · 심기 지도가 있어야 한다
  */
-export function 입력걸림(자료: string, 설: unknown, 지도키들: ReadonlySet<string>, 고른: 선택): string[] {
+export function 입력걸림(자료: string, 설: unknown, 지도키들: ReadonlySet<string>, 고른: 선택, 출현도 = true): string[] {
   const 틀림: string[] = [];
   const s = 객체(설);
   const 근거보기 = (무엇: string, v: unknown): void => {
@@ -122,6 +122,7 @@ export function 입력걸림(자료: string, 설: unknown, 지도키들: Readonl
     if (입력 === null) 틀림.push(`맵 ${맵}: 맵들 에 시뮬 입력 파일(game-calc/…)이 없거나 못 읽는다`);
     else if (입력.곳 !== 맵) 틀림.push(`맵 ${맵}: 시뮬 입력의 곳 이 ${JSON.stringify(입력.곳)} 다 — 그 맵 파일을 단다`);
     if (심기지도읽기(자료, 맵) === null) 틀림.push(`맵 ${맵}: 심기 지도(game-nav/*-심기지도.json)가 없다 — 앞 게임 기능 작성이 남긴 파일을 확인한다`);
+    if (!출현도) continue;
     const 표 = 객체(객체(s.출현)[맵]);
     const 웨이브들 = Array.isArray(표.웨이브) ? (표.웨이브 as unknown[]).map(객체) : [];
     if (웨이브들.length === 0 || 웨이브들.some((w) => !Number.isInteger(w.마릿수) || (w.마릿수 as number) < 1 || !영이상(w.초))) 틀림.push(`맵 ${맵}: 출현 에 웨이브마다 { 마릿수(1 이상 정수), 초(첫 적부터 마지막 적까지) } 표가 있어야 한다 — 값 파일의 출현 값과 게임 코드의 출현 순서로 계산한다`);
