@@ -170,17 +170,35 @@ export function 통피할(통: readonly 통일[], 처음폰: (파일: string) =>
 }
 
 /**
- * 덩어리를 디바이스에 담아 돌릴 차례로 — 한 디바이스에 덩어리가 여럿이면 차례로 돌고, 덩어리 안에서는 계정마다 따로 띄운다(계정을 갈아 끼운다).
- * 하나씩이면 파일마다 따로 띄운다 — 앞 부름 끝에 끊긴 프로시저는 혼자 돌아야 케이스 수만큼의 한도를 다 쓴다
+ * 최종 확인에서 덩어리 안 파일들의 앞 디바이스가 할당한 디바이스를 모두 차지하면 덩어리째로는 피할 곳이 없다. 앞 디바이스가 같은 파일만 이번에 담고 나머지는 미룬다.
+ * 이번에 담는 것은 실행 시간 합이 가장 긴 앞 디바이스의 파일과 앞 기록이 없는 파일이다. 덩어리째 가장 빈 디바이스에 담았더니 MDA 12-09 최종 확인 86번 중 68번이 앞과 같은 디바이스였다.
+ * 미룬 파일은 최종 확인 기록이 없어 다음 부름이 실행한다. 디바이스가 한 대면 나눠도 피할 곳이 없어 나누지 않는다 (작성 §3.6 "검증" 3)
  */
-export function 묶음으로(통들: readonly 통일[][], 폰들: readonly string[], 시간: (파일: string) => number, 처음폰: (파일: string) => string | null, 하나씩 = false): { 묶음들: { 폰: string; 계정: number; 파일들: string[] }[]; 못피함: string[] } {
-  const { 담음, 못피함 } = 피해담기(통들, 폰들, (t) => t.reduce((합, j) => 합 + 시간(j.파일), 0), (t) => 통피할(t, 처음폰, 폰들));
+function 앞폰나누기(통: readonly 통일[], 폰들: readonly string[], 시간: (파일: string) => number, 처음폰: (파일: string) => string | null): { 이번: 통일[]; 미룸: string[] } {
+  const 앞 = new Map<string, number>();
+  for (const j of 통) {
+    const p = 처음폰(j.파일);
+    if (p !== null) 앞.set(p, (앞.get(p) ?? 0) + 시간(j.파일));
+  }
+  if (폰들.length < 2 || 폰들.some((p) => !앞.has(p))) return { 이번: [...통], 미룸: [] };
+  const 고른 = [...앞].sort(([a, x], [b, y]) => y - x || a.localeCompare(b))[0]![0];
+  const 미룰 = (j: 통일) => ![null, 고른].includes(처음폰(j.파일));
+  return { 이번: 통.filter((j) => !미룰(j)), 미룸: 통.filter(미룰).map((j) => j.파일) };
+}
+
+/**
+ * 덩어리를 디바이스에 담아 돌릴 차례로 — 한 디바이스에 덩어리가 여럿이면 차례로 돌고, 덩어리 안에서는 계정마다 따로 띄운다(계정을 갈아 끼운다).
+ * 하나씩이면 파일마다 따로 띄운다 — 앞 부름 끝에 끊긴 프로시저는 혼자 돌아야 케이스 수만큼의 한도를 다 쓴다. 최종 확인에서 앞 디바이스로 나눠 미룬 파일은 미룸으로 돌려준다
+ */
+export function 묶음으로(통들: readonly 통일[][], 폰들: readonly string[], 시간: (파일: string) => number, 처음폰: (파일: string) => string | null, 하나씩 = false): { 묶음들: { 폰: string; 계정: number; 파일들: string[] }[]; 못피함: string[]; 미룸: string[] } {
+  const 나눔 = 통들.map((통) => 앞폰나누기(통, 폰들, 시간, 처음폰));
+  const { 담음, 못피함 } = 피해담기(나눔.map((n) => n.이번), 폰들, (t) => t.reduce((합, j) => 합 + 시간(j.파일), 0), (t) => 통피할(t, 처음폰, 폰들));
   const 묶음들 = 폰들.flatMap((폰) =>
     (담음.get(폰) ?? []).flatMap((통) =>
       하나씩 ? 통.map((j) => ({ 폰, 계정: j.계정, 파일들: [j.파일] })) : [...new Set(통.map((j) => j.계정))].map((계정) => ({ 폰, 계정, 파일들: 통.filter((j) => j.계정 === 계정).map((j) => j.파일) })),
     ),
   );
-  return { 묶음들, 못피함: 못피함.flatMap((t) => t.map((j) => j.파일)) };
+  return { 묶음들, 못피함: 못피함.flatMap((t) => t.map((j) => j.파일)), 미룸: 나눔.flatMap((n) => n.미룸) };
 }
 
 /** 같이 돈 한 차례 — 한 디바이스 · 한 계정 · 한 Playwright 기록 */
