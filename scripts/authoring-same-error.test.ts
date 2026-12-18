@@ -117,7 +117,7 @@ describe('폰실행 — 서로 다른 케이스 셋이 같은 첫 오류로 빨�
     expect(await t.부르기()).toBe(1);
     const 글 = t.찍힌();
     expect(글).toMatch(/빨강 3건/);
-    expect(글).toMatch(/Fail 기록 1곳/);
+    expect(글).toMatch(/Fail 기록 3곳/);
     expect(글.indexOf('Fail 기록')).toBeLessThan(글.indexOf('같은 첫 오류로 Fail'));
   });
 

@@ -1,5 +1,5 @@
 // 폰 돌려 보기의 프로시저 몫 검사 — 케이스 판정 첨부 읽기 · 케이스마다 견주기 · 끊긴 프로시저 · 폰실행 출력과 끝 검사 (작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기 — 프로시저 통째로 1번」)
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -204,25 +204,28 @@ describe('프로시저판정 — 통째로 돈 판을 케이스마다 견준다'
 });
 
 describe('끊긴프로시저들 — 한 번 부름의 끝에 끊긴 프로시저', () => {
-  it('끊긴 뒤 끝까지 돈 판이 없으면 다음에 먼저, 혼자 돌고도 끊겼으면 못끝냄, 그 뒤 돈 판이 있거나 옛 꼴이면 빼고, 고치기 전 끊김은 안 본다', () => {
+  it('끊긴 뒤 끝까지 돈 판이 없으면 다음에 먼저, 맨 먼저 다시 돈 판(_먼저)도 끊겼으면 못끝냄, 그 뒤 돈 판이 있거나 옛 꼴이면 빼고, 고치기 전 끊김은 안 본다', () => {
     const 끊김 = new Map([
-      ['p/A.spec.ts', [{ 기록: 'a', 시작: 100, 혼자: false }]],
-      ['p/B.spec.ts', [{ 기록: 'a', 시작: 100, 혼자: false }, { 기록: 'b', 시작: 200, 혼자: true }]],
-      ['p/C.spec.ts', [{ 기록: 'a', 시작: 100, 혼자: false }]],
-      ['p/D.spec.ts', [{ 기록: 'a', 시작: 100, 혼자: false }]],
-      ['p/E.spec.ts', [{ 기록: 'a', 시작: 100, 혼자: false }]],
+      ['p/A.spec.ts', [{ 기록: 'gate3-app-3~A1~1.json', 시작: 100 }]],
+      ['p/B.spec.ts', [{ 기록: 'gate3-app-3.1~A1~1.json', 시작: 100 }, { 기록: 'gate3-app-4_먼저~A1~1.json', 시작: 200 }]],
+      ['p/C.spec.ts', [{ 기록: 'gate3-app-3.2~A1~1.json', 시작: 100 }]],
+      ['p/D.spec.ts', [{ 기록: 'gate3-app-3.3~A1~1.json', 시작: 100 }]],
+      ['p/E.spec.ts', [{ 기록: 'gate3-app-3.4~A1~1.json', 시작: 100 }]],
     ]);
     const 판들 = new Map([['p/C.spec.ts', [판('P1', 150, undefined)]]]);
     const 대상 = { 'p/A.spec.ts': 0, 'p/B.spec.ts': 0, 'p/C.spec.ts': 0, 'p/D.spec.ts': 0, 'p/E.spec.ts': 300 };
     expect(끊긴프로시저들(대상, 판들, 끊김, (f) => f !== 'p/D.spec.ts')).toEqual({ 먼저: new Set(['p/A.spec.ts']), 못끝냄: new Set(['p/B.spec.ts']) });
   });
 
-  it('가운데부터 따로 띄운 판은 다시 띄운 차례(.1) · 순서 확인(_순서) 꼬리가 붙어도 혼자 돈 판으로 안 센다', () => {
+  it('파일 하나만 띄운 보통 판 · 가운데부터 판 · 순서 확인 판은 끊겨도 맨 먼저 다시 돌 기회가 있다. 맨 먼저 판(_먼저)은 다시 띄운 차례(.1) 꼬리가 붙어도 못끝냄이다', () => {
     const 끊김 = new Map([
-      ['p/A.spec.ts', [{ 기록: 'gate3-app-3.1_1_순서~A1~1.json', 시작: 100, 혼자: true }]],
-      ['p/B.spec.ts', [{ 기록: 'gate3-app-3.1_순서~A1~1.json', 시작: 100, 혼자: true }]],
+      ['p/A.spec.ts', [{ 기록: 'gate3-app-3.1_1_순서~A1~1.json', 시작: 100 }]],
+      ['p/B.spec.ts', [{ 기록: 'gate3-app-3.1_순서~A1~1.json', 시작: 100 }]],
+      ['p/C.spec.ts', [{ 기록: 'gate3-app-3~A1~1.json', 시작: 100 }]],
+      ['p/D.spec.ts', [{ 기록: 'gate3-app-4.1_먼저~A1~1.json', 시작: 100 }]],
     ]);
-    expect(끊긴프로시저들({ 'p/A.spec.ts': 0, 'p/B.spec.ts': 0 }, new Map(), 끊김, () => true)).toEqual({ 먼저: new Set(['p/A.spec.ts']), 못끝냄: new Set(['p/B.spec.ts']) });
+    const 대상 = { 'p/A.spec.ts': 0, 'p/B.spec.ts': 0, 'p/C.spec.ts': 0, 'p/D.spec.ts': 0 };
+    expect(끊긴프로시저들(대상, new Map(), 끊김, () => true)).toEqual({ 먼저: new Set(['p/A.spec.ts', 'p/B.spec.ts', 'p/C.spec.ts']), 못끝냄: new Set(['p/D.spec.ts']) });
   });
 });
 
@@ -279,7 +282,8 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
 
     말.mockClear();
     expect(await 폰실행('앱', 'g', 트리, env, 팜 as unknown as typeof fetch)).toBe(1);
-    expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n')).toEqual(['g/XQ-TP-001.spec.ts,g/XQ-TP-002.spec.ts', 'g/XQ-TP-001.spec.ts']);
+    expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n')).toEqual(['g/XQ-TP-001.spec.ts', 'g/XQ-TP-002.spec.ts', 'g/XQ-TP-001.spec.ts']);
+    expect(readdirSync(결과폴더).filter((n) => n.startsWith('gate3-app-') && n.endsWith('.json')).sort()).toEqual(['gate3-app-1.1~R3CR10TCVCD~1.json', 'gate3-app-1~R3CR10TCVCD~1.json', 'gate3-app-2_먼저~R3CR10TCVCD~1.json']);
     expect(찍힌()).toMatch(/끊긴 프로시저 1개를 파일마다 혼자 돌린다/);
     expect(찍힌()).toMatch(/한 번에 못 끝낸 프로시저 1개 — [^\n]*: g\/XQ-TP-001\.spec\.ts/);
     expect(찍힌()).toMatch(/최종 확인이 남은 프로시저 1개 — 빨간 것을 고쳤거나 빨간 채 두기로 했으면 같은 명령을 한 번 더 부른다/);
@@ -292,7 +296,7 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
 
     // 네 번째 부름은 돌 것이 없다
     expect(await 폰실행('앱', 'g', 트리, env, 팜 as unknown as typeof fetch)).toBe(1);
-    expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n')).toHaveLength(3);
+    expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n')).toHaveLength(4);
 
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/XQ-TP-001.spec.ts', 'tests/g/XQ-TP-002.spec.ts'], '앱')).toEqual([
       '**⚠️ 폰에서 돌려 보지 않은 앱 케이스 4개 / 이번에 닿은 6개(프로시저 2개)** — 정식 실행에서 처음 돈다 · g/XQ-TP-001.spec.ts XQ-FN-101 · g/XQ-TP-001.spec.ts XQ-FN-102 · g/XQ-TP-001.spec.ts XQ-FN-103 · g/XQ-TP-002.spec.ts XQ-FN-203(XQ-FN-202 에 막힘)',

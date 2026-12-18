@@ -43,9 +43,9 @@ const 순위: Record<끝판정, number> = { pass: 0, skipped: 1, mismatch: 2, bl
 
 /**
  * `gate3-game-3~폰~2.json` · `gate3-game-3_1~폰~1.json` · `gate3-game-3.1_순서~폰~1.json` · `gate3-final-2-mobile.json` 은 같은 부름이다 —
- * 기기 · 폰 꼬리와 다시 띄운 차례(`.1` · `_1` · `_순서`)를 떼면 바퀴 하나가 된다. 모니터 회차도 이것으로 센다(authoring-monitor-count)
+ * 기기 · 폰 꼬리와 다시 띄운 차례(`.1` · `_1` · `_순서` · `_먼저`)를 떼면 바퀴 하나가 된다. 모니터 회차도 이것으로 센다(authoring-monitor-count)
  */
-export const 바퀴이름 = (기록: string): string => 기록.replace(/\.json$/, '').replace(/~.*$/, '').replace(/(?:\.\d+)?(?:_\d+)?(?:_순서)?$/, '').replace(/-mobile$/, '');
+export const 바퀴이름 = (기록: string): string => 기록.replace(/\.json$/, '').replace(/~.*$/, '').replace(/(?:\.\d+)?(?:_\d+)?(?:_순서)?(?:_먼저)?$/, '').replace(/-mobile$/, '');
 
 const 케이스이름 = (파일: string) => basename(파일).replace(/\.spec\.ts$|\.ts$/, '');
 

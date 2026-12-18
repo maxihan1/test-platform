@@ -122,12 +122,13 @@ describe('돌려 보기 세기', () => {
     expect(받아들임거부사유(결과, '')).toMatch(/돈 케이스 10건 가운데 깨짐 9건/);
   });
 
-  it('한 부름에 같은 디바이스로 다시 띄운 판(.1 · _1 · _순서)은 한 바퀴다 — 같은 자리는 늦은 판이 이기고 순서 확인 판은 last 를 안 바꾼다', () => {
+  it('한 부름에 같은 디바이스로 다시 띄운 판(.1 · _1 · _순서 · _먼저)은 한 바퀴다 — 같은 자리는 늦은 판이 이기고 순서 확인 판은 last 를 안 바꾼다', () => {
     const 결과 = 세기({
       'gate3-app-1~A1~1.json': 기록({ 'g/G-001.spec.ts': [{ projectName: 'android', status: 'unexpected', error: '검증 실패: 맞다' }], 'g/G-002.spec.ts': [{ projectName: 'android', status: 'unexpected', error: '검증 실패: 맞다' }] }, 아침),
       'gate3-app-1.1~A1~1.json': 기록({ 'g/G-001.spec.ts': [{ projectName: 'android', status: 'expected' }] }, '2026-12-01T09:10:00.000Z'),
       'gate3-app-1.2_순서~A1~1.json': 기록({ 'g/G-002.spec.ts': [{ projectName: 'android', status: 'expected' }] }, '2026-12-01T09:20:00.000Z'),
       'gate3-app-1_1~B1~1.json': 기록({ 'g/G-003.spec.ts': [{ projectName: 'android', status: 'expected' }] }, 아침),
+      'gate3-app-1.1_먼저~B1~1.json': 기록({ 'g/G-007.spec.ts': [{ projectName: 'android', status: 'expected' }] }, 아침),
     });
     expect(결과.rounds).toBe(1);
     expect(결과.cases['G-001']).toMatchObject({ runs: 2, pass: 1, fail: 1, last: 'pass' });

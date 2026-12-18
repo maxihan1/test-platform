@@ -7,7 +7,7 @@ import { UNREAD } from '@platform/kit/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { type 확인글 } from './authoring-fail-step.js';
-import { type Fail판, Fail이유, Fail찾기, 가이드접두사, 다시볼이유, 이유말, 준비명령꼴 } from './authoring-fail-why.js';
+import { type Fail판, Fail이유, Fail찾기, 가이드접두사, 다시볼이유, 이유말, 준비명령꼴, 지금까지Fail말 } from './authoring-fail-why.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import { 폰실행 } from './authoring-run3-game.js';
 
@@ -153,5 +153,33 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     const 줄 = JSON.parse(readFileSync(join(결과폴더, 'gate3-app-빨강.jsonl'), 'utf8').trim()) as Record<string, unknown>;
     expect(줄).toMatchObject({ 파일: 'g/A-FN-001.spec.ts', 이유: '참/거짓만 남음', ms: 1500 });
     expect(줄.기록).toMatch(/^gate3-app-/);
+  });
+});
+
+describe('지금까지Fail말 — 뒤에서 실행하는 동안 지금까지 난 Fail', () => {
+  const 줄 = (파일: string, tcId: string | null, 오류: string | null, 실행: number, 기록: string, 이유?: string) => ({ 파일, tcId, 수정: 0, 오류, 실행, 기록, ...(이유 === undefined ? {} : { 이유 }) });
+
+  it('띄운 뒤 시작한 실행만 보고 케이스마다 마지막 줄로 정하며, 이유별 건수와 기록 자리를 적는다', () => {
+    const 줄들 = [
+      줄('g/A.spec.ts', null, '검증 실패: 맞다', 50, 'gate3-app-2~A1~1.json', '값이 다름'),
+      줄('g/B.spec.ts', 'B-1', '검증 실패: 맞다\n자세히', 100, 'gate3-app-3~A1~1.json', '값이 다름'),
+      줄('g/B.spec.ts', 'B-2', 'element ("~로그인") still not displayed', 100, 'gate3-app-3~A1~1.json', '요소를 못 찾음'),
+      줄('g/C.spec.ts', null, '검증 실패: 다르다', 100, 'gate3-app-3.1~A1~1.json', '값이 다름'),
+      줄('g/C.spec.ts', null, null, 120, 'gate3-app-3.2~A1~1.json'),
+    ];
+    expect(지금까지Fail말(줄들, 100, '/w/artifacts/playwright')).toBe([
+      '지금까지 Fail 2건(값이 다름 1건 · 요소를 못 찾음 1건). 기다리는 동안 그 기록을 먼저 본다. 수정은 차수가 완료된 뒤 모아서 한다',
+      '- g/B.spec.ts B-1: 값이 다름 · 검증 실패: 맞다 · /w/artifacts/playwright/gate3-app-3~A1~1',
+      '- g/B.spec.ts B-2: 요소를 못 찾음 · element ("~로그인") still not displayed · /w/artifacts/playwright/gate3-app-3~A1~1',
+    ].join('\n'));
+    expect(지금까지Fail말(줄들.slice(0, 1), 100, '/w')).toBeNull();
+  });
+
+  it('10건이 넘으면 10건까지 적고 남은 수를 적는다', () => {
+    const 줄들 = Array.from({ length: 12 }, (_, i) => 줄(`g/T${String(i).padStart(2, '0')}.spec.ts`, null, '검증 실패: 맞다', 100, `gate3-app-3.${i}~A1~1.json`, '값이 다름'));
+    const 말 = 지금까지Fail말(줄들, 100, '/w')!.split('\n');
+    expect(말[0]).toMatch(/^지금까지 Fail 12건\(값이 다름 12건\)/);
+    expect(말).toHaveLength(12);
+    expect(말.at(-1)).toBe('- 외 2건');
   });
 });

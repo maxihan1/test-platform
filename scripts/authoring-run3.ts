@@ -21,6 +21,8 @@ import { 웹기록머리, 웹제외, 웹제외말, 웹호출기록, 이번웹줄
 import { 도우미다시쓰기말 } from './authoring-helper-rewrite.js';
 import { 다름읽기, 다름파일 } from './authoring-app-differs.js';
 import { 남은Fail안내, 빨강줄읽기, 준비붙이기, 준비실패말 } from './authoring-proc-rerun.js';
+import { 지금까지Fail말 } from './authoring-fail-why.js';
+import { 갈래들 } from './authoring-run3-phone-base.js';
 import { 전제칸들 } from './authoring-check-match.js';
 import { 차수상한, 차수알림, 차수읽기, 차수적기, 차수정하기, 차수표시, 회귀들, 회귀말 } from './authoring-rounds.js';
 import { 교대알림찍기 } from './authoring-main-handoff.js';
@@ -267,7 +269,9 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     if (바로 || !기록자리 || 이름 === undefined) return 묶음 && 기록자리 && 지정.length > 0 ? 사본과실행(기록자리, 트리, 지정 as string[], 고장, 몸) : 몸();
     // 키에 지정한 파일 · 고장 표시도 넣는다 — 다르게 부르면 앞 부름의 결과를 이번 결과로 돌려주지 않는다
     const 덧 = [...나머지, ...(고장 ? ['--고장'] : [])];
-    return 뒤돌기(기록자리, 모드, [이름, ...덧].join(' '), [process.execPath, ...process.execArgv, process.argv[1] ?? '', 모드, 이름, ...덧, '--바로'], `[${모드} 돌려 보기]`, { env, cwd: 트리 });
+    // 기다리는 동안 지금까지 난 Fail 을 알린다 — 프로시저가 완료될 때마다 남긴 Fail 누적 줄로 센다(authoring-run3-phone-batch)
+    const 진행말 = (부터: number) => 지금까지Fail말(빨강줄읽기(기록자리, 갈래들[모드].기록), 부터, join(resolve(트리, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts'), 'playwright'));
+    return 뒤돌기(기록자리, 모드, [이름, ...덧].join(' '), [process.execPath, ...process.execArgv, process.argv[1] ?? '', 모드, 이름, ...덧, '--바로'], `[${모드} 돌려 보기]`, { env, cwd: 트리 }, undefined, 진행말);
   }
   if (모드 === '앱서버') return 앱서버확인(트리, env);
   const 결과폴더 = env.AUTHORING_GATE3_DIR;

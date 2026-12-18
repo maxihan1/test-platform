@@ -1,12 +1,13 @@
 // 돌려 보기 폰 갈래 검사 — 잡은 폰 읽기 · 돌릴 게임 · 앱 케이스 고르기 · 끝 검사 줄 · 폰 없이 끝나는 길 (도메인/게임 §3.10 「작성 — 한 바퀴」 6 · 도메인/작성 §3.6 「앱 화면」)
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 기록남기며비우기, 끝검사줄들 } from './authoring-gate3.js';
-import { 데이터남기나, 앱줄주소, 앱케이스말, 잡은폰, 폰끝검사, 폰실행, 폰차례, 폰판정들 } from './authoring-run3-game.js';
+import { 빨강줄읽기 } from './authoring-proc-rerun.js';
+import { 앱줄주소, 앱케이스말, 잡은폰, 폰끝검사, 폰실행, 폰판정들 } from './authoring-run3-game.js';
 
 const 게임케이스 = `defineCase({ tcId: 'G-FN-001', platforms: ['android'] }, async ({ game }) => { await game.click('Start'); });`;
 const 웹케이스 = `defineCase({ tcId: 'G-FN-002', platforms: ['desktop'] }, async ({ page }) => { await page.goto('/'); });`;
@@ -61,33 +62,6 @@ describe('폰판정들 — PC 게임은 선언한 윈도우 값이 다 돌아야
     expect(폰판정들({ 'g/A.spec.ts': 1000 }, new Map([['g/A.spec.ts', [패드판('pc-pc1:ps5')]]]), [], [1], 값들)).toEqual([['g/A.spec.ts', { 상태: '안돎' }]]);
     expect(폰판정들({ 'g/A.spec.ts': 1000 }, new Map([['g/A.spec.ts', [패드판('pc-pc1:ps5'), 패드판('pc-pc1:xbox')]]]), [], [1], 값들)).toEqual([['g/A.spec.ts', { 상태: '초록' }]]);
     expect(폰판정들({ 'g/B.spec.ts': 1000 }, new Map([['g/B.spec.ts', [패드판('pc-pc1')]]]), [], [1], () => ['windows'])).toEqual([['g/B.spec.ts', { 상태: '초록' }]]);
-  });
-});
-
-describe('폰차례 · 데이터남기나 — 앱 데이터를 남기는 케이스끼리 붙여 돌린다', () => {
-  it('남기는 케이스를 앞에 모으고 나머지를 뒤에 세운다 — 거르지 않아 못 도는 케이스 하나가 나머지를 막지 않는다', () => {
-    const 남기나 = (f: string) => f.startsWith('m/K');
-    expect(폰차례(['m/A.spec.ts', 'm/K1.spec.ts', 'm/B.spec.ts', 'm/K2.spec.ts'], 남기나)).toEqual(['m/K1.spec.ts', 'm/K2.spec.ts', 'm/A.spec.ts', 'm/B.spec.ts']);
-    expect(폰차례(['m/A.spec.ts', 'm/B.spec.ts'], 남기나)).toEqual(['m/A.spec.ts', 'm/B.spec.ts']);
-    expect(폰차례([], 남기나)).toEqual([]);
-  });
-
-  it('본문 앞 선언의 keepAppData: true 만 남기기로 본다 — 한 줄 선언도 잡고, 없는 파일 · false · 본문 속 글자는 아니다', () => {
-    const 트리 = mkdtempSync(join(tmpdir(), 'keep-'));
-    try {
-      mkdirSync(join(트리, 'tests', 'm'), { recursive: true });
-      writeFileSync(join(트리, 'tests', 'm', 'K.spec.ts'), "export const spec = defineCase({\n  tcId: 'M-1',\n  platforms: ['android'],\n  keepAppData: true,\n});\n");
-      writeFileSync(join(트리, 'tests', 'm', 'F.spec.ts'), 'export const spec = defineCase({\n  keepAppData: false,\n});\n');
-      writeFileSync(join(트리, 'tests', 'm', 'S.spec.ts'), "export const spec = defineCase({ name: 'x' });\n\ntest(spec, async ({ driver }) => {\n  const 글 = 'keepAppData: true 라는 글자';\n});\n");
-      writeFileSync(join(트리, 'tests', 'm', 'O.spec.ts'), "export const spec = defineCase({ tcId: 'M-2', platforms: ['android'], keepAppData: true });\n\ntest(spec, async () => {});\n");
-      expect(데이터남기나(트리, 'm/O.spec.ts')).toBe(true);
-      expect(데이터남기나(트리, 'm/K.spec.ts')).toBe(true);
-      expect(데이터남기나(트리, 'm/F.spec.ts')).toBe(false);
-      expect(데이터남기나(트리, 'm/S.spec.ts')).toBe(false);
-      expect(데이터남기나(트리, 'm/없음.spec.ts')).toBe(false);
-    } finally {
-      rmSync(트리, { recursive: true, force: true });
-    }
   });
 });
 
@@ -423,6 +397,125 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts'], '앱')).toEqual(['**⚠️ 폰에서 돌려 보지 않은 앱 케이스 1개 / 이번에 닿은 1개** — 정식 실행에서 처음 돈다 · g/G-FN-001.spec.ts']);
   });
 
+  it('프로시저마다 따로 띄워 완료될 때마다 Fail 줄을 남기고, 디바이스가 도중에 끊기면 끊긴 뒤의 기록만 판정에서 뺀다. 앞서 완료한 파일의 결과는 남는다', async () => {
+    const { 트리, 결과폴더 } = 트리만들기();
+    writeFileSync(join(트리, 'tests', 'g', 'G-FN-003.spec.ts'), 게임케이스.replace('G-FN-001', 'G-FN-003'));
+    const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 가짜 = join(트리, 'bin');
+    mkdirSync(가짜);
+    writeFileSync(
+      join(가짜, 'pw.mjs'),
+      `import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+const 파일 = process.argv.slice(2).find((a) => a.startsWith('tests/')).slice(6);
+const 빨강 = process.env.AUTHORING_GATE3_DIR + '/gate3-app-빨강.jsonl';
+appendFileSync(process.env.AUTHORING_GATE3_DIR + '/runs.txt', 파일 + ' ' + (existsSync(빨강) ? readFileSync(빨강, 'utf8').trim().split('\\n').length : 0) + '\\n');
+const 시험 = 파일.endsWith('001.spec.ts') ? { projectName: 'android', status: 'unexpected', results: [{ duration: 1000, error: { message: '골드가 0 이다' } }] } : { projectName: 'android', status: 'expected', results: [{ duration: 1000 }] };
+writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: {}, stats: { startTime: new Date().toISOString() }, suites: [{ file: 파일, specs: [{ tests: [시험] }] }] }));
+`,
+    );
+    writeFileSync(join(가짜, 'npx'), `#!/bin/sh\nshift\nshift\nexec node "${join(가짜, 'pw.mjs')}" "$@"\n`, { mode: 0o755 });
+    mkdirSync(join(트리, '.appium-cli'));
+    writeFileSync(join(트리, '.appium-cli', 'held'), 'R3CR10TCVCD\n');
+    // 두 번째 파일이 돈 뒤로 디바이스가 끊긴다
+    const 팜 = vi.fn(async (주소: string) => {
+      const 끊김 = existsSync(join(결과폴더, 'runs.txt')) && readFileSync(join(결과폴더, 'runs.txt'), 'utf8').includes('G-FN-003');
+      return new Response(JSON.stringify({ value: { devices: 주소.includes('status=idle') ? [] : [{ serial: 'R3CR10TCVCD', state: 끊김 ? 'OFFLINE' : 'OCCUPIED' }] } }), { status: 200 });
+    });
+    const env = {
+      PATH: `${가짜}:${process.env.PATH ?? ''}`, AUTHORING_GATE3_DIR: 결과폴더, AUTHORING_BASE_LIST: 기준목록(트리),
+      PLATFORM_APPIUM_URL: 'http://farm.test/wd/hub', PLATFORM_APP: '/apk/g.apk', PLATFORM_BASE_URL: 'http://qa.g.test',
+    };
+
+    expect(await 폰실행('앱', 'g', 트리, env, 팜 as unknown as typeof fetch)).toBe(3);
+    expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n')).toEqual(['g/G-FN-001.spec.ts 0', 'g/G-FN-003.spec.ts 1']);
+    expect(빨강줄읽기(결과폴더, 'gate3-app').map((x) => [x.파일, x.오류])).toEqual([['g/G-FN-001.spec.ts', '골드가 0 이다']]);
+    expect(말.mock.calls.map((c) => String(c[0])).join('\n')).toMatch(/도중에 끊긴 폰 R3CR10TCVCD — 그 폰 기록은 버렸다/);
+    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-003.spec.ts'], '앱')).toEqual([
+      '**⚠️ 폰에서 돌려 보지 않은 앱 케이스 1개 / 이번에 닿은 2개** — 정식 실행에서 처음 돈다 · g/G-FN-003.spec.ts',
+      '⚠️ 폰에서 빨간 앱 케이스 1개 — g/G-FN-001.spec.ts',
+    ]);
+  });
+
+  it('결과 파일을 못 남긴 프로시저도 디바이스 끊김을 확인하고, 끊겼으면 그 디바이스에서 남은 프로시저를 더 실행하지 않는다', async () => {
+    const { 트리, 결과폴더 } = 트리만들기();
+    writeFileSync(join(트리, 'tests', 'g', 'G-FN-003.spec.ts'), 게임케이스.replace('G-FN-001', 'G-FN-003'));
+    const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 가짜 = join(트리, 'bin');
+    mkdirSync(가짜);
+    writeFileSync(join(가짜, 'npx'), `#!/bin/sh\nfor a; do case "$a" in tests/*) echo "\${a#tests/}" >> "$AUTHORING_GATE3_DIR/runs.txt";; esac; done\nexit 1\n`, { mode: 0o755 });
+    mkdirSync(join(트리, '.appium-cli'));
+    writeFileSync(join(트리, '.appium-cli', 'held'), 'R3CR10TCVCD\n');
+    const 팜 = vi.fn(async (주소: string) => {
+      const 끊김 = existsSync(join(결과폴더, 'runs.txt'));
+      return new Response(JSON.stringify({ value: { devices: 주소.includes('status=idle') ? [] : [{ serial: 'R3CR10TCVCD', state: 끊김 ? 'OFFLINE' : 'OCCUPIED' }] } }), { status: 200 });
+    });
+    const env = {
+      PATH: `${가짜}:${process.env.PATH ?? ''}`, AUTHORING_GATE3_DIR: 결과폴더, AUTHORING_BASE_LIST: 기준목록(트리),
+      PLATFORM_APPIUM_URL: 'http://farm.test/wd/hub', PLATFORM_APP: '/apk/g.apk', PLATFORM_BASE_URL: 'http://qa.g.test',
+    };
+
+    expect(await 폰실행('앱', 'g', 트리, env, 팜 as unknown as typeof fetch)).toBe(3);
+    expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n')).toEqual(['g/G-FN-001.spec.ts']);
+    expect(말.mock.calls.map((c) => String(c[0])).join('\n')).toMatch(/도중에 끊긴 폰 R3CR10TCVCD — 그 폰 기록은 버렸다/);
+  });
+
+  it('다른 디바이스와 겹치지 않고 Fail 한 프로시저는 그 묶음의 맨 앞이면 혼자 다시 실행하지 않고, 맨 앞이 아니면 순서 확인으로 한 번 더 실행한다', async () => {
+    const { 트리, 결과폴더 } = 트리만들기();
+    writeFileSync(join(트리, 'tests', 'g', 'G-FN-003.spec.ts'), 게임케이스.replace('G-FN-001', 'G-FN-003'));
+    writeFileSync(join(트리, 'tests', 'g', 'G-FN-005.spec.ts'), 게임케이스.replace('G-FN-001', 'G-FN-005'));
+    writeFileSync(join(트리, 'tests', 'g', 'device-plan.json'), JSON.stringify({ data: [{ name: 'X', note: '' }, { name: 'Y', note: '' }], units: [{ id: 'G-FN-001', reads: [], writes: ['X'], seed: false }, { id: 'G-FN-003', reads: [], writes: ['X'], seed: false }, { id: 'G-FN-005', reads: [], writes: ['Y'], seed: false }] }));
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 가짜 = join(트리, 'bin');
+    mkdirSync(가짜);
+    writeFileSync(
+      join(가짜, 'pw.mjs'),
+      `import { appendFileSync, existsSync, writeFileSync } from 'node:fs';
+const 폴더 = process.env.AUTHORING_GATE3_DIR;
+const 파일 = process.argv.slice(2).find((a) => a.startsWith('tests/')).slice(6);
+const 빨강 = !파일.endsWith('G-FN-005.spec.ts');
+if (빨강) {
+  const 시한 = Date.now() + 5000;
+  while (!existsSync(폴더 + '/G-FN-005-완료') && Date.now() < 시한) await new Promise((r) => setTimeout(r, 20));
+  await new Promise((r) => setTimeout(r, 100));
+}
+const 시작 = new Date().toISOString();
+appendFileSync(폴더 + '/runs.txt', 파일 + '\\n');
+writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: {}, stats: { startTime: 시작 }, suites: [{ file: 파일, specs: [{ tests: [{ projectName: 'android', status: 빨강 ? 'unexpected' : 'expected', results: [{ duration: 1, startTime: 시작, ...(빨강 ? { error: { message: '골드가 0 이다' } } : {}) }] }] }] }] }));
+if (!빨강) writeFileSync(폴더 + '/G-FN-005-완료', '');
+`,
+    );
+    writeFileSync(join(가짜, 'npx'), `#!/bin/sh\nshift\nshift\nexec node "${join(가짜, 'pw.mjs')}" "$@"\n`, { mode: 0o755 });
+    mkdirSync(join(트리, '.appium-cli'));
+    writeFileSync(join(트리, '.appium-cli', 'held'), 'R3CR10TCVCD\n');
+    const 잡힘 = new Set<string>();
+    const 팜 = vi.fn(async (주소: string, 설정?: RequestInit) => {
+      if (주소.endsWith('/api/devices/acquire')) {
+        if (잡힘.has('RF9R408GKRR')) return new Response('{"value":{"refused":"빈 폰 없음"}}', { status: 409 });
+        잡힘.add('RF9R408GKRR');
+        return new Response(JSON.stringify({ value: { held: { serial: 'RF9R408GKRR' } } }), { status: 200 });
+      }
+      const 폰 = /devices\/([^/]+)\/hold/.exec(주소)?.[1];
+      if (폰 !== undefined && 설정?.method === 'DELETE') {
+        잡힘.delete(폰);
+        return new Response('{}', { status: 200 });
+      }
+      const 폰들 = [{ serial: 'R3CR10TCVCD', state: 'OCCUPIED' }, { serial: 'RF9R408GKRR', state: 잡힘.has('RF9R408GKRR') ? 'OCCUPIED' : 'IDLE' }];
+      return new Response(JSON.stringify({ value: { devices: 주소.includes('status=idle') ? 폰들.filter((p) => p.state === 'IDLE') : 폰들 } }), { status: 200 });
+    });
+    const env = {
+      PATH: `${가짜}:${process.env.PATH ?? ''}`, AUTHORING_GATE3_DIR: 결과폴더, AUTHORING_BASE_LIST: 기준목록(트리),
+      PLATFORM_APPIUM_URL: 'http://farm.test/wd/hub', PLATFORM_APP: '/apk/g.apk',
+      PLATFORM_ACCOUNTS: JSON.stringify([
+        { baseUrl: 'http://qa.g.test', role: '일반 회원', loginId: 'qa_user1', loginPassword: 'pw-123456' },
+        { baseUrl: 'http://qa.g.test', role: '일반 회원 2', loginId: 'qa_par2', loginPassword: 'pw-654321' },
+      ]),
+    };
+
+    await 폰실행('앱', 'g', 트리, env, 팜 as unknown as typeof fetch);
+    expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n').sort()).toEqual(['g/G-FN-001.spec.ts', 'g/G-FN-003.spec.ts', 'g/G-FN-003.spec.ts', 'g/G-FN-005.spec.ts']);
+    expect(readdirSync(결과폴더).filter((n) => /_순서~.+\.json$/.test(n))).toHaveLength(1);
+  });
+
   it('PC 게임은 잡은 PC 한 대에서 선언한 윈도우 값마다 따로 돌고(패드 값은 PLATFORM_PAD) 덤 폰을 안 잡으며, 패드 하나에서만 빨간 케이스를 가른다', async () => {
     const { 트리, 결과폴더 } = 트리만들기();
     writeFileSync(join(트리, 'tests', 'g', 'G-FN-001.spec.ts'), 게임케이스.replace("['android']", "['windows']"));
@@ -506,7 +599,7 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts'])[0]).toMatch(/빨간 게임 케이스 1개/);
   });
 
-  it('앞 기록이 케이스마다 10분 걸린 PC 케이스 둘도 한 번에 다 돌고, Playwright 전체 상한은 7분 30초가 아니라 케이스 수 × PC 케이스 한도이며, 도는 동안 잡은 PC 를 늘린다', async () => {
+  it('앞 기록이 케이스마다 10분 걸린 PC 케이스 둘도 이번 부름에 다 돌고, 파일마다 띄운 Playwright 전체 상한은 7분 30초가 아니라 케이스 수 × PC 케이스 한도이며, 도는 동안 잡은 PC 를 늘린다', async () => {
     const { 트리, 결과폴더 } = 트리만들기();
     writeFileSync(join(트리, 'tests', 'g', 'G-FN-001.spec.ts'), 게임케이스.replace("['android']", "['windows']"));
     writeFileSync(join(트리, 'tests', 'g', 'G-FN-003.spec.ts'), 게임케이스.replace('G-FN-001', 'G-FN-003').replace("['android']", "['windows']"));
@@ -536,9 +629,9 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     };
 
     expect(await 폰실행('게임', 'g', 트리, env, 팜 as unknown as typeof fetch)).toBe(0);
-    const [상한, 파일들] = readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split(' ');
-    expect(파일들).toBe('g/G-FN-001.spec.ts,g/G-FN-003.spec.ts');
-    expect(Number(상한)).toBeGreaterThanOrEqual(2 * 600_000);
+    const 줄들 = readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n').map((l) => l.split(' '));
+    expect(줄들.map(([, 파일]) => 파일)).toEqual(['g/G-FN-001.spec.ts', 'g/G-FN-003.spec.ts']);
+    for (const [상한] of 줄들) expect(Number(상한)).toBeGreaterThanOrEqual(600_000);
     const 늘림 = 팜.mock.calls.find(([주소]) => 주소.endsWith('/api/devices/pc-pc1/hold/extend'));
     expect(늘림?.[1]?.headers).toEqual({ authorization: 'Bearer farm-token' });
     expect(Date.now() - statSync(join(트리, '.control-cli', 'held')).mtimeMs).toBeLessThan(60_000);
