@@ -84,6 +84,9 @@ export const 실패trace자리 = (자료폴더: string, runId: number, tcId: str
 /** 게임 실패 자료 파일 — 실패 trace 요약 파일 옆에 둔다(authoring-screen-right 실패trace받기) */
 export const 게임실패자리 = (요약자리: string, 무엇: 'tree' | 'errors'): string => 요약자리.replace(/\.txt$/, `.game-${무엇}.txt`);
 
+/** 정식 실행 Fail 자료 파일(서버 trace 응답의 fail) — 실패 trace 요약 파일 옆에 둔다 (도메인/작성-에이전트 §3.6 · 도메인/BTS §3.12 "테스트 수정 묶음" 4) */
+export const 실패자료자리 = (요약자리: string): string => 요약자리.replace(/\.txt$/, '.fail.json');
+
 const 실패이름: Record<조작실패, string> = { notFound: '요소를 찾지 못함', timeout: '타임아웃' };
 
 const 서버없음 = (env: string, 서버들: readonly { env: string }[], 대신: string): string[] =>

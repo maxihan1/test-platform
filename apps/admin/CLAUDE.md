@@ -87,7 +87,7 @@
   - `XHD` (`catalog/reqHold.test.ts`)
   - `XHC` (`prd/held.test.ts`)
   - `XTC` (`execution/traceIngest-db.test.ts`)
-  - `XTF` · `XTFB` (`prd/agentTrace.test.ts` · `xtf-agent`)
+  - `XTF` · `XTFB` · `XTFA` (`prd/agentTrace.test.ts` · `xtf-agent`)
   - `XDE` (`reporting/e2e-db.test.ts`)
   - `XAM` (`prd/apiMap-db.test.ts` · `xam-agent`)
   - `XVP` (`settings/viewport.test.ts`)
