@@ -1,4 +1,4 @@
-// 작성 디바이스 넘기기 · AI 가 만든 계정 등록 검사 — 디바이스 글 · 등록할 줄 · 비밀번호 가리기 · role-accounts 부르기 (도메인/작성 §3.6 "★ 멀티 디바이스" · §7 role-accounts)
+// 작성 디바이스 넘기기 · AI 가 만든 계정 검사 — 디바이스 글 · 계정 읽기 · 붙이기 · 등록할 줄 · 비밀번호 가리기 · role-accounts 부르기 (도메인/작성 §3.6 "★ 멀티 디바이스" · §7 role-accounts)
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 비밀번호들 } from './authoring-accounts.js';
 import { 주디바이스 } from './authoring-phone-farm.js';
-import { 등록할줄, 만든계정가리기, 만든계정등록, 작성디바이스글 } from './authoring-role-accounts.js';
+import { 등록할줄, 만든계정가리기, 만든계정등록, 만든계정붙이기, 만든계정읽기, 일반회원있나, 작성디바이스글 } from './authoring-role-accounts.js';
 
 let 폴더들: string[] = [];
 afterEach(() => {
@@ -24,6 +24,8 @@ const 자료만들기 = (계정들?: unknown) => {
   return 자료;
 };
 const 서버 = { 주소기지: 'http://admin.test', 토큰: 't' };
+const 주소 = 'http://qa.app.test';
+const 계정 = (role: string, loginId: string, baseUrl = 주소, loginPassword = 'pw-123456') => ({ baseUrl, role, loginId, loginPassword });
 const 만든 = [{ loginId: 'ai1', password: 'pw-ai-111111' }, { loginId: 'ai2', password: 'pw-ai-222222' }];
 
 describe('작성디바이스글 · 등록할줄 · 만든계정가리기', () => {
@@ -122,5 +124,35 @@ describe('주디바이스 — AI 가 한 대로 쥘 디바이스는 맨 처음 �
     const s = 시계();
     expect(await 주디바이스(팜(['B']), ['A', 'B'], undefined, { ...s, 그만: () => true })).toEqual({ 폰: 'A', 전환: false });
     expect(s.c.쉰).toBe(0);
+  });
+});
+
+describe('만든계정읽기 · 만든계정붙이기 — AI 가 만든 계정도 일반 회원 N 처럼 나눠 쓴다', () => {
+  it('자료 폴더 out/accounts-made.json 에서 아이디 · 비밀번호가 다 찬 줄만 읽고, 파일이 없거나 깨졌으면 빈 목록', () => {
+    const 자료 = 자료만들기();
+    expect(만든계정읽기(자료)).toEqual([]);
+    mkdirSync(join(자료, 'out'));
+    writeFileSync(join(자료, 'out', 'accounts-made.json'), JSON.stringify([{ loginId: 'ai1', password: 'pw-ai-111' }, { loginId: '', password: 'x' }, { loginId: 'ai2' }]));
+    expect(만든계정읽기(자료)).toEqual([{ loginId: 'ai1', password: 'pw-ai-111' }]);
+    writeFileSync(join(자료, 'out', 'accounts-made.json'), '깨짐');
+    expect(만든계정읽기(자료)).toEqual([]);
+    expect(만든계정읽기(undefined)).toEqual([]);
+  });
+
+  it('그 앱 줄에서 비어 있는 번호부터 일반 회원 N 으로 붙이고, 이미 있는 아이디는 건너뛴다', () => {
+    const 글 = JSON.stringify([계정('일반 회원', 'qa_user1'), 계정('일반 회원 2', 'qa_par2'), 계정('일반 회원 2', 'web2', 'http://web.test')]);
+    const 붙인 = JSON.parse(만든계정붙이기(글, 주소, [{ loginId: 'qa_par2', password: 'p' }, { loginId: 'ai1', password: 'pw-ai-111' }, { loginId: 'ai2', password: 'pw-ai-222' }])!) as { role: string; loginId: string; loginPassword: string; baseUrl: string }[];
+    expect(붙인.slice(3)).toEqual([
+      { baseUrl: 주소, role: '일반 회원 3', loginId: 'ai1', loginPassword: 'pw-ai-111' },
+      { baseUrl: 주소, role: '일반 회원 4', loginId: 'ai2', loginPassword: 'pw-ai-222' },
+    ]);
+    expect(만든계정붙이기(글, 주소, [])).toBe(글);
+    expect(만든계정붙이기('깨짐', 주소, [{ loginId: 'ai1', password: 'p' }])).toBe('깨짐');
+  });
+
+  it('일반회원있나 — 그 앱 줄에 원래 일반 회원 아이디가 있어야 계정에 묶는다', () => {
+    expect(일반회원있나(JSON.stringify([계정('일반 회원', 'qa_user1')]), `${주소}/api`)).toBe(true);
+    expect(일반회원있나(JSON.stringify([계정('일반 회원', 'qa_user1', 'http://other.test')]), 주소)).toBe(false);
+    expect(일반회원있나(undefined, 주소)).toBe(false);
   });
 });

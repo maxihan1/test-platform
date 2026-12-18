@@ -1,5 +1,5 @@
-// 나누기 계획 검사 — AI 가 만든 계정 · 계획 줄로 묶기 · 묶음 계정 · 디바이스 담기 · 계획 틀림 · 멀티 디바이스 · 고른 디바이스 잡기 (도메인/작성 §3.6 "★ 멀티 디바이스")
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+// 나누기 계획 검사 — 계획 줄로 묶기 · 묶음 계정 · 디바이스 담기 · 계획 틀림 · 멀티 디바이스 · 고른 디바이스 잡기 (도메인/작성 §3.6 "★ 멀티 디바이스")
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -9,7 +9,6 @@ import { 고른폰들, 고른폰잡기 } from './authoring-phone-farm.js';
 import {
   같이돈파일들, 같이실패들, 계획틀림더하기, 계획틀림이름인가, 두대고르기, 멀티인가, 묶음계정들, 묶음으로, 사건읽기, 사건적기, 없는역할들, 통들짜기, 통짜기, 파일묶기, 피해담기,
 } from './authoring-phone-plan.js';
-import { 만든계정붙이기, 만든계정읽기, 일반회원있나 } from './authoring-role-accounts.js';
 
 const 주소 = 'http://qa.app.test';
 const 계정 = (role: string, loginId: string, baseUrl = 주소, loginPassword = 'pw-123456') => ({ baseUrl, role, loginId, loginPassword });
@@ -25,36 +24,6 @@ const 새폴더 = () => {
   폴더들.push(d);
   return d;
 };
-
-describe('만든계정읽기 · 만든계정붙이기 — AI 가 만든 계정도 일반 회원 N 처럼 나눠 쓴다', () => {
-  it('자료 폴더 out/accounts-made.json 에서 아이디 · 비밀번호가 다 찬 줄만 읽고, 파일이 없거나 깨졌으면 빈 목록', () => {
-    const 자료 = 새폴더();
-    expect(만든계정읽기(자료)).toEqual([]);
-    mkdirSync(join(자료, 'out'));
-    writeFileSync(join(자료, 'out', 'accounts-made.json'), JSON.stringify([{ loginId: 'ai1', password: 'pw-ai-111' }, { loginId: '', password: 'x' }, { loginId: 'ai2' }]));
-    expect(만든계정읽기(자료)).toEqual([{ loginId: 'ai1', password: 'pw-ai-111' }]);
-    writeFileSync(join(자료, 'out', 'accounts-made.json'), '깨짐');
-    expect(만든계정읽기(자료)).toEqual([]);
-    expect(만든계정읽기(undefined)).toEqual([]);
-  });
-
-  it('그 앱 줄에서 비어 있는 번호부터 일반 회원 N 으로 붙이고, 이미 있는 아이디는 건너뛴다', () => {
-    const 글 = JSON.stringify([계정('일반 회원', 'qa_user1'), 계정('일반 회원 2', 'qa_par2'), 계정('일반 회원 2', 'web2', 'http://web.test')]);
-    const 붙인 = JSON.parse(만든계정붙이기(글, 주소, [{ loginId: 'qa_par2', password: 'p' }, { loginId: 'ai1', password: 'pw-ai-111' }, { loginId: 'ai2', password: 'pw-ai-222' }])!) as { role: string; loginId: string; loginPassword: string; baseUrl: string }[];
-    expect(붙인.slice(3)).toEqual([
-      { baseUrl: 주소, role: '일반 회원 3', loginId: 'ai1', loginPassword: 'pw-ai-111' },
-      { baseUrl: 주소, role: '일반 회원 4', loginId: 'ai2', loginPassword: 'pw-ai-222' },
-    ]);
-    expect(만든계정붙이기(글, 주소, [])).toBe(글);
-    expect(만든계정붙이기('깨짐', 주소, [{ loginId: 'ai1', password: 'p' }])).toBe('깨짐');
-  });
-
-  it('일반회원있나 — 그 앱 줄에 원래 일반 회원 아이디가 있어야 계정에 묶는다', () => {
-    expect(일반회원있나(JSON.stringify([계정('일반 회원', 'qa_user1')]), `${주소}/api`)).toBe(true);
-    expect(일반회원있나(JSON.stringify([계정('일반 회원', 'qa_user1', 'http://other.test')]), 주소)).toBe(false);
-    expect(일반회원있나(undefined, 주소)).toBe(false);
-  });
-});
 
 describe('파일묶기 · 묶음계정들 — 계획 줄로 묶고 묶음마다 계정 하나', () => {
   const 번호 = (f: string) => /([A-Z]+-\d+)/.exec(f)?.[1] ?? null;
