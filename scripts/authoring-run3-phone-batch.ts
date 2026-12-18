@@ -6,6 +6,7 @@ import { join } from 'node:path';
 
 import { 계획파일 } from '../apps/admin/src/catalog/devicePlan.js';
 import { 게임자료환경 } from './authoring-check-game.js';
+import { 케이스파일읽기 } from './authoring-gate3.js';
 import { 사본남기기 } from './authoring-fix-snapshot.js';
 import { 고른폰잡기, 끊겼나, 덤폰놓기, 덤폰잡기, 잡기계속늘리기, 폰목록 } from './authoring-phone-farm.js';
 import { 두대고르기, 묶음으로, 사건적기, 실행차례, 쌍이름, 통들짜기 } from './authoring-phone-plan.js';
@@ -15,10 +16,11 @@ import { 다름번호들 } from './authoring-run3-stop.js';
 import { 끝머리, 빨강줄적기, 시작케이스, 이번빨강줄들, 준비붙이기 } from './authoring-proc-rerun.js';
 import { 전제칸들 } from './authoring-check-match.js';
 import { Fail이유, 가이드접두사, 다시볼판, 연결판, 준비명령꼴 } from './authoring-fail-why.js';
-import { type 차수판단, 차수알림, 차수적기 } from './authoring-rounds.js';
+import { type 차수판단, 차수상한, 차수알림, 차수적기 } from './authoring-rounds.js';
 import { PC환경, 돌발팝업값, 차례짜기, 폰환경 } from './authoring-run3-env.js';
 import { 데이터남기나, 돌리기, 돌림상한, 보류번호들, 잡기풀림꼴, 파일글, 폰기록, 폰판들 } from './authoring-run3-phone-base.js';
 import { type 폰계획됨 } from './authoring-run3-phone-prep.js';
+import { 같은함수세기 } from './authoring-same-fn.js';
 
 /** 3단계 — 잡은 덤 디바이스는 무엇이 던져도 놓는다. 돌릴 디바이스가 하나도 없으면 끝 코드 2 */
 export async function 묶음돌리기(c: 폰계획됨, 고장 = false) {
@@ -31,6 +33,9 @@ export async function 묶음돌리기(c: 폰계획됨, 고장 = false) {
   const 풀린폰들: string[] = [];
   const 빈묶음들: { 폰: string; 계정: number; 로그: string }[] = [];
   let 차수: 차수판단 | null = null;
+  let 같은함수: ReturnType<typeof 같은함수세기> | null = null;
+  // 같은 함수 Fail 셋으로 건너뛴 차례 이름. 띄우지 않아 기록이 없다
+  const 건너뛴 = new Set<string>();
   // 잡은 뒤로는 무엇이 던져도 놓는다 — 놓기를 놓쳐도 held-<번호> 기록으로 에이전트가 끝에 놓는다
   // 다시 보기가 정한 폰(최종 확인의 첫 디바이스)을 먼저 잡는다
   const 먼저쓸 = new Set(미리일.일들.flatMap((j) => (j.쓸폰 === undefined ? [] : [j.쓸폰])));
@@ -54,6 +59,9 @@ export async function 묶음돌리기(c: 폰계획됨, 고장 = false) {
     차수 = 이번차수;
     // 새 차수는 실제로 실행할 때만 센다. 이번 실행의 판정 줄 때(시작)보다 늦지 않게 같은 때로 적는다
     if (이번차수.상태 === '새' && 이번일.length > 0) 차수적기(결과폴더, 기록, { 번: 이번차수.번, 시작, 대상: c.대상 });
+    // 게임 1 · 2차는 같은 함수에서 서로 다른 프로시저 셋이 Fail 하면 그 함수를 쓰는 아직 시작 안 한 프로시저를 실행하지 않는다. 3차 · 최종 확인 · 고장 내 보기 · 테스트 수정 묶음은 끝까지 실행한다 (작성-프로시저.md "실행은 3차까지다" 7)
+    // 차수를 여는 부름에서만 센다. 이어 부르는 부름(미룬 것 · 끊긴 것 · 다른 디바이스 · 계정 다시 보기)이 또 미루면 "수정하지 않고 부르면 이번 차수에 실행한다" 가 틀린다
+    if (갈래 === '게임' && 이번차수.상태 === '새' && !끝 && !고장 && !테스트수정 && 이번차수.번 < 차수상한) 같은함수 = 같은함수세기(머리, () => 케이스파일읽기(트리, 폴더));
     const 차수말 = 차수알림(머리, 이번차수, true);
     if (차수말 !== null) console.log(차수말);
     // 다른 디바이스 · 계정으로 다시 본 파일. 그 판정은 앞 실행과 같은 실행이라 앞 실행 하나당 한 번까지 Fail 누적에 안 센다 (작성-프로시저.md "Fail 이 누적 3번이면")
@@ -154,6 +162,7 @@ export async function 묶음돌리기(c: 폰계획됨, 고장 = false) {
         return;
       }
       if (판들 === null || 고장 || 순서확인) return;
+      같은함수?.적기(판들);
       const 명령 = 갈래 === '게임' ? 준비명령꼴(파일글(트리, `../docs/cases/${가이드접두사(new Map([...앞판들, ...판들]), 폴더)}.guide.md`)) : null;
       빨강줄적기(결과폴더, 기록, 같이붙이기(준비붙이기(이번빨강줄들(파일들, 판들, c.대상, 시작, 셈.목록, 다시본, (f) => Fail이유(갈래, f, 명령)), (f, t) => 전제칸들(파일글(트리, f), t)), 판들, 폰, 실행들));
     };
@@ -165,6 +174,10 @@ export async function 묶음돌리기(c: 폰계획됨, 고장 = false) {
         for (const b of bs) {
           for (const c of 차례들.get(b)!) {
             if (멈춘폰.has(b.폰)) return;
+            if (같은함수?.건너뛸까(c.파일들[0]!) === true) {
+              건너뛴.add(c.이름);
+              continue;
+            }
             로그들.push(join(결과폴더, `${c.이름}.log`));
             // 테스트 수정 묶음의 보통 실행은 실행 직전에 그 파일의 사본을 남긴다. 파일을 지정하지 않은 부름도 같다 (도메인/BTS §3.12 "테스트 수정 묶음" 고장 낸 파일은 실행 명령이 복원한다)
             if (테스트수정 && !고장) 사본남기기(결과폴더, 트리, c.파일들);
@@ -183,8 +196,9 @@ export async function 묶음돌리기(c: 폰계획됨, 고장 = false) {
     // 결과를 못 낸 묶음 — 끊기거나 잡기가 풀린 디바이스가 아닌데 끝난 기록이 하나도 없다
     const 남은기록들 = new Set([...폰판들(결과폴더, 갈래).values()].flat().map((p) => p.기록));
     for (const b of 묶음들) {
-      const 이름들 = 차례들.get(b)!.map((c) => c.이름);
-      if (멈춘폰.has(b.폰) || 이름들.some((이름) => 남은기록들.has(`${이름}.json`))) continue;
+      // 다 건너뛴 묶음은 결과를 못 낸 묶음이 아니다
+      const 이름들 = 차례들.get(b)!.map((c) => c.이름).filter((이름) => !건너뛴.has(이름));
+      if (멈춘폰.has(b.폰) || 이름들.length === 0 || 이름들.some((이름) => 남은기록들.has(`${이름}.json`))) continue;
       빈묶음들.push({ 폰: b.폰, 계정: b.계정, 로그: join(결과폴더, `${이름들[0]}.log`) });
       // 두 대가 결과를 못 낸 멀티 디바이스 케이스는 이번 부름에서 안 돈 것으로 두고 남은 것으로 안 센다 — 같은 쌍으로 곧바로 다시 부르지 않게
       if (b.폰.includes('+')) {
@@ -201,7 +215,7 @@ export async function 묶음돌리기(c: 폰계획됨, 고장 = false) {
       const 명령 = 갈래 === '게임' ? 준비명령꼴(파일글(트리, `../docs/cases/${가이드접두사(폰판들(결과폴더, 갈래), 폴더)}.guide.md`)) : null;
       const { 틀린, 순서 } = await 혼자다시보기({
         // 묶음 안에서 맨 앞에 돈 프로시저는 앞 케이스가 없다 — 겹쳐 돈 줄이 없으면 혼자 다시 돌아도 같은 판이다
-        배치: 묶음들.flatMap((b) => 차례들.get(b)!.map((c, i) => ({ 폰: b.폰, 계정: b.계정, 기록: `${c.이름}.json`, 파일: c.파일들[0]!, 시작: c.시작, 처음: i === 0 }))),
+        배치: 묶음들.flatMap((b) => 차례들.get(b)!.filter((c) => !건너뛴.has(c.이름)).map((c, i) => ({ 폰: b.폰, 계정: b.계정, 기록: `${c.이름}.json`, 파일: c.파일들[0]!, 시작: c.시작, 처음: i === 0 }))),
         판들: () => 폰판들(결과폴더, 갈래),
         돌리기: async (줄, 파일, 순서확인) => {
           if (멈춘폰.has(줄.폰)) return '';
@@ -224,7 +238,7 @@ export async function 묶음돌리기(c: 폰계획됨, 고장 = false) {
     await 늘리기끝?.();
     await 덤폰놓기(팜, 덤, CLI폴더);
   }
-  return { 시작, 묶음들, 단계, 로그들, 끊긴폰들, 풀린폰들, 빈묶음들, 폰들, 차수 };
+  return { 시작, 묶음들, 단계, 로그들, 끊긴폰들, 풀린폰들, 빈묶음들, 폰들, 차수, 미룬말: 같은함수?.말() ?? null };
 }
 
 export type 돈묶음 = Exclude<Awaited<ReturnType<typeof 묶음돌리기>>, number>;
