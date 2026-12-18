@@ -64,9 +64,9 @@ export const 이음글 = (남은것: readonly string[], 놀이 = false): string 
 
 export interface 학습대상 {
   반영?: { 다시씀: readonly { 번호: string }[]; 새항목: readonly string[] };
-  이어작성?: { 남은: readonly string[] };
+  이어작성?: { 남은: readonly string[]; 다시쓸번호?: readonly string[] };
 }
 
-/** 이어 작성 · 반영이 맡은 요구 번호 — 첫 작성 · 대조 · 화면만은 undefined(전체를 배운다) */
+/** 이어 작성 · 반영이 맡은 요구 번호 — 첫 작성 · 대조 · 화면만은 undefined(전체를 배운다). 이어 작성은 남은 번호와 [다음에 작성]으로 넘긴 케이스의 번호다(넘긴 번호는 남은 번호에서 빠져 있다 · D6) */
 export const 학습번호들 = (x: 학습대상): string[] | undefined =>
-  x.반영 !== undefined ? [...x.반영.다시씀.map((y) => y.번호), ...x.반영.새항목] : x.이어작성 !== undefined ? [...x.이어작성.남은] : undefined;
+  x.반영 !== undefined ? [...x.반영.다시씀.map((y) => y.번호), ...x.반영.새항목] : x.이어작성 !== undefined ? [...x.이어작성.남은, ...(x.이어작성.다시쓸번호 ?? [])] : undefined;

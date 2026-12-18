@@ -1,7 +1,7 @@
 // 올리기 판정 — 원장 대조 · 칸 번호 · 설계 칸 · 기법을 PR 머리 줄로 모은다. authoring-ledger-check.ts 가 300줄이라 뗐다 (2026-10-05)
 
 import { 재료에영역싣기 } from './authoring-areas.js';
-import { 다시쓸남음 } from './authoring-continue.js';
+import { type 넘긴케이스, 다시쓸남음 } from './authoring-continue.js';
 import { type 설계대조결과, 경고줄, 기준설계읽기, 설계대조, 설계줄들 } from './authoring-design-check.js';
 import type { 원장 } from './authoring-ledger.js';
 import { type 기준결정, type 대조결과, 셈글, 설계거절행들, 요구줄들, 원장대조 } from './authoring-ledger-check.js';
@@ -22,7 +22,7 @@ export interface 원장판정결과 {
   설계: 설계대조결과 | null;
   기법: string[];
   /** 아직 다시 쓰지 않은 넘긴 케이스 tcId. 이어 작성이 아니면 빈 목록이다 */
-  다시쓸남음: string[];
+  다시쓸남음: 넘긴케이스[];
 }
 
 /**
@@ -84,6 +84,6 @@ export function 케이스없음사유(판정: ReturnType<typeof 원장판정>, �
 export function 다시쓸남음사유(판정: ReturnType<typeof 원장판정>): string | null {
   if (!('다시쓸남음' in 판정) || 판정.다시쓸남음.length === 0) return null;
   const 목록 = 판정.다시쓸남음;
-  const 이름 = `${목록.slice(0, 10).join(' · ')}${목록.length > 10 ? ` 외 ${String(목록.length - 10)}건` : ''}`;
-  return `[다음에 작성]으로 넘긴 케이스 ${String(목록.length)}건을 아직 다시 쓰지 않았다(${이름}). 표의 "제거함(<tcId>)" 줄을 같은 요구사항 번호의 새 케이스 줄로 변경하고 tcId 칸은 비워 \`npm run ledger:number\` 가 새 번호를 주게 한 뒤 케이스 파일을 쓴다. 이번에도 실행할 수 없으면 held 를 단 케이스로 쓴다. 업로드는 거절되고 [이어서 작성]으로 마저 쓴다`;
+  const 이름 = `${목록.slice(0, 10).map((k) => `${k.tcId}(${k.번호들.join(', ')})`).join(' · ')}${목록.length > 10 ? ` 외 ${String(목록.length - 10)}건` : ''}`;
+  return `[다음에 작성]으로 넘긴 케이스 ${String(목록.length)}건을 아직 다시 쓰지 않았다(${이름}). 표의 "제거함(<tcId>)" 줄을 같은 요구사항 번호의 새 케이스 줄로 변경하고 tcId 칸은 비워 \`npm run ledger:number\` 가 새 번호를 주게 한 뒤 케이스 파일을 쓴다. 그 줄을 지웠으면 괄호 안 요구사항 번호로 새 케이스 줄을 더한다. 새 케이스 줄 하나는 넘긴 케이스 하나로만 센다. 이번에도 실행할 수 없으면 held 를 단 케이스로 쓴다. 업로드는 거절되고 [이어서 작성]으로 마저 쓴다`;
 }

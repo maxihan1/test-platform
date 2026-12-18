@@ -25,6 +25,8 @@ export interface 이어작성입력 {
   남은: string[];
   /** 다시 쓸 넘긴 케이스 tcId. 없으면 키가 없다 */
   다시쓸?: string[];
+  /** 넘긴 케이스가 커버하던 요구사항 번호. 남은 번호와 겹치지 않는다. 모니터 목표 · 앱 비교 범위가 이어 작성이 맡은 번호로 센다(학습번호들). 사본(continue.json)에는 싣지 않는다 */
+  다시쓸번호?: string[];
   사본: string;
 }
 
@@ -51,12 +53,19 @@ export function 넘긴케이스들(표글: string, 넘긴: ReadonlySet<string>, 
  * 아직 다시 쓰지 않은 넘긴 케이스. 표에 "제거함(tcId)" 줄이 남았거나, 그 줄이 커버하던 번호를 새 케이스 줄이 커버하지 않으면 남은 것이다.
  * 새 케이스 줄은 기준에 없던 tcId(`쓰인` 밖)이고 `있는케이스` 를 주면 케이스 파일도 있어야 한다.
  * 같은 요구사항의 기존 케이스가 그 번호를 커버해도 다시 쓴 것으로 치지 않는다. 번호로만 봐서 넘긴 케이스 38건이 누락됐다 (D6)
+ * 새 케이스 줄 하나는 넘긴 케이스 하나로만 센다. 같은 번호의 넘긴 케이스 둘 가운데 하나만 다시 쓰고 다른 줄을 지웠을 때 둘 다 쓴 것으로 치지 않게 번호마다 새 줄 수를 덜어 간다.
+ * 어느 줄이 어느 넘긴 케이스인지는 모른다. 그래서 거절 글은 tcId 뒤에 요구사항 번호를 적어 그 번호로 새 줄을 더하게 한다
  */
-export function 다시쓸남음(표글: string, 넘긴: readonly 넘긴케이스[], 쓰인: ReadonlySet<string>, 있는케이스?: ReadonlySet<string>): string[] {
+export function 다시쓸남음(표글: string, 넘긴: readonly 넘긴케이스[], 쓰인: ReadonlySet<string>, 있는케이스?: ReadonlySet<string>): 넘긴케이스[] {
   const 줄들 = 요구줄들(표글);
   const 남은줄 = new Set(줄들.map((줄) => 제거한tcId(줄.tcId)));
-  const 커버 = new Set(줄들.filter((줄) => TCID.test(줄.tcId) && !쓰인.has(줄.tcId) && (있는케이스?.has(줄.tcId) ?? true)).flatMap((줄) => 덮는번호들(줄.출처)));
-  return 넘긴.filter((k) => 남은줄.has(k.tcId) || k.번호들.some((b) => !커버.has(b))).map((k) => k.tcId);
+  const 새줄수 = new Map<string, number>();
+  for (const 줄 of 줄들.filter((줄) => TCID.test(줄.tcId) && !쓰인.has(줄.tcId) && (있는케이스?.has(줄.tcId) ?? true))) for (const b of 덮는번호들(줄.출처)) 새줄수.set(b, (새줄수.get(b) ?? 0) + 1);
+  return 넘긴.filter((k) => {
+    if (남은줄.has(k.tcId) || k.번호들.some((b) => (새줄수.get(b) ?? 0) === 0)) return true;
+    for (const b of k.번호들) 새줄수.set(b, (새줄수.get(b) ?? 0) - 1);
+    return false;
+  });
 }
 
 /**
