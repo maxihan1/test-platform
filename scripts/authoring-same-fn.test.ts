@@ -175,6 +175,25 @@ describe('폰실행: 게임 1차에서 같은 함수로 서로 다른 프로시�
     expect(돈것().slice(앞)).toEqual(expect.arrayContaining(미룬));
   });
 
+  it('미룬 직후 그 함수를 수정하고 부르면 2차를 열어 미룬 프로시저를 실행한다', async () => {
+    const { 트리, env, 돈것, 쓰는것, 도우미고치기 } = PC게임();
+    const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    expect(await 폰실행('게임', 'g', 트리, env, 팜('OCCUPIED'))).toBe(1);
+    const 처음 = 돈것();
+    const 미룬 = 쓰는것.filter((f) => !처음.includes(f));
+    expect(미룬).toHaveLength(4);
+
+    도우미고치기();
+    말.mockClear();
+    expect(await 폰실행('게임', 'g', 트리, env, 팜('OCCUPIED'))).toBe(0);
+    const 찍힌것 = 말.mock.calls.map((c) => String(c[0])).join('\n');
+    expect(찍힌것).toMatch(/2\/3차 시작/);
+    expect(찍힌것).not.toMatch(/같은 함수에서 Fail/);
+    expect(돈것().slice(처음.length)).toEqual(expect.arrayContaining(미룬));
+  });
+
   it('도중에 PC 할당이 풀려 2 로 끝나도 미룬 프로시저와 그 함수를 찍는다', async () => {
     const { 트리, env } = PC게임();
     const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});
