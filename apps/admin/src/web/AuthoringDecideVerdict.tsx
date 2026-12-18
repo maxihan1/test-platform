@@ -1,7 +1,7 @@
 // 결정 목록 「요구사항 확인」 탭의 판정 요청 카드 — 기획서가 정하지 않은 요구에 작성 · 실행이 본 현재 동작을 붙여 어느 쪽이 맞나 묻는다 (도메인/작성 §3.6 「★ 결정 목록」 「판정 요청 카드」)
 // 현재 동작은 판단 재료일 뿐이다 — 「현재 동작으로 수정」도 칸을 [저장]해야 고른 것이 된다. 사람이 고른 문장이 기대값의 근거가 된다
 
-import { 문장칸, 저장한문장, type 편집표, type 편집하기 } from './AuthoringDecideCheck.js';
+import { 문장칸, 저장한문장, 출처줄들, type 편집표, type 편집하기 } from './AuthoringDecideCheck.js';
 import { 막힘줄, type 고름하기 } from './AuthoringDecideItems.js';
 import type { 결정항목 } from './decideApi.js';
 import type { 고른표 } from './decideView.js';
@@ -40,6 +40,7 @@ export function 판정카드({ 줄들, 고른표, on고름, 편집, on편집 }: 
                 {x.text}
                 {나이 === null ? null : <span className="hint"> · {나이}</span>}
               </span>
+              <출처줄들 options={x.options} />
               <span className="hint">{t('현재 동작')}</span>
               <span>
                 {본것.text}
