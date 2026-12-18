@@ -232,11 +232,13 @@ export const 판정 = (f, x) => {
       { AUTHORING_FIX_CASES: 'XQ-FN-102,G-050', ...덧env },
     );
 
-  it('같이 실행하다 Fail 해도 혼자 다시 보기 · 다른 디바이스로 다시 보기 · 가운데부터 · 차수 · 최종 확인 없이, 지정한 파일만 처음부터 한 번 실행한다', async () => {
+  it('같이 실행하다 Fail 해도 혼자 다시 보기 · 다른 디바이스로 다시 보기 · 가운데부터 · 차수 · 최종 확인 없이, 지정한 파일만 처음부터 한 번 실행한다. 파일을 지정하지 않은 실행도 실행 직전 내용을 사본으로 남기고, 고장 내 보기는 사본을 덮지 않는다', async () => {
     const t = 묶음판({ AUTHORING_TEST_FIX: '1' });
     const 계획 = readFileSync(join(t.트리, 'tests', 'g', 'device-plan.json'), 'utf8');
+    const 사본 = (f: string) => readFileSync(join(t.결과폴더, 'fix-snapshot', 'g', f), 'utf8');
 
     expect(await t.부르기()).toBe(1);
+    for (const f of ['XQ-TP-001.spec.ts', 'G-050.spec.ts']) expect(사본(f)).toBe(readFileSync(join(t.트리, 'tests', 'g', f), 'utf8'));
     expect(t.판들().map((l) => l.split(' ').slice(2).join(' ')).sort()).toEqual(['- g/G-050.spec.ts', '- g/XQ-TP-001.spec.ts']);
     expect(new Set(t.판들().map((l) => l.split(' ')[1])).size).toBe(2);
     expect(readFileSync(join(t.트리, 'tests', 'g', 'device-plan.json'), 'utf8')).toBe(계획);
@@ -259,6 +261,7 @@ export const 판정 = (f, x) => {
     writeFileSync(길, 고친글.replace('고침', '고장'));
     expect(await t.부르기(['g/XQ-TP-001.spec.ts'], true)).toBe(1);
     expect(빨강줄수()).toBe(앞줄수);
+    expect(사본('XQ-TP-001.spec.ts')).toBe(고친글);
     expect(t.판들()).toHaveLength(4);
     writeFileSync(길, 고친글);
     expect(await t.부르기(['g/XQ-TP-001.spec.ts'])).toBe(0);

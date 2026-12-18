@@ -263,7 +263,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     const 기록자리 = env.AUTHORING_GATE3_DIR;
     const 폰몸 = () => 폰실행(모드, 이름, 트리, env, fetch, 지정 as string[], 고장);
     const 몸 = () => (고장 && 기록자리 ? 내용때그대로(기록자리, 폰몸) : 폰몸());
-    // 묶음의 파일 지정 실행은 실제로 실행하는 쪽(뒤에서 도는 몸)이 사본을 남기고 복원한다. 부른 쪽이 끊겨도 복원한다
+    // 묶음의 고장 내 보기는 실제로 실행하는 쪽(뒤에서 도는 몸)이 복원한다. 부른 쪽이 끊겨도 복원한다. 사본은 묶음돌리기가 케이스를 실행하기 직전에 남긴다
     if (바로 || !기록자리 || 이름 === undefined) return 묶음 && 기록자리 && 지정.length > 0 ? 사본과실행(기록자리, 트리, 지정 as string[], 고장, 몸) : 몸();
     // 키에 지정한 파일 · 고장 표시도 넣는다 — 다르게 부르면 앞 부름의 결과를 이번 결과로 돌려주지 않는다
     const 덧 = [...나머지, ...(고장 ? ['--고장'] : [])];
@@ -293,7 +293,6 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   }
   // 테스트 수정 묶음의 마지막은 파일마다 1번 · 차수 없음이고, 파일을 지정하면 그 파일만 본다 — 일부러 고장 내 보기 뒤 복원한 파일을 또 실행하지 않게 (도메인/BTS §3.12 "테스트 수정 묶음" 4)
   const 한번만 = 모드 === '마지막' && 묶음;
-  if (한번만 && 나머지.length > 0) 사본남기기(결과폴더, 트리, 맡은 as string[]);
   let 바뀐: Set<string>;
   if (모드 === '마지막' && !(한번만 && 나머지.length > 0)) {
     const 목록 = 바뀐것(트리, env.AUTHORING_BASE_LIST);
@@ -331,6 +330,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       const 시작 = Date.now();
       const 쥠 = await 실행전준비(env, 결과폴더, env.PLATFORM_BASE_URL, 준비기다림);
       if ('코드' in 쥠) return 쥠.코드;
+      // 묶음의 보통 실행은 준비가 완료돼 실제로 실행할 때 사본을 남긴다. 고장 내 보기가 완료되면 이 내용으로 복원한다
+      if (묶음 && !고장) 사본남기기(결과폴더, 트리, 맡은 as string[]);
       try {
         return await 한번(트리, 결과폴더, 이름, Object.keys(대상).sort(), 기기들, 추적, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts', 계정, 시작);
       } finally {
@@ -380,6 +381,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
         // 덩어리는 자리를 받은 뒤 남은 예산으로 자른다 — 기다린 만큼 덜 돈다
         const 남은예산 = 차례예산 - (Date.now() - 시작);
         고른.파일들 = 차례나누기(차례.파일들, 차례.번, (파일) => 회차어림(앞.찾기(파일, 기기), 앞.전체), 남은예산);
+        // 묶음은 파일을 지정했든 안 했든 이번에 실행하는 파일의 사본을 실행 직전에 남긴다. 그래야 작성이 완료될 때 실행한 수정이 앞 사본으로 복원되지 않는다
+        if (묶음) 사본남기기(결과폴더, 트리, 고른.파일들);
         const 기록 = 기록이름(기기);
         고른.로그.push(join(결과폴더, `${기록}.log`));
         돈기록.set(`${기록}.json`, 차례.번);

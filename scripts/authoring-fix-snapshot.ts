@@ -1,4 +1,4 @@
-// 테스트 수정 묶음에서 파일을 지정한 보통 실행 직전 사본을 남기고, 고장 내 보기가 끝날 때와 작성이 완료될 때 그 사본으로 복원한다 (도메인/BTS §3.12 "테스트 수정 묶음" 고장 낸 파일은 실행 명령이 복원한다)
+// 테스트 수정 묶음의 보통 실행이 케이스를 실행하기 직전에 사본을 남기고, 고장 내 보기가 끝날 때와 작성이 완료될 때 그 사본으로 복원한다 (도메인/BTS §3.12 "테스트 수정 묶음" 고장 낸 파일은 실행 명령이 복원한다)
 import { randomUUID } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, join, sep } from 'node:path';
@@ -17,7 +17,7 @@ function 바꿔쓰기(길: string, 내용: Buffer): void {
   renameSync(임시, 길);
 }
 
-/** 파일을 지정한 보통 실행 직전에 그 파일 내용을 남긴다. 같은 파일의 앞 사본은 덮는다(마지막 보통 실행 때 내용이 기준이다) */
+/** 보통 실행이 케이스를 실행하기 직전에 그 파일 내용을 남긴다. 같은 파일의 앞 사본은 덮는다(마지막 보통 실행 때 내용이 기준이다). 준비 실패 · 디바이스 없음처럼 실행하지 못한 부름은 부르지 않는다 */
 export function 사본남기기(기록폴더: string, 트리: string, 파일들: readonly string[]): void {
   for (const f of 파일들) 바꿔쓰기(사본길(기록폴더, f), readFileSync(join(트리, 'tests', f)));
 }
@@ -45,12 +45,9 @@ export function 사본으로복원(기록폴더: string, 트리: string, 파일�
   });
 }
 
-/** 묶음의 파일 지정 실행. 보통 실행은 사본을 남기고 실행한다. 고장 내 보기는 사본이 없으면 거절하고, 끝나면 중단 · 오류여도 사본으로 복원한다 */
+/** 묶음의 파일 지정 실행. 보통 실행은 그대로 실행한다(사본은 케이스를 실행하는 쪽이 실행 직전에 남긴다). 고장 내 보기는 사본이 없으면 거절하고, 끝나면 중단 · 오류여도 사본으로 복원한다 */
 export async function 사본과실행(기록폴더: string, 트리: string, 파일들: readonly string[], 고장: boolean, 일: () => Promise<number>): Promise<number> {
-  if (!고장) {
-    사본남기기(기록폴더, 트리, 파일들);
-    return 일();
-  }
+  if (!고장) return 일();
   const 없음 = 파일들.filter((f) => 안전한바이트(사본길(기록폴더, f), 기록폴더, 사본상한) === null);
   if (없음.length > 0) {
     console.error(`수정 후 확인 실행(파일을 지정하고 --고장 없이)을 먼저 한다. 그 실행 때 내용이 없어 고장 낸 파일을 복원할 수 없다: ${없음.join(' · ')}`);
