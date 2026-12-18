@@ -132,6 +132,11 @@ export interface 빨강줄 {
   준비?: string;
   /** Fail 의 오류가 난 자리가 도우미 파일이면 그 경로(authoring-helper-rewrite) */
   도우미?: string;
+  /** Fail 한 이유(authoring-fail-why 이유 표). 앱 · 게임만 적는다 */
+  이유?: string;
+  /** 그 실행의 기록 이름과 실행 시간(ms) — 같은 파일을 왜 또 실행했는지 나중에 나눈다(authoring-rerun-count) */
+  기록?: string;
+  ms?: number;
 }
 
 /**
@@ -181,9 +186,12 @@ export function 빨강줄적기(결과폴더: string, 기록머리: string, 줄�
 /**
  * 이번 부름(`시작` 뒤에 시작한 판)의 케이스 판정 줄. 막힘 · 건너뜀은 판정이 아니라 뺀다. 늦게 시작한 판이 뒤에 온다(같은 부름 안에서는 마지막 줄이 그 부름의 판정이다).
  * 실패한 판에서 판정을 못 남긴 첫 케이스는 Fail 로 적는다. kit 이 그 케이스 도중에 죽었다. 같은 자리에서 되풀이 죽는 것도 Fail 로 세려는 것이다.
- * `다시본` 은 이번에 다른 디바이스 · 계정으로 다시 본 파일이다
+ * `다시본` 은 이번에 다른 디바이스 · 계정으로 다시 본 파일이다. `이유` 는 Fail 한 이유를 정하는 함수다(authoring-fail-why Fail이유)
  */
-export function 이번빨강줄들(파일들: readonly string[], 판들: Map<string, 돌린판[]>, 대상: Record<string, number>, 시작: number, 목록: (파일: string) => string[] | null, 다시본: ReadonlySet<string> = new Set()): 빨강줄[] {
+export function 이번빨강줄들(
+  파일들: readonly string[], 판들: Map<string, 돌린판[]>, 대상: Record<string, number>, 시작: number, 목록: (파일: string) => string[] | null, 다시본: ReadonlySet<string> = new Set(),
+  이유: (f: Pick<돌린판, '오류' | '재료'>) => string | undefined = () => undefined,
+): 빨강줄[] {
   return 파일들.flatMap((파일) => {
     const 수정 = 대상[파일] ?? 0;
     const 덧 = { 실행: 시작, ...(다시본.has(파일) ? { 다시: true as const } : {}) };
@@ -193,13 +201,14 @@ export function 이번빨강줄들(파일들: readonly string[], 판들: Map<str
       .sort((a, b) => a.시작 - b.시작)
       .flatMap((p): 빨강줄[] => {
         const 오류 = p.상태들.includes('unexpected') ? (p.오류 ?? '오류 글 없음') : null;
-        const 옛도우미 = 오류 !== null && p.도우미 !== undefined ? { 도우미: p.도우미 } : {};
-        if (케이스들 === null) return [{ 파일, tcId: null, 수정, 오류, ...덧, ...옛도우미 }];
+        const 옛도우미 = 오류 !== null ? { ...(p.도우미 === undefined ? {} : { 도우미: p.도우미 }), 이유: 이유(p) } : {};
+        const 잰 = { 기록: p.기록, ms: p.시간들.reduce((a, b) => a + b, 0) };
+        if (케이스들 === null) return [{ 파일, tcId: null, 수정, 오류, ...덧, ...잰, ...옛도우미 }];
         const 판정들 = p.케이스들 ?? [];
         const 죽은 = 오류 === null ? undefined : 케이스들.find((t) => !판정들.some((k) => k.tcId === t));
         return [
-          ...판정들.filter((k) => k.상태 === '초록' || k.상태 === '빨강').map((k) => ({ 파일, tcId: k.tcId, 수정, 오류: k.상태 === '빨강' ? (k.오류 ?? '오류 글 없음') : null, ...덧, ...(k.도우미 === undefined ? {} : { 도우미: k.도우미 }) })),
-          ...(죽은 === undefined ? [] : [{ 파일, tcId: 죽은, 수정, 오류, ...덧, ...옛도우미 }]),
+          ...판정들.filter((k) => k.상태 === '초록' || k.상태 === '빨강').map((k) => ({ 파일, tcId: k.tcId, 수정, 오류: k.상태 === '빨강' ? (k.오류 ?? '오류 글 없음') : null, ...덧, ...잰, ...(k.도우미 === undefined ? {} : { 도우미: k.도우미 }), ...(k.상태 === '빨강' ? { 이유: 이유(k) } : {}) })),
+          ...(죽은 === undefined ? [] : [{ 파일, tcId: 죽은, 수정, 오류, ...덧, ...잰, ...옛도우미 }]),
         ];
       });
   });

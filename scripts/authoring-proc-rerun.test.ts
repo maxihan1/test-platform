@@ -182,11 +182,13 @@ describe('최종 확인 · Fail 누적 3번', () => {
       ['o.spec.ts', [{ ...판('P1', 150, undefined), 상태들: ['unexpected'], 오류: '깨짐' }]],
     ]);
     const 목록 = (f: string) => (f === 'o.spec.ts' ? null : ['A', 'B', 'C']);
-    expect(이번빨강줄들(['p.spec.ts', 'd.spec.ts', 'o.spec.ts'], 판들, { 'p.spec.ts': 10, 'd.spec.ts': 15, 'o.spec.ts': 20 }, 100, 목록, new Set(['o.spec.ts']))).toEqual([
-      { 파일: 'p.spec.ts', tcId: 'B', 수정: 10, 오류: '검증 실패: 안내', 실행: 100 },
-      { 파일: 'd.spec.ts', tcId: 'A', 수정: 15, 오류: null, 실행: 100 },
-      { 파일: 'd.spec.ts', tcId: 'B', 수정: 15, 오류: '앱이 꺼졌다', 실행: 100 },
-      { 파일: 'o.spec.ts', tcId: null, 수정: 20, 오류: '깨짐', 실행: 100, 다시: true },
+    const 이유 = (f: { 오류: string | null }) => `이유 ${f.오류 ?? ''}`;
+    const 잰 = { 실행: 100, 기록: 'gate3-app-150~P1~1.json', ms: 1000 };
+    expect(이번빨강줄들(['p.spec.ts', 'd.spec.ts', 'o.spec.ts'], 판들, { 'p.spec.ts': 10, 'd.spec.ts': 15, 'o.spec.ts': 20 }, 100, 목록, new Set(['o.spec.ts']), 이유)).toEqual([
+      { 파일: 'p.spec.ts', tcId: 'B', 수정: 10, 오류: '검증 실패: 안내', ...잰, 이유: '이유 검증 실패: 안내' },
+      { 파일: 'd.spec.ts', tcId: 'A', 수정: 15, 오류: null, ...잰 },
+      { 파일: 'd.spec.ts', tcId: 'B', 수정: 15, 오류: '앱이 꺼졌다', ...잰, 이유: '이유 앱이 꺼졌다' },
+      { 파일: 'o.spec.ts', tcId: null, 수정: 20, 오류: '깨짐', ...잰, 다시: true, 이유: '이유 깨짐' },
     ]);
   });
 });

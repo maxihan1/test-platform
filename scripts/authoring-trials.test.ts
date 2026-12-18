@@ -175,6 +175,8 @@ describe('돌려보기읽기 — 결과 폴더', () => {
       writeFileSync(join(폴더, 'gate3-part-a-1.json'), '{깨짐');
       expect(돌려보기읽기(폴더)).toEqual({ rounds: 1, cases: { 'MKT-FN-001': { runs: 1, pass: 1, fail: 0, blocked: 0, skipped: 0, mismatch: 0, last: 'pass' } } });
       expect(돌려보기읽기(join(폴더, '없음'))).toEqual({ rounds: 0, cases: {} });
+      writeFileSync(join(폴더, 'gate3-app-빨강.jsonl'), `${JSON.stringify({ 파일: 'm/A.spec.ts', tcId: 'A', 수정: 1, 오류: null, 기록: 'gate3-app-1~P1~1.json', ms: 60_000 })}\n`);
+      expect(돌려보기읽기(폴더)).toMatchObject({ rounds: 1, reruns: { kinds: { first: { runs: 1, minutes: 1 } }, finalFail: 0 } });
     } finally {
       rmSync(폴더, { recursive: true, force: true });
     }
