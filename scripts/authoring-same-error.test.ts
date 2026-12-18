@@ -50,7 +50,7 @@ describe('같은첫오류', () => {
     expect(같은오류말(묶음, '게임')).toContain('references/game.md');
   });
 
-  it('서버 오류가 아니고 모두 한 함수에서 났으면 그 함수부터 보게 하고, 함수가 나뉘면 이름 없이, 난 자리를 모르면 서버부터 본다', () => {
+  it('서버 오류가 아니고 모두 한 함수에서 났으면 그 함수부터 보게 하고, 함수가 나뉘거나 일부만 알면 이름 없이, 난 자리를 모르면 서버부터 본다', () => {
     // BRMO #16830 — 창 객체 함수 하나가 케이스 10건을 막았다
     const 묶음 = { 오류: '상점 창 7번 줄을 12번 끌어도 영역 안으로 못 올렸다', 케이스들: ['a', 'b', 'c'] };
     const 자리 = (함수: string, 줄 = 89) => ({ 파일: 'tests/brmo/components/hud-window.component.ts', 줄, 함수 });
@@ -58,6 +58,7 @@ describe('같은첫오류', () => {
     expect(한곳).toContain('케이스마다 따로 수정하지 않는다. 케이스들이 같이 쓰는 함수 HUD창.줄보이게(tests/brmo/components/hud-window.component.ts:89)부터 보고 한 곳을 수정한다');
     expect(한곳).not.toContain('서버가 고장이면');
     expect(같은오류말(묶음, '게임', [자리('HUD창.줄보이게'), 자리('HUD창.열기')])).toContain('케이스들이 같이 쓰는 함수부터 보고');
+    expect(같은오류말(묶음, '게임', [자리('HUD창.줄보이게'), 자리('HUD창.줄보이게')])).toContain('케이스들이 같이 쓰는 함수부터 보고');
     expect(같은오류말({ ...묶음, 오류: 'Test timeout of 120000ms exceeded.' }, '앱')).toContain('케이스를 수정하기 전에 서버 상태부터 확인한다');
     expect(같은오류말({ ...묶음, 오류: 'socket hang up' }, '앱', [자리('로그인')])).toContain('케이스를 수정하기 전에 서버 상태부터 확인한다');
   });

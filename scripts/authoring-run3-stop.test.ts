@@ -93,11 +93,14 @@ describe('같은오류안내', () => {
     말.mockRestore();
   });
 
-  it('묶음의 케이스마다 오류가 난 자리를 물어 안내에 싣는다', () => {
+  it('묶음의 케이스마다 오류가 난 자리를 물어 안내에 싣는다. 한 케이스라도 모르면 함수 이름은 적지 않는다', () => {
     const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});
     const 못올림 = (이름: string) => [이름, { 상태: '빨강', 오류: '줄을 영역 안으로 못 올렸다' }] as const;
-    같은오류안내([못올림('a'), 못올림('b'), 못올림('c')], [], [], new Set(), '게임', (이름) => (이름 === 'b' ? undefined : { 파일: 'tests/g/창.ts', 줄: 8, 함수: '줄보이게' }));
+    const 창 = { 파일: 'tests/g/창.ts', 줄: 8, 함수: '줄보이게' };
+    같은오류안내([못올림('a'), 못올림('b'), 못올림('c')], [], [], new Set(), '게임', () => 창);
+    같은오류안내([못올림('a'), 못올림('b'), 못올림('c')], [], [], new Set(), '게임', (이름) => (이름 === 'b' ? undefined : 창));
     expect(String(말.mock.calls[0]?.[0])).toContain('같이 쓰는 함수 줄보이게(tests/g/창.ts:8)부터');
+    expect(String(말.mock.calls[1]?.[0])).toContain('케이스들이 같이 쓰는 함수부터 보고');
     말.mockRestore();
   });
 });

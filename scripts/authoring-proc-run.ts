@@ -81,6 +81,9 @@ export function 케이스판읽기(회차들: readonly { attachments?: 첨부글
     const 확인전깨짐 = 상태 === '빨강' && 말 !== null && 말 !== UNREAD && !/^(Error: )?검증 실패:/.test(첫줄(말)) && !(r.steps ?? []).some((s) => (s.assertions ?? []).some((x) => x.status === 'PASS' || x.status === 'FAIL'));
     const 도우미 = 상태 === '빨강' ? 도우미자리(r.error?.stack) : undefined;
     const 자리 = 오류자리(r.error?.stack);
+    const 재료 = 상태 === '빨강' ? 첫Fail(r.steps ?? []) : undefined;
+    // 게임 미션이 예외로 끊기면 kit 이 남은 로그 확인을 끝에서 "확인 못 함 — …" Fail 로 적는다(verify.log). 예외 뒤에 난 것이라 이유로 싣지 않는다. 옛 형태는 authoring-gate3 가 같은 이유로 제거한다
+    if (재료?.확인 !== undefined && String(재료.확인.statement).startsWith('확인 못 함 — ') && 말 !== null && !/^(Error: )?검증 실패:/.test(첫줄(말))) delete 재료.확인;
     판들.set(r.tcId, {
       tcId: r.tcId,
       상태,
@@ -90,7 +93,7 @@ export function 케이스판읽기(회차들: readonly { attachments?: 첨부글
       ...(Number.isFinite(처음) && Number.isFinite(끝) ? { 구간: [처음, 끝] as [number, number] } : {}),
       ...(확인전깨짐 ? { 확인전깨짐: true as const } : {}),
       ...(도우미 !== undefined ? { 도우미 } : {}),
-      ...(상태 === '빨강' ? { 재료: { ...첫Fail(r.steps ?? []), ...(자리 === undefined ? {} : { 자리 }) } } : {}),
+      ...(재료 !== undefined ? { 재료: { ...재료, ...(자리 === undefined ? {} : { 자리 }) } } : {}),
       오류: 상태 !== '빨강' ? null : 말 === UNREAD ? 첫줄(`못 읽음: ${String(못읽은?.statement ?? '')}${typeof 못읽은?.actual === 'string' ? ` — ${못읽은.actual}` : ''}`) : 값붙이기(말 !== null ? 첫줄(말) : typeof 틀린문장 === 'string' ? `검증 실패: ${틀린문장}` : null, (r.steps ?? []).flatMap((s) => s.assertions ?? [])),
     });
   }

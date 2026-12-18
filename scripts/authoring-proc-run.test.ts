@@ -145,6 +145,14 @@ describe('케이스판읽기 — 확인 문장 Fail 의 두 값', () => {
       케이스판읽기([{ attachments: [첨부({ tcId: 'A', status: 'FAIL', error: { message: 'Error: 검증 실패: 골드가 100 이다', stack }, steps: 단계들 }), 첨부({ tcId: 'B', status: 'PASS', steps: 단계들 })] }])?.map((p) => p.재료),
     ).toEqual([{ 확인, 사진: '/a/2.png', 자리: { 파일: 'tests/g/shop.ts', 줄: 12, 함수: '상점창.골드' } }, undefined]);
   });
+
+  it('게임 미션이 예외로 끊긴 뒤 끝에 남은 "확인 못 함" Fail 은 싣지 않고, 검증 실패면 싣는다', () => {
+    const 못함 = { statement: '확인 못 함 — 처치 줄이 3줄이다', status: 'FAIL', actual: { 줄수: 0, 벗어난값: [] }, expected: { 값: 1, 최소줄수: 3 } };
+    const 단계들 = [{ status: 'FAIL', screenshotPath: '/a/3.png', assertions: [못함] }];
+    expect(
+      케이스판읽기([{ attachments: [첨부({ tcId: 'A', status: 'FAIL', error: { message: 'Error: 게임 포트 13000 에 붙지 못했습니다' }, steps: 단계들 }), 첨부({ tcId: 'B', status: 'FAIL', error: { message: 'Error: 검증 실패: 확인 못 함 — 처치 줄이 3줄이다' }, steps: 단계들 })] }])?.map((p) => p.재료),
+    ).toEqual([{ 사진: '/a/3.png' }, { 확인: 못함, 사진: '/a/3.png' }]);
+  });
 });
 
 describe('프로시저판정 — 통째로 돈 판을 케이스마다 견준다', () => {
