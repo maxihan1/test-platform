@@ -362,6 +362,22 @@ describe.skipIf(연결 === undefined)('테스트 수정 묶음', () => {
     expect((await 요청(id!)).discarded_at).not.toBeNull();
   });
 
+  it('PR 없이 완료된 묶음의 해 본 것도 그 실패 실행의 비밀값을 가린 뒤 남긴다', async () => {
+    const 비밀칸 = (값: object, 틀: object) => pool.query(`UPDATE run_item SET params = $3, param_schema = $4 WHERE run_id = $1 AND tc_id = $2`, [실행, 'XQH-FN-002', 값, 틀]);
+    await 비밀칸({ password: 'pw-xqh-002' }, { properties: { password: { type: 'string', secret: true } } });
+    try {
+      await 대기('DM-2', 'XQH-FN-002');
+      const [id] = await 정각묶기(답(), 한시간뒤());
+      const 결과 = { testFix: { summary: '', reruns: 0, cases: [{ tcId: 'XQH-FN-002', outcome: 'NOT_FOUND', note: 'pw-xqh-002 로 다시 로그인해 봤어요' }] } };
+      await pool.query(`UPDATE authoring_request SET status = 'DONE', result = $2 WHERE id = $1`, [id, 결과]);
+      await 테스트수정점검(답());
+      expect((await 줄들()).map((x) => [x.state, x.reason])).toEqual([['FAILED', '수정할 곳을 찾지 못했어요 — ******** 로 다시 로그인해 봤어요']]);
+      expect((await 보낼것('DM-2')).at(-1)).toEqual({ kind: 'COMMENT', payload: { body: '사람 확인이 필요해요 — 수정할 곳을 찾지 못했어요 — ******** 로 다시 로그인해 봤어요' } });
+    } finally {
+      await 비밀칸({}, {});
+    }
+  });
+
   it('사람이 다시 옮긴 이슈가 앞 회차와 같은 이유로 또 실패해도 [QA 검토]로 복원한다', async () => {
     const 결과 = { testFix: { summary: '', reruns: 0, cases: [{ tcId: 'XQH-FN-002', outcome: 'NOT_FOUND', note: '버튼이 없어요' }] } };
     for (const 정각 of [1, 2]) {

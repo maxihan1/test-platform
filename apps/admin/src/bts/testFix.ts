@@ -4,7 +4,6 @@
 import type { Pool } from 'pg';
 import { z } from 'zod';
 
-import { 가린다, 긴것부터, 항목비밀 } from '../execution/trial.js';
 import { BTS부르기, type BTS이슈, type BTS자리, type 부르기함수 } from './client.js';
 import type { 닫기결과, 닫기연결 } from './close.js';
 import { 게임PR열림 } from './gameFix.js';
@@ -12,7 +11,7 @@ import { 걸린까닭들, 게임고침인가, 기획서변경읽기, 기획서�
 import { 남은Fail고침인가 } from '../authoring/heldFixShared.js';
 import { BTS이은프로젝트 } from './link.js';
 import { 보낼줄넣기 } from './outbox.js';
-import { 먼저반영대기, 먼저반영맞나, 케이스끝들 } from './testFixDrop.js';
+import { 먼저반영대기, 먼저반영맞나, 요약가리기, 케이스끝들 } from './testFixDrop.js';
 import { 다시받을, 도는상태, 되돌림넣기 } from './testFixIssue.js';
 import { 대기열글, 대기열넣기, 댓글한번, 막맡음, type 짝줄 } from './testFixQueue.js';
 
@@ -189,20 +188,6 @@ function 요약읽기(결과: unknown): string {
   return typeof s === 'string' ? s.trim().slice(0, 요약상한) : '';
 }
 
-/** 고친 곳 한 줄을 그 실패 실행의 비밀값으로 가린다 — 밖으로 나가는 댓글은 증적 가림을 거친다(도메인/BTS 「테스트 수정 바퀴」 8) */
-async function 요약가리기(뿌리번호: number, 요약: string): Promise<string> {
-  if (요약 === '') return 요약;
-  const 원본들 = (
-    await (await db()).query<{ params: unknown; expected: unknown; param_schema: unknown; expected_schema: unknown }>(
-      `SELECT i.params, i.expected, i.param_schema, i.expected_schema
-         FROM bts_test_fix f JOIN run_item i ON i.run_id = f.failed_run AND i.tc_id = f.tc_id
-        WHERE f.request_id = $1`,
-      [뿌리번호],
-    )
-  ).rows;
-  return 가린다(요약, 긴것부터(원본들.flatMap((r) => 항목비밀(r)))) as string;
-}
-
 /**
  * 테스트 고침 작성이 PR 을 열면 — 줄마다 결과의 케이스 끝대로 나눈다. PR 에 든 줄은 "병합 기다림", 뺀 줄 · 수정 전 통과 줄은 바로 FAILED · FLAKY 로 끝내고
  * 이슈 복원은 반영 뒤로 미룬다. 기대 결과 변경 때문에 뗀 줄(PRD_WAIT)은 대기열에 다시 넣는다(testFixDrop.ts · "테스트 수정 묶음" 6 · 7). PR 에 든 줄이 있는 이슈마다 "테스트 수정 PR 을 열었어요 — <고친 곳>" + PR 주소 댓글과 필드 "테스트 수정 PR".
@@ -243,7 +228,7 @@ export async function 테스트수정PR열림(요청: { serviceId: number; param
       다시넣을.push({ 줄, 수정: 끝.수정 });
     } else {
       // PR 주소를 비워 둔다 — 반영 뒤 복원(제외복원)이 이 줄을 PR 에 들지 않은 줄로 찾는다
-      await pool.query(`UPDATE bts_test_fix SET pr_url = NULL, state = $2, reason = $3, updated_at = now() WHERE id = $1`, [줄.id, 끝.끝, 끝.끝 === 'FAILED' ? 끝.까닭 : null]);
+      await pool.query(`UPDATE bts_test_fix SET pr_url = NULL, state = $2, reason = $3, updated_at = now() WHERE id = $1`, [줄.id, 끝.끝, 끝.끝 === 'FAILED' ? await 요약가리기(뿌리번호, 끝.까닭) : null]);
     }
   }
   const 든줄 = (

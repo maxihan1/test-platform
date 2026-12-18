@@ -167,6 +167,31 @@ describe.skipIf(연결 === undefined)('테스트 수정 묶음의 먼저 반영'
     expect((await 줄들()).map((x) => x.state)).toEqual(['WAIT_MERGE', 'QUEUED', 'QUEUED', 'QUEUED', 'FAILED', 'FAILED']);
   });
 
+  it('PR 에서 제외한 케이스의 해 본 것은 그 실패 실행의 비밀값을 가린 뒤 남긴다', async () => {
+    const 비밀칸 = (값: object, 틀: object) => pool.query(`UPDATE run_item SET params = $3, param_schema = $4 WHERE run_id = $1 AND tc_id = $2`, [실행, 'XQU-FN-005', 값, 틀]);
+    await 비밀칸({ password: 'pw-xqu-005' }, { properties: { password: { type: 'string', secret: true } } });
+    try {
+      await 대기('DM-1', 'XQU-FN-001');
+      await 대기('DM-3', 'XQU-FN-005');
+      const [id] = await 정각묶기(답, 한시간뒤());
+      const 비밀결과 = {
+        testFix: {
+          ...결과.testFix,
+          files: [결과.testFix.files[0]!, 결과.testFix.files[3]!],
+          cases: [결과.testFix.cases[0]!, { tcId: 'XQU-FN-005', outcome: 'NOT_FOUND', note: 'pw-xqu-005 로 다시 로그인해 봤다' }],
+        },
+      };
+      await pool.query(`UPDATE authoring_request SET status = 'DONE', pr_url = $2, result = $3 WHERE id = $1`, [id, 주소, 비밀결과]);
+      await 테스트수정PR열림({ serviceId: 서비스, params: (await 요청(id!)).params }, id!, 주소, 비밀결과);
+      expect((await 줄들()).map((x) => [x.tc_id, x.state, x.reason])).toEqual([
+        ['XQU-FN-001', 'WAIT_MERGE', null],
+        ['XQU-FN-005', 'FAILED', '시간 안에 수정하지 못했어요 — ******** 로 다시 로그인해 봤다'],
+      ]);
+    } finally {
+      await 비밀칸({}, {});
+    }
+  });
+
   it('앞 묶음이 종료된 다음 정각에는 다시 넣은 줄만 묶고 personMerge 와 앞 수정 내용을 싣는다. 새 대기 줄은 그 묶음이 종료된 뒤에 묶는다', async () => {
     const 첫 = await 나눈PR열기();
     await 대기('DM-4', 'XQU-FN-007');

@@ -3,6 +3,7 @@
 
 import type { Pool } from 'pg';
 
+import { 가린다, 긴것부터, 항목비밀 } from '../execution/trial.js';
 import { BTS부르기, type 부르기함수 } from './client.js';
 import { 까닭글, 케이스끝읽기, 파일끝틀 } from './gameFixShared.js';
 import { 닫힌복원글, 닫힌줄인가, 도는상태, 되돌림넣기, 이슈잠그고, 이슈확인, 종류칸, 줄넣기, type 이슈자리 } from './testFixIssue.js';
@@ -11,6 +12,23 @@ import { 사람확인글 } from './testFixView.js';
 async function db(): Promise<Pool> {
   const { pool } = await import('../db/index.js');
   return pool;
+}
+
+/**
+ * 고친 곳 · 해 본 것 글을 그 요청 줄들의 실패 실행 비밀값으로 가린다. 밖으로 나가는 댓글은 증적 가림을 거친다(도메인/BTS "테스트 수정 바퀴" 8).
+ * 비밀값은 그 요청 번호가 적힌 줄로 모으니 요청 번호를 떼기 전에 부른다
+ */
+export async function 요약가리기(뿌리번호: number, 요약: string): Promise<string> {
+  if (요약 === '') return 요약;
+  const 원본들 = (
+    await (await db()).query<{ params: unknown; expected: unknown; param_schema: unknown; expected_schema: unknown }>(
+      `SELECT i.params, i.expected, i.param_schema, i.expected_schema
+         FROM bts_test_fix f JOIN run_item i ON i.run_id = f.failed_run AND i.tc_id = f.tc_id
+        WHERE f.request_id = $1`,
+      [뿌리번호],
+    )
+  ).rows;
+  return 가린다(요약, 긴것부터(원본들.flatMap((r) => 항목비밀(r)))) as string;
 }
 
 export const 고칠곳없음 = '수정할 곳을 찾지 못했어요';
