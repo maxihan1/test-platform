@@ -5,8 +5,9 @@ import { 다름기준밖이유, 다름읽기, 배운값만번호들, 출처읽�
 import type { 보고손 } from './authoring-io.js';
 import { type 빨강줄, 빨강줄읽기 } from './authoring-proc-rerun.js';
 
-// 디바이스 실행 명령이 Fail 을 쌓는 기록 — 앱 · 게임 · 웹(API 도 웹 기록에 쌓는다)
-const 기록머리들 = ['gate3-app', 'gate3-game', 'gate3-web'];
+// 디바이스 실행 명령이 Fail 을 쌓는 기록 — 앱 · 게임. 웹 · API 기록(gate3-web)은 같은 질문 묶기와 이미 판정한 Fail 다시 묻지 않기가 들어간 뒤에 읽는다.
+// 그 전에는 웹 · API 케이스가 표시 파일에 있어도 싣지 않는다(작성-결정.md "작성 결과의 기획서와 다름 판정")
+const 기록머리들 = ['gate3-app', 'gate3-game'];
 
 /** 화면 글을 싣는 앞쪽 건수. 500건 모두 문장 · 화면 글 상한이면 끝내기 본문 상한(3MiB)을 넘는다. 사진도 이만큼만 업로드한다 */
 export const 다름화면건수 = 200;
