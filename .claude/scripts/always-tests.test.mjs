@@ -113,6 +113,7 @@ const 면제 = new Map([
   ['scripts/authoring-fail-why.test.ts', '테스트가 만든 임시 트리에 실행 명령이 남긴 판정 줄(gate3-app-빨강.jsonl)만 읽는다 (2026-12-18 PR #1471)'],
   ['scripts/authoring-funqa.test.ts', '테스트가 만든 임시 자료 폴더의 시뮬 입력(game-calc/m.json)만 읽어 덧붙여 쓴다 (2026-12-18 PR #1472)'],
   ['scripts/authoring-funqa-generic.test.ts', '테스트가 만든 임시 자료 폴더의 시뮬 입력(game-calc/m.json)만 읽어 덧붙여 쓴다 (2026-12-18 PR #1484)'],
+  ['scripts/authoring-diff-carry.test.ts', '테스트가 만든 임시 결과 폴더에 이어받기가 쓴 기획서와 다름 표시 파일(spec-differs-carried.txt)만 읽는다 (2026-12-18 PR #1485)'],
 ]);
 
 function 테스트파일들(폴더) {
