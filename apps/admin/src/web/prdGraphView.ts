@@ -5,7 +5,7 @@ import type { ItemStatus, PrdItem } from '@platform/kit/types';
 
 import { 요구판정, 추적하기, 케이스판정, type 결과읽기, type 덮는케이스 } from '../prd/trace.js';
 
-/** NONE — 케이스가 하나도 없는 요구사항(화면 글자는 미작성). null — 실행 보기 권한이 없어 판정을 못 읽었다 */
+/** NONE — 테스트가 확인해 주지 못하는 요구사항. 케이스가 하나도 없거나(미작성) 케이스가 전부 못 읽음이다(미커버). null — 실행 보기 권한이 없어 판정을 못 읽었다 */
 export type 마디판정 = ItemStatus | 'NONE' | null;
 
 export interface 케이스마디 {
@@ -35,8 +35,8 @@ export function 나무세우기(items: PrdItem[], cases: Record<string, 덮는�
     // 지도 ① 은 (번호, 케이스, 축)이 한 줄이라 같은 케이스가 축마다 다시 온다
     const 고유 = [...new Map(덮는.map((c) => [c.tcId, c])).values()];
     const 셈 = 추적하기(덮는, 결과).결과;
-    // 전부 못 읽음이면 요구판정이 null 이다 — 확인을 못 한 것이라 Not tested 로 그린다
-    const 판정: 마디판정 = 고유.length === 0 ? 'NONE' : 셈 === null ? null : (요구판정(셈) ?? 'NA');
+    // 전부 못 읽음이면 요구판정이 null 이다 — 요구사항 목록 · 추적표 엑셀이 미커버로 보이는 줄이라 여기서도 커버로 그리지 않는다
+    const 판정: 마디판정 = 고유.length === 0 ? 'NONE' : 셈 === null ? null : (요구판정(셈) ?? 'NONE');
     const 묶음 = 묶음들.get(x.feature) ?? { 이름: x.feature, 요구: [], 실패: 0 };
     묶음.요구.push({
       reqId: x.reqId,
@@ -78,7 +78,9 @@ const 고리사이 = { 요구: 170, 케이스: 130 } as const;
  */
 export function 배치하기(묶음들: 묶음마디[], 펼친: ReadonlySet<string>): 배치 {
   const 잎수 = (r: 요구마디) => Math.max(1, r.케이스.length);
-  const 무게 = (f: 묶음마디) => (펼친.has(f.이름) ? f.요구.reduce((합, r) => 합 + 잎수(r), 0) : 묶음무게);
+  const 잎합 = (f: 묶음마디) => f.요구.reduce((합, r) => 합 + 잎수(r), 0);
+  // 펼친 묶음도 접힌 묶음만큼은 자리를 받는다 — 요구사항이 한두 건뿐인 묶음이 이어지면 묶음 마디(지름 30px)와 이름이 서로 가린다
+  const 무게 = (f: 묶음마디) => (펼친.has(f.이름) ? Math.max(묶음무게, 잎합(f)) : 묶음무게);
   const 전체 = 묶음들.reduce((합, f) => 합 + 무게(f), 0);
   const 단위 = 전체 === 0 ? 0 : (2 * Math.PI) / 전체;
   const 고리1 = Math.max(안쪽고리, (잎간격 * 전체) / (2 * Math.PI));
@@ -97,19 +99,23 @@ export function 배치하기(묶음들: 묶음마디[], 펼친: ReadonlySet<stri
   let 펼친것있나 = false;
   for (const f of 묶음들) {
     const 시작 = 쌓인;
+    const 몫 = 무게(f);
     if (펼친.has(f.이름)) {
       펼친것있나 = true;
+      // 잎이 받은 자리보다 적으면 가운데로 모은다 — 묶음 마디 바로 바깥에 선다
+      let 잎자리 = 시작 + (몫 - 잎합(f)) / 2;
       for (const r of f.요구) {
-        const 요구시작 = 쌓인;
+        const 요구시작 = 잎자리;
         for (const c of r.케이스) {
-          자리.set(`${r.reqId}/${c.tcId}`, 놓기(고리3, (쌓인 + 0.5) * 단위));
-          쌓인 += 1;
+          자리.set(`${r.reqId}/${c.tcId}`, 놓기(고리3, (잎자리 + 0.5) * 단위));
+          잎자리 += 1;
         }
-        if (r.케이스.length === 0) 쌓인 += 1;
-        자리.set(r.reqId, 놓기(고리2, ((요구시작 + 쌓인) / 2) * 단위));
+        if (r.케이스.length === 0) 잎자리 += 1;
+        자리.set(r.reqId, 놓기(고리2, ((요구시작 + 잎자리) / 2) * 단위));
       }
-    } else 쌓인 += 묶음무게;
-    자리.set(`f:${f.이름}`, 놓기(고리1, ((시작 + 쌓인) / 2) * 단위));
+    }
+    쌓인 = 시작 + 몫;
+    자리.set(`f:${f.이름}`, 놓기(고리1, (시작 + 몫 / 2) * 단위));
   }
   return { 자리, 반지름: 펼친것있나 ? 고리3 : 고리1 };
 }

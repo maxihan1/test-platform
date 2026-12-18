@@ -56,8 +56,8 @@ export function PrdGraph({ service, 결과보나 = false, 케이스보나 = fals
     const 높이 = 그림.current?.clientHeight || 620;
     set봄({ x: 폭 / 2, y: 높이 / 2, k: Math.min(1, Math.min(폭, 높이) / (2 * (놓임.반지름 + 여유))) });
   };
-  // 펼치면 고리가 커져 마디가 판 밖으로 나간다 — 배치가 변경될 때마다 전체가 보이게 다시 맞춘다. 처음에는 Loading 이라 svg 가 없어 판이 온 뒤에도 한 번 맞춘다
-  useEffect(맞추기, [놓임.반지름, 판.data]);
+  // 펼치면 고리가 커져 마디가 판 밖으로 나간다 — 펼치거나 접을 때마다 전체가 보이게 다시 맞춘다(반지름이 그대로여도 자리는 변경된다). 처음에는 Loading 이라 svg 가 없어 판이 온 뒤에도 한 번 맞춘다
+  useEffect(맞추기, [놓임, 판.data]);
 
   // 휠은 확대다. React 의 onWheel 은 passive 라 페이지 스크롤을 못 막는다
   useEffect(() => {
@@ -122,7 +122,7 @@ export function PrdGraph({ service, 결과보나 = false, 케이스보나 = fals
   const 요구가지 = (r: 요구마디, 부모: 자리) => {
     const 자 = 놓임.자리.get(r.reqId);
     if (자 === undefined) return null;
-    const 설명 = [r.reqId, 판정글(r.판정) || (r.판정 === 'NONE' ? t('미작성') : ''), r.text].filter((글) => 글 !== '').join(' · ');
+    const 설명 = [r.reqId, 판정글(r.판정) || (r.판정 === 'NONE' ? (r.케이스.length === 0 ? t('미작성') : t('미커버(못 읽음)')) : ''), r.text].filter((글) => 글 !== '').join(' · ');
     return (
       <g key={r.reqId} className="pg-twig">
         <line className="pg-edge" x1={부모.x} y1={부모.y} x2={자.x} y2={자.y} />

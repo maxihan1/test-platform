@@ -39,6 +39,11 @@ describe('기능 그래프 — 나무 세우기', () => {
     expect(회원가입!.실패).toBe(0);
   });
 
+  it('케이스가 전부 못 읽음인 요구사항은 요구사항 목록 · 추적표처럼 커버로 그리지 않는다', () => {
+    const [, 로그인] = 나무세우기(items, 덮음, (tcId) => (tcId === 'MKT-FN-010' ? 'UNREAD' : 'PASS'));
+    expect(로그인!.요구.map((r) => r.판정)).toEqual(['NONE', 'PASS']);
+  });
+
   it('부제의 케이스 수는 요구사항 여럿을 커버하는 케이스를 한 번만 센다', () => {
     const 묶음들 = 나무세우기(items, { ...덮음, 'MKT-REQ-032': [케이스('MKT-FN-001')] }, null);
     expect(그래프셈(묶음들)).toEqual({ 묶음: 2, 요구: 4, 케이스: 4 });
@@ -70,6 +75,17 @@ describe('기능 그래프 — 둥근 배치', () => {
     // 바깥 고리에서 이웃한 잎 사이가 15px 이상이다
     const [가, 나] = [펼침.자리.get('MKT-REQ-100')!, 펼침.자리.get('MKT-REQ-101')!];
     expect(Math.hypot(가.x - 나.x, 가.y - 나.y)).toBeGreaterThanOrEqual(15);
+  });
+
+  it('요구사항이 한 건뿐인 묶음을 다 펼쳐도 묶음 마디(지름 30px)가 서로 가리지 않는다', () => {
+    const 이름들 = Array.from({ length: 100 }, (_, i) => `묶음 ${String(i)}`);
+    const 하나씩: PrdItem[] = 이름들.map((이름, i) => ({ ...items[0]!, reqId: `MKT-REQ-${String(100 + i)}`, feature: 이름 }));
+    const { 자리 } = 배치하기(나무세우기(하나씩, {}, null), new Set(이름들));
+    const [가, 나] = [자리.get('f:묶음 0')!, 자리.get('f:묶음 1')!];
+    expect(Math.hypot(가.x - 나.x, 가.y - 나.y)).toBeGreaterThanOrEqual(30);
+    // 요구사항 마디는 제 묶음 마디와 같은 방향에 선다
+    const [묶음각, 요구각] = [Math.atan2(가.y, 가.x), Math.atan2(자리.get('MKT-REQ-100')!.y, 자리.get('MKT-REQ-100')!.x)];
+    expect(Math.abs(묶음각 - 요구각)).toBeLessThan(1e-9);
   });
 
   it('왼쪽 반의 라벨은 뒤집는다 — 글자가 거꾸로 서지 않는다', () => {

@@ -136,7 +136,7 @@ describe('추적표만들기', () => {
     expect(sheet.rowCount).toBe(4);
   });
 
-  it('마지막 결과 칸은 요구 판정이 통과면 초록 · 실패면 빨강 · 그 밖에는 칠하지 않고, 테스트 없는 줄 바탕은 B열부터 칠한다', async () => {
+  it('마지막 결과 칸은 요구 판정이 통과면 초록 · 실패면 빨강 · 일부만 실행했으면 회색이고, 테스트 없는 줄 바탕은 B열부터 칠한다', async () => {
     const 바탕 = (시트: ExcelJS.Worksheet, 줄번호: number, 열: number) => (시트.getRow(줄번호).getCell(열).fill as { fgColor?: { argb: string } } | undefined)?.fgColor?.argb;
     const 통과 = await 읽기(await 추적표만들기(자료((tc: string) => (tc === 'MKT-GS-001' ? 'FAIL' : 'PASS')), []));
     expect(바탕(통과.sheet, 5, 14)).toBe('FFFFC7CE');
@@ -144,7 +144,7 @@ describe('추적표만들기', () => {
     expect(바탕(모두통과.sheet, 5, 14)).toBe('FFC6EFCE');
     expect(바탕(모두통과.sheet, 5, 2)).toBeUndefined();
     const 일부 = await 읽기(await 추적표만들기(자료((tc: string) => (tc === 'MKT-FN-001' ? 'PASS' : undefined)), []));
-    expect(바탕(일부.sheet, 5, 14)).toBeUndefined();
+    expect(바탕(일부.sheet, 5, 14)).toBe('FFF2F2F2');
     expect(바탕(일부.sheet, 6, 2)).toBe('FFFFF1E4');
     expect(바탕(일부.sheet, 6, 15)).toBe('FFFFF1E4');
     expect(바탕(일부.sheet, 6, 1)).toBeUndefined();
