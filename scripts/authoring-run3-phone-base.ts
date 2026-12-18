@@ -29,6 +29,16 @@ export const 돌림상한 = (케이스수: number, pc: boolean): number => 케�
 /** 팜이 잡지 않은 폰 · PC 의 명령을 거절한 오류 — kit 게임 명령(「디바이스 팜이 게임 명령을 …」) · PC 명령(「<주소> 이 … 답했습니다」) 둘 다. 「아니다」는 control_cli 가짜 팜 문구 */
 export const 잡기풀림꼴 = /HTTP 409 로 (?:답했|거절했)습니다: 잡은 (?:폰이|기기가) (?:아닙니다|아니다)/;
 
+/**
+ * 케이스 파일이 데이터 남기기를 골랐나 — 본문(`test(`) 앞의 선언만 글자로 본다(kit 을 불러 읽으면 케이스마다 수 초가 든다).
+ * 틀려도 차례만 달라진다 — 연결 설정은 kit 이 선언을 읽어 정한다. 못 읽으면 지우는 쪽으로 본다 (도메인/러너 §5.2 「데이터 남기고 시작」)
+ */
+export function 데이터남기나(트리: string, 파일: string): boolean {
+  const 글 = 파일글(트리, 파일);
+  const 본문 = 글.search(/^(?:export\s+default\s+)?test\(/m);
+  return /\bkeepAppData:\s*true\b/.test(본문 === -1 ? 글 : 글.slice(0, 본문));
+}
+
 /** 케이스 파일 글 — 못 읽으면 빈 글(차례 · 혼자 도나만 본다) */
 export function 파일글(트리: string, 파일: string): string {
   try {

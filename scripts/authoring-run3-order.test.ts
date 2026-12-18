@@ -143,6 +143,25 @@ export const 길이 = (f) => (f === 'g/G-003.spec.ts' ? 300 : 1000);`,
   });
 });
 
+describe('폰실행 — 방금 수정한 프로시저부터 실행한다 (작성-프로시저.md "돌려 보기")', () => {
+  it('같은 디바이스에서 앞 기록 뒤에 수정한 파일을 이번에 처음 실행하는 파일보다 먼저 실행한다', async () => {
+    const t = 판짜기(
+      { 'G-001.spec.ts': 케이스('G-001'), 'G-003.spec.ts': 케이스('G-003') },
+      `import { readFileSync } from 'node:fs';
+export const 판정 = (f) => f === 'g/G-003.spec.ts' && !readFileSync('tests/' + f, 'utf8').includes('고침') ? 'fail' : 'pass';`,
+      { data: [{ name: 'X', note: '' }, { name: 'Y', note: '' }, { name: 'Z', note: '' }], units: [줄('G-001', [], ['X']), 줄('G-002', [], ['Y']), 줄('G-003', [], ['Z'])] },
+      { AUTHORING_DEVICES: 'A1' },
+    );
+
+    expect(await t.부르기()).toBe(1);
+    const 앞 = t.판들().length;
+    await t.고치기('G-003.spec.ts');
+    writeFileSync(join(t.트리, 'tests', 'g', 'G-002.spec.ts'), 케이스('G-002'));
+    await t.부르기();
+    expect(t.판들().slice(앞).map((l) => l.split(' ').at(-1))).toEqual(['g/G-003.spec.ts', 'g/G-002.spec.ts']);
+  });
+});
+
 describe('폰실행 — 가운데부터 돈 판과 처음부터 돈 판은 디바이스끼리 비교하지 않는다 (검증 3)', () => {
   it('최종 확인에서 바꾼 디바이스가 빨가면 첫 디바이스에서 처음부터 한 번 더 돈다 — 거기서도 빨가면 폰 차이가 아니라 보통 빨강이다', async () => {
     const t = 판짜기(

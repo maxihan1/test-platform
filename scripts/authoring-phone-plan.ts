@@ -8,7 +8,7 @@ import { 출처 } from '@platform/kit/accounts';
 
 import { type 계획줄, type 나누기계획, 묶기 } from '../apps/admin/src/catalog/devicePlan.js';
 import type { 돌린판 } from './authoring-gate3.js';
-import type { 일 } from './authoring-phone-split.js';
+import { type 일, 기록종류 } from './authoring-phone-split.js';
 
 /**
  * 파일마다 묶음 번호와 묶음마다 시드 여부 — 계획에 줄이 있는 파일은 그 줄 번호로 묶고, 계획 밖(줄이 없거나 번호를 못 읽은 파일)은 모두 한 묶음이다.
@@ -208,6 +208,32 @@ export function 묶음으로(통들: readonly 통일[][], 폰들: readonly strin
     ),
   );
   return { 묶음들, 못피함: 못피함.flatMap((t) => t.map((j) => j.파일)), 미룸: 나눔.flatMap((n) => n.미룸) };
+}
+
+/**
+ * 실행 차례 — 방금 수정한 프로시저(앞 기록 뒤에 파일이 변경됐다) → 앞에서 Fail 한 프로시저(순서 확인 기록을 뺀 가장 늦은 기록이 Fail) → 나머지.
+ * 수정이 맞았는지와 남은 Fail 을 먼저 보게 한다(작성-프로시저.md "돌려 보기"). 같은 데이터 묶음의 파일은 그 묶음에서 가장 앞선 순위를 같이 써 묶음 안 차례는 그대로다.
+ * 같은 순위에서는 앱 데이터를 남기는 케이스만 든 데이터 묶음을 앞에 모은다. 지우는 케이스가 사이에 끼면 다음 케이스가 다시 로그인한다(러너.md §5.2 "데이터 남기고 시작").
+ * 한 디바이스의 묶음들도 가장 앞선 파일로 줄 세운다. 같으면 원래 차례이고, 디바이스는 처음 나온 차례로 모은다
+ */
+export function 실행차례<B extends { 폰: string; 파일들: string[] }>(묶음들: readonly B[], 앞판들: ReadonlyMap<string, readonly 돌린판[]>, 대상: Readonly<Record<string, number>>, 묶음번호: (파일: string) => number, 남기나: (파일: string) => boolean): B[] {
+  const 순위 = (f: string) => {
+    const 늦은 = (앞판들.get(f) ?? []).filter((p) => !기록종류(p.기록).순서).reduce<돌린판 | undefined>((a, b) => (a === undefined || b.시작 > a.시작 ? b : a), undefined);
+    return 늦은 === undefined ? 2 : 늦은.시작 < (대상[f] ?? 0) ? 0 : 늦은.상태들.includes('unexpected') ? 1 : 2;
+  };
+  const 열쇠 = (f: string) => (묶음번호(f) < 0 ? `파일 ${f}` : `묶음 ${묶음번호(f)}`);
+  const 묶음순위 = new Map<string, number>();
+  const 지움 = new Set<string>();
+  for (const f of 묶음들.flatMap((b) => b.파일들)) {
+    묶음순위.set(열쇠(f), Math.min(묶음순위.get(열쇠(f)) ?? 2, 순위(f)));
+    if (!남기나(f)) 지움.add(열쇠(f));
+  }
+  const 앞 = (f: string) => 묶음순위.get(열쇠(f))! * 2 + (지움.has(열쇠(f)) ? 1 : 0);
+  const 폰순서 = [...new Set(묶음들.map((b) => b.폰))];
+  return 묶음들
+    .map((b, i) => ({ b: { ...b, 파일들: [...b.파일들].sort((x, y) => 앞(x) - 앞(y)) }, i }))
+    .sort((x, y) => 폰순서.indexOf(x.b.폰) - 폰순서.indexOf(y.b.폰) || Math.min(...x.b.파일들.map(앞)) - Math.min(...y.b.파일들.map(앞)) || x.i - y.i)
+    .map((x) => x.b);
 }
 
 /** 같이 돈 한 차례 — 한 디바이스 · 한 계정 · 한 Playwright 기록 · 한 파일. 처음은 그 묶음에서 맨 먼저 돈 파일이다(같은 디바이스에서 앞에 돈 케이스가 없다) */

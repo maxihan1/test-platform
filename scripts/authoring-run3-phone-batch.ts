@@ -8,7 +8,7 @@ import { 계획파일 } from '../apps/admin/src/catalog/devicePlan.js';
 import { 게임자료환경 } from './authoring-check-game.js';
 import { 사본남기기 } from './authoring-fix-snapshot.js';
 import { 고른폰잡기, 끊겼나, 덤폰놓기, 덤폰잡기, 잡기계속늘리기, 폰목록 } from './authoring-phone-farm.js';
-import { 두대고르기, 묶음으로, 사건적기, 쌍이름, 통들짜기 } from './authoring-phone-plan.js';
+import { 두대고르기, 묶음으로, 사건적기, 실행차례, 쌍이름, 통들짜기 } from './authoring-phone-plan.js';
 import { type 묶음, 끈묶음적기, 다음기록번호, 묶음계정글, 묶음기록이름 } from './authoring-phone-split.js';
 import { 혼자다시보기 } from './authoring-run3-plan.js';
 import { 다름번호들 } from './authoring-run3-stop.js';
@@ -17,7 +17,7 @@ import { 전제칸들 } from './authoring-check-match.js';
 import { Fail이유, 가이드접두사, 준비명령꼴 } from './authoring-fail-why.js';
 import { type 차수판단, 차수알림, 차수적기 } from './authoring-rounds.js';
 import { PC환경, 돌발팝업값, 차례짜기, 폰환경 } from './authoring-run3-env.js';
-import { 돌리기, 돌림상한, 보류번호들, 잡기풀림꼴, 파일글, 폰기록, 폰판들 } from './authoring-run3-phone-base.js';
+import { 데이터남기나, 돌리기, 돌림상한, 보류번호들, 잡기풀림꼴, 파일글, 폰기록, 폰판들 } from './authoring-run3-phone-base.js';
 import { type 폰계획됨 } from './authoring-run3-phone-prep.js';
 
 /** 3단계 — 잡은 덤 디바이스는 무엇이 던져도 놓는다. 돌릴 디바이스가 하나도 없으면 끝 코드 2 */
@@ -73,7 +73,8 @@ export async function 묶음돌리기(c: 폰계획됨, 고장 = false) {
       } else 묶음들 = [{ 폰: 쌍이름(...쌍), 계정: 1, 파일들: 멀티일.map((j) => j.파일) }];
     } else {
       const 담은 = 묶음으로(이번통.통들, 폰들, 시간, 끝 && 고른.length > 0 ? 처음폰 : () => null, (f) => 파일묶음.get(f) ?? -1);
-      묶음들 = 담은.묶음들;
+      // 방금 수정한 프로시저 → 앞에서 Fail 한 프로시저 → 나머지 차례로, 같은 차례에서는 앱 데이터를 남기는 케이스끼리 붙여 실행한다. 최종 확인은 정식 실행과 같은 차례 그대로다
+      묶음들 = 끝 ? 담은.묶음들 : 실행차례(담은.묶음들, 앞판들, c.대상, (f) => 파일묶음.get(f) ?? -1, (f) => 데이터남기나(트리, f));
       미룸 = 담은.미룸;
       if (끝 && 고른.length > 0) 사건적기(결과폴더, '끝같은폰', 담은.못피함);
     }
