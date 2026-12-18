@@ -7,7 +7,7 @@ import { UNREAD } from '@platform/kit/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { type 확인글 } from './authoring-fail-step.js';
-import { type Fail판, Fail이유, Fail찾기, 다시볼이유, 이유말, 준비명령꼴 } from './authoring-fail-why.js';
+import { type Fail판, Fail이유, Fail찾기, 가이드접두사, 다시볼이유, 이유말, 준비명령꼴 } from './authoring-fail-why.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import { 폰실행 } from './authoring-run3-game.js';
 
@@ -65,6 +65,12 @@ describe('Fail이유 — 게임', () => {
     expect(명령?.test('/test/lobby 를 불렀다')).toBe(false);
     expect(준비명령꼴('시험 주소 http://1.2.3.4/test/lobby')).toBeNull();
     expect(Fail이유('게임', 검증('채팅에 "안녕" 이 보인다', '안녕', '[GM] 골드 100 지급'))).toBe('값이 다름');
+  });
+
+  it('준비 명령을 읽을 가이드는 케이스 접두사(tcId 앞부분)로 연다. 테스트 폴더 이름은 판정 기록에 tcId 가 없을 때만 쓴다', () => {
+    const 기록 = new Map<string, Pick<돌린판, '케이스들'>[]>([['bro/a.spec.ts', [{}, { 케이스들: [{ tcId: 'BRMO-FN-001', 상태: '빨강', 오류: 'x' }] }]]]);
+    expect(가이드접두사(기록, 'bro')).toBe('BRMO');
+    expect(가이드접두사(new Map([['bro/a.spec.ts', [{}]]]), 'bro')).toBe('BRO');
   });
 });
 

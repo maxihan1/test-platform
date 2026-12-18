@@ -9,7 +9,7 @@ import { resolve } from 'node:path';
 import { 계획파일 } from '../apps/admin/src/catalog/devicePlan.js';
 import { 다름읽기, 다름파일, 맞대기다름적기 } from './authoring-app-differs.js';
 import { 사라진문구말 } from './authoring-vanishing.js';
-import { Fail이유, Fail찾기, 이유말, 준비명령꼴 } from './authoring-fail-why.js';
+import { Fail이유, Fail찾기, 가이드접두사, 이유말, 준비명령꼴 } from './authoring-fail-why.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 게임자료환경 } from './authoring-check-game.js';
 import { 폰이름 } from './authoring-phone-farm.js';
@@ -136,9 +136,7 @@ function 폰결과(c: 폰계획됨 & 돈묶음 & { 고장: boolean }): number {
   const 뒤판들 = 뒤기록.판들;
   // 이번 부름의 케이스 판정을 남겨 Fail 을 누적으로 센다. 순서 확인 판은 뺀다. 같은 실행 안에서는 마지막 판정이 그 실행의 판정이라, 그 Pass 가 같은 묶음 앞 케이스 탓 Fail 을 Pass 로 덮는다
   const 순서뺀판들 = new Map([...뒤판들].map(([f, 들]) => [f, 들.filter((p) => !기록종류(p.기록).순서)]));
-  // 가이드 이름은 케이스 접두사(tcId 앞부분)다. 테스트 폴더 이름은 설정에서 따로 정할 수 있어 tcId 가 없을 때만 쓴다
-  const 접두사 = [...순서뺀판들.values()].flat().flatMap((p) => p.케이스들 ?? [])[0]?.tcId.split('-')[0] || 폴더.toUpperCase();
-  const 명령 = 갈래 === '게임' ? 준비명령꼴(파일글(트리, `../docs/cases/${접두사}.guide.md`)) : null;
+  const 명령 = 갈래 === '게임' ? 준비명령꼴(파일글(트리, `../docs/cases/${가이드접두사(순서뺀판들, 폴더)}.guide.md`)) : null;
   // 전제 칸 확인이 Fail 한 줄은 전제 확인 Fail 로 표시한다. 남은 Fail 보류 사유가 앱 결함과 준비 못 함으로 나뉜다
   // 고장 내 보기 실행의 Fail 은 누적에 넣지 않는다 — 일부러 낸 Fail 이다
   if (!c.고장) 빨강줄적기(결과폴더, 기록, 준비붙이기(이번빨강줄들(묶음들.flatMap((b) => b.파일들), 순서뺀판들, 대상, 시작, 셈.목록, 다시본, (f) => Fail이유(갈래, f, 명령)), (f, t) => 전제칸들(파일글(트리, f), t)));

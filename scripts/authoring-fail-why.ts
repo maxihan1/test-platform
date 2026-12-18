@@ -72,6 +72,11 @@ export function 준비명령꼴(가이드: string): RegExp | null {
   return 앞말 === '' ? null : new RegExp(`\\[(?:${앞말})\\]|/(?:${앞말}) |^(?:${앞말}) `, 'i');
 }
 
+/** 가이드(`docs/cases/<접두사>.guide.md`) 이름은 케이스 접두사(tcId 앞부분)다. 테스트 폴더 이름은 설정에서 따로 정할 수 있어 판정 기록에 tcId 가 없을 때만 쓴다 */
+export function 가이드접두사(판들: ReadonlyMap<string, readonly Pick<돌린판, '케이스들'>[]>, 폴더: string): string {
+  return [...판들.values()].flat().flatMap((p) => p.케이스들 ?? [])[0]?.tcId.split('-')[0] || 폴더.toUpperCase();
+}
+
 export const Fail이유 = (갈래: 갈래, f: Fail판, 명령: RegExp | null = null): string =>
   규칙들[갈래].find(([, , 맞나]) => 맞나({ 오류: f.오류 ?? '', 확인: f.재료?.확인, 명령 }))![0];
 
