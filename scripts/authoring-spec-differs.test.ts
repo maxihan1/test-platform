@@ -1,11 +1,11 @@
 // 완료 보고 result.specDiffers 만들기 — 기준 안 표시만 · 기록 종류 셋 · 비밀번호 가림 · DONE 에만 싣는 손
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { 다름파일, 이어받은다름파일 } from './authoring-app-differs.js';
+import { 다름파일, 또Fail다름이름, 이어받은다름파일 } from './authoring-app-differs.js';
 import type { 보고손 } from './authoring-io.js';
 import { 빨강줄적기 } from './authoring-proc-rerun.js';
 import { 다름목록만들기, 다름싣는손 } from './authoring-spec-differs.js';
@@ -33,6 +33,14 @@ function 자리만들기(): { 결과폴더: string; 트리: string } {
   mkdirSync(결과폴더, { recursive: true });
   mkdirSync(join(트리, 'docs', 'cases'), { recursive: true });
   writeFileSync(join(트리, 'docs', 'cases', 'MDA.md'), 표);
+  const 케이스들 = ['001', '002', '003', '004', '005', '006'].map((n) => `MDA-FN-${n}`);
+  mkdirSync(dirname(join(트리, 'tests', 'mda', 'x')), { recursive: true });
+  writeFileSync(join(트리, 'tests', 'mda', 'MDA-TP-001.spec.ts'), [
+    "import { defineCase, defineProcedure, test } from '@platform/kit';",
+    ...케이스들.map((t, i) => `const c${String(i)} = defineCase({ tcId: '${t}', name: '${t}', platforms: ['android'], precondition: [], params: null, expected: null });`),
+    `export const procedure = defineProcedure({ procId: 'MDA-TP-001', name: '흐름', platforms: ['android'], precondition: [], cases: [${케이스들.map((_, i) => `c${String(i)}`).join(', ')}] });`,
+    'test(procedure, async () => undefined);',
+  ].join('\n'));
   return { 결과폴더, 트리 };
 }
 
@@ -79,6 +87,28 @@ describe('다름목록만들기', () => {
       { tcId: 'MDA-FN-005', statement: '검증 실패: 저장' },
     ]);
     expect(화면).toHaveBeenCalledTimes(2);
+  });
+
+  it('네 가지 확인 전에 명령이 먼저 빼는 것(화면 값을 못 읽은 Fail · 배운 값만 근거)은 싣지 않는다. 게임 미션의 Error: 앞말은 기준 안이다', () => {
+    const { 결과폴더, 트리 } = 자리만들기();
+    const 자료 = join(폴더, 'data');
+    mkdirSync(자료, { recursive: true });
+    writeFileSync(join(자료, 'prd-current.json'), JSON.stringify({ items: [{ reqId: 'MDA-REQ-006', text: '저장된다', basis: [{ from: '화면', quote: '저장됨' }], status: 'NEEDS_CHECK' }] }));
+    빨강줄적기(결과폴더, 'gate3-game', [
+      { ...줄('MDA-FN-001', 'Error: 검증 실패: 미션이 완료된다 (기대 "완료" · 화면 "진행 중")'), 이유: '값이 다름' },
+      { ...줄('MDA-FN-002', '검증 실패: 문이 열린다 (기대 "열림" · 화면 "[GM] tp")'), 이유: '준비 명령 글을 읽음' },
+      줄('MDA-FN-006', '검증 실패: 저장된다 (기대 "저장됨" · 화면 "저장")'),
+    ]);
+    writeFileSync(다름파일(결과폴더), 'MDA-FN-001\nMDA-FN-002\nMDA-FN-006\n');
+    expect(다름목록만들기(결과폴더, 트리, [], { 자료 })).toEqual([{ tcId: 'MDA-FN-001', statement: 'Error: 검증 실패: 미션이 완료된다 (기대 "완료" · 화면 "진행 중")' }]);
+  });
+
+  it('케이스를 삭제했거나 번호를 변경했으면 표시와 옛 Fail 줄이 남아도 싣지 않는다', () => {
+    const { 결과폴더, 트리 } = 자리만들기();
+    빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-001', '검증 실패: 닉네임'), 줄('MDA-FN-007', '검증 실패: 프로시저에서 삭제한 케이스'), { ...줄('MDA-FN-008', '검증 실패: 파일째 삭제한 케이스'), 파일: 'mda/MDA-TP-002.spec.ts' }]);
+    writeFileSync(다름파일(결과폴더), 'MDA-FN-001\n');
+    writeFileSync(join(결과폴더, 또Fail다름이름), 'MDA-FN-007 수정한 뒤 같은 확인 문장이 또 Fail: 검증 실패: 프로시저에서 삭제한 케이스\nMDA-FN-008 수정한 뒤 같은 확인 문장이 또 Fail: 검증 실패: 파일째 삭제한 케이스\n');
+    expect(다름목록만들기(결과폴더, 트리, [])).toEqual([{ tcId: 'MDA-FN-001', statement: '검증 실패: 닉네임' }]);
   });
 });
 

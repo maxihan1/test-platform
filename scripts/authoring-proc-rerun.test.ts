@@ -109,6 +109,7 @@ describe('최종 확인 · Fail 누적 3번', () => {
     expect(셈([줄(1, 'a'), 줄(1, null), 줄(2, 'b')])).toBe(1);
     expect(셈([줄(1, 'a'), 줄(2, 'b', { 다시: true }), 줄(3, 'c')])).toBe(2);
     expect(셈([줄(1, '검증 실패: 금액'), 줄(2, '검증 실패: 금액'), 줄(3, '시간 초과')], new Set(['B']))).toBe(1);
+    expect(셈([줄(1, 'Error: 검증 실패: 미션이 완료된다'), 줄(2, 'Error: 검증 실패: 미션이 완료된다'), 줄(3, '시간 초과')], new Set(['B']))).toBe(1);
     expect(셈([{ 파일: 'p.spec.ts', tcId: 'B', 수정: 1, 오류: 'a' }, { 파일: 'p.spec.ts', tcId: 'B', 수정: 1, 오류: 'a' }, { 파일: 'p.spec.ts', tcId: 'B', 수정: 2, 오류: 'a' }])).toBe(2);
     expect(멈춘것들([1, 2, 3].map((n) => ({ 파일: 'my case.spec.ts', tcId: null, 수정: 1, 오류: 'x', 실행: n })), { 'my case.spec.ts': 0 }, () => new Set())).toEqual([{ 파일: 'my case.spec.ts', tcId: null, 오류: 'x' }]);
   });
@@ -194,8 +195,12 @@ describe('최종 확인 · Fail 누적 3번', () => {
   });
 });
 
-/** 프로시저 하나(XQ-FN-101 · 102 · 103)와 가짜 Playwright. 첫 판은 102 가 틀려 103 이 막히고 그 뒤는 다 초록이다. 늘틀림이면 늘 첫 판처럼 틀리고, 판 번호 목록이면 그 판만 틀린다. 판마다다름이면 확인 문장 끝에 판 번호가 붙는다 */
-function 판짜기(늘틀림: boolean | readonly number[], 판마다다름 = false) {
+/**
+ * 프로시저 하나(XQ-FN-101 · 102 · 103)와 가짜 Playwright. 첫 판은 102 가 틀려 103 이 막히고 그 뒤는 다 초록이다. 늘틀림이면 늘 첫 판처럼 틀리고, 판 번호 목록이면 그 판만 틀린다.
+ * 판마다다름이면 확인 문장 끝에 판 번호가 붙는다(판 번호는 결과 폴더를 새로 만들어도 이어진다). 수정한 뒤 같은 확인 문장이 또 Fail 하면 명령이 기획서와 다름으로 표시하니, 3번 Fail 제외를 보는 테스트는 판마다다름을 쓴다.
+ * 확인덧은 틀린 확인에 붙일 칸(기대 · 화면 값)이다
+ */
+function 판짜기(늘틀림: boolean | readonly number[], 판마다다름 = false, 확인덧 = '') {
   const 트리 = mkdtempSync(join(tmpdir(), 'proc-rerun-'));
   자리들.push(트리);
   mkdirSync(join(트리, 'tests', 'g'), { recursive: true });
@@ -212,7 +217,7 @@ function 판짜기(늘틀림: boolean | readonly number[], 판마다다름 = fal
 import { basename } from 'node:path';
 const 파일들 = process.argv.slice(2).filter((a) => a.startsWith('tests/')).map((a) => a.slice(6));
 const 시작 = process.env.PLATFORM_START_CASE ?? '';
-const 판목록 = process.env.AUTHORING_GATE3_DIR + '/runs.txt';
+const 판목록 = process.env.AUTHORING_GATE3_DIR + '/../runs.txt';
 appendFileSync(판목록, 파일들.join(',') + ' 시작=' + 시작 + ' ' + basename(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE) + '\\n');
 const 판번호 = readFileSync(판목록, 'utf8').trim().split('\\n').length;
 const 틀림 = ${typeof 늘틀림 === 'boolean' ? `${String(늘틀림)} || 판번호 === 1` : `${JSON.stringify(늘틀림)}.includes(판번호)`};
@@ -221,7 +226,7 @@ const 번호들 = ['XQ-FN-101', 'XQ-FN-102', 'XQ-FN-103'];
 const s = 번호들.indexOf(시작);
 const 판정 = (tcId, i) => i < s ? { tcId, status: 'NA', error: { message: 'SKIPPED' }, steps: [] }
   : !틀림 || i === 0 ? { tcId, status: 'PASS', steps: [] }
-  : i === 1 ? { tcId, status: 'FAIL', steps: [{ assertions: [{ statement: 문장, status: 'FAIL' }] }] }
+  : i === 1 ? { tcId, status: 'FAIL', steps: [{ assertions: [{ statement: 문장, status: 'FAIL'${확인덧} }] }] }
   : { tcId, status: 'NA', error: { message: 'BLOCKED' }, blockedBy: 'XQ-FN-102', steps: [] };
 const 첨부 = (r) => ({ name: 'platform-case', contentType: 'application/json', body: Buffer.from(JSON.stringify(r)).toString('base64') });
 const 회차 = { duration: 1000, attachments: 번호들.map(판정).map(첨부), ...(틀림 ? { error: { message: '검증 실패: ' + 문장 } } : {}) };
@@ -242,7 +247,7 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     트리,
     결과폴더,
     부르기: () => 폰실행('앱', 'g', 트리, env, 팜 as unknown as typeof fetch),
-    판들: () => readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n'),
+    판들: () => readFileSync(join(트리, 'runs.txt'), 'utf8').trim().split('\n'),
     찍힌: () => 말.mock.calls.map((c) => String(c[0])).join('\n'),
     지우기: () => 말.mockClear(),
     고치기: async () => {
@@ -279,7 +284,7 @@ describe('폰실행 — 가운데부터 다시 돌고 최종 확인을 실행한
   });
 
   it('Fail 이 누적 3번이면 도중에 다시 돌지 않고 최종 확인만 한 번 실행한다. 실행마다 반복 횟수를 찍는다', async () => {
-    const t = 판짜기(true);
+    const t = 판짜기(true, true);
     expect(await t.부르기()).toBe(1);
     expect(t.찍힌()).toMatch(/1회차 실행 완료 · Pass 1 · Fail 1 · 1번째 Fail 1건/);
     await t.고치기();
@@ -308,7 +313,7 @@ describe('폰실행 — 가운데부터 다시 돌고 최종 확인을 실행한
   });
 
   it('Fail → Pass → Fail → Fail 도 누적 3번이라 제외한다 (ARL D4)', async () => {
-    const t = 판짜기([1, 3, 4]);
+    const t = 판짜기([1, 3, 4], true);
     expect(await t.부르기()).toBe(1);
     await t.고치기();
     expect(await t.부르기()).toBe(3);
@@ -332,7 +337,7 @@ describe('폰실행 — 가운데부터 다시 돌고 최종 확인을 실행한
 
 describe('폰실행 — 실행은 3차까지다 (2026-12-09 사용자 E1)', () => {
   it('3차 뒤에 고쳐도 도중에 다시 돌지 않고 최종 확인을 한 번 실행한다. 반복 횟수 줄 앞에 차수를 붙인다', async () => {
-    const t = 판짜기([1, 2]);
+    const t = 판짜기([1, 2], true);
     expect(await t.부르기()).toBe(1);
     expect(t.찍힌()).toMatch(/1\/3차 시작/);
     await t.고치기();
@@ -369,13 +374,13 @@ describe('폰실행 — 이어서 작성', () => {
     t.지우기();
     expect(await t.부르기()).toBe(1);
     expect(t.찍힌()).toMatch(/3회차 실행 완료 · Pass 0 · Fail 1 · 3번 Fail 로 제외 1건/);
-    expect(t.찍힌()).toMatch(/3번 Fail 로 제외 1건\. [^\n]*\n- g\/XQ-TP-001\.spec\.ts XQ-FN-102: 검증 실패: 글자 수 초과 안내가 보인다 1/);
+    expect(t.찍힌()).toMatch(/3번 Fail 로 제외 1건\. [^\n]*\n- g\/XQ-TP-001\.spec\.ts XQ-FN-102: 검증 실패: 글자 수 초과 안내가 보인다 3/);
   });
 });
 
 describe('폰실행 — 기획서와 다름 표시', () => {
   it('표시한 케이스는 고쳐도 도중에 다시 돌지 않고 최종 확인에서 한 번만 돈다 — 표시를 지우면 가운데부터 다시 돈다', async () => {
-    const t = 판짜기(true);
+    const t = 판짜기(true, true);
     expect(await t.부르기()).toBe(1);
     writeFileSync(다름파일(t.결과폴더), 'XQ-FN-102 앱이 기획서와 다른 값을 낸다\n');
     await t.고치기();
@@ -397,5 +402,32 @@ describe('폰실행 — 기획서와 다름 표시', () => {
     expect(t.찍힌()).toMatch(/3차 · 최종 확인 뒤에 수정한 파일 1개는 실행하지 않는다\. [^\n]*: g\/XQ-TP-001\.spec\.ts/);
     expect(t.찍힌()).not.toMatch(/가운데부터 다시 도는/);
     expect(t.판들()).toHaveLength(2);
+  });
+
+  it('확인 문장 Fail 은 표시하기 전에 네 가지 확인을 맡기라고 알리고, 화면 값을 못 읽은 Fail 은 확인에 넘기지 않고 이유와 같이 따로 알린다', async () => {
+    const t = 판짜기(false);
+    expect(await t.부르기()).toBe(1);
+    expect(t.찍힌()).toMatch(/확인 문장 Fail 1건\. 기획서와 다름으로 적기 전에 [^\n]*네 가지 확인을 맡긴다[^\n]*: XQ-FN-102$/m);
+    const 못읽음 = 판짜기(false, false, ", expected: '501자 초과', actual: null");
+    expect(await 못읽음.부르기()).toBe(1);
+    expect(못읽음.찍힌()).not.toMatch(/네 가지 확인을 맡긴다/);
+    expect(못읽음.찍힌()).toMatch(/기획서와 다름으로 적지 않는 확인 문장 Fail 1건\. 이유에 적힌 대로 처리한다\n- 화면 값을 읽지 못한 Fail 이다\(값을 못 읽음\)\. [^\n]*: XQ-FN-102$/m);
+  });
+
+  it('수정한 뒤 같은 확인 문장이 또 Fail 하면 명령이 기획서와 다름 표시로 적어 다시 네 가지 확인을 맡기지 않는다. 확인 문장이 다르면 적지 않는다', async () => {
+    const t = 판짜기(true);
+    expect(await t.부르기()).toBe(1);
+    expect(readFileSync(join(t.결과폴더, 'spec-differs-refail.txt'), 'utf8')).toBe('');
+    await t.고치기();
+    t.지우기();
+    await t.부르기();
+    expect(t.찍힌()).toMatch(/수정한 뒤 같은 확인 문장이 또 Fail 한 1건은 명령이 기획서와 다름 표시로 적었다\. [^\n]*: XQ-FN-102$/m);
+    expect(t.찍힌()).not.toMatch(/네 가지 확인을 맡긴다/);
+    expect(readFileSync(join(t.결과폴더, 'spec-differs-refail.txt'), 'utf8')).toMatch(/^XQ-FN-102 /);
+    const 다른 = 판짜기(true, true);
+    expect(await 다른.부르기()).toBe(1);
+    await 다른.고치기();
+    await 다른.부르기();
+    expect(readFileSync(join(다른.결과폴더, 'spec-differs-refail.txt'), 'utf8')).toBe('');
   });
 });
