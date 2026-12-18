@@ -14,7 +14,7 @@ import { type 띄운실행, 같이붙이기, 실제구간으로, 한대이유, �
 import { 다름번호들 } from './authoring-run3-stop.js';
 import { 끝머리, 빨강줄적기, 시작케이스, 이번빨강줄들, 준비붙이기 } from './authoring-proc-rerun.js';
 import { 전제칸들 } from './authoring-check-match.js';
-import { Fail이유, 가이드접두사, 준비명령꼴 } from './authoring-fail-why.js';
+import { Fail이유, 가이드접두사, 다시볼판, 준비명령꼴 } from './authoring-fail-why.js';
 import { type 차수판단, 차수알림, 차수적기 } from './authoring-rounds.js';
 import { PC환경, 돌발팝업값, 차례짜기, 폰환경 } from './authoring-run3-env.js';
 import { 데이터남기나, 돌리기, 돌림상한, 보류번호들, 잡기풀림꼴, 파일글, 폰기록, 폰판들 } from './authoring-run3-phone-base.js';
@@ -211,6 +211,8 @@ export async function 묶음돌리기(c: 폰계획됨, 고장 = false) {
           return `${이름}.json`;
         },
         줄번호읽기: 나누기.줄번호읽기, 계획: 나누기.계획, 계획자리: join(트리, 'tests', 폴더), 요청: env.AUTHORING_REQUEST, 결과폴더,
+        // 도중 실행은 Fail 이유가 다시 볼 이유인 파일만 혼자 다시 실행한다. 최종 확인은 묻기 직전 한 번이라 이유와 상관없이 실행한다 (작성-기획서.md "빨간 케이스는 이유에 따라 한 번 다시 본다")
+        ...(끝 ? {} : { 다시볼: 다시볼판(갈래, 갈래 === '게임' ? 준비명령꼴(파일글(트리, `../docs/cases/${가이드접두사(폰판들(결과폴더, 갈래), 폴더)}.guide.md`)) : null) }),
       });
       if (틀린.length > 0) console.log(`${머리} ⚠️ 계획 틀림 ${틀린.length}건(묶음을 합침) — 같이 돌면 빨갛고 혼자는 초록이다. ${계획파일} 에 "같이 돌면 실패" 데이터를 더해 다음부터 한 묶음으로 돈다: ${틀린.join(' · ')}`);
       if (순서.length > 0) console.log(`${머리} ⚠️ 같은 묶음 앞 케이스 탓 ${순서.length}건 — 같은 디바이스에서 혼자는 초록이고 그때 다른 디바이스에서 겹쳐 돈 줄이 없다. 정식 실행도 같은 차례로 돌아 빨갛다. 앞 케이스가 남긴 데이터에 기대지 않게 케이스를 고친다(기댄 데가 안 보이면 가끔 흔들리는 케이스다 — 기다림부터 본다): ${순서.join(' · ')}`);
