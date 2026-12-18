@@ -6,7 +6,7 @@
 import { existsSync, renameSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { 다름읽기, 다름파일, 맞대기다름적기 } from './authoring-app-differs.js';
+import { 다름기준밖이유, 다름읽기, 다름파일, 맞대기다름적기, 배운값만번호들, 출처읽개 } from './authoring-app-differs.js';
 import { 사라진문구말 } from './authoring-vanishing.js';
 import { Fail이유, Fail찾기, 가이드접두사, 같이말, 같이찾기, 다시볼판, 이유말, 준비명령꼴 } from './authoring-fail-why.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
@@ -209,7 +209,14 @@ function 폰결과(c: 폰계획됨 & 돈묶음 & { 고장: boolean }): number {
   for (const 말 of 판정말들(빨강, 폰차이, 계정차이, (x) => (pc ? 패드자리이름(x) : 폰이름(팜목록, x)), 밑줄)) console.log(말);
   // 최종 확인 상한째에도 그냥 빨강인 케이스는 3번 Fail 제외처럼 더 수정하지 않게 알린다. 다시 볼 것 · 폰 차이는 그 확인이 먼저라 뺀다
   const 최종멈춘 = 최종멈춘고르기(준비붙이기(최종상한멈춘것들(대상, 뒤판들, 기록, 셈.목록, (f) => 보류번호들(트리, f)), (f, t) => 전제칸들(파일글(트리, f), t)), new Set(빨강.map(([이름]) => 이름)), 멈춘뒤, 다름뒤);
-  const 검증말 = 검증실패안내(빨강, 다름뒤, 결과폴더, [...멈춘뒤, ...최종멈춘]);
+  const 이유 = (이름: string) => {
+    const f = Fail(이름, 수정뒤);
+    return f === undefined ? undefined : Fail이유(갈래, f, 명령);
+  };
+  // 화면 값을 못 읽은 Fail · 배운 값만 근거인 케이스는 네 가지 확인에 넘기지 않고 이유와 같이 따로 알린다 (작성-앱-배우기.md "네 가지 확인")
+  const 출처 = 출처읽개(트리);
+  const 배운값만 = 배운값만번호들(env[갈래 === '게임' ? 게임자료환경 : 앱자료환경]);
+  const 검증말 = 검증실패안내(빨강, 다름뒤, 결과폴더, [...멈춘뒤, ...최종멈춘], (이름, tcId, 오류) => 다름기준밖이유({ 오류, 이유: 이유(이름), 머리: 기록 }, 출처(tcId), 배운값만));
   if (검증말 !== null) console.log(검증말);
   const 기록말 = Fail기록말(순서뺀판들, Object.keys(대상), 시작, resolve(트리, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts'));
   if (기록말 !== null) console.log(기록말);
@@ -233,10 +240,6 @@ function 폰결과(c: 폰계획됨 & 돈묶음 & { 고장: boolean }): number {
   const 장면말 = 갈래 === '게임' ? 못읽음장면말([...빨강, ...폰차이, ...계정차이].map(([f, p]): [string, string | null] => [f, '오류' in p ? p.오류 : null]), env[게임자료환경]) : null;
   if (장면말 !== null) console.log(장면말);
   // 같은 첫 오류면 케이스마다 고쳐 봐야 같은 오류다. 위 빨강 · 막힘 · 멈춘 케이스 출력을 다 찍은 뒤 같이 쓰는 함수나 서버부터 보게 끝낸다
-  const 이유 = (이름: string) => {
-    const f = Fail(이름, 수정뒤);
-    return f === undefined ? undefined : Fail이유(갈래, f, 명령);
-  };
   // 연결 끊김 셋은 다시 판정이어도 중단한다. 다시 볼 다른 디바이스로 넘기기 전에 서버 · 디바이스 상태부터 본다
   if (같은오류안내([...빨강, ...모음('다시')], [...멈춘뒤, ...최종멈춘], 다름뒤, 멈춤뒤, 갈래, (이름) => Fail(이름, 수정뒤)?.재료?.자리, 이유)) return 1;
   if (남은 > 0) {

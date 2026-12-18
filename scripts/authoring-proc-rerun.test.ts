@@ -195,8 +195,8 @@ describe('최종 확인 · Fail 누적 3번', () => {
   });
 });
 
-/** 프로시저 하나(XQ-FN-101 · 102 · 103)와 가짜 Playwright. 첫 판은 102 가 틀려 103 이 막히고 그 뒤는 다 초록이다. 늘틀림이면 늘 첫 판처럼 틀리고, 판 번호 목록이면 그 판만 틀린다. 판마다다름이면 확인 문장 끝에 판 번호가 붙는다 */
-function 판짜기(늘틀림: boolean | readonly number[], 판마다다름 = false) {
+/** 프로시저 하나(XQ-FN-101 · 102 · 103)와 가짜 Playwright. 첫 판은 102 가 틀려 103 이 막히고 그 뒤는 다 초록이다. 늘틀림이면 늘 첫 판처럼 틀리고, 판 번호 목록이면 그 판만 틀린다. 판마다다름이면 확인 문장 끝에 판 번호가 붙는다. 확인덧은 틀린 확인에 붙일 칸(기대 · 화면 값)이다 */
+function 판짜기(늘틀림: boolean | readonly number[], 판마다다름 = false, 확인덧 = '') {
   const 트리 = mkdtempSync(join(tmpdir(), 'proc-rerun-'));
   자리들.push(트리);
   mkdirSync(join(트리, 'tests', 'g'), { recursive: true });
@@ -222,7 +222,7 @@ const 번호들 = ['XQ-FN-101', 'XQ-FN-102', 'XQ-FN-103'];
 const s = 번호들.indexOf(시작);
 const 판정 = (tcId, i) => i < s ? { tcId, status: 'NA', error: { message: 'SKIPPED' }, steps: [] }
   : !틀림 || i === 0 ? { tcId, status: 'PASS', steps: [] }
-  : i === 1 ? { tcId, status: 'FAIL', steps: [{ assertions: [{ statement: 문장, status: 'FAIL' }] }] }
+  : i === 1 ? { tcId, status: 'FAIL', steps: [{ assertions: [{ statement: 문장, status: 'FAIL'${확인덧} }] }] }
   : { tcId, status: 'NA', error: { message: 'BLOCKED' }, blockedBy: 'XQ-FN-102', steps: [] };
 const 첨부 = (r) => ({ name: 'platform-case', contentType: 'application/json', body: Buffer.from(JSON.stringify(r)).toString('base64') });
 const 회차 = { duration: 1000, attachments: 번호들.map(판정).map(첨부), ...(틀림 ? { error: { message: '검증 실패: ' + 문장 } } : {}) };
@@ -398,5 +398,15 @@ describe('폰실행 — 기획서와 다름 표시', () => {
     expect(t.찍힌()).toMatch(/3차 · 최종 확인 뒤에 수정한 파일 1개는 실행하지 않는다\. [^\n]*: g\/XQ-TP-001\.spec\.ts/);
     expect(t.찍힌()).not.toMatch(/가운데부터 다시 도는/);
     expect(t.판들()).toHaveLength(2);
+  });
+
+  it('확인 문장 Fail 은 표시하기 전에 네 가지 확인을 맡기라고 알리고, 화면 값을 못 읽은 Fail 은 확인에 넘기지 않고 이유와 같이 따로 알린다', async () => {
+    const t = 판짜기(false);
+    expect(await t.부르기()).toBe(1);
+    expect(t.찍힌()).toMatch(/확인 문장 Fail 1건\. 기획서와 다름으로 적기 전에 [^\n]*네 가지 확인을 맡긴다[^\n]*: XQ-FN-102$/m);
+    const 못읽음 = 판짜기(false, false, ", expected: '501자 초과', actual: null");
+    expect(await 못읽음.부르기()).toBe(1);
+    expect(못읽음.찍힌()).not.toMatch(/네 가지 확인을 맡긴다/);
+    expect(못읽음.찍힌()).toMatch(/기획서와 다름으로 적지 않는 확인 문장 Fail 1건\. 이유에 적힌 대로 처리한다\n- 화면 값을 읽지 못한 Fail 이다\(값을 못 읽음\)\. [^\n]*: XQ-FN-102$/m);
   });
 });
