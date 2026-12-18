@@ -156,12 +156,24 @@ export function 나누기사건줄(결과폴더: string, 갈래: string, 안돈:
   ];
 }
 
-/** 한 디바이스에서 한 번 띄운 실행. 묶음돌리기가 띄울 때 적고 완료되면 끝을 단다. 아직 실행 중이면 끝이 없다 */
+/** 한 디바이스에서 한 번 띄운 실행. 묶음돌리기가 띄울 때 적고 완료되면 끝을 단다. 아직 실행 중이면 끝이 없다. 결과를 읽으면 실제구간으로 줄인다 */
 export interface 띄운실행 {
   폰: string;
   파일들: readonly string[];
   시작: number;
   끝?: number;
+}
+
+const 판끝 = (p: 돌린판) => p.시작 + p.시간들.reduce((a, b) => a + b, 0);
+
+/**
+ * 완료된 실행의 시각을 프로세스를 띄우고 닫은 때에서 케이스가 실제로 실행된 때로 줄인다. 프로세스 준비 시간까지 세면 아직 준비 중이던 디바이스를 같이 실행했다고 적는다.
+ * ponytail: 아직 실행 중인 실행은 결과가 없어 띄운 때부터 센다. 준비 몇 초 동안 다른 디바이스에서 난 Fail 에도 붙을 수 있다
+ */
+export function 실제구간으로(실행: 띄운실행, 판들: readonly 돌린판[]): void {
+  if (판들.length === 0) return;
+  실행.시작 = Math.min(...판들.map((p) => p.시작));
+  실행.끝 = Math.max(...판들.map(판끝));
 }
 
 /**
@@ -172,7 +184,7 @@ export function 같이붙이기(줄들: readonly 빨강줄[], 판들: ReadonlyMa
   return 줄들.map((x) => {
     const 판 = x.오류 === null ? undefined : 판들.get(x.파일)?.find((p) => p.기록 === x.기록);
     if (판 === undefined) return x;
-    const 구간 = 판.케이스들?.find((k) => k.tcId === x.tcId)?.구간 ?? 판.빨간구간 ?? [판.시작, 판.시작 + 판.시간들.reduce((a, b) => a + b, 0)];
+    const 구간 = 판.케이스들?.find((k) => k.tcId === x.tcId)?.구간 ?? 판.빨간구간 ?? [판.시작, 판끝(판)];
     const 같이 = [...new Set(실행들.filter((r) => r.폰 !== 폰 && 겹치나([r.시작, r.끝 ?? Infinity], 구간)).flatMap((r) => r.파일들))];
     return 같이.length === 0 ? x : { ...x, 같이 };
   });

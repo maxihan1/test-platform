@@ -7,7 +7,7 @@ import { UNREAD } from '@platform/kit/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { type 확인글 } from './authoring-fail-step.js';
-import { type Fail판, Fail이유, Fail찾기, 가이드접두사, 다시볼이유, 이유말, 준비명령꼴, 지금까지Fail말 } from './authoring-fail-why.js';
+import { type Fail판, Fail이유, Fail찾기, 가이드접두사, 같이찾기, 다시볼이유, 이유말, 준비명령꼴, 지금까지Fail말 } from './authoring-fail-why.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import { 폰실행 } from './authoring-run3-game.js';
 
@@ -153,6 +153,21 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     const 줄 = JSON.parse(readFileSync(join(결과폴더, 'gate3-app-빨강.jsonl'), 'utf8').trim()) as Record<string, unknown>;
     expect(줄).toMatchObject({ 파일: 'g/A-FN-001.spec.ts', 이유: '참/거짓만 남음', ms: 1500 });
     expect(줄.기록).toMatch(/^gate3-app-/);
+  });
+});
+
+describe('Fail 줄 밑에 붙는 다른 디바이스 파일 (작성 §3.6 "검증" 2)', () => {
+  it('이유를 가져온 실행의 Fail 줄 것만 붙이고, Fail 줄을 남기지 않은 고장 내 보기 실행이면 앞 실행 것을 붙이지 않는다', () => {
+    const 앞: 돌린판 = { 기록: 'a.json', 시작: 100, 느림: false, 끝: false, 상태들: ['unexpected'], 시간들: [10], 오류: 'x' };
+    const 고장: 돌린판 = { ...앞, 기록: 'b.json', 시작: 200 };
+    const 케이스: 돌린판 = { ...앞, 기록: 'c.json', 시작: 300, 오류: 'y', 케이스들: [{ tcId: 'A-1', 상태: '빨강', 오류: 'y' }] };
+    const 같이 = 같이찾기([
+      { 파일: 'g/A.spec.ts', tcId: null, 수정: 0, 오류: 'x', 기록: 'a.json', 같이: ['g/B.spec.ts'] },
+      { 파일: 'g/C.spec.ts', tcId: 'A-1', 수정: 0, 오류: 'y', 기록: 'c.json', 같이: ['g/D.spec.ts'] },
+    ]);
+    expect(같이([앞, 고장], Fail찾기([앞, 고장], 0, null, 'x')!, null)).toBeUndefined();
+    expect(같이([앞], Fail찾기([앞], 0, null, 'x')!, null)).toEqual(['g/B.spec.ts']);
+    expect(같이([케이스], Fail찾기([케이스], 0, 'A-1', 'y')!, 'A-1')).toEqual(['g/D.spec.ts']);
   });
 });
 

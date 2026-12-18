@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { 사건적기 } from './authoring-phone-plan.js';
 import { 폰끝검사, 폰실행 } from './authoring-run3-game.js';
 import type { 돌린판 } from './authoring-gate3.js';
-import { Fail기록말, 같이붙이기, 나누기사건줄, 한대이유, 혼자다시보기 } from './authoring-run3-plan.js';
+import { Fail기록말, 같이붙이기, 나누기사건줄, 실제구간으로, 한대이유, 혼자다시보기 } from './authoring-run3-plan.js';
 import { 빨강줄읽기 } from './authoring-proc-rerun.js';
 
 const 케이스 = (tcId: string, 더 = '') => `defineCase({ tcId: '${tcId}', platforms: ['android']${더} }, async ({ app }) => { await app.tap('Start'); });`;
@@ -270,6 +270,15 @@ describe('같이붙이기 — Fail 줄에 그 Fail 시각에 다른 디바이스
     expect(같이붙이기([줄('A-1', 'x'), 줄('A-2', 'x'), 줄('A-3', null)], 판들, 'P1', 실행들).map((x) => x.같이)).toEqual([['g/B.spec.ts'], ['g/C.spec.ts'], undefined]);
     expect(같이붙이기([줄(null, 'x')], new Map([['g/A.spec.ts', [판()]]]), 'P1', 실행들)[0]!.같이).toEqual(['g/B.spec.ts', 'g/C.spec.ts', 'g/D.spec.ts']);
     expect(같이붙이기([줄('A-1', 'x')], new Map(), 'P1', 실행들)).toEqual([줄('A-1', 'x')]);
+  });
+
+  it('완료된 실행은 프로세스를 띄운 때가 아니라 케이스가 실제로 실행된 구간으로 줄여, 준비 중이던 디바이스를 같이 실행했다고 적지 않는다', () => {
+    const 실행 = { 폰: 'P2', 파일들: ['g/B.spec.ts'], 시작: 0, 끝: 900 };
+    실제구간으로(실행, []);
+    expect([실행.시작, 실행.끝]).toEqual([0, 900]);
+    실제구간으로(실행, [판({ 시작: 300, 시간들: [100, 50] }), 판({ 시작: 120, 시간들: [30] })]);
+    expect([실행.시작, 실행.끝]).toEqual([120, 450]);
+    expect(같이붙이기([줄(null, 'x')], new Map([['g/A.spec.ts', [판({ 시간들: [10] })]]]), 'P1', [실행])[0]!.같이).toBeUndefined();
   });
 });
 

@@ -470,7 +470,7 @@ describe('실행 계획 — 나누기 계획 검사 (작성 §3.6 "★ 멀티 �
       expect(await 실행(['계획', 'x'], 트리, { AUTHORING_GATE3_DIR: 트리, AUTHORING_BASE_LIST: join(트리, 'base.z') })).toBe(0);
       const 글 = 찍은.join('\n');
       expect(글).toMatch(/나누기 계획 통과 · 나누기 묶음 경고 3줄/);
-      expect(글).toMatch(/"공지" 다루는 줄 2 · 쓰는 줄 1 · 빼면 가장 큰 묶음 1줄 · 이번에 쓰거나 수정한 줄 가운데 쓰는 줄 X-TP-001/);
+      expect(글).toMatch(/"공지" 다루는 줄 2 · 쓰는 줄 1 · 빼면 가장 큰 묶음 1줄 · 쓰는 줄이 모두 이번에 쓰거나 수정한 줄\(X-TP-001\)이다/);
     } finally {
       console.log = 원래;
       rmSync(트리, { recursive: true, force: true });

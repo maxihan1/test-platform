@@ -10,7 +10,7 @@ import { 사본남기기 } from './authoring-fix-snapshot.js';
 import { 고른폰잡기, 끊겼나, 덤폰놓기, 덤폰잡기, 잡기계속늘리기, 폰목록 } from './authoring-phone-farm.js';
 import { 두대고르기, 묶음으로, 사건적기, 실행차례, 쌍이름, 통들짜기 } from './authoring-phone-plan.js';
 import { type 묶음, 끈묶음적기, 다음기록번호, 묶음계정글, 묶음기록이름 } from './authoring-phone-split.js';
-import { type 띄운실행, 같이붙이기, 한대이유, 혼자다시보기 } from './authoring-run3-plan.js';
+import { type 띄운실행, 같이붙이기, 실제구간으로, 한대이유, 혼자다시보기 } from './authoring-run3-plan.js';
 import { 다름번호들 } from './authoring-run3-stop.js';
 import { 끝머리, 빨강줄적기, 시작케이스, 이번빨강줄들, 준비붙이기 } from './authoring-proc-rerun.js';
 import { 전제칸들 } from './authoring-check-match.js';
@@ -136,10 +136,11 @@ export async function 묶음돌리기(c: 폰계획됨, 고장 = false) {
     const 멈춘폰 = new Set<string>();
     // 디바이스마다 띄운 실행과 시작 · 완료 시각. Fail 줄에 그 시각 다른 디바이스에서 실행하던 파일을 단다. 혼자 다시 실행은 다른 디바이스가 쉬는 동안이라 넣지 않는다 (작성 §3.6 "검증" 2)
     const 실행들: 띄운실행[] = [];
-    const 끝난뒤 = async (폰: string, 이름: string, 파일들: readonly string[], 순서확인 = false) => {
+    const 끝난뒤 = async (폰: string, 이름: string, 파일들: readonly string[], 순서확인 = false, 실행?: 띄운실행) => {
       const 기록파일 = join(결과폴더, `${이름}.json`);
       // 결과 파일이 없어도 끊김은 본다. 디바이스가 빠져 Playwright 가 기록을 못 쓰면 남은 프로시저가 죽은 디바이스에서 상한까지 실행되고 그 묶음이 결과 없는 묶음으로 꺼진다
       const 판들 = existsSync(기록파일) ? 폰기록(결과폴더, 갈래, { test: (n) => n === `${이름}.json` }).판들 : null;
+      if (실행 !== undefined && 판들 !== null) 실제구간으로(실행, [...판들.values()].flat());
       const 목록 = await 폰목록(팜);
       const 쌍 = 폰.split('+');
       // 게임 잡기 30분이 도중에 끝나면 팜이 409 로 거절한다 — 끊김으로 안 보이지만 케이스 탓 빨강이 아니다(BRP #15938 · 33건 중 27건).
@@ -169,9 +170,12 @@ export async function 묶음돌리기(c: 폰계획됨, 고장 = false) {
             if (테스트수정 && !고장) 사본남기기(결과폴더, 트리, c.파일들);
             const 실행: 띄운실행 = { 폰: b.폰, 파일들: c.파일들, 시작: Date.now() };
             실행들.push(실행);
-            await 돌리기(트리, 결과폴더, c.이름, c.파일들, 차례값들(b.폰, c.시작, c.값), 돌림상한(셈.수(c.파일들), pc), 묶음env(b.계정), c.값);
-            실행.끝 = Date.now();
-            await 끝난뒤(b.폰, c.이름, c.파일들);
+            try {
+              await 돌리기(트리, 결과폴더, c.이름, c.파일들, 차례값들(b.폰, c.시작, c.값), 돌림상한(셈.수(c.파일들), pc), 묶음env(b.계정), c.값);
+            } finally {
+              실행.끝 = Date.now();
+            }
+            await 끝난뒤(b.폰, c.이름, c.파일들, false, 실행);
           }
         }
       }),

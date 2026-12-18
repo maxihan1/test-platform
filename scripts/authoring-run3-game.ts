@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 
 import { 다름읽기, 다름파일, 맞대기다름적기 } from './authoring-app-differs.js';
 import { 사라진문구말 } from './authoring-vanishing.js';
-import { Fail찾기, 가이드접두사, 같이말, 이유말, 준비명령꼴 } from './authoring-fail-why.js';
+import { Fail찾기, 가이드접두사, 같이말, 같이찾기, 이유말, 준비명령꼴 } from './authoring-fail-why.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 닿은판정, 디바이스나누기 } from './authoring-device-runs.js';
 import { 보류글들 } from './authoring-held-apply.js';
@@ -195,12 +195,14 @@ function 폰결과(c: 폰계획됨 & 돈묶음 & { 고장: boolean }): number {
   };
   const 수정뒤 = (파일: string) => 대상[파일] ?? 시작;
   // Fail 줄 밑에 이유 · 사진 · 화면 글을 붙인다. 남은 것이 없으면 이제 모아서 수정할 때라 앞 부름에서 난 Fail 에도 붙인다.
-  // 그 케이스의 마지막 Fail 줄에 그때 다른 디바이스에서 실행하던 파일이 있으면 끝에 붙인다 (작성 §3.6 "검증" 2)
-  const 같이 = new Map(빨강줄읽기(결과폴더, 기록).filter((x) => x.오류 !== null).map((x) => [x.tcId === null ? x.파일 : `${x.파일} ${x.tcId}`, x.같이]));
+  // 이유를 가져온 그 실행의 Fail 줄에 그때 다른 디바이스에서 실행하던 파일이 있으면 끝에 붙인다 (작성 §3.6 "검증" 2)
+  const 같이 = 같이찾기(빨강줄읽기(결과폴더, 기록));
   const 밑줄 = (이름: string): string | null => {
     const f = Fail(이름, 남은 === 0 ? 수정뒤 : () => 시작);
-    const 다른 = 같이.get(이름);
-    return f === undefined ? null : `${이유말(갈래, f, 이름.split(' ')[1] ?? null, 트리, 명령)}${다른 === undefined ? '' : ` · ${같이말(다른)}`}`;
+    if (f === undefined) return null;
+    const [파일 = '', tcId = null] = 이름.split(' ');
+    const 다른 = 같이(순서뺀판들.get(파일), f, tcId);
+    return `${이유말(갈래, f, tcId, 트리, 명령)}${다른 === undefined ? '' : ` · ${같이말(다른)}`}`;
   };
   for (const 말 of 판정말들(빨강, 폰차이, 계정차이, (x) => (pc ? 패드자리이름(x) : 폰이름(팜목록, x)), 밑줄)) console.log(말);
   // 최종 확인 상한째에도 그냥 빨강인 케이스는 3번 Fail 제외처럼 더 수정하지 않게 알린다. 다시 볼 것 · 폰 차이는 그 확인이 먼저라 뺀다

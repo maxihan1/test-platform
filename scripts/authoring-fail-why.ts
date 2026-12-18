@@ -108,6 +108,18 @@ export function 이유말(갈래: 갈래, f: Fail판, tcId: string | null, 트�
 export const 같이말 = (파일들: readonly string[]): string => `그때 다른 디바이스에서 실행 중 ${[...파일들.slice(0, 5), ...(파일들.length > 5 ? [`외 ${파일들.length - 5}건`] : [])].join(', ')}`;
 
 /**
+ * Fail찾기가 고른 Fail 이 든 실행의 Fail 줄에서 그때 다른 디바이스에서 실행하던 파일을 찾는다. 파일 · 케이스 이름만으로 찾으면 이유는 이번 실행, 파일은 앞 실행 것이 붙는다.
+ * 고장 내 보기처럼 Fail 줄을 남기지 않은 실행이면 없다
+ */
+export function 같이찾기(줄들: readonly 빨강줄[]): (판들: readonly 돌린판[] | undefined, f: Fail판, tcId: string | null) => string[] | undefined {
+  const 같이 = new Map(줄들.flatMap((x) => (x.같이 === undefined ? [] : [[`${x.기록}\0${x.tcId ?? ''}`, x.같이] as const])));
+  return (판들, f, tcId) => {
+    const 판 = 판들?.find((p) => p === f || p.케이스들?.some((k) => k === f));
+    return 판 === undefined ? undefined : 같이.get(`${판.기록}\0${tcId ?? ''}`);
+  };
+}
+
+/**
  * 뒤에서 실행하는 동안 지금까지 난 Fail — 프로시저가 완료될 때마다 남긴 Fail 누적 줄 가운데 `부터`(뒤에 띄운 때) 뒤에 시작한 실행만 본다. 케이스마다 마지막 줄이 그 케이스의 판정이다.
  * 기다리는 동안 기록을 먼저 보게 한다. 수정은 차수가 완료된 뒤 모아서 한다(authoring-rounds 차수알림). 없으면 null
  */
