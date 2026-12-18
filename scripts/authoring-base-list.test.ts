@@ -53,9 +53,26 @@ describe('바뀐것 — 에이전트가 둔 기준 tests 목록과 견준다', (
     writeFileSync(join(뿌리, 'tests', 'shop', 'helpers', 'cart.helper.ts'), 'export const b = 1;\n');
     writeFileSync(join(뿌리, 'tests', 'shop', '새것.spec.ts'), 'n');
     const 목록 = join(뿌리, 기준목록이름);
-    writeFileSync(목록, 기준에더하기('', 뿌리, ['tests/shop/helpers/login.helper.ts', 'tests/shop/helpers/cart.helper.ts']));
+    writeFileSync(목록, 기준에더하기('', 뿌리, 뿌리, ['tests/shop/helpers/login.helper.ts', 'tests/shop/helpers/cart.helper.ts']) ?? '');
     expect(바뀐것(뿌리, 목록)).toEqual(['tests/shop/새것.spec.ts']);
     writeFileSync(join(뿌리, 'tests', 'shop', 'helpers', 'cart.helper.ts'), 'export const b = 2;\n');
     expect(바뀐것(뿌리, 목록)).toEqual(['tests/shop/helpers/cart.helper.ts', 'tests/shop/새것.spec.ts']);
+  });
+
+  it('[이어서 작성]은 가져오지 않아도 첫 실행이 받은 파일을 그때 글 그대로 기준에 더하고, 그 사이 기준에 들어온 경로는 기준 것을 쓴다', () => {
+    const 자료 = join(뿌리, 'data');
+    mkdirSync(자료);
+    mkdirSync(join(뿌리, 'tests', 'shop', 'helpers'), { recursive: true });
+    writeFileSync(join(뿌리, 'tests', 'shop', 'helpers', 'login.helper.ts'), 'export const a = 1;\n');
+    writeFileSync(join(뿌리, 'tests', 'shop', 'helpers', 'cart.helper.ts'), 'export const b = 1;\n');
+    const 첫 = 기준에더하기('', 뿌리, 자료, ['tests/shop/helpers/login.helper.ts', 'tests/shop/helpers/cart.helper.ts']);
+    writeFileSync(join(뿌리, 'tests', 'shop', 'helpers', 'cart.helper.ts'), 'export const b = 2;\n');
+    const 이어 = 기준에더하기('', 뿌리, 자료, null);
+    expect(이어).toBe(첫);
+    const 목록 = join(뿌리, 기준목록이름);
+    writeFileSync(목록, 이어 ?? '');
+    expect(바뀐것(뿌리, 목록)).toEqual(['tests/shop/helpers/cart.helper.ts']);
+    const 메인줄 = `100644 blob ${'0'.repeat(40)}\ttests/shop/helpers/login.helper.ts`;
+    expect((기준에더하기(`${메인줄}\0`, 뿌리, 자료, null) ?? '').split('\0').filter((x) => x.endsWith('login.helper.ts'))).toEqual([메인줄]);
   });
 });

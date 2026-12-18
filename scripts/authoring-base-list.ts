@@ -4,6 +4,7 @@ import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from '
 import { join } from 'node:path';
 
 import { 친다 } from './authoring-io.js';
+import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
 import { 바뀐파일들 } from './authoring-status.js';
 
 /** 에이전트가 자료 폴더에 두는 기준 목록 — `git ls-tree -r -z <기준> -- tests` 가 낸 글 그대로 */
@@ -45,12 +46,27 @@ export function 기준글묶기(목록글: string, 폴더: string, 배치: (입�
 /** git 의 blob 지문 — 고쳤다 되돌린 파일은 `git diff` 처럼 안 바뀐 것으로 본다 */
 const 지문 = (몸: Buffer) => createHash('sha1').update(`blob ${몸.length}\0`).update(몸).digest('hex');
 
+/** 받은 파일의 기준 줄을 남겨 두는 자료 폴더 파일. [이어서 작성]은 가져오지 않아 첫 실행이 남긴 줄을 다시 더한다 */
+export const 받은기준이름 = 'tests-base-carried.z';
+
 /**
  * 에이전트가 앞 작성에서 가져온 파일(저장소 기준 경로)을 기준 목록에 더한다. 수정하지 않은 채면 이번 작성이 쓴 파일로 세지 않는다.
  * 도우미 가이드 · 목록 검사가 남의 도우미를 이번에 쓴 것으로 막지 않고, 먼저 실행할 파일도 고르지 않게 한다 (작성-운영.md "도우미는 어느 작성이든 앞 작성 것을 받는다")
+ * 경로들이 null 이면(이어받은 폴더라 가져오지 않았다) 첫 실행이 자료 폴더에 남긴 줄, 곧 받을 때 글의 지문을 더한다. 그 사이 기준에 들어온 경로는 기준 것을 쓴다.
+ * 그 줄을 자료 폴더에 못 남기면 null
  */
-export const 기준에더하기 = (목록글: string, 트리: string, 경로들: readonly string[]): string =>
-  목록글 + 경로들.map((길) => `100644 blob ${지문(readFileSync(join(트리, 길)))}\t${길}\0`).join('');
+export function 기준에더하기(목록글: string, 트리: string, 자료: string, 경로들: readonly string[] | null): string | null {
+  const 받은 = 경로들 === null ? (안전히읽기(자료, 받은기준이름, 1_000_000) ?? '') : 경로들.map((길) => `100644 blob ${지문(readFileSync(join(트리, 길)))}\t${길}\0`).join('');
+  if (경로들 !== null) {
+    try {
+      새로쓰기(join(자료, 받은기준이름), 받은);
+    } catch {
+      return null;
+    }
+  }
+  const 있는 = new Set(목록글.split('\0').map((항목) => 항목.slice(항목.indexOf('\t') + 1)));
+  return 목록글 + 받은.split('\0').filter((항목) => 항목.includes('\t') && !있는.has(항목.slice(항목.indexOf('\t') + 1))).map((항목) => `${항목}\0`).join('');
+}
 
 /**
  * 기준 목록과 지금 트리의 tests 를 견줘 고친 · 지운 · 새 파일(저장소 기준 경로). 모드도 견준다 — `git diff` 는 실행 권한만 바꾼 파일도 낸다.
