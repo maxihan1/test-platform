@@ -176,9 +176,10 @@
   flex: none;
 }
 
+/* 숫자가 앉는 점이라 채움색이다 — 표시색(--accent-mark) 위 흰 글자는 본문 기준 4.5 에 못 미친다 (2026-12-18 색 개편) */
 .perf-steps button[aria-current='step'] .perf-dot {
-  background: var(--accent-mark);
-  border-color: var(--accent-mark);
+  background: var(--accent);
+  border-color: var(--accent);
   color: var(--on-accent);
   font-weight: 600;
 }

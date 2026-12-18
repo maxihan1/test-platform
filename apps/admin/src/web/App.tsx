@@ -33,6 +33,7 @@ import { FunQa } from './FunQa.js';
 import { FunQaRun } from './FunQaRun.js';
 import { Guide } from './Guide.js';
 import { Prd } from './Prd.js';
+import { PrdGraph } from './PrdGraph.js';
 import { 기능보나, 판정을만든다 } from './role.js';
 import { route, 갈자리, 돌아갈자리, 집 } from './route.js';
 import { 링크를못보나, 서비스바꾼주소, 설정자리채운주소, 주소의서비스 } from './routeService.js';
@@ -132,6 +133,9 @@ function Screen({
       return 종류키(service?.kind) === 'GAME' ? <FunQa key={prefix} service={prefix} /> : <div className="empty">{t('fun QA 는 게임 애플리케이션에만 있습니다')}</div>;
     case 'funQaRun':
       return 종류키(service?.kind) === 'GAME' ? <FunQaRun key={prefix} service={prefix} 윈도우={service?.gamePlatform === 'windows'} /> : <div className="empty">{t('fun QA 는 게임 애플리케이션에만 있습니다')}</div>;
+    case 'prdGraph':
+      // 애플리케이션마다 새로 그린다 — 앞 애플리케이션에서 펼친 기능 묶음이 남지 않게
+      return <PrdGraph key={prefix} service={prefix} 결과보나={기능보나(user, service?.prefix ?? null, 'runs')} 케이스보나={기능보나(user, service?.prefix ?? null, 'cases')} />;
     case 'prdGuide':
       // 서비스마다 새로 그린다 — 앞 서비스에서 고치던 글이 남으면 다른 서비스의 가이드에 저장된다
       return <Guide key={prefix} service={prefix} 할수={할수} />;

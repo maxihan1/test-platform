@@ -109,8 +109,8 @@ function 그래프({ 점들, t }: { 점들: 안정화응답['trend']; t: 말 }) 
               const 폭 = 휴대폰 ? 40 : 56;
               return (
                 <g key={p.runId}>
-                  <rect x={p.x - 폭 / 2} y={틀.바닥 + 32} width={폭} height={휴대폰 ? 16 : 18} rx={9} fill="var(--accent-soft)" />
-                  <text x={p.x} y={틀.바닥 + (휴대폰 ? 44 : 45)} fill="var(--link)">
+                  <rect x={p.x - 폭 / 2} y={틀.바닥 + 32} width={폭} height={휴대폰 ? 16 : 18} rx={9} fill="var(--warm-soft)" />
+                  <text x={p.x} y={틀.바닥 + (휴대폰 ? 44 : 45)} fill="var(--warm-text)">
                     {글}
                   </text>
                 </g>
@@ -148,7 +148,7 @@ function 그래프({ 점들, t }: { 점들: 안정화응답['trend']; t: 말 }) 
           {t('신규 오류')}
         </span>
         <span>
-          <i style={{ background: 'var(--accent-soft)', border: '1px solid var(--line-2)' }} />
+          <i style={{ background: 'var(--warm-soft)', border: '1px solid var(--line-2)' }} />
           {t('빌드 적용일')}
         </span>
       </div>

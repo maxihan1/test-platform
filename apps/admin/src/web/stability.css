@@ -69,8 +69,8 @@
 }
 
 .stab-chip.new {
-  background: var(--accent-soft);
-  color: var(--link);
+  background: var(--warm-soft);
+  color: var(--warm-text);
 }
 
 .stab-chip.up {
@@ -297,7 +297,7 @@
   word-break: break-all;
 }
 
-/* 줄 제목 링크는 잉크다 — 이름마다 대표색이면 목록 왼쪽에 오렌지 기둥이 선다 (공통/5-화면공통 §8 「대표색」 「링크」) */
+/* 줄 제목 링크는 잉크다 — 이름마다 대표색이면 목록 왼쪽에 대표색 기둥이 선다 (공통/5-화면공통 §8 「대표색」 「링크」) */
 .stab-table td a {
   color: var(--ink);
 }

@@ -161,7 +161,7 @@
 }
 
 .dash-legend .acc {
-  background: var(--accent);
+  background: var(--warm);
 }
 
 /* 판정이 아닌 막대 — 파란 단계 */

@@ -49,6 +49,7 @@ export function 지금자리(name: string, 집: string, 종류?: 'UI' | 'FN' | '
   if (name === 'authoring' || name === 'authoringItem') return '#/authoring';
   if (name === 'prd') return '#/prd';
   if (name === 'prdGuide') return '#/prd/guide';
+  if (name === 'prdGraph') return '#/prd/graph';
   if (name === 'apiDocs') return '#/api/docs';
   if (name === 'scenarios' || name === 'scenarioNew' || name === 'scenarioNewBuild' || name === 'scenario') return '#/scenarios';
   if (name === 'perfScenarios' || name === 'perfScenarioNew' || name === 'perfScenario') return '#/perf/scenarios';
