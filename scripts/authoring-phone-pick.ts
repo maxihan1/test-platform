@@ -54,6 +54,8 @@ function 함수단위(케이스들: readonly (파일글 & { 때: number })[], �
   try {
     // 기준 글은 케이스 폴더의 .ts 만 담는다. 폴더 밖 파일은 함수로보기가 파일 단위로 본다
     const 기준 = 기준글읽기(기준목록, [...바뀐테스트].filter((p) => p.startsWith(`${폴더}/`) && p.endsWith('.ts')).map((p) => `tests/${p}`));
+    // 기준 글을 못 읽으면 시각은 함수 단위 그대로 두고 표본만 파일 단위로 선택한다. 말없이 넘어가면 표본이 왜 커졌는지 모른다
+    if ('까닭' in 기준 && 기준목록 !== undefined && 기준목록 !== '') console.error(`[폰 돌려 보기] 기준 글을 못 읽어 표본을 파일 단위로 선택한다: ${기준.까닭}`);
     return 함수로보기(케이스들, 결과폴더, 바뀐테스트, '까닭' in 기준 ? null : 기준);
   } catch (e) {
     console.error(`[폰 돌려 보기] 케이스가 쓰는 함수를 따라가지 못해 파일 단위로 본다: ${e instanceof Error ? e.message.split('\n')[0] : String(e)}`);
