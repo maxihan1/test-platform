@@ -27,7 +27,8 @@ describe('대시보드 부하 그래프', () => {
     };
     const { container } = render(<성능칸 성능={{ load, pages: null, app: null, game: null }} 종류들={new Set(['SCREEN'])} 실패유형={null} />);
     const 선들 = [...container.querySelectorAll('svg path[fill="none"]')].map((p) => [p.getAttribute('stroke'), p.getAttribute('stroke-dasharray')]);
-    expect(선들).toEqual([['var(--blue-1)', null], ['var(--accent)', '6 4']]);
+    // 점선 아래의 판 색 띠 — 두 선이 같은 자리를 지나도 점선으로 보인다
+    expect(선들).toEqual([['var(--blue-1)', null], ['var(--panel)', null], ['var(--accent)', '6 4']]);
   });
 });
 

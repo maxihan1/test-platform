@@ -392,7 +392,7 @@ describe.each([
     ['--accent-mark', '--panel', 요소],
     ['--accent-mark', '--rail', 요소],
     ['--accent-mark', '--well', 요소],
-    // 남색 사각 위 표시는 Scout 버튼의 레이더다. 안정화 지표의 재발 칩은 테두리만이라 글자가 판 위에 직접 앉는다 (2026-12-18 색 개편)
+    // 남색 사각 위 표시는 Scout 버튼의 레이더다. 안정화 지표의 재발 칩은 바탕이 판 색이라 글자가 늘 판 색 위에 앉는다 (2026-12-18 색 개편)
     ['--on-navy', '--navy', 요소],
     ['--blue-1', '--panel', 본문],
     // 부하 그래프의 95% 응답시간 선(대표색 점선)
@@ -902,11 +902,11 @@ describe('같은 파랑 계열은 모양으로 구분한다 (DESIGN.md 원칙 1 
     return 자리 < 0 ? '' : 글.slice(자리, 글.indexOf('}', 자리));
   };
 
-  it('안정화 지표의 신규 칩은 옅은 대표색 채움이고 재발 칩은 채우지 않고 파란 테두리만 둔다', () => {
+  it('안정화 지표의 신규 칩은 옅은 대표색 채움이고 재발 칩은 판 색 바탕에 파란 테두리만 둔다', () => {
     // 대표색이 파랑이 되면서 둘이 같은 계열이 됐다. 재발을 다시 채우면 신규와 구분이 안 된다
     expect(규칙글('stability.css', '.stab-chip.new')).toMatch(/background:\s*var\(--accent-soft\)/);
     const 재발 = 규칙글('stability.css', '.stab-chip.re');
-    expect(재발).toMatch(/background:\s*transparent/);
+    expect(재발).toMatch(/background:\s*var\(--panel\)/);
     expect(재발).toMatch(/box-shadow:\s*inset 0 0 0 1px var\(--blue-1\)/);
   });
 });
