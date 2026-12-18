@@ -115,12 +115,52 @@ describe('펼쳐읽기 · 묶음 칸', () => {
     expect(펼침.글.join('\n')).toContain('WaveDatas[0].Spawns[0].Count=15');
   });
 
-  it('표가 없으면 묶음 칸은 이름만 보이고 get 을 더 부르지 않는다', async () => {
-    const 읽음: string[] = [];
-    const 펼침 = await 펼쳐읽기(game(읽음), '//*[@id=7]', 'Ghost(Clone)');
-    expect(읽음).toEqual([]);
-    expect(펼침.글.join('\n')).toContain('묶음 TypeData → GhostData_1 (MonsterTypeData)');
+  const 칸경로게임 = (옛SDK = false): { game: Game; 부름: string[] } => {
+    const 칸 = (name: string, type: string, value: unknown) => ({ name, type, value });
+    const 답: Record<string, { name: string; type: string; value: unknown }[]> = {
+      MonsterAI: [칸('TypeData', 'MonsterTypeData', 'GhostData_1 (Game.Configuration.MonsterTypeData)'), 칸('Boss', 'MonsterTypeData', 'BossData (Game.Configuration.MonsterTypeData)'), 칸('Self', 'MonsterAI', 'Ghost(Clone) (Game.MonsterAI)'), 칸('Target', 'PlayerController', 'Hero (Game.PlayerController)'), 칸('Icon', 'Sprite', 'ghost (UnityEngine.Sprite)'), 칸('Speed', 'Single', 3), 칸('Stats', 'StatBlock', 'Game.StatBlock')],
+      'MonsterAI.TypeData': [칸('MaxHP', 'Int32', 30), 칸('Config', 'AttackConfig', 'Game.Configuration.AttackConfig'), 칸('Drops', 'List<DropData>', 'System.Collections.Generic.List`1[Game.DropData]')],
+      'MonsterAI.TypeData.Config': [칸('Range', 'Single', 2.5)],
+      'MonsterAI.TypeData.Drops[0]': [칸('Weight', 'Single', 0.5)],
+      'MonsterAI.Boss': [칸('MaxHP', 'Int32', 900)],
+      'MonsterAI.Stats': [칸('Armor', 'Int32', 4)],
+    };
+    const 값: Record<string, unknown> = { 'MonsterAI.TypeData.Drops.Count': 1, 'MonsterAI.TypeData.Drops[0]': 'Drop_1 (Game.DropData)', 'MonsterAI.Target.gameObject': 'Hero (UnityEngine.GameObject)' };
+    const 부름: string[] = [];
+    const game = {
+      components: async () => [{ name: 'MonsterAI', type: 'Game.MonsterAI' }],
+      members: async (_주소: string, c: string) => {
+        부름.push(c);
+        if (옛SDK && c !== 'MonsterAI') throw new Error('컴포넌트가 없습니다 — 이 게임의 SDK 는 칸 펼치기(members 컴포넌트.칸)를 못 합니다. Unity SDK 0.14.0 · Godot SDK 0.2.0 이상으로 올립니다');
+        return { fields: 답[c] ?? [], properties: [], methods: [] };
+      },
+      get: async (_주소: string, 칸이름: string) => {
+        if (!(칸이름 in 값)) throw new Error(`${칸이름} 칸이 없습니다`);
+        return 값[칸이름];
+      },
+    } as unknown as Game;
+    return { game, 부름 };
+  };
+
+  it('표가 없는 빌드(IL2CPP)는 묶음 칸 · 목록 원소 안을 members 칸 경로로 펼친다. 다른 장면 오브젝트의 컴포넌트(gameObject 가 읽히는 것)는 살아 있는 값이라 안 펼친다', async () => {
+    const g = 칸경로게임();
+    const 펼침 = await 펼쳐읽기(g.game, '//*[@id=7]', 'Ghost(Clone)');
+    expect(펼침.값).toMatchObject({ 'MonsterAI.Speed': 3, 'MonsterAI.TypeData.MaxHP': 30, 'MonsterAI.TypeData.Config.Range': 2.5, 'MonsterAI.TypeData.Drops[0].Weight': 0.5, 'MonsterAI.Boss.MaxHP': 900 });
+    expect(g.부름).toEqual(['MonsterAI', 'MonsterAI.TypeData', 'MonsterAI.TypeData.Config', 'MonsterAI.TypeData.Drops[0]', 'MonsterAI.Boss', 'MonsterAI.Stats']);
+    expect(펼침.글.join('\n')).toContain('Stats.Armor=4');
+    expect(펼침.글.join('\n')).toContain('TypeData.Config.Range=2.5');
     expect(펼침.칸없음).toBe(false);
+  });
+
+  it('표가 있는 빌드(Mono)는 칸 경로로 펼치지 않고, 옛 SDK 는 이유만 남기고 그 오브젝트에서 더 부르지 않는다', async () => {
+    const 표있음 = 칸경로게임();
+    await 펼쳐읽기(표있음.game, '//*[@id=7]', 'Ghost(Clone)', 종류표만들기('Other x:int\n'));
+    expect(표있음.부름).toEqual(['MonsterAI']);
+    const 옛 = 칸경로게임(true);
+    const 펼침 = await 펼쳐읽기(옛.game, '//*[@id=7]', 'Ghost(Clone)');
+    expect(옛.부름).toEqual(['MonsterAI', 'MonsterAI.TypeData']);
+    expect(펼침.목록칸).toEqual([expect.stringMatching(/^MonsterAI\.TypeData — .*SDK 0\.14\.0/)]);
+    expect(펼침.값).toMatchObject({ 'MonsterAI.Speed': 3 });
   });
 
   it('게임 부품에 볼 칸이 하나도 없을 때만 칸없음이다 — 값을 못 읽은 네트워크 값은 칸이 있다', async () => {

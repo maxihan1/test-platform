@@ -12,12 +12,12 @@ const 처음 = (들: readonly string[]): string => `${들.slice(0, 10).join(' ·
 
 export interface 학습검사 { 연결안함: string[]; 연결다름: string[]; 규칙빠짐: string[]; 작전표어긋남: string[] | null }
 
-/** 입력 `규칙커버 { "<RULE 줄 키>": "<시뮬 어디에 넣었나, 또는 왜 작전에 필요 없나>" }` 에 없거나 빈 글인 RULE 줄 키 — 뒤집힌 줄 · 다른 곳 줄은 대상이 아니다 */
-export function 규칙빠짐(입력: Record<string, unknown>, 줄들: readonly Pick<지도줄, 'kind' | 'key' | 'learned'>[]): string[] {
+/** 입력 `규칙커버 { "<RULE 줄 키>": "<시뮬 어디에 넣었나, 또는 왜 작전에 필요 없나>" }` 에 없거나 빈 글인 RULE 줄 키 — 뒤집힌 줄 · 다른 곳 줄은 대상이 아니다. fun QA 설계 검사는 규칙성 종류를 더 넘긴다 */
+export function 규칙빠짐(입력: Record<string, unknown>, 줄들: readonly Pick<지도줄, 'kind' | 'key' | 'learned'>[], 종류들: ReadonlySet<string> = new Set(['RULE'])): string[] {
   const 커버 = 객체(입력.규칙커버);
   return 줄들
     .filter((x) => {
-      if (x.kind !== 'RULE' || x.learned === null || x.learned.belief === 'OVERTURNED') return false;
+      if (!종류들.has(x.kind) || x.learned === null || x.learned.belief === 'OVERTURNED') return false;
       const 곳 = 객체(x.learned.data).곳;
       return 곳 === undefined || 곳 === 입력.곳;
     })
