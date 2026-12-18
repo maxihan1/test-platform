@@ -170,6 +170,19 @@ describe('공개API401줄들 — 기획서가 토큰 없이 부른다고 적은 
       ]),
     ).toEqual(['API GET /api/v1/statuses/{id} 401 (MDI-REQ-199)', 'API GET /api/v1/accounts/{account_id} 401 (MDI-REQ-200)']);
   });
+
+  it('토큰 없이 부르면 거절 · 오류라고 적은 문장은 공개로 보지 않는다. 그 API 의 401 케이스는 써야 한다', () => {
+    expect(
+      공개API401줄들([
+        { 번호: 'MDI-REQ-301', 문장: 'POST /api/v1/statuses 를 토큰 없이 부르면 거절한다' },
+        { 번호: 'MDI-REQ-302', 문장: 'DELETE /api/v1/statuses/{id} 를 토큰 없이 부르면 Unauthorized 오류를 돌려준다' },
+        { 번호: 'MDI-REQ-303', 문장: 'GET /api/v1/notifications 는 토큰 없이 부를 수 없다' },
+        { 번호: 'API POST /api/v1/statuses 401', 문장: 'POST /api/v1/statuses 가 401 로 응답한다' },
+        { 번호: 'API DELETE /api/v1/statuses/{id} 401', 문장: 'DELETE /api/v1/statuses/{id} 가 401 로 응답한다' },
+        { 번호: 'API GET /api/v1/notifications 401', 문장: 'GET /api/v1/notifications 가 401 로 응답한다' },
+      ]),
+    ).toEqual([]);
+  });
 });
 
 describe('바뀐 API 만 다시 작성', () => {

@@ -215,12 +215,14 @@ export function API원장항목(문서: unknown, 고른?: readonly { method: str
 }
 
 const 경로맞춤 = (p: string) => p.replace(/\?.*$/, '').replace(/[.,]+$/, '').replace(/\{[^}]*\}/g, '{}');
+// 토큰 없이 부르면 막는다고 적은 문장은 공개가 아니다. 공개로 잘못 보면 써야 할 401 케이스를 제외하라고 알린다
+const 막는말 = /토큰 없이[^.]*(401|403|422|거절|거부|오류|에러|실패|불가|수 없|못 |안 된|unauthorized|forbidden)/i;
 const 부른API = (글: string) => [...글.matchAll(/\b(GET|POST|PUT|PATCH|DELETE) (\/[^\s,()·가-힣]+)/g)].map((m) => `${m[1]!} ${경로맞춤(m[2]!)}`);
 
 /**
  * 기획서가 토큰 없이 부를 수 있다고 적은 API 의 `API … 401` 줄 — `<줄> (<그렇게 적은 기획서 번호>)`. 그 401 은 만들 수 없는 응답이다(tpx-cases references/api.md).
  * MDI 는 이 13곳에 401 을 기대해 모두 Fail 했다(2026-12-17 측정 C13). 원장 사본 하나에 기획서 줄과 API 줄이 같이 있다.
- * 문장에 "토큰 없이"가 있고 그 뒤 같은 문장에 401 · 403 · 422 가 없으면 그 문장의 API 를 공개로 본다. 다른 항목이 같은 API 를 401 과 같이 적었으면 뺀다.
+ * 문장에 "토큰 없이"가 있고 그 뒤 같은 문장에 401 · 403 · 422 나 거절 · 오류 · "수 없" 같은 막는 말이 없으면 그 문장의 API 를 공개로 본다. 다른 항목이 같은 API 를 401 과 같이 적었으면 뺀다.
  * 글자로만 찾아 다른 말로 쓴 기획서는 놓친다 — 그래서 막지 않고 알린다
  */
 export function 공개API401줄들(원장: readonly Pick<원장항목, '번호' | '문장'>[]): string[] {
@@ -228,7 +230,7 @@ export function 공개API401줄들(원장: readonly Pick<원장항목, '번호' 
   const 적은401 = new Set<string>();
   for (const { 번호, 문장 } of 원장) {
     if (번호.startsWith('API ') || 문장 === undefined) continue;
-    if (/토큰 없이/.test(문장) && !/토큰 없이[^.]*(401|403|422)/.test(문장)) for (const k of 부른API(문장)) if (!공개.has(k)) 공개.set(k, 번호);
+    if (/토큰 없이/.test(문장) && !막는말.test(문장)) for (const k of 부른API(문장)) if (!공개.has(k)) 공개.set(k, 번호);
     if (/\b401\b/.test(문장)) for (const k of 부른API(문장)) 적은401.add(k);
   }
   return 원장.flatMap(({ 번호 }) => {
