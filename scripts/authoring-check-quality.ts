@@ -2,9 +2,9 @@
 // 순수 검사는 authoring-check-proc.ts · -smell.ts · -smell-kind.ts 에 있고 여기는 파일 읽기 · 종류 가르기 · 막음 / 경고 정하기만 한다
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 
-import { 기준글이름 } from './authoring-base-list.js';
+import { 기준글읽기 } from './authoring-base-text.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 게임자료환경 } from './authoring-check-game.js';
 import { 웹자료환경 } from './authoring-check-web-prep.js';
@@ -43,36 +43,6 @@ export function 서비스종류읽기(env: NodeJS.ProcessEnv): 서비스종류 {
   if (env[앱자료환경]) return '앱';
   if (env[API자료환경]) return 'API';
   return (env.PLATFORM_API_AUTHS ?? '').trim() !== '' ? 'API' : '웹';
-}
-
-/**
- * 기준 글을 에이전트가 기준 목록 옆에 둔 기준 글 파일에서 읽는다. 목록에 없는 파일은 새 파일이라 뺀다.
- * 작성 트리에는 .git 이 없어 git 으로는 못 읽는다(authoring-base-list.ts 기준글묶기). 하나라도 못 읽으면 이유를 돌려주고 부르는 쪽이 경고 머리에 싣는다
- */
-export function 기준글읽기(기준목록: string | undefined, 경로들: readonly string[]): Map<string, string> | { 까닭: string } {
-  if (기준목록 === undefined || 기준목록 === '') return { 까닭: '기준 목록 파일이 없다' };
-  let 목록글: string;
-  try {
-    목록글 = readFileSync(기준목록, 'utf8');
-  } catch (e) {
-    return { 까닭: `기준 목록을 못 읽었다: ${e instanceof Error ? e.message : String(e)}` };
-  }
-  const 목록경로 = new Set(목록글.split('\0').map((항목) => 항목.slice(항목.indexOf('\t') + 1)));
-  const 볼 = 경로들.filter((p) => 목록경로.has(p));
-  if (볼.length === 0) return new Map();
-  let 묶음: Record<string, string | undefined>;
-  try {
-    묶음 = JSON.parse(readFileSync(join(dirname(기준목록), 기준글이름), 'utf8')) as Record<string, string | undefined>;
-  } catch (e) {
-    return { 까닭: `기준 글 파일을 못 읽었다: ${e instanceof Error ? e.message : String(e)}` };
-  }
-  const 글들 = new Map<string, string>();
-  for (const 경로 of 볼) {
-    const 글 = 묶음[경로];
-    if (typeof 글 !== 'string') return { 까닭: `기준 글 파일에 ${경로}이 없다` };
-    글들.set(경로, 글);
-  }
-  return 글들;
 }
 
 const 폴더파일들 = (트리: string, 폴더: string): string[] =>

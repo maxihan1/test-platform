@@ -80,7 +80,8 @@ import { 근거기록자리, 근거넘기기, 근거이어받기알림, 이번�
 import { 새로쓰기, 원장과남은번호 } from './authoring-ledger-io.js';
 import { 다시쓸읽기, 준비다시읽기 } from './authoring-continue.js';
 import { 디바이스작성인가 } from './authoring-device-runs.js';
-import { 기준글묶기, 기준글이름, 기준목록이름, 기준에더하기 } from './authoring-base-list.js';
+import { 기준글묶기, 기준목록이름, 기준에더하기, 받은기준글 } from './authoring-base-list.js';
+import { 기준글이름 } from './authoring-base-text.js';
 import { 고친테스트파일들, 고치기전후 } from './authoring-fix-measure.js';
 import { API떼기, API반영줄, API원장항목, API점검, API환경, 판파일쓰기 } from './authoring-api.js';
 import { 화면지도준비 } from './authoring-covered.js';
@@ -354,7 +355,9 @@ async function 사본에서(
   const 기준목록글 = 기준목록.ok ? 기준에더하기(기준목록.낸것, 자리.트리, 자리.자료, 방.이어하기 === undefined ? (받은도우미?.가져온 ?? []).map((n) => `tests/${케이스자리}/helpers/${n}`) : null) : null;
   if (기준목록글 === null || !새로쓰기(join(자리.자료, 기준목록이름), 기준목록글)) return void (await 손.끝내기({ status: 'FAILED', error: `기준 tests 목록을 자료 폴더에 못 썼다${기준목록.ok ? '' : ` — ${기준목록.까닭}`}` }));
   // 빠른 검사가 기준 글(키 목록 막음 · 옛 문구 빼기)을 읽게 케이스 폴더의 기준 글도 둔다. 못 두면 그 검사만 경고로 내려가고 작성은 간다(검사 경고 머리에 이유가 실린다)
-  const 기준글 = 기준글묶기(기준목록.낸것, 케이스자리, (입력) => 친다('git', ['cat-file', '--batch'], 자리.트리, 입력, 120_000, { env: 사본환경(자리) }));
+  // 받은 도우미는 기준 SHA 에 없어 따로 더한다. 빠지면 그 도우미를 수정했을 때 기준 글을 통째로 못 읽는다
+  const 읽은기준글 = 기준글묶기(기준목록.낸것, 케이스자리, (입력) => 친다('git', ['cat-file', '--batch'], 자리.트리, 입력, 120_000, { env: 사본환경(자리) }));
+  const 기준글 = '까닭' in 읽은기준글 ? 읽은기준글 : { ...읽은기준글, ...받은기준글(기준목록글, 기준목록.낸것, 자리.트리, 케이스자리, 자리.자료) };
   if ('까닭' in 기준글 || !새로쓰기(join(자리.자료, 기준글이름), JSON.stringify(기준글))) console.error(`[작성] ${것.id}번 — 기준 글을 자료 폴더에 못 썼다(작성은 간다)${'까닭' in 기준글 ? `: ${기준글.까닭}` : ''}`);
   // 역방향은 기준 SHA 의 파일로 화면 ↔ 케이스 지도(바뀐 화면 케이스 — PRD-F6-04)를, 화면만은 테스트가 이미 확인한 화면도 센다. 화면만이 못 세면 테스트가 있는 화면을 또 쓰므로 실패, 대조는 바뀐 화면 케이스를 못 볼 뿐이다 (§3.6)
   const 화면지도 = 것.target === undefined ? null : 화면지도준비({ 깃, 기준, 서비스, 폴더: 케이스자리, 자료폴더: 자리.자료, 화면만: 화면만인가(것, 자료들), 건너뛸: 것.target.skipScreens });

@@ -5,6 +5,8 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { 기준목록이름 } from './authoring-base-list.js';
+import { 기준글이름 } from './authoring-base-text.js';
 import { 기록남기며비우기, 끝검사줄들 } from './authoring-gate3.js';
 import { 빨강줄읽기 } from './authoring-proc-rerun.js';
 import { 앱줄주소, 앱케이스말, 잡은폰, 폰끝검사, 폰실행, 폰판정들 } from './authoring-run3-game.js';
@@ -24,6 +26,20 @@ const 결과 = (파일들: Record<string, string>, startTime: string) =>
   });
 
 const 판 = (시작: number, 상태: string) => ({ 기록: 'gate3-game-1.json', 시작, 느림: false, 끝: false, 상태들: [상태], 시간들: [30_000], 오류: 상태 === 'unexpected' ? '골드가 0 이다' : null });
+
+/** 로그인 도우미. 테스트마다 로그아웃이 누르는 글자만 변경한다 */
+const 로그인도우미 = (로그아웃: string) =>
+  `type 게임 = { click(이름: string): Promise<void> };\nexport async function 로그인(game: 게임) { await game.click('로그인'); }\nexport async function 로그아웃(game: 게임) { await game.click('${로그아웃}'); }\n`;
+const 함수케이스 = (id: string, 함수: string) => `import { ${함수} } from './helpers/login.js';\n${게임케이스.replace('G-FN-001', id).replace("game.click('Start')", `${함수}(game)`)}`;
+
+/** 에이전트가 자료 폴더에 두는 기준 목록과 기준 글. 경로는 저장소 기준이다 */
+function 기준두기(트리: string, 글들: Record<string, string>): string {
+  const 자료 = join(트리, '자료');
+  mkdirSync(자료);
+  writeFileSync(join(자료, 기준목록이름), Object.keys(글들).map((p) => `100644 blob 0\t${p}`).join('\0'));
+  writeFileSync(join(자료, 기준글이름), JSON.stringify(글들));
+  return join(자료, 기준목록이름);
+}
 
 let 자리들: string[] = [];
 afterEach(() => {
@@ -177,7 +193,7 @@ describe('폰끝검사 · 끝검사줄들 — 게임 · 앱 케이스는 웹 경
     const { 트리, 결과폴더 } = 트리만들기();
     const 자리 = (이름: string) => join(트리, 'tests', 'g', 이름);
     mkdirSync(자리('helpers'));
-    const 도우미케이스 = (id: string) => `import { 로그인 } from './helpers/login.js';\n${게임케이스.replace('G-FN-001', id)}`;
+    const 도우미케이스 = (id: string) => `import { 로그인 } from './helpers/login.js';\n${게임케이스.replace('G-FN-001', id).replace("game.click('Start')", 'game.click(String(로그인))')}`;
     for (const id of ['G-FN-001', 'G-FN-003']) writeFileSync(자리(`${id}.spec.ts`), 도우미케이스(id));
     writeFileSync(자리('helpers/login.ts'), 'export const 로그인 = 1;');
     const 쓴때 = new Date('2030-01-01T00:00:00.000Z');
@@ -189,6 +205,57 @@ describe('폰끝검사 · 끝검사줄들 — 게임 · 앱 케이스는 웹 경
     writeFileSync(자리('helpers/login.ts'), 'export const 로그인 = 2;');
     utimesSync(자리('helpers/login.ts'), 고친때, 고친때);
     expect(폰끝검사(결과폴더, 트리, 'g', 바뀐, '앱')).toEqual(['**⚠️ 폰에서 돌려 보지 않은 앱 케이스 2개 / 이번에 닿은 2개** — 정식 실행에서 처음 돈다 · g/G-FN-001.spec.ts · g/G-FN-003.spec.ts']);
+  });
+
+  it('앱은 도우미의 주석만 수정하면 다시 보지 않고, 함수를 수정하면 그 함수를 쓰는 케이스만 다시 본다', () => {
+    const { 트리, 결과폴더 } = 트리만들기();
+    const 자리 = (이름: string) => join(트리, 'tests', 'g', 이름);
+    mkdirSync(자리('helpers'));
+    for (const [id, 함수] of [['G-FN-001', '로그인'], ['G-FN-003', '로그아웃']] as const) writeFileSync(자리(`${id}.spec.ts`), 함수케이스(id, 함수));
+    writeFileSync(자리('helpers/login.ts'), 로그인도우미('로그아웃'));
+    const 쓴때 = new Date('2030-01-01T00:00:00.000Z');
+    const 고친때 = new Date('2030-01-03T00:00:00.000Z');
+    for (const 이름 of ['G-FN-001.spec.ts', 'G-FN-003.spec.ts', 'helpers/login.ts']) utimesSync(자리(이름), 쓴때, 쓴때);
+    const 바뀐 = ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-003.spec.ts', 'tests/g/helpers/login.ts'];
+    writeFileSync(join(결과폴더, 'gate3-app-1.json'), 결과({ 'g/G-FN-001.spec.ts': 'expected', 'g/G-FN-003.spec.ts': 'expected' }, '2030-01-02T00:00:00.000Z'));
+    expect(폰끝검사(결과폴더, 트리, 'g', 바뀐, '앱')).toEqual([]);
+    writeFileSync(자리('helpers/login.ts'), `// 로그인 · 로그아웃 단추를 누른다\n${로그인도우미('로그아웃')}`);
+    utimesSync(자리('helpers/login.ts'), 고친때, 고친때);
+    expect(폰끝검사(결과폴더, 트리, 'g', 바뀐, '앱')).toEqual([]);
+    writeFileSync(자리('helpers/login.ts'), 로그인도우미('나가기'));
+    utimesSync(자리('helpers/login.ts'), 고친때, 고친때);
+    expect(폰끝검사(결과폴더, 트리, 'g', 바뀐, '앱')).toEqual(['**⚠️ 폰에서 돌려 보지 않은 앱 케이스 1개 / 이번에 닿은 2개** — 정식 실행에서 처음 돈다 · g/G-FN-003.spec.ts']);
+  });
+
+  it('앱에서 앞서 Fail 이던 케이스는 지금처럼 쓰는 파일이 바뀌면 다시 보고, Pass 이던 케이스는 쓰는 함수가 그대로면 다시 보지 않는다', () => {
+    const { 트리, 결과폴더 } = 트리만들기();
+    const 자리 = (이름: string) => join(트리, 'tests', 'g', 이름);
+    mkdirSync(자리('helpers'));
+    for (const [id, 함수] of [['G-FN-001', '로그인'], ['G-FN-003', '로그아웃']] as const) writeFileSync(자리(`${id}.spec.ts`), 함수케이스(id, 함수));
+    writeFileSync(자리('helpers/login.ts'), 로그인도우미('로그아웃'));
+    const 쓴때 = new Date('2030-01-01T00:00:00.000Z');
+    const 고친때 = new Date('2030-01-03T00:00:00.000Z');
+    for (const 이름 of ['G-FN-001.spec.ts', 'G-FN-003.spec.ts', 'helpers/login.ts']) utimesSync(자리(이름), 쓴때, 쓴때);
+    const 바뀐 = ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-003.spec.ts', 'tests/g/helpers/login.ts'];
+    writeFileSync(join(결과폴더, 'gate3-app-1.json'), 결과({ 'g/G-FN-001.spec.ts': 'expected', 'g/G-FN-003.spec.ts': 'unexpected' }, '2030-01-02T00:00:00.000Z'));
+    expect(폰끝검사(결과폴더, 트리, 'g', 바뀐, '앱')).toEqual(['⚠️ 폰에서 빨간 앱 케이스 1개 — g/G-FN-003.spec.ts']);
+    writeFileSync(자리('helpers/login.ts'), `${로그인도우미('로그아웃')}export const 기다림 = 3_000;\n`);
+    utimesSync(자리('helpers/login.ts'), 고친때, 고친때);
+    expect(폰끝검사(결과폴더, 트리, 'g', 바뀐, '앱')).toEqual(['**⚠️ 폰에서 돌려 보지 않은 앱 케이스 1개 / 이번에 닿은 2개** — 정식 실행에서 처음 돈다 · g/G-FN-003.spec.ts']);
+  });
+
+  it('기준 글이 있으면 기존 케이스 표본은 기준과 달라진 함수를 쓰는 케이스에서만 선택하고, 그 함수를 안 쓰는 기존 케이스는 표본 수에도 안 센다', () => {
+    for (const 갈래 of ['앱', '게임'] as const) {
+      const { 트리, 결과폴더 } = 트리만들기();
+      const 자리 = (이름: string) => join(트리, 'tests', 'g', 이름);
+      mkdirSync(자리('helpers'));
+      for (const [id, 함수] of [['G-FN-001', '로그인'], ['G-FN-003', '로그아웃'], ['G-FN-004', '로그인']] as const) writeFileSync(자리(`${id}.spec.ts`), 함수케이스(id, 함수));
+      writeFileSync(자리('helpers/login.ts'), 로그인도우미('나가기'));
+      const 기준목록 = 기준두기(트리, { 'tests/g/helpers/login.ts': 로그인도우미('로그아웃') });
+      expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/helpers/login.ts'], 갈래, false, 기준목록)).toEqual([
+        `**⚠️ 폰에서 돌려 보지 않은 ${갈래} 케이스 1개 / 이번에 닿은 1개** — 정식 실행에서 처음 돈다 · g/G-FN-003.spec.ts`,
+      ]);
+    }
   });
 
   it('held 줄만 단 케이스는 다시 돌릴 것이 아니고 빨강으로도 안 센다 — kit 이 건너뛰니 작성 판정은 Pass 다', () => {

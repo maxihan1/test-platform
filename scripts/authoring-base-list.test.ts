@@ -6,7 +6,8 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { 기준목록이름, 기준에더하기, 바뀐것 } from './authoring-base-list.js';
+import { 기준목록이름, 기준에더하기, 바뀐것, 받은기준글 } from './authoring-base-list.js';
+import { 기준글이름 } from './authoring-base-text.js';
 
 let 뿌리 = '';
 beforeEach(() => {
@@ -74,5 +75,20 @@ describe('바뀐것 — 에이전트가 둔 기준 tests 목록과 견준다', (
     expect(바뀐것(뿌리, 목록)).toEqual(['tests/shop/helpers/cart.helper.ts']);
     const 메인줄 = `100644 blob ${'0'.repeat(40)}\ttests/shop/helpers/login.helper.ts`;
     expect((기준에더하기(`${메인줄}\0`, 뿌리, 자료, null) ?? '').split('\0').filter((x) => x.endsWith('login.helper.ts'))).toEqual([메인줄]);
+  });
+
+  it('받은 파일의 기준 글은 받을 때 글이고, [이어서 작성] 전에 이미 수정했으면 앞 실행이 남긴 기준 글을 쓴다. 기준에 있는 경로는 넣지 않는다', () => {
+    const 자료 = join(뿌리, 'data');
+    mkdirSync(자료);
+    const 도우미 = join(뿌리, 'tests', 'shop', 'helpers');
+    mkdirSync(도우미, { recursive: true });
+    writeFileSync(join(도우미, 'login.helper.ts'), 'export const a = 1;\n');
+    writeFileSync(join(도우미, 'cart.helper.ts'), 'export const b = 1;\n');
+    const 원목록 = `100644 blob ${'0'.repeat(40)}\ttests/shop/helpers/cart.helper.ts\0`;
+    const 첫 = 받은기준글(기준에더하기(원목록, 뿌리, 자료, ['tests/shop/helpers/login.helper.ts', 'tests/shop/helpers/cart.helper.ts']) ?? '', 원목록, 뿌리, 'shop', 자료);
+    expect(첫).toEqual({ 'tests/shop/helpers/login.helper.ts': 'export const a = 1;\n' });
+    writeFileSync(join(자료, 기준글이름), JSON.stringify(첫));
+    writeFileSync(join(도우미, 'login.helper.ts'), 'export const a = 2;\n');
+    expect(받은기준글(기준에더하기(원목록, 뿌리, 자료, null) ?? '', 원목록, 뿌리, 'shop', 자료)).toEqual(첫);
   });
 });

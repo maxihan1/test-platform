@@ -3,15 +3,13 @@ import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { 기준글이름 } from './authoring-base-text.js';
 import { 친다 } from './authoring-io.js';
 import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
 import { 바뀐파일들 } from './authoring-status.js';
 
 /** 에이전트가 자료 폴더에 두는 기준 목록 — `git ls-tree -r -z <기준> -- tests` 가 낸 글 그대로 */
 export const 기준목록이름 = 'tests-base.z';
-
-/** 에이전트가 기준 목록 옆에 두는 기준 글 — 케이스 폴더 .ts 파일의 경로 → 기준 SHA 의 글(JSON) */
-export const 기준글이름 = 'tests-base-text.json';
 
 /**
  * 기준 목록에서 tests/<폴더>/ 의 .ts 글을 모은다. 작성 트리에는 .git 이 없고 자식은 bare git 을 못 읽어
@@ -66,6 +64,32 @@ export function 기준에더하기(목록글: string, 트리: string, 자료: st
   }
   const 있는 = new Set(목록글.split('\0').map((항목) => 항목.slice(항목.indexOf('\t') + 1)));
   return 목록글 + 받은.split('\0').filter((항목) => 항목.includes('\t') && !있는.has(항목.slice(항목.indexOf('\t') + 1))).map((항목) => `${항목}\0`).join('');
+}
+
+/**
+ * 받은 파일(`기준에더하기` 가 더한 줄)의 기준 글. 기준 SHA 에 없는 글이라 `기준글묶기` 가 못 읽는다.
+ * 지금 트리 파일의 지문이 그 줄과 같으면 그 글이고, 다르면([이어서 작성] 전에 이미 수정한 파일) 앞 실행이 자료 폴더에 남긴 기준 글에서 가져온다.
+ * 빠지면 받은 도우미를 수정했을 때 빠른 검사와 디바이스 실행 표본이 기준 글을 통째로 못 읽는다
+ */
+export function 받은기준글(목록글: string, 원목록글: string, 트리: string, 폴더: string, 자료: string): Record<string, string> {
+  const 원 = new Set(원목록글.split('\0').map((항목) => 항목.slice(항목.indexOf('\t') + 1)));
+  let 앞글: Record<string, unknown> = {};
+  try {
+    앞글 = JSON.parse(안전히읽기(자료, 기준글이름, 200_000_000) ?? '{}') as Record<string, unknown>;
+  } catch {
+    // 앞 실행이 남긴 글을 못 읽으면 이미 수정한 받은 파일만 기준 글 없이 간다(읽는 쪽이 이유를 찍는다)
+  }
+  const 글들: Record<string, string> = {};
+  for (const 항목 of 목록글.split('\0')) {
+    const 탭 = 항목.indexOf('\t');
+    const 경로 = 항목.slice(탭 + 1);
+    if (탭 < 0 || 원.has(경로) || !경로.startsWith(`tests/${폴더}/`) || !경로.endsWith('.ts')) continue;
+    const 몸 = existsSync(join(트리, 경로)) ? readFileSync(join(트리, 경로)) : null;
+    const 앞 = 앞글[경로];
+    if (몸 !== null && 지문(몸) === 항목.slice(0, 탭).split(' ')[2]) 글들[경로] = 몸.toString('utf8');
+    else if (typeof 앞 === 'string') 글들[경로] = 앞;
+  }
+  return 글들;
 }
 
 /**

@@ -6,8 +6,9 @@ import { join } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { 기준글묶기, 기준글이름, 기준목록이름 } from './authoring-base-list.js';
-import { 기준글읽기, 서비스종류읽기, 자료폴더환경, 품질검사들 } from './authoring-check-quality.js';
+import { 기준글묶기, 기준목록이름 } from './authoring-base-list.js';
+import { 기준글이름, 기준글읽기 } from './authoring-base-text.js';
+import { 서비스종류읽기, 자료폴더환경, 품질검사들 } from './authoring-check-quality.js';
 
 const 밖 = mkdtempSync(join(tmpdir(), 'authoring-quality-'));
 afterAll(() => rmSync(밖, { recursive: true, force: true }));
