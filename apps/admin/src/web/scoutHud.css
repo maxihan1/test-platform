@@ -21,6 +21,11 @@ body:has(.rows-scroll .decide > footer) .scout:not(.left) {
   --hud-floor: 88px;
 }
 
+/* 진행 알약도 떠 있으면 본문 아래 여백이 16px 에서 64px 로 늘어(runPill.css) [적용]이 48px 올라온다. 버튼도 그만큼 더 비킨다 */
+body:has(.rows-scroll .decide > footer):has(.run-pill) .scout:not(.left) {
+  --hud-floor: 136px;
+}
+
 /* 버튼 — 어두운 사각 안에 밝은 파랑 레이더. 바탕 --navy 는 두 벌 모두 남색이라 어두운 화면에서도 어두운 사각이다 */
 .scout-hud {
   position: fixed;
@@ -231,6 +236,16 @@ body:has(.rows-scroll .decide > footer) .scout:not(.left) {
 
   .main:has(.rows-scroll .decide > footer) {
     padding-bottom: 72px;
+  }
+
+  /* 진행 알약도 떠 있으면 알약 위로 비킨다. 위 규칙이 알약 규칙보다 우선해서 버튼이 폭을 다 쓰는 알약을 가렸다.
+     버튼이 56px 올라간 만큼 본문 끝도 더 띄운다 */
+  body:has(.rows-scroll .decide > footer):has(.run-pill) .scout:not(.left) {
+    --hud-floor: calc(var(--ph-tabs) + 72px);
+  }
+
+  body:has(.run-pill) .main:has(.rows-scroll .decide > footer) {
+    padding-bottom: 128px;
   }
 
   .scout-win,
