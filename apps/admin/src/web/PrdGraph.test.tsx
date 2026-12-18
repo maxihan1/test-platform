@@ -204,6 +204,53 @@ describe('기능 그래프', () => {
     }
   });
 
+  it('키보드 초점이 요구사항 · 케이스 고리에 와도 이어진 것을 강조한다', async () => {
+    render(<PrdGraph service="MKT" />);
+    fireEvent.click(await 묶음('회원가입', 2));
+    // 초점과 마우스 가리킴은 고리(a)에 온다 — data-id 는 그 안쪽 g 에 있다
+    fireEvent.pointerOver(마디('#/prd/MKT-REQ-032')!.parentElement!);
+    expect([...document.querySelectorAll('.pg-node.on')].map((el) => el.getAttribute('data-id'))).toEqual(['app', 'f:회원가입', 'MKT-REQ-032']);
+  });
+
+  it('사람이 확대해 둔 화면은 케이스 이름이 늦게 와도 옮기지 않는다', async () => {
+    let 풀기: (p: CasePage) => void = () => {};
+    vi.spyOn(api, 'cases').mockReturnValue(new Promise((끝) => { 풀기 = 끝; }));
+    render(<PrdGraph service="MKT" 케이스보나 />);
+    fireEvent.click(await 묶음('회원가입', 2));
+    const 뿌리 = document.querySelector('.pg-tree')!;
+    fireEvent.wheel(document.querySelector('.pg-svg')!, { deltaY: -400, clientX: 300, clientY: 200 });
+    const 확대한 = 뿌리.getAttribute('transform');
+    // 이름이 길어 딸린 줄의 폭이 변경된다 — 묶음들이 자리를 다시 정한다
+    풀기(페이지([케이스줄('MKT-FN-001', '4자 아이디로 가입하면 가입 완료 화면으로 이동하고 환영 문구가 보인다', [])]));
+    await vi.waitFor(() => expect(라벨(케이스주소('MKT-FN-001'))).toContain('4자 아이디로 가입하면'));
+    await new Promise((끝) => setTimeout(끝, 120));
+    expect(뿌리.getAttribute('transform')).toBe(확대한);
+  });
+
+  it('요구사항이 하나도 없는 PRD 도 애플리케이션 마디를 화면 가운데에 둔다', async () => {
+    지금.mockResolvedValue(판({ items: [] }));
+    render(<PrdGraph service="MKT" />);
+    await screen.findByRole('button', { name: '모두 펼치기' });
+    // jsdom 은 그림 크기를 1000 × 620 으로 본다 — 범례 자리만큼 아래로 내린 가운데다
+    expect(document.querySelector('.pg-tree')!.getAttribute('transform')).toBe('translate(500.0 324.0) scale(1.0000)');
+  });
+
+  it('케이스 이름은 한꺼번에 네 페이지까지만 부른다', async () => {
+    let 가는중 = 0;
+    let 최대 = 0;
+    vi.spyOn(api, 'cases').mockImplementation(async ({ page = 1 }) => {
+      가는중 += 1;
+      최대 = Math.max(최대, 가는중);
+      await new Promise((끝) => setTimeout(끝, 5));
+      가는중 -= 1;
+      return 페이지(page === 12 ? 이름들 : [], 600, page);
+    });
+    render(<PrdGraph service="MKT" 케이스보나 />);
+    fireEvent.click(await 묶음('회원가입', 2));
+    await vi.waitFor(() => expect(라벨(케이스주소('MKT-FN-001'))).toBe('정상: 4자 아이디로 가입한다'));
+    expect(최대).toBe(4);
+  });
+
   it('PRD 가 아직 없으면 그래프 대신 빈 안내를 보인다', async () => {
     지금.mockResolvedValue(판({ version: 0, items: [] }));
     render(<PrdGraph service="MKT" />);

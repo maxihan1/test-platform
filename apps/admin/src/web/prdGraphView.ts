@@ -25,7 +25,7 @@ export interface 요구마디 {
 export interface 묶음마디 {
   이름: string;
   요구: 요구마디[];
-  /** Fail 요구사항 수 — 마디 설명에 적는다 */
+  /** Fail 요구사항 수 — 이름 곁에 `Fail N` 으로 적는다. 접어 둔 채로도 어디가 Fail 인지 보인다 */
   실패: number;
   /** 접힌 마디 안에 적는 수(+N) — 펼치면 나오는 요구사항과 케이스 마디 수다 */
   항목: number;

@@ -109,6 +109,9 @@ export const 기획서말: Record<string, string> = {
   '{묶음} · 요구사항 {건수}건': '{묶음} · {건수} requirements',
   '드래그로 이동 · 스크롤로 확대 · 마우스를 가져가면 연결 강조': 'Drag to move · scroll to zoom · hover to highlight links',
   '기능 묶음을 누르면 펼치거나 접습니다': 'Click a feature to expand or collapse',
+  // 범례의 마디 이름 — 메뉴 이름(복수)과 달리 마디 하나를 가리킨다
+  '애플리케이션§마디': 'Application',
+  '요구사항§마디': 'Requirement',
   '케이스 이름을 못 읽었습니다 — {까닭}': 'Could not load case names — {까닭}',
   '모두 펼치기': 'Expand all',
   '모두 접기': 'Collapse all',

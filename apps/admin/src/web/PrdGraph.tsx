@@ -34,12 +34,19 @@ interface 그림 {
 const 라벨길이 = { app: 9, feature: 18, req: 26, case: 30 } as const;
 const 글크기 = { feature: 12, req: 11, case: 11 } as const;
 
-/** 케이스 이름과 기대 결과는 요구사항 표에 없다 — 케이스 목록이 쓰는 통로로 전부 읽는다. 한 번에 50건이라 페이지를 이어 받는다 */
+/**
+ * 케이스 이름과 기대 결과는 요구사항 표에 없다 — 케이스 목록이 쓰는 통로로 전부 읽는다. 한 번에 50건이라 페이지를 이어 받는다.
+ * 활성 케이스만 읽는다 — 지도 ① 도 활성 케이스만 싣는다(prd/store.ts)
+ */
 async function 케이스전부(service: string): Promise<Map<string, CaseRow>> {
   const 첫 = await api.cases({ service });
+  const 페이지들 = [첫];
   const 페이지수 = Math.ceil(첫.total / 첫.pageSize);
-  const 나머지 = await Promise.all(Array.from({ length: Math.max(0, 페이지수 - 1) }, (_, i) => api.cases({ service, page: i + 2 })));
-  return new Map([첫, ...나머지].flatMap((p) => p.items).map((c) => [c.tcId, c]));
+  // 네 페이지씩 부른다 — 케이스가 천 건을 넘는 애플리케이션에서 수십 건을 한꺼번에 부르지 않는다
+  for (let 시작 = 2; 시작 <= 페이지수; 시작 += 4) {
+    페이지들.push(...(await Promise.all(Array.from({ length: Math.min(4, 페이지수 - 시작 + 1) }, (_, i) => api.cases({ service, page: 시작 + i })))));
+  }
+  return new Map(페이지들.flatMap((p) => p.items).map((c) => [c.tcId, c]));
 }
 
 // 결과보나 · 케이스보나 — 실행 · 케이스 칸이 none 이면 마지막 결과 · 케이스 이름을 안 부르고 케이스 마디에 고리를 안 단다. 부르면 서버가 403 을 낸다 (Prd.tsx 와 같은 규칙)
@@ -128,7 +135,11 @@ export function PrdGraph({ service, 결과보나 = false, 케이스보나 = fals
     e.preventDefault();
     여닫기(이름);
   };
-  const 가리키기 = (e: PointerEvent | FocusEvent) => set가리킴((e.target as Element).closest('[data-id]')?.getAttribute('data-id') ?? null);
+  // 요구사항 · 케이스는 고리(a)가 마디를 감싼다 — 초점은 고리에 오니 안쪽에서도 마디를 찾는다
+  const 가리키기 = (e: PointerEvent | FocusEvent) => {
+    const 것 = e.target as Element;
+    set가리킴((것.closest('[data-id]') ?? (것.tagName.toLowerCase() === 'a' ? 것.querySelector('[data-id]') : null))?.getAttribute('data-id') ?? null);
+  };
   // 키보드로 옮긴 초점만 강조한다 — 마우스로 누른 마디는 초점이 남아 마우스를 떼도 강조가 안 풀린다
   const 초점강조 = (e: FocusEvent) => {
     if ((e.target as Element).matches(':focus-visible')) 가리키기(e);
@@ -151,9 +162,9 @@ export function PrdGraph({ service, 결과보나 = false, 케이스보나 = fals
       ) : (
         <div className="pg-panel">
           <div className="pg-legend">
-            <span><i className="pg-dot app" />{t('애플리케이션')}</span>
+            <span><i className="pg-dot app" />{t('애플리케이션§마디')}</span>
             <span><i className="pg-dot feature" />{t('기능 묶음')}</span>
-            <span><i className="pg-dot req" />{t('요구사항')}</span>
+            <span><i className="pg-dot req" />{t('요구사항§마디')}</span>
             <span><i className="pg-dot case" />{t('케이스')}</span>
             <i className="pg-sep" />
             <span><i className="pg-dot v-pass" />Pass</span>

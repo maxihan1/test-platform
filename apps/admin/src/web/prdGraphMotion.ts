@@ -3,7 +3,7 @@
 
 import { useEffect, useLayoutEffect, useRef, type MouseEvent, type PointerEvent } from 'react';
 
-import { 끝까지, 다시온도, 더푸는걸음, 멈춤온도, 식히기, 점맞추기, 처음온도, 테두리, 한걸음, type 점 } from './prdGraphForce.js';
+import { 끝까지, 다시온도, 더푸는걸음, 멈춤온도, 봄제한, 식히기, 점맞추기, 처음온도, 한걸음, 화면맞춤, type 점 } from './prdGraphForce.js';
 import { 라벨틈, 반지름, type 덩이, type 덩이줄, type 마디종류, type 보이는마디 } from './prdGraphView.js';
 
 interface 봄 {
@@ -12,11 +12,6 @@ interface 봄 {
   k: number;
 }
 
-// 떠 있는 범례가 위쪽을 가린다 — 맞출 때 위를 더 띄운다
-const 여백 = { 옆: 36, 위: 64, 아래: 36 };
-const 봄제한 = (k: number): number => Math.min(3, Math.max(0.05, k));
-// 방금 펼친 묶음에 맞출 때 이보다 작게 줄이지 않는다 — 11px 라벨이 8px 아래로 내려가면 못 읽는다
-const 읽히는배 = 0.75;
 const 움직임줄임 = (): boolean => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const 자리글 = (x: number, y: number): string => `translate(${x.toFixed(1)} ${y.toFixed(1)})`;
 const 봄글 = (v: 봄): string => `translate(${v.x.toFixed(1)} ${v.y.toFixed(1)}) scale(${v.k.toFixed(4)})`;
@@ -48,9 +43,11 @@ export function use그래프움직임({ 준비, 마디들, 묶음폭, 덩이들 
   // 묶음마다 딸린 줄이 얼마나 뻗었나(0~1)
   const 자람 = useRef<Map<string, number>>(new Map());
   const 서명 = useRef('');
+  // 어느 묶음이 있고 어느 것이 펼쳐졌나 — 이것이 변경돼야 화면이 다시 따라간다
+  const 짜임 = useRef('');
   const 온도 = useRef(0);
   const 남은걸음 = useRef(0);
-  // 방금 펼친 묶음 — 화면을 그 묶음에 맞춘다. 접었거나 모두 펼쳤으면 null 이라 전체에 맞춘다
+  // 방금 펼친 묶음 — 화면을 그 묶음에 맞춘다(prdGraphForce.ts 화면맞춤). 접었거나 모두 펼쳤으면 null 이라 전체에 맞춘다
   const 초점 = useRef<string | null>(null);
   const 본 = useRef<봄>({ x: 0, y: 0, k: 1 });
   // 사람이 끌거나 확대하면 끈다 — 손댄 화면을 그림이 도로 끌어가지 않는다. 펼치거나 접으면 다시 켠다
@@ -61,16 +58,7 @@ export function use그래프움직임({ 준비, 마디들, 묶음폭, 덩이들 
 
   // jsdom 은 크기를 0 으로 준다 — 그때는 흔한 화면 크기로 정한다
   const 크기 = (): [number, number] => [그림판.current?.clientWidth || 1000, 그림판.current?.clientHeight || 620];
-  const 맞춤 = (): 봄 => {
-    const [폭, 높이] = 크기();
-    // 그 묶음이 아직 펼쳐져 있을 때만 초점이다 — 애플리케이션을 옮겨 묶음이 없어졌으면 전체에 맞춘다
-    const 본것 = 초점.current !== null && 놓인덩이.current.has(초점.current) ? 초점.current : null;
-    // 방금 펼친 묶음이 있으면 그 묶음과 접힌 묶음들만 담는다 — 먼저 펼쳐 둔 묶음까지 다 담으면 펼칠 때마다 글자가 못 읽게 작아진다. 그래도 넘치면 읽히는 크기에서 멈춘다
-    const b = 테두리(본것 === null ? 점들.current : new Map([...점들.current].filter(([id, p]) => id === 본것 || p.덩이폭 === 0)));
-    const 맞는배 = Math.min(1, (폭 - 여백.옆 * 2) / Math.max(1, b.x1 - b.x0), (높이 - 여백.위 - 여백.아래) / Math.max(1, b.y1 - b.y0));
-    const k = 봄제한(본것 === null ? 맞는배 : Math.max(읽히는배, 맞는배));
-    return { k, x: 폭 / 2 - (k * (b.x0 + b.x1)) / 2, y: (높이 + 여백.위 - 여백.아래) / 2 - (k * (b.y0 + b.y1)) / 2 };
-  };
+  const 맞춤 = (): 봄 => 화면맞춤(점들.current, 초점.current, ...크기());
   const 봄그리기 = (v: 봄) => {
     본.current = v;
     뿌리.current?.setAttribute('transform', 봄글(v));
@@ -182,13 +170,17 @@ export function use그래프움직임({ 준비, 마디들, 묶음폭, 덩이들 
     }
     요소모으기();
     자리그리기();
+    // 묶음이 하나도 없어도 가운데 마디는 화면 가운데에 둔다 — 아래에서 돌아 나가기 전에 한 번은 맞춘다
+    if (뿌리.current?.hasAttribute('transform') === false) 봄그리기(맞춤());
     // 마지막 결과가 늦게 와 판정 색만 변경될 때는 다시 흔들지 않는다 — 자리에 드는 값이 변경됐을 때만 다시 움직인다
+    const 지금짜임 = [...점들.current.keys()].map((id) => (덩이들.has(id) ? `${id}+` : id)).join('|');
     const 지금서명 = [...점들.current.values()].map((p) => `${p.id}:${String(p.라벨폭)}:${String(덩이들.get(p.id)?.폭 ?? 0)}:${String(덩이들.get(p.id)?.높이 ?? 0)}`).join('|');
     if (지금서명 === 서명.current) return;
     서명.current = 지금서명;
-    온도.current = 처음 ? 처음온도 : Math.max(온도.current, 다시온도);
-    따라가기.current = true;
-    if (처음) 봄그리기(맞춤());
+    // 화면이 다시 따라가는 것은 사람이 펼치거나 접었을 때뿐이다 — 케이스 이름 · 마지막 결과가 늦게 와 라벨 폭만 변경됐을 때 따라가면 확대해 읽던 자리를 잃는다
+    if (지금짜임 !== 짜임.current) 따라가기.current = true;
+    온도.current = 처음 ? 처음온도 : Math.max(온도.current, 지금짜임 === 짜임.current ? 다시온도 / 2 : 다시온도);
+    짜임.current = 지금짜임;
     실행();
     // 실행 · 맞춤은 ref 만 읽어 장면마다 같은 일을 한다
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -200,6 +192,7 @@ export function use그래프움직임({ 준비, 마디들, 묶음폭, 덩이들 
       // 개발 모드는 effect 를 한 번 더 실행한다 — 다시 붙었을 때 움직임이 이어지게 비워 둔다
       장면.current = 0;
       서명.current = '';
+      짜임.current = '';
     },
     [],
   );

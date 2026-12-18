@@ -187,6 +187,25 @@ export function 테두리(점들: ReadonlyMap<string, 점>): 네모 {
   return 끝;
 }
 
+// 떠 있는 범례가 위를 가린다 — 맞출 때 위를 더 띄운다
+const 여백 = { 옆: 36, 위: 64, 아래: 36 };
+// 방금 펼친 묶음에 맞출 때 이보다 작게 줄이지 않는다 — 11px 라벨이 8px 아래로 내려가면 못 읽는다
+const 읽히는배 = 0.75;
+export const 봄제한 = (k: number): number => Math.min(3, Math.max(0.05, k));
+
+/**
+ * 그림을 화면(`폭` × `높이`)에 맞추는 배율(k)과 자리(x, y). 실제 크기보다 키우지는 않는다.
+ * `초점` 은 방금 펼친 묶음이다. 그 묶음이 아직 펼쳐져 있으면 그 묶음과 접힌 묶음들만 담고 `읽히는배` 아래로 줄이지 않는다 —
+ * 먼저 펼쳐 둔 묶음까지 다 담으면 펼칠 때마다 글자가 못 읽게 작아진다. 초점이 없으면(null · 접힌 묶음 · 없는 묶음) 전체를 담는다
+ */
+export function 화면맞춤(점들: ReadonlyMap<string, 점>, 초점: string | null, 폭: number, 높이: number): { x: number; y: number; k: number } {
+  const 본것 = 초점 !== null && (점들.get(초점)?.덩이폭 ?? 0) > 0 ? 초점 : null;
+  const b = 테두리(본것 === null ? 점들 : new Map([...점들].filter(([id, p]) => id === 본것 || p.덩이폭 === 0)));
+  const 맞는배 = Math.min(1, (폭 - 여백.옆 * 2) / Math.max(1, b.x1 - b.x0), (높이 - 여백.위 - 여백.아래) / Math.max(1, b.y1 - b.y0));
+  const k = 봄제한(본것 === null ? 맞는배 : Math.max(읽히는배, 맞는배));
+  return { k, x: 폭 / 2 - (k * (b.x0 + b.x1)) / 2, y: (높이 + 여백.위 - 여백.아래) / 2 - (k * (b.y0 + b.y1)) / 2 };
+}
+
 /** 라벨 폭을 글자 수로 어림한다 — 한글 · 한자는 글자 크기만큼, 그 밖은 절반 남짓이다. 재려면 그린 뒤라야 해서 첫 장면에 못 쓴다 */
 export function 글폭(글: string, 크기: number): number {
   let 폭 = 0;

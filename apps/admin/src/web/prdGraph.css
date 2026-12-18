@@ -1,5 +1,5 @@
 /* [PRD 관리 › 기능 그래프] 화면 (도메인/작성 §3.6 "기능 그래프" · 2026-12-18). 색은 토큰만 쓴다.
-   그래프라 대표색을 쓰지 않는다 — 마디는 파란 단계, 판정은 판정 색이다 (DESIGN.md 원칙 1).
+   그래프라 대표색을 쓰지 않는다 — 애플리케이션 · 기능 묶음 마디는 파란 단계, 요구사항 · 케이스 마디는 판정 색이다 (DESIGN.md 원칙 1).
    마디는 옅게 채우고 테두리로 구분한다. 자리와 움직임은 prdGraphForce.ts 가 계산해 PrdGraph.tsx 가 바로 적는다 */
 
 .pg-panel {
@@ -49,7 +49,7 @@
   box-sizing: border-box;
   width: 10px;
   height: 10px;
-  border: 1.5px solid var(--na);
+  border: 1.5px solid var(--ink-faint);
   border-radius: 50%;
   background: var(--panel);
 }
@@ -57,10 +57,10 @@
 .pg-dot.app {
   width: 12px;
   height: 12px;
-  border-color: var(--link);
-  background: var(--accent-soft);
+  border-width: 2px;
 }
 
+.pg-dot.app,
 .pg-dot.feature {
   border-color: var(--blue-1);
   background: var(--blue-soft);
@@ -73,7 +73,7 @@
 
 .pg-dot.v-pass {
   border-color: var(--pass);
-  background: var(--pass-soft);
+  background: var(--pass);
 }
 
 .pg-dot.v-fail {
@@ -84,7 +84,6 @@
 
 .pg-dot.v-na {
   border-color: var(--na);
-  background: var(--na-soft);
 }
 
 .pg-dot.v-none {
@@ -176,27 +175,25 @@
   cursor: pointer;
 }
 
-.pg-node.app circle {
-  fill: var(--accent-soft);
-  stroke: var(--link);
-  stroke-width: 3;
-}
-
+.pg-node.app circle,
 .pg-node.feature circle {
   fill: var(--blue-soft);
   stroke: var(--blue-1);
   stroke-width: 2;
 }
 
-/* 원 안의 글자 — 애플리케이션 이름, 기능 묶음을 펼치면 나올 마디 수 */
+.pg-node.app circle {
+  stroke-width: 3;
+}
+
+/* 원 안의 글자 — 애플리케이션 이름, 기능 묶음을 펼치면 나올 마디 수. 옅은 파랑 위라 파란 글자는 명암비가 모자란다 */
 .pg-in {
-  fill: var(--blue-1);
+  fill: var(--ink);
   font-size: 10px;
   font-weight: 700;
 }
 
 .pg-node.app .pg-in {
-  fill: var(--link);
   font-size: 12px;
 }
 
@@ -220,9 +217,9 @@
   fill: var(--fail-text);
 }
 
-/* 판정 — 요구사항 · 케이스 마디의 색이다. Fail 은 모양도 네모이고(PrdGraph.tsx) 혼자 꽉 채워 먼저 보인다. 색만으로 말하지 않는다 */
+/* 판정 — 요구사항 · 케이스 마디의 색이다. 색만으로 말하지 않는다 — Pass 는 꽉 찬 동그라미, Fail 은 꽉 찬 네모(PrdGraph.tsx), Not tested 는 빈 동그라미, 미작성은 점선이다 */
 .pg-node.v-pass :is(circle, rect) {
-  fill: var(--pass-soft);
+  fill: var(--pass);
   stroke: var(--pass);
 }
 
@@ -232,7 +229,7 @@
 }
 
 .pg-node.v-na :is(circle, rect) {
-  fill: var(--na-soft);
+  fill: var(--panel);
   stroke: var(--na);
 }
 
@@ -266,8 +263,8 @@
 /* 새로 나온 마디는 부모 자리에서 퍼지며 나타난다 */
 .pg-node,
 .pg-edge {
-  animation: pg-appear 0.35s var(--ease);
-  transition: opacity var(--t2);
+  animation: pg-appear var(--t3) var(--ease);
+  transition: opacity var(--t1);
 }
 
 @keyframes pg-appear {
