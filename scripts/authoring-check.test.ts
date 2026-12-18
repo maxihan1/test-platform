@@ -130,7 +130,7 @@ describe('묶은확인들 — 확인 하나에 값 하나', () => {
 describe('참거짓문구들 — 문구 확인은 글자 비교', () => {
   it('참/거짓으로 비교한 문구 확인을 tcId 와 문장으로 짚는다', () => {
     expect(참거짓문구들([케이스({ tcId: 'A-FN-001', 참거짓문구: ['"저장됨" 문구가 노출된다'] }), 케이스({ tcId: 'A-FN-002' })])).toEqual([
-      `A-FN-001 ""저장됨" 문구가 노출된다" — 문구 노출을 참/거짓으로 비교한다. 화면에서 읽은 글을 verify(문장, 읽은 글, '기대 문구') 로 비교한다. Fail 줄에 화면 글이 남아 기획서와 다름을 바로 가른다`,
+      `A-FN-001 ""저장됨" 문구가 노출된다" — 문구 노출을 참/거짓으로 비교한다. 화면에서 읽은 글을 verify(문장, 읽은 글, '기대 문구') 로 비교한다. 읽은 목록에 있는지는 verify(문장, 목록.find((글) => 글 === '기대 문구') ?? 목록, '기대 문구') 다. Fail 줄에 화면 글이 남아 기획서와 다름을 바로 가른다`,
     ]);
   });
 });
@@ -384,7 +384,7 @@ describe('실행 보조 — 케이스 모양은 이번에 문장을 바꾼 케�
     }
   });
 
-  it('문구 노출을 참/거짓으로 비교한 확인은 문장이 기준과 같으면 안 짚고, 이번에 쓴 문장이면 경고한다', async () => {
+  it('문구 노출을 참/거짓으로 비교한 확인은 문장이 기준과 같으면 안 짚고, 이번에 쓴 문장이면 앱 · 게임은 막고 웹 · 테스트 수정 묶음은 경고한다', async () => {
     const 트리 = mkdtempSync(join(tmpdir(), 'authoring-check-text-'));
     const 찍은: string[] = [];
     const 원래 = console.log;
@@ -408,7 +408,18 @@ describe('실행 보조 — 케이스 모양은 이번에 문장을 바꾼 케�
       찍은.length = 0;
       writeFileSync(join(트리, 파일), 옛글.replace('"잠김" 문구가', '"계정이 잠겼습니다" 문구가'));
       await 실행(['보조', 파일], 트리, env);
-      expect(찍은.join('\n')).toMatch(/문구 확인은 글자 비교[\s\S]*MKT-FN-105 ""계정이 잠겼습니다" 문구가 노출된다" — 문구 노출을 참\/거짓으로 비교한다/);
+      expect(찍은.join('\n')).toMatch(/문구 확인은 글자 비교 경고 1줄[\s\S]*MKT-FN-105 ""계정이 잠겼습니다" 문구가 노출된다" — 문구 노출을 참\/거짓으로 비교한다/);
+      찍은.length = 0;
+      await 실행(['보조', 파일], 트리, { ...env, AUTHORING_APP_DIR: 트리 });
+      expect(찍은.join('\n')).toMatch(/문구 확인은 글자 비교 어긋남 1줄/);
+      찍은.length = 0;
+      await 실행(['보조', 파일], 트리, { ...env, AUTHORING_GAME_DIR: 트리, AUTHORING_TEST_FIX: '1' });
+      expect(찍은.join('\n')).toMatch(/문구 확인은 글자 비교 경고 1줄/);
+      찍은.length = 0;
+      // 확인 하나를 더한 옛 케이스는 원래 있던 문장을 경고로만 둔다
+      writeFileSync(join(트리, 파일), 옛글.replace('true);', `true);\n  await verify('"다시 시도" 문구가 노출된다', await page.getByText('다시 시도').isVisible(), true);`));
+      await 실행(['보조', 파일], 트리, { ...env, AUTHORING_GAME_DIR: 트리 });
+      expect(찍은.join('\n')).toMatch(/문구 확인은 글자 비교 어긋남 1줄 · 문구 확인은 글자 비교 경고 1줄/);
     } finally {
       console.log = 원래;
       rmSync(트리, { recursive: true, force: true });

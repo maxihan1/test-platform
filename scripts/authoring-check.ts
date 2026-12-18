@@ -76,11 +76,19 @@ function 남은보류(결과들: 결과[], 줄들: string[]): void {
   if (줄들.length > 0) 결과들.push({ 이름: '남은 보류', ok: true, 경고: true, 줄들 });
 }
 
-/** 문구 노출을 참/거짓으로 비교한 확인은 경고만 한다. 문장이 기준과 같은 옛 케이스는 빼서 이번 작성이 쓴 문장만 본다 */
-function 문구비교경고(결과들: 결과[], 문장들: readonly 케이스문장[], 기준글: ReadonlyMap<string, string> | null): void {
+/**
+ * 문구 노출을 참/거짓으로 비교한 확인 — 앱 · 게임 작성이 이번에 쓴 문장은 막는다. Fail 줄에 화면 값이 안 남는다(12월 앱 확인 문장 Fail 543건 중 436건이 참/거짓만 남았다 · 진행판 AHI).
+ * 나머지는 경고다. 기준에 이미 있던 문장 · 웹 · API · 테스트 수정 묶음(확인 문장을 변경하지 않는 작성이다) · 기준 글을 못 읽은 때. 문장이 기준과 같은 옛 케이스는 안 본다
+ */
+function 문구비교결과(문장들: readonly 케이스문장[], 기준글: ReadonlyMap<string, string> | null, env: NodeJS.ProcessEnv): 결과[] {
   const 그대로 = 기준글 === null ? new Set<string>() : 문장그대로(문장들, 기준글);
-  const 줄들 = 참거짓문구들(문장들.filter((c) => !그대로.has(c.tcId)));
-  if (줄들.length > 0) 결과들.push({ 이름: '문구 확인은 글자 비교', ok: true, 경고: true, 줄들 });
+  const 열쇠 = (tcId: string, 문장: string) => `${tcId}\0${문장}`;
+  const 옛문장 = new Set([...(기준글?.values() ?? [])].flatMap((글) => 케이스문장들읽기(글)).flatMap((c) => c.참거짓문구.map((문장) => 열쇠(c.tcId, 문장))));
+  const 막나 = 기준글 !== null && env[테스트수정환경] !== '1' && Boolean(env[앱자료환경] || env[게임자료환경]);
+  return [true, false].flatMap((막음) => {
+    const 줄들 = 참거짓문구들(문장들.filter((c) => !그대로.has(c.tcId)).map((c) => ({ ...c, 참거짓문구: c.참거짓문구.filter((문장) => (막나 && !옛문장.has(열쇠(c.tcId, 문장))) === 막음) })));
+    return 줄들.length === 0 ? [] : [{ 이름: '문구 확인은 글자 비교', ok: !막음, 경고: !막음, 줄들 }];
+  });
 }
 
 export async function 실행(인자: string[], 트리 = process.cwd(), env: NodeJS.ProcessEnv = process.env): Promise<number> {
@@ -147,7 +155,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       결과들.push({ 이름: '케이스 모양', ok: 모양.length === 0, 줄들: 모양 });
       결과들.push(...전제짝결과(트리, 케이스파일, 이번케이스(문장들, 기준글)));
       결과들.push(...준비사유결과(문장들, 이번케이스(문장들, 기준글), Boolean(env[앱자료환경])));
-      문구비교경고(결과들, 문장들, 기준글 instanceof Map ? 기준글 : null);
+      결과들.push(...문구비교결과(문장들, 기준글 instanceof Map ? 기준글 : null, env));
       남은보류(결과들, 보류경고(문장들));
     }
   } else if (모드 === '마지막' && 나머지.length >= 3) {
@@ -204,7 +212,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     // 보류 사유도 같은 범위 — 첫 작성은 다 막고, 바뀐 파일을 못 읽으면 경고만, 아니면 이번에 쓴 케이스만 막는다 (작성-케이스 "★ 준비 경로 요청")
     const 이번것 = 이번케이스(문장들, 기준글);
     결과들.push(...준비사유결과(문장들, 바뀐 === null ? () => true : 못좁힘 !== undefined ? () => false : (t) => 볼?.has(t) === true && 이번것(t), Boolean(env[앱자료환경])));
-    문구비교경고(결과들, 문장들.filter((c) => 볼 === undefined || 볼.has(c.tcId)), 기준글 instanceof Map ? 기준글 : null);
+    결과들.push(...문구비교결과(문장들.filter((c) => 볼 === undefined || 볼.has(c.tcId)), 기준글 instanceof Map ? 기준글 : null, env));
     // 작성 AI 가 쓴 글의 단어 — 기획서 결과 파일 · 차이 목록은 §3, 요구가 아닌 이유 · 보류 사유는 §1 (docs/WORDS.md · 2026-12-01 사용자)
     // 보류 사유는 기준과 글자가 달라진 것만 본다 — 문장은 그대로 두고 held 만 더한 케이스도 본다
     const 보류그대로 = 기준글 instanceof Map ? 문장그대로(문장들, 기준글, (c) => c.held ?? '') : new Set<string>();
