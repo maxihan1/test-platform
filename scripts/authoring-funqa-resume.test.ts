@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 
 import { 선택파일, 설계파일 } from './authoring-funqa-design.js';
 import { 배움만들기, 규칙파일 } from './authoring-funqa-learn.js';
-import { 배움쓰기, 배움파일 } from './authoring-funqa-resume.js';
+import { 배움쓰기, 배움파일, 시뮬할맵 } from './authoring-funqa-resume.js';
 import { type 맵결과, 결과파일, 맵시뮬 } from './authoring-funqa-sim.js';
 import { type 흐름손, 펀QA흐름 } from './authoring-funqa.js';
 import { 게임자료쓰기, 맵, 자료만들기, 자료지우기, 지도본, 지도설계, 탑수정 } from './authoring-funqa.fixture.js';
@@ -79,6 +79,25 @@ describe('이어서 측정', () => {
     const r = await 펀QA흐름(o);
     expect(알림).toEqual(expect.arrayContaining(['fun QA 이어서 측정 — 완료된 맵 1곳의 결과를 다시 쓴다']));
     expect(((r.몸 as { result: { funQa: { caveat: string } } }).result.funQa.caveat)).toContain('앞 측정이 규칙 확인 결과를 남기지 않아 측정 없이 완료된 맵 결과를 다시 썼습니다');
+  }, 60_000);
+
+  it('배움 파일의 엔진 싱크가 95% 미만인 맵은 시뮬레이션할 맵에서 빠진다. 싱크를 재지 못한 맵과 배움 파일이 없는 측정은 그대로 시뮬레이션한다 (결정 51)', () => {
+    const d = 자료만들기();
+    const 맵들 = ['stage:A', 'stage:B', 'stage:C', 'stage:D'];
+    expect(시뮬할맵(d, 맵들)).toEqual(맵들);
+    배움쓰기(d, { rules: [], hand: [], reference: [], maps: [
+      { map: 'stage:A', sync: 0.94, why: null, refSync: null }, { map: 'stage:B', sync: 0.95, why: null, refSync: null }, { map: 'stage:C', sync: null, why: 'Windows PC 게임만 실제로 플레이합니다', refSync: null },
+    ] });
+    expect(시뮬할맵(d, 맵들)).toEqual(['stage:B', 'stage:C', 'stage:D']);
+  });
+
+  it('선택한 맵 모두 엔진 싱크가 95% 미만이면 완료된 맵 결과가 있어도 시뮬레이션 · 리포트를 하지 않고 실패로 닫는다. 앞 배움을 다시 쓰면 뺀 맵과 싱크를 이번 알림에도 남긴다 (결정 51)', async () => {
+    const { d } = 앞측정();
+    배움쓰기(d, { rules: [], hand: [], reference: [], maps: [{ map: 맵, sync: 0.6, why: null, refSync: null }] });
+    const { o, 알림 } = 손(d);
+    const r = await 펀QA흐름(o);
+    expect(r.몸).toMatchObject({ status: 'FAILED', error: 'fun QA 시뮬레이션을 못 끝냈다 — 시뮬레이션할 맵이 없다(선택한 맵 모두 엔진 싱크가 95% 미만이다 · 맵별 싱크는 작성 알림에 있다)' });
+    expect(알림).toContain(`fun QA 이어서 측정 — 앞 측정의 규칙 확인 결과를 다시 쓴다 · 엔진 싱크가 95% 미만이라 시뮬레이션 · 실제 플레이를 하지 않는 맵: ${맵} 60%`);
   }, 60_000);
 
   it('결과 검사 프로세스가 죽으면 칸을 하나도 확인하지 못했으니 리포트 없이 실패로 닫는다', async () => {
