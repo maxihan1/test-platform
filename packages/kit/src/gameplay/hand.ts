@@ -38,7 +38,10 @@ export function 손셈(모든: readonly 행동[]): Omit<잰손, '기록'> | null
   const 들 = 모든.filter((x) => x.됨 !== false);
   const 든초 = (x: 행동): number => x.끝초! - (x.도착초 ?? x.초) + ((x.시작초 ?? x.초) - x.초);
   const 초들 = 들.flatMap((x) => (x.끝초 === undefined ? [] : [{ 종류: x.행동, 초: 든초(x) }])).filter((v) => v.초 >= 0);
-  if (초들.length === 0) return null;
+  const 안된초 = (k: string): number[] => 모든.filter((x) => x.행동 === k && x.됨 === false && x.닿음 !== false && x.끝초 !== undefined).map((x) => Math.min(행동상한초, Math.max(0, 든초(x))));
+  // 된 시도가 없으면 행동 하나에 든 초는 안 된 시도의 가운데 값이다 — null 이면 부르는 쪽이 설계서 · 첫 값의 빠른 손으로 돌아간다
+  const 다안된 = 초들.length === 0 ? 행동종류들.filter((k) => k !== '줍기' && k !== '이동').flatMap(안된초) : [];
+  if (초들.length === 0 && 다안된.length === 0) return null;
   const 종류별: Partial<Record<행동종류, number>> = {};
   for (const k of 행동종류들) {
     const 것 = 초들.filter((x) => x.종류 === k).map((x) => x.초);
@@ -47,14 +50,14 @@ export function 손셈(모든: readonly 행동[]): Omit<잰손, '기록'> | null
   for (const k of 행동종류들) {
     if (k === '줍기' || k === '이동') continue;
     const 된 = 초들.filter((x) => x.종류 === k).map((x) => x.초);
-    const 안된 = 모든.filter((x) => x.행동 === k && x.됨 === false && x.닿음 !== false && x.끝초 !== undefined).map((x) => Math.min(행동상한초, Math.max(0, 든초(x))));
+    const 안된 = 안된초(k);
     if (안된.length === 0) continue;
     const 한번 = 된.length === 0 ? 0 : (종류별[k] ?? 가운데(된));
     종류별[k] = Math.round((한번 + 안된.reduce((a, v) => a + v, 0) / Math.max(1, 된.length)) * 100) / 100;
   }
   const 걸은 = 들.filter((x) => 수(x.걸음) && x.걸음 > 1 && x.도착초 !== undefined);
   const 걸은초 = 걸은.reduce((a, x) => a + (x.도착초! - (x.시작초 ?? x.초)), 0);
-  return { 행동초: 가운데(초들.map((x) => x.초)), ...(Object.keys(종류별).length === 0 ? {} : { 종류별 }), ...(걸은초 >= 3 ? { 걷기속도: Math.round((걸은.reduce((a, x) => a + x.걸음!, 0) / 걸은초) * 100) / 100 } : {}) };
+  return { 행동초: 가운데(초들.length === 0 ? 다안된 : 초들.map((x) => x.초)), ...(Object.keys(종류별).length === 0 ? {} : { 종류별 }), ...(걸은초 >= 3 ? { 걷기속도: Math.round((걸은.reduce((a, x) => a + x.걸음!, 0) / 걸은초) * 100) / 100 } : {}) };
 }
 
 /** 근거가 빌드 데이터임을 뜻하는 머리 — 근거 검사(scripts 근거틀림)와 같은 값을 쓴다 */
