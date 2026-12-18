@@ -123,7 +123,7 @@ export function 묶은확인들(케이스들: readonly 케이스문장[], 볼?: 
 
 /** 문구 확인은 글자 비교(`tpx-cases` `references/5-writing.md` "문구 확인은 글자 비교") — 부르는 쪽이 이번에 문장을 바꾼 케이스만 넘기고 막을지 경고할지 정한다 */
 export function 참거짓문구들(케이스들: readonly 케이스문장[]): string[] {
-  return 케이스들.flatMap((c) => c.참거짓문구.map((문장) => `${c.tcId} "${문장}" — 문구 노출을 참/거짓으로 비교한다. 화면에서 읽은 글을 verify(문장, 읽은 글, '기대 문구') 로 비교한다. 읽은 목록에 있는지는 verify(문장, 목록.find((글) => 글 === '기대 문구') ?? 목록, '기대 문구') 다. Fail 줄에 화면 글이 남아 기획서와 다름을 바로 가른다`));
+  return 케이스들.flatMap((c) => c.참거짓문구.map((문장) => `${c.tcId} "${문장}" — 문구 노출을 참/거짓으로 비교한다. 화면에서 읽은 글을 verify(문장, 읽은 글, '기대 문구') 로 비교한다. Fail 줄에 화면 글이 남아 기획서와 다름을 바로 가른다`));
 }
 
 const 칸 = (행: Record<string, string>, 이름: string) => (행[이름] ?? '').replace(/\\\|/g, '|').trim();
