@@ -62,6 +62,33 @@ describe('함수로보기: 케이스의 시각', () => {
     expect(때들(로그인('wait2', '읽음'), 3)).toEqual([3, 2]);
   });
 
+  it('상위 클래스 메서드가 부르는 메서드를 하위 클래스가 override 하면 override 를 수정했을 때 하위 클래스를 쓰는 케이스가 늦어진다(상위가 abstract 여도 같다)', () => {
+    const G = 케이스("import { 로그인화면 } from './pages/login.page.js';", 'await new 로그인화면(app).들어가기();');
+    const 바탕 = (추상: boolean) =>
+      `export ${추상 ? 'abstract ' : ''}class 바탕화면 {\n  constructor(protected app: { 누르기(x: string): Promise<void> }) {}\n  async 들어가기() { await this.채우기(); }\n  ${추상 ? 'abstract 채우기(): Promise<void>;' : "async 채우기() { await this.app.누르기('바탕'); }"}\n}\n`;
+    const 로그인 = (말: string) => `import { 바탕화면 } from './base.page.js';\nexport class 로그인화면 extends 바탕화면 {\n  async 채우기() { await this.app.누르기('${말}'); }\n}\n`;
+    for (const 추상 of [false, true]) {
+      const 폴더 = 결과폴더();
+      const 때 = (글: string, 글때: number) =>
+        함수로보기([{ 경로: 'm/G.spec.ts', 글: G, 때: 1 }, { 경로: 'm/pages/base.page.ts', 글: 바탕(추상), 때: 1 }, { 경로: 'm/pages/login.page.ts', 글, 때: 글때 }], 폴더, new Set(), null).때('m/G.spec.ts');
+      expect(때(로그인('아이디'), 1)).toBe(1);
+      expect(때(로그인('비밀번호'), 2)).toBe(2);
+    }
+  });
+
+  it('맨 위 값의 초기화가 함수를 부르면 import 만 해도 실행되어, 그 값을 쓰지 않는 케이스도 초기화나 초기화가 부르는 함수를 수정하면 늦어진다', () => {
+    const 폴더 = 결과폴더();
+    const H = 케이스("import { 누르기 } from './helpers/env.js';", 'await 누르기(app);');
+    const 환경 = (준비: string) =>
+      `import { 등록, 다른등록 } from './hooks.js';\nexport const 준비됨 = ${준비}();\nexport async function 누르기(app: { 누르기(x: string): Promise<void> }) { await app.누르기('확인'); }\n`;
+    const 훅 = (말: string) => `export function 등록() { return '${말}'; }\nexport function 다른등록() { return 1; }\n`;
+    const 때 = (환경글: string, 환경때: number, 훅글: string, 훅때: number) =>
+      함수로보기([{ 경로: 'm/H.spec.ts', 글: H, 때: 1 }, { 경로: 'm/helpers/env.ts', 글: 환경글, 때: 환경때 }, { 경로: 'm/helpers/hooks.ts', 글: 훅글, 때: 훅때 }], 폴더, new Set(), null).때('m/H.spec.ts');
+    expect(때(환경('등록'), 1, 훅('훅'), 1)).toBe(1);
+    expect(때(환경('등록'), 1, 훅('새 훅'), 2)).toBe(2);
+    expect(때(환경('다른등록'), 3, 훅('새 훅'), 2)).toBe(3);
+  });
+
   it('타입을 몰라 따라가지 못한 이름과 인터페이스로 받은 멤버는 같은 이름의 함수에 잇는다', () => {
     const 폴더 = 결과폴더();
     const E = 케이스('', "await app.화면('홈').열기();");

@@ -10,7 +10,7 @@ import { 내용때 } from './authoring-file-times.js';
 import type { 파일글 } from './authoring-quality.js';
 import { 닿는파일 } from './authoring-reach.js';
 
-/** 함수(메서드 포함) · 값 · 필드 · 클래스 껍데기(생성자 · extends) · 맨 위 실행문. 타입 · 인터페이스 · import 줄은 실행에 영향이 없어 단위가 아니다 */
+/** 함수(메서드 포함) · 값 · 필드 · 클래스 껍데기(생성자 · extends) · 맨 위 실행문(import 할 때 실행되는 값 초기화 포함). 타입 · 인터페이스 · import 줄은 실행에 영향이 없어 단위가 아니다 */
 type 종류 = '함수' | '값' | '필드' | '껍데기' | '맨위';
 interface 단위 {
   파일: string;
@@ -27,6 +27,13 @@ const 해시 = (글: string) => createHash('sha256').update(글).digest('hex');
 const 인쇄기 = ts.createPrinter({ removeComments: true });
 const 함수식 = (n: ts.Node | undefined) => n !== undefined && (ts.isArrowFunction(n) || ts.isFunctionExpression(n));
 const 맨위이름 = '(맨위)';
+/** import 할 때 실행되는 식인가(무언가를 부르거나 만든다). 함수 · 클래스 본문 안은 부를 때 실행되어 뺀다 */
+const 실행되나 = (n: ts.Node | undefined): boolean =>
+  n !== undefined &&
+  !ts.isFunctionLike(n) &&
+  !ts.isClassLike(n) &&
+  (ts.isCallExpression(n) || ts.isNewExpression(n) || ts.isTaggedTemplateExpression(n) || ts.isAwaitExpression(n) || ts.forEachChild(n, (c) => (실행되나(c) ? true : undefined)) === true);
+const 정적인 = (m: ts.ClassElement) => (ts.getModifiers(m as ts.HasModifiers) ?? []).some((x) => x.kind === ts.SyntaxKind.StaticKeyword);
 const 닿음이름 = '(닿음)';
 /** 키 `<경로>#<이름>` 의 짧은 이름. 타입을 몰라 따라가지 못한 이름을 같은 이름의 단위에 이을 때 쓴다 */
 const 짧은이름 = (키: string) => 키.slice(키.indexOf('#') + 1).replace(/~\d+$/, '').split('.').at(-1)!;
@@ -49,16 +56,22 @@ function 나누기(경로: string, sf: ts.SourceFile): { 단위들: Map<string, 
     if (ts.isFunctionDeclaration(s)) {
       if (s.body !== undefined) 넣기(s.name?.text ?? 'default', '함수', [s]);
     } else if (ts.isVariableStatement(s)) {
-      for (const d of s.declarationList.declarations) 넣기(d.name.getText(sf), 함수식(d.initializer) ? '함수' : '값', [d]);
+      // 초기화가 무언가를 부르면 import 할 때 실행된다. 그 값을 쓰지 않는 케이스에도 영향이 있어 맨 위 실행문으로 센다
+      for (const d of s.declarationList.declarations) {
+        if (실행되나(d.initializer)) 맨위.push(d);
+        else 넣기(d.name.getText(sf), 함수식(d.initializer) ? '함수' : '값', [d]);
+      }
     } else if (ts.isClassDeclaration(s)) {
       const 클래스 = s.name?.text ?? 'default';
       const 껍데기: ts.Node[] = [...(s.heritageClauses ?? [])];
       const 필드 = new Map<string, { 노드들: ts.Node[]; 정적: boolean }>();
       for (const m of s.members) {
-        if (ts.isMethodDeclaration(m) || ts.isGetAccessor(m) || ts.isSetAccessor(m)) {
-          if (m.body !== undefined) 넣기(`${클래스}.${m.name.getText(sf)}`, '함수', [m]);
-        } else if (ts.isPropertyDeclaration(m) && 함수식(m.initializer)) 넣기(`${클래스}.${m.name.getText(sf)}`, '함수', [m]);
-        else if (ts.isPropertyDeclaration(m)) 필드.set(m.name.getText(sf), { 노드들: [m], 정적: (ts.getModifiers(m) ?? []).some((x) => x.kind === ts.SyntaxKind.StaticKeyword) });
+        // body 가 없는 메서드(abstract · overload 선언)도 단위다. 부르는 곳이 그 선언을 가리켜서 override 를 이을 자리가 된다(단위그래프)
+        if (ts.isMethodDeclaration(m) || ts.isGetAccessor(m) || ts.isSetAccessor(m)) 넣기(`${클래스}.${m.name.getText(sf)}`, '함수', [m]);
+        else if (ts.isPropertyDeclaration(m) && 함수식(m.initializer)) 넣기(`${클래스}.${m.name.getText(sf)}`, '함수', [m]);
+        // 정적 필드의 초기화는 클래스를 정의할 때, 곧 import 할 때 실행된다
+        else if (ts.isPropertyDeclaration(m) && 정적인(m) && 실행되나(m.initializer)) 맨위.push(m);
+        else if (ts.isPropertyDeclaration(m)) 필드.set(m.name.getText(sf), { 노드들: [m], 정적: 정적인(m) });
         else if (ts.isConstructorDeclaration(m)) {
           껍데기.push(...m.parameters);
           // 생성자의 `this.필드 = …` 는 그 필드 단위다. 필드를 쓰는 곳만 영향을 받는다
@@ -132,6 +145,7 @@ export function 단위그래프(파일들: readonly 파일글[]): { 단위들: R
   const ck = 프로그램.getTypeChecker();
   const 단위들 = new Map<string, 단위>();
   const 노드단위 = new Map<ts.Node, string>();
+  const 클래스들: ts.ClassDeclaration[] = [];
   for (const f of 파일들) {
     const sf = f.경로.endsWith('.spec.ts') ? undefined : 프로그램.getSourceFile(`/${f.경로}`);
     if (sf === undefined) continue;
@@ -140,7 +154,10 @@ export function 단위그래프(파일들: readonly 파일글[]): { 단위들: R
       단위들.set(키, u);
       for (const n of u.노드들) 노드단위.set(n, 키);
     }
-    for (const [n, 키] of 나눈.대표) 노드단위.set(n, 키);
+    for (const [n, 키] of 나눈.대표) {
+      노드단위.set(n, 키);
+      if (ts.isClassDeclaration(n)) 클래스들.push(n);
+    }
   }
   const 같은이름 = new Map<string, string[]>();
   for (const [키, u] of 단위들) if (u.종류 !== '맨위') 같은이름.set(짧은이름(키), [...(같은이름.get(짧은이름(키)) ?? []), 키]);
@@ -188,6 +205,30 @@ export function 단위그래프(파일들: readonly 파일글[]): { 단위들: R
     const 실행 = [...u.참조].some((k) => k !== u.필드껍데기 && ['함수', '껍데기'].includes(단위들.get(k)?.종류 ?? ''));
     if (실행 && u.정적 !== true) 단위들.get(u.필드껍데기)!.참조.add(키);
   }
+  // 상위 클래스 메서드에서 부른 메서드는 하위 클래스가 override 한 것이 실행될 수 있다. 타입 검사기는 상위 선언을 가리키므로 상위 메서드가 하위의 같은 이름 메서드를 가리키게 잇는다
+  const 상위들 = (c: ts.ClassDeclaration): ts.ClassDeclaration[] => {
+    const 들: ts.ClassDeclaration[] = [];
+    for (let 지금 = c; ; ) {
+      const e = 지금.heritageClauses?.find((h) => h.token === ts.SyntaxKind.ExtendsKeyword)?.types[0]?.expression;
+      const 기호 = e === undefined ? undefined : ck.getSymbolAtLocation(e);
+      const 위 = (기호 !== undefined && 기호.flags & ts.SymbolFlags.Alias ? ck.getAliasedSymbol(기호) : 기호)?.declarations?.find(ts.isClassDeclaration);
+      if (위 === undefined || 위 === c || 들.includes(위)) return 들;
+      들.push(위);
+      지금 = 위;
+    }
+  };
+  for (const c of 클래스들) {
+    const 위들 = 상위들(c);
+    for (const m of 위들.length === 0 ? [] : c.members) {
+      const 키 = 노드단위.get(m);
+      if (키 === undefined || 단위들.get(키)!.종류 !== '함수' || m.name === undefined) continue;
+      for (const wm of 위들.flatMap((위) => 위.members)) {
+        const 위키 = wm.name?.getText() === m.name.getText() ? 노드단위.get(wm) : undefined;
+        if (위키 !== undefined && 위키 !== 키) 단위들.get(위키)!.참조.add(키);
+      }
+    }
+  }
+  const 파일닿음 = 닿는파일(파일들);
   const 본것 = new Map<string, Set<string>>();
   const 닿음 = (케이스: string): ReadonlySet<string> => {
     const 있던 = 본것.get(케이스);
@@ -195,6 +236,8 @@ export function 단위그래프(파일들: readonly 파일글[]): { 단위들: R
     const 시작 = new Set<string>();
     const sf = 프로그램.getSourceFile(`/${케이스}`);
     if (sf !== undefined) 모으기(sf.statements, 시작);
+    // import 한 파일의 맨 위 실행문은 import 만 해도 실행된다. 그것이 부르는 함수까지 따라간다
+    for (const p of 파일닿음(케이스)) if (단위들.has(`${p}#${맨위이름}`)) 시작.add(`${p}#${맨위이름}`);
     const 닿은 = new Set<string>();
     const 갈곳 = [...시작];
     for (let k = 갈곳.pop(); k !== undefined; k = 갈곳.pop()) {
@@ -210,7 +253,7 @@ export function 단위그래프(파일들: readonly 파일글[]): { 단위들: R
 
 /**
  * 함수 단위로 본 케이스의 다시 실행 기준 시각과 표본 짝을 낸다(`폰고르기`).
- * 때: 케이스 파일의 때, 케이스가 닿는 단위의 때, import 로 닿는 파일의 맨 위 실행문의 때 가운데 가장 늦은 것. 단위의 때는 결과 폴더 file-times.json 에 `<경로>#<이름>` 키로 파일과 같이 남긴다(`내용때`).
+ * 때: 케이스 파일의 때와 케이스가 닿는 단위(import 로 닿는 파일의 맨 위 실행문과 그것이 부르는 함수 포함)의 때 가운데 가장 늦은 것. 단위의 때는 결과 폴더 file-times.json 에 `<경로>#<이름>` 키로 파일과 같이 남긴다(`내용때`).
  * 단위의 지문은 본문과 그 단위가 가리키는 단위 목록이다. import 를 다른 파일로 바꾸면 쓰는 단위의 지문이 바뀐다. 지문이 바뀐 단위의 때는 그 파일의 내용이 바뀐 때다.
  * 다시 내보내는 줄을 바꾸면 어느 단위의 지문도 안 바뀌고 케이스가 같은 이름으로 다른 함수를 쓰게 된다. 그래서 케이스가 닿는 단위 목록도 남기고, 목록이 바뀌면 그 케이스는 가져다 쓰는 파일 가운데 가장 늦은 때를 쓴다.
  * 닿음: 기준과 달라진 단위를 쓰는 파일과, 맨 위 실행문이나 import 한 이름이 기준과 달라진 파일 가운데 import 로 닿는 파일. 기준 글이 없으면(null) 지금처럼 import 로 닿는 바뀐 파일이다
@@ -231,9 +274,7 @@ export function 함수로보기(
     ...[...그래프.단위들].map(([키, u]) => ({ 경로: 키, 글: [u.글지문, ...[...u.참조].sort()].join('\n'), 때: 파일때.get(u.파일)! })),
     ...[...케이스닿음].map(([케이스, 닿은]) => ({ 경로: `${케이스}#${닿음이름}`, 글: [...닿은].sort().join('\n'), 때: Math.max(...파일닿음(케이스).map((p) => 파일때.get(p) ?? 0)) })),
   ]);
-  const 맨위때 = (p: string) => 단위때.get(`${p}#${맨위이름}`) ?? -Infinity;
-  const 때 = (케이스: string) =>
-    Math.max(파일때.get(케이스) ?? 0, 단위때.get(`${케이스}#${닿음이름}`) ?? 0, ...쓰는단위(케이스).map((k) => 단위때.get(k)!), ...파일닿음(케이스).map(맨위때));
+  const 때 = (케이스: string) => Math.max(파일때.get(케이스) ?? 0, 단위때.get(`${케이스}#${닿음이름}`) ?? 0, ...쓰는단위(케이스).map((k) => 단위때.get(k)!));
   if (기준글 === null) return { 때, 닿음: (케이스) => 파일닿음(케이스).filter((p) => 바뀐.has(p)) };
   const 파일단위 = new Map<string, [string, 단위][]>();
   for (const e of 그래프.단위들) 파일단위.set(e[1].파일, [...(파일단위.get(e[1].파일) ?? []), e]);
