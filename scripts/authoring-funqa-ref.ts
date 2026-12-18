@@ -50,11 +50,11 @@ export function 정답지싱크재기(자료: string): string[] {
     const 곳 = 맵장면(지도글, 맵);
     const 기록들 = 곳 === null || 곳.hp === null ? [] : 정답.plays.filter((p) => p.scene === 곳.장면).map((p) => p.data).filter(기록꼴).map(서버시계로);
     if (기록들.length === 0) continue;
-    const m = 틀만들기(자료, 설, 맵).m;
+    const { m, 걷기 } = 틀만들기(자료, 설, 맵);
     // 사람 기록(real.ts)의 변화 시각은 게임 PC 시계라 행동 시각(측정 서버)과 같은 시계로 옮긴 뒤 재현한다(sync.ts 와 같은 값이 나오게)
     const 싱크들 = 기록들.flatMap((x) => {
       try {
-        const r = 엔진싱크(m, x, { hp: 곳!.hp! });
+        const r = 엔진싱크(m, x, { hp: 곳!.hp! }, 걷기);
         return '싱크' in r ? [r.싱크] : [];
       } catch {
         // 형태가 맞아도 재현이 못 도는 기록(옛 엔진 행동 이름 등)은 평균에서 뺀다 — 비교는 기록이라 리포트를 막지 않는다

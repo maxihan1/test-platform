@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import type { Game } from 'control-cli';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { 값파일이름, 값파일있나, 값파일쓰기, 장면별종류, 넘겨본값다시읽을까, 목록원소상한, 목록읽기, 묶음읽기, 묶음타입, 읽기상한, 종류, 종류표만들기, 종류표읽기 } from './authoring-game-bundles.js';
+import { 값파일이름, 값파일있나, 값파일쓰기, 객체값, 장면별종류, 넘겨본값다시읽을까, 목록원소상한, 펼침판, 목록읽기, 묶음읽기, 묶음타입, 읽기상한, 종류, 종류표만들기, 종류표읽기 } from './authoring-game-bundles.js';
 
 let 폴더들: string[] = [];
 afterEach(() => {
@@ -48,6 +48,16 @@ describe('종류표', () => {
     expect(종류표읽기(d).get('A')).toEqual([{ 칸: 'x', 타입: 'int' }]);
   });
 
+  it('이름표 없이 따라갈 객체 값은 엔진 밖 오브젝트(`이름 (타입)`)와 일반 클래스의 기본 글(`네임스페이스.타입`)뿐이다', () => {
+    expect(객체값('CharacterClass', 'Archer (Unity.BossRoom.Gameplay.Configuration.CharacterClass)')).toBe(true);
+    expect(객체값('', 'W0 (Ns.WaveData)')).toBe(true);
+    expect(객체값('ActionConfig', 'Unity.BossRoom.Gameplay.Actions.ActionConfig')).toBe(true);
+    expect(객체값('Sprite', 'icon (UnityEngine.Sprite)')).toBe(false);
+    expect(객체값('Dictionary<String,Int32>', 'System.Collections.Generic.Dictionary`2[System.String,System.Int32]')).toBe(false);
+    expect(객체값('String', 'Game.Level')).toBe(false);
+    expect(객체값('Int32', 3)).toBe(false);
+  });
+
   it('묶음 타입은 선언 타입이 표에 있으면 그것, 아니면 값 글의 타입', () => {
     expect(묶음타입('MonsterTypeData', null, 표)).toBe('MonsterTypeData');
     expect(묶음타입('Object', 'a (Game.Configuration.MonsterTypeData)', 표)).toBe('MonsterTypeData');
@@ -57,7 +67,7 @@ describe('종류표', () => {
 });
 
 describe('묶음읽기', () => {
-  const 게임 = (값: Record<string, unknown>, 못읽는 = ''): { game: Pick<Game, 'get'>; 부름: string[] } => {
+  const 게임 = (값: Record<string, unknown>, 못읽는 = ''): { game: Pick<Game, 'get' | 'members'>; 부름: string[] } => {
     const 부름: string[] = [];
     return {
       부름,
@@ -67,7 +77,7 @@ describe('묶음읽기', () => {
           if (칸 === 못읽는) throw new Error('없다');
           return 값[칸];
         },
-      } as unknown as Pick<Game, 'get'>,
+      } as unknown as Pick<Game, 'get' | 'members'>,
     };
   };
 
@@ -96,7 +106,7 @@ describe('묶음읽기', () => {
         if (칸 === 'A.T.Damage') throw new 그침();
         return 1;
       },
-    } as unknown as Pick<Game, 'get'>;
+    } as unknown as Pick<Game, 'get' | 'members'>;
     await expect(묶음읽기(game, '/a', 'A.T', 'MonsterTypeData', 표, 1, undefined, (e) => e instanceof 그침)).rejects.toBeInstanceOf(그침);
     expect(부름).toEqual(['A.T.MaxHP', 'A.T.Damage']);
   });
@@ -110,7 +120,7 @@ describe('묶음읽기', () => {
 
 describe('목록읽기', () => {
   const 웨이브표 = 종류표만들기(['WaveData Delay:float Spawns:vector IsVote:UInt8 Boss:PPtr<$Boss>', 'SpawnData Count:int Interval:float', ''].join('\n'));
-  const 게임 = (값: Record<string, unknown>, 거절 = (_칸: string): string | null => null): { game: Pick<Game, 'get'>; 부름: string[] } => {
+  const 게임 = (값: Record<string, unknown>, 거절 = (_칸: string): string | null => null): { game: Pick<Game, 'get' | 'members'>; 부름: string[] } => {
     const 부름: string[] = [];
     return {
       부름,
@@ -121,7 +131,7 @@ describe('목록읽기', () => {
           if (왜 !== null) throw new Error(왜);
           return 값[칸];
         },
-      } as unknown as Pick<Game, 'get'>,
+      } as unknown as Pick<Game, 'get' | 'members'>,
     };
   };
   const 웨이브 = (i: number, 마리: number): Record<string, unknown> => ({
@@ -217,6 +227,21 @@ describe('값 파일', () => {
     expect(값파일있나(d, 'Ghost')).toBe(true);
     expect(값파일쓰기(d, { ...기록, 칸: { a: 2 } })).toBeNull();
     expect(JSON.parse(readFileSync(join(d, 'game-props', 'Ghost.json'), 'utf8')).칸).toEqual({ a: 1 });
+  });
+
+  it('펼침판이 없는 옛 펼치기에서 칸 없이 읽은 값은 다시 읽어 덮는다 — 12-13 전 엔진 구분이 Unity.BossRoom.* 게임 부품을 엔진으로 빼 BRMO 값 파일 87건 중 86건이 빈 채 남았다. 지금 펼침판에서 칸 없이 읽은 값은 다시 안 읽는다', () => {
+    const d = 새폴더();
+    const 빈 = { 종류: 'ServerCharacter', 장면: 'BossRoom', 읽은때: '2026-12-07T20:52:25.871Z', 출처: '실행 중' as const, 칸: {}, 목록칸: [], 칸없음: true as const };
+    const 읽음 = (): { 칸: Record<string, unknown>; 칸없음?: true; 펼침판?: number } => JSON.parse(readFileSync(join(d, 'game-props', 'ServerCharacter.json'), 'utf8'));
+    expect(값파일쓰기(d, 빈)).toBeNull();
+    expect(넘겨본값다시읽을까(d, 'ServerCharacter', false)).toBe(true);
+    expect(값파일쓰기(d, { 종류: 'ServerCharacter', 장면: 'BossRoom', 읽은때: 't', 출처: '실행 중', 칸: { m_HitPoints: 1000 }, 목록칸: [], 펼침판 })).toBeNull();
+    expect(읽음()).toMatchObject({ 칸: { m_HitPoints: 1000 }, 펼침판 });
+    expect(읽음().칸없음).toBeUndefined();
+
+    const 다른 = 새폴더();
+    expect(값파일쓰기(다른, { ...빈, 펼침판 })).toBeNull();
+    expect(넘겨본값다시읽을까(다른, 'ServerCharacter', false)).toBe(false);
   });
 
   it('치트로 처음 본 값은 보통 판에서 읽은 값이 덮고, 보통 값은 치트 값이 안 덮는다', () => {

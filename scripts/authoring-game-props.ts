@@ -8,7 +8,7 @@ import { Game, type Link } from 'control-cli';
 
 import { 환경비밀번호들 } from './authoring-accounts.js';
 import { 게임자료환경 } from './authoring-check-game.js';
-import { type 묶음읽음, type 종류표, 값파일있나, 값파일쓰기, 넘겨본값다시읽을까, 장면별종류, 종류, 목록읽기, 묶음읽기, 묶음타입, 종류표읽기 } from './authoring-game-bundles.js';
+import { type 묶음읽음, type 종류표, 값파일있나, 값파일쓰기, 객체값, 넘겨본값다시읽을까, 장면별종류, 종류, 칸펼쳐읽기, 목록읽기, 묶음읽기, 묶음타입, 종류표읽기, 펼침판 } from './authoring-game-bundles.js';
 import { 값파일기록들 } from './authoring-learn-check.js';
 import { 진행만덧 } from './authoring-game-cheat-mark.js';
 import { 만든길 } from './authoring-game-made-path.js';
@@ -86,11 +86,11 @@ export function 펼친글(주소: string, 이름: string, 들: readonly 펼친�
       else if (typeof f.value !== 'string' || f.type === 'String') 값.push(`${이름표}=${JSON.stringify(f.value)}`);
       else {
         const m = 묶음값.exec(f.value);
-        if (m === null) (f.value.includes('.') ? 묶음 : 값).push(f.value.includes('.') ? `${이름표} → (${짧은(f.value)})` : `${이름표}=${f.value}`);
+        if (m === null && !f.value.includes('.')) 값.push(`${이름표}=${f.value}`);
         // 자기 오브젝트의 다른 컴포넌트를 가리키는 칸은 이미 여기 펼쳐진다
-        else if (m[1] !== 이름) {
-          묶음.push(`${이름표} → ${m[1]!} (${짧은(m[2]!)})`);
-          // 칸 이름 표(game-types.txt)로 읽은 묶음 안 값 — 하위 칸마다 `묶음.하위=값`
+        else if (m === null || m[1] !== 이름) {
+          묶음.push(m === null ? `${이름표} → (${짧은(f.value)})` : `${이름표} → ${m[1]!} (${짧은(m[2]!)})`);
+          // 묶음 안에서 읽은 값(칸 이름 표 game-types.txt · 표가 없으면 칸 경로 펼치기) — 하위 칸마다 `묶음.하위=값`
           for (const [열쇠, v] of 읽은) if (열쇠.startsWith(`${c.name}.${f.name}.`)) 값.push(`${열쇠.slice(c.name.length + 1)}=${JSON.stringify(v)}`);
         }
       }
@@ -109,7 +109,7 @@ export function 펼친글(주소: string, 이름: string, 들: readonly 펼친�
   }
   return [
     ...줄.map(자름),
-    '값은 `get <주소> <컴포넌트.칸>` 으로 다시 읽는다(static 은 `static-get <컴포넌트>.<칸>` — get 은 「칸이 없습니다」라고 한다). 묶음 안은 칸 이름을 알아야 읽힌다(`get <주소> <컴포넌트.묶음.칸>`) — 칸 이름은 자료 폴더 game-types.txt 에 있고 그 표로 읽은 값은 위에 `묶음.칸=값` 으로 나온다. 목록은 원소를 `get <주소> <컴포넌트.목록[i].칸>` 으로 읽고 읽은 값은 위에 `목록[i].칸=값` 으로 나온다(옛 SDK 는 `[i]` 를 거절해 `.Count` · `.Length` 만).',
+    '값은 `get <주소> <컴포넌트.칸>` 으로 다시 읽는다(static 은 `static-get <컴포넌트>.<칸>` — get 은 「칸이 없습니다」라고 한다). 묶음 안은 칸 이름을 알아야 읽힌다(`get <주소> <컴포넌트.묶음.칸>`) — 칸 이름은 자료 폴더 game-types.txt 에 있고, 그 파일이 비었으면 `members <주소> <컴포넌트.묶음>` 이 묶음 안 칸을 보여 준다(SDK 0.14.0 이상). 읽은 값은 위에 `묶음.칸=값` 으로 나온다. 목록은 원소를 `get <주소> <컴포넌트.목록[i].칸>` 으로 읽고 읽은 값은 위에 `목록[i].칸=값` 으로 나온다(옛 SDK 는 `[i]` 를 거절해 `.Count` · `.Length` 만).',
   ];
 }
 
@@ -124,7 +124,7 @@ export interface 펼침 {
 
 /**
  * 오브젝트 하나를 펼친다 — 판 돌리기도 판 도중 새로 나온 것에 부른다. 이름은 자기 컴포넌트를 가리키는 칸을 거르는 데 쓴다.
- * 표(game-types.txt)가 있으면 묶음 칸도 칸 이름으로 한 번 더 읽는다
+ * 표(game-types.txt)가 있으면 묶음 칸도 칸 이름으로 한 번 더 읽는다. 표가 없는 빌드(IL2CPP)는 members 칸 경로로 묶음 · 목록 원소 안을 펼친다
  */
 export async function 펼쳐읽기(game: Game, 주소: string, 이름 = 주소.split('/').pop()!.replace(/\[\d+\]$/, ''), 표: 종류표 = new Map(), 그침인가?: (e: unknown) => boolean): Promise<펼침> {
   const 컴포넌트 = await game.components(주소);
@@ -151,8 +151,9 @@ export async function 펼쳐읽기(game: Game, 주소: string, 이름 = 주소.s
       }
       const 타입 = 네트워크값(f) || f.value === null || 목록꼴.test(f.type) ? null : 묶음타입(f.type, f.value, 표);
       const m = typeof f.value === 'string' ? 묶음값.exec(f.value) : null;
-      if (타입 === null || m === null || m[1] === 이름) continue;
-      await 묶음읽기(game, 주소, `${c.name}.${f.name}`, 타입, 표, 1, 묶음, 그침인가);
+      if (m?.[1] === 이름) continue;
+      if (타입 !== null && m !== null) await 묶음읽기(game, 주소, `${c.name}.${f.name}`, 타입, 표, 1, 묶음, 그침인가);
+      else if (표.size === 0 && !네트워크값(f) && !목록꼴.test(f.type) && 객체값(f.type, f.value)) await 칸펼쳐읽기(game, 주소, `${c.name}.${f.name}`, 1, 묶음, 그침인가);
     }
   }
   for (const [열쇠, v] of 묶음.값) 읽은.set(열쇠, v);
@@ -184,7 +185,7 @@ export async function 펼쳐남기기(game: Game, 주소: string, 이름: string
   const { 자료 } = 값파일정보;
   const r = await 펼쳐읽기(game, 주소, 이름, 종류표읽기(자료), 값파일정보.그침인가);
   if (자료 === undefined) return r.글;
-  const 못씀 = 값파일쓰기(자료, { 종류: 값파일정보.종류, 장면: 값파일정보.장면, 읽은때: new Date().toISOString(), 출처: '실행 중', 칸: r.값, 목록칸: r.목록칸, ...(r.칸없음 ? { 칸없음: true as const } : {}), ...값파일정보.덧, ...(값파일정보.꺼진채 ? { 꺼진채: true as const } : {}), 만든길: 만든길(자료, 값파일정보.장면, 값파일정보.부름) }, 비밀가리개());
+  const 못씀 = 값파일쓰기(자료, { 종류: 값파일정보.종류, 장면: 값파일정보.장면, 읽은때: new Date().toISOString(), 출처: '실행 중', 칸: r.값, 목록칸: r.목록칸, ...(r.칸없음 ? { 칸없음: true as const } : {}), 펼침판, ...값파일정보.덧, ...(값파일정보.꺼진채 ? { 꺼진채: true as const } : {}), 만든길: 만든길(자료, 값파일정보.장면, 값파일정보.부름) }, 비밀가리개());
   return 못씀 === null ? r.글 : [...r.글, `값 파일을 못 썼다: ${못씀}`];
 }
 

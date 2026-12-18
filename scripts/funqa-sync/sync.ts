@@ -70,7 +70,7 @@ function 재기(): void {
   for (const 파일 of 기록파일들) {
     const 실 = 서버시계로(JSON.parse(readFileSync(파일, 'utf8')) as 실제기록);
     const 예 = 예측싱크(m, 실);
-    const 엔 = 엔진싱크(m, 실, { hp: 'Lumikantle', 적: 'MonsterNumber', 재화: 'MeatNum' });
+    const 엔 = 엔진싱크(m, 실, { hp: 'Lumikantle', 적: 'MonsterNumber', 재화: 'MeatNum' }, 격자걷기(장면격자[실.맵?.장면 ?? 'BossRoom3']!).걷기);
     const 실끝 = `${실.기록.끝 ?? '끝 모름'} ${Math.round(실.기록.걸린초 ?? 0)}초`;
     console.log(`${파일} · 실제 ${실끝} · 행동 ${실.기록.행동기록.length}`);
     console.log('왜' in 예 ? `  예측 싱크: 못 냄(${예.왜})` : `  예측 싱크 ${퍼(예.싱크)} · 시뮬 ${예.시뮬.이김 ? '이김' : `짐 ${예.시뮬.짐?.웨이브} ${Math.round(예.시뮬.짐?.초 ?? 0)}초`} · 손 ${JSON.stringify(예.손)} · 걷기 ${예.걷기속도.toFixed(2)}${초글(예.틀린초)}`);

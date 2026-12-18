@@ -2,7 +2,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { type 따라간기록, type 모델, type 행동, 돌리기, 예상간격초 } from '@platform/kit/gameplay';
+import { type 걷는거리, type 따라간기록, type 모델, type 행동, 돌리기, 예상간격초 } from '@platform/kit/gameplay';
 
 import type { 펀QA작전 } from '../apps/admin/src/authoring/funQaPlan.js';
 import type { 시뮬배움 } from '../apps/admin/src/authoring/funQaSim.js';
@@ -176,9 +176,9 @@ function 재화첫내림(변화: 측정기록['변화'], 시작때: number, 이�
   return 변화.find((c) => c.prop.includes(이름) && c.before !== null && c.value < c.before && 초(c.occurredAt) >= x.초 && 초(c.occurredAt) <= (x.끝초 ?? x.초) + 1);
 }
 
-/** 엔진 싱크 — 기록 하나를 재현해 맞은 점의 비율과 어긋난 구간 */
-export function 엔진싱크(m: 모델, 실: 측정기록, 키: { hp: string; 적?: string; 재화?: string } = { hp: '지킬것', 적: '남은적' }): 싱크결과 | { 왜: string } {
-  const r = 재현비교(m, 실, 키);
+/** 엔진 싱크 — 기록 하나를 재현해 맞은 점의 비율과 어긋난 구간. 걷기는 시뮬과 같은 걷는 거리다(재현도 그 길 위 바닥 재화를 지나가며 줍는다 · 없으면 곧은 거리) */
+export function 엔진싱크(m: 모델, 실: 측정기록, 키: { hp: string; 적?: string; 재화?: string } = { hp: '지킬것', 적: '남은적' }, 걷기?: 걷는거리): 싱크결과 | { 왜: string } {
+  const r = 재현비교(m, 실, 키, 걷기);
   return '왜' in r ? r : { 싱크: 둥((r.점 - r.틀린초.length) / r.점), 어긋남: 구간글(r.틀린초) };
 }
 
@@ -186,8 +186,8 @@ export function 엔진싱크(m: 모델, 실: 측정기록, 키: { hp: string; �
  * 같은 맵 측정 기록 여럿의 엔진 싱크 — 기록마다 재현해 비교한 점을 모아 맞은 비율을 낸다. 한 기록에서만 맞는 규칙이 다른 기록의 어긋난 점으로 드러나게 하려는 것이다
  * (명세 "게임 규칙 배우기" 2 "규칙 후보는 기록 여러 개를 같이 재현해 선택한다" · LEFT-F1-90). 어긋난 구간은 기록마다 "N번 기록" 으로 나눠 적는다. 기록이 하나면 엔진싱크와 같다
  */
-export function 기록들싱크(m: 모델, 실들: readonly 측정기록[]): 싱크결과 | { 왜: string } {
-  const 들 = 실들.map((x) => 재현비교(m, x));
+export function 기록들싱크(m: 모델, 실들: readonly 측정기록[], 걷기?: 걷는거리): 싱크결과 | { 왜: string } {
+  const 들 = 실들.map((x) => 재현비교(m, x, undefined, 걷기));
   const 잰 = 들.filter((x): x is 재현비교결과 => !('왜' in x));
   if (잰.length === 0) return { 왜: (들[0] as { 왜: string } | undefined)?.왜 ?? '측정 기록이 없습니다' };
   const 점 = 잰.reduce((a, x) => a + x.점, 0);
@@ -201,7 +201,7 @@ export function 기록들싱크(m: 모델, 실들: readonly 측정기록[]): 싱
  * 시계는 첫 적이 나온 때로 맞춘다(남은 적이 처음 늘어난 때 = 시뮬 첫 웨이브 첫 출현). 키는 변화 prop 에서 찾을 글이다 — 사람 기록(real.ts)은 게임 watch 이름이라 정답지 비교가 다른 키를 준다.
  * 적 키가 없으면(사람 기록 · 지도에 남은 적 값 이름이 없다) 시계를 맞추지 않고 판 시작부터 비교한다
  */
-function 재현비교(m: 모델, 실: 측정기록, 키: { hp: string; 적?: string; 재화?: string } = { hp: '지킬것', 적: '남은적' }): 재현비교결과 | { 왜: string } {
+function 재현비교(m: 모델, 실: 측정기록, 키: { hp: string; 적?: string; 재화?: string } = { hp: '지킬것', 적: '남은적' }, 걷기?: 걷는거리): 재현비교결과 | { 왜: string } {
   const 웨1 = m.웨이브[0];
   if (웨1 === undefined) return { 왜: '시뮬 모델에 웨이브가 없습니다' };
   const 시작때 = 실.기록.시작때 ?? 실.시작;
@@ -218,7 +218,7 @@ function 재현비교(m: 모델, 실: 측정기록, 키: { hp: string; 적?: str
   const 재현: 행동[] = 실.기록.행동기록.map((x) => ({ ...x, ...쥔(x), 초: s(x.초)!, ...(x.시작초 === undefined ? {} : { 시작초: s(x.시작초) }), ...(x.도착초 === undefined ? {} : { 도착초: s(x.도착초) }), ...(x.끝초 === undefined ? {} : { 끝초: s(x.끝초) }) }));
   // 예상 값에 거점 HP 를 싣게 볼값 이름을 하나 준다 — 지도가 연결을 안 적은 게임도 비교한다
   const 볼 = m.볼값연결.지킬것 ?? '지킬것';
-  const r = 돌리기({ ...m, 손: { 행동초: 0 }, 볼값연결: { ...m.볼값연결, 지킬것: 볼 } }, m.정책들[0] ?? [], undefined, 재현);
+  const r = 돌리기({ ...m, 손: { 행동초: 0 }, 볼값연결: { ...m.볼값연결, 지킬것: 볼 } }, m.정책들[0] ?? [], 걷기, 재현);
   const 시HP = [...r.예상.flatMap((x) => (typeof x.값[볼] === 'number' ? [[x.초, x.값[볼]!] as const] : [])), ...(r.짐 === undefined ? [] : [[r.짐.초, 0] as const])];
   // 실제 측정 길이까지 비교한다 — 재현이 먼저 지면 그 뒤는 재현의 마지막 HP(0)로 본다. 재현 길이에서 자르면 일찍 진 엔진이 앞 구간만 맞아 100% 가 된다
   const 비교 = HP싱크(실HP, 시HP, 처음HP, 시뮬첫출현, (실.기록.걸린초 ?? 0) - 당김);
@@ -260,7 +260,8 @@ export function 맵싱크(자료: string, 설: 설계, 맵: string): 싱크결�
   const 실들 = Array.from({ length: 규칙확인값.회수 }, (_, i) => 읽기<측정기록>(측정파일(자료, 맵, i + 1))).filter((x): x is 측정기록 => x !== null);
   if (실들.length === 0) return null;
   try {
-    return 기록들싱크(틀만들기(자료, 설, 맵).m, 실들);
+    const t = 틀만들기(자료, 설, 맵);
+    return 기록들싱크(t.m, 실들, t.걷기);
   } catch (e) {
     return { 왜: `엔진 싱크를 계산하지 못했습니다: ${e instanceof Error ? e.message : String(e)}`.slice(0, 글상한) };
   }

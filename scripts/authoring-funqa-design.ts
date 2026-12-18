@@ -4,7 +4,9 @@ import { join, resolve, sep } from 'node:path';
 
 import { type 모델, 입력읽기 } from '@platform/kit/gameplay';
 
+import type { 지도줄 } from './authoring-game-find.js';
 import { 심기지도읽기 } from './authoring-game-nav-file.js';
+import { 규칙빠짐 } from './authoring-game-sim-plan.js';
 
 export const 설계폴더 = 'funqa-sim';
 export const 설계파일 = (자료: string): string => join(자료, 설계폴더, '설계.json');
@@ -43,7 +45,13 @@ export interface 설계 {
   가정: string[];
   /** 게임 코드 · 값 파일로 확인해 보니 지도가 틀린 값 — 에이전트가 DB 지도 줄을 업데이트한다(결정 49) */
   지도수정?: 지도수정[];
+  /** 지도의 규칙성 줄 키 → 시뮬 어디에 넣었나, 또는 왜 작전에 필요 없나(규칙종류 · 규칙커버걸림) */
+  규칙커버: Record<string, string>;
+  /** 맵 키 → 게임이 웨이브마다 적을 내보내는 표. 값 파일의 출현 값과 게임 코드의 출현 순서로 계산한다. 시뮬 세계 코드를 실행해 나온 것과 비교한다(authoring-funqa-check.ts 출현걸림) */
+  출현: Record<string, 출현표>;
 }
+/** 초 — 그 웨이브의 첫 적이 나온 때부터 마지막 적이 나온 때까지 */
+export interface 출현표 extends 근거 { 웨이브: { 마릿수: number; 초: number }[] }
 export interface 선택 { maps: string[]; players: number[] }
 
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
@@ -73,7 +81,7 @@ export function 읽기<T>(파일: string): T | null {
  * 입력 검사(검사 넷 ①) — 틀린 곳 글 목록. 빈 목록이면 Pass.
  * 숫자 묶음마다 근거가 있고 근거의 지도 키가 지도에 있어야 한다(값 파일 · 빌드 데이터 경로는 그 꼴만 본다). 선택한 맵마다 시뮬 입력 · 심기 지도가 있어야 한다
  */
-export function 입력걸림(자료: string, 설: unknown, 지도키들: ReadonlySet<string>, 고른: 선택): string[] {
+export function 입력걸림(자료: string, 설: unknown, 지도키들: ReadonlySet<string>, 고른: 선택, 출현도 = true): string[] {
   const 틀림: string[] = [];
   const s = 객체(설);
   const 근거보기 = (무엇: string, v: unknown): void => {
@@ -114,8 +122,23 @@ export function 입력걸림(자료: string, 설: unknown, 지도키들: Readonl
     if (입력 === null) 틀림.push(`맵 ${맵}: 맵들 에 시뮬 입력 파일(game-calc/…)이 없거나 못 읽는다`);
     else if (입력.곳 !== 맵) 틀림.push(`맵 ${맵}: 시뮬 입력의 곳 이 ${JSON.stringify(입력.곳)} 다 — 그 맵 파일을 단다`);
     if (심기지도읽기(자료, 맵) === null) 틀림.push(`맵 ${맵}: 심기 지도(game-nav/*-심기지도.json)가 없다 — 앞 게임 기능 작성이 남긴 파일을 확인한다`);
+    if (!출현도) continue;
+    const 표 = 객체(객체(s.출현)[맵]);
+    const 웨이브들 = Array.isArray(표.웨이브) ? (표.웨이브 as unknown[]).map(객체) : [];
+    if (웨이브들.length === 0 || 웨이브들.some((w) => !Number.isInteger(w.마릿수) || (w.마릿수 as number) < 1 || !영이상(w.초))) 틀림.push(`맵 ${맵}: 출현 에 웨이브마다 { 마릿수(1 이상 정수), 초(첫 적부터 마지막 적까지) } 표가 있어야 한다 — 값 파일의 출현 값과 게임 코드의 출현 순서로 계산한다`);
+    else 근거보기(`출현 ${맵}`, 표);
   }
   return 틀림;
+}
+
+/** fun QA 가 시뮬에 넣었는지 묻는 지도 줄 종류 — 승패를 바꾸는 규칙성 줄. 데이터 · 계산 줄은 지도 비교가, 화면 · 이기는 법 줄은 작전이 본다 */
+export const 규칙종류: ReadonlySet<string> = new Set(['RULE', 'GOAL', 'BEHAVIOR', 'TIME', 'GROWTH', 'INPUT', 'MULTI', 'MATCH', 'BOUND', 'FLOW']);
+
+/** 규칙 줄 확인 — 선택한 맵에 걸리는 규칙성 줄마다 규칙커버 에 한 줄이 있어야 한다. 달리기 · 폭탄 쿨타임이 지도에 있는데 시뮬에서 빠져도 통과했다(#16839) */
+export function 규칙커버걸림(설: unknown, 줄들: readonly 지도줄[], 고른: 선택): string[] {
+  const 커버 = 객체(설).규칙커버;
+  const 빠짐 = [...new Set(고른.maps.flatMap((맵) => 규칙빠짐({ 곳: 맵, 규칙커버: 커버 }, 줄들, 규칙종류)))];
+  return 빠짐.length === 0 ? [] : [`규칙커버 에 지도 줄 ${빠짐.length}개가 없다 — 줄마다 "시뮬 어디에 넣었나" 또는 "왜 작전에 필요 없나" 를 한 줄 적는다: ${빠짐.join(' · ')}`];
 }
 
 /** 설계 세션 전에 본다 — 선택한 맵 가운데 시뮬 입력(game-calc/*.json 의 곳)이나 심기 지도가 없는 맵. 있으면 세션을 띄워도 설계를 못 쓴다 */

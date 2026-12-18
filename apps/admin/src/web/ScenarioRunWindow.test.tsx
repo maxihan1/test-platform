@@ -74,7 +74,7 @@ function 그리기(닫기 = vi.fn()) {
 }
 
 describe('E2E 정식 실행 창 — 도는 중', () => {
-  it('제목 · 주황 띠의 단계 흐름 · 단계 목록과 지금 단계를 그린다', async () => {
+  it('제목 · 대표색 띠의 단계 흐름 · 단계 목록과 지금 단계를 그린다', async () => {
     vi.spyOn(scenarioApi, 'result').mockResolvedValue(결과());
     vi.spyOn(scenarioApi, 'step').mockResolvedValue({ seq: 2, elapsedMs: 4200 });
     그리기();

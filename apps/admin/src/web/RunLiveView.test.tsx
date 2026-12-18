@@ -192,7 +192,7 @@ describe('크게 보기', () => {
 });
 
 describe('맨 위 띠', () => {
-  it('정식 실행은 주황 띠, 시험 실행은 회색 띠이고 빈 정보는 건너뛴다', () => {
+  it('정식 실행은 대표색 띠, 시험 실행은 회색 띠이고 빈 정보는 건너뛴다', () => {
     const { unmount } = render(<실행정보띠 정식 정보={['데모마켓', '대상 서버 qa', '', '케이스 3건']} />);
     expect(document.querySelector('.start-band.lv-band')?.textContent).toBe('정식 실행 데모마켓 · 대상 서버 qa · 케이스 3건');
     unmount();

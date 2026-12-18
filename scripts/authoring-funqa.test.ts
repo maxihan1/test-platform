@@ -1,6 +1,6 @@
 // fun QA 시뮬 흐름 — 선택 읽기 · 팀 조합 수 · 입력 검사 · 엔진 건강 검사 · 결과 · 기준선 검사 · 리포트 형태를 작은 가짜 맵으로 본다 (도메인/게임-플레이 "fun QA 작성" · 결정 47)
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -9,13 +9,14 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { 기본세계글 } from '@platform/kit/gameplay';
 
 import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
-import { 결과걸림, 엔진걸림 } from './authoring-funqa-check.js';
-import { 입력걸림, 파일없는맵 } from './authoring-funqa-design.js';
+import { 결과걸림, 엔진걸림, 출현걸림, 출현재기 } from './authoring-funqa-check.js';
+import { 규칙커버걸림, 입력걸림, 파일없는맵 } from './authoring-funqa-design.js';
 import { 리포트만들기, 상한맞추기 } from './authoring-funqa-report.js';
 import { type 맵결과, type 팀결과, 맵시뮬, 탐색기, 팀들, 틀만들기 } from './authoring-funqa-sim.js';
 import { 오류줄 } from './authoring-funqa-child.js';
 import { type 흐름손, 단계표지, 선택읽기, 앱링크길, 펀QA흐름, 표지잇기 } from './authoring-funqa.js';
-import { 맵, 설계본, 자료만들기, 자료지우기 } from './authoring-funqa.fixture.js';
+import { 맵, 설계본, 자료만들기, 자료지우기, 지도줄글 } from './authoring-funqa.fixture.js';
+import { 지도읽기 } from './authoring-game-find.js';
 
 afterAll(자료지우기);
 
@@ -107,6 +108,48 @@ describe('입력 검사', () => {
     expect(틀림.join('\n')).toContain('적덮기: 근거가 없다');
     expect(입력걸림(d, 설계본(), 지도키, { maps: ['stage:다른곳'], players: [1] }).join('\n')).toContain('stage:다른곳: 맵들 에 시뮬 입력 파일');
   });
+  it('맵마다 출현 표(웨이브마다 마릿수 · 초)와 근거를 요구한다', () => {
+    const d = 자료만들기();
+    const 고른 = { maps: [맵], players: [1] };
+    expect(입력걸림(d, 설계본({ 출현: {} }), 지도키, 고른).join('\n')).toContain(`맵 ${맵}: 출현 에 웨이브마다`);
+    expect(입력걸림(d, 설계본({ 출현: { [맵]: { 웨이브: [{ 마릿수: 0, 초: 6 }], 근거: ['값파일:출현기#웨이브'] } } }), 지도키, 고른).join('\n')).toContain(`맵 ${맵}: 출현 에 웨이브마다`);
+    expect(입력걸림(d, 설계본({ 출현: { [맵]: { 웨이브: [{ 마릿수: 3, 초: 6 }], 근거: [] } } }), 지도키, 고른).join('\n')).toContain(`출현 ${맵}: 근거가 없다`);
+  });
+});
+
+describe('규칙 줄 확인 (시뮬 시작 전)', () => {
+  it('선택한 맵에 걸리는 규칙성 줄마다 규칙커버 한 줄을 요구한다 — 달리기 · 폭탄 쿨타임이 지도에 있는데 시뮬에서 빠져도 통과했다(#16839)', () => {
+    const 배움 = (덧: Record<string, unknown> = {}) => ({ text: 'ㄱ', belief: 'CONFIRMED', data: {}, ...덧 });
+    const { 줄들 } = 지도읽기([
+      '## 조작 (INPUT) — 1개', 지도줄글('input:달리기', '달리기', 배움()),
+      '## 시간 (TIME) — 1개', 지도줄글('time:폭탄쿨타임', '폭탄 쿨타임', 배움()),
+      '## 규칙 (RULE) — 2개', 지도줄글('rule:겨울출현', '겨울 출현', 배움({ data: { 곳: 'stage:겨울' } })), 지도줄글('rule:뒤집힘', '뒤집힘', 배움({ belief: 'OVERTURNED' })),
+      '## 신호 (SIGNAL) — 1개', 지도줄글('signal:미니맵', '미니맵', 배움()),
+    ].join('\n'));
+    const 고른 = { maps: [맵], players: [1] };
+    expect(규칙커버걸림(설계본(), 줄들, 고른).join('\n')).toContain('규칙커버 에 지도 줄 2개가 없다');
+    expect(규칙커버걸림(설계본(), 줄들, 고른).join('\n')).toContain(': input:달리기 · time:폭탄쿨타임');
+    expect(규칙커버걸림(설계본({ 규칙커버: { 'input:달리기': '걷기속도에 달리기 배율을 곱한다', 'time:폭탄쿨타임': '아이템 폭탄 쿨타임' } }), 줄들, 고른)).toEqual([]);
+    expect(규칙커버걸림(설계본(), 줄들, { maps: ['stage:겨울'], players: [1] }).join('\n')).toContain('rule:겨울출현');
+  });
+});
+
+describe('출현 비교 (시뮬 시작 전)', () => {
+  const 고른 = { maps: [맵], players: [1] };
+  const 표설계 = (웨이브: { 마릿수: number; 초: number }[]) => 설계본({ 출현: { [맵]: { 웨이브, 근거: ['값파일:출현기#웨이브'] } } });
+  it('세계 코드를 끝까지 실행해 웨이브마다 마릿수와 첫~마지막 출현 초를 잰다', () => {
+    expect(출현재기(틀만들기(자료만들기(), 설계본(), 맵).m)).toEqual([{ 마릿수: 3, 초: 6 }]);
+  });
+  it('출현 표와 1마리 · 1초(또는 표의 5%) 안이면 Pass, 넘으면 맵 · 웨이브 · 두 값을 짚는다 — 소심한 눈사람 2웨이브가 게임 36초 · 시뮬 236초였다(#16839)', () => {
+    expect(출현걸림(자료만들기(), 표설계([{ 마릿수: 4, 초: 6.9 }]), 고른)).toEqual([]);
+    const 느린 = 바꾼자료({ 웨이브: [{ 이름: '1웨이브', 출현: [{ 종류: '슬라임', 수: 3, 간격: 30, 길: '가' }] }] });
+    expect(출현걸림(느린, 설계본(), 고른).join('\n')).toContain(`${맵} 1웨이브: 출현 표 3마리 · 6초, 세계 코드 3마리 · 60초`);
+    expect(출현걸림(자료만들기(), 표설계([{ 마릿수: 3, 초: 6 }, { 마릿수: 5, 초: 10 }]), 고른).join('\n')).toContain('웨이브 1개에서 적을 냈는데 출현 표는 2개다');
+  });
+  it('시작초로 정해진 시각에 나오는 웨이브는 앞 웨이브와 사이가 길어도 끝까지 잰다', () => {
+    const 늦은 = 바꾼자료({ 웨이브: [{ 이름: '1웨이브', 쉬는초: 0, 출현: [{ 종류: '슬라임', 수: 3, 간격: 3, 길: '가' }] }, { 이름: '2웨이브', 쉬는초: 0, 시작초: 400, 출현: [{ 종류: '슬라임', 수: 2, 간격: 3, 길: '가' }] }] });
+    expect(출현재기(틀만들기(늦은, 설계본(), 맵).m)).toEqual([{ 마릿수: 3, 초: 6 }, { 마릿수: 2, 초: 3 }]);
+  });
 });
 
 describe('세션 전 파일 검사', () => {
@@ -130,6 +173,41 @@ describe('엔진 건강 검사', () => {
     const d = 자료만들기();
     expect(엔진걸림(d, 설계본(), { maps: [맵], players: [1, 2] }).join('\n')).toContain('캐릭터(번호) 함수가 없다');
     expect(엔진걸림(d, 설계본(), { maps: [맵], players: [1] })).toEqual([]);
+  });
+});
+
+/** 가짜 맵의 시뮬 입력에 값을 덧쓰고, 덧맵이 있으면 그 곳의 STAGE 줄(data.맵)을 게임 지도에 적는다 */
+const 바꾼자료 = (입력덧: Record<string, unknown>, 덧맵?: Record<string, unknown>): string => {
+  const d = 자료만들기();
+  const 경로 = join(d, 'game-calc', 'm.json');
+  writeFileSync(경로, JSON.stringify({ ...JSON.parse(readFileSync(경로, 'utf8')), ...입력덧 }));
+  if (덧맵 !== undefined) {
+    writeFileSync(join(d, 'game-map.txt'), '');
+    writeFileSync(join(d, 'game-learned.json'), JSON.stringify({ elements: [{ kind: 'STAGE', key: 맵, name: 맵, learned: { text: 'ㄱ', belief: 'SEEN', data: { 맵: 덧맵 } } }] }));
+  }
+  return d;
+};
+
+describe('시뮬이 게임의 길찾기 · 아이템을 쓴다 (#1472)', () => {
+  it('지도에 막힘이 있으면 시뮬 · 몬테카를로도 격자 길찾기로 걷는다 — 벽 너머 심을 칸 · 적 길에 곧게 걸어 가 이긴다고 보지 않는다', () => {
+    const 걷기 = { 값: [[0, -2], [20, 8]] };
+    // 캐릭터(10,6)와 적 길 · 심을 칸(y 0~1) 사이를 격자 범위 밖까지 벽으로 가른다
+    const 열림 = 바꾼자료({ 캐릭터: { 자리: [10, 6], 걷기속도: 1 } }, { 걷기 });
+    const 막힘 = 바꾼자료({ 캐릭터: { 자리: [10, 6], 걷기속도: 1 } }, { 걷기, 막힘: { 값: [{ 사각형: [[-30, 3], [50, 4]] }] } });
+    const 판들 = [{ 맵, 행동들: [0.5, 0.6, 0.7].map((끝초) => ({ 초: 0, 행동: '놓기', 도착초: 0, 끝초 })) }];
+    expect(맵시뮬(열림, 설계본(), 맵, [1]).칸들[0]!.팀들.some((t) => t.이김)).toBe(true);
+    const 칸 = 맵시뮬(막힘, 설계본(), 맵, [1], undefined, 판들).칸들[0]!;
+    expect(칸.팀들.some((t) => t.이김)).toBe(false);
+    expect(칸.몬테!.이김).toBe(0);
+  });
+
+  it('작전 탐색은 모델의 아이템 · 회복 규칙도 쓴다 — 역할마다 정한 여섯 행동만 쓰면 Cats Go! 폭탄 없이 클리어율을 낸다', () => {
+    const d = 바꾼자료({ 아이템: [{ 이름: '폭탄', 쿨타임: 5, 사거리: 3, 범위: 2, 피해: 10 }], 회복: [{ 이름: '물약', 대상: '지킬것', 값: 1, 양: 5 }], 재화: { 시작: 10 } });
+    const t = 틀만들기(d, 설계본(), 맵);
+    const s = 탐색기(t, '아이템');
+    const 쓴 = new Set(Array.from({ length: 40 }, () => s.무작위작전(true)).flatMap((a) => a.순서.map((i) => t.규칙들[i]!.행동.무엇)));
+    expect(쓴).toContain('아이템');
+    expect(쓴).toContain('회복');
   });
 });
 
