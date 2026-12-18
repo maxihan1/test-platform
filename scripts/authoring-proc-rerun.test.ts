@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 구간, 절차, 프로시저글 } from '../apps/admin/src/catalog/procedure-fixture.js';
 import { 다름파일 } from './authoring-app-differs.js';
+import { 다름정하는말 } from './authoring-helper-rewrite.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import { 기록남기며비우기 } from './authoring-gate3.js';
 import { type 빨강줄, Fail집계, 끝남은것들, 남은Fail안내, 멈춘것들, 멈춘오류말, 상한뒤수정것들, 멈춘파일들, 반복말, 시작케이스, 이번빨강줄들, 준비붙이기, 준비실패말 } from './authoring-proc-rerun.js';
@@ -433,7 +434,9 @@ describe('폰실행 — 기획서와 다름 표시', () => {
 });
 
 describe('남은Fail안내는 기획서와 다름으로 정하는 세 경우를 다 적는다', () => {
-  it('아님이 있어도 근거 둘을 못 대면 held 가 아니라 기획서와 다름이다', () => {
-    expect(남은Fail안내('/r/spec-differs.txt')).toContain('네 가지 확인에서 기획서와 다름으로 정하면(넷 다 맞음 · 모르겠음 · 근거 둘을 못 댐) /r/spec-differs.txt 에 적고 Fail 인 채');
+  it('아님이 있어도 근거 둘을 못 대면 held 가 아니라 기획서와 다름이다. 표시 파일을 받은 앱 · 게임만 그 파일에 적으라고 한다', () => {
+    expect(남은Fail안내('/r/spec-differs.txt')).toContain(`${다름정하는말} /r/spec-differs.txt 에 적고 Fail 인 채`);
+    expect(남은Fail안내()).toContain(`${다름정하는말} Fail 인 채`);
+    expect(남은Fail안내()).not.toContain('spec-differs');
   });
 });

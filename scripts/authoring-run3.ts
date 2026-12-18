@@ -19,7 +19,7 @@ import { 자리기다리기, 자리놓기, 트리지문 } from './authoring-slot
 import { 남은예산줄, 자리실행표시 } from './authoring-test-fix-budget.js';
 import { 웹기록머리, 웹제외, 웹제외말, 웹호출기록, 이번웹줄들 } from './authoring-run3-web-fail.js';
 import { 도우미다시쓰기말 } from './authoring-helper-rewrite.js';
-import { 다름읽기, 다름파일 } from './authoring-app-differs.js';
+import { 다름읽기 } from './authoring-app-differs.js';
 import { 남은Fail안내, 빨강줄읽기, 준비붙이기, 준비실패말 } from './authoring-proc-rerun.js';
 import { 지금까지Fail말 } from './authoring-fail-why.js';
 import { 갈래들 } from './authoring-run3-phone-base.js';
@@ -446,7 +446,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   // 3차 뒤에 수정해 실행하지 않은 파일 — 기록이 수정보다 앞이라 빨강으로 안 잡혀 Pass 처럼 보이므로 따로 알리고 Fail 로 끝낸다
   const 안돌림 = 마감 ? [...new Set([...처음할일.values()].flat())] : [];
   if (안돌림.length > 0) console.log(`[돌려 보기] 3차 뒤에 수정한 파일 ${안돌림.length}개는 실행하지 않는다. 3차 뒤에는 held 만 단다 — 이 수정은 실행해 확인하지 못했다: ${안돌림.slice(0, 10).join(' · ')}${안돌림.length > 10 ? ` · 외 ${안돌림.length - 10}개` : ''}`);
-  if (마감 && (빨강.length > 0 || 멈춘뒤.length > 0 || 안돌림.length > 0)) console.log(`실행을 마쳤다(${차수.번}/${차수상한}차). 남은 Fail 은 더 수정하지 않는다. ${남은Fail안내(다름파일(결과폴더))}`);
+  // 웹 · API 는 아직 표시 파일을 쓰지 않아 경로를 넘기지 않는다(작성-결정.md "작성 결과의 기획서와 다름 판정")
+  if (마감 && (빨강.length > 0 || 멈춘뒤.length > 0 || 안돌림.length > 0)) console.log(`실행을 마쳤다(${차수.번}/${차수상한}차). 남은 Fail 은 더 수정하지 않는다. ${남은Fail안내()}`);
   // 제외한 파일은 그 뒤 수정해도 다시 안 돌아 고친 뒤 기록이 없을 수 있다 — 빨강으로 센다
   return 빨강.length > 0 || 멈춘뒤.length > 0 || 안돌림.length > 0 ? 1 : 0;
 }
