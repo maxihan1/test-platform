@@ -77,7 +77,7 @@ describe('같은함수세기: 같은 함수에서 서로 다른 프로시저 셋
     const 말 = 셈.말();
     expect(말).toMatch(/^서로 다른 프로시저 3건이 같은 함수에서 Fail: 홈화면\.열기 \(tests\/g\/pages\/home\.page\.ts:3\) · g\/A\.spec\.ts · g\/B\.spec\.ts · g\/C\.spec\.ts\n이 함수를 쓰는 프로시저 1건은 이번에 실행하지 않았다: g\/D\.spec\.ts\n/);
     expect(말).toMatch(/이 함수부터 보고 한 곳을 수정한 뒤 같은 명령을 부르면 실행하지 않은 프로시저는 다음 차수에 실행한다/);
-    expect(말).toMatch(/수정하지 않고 같은 명령을 부르면 이번 차수에 실행한다/);
+    expect(말).toMatch(/이 함수를 수정하지 않고 같은 명령을 부르면 이번 차수에 실행한다/);
   });
 
   it('한 프로시저 안의 케이스 셋 · 케이스 본문에서 난 Fail · 자리를 모르는 Fail · Pass 케이스는 세지 않는다', () => {
