@@ -17,8 +17,14 @@ export interface 펀QA작전 {
   maps: Record<string, 맵작전>;
 }
 
-/** 끝내기 본문(서버 기본 1MiB)에 리포트(800KB 까지)와 같이 실린다. 넘으면 에이전트가 인원 많은 칸부터 빼고 올린다 */
-export const 작전바이트상한 = 200_000;
+/**
+ * 칸마다 맵 모델(12~21KB)을 통째로 실어 맵 열 곳 × 1P~4P 면 약 1MB 다. 200KB 였을 때는 2P 이상 칸이 빠져 4P 를 다시 플레이할 수 없었다(#16839 40칸 중 10칸).
+ * 넘으면 에이전트가 인원 많은 칸부터 빼고 올린다
+ */
+export const 작전바이트상한 = 1_500_000;
+
+/** 끝내기 본문 상한 — 리포트(800KB 까지)와 작전(위 상한)이 같이 실려 서버 기본 1MiB 를 넘는다 */
+export const 끝내기몸상한 = 3 * 1024 * 1024;
 
 const 객체인가 = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const 글인가 = (v: unknown, 끝: number): v is string => typeof v === 'string' && v.length > 0 && v.length <= 끝;

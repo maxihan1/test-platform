@@ -34,6 +34,7 @@ import { 머지집기칸 } from './held-routes.js';
 import { 끝냈다고알림 } from './notify.js';
 import { 게임칸읽기 } from './gamePads.js';
 import { 펀QA인가 } from './funQa.js';
+import { 끝내기몸상한 } from './funQaPlan.js';
 import { 끝내기작전맞나, 끝내기펀QA맞나 } from './funQaStore.js';
 import { 집기대상칸 } from './claimTarget.js';
 import { 로그검사 } from './log.js';
@@ -227,7 +228,7 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
     Querystring: { service?: string };
     Params: { id: string };
     Body: Record<string, unknown>;
-  }>('/authoring/requests/:id/finish', async (req, reply) => {
+  }>('/authoring/requests/:id/finish', { bodyLimit: 끝내기몸상한 }, async (req, reply) => {
     const 행 = await 집은쪽인가(req, reply);
     if (행 === null) return reply;
 

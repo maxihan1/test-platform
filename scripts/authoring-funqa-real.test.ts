@@ -87,6 +87,12 @@ describe('실제로 플레이할 칸과 따라갈 입력', () => {
     const 이P만 = new TextEncoder().encode(JSON.stringify({ world: 작전.world, maps: { [`${맵}@2P`]: 작전.maps[`${맵}@2P`] } })).length;
     expect(Object.keys(저장할작전(작전, 이P만, new Set([`${맵}@1P`]))!.maps)).toEqual([`${맵}@2P`]);
   });
+
+  it('맵 열 곳 × 1P~4P 에 칸마다 모델이 20KB 인 실제 측정 크기면 기본 상한으로 40칸을 다 저장한다 — 4P 칸이 빠져 다시 플레이할 수 없었다(#16839)', () => {
+    const 칸 = (n: number) => ({ character: '보보', loadout: '해바라기', waves: 3, follow: { 모델: { 길: 'x'.repeat(20_000) }, 작전들: Array.from({ length: n }, () => ({ 정책: 'y'.repeat(1_500) })) } });
+    const maps = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [1, 2, 3, 4].map((n) => [`stage:M${i}@${n}P`, 칸(n)] as const)).flat());
+    expect(Object.keys(저장할작전({ world: '/* 세계 */', maps })!.maps)).toHaveLength(40);
+  });
 });
 
 describe('조작 도우미 --funqa — 가짜 판에서 플레이 기록', () => {
