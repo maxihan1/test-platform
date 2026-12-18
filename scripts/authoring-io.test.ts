@@ -415,7 +415,7 @@ describe('멈춘것닫기 — 줄을 다시 열 때', () => {
         return new Response(JSON.stringify({ items }), { status: 200 });
       }),
     );
-    await 멈춘것닫기('http://x', 'c', ['BRPC'], 'author', new Set([2]));
+    await 멈춘것닫기('http://x', 'c', ['BRPC'], 'author', '', new Set([2]));
     expect(주소들.filter((주소) => 주소.includes('/finish'))).toEqual(['http://x/api/authoring/requests/1/finish?service=BRPC']);
   });
 });

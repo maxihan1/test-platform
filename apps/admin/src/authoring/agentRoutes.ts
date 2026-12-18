@@ -115,7 +115,7 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
   // 사진 올리기 통로와 그 본문 파서 (screenshotRoutes.ts)
   await 사진통로(app);
 
-  app.post<{ Querystring: { service?: string } }>(
+  app.post<{ Querystring: { service?: string; funQa?: string } }>(
     '/authoring/requests/claim',
     async (req, reply) => {
       // 집는 쪽이 맥 하나라는 명세의 전제를 여기서 지킨다. 안 지키면 아무 operator 가 맥인 척한다
@@ -124,7 +124,11 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
       const 서비스 = await 서비스번호(req, reply);
       if (서비스 === null) return reply;
 
-      const 집은것 = await 집기(서비스, req.user?.username ?? '');
+      // 틀린 값을 「조건 없음」으로 읽으면 fun QA 전용 에이전트가 테스트 작성까지 가져간다
+      const { funQa } = req.query;
+      if (funQa !== undefined && funQa !== 'only' && funQa !== 'none') return reply.code(400).send({ error: 'BAD_FUN_QA', detail: funQa });
+
+      const 집은것 = await 집기(서비스, req.user?.username ?? '', funQa === undefined ? undefined : funQa === 'only');
       // 줄이 비었으면 204 다. 맥이 폴링하므로 「없음」이 오류가 아니다
       if (집은것 === null) return reply.code(204).send();
       // 집기는 이미 커밋됐다. 아래가 던지면 맥은 번호를 모르므로 줄로 되돌려 다음 폴링이 다시 집게 한다

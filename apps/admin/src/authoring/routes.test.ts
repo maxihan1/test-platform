@@ -352,6 +352,38 @@ describe.skipIf(연결 === undefined)('작성 통로', () => {
     });
   });
 
+  describe('fun QA 전용 에이전트를 따로 띄운 서버의 집기 조건 funQa', () => {
+    const 집기 = (뒤 = '') => app.inject({ method: 'POST', url: `/api/authoring/requests/claim?service=${접두사}${뒤}` });
+
+    it('only 는 fun QA 측정만, none 은 그 밖만 가져간다 — 없으면 번호 차례로 전부다', async () => {
+      while ((await 집기()).statusCode !== 204);
+      const { pool } = await import('../db/index.js');
+      const 넣기 = async (params: object) =>
+        Number(
+          (
+            await pool.query<{ id: string }>(
+              `INSERT INTO authoring_request (service_id, kind, params, requested_by, requested_by_name, status) VALUES ($1, 'AUTHOR', $2, 'x', 'x', 'PENDING') RETURNING id`,
+              [서비스, JSON.stringify(params)],
+            )
+          ).rows[0]!.id,
+        );
+      const 측정 = { funQa: true, maps: ['stage:Winter'], players: [1] };
+      const [작성1, 측정1, 작성2, 측정2, 측정3] = [await 넣기({}), await 넣기(측정), await 넣기({}), await 넣기(측정), await 넣기(측정)];
+
+      expect((await 집기('&funQa=only')).json<{ id: number }>().id).toBe(측정1);
+      expect((await 집기('&funQa=none')).json<{ id: number }>().id).toBe(작성1);
+      expect((await 집기('&funQa=none')).json<{ id: number }>().id).toBe(작성2);
+      expect((await 집기('&funQa=none')).statusCode).toBe(204);
+      expect((await 집기()).json<{ id: number }>().id).toBe(측정2);
+      expect((await 집기('&funQa=only')).json<{ id: number }>().id).toBe(측정3);
+    });
+
+    it('틀린 값은 400 이다 — 조건 없음으로 읽으면 남의 일까지 가져간다', async () => {
+      expect((await 집기('&funQa=1')).statusCode).toBe(400);
+      expect((await 집기('&funQa=only&funQa=none')).statusCode).toBe(400);
+    });
+  });
+
   describe('집기 응답은 자료를 든다', () => {
     it('집은 한 건에 자료 목록이 따라온다 — 맥이 그것을 받아 읽는다', async () => {
       let 비었나 = false;

@@ -252,7 +252,7 @@ openssl rand -hex 32
    ④ author 를 다시 켠다. 시작하자마자 크레딧으로 못 돌면(크레딧 없음 · 새 조직 속도 제한 · 폐기된 키) 로그에 `[작성] N번 API 크레딧으로 못 띄웠다(<까닭>) — 구독으로 다시 띄운다` 가 뜨고 구독으로 돈다. 작성 도중에 떨어지면 멈추지 않고 `[작성] N번 API 크레딧이 도중에 떨어졌다(<까닭>) — 같은 작업 폴더에서 구독으로 이어 띄운다` 가 뜨고 같은 요청이 구독으로 이어 돈다(2026-10-22)
 4. **GitHub 토큰** — GitHub → Settings → Developer settings → **Fine-grained tokens** → 테스트 저장소 하나만 · **Contents 읽기/쓰기 · Pull requests 읽기/쓰기** → `GH_TOKEN` 에
 5. **리눅스 서버면** `HOST_UID`·`HOST_GID` 에 저장소 주인의 `id -u`·`id -g` 를 적는다 (맥은 비워도 된다) — 서버 저장소에 쓰는 일(부품 맞추기·병합 뒤 당기기)은 이 계정으로 한다.
-   안 맞으면 사람이 `git pull` 을 못 한다. 자식 Claude 는 `AUTHORING_CHILD_UID`(비우면 `20000`)부터 동시 수만큼 uid 를 쓴다 — 서버에 이미 있는 uid 와 겹치지 않게 둔다.
+   안 맞으면 사람이 `git pull` 을 못 한다. 자식 Claude 는 `AUTHORING_CHILD_UID`(비우면 `20000`)부터 동시 수만큼 uid 를 쓴다 — 서버에 이미 있는 uid 와 겹치지 않게 둔다. fun QA 전용 컨테이너(아래)는 20100 을 쓰니 그 값도 피한다.
    메인 모델(`claude-opus-5-5`)·생각 깊이(`high`)·예비 모델(`sonnet`)·동시 수(`2`)를 바꾸려면 `.env.example` 의 `AUTHORING_*` 칸을 본다 (2026-10-04 기본값 변경 — 전에는 `claude-sonnet-5-5`·`xhigh`·`opus`). 보조 모델은 `.claude/agents/author-scan.md` · `author-write.md` · `case-review.md`(케이스 리뷰) 에서 바꾼다.
    `.env` 를 바꾼 뒤에는 author 를 다시 켜야 반영된다 — 아래 6번 첫 줄을 그대로 친다
 6. 켠다 — **저장소 뿌리에서**:
@@ -269,7 +269,7 @@ openssl rand -hex 32
 컨테이너는 admin 하고만 같은 망에 있어 DB·러너에 못 닿는다. 호스트의 디바이스 팜에는 닿는다 — 작성 AI 가 앱을 눌러 가며 읽는다.
 
 **자식은 따로 된 방에서 돈다** (2026-09-24). 작업마다 컨테이너 안 `/work` 에 사본을 만들고, 자식은 자리마다 다른 uid 로 돌아
-에이전트의 토큰·서버 저장소·다른 서비스의 작업을 못 건드린다. 동시에 도는 작성 수는 `AUTHORING_MAX_PARALLEL`(기본 2 — 모든 서비스를 합친 수)이 막고, 같은 서비스도 이 안에서 나란히 돈다(2026-10-01).
+에이전트의 토큰·서버 저장소·다른 서비스의 작업을 못 건드린다. 동시에 도는 작성 수는 `AUTHORING_MAX_PARALLEL`(기본 2 — 모든 서비스를 합친 수. fun QA 전용 컨테이너를 켜면 측정 한 자리가 따로 더해진다)이 막고, 같은 서비스도 이 안에서 나란히 돈다(2026-10-01).
 여러 사람이 한 서비스에 몰려 기다림이 길면 이 값을 올린다 — 한 자리에 메모리 4g 이므로 compose 의 `mem_limit` 도 같이 올린다(명세 공통/6-인프라 설정값 표).
 Scout 챗봇은 이와 따로 `CHAT_MAX_PARALLEL`(기본 2) 자리에서 돈다. 질문이 「앞에 N건 대기 중」으로 오래 서면 올리고, 한 자리에 1g 씩 `mem_limit` 도 올린다.
 반영은 서비스마다 차례로 돌고, 먼저 들어간 케이스와 겹치면 멈춰 사람이 고르게 한다(명세 도메인/작성-케이스 §3.6 「★ 반영 때 겹침 검사」).
@@ -283,14 +283,42 @@ Claude 토큰은 1년이면 만료된다 — 그때 3번을 다시 한다. 대�
 작업방에서 compose 를 띄우지 않는다 — 저장소 뿌리에서만.
 
 **켤 때 멈춘 요청을 정리한다.** 에이전트가 꺼지는 바람에 「진행 중」으로 멈춘 요청(이 계정 것)을
-켜자마자 **실패로 닫는다.** 화면에서 새로 넣으면 된다. 그래서 **서버와 맥에서 동시에 돌리지 않는다** — 서로의 진행 중 요청을 닫는다.
+켜자마자 **중단으로 닫는다**(반영과 케이스 수정은 실패로 닫는다). 작성과 측정은 화면의 [이어서 작성] · [이어서 측정]으로 잇는다. 그래서 **서버와 맥에서 동시에 돌리지 않는다** — 서로의 진행 중 요청을 닫는다.
+
+### fun QA 측정 전용 에이전트 따로 켜기 (선택)
+
+게임의 [Fun QA] › [측정]은 하나가 15시간까지 걸린다. 작성 에이전트와 같은 컨테이너에서 실행하면 에이전트를 다시 켤 때마다 측정이 끊긴다.
+측정만 맡는 컨테이너 `author-funqa` 를 하나 더 켜면 서로 영향을 주지 않는다. 토큰은 위에서 넣은 것을 같이 쓴다. 메모리는 4g 를 더 쓴다.
+
+**진행 중인 작성과 측정이 없을 때, 이 순서로 한다.** 2번을 빼먹고 3번을 하면 `author` 를 다시 켤 때 측정이 중단으로 닫힌다.
+중단됐거나 실패한 측정을 나중에 [이어서 측정]으로 이으려면 켜기 전에 작업 폴더를 옮긴다. 안 옮기면 처음부터 측정한다.
+`docker compose -p test_platform exec author sh -c 'mkdir -p /work/funqa && mv /work/author-<측정 번호> /work/funqa/'`
+
+1. admin 을 최신 버전으로 올린다. 옛 admin 은 나눠 주는 조건을 몰라 `author-funqa` 에 테스트 작성까지 준다
+2. `.env` 에 `AUTHORING_FUNQA=none` 을 적고 author 를 다시 켠다. 메모리가 빠듯하면 `AUTHORING_MAX_PARALLEL` 과 author 의 `mem_limit` 을 그만큼 낮춘다
+
+   ```bash
+   docker compose -p test_platform --env-file .env --profile authoring up -d --build author
+   docker compose -p test_platform logs --tail 20 author         # "줄을 본다: … · fun QA 측정 빼고" 가 나오면 정상이다
+   ```
+3. 전용 컨테이너를 켠다
+
+   ```bash
+   docker compose -p test_platform --env-file .env --profile funqa up -d --build --no-deps author-funqa
+   docker compose -p test_platform logs --tail 20 author-funqa   # "줄을 본다: … · fun QA 측정만" 이 나오면 정상이다
+   ```
+
+그만 쓰려면 `author-funqa` 를 끄고(`stop author-funqa`) `.env` 의 `AUTHORING_FUNQA` 를 비운 뒤 author 를 다시 켠다. 그때부터 author 가 측정도 맡는다. 이어 갈 측정 폴더는 위와 반대로 `/work/funqa` 에서 `/work` 로 옮긴다.
+**fun QA 코드가 바뀐 PR 을 반영했으면 측정이 없을 때 `author-funqa` 를 다시 켠다.** 켤 때 서버 저장소를 한 벌 복사해 그 버전으로만 실행해서다. 측정 도중에 서버 코드가 업데이트돼도 섞이지 않는다.
+**`author-funqa` 만 꺼져 있으면 측정은 대기로 남는다.** 아무도 안 가져가서다. `docker compose -p test_platform ps author-funqa` 로 켜져 있는지 본다.
+이 문서가 author 를 다시 켜라고 하는 곳(토큰 · 크레딧 키 · 모델을 바꿨을 때, 에이전트 코드가 바뀐 PR 을 반영했을 때)은 `author-funqa` 도 같이 다시 켠다. 클라우드 서버는 명령의 `-p test_platform` 자리가 `-p qahub` 다.
 
 ### 맥에서 돌리기 — 개발용 대체
 
-서버에 토큰을 두기 싫거나 스크립트를 고치며 볼 때만 쓴다. **서버의 author 를 끄고** 저장소 뿌리에서:
+서버에 토큰을 두기 싫거나 스크립트를 고치며 볼 때만 쓴다. **서버의 author 를 끄고**(fun QA 전용 컨테이너를 켰으면 그것도) 저장소 뿌리에서:
 
 ```bash
-docker compose -p test_platform stop author
+docker compose -p test_platform stop author author-funqa
 AUTHORING_WORK_DIR=~/authoring-work npm run authoring-agent
 ```
 
@@ -388,7 +416,7 @@ npm run authoring-agent
 
 | 하고 싶은 것 | 어떻게 |
 |---|---|
-| 기계를 바꾸거나 토큰이 샜을 때 | 화면에서 **[다시 발급]** → 확인 줄의 **[다시 발급 확인]**. 옛 토큰은 그 자리에서 안 먹는다. 서버 author 는 `.env` 의 `AUTHORING_AGENT_TOKEN` 을 새 값으로 바꿔 다시 띄우고, 맥은 `~/.test-platform/agent-token` 을 지우고 다시 켜 새 값을 넣는다 |
+| 기계를 바꾸거나 토큰이 샜을 때 | 화면에서 **[다시 발급]** → 확인 줄의 **[다시 발급 확인]**. 옛 토큰은 그 자리에서 안 먹는다. 서버 author(켜 두었으면 author-funqa 도)는 `.env` 의 `AUTHORING_AGENT_TOKEN` 을 새 값으로 바꿔 다시 띄우고, 맥은 `~/.test-platform/agent-token` 을 지우고 다시 켜 새 값을 넣는다 |
 | 작성 에이전트를 막고 싶을 때 | 화면에서 **[토큰 취소]** → **[토큰 취소 확인]**. 돌던 에이전트는 다음 서버 부르기에서 거절받고 멈춘다 — 서버 author · 맥 둘 다 |
 | 비밀번호를 다시 만들었을 때 | 토큰은 그대로다 — 두 열쇠는 따로 논다 |
 
@@ -1036,8 +1064,10 @@ ssh qahub 'cd /opt/qahub && git pull --ff-only origin main && docker compose up 
 
 1. **서버 작성 에이전트** — `authoring` 묶음이라 위 한 줄로는 안 올라간다. 테스트 프로시저 지침(TP-F5-31)도 다시 켜야 실린다. 도는 작성이 없을 때 켠다.
    ```bash
-   ssh qahub 'cd /opt/qahub && docker compose -p test_platform --env-file .env --profile authoring up -d --build author'
+   ssh qahub 'cd /opt/qahub && docker compose -p qahub --profile authoring up -d --build --no-deps author'
    ```
+   클라우드 서버의 compose 프로젝트 이름은 폴더 이름인 `qahub` 다(2026-12-18 확인. `-p test_platform` 으로 치면 다른 프로젝트로 보고 컨테이너를 따로 만든다).
+   fun QA 전용 컨테이너를 켜 둔 서버는 측정이 없을 때 그것도 다시 켠다(`--profile funqa up -d --build --no-deps author-funqa`). 켜는 순서는 §8 이다.
 2. **맥 러너** — §10 으로 켜 둔 맥 러너가 있으면 `git pull` 하고 `npm run runner:local` 을 다시 켠다. TP-F2-08 이전 버전 러너는 새 요청을 400 으로 거절하고 러너만 먼저 올려도 옛 admin 의 요청을 거절해 그 실행의 케이스가 「러너가 거절했다: INVALID_REQUEST …」 미실행으로 닫힌다.
 
 확인 — 웹 케이스 하나를 「시험 실행」으로 돌려 단계와 결과가 뜨면 정상이다. 「프로시저 작성」 스위치(설정 › 애플리케이션)는 기본이 꺼짐이라 배포만으로 케이스가 바뀌지 않는다.

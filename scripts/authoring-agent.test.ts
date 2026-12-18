@@ -1,6 +1,7 @@
 // 작성 에이전트의 순수 함수 검사. 과금 안전핀과 선행 조건이 여기서 고정된다
 import { describe, expect, it } from 'vitest';
 
+import { 켤때검사 } from './authoring-agent.js';
 import {
   admin주소,
   거절인가,
@@ -23,6 +24,20 @@ describe('대기줄 전제 — 켜자마자 보는 것', () => {
 
   it('주소를 주면 그것을 쓴다', () => {
     expect(admin주소({ PLATFORM_ADMIN_URL: 'https://qa.example.com' })).toBe('https://qa.example.com');
+  });
+});
+
+describe('켤 때 맡을 일 — fun QA 전용 에이전트 (도메인/작성-에이전트 결정 1)', () => {
+  const 켠다 = (AUTHORING_FUNQA?: string) => 켤때검사({ AUTHORING_FUNQA, AUTHORING_CHILD_UID: '20100', HOST_UID: '1000' });
+
+  it('only 는 Scout 자리를 안 연다 — 두 컨테이너가 같이 받으면 메모리 상한 밖의 claude 가 뜬다', () => {
+    expect(켠다('only')).toMatchObject({ 몫: 'only', 챗봇: 0 });
+    expect(켠다('none')).toMatchObject({ 몫: 'none', 챗봇: 2 });
+    expect(켠다()).toMatchObject({ 몫: '', 챗봇: 2 });
+  });
+
+  it('틀린 값이면 켜지지 않는다', () => {
+    expect(켠다('fun')).toHaveProperty('까닭');
   });
 });
 
