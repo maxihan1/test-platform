@@ -40,7 +40,8 @@ const 앱규칙: readonly 규칙[] = [
   ['값을 못 읽음', false, 못읽은값],
   ['참/거짓만 남음', false, 참거짓],
   ['값이 다름', false, (r) => r.확인 !== undefined],
-  ['연결이 끊김', true, (r) => /WebDriverError|ECONN|socket hang up|session|비전에 없는/.test(r.오류)],
+  // session 한 단어로 보면 요소 주소(~sessions-list)도 걸린다. 연결 셋이면 명령이 중단하니 드라이버가 세션을 잃은 문구만 본다
+  ['연결이 끊김', true, (r) => /WebDriverError|ECONN|socket hang up|비전에 없는|invalid session id|NoSuchSession|session (?:not created|is either terminated|deleted)/.test(r.오류)],
   ['준비 API Fail', false, (r) => /HTTP \d{3}/.test(r.오류)],
   ['계정 값이 없음', false, (r) => r.오류.includes('계정 칸이 비었다')],
   ['요소를 못 찾음', true, () => true],
