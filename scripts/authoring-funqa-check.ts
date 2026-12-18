@@ -1,5 +1,5 @@
-// fun QA 검사 — ② 엔진 건강(헛손질 비율 · 같은 작전 같은 결과 · 요구 전력 상한이면 첫 웨이브는 넘김 · 여러 캐릭터면 캐릭터 함수) · ③ 결과(최선 작전 다시 실행) · ④ 기준선(찾은 점수 ≥ 무작위 최고) (도메인/게임-플레이 "fun QA 작성" "검사 넷" · 결정 47)
-import { 세계만들기 } from '@platform/kit/gameplay';
+// fun QA 검사 — ② 출현 비교 · 엔진 건강(헛손질 비율 · 같은 작전 같은 결과 · 요구 전력 상한이면 첫 웨이브는 넘김 · 여러 캐릭터면 캐릭터 함수) · ③ 결과(최선 작전 다시 실행) · ④ 기준선(찾은 점수 ≥ 무작위 최고) (도메인/게임-플레이 "fun QA 작성" "검사 넷" · 결정 47)
+import { type 모델, 세계만들기 } from '@platform/kit/gameplay';
 
 import type { 설계, 선택 } from './authoring-funqa-design.js';
 import { type 맵결과, 탐색기, 탐색값, 틀만들기 } from './authoring-funqa-sim.js';
@@ -12,6 +12,65 @@ export const 검사값 = { 건강판: 4, 헛손질상한: 0.3, 헛손질최소�
  * 시각 여유는 시뮬 예상이 2초 간격이고 PC 시계 보정도 2초 남짓 흔들려서 둔다. 거점이 초당 5 씩 깎이면 1초 어긋남이 5% 를 넘었다(FQS-F4-02)
  */
 export const 규칙확인값 = { 마감ms: 60 * 60_000, 회수: 2, 간격초: 5, 허용: 0.05, 여유초: 1, 문턱: 0.95 } as const;
+
+/** 출현 비교 허용(마릿수 · 초는 1초와 표의 5% 중 큰 것) · 새 적이 없으면 그만 재는 초(가장 긴 쉬는초 위에 더한다) · 재는 상한 초 */
+export const 출현값 = { 마리: 1, 초: 1, 비: 0.05, 쉼더: 150, 상한초: 4000 } as const;
+
+/**
+ * 세계 코드를 처음부터 끝까지 0.1초씩 실행해 웨이브마다 나온 적 수와 첫~마지막 출현 초를 잰다. 적은 나오자마자 처치한다(체력 1 · 공격력 크게 · 지킬것은 안 무너지게).
+ * 웨이브를 떼어 실행하면 세계 코드가 웨이브 번호로 찾는 표를 못 찾아 틀린 것처럼 보여서 처음부터 끝까지 실행한다(2026-12-17 실험)
+ */
+export function 출현재기(m0: 모델): { 마릿수: number; 초: number }[] {
+  const m = structuredClone(m0);
+  m.지킬것 = { ...m.지킬것, 체력: 1e9 };
+  for (const e of Object.values(m.적종류)) e.체력 = 1;
+  m.캐릭터 = { ...m.캐릭터, 공격: { 사거리: 1e6, 공격력: 1e9, 간격: 0.1 } };
+  const s = 세계만들기(m);
+  const 때 = new Map<number, { t: number; 웨: number }>();
+  const 쉼 = 출현값.쉼더 + Math.max(0, ...m.웨이브.map((w) => w.쉬는초));
+  let 끝t = 0;
+  for (let i = 1; i <= 출현값.상한초 * 10; i += 1) {
+    const t = i / 10;
+    s.흘리기(t, m.캐릭터.자리[0], m.캐릭터.자리[1]);
+    const 웨 = s.읽기().웨이브;
+    for (const e of s.적들()) {
+      if (!때.has(e.번호)) {
+        때.set(e.번호, { t, 웨 });
+        끝t = t;
+      } else s.공격(e.번호, t, e.x, e.z);
+    }
+    if (s.끝내기(t) !== null || (때.size > 0 && t - 끝t > 쉼)) break;
+  }
+  const 웨별 = new Map<number, number[]>();
+  for (const { t, 웨 } of 때.values()) 웨별.set(웨, [...(웨별.get(웨) ?? []), t]);
+  return [...웨별.keys()].sort((a, b) => a - b).map((w) => {
+    const 들 = 웨별.get(w)!;
+    return { 마릿수: 들.length, 초: Math.round((Math.max(...들) - Math.min(...들)) * 10) / 10 };
+  });
+}
+
+/** 출현 비교 — 맵마다 세계 코드가 낸 웨이브별 출현을 설계의 출현 표(값 파일 · 게임 코드로 계산)와 비교한다. 소심한 눈사람 2웨이브가 게임 36초 · 시뮬 236초였는데 검사를 통과했다(#16839) */
+export function 출현걸림(자료: string, 설: 설계, 고른: 선택): string[] {
+  const 틀림: string[] = [];
+  for (const 맵 of 고른.maps) {
+    const 표 = 설.출현[맵]?.웨이브 ?? [];
+    let 잰: { 마릿수: number; 초: number }[];
+    try {
+      잰 = 출현재기(틀만들기(자료, 설, 맵).m);
+    } catch (e) {
+      틀림.push(`${맵}: 출현 비교로 세계 코드를 끝까지 실행하지 못했다 — ${e instanceof Error ? e.message : String(e)}`);
+      continue;
+    }
+    if (잰.length !== 표.length) 틀림.push(`${맵}: 세계 코드는 웨이브 ${잰.length}개에서 적을 냈는데 출현 표는 ${표.length}개다 — 세계 코드의 웨이브 넘김과 출현 표의 웨이브(혼자 할 때 건너뛰는 웨이브 등)를 게임 코드와 다시 비교한다`);
+    표.forEach((w, i) => {
+      const r = 잰[i];
+      if (r !== undefined && (Math.abs(r.마릿수 - w.마릿수) > 출현값.마리 || Math.abs(r.초 - w.초) > Math.max(출현값.초, w.초 * 출현값.비))) {
+        틀림.push(`${맵} ${i + 1}웨이브: 출현 표 ${w.마릿수}마리 · ${w.초}초, 세계 코드 ${r.마릿수}마리 · ${r.초}초 — 세계 코드의 출현 순서 · 간격과 출현 표 계산을 게임 코드와 다시 비교한다`);
+      }
+    });
+  }
+  return 틀림;
+}
 
 /**
  * 엔진 건강 검사(②) — 틀린 곳 글 목록. 맵마다 캐릭터별 무작위 작전 몇 판으로 본다.

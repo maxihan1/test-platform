@@ -9,13 +9,14 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { 기본세계글 } from '@platform/kit/gameplay';
 
 import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
-import { 결과걸림, 엔진걸림 } from './authoring-funqa-check.js';
-import { 입력걸림, 파일없는맵 } from './authoring-funqa-design.js';
+import { 결과걸림, 엔진걸림, 출현걸림, 출현재기 } from './authoring-funqa-check.js';
+import { 규칙커버걸림, 입력걸림, 파일없는맵 } from './authoring-funqa-design.js';
 import { 리포트만들기, 상한맞추기 } from './authoring-funqa-report.js';
 import { type 맵결과, type 팀결과, 맵시뮬, 탐색기, 팀들, 틀만들기 } from './authoring-funqa-sim.js';
 import { 오류줄 } from './authoring-funqa-child.js';
 import { type 흐름손, 단계표지, 선택읽기, 앱링크길, 펀QA흐름, 표지잇기 } from './authoring-funqa.js';
-import { 맵, 설계본, 자료만들기, 자료지우기 } from './authoring-funqa.fixture.js';
+import { 맵, 설계본, 자료만들기, 자료지우기, 지도줄글 } from './authoring-funqa.fixture.js';
+import { 지도읽기 } from './authoring-game-find.js';
 
 afterAll(자료지우기);
 
@@ -106,6 +107,44 @@ describe('입력 검사', () => {
     expect(틀림.join('\n')).toContain('근거 "stage:없는키" 가 지도에 없다');
     expect(틀림.join('\n')).toContain('적덮기: 근거가 없다');
     expect(입력걸림(d, 설계본(), 지도키, { maps: ['stage:다른곳'], players: [1] }).join('\n')).toContain('stage:다른곳: 맵들 에 시뮬 입력 파일');
+  });
+  it('맵마다 출현 표(웨이브마다 마릿수 · 초)와 근거를 요구한다', () => {
+    const d = 자료만들기();
+    const 고른 = { maps: [맵], players: [1] };
+    expect(입력걸림(d, 설계본({ 출현: {} }), 지도키, 고른).join('\n')).toContain(`맵 ${맵}: 출현 에 웨이브마다`);
+    expect(입력걸림(d, 설계본({ 출현: { [맵]: { 웨이브: [{ 마릿수: 0, 초: 6 }], 근거: ['값파일:출현기#웨이브'] } } }), 지도키, 고른).join('\n')).toContain(`맵 ${맵}: 출현 에 웨이브마다`);
+    expect(입력걸림(d, 설계본({ 출현: { [맵]: { 웨이브: [{ 마릿수: 3, 초: 6 }], 근거: [] } } }), 지도키, 고른).join('\n')).toContain(`출현 ${맵}: 근거가 없다`);
+  });
+});
+
+describe('규칙 줄 확인 (시뮬 시작 전)', () => {
+  it('선택한 맵에 걸리는 규칙성 줄마다 규칙커버 한 줄을 요구한다 — 달리기 · 폭탄 쿨타임이 지도에 있는데 시뮬에서 빠져도 통과했다(#16839)', () => {
+    const 배움 = (덧: Record<string, unknown> = {}) => ({ text: 'ㄱ', belief: 'CONFIRMED', data: {}, ...덧 });
+    const { 줄들 } = 지도읽기([
+      '## 조작 (INPUT) — 1개', 지도줄글('input:달리기', '달리기', 배움()),
+      '## 시간 (TIME) — 1개', 지도줄글('time:폭탄쿨타임', '폭탄 쿨타임', 배움()),
+      '## 규칙 (RULE) — 2개', 지도줄글('rule:겨울출현', '겨울 출현', 배움({ data: { 곳: 'stage:겨울' } })), 지도줄글('rule:뒤집힘', '뒤집힘', 배움({ belief: 'OVERTURNED' })),
+      '## 신호 (SIGNAL) — 1개', 지도줄글('signal:미니맵', '미니맵', 배움()),
+    ].join('\n'));
+    const 고른 = { maps: [맵], players: [1] };
+    expect(규칙커버걸림(설계본(), 줄들, 고른).join('\n')).toContain('규칙커버 에 지도 줄 2개가 없다');
+    expect(규칙커버걸림(설계본(), 줄들, 고른).join('\n')).toContain(': input:달리기 · time:폭탄쿨타임');
+    expect(규칙커버걸림(설계본({ 규칙커버: { 'input:달리기': '걷기속도에 달리기 배율을 곱한다', 'time:폭탄쿨타임': '아이템 폭탄 쿨타임' } }), 줄들, 고른)).toEqual([]);
+    expect(규칙커버걸림(설계본(), 줄들, { maps: ['stage:겨울'], players: [1] }).join('\n')).toContain('rule:겨울출현');
+  });
+});
+
+describe('출현 비교 (시뮬 시작 전)', () => {
+  const 고른 = { maps: [맵], players: [1] };
+  const 표설계 = (웨이브: { 마릿수: number; 초: number }[]) => 설계본({ 출현: { [맵]: { 웨이브, 근거: ['값파일:출현기#웨이브'] } } });
+  it('세계 코드를 끝까지 실행해 웨이브마다 마릿수와 첫~마지막 출현 초를 잰다', () => {
+    expect(출현재기(틀만들기(자료만들기(), 설계본(), 맵).m)).toEqual([{ 마릿수: 3, 초: 6 }]);
+  });
+  it('출현 표와 1마리 · 1초(또는 표의 5%) 안이면 Pass, 넘으면 맵 · 웨이브 · 두 값을 짚는다 — 소심한 눈사람 2웨이브가 게임 36초 · 시뮬 236초였다(#16839)', () => {
+    expect(출현걸림(자료만들기(), 표설계([{ 마릿수: 4, 초: 6.9 }]), 고른)).toEqual([]);
+    const 느린 = 바꾼자료({ 웨이브: [{ 이름: '1웨이브', 출현: [{ 종류: '슬라임', 수: 3, 간격: 30, 길: '가' }] }] });
+    expect(출현걸림(느린, 설계본(), 고른).join('\n')).toContain(`${맵} 1웨이브: 출현 표 3마리 · 6초, 세계 코드 3마리 · 60초`);
+    expect(출현걸림(자료만들기(), 표설계([{ 마릿수: 3, 초: 6 }, { 마릿수: 5, 초: 10 }]), 고른).join('\n')).toContain('웨이브 1개에서 적을 냈는데 출현 표는 2개다');
   });
 });
 

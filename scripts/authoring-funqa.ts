@@ -7,8 +7,8 @@ import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
 import { type 자식, 검사명들, 검사실행, 이파일, 자식실행 } from './authoring-funqa-child.js';
 import type { 시뮬실제 } from '../apps/admin/src/authoring/funQaSim.js';
 import { type 맵선택지, 펀QA선택지만들기 } from '../apps/admin/src/authoring/funQaOptions.js';
-import { 결과걸림, 엔진걸림 } from './authoring-funqa-check.js';
-import { type 설계, type 선택, 선택파일, 설계파일, 설계폴더, 읽기, 입력걸림, 파일없는맵 } from './authoring-funqa-design.js';
+import { 결과걸림, 엔진걸림, 출현걸림 } from './authoring-funqa-check.js';
+import { type 설계, type 선택, 규칙커버걸림, 선택파일, 설계파일, 설계폴더, 읽기, 입력걸림, 파일없는맵 } from './authoring-funqa-design.js';
 import { type 펀QA작전, 원래측정 } from '../apps/admin/src/authoring/funQaPlan.js';
 import { 따라갈쓰기, 못함, 실제마감ms, 실제읽기, 실제할칸들, 실제프롬프트, 저장할작전, 작전만들기, 작전칸들, 할칸키 } from './authoring-funqa-real.js';
 import { 규칙확인, 확인표지 } from './authoring-funqa-learn-flow.js';
@@ -79,12 +79,12 @@ export function 설계프롬프트(서비스: string, 자료: string, 고른: �
     `\`[단계] ${단계표지.설계}\` 를 말하고 시작해라. ${서비스} 게임의 fun QA 시뮬 설계서와 세계 코드를 쓴다. 디바이스를 잡지 않고 플레이하지 않는다. PRD · 케이스 · PR 도 없다.`,
     `시뮬할 맵: ${맵글}. 인원: ${고른.players.map((n) => `${n}P`).join(' · ')}.`,
     `먼저 \`.claude/skills/tpx-author/references/funqa-author.md\` 를 읽는다. 지도는 ${join(자료, 게임자리.지도)}, 앞 작성이 남긴 시뮬 입력 · 세계 코드는 ${join(자료, 'game-calc')}, 값 파일은 ${join(자료, 게임자리.값파일)}, 심기 지도는 ${join(자료, 'game-nav')} 에 있다. 같은 빌드의 빌드 데이터는 ${join(자료, 게임자리.빌드데이터)} · ${join(자료, 게임자리.종류표)}, 게임 코드(dll 을 풀어 쓴 IL 글)는 ${join(자료, 게임자리.게임코드)}/ 에 있다. 규칙은 게임 코드에서 읽는다. 없으면 이 빌드는 게임 코드를 읽을 수 없어 규칙을 assumed 로 쓴다.`,
-    `쓸 것: ${설계파일(자료)}(설계서) 와 세계 코드 파일(설계서 세계 칸이 가리킨다 · ${설계폴더}/ 아래), 규칙 목록 ${join(자료, 설계폴더, '규칙.json')}(맵마다 게임 규칙 · 근거 · 상태). 숫자 묶음마다 근거(지도 키 · 값 파일 · 빌드 데이터 경로)를 단다. 시뮬에 넣은 값은 지도 줄의 값과 같아야 한다. 지도가 틀렸으면 게임 코드로 확인해 지도수정 에 적는다(에이전트가 DB 지도를 업데이트한다). 확인할 방법이 없는 값만 가정 에 적는다.`,
+    `쓸 것: ${설계파일(자료)}(설계서) 와 세계 코드 파일(설계서 세계 칸이 가리킨다 · ${설계폴더}/ 아래), 규칙 목록 ${join(자료, 설계폴더, '규칙.json')}(맵마다 게임 규칙 · 근거 · 상태). 숫자 묶음마다 근거(지도 키 · 값 파일 · 빌드 데이터 경로)를 단다. 시뮬에 넣은 값은 지도 줄의 값과 같아야 한다. 지도가 틀렸으면 게임 코드로 확인해 지도수정 에 적는다(에이전트가 DB 지도를 업데이트한다). 확인할 방법이 없는 값만 가정 에 적는다. 지도의 규칙성 줄마다 규칙커버 에 시뮬 어디에 넣었나(또는 왜 뺐나)를, 맵마다 출현 에 게임이 웨이브마다 적을 내보내는 표(값 파일 · 게임 코드로 계산)를 적는다. 검사가 세계 코드를 실행해 이 표와 비교한다.`,
     `다 쓰면 \`npx tsx scripts/authoring-funqa.ts ${자료} 설계\` 가 "설계 맞음" 을 낼 때까지 고친 뒤 "설계 끝" 한 줄만 쓰고 끝낸다. 시뮬 실행 · 리포트는 에이전트가 한다.`,
   ].join('\n');
 }
 
-/** 설계 검사 ① · ② — AI 의 자기 검사 명령과 에이전트가 같은 함수를 쓴다. 앞이 걸리면 뒤는 보지 않는다(입력 · 규칙 → 지도 비교 → 엔진 건강). 지도도 false 면 지도 비교를 뺀다(검사 명령 "앞설계") */
+/** 설계 검사 ① · ② — AI 의 자기 검사 명령과 에이전트가 같은 함수를 쓴다. 앞이 걸리면 뒤는 보지 않는다(입력 · 규칙 · 규칙 줄 확인 → 지도 비교 → 출현 비교 · 엔진 건강). 지도도 false 면 지도 비교를 뺀다(검사 명령 "앞설계") */
 export function 설계걸림(자료: string, 지도도 = true): string[] {
   const 고른 = 읽기<선택>(선택파일(자료));
   const 설 = 읽기<설계>(설계파일(자료));
@@ -93,9 +93,9 @@ export function 설계걸림(자료: string, 지도도 = true): string[] {
   if (설 === null) return [`${설계파일(자료)} 가 없거나 JSON 이 아니다`];
   if (지도글 === null) return [`${join(자료, 게임자리.지도)} 가 없다`];
   const { 줄들 } = 지도읽기(지도글);
-  const 입력 = [...입력걸림(자료, 설, new Set(줄들.map((x) => x.key)), 고른), ...규칙걸림(자료, 고른, 설.캐릭터들.map((c) => c.이름))];
+  const 입력 = [...입력걸림(자료, 설, new Set(줄들.map((x) => x.key)), 고른), ...규칙걸림(자료, 고른, 설.캐릭터들.map((c) => c.이름)), ...규칙커버걸림(설, 줄들, 고른)];
   const 지도 = 입력.length > 0 || !지도도 ? 입력 : 지도걸림(자료, 설, 고른, 줄들);
-  return 지도.length > 0 ? 지도 : 엔진걸림(자료, 설, 고른);
+  return 지도.length > 0 ? 지도 : [...출현걸림(자료, 설, 고른), ...엔진걸림(자료, 설, 고른)];
 }
 
 /** 맵마다 시뮬 프로세스 하나 — 동시 개수만큼 나눠 실행한다 */

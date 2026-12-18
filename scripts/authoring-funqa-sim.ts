@@ -192,7 +192,8 @@ const 순위 = (x: 팀결과, y: 팀결과): number => Number(y.이김) - Number
 export function 맵시뮬(자료: string, 설: 설계, 맵: string, 인원들: readonly number[], 알린다: (글: string) => void = () => undefined, 손판들: 손표본['판들'] = []): 맵결과 {
   const t = 틀만들기(자료, 설, 맵);
   알린다(`${맵} ${t.걷기글}`);
-  const s = 탐색기(t, `${맵}:${JSON.stringify(설)}`);
+  // 규칙커버 · 출현은 시뮬 전 검사에만 쓴다 — 적어 넣은 메모가 작전 탐색의 운을 바꾸지 않게 씨앗에서 뺀다
+  const s = 탐색기(t, `${맵}:${JSON.stringify({ ...설, 규칙커버: undefined, 출현: undefined })}`);
   const 이름들 = 설.캐릭터들.map((c) => c.이름);
   const 칸들: 칸결과[] = [];
   const 역할글 = (구성: readonly string[], a: 작전[]) => a.map((x, k) => ({ 캐릭터: 구성[k]!, 역할: x.역할, 설치물: t.조합들[x.조합]!.join('+'), 담당: x.담당 < 0 ? '지킬것' : t.길이름[x.담당]! }));
