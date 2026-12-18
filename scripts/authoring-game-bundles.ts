@@ -166,7 +166,9 @@ export async function 칸펼쳐읽기(game: Pick<Game, 'get' | 'members'>, 주�
   if (결과.옛SDK === true || 다읽음(결과)) return 결과;
   let r: Awaited<ReturnType<Game['members']>>;
   try {
-    if ((결과.목록안 ?? 0) > 0) 결과.읽은수 = (결과.읽은수 ?? 0) + 1;
+    if ((결과.목록안 ?? 0) > 0) 결과.읽은수 = (결과.읽은수 ?? 0) + 2;
+    // 다른 장면 오브젝트의 컴포넌트는 살아 있는 값이라 안 따라간다 — SDK 칸 경로는 엔진 기본 클래스까지 따라가 컴포넌트만 gameObject 가 읽힌다
+    if (await game.get(주소, `${경로}.gameObject`).then(() => true, (e: unknown) => { if (그침인가?.(e) === true) throw e; return false; })) return 결과;
     r = await game.members(주소, 경로);
   } catch (e) {
     if (그침인가?.(e) === true) throw e;

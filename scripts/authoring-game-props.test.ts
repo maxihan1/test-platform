@@ -118,13 +118,13 @@ describe('펼쳐읽기 · 묶음 칸', () => {
   const 칸경로게임 = (옛SDK = false): { game: Game; 부름: string[] } => {
     const 칸 = (name: string, type: string, value: unknown) => ({ name, type, value });
     const 답: Record<string, { name: string; type: string; value: unknown }[]> = {
-      MonsterAI: [칸('TypeData', 'MonsterTypeData', 'GhostData_1 (Game.Configuration.MonsterTypeData)'), 칸('Boss', 'MonsterTypeData', 'BossData (Game.Configuration.MonsterTypeData)'), 칸('Self', 'MonsterAI', 'Ghost(Clone) (Game.MonsterAI)'), 칸('Icon', 'Sprite', 'ghost (UnityEngine.Sprite)'), 칸('Speed', 'Single', 3)],
+      MonsterAI: [칸('TypeData', 'MonsterTypeData', 'GhostData_1 (Game.Configuration.MonsterTypeData)'), 칸('Boss', 'MonsterTypeData', 'BossData (Game.Configuration.MonsterTypeData)'), 칸('Self', 'MonsterAI', 'Ghost(Clone) (Game.MonsterAI)'), 칸('Target', 'PlayerController', 'Hero (Game.PlayerController)'), 칸('Icon', 'Sprite', 'ghost (UnityEngine.Sprite)'), 칸('Speed', 'Single', 3)],
       'MonsterAI.TypeData': [칸('MaxHP', 'Int32', 30), 칸('Config', 'AttackConfig', 'Game.Configuration.AttackConfig'), 칸('Drops', 'List<DropData>', 'System.Collections.Generic.List`1[Game.DropData]')],
       'MonsterAI.TypeData.Config': [칸('Range', 'Single', 2.5)],
       'MonsterAI.TypeData.Drops[0]': [칸('Weight', 'Single', 0.5)],
       'MonsterAI.Boss': [칸('MaxHP', 'Int32', 900)],
     };
-    const 값: Record<string, unknown> = { 'MonsterAI.TypeData.Drops.Count': 1, 'MonsterAI.TypeData.Drops[0]': 'Drop_1 (Game.DropData)' };
+    const 값: Record<string, unknown> = { 'MonsterAI.TypeData.Drops.Count': 1, 'MonsterAI.TypeData.Drops[0]': 'Drop_1 (Game.DropData)', 'MonsterAI.Target.gameObject': 'Hero (UnityEngine.GameObject)' };
     const 부름: string[] = [];
     const game = {
       components: async () => [{ name: 'MonsterAI', type: 'Game.MonsterAI' }],
@@ -133,12 +133,15 @@ describe('펼쳐읽기 · 묶음 칸', () => {
         if (옛SDK && c !== 'MonsterAI') throw new Error('컴포넌트가 없습니다 — 이 게임의 SDK 는 칸 펼치기(members 컴포넌트.칸)를 못 합니다. Unity SDK 0.14.0 · Godot SDK 0.2.0 이상으로 올립니다');
         return { fields: 답[c] ?? [], properties: [], methods: [] };
       },
-      get: async (_주소: string, 칸이름: string) => 값[칸이름],
+      get: async (_주소: string, 칸이름: string) => {
+        if (!(칸이름 in 값)) throw new Error(`${칸이름} 칸이 없습니다`);
+        return 값[칸이름];
+      },
     } as unknown as Game;
     return { game, 부름 };
   };
 
-  it('표가 없는 빌드(IL2CPP)는 묶음 칸 · 목록 원소 안을 members 칸 경로로 펼친다', async () => {
+  it('표가 없는 빌드(IL2CPP)는 묶음 칸 · 목록 원소 안을 members 칸 경로로 펼친다. 다른 장면 오브젝트의 컴포넌트(gameObject 가 읽히는 것)는 살아 있는 값이라 안 펼친다', async () => {
     const g = 칸경로게임();
     const 펼침 = await 펼쳐읽기(g.game, '//*[@id=7]', 'Ghost(Clone)');
     expect(펼침.값).toMatchObject({ 'MonsterAI.Speed': 3, 'MonsterAI.TypeData.MaxHP': 30, 'MonsterAI.TypeData.Config.Range': 2.5, 'MonsterAI.TypeData.Drops[0].Weight': 0.5, 'MonsterAI.Boss.MaxHP': 900 });
