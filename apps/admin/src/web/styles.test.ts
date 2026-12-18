@@ -305,6 +305,12 @@ describe('화면 토큰 (DESIGN.md)', () => {
     expect(설정).toMatch(/color-scheme:\s*dark/);
   });
 
+  it('사이드바는 밝게에서도 어둡게 토큰을 쓴다 — 남색 메뉴 옆에 밝은 본문이 선다 (2026-12-18 색 개편)', () => {
+    // 토큰을 사이드바 범위에서 다시 정한다. 선택자에서 .side 가 빠지면 밝게의 짙은 잉크가 남색 바탕에 앉아 메뉴가 안 읽힌다
+    expect(css).toMatch(/\.side,\s*:root\[data-theme='dark'\]\s*\{/);
+    expect(규칙('.side')).toMatch(/color:\s*var\(--ink\)/);
+  });
+
   it('어둡게가 밝게의 색 토큰을 하나도 빠뜨리지 않는다', () => {
     // 빠뜨린 토큰은 어둡게에서 밝게 값이 그대로 앉는다 — 어두운 바탕 위 짙은 글자가 된다
     const 밝게 = 토큰들();
@@ -386,6 +392,11 @@ describe.each([
     ['--accent-mark', '--panel', 요소],
     ['--accent-mark', '--rail', 요소],
     ['--accent-mark', '--well', 요소],
+    // 보조 강조색 — 부하 그래프의 선(도형)과 신규 칩의 글자. 남색 사각 위 표시는 Scout 버튼의 레이더다 (2026-12-18 색 개편)
+    ['--warm', '--panel', 요소],
+    ['--warm-text', '--warm-soft', 본문],
+    ['--warm-text', '--panel', 본문],
+    ['--on-navy', '--navy', 요소],
     ['--chart-2', '--panel', 요소],
   ] as const)('%s 가 %s 위에서 기준 %s 를 넘는다', (앞, 뒤, 기준) => {
     expect(짝명암비(색(앞), 색(뒤))).toBeGreaterThanOrEqual(기준);

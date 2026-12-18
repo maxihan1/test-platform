@@ -49,7 +49,7 @@ function 부하그래프({ 줄들, t }: { 줄들: 부하['series']; t: 말 }) {
         ))}
         <path className="dash-fade" d={`${사용자선} L640 ${높이} L0 ${높이} Z`} fill="url(#dash-vg)" />
         <path className="dash-draw" pathLength={1} d={선((r) => r.rps)} fill="none" stroke="var(--blue-1)" strokeWidth="2" />
-        <path className="dash-draw" pathLength={1} d={선((r) => r.p95Ms)} fill="none" stroke="var(--accent)" strokeWidth="1.6" />
+        <path className="dash-draw" pathLength={1} d={선((r) => r.p95Ms)} fill="none" stroke="var(--warm)" strokeWidth="1.6" />
       </svg>
       <div className="dash-legend">
         <span><i className="b3" />{t('가상 사용자 (최대 {수})', { 수: Math.max(...줄들.map((r) => r.vus)) })}</span>

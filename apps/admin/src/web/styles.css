@@ -59,33 +59,41 @@
   color-scheme: light;
 
   /* 바탕과 면 */
-  --bg: #f5f6f8;
+  --bg: #f7f5f9;
   /* 가장 바깥 줄 — 왼쪽 애플리케이션 줄 */
-  --rail: #ebedf1;
-  --side: #f5f6f8;
+  --rail: #ece8f0;
+  --side: #f7f5f9;
   /* 판 · 창 · 서랍 */
   --panel: #ffffff;
   /* 판 안의 오목한 칸 · 마우스 올림 · 머리 줄 · 막대 빈 자리 */
-  --well: #f2f3f6;
+  --well: #f3f0f6;
   /* 괘선 · 판 테두리 */
-  --line: #e3e5ea;
+  --line: #e6dfea;
   /* 버튼 · 입력 칸 · 창 테두리 */
-  --line-2: #cfd3da;
+  --line-2: #d2c9d9;
 
-  --ink: #15171c;
-  --ink-muted: #575e6b;
-  --ink-faint: #646a76;
+  --ink: #241d29;
+  --ink-muted: #5c5463;
+  --ink-faint: #6a6171;
 
   /* 대표색 — 앉는 자리의 정본은 SPEC 공통/5-화면공통 §8 「대표색」이다. **그래프에는 쓰지 않는다** (DESIGN.md 원칙 1).
      --accent 는 글자와 같이 서는 채움(주 버튼 · 로고 · 수가 적힌 배지), --accent-mark 는 혼자 뜻을 지는 막대 · 점 · 테두리다 —
-     밝게에서 --accent 를 도형으로 쓰면 판 위 2.61 이라 도형 기준 3 에 모자란다 */
-  --accent: #ff7a1a;
-  --accent-mark: #d95f0a;
-  /* 오렌지 위 글자 — 흰 글자는 대비가 모자란다 */
-  --on-accent: #1a0d02;
-  --link: #b84d05;
+     채움은 흰 글자가 본문 기준 4.5 를 넘게 한 단계 짙고, 막대 · 점은 참고 화면의 밝은 파랑 그대로다 (2026-12-18 사용자 · 색 개편) */
+  --accent: #2b63c4;
+  --accent-mark: #397be8;
+  /* 대표색 위 글자 — 파랑 바탕이라 흰 글자다 */
+  --on-accent: #ffffff;
+  --link: #244f9e;
   /* 지금 자리 바탕 · 고른 줄 · 고른 칩 */
-  --accent-soft: #fff1e6;
+  --accent-soft: #eef4fd;
+  /* 보조 강조색 — 대표색이 파랑이 된 뒤에도 파란 그래프 · 파란 칩과 나란히 서서 갈라 보여야 하는 자리에만 쓴다.
+     부하 그래프의 95% 응답시간 선, 안정화 지표의 신규 칩 · 빌드 적용 알약 셋이다 (2026-12-18 색 개편 — 값은 이전 대표색 주황 그대로라 그 세 자리는 보이는 것이 그대로다) */
+  --warm: #d95f0a;
+  --warm-text: #b84d05;
+  --warm-soft: #fff1e6;
+  /* 남색 — 사이드바 밖에서도 두 벌 모두 어두운 사각으로 서는 것(Scout 버튼 · Scout 표지 · 로그인 아바타)의 바탕과 그 위 표시 */
+  --navy: #0b1d34;
+  --on-navy: #8ab4f3;
 
   /* 판정 — 줄 안에서 보이면 판정이다 (DESIGN.md 원칙 1). 도형(점 · 막대)과 글자를 한 색으로 두면 한쪽이 모자라서 글자 색을 따로 둔다 */
   --pass: #15983f;
@@ -113,7 +121,7 @@
   /* 뜨는 것에만 (DESIGN.md 원칙 2) */
   --shadow: 0 12px 40px -14px rgba(20, 22, 28, 0.28);
   /* 토스트(--ink 바탕) 안 고리 — 바탕이 반대 벌 색이라 고리도 반대 벌 값이다 */
-  --toast-link: #ff9a4d;
+  --toast-link: #8ab4f3;
   /* 창 뒤 덮개. 흐리게(blur) 처리하지 않는다 */
   --scrim: rgba(0, 0, 0, 0.45);
 
@@ -170,23 +178,31 @@
 }
 
 /* 어둡게 — 사람이 고른 것 */
+/* 사이드바(안의 왼쪽 줄 포함)는 밝게에서도 이 어둡게 토큰을 쓴다 — 남색 메뉴 옆에 밝은 본문이 서는 참고 화면의 짜임이다 (2026-12-18 사용자 · 색 개편).
+   토큰을 사이드바 범위에서 다시 정하는 것이라 안의 규칙은 하나도 고치지 않는다. 사이드바 안에서 여는 판 · 찾기 창도 같이 어둡다 */
+.side,
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #101114;
-  --rail: #0a0b0d;
-  --side: #0d0e11;
-  --panel: #17191d;
-  --well: #1d2025;
-  --line: #272a31;
-  --line-2: #363a43;
-  --ink: #ecedef;
-  --ink-muted: #a6abb5;
-  --ink-faint: #8c929e;
-  --accent: #ff7a1a;
-  --accent-mark: #ff7a1a;
-  --on-accent: #1a0d02;
-  --link: #ff9a4d;
-  --accent-soft: rgba(255, 122, 26, 0.13);
+  --bg: #0b1524;
+  --rail: #071120;
+  --side: #0b1d34;
+  --panel: #11223a;
+  --well: #172b47;
+  --line: #1f3451;
+  --line-2: #2e4666;
+  --ink: #e9eef6;
+  --ink-muted: #b4c0d2;
+  --ink-faint: #93a2b9;
+  --accent: #2f6fde;
+  --accent-mark: #5b93ee;
+  --on-accent: #ffffff;
+  --link: #8ab4f3;
+  --accent-soft: rgba(57, 123, 232, 0.16);
+  --warm: #ff7a1a;
+  --warm-text: #ff9a4d;
+  --warm-soft: rgba(255, 122, 26, 0.13);
+  --navy: #12304f;
+  --on-navy: #8ab4f3;
   --pass: #3fb871;
   --pass-text: #6fd49a;
   --pass-soft: rgba(63, 184, 113, 0.15);
@@ -205,7 +221,7 @@
   --blue-3: #2b3f6b;
   --blue-soft: rgba(111, 155, 245, 0.12);
   --shadow: 0 16px 44px -14px rgba(0, 0, 0, 0.7);
-  --toast-link: #a84604;
+  --toast-link: #244f9e;
   --scrim: rgba(0, 0, 0, 0.6);
 }
 
@@ -213,21 +229,26 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --bg: #101114;
-    --rail: #0a0b0d;
-    --side: #0d0e11;
-    --panel: #17191d;
-    --well: #1d2025;
-    --line: #272a31;
-    --line-2: #363a43;
-    --ink: #ecedef;
-    --ink-muted: #a6abb5;
-    --ink-faint: #8c929e;
-    --accent: #ff7a1a;
-    --accent-mark: #ff7a1a;
-    --on-accent: #1a0d02;
-    --link: #ff9a4d;
-    --accent-soft: rgba(255, 122, 26, 0.13);
+    --bg: #0b1524;
+    --rail: #071120;
+    --side: #0b1d34;
+    --panel: #11223a;
+    --well: #172b47;
+    --line: #1f3451;
+    --line-2: #2e4666;
+    --ink: #e9eef6;
+    --ink-muted: #b4c0d2;
+    --ink-faint: #93a2b9;
+    --accent: #2f6fde;
+    --accent-mark: #5b93ee;
+    --on-accent: #ffffff;
+    --link: #8ab4f3;
+    --accent-soft: rgba(57, 123, 232, 0.16);
+    --warm: #ff7a1a;
+    --warm-text: #ff9a4d;
+    --warm-soft: rgba(255, 122, 26, 0.13);
+    --navy: #12304f;
+    --on-navy: #8ab4f3;
     --pass: #3fb871;
     --pass-text: #6fd49a;
     --pass-soft: rgba(63, 184, 113, 0.15);
@@ -246,7 +267,7 @@
     --blue-3: #2b3f6b;
     --blue-soft: rgba(111, 155, 245, 0.12);
     --shadow: 0 16px 44px -14px rgba(0, 0, 0, 0.7);
-    --toast-link: #a84604;
+    --toast-link: #244f9e;
     --scrim: rgba(0, 0, 0, 0.6);
   }
 }
@@ -1566,10 +1587,9 @@ input[type='file']::file-selector-button {
   transition: background-color 0.12s, border-color 0.12s, filter 0.12s, transform var(--t1) var(--ease);
 }
 
-/* 이전 버전은 --link 로 칠했는데 밝게의 --link 는 짙은 갈색이라 위 글자(--on-accent)가 안 읽힌다.
-   두 벌 모두 같은 오렌지를 조금 밝혀 글자 대비가 오히려 는다 */
+/* 흰 글자(--on-accent)가 앉는 파랑이라 밝히면 대비가 준다 — 두 벌 모두 조금 짙게 해 글자 대비를 지킨다 (2026-12-18 색 개편 · 이전 버전은 오렌지를 밝혔다) */
 .btn:hover:not(:disabled) {
-  filter: brightness(1.08);
+  filter: brightness(0.92);
 }
 
 /* 못 누르는 버튼이 눌리는 버튼과 똑같이 보이면 사람이 계속 두드린다.
@@ -2194,7 +2214,7 @@ input[type='file']::file-selector-button {
 }
 
 /* 지금 자리는 옅은 대표색 바탕 + 잉크 600 이다. 하위 줄은 왼쪽 2px 대표색 선을 더한다 (화면공통 §8 「대표색」 · 2026-10-30 — 이전 버전은 3px 막대).
-   글자는 잉크다 — 오렌지를 여러 자리에 쓰면 흐려진다 (2026-10-07 디자인 리뷰) */
+   글자는 잉크다 — 대표색을 여러 자리에 쓰면 흐려진다 (2026-10-07 디자인 리뷰) */
 .side .side-nav a[aria-current='page'] {
   background: var(--accent-soft);
   color: var(--ink);
@@ -2496,8 +2516,8 @@ input[type='file']::file-selector-button {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--on-accent);
-  color: var(--accent);
+  background: var(--navy);
+  color: var(--on-navy);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -5059,7 +5079,7 @@ dl.detail dd small { display: block; margin-top: 2px; color: var(--ink-faint); f
   padding-left: 0;
 }
 
-/* 주 버튼은 오렌지 바탕이라 대표색 점이 묻힌다 — 버튼 글자색을 따른다 */
+/* 주 버튼은 대표색 바탕이라 대표색 점이 묻힌다 — 버튼 글자색을 따른다 */
 .busy-label .pulse,
 .busy-label .pulse::after {
   background: currentColor;
