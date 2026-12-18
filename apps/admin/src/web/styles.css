@@ -86,11 +86,6 @@
   --link: #244f9e;
   /* 지금 자리 바탕 · 고른 줄 · 고른 칩 */
   --accent-soft: #eef4fd;
-  /* 보조 강조색 — 대표색이 파랑이 된 뒤에도 파란 그래프 · 파란 칩과 나란히 서서 갈라 보여야 하는 자리에만 쓴다.
-     부하 그래프의 95% 응답시간 선, 안정화 지표의 신규 칩 · 빌드 적용 알약 셋이다 (2026-12-18 색 개편 — 값은 이전 대표색 주황 그대로라 그 세 자리는 보이는 것이 그대로다) */
-  --warm: #d95f0a;
-  --warm-text: #b84d05;
-  --warm-soft: #fff1e6;
   /* 남색 — 사이드바 밖에서도 두 벌 모두 어두운 사각으로 서는 것(Scout 버튼 · Scout 표지 · 로그인 아바타)의 바탕과 그 위 표시 */
   --navy: #0b1d34;
   --on-navy: #8ab4f3;
@@ -198,9 +193,6 @@
   --on-accent: #ffffff;
   --link: #8ab4f3;
   --accent-soft: rgba(57, 123, 232, 0.16);
-  --warm: #ff7a1a;
-  --warm-text: #ff9a4d;
-  --warm-soft: rgba(255, 122, 26, 0.13);
   --navy: #12304f;
   --on-navy: #8ab4f3;
   --pass: #3fb871;
@@ -244,9 +236,6 @@
     --on-accent: #ffffff;
     --link: #8ab4f3;
     --accent-soft: rgba(57, 123, 232, 0.16);
-    --warm: #ff7a1a;
-    --warm-text: #ff9a4d;
-    --warm-soft: rgba(255, 122, 26, 0.13);
     --navy: #12304f;
     --on-navy: #8ab4f3;
     --pass: #3fb871;

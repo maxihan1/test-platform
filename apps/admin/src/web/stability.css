@@ -1,5 +1,5 @@
 /* 안정화 지표 메인 — 6차 시안 A6 · A6m (도메인/안정화 §8.19). 그래프 움직임은 대시보드 것(dash-draw · dash-fade · dash-rise)을 같이 쓴다.
-   상태 칩 색은 DESIGN.md 원칙 1 의 예외다 — 신규 대표색 · 증가 실패색 · 재발 파랑 · 기존 회색. 값은 토큰이라 어두운 화면도 따라간다 */
+   상태 칩 색은 DESIGN.md 원칙 1 의 예외다 — 신규 대표색 · 증가 실패색 · 재발 파란 테두리 · 기존 회색. 값은 토큰이라 어두운 화면도 따라간다 */
 .stab {
   flex-shrink: 0;
   display: flex;
@@ -69,8 +69,8 @@
 }
 
 .stab-chip.new {
-  background: var(--warm-soft);
-  color: var(--warm-text);
+  background: var(--accent-soft);
+  color: var(--link);
 }
 
 .stab-chip.up {
@@ -78,8 +78,12 @@
   color: var(--fail-text);
 }
 
+/* 신규 칩(옅은 대표색 채움)과 같은 파랑 계열이라 파랑으로 채우지 않고 테두리만 둔다 — 색 대신 모양으로 구분한다 (2026-12-18 사용자).
+   바탕은 판 색이다 — 오류 상세 머리처럼 판 없이 페이지 바탕 위에 서는 자리에서도 글자 대비가 판 위와 같다.
+   칩 크기가 달라지지 않게 테두리는 안쪽 그림자로 긋는다 */
 .stab-chip.re {
-  background: var(--blue-soft);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--blue-1);
   color: var(--blue-1);
 }
 
