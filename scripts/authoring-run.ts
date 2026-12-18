@@ -85,6 +85,7 @@ import { 고친테스트파일들, 고치기전후 } from './authoring-fix-measu
 import { API떼기, API반영줄, API원장항목, API점검, API환경, 판파일쓰기 } from './authoring-api.js';
 import { 화면지도준비 } from './authoring-covered.js';
 import { 앞결과, 옮기기올리기, 판받기 } from './authoring-prd-io.js';
+import { 빈칸목록두기 } from './authoring-prd-blanks.js';
 import { 입구고르기 } from './authoring-kind.js';
 import { 다시쓰기요청읽기, 반영요청인가, 삭제요청읽기, 실패trace받기, 안옮김뒤, 요약되받기, 테스트고침싣는손, 테스트고침읽기, 화면이맞음읽기 } from './authoring-screen-right.js';
 import { 맡은수, 묶음인가 } from './authoring-test-fix-request.js';
@@ -267,6 +268,8 @@ async function 사본에서(
       await 손.끝내기({ status: 'FAILED', error: `자료 "${c.name}" 을 글자로 변환하지 못했다: ${바꾼것.까닭}` });
       return;
     }
+    // 워드는 빈칸 자리를 문단마다 목록으로 둔다 — 글자본은 겹 공백을 한 칸으로 접는다. 가리기 앞이라 같이 가려진다 (도메인/작성-기획서 §3.6 "빈칸 문장")
+    if (c.받을자리.endsWith('.docx')) c.빈칸 = await 빈칸목록두기(답.몸, c, 자리.자료, (글) => console.error(`[작성] ${것.id}번 — ${글}`));
   }
   // 이어 작성 · 반영은 옮기지 않는다 — 뿌리가 같은 자료를 이미 옮겼거나 옮길 자료가 없다. 화면만도 옮긴다(항목이 전부 확인 필요)
   const 펀QA = 펀QA인가(것.params); // 디바이스 없이 시뮬하고 리포트를 올린다 — PRD · 케이스 · PR 이 없다 (도메인/게임-플레이 "fun QA 작성" 결정 47)

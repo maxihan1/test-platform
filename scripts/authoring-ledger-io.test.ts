@@ -1,11 +1,11 @@
 // 원장 껍데기 검사 — 올린 뒤 표의 임시 번호 바꿔 적기(폴더 링크 · 파일 링크 · 하드링크) · 이어받은 결과 파일의 임시 번호를 원장에 싣기
-import { linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { 새로쓰기, 옛표줄들, 원장과남은번호, 표번호바꾸기, 표준원장사본 } from './authoring-ledger-io.js';
+import { 새로쓰기, 옛표줄들, 원본원장사본이름, 원장과남은번호, 표번호바꾸기, 표준원장사본 } from './authoring-ledger-io.js';
 
 let 뿌리 = '';
 let 트리 = '';
@@ -91,6 +91,15 @@ describe('원장과남은번호 — 이어받은 폴더', () => {
     expect('막힘' in 옮김 ? null : 옮김.입력).toEqual({ 사본: join(자료, 'ledger.json'), 요약: '표준 기획서에 항목이 없다 — 옮긴 뒤 다시 만든다' });
     const 안옮김 = 부르기(false);
     expect('막힘' in 안옮김 ? null : 안옮김.입력).toEqual({ 없음: '표준 기획서에 항목이 없다' });
+  });
+
+  it('옮기지 않는 요청은 이어받은 폴더에 남은 앞 실행의 원본 원장 사본을 지운다. prd:ledger 가 업로드가 안 보는 대조로 막지 않게', () => {
+    const 자료 = join(뿌리, '자료');
+    mkdirSync(자료);
+    writeFileSync(join(자료, 원본원장사본이름), JSON.stringify({ 원장: { 항목: [] } }));
+    const 깃 = () => ({ ok: true, 낸것: '' });
+    원장과남은번호({ 계획: [], 자료폴더: 자료, 깃, 기준: 'abc', 서비스: 'MKT', 폴더: 'mkt', 이어작성원본: null, 지금: [], 옮긴다: false });
+    expect(existsSync(join(자료, 원본원장사본이름))).toBe(false);
   });
 
   it('게임 애플리케이션이면 원장 설계에 게임 칸이 들고 자식이 다시 지을 재료에도 게임을 적는다', () => {

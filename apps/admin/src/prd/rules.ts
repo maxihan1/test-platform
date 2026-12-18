@@ -3,6 +3,7 @@
 
 import type { PrdBasis, PrdItem, PrdStatus } from '@platform/kit';
 
+import { 빈칸채움 } from './blanks.js';
 import { 본것같나, 본것물려받기, 본것읽기 } from './observed.js';
 
 // 상한의 정본은 도메인/작성 §7 「표준 기획서 통로」 「상한」 줄이다. 999 는 tcId 와 같은 번호 상한이다
@@ -246,6 +247,7 @@ export function 옮기기판(
   const 받은것들 = new Map((받은판?.items ?? []).map((x) => [x.reqId, x]));
   const 지금것들 = new Map((지금판?.items ?? []).map((x) => [x.reqId, x]));
   const 남김 = new Set<string>();
+  const 채운번호 = new Set<string>();
   const 쓸것: 들어온항목[] = [];
   const 화면것들: PrdItem[] = [];
   for (const 항목 of 보낸것) {
@@ -267,15 +269,19 @@ export function 옮기기판(
       화면것들.push(안고침 ? 사람것 : { reqId, feature, text, basis, status: 'CONFIRMED', byPerson: true });
       continue;
     }
-    if (사람것.byPerson === true) {
+    // 빈칸 자국이 남은 사람 문장에 빈칸만 채운 문서 문장이 오면 문서 것을 쓴다. 사람이 지킨 것은 문장이지 빠진 빈칸이 아니다(2026-12-18 사용자).
+    // 기능 묶음이나 상태를 사람이 문서와 다르게 정했으면 문장 밖의 판단이라 사람 것을 남긴다
+    const 채움 = 항목.feature === 사람것.feature && 항목.status === 사람것.status && 빈칸채움(사람것.text, 항목.text);
+    if (사람것.byPerson === true && !채움) {
       if (!내용같나(항목, 사람것)) 남김.add(항목.reqId);
       continue;
     }
+    if (사람것.byPerson === true) 채운번호.add(항목.reqId);
     쓸것.push(항목);
   }
   const 보낸번호 = new Set(보낸것.flatMap((x) => (x.reqId === undefined ? [] : [x.reqId])));
   const 화면몫 = new Set(화면것들.map((x) => x.reqId));
-  const 사람것들 = [...지금것들.values()].filter((x) => x.byPerson === true && !화면몫.has(x.reqId));
+  const 사람것들 = [...지금것들.values()].filter((x) => x.byPerson === true && !화면몫.has(x.reqId) && !채운번호.has(x.reqId));
   for (const x of 사람것들) if (!보낸번호.has(x.reqId) && 받은것들.has(x.reqId) && !화면번호.has(x.reqId)) 남김.add(x.reqId); // 문서에서 빠졌는데 사람이 고친 것
   const 매김 = 새번호주기(쓸것, 지금판?.lastNo ?? 0, 접두사);
   if ('error' in 매김) return 매김;

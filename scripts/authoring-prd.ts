@@ -5,6 +5,7 @@
 import type { PrdItem } from '@platform/kit/types';
 
 // 서버와 같은 검사를 쓴다 — 항목 하나가 상한을 넘어 판 전체가 거절되지 않게 미리 그 항목만 거른다
+import { 빈칸채움 } from '../apps/admin/src/prd/blanks.js';
 import { type 들어온항목, 번호수, 항목검사 } from '../apps/admin/src/prd/rules.js';
 import { 설계하기 } from './authoring-design.js';
 import { 경고줄 } from './authoring-design-check.js';
@@ -139,12 +140,17 @@ export function 판합치기(
   // 기능 묶음까지 보는 까닭 — 「필수 입력 항목이다」 같은 흔한 문장이 다른 기능 항목을 덮지 않게
   const 열쇠 = (i: { feature: string; text: string }) => `${i.feature.trim()}\n${i.text.trim()}`;
   const 고친번호 = new Set(고침.flatMap(({ 항목 }) => (항목.reqId === undefined ? [] : [항목.reqId])));
-  const 문장번호 = new Map(지금.filter((i) => !고친번호.has(i.reqId)).map((i) => [열쇠(i), i.reqId]));
+  const 남은지금 = 지금.filter((i) => !고친번호.has(i.reqId));
+  const 문장번호 = new Map(남은지금.map((i) => [열쇠(i), i.reqId]));
+  const 쓴번호 = new Set<string>();
   for (const { 항목 } of 고침) {
-    const 번호 = 항목.reqId === undefined ? 문장번호.get(열쇠(항목)) : undefined;
+    if (항목.reqId !== undefined) continue;
+    // 빈칸 자국이 남은 현재 항목에 빈칸만 채운 문장이 와도 같은 요구다 — 빈칸을 채운 기획서를 다시 옮길 때 같은 요구가 둘이 되지 않게 (도메인/작성-기획서 "빈칸 문장")
+    const 채운것 = 남은지금.filter((i) => i.feature.trim() === 항목.feature.trim() && 빈칸채움(i.text, 항목.text)).map((i) => i.reqId);
+    const 번호 = [문장번호.get(열쇠(항목)), ...채운것].find((n) => n !== undefined && !쓴번호.has(n));
     if (번호 === undefined) continue;
     항목.reqId = 번호;
-    문장번호.delete(열쇠(항목));
+    쓴번호.add(번호);
   }
   // 문장으로 번호를 찾은 항목은 새 항목이 아니다 — 남은 것만 「새 항목으로 올림」이다
   const 모르는번호 = 고침.flatMap(({ 항목, 뗀번호 }) => (뗀번호 !== undefined && 항목.reqId === undefined ? [뗀번호] : []));

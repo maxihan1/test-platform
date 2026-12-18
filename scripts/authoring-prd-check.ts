@@ -3,7 +3,7 @@
 
 import { type 설계, 설계하기 } from './authoring-design.js';
 import { 경고줄 } from './authoring-design-check.js';
-import type { 원장항목 } from './authoring-ledger.js';
+import type { 원장, 원장항목 } from './authoring-ledger.js';
 import type { 옮긴것 } from './authoring-prd.js';
 import { 숫자잃음 } from './authoring-prd-numbers.js';
 import { 인용밖문구들 } from './authoring-check-expected.js';
@@ -67,15 +67,38 @@ export function 옮기기대조(원장: readonly Pick<원장항목, '번호' | '
   return 결과;
 }
 
+const 대조머리 = (r: 옮기기대조결과) =>
+  `옮기기 대조: 요구 ${String(r.요구수)} 중 빠짐 ${String(r.빠짐.length)} · 요구 아님 ${String(r.요구아님.length)} · 설계 잃음 ${String(r.설계잃음.length)}${r.인용밖?.length ? ` · 근거 인용에 없는 문구 ${String(r.인용밖.length)}` : ''}`;
+
 /** PR 본문 머리의 대조 줄. 원장이 없는 원본(PDF · 피그마)은 대조를 건너뛴다. `제목밖` 은 자식의 `prd:ledger` 가 막는데도 남은 것이다 — 올리기는 안 막는다 */
 export function 대조줄들(r: 옮기기대조결과 | { 없음: string }, 제목밖: readonly string[] = []): string[] {
   if ('없음' in r) return [`⚠️ 옮기기 대조 없음 — ${r.없음}`];
   return [
-    `옮기기 대조: 요구 ${String(r.요구수)} 중 빠짐 ${String(r.빠짐.length)} · 요구 아님 ${String(r.요구아님.length)} · 설계 잃음 ${String(r.설계잃음.length)}${r.인용밖?.length ? ` · 근거 인용에 없는 문구 ${String(r.인용밖.length)}` : ''}`,
+    대조머리(r),
     ...경고줄('옮기기 빠짐', r.빠짐, 10),
     ...경고줄('설계 잃음', r.설계잃음, 10),
     ...경고줄('근거 인용에 없는 문구', r.인용밖 ?? [], 10),
     ...경고줄('기획서 제목에 없는 기능 묶음', [...제목밖], 10),
     ...경고줄('요구 아님', r.요구아님, 10, ''),
   ];
+}
+
+/**
+ * 자식의 `prd:ledger` 가 결과 파일을 다시 읽을 때마다 하는 대조 — 업로드와 같은 판정이다. 케이스를 다 쓴 뒤 업로드에서야 거절되지 않게
+ * 잃은 것을 자르지 않고 다 찍는다. 설계 잃음은 업로드가 거절하니 막는다(`막힘`). 원본 원장 사본이 없으면(옮기지 않는 작성 · 화면만) 볼 것이 없다 (도메인/작성-요구사항 "옮긴 직후 대조")
+ */
+export function 옮긴직후대조(원장: Pick<원장, '항목' | '빠진자료'> | undefined, 옮긴: 옮긴것, 게임 = false): { 줄: string[]; 막힘: boolean } {
+  if (원장 === undefined) return { 줄: [], 막힘: false };
+  const r = 옮기기대조(원장.항목, 옮긴, 게임);
+  const 전부 = (이름: string, 안내: string, 목록: readonly string[]) => (목록.length === 0 ? [] : [`⚠️ ${이름} ${String(목록.length)}건 — ${안내}`, ...목록.map((x) => `  ${x}`)]);
+  return {
+    줄: [
+      대조머리(r),
+      ...전부('설계 잃음', '업로드가 거절한다. 항목 문장에 원본의 숫자 · 조건을 그대로 되살리고 다시 돌려라', r.설계잃음),
+      ...전부('근거 인용에 없는 문구', '항목 문장의 따옴표 문구를 원본 글자 그대로 옮긴다', r.인용밖 ?? []),
+      ...전부('옮기기 빠짐', '그 번호를 근거로 단 항목도 요구 아님도 없다', r.빠짐),
+      ...(원장.빠진자료.length > 0 ? [`⚠️ 원장에 못 넣은 자료는 대조하지 않았다 — ${원장.빠진자료.join(' · ')}`] : []),
+    ],
+    막힘: r.설계잃음.length > 0,
+  };
 }
