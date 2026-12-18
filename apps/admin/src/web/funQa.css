@@ -65,6 +65,10 @@
 /* [측정 기록] 마지막 칸 — [이어서 측정] · [로그] · [삭제]를 한 줄로 (LEFT-F1-81) */
 .fq-run-acts { white-space: nowrap; }
 .fq-run-acts .btn + .btn { margin-left: 6px; }
+.fq-byp { white-space: nowrap; }
+.fq-byp span { margin-right: 10px; }
+.fq-byp b { font-weight: 600; }
+.fq-byp-zero { color: var(--ink-muted); }
 .fqs-curve svg { display: block; min-width: 560px; color: var(--ink); }
 .fqs-svg { display: block; color: var(--ink); }
 .fqs-map { max-height: 360px; }

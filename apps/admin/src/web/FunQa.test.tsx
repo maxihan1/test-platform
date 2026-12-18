@@ -151,12 +151,12 @@ describe('fun QA 화면 (도메인/게임 결정 42)', () => {
     expect(screen.getByRole('link', { name: '측정으로 이동' }).getAttribute('href')).toBe('#/funqa/run');
     cleanup();
 
-    const 줄 = (덮을: Partial<FunQa실행>): FunQa실행 => ({ id: 1, status: 'DONE', createdAt: '2026-12-09T01:00:00.000Z', finishedAt: '2026-12-09T02:00:00.000Z', buildNo: '59', maps: ['a', 'b'], players: [1, 2], replayOf: null, play: true, requestedByName: '테스터', stage: null, error: null, cleared1P: 2, played: 1, canResume: false, canDiscard: false, ...덮을 });
-    실행들 = [줄({ id: 5, status: 'RUNNING', finishedAt: null }), 줄({ id: 4, replayOf: 3, maps: ['a'], players: [1] }), 줄({ id: 3 }), 줄({ id: 2, maps: [], players: [], cleared1P: null, played: null })];
+    const 줄 = (덮을: Partial<FunQa실행>): FunQa실행 => ({ id: 1, status: 'DONE', createdAt: '2026-12-09T01:00:00.000Z', finishedAt: '2026-12-09T02:00:00.000Z', buildNo: '59', maps: ['a', 'b'], players: [1, 2], replayOf: null, play: true, requestedByName: '테스터', stage: null, error: null, cleared1P: 2, playedByPlayers: [{ players: 1, played: 1, cells: 2 }, { players: 2, played: 0, cells: 2 }], canResume: false, canDiscard: false, ...덮을 });
+    실행들 = [줄({ id: 5, status: 'RUNNING', finishedAt: null }), 줄({ id: 4, replayOf: 3, maps: ['a'], players: [1] }), 줄({ id: 3 }), 줄({ id: 2, maps: [], players: [], cleared1P: null, playedByPlayers: [] })];
     render(<FunQa service="ARW" />);
     const 표 = await screen.findByRole('table');
     expect(within(표).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent).filter((_, i) => [0, 2, 3, 4, 5].includes(i)))).toEqual([
-      ['#3', '59', '맵 2곳 · 1P · 2P', '2곳', '1/2곳'],
+      ['#3', '59', '맵 2곳 · 1P · 2P', '2곳', '1P 1/22P 0/2'],
       ['#2', '59', '시뮬레이션 전 버전', '—', '—'],
     ]);
     expect(within(표).getByRole('link', { name: '#3' }).getAttribute('href')).toBe('#/funqa/3');

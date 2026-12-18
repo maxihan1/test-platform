@@ -135,7 +135,7 @@ export const 펀QA말: Record<string, string> = {
   '혼자(1P) 클리어': 'Cleared solo (1P)',
   '시뮬레이션 전 버전': 'Before simulation',
   '맵 {맵}곳 · {인원}': '{맵} maps · {인원}',
-  '{한}/{전체}곳': '{한}/{전체} maps',
+  '실제 플레이 (인원별 칸)': 'Actual play (cells by players)',
   '리포트를 찾지 못했습니다': 'Report not found',
   '리포트 #{번호}': 'Report #{번호}',
   '리포트 구분': 'Report view',

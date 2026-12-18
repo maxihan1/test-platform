@@ -54,7 +54,7 @@ vi.mock('./guideApi.js', () => ({
   },
 }));
 
-const 줄 = (덮을: Partial<FunQa실행>): FunQa실행 => ({ id: 1, status: 'DONE', createdAt: '2026-12-09T01:00:00.000Z', finishedAt: null, buildNo: '59', maps: ['stage:Winter'], players: [1], replayOf: null, play: true, requestedByName: '테스터', stage: null, error: null, cleared1P: 1, played: 0, canResume: false, canDiscard: false, ...덮을 });
+const 줄 = (덮을: Partial<FunQa실행>): FunQa실행 => ({ id: 1, status: 'DONE', createdAt: '2026-12-09T01:00:00.000Z', finishedAt: null, buildNo: '59', maps: ['stage:Winter'], players: [1], replayOf: null, play: true, requestedByName: '테스터', stage: null, error: null, cleared1P: 1, playedByPlayers: [], canResume: false, canDiscard: false, ...덮을 });
 
 beforeEach(() => {
   만든본문.length = 0;
