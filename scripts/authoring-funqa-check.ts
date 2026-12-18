@@ -27,7 +27,8 @@ export function 출현재기(m0: 모델): { 마릿수: number; 초: number }[] {
   m.캐릭터 = { ...m.캐릭터, 공격: { 사거리: 1e6, 공격력: 1e9, 간격: 0.1 } };
   const s = 세계만들기(m);
   const 때 = new Map<number, { t: number; 웨: number }>();
-  const 쉼 = 출현값.쉼더 + Math.max(0, ...m.웨이브.map((w) => w.쉬는초));
+  // 다음 적까지 비는 시간의 상한 — 시작초가 있는 웨이브는 앞 웨이브와 상관없이 그 시각에 나오고(worldDefault), 출현마다 처음초만큼 늦게 나온다
+  const 쉼 = 출현값.쉼더 + Math.max(0, ...m.웨이브.map((w) => (w.쉬는초 ?? 0) + (w.시작초 ?? 0) + Math.max(0, ...w.출현.map((x) => x.처음초 ?? 0))));
   let 끝t = 0;
   for (let i = 1; i <= 출현값.상한초 * 10; i += 1) {
     const t = i / 10;
