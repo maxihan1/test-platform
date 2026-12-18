@@ -891,6 +891,10 @@ export interface FunQa실행 {
   canDiscard: boolean;
 }
 
+/** 실제 플레이 칸의 PC 녹화 조각 — <video> 가 바로 읽는다. 녹화 번호는 서버가 리포트에서 읽고, Range 도 서버가 맞춘다 */
+export const funQa영상주소 = (service: string, 번호: number, 칸키: string, 조각: number): string =>
+  `/api/authoring/requests/${String(번호)}/funqa-video?service=${encodeURIComponent(service)}&cell=${encodeURIComponent(칸키)}&part=${String(조각)}`;
+
 /** 서버 `authoring/funQa.ts` 의 리포트 검사를 지난 값이다 — 모양의 정본은 거기다 */
 export interface FunQa응답 {
   /** 끝난 게임 기능 작성이 있어 fun QA 를 걸 수 있다 */

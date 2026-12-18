@@ -122,3 +122,8 @@
   .fqs-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .fqs-row .fqs-name { grid-column: 1 / -1; }
 }
+.fqs-vs-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.fqs-video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 6px; display: block; }
+.fqs-video-meta { margin: 12px 0 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; font-size: 13px; }
+.fqs-video-meta dt { color: var(--ink-muted); }
+.fqs-video-meta dd { margin: 0; }
