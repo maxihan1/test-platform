@@ -63,7 +63,7 @@ describe('받아들임거부사유', () => {
 });
 
 describe('받아들임거부사유 — 디바이스 작성은 디바이스에서 실행한 케이스가 있어야 한다 (계획 3번 · BRMO #1332)', () => {
-  const 셈 = (실행: number, 안돈: string[] = [], 실행못함: string[] = []): 디바이스셈 => ({ 갈래: '게임', 실행, 안돈, 실행못함 });
+  const 셈 = (실행: number, 안돈: string[] = [], 실행못함: string[] = [], 더: Partial<디바이스셈> = {}): 디바이스셈 => ({ 갈래: '게임', 실행, 안돈, 실행못함, 실행못함이유: [], 보류안돈: 0, ...더 });
 
   it('이번 디바이스 케이스를 한 건도 실행하지 못했으면 돌려 보기 기록 · 결과 요약과 상관없이 거절한다', () => {
     const 말 = 받아들임거부사유(시도({}), '3번 돌려 보기: 안 돌림(디바이스 할당 못 함)', undefined, undefined, 셈(0, ['g/G-FN-001.spec.ts', 'g/G-TP-001.spec.ts G-FN-002']));
@@ -75,6 +75,21 @@ describe('받아들임거부사유 — 디바이스 작성은 디바이스에서
   it('실행 못 함 held 만 달아서는 0건 거절을 피하지 못한다. 3차 뒤 held 를 세지 않을 때도 같다', () => {
     const 말 = 받아들임거부사유(시도({ 'G-FN-001': 'skipped' }), '', undefined, new Set(['G-FN-001']), 셈(0, [], ['g/G-FN-001.spec.ts']));
     expect(말).toMatch(/^디바이스에서 실행한 게임 케이스가 0건이다\./);
+  });
+
+  it('실행 못 함 말고 다른 held 를 단 채 안 돈 케이스만 있어도 0건 거절을 피하지 못한다. 일부를 실행했으면 그 held 는 받는다', () => {
+    const 말 = 받아들임거부사유(시도({}), '', undefined, undefined, 셈(0, [], [], { 보류안돈: 2 }));
+    expect(말).toMatch(/^디바이스에서 실행한 게임 케이스가 0건이다\./);
+    expect(말).toContain('게임 케이스 2건');
+    expect(말).toContain('다른 held 2건');
+    expect(받아들임거부사유(시도({ 'G-FN-001': 'pass' }), '', undefined, undefined, 셈(1, [], [], { 보류안돈: 1 }))).toBeNull();
+  });
+
+  it('0건 거절 글에 실행 못 함 이유를 싣는다. 디바이스가 비어도 같은 이유면 원인을 먼저 수정하게 한다', () => {
+    const 말 = 받아들임거부사유(시도({}), '', undefined, undefined, 셈(0, [], ['g/G-FN-001.spec.ts', 'g/G-FN-002.spec.ts'], { 실행못함이유: ['테스트 데이터 준비 실패'] }));
+    expect(말).toContain('실행 못 함 held 2건 포함');
+    expect(말).toContain('실행 못 함 이유: 테스트 데이터 준비 실패.');
+    expect(말).toContain('디바이스가 비어도 같은 이유면');
   });
 
   it('일부만 실행했으면 held 없이 안 돈 케이스를 거절하고, 실행 못 함 held 를 달면 받는다', () => {
@@ -90,8 +105,14 @@ describe('받아들임거부사유 — 디바이스 작성은 디바이스에서
     expect(받아들임거부사유(시도({}), '3번 돌려 보기: 안 돌림(디바이스 팜 없음)', undefined, undefined, null)).toBeNull();
   });
 
-  it('센 디바이스 케이스가 없으면(전부 다른 이유의 held) 거절하지 않는다', () => {
+  it('이번 작성이 쓰거나 수정한 디바이스 케이스가 없으면 거절하지 않는다', () => {
     expect(받아들임거부사유(시도({}), '', undefined, undefined, 셈(0))).toBeNull();
+  });
+
+  it('돌려 보기 기록을 못 읽어도(시도 null) 디바이스 기준은 본다', () => {
+    expect(받아들임거부사유(null, '', undefined, undefined, 셈(0, ['g/G-FN-001.spec.ts']))).toMatch(/^디바이스에서 실행한 게임 케이스가 0건이다\./);
+    expect(받아들임거부사유(null, '', undefined, undefined, 셈(1))).toBeNull();
+    expect(받아들임거부사유(null, '')).toBeNull();
   });
 });
 

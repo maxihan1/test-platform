@@ -27,17 +27,21 @@ const 실행한상태 = new Set<string>(['초록', '빨강', '폰차이', '계�
 /**
  * 케이스마다 실행함 · held 없이 안 돎 · 실행 못 함 held 로 나눈다. 프로시저는 케이스마다 `<파일> <케이스 번호>` 로 센다(`케이스줄들` 과 같다).
  * 실행 기록이 있는 프로시저 안 held 케이스는 늘 초록으로 보여 held 글로 먼저 가른다. 실행 못 함 held 는 기록과 상관없이 안 돈 쪽에 남긴다 — held 만 달아 0건 거절을 피하지 못하게.
- * 그 밖 held(판정 불가 · 준비 불가 · 남은 Fail 등)는 실행했으면 실행으로 세고, 안 했으면 세지 않는다
+ * 그 밖 held(판정 불가 · 준비 불가 · 남은 Fail · 끊김 등)는 실행했으면 실행으로 세고, 안 했으면 held 를 단 채 안 돈 수(보류안돈)로 센다. 이 수는 0건 판정에만 쓴다. 어느 held 를 달아도 0건 거절을 피하지 못하게
  */
 export function 디바이스나누기(갈래: 폰갈래, 줄들: readonly 판정줄[], 보류: (파일: string) => ReadonlyMap<string | null, string>): 디바이스셈 {
-  const 셈: 디바이스셈 = { 갈래, 실행: 0, 안돈: [], 실행못함: [] };
+  const 셈: 디바이스셈 = { 갈래, 실행: 0, 안돈: [], 실행못함: [], 실행못함이유: [], 보류안돈: 0 };
   for (const [파일, 판정, 케이스들] of 줄들) {
     const 글들 = 보류(파일);
     const 것들 = 케이스들 === undefined ? [[파일, 판정.상태, [...글들.values()][0]] as const] : 케이스들.map(([t, p]) => [`${파일} ${t}`, p.상태, 글들.get(t)] as const);
     for (const [이름, 상태, held] of 것들) {
-      if (held?.trim().startsWith(실행못함머리) === true) 셈.실행못함.push(이름);
-      else if (실행한상태.has(상태)) 셈.실행 += 1;
+      if (held?.trim().startsWith(실행못함머리) === true) {
+        셈.실행못함.push(이름);
+        const 이유 = held.trim().slice(실행못함머리.length).replace(/\)$/, '');
+        if (!셈.실행못함이유.includes(이유)) 셈.실행못함이유.push(이유);
+      } else if (실행한상태.has(상태)) 셈.실행 += 1;
       else if (held === undefined) 셈.안돈.push(이름);
+      else 셈.보류안돈 += 1;
     }
   }
   return 셈;
