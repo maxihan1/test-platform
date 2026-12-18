@@ -5,12 +5,13 @@
 // 수정한 뒤 같은 확인 문장이 또 Fail 한 케이스는 실행 명령이 spec-differs-refail.txt 에 적어 더 수정하지 않고 사용자에게 묻는다 (2026-12-18 사용자 · 작성-앱-배우기.md "네 가지 확인")
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, isAbsolute, join } from 'node:path';
 
 import { 값꼬리떼기 } from './authoring-fail-step.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import { 못읽은이유들 } from './authoring-fail-why.js';
 import { 백틱벗기기, 표읽기 } from './authoring-md-table.js';
+import { 케이스조각들 } from './authoring-proc-pieces.js';
 import { type 멈춘케이스, type 빨강줄, 빨강줄읽기 } from './authoring-proc-rerun.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
@@ -85,6 +86,23 @@ export function 출처읽개(트리: string): (tcId: string) => string[] {
     const 접두사 = tcId.split('-')[0]!;
     if (!표들.has(접두사)) 표들.set(접두사, 표읽기(안전히읽기(join(트리, 'docs', 'cases'), `${접두사}.md`, 4_000_000) ?? '', '요구사항'));
     return 표들.get(접두사)!.filter((r) => 백틱벗기기(r['tcId'] ?? '') === tcId).map((r) => r['출처'] ?? '');
+  };
+}
+
+const 케이스상한 = 4_000_000;
+
+/**
+ * 케이스가 아직 트리에 있나 묻는 함수. Fail 줄의 파일을 열어 그 안 케이스(프로시저는 cases, 옛 형태는 파일 하나)에 tcId 가 있는지 본다. 파일마다 한 번만 읽는다.
+ * AI 가 케이스를 삭제하거나 번호를 변경해도 옛 Fail 줄은 기록에 남는다. 이것을 안 보면 없는 케이스가 [결함 판정]에 실린다. 파일 이름은 자식이 쓴 줄에서 오므로 tests 밖을 가리키면 없는 것으로 본다
+ */
+export function 케이스남았나개(트리: string): (파일: string, tcId: string) => boolean {
+  const 표 = new Map<string, ReadonlySet<string>>();
+  return (파일, tcId) => {
+    if (!표.has(파일)) {
+      const 글 = isAbsolute(파일) || 파일.split(/[\\/]/).includes('..') ? null : 안전히읽기(join(트리, 'tests'), 파일, 케이스상한);
+      표.set(파일, new Set(글 === null ? [] : 케이스조각들(글).map((c) => c.tcId)));
+    }
+    return 표.get(파일)!.has(tcId);
   };
 }
 
@@ -163,7 +181,8 @@ export function 다름표시거르기(결과폴더: string, 트리: string, 기�
 /**
  * 가장 늦은 판정이 확인 문장 Fail 이고, 그 앞 마지막 Pass 뒤에 수정 시각이 다른 실행에서 같은 확인 문장(값 꼬리를 뗀 첫 줄)으로 Fail 한 케이스를 표시 파일에 다시 쓰고, 이번에 신규로 적은 tcId 를 돌려준다.
  * AI 가 테스트 문제로 보고 수정했는데 또 Fail 한 것이라 더 수정하지 않고 사용자에게 묻는다(2026-12-18 사용자 답 ②). 기준 밖(다름기준밖이유) · 전제 확인 Fail 은 적지 않는다.
- * 수정 시각은 파일 단위라 같은 파일의 다른 케이스만 수정해도 수정으로 본다. 수정은 차수가 완료된 뒤 모아서 하니 그 차수의 Fail 은 그때 다 본 것으로 둔다(작성-앱-배우기.md "네 가지 확인")
+ * 수정 시각은 파일 단위라 같은 파일의 다른 케이스만 수정해도 수정으로 본다. 수정은 차수가 완료된 뒤 모아서 하니 그 차수의 Fail 은 그때 다 본 것으로 둔다(작성-앱-배우기.md "네 가지 확인").
+ * 그 뒤 AI 가 삭제했거나 번호를 변경한 케이스는 적지 않는다(케이스남았나개). 이 파일은 실행할 때마다 다시 써서 AI 가 줄을 삭제할 수 없다
  */
 export function 또Fail적기(결과폴더: string, 트리: string, 기록머리: string, 자료: string | undefined): string[] {
   const 앞 = 또Fail읽기(결과폴더);
@@ -174,13 +193,14 @@ export function 또Fail적기(결과폴더: string, 트리: string, 기록머리
   }
   const 출처들 = 출처읽개(트리);
   const 배운값만 = 배운값만번호들(자료);
+  const 남았나 = 케이스남았나개(트리);
   const 문장 = (오류: string) => 값꼬리떼기(오류.split('\n')[0]!);
   const 적을 = [...케이스마다].flatMap(([t, 줄들]): [string, string][] => {
     const 늦은 = 줄들.at(-1)!;
     if (늦은.오류 === null || 늦은.준비 !== undefined || 다름기준밖이유({ ...늦은, 머리: 기록머리 }, 출처들(t), 배운값만) !== null) return [];
     const 늦은문장 = 문장(늦은.오류)!;
     const 앞Fail들 = 줄들.slice(줄들.map((x) => x.오류).lastIndexOf(null) + 1, -1);
-    return 앞Fail들.some((x) => x.오류 !== null && x.준비 === undefined && x.수정 !== 늦은.수정 && 문장(x.오류) === 늦은문장) ? [[t, 늦은문장]] : [];
+    return 앞Fail들.some((x) => x.오류 !== null && x.준비 === undefined && x.수정 !== 늦은.수정 && 문장(x.오류) === 늦은문장) && 남았나(늦은.파일, t) ? [[t, 늦은문장]] : [];
   });
   writeFileSync(또Fail다름파일(결과폴더), 적을.map(([t, 늦은문장]) => `${t} 수정한 뒤 같은 확인 문장이 또 Fail: ${늦은문장}\n`).join(''));
   return 적을.map(([t]) => t).filter((t) => !앞.has(t));

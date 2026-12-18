@@ -1,7 +1,7 @@
 // 작성이 DONE 으로 끝날 때 result.specDiffers 를 싣는 손 — 결과 폴더의 기획서와 다름 표시 가운데 기준 안 케이스만 결정 목록 [결함 판정]에 보낸다 (작성-결정.md "작성 결과의 기획서와 다름 판정")
 
 import { 다름건수상한, 다름문장상한, 다름모양검사, 다름화면상한, type 기획서다름 } from '../apps/admin/src/authoring/specDiffers.js';
-import { 다름기준밖이유, 다름읽기, 배운값만번호들, 출처읽개 } from './authoring-app-differs.js';
+import { 다름기준밖이유, 다름읽기, 배운값만번호들, 출처읽개, 케이스남았나개 } from './authoring-app-differs.js';
 import type { 보고손 } from './authoring-io.js';
 import { type 빨강줄, 빨강줄읽기 } from './authoring-proc-rerun.js';
 
@@ -37,7 +37,7 @@ export interface 다름목록선택 {
 
 /**
  * 표시한 케이스마다 가장 늦은 판정이 확인 문장 Fail 이고 출처가 기획서 항목인 것만 그 Fail 한 줄과 함께. 실행 명령이 부를 때마다 거르지만 완료 뒤 AI 가 적은 표시는 안 걸러 여기서 다시 거른다.
- * 실행 기록이 없는 케이스는 뺀다 — 보낼 실패 문장이 없다. 앞 작성에서 이어받아 다시 실행하지 않은 케이스는 그 작성이 남긴 문장을 쓴다(결정 목록에서 사라지지 않게).
+ * 실행 기록이 없는 케이스는 뺀다 — 보낼 실패 문장이 없다. 실행 기록이 있어도 그 뒤 케이스를 삭제했거나 번호를 변경했으면 뺀다(케이스남았나개). 앞 작성에서 이어받아 다시 실행하지 않은 케이스는 그 작성이 남긴 문장을 쓴다(결정 목록에서 사라지지 않게).
  * 문장의 테스트 계정 비밀번호는 가린다
  */
 export function 다름목록만들기(결과폴더: string, 트리: string, 비밀: readonly string[], 선택: 다름목록선택 = {}): 기획서다름[] {
@@ -46,6 +46,7 @@ export function 다름목록만들기(결과폴더: string, 트리: string, 비�
   const 늦은 = 늦은빨강줄들(결과폴더);
   const 출처들 = 출처읽개(트리);
   const 배운값만 = 배운값만번호들(선택.자료);
+  const 남았나 = 케이스남았나개(트리);
   const 화면건수 = 선택.화면건수 ?? 다름화면건수;
   const 목록: 기획서다름[] = [];
   for (const tcId of 표시) {
@@ -54,7 +55,7 @@ export function 다름목록만들기(결과폴더: string, 트리: string, 비�
     const 화면도 = 목록.length < 화면건수;
     let 다름: 기획서다름;
     if (줄 !== undefined) {
-      if (줄.오류 === null || 다름기준밖이유(줄, 출처들(tcId), 배운값만) !== null) continue;
+      if (줄.오류 === null || 다름기준밖이유(줄, 출처들(tcId), 배운값만) !== null || !남았나(줄.파일, tcId)) continue;
       다름 = { tcId, statement: 가리기(줄.오류.split('\n')[0]!, 비밀).slice(0, 다름문장상한), ...화면칸(화면도 ? 선택.화면?.(줄) : undefined) };
     } else if (앞 !== undefined && 다름기준밖이유(undefined, 출처들(tcId), 배운값만) === null) {
       다름 = { tcId, statement: 가리기(앞.statement, 비밀).slice(0, 다름문장상한), ...화면칸(화면도 && 앞.screen !== undefined ? 가리기(앞.screen, 비밀) : undefined) };

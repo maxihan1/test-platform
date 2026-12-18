@@ -1,7 +1,7 @@
 // 기획서와 다름 표시 검사 — 표시 파일 읽기 · 이번 대상 케이스로 옮기기(프로시저 · 옛 꼴 · 보류) · 안내 줄
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -327,6 +327,15 @@ describe('또Fail적기 — 수정한 뒤 같은 확인 문장이 또 Fail 하�
   ].join('\n');
   const 줄 = (tcId: string, 수정: number, 오류: string | null, 덧: object = {}) => ({ 파일: 'mda/MDA-TP-001.spec.ts', tcId, 수정, 오류, 실행: 수정, ...덧 });
   const 값다름 = (화면: string) => `검증 실패: "저장됨" 이 노출된다 (기대 "저장됨" · 화면 "${화면}")`;
+  const 케이스파일 = (트리: string, 파일: string, tcIds: readonly string[]) => {
+    mkdirSync(dirname(join(트리, 'tests', 파일)), { recursive: true });
+    writeFileSync(join(트리, 'tests', 파일), [
+      "import { defineCase, defineProcedure, test } from '@platform/kit';",
+      ...tcIds.map((t, i) => `const c${String(i)} = defineCase({ tcId: '${t}', name: '${t}', platforms: ['android'], precondition: [], params: null, expected: null });`),
+      `export const procedure = defineProcedure({ procId: 'MDA-TP-001', name: '흐름', platforms: ['android'], precondition: [], cases: [${tcIds.map((_, i) => `c${String(i)}`).join(', ')}] });`,
+      'test(procedure, async () => undefined);',
+    ].join('\n'));
+  };
 
   it('가장 늦은 확인 문장 Fail 앞, 마지막 Pass 뒤에 수정 시각이 다른 실행에서 같은 확인 문장으로 Fail 했으면 적는다. 기준 밖은 적지 않고 실행할 때마다 판정 줄로 다시 쓴다', () => {
     폴더 = mkdtempSync(join(tmpdir(), 'app-differs-refail-'));
@@ -335,6 +344,7 @@ describe('또Fail적기 — 수정한 뒤 같은 확인 문장이 또 Fail 하�
     mkdirSync(join(트리, 'docs', 'cases'), { recursive: true });
     mkdirSync(자료, { recursive: true });
     writeFileSync(join(트리, 'docs', 'cases', 'MDA.md'), 표);
+    케이스파일(트리, 'mda/MDA-TP-001.spec.ts', ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'].map((x) => `MDA-FN-${x}`));
     writeFileSync(join(자료, 'prd-current.json'), JSON.stringify({ items: [{ reqId: 'MDA-REQ-009', basis: [{ from: '화면', quote: '목록' }], status: 'NEEDS_CHECK' }] }));
     빨강줄적기(결과폴더, 'gate3-app', [
       줄('MDA-FN-A', 1, 값다름('저장')), 줄('MDA-FN-A', 2, 값다름('저장 중')),
@@ -355,5 +365,18 @@ describe('또Fail적기 — 수정한 뒤 같은 확인 문장이 또 Fail 하�
     빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-A', 3, null)]);
     expect(또Fail적기(결과폴더, 트리, 'gate3-app', 자료)).toEqual([]);
     expect(다름읽기(결과폴더)).toEqual(new Set(['MDA-FN-I']));
+  });
+
+  it('AI 가 삭제하거나 번호를 변경한 케이스는 옛 Fail 줄이 남아도 적지 않는다. 파일이 없거나 tests 밖을 가리켜도 없는 케이스로 본다', () => {
+    폴더 = mkdtempSync(join(tmpdir(), 'app-differs-refail-'));
+    const [결과폴더, 트리] = [join(폴더, 'gate3'), join(폴더, 'tree')];
+    mkdirSync(결과폴더, { recursive: true });
+    mkdirSync(join(트리, 'docs', 'cases'), { recursive: true });
+    writeFileSync(join(트리, 'docs', 'cases', 'MDA.md'), 표);
+    케이스파일(트리, 'mda/MDA-TP-001.spec.ts', ['MDA-FN-A']);
+    케이스파일(트리, '../escape.spec.ts', ['MDA-FN-M']);
+    const 두번 = (tcId: string, 파일 = 'mda/MDA-TP-001.spec.ts') => [줄(tcId, 1, 값다름('저장'), { 파일 }), 줄(tcId, 2, 값다름('저장 중'), { 파일 })];
+    빨강줄적기(결과폴더, 'gate3-app', [...두번('MDA-FN-A'), ...두번('MDA-FN-K'), ...두번('MDA-FN-L', 'mda/MDA-TP-009.spec.ts'), ...두번('MDA-FN-M', '../escape.spec.ts')]);
+    expect(또Fail적기(결과폴더, 트리, 'gate3-app', undefined)).toEqual(['MDA-FN-A']);
   });
 });
