@@ -78,10 +78,11 @@ export function 통짜기(일들: readonly { 파일: string; 계정: number | nu
 }
 
 /**
- * 긴 덩어리부터 담긴 시간이 가장 짧은 디바이스에 담되 피할 디바이스(다시 보기가 뺀 폰 · 최종 확인의 첫 디바이스)는 비켜 간다. 다 피해야 하면 그냥 담고 못피함에 센다.
+ * 긴 덩어리부터 담긴 시간이 가장 짧은 디바이스에 담되 피할 디바이스(다시 보기가 뺀 폰 · 최종 확인의 첫 디바이스)는 비켜 간다. 다 피해야 하면 겹침이 가장 작은 디바이스에 담고 못피함에 센다.
+ * 겹침은 그 디바이스를 피해야 하는 파일의 실행 시간 합이다. 가장 빈 디바이스에 담았더니 MDA 12-09 최종 확인 86번 중 68번이 앞과 같은 디바이스였다.
  * admin `담기`(정식 실행)와 같은 방식에 피하기만 더했다 (작성 §3.6 "묶기 · 배정 규칙" 7 · "검증" 3)
  */
-export function 피해담기<T>(통들: readonly T[], 폰들: readonly string[], 시간: (t: T) => number, 피할: (t: T) => ReadonlySet<string>): { 담음: Map<string, T[]>; 못피함: T[] } {
+export function 피해담기<T>(통들: readonly T[], 폰들: readonly string[], 시간: (t: T) => number, 피할: (t: T) => ReadonlySet<string>, 겹침: (t: T, 폰: string) => number = () => 0): { 담음: Map<string, T[]>; 못피함: T[] } {
   const 합 = new Map(폰들.map((p) => [p, 0]));
   const 담음 = new Map<string, T[]>(폰들.map((p) => [p, []]));
   const 못피함: T[] = [];
@@ -90,7 +91,8 @@ export function 피해담기<T>(통들: readonly T[], 폰들: readonly string[],
     const 가장빈 = (후보: readonly string[]) => 후보.reduce((a, b) => (합.get(b)! < 합.get(a)! ? b : a));
     const 비킨 = 폰들.filter((p) => !피할(t).has(p));
     if (비킨.length === 0 && 피할(t).size > 0) 못피함.push(t);
-    const 폰 = 가장빈(비킨.length > 0 ? 비킨 : 폰들);
+    const 덜겹침 = Math.min(...폰들.map((p) => 겹침(t, p)));
+    const 폰 = 가장빈(비킨.length > 0 ? 비킨 : 폰들.filter((p) => 겹침(t, p) === 덜겹침));
     담음.get(폰)!.push(t);
     합.set(폰, 합.get(폰)! + 걸림);
   }
@@ -170,29 +172,37 @@ export function 통피할(통: readonly 통일[], 처음폰: (파일: string) =>
 }
 
 /**
- * 최종 확인에서 덩어리 안 파일들의 앞 디바이스가 할당한 디바이스를 모두 차지하면 덩어리째로는 피할 곳이 없다. 앞 디바이스가 같은 파일만 이번에 담고 나머지는 미룬다.
- * 이번에 담는 것은 실행 시간 합이 가장 긴 앞 디바이스의 파일과 앞 기록이 없는 파일이다. 덩어리째 가장 빈 디바이스에 담았더니 MDA 12-09 최종 확인 86번 중 68번이 앞과 같은 디바이스였다.
- * 미룬 파일은 최종 확인 기록이 없어 다음 부름이 실행한다. 디바이스가 한 대면 나눠도 피할 곳이 없어 나누지 않는다 (작성 §3.6 "검증" 3)
+ * 최종 확인에서 같은 계정으로 이어진 묶음들의 앞 디바이스가 할당한 디바이스를 모두 차지하면 덩어리째로는 피할 곳이 없다. 앞 디바이스가 같은 묶음만 이번에 담고 나머지 묶음은 미룬다.
+ * 묶음은 나누지 않는다. 같은 데이터를 쓰는 파일을 두 부름에 나누면 실행 순서가 정식 실행과 달라져 결과가 달라질 수 있다. 묶음의 앞 디바이스는 그 파일들의 앞 디바이스 가운데 실행 시간 합이 가장 긴 것이다.
+ * 이번에 담는 것은 할당한 디바이스 가운데 시간 합이 가장 긴 앞 디바이스의 묶음과, 앞 디바이스가 없거나 할당하지 않은 디바이스인 묶음이다. 미룬 파일은 최종 확인 기록이 없어 다음 부름이 실행한다 (작성 §3.6 "검증" 3)
  */
-function 앞폰나누기(통: readonly 통일[], 폰들: readonly string[], 시간: (파일: string) => number, 처음폰: (파일: string) => string | null): { 이번: 통일[]; 미룸: string[] } {
-  const 앞 = new Map<string, number>();
+function 앞폰나누기(통: readonly 통일[], 폰들: readonly string[], 시간: (파일: string) => number, 처음폰: (파일: string) => string | null, 묶음번호: (파일: string) => number): { 이번: 통일[]; 미룸: string[] } {
+  const 가장긴 = (합: ReadonlyMap<string, number>) => [...합].sort(([a, x], [b, y]) => y - x || a.localeCompare(b))[0]?.[0] ?? null;
+  const 더하기 = (합: Map<string, number>, p: string | null, t: number) => void (p !== null && 합.set(p, (합.get(p) ?? 0) + t));
+  const 묶음합 = new Map<number, Map<string, number>>();
   for (const j of 통) {
-    const p = 처음폰(j.파일);
-    if (p !== null) 앞.set(p, (앞.get(p) ?? 0) + 시간(j.파일));
+    const k = 묶음번호(j.파일);
+    if (!묶음합.has(k)) 묶음합.set(k, new Map());
+    더하기(묶음합.get(k)!, 처음폰(j.파일), 시간(j.파일));
   }
+  const 앞폰 = (j: 통일) => 가장긴(묶음합.get(묶음번호(j.파일))!);
+  const 앞 = new Map<string, number>();
+  for (const j of 통) 더하기(앞, 폰들.includes(앞폰(j) ?? '') ? 앞폰(j) : null, 시간(j.파일));
   if (폰들.length < 2 || 폰들.some((p) => !앞.has(p))) return { 이번: [...통], 미룸: [] };
-  const 고른 = [...앞].sort(([a, x], [b, y]) => y - x || a.localeCompare(b))[0]![0];
-  const 미룰 = (j: 통일) => ![null, 고른].includes(처음폰(j.파일));
+  const 고른 = 가장긴(앞);
+  const 미룰 = (j: 통일) => 앞폰(j) !== 고른 && 폰들.includes(앞폰(j) ?? '');
   return { 이번: 통.filter((j) => !미룰(j)), 미룸: 통.filter(미룰).map((j) => j.파일) };
 }
 
 /**
  * 덩어리를 디바이스에 담아 돌릴 차례로 — 한 디바이스에 덩어리가 여럿이면 차례로 돌고, 덩어리 안에서는 계정마다 따로 띄운다(계정을 갈아 끼운다).
- * 하나씩이면 파일마다 따로 띄운다 — 앞 부름 끝에 끊긴 프로시저는 혼자 돌아야 케이스 수만큼의 한도를 다 쓴다. 최종 확인에서 앞 디바이스로 나눠 미룬 파일은 미룸으로 돌려준다
+ * 하나씩이면 파일마다 따로 띄운다 — 앞 부름 끝에 끊긴 프로시저는 혼자 돌아야 케이스 수만큼의 한도를 다 쓴다. 최종 확인에서 앞 디바이스로 나눠 미룬 파일은 미룸으로 돌려준다.
+ * 묶음번호는 파일의 나누기 계획 묶음이다. 주지 않으면 덩어리 전체를 한 묶음으로 보고 나누지 않는다
  */
-export function 묶음으로(통들: readonly 통일[][], 폰들: readonly string[], 시간: (파일: string) => number, 처음폰: (파일: string) => string | null, 하나씩 = false): { 묶음들: { 폰: string; 계정: number; 파일들: string[] }[]; 못피함: string[]; 미룸: string[] } {
-  const 나눔 = 통들.map((통) => 앞폰나누기(통, 폰들, 시간, 처음폰));
-  const { 담음, 못피함 } = 피해담기(나눔.map((n) => n.이번), 폰들, (t) => t.reduce((합, j) => 합 + 시간(j.파일), 0), (t) => 통피할(t, 처음폰, 폰들));
+export function 묶음으로(통들: readonly 통일[][], 폰들: readonly string[], 시간: (파일: string) => number, 처음폰: (파일: string) => string | null, 묶음번호: (파일: string) => number = () => 0, 하나씩 = false): { 묶음들: { 폰: string; 계정: number; 파일들: string[] }[]; 못피함: string[]; 미룸: string[] } {
+  const 나눔 = 통들.map((통) => 앞폰나누기(통, 폰들, 시간, 처음폰, 묶음번호));
+  const 겹침 = (t: 통일[], 폰: string) => t.reduce((합, j) => 합 + ([j.뺄폰, 처음폰(j.파일)].includes(폰) ? 시간(j.파일) : 0), 0);
+  const { 담음, 못피함 } = 피해담기(나눔.map((n) => n.이번), 폰들, (t) => t.reduce((합, j) => 합 + 시간(j.파일), 0), (t) => 통피할(t, 처음폰, 폰들), 겹침);
   const 묶음들 = 폰들.flatMap((폰) =>
     (담음.get(폰) ?? []).flatMap((통) =>
       하나씩 ? 통.map((j) => ({ 폰, 계정: j.계정, 파일들: [j.파일] })) : [...new Set(통.map((j) => j.계정))].map((계정) => ({ 폰, 계정, 파일들: 통.filter((j) => j.계정 === 계정).map((j) => j.파일) })),
