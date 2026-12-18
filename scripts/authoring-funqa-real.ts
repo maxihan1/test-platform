@@ -15,9 +15,7 @@ import { type 변경기록들, type 상태줄, 지켜보기 } from './authoring-
 import { 게임자리 } from './authoring-game.js';
 import { 격자걷기 } from './authoring-game-sim-run.js';
 
-/**
- * 실제 플레이 세션 한 번의 마감 — PC 잡기 · 빌드 설치 · 칸을 하나씩 끝까지 플레이할 시간. 칸마다 15분(1P 맵 넷이 33분 걸렸다 · 여럿은 로비가 길다), 60분에서 4시간 사이
- */
+/** 실제 플레이 세션 한 번의 마감 — PC 잡기 · 빌드 설치 · 칸을 하나씩 끝까지 플레이할 시간. 칸마다 15분(1P 맵 넷이 33분 걸렸다 · 여럿은 로비가 길다), 60분에서 4시간 사이 */
 export const 실제마감ms = (칸수: number): number => Math.min(4 * 60, Math.max(60, 15 * 칸수)) * 60_000;
 const 이유상한 = 300;
 
@@ -33,9 +31,9 @@ export const 기록파일 = (자료: string, 맵: string, 종류: 플레이종�
  * 상태들은 규칙 확인 측정만 — 판 상태를 읽을 때마다 [판 시작부터 초, 거점 HP, 남은 적 | null]. 엔진 싱크가 5초마다 비교하는 실제 값이다.
  * watch 를 건 측정은 값이 변경될 때마다 그 칸만 값이 있는 줄을 더한다(다른 칸은 null · 결정 51).
  * 2P 이상 칸이면 조각들 · hp 는 첫 캐릭터 것이고 동료조각들[k - 1] 이 k 번 캐릭터의 조각들이다(이어 부를 때 그 캐릭터 기록에 잇는다).
- * 녹화는 칸 첫 부르기 때 잡혀 있던 PC 의 VISION 녹화 번호와 잡은 시각(epoch ms)이다. 칸 결과의 영상 위치가 된다
+ * 녹화는 칸 첫 부르기 때 잡혀 있던 PC 의 VISION 녹화 번호와 잡은 시각(epoch ms)이다. 칸 결과의 영상 위치가 된다. 부르기 사이에 다시 할당돼 녹화 번호가 변경되면 끝때에 그 앞 조각이 끝난 때를 적어 첫 녹화에 남은 구간까지만 가리킨다
  */
-export interface 기록묶음 { 조각들: 따라간기록[]; hp: (number | null)[]; 따라갈해시?: string; 상태들?: 상태줄[]; 동료조각들?: 따라간기록[][]; 녹화?: { 세션: string; 잡은때: number } }
+export interface 기록묶음 { 조각들: 따라간기록[]; hp: (number | null)[]; 따라갈해시?: string; 상태들?: 상태줄[]; 동료조각들?: 따라간기록[][]; 녹화?: { 세션: string; 잡은때: number; 끝때?: number } }
 const 해시 = (글: string): string => createHash('sha256').update(글).digest('hex');
 
 export interface 실제할칸 { 맵: string; 인원: number; 팀: 팀결과; 웨이브수: number; 이김: boolean }
@@ -245,7 +243,8 @@ export function 펀QA준비(자료: string, 키: string, 덧: 따라가기덧 = 
     // 2P 이상은 동료가 움직였으면 첫 캐릭터가 아직 가만히 있어도 남긴다. 안 남기면 다음 부르기에서 동료가 같은 판을 처음부터 다시 한다
     if (기록들.every((x) => x.행동기록.length === 0 && 끝글(x) === undefined)) return null;
     묶음.조각들.push(기록);
-    if (묶음.녹화 === undefined && 녹화 !== undefined) 묶음.녹화 = 녹화;
+    if (묶음.녹화 === undefined) { if (녹화 !== undefined) 묶음.녹화 = 녹화; }
+    else if (묶음.녹화.끝때 === undefined && 녹화?.세션 !== 묶음.녹화.세션) 묶음.녹화.끝때 = 조각끝(묶음.조각들.at(-2)) ?? 묶음.녹화.잡은때;
     if (n > 1) 묶음.동료조각들 = 기록들.slice(1).map((x, i) => [...(묶음.동료조각들?.[i] ?? []), x]);
     if (종류 === '확인') {
       // 따라가기의 행동 초와 같은 시계 — 앞 조각들이 쓴 초(시작초)에 이번 부르기가 판에 들어간 때부터 흐른 초를 더한다
@@ -261,6 +260,7 @@ export function 펀QA준비(자료: string, 키: string, 덧: 따라가기덧 = 
 }
 
 /** 기록 파일이 조작 도우미가 쓴 형태인가 — 자식 계정이 쓰는 파일이라 숫자 칸을 본다 */
+const 조각끝 = (x: 따라간기록 | undefined): number | undefined => (x?.시작때 === undefined ? undefined : x.시작때 + (x.걸린초 ?? 0) * 1000); // 판에 들어간 때 + 이번 부르기에서 흐른 초
 export function 묶음읽기(자료: string, 맵: string, 종류: 플레이종류 = '실제'): 기록묶음 | null {
   const v = 읽기<기록묶음>(기록파일(자료, 맵, 종류));
   const 수 = (x: unknown): boolean => typeof x === 'number' && Number.isFinite(x);
@@ -268,7 +268,7 @@ export function 묶음읽기(자료: string, 맵: string, 종류: 플레이종�
     && v.조각들.every((x) => typeof x === 'object' && x !== null && Array.isArray(x.행동기록) && (x.걸린초 === undefined || 수(x.걸린초)) && (x.끝 === undefined || x.끝 === '이김' || x.끝 === '짐'))
     && (v.상태들 === undefined || (Array.isArray(v.상태들) && v.상태들.every((x) => Array.isArray(x) && 수(x[0]) && (x[1] === null || 수(x[1])) && (x[2] === null || 수(x[2])))))
     && (v.동료조각들 === undefined || (Array.isArray(v.동료조각들) && v.동료조각들.every(Array.isArray)))
-    && (v.녹화 === undefined || (typeof v.녹화?.세션 === 'string' && 녹화번호.test(v.녹화.세션) && 수(v.녹화.잡은때)));
+    && (v.녹화 === undefined || (typeof v.녹화?.세션 === 'string' && 녹화번호.test(v.녹화.세션) && 수(v.녹화.잡은때) && (v.녹화.끝때 === undefined || 수(v.녹화.끝때))));
   return 맞음 ? v : null;
 }
 
@@ -285,8 +285,8 @@ export function 실제읽기(자료: string, 맵: string, 웨이브수: number, 
   const hp: number[] = [];
   for (const v of 묶음.hp) hp.push(typeof v === 'number' ? v : (hp.at(-1) ?? 0));
   const sec = 둥(묶음.조각들.reduce((a, x) => a + (x.걸린초 ?? 0), 0));
-  const 첫때 = 묶음.조각들[0]?.시작때;
-  const 영상 = 묶음.녹화 === undefined || 첫때 === undefined || 첫때 < 묶음.녹화.잡은때 ? {} : { video: { session: 묶음.녹화.세션, from: 둥((첫때 - 묶음.녹화.잡은때) / 1000) } };
+  const [녹, 첫때] = [묶음.녹화, 묶음.조각들[0]?.시작때], 끝때 = 녹?.끝때 ?? 조각끝(끝);
+  const 영상 = 녹 === undefined || 첫때 === undefined || 끝때 === undefined || 첫때 < 녹.잡은때 || 끝때 < 첫때 ? {} : { video: { session: 녹.세션, from: 둥((첫때 - 녹.잡은때) / 1000), to: 둥((끝때 - 녹.잡은때) / 1000) } };
   if (끝.끝 === '이김') return { result: 'clear', reached: 웨이브수, hp: hp.slice(0, 웨이브수), sec, why: null, ...영상 };
   if (끝.끝 === '짐') {
     const n = Math.max(1, hp.length);

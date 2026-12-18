@@ -23,7 +23,7 @@ const 리포트: 펀QA리포트 = {
     { key: '눈@4P', name: '눈사람 4P', plays: 50, cleared: 30 },
   ],
   items: [],
-  sim: { maps: [{ key: '눈', baseHp: 50, base: null, paths: [] }], cells: [칸('눈@1P', { actual: 깸 }), 칸('눈@4P', { actual: { ...깸, video: { session: 'hold-1', from: 250 } } })] },
+  sim: { maps: [{ key: '눈', baseHp: 50, base: null, paths: [] }], cells: [칸('눈@1P', { actual: 깸 }), 칸('눈@4P', { actual: { ...깸, video: { session: 'hold-1', from: 250, to: 760 } } })] },
 };
 
 describe('fun QA 실제 플레이 칸 영상', () => {
@@ -36,7 +36,7 @@ describe('fun QA 실제 플레이 칸 영상', () => {
     ]);
   });
 
-  it('녹화 위치가 있는 칸만 [영상 보기]가 보이고, 칸 시작 초에서 재생해 칸 끝까지 조각을 이어 간 뒤 한 번 멈춘다 — 4P 플레이를 영상으로 볼 수 없었다(#16839)', () => {
+  it('녹화 위치가 있는 칸만 [영상 보기]가 보이고, 칸 시작 초에서 재생해 녹화 구간 끝(to)까지 조각을 이어 간 뒤 한 번 멈춘다. 끝은 플레이 초(sec)로 계산하지 않는다 — 부르기 사이 일시정지도 녹화에 남는다(#16839)', () => {
     const 멈춤 = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
     render(<실제플레이탭 service="CAT" 번호={7} 리포트={리포트} sim={리포트.sim!} plans={['눈@1P', '눈@4P']} />);
     expect(screen.queryByRole('button', { name: '영상 보기' })).toBeNull();
@@ -47,18 +47,19 @@ describe('fun QA 실제 플레이 칸 영상', () => {
     expect(영상().getAttribute('src')).toBe(`/api/authoring/requests/7/funqa-video?service=CAT&cell=${encodeURIComponent('눈@4P')}&part=2`);
     fireEvent.loadedMetadata(영상());
     expect(영상().currentTime).toBe(70);
-    expect(창.getByText('6분 40초 (이 칸 구간만)')).toBeTruthy();
+    expect(창.getByText('8분 30초 (이 칸 구간만)')).toBeTruthy();
     fireEvent.ended(영상());
     fireEvent.ended(영상());
-    expect(영상().getAttribute('src')).toMatch(/part=4$/);
+    fireEvent.ended(영상());
+    expect(영상().getAttribute('src')).toMatch(/part=5$/);
     fireEvent.loadedMetadata(영상());
     expect(영상().currentTime).toBe(0);
     fireEvent.ended(영상());
-    expect(영상().getAttribute('src')).toMatch(/part=4$/);
-    영상().currentTime = 109;
+    expect(영상().getAttribute('src')).toMatch(/part=5$/);
+    영상().currentTime = 39;
     fireEvent.timeUpdate(영상());
     expect(멈춤).not.toHaveBeenCalled();
-    영상().currentTime = 111;
+    영상().currentTime = 41;
     fireEvent.timeUpdate(영상());
     fireEvent.timeUpdate(영상());
     expect(멈춤).toHaveBeenCalledTimes(1);

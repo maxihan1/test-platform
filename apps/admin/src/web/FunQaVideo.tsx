@@ -8,23 +8,23 @@ import { Modal } from './Modal.js';
 
 /**
  * Device VISION pc-agent 의 ffmpeg segment_time — video-1.mp4 가 할당 뒤 0~180초, video-2.mp4 가 180~360초다.
- * ponytail: 조각은 키프레임에서 잘려 경계가 1~2초 어긋날 수 있다. 칸 시작이 그만큼 앞뒤로 밀린다. 조각마다 실제 길이가 필요하면 VISION 목록의 sec 를 받는다
+ * ponytail: VISION 목록은 조각마다 이름 · 바이트만 주고 시각을 안 줘 3분 격자로 찾는다. 조각이 키프레임에서 잘려 1~2초,
+ * 녹화 중 ffmpeg 가 혼자 꺼져 다시 뜨면(pc-agent 가 5초 뒤 다음 번호부터 다시 센다) 그 뒤 조각은 꺼진 만큼 어긋난다. 정확히 하려면 VISION manifest 가 조각마다 시작 시각을 싣게 한다
  */
 const 조각초 = 180;
 
 /** 녹화 시작부터의 초 → 조각 번호(1부터)와 그 조각 안의 초 */
 export const 영상자리 = (초: number): { 조각: number; 안초: number } => ({ 조각: Math.floor(초 / 조각초) + 1, 안초: 초 % 조각초 });
 
-/** 시작초는 리포트 칸 actual.video.from(녹화 시작부터 칸 시작까지), 길이초는 actual.sec */
-export function 칸영상({ service, 번호, 키, 이름, 시작초, 길이초, onClose }: { service: string; 번호: number; 키: string; 이름: string; 시작초: number; 길이초: number; onClose: () => void }) {
+/** 시작초 · 끝초는 리포트 칸 actual.video 의 from · to(녹화 시작부터 칸 시작 · 끝까지) */
+export function 칸영상({ service, 번호, 키, 이름, 시작초, 끝초, onClose }: { service: string; 번호: number; 키: string; 이름: string; 시작초: number; 끝초: number; onClose: () => void }) {
   const t = use말();
   const 시작 = 영상자리(시작초);
-  const 끝초 = 시작초 + 길이초;
   const [조각, set조각] = useState(시작.조각);
   const [못염, set못염] = useState(false);
   // 칸 끝에서 한 번만 멈춘다 — 이어서 보고 싶으면 다시 누르면 된다
   const 멈췄나 = useRef(false);
-  const 초 = Math.round(길이초);
+  const 초 = Math.round(끝초 - 시작초);
   const 시간 = 초 < 60 ? t('{초}초', { 초 }) : t('{분}분 {초}초', { 분: Math.floor(초 / 60), 초: 초 % 60 });
   const 제목 = t('{이름} · 실제 플레이 영상', { 이름 });
   return (

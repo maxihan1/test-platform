@@ -116,7 +116,7 @@ export function 실제플레이탭({ service, 번호, 리포트, sim, plans }: {
   const [묻는맵, set묻는맵] = useState<string[] | null>(null);
   const [보내는중, set보내는중] = useState(false);
   const [오류, set오류] = useState<string | null>(null);
-  const [영상, set영상] = useState<{ 키: string; 이름: string; 시작초: number; 길이초: number } | null>(null);
+  const [영상, set영상] = useState<{ 키: string; 이름: string; 시작초: number; 끝초: number } | null>(null);
   const 칸찾기 = (key: string) => sim.cells.find((c) => c.stage === key);
   // 몬테카를로 칸은 cleared 가 1000회 중 이긴 수라 최선 작전이 이겨 실제로 플레이했거나 작전을 저장한 칸도 0 일 수 있다. 그런 칸도 카드로 남긴다(결정 48)
   const 카드 = (s: (typeof 리포트.stages)[number]): boolean => s.cleared > 0 || 칸찾기(s.key)?.actual !== undefined || plans.includes(s.key);
@@ -180,7 +180,7 @@ export function 실제플레이탭({ service, 번호, 리포트, sim, plans }: {
           const 맵 = sim.maps.find((m) => s.key.startsWith(`${m.key}@`));
           const 이름 = s.name.replace(/\s*\d+P$/, '');
           const 실제 = 칸.actual;
-          const 영상시작 = 실제?.video?.from;
+          const 녹화 = 실제?.video;
           return 실제 === undefined ? (
             <div className="fqs-vs" key={s.key}>
               <h4>
@@ -203,8 +203,8 @@ export function 실제플레이탭({ service, 번호, 리포트, sim, plans }: {
             <div key={s.key} className="fqs-vs-wrap">
               <한맵 이름={이름} 칸={칸} 실제={실제} baseHp={맵?.baseHp ?? 1} />
               <div className="fqs-vs-btns">
-                {영상시작 === undefined ? null : (
-                  <button type="button" className="btn" onClick={() => set영상({ 키: s.key, 이름: s.name, 시작초: 영상시작, 길이초: 실제.sec })}>
+                {녹화 === undefined ? null : (
+                  <button type="button" className="btn" onClick={() => set영상({ 키: s.key, 이름: s.name, 시작초: 녹화.from, 끝초: 녹화.to })}>
                     {t('영상 보기')}
                   </button>
                 )}

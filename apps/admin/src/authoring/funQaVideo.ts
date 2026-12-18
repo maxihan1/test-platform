@@ -70,6 +70,7 @@ export async function 펀QA영상경로(app: FastifyInstance): Promise<void> {
       const 몸통 = 답.body as unknown as 웹스트림<Uint8Array>;
       const 전체 = Number(답.headers.get('content-length') ?? Number.NaN);
       reply.header('content-type', 'video/mp4');
+      // VISION 은 PC 녹화에 manifest 의 바이트 수를 실어 늘 길이가 온다. 안 오면 구간을 못 맞춰 전체를 준다
       if (!Number.isSafeInteger(전체)) return reply.send(Readable.fromWeb(몸통));
       // ponytail: VISION 이 Range 를 안 받아 앞부분을 읽고 버린다. 조각 하나(3분) 안이라 한 번 건너뛰는 데 최대 조각 하나만큼 PC 에서 읽는다. VISION 이 Range 를 받으면 그대로 넘긴다
       const 구간 = 구간읽기(req.headers.range, 전체);
