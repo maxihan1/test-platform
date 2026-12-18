@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import { type 걷는거리, type 규칙, type 모델, type 여럿결과, type 캐릭터몫, type 캐릭터작전, 돌리기여럿, 모델규칙, 문턱격자, 문턱넣기, 캐릭터모델, 팀휴리스틱고르기, 휴리스틱고르기 } from '@platform/kit/gameplay';
 
-import { type 설계, type 선택, 모델만들기, 선택파일, 설계파일, 설계폴더, 읽기, 자료안 } from './authoring-funqa-design.js';
+import { type 설계, type 선택, 남의스킬, 모델만들기, 선택파일, 설계파일, 설계폴더, 읽기, 자료안 } from './authoring-funqa-design.js';
 import { type 손표본, 몬테실행, 손표본읽기 } from './authoring-funqa-mc.js';
 import { type 맵결과, type 역할, type 작전, type 칸결과, type 팀결과, 배치, 역할들, 순위, 이웃다시찾기 } from './authoring-funqa-sim-team.js';
 import { 격자걷기 } from './authoring-game-sim-run.js';
@@ -60,16 +60,17 @@ export function 틀만들기(자료: string, 설: 설계, 맵: string): 틀 {
   const 배모델 = (배: number): 모델 => { if (!배표.has(배)) 배표.set(배, 모델만들기(자료, 설, 맵, 세계글, 배)); return 배표.get(배)!; };
   const m = 배모델(1);
   const 걸음 = 격자걷기(자료, m);
-  return { 설, m, 규칙들: 모델규칙(m).규칙들, 격자: 문턱격자(m), 길이름: Object.keys(m.길), 길끝: Object.values(m.길).map((g) => [g.at(-1)![0], g.at(-1)![1]]), 조합들: 조합만들기(설.설치물들.map((t) => t.이름), 설.캐릭터당설치물), 배모델, 걷기: 걸음.걷기, 걷기글: 걸음.글 };
+  return { 설, m, 규칙들: 모델규칙(m).규칙들, 격자: 문턱격자(m), 길이름: Object.keys(m.길), 길끝: Object.values(m.길).map((g) => [g.at(-1)![0], g.at(-1)![1]]), 조합들: 조합만들기(설.설치물들.map((t) => t.이름), 설.캐릭터당설치물 ?? 0), 배모델, 걷기: 걸음.걷기, 걷기글: 걸음.글 };
 }
 
 /** 작전 하나를 엔진의 캐릭터작전으로 — 시뮬과 실제 플레이(authoring-funqa-real.ts)가 같은 함수를 쓴다 */
 export function 캐릭터작전만들기(t: 틀, m: 모델, 캐릭터: string, a: 작전): 캐릭터작전 {
   const 캐 = t.설.캐릭터들.find((c) => c.이름 === 캐릭터)!;
-  const 정책 = a.정책 ?? 문턱넣기(a.순서.map((i) => { const r = t.규칙들[i]!; return r.행동.무엇 === '키우기' && a.고르기[i] !== undefined ? { ...r, 행동: { ...r.행동, 고르기: a.고르기[i] } } : r.행동.무엇 === '공격' && a.공반경 !== undefined ? { ...r, 행동: { ...r.행동, 반경: a.공반경 } } : r; }), a.문턱);
+  const 못씀 = 남의스킬(t.설, 캐릭터);
+  const 정책 = (a.정책 ?? 문턱넣기(a.순서.map((i) => { const r = t.규칙들[i]!; return r.행동.무엇 === '키우기' && a.고르기[i] !== undefined ? { ...r, 행동: { ...r.행동, 고르기: a.고르기[i] } } : r.행동.무엇 === '공격' && a.공반경 !== undefined ? { ...r, 행동: { ...r.행동, 반경: a.공반경 } } : r; }), a.문턱)).filter((r) => r.행동.무엇 !== '아이템' || !못씀.has(r.행동.대상 ?? ''));
   const 자리후보 = m.자리후보.filter((_, i) => !a.자리끔[i]);
   // 역할습관 — 공격수 역할은 정책에 줍기 · 놓기가 없어 습관으로도 고기를 안 줍고 먹이를 안 준다(1P 엔진과 합치기 전 여러 캐릭터 엔진이 늘 그랬다)
-  return { 종류: 캐.이름, 걷기속도: 캐.걷기속도, 공격: 캐.공격, 정책, 역할습관: true, ...(a.담당 < 0 ? {} : { 담당: t.길끝[a.담당]! }), 줍기순서: a.줍기순서, 자리무게: a.자리무게, 자리후보: 자리후보.length > 2 ? 자리후보 : m.자리후보, ...(캐.값배 === undefined ? {} : { 값배: 캐.값배 }) };
+  return { 종류: 캐.이름, 걷기속도: 캐.걷기속도, 공격: 캐.공격, 정책, 역할습관: true, ...(a.담당 < 0 ? {} : { 담당: t.길끝[a.담당]! }), 줍기순서: a.줍기순서, 자리무게: a.자리무게, 자리후보: 자리후보.length > 2 ? 자리후보 : m.자리후보, ...(캐.값배 === undefined ? {} : { 값배: 캐.값배 }), ...(캐.체력 === undefined ? {} : { 체력: 캐.체력 }) };
 }
 
 export function 탐색기(t: 틀, 씨앗: string) {
@@ -77,7 +78,8 @@ export function 탐색기(t: 틀, 씨앗: string) {
   const 쓸규칙 = (조합: number, 역: 역할): number[] => t.규칙들.map((r, i) => ({ r, i })).filter(({ r }) => 역할행동[역].includes(r.행동.무엇) && (!설치물행동.has(r.행동.무엇) || t.조합들[조합]!.includes(r.행동.대상 ?? ''))).map(({ i }) => i);
   const 무작위작전 = (혼자: boolean, 강제?: { 조합: number; 역할: 역할 }): 작전 => {
     const 조합 = 강제?.조합 ?? Math.floor(무() * t.조합들.length);
-    const 역 = 강제?.역할 ?? 하나(혼자 ? (['심기', '둘다'] as const) : 역할들);
+    // 설치물이 없는 게임은 공격 역할만 — 심기 역할은 공격 규칙이 없어 보스에게 맞기만 한다
+    const 역 = 강제?.역할 ?? 하나(t.설.설치물들.length === 0 ? (['공격수'] as const) : 혼자 ? (['심기', '둘다'] as const) : 역할들);
     const 쓸 = 쓸규칙(조합, 역);
     const 이동 = 쓸.filter((i) => t.규칙들[i]!.행동.무엇 === '이동');
     let 순서 = 쓸.filter((i) => t.규칙들[i]!.행동.무엇 !== '이동' && (['공격', '놓기'].includes(t.규칙들[i]!.행동.무엇) || 무() > 0.15));
@@ -196,7 +198,7 @@ export function 휴리스틱팀(t: 틀, 팀: 팀결과, 클리어율: (팀: 팀�
   const 바탕 = 팀.작전![0]!;
   const 바꿈 = (정책: 규칙[]): 팀결과 => ({ ...팀, 작전: [{ ...바탕, 정책 }] });
   const r = 휴리스틱고르기(캐릭터모델(t.m, 캐릭터작전만들기(t, t.m, 팀.팀[0]!, 바탕)), (정책, 회수) => 클리어율(바꿈(정책), 회수), t.걷기,
-    { 거름수: 탐색값.휴리거름, 거름회수: 탐색값.휴리거름회수, 남길수: 1, 최종회수: 0, 보조: t.설.캐릭터당설치물 > 1, 종류들: [...new Set(t.조합들.flat())] });
+    { 거름수: 탐색값.휴리거름, 거름회수: 탐색값.휴리거름회수, 남길수: 1, 최종회수: 0, 보조: (t.설.캐릭터당설치물 ?? 0) > 1, 종류들: [...new Set(t.조합들.flat())] });
   if (r === null) return null;
   const 쓴 = [r.안.틀.주력, ...(r.안.틀.보조 === undefined ? [] : [r.안.틀.보조])];
   const 조합 = t.조합들.findIndex((c) => 쓴.every((k) => c.includes(k)));
@@ -216,7 +218,7 @@ export function 팀휴리스틱팀(t: 틀, 팀: 팀결과, 클리어율: (팀: �
     return { ...a, 정책: x.정책, ...(x.길 === undefined ? {} : { 담당: x.길 }), ...(x.자리 === undefined || x.자리.length <= 2 ? {} : { 자리끔: t.m.자리후보.map((_, i) => !x.자리!.includes(i)) }), ...(조합 === undefined ? {} : { 조합 }) };
   });
   const r = 팀휴리스틱고르기(t.m, 팀.팀.map((c, k) => 캐릭터작전만들기(t, t.m, c, 바탕[k]!)), (몫들, 회수) => 클리어율({ ...팀, 작전: 실음(몫들) }, 회수), t.걷기,
-    { 틀수: 탐색값.팀휴리틀, 거름수: 탐색값.팀휴리거름, 거름회수: 탐색값.휴리거름회수, 남길수: 1, 최종회수: 0, 보조: t.설.캐릭터당설치물 > 1, 종류들: [...new Set(t.조합들.flat())] });
+    { 틀수: 탐색값.팀휴리틀, 거름수: 탐색값.팀휴리거름, 거름회수: 탐색값.휴리거름회수, 남길수: 1, 최종회수: 0, 보조: (t.설.캐릭터당설치물 ?? 0) > 1, 종류들: [...new Set(t.조합들.flat())] });
   if (r === null) return null;
   const 쓴 = [r.안.틀.주력, ...(r.안.틀.보조 === undefined ? [] : [r.안.틀.보조])];
   const 조합 = t.조합들.findIndex((c) => 쓴.every((k) => c.includes(k)));
@@ -226,7 +228,6 @@ export function 팀휴리스틱팀(t: 틀, 팀: 팀결과, 클리어율: (팀: �
 }
 
 /** 인원마다 가장 좋은 팀(1P 는 캐릭터마다)에서 캐릭터 하나씩 설치물 조합을 모두 고정해 다시 찾아 순위를 낸다 · 가장 좋은 팀의 웨이브 · 행동을 다시 실행해 싣는다 */
-
 function 칸채우기(t: 틀, s: ReturnType<typeof 탐색기>, 맵: string, n: number, 결과들: 팀결과[], 손판들: 손표본['판들']): 칸결과 {
   let 실제 = 결과들.filter((x) => x.작전 !== undefined).sort(순위);
   // 팀 순위는 흔든 클리어율(손이 완벽하다고 본 값)이고 칸의 클리어율은 도우미 실력 몬테카를로다. 기준이 달라 순위 1등이 몬테카를로로도 1등이라는 보장이 없어
@@ -254,7 +255,7 @@ function 칸채우기(t: 틀, s: ReturnType<typeof 탐색기>, 맵: string, n: n
   const 식물: 칸결과['식물'] = [];
   // 2P 이상 설치물 순위는 찾은 작전으로 비교한다 — 팀 휴리스틱 작전이면 동료 정책이 그 설치물에 묶여(고기 함께의 동료는 주력만 키운다) 다른 설치물이 모두 지는 순위가 나온다(FQS-F3-02 끝 검사)
   const 순위팀 = 최선팀?.휴리스틱 !== undefined && n > 1 ? 후보팀.find((x) => x.팀.join('+') === 최선팀.팀.join('+')) ?? 최선팀 : 최선팀;
-  for (const 후보 of n === 1 ? 실제 : 순위팀 === undefined ? [] : [순위팀]) {
+  for (const 후보 of t.설.설치물들.length === 0 ? [] : n === 1 ? 실제 : 순위팀 === undefined ? [] : [순위팀]) {
     for (let k = 0; k < n; k += 1) {
       const 내것 = 후보.작전![k]!;
       const 비교 = t.조합들.map((_, c) => {
@@ -281,7 +282,6 @@ function 칸채우기(t: 틀, s: ReturnType<typeof 탐색기>, 맵: string, n: n
   };
   return { 맵, 인원: n, 웨이브수: t.m.웨이브.length, 팀들: 결과들, 식물, 최선, 몬테 };
 }
-
 
 export const 결과파일 = (자료: string, 맵: string): string => join(자료, 설계폴더, '결과', `${맵.replace(/[^\p{L}\p{N}_-]+/gu, '_')}-${createHash('sha256').update(맵).digest('hex').slice(0, 8)}.json`);
 
