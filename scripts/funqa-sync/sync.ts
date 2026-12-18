@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { type 모델, type 시뮬결과, type 행동종류, 돌리기, 첫웨이브당기기 } from '@platform/kit/gameplay';
 
 import { 장면격자 } from '../../tests/cat/helpers/grid.helper.js';
-import { HP싱크, type 측정기록, 엔진싱크 } from '../authoring-funqa-learn.js';
+import { HP싱크, 엔진싱크 } from '../authoring-funqa-engine-sync.js';
+import type { 측정기록 } from '../authoring-funqa-learn.js';
 import { type 표본행동, 기록표본, 서버시계로, 첫여유초 } from './extract-hand.js';
 import { 맵정책, 버린손셈 } from './montecarlo.js';
 import { 격자걷기 } from './walk.js';

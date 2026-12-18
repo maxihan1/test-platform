@@ -7,7 +7,7 @@ import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
 import { type 자식, 검사명들, 검사실행, 이파일, 자식실행 } from './authoring-funqa-child.js';
 import type { 시뮬실제 } from '../apps/admin/src/authoring/funQaSim.js';
 import { type 맵선택지, 펀QA선택지만들기 } from '../apps/admin/src/authoring/funQaOptions.js';
-import { 결과걸림, 엔진걸림, 출현걸림 } from './authoring-funqa-check.js';
+import { 결과걸림, 규칙확인값, 엔진걸림, 출현걸림 } from './authoring-funqa-check.js';
 import { type 설계, type 선택, 규칙커버걸림, 선택파일, 설계파일, 설계폴더, 읽기, 입력걸림, 파일없는맵 } from './authoring-funqa-design.js';
 import { type 펀QA작전, 원래측정 } from '../apps/admin/src/authoring/funQaPlan.js';
 import { 따라갈쓰기, 못함, 실제마감ms, 실제읽기, 실제할칸들, 실제프롬프트, 저장할작전, 작전만들기, 작전칸들, 할칸키 } from './authoring-funqa-real.js';
@@ -18,7 +18,7 @@ import { 실측비교, 지도업데이트 } from './authoring-funqa-map-put.js';
 import { 정답지비교, 정답지싱크재기 } from './authoring-funqa-ref.js';
 import { 다시플레이흐름 } from './authoring-funqa-replay.js';
 import { 리포트만들기 } from './authoring-funqa-report.js';
-import { 남은맵, 뒤결과지우기, 배움쓰기, 앞배움 } from './authoring-funqa-resume.js';
+import { 남은맵, 뒤결과지우기, 배움쓰기, 뺀맵알림, 시뮬할맵, 앞배움 } from './authoring-funqa-resume.js';
 import { type 맵결과, 결과파일 } from './authoring-funqa-sim.js';
 import { 게임자리 } from './authoring-game.js';
 import { 지도읽기 } from './authoring-game-find.js';
@@ -100,6 +100,7 @@ export function 설계걸림(자료: string, 지도도 = true): string[] {
 
 /** 맵마다 시뮬 프로세스 하나 — 동시 개수만큼 나눠 실행한다 */
 export async function 맵나눠실행(자료: string, 맵들: readonly string[], 자식: 자식, 임시: string, 신호: AbortSignal, 알린다: (글: string) => void): Promise<{ 결과들: 맵결과[] } | { 까닭: string }> {
+  if (맵들.length === 0) return { 까닭: `시뮬레이션할 맵이 없다(선택한 맵 모두 엔진 싱크가 ${규칙확인값.문턱 * 100}% 미만이다 · 맵별 싱크는 작성 알림에 있다)` };
   const 남은 = 남은맵(자료, 맵들);
   if (남은.length < 맵들.length) 알린다(`fun QA 이어서 측정 — 완료된 맵 ${맵들.length - 남은.length}곳의 결과를 다시 쓴다`);
   const 틀림: string[] = [];
@@ -122,7 +123,7 @@ export function 결과검사(자료: string): string[] {
   const 고른 = 읽기<선택>(선택파일(자료));
   const 설 = 읽기<설계>(설계파일(자료));
   if (고른 === null || 설 === null) return ['선택 · 설계 파일이 없다'];
-  const 결과들 = 고른.maps.map((m) => 읽기<맵결과>(결과파일(자료, m)));
+  const 결과들 = 시뮬할맵(자료, 고른.maps).map((m) => 읽기<맵결과>(결과파일(자료, m)));
   return 결과들.every((x): x is 맵결과 => x !== null) ? 결과걸림(자료, 설, 결과들) : ['시뮬 결과 파일을 못 읽었다'];
 }
 
@@ -203,7 +204,7 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   // 이어서 측정 — 앞 측정이 쓴 설계가 검사를 통과하면 설계 세션을 다시 띄우지 않는다. 다시 띄우면 그 설계로 낸 배움 · 맵 결과를 지운다
   const 앞걸림 = existsSync(설계파일(o.자료)) ? await 검사실행(o.자료, '설계', o.자식, o.임시) : null;
   // 지도 값 · 규칙 줄 · 출현 검사에 걸린 설계로는 시뮬을 시작하지 않는다. 맵 결과가 다 있으면 시뮬할 것이 없으니, 몇 시간 걸린 결과를 지우지 않고 리포트까지 마친다
-  const 지도만다름 = 앞걸림 !== null && 앞걸림.length > 0 && 남은맵(o.자료, 고른.maps).length === 0 && (await 검사실행(o.자료, '앞설계', o.자식, o.임시)).length === 0;
+  const 지도만다름 = 앞걸림 !== null && 앞걸림.length > 0 && 남은맵(o.자료, 시뮬할맵(o.자료, 고른.maps)).length === 0 && (await 검사실행(o.자료, '앞설계', o.자식, o.임시)).length === 0;
   if (앞걸림 !== null && 앞걸림.length > 0) o.알린다(`fun QA 이어서 측정 — 앞 측정의 엔진 설계가 검사에 걸렸다(${지도만다름 ? '지도 값 · 규칙 줄 · 출현이 지금 검사와 다름 · 완료된 맵 결과는 그대로 쓴다' : '설계부터 다시 한다'}): ${앞걸림.join(' / ')}`);
   const 앞설계 = 앞걸림?.length === 0 || 지도만다름;
   let 띄움: R | null = null;
@@ -225,7 +226,7 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   // 배움 파일이 없는데 맵 결과가 있으면 배움 파일을 남기기 전 버전의 측정이다 — 규칙 확인을 다시 하면 맵 결과를 지워야 하니 측정 없이 맵 결과를 쓴다
   const 옛결과 = 앞설계 && 앞배움(o.자료) === null && 남은맵(o.자료, 고른.maps).length < 고른.maps.length;
   const 앞배운 = 옛결과 ? 배움만들기(o.자료, 고른, new Map(고른.maps.map((m) => [m, { 왜: '앞 측정이 규칙 확인 결과를 남기지 않아 측정 없이 완료된 맵 결과를 다시 썼습니다' }] as const)), []) : 앞설계 ? 앞배움(o.자료) : null;
-  if (앞배운 !== null) o.알린다('fun QA 이어서 측정 — 앞 측정의 규칙 확인 결과를 다시 쓴다');
+  if (앞배운 !== null) o.알린다(`fun QA 이어서 측정 — 앞 측정의 규칙 확인 결과를 다시 쓴다${뺀맵알림(o.자료, 고른.maps)}`.slice(0, 2000));
   if (옛결과 && 앞배운 !== null) 배움쓰기(o.자료, 앞배운);
   const 확인 = 앞배운 !== null ? { 배움: 앞배운 } : await 규칙확인(o, 고른, 맵이름, (무엇) => 검사실행(o.자료, 무엇, o.자식, o.임시));
   if ('그침' in 확인) return { 띄움: 확인.그침, 몸: null };
@@ -239,7 +240,7 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   // 확인한 값으로 DB 지도를 업데이트한다(결정 49) — 시뮬 전에 저장해 시뮬이 실패해도 다음 측정이 맞는 값으로 시작한다
   const 지도글 = 지도만다름 ? '앞 측정의 시뮬레이션 설계가 지금 설계 검사(게임 지도 값 · 규칙 줄 · 웨이브 출현)에 걸립니다. 완료된 결과를 그대로 리포트했으니, 지금 게임 지도 · 규칙으로 보려면 신규 측정을 시작해 주세요.' : await 지도업데이트({ ...o, 빌드: 빌드.번호, 지도받기: () => 지도받기(o.통로), 비교: () => 검사실행(o.자료, '지도수정', o.자식, o.임시) });
   await o.표지(단계표지.시뮬);
-  const 실행 = await o.동안((신호) => 맵나눠실행(o.자료, 고른.maps, o.자식, o.임시, 신호, o.알린다));
+  const 실행 = await o.동안((신호) => 맵나눠실행(o.자료, 시뮬할맵(o.자료, 고른.maps), o.자식, o.임시, 신호, o.알린다));
   if ('까닭' in 실행) return { 띄움, 몸: { status: 'FAILED', error: `fun QA 시뮬레이션을 못 끝냈다 — ${실행.까닭}` } };
   const 설 = 읽기<설계>(설계파일(o.자료))!;
   // 결과 · 기준선 검사에 걸린 칸은 리포트 주의에 적고 리포트는 올린다 — 몇 시간 시뮬레이션한 맵 결과를 검사 하나로 버리지 않는다(#16824)

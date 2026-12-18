@@ -11,6 +11,7 @@ import type { 시뮬실제 } from '../apps/admin/src/authoring/funQaSim.js';
 import type { 맵선택지 } from '../apps/admin/src/authoring/funQaOptions.js';
 import { type 설계, 설계폴더, 읽기 } from './authoring-funqa-design.js';
 import { type 맵결과, type 팀결과, type 틀, 결과파일, 캐릭터작전만들기, 틀만들기 } from './authoring-funqa-sim.js';
+import { type 변경기록들, type 상태줄, 지켜보기 } from './authoring-funqa-watch.js';
 import { 게임자리 } from './authoring-game.js';
 import { 격자걷기 } from './authoring-game-sim-run.js';
 
@@ -30,9 +31,10 @@ export const 기록파일 = (자료: string, 맵: string, 종류: 플레이종�
 /**
  * 조각들은 시간 한도로 나눠 부른 기록이다(이어 붙인다). hp 는 웨이브마다 마지막으로 읽은 거점 HP. 따라갈해시는 플레이에 쓴 따라갈 파일의 sha256.
  * 상태들은 규칙 확인 측정만 — 판 상태를 읽을 때마다 [판 시작부터 초, 거점 HP, 남은 적 | null]. 엔진 싱크가 5초마다 비교하는 실제 값이다.
+ * watch 를 건 측정은 값이 변경될 때마다 그 칸만 값이 있는 줄을 더한다(다른 칸은 null · 결정 51).
  * 2P 이상 칸이면 조각들 · hp 는 첫 캐릭터 것이고 동료조각들[k - 1] 이 k 번 캐릭터의 조각들이다(이어 부를 때 그 캐릭터 기록에 잇는다)
  */
-export interface 기록묶음 { 조각들: 따라간기록[]; hp: (number | null)[]; 따라갈해시?: string; 상태들?: [number, number, number | null][]; 동료조각들?: 따라간기록[][] }
+export interface 기록묶음 { 조각들: 따라간기록[]; hp: (number | null)[]; 따라갈해시?: string; 상태들?: 상태줄[]; 동료조각들?: 따라간기록[][] }
 const 해시 = (글: string): string => createHash('sha256').update(글).digest('hex');
 
 export interface 실제할칸 { 맵: string; 인원: number; 팀: 팀결과; 웨이브수: number; 이김: boolean }
@@ -186,7 +188,8 @@ export function 펀QA준비(자료: string, 키: string, 덧: 따라가기덧 = 
   const n = 갈들.length;
   const 묶음: 기록묶음 = { ...(읽기<기록묶음>(기록파일(자료, 키, 종류)) ?? { 조각들: [], hp: [] }), 따라갈해시: 해시(갈글) };
   // 읽은 때(epoch ms)로 모았다가 남길 때 판 시작부터 초로 바꾼다 — 판에 들어가기 전 읽기도 이 함수를 지나 시작때가 아직 없다
-  const 읽은: [number, number, number | null][] = [];
+  const 읽은: 상태줄[] = [];
+  let 지켜봄: 변경기록들 | null = null;
   const 앞들 = 갈들.map((_, k) => (k === 0 ? 묶음.조각들 : (묶음.동료조각들?.[k - 1] ?? [])).at(-1));
   const 앞끝 = 앞들[0] === undefined ? undefined : 끝글(앞들[0]);
   if (앞끝 !== undefined) return `${키} 은 이미 끝까지 플레이했다(${앞끝}) — ${종류 === '확인' ? '목록의 키' : '칸'}마다 한 번이다`;
@@ -201,13 +204,18 @@ export function 펀QA준비(자료: string, 키: string, 덧: 따라가기덧 = 
       if (typeof h === 'string') throw new Error(n === 1 ? h : `${k + 1}번 캐릭터: ${h}`);
       return h;
     });
+    const 알림 = 덧.알림 ?? ((글: string): void => console.log(글));
+    // 규칙 확인이면 판 함수가 알려 준 거점 HP · 남은 적 경로에 watch 를 건다 — 상태를 읽는 사이에 변경된 값도 시각과 같이 남긴다(결정 51)
+    지켜봄 = 종류 === '확인' ? await 지켜보기(game, 받은[0], 알림) : null;
+    const 끝모으기 = async <T>(r: T): Promise<T> => (await 지켜봄?.끝(알림), r);
     const 상태 = async () => {
       const s = await 손들[0]!.상태();
       if (s.판안 !== false && s.웨이브 >= 1) 묶음.hp[s.웨이브 - 1] = s.지킬것;
       if (종류 === '확인' && s.판안 !== false) 읽은.push([Date.now(), s.지킬것, s.남은적 ?? null]);
+      await 지켜봄?.모으기();
       return s;
     };
-    if (n === 1) return 따라가기({ ...손들[0]!, 상태 }, 갈들[0]!, 기록들[0]!, 덧);
+    if (n === 1) return 끝모으기(await 따라가기({ ...손들[0]!, 상태 }, 갈들[0]!, 기록들[0]!, 덧));
     // 팀읽기는 캐릭터마다 마지막으로 읽은 자리 · 재화를 준다. 다시 읽으면 한 번 계산에 상태 읽기가 n번, 팀 전체로 n²번이 PC 한 대에 몰린다
     const 마지막: (Awaited<ReturnType<NonNullable<손['팀읽기']>>>[number] | undefined)[] = [];
     let 깨짐: { 이유: unknown } | undefined;
@@ -223,13 +231,12 @@ export function 펀QA준비(자료: string, 키: string, 덧: 따라가기덧 = 
     // 첫 캐릭터 상태는 거점 HP 를 남기는 것으로 읽는다
     const 막은들 = 손들.map((h, k) => 막은손(h, k === 0 ? 상태 : h.상태, k));
     const 팀읽기 = () => Promise.all(막은들.map(async (h, k) => 마지막[k] ?? (await h.상태(), 마지막[k]!)));
-    const 알림 = 덧.알림 ?? ((글: string): void => console.log(글));
     const 결과들 = await Promise.allSettled(
       막은들.map((h, k) => 따라가기({ ...h, 팀읽기 }, 갈들[k]!, 기록들[k]!, { ...덧, 알림: (글) => 알림(`[${k + 1}P] ${글}`) }).catch((e: unknown) => { 깨짐 ??= { 이유: e }; throw e; })),
     );
     if (깨짐 !== undefined) throw 깨짐.이유;
     // ponytail: 결과는 첫 캐릭터 기록으로 읽는다. 다른 캐릭터가 중단된 이유는 리포트에 안 남는다(진행판 LEFT-F1-98)
-    return (결과들[0] as PromiseFulfilledResult<unknown>).value;
+    return 끝모으기((결과들[0] as PromiseFulfilledResult<unknown>).value);
   };
   // 게임에 못 들어간 부르기는 남기지 않는다 — 다음 부르기가 처음부터 한다. 돌려주는 글이 있으면 그 칸은 끝이다(이김 · 짐 · 판 나감 · 중단)
   const 남기기 = (): string | undefined | null => {
@@ -241,8 +248,9 @@ export function 펀QA준비(자료: string, 키: string, 덧: 따라가기덧 = 
     if (종류 === '확인') {
       // 따라가기의 행동 초와 같은 시계 — 앞 조각들이 쓴 초(시작초)에 이번 부르기가 판에 들어간 때부터 흐른 초를 더한다
       const 앞초 = 기록.시작초 ?? 0;
-      const t0 = 기록.시작때 ?? 읽은[0]?.[0] ?? 0;
-      묶음.상태들 = [...(묶음.상태들 ?? []), ...읽은.map(([ms, hp, 적]): [number, number, number | null] => [둥(앞초 + Math.max(0, ms - t0) / 1000), hp, 적])];
+      const 줄들 = 지켜봄?.합치기(읽은) ?? [...읽은].sort((a, b) => a[0] - b[0]);
+      const t0 = 기록.시작때 ?? 줄들[0]?.[0] ?? 0;
+      묶음.상태들 = [...(묶음.상태들 ?? []), ...줄들.map(([ms, hp, 적]): 상태줄 => [둥(앞초 + Math.max(0, ms - t0) / 1000), hp, 적])];
     }
     writeFileSync(기록파일(자료, 키, 종류), JSON.stringify(묶음));
     return 끝글(기록);
@@ -256,7 +264,7 @@ export function 묶음읽기(자료: string, 맵: string, 종류: 플레이종�
   const 수 = (x: unknown): boolean => typeof x === 'number' && Number.isFinite(x);
   const 맞음 = v !== null && Array.isArray(v.조각들) && Array.isArray(v.hp) && v.hp.every((x) => x === null || 수(x))
     && v.조각들.every((x) => typeof x === 'object' && x !== null && Array.isArray(x.행동기록) && (x.걸린초 === undefined || 수(x.걸린초)) && (x.끝 === undefined || x.끝 === '이김' || x.끝 === '짐'))
-    && (v.상태들 === undefined || (Array.isArray(v.상태들) && v.상태들.every((x) => Array.isArray(x) && 수(x[0]) && 수(x[1]) && (x[2] === null || 수(x[2])))))
+    && (v.상태들 === undefined || (Array.isArray(v.상태들) && v.상태들.every((x) => Array.isArray(x) && 수(x[0]) && (x[1] === null || 수(x[1])) && (x[2] === null || 수(x[2])))))
     && (v.동료조각들 === undefined || (Array.isArray(v.동료조각들) && v.동료조각들.every(Array.isArray)));
   return 맞음 ? v : null;
 }
