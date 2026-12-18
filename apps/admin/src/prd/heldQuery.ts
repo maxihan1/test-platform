@@ -40,7 +40,10 @@ export interface 준비줄 {
   need: string;
 }
 
-/** req_prep_need 가운데 현재 버전에 있고 활성 케이스가 없는 번호 — 보류줄들과 같은 거름이다 (공통/4 "준비 경로 요청 표") */
+/**
+ * req_prep_need 가운데 현재 버전에 있는 번호. 보류줄들과 달리 활성 케이스가 있어도 남긴다 — API 는 "일반 회원이면 403" 케이스를 쓰고
+ * 정상 동작만 준비 경로가 없어 제외로 남긴다. 빼면 카드에도 이어 작성에도 안 잡혔다 (작성-케이스 "★ 준비 경로 요청" 표 "저장" · 2026-12-18)
+ */
 export async function 준비줄들(서비스: number, 손?: Pool | PoolClient): Promise<준비줄[]> {
   const r = await (손 ?? (await db())).query<{ req_id: string; need: string }>(
     `SELECT h.req_id, h.need
@@ -50,8 +53,6 @@ export async function 준비줄들(서비스: number, 손?: Pool | PoolClient): 
                      WHERE v.service_id = h.service_id
                        AND v.version = (SELECT max(version) FROM prd_version WHERE service_id = h.service_id)
                        AND v.items @> jsonb_build_array(jsonb_build_object('reqId', h.req_id)))
-        AND NOT EXISTS (SELECT 1 FROM req_case c JOIN test_case t ON t.tc_id = c.tc_id AND t.is_active
-                         WHERE c.service_id = h.service_id AND c.req_id = h.req_id)
       ORDER BY h.req_id`,
     [서비스],
   );

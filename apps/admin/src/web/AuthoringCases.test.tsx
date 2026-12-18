@@ -270,6 +270,21 @@ describe('준비 경로 없음 단계', () => {
     expect(screen.getByRole('link', { name: /가이드 열기/ }).getAttribute('href')).toBe('#/prd/guide');
     expect(screen.queryByText(/계정이 없어 못 쓴 요구사항/)).toBeNull();
   });
+
+  it('지금 준비 줄을 읽으면 제목 건수가 묶음의 합이다. 케이스가 있는 번호는 집계에 안 든다', async () => {
+    vi.spyOn(prdApi, 'now').mockResolvedValue({
+      held: {
+        reqs: {},
+        roles: [],
+        continueFrom: null,
+        prep: { reqs: { 'FR-021': '서버 규칙 만들기', 'FR-022': '서버 규칙 만들기', 'FR-023': '관리자가 공지 3건 등록' }, guideSaved: false },
+      },
+    } as unknown as PrdNow);
+    const 셈: AuthoringCoverage = { total: 6, cased: 5, held: 0, excluded: { '준비 경로 없음': 2 }, missing: [], later: [] };
+    render(<AuthoringTodo service="PAY" 요청={반영줄()} 커버리지={셈} 할수={운영} 차이수={0} reload={reload} />);
+    expect(screen.getByText('준비 경로가 없어 못 쓴 요구사항 2건')).toBeTruthy();
+    expect(await screen.findByText('준비 경로가 없어 못 쓴 요구사항 3건')).toBeTruthy();
+  });
 });
 
 describe('폐기 확인 창', () => {
