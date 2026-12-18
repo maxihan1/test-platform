@@ -1,9 +1,9 @@
 // 결정 목록 「요구사항 확인」 탭의 확인 필요 항목 — 확정 · 수정과 기획서끼리 다른 문구 고르기, 둘이 같이 쓰는 문장 칸 (도메인/작성 §3.6 「★ 결정 목록」 항목 표)
 // 적던 글(편집표)은 고른 값과 따로 둔다 — [저장]을 눌러야 고른 값이 되고 적용에 들어간다(2026-11-04 사용자 「저장 버튼이 있어야 진행할 때 바뀐 걸로 알지」)
 
-import { useId, useState } from 'react';
+import { Fragment, useId, useState } from 'react';
 
-import { 상한 } from '../prd/rules.js';
+import { 상한, 직접작성, 화면에서 } from '../prd/rules.js';
 import { 막힘줄, type 고름하기 } from './AuthoringDecideItems.js';
 import type { 결정항목 } from './decideApi.js';
 import { 넘치나, type 고른표 } from './decideView.js';
@@ -94,6 +94,37 @@ export function 저장한문장({ 글, on다시, on풀기 }: { 글: string; on�
   );
 }
 
+/**
+ * 요구사항 문장 아래 출처 줄. 근거 차례로 원문과 자료 이름을 보이고, 원문이 길면 두 줄까지만 보이다 [펴기]로 다 본다.
+ * 화면 기준 · 판정 요청 · 그 밖의 확인 필요 카드가 쓴다. 문장 하나만 보고는 무엇을 확인하라는지 몰랐다 (작성-결정 "출처 줄" · 2026-12-18)
+ */
+export function 출처줄들({ options }: { options: 확인항목['options'] }) {
+  const t = use말();
+  const 풀이: Record<string, string> = { [화면에서]: t('실제 화면에서 본 것'), [직접작성]: t('사람이 직접 적은 것') };
+  return options.map((o, i) => (
+    <Fragment key={`${String(i)}-${o.asset}`}>
+      <span className="hint">{i === 0 ? t('출처') : ''}</span>
+      <출처원문 글={o.quote} 자료={풀이[o.asset] ?? o.asset} />
+    </Fragment>
+  ));
+}
+
+function 출처원문({ 글, 자료 }: { 글: string; 자료: string }) {
+  const t = use말();
+  const [폈나, set폈나] = useState(false);
+  const 긴글 = 글.length > 100;
+  return (
+    <span className="decide-source">
+      <q className={긴글 && !폈나 ? 'decide-clip' : undefined}>{글}</q> <span className="hint">· {자료}</span>
+      {!긴글 ? null : (
+        <button type="button" className="btn ghost small" aria-expanded={폈나} onClick={() => set폈나(!폈나)}>
+          {폈나 ? t('접기') : t('펴기')}
+        </button>
+      )}
+    </span>
+  );
+}
+
 /** 화면 기준 · 그 밖의 확인 필요 — 같은 질문을 여러 요구에 한 번 묻고 줄마다 [확정] · [수정] */
 export function 의도확인({
   줄들,
@@ -148,6 +179,7 @@ export function 의도확인({
                 {x.text}
                 {나이 === null ? null : <span className="hint"> · {나이}</span>}
               </span>
+              <출처줄들 options={x.options} />
             </div>
             {x.picks.length === 0 ? null : (
               <span className="chip-group decide-choices" role="group">

@@ -14,6 +14,18 @@ body:has(.run-pill) .scout:not(.left) {
   --hud-floor: 76px;
 }
 
+/* [결정 필요] 탭의 바닥 줄([N건 적용])도 화면 아래에 붙어 있어 오른쪽에 선 버튼은 그 위로 비킨다. 버튼이 [적용]을 가렸다 (2026-12-18 AHI-F1-06).
+   [적용] 위 끝이 바닥에서 76px 이라 진행 알약처럼 12px 띄운다.
+   ponytail: 적용 실패 문구가 [적용] 아래에 뜨면 [적용]이 그만큼 올라와 오른쪽 끝이 다시 조금 겹친다. 문구를 [적용] 위로 옮기면 풀린다 */
+body:has(.rows-scroll .decide > footer) .scout:not(.left) {
+  --hud-floor: 88px;
+}
+
+/* 진행 알약도 떠 있으면 본문 아래 여백이 16px 에서 64px 로 늘어(runPill.css) [적용]이 48px 올라온다. 버튼도 그만큼 더 비킨다 */
+body:has(.rows-scroll .decide > footer):has(.run-pill) .scout:not(.left) {
+  --hud-floor: 136px;
+}
+
 /* 버튼 — 어두운 사각 안에 밝은 파랑 레이더. 바탕 --navy 는 두 벌 모두 남색이라 어두운 화면에서도 어두운 사각이다 */
 .scout-hud {
   position: fixed;
@@ -214,6 +226,26 @@ body:has(.run-pill) .scout:not(.left) {
 
   body:has(.rerun-dock):has(.run-pill) .scout:not(.left) {
     --hud-floor: calc(var(--ph-tabs) + 136px);
+  }
+
+  /* [결정 필요] 바닥 줄은 휴대폰에서 화면 아래에 붙지 않고 목록 끝에 온다. 버튼은 제자리에 두고 본문 끝을 버튼 자리만큼 더 띄워 끝까지 내리면 [적용]이 버튼 위에 오게 한다.
+     폭이 412px 넘는 휴대폰에서는 [적용]이 오른쪽에 와서 끝까지 내려도 버튼 밑에 깔렸다 */
+  body:has(.rows-scroll .decide > footer) .scout:not(.left) {
+    --hud-floor: calc(var(--ph-tabs) + 16px);
+  }
+
+  .main:has(.rows-scroll .decide > footer) {
+    padding-bottom: 72px;
+  }
+
+  /* 진행 알약도 떠 있으면 알약 위로 비킨다. 위 규칙이 알약 규칙보다 우선해서 버튼이 폭을 다 쓰는 알약을 가렸다.
+     버튼이 56px 올라간 만큼 본문 끝도 더 띄운다 */
+  body:has(.rows-scroll .decide > footer):has(.run-pill) .scout:not(.left) {
+    --hud-floor: calc(var(--ph-tabs) + 72px);
+  }
+
+  body:has(.run-pill) .main:has(.rows-scroll .decide > footer) {
+    padding-bottom: 128px;
   }
 
   .scout-win,
