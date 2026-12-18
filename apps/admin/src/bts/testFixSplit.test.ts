@@ -192,8 +192,13 @@ describe.skipIf(연결 === undefined)('테스트 수정 묶음의 먼저 반영'
     }
   });
 
-  it('앞 묶음이 종료된 다음 정각에는 다시 넣은 줄만 묶고 personMerge 와 앞 수정 내용을 싣는다. 새 대기 줄은 그 묶음이 종료된 뒤에 묶는다', async () => {
+  it('앞 묶음이 종료된 다음 정각에는 다시 넣은 줄만 묶고 personMerge 와 앞 수정 내용을 싣는다. 수정 내용이 없는 다시 넣은 줄은 앞서 Fail 로 종료된 줄의 이유도 싣지 않는다. 새 대기 줄은 그 묶음이 종료된 뒤에 묶는다', async () => {
     const 첫 = await 나눈PR열기();
+    await pool.query(
+      `INSERT INTO bts_test_fix (project_id, issue_key, service_id, tc_id, env, failed_run, moved_by_id, state, reason, updated_at)
+       VALUES ($1, 'DM-0', $2, 'XQU-FN-004', 'qa', $3, 'u-qa', 'FAILED', '시간 안에 수정하지 못했어요 — 앞 바퀴에서 해 본 것', now() - interval '1 day')`,
+      [프로젝트, 서비스, 실행],
+    );
     await 대기('DM-4', 'XQU-FN-007');
     await pool.query(`UPDATE authoring_request SET discarded_at = date_trunc('hour', now()) + interval '1 hour 20 minutes' WHERE id = $1`, [첫]);
     const [둘째] = await 정각묶기(답, 한시간뒤(2));
@@ -211,6 +216,12 @@ describe.skipIf(연결 === undefined)('테스트 수정 묶음의 먼저 반영'
       },
     });
     expect('prior' in (행.params.testFix as { cases: object[] }).cases[2]!).toBe(false);
+    const 묶은 = (await 줄들()).filter((x) => x.request_id === String(둘째));
+    expect(묶은.map((x) => [x.tc_id, x.state, x.held, x.reason])).toEqual([
+      ['XQU-FN-002', 'FIXING', [], null],
+      ['XQU-FN-003', 'FIXING', [], null],
+      ['XQU-FN-004', 'FIXING', [], null],
+    ]);
     expect((await 줄들()).at(-1)).toMatchObject({ tc_id: 'XQU-FN-007', state: 'QUEUED' });
 
     await pool.query(`UPDATE authoring_request SET discarded_at = date_trunc('hour', now()) + interval '2 hours 20 minutes' WHERE id = $1`, [둘째]);

@@ -66,7 +66,8 @@ async function 덮는요구들(서비스: number, tcIds: string[]): Promise<Map<
 }
 
 /**
- * 줄마다 앞 묶음이 남긴 글(prior) — 다시 넣은 줄(held 에 EXPECTED_CHANGED)은 그 줄의 수정 내용, 새 줄은 같은 케이스 · 대상 서버에서 가장 최근에 FAILED 로 종료된 줄의 까닭이다.
+ * 줄마다 앞 묶음이 남긴 글(prior) — 다시 넣은 줄(held 에 EXPECTED_CHANGED)은 그 줄의 수정 내용(없으면 싣지 않는다), 새 줄은 같은 케이스 · 대상 서버에서 가장 최근에 FAILED 로 종료된 줄의 까닭이다.
+ * 다시 넣은 줄에 앞 Fail 이유를 대신 실으면 자식이 그 글을 앞 수정 내용으로 읽고 같은 방향으로 다시 수정한다
  * 자식이 같은 시도를 되풀이하지 않게 넘긴다 (도메인/BTS §3.12 "테스트 수정 묶음" 2)
  */
 async function 앞묶음글들(손: PoolClient, 서비스: number, 줄들: readonly 대기줄[]): Promise<Map<string, string>> {
@@ -77,7 +78,7 @@ async function 앞묶음글들(손: PoolClient, 서비스: number, 줄들: reado
       [서비스, 줄들.map((x) => x.tc_id)],
     )
   ).rows;
-  const 글 = (x: 대기줄): string => (x.held.includes('EXPECTED_CHANGED') && x.reason !== null ? x.reason : (끝난.find((r) => r.tc_id === x.tc_id && r.env === x.env)?.reason ?? ''));
+  const 글 = (x: 대기줄): string => (x.held.includes('EXPECTED_CHANGED') ? (x.reason ?? '') : (끝난.find((r) => r.tc_id === x.tc_id && r.env === x.env)?.reason ?? ''));
   return new Map(줄들.flatMap((x) => (글(x) === '' ? [] : [[x.id, 글(x).slice(0, 300)] as const])));
 }
 
@@ -184,7 +185,11 @@ async function 묶기(서비스: number, 정각: Date, 부르기: 부르기함�
       { 서비스, kind: 'AUTHOR', 기획서: null, 값: { prdApply: true, ...값, decision: { after: [], count: 묶을.length } }, 누가: 요청자.누가, 이름: 요청자.이름 },
       손,
     );
-    await 손.query(`UPDATE bts_test_fix SET state = 'FIXING', request_id = $2, updated_at = now() WHERE id = ANY($1::bigint[])`, [묶을.map((m) => m.줄.id), 번호]);
+    // 다시 넣은 줄 표시(held)와 앞 수정 내용(reason)은 위에서 prior 로 옮겼다. 남겨 두면 반영 판정을 미룬 줄을 60초 점검이 판정이 완료된 줄로 보고 다시 판정하지 않는다(testFixSweep 판정다시)
+    await 손.query(`UPDATE bts_test_fix SET state = 'FIXING', request_id = $2, held = '{}', reason = NULL, updated_at = now() WHERE id = ANY($1::bigint[])`, [
+      묶을.map((m) => m.줄.id),
+      번호,
+    ]);
     return 번호;
   });
 }
