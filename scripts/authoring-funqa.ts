@@ -18,7 +18,7 @@ import { 실측비교, 지도업데이트 } from './authoring-funqa-map-put.js';
 import { 정답지비교, 정답지싱크재기 } from './authoring-funqa-ref.js';
 import { 다시플레이흐름 } from './authoring-funqa-replay.js';
 import { 리포트만들기 } from './authoring-funqa-report.js';
-import { 남은맵, 뒤결과지우기, 배움쓰기, 시뮬할맵, 앞배움 } from './authoring-funqa-resume.js';
+import { 남은맵, 뒤결과지우기, 배움쓰기, 뺀맵알림, 시뮬할맵, 앞배움 } from './authoring-funqa-resume.js';
 import { type 맵결과, 결과파일 } from './authoring-funqa-sim.js';
 import { 게임자리 } from './authoring-game.js';
 import { 지도읽기 } from './authoring-game-find.js';
@@ -226,7 +226,7 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   // 배움 파일이 없는데 맵 결과가 있으면 배움 파일을 남기기 전 버전의 측정이다 — 규칙 확인을 다시 하면 맵 결과를 지워야 하니 측정 없이 맵 결과를 쓴다
   const 옛결과 = 앞설계 && 앞배움(o.자료) === null && 남은맵(o.자료, 고른.maps).length < 고른.maps.length;
   const 앞배운 = 옛결과 ? 배움만들기(o.자료, 고른, new Map(고른.maps.map((m) => [m, { 왜: '앞 측정이 규칙 확인 결과를 남기지 않아 측정 없이 완료된 맵 결과를 다시 썼습니다' }] as const)), []) : 앞설계 ? 앞배움(o.자료) : null;
-  if (앞배운 !== null) o.알린다('fun QA 이어서 측정 — 앞 측정의 규칙 확인 결과를 다시 쓴다');
+  if (앞배운 !== null) o.알린다(`fun QA 이어서 측정 — 앞 측정의 규칙 확인 결과를 다시 쓴다${뺀맵알림(o.자료, 고른.maps)}`.slice(0, 2000));
   if (옛결과 && 앞배운 !== null) 배움쓰기(o.자료, 앞배운);
   const 확인 = 앞배운 !== null ? { 배움: 앞배운 } : await 규칙확인(o, 고른, 맵이름, (무엇) => 검사실행(o.자료, 무엇, o.자식, o.임시));
   if ('그침' in 확인) return { 띄움: 확인.그침, 몸: null };

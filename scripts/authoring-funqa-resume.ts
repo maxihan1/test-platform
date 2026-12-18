@@ -34,6 +34,16 @@ export const 남은맵 = (자료: string, 맵들: readonly string[]): string[] =
  * 싱크를 재지 못한 맵(측정을 못 함 · Windows 아님 · 실제 플레이 끔)과 배움 파일이 없는 측정은 그대로 시뮬레이션한다. 흐름 · 결과 검사(자식 프로세스) · 이어서 측정이 같은 기준을 쓰게 파일에서 읽는다
  */
 export function 시뮬할맵(자료: string, 맵들: readonly string[]): string[] {
-  const 미달 = new Set((앞배움(자료)?.maps ?? []).flatMap((m) => (m.sync !== null && m.sync < 규칙확인값.문턱 ? [m.map] : [])));
+  const 미달 = 미달싱크(자료);
   return 맵들.filter((맵) => !미달.has(맵));
+}
+
+const 미달싱크 = (자료: string): Map<string, number> =>
+  new Map((앞배움(자료)?.maps ?? []).flatMap((m) => (m.sync !== null && m.sync < 규칙확인값.문턱 ? [[m.map, m.sync] as const] : [])));
+
+/** 이어서 측정이 앞 배움을 다시 쓸 때 알림에 붙일 글 — 규칙 확인을 건너뛰어 빠진 맵 알림이 이번 요청에 없어서다. 뺄 맵이 없으면 빈 글 */
+export function 뺀맵알림(자료: string, 맵들: readonly string[]): string {
+  const 미달 = 미달싱크(자료);
+  const 뺀 = 맵들.flatMap((맵) => (미달.has(맵) ? [`${맵} ${Math.round(미달.get(맵)! * 100)}%`] : []));
+  return 뺀.length === 0 ? '' : ` · 엔진 싱크가 ${규칙확인값.문턱 * 100}% 미만이라 시뮬레이션 · 실제 플레이를 하지 않는 맵: ${뺀.join(' · ')}`;
 }
