@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
+import { 또Fail읽기 } from './authoring-app-differs.js';
 import { type 돌린판, 돌린기록들, 판들읽기 } from './authoring-gate3.js';
 import { 기록종류 } from './authoring-phone-split.js';
 import { 프로시저케이스들 } from './authoring-proc-run.js';
@@ -33,6 +34,8 @@ export interface 돌려보기결과 {
   cases: Record<string, 케이스시도>;
   /** 앱 · 게임만. 디바이스 실행을 왜 또 했는지(authoring-rerun-count) */
   reruns?: 다시실행결과;
+  /** 앱 · 게임만. 수정한 뒤 같은 확인 문장이 또 Fail 해 실행 명령이 사용자에게 묻는 표시에 적은 케이스 수. 0 이면 칸이 없다(authoring-app-differs 또Fail적기) */
+  refailAsked?: number;
 }
 
 /** kit 이 본문 끝에 던지는 「검증 실패: <문장>」 — 본문이 던진 예외 · 한도 초과와 가르는 표지다 (authoring-gate3 확인빨강과 같은 꼴) */
@@ -141,7 +144,8 @@ export function 돌려보기읽기(결과폴더: string, 트리?: string): 돌�
     const 읽음 = 판들읽기(돌린기록들(결과폴더, 기록꼴), true);
     if (읽음 === null) return { 까닭: '실행해 보기 기록을 읽지 못했다' };
     const 다시 = 다시실행읽기(결과폴더);
-    return { ...시도세기(읽음.판들, 트리 === undefined ? undefined : 케이스목록읽기(트리)), ...(다시 === null ? {} : { reruns: 다시 }) };
+    const 또 = 또Fail읽기(결과폴더).size;
+    return { ...시도세기(읽음.판들, 트리 === undefined ? undefined : 케이스목록읽기(트리)), ...(다시 === null ? {} : { reruns: 다시 }), ...(또 === 0 ? {} : { refailAsked: 또 }) };
   } catch (e) {
     const 까닭 = e instanceof Error ? e.message : String(e);
     console.error(`[작성] 돌려 보기 기록을 못 세어 trials 를 싣지 않는다: ${까닭}`);

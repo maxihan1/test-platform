@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { 돌린판 } from './authoring-gate3.js';
-import { 다름말, 다름읽기, 다름케이스들, 다름파일, 다름표시거르기, 맞대기다름들, 맞대기다름이름, 맞대기다름적기, 이어받은다름파일 } from './authoring-app-differs.js';
+import { 다름말, 다름읽기, 다름케이스들, 다름파일, 다름표시거르기, 또Fail다름이름, 또Fail적기, 맞대기다름들, 맞대기다름이름, 맞대기다름적기, 이어받은다름파일 } from './authoring-app-differs.js';
 import { 빨강줄적기 } from './authoring-proc-rerun.js';
 
 let 폴더 = '';
@@ -75,6 +75,12 @@ describe('다름말', () => {
   it('명령이 비교 표에서 적은 것이 있으면 그 수와 취소하는 법을 덧붙인다', () => {
     expect(다름말(3, '/w/gate3', 2)).toBe(
       '기획서와 다름 3건은 다시 실행하지 않는다. 그 프로시저의 최종 확인이 남았으면 한 번만 같이 실행하고 그 확인 문장 Fail 은 세지 않는다. 표시 파일: /w/gate3/spec-differs.txt (표시를 취소하려면 그 줄을 지운다). 그 가운데 2건은 기획서 비교 표(app-compare.json)에서 다름인 요구사항만 커버하는 케이스라 명령이 /w/gate3/spec-differs-compare.txt 에 적었다. spec-differs.txt 에 다시 적지 않는다. 취소하려면 비교 표의 갈래를 수정한다',
+    );
+  });
+
+  it('수정한 뒤 또 Fail 해 명령이 적은 것이 있으면 그 수와 취소하지 못한다는 것을 덧붙인다', () => {
+    expect(다름말(2, '/w/gate3', 0, 0, 1)).toBe(
+      '기획서와 다름 2건은 다시 실행하지 않는다. 그 프로시저의 최종 확인이 남았으면 한 번만 같이 실행하고 그 확인 문장 Fail 은 세지 않는다. 표시 파일: /w/gate3/spec-differs.txt (표시를 취소하려면 그 줄을 지운다). 그 가운데 1건은 수정한 뒤 같은 확인 문장이 또 Fail 해 명령이 /w/gate3/spec-differs-refail.txt 에 적었다. 취소하지 못하고 작성이 완료되면 사용자가 [결함 판정]에서 정한다',
     );
   });
 
@@ -307,5 +313,47 @@ describe('다름표시거르기 — 네 가지 확인 전에 명령이 먼저 �
     const 배운값 = '출처 요구사항이 모두 화면에서 배우기만 한 확인 필요 항목이다. 비교할 기획서 문장이 없어 기획서 원문에 그 결과가 있으면 그 문장대로 기대 결과를 다시 쓴다';
     expect(다름표시거르기(결과폴더, 트리, 'gate3-game', 자료)).toEqual([`BRMO-FN-005 — ${배운값}`, `BRMO-FN-008 — ${배운값}`]);
     expect(readFileSync(다름파일(결과폴더), 'utf8')).toBe('BRMO-FN-006\nBRMO-FN-007\nBRMO-FN-009\n');
+  });
+});
+
+describe('또Fail적기 — 수정한 뒤 같은 확인 문장이 또 Fail 하면 명령이 적는다', () => {
+  const 표 = [
+    '## 요구사항',
+    '',
+    '| 요구 | 축 | 항목 | 전제 | 조작 | 결과 | 출처 | tcId | 작성 시점 |',
+    '|---|---|---|---|---|---|---|---|---|',
+    '| 1 | 예외 | E1 | 로그인 상태 | 빈 값 저장 | "필수" 가 노출된다 | MDA-REQ-003 · 오류 추정 — 빈 값 | MDA-FN-E | 2026-12-19 |',
+    '| 2 | 정상 | N1 | 로그인 상태 | 저장 | 목록이 노출된다 | MDA-REQ-009 | MDA-FN-J | 2026-12-19 |',
+  ].join('\n');
+  const 줄 = (tcId: string, 수정: number, 오류: string | null, 덧: object = {}) => ({ 파일: 'mda/MDA-TP-001.spec.ts', tcId, 수정, 오류, 실행: 수정, ...덧 });
+  const 값다름 = (화면: string) => `검증 실패: "저장됨" 이 노출된다 (기대 "저장됨" · 화면 "${화면}")`;
+
+  it('가장 늦은 확인 문장 Fail 앞, 마지막 Pass 뒤에 수정 시각이 다른 실행에서 같은 확인 문장으로 Fail 했으면 적는다. 기준 밖은 적지 않고 실행할 때마다 판정 줄로 다시 쓴다', () => {
+    폴더 = mkdtempSync(join(tmpdir(), 'app-differs-refail-'));
+    const [결과폴더, 트리, 자료] = [join(폴더, 'gate3'), join(폴더, 'tree'), join(폴더, 'data')];
+    mkdirSync(결과폴더, { recursive: true });
+    mkdirSync(join(트리, 'docs', 'cases'), { recursive: true });
+    mkdirSync(자료, { recursive: true });
+    writeFileSync(join(트리, 'docs', 'cases', 'MDA.md'), 표);
+    writeFileSync(join(자료, 'prd-current.json'), JSON.stringify({ items: [{ reqId: 'MDA-REQ-009', basis: [{ from: '화면', quote: '목록' }], status: 'NEEDS_CHECK' }] }));
+    빨강줄적기(결과폴더, 'gate3-app', [
+      줄('MDA-FN-A', 1, 값다름('저장')), 줄('MDA-FN-A', 2, 값다름('저장 중')),
+      줄('MDA-FN-B', 1, 값다름('저장')), 줄('MDA-FN-B', 1, 값다름('저장'), { 다시: true }),
+      줄('MDA-FN-C', 1, 값다름('저장')), 줄('MDA-FN-C', 2, null), 줄('MDA-FN-C', 3, 값다름('저장')),
+      줄('MDA-FN-D', 1, 값다름('저장')), 줄('MDA-FN-D', 2, '검증 실패: 홈이 노출된다'),
+      줄('MDA-FN-E', 1, '검증 실패: "필수" 가 노출된다'), 줄('MDA-FN-E', 2, '검증 실패: "필수" 가 노출된다'),
+      줄('MDA-FN-F', 1, 'Test timeout of 120000ms exceeded.'), 줄('MDA-FN-F', 2, 'Test timeout of 120000ms exceeded.'),
+      줄('MDA-FN-G', 1, '검증 실패: 일반 회원', { 준비: '일반 회원' }), 줄('MDA-FN-G', 2, '검증 실패: 일반 회원', { 준비: '일반 회원' }),
+      줄('MDA-FN-H', 1, 값다름(''), { 이유: '값을 못 읽음' }), 줄('MDA-FN-H', 2, 값다름(''), { 이유: '값을 못 읽음' }),
+      줄('MDA-FN-I', 1, 'Error: 검증 실패: 미션이 완료된다'), 줄('MDA-FN-I', 2, 'Error: 검증 실패: 미션이 완료된다'),
+      줄('MDA-FN-J', 1, '검증 실패: 목록이 노출된다'), 줄('MDA-FN-J', 2, '검증 실패: 목록이 노출된다'),
+    ]);
+    expect(또Fail적기(결과폴더, 트리, 'gate3-app', 자료)).toEqual(['MDA-FN-A', 'MDA-FN-I']);
+    expect(readFileSync(join(결과폴더, 또Fail다름이름), 'utf8')).toBe('MDA-FN-A 수정한 뒤 같은 확인 문장이 또 Fail: 검증 실패: "저장됨" 이 노출된다\nMDA-FN-I 수정한 뒤 같은 확인 문장이 또 Fail: Error: 검증 실패: 미션이 완료된다\n');
+    expect(다름읽기(결과폴더)).toEqual(new Set(['MDA-FN-A', 'MDA-FN-I']));
+    expect(또Fail적기(결과폴더, 트리, 'gate3-app', 자료)).toEqual([]);
+    빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-A', 3, null)]);
+    expect(또Fail적기(결과폴더, 트리, 'gate3-app', 자료)).toEqual([]);
+    expect(다름읽기(결과폴더)).toEqual(new Set(['MDA-FN-I']));
   });
 });

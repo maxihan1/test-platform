@@ -2,10 +2,12 @@
 // 앱은 기획서 비교 표(app-compare.json)에서 다름인 요구사항만 커버하는 케이스를 실행 명령이 spec-differs-compare.txt 에 같이 적는다(2026-12-09 사용자)
 // 값 다름은 케이스를 고칠 일이 없는데 같은 Fail 3회차 규칙에 걸릴 때까지 매번 다시 돌았다(MTA 지난 작성 49건). 표시한 케이스는 다시 실행하지 않는다.
 // 그 프로시저의 최종 확인이 남았으면 같이 한 번 돌지만 그 확인 문장 Fail 은 Fail 누적에 안 센다 (2026-12-07 사용자 · ARL D1 · D6)
+// 수정한 뒤 같은 확인 문장이 또 Fail 한 케이스는 실행 명령이 spec-differs-refail.txt 에 적어 더 수정하지 않고 사용자에게 묻는다 (2026-12-18 사용자 · 작성-앱-배우기.md "네 가지 확인")
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
+import { 값꼬리떼기 } from './authoring-fail-step.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import { 못읽은이유들 } from './authoring-fail-why.js';
 import { 백틱벗기기, 표읽기 } from './authoring-md-table.js';
@@ -21,17 +23,22 @@ const 맞대기다름파일 = (결과폴더: string): string => join(결과폴�
 /** 앞 작성이 정한 기획서와 다름 가운데 빌드 · 기획서 문장 · 케이스가 그대로라 이어받은 표시. 에이전트가 자식을 띄우기 전에 저장본으로 새로 쓴다(authoring-diff-carry) */
 export const 이어받은다름이름 = 'spec-differs-carried.txt';
 export const 이어받은다름파일 = (결과폴더: string): string => join(결과폴더, 이어받은다름이름);
+/** 수정한 뒤 같은 확인 문장이 또 Fail 해 실행 명령이 적는 표시. 실행을 마칠 때마다 판정 줄로 다시 써서 AI 가 취소하지 못한다(또Fail적기) */
+export const 또Fail다름이름 = 'spec-differs-refail.txt';
+const 또Fail다름파일 = (결과폴더: string): string => join(결과폴더, 또Fail다름이름);
 
 // 에이전트(root)도 끝낼 때 읽는다. 자식이 링크 · FIFO 로 바꿔 둔 파일은 따라가지 않는다
 const 첫단어들 = (파일: string): string[] => (안전히읽기(dirname(파일), basename(파일), 4_000_000) ?? '').split('\n').map((줄) => 줄.trim().split(/\s+/)[0] ?? '').filter((t) => t !== '');
 
-/** 표시한 tcId — AI 가 적은 것, 실행 명령이 비교 표에서 가린 것, 앞 작성에서 이어받은 것을 합친다. 한 줄에 하나고 첫 단어만 본다(뒤에 메모를 붙여도 된다). 파일이 없으면 빈 목록 */
+/** 표시한 tcId — AI 가 적은 것, 실행 명령이 비교 표에서 가린 것, 앞 작성에서 이어받은 것, 수정한 뒤 또 Fail 해 명령이 적은 것을 합친다. 한 줄에 하나고 첫 단어만 본다(뒤에 메모를 붙여도 된다). 파일이 없으면 빈 목록 */
 export function 다름읽기(결과폴더: string): Set<string> {
-  return new Set([...첫단어들(다름파일(결과폴더)), ...첫단어들(맞대기다름파일(결과폴더)), ...첫단어들(이어받은다름파일(결과폴더))]);
+  return new Set([...첫단어들(다름파일(결과폴더)), ...첫단어들(맞대기다름파일(결과폴더)), ...첫단어들(이어받은다름파일(결과폴더)), ...첫단어들(또Fail다름파일(결과폴더))]);
 }
 
 /** 앞 작성에서 이어받은 tcId */
 export const 이어받은다름읽기 = (결과폴더: string): Set<string> => new Set(첫단어들(이어받은다름파일(결과폴더)));
+/** 수정한 뒤 또 Fail 해 명령이 적은 tcId. 그 수가 완료 보고 result.trials.refailAsked 다 */
+export const 또Fail읽기 = (결과폴더: string): Set<string> => new Set(첫단어들(또Fail다름파일(결과폴더)));
 
 // 요구사항 번호 형태(공유 타입 PrdItem.reqId `<접두사>-REQ-<3자리>`) — 접두사로 docs/cases/<접두사>.md 를 찾는다
 const 요구번호꼴 = /^([A-Z][A-Z0-9]*)-REQ-\d{3}$/;
@@ -153,6 +160,32 @@ export function 다름표시거르기(결과폴더: string, 트리: string, 기�
   });
 }
 
+/**
+ * 가장 늦은 판정이 확인 문장 Fail 이고, 그 앞 마지막 Pass 뒤에 수정 시각이 다른 실행에서 같은 확인 문장(값 꼬리를 뗀 첫 줄)으로 Fail 한 케이스를 표시 파일에 다시 쓰고, 이번에 신규로 적은 tcId 를 돌려준다.
+ * AI 가 테스트 문제로 보고 수정했는데 또 Fail 한 것이라 더 수정하지 않고 사용자에게 묻는다(2026-12-18 사용자 답 ②). 기준 밖(다름기준밖이유) · 전제 확인 Fail 은 적지 않는다.
+ * 수정 시각은 파일 단위라 같은 파일의 다른 케이스만 수정해도 수정으로 본다. 수정은 차수가 완료된 뒤 모아서 하니 그 차수의 Fail 은 그때 다 본 것으로 둔다(작성-앱-배우기.md "네 가지 확인")
+ */
+export function 또Fail적기(결과폴더: string, 트리: string, 기록머리: string, 자료: string | undefined): string[] {
+  const 앞 = 또Fail읽기(결과폴더);
+  const 케이스마다 = new Map<string, 빨강줄[]>();
+  for (const x of 빨강줄읽기(결과폴더, 기록머리)) {
+    const t = x.tcId ?? x.파일.split('/').pop()!.replace(/\.spec\.ts$/, '');
+    케이스마다.set(t, [...(케이스마다.get(t) ?? []), x]);
+  }
+  const 출처들 = 출처읽개(트리);
+  const 배운값만 = 배운값만번호들(자료);
+  const 문장 = (오류: string) => 값꼬리떼기(오류.split('\n')[0]!);
+  const 적을 = [...케이스마다].flatMap(([t, 줄들]): [string, string][] => {
+    const 늦은 = 줄들.at(-1)!;
+    if (늦은.오류 === null || 늦은.준비 !== undefined || 다름기준밖이유({ ...늦은, 머리: 기록머리 }, 출처들(t), 배운값만) !== null) return [];
+    const 늦은문장 = 문장(늦은.오류)!;
+    const 앞Fail들 = 줄들.slice(줄들.map((x) => x.오류).lastIndexOf(null) + 1, -1);
+    return 앞Fail들.some((x) => x.오류 !== null && x.준비 === undefined && x.수정 !== 늦은.수정 && 문장(x.오류) === 늦은문장) ? [[t, 늦은문장]] : [];
+  });
+  writeFileSync(또Fail다름파일(결과폴더), 적을.map(([t, 늦은문장]) => `${t} 수정한 뒤 같은 확인 문장이 또 Fail: ${늦은문장}\n`).join(''));
+  return 적을.map(([t]) => t).filter((t) => !앞.has(t));
+}
+
 /** 실행 명령이 비교 표에서 가려 적은 tcId */
 export const 맞대기표시읽기 = (결과폴더: string): Set<string> => new Set(첫단어들(맞대기다름파일(결과폴더)));
 
@@ -195,8 +228,9 @@ export function 다름케이스들(표시: ReadonlySet<string>, 대상: Record<s
   });
 }
 
-/** 명령 출력에 한 줄 — 어느 파일에 적었는지 같이 알려 AI 가 틀리게 표시했으면 줄을 지우게 한다. `맞대기` 는 그 가운데 실행 명령이 비교 표에서 가린 건수, `이어받은` 은 앞 작성에서 이어받은 건수다 */
-export const 다름말 = (건수: number, 결과폴더: string, 맞대기 = 0, 이어받은 = 0): string =>
+/** 명령 출력에 한 줄 — 어느 파일에 적었는지 같이 알려 AI 가 틀리게 표시했으면 줄을 지우게 한다. `맞대기` 는 그 가운데 실행 명령이 비교 표에서 가린 건수, `이어받은` 은 앞 작성에서 이어받은 건수, `또` 는 수정한 뒤 또 Fail 해 명령이 적은 건수다 */
+export const 다름말 = (건수: number, 결과폴더: string, 맞대기 = 0, 이어받은 = 0, 또 = 0): string =>
   `기획서와 다름 ${건수}건은 다시 실행하지 않는다. 그 프로시저의 최종 확인이 남았으면 한 번만 같이 실행하고 그 확인 문장 Fail 은 세지 않는다. 표시 파일: ${다름파일(결과폴더)} (표시를 취소하려면 그 줄을 지운다)` +
   (맞대기 === 0 ? '' : `. 그 가운데 ${맞대기}건은 기획서 비교 표(app-compare.json)에서 다름인 요구사항만 커버하는 케이스라 명령이 ${맞대기다름파일(결과폴더)} 에 적었다. spec-differs.txt 에 다시 적지 않는다. 취소하려면 비교 표의 갈래를 수정한다`) +
-  (이어받은 === 0 ? '' : `. 그 가운데 ${이어받은}건은 앞 작성이 정한 것을 빌드 · 기획서 문장 · 케이스 내용이 그대로라 이어받았다(${이어받은다름파일(결과폴더)}). 취소하려면 그 파일의 줄을 삭제한다`);
+  (이어받은 === 0 ? '' : `. 그 가운데 ${이어받은}건은 앞 작성이 정한 것을 빌드 · 기획서 문장 · 케이스 내용이 그대로라 이어받았다(${이어받은다름파일(결과폴더)}). 취소하려면 그 파일의 줄을 삭제한다`) +
+  (또 === 0 ? '' : `. 그 가운데 ${또}건은 수정한 뒤 같은 확인 문장이 또 Fail 해 명령이 ${또Fail다름파일(결과폴더)} 에 적었다. 취소하지 못하고 작성이 완료되면 사용자가 [결함 판정]에서 정한다`);

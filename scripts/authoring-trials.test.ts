@@ -178,6 +178,9 @@ describe('돌려보기읽기 — 결과 폴더', () => {
       expect(돌려보기읽기(join(폴더, '없음'))).toEqual({ rounds: 0, cases: {} });
       writeFileSync(join(폴더, 'gate3-app-빨강.jsonl'), `${JSON.stringify({ 파일: 'm/A.spec.ts', tcId: 'A', 수정: 1, 오류: null, 기록: 'gate3-app-1~P1~1.json', ms: 60_000 })}\n`);
       expect(돌려보기읽기(폴더)).toMatchObject({ rounds: 1, reruns: { kinds: { first: { runs: 1, minutes: 1 } }, finalFail: 0 } });
+      expect(돌려보기읽기(폴더)).not.toHaveProperty('refailAsked');
+      writeFileSync(join(폴더, 'spec-differs-refail.txt'), 'MKT-FN-001 수정한 뒤 같은 확인 문장이 또 Fail: 검증 실패: a\nMKT-FN-002 수정한 뒤 같은 확인 문장이 또 Fail: 검증 실패: b\n');
+      expect(돌려보기읽기(폴더)).toMatchObject({ rounds: 1, refailAsked: 2 });
     } finally {
       rmSync(폴더, { recursive: true, force: true });
     }
