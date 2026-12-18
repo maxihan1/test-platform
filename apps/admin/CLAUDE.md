@@ -195,6 +195,7 @@
   - `XQH` (`bts/testFixBatch.test.ts`)
   - `XQG` (`bts/testFixMerge.test.ts`)
   - `XQR` (`bts/testFixRerun.test.ts`)
+  - `XQU` (`bts/testFixSplit.test.ts`)
   - `XQZ` · `XQZW` · `XQZB` (`bts/gameFix.test.ts`)
   - `XQX` (`bts/gameFixPr.test.ts`)
   - `XQV` · `XQVN` (`bts/testFixView.test.ts`)

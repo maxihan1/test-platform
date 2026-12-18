@@ -106,7 +106,8 @@ async function 이슈들읽기(첫: 대기줄, 키들: string[], 부르기: 부�
 
 /**
  * 그 애플리케이션의 대기 줄을 작성 하나로 묶는다 — 세운 요청 번호, 아니면 null.
- * 열린 작성이 없고, 지금 정각이 가장 이른 대기 줄과 앞 테스트 수정 작성의 종료보다 늦을 때만. 대상 서버가 여럿이면 가장 이른 줄의 대상 서버만 묶는다
+ * 열린 작성이 없고, 지금 정각이 가장 이른 대기 줄과 앞 테스트 수정 작성의 종료보다 늦을 때만. 대상 서버가 여럿이면 가장 이른 줄의 대상 서버만 묶는다.
+ * 대기열에 다시 넣은 줄(held 에 EXPECTED_CHANGED)이 있으면 그 줄만 묶는다
  */
 async function 묶기(서비스: number, 정각: Date, 부르기: 부르기함수): Promise<number | null> {
   if (시도한정각.get(서비스) === 정각.getTime()) return null;
@@ -122,9 +123,12 @@ async function 묶기(서비스: number, 정각: Date, 부르기: 부르기함�
       [서비스],
     )
   ).rows;
-  const 첫 = 모두[0];
+  // 앞 묶음이 기대 결과 변경 때문에 대기열에 다시 넣은 줄이 있으면 그 줄만 묶는다. 사람이 반영할 PR 이라 personMerge 를 실어 다시 나누지 않게 한다 ("테스트 수정 묶음" 2 · 6)
+  const 다시넣은 = 모두.filter((x) => x.held.includes('EXPECTED_CHANGED'));
+  const 고를 = 다시넣은.length > 0 ? 다시넣은 : 모두;
+  const 첫 = 고를[0];
   if (첫 === undefined) return null;
-  const 줄들 = 모두.filter((x) => x.env === 첫.env);
+  const 줄들 = 고를.filter((x) => x.env === 첫.env);
   // 한 애플리케이션의 대기 줄은 한 종류다 — 게임 자동 수정은 Issue Bunker 를 잇지 않은 프로젝트에만 선다
   const 게임 = 첫.issue_key === null;
   const 키들 = [...new Set(줄들.flatMap((x) => (x.issue_key === null ? [] : [x.issue_key])))];
@@ -165,6 +169,7 @@ async function 묶기(서비스: number, 정각: Date, 부르기: 부르기함�
       : {
           testFix: {
             issues: 이슈칸,
+            ...(다시넣은.length > 0 && { personMerge: true }),
             cases: 묶을.map((m) => {
               const prior = 앞글.get(m.줄.id);
               return { issueKey: m.줄.issue_key, runId: m.runId, tcId: m.줄.tc_id, env: m.줄.env, reqIds: 요구.get(m.줄.tc_id) ?? [], ...(prior === undefined ? {} : { prior }) };

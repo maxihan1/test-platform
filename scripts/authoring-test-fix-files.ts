@@ -164,6 +164,32 @@ export function 파일판정하기(o: {
   };
 }
 
+/**
+ * 기대 결과가 그대로인 파일을 먼저 반영하려고 사람이 반영할 파일을 PR 에서 뗀다 (도메인/BTS §3.12 "테스트 수정 묶음" 6 "먼저 반영" · 결정 31).
+ * 사람이 반영할 파일은 기대 결과가 변경된 파일, 맡은 케이스가 이번 기획서 변경 번호를 커버하는 파일, 기획서 변경 때문에 같이 다시 쓴 맡지 않은 파일이다.
+ * 뗀 파일은 복원하고 기획서도 업로드하지 않는다. 서버가 뗀 케이스의 줄을 대기열에 다시 넣고 다음 정각에 그 줄만 묶는다(personMerge).
+ * Issue Bunker 묶음만 나눈다. personMerge 묶음은 다시 나누지 않고, 남는 파일이 없거나 뗄 파일이 없으면 그대로다
+ */
+export function 먼저반영나누기(판정: 묶음판정, 고침: 테스트고침요청, 바뀐: readonly string[] | null): 묶음판정 {
+  if (고침.issues === undefined || 고침.personMerge === true) return 판정;
+  const 요구 = (t: string) => 고침.cases.find((x) => x.tcId === t)?.reqIds ?? [];
+  const 사람 = (f: 파일끝) => f.outcome === 'IN_PR' && (f.why === 'EXPECTED_CHANGED' || f.tcIds.some((t) => 요구(t).some((r) => 판정.기획서변경.includes(r))));
+  const 뗄 = 판정.files.filter(사람);
+  const 밖 = (바뀐 ?? []).filter((f) => !판정.복원.includes(f) && !판정.files.some((x) => x.path === f));
+  if (!판정.files.some((f) => f.outcome === 'IN_PR' && !사람(f)) || (뗄.length === 0 && 밖.length === 0)) return 판정;
+  const 뗀케이스 = new Set(뗄.flatMap((f) => f.tcIds));
+  return {
+    files: 판정.files.map((f) => (사람(f) ? { ...f, outcome: 'DROPPED', why: 'PRD_WAIT' } : f)),
+    cases: 판정.cases.map((c) => (뗀케이스.has(c.tcId) ? { tcId: c.tcId, outcome: 'NOT_FOUND', ...(c.note === undefined ? {} : { note: c.note }) } : c)),
+    든케이스: 판정.든케이스.filter((t) => !뗀케이스.has(t)),
+    근거없음: [],
+    복원: [...판정.복원, ...뗄.map((f) => f.path), ...밖],
+    기획서변경: [],
+    업로드제외: [],
+    확인할파일: [],
+  };
+}
+
 /** PR 본문 머리의 파일 판정 줄 — 뺀 파일과 까닭이 보이게 */
 export function 파일판정줄(판정: 묶음판정): string[] {
   const 볼파일 = 판정.확인할파일.length === 0 ? '' : ` 맡은 파일 밖에서 변경된 ${판정.확인할파일.join(' · ')} 가 이 번호로 다시 쓴 것이면 반영하기 전에 빼 주세요`;
@@ -200,17 +226,21 @@ export function 묶음마무리(o: {
   if (복원한.length > 0) console.log(`[테스트 고침] 마지막 보통 실행 뒤에 변경된 파일 ${복원한.length}건을 그 실행 때 내용으로 복원했다: ${복원한.join(' · ')}`);
   const 바뀐 = o.바뀐();
   const 맡은파일 = new Map<string, string[]>();
-  const 판정 = 파일판정하기({
-    ...o,
-    재기: (tcId) => {
-      const r = 고치기전후(o.기준목록글, o.트리, o.깃, tcId, o.프로시저들);
-      const 경로 = 케이스경로(o.기준목록글, tcId, o.프로시저들) ?? r.파일 ?? `tests/${o.폴더}/${tcId}.spec.ts`;
-      맡은파일.set(경로, 변경된케이스(r.앞, r.뒤));
-      return { ...r, 경로 };
-    },
+  const 판정 = 먼저반영나누기(
+    파일판정하기({
+      ...o,
+      재기: (tcId) => {
+        const r = 고치기전후(o.기준목록글, o.트리, o.깃, tcId, o.프로시저들);
+        const 경로 = 케이스경로(o.기준목록글, tcId, o.프로시저들) ?? r.파일 ?? `tests/${o.폴더}/${tcId}.spec.ts`;
+        맡은파일.set(경로, 변경된케이스(r.앞, r.뒤));
+        return { ...r, 경로 };
+      },
+      바뀐,
+      실행안됨: (경로) => 고친뒤안돌았나(o.결과폴더, o.트리, 경로),
+    }),
+    o.고침,
     바뀐,
-    실행안됨: (경로) => 고친뒤안돌았나(o.결과폴더, o.트리, 경로),
-  });
+  );
   if (판정.든케이스.length > 0) {
     const 기준에있나 = new Set(o.기준목록글.split('\0').map((x) => x.split('\t')[1]));
     for (const f of 판정.복원) {

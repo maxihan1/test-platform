@@ -16,7 +16,10 @@ async function db(): Promise<Pool> {
 export const 고칠곳없음 = '수정할 곳을 찾지 못했어요';
 export const 흔들림글 = '수정 전 실행에서 통과해 수정하지 않았어요. 흔들리는 테스트로 보여요';
 
-export type 케이스끝 = { 끝: 'IN_PR' } | { 끝: 'FLAKY' } | { 끝: 'FAILED'; 까닭: string };
+export const 먼저반영글 = '기대 결과를 변경하는 수정은 다음 정각에 기획서 변경과 함께 따로 PR 을 열어요. 그 PR 은 사람이 반영해요';
+
+/** QUEUED 는 기대 결과가 그대로인 파일을 먼저 반영하려고 PR 에서 뗀 케이스다(PRD_WAIT). 수정은 그 케이스의 수정 내용이다 */
+export type 케이스끝 = { 끝: 'IN_PR' } | { 끝: 'FLAKY' } | { 끝: 'FAILED'; 까닭: string } | { 끝: 'QUEUED'; 수정: string };
 
 /** 뺀 파일 케이스의 까닭 — 자식이 남긴 해 본 것을 뒤에 붙인다. 다음 묶음이 prior 로 이어받는다. 이전 에이전트는 note 에 까닭 글을 그대로 실어 그때는 까닭 글만이다 (도메인/BTS §3.12 "테스트 수정 묶음" 4) */
 const 제외까닭 = (글: string, 해본: string | undefined): string => (해본 === undefined || 해본 === '' || 해본 === 글 ? 글 : `${글} — ${해본}`.slice(0, 300));
@@ -36,11 +39,58 @@ export function 케이스끝들(결과: unknown): Map<string, 케이스끝> | nu
     else if (c.outcome === 'NOT_FOUND') 끝.set(c.tcId, { 끝: 'FAILED', 까닭: c.note === undefined || c.note === '' ? 고칠곳없음 : `${고칠곳없음} — ${c.note}` });
   }
   // 파일 판정이 이긴다 — 뺀 파일의 케이스는 에이전트가 NOT_FOUND 로도 싣지만 까닭은 파일 쪽이 정확하다
-  const 해본 = new Map((케이스 ?? []).map((c) => [c.tcId, c.note]));
+  const 해본 = new Map((케이스 ?? []).map((c) => [c.tcId, c]));
   for (const f of 파일.success ? 파일.data : []) {
-    if (f.outcome === 'DROPPED' && f.why !== undefined) for (const t of f.tcIds) if (끝.get(t)?.끝 !== 'FLAKY') 끝.set(t, { 끝: 'FAILED', 까닭: 제외까닭(까닭글[f.why], 해본.get(t)) });
+    if (f.outcome !== 'DROPPED' || f.why === undefined) continue;
+    for (const t of f.tcIds) {
+      const c = 해본.get(t);
+      if (끝.get(t)?.끝 !== 'FLAKY') 끝.set(t, f.why === 'PRD_WAIT' ? { 끝: 'QUEUED', 수정: (c?.fix ?? c?.note ?? '').trim() } : { 끝: 'FAILED', 까닭: 제외까닭(까닭글[f.why], c?.note) });
+    }
   }
   return 끝;
+}
+
+/**
+ * PRD_WAIT 를 실은 결과가 나눌 수 있는 묶음의 것인가 — Issue Bunker 묶음이고 personMerge 가 아닐 때만 쓴다. 게임 · 남은 Fail · personMerge 묶음이 실으면 틀린 결과다 (도메인/BTS §7 "테스트 수정 묶음")
+ */
+export function 먼저반영맞나(params: unknown, 값: unknown): boolean {
+  const files = (값 as { files?: unknown } | null)?.files;
+  if (!Array.isArray(files) || !files.some((f) => (f as { why?: unknown } | null)?.why === 'PRD_WAIT')) return true;
+  const 고침 = (params as { testFix?: { issues?: unknown; personMerge?: unknown } } | null)?.testFix;
+  return Array.isArray(고침?.issues) && 고침.issues.length > 0 && 고침.personMerge !== true;
+}
+
+/**
+ * PR 에서 뗀 케이스의 줄을 대기열에 다시 넣는다 — held 의 EXPECTED_CHANGED 가 다시 넣은 줄 표시이고 reason 이 앞 수정 내용이다. 요청 번호를 떼어 이번 묶음의 정리에 들지 않는다.
+ * 다음 정각 묶기가 그 줄만 묶고 personMerge 를 싣는다(testFixBatch.ts). 이슈에는 안내 댓글을 이번 줄이 생긴 뒤 한 번만 단다 (도메인/BTS §3.12 "테스트 수정 묶음" 6 "먼저 반영").
+ * 같은 이슈에 이번 묶음에서 PR 없이 끝난 줄(FAILED · FLAKY)이 있으면 반영 뒤 복원이 이슈를 사람에게 돌려주며 도는 줄을 그만둔다(아래 제외복원). 그때는 다시 넣지 않고 FAILED 로 끝내 그 복원 댓글에 같이 싣는다. 닫기 사유 이슈는 상태를 안 바꿔 그대로 다시 넣는다
+ */
+export async function 먼저반영대기(줄: { id: string; project_id: string; issue_key: string }, 수정: string, 뿌리번호: number): Promise<void> {
+  await 이슈잠그고(줄.project_id, 줄.issue_key, async (손) => {
+    const 끝난 = await 손.query<{ from: string | null }>(
+      `SELECT ${종류칸} FROM bts_test_fix f WHERE f.request_id = $1 AND f.project_id = $2 AND f.issue_key = $3 AND f.pr_url IS NULL AND f.state IN ('FAILED', 'FLAKY') LIMIT 1`,
+      [뿌리번호, 줄.project_id, 줄.issue_key],
+    );
+    if (끝난.rows.some((x) => !닫힌줄인가(x.from))) {
+      await 손.query(`UPDATE bts_test_fix SET state = 'FAILED', pr_url = NULL, reason = $2, updated_at = now() WHERE id = $1 AND state IN ('FIXING', 'WAIT_MERGE')`, [
+        줄.id,
+        제외까닭(까닭글.EXPECTED_CHANGED, 수정),
+      ]);
+      return;
+    }
+    const r = await 손.query<{ created_at: Date }>(
+      `UPDATE bts_test_fix SET state = 'QUEUED', pr_url = NULL, request_id = NULL, held = '{EXPECTED_CHANGED}', reason = $2, updated_at = now()
+        WHERE id = $1 AND state IN ('FIXING', 'WAIT_MERGE') RETURNING created_at`,
+      [줄.id, 수정 === '' ? null : 수정.slice(0, 300)],
+    );
+    const 생김 = r.rows[0]?.created_at;
+    if (생김 === undefined) return;
+    const 보냄 = await 손.query(
+      `SELECT 1 FROM bts_outbox WHERE project_id = $1 AND issue_key = $2 AND kind = 'COMMENT' AND payload->>'body' = $3 AND created_at >= $4`,
+      [줄.project_id, 줄.issue_key, 먼저반영글, 생김],
+    );
+    if ((보냄.rowCount ?? 0) === 0) await 줄넣기(손, 줄.project_id, 'COMMENT', 줄.issue_key, { body: 먼저반영글 });
+  });
 }
 
 /** 끝낸 줄의 복원 댓글 — [테스트 수정] 줄은 사람 확인 글, 닫기 사유 줄은 상태를 안 바꾸는 알림 글이다 */
