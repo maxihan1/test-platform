@@ -881,14 +881,19 @@ export interface FunQa실행 {
   replayOf: number | null;
   /** false 면 [측정]에서 실제 플레이까지를 끄고 건 측정 */
   play: boolean;
-  /** 혼자(1P) 클리어한 맵 수 · 그중 실제 플레이한 맵 수. 시뮬레이션 전 버전이면 null */
+  /** 혼자(1P) 클리어한 맵 수. 시뮬레이션 전 버전이면 null */
   cleared1P: number | null;
-  played: number | null;
+  /** 인원마다 리포트 칸 수와 그중 실제로 플레이한(clear · fail) 칸 수. 리포트가 없으면 빈 목록 */
+  playedByPlayers: { players: number; played: number; cells: number }[];
   /** 실패 · 중단 뒤 7일 안이고 아직 안 이어받은 측정 — [이어서 측정]으로 완료된 맵 결과를 다시 쓰고 남은 단계만 실행한다 */
   canResume: boolean;
   /** FAILED · STOPPED 이고 부른 사람이 삭제할 수 있다(작성 상세 canDiscard 와 같은 규칙) — [측정 기록]의 [삭제] */
   canDiscard: boolean;
 }
+
+/** 실제 플레이 칸의 PC 녹화 조각 — <video> 가 바로 읽는다. 녹화 번호는 서버가 리포트에서 읽고, Range 도 서버가 맞춘다 */
+export const funQa영상주소 = (service: string, 번호: number, 칸키: string, 조각: number): string =>
+  `/api/authoring/requests/${String(번호)}/funqa-video?service=${encodeURIComponent(service)}&cell=${encodeURIComponent(칸키)}&part=${String(조각)}`;
 
 /** 서버 `authoring/funQa.ts` 의 리포트 검사를 지난 값이다 — 모양의 정본은 거기다 */
 export interface FunQa응답 {

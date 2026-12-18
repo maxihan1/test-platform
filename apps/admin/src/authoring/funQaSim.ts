@@ -73,6 +73,11 @@ export interface 시뮬실제 {
   sec: number;
   /** 실패 · 못 한 이유. 클리어면 null */
   why: string | null;
+  /**
+   * Device VISION PC 녹화 번호와 그 녹화 시작부터 이 칸 시작 · 끝까지 초. 녹화는 3분 조각(video-1.mp4 …)이라 화면이 조각을 찾아 그 안의 초로 간다.
+   * to 는 마지막 조각이 끝난 때다. 부르기 사이에 게임이 일시정지된 채 녹화가 흘러 to - from 이 sec 보다 길다
+   */
+  video?: { session: string; from: number; to: number };
 }
 
 export interface 시뮬상세 {
@@ -94,6 +99,8 @@ const 점 = (v: unknown): boolean => Array.isArray(v) && v.length === 2 && v.eve
 const 목록 = (v: unknown, 끝: number): v is unknown[] => Array.isArray(v) && v.length <= 끝;
 const 비율 = (v: unknown): v is number => 수(v) && v >= 0 && v <= 1;
 const 긴글 = (v: unknown, 끝: number): v is string => typeof v === 'string' && v.length > 0 && v.length <= 끝;
+/** VISION 녹화 번호(hold-<uuid>) — 서버가 VISION 주소에 그대로 넣어 / · . 은 받지 않는다 */
+export const 녹화번호 = /^[A-Za-z0-9-]{1,80}$/;
 
 /** 맞으면 null, 틀리면 이유 한 줄. stages 의 key 목록을 받아 칸이 가리키는 stage 가 있는지 본다 */
 export function 시뮬검사(v: unknown, 칸키들: ReadonlySet<string>): string | null {
@@ -143,7 +150,7 @@ function 칸검사(c: Record<string, unknown>): string | null {
   if (!목록(c.loadouts, 상한.캐릭터) || !c.loadouts.every((l) => 객체(l) && 칸만(l, ['cat', 'name', 'ranks']) && 정수(l.cat) && 글(l.name) && 목록(l.ranks, 상한.순위) && l.ranks.every((r) => 객체(r) && 칸만(r, ['loadout', 'clear', 'rate', 'reached']) && 글(r.loadout) && typeof r.clear === 'boolean' && 수(r.rate) && 정수(r.reached)))) return 'loadouts 줄은 cat · name · ranks[{ loadout, clear, rate, reached }] 다';
   if (!(c.shared === null || (객체(c.shared) && 칸만(c.shared, ['clear', 'reached']) && typeof c.shared.clear === 'boolean' && 정수(c.shared.reached)))) return 'shared 는 { clear, reached } | null 이다';
   const a = c.actual;
-  if (a !== undefined && !(객체(a) && 칸만(a, ['result', 'reached', 'hp', 'sec', 'why']) && ['clear', 'fail', 'none'].includes(a.result as string) && 정수(a.reached) && 목록(a.hp, 상한.웨이브) && a.hp.every(수) && 수(a.sec) && a.sec >= 0 && (a.why === null || (typeof a.why === 'string' && a.why.length > 0 && a.why.length <= 상한.이유)))) return `actual 은 { result(clear|fail|none), reached, hp, sec(0 이상), why(~${상한.이유}자 | null) } 이다`;
+  if (a !== undefined && !(객체(a) && 칸만(a, ['result', 'reached', 'hp', 'sec', 'why', 'video']) && ['clear', 'fail', 'none'].includes(a.result as string) && 정수(a.reached) && 목록(a.hp, 상한.웨이브) && a.hp.every(수) && 수(a.sec) && a.sec >= 0 && (a.why === null || (typeof a.why === 'string' && a.why.length > 0 && a.why.length <= 상한.이유)) && (a.video === undefined || (객체(a.video) && 칸만(a.video, ['session', 'from', 'to']) && typeof a.video.session === 'string' && 녹화번호.test(a.video.session) && 수(a.video.from) && a.video.from >= 0 && 수(a.video.to) && a.video.to >= a.video.from)))) return `actual 은 { result(clear|fail|none), reached, hp, sec(0 이상), why(~${상한.이유}자 | null), video?({ session, from(0 이상), to(from 이상) }) } 이다`;
   const m = c.mc;
   // 진 회차는 한 웨이브에서만 지므로 웨이브별 패배 비율의 합은 진 비율(1 - wins / runs)을 넘지 않는다. 소수 오차만 봐준다
   if (m !== undefined && !(객체(m) && 칸만(m, ['runs', 'wins', 'waveLoss']) && 정수(m.runs) && m.runs >= 1 && 정수(m.wins) && m.wins <= m.runs && 목록(m.waveLoss, 상한.웨이브) && m.waveLoss.length === c.waves && m.waveLoss.every(비율) && m.waveLoss.reduce((a, x) => a + x, 0) <= 1 - m.wins / m.runs + 1e-9)) return `mc 는 { runs(1 이상 정수), wins(0 ~ runs), waveLoss(웨이브 수만큼 0~1 · 합은 진 비율 이하) } 이다`;

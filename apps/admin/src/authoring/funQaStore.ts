@@ -182,7 +182,7 @@ export async function 이름빌드번호(서비스: number, env: string, 이름:
   return r.rows[0] === undefined ? undefined : Number(r.rows[0].id);
 }
 
-/** [측정] 기록 한 줄 — 진행 중이면 stage 가 지금 단계다. 혼자(1P) 클리어 · 실제 플레이 수는 끝난 원래 측정만 센다(시뮬레이션 전 버전은 null) */
+/** [측정] 기록 한 줄 — 진행 중이면 stage 가 지금 단계다. 혼자(1P) 클리어 · 인원별 실제 플레이는 끝난 원래 측정만 센다(1P 클리어는 시뮬레이션 전 버전이면 null, 인원별은 빈 목록) */
 export interface 측정줄 {
   id: number;
   status: string;
@@ -200,22 +200,26 @@ export interface 측정줄 {
   /** 이어서 측정할 수 있나 — 실패 · 중단 뒤 7일 안이고 아직 안 이어받음(store.ts 이어받기되나 · #16824) */
   canResume: boolean;
   cleared1P: number | null;
-  played: number | null;
+  /** 인원마다 지금 리포트(덧붙인 것이 없으면 원래 리포트)의 칸 수와 그중 실제로 플레이한(clear · fail) 칸 수. sim 이 없는 리포트 · 끝난 원래 측정이 아닌 줄은 빈 목록이다 */
+  playedByPlayers: { players: number; played: number; cells: number }[];
 }
 
 /**
- * 측정 목록 — 최근 것부터 50개. played 는 cleared1P 가 센 칸(1P · stages cleared 1 이상)만 센다([리포트] 목록이 n/m 으로 보인다 · 2P 이상 칸과 클리어하지 못한 칸은 리포트 상세에서 본다).
+ * 측정 목록 — 최근 것부터 50개. playedByPlayers 는 sim 칸을 인원(stage 키의 @nP)마다 묶어 실제로 플레이한 칸을 센다([리포트] 목록이 1P 3/10 · 4P 10/10 으로 보인다).
+ * 시뮬이 클리어하지 못한 칸 · 실제로 진 칸도 플레이한 칸이다. 플레이하지 못한 칸(none)은 세지 않는다. 크기 상한으로 sim 을 뺀 리포트는 빈 목록이다.
  * 초안(DRAFT) · 폐기한 측정은 뺀다. 리포트만이면 끝난 원래 측정만 50개다([리포트] 목록 · 다시 플레이 · 실패가 자리를 먹지 않게).
- * ponytail: 목록 한 줄 집계라 칸 전체 n/m 은 아직 없다. 필요하면 응답에 칸 전체 집계 필드를 더한다
  */
 export async function 측정목록(서비스: number, 리포트만 = false): Promise<측정줄[]> {
   const r = await (await db()).query<{
     id: string; status: string; created_at: Date; finished_at: Date | null; build_no: string | null; params: Record<string, unknown>; requested_by_name: string; stage: string | null; error: string | null; resumable: boolean;
-    cleared1p: string | null; played: string | null;
+    cleared1p: string | null; by_players: { players: number; played: number; cells: number }[] | null;
   }>(
     `SELECT a.id, a.status, a.created_at, a.finished_at, a.build_no, a.params, a.requested_by_name, a.stage, a.error, ${이어받기되나('a')} AS resumable,
             CASE WHEN jsonb_typeof(x.rep->'stages') = 'array' THEN (SELECT count(*) FROM jsonb_array_elements(x.rep->'stages') s WHERE s->>'key' LIKE '%@1P' AND jsonb_typeof(s->'cleared') = 'number' AND (s->>'cleared')::numeric > 0) END AS cleared1p,
-            CASE WHEN jsonb_typeof(x.rep->'stages') <> 'array' OR x.rep IS NULL THEN NULL WHEN jsonb_typeof(x.rep->'sim'->'cells') = 'array' THEN (SELECT count(*) FROM jsonb_array_elements(x.rep->'sim'->'cells') c WHERE c->>'stage' LIKE '%@1P' AND c->'actual' IS NOT NULL AND c->'actual'->>'result' <> 'none' AND EXISTS (SELECT 1 FROM jsonb_array_elements(x.rep->'stages') s WHERE s->>'key' = c->>'stage' AND jsonb_typeof(s->'cleared') = 'number' AND (s->>'cleared')::numeric > 0)) ELSE 0 END AS played
+            CASE WHEN jsonb_typeof(x.rep->'sim'->'cells') = 'array' THEN (
+              SELECT jsonb_agg(jsonb_build_object('players', g.players, 'played', g.played, 'cells', g.cells) ORDER BY g.players)
+                FROM (SELECT substring(c->>'stage' from '@([1-9])P$')::int AS players, count(*) AS cells, count(*) FILTER (WHERE c->'actual'->>'result' IN ('clear', 'fail')) AS played
+                        FROM jsonb_array_elements(x.rep->'sim'->'cells') c WHERE c->>'stage' ~ '@[1-9]P$' GROUP BY 1) g) END AS by_players
        FROM authoring_request a
        LEFT JOIN LATERAL (SELECT COALESCE(${덧붙인리포트('a.id::text')}, a.result->'funQa') AS rep) x
               ON a.status = 'DONE' AND a.params ? 'maps' AND NOT (a.params ? 'replayOf')
@@ -241,7 +245,7 @@ export async function 측정목록(서비스: number, 리포트만 = false): Pro
     error: 줄.error,
     canResume: 줄.resumable,
     cleared1P: 줄.cleared1p === null ? null : Number(줄.cleared1p),
-    played: 줄.played === null ? null : Number(줄.played),
+    playedByPlayers: 줄.by_players ?? [],
   }));
 }
 

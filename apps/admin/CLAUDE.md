@@ -249,6 +249,7 @@
   - `XRX` (`execution/screenshotRoute-db.test.ts`)
   - `XFQ` · `XFQA` (`authoring/funQaRoutes.test.ts`)
   - `XFM` (`authoring/funQaMeasure.test.ts` · `xfm-맥`)
+  - `XFV` (`authoring/funQaVideo-db.test.ts`)
   - `XFB` (`authoring/funQaBuild-db.test.ts` · `xfb-agent`)
   - `XFN` (`authoring/funQaReference-db.test.ts` · `xfn-맥`)
   - `XFR` · `XFRW` (`reporting/qaReportFunQa-db.test.ts`)
