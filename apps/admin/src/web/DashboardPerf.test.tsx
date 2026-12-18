@@ -17,6 +17,20 @@ const 게임 = (pc: boolean) => ({
 const 그리기 = (pc: boolean) =>
   render(<성능칸 성능={{ load: null, pages: null, app: null, game: 게임(pc) }} 종류들={new Set(['GAME'])} 실패유형={null} />);
 
+describe('대시보드 부하 그래프', () => {
+  it('95% 응답시간 선은 점선이다 — 초당 요청 선과 같은 파랑 계열이라 색 대신 모양으로 구분한다', () => {
+    const load = {
+      runId: 9, serviceName: 'ZDA 결제', scenarioName: '상품 둘러보기', startedAt: '2026-10-05T01:00:00.000Z', verdict: 'PASS' as const,
+      peakVus: 50, maxTps: 50, p95Ms: 22, errorRate: 0, targets: { p95Ms: 2000, errorRate: 1 },
+      series: [{ sec: 0, vus: 10, rps: 20, p95Ms: 12 }, { sec: 1, vus: 50, rps: 50, p95Ms: 47 }],
+      hosts: null,
+    };
+    const { container } = render(<성능칸 성능={{ load, pages: null, app: null, game: null }} 종류들={new Set(['SCREEN'])} 실패유형={null} />);
+    const 선들 = [...container.querySelectorAll('svg path[fill="none"]')].map((p) => [p.getAttribute('stroke'), p.getAttribute('stroke-dasharray')]);
+    expect(선들).toEqual([['var(--blue-1)', null], ['var(--accent)', '6 4']]);
+  });
+});
+
 describe('대시보드 게임 성능 칸', () => {
   it('PC 게임은 배터리 온도 대신 스터터를 분당 횟수로 보인다', () => {
     그리기(true);
