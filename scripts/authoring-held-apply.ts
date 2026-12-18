@@ -156,6 +156,15 @@ export function 보류남은번호들(글: string, 남은Fail빼기 = false): (s
 
 export const 보류남음 = (글: string): boolean => 보류남은번호들(글).length > 0;
 
+/** held 가 달린 케이스마다 번호(못 읽으면 null)와 그 글. 글자가 아닌 held 는 빈 글이다 — 어떤 보류인지 몰라 실행 못 함으로 보지 않는다 */
+export const 보류글들 = (글: string): Map<string | null, string> =>
+  new Map(
+    명세들(읽기(글)).flatMap((명세): [string | null, string][] => {
+      const held = 속성(명세, 'held');
+      return held === undefined ? [] : [[번호글(명세), ts.isStringLiteralLike(held.initializer) ? held.initializer.text : '']];
+    }),
+  );
+
 export function 케이스tcId(글: string): string | null {
   const 명세 = 명세글(읽기(글));
   return 명세 === undefined ? null : 번호글(명세);

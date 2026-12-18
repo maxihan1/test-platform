@@ -190,7 +190,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       }
     })();
     // 미리 보기가 던져도 나머지 검사 결과는 찍는다 — 못 본 것은 경고로 남긴다
-    const 미리 = await 업로드막힘사유들({ 트리, 원장사본: 원장 === '없음' ? 원장 : resolve(트리, 원장), 접두사, 폴더, 바뀐: 바뀐 === null || '까닭' in 바뀐 ? null : 바뀐, 결과폴더: env.AUTHORING_GATE3_DIR || undefined, 테스트수정: env[테스트수정환경] === '1', 비밀번호들: 계정비밀번호, 피그마토큰: env.FIGMA_TOKEN, 팜토큰: env.PLATFORM_APPIUM_TOKEN }).catch((e: unknown) => ({ 막힘: [], 못봄: [`업로드 미리 보기가 실패해 업로드 막힘을 다 못 봤다 — ${e instanceof Error ? e.message : String(e)}`] }));
+    const 미리 = await 업로드막힘사유들({ 트리, 원장사본: 원장 === '없음' ? 원장 : resolve(트리, 원장), 접두사, 폴더, 바뀐: 바뀐 === null || '까닭' in 바뀐 ? null : 바뀐, 결과폴더: env.AUTHORING_GATE3_DIR || undefined, 테스트수정: env[테스트수정환경] === '1', 디바이스: env.PLATFORM_APPIUM_URL && env.PLATFORM_APP ? (env[게임자료환경] ? '게임' : '앱') : null, 비밀번호들: 계정비밀번호, 피그마토큰: env.FIGMA_TOKEN, 팜토큰: env.PLATFORM_APPIUM_TOKEN }).catch((e: unknown) => ({ 막힘: [], 못봄: [`업로드 미리 보기가 실패해 업로드 막힘을 다 못 봤다 — ${e instanceof Error ? e.message : String(e)}`] }));
     const 막는줄 = [...막는, ...미리.막힘];
     if (막는줄.length > 0) 결과들.unshift({ 이름: '업로드 막힘', ok: false, 막힘: true, 줄들: 막는줄 });
     if (미리.못봄.length > 0) 결과들.push({ 이름: '업로드 미리 보기', ok: true, 경고: true, 줄들: 미리.못봄 });

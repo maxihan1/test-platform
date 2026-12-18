@@ -25,7 +25,7 @@ function 차림(케이스수: number) {
   const 자료 = join(뿌리, 'data');
   for (const 폴더 of [join(트리, 'tests', 'x'), join(트리, 'docs', 'cases'), 결과폴더, 자료]) mkdirSync(폴더, { recursive: true });
   for (let i = 1; i <= 케이스수; i += 1) writeFileSync(join(트리, 'tests', 'x', `${번호(i)}.spec.ts`), 케이스(번호(i)));
-  const 재료: 미리보기재료 = { 트리, 원장사본: '없음', 접두사: 'X', 폴더: 'x', 바뀐: null, 결과폴더, 테스트수정: false, 비밀번호들: [], 피그마토큰: undefined, 팜토큰: undefined };
+  const 재료: 미리보기재료 = { 트리, 원장사본: '없음', 접두사: 'X', 폴더: 'x', 바뀐: null, 결과폴더, 테스트수정: false, 디바이스: null, 비밀번호들: [], 피그마토큰: undefined, 팜토큰: undefined };
   return { 트리, 결과폴더, 자료, 재료 };
 }
 
@@ -66,6 +66,21 @@ describe('업로드막힘사유들', () => {
     기록쓰기(안.결과폴더, 12, 2);
     expect((await 업로드막힘사유들(안.재료)).막힘).toEqual([]);
     expect(await 업로드막힘사유들(차림(12).재료)).toEqual({ 막힘: [], 못봄: [] });
+  });
+
+  it('디바이스 작성은 디바이스에서 한 번이라도 실행한 뒤에만 held 없이 안 돈 디바이스 케이스를 업로드와 같은 사유로 막는다', async () => {
+    const { 트리, 결과폴더, 재료 } = 차림(0);
+    for (const t of ['X-FN-001', 'X-FN-002']) writeFileSync(join(트리, 'tests', 'x', `${t}.spec.ts`), 케이스(t, "  platforms: ['android'],\n"));
+    const 디바이스재료 = { ...재료, 디바이스: '앱' as const, 바뀐: ['tests/x/X-FN-001.spec.ts', 'tests/x/X-FN-002.spec.ts'] };
+    expect((await 업로드막힘사유들(디바이스재료)).막힘).toEqual([]);
+
+    writeFileSync(join(결과폴더, 'gate3-app-차수.jsonl'), JSON.stringify({ 번: 1, 시작: 1, 대상: {} }));
+    const suites = [{ file: 'x/X-FN-001.spec.ts', specs: [{ tests: [{ projectName: 'android', status: 'expected', results: [{ duration: 5 }] }] }] }];
+    writeFileSync(join(결과폴더, 'gate3-app-1.json'), JSON.stringify({ config: { workers: 1 }, stats: { startTime: '2999-01-01T00:00:00.000Z' }, suites }));
+    const { 막힘 } = await 업로드막힘사유들(디바이스재료);
+    expect(막힘).toHaveLength(1);
+    expect(막힘[0]).toMatch(/^held 없이 디바이스에서 실행하지 못한 앱 케이스가 1건 남았다\..* x\/X-FN-002\.spec\.ts 이다$/);
+    expect((await 업로드막힘사유들({ ...디바이스재료, 디바이스: null })).막힘).toEqual([]);
   });
 
   it('원장 요구가 남았는데 케이스 파일이 0건이면 케이스 0건으로 막는다', async () => {

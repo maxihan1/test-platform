@@ -11,17 +11,19 @@ import { 다름읽기, 다름파일, 맞대기다름적기 } from './authoring-a
 import { 사라진문구말 } from './authoring-vanishing.js';
 import { Fail찾기, 가이드접두사, 이유말, 준비명령꼴 } from './authoring-fail-why.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
+import { 닿은판정, 디바이스나누기 } from './authoring-device-runs.js';
+import { 보류글들 } from './authoring-held-apply.js';
 import { 게임자료환경 } from './authoring-check-game.js';
 import { 폰이름 } from './authoring-phone-farm.js';
-import { type 판정, 기록자리, 기록종류, 초록유지말, 판정말들, 폰고르기, 표본말 } from './authoring-phone-split.js';
+import { type 판정, 기록자리, 기록종류, 초록유지말, 판정말들, 표본말 } from './authoring-phone-split.js';
 import { Fail기록말, 나누기사건줄, 늦은판, 시작상태없음말 } from './authoring-run3-plan.js';
 import { 검증실패안내, 같은오류안내, 실패빨강, 최종멈춘고르기 } from './authoring-run3-stop.js';
-import { type 케이스판정, type 판정줄, 끊긴프로시저들, 막힌꼬리, 막힘말, 못읽음장면말, 케이스세기, 케이스줄들 } from './authoring-proc-run.js';
+import { type 케이스판정, type 판정줄, 끊긴프로시저들, 막힌꼬리, 막힘말, 못읽음장면말, 케이스줄들 } from './authoring-proc-run.js';
 import { 도우미다시쓰기말 } from './authoring-helper-rewrite.js';
 import { type 멈춘케이스, 끝남은것들, 끝머리, 남은Fail안내, 멈춘오류말, 멈춘이름, 반복말, 빨강줄읽기, 상한뒤수정것들, 제외Fail수, 준비붙이기, 준비실패말, 최종상한멈춘것들, 최종확인상한 } from './authoring-proc-rerun.js';
 import { 전제칸들 } from './authoring-check-match.js';
 import { 차수거르기, 차수상한, 차수읽기, 차수표시, 회귀들, 회귀말 } from './authoring-rounds.js';
-import { type 폰갈래, 패드자리이름, 폰판정들, 윈도우값들 } from './authoring-run3-env.js';
+import { type 폰갈래, 패드자리이름, 폰판정들 } from './authoring-run3-env.js';
 import { 갈래들, 멈춘것읽기, 보류번호들, 파일글, 폰기록 } from './authoring-run3-phone-base.js';
 import { type 돈묶음, 묶음돌리기 } from './authoring-run3-phone-batch.js';
 import { type 폰계획됨, 폰계획, 폰확인 } from './authoring-run3-phone-prep.js';
@@ -40,10 +42,8 @@ const 멈춘목록 = (멈춘: readonly 멈춘케이스[]) => `${멈춘.slice(0, 
  */
 export function 폰끝검사(결과폴더: string, 트리: string, 폴더: string, 바뀐: readonly string[], 갈래: 폰갈래 = '게임', 테스트수정 = false): string[] {
   try {
-    const 기록 = 폰기록(결과폴더, 갈래);
+    const { 기록, 대상, 뺀기존, 초록유지, 셈, 줄들 } = 닿은판정(결과폴더, 트리, 폴더, 바뀐, 갈래);
     const 판들 = 기록.판들;
-    const { 대상, 뺀기존, 초록유지 } = 폰고르기(트리, 폴더, 바뀐, 판들, 결과폴더, 갈래 === '게임');
-    const 셈 = 케이스세기((f) => 파일글(트리, f));
     const 프로시저인가 = (f: string) => 셈.목록(f) !== null;
     const 못끝냄 = 끊긴프로시저들(대상, 판들, 기록.끊김, 프로시저인가).못끝냄;
     const { 멈춘, 다름, 멈춤 } = 멈춘것읽기(결과폴더, 갈래들[갈래].기록, 대상, 트리, 판들, 셈.목록);
@@ -51,17 +51,21 @@ export function 폰끝검사(결과폴더: string, 트리: string, 폴더: strin
     const 끝안돈 = 테스트수정 ? [] : 끝남은것들(대상, 판들, 갈래들[갈래].기록, 프로시저인가, 못끝냄, 멈춤);
     const 상한뒤 = 테스트수정 ? [] : 상한뒤수정것들(대상, 판들, 갈래들[갈래].기록, 프로시저인가, 못끝냄, 멈춤);
     // 케이스로 센다 — 프로시저는 케이스마다 한 줄이고, 앞 케이스에 막힌 케이스는 폰에서 안 돈 쪽에 든다 (작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기」)
-    const 판정들 = 케이스줄들(폰판정들(대상, 판들, [], [1], (f) => 윈도우값들(파일글(트리, f)), 셈.목록, (f) => 보류번호들(트리, f)));
+    const 판정들 = 케이스줄들(줄들);
     const 모음 = (...상태들: 케이스판정['상태'][]) => 판정들.filter(([, p]) => 상태들.includes(p.상태));
     // 파일 이름은 10개까지 — #15744 는 407개를 한 줄에 늘어놓아 그 줄이 PR 머리에 묻혔다
     const 목록 = (것들: [string, 케이스판정][], 꼬리: (p: 케이스판정) => string) => [...것들.slice(0, 10).map(([f, p]) => f + 꼬리(p)), ...(것들.length > 10 ? [`외 ${것들.length - 10}개`] : [])].join(' · ');
     const 줄 = (말: string, 것들: [string, 케이스판정][], 꼬리 = (_: 케이스판정) => '') => (것들.length === 0 ? [] : [`⚠️ ${말} ${갈래} 케이스 ${것들.length}개 — ${목록(것들, 꼬리)}`]);
     const 안돈 = 모음('안돎', '막힘');
+    // 실행하지 못해 held 를 단 케이스는 안 돈 줄에서 빼 따로 알린다 — 받아들임 기준(authoring-accept)이 거절하지 않는 대신 반영을 막는다
+    const 실행못함 = new Set(디바이스나누기(갈래, 줄들, (f) => 보류글들(파일글(트리, f))).실행못함);
+    const 안돈줄 = 안돈.filter(([f]) => !실행못함.has(f));
     const 최종멈춘 = 최종멈춘고르기(최종상한멈춘것들(대상, 판들, 갈래들[갈래].기록, 셈.목록, (f) => 보류번호들(트리, f)), new Set(모음('빨강').map(([이름]) => 이름)), 멈춘, 다름);
     const 프로시저수 = [...Object.keys(대상), ...뺀기존].filter((f) => 셈.목록(f) !== null).length;
     return [
       // 폰에서 안 돈 수는 굵게 맨 앞에 — 이 케이스들은 정식 실행에서 처음 돈다 (도메인/작성 §3.6 「앱 화면」 끝 검사)
-      ...(안돈.length === 0 ? [] : [`**⚠️ 폰에서 돌려 보지 않은 ${갈래} 케이스 ${안돈.length}개 / 이번에 닿은 ${판정들.length + 셈.수(뺀기존)}개${프로시저수 > 0 ? `(프로시저 ${프로시저수}개)` : ''}** — 정식 실행에서 처음 돈다 · ${목록(안돈, 막힌꼬리)}`]),
+      ...(안돈줄.length === 0 ? [] : [`**⚠️ 폰에서 돌려 보지 않은 ${갈래} 케이스 ${안돈줄.length}개 / 이번에 닿은 ${판정들.length + 셈.수(뺀기존)}개${프로시저수 > 0 ? `(프로시저 ${프로시저수}개)` : ''}** — 정식 실행에서 처음 돈다 · ${목록(안돈줄, 막힌꼬리)}`]),
+      ...(실행못함.size === 0 ? [] : [`⚠️ 디바이스에서 실행하지 못해 held 를 단 ${갈래} 케이스 ${실행못함.size}건. 반영을 막으니 사람이 케이스마다 [다음에 작성] · [제외]를 선택한다 · ${목록([...실행못함].map((f): [string, 케이스판정] => [f, { 상태: '안돎' }]), () => '')}`]),
       ...줄('앞 케이스에 막혀 폰에서 못 돌려 본', 모음('막힘'), 막힌꼬리),
       ...(끝안돈.length === 0 ? [] : [`⚠️ 최종 확인(정식 실행 순서로 처음부터)을 안 한 ${갈래} 프로시저 ${끝안돈.length}개 — 가운데부터 돌며 고친 것이 앞 케이스와 같이 돌아도 맞는지 못 봤다 · ${목록(끝안돈.map((f): [string, 케이스판정] => [f, { 상태: '안돎' }]), () => '')}`]),
       ...(상한뒤.length === 0 ? [] : [`⚠️ 최종 확인을 ${최종확인상한}번 한 뒤에 수정해 정식 실행 순서로 다시 확인하지 않은 ${갈래} 프로시저 ${상한뒤.length}개 — 상한이라 다시 하지 않았다 · ${목록(상한뒤.map((f): [string, 케이스판정] => [f, { 상태: '안돎' }]), () => '')}`]),

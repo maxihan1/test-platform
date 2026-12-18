@@ -85,6 +85,7 @@ describe("실행 명령의 준비 요청", () => {
     expect(줄들[0]).toBe("준비 실패 — HTTP 500 · 시드 실패");
     expect(줄들[1]).toContain("케이스를 수정하지 않는다");
     expect(줄들[5]).toContain('결과 요약에 "준비 실패로 실행 못 함"');
+    expect(줄들[5]).toContain('held("보류 — 실행 못 함(테스트 데이터 준비 실패)")');
     expect(실패수읽기(자리)).toBe(3);
     const 쥠 = await 실행전준비(
       env,

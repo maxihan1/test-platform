@@ -10,6 +10,7 @@ import type { 영역줄 } from './authoring-areas.js';
 import { 비밀섞였나, 푸시거부사유 } from './authoring-chain.js';
 import { 케이스문장들읽기 } from './authoring-check-match.js';
 import { 모양보기 } from './authoring-child.js';
+import { 디바이스실행셈 } from './authoring-device-runs.js';
 import { 파일거부사유 } from './authoring-copy.js';
 import { 얼린설계읽기 } from './authoring-design-ai.js';
 import type { 원장 } from './authoring-ledger.js';
@@ -17,6 +18,8 @@ import { type 기준결정, tcId들 } from './authoring-ledger-check.js';
 import { 케이스글들 } from './authoring-ledger-io.js';
 import { tcId별글, 원장판정, 케이스없음사유 } from './authoring-ledger-verdict.js';
 import { 가림표케이스 } from './authoring-reverse.js';
+import { 차수읽기 } from './authoring-rounds.js';
+import type { 폰갈래 } from './authoring-run3-env.js';
 import type { 칸재료 } from './authoring-slots.js';
 import { 돌려보기읽기 } from './authoring-trials.js';
 import { 영역올리기판정 } from './authoring-upload-design.js';
@@ -46,7 +49,7 @@ export const 업로드거절자리: readonly (readonly [사유: string, 빠른�
   ['영역 이름 · 영역 목록 상한', '봄. 영역올리기판정'],
   ['바뀐 파일 목록을 못 읽음(git diff)', '안 봄. 서버 git 문제다'],
   ['보류 스캔 실패 · 작성 AI 프로세스를 못 거둠', '안 봄. 서버가 케이스를 실행해 읽는 일이다. 스캔을 깨는 케이스 코드는 타입 검사 · 케이스 형식 검사가 본다'],
-  ['받아들임 기준(깨짐 · 막힘이 많음)', '봄. 받아들임거부사유. 테스트 수정 묶음은 PR 에서 뺄 케이스가 작성 AI 가 끝난 뒤 정해져 안 본다. held 는 케이스 글의 글자 값만 읽는다(업로드는 케이스를 실행해 읽는다)'],
+  ['받아들임 기준(깨짐 · 막힘이 많음 · 디바이스 실행 0건 · held 없이 안 돈 디바이스 케이스)', '봄. 받아들임거부사유. 테스트 수정 묶음은 PR 에서 뺄 케이스가 작성 AI 가 끝난 뒤 정해져 안 본다. held 는 케이스 글의 글자 값만 읽는다(업로드는 케이스를 실행해 읽는다). 디바이스 기준은 디바이스 차수 기록이 생긴 뒤에만 본다. 디바이스에서 실행하기 전에는 작성 중이라 늘 걸린다'],
   ['피그마 · Device VISION 토큰 섞임', '봄. 환경의 FIGMA_TOKEN · PLATFORM_APPIUM_TOKEN 을 바뀐 파일에서 찾는다. 서버가 작성 중에 따로 준 Device VISION 토큰과 PR 본문(결과 요약)은 못 본다'],
   ['차이 파일(out/diffs.json)이 링크 · 너무 큼', '봄. 산출물읽기'],
   ['케이스에 가림표가 남음', '봄. 가림표케이스'],
@@ -103,6 +106,8 @@ export interface 미리보기재료 {
   결과폴더: string | undefined;
   /** 테스트 수정 묶음(AUTHORING_TEST_FIX) — PR 에서 뺄 케이스를 몰라 받아들임 기준을 안 본다 */
   테스트수정: boolean;
+  /** 디바이스를 쓰는 작성의 디바이스 종류(Device VISION 이 붙어 PLATFORM_APPIUM_URL · PLATFORM_APP 이 있다). null 이면 디바이스 기준을 안 본다 */
+  디바이스: 폰갈래 | null;
   비밀번호들: readonly string[];
   피그마토큰: string | undefined;
   팜토큰: string | undefined;
@@ -146,7 +151,9 @@ export async function 업로드막힘사유들(재료: 미리보기재료): Prom
     else {
       const 보류 = 글들.flatMap(케이스문장들읽기).filter((c) => (c.held ?? '').trim() !== '').map((c) => c.tcId);
       // 자식 출력은 아직 없다. 결과 요약에 3번 돌려 보기 EXIT=0 이라 적었는데 돈 케이스가 0건인 거절은 요약을 쓴 뒤라 못 본다
-      더(받아들임거부사유(시도, '', tcId들(글들), 세지않을보류(보류, 연차수(재료.결과폴더))));
+      // 디바이스 기준은 그 종류의 차수 기록이 생긴 뒤에만 본다 — 디바이스에서 실행하기 전에 보면 작성 중인 케이스가 늘 걸려 마지막 검사가 매번 실패한다
+      const 디바이스 = 재료.디바이스 !== null && 재료.바뀐 !== null && 차수읽기(재료.결과폴더, `gate3-${재료.디바이스 === '게임' ? 'game' : 'app'}`).length > 0 ? 디바이스실행셈(재료.결과폴더, 트리, 폴더, 재료.바뀐, 재료.디바이스) : null;
+      더(받아들임거부사유(시도, '', tcId들(글들), 세지않을보류(보류, 연차수(재료.결과폴더)), 디바이스));
     }
   }
 

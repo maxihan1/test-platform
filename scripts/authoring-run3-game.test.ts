@@ -204,6 +204,15 @@ describe('폰끝검사 · 끝검사줄들 — 게임 · 앱 케이스는 웹 경
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-003.spec.ts'], '앱')).toEqual([]);
   });
 
+  it('실행하지 못해 held 를 단 케이스는 안 돈 줄 대신 따로 알린다 (계획 3번)', () => {
+    const { 트리, 결과폴더 } = 트리만들기();
+    writeFileSync(join(트리, 'tests', 'g', 'G-FN-003.spec.ts'), `defineCase({\n  tcId: 'G-FN-003',\n  platforms: ['android'],\n  held: '보류 — 실행 못 함(디바이스를 할당하지 못함)',\n}, async ({ game }) => { await game.click('Start'); });`);
+    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-003.spec.ts'])).toEqual([
+      '**⚠️ 폰에서 돌려 보지 않은 게임 케이스 1개 / 이번에 닿은 2개** — 정식 실행에서 처음 돈다 · g/G-FN-001.spec.ts',
+      '⚠️ 디바이스에서 실행하지 못해 held 를 단 게임 케이스 1건. 반영을 막으니 사람이 케이스마다 [다음에 작성] · [제외]를 선택한다 · g/G-FN-003.spec.ts',
+    ]);
+  });
+
   it('내용이 그대로면 수정 시각만 올라도(sed -i · touch) 초록이던 케이스를 다시 안 보고, 내용을 바꾸면 다시 본다', () => {
     const { 트리, 결과폴더 } = 트리만들기();
     const 자리 = join(트리, 'tests', 'g', 'G-FN-001.spec.ts');
