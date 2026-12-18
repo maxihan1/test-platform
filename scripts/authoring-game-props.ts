@@ -8,7 +8,7 @@ import { Game, type Link } from 'control-cli';
 
 import { 환경비밀번호들 } from './authoring-accounts.js';
 import { 게임자료환경 } from './authoring-check-game.js';
-import { type 묶음읽음, type 종류표, 값파일있나, 값파일쓰기, 넘겨본값다시읽을까, 장면별종류, 종류, 목록읽기, 묶음읽기, 묶음타입, 종류표읽기, 펼침판 } from './authoring-game-bundles.js';
+import { type 묶음읽음, type 종류표, 값파일있나, 값파일쓰기, 객체값, 넘겨본값다시읽을까, 장면별종류, 종류, 칸펼쳐읽기, 목록읽기, 묶음읽기, 묶음타입, 종류표읽기, 펼침판 } from './authoring-game-bundles.js';
 import { 값파일기록들 } from './authoring-learn-check.js';
 import { 진행만덧 } from './authoring-game-cheat-mark.js';
 import { 만든길 } from './authoring-game-made-path.js';
@@ -124,7 +124,7 @@ export interface 펼침 {
 
 /**
  * 오브젝트 하나를 펼친다 — 판 돌리기도 판 도중 새로 나온 것에 부른다. 이름은 자기 컴포넌트를 가리키는 칸을 거르는 데 쓴다.
- * 표(game-types.txt)가 있으면 묶음 칸도 칸 이름으로 한 번 더 읽는다
+ * 표(game-types.txt)가 있으면 묶음 칸도 칸 이름으로 한 번 더 읽는다. 표가 없는 빌드(IL2CPP)는 members 칸 경로로 묶음 · 목록 원소 안을 펼친다
  */
 export async function 펼쳐읽기(game: Game, 주소: string, 이름 = 주소.split('/').pop()!.replace(/\[\d+\]$/, ''), 표: 종류표 = new Map(), 그침인가?: (e: unknown) => boolean): Promise<펼침> {
   const 컴포넌트 = await game.components(주소);
@@ -151,8 +151,9 @@ export async function 펼쳐읽기(game: Game, 주소: string, 이름 = 주소.s
       }
       const 타입 = 네트워크값(f) || f.value === null || 목록꼴.test(f.type) ? null : 묶음타입(f.type, f.value, 표);
       const m = typeof f.value === 'string' ? 묶음값.exec(f.value) : null;
-      if (타입 === null || m === null || m[1] === 이름) continue;
-      await 묶음읽기(game, 주소, `${c.name}.${f.name}`, 타입, 표, 1, 묶음, 그침인가);
+      if (m?.[1] === 이름) continue;
+      if (타입 !== null && m !== null) await 묶음읽기(game, 주소, `${c.name}.${f.name}`, 타입, 표, 1, 묶음, 그침인가);
+      else if (표.size === 0 && !네트워크값(f) && !목록꼴.test(f.type) && 객체값(f.type, f.value)) await 칸펼쳐읽기(game, 주소, `${c.name}.${f.name}`, 1, 묶음, 그침인가);
     }
   }
   for (const [열쇠, v] of 묶음.값) 읽은.set(열쇠, v);

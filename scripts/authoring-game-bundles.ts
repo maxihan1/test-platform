@@ -1,4 +1,4 @@
-// 데이터 묶음 칸 읽기와 종류별 값 파일 — 오브젝트의 묶음 칸(예 MonsterAI.TypeData)을 game-types.txt 의 칸 이름으로 get 점 경로로 읽는다 (게임 정보 먼저 쌓기)
+// 데이터 묶음 칸 읽기와 종류별 값 파일 — 오브젝트의 묶음 칸(예 MonsterAI.TypeData)을 game-types.txt 의 칸 이름으로 get 점 경로로 읽는다. 이름표가 없는 빌드(IL2CPP)는 members 칸 경로로 펼친다 (게임 정보 먼저 쌓기)
 // 값 파일 `game-props/<종류>.json` 은 실행 중 읽은 값만 담는다. 빌드 데이터(game-build-data.json)는 전략 계산용이라 여기 섞지 않는다
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import type { Game } from 'control-cli';
 
 import { 게임자리 } from './authoring-game.js';
-import { 이름만 } from './authoring-game-watch-report.js';
+import { Unity패키지, 이름만 } from './authoring-game-watch-report.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
 export interface 칸정보 {
@@ -73,6 +73,8 @@ export interface 묶음읽음 {
   읽은수?: number;
   /** 지금 목록 안을 읽는 중인가(겹친 수) */
   목록안?: number;
+  /** members 칸 펼치기를 SDK 가 못 한다고 답했다 — 이 펼치기에서는 더 부르지 않는다 */
+  옛SDK?: boolean;
 }
 
 const 새결과 = (): 묶음읽음 => ({ 값: new Map(), 목록칸: [], 못읽음: [], 읽은수: 0, 목록안: 0 });
@@ -83,7 +85,7 @@ export const 원소거절글 = '원소 [i] 를 못 읽음';
 /** 옛 SDK 가 `[i]` 를 거절하는 글 — control_cli 「<경로> 에 <조각> 칸이 없습니다」 */
 const 옛SDK = /칸이 없/;
 
-async function 하나읽기(game: Pick<Game, 'get'>, 주소: string, 칸: string, 결과: 묶음읽음): Promise<unknown> {
+async function 하나읽기(game: Pick<Game, 'get' | 'members'>, 주소: string, 칸: string, 결과: 묶음읽음): Promise<unknown> {
   if ((결과.목록안 ?? 0) > 0) 결과.읽은수 = (결과.읽은수 ?? 0) + 1;
   return game.get(주소, 칸);
 }
@@ -92,7 +94,7 @@ async function 하나읽기(game: Pick<Game, 'get'>, 주소: string, 칸: string
  * 목록 칸 하나 — 길이(.Count · 배열은 .Length)를 읽고 원소마다 `[i]` 로 내려가 값을 남긴다. 원소가 표에 있는 묶음이면 그 칸까지 읽는다(깊이는 원소의 깊이).
  * 옛 SDK(Cats Go 빌드 59 등)는 `[i]` 를 「칸이 없습니다」로 거절한다 — 그때는 이름과 까닭만 남긴다. 그침은 다시 던진다
  */
-export async function 목록읽기(game: Pick<Game, 'get'>, 주소: string, 경로: string, 표: 종류표, 깊이 = 1, 결과: 묶음읽음 = 새결과(), 그침인가?: (e: unknown) => boolean): Promise<묶음읽음> {
+export async function 목록읽기(game: Pick<Game, 'get' | 'members'>, 주소: string, 경로: string, 표: 종류표, 깊이 = 1, 결과: 묶음읽음 = 새결과(), 그침인가?: (e: unknown) => boolean): Promise<묶음읽음> {
   결과.목록안 = (결과.목록안 ?? 0) + 1;
   try {
     await 목록안읽기(game, 주소, 경로, 표, 깊이, 결과, 그침인가);
@@ -102,7 +104,7 @@ export async function 목록읽기(game: Pick<Game, 'get'>, 주소: string, 경�
   return 결과;
 }
 
-async function 목록안읽기(game: Pick<Game, 'get'>, 주소: string, 경로: string, 표: 종류표, 깊이: number, 결과: 묶음읽음, 그침인가?: (e: unknown) => boolean): Promise<void> {
+async function 목록안읽기(game: Pick<Game, 'get' | 'members'>, 주소: string, 경로: string, 표: 종류표, 깊이: number, 결과: 묶음읽음, 그침인가?: (e: unknown) => boolean): Promise<void> {
   const 해본다 = async (칸: string): Promise<{ v: unknown } | { 왜: string }> => {
     try {
       return { v: await 하나읽기(game, 주소, 칸, 결과) };
@@ -145,9 +147,42 @@ async function 목록안읽기(game: Pick<Game, 'get'>, 주소: string, 경로: 
     // 데이터 묶음(game-types.txt 는 게임 오브젝트에 안 붙은 묶음만 담는다)을 가리키는 원소만 따라간다 — 다른 장면 오브젝트의 살아 있는 값은 안 읽는다
     const 타입 = 묶음타입('', r.v, 표);
     if (타입 !== null && 깊이 <= 깊이상한) await 묶음읽기(game, 주소, 원소, 타입, 표, 깊이, 결과, 그침인가);
+    else if (표.size === 0 && 깊이 <= 깊이상한 && 객체값('', r.v)) await 칸펼쳐읽기(game, 주소, 원소, 깊이, 결과, 그침인가);
   }
   if (다읽음(결과)) 결과.목록칸.push(상한글(경로));
   else if (길이 > n) 결과.목록칸.push(`${경로} — ${길이}개 중 ${n}개만`);
+}
+
+/** 이름표 없이 따라갈 객체 값 — 엔진 밖 오브젝트(ScriptableObject 등)의 `이름 (네임스페이스.타입)` 이나 일반 클래스 · 구조체의 기본 글 `네임스페이스.타입`. 엔진 · .NET 타입은 안 따라간다 */
+export function 객체값(선언타입: string, 값: unknown): boolean {
+  const 글 = typeof 값 === 'string' ? 값 : '';
+  const 클래스 = /^[A-Za-z_]\w*(?:[.+][A-Za-z_]\w*)+$/.test(글) && (선언타입 === '' || [`.${짧은(선언타입)}`, `+${짧은(선언타입)}`].some((x) => 글.endsWith(x)));
+  const 타입 = /^.* \(([^()]+)\)$/s.exec(글)?.[1] ?? (클래스 ? 글 : '');
+  return 타입 !== '' && !Unity패키지.test(타입) && !타입.startsWith('System.');
+}
+
+/** 이름표(game-types.txt)가 없는 빌드(IL2CPP)의 묶음 칸 — `members <주소> <경로>`(caps nested · Unity SDK 0.14.0 · Godot SDK 0.2.0)가 준 값 칸은 담고, 객체 칸은 깊이 상한까지 한 번 더, 번호 목록 칸은 목록읽기 로 원소까지 간다. 옛 SDK 면 이유만 목록칸에 남기고 이 펼치기에서는 더 안 부른다. 목록 안 읽기 상한에 닿았으면 목록읽기 가 표시를 남긴다 */
+export async function 칸펼쳐읽기(game: Pick<Game, 'get' | 'members'>, 주소: string, 경로: string, 깊이 = 1, 결과: 묶음읽음 = 새결과(), 그침인가?: (e: unknown) => boolean): Promise<묶음읽음> {
+  if (결과.옛SDK === true || 다읽음(결과)) return 결과;
+  let r: Awaited<ReturnType<Game['members']>>;
+  try {
+    if ((결과.목록안 ?? 0) > 0) 결과.읽은수 = (결과.읽은수 ?? 0) + 1;
+    r = await game.members(주소, 경로);
+  } catch (e) {
+    if (그침인가?.(e) === true) throw e;
+    const 왜 = e instanceof Error ? e.message : String(e);
+    결과.옛SDK = /칸 펼치기|SDK .*올립니다/.test(왜);
+    (결과.옛SDK ? 결과.목록칸 : 결과.못읽음).push(결과.옛SDK ? `${경로} — ${왜}` : 경로);
+    return 결과;
+  }
+  for (const f of [...r.fields, ...r.properties].filter((x) => x.static !== true).slice(0, 칸상한)) {
+    const 하위 = `${경로}.${f.name}`;
+    if (번호목록타입.test(f.type) && 깊이 < 깊이상한) await 목록읽기(game, 주소, 하위, new Map(), 깊이 + 1, 결과, 그침인가);
+    else if (목록타입.test(f.type)) 결과.목록칸.push(하위);
+    else if (객체값(f.type, f.value)) await (깊이 < 깊이상한 ? 칸펼쳐읽기(game, 주소, 하위, 깊이 + 1, 결과, 그침인가) : null);
+    else if (f.value !== undefined && f.value !== null) 결과.값.set(하위, f.value);
+  }
+  return 결과;
 }
 
 /**
@@ -155,7 +190,7 @@ async function 목록안읽기(game: Pick<Game, 'get'>, 주소: string, 경로: 
  * 하위 칸이 또 표에 있는 묶음이면 한 단계 더 따라간다(최대 두 단계). 목록은 목록읽기 로 원소까지 내려간다(깊이가 남았을 때만).
  * 그침인가 가 참인 오류(판이 끝나 세기를 그쳤다)는 칸 하나의 실패로 삼키지 않고 다시 던진다 — 반쯤 읽은 값이 값 파일로 굳지 않게
  */
-export async function 묶음읽기(game: Pick<Game, 'get'>, 주소: string, 경로: string, 타입: string, 표: 종류표, 깊이 = 1, 결과: 묶음읽음 = 새결과(), 그침인가?: (e: unknown) => boolean): Promise<묶음읽음> {
+export async function 묶음읽기(game: Pick<Game, 'get' | 'members'>, 주소: string, 경로: string, 타입: string, 표: 종류표, 깊이 = 1, 결과: 묶음읽음 = 새결과(), 그침인가?: (e: unknown) => boolean): Promise<묶음읽음> {
   for (const { 칸, 타입: 칸타입 } of (표.get(타입) ?? []).slice(0, 칸상한)) {
     if (다읽음(결과)) {
       결과.목록칸.push(상한글(경로));
