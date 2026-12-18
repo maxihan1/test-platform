@@ -244,6 +244,34 @@ describe('옮기기판', () => {
     expect('error' in r ? null : r.items[0]).not.toHaveProperty('byPerson');
   });
 
+  it('빈칸만 채운 문서 문장이어도 사람이 기능 묶음이나 상태를 문서와 다르게 정했으면 사람 것을 남기고 keptByPerson 으로 알린다', () => {
+    const 지금판 = {
+      ...받은판,
+      version: 2,
+      items: [
+        항목('MKT-REQ-001', { feature: '알림', text: '카드 위에 “ 님이 부스트했습니다” 줄이 보인다', byPerson: true as const }),
+        항목('MKT-REQ-002', { text: '구매하면 “ 1개 구매” 알림이 뜬다', status: 'CONFIRMED', byPerson: true as const }),
+      ],
+    };
+    const r = 옮기기판(
+      받은판,
+      지금판,
+      [
+        항목('MKT-REQ-001', { text: '카드 위에 “<이름> 님이 부스트했습니다” 줄이 보인다' }),
+        항목('MKT-REQ-002', { text: '구매하면 “녹슨 단검 1개 구매” 알림이 뜬다', status: 'NEEDS_CHECK' }),
+      ],
+      'MKT',
+      시각,
+    );
+    expect(r).toMatchObject({
+      keptByPerson: ['MKT-REQ-001', 'MKT-REQ-002'],
+      items: [
+        { reqId: 'MKT-REQ-001', feature: '알림', text: '카드 위에 “ 님이 부스트했습니다” 줄이 보인다', byPerson: true },
+        { reqId: 'MKT-REQ-002', text: '구매하면 “ 1개 구매” 알림이 뜬다', status: 'CONFIRMED', byPerson: true },
+      ],
+    });
+  });
+
   it('표준 기획서가 없으면 전부 새 번호다', () => {
     expect(옮기기판(null, null, [새것(), 새것({ status: 'NEEDS_CHECK' })], 'MKT', 시각)).toMatchObject({
       lastNo: 2,

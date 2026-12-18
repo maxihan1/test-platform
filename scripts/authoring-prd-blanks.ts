@@ -4,7 +4,8 @@
 import { readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { 글자그대로, 따옴표조각들, 빈칸자국들 } from '../apps/admin/src/prd/blanks.js';
+import type { PrdItem } from '@platform/kit/types';
+import { 글자그대로, 따옴표조각들, 빈칸자국들, 빈칸채움 } from '../apps/admin/src/prd/blanks.js';
 import { 빈칸목록이름 } from './authoring-assets.js';
 import { 경고줄 } from './authoring-design-check.js';
 import { 문단글들 } from './authoring-docx.js';
@@ -128,4 +129,17 @@ export function 빈칸안내줄들(목록들: readonly 빈칸목록[], 항목들
   const 번호 = [...new Set(목록들.flatMap((m) => 빈칸항목들(항목들, m.문단)))];
   if (번호.length === 0) return [];
   return [`⚠️ 빈칸 문장 ${String(번호.length)}건(막지 않는다) — 문장은 문서 그대로 두고 확정으로 적는다. 케이스는 빈칸 앞뒤 글자만 확인한다${번호줄(번호)}`];
+}
+
+/**
+ * 서버가 빈칸만 채운 문서 문장으로 변경한 사람 확정 문장. 업로드 앞 버전에서 사람 것이고, 저장된 버전에서 사람 표시가 빠졌고, 빈칸만 채운 문장이다.
+ * 사람이 친 두 칸 공백도 빈칸으로 보여 사람 문장이 변경될 수 있어서 PR 헤더에 번호를 보인다 (도메인/작성-기획서 §3.6 "빈칸 문장")
+ */
+export function 채운사람문장줄(앞것들: readonly PrdItem[], 저장것들: readonly PrdItem[]): string[] {
+  const 저장 = new Map(저장것들.map((x) => [x.reqId, x]));
+  const 번호 = 앞것들.filter((x) => {
+    const 뒤 = 저장.get(x.reqId);
+    return x.byPerson === true && 뒤 !== undefined && 뒤.byPerson !== true && 빈칸채움(x.text, 뒤.text);
+  });
+  return 경고줄('빈칸을 채운 문서 문장으로 변경한 사람 확정 문장', 번호.map((x) => x.reqId), 10);
 }

@@ -269,8 +269,10 @@ export function 옮기기판(
       화면것들.push(안고침 ? 사람것 : { reqId, feature, text, basis, status: 'CONFIRMED', byPerson: true });
       continue;
     }
-    // 빈칸 자국이 남은 사람 문장에 빈칸만 채운 문서 문장이 오면 문서 것을 쓴다 — 사람이 지킨 것은 문장이지 빠진 빈칸이 아니다(2026-12-18 사용자)
-    if (사람것.byPerson === true && !빈칸채움(사람것.text, 항목.text)) {
+    // 빈칸 자국이 남은 사람 문장에 빈칸만 채운 문서 문장이 오면 문서 것을 쓴다. 사람이 지킨 것은 문장이지 빠진 빈칸이 아니다(2026-12-18 사용자).
+    // 기능 묶음이나 상태를 사람이 문서와 다르게 정했으면 문장 밖의 판단이라 사람 것을 남긴다
+    const 채움 = 항목.feature === 사람것.feature && 항목.status === 사람것.status && 빈칸채움(사람것.text, 항목.text);
+    if (사람것.byPerson === true && !채움) {
       if (!내용같나(항목, 사람것)) 남김.add(항목.reqId);
       continue;
     }

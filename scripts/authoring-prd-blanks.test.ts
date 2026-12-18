@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import JSZip from 'jszip';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { 빈칸목록두기, 빈칸목록읽기, 빈칸안내줄들, 빈칸알림줄들, 빈칸항목들, 빈칸후보들 } from './authoring-prd-blanks.js';
+import { 빈칸목록두기, 빈칸목록읽기, 빈칸안내줄들, 빈칸알림줄들, 빈칸항목들, 빈칸후보들, 채운사람문장줄 } from './authoring-prd-blanks.js';
 
 const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
 const 런 = (...글: string[]) => `<w:p>${글.map((g) => `<w:r><w:t xml:space="preserve">${g}</w:t></w:r>`).join('')}</w:p>`;
@@ -89,5 +89,18 @@ describe('빈칸알림줄들 · 빈칸안내줄들', () => {
   it('자식에게는 빈칸 문장 번호만 막지 않는 안내 한 줄로 준다', () => {
     expect(빈칸안내줄들(목록, 항목들)).toEqual(['⚠️ 빈칸 문장 2건(막지 않는다) — 문장은 문서 그대로 두고 확정으로 적는다. 케이스는 빈칸 앞뒤 글자만 확인한다: MDA-REQ-165 · MDA-REQ-170']);
     expect(빈칸안내줄들([], 항목들)).toEqual([]);
+  });
+});
+
+describe('채운사람문장줄', () => {
+  const 항 = (reqId: string, text: string, byPerson = false) => ({ reqId, feature: '알림', text, basis: [], status: 'CONFIRMED' as const, ...(byPerson ? { byPerson: true as const } : {}) });
+
+  it('업로드 앞에 사람 것이던 빈칸 문장이 저장된 버전에서 빈칸만 채운 문서 문장이 된 번호만 알린다', () => {
+    expect(
+      채운사람문장줄(
+        [항('MDA-REQ-165', '카드 위에 “ 님이 부스트했습니다” 줄이 보인다', true), 항('MDA-REQ-166', '“ 1개 구매” 알림이 뜬다', true), 항('MDA-REQ-167', '“ 님이 좋아합니다” 가 보인다')],
+        [항('MDA-REQ-165', '카드 위에 “앨리스 님이 부스트했습니다” 줄이 보인다'), 항('MDA-REQ-166', '“ 1개 구매” 알림이 뜬다', true), 항('MDA-REQ-167', '“앨리스 님이 좋아합니다” 가 보인다')],
+      ),
+    ).toEqual(['⚠️ 빈칸을 채운 문서 문장으로 변경한 사람 확정 문장 1 — MDA-REQ-165']);
   });
 });
