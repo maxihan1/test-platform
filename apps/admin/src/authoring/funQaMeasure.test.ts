@@ -91,6 +91,14 @@ describe.skipIf(연결 === undefined)('fun QA 측정 · 리포트 통로', () =>
     expect((await 끝내기(틀림, { funQa: 리포트(), funQaPlans: { world: '', maps: {} } })).json()).toEqual({ error: 'BAD_RESULT', detail: 'funQaPlans' });
   });
 
+  it('끝내기 본문이 서버 기본 1MiB 를 넘어도 작전 상한 안이면 저장한다 — 2P~4P 칸 작전이 본문 상한에 막혀 저장되지 않았다(#16839)', async () => {
+    const 됨 = await 넣기({ status: 'RUNNING', params: 측정 });
+    const 큰작전 = { world: 작전.world, maps: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`stage:M${i}@1P`, { ...작전.maps['stage:Winter'], follow: { 모델: { 길: 'x'.repeat(30_000) } } }])) };
+    const res = await app.inject({ method: 'POST', url: `/api/authoring/requests/${됨}/finish?service=${접두사}`, payload: { status: 'DONE', result: { funQa: 리포트(), funQaPlans: 큰작전 } } });
+    expect(res.statusCode).toBe(200);
+    expect(Object.keys((await q<{ result: { funQaPlans: { maps: object } } }>('SELECT result FROM authoring_request WHERE id = $1', [됨])).rows[0]!.result.funQaPlans.maps)).toHaveLength(40);
+  });
+
   it('측정 목록은 최근 것부터 원래 측정 · 실제 플레이만 한 측정을 다 싣고, 원래 측정은 덧붙인 리포트로 1P 클리어 · 실제 플레이 수를 센다', async () => {
     const 원래 = await 끝난측정();
     await 넣기({ status: 'DONE', params: { ...측정, players: [1], maps: ['stage:Winter'], replayOf: 원래 }, result: { funQa: 리포트(깸) }, build: '59' });

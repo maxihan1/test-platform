@@ -31,7 +31,7 @@ export interface 고른것 {
 }
 export type 겹침입력 = Record<string, 고른것>;
 
-/** 한 반영이 싣는 겹침 수 상한 — 끝내기 본문(1MiB)과 화면이 끝없이 커지지 않게 */
+/** 한 반영이 싣는 겹침 수 상한 — 끝내기 본문(`funQaPlan.ts` `끝내기몸상한`)과 화면이 끝없이 커지지 않게 */
 export const 겹침상한 = 200;
 
 const 종류들: readonly string[] = ['TCID', 'REQUIREMENT', 'NAME'];

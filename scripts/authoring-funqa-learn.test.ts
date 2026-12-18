@@ -8,7 +8,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { 기본세계글, 돌리기 } from '@platform/kit/gameplay';
 
 import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
-import { 작전검사 } from '../apps/admin/src/authoring/funQaPlan.js';
+import { 작전검사, 작전바이트상한 } from '../apps/admin/src/authoring/funQaPlan.js';
 import { 선택파일, 설계파일 } from './authoring-funqa-design.js';
 import { 규칙확인, 되묻는글 } from './authoring-funqa-learn-flow.js';
 import { 기록들싱크, 쥔재화, 재현재화, 엔진싱크, HP싱크 } from './authoring-funqa-engine-sync.js';
@@ -370,8 +370,8 @@ describe('규칙 확인 단계', () => {
     expect(하나.배움.hand).toEqual([{ action: '놓기', tries: 1, ok: 1, sec: 2 }]);
   });
 
-  it('측정 작전이 서버로 보내는 작전 크기 상한(200KB)을 넘어도 측정한다. 건너뛰면 이유를 작성 기록에도 남긴다(#16824 10맵 · 24초 만에 건너뜀)', async () => {
-    const d = 자료만들기(`${기본세계글}\n/* ${'x'.repeat(250_000)} */`);
+  it('측정 작전이 서버로 보내는 작전 크기 상한을 넘어도 측정한다. 건너뛰면 이유를 작성 기록에도 남긴다(#16824 10맵 · 24초 만에 건너뜀)', async () => {
+    const d = 자료만들기(`${기본세계글}\n/* ${'x'.repeat(작전바이트상한 + 50_000)} */`);
     writeFileSync(설계파일(d), JSON.stringify(설계본()));
     writeFileSync(선택파일(d), JSON.stringify(고른));
     규칙쓰기(d, [줄()]);

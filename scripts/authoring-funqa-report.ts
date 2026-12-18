@@ -73,7 +73,7 @@ function 칸리포트(칸: 칸결과, 이름: string, 난이도: string | null, 
 }
 
 const 바이트 = (v: unknown): number => new TextEncoder().encode(JSON.stringify(v)).length;
-/** 크기 상한(완료 본문 1MiB) 안으로 — 로그부터 빼고, 그래도 넘으면 막대를 줄인다. 맵 · 인원을 많이 고르면 커진다 */
+/** 크기 상한(`리포트바이트상한` · 완료 본문에 작전과 같이 실린다) 안으로 — 로그부터 빼고, 그래도 넘으면 막대를 줄인다. 맵 · 인원을 많이 고르면 커진다 */
 export function 상한맞추기(r: 펀QA리포트, 상한 = 리포트바이트상한): 펀QA리포트 {
   if (바이트(r) <= 상한) return r;
   const 로그없이 = { ...r, items: r.items.map(({ log: _log, ...x }) => x) };
