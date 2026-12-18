@@ -1,6 +1,6 @@
 // 원장 명령 — 사람 세션과 자식이 부른다. 판단은 authoring-ledger · authoring-ledger-check 의 순수 함수에 있다
 //   npm run ledger -- <글자본…>                                   원장 JSON 을 찍는다
-//   npm run check:ledger -- <ledger.json> <표.md> [--tests <폴더>] [--agent]   빠짐 · 형식 오류 · 칸 번호 어긋남(--agent 면 설계 칸 빠짐 · 설계 형식 오류 · 커버리지도, --tests 까지 주면 기법 어긋남도)이 있으면 종료 코드 1. 설계 거절은 줄로만 알린다
+//   npm run check:ledger -- <ledger.json> <표.md> [--tests <폴더>] [--agent]   빠짐 · 형식 오류 · 칸 번호 어긋남 · 다시 쓸 케이스 남음(이어 작성)(--agent 면 설계 칸 빠짐 · 설계 형식 오류 · 커버리지도, --tests 까지 주면 기법 어긋남도)이 있으면 종료 코드 1. 설계 거절은 줄로만 알린다
 //   npm run ledger:number -- <ledger.json> <표.md>                 칸마다 tcId 를, 프로시저 절의 빈 칸에 프로시저 번호를 매겨 표를 고쳐 쓴다. 칸 재료가 없으면 종료 코드 2
 //   npm run ledger:design -- <ledger.json>                         설계 목록(요구마다 경계 · 예외 칸)과 요약을 찍는다
 //   npm run ledger:design -- 얼리기 <원장 사본> <AI 설계 JSON> <접두사>   AI 설계를 검사 · 정리해 docs/cases/<접두사>.design.json 에 얼린다. 오류가 있으면 종료 코드 1
@@ -22,6 +22,7 @@ import { 설계글 } from './authoring-design.js';
 import { 설계관문 } from './authoring-design-gate.js';
 import { 얼리기, 얼린파일경로, 얼린파일읽기 } from './authoring-design-ai-io.js';
 import { type 영역줄, 재료에영역싣기 } from './authoring-areas.js';
+import { type 넘긴케이스, 다시쓸남음 } from './authoring-continue.js';
 import { 얼린설계읽기 } from './authoring-design-ai.js';
 import { tcId들, 셈글, 요구줄들, 원장대조, 표번호채우기 } from './authoring-ledger-check.js';
 import { tcId별글 } from './authoring-ledger-verdict.js';
@@ -63,7 +64,7 @@ if (명령 === '뽑기') {
   }
   // 사람이뺌 — 에이전트가 기준(main) 표에서 뽑아 사본에 실은 것. --agent 여도 이 번호의 「사람이 뺌」 줄은 인정한다 (2026-09-30 게이트 1)
   // 다음요청 · 칸재료 — 같은 자리에서 에이전트가 실었다 (2026-10-04 게이트 1 · 작성 §3.6 「칸과 번호」)
-  const 읽은 = JSON.parse(readFileSync(원장파일, 'utf8')) as { 원장?: 원장; 사람이뺌?: string[]; 다음요청?: string[]; 제거함?: string[]; 칸재료?: 칸재료 | null; 기준설계?: unknown };
+  const 읽은 = JSON.parse(readFileSync(원장파일, 'utf8')) as { 원장?: 원장; 사람이뺌?: string[]; 다음요청?: string[]; 제거함?: string[]; 칸재료?: 칸재료 | null; 기준설계?: unknown; 다시쓸?: 넘긴케이스[] };
   if (읽은.원장 === undefined) {
     console.log('원장 없음 — 대조를 건너뛴다');
     process.exit(0);
@@ -92,6 +93,9 @@ if (명령 === '뽑기') {
   for (const m of 결과.칸어긋남) console.log(`칸 번호 어긋남: ${m}`);
   for (const m of 결과.경고) console.log(`경고: ${m}`);
   if (결과.빠짐.length > 0) console.log(`빠짐: ${결과.빠짐.join(' · ')}`);
+  // 이어 작성이 맡은 넘긴 케이스 가운데 아직 다시 쓰지 않은 것. 업로드도 같은 함수로 거절한다 (references/continue.md · D6)
+  const 넘긴남음 = 다시쓸남음(표글, 읽은.다시쓸 ?? [], new Set(읽은.칸재료?.쓰인 ?? []), 있는케이스);
+  if (넘긴남음.length > 0) console.log(`다시 쓸 케이스 남음: ${넘긴남음.map((k) => `${k.tcId}(${k.번호들.join(', ')})`).join(' · ')} (표의 "제거함(tcId)" 줄을 새 번호의 케이스 줄로 다시 쓴다. 줄을 지웠으면 괄호 안 번호로 새 케이스 줄을 더한다. 새 줄 하나는 넘긴 케이스 하나로만 센다)`);
   // 설계 칸 · 커버리지 · 기법은 작성 에이전트만 본다 — 사람 세션은 R18 로 판단한다 (작성 §3.6 「설계 기법」). 기법은 케이스 파일을 읽어야 본다 — --tests 와 함께 부른다
   let 설계막힘 = false;
   // 기준 표를 못 읽어 칸 재료가 없으면 설계 대조를 건너뛴다 — 건너뛴 것을 말해 둔다(올리기 판정의 PR 머리와 같은 말)
@@ -102,7 +106,7 @@ if (명령 === '뽑기') {
     for (const m of 관문.줄) console.log(m);
     설계막힘 = 관문.막힘;
   }
-  process.exit(결과.빠짐.length === 0 && 결과.형식오류.length === 0 && 결과.칸어긋남.length === 0 && !설계막힘 ? 0 : 1);
+  process.exit(결과.빠짐.length === 0 && 결과.형식오류.length === 0 && 결과.칸어긋남.length === 0 && !설계막힘 && 넘긴남음.length === 0 ? 0 : 1);
 } else if (명령 === '번호') {
   const [원장파일, 표파일] = 인자;
   if (원장파일 === undefined || 표파일 === undefined) {

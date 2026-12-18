@@ -76,6 +76,10 @@ export interface 기준결정 {
   쓰인프로시저?: string[];
   /** 기준(main)의 docs/cases/<접두사>.design.json — 없으면 null. 안 주면(옛 호출) 올리기가 기준 대조를 못 한다 (작성 §3.6 「AI 구조화 설계」 「얼리기」) */
   기준설계?: 얼린설계 | null;
+  /** 이어 작성이 다시 쓸 넘긴 케이스(params.heldLater). 기준 표에 "제거함(tcId)" 줄이 남은 tcId 와 그 줄들이 커버하던 번호다 (D6) */
+  다시쓸?: { tcId: string; 번호들: string[] }[];
+  /** 다시 쓸 수 없는 넘긴 케이스 tcId. 기준 표에 "제거함(tcId)" 줄이 없거나 그 줄의 요구사항이 지금 기획서에 없다 */
+  다시쓸없음?: string[];
 }
 
 /**

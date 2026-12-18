@@ -9,6 +9,7 @@ import { 비밀번호들 } from './authoring-accounts.js';
 import { PR만들기인자, PR찾기인자, PR본문고치기인자, 덮어쓸수없는까닭, 한줄, 비밀섞였나, push실패, 커밋메시지, PR제목, 커밋뒤거부사유, 커밋수인자, 올린파일인자, 푸시거부사유, 푸시인자 } from './authoring-chain.js';
 import { 바뀐파일들, 지운말, 치울새파일들 } from './authoring-status.js';
 import { 끝검사 } from './authoring-gate3.js';
+import { 디바이스실행셈 } from './authoring-device-runs.js';
 import { 폰끝검사 } from './authoring-run3-game.js';
 import { type 계정, type 사본, 사본환경, 파일거부사유 } from './authoring-copy.js';
 import { 바뀐틀읽기, 산출물글상한, 산출물읽기, 화면만다덮음 } from './authoring-upload-reverse.js';
@@ -16,7 +17,7 @@ import { 저장본올리기 } from './authoring-screens-keep-io.js';
 import { 기준화면지도, 다덮음사유, 바뀐화면줄 } from './authoring-covered.js';
 import type { 원장 } from './authoring-ledger.js';
 import { type 기준결정, tcId들 } from './authoring-ledger-check.js';
-import { tcId별글, 원장판정, 케이스없음사유 } from './authoring-ledger-verdict.js';
+import { tcId별글, 다시쓸남음사유, 원장판정, 케이스없음사유 } from './authoring-ledger-verdict.js';
 import { 설계막힘사유, 영역올리기판정 } from './authoring-upload-design.js';
 import { 다시쓰기요청읽기, 삭제요청읽기 } from './authoring-apply-proc.js';
 import { 케이스글들 } from './authoring-ledger-io.js';
@@ -53,8 +54,8 @@ export async function 올리기(
   자식출력: string,
   원손: 보고손,
   역: 역방향올리기 | undefined,
-  /** 게임은 끝 검사가 앱 경고 대신 폰 돌려 보기 줄을 싣는다 (도메인/게임 §3.10 「작성 — 한 바퀴」 6). 팜토큰은 서버가 앱 화면 응답으로 넘겨 자식 환경에 든 것이다. 뺄케이스는 테스트 수정 묶음이 PR 에서 빼 복원한 케이스와 맡지 않았고 이번에 한 번도 Pass 하지 못한 케이스라 받아들이는 기준에서 세지 않는다 (도메인/BTS §3.12 "테스트 수정 묶음" 6). 테스트수정은 묶음 작성이라 끝 검사가 최종 확인 · 3번 실행 경고를 싣지 않는다(같은 절 4) */
-  원장재료: { 값: 원장 | { 없음: string }; 폴더: string; 자식: 계정 | null; 기준: 기준결정; 게임?: boolean; 팜토큰?: string; 팜토큰들?: ReadonlySet<string>; 뺄케이스?: ReadonlySet<string>; 테스트수정?: boolean },
+  /** 게임은 끝 검사가 앱 경고 대신 폰 돌려 보기 줄을 싣는다 (도메인/게임 §3.10 「작성 — 한 바퀴」 6). 팜토큰은 서버가 앱 화면 응답으로 넘겨 자식 환경에 든 것이다. 뺄케이스는 테스트 수정 묶음이 PR 에서 빼 복원한 케이스와 맡지 않았고 이번에 한 번도 Pass 하지 못한 케이스라 받아들이는 기준에서 세지 않는다 (도메인/BTS §3.12 "테스트 수정 묶음" 6). 테스트수정은 묶음 작성이라 끝 검사가 최종 확인 · 3번 실행 경고를 싣지 않는다(같은 절 4). 디바이스는 디바이스를 쓰는 작성이라 받아들임 기준이 디바이스 실행 0건 · held 없이 안 돈 디바이스 케이스를 본다(작성-원장.md "디바이스에서 실행하지 못한 케이스") */
+  원장재료: { 값: 원장 | { 없음: string }; 폴더: string; 자식: 계정 | null; 기준: 기준결정; 게임?: boolean; 디바이스?: boolean; 팜토큰?: string; 팜토큰들?: ReadonlySet<string>; 뺄케이스?: ReadonlySet<string>; 테스트수정?: boolean },
   단계표 = '',
   /** 표준 기획서 옮기기의 판 · 대조 줄 — 껍데기가 PR 을 만들기 전에 올리고 넘긴다 (§3.6 「★ 표준 기획서」 「옮기기」) */
   옮긴줄: string[] = [],
@@ -164,8 +165,8 @@ export async function 올리기(
   const 원장값 = 원장재료.값;
   // 삭제 작성의 셈은 기준 버전으로 센 것이라 싣지 않는다 — 실으면 대시보드 커버리지가 아직 반영 안 된 요구를 뺀 숫자로 덮인다 (§3.6 「★ 테스트 프로시저 작성」 「삭제 작성 행」)
   셈 = 삭제요청읽기(것) !== undefined || 다시쓰기요청읽기(것) !== undefined ? null : '없음' in 원장값 ? { 없음: 원장값.없음 } : '대조' in 원장결과 ? { 대조: 원장결과.대조, 원장: 원장값 } : null;
-  // 케이스 0건 · 바뀐 파일 목록 · 보류 스캔을 못 읽음은 push 전에 거절로 닫는다 — DONE 이면 PR 이 서고 작업 폴더가 지워진다 (§3.6 「★ 원장」 「케이스 0건」 · #15285)
-  const 영건 = 케이스없음사유(원장결과, 글들.length);
+  // 케이스 0건 · 넘긴 케이스 남음 · 바뀐 파일 목록 · 보류 스캔을 못 읽음은 push 전에 거절로 닫는다 — DONE 이면 PR 이 서고 작업 폴더가 지워진다 (§3.6 「★ 원장」 「케이스 0건」 · #15285)
+  const 영건 = 케이스없음사유(원장결과, 글들.length) ?? 다시쓸남음사유(원장결과);
   if (영건 !== null) return void (await 손.끝내기(거절(영건)));
   // 설계 칸 빠짐 · 설계 형식 오류 · 커버리지 · 기법 어긋남은 올리지 않는다 — 경고만 달면 그대로 병합됐다 (§3.6 「AI 구조화 설계」 「올리기 판정」)
   const 설계막힘 = 설계막힘사유(원장결과);
@@ -180,7 +181,8 @@ export async function 올리기(
   // 못 읽으면 기준 4 · 5 를 건너뛴다 — 건너뛴 것을 PR 머리에 적어 사람이 안다
   시도 = '까닭' in 읽은시도 ? null : 읽은시도;
   const 시도못읽음줄 = '까닭' in 읽은시도 ? [돌려보기못읽음줄(읽은시도.까닭)] : [];
-  const 받아들임 = 시도 === null ? null : 받아들임거부사유(시도, 자식출력, tcId들(글들), 세지않을보류(보류목록(스캔).map((b) => b.tcId), 연차수(자리.임시), 원장재료.뺄케이스));
+  const 디바이스 = 원장재료.디바이스 === true && 원장재료.테스트수정 !== true ? 디바이스실행셈(자리.임시, 자리.트리, 원장재료.폴더, 전체, 원장재료.게임 === true ? '게임' : '앱') : null;
+  const 받아들임 = 받아들임거부사유(시도, 자식출력, tcId들(글들), 세지않을보류(보류목록(스캔).map((b) => b.tcId), 연차수(자리.임시), 원장재료.뺄케이스), 디바이스);
   if (받아들임 !== null) return void (await 손.끝내기(거절(받아들임)));
   케이스자료 = { 바뀜: 바뀜풀기(바뀜표.낸것), 표글: 읽기(표), 접두사: 서비스, 읽기 };
   // 저장본이 바뀐 화면을 쓰는 기준 케이스와 그중 이번에 고친 것 — 자식 요약이 아니라 에이전트가 기준 SHA 로 센다 (§3.6 「바뀐 화면 — 닿는 케이스만 다시 본다」)

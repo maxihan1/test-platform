@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PC게임못함, 게임화면받기, 게임화면파일, 받은빌드이름, 받은팜토큰, 앱링크갈기, 앱링크파일, 앱맵받기, 앱맵파일, 앱화면받기, 앱화면파일, 요청표시환경, 잡은폰놓기, 탐색환경, 팜토큰파일 } from './authoring-app-screen.js';
+import { 디바이스작성인가 } from './authoring-device-runs.js';
 import { 줄프롬프트 } from './authoring-prompt.js';
 
 const 서버 = { 주소기지: 'http://admin:3000', 토큰: 't' };
@@ -534,5 +535,20 @@ describe('게임화면받기 · 게임 폰 놓기 · 게임 화면 절 (도메�
     expect(PC게임못함({ 못읽음: 'PC 게임은 작성 AI 가 PC 에서 읽는다', 탐색, 게임: true, PC: { 패드: ['ps5'] } })).toBeNull();
     expect(PC게임못함({ 못읽음: '대상 서버 줄에 게임 앱 파일 경로가 없다', 게임: true })).toBeNull();
     expect(PC게임못함(undefined)).toBeNull();
+  });
+});
+
+describe('디바이스작성인가 — 받아들임 기준의 디바이스 실행 0건을 볼 작성', () => {
+  it('서버가 탐색을 줬거나 게임 화면 통로를 못 불렀으면 디바이스 작성이고, Device VISION 이 없다는 이유만 왔으면 아니다', async () => {
+    const 탐색 = { url: 'http://farm:4723', app: 'http://admin/app.apk' };
+    expect(디바이스작성인가({ 글: '/x', 탐색 })).toBe(true);
+    expect(디바이스작성인가({ 못읽음: '디바이스가 다른 실행에 쓰이는 중이다', 탐색 })).toBe(true);
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('fetch failed');
+    });
+    expect(디바이스작성인가(await 게임화면받기(서버, 7, 자료))).toBe(true);
+    expect(디바이스작성인가({ 못읽음: 'Device VISION(DEVICE_FARM_URL)이 연결되어 있지 않다', 게임: true })).toBe(false);
+    expect(디바이스작성인가({ 못읽음: 'Device VISION(DEVICE_FARM_URL)이 연결되어 있지 않다' })).toBe(false);
+    expect(디바이스작성인가(undefined)).toBe(false);
   });
 });
