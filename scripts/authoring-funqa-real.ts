@@ -12,6 +12,7 @@ import type { 맵선택지 } from '../apps/admin/src/authoring/funQaOptions.js';
 import { type 설계, 설계폴더, 읽기 } from './authoring-funqa-design.js';
 import { type 맵결과, type 팀결과, type 틀, 결과파일, 캐릭터작전만들기, 틀만들기 } from './authoring-funqa-sim.js';
 import { 게임자리 } from './authoring-game.js';
+import { 격자걷기 } from './authoring-game-sim-run.js';
 
 /**
  * 실제 플레이 세션 한 번의 마감 — PC 잡기 · 빌드 설치 · 칸을 하나씩 끝까지 플레이할 시간. 칸마다 15분(1P 맵 넷이 33분 걸렸다 · 여럿은 로비가 길다), 60분에서 4시간 사이
@@ -180,6 +181,8 @@ export function 펀QA준비(자료: string, 키: string, 덧: 따라가기덧 = 
   } catch {
     return 종류 === '확인' ? `${키} 의 따라갈 파일이 없다 — 프롬프트 목록의 키(두 번째 측정은 끝의 #2 까지)를 그대로 쓴다` : `${키} 의 따라갈 파일이 없다 — 프롬프트의 칸 키를 그대로 쓴다`;
   }
+  // 다시 계산 · 걷는 길이 시뮬과 같은 격자 길찾기를 쓴다 — 파일에는 함수를 못 실어 읽을 때 붙인다(#1472)
+  갈들 = 갈들.map((g) => { const w = 격자걷기(자료, g.모델); return { ...g, 걷기: w.걷기, ...(w.길 === undefined ? {} : { 길: w.길 }) }; });
   const n = 갈들.length;
   const 묶음: 기록묶음 = { ...(읽기<기록묶음>(기록파일(자료, 키, 종류)) ?? { 조각들: [], hp: [] }), 따라갈해시: 해시(갈글) };
   // 읽은 때(epoch ms)로 모았다가 남길 때 판 시작부터 초로 바꾼다 — 판에 들어가기 전 읽기도 이 함수를 지나 시작때가 아직 없다
