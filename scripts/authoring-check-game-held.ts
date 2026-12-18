@@ -4,6 +4,7 @@ import { lstatSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { 게임자리 } from './authoring-game.js';
+import { 넘긴근거들, 이어받은기록 } from './authoring-held-carried.js';
 import { 백틱벗기기, 표읽기 } from './authoring-md-table.js';
 
 /** 환경 때문인 보류와 판정 갈래 — 해 본 기록 없이도 된다(game.md §6 · §7 5). 까닭 머리로만 본다 — 「계정 레벨이 오르는 조건」 같은 게임 규칙이 빠지지 않게 */
@@ -32,10 +33,12 @@ export function 경로빠진보류(표글: string, 자료: string): string[] {
  * 이번 케이스 세션의 조작 기록 — 학습이 끝나며(건너뛰었어도) 적은 케이스 시작 표시 뒤에 남은 것. 가만히 지켜본 기록(`-지켜보기.json`)은 해 본 것이 아니다 —
  * 함수를 돌리며 지켜본 기록(`-지켜보기-<함수>.json`)은 판을 한 것이라 받는다(학습 시험의 「첫 판」 기록과 같은 기준). 표시가 없으면 자료 폴더의 기록을 다 받는다
  */
-function 이번기록들(자료: string): Set<string> {
+export function 이번기록들(자료: string): Set<string> {
   const 표시 = lstatSync(join(자료, 게임자리.케이스시작), { throwIfNoEntry: false });
   const 뒤 = 표시?.isFile() === true ? 표시.mtimeMs : 0;
   const 폴더 = join(자료, 게임자리.조작기록);
+  // 앞 작성에서 이어받은 기록은 표시가 없어도 이번 기록이 아니다. 같은 요구사항 줄에서만 따로 받는다(authoring-held-carry)
+  const 넘긴 = 넘긴근거들(자료);
   let 이름들: string[];
   try {
     이름들 = readdirSync(폴더);
@@ -45,24 +48,27 @@ function 이번기록들(자료: string): Set<string> {
   return new Set(
     이름들.filter((x) => /^\d{17}-.+\.json$/.test(x) && !/-지켜보기\.json$/.test(x)).filter((x) => {
       const 정보 = lstatSync(join(폴더, x), { throwIfNoEntry: false });
-      return 정보?.isFile() === true && 정보.mtimeMs >= 뒤;
+      return 정보?.isFile() === true && 정보.mtimeMs >= 뒤 && !넘긴.has(x);
     }),
   );
 }
 
 /**
  * 해 본 기록을 안 댄 게임 규칙 보류 줄. 볼(이번에 바뀐 케이스의 tcId)을 주면 그 밖의 줄은 「해 본 것」을 이미 적은 줄만 넘어간다 —
- * 케이스 파일은 그대로 두고 목록 줄만 보류로 바꾼 것 · 이 검사 전에 적힌 보류도 본다
+ * 케이스 파일은 그대로 두고 목록 줄만 보류로 바꾼 것 · 이 검사 전에 적힌 보류도 본다.
+ * 앞 작성에서 이어받은 기록(held-carried.json)은 같은 요구사항의 보류 줄에서만 받는다. 빌드와 기획서 문장이 같을 때만 에이전트가 받아 온다(authoring-held-carry)
  */
 export function 안해본보류(표글: string, 자료: string, 볼?: ReadonlySet<string>): string[] {
   const 이번 = 이번기록들(자료);
+  const 넘긴 = 넘긴근거들(자료);
   return 표읽기(표글, '요구사항').flatMap((줄) => {
     const tcId = 백틱벗기기(줄['tcId'] ?? '');
     const 까닭 = /보류 — (.+)$/.exec(줄['출처'] ?? '')?.[1];
     if (까닭 === undefined || 환경보류.test(까닭) || (볼 !== undefined && !볼.has(tcId) && /해 본 것:/.test(까닭))) return [];
     // 디바이스를 한 번도 못 잡았으면(이번 기록 0) 그 까닭은 환경이다
     if (이번.size === 0 && /디바이스를 못 잡음/.test(까닭)) return [];
-    if (/해 본 것:/.test(까닭) && [...까닭.matchAll(기록꼴)].some((m) => 이번.has(m[0]))) return [];
+    const 받는 = 이어받은기록(넘긴, 줄['출처'] ?? '');
+    if (/해 본 것:/.test(까닭) && [...까닭.matchAll(기록꼴)].some((m) => 이번.has(m[0]) || 받는.has(m[0]))) return [];
     return [`요구 ${줄['요구'] ?? '?'}(${tcId}) — 「${까닭}」 보류에 이번 케이스 세션의 판 기록이 없다. 디바이스에서 펼치고 해 본 뒤 「(해 본 것: <game-play 기록 이름>.json · 무엇을 몇 번)」을 붙이거나 보류를 풀고 케이스를 쓴다(tpx-author game.md §6)`];
   });
 }

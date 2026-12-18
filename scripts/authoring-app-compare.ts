@@ -12,6 +12,7 @@ import { type 앱배운줄, type 적은앱줄, 배운것올리기, 배움상한,
 import { 앱에만근거글, 여러화면묶음 } from './authoring-app-compare-check.js';
 import { type 대조근거, 대조틀림 } from './authoring-app-judge.js';
 import { type 해본기록, 기록읽기상한, 해본기록읽기 } from './authoring-app-try.js';
+import { 넘긴근거들 } from './authoring-held-carried.js';
 import { 자름 } from './authoring-learn-map.js';
 import { type 옮긴항목, 옮긴것읽기 } from './authoring-prd.js';
 import { type 화면통로, 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
@@ -100,6 +101,8 @@ export function 이번기록들(자료: string, 표시: string): Set<string> {
   const 정보 = lstatSync(join(자료, 표시), { throwIfNoEntry: false });
   const 뒤 = 정보?.isFile() === true ? 정보.mtimeMs : 0;
   const 폴더 = join(자료, 앱배움자리.기록);
+  // 앞 작성에서 이어받은 기록은 표시가 없어도 이번 기록이 아니다. 보류 검사가 같은 요구사항 줄에서만 따로 받는다(authoring-held-carry)
+  const 넘긴 = 넘긴근거들(자료);
   let 이름들: string[];
   try {
     이름들 = readdirSync(폴더);
@@ -107,7 +110,7 @@ export function 이번기록들(자료: string, 표시: string): Set<string> {
     return new Set();
   }
   return new Set(이름들.filter((x) => {
-    if (!기록이름꼴.test(x)) return false;
+    if (!기록이름꼴.test(x) || 넘긴.has(x)) return false;
     const f = lstatSync(join(폴더, x), { throwIfNoEntry: false });
     return f?.isFile() === true && f.mtimeMs >= 뒤 && (JSON읽기(폴더, x, 기록읽기상한) as { 해봄?: unknown } | null)?.해봄 === true;
   }));

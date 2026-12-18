@@ -65,7 +65,7 @@ function 시각지키기(파일: string, 원래: Date): void {
 }
 
 /** 자식이 쓰는 폴더에 새 파일을 만든다 — 연 핸들로 쓰고 시각 · 주인을 바꿔 그 사이 링크로 바뀌어도 따라가지 않는다. 이미 있으면 false */
-function 새파일(파일: string, 글: string, 원래: Date, 자식: { uid: number; gid: number } | null): boolean {
+export function 새파일(파일: string, 글: string, 원래: Date, 자식: { uid: number; gid: number } | null): boolean {
   let fd: number;
   try {
     fd = openSync(파일, 'wx', 0o644);
