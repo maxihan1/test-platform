@@ -120,7 +120,7 @@ export function 계획틀림더하기(계획: 나누기계획 | null, 줄번호�
 /** 두 구간이 겹치나 — 같이 돈 줄을 실패한 회차 구간으로 고른다 */
 export const 겹치나 = (a: readonly [number, number], b: readonly [number, number]): boolean => a[0] < b[1] && b[0] < a[1];
 
-/** 멀티 디바이스 케이스 — 선언의 `devices: 2`. 글자로만 본다(데이터남기나와 같다) */
+/** 멀티 디바이스 케이스 — 선언의 `devices: 2`. 글자로만 본다(kit 을 불러 읽으면 파일마다 수 초가 든다) */
 export const 멀티인가 = (글: string): boolean => /\bdevices:\s*2\b/.test(글);
 
 /** 멀티 디바이스 케이스가 계정 칸에 쓴 역할 가운데 이 앱 줄에 아이디 · 비밀번호가 다 찬 계정이 없는 것 — 있으면 작성은 그 케이스를 안 돌린다 (작성 §3.6 "멀티 디바이스 케이스" 둘째 계정) */
@@ -195,29 +195,29 @@ function 앞폰나누기(통: readonly 통일[], 폰들: readonly string[], 시�
 }
 
 /**
- * 덩어리를 디바이스에 담아 돌릴 차례로 — 한 디바이스에 덩어리가 여럿이면 차례로 돌고, 덩어리 안에서는 계정마다 따로 띄운다(계정을 갈아 끼운다).
- * 하나씩이면 파일마다 따로 띄운다 — 앞 부름 끝에 끊긴 프로시저는 혼자 돌아야 케이스 수만큼의 한도를 다 쓴다. 최종 확인에서 앞 디바이스로 나눠 미룬 파일은 미룸으로 돌려준다.
- * 묶음번호는 파일의 나누기 계획 묶음이다. 주지 않으면 덩어리 전체를 한 묶음으로 보고 나누지 않는다
+ * 덩어리를 디바이스에 담아 돌릴 차례로 — 한 디바이스에 덩어리가 여럿이면 차례로 돌고, 덩어리 안에서는 계정마다 따로 묶는다(계정을 갈아 끼운다). 묶음 안 파일은 하나씩 따로 띄운다(authoring-run3-phone-batch).
+ * 최종 확인에서 앞 디바이스로 나눠 미룬 파일은 미룸으로 돌려준다. 묶음번호는 파일의 나누기 계획 묶음이다. 주지 않으면 덩어리 전체를 한 묶음으로 보고 나누지 않는다
  */
-export function 묶음으로(통들: readonly 통일[][], 폰들: readonly string[], 시간: (파일: string) => number, 처음폰: (파일: string) => string | null, 묶음번호: (파일: string) => number = () => 0, 하나씩 = false): { 묶음들: { 폰: string; 계정: number; 파일들: string[] }[]; 못피함: string[]; 미룸: string[] } {
+export function 묶음으로(통들: readonly 통일[][], 폰들: readonly string[], 시간: (파일: string) => number, 처음폰: (파일: string) => string | null, 묶음번호: (파일: string) => number = () => 0): { 묶음들: { 폰: string; 계정: number; 파일들: string[] }[]; 못피함: string[]; 미룸: string[] } {
   const 나눔 = 통들.map((통) => 앞폰나누기(통, 폰들, 시간, 처음폰, 묶음번호));
   const 겹침 = (t: 통일[], 폰: string) => t.reduce((합, j) => 합 + ([j.뺄폰, 처음폰(j.파일)].includes(폰) ? 시간(j.파일) : 0), 0);
   const { 담음, 못피함 } = 피해담기(나눔.map((n) => n.이번), 폰들, (t) => t.reduce((합, j) => 합 + 시간(j.파일), 0), (t) => 통피할(t, 처음폰, 폰들), 겹침);
   const 묶음들 = 폰들.flatMap((폰) =>
     (담음.get(폰) ?? []).flatMap((통) =>
-      하나씩 ? 통.map((j) => ({ 폰, 계정: j.계정, 파일들: [j.파일] })) : [...new Set(통.map((j) => j.계정))].map((계정) => ({ 폰, 계정, 파일들: 통.filter((j) => j.계정 === 계정).map((j) => j.파일) })),
+      [...new Set(통.map((j) => j.계정))].map((계정) => ({ 폰, 계정, 파일들: 통.filter((j) => j.계정 === 계정).map((j) => j.파일) })),
     ),
   );
   return { 묶음들, 못피함: 못피함.flatMap((t) => t.map((j) => j.파일)), 미룸: 나눔.flatMap((n) => n.미룸) };
 }
 
-/** 같이 돈 한 차례 — 한 디바이스 · 한 계정 · 한 Playwright 기록 */
+/** 같이 돈 한 차례 — 한 디바이스 · 한 계정 · 한 Playwright 기록 · 한 파일. 처음은 그 묶음에서 맨 먼저 돈 파일이다(같은 디바이스에서 앞에 돈 케이스가 없다) */
 export interface 배치줄 {
   폰: string;
   계정: number;
   기록: string;
-  파일들: readonly string[];
+  파일: string;
   시작: string;
+  처음: boolean;
 }
 
 /**
@@ -226,24 +226,23 @@ export interface 배치줄 {
  */
 export function 같이실패들(배치: readonly 배치줄[], 판들: ReadonlyMap<string, 돌린판[]>): { 줄: 배치줄; 파일: string; 구간: [number, number][] | null }[] {
   if (new Set(배치.map((b) => b.폰)).size < 2) return [];
-  return 배치.flatMap((줄) =>
-    줄.파일들.flatMap((파일) => {
-      const 판 = 판들.get(파일)?.find((p) => p.기록 === 줄.기록);
-      if (판 === undefined || !판.상태들.includes('unexpected')) return [];
-      const 케이스구간 = (판.케이스들 ?? []).filter((k) => k.상태 === '빨강' && k.구간 !== undefined).map((k) => k.구간!);
-      return [{ 줄, 파일, 구간: 케이스구간.length > 0 ? 케이스구간 : 판.빨간구간 === undefined ? null : [판.빨간구간] }];
-    }),
-  );
+  return 배치.flatMap((줄) => {
+    const 판 = 판들.get(줄.파일)?.find((p) => p.기록 === 줄.기록);
+    if (판 === undefined || !판.상태들.includes('unexpected')) return [];
+    const 케이스구간 = (판.케이스들 ?? []).filter((k) => k.상태 === '빨강' && k.구간 !== undefined).map((k) => k.구간!);
+    return [{ 줄, 파일: 줄.파일, 구간: 케이스구간.length > 0 ? 케이스구간 : 판.빨간구간 === undefined ? null : [판.빨간구간] }];
+  });
 }
 
 /** 빨간 때 다른 디바이스에서 돈 파일들 (작성 §3.6 "검증" 2 "그 케이스가 실패한 시각에 다른 디바이스에서 돌던 줄들") */
 export function 같이돈파일들(실패: { 줄: 배치줄; 구간: [number, number][] | null }, 배치: readonly 배치줄[], 판들: ReadonlyMap<string, 돌린판[]>): string[] {
   return 배치
     .filter((b) => b.폰 !== 실패.줄.폰)
-    .flatMap((b) => b.파일들.filter((f) => {
-      const 판 = 판들.get(f)?.find((p) => p.기록 === b.기록);
+    .filter((b) => {
+      const 판 = 판들.get(b.파일)?.find((p) => p.기록 === b.기록);
       return 판 !== undefined && (실패.구간 === null || (판.구간들 ?? []).some((g) => 실패.구간!.some((r) => 겹치나(g, r))));
-    }));
+    })
+    .map((b) => b.파일);
 }
 
 /** 결과 요약에 남길 나누기 사건 — 결과 폴더 `phone-plan-notes.txt` 의 "<종류>\t<파일>" 줄. 끝 검사가 읽는다 */

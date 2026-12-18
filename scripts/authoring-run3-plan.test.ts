@@ -224,14 +224,15 @@ describe('나누기사건줄 — 뒤 부름에서 풀린 사건은 남기지 않
 describe('혼자다시보기 — 같이 돌다 빨간 케이스', () => {
   const 판 = (기록: string, 빨강: boolean, 구간: [number, number]) => ({ 기록, 시작: 구간[0], 느림: false, 끝: false, 상태들: [빨강 ? 'unexpected' : 'expected'], 시간들: [1], 오류: null, 구간들: [구간], ...(빨강 ? { 빨간구간: 구간 } : {}) });
   const 배치 = [
-    { 폰: 'A1', 계정: 1, 기록: 'a.json', 파일들: ['f1', 'f2'], 시작: '' },
-    { 폰: 'B1', 계정: 1, 기록: 'b.json', 파일들: ['f3'], 시작: '' },
+    { 폰: 'A1', 계정: 1, 기록: 'a1.json', 파일: 'f1', 시작: '', 처음: true },
+    { 폰: 'A1', 계정: 1, 기록: 'a2.json', 파일: 'f2', 시작: '', 처음: false },
+    { 폰: 'B1', 계정: 1, 기록: 'b.json', 파일: 'f3', 시작: '', 처음: true },
   ];
 
   it('그 시각 다른 디바이스에서 실행된 줄이 있으면 계획 줄 번호를 못 읽어도 순서 확인 판으로 돌지 않는다 — 혼자 통과는 지금처럼 초록이고 계획은 그대로다', async () => {
     const 결과폴더 = mkdtempSync(join(tmpdir(), 'run3-plan-혼자-'));
     자리들.push(결과폴더);
-    const 판들 = new Map([['f1', [판('a.json', false, [0, 10])]], ['f2', [판('a.json', true, [10, 20])]], ['f3', [판('b.json', false, [5, 15])]]]);
+    const 판들 = new Map([['f1', [판('a1.json', false, [0, 10])]], ['f2', [판('a2.json', true, [10, 20])]], ['f3', [판('b.json', false, [5, 15])]]]);
     const 불림: boolean[] = [];
     const r = await 혼자다시보기({
       배치, 판들: () => new Map([...판들, ['f2', [...판들.get('f2')!, 판('solo.json', false, [30, 40])]]]),
@@ -243,6 +244,23 @@ describe('혼자다시보기 — 같이 돌다 빨간 케이스', () => {
     });
     expect(불림).toEqual([false]);
     expect(r).toEqual({ 계획: null, 틀린: [], 순서: [] });
+  });
+
+  it('겹친 줄이 없으면 그 묶음에서 맨 먼저 실행한 파일은 다시 실행하지 않고, 같은 디바이스에서 앞에 실행한 파일이 있으면 순서 확인 기록으로 실행한다', async () => {
+    const 결과폴더 = mkdtempSync(join(tmpdir(), 'run3-plan-혼자-'));
+    자리들.push(결과폴더);
+    const 판들 = new Map([['f1', [판('a1.json', true, [0, 10])]], ['f2', [판('a2.json', true, [10, 20])]], ['f3', [판('b.json', false, [50, 60])]]]);
+    const 불림: [string, boolean][] = [];
+    const r = await 혼자다시보기({
+      배치, 판들: () => new Map([...판들, ['f2', [...판들.get('f2')!, 판('solo.json', false, [70, 80])]]]),
+      돌리기: async (_줄, 파일, 순서) => {
+        불림.push([파일, 순서]);
+        return 'solo.json';
+      },
+      줄번호읽기: () => null, 계획: null, 계획자리: 결과폴더, 요청: undefined, 결과폴더,
+    });
+    expect(불림).toEqual([['f2', true]]);
+    expect(r).toEqual({ 계획: null, 틀린: [], 순서: ['f2'] });
   });
 });
 

@@ -21,20 +21,24 @@ const 케이스 = (tcId: string) => `defineCase({ tcId: '${tcId}', platforms: ['
 
 /**
  * 가짜 Playwright — `판정(파일, { 폰, 앞파일들, 시작 })` 이 'pass' · 'fail' 이나 프로시저면 케이스 판정 배열을 준다.
- * 회차 구간은 부른 때부터 파일마다 `길이(파일)` 만큼 차례로 더한다(한 Playwright 안에서는 차례로 돈다). 부름마다 runs.txt 에 이름 · 폰 · 시작 케이스 · 파일을 남긴다
+ * 앞파일들은 같은 부름에서 그 디바이스로 앞서 돈 파일이다(앞 케이스가 남긴 상태는 Playwright 를 다시 띄워도 디바이스 · 서버에 남는다). 순서 확인 판은 혼자 돈다.
+ * 회차 구간은 그 디바이스에서 앞서 돈 파일이 끝난 때부터 파일마다 `길이(파일)` 만큼 차례로 더한다. 부름마다 runs.txt 에 이름 · 폰 · 시작 케이스 · 파일을 남긴다
  */
-const pw = `import { appendFileSync, writeFileSync } from 'node:fs';
+const pw = `import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 const { 판정, 길이 } = await import(process.env.FAKE_BEHAVIOR);
 const 파일들 = process.argv.slice(2).filter((a) => a.startsWith('tests/')).map((a) => a.slice(6));
 const 폰 = process.env.PLATFORM_DEVICE_UDID;
 const 시작 = process.env.PLATFORM_START_CASE ?? '';
 const 이름 = process.env.PLAYWRIGHT_JSON_OUTPUT_FILE.split('/').pop().replace(/\\.json$/, '');
 appendFileSync(process.env.AUTHORING_GATE3_DIR + '/runs.txt', [이름, 폰, 시작 || '-', 파일들.join(',')].join(' ') + '\\n');
+const 순서확인 = 이름.split('~')[0].endsWith('_순서');
+const 자리 = process.env.AUTHORING_GATE3_DIR + '/fake-' + 이름.split('~')[0].replace(/(?:\\.\\d+)?(?:_\\d+)?(?:_순서)?(?:_먼저)?$/, '') + '~' + 폰 + '.txt';
+const 앞 = existsSync(자리) ? JSON.parse(readFileSync(자리, 'utf8')) : { 파일들: [], 끝: 0 };
 const 처음 = new Date().toISOString();
-let t = Date.now();
+let t = Math.max(Date.now(), 앞.끝);
 const 첨부 = (r) => ({ name: 'platform-case', contentType: 'application/json', body: Buffer.from(JSON.stringify(r)).toString('base64') });
 const suites = 파일들.map((file, i) => {
-  const r = 판정(file, { 폰, 앞파일들: 파일들.slice(0, i), 시작 });
+  const r = 판정(file, { 폰, 앞파일들: [...(순서확인 ? [] : 앞.파일들), ...파일들.slice(0, i)], 시작 });
   const d = 길이?.(file) ?? 1000;
   const startTime = new Date(t).toISOString();
   t += d;
@@ -42,6 +46,7 @@ const suites = 파일들.map((file, i) => {
   return { file, specs: [{ tests: [{ projectName: 'android', status: 틀림 ? 'unexpected' : 'expected', results: [{ duration: d, startTime, ...(Array.isArray(r) ? { attachments: r.map(첨부) } : {}), ...(틀림 ? { error: { message: 틀림.error.message } } : {}) }] }] }] };
 });
 writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: {}, stats: { startTime: 처음 }, suites }));
+if (!순서확인) writeFileSync(자리, JSON.stringify({ 파일들: [...앞.파일들, ...파일들], 끝: t }));
 `;
 
 /** 프로시저 판정 손 — 가짜 Playwright 의 판정 모듈 앞에 붙인다 */
@@ -114,7 +119,7 @@ export const 길이 = (f) => (f === 'g/G-003.spec.ts' ? 300 : 1000);`,
     );
 
     expect(await t.부르기()).toBe(1);
-    expect(t.판들().sort()).toEqual(['gate3-app-1.1_순서~A1~1 A1 - g/G-002.spec.ts', 'gate3-app-1~A1~1 A1 - g/G-001.spec.ts,g/G-002.spec.ts', 'gate3-app-1~B1~1 B1 - g/G-003.spec.ts']);
+    expect(t.판들().sort()).toEqual(['gate3-app-1.1~A1~1 A1 - g/G-002.spec.ts', 'gate3-app-1.2_순서~A1~1 A1 - g/G-002.spec.ts', 'gate3-app-1~A1~1 A1 - g/G-001.spec.ts', 'gate3-app-1~B1~1 B1 - g/G-003.spec.ts']);
     expect(t.출력()).toMatch(/같은 묶음 앞 케이스 탓 1건/);
     expect(폰끝검사(t.결과폴더, t.트리, 'g', ['tests/g/G-001.spec.ts', 'tests/g/G-002.spec.ts', 'tests/g/G-003.spec.ts'], '앱')).toEqual(['⚠️ 폰에서 빨간 앱 케이스 1개 — g/G-002.spec.ts']);
     const 셈 = 돌려보기읽기(t.결과폴더);

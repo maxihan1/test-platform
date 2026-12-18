@@ -69,8 +69,8 @@ describe('건너뜀 · 시작 케이스', () => {
 
   it('가운데부터 돌려고 따로 띄운 판이 끊기면 혼자 돈 것으로 안 세고 다음에 먼저 혼자 돈다', () => {
     const 끊김 = new Map([
-      ['p/A.spec.ts', [{ 기록: 'gate3-app-4_1~P1~1.json', 시작: 100, 혼자: true }]],
-      ['p/B.spec.ts', [{ 기록: 'gate3-app-4~P1~1.json', 시작: 100, 혼자: true }]],
+      ['p/A.spec.ts', [{ 기록: 'gate3-app-4_1~P1~1.json', 시작: 100 }]],
+      ['p/B.spec.ts', [{ 기록: 'gate3-app-4_먼저~P1~1.json', 시작: 100 }]],
     ]);
     expect(끊긴프로시저들({ 'p/A.spec.ts': 0, 'p/B.spec.ts': 0 }, new Map(), 끊김, () => true)).toEqual({ 먼저: new Set(['p/A.spec.ts']), 못끝냄: new Set(['p/B.spec.ts']) });
   });

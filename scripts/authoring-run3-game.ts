@@ -9,7 +9,7 @@ import { resolve } from 'node:path';
 import { 계획파일 } from '../apps/admin/src/catalog/devicePlan.js';
 import { 다름읽기, 다름파일, 맞대기다름적기 } from './authoring-app-differs.js';
 import { 사라진문구말 } from './authoring-vanishing.js';
-import { Fail이유, Fail찾기, 가이드접두사, 이유말, 준비명령꼴 } from './authoring-fail-why.js';
+import { Fail찾기, 가이드접두사, 이유말, 준비명령꼴 } from './authoring-fail-why.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 게임자료환경 } from './authoring-check-game.js';
 import { 폰이름 } from './authoring-phone-farm.js';
@@ -18,7 +18,7 @@ import { Fail기록말, 나누기사건줄, 늦은판, 시작상태없음말 } f
 import { 검증실패안내, 같은오류안내, 실패빨강, 최종멈춘고르기 } from './authoring-run3-stop.js';
 import { type 케이스판정, type 판정줄, 끊긴프로시저들, 막힌꼬리, 막힘말, 못읽음장면말, 케이스세기, 케이스줄들 } from './authoring-proc-run.js';
 import { 도우미다시쓰기말 } from './authoring-helper-rewrite.js';
-import { type 멈춘케이스, 끝남은것들, 끝머리, 남은Fail안내, 멈춘오류말, 멈춘이름, 반복말, 빨강줄읽기, 빨강줄적기, 이번빨강줄들, 상한뒤수정것들, 제외Fail수, 준비붙이기, 준비실패말, 최종상한멈춘것들, 최종확인상한 } from './authoring-proc-rerun.js';
+import { type 멈춘케이스, 끝남은것들, 끝머리, 남은Fail안내, 멈춘오류말, 멈춘이름, 반복말, 빨강줄읽기, 상한뒤수정것들, 제외Fail수, 준비붙이기, 준비실패말, 최종상한멈춘것들, 최종확인상한 } from './authoring-proc-rerun.js';
 import { 전제칸들 } from './authoring-check-match.js';
 import { 차수거르기, 차수상한, 차수읽기, 차수표시, 회귀들, 회귀말 } from './authoring-rounds.js';
 import { type 폰갈래, 패드자리이름, 폰판정들, 윈도우값들 } from './authoring-run3-env.js';
@@ -29,7 +29,7 @@ import { 실행전준비 } from './authoring-run3-prep-hold.js';
 
 export type { 폰갈래 } from './authoring-run3-env.js';
 export { 앱줄주소, 폰판정들 } from './authoring-run3-env.js';
-export { 데이터남기나, 돌림상한, 잡은폰, 폰기록, 폰앱링크, 폰차례, 폰판들 } from './authoring-run3-phone-base.js';
+export { 돌림상한, 잡은폰, 폰기록, 폰앱링크, 폰판들 } from './authoring-run3-phone-base.js';
 
 const 멈춘목록 = (멈춘: readonly 멈춘케이스[]) => `${멈춘.slice(0, 10).map(멈춘이름).join(' · ')}${멈춘.length > 10 ? ` · 외 ${멈춘.length - 10}개` : ''}`;
 
@@ -131,15 +131,13 @@ async function 한번실행(갈래: 폰갈래, 폴더: string | undefined, 트�
 
 /** 4단계 — 이번 부름의 판정을 찍고 끝 코드를 정한다: 0 다 초록 · 1 빨강 · 2 끝난 케이스 없음 · 잡기 풀림 · 3 남은 것 */
 function 폰결과(c: 폰계획됨 & 돈묶음 & { 고장: boolean }): number {
-  const { 갈래, 폴더, 트리, env, 결과폴더, 머리, 기록, 도구, 대상, 셈, pc, PC값들, 판정계정들, 못돌림, 팜목록, 주폰, 앞기록, 프로시저인가, 판수, 다시볼폰들, 묶음수, 모자람, 시작, 묶음들, 단계, 로그들, 끊긴폰들, 풀린폰들, 빈묶음들, 폰들, 다시본, 차수 } = c;
+  const { 갈래, 폴더, 트리, env, 결과폴더, 머리, 기록, 도구, 대상, 셈, pc, PC값들, 판정계정들, 못돌림, 팜목록, 주폰, 앞기록, 프로시저인가, 판수, 다시볼폰들, 묶음수, 모자람, 시작, 묶음들, 단계, 로그들, 끊긴폰들, 풀린폰들, 빈묶음들, 폰들, 차수 } = c;
   const 뒤기록 = 폰기록(결과폴더, 갈래);
   const 뒤판들 = 뒤기록.판들;
-  // 이번 부름의 케이스 판정을 남겨 Fail 을 누적으로 센다. 순서 확인 판은 뺀다. 같은 실행 안에서는 마지막 판정이 그 실행의 판정이라, 그 Pass 가 같은 묶음 앞 케이스 탓 Fail 을 Pass 로 덮는다
+  // 순서 확인 판은 뺀다. 같은 실행 안에서는 마지막 판정이 그 실행의 판정이라, 그 Pass 가 같은 묶음 앞 케이스 탓 Fail 을 Pass 로 덮는다.
+  // Fail 누적 줄은 묶음돌리기가 프로시저가 끝날 때마다 남겼다(도중에 꺼져도 끝난 프로시저의 Fail 이 빠지지 않게)
   const 순서뺀판들 = new Map([...뒤판들].map(([f, 들]) => [f, 들.filter((p) => !기록종류(p.기록).순서)]));
   const 명령 = 갈래 === '게임' ? 준비명령꼴(파일글(트리, `../docs/cases/${가이드접두사(순서뺀판들, 폴더)}.guide.md`)) : null;
-  // 전제 칸 확인이 Fail 한 줄은 전제 확인 Fail 로 표시한다. 남은 Fail 보류 사유가 앱 결함과 준비 못 함으로 나뉜다
-  // 고장 내 보기 실행의 Fail 은 누적에 넣지 않는다 — 일부러 낸 Fail 이다
-  if (!c.고장) 빨강줄적기(결과폴더, 기록, 준비붙이기(이번빨강줄들(묶음들.flatMap((b) => b.파일들), 순서뺀판들, 대상, 시작, 셈.목록, 다시본, (f) => Fail이유(갈래, f, 명령)), (f, t) => 전제칸들(파일글(트리, f), t)));
   // 이번 실행에서 확인 문장으로 Fail 한 비교 표 다름 케이스를 바로 표시한다. 아래 검증 실패 안내가 그 케이스를 AI 에게 다시 가르라고 하지 않게
   const 새다름 = 맞대기다름적기(결과폴더, 트리, env[앱자료환경]);
   if (새다름.length > 0) console.log(`${머리} 기획서 비교 표에서 다름인 요구사항만 커버하는 케이스 ${새다름.length}건이 확인 문장으로 Fail 해 기획서와 다름으로 표시했다. 수정하지 않고 다음 실행부터 다시 실행하지 않는다: ${새다름.slice(0, 10).join(' · ')}${새다름.length > 10 ? ` · 외 ${새다름.length - 10}건` : ''}`);

@@ -29,29 +29,6 @@ export const 돌림상한 = (케이스수: number, pc: boolean): number => 케�
 /** 팜이 잡지 않은 폰 · PC 의 명령을 거절한 오류 — kit 게임 명령(「디바이스 팜이 게임 명령을 …」) · PC 명령(「<주소> 이 … 답했습니다」) 둘 다. 「아니다」는 control_cli 가짜 팜 문구 */
 export const 잡기풀림꼴 = /HTTP 409 로 (?:답했|거절했)습니다: 잡은 (?:폰이|기기가) (?:아닙니다|아니다)/;
 
-/**
- * 돌릴 차례 — 앱 데이터를 남기는 케이스(`keepAppData: true`)를 앞에 모은다. 지우고 시작하는 케이스가 사이에 끼면 그다음 케이스가 다시 로그인한다
- * (도메인/러너 §5.2 「데이터 남기고 시작」). 거르지 않고 줄만 세운다 — 기록을 못 남기는 케이스 하나가 나머지를 막지 않게.
- * 두 묶음이 만나는 한 번은 섞여 돈다(Playwright 가 파일 이름 차례로 돈다)
- */
-export function 폰차례(할일: readonly string[], 남기나: (파일: string) => boolean): string[] {
-  return [...할일.filter(남기나), ...할일.filter((f) => !남기나(f))];
-}
-
-/**
- * 케이스 파일이 데이터 남기기를 골랐나 — 본문(`test(`) 앞의 선언만 글자로 본다(kit 을 불러 돌리면 케이스마다 수 초가 든다).
- * 틀려도 차례만 달라진다 — 연결 설정은 kit 이 선언을 읽어 정한다. 못 읽으면 지우는 쪽으로 본다
- */
-export function 데이터남기나(트리: string, 파일: string): boolean {
-  try {
-    const 글 = 파일글(트리, 파일);
-    const 본문 = 글.search(/^(?:export\s+default\s+)?test\(/m);
-    return /\bkeepAppData:\s*true\b/.test(본문 === -1 ? 글 : 글.slice(0, 본문));
-  } catch {
-    return false;
-  }
-}
-
 /** 케이스 파일 글 — 못 읽으면 빈 글(차례 · 혼자 도나만 본다) */
 export function 파일글(트리: string, 파일: string): string {
   try {
@@ -82,9 +59,9 @@ export function 폰판들(결과폴더: string, 갈래: 폰갈래 = '게임'): M
   return 폰기록(결과폴더, 갈래).판들;
 }
 
-/** 폰 기록의 판과 끊긴 판(전체 상한에 걸리거나 도중에 꺼져 끝까지 못 돈 것)을 파일마다 */
-export function 폰기록(결과폴더: string, 갈래: 폰갈래 = '게임'): { 판들: Map<string, 돌린판[]>; 끊김: Map<string, 끊긴판[]> } {
-  const 읽음 = 판들읽기(돌린기록들(결과폴더, 기록꼴(갈래)), true);
+/** 폰 기록의 판과 끊긴 판(전체 상한에 걸리거나 도중에 꺼져 끝까지 못 돈 것)을 파일마다. `꼴` 을 주면 그 이름의 기록만 읽는다(프로시저 하나가 끝날 때) */
+export function 폰기록(결과폴더: string, 갈래: 폰갈래 = '게임', 꼴: { test: (이름: string) => boolean } = 기록꼴(갈래)): { 판들: Map<string, 돌린판[]>; 끊김: Map<string, 끊긴판[]> } {
+  const 읽음 = 판들읽기(돌린기록들(결과폴더, 꼴), true);
   const 파일로 = <T>(판들: Map<string, T[]> | undefined): Map<string, T[]> => {
     const 모음 = new Map<string, T[]>();
     for (const [열쇠, 판] of 판들 ?? []) {

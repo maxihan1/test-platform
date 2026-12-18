@@ -97,13 +97,15 @@ describe('기록자리 · 다음기록번호 — 기록 이름에 폰 · 계정�
     expect(다음기록번호(['gate3-app-3.json', 'gate3-app-5~R3C~1.json', 'gate3-app-7~R3C~2.json.끊김', 'gate3-game-9.json'], 'gate3-app')).toBe(8);
   });
 
-  it('한 부름은 번호 하나 — 다시 띄운 차례(.회) · 가운데부터(_조) · 순서 확인(_순서)을 꼬리로 붙이고 다음 번호는 꼬리를 떼고 센다', () => {
+  it('한 부름은 번호 하나 — 다시 띄운 차례(.회) · 가운데부터(_조) · 순서 확인(_순서) · 끊긴 것 맨 먼저(_먼저)를 꼬리로 붙이고 다음 번호는 꼬리를 떼고 센다', () => {
     expect(묶음기록이름('gate3-app', 4, 'A1', 1, { 회: 2, 조: 1 })).toBe('gate3-app-4.2_1~A1~1');
     expect(묶음기록이름('gate3-app', 4, 'A1', 1, { 회: 3, 순서: true })).toBe('gate3-app-4.3_순서~A1~1');
-    expect(기록종류('gate3-app-4.2_1~A1~1.json')).toEqual({ 가운데: true, 순서: false });
-    expect(기록종류('gate3-app-4.3_1_순서~A1~1.json')).toEqual({ 가운데: true, 순서: true });
-    expect(기록종류('gate3-app-끝-4.1~A1~1.json')).toEqual({ 가운데: false, 순서: false });
-    expect(다음기록번호(['gate3-app-4.2_1~A1~1.json', 'gate3-app-4.3_순서~A1~1.json', 'gate3-app-끝-9~A1~1.json'], 'gate3-app')).toBe(5);
+    expect(묶음기록이름('gate3-app', 4, 'A1', 1, { 회: 1, 먼저: true })).toBe('gate3-app-4.1_먼저~A1~1');
+    expect(기록종류('gate3-app-4.2_1~A1~1.json')).toEqual({ 가운데: true, 순서: false, 먼저: false });
+    expect(기록종류('gate3-app-4.3_1_순서~A1~1.json')).toEqual({ 가운데: true, 순서: true, 먼저: false });
+    expect(기록종류('gate3-app-끝-4.1~A1~1.json')).toEqual({ 가운데: false, 순서: false, 먼저: false });
+    expect(기록종류('gate3-app-4.1_먼저~A1~1.json')).toEqual({ 가운데: false, 순서: false, 먼저: true });
+    expect(다음기록번호(['gate3-app-4.2_1~A1~1.json', 'gate3-app-4.3_순서~A1~1.json', 'gate3-app-6_먼저~A1~1.json', 'gate3-app-끝-9~A1~1.json'], 'gate3-app')).toBe(7);
   });
 });
 

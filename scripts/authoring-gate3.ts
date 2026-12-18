@@ -231,7 +231,6 @@ export function 판들읽기(기록들: 돌린기록[], 깨진것빼기 = false)
   // 회차 기록이 있는데 못 돈 것 — 시간 상한에 걸려 돌다 끊겼다. 끊긴 프로시저를 다음 부름에서 먼저 돌리려고 따로 모은다
   const 끊긴 = new Map<string, 끊긴판[]>();
   for (const r of 읽은것) {
-    const 혼자 = (r.suites ?? []).filter((s) => typeof s.file === 'string').length === 1;
     const 끝 = 끝기록꼴.test(r.이름);
     const 머리 = { 기록: r.이름, 시작: Date.parse(String(r.stats?.startTime)), 느림: r.config?.metadata?.slowApi === true, 끝 };
     const 모으기 = (묶음: 묶음글, 담기: (t: 시험글) => void) => {
@@ -245,7 +244,7 @@ export function 판들읽기(기록들: 돌린기록[], 깨진것빼기 = false)
         if (typeof t.projectName !== 'string') return;
         if (!돌았나(t)) {
           const 열쇠 = `${묶음.file as string}\0${t.projectName}`;
-          if ((t.results ?? []).length > 0) 끊긴.set(열쇠, [...(끊긴.get(열쇠) ?? []), { 기록: r.이름, 시작: 머리.시작, 혼자 }]);
+          if ((t.results ?? []).length > 0) 끊긴.set(열쇠, [...(끊긴.get(열쇠) ?? []), { 기록: r.이름, 시작: 머리.시작 }]);
           return;
         }
         const 판 = 이번.get(t.projectName) ?? { ...머리, 상태들: [], 시간들: [], 오류: null };
