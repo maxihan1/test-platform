@@ -181,11 +181,13 @@ export function 다름표시거르기(결과폴더: string, 트리: string, 기�
 /**
  * 가장 늦은 판정이 확인 문장 Fail 이고, 그 앞 마지막 Pass 뒤에 수정 시각이 다른 실행에서 같은 확인 문장(값 꼬리를 뗀 첫 줄)으로 Fail 한 케이스를 표시 파일에 다시 쓰고, 이번에 신규로 적은 tcId 를 돌려준다.
  * AI 가 테스트 문제로 보고 수정했는데 또 Fail 한 것이라 더 수정하지 않고 사용자에게 묻는다(2026-12-18 사용자 답 ②). 기준 밖(다름기준밖이유) · 전제 확인 Fail 은 적지 않는다.
+ * 이미 기획서와 다름으로 표시한 케이스(AI · 비교 표 · 이어받은 표시)도 적지 않는다. AI 가 수정하지 않은 케이스라 같은 프로시저의 다른 케이스를 수정해 다시 실행돼도 묻는 대상이 아니다. 한 번 적은 케이스는 그 뒤 표시를 더해도 남긴다
  * 수정 시각은 파일 단위라 같은 파일의 다른 케이스만 수정해도 수정으로 본다. 수정은 차수가 완료된 뒤 모아서 하니 그 차수의 Fail 은 그때 다 본 것으로 둔다(작성-앱-배우기.md "네 가지 확인").
  * 그 뒤 AI 가 삭제했거나 번호를 변경한 케이스는 적지 않는다(케이스남았나개). 이 파일은 실행할 때마다 다시 써서 AI 가 줄을 삭제할 수 없다
  */
 export function 또Fail적기(결과폴더: string, 트리: string, 기록머리: string, 자료: string | undefined): string[] {
   const 앞 = 또Fail읽기(결과폴더);
+  const 이미표시 = new Set([다름파일(결과폴더), 맞대기다름파일(결과폴더), 이어받은다름파일(결과폴더)].flatMap(첫단어들));
   const 케이스마다 = new Map<string, 빨강줄[]>();
   for (const x of 빨강줄읽기(결과폴더, 기록머리)) {
     const t = x.tcId ?? x.파일.split('/').pop()!.replace(/\.spec\.ts$/, '');
@@ -197,7 +199,7 @@ export function 또Fail적기(결과폴더: string, 트리: string, 기록머리
   const 문장 = (오류: string) => 값꼬리떼기(오류.split('\n')[0]!);
   const 적을 = [...케이스마다].flatMap(([t, 줄들]): [string, string][] => {
     const 늦은 = 줄들.at(-1)!;
-    if (늦은.오류 === null || 늦은.준비 !== undefined || 다름기준밖이유({ ...늦은, 머리: 기록머리 }, 출처들(t), 배운값만) !== null) return [];
+    if (늦은.오류 === null || 늦은.준비 !== undefined || (이미표시.has(t) && !앞.has(t)) || 다름기준밖이유({ ...늦은, 머리: 기록머리 }, 출처들(t), 배운값만) !== null) return [];
     const 늦은문장 = 문장(늦은.오류)!;
     const 앞Fail들 = 줄들.slice(줄들.map((x) => x.오류).lastIndexOf(null) + 1, -1);
     return 앞Fail들.some((x) => x.오류 !== null && x.준비 === undefined && x.수정 !== 늦은.수정 && 문장(x.오류) === 늦은문장) && 남았나(늦은.파일, t) ? [[t, 늦은문장]] : [];

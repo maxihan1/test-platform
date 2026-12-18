@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { 돌린판 } from './authoring-gate3.js';
-import { 다름말, 다름읽기, 다름케이스들, 다름파일, 다름표시거르기, 또Fail다름이름, 또Fail적기, 맞대기다름들, 맞대기다름이름, 맞대기다름적기, 이어받은다름파일 } from './authoring-app-differs.js';
+import { 다름말, 다름읽기, 다름케이스들, 다름파일, 다름표시거르기, 또Fail다름이름, 또Fail읽기, 또Fail적기, 맞대기다름들, 맞대기다름이름, 맞대기다름적기, 이어받은다름파일 } from './authoring-app-differs.js';
 import { 빨강줄적기 } from './authoring-proc-rerun.js';
 
 let 폴더 = '';
@@ -336,6 +336,15 @@ describe('또Fail적기 — 수정한 뒤 같은 확인 문장이 또 Fail 하�
       'test(procedure, async () => undefined);',
     ].join('\n'));
   };
+  const 자리 = (케이스들: readonly string[]) => {
+    폴더 = mkdtempSync(join(tmpdir(), 'app-differs-refail-'));
+    const [결과폴더, 트리] = [join(폴더, 'gate3'), join(폴더, 'tree')];
+    mkdirSync(결과폴더, { recursive: true });
+    mkdirSync(join(트리, 'docs', 'cases'), { recursive: true });
+    writeFileSync(join(트리, 'docs', 'cases', 'MDA.md'), 표);
+    케이스파일(트리, 'mda/MDA-TP-001.spec.ts', 케이스들);
+    return { 결과폴더, 트리 };
+  };
 
   it('가장 늦은 확인 문장 Fail 앞, 마지막 Pass 뒤에 수정 시각이 다른 실행에서 같은 확인 문장으로 Fail 했으면 적는다. 기준 밖은 적지 않고 실행할 때마다 판정 줄로 다시 쓴다', () => {
     폴더 = mkdtempSync(join(tmpdir(), 'app-differs-refail-'));
@@ -368,15 +377,23 @@ describe('또Fail적기 — 수정한 뒤 같은 확인 문장이 또 Fail 하�
   });
 
   it('AI 가 삭제하거나 번호를 변경한 케이스는 옛 Fail 줄이 남아도 적지 않는다. 파일이 없거나 tests 밖을 가리켜도 없는 케이스로 본다', () => {
-    폴더 = mkdtempSync(join(tmpdir(), 'app-differs-refail-'));
-    const [결과폴더, 트리] = [join(폴더, 'gate3'), join(폴더, 'tree')];
-    mkdirSync(결과폴더, { recursive: true });
-    mkdirSync(join(트리, 'docs', 'cases'), { recursive: true });
-    writeFileSync(join(트리, 'docs', 'cases', 'MDA.md'), 표);
-    케이스파일(트리, 'mda/MDA-TP-001.spec.ts', ['MDA-FN-A']);
+    const { 결과폴더, 트리 } = 자리(['MDA-FN-A']);
     케이스파일(트리, '../escape.spec.ts', ['MDA-FN-M']);
     const 두번 = (tcId: string, 파일 = 'mda/MDA-TP-001.spec.ts') => [줄(tcId, 1, 값다름('저장'), { 파일 }), 줄(tcId, 2, 값다름('저장 중'), { 파일 })];
     빨강줄적기(결과폴더, 'gate3-app', [...두번('MDA-FN-A'), ...두번('MDA-FN-K'), ...두번('MDA-FN-L', 'mda/MDA-TP-009.spec.ts'), ...두번('MDA-FN-M', '../escape.spec.ts')]);
     expect(또Fail적기(결과폴더, 트리, 'gate3-app', undefined)).toEqual(['MDA-FN-A']);
+  });
+
+  it('이미 기획서와 다름으로 표시한 케이스(AI · 비교 표 · 이어받은 표시)는 같은 문장으로 또 Fail 해도 적지 않는다. 한 번 적은 케이스는 그 뒤 표시를 더해도 남는다', () => {
+    const 케이스들 = ['MDA-FN-A', 'MDA-FN-B', 'MDA-FN-C', 'MDA-FN-D'];
+    const { 결과폴더, 트리 } = 자리(케이스들);
+    빨강줄적기(결과폴더, 'gate3-app', 케이스들.flatMap((t) => [줄(t, 1, 값다름('저장')), 줄(t, 2, 값다름('저장 중'))]));
+    writeFileSync(다름파일(결과폴더), 'MDA-FN-A\n');
+    writeFileSync(join(결과폴더, 맞대기다름이름), 'MDA-FN-B\n');
+    writeFileSync(이어받은다름파일(결과폴더), 'MDA-FN-C\n');
+    expect(또Fail적기(결과폴더, 트리, 'gate3-app', undefined)).toEqual(['MDA-FN-D']);
+    writeFileSync(다름파일(결과폴더), 'MDA-FN-A\nMDA-FN-D\n');
+    expect(또Fail적기(결과폴더, 트리, 'gate3-app', undefined)).toEqual([]);
+    expect(또Fail읽기(결과폴더)).toEqual(new Set(['MDA-FN-D']));
   });
 });
