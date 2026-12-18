@@ -114,6 +114,9 @@ export function 케이스해시들(케이스폴더: string): Map<string, string>
   );
 }
 
+/** 기획서와 다름 이어받기 · 화면 글 · 사진을 쓰는 작성인가. 게임 종류는 'GAME' 이라 'APP' 만 보면 게임이 빠진다 */
+export const 다름쓰는작성 = (종류: string | undefined, 펀QA: boolean): boolean => (종류 === 'APP' || 종류 === 'GAME') && !펀QA;
+
 /** 저장본의 케이스 조각 · 출처 요구사항의 기획서 문장이 지금과 같고 출처 칸이 기준 안인가. 빌드는 부르는 쪽이 본다 */
 function 지금도맞개(o: { 트리: string; 케이스폴더: string; 문장: ReadonlyMap<string, string> }): (x: 넘긴다름) => boolean {
   const 출처들 = 출처읽개(o.트리);

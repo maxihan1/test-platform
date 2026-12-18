@@ -16,6 +16,7 @@ import {
   다름넘기기,
   다름사진보내기,
   다름이어받기,
+  다름쓰는작성,
   다름화면읽개,
   지금도맞는이어받은,
   케이스해시들,
@@ -164,6 +165,13 @@ describe('넘길다름들', () => {
     const 넘김 = { ...자리, 시작: 100, 이어받은 };
     expect([...지금도맞는이어받은(넘김).keys()]).toEqual(['MDA-FN-004']);
     expect(넘길다름들(넘김, [], [])).toEqual([이어받은.get('MDA-FN-004')]);
+  });
+});
+
+describe('다름쓰는작성', () => {
+  it('앱 · 게임 작성만 쓰고 fun QA · 웹 · API 는 쓰지 않는다', () => {
+    const 경우: [string | undefined, boolean][] = [['APP', false], ['GAME', false], ['GAME', true], ['WEB', false], ['API', false], [undefined, false]];
+    expect(경우.map(([종류, 펀QA]) => 다름쓰는작성(종류, 펀QA))).toEqual([true, true, false, false, false, false]);
   });
 });
 

@@ -75,7 +75,7 @@ import { type 바꾸기, 가이드받기, 가이드폴더 } from './authoring-gu
 import { 영역결과읽기, 영역싣나, 영역싣는손 } from './authoring-areas.js';
 import { type 늦은줄, 다름싣는손 } from './authoring-spec-differs.js';
 import type { 기획서다름 } from '../apps/admin/src/authoring/specDiffers.js';
-import { 다름가림, 다름넘기기, 다름사진보내기, 다름이어받기알림, 다름화면읽개, 지금도맞는이어받은 } from './authoring-diff-carry.js';
+import { 다름가림, 다름넘기기, 다름사진보내기, 다름쓰는작성, 다름이어받기알림, 다름화면읽개, 지금도맞는이어받은 } from './authoring-diff-carry.js';
 import { 새로쓰기, 원장과남은번호 } from './authoring-ledger-io.js';
 import { 다시쓸읽기, 준비다시읽기 } from './authoring-continue.js';
 import { 기준글묶기, 기준글이름, 기준목록이름 } from './authoring-base-list.js';
@@ -329,8 +329,7 @@ async function 사본에서(
   const 원장 = 원장과남은번호({ 계획, 자료폴더: 자리.자료, 깃, 기준, 서비스, 폴더: 케이스자리, 이어작성원본, 다시쓸: 다시쓸읽기(것), 지금: 요구판.items, 옮긴다, 옮긴몸: 옮긴다 ? 앞결과(자리, 기획서.앞판.items, 서비스) : undefined, 반영: 반영요청인가(것) ? { 지금판: 요구판.version, 기준판: !기준판으로 ? 기획서.기준판 : { version: 요구판.version, items: 요구판.items }, 화면이맞음: 화면이맞음읽기(것), 테스트고침: 준비고침, 삭제, 다시쓰기 } : undefined, 등록역할: 등록역할들(것), 준비다시: 준비다시읽기(것), api: 것.api === undefined ? [] : API원장항목(것.api.문서, 것.api.반영?.operations), 게임: 설정.게임 === true, 영역목록: 것.caseAreas });
   if ('막힘' in 원장) return void (await 손.끝내기({ status: 'FAILED', error: 원장.막힘 }));
   // 앞 작성이 정한 기획서와 다름 가운데 빌드 · 기획서 문장 · 케이스가 그대로인 것은 다시 실행하지 않는다. 끝날 때(중지 포함) 이번 판정을 다음 작성에 넘긴다 (작성-결정.md "기획서와 다름 이어받기")
-  // 기획서와 다름 표시는 앱 · 게임 작성만 쓴다. 게임 종류는 'GAME' 이다 (작성-결정.md "기획서와 다름 이어받기")
-  const 다름폰 = (설정.종류 === 'APP' || 설정.게임 === true) && !펀QA;
+  const 다름폰 = 다름쓰는작성(설정.종류, 펀QA);
   const 다름넘김 = 다름폰 && 영역싣나(것) ? 다름이어받기알림(것.id, { 바탕: 판.게임바탕, 접두사: 서비스, 결과폴더: 자리.임시, 트리: 자리.트리, 케이스폴더: join(자리.트리, 'tests', 케이스자리), 빌드: 빌드열쇠(앱화면?.탐색?.app ?? ''), 문장: new Map(요구판.items.map((x) => [x.reqId, x.text])) }) : undefined;
   if (다름넘김 !== undefined) 방.다름넘기기 = () => 다름넘기기(다름넘김, () => { const 가린 = 만든계정가리기(것, 만든계정읽기(자리.자료)); const 비밀 = 비밀번호들(가린); return { 비밀, 가림: 다름가림(가린, 비밀) }; });
   // 자식은 bare git 을 못 읽는다 — 돌려 보기 · 빠른 검사 명령이 기준과의 차이를 셀 수 있게 기준 SHA 의 tests 목록을 둔다 (§3.6 「돌려 보기 명령」)
