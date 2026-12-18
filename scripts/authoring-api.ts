@@ -214,6 +214,31 @@ export function API원장항목(문서: unknown, 고른?: readonly { method: str
   );
 }
 
+const 경로맞춤 = (p: string) => p.replace(/\?.*$/, '').replace(/[.,]+$/, '').replace(/\{[^}]*\}/g, '{}');
+const 부른API = (글: string) => [...글.matchAll(/\b(GET|POST|PUT|PATCH|DELETE) (\/[^\s,()·가-힣]+)/g)].map((m) => `${m[1]!} ${경로맞춤(m[2]!)}`);
+
+/**
+ * 기획서가 토큰 없이 부를 수 있다고 적은 API 의 `API … 401` 줄 — `<줄> (<그렇게 적은 기획서 번호>)`. 그 401 은 만들 수 없는 응답이다(tpx-cases references/api.md).
+ * MDI 는 이 13곳에 401 을 기대해 모두 Fail 했다(2026-12-17 측정 C13). 원장 사본 하나에 기획서 줄과 API 줄이 같이 있다.
+ * 문장에 "토큰 없이"가 있고 그 뒤 같은 문장에 401 · 403 · 422 가 없으면 그 문장의 API 를 공개로 본다. 다른 항목이 같은 API 를 401 과 같이 적었으면 뺀다.
+ * 글자로만 찾아 다른 말로 쓴 기획서는 놓친다 — 그래서 막지 않고 알린다
+ */
+export function 공개API401줄들(원장: readonly Pick<원장항목, '번호' | '문장'>[]): string[] {
+  const 공개 = new Map<string, string>();
+  const 적은401 = new Set<string>();
+  for (const { 번호, 문장 } of 원장) {
+    if (번호.startsWith('API ') || 문장 === undefined) continue;
+    if (/토큰 없이/.test(문장) && !/토큰 없이[^.]*(401|403|422)/.test(문장)) for (const k of 부른API(문장)) if (!공개.has(k)) 공개.set(k, 번호);
+    if (/\b401\b/.test(문장)) for (const k of 부른API(문장)) 적은401.add(k);
+  }
+  return 원장.flatMap(({ 번호 }) => {
+    const m = /^API (\S+) (\S+) 401$/.exec(번호);
+    const k = m === null ? '' : `${m[1]!} ${경로맞춤(m[2]!)}`;
+    const 누가 = 공개.get(k);
+    return 누가 === undefined || 적은401.has(k) ? [] : [`${번호} (${누가})`];
+  });
+}
+
 /**
  * 자식의 `npm run prd:ledger` 가 원장을 다시 만들 때 — 자료 폴더에 판 파일이 있으면 그 API 줄, 없으면 빈 목록(화면 애플리케이션).
  * 다시 작성 사본이 있으면 에이전트처럼 고른 API 줄만이다. 에이전트는 파일을 다시 읽지 않고 메모리의 판으로 만든다 — 자식이 고친 파일로 판정이 흔들리지 않게

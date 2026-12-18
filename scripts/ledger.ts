@@ -16,7 +16,9 @@ import { 기준재료이름, 원본원장사본이름, 원장사본이름, 표�
 import { 옮긴것읽기 } from './authoring-prd.js';
 import { 제목밖묶음 } from './authoring-prd-feature.js';
 import { 항목문장경고 } from './authoring-learn-prd-row.js';
-import { API원장읽기 } from './authoring-api.js';
+import { API원장읽기, 공개API401줄들 } from './authoring-api.js';
+import { 옮긴직후대조 } from './authoring-prd-check.js';
+import { 빈칸목록읽기, 빈칸안내줄들 } from './authoring-prd-blanks.js';
 import { type 원장, 원장만들기 } from './authoring-ledger.js';
 import { 설계글 } from './authoring-design.js';
 import { 설계관문 } from './authoring-design-gate.js';
@@ -201,22 +203,39 @@ if (명령 === '뽑기') {
   // 항목 문장이 표 둘이나 대상 셋 이상을 묶었나 — 막지 않고 알린다(종료 코드에 안 넣는다). 지침은 tpx-cases references/requirement-granularity.md
   const 묶음 = 옮긴 !== null && !('사유' in 옮긴) ? 항목문장경고(옮긴.items) : [];
   if (묶음.length > 0) console.log([`⚠️ 항목 문장 묶음 의심 ${String(묶음.length)}건(막지 않는다) — 대상(행) 하나 = 요구사항 하나인지 본다`, ...묶음.slice(0, 10).map((s) => `  ${s}`), ...(묶음.length > 10 ? [`  …외 ${String(묶음.length - 10)}건`] : [])].join('\n'));
+  // 기획서가 토큰 없이 부른다고 적은 API 의 401 줄 — 막지 않고 알린다. 만들 수 없는 응답이라 케이스를 쓰면 Fail 한다 (도메인/API §3.8 "작성" · tpx-cases api.md)
+  const 공개 = '없음' in r.원장 ? [] : 공개API401줄들(r.원장.항목);
+  if (공개.length > 0) console.log([`⚠️ 기획서가 토큰 없이 부를 수 있다고 적은 API 의 401 줄 ${String(공개.length)}건(막지 않는다) — 케이스를 쓰지 말고 "제외" 표에 만들 수 없는 응답으로 적고 사유에 괄호 안 기획서 번호를 적는다`, ...공개.slice(0, 10).map((s) => `  ${s}`), ...(공개.length > 10 ? [`  …외 ${String(공개.length - 10)}건`] : [])].join('\n'));
   // 기능 묶음은 원본 기획서 제목에서만 고른다 — 원장 사본은 만들어 두고 고칠 때까지 1 로 막는다 (작성 §3.6 「항목 — 칸 다섯」 기능 묶음 · PRD-F16-02)
   // 원본 원장 사본은 자식 폴더라 깨졌을 수 있다 — 그때는 안 견준다. 올리기는 메모리의 원장으로 다시 본다(authoring-prd-io)
   const 원본사본 = join(폴더, 원본원장사본이름);
-  let 제목: 원장['제목'];
+  let 원본: 원장 | undefined;
   try {
-    제목 = existsSync(원본사본) ? (JSON.parse(readFileSync(원본사본, 'utf8')) as { 원장?: 원장 }).원장?.제목 : undefined;
+    원본 = existsSync(원본사본) ? (JSON.parse(readFileSync(원본사본, 'utf8')) as { 원장?: 원장 }).원장 : undefined;
   } catch {
-    console.log(`원본 원장 사본(${원본원장사본이름})을 못 읽어 기능 묶음을 안 견줬다`);
+    console.log(`원본 원장 사본(${원본원장사본이름})을 못 읽어 기능 묶음 · 옮기기 대조를 안 했다`);
   }
-  const 밖 = 옮긴 !== null && !('사유' in 옮긴) ? 제목밖묶음(옮긴.items, 제목) : [];
+  const 읽은 = 옮긴 !== null && !('사유' in 옮긴) ? 옮긴 : null;
+  // 옮긴 직후 대조 — 업로드와 같은 판정을 결과 파일을 고칠 때마다 한다. 설계 잃음은 업로드가 거절하니 1 로 막는다 (도메인/작성-요구사항 "옮긴 직후 대조")
+  let 막힘 = false;
+  if (읽은 !== null) {
+    try {
+      const 대조 = 옮긴직후대조(원본, 읽은, 재료.게임 === true);
+      막힘 = 대조.막힘;
+      if (대조.줄.length > 0) console.log(대조.줄.join('\n'));
+    } catch (e) {
+      console.log(`원본 원장 사본 모양이 틀려 옮기기 대조를 안 했다: ${e instanceof Error ? e.message : String(e)}`);
+    }
+    const 빈칸 = 빈칸안내줄들(빈칸목록읽기(폴더), 읽은.items);
+    if (빈칸.length > 0) console.log(빈칸.join('\n'));
+  }
+  const 제목 = 원본?.제목;
+  const 밖 = 읽은 === null ? [] : 제목밖묶음(읽은.items, 제목);
   if (밖.length > 0) {
     const 고를것 = [...new Set(Object.values(제목 ?? {}).flat())].map((t) => `「${t}」`).join(' · ');
     console.log(`기능 묶음이 기획서 제목에 없다 — ${밖.join(' · ')}. 결과 파일의 feature 를 아래 제목 가운데 그 요구가 든 장 · 절 이름으로 고치고 다시 돌려라(맞는 제목이 목록에 없으면 그대로 두고 결과 요약에 적는다): ${고를것}`);
-    process.exit(1);
   }
-  process.exit(0);
+  process.exit(밖.length > 0 || 막힘 ? 1 : 0);
 } else {
   console.error('쓰는 법: tsx scripts/ledger.ts 뽑기|대조|번호|설계|표준 …');
   process.exit(2);

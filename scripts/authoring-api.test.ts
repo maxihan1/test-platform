@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { 비밀번호들, 환경비밀번호들 } from './authoring-accounts.js';
-import { API떼기, API반영줄, API원장읽기, API원장항목, API절, API점검, API환경, 판파일쓰기 } from './authoring-api.js';
+import { API떼기, API반영줄, API원장읽기, API원장항목, API절, API점검, API환경, 공개API401줄들, 판파일쓰기 } from './authoring-api.js';
 import { 돌릴수있나, 입력만 } from './authoring-assets.js';
 import { 가족, 번호찾기 } from './authoring-ledger.js';
 import { 표준원장 } from './authoring-prd.js';
@@ -149,6 +149,26 @@ describe('원장의 API 줄', () => {
     expect(API원장읽기(폴더)).toHaveLength(4);
     writeFileSync(join(폴더, 'api-doc.json'), '{');
     expect(() => API원장읽기(폴더)).toThrow('API 문서 버전 파일이 JSON 이 아니다');
+  });
+});
+
+describe('공개API401줄들 — 기획서가 토큰 없이 부른다고 적은 API 의 401 줄 (C13)', () => {
+  it('그 API 의 401 줄과 그렇게 적은 기획서 번호를 돌려준다. 같은 문장에 401 이 뒤따르거나 다른 항목이 같은 API 를 401 과 같이 적었으면 뺀다', () => {
+    const 줄 = (api: string) => ({ 번호: `API ${api}`, 문장: `${api.split(' ').slice(0, 2).join(' ')} 가 ${api.split(' ')[2]!} 로 응답한다` });
+    expect(
+      공개API401줄들([
+        { 번호: 'MDI-REQ-199', 문장: 'GET /api/v1/statuses/{id} 는 공개 글을 토큰 없이 돌려준다' },
+        { 번호: 'MDI-REQ-200', 문장: 'GET /api/v1/accounts/{id}는 토큰 없이 부를 수 있다' },
+        { 번호: 'MDI-REQ-201', 문장: 'POST /api/v1/statuses 를 토큰 없이 부르면 401 이다' },
+        { 번호: 'MDI-REQ-202', 문장: 'GET /api/v1/timelines/public 은 토큰 없이 돌려준다' },
+        { 번호: 'MDI-REQ-203', 문장: '잘못된 토큰으로 GET /api/v1/timelines/public 을 부르면 401 이다' },
+        줄('GET /api/v1/statuses/{id} 200'),
+        줄('GET /api/v1/statuses/{id} 401'),
+        줄('GET /api/v1/accounts/{account_id} 401'),
+        줄('POST /api/v1/statuses 401'),
+        줄('GET /api/v1/timelines/public 401'),
+      ]),
+    ).toEqual(['API GET /api/v1/statuses/{id} 401 (MDI-REQ-199)', 'API GET /api/v1/accounts/{account_id} 401 (MDI-REQ-200)']);
   });
 });
 
