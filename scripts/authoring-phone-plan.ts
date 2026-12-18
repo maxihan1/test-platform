@@ -1,64 +1,14 @@
-// 작성 디바이스 돌려 보기를 나누기 계획(device-plan.json)대로 묶고 디바이스에 담는다 — 묶음 계정 · 최종 확인 디바이스 바꾸기 · 계획 틀림 · 멀티 디바이스 · AI 가 만든 계정 (도메인/작성 §3.6 "★ 멀티 디바이스")
+// 작성 디바이스 돌려 보기를 나누기 계획(device-plan.json)대로 묶고 디바이스에 담는다 — 묶음 계정 · 최종 확인 디바이스 바꾸기 · 계획 틀림 · 멀티 디바이스 (도메인/작성 §3.6 "★ 멀티 디바이스")
 // 묶기 규칙은 정식 실행과 같은 함수(admin catalog/devicePlan `묶기`)를 쓴다. 여기는 작성에만 있는 것 — 계정 칸 · 다시 보기 · 최종 확인 · 계획 고치기 — 만 둔다
 
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { 기본역할, 출처 } from '@platform/kit/accounts';
+import { 출처 } from '@platform/kit/accounts';
 
 import { type 계획줄, type 나누기계획, 묶기 } from '../apps/admin/src/catalog/devicePlan.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import type { 일 } from './authoring-phone-split.js';
-import { 동시계정번호 } from './authoring-roles.js';
-
-/** AI 가 만든 계정 — 자료 폴더 `out/` 에 메인 AI 가 적고, 돌려 보기와 에이전트(역할 계정 등록)가 읽는다 */
-export const 만든계정파일 = (자료: string): string => join(자료, 'out', 'accounts-made.json');
-
-export interface 만든계정 {
-  loginId: string;
-  password: string;
-}
-
-/** 만든 계정 목록. 없거나 모양이 틀리면 빈 목록 — 줄 하나가 틀려도 나머지는 쓴다 */
-export function 만든계정읽기(자료: string | undefined): 만든계정[] {
-  if (자료 === undefined || 자료 === '') return [];
-  let 값: unknown;
-  try {
-    값 = JSON.parse(readFileSync(만든계정파일(자료), 'utf8'));
-  } catch {
-    return [];
-  }
-  const 줄들 = Array.isArray(값) ? 값 : [];
-  return 줄들.filter((a): a is 만든계정 => typeof a?.loginId === 'string' && a.loginId !== '' && typeof a.password === 'string' && a.password !== '');
-}
-
-/**
- * 만든 계정을 그 앱 줄의 "일반 회원 N"(비어 있는 번호부터)으로 계정 글에 붙인다 — 나누는 쪽은 등록된 계정과 같은 길로 고른다.
- * 서버 등록(role-accounts)과 번호가 다를 수 있다. 돌려 보기 안에서만 쓰는 이름이라 상관없다
- */
-export function 만든계정붙이기(계정글: string | undefined, 주소: string, 만든: readonly 만든계정[]): string | undefined {
-  if (만든.length === 0) return 계정글;
-  let 줄들: { baseUrl?: unknown; role?: unknown; loginId?: unknown }[];
-  try {
-    const 값: unknown = JSON.parse(계정글 || '[]');
-    줄들 = Array.isArray(값) ? 값 : [];
-  } catch {
-    return 계정글;
-  }
-  const 같은줄 = 줄들.filter((a) => 출처(a.baseUrl) === 출처(주소));
-  const 쓴번호 = new Set(같은줄.map((a) => (typeof a.role === 'string' ? 동시계정번호(a.role) : null)));
-  const 쓴아이디 = new Set(같은줄.map((a) => a.loginId));
-  const 더할: unknown[] = [];
-  let n = 2;
-  for (const a of 만든) {
-    if (쓴아이디.has(a.loginId)) continue;
-    while (쓴번호.has(n)) n++;
-    쓴번호.add(n);
-    쓴아이디.add(a.loginId);
-    더할.push({ baseUrl: 주소, role: `${기본역할} ${n}`, loginId: a.loginId, loginPassword: a.password });
-  }
-  return JSON.stringify([...줄들, ...더할]);
-}
 
 /**
  * 파일마다 묶음 번호와 묶음마다 시드 여부 — 계획에 줄이 있는 파일은 그 줄 번호로 묶고, 계획 밖(줄이 없거나 번호를 못 읽은 파일)은 모두 한 묶음이다.
@@ -194,16 +144,6 @@ export function 두대고르기(폰들: readonly string[], 앞쌍: string | null
   const [a, b] = 앞쌍?.split('+') ?? [];
   if (바꾼다 && a !== undefined && b !== undefined && 폰들.includes(a) && 폰들.includes(b)) return [b, a];
   return [폰들[0]!, 폰들[1]!];
-}
-
-/** 이 앱 줄에 원래 일반 회원 계정이 있나 — 없으면 로그인 없는 앱 · 게스트 로그인 게임으로 보고 묶음을 계정 수에 묶지 않는다 (작성 §3.6 "묶기 · 배정 규칙" 6) */
-export function 일반회원있나(계정글: string | undefined, 주소: string): boolean {
-  try {
-    const 값: unknown = JSON.parse(계정글 || '[]');
-    return Array.isArray(값) && 값.some((a: { baseUrl?: unknown; role?: unknown; loginId?: unknown }) => 출처(a?.baseUrl) === 출처(주소) && a.role === 기본역할 && typeof a.loginId === 'string' && a.loginId !== '');
-  } catch {
-    return false;
-  }
 }
 
 export type 단계 = '같이' | '혼자' | '멀티';

@@ -7,8 +7,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 고른폰들, 고른폰잡기 } from './authoring-phone-farm.js';
 import {
-  같이돈파일들, 같이실패들, 계획틀림더하기, 계획틀림이름인가, 두대고르기, 만든계정붙이기, 만든계정읽기, 멀티인가, 묶음계정들, 묶음으로, 사건읽기, 사건적기, 없는역할들, 일반회원있나, 통들짜기, 통짜기, 파일묶기, 피해담기,
+  같이돈파일들, 같이실패들, 계획틀림더하기, 계획틀림이름인가, 두대고르기, 멀티인가, 묶음계정들, 묶음으로, 사건읽기, 사건적기, 없는역할들, 통들짜기, 통짜기, 파일묶기, 피해담기,
 } from './authoring-phone-plan.js';
+import { 만든계정붙이기, 만든계정읽기, 일반회원있나 } from './authoring-role-accounts.js';
 
 const 주소 = 'http://qa.app.test';
 const 계정 = (role: string, loginId: string, baseUrl = 주소, loginPassword = 'pw-123456') => ({ baseUrl, role, loginId, loginPassword });
