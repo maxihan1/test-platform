@@ -8,7 +8,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { 사건적기 } from './authoring-phone-plan.js';
 import { 폰끝검사, 폰실행 } from './authoring-run3-game.js';
 import type { 돌린판 } from './authoring-gate3.js';
-import { Fail기록말, 나누기사건줄, 한대이유, 혼자다시보기 } from './authoring-run3-plan.js';
+import { Fail기록말, 같이붙이기, 나누기사건줄, 한대이유, 혼자다시보기 } from './authoring-run3-plan.js';
+import { 빨강줄읽기 } from './authoring-proc-rerun.js';
 
 const 케이스 = (tcId: string, 더 = '') => `defineCase({ tcId: '${tcId}', platforms: ['android']${더} }, async ({ app }) => { await app.tap('Start'); });`;
 
@@ -134,6 +135,8 @@ describe('폰실행 — 나누기 계획대로', () => {
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-003.spec.ts'], '앱')).toEqual([
       '⚠️ 계획 틀림 1건(묶음을 합침) — 같이 돌면 빨갛고 혼자는 초록이라 device-plan.json 에 "같이 돌면 실패" 데이터를 더했다 · g/G-FN-003.spec.ts',
     ]);
+    // 같이 실행하다 난 Fail 줄에는 그때 다른 디바이스에서 실행하던 파일이 붙고, 혼자 다시 실행한 줄에는 없다 (AHI-F1-07)
+    expect(빨강줄읽기(결과폴더, 'gate3-app').filter((x) => x.파일 === 'g/G-FN-003.spec.ts').map((x) => [x.오류 === null, x.같이])).toEqual([[false, ['g/G-FN-001.spec.ts']], [true, undefined]]);
   });
 
   it('계정이 하나뿐이면 묶음이 둘이어도 한 대로 돌고 모자란 계정 수를 알린다', async () => {
@@ -249,6 +252,24 @@ describe('나누기사건줄 — 뒤 부름에서 풀린 사건은 남기지 않
     expect(나누기사건줄(결과폴더, '앱', new Set(), 3, () => false)).toEqual([]);
     for (const [파일, 묶음, 덩어리, 폰] of [[3, 2, 1, 2], [3, 2, 1, 2], [4, 3, 2, 1]] as const) 사건적기(결과폴더, '한대', [한대이유(파일, 묶음, 덩어리, 폰)]);
     expect(나누기사건줄(결과폴더, '앱', new Set(), 3, () => false)).toEqual(['⚠️ 디바이스 한 대로만 실행한 부름이 있다 · 계정 모자람 · 다른 디바이스를 할당하지 못함(다른 작성이나 실행이 사용 중이거나 끊김)']);
+  });
+});
+
+describe('같이붙이기 — Fail 줄에 그 Fail 시각에 다른 디바이스에서 실행하던 파일 (작성 §3.6 "검증" 2)', () => {
+  const 판 = (덧: Partial<돌린판> = {}): 돌린판 => ({ 기록: 'a.json', 시작: 100, 느림: false, 끝: false, 상태들: ['unexpected'], 시간들: [300], 오류: 'x', ...덧 });
+  const 줄 = (tcId: string | null, 오류: string | null) => ({ 파일: 'g/A.spec.ts', tcId, 수정: 0, 오류, 기록: 'a.json' });
+  const 실행들 = [
+    { 폰: 'P1', 파일들: ['g/A.spec.ts'], 시작: 90, 끝: 410 },
+    { 폰: 'P2', 파일들: ['g/B.spec.ts'], 시작: 50, 끝: 150 },
+    { 폰: 'P2', 파일들: ['g/C.spec.ts'], 시작: 150, 끝: 260 },
+    { 폰: 'P3', 파일들: ['g/D.spec.ts'], 시작: 390 },
+  ];
+
+  it('빨간 케이스 구간 → 첫 빨간 회차 → 실행 전체 순서로 시각을 정하고, 아직 실행 중인 다른 디바이스도 넣는다', () => {
+    const 판들 = new Map([['g/A.spec.ts', [판({ 케이스들: [{ tcId: 'A-1', 상태: '빨강', 오류: 'x', 구간: [100, 140] }], 빨간구간: [200, 250] })]]]);
+    expect(같이붙이기([줄('A-1', 'x'), 줄('A-2', 'x'), 줄('A-3', null)], 판들, 'P1', 실행들).map((x) => x.같이)).toEqual([['g/B.spec.ts'], ['g/C.spec.ts'], undefined]);
+    expect(같이붙이기([줄(null, 'x')], new Map([['g/A.spec.ts', [판()]]]), 'P1', 실행들)[0]!.같이).toEqual(['g/B.spec.ts', 'g/C.spec.ts', 'g/D.spec.ts']);
+    expect(같이붙이기([줄('A-1', 'x')], new Map(), 'P1', 실행들)).toEqual([줄('A-1', 'x')]);
   });
 });
 

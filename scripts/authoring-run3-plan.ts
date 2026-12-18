@@ -9,8 +9,9 @@ import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 게임자료환경 } from './authoring-check-game.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import {
-  type 배치줄, 같이돈파일들, 같이실패들, 계획틀림더하기, 멀티인가, 사건읽기, 사건적기, 없는역할들, 파일묶기,
+  type 배치줄, 같이돈파일들, 같이실패들, 겹치나, 계획틀림더하기, 멀티인가, 사건읽기, 사건적기, 없는역할들, 파일묶기,
 } from './authoring-phone-plan.js';
+import type { 빨강줄 } from './authoring-proc-rerun.js';
 import { 계정번호들, 기록종류 } from './authoring-phone-split.js';
 import { 만든계정붙이기, 만든계정읽기, 일반회원있나 } from './authoring-role-accounts.js';
 
@@ -153,6 +154,28 @@ export function 나누기사건줄(결과폴더: string, 갈래: string, 안돈:
     ...(같은폰.length === 0 ? [] : [`⚠️ 최종 확인을 첫 바퀴와 같은 디바이스에서 실행한 ${갈래} 케이스 ${같은폰.length}개 / ${전체}개 — 다른 디바이스가 없어 화면 차이를 확인하지 못했다 · ${목록(같은폰)}`]),
     ...(한대.length === 0 ? [] : [`⚠️ 디바이스 한 대로만 실행한 부름이 있다 · ${한대.join(' · ')}`]),
   ];
+}
+
+/** 한 디바이스에서 한 번 띄운 실행. 묶음돌리기가 띄울 때 적고 완료되면 끝을 단다. 아직 실행 중이면 끝이 없다 */
+export interface 띄운실행 {
+  폰: string;
+  파일들: readonly string[];
+  시작: number;
+  끝?: number;
+}
+
+/**
+ * Fail 줄에 그 Fail 시각에 다른 디바이스에서 실행하던 파일을 단다. 아직 실행 중인 디바이스도 든다. 시각은 빨간 케이스의 구간 → 첫 빨간 회차 → 그 실행 전체다.
+ * 계획 틀림 판정은 지금처럼 혼자 다시 실행한 결과로 하고 이것은 그 전에 가늠하는 단서다. 테스트 수정 묶음은 혼자 다시 실행하지 않아 단서가 이것뿐이다 (작성 §3.6 "검증" 2 · AHI-F1-07)
+ */
+export function 같이붙이기(줄들: readonly 빨강줄[], 판들: ReadonlyMap<string, readonly 돌린판[]>, 폰: string, 실행들: readonly 띄운실행[]): 빨강줄[] {
+  return 줄들.map((x) => {
+    const 판 = x.오류 === null ? undefined : 판들.get(x.파일)?.find((p) => p.기록 === x.기록);
+    if (판 === undefined) return x;
+    const 구간 = 판.케이스들?.find((k) => k.tcId === x.tcId)?.구간 ?? 판.빨간구간 ?? [판.시작, 판.시작 + 판.시간들.reduce((a, b) => a + b, 0)];
+    const 같이 = [...new Set(실행들.filter((r) => r.폰 !== 폰 && 겹치나([r.시작, r.끝 ?? Infinity], 구간)).flatMap((r) => r.파일들))];
+    return 같이.length === 0 ? x : { ...x, 같이 };
+  });
 }
 
 const 파일하나 = '실행할 파일 하나';

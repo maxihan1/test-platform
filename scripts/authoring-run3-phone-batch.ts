@@ -10,7 +10,7 @@ import { 사본남기기 } from './authoring-fix-snapshot.js';
 import { 고른폰잡기, 끊겼나, 덤폰놓기, 덤폰잡기, 잡기계속늘리기, 폰목록 } from './authoring-phone-farm.js';
 import { 두대고르기, 묶음으로, 사건적기, 실행차례, 쌍이름, 통들짜기 } from './authoring-phone-plan.js';
 import { type 묶음, 끈묶음적기, 다음기록번호, 묶음계정글, 묶음기록이름 } from './authoring-phone-split.js';
-import { 한대이유, 혼자다시보기 } from './authoring-run3-plan.js';
+import { type 띄운실행, 같이붙이기, 한대이유, 혼자다시보기 } from './authoring-run3-plan.js';
 import { 다름번호들 } from './authoring-run3-stop.js';
 import { 끝머리, 빨강줄적기, 시작케이스, 이번빨강줄들, 준비붙이기 } from './authoring-proc-rerun.js';
 import { 전제칸들 } from './authoring-check-match.js';
@@ -134,6 +134,8 @@ export async function 묶음돌리기(c: 폰계획됨, 고장 = false) {
     // 프로시저 하나가 끝날 때마다 — 디바이스가 끊겼거나 게임 잡기가 풀렸으면 그 기록을 버리고 그 디바이스는 더 돌리지 않는다. 연결 오류로 빨개진 케이스를 「폰 차이」로 읽지 않게. 남은 것은 다음 차례에 남은 폰으로 돈다.
     // 아니면 Fail 누적 줄을 이유와 함께 바로 남긴다 — 도중에 꺼져도 끝난 프로시저의 Fail 이 빠지지 않는다. 순서 확인 판 · 고장 내 보기는 남기지 않는다(작성-프로시저.md "Fail 이 누적 3번이면")
     const 멈춘폰 = new Set<string>();
+    // 디바이스마다 띄운 실행과 시작 · 완료 시각. Fail 줄에 그 시각 다른 디바이스에서 실행하던 파일을 단다. 혼자 다시 실행은 다른 디바이스가 쉬는 동안이라 넣지 않는다 (작성 §3.6 "검증" 2)
+    const 실행들: 띄운실행[] = [];
     const 끝난뒤 = async (폰: string, 이름: string, 파일들: readonly string[], 순서확인 = false) => {
       const 기록파일 = join(결과폴더, `${이름}.json`);
       // 결과 파일이 없어도 끊김은 본다. 디바이스가 빠져 Playwright 가 기록을 못 쓰면 남은 프로시저가 죽은 디바이스에서 상한까지 실행되고 그 묶음이 결과 없는 묶음으로 꺼진다
@@ -152,7 +154,7 @@ export async function 묶음돌리기(c: 폰계획됨, 고장 = false) {
       }
       if (판들 === null || 고장 || 순서확인) return;
       const 명령 = 갈래 === '게임' ? 준비명령꼴(파일글(트리, `../docs/cases/${가이드접두사(new Map([...앞판들, ...판들]), 폴더)}.guide.md`)) : null;
-      빨강줄적기(결과폴더, 기록, 준비붙이기(이번빨강줄들(파일들, 판들, c.대상, 시작, 셈.목록, 다시본, (f) => Fail이유(갈래, f, 명령)), (f, t) => 전제칸들(파일글(트리, f), t)));
+      빨강줄적기(결과폴더, 기록, 같이붙이기(준비붙이기(이번빨강줄들(파일들, 판들, c.대상, 시작, 셈.목록, 다시본, (f) => Fail이유(갈래, f, 명령)), (f, t) => 전제칸들(파일글(트리, f), t)), 판들, 폰, 실행들));
     };
     // 한 디바이스에 담긴 묶음은 차례로, 디바이스끼리는 나란히 돈다. 한 PC 에서 값마다 차례로 돈다 — 게임 명령 포트가 PC 에 하나다
     const 폰별 = new Map<string, 묶음[]>();
@@ -165,7 +167,10 @@ export async function 묶음돌리기(c: 폰계획됨, 고장 = false) {
             로그들.push(join(결과폴더, `${c.이름}.log`));
             // 테스트 수정 묶음의 보통 실행은 실행 직전에 그 파일의 사본을 남긴다. 파일을 지정하지 않은 부름도 같다 (도메인/BTS §3.12 "테스트 수정 묶음" 고장 낸 파일은 실행 명령이 복원한다)
             if (테스트수정 && !고장) 사본남기기(결과폴더, 트리, c.파일들);
+            const 실행: 띄운실행 = { 폰: b.폰, 파일들: c.파일들, 시작: Date.now() };
+            실행들.push(실행);
             await 돌리기(트리, 결과폴더, c.이름, c.파일들, 차례값들(b.폰, c.시작, c.값), 돌림상한(셈.수(c.파일들), pc), 묶음env(b.계정), c.값);
+            실행.끝 = Date.now();
             await 끝난뒤(b.폰, c.이름, c.파일들);
           }
         }

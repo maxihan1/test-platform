@@ -104,6 +104,9 @@ export function 이유말(갈래: 갈래, f: Fail판, tcId: string | null, 트�
   return `  ${[Fail이유(갈래, f, 명령), 앞문장, 사진 === undefined ? null : `사진 ${relative(트리, 사진)}`, 화면].filter((x) => x !== null).join(' · ')}`;
 }
 
+/** Fail 시각에 다른 디바이스에서 실행하던 파일. 같은 데이터를 쓰면 케이스 탓이 아닐 수 있다 (작성 §3.6 "검증" 2) */
+export const 같이말 = (파일들: readonly string[]): string => `그때 다른 디바이스에서 실행 중 ${[...파일들.slice(0, 5), ...(파일들.length > 5 ? [`외 ${파일들.length - 5}건`] : [])].join(', ')}`;
+
 /**
  * 뒤에서 실행하는 동안 지금까지 난 Fail — 프로시저가 완료될 때마다 남긴 Fail 누적 줄 가운데 `부터`(뒤에 띄운 때) 뒤에 시작한 실행만 본다. 케이스마다 마지막 줄이 그 케이스의 판정이다.
  * 기다리는 동안 기록을 먼저 보게 한다. 수정은 차수가 완료된 뒤 모아서 한다(authoring-rounds 차수알림). 없으면 null
@@ -115,6 +118,6 @@ export function 지금까지Fail말(줄들: readonly 빨강줄[], 부터: number
   const 이유수 = new Map<string, number>();
   for (const x of 빨강) 이유수.set(x.이유 ?? '이유 모름', (이유수.get(x.이유 ?? '이유 모름') ?? 0) + 1);
   const 머리 = `지금까지 Fail ${빨강.length}건(${[...이유수].map(([이유, 수]) => `${이유} ${수}건`).join(' · ')}). 기다리는 동안 그 기록을 먼저 본다. 수정은 차수가 완료된 뒤 모아서 한다`;
-  const 줄 = (x: 빨강줄) => `- ${x.파일}${x.tcId === null ? '' : ` ${x.tcId}`}: ${[x.이유, (x.오류 ?? '').split('\n')[0], x.기록 === undefined ? undefined : join(기록자리, x.기록.replace(/\.json$/, ''))].filter((y) => y !== undefined).join(' · ')}`;
+  const 줄 = (x: 빨강줄) => `- ${x.파일}${x.tcId === null ? '' : ` ${x.tcId}`}: ${[x.이유, (x.오류 ?? '').split('\n')[0], x.기록 === undefined ? undefined : join(기록자리, x.기록.replace(/\.json$/, '')), x.같이 === undefined ? undefined : 같이말(x.같이)].filter((y) => y !== undefined).join(' · ')}`;
   return [머리, ...빨강.slice(0, 10).map(줄), ...(빨강.length > 10 ? [`- 외 ${빨강.length - 10}건`] : [])].join('\n');
 }

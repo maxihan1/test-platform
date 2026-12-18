@@ -175,6 +175,13 @@ describe('지금까지Fail말 — 뒤에서 실행하는 동안 지금까지 난
     expect(지금까지Fail말(줄들.slice(0, 1), 100, '/w')).toBeNull();
   });
 
+  it('그 Fail 시각에 다른 디바이스에서 실행하던 파일이 있으면 줄 끝에 다섯까지 적는다 (AHI-F1-07)', () => {
+    const 같이 = ['g/B.spec.ts', 'g/C.spec.ts', 'g/D.spec.ts', 'g/E.spec.ts', 'g/F.spec.ts', 'g/G.spec.ts'];
+    expect(지금까지Fail말([{ ...줄('g/A.spec.ts', 'A-1', '검증 실패: 맞다', 100, 'gate3-app-3~A1~1.json', '값이 다름'), 같이 }], 100, '/w')!.split('\n')[1]).toBe(
+      '- g/A.spec.ts A-1: 값이 다름 · 검증 실패: 맞다 · /w/gate3-app-3~A1~1 · 그때 다른 디바이스에서 실행 중 g/B.spec.ts, g/C.spec.ts, g/D.spec.ts, g/E.spec.ts, g/F.spec.ts, 외 1건',
+    );
+  });
+
   it('10건이 넘으면 10건까지 적고 남은 수를 적는다', () => {
     const 줄들 = Array.from({ length: 12 }, (_, i) => 줄(`g/T${String(i).padStart(2, '0')}.spec.ts`, null, '검증 실패: 맞다', 100, `gate3-app-3.${i}~A1~1.json`, '값이 다름'));
     const 말 = 지금까지Fail말(줄들, 100, '/w')!.split('\n');
