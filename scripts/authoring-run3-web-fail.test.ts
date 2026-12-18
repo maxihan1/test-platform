@@ -65,6 +65,7 @@ describe('웹제외말 — 보조는 held 를 달지 않고 돌려준다', () =>
     const 멈춘 = [{ 파일: 'mkt/A.spec.ts', tcId: null, 오류: '요소 없음' }];
     expect(웹제외말(멈춘, '마지막')).toContain("held: '보류 — 남은 Fail(<에러 첫 줄>)'");
     expect(웹제외말(멈춘, '마지막')).toContain('- mkt/A.spec.ts: 요소 없음');
+    expect(웹제외말(멈춘, '마지막')).toContain('네 가지 확인에서 기획서와 다름이나 모르겠음이면 Fail 인 채');
     expect(웹제외말(멈춘, '보조')).toContain('held 를 달지 않은 채');
     expect(웹제외말(멈춘, '보조')).not.toContain("held: '보류");
   });
