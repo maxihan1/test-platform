@@ -29,6 +29,9 @@ function 표읽기(길: string): Record<string, 줄> {
  */
 const held줄 = /^[ \t]*held[ \t]*:[ \t]*(['"`])(?:(?!\1)[^\n])*\1[ \t]*,?[ \t]*\r?\n/gm;
 
+/** 케이스 글의 내용 해시 — held 줄은 뺀다. 기획서와 다름 이어받기(authoring-diff-carry)도 케이스 조각마다 같은 해시를 쓴다 */
+export const 케이스해시 = (글: string): string => createHash('sha256').update(글.replace(held줄, '')).digest('hex');
+
 /**
  * 파일마다 내용 해시와 그 내용을 처음 본 수정 시각을 결과 폴더에 적어 두고, 내용이 같으면 그 시각을 돌려준다.
  * GNU `sed -i` · `touch` 는 내용이 그대로여도 수정 시각을 올려 초록이던 케이스가 다시 돌았다(BRP #15938 · 19건 7분).
@@ -41,7 +44,7 @@ export function 내용때(기록폴더: string, 파일들: readonly { 경로: st
   for (const f of 파일들) {
     const 케이스 = f.경로.endsWith('.spec.ts');
     const held수 = 케이스 ? (f.글.match(held줄) ?? []).length : 0;
-    const 해시 = createHash('sha256').update(케이스 ? f.글.replace(held줄, '') : f.글).digest('hex');
+    const 해시 = 케이스 ? 케이스해시(f.글) : createHash('sha256').update(f.글).digest('hex');
     const 전 = 앞[f.경로];
     const 새줄 = (때: number): 줄 => (held수 > 0 ? [해시, 때, held수] : [해시, 때]);
     const 앞held = 전?.[2] ?? 0;

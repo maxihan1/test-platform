@@ -57,7 +57,7 @@ import { PC게임환경 } from './authoring-check-game.js';
 import { 고칠케이스값 } from './authoring-run3-env.js';
 import { 먼저실행할케이스, 수정전정하기 } from './authoring-fix-first.js';
 import { 게임올리기, 게임준비, 안다룬요소줄 } from './authoring-game.js';
-import { 게임빌드데이터꺼내기, 캐시자리만들기 } from './authoring-game-build-data.js';
+import { 게임빌드데이터꺼내기, 빌드열쇠, 캐시자리만들기 } from './authoring-game-build-data.js';
 import { 게임가린뒤받기 } from './authoring-run-game.js';
 import { 미션줄 } from './authoring-missions.js';
 import { type 띄운결과, type 탐색단계, 병합팝업행, 세션띄우기, 탐색끝줄, 탐색하나, 팝업싣는손 } from './authoring-explore.js';
@@ -73,7 +73,9 @@ import { 학습프롬프트 } from './authoring-learn-prompt.js';
 import { PC기다리는실행, 빈PC기다리기, 쥐었나 } from './authoring-learn-device.js';
 import { type 바꾸기, 가이드받기, 가이드폴더 } from './authoring-guide.js';
 import { 영역결과읽기, 영역싣나, 영역싣는손 } from './authoring-areas.js';
-import { 다름싣는손 } from './authoring-spec-differs.js';
+import { type 늦은줄, 다름싣는손 } from './authoring-spec-differs.js';
+import type { 기획서다름 } from '../apps/admin/src/authoring/specDiffers.js';
+import { 다름가림, 다름넘기기, 다름사진보내기, 다름이어받기알림, 다름화면읽개 } from './authoring-diff-carry.js';
 import { 새로쓰기, 원장과남은번호 } from './authoring-ledger-io.js';
 import { 다시쓸읽기, 준비다시읽기 } from './authoring-continue.js';
 import { 기준글묶기, 기준글이름, 기준목록이름 } from './authoring-base-list.js';
@@ -200,7 +202,10 @@ async function 한건(
     // 성공·실패는 받은 기획서와 자식이 만든 것을 남기지 않는다. 중단(fun QA 는 실패도)은 7일 남긴다(폴더남기나) —
     // 단 자식을 못 거뒀으면 손대지 않는다. 살아 있는 자식이 지우는 도중에 폴더를 링크로 바꿔 트리 밖을 지우게 할 수 있다
     const 남긴다 = 폴더남기나(거절됨 ? null : 끝낸상태, 펀QA, 멈춤.까닭 !== null || 거절됨);
-    if (방 !== null && (await 자식거두기(자식))) (남긴다 ? 보관하기 : 사본치우기)(방.자리, 자식);
+    if (방 !== null && (await 자식거두기(자식))) {
+      방.다름넘기기?.();
+      (남긴다 ? 보관하기 : 사본치우기)(방.자리, 자식);
+    }
     도는번호.delete(것.id);
   }
 }
@@ -323,6 +328,9 @@ async function 사본에서(
   const 요구판 = !기준판으로 ? 기획서.앞판 : (기획서.기준판 ?? 기획서.앞판);
   const 원장 = 원장과남은번호({ 계획, 자료폴더: 자리.자료, 깃, 기준, 서비스, 폴더: 케이스자리, 이어작성원본, 다시쓸: 다시쓸읽기(것), 지금: 요구판.items, 옮긴다, 옮긴몸: 옮긴다 ? 앞결과(자리, 기획서.앞판.items, 서비스) : undefined, 반영: 반영요청인가(것) ? { 지금판: 요구판.version, 기준판: !기준판으로 ? 기획서.기준판 : { version: 요구판.version, items: 요구판.items }, 화면이맞음: 화면이맞음읽기(것), 테스트고침: 준비고침, 삭제, 다시쓰기 } : undefined, 등록역할: 등록역할들(것), 준비다시: 준비다시읽기(것), api: 것.api === undefined ? [] : API원장항목(것.api.문서, 것.api.반영?.operations), 게임: 설정.게임 === true, 영역목록: 것.caseAreas });
   if ('막힘' in 원장) return void (await 손.끝내기({ status: 'FAILED', error: 원장.막힘 }));
+  // 앞 작성이 정한 기획서와 다름 가운데 빌드 · 기획서 문장 · 케이스가 그대로인 것은 다시 실행하지 않는다. 끝날 때(중지 포함) 이번 판정을 다음 작성에 넘긴다 (작성-결정.md "기획서와 다름 이어받기")
+  const 다름넘김 = 설정.종류 === 'APP' && !펀QA && 영역싣나(것) ? 다름이어받기알림(것.id, { 바탕: 판.게임바탕, 접두사: 서비스, 결과폴더: 자리.임시, 트리: 자리.트리, 케이스폴더: join(자리.트리, 'tests', 케이스자리), 빌드: 빌드열쇠(앱화면?.탐색?.app ?? ''), 문장: new Map(요구판.items.map((x) => [x.reqId, x.text])) }) : undefined;
+  if (다름넘김 !== undefined) 방.다름넘기기 = () => 다름넘기기(다름넘김, () => { const 가린 = 만든계정가리기(것, 만든계정읽기(자리.자료)); const 비밀 = 비밀번호들(가린); return { 비밀, 가림: 다름가림(가린, 비밀) }; });
   // 자식은 bare git 을 못 읽는다 — 돌려 보기 · 빠른 검사 명령이 기준과의 차이를 셀 수 있게 기준 SHA 의 tests 목록을 둔다 (§3.6 「돌려 보기 명령」)
   const 기준목록 = 깃(['ls-tree', '-r', '-z', 기준, '--', 'tests']);
   if (!기준목록.ok || !새로쓰기(join(자리.자료, 기준목록이름), 기준목록.낸것)) return void (await 손.끝내기({ status: 'FAILED', error: `기준 tests 목록을 자료 폴더에 못 썼다${기준목록.ok ? '' : ` — ${기준목록.까닭}`}` }));
@@ -596,7 +604,16 @@ async function 사본에서(
   // AI 가 만든 계정은 끝내기 전에 나눠 돈 줄의 "일반 회원 N" 으로 등록해 다음 작성 · 정식 실행이 쓴다. 비밀번호는 올리는 글에서 가린다 (§3.6 "AI 가 계정을 만들고 등록한다")
   const 계정등록줄 = await 만든계정등록({ 주소기지, 토큰 }, 것.id, 등록할줄(것, 설정.게임 === true), 자리.자료);
   // 기획서와 다름은 결정 목록 [결함 판정]에 바로 선다 — 테스트 고침 · 화면이 맞음은 기존 케이스를 다시 쓰는 일이라 싣지 않는다 (작성-결정.md "작성 결과의 기획서와 다름 판정")
-  const 다름손 = (h: 보고손): 보고손 => (영역싣나(것) ? 다름싣는손(h, () => ({ 결과폴더: 자리.임시, 트리: 자리.트리, 비밀: 비밀번호들(가린것) })) : h);
+  // 앱 · 게임은 Fail 순간 화면 글을 싣고 사진을 이 요청에 업로드한다. 이어받고 다시 실행하지 않은 것은 앞 작성이 남긴 문장으로 싣는다 (작성-결정.md "기획서와 다름 이어받기")
+  const 다름손 = (h: 보고손): 보고손 =>
+    영역싣나(것)
+      ? 다름싣는손(h, () => {
+          const 비밀 = 비밀번호들(가린것);
+          const 화면 = 다름화면읽개(자리.임시, 자리.트리, 다름가림(가린것, 비밀));
+          const 선택 = { ...(다름넘김 === undefined ? {} : { 이어받은: 다름넘김.이어받은 }), 화면: (줄: 늦은줄) => 화면(줄).screen };
+          return { 결과폴더: 자리.임시, 트리: 자리.트리, 비밀, ...(설정.종류 === 'APP' && { 선택, 보내기: (목록: readonly 기획서다름[]) => 다름사진보내기({ 주소기지, 토큰, 번호: 것.id }, 자리.임시, 자리.트리, 목록, 화면) }) };
+        })
+      : h;
   await 올리기(
     자리, 가린것, 서비스, 판.판정, 기준, 풀린.글, 다름손(영역싣는손(팝업싣는손(테스트고침싣는손(손, 것, 고침재료), () => (게임화면 === undefined || !탐색하나(것, true) ? [] : 병합팝업행(자리.자료, 비밀번호들(가린것)).행들)), () => (영역싣나(것) ? 영역결과읽기(자리.트리, 서비스, 자리.자료, 것.caseAreas ?? [], 옮김.기준.칸재료?.영역번호 === true, 옮김.기준.기준설계 ?? null).새 : []))), // 탐색한 게임 작성이 적은 돌발 팝업 행 — PR 병합 뒤 서버가 맵에 올린다(테스트 고침 · 화면이 맞음은 못 싣는다 · GAME-F5-15)
     역방향 === undefined ? undefined : { 주소기지, 토큰, 자식, 입력자료: 자료들 },

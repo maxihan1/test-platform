@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { 다름파일 } from './authoring-app-differs.js';
+import { 다름파일, 이어받은다름파일 } from './authoring-app-differs.js';
 import type { 보고손 } from './authoring-io.js';
 import { 빨강줄적기 } from './authoring-proc-rerun.js';
 import { 다름목록만들기, 다름싣는손 } from './authoring-spec-differs.js';
@@ -51,6 +51,34 @@ describe('다름목록만들기', () => {
   it('표시 파일이 없으면 빈 목록이다', () => {
     const { 결과폴더, 트리 } = 자리만들기();
     expect(다름목록만들기(결과폴더, 트리, [])).toEqual([]);
+  });
+
+  it('앞 작성에서 이어받은 표시는 이번에 실행하지 않았어도 그 작성이 남긴 문장 · 화면 글로 싣는다. 다시 실행했으면 이번 기록으로, 표시를 삭제했으면 싣지 않는다', () => {
+    const { 결과폴더, 트리 } = 자리만들기();
+    빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-004', '검증 실패: 최종 확인에서 다시 실행했다')]);
+    writeFileSync(이어받은다름파일(결과폴더), ['MDA-FN-001', 'MDA-FN-004'].join('\n') + '\n');
+    const 이어받은 = new Map([
+      ['MDA-FN-001', { statement: '검증 실패: 닉네임 (기대 20 · 화면 pw-9988)', screen: '닉네임 · 저장' }],
+      ['MDA-FN-004', { statement: '검증 실패: 앞 작성 문장' }],
+      ['MDA-FN-005', { statement: '검증 실패: 표시를 삭제한 것' }],
+    ]);
+    expect(다름목록만들기(결과폴더, 트리, ['pw-9988'], { 이어받은 })).toEqual([
+      { tcId: 'MDA-FN-001', statement: '검증 실패: 닉네임 (기대 20 · 화면 ********)', screen: '닉네임 · 저장' },
+      { tcId: 'MDA-FN-004', statement: '검증 실패: 최종 확인에서 다시 실행했다' },
+    ]);
+  });
+
+  it('Fail 순간 화면 글은 받은 함수로 읽어 앞에서부터 상한 건수까지만 싣는다', () => {
+    const { 결과폴더, 트리 } = 자리만들기();
+    빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-001', '검증 실패: 닉네임'), 줄('MDA-FN-004', '검증 실패: 저장'), 줄('MDA-FN-005', '검증 실패: 저장')]);
+    writeFileSync(다름파일(결과폴더), ['MDA-FN-001', 'MDA-FN-004', 'MDA-FN-005'].join('\n') + '\n');
+    const 화면 = vi.fn((x: { tcId: string | null }) => (x.tcId === 'MDA-FN-004' ? undefined : `${x.tcId ?? ''} 화면`));
+    expect(다름목록만들기(결과폴더, 트리, [], { 화면, 화면건수: 2 })).toEqual([
+      { tcId: 'MDA-FN-001', statement: '검증 실패: 닉네임', screen: 'MDA-FN-001 화면' },
+      { tcId: 'MDA-FN-004', statement: '검증 실패: 저장' },
+      { tcId: 'MDA-FN-005', statement: '검증 실패: 저장' },
+    ]);
+    expect(화면).toHaveBeenCalledTimes(2);
   });
 });
 
