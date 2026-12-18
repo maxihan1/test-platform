@@ -9,7 +9,7 @@ import { 구간, 절차, 프로시저글 } from '../apps/admin/src/catalog/proce
 import { 다름파일 } from './authoring-app-differs.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import { 기록남기며비우기 } from './authoring-gate3.js';
-import { type 빨강줄, Fail집계, 끝남은것들, 멈춘것들, 멈춘오류말, 상한뒤수정것들, 멈춘파일들, 반복말, 시작케이스, 이번빨강줄들, 준비붙이기, 준비실패말 } from './authoring-proc-rerun.js';
+import { type 빨강줄, Fail집계, 끝남은것들, 남은Fail안내, 멈춘것들, 멈춘오류말, 상한뒤수정것들, 멈춘파일들, 반복말, 시작케이스, 이번빨강줄들, 준비붙이기, 준비실패말 } from './authoring-proc-rerun.js';
 import { 끊긴프로시저들, 케이스판읽기, 프로시저판정 } from './authoring-proc-run.js';
 import { 폰끝검사, 폰실행 } from './authoring-run3-game.js';
 import { 돌려보기읽기 } from './authoring-trials.js';
@@ -429,5 +429,11 @@ describe('폰실행 — 기획서와 다름 표시', () => {
     await 다른.고치기();
     await 다른.부르기();
     expect(readFileSync(join(다른.결과폴더, 'spec-differs-refail.txt'), 'utf8')).toBe('');
+  });
+});
+
+describe('남은Fail안내는 기획서와 다름으로 정하는 세 경우를 다 적는다', () => {
+  it('아님이 있어도 근거 둘을 못 대면 held 가 아니라 기획서와 다름이다', () => {
+    expect(남은Fail안내('/r/spec-differs.txt')).toContain('네 가지 확인에서 기획서와 다름으로 정하면(넷 다 맞음 · 모르겠음 · 근거 둘을 못 댐) /r/spec-differs.txt 에 적고 Fail 인 채');
   });
 });

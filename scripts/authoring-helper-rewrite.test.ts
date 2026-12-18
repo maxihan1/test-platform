@@ -77,5 +77,6 @@ describe('도우미 안 3번 Fail', () => {
     expect(말).toContain('도우미 안에서 3번 Fail 2건');
     expect(말).toContain(`- p.spec.ts B (${도우미}): c`);
     expect(말).toContain('- w.spec.ts (tests/mdw/helpers/login.helper.ts): d');
+    expect(말).toContain('네 가지 확인에서 기획서와 다름으로 정하면(넷 다 맞음 · 모르겠음 · 근거 둘을 못 댐) Fail 인 채');
   });
 });
