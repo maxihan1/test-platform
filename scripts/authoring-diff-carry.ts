@@ -67,34 +67,38 @@ const 넘긴다름인가 = (x: unknown): x is 넘긴다름 => {
   return typeof build === 'string' && typeof prd === 'string' && typeof 케이스 === 'string' && 다름모양검사([{ tcId, statement, ...(screen === undefined ? {} : { screen }) }]) !== null;
 };
 
-/** 저장해 둔 목록. 없거나 못 읽거나 형식이 틀린 줄은 빈 것으로 본다(한 번 더 실행할 뿐이다) */
-export function 넘긴다름읽기(바탕: string, 접두사: string): 넘긴다름[] {
+/** 작업 바탕 `<폴더>/<접두사>.json` 의 목록. 없거나 못 읽으면 빈 것으로 본다(한 번 더 실행할 뿐이다) */
+export function 바탕에서읽기(바탕: string, 폴더: string, 접두사: string, 상한: number): unknown[] {
   if (!접두사꼴.test(접두사)) return [];
   try {
-    const 몸: unknown = JSON.parse(안전히읽기(join(바탕, 저장폴더), `${접두사}.json`, 저장상한) ?? '[]');
-    return Array.isArray(몸) ? 몸.filter(넘긴다름인가) : [];
+    const 몸: unknown = JSON.parse(안전히읽기(join(바탕, 폴더), `${접두사}.json`, 상한) ?? '[]');
+    return Array.isArray(몸) ? 몸 : [];
   } catch {
     return [];
   }
 }
 
 /**
- * 새 이름에 쓰고 이름을 바꿔 읽는 쪽이 반쯤 쓴 파일을 안 보게 한다. 짐작 못 할 이름을 `wx` 로 만들어 심어 둔 링크를 따라가지 않는다.
+ * 작업 바탕 `<폴더>/<접두사>.json` 을 새로 쓴다. 새 이름에 쓰고 이름을 바꿔 읽는 쪽이 반쯤 쓴 파일을 안 보게 한다. 짐작 못 할 이름을 `wx` 로 만들어 심어 둔 링크를 따라가지 않는다.
  * ponytail: 같은 애플리케이션을 두 작성이 함께 실행하면 나중에 끝난 쪽 목록만 남는다. 잃은 것은 다음 작성에서 한 번 더 실행할 뿐이다
  */
-export function 넘긴다름쓰기(바탕: string, 접두사: string, 목록: readonly 넘긴다름[]): void {
+export function 바탕에쓰기(바탕: string, 폴더: string, 접두사: string, 글: string): void {
   if (!접두사꼴.test(접두사)) throw new Error(`접두사 ${접두사} 는 파일 이름으로 못 쓴다`);
-  const 자리 = join(바탕, 저장폴더);
+  const 자리 = join(바탕, 폴더);
   mkdirSync(자리, { recursive: true, mode: 0o700 });
   if (!폴더인가(자리)) throw new Error(`${자리} 가 폴더가 아니다`);
   const 임시 = join(자리, `.${접두사}.${randomUUID()}`);
   try {
-    writeFileSync(임시, JSON.stringify(목록), { mode: 0o600, flag: 'wx' });
+    writeFileSync(임시, 글, { mode: 0o600, flag: 'wx' });
     renameSync(임시, join(자리, `${접두사}.json`));
   } finally {
     rmSync(임시, { force: true });
   }
 }
+
+/** 저장해 둔 기획서와 다름. 형식이 틀린 줄은 뺀다 */
+export const 넘긴다름읽기 = (바탕: string, 접두사: string): 넘긴다름[] => 바탕에서읽기(바탕, 저장폴더, 접두사, 저장상한).filter(넘긴다름인가);
+export const 넘긴다름쓰기 = (바탕: string, 접두사: string, 목록: readonly 넘긴다름[]): void => 바탕에쓰기(바탕, 저장폴더, 접두사, JSON.stringify(목록));
 
 /** 케이스 출처 칸의 요구사항 번호와 그 기획서 문장의 해시. 번호가 없거나 지금 기획서에 없는 번호가 있으면 null(기획서와 비교할 수 없어 넘기지 않는다) */
 export function 기획서해시(출처칸들: readonly string[], 문장: ReadonlyMap<string, string>): string | null {
