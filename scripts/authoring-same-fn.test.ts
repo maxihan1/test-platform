@@ -102,7 +102,7 @@ describe('같은함수세기: 같은 함수에서 서로 다른 프로시저 셋
 });
 
 describe('폰실행: 게임 1차에서 같은 함수로 서로 다른 프로시저 셋이 Fail 하면', () => {
-  it('그 함수를 쓰는 남은 프로시저는 실행하지 않고 1 로 끝나고, 수정하지 않고 부르면 같은 차수에서, 함수를 수정하고 부르면 다음 차수에서 실행한다', async () => {
+  it('그 함수를 쓰는 남은 프로시저는 실행하지 않고 1 로 끝나고, 수정하지 않고 부르면 같은 차수에서 다시 미루지 않고 다 실행하며, 함수를 수정하고 부르면 다음 차수에서 실행한다', async () => {
     const 트리 = mkdtempSync(join(tmpdir(), 'same-fn-'));
     폴더들.push(트리);
     const 도움 = join(트리, 'tests', 'g', 'helpers');
@@ -111,9 +111,9 @@ describe('폰실행: 게임 1차에서 같은 함수로 서로 다른 프로시�
       `type 게임 = { click(이름: string): Promise<void> };\nexport async function 시작하기(game: 게임) {\n  await game.click('${누를}');\n}\nexport async function 끝내기(game: 게임) {\n  await game.click('끝');\n}\n`;
     writeFileSync(join(도움, 'play.helper.ts'), 도우미글('시작'));
     const 케이스글 = (id: string, 함수: string) => `import { ${함수} } from './helpers/play.helper.js';\ndefineCase({ tcId: '${id}', platforms: ['windows'] }, async ({ game }) => { await ${함수}(game); });\n`;
-    const 쓰는것 = ['G-FN-001', 'G-FN-002', 'G-FN-003', 'G-FN-004', 'G-FN-005'];
+    const 쓰는것 = ['G-FN-001', 'G-FN-002', 'G-FN-003', 'G-FN-004', 'G-FN-005', 'G-FN-006', 'G-FN-007'];
     for (const id of 쓰는것) writeFileSync(join(트리, 'tests', 'g', `${id}.spec.ts`), 케이스글(id, '시작하기'));
-    writeFileSync(join(트리, 'tests', 'g', 'G-FN-006.spec.ts'), 케이스글('G-FN-006', '끝내기'));
+    writeFileSync(join(트리, 'tests', 'g', 'G-FN-008.spec.ts'), 케이스글('G-FN-008', '끝내기'));
     const 결과폴더 = join(트리, 'gate3');
     mkdirSync(결과폴더);
     const 가짜 = join(트리, 'bin');
@@ -123,7 +123,7 @@ describe('폰실행: 게임 1차에서 같은 함수로 서로 다른 프로시�
       `import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 const 파일들 = process.argv.slice(2).filter((a) => a.startsWith('tests/')).map((a) => a.slice(6));
 const 고침 = readFileSync('tests/g/helpers/play.helper.ts', 'utf8').includes('시작 버튼');
-const 화면 = { 'g/G-FN-001.spec.ts': '로비', 'g/G-FN-002.spec.ts': '상점', 'g/G-FN-003.spec.ts': '던전', 'g/G-FN-004.spec.ts': '광장', 'g/G-FN-005.spec.ts': '마을' };
+const 화면 = { 'g/G-FN-001.spec.ts': '로비', 'g/G-FN-002.spec.ts': '상점', 'g/G-FN-003.spec.ts': '던전', 'g/G-FN-004.spec.ts': '광장', 'g/G-FN-005.spec.ts': '마을', 'g/G-FN-006.spec.ts': '성문', 'g/G-FN-007.spec.ts': '항구' };
 const 빨강 = (f) => !고침 && 화면[f] !== undefined;
 const 오류 = (f) => ({ message: 화면[f] + ' 화면이 안 떴다', stack: 'Error: ' + 화면[f] + ' 화면이 안 떴다\\n    at 시작하기 (' + process.cwd() + '/tests/g/helpers/play.helper.ts:3:14)' });
 appendFileSync(process.env.AUTHORING_GATE3_DIR + '/runs.txt', 파일들.join(',') + '\\n');
@@ -148,11 +148,11 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     expect(await 폰실행('게임', 'g', 트리, env, 팜 as unknown as typeof fetch)).toBe(1);
     const 처음 = 돈것();
     const 미룬 = 쓰는것.map((id) => `g/${id}.spec.ts`).filter((f) => !처음.includes(f));
-    expect(미룬).toHaveLength(2);
-    expect(처음).toContain('g/G-FN-006.spec.ts');
+    expect(미룬).toHaveLength(4);
+    expect(처음).toContain('g/G-FN-008.spec.ts');
     expect(찍힌것()).toMatch(/서로 다른 프로시저 3건이 같은 함수에서 Fail: 시작하기 \(tests\/g\/helpers\/play\.helper\.ts:2\)/);
     const 줄 = 찍힌것().split('\n').find((l) => l.startsWith('이 함수를 쓰는 프로시저'));
-    expect(줄).toMatch(/^이 함수를 쓰는 프로시저 2건은 이번에 실행하지 않았다: /);
+    expect(줄).toMatch(/^이 함수를 쓰는 프로시저 4건은 이번에 실행하지 않았다: /);
     for (const f of 미룬) expect(줄).toContain(f);
     expect(찍힌것()).not.toMatch(/결과를 못 낸 묶음|서로 다른 케이스 \d+건이 같은 첫 오류로 Fail/);
 
