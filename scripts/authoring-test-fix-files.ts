@@ -7,6 +7,7 @@ import { basename, join } from 'node:path';
 import { type 걸린까닭, type 케이스끝, type 파일끝, 까닭글 } from '../apps/admin/src/bts/gameFixShared.js';
 import { type 잴건, 고장줄읽기, 고치기전후, 기대변경인가, 자동병합재기, 케이스경로 } from './authoring-fix-measure.js';
 import type { 기준프로시저 } from './authoring-apply-proc.js';
+import { 사본으로복원 } from './authoring-fix-snapshot.js';
 import { 케이스조각들 } from './authoring-proc-pieces.js';
 import { type 테스트고침요청, 테스트고침줄 } from './authoring-test-fix-request.js';
 import { 고친뒤안돌았나, 다시돌림글, 다시돌림세기, 케이스끝들읽기 } from './authoring-test-fix.js';
@@ -181,6 +182,9 @@ export function 묶음마무리(o: {
   결과폴더: string;
   바뀐: () => readonly string[] | null;
 }): { 판정: 묶음판정; 줄: string[]; 뺄케이스: Set<string> } | { 까닭: string } {
+  // 마지막 보통 실행 뒤에 변경되고 실행되지 않은 파일은 그 실행 때 내용으로 복원한 뒤 판정한다. 끊긴 고장 내 보기가 남긴 고장도 여기서 복원된다
+  const 복원한 = 사본으로복원(o.결과폴더, o.트리);
+  if (복원한.length > 0) console.log(`[테스트 고침] 마지막 보통 실행 뒤에 변경된 파일 ${복원한.length}건을 그 실행 때 내용으로 복원했다: ${복원한.join(' · ')}`);
   const 바뀐 = o.바뀐();
   const 맡은파일 = new Map<string, string[]>();
   const 판정 = 파일판정하기({

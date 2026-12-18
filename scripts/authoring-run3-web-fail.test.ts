@@ -118,7 +118,7 @@ describe('실행 — 마지막 실행은 3차까지다 (2026-12-09 사용자 E1)
 });
 
 describe('실행 — 테스트 수정 묶음의 마지막 실행은 파일마다 1번이다 (도메인/BTS §3.12 "테스트 수정 묶음" 4)', () => {
-  it('3번 · 차수 없이 1번 실행하고, 지정한 파일만 실행하며, 이미 실행한 파일은 다시 실행하지 않는다', async () => {
+  it('3번 · 차수 없이 1번 실행하고, 지정한 파일만 실행하며, 이미 실행한 파일은 다시 실행하지 않는다. 고장 낸 파일은 실행 명령이 복원한다', async () => {
     const 트리 = mkdtempSync(join(tmpdir(), 'run3-'));
     mkdirSync(join(트리, 'tests', 'mkt'), { recursive: true });
     for (const f of ['A', 'B']) writeFileSync(join(트리, 'tests', 'mkt', `${f}.spec.ts`), '');
@@ -158,11 +158,14 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     writeFileSync(길, '// 고장\n');
     expect(await 실행(['한번', 'test-fix', 'tests/mkt/A.spec.ts', '--고장'], 트리, env)).toBe(0);
     expect(판들()).toHaveLength(3);
-    writeFileSync(길, '');
+    expect(readFileSync(길, 'utf8')).toBe('');
     expect(await 실행(['마지막', 'mkt', 'tests/mkt/A.spec.ts'], 트리, env)).toBe(0);
     expect(판들()).toHaveLength(3);
 
     vi.spyOn(console, 'error').mockImplementation(() => {});
+    writeFileSync(join(트리, 'tests', 'mkt', 'B.spec.ts'), '// 고장\n');
+    expect(await 실행(['한번', 'test-fix', 'tests/mkt/B.spec.ts', '--고장'], 트리, env)).toBe(2);
+    expect(판들()).toHaveLength(3);
     const { AUTHORING_TEST_FIX: _, ...묶음아님 } = env;
     expect(await 실행(['마지막', 'mkt', 'tests/mkt/A.spec.ts'], 트리, 묶음아님)).toBe(2);
     expect(await 실행(['한번', 'test-fix', 'tests/mkt/A.spec.ts', '--고장'], 트리, 묶음아님)).toBe(2);
