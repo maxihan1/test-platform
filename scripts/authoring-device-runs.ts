@@ -5,7 +5,7 @@ import type { 디바이스셈 } from './authoring-accept.js';
 import { type 앱화면, 게임통로못부름 } from './authoring-app-screen.js';
 import { 보류글들 } from './authoring-held-apply.js';
 import { 실행못함머리 } from './authoring-held-kinds.js';
-import { 폰고르기 } from './authoring-phone-split.js';
+import { 폰고르기 } from './authoring-phone-pick.js';
 import { type 판정줄, 케이스세기 } from './authoring-proc-run.js';
 import { type 폰갈래, 윈도우값들, 폰판정들 } from './authoring-run3-env.js';
 import { 보류번호들, 파일글, 폰기록 } from './authoring-run3-phone-base.js';
@@ -13,10 +13,13 @@ import { 보류번호들, 파일글, 폰기록 } from './authoring-run3-phone-ba
 /** 디바이스를 쓰는 작성 — 서버가 탐색을 줬거나 게임 화면 통로를 못 불렀다. Device VISION 이 없다는 이유만 오면 아니다(그때는 지금처럼 경고만 하고 받는다) */
 export const 디바이스작성인가 = (앱: 앱화면 | undefined): boolean => 앱?.탐색 !== undefined || (앱?.게임 === true && '못읽음' in 앱 && 앱.못읽음 === 게임통로못부름);
 
-/** 이번 작성이 닿은 디바이스 케이스와 그 판정 — 끝 검사(`폰끝검사`)와 받아들임 기준이 같이 쓴다 */
-export function 닿은판정(결과폴더: string, 트리: string, 폴더: string, 바뀐: readonly string[], 갈래: 폰갈래) {
+/**
+ * 이번 작성이 닿은 디바이스 케이스와 그 판정 — 끝 검사(`폰끝검사`)와 받아들임 기준이 같이 쓴다.
+ * `기준목록` 은 돌려 보기 명령이 받은 것(AUTHORING_BASE_LIST)과 같아야 표본이 같다. 받아들임 기준은 이번에 쓰거나 수정한 케이스만 세서 없어도 된다
+ */
+export function 닿은판정(결과폴더: string, 트리: string, 폴더: string, 바뀐: readonly string[], 갈래: 폰갈래, 기준목록?: string) {
   const 기록 = 폰기록(결과폴더, 갈래);
-  const 고른 = 폰고르기(트리, 폴더, 바뀐, 기록.판들, 결과폴더, 갈래 === '게임');
+  const 고른 = 폰고르기(트리, 폴더, 바뀐, 기록.판들, 결과폴더, 갈래 === '게임', 기준목록);
   const 셈 = 케이스세기((f) => 파일글(트리, f));
   const 줄들 = 폰판정들(고른.대상, 기록.판들, [], [1], (f) => 윈도우값들(파일글(트리, f)), 셈.목록, (f) => 보류번호들(트리, f));
   return { 기록, ...고른, 셈, 줄들 };

@@ -11,7 +11,8 @@ import { 바뀐것 } from './authoring-base-list.js';
 import { PC게임환경, 게임자료환경 } from './authoring-check-game.js';
 import { type 팜, 고른폰들, 끊겼나, 빈폰질의, 폰목록 } from './authoring-phone-farm.js';
 import { 통들짜기, 통피할 } from './authoring-phone-plan.js';
-import { type 일, 기록자리, 끈묶음읽기, 초록유지말, 폰고르기, 표본말, 혼자도나 } from './authoring-phone-split.js';
+import { 폰고르기 } from './authoring-phone-pick.js';
+import { type 일, 기록자리, 끈묶음읽기, 초록유지말, 표본말, 혼자도나 } from './authoring-phone-split.js';
 import { 나누기준비, 늦은판 } from './authoring-run3-plan.js';
 import { 다름표시거르기, 맞대기다름적기 } from './authoring-app-differs.js';
 import { 가이드접두사, 다시볼판, 준비명령꼴 } from './authoring-fail-why.js';
@@ -56,7 +57,7 @@ export function 폰확인(갈래: 폰갈래, 폴더: string | undefined, 트리:
     return 2;
   }
   const 고를 = 지정.length > 0 ? 목록 : 고칠케이스더하기(목록, env[고칠케이스환경], () => 케이스파일읽기(트리, 폴더));
-  const { 대상, 뺀기존, 초록유지 } = 폰고르기(트리, 폴더, 고를, 폰판들(결과폴더, 갈래), 결과폴더, 갈래 === '게임');
+  const { 대상, 뺀기존, 초록유지 } = 폰고르기(트리, 폴더, 고를, 폰판들(결과폴더, 갈래), 결과폴더, 갈래 === '게임', env.AUTHORING_BASE_LIST);
   const 셈 = 케이스세기((f) => 파일글(트리, f));
   if (뺀기존.length > 0) console.log(`${머리} ${표본말(셈.수(뺀기존), 셈.수(Object.keys(대상).filter((f) => !초록유지.includes(f))), 갈래).slice(3)}`);
   if (초록유지.length > 0) console.log(`${머리} ${초록유지말(셈.수(초록유지), 갈래).slice(3)}`);
