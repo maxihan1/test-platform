@@ -1,12 +1,13 @@
 // 앱 · 게임 케이스가 Fail 한 이유를 정하고, Fail 줄 밑에 이유 · 사진 · 그 순간의 화면 글을 붙인다 (도메인/작성-에이전트 §3.6 "Fail 기록")
 // 표는 앱과 게임이 따로다. 같은 이유라도 수정 없이 다시 실행했을 때의 결과가 달랐다(시작 상태가 다름 — MDA 는 11번 중 1번, BRMO 는 5번 중 3번 Pass)
 
-import { relative } from 'node:path';
+import { join, relative } from 'node:path';
 
 import { UNREAD } from '@platform/kit/protocol';
 
 import { type 확인글, 값꼬리 } from './authoring-fail-step.js';
 import type { 돌린판 } from './authoring-gate3.js';
+import type { 빨강줄 } from './authoring-proc-rerun.js';
 import { 빈값인가, 화면글말 } from './authoring-screen-text.js';
 
 type 갈래 = '앱' | '게임';
@@ -101,4 +102,19 @@ export function 이유말(갈래: 갈래, f: Fail판, tcId: string | null, 트�
   const 앞문장 = 확인 === undefined || /^(?:Error: )?검증 실패:/.test(f.오류 ?? '') ? null : `먼저 Fail 한 확인 문장 "${String(확인.statement)}"${값꼬리(확인)}`;
   const 화면 = 사진 === undefined ? null : 화면글말(갈래, 확인, 사진, tcId);
   return `  ${[Fail이유(갈래, f, 명령), 앞문장, 사진 === undefined ? null : `사진 ${relative(트리, 사진)}`, 화면].filter((x) => x !== null).join(' · ')}`;
+}
+
+/**
+ * 뒤에서 실행하는 동안 지금까지 난 Fail — 프로시저가 완료될 때마다 남긴 Fail 누적 줄 가운데 `부터`(뒤에 띄운 때) 뒤에 시작한 실행만 본다. 케이스마다 마지막 줄이 그 케이스의 판정이다.
+ * 기다리는 동안 기록을 먼저 보게 한다. 수정은 차수가 완료된 뒤 모아서 한다(authoring-rounds 차수알림). 없으면 null
+ */
+export function 지금까지Fail말(줄들: readonly 빨강줄[], 부터: number, 기록자리: string): string | null {
+  const 마지막 = new Map(줄들.filter((x) => (x.실행 ?? 0) >= 부터).map((x) => [`${x.파일}\0${x.tcId ?? ''}`, x]));
+  const 빨강 = [...마지막.values()].filter((x) => x.오류 !== null);
+  if (빨강.length === 0) return null;
+  const 이유수 = new Map<string, number>();
+  for (const x of 빨강) 이유수.set(x.이유 ?? '이유 모름', (이유수.get(x.이유 ?? '이유 모름') ?? 0) + 1);
+  const 머리 = `지금까지 Fail ${빨강.length}건(${[...이유수].map(([이유, 수]) => `${이유} ${수}건`).join(' · ')}). 기다리는 동안 그 기록을 먼저 본다. 수정은 차수가 완료된 뒤 모아서 한다`;
+  const 줄 = (x: 빨강줄) => `- ${x.파일}${x.tcId === null ? '' : ` ${x.tcId}`}: ${[x.이유, (x.오류 ?? '').split('\n')[0], x.기록 === undefined ? undefined : join(기록자리, x.기록.replace(/\.json$/, ''))].filter((y) => y !== undefined).join(' · ')}`;
+  return [머리, ...빨강.slice(0, 10).map(줄), ...(빨강.length > 10 ? [`- 외 ${빨강.length - 10}건`] : [])].join('\n');
 }

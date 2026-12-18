@@ -35,6 +35,23 @@ describe('뒤돌기 — 명령 한 번 한도(10분)보다 오래 도는 돌려 
     expect(existsSync(뒤자리(결과, '게임').폴더)).toBe(false);
   });
 
+  it('아직 실행 중이면 진행말을 뒤에 띄운 때부터로 불러 그 글을 같이 찍는다', async () => {
+    const 결과 = 폴더();
+    const 말 = 말들();
+    const 앞 = Date.now();
+    const 부른때: number[] = [];
+    const 진행말 = (부터: number) => {
+      부른때.push(부터);
+      return '지금까지 Fail 1건(값이 다름 1건)';
+    };
+    expect(await 뒤돌기(결과, '앱', 'g', ['sh', '-c', 'sleep 5'], '[앱 돌려 보기]', {}, { 기다림_ms: 50, 쉬기 }, 진행말)).toBe(3);
+    expect(String(말.mock.calls.at(-1)?.[0])).toMatch(/아직 돈다[^\n]*\n지금까지 Fail 1건\(값이 다름 1건\)$/);
+    expect(부른때).toHaveLength(1);
+    expect(부른때[0]).toBeGreaterThanOrEqual(앞 - 1000);
+    expect(부른때[0]).toBeLessThanOrEqual(Date.now());
+    뒤돌기끄기(결과);
+  });
+
   it('준비 실패(4)는 2 로 바꾸지 않고 그대로 돌려준다. 디바이스 문제로 읽혀 다시 할당하지 않게', async () => {
     const 결과 = 폴더();
     말들();
