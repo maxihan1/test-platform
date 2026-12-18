@@ -14,7 +14,7 @@ body:has(.run-pill) .scout:not(.left) {
   --hud-floor: 76px;
 }
 
-/* 버튼 — 어두운 사각 안에 주황 레이더. 바탕 --on-accent 는 두 벌이 같은 짙은 색이라 어두운 화면에서도 어두운 사각이다 */
+/* 버튼 — 어두운 사각 안에 밝은 파랑 레이더. 바탕 --navy 는 두 벌 모두 남색이라 어두운 화면에서도 어두운 사각이다 */
 .scout-hud {
   position: fixed;
   right: var(--hud-x);
@@ -27,8 +27,8 @@ body:has(.run-pill) .scout:not(.left) {
   height: 56px;
   border: 1px solid transparent;
   border-radius: 16px;
-  background: var(--on-accent);
-  color: var(--accent);
+  background: var(--navy);
+  color: var(--on-navy);
   box-shadow: var(--shadow);
   cursor: pointer;
   /* 끄는 동안 화면이 같이 밀리지 않게 한다 */
@@ -83,7 +83,7 @@ body:has(.run-pill) .scout:not(.left) {
 
 @media (hover: hover) {
   .scout-hud:not(.open, .dragging):hover {
-    background: color-mix(in srgb, var(--on-accent) 85%, var(--ink-muted));
+    background: color-mix(in srgb, var(--navy) 85%, var(--ink-muted));
   }
 
   .scout-hud:not(.open, .dragging):hover .scout-name {
@@ -112,7 +112,7 @@ body:has(.run-pill) .scout:not(.left) {
   }
 }
 
-/* 알림 점은 대표색이 아니라 빨강이다 — 주황 버튼 위에서 대표색 점은 안 보인다 (§8.18 「HUD 버튼」 예외) */
+/* 알림 점은 대표색이 아니라 빨강이다 — 처음 정할 때는 주황 버튼 위라 대표색 점이 안 보였고, 2026-12-18 색 개편 뒤에도 파란 레이더와 섞인다 (§8.18 「HUD 버튼」 예외) */
 .scout-dot {
   position: absolute;
   top: -4px;

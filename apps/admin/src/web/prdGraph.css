@@ -1,0 +1,182 @@
+/* [PRD 관리 › 기능 그래프] 화면 (도메인/작성 §3.6 "기능 그래프" · 2026-12-18). 색은 토큰만 쓴다.
+   그래프라 대표색을 쓰지 않는다 — 마디는 파란 단계, 판정은 판정 색이다 (DESIGN.md 원칙 1) */
+
+.pg-panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.pg-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.pg-legend,
+.pg-legend span,
+.pg-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pg-legend {
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.pg-legend svg {
+  flex: none;
+}
+
+.pg-hint {
+  margin-left: auto;
+  color: var(--ink-faint);
+}
+
+/* 판 높이는 창을 따른다 — 그림이 화면 머리 아래 남는 자리를 다 쓴다 */
+.pg-svg {
+  display: block;
+  width: 100%;
+  height: clamp(420px, calc(100vh - 190px), 1100px);
+  cursor: grab;
+  /* 끄는 동안 화면이 같이 밀리거나 글자가 골라지지 않게 한다 */
+  touch-action: none;
+  user-select: none;
+}
+
+.pg-svg:active {
+  cursor: grabbing;
+}
+
+/* 선 굵기는 확대해도 그대로다 — 멀리서 봐도 선이 사라지지 않는다 */
+.pg-edge,
+.pg-node circle,
+.pg-node rect {
+  vector-effect: non-scaling-stroke;
+}
+
+.pg-edge {
+  stroke: var(--line-2);
+  stroke-width: 1;
+}
+
+.pg-node circle,
+.pg-node rect {
+  stroke-width: 1.5;
+}
+
+.pg-tree a,
+.pg-node.feature {
+  cursor: pointer;
+}
+
+.pg-node.app circle {
+  fill: var(--blue-soft);
+  stroke: var(--blue-1);
+  stroke-width: 3;
+}
+
+.pg-node.app text {
+  fill: var(--blue-1);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pg-node.feature circle {
+  fill: var(--blue-soft);
+  stroke: var(--blue-1);
+  stroke-width: 2;
+}
+
+/* 펼친 묶음은 채운다 — 어느 묶음이 열려 있는지 멀리서도 보인다 */
+.pg-node.feature[aria-expanded='true'] circle {
+  fill: var(--blue-1);
+}
+
+.pg-count {
+  fill: var(--blue-1);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.pg-label {
+  fill: var(--ink);
+  font-size: 12px;
+}
+
+.pg-node.req .pg-label,
+.pg-node.case .pg-label {
+  fill: var(--ink-muted);
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+}
+
+.pg-fail {
+  fill: var(--fail-text);
+  font-weight: 600;
+}
+
+/* 판정 — Fail 은 모양도 네모다(PrdGraph.tsx). 색만으로 말하지 않는다 */
+.pg-node.v-pass :is(circle, rect) {
+  fill: var(--pass);
+  stroke: var(--pass);
+}
+
+.pg-node.v-fail :is(circle, rect) {
+  fill: var(--fail);
+  stroke: var(--fail);
+}
+
+.pg-node.v-na :is(circle, rect) {
+  fill: var(--panel);
+  stroke: var(--na);
+}
+
+/* 미작성 — 케이스가 없는 요구사항. 빈 점선이라 빈 자리로 읽힌다 */
+.pg-node.v-none :is(circle, rect) {
+  fill: var(--panel);
+  stroke: var(--ink-faint);
+  stroke-dasharray: 2 2;
+}
+
+/* 실행 보기 권한이 없어 판정을 못 읽었다 — 판정 색을 쓰지 않는다 */
+.pg-node.v-unknown :is(circle, rect) {
+  fill: var(--blue-3);
+  stroke: var(--blue-2);
+}
+
+/* 마우스를 올린 가지만 남기고 나머지를 흐린다 — 선이 수백 개여도 어느 묶음 · 요구사항의 것인지 따라갈 수 있다 */
+.pg-branch,
+.pg-twig {
+  transition: opacity var(--t1);
+}
+
+.pg-tree:has(.pg-branch:hover) .pg-branch:not(:hover) {
+  opacity: 0.25;
+}
+
+.pg-branch:has(.pg-twig:hover) .pg-twig:not(:hover) {
+  opacity: 0.35;
+}
+
+/* 브라우저 기본 테두리는 라벨까지 감싼 네모라 그림을 가린다 — 끄고 마디 테두리를 굵게 한다 */
+.pg-tree a:focus,
+.pg-node:focus {
+  outline: none;
+}
+
+.pg-tree a:focus-visible :is(circle, rect),
+.pg-node:focus-visible :is(circle, rect) {
+  stroke: var(--ink);
+  stroke-width: 3;
+}

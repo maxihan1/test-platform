@@ -305,6 +305,12 @@ describe('화면 토큰 (DESIGN.md)', () => {
     expect(설정).toMatch(/color-scheme:\s*dark/);
   });
 
+  it('사이드바는 밝게에서도 어둡게 토큰을 쓴다 — 남색 메뉴 옆에 밝은 본문이 선다 (2026-12-18 색 개편)', () => {
+    // 토큰을 사이드바 범위에서 다시 정한다. 선택자에서 .side 가 빠지면 밝게의 짙은 잉크가 남색 바탕에 앉아 메뉴가 안 읽힌다
+    expect(css).toMatch(/\.side,\s*:root\[data-theme='dark'\]\s*\{/);
+    expect(규칙('.side')).toMatch(/color:\s*var\(--ink\)/);
+  });
+
   it('어둡게가 밝게의 색 토큰을 하나도 빠뜨리지 않는다', () => {
     // 빠뜨린 토큰은 어둡게에서 밝게 값이 그대로 앉는다 — 어두운 바탕 위 짙은 글자가 된다
     const 밝게 = 토큰들();
@@ -386,6 +392,11 @@ describe.each([
     ['--accent-mark', '--panel', 요소],
     ['--accent-mark', '--rail', 요소],
     ['--accent-mark', '--well', 요소],
+    // 남색 사각 위 표시는 Scout 버튼의 레이더다. 안정화 지표의 재발 칩은 바탕이 판 색이라 글자가 늘 판 색 위에 앉는다 (2026-12-18 색 개편)
+    ['--on-navy', '--navy', 요소],
+    ['--blue-1', '--panel', 본문],
+    // 부하 그래프의 95% 응답시간 선(대표색 점선)
+    ['--accent', '--panel', 요소],
     ['--chart-2', '--panel', 요소],
   ] as const)('%s 가 %s 위에서 기준 %s 를 넘는다', (앞, 뒤, 기준) => {
     expect(짝명암비(색(앞), 색(뒤))).toBeGreaterThanOrEqual(기준);
@@ -881,6 +892,22 @@ describe('대시보드 (DESIGN.md 「대시보드」 · 원칙 1 · 4, 2026-11-1
     for (const 선택자 of ['.dash-app:focus-visible', '.dash-li:focus-visible', '.dash-live-item:focus-visible']) {
       expect(몸들(선택자), 선택자).toMatch(/outline:\s*2px solid var\(--ink\)/);
     }
+  });
+});
+
+describe('같은 파랑 계열은 모양으로 구분한다 (DESIGN.md 원칙 1 · 2026-12-18 사용자)', () => {
+  const 규칙글 = (파일: string, 선택자: string): string => {
+    const 글 = readFileSync(new URL(파일, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const 자리 = 글.indexOf(`\n${선택자} {`);
+    return 자리 < 0 ? '' : 글.slice(자리, 글.indexOf('}', 자리));
+  };
+
+  it('안정화 지표의 신규 칩은 옅은 대표색 채움이고 재발 칩은 판 색 바탕에 파란 테두리만 둔다', () => {
+    // 대표색이 파랑이 되면서 둘이 같은 계열이 됐다. 재발을 다시 채우면 신규와 구분이 안 된다
+    expect(규칙글('stability.css', '.stab-chip.new')).toMatch(/background:\s*var\(--accent-soft\)/);
+    const 재발 = 규칙글('stability.css', '.stab-chip.re');
+    expect(재발).toMatch(/background:\s*var\(--panel\)/);
+    expect(재발).toMatch(/box-shadow:\s*inset 0 0 0 1px var\(--blue-1\)/);
   });
 });
 

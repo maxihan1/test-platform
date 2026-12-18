@@ -166,6 +166,7 @@ describe('route', () => {
     expect(route('#/prd/1')).toEqual({ name: 'unknown', hash: '#/prd/1' });
     expect(route('#/prd/MKT-003')).toEqual({ name: 'unknown', hash: '#/prd/MKT-003' });
     expect(route('#/prd/guide')).toEqual({ name: 'prdGuide' });
+    expect(route('#/prd/graph')).toEqual({ name: 'prdGraph' });
   });
 
   it('API 문서 — 버전 번호가 숫자면 그 버전을 펴서 연다', () => {

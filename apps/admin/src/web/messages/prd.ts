@@ -103,6 +103,17 @@ export const 기획서말: Record<string, string> = {
   '미커버(못 읽음)': 'Not covered (unread)',
   '마지막 결과를 못 읽었습니다 — {까닭}': 'Could not load the latest results — {까닭}',
 
+  // 기능 그래프 (2026-12-18)
+  '기능 그래프': 'Feature graph',
+  '기능 묶음 {묶음}건 · 요구사항 {건수}건 · 케이스 {케이스}건': '{묶음} features · {건수} requirements · {케이스} cases',
+  '{묶음} · 요구사항 {건수}건': '{묶음} · {건수} requirements',
+  '드래그로 이동 · 스크롤로 확대 · 기능 묶음을 누르면 펼쳐집니다': 'Drag to move · scroll to zoom · click a feature to expand',
+  '모두 펼치기': 'Expand all',
+  '모두 접기': 'Collapse all',
+  확대: 'Zoom in',
+  축소: 'Zoom out',
+  '화면에 맞추기': 'Fit to screen',
+
   // 고치기 · 더하기 칸
   '새 요구사항': 'New requirement',
   '기능 묶음': 'Feature',
