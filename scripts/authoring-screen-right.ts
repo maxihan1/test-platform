@@ -14,7 +14,7 @@ import type { 기준결정 } from './authoring-ledger-check.js';
 import { type 기준표, 기준결정만들기 } from './authoring-ledger-io.js';
 import { type 옮긴것, 보낼항목, 옛번호지도, 표준원장 } from './authoring-prd.js';
 import { type 서버, type 앞판, 거절말고, 결과읽기, 지금판읽기, 통로 } from './authoring-prd-io.js';
-import { type 반영입력, 게임실패자리, 묶음인가, 반영뒤줄, 실패trace자리, 테스트고침읽기, 테스트고침줄, 화면이맞음읽기, 화면이맞음줄 } from './authoring-apply.js';
+import { type 반영입력, 게임실패자리, 묶음인가, 반영뒤줄, 실패자료자리, 실패trace자리, 테스트고침읽기, 테스트고침줄, 화면이맞음읽기, 화면이맞음줄 } from './authoring-apply.js';
 import { 다시돌림글, 다시돌림세기, 잴케이스들 } from './authoring-test-fix.js';
 
 // authoring-run.ts 가 300줄이라 가져오는 줄을 늘리지 않으려고 여기서 다시 내보낸다
@@ -36,7 +36,7 @@ export async function 실패trace받기(서버: 서버, 것: { id: number; param
     const 못받음 = (까닭: string) => console.error(`[작성] ${String(것.id)}번 — RUN ${String(x.runId)} ${x.tcId} 의 실패 trace 를 못 받았다: ${까닭}`);
     try {
       const 답 = await 부른다(서버.주소기지, 서버.토큰, 길);
-      const 몸 = 답.몸 as { summary?: unknown; error?: unknown; detail?: unknown; game?: { tree?: unknown; errors?: unknown } } | null;
+      const 몸 = 답.몸 as { summary?: unknown; error?: unknown; detail?: unknown; game?: { tree?: unknown; errors?: unknown }; fail?: unknown } | null;
       if (답.status !== 200 || !Array.isArray(몸?.summary)) {
         못받음(`서버 ${String(답.status)} ${[몸?.error, 몸?.detail].filter((v) => typeof v === 'string').join(' ')}`.trim());
         continue;
@@ -48,6 +48,8 @@ export async function 실패trace받기(서버: 서버, 것: { id: number; param
         const 글 = 몸.game?.[무엇];
         if (typeof 글 === 'string') writeFileSync(게임실패자리(파일, 무엇), 글);
       }
+      // 정식 실행 Fail 자료 — 테스트 수정 묶음이 수정 전 실행 · 고장 내 보기 생략을 정하는 데 쓴다(도메인/BTS §3.12 "테스트 수정 묶음" 4)
+      if (typeof 몸.fail === 'object' && 몸.fail !== null) writeFileSync(실패자료자리(파일), `${JSON.stringify(몸.fail, null, 2)}\n`);
       받음 += 1;
     } catch (e) {
       못받음(e instanceof Error ? e.message : String(e));

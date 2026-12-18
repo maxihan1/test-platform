@@ -9,7 +9,7 @@ import { 버리기 } from '../authoring/stop.js';
 import { BTS부르기, type 부르기함수 } from './client.js';
 import { 게임작성끝살피기 } from './gameFix.js';
 import { 정각묶기 } from './testFixBatch.js';
-import { 고칠곳없음, 제외복원, 케이스끝들 } from './testFixDrop.js';
+import { 고칠곳없음, 요약가리기, 제외복원, 케이스끝들 } from './testFixDrop.js';
 import { 도는상태 } from './testFixIssue.js';
 import { 테스트수정병합판정 } from './testFixMerge.js';
 import { 걸기, 끝보기, 되돌리기, 이어가나, 줄읽기, type 줄 } from './testFixRerun.js';
@@ -57,7 +57,8 @@ async function PR없이끝(뿌리번호: string): Promise<void> {
     await pool.query(`UPDATE bts_test_fix SET state = $2, reason = $3, updated_at = now() WHERE id = $1 AND state = 'FIXING'`, [
       x.id,
       flaky ? 'FLAKY' : 'FAILED',
-      flaky ? null : 끝?.끝 === 'FAILED' ? 끝.까닭 : 고칠곳없음,
+      // 자식이 해 본 것은 실패 실행의 비밀값을 가려 남긴다. 반영 뒤 복원 댓글로 나간다
+      flaky ? null : 끝?.끝 === 'FAILED' ? await 요약가리기(Number(뿌리번호), 끝.까닭) : 고칠곳없음,
     ]);
   }
 }

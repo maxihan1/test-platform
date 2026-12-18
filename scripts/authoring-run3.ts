@@ -16,7 +16,7 @@ import { 실행전준비 } from './authoring-run3-prep-hold.js';
 import { 앱케이스말, 폰실행 } from './authoring-run3-game.js';
 import { Fail기록말 } from './authoring-run3-plan.js';
 import { 자리기다리기, 자리놓기, 트리지문 } from './authoring-slot.js';
-import { 자리실행표시 } from './authoring-test-fix-budget.js';
+import { 남은예산줄, 자리실행표시 } from './authoring-test-fix-budget.js';
 import { 웹기록머리, 웹제외, 웹제외말, 웹호출기록, 이번웹줄들 } from './authoring-run3-web-fail.js';
 import { 도우미다시쓰기말 } from './authoring-helper-rewrite.js';
 import { 다름읽기, 다름파일 } from './authoring-app-differs.js';
@@ -25,6 +25,7 @@ import { 전제칸들 } from './authoring-check-match.js';
 import { 차수상한, 차수알림, 차수읽기, 차수적기, 차수정하기, 차수표시, 회귀들, 회귀말 } from './authoring-rounds.js';
 import { 교대알림찍기 } from './authoring-main-handoff.js';
 import { 테스트수정환경 } from './authoring-check-test-fix.js';
+import { 사본과실행, 사본남기기 } from './authoring-fix-snapshot.js';
 import { 내용때그대로 } from './authoring-file-times.js';
 import { 웹묶음계정, 케이스가쓴계정번호들 } from './authoring-web-accounts.js';
 
@@ -245,7 +246,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   // 테스트 수정 묶음만 받는 것 — 파일 지정(앱 · 게임 · 마지막)과 일부러 고장 내 보기 표시(`--고장` · 앱 · 게임 · 한번) (도메인/BTS §3.12 "테스트 수정 묶음" 4)
   const 묶음 = env[테스트수정환경] === '1';
   const 폰 = 모드 === '게임' || 모드 === '앱';
-  if ((고장 && (!묶음 || !(폰 || 모드 === '한번') || 나머지.length === 0)) || (!묶음 && 나머지.length > 0 && (폰 || 모드 === '마지막'))) {
+  if ((고장 && (!묶음 || !(폰 || 모드 === '한번') || 나머지.length === 0 || !env.AUTHORING_GATE3_DIR)) || (!묶음 && 나머지.length > 0 && (폰 || 모드 === '마지막'))) {
     console.error('파일 지정(앱 · 게임 · 마지막)과 --고장(파일을 지정한 앱 · 게임 · 한번)은 테스트 수정 묶음에서만 쓴다');
     return 2;
   }
@@ -261,7 +262,9 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     }
     const 기록자리 = env.AUTHORING_GATE3_DIR;
     const 폰몸 = () => 폰실행(모드, 이름, 트리, env, fetch, 지정 as string[], 고장);
-    if (바로 || !기록자리 || 이름 === undefined) return 고장 && 기록자리 ? 내용때그대로(기록자리, 폰몸) : 폰몸();
+    const 몸 = () => (고장 && 기록자리 ? 내용때그대로(기록자리, 폰몸) : 폰몸());
+    // 묶음의 고장 내 보기는 실제로 실행하는 쪽(뒤에서 도는 몸)이 복원한다. 부른 쪽이 끊겨도 복원한다. 사본은 묶음돌리기가 케이스를 실행하기 직전에 남긴다
+    if (바로 || !기록자리 || 이름 === undefined) return 묶음 && 기록자리 && 지정.length > 0 ? 사본과실행(기록자리, 트리, 지정 as string[], 고장, 몸) : 몸();
     // 키에 지정한 파일 · 고장 표시도 넣는다 — 다르게 부르면 앞 부름의 결과를 이번 결과로 돌려주지 않는다
     const 덧 = [...나머지, ...(고장 ? ['--고장'] : [])];
     return 뒤돌기(기록자리, 모드, [이름, ...덧].join(' '), [process.execPath, ...process.execArgv, process.argv[1] ?? '', 모드, 이름, ...덧, '--바로'], `[${모드} 돌려 보기]`, { env, cwd: 트리 });
@@ -323,14 +326,19 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     if (휴대폰 && !휴대폰만) console.log('[1번 돌려 보기] 휴대폰은 안 돈다 — 1번은 기기 하나만 돈다. 휴대폰만 보려면 --mobile-only, 둘 다는 보조 한 판과 마지막 전체 돌려 보기에서 돈다');
     // 케이스 실행 직전마다 준비 주소 한 번 · 같은 준비 주소끼리 하나씩 (작성-환경.md "작성 중 실행 전 준비" · ARL-F5-01)
     // 준비를 기다린 시간도 이번 호출의 예산에서 빠진다
-    const 시작 = Date.now();
-    const 쥠 = await 실행전준비(env, 결과폴더, env.PLATFORM_BASE_URL, 준비기다림);
-    if ('코드' in 쥠) return 쥠.코드;
-    try {
-      return await 한번(트리, 결과폴더, 이름, Object.keys(대상).sort(), 기기들, 추적, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts', 계정, 시작);
-    } finally {
-      await 쥠.풀기();
-    }
+    const 몸 = async () => {
+      const 시작 = Date.now();
+      const 쥠 = await 실행전준비(env, 결과폴더, env.PLATFORM_BASE_URL, 준비기다림);
+      if ('코드' in 쥠) return 쥠.코드;
+      // 묶음의 보통 실행은 준비가 완료돼 실제로 실행할 때 사본을 남긴다. 고장 내 보기가 완료되면 이 내용으로 복원한다
+      if (묶음 && !고장) 사본남기기(결과폴더, 트리, 맡은 as string[]);
+      try {
+        return await 한번(트리, 결과폴더, 이름, Object.keys(대상).sort(), 기기들, 추적, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts', 계정, 시작);
+      } finally {
+        await 쥠.풀기();
+      }
+    };
+    return 묶음 ? 사본과실행(결과폴더, 트리, 맡은 as string[], 고장, 몸) : 몸();
   }
 
   const 읽기 = () => {
@@ -373,6 +381,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
         // 덩어리는 자리를 받은 뒤 남은 예산으로 자른다 — 기다린 만큼 덜 돈다
         const 남은예산 = 차례예산 - (Date.now() - 시작);
         고른.파일들 = 차례나누기(차례.파일들, 차례.번, (파일) => 회차어림(앞.찾기(파일, 기기), 앞.전체), 남은예산);
+        // 묶음은 파일을 지정했든 안 했든 이번에 실행하는 파일의 사본을 실행 직전에 남긴다. 그래야 작성이 완료될 때 실행한 수정이 앞 사본으로 복원되지 않는다
+        if (묶음) 사본남기기(결과폴더, 트리, 고른.파일들);
         const 기록 = 기록이름(기기);
         고른.로그.push(join(결과폴더, `${기록}.log`));
         돈기록.set(`${기록}.json`, 차례.번);
@@ -442,4 +452,7 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
     console.error(`[돌려 보기] 실패 — ${e instanceof Error ? e.message : String(e)}`);
     return 2;
   });
+  // 묶음은 끝에 남은 예산을 알린다. 자식이 2차 수정을 할지 정한다. 뒤에서 도는 몸의 출력은 앞 명령이 옮겨 찍어 몸은 찍지 않는다 (도메인/BTS §3.12 "테스트 수정 묶음" 4)
+  const 남은 = process.env[테스트수정환경] === '1' && !process.argv.includes('--바로') ? 남은예산줄(process.env.AUTHORING_GATE3_DIR) : undefined;
+  if (남은 !== undefined) console.log(남은);
 }

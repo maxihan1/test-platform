@@ -195,18 +195,21 @@ describe('실패trace받기', () => {
     params: { prdApply: true, screenRight: [{ runId: 42, tcId: 'X-FN-007', env: 'qa', reqIds: [] }, { runId: 43, tcId: 'X-FN-008', env: 'qa', reqIds: [] }] },
   };
 
-  it('건마다 그 요청 통로로 가린 요약을 받아 traces/RUN<번호>-<케이스>.txt 에 두고, 못 받은 건은 로그만 남기고 넘어간다', async () => {
+  it('건마다 그 요청 통로로 가린 요약을 받아 traces/RUN<번호>-<케이스>.txt 에, 정식 실행 Fail 자료는 옆 .fail.json 에 두고, 못 받은 건은 로그만 남기고 넘어간다', async () => {
+    const 정식실행 = { file: 'x/a.spec.ts', caseSha256: 'c'.repeat(64), step: '누른다', error: '요소를 못 찾음', assertion: null };
     const 부른주소: string[] = [];
     vi.stubGlobal('fetch', async (url: string) => {
       부른주소.push(url);
-      return url.includes('runId=42') ? 답(200, { summary: ['가름: 깨짐 — 요소를 못 찾음', '단계 2 「누른다」'] }) : 답(404, { error: 'NO_TRACE', detail: '러너가 다른 기계' });
+      return url.includes('runId=42') ? 답(200, { summary: ['가름: 깨짐 — 요소를 못 찾음', '단계 2 「누른다」'], fail: 정식실행 }) : 답(404, { error: 'NO_TRACE', detail: '러너가 다른 기계' });
     });
     const 로그 = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     expect(await 실패trace받기({ 주소기지: 'http://s', 토큰: 't' }, 것, 자료)).toBe(1);
     expect(부른주소).toEqual(['http://s/api/authoring/requests/7/trace?runId=42&tcId=X-FN-007', 'http://s/api/authoring/requests/7/trace?runId=43&tcId=X-FN-008']);
     expect(readFileSync(join(자료, 'traces', 'RUN42-X-FN-007.txt'), 'utf8')).toBe('가름: 깨짐 — 요소를 못 찾음\n단계 2 「누른다」\n');
+    expect(JSON.parse(readFileSync(join(자료, 'traces', 'RUN42-X-FN-007.fail.json'), 'utf8'))).toEqual(정식실행);
     expect(existsSync(join(자료, 'traces', 'RUN43-X-FN-008.txt'))).toBe(false);
+    expect(existsSync(join(자료, 'traces', 'RUN43-X-FN-008.fail.json'))).toBe(false);
     expect(로그).toHaveBeenCalledWith(expect.stringContaining('RUN 43 X-FN-008 의 실패 trace 를 못 받았다: 서버 404 NO_TRACE 러너가 다른 기계'));
   });
 
