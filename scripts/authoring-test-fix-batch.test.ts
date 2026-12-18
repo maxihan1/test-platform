@@ -50,6 +50,16 @@ describe('묶음 testFix 읽기 · 프롬프트 · 제목', () => {
     expect(글).not.toContain('버튼 이름이 바뀌었어요');
   });
 
+  it('앱 묶음은 케이스 줄에 정식 실행 Fail 자료와 수정 전 실행 여부를 싣는다. 정하지 않은 케이스는 여부를 싣지 않는다', () => {
+    const 고침 = 테스트고침읽기(요청)!;
+    const 정함 = { ...고침, cases: 고침.cases.map((x, i) => (i === 0 ? { ...x, 먼저: null } : i === 1 ? { ...x, 먼저: '정식 실행 Fail 이유가 요소를 못 찾음' } : x)) };
+    const 계획 = 반영계획만들기({ version: 3, items: [] }, { version: 3, items: [] }, '', 'MDA', undefined, false, 정함);
+    const 글 = 반영절({ 계획, 사본: '/자료/apply.json' }, [{ env: 'qa' }]).join('\n');
+    expect(글).toContain('정식 실행 Fail 자료: /자료/traces/RUN7-MDA-FN-001.fail.json · 수정 전 실행: 안 함(정식 실행 Fail 자료로 바로 수정)');
+    expect(글).toContain('RUN7-MDA-FN-002.fail.json · 수정 전 실행: 함(정식 실행 Fail 이유가 요소를 못 찾음)');
+    expect(글).toMatch(/RUN8-MDA-FN-003\.fail\.json$/m);
+  });
+
   it('PR 제목은 이슈가 여럿이면 첫 이슈 외 N건, 하나면 이슈 키와 tcId 다', () => {
     expect(PR제목(7, 'MDA', 요청.params)).toBe('[Test Commander] 테스트 수정 · MDA-101 외 1건');
     expect(PR제목(7, 'MDA', { testFix: { issues: [묶음.issues[0]], cases: 묶음.cases.slice(0, 2) } })).toBe('[Test Commander] 테스트 수정 · MDA-101 · MDA-FN-001, MDA-FN-002');
@@ -275,6 +285,11 @@ describe('받아들이는 기준에서 세지 않을 맡지 않은 케이스', (
   it('PR 에 드는 변경된 파일의 케이스는 Fail 기록이 하나뿐이면 센다. 수정 전 기록이 없어 이번 수정 탓인지 모른다', () => {
     const 한번 = { ...시도(0, 'broken'), runs: 1, fail: 1 };
     expect(맡지않은실패({ rounds: 1, cases: { A: 한번, B: 한번, C: 시도(0, 'broken') } }, new Set(), new Set(['A', 'C']))).toEqual(['B', 'C']);
+  });
+
+  it('수정 전 실행 없이 바로 수정한 케이스 뒤에서 정식 실행 때 막힌 케이스는 그 막힘을 수정 전 기록으로 센다', () => {
+    const 한번 = { ...시도(0, 'broken'), runs: 1, fail: 1 };
+    expect(맡지않은실패({ rounds: 1, cases: { A: 한번, B: 한번 } }, new Set(), new Set(['A', 'B']), new Set(['A']))).toEqual(['A']);
   });
 });
 

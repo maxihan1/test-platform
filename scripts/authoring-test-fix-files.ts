@@ -46,10 +46,11 @@ function 기획서그대로(자식출력: string, 요구: (tcId: string) => read
 /**
  * 받아들이는 기준에서 세지 않을 맡지 않은 케이스. 같은 프로시저라 같이 실행됐을 뿐이고 이번 작성에서 한 번도 Pass 하지 못했으면 수정 전부터 Fail 이다(MDA #16848).
  * Pass 했다가 Fail 로 변한 케이스는 이번 수정 탓일 수 있어 넣지 않는다. `셀` 은 맡은 케이스와 이번에 다시 쓴 케이스다.
- * `변경파일케이스`(PR 에 드는 변경된 파일의 케이스)는 Fail 기록이 두 번은 있어야 한다 — 하나뿐이면 수정 전 기록이 없어 이번 수정 탓인지 모른다
+ * `변경파일케이스`(PR 에 드는 변경된 파일의 케이스)는 Fail 기록이 두 번은 있어야 한다 — 하나뿐이면 수정 전 기록이 없어 이번 수정 탓인지 모른다.
+ * `정식막힘` 은 수정 전 실행 없이 바로 수정한 앱 케이스 뒤에서 정식 실행 때 막힌 케이스다. 그 막힘을 수정 전 기록 한 번으로 센다(authoring-fix-first.ts 뒤막힘)
  */
-export const 맡지않은실패 = (시도: 돌려보기결과, 셀: ReadonlySet<string>, 변경파일케이스: ReadonlySet<string> = new Set()): string[] =>
-  Object.entries(시도.cases).flatMap(([t, c]) => (셀.has(t) || c.pass > 0 || (변경파일케이스.has(t) && c.fail + c.blocked < 2) ? [] : [t]));
+export const 맡지않은실패 = (시도: 돌려보기결과, 셀: ReadonlySet<string>, 변경파일케이스: ReadonlySet<string> = new Set(), 정식막힘: ReadonlySet<string> = new Set()): string[] =>
+  Object.entries(시도.cases).flatMap(([t, c]) => (셀.has(t) || c.pass > 0 || (변경파일케이스.has(t) && c.fail + c.blocked + (정식막힘.has(t) ? 1 : 0) < 2) ? [] : [t]));
 
 /** 파일의 케이스 가운데 글이 변경된 것 */
 const 변경된케이스 = (앞: string | null, 뒤: string | null): string[] => {
@@ -211,6 +212,6 @@ export function 묶음마무리(o: {
   // 맡은 프로시저 파일 안에서 기획서 변경으로 같이 다시 쓴 케이스도 센다. 파일은 여럿이 같이 쓰므로 글이 변경된 케이스만 본다
   const 다시쓴 = 든변경.flatMap((f) => 맡은파일.get(f) ?? 파일케이스(f));
   const 시도 = 돌려보기읽기(o.결과폴더, o.트리);
-  const 뺄케이스 = new Set([...맡은.filter((t) => !판정.든케이스.includes(t)), ...('까닭' in 시도 ? [] : 맡지않은실패(시도, new Set([...맡은, ...다시쓴]), new Set(든변경.flatMap(파일케이스))))]);
+  const 뺄케이스 = new Set([...맡은.filter((t) => !판정.든케이스.includes(t)), ...('까닭' in 시도 ? [] : 맡지않은실패(시도, new Set([...맡은, ...다시쓴]), new Set(든변경.flatMap(파일케이스)), new Set(o.고침.cases.flatMap((x) => x.뒤막힘 ?? []))))]);
   return { 판정, 뺄케이스, 줄: [테스트고침줄(o.고침, 다시돌림글(다시돌림세기(o.결과폴더, 판정.든케이스, o.트리)), 판정.기획서변경), ...파일판정줄(판정)] };
 }

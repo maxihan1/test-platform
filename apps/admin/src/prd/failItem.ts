@@ -16,7 +16,7 @@ export interface 정식실행Fail {
   caseSha256: string | null;
   /** 처음 통과하지 못한 절차 제목 */
   step: string | null;
-  /** 케이스 오류 원문 — 없으면 그 절차의 오류, 그것도 없으면 항목 실패 까닭 */
+  /** 케이스 오류 원문. 없으면 그 절차의 오류다. 확인 문장만 Fail 했으면 둘 다 없어 null 이다(에이전트가 확인 문장으로 끝난 케이스로 읽는다) */
   error: string | null;
   /** 먼저 Fail 한 확인 문장 — 두 값은 kit 이 남긴 형태 그대로(글 · 참/거짓 · 숫자)다. Fail 이유 표가 형태를 본다 */
   assertion: { statement: string; expected: unknown; actual: unknown; blocker?: true } | null;
@@ -62,7 +62,7 @@ export async function 실패항목자료(runId: number, 행: 실패항목행): P
     file: 행.file_path,
     caseSha256: 행.case_sha256,
     step: 글(절차?.title),
-    error: 글(항목?.error?.message ?? 절차?.error?.message ?? 항목?.failure?.reason),
+    error: 글(항목?.error?.message ?? 절차?.error?.message),
     assertion:
       확인 === undefined
         ? null

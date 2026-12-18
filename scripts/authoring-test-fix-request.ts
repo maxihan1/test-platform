@@ -29,7 +29,11 @@ export interface 테스트고침요청 {
   issues?: 고침이슈[];
   auto?: true;
   held?: true;
-  cases: { runId?: number; tcId: string; env: string; failure?: 조작실패; issueKey?: string; reqIds?: string[]; reason?: string }[];
+  /**
+   * 먼저 · 뒤막힘은 에이전트가 정한 것이다(authoring-fix-first.ts). 먼저는 Android 앱 묶음에서 수정 전에 실행해 볼 이유이고, null 이면 정식 실행 Fail 자료로 바로 수정한다.
+   * 뒤막힘은 바로 수정하는 케이스가 정식 실행에서 시작 상태 확인으로 Fail 해 막힌 같은 프로시저의 뒤 케이스다
+   */
+  cases: { runId?: number; tcId: string; env: string; failure?: 조작실패; issueKey?: string; reqIds?: string[]; reason?: string; 먼저?: string | null; 뒤막힘?: string[] }[];
   note: string;
 }
 
@@ -89,6 +93,9 @@ export const 실패자료자리 = (요약자리: string): string => 요약자리
 
 const 실패이름: Record<조작실패, string> = { notFound: '요소를 찾지 못함', timeout: '타임아웃' };
 
+/** 케이스 줄 끝. 에이전트가 정하지 않은 케이스(웹 · API · 게임 · 정식 실행 없음)는 붙이지 않는다 */
+const 수정전글 = (먼저: string | null | undefined): string => (먼저 === undefined ? '' : 먼저 === null ? ' · 수정 전 실행: 안 함(정식 실행 Fail 자료로 바로 수정)' : ` · 수정 전 실행: 함(${먼저})`);
+
 const 서버없음 = (env: string, 서버들: readonly { env: string }[], 대신: string): string[] =>
   서버들.some((s) => s.env === env) ? [] : [`⚠️ 위 대상 서버 목록에 ${env} 가 없다 — 실행해 볼 수 없으니 그 케이스는 수정하지 말고 ${대신}`];
 
@@ -118,7 +125,7 @@ function 묶음고침절(고침: 테스트고침요청, 이슈들: readonly 고�
     '[화면이 맞음] 케이스와 사람 댓글이 기대 결과 변경을 요구한 케이스는 수정 전 실행이 Pass 여도 FLAKY 로 완료하지 않는다. 기대 결과가 판정과 다르면 수정한다.',
     ...묶음규칙줄(맡은수(고침)),
     ...고침.cases.flatMap((x) => [
-      `- ${x.tcId} — ${x.issueKey ?? ''} · 실행 RUN ${String(x.runId)} 에서 실패 · 대상 서버 ${x.env} · 요구사항 ${x.reqIds?.join(' · ') || '없음'} · 실패 trace 요약: ${실패trace자리(자료폴더, x.runId ?? 0, x.tcId)}`,
+      `- ${x.tcId} — ${x.issueKey ?? ''} · 실행 RUN ${String(x.runId)} 에서 실패 · 대상 서버 ${x.env} · 요구사항 ${x.reqIds?.join(' · ') || '없음'} · 실패 trace 요약: ${실패trace자리(자료폴더, x.runId ?? 0, x.tcId)} · 정식 실행 Fail 자료: ${실패자료자리(실패trace자리(자료폴더, x.runId ?? 0, x.tcId))}${수정전글(x.먼저)}`,
       ...서버없음(x.env, 서버들, `\`테스트 고침 끝: ${x.tcId} · NOT_FOUND · 대상 서버 줄 없음\` 으로 적어라.`),
     ]),
   ];
@@ -127,7 +134,7 @@ function 묶음고침절(고침: 테스트고침요청, 이슈들: readonly 고�
 /** 묶음 규칙 — Issue Bunker 묶음과 게임 자동 수정이 같이 탄다 (도메인/BTS §3.12 "테스트 수정 묶음" 4 · 5 · 6) */
 function 묶음규칙줄(케이스수: number): string[] {
   return [
-    '가벼운 단계만 한다 — 실패 trace 읽기 → 수정 전 그대로 1회 실행(Pass 면 수정하지 않고 FLAKY. 사람 판정이 기대 결과 변경을 요구한 케이스는 예외) → 수정 → 빠른 검사(변경한 파일만) → 수정 후 1회 실행 → 일부러 고장 내 보기. 자료 읽기 · 앱 탐색 · 기획서 비교 · 케이스 리뷰 · 3번 실행해 보기 · 최종 확인 전체 실행은 하지 않는다. 같은 프로시저의 맡은 케이스는 한 번 실행으로 같이 본다.',
+    '가벼운 단계만 한다 — 실패 trace · 정식 실행 Fail 자료 읽기 → 수정 전 그대로 1회 실행(Pass 면 수정하지 않고 FLAKY. 사람 판정이 기대 결과 변경을 요구한 케이스는 예외. 케이스 줄에 "수정 전 실행: 안 함" 이 있으면 그 케이스는 실행하지 않고 정식 실행 Fail 자료로 바로 수정한다. 수정 전 실행 명령도 그 케이스를 넣지 않는다) → 수정 → 빠른 검사(변경한 파일만) → 수정 후 1회 실행 → 일부러 고장 내 보기. 자료 읽기 · 앱 탐색 · 기획서 비교 · 케이스 리뷰 · 3번 실행해 보기 · 최종 확인 전체 실행은 하지 않는다. 같은 프로시저의 맡은 케이스는 한 번 실행으로 같이 본다.',
     예산줄(케이스수),
     ...묶음공통줄(),
   ];

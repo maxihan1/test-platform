@@ -158,8 +158,8 @@ describe.skipIf(연결 === undefined)('화면이 맞음 건의 실패 trace 통�
     });
   });
 
-  it('Android 앱 항목은 trace 없이 실패 항목에서 절차 · 오류 · 먼저 Fail 한 확인 문장을 가려서 준다', async () => {
-    const 실패 = await 항목(실행.XTFA, 'XTF-FN-010', 'FAIL', 1, { file: 'xtfa/a.spec.ts', sha: 'a'.repeat(64), error: 'Error: 검증 실패: 이름이 보인다' });
+  it('Android 앱 항목은 trace 없이 실패 항목에서 절차 · 오류 · 먼저 Fail 한 확인 문장을 가려서 준다. 확인 문장만 Fail 했으면 오류는 null 이다', async () => {
+    const 실패 = await 항목(실행.XTFA, 'XTF-FN-010', 'FAIL', 1, { file: 'xtfa/a.spec.ts', sha: 'a'.repeat(64) });
     await 절차(실패, 1, '연다', 'PASS', [{ statement: '첫 화면이다', status: 'PASS', expected: true, actual: true }]);
     await 절차(실패, 2, '본다', 'FAIL', [
       { statement: '이름이 보인다', status: 'FAIL', expected: 'a', actual: '보인 값 xtf-비번', blocker: true },
@@ -170,12 +170,12 @@ describe.skipIf(연결 === undefined)('화면이 맞음 건의 실패 trace 통�
     const r = await 받기(id, 실행.XTFA, 'XTF-FN-010');
     expect(r.statusCode).toBe(200);
     expect(r.json()).toEqual({
-      summary: ['실패한 절차: 본다', '오류: Error: 검증 실패: 이름이 보인다', '먼저 Fail 한 확인 문장: 이름이 보인다 (기대 결과 "a" · 실제 값 "보인 값 ********")'],
+      summary: ['실패한 절차: 본다', '먼저 Fail 한 확인 문장: 이름이 보인다 (기대 결과 "a" · 실제 값 "보인 값 ********")'],
       fail: {
         file: 'xtfa/a.spec.ts',
         caseSha256: 'a'.repeat(64),
         step: '본다',
-        error: 'Error: 검증 실패: 이름이 보인다',
+        error: null,
         assertion: { statement: '이름이 보인다', expected: 'a', actual: '보인 값 ********', blocker: true },
       },
     });
