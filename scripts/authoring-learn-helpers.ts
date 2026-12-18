@@ -28,19 +28,22 @@ function 트리도우미(o: 도우미자리): string | null {
   return 폴더인가(자리) && realpathSync(자리) === join(realpathSync(o.트리), 'tests', o.폴더, 'helpers') ? 자리 : null;
 }
 
-/** 남긴 파일 이름 — 트리와 같게 남긴다(AI 가 지운 것은 지운다). 비밀번호가 든 것은 남기지 않는다 */
-export function 도우미남기기(o: 도우미자리, 비밀: readonly string[]): string[] {
+/** 남긴 파일 이름 — 트리와 같게 남긴다(AI 가 지운 것은 지운다). 비밀번호가 든 것은 남기지 않는다.
+ *  지킬: 이번 작성의 트리에 한 번도 없던 저장본(도우미잇기). AI 가 지운 것이 아니라서 안 지운다. 트리에 나타난 이름은 여기서 빼 그 뒤로는 트리를 따른다 */
+export function 도우미남기기(o: 도우미자리, 비밀: readonly string[], 지킬?: Set<string>): string[] {
   const 자리 = 트리도우미(o);
   if (자리 === null) return [];
   const 남긴: string[] = [];
-  for (const 이름 of readdirSync(자리).filter((n) => 이름꼴.test(n)).slice(0, 개수상한)) {
+  const 이름들 = readdirSync(자리).filter((n) => 이름꼴.test(n));
+  for (const 이름 of 이름들) 지킬?.delete(이름);
+  for (const 이름 of 이름들.slice(0, 개수상한)) {
     const 글 = 안전히읽기(자리, 이름, 파일상한);
     if (글 === null || 계정섞였나([글], 비밀)) continue;
     mkdirSync(둘곳(o), { recursive: true });
     새로쓰기(join(둘곳(o), 이름), 글);
     남긴.push(이름);
   }
-  if (폴더인가(둘곳(o))) for (const 이름 of readdirSync(둘곳(o)).filter((n) => !남긴.includes(n))) rmSync(join(둘곳(o), 이름), { force: true });
+  if (폴더인가(둘곳(o))) for (const 이름 of readdirSync(둘곳(o)).filter((n) => !남긴.includes(n) && 지킬?.has(n) !== true)) rmSync(join(둘곳(o), 이름), { force: true });
   return 남긴;
 }
 
@@ -91,11 +94,15 @@ export function 도우미가져오기(o: 도우미자리, 자식: { uid: number;
 }
 
 /** 작성 에이전트가 자식을 띄우기 전에 부른다. 못 가져오면 null 이고 끝에 남기지도 않는다(트리에 없는 이름을 저장 자리에서 지우게 된다). 작성은 간다 */
-export function 도우미잇기(번호: number, o: 도우미자리, 자식: { uid: number; gid: number } | null): string[] | null {
+/** 자식을 띄우기 전에 앞 작성의 도우미를 받는다(이어받은 폴더면 가져오지 않는다 · 가져오나 false).
+ *  지킬은 받은 뒤에도 트리에 없는 저장본이다(쓰는 파일이 트리에 없어 못 가져옴 · 이어받은 폴더). 끝에 남길 때 지우지 않게 도우미남기기에 넘긴다 */
+export function 도우미잇기(번호: number, o: 도우미자리, 자식: { uid: number; gid: number } | null, 가져오나: boolean): { 가져온: string[]; 지킬: Set<string> } | null {
   try {
-    const 들 = 도우미가져오기(o, 자식);
-    if (들.length > 0) console.error(`[작성] ${String(번호)}번 — 앞 작성이 만든 도우미를 가져왔다 — ${들.join(' · ')}`);
-    return 들;
+    const 가져온 = 가져오나 ? 도우미가져오기(o, 자식) : [];
+    if (가져온.length > 0) console.error(`[작성] ${String(번호)}번 — 앞 작성이 만든 도우미를 가져왔다 — ${가져온.join(' · ')}`);
+    const 트리 = 트리도우미(o);
+    const 지킬 = new Set(폴더인가(둘곳(o)) ? readdirSync(둘곳(o)).filter((n) => 이름꼴.test(n) && (트리 === null || !existsSync(join(트리, n)))) : []);
+    return { 가져온, 지킬 };
   } catch (e) {
     console.error(`[작성] ${String(번호)}번 — 앞 작성의 도우미를 못 가져왔다(작성은 간다): ${e instanceof Error ? e.message : String(e)}`);
     return null;
@@ -103,9 +110,9 @@ export function 도우미잇기(번호: number, o: 도우미자리, 자식: { ui
 }
 
 /** 끝낼 때(중지 포함) 자식을 거둔 뒤 트리의 도우미를 남긴다. finally 에서 부르므로 던지지 않는다 */
-export function 도우미넘기기(o: 도우미자리, 비밀: readonly string[]): void {
+export function 도우미넘기기(o: 도우미자리, 비밀: readonly string[], 지킬?: Set<string>): void {
   try {
-    const 들 = 도우미남기기(o, 비밀);
+    const 들 = 도우미남기기(o, 비밀, 지킬);
     if (들.length > 0) console.error(`[작성] 다음 작성에 도우미 ${String(들.length)}건을 남긴다`);
   } catch (e) {
     console.error(`[작성] 도우미를 다음 작성에 못 남겼다: ${e instanceof Error ? e.message : String(e)}`);
