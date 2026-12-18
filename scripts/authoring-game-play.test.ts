@@ -1,5 +1,5 @@
 // 조작 도우미 부르기 검사 — 한 프로세스로 돌리기 · 실패와 한도에서 입력 놓기 · 시간 배율 되돌리기 · 이번 로그만 · 기록 남기기 (도메인/게임 §3.10 「조작 도우미」)
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -7,7 +7,7 @@ import type { Command, Link } from 'control-cli';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 게임자료환경 } from './authoring-check-game.js';
-import { 깃발읽기, 조작도우미자리 } from './authoring-game-play-call.js';
+import { 깃발읽기, 녹화읽기, 조작도우미자리 } from './authoring-game-play-call.js';
 import { 기록남기기, 덧줄, 도중파일이름 } from './authoring-game-play-log.js';
 import { 간격정하기, 상한장, 찍기시작 } from './authoring-game-play-shots.js';
 import { 돌린다, 실행 } from './authoring-game-play.js';
@@ -304,5 +304,20 @@ describe('조작 도우미 부르기', () => {
     writeFileSync(join(t, 'out.ts'), '');
     symlinkSync(join(t, 'out.ts'), join(t, 'tests', 'g', 'helpers', 'link.helper.ts'));
     expect(조작도우미자리(t, 'g', 'link')).toBeNull();
+  });
+});
+
+describe('fun QA 실제 플레이 영상 위치', () => {
+  it('PC 를 할당하면 control-cli 가 쓰는 녹화 번호와 그 파일 수정 시각을 읽는다. 파일이 없거나 번호 형태가 틀리면 없다', () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'tp-rec-'));
+    expect(녹화읽기(트리)).toBeUndefined();
+    mkdirSync(join(트리, '.control-cli'));
+    const 파일 = join(트리, '.control-cli', 'held-session');
+    writeFileSync(파일, 'hold-1b2c\n');
+    utimesSync(파일, 1_700_000_000, 1_700_000_000);
+    expect(녹화읽기(트리)).toEqual({ 세션: 'hold-1b2c', 잡은때: 1_700_000_000_000 });
+    writeFileSync(파일, '../../etc');
+    expect(녹화읽기(트리)).toBeUndefined();
+    rmSync(트리, { recursive: true, force: true });
   });
 });

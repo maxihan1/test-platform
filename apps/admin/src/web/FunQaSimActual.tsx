@@ -9,6 +9,7 @@ import { 선색 } from '../reporting/difficultyCurve.js';
 import { 요청오류말 } from './authoringNewText.js';
 import { 확인창 } from './ConfirmBox.js';
 import { 측정걸기 } from './FunQaRun.js';
+import { 칸영상 } from './FunQaVideo.js';
 import { use말, use언어 } from './i18n.js';
 import { 기다림글자 } from './ui.js';
 
@@ -115,6 +116,7 @@ export function 실제플레이탭({ service, 번호, 리포트, sim, plans }: {
   const [묻는맵, set묻는맵] = useState<string[] | null>(null);
   const [보내는중, set보내는중] = useState(false);
   const [오류, set오류] = useState<string | null>(null);
+  const [영상, set영상] = useState<{ 키: string; 이름: string; 시작초: number; 끝초: number } | null>(null);
   const 칸찾기 = (key: string) => sim.cells.find((c) => c.stage === key);
   // 몬테카를로 칸은 cleared 가 1000회 중 이긴 수라 최선 작전이 이겨 실제로 플레이했거나 작전을 저장한 칸도 0 일 수 있다. 그런 칸도 카드로 남긴다(결정 48)
   const 카드 = (s: (typeof 리포트.stages)[number]): boolean => s.cleared > 0 || 칸찾기(s.key)?.actual !== undefined || plans.includes(s.key);
@@ -177,7 +179,9 @@ export function 실제플레이탭({ service, 번호, 리포트, sim, plans }: {
           if (칸 === undefined) return null;
           const 맵 = sim.maps.find((m) => s.key.startsWith(`${m.key}@`));
           const 이름 = s.name.replace(/\s*\d+P$/, '');
-          return 칸.actual === undefined ? (
+          const 실제 = 칸.actual;
+          const 녹화 = 실제?.video;
+          return 실제 === undefined ? (
             <div className="fqs-vs" key={s.key}>
               <h4>
                 {`${이름} · ${칸.actions.map((a) => a.name).join(' + ')}`}
@@ -197,13 +201,21 @@ export function 실제플레이탭({ service, 번호, 리포트, sim, plans }: {
             </div>
           ) : (
             <div key={s.key} className="fqs-vs-wrap">
-              <한맵 이름={이름} 칸={칸} 실제={칸.actual} baseHp={맵?.baseHp ?? 1} />
-              {칸.actual.result === 'none' ? 버튼(s.key, t('실제 플레이'), 'btn') : 버튼(s.key, t('다시 플레이'), 'btn ghost')}
+              <한맵 이름={이름} 칸={칸} 실제={실제} baseHp={맵?.baseHp ?? 1} />
+              <div className="fqs-vs-btns">
+                {녹화 === undefined ? null : (
+                  <button type="button" className="btn" onClick={() => set영상({ 키: s.key, 이름: s.name, 시작초: 녹화.from, 끝초: 녹화.to })}>
+                    {t('영상 보기')}
+                  </button>
+                )}
+                {실제.result === 'none' ? 버튼(s.key, t('실제 플레이'), 'btn') : 버튼(s.key, t('다시 플레이'), 'btn ghost')}
+              </div>
             </div>
           );
         })}
       </div>
       {작전없음 === 0 ? null : <p className="fqs-note">{t('{인원}P 맵 {수}곳은 저장된 최선 작전이 없어 실제 플레이 대상이 아닙니다', { 인원: 고른인원, 수: 작전없음 })}</p>}
+      {영상 === null ? null : <칸영상 service={service} 번호={번호} {...영상} onClose={() => set영상(null)} />}
       {묻는맵 === null ? null : (
         <확인창
           제목={t('실제 플레이를 시작할까요?')}

@@ -6,6 +6,7 @@ import { 도는집은요청 } from '../prd/agentRoutes.js';
 import { 펀QA인가 } from './funQa.js';
 import { 다시플레이인원, 원래측정 } from './funQaPlan.js';
 import { 정답지읽기 } from './funQaReference.js';
+import { 펀QA영상경로 } from './funQaVideo.js';
 import { 게임인가, 다시플레이자료, 시작할수있나, 선택지읽기, 저장된리포트, 최신펀QA읽기, 측정리포트읽기, 측정목록 } from './funQaStore.js';
 import { 서비스번호 } from './routes.js';
 import { 버릴수있나 } from './stop.js';
@@ -69,4 +70,7 @@ export default async function funQaRoutes(app: FastifyInstance): Promise<void> {
     if (!펀QA인가(행.params)) return reply.code(400).send({ error: 'NOT_FUNQA' });
     return 정답지읽기(행.serviceId, 행.id);
   });
+
+  // 실제 플레이 칸 영상 — [리포트] 칸 카드의 [영상 보기]가 부른다
+  await 펀QA영상경로(app);
 }
