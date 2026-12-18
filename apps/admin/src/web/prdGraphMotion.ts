@@ -63,7 +63,8 @@ export function use그래프움직임({ 준비, 마디들, 묶음폭, 덩이들 
   const 크기 = (): [number, number] => [그림판.current?.clientWidth || 1000, 그림판.current?.clientHeight || 620];
   const 맞춤 = (): 봄 => {
     const [폭, 높이] = 크기();
-    const 본것 = 초점.current;
+    // 그 묶음이 아직 펼쳐져 있을 때만 초점이다 — 애플리케이션을 옮겨 묶음이 없어졌으면 전체에 맞춘다
+    const 본것 = 초점.current !== null && 놓인덩이.current.has(초점.current) ? 초점.current : null;
     // 방금 펼친 묶음이 있으면 그 묶음과 접힌 묶음들만 담는다 — 먼저 펼쳐 둔 묶음까지 다 담으면 펼칠 때마다 글자가 못 읽게 작아진다. 그래도 넘치면 읽히는 크기에서 멈춘다
     const b = 테두리(본것 === null ? 점들.current : new Map([...점들.current].filter(([id, p]) => id === 본것 || p.덩이폭 === 0)));
     const 맞는배 = Math.min(1, (폭 - 여백.옆 * 2) / Math.max(1, b.x1 - b.x0), (높이 - 여백.위 - 여백.아래) / Math.max(1, b.y1 - b.y0));
