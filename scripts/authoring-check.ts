@@ -32,7 +32,8 @@ import { 공용파일결과, 테스트수정환경 } from './authoring-check-tes
 import { 작성글검사 } from './authoring-words.js';
 import { 케이스조각들 } from './authoring-proc-pieces.js';
 import { 절검사 } from './authoring-proc-table.js';
-import { 기준글읽기, 품질검사들 } from './authoring-check-quality.js';
+import { 품질검사들 } from './authoring-check-quality.js';
+import { 기준글읽기 } from './authoring-base-text.js';
 import { 이번케이스, 전제짝결과, 전제짝마지막, 준비사유결과 } from './authoring-check-precondition.js';
 import { 기대결과근거결과 } from './authoring-check-expected.js';
 import { 업로드막힘사유들, 원장줄나누기 } from './authoring-check-upload.js';

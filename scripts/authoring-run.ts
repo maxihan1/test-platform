@@ -80,7 +80,8 @@ import { 근거기록자리, 근거넘기기, 근거이어받기알림, 이번�
 import { 새로쓰기, 원장과남은번호 } from './authoring-ledger-io.js';
 import { 다시쓸읽기, 준비다시읽기 } from './authoring-continue.js';
 import { 디바이스작성인가 } from './authoring-device-runs.js';
-import { 기준글묶기, 기준글이름, 기준목록이름, 기준에더하기 } from './authoring-base-list.js';
+import { 기준글묶기, 기준목록이름, 기준에더하기 } from './authoring-base-list.js';
+import { 기준글이름 } from './authoring-base-text.js';
 import { 고친테스트파일들, 고치기전후 } from './authoring-fix-measure.js';
 import { API떼기, API반영줄, API원장항목, API점검, API환경, 판파일쓰기 } from './authoring-api.js';
 import { 화면지도준비 } from './authoring-covered.js';

@@ -10,9 +10,6 @@ import { 바뀐파일들 } from './authoring-status.js';
 /** 에이전트가 자료 폴더에 두는 기준 목록 — `git ls-tree -r -z <기준> -- tests` 가 낸 글 그대로 */
 export const 기준목록이름 = 'tests-base.z';
 
-/** 에이전트가 기준 목록 옆에 두는 기준 글 — 케이스 폴더 .ts 파일의 경로 → 기준 SHA 의 글(JSON) */
-export const 기준글이름 = 'tests-base-text.json';
-
 /**
  * 기준 목록에서 tests/<폴더>/ 의 .ts 글을 모은다. 작성 트리에는 .git 이 없고 자식은 bare git 을 못 읽어
  * 빠른 검사가 기준 글(키 목록 막음 · 옛 문구 빼기)을 직접 못 읽는다. 그래서 에이전트가 자식을 띄우기 전에 읽어 둔다.

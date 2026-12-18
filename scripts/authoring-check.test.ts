@@ -7,7 +7,8 @@ import { join } from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { 기준글묶기, 기준글이름 } from './authoring-base-list.js';
+import { 기준글묶기 } from './authoring-base-list.js';
+import { 기준글이름 } from './authoring-base-text.js';
 import { type 케이스문장, 끝코드, 맞춰보기, 묶은확인들, 실행, 원장줄나누기, 케이스문장읽기 } from './authoring-check.js';
 import { 문장그대로, 참거짓문구들 } from './authoring-check-match.js';
 import { 관리준비빈writes, 쓰는도우미들 } from './authoring-check-plan-admin.js';
