@@ -138,6 +138,8 @@ export interface 빨강줄 {
   /** 그 실행의 기록 이름과 실행 시간(ms) — 같은 파일을 왜 또 실행했는지 나중에 나눈다(authoring-rerun-count) */
   기록?: string;
   ms?: number;
+  /** 그 Fail 시각에 다른 디바이스에서 실행하던 파일. 같이 실행하다 난 Fail 인지 혼자 다시 실행하기 전에 가늠한다(authoring-run3-plan 같이붙이기) */
+  같이?: string[];
 }
 
 /**

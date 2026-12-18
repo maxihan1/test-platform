@@ -8,7 +8,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { 사건적기 } from './authoring-phone-plan.js';
 import { 폰끝검사, 폰실행 } from './authoring-run3-game.js';
 import type { 돌린판 } from './authoring-gate3.js';
-import { Fail기록말, 나누기사건줄, 혼자다시보기 } from './authoring-run3-plan.js';
+import { Fail기록말, 같이붙이기, 나누기사건줄, 실제구간으로, 한대이유, 혼자다시보기 } from './authoring-run3-plan.js';
+import { 빨강줄읽기 } from './authoring-proc-rerun.js';
 
 const 케이스 = (tcId: string, 더 = '') => `defineCase({ tcId: '${tcId}', platforms: ['android']${더} }, async ({ app }) => { await app.tap('Start'); });`;
 
@@ -20,7 +21,7 @@ afterEach(() => {
 });
 
 /**
- * 가짜 Playwright — 도는 동안 `running-<폰>` 표시를 두고, 다른 폰 표시가 보이면 `같이빨강` 에 적힌 파일을 빨갛게 낸다.
+ * 가짜 Playwright — 도는 동안 `running-<폰>` 표시를 두고, 다른 폰 표시가 보이면 `같이빨강` 에 적힌 파일을 빨갛게 낸다. `혼자빨강` 에 적힌 파일은 늘 빨갛다.
  * 폰 번호 · 둘째 폰 · 일반 회원 아이디 · 파일을 runs.txt 에 남긴다
  */
 function 트리만들기(파일들: Record<string, string>): { 트리: string; 결과폴더: string; 자료: string; env: Record<string, string> } {
@@ -42,6 +43,7 @@ const 폰 = process.env.PLATFORM_DEVICE_UDID;
 const 아이디 = JSON.parse(process.env.PLATFORM_ACCOUNTS).find((a) => a.role === '일반 회원').loginId;
 const 파일들 = process.argv.slice(2).filter((a) => a.startsWith('tests/')).map((a) => a.slice(6));
 const 같이빨강 = existsSync(폴더 + '/같이빨강') ? readFileSync(폴더 + '/같이빨강', 'utf8') : '';
+const 혼자빨강 = existsSync(폴더 + '/혼자빨강') ? readFileSync(폴더 + '/혼자빨강', 'utf8') : '';
 writeFileSync(폴더 + '/running-' + 폰, '');
 const 시작 = Date.now();
 const 남이도나 = () => readdirSync(폴더).some((n) => n.startsWith('running-') && n !== 'running-' + 폰);
@@ -56,7 +58,7 @@ if (process.env.PLATFORM_DEVICE_UDID2 && existsSync(폴더 + '/둘째안붙음')
   rmSync(폴더 + '/running-' + 폰);
   process.exit(1);
 }
-const 빨강 = (f) => 같이 && 같이빨강.includes(f);
+const 빨강 = (f) => (같이 && 같이빨강.includes(f)) || 혼자빨강.includes(f);
 writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: {}, stats: { startTime: new Date(시작).toISOString() }, suites: 파일들.map((file) => ({ file, specs: [{ tests: [{ projectName: 'android', status: 빨강(file) ? 'unexpected' : 'expected', results: [{ duration: Date.now() - 시작, startTime: new Date(시작).toISOString(), ...(빨강(file) ? { error: { message: '팔로우 수가 다르다' } } : {}) }] }] }] })) }));
 rmSync(폴더 + '/running-' + 폰);
 `,
@@ -134,10 +136,36 @@ describe('폰실행 — 나누기 계획대로', () => {
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-003.spec.ts'], '앱')).toEqual([
       '⚠️ 계획 틀림 1건(묶음을 합침) — 같이 돌면 빨갛고 혼자는 초록이라 device-plan.json 에 "같이 돌면 실패" 데이터를 더했다 · g/G-FN-003.spec.ts',
     ]);
+    // 같이 실행하다 난 Fail 줄에는 그때 다른 디바이스에서 실행하던 파일이 붙고, 혼자 다시 실행한 줄에는 없다 (AHI-F1-07)
+    expect(빨강줄읽기(결과폴더, 'gate3-app').filter((x) => x.파일 === 'g/G-FN-003.spec.ts').map((x) => [x.오류 === null, x.같이])).toEqual([[false, ['g/G-FN-001.spec.ts']], [true, undefined]]);
+  });
+
+  it('테스트 수정 묶음은 혼자 다시 보지 않아 같이 실행하다 난 Fail 밑에 그때 다른 디바이스에서 실행하던 파일을 찍고, 다음 고장 내 보기 Fail 밑에는 앞 부름 것을 찍지 않는다 (AHI-F1-07)', async () => {
+    const { 트리, 결과폴더, 자료, env } = 트리만들기({ 'G-FN-001.spec.ts': 케이스('G-FN-001'), 'G-FN-003.spec.ts': 케이스('G-FN-003') });
+    writeFileSync(join(트리, 'tests', 'g', 'device-plan.json'), JSON.stringify({ data: [], units: [줄('G-FN-001'), 줄('G-FN-003')] }));
+    writeFileSync(join(자료, 'out', 'accounts-made.json'), JSON.stringify([{ loginId: 'ai_made1', password: 'pw-made-111' }]));
+    writeFileSync(join(결과폴더, '같이빨강'), 'g/G-FN-003.spec.ts');
+    const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 찍은 = () => 말.mock.calls.map((c) => String(c[0])).join('\n');
+    const 팜 = 팜만들기(['RZ8N00000AA', 'RF9R408GKRR']);
+    const 묶음env = {
+      ...env, AUTHORING_DEVICES: 'RF9R408GKRR', AUTHORING_REQUEST: '78', AUTHORING_TEST_FIX: '1',
+      PLATFORM_ACCOUNTS: JSON.stringify([{ baseUrl: 'http://qa.g.test', role: '일반 회원', loginId: 'qa_user1', loginPassword: 'pw-123456' }]),
+    };
+
+    await 폰실행('앱', 'g', 트리, 묶음env, 팜.부르기);
+    expect(찍은()).toContain('- g/G-FN-003.spec.ts: 팔로우 수가 다르다\n  요소를 못 찾음 · 그때 다른 디바이스에서 실행 중 g/G-FN-001.spec.ts\n');
+    말.mockClear();
+    rmSync(join(결과폴더, '같이빨강'));
+    writeFileSync(join(결과폴더, '혼자빨강'), 'g/G-FN-003.spec.ts');
+    writeFileSync(join(트리, 'tests', 'g', 'G-FN-003.spec.ts'), 케이스('G-FN-003').replace("'Start'", "'Stop'"));
+    await 폰실행('앱', 'g', 트리, 묶음env, 팜.부르기, ['g/G-FN-003.spec.ts'], true);
+    expect(찍은()).toContain('- g/G-FN-003.spec.ts: 팔로우 수가 다르다\n  요소를 못 찾음\n');
+    expect(찍은()).not.toContain('그때 다른 디바이스에서 실행 중');
   });
 
   it('계정이 하나뿐이면 묶음이 둘이어도 한 대로 돌고 모자란 계정 수를 알린다', async () => {
-    const { 트리, env } = 트리만들기({ 'G-FN-001.spec.ts': 케이스('G-FN-001'), 'G-FN-003.spec.ts': 케이스('G-FN-003') });
+    const { 트리, 결과폴더, env } = 트리만들기({ 'G-FN-001.spec.ts': 케이스('G-FN-001'), 'G-FN-003.spec.ts': 케이스('G-FN-003') });
     writeFileSync(join(트리, 'tests', 'g', 'device-plan.json'), JSON.stringify({ data: [], units: [줄('G-FN-001'), 줄('G-FN-003')] }));
     const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});
     const 팜 = 팜만들기(['RF9R408GKRR']);
@@ -145,7 +173,8 @@ describe('폰실행 — 나누기 계획대로', () => {
     expect(await 폰실행('앱', 'g', 트리, { ...env, PLATFORM_ACCOUNTS: JSON.stringify([{ baseUrl: 'http://qa.g.test', role: '일반 회원', loginId: 'qa_user1', loginPassword: 'pw-123456' }]) }, 팜.부르기)).toBe(0);
     const 찍힌 = 말.mock.calls.map((c) => String(c[0])).join('\n');
     expect(찍힌).toMatch(/계정이 모자라 묶음 2개 가운데 1개씩만 나란히 돈다 — 일반 회원 계정을 1개 더 만들어/);
-    expect(찍힌).toMatch(/디바이스 한 대로 돈다 — 계정이 모자란다/);
+    expect(찍힌).toMatch(/디바이스 한 대로 실행한다\(계정 모자람\)/);
+    expect(readFileSync(join(결과폴더, 'phone-plan-notes.txt'), 'utf8')).toBe('한대\t계정 모자람\n');
     expect(팜.불림.some((c) => c.startsWith('POST') && !c.endsWith('/extend'))).toBe(false);
   });
 
@@ -239,6 +268,52 @@ describe('나누기사건줄 — 뒤 부름에서 풀린 사건은 남기지 않
     자리들.push(결과폴더);
     사건적기(결과폴더, '주전환', ['R3CR → RF9R']);
     expect(나누기사건줄(결과폴더, '게임', new Set(), 1, () => false)).toEqual(['⚠️ 주 디바이스를 전환해 작성했다 — 맨 처음 선택한 디바이스가 10분 동안 바쁘거나 끊겼다 · R3CR → RF9R']);
+  });
+
+  it('한 대로 실행한 이유는 실행할 파일이 하나인 부름을 빼고 이유마다 한 번 싣는다 (AHI-F1-07)', () => {
+    const 결과폴더 = mkdtempSync(join(tmpdir(), 'run3-plan-사건-'));
+    자리들.push(결과폴더);
+    사건적기(결과폴더, '한대', [한대이유(1, 1, 1, 1)]);
+    expect(나누기사건줄(결과폴더, '앱', new Set(), 3, () => false)).toEqual([]);
+    for (const [파일, 묶음, 덩어리, 폰] of [[3, 2, 1, 2], [3, 2, 1, 2], [4, 3, 2, 1]] as const) 사건적기(결과폴더, '한대', [한대이유(파일, 묶음, 덩어리, 폰)]);
+    expect(나누기사건줄(결과폴더, '앱', new Set(), 3, () => false)).toEqual(['⚠️ 디바이스 한 대로만 실행한 부름이 있다 · 계정 모자람 · 다른 디바이스를 할당하지 못함(다른 작성이나 실행이 사용 중이거나 끊김)']);
+  });
+});
+
+describe('같이붙이기 — Fail 줄에 그 Fail 시각에 다른 디바이스에서 실행하던 파일 (작성 §3.6 "검증" 2)', () => {
+  const 판 = (덧: Partial<돌린판> = {}): 돌린판 => ({ 기록: 'a.json', 시작: 100, 느림: false, 끝: false, 상태들: ['unexpected'], 시간들: [300], 오류: 'x', ...덧 });
+  const 줄 = (tcId: string | null, 오류: string | null) => ({ 파일: 'g/A.spec.ts', tcId, 수정: 0, 오류, 기록: 'a.json' });
+  const 실행들 = [
+    { 폰: 'P1', 파일들: ['g/A.spec.ts'], 시작: 90, 끝: 410 },
+    { 폰: 'P2', 파일들: ['g/B.spec.ts'], 시작: 50, 끝: 150 },
+    { 폰: 'P2', 파일들: ['g/C.spec.ts'], 시작: 150, 끝: 260 },
+    { 폰: 'P3', 파일들: ['g/D.spec.ts'], 시작: 390 },
+  ];
+
+  it('빨간 케이스 구간 → 첫 빨간 회차 → 실행 전체 순서로 시각을 정하고, 아직 실행 중인 다른 디바이스도 넣는다', () => {
+    const 판들 = new Map([['g/A.spec.ts', [판({ 케이스들: [{ tcId: 'A-1', 상태: '빨강', 오류: 'x', 구간: [100, 140] }], 빨간구간: [200, 250] })]]]);
+    expect(같이붙이기([줄('A-1', 'x'), 줄('A-2', 'x'), 줄('A-3', null)], 판들, 'P1', 실행들).map((x) => x.같이)).toEqual([['g/B.spec.ts'], ['g/C.spec.ts'], undefined]);
+    expect(같이붙이기([줄(null, 'x')], new Map([['g/A.spec.ts', [판()]]]), 'P1', 실행들)[0]!.같이).toEqual(['g/B.spec.ts', 'g/C.spec.ts', 'g/D.spec.ts']);
+    expect(같이붙이기([줄('A-1', 'x')], new Map(), 'P1', 실행들)).toEqual([줄('A-1', 'x')]);
+  });
+
+  it('완료된 실행은 프로세스를 띄운 때가 아니라 케이스가 실제로 실행된 구간으로 줄여, 준비 중이던 디바이스를 같이 실행했다고 적지 않는다', () => {
+    const 실행 = { 폰: 'P2', 파일들: ['g/B.spec.ts'], 시작: 0, 끝: 900 };
+    실제구간으로(실행, []);
+    expect([실행.시작, 실행.끝]).toEqual([0, 900]);
+    실제구간으로(실행, [판({ 시작: 300, 시간들: [100, 50] }), 판({ 시작: 120, 시간들: [30] })]);
+    expect([실행.시작, 실행.끝]).toEqual([120, 450]);
+    expect(같이붙이기([줄(null, 'x')], new Map([['g/A.spec.ts', [판({ 시간들: [10] })]]]), 'P1', [실행])[0]!.같이).toBeUndefined();
+  });
+});
+
+describe('한대이유 — 디바이스를 여러 대 쓸 수 있는데 한 대로 실행한 이유 (작성 §3.6 "묶기 · 배정 규칙" 6)', () => {
+  it('덩어리가 하나면 파일 · 묶음 · 계정 순서로, 둘 이상이면 할당한 디바이스 수로 가른다', () => {
+    expect(한대이유(1, 1, 1, 2)).toBe('실행할 파일 하나');
+    expect(한대이유(3, 1, 1, 2)).toBe('실행할 파일이 모두 한 묶음');
+    expect(한대이유(3, 2, 1, 2)).toBe('계정 모자람');
+    expect(한대이유(3, 2, 2, 1)).toMatch(/^다른 디바이스를 할당하지 못함/);
+    expect(한대이유(3, 2, 2, 2)).toMatch(/^앞 실행 디바이스를 피해 한 대에 담음/);
   });
 });
 

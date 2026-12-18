@@ -38,6 +38,7 @@ import { 기대결과근거결과 } from './authoring-check-expected.js';
 import { 업로드막힘사유들, 원장줄나누기 } from './authoring-check-upload.js';
 import { 교대알림찍기 } from './authoring-main-handoff.js';
 import { 계획검사, 계획읽기, 계획파일, 줄번호 } from '../apps/admin/src/catalog/devicePlan.js';
+import { 뭉침말 } from './authoring-plan-clump.js';
 
 export { type 케이스문장, 맞춰보기, 묶은확인들, 케이스문장들읽기, 케이스문장읽기 } from './authoring-check-match.js';
 export { 원장줄나누기 } from './authoring-check-upload.js';
@@ -111,7 +112,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   };
 
   if (모드 === '비밀번호' && 나머지.length > 0) 결과들.push(비밀검사(나머지));
-  else if (모드 === '계획' && 나머지.length === 1) 결과들.push(await 계획결과(트리, 나머지[0]!, env));
+  else if (모드 === '계획' && 나머지.length === 1) 결과들.push(...(await 계획결과(트리, 나머지[0]!, env)));
   else if (모드 === '보조' && 나머지.length > 0) {
     const 맡은 = 나머지.map((f) => relative(트리, resolve(트리, f)));
     // 틀린 경로는 tsc 가 말없이 건너뛴다 — 먼저 막는다
@@ -308,7 +309,7 @@ export function 절결과(트리: string, 표: string, 폴더: string, 바뀐: s
  * 나누기 계획 검사 — 케이스 리뷰 뒤 메인 AI 가 쓴 device-plan.json 을 폰에서 실행하기 전에 본다. 이번 작성이 쓰거나 고친 줄은 기준 목록과 견준 바뀐 케이스 파일로 센다
  * (작성 §3.6 "★ 멀티 디바이스" "검증" 1)
  */
-async function 계획결과(트리: string, 폴더: string, env: NodeJS.ProcessEnv): Promise<결과> {
+async function 계획결과(트리: string, 폴더: string, env: NodeJS.ProcessEnv): Promise<결과[]> {
   const 바뀐 = 바뀐것(트리, env.AUTHORING_BASE_LIST);
   const 바꾼글들 = '까닭' in 바뀐 ? null : 바뀐.filter((f) => f.startsWith(`tests/${폴더}/`) && f.endsWith('.spec.ts') && existsSync(join(트리, f))).map((f) => readFileSync(join(트리, f), 'utf8'));
   const 바꾼번호들 = 바꾼글들?.flatMap((글) => 줄번호(글) ?? []) ?? null;
@@ -319,7 +320,9 @@ async function 계획결과(트리: string, 폴더: string, env: NodeJS.ProcessE
   const 관리줄 = env[앱자료환경] ? 관리준비빈writes(읽은?.계획 ?? null, 바꾼글들 ?? [], 쓰는도우미들(도우미글들)) : [];
   const 줄들 = [...계획검사(읽은, 바꾼번호들), ...관리줄];
   const 머리 = '까닭' in 바뀐 ? `바뀐 파일을 못 읽어 이번에 쓴 줄이 다 있는지는 건너뛰었다 — ${바뀐.까닭}` : `tests/${폴더}/${계획파일} · 이번에 쓰거나 고친 줄 ${바꾼번호들!.length}개`;
-  return { 이름: '나누기 계획', ok: 줄들.length === 0, 줄들, 머리 };
+  // 가장 큰 묶음이 절반을 넘으면 막지 않고 알린다. 묶음을 잇는 데이터를 모르면 메인 AI 가 무엇을 볼지 몰라 그대로 둔다 (AHI-F1-07)
+  const 뭉침 = 읽은?.계획 ? 뭉침말(읽은.계획, 바꾼번호들) : [];
+  return [{ 이름: '나누기 계획', ok: 줄들.length === 0, 줄들, 머리 }, ...(뭉침.length > 0 ? [{ 이름: '나누기 묶음', ok: true, 경고: true, 줄들: 뭉침 }] : [])];
 }
 
 /** 폴더 아래 파일 경로(저장소 뿌리 기준) — 글은 안 읽는다 */

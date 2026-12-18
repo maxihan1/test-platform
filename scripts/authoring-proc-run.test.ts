@@ -304,6 +304,7 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
       '⚠️ 폰에서 빨간 앱 케이스 1개 — g/XQ-TP-002.spec.ts XQ-FN-202',
       // 최종 확인은 1번이라 거기서 난 Fail 은 더 수정하지 않는다 (2026-12-09 사용자 E1)
       '⚠️ 최종 확인 Fail 로 제외해 더 수정하지 않은 앱 케이스 1개 — g/XQ-TP-002.spec.ts XQ-FN-202',
+      '⚠️ 디바이스 한 대로만 실행한 부름이 있다 · 실행할 파일이 모두 한 묶음',
     ]);
   });
 });

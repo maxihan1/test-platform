@@ -7,7 +7,7 @@ import { UNREAD } from '@platform/kit/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { type 확인글 } from './authoring-fail-step.js';
-import { type Fail판, Fail이유, Fail찾기, 가이드접두사, 다시볼이유, 이유말, 준비명령꼴, 지금까지Fail말 } from './authoring-fail-why.js';
+import { type Fail판, Fail이유, Fail찾기, 가이드접두사, 같이찾기, 다시볼이유, 이유말, 준비명령꼴, 지금까지Fail말 } from './authoring-fail-why.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import { 폰실행 } from './authoring-run3-game.js';
 
@@ -156,6 +156,31 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
   });
 });
 
+describe('Fail 줄 밑에 붙는 다른 디바이스 파일 (작성 §3.6 "검증" 2)', () => {
+  it('이유를 가져온 실행의 Fail 줄 것만 붙이고, Fail 줄을 남기지 않은 고장 내 보기 실행이면 앞 실행 것을 붙이지 않는다', () => {
+    const 앞: 돌린판 = { 기록: 'a.json', 시작: 100, 느림: false, 끝: false, 상태들: ['unexpected'], 시간들: [10], 오류: 'x' };
+    const 고장: 돌린판 = { ...앞, 기록: 'b.json', 시작: 200 };
+    const 케이스: 돌린판 = { ...앞, 기록: 'c.json', 시작: 300, 오류: 'y', 케이스들: [{ tcId: 'A-1', 상태: '빨강', 오류: 'y' }] };
+    const 같이 = 같이찾기([
+      { 파일: 'g/A.spec.ts', tcId: null, 수정: 0, 오류: 'x', 기록: 'a.json', 같이: ['g/B.spec.ts'] },
+      { 파일: 'g/C.spec.ts', tcId: 'A-1', 수정: 0, 오류: 'y', 기록: 'c.json', 같이: ['g/D.spec.ts'] },
+    ]);
+    expect(같이('g/A.spec.ts', [앞, 고장], Fail찾기([앞, 고장], 0, null, 'x')!, null)).toBeUndefined();
+    expect(같이('g/A.spec.ts', [앞], Fail찾기([앞], 0, null, 'x')!, null)).toEqual(['g/B.spec.ts']);
+    expect(같이('g/C.spec.ts', [케이스], Fail찾기([케이스], 0, 'A-1', 'y')!, 'A-1')).toEqual(['g/D.spec.ts']);
+  });
+
+  it('한 실행이 파일 여럿을 같이 실행해 기록 이름이 같아도 그 파일의 Fail 줄 것만 붙인다', () => {
+    const 판: 돌린판 = { 기록: 'a.json', 시작: 100, 느림: false, 끝: false, 상태들: ['unexpected'], 시간들: [10], 오류: 'x' };
+    const 같이 = 같이찾기([
+      { 파일: 'g/A.spec.ts', tcId: null, 수정: 0, 오류: 'x', 기록: 'a.json', 같이: ['g/X.spec.ts'] },
+      { 파일: 'g/B.spec.ts', tcId: null, 수정: 0, 오류: 'x', 기록: 'a.json', 같이: ['g/Y.spec.ts'] },
+    ]);
+    expect(같이('g/A.spec.ts', [판], Fail찾기([판], 0, null, 'x')!, null)).toEqual(['g/X.spec.ts']);
+    expect(같이('g/B.spec.ts', [판], Fail찾기([판], 0, null, 'x')!, null)).toEqual(['g/Y.spec.ts']);
+  });
+});
+
 describe('지금까지Fail말 — 뒤에서 실행하는 동안 지금까지 난 Fail', () => {
   const 줄 = (파일: string, tcId: string | null, 오류: string | null, 실행: number, 기록: string, 이유?: string) => ({ 파일, tcId, 수정: 0, 오류, 실행, 기록, ...(이유 === undefined ? {} : { 이유 }) });
 
@@ -173,6 +198,13 @@ describe('지금까지Fail말 — 뒤에서 실행하는 동안 지금까지 난
       '- g/B.spec.ts B-2: 요소를 못 찾음 · element ("~로그인") still not displayed · /w/artifacts/playwright/gate3-app-3~A1~1',
     ].join('\n'));
     expect(지금까지Fail말(줄들.slice(0, 1), 100, '/w')).toBeNull();
+  });
+
+  it('그 Fail 시각에 다른 디바이스에서 실행하던 파일이 있으면 줄 끝에 다섯까지 적는다 (AHI-F1-07)', () => {
+    const 같이 = ['g/B.spec.ts', 'g/C.spec.ts', 'g/D.spec.ts', 'g/E.spec.ts', 'g/F.spec.ts', 'g/G.spec.ts'];
+    expect(지금까지Fail말([{ ...줄('g/A.spec.ts', 'A-1', '검증 실패: 맞다', 100, 'gate3-app-3~A1~1.json', '값이 다름'), 같이 }], 100, '/w')!.split('\n')[1]).toBe(
+      '- g/A.spec.ts A-1: 값이 다름 · 검증 실패: 맞다 · /w/gate3-app-3~A1~1 · 그때 다른 디바이스에서 실행 중 g/B.spec.ts, g/C.spec.ts, g/D.spec.ts, g/E.spec.ts, g/F.spec.ts, 외 1건',
+    );
   });
 
   it('10건이 넘으면 10건까지 적고 남은 수를 적는다', () => {

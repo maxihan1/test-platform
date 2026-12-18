@@ -401,7 +401,7 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
 
     expect(await 폰실행('앱', 'g', 트리, env, 팜 as unknown as typeof fetch)).toBe(3);
     const 찍힌 = 말.mock.calls.map((c) => String(c[0])).join('\n');
-    expect(찍힌).toMatch(/디바이스 한 대로 돈다/);
+    expect(찍힌).toMatch(/디바이스 한 대로 실행한다\(실행할 파일 하나\)/);
     expect(찍힌).toMatch(/도중에 끊긴 폰 R3CR10TCVCD — 그 폰 기록은 버렸다/);
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts'], '앱')).toEqual(['**⚠️ 폰에서 돌려 보지 않은 앱 케이스 1개 / 이번에 닿은 1개** — 정식 실행에서 처음 돈다 · g/G-FN-001.spec.ts']);
   });
@@ -442,6 +442,7 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-003.spec.ts'], '앱')).toEqual([
       '**⚠️ 폰에서 돌려 보지 않은 앱 케이스 1개 / 이번에 닿은 2개** — 정식 실행에서 처음 돈다 · g/G-FN-003.spec.ts',
       '⚠️ 폰에서 빨간 앱 케이스 1개 — g/G-FN-001.spec.ts',
+      '⚠️ 디바이스 한 대로만 실행한 부름이 있다 · 실행할 파일이 모두 한 묶음',
     ]);
   });
 

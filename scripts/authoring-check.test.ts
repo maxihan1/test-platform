@@ -453,6 +453,29 @@ describe('실행 계획 — 나누기 계획 검사 (작성 §3.6 "★ 멀티 �
       rmSync(트리, { recursive: true, force: true });
     }
   });
+
+  it('가장 큰 묶음이 절반을 넘으면 막지 않고 묶음을 잇는 데이터를 경고로 찍는다 (AHI-F1-07)', async () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'authoring-check-plan-'));
+    const 찍은: string[] = [];
+    const 원래 = console.log;
+    console.log = (...a: unknown[]) => void 찍은.push(a.join(' '));
+    try {
+      mkdirSync(join(트리, 'tests', 'x'), { recursive: true });
+      for (const id of ['X-TP-001', 'X-TP-002']) writeFileSync(join(트리, 'tests', 'x', `${id}.spec.ts`), `export const procedure = defineProcedure({ procId: '${id}', cases: [] });`);
+      writeFileSync(join(트리, 'base.z'), '');
+      writeFileSync(join(트리, 'tests', 'x', 'device-plan.json'), JSON.stringify({ data: [{ name: '공지', note: '서버 공지' }], units: [
+        { id: 'X-TP-001', reads: [], writes: ['공지'], seed: false },
+        { id: 'X-TP-002', reads: ['공지'], writes: [], seed: false },
+      ] }));
+      expect(await 실행(['계획', 'x'], 트리, { AUTHORING_GATE3_DIR: 트리, AUTHORING_BASE_LIST: join(트리, 'base.z') })).toBe(0);
+      const 글 = 찍은.join('\n');
+      expect(글).toMatch(/나누기 계획 통과 · 나누기 묶음 경고 3줄/);
+      expect(글).toMatch(/"공지" 다루는 줄 2 · 쓰는 줄 1 · 빼면 가장 큰 묶음 1줄 · 쓰는 줄이 모두 이번에 쓰거나 수정한 줄\(X-TP-001\)이다/);
+    } finally {
+      console.log = 원래;
+      rmSync(트리, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('관리준비빈writes — 관리 API 로 데이터를 변경하는 줄은 writes 가 있어야 한다 (LEFT-F1-34)', () => {
