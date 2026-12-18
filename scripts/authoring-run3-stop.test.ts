@@ -15,6 +15,11 @@ describe('실패빨강', () => {
     const 빨강 = [['p.spec.ts A', { 상태: '빨강', 오류: '검증 실패: 한도 안내' }], ['p.spec.ts B', { 상태: '빨강', 오류: 'Test timeout of 120000ms exceeded.' }], ['q.spec.ts', { 상태: '빨강', 오류: '검증 실패: 다른 값' }]] as const;
     expect(실패빨강(빨강, [표시('p.spec.ts', 'A'), 표시('p.spec.ts', 'B')]).map(([이름]) => 이름)).toEqual(['p.spec.ts B', 'q.spec.ts']);
   });
+
+  it('게임 미션의 확인 문장 Fail 은 앞에 Error: 가 붙어도 표시했으면 뺀다', () => {
+    const 빨강 = [['g.spec.ts A', { 상태: '빨강', 오류: 'Error: 검증 실패: 미션이 완료된다' }]] as const;
+    expect(실패빨강(빨강, [표시('g.spec.ts', 'A')])).toEqual([]);
+  });
 });
 
 describe('멈춘읽기', () => {
@@ -54,6 +59,7 @@ describe('최종 확인 상한', () => {
     const m = (tcId: string, 오류 = '시간 초과') => ({ 파일: 'p.spec.ts', tcId, 오류 });
     const 후보 = [m('A'), m('B'), m('C'), m('D', '검증 실패: 금액'), m('E')];
     expect(최종멈춘고르기(후보, new Set(['p.spec.ts A', 'p.spec.ts C', 'p.spec.ts D', 'p.spec.ts E']), [m('C')], [표시('p.spec.ts', 'D'), 표시('p.spec.ts', 'E')])).toEqual([m('A'), m('E')]);
+    expect(최종멈춘고르기([m('F', 'Error: 검증 실패: 미션이 완료된다')], new Set(['p.spec.ts F']), [], [표시('p.spec.ts', 'F')])).toEqual([]);
   });
 });
 

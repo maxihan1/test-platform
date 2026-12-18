@@ -227,3 +227,85 @@ describe('다름표시거르기 — 실행 명령이 기준 밖 표시를 뺀다
     expect(readFileSync(이어받은다름파일(결과폴더), 'utf8')).toBe('MDA-FN-A-001 앞 작성\n');
   });
 });
+
+describe('다름표시거르기 — 네 가지 확인 전에 명령이 먼저 빼는 것', () => {
+  const 행 = (n: number, 출처: string) => `| ${n} | 정상 | N1 | 로비 | 조작 | 결과 ${n} 이 노출된다 | ${출처} | BRMO-FN-00${n} | 2026-12-19 |`;
+  const 게임표 = [
+    '## 요구사항',
+    '',
+    '| 요구 | 축 | 항목 | 전제 | 조작 | 결과 | 출처 | tcId | 작성 시점 |',
+    '|---|---|---|---|---|---|---|---|---|',
+    행(1, 'BRMO-REQ-001'),
+    행(2, 'BRMO-REQ-002'),
+    행(3, 'BRMO-REQ-003'),
+    행(4, 'BRMO-REQ-004'),
+    행(5, 'BRMO-REQ-005'),
+    행(6, 'BRMO-REQ-005 · BRMO-REQ-006'),
+    행(7, 'BRMO-REQ-007'),
+    행(8, 'BRMO-NEW-001'),
+    행(9, 'BRMO-REQ-009'),
+  ].join('\n');
+  const 근거 = (from: string) => ({ from, quote: '설명 글' });
+  const 항목 = (reqId: string, froms: string[], status: 'CONFIRMED' | 'NEEDS_CHECK') => ({ reqId, text: '설명이 노출된다', basis: froms.map(근거), status });
+  const 게임줄 = (tcId: string, 오류: string | null, 이유?: string) => ({ 파일: 'brmo/BRMO-TP-001.spec.ts', tcId, 수정: 1, 오류, 실행: 1, ...(이유 === undefined ? {} : { 이유 }) });
+
+  function 자리(): { 결과폴더: string; 트리: string; 자료: string } {
+    폴더 = mkdtempSync(join(tmpdir(), 'app-differs-four-'));
+    const [결과폴더, 트리, 자료] = [join(폴더, 'gate3'), join(폴더, 'tree'), join(폴더, 'data')];
+    mkdirSync(결과폴더, { recursive: true });
+    mkdirSync(join(트리, 'docs', 'cases'), { recursive: true });
+    mkdirSync(join(자료, 'out'), { recursive: true });
+    writeFileSync(join(트리, 'docs', 'cases', 'BRMO.md'), 게임표);
+    writeFileSync(join(자료, 'prd-current.json'), JSON.stringify({ items: [항목('BRMO-REQ-005', ['화면'], 'NEEDS_CHECK'), 항목('BRMO-REQ-006', ['기획서.docx'], 'CONFIRMED'), 항목('BRMO-REQ-007', ['화면'], 'CONFIRMED'), 항목('BRMO-REQ-009', ['화면'], 'NEEDS_CHECK')] }));
+    writeFileSync(join(자료, 'out', 'prd.json'), JSON.stringify({ items: [항목('BRMO-NEW-001', ['화면'], 'CONFIRMED'), 항목('BRMO-REQ-009', ['화면', '기획서.docx'], 'NEEDS_CHECK')] }));
+    return { 결과폴더, 트리, 자료 };
+  }
+
+  it('게임 미션의 확인 문장 Fail 은 앞에 Error: 가 붙어도 기준 안이다', () => {
+    const { 결과폴더, 트리, 자료 } = 자리();
+    빨강줄적기(결과폴더, 'gate3-game', [게임줄('BRMO-FN-001', 'Error: 검증 실패: 결과 1 이 노출된다 (기대 "완료" · 화면 "진행 중")', '값이 다름')]);
+    writeFileSync(다름파일(결과폴더), 'BRMO-FN-001\n');
+    expect(다름표시거르기(결과폴더, 트리, 'gate3-game', 자료)).toEqual([]);
+    expect(readFileSync(다름파일(결과폴더), 'utf8')).toBe('BRMO-FN-001\n');
+  });
+
+  it('게임은 화면 값을 못 읽은 Fail(준비 명령 글 · 참/거짓 · "-" · null)이면 표시를 뺀다', () => {
+    const { 결과폴더, 트리, 자료 } = 자리();
+    빨강줄적기(결과폴더, 'gate3-game', [
+      게임줄('BRMO-FN-002', '검증 실패: 결과 2 이 노출된다 (기대 "문이 열렸습니다!" · 화면 "[GM] tp switch 도착")', '준비 명령 글을 읽음'),
+      게임줄('BRMO-FN-003', '검증 실패: 결과 3 이 노출된다 (기대 true · 화면 false)', '참/거짓만 남음'),
+      게임줄('BRMO-FN-004', '검증 실패: 결과 4 이 노출된다 (기대 "100" · 화면 "-")', '값이 아직 안 뜸'),
+      게임줄('BRMO-FN-001', '검증 실패: 결과 1 이 노출된다 (기대 "완료" · 화면 null)', '값을 못 읽음'),
+    ]);
+    writeFileSync(다름파일(결과폴더), ['BRMO-FN-001', 'BRMO-FN-002', 'BRMO-FN-003', 'BRMO-FN-004'].join('\n') + '\n');
+    const 못읽음 = (이유: string) => `화면 값을 읽지 못한 Fail 이다(${이유}). 기획서 값과 비교할 수 없어 읽는 자리 · 시점 · 준비를 수정한다`;
+    expect(다름표시거르기(결과폴더, 트리, 'gate3-game', 자료)).toEqual([
+      `BRMO-FN-001 — ${못읽음('값을 못 읽음')}`,
+      `BRMO-FN-002 — ${못읽음('준비 명령 글을 읽음')}`,
+      `BRMO-FN-003 — ${못읽음('참/거짓만 남음')}`,
+      `BRMO-FN-004 — ${못읽음('값이 아직 안 뜸')}`,
+    ]);
+  });
+
+  it('앱은 값을 못 읽은 Fail 만 뺀다. 참/거짓은 네 가지 확인에 맡긴다', () => {
+    폴더 = mkdtempSync(join(tmpdir(), 'app-differs-four-'));
+    const [결과폴더, 트리] = [join(폴더, 'gate3'), join(폴더, 'tree')];
+    mkdirSync(결과폴더, { recursive: true });
+    mkdirSync(join(트리, 'docs', 'cases'), { recursive: true });
+    writeFileSync(join(트리, 'docs', 'cases', 'BRMO.md'), 게임표);
+    빨강줄적기(결과폴더, 'gate3-app', [
+      게임줄('BRMO-FN-001', '검증 실패: 결과 1 이 노출된다 (기대 true · 화면 false)', '참/거짓만 남음'),
+      게임줄('BRMO-FN-002', '검증 실패: 결과 2 이 노출된다 (기대 "저장됨" · 화면 null)', '값을 못 읽음'),
+    ]);
+    writeFileSync(다름파일(결과폴더), 'BRMO-FN-001\nBRMO-FN-002\n');
+    expect(다름표시거르기(결과폴더, 트리, 'gate3-app')).toEqual(['BRMO-FN-002 — 화면 값을 읽지 못한 Fail 이다(값을 못 읽음). 기획서 값과 비교할 수 없어 읽는 자리 · 시점 · 준비를 수정한다']);
+  });
+
+  it('출처 요구사항이 모두 화면에서 배우기만 한 확인 필요 항목이면 실행 전이어도 뺀다. 기획서 근거가 하나라도 있거나 사람이 확정했으면 둔다', () => {
+    const { 결과폴더, 트리, 자료 } = 자리();
+    writeFileSync(다름파일(결과폴더), ['BRMO-FN-005', 'BRMO-FN-006', 'BRMO-FN-007', 'BRMO-FN-008', 'BRMO-FN-009'].join('\n') + '\n');
+    const 배운값 = '출처 요구사항이 모두 화면에서 배우기만 한 확인 필요 항목이다. 비교할 기획서 문장이 없어 기획서 원문에 그 결과가 있으면 그 문장대로 기대 결과를 다시 쓴다';
+    expect(다름표시거르기(결과폴더, 트리, 'gate3-game', 자료)).toEqual([`BRMO-FN-005 — ${배운값}`, `BRMO-FN-008 — ${배운값}`]);
+    expect(readFileSync(다름파일(결과폴더), 'utf8')).toBe('BRMO-FN-006\nBRMO-FN-007\nBRMO-FN-009\n');
+  });
+});

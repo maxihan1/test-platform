@@ -29,7 +29,7 @@ export function 멈춘읽기(결과폴더: string, 기록머리: string, 대상:
 export function 최종멈춘고르기(후보: readonly 멈춘케이스[], 빨강이름들: ReadonlySet<string>, 멈춘: readonly 멈춘케이스[], 다름: readonly 멈춘케이스[]): 멈춘케이스[] {
   const 셋째 = new Set(멈춘.map(멈춘이름));
   const 표시 = new Set(다름.map(멈춘이름));
-  return 후보.filter((m) => 빨강이름들.has(멈춘이름(m)) && !셋째.has(멈춘이름(m)) && !(표시.has(멈춘이름(m)) && m.오류.startsWith('검증 실패:')));
+  return 후보.filter((m) => 빨강이름들.has(멈춘이름(m)) && !셋째.has(멈춘이름(m)) && !(표시.has(멈춘이름(m)) && /^(?:Error: )?검증 실패:/.test(m.오류)));
 }
 
 /** 이번 부름에서 표시된 케이스가 있으면 한 줄 알린다. 실행 명령이 비교 표에서 가린 것과 앞 작성에서 이어받은 것은 그 수를 따로 적는다 */
@@ -54,12 +54,12 @@ export function 검증실패안내(빨강: 빨강줄, 다름: readonly 멈춘케
 export const 다름번호들 = (다름: readonly 멈춘케이스[], 파일: string): string[] => 다름.filter((m) => m.파일 === 파일 && m.tcId !== null).map((m) => m.tcId!);
 
 /**
- * 실패로 세는 빨강 — 표시된 케이스라도 첫 오류가 "검증 실패:"(값이 기획서와 다름)가 아니면 센다.
+ * 실패로 세는 빨강 — 표시된 케이스라도 첫 오류가 "검증 실패:"(값이 기획서와 다름 · 게임 미션은 앞에 "Error: ")가 아니면 센다.
  * 시간 초과 · 크래시는 기획서와 다른 값이 아니라 케이스나 앱이 깨진 것이라 표시로 가리면 안 된다
  */
 export function 실패빨강(빨강: 빨강줄, 다름: readonly 멈춘케이스[]): 빨강줄 {
   const 표시 = new Set(다름.map(멈춘이름));
-  return 빨강.filter(([이름, p]) => !(표시.has(이름) && (p.오류 ?? '').startsWith('검증 실패:')));
+  return 빨강.filter(([이름, p]) => !(표시.has(이름) && /^(?:Error: )?검증 실패:/.test(p.오류 ?? '')));
 }
 
 /**

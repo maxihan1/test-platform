@@ -7,8 +7,9 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
 import type { 돌린판 } from './authoring-gate3.js';
+import { 못읽은이유들 } from './authoring-fail-why.js';
 import { 백틱벗기기, 표읽기 } from './authoring-md-table.js';
-import { type 멈춘케이스, 빨강줄읽기 } from './authoring-proc-rerun.js';
+import { type 멈춘케이스, type 빨강줄, 빨강줄읽기 } from './authoring-proc-rerun.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
 /** 결과 폴더의 표시 파일 — phone-split-off.txt 처럼 기록(.json) 이 아니라 돌린 기록으로 안 읽힌다 */
@@ -80,13 +81,51 @@ export function 출처읽개(트리: string): (tcId: string) => string[] {
   };
 }
 
+// 출처 칸의 요구사항 번호. 이번 작성이 옮긴 신규 항목은 서버 번호 전이라 임시 번호(`<접두사>-NEW-001`)로 적힌다
+const 출처번호 = /[A-Z][A-Z0-9]*-(?:REQ|NEW)-\d{3}/g;
+
 /**
- * 기획서와 다름 표시가 기준 밖인 이유. 기준 안이면 null. 기준은 정본 6-gates.md "Fail 을 가르는 순서" 3 — 가장 늦은 판정이 확인 문장 Fail(`검증 실패:`)이고 출처가 기획서 항목인 줄이다.
- * 오류 undefined 는 실행 기록이 아직 없는 케이스라 판단할 수 없어 기준 안으로 본다(첫 실행 뒤에 본다)
+ * 자료 폴더의 요구사항 가운데 근거가 모두 화면이고 아직 사람이 확정하지 않은 번호. 이번 옮기기 결과(out/prd.json)가 지금 버전(prd-current.json)보다 이긴다.
+ * 옮기기 결과는 근거가 화면뿐이면 에이전트가 확인 필요로 올리니 상태를 보지 않는다(authoring-prd 옮긴것읽기). 자료 폴더가 없거나 파일이 깨졌으면 그 파일은 없는 것으로 본다
  */
-export function 다름기준밖이유(오류: string | null | undefined, 출처들: readonly string[]): string | null {
+export function 배운값만번호들(자료: string | undefined): Set<string> {
+  const 표 = new Map<string, boolean>();
+  for (const [이름, 상태봄] of [['prd-current.json', true], [join('out', 'prd.json'), false]] as const) {
+    let 몸: unknown = null;
+    try {
+      몸 = 자료 ? JSON.parse(안전히읽기(자료, 이름, 8_000_000) ?? 'null') : null;
+    } catch {
+      // 깨진 파일은 빠른 검사가 따로 알린다. 여기서는 그 파일로 빼지 않을 뿐이다
+    }
+    const 항목들 = (몸 as { items?: unknown } | null)?.items;
+    for (const x of Array.isArray(항목들) ? (항목들 as { reqId?: unknown; basis?: unknown; status?: unknown }[]) : []) {
+      if (typeof x?.reqId !== 'string' || !Array.isArray(x.basis) || x.basis.length === 0) continue;
+      표.set(x.reqId, x.basis.every((b: { from?: unknown } | null) => b?.from === '화면') && (!상태봄 || x.status !== 'CONFIRMED'));
+    }
+  }
+  return new Set([...표].filter(([, 배운값만]) => 배운값만).map(([번호]) => 번호));
+}
+
+/** 기준을 볼 판정 줄. 머리는 그 줄의 기록 종류(gate3-app · gate3-game)이고 Fail 이유를 어느 표로 읽을지 정한다 */
+export type 기준줄 = Pick<빨강줄, '오류' | '이유'> & { 머리?: string };
+
+const 기록갈래: Record<string, keyof typeof 못읽은이유들> = { 'gate3-app': '앱', 'gate3-game': '게임' };
+
+/**
+ * 기획서와 다름 표시가 기준 밖인 이유. 기준 안이면 null. 기준은 정본 6-gates.md "Fail 을 가르는 순서" 3 — 가장 늦은 판정이 확인 문장 Fail(`검증 실패:` · 게임 미션은 앞에 `Error: `)이고 출처가 기획서 항목인 줄이다.
+ * 네 가지 확인 전에 명령이 먼저 빼는 둘도 여기서 본다(작성-앱-배우기.md "네 가지 확인"). 화면 값을 못 읽은 Fail 과, 출처가 모두 화면에서 배운 값뿐인 케이스(`배운값만`)다.
+ * 줄 undefined 는 실행 기록이 아직 없는 케이스라 판단할 수 없어 기준 안으로 본다(첫 실행 뒤에 본다)
+ */
+export function 다름기준밖이유(줄: 기준줄 | undefined, 출처들: readonly string[], 배운값만: ReadonlySet<string> = new Set()): string | null {
   const 밖 = 표시밖줄.find(([식]) => 출처들.some((출처) => 식.test(출처)))?.[1];
-  return 밖 ?? (오류 === undefined ? null : 오류 === null ? '마지막 판정이 Pass 다' : !오류.startsWith('검증 실패:') ? `마지막 Fail 이 확인 문장 Fail 이 아니다(${오류.split('\n')[0]!.slice(0, 80)})` : null);
+  if (밖 !== undefined) return 밖;
+  const 번호들 = 출처들.flatMap((출처) => 출처.match(출처번호) ?? []);
+  if (번호들.length > 0 && 번호들.every((r) => 배운값만.has(r))) return '출처 요구사항이 모두 화면에서 배우기만 한 확인 필요 항목이다. 비교할 기획서 문장이 없어 기획서 원문에 그 결과가 있으면 그 문장대로 기대 결과를 다시 쓴다';
+  if (줄 === undefined) return null;
+  if (줄.오류 === null) return '마지막 판정이 Pass 다';
+  if (!/^(?:Error: )?검증 실패:/.test(줄.오류)) return `마지막 Fail 이 확인 문장 Fail 이 아니다(${줄.오류.split('\n')[0]!.slice(0, 80)})`;
+  const 갈래 = 기록갈래[줄.머리 ?? ''];
+  return 갈래 !== undefined && 줄.이유 !== undefined && 못읽은이유들[갈래].has(줄.이유) ? `화면 값을 읽지 못한 Fail 이다(${줄.이유}). 기획서 값과 비교할 수 없어 읽는 자리 · 시점 · 준비를 수정한다` : null;
 }
 
 /**
@@ -94,9 +133,10 @@ export function 다름기준밖이유(오류: string | null | undefined, 출처�
  * 뺀 케이스는 다시 실행되고 Fail 로 센다. 그대로 두면 [결함 판정]에 "기획서와 다름" 으로 올라가 [화면이 맞음]이 엉뚱한 PRD 수정 요청을 만든다(MDA #16272 28건 중 5건 · 2026-12-09 사용자).
  * 앞 작성에서 이어받은 표시도 같은 기준으로 거른다 — 최종 확인에서 다시 실행해 Pass 하면 빠진다
  */
-export function 다름표시거르기(결과폴더: string, 트리: string, 기록머리: string): string[] {
-  const 늦은 = new Map(빨강줄읽기(결과폴더, 기록머리).map((x) => [x.tcId ?? x.파일.split('/').pop()!.replace(/\.spec\.ts$/, ''), x.오류] as const));
+export function 다름표시거르기(결과폴더: string, 트리: string, 기록머리: string, 자료?: string): string[] {
+  const 늦은 = new Map(빨강줄읽기(결과폴더, 기록머리).map((x) => [x.tcId ?? x.파일.split('/').pop()!.replace(/\.spec\.ts$/, ''), { ...x, 머리: 기록머리 }] as const));
   const 출처들 = 출처읽개(트리);
+  const 배운값만 = 배운값만번호들(자료);
   return [다름파일(결과폴더), 이어받은다름파일(결과폴더)].flatMap((파일) => {
     if (!existsSync(파일)) return [];
     const 남길: string[] = [];
@@ -104,7 +144,7 @@ export function 다름표시거르기(결과폴더: string, 트리: string, 기�
     for (const 줄 of readFileSync(파일, 'utf8').split('\n')) {
       const tcId = 줄.trim().split(/\s+/)[0] ?? '';
       if (tcId === '') continue;
-      const 이유 = 다름기준밖이유(늦은.get(tcId), 출처들(tcId));
+      const 이유 = 다름기준밖이유(늦은.get(tcId), 출처들(tcId), 배운값만);
       if (이유 === null) 남길.push(줄);
       else 뺀.push(`${tcId} — ${이유}`);
     }

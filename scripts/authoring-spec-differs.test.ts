@@ -80,6 +80,20 @@ describe('다름목록만들기', () => {
     ]);
     expect(화면).toHaveBeenCalledTimes(2);
   });
+
+  it('네 가지 확인 전에 명령이 먼저 빼는 것(화면 값을 못 읽은 Fail · 배운 값만 근거)은 싣지 않는다. 게임 미션의 Error: 앞말은 기준 안이다', () => {
+    const { 결과폴더, 트리 } = 자리만들기();
+    const 자료 = join(폴더, 'data');
+    mkdirSync(자료, { recursive: true });
+    writeFileSync(join(자료, 'prd-current.json'), JSON.stringify({ items: [{ reqId: 'MDA-REQ-006', text: '저장된다', basis: [{ from: '화면', quote: '저장됨' }], status: 'NEEDS_CHECK' }] }));
+    빨강줄적기(결과폴더, 'gate3-game', [
+      { ...줄('MDA-FN-001', 'Error: 검증 실패: 미션이 완료된다 (기대 "완료" · 화면 "진행 중")'), 이유: '값이 다름' },
+      { ...줄('MDA-FN-002', '검증 실패: 문이 열린다 (기대 "열림" · 화면 "[GM] tp")'), 이유: '준비 명령 글을 읽음' },
+      줄('MDA-FN-006', '검증 실패: 저장된다 (기대 "저장됨" · 화면 "저장")'),
+    ]);
+    writeFileSync(다름파일(결과폴더), 'MDA-FN-001\nMDA-FN-002\nMDA-FN-006\n');
+    expect(다름목록만들기(결과폴더, 트리, [], { 자료 })).toEqual([{ tcId: 'MDA-FN-001', statement: 'Error: 검증 실패: 미션이 완료된다 (기대 "완료" · 화면 "진행 중")' }]);
+  });
 });
 
 describe('다름싣는손', () => {

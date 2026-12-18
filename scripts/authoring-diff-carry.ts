@@ -187,7 +187,7 @@ export function 넘길다름들(n: 다름넘김, 비밀: readonly string[], 가�
     const 줄 = 늦은.get(tcId);
     const prd = 기획서해시(출처들(tcId), n.문장);
     const 케이스 = 해시.get(tcId);
-    if (다름기준밖이유(줄?.오류, 출처들(tcId)) !== null || prd === null || 케이스 === undefined) continue;
+    if (다름기준밖이유(줄, 출처들(tcId)) !== null || prd === null || 케이스 === undefined) continue;
     if (줄 === undefined || 줄.오류 === null || (줄.실행 ?? 0) < n.시작) {
       const 앞 = n.이어받은.get(tcId);
       if (앞 !== undefined && 앞.prd === prd && 앞.case === 케이스) 목록.push(앞);

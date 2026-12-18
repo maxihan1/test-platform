@@ -1,7 +1,7 @@
 // 작성이 DONE 으로 끝날 때 result.specDiffers 를 싣는 손 — 결과 폴더의 기획서와 다름 표시 가운데 기준 안 케이스만 결정 목록 [결함 판정]에 보낸다 (작성-결정.md "작성 결과의 기획서와 다름 판정")
 
 import { 다름건수상한, 다름문장상한, 다름모양검사, 다름화면상한, type 기획서다름 } from '../apps/admin/src/authoring/specDiffers.js';
-import { 다름기준밖이유, 다름읽기, 출처읽개 } from './authoring-app-differs.js';
+import { 다름기준밖이유, 다름읽기, 배운값만번호들, 출처읽개 } from './authoring-app-differs.js';
 import type { 보고손 } from './authoring-io.js';
 import { type 빨강줄, 빨강줄읽기 } from './authoring-proc-rerun.js';
 
@@ -31,6 +31,8 @@ export interface 다름목록선택 {
   /** 실행 기록으로 싣는 표시의 Fail 순간 화면 글(앱 · 게임) */
   화면?: (줄: 늦은줄) => string | undefined;
   화면건수?: number;
+  /** 자료 폴더(앱 · 게임). 출처가 모두 화면에서 배운 값뿐인 표시를 빼는 데 쓴다 */
+  자료?: string;
 }
 
 /**
@@ -43,6 +45,7 @@ export function 다름목록만들기(결과폴더: string, 트리: string, 비�
   if (표시.size === 0) return [];
   const 늦은 = 늦은빨강줄들(결과폴더);
   const 출처들 = 출처읽개(트리);
+  const 배운값만 = 배운값만번호들(선택.자료);
   const 화면건수 = 선택.화면건수 ?? 다름화면건수;
   const 목록: 기획서다름[] = [];
   for (const tcId of 표시) {
@@ -51,9 +54,9 @@ export function 다름목록만들기(결과폴더: string, 트리: string, 비�
     const 화면도 = 목록.length < 화면건수;
     let 다름: 기획서다름;
     if (줄 !== undefined) {
-      if (줄.오류 === null || 다름기준밖이유(줄.오류, 출처들(tcId)) !== null) continue;
+      if (줄.오류 === null || 다름기준밖이유(줄, 출처들(tcId), 배운값만) !== null) continue;
       다름 = { tcId, statement: 가리기(줄.오류.split('\n')[0]!, 비밀).slice(0, 다름문장상한), ...화면칸(화면도 ? 선택.화면?.(줄) : undefined) };
-    } else if (앞 !== undefined && 다름기준밖이유(undefined, 출처들(tcId)) === null) {
+    } else if (앞 !== undefined && 다름기준밖이유(undefined, 출처들(tcId), 배운값만) === null) {
       다름 = { tcId, statement: 가리기(앞.statement, 비밀).slice(0, 다름문장상한), ...화면칸(화면도 && 앞.screen !== undefined ? 가리기(앞.screen, 비밀) : undefined) };
     } else continue;
     // 서버와 같은 검사 — 한 줄이 틀려 끝내기 전체가 거절되지 않게 틀린 줄은 뺀다

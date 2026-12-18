@@ -109,6 +109,7 @@ describe('최종 확인 · Fail 누적 3번', () => {
     expect(셈([줄(1, 'a'), 줄(1, null), 줄(2, 'b')])).toBe(1);
     expect(셈([줄(1, 'a'), 줄(2, 'b', { 다시: true }), 줄(3, 'c')])).toBe(2);
     expect(셈([줄(1, '검증 실패: 금액'), 줄(2, '검증 실패: 금액'), 줄(3, '시간 초과')], new Set(['B']))).toBe(1);
+    expect(셈([줄(1, 'Error: 검증 실패: 미션이 완료된다'), 줄(2, 'Error: 검증 실패: 미션이 완료된다'), 줄(3, '시간 초과')], new Set(['B']))).toBe(1);
     expect(셈([{ 파일: 'p.spec.ts', tcId: 'B', 수정: 1, 오류: 'a' }, { 파일: 'p.spec.ts', tcId: 'B', 수정: 1, 오류: 'a' }, { 파일: 'p.spec.ts', tcId: 'B', 수정: 2, 오류: 'a' }])).toBe(2);
     expect(멈춘것들([1, 2, 3].map((n) => ({ 파일: 'my case.spec.ts', tcId: null, 수정: 1, 오류: 'x', 실행: n })), { 'my case.spec.ts': 0 }, () => new Set())).toEqual([{ 파일: 'my case.spec.ts', tcId: null, 오류: 'x' }]);
   });
