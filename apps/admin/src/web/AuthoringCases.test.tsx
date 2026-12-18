@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthoringCoverage, AuthoringMadeCase, AuthoringRow } from './api.js';
@@ -284,6 +284,27 @@ describe('준비 경로 없음 단계', () => {
     render(<AuthoringTodo service="PAY" 요청={반영줄()} 커버리지={셈} 할수={운영} 차이수={0} reload={reload} />);
     expect(screen.getByText('준비 경로가 없어 못 쓴 요구사항 2건')).toBeTruthy();
     expect(await screen.findByText('준비 경로가 없어 못 쓴 요구사항 3건')).toBeTruthy();
+  });
+
+  it('집계에 준비 경로 없음이 없어도 이 실행이 지금 준비 줄 번호에 케이스를 썼으면 단계가 선다 · 다른 번호면 안 선다', async () => {
+    vi.spyOn(prdApi, 'now').mockResolvedValue({
+      held: { reqs: {}, roles: [], continueFrom: null, prep: { reqs: { 'FR-023': '관리자가 공지 3건 등록' }, guideSaved: false } },
+    } as unknown as PrdNow);
+    const 셈: AuthoringCoverage = { total: 6, cased: 6, held: 0, excluded: {}, missing: [], later: [] };
+    const 만든 = (reqs: string[]): AuthoringMadeCase[] => [
+      { tcId: 'PAY-FN-001', name: '일반 회원이면 403', file: 'tests/pay/a.spec.ts', change: 'NEW', verifies: ['403 을 받는다'], reqs },
+    ];
+    render(<AuthoringTodo service="PAY" 요청={반영줄()} 커버리지={셈} 만든것={만든(['FR-023'])} 할수={운영} 차이수={0} reload={reload} />);
+    expect(await screen.findByText('준비 경로가 없어 못 쓴 요구사항 1건')).toBeTruthy();
+    cleanup();
+    render(<AuthoringTodo service="PAY" 요청={줄({ cases: 만든(['FR-023']) })} 커버리지={셈} 할수={운영} 차이수={0} reload={reload} />);
+    expect(await screen.findByText('준비 경로가 없어 못 쓴 요구사항 1건')).toBeTruthy();
+    cleanup();
+    render(<AuthoringTodo service="PAY" 요청={반영줄()} 커버리지={셈} 만든것={만든(['FR-001'])} 할수={운영} 차이수={0} reload={reload} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.queryByText(/준비 경로가 없어 못 쓴 요구사항/)).toBeNull();
   });
 });
 
