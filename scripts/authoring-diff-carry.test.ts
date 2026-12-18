@@ -17,9 +17,11 @@ import {
   다름사진보내기,
   다름이어받기,
   다름화면읽개,
+  지금도맞는이어받은,
   케이스해시들,
   type 넘긴다름,
 } from './authoring-diff-carry.js';
+import { 케이스해시 } from './authoring-file-times.js';
 import { 빨강줄적기 } from './authoring-proc-rerun.js';
 import { 늦은빨강줄들 } from './authoring-spec-differs.js';
 
@@ -54,6 +56,8 @@ function 자리만들기() {
   writeFileSync(join(케이스폴더, 'MDA-TP-001.spec.ts'), 케이스글());
   return { 바탕, 결과폴더, 트리, 케이스폴더, 접두사: 'MDA', 빌드: '41', 문장 };
 }
+
+const 내용표 = (자리: ReturnType<typeof 자리만들기>, 표: Record<string, [string, number]>) => writeFileSync(join(자리.결과폴더, 'file-times.json'), JSON.stringify(표));
 
 const 저장줄 = (자리: ReturnType<typeof 자리만들기>, tcId: string, 덧: Partial<넘긴다름> = {}): 넘긴다름 => ({
   tcId,
@@ -120,10 +124,46 @@ describe('넘길다름들', () => {
       줄('MDA-FN-003', null, 150),
       줄('MDA-FN-005', '검증 실패: 앞 시도', 50),
     ]);
+    내용표(자리, { 'mda/MDA-TP-001.spec.ts': [케이스해시(케이스글()), 120] });
     expect(넘길다름들(넘김, ['pw-9988'], [])).toEqual([
       { tcId: 'MDA-FN-001', statement: '검증 실패: 닉네임 ********', build: '41', prd: 기획서해시(['MDA-REQ-001'], 문장), case: 케이스해시들(자리.케이스폴더).get('MDA-FN-001') },
       앞,
     ]);
+  });
+
+  it('Fail 뒤에 그 케이스 파일을 수정했으면 넘기지 않는다. 수정하고 실행을 다시 안 불렀거나 다른 케이스만 실행했으면 그 Fail 은 지금 케이스 것이 아니다', () => {
+    const 자리 = 자리만들기();
+    const 넘김 = { ...자리, 시작: 100, 이어받은: new Map<string, 넘긴다름>() };
+    writeFileSync(다름파일(자리.결과폴더), 'MDA-FN-001\n');
+    빨강줄적기(자리.결과폴더, 'gate3-app', [{ 파일: 'mda/MDA-TP-001.spec.ts', tcId: 'MDA-FN-001', 수정: 1, 오류: '검증 실패: 닉네임', 실행: 150 }]);
+    내용표(자리, { 'mda/MDA-TP-001.spec.ts': [케이스해시(케이스글()), 120] });
+    expect(넘길다름들(넘김, [], []).map((x) => x.tcId)).toEqual(['MDA-FN-001']);
+    내용표(자리, { 'mda/MDA-TP-001.spec.ts': [케이스해시(케이스글()), 160] });
+    expect(넘길다름들(넘김, [], [])).toEqual([]);
+    내용표(자리, { 'mda/MDA-TP-001.spec.ts': [케이스해시(케이스글()), 120] });
+    writeFileSync(join(자리.케이스폴더, 'MDA-TP-001.spec.ts'), 케이스글('본문에 502자를 넣는다'));
+    expect(넘길다름들(넘김, [], [])).toEqual([]);
+  });
+
+  it('판정 줄의 파일 이름이 tests 밖을 가리키면 그 파일을 읽지 않고 넘기지 않는다', () => {
+    const 자리 = 자리만들기();
+    const 밖 = '../../outside.spec.ts';
+    writeFileSync(join(폴더, 'outside.spec.ts'), 케이스글());
+    writeFileSync(다름파일(자리.결과폴더), 'MDA-FN-001\n');
+    빨강줄적기(자리.결과폴더, 'gate3-app', [{ 파일: 밖, tcId: 'MDA-FN-001', 수정: 1, 오류: '검증 실패: 닉네임', 실행: 150 }]);
+    내용표(자리, { [밖]: [케이스해시(케이스글()), 120] });
+    expect(넘길다름들({ ...자리, 시작: 100, 이어받은: new Map() }, [], [])).toEqual([]);
+  });
+
+  it('이어받고 다시 실행하지 않은 것도 이번 작성이 그 케이스를 수정 · 삭제했거나 출처 요구사항 줄을 삭제했으면 넘기지 않는다', () => {
+    const 자리 = 자리만들기();
+    const 이어받은 = new Map(['MDA-FN-002', 'MDA-FN-003', 'MDA-FN-004'].map((t) => [t, 저장줄(자리, t)] as const));
+    writeFileSync(이어받은다름파일(자리.결과폴더), 'MDA-FN-002 앞\nMDA-FN-003 앞\nMDA-FN-004 앞\n');
+    writeFileSync(join(자리.케이스폴더, 'MDA-TP-001.spec.ts'), 케이스글('본문에 502자를 넣는다'));
+    writeFileSync(join(자리.트리, 'docs', 'cases', 'MDA.md'), 표.split('\n').filter((l) => !l.includes('MDA-FN-003')).join('\n'));
+    const 넘김 = { ...자리, 시작: 100, 이어받은 };
+    expect([...지금도맞는이어받은(넘김).keys()]).toEqual(['MDA-FN-004']);
+    expect(넘길다름들(넘김, [], [])).toEqual([이어받은.get('MDA-FN-004')]);
   });
 });
 
@@ -167,18 +207,19 @@ describe('다름가림', () => {
   });
 });
 
-function 화면자리(화면: string, 밖 = false) {
+function 화면자리(화면: string, 밖 = false, 게임 = false) {
   const 자리 = 자리만들기();
   const 회차 = 밖 ? join(폴더, 'outside') : join(자리.트리, 'artifacts', 'one');
+  const 머리 = 게임 ? 'gate3-game' : 'gate3-app';
   mkdirSync(회차, { recursive: true });
   const 사진 = join(회차, '2.png');
   writeFileSync(사진, 'png 몸');
-  writeFileSync(join(회차, 'app-screen.xml'), 화면);
+  writeFileSync(join(회차, 게임 ? 'game-tree.txt' : 'app-screen.xml'), 화면);
   const 단계 = { status: 'FAIL', screenshotPath: 사진, assertions: [{ statement: '닉네임이 20자다', status: 'FAIL', expected: 20, actual: 21 }] };
   const 첨부 = { name: 'platform-step', body: Buffer.from(JSON.stringify(단계)).toString('base64') };
   const 결과 = { file: 'mda/MDA-FN-001.spec.ts', specs: [{ tests: [{ projectName: 'android', status: 'unexpected', results: [{ duration: 1500, error: { message: '검증 실패: 닉네임' }, attachments: [첨부] }] }] }] };
-  writeFileSync(join(자리.결과폴더, 'gate3-app-1.json'), JSON.stringify({ config: {}, stats: { startTime: new Date(1000).toISOString() }, suites: [결과] }));
-  빨강줄적기(자리.결과폴더, 'gate3-app', [{ 파일: 'mda/MDA-FN-001.spec.ts', tcId: null, 수정: 1, 오류: '검증 실패: 닉네임', 실행: 2000 }]);
+  writeFileSync(join(자리.결과폴더, `${머리}-1.json`), JSON.stringify({ config: {}, stats: { startTime: new Date(1000).toISOString() }, suites: [결과] }));
+  빨강줄적기(자리.결과폴더, 머리, [{ 파일: 'mda/MDA-FN-001.spec.ts', tcId: null, 수정: 1, 오류: '검증 실패: 닉네임', 실행: 2000 }]);
   return { ...자리, 사진, 늦은: 늦은빨강줄들(자리.결과폴더).get('MDA-FN-001')! };
 }
 
@@ -187,6 +228,11 @@ describe('다름화면읽개', () => {
     const { 결과폴더, 트리, 늦은 } = 화면자리('<a text="tester01 님"/><a text="pw-9988"/><a text="tester01 님"/><a text="저장"/>');
     expect(다름화면읽개(결과폴더, 트리, ['pw-9988', 'tester01'])(늦은)).toEqual({ 사진: join('one', '2.png'), screen: '******** 님 · ******** · 저장' });
     expect(다름화면읽개(결과폴더, 트리, [])({ ...늦은, 머리: 'gate3-web' })).toEqual({});
+  });
+
+  it('게임 기록은 Fail 사진 옆 오브젝트 목록의 글을 읽는다', () => {
+    const { 결과폴더, 트리, 늦은 } = 화면자리(['장면 Lobby', '/Canvas/Name "tester01"', '/Canvas/Shop/Buy "구매"'].join('\n'), false, true);
+    expect(다름화면읽개(결과폴더, 트리, ['tester01'])(늦은)).toEqual({ 사진: join('one', '2.png'), screen: '******** · 구매' });
   });
 
   it('화면 글은 서버 상한 1,000자로 자르고, 글이 없으면 사진만 준다', () => {
