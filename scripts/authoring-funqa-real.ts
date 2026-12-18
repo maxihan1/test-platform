@@ -7,7 +7,7 @@ import { basename, join } from 'node:path';
 import { type 따라가기덧, type 따라갈, type 따라간기록, type 모델, type 손, type 캐릭터작전, 따라가기, 새기록, 손읽기, 캐릭터모델 } from '@platform/kit/gameplay';
 
 import { type 맵작전, type 펀QA작전, 작전검사, 작전바이트상한, 칸키 } from '../apps/admin/src/authoring/funQaPlan.js';
-import type { 시뮬실제 } from '../apps/admin/src/authoring/funQaSim.js';
+import { type 시뮬실제, 녹화번호 } from '../apps/admin/src/authoring/funQaSim.js';
 import type { 맵선택지 } from '../apps/admin/src/authoring/funQaOptions.js';
 import { type 설계, 설계폴더, 읽기 } from './authoring-funqa-design.js';
 import { type 맵결과, type 팀결과, type 틀, 결과파일, 캐릭터작전만들기, 틀만들기 } from './authoring-funqa-sim.js';
@@ -32,9 +32,10 @@ export const 기록파일 = (자료: string, 맵: string, 종류: 플레이종�
  * 조각들은 시간 한도로 나눠 부른 기록이다(이어 붙인다). hp 는 웨이브마다 마지막으로 읽은 거점 HP. 따라갈해시는 플레이에 쓴 따라갈 파일의 sha256.
  * 상태들은 규칙 확인 측정만 — 판 상태를 읽을 때마다 [판 시작부터 초, 거점 HP, 남은 적 | null]. 엔진 싱크가 5초마다 비교하는 실제 값이다.
  * watch 를 건 측정은 값이 변경될 때마다 그 칸만 값이 있는 줄을 더한다(다른 칸은 null · 결정 51).
- * 2P 이상 칸이면 조각들 · hp 는 첫 캐릭터 것이고 동료조각들[k - 1] 이 k 번 캐릭터의 조각들이다(이어 부를 때 그 캐릭터 기록에 잇는다)
+ * 2P 이상 칸이면 조각들 · hp 는 첫 캐릭터 것이고 동료조각들[k - 1] 이 k 번 캐릭터의 조각들이다(이어 부를 때 그 캐릭터 기록에 잇는다).
+ * 녹화는 칸 첫 부르기 때 잡혀 있던 PC 의 VISION 녹화 번호와 잡은 시각(epoch ms)이다. 칸 결과의 영상 위치가 된다
  */
-export interface 기록묶음 { 조각들: 따라간기록[]; hp: (number | null)[]; 따라갈해시?: string; 상태들?: 상태줄[]; 동료조각들?: 따라간기록[][] }
+export interface 기록묶음 { 조각들: 따라간기록[]; hp: (number | null)[]; 따라갈해시?: string; 상태들?: 상태줄[]; 동료조각들?: 따라간기록[][]; 녹화?: { 세션: string; 잡은때: number } }
 const 해시 = (글: string): string => createHash('sha256').update(글).digest('hex');
 
 export interface 실제할칸 { 맵: string; 인원: number; 팀: 팀결과; 웨이브수: number; 이김: boolean }
@@ -173,7 +174,7 @@ const 못들어감인가 = (v: unknown): boolean => typeof v === 'object' && v !
  * 2P 이상 칸이면 판 함수가 손동작을 캐릭터 차례대로 배열로 돌려주고, 캐릭터마다 따라가기를 같이 실행한다. 팀읽기는 각 손의 상태(자리 · 재화)로 만든다.
  * 앞 조각이 안 끝났으면 이어 붙인다. 끝난 칸은 다시 플레이하지 않는다(칸마다 한 번)
  */
-export function 펀QA준비(자료: string, 키: string, 덧: 따라가기덧 = {}, 종류: 플레이종류 = '실제'): { 함수: (판함수: (game: unknown) => unknown) => (game: unknown) => Promise<unknown>; 남기기: () => string | undefined | null } | string {
+export function 펀QA준비(자료: string, 키: string, 덧: 따라가기덧 = {}, 종류: 플레이종류 = '실제', 녹화?: 기록묶음['녹화']): { 함수: (판함수: (game: unknown) => unknown) => (game: unknown) => Promise<unknown>; 남기기: () => string | undefined | null } | string {
   let 갈글: string;
   let 갈들: 따라갈[];
   try {
@@ -244,6 +245,7 @@ export function 펀QA준비(자료: string, 키: string, 덧: 따라가기덧 = 
     // 2P 이상은 동료가 움직였으면 첫 캐릭터가 아직 가만히 있어도 남긴다. 안 남기면 다음 부르기에서 동료가 같은 판을 처음부터 다시 한다
     if (기록들.every((x) => x.행동기록.length === 0 && 끝글(x) === undefined)) return null;
     묶음.조각들.push(기록);
+    if (묶음.녹화 === undefined && 녹화 !== undefined) 묶음.녹화 = 녹화;
     if (n > 1) 묶음.동료조각들 = 기록들.slice(1).map((x, i) => [...(묶음.동료조각들?.[i] ?? []), x]);
     if (종류 === '확인') {
       // 따라가기의 행동 초와 같은 시계 — 앞 조각들이 쓴 초(시작초)에 이번 부르기가 판에 들어간 때부터 흐른 초를 더한다
@@ -265,7 +267,8 @@ export function 묶음읽기(자료: string, 맵: string, 종류: 플레이종�
   const 맞음 = v !== null && Array.isArray(v.조각들) && Array.isArray(v.hp) && v.hp.every((x) => x === null || 수(x))
     && v.조각들.every((x) => typeof x === 'object' && x !== null && Array.isArray(x.행동기록) && (x.걸린초 === undefined || 수(x.걸린초)) && (x.끝 === undefined || x.끝 === '이김' || x.끝 === '짐'))
     && (v.상태들 === undefined || (Array.isArray(v.상태들) && v.상태들.every((x) => Array.isArray(x) && 수(x[0]) && (x[1] === null || 수(x[1])) && (x[2] === null || 수(x[2])))))
-    && (v.동료조각들 === undefined || (Array.isArray(v.동료조각들) && v.동료조각들.every(Array.isArray)));
+    && (v.동료조각들 === undefined || (Array.isArray(v.동료조각들) && v.동료조각들.every(Array.isArray)))
+    && (v.녹화 === undefined || (typeof v.녹화?.세션 === 'string' && 녹화번호.test(v.녹화.세션) && 수(v.녹화.잡은때)));
   return 맞음 ? v : null;
 }
 
@@ -282,13 +285,15 @@ export function 실제읽기(자료: string, 맵: string, 웨이브수: number, 
   const hp: number[] = [];
   for (const v of 묶음.hp) hp.push(typeof v === 'number' ? v : (hp.at(-1) ?? 0));
   const sec = 둥(묶음.조각들.reduce((a, x) => a + (x.걸린초 ?? 0), 0));
-  if (끝.끝 === '이김') return { result: 'clear', reached: 웨이브수, hp: hp.slice(0, 웨이브수), sec, why: null };
+  const 첫때 = 묶음.조각들[0]?.시작때;
+  const 영상 = 묶음.녹화 === undefined || 첫때 === undefined || 첫때 < 묶음.녹화.잡은때 ? {} : { video: { session: 묶음.녹화.세션, from: 둥((첫때 - 묶음.녹화.잡은때) / 1000) } };
+  if (끝.끝 === '이김') return { result: 'clear', reached: 웨이브수, hp: hp.slice(0, 웨이브수), sec, why: null, ...영상 };
   if (끝.끝 === '짐') {
     const n = Math.max(1, hp.length);
-    return { result: 'fail', reached: n - 1, hp: [...hp.slice(0, n - 1), 0], sec, why: `${n}웨이브에서 실패했습니다(마지막으로 읽은 거점 HP ${hp[n - 1] ?? 0})` };
+    return { result: 'fail', reached: n - 1, hp: [...hp.slice(0, n - 1), 0], sec, why: `${n}웨이브에서 실패했습니다(마지막으로 읽은 거점 HP ${hp[n - 1] ?? 0})`, ...영상 };
   }
   const 왜 = 끝.나감?.왜 ?? 끝.멈춤 ?? '세션이 끝나 플레이를 이어 하지 못했습니다';
-  return { result: 'none', reached: 0, hp: [], sec, why: `${Math.max(1, hp.length)}웨이브 도중 끊겼습니다: ${왜}`.slice(0, 이유상한) };
+  return { result: 'none', reached: 0, hp: [], sec, why: `${Math.max(1, hp.length)}웨이브 도중 끊겼습니다: ${왜}`.slice(0, 이유상한), ...영상 };
 }
 
 /** 플레이하지 못한 칸 — PC 가 없거나 Windows 게임이 아닐 때 */

@@ -121,6 +121,27 @@ describe('조작 도우미 --funqa — 가짜 판에서 플레이 기록', () =>
     expect(펀QA준비(자료, 맵)).toBe(`${맵} 은 이미 끝까지 플레이했다(이김) — 칸마다 한 번이다`);
   });
 
+  it('PC 녹화 자리를 주면 칸 결과에 녹화 번호와 할당부터 칸 시작까지 초가 실린다 — 4P 플레이를 영상으로 볼 수 없었다(#16839)', async () => {
+    const 자료 = 판자료();
+    const 판 = 가짜판([사이(0), 중(1, { 지킬것: 9 }), { ...사이(1, { 지킬것: 8 }), 끝: '이김' }]);
+    const 준비 = 펀QA준비(자료, 맵, 판.덧, '실제', { 세션: 'hold-0f3a', 잡은때: -90_000 });
+    if (typeof 준비 === 'string') throw new Error(준비);
+    await 준비.함수(() => 판.손)(null);
+    준비.남기기();
+    const 시작때 = 묶음읽기(자료, 맵)!.조각들[0]!.시작때!;
+    const 실제 = 실제읽기(자료, 맵, 1);
+    expect(실제.video?.session).toBe('hold-0f3a');
+    expect(실제.video?.from).toBeCloseTo((시작때 + 90_000) / 1000, 2);
+    const r = 리포트만들기([결과], 설, [], 'TST', new Map([[`${맵}@1P`, 실제]]));
+    expect('리포트' in 리포트검사(r, 'TST')).toBe(true);
+    const 남의길 = 리포트만들기([결과], 설, [], 'TST', new Map([[`${맵}@1P`, { ...실제, video: { session: '../sessions', from: 1 } }]]));
+    expect(r.sim?.cells.find((c) => c.stage === `${맵}@1P`)?.actual?.video?.session).toBe('hold-0f3a');
+    expect(남의길.sim).toBeUndefined();
+    const 없이 = 판자료();
+    await 플레이(없이, [사이(0), 중(1, { 지킬것: 9 }), { ...사이(1, { 지킬것: 8 }), 끝: '이김' }]);
+    expect(실제읽기(없이, 맵, 1).video).toBeUndefined();
+  });
+
   it('지도에 막힘이 있으면 시뮬과 같은 격자 길찾기로 벽을 돌아 걷는다 — 따라갈 파일에는 함수를 못 실어 읽을 때 붙인다(#1472)', async () => {
     const 자료 = 자료만들기();
     const m = 모델로(기본({ 캐릭터: { 자리: [5, 6], 걷기속도: 1 } }));
