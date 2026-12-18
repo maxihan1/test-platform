@@ -6,6 +6,7 @@ import { join } from 'node:path';
 
 import { 계획파일 } from '../apps/admin/src/catalog/devicePlan.js';
 import { 게임자료환경 } from './authoring-check-game.js';
+import { 사본남기기 } from './authoring-fix-snapshot.js';
 import { 고른폰잡기, 끊겼나, 덤폰놓기, 덤폰잡기, 잡기계속늘리기, 폰목록 } from './authoring-phone-farm.js';
 import { 두대고르기, 묶음으로, 사건적기, 쌍이름, 통들짜기 } from './authoring-phone-plan.js';
 import { type 묶음, 끈묶음적기, 다음기록번호, 묶음계정글, 묶음기록이름 } from './authoring-phone-split.js';
@@ -18,7 +19,7 @@ import { 데이터남기나, 돌리기, 돌림상한, 보류번호들, 잡기풀
 import { type 폰계획됨 } from './authoring-run3-phone-prep.js';
 
 /** 3단계 — 잡은 덤 디바이스는 무엇이 던져도 놓는다. 돌릴 디바이스가 하나도 없으면 끝 코드 2 */
-export async function 묶음돌리기(c: 폰계획됨) {
+export async function 묶음돌리기(c: 폰계획됨, 고장 = false) {
   const { 갈래, 폴더, 트리, env, 결과폴더, 머리, 기록, 도구, 셈, 주소, pc, 폰, PC게임, 팜, 앱, CLI폴더, 끈것, 나누기, 계정글, 계정들, 계정묶임, 파일묶음, 시드, 못돌림, 주폰, 앞판들, 끊긴, 다름, 일고르기, 고른, 빈폰들, 다시볼폰들, 시간, 처음폰, 미리일, 미리, 필요, 덤수, 묶음: 테스트수정 } = c;
   const 시작 = Date.now();
   let 묶음들: 묶음[] = [];
@@ -123,6 +124,8 @@ export async function 묶음돌리기(c: 폰계획됨) {
         for (const b of bs) {
           for (const c of 차례들.get(b)!) {
             로그들.push(join(결과폴더, `${c.이름}.log`));
+            // 테스트 수정 묶음의 보통 실행은 실행 직전에 그 파일의 사본을 남긴다. 파일을 지정하지 않은 부름도 같다 (도메인/BTS §3.12 "테스트 수정 묶음" 고장 낸 파일은 실행 명령이 복원한다)
+            if (테스트수정 && !고장) 사본남기기(결과폴더, 트리, c.파일들);
             await 돌리기(트리, 결과폴더, c.이름, 폰차례(c.파일들, (f) => 데이터남기나(트리, f)), 차례값들(b.폰, c.시작, c.값), 돌림상한(셈.수(c.파일들), pc), 묶음env(b.계정), c.값);
           }
         }

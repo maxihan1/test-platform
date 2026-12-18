@@ -16,6 +16,7 @@ import { TCID } from '../catalog/rules.js';
 import { 누가, 판번호, 틀린판번호 } from './routes.js';
 import { 본문상한, 항목검사, 화면번호들, 화면이맞음건인가 } from './rules.js';
 import { 다봄, 다봄검사, 화면검사, 화면넣기, 화면들 } from './screens.js';
+import { 앱실패자료 } from './failItem.js';
 import { 게임실패자료 } from './gameFailData.js';
 import { 실패요약 } from './screenRight.js';
 import { 기준판, 서비스접두사, 옮기기, 읽은판, 지금판, 판하나 } from './store.js';
@@ -114,8 +115,13 @@ export default async function prdAgentRoutes(app: FastifyInstance): Promise<void
     if (!Number.isSafeInteger(runId) || runId <= 0 || !TCID.test(tcId)) return reply.code(400).send({ error: 'INVALID_REQUEST' });
     // 실린 짝이 아니면 없는 것과 같다 — 번호로 다른 실행의 기록을 떠보지 못하게
     if (!화면이맞음건인가(행.params, runId, tcId)) return reply.code(404).send({ error: 'NO_TRACE', detail: '이 요청의 화면이 맞음 건이 아니다' });
-    // 게임 항목은 브라우저 trace 를 안 남긴다 — 실패한 절차 · 오류 원문 · 오브젝트 목록 · 게임 오류 로그를 준다 (도메인/게임 §3.10 「실패 자동 수정」 3)
-    const 결과 = (await 게임서비스인가(행.serviceId)) ? await 게임실패자료(행.serviceId, runId, tcId) : await 실패요약(행.serviceId, runId, tcId);
+    // 게임 · Android 앱 항목은 브라우저 trace 를 안 남긴다 — 게임은 실패한 절차 · 오류 원문 · 오브젝트 목록 · 게임 오류 로그를 준다 (도메인/게임 §3.10 「실패 자동 수정」 3)
+    // 앱은 실패한 절차 · 오류 · 먼저 Fail 한 확인 문장이다. 네 종류 모두 정식 실행 Fail 자료(fail)를 같이 준다 (도메인/BTS §3.12 "테스트 수정 묶음" 4)
+    const 결과 = (await 게임서비스인가(행.serviceId))
+      ? await 게임실패자료(행.serviceId, runId, tcId)
+      : (await 앱서비스인가(행.serviceId))
+        ? await 앱실패자료(행.serviceId, runId, tcId)
+        : await 실패요약(행.serviceId, runId, tcId);
     return 'error' in 결과 ? reply.code(404).send(결과) : 결과;
   });
 

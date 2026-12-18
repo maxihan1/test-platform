@@ -236,6 +236,7 @@ describe.skipIf(연결 === undefined)('게임 실패 자동 수정 표시', () =
     expect(자료).toEqual({
       summary: ['실패한 절차: 던전 입구를 누른다', '오류: 요소를 찾지 못했습니다'],
       game: { step: '던전 입구를 누른다', error: '요소를 찾지 못했습니다', tree: null, errors: null },
+      fail: { file: 'tests/xqy/a.spec.ts', caseSha256: null, step: '던전 입구를 누른다', error: '요소를 찾지 못했습니다', assertion: null },
     });
     expect(await 게임실패자료(서비스, 한건, 통과)).toMatchObject({ error: 'NO_TRACE' });
     expect(await 게임실패자료(서비스, 미실행런, 미실행)).toHaveProperty('game');

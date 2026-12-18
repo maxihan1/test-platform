@@ -27,11 +27,13 @@ export const 끝기록꼴 = /^gate3-final.*\.json$/;
 export const 돌린기록꼴 = /^gate3-(final|part-).*\.json$/;
 
 /** 자식이 둔 링크 · 하드링크로 남의 파일을 읽지 않게 일반 파일 · nlink 1 · 폴더 안만 본다(산출물읽기와 같은 검사) */
-function 안전한글(파일: string, 자리: string, 상한: number): string | null {
+export function 안전한바이트(파일: string, 자리: string, 상한: number): Buffer | null {
   const 정보 = lstatSync(파일, { throwIfNoEntry: false });
   if (정보 === undefined || !정보.isFile() || 정보.nlink !== 1 || 정보.size > 상한) return null;
-  return realpathSync(파일) === join(realpathSync(자리), relative(자리, 파일)) ? readFileSync(파일, 'utf8') : null;
+  return realpathSync(파일) === join(realpathSync(자리), relative(자리, 파일)) ? readFileSync(파일) : null;
 }
+
+const 안전한글 = (파일: string, 자리: string, 상한: number): string | null => 안전한바이트(파일, 자리, 상한)?.toString('utf8') ?? null;
 
 function 이름들(자리: string): string[] {
   try {

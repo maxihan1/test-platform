@@ -4,7 +4,6 @@
 import type { Pool } from 'pg';
 import { z } from 'zod';
 
-import { 가린다, 긴것부터, 항목비밀 } from '../execution/trial.js';
 import { BTS부르기, type BTS이슈, type BTS자리, type 부르기함수 } from './client.js';
 import type { 닫기결과, 닫기연결 } from './close.js';
 import { 게임PR열림 } from './gameFix.js';
@@ -12,7 +11,7 @@ import { 걸린까닭들, 게임고침인가, 기획서변경읽기, 기획서�
 import { 남은Fail고침인가 } from '../authoring/heldFixShared.js';
 import { BTS이은프로젝트 } from './link.js';
 import { 보낼줄넣기 } from './outbox.js';
-import { 케이스끝들 } from './testFixDrop.js';
+import { 먼저반영대기, 먼저반영맞나, 요약가리기, 케이스끝들 } from './testFixDrop.js';
 import { 다시받을, 도는상태, 되돌림넣기 } from './testFixIssue.js';
 import { 대기열글, 대기열넣기, 댓글한번, 막맡음, type 짝줄 } from './testFixQueue.js';
 
@@ -164,6 +163,7 @@ export function 걸린까닭읽기(결과: unknown): 걸린까닭[] {
  * 게임 실패 자동 수정 줄은 cases 칸이 없으면 받고(이전 버전 에이전트), 있으면 케이스 끝 꼴일 때만 받는다 — 틀린 줄을 받으면 읽는 쪽이 칸 전체를 못 읽어 모든 줄이 고쳐진 것으로 나뉜다(gameFixShared.ts)
  */
 export function 테스트수정결과맞나(params: unknown, 값: unknown): boolean {
+  if (!먼저반영맞나(params, 값)) return false;
   if (게임고침인가(params)) {
     const 칸 = 값 as { cases?: unknown; files?: unknown; prdChanged?: unknown } | null;
     return (
@@ -188,23 +188,9 @@ function 요약읽기(결과: unknown): string {
   return typeof s === 'string' ? s.trim().slice(0, 요약상한) : '';
 }
 
-/** 고친 곳 한 줄을 그 실패 실행의 비밀값으로 가린다 — 밖으로 나가는 댓글은 증적 가림을 거친다(도메인/BTS 「테스트 수정 바퀴」 8) */
-async function 요약가리기(뿌리번호: number, 요약: string): Promise<string> {
-  if (요약 === '') return 요약;
-  const 원본들 = (
-    await (await db()).query<{ params: unknown; expected: unknown; param_schema: unknown; expected_schema: unknown }>(
-      `SELECT i.params, i.expected, i.param_schema, i.expected_schema
-         FROM bts_test_fix f JOIN run_item i ON i.run_id = f.failed_run AND i.tc_id = f.tc_id
-        WHERE f.request_id = $1`,
-      [뿌리번호],
-    )
-  ).rows;
-  return 가린다(요약, 긴것부터(원본들.flatMap((r) => 항목비밀(r)))) as string;
-}
-
 /**
  * 테스트 고침 작성이 PR 을 열면 — 줄마다 결과의 케이스 끝대로 나눈다. PR 에 든 줄은 "병합 기다림", 뺀 줄 · 수정 전 통과 줄은 바로 FAILED · FLAKY 로 끝내고
- * 이슈 복원은 반영 뒤로 미룬다(testFixDrop.ts · "테스트 수정 묶음" 6 · 7). PR 에 든 줄이 있는 이슈마다 "테스트 수정 PR 을 열었어요 — <고친 곳>" + PR 주소 댓글과 필드 "테스트 수정 PR".
+ * 이슈 복원은 반영 뒤로 미룬다. 기대 결과 변경 때문에 뗀 줄(PRD_WAIT)은 대기열에 다시 넣는다(testFixDrop.ts · "테스트 수정 묶음" 6 · 7). PR 에 든 줄이 있는 이슈마다 "테스트 수정 PR 을 열었어요 — <고친 곳>" + PR 주소 댓글과 필드 "테스트 수정 PR".
  * 재실행 · 이어서 작성이 같은 PR 로 또 끝나도 한 번이다. 테스트 고침 요청이 아니거나 그사이 연결을 끊었으면 아무것도 안 한다.
  * 바퀴 전에 세운 요청("테스트 문제"로 닫아 세운 것)은 줄이 없어 그 이슈에 댓글만 간다
  */
@@ -224,22 +210,25 @@ export async function 테스트수정PR열림(요청: { serviceId: number; param
   const 고친곳 = 고친것들.length === 0 ? null : new Map(await Promise.all(고친것들.map(async (c) => [c.tcId, await 요약가리기(뿌리번호, c.fix!.trim())] as const)));
   // 병합 전 재실행 · 이어서 작성이 다른 PR 로 끝났으면 그 PR 로 바꾼다 — 안 바꾸면 자동 병합 판정(testFixMerge.ts)이 새 PR 의 줄을 못 찾는다
   const 줄들 = (
-    await pool.query<{ id: string; tc_id: string; issue_key: string }>(
-      `SELECT id, tc_id, issue_key FROM bts_test_fix WHERE request_id = $1 AND issue_key IS NOT NULL AND (state = 'FIXING' OR (state = 'WAIT_MERGE' AND merge IS NULL)) ORDER BY id`,
+    await pool.query<{ id: string; project_id: string; tc_id: string; issue_key: string }>(
+      `SELECT id, project_id, tc_id, issue_key FROM bts_test_fix WHERE request_id = $1 AND issue_key IS NOT NULL AND (state = 'FIXING' OR (state = 'WAIT_MERGE' AND merge IS NULL)) ORDER BY id`,
       [뿌리번호],
     )
   ).rows;
   // 자식이 어느 케이스 줄을 빠뜨렸을 때 — 이슈가 하나뿐이면 전체 요약이 그 이슈 것이라 그것을 쓰고, 여럿이면 다른 이슈 내용이 섞이지 않게 비워 둔다
   const 한이슈 = new Set(줄들.map((r) => r.issue_key)).size <= 1;
   const 빈자리 = (글: string) => (글 === '' && 한이슈 ? 요약 : 글);
+  const 다시넣을: { 줄: (typeof 줄들)[number]; 수정: string }[] = [];
   for (const 줄 of 줄들) {
     const 끝 = 끝들?.get(줄.tc_id) ?? { 끝: 'IN_PR' as const };
     if (끝.끝 === 'IN_PR') {
       const 줄요약 = 고친곳 === null ? 요약 : 빈자리(고친곳.get(줄.tc_id) ?? '');
       await pool.query(`UPDATE bts_test_fix SET pr_url = $2, summary = $3, state = 'WAIT_MERGE', updated_at = now() WHERE id = $1`, [줄.id, prUrl, 줄요약 === '' ? null : 줄요약]);
+    } else if (끝.끝 === 'QUEUED') {
+      다시넣을.push({ 줄, 수정: 끝.수정 });
     } else {
       // PR 주소를 비워 둔다 — 반영 뒤 복원(제외복원)이 이 줄을 PR 에 들지 않은 줄로 찾는다
-      await pool.query(`UPDATE bts_test_fix SET pr_url = NULL, state = $2, reason = $3, updated_at = now() WHERE id = $1`, [줄.id, 끝.끝, 끝.끝 === 'FAILED' ? 끝.까닭 : null]);
+      await pool.query(`UPDATE bts_test_fix SET pr_url = NULL, state = $2, reason = $3, updated_at = now() WHERE id = $1`, [줄.id, 끝.끝, 끝.끝 === 'FAILED' ? await 요약가리기(뿌리번호, 끝.까닭) : null]);
     }
   }
   const 든줄 = (
@@ -282,5 +271,8 @@ export async function 테스트수정PR열림(요청: { serviceId: number; param
       넣음 = true;
     }
   }
+  // 대기열에 다시 넣는 줄은 PR 댓글 뒤에 둔다 — 이슈에서 "PR 을 열었어요" 다음에 안내가 보이게. 수정 내용은 요청 번호를 떼기 전에 다 가린다(가림이 그 요청의 줄로 비밀값을 모은다)
+  const 가린 = await Promise.all(다시넣을.map(async (x) => ({ ...x, 수정: await 요약가리기(뿌리번호, x.수정) })));
+  for (const x of 가린) await 먼저반영대기(x.줄, x.수정, 뿌리번호);
   return 넣음;
 }
