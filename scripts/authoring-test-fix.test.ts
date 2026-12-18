@@ -157,6 +157,30 @@ describe('다시 돌린 횟수 · 끝내기 result.testFix', () => {
     expect(고장줄읽기(출력, 'X-FN-00')).toBeUndefined();
   });
 
+  it('고장 내 보기 생략 줄도 읽는다. 문장은 읽지 않고 그 케이스의 마지막 줄을 읽는다', () => {
+    const 생략 = '- 테스트 고침 고장 내 보기: X-FN-001 · 생략 · 수정 전 Fail "주문이 끝난다"';
+    const 숫자 = '테스트 고침 고장 내 보기: X-FN-001 · 고장 1 · 그 자리 빨강 1';
+    expect(고장줄읽기(생략, 'X-FN-001')).toEqual({ 생략: true });
+    expect(고장줄읽기(`${생략}\n${숫자}`, 'X-FN-001')).toEqual({ 고장: 1, 빨강: 1 });
+    expect(고장줄읽기(`${숫자}\n${생략}`, 'X-FN-001')).toEqual({ 생략: true });
+    expect(고장줄읽기('테스트 고침 고장 내 보기: X-FN-001 · 생략함', 'X-FN-001')).toBeUndefined();
+  });
+
+  it('고장 내 보기 생략은 에이전트가 미리 적은 확인 문장의 verify 부르기가 대상 · 기대 결과까지 그대로일 때만 고장 내 보기를 한 것으로 친다', () => {
+    const 생략 = '테스트 고침 고장 내 보기: X-FN-001 · 생략 · 수정 전 Fail "아무 문장"';
+    const 건 = (뒤: string | null) => [{ tcId: 'X-FN-001', 앞: 케이스(), 뒤 }];
+    const 케이스만 = ['tests/x/X-FN-001.spec.ts'];
+    const 미리 = (문장: string) => new Map([['X-FN-001', 문장]]);
+    expect(자동병합재기(건(케이스({ 기다리기: "await page.getByRole('button', { name: '주문' }).click();" })), 생략, 케이스만, false, 미리('주문이 끝난다'))).toEqual([]);
+    expect(자동병합재기(건(케이스({ 상태: "page.getByRole(\n    'status', // 상태 줄\n  )" })), 생략, 케이스만, false, 미리('주문이 끝난다'))).toEqual([]);
+    expect(자동병합재기(건(케이스({ 끝쉼표: true })), 생략, 케이스만, false, 미리('합계가 맞다'))).toEqual([]);
+    expect(자동병합재기(건(케이스({ 상태: "page.getByRole('alert', { name: '알림' })" })), 생략, 케이스만, false, 미리('주문이 끝난다'))).toEqual(['NOT_MEASURED']);
+    expect(자동병합재기(건(케이스({ 기대: "'주문 완료됨'" })), 생략, 케이스만, false, 미리('주문이 끝난다'))).toEqual(['EXPECTED_CHANGED', 'NOT_MEASURED']);
+    expect(자동병합재기(건(케이스()), 생략, 케이스만, false, 미리('없는 문장'))).toEqual(['NOT_MEASURED']);
+    expect(자동병합재기(건(케이스()), 생략, 케이스만)).toEqual(['NOT_MEASURED']);
+    expect(자동병합재기(건(null), 생략, 케이스만, false, 미리('주문이 끝난다'))).toEqual(['NOT_MEASURED']);
+  });
+
   it('고치기 전 글은 기준 tests 목록의 blob 으로, 뒤 글은 트리에서 읽는다 — 목록에 없으면 null', () => {
     const 트리 = mkdtempSync(join(tmpdir(), 'xtf-tree-'));
     try {

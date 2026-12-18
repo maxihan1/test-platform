@@ -95,11 +95,39 @@ export function 판정읽기(글: string): { 수: number; 기대값: string[]; e
   return expected.length === 0 ? null : { 수, 기대값, expected: expected.join(' ⟂ '), 보류: 보류.join(' ⟂ ') };
 }
 
-/** 자식 결과 요약의 `테스트 고침 고장 내 보기: <tcId> · 고장 <N> · 그 자리 빨강 <M>` — 같은 케이스가 여럿이면 마지막 줄(tpx-author apply.md §7) */
-export function 고장줄읽기(자식출력: string, tcId: string): { 고장: number; 빨강: number } | undefined {
-  let 찾은: { 고장: number; 빨강: number } | undefined;
-  for (const m of 자식출력.matchAll(/^[\s>*-]*테스트 고침 고장 내 보기:\s*(\S+)\s*·\s*고장\s*(\d+)\s*·\s*그 자리 빨강\s*(\d+)/gm)) if (m[1] === tcId) 찾은 = { 고장: Number(m[2]), 빨강: Number(m[3]) };
+/**
+ * 자식 결과 요약의 `테스트 고침 고장 내 보기: <tcId> · 고장 <N> · 그 자리 빨강 <M>` 이나 `… · 생략 · 수정 전 Fail "<확인 문장>"` — 같은 케이스가 여럿이면 마지막 줄(tpx-author apply.md §7).
+ * 생략 줄의 문장은 읽지 않는다. 에이전트가 미리 적은 문장으로 다시 확인한다(생략지켰나)
+ */
+export function 고장줄읽기(자식출력: string, tcId: string): { 고장: number; 빨강: number } | { 생략: true } | undefined {
+  let 찾은: { 고장: number; 빨강: number } | { 생략: true } | undefined;
+  for (const m of 자식출력.matchAll(/^[\s>*-]*테스트 고침 고장 내 보기:\s*(\S+)\s*·\s*(?:고장\s*(\d+)\s*·\s*그 자리 빨강\s*(\d+)|생략(?=\s|·|$))/gm))
+    if (m[1] === tcId) 찾은 = m[2] === undefined ? { 생략: true } : { 고장: Number(m[2]), 빨강: Number(m[3]) };
   return 찾은;
+}
+
+/** 확인 문장이 그 글자인 verify 부르기(verify · verify.element · verify.rates · verify.log)의 글. 꼴(줄바꿈 · 주석 · 끝 쉼표)만 다른 것은 같은 글이다 */
+export function 확인부르기글(글: string, 문장: string): string[] {
+  const sf = ts.createSourceFile('case.ts', 글, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const 들: string[] = [];
+  const 훑기 = (n: ts.Node): void => {
+    if (ts.isCallExpression(n)) {
+      const e = n.expression;
+      const 첫 = n.arguments[0];
+      const 확인 = (ts.isIdentifier(e) && e.text === 'verify') || (ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.expression) && e.expression.text === 'verify');
+      if (확인 && 첫 !== undefined && ts.isStringLiteralLike(첫) && 첫.text === 문장) 들.push(꼴풀기(n, sf));
+    }
+    ts.forEachChild(n, 훑기);
+  };
+  훑기(sf);
+  return 들;
+}
+
+/** 고장 내 보기 생략을 지켰나. 수정 전 Fail 한 확인 문장의 verify 부르기가 기준에 있고 대상 · 기대 결과까지 수정 뒤에도 글이 같아야 한다 (도메인/BTS §3.12 "테스트 수정 묶음" 4 의 6) */
+export function 생략지켰나(앞글: string | null, 뒤글: string | null, 문장: string): boolean {
+  if (앞글 === null || 뒤글 === null) return false;
+  const 앞 = 확인부르기글(앞글, 문장);
+  return 앞.length > 0 && 앞.join('\n') === 확인부르기글(뒤글, 문장).join('\n');
 }
 
 /** 고친 케이스 하나 — 그 케이스가 든 파일의 고치기 전 · 뒤 글 */
@@ -163,9 +191,10 @@ function 파일재기(앞글: string | null, 뒤글: string | null, tcId: string
  * 기대값 · 확인 문장 수는 고친 케이스가 든 파일에서 잰다(프로시저면 같은 프로시저의 다른 케이스까지) ·
  * 고장 내 보기는 고친 케이스마다 고장을 하나 이상 내 그 자리 문장이 다 빨개졌어야 한다. 고치기 전 · 뒤 파일이나 고장 줄이 없거나 빨강이 고장보다 많으면(숫자가 틀림) 「재지 못함」.
  * 고친 케이스가 든 파일 말고 다른 테스트 파일(다른 케이스 · 화면 부품)도 바뀌었으면(`바뀐` — tests 아래 바뀐 파일 · 못 읽었으면 null) 그것은 재지 않으므로 「재지 못함」.
- * `보류떼기` 는 남은 Fail 수정만 켠다 — 맡은 케이스의 held 를 떼는 것을 잰다(그 밖의 보류 변경은 여전히 「재지 못함」)
+ * `보류떼기` 는 남은 Fail 수정만 켠다 — 맡은 케이스의 held 를 떼는 것을 잰다(그 밖의 보류 변경은 여전히 「재지 못함」).
+ * `생략들` 은 에이전트가 고장 내 보기를 생략해도 된다고 미리 적은 케이스와 그 확인 문장이다. 생략 줄은 그 문장의 verify 부르기가 그대로일 때만 고장 내 보기를 한 것으로 친다
  */
-export function 자동병합재기(건들: readonly 잴건[], 자식출력: string, 바뀐: readonly string[] | null, 보류떼기 = false): 걸린까닭[] {
+export function 자동병합재기(건들: readonly 잴건[], 자식출력: string, 바뀐: readonly string[] | null, 보류떼기 = false, 생략들: ReadonlyMap<string, string> = new Map()): 걸린까닭[] {
   const 걸림 = new Set<걸린까닭>();
   const 뗄케이스 = new Set(보류떼기 ? 건들.map((건) => 건.tcId) : []);
   const 고친것 = (f: string) => 건들.some((건) => (건.파일 === undefined ? f.endsWith(`/${건.tcId}.spec.ts`) : f === 건.파일));
@@ -173,7 +202,10 @@ export function 자동병합재기(건들: readonly 잴건[], 자식출력: stri
   for (const 건 of 건들) {
     for (const 까닭 of 파일재기(건.앞, 건.뒤, 건.tcId, 뗄케이스)) 걸림.add(까닭);
     const 고장 = 고장줄읽기(자식출력, 건.tcId);
-    if (고장 === undefined || 고장.빨강 > 고장.고장) 걸림.add('NOT_MEASURED');
+    if (고장 !== undefined && '생략' in 고장) {
+      const 문장 = 생략들.get(건.tcId);
+      if (문장 === undefined || !생략지켰나(건.앞, 건.뒤, 문장)) 걸림.add('NOT_MEASURED');
+    } else if (고장 === undefined || 고장.빨강 > 고장.고장) 걸림.add('NOT_MEASURED');
     else if (고장.고장 < 1 || 고장.빨강 < 고장.고장) 걸림.add('MUTATION_MISSED');
   }
   return [...걸림].sort();

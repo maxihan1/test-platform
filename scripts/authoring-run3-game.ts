@@ -118,7 +118,7 @@ async function 한번실행(갈래: 폰갈래, 폴더: string | undefined, 트�
   const 쥠 = 계획.미리일.일들.length > 0 ? await 실행전준비(env, 계획.결과폴더, 계획.주소, null, 부르기) : null;
   if (쥠 !== null && '코드' in 쥠) return { 코드: 쥠.코드, 돈파일들: [] };
   try {
-    const 돈 = await 묶음돌리기(계획);
+    const 돈 = await 묶음돌리기(계획, 고장);
     if (typeof 돈 === 'number') return { 코드: 돈, 돈파일들: [] };
     const 코드 = 폰결과({ ...계획, ...돈, 고장 });
     // 고장 내 보기 실행의 기록은 판정 · 다시 돌림 집계에서 뺀다 — 끊긴 폰 기록처럼 이름을 바꿔 둔다

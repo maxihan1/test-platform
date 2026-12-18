@@ -47,8 +47,11 @@ export function 케이스끝읽기(결과: unknown): 케이스끝[] | null {
 export const 걸린까닭들 = ['EXPECTED_CHANGED', 'VERIFY_FEWER', 'MUTATION_MISSED', 'NOT_MEASURED'] as const;
 export type 걸린까닭 = (typeof 걸린까닭들)[number];
 
-/** 묶음 작성이 파일을 PR 에서 뺀 까닭 — 걸린 까닭 넷에 예산 초과 · 요구사항 없음이 는다. 둘은 DROPPED 에만 쓴다 (도메인/BTS §7 "테스트 수정 묶음") */
-export const 제외까닭들 = [...걸린까닭들, 'BUDGET', 'NO_REQ'] as const;
+/**
+ * 묶음 작성이 파일을 PR 에서 뺀 까닭 — 걸린 까닭 넷에 예산 초과 · 요구사항 없음 · 기획서와 함께 따로 수정이 는다. 셋은 DROPPED 에만 쓴다 (도메인/BTS §7 "테스트 수정 묶음").
+ * PRD_WAIT 는 Issue Bunker 묶음이 기대 결과가 그대로인 파일을 먼저 반영하려고 뗀 파일이다. 서버가 그 줄을 대기열로 다시 넣는다(testFixDrop.ts 먼저반영대기)
+ */
+export const 제외까닭들 = [...걸린까닭들, 'BUDGET', 'NO_REQ', 'PRD_WAIT'] as const;
 export type 제외까닭 = (typeof 제외까닭들)[number];
 
 /** 까닭을 사람이 읽는 글로 — 이슈 댓글 · 줄 까닭에 쓴다 */
@@ -59,6 +62,7 @@ export const 까닭글: Record<제외까닭, string> = {
   NOT_MEASURED: '자동 반영 조건을 확인하지 못했어요',
   BUDGET: '시간 안에 수정하지 못했어요',
   NO_REQ: '기획서에 그 요구사항이 없어요',
+  PRD_WAIT: '기대 결과가 변경돼 다음 정각에 기획서와 함께 따로 수정해요',
 };
 
 /** result.testFix.files — 맡은 케이스가 든 파일마다 PR 에 넣었나 · 뺐나. DROPPED 는 까닭이 꼭 차고, IN_PR 의 까닭은 비었거나 EXPECTED_CHANGED 다 */

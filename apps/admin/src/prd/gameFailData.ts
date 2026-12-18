@@ -3,11 +3,9 @@
 import { GAME_ERRORS_FILE } from '@platform/kit';
 import { GAME_TREE_FILE } from '@platform/kit/protocol';
 
-import { 단위비밀들 } from '../execution/execRead.js';
 import { 글가린다 } from '../execution/traceIngest.js';
 import { 게임실패파일읽기 } from '../execution/farmEvidence.js';
-import { findItem } from '../execution/queries.js';
-import { 긴것부터, 항목비밀 } from '../execution/trial.js';
+import { type 정식실행Fail, 실패항목읽기 } from './failItem.js';
 
 /** 파일 하나가 자식 자료 폴더에서 차지할 상한 — 가린 뒤에 자른다. 오브젝트 목록이 수백 줄이어도 앞쪽이면 이름이 바뀐 것을 찾는 데 충분하다 */
 const 파일상한 = 20_000;
@@ -27,24 +25,11 @@ export async function 게임실패자료(
   서비스: number,
   runId: number,
   tcId: string,
-): Promise<{ summary: string[]; game: 게임실패 } | { error: 'NO_TRACE'; detail: string }> {
-  const { pool } = await import('../db/index.js');
-  // 세우는 쪽(gameFix.ts)은 시간 초과로 미실행(NA)이 된 케이스도 맡는다 — FAIL 항목이 있으면 그것을, 없으면 끝난 NA 항목을 읽는다
-  const 행 = (
-    await pool.query<{ history_id: string; exec_id: string | null; params: unknown; expected: unknown; param_schema: unknown; expected_schema: unknown }>(
-      `SELECT i.history_id, i.exec_id, i.params, i.expected, i.param_schema, i.expected_schema
-         FROM run_item i JOIN test_run r ON r.run_id = i.run_id
-        WHERE i.run_id = $1 AND i.tc_id = $2 AND r.service_id = $3 AND (i.status = 'FAIL' OR (i.status = 'NA' AND i.finished_at IS NOT NULL))
-        ORDER BY (i.status = 'FAIL') DESC, i.history_id LIMIT 1`,
-      [runId, tcId, 서비스],
-    )
-  ).rows[0];
-  if (행 === undefined) return { error: 'NO_TRACE', detail: '그 실행에 이 케이스의 실패 항목이 없다' };
-  const historyId = Number(행.history_id);
-  const 항목 = await findItem(runId, historyId);
-  // 폴더도 비밀값도 실행 단위에 한 벌이다 — 프로시저 줄은 케이스 줄 번호로 찾으면 빈 폴더고, 앞 케이스의 비밀값이 이 케이스의 글에 되비친다(execution/execRead.ts)
-  const 단위 = 행.exec_id === null ? null : Number(행.exec_id);
-  const 비밀 = 긴것부터([...new Set([...항목비밀(행), ...(단위 === null ? [] : ((await 단위비밀들([단위])).get(단위) ?? []))])]);
+): Promise<{ summary: string[]; game: 게임실패; fail: 정식실행Fail } | { error: 'NO_TRACE'; detail: string }> {
+  // 세우는 쪽(gameFix.ts)은 시간 초과로 미실행(NA)이 된 케이스도 맡는다 — FAIL 항목이 있으면 그것을, 없으면 끝난 NA 항목을 읽는다(failItem.ts)
+  const 읽음 = await 실패항목읽기(서비스, runId, tcId);
+  if (읽음 === null) return { error: 'NO_TRACE', detail: '그 실행에 이 케이스의 실패 항목이 없다' };
+  const { historyId, 단위, 비밀, 항목 } = 읽음;
   // 가린 뒤에 자른다 — 먼저 자르면 잘린 자리에 걸친 비밀값 조각이 가림 무늬에 안 걸린다
   // 프로시저 케이스는 그 케이스 구간이 닫힌 순간의 오브젝트 목록이 먼저다. 실행 단위 끝 목록은 뒤 케이스가 바꾼 화면이다
   const 읽기 = async (이름: typeof GAME_TREE_FILE | typeof GAME_ERRORS_FILE): Promise<string | null> => {
@@ -63,5 +48,5 @@ export async function 게임실패자료(
     ...(game.step === null ? [] : [`실패한 절차: ${game.step}`]),
     ...(game.error === null ? [] : [`오류: ${game.error}`]),
   ].map((줄) => 줄.slice(0, 500));
-  return { summary, game };
+  return { summary, game, fail: 읽음.fail };
 }

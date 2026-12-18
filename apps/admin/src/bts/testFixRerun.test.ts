@@ -122,7 +122,9 @@ describe.skipIf(연결 === undefined)('Issue Bunker 테스트 수정 다시 실�
     await pool.query('DELETE FROM test_run WHERE service_id = $1 AND rerun_of IS NOT NULL', [서비스]);
     await pool.query('DELETE FROM run_exec WHERE run_id IN (SELECT run_id FROM test_run WHERE service_id = $1)', [서비스]);
     await pool.query('DELETE FROM test_run WHERE service_id = $1', [서비스]);
-    await pool.query(`DELETE FROM test_case WHERE tc_id IN ('XQR-FN-001', 'XQR-FN-002', 'XQR-FN-008', 'XQR-FN-012', 'XQR-FN-021', 'XQR-FN-022')`);
+    await pool.query(
+      `DELETE FROM test_case WHERE tc_id IN ('XQR-FN-001', 'XQR-FN-002', 'XQR-FN-008', 'XQR-FN-012', 'XQR-FN-021', 'XQR-FN-022', 'XQR-FN-031', 'XQR-FN-032', 'XQR-FN-033', 'XQR-FN-034', 'XQR-FN-041', 'XQR-FN-042', 'XQR-FN-043')`,
+    );
     await pool.query('DELETE FROM service_env WHERE service_id = $1', [서비스]);
     await pool.query('DELETE FROM service WHERE id = $1', [서비스]);
     await pool.end();
@@ -313,6 +315,114 @@ describe.skipIf(연결 === undefined)('Issue Bunker 테스트 수정 다시 실�
       { kind: 'TRANSITION', payload: { toStatusKey: 'closed', resolutionId: 'r-test', comment: `PC 에서 통과했어요 · RUN ${String(뒤실행)}\n${공개}/#/runs/${String(뒤실행)}` } },
     ]);
     expect((await pool.query(`SELECT count(*)::int AS n FROM bts_issue_case WHERE issue_key = 'DM-9' AND project_id = $1 AND closed_at IS NULL`, [프로젝트])).rows[0]).toEqual({ n: 0 });
+  });
+
+  it('같은 작성에서 반영된 같은 프로시저의 줄은 실행 하나로 같이 걸고, 끝 판정 전에 이슈를 읽어 사람이 옮긴 이슈의 줄만 놓는다', async () => {
+    for (const [k, tcId] of ['XQR-FN-031', 'XQR-FN-032', 'XQR-FN-033'].entries()) {
+      await pool.query(
+        `INSERT INTO test_case (tc_id, name, platforms, precondition, file_path, param_schema, expected_schema, proc_id, proc_seq, proc_name)
+         VALUES ($1, $1, '["desktop"]', '[]', 'xqr/XQR-TP-001.spec.ts', '{"type":"object","properties":{}}', '{"type":"object","properties":{}}', 'XQR-TP-001', $2, '주문')`,
+        [tcId, k + 1],
+      );
+    }
+    await pool.query(
+      `INSERT INTO test_case (tc_id, name, platforms, precondition, file_path, param_schema, expected_schema)
+       VALUES ('XQR-FN-034', 'XQR-FN-034', '["desktop"]', '[]', 'xqr/b.spec.ts', '{"type":"object","properties":{}}', '{"type":"object","properties":{}}')`,
+    );
+    const 실패 = await 실행넣기([
+      { tcId: 'XQR-FN-031', platform: 'desktop', status: 'FAIL' },
+      { tcId: 'XQR-FN-032', platform: 'desktop', status: 'FAIL' },
+      { tcId: 'XQR-FN-033', platform: 'desktop', status: 'PASS' },
+      { tcId: 'XQR-FN-034', platform: 'desktop', status: 'FAIL' },
+    ]);
+    const 앞 = await 바퀴('DM-31', 'XQR-FN-031', 실패, { 반영: true });
+    const 같은작성 = async (key: string, tcId: string) => {
+      await pool.query(`INSERT INTO bts_issue_case (project_id, issue_key, service_id, tc_id, env, first_run) VALUES ($1, $2, $3, $4, 'qa', $5)`, [프로젝트, key, 서비스, tcId, 실패]);
+      return Number(
+        (
+          await pool.query<{ id: string }>(
+            `INSERT INTO bts_test_fix (project_id, issue_key, service_id, tc_id, env, failed_run, moved_by_id, request_id, pr_url, state)
+             SELECT project_id, $2, service_id, $3, env, failed_run, moved_by_id, request_id, pr_url, 'WAIT_MERGE' FROM bts_test_fix WHERE id = $1 RETURNING id`,
+            [앞, key, tcId],
+          )
+        ).rows[0]!.id,
+      );
+    };
+    const 뒤 = await 같은작성('DM-32', 'XQR-FN-032');
+    const 따로 = await 같은작성('DM-34', 'XQR-FN-034');
+
+    await 다시실행걸기(뒤, 답());
+    const 다시 = (await 줄(뒤)).rerun_id;
+    expect(다시).not.toBeNull();
+    expect(await 줄(앞)).toMatchObject({ state: 'RERUNNING', rerun_id: 다시 });
+    expect(await 줄(따로)).toMatchObject({ state: 'WAIT_MERGE', rerun_id: null });
+    expect((await pool.query('SELECT origin, rerun_of, triggered_by_name FROM test_run WHERE run_id = $1', [다시])).rows[0]).toEqual({
+      origin: 'SINGLE',
+      rerun_of: String(실패),
+      triggered_by_name: 'Issue Bunker DM-31 외 1건',
+    });
+    expect((await pool.query('SELECT tc_id FROM run_item WHERE run_id = $1 ORDER BY tc_id', [다시])).rows.map((r) => r.tc_id)).toEqual(['XQR-FN-031', 'XQR-FN-032', 'XQR-FN-033']);
+    await 다시실행걸기(앞, 답());
+    await 다시실행걸기(따로, 답());
+    const 따로실행 = (await 줄(따로)).rerun_id;
+    expect(따로실행).not.toBeNull();
+    expect(따로실행).not.toBe(다시);
+    expect((await pool.query('SELECT triggered_by_name FROM test_run WHERE run_id = $1', [따로실행])).rows[0]).toEqual({ triggered_by_name: 'Issue Bunker DM-34' });
+    expect((await pool.query('SELECT count(*)::int AS n FROM test_run WHERE rerun_of = $1', [실패])).rows[0]).toEqual({ n: 2 });
+
+    await pool.query(`UPDATE run_item SET status = CASE WHEN tc_id = 'XQR-FN-033' THEN 'FAIL' ELSE 'PASS' END, finished_at = now() WHERE run_id = $1`, [다시]);
+    await pool.query(`UPDATE test_run SET status = 'FINISHED' WHERE run_id = $1`, [다시]);
+    const 옮긴답: 부르기함수 = async (자리, method, 경로) => (경로.includes('DM-32') ? 답('qa_review') : 답())(자리, method, 경로);
+    await 테스트수정실행뒤(Number(다시), 옮긴답);
+    expect((await 줄(앞)).state).toBe('PASSED');
+    expect(await 보낼것('DM-31')).toEqual([
+      {
+        kind: 'TRANSITION',
+        payload: {
+          toStatusKey: 'closed',
+          resolutionId: 'r-test',
+          comment: `PC 에서 통과했어요 · RUN ${String(실패)}\n${공개}/#/runs/${String(실패)}\n같은 프로시저의 다른 테스트 1건은 통과하지 못했어요 — XQR-FN-033`,
+        },
+      },
+    ]);
+    expect(await 줄(뒤)).toMatchObject({ state: 'GAVE_UP', reason: '사람이 이슈를 옮겼어요' });
+    expect(await 보낼것('DM-32')).toEqual([]);
+  });
+
+  it('함께 차지한 줄의 실행 재료가 없어 되돌리면 같은 이슈의 다른 줄은 그만둬져 실행에 넣지 않는다', async () => {
+    for (const [k, tcId] of ['XQR-FN-041', 'XQR-FN-042', 'XQR-FN-043'].entries()) {
+      await pool.query(
+        `INSERT INTO test_case (tc_id, name, platforms, precondition, file_path, param_schema, expected_schema, proc_id, proc_seq, proc_name)
+         VALUES ($1, $1, '["desktop"]', '[]', 'xqr/XQR-TP-002.spec.ts', '{"type":"object","properties":{}}', '{"type":"object","properties":{}}', 'XQR-TP-002', $2, '결제')`,
+        [tcId, k + 1],
+      );
+    }
+    const 실패 = await 실행넣기([
+      { tcId: 'XQR-FN-041', platform: 'desktop', status: 'FAIL' },
+      { tcId: 'XQR-FN-042', platform: 'desktop', status: 'PASS' },
+      { tcId: 'XQR-FN-043', platform: 'desktop', status: 'FAIL' },
+    ]);
+    const 앞 = await 바퀴('DM-41', 'XQR-FN-041', 실패, { 반영: true });
+    const 같은작성 = async (key: string, tcId: string) =>
+      Number(
+        (
+          await pool.query<{ id: string }>(
+            `INSERT INTO bts_test_fix (project_id, issue_key, service_id, tc_id, env, failed_run, moved_by_id, request_id, pr_url, state)
+             SELECT project_id, $2, service_id, $3, env, failed_run, moved_by_id, request_id, pr_url, 'WAIT_MERGE' FROM bts_test_fix WHERE id = $1 RETURNING id`,
+            [앞, key, tcId],
+          )
+        ).rows[0]!.id,
+      );
+    const 재료없음 = await 같은작성('DM-41', 'XQR-FN-042');
+    const 다른이슈 = await 같은작성('DM-43', 'XQR-FN-043');
+    await pool.query(`INSERT INTO bts_issue_case (project_id, issue_key, service_id, tc_id, env, first_run) VALUES ($1, 'DM-43', $2, 'XQR-FN-043', 'qa', $3)`, [프로젝트, 서비스, 실패]);
+
+    await 다시실행걸기(앞, 답());
+    expect(await 줄(재료없음)).toMatchObject({ state: 'FAILED', reason: '처음 실패한 실행이 삭제돼 다시 실행하지 못했어요', rerun_id: null });
+    expect(await 줄(앞)).toMatchObject({ state: 'GAVE_UP', reason: '같은 이슈의 다른 테스트를 되돌렸어요', rerun_id: null });
+    const 다시 = (await 줄(다른이슈)).rerun_id;
+    expect((await 줄(다른이슈)).state).toBe('RERUNNING');
+    expect((await pool.query('SELECT triggered_by_name FROM test_run WHERE run_id = $1', [다시])).rows[0]).toEqual({ triggered_by_name: 'Issue Bunker DM-43' });
   });
 
   it('판정 전에 Issue Bunker 에 못 닿아 넘긴 줄은 점검이 다시 판정해 반영을 세운다 — 반영을 한 번 세운 사슬은 다시 판정하지 않는다', async () => {
