@@ -7,6 +7,7 @@ import ExcelJS from 'exceljs';
 import type { PrdItem } from '@platform/kit';
 
 import { 제어빼기 } from '../../../../scripts/authoring-docx.js';
+import { 바탕칠하기, 양식시트, 판정바탕, type 셀값 } from '../reporting/xlsxForm.js';
 import { 비밀번호가리기 } from './docx.js';
 import { 줄보류of, type 보류모양 } from './heldText.js';
 import type { 요구성능 } from './perf.js';
@@ -49,16 +50,15 @@ export async function 추적표만들기(자료: 추적표자료, 비밀번호�
   const wb = new ExcelJS.Workbook();
   wb.created = new Date(자료.generatedAt);
   wb.modified = wb.created;
-  const sheet = wb.addWorksheet('요구사항 추적표');
-  sheet.views = [{ state: 'frozen', ySplit: 1 }];
-  sheet.columns = 너비.map((width) => ({ width, style: { alignment: { wrapText: true, vertical: 'top' } } }));
-  sheet.addRow(머리);
+  const 행들: 셀값[][] = [];
+  const 칠할것: [number, number, string][] = [];
 
   for (const x of 자료.items) {
     const 추적 = 추적하기(자료.cases[x.reqId] ?? [], 자료.결과);
     const 번호들 = [...추적.기능, ...추적.UI];
     const 덮나 = 번호들.length > 0;
-    const 줄 = sheet.addRow([
+    const 줄 = 행들.length;
+    행들.push([
       x.reqId,
       가림(x.feature),
       가림(x.text),
@@ -75,11 +75,17 @@ export async function 추적표만들기(자료: 추적표자료, 비밀번호�
       성능글(자료.perf?.[x.reqId]),
     ]);
     // 케이스가 전부 못 읽음이면 확인을 못 한 것이라 커버로 세지 않는다 — 케이스가 없는 줄과 같은 바탕을 칠한다 (요구판정 null)
-    const 미커버 = !덮나 || (추적.결과 !== null && 요구판정(추적.결과) === null);
-    if (미커버) {
-      for (let i = 1; i <= 머리.length; i += 1) 줄.getCell(i).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 안덮임바탕 } };
+    const 판정 = 추적.결과 === null || !덮나 ? null : 요구판정(추적.결과);
+    if (!덮나 || (추적.결과 !== null && 판정 === null)) {
+      for (let i = 0; i < 머리.length; i += 1) 칠할것.push([줄, i, 안덮임바탕]);
+    } else if (판정 === 'PASS' || 판정 === 'FAIL') {
+      // 마지막 결과 칸만 판정 색을 칠한다. 위 안덮임 바탕이 칠해지는 줄에서는 그쪽이 우선이다
+      칠할것.push([줄, 머리.indexOf('마지막 결과'), 판정바탕[판정]]);
     }
   }
+
+  const sheet = 양식시트(wb, '요구사항 추적표', 머리, 너비, 행들);
+  for (const [줄, 열, argb] of 칠할것) 바탕칠하기(sheet, 줄, 열, argb);
 
   return Buffer.from(await wb.xlsx.writeBuffer());
 }

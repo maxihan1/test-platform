@@ -199,8 +199,8 @@ describe.skipIf(연결 === undefined)('표준 기획서 API', () => {
       expect(r.headers['content-disposition']).toMatch(/^attachment; filename="XPR-RTM-v1-\d{4}-\d{2}-\d{2}\.xlsx"$/);
       const wb = new ExcelJS.Workbook();
       await wb.xlsx.load(new Uint8Array(r.rawPayload).buffer);
-      const 줄 = (n: number) => (wb.getWorksheet('요구사항 추적표')!.getRow(n).values as unknown[]).slice(1);
-      return [줄(2), 줄(3)];
+      const 줄 = (n: number) => (wb.getWorksheet('요구사항 추적표')!.getRow(n).values as unknown[]).slice(2);
+      return [줄(5), 줄(6)];
     };
     const [덮임, 안덮임] = await 읽기('read');
     expect(덮임).toEqual(['XPR-REQ-001', '장바구니', '20개까지 담는다', '확정', 2, 'XPR-FN-001\nXPR-FN-002', 1, 1, 0, 0, 0, '경계값 분석 2', 'Pass 0 · Fail 1 · Not tested 1']);
