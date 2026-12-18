@@ -182,7 +182,7 @@ export async function 이름빌드번호(서비스: number, env: string, 이름:
   return r.rows[0] === undefined ? undefined : Number(r.rows[0].id);
 }
 
-/** [측정] 기록 한 줄 — 진행 중이면 stage 가 지금 단계다. 혼자(1P) 클리어 · 실제 플레이 수는 끝난 원래 측정만 센다(시뮬레이션 전 버전은 null) */
+/** [측정] 기록 한 줄 — 진행 중이면 stage 가 지금 단계다. 혼자(1P) 클리어 · 인원별 실제 플레이는 끝난 원래 측정만 센다(1P 클리어는 시뮬레이션 전 버전이면 null, 인원별은 빈 목록) */
 export interface 측정줄 {
   id: number;
   status: string;
@@ -200,7 +200,7 @@ export interface 측정줄 {
   /** 이어서 측정할 수 있나 — 실패 · 중단 뒤 7일 안이고 아직 안 이어받음(store.ts 이어받기되나 · #16824) */
   canResume: boolean;
   cleared1P: number | null;
-  /** 인원마다 리포트 칸 수와 그중 실제로 플레이한(clear · fail) 칸 수. 덧붙인 리포트가 없으면 빈 목록이다 */
+  /** 인원마다 지금 리포트(덧붙인 것이 없으면 원래 리포트)의 칸 수와 그중 실제로 플레이한(clear · fail) 칸 수. sim 이 없는 리포트 · 끝난 원래 측정이 아닌 줄은 빈 목록이다 */
   playedByPlayers: { players: number; played: number; cells: number }[];
 }
 
