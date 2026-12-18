@@ -7,12 +7,19 @@ import { UNREAD } from '@platform/kit/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { type 확인글 } from './authoring-fail-step.js';
-import { type Fail판, Fail이유, Fail찾기, 가이드접두사, 같이찾기, 다시볼이유, 이유말, 준비명령꼴, 지금까지Fail말 } from './authoring-fail-why.js';
+import { type Fail판, Fail이유, Fail찾기, 가이드접두사, 같이찾기, 다시볼이유, 연결이유들, 이유말, 준비명령꼴, 지금까지Fail말 } from './authoring-fail-why.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import { 폰실행 } from './authoring-run3-game.js';
 
 const f = (오류: string, 확인?: 확인글): Fail판 => ({ 오류, 재료: 확인 === undefined ? {} : { 확인: { status: 'FAIL', ...확인 } } });
 const 검증 = (문장: string, expected: unknown, actual: unknown, 덧: 확인글 = {}): Fail판 => f(`검증 실패: ${문장}`, { statement: 문장, expected, actual, ...덧 });
+
+describe('연결이유들 — 서로 다른 케이스 셋이 같은 이유면 중단하는 이유', () => {
+  it('이유 표에 있는 이름이고 수정 없이 한 번 다시 보는 이유다', () => {
+    expect(연결이유들.size).toBe(2);
+    for (const 이유 of 연결이유들) expect(다시볼이유('앱', 이유) || 다시볼이유('게임', 이유)).toBe(true);
+  });
+});
 
 describe('Fail이유 — 앱', () => {
   it.each<[string, Fail판]>([

@@ -93,6 +93,18 @@ describe('같은오류안내', () => {
     말.mockRestore();
   });
 
+  it('같은 첫 오류 묶음이 없어도 이유가 연결이 끊김인 서로 다른 케이스 셋이면 안내를 찍고 true 다. 가른 빨강은 뺀다', () => {
+    const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const 끊김 = (이름: string, 오류: string) => [이름, { 상태: '빨강', 오류 }] as const;
+    const 빨강 = [끊김('a', 'socket hang up'), 끊김('b', 'connect ECONNREFUSED 10.0.0.5:8080'), 끊김('c', 'WebDriverError: session deleted')];
+    const 이유 = () => '연결이 끊김';
+    expect(같은오류안내(빨강, [], [], new Set(), '앱')).toBe(false);
+    expect(같은오류안내(빨강, [], [], new Set(), '앱', undefined, 이유)).toBe(true);
+    expect(String(말.mock.calls.at(-1)?.[0])).toContain('같은 이유(연결이 끊김)로 Fail');
+    expect(같은오류안내(빨강, [], [표시('c', null)], new Set(), '앱', undefined, 이유)).toBe(false);
+    말.mockRestore();
+  });
+
   it('묶음의 케이스마다 오류가 난 자리를 물어 안내에 싣는다. 한 케이스라도 모르면 함수 이름은 적지 않는다', () => {
     const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});
     const 못올림 = (이름: string) => [이름, { 상태: '빨강', 오류: '줄을 영역 안으로 못 올렸다' }] as const;

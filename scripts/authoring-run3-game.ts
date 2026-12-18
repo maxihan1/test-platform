@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 
 import { 다름읽기, 다름파일, 맞대기다름적기 } from './authoring-app-differs.js';
 import { 사라진문구말 } from './authoring-vanishing.js';
-import { Fail찾기, 가이드접두사, 같이말, 같이찾기, 다시볼판, 이유말, 준비명령꼴 } from './authoring-fail-why.js';
+import { Fail이유, Fail찾기, 가이드접두사, 같이말, 같이찾기, 다시볼판, 이유말, 준비명령꼴 } from './authoring-fail-why.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 닿은판정, 디바이스나누기 } from './authoring-device-runs.js';
 import { 보류글들 } from './authoring-held-apply.js';
@@ -231,7 +231,11 @@ function 폰결과(c: 폰계획됨 & 돈묶음 & { 고장: boolean }): number {
   const 장면말 = 갈래 === '게임' ? 못읽음장면말([...빨강, ...폰차이, ...계정차이].map(([f, p]): [string, string | null] => [f, '오류' in p ? p.오류 : null]), env[게임자료환경]) : null;
   if (장면말 !== null) console.log(장면말);
   // 같은 첫 오류면 케이스마다 고쳐 봐야 같은 오류다. 위 빨강 · 막힘 · 멈춘 케이스 출력을 다 찍은 뒤 같이 쓰는 함수나 서버부터 보게 끝낸다
-  if (같은오류안내(빨강, [...멈춘뒤, ...최종멈춘], 다름뒤, 멈춤뒤, 갈래, (이름) => Fail(이름, 수정뒤)?.재료?.자리)) return 1;
+  const 이유 = (이름: string) => {
+    const f = Fail(이름, 수정뒤);
+    return f === undefined ? undefined : Fail이유(갈래, f, 명령);
+  };
+  if (같은오류안내(빨강, [...멈춘뒤, ...최종멈춘], 다름뒤, 멈춤뒤, 갈래, (이름) => Fail(이름, 수정뒤)?.재료?.자리, 이유)) return 1;
   if (남은 > 0) {
     // 고르기는 파일(프로시저) 단위라 남은 수도 그 단위다
     console.log(`남은 것 ${남은}${프로시저수 > 0 ? '개 파일' : '건'}(다시 보기 포함) — 같은 명령을 다시 부른다(도는 동안 잡기는 명령이 늘린다). 폰 연결이 끊긴 것 같으면 로그를 본다: ${로그들.join(' · ') || '이번에 안 돌림'}`);
