@@ -62,7 +62,7 @@ import { 게임가린뒤받기 } from './authoring-run-game.js';
 import { 미션줄 } from './authoring-missions.js';
 import { type 띄운결과, type 탐색단계, 병합팝업행, 세션띄우기, 탐색끝줄, 탐색하나, 팝업싣는손 } from './authoring-explore.js';
 import { 못뜬것은끊김, 학습값, 학습번호들, 학습하기 } from './authoring-learn.js';
-import { 도우미가져오기, 도우미남기기 } from './authoring-learn-helpers.js';
+import { 도우미가져오기, 도우미남기기, 도우미넘기기, 도우미잇기 } from './authoring-learn-helpers.js';
 import { 번호달기, 학습끝줄 } from './authoring-learn-io.js';
 import { 지금빌드, 화면만못옮김 } from './authoring-learn-prd.js';
 import { 게임파일가져오기, 게임파일남기기, 남긴빌드 } from './authoring-game-carry.js';
@@ -79,7 +79,7 @@ import { 다름가림, 다름넘기기, 다름사진보내기, 다름쓰는작�
 import { 근거기록자리, 근거넘기기, 근거이어받기알림, 이번근거들 } from './authoring-held-carry.js';
 import { 새로쓰기, 원장과남은번호 } from './authoring-ledger-io.js';
 import { 다시쓸읽기, 준비다시읽기 } from './authoring-continue.js';
-import { 기준글묶기, 기준글이름, 기준목록이름 } from './authoring-base-list.js';
+import { 기준글묶기, 기준글이름, 기준목록이름, 기준에더하기 } from './authoring-base-list.js';
 import { 고친테스트파일들, 고치기전후 } from './authoring-fix-measure.js';
 import { API떼기, API반영줄, API원장항목, API점검, API환경, 판파일쓰기 } from './authoring-api.js';
 import { 화면지도준비 } from './authoring-covered.js';
@@ -338,9 +338,15 @@ async function 사본에서(
   // 앞 작성이 디바이스에서 해 보고 정한 보류의 기록은 빌드와 그 요구사항의 기획서 문장이 그대로면 받아 와서 근거로 쓴다. 끝날 때(중지 포함) 이번 보류 근거를 다음 작성에 넘긴다 (작성-결정.md "보류 근거 이어받기")
   const 근거 = 다름폰 && 영역싣나(것) ? 근거이어받기알림(것.id, { 바탕: 판.게임바탕, 접두사: 서비스, 트리: 자리.트리, 자료: 자리.자료, 기록자리: 근거기록자리(설정.게임 === true), 빌드: 빌드열쇠(앱화면?.탐색?.app ?? ''), 문장 }, 자식) : undefined;
   if (근거 !== undefined) 넘기기.push(() => 근거넘기기(근거, () => ({ 이번: 이번근거들(자리.자료, 설정.게임 === true), 비밀: 비밀번호들(만든계정가리기(것, 만든계정읽기(자리.자료))) })));
+  // 앞 작성이 만든 도우미를 잇는다. 게임은 배우기 앞에서만 가져와 배우기를 건너뛰면 못 받았고, 앱 · 웹 · API 는 잇는 곳이 없었다. 이어받은 폴더는 트리가 앞 세션 것이라 안 가져온다(AI 가 지운 도우미가 되살아난다)
+  // 가져온 것은 기준 목록에 같이 적어 수정하지 않으면 이번 작성이 쓴 파일로 세지 않는다. 끝날 때(중지 포함) 트리의 도우미를 다시 남긴다 (작성-운영.md "도우미는 어느 작성이든 앞 작성 것을 받는다")
+  const 도우미 = { 바탕: 판.게임바탕, 접두사: 서비스, 트리: 자리.트리, 폴더: 케이스자리 };
+  const 도우미잇나 = !펀QA && 탐색하나(것, true);
+  const 가져온도우미 = 도우미잇나 && 방.이어하기 === undefined ? 도우미잇기(것.id, 도우미, 자식) : [];
+  if (도우미잇나 && 가져온도우미 !== null) 넘기기.push(() => 도우미넘기기(도우미, 비밀번호들(것)));
   // 자식은 bare git 을 못 읽는다 — 돌려 보기 · 빠른 검사 명령이 기준과의 차이를 셀 수 있게 기준 SHA 의 tests 목록을 둔다 (§3.6 「돌려 보기 명령」)
   const 기준목록 = 깃(['ls-tree', '-r', '-z', 기준, '--', 'tests']);
-  if (!기준목록.ok || !새로쓰기(join(자리.자료, 기준목록이름), 기준목록.낸것)) return void (await 손.끝내기({ status: 'FAILED', error: `기준 tests 목록을 자료 폴더에 못 썼다${기준목록.ok ? '' : ` — ${기준목록.까닭}`}` }));
+  if (!기준목록.ok || !새로쓰기(join(자리.자료, 기준목록이름), 기준에더하기(기준목록.낸것, 자리.트리, (가져온도우미 ?? []).map((n) => `tests/${케이스자리}/helpers/${n}`)))) return void (await 손.끝내기({ status: 'FAILED', error: `기준 tests 목록을 자료 폴더에 못 썼다${기준목록.ok ? '' : ` — ${기준목록.까닭}`}` }));
   // 빠른 검사가 기준 글(키 목록 막음 · 옛 문구 빼기)을 읽게 케이스 폴더의 기준 글도 둔다. 못 두면 그 검사만 경고로 내려가고 작성은 간다(검사 경고 머리에 이유가 실린다)
   const 기준글 = 기준글묶기(기준목록.낸것, 케이스자리, (입력) => 친다('git', ['cat-file', '--batch'], 자리.트리, 입력, 120_000, { env: 사본환경(자리) }));
   if ('까닭' in 기준글 || !새로쓰기(join(자리.자료, 기준글이름), JSON.stringify(기준글))) console.error(`[작성] ${것.id}번 — 기준 글을 자료 폴더에 못 썼다(작성은 간다)${'까닭' in 기준글 ? `: ${기준글.까닭}` : ''}`);
@@ -488,7 +494,6 @@ async function 사본에서(
     const 그만두나 = () => 박동.멈추라했다() || 멈춤.까닭 !== null;
     const 놓기 = () => 잡은폰놓기(자리.트리, 화면, 것.id, fetch, Date.now(), 자리.자료);
     // 앞 작성이 배운 판 함수를 잇는다 — 다시 작성은 새 트리라 처음부터 다시 썼다 (2026-11-25 사용자). 못 이어도 배운다
-    const 도우미 = { 바탕: 판.게임바탕, 접두사: 서비스, 트리: 자리.트리, 폴더: 케이스자리 };
     const 이어쓰기 = (일: () => string[], 말: string) => {
       try {
         const 들 = 일();

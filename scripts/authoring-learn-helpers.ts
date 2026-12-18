@@ -89,3 +89,25 @@ export function 도우미가져오기(o: 도우미자리, 자식: { uid: number;
   }
   return 가져온;
 }
+
+/** 작성 에이전트가 자식을 띄우기 전에 부른다. 못 가져오면 null 이고 끝에 남기지도 않는다(트리에 없는 이름을 저장 자리에서 지우게 된다). 작성은 간다 */
+export function 도우미잇기(번호: number, o: 도우미자리, 자식: { uid: number; gid: number } | null): string[] | null {
+  try {
+    const 들 = 도우미가져오기(o, 자식);
+    if (들.length > 0) console.error(`[작성] ${String(번호)}번 — 앞 작성이 만든 도우미를 가져왔다 — ${들.join(' · ')}`);
+    return 들;
+  } catch (e) {
+    console.error(`[작성] ${String(번호)}번 — 앞 작성의 도우미를 못 가져왔다(작성은 간다): ${e instanceof Error ? e.message : String(e)}`);
+    return null;
+  }
+}
+
+/** 끝낼 때(중지 포함) 자식을 거둔 뒤 트리의 도우미를 남긴다. finally 에서 부르므로 던지지 않는다 */
+export function 도우미넘기기(o: 도우미자리, 비밀: readonly string[]): void {
+  try {
+    const 들 = 도우미남기기(o, 비밀);
+    if (들.length > 0) console.error(`[작성] 다음 작성에 도우미 ${String(들.length)}건을 남긴다`);
+  } catch (e) {
+    console.error(`[작성] 도우미를 다음 작성에 못 남겼다: ${e instanceof Error ? e.message : String(e)}`);
+  }
+}

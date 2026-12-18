@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { 기준목록이름, 바뀐것 } from './authoring-base-list.js';
+import { 기준목록이름, 기준에더하기, 바뀐것 } from './authoring-base-list.js';
 
 let 뿌리 = '';
 beforeEach(() => {
@@ -45,5 +45,17 @@ describe('바뀐것 — 에이전트가 둔 기준 tests 목록과 견준다', (
 
   it('기준 목록을 못 읽으면 까닭을 낸다 — 바뀐 것이 없다고 넘어가지 않게', () => {
     expect(바뀐것(뿌리, join(뿌리, 기준목록이름))).toHaveProperty('까닭');
+  });
+
+  it('앞 작성에서 가져와 기준 목록에 더한 파일은 수정하지 않으면 바뀐 파일이 아니고, 수정하면 바뀐 파일이다', () => {
+    mkdirSync(join(뿌리, 'tests', 'shop', 'helpers'), { recursive: true });
+    writeFileSync(join(뿌리, 'tests', 'shop', 'helpers', 'login.helper.ts'), 'export const a = 1;\n');
+    writeFileSync(join(뿌리, 'tests', 'shop', 'helpers', 'cart.helper.ts'), 'export const b = 1;\n');
+    writeFileSync(join(뿌리, 'tests', 'shop', '새것.spec.ts'), 'n');
+    const 목록 = join(뿌리, 기준목록이름);
+    writeFileSync(목록, 기준에더하기('', 뿌리, ['tests/shop/helpers/login.helper.ts', 'tests/shop/helpers/cart.helper.ts']));
+    expect(바뀐것(뿌리, 목록)).toEqual(['tests/shop/새것.spec.ts']);
+    writeFileSync(join(뿌리, 'tests', 'shop', 'helpers', 'cart.helper.ts'), 'export const b = 2;\n');
+    expect(바뀐것(뿌리, 목록)).toEqual(['tests/shop/helpers/cart.helper.ts', 'tests/shop/새것.spec.ts']);
   });
 });
