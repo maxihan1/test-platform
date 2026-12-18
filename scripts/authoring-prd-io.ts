@@ -13,6 +13,7 @@ import { 거절글, 부른다 } from './authoring-io.js';
 import { type 원장, type 원장항목, 번호바꾸기 } from './authoring-ledger.js';
 import type { 기준결정 } from './authoring-ledger-check.js';
 import { type 기준표, 기준결정만들기, 옛표줄들, 표번호바꾸기 } from './authoring-ledger-io.js';
+import { 앱문구읽기, 빈칸목록읽기, 빈칸알림줄들 } from './authoring-prd-blanks.js';
 import { 제목밖묶음 } from './authoring-prd-feature.js';
 import { 설계잃음사유 } from './authoring-prd-numbers.js';
 import { type 옮긴것, 대조줄들, 보낼항목, 비밀번호꼴가리기, 새번호맞추기, 옛번호지도, 옮긴것읽기, 옮기기대조, 판줄들, 판합치기, 표준원장 } from './authoring-prd.js';
@@ -230,7 +231,8 @@ export async function 옮기기올리기(
     const 원장값 = 표준원장(항목들, api, 게임);
     const 사람것 = Array.isArray(받음.keptByPerson) ? 받음.keptByPerson.filter((v): v is string => typeof v === 'string') : [];
     return {
-      줄: [...판줄들(받음.version, 옮긴, 합친, 사람것), ...대조, ...(기준 === null ? [] : 옛표줄들(자리.트리, 서비스, 폴더, 기준.표글))],
+      // 빈칸 알림은 저장된 버전으로 — 서버가 빈칸만 채운 문장으로 변경한 사람 항목은 빠지고 남은 것만 보인다 (도메인/작성-기획서 §3.6 "빈칸 문장")
+      줄: [...판줄들(받음.version, 옮긴, 합친, 사람것), ...대조, ...빈칸알림줄들(빈칸목록읽기(자리.자료), 저장.items, 앱문구읽기(자리.자료)), ...(기준 === null ? [] : 옛표줄들(자리.트리, 서비스, 폴더, 기준.표글))],
       원장: 원장값,
       기준: 기준결정만들기(기준 === null ? null : { ...기준, 접두사: 서비스 }, '없음' in 원장값 ? [] : 원장값.항목, 옛번호지도(항목들)),
     };

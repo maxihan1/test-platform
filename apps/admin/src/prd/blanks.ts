@@ -39,7 +39,8 @@ export function 빈칸자국들(글: string): 빈칸자국[] {
 }
 
 const 띄어쓰기빼기 = (글: string) => 글.replace(/\s+/g, '');
-const 글자그대로 = (글: string) => 글.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** 정규식에 글자 그대로 넣는다 */
+export const 글자그대로 = (글: string) => 글.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * 새 글이 옛 글의 빈칸 자리만 채웠나 — 자국 자리에서 자른 조각이 새 글에 차례대로 그대로 있고(띄어쓰기는 안 본다),
@@ -51,4 +52,13 @@ export function 빈칸채움(옛글: string, 새글: string): boolean {
   const 조각 = [...자국.map((x, i) => 옛글.slice(i === 0 ? 0 : 자국[i - 1]!.끝, x.시작)), 옛글.slice(자국.at(-1)!.끝)].map(띄어쓰기빼기);
   const 맞음 = new RegExp(`^${조각.map(글자그대로).join('(.*?)')}$`, 's').exec(띄어쓰기빼기(새글));
   return 맞음 !== null && 맞음.slice(1).some((x) => x !== '');
+}
+
+/** 빈칸이 든 따옴표마다 빈칸 자리에서 자른 조각. 작성 에이전트가 빌드 문구 표에서 빈칸에 들어갈 후보를 찾는다. 빈 따옴표는 남은 조각이 없어 뺀다 */
+export function 따옴표조각들(글: string): string[][] {
+  return [...글.matchAll(따옴표쌍)].flatMap((m) => {
+    const 안 = m[1] ?? m[2] ?? m[3] ?? m[4] ?? '';
+    const 조각 = 안.split(/^\s+|\s+$|(?<=\S)[ \u00a0]{2,}(?=\S)/);
+    return 안.trim() === '' || 조각.length < 2 ? [] : [조각];
+  });
 }

@@ -179,19 +179,10 @@ function 주문서자리(관계: string): string {
   return (대상 ?? 'word/document.xml').replace(/^\//, '');
 }
 
-export async function 메모달기(
-  바이트: Uint8Array,
-  메모들: { anchor: string | null; 글: string }[],
-  날짜: string,
-  /** 가릴 비밀번호 전부(`비밀번호들` — 긴 것부터). 역할 계정 비밀번호도 기획서에 적혀 있을 수 있다 */
-  비밀: readonly string[] = [],
-): Promise<{ 바이트: Uint8Array; 찾음: boolean[]; 글들: string[] } | { 사유: string }> {
-  let zip: JSZip;
-  try {
-    zip = await JSZip.loadAsync(바이트);
-  } catch {
-    return { 사유: '워드 파일을 열지 못했다' };
-  }
+/** 워드 파일을 연다. 풀리는 바이트 합계가 상한을 넘으면 사유다 — 메모 달기와 빈칸 목록(문단글들)이 같은 손을 쓴다 */
+async function 열기(바이트: Uint8Array): Promise<JSZip | { 사유: string }> {
+  const zip = await JSZip.loadAsync(바이트).catch(() => null);
+  if (zip === null) return { 사유: '워드 파일을 열지 못했다' };
   let 합계 = 0;
   for (const f of Object.values(zip.files)) {
     if (f.dir) continue;
@@ -199,6 +190,27 @@ export async function 메모달기(
     if (n === null) return { 사유: '워드 파일을 풀면 너무 크다' };
     합계 += n;
   }
+  return zip;
+}
+
+/** 본문 맨 바깥 문단 글. 빈칸 목록(authoring-prd-blanks)이 겹 공백을 보려고 쓴다 — pandoc 글자본은 겹 공백을 한 칸으로 접는다 */
+export async function 문단글들(바이트: Uint8Array): Promise<string[] | { 사유: string }> {
+  const zip = await 열기(바이트);
+  if ('사유' in zip) return zip;
+  const 읽기 = async (p: string) => { const f = zip.file(p); return f === null || (await 푼크기(f, 파트상한)) === null ? null : f.async('string'); };
+  const 원문 = await 읽기(주문서자리((await 읽기('_rels/.rels')) ?? ''));
+  return 원문 === null ? { 사유: '워드 본문을 못 읽었다' } : 문단들(원문).map((p) => p.글);
+}
+
+export async function 메모달기(
+  바이트: Uint8Array,
+  메모들: { anchor: string | null; 글: string }[],
+  날짜: string,
+  /** 가릴 비밀번호 전부(`비밀번호들` — 긴 것부터). 역할 계정 비밀번호도 기획서에 적혀 있을 수 있다 */
+  비밀: readonly string[] = [],
+): Promise<{ 바이트: Uint8Array; 찾음: boolean[]; 글들: string[] } | { 사유: string }> {
+  const zip = await 열기(바이트);
+  if ('사유' in zip) return zip;
   // 기획서에 적힌 테스트 계정 비밀번호는 문단을 찾기 전에 가린다 — 자식이 가린 글자본에서 베낀 문장과 맞아야 한다 (§3.6 「★ 역방향」)
   if (비밀.length > 0) {
     for (const [자리, f] of Object.entries(zip.files)) {
