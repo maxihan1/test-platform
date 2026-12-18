@@ -16,7 +16,7 @@ import { type 돌려보기결과, 돌려보기읽기, 케이스목록읽기 } fr
 export interface 묶음판정 {
   /** result.testFix.files — 수정을 시도한 케이스(FLAKY · NOT_FOUND 밖)가 든 파일마다 한 줄. 그런 케이스가 없는 파일은 cases 로만 싣는다 */
   files: 파일끝[];
-  /** result.testFix.cases — 맡은 케이스마다. 제외한 파일의 케이스는 NOT_FOUND 이고 note 가 제외 까닭이다 */
+  /** result.testFix.cases — 맡은 케이스마다. 제외한 파일의 케이스는 NOT_FOUND 다. note 는 Issue Bunker 묶음이면 자식이 해 본 것이고, 그 밖의 묶음은 제외 까닭 글이다 */
   cases: 케이스끝[];
   /** PR 에 든 케이스 — 다시 돌린 횟수를 이것만 센다 */
   든케이스: string[];
