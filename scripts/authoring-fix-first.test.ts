@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { type 정식실행Fail, 글지문, 먼저실행이유, 먼저실행할케이스, 수정전정하기, 정식실행Fail읽기 } from './authoring-fix-first.js';
+import { type 정식실행Fail, 고장생략문장, 글지문, 먼저실행이유, 먼저실행할케이스, 수정전정하기, 정식실행Fail읽기 } from './authoring-fix-first.js';
 import { type 테스트고침요청, 실패자료자리, 실패trace자리 } from './authoring-test-fix-request.js';
 
 const 기준 = "test('MDA-1', () => {});\n";
@@ -68,6 +68,22 @@ describe('먼저실행이유', () => {
   });
 });
 
+const 확인글 = "test('MDA-1', async () => { await verify('이름', 값, 'a'); });\n";
+
+describe('고장생략문장', () => {
+  const 읽음 = (더: Partial<정식실행Fail> = {}) => ({ 자료: 자료({ caseSha256: 글지문(확인글), ...더 }) });
+
+  it('정식 실행에서 먼저 Fail 한 확인 문장이 시작 상태 확인이 아니고, 그 파일이 기준 파일과 같고, 기준에 그 문장의 verify 부르기가 있을 때만 그 문장이다', () => {
+    expect(고장생략문장(읽음(), 확인글)).toBe('이름');
+    expect(고장생략문장(읽음({ assertion: { statement: '이름', expected: 'a', actual: 'b', blocker: true } }), 확인글)).toBeNull();
+    expect(고장생략문장(읽음({ assertion: null }), 확인글)).toBeNull();
+    expect(고장생략문장(읽음({ caseSha256: 글지문(기준) }), 확인글)).toBeNull();
+    expect(고장생략문장(읽음({ assertion: { statement: '다른 문장', expected: 'a', actual: 'b' } }), 확인글)).toBeNull();
+    expect(고장생략문장(읽음(), null)).toBeNull();
+    expect(고장생략문장({ 없음: '정식 실행 Fail 자료가 없음' }, 확인글)).toBeNull();
+  });
+});
+
 const 케이스선언 = (이름: string, tcId: string) => `const ${이름} = defineCase({ tcId: '${tcId}', name: '${이름}', platforms: ['android'], precondition: [], params: null, expected: null });`;
 const 프로시저글 = `import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 ${케이스선언('가', 'MDA-1')}
@@ -109,10 +125,17 @@ describe('수정전정하기 · 먼저실행할케이스', () => {
     expect(정함.cases.map((x) => [x.tcId, x.먼저, x.뒤막힘])).toEqual([['MDA-1', null, ['MDA-2', 'MDA-3']], ['MDA-2', null, undefined]]);
   });
 
-  it('앱이 아니거나 Issue Bunker 묶음이 아니면 그대로 두고 맡은 케이스를 모두 실행한다', () => {
+  it('Issue Bunker 묶음은 네 종류 모두 고장 내 보기를 생략해도 되는 확인 문장을 싣는다. 수정 전 실행 여부는 앱만 정한다', () => {
+    const 폴더 = 새폴더();
+    자료쓰기(폴더, 7, 'MDA-1', JSON.stringify(자료({ caseSha256: 글지문(확인글) })));
+    expect(수정전정하기(묶음, 폴더, false, () => 확인글).cases.map((x) => [x.tcId, x.먼저, x.생략])).toEqual([['MDA-1', undefined, '이름'], ['MDA-2', undefined, undefined]]);
+    expect(수정전정하기(묶음, 폴더, true, () => 확인글).cases.map((x) => [x.tcId, x.먼저, x.생략])).toEqual([['MDA-1', null, '이름'], ['MDA-2', '정식 실행 Fail 자료가 없음', undefined]]);
+  });
+
+  it('앱이 아니면 맡은 케이스를 모두 실행하고, Issue Bunker 묶음이 아니면 그대로 둔다', () => {
     const 폴더 = 새폴더();
     자료쓰기(폴더, 7, 'MDA-1', JSON.stringify(자료()));
-    expect(수정전정하기(묶음, 폴더, false, () => 기준)).toBe(묶음);
+    expect(수정전정하기(묶음, 폴더, false, () => 기준)).toEqual(묶음);
     const 남은Fail: 테스트고침요청 = { held: true, cases: [{ tcId: 'MDA-1', env: '', reason: '보류' }], note: '' };
     expect(수정전정하기(남은Fail, 폴더, true, () => 기준)).toBe(남은Fail);
     expect(먼저실행할케이스(묶음)).toEqual(['MDA-1', 'MDA-2']);

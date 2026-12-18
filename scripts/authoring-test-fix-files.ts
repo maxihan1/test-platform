@@ -104,7 +104,11 @@ export function 파일판정하기(o: {
   const 하나 = (path: string, cs: string[]): 파일끝 => {
     const 뺌 = (why: 파일끝['why']): 파일끝 => ({ path, tcIds: cs, outcome: 'DROPPED', why });
     if (딴파일) return 뺌('NOT_MEASURED');
-    if (cs.some((t) => (고장줄읽기(o.자식출력, t)?.고장 ?? (o.예산넘음 ? 0 : 1)) < 1)) return 뺌('BUDGET');
+    const 고장수 = (t: string): number => {
+      const 줄 = 고장줄읽기(o.자식출력, t);
+      return 줄 === undefined ? (o.예산넘음 ? 0 : 1) : '생략' in 줄 ? 1 : 줄.고장;
+    };
+    if (cs.some((t) => 고장수(t) < 1)) return 뺌('BUDGET');
     if (o.실행안됨?.(path) === true) return 뺌('BUDGET');
     if (cs.some((t) => 화면이맞음(t) && 요구없음(t))) return 뺌('NO_REQ');
     const 걸림 = 자동병합재기(
@@ -112,6 +116,7 @@ export function 파일판정하기(o: {
       o.자식출력,
       (o.바뀐 ?? []).filter((f) => f === path),
       o.고침.held === true,
+      new Map(o.고침.cases.flatMap((x) => (x.생략 === undefined ? [] : [[x.tcId, x.생략] as const]))),
     );
     const 까닭 = 뺄까닭(걸림);
     if (까닭 !== undefined) return 뺌(까닭);

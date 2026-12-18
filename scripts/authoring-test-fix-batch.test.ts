@@ -60,6 +60,16 @@ describe('묶음 testFix 읽기 · 프롬프트 · 제목', () => {
     expect(글).toMatch(/RUN8-MDA-FN-003\.fail\.json$/m);
   });
 
+  it('고장 내 보기를 생략해도 되는 케이스는 케이스 줄에 그 확인 문장을 싣고, 규칙 줄이 생략 줄 형식을 알린다', () => {
+    const 고침 = 테스트고침읽기(요청)!;
+    const 정함 = { ...고침, cases: 고침.cases.map((x, i) => (i === 0 ? { ...x, 생략: '합계가 맞다' } : x)) };
+    const 계획 = 반영계획만들기({ version: 3, items: [] }, { version: 3, items: [] }, '', 'MDA', undefined, false, 정함);
+    const 글 = 반영절({ 계획, 사본: '/자료/apply.json' }, [{ env: 'qa' }]).join('\n');
+    expect(글).toContain('RUN7-MDA-FN-001.fail.json · 고장 내 보기 생략 가능: 수정 전 Fail "합계가 맞다"');
+    expect(글).toMatch(/RUN7-MDA-FN-002\.fail\.json$/m);
+    expect(글).toContain('`테스트 고침 고장 내 보기: <tcId> · 생략 · 수정 전 Fail "<확인 문장>"`');
+  });
+
   it('PR 제목은 이슈가 여럿이면 첫 이슈 외 N건, 하나면 이슈 키와 tcId 다', () => {
     expect(PR제목(7, 'MDA', 요청.params)).toBe('[Test Commander] 테스트 수정 · MDA-101 외 1건');
     expect(PR제목(7, 'MDA', { testFix: { issues: [묶음.issues[0]], cases: 묶음.cases.slice(0, 2) } })).toBe('[Test Commander] 테스트 수정 · MDA-101 · MDA-FN-001, MDA-FN-002');
@@ -151,6 +161,7 @@ const 케이스글 = (tcId: string, o: { 기대?: string; 확인?: number } = {}
 const 고장 = (tcId: string, n = 1, m = 1) => `테스트 고침 고장 내 보기: ${tcId} · 고장 ${String(n)} · 그 자리 빨강 ${String(m)}`;
 const 끝 = (tcId: string, o: string, note = '') => `테스트 고침 끝: ${tcId} · ${o}${note === '' ? '' : ` · ${note}`}`;
 const 경로 = (t: string) => `tests/mda/${t}.spec.ts`;
+const 생략줄 = (tcId: string) => `테스트 고침 고장 내 보기: ${tcId} · 생략 · 수정 전 Fail "합계"`;
 
 describe('파일마다 판정', () => {
   const 고침 = 테스트고침읽기(요청)!;
@@ -212,6 +223,24 @@ describe('파일마다 판정', () => {
     const 자식출력 = [줄('MDA-FN-001', 0, 0), 줄('MDA-FN-002', 2, 1), 줄('MDA-FN-003', 1, 1)].join('\n');
     const 판정 = 파일판정하기({ 고침, 자식출력, 비밀: [], 예산넘음: false, 재기: 재기({}), 바뀐: [경로('MDA-FN-003')], 기획서변경: [] });
     expect(판정.files.map((f) => f.why)).toEqual(['BUDGET', 'MUTATION_MISSED', undefined]);
+  });
+
+  it('고장 내 보기를 생략한 케이스는 에이전트가 미리 적은 확인 문장의 verify 부르기가 그대로일 때만 PR 에 넣는다. 예산을 넘겨도 BUDGET 이 아니다', () => {
+    const 정함 = { ...고침, cases: 고침.cases.map((x) => (x.tcId === 'MDA-FN-003' ? x : { ...x, 생략: '합계' })) };
+    const 판정 = 파일판정하기({
+      고침: 정함,
+      자식출력: [생략줄('MDA-FN-001'), 생략줄('MDA-FN-002'), 생략줄('MDA-FN-003')].join('\n'),
+      비밀: [],
+      예산넘음: true,
+      재기: 재기({ 'MDA-FN-002': 케이스글('MDA-FN-002').replace("verify('합계', 합계,", "verify('합계', 총합,") }),
+      바뀐: [경로('MDA-FN-001'), 경로('MDA-FN-002'), 경로('MDA-FN-003')],
+      기획서변경: [],
+    });
+    expect(판정.files.map((f) => [f.tcIds[0], f.outcome, f.why])).toEqual([
+      ['MDA-FN-001', 'IN_PR', undefined],
+      ['MDA-FN-002', 'DROPPED', 'NOT_MEASURED'],
+      ['MDA-FN-003', 'DROPPED', 'NOT_MEASURED'],
+    ]);
   });
 
   it('맡은 케이스 파일 밖의 테스트 파일이 변경됐거나 변경 목록을 못 읽으면 모든 파일을 재지 못함으로 뺀다', () => {
@@ -442,6 +471,15 @@ describe('result.testFix · 되묻기 · 받아들임 · 공용 파일', () => {
     await 요약되받기(요청, 끝('MDA-FN-001', 'FLAKY'), 's1', false, 부름);
     expect(부름).toHaveBeenCalledOnce();
     expect((부름.mock.calls[0] as unknown as [unknown, string])[1]).toContain('MDA-FN-002 · MDA-FN-003');
+  });
+
+  it('생략 줄은 고장 내 보기 줄로 친다. 단계 밖에서 되물은 글의 고장 숫자 줄은 버리고 생략 줄은 남긴다', async () => {
+    const 안부름 = vi.fn(async () => '');
+    await 요약되받기(요청, [끝('MDA-FN-001', 'FIXED'), 생략줄('MDA-FN-001'), 끝('MDA-FN-002', 'FLAKY'), 끝('MDA-FN-003', 'FLAKY')].join('\n'), 's1', true, 안부름);
+    expect(안부름).not.toHaveBeenCalled();
+    const 답 = [끝('MDA-FN-002', 'FIXED'), 고장('MDA-FN-002'), 생략줄('MDA-FN-003')].join('\n');
+    const 부름 = vi.fn(async () => JSON.stringify({ type: 'result', result: 답 }));
+    expect(await 요약되받기(요청, 끝('MDA-FN-001', 'FLAKY'), 's1', false, 부름)).toBe([끝('MDA-FN-002', 'FIXED'), 생략줄('MDA-FN-003')].join('\n'));
   });
 
   it('받아들이는 기준은 PR 에서 뺀 케이스를 차수와 상관없이 세지 않는다', () => {
