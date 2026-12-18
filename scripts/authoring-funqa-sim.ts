@@ -6,8 +6,9 @@ import { join } from 'node:path';
 
 import { type 걷는거리, type 규칙, type 모델, type 여럿결과, type 캐릭터몫, type 캐릭터작전, 돌리기여럿, 모델규칙, 문턱격자, 문턱넣기, 캐릭터모델, 팀휴리스틱고르기, 휴리스틱고르기 } from '@platform/kit/gameplay';
 
-import { type 설계, type 선택, 모델만들기, 선택파일, 설계파일, 설계폴더, 읽기, 자료안 } from './authoring-funqa-design.js';
-import { type 몬테결과, type 손표본, 몬테실행, 손표본읽기 } from './authoring-funqa-mc.js';
+import { type 설계, type 선택, 남의스킬, 모델만들기, 선택파일, 설계파일, 설계폴더, 읽기, 자료안 } from './authoring-funqa-design.js';
+import { type 손표본, 몬테실행, 손표본읽기 } from './authoring-funqa-mc.js';
+import { type 맵결과, type 역할, type 작전, type 칸결과, type 팀결과, 배치, 역할들, 순위, 이웃다시찾기 } from './authoring-funqa-sim-team.js';
 import { 격자걷기 } from './authoring-game-sim-run.js';
 
 /** 판 수 · 걸음 수의 정본 — 12-08 CAT 시험(mc-best)과 같은 값. 몬테는 칸의 최선 작전을 도우미 실력 분포로 실행하는 회차 수다(결정 48 · 사람 싱크 도구와 같은 1000) */
@@ -15,38 +16,16 @@ import { 격자걷기 } from './authoring-game-sim-run.js';
 /** 팀휴리틀 · 팀휴리거름 — 2P 이상 1위 팀의 팀 휴리스틱(FQS-F3-02): 1P 순위 앞쪽 몇 틀 × 배치 다섯 가운데 앞쪽 몇 개를 휴리거름회수로 줄 세운다. 4P 한 번이 1P 의 2~4배라 1P 보다 적게 본다(2026-12-14 시작 질문) */
 /** 휴리스틱 거름 씨앗 = 몬테 씨앗 + 이 값 */
 const 휴리씨차 = 1_000_003;
+
+export type { 맵결과, 작전, 칸결과, 팀결과 } from './authoring-funqa-sim-team.js';
+export { 이웃다시찾기, 이웃작전 } from './authoring-funqa-sim-team.js';
 export const 탐색값 = { 무작위: 120, 오를씨앗: 4, 오를최대: 120, 참을걸음: 40, 견고수: 50, 배수씨앗: 3, 비교무작위: 20, 비교걸음: 60, 비교견고: 30, 배수상한: 128, 몬테: 1000, 몬테후보: 3, 휴리거름: 10, 휴리거름회수: 100, 팀휴리틀: 4, 팀휴리거름: 4 } as const;
 
-const 역할들 = ['공격수', '심기', '둘다'] as const;
-type 역할 = (typeof 역할들)[number];
 // 아이템 · 회복은 역할과 상관없이 누구나 쓴다 — 빼면 Cats Go! 폭탄을 안 쓰고 클리어율을 낸다(#1472)
 const 역할행동: Record<역할, readonly string[]> = { 공격수: ['아이템', '회복', '공격', '줍기', '이동'], 심기: ['아이템', '회복', '먹이', '놓기', '키우기', '줍기', '이동'], 둘다: ['아이템', '회복', '공격', '먹이', '놓기', '키우기', '줍기', '이동'] };
 /** 대상이 설치물 이름인 행동 — 고른 설치물 조합에 든 것만 쓴다. 아이템 · 회복의 대상은 아이템 · 회복 이름이다 */
 const 설치물행동 = new Set(['먹이', '놓기', '키우기']);
 const 흔들값 = { 줍기순서: ['줍기먼저', '공격먼저'] as const, 자리무게: [0, 0.5, 1, 2], 공반경: [undefined, 3, 5, 8] };
-
-/** 정책 — 휴리스틱 작전(1P · 팀)이면 순서 · 고르기 · 문턱 · 공반경 대신 이 정책을 쓴다(kit 휴리스틱고르기 · FQS-F3-01). 다른 값(조합 · 담당 · 자리끔 · 줍기순서 · 자리무게)은 그 팀이 찾은 작전 것이다 */
-export interface 작전 { 조합: number; 역할: 역할; 담당: number; 순서: number[]; 고르기: Record<number, '높은' | '낮은' | undefined>; 문턱: Record<string, number>; 자리끔: boolean[]; 줍기순서: '줍기먼저' | '공격먼저'; 자리무게: number; 공반경: number | undefined; 정책?: 규칙[] }
-export interface 팀결과 { 인원: number; 팀: string[]; 이김: boolean; 견고: number; 배수: number | null; 점: number; 무작위승률: number; 무작위최고점: number; 최선웨이브: number; 짐: string | null; 실행수: number; 역할: { 캐릭터: string; 역할: 역할; 설치물: string; 담당: string }[]; 작전?: 작전[]; 건너뜀?: string; /** 몬테카를로 비교에서 휴리스틱 작전이 이겨 작전을 그것으로 바꿨으면 그 이름. 견고 · 배수 · 점은 찾은 작전 값이다 */ 휴리스틱?: string }
-export interface 칸결과 {
-  맵: string; 인원: number; 웨이브수: number; 팀들: 팀결과[];
-  식물: { 캐릭터번호: number; 캐릭터: string; 역할: 역할; 순위: { 설치물: string; 이김: boolean; 견고: number; 웨이브: number }[] }[];
-  최선: {
-    팀: string[]; 이김: boolean; 웨이브: { 이름: string; 지킬것: number; 초: number; 처치: number }[]; 행동: Record<string, number | string>[];
-    /** 심은 설치물과 키운 레벨 — [fun QA] 화면 최적 배치. 누구는 0 부터 */
-    배치: { 누구: number; 종류: string; 자리: [number, number]; 레벨: number }[];
-    /** 같은 작전을 재화를 팀이 같이 쓰게 다시 실행한 결과. 1P 는 null (자원 공유 비교) */
-    공유: { 이김: boolean; 웨이브: number } | null;
-  } | null;
-  /** 최선 작전을 도우미 실력 분포로 실행한 몬테카를로. 도우미 실력을 재지 못했으면 null(결정 48) */
-  몬테: 몬테결과 | null;
-}
-export interface 맵결과 {
-  맵: string; 칸들: 칸결과[];
-  /** 모델의 적 길 · 지킬 대상 — [fun QA] 화면 최적 배치 · 웨이브별 거점 HP 세로축 */
-  길: { 이름: string; 점들: [number, number][] }[];
-  지킬것: { 자리: [number, number]; 체력: number };
-}
 
 /** 걷기 · 걷기글 — 게임 배우기 시뮬과 같은 격자 길찾기(지도 막힘 · 맵 훑기). 격자를 못 지으면 곧은 거리이고 걷기글이 그 이유다 */
 export interface 틀 { 설: 설계; m: 모델; 규칙들: 규칙[]; 격자: Record<string, number[]>; 길이름: string[]; 길끝: [number, number][]; 조합들: string[][]; 배모델: (배: number) => 모델; 걷기: 걷는거리; 걷기글: string }
@@ -81,16 +60,17 @@ export function 틀만들기(자료: string, 설: 설계, 맵: string): 틀 {
   const 배모델 = (배: number): 모델 => { if (!배표.has(배)) 배표.set(배, 모델만들기(자료, 설, 맵, 세계글, 배)); return 배표.get(배)!; };
   const m = 배모델(1);
   const 걸음 = 격자걷기(자료, m);
-  return { 설, m, 규칙들: 모델규칙(m).규칙들, 격자: 문턱격자(m), 길이름: Object.keys(m.길), 길끝: Object.values(m.길).map((g) => [g.at(-1)![0], g.at(-1)![1]]), 조합들: 조합만들기(설.설치물들.map((t) => t.이름), 설.캐릭터당설치물), 배모델, 걷기: 걸음.걷기, 걷기글: 걸음.글 };
+  return { 설, m, 규칙들: 모델규칙(m).규칙들, 격자: 문턱격자(m), 길이름: Object.keys(m.길), 길끝: Object.values(m.길).map((g) => [g.at(-1)![0], g.at(-1)![1]]), 조합들: 조합만들기(설.설치물들.map((t) => t.이름), 설.캐릭터당설치물 ?? 0), 배모델, 걷기: 걸음.걷기, 걷기글: 걸음.글 };
 }
 
-/** 작전 하나를 엔진의 캐릭터작전으로 — 시뮬과 실제 플레이(authoring-funqa-real.ts)가 같은 함수를 쓴다 */
-export function 캐릭터작전만들기(t: 틀, m: 모델, 캐릭터: string, a: 작전): 캐릭터작전 {
+/** 작전 하나를 엔진의 캐릭터작전으로 — 시뮬과 실제 플레이(authoring-funqa-real.ts)가 같은 함수를 쓴다. 배는 요구 전력 배수(설치물이 없는 게임만 공격 간격을 나눈다) */
+export function 캐릭터작전만들기(t: 틀, m: 모델, 캐릭터: string, a: 작전, 배 = 1): 캐릭터작전 {
   const 캐 = t.설.캐릭터들.find((c) => c.이름 === 캐릭터)!;
-  const 정책 = a.정책 ?? 문턱넣기(a.순서.map((i) => { const r = t.규칙들[i]!; return r.행동.무엇 === '키우기' && a.고르기[i] !== undefined ? { ...r, 행동: { ...r.행동, 고르기: a.고르기[i] } } : r.행동.무엇 === '공격' && a.공반경 !== undefined ? { ...r, 행동: { ...r.행동, 반경: a.공반경 } } : r; }), a.문턱);
+  const 못씀 = 남의스킬(t.설, 캐릭터);
+  const 정책 = (a.정책 ?? 문턱넣기(a.순서.map((i) => { const r = t.규칙들[i]!; return r.행동.무엇 === '키우기' && a.고르기[i] !== undefined ? { ...r, 행동: { ...r.행동, 고르기: a.고르기[i] } } : r.행동.무엇 === '공격' && a.공반경 !== undefined ? { ...r, 행동: { ...r.행동, 반경: a.공반경 } } : r; }), a.문턱)).filter((r) => r.행동.무엇 !== '아이템' || !못씀.has(r.행동.대상 ?? ''));
   const 자리후보 = m.자리후보.filter((_, i) => !a.자리끔[i]);
   // 역할습관 — 공격수 역할은 정책에 줍기 · 놓기가 없어 습관으로도 고기를 안 줍고 먹이를 안 준다(1P 엔진과 합치기 전 여러 캐릭터 엔진이 늘 그랬다)
-  return { 종류: 캐.이름, 걷기속도: 캐.걷기속도, 공격: 캐.공격, 정책, 역할습관: true, ...(a.담당 < 0 ? {} : { 담당: t.길끝[a.담당]! }), 줍기순서: a.줍기순서, 자리무게: a.자리무게, 자리후보: 자리후보.length > 2 ? 자리후보 : m.자리후보, ...(캐.값배 === undefined ? {} : { 값배: 캐.값배 }) };
+  return { 종류: 캐.이름, 걷기속도: 캐.걷기속도, 공격: t.설.설치물들.length === 0 ? { ...캐.공격, 간격: 캐.공격.간격 / 배 } : 캐.공격, 정책, 역할습관: true, ...(a.담당 < 0 ? {} : { 담당: t.길끝[a.담당]! }), 줍기순서: a.줍기순서, 자리무게: a.자리무게, 자리후보: 자리후보.length > 2 ? 자리후보 : m.자리후보, ...(캐.값배 === undefined ? {} : { 값배: 캐.값배 }), ...(캐.체력 === undefined ? {} : { 체력: 캐.체력 }) };
 }
 
 export function 탐색기(t: 틀, 씨앗: string) {
@@ -98,7 +78,8 @@ export function 탐색기(t: 틀, 씨앗: string) {
   const 쓸규칙 = (조합: number, 역: 역할): number[] => t.규칙들.map((r, i) => ({ r, i })).filter(({ r }) => 역할행동[역].includes(r.행동.무엇) && (!설치물행동.has(r.행동.무엇) || t.조합들[조합]!.includes(r.행동.대상 ?? ''))).map(({ i }) => i);
   const 무작위작전 = (혼자: boolean, 강제?: { 조합: number; 역할: 역할 }): 작전 => {
     const 조합 = 강제?.조합 ?? Math.floor(무() * t.조합들.length);
-    const 역 = 강제?.역할 ?? 하나(혼자 ? (['심기', '둘다'] as const) : 역할들);
+    // 설치물이 없는 게임은 공격 역할만 — 심기 역할은 공격 규칙이 없어 보스에게 맞기만 한다
+    const 역 = 강제?.역할 ?? 하나(t.설.설치물들.length === 0 ? (['공격수'] as const) : 혼자 ? (['심기', '둘다'] as const) : 역할들);
     const 쓸 = 쓸규칙(조합, 역);
     const 이동 = 쓸.filter((i) => t.규칙들[i]!.행동.무엇 === '이동');
     let 순서 = 쓸.filter((i) => t.규칙들[i]!.행동.무엇 !== '이동' && (['공격', '놓기'].includes(t.규칙들[i]!.행동.무엇) || 무() > 0.15));
@@ -127,7 +108,7 @@ export function 탐색기(t: 틀, 씨앗: string) {
   };
   const 실행 = (구성: readonly string[], 팀: 작전[], 배 = 1, 함께 = false): 여럿결과 => {
     const m = 배 === 1 ? t.m : t.배모델(배);
-    return 돌리기여럿(m, 팀.map((a, k) => 캐릭터작전만들기(t, m, 구성[k]!, a)), 함께, t.걷기);
+    return 돌리기여럿(m, 팀.map((a, k) => 캐릭터작전만들기(t, m, 구성[k]!, a, 배)), 함께, t.걷기);
   };
   const 오르기 = (구성: readonly string[], 씨: 판, 최대: number, 고정k?: number): { 판: 판; 수: number } => {
     let 지금 = 씨; let 참음 = 0; let 수 = 0;
@@ -140,7 +121,7 @@ export function 탐색기(t: 틀, 씨앗: string) {
   };
   const 견고재기 = (구성: readonly string[], a: 작전[], 수: number, 고정k?: number): number => Array.from({ length: 수 }, () => 실행(구성, 흔들기(a, 고정k)).이김).filter(Boolean).length / Math.max(1, 수);
   /**
-   * 요구 전력(Required Power) — 설치물 발사 간격을 나누는 배수를 0.25~상한 로그 이분 탐색. 1배 · 상한에서 다 못 이기면 null.
+   * 요구 전력(Required Power) — 설치물 발사 간격(설치물이 없는 게임은 캐릭터 공격 간격 · 아이템 재사용 시간)을 나누는 배수를 0.25~상한 로그 이분 탐색. 1배 · 상한에서 다 못 이기면 null.
    * 엔진은 전력에 대해 단조가 아니다(CAT 가을 맵 같은 작전이 0.8배 클리어 · 1배 패배 · 1.05배 클리어). 그래서 1배에서 이긴 작전은 1배 아래만 찾는다(#16824)
    */
   const 화력 = (구성: readonly string[], 후보: 작전[][]): number | null => {
@@ -159,31 +140,6 @@ export function 탐색기(t: 틀, 씨앗: string) {
 
 /** 몬테카를로 씨앗 — 칸의 후보 팀이 같은 씨앗을 써야 운이 아니라 작전 차이로 갈린다 */
 export const 몬테씨 = (맵: string, n: number): number => 씨수(`몬테:${맵}:${n}`);
-
-/** 고양이 한 마리만 다른 같은 인원 팀이면 이긴 작전을 그 팀 자리 순서로 옮긴다. 같은 캐릭터는 그 작전을, 바뀐 자리는 빠진 캐릭터의 작전을 받는다 */
-export function 이웃작전(w: Pick<팀결과, '팀' | '작전'>, 구성: readonly string[]): 작전[] | null {
-  if (w.작전 === undefined || w.팀.length !== 구성.length) return null;
-  const 남 = w.팀.map((c, k) => ({ c, a: w.작전![k]! }));
-  const 맞춤 = 구성.map((c) => { const i = 남.findIndex((x) => x.c === c); return i < 0 ? undefined : 남.splice(i, 1)[0]!.a; });
-  return 남.length === 1 ? 맞춤.map((a) => a ?? 남[0]!.a) : null;
-}
-
-/**
- * 진 팀을 고양이 한 마리만 다른 이긴 팀의 작전에서 다시 찾는다. 팀마다 탐색이 따로라 이웃 팀이 이긴 작전을 못 찾고 끝나,
- * 능력이 같거나 나은 캐릭터로 바꾼 팀이 지는 일이 있었다(#16831 57쌍). 다시 찾은 결과가 순위로 앞서면 변경한다
- */
-export function 이웃다시찾기(결과들: 팀결과[], 다시: (구성: string[], 씨앗들: 작전[][], 앞: 팀결과) => 팀결과): 팀결과[] {
-  return 결과들.map((r) => {
-    if (r.이김) return r;
-    const 씨앗들 = 결과들.filter((w) => w.이김).flatMap((w) => { const a = 이웃작전(w, r.팀); return a === null ? [] : [a]; });
-    if (씨앗들.length === 0) return r;
-    const 새 = 다시(r.팀, 씨앗들, r);
-    // 진 결과끼리는 배수가 점보다 앞서 순위가 정해져, 점이 무작위 기준선 아래인 결과로 변경하면 결과 · 기준선 검사에 걸린다
-    return 순위(새, r) < 0 && 새.점 >= r.무작위최고점 ? 새 : { ...r, 실행수: 새.실행수 };
-  });
-}
-
-const 순위 = (x: 팀결과, y: 팀결과): number => Number(y.이김) - Number(x.이김) || y.견고 - x.견고 || (x.배수 ?? 999) - (y.배수 ?? 999) || y.점 - x.점;
 
 /**
  * 맵 하나 — 인원마다 팀을 모두 찾는다. 작은 팀이 이긴 조합을 품은 큰 팀을 건너뛰던 것은 뺐다(#16831).
@@ -242,7 +198,7 @@ export function 휴리스틱팀(t: 틀, 팀: 팀결과, 클리어율: (팀: 팀�
   const 바탕 = 팀.작전![0]!;
   const 바꿈 = (정책: 규칙[]): 팀결과 => ({ ...팀, 작전: [{ ...바탕, 정책 }] });
   const r = 휴리스틱고르기(캐릭터모델(t.m, 캐릭터작전만들기(t, t.m, 팀.팀[0]!, 바탕)), (정책, 회수) => 클리어율(바꿈(정책), 회수), t.걷기,
-    { 거름수: 탐색값.휴리거름, 거름회수: 탐색값.휴리거름회수, 남길수: 1, 최종회수: 0, 보조: t.설.캐릭터당설치물 > 1, 종류들: [...new Set(t.조합들.flat())] });
+    { 거름수: 탐색값.휴리거름, 거름회수: 탐색값.휴리거름회수, 남길수: 1, 최종회수: 0, 보조: (t.설.캐릭터당설치물 ?? 0) > 1, 종류들: [...new Set(t.조합들.flat())] });
   if (r === null) return null;
   const 쓴 = [r.안.틀.주력, ...(r.안.틀.보조 === undefined ? [] : [r.안.틀.보조])];
   const 조합 = t.조합들.findIndex((c) => 쓴.every((k) => c.includes(k)));
@@ -262,7 +218,7 @@ export function 팀휴리스틱팀(t: 틀, 팀: 팀결과, 클리어율: (팀: �
     return { ...a, 정책: x.정책, ...(x.길 === undefined ? {} : { 담당: x.길 }), ...(x.자리 === undefined || x.자리.length <= 2 ? {} : { 자리끔: t.m.자리후보.map((_, i) => !x.자리!.includes(i)) }), ...(조합 === undefined ? {} : { 조합 }) };
   });
   const r = 팀휴리스틱고르기(t.m, 팀.팀.map((c, k) => 캐릭터작전만들기(t, t.m, c, 바탕[k]!)), (몫들, 회수) => 클리어율({ ...팀, 작전: 실음(몫들) }, 회수), t.걷기,
-    { 틀수: 탐색값.팀휴리틀, 거름수: 탐색값.팀휴리거름, 거름회수: 탐색값.휴리거름회수, 남길수: 1, 최종회수: 0, 보조: t.설.캐릭터당설치물 > 1, 종류들: [...new Set(t.조합들.flat())] });
+    { 틀수: 탐색값.팀휴리틀, 거름수: 탐색값.팀휴리거름, 거름회수: 탐색값.휴리거름회수, 남길수: 1, 최종회수: 0, 보조: (t.설.캐릭터당설치물 ?? 0) > 1, 종류들: [...new Set(t.조합들.flat())] });
   if (r === null) return null;
   const 쓴 = [r.안.틀.주력, ...(r.안.틀.보조 === undefined ? [] : [r.안.틀.보조])];
   const 조합 = t.조합들.findIndex((c) => 쓴.every((k) => c.includes(k)));
@@ -272,7 +228,6 @@ export function 팀휴리스틱팀(t: 틀, 팀: 팀결과, 클리어율: (팀: �
 }
 
 /** 인원마다 가장 좋은 팀(1P 는 캐릭터마다)에서 캐릭터 하나씩 설치물 조합을 모두 고정해 다시 찾아 순위를 낸다 · 가장 좋은 팀의 웨이브 · 행동을 다시 실행해 싣는다 */
-
 function 칸채우기(t: 틀, s: ReturnType<typeof 탐색기>, 맵: string, n: number, 결과들: 팀결과[], 손판들: 손표본['판들']): 칸결과 {
   let 실제 = 결과들.filter((x) => x.작전 !== undefined).sort(순위);
   // 팀 순위는 흔든 클리어율(손이 완벽하다고 본 값)이고 칸의 클리어율은 도우미 실력 몬테카를로다. 기준이 달라 순위 1등이 몬테카를로로도 1등이라는 보장이 없어
@@ -300,7 +255,7 @@ function 칸채우기(t: 틀, s: ReturnType<typeof 탐색기>, 맵: string, n: n
   const 식물: 칸결과['식물'] = [];
   // 2P 이상 설치물 순위는 찾은 작전으로 비교한다 — 팀 휴리스틱 작전이면 동료 정책이 그 설치물에 묶여(고기 함께의 동료는 주력만 키운다) 다른 설치물이 모두 지는 순위가 나온다(FQS-F3-02 끝 검사)
   const 순위팀 = 최선팀?.휴리스틱 !== undefined && n > 1 ? 후보팀.find((x) => x.팀.join('+') === 최선팀.팀.join('+')) ?? 최선팀 : 최선팀;
-  for (const 후보 of n === 1 ? 실제 : 순위팀 === undefined ? [] : [순위팀]) {
+  for (const 후보 of t.설.설치물들.length === 0 ? [] : n === 1 ? 실제 : 순위팀 === undefined ? [] : [순위팀]) {
     for (let k = 0; k < n; k += 1) {
       const 내것 = 후보.작전![k]!;
       const 비교 = t.조합들.map((_, c) => {
@@ -326,21 +281,6 @@ function 칸채우기(t: 틀, s: ReturnType<typeof 탐색기>, 맵: string, n: n
     공유: n === 1 ? null : ((함께) => ({ 이김: 함께.이김, 웨이브: 함께.웨이브.length }))(s.실행(최선팀.팀, 최선팀.작전!, 1, true)),
   };
   return { 맵, 인원: n, 웨이브수: t.m.웨이브.length, 팀들: 결과들, 식물, 최선, 몬테 };
-}
-
-/** 놓기로 심은 자리마다 레벨 1, 키우기는 같은 종류 중 가장 가까운 자리를 한 단계 올린다 (12-08 시험 mc-best 와 같은 셈) */
-function 배치(r: { 행동기록: { 누구: number; 행동: string; 대상?: string; 자리?: readonly number[]; 됨?: boolean }[] }): NonNullable<칸결과['최선']>['배치'] {
-  const 탑: NonNullable<칸결과['최선']>['배치'] = [];
-  for (const x of r.행동기록) {
-    if (!x.됨 || x.자리 === undefined || x.대상 === undefined) continue;
-    const 자리: [number, number] = [x.자리[0]!, x.자리[1]!];
-    if (x.행동 === '놓기') 탑.push({ 누구: x.누구, 종류: x.대상, 자리, 레벨: 1 });
-    if (x.행동 === '키우기') {
-      const 가까운 = 탑.filter((v) => v.종류 === x.대상).sort((a, b) => Math.hypot(a.자리[0] - 자리[0], a.자리[1] - 자리[1]) - Math.hypot(b.자리[0] - 자리[0], b.자리[1] - 자리[1]))[0];
-      if (가까운 !== undefined) 가까운.레벨 += 1;
-    }
-  }
-  return 탑;
 }
 
 export const 결과파일 = (자료: string, 맵: string): string => join(자료, 설계폴더, '결과', `${맵.replace(/[^\p{L}\p{N}_-]+/gu, '_')}-${createHash('sha256').update(맵).digest('hex').slice(0, 8)}.json`);
