@@ -166,6 +166,22 @@ describe('넘길다름들', () => {
     expect([...지금도맞는이어받은(넘김).keys()]).toEqual(['MDA-FN-004']);
     expect(넘길다름들(넘김, [], [])).toEqual([이어받은.get('MDA-FN-004')]);
   });
+
+  it('출처 요구사항이 모두 화면에서 배우기만 한 확인 필요 항목인 표시는 넘기지 않고 이어받은 것도 싣지 않는다. 자료 폴더의 기획서로 본다', () => {
+    const 자리 = 자리만들기();
+    const 자료 = join(폴더, 'data');
+    mkdirSync(자료, { recursive: true });
+    writeFileSync(join(자료, 'prd-current.json'), JSON.stringify({ items: ['001', '002'].map((n) => ({ reqId: `MDA-REQ-${n}`, basis: [{ from: '화면', quote: '저장' }], status: 'NEEDS_CHECK' })) }));
+    const 이어받은 = new Map([['MDA-FN-002', 저장줄(자리, 'MDA-FN-002')]]);
+    writeFileSync(다름파일(자리.결과폴더), 'MDA-FN-001\n');
+    writeFileSync(이어받은다름파일(자리.결과폴더), 'MDA-FN-002 앞\n');
+    빨강줄적기(자리.결과폴더, 'gate3-app', [{ 파일: 'mda/MDA-TP-001.spec.ts', tcId: 'MDA-FN-001', 수정: 1, 오류: '검증 실패: 닉네임', 실행: 150 }]);
+    내용표(자리, { 'mda/MDA-TP-001.spec.ts': [케이스해시(케이스글()), 120] });
+    const 넘김 = { ...자리, 시작: 100, 이어받은 };
+    expect(넘길다름들(넘김, [], []).map((x) => x.tcId)).toEqual(['MDA-FN-001', 'MDA-FN-002']);
+    expect([...지금도맞는이어받은({ ...넘김, 자료 }).keys()]).toEqual([]);
+    expect(넘길다름들({ ...넘김, 자료 }, [], [])).toEqual([]);
+  });
 });
 
 describe('다름쓰는작성', () => {

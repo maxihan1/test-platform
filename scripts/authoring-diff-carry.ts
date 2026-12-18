@@ -5,7 +5,7 @@ import { lstatSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs
 import { isAbsolute, join, relative } from 'node:path';
 
 import { 다름건수상한, 다름문장상한, 다름모양검사, 다름화면상한, type 기획서다름 } from '../apps/admin/src/authoring/specDiffers.js';
-import { 다름기준밖이유, 다름읽기, 이어받은다름파일, 출처읽개 } from './authoring-app-differs.js';
+import { 다름기준밖이유, 다름읽기, 배운값만번호들, 이어받은다름파일, 출처읽개 } from './authoring-app-differs.js';
 import { Fail찾기 } from './authoring-fail-why.js';
 import { 내용때표, 케이스해시 } from './authoring-file-times.js';
 import type { 돌린판 } from './authoring-gate3.js';
@@ -48,6 +48,8 @@ export interface 다름넘김 {
   /** 자식을 띄우기 전 시각. 실행 기록이 이보다 늦으면 이번 작성에서 다시 확인한 것이다 */
   시작: number;
   이어받은: ReadonlyMap<string, 넘긴다름>;
+  /** 자료 폴더. 출처가 모두 화면에서 배운 값뿐인 표시를 실행 명령과 같은 기준으로 빼는 데 쓴다(배운값만번호들). 없으면 그 기준은 보지 않는다 */
+  자료?: string;
 }
 
 const 저장폴더 = 'spec-differs';
@@ -122,10 +124,11 @@ export function 케이스해시들(케이스폴더: string): Map<string, string>
 export const 다름쓰는작성 = (종류: string | undefined, 펀QA: boolean): boolean => (종류 === 'APP' || 종류 === 'GAME') && !펀QA;
 
 /** 저장본의 케이스 조각 · 출처 요구사항의 기획서 문장이 지금과 같고 출처 칸이 기준 안인가. 빌드는 부르는 쪽이 본다 */
-function 지금도맞개(o: { 트리: string; 케이스폴더: string; 문장: ReadonlyMap<string, string> }): (x: 넘긴다름) => boolean {
+function 지금도맞개(o: { 트리: string; 케이스폴더: string; 문장: ReadonlyMap<string, string>; 자료?: string }): (x: 넘긴다름) => boolean {
   const 출처들 = 출처읽개(o.트리);
   const 해시 = 케이스해시들(o.케이스폴더);
-  return (x) => x.case === 해시.get(x.tcId) && x.prd === 기획서해시(출처들(x.tcId), o.문장) && 다름기준밖이유(undefined, 출처들(x.tcId)) === null;
+  const 배운값만 = 배운값만번호들(o.자료);
+  return (x) => x.case === 해시.get(x.tcId) && x.prd === 기획서해시(출처들(x.tcId), o.문장) && 다름기준밖이유(undefined, 출처들(x.tcId), 배운값만) === null;
 }
 
 /** 이어받은 것 가운데 지금도 그대로인 것. 이번 작성이 그 케이스를 수정 · 삭제했거나 출처 요구사항 줄을 수정 · 삭제했으면 완료 보고에 싣지 않는다 */
@@ -181,13 +184,14 @@ export function 넘길다름들(n: 다름넘김, 비밀: readonly string[], 가�
   const 출처들 = 출처읽개(n.트리);
   const 해시 = 케이스해시들(n.케이스폴더);
   const 그대로 = 내용그대로개(n.결과폴더, n.트리);
+  const 배운값만 = 배운값만번호들(n.자료);
   const 화면 = 다름화면읽개(n.결과폴더, n.트리, 가림);
   const 목록: 넘긴다름[] = [];
   for (const tcId of 다름읽기(n.결과폴더)) {
     const 줄 = 늦은.get(tcId);
     const prd = 기획서해시(출처들(tcId), n.문장);
     const 케이스 = 해시.get(tcId);
-    if (다름기준밖이유(줄, 출처들(tcId)) !== null || prd === null || 케이스 === undefined) continue;
+    if (다름기준밖이유(줄, 출처들(tcId), 배운값만) !== null || prd === null || 케이스 === undefined) continue;
     if (줄 === undefined || 줄.오류 === null || (줄.실행 ?? 0) < n.시작) {
       const 앞 = n.이어받은.get(tcId);
       if (앞 !== undefined && 앞.prd === prd && 앞.case === 케이스) 목록.push(앞);
