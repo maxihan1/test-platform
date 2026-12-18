@@ -99,6 +99,19 @@ describe('판합치기', () => {
     expect(r.items.map((i) => i.reqId)).toEqual(['MKT-REQ-001', 'MKT-REQ-002', 'MKT-REQ-003', undefined]);
   });
 
+  it('번호 없는 새 항목이 같은 기능 묶음 기존 항목의 빈칸만 채운 문장이면 그 번호를 물려받는다. 기능 묶음이 다르면 물려받지 않는다', () => {
+    const 채운글 = '카드 위에 “%1$s님이 부스트했습니다” 줄이 보인다';
+    const r = 판합치기([...지금, 있던(4, '카드 위에 “ 님이 부스트했습니다” 줄이 보인다')], 옮김([항목(채운글, ['REQ-MEM-004'], { feature: '장바구니' }), 항목(채운글, ['REQ-MEM-004'])]));
+    expect(r.items.map((i) => [i.reqId, i.feature])).toEqual([
+      ['MKT-REQ-001', '회원가입'],
+      ['MKT-REQ-002', '장바구니'],
+      ['MKT-REQ-003', '회원가입'],
+      ['MKT-REQ-004', '회원가입'],
+      [undefined, '장바구니'],
+    ]);
+    expect(r.items[3]?.text).toBe(채운글);
+  });
+
   it('요구 문장이 같아도 기능 묶음이 다르면 물려받지 않는다', () => {
     const r = 판합치기(지금, 옮김([항목('장바구니는 20개까지', ['REQ-MEM-012'])]));
     expect(r.items.map((i) => [i.reqId, i.feature])).toEqual([
