@@ -1,12 +1,13 @@
 // 폰 돌려 보기의 가운데부터 다시 돌기 몫 — 시작 케이스 고르기 · 최종 확인 · Fail 누적 3번 제외 · 반복 횟수 (SPEC 도메인/작성-프로시저.md "돌려 보기" · AIM-F5-01 · ARL-F2-01)
 // 판정 첨부 읽기 · 케이스마다 견주기는 authoring-proc-run 이 맡는다
 
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { 돌린판 } from './authoring-gate3.js';
 import { 서버오류 } from './authoring-helper-rewrite.js';
 import type { 케이스판 } from './authoring-proc-run.js';
+import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
 /**
  * 판 하나에서 그 케이스의 판정. 건너뜀은 판정이 아니라 undefined 다.
@@ -162,12 +163,13 @@ export function 준비실패말(줄들: readonly 빨강줄[], 실행: number): s
 }
 
 /** 기록 자리의 판정 줄 파일. `.json` 이 아니라 돌린 기록으로 안 읽힌다. 이어하기가 넘겨 집계를 이어 간다(2026-12-07 ARL D5 · authoring-gate3 기록남기며비우기) */
-const 빨강파일 = (결과폴더: string, 기록머리: string) => join(결과폴더, `${기록머리}-빨강.jsonl`);
+const 빨강이름 = (기록머리: string) => `${기록머리}-빨강.jsonl`;
+const 빨강파일 = (결과폴더: string, 기록머리: string) => join(결과폴더, 빨강이름(기록머리));
+const 빨강상한 = 256 * 1024 * 1024;
 
+/** 에이전트(root)도 끝낼 때 읽는다(authoring-spec-differs · authoring-diff-carry). 자식이 링크 · FIFO 로 바꿔 둔 파일은 따라가지 않는다 */
 export function 빨강줄읽기(결과폴더: string, 기록머리: string): 빨강줄[] {
-  const 파일 = 빨강파일(결과폴더, 기록머리);
-  if (!existsSync(파일)) return [];
-  return readFileSync(파일, 'utf8')
+  return (안전히읽기(결과폴더, 빨강이름(기록머리), 빨강상한) ?? '')
     .split('\n')
     .flatMap((l) => {
       try {

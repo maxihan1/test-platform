@@ -24,12 +24,17 @@ export interface 화면통로 {
 
 /** 자리 안의 일반 파일만 읽는다 — 링크 · 하드링크 · 큰 파일 · 자리 밖을 가리키면 null */
 export function 안전히읽기(자리: string, 이름: string, 상한: number): string | null {
+  return 안전히읽기바이트(자리, 이름, 상한)?.toString('utf8') ?? null;
+}
+
+/** 안전히읽기와 같은 조건으로 바이트째 읽는다(사진). `이름` 에 `..` 를 넣지 않는다 — 자리 밖도 같은 경로로 맞아 떨어진다 */
+export function 안전히읽기바이트(자리: string, 이름: string, 상한: number): Buffer | null {
   const 파일 = join(자리, 이름);
   try {
     const 정보 = lstatSync(파일);
     if (!정보.isFile() || 정보.nlink !== 1 || 정보.size > 상한) return null;
     if (realpathSync(파일) !== join(realpathSync(자리), 이름)) return null;
-    return readFileSync(파일, 'utf8');
+    return readFileSync(파일);
   } catch {
     return null;
   }

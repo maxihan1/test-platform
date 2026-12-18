@@ -4,7 +4,7 @@
 // 그 프로시저의 최종 확인이 남았으면 같이 한 번 돌지만 그 확인 문장 Fail 은 Fail 누적에 안 센다 (2026-12-07 사용자 · ARL D1 · D6)
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 import type { 돌린판 } from './authoring-gate3.js';
 import { 백틱벗기기, 표읽기 } from './authoring-md-table.js';
@@ -17,13 +17,20 @@ export const 다름파일 = (결과폴더: string): string => join(결과폴더,
 /** 실행 명령이 앱 기획서 비교 표에서 가려 적는 표시 파일. AI 가 적는 파일과 따로 둬 AI 의 줄을 덮지 않는다 */
 export const 맞대기다름이름 = 'spec-differs-compare.txt';
 const 맞대기다름파일 = (결과폴더: string): string => join(결과폴더, 맞대기다름이름);
+/** 앞 작성이 정한 기획서와 다름 가운데 빌드 · 기획서 문장 · 케이스가 그대로라 이어받은 표시. 에이전트가 자식을 띄우기 전에 저장본으로 새로 쓴다(authoring-diff-carry) */
+export const 이어받은다름이름 = 'spec-differs-carried.txt';
+export const 이어받은다름파일 = (결과폴더: string): string => join(결과폴더, 이어받은다름이름);
 
-const 첫단어들 = (파일: string): string[] => (existsSync(파일) ? readFileSync(파일, 'utf8').split('\n').map((줄) => 줄.trim().split(/\s+/)[0] ?? '').filter((t) => t !== '') : []);
+// 에이전트(root)도 끝낼 때 읽는다. 자식이 링크 · FIFO 로 바꿔 둔 파일은 따라가지 않는다
+const 첫단어들 = (파일: string): string[] => (안전히읽기(dirname(파일), basename(파일), 4_000_000) ?? '').split('\n').map((줄) => 줄.trim().split(/\s+/)[0] ?? '').filter((t) => t !== '');
 
-/** 표시한 tcId — AI 가 적은 것과 실행 명령이 비교 표에서 가린 것을 합친다. 한 줄에 하나고 첫 단어만 본다(뒤에 메모를 붙여도 된다). 파일이 없으면 빈 목록 */
+/** 표시한 tcId — AI 가 적은 것, 실행 명령이 비교 표에서 가린 것, 앞 작성에서 이어받은 것을 합친다. 한 줄에 하나고 첫 단어만 본다(뒤에 메모를 붙여도 된다). 파일이 없으면 빈 목록 */
 export function 다름읽기(결과폴더: string): Set<string> {
-  return new Set([...첫단어들(다름파일(결과폴더)), ...첫단어들(맞대기다름파일(결과폴더))]);
+  return new Set([...첫단어들(다름파일(결과폴더)), ...첫단어들(맞대기다름파일(결과폴더)), ...첫단어들(이어받은다름파일(결과폴더))]);
 }
+
+/** 앞 작성에서 이어받은 tcId */
+export const 이어받은다름읽기 = (결과폴더: string): Set<string> => new Set(첫단어들(이어받은다름파일(결과폴더)));
 
 // 요구사항 번호 형태(공유 타입 PrdItem.reqId `<접두사>-REQ-<3자리>`) — 접두사로 docs/cases/<접두사>.md 를 찾는다
 const 요구번호꼴 = /^([A-Z][A-Z0-9]*)-REQ-\d{3}$/;
@@ -84,24 +91,26 @@ export function 다름기준밖이유(오류: string | null | undefined, 출처�
 
 /**
  * AI 가 적은 기획서와 다름 표시 가운데 기준 밖 줄을 표시 파일에서 빼고 `<tcId> — <이유>` 를 돌려준다. 디바이스 실행 명령이 부를 때마다 먼저 한 번 부른다.
- * 뺀 케이스는 다시 실행되고 Fail 로 센다. 그대로 두면 [결함 판정]에 "기획서와 다름" 으로 올라가 [화면이 맞음]이 엉뚱한 PRD 수정 요청을 만든다(MDA #16272 28건 중 5건 · 2026-12-09 사용자)
+ * 뺀 케이스는 다시 실행되고 Fail 로 센다. 그대로 두면 [결함 판정]에 "기획서와 다름" 으로 올라가 [화면이 맞음]이 엉뚱한 PRD 수정 요청을 만든다(MDA #16272 28건 중 5건 · 2026-12-09 사용자).
+ * 앞 작성에서 이어받은 표시도 같은 기준으로 거른다 — 최종 확인에서 다시 실행해 Pass 하면 빠진다
  */
 export function 다름표시거르기(결과폴더: string, 트리: string, 기록머리: string): string[] {
-  const 파일 = 다름파일(결과폴더);
-  if (!existsSync(파일)) return [];
   const 늦은 = new Map(빨강줄읽기(결과폴더, 기록머리).map((x) => [x.tcId ?? x.파일.split('/').pop()!.replace(/\.spec\.ts$/, ''), x.오류] as const));
   const 출처들 = 출처읽개(트리);
-  const 남길: string[] = [];
-  const 뺀: string[] = [];
-  for (const 줄 of readFileSync(파일, 'utf8').split('\n')) {
-    const tcId = 줄.trim().split(/\s+/)[0] ?? '';
-    if (tcId === '') continue;
-    const 이유 = 다름기준밖이유(늦은.get(tcId), 출처들(tcId));
-    if (이유 === null) 남길.push(줄);
-    else 뺀.push(`${tcId} — ${이유}`);
-  }
-  if (뺀.length > 0) writeFileSync(파일, 남길.map((l) => `${l}\n`).join(''));
-  return 뺀;
+  return [다름파일(결과폴더), 이어받은다름파일(결과폴더)].flatMap((파일) => {
+    if (!existsSync(파일)) return [];
+    const 남길: string[] = [];
+    const 뺀: string[] = [];
+    for (const 줄 of readFileSync(파일, 'utf8').split('\n')) {
+      const tcId = 줄.trim().split(/\s+/)[0] ?? '';
+      if (tcId === '') continue;
+      const 이유 = 다름기준밖이유(늦은.get(tcId), 출처들(tcId));
+      if (이유 === null) 남길.push(줄);
+      else 뺀.push(`${tcId} — ${이유}`);
+    }
+    if (뺀.length > 0) writeFileSync(파일, 남길.map((l) => `${l}\n`).join(''));
+    return 뺀;
+  });
 }
 
 /** 실행 명령이 비교 표에서 가려 적은 tcId */
@@ -132,19 +141,22 @@ export function 맞대기다름적기(결과폴더: string, 트리: string, 자�
 /**
  * 표시한 tcId 가 든 이번 대상 파일의 케이스 — 3번 Fail 로 제외한 케이스와 같은 형태라 멈춘파일들이 그대로 다룬다.
  * 프로시저는 `cases` 안 케이스, 옛 꼴은 파일 이름(`<tcId>.spec.ts`)이 케이스 번호다. 보류로 돌린 케이스는 뺀다(멈춘것들과 같다).
- * 옛 꼴 파일은 멈춘파일들이 파일째 멈추고 최종 확인도 프로시저만 실행해서, 가장 늦은 기록이 빨갛기 전에 표시한 것은 안 센다 — 한 번은 돌아 봐야 한다
+ * 옛 꼴 파일은 멈춘파일들이 파일째 멈추고 최종 확인도 프로시저만 실행해서, 가장 늦은 기록이 빨갛기 전에 표시한 것은 안 센다 — 한 번은 돌아 봐야 한다.
+ * 앞 작성에서 이어받은 것은 이번 기록이 없어도 뺀다 — 앞 작성이 같은 빌드 · 기획서 문장 · 케이스로 실행해 Fail 을 봤다
  */
-export function 다름케이스들(표시: ReadonlySet<string>, 대상: Record<string, number>, 목록: (파일: string) => string[] | null, 보류: (파일: string) => ReadonlySet<string>, 판들: ReadonlyMap<string, readonly 돌린판[]>): 멈춘케이스[] {
+export function 다름케이스들(표시: ReadonlySet<string>, 대상: Record<string, number>, 목록: (파일: string) => string[] | null, 보류: (파일: string) => ReadonlySet<string>, 판들: ReadonlyMap<string, readonly 돌린판[]>, 이어받은: ReadonlySet<string> = new Set()): 멈춘케이스[] {
   if (표시.size === 0) return [];
   const 빨간가 = (파일: string) => [...(판들.get(파일) ?? [])].sort((a, b) => b.시작 - a.시작)[0]?.상태들.includes('unexpected') === true;
   return Object.keys(대상).flatMap((파일): 멈춘케이스[] => {
     const 케이스들 = 목록(파일);
-    if (케이스들 === null) return 표시.has(파일.split('/').pop()!.replace(/\.spec\.ts$/, '')) && 보류(파일).size === 0 && 빨간가(파일) ? [{ 파일, tcId: null, 오류: '기획서와 다름 표시' }] : [];
+    const 이름 = 파일.split('/').pop()!.replace(/\.spec\.ts$/, '');
+    if (케이스들 === null) return 표시.has(이름) && 보류(파일).size === 0 && (빨간가(파일) || 이어받은.has(이름)) ? [{ 파일, tcId: null, 오류: '기획서와 다름 표시' }] : [];
     return 케이스들.filter((t) => 표시.has(t) && !보류(파일).has(t)).map((tcId) => ({ 파일, tcId, 오류: '기획서와 다름 표시' }));
   });
 }
 
-/** 명령 출력에 한 줄 — 어느 파일에 적었는지 같이 알려 AI 가 틀리게 표시했으면 줄을 지우게 한다. `맞대기` 는 그 가운데 실행 명령이 비교 표에서 가린 건수다 */
-export const 다름말 = (건수: number, 결과폴더: string, 맞대기 = 0): string =>
+/** 명령 출력에 한 줄 — 어느 파일에 적었는지 같이 알려 AI 가 틀리게 표시했으면 줄을 지우게 한다. `맞대기` 는 그 가운데 실행 명령이 비교 표에서 가린 건수, `이어받은` 은 앞 작성에서 이어받은 건수다 */
+export const 다름말 = (건수: number, 결과폴더: string, 맞대기 = 0, 이어받은 = 0): string =>
   `기획서와 다름 ${건수}건은 다시 실행하지 않는다. 그 프로시저의 최종 확인이 남았으면 한 번만 같이 실행하고 그 확인 문장 Fail 은 세지 않는다. 표시 파일: ${다름파일(결과폴더)} (표시를 취소하려면 그 줄을 지운다)` +
-  (맞대기 === 0 ? '' : `. 그 가운데 ${맞대기}건은 기획서 비교 표(app-compare.json)에서 다름인 요구사항만 커버하는 케이스라 명령이 ${맞대기다름파일(결과폴더)} 에 적었다. spec-differs.txt 에 다시 적지 않는다. 취소하려면 비교 표의 갈래를 수정한다`);
+  (맞대기 === 0 ? '' : `. 그 가운데 ${맞대기}건은 기획서 비교 표(app-compare.json)에서 다름인 요구사항만 커버하는 케이스라 명령이 ${맞대기다름파일(결과폴더)} 에 적었다. spec-differs.txt 에 다시 적지 않는다. 취소하려면 비교 표의 갈래를 수정한다`) +
+  (이어받은 === 0 ? '' : `. 그 가운데 ${이어받은}건은 앞 작성이 정한 것을 빌드 · 기획서 문장 · 케이스 내용이 그대로라 이어받았다(${이어받은다름파일(결과폴더)}). 취소하려면 그 파일의 줄을 삭제한다`);

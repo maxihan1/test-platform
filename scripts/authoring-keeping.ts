@@ -35,6 +35,8 @@ export interface 작업방 {
   옛케이스: Set<string>;
   /** 넘겨받았으면 앞 실행이 멈춘 까닭 — 자식의 이어하기 절에 싣는다 */
   이어하기?: { 번호: number; 이유: string | null; 까닭: string | null };
+  /** 끝날 때(중지 포함) 자식을 거둔 뒤 한 번 부른다. 이번 기획서와 다름을 다음 작성에 넘긴다(authoring-diff-carry). 던지지 않는다 */
+  다름넘기기?: () => void;
 }
 
 function 보관가져오기(자리: 사본): 보관 | null {

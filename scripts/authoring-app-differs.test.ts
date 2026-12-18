@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { 돌린판 } from './authoring-gate3.js';
-import { 다름말, 다름읽기, 다름케이스들, 다름파일, 다름표시거르기, 맞대기다름들, 맞대기다름이름, 맞대기다름적기 } from './authoring-app-differs.js';
+import { 다름말, 다름읽기, 다름케이스들, 다름파일, 다름표시거르기, 맞대기다름들, 맞대기다름이름, 맞대기다름적기, 이어받은다름파일 } from './authoring-app-differs.js';
 import { 빨강줄적기 } from './authoring-proc-rerun.js';
 
 let 폴더 = '';
@@ -18,6 +18,13 @@ describe('다름읽기', () => {
     expect(다름읽기(폴더)).toEqual(new Set());
     writeFileSync(다름파일(폴더), 'MTA-FN-001 글자 수 한도가 다르다\n\n  MTA-FN-002  \nMTA-FN-001\n');
     expect(다름읽기(폴더)).toEqual(new Set(['MTA-FN-001', 'MTA-FN-002']));
+  });
+
+  it('앞 작성에서 이어받은 표시 파일도 합쳐 읽는다', () => {
+    폴더 = mkdtempSync(join(tmpdir(), 'app-differs-'));
+    writeFileSync(이어받은다름파일(폴더), 'MTA-FN-003 앞 작성(뿌리 16423번)에서 기획서와 다름: 검증 실패: 닉네임\n');
+    writeFileSync(다름파일(폴더), 'MTA-FN-001\n');
+    expect(다름읽기(폴더)).toEqual(new Set(['MTA-FN-001', 'MTA-FN-003']));
   });
 });
 
@@ -53,6 +60,11 @@ describe('다름케이스들 — 옛 꼴 파일', () => {
     expect(부르기(new Map([['m/MTA-FN-050.spec.ts', [판(1, true), 판(2, false)]]]))).toEqual([]);
     expect(부르기(new Map([['m/MTA-FN-050.spec.ts', [판(1, false), 판(2, true)]]]))).toEqual([{ 파일: 'm/MTA-FN-050.spec.ts', tcId: null, 오류: '기획서와 다름 표시' }]);
   });
+
+  it('앞 작성에서 이어받은 표시는 이번 작성에 기록이 없어도 뺀다. 앞 작성이 이미 실행해 Fail 을 봤다', () => {
+    const 이어받은 = new Set(['MTA-FN-050']);
+    expect(다름케이스들(new Set(['MTA-FN-050']), 대상, () => null, () => new Set<string>(), new Map(), 이어받은)).toEqual([{ 파일: 'm/MTA-FN-050.spec.ts', tcId: null, 오류: '기획서와 다름 표시' }]);
+  });
 });
 
 describe('다름말', () => {
@@ -63,6 +75,12 @@ describe('다름말', () => {
   it('명령이 비교 표에서 적은 것이 있으면 그 수와 취소하는 법을 덧붙인다', () => {
     expect(다름말(3, '/w/gate3', 2)).toBe(
       '기획서와 다름 3건은 다시 실행하지 않는다. 그 프로시저의 최종 확인이 남았으면 한 번만 같이 실행하고 그 확인 문장 Fail 은 세지 않는다. 표시 파일: /w/gate3/spec-differs.txt (표시를 취소하려면 그 줄을 지운다). 그 가운데 2건은 기획서 비교 표(app-compare.json)에서 다름인 요구사항만 커버하는 케이스라 명령이 /w/gate3/spec-differs-compare.txt 에 적었다. spec-differs.txt 에 다시 적지 않는다. 취소하려면 비교 표의 갈래를 수정한다',
+    );
+  });
+
+  it('앞 작성에서 이어받은 것이 있으면 그 수와 파일을 덧붙인다', () => {
+    expect(다름말(2, '/w/gate3', 0, 1)).toBe(
+      '기획서와 다름 2건은 다시 실행하지 않는다. 그 프로시저의 최종 확인이 남았으면 한 번만 같이 실행하고 그 확인 문장 Fail 은 세지 않는다. 표시 파일: /w/gate3/spec-differs.txt (표시를 취소하려면 그 줄을 지운다). 그 가운데 1건은 앞 작성이 정한 것을 빌드 · 기획서 문장 · 케이스 내용이 그대로라 이어받았다(/w/gate3/spec-differs-carried.txt). 취소하려면 그 파일의 줄을 삭제한다',
     );
   });
 });
@@ -195,5 +213,17 @@ describe('다름표시거르기 — 실행 명령이 기준 밖 표시를 뺀다
     ]);
     expect(readFileSync(다름파일(결과폴더), 'utf8')).toBe('MDA-FN-A-001 문구 띄어쓰기 다름\nMDA-FN-A-006\n');
     expect(다름표시거르기(결과폴더, 트리, 'gate3-app')).toEqual([]);
+  });
+
+  it('앞 작성에서 이어받은 표시도 같은 기준으로 뺀다. 최종 확인에서 Pass 하면 빠진다', () => {
+    폴더 = mkdtempSync(join(tmpdir(), 'app-differs-filter-'));
+    const [결과폴더, 트리] = [join(폴더, 'gate3'), join(폴더, 'tree')];
+    mkdirSync(결과폴더, { recursive: true });
+    mkdirSync(join(트리, 'docs', 'cases'), { recursive: true });
+    writeFileSync(join(트리, 'docs', 'cases', 'MDA.md'), 표);
+    빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-A-005', null)]);
+    writeFileSync(이어받은다름파일(결과폴더), 'MDA-FN-A-001 앞 작성\nMDA-FN-A-005 앞 작성\n');
+    expect(다름표시거르기(결과폴더, 트리, 'gate3-app')).toEqual(['MDA-FN-A-005 — 마지막 판정이 Pass 다']);
+    expect(readFileSync(이어받은다름파일(결과폴더), 'utf8')).toBe('MDA-FN-A-001 앞 작성\n');
   });
 });
