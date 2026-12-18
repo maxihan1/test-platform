@@ -4,7 +4,7 @@ import { 다름말, 다름읽기, 다름케이스들, 다름파일, 맞대기표
 import type { 돌린판 } from './authoring-gate3.js';
 import { type 멈춘케이스, 도우미다시쓸것들, 멈춘이름, 멈춘것들, 멈춘파일들, 빨강줄읽기 } from './authoring-proc-rerun.js';
 import type { 오류자리말 } from './authoring-helper-rewrite.js';
-import { 같은오류말, 같은첫오류 } from './authoring-same-error.js';
+import { 같은연결이유, 같은오류말, 같은첫오류, 연결이유말 } from './authoring-same-error.js';
 
 type 빨강줄 = readonly (readonly [이름: string, 판정: { 상태: string; 오류?: string | null }])[];
 
@@ -64,13 +64,24 @@ export function 실패빨강(빨강: 빨강줄, 다름: readonly 멈춘케이스
 
 /**
  * 서로 다른 파일 셋 이상이 같은 첫 오류로 빨가면 안내를 찍고 true — 부른 쪽이 다른 출력을 다 찍은 뒤 1 로 끝낸다.
- * 이미 가른 빨강(3번 Fail 로 제외한 것 · 기획서와 다름 표시 · 멈춘 파일)은 세지 않는다. `자리` 는 그 케이스의 오류가 난 tests/ 코드다
+ * 이미 가른 빨강(3번 Fail 로 제외한 것 · 기획서와 다름 표시 · 멈춘 파일)은 세지 않는다. `자리` 는 그 케이스의 오류가 난 tests/ 코드다.
+ * `빨강` 에 다시 판정 케이스도 넣으면 연결 이유 묶음에만 포함한다. 같은 첫 오류 묶음은 빨강만 본다
  */
 export function 같은오류안내(
   빨강: 빨강줄, 멈춘: readonly 멈춘케이스[], 다름: readonly 멈춘케이스[], 멈춤: ReadonlySet<string>, 갈래: '앱' | '게임', 자리: (이름: string) => 오류자리말 | undefined = () => undefined,
+  이유: (이름: string) => string | undefined = () => undefined,
 ): boolean {
   const 가른것 = new Set([...멈춘, ...다름].map(멈춘이름));
-  const 묶음 = 같은첫오류(빨강.filter(([이름]) => !가른것.has(이름) && !멈춤.has(이름.split(' ')[0]!)).map(([이름, p]) => [이름, p.상태 === '빨강' ? (p.오류 ?? null) : null]));
-  if (묶음 !== null) console.log(같은오류말(묶음, 갈래, 묶음.케이스들.flatMap((이름) => 자리(이름) ?? [])));
-  return 묶음 !== null;
+  const 안가른 = 빨강.filter(([이름]) => !가른것.has(이름) && !멈춤.has(이름.split(' ')[0]!));
+  const 남은 = 안가른.filter(([, p]) => p.상태 === '빨강');
+  const 묶음 = 같은첫오류(남은.map(([이름, p]) => [이름, '오류' in p ? (p.오류 ?? null) : null]));
+  if (묶음 !== null) {
+    console.log(같은오류말(묶음, 갈래, 묶음.케이스들.flatMap((이름) => 자리(이름) ?? [])));
+    return true;
+  }
+  // 오류 글이 달라 같은 첫 오류로 안 묶여도 이유가 연결 끊김이면 같다 (작성-기획서.md "빨간 케이스는 이유에 따라 한 번 다시 본다").
+  // 연결 끊김은 다시 볼 이유라 다른 디바이스 · 계정이 있으면 다시 판정이다. 다른 디바이스로 다시 실행하기 전에 중단하게 그것도 본다
+  const 연결 = 같은연결이유(안가른.filter(([, p]) => p.상태 === '빨강' || p.상태 === '다시').map(([이름]) => [이름, 이유(이름)]));
+  if (연결 !== null) console.log(연결이유말(연결, 갈래));
+  return 연결 !== null;
 }

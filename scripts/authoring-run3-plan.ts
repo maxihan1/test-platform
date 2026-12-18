@@ -12,7 +12,7 @@ import {
   type 배치줄, 같이돈파일들, 같이실패들, 겹치나, 계획틀림더하기, 멀티인가, 사건읽기, 사건적기, 없는역할들, 파일묶기,
 } from './authoring-phone-plan.js';
 import type { 빨강줄 } from './authoring-proc-rerun.js';
-import { 계정번호들, 기록종류 } from './authoring-phone-split.js';
+import { type 다시볼판정, 계정번호들, 기록종류 } from './authoring-phone-split.js';
 import { 만든계정붙이기, 만든계정읽기, 일반회원있나 } from './authoring-role-accounts.js';
 
 export interface 나누기재료 {
@@ -97,14 +97,24 @@ export function 시작상태없음말(판들: Map<string, 돌린판[]>, 열쇠�
   return [머리, ...줄들].join('\n');
 }
 
+/** 그 실행에서 Fail 한 케이스. 케이스 판정이 없으면(프로시저가 아니거나 판정 전에 죽음) 그 실행 하나로 본다 */
+function 빨간것들(판: 돌린판): readonly Pick<돌린판, '오류' | '재료'>[] {
+  const 빨간 = (판.케이스들 ?? []).filter((k) => k.상태 === '빨강');
+  return 빨간.length === 0 ? [판] : 빨간;
+}
+
 /**
  * 같이 돌다 빨간 케이스는 다른 디바이스가 쉬는 동안 혼자 한 번 더 돈다. 혼자 통과하면 계획 틀림이라 빨간 때 다른 디바이스에서 돈 줄과 한 묶음이 되게 계획 파일을 고친다.
  * 그때 다른 디바이스에서 겹쳐 돈 줄이 없으면 혼자 통과해도 계획 틀림이 아니라 같은 묶음 앞 케이스 탓이다 — 순서 확인 판(`_순서`)으로 돌아 판정이 앞 빨강을 지우지 않는다(정식 실행도 같은 차례로 돌아 빨갛다 · AFX-F4-01 R2).
- * 겹친 줄이 없고 그 묶음에서 이 파일이 맨 먼저 돌았으면(앞에 돈 케이스가 없다) 다시 돌아도 같은 판이라 안 돈다. 혼자도 빨가면 보통 빨강이다 — AI 가 고친다 (작성 §3.6 "검증" 2). 고친 파일과 앞 케이스 탓 파일을 돌려준다
+ * 겹친 줄이 없고 그 묶음에서 이 파일이 맨 먼저 돌았으면(앞에 돈 케이스가 없다) 다시 돌아도 같은 판이라 안 돈다. 혼자도 빨가면 보통 빨강이다 — AI 가 고친다 (작성 §3.6 "검증" 2). 고친 파일과 앞 케이스 탓 파일을 돌려준다.
+ * `다시볼` 을 넘기면(도중 실행) 그 시각 다른 디바이스에서 실행한 줄이 없는 파일(순서 확인)은 Fail 한 케이스 가운데 다시 볼 이유가 하나도 없으면 혼자 다시 실행하지 않는다.
+ * 그 시각 다른 디바이스에서 실행한 줄이 있으면 이유와 상관없이 실행한다. 데이터가 섞여 난 Fail 은 값이 다름으로 나오고, 혼자 실행해야 계획 틀림을 안다.
+ * 최종 확인은 `다시볼` 을 넘기지 않는다. 묻기 직전 한 번이다 (작성-기획서.md "빨간 케이스는 이유에 따라 한 번 다시 본다").
+ * `연결` 을 넘기면 Fail 이 모두 연결이 끊긴 것인 파일은 도중이든 최종 확인이든 혼자 다시 실행하지 않는다
  */
 export async function 혼자다시보기(재료: {
   배치: readonly 배치줄[]; 판들: () => Map<string, 돌린판[]>; 돌리기: (줄: 배치줄, 파일: string, 순서: boolean) => Promise<string>;
-  줄번호읽기: (파일: string) => string | null; 계획: 나누기계획 | null; 계획자리: string; 요청: string | undefined; 결과폴더: string;
+  줄번호읽기: (파일: string) => string | null; 계획: 나누기계획 | null; 계획자리: string; 요청: string | undefined; 결과폴더: string; 다시볼?: 다시볼판정; 연결?: 다시볼판정;
 }): Promise<{ 계획: 나누기계획 | null; 틀린: string[]; 순서: string[] }> {
   const 같이판들 = 재료.판들();
   let 계획 = 재료.계획;
@@ -114,6 +124,10 @@ export async function 혼자다시보기(재료: {
     const 같이 = 같이돈파일들(s, 재료.배치, 같이판들);
     const 겹침 = 같이.length > 0;
     if (!겹침 && s.줄.처음) continue;
+    const 판 = 같이판들.get(s.파일)?.find((p) => p.기록 === s.줄.기록);
+    // 연결이 끊긴 Fail 뿐이면 혼자 실행해도 알 것이 없다. 서로 다른 파일 셋이면 명령이 다시 보기 전에 중단한다(authoring-run3-stop 같은오류안내)
+    if (재료.연결 !== undefined && 판 !== undefined && 빨간것들(판).every(재료.연결)) continue;
+    if (재료.다시볼 !== undefined && !겹침 && 판 !== undefined && !빨간것들(판).some(재료.다시볼)) continue;
     const 기록 = await 재료.돌리기(s.줄, s.파일, !겹침);
     const 혼자판 = 재료.판들().get(s.파일)?.find((p) => p.기록 === 기록);
     if (혼자판 === undefined || 혼자판.상태들.includes('unexpected')) continue;

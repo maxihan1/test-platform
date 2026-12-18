@@ -197,7 +197,7 @@ export const 판정 = (f, x) => {
       { data: [{ name: 'X', note: '' }, { name: 'Y', note: '' }], units: [줄('XQ-TP-001', [], ['X']), 줄('G-050', [], ['Y'])] },
     );
 
-    expect(await t.부르기()).toBe(3);
+    expect(await t.부르기()).toBe(1);
     await t.고치기('XQ-TP-001.spec.ts');
     await t.고치기('G-050.spec.ts');
     expect(await t.부르기()).toBe(3);

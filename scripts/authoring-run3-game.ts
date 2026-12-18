@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 
 import { 다름읽기, 다름파일, 맞대기다름적기 } from './authoring-app-differs.js';
 import { 사라진문구말 } from './authoring-vanishing.js';
-import { Fail찾기, 가이드접두사, 같이말, 같이찾기, 이유말, 준비명령꼴 } from './authoring-fail-why.js';
+import { Fail이유, Fail찾기, 가이드접두사, 같이말, 같이찾기, 다시볼판, 이유말, 준비명령꼴 } from './authoring-fail-why.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 닿은판정, 디바이스나누기 } from './authoring-device-runs.js';
 import { 보류글들 } from './authoring-held-apply.js';
@@ -146,7 +146,7 @@ function 폰결과(c: 폰계획됨 & 돈묶음 & { 고장: boolean }): number {
   if (새다름.length > 0) console.log(`${머리} 기획서 비교 표에서 다름인 요구사항만 커버하는 케이스 ${새다름.length}건이 확인 문장으로 Fail 해 기획서와 다름으로 표시했다. 수정하지 않고 다음 실행부터 다시 실행하지 않는다: ${새다름.slice(0, 10).join(' · ')}${새다름.length > 10 ? ` · 외 ${새다름.length - 10}건` : ''}`);
   const { 멈춘: 멈춘뒤, 다름: 다름뒤, 멈춤: 멈춤뒤, 다시쓸 } = 멈춘것읽기(결과폴더, 기록, 대상, 트리, 뒤판들, 셈.목록);
   const 못끝냄 = 끊긴프로시저들(대상, 뒤판들, 뒤기록.끊김, 프로시저인가).못끝냄;
-  const 판정들: 판정줄[] = 폰판정들(대상, 뒤판들, 다시볼폰들(폰들.filter((p) => !끊긴폰들.includes(p) && !풀린폰들.includes(p))), 판정계정들, PC값들, 셈.목록, (f) => 보류번호들(트리, f));
+  const 판정들: 판정줄[] = 폰판정들(대상, 뒤판들, 다시볼폰들(폰들.filter((p) => !끊긴폰들.includes(p) && !풀린폰들.includes(p))), 판정계정들, PC값들, 셈.목록, (f) => 보류번호들(트리, f), 다시볼판(갈래, 명령));
   // 고르기는 파일(프로시저)로, 판정 출력은 케이스로 센다
   const 케이스판정들 = 케이스줄들(판정들);
   const 모음 = (...상태들: 판정['상태'][]) => 케이스판정들.filter((줄): 줄 is [string, 판정] => (상태들 as string[]).includes(줄[1].상태));
@@ -191,7 +191,9 @@ function 폰결과(c: 폰계획됨 & 돈묶음 & { 고장: boolean }): number {
   const Fail = (이름: string, 부터: (파일: string) => number) => {
     const [파일 = '', tcId = null] = 이름.split(' ');
     const p = 케이스판정들.find(([x]) => x === 이름)?.[1];
-    return p !== undefined && '오류' in p ? Fail찾기(순서뺀판들.get(파일), 부터(파일), tcId, p.오류) : undefined;
+    // 다시 판정은 오류 글이 없다. 가장 늦은 Fail 이 다시 보게 한 Fail 이다
+    if (p === undefined || !('오류' in p || p.상태 === '다시')) return undefined;
+    return Fail찾기(순서뺀판들.get(파일), 부터(파일), tcId, '오류' in p ? p.오류 : null);
   };
   const 수정뒤 = (파일: string) => 대상[파일] ?? 시작;
   // Fail 줄 밑에 이유 · 사진 · 화면 글을 붙인다. 남은 것이 없으면 이제 모아서 수정할 때라 앞 부름에서 난 Fail 에도 붙인다.
@@ -231,7 +233,12 @@ function 폰결과(c: 폰계획됨 & 돈묶음 & { 고장: boolean }): number {
   const 장면말 = 갈래 === '게임' ? 못읽음장면말([...빨강, ...폰차이, ...계정차이].map(([f, p]): [string, string | null] => [f, '오류' in p ? p.오류 : null]), env[게임자료환경]) : null;
   if (장면말 !== null) console.log(장면말);
   // 같은 첫 오류면 케이스마다 고쳐 봐야 같은 오류다. 위 빨강 · 막힘 · 멈춘 케이스 출력을 다 찍은 뒤 같이 쓰는 함수나 서버부터 보게 끝낸다
-  if (같은오류안내(빨강, [...멈춘뒤, ...최종멈춘], 다름뒤, 멈춤뒤, 갈래, (이름) => Fail(이름, 수정뒤)?.재료?.자리)) return 1;
+  const 이유 = (이름: string) => {
+    const f = Fail(이름, 수정뒤);
+    return f === undefined ? undefined : Fail이유(갈래, f, 명령);
+  };
+  // 연결 끊김 셋은 다시 판정이어도 중단한다. 다시 볼 다른 디바이스로 넘기기 전에 서버 · 디바이스 상태부터 본다
+  if (같은오류안내([...빨강, ...모음('다시')], [...멈춘뒤, ...최종멈춘], 다름뒤, 멈춤뒤, 갈래, (이름) => Fail(이름, 수정뒤)?.재료?.자리, 이유)) return 1;
   if (남은 > 0) {
     // 고르기는 파일(프로시저) 단위라 남은 수도 그 단위다
     console.log(`남은 것 ${남은}${프로시저수 > 0 ? '개 파일' : '건'}(다시 보기 포함) — 같은 명령을 다시 부른다(도는 동안 잡기는 명령이 늘린다). 폰 연결이 끊긴 것 같으면 로그를 본다: ${로그들.join(' · ') || '이번에 안 돌림'}`);

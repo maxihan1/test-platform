@@ -7,12 +7,19 @@ import { UNREAD } from '@platform/kit/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { type 확인글 } from './authoring-fail-step.js';
-import { type Fail판, Fail이유, Fail찾기, 가이드접두사, 같이찾기, 다시볼이유, 이유말, 준비명령꼴, 지금까지Fail말 } from './authoring-fail-why.js';
+import { type Fail판, Fail이유, Fail찾기, 가이드접두사, 같이찾기, 다시볼이유, 연결이유들, 이유말, 준비명령꼴, 지금까지Fail말 } from './authoring-fail-why.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import { 폰실행 } from './authoring-run3-game.js';
 
 const f = (오류: string, 확인?: 확인글): Fail판 => ({ 오류, 재료: 확인 === undefined ? {} : { 확인: { status: 'FAIL', ...확인 } } });
 const 검증 = (문장: string, expected: unknown, actual: unknown, 덧: 확인글 = {}): Fail판 => f(`검증 실패: ${문장}`, { statement: 문장, expected, actual, ...덧 });
+
+describe('연결이유들 — 서로 다른 케이스 셋이 같은 이유면 중단하는 이유', () => {
+  it('이유 표에 있는 이름이고 수정 없이 한 번 다시 보는 이유다', () => {
+    expect(연결이유들.size).toBe(2);
+    for (const 이유 of 연결이유들) expect(다시볼이유('앱', 이유) || 다시볼이유('게임', 이유)).toBe(true);
+  });
+});
 
 describe('Fail이유 — 앱', () => {
   it.each<[string, Fail판]>([
@@ -25,6 +32,10 @@ describe('Fail이유 — 앱', () => {
     ['값이 다름', 검증('범위가 보인다', '공개', '비공개')],
     ['값이 다름', f("element (\"~닫기\") still not displayed after 10000ms", { statement: '개수가 맞다', expected: 3, actual: 2 })],
     ['연결이 끊김', f('WebDriverError: A new session could not be created. Details: session not created')],
+    ['연결이 끊김', f('WebDriverError: 비전에 없는 세션: f1d2 when running "element" with method "POST"')],
+    ['연결이 끊김', f('invalid session id: A session is either terminated or not started')],
+    ['연결이 끊김', f('socket hang up')],
+    ['요소를 못 찾음', f('element ("~sessions-list") still not displayed after 10000ms')],
     ['준비 API Fail', f('글 만들기 실패: HTTP 422 {"error":"…"}')],
     ['계정 값이 없음', f('계정 칸이 비었다 — 등록된 계정 값이 안 들어왔다')],
     ['요소를 못 찾음', f('element ("~로그인") still not displayed after 10000ms')],
