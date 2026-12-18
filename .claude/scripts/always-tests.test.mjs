@@ -20,6 +20,7 @@ const 면제 = new Map([
   ['scripts/authoring-check-helpers.test.ts', '테스트가 만든 임시 자료 폴더(helper-list.log)만 읽는다 (2026-12-03 도우미 목록)'],
   ['scripts/authoring-check-app.test.ts', '테스트가 만든 임시 트리만 읽는다 — readFileSync 는 막을 대상(작성 자료를 읽는 도우미)을 글자로 흉내 낸 것이다 (2026-12-03 PR #1188)'],
   ['scripts/authoring-continue.test.ts', '테스트가 만든 임시 파일(원장 · 남은 번호 사본)만 읽는다'],
+  ['scripts/authoring-continue-later.test.ts', '테스트가 만든 임시 파일(ledger.json · 남은 번호 사본)만 읽는다 (2026-12-18 PR #1487)'],
   ['scripts/authoring-main-merge.test.ts', '테스트가 만든 임시 git 저장소의 파일만 읽는다'],
   ['scripts/authoring-screens-keep-io.test.ts', '테스트가 만든 임시 작업 바탕(저장본 · 자료 폴더)만 읽는다'],
   ['scripts/authoring-ledger-io.test.ts', '테스트가 만든 임시 트리(요구사항 표 · 원장 사본 · 링크 자리)만 읽고 쓴다'],

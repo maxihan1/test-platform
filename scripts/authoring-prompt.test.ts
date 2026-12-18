@@ -92,7 +92,7 @@ describe('줄프롬프트 — 원장 절 (도메인/작성 §3.6 「★ 원장�
     );
     expect(글.indexOf('--- 이어 작성 ---')).toBeGreaterThan(글.indexOf('--- 원장 ---'));
     expect(글).toContain('작성 요청 5873');
-    expect(글).toContain('남은 요구 25개');
+    expect(글).toContain('남은 요구사항 25건');
     expect(글).toContain('REQ-A-20');
     expect(글).not.toContain('REQ-A-21');
     expect(글).toContain('/w/자료/continue.json');

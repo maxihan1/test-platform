@@ -16,7 +16,7 @@ import { 얼린설계읽기 } from './authoring-design-ai.js';
 import type { 원장 } from './authoring-ledger.js';
 import { type 기준결정, tcId들 } from './authoring-ledger-check.js';
 import { 케이스글들 } from './authoring-ledger-io.js';
-import { tcId별글, 원장판정, 케이스없음사유 } from './authoring-ledger-verdict.js';
+import { tcId별글, 다시쓸남음사유, 원장판정, 케이스없음사유 } from './authoring-ledger-verdict.js';
 import { 가림표케이스 } from './authoring-reverse.js';
 import { 차수읽기 } from './authoring-rounds.js';
 import type { 폰갈래 } from './authoring-run3-env.js';
@@ -44,7 +44,7 @@ export const 업로드거절자리: readonly (readonly [사유: string, 빠른�
   ['작성 AI 가 직접 한 커밋 · 커밋 뒤 테스트만 아님', '안 봄. 작성 AI 는 git 을 못 읽는다. 커밋 뒤 파일 규칙은 위 줄과 같은 판정이다'],
   ['파일 모양(링크 · 트리 밖)', '봄. 파일거부사유'],
   ['원장 대조용 케이스 목록을 못 읽음(git ls-files)', '안 봄. 서버 git 문제다'],
-  ['케이스 0건', '봄. 케이스없음사유'],
+  ['케이스 0건 · 넘긴 케이스 남음', '봄. 케이스없음사유 · 다시쓸남음사유'],
   ['설계 칸 빠짐 · 설계 형식 오류 · 커버리지 · 기법 어긋남', '봄. 원장 대조 출력의 같은 머리 줄(원장줄나누기)'],
   ['영역 이름 · 영역 목록 상한', '봄. 영역올리기판정'],
   ['바뀐 파일 목록을 못 읽음(git diff)', '안 봄. 서버 git 문제다'],
@@ -68,6 +68,8 @@ interface 사본모양 {
   쓰인프로시저?: string[];
   기준설계?: unknown;
   caseAreas?: 영역줄[];
+  다시쓸?: { tcId: string; 번호들: string[] }[];
+  다시쓸없음?: string[];
 }
 
 function 기준결정읽기(사본: 사본모양): 기준결정 {
@@ -80,6 +82,7 @@ function 기준결정읽기(사본: 사본모양): 기준결정 {
     칸재료: 사본.칸재료 ?? null,
     쓰인프로시저: 사본.쓰인프로시저 ?? [],
     기준설계: 설계 === null || 설계.오류.length > 0 ? null : 설계.설계,
+    ...(사본.다시쓸 === undefined ? {} : { 다시쓸: 사본.다시쓸, 다시쓸없음: 사본.다시쓸없음 ?? [] }),
   };
 }
 
@@ -131,13 +134,14 @@ export async function 업로드막힘사유들(재료: 미리보기재료): Prom
     try {
       사본 = JSON.parse(readFileSync(원장사본, 'utf8')) as 사본모양;
     } catch (e) {
-      못봄.push(`원장 사본을 못 읽어 케이스 0건 · 영역 판정을 못 봤다 — ${e instanceof Error ? e.message : String(e)}`);
+      못봄.push(`원장 사본을 못 읽어 케이스 0건 · 넘긴 케이스 남음 · 영역 판정을 못 봤다 — ${e instanceof Error ? e.message : String(e)}`);
     }
     if (사본 !== null) {
       const 기준 = 기준결정읽기(사본);
       if (사본.원장 !== undefined) {
         const 얼린 = 읽기(join('docs', 'cases', `${접두사}.design.json`));
-        더(케이스없음사유(원장판정(사본.원장, 읽기(표), tcId들(글들), 기준, tcId별글(글들), 얼린 === '' ? null : 얼린), 글들.length));
+        const 판정 = 원장판정(사본.원장, 읽기(표), tcId들(글들), 기준, tcId별글(글들), 얼린 === '' ? null : 얼린);
+        더(케이스없음사유(판정, 글들.length) ?? 다시쓸남음사유(판정));
       }
       // 영역 이름 파일(out/case-areas.json)은 원장 사본과 같은 자료 폴더에 있다
       더(영역올리기판정({ 영역번호: 기준.칸재료?.영역번호 === true, 트리, 서비스: 접두사, 자료: dirname(원장사본), 기존: 사본.caseAreas ?? [], 기준설계: 기준.기준설계 ?? null }).막힘);

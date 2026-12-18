@@ -93,6 +93,16 @@ describe('업로드막힘사유들', () => {
     expect(막힘[0]).toMatch(/^케이스가 0건이다 — 요구 1개/);
   });
 
+  it('이어 작성이 맡은 [다음에 작성] 케이스를 다시 쓰지 않았으면 업로드와 같은 사유로 막는다', async () => {
+    const { 트리, 자료, 재료 } = 차림(1);
+    const 원장 = { 항목: ['REQ-A-1', 'REQ-A-2'].map((번호) => ({ 번호, 자료: 'a', 지문: '0000000000000000' })), 가족: {}, 모드: {}, 경고: [], 빠진자료: [], 꼴: {} };
+    writeFileSync(join(자료, 'ledger.json'), JSON.stringify({ 원장, 사람이뺌: [], 다음요청: [], 제거함: [], 칸재료: { 접두사: 'X', 기준줄: [], 칸: {}, 쓰인: ['X-FN-001', 'X-FN-004'] }, 다시쓸: [{ tcId: 'X-FN-004', 번호들: ['REQ-A-2'] }], 다시쓸없음: [] }));
+    writeFileSync(join(트리, 'docs', 'cases', 'X.md'), '## 요구사항\n\n| 요구 | 축 | 전제 | 조작 | 결과 | 출처 | tcId | 작성 시점 |\n|---|---|---|---|---|---|---|---|\n| 1 | 정상 | 전 | 조 | 결 | a REQ-A-1 | X-FN-001 | 2026-12-14 |\n| 2 | 정상 | 전 | 조 | 결 | a REQ-A-2 · 보류 — 시간 | 제거함(X-FN-004) | 2026-12-14 |\n');
+    const { 막힘 } = await 업로드막힘사유들({ ...재료, 원장사본: join(자료, 'ledger.json') });
+    expect(막힘).toHaveLength(1);
+    expect(막힘[0]).toMatch(/^\[다음에 작성\]으로 넘긴 케이스 1건을 아직 다시 쓰지 않았다\(X-FN-004\)/);
+  });
+
   it('업로드할 수 없는 tests 파일을 막고 .gitignore 이름이 든 경로는 업로드처럼 안 본다', async () => {
     const { 트리, 재료 } = 차림(1);
     writeFileSync(join(트리, '.gitignore'), '# 메모\n.DS_Store\ntest-results/\n.claude/worktrees/\n');
