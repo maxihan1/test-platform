@@ -144,6 +144,15 @@ describe('줄프롬프트 — 진행 메모 (도메인/작성 §7 「이어하�
     expect(절).toContain('`이어받음:`');
   });
 
+  it('앞서 업로드가 거절된 요청의 이유를 멈춘 까닭 바로 다음에 싣고, 메모 줄도 그것부터 수정하라고 한다', () => {
+    const 앞거절 = ['- 작성 요청 16249 에서 업로드가 거절됐다. 이 이유부터 수정한다: 설계 줄을 잃었다'];
+    const 글 = 줄프롬프트(것, 'MKT', [], undefined, undefined, { 번호: 16250, 이유: 'USER', 까닭: null, 앞거절 }, undefined, undefined, 메모);
+    const 절 = 글.slice(글.indexOf('--- 이어하기 ---'));
+    const 멈춘줄 = 절.split('\n').findIndex((x) => x.includes('멈춘 까닭: 사용자가 멈춤'));
+    expect(절.split('\n')[멈춘줄 + 1]).toBe(앞거절[0]);
+    expect(절).toMatch(/앞서 업로드가 거절된 이유가 있으면 그것부터/);
+  });
+
   it('메모 경로가 없으면 메모 줄이 없다', () => {
     expect(줄프롬프트(것, 'MKT', [])).not.toMatch(/진행 메모/);
   });

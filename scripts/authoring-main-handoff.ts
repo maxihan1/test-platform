@@ -16,7 +16,7 @@ const 결과상한 = 300;
 const 파일상한 = 40;
 const 보류상한 = 20;
 
-export type 이어하기 = { 번호: number; 이유: string | null; 까닭: string | null; 인수?: readonly string[] };
+export type 이어하기 = { 번호: number; 이유: string | null; 까닭: string | null; 인수?: readonly string[]; 앞거절?: readonly string[] };
 export type 마지막결과 = Partial<Record<'빠른 검사' | '돌려 보기', string>>;
 
 type 쪽 = { type?: string; id?: string; name?: string; input?: { command?: unknown; file_path?: unknown }; tool_use_id?: string; content?: unknown };
