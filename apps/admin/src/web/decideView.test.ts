@@ -5,15 +5,17 @@ import { describe, expect, it } from 'vitest';
 import { 상한 } from '../prd/rules.js';
 import type { 결정항목 } from './decideApi.js';
 import { 요약 } from './authoringSummary.fixture.js';
-import { 보낼것, 줄요청, 차례, 켜졌나, 탭of, 탭읽기, type 고른값 } from './decideView.js';
+import { 결함판정요구, 먼저볼, 보낼것, 줄요청, 차례, 켜졌나, 탭of, 탭읽기, type 고른값 } from './decideView.js';
 
 const 반영: 결정항목 = { key: 'apply:10:11', group: 1, kind: 'APPLY', picks: ['APPLY', 'REJECT'], blockedBy: null, rootId: 10, runId: 11, summary: 요약(), prUrl: null, requestedByName: '맥시', finishedAt: null };
 const 실패: 결정항목 = { key: 'fail:7:DMW-FN-271', group: 2, kind: 'FAIL', picks: ['SCREEN', 'BUG'], blockedBy: null, runId: 7, tcId: 'DMW-FN-271', reqs: [{ reqId: 'DMW-REQ-088', text: '주문 취소' }], verify: null, reason: null, finishedAt: null };
-const 화면확인: 결정항목 = { key: 'check:DMW-REQ-349', group: 2, kind: 'CHECK', picks: ['SAME', 'EDIT'], blockedBy: null, reqId: 'DMW-REQ-349', feature: '약관', text: '제목이 보인다', checkSince: null, basis: 'SCREEN', options: [], observed: null };
+const 화면확인: 결정항목 = { key: 'check:DMW-REQ-349', group: 2, kind: 'CHECK', picks: ['SAME', 'EDIT'], blockedBy: null, reqId: 'DMW-REQ-349', feature: '약관', text: '제목이 보인다', checkSince: null, basis: 'SCREEN', options: [], observed: null, reason: null, cases: null };
 const 문구: 결정항목 = {
   key: 'check:DMW-REQ-021', group: 2, kind: 'CHECK', picks: ['PICK', 'OWN'], blockedBy: null, reqId: 'DMW-REQ-021', feature: '로그인', text: '올바르지 않습니다', checkSince: null, basis: 'DOCS',
   options: [{ asset: '기능정리.docx', quote: '올바르지 않습니다' }, { asset: '화면설명메모.md', quote: '확인해 주세요' }],
   observed: null,
+  reason: null,
+  cases: null,
 };
 const 바뀐요구: 결정항목 = { key: 'prd:1:2', group: 3, kind: 'PRD_CHANGED', picks: ['REDO'], blockedBy: null, needsApply: true, changed: null, added: null, removed: null, scenarios: [] };
 const 바뀐API: 결정항목 = { key: 'api:1:2', group: 3, kind: 'API_CHANGED', picks: ['REDO'], blockedBy: null, fromVersion: 1, toVersion: 2, operations: [{ method: 'GET', path: '/a', change: 'CHANGED', breaking: false }, { method: 'GET', path: '/b', change: 'REMOVED', breaking: true }] };
@@ -154,5 +156,25 @@ describe('PRD 초안 카드', () => {
     ]);
     const steps = [{ step: 6, key: 실패초안.key, requestId: 900, version: null }];
     expect(줄.map((x) => 줄요청(x, steps))).toEqual([null, 900]);
+  });
+});
+
+describe('먼저 볼 질문 · [결함 판정] 겹침', () => {
+  type 확인항목 = Extract<결정항목, { kind: 'CHECK' }>;
+  const 셈 = (더: Partial<NonNullable<확인항목['cases']>>) => ({ total: 1, pass: 0, fail: 0, specDiffers: 0, held: 0, notTested: 0, roots: [], ...더 });
+  const 확인 = (cases: 확인항목['cases']) => ({ ...(화면확인 as 확인항목), cases });
+
+  it('케이스 줄에 Fail · 기획서와 다름 · 입력이 필요한 케이스가 하나라도 있으면 먼저 본다. Pass · Not tested 만 있거나 실행을 못 보면 원래 카드다', () => {
+    expect([셈({ fail: 1 }), 셈({ specDiffers: 1 }), 셈({ held: 1 })].map((c) => 먼저볼(확인(c)))).toEqual([true, true, true]);
+    expect([셈({ pass: 1 }), 셈({ notTested: 1 }), 셈({ total: 0 }), null].map((c) => 먼저볼(확인(c)))).toEqual([false, false, false, false]);
+  });
+
+  it('실패 판정 · 설명 안 되는 줄 · 작성 결과의 기획서와 다름이 커버하는 요구사항 번호를 모은다. 확인 필요 항목은 세지 않는다', () => {
+    const 설명: 결정항목 = { key: 'note:8:DMW-FN-300', group: 2, kind: 'NOTE', picks: ['BUG', 'EDIT'], blockedBy: null, runId: 8, tcId: 'DMW-FN-300', name: '미션', reqs: [{ reqId: 'DMW-REQ-120', text: '보상' }], notes: [], finishedAt: null };
+    const 다름: 결정항목 = {
+      key: 'diff:9:DMW-FN-301', group: 2, kind: 'DIFF', picks: ['BUG', 'EDIT'], blockedBy: null, requestId: 9, rootId: 9, tcId: 'DMW-FN-301', name: '쿠폰',
+      reqs: [{ reqId: 'DMW-REQ-121', text: '쿠폰' }, { reqId: 'DMW-REQ-088', text: '주문 취소' }], statement: '쿠폰이 보인다', env: null, prUrl: null, finishedAt: null,
+    };
+    expect([...결함판정요구([...items, 설명, 다름])].sort()).toEqual(['DMW-REQ-088', 'DMW-REQ-120', 'DMW-REQ-121']);
   });
 });

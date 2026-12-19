@@ -154,6 +154,7 @@
   - `XWX` (`authoring/decisions.test.ts`)
   - `XWR` (`authoring/decisionStopped.test.ts`)
   - `XWB` (`authoring/listSummary.test.ts`)
+  - `XKC` (`authoring/decisionCases-db.test.ts`)
   - `XMW` · `XMWA` (`scenario/phoneChrome.test.ts`)
   - `XAE` · `XAEW` (`scenario/appRun.test.ts`)
   - `XDY` · `XDYA` · `XDYG` (`reporting/dashboardKind-db.test.ts`)

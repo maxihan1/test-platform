@@ -46,6 +46,17 @@ export function 탭of(x: 결정항목): 탭 {
  */
 export const 켜졌나 = (x: 결정항목): boolean => x.needsApply !== true;
 
+/**
+ * 먼저 볼 질문 — 케이스 줄에 Fail · 기획서와 다름 · 입력이 필요한 케이스가 하나라도 있다. 서버가 CHECK 를 싣는 차례(decisions.ts)와 같은 기준이다.
+ * 확인 필요 504건 중 이런 27건이 다른 질문에 섞여 있었다 (작성-결정 "먼저 볼 질문" · 2026-12-20)
+ */
+export const 먼저볼 = (x: 항목of<'CHECK'>): boolean => x.cases !== null && x.cases.fail + x.cases.specDiffers + x.cases.held > 0;
+
+/** [결함 판정] 탭 항목(실패 판정 · 설명 안 되는 줄 · 작성 결과의 기획서와 다름)이 커버하는 요구사항 번호. 같은 요구사항을 두 탭에서 따로 물었다(BRMO-REQ-727~730) */
+export function 결함판정요구(items: readonly 결정항목[]): Set<string> {
+  return new Set(items.flatMap((x) => (x.kind === 'FAIL' || x.kind === 'NOTE' || x.kind === 'DIFF' ? x.reqs.map((r) => r.reqId) : [])));
+}
+
 /** 요구 문장 상한을 넘었나 — 서버(PUT /api/prd 와 같은 상한)가 진행 전체를 BAD_PICK 으로 거절하므로 미리 빼고 칸 곁에 알린다 */
 export const 넘치나 = (글: string) => 글.length > 상한.요구문장;
 

@@ -77,10 +77,14 @@ export function 옮긴것읽기(몸: unknown, 접두사: string): 옮긴것 | { 
     const 임시번호 = typeof 날번호 === 'string' && 임시.test(날번호) ? 날번호 : undefined;
     const 보낼것 = 임시번호 === undefined ? 항목 : { ...(항목 as object), reqId: undefined };
     let 읽음 = 항목검사([보낼것], 접두사);
-    // 현재 동작 칸만 틀리면 그 칸만 버린다 — 덧붙인 판단 재료 하나로 요구 항목 전체가 사라지지 않게
-    if ('error' in 읽음 && 읽음.detail === '0.observed') {
-      버림.push(`${String(i)}.observed`);
-      읽음 = 항목검사([{ ...(보낼것 as object), observed: undefined }], 접두사);
+    // 현재 동작 · 확인 필요 이유 칸만 틀리면 그 칸만 버린다 — 덧붙인 판단 재료 하나로 요구 항목 전체가 사라지지 않게.
+    // 버린 칸은 다시 틀릴 수 없어 두 번 안에 끝난다
+    let 고친것 = 보낼것;
+    while ('error' in 읽음 && (읽음.detail === '0.observed' || 읽음.detail === '0.checkReason')) {
+      const 칸 = 읽음.detail.slice(2);
+      버림.push(`${String(i)}.${칸}`);
+      고친것 = { ...(고친것 as object), [칸]: undefined };
+      읽음 = 항목검사([고친것], 접두사);
     }
     const 번호 = 임시번호 ?? ('items' in 읽음 ? 읽음.items[0]?.reqId : undefined);
     if ('error' in 읽음 || (번호 !== undefined && 본번호.has(번호))) {

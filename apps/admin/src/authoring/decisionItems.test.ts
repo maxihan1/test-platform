@@ -94,6 +94,22 @@ describe('결정판', () => {
     expect(r?.items[0]).not.toHaveProperty('observed');
   });
 
+  it('확정 넷(같음 · 수정 · 문구 선택 · 직접 입력)과 설명 안 되는 줄의 문장 수정은 확인 필요 이유를 뗀다', () => {
+    const 이유판 = 판.map((x) => ({ ...x, checkReason: '기획서가 쿠폰 수를 적지 않았어요' }));
+    const r = 결정판(이유판, [
+      { reqId: 'MK-REQ-001', pick: 'SAME' },
+      { reqId: 'MK-REQ-002', pick: 'OWN', text: '4만원 이상 무료' },
+    ]);
+    expect(r?.items[0]).not.toHaveProperty('checkReason');
+    expect(r?.items[1]).not.toHaveProperty('checkReason');
+    expect(결정판(이유판, [{ reqId: 'MK-REQ-002', pick: 'EDIT', text: '3만원 이상 무료' }])?.items[1]).not.toHaveProperty('checkReason');
+    expect(결정판(이유판, [{ reqId: 'MK-REQ-002', pick: 'PICK', text: '3만원 이상 무료', asset: '웹.docx' }])?.items[1]).not.toHaveProperty('checkReason');
+    const 설명 = 결정판(이유판, [{ reqId: 'MK-REQ-001', pick: 'NOTE', text: '쿠폰은 둘까지', tcId: 'MK-GS-001' }]);
+    expect(설명?.items[0]).toMatchObject({ text: '쿠폰은 둘까지', status: 'NEEDS_CHECK' });
+    expect(설명?.items[0]).not.toHaveProperty('checkReason');
+    expect(설명?.items[1]).toHaveProperty('checkReason');
+  });
+
   it('확인 필요가 아닌 번호 · 없는 번호를 고르면 null', () => {
     expect(결정판(판, [{ reqId: 'MK-REQ-003', pick: 'SAME' }])).toBeNull();
     expect(결정판(판, [{ reqId: 'MK-REQ-009', pick: 'SAME' }])).toBeNull();

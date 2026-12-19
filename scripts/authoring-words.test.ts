@@ -92,7 +92,7 @@ describe('작성글검사', () => {
       writeFileSync(join(자료, 'out', 'prd.json'), JSON.stringify({
         items: [
           { reqId: 'X-REQ-001', text: '아이템을 고르면 적 머리 위에 숫자가 뜬다', status: 'CONFIRMED' },
-          { reqId: 'X-REQ-002', text: '레벨 1 과 레벨 2 를 견준다', status: 'NEEDS_CHECK', observed: { text: '피해 6', proposal: '피해는 6 이다' } },
+          { reqId: 'X-REQ-002', text: '레벨 1 과 레벨 2 를 견준다', status: 'NEEDS_CHECK', observed: { text: '피해 6', proposal: '피해는 6 이다' }, checkReason: '화면에서 글을 지웠는지는 확인하지 못했어요' },
         ],
         notRequirements: [{ ref: 'SCR-001', reason: '화면 ID 라서 지웠다' }],
       }));
@@ -100,6 +100,7 @@ describe('작성글검사', () => {
       const 줄 = 작성글검사(join(자료, 'tests-base.z'), [{ tcId: 'X-FN-001', held: '보류 — 결제 대기 주문을 고를 수 없다' }, { tcId: 'X-FN-002' }]);
       expect(줄).toEqual([
         'prd.json X-REQ-002 text "레벨 1 과 레벨 2 를 견준다" — "견준" → 비교',
+        'prd.json X-REQ-002 checkReason "화면에서 글을 지웠는지는 확인하지 못했어요" — "지웠" → 삭제',
         'prd.json notRequirements SCR-001 "화면 ID 라서 지웠다" — "지웠" → 삭제',
         'diffs.json D1 screen "두 값을 견준다" — "견준" → 비교',
         'X-FN-001 held "보류 — 결제 대기 주문을 고를 수 없다" — "고를" → 선택',
