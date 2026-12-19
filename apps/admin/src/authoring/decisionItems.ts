@@ -47,7 +47,11 @@ export type 결정항목 = 머리 &
     // 작성 결과의 기획서와 다름 — 작성 실행(requestId)이 완료 보고에 실은 케이스. BUG 이슈 등록 · EDIT PRD 수정(NOTE 와 같은 손 · 작성-결정 "작성 결과의 기획서와 다름 판정")
     | { kind: 'DIFF'; requestId: number; rootId: number; tcId: string; name: string; reqs: { reqId: string; text: string }[]; statement: string; env: string | null; prUrl: string | null; finishedAt: string | null }
     // OBSERVED 는 판정 요청 카드 — 작성 · 실행이 본 현재 동작이 붙은 확인 필요다(도메인/게임 §3.10 결정 34)
-    | { kind: 'CHECK'; reqId: string; feature: string; text: string; checkSince: string | null; basis: 'SCREEN' | 'DOCS' | 'OBSERVED' | 'OTHER'; options: { asset: string; quote: string }[]; observed: PrdObserved | null }
+    // reason 은 작성 AI 가 적은 확인 필요 이유, cases 는 케이스 줄이다. 실행을 못 보는 사람에게 cases 는 null (작성-결정 "이유 줄 · 케이스 줄")
+    | {
+        kind: 'CHECK'; reqId: string; feature: string; text: string; checkSince: string | null; basis: 'SCREEN' | 'DOCS' | 'OBSERVED' | 'OTHER';
+        options: { asset: string; quote: string }[]; observed: PrdObserved | null; reason: string | null; cases: 케이스셈 | null;
+      }
     | { kind: 'PRD_CHANGED'; changed: 바뀐요구줄[] | null; added: 바뀐요구줄[] | null; removed: 바뀐요구줄[] | null; scenarios: { id: number; name: string }[] }
     | { kind: 'API_CHANGED'; fromVersion: number; toVersion: number; operations: { method: string; path: string; change: 'NEW' | 'CHANGED' | 'REMOVED'; breaking: boolean }[] | null }
     // noRecord: 찾은 화면 기록이 하나도 없어 셀 수 없다(웹) — screens 가 비어도 「다 덮음」이 아니다
@@ -55,6 +59,17 @@ export type 결정항목 = 머리 &
     | { kind: 'APIS'; apis: { method: string; path: string; name: string | null }[] | null }
     | ({ kind: 'PRD_DRAFT' } & 초안카드)
   );
+
+/** 요구사항 하나를 커버하는 케이스를 한 번씩 센 결과. roots 는 반영 전 작성에서 온 케이스가 든 뿌리 번호 (작성-통로-결정 §7 CHECK cases) */
+export interface 케이스셈 {
+  total: number;
+  pass: number;
+  fail: number;
+  specDiffers: number;
+  held: number;
+  notTested: number;
+  roots: number[];
+}
 
 export interface 결정목록 {
   prdVersion: number;
@@ -164,8 +179,8 @@ export function 결정판(지금: PrdItem[], 결정들: 확인결정[]): { items
   const items = 지금.map((x): PrdItem => {
     const 결정 = 고른.get(x.reqId);
     if (결정 === undefined) return x;
-    // 확정되면 현재 동작도 뗀다 — 판단 재료였을 뿐이다(판정 요청 카드)
-    const { checkSince: _뺌, observed: _본것, ...나머지 } = x;
+    // 확정되면 현재 동작 · 확인 필요 이유도 뗀다 — 판단 재료였을 뿐이다(판정 요청 카드 · 이유 줄)
+    const { checkSince: _뺌, observed: _본것, checkReason: _이유, ...나머지 } = x;
     if (결정.pick === 'SAME') {
       changes.push({ kind: 'CONFIRM', reqId: x.reqId, text: null, asset: null, tcId: null });
       return { ...나머지, status: 'CONFIRMED', byPerson: true };
@@ -174,8 +189,8 @@ export function 결정판(지금: PrdItem[], 결정들: 확인결정[]): { items
     if (결정.pick === 'NOTE') {
       문장바뀜 = true;
       changes.push({ kind: 'EDIT', reqId: x.reqId, text: 결정.text, asset: null, tcId: 결정.tcId });
-      // 문장이 바뀌면 옛 문장에 대고 본 현재 동작은 안 맞는다
-      const { observed: _옛것, ...그대로 } = x;
+      // 문장이 바뀌면 옛 문장에 대고 본 현재 동작 · 적은 이유는 안 맞는다
+      const { observed: _옛것, checkReason: _옛이유, ...그대로 } = x;
       return { ...그대로, text: 결정.text, byPerson: true };
     }
     // 문구 선택은 지금 문장과 같은 쪽을 골라도 어느 자료를 골랐는지 남긴다 — 버전 기록의 까닭 「<자료 이름> 쪽」

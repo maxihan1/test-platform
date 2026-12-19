@@ -12,7 +12,7 @@ afterEach(cleanup);
 type 확인항목 = Extract<결정항목, { kind: 'CHECK' }>;
 const 확인 = (options: 확인항목['options'], 더: Partial<확인항목> = {}): 확인항목 => ({
   key: 'check:MDW-REQ-010', group: 2, kind: 'CHECK', picks: ['SAME', 'EDIT'], blockedBy: null, reqId: 'MDW-REQ-010', feature: '가입',
-  text: '가입 버튼을 누르면 확인 메일을 보낸다', checkSince: null, basis: 'OTHER', options, observed: null, ...더,
+  text: '가입 버튼을 누르면 확인 메일을 보낸다', checkSince: null, basis: 'OTHER', options, observed: null, reason: null, cases: null, ...더,
 });
 const 손 = { 고른표: new Map(), on고름: () => {}, 편집: new Map<string, string>(), on편집: () => {} };
 

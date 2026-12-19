@@ -81,6 +81,9 @@ export function 항목검사(값: unknown, 접두사: string): { items: 들어�
     }
     const observed = x.observed === undefined || x.observed === null ? undefined : 본것읽기(x.observed);
     if (observed === null) return 틀림('observed');
+    // 확인 필요 이유도 현재 동작처럼 확정 항목에 와도 받고, 판을 지을 때 뗀다(표시달기)
+    const checkReason = x.checkReason === undefined || x.checkReason === null ? undefined : 글자(x.checkReason, 상한.요구문장);
+    if (checkReason === null) return 틀림('checkReason');
     items.push({
       ...(typeof x.reqId === 'string' ? { reqId: x.reqId } : {}),
       feature,
@@ -88,6 +91,7 @@ export function 항목검사(값: unknown, 접두사: string): { items: 들어�
       basis,
       status: x.status as PrdStatus,
       ...(observed === undefined ? {} : { observed }),
+      ...(checkReason === undefined ? {} : { checkReason }),
     });
   }
   return { items };
@@ -148,7 +152,7 @@ export function 판같나(a: PrdItem[], b: PrdItem[]): boolean {
     a.length === b.length &&
     a.every((x, i) => {
       const y = b[i]!;
-      return x.reqId === y.reqId && 내용같나(x, y) && x.checkSince === y.checkSince && x.byPerson === y.byPerson && (x.fromIssues ?? []).join() === (y.fromIssues ?? []).join() && 본것같나(x.observed, y.observed);
+      return x.reqId === y.reqId && 내용같나(x, y) && x.checkSince === y.checkSince && x.byPerson === y.byPerson && (x.fromIssues ?? []).join() === (y.fromIssues ?? []).join() && 본것같나(x.observed, y.observed) && x.checkReason === y.checkReason;
     })
   );
 }
@@ -167,7 +171,11 @@ function 표시달기(항목: 들어온항목 & { reqId: string }, 앞것: PrdIt
   };
   if (항목.status === 'NEEDS_CHECK') {
     결과.checkSince = 앞것?.status === 'NEEDS_CHECK' && 앞것.checkSince !== undefined ? 앞것.checkSince : 지금;
-    Object.assign(결과, 본것물려받기(항목.observed, 사람 && 앞것 !== undefined && 요구같나(항목, 앞것) ? 앞것 : undefined));
+    const 물려줄것 = 사람 && 앞것 !== undefined && 요구같나(항목, 앞것) ? 앞것 : undefined;
+    Object.assign(결과, 본것물려받기(항목.observed, 물려줄것));
+    // 확인 필요 이유도 같은 규칙으로 물려받는다 — 사람 편집 화면은 이 칸을 안 보내고, 문장을 고치면 옛 이유는 새 문장과 안 맞는다
+    const 이유 = 항목.checkReason ?? (물려줄것?.status === 'NEEDS_CHECK' ? 물려줄것.checkReason : undefined);
+    if (이유 !== undefined) 결과.checkReason = 이유;
   }
   // 옮기기 항목은 사람 것을 앞에서 걸러 내 여기 오지 않는다 — 옮기기가 만든 항목에는 byPerson 을 안 단다
   if (사람 && (앞것 === undefined || !내용같나(항목, 앞것) || 앞것.byPerson === true)) 결과.byPerson = true;

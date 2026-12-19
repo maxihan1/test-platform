@@ -24,8 +24,10 @@ import {
   type 결정항목,
   type 고르기,
   type 막힘,
+  type 케이스셈,
 } from './decisionItems.js';
-import { 기다리는요청들, 병합된API버전, 손남은뿌리들, 최근대조, 판정없는실패들 } from './decisionReads.js';
+import { 확인케이스셈 } from './decisionCases.js';
+import { 기다리는요청들, 병합된API버전, 손남은뿌리들, 최근대조, 판정없는실패들, type 손남은뿌리 } from './decisionReads.js';
 import { 다름묶음 } from './decisionDiffs.js';
 import { 설명묶음 } from './decisionNotes.js';
 import { 목록요약들 } from './listSummary.js';
@@ -44,8 +46,8 @@ const 실패상한 = 20;
 const 고름 = (되나: boolean, picks: 고르기[], 까닭: 막힘) => (되나 ? { picks, blockedBy: null } : { picks: [] as 고르기[], blockedBy: 까닭 });
 
 /** ① 반영 대기 · 상세에서 할 일 */
-async function 첫묶음(서비스: number, 누구: 부른이, 열린: number[]): Promise<결정항목[]> {
-  const [뿌리들, 기다림] = await Promise.all([손남은뿌리들(서비스), 기다리는요청들(서비스)]);
+async function 첫묶음(서비스: number, 누구: 부른이, 열린: number[], 뿌리들: 손남은뿌리[]): Promise<결정항목[]> {
+  const 기다림 = await 기다리는요청들(서비스);
   const 요약 = await 목록요약들(서비스, 뿌리들.map((x) => x.rootId));
   const 대기: 결정항목[] = [];
   const 할일: 결정항목[] = [];
@@ -123,16 +125,27 @@ async function 초안묶음(서비스: number, 판: PrdItem[], 누구: 부른이
   }));
 }
 
-/** ② 확인 필요 — 화면 기준 · 불일치 · 판정 요청 카드 · 그 밖 차례, 그 안에서 오래 기다린 것부터 */
-function 확인묶음(판: PrdItem[], 누구: 부른이): 결정항목[] {
+/**
+ * ② 확인 필요 — 먼저 볼 질문(케이스 줄에 Fail · 기획서와 다름 · 입력이 필요한 케이스가 있는 것) → 화면 기준 · 불일치 · 판정 요청 카드 · 그 밖 차례,
+ * 그 안에서 오래 기다린 것부터. 케이스 셈은 (실행, read) 가 있을 때만 온다 (작성-결정 "먼저 볼 질문")
+ */
+function 확인묶음(판: PrdItem[], 누구: 부른이, 케이스: Map<string, 케이스셈> | null): 결정항목[] {
   const 차례 = { SCREEN: 0, DOCS: 1, OBSERVED: 2, OTHER: 3 } as const;
+  const 나중 = (reqId: string) => {
+    const c = 케이스?.get(reqId);
+    return c !== undefined && c.fail + c.specDiffers + c.held > 0 ? 0 : 1;
+  };
   return 판
     .filter((x) => x.status === 'NEEDS_CHECK')
     .map((x) => ({ x, ...확인갈래(x, 누구.실행읽기) }))
-    .sort((a, b) => 차례[a.basis] - 차례[b.basis] || (a.x.checkSince ?? '￿').localeCompare(b.x.checkSince ?? '￿') || a.x.reqId.localeCompare(b.x.reqId))
+    .sort(
+      (a, b) =>
+        나중(a.x.reqId) - 나중(b.x.reqId) || 차례[a.basis] - 차례[b.basis] || (a.x.checkSince ?? '￿').localeCompare(b.x.checkSince ?? '￿') || a.x.reqId.localeCompare(b.x.reqId),
+    )
     .map(({ x, basis, options, observed }): 결정항목 => ({
       key: `check:${x.reqId}`, group: 2, kind: 'CHECK', ...고름(누구.작성쓰기, basis === 'DOCS' ? ['PICK', 'OWN'] : ['SAME', 'EDIT'], 'NO_WRITE'),
       reqId: x.reqId, feature: x.feature, text: x.text, checkSince: x.checkSince ?? null, basis, options, observed,
+      reason: x.checkReason ?? null, cases: 케이스 === null ? null : (케이스.get(x.reqId) ?? null),
     }));
 }
 
@@ -222,17 +235,19 @@ export async function 결정목록읽기(서비스: number, 누구: 부른이): 
  * 진행은 실패의 확인 문장 · 까닭(`상세`)을 안 쓴다 — 항목 상세 20건을 또 읽지 않는다
  */
 export async function 결정재료읽기(서비스: number, 누구: 부른이, 상세 = true): Promise<{ 목록: 결정목록; 실패: Map<string, 결정항목> }> {
-  const [판, 열린] = await Promise.all([지금판(서비스), 열린작성(서비스)]);
+  const [판, 열린, 뿌리들] = await Promise.all([지금판(서비스), 열린작성(서비스), 손남은뿌리들(서비스)]);
   const items = 판?.items ?? [];
-  const 첫 = await 첫묶음(서비스, 누구, 열린);
+  const 첫 = await 첫묶음(서비스, 누구, 열린, 뿌리들);
   const 대기뿌리 = new Set(첫.flatMap((x) => (x.kind === 'APPLY' ? [x.rootId] : [])));
-  const [초안, 실패, 설명, 다름, 셋째] = await Promise.all([
+  const [초안, 실패, 설명, 다름, 셋째, 케이스] = await Promise.all([
     초안묶음(서비스, items, 누구),
     실패묶음(서비스, items, 누구, 상세),
     설명묶음(서비스, items, 누구, 상세),
     다름묶음(서비스, items, 누구),
     셋째묶음(서비스, { version: 판?.version ?? 0, items }, 열린, 대기뿌리, 누구),
+    // 진행 · 대시보드도 같은 차례(먼저 볼 질문)로 읽어야 해서 상세와 상관없이 센다
+    누구.실행읽기 ? 확인케이스셈(서비스, items, 뿌리들) : Promise.resolve(null),
   ]);
-  const 모두 = [...첫, ...초안, ...실패.items, ...설명, ...다름, ...확인묶음(items, 누구), ...셋째];
+  const 모두 = [...첫, ...초안, ...실패.items, ...설명, ...다름, ...확인묶음(items, 누구, 케이스), ...셋째];
   return { 목록: { prdVersion: 판?.version ?? 0, count: 결정수세기(모두, 실패.more, 누구.작성쓰기), open: 열린, items: 모두, failMore: 실패.more }, 실패: 실패.전부 };
 }
