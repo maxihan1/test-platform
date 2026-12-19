@@ -21,8 +21,10 @@ function 상태글(줄: 자동수정상세, t: ReturnType<typeof use말>): strin
     case 'RERUNNING':
       return t('다시 실행하는 중');
     case 'FAILED':
-      // 다시 실행 없이 끝난 줄은 작성이 거절 · 중단 · 실패했거나 수정할 곳을 못 찾은 것이다. 수정 뒤 Fail 로 읽히면 안 된다 (도메인/BTS "자동 수정 표시" · AHI-F2-08)
+      // PR 없이 끝난 줄은 작성이 거절 · 중단 · 실패했거나 수정할 곳을 못 찾은 것이다(서버가 pr_url 을 비운다 · bts/testFix.ts · testFixDrop.ts). 수정 뒤 Fail 로 읽히면 안 된다.
+      // PR 이 있는 줄은 반영한 뒤 다시 실행을 시작하지 못한 것이라 이전 문구를 그대로 쓴다 (도메인/BTS "자동 수정 표시" · AHI-F2-08)
       if (줄.rerunId !== null) return t('수정 후에도 실패했습니다 · RUN {번호}', { 번호: 줄.rerunId });
+      if (줄.prUrl !== null) return t('수정 후에도 실패했습니다');
       return 줄.reason === null ? t('수정하지 못했습니다') : t('수정하지 못했습니다 · {까닭}', { 까닭: 줄.reason });
     case 'FLAKY':
       return t('다시 실행하니 통과해서 수정하지 않았습니다');

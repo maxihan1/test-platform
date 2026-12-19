@@ -135,9 +135,16 @@ describe('서랍 「자동 수정 기록」', () => {
   });
 
   it('다시 실행 없이 실패로 종료된 줄은 수정하지 못했다고 적고 이유를 붙인다 (2026-12-19 AHI-F2-08)', async () => {
-    vi.spyOn(api, 'caseFix').mockResolvedValue({ autoFix: 상세({ state: 'FAILED', rerunId: null, reason: '테스트 수정 작성의 업로드가 거절됐어요' }) });
+    vi.spyOn(api, 'caseFix').mockResolvedValue({ autoFix: 상세({ state: 'FAILED', prUrl: null, rerunId: null, reason: '테스트 수정 작성의 업로드가 거절됐어요' }) });
     render(<상자 tcId="DMW-FN-378" />);
     expect(await screen.findByText('수정하지 못했습니다 · 테스트 수정 작성의 업로드가 거절됐어요')).toBeTruthy();
+  });
+
+  it('PR 을 반영한 뒤 다시 실행을 시작하지 못한 줄은 수정하지 못했다고 적지 않는다', async () => {
+    vi.spyOn(api, 'caseFix').mockResolvedValue({ autoFix: 상세({ state: 'FAILED', rerunId: null, reason: '실제 디바이스를 할당하지 못해 확인하지 못했어요' }) });
+    render(<상자 tcId="DMW-FN-378" />);
+    expect(await screen.findByText('수정 후에도 실패했습니다')).toBeTruthy();
+    expect(screen.queryByText(/수정하지 못했습니다/u)).toBeNull();
   });
 
   it('그만둔 줄은 까닭을 붙인다', async () => {
