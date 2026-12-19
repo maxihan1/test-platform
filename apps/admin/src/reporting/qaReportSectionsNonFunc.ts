@@ -1,6 +1,7 @@
 // QA 리포트 「비기능 검증」 구획의 글 — 호환성 = 디바이스 × 화면 격자 · 성능 = 성능 목표 표(성능 PDF 내용을 합침) · 안정화 = 오류 종류와 AI 실행 요약 (도메인/리포팅 §3.17 「종류별 구획」)
 // 구획마다 머리에 품질 특성 이름(ISO/IEC 25010)과 결과 요약 같은 글 한 줄을 단다. 빈 값 문구는 qaReportText.ts 의 빈글
 
+import { 설치물없음 } from '../authoring/funQa.js';
 import { percentile } from '../perf/hist.js';
 import { 값글 as 부하값글, 근거글, 실행번호글, 유형글, 지표글 as 부하지표글, 판정글 } from '../perf/pdfText.js';
 import { 곡선있음, 곡선요약 } from './difficultyCurve.js';
@@ -206,7 +207,8 @@ function 펀QA몸(f: 펀QA재료): 덩이[] {
       { 꼴: '글', 글: 곡선요약(r.stages) ?? '' },
       { 꼴: '난이도곡선', stages: r.stages },
       { 꼴: '표', 머리: ['맵 · 인원', '난이도', '요구 전력', '요약'], 줄: r.stages.map((s) => ({ 칸: [s.name, s.level ?? 빈글.기록없음, s.power === undefined ? '건너뜀' : s.power === null ? '128× 초과' : `${s.power}×`, s.line ?? s.note ?? 빈글.기록없음] })) },
-      { 꼴: '글', 글: '팀 구성 · 로드아웃 · 웨이브별 값은 Test Commander [fun QA] 화면에서 볼 수 있습니다', 결: '흐림' },
+      // 설치물이 없는 게임은 화면에 로드아웃 순위 구획이 없다(2026-12-20 사용자)
+      { 꼴: '글', 글: 설치물없음(r) ? '팀 구성 · 웨이브별 값은 Test Commander [fun QA] 화면에서 볼 수 있습니다' : '팀 구성 · 로드아웃 · 웨이브별 값은 Test Commander [fun QA] 화면에서 볼 수 있습니다', 결: '흐림' },
     ];
   }
   return [
