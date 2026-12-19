@@ -1,4 +1,4 @@
-// kit 이 남긴 단계 · 확인에서 Fail 의 재료를 읽는다 — 첫 Fail 확인의 원본과 두 값, 그 단계의 사진 (도메인/작성-에이전트 §3.6 "Fail 기록" · "오류 줄의 두 값")
+// kit 이 남긴 단계 · 확인에서 Fail 의 재료를 읽는다 — 첫 Fail 확인의 원본과 두 값, 그 단계의 사진 · API 요청과 응답 (도메인/작성-에이전트 §3.6 "Fail 기록" · "오류 줄의 두 값")
 
 import { STEP_ATTACHMENT } from '@platform/kit/protocol';
 
@@ -17,18 +17,49 @@ export interface 단계글 {
   status?: unknown;
   screenshotPath?: unknown;
   assertions?: 확인글[];
+  /** API 를 부른 단계의 마지막 요청과 응답. kit 이 비밀을 가린 뒤 남긴다(packages/kit/src/runtime/http.ts) */
+  httpTrace?: unknown;
 }
 
 /** Fail 의 재료 — 첫 Fail 확인의 원본(오류 줄의 두 값은 80자로 잘린다)과 Fail 한 첫 단계의 사진. 화면 파일은 사진과 같은 폴더에 있다 */
 export interface Fail재료 {
   확인?: 확인글;
   사진?: string;
+  /** Fail 한 첫 단계의 마지막 요청과 응답 한 줄. API 는 사진이 없어 이것을 본다 */
+  요청?: string;
 }
 
 export function 첫Fail(단계들: readonly 단계글[]): Fail재료 {
   const 확인 = 단계들.flatMap((s) => s.assertions ?? []).find((a) => a.status === 'FAIL' && typeof a.statement === 'string');
   const 사진 = 단계들.find((s) => s.status === 'FAIL' && typeof s.screenshotPath === 'string')?.screenshotPath;
-  return { ...(확인 === undefined ? {} : { 확인 }), ...(typeof 사진 === 'string' ? { 사진 } : {}) };
+  // 처음 Fail 한 단계의 요청만 싣는다. 그 단계가 요청을 안 불렀는데 뒤 단계 요청을 실으면 엉뚱한 요청을 수정하게 된다
+  const 요청 = 요청응답말(단계들.find((s) => s.status === 'FAIL')?.httpTrace);
+  return { ...(확인 === undefined ? {} : { 확인 }), ...(typeof 사진 === 'string' ? { 사진 } : {}), ...(요청 === null ? {} : { 요청 }) };
+}
+
+const 본문상한 = 120;
+
+/**
+ * 단계 요청 기록 한 건을 한 줄로 만든다(`POST /api/v2/media · 인증 있음 → 422 {"error":"…"}`). 형태가 아니면 null.
+ * 인증은 kit 이 값을 가린 헤더(********)가 있으면 있음이다. 빈 `Bearer ` 도 가려져 있음으로 보인다.
+ * 2xx 본문은 싣지 않는다. 정식 실행 기록에서 메일 주소가 든 본문은 2xx 뿐이었다. 비었을 때(`[]` · `{}`)만 적는다
+ */
+export function 요청응답말(기록: unknown): string | null {
+  const { request: 요, response: 응 } = (기록 ?? {}) as { request?: { method?: unknown; url?: unknown; headers?: unknown }; response?: { status?: unknown; body?: unknown } };
+  if (typeof 요?.method !== 'string' || typeof 요.url !== 'string' || typeof 응?.status !== 'number') return null;
+  let 경로 = 요.url;
+  try {
+    const u = new URL(요.url, 'http://x');
+    경로 = u.pathname + u.search;
+  } catch {
+    // 주소로 못 읽으면 적힌 그대로 둔다
+  }
+  const 인증 = Object.values(typeof 요.headers === 'object' && 요.headers !== null ? 요.headers : {}).some((v) => typeof v === 'string' && v.includes('********'));
+  const 본문 = typeof 응.body === 'string' ? 응.body.replace(/\s+/g, ' ').trim() : '';
+  const 꼬리 =
+    응.status >= 400 && 본문 !== '' ? ` ${본문.slice(0, 본문상한)}${본문.length > 본문상한 ? '…' : ''}`
+      : 응.status >= 200 && 응.status < 300 && (본문 === '[]' || 본문 === '{}') ? ` ${본문}` : '';
+  return `${요.method} ${경로} · 인증 ${인증 ? '있음' : '없음'} → ${응.status}${꼬리}`;
 }
 
 // 글이 길면 처음 다른 자리 앞 20자부터 80자만 싣는다. 오타 한 글자(1개개에)가 긴 문구 가운데 있어도 보이게

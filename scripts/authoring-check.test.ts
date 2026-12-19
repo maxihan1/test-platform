@@ -385,7 +385,7 @@ describe('실행 보조 — 케이스 모양은 이번에 문장을 바꾼 케�
     }
   });
 
-  it('문구 노출을 참/거짓으로 비교한 확인은 문장이 기준과 같으면 안 짚고, 이번에 쓴 문장이면 앱 · 게임은 막고 웹 · 테스트 수정 묶음은 경고한다', async () => {
+  it('문구 노출을 참/거짓으로 비교한 확인은 문장이 기준과 같으면 안 짚고, 이번에 쓴 문장이면 앱 · 게임 · 웹은 막고 API · 자료 폴더 없는 작성 · 테스트 수정 묶음은 경고한다', async () => {
     const 트리 = mkdtempSync(join(tmpdir(), 'authoring-check-text-'));
     const 찍은: string[] = [];
     const 원래 = console.log;
@@ -413,6 +413,12 @@ describe('실행 보조 — 케이스 모양은 이번에 문장을 바꾼 케�
       찍은.length = 0;
       await 실행(['보조', 파일], 트리, { ...env, AUTHORING_APP_DIR: 트리 });
       expect(찍은.join('\n')).toMatch(/문구 확인은 글자 비교 어긋남 1줄/);
+      찍은.length = 0;
+      await 실행(['보조', 파일], 트리, { ...env, AUTHORING_WEB_DIR: 트리 });
+      expect(찍은.join('\n')).toMatch(/문구 확인은 글자 비교 어긋남 1줄/);
+      찍은.length = 0;
+      await 실행(['보조', 파일], 트리, { ...env, AUTHORING_API_DIR: 트리 });
+      expect(찍은.join('\n')).toMatch(/문구 확인은 글자 비교 경고 1줄/);
       찍은.length = 0;
       await 실행(['보조', 파일], 트리, { ...env, AUTHORING_GAME_DIR: 트리, AUTHORING_TEST_FIX: '1' });
       expect(찍은.join('\n')).toMatch(/문구 확인은 글자 비교 경고 1줄/);

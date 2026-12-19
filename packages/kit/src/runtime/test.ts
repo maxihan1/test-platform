@@ -28,6 +28,7 @@ import { 실제폰테스트 } from './realPhone.js';
 import { registerScenarioCase, registerScenarioPhone, type ScenarioCaseRunner } from './scenario.js';
 import { 느린망 } from './slowApi.js';
 import { step, StopTest } from './step.js';
+import { 웹화면글을한번 } from './webEvidence.js';
 
 // 데스크톱 · 서버 흉내 모바일. 테스트 모드 장면과 정식 실행 영상(러너가 경로를 준 실행만 · Pass 면 러너가 지운다)을 한 호출로 건다.
 // 영상은 녹화를 중단해야 파일로 써진다. 본문이 실패 · 시간 초과로 끝나도 도는 fixture 끝과 케이스가 탭을 닫기 직전에 중단한다 (러너 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상")
@@ -261,7 +262,13 @@ function 케이스를등록한다<P, E>(spec: CaseHandle<P, E>, body: CaseBody<P
     if (Number(process.env.PLATFORM_SLOW_MO) > 0) testInfo.setTimeout(testInfo.timeout * 5);
     const inputs = prepare(testInfo);
     await 느린망(page);
-    await execute(testInfo, request, { page }, (seq, 요소) => capture(page, seq, 요소), inputs);
+    const 화면글 = 웹화면글을한번(page);
+    const 찍기: RunScope['capture'] = async (seq, 요소, 실패) => {
+      const 사진 = await capture(page, seq, 요소);
+      if (실패 === true) await 화면글();
+      return 사진;
+    };
+    await execute(testInfo, request, { page }, 찍기, inputs);
   });
 }
 

@@ -57,7 +57,7 @@ export const 늦은판 = (판들: readonly 돌린판[]): 돌린판 | undefined =
 
 /**
  * 이번 부름(시작 뒤)의 가장 늦은 기록이 빨간 파일마다 그 기록의 Playwright 출력 폴더. kit 이 테스트 실행기 없는 실행의 단계 사진 ·
- * 게임 오브젝트 목록 · 게임 오류를 그 안 케이스 회차 폴더에 남긴다. AI 가 수정하기 전에 실패 순간을 보게 한다 (작성 §3.6 "Fail 기록").
+ * 앱 화면 구조 · 웹 화면 글 · 게임 오브젝트 목록 · 게임 오류를 그 안 케이스 회차 폴더에 남긴다. AI 가 수정하기 전에 실패 순간을 보게 한다 (작성 §3.6 "Fail 기록").
  * 판들 열쇠는 부른 쪽이 고른다. 같은 기록 자리를 쓰는 다른 보조 AI 의 기록과 순서 확인 기록은 넘기지 않는다
  */
 export function Fail기록말(판들: Map<string, 돌린판[]>, 열쇠들: readonly string[], 시작: number, 산출물: string): string | null {
@@ -67,7 +67,7 @@ export function Fail기록말(판들: Map<string, 돌린판[]>, 열쇠들: reado
     return 판 === undefined || !빨강인가(판) ? [] : [join(산출물, 'playwright', 판.기록.replace(/\.json$/, ''))];
   }))];
   if (폴더들.length === 0) return null;
-  const 머리 = `Fail 기록 ${폴더들.length}곳. 수정하기 전에 먼저 본다. 케이스 회차 폴더마다 단계 사진(<절차 번호>.png)이 있고, 화면 글은 앱이면 Fail 한 순간의 app-screen-<tcId>.xml, 게임이면 그 케이스가 끝난 때의 game-tree-<tcId>.txt 다(프로시저가 아니면 app-screen.xml · game-tree.txt). 게임이면 game-errors.txt 도 있다. 스낵바 · 아이콘 · 비활성 버튼은 화면 글에 없을 수 있으니 사진도 같이 본다`;
+  const 머리 = `Fail 기록 ${폴더들.length}곳. 수정하기 전에 먼저 본다. 케이스 회차 폴더마다 단계 사진(<절차 번호>.png)이 있고, 화면 글은 앱이면 Fail 한 순간의 app-screen-<tcId>.xml, 게임이면 그 케이스가 끝난 때의 game-tree-<tcId>.txt, 웹이면 처음 Fail 한 단계의 web-screen.txt 다(프로시저가 아니면 app-screen.xml · game-tree.txt). web-screen.txt 는 길어서 통째로 읽지 말고 기대 문구 · 제목 · 알림을 검색한다. 게임이면 game-errors.txt 도 있다. API 는 단계 사진이 없어 Fail 줄 밑의 요청 · 응답 줄을 본다. 스낵바 · 아이콘 · 비활성 버튼은 화면 글에 없을 수 있으니 사진도 같이 본다`;
   return [머리, ...폴더들.map((d) => `- ${d}`)].join('\n');
 }
 

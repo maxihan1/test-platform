@@ -21,7 +21,7 @@ import { 웹기록머리, 웹제외, 웹제외말, 웹호출기록, 이번웹줄
 import { 도우미다시쓰기말 } from './authoring-helper-rewrite.js';
 import { 다름읽기 } from './authoring-app-differs.js';
 import { 남은Fail안내, 빨강줄읽기, 준비붙이기, 준비실패말 } from './authoring-proc-rerun.js';
-import { 지금까지Fail말 } from './authoring-fail-why.js';
+import { 웹API밑줄, 지금까지Fail말 } from './authoring-fail-why.js';
 import { 갈래들 } from './authoring-run3-phone-base.js';
 import { 전제칸들 } from './authoring-check-match.js';
 import { 차수상한, 차수알림, 차수읽기, 차수적기, 차수정하기, 차수표시, 회귀들, 회귀말 } from './authoring-rounds.js';
@@ -117,10 +117,11 @@ export function 다음번호(이름들: readonly string[], 머리: string): numb
 
 /**
  * 빨간 파일마다 한 줄 — 기기 · 빨간 회차 수 · 첫 오류 줄. 고친 뒤 기록 가운데 가장 늦은 것으로 본다.
+ * 그 밑에 들여쓴 줄로 웹은 단계 사진과 화면 글(요청을 보낸 단계면 요청 줄도), API 는 그 단계의 요청과 응답을 붙인다(웹API밑줄). 한 원소라 빨강 줄 수는 Fail 수 그대로다.
  * 가장 늦은 것이 응답을 안 늦춘 마지막 1번이고 초록이면 그 앞 응답 늦추기 마지막 기록의 빨강을 싣는다. 기다림이 모자란 케이스다.
  * 웹 마지막은 고치기 전에는 다시 돌지 않아 여기서 빠지면 아무도 모른다. 보조 한 판의 빨강은 다시 돌므로 싣지 않는다 (작성-에이전트.md "웹 1차의 1회도 같다")
  */
-export function 빨강줄들(대상: Record<string, number>, 판들: (파일: string, 기기: string) => readonly 돌린판[] | undefined, 기기들: readonly string[]): string[] {
+export function 빨강줄들(대상: Record<string, number>, 판들: (파일: string, 기기: string) => readonly 돌린판[] | undefined, 기기들: readonly string[], 트리: string): string[] {
   const 말 = { desktop: 'PC', mobile: '휴대폰' } as Record<string, string>;
   const 늦은것 = (들: readonly 돌린판[]) => 들.reduce((a, b) => (b.시작 > a.시작 ? b : a));
   const 빨강수 = (p: 돌린판) => p.상태들.filter((s) => s === 'unexpected').length;
@@ -132,7 +133,8 @@ export function 빨강줄들(대상: Record<string, number>, 판들: (파일: st
       const 앞빨강 = 늦은.끝 && !늦은.느림 && 빨강수(늦은) === 0 ? 새것.filter((p) => p.끝 && p.느림 && 빨강수(p) > 0) : [];
       const 판 = 앞빨강.length > 0 ? 늦은것(앞빨강) : 늦은;
       const 꼬리 = 판 === 늦은 ? '' : ' · 응답을 늦추지 않은 1번은 Pass(기다림 부족 의심)';
-      return 빨강수(판) === 0 ? [] : [`- ${파일} (${말[기기] ?? 기기} ${빨강수(판)}/${판.상태들.length}): ${판.오류 ?? '오류 글 없음'}${꼬리}`];
+      const 밑 = 웹API밑줄(판.재료, 트리);
+      return 빨강수(판) === 0 ? [] : [`- ${파일} (${말[기기] ?? 기기} ${빨강수(판)}/${판.상태들.length}): ${판.오류 ?? '오류 글 없음'}${꼬리}${밑 === null ? '' : `\n${밑}`}`];
     }),
   );
 }
@@ -234,7 +236,7 @@ async function 한번(트리: string, 결과폴더: string, 이름: string, 파�
   const 찾기 = (f: string, 기기: string) => 판들.get(`${f}\0${기기}`);
   // 끝까지 못 돈 것(Playwright 가 죽었거나 시간 상한에 잘렸다)을 초록으로 세지 않는다
   const 못돈 = 돈.flatMap((d) => 파일들.filter((f) => 찾기(f, d.기기) === undefined).map((f) => `- ${f} (${d.기기 === 'mobile' ? '휴대폰' : 'PC'}): 끝까지 못 돌았다`));
-  const 빨강 = [...빨강줄들(Object.fromEntries(파일들.map((f) => [f, 0])), 찾기, 기기들), ...못돈];
+  const 빨강 = [...빨강줄들(Object.fromEntries(파일들.map((f) => [f, 0])), 찾기, 기기들, 트리), ...못돈];
   const 기록 = 돈.map((d) => join(결과폴더, `${d.이름}.log`)).join(' · ');
   if (돈.length > 0) {
     if (판들.size === 0) {
@@ -473,7 +475,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   }
   // 제외한 파일은 아래 제외 안내에만 싣는다. 빨강 줄에도 실으면 이번에 실행한 것처럼 보인다
   const 볼파일들 = 남은수 === 0 ? Object.keys(뒤대상) : [...이번파일];
-  const 빨강 = 빨강줄들(Object.fromEntries(볼파일들.map((f) => [f, 대상[f]!])), 뒤.찾기, 기기들);
+  const 빨강 = 빨강줄들(Object.fromEntries(볼파일들.map((f) => [f, 대상[f]!])), 뒤.찾기, 기기들, 트리);
   if (빨강.length > 0) console.log([`빨강 ${빨강.length}줄${남은수 === 0 ? ' (전체)' : ' (이번 차례)'}`, ...빨강].join('\n'));
   const 기록말 = Fail기록말(뒤.판들, 볼파일들.flatMap((f) => 기기들.map((기기) => `${f}\0${기기}`)), 시작, resolve(트리, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts'));
   if (기록말 !== null) console.log(기록말);
