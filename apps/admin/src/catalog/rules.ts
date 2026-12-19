@@ -8,6 +8,7 @@ import { UI케이스인가 } from '@platform/kit/protocol';
 import { PC_PLATFORMS } from '@platform/kit/types';
 
 import { k17, K17_WHY } from './cssLocator.js';
+import { 남은Fail보류인가 } from './heldGroup.js';
 import { K18_WHY } from './loginHelper.js';
 import { k15, K15_WHY } from './fixedWait.js';
 import { 두대계정위반, K23_WHY } from './multiDevice.js';
@@ -194,13 +195,8 @@ export function checkSource(file: string, text: string): SourceResult {
 // 영역 형식 `CGP-FN-PLANT-012` 은 종류가 있어야 하고, 영역은 종류 · TP 글자를 못 쓴다 (공통/1 §2 「tcId 형식」)
 export const TCID = /^[A-Z][A-Z0-9]{0,11}-(?:(?:UI|FN|GS)-(?:(?!(?:UI|FN|GS|TP)-)[A-Z][A-Z0-9]{1,7}-)?)?\d{3}$/;
 
-/**
- * 작성이 3차 · 최종 확인 뒤에도 Fail 이라 수정하지 않고 넘긴 보류 — 반영을 막지 않는다. 정식 실행은 건너뛰고 [남은 Fail 수정]이 다룬다 (2026-12-09 사용자 E2 · 도메인/작성-케이스.md "보류가 main 에 들어가지 않게").
- * 옛 사유 `3번 Fail(` · `최종 확인 2번째 Fail(` 도 같은 뜻이다. 값이 필요한 보류(판정 불가 · 그 밖의 보류)는 지금처럼 막는다.
- * `보류 — 준비 불가: <전제 칸>` 도 막지 않는다. 전제 칸 상태를 만들 수단(API · 관리 키 · 앱 설정)이 없어 작성이 해결할 길이 없다 (2026-12-09 사용자 · 작성-프로시저.md "프로시저 짜기" 17)
- */
-// 준비 불가는 종류(앱에 없음 · 환경 한계)를 붙인다. 종류 없는 옛 형태도 앞 작성 케이스에 남아 같이 받는다 (작성-케이스 "★ 준비 경로 요청")
-export const 남은Fail보류인가 = (held: string): boolean => /^보류 — (?:(?:남은|\d+번|최종 확인 \d+번째) Fail\(|준비 불가(?:\((?:앱에 없음|환경 한계)\))?: )/.test(held.trim());
+// 남은 Fail 보류 판정은 화면도 읽어 heldGroup.ts 에 있다. 이 파일을 읽던 곳은 그대로 여기서 받는다
+export { 남은Fail보류인가 };
 // 종류 글자가 없는 옛 꼴은 기능 테스트로 본다 (SPEC 도메인/작성 §3.6 「★ 테스트 두 갈래」)
 export const tcId종류 = (tcId: string): 'UI' | 'FN' => (UI케이스인가(tcId) ? 'UI' : 'FN');
 export { 게임시나리오인가, UI케이스인가 } from '@platform/kit/protocol';
