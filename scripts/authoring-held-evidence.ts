@@ -88,7 +88,7 @@ export function 할일거절(held: string, 할일: string | undefined): string[]
   return /[\r\n]/.test(할일!) ? ['--할일 은 한 줄로 적는다'] : [];
 }
 
-/** held 를 "<사유>. <할 일>" 두 문장으로. 화면의 원인 묶음은 첫 문장으로 모은다(heldGroup.ts 보류원인) */
+/** held 를 "<사유>. <할 일>" 두 문장으로. 화면의 원인 묶음은 사유의 첫 마디(첫 `: ` · `. ` · ` (` 앞)로 모은다(heldGroup.ts 보류원인) */
 export function 할일붙인held(held: string, 할일: string | undefined): string {
   if (빈글(할일)) return held;
   const 끝점뗀 = (x: string): string => x.trim().replace(/\.+$/u, '');
