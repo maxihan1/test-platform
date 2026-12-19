@@ -274,9 +274,10 @@ export function 묶음읽기(자료: string, 맵: string, 종류: 플레이종�
 
 /**
  * 기록 파일을 리포트 칸으로. 끝까지 못 간 플레이(끊김 · 나감 · 중단 · 기록 없음)와 따라갈 파일이 바뀐 플레이는 none 이고 이유를 단다.
+ * HP이름은 진 이유에 쓴다. 설치물이 없는 게임은 "팀 HP" 다(2026-12-20 사용자).
  * ponytail: 기록은 자식이 쓰는 파일이라 형태 · 해시만 본다. 자식이 플레이 없이 이긴 기록을 지어 쓰면 못 가린다 — 판 값기록(서버 쪽 관찰)과 비교하려면 조작 도우미 기록을 에이전트가 따로 받아야 한다
  */
-export function 실제읽기(자료: string, 맵: string, 웨이브수: number, 따라갈해시?: string): 시뮬실제 {
+export function 실제읽기(자료: string, 맵: string, 웨이브수: number, 따라갈해시?: string, HP이름 = '거점 HP'): 시뮬실제 {
   const 묶음 = 묶음읽기(자료, 맵);
   const 끝 = 묶음?.조각들.at(-1);
   if (묶음 === null || 끝 === undefined) return { result: 'none', reached: 0, hp: [], sec: 0, why: '플레이 기록이 없습니다(게임에 들어가기 전에 세션이 끝났습니다)' };
@@ -290,7 +291,7 @@ export function 실제읽기(자료: string, 맵: string, 웨이브수: number, 
   if (끝.끝 === '이김') return { result: 'clear', reached: 웨이브수, hp: hp.slice(0, 웨이브수), sec, why: null, ...영상 };
   if (끝.끝 === '짐') {
     const n = Math.max(1, hp.length);
-    return { result: 'fail', reached: n - 1, hp: [...hp.slice(0, n - 1), 0], sec, why: `${n}웨이브에서 실패했습니다(마지막으로 읽은 거점 HP ${hp[n - 1] ?? 0})`, ...영상 };
+    return { result: 'fail', reached: n - 1, hp: [...hp.slice(0, n - 1), 0], sec, why: `${n}웨이브에서 실패했습니다(마지막으로 읽은 ${HP이름} ${hp[n - 1] ?? 0})`, ...영상 };
   }
   const 왜 = 끝.나감?.왜 ?? 끝.멈춤 ?? '세션이 끝나 플레이를 이어 하지 못했습니다';
   return { result: 'none', reached: 0, hp: [], sec, why: `${Math.max(1, hp.length)}웨이브 도중 끊겼습니다: ${왜}`.slice(0, 이유상한), ...영상 };

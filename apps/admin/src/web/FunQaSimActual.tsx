@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import type { 펀QA리포트 } from '../authoring/funQa.js';
+import { type 펀QA리포트, 설치물없음 } from '../authoring/funQa.js';
 import type { 시뮬상세, 시뮬실제, 시뮬칸 } from '../authoring/funQaSim.js';
 import { 선색 } from '../reporting/difficultyCurve.js';
 
@@ -16,7 +16,26 @@ import { 기다림글자 } from './ui.js';
 const 예측색 = 선색[0] ?? 'currentColor';
 const 실제색 = 'var(--chart-2)';
 
-function 두선({ 칸, 실제, baseHp }: { 칸: 시뮬칸; 실제: 시뮬실제; baseHp: number }) {
+// 설치물이 없는 게임(보스전처럼 캐릭터가 쓰러지면 지는 게임)은 지킬 거점이 없어 팀 HP 로 부른다(2026-12-20 사용자 · WORDS fun QA 표)
+const HP말 = {
+  거점: {
+    점: '{이름} · {웨이브}웨이브 · 거점 HP {체력}',
+    그림: '웨이브별 거점 HP, 시뮬 예측과 실제 플레이',
+    예측: '클리어 · {넘김}/{웨이브} 웨이브 · 마지막 거점 HP {체력}',
+    실제: '클리어 · {넘김}/{웨이브} 웨이브 · 마지막 거점 HP {체력} · {시간}',
+    설명: '칸(맵 × 인원)마다 최선 작전을 Windows PC 에서 한 번 플레이합니다. 시뮬레이션이 클리어하지 못한 칸은 실패할 때까지 플레이해 버틴 웨이브를 비교합니다. 2P 이상은 가상 패드로 캐릭터마다 조작합니다. 실선은 시뮬 예측, 점선은 실제 플레이의 웨이브별 거점 HP 입니다',
+  },
+  팀: {
+    점: '{이름} · {웨이브}웨이브 · 팀 HP {체력}',
+    그림: '웨이브별 팀 HP, 시뮬 예측과 실제 플레이',
+    예측: '클리어 · {넘김}/{웨이브} 웨이브 · 마지막 팀 HP {체력}',
+    실제: '클리어 · {넘김}/{웨이브} 웨이브 · 마지막 팀 HP {체력} · {시간}',
+    설명: '칸(맵 × 인원)마다 최선 작전을 Windows PC 에서 한 번 플레이합니다. 시뮬레이션이 클리어하지 못한 칸은 실패할 때까지 플레이해 버틴 웨이브를 비교합니다. 2P 이상은 가상 패드로 캐릭터마다 조작합니다. 실선은 시뮬 예측, 점선은 실제 플레이의 웨이브별 팀 HP 입니다',
+  },
+};
+type HP글 = typeof HP말.거점;
+
+function 두선({ 칸, 실제, baseHp, 말 }: { 칸: 시뮬칸; 실제: 시뮬실제; baseHp: number; 말: HP글 }) {
   const t = use말();
   const [W, H, L, R, T, B] = [400, 170, 36, 12, 12, 28];
   const n = Math.max(1, 칸.waves);
@@ -27,13 +46,13 @@ function 두선({ 칸, 실제, baseHp }: { 칸: 시뮬칸; 실제: 시뮬실제;
       <path d={hp.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ')} fill="none" stroke={색} strokeWidth="2" strokeDasharray={점선 ? '5 4' : undefined} />
       {hp.map((v, i) => (
         <circle key={i} cx={x(i)} cy={y(v)} r={v <= 0 ? 5 : 3.5} fill={v <= 0 ? 'var(--panel)' : 색} stroke={색} strokeWidth="2">
-          <title>{t('{이름} · {웨이브}웨이브 · 거점 HP {체력}', { 이름, 웨이브: i + 1, 체력: v })}</title>
+          <title>{t(말.점, { 이름, 웨이브: i + 1, 체력: v })}</title>
         </circle>
       ))}
     </g>
   );
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={t('웨이브별 거점 HP, 시뮬 예측과 실제 플레이')} fill="currentColor" className="fqs-svg">
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={t(말.그림)} fill="currentColor" className="fqs-svg">
       {[0, baseHp / 2, baseHp].map((v) => (
         <g key={v}>
           <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="currentColor" strokeOpacity="0.12" />
@@ -52,23 +71,23 @@ function 두선({ 칸, 실제, baseHp }: { 칸: 시뮬칸; 실제: 시뮬실제;
 /** 시뮬 최선이 클리어했나 — 진 작전은 넘긴 웨이브만 reached 에 든다 */
 const 시뮬클리어 = (칸: 시뮬칸): boolean => 칸.reached >= 칸.waves;
 
-function 예측글(칸: 시뮬칸, t: ReturnType<typeof use말>): string {
+function 예측글(칸: 시뮬칸, t: ReturnType<typeof use말>, 말: HP글): string {
   return 시뮬클리어(칸)
-    ? t('클리어 · {넘김}/{웨이브} 웨이브 · 마지막 거점 HP {체력}', { 넘김: 칸.reached, 웨이브: 칸.waves, 체력: 칸.hp.at(-1) ?? 0 })
+    ? t(말.예측, { 넘김: 칸.reached, 웨이브: 칸.waves, 체력: 칸.hp.at(-1) ?? 0 })
     : t('클리어하지 못함 · {넘김}/{웨이브} 웨이브까지 버팀', { 넘김: 칸.reached, 웨이브: 칸.waves });
 }
 
-function 한맵({ 이름, 칸, 실제, baseHp }: { 이름: string; 칸: 시뮬칸; 실제: 시뮬실제; baseHp: number }) {
+function 한맵({ 이름, 칸, 실제, baseHp, 말 }: { 이름: string; 칸: 시뮬칸; 실제: 시뮬실제; baseHp: number; 말: HP글 }) {
   const t = use말();
   const 캐릭터 = 칸.actions.map((a) => a.name).join(' + ');
   const 초 = Math.round(실제.sec);
   const 시간 = 초 < 60 ? t('{초}초', { 초 }) : t('{분}분 {초}초', { 분: Math.floor(초 / 60), 초: 초 % 60 });
-  const 예측 = 예측글(칸, t);
+  const 예측 = 예측글(칸, t, 말);
   const 결과 =
     실제.result === 'none'
       ? t('플레이하지 못했습니다')
       : 실제.result === 'clear'
-        ? t('클리어 · {넘김}/{웨이브} 웨이브 · 마지막 거점 HP {체력} · {시간}', { 넘김: 실제.reached, 웨이브: 칸.waves, 체력: 실제.hp.at(-1) ?? 0, 시간 })
+        ? t(말.실제, { 넘김: 실제.reached, 웨이브: 칸.waves, 체력: 실제.hp.at(-1) ?? 0, 시간 })
         : t('{넘김}/{웨이브} 웨이브까지 버티고 실패했습니다 · {시간}', { 넘김: 실제.reached, 웨이브: 칸.waves, 시간 });
   // 시뮬이 클리어한 칸은 실제도 클리어하면, 클리어하지 못한 칸은 같은 웨이브까지 버티고 실패하면 예측과 같다(LEFT-F1-75)
   const 같음 = 시뮬클리어(칸) ? 실제.result === 'clear' : 실제.result === 'fail' && 실제.reached === 칸.reached;
@@ -96,7 +115,7 @@ function 한맵({ 이름, 칸, 실제, baseHp }: { 이름: string; 칸: 시뮬�
           </>
         )}
       </dl>
-      {실제.result === 'none' ? null : <두선 칸={칸} 실제={실제} baseHp={baseHp} />}
+      {실제.result === 'none' ? null : <두선 칸={칸} 실제={실제} baseHp={baseHp} 말={말} />}
     </div>
   );
 }
@@ -118,6 +137,7 @@ export function 실제플레이탭({ service, 번호, 리포트, sim, plans }: {
   const [오류, set오류] = useState<string | null>(null);
   const [영상, set영상] = useState<{ 키: string; 이름: string; 시작초: number; 끝초: number } | null>(null);
   const 칸찾기 = (key: string) => sim.cells.find((c) => c.stage === key);
+  const 말 = 설치물없음(리포트) ? HP말.팀 : HP말.거점;
   // 몬테카를로 칸은 cleared 가 1000회 중 이긴 수라 최선 작전이 이겨 실제로 플레이했거나 작전을 저장한 칸도 0 일 수 있다. 그런 칸도 카드로 남긴다(결정 48)
   const 카드 = (s: (typeof 리포트.stages)[number]): boolean => s.cleared > 0 || 칸찾기(s.key)?.actual !== undefined || plans.includes(s.key);
   const 클리어먼저 = (s: (typeof 리포트.stages)[number]): number => { const c = 칸찾기(s.key); return c === undefined || 시뮬클리어(c) ? 0 : 1; };
@@ -150,7 +170,7 @@ export function 실제플레이탭({ service, 번호, 리포트, sim, plans }: {
       <div className="fqs-play-head">
         <div>
           <h3>{이름}</h3>
-          <p className="fqs-sub">{t('칸(맵 × 인원)마다 최선 작전을 Windows PC 에서 한 번 플레이합니다. 시뮬레이션이 클리어하지 못한 칸은 실패할 때까지 플레이해 버틴 웨이브를 비교합니다. 2P 이상은 가상 패드로 캐릭터마다 조작합니다. 실선은 시뮬 예측, 점선은 실제 플레이의 웨이브별 거점 HP 입니다')}</p>
+          <p className="fqs-sub">{t(말.설명)}</p>
         </div>
         {미플레이.length === 0 ? null : (
           <div className="fqs-play-act">
@@ -192,7 +212,7 @@ export function 실제플레이탭({ service, 번호, 리포트, sim, plans }: {
                   <i style={{ background: 예측색 }} />
                   {t('시뮬 예측')}
                 </dt>
-                <dd>{예측글(칸, t)}</dd>
+                <dd>{예측글(칸, t, 말)}</dd>
               </dl>
               <div>
                 {버튼(s.key, t('실제 플레이'), 'btn')}
@@ -201,7 +221,7 @@ export function 실제플레이탭({ service, 번호, 리포트, sim, plans }: {
             </div>
           ) : (
             <div key={s.key} className="fqs-vs-wrap">
-              <한맵 이름={이름} 칸={칸} 실제={실제} baseHp={맵?.baseHp ?? 1} />
+              <한맵 이름={이름} 칸={칸} 실제={실제} baseHp={맵?.baseHp ?? 1} 말={말} />
               <div className="fqs-vs-btns">
                 {녹화 === undefined ? null : (
                   <button type="button" className="btn" onClick={() => set영상({ 키: s.key, 이름: s.name, 시작초: 녹화.from, 끝초: 녹화.to })}>

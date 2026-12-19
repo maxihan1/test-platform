@@ -30,7 +30,7 @@ export interface 시뮬칸 {
   stage: string;
   waves: number;
   reached: number;
-  /** 최선 작전에서 웨이브마다 끝난 때의 거점 HP */
+  /** 최선 작전에서 웨이브마다 끝난 때의 거점 HP(설치물이 없는 게임은 팀 HP) */
   hp: number[];
   teams: 시뮬팀[];
   /** 최선 작전이 심은 설치물. cat 은 0 부터인 캐릭터 번호 */

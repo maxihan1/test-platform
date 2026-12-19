@@ -2,7 +2,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { 리포트검사, type 펀QA리포트 } from '../apps/admin/src/authoring/funQa.js';
+import { 리포트검사, type 펀QA리포트, 설치물없음 } from '../apps/admin/src/authoring/funQa.js';
 import { 펀QA선택지만들기 } from '../apps/admin/src/authoring/funQaOptions.js';
 import { type 펀QA작전, 작전검사 } from '../apps/admin/src/authoring/funQaPlan.js';
 import type { 시뮬실제 } from '../apps/admin/src/authoring/funQaSim.js';
@@ -48,7 +48,9 @@ export async function 다시플레이흐름<R>(o: 흐름손<R>, 원래: number):
       if (플레이.멈춤) return { 띄움: 플레이.띄움, 몸: null };
       띄움 = 플레이.띄움;
       if (!(await o.거두기())) return { 띄움, 몸: null };
-      for (const c of 칸들) 실제들.set(c.키, 실제읽기(o.자료, c.키, c.웨이브수, 해시들.get(c.키)));
+      // 설계서는 원래 측정 작업 폴더에 있어 원래 리포트가 적은 HP 항목 이름으로 정한다
+      const HP이름 = 설치물없음(자료.report) ? '팀 HP' : '거점 HP';
+      for (const c of 칸들) 실제들.set(c.키, 실제읽기(o.자료, c.키, c.웨이브수, 해시들.get(c.키), HP이름));
     } catch (e) {
       const 왜 = `실제 플레이를 준비하지 못했습니다: ${e instanceof Error ? e.message : String(e)}`;
       for (const c of 칸들) if (!실제들.has(c.키)) 실제들.set(c.키, 못함(왜));

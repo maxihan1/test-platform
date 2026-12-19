@@ -272,7 +272,7 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
       띄움 = 플레이.띄움;
       // 기록을 읽기 전에 자식을 거둔다 — 마감으로 끊긴 세션이 띄운 조작 도우미가 읽은 뒤에 기록을 쓰거나 PC 를 계속 조작하지 않게
       if (!(await o.거두기())) return { 띄움, 몸: null };
-      for (const c of 할) 실제들.set(할칸키(c), 실제읽기(o.자료, 할칸키(c), c.웨이브수, 해시들.get(할칸키(c))));
+      for (const c of 할) 실제들.set(할칸키(c), 실제읽기(o.자료, 할칸키(c), c.웨이브수, 해시들.get(할칸키(c)), 설.설치물들.length === 0 ? '팀 HP' : '거점 HP'));
     } catch (e) {
       const 왜 = `실제 플레이를 준비하지 못했습니다: ${e instanceof Error ? e.message : String(e)}`;
       for (const c of 할) if (!실제들.has(할칸키(c))) 실제들.set(할칸키(c), 못함(왜));
