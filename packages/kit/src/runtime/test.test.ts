@@ -49,6 +49,8 @@ vi.mock('@playwright/test', () => ({
 }));
 
 vi.mock('./app.js', () => app);
+const 웹화면 = vi.hoisted(() => ({ 남기기: vi.fn(async () => {}) }));
+vi.mock('./webEvidence.js', () => ({ 웹화면글을한번: () => 웹화면.남기기 }));
 
 const { defineCase } = await import('./defineCase.js');
 const { defineProcedure } = await import('./defineProcedure.js');
@@ -127,6 +129,19 @@ describe('test', () => {
       });
     });
     await expect(pw.registered.at(-1)!({ page: { isClosed: () => true }, request: {} }, 정보())).rejects.toThrow('검증 실패');
+  });
+
+  it('웹 케이스는 Fail 한 단계에서만 사진을 찍은 뒤 화면 글을 남긴다', async () => {
+    웹화면.남기기.mockClear();
+    test(defineCase({ tcId: 'DEMO-W01', name: '웹 Fail', precondition: [], params: null, expected: null }), async () => {
+      await test.step('Pass 한 단계', async () => {});
+      await test.step('틀린 확인', async () => {
+        await verify('값이 같다', 1, 2);
+      });
+    });
+    const 정보 = { project: { name: 'desktop' }, attach: vi.fn(async () => {}), setTimeout: vi.fn() };
+    await expect(pw.registered.at(-1)!({ page: { isClosed: () => true }, request: {} }, 정보)).rejects.toThrow('검증 실패');
+    expect(웹화면.남기기).toHaveBeenCalledTimes(1);
   });
 
   it('동작마다 쉬는 테스트 모드는 웹 케이스의 시험 한도를 다섯 배로 늘린다 — 정식 실행은 그대로다', async () => {
