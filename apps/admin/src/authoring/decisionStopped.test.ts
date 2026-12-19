@@ -13,6 +13,7 @@ type 항목 = { key: string; kind: string; picks: string[]; rootId?: number; why
 describe.skipIf(연결 === undefined)('결정 목록 중단 · 실패한 작성', () => {
   let app: FastifyInstance;
   let 서비스 = 0;
+  let 사람: { role: 'admin' | 'member'; authoring: 'read' | 'write' } = { role: 'admin', authoring: 'write' };
 
   const q = async <T extends object>(sql: string, 값: unknown[] = []) => {
     const { pool } = await import('../db/index.js');
@@ -43,8 +44,8 @@ describe.skipIf(연결 === undefined)('결정 목록 중단 · 실패한 작성'
     app.decorateRequest('user', null);
     app.addHook('preHandler', async (req) => {
       req.user = {
-        username: 'xwr', displayName: '검사', role: 'admin', dashboard: 'read', mustChangePassword: false,
-        services: [{ id: 서비스, prefix: 접두사, permissions: { cases: 'write', runs: 'write', authoring: 'write' } }],
+        username: 'xwr', displayName: '검사', role: 사람.role, dashboard: 'read', mustChangePassword: false,
+        services: [{ id: 서비스, prefix: 접두사, permissions: { cases: 'write', runs: 'write', authoring: 사람.authoring } }],
       } as unknown as NonNullable<typeof req.user>;
     });
     await app.register(decisionRoutes, { prefix: '/api' });
@@ -52,6 +53,7 @@ describe.skipIf(연결 === undefined)('결정 목록 중단 · 실패한 작성'
   });
 
   beforeEach(async () => {
+    사람 = { role: 'admin', authoring: 'write' };
     await q('DELETE FROM authoring_request WHERE service_id = $1', [서비스]);
   });
 
@@ -61,19 +63,24 @@ describe.skipIf(연결 === undefined)('결정 목록 중단 · 실패한 작성'
     await q('DELETE FROM service WHERE id = $1', [서비스]);
   });
 
-  it('업로드 거절 · 이어하기 뒤 작성 실패는 이유와 함께 할 일에 서고 결정 수에는 안 든다', async () => {
+  it('업로드 거절 · 이어하기 뒤 작성 실패는 이유와 함께 할 일에 서고, 작성 write 인 사람에게만 결정 수에 한 건씩 든다', async () => {
     const 거절 = await 넣기({ status: 'STOPPED', stopReason: 'REJECTED' });
     const 이어함 = await 넣기({ status: 'STOPPED', stopReason: 'USER' });
     await 넣기({ kind: 'RERUN', source: 이어함, status: 'FAILED' });
 
     const 받음 = await 목록();
-    expect(받음.count).toBe(0);
+    expect(받음.count).toBe(2);
     const 할일 = 받음.items.filter((x) => x.kind === 'FIX');
     expect(할일.map((x) => [x.rootId, x.why, x.stopReason, x.count, x.picks])).toEqual([
       [거절, 'STOPPED', 'REJECTED', 0, []],
       [이어함, 'FAILED', null, 0, []],
     ]);
     expect(할일[0]!.summary?.result?.stoppedAt).toBe('준비');
+
+    사람 = { role: 'member', authoring: 'read' };
+    const 읽기만 = await 목록();
+    expect(읽기만.count).toBe(0);
+    expect(읽기만.items.filter((x) => x.kind === 'FIX')).toHaveLength(2);
   });
 
   it('fun QA · 테스트 수정 · 삭제한 작성은 할 일에 서지 않는다', async () => {

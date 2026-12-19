@@ -234,5 +234,5 @@ export async function 결정재료읽기(서비스: number, 누구: 부른이, �
     셋째묶음(서비스, { version: 판?.version ?? 0, items }, 열린, 대기뿌리, 누구),
   ]);
   const 모두 = [...첫, ...초안, ...실패.items, ...설명, ...다름, ...확인묶음(items, 누구), ...셋째];
-  return { 목록: { prdVersion: 판?.version ?? 0, count: 결정수세기(모두, 실패.more), open: 열린, items: 모두, failMore: 실패.more }, 실패: 실패.전부 };
+  return { 목록: { prdVersion: 판?.version ?? 0, count: 결정수세기(모두, 실패.more, 누구.작성쓰기), open: 열린, items: 모두, failMore: 실패.more }, 실패: 실패.전부 };
 }

@@ -101,11 +101,16 @@ describe('결정판', () => {
 });
 
 describe('결정수세기', () => {
-  const 줄 = (kind: 'CHECK' | 'FAIL' | 'APIS', picks: 결정항목['picks']) => ({ kind, picks }) as unknown as 결정항목;
+  const 줄 = (kind: 'CHECK' | 'FAIL' | 'APIS' | 'FIX', picks: 결정항목['picks']) => ({ kind, picks }) as unknown as 결정항목;
 
   it('고를 수 있는 항목만 세고, 고를 수 있는 실패가 있으면 20건 밖의 실패도 센다', () => {
-    expect(결정수세기([줄('CHECK', ['SAME', 'EDIT']), 줄('APIS', []), 줄('FAIL', ['SCREEN'])], 5)).toBe(7);
-    expect(결정수세기([줄('CHECK', []), 줄('FAIL', [])], 5)).toBe(0);
+    expect(결정수세기([줄('CHECK', ['SAME', 'EDIT']), 줄('APIS', []), 줄('FAIL', ['SCREEN'])], 5, true)).toBe(7);
+    expect(결정수세기([줄('CHECK', []), 줄('FAIL', [])], 5, true)).toBe(0);
+  });
+
+  it('상세에서 할 일 카드는 버튼이 없어도 작성 write 인 사람에게 한 건씩 센다', () => {
+    expect(결정수세기([줄('FIX', []), 줄('FIX', []), 줄('CHECK', ['SAME', 'EDIT'])], 0, true)).toBe(3);
+    expect(결정수세기([줄('FIX', []), 줄('CHECK', [])], 0, false)).toBe(0);
   });
 });
 
