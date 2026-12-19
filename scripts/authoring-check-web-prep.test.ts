@@ -418,6 +418,19 @@ describe('웹준비결과', () => {
     expect(결과().find((r) => r.이름 === '웹 준비 도우미 경로')).toMatchObject({ ok: false, 줄들: [expect.stringMatching(/data\.helper\.ts:3 \/api\/v1\/lists\. 애플리케이션 지도에도/)] });
   });
 
+  it('지도 · 가이드 경로가 하나도 없으면 기획서 확정 항목 경로가 있어도 경로 줄은 경고로만 낸다 (AHI-F2-06)', () => {
+    writeFileSync(join(자료, 'api-map.txt'), '');
+    writeFileSync(join(자료, 'prd-current.json'), JSON.stringify({ items: [{ reqId: 'MTW-REQ-001', text: '목록은 POST /api/v1/lists 로 만든다', basis: [], status: 'CONFIRMED' }] }));
+    expect(결과().find((r) => r.이름 === '웹 준비 도우미 경로')).toMatchObject({ ok: true, 경고: true });
+  });
+
+  it('기획서 확정 항목에 적힌 경로는 지도 · 가이드에 없어도 통과한다 (AHI-F2-06)', () => {
+    writeFileSync(join(트리, 'tests', 'mtw', 'helpers', 'api.helper.ts'), 감싼글);
+    writeFileSync(join(트리, 도우미경로), "import { apiPost } from './api.helper.js';\nexport async function 글만들기(page: Page) {\n  await apiPost(page, '/api/v1/lists', { title: '가' });\n}");
+    writeFileSync(join(자료, 'prd-current.json'), JSON.stringify({ items: [{ reqId: 'MTW-REQ-001', text: '목록은 POST /api/v1/lists 로 만든다', basis: [], status: 'CONFIRMED' }] }));
+    expect(결과().find((r) => r.이름 === '웹 준비 도우미 경로')).toMatchObject({ ok: true, 줄들: [] });
+  });
+
   it('기준 글을 못 읽으면 경고로만 내고, 바뀐 파일을 못 읽으면 건너뛴다', () => {
     expect(결과({ 까닭: '기준 없음' }).find((r) => r.이름 === '웹 준비 도우미 표본 실행')).toMatchObject({ ok: true, 경고: true });
     expect(웹준비결과(트리, { 까닭: 'x' }, 'mtw', 'MTW', 자료, 기록, () => new Map())).toEqual([expect.objectContaining({ ok: true, 경고: true })]);

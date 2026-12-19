@@ -173,6 +173,33 @@ describe('API준비결과', () => {
     expect(API준비결과(트리, 바뀐, 'ntf', 'NTF', 자료, 새파일)).toEqual([expect.objectContaining({ ok: true, 줄들: [] })]);
   });
 
+  it('기획서 현재 버전의 확정 항목 문장 · 근거 인용에 적힌 경로만 아는 경로다. 확인 필요 항목 · 현재 동작 · 이번 옮기기 결과 · 요구사항 목록 사본은 아니다 (AHI-F2-06)', () => {
+    writeFileSync(join(자료, 'api-doc.json'), JSON.stringify(문서));
+    const 결과 = () => API준비결과(트리, 바뀐, 'ntf', 'NTF', 자료, 새파일);
+    const 경로글 = 'POST /v1/admin/wipe 는 등록된 기기를 모두 지운다';
+    const 항목 = (status: string, 칸: object) => JSON.stringify({ items: [{ reqId: 'NTF-REQ-007', text: '등록된 기기를 모두 지운다', basis: [{ from: '기획서', quote: '관리자 초기화' }], status, ...칸 }] });
+    writeFileSync(join(자료, 'prd-current.json'), 항목('NEEDS_CHECK', { text: 경로글 }));
+    expect(결과()).toEqual([expect.objectContaining({ ok: false, 줄들: [expect.stringContaining('/v1/admin/wipe')] })]);
+    writeFileSync(join(자료, 'prd-current.json'), 항목('CONFIRMED', { text: 경로글 }));
+    expect(결과()).toEqual([expect.objectContaining({ ok: true, 줄들: [] })]);
+    writeFileSync(join(자료, 'prd-current.json'), 항목('CONFIRMED', { basis: [{ from: '기획서', quote: 경로글 }] }));
+    expect(결과()).toEqual([expect.objectContaining({ ok: true, 줄들: [] })]);
+    writeFileSync(join(자료, 'prd-current.json'), 항목('CONFIRMED', { observed: { text: 경로글, proposal: 경로글, where: 'APP_EXPLORE' } }));
+    expect(결과()).toEqual([expect.objectContaining({ ok: false })]);
+    writeFileSync(join(자료, 'prd-current.json'), 항목('CONFIRMED', {}));
+    mkdirSync(join(자료, 'out'), { recursive: true });
+    writeFileSync(join(자료, 'out', 'prd.json'), 항목('CONFIRMED', { text: 경로글 }));
+    writeFileSync(join(자료, 'ledger.json'), JSON.stringify({ 원장: { 항목: [{ 번호: 'NTF-REQ-007', 문장: 경로글 }] } }));
+    expect(결과()).toEqual([expect.objectContaining({ ok: false })]);
+  });
+
+  it('가이드 경로 끝의 * 는 한 칸이다. "/v1/admin/* 는 어드민 키로 부른다" 한 줄이 그 아래 모든 경로를 열지 않는다 (AHI-F2-06)', () => {
+    writeFileSync(join(자료, 'api-doc.json'), JSON.stringify(문서));
+    writeFileSync(join(트리, 'tests', 'ntf', 'NTF-FN-001.spec.ts'), "await admin.post('/v1/admin/tags/7/approve');\nawait admin.get('/v1/admin/tags');");
+    writeFileSync(join(트리, 'docs', 'cases', 'NTF.guide.md'), '- /v1/admin/* 는 어드민 키로 부른다\n');
+    expect(API준비결과(트리, 바뀐, 'ntf', 'NTF', 자료, 새파일)).toEqual([expect.objectContaining({ ok: false, 줄들: [expect.stringContaining('/v1/admin/tags/7/approve')] })]);
+  });
+
   it('기준 글을 못 읽으면 경로 대조는 경고로만 낸다', () => {
     writeFileSync(join(자료, 'api-doc.json'), JSON.stringify(문서));
     expect(API준비결과(트리, 바뀐, 'ntf', 'NTF', 자료, () => ({ 까닭: '기준 없음' }))).toEqual([expect.objectContaining({ ok: true, 경고: true })]);

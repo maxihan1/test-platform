@@ -243,6 +243,28 @@ describe('앱준비결과', () => {
     expect(앱준비결과(트리, 바뀐, 'mta', 'MTA', 자료, () => new Map())[0]).toMatchObject({ ok: true, 줄들: [] });
   });
 
+  it('기획서 확정 항목에 적힌 경로는 가이드 · 맵에 없어도 지난다. 확인 필요 항목 · 깨진 기획서 파일은 경로를 안 준다 (AHI-F2-06)', () => {
+    const 트리 = 트리만들기();
+    const 경로줄들 = () => 앱준비결과(트리, 바뀐, 'mta', 'MTA', 자료, () => new Map())[1]!.줄들;
+    const 기획서 = (status: string) =>
+      writeFileSync(join(자료, 'prd-current.json'), JSON.stringify({ items: [{ reqId: 'MTA-REQ-001', text: '홈 타임라인은 GET /api/v1/timelines/home 으로 읽는다', basis: [], status }] }));
+    const 처음 = 경로줄들();
+    expect(처음.some((l) => l.includes('/api/v1/timelines/home'))).toBe(true);
+    기획서('NEEDS_CHECK');
+    expect(경로줄들()).toEqual(처음);
+    기획서('CONFIRMED');
+    expect(경로줄들()).toEqual(처음.filter((l) => !l.includes('/api/v1/timelines/home')));
+    writeFileSync(join(자료, 'prd-current.json'), '{ 깨짐');
+    expect(경로줄들()).toEqual(처음);
+  });
+
+  it('가이드 · 맵 경로가 하나도 없으면 기획서 확정 항목 경로가 있어도 경로 줄은 경고로만 낸다 (AHI-F2-06)', () => {
+    const 트리 = 트리만들기();
+    writeFileSync(join(트리, 'docs', 'cases', 'MTA.guide.md'), '화면 그림만 첨부했다');
+    writeFileSync(join(자료, 'prd-current.json'), JSON.stringify({ items: [{ reqId: 'MTA-REQ-001', text: '홈 타임라인은 GET /api/v1/timelines/home 으로 읽는다', basis: [], status: 'CONFIRMED' }] }));
+    expect(앱준비결과(트리, 바뀐, 'mta', 'MTA', 자료, () => new Map())[1]).toMatchObject({ 이름: '앱 준비 도우미 경로', ok: true, 경고: true });
+  });
+
   it('바뀐 파일이나 기준 글을 못 읽으면 막지 않고 경고로만 낸다', () => {
     const 트리 = 트리만들기();
     expect(앱준비결과(트리, { 까닭: '목록 없음' }, 'mta', 'MTA', 자료, () => new Map())).toEqual([expect.objectContaining({ ok: true, 경고: true })]);
