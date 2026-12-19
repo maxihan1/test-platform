@@ -222,7 +222,7 @@ export function 문구고르기({ x, 겹침, 안쪽 = false, 고른표, on고름
         {나이 === null ? null : ` · ${나이}`}
       </small>
       {x.reason === null && x.cases === null && !겹침.has(x.reqId) ? null : (
-        <div className="decide-box">
+        <div className="decide-box decide-lines">
           <이유케이스줄들 x={x} 겹침={겹침} />
         </div>
       )}

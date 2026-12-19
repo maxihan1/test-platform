@@ -62,6 +62,11 @@
   border: 0;
   padding: 0;
 }
+/* 기획서 간 불일치 카드의 이유 · 케이스 줄은 체크 칸 상자와 헷갈리지 않게 테두리 없이 둔다 */
+.decide-box.decide-lines {
+  border: 0;
+  padding: 0;
+}
 .decide-q {
   font-weight: 500;
   padding: 0;
