@@ -5,7 +5,7 @@ import { join, relative } from 'node:path';
 
 import { UNREAD } from '@platform/kit/protocol';
 
-import { type 확인글, 값꼬리 } from './authoring-fail-step.js';
+import { type Fail재료, type 확인글, 값꼬리 } from './authoring-fail-step.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import type { 빨강줄 } from './authoring-proc-rerun.js';
 import { 빈값인가, 화면글말 } from './authoring-screen-text.js';
@@ -122,6 +122,13 @@ export function 이유말(갈래: 갈래, f: Fail판, tcId: string | null, 트�
   const 앞문장 = 확인 === undefined || /^(?:Error: )?검증 실패:/.test(f.오류 ?? '') ? null : `먼저 Fail 한 확인 문장 "${String(확인.statement)}"${값꼬리(확인)}`;
   const 화면 = 사진 === undefined ? null : 화면글말(갈래, 확인, 사진, tcId);
   return `  ${[Fail이유(갈래, f, 명령), 앞문장, 사진 === undefined ? null : `사진 ${relative(트리, 사진)}`, 화면].filter((x) => x !== null).join(' · ')}`;
+}
+
+/** 웹 · API Fail 줄 밑에 붙이는 말. 이유 표는 앱 · 게임만이라 웹은 단계 사진과 화면 글, API 는 그 단계의 요청과 응답 한 줄이다. 붙일 것이 없으면 null */
+export function 웹API밑줄(재료: Fail재료 | undefined, 트리: string): string | null {
+  const { 확인, 사진, 요청 } = 재료 ?? {};
+  const 들 = [요청 ?? null, 사진 === undefined ? null : `사진 ${relative(트리, 사진)}`, 사진 === undefined ? null : 화면글말('웹', 확인, 사진, null)].filter((x) => x !== null);
+  return 들.length === 0 ? null : `  ${들.join(' · ')}`;
 }
 
 /** Fail 시각에 다른 디바이스에서 실행하던 파일. 같은 데이터를 쓰면 케이스 탓이 아닐 수 있다 (작성 §3.6 "검증" 2) */

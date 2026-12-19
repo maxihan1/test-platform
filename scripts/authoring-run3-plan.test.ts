@@ -412,7 +412,7 @@ describe('Fail기록말', () => {
     ]);
     const 말 = Fail기록말(판들, ['g/a.spec.ts', 'g/b.spec.ts', 'g/c.spec.ts'], 100, '/w/artifacts');
     expect(말).toBe([
-      'Fail 기록 1곳. 수정하기 전에 먼저 본다. 케이스 회차 폴더마다 단계 사진(<절차 번호>.png)이 있고, 화면 글은 앱이면 Fail 한 순간의 app-screen-<tcId>.xml, 게임이면 그 케이스가 끝난 때의 game-tree-<tcId>.txt 다(프로시저가 아니면 app-screen.xml · game-tree.txt). 게임이면 game-errors.txt 도 있다. 스낵바 · 아이콘 · 비활성 버튼은 화면 글에 없을 수 있으니 사진도 같이 본다',
+      'Fail 기록 1곳. 수정하기 전에 먼저 본다. 케이스 회차 폴더마다 단계 사진(<절차 번호>.png)이 있고, 화면 글은 앱이면 Fail 한 순간의 app-screen-<tcId>.xml, 게임이면 그 케이스가 끝난 때의 game-tree-<tcId>.txt, 웹이면 처음 Fail 한 단계의 web-screen.txt 다(프로시저가 아니면 app-screen.xml · game-tree.txt). web-screen.txt 는 길어서 통째로 읽지 말고 기대 문구 · 제목 · 알림을 검색한다. 게임이면 game-errors.txt 도 있다. API 는 단계 사진이 없어 Fail 줄 밑의 요청 · 응답 줄을 본다. 스낵바 · 아이콘 · 비활성 버튼은 화면 글에 없을 수 있으니 사진도 같이 본다',
       '- /w/artifacts/playwright/gate3-game-2~p1~1',
     ].join('\n'));
   });
