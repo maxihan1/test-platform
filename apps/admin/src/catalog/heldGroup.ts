@@ -46,6 +46,8 @@ export function 보류원인(held: string): string {
   const 본문 = held
     .trim()
     .replace(/^[^—]*—\s*/u, '')
+    // 보류 등록 명령이 사유 뒤에 붙이는 근거 괄호(authoring-held-evidence.ts 출처글). 옛 사유는 띄어 쓰지 않고 붙였다
+    .replace(/\s*\((?:찾아본 것|해 본 것|네 가지 확인): .*\)$/su, '')
     // 남은 Fail 은 괄호 안 오류 줄이, 준비 불가는 전제 칸이 원인이다. 이름표만 남기면 묶음 전체가 한 원인이 된다
     .replace(/^(?:남은|\d+번|최종 확인 \d+번째) Fail\((.*)\)$/su, '$1')
     .replace(/^준비 불가(?:\([^)]*\))?: /u, '');
