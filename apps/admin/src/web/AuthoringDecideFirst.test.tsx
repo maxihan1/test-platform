@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { AuthoringDecide } from './AuthoringDecide.js';
 import { 문구고르기, 의도확인 } from './AuthoringDecideCheck.js';
+import { 판정줄 } from './AuthoringDecideVerdict.js';
 import type { 결정목록, 결정항목 } from './decideApi.js';
 
 afterEach(cleanup);
@@ -38,6 +39,21 @@ describe('이유 줄 · 케이스 줄', () => {
     const [첫, 둘] = 상자들(container);
     expect(칸들(첫!)).toEqual(['요구사항']);
     expect(within(둘 as HTMLElement).getByText('케이스').nextElementSibling?.textContent).toBe('이 요구사항을 커버하는 케이스가 없습니다');
+  });
+
+  it('판정 요청 카드는 기획서 · 출처 · 현재 동작 줄 다음에 이유 줄 · 케이스 줄을 보인다', () => {
+    const x = 확인('MDI-REQ-106', {
+      basis: 'OBSERVED',
+      picks: ['EDIT', 'SAME'],
+      options: [{ asset: 'a.docx', quote: '혼자 던전에 들어갈 수 있다' }],
+      observed: { text: '혼자 받은 피해 6', proposal: '혼자일 때 피해는 6', where: 'EXPLORE', build: '23', count: 3 },
+      reason: '기획서가 혼자일 때 받는 피해를 정하지 않았어요',
+      cases: 셈({ total: 2, fail: 1, notTested: 1 }),
+    });
+    const { container } = render(<판정줄 x={x} 겹침={new Set()} {...손} />);
+    expect(칸들(상자들(container)[0]!)).toEqual(['기획서', '출처', '현재 동작', '이유', '케이스']);
+    expect(screen.getByText('이유').nextElementSibling?.textContent).toBe('기획서가 혼자일 때 받는 피해를 정하지 않았어요');
+    expect(screen.getByText('케이스').nextElementSibling?.textContent).toBe('2건 · Fail 1 · Not tested 1');
   });
 
   it('같은 요구사항을 [결함 판정] 탭에서도 물으면 그 줄에만 적는다', () => {
