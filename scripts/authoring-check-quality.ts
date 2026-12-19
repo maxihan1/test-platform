@@ -87,6 +87,6 @@ export function 품질검사들(트리: string, 폴더: string, 바뀐: string[]
 
   const 종류 = 서비스종류읽기(env);
   const 경고줄 = [...품질경고(바뀐글들, 폴더글들, 기준, 종류 === '게임', 키목록막음), ...종류냄새(종류, 바뀐글들, 폴더글들), ...겹친이름(바뀐글들, 폴더글들, 기준), ...닮은도우미(바뀐글들, 폴더글들, 기준)];
-  if (경고줄.length > 0) 결과들.push({ 이름: '품질 경고', ok: true, 경고: true, 줄들: 경고줄, 머리: [못좁힘, 읽은기준 instanceof Map ? undefined : `기준 글을 못 읽어 오류 삼키기 · 누르기 반복은 지금 수 전체를 센다 — ${읽은기준.까닭}`].filter((x) => x !== undefined).join(' · ') || undefined });
+  if (경고줄.length > 0) 결과들.push({ 이름: '품질 경고', ok: true, 경고: true, 줄들: 경고줄, 머리: [못좁힘, 읽은기준 instanceof Map ? undefined : `기준 글을 못 읽어 오류 삼키기 · 누르기 반복은 지금 수 전체를 세고 도우미 이름 · 본문 비교는 건너뛴다 — ${읽은기준.까닭}`].filter((x) => x !== undefined).join(' · ') || undefined });
   return 결과들;
 }
