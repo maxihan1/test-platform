@@ -36,6 +36,16 @@ describe('반영 실패 글의 종류', () => {
     expect(반영실패까닭of('중복 케이스 파일이 작업 폴더에 없거나 보통 파일이 아니다 — tests/pay/a.spec.ts')).toBe('CLASH');
   });
 
+  it('다시 반영해도 같은 자리에서 거절되는 글도 같은 자료로 다시 작성을 권한다', () => {
+    expect(반영실패까닭of('원본 요청 번호가 없다 — 어느 PR 인지 확인할 수 없다')).toBe('CLASH');
+    expect(반영실패까닭of('이 PR 은 에이전트가 올린 author-16842 가 아니다 (feature-x) — 병합하지 않는다')).toBe('CLASH');
+    expect(반영실패까닭of('이 PR 은 케이스만 바꾼 것이 아니다 — 맥은 병합하지 않는다')).toBe('CLASH');
+    expect(반영실패까닭of('반영할 검토용 PR 주소가 없다')).toBe('CLASH');
+    expect(반영실패까닭of('반영할 대상 서버가 없다')).toBe('CLASH');
+    expect(반영실패까닭of('시작 주소가 대상 서버와 어긋난다(도메인·포트) — 설정이 바뀌었으면 새 요청으로 넣어라')).toBe('CLASH');
+    expect(반영실패까닭of('대상 서버 stage 가 운영 서버로 체크돼 작성이 가지 않는다 — 다른 대상 서버로 새 요청을 넣어라')).toBe('CLASH');
+  });
+
   it('반영 전 검사 · 3번 실행 · 사람이 등록한 커밋 · 처음 보는 글은 다시 반영부터 권한다', () => {
     expect(반영실패까닭of('타입 검사가 실패했다 (종료 2): npm notice Changelog')).toBe('OTHER');
     expect(반영실패까닭of('케이스 규칙 검사가 실패했다 (종료 1): > tsx apps/admin/src/catalog/check.ts --no-held')).toBe('OTHER');
