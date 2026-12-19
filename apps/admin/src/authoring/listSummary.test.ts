@@ -252,7 +252,7 @@ describe.skipIf(연결 === undefined)('작성 목록 summary', () => {
     expect(표.get(섞임)!.result).toMatchObject({ casesFixed: null, stoppedAt: '케이스를 고치는 중' });
   });
 
-  it('Issue Bunker 테스트 수정 — 결정이 같이 있어도 TEST_FIX 이고 번호는 중복 없이 셋과 나머지 · 시작한 곳은 결정', async () => {
+  it('Issue Bunker 테스트 수정 — 결정이 같이 있어도 TEST_FIX 이고 번호는 중복 없이 셋과 나머지 · 시작한 곳은 결정 · 이미 목록에 있는 케이스라 승인 카드 숫자는 없다', async () => {
     const 수정 = await 행({
       status: 'DONE',
       params: {
@@ -260,11 +260,13 @@ describe.skipIf(연결 === undefined)('작성 목록 summary', () => {
         decision: { after: [], count: 1 },
         testFix: { issueKey: 'DM-1', cases: ['001', '001', '002', '003', '004'].map((n) => ({ runId: 1, tcId: `XWB-FN-${n}`, env: 'qa' })), note: '' },
       },
+      result: { cases: [케이스(1, 'CHANGED', [1])], trials: { cases: { 'XWB-FN-001': { runs: 1, pass: 1, fail: 0, blocked: 0, skipped: 0, last: 'pass' } } } },
     });
     const 표 = await 목록요약들(서비스, [수정]);
     expect(표.get(수정)!.kind).toBe('TEST_FIX');
     expect(표.get(수정)!.what).toMatchObject({ tcIds: ['XWB-FN-001', 'XWB-FN-002', 'XWB-FN-003'], tcMore: 1 });
     expect(표.get(수정)!.from.by).toBe('DECISION');
+    expect(표.get(수정)!.result).toMatchObject({ casesFixed: 1, pass: null, fail: null, specDiffers: null, heldFail: null, heldOut: null, reqsPassed: null });
   });
 
   it('케이스 고치기의 대상 기능 — 지도 ① 로 요구사항을 찾아 최신 버전의 기능 · 지도에 없는 케이스는 세지 않는다', async () => {

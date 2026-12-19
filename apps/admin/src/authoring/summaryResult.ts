@@ -39,9 +39,10 @@ export interface 결과재료 {
 const 객체인가 = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const 끝판정 = (v: unknown): unknown => (객체인가(v) ? v.last : undefined);
 
-function 판정숫자(x: 결과재료): Pick<요약결과, 'pass' | 'fail' | 'specDiffers' | 'heldFail' | 'heldOut' | 'reqsPassed'> {
+function 판정숫자(x: 결과재료, 테스트수정: boolean): Pick<요약결과, 'pass' | 'fail' | 'specDiffers' | 'heldFail' | 'heldOut' | 'reqsPassed'> {
   const 케이스 = x.status === 'DONE' ? 행케이스(x.result) : null;
-  if (케이스 === null || 케이스.length === 0) return { pass: null, fail: null, specDiffers: null, heldFail: null, heldOut: null, reqsPassed: null };
+  // 테스트 수정은 이미 케이스 목록에 있는 케이스를 수정한다. 승인 카드의 "승인하면 N건이 케이스 목록에 들어갑니다" 예상이 맞지 않아 이전 질문 그대로 둔다 (도메인/작성-통로-결정 "목록 줄 summary")
+  if (테스트수정 || 케이스 === null || 케이스.length === 0) return { pass: null, fail: null, specDiffers: null, heldFail: null, heldOut: null, reqsPassed: null };
   // 한 케이스가 두 곳에 세어지면 막대 합이 케이스 수를 넘는다. 보류는 반영 때 따로 다루고, 기획서와 다름은 작성 중 Pass 여도 다음 정식 실행에서 Fail 이라 그 차례로 한 곳에만 둔다
   const 보류 = 보류들(x.result);
   const 보류번호 = new Set(보류.map((h) => h.tcId));
@@ -61,7 +62,7 @@ function 판정숫자(x: 결과재료): Pick<요약결과, 'pass' | 'fail' | 'sp
 }
 
 /** 실행 중이면 null. 케이스 수정은 만든 수 대신 완료했을 때 수정할 케이스 수를 센다 */
-export function 결과(x: 결과재료, 고치기: boolean, 고칠것: unknown[] | null): 요약결과 | null {
+export function 결과(x: 결과재료, 고치기: boolean, 고칠것: unknown[] | null, 테스트수정 = false): 요약결과 | null {
   if (x.status !== 'DONE' && x.status !== 'FAILED' && x.status !== 'STOPPED') return null;
   const 케이스 = 행케이스(x.result);
   const 셈 = 행커버리지(x.result);
@@ -76,7 +77,7 @@ export function 결과(x: 결과재료, 고치기: boolean, 고칠것: unknown[]
     stoppedAt: x.status === 'DONE' ? null : (x.stage ?? (x.started_at === null ? '' : '준비')),
     tookSec: x.took_sec,
     runs: x.runs,
-    ...판정숫자(x),
+    ...판정숫자(x, 테스트수정),
     reqsMissing: 집계?.missing.length ?? null,
   };
 }

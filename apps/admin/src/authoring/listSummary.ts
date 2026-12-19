@@ -213,7 +213,7 @@ export async function 목록요약들(서비스: number, 뿌리들: number[]): P
         tcMore: Math.max(0, tcIds.length - 보일수),
         fix: 행의다시쓰기(x.root_params) !== null ? 'REWRITE' : 고칠것 === null || 고칠것.length === 0 ? null : 지우기수 === 고칠것.length ? 'DELETE' : 지우기수 === 0 ? 'EXPECTED' : null,
       },
-      result: 결과(x, kind === 'EDIT', 고칠것),
+      result: 결과(x, kind === 'EDIT', 고칠것, kind === 'TEST_FIX'),
       from: 시작한곳(x, kind),
     });
   }
