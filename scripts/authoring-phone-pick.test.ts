@@ -123,6 +123,26 @@ describe('폰고르기: 앱은 케이스가 쓰는 함수를 마지막으로 수
     expect(고르기()).toMatchObject({ 대상: { 'm/M-FN-001.spec.ts': 날('06').getTime() }, 옛: { 'm/M-FN-001.spec.ts': [] } });
   });
 
+  it('기존 케이스 표본도 복원한 내용일 때 기록으로 선택한다. 그 내용으로 실행한 케이스를 이미 실행한 표본으로 먼저 쓰고, 다른 내용일 때 Fail 로는 꼭 실행하지 않는다', () => {
+    const { 트리, 결과폴더 } = 판짜기();
+    const 판들 = new Map([['m/M-FN-002.spec.ts', [{ ...판(날('02'), 'expected'), 기록: 'gate3-game-1.json' }]]]);
+    const 고르기 = (...더: string[]) => 폰고르기(트리, 'm', ['tests/m/helpers/login.ts', ...더], 판들, 결과폴더, true);
+    for (const t of ['M-FN-001', 'M-FN-002']) 쓰기(트리, `m/${t}.spec.ts`, 케이스.replace('M-FN-001', t), 날('01'));
+    쓰기(트리, 'm/helpers/login.ts', 도우미('로그아웃'), 날('01'));
+    고르기();
+    쓰기(트리, 'm/helpers/login.ts', 도우미('나가기'), 날('03'));
+    고르기();
+    쓰기(트리, 'm/helpers/login.ts', 도우미('로그아웃'), 날('05'));
+    const 복원뒤 = 고르기();
+    expect(복원뒤.대상).toEqual({ 'm/M-FN-002.spec.ts': 날('05').getTime() });
+    expect(복원뒤.뺀기존).toEqual(['m/M-FN-001.spec.ts']);
+    판들.get('m/M-FN-002.spec.ts')!.push({ ...판(날('04'), 'unexpected'), 기록: 'gate3-game-2.json' });
+    쓰기(트리, 'm/M-FN-003.spec.ts', 케이스.replace('M-FN-001', 'M-FN-003'), 날('06'));
+    const 새케이스 = 고르기('tests/m/M-FN-003.spec.ts');
+    expect(새케이스.대상).toEqual({ 'm/M-FN-003.spec.ts': 날('06').getTime() });
+    expect(새케이스.뺀기존).toEqual(['m/M-FN-001.spec.ts', 'm/M-FN-002.spec.ts']);
+  });
+
   it('게임에서 Pass 한 케이스 파일을 다른 내용으로 수정했다가 복원하면, 그 사이 도우미를 수정했어도 그 Pass 를 쓰는 초록유지다', () => {
     const { 트리, 결과폴더 } = 판짜기();
     const 판들 = new Map([['m/M-FN-001.spec.ts', [{ ...판(날('02'), 'expected'), 기록: 'gate3-game-1.json' }]]]);

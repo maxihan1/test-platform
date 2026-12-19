@@ -102,12 +102,18 @@ export function 폰고르기(
     const 그때 = 그때로(함수시각.때, 함수시각.옛, 판들.get(f));
     return 한판들(그때.판들, 그때.수정).some((p) => p.빨강) ? 파일 : 함수시각;
   };
-  const 때 = (f: string): number => 시각(f).때;
   // 앞서 폰에서 빨갰던 기존 케이스는 꼭 돌고, 고친 뒤 이미 돈 케이스를 표본으로 먼저 쓴다. 순서 확인 판의 초록은 앞 빨강을 지우지 않는다(판정하기와 같다)
-  const 늦은 = (f: string) => (판들.get(f) ?? []).filter((p) => !기록종류(p.기록).순서).reduce<돌린판 | undefined>((a, b) => (a === undefined || b.시작 > a.시작 ? b : a), undefined);
+  // 이전 내용으로 복원한 케이스는 판정처럼 그 내용일 때 기록으로 본다(그때로). 다른 내용일 때 빨강으로 꼭 돌지 않고, 그 내용으로 돈 케이스를 표본으로 먼저 쓴다
+  const 고른판 = new Map(
+    앱들.map((f) => {
+      const s = 시각(f);
+      return [f, 그때로(s.때, s.옛, 판들.get(f))] as const;
+    }),
+  );
+  const 늦은 = (f: string) => (고른판.get(f)?.판들 ?? []).filter((p) => !기록종류(p.기록).순서).reduce<돌린판 | undefined>((a, b) => (a === undefined || b.시작 > a.시작 ? b : a), undefined);
   const { 표본, 뺀 } = 표본고르기(앱들, 바뀐테스트, 함수?.닿음 ?? 파일닿음, 바로닿는파일(케이스들), {
     꼭: (f) => 늦은(f)?.상태들.includes('unexpected') === true,
-    돈것: (f) => (늦은(f)?.시작 ?? -Infinity) >= 때(f),
+    돈것: (f) => (늦은(f)?.시작 ?? -Infinity) >= (고른판.get(f)?.수정 ?? Infinity),
   });
   const 초록유지: string[] = [];
   const 옛: Record<string, 구간[]> = {};
