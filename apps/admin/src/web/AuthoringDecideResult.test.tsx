@@ -30,7 +30,7 @@ describe('승인 카드 · 결과 숫자', () => {
     expect(screen.queryByText('Fail')).toBeNull();
     expect(screen.queryByText('제외한 케이스')).toBeNull();
     expect(줄글('누락된 요구사항')).toBe('26건 · 승인한 뒤 [남은 요구사항으로 이어 작성]으로 추가합니다');
-    expect(screen.getByText('승인하면 696건이 케이스 목록에 들어갑니다. 작성 중 마지막 실행 기준으로 다음 정식 실행은 Pass 620 · Fail 14 · Not tested 62 로 예상합니다')).toBeTruthy();
+    expect(screen.getByText('승인하면 696건이 케이스 목록에 들어갑니다. 작성 중 마지막 실행으로 예상한 다음 정식 실행 결과는 Pass 620 · Fail 14 · Not tested 62 입니다')).toBeTruthy();
   });
 
   it('입력값을 넣은 케이스 · 제외한 케이스는 따로 적고 케이스 목록 수에서 제외한 케이스를 뺀다', () => {
@@ -39,7 +39,7 @@ describe('승인 카드 · 결과 숫자', () => {
     expect(줄글('입력값을 넣은 케이스')).toBe('2건 · 반영할 때 넣은 입력값으로 3번 실행합니다');
     expect(줄글('제외한 케이스')).toBe('1건 · [값 입력]에서 제거했거나 [다음에 작성]으로 넘겨 케이스 목록에 들어가지 않습니다');
     expect(screen.queryByText('누락된 요구사항')).toBeNull();
-    expect(screen.getByText('승인하면 9건이 케이스 목록에 들어갑니다. 작성 중 마지막 실행 기준으로 다음 정식 실행은 Pass 4 · Fail 2 · Not tested 1 로 예상합니다')).toBeTruthy();
+    expect(screen.getByText('승인하면 9건이 케이스 목록에 들어갑니다. 작성 중 마지막 실행으로 예상한 다음 정식 실행 결과는 Pass 4 · Fail 2 · Not tested 1 입니다')).toBeTruthy();
   });
 
   it('작성 중 판정이 없으면 막대 없이 이전 질문 그대로다', () => {

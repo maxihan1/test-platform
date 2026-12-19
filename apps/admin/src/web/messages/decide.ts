@@ -112,8 +112,8 @@ export const 결정말: Record<string, string> = {
   '[값 입력]에서 제거했거나 [다음에 작성]으로 넘겨 케이스 목록에 들어가지 않습니다':
     'Removed in [Enter values] or moved to [Write later], so they stay out of the case list',
   '승인한 뒤 [남은 요구사항으로 이어 작성]으로 추가합니다': 'After approval, add them via [Follow up on remaining requirements]',
-  '승인하면 {수}건이 케이스 목록에 들어갑니다. 작성 중 마지막 실행 기준으로 다음 정식 실행은 Pass {pass} · Fail {fail} · Not tested {nt} 로 예상합니다':
-    'Approving puts {수} cases in the case list. Based on the last run while writing, expect Pass {pass} · Fail {fail} · Not tested {nt} in the next formal run',
+  '승인하면 {수}건이 케이스 목록에 들어갑니다. 작성 중 마지막 실행으로 예상한 다음 정식 실행 결과는 Pass {pass} · Fail {fail} · Not tested {nt} 입니다':
+    'Approving puts {수} cases in the case list. Based on the last run while writing, the next formal run is expected to show Pass {pass} · Fail {fail} · Not tested {nt}',
   승인: 'Approve',
   반려: 'Reject',
   '실패 원인 보기': 'See why it failed',

@@ -54,7 +54,7 @@ export function 결과막대({ r }: { r: NonNullable<목록요약['result']> }) 
       </dl>
       {/* 정식 실행 결과가 아니라 작성 중 마지막 실행의 판정이라 예상으로만 적는다 */}
       <small className="hint">
-        {t('승인하면 {수}건이 케이스 목록에 들어갑니다. 작성 중 마지막 실행 기준으로 다음 정식 실행은 Pass {pass} · Fail {fail} · Not tested {nt} 로 예상합니다', {
+        {t('승인하면 {수}건이 케이스 목록에 들어갑니다. 작성 중 마지막 실행으로 예상한 다음 정식 실행 결과는 Pass {pass} · Fail {fail} · Not tested {nt} 입니다', {
           수: r.pass + r.fail + 이어서 + 넣음,
           pass: r.pass,
           fail: r.fail,
