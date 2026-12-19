@@ -77,6 +77,7 @@ describe('자식에게 넘기는 것', () => {
     const 있음 = API절(api, 폴더, true).join('\n');
     expect(있음).toContain('몸통 `admin` 으로 부른다');
     expect(있음).not.toContain('X-Admin-Key');
+    expect(있음).toContain('헤더 이름은 비밀이 아니다');
     const 없음 = API절(api, 폴더).join('\n');
     expect(없음).toContain('`계정 미등록`(사유 칸 `어드민 키`)');
     expect(없음).not.toContain('몸통 `admin`');
