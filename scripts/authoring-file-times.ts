@@ -22,6 +22,23 @@ export type 구간 = readonly [시작: number, 끝: number];
 /** 지금 내용을 처음 본 때와 지금과 같은 내용이던 지난 구간들 */
 export type 내용시각 = { 때: number; 옛: 구간[] };
 
+/**
+ * 쓰기 직전에 다시 읽어 이번 줄만 덮는다 — 보조 여럿이 같은 표를 쓴다. 새 이름에 쓰고 이름을 바꿔 읽는 쪽이 반쯤 쓴 표를 안 보게 한다.
+ * 결과 폴더는 자식이 쓰는 곳이라 루트(끝 검사)가 자식이 심은 링크를 따라 남의 파일을 덮지 않게 짐작 못 할 이름을 `wx`(이미 있으면 — 링크여도 — 실패)로 만든다
+ */
+function 표덮기(길: string, 이번: Record<string, 줄>): boolean {
+  const 임시 = `${길}.${randomUUID()}`;
+  try {
+    writeFileSync(임시, JSON.stringify({ ...표읽기(길), ...이번 }), { mode: 0o600, flag: 'wx' });
+    renameSync(임시, 길);
+    return true;
+  } catch {
+    // 결과 폴더가 없으면(끝 검사만 도는 자리) 못 적는다 — 이번 판정은 정한 때로 하고, 다음에도 수정 시각으로 돌아갈 뿐이다
+    rmSync(임시, { force: true });
+    return false;
+  }
+}
+
 function 표읽기(길: string): Record<string, 줄> {
   try {
     if (!lstatSync(길).isFile()) return {};
@@ -73,24 +90,28 @@ export function 내용기록(기록폴더: string, 파일들: readonly { 경로:
     else if (전[0] !== 해시 || held수 < 앞held) 이번[f.경로] = 새줄(f.때, f.때 > 전[1] ? [...앞옛, [전[0], 전[1], f.때, 앞held] satisfies 옛줄].slice(-옛상한) : 앞옛);
     else 이번[f.경로] = held수 === 앞held ? 전 : 새줄(전[1], 앞옛);
   }
-  if (Object.entries(이번).some(([k, v]) => 앞[k] !== v)) {
-    // 새 이름에 쓰고 이름을 바꿔 읽는 쪽이 반쯤 쓴 표를 안 보게 한다. 결과 폴더는 자식이 쓰는 곳이라 루트(끝 검사)가 자식이 심은 링크를 따라 남의 파일을 덮지 않게
-    // 짐작 못 할 이름을 `wx`(이미 있으면 — 링크여도 — 실패)로 만든다
-    const 임시 = `${길}.${randomUUID()}`;
-    try {
-      writeFileSync(임시, JSON.stringify({ ...표읽기(길), ...이번 }), { mode: 0o600, flag: 'wx' });
-      renameSync(임시, 길);
-    } catch {
-      // 결과 폴더가 없으면(끝 검사만 도는 자리) 못 적는다 — 이번 판정은 위에서 정한 때로 하고, 다음에도 수정 시각으로 돌아갈 뿐이다
-      rmSync(임시, { force: true });
-    }
-  }
+  if (Object.entries(이번).some(([k, v]) => 앞[k] !== v)) 표덮기(길, 이번);
   return new Map(
     파일들.map((f) => {
       const [해시, 때, held수 = 0, 옛 = []] = 이번[f.경로]!;
       return [f.경로, { 때, 옛: 옛.filter(([h, , , n]) => h === 해시 && held수 >= n).map(([, 시작, 끝]): 구간 => [시작, 끝]) }];
     }),
   );
+}
+
+/**
+ * 보류 등록 명령이 변경한 케이스 글을 변경 전 글의 시각으로 적는다 — held 를 달고 차례 · 계정 칸만 옮긴 것으로 그 프로시저를 다시 실행하지 않는다(작성-케이스.md "보류는 등록 명령 하나로 단다" 2).
+ * 변경 전 글이 표의 그 줄과 같은 내용일 때만 잇는다. 내용기록이 시각을 잇는 기준(held 줄을 뺀 해시가 같고 held 줄 수가 줄지 않음)과 같다. 이었으면 true
+ */
+export function 내용때잇기(기록폴더: string, 경로: string, 전글: string, 후글: string): boolean {
+  const 길 = join(기록폴더, 내용때표);
+  const 전 = 표읽기(길)[경로];
+  const held수 = (글: string): number => (글.match(held줄) ?? []).length;
+  if (전 === undefined || 전[0] !== 케이스해시(전글) || held수(전글) < (전[2] ?? 0)) return false;
+  const 수 = held수(후글);
+  const 옛 = 전[3] ?? [];
+  const 새: 줄 = 옛.length > 0 ? [케이스해시(후글), 전[1], 수, 옛] : 수 > 0 ? [케이스해시(후글), 전[1], 수] : [케이스해시(후글), 전[1]];
+  return 표덮기(길, { [경로]: 새 });
 }
 
 /**

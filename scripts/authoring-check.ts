@@ -24,6 +24,7 @@ import { 웹자료환경, 웹준비결과 } from './authoring-check-web-prep.js'
 import { API자료환경, API준비결과 } from './authoring-check-api-prep.js';
 import { type 케이스문장, 맞춰보기, 묶은확인들, 문장그대로, 옛문구빼기, 참거짓문구들, 케이스문장들읽기 } from './authoring-check-match.js';
 import { 보류경고 } from './authoring-held-kinds.js';
+import { 미등록보류 } from './authoring-held-evidence.js';
 import { 비밀자리들, 파일모으기 } from './authoring-secret-spots.js';
 import { 기준경로들, 바뀐것 } from './authoring-base-list.js';
 import { tsc인자, 앱tsc인자 } from './authoring-typecheck.js';
@@ -222,6 +223,10 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     // 바뀐 파일을 못 읽으면 앞 작성의 보류 사유까지 섞여 경고만 한다(케이스 모양과 같다)
     결과들.push({ 이름: '작성 글 단어', ok: 글단어.length === 0 || 못좁힘 !== undefined, 경고: 글단어.length > 0 && 못좁힘 !== undefined, 줄들: 글단어 });
     남은보류(결과들, 보류경고(문장들, 볼));
+    // 등록 명령 없이 단 held — 명령이 다섯 곳을 맞추고 근거를 받는다. 못 좁히거나 기준 글을 못 읽으면 앞 작성의 보류와 못 가려 경고만 (작성-케이스 "보류는 등록 명령 하나로 단다" 4)
+    const 미등록 = 미등록보류(문장들, 볼, 보류그대로, env.AUTHORING_GATE3_DIR || undefined);
+    const 못가림 = 못좁힘 !== undefined || (기준글 !== null && !(기준글 instanceof Map));
+    결과들.push({ 이름: '보류 등록 명령', ok: 미등록.length === 0 || 못가림, 경고: 미등록.length > 0 && 못가림, 줄들: 미등록 });
     // 게임 규칙도 이번에 바뀐 파일만 — 못 읽으면 폴더 전체(화면 객체 · 도우미의 좌표도 본다).
     // 스모크 0건은 폴더를 이번 작성이 다 쓴 때만 센다 — 고친 요구만 다시 쓰는 작성에 앞 작성 케이스를 고치게 하지 않는다
     const 처음 = 볼 === undefined || 문장들.every((c) => 볼.has(c.tcId));

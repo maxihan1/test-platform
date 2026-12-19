@@ -428,6 +428,40 @@ describe('실행 보조 — 케이스 모양은 이번에 문장을 바꾼 케�
   });
 });
 
+describe('실행 마지막 — 보류 등록 명령 (작성-케이스 "보류는 등록 명령 하나로 단다" 4)', () => {
+  it('기준과 held 글이 같은 옛 보류는 막지 않고, 기준 글을 못 읽으면 앞 작성 보류와 못 가려 경고만 한다', async () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'authoring-check-held-'));
+    const 찍은: string[] = [];
+    const 원래 = console.log;
+    console.log = (...a: unknown[]) => void 찍은.push(a.join(' '));
+    try {
+      const 깃 = (...a: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: 트리, encoding: 'utf8' });
+      mkdirSync(join(트리, 'tests', 'x'), { recursive: true });
+      const 파일 = join('tests', 'x', 'a.spec.ts');
+      const 옛글 = 케이스글.replace('  expected: null,\n', "  expected: null,\n  held: '보류 — 결제 대기 주문',\n");
+      writeFileSync(join(트리, 파일), 옛글);
+      깃('init', '-q');
+      깃('add', '.');
+      깃('commit', '-qm', '기준');
+      const 목록글 = 깃('ls-tree', '-r', '-z', 'HEAD', '--', 'tests');
+      writeFileSync(join(트리, 'base.z'), 목록글);
+      const 기준글 = JSON.stringify(기준글묶기(목록글, 'x', (입력) => ({ ok: true, 낸것: execFileSync('git', ['cat-file', '--batch'], { cwd: 트리, input: 입력, encoding: 'utf8' }), 까닭: '' })));
+      rmSync(join(트리, '.git'), { recursive: true, force: true });
+      writeFileSync(join(트리, 파일), 옛글.replace('신규 회원 생성', '신규 회원 가입'));
+      const env = { AUTHORING_GATE3_DIR: 트리, AUTHORING_BASE_LIST: join(트리, 'base.z') };
+      await 실행(['마지막', '없음', 'X', 'x'], 트리, env);
+      expect(찍은.join('\n')).toMatch(/보류 등록 명령 경고 1줄/);
+      찍은.length = 0;
+      writeFileSync(join(트리, 기준글이름), 기준글);
+      await 실행(['마지막', '없음', 'X', 'x'], 트리, env);
+      expect(찍은.join('\n')).toMatch(/보류 등록 명령 통과/);
+    } finally {
+      console.log = 원래;
+      rmSync(트리, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('실행 계획 — 나누기 계획 검사 (작성 §3.6 "★ 멀티 디바이스" "검증" 1)', () => {
   it('이번에 쓴 프로시저 줄이 계획에 없으면 1, 적으면 0 을 돌려준다', async () => {
     const 트리 = mkdtempSync(join(tmpdir(), 'authoring-check-plan-'));
