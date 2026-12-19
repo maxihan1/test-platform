@@ -162,6 +162,34 @@ export const 판정 = (f) => f === 'g/G-003.spec.ts' && !readFileSync('tests/' +
   });
 });
 
+describe('폰실행 — 이전 내용으로 복원한 프로시저는 그 내용일 때 실행한 기록으로 판정한다 (작성 하네스 개선 8번)', () => {
+  it('Pass 하던 내용으로 복원하면 도중 차수에서 다시 실행하지 않고, 그 내용으로 실행한 디바이스를 비켜 최종 확인에서 실행한다', async () => {
+    const 글 = 프로시저글(정상본문);
+    const t = 판짜기(
+      { 'XQ-TP-001.spec.ts': 글 },
+      `import { readFileSync } from 'node:fs';
+export const 판정 = (f) => [초('XQ-FN-101'), readFileSync('tests/' + f, 'utf8').includes('고장') ? 빨('XQ-FN-102', '글자 수 초과 안내가 보인다') : 초('XQ-FN-102'), 초('XQ-FN-103')];`,
+    );
+    const 쓰기 = async (내용: string) => {
+      await new Promise((r) => setTimeout(r, 30));
+      writeFileSync(join(t.트리, 'tests', 'g', 'XQ-TP-001.spec.ts'), 내용);
+    };
+
+    expect(await t.부르기()).toBe(3);
+    const 첫폰 = t.판들()[0]!.split(' ')[1];
+    await 쓰기(`${글}\n// 고장\n`);
+    expect(await t.부르기()).toBe(1);
+    await 쓰기(글);
+    const 앞 = t.판들().length;
+    expect(await t.부르기()).toBe(0);
+    const 이번 = t.판들().slice(앞);
+    expect(이번.map((l) => l.split('~')[0])).toEqual(['gate3-app-끝-1']);
+    expect(이번[0]!.split(' ')[1]).not.toBe(첫폰);
+    expect(t.출력()).toMatch(/이전 내용으로 복원한 앱 파일 1개는 그 내용일 때 실행한 기록으로 판정한다/);
+    expect(폰끝검사(t.결과폴더, t.트리, 'g', ['tests/g/XQ-TP-001.spec.ts'], '앱')).toEqual([]);
+  });
+});
+
 describe('폰실행 — 가운데부터 돈 판과 처음부터 돈 판은 디바이스끼리 비교하지 않는다 (검증 3)', () => {
   it('최종 확인에서 바꾼 디바이스가 빨가면 첫 디바이스에서 처음부터 한 번 더 돈다 — 거기서도 빨가면 폰 차이가 아니라 보통 빨강이다', async () => {
     const t = 판짜기(

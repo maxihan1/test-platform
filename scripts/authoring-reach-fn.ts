@@ -6,7 +6,7 @@ import { dirname, posix } from 'node:path';
 
 import ts from 'typescript';
 
-import { 내용때 } from './authoring-file-times.js';
+import { type 구간, type 내용시각, 겹침, 내용기록 } from './authoring-file-times.js';
 import type { 파일글 } from './authoring-quality.js';
 import { 닿는파일 } from './authoring-reach.js';
 
@@ -257,25 +257,29 @@ export function 단위그래프(파일들: readonly 파일글[]): { 단위들: R
  * 단위의 지문은 본문과 그 단위가 가리키는 단위 목록이다. import 를 다른 파일로 바꾸면 쓰는 단위의 지문이 바뀐다. 지문이 바뀐 단위의 때는 그 파일의 내용이 바뀐 때다.
  * 다시 내보내는 줄을 바꾸면 어느 단위의 지문도 안 바뀌고 케이스가 같은 이름으로 다른 함수를 쓰게 된다. 그래서 케이스가 닿는 단위 목록도 남기고, 목록이 바뀌면 그 케이스는 가져다 쓰는 파일 가운데 가장 늦은 때를 쓴다.
  * 닿음: 기준과 달라진 단위를 쓰는 파일과, 맨 위 실행문이나 import 한 이름이 기준과 달라진 파일 가운데 import 로 닿는 파일. 기준 글이 없으면(null) 지금처럼 import 로 닿는 바뀐 파일이다
+ * 시각: 때와 같은 키들로 본 지금과 같은 내용이던 지난 구간(`겹침`). 쓰는 함수를 이전 내용으로 복원하면 그 구간에 시작한 실행으로 판정한다(작성 하네스 개선 8번)
  */
 export function 함수로보기(
-  파일들: readonly (파일글 & { 때: number })[],
+  파일들: readonly (파일글 & { 때: number; 옛?: 구간[] })[],
   결과폴더: string,
   바뀐: ReadonlySet<string>,
   기준글: ReadonlyMap<string, string> | null,
-): { 때: (케이스: string) => number; 닿음: (케이스: string) => string[] } {
+): { 때: (케이스: string) => number; 시각: (케이스: string) => 내용시각; 닿음: (케이스: string) => string[] } {
   const 그래프 = 단위그래프(파일들);
   // 케이스마다 닿는 단위를 여기서 다 구한다. 타입 검사기 오류가 부르는 쪽의 try 안에서 나게 한다(authoring-phone-pick 함수단위)
   const 케이스닿음 = new Map(파일들.filter((f) => f.경로.endsWith('.spec.ts')).map((f) => [f.경로, 그래프.닿음(f.경로)]));
   const 쓰는단위 = (케이스: string) => [...(케이스닿음.get(케이스) ?? [])];
   const 파일때 = new Map(파일들.map((f) => [f.경로, f.때]));
+  const 파일시각 = new Map(파일들.map((f) => [f.경로, { 때: f.때, 옛: f.옛 ?? [] }]));
   const 파일닿음 = 닿는파일(파일들);
-  const 단위때 = 내용때(결과폴더, [
+  const 단위시각 = 내용기록(결과폴더, [
     ...[...그래프.단위들].map(([키, u]) => ({ 경로: 키, 글: [u.글지문, ...[...u.참조].sort()].join('\n'), 때: 파일때.get(u.파일)! })),
     ...[...케이스닿음].map(([케이스, 닿은]) => ({ 경로: `${케이스}#${닿음이름}`, 글: [...닿은].sort().join('\n'), 때: Math.max(...파일닿음(케이스).map((p) => 파일때.get(p) ?? 0)) })),
   ]);
-  const 때 = (케이스: string) => Math.max(파일때.get(케이스) ?? 0, 단위때.get(`${케이스}#${닿음이름}`) ?? 0, ...쓰는단위(케이스).map((k) => 단위때.get(k)!));
-  if (기준글 === null) return { 때, 닿음: (케이스) => 파일닿음(케이스).filter((p) => 바뀐.has(p)) };
+  const 모름 = { 때: 0, 옛: [] };
+  const 시각 = (케이스: string) => 겹침([파일시각.get(케이스) ?? 모름, 단위시각.get(`${케이스}#${닿음이름}`) ?? 모름, ...쓰는단위(케이스).map((k) => 단위시각.get(k)!)]);
+  const 때 = (케이스: string) => 시각(케이스).때;
+  if (기준글 === null) return { 때, 시각, 닿음: (케이스) => 파일닿음(케이스).filter((p) => 바뀐.has(p)) };
   const 파일단위 = new Map<string, [string, 단위][]>();
   for (const e of 그래프.단위들) 파일단위.set(e[1].파일, [...(파일단위.get(e[1].파일) ?? []), e]);
   const 파싱 = (경로: string, 글: string) => ts.createSourceFile(`/${경로}`, 글, ts.ScriptTarget.Latest, true);
@@ -296,6 +300,7 @@ export function 함수로보기(
   }
   return {
     때,
+    시각,
     닿음: (케이스) => [
       ...new Set([
         ...쓰는단위(케이스).filter((k) => 달라진.has(k)).map((k) => 그래프.단위들.get(k)!.파일),

@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import type { 돌린판 } from './authoring-gate3.js';
 import { 폰고르기, 표본고르기 } from './authoring-phone-pick.js';
 
 describe('표본고르기: 도우미가 바뀐 기존 케이스는 바뀐 파일 · 화면마다 1개만', () => {
@@ -76,9 +77,64 @@ describe('폰고르기: 앱은 케이스가 쓰는 함수를 마지막으로 수
       쓰기(트리, 'm/M-FN-001.spec.ts', 케이스, 쓴때);
       쓰기(트리, 'm/helpers/login.ts', 도우미('로그아웃'), 쓴때);
       const 고르기 = () => 폰고르기(트리, 'm', ['tests/m/helpers/login.ts'], new Map(), 결과폴더, 게임);
-      expect(고르기()).toEqual({ 대상: { 'm/M-FN-001.spec.ts': 쓴때.getTime() }, 뺀기존: [], 초록유지: [] });
+      expect(고르기()).toEqual({ 대상: { 'm/M-FN-001.spec.ts': 쓴때.getTime() }, 뺀기존: [], 초록유지: [], 옛: { 'm/M-FN-001.spec.ts': [] } });
       쓰기(트리, 'm/helpers/login.ts', 도우미('나가기'), 고친때);
       expect(고르기().대상).toEqual({ 'm/M-FN-001.spec.ts': (게임 ? 고친때 : 쓴때).getTime() });
     }
+  });
+
+  const 날 = (일: string) => new Date(`2030-01-${일}T00:00:00.000Z`);
+  const 들어가기 = 도우미('로그아웃').replace("click('로그인')", "click('들어가기')");
+  const 판 = (시작: Date, 상태: string): 돌린판 => ({ 기록: 'gate3-app-1.json', 시작: 시작.getTime(), 느림: false, 끝: false, 상태들: [상태], 시간들: [1000], 오류: 상태 === 'unexpected' ? '검증 실패: 맞다' : null });
+  const 판짜기 = () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'phone-pick-'));
+    const 결과폴더 = mkdtempSync(join(tmpdir(), 'phone-pick-out-'));
+    폴더들.push(트리, 결과폴더);
+    return { 트리, 결과폴더 };
+  };
+
+  it('도우미를 이전 내용으로 복원하면 케이스가 닿는 파일 · 함수가 모두 지금 내용과 같던 구간을 옛으로 준다. 그 사이 케이스 파일도 수정했으면 그 구간이 없다', () => {
+    for (const [게임, 케이스도] of [[false, false], [true, false], [false, true], [true, true]] as const) {
+      const { 트리, 결과폴더 } = 판짜기();
+      const 고르기 = () => 폰고르기(트리, 'm', ['tests/m/helpers/login.ts'], new Map(), 결과폴더, 게임);
+      쓰기(트리, 'm/M-FN-001.spec.ts', 케이스, 날('01'));
+      쓰기(트리, 'm/helpers/login.ts', 도우미('로그아웃'), 날('01'));
+      expect(고르기().옛).toEqual({ 'm/M-FN-001.spec.ts': [] });
+      쓰기(트리, 'm/helpers/login.ts', 들어가기, 날('03'));
+      if (케이스도) 쓰기(트리, 'm/M-FN-001.spec.ts', `${케이스}export const 표시 = 1;\n`, 날('03'));
+      expect(고르기().옛).toEqual({ 'm/M-FN-001.spec.ts': [] });
+      쓰기(트리, 'm/helpers/login.ts', 도우미('로그아웃'), 날('05'));
+      expect(고르기()).toMatchObject({ 대상: { 'm/M-FN-001.spec.ts': 날('05').getTime() }, 옛: { 'm/M-FN-001.spec.ts': 케이스도 ? [] : [[날('01').getTime(), 날('03').getTime()]] } });
+    }
+  });
+
+  it('앱에서 복원한 내용일 때 Fail 이던 케이스는 쓰지 않는 함수를 수정해도 지금처럼 가져다 쓰는 파일을 수정한 때로 다시 실행한다', () => {
+    const { 트리, 결과폴더 } = 판짜기();
+    const 판들 = new Map([['m/M-FN-001.spec.ts', [판(날('02'), 'unexpected')]]]);
+    const 고르기 = () => 폰고르기(트리, 'm', ['tests/m/helpers/login.ts'], 판들, 결과폴더, false);
+    쓰기(트리, 'm/M-FN-001.spec.ts', 케이스, 날('01'));
+    쓰기(트리, 'm/helpers/login.ts', 도우미('로그아웃'), 날('01'));
+    고르기();
+    쓰기(트리, 'm/helpers/login.ts', 들어가기, 날('03'));
+    고르기();
+    쓰기(트리, 'm/helpers/login.ts', 도우미('로그아웃'), 날('05'));
+    expect(고르기()).toMatchObject({ 대상: { 'm/M-FN-001.spec.ts': 날('05').getTime() }, 옛: { 'm/M-FN-001.spec.ts': [[날('01').getTime(), 날('03').getTime()]] } });
+    쓰기(트리, 'm/helpers/login.ts', 도우미('나가기'), 날('06'));
+    expect(고르기()).toMatchObject({ 대상: { 'm/M-FN-001.spec.ts': 날('06').getTime() }, 옛: { 'm/M-FN-001.spec.ts': [] } });
+  });
+
+  it('게임에서 Pass 한 케이스 파일을 다른 내용으로 수정했다가 복원하면, 그 사이 도우미를 수정했어도 그 Pass 를 쓰는 초록유지다', () => {
+    const { 트리, 결과폴더 } = 판짜기();
+    const 판들 = new Map([['m/M-FN-001.spec.ts', [{ ...판(날('02'), 'expected'), 기록: 'gate3-game-1.json' }]]]);
+    const 고르기 = () => 폰고르기(트리, 'm', ['tests/m/M-FN-001.spec.ts', 'tests/m/helpers/login.ts'], 판들, 결과폴더, true);
+    쓰기(트리, 'm/M-FN-001.spec.ts', 케이스, 날('01'));
+    쓰기(트리, 'm/helpers/login.ts', 도우미('로그아웃'), 날('01'));
+    고르기();
+    쓰기(트리, 'm/helpers/login.ts', 도우미('나가기'), 날('03'));
+    expect(고르기()).toMatchObject({ 대상: { 'm/M-FN-001.spec.ts': 날('01').getTime() }, 초록유지: ['m/M-FN-001.spec.ts'] });
+    쓰기(트리, 'm/M-FN-001.spec.ts', `${케이스}export const 표시 = 1;\n`, 날('04'));
+    expect(고르기()).toMatchObject({ 대상: { 'm/M-FN-001.spec.ts': 날('04').getTime() }, 초록유지: [] });
+    쓰기(트리, 'm/M-FN-001.spec.ts', 케이스, 날('06'));
+    expect(고르기()).toEqual({ 대상: { 'm/M-FN-001.spec.ts': 날('06').getTime() }, 뺀기존: [], 초록유지: ['m/M-FN-001.spec.ts'], 옛: { 'm/M-FN-001.spec.ts': [[날('01').getTime(), 날('04').getTime()]] } });
   });
 });

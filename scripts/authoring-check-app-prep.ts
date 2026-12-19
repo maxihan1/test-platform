@@ -9,6 +9,7 @@ import { 앱맵파일 } from './authoring-app-screen.js';
 import { 도우미찾기, 앱기록자리 } from './authoring-app-state.js';
 import { type 바뀐글, 도우미읽기, 앱부르는경로들, 준비부름들 } from './authoring-check-app-helpers.js';
 import { 가이드폴더 } from './authoring-guide.js';
+import { 옛판으로 } from './authoring-phone-split.js';
 import { 폰판정들 } from './authoring-run3-env.js';
 import { 보류번호들, 파일글, 폰기록 } from './authoring-run3-phone-base.js';
 import { 케이스세기 } from './authoring-proc-run.js';
@@ -82,12 +83,13 @@ export function 근거없는준비(
   });
 }
 
-/** 앱 디바이스 실행 기록(`AUTHORING_GATE3_DIR`)에서 지금 내용으로 Pass 한 케이스 파일(저장소 기준 경로). 내용이 바뀌기 전 판은 안 센다. 기록 자리가 없으면 빈 목록 */
+/** 앱 디바이스 실행 기록(`AUTHORING_GATE3_DIR`)에서 지금 내용으로 Pass 한 케이스 파일(저장소 기준 경로). 내용이 바뀌기 전 판은 안 센다. 이전 내용으로 복원했으면 그 내용일 때 판을 센다. 기록 자리가 없으면 빈 목록 */
 export function 앱Pass파일들(결과폴더: string | undefined, 트리: string, 폴더: string): Set<string> {
   if (!결과폴더) return new Set();
   const 판들 = 폰기록(결과폴더, '앱').판들;
-  const 대상 = Object.fromEntries(케이스파일읽기(트리, 폴더, 결과폴더).filter((f) => 판들.has(f.경로)).map((f) => [f.경로, f.때]));
-  return new Set(폰판정들(대상, 판들, [], [1], () => [], 케이스세기((f) => 파일글(트리, f)).목록, (f) => 보류번호들(트리, f)).filter(([, p]) => p.상태 === '초록').map(([f]) => `tests/${f}`));
+  const 읽은 = 케이스파일읽기(트리, 폴더, 결과폴더).filter((f) => 판들.has(f.경로));
+  const 그때 = 옛판으로(Object.fromEntries(읽은.map((f) => [f.경로, f.때])), 판들, Object.fromEntries(읽은.map((f) => [f.경로, f.옛 ?? []])));
+  return new Set(폰판정들(그때.대상, 그때.판들, [], [1], () => [], 케이스세기((f) => 파일글(트리, f)).목록, (f) => 보류번호들(트리, f)).filter(([, p]) => p.상태 === '초록').map(([f]) => `tests/${f}`));
 }
 
 /**

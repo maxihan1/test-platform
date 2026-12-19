@@ -7,7 +7,7 @@ import { dirname, join, relative } from 'node:path';
 import { UNREAD } from '@platform/kit/protocol';
 
 import { 다름이름, 맞대기다름이름 } from './authoring-app-differs.js';
-import { 내용때, 내용때표 } from './authoring-file-times.js';
+import { type 구간, 내용기록, 내용때표 } from './authoring-file-times.js';
 import { 보류남음 } from './authoring-held-apply.js';
 import { type Fail재료, 값꼬리떼기, 값붙이기, 절차들, 절차확인들, 첫Fail } from './authoring-fail-step.js';
 import { type 오류자리말, 도우미자리, 오류자리 } from './authoring-helper-rewrite.js';
@@ -87,9 +87,9 @@ export function 기록남기며비우기(임시: string, 비우기: () => void):
 
 /**
  * `tests/<폴더>` 아래 .ts 파일과 고친 때(testDir 기준 경로). 링크 폴더는 lstat 이라 따라가지 않고 깊이도 묶는다 — 아주 깊은 폴더를 두면 재귀가 죽는다.
- * `기록폴더`(결과 폴더)를 주면 고친 때는 내용이 바뀐 때다(`내용때`) — 안 주면 수정 시각
+ * `기록폴더`(결과 폴더)를 주면 고친 때는 내용이 바뀐 때다(`내용때`) — 안 주면 수정 시각. 그때 `옛` 은 지금과 같은 내용이던 지난 구간이다(`내용기록`)
  */
-export function 케이스파일읽기(트리: string, 폴더: string, 기록폴더?: string): (파일글 & { 때: number })[] {
+export function 케이스파일읽기(트리: string, 폴더: string, 기록폴더?: string): (파일글 & { 때: number; 옛?: 구간[] })[] {
   const 테스트 = join(트리, 'tests');
   const 파일들: (파일글 & { 때: number })[] = [];
   const 훑기 = (자리: string, 깊이: number) => {
@@ -106,8 +106,8 @@ export function 케이스파일읽기(트리: string, 폴더: string, 기록폴�
   };
   훑기(join(테스트, 폴더), 0);
   if (기록폴더 === undefined) return 파일들;
-  const 때들 = 내용때(기록폴더, 파일들);
-  return 파일들.map((f) => ({ ...f, 때: 때들.get(f.경로)! }));
+  const 기록 = 내용기록(기록폴더, 파일들);
+  return 파일들.map((f) => ({ ...f, ...기록.get(f.경로)! }));
 }
 
 /**

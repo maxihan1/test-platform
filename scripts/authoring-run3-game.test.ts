@@ -296,6 +296,22 @@ describe('폰끝검사 · 끝검사줄들 — 게임 · 앱 케이스는 웹 경
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts'])).toEqual(['**⚠️ 폰에서 돌려 보지 않은 게임 케이스 1개 / 이번에 닿은 1개** — 정식 실행에서 처음 돈다 · g/G-FN-001.spec.ts']);
   });
 
+  it('케이스 파일을 이전 내용으로 복원하면 그 내용일 때 실행한 기록으로 판정하고, 다른 내용일 때 Fail 은 안 본다 (작성 하네스 개선 8번)', () => {
+    const { 트리, 결과폴더 } = 트리만들기();
+    const 자리 = join(트리, 'tests', 'g', 'G-FN-001.spec.ts');
+    const 날 = (일: string) => new Date(`2030-01-${일}T00:00:00.000Z`);
+    utimesSync(자리, 날('01'), 날('01'));
+    writeFileSync(join(결과폴더, 'gate3-game-1.json'), 결과({ 'g/G-FN-001.spec.ts': 'expected' }, '2030-01-02T00:00:00.000Z'));
+    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts'])).toEqual([]);
+    writeFileSync(자리, 게임케이스.replace('Start', 'Play'));
+    utimesSync(자리, 날('03'), 날('03'));
+    writeFileSync(join(결과폴더, 'gate3-game-2.json'), 결과({ 'g/G-FN-001.spec.ts': 'unexpected' }, '2030-01-04T00:00:00.000Z'));
+    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts'])).toEqual(['⚠️ 폰에서 빨간 게임 케이스 1개 — g/G-FN-001.spec.ts']);
+    writeFileSync(자리, 게임케이스);
+    utimesSync(자리, 날('05'), 날('05'));
+    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts'])).toEqual([]);
+  });
+
   it('폰마다 결과가 다르던 케이스와 기존 케이스 표본은 초록이었어도 도우미를 고치면 다시 본다', () => {
     const { 트리, 결과폴더 } = 트리만들기();
     const 자리 = (이름: string) => join(트리, 'tests', 'g', 이름);

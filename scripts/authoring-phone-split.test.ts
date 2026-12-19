@@ -6,8 +6,9 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 고른폰잡기, 남은할당ms, 덤폰놓기, 덤폰잡기, 빈폰질의, 잡기계속늘리기 } from './authoring-phone-farm.js';
+import type { 돌린판 } from './authoring-gate3.js';
 import {
-  type 한판, 계정번호들, 기록자리, 기록종류, 끈묶음읽기, 끈묶음적기, 다음기록번호, 묶음계정글, 묶음기록이름, 판정말들, 판정하기, 혼자도나,
+  type 한판, 계정번호들, 그때로, 기록자리, 기록종류, 끈묶음읽기, 끈묶음적기, 다음기록번호, 묶음계정글, 묶음기록이름, 옛판으로, 판정말들, 판정하기, 한판들, 혼자도나,
 } from './authoring-phone-split.js';
 
 const 주소 = 'http://qa.app.test';
@@ -147,6 +148,30 @@ describe('판정하기 — Fail 한 케이스는 이유에 따라 다른 디바�
     expect(판정하기([판('S21', 1, true, 1), 판('A32', 1, true, 2)], [...둘, 'Z9'], [1])).toEqual({ 상태: '빨강', 오류: '요소를 못 찾았다' });
     expect(판정하기([판('A32', 2, true, 1), 판('S21', 2, true, 2)], [...둘, 'Z9'], [1, 2])).toEqual({ 상태: '빨강', 오류: '요소를 못 찾았다' });
     expect(판정하기([판('S21', 1, true, 1), 판('S21', 1, true, 2)], 둘, [1])).toEqual({ 상태: '빨강', 오류: '요소를 못 찾았다' });
+  });
+});
+
+describe('그때로 · 옛판으로 — 이전 내용으로 복원한 파일은 그 내용일 때 실행한 기록으로 판정한다 (작성 하네스 개선 8번)', () => {
+  const 판 = (시작: number, 상태: string): 돌린판 => ({ 기록: 'gate3-app-1.json', 시작, 느림: false, 끝: false, 상태들: [상태], 시간들: [1000], 오류: 상태 === 'unexpected' ? '검증 실패: 맞다' : null });
+
+  it('지금 내용으로 실행한 기록이 없으면 같은 내용이던 구간 가운데 기록이 있는 마지막 구간의 시작과 그 구간 끝보다 앞선 기록을 준다. 있으면 그대로다', () => {
+    const 판들 = [판(150, 'unexpected'), 판(250, 'unexpected'), 판(320, 'expected'), 판(450, 'unexpected')];
+    expect(그때로(500, [[100, 200], [300, 400]], 판들)).toEqual({ 수정: 300, 판들: 판들.slice(0, 3) });
+    expect(그때로(500, [[100, 200], [400, 420]], 판들)).toEqual({ 수정: 100, 판들: 판들.slice(0, 1) });
+    expect(그때로(500, [], 판들)).toEqual({ 수정: 500, 판들 });
+    expect(그때로(440, [[100, 200]], 판들)).toEqual({ 수정: 440, 판들 });
+  });
+
+  it('옛판으로는 파일마다 그때로를 적용하고 그 내용일 때 기록을 쓴 파일을 알린다. 다른 내용일 때 Fail 은 안 보고, 받은 대상 · 기록은 그대로 둔다', () => {
+    const 대상 = { 'g/A.spec.ts': 500, 'g/B.spec.ts': 500 };
+    const 판들 = new Map([['g/A.spec.ts', [판(150, 'expected'), 판(250, 'unexpected')]], ['g/B.spec.ts', [판(150, 'expected')]]]);
+    const 그때 = 옛판으로(대상, 판들, { 'g/A.spec.ts': [[100, 200]] });
+    expect(그때.쓴).toEqual(['g/A.spec.ts']);
+    expect(그때.대상).toEqual({ 'g/A.spec.ts': 100, 'g/B.spec.ts': 500 });
+    expect(판정하기(한판들(그때.판들.get('g/A.spec.ts'), 그때.대상['g/A.spec.ts']!), [], [1])).toEqual({ 상태: '초록' });
+    expect(판정하기(한판들(그때.판들.get('g/B.spec.ts'), 그때.대상['g/B.spec.ts']!), [], [1])).toEqual({ 상태: '안돎' });
+    expect(대상).toEqual({ 'g/A.spec.ts': 500, 'g/B.spec.ts': 500 });
+    expect(판들.get('g/A.spec.ts')).toHaveLength(2);
   });
 });
 
