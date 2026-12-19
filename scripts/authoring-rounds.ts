@@ -92,13 +92,18 @@ export const 차수표시 = (차수들: readonly 차수[], 최종확인중: bool
 
 /**
  * 앞 차수에서 Pass 였는데 이번 실행에서 Fail 인 케이스 — 그 사이 수정이 다른 케이스를 망가뜨린 것이다.
- * 같은 케이스의 `차수시작` 전 마지막 판정이 Pass 이고 `실행` 판정이 Fail 이면 든다. 기획서와 다름 표시 케이스의 확인 문장 Fail 은 뺀다
+ * 같은 케이스의 `차수시작` 전 마지막 판정이 Pass 이고 `실행` 판정이 Fail 이면 든다. 기획서와 다름 표시 케이스의 확인 문장 Fail 은 뺀다.
+ * 응답을 안 늦추고 다시 본 1번(`다시: '안늦춤'`)은 그 차수 판정이 아니라 앞 판정으로 보지 않는다.
+ * `바뀐것만` 이면(웹 · API) 그 사이 케이스나 쓰는 파일이 변경된 것만 든다. 웹 2차는 1차 Pass 파일도 변경 없이 남은 회수를 실행해, 변경 없이 Fail 한 것은 가끔만 Fail 하는 케이스이지 수정 탓이 아니다(code-review)
  */
-export function 회귀들(줄들: readonly 빨강줄[], 차수시작: number, 실행: number, 다름: ReadonlySet<string>): 빨강줄[] {
+export function 회귀들(줄들: readonly 빨강줄[], 차수시작: number, 실행: number, 다름: ReadonlySet<string>, 바뀐것만 = false): 빨강줄[] {
   const 열쇠 = (x: 빨강줄) => `${x.파일}\0${x.tcId ?? ''}`;
-  const 앞 = new Map(줄들.filter((x) => (x.실행 ?? x.수정) < 차수시작).map((x) => [열쇠(x), x]));
+  const 앞 = new Map(줄들.filter((x) => (x.실행 ?? x.수정) < 차수시작 && x.다시 !== '안늦춤').map((x) => [열쇠(x), x]));
   const 이번 = new Map(줄들.filter((x) => x.실행 === 실행).map((x) => [열쇠(x), x]));
-  return [...이번.values()].filter((x) => x.오류 !== null && !다름Fail(x, 다름) && 앞.get(열쇠(x))?.오류 === null);
+  return [...이번.values()].filter((x) => {
+    const 그전 = 앞.get(열쇠(x));
+    return x.오류 !== null && !다름Fail(x, 다름) && 그전?.오류 === null && (!바뀐것만 || 그전.수정 !== x.수정);
+  });
 }
 
 /** 회귀 안내. 연쇄를 한 단계에서 끊는다 — 수정을 복원하고 원래 고치려던 케이스는 남은 Fail 로 둔다 (2026-12-09 시작 질문) */

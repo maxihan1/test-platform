@@ -127,8 +127,11 @@ export interface 빨강줄 {
   오류: string | null;
   /** 실행 명령을 부른 때. 한 번 부른 것이 Fail 1번이다. 2026-12-07 ARL 전 줄에는 없어 그 줄은 수정한 때로 묶는다 */
   실행?: number;
-  /** 다른 디바이스 · 계정으로 다시 본 실행이다. 앞 실행과 같은 실행이라 앞 실행 하나당 한 번(`다시상한`)은 Fail 로 세지 않는다 */
-  다시?: true;
+  /**
+   * 다른 디바이스 · 계정으로 다시 본 실행이다. 앞 실행과 같은 실행이라 앞 실행 하나당 한 번(`다시상한`)은 Fail 로 세지 않는다.
+   * `'안늦춤'` 은 웹 · API 마지막 실행이 응답을 안 늦추고 먼저 본 1번이다. 세는 법은 같고 진행 줄에 따로 붙인다(작성-에이전트.md "웹 1차의 1회도 같다")
+   */
+  다시?: true | '안늦춤';
   /** Fail 한 확인 문장이 그 케이스 전제 칸 글자와 같다(전제 확인 Fail). 그 칸이다. Fail 누적에는 그대로 든다 */
   준비?: string;
   /** Fail 의 오류가 난 자리가 도우미 파일이면 그 경로(authoring-helper-rewrite) */
@@ -305,7 +308,7 @@ function 실행판정(줄들: readonly 빨강줄[], 실행?: number): { 때들: 
 
 /**
  * 그 실행에서 Fail 인 케이스를 누적 횟수로 나눈 꼬리. 예: " · 1번째 Fail 1건 · 2번째 Fail 9건 · 3번 Fail 로 제외 2건".
- * 기획서와 다름 표시의 확인 문장 Fail 과 상한 안에서 다른 디바이스 · 계정으로 다시 본 Fail 은 누적에 안 들어가 따로 센다. n번째에 넣으면 새 Fail 이 쌓인 것처럼 보인다
+ * 기획서와 다름 표시의 확인 문장 Fail 과 상한 안에서 다른 디바이스 · 계정으로 다시 본 Fail · 응답을 안 늦추고 다시 본 1번은 누적에 안 들어가 따로 센다. n번째에 넣으면 새 Fail 이 쌓인 것처럼 보인다
  */
 function Fail나눔말(줄들: readonly 빨강줄[], 다름: ReadonlySet<string>, 실행?: number): string {
   const Fail들 = (실행판정(줄들, 실행)?.판정 ?? []).filter((x) => x.오류 !== null);
@@ -318,7 +321,8 @@ function Fail나눔말(줄들: readonly 빨강줄[], 다름: ReadonlySet<string>
     [칸(제외Fail수), `${String(제외Fail수)}번 Fail 로 제외`] as const,
     [Fail들.filter((x) => 센것(x) && 다시쓸것(x)).length, '도우미 없이 다시 쓰기'] as const,
     [Fail들.filter((x) => !x.다시 && 다름Fail(x, 다름)).length, '기획서와 다름'] as const,
-    [Fail들.filter((x) => x.다시 && !센것(x)).length, '다른 디바이스로 다시 본 Fail'] as const,
+    [Fail들.filter((x) => x.다시 === true && !센것(x)).length, '다른 디바이스로 다시 본 Fail'] as const,
+    [Fail들.filter((x) => x.다시 === '안늦춤' && !센것(x)).length, '응답을 늦추지 않고 다시 본 Fail'] as const,
   ]
     .flatMap(([수, 말]) => (수 === 0 ? [] : [` · ${말} ${String(수)}건`]))
     .join('');
