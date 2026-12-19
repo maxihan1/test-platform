@@ -9,7 +9,7 @@ import { findItem } from '../execution/queries.js';
 import { 종류조건 } from '../execution/runKind.js';
 import { 잠그고 } from '../prd/store.js';
 import { 게임줄끝내기 } from './gameFixRerun.js';
-import { 맡을상한, type 조작실패, type 케이스끝, 케이스끝읽기, 작전미확인인가 } from './gameFixShared.js';
+import { 맡을상한, type 조작실패, type 케이스끝, 케이스끝읽기, 작성끝글, 작전미확인인가 } from './gameFixShared.js';
 import { 도는상태 } from './testFixIssue.js';
 import type { 줄 } from './testFixRerun.js';
 
@@ -190,9 +190,9 @@ export async function 게임작성끝살피기(줄: 줄): Promise<boolean> {
   }
   const pool = await db();
   const r = (
-    await pool.query<{ discarded: boolean; id: string; kind: string; status: string; pr_url: string | null; result: unknown }>(
+    await pool.query<{ discarded: boolean; id: string; kind: string; status: string; stop_reason: string | null; pr_url: string | null; result: unknown }>(
       `WITH RECURSIVE ${사슬식('id = $1')}
-       SELECT (SELECT discarded_at IS NOT NULL FROM authoring_request WHERE id = $1) AS discarded, a.id, a.kind, a.status, a.pr_url, a.result
+       SELECT (SELECT discarded_at IS NOT NULL FROM authoring_request WHERE id = $1) AS discarded, a.id, a.kind, a.status, a.stop_reason, a.pr_url, a.result
          FROM authoring_request a WHERE a.id = ${최신식('사슬')}`,
       [줄.request_id],
     )
@@ -209,7 +209,7 @@ export async function 게임작성끝살피기(줄: 줄): Promise<boolean> {
   if (줄.state !== 'FIXING') return false;
   const 고치는줄들 = 도는줄들.filter((x) => x.state === 'FIXING');
   if (r.status === 'FAILED' || r.status === 'STOPPED') {
-    await 게임줄끝내기(고치는줄들.map((x) => x.id), 'FAILED', r.status === 'FAILED' ? '테스트 수정 작성이 실패했어요' : '테스트 수정 작성이 중단됐어요');
+    await 게임줄끝내기(고치는줄들.map((x) => x.id), 'FAILED', 작성끝글(r.status, r.stop_reason));
   } else if (r.status === 'DONE' && r.kind !== 'MERGE' && r.pr_url === null) {
     const 끝 = new Map((케이스끝읽기(r.result) ?? []).map((x) => [x.tcId, x]));
     for (const x of 고치는줄들) {

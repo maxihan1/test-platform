@@ -134,6 +134,12 @@ describe('서랍 「자동 수정 기록」', () => {
     expect(await screen.findByText('반영을 기다리는 중 — 사람 확인이 필요합니다 · 확인 문장이 줄었어요')).toBeTruthy();
   });
 
+  it('다시 실행 없이 실패로 종료된 줄은 수정하지 못했다고 적고 이유를 붙인다 (2026-12-19 AHI-F2-08)', async () => {
+    vi.spyOn(api, 'caseFix').mockResolvedValue({ autoFix: 상세({ state: 'FAILED', rerunId: null, reason: '테스트 수정 작성의 업로드가 거절됐어요' }) });
+    render(<상자 tcId="DMW-FN-378" />);
+    expect(await screen.findByText('수정하지 못했습니다 · 테스트 수정 작성의 업로드가 거절됐어요')).toBeTruthy();
+  });
+
   it('그만둔 줄은 까닭을 붙인다', async () => {
     vi.spyOn(api, 'caseFix').mockResolvedValue({ autoFix: 상세({ state: 'GAVE_UP', reason: '테스트 수정 작성이 실패했어요' }) });
     render(<상자 tcId="DMW-FN-378" />);
