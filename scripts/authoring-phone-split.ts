@@ -119,6 +119,7 @@ export const 한판들 = (판들: readonly 돌린판[] | undefined, 수정: numb
 /**
  * 이전 내용으로 복원한 파일을 판정할 고친 때와 판들. 지금 내용으로 돈 판이 없으면 지금과 같은 내용이던 구간(`옛` · authoring-file-times `내용기록`) 가운데 판이 있는 마지막 구간을 쓴다.
  * 고친 때는 그 구간의 시작, 판은 그 구간이 끝나기 전 판이다. 다른 내용일 때 돈 판은 안 본다 (작성 하네스 개선 8번 · 작성-운영.md)
+ * ponytail: 지금 내용으로 돈 판이 하나라도 생기면 그 판만 본다. 그때 판의 Fail 을 다른 디바이스로 다시 본 뒤에는 앞 판을 안 봐서 폰 차이 대신 그 판정만 남는다. 섞어 볼 일이 잦으면 두 구간을 합친다
  */
 export function 그때로(수정: number, 옛: readonly 구간[], 판들: readonly 돌린판[] = []): { 수정: number; 판들: readonly 돌린판[] } {
   if (판들.some((p) => Number.isFinite(p.시작) && p.시작 >= 수정)) return { 수정, 판들 };
