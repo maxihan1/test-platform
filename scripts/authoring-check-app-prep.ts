@@ -8,10 +8,8 @@ import { 맵읽기 } from './authoring-app-route.js';
 import { 앱맵파일 } from './authoring-app-screen.js';
 import { 도우미찾기, 앱기록자리 } from './authoring-app-state.js';
 import { type 바뀐글, 도우미읽기, 앱부르는경로들, 준비부름들 } from './authoring-check-app-helpers.js';
-import { 근거표읽기 } from './authoring-check-expected.js';
 import { 제외안내 } from './authoring-check-precondition.js';
 import { 가이드폴더 } from './authoring-guide.js';
-import { 원장사본이름 } from './authoring-ledger-io.js';
 import { 옛판으로 } from './authoring-phone-split.js';
 import { 폰판정들 } from './authoring-run3-env.js';
 import { 보류번호들, 파일글, 폰기록 } from './authoring-run3-phone-base.js';
@@ -148,22 +146,17 @@ export function 경로칸(주소: string): string[] | null {
   return 길.split('/').filter((x) => x !== '').map((x) => (동적칸.test(x) ? '*' : x));
 }
 
-/** b 끝 칸이 `**`(가이드 · 기획서 글의 `/…/*`)면 그 아래 한 칸 이상이 다 맞는다 */
-export const 같은길 = (a: readonly string[], b: readonly string[]): boolean =>
-  b.at(-1) === '**'
-    ? a.length >= b.length && b.slice(0, -1).every((x, i) => x === '*' || a[i] === '*' || x === a[i])
-    : a.length === b.length && a.every((x, i) => x === '*' || b[i] === '*' || x === b[i]);
+export const 같은길 = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((x, i) => x === '*' || b[i] === '*' || x === b[i]);
 
 /**
- * 가이드 · 기획서 글 속 경로. 글에는 날짜(2026/12/04) · and/or 같은 잡음이 섞인다 — 칸 둘 이상(메서드를 앞에 적은 `POST /reset` 은 한 칸도)이고 첫 칸이 고정 글자인 것만 경로로 친다.
- * 끝이 `/*` 면 끝 칸을 `**`(그 아래 전부)로 둔다. 한 칸으로 읽으면 가이드 "/api/v1/admin/* 는 어드민 키로 부른다" 가 `/api/v1/admin/tags/1` 을 막았다(AHI-F2-06)
+ * 가이드 · 기획서 글 속 경로. 글에는 날짜(2026/12/04) · and/or 같은 잡음이 섞인다. 칸 둘 이상(메서드를 앞에 적은 `POST /reset` 은 한 칸도)이고 첫 칸이 고정 글자인 것만 경로로 친다.
+ * 끝의 `/*` 는 한 칸이다. 그 아래 전부로 읽으면 "/api/* 는 토큰을 싣는다" 같은 한 줄이 짐작한 경로까지 모두 연다(AHI-F2-06 리뷰)
  */
 function 글경로들(글들: readonly string[]): string[][] {
-  const 길들 = 글들.flatMap((g) => [...g.matchAll(/(?:\b(GET|POST|PUT|PATCH|DELETE|HEAD)\s+)?(?:https?:\/\/[^\s/'"`)]+)?(\/[\w\-./:{}<>$*%]+)/g)].map((m) => ({ 메서드: m[1] !== undefined, 길: m[2]!.replace(/[.,:;)]+$/, '') })));
+  const 길들 = 글들.flatMap((g) => [...g.matchAll(/(?:\b(GET|POST|PUT|PATCH|DELETE|HEAD)\s+)?(?:https?:\/\/[^\s/'"`)]+)?(\/[\w\-./:{}<>$*%]+)/g)].map((m) => ({ 메서드: m[1] !== undefined, 길: m[2]! })));
   return 길들.flatMap(({ 메서드, 길 }) => {
-    const 칸 = 경로칸(길);
-    if (칸 === null || !(칸.length >= 2 || (메서드 && 칸.length === 1)) || 칸[0] === '*') return [];
-    return [/\/\*{1,2}$/.test(길) ? [...칸.slice(0, -1), '**'] : 칸];
+    const 칸 = 경로칸(길.replace(/[.,:;)]+$/, ''));
+    return 칸 !== null && (칸.length >= 2 || (메서드 && 칸.length === 1)) && 칸[0] !== '*' ? [칸] : [];
   });
 }
 
@@ -183,14 +176,19 @@ export function 가이드경로들(자료: string, 가이드글: string | null):
 }
 
 /**
- * 기획서 확정 항목(확인 필요가 아닌 요구사항의 문장 · 근거 인용)에 글자로 적은 경로. 확인 필요 여부는 요구사항 목록 사본이 정한 것을 따른다 (작성-케이스 "★ 준비 경로 요청").
+ * 기획서 확정 항목(사람이 확정한 요구사항의 문장 · 근거 인용)에 글자로 적은 경로 (작성-케이스 "★ 준비 경로 요청").
+ * 에이전트가 서버의 현재 버전으로 써 둔 prd-current.json 만 읽는다. 이번 옮기기 결과(out/prd.json)와 그것으로 다시 만든 요구사항 목록 사본은 자식이 쓴 글이고,
+ * 현재 동작(observed)은 사람이 확정한 말이 아니다. 짐작한 경로를 거기 적어 검사를 넘기지 못하게 뺀다(AHI-F2-06 리뷰).
  * MDI 는 기획서에 적힌 관리 경로 11곳을 API 정의서에 없다며 보류했고, 같은 경로를 부른 403 짝 케이스 11건은 모두 Pass 했다(AHI-F2-06)
  */
 export function 기획서경로들(자료: string): string[][] {
   try {
-    return 글경로들([...근거표읽기(join(자료, 원장사본이름)).values()].filter((x) => !x.확인필요).map((x) => x.글));
+    const 몸 = JSON.parse(안전히읽기(자료, 'prd-current.json', 읽기상한) ?? '{}') as { items?: unknown };
+    const 항목들 = (Array.isArray(몸.items) ? 몸.items : []) as { status?: unknown; text?: unknown; basis?: unknown }[];
+    const 글들 = 항목들.filter((x) => x?.status === 'CONFIRMED').flatMap((x) => [x.text, ...(Array.isArray(x.basis) ? x.basis.map((b: { quote?: unknown } | null) => b?.quote) : [])]);
+    return 글경로들(글들.filter((g): g is string => typeof g === 'string'));
   } catch {
-    // 깨진 기획서 JSON 은 "기대 결과 근거" 검사가 막는 줄로 짚는다 — 여기서는 기획서 경로 없이 본다
+    // 깨진 파일이면 기획서 경로 없이 본다(막는 쪽이다)
     return [];
   }
 }

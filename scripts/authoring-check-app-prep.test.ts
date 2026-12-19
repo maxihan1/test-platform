@@ -258,6 +258,13 @@ describe('앱준비결과', () => {
     expect(경로줄들()).toEqual(처음);
   });
 
+  it('가이드 · 맵 경로가 하나도 없으면 기획서 확정 항목 경로가 있어도 경로 줄은 경고로만 낸다 (AHI-F2-06)', () => {
+    const 트리 = 트리만들기();
+    writeFileSync(join(트리, 'docs', 'cases', 'MTA.guide.md'), '화면 그림만 첨부했다');
+    writeFileSync(join(자료, 'prd-current.json'), JSON.stringify({ items: [{ reqId: 'MTA-REQ-001', text: '홈 타임라인은 GET /api/v1/timelines/home 으로 읽는다', basis: [], status: 'CONFIRMED' }] }));
+    expect(앱준비결과(트리, 바뀐, 'mta', 'MTA', 자료, () => new Map())[1]).toMatchObject({ 이름: '앱 준비 도우미 경로', ok: true, 경고: true });
+  });
+
   it('바뀐 파일이나 기준 글을 못 읽으면 막지 않고 경고로만 낸다', () => {
     const 트리 = 트리만들기();
     expect(앱준비결과(트리, { 까닭: '목록 없음' }, 'mta', 'MTA', 자료, () => new Map())).toEqual([expect.objectContaining({ ok: true, 경고: true })]);
