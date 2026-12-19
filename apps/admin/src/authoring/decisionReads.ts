@@ -3,6 +3,7 @@
 
 import { 사슬식 } from './chainSql.js';
 import { 보류모름 } from './held.js';
+import { 남은Fail고침인가 } from './heldFixShared.js';
 import { 남은손들 } from './listTodo.js';
 import { 반영할일 } from './applyTodo.js';
 import { db } from './store.js';
@@ -66,12 +67,12 @@ export async function 손남은뿌리들(서비스: number): Promise<손남은�
 }
 
 /**
- * 반영 전에 중단 · 실패로 종료된 작성. fun QA 는 [Fun QA] 화면이, 테스트 수정은 Issue Bunker 댓글과 케이스의 자동 수정 기록이 알린다.
- * 테스트 수정 뿌리는 사람이 삭제하기 전까지 남아 여기 실으면 계속 쌓인다 (도메인/작성-통로-결정 FIX)
+ * 반영 전에 중단 · 실패로 종료된 작성. fun QA 는 [Fun QA] 화면이, Issue Bunker 묶음 · 게임 자동 수정은 Issue Bunker 댓글과 케이스의 자동 수정 기록이 알린다.
+ * 그 뿌리는 사람이 삭제하기 전까지 남아 여기 실으면 계속 쌓인다. 사람이 [남은 Fail 수정]으로 세운 작성은 알릴 곳이 따로 없어 싣는다 (도메인/작성-통로-결정 FIX)
  */
 function 작성끝(x: { kind: string; status: string; root_params: unknown }): 'STOPPED' | 'AUTHOR_FAILED' | null {
   const 뿌리 = (x.root_params ?? {}) as { funQa?: unknown; testFix?: unknown };
-  if (x.kind === 'MERGE' || 뿌리.funQa === true || 뿌리.testFix !== undefined) return null;
+  if (x.kind === 'MERGE' || 뿌리.funQa === true || (뿌리.testFix !== undefined && !남은Fail고침인가(x.root_params))) return null;
   return x.status === 'STOPPED' ? 'STOPPED' : x.status === 'FAILED' ? 'AUTHOR_FAILED' : null;
 }
 

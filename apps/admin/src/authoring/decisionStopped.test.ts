@@ -85,6 +85,15 @@ describe.skipIf(연결 === undefined)('결정 목록 중단 · 실패한 작성'
     expect((await 목록()).items.filter((x) => x.kind === 'FIX')).toEqual([]);
   });
 
+  it('사람이 시작한 남은 Fail 수정은 테스트 수정이어도 할 일에 선다', async () => {
+    const 남은Fail = await 넣기({
+      status: 'STOPPED', stopReason: 'REJECTED',
+      params: { prdApply: true, testFix: { held: true, cases: [{ tcId: 'XWR-FN-003', env: 'qa', reason: '보류 — 남은 Fail(안내 문구가 다르다)' }], note: '' }, decision: { after: [], count: 1 } },
+    });
+
+    expect((await 목록()).items.filter((x) => x.kind === 'FIX').map((x) => [x.rootId, x.why, x.stopReason])).toEqual([[남은Fail, 'STOPPED', 'REJECTED']]);
+  });
+
   it('뒤 요청이 기다린다는 글은 아직 열린 작성에만 붙는다 — 첫 작성 중단은 닫혔고 끝난 실행 뒤 다시 작성 중단은 열려 있다', async () => {
     const 닫힘 = await 넣기({ status: 'STOPPED', stopReason: 'USER' });
     const 열림 = await 넣기({ status: 'DONE' });
