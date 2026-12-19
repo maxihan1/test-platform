@@ -236,6 +236,9 @@
 .authoring-held tr.held-group th b { font-weight: 600; }
 .authoring-held tr.held-group .hint { margin: 2px 0 0; font-size: 12.5px; }
 .authoring-held tr.held-cause td { padding-top: 6px; padding-bottom: 6px; color: var(--ink); }
+/* 휴대폰 카드 표는 칸마다 열 이름을 붙인다(phone.ts 표에라벨을단다). 표 너비를 다 쓰는 묶음 줄 · 원인 줄에는 맞는 열 이름이 없다 */
+.ph .authoring-held tr.held-group th::before,
+.ph .authoring-held tr.held-cause td::before { content: none; }
 .held-rm { color: var(--ink-faint); text-decoration: line-through; }
 .held-btns { white-space: nowrap; }
 .held-btns .btn + .btn { margin-left: 6px; }
