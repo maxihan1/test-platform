@@ -34,4 +34,12 @@ describe('첫Fail', () => {
     expect(첫Fail(단계들).요청).toBe('POST /api/v1/b · 인증 없음 → 403 {"error":"forbidden"}');
     expect(첫Fail([{ status: 'FAIL', assertions: [] }])).toEqual({});
   });
+
+  it('처음 Fail 한 단계가 요청을 부르지 않았으면 뒤에 Fail 한 단계의 요청은 싣지 않는다', () => {
+    const 단계들 = [
+      { status: 'FAIL', assertions: [{ statement: '합계가 3 이다', status: 'FAIL', expected: 3, actual: 2 }] },
+      { status: 'FAIL', assertions: [], httpTrace: 기록({ method: 'POST', url: '/api/v1/b' }, { status: 401, body: '' }) },
+    ];
+    expect(첫Fail(단계들).요청).toBeUndefined();
+  });
 });

@@ -32,8 +32,9 @@ export interface Fail재료 {
 export function 첫Fail(단계들: readonly 단계글[]): Fail재료 {
   const 확인 = 단계들.flatMap((s) => s.assertions ?? []).find((a) => a.status === 'FAIL' && typeof a.statement === 'string');
   const 사진 = 단계들.find((s) => s.status === 'FAIL' && typeof s.screenshotPath === 'string')?.screenshotPath;
-  const 요청 = 단계들.flatMap((s) => (s.status === 'FAIL' ? [요청응답말(s.httpTrace)] : [])).find((x) => x !== null);
-  return { ...(확인 === undefined ? {} : { 확인 }), ...(typeof 사진 === 'string' ? { 사진 } : {}), ...(typeof 요청 === 'string' ? { 요청 } : {}) };
+  // 처음 Fail 한 단계의 요청만 싣는다. 그 단계가 요청을 안 불렀는데 뒤 단계 요청을 실으면 엉뚱한 요청을 수정하게 된다
+  const 요청 = 요청응답말(단계들.find((s) => s.status === 'FAIL')?.httpTrace);
+  return { ...(확인 === undefined ? {} : { 확인 }), ...(typeof 사진 === 'string' ? { 사진 } : {}), ...(요청 === null ? {} : { 요청 }) };
 }
 
 const 본문상한 = 120;
