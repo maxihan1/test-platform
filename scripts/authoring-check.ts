@@ -264,7 +264,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       const 통과파일 = 앱Pass파일들(env.AUTHORING_GATE3_DIR, 트리, 폴더);
       결과들.push(...앱준비결과(트리, 바뀐, 폴더, 접두사, 앱자료, (경로들) => 기준글읽기(env.AUTHORING_BASE_LIST, 경로들), 통과파일));
       // 앱 지침 검사. kit 부품은 폴더 전체를 막는다. 지침을 더해도 앞 작성이 쓴 도우미는 그대로라서다 (작성-앱-배우기 "앱 작성 개선" 11)
-      결과들.push(...앱지침결과(트리, 표, 폴더, 바뀐, 앱자료, env.AUTHORING_GATE3_DIR, 볼, 통과파일));
+      // 테스트 수정 묶음만 이번에 변경된 파일을 막는다. 묶음은 공용 파일을 수정하지 않는다 (BTS 결정 28)
+      결과들.push(...앱지침결과(트리, 표, 폴더, 바뀐, 앱자료, env.AUTHORING_GATE3_DIR, 볼, 통과파일, env[테스트수정환경] === '1'));
     }
     // 웹 준비 도우미. 손본 준비 도우미의 표본 실행 Pass · 경로 · 보류 전 준비 후보 (작성 §3.6 팬아웃 "만든 공용 부품은 표본 케이스로 거른다" · PRP-F4-01)
     if (env[웹자료환경]) 결과들.push(...웹준비결과(트리, 바뀐, 폴더, 접두사, env[웹자료환경], env.AUTHORING_GATE3_DIR, (경로들) => 기준글읽기(env.AUTHORING_BASE_LIST, 경로들), 볼));

@@ -174,6 +174,15 @@ describe('앱지침결과', () => {
     expect(r['사라지는 문구 근거(앞 작성 케이스)']).toEqual({ ok: true, 경고: true, 수: 1 });
   });
 
+  it('테스트 수정 묶음이면 kit 부품도 이번에 변경된 파일만 막고 맡지 않은 공용 파일은 경고한다 (Issue Bunker 결정 28)', () => {
+    const 케이스만 = 이름별(앱지침결과(트리, 'docs/cases/X.md', 'x', ['tests/x/X-TP-001.spec.ts'], 자료, undefined, new Set(['X-FN-A-001']), new Set(), true));
+    expect(케이스만['앱 kit 부품']).toEqual({ ok: true, 경고: false, 수: 0 });
+    expect(케이스만['앱 kit 부품(맡지 않은 파일)']).toEqual({ ok: true, 경고: true, 수: 1 });
+    const 도우미도 = 이름별(앱지침결과(트리, 'docs/cases/X.md', 'x', ['tests/x/helpers/a.helper.ts'], 자료, undefined, undefined, new Set(), true));
+    expect(도우미도['앱 kit 부품']).toEqual({ ok: false, 경고: false, 수: 1 });
+    expect(도우미도['앱 kit 부품(맡지 않은 파일)']).toBeUndefined();
+  });
+
   it('변경 목록을 못 읽으면 사라지는 문구는 다 경고다', () => {
     const r = 이름별(앱지침결과(트리, 'docs/cases/X.md', 'x', { 까닭: '기준 목록 없음' }, 자료, '', undefined, new Set()));
     expect(r['사라지는 문구 근거']).toEqual({ ok: true, 경고: false, 수: 0 });
