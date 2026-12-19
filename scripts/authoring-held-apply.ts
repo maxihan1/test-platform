@@ -22,7 +22,7 @@ export function 보류있나(held: unknown): held is Record<string, 보류입력
 const 인쇄기 = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed, neverAsciiEscape: true } as ts.PrinterOptions);
 
 /** 값을 리터럴 노드로 만들어 인쇄한다 — 글자를 이어 붙이면 따옴표·줄바꿈이 코드를 깬다 */
-function 리터럴(값: unknown, sf: ts.SourceFile): string | null {
+export function 리터럴(값: unknown, sf: ts.SourceFile): string | null {
   const f = ts.factory;
   let 노드: ts.Expression;
   if (typeof 값 === 'string') 노드 = f.createStringLiteral(값, true);
@@ -89,13 +89,13 @@ export function 칸묶음(명세: ts.ObjectLiteralExpression, 쪽: 'params' | 'e
   return 첫 !== undefined && ts.isObjectLiteralExpression(첫) ? 첫 : undefined;
 }
 
-interface 고침 {
+export interface 고침 {
   시작: number;
   끝: number;
   글: string;
 }
 
-function 고치기(글: string, 고침들: 고침[]): string {
+export function 고치기(글: string, 고침들: 고침[]): string {
   return [...고침들].sort((a, b) => b.시작 - a.시작).reduce((acc, g) => acc.slice(0, g.시작) + g.글 + acc.slice(g.끝), 글);
 }
 
