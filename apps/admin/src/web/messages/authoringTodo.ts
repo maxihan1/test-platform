@@ -151,7 +151,8 @@ export const 작성할일말: Record<string, string> = {
   '준비가 필요한 케이스': 'Needs setup',
   '계정 · 키 · 데이터 같은 전제가 없어 실행하지 못한 케이스입니다. 준비한 뒤 [다음에 작성]을 누르면 반영 뒤 [남은 요구사항으로 이어 작성]이 다시 작성합니다.': 'These could not run because a precondition such as an account, key or data was missing. Prepare it and press Write later; Follow up on remaining requirements writes them again after the merge.',
   '다시 실행할 케이스': 'To run again',
-  '디바이스나 대상 서버 문제로 실행하지 못한 케이스입니다. [다음에 작성]을 누르면 반영 뒤 [남은 요구사항으로 이어 작성]이 다시 작성하고 실행합니다.': 'These could not run because of a device or target server problem. Press Write later; Follow up on remaining requirements writes and runs them again after the merge.',
+  '디바이스 · 대상 서버 문제나 계정 · 테스트 데이터 준비 실패로 실행하지 못한 케이스입니다. 사유의 문제를 해결한 뒤 [다음에 작성]을 누르면 반영 뒤 [남은 요구사항으로 이어 작성]이 다시 작성하고 실행합니다.':
+    'These could not run because of a device or target server problem, or because an account or test data could not be set up. Fix the problem in the reason, then press Write later; Follow up on remaining requirements writes and runs them again after the merge.',
   '자동으로 확인할 수 없는 케이스': 'Cannot be checked automatically',
   '전제를 만들 수단이 앱이나 테스트 환경에 없는 케이스입니다. 반영을 막지 않고, 실행할 때 건너뜁니다.': 'The app or test environment has no way to set up the precondition. These do not block the merge and are skipped when running.',
   'AI 가 이어서 확인할 케이스': 'AI keeps checking',
