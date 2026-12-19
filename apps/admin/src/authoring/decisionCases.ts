@@ -25,7 +25,8 @@ const 객체인가 = (v: unknown): v is Record<string, unknown> => typeof v === 
 
 /**
  * 반영 전 작성의 케이스마다 판정 — 승인 카드 막대(summaryResult.ts 판정숫자)와 같은 차례로 한 곳에만 든다.
- * 입력이 필요한 케이스 → 기획서와 다름 → 작성 중 마지막 판정. 실행 기록(trials)이 없는 작성이면 notTested 다.
+ * 입력이 필요한 케이스 → 기획서와 다름 → 작성 중 마지막 판정. Fail 은 마지막 판정이 broken · mismatch 인 것뿐이다.
+ * Blocked · 건너뜀 · 실행 기록 없음은 실행하지 않은 것이라 notTested 다. Blocked 는 판정값이 아니고(공통/2 §4) 정식 실행 쪽 NA 도 notTested 라서다.
  * [다음에 작성] · 제거로 뺀 입력이 필요한 케이스는 안 센다
  */
 export function 작성케이스들(result: unknown, 입력: 보류입력 | null): 작성케이스[] {
@@ -36,12 +37,13 @@ export function 작성케이스들(result: unknown, 입력: 보류입력 | null)
   return (행케이스(result) ?? []).flatMap((c): 작성케이스[] => {
     if (보류.has(c.tcId) && 입력?.[c.tcId]?.removed === true) return [];
     const 끝 = 기록?.[c.tcId];
+    const 마지막 = 객체인가(끝) ? 끝.last : undefined;
     const 판정: 판정 =
       보류.has(c.tcId) ? 'held'
       : 다름.has(c.tcId) ? 'specDiffers'
-      : 기록 === undefined ? 'notTested'
-      : 객체인가(끝) && 끝.last === 'pass' ? 'pass'
-      : 'fail';
+      : 마지막 === 'pass' ? 'pass'
+      : 마지막 === 'broken' || 마지막 === 'mismatch' ? 'fail'
+      : 'notTested';
     return [{ tcId: c.tcId, reqs: c.reqs, 판정 }];
   });
 }

@@ -16,7 +16,7 @@ const 사람 = { by: 'qa', at: '2026-12-18T01:00:00Z' };
 const 덮음 = (n: number, platforms: Platform[] = ['desktop'], axis = '정상'): 덮는케이스 => ({ tcId: 번호(n), axis, techniques: [], platforms });
 
 describe('작성케이스들', () => {
-  it('입력이 필요한 케이스 → 기획서와 다름 → 작성 중 마지막 판정 차례로 한 곳에만 든다. trials 에 없는 케이스는 Fail 이다', () => {
+  it('입력이 필요한 케이스 → 기획서와 다름 → 작성 중 마지막 판정 차례로 한 곳에만 든다. trials 에 없는 케이스는 실행하지 않은 것이라 notTested 다', () => {
     const result = {
       cases: [1, 2, 3, 4, 5].map((n) => 케이스(n, ['BRA-REQ-249'])),
       held: [보류(1)],
@@ -28,7 +28,7 @@ describe('작성케이스들', () => {
       [번호(2), 'specDiffers'],
       [번호(3), 'pass'],
       [번호(4), 'fail'],
-      [번호(5), 'fail'],
+      [번호(5), 'notTested'],
     ]);
   });
 
@@ -43,6 +43,19 @@ describe('작성케이스들', () => {
     expect(작성케이스들({ cases: [케이스(1, ['BRA-REQ-249'])], trials: { cases: null } }, null).map((c) => c.판정)).toEqual(['notTested']);
     expect(작성케이스들({ cases: '틀림' }, null)).toEqual([]);
     expect(작성케이스들(null, null)).toEqual([]);
+  });
+
+  it('작성 중 마지막 판정이 Blocked · 건너뜀이거나 기록이 없는 케이스는 실행하지 않은 것이라 Fail 이 아니라 notTested 다', () => {
+    const result = {
+      cases: [1, 2, 3, 4].map((n) => 케이스(n, ['BRA-REQ-249'])),
+      trials: { cases: { [번호(1)]: 판정('blocked'), [번호(2)]: 판정('skipped'), [번호(3)]: 판정('mismatch') } },
+    };
+    expect(작성케이스들(result, null).map((c) => [c.tcId, c.판정])).toEqual([
+      [번호(1), 'notTested'],
+      [번호(2), 'notTested'],
+      [번호(3), 'fail'],
+      [번호(4), 'notTested'],
+    ]);
   });
 });
 
