@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { 묶음이름, 묶음차례 } from '../catalog/heldGroup.js';
 import type { AuthoringHeld as 보류줄, AuthoringRow } from './api.js';
 import { AuthoringHeld } from './AuthoringHeld.js';
 import { AuthoringTodo } from './AuthoringTodo.js';
@@ -53,6 +54,16 @@ const 삭제글: 보류줄 = {
   input: { removed: true, by: 'maxi', at: '2026-09-29T05:16:00.000Z' },
 };
 
+const 보류 = (tcId: string, reason: string, 덮을것: Partial<보류줄> = {}): 보류줄 => ({
+  tcId,
+  file: 'tests/mkt/held.spec.ts',
+  kind: reason.startsWith('판정 불가') ? 'UNDECIDABLE' : 'ON_HOLD',
+  reason,
+  fields: [],
+  input: null,
+  ...덮을것,
+});
+
 function 줄(덮을것: Partial<AuthoringRow>): AuthoringRow {
   return {
     id: 7,
@@ -89,13 +100,16 @@ describe('보류 케이스 표', () => {
     expect(container.innerHTML).toBe('');
   });
 
-  it('줄마다 케이스 번호 · 칩 · 머리를 뗀 사유 · 상태를 보인다', () => {
-    render(<AuthoringHeld service="MKT" 요청번호={7} held={[토스트, 배너, 삭제글]} 편집 reload={reload} />);
+  it('줄마다 케이스 번호 · 헤더를 뗀 사유 · 상태를 보이고, 묶음 줄에 이름과 건수를 적는다', () => {
+    const { container } = render(<AuthoringHeld service="MKT" 요청번호={7} held={[토스트, 배너, 삭제글]} 편집 reload={reload} />);
     expect(screen.getByRole('table', { name: '입력이 필요한 케이스' })).toBeTruthy();
     expect(screen.queryByRole('heading')).toBeNull();
     expect(screen.getByText('MKT-030')).toBeTruthy();
-    expect(screen.getByText('기대 결과 없음')).toBeTruthy();
-    expect(screen.getAllByText('테스트 데이터 없음')).toHaveLength(2);
+    const 묶음줄 = [...container.querySelectorAll('.held-group')];
+    expect(묶음줄.map((g) => g.querySelector('b')?.textContent)).toEqual(['기대 결과를 정할 케이스', '준비가 필요한 케이스']);
+    expect(묶음줄.map((g) => g.querySelector('.held-head .hint')?.textContent)).toEqual(['1건', '2건']);
+    expect(screen.queryByText('기대 결과 없음')).toBeNull();
+    expect(screen.queryByText('테스트 데이터 없음')).toBeNull();
     expect(screen.getByText('확인 내용')).toBeTruthy();
     expect(screen.getByText('입력이 필요한 것')).toBeTruthy();
     expect(screen.getByText('알림이 사라졌다고 볼 기준이 기획서에 없다')).toBeTruthy();
@@ -130,10 +144,15 @@ describe('보류 케이스 표', () => {
     expect(screen.getByText('숫자를 넣으세요')).toBeTruthy();
   });
 
-  it('케이스 제외는 확인 창을 거쳐 removed 를 보낸다', async () => {
+  it('케이스 제외는 확인 창을 거쳐 removed 를 보낸다. 창은 이어 작성도 다시 쓰지 않는다고 적는다', async () => {
     render(<AuthoringHeld service="MKT" 요청번호={7} held={[배너]} 편집 reload={reload} />);
     fireEvent.click(screen.getByRole('button', { name: '케이스 제외' }));
     expect(넣기).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(
+        '제외하면 이번 반영에서 빠지고, 이어 작성도 이 케이스의 요구사항을 다시 작성하지 않습니다. 역할 계정이 없어 보류한 케이스는 계정을 등록하면 다시 작성합니다. 반영하기 전에는 같은 줄의 [복원]으로 다시 넣을 수 있습니다',
+      ),
+    ).toBeTruthy();
     물음누름('제외');
     await vi.waitFor(() => expect(넣기).toHaveBeenCalledWith('MKT', 7, 'MKT-033', { removed: true }));
   });
@@ -164,9 +183,91 @@ describe('보류 케이스 표', () => {
     rerender(<AuthoringHeld service="MKT" 요청번호={7} held={[토스트]} 편집={false} reload={reload} />);
     expect(screen.queryByRole('button')).toBeNull();
   });
+
+  it('사유 헤더로 여섯 묶음을 나누고, 묶음 이름은 보류 시트와 같다', () => {
+    const 줄들 = [
+      보류('MKT-061', '보류 — 남은 Fail(Error: 시간 초과)'),
+      보류('MKT-062', '보류 — 준비 불가(환경 한계): 서버 규칙 1개 이상'),
+      보류('MKT-063', '보류 — 실행 못 함(앞 케이스 Fail)'),
+      보류('MKT-064', '보류 — 테스트 계정 없음'),
+      보류('MKT-065', '판정 불가 — 자료 어긋남: 표와 문장'),
+      보류('MKT-066', '판정 불가 — 버그로 보임: 저장 뒤 목록이 비었다'),
+    ];
+    const { container } = render(<AuthoringHeld service="MKT" 요청번호={7} held={줄들} 편집 reload={reload} />);
+    expect([...container.querySelectorAll('.held-group b')].map((b) => b.textContent)).toEqual(묶음차례.map((k) => 묶음이름[k]));
+  });
+
+  it('반영을 막지 않는 두 묶음은 접혀 있고, 펼치면 상태 칸이 비어 있으며 AI 가 이어서 확인할 케이스에는 케이스 제외만 있다', () => {
+    const 줄들 = [보류('MKT-061', '보류 — 남은 Fail(Error: 시간 초과)'), 보류('MKT-062', '보류 — 준비 불가(환경 한계): 서버 규칙 1개 이상')];
+    render(<AuthoringHeld service="MKT" 요청번호={7} held={줄들} 편집 reload={reload} />);
+    expect(screen.queryByText('MKT-061')).toBeNull();
+    expect(screen.queryByText('MKT-062')).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: '펼치기' })[0]!);
+    fireEvent.click(screen.getByRole('button', { name: '펼치기' }));
+    expect(screen.getAllByRole('button', { name: '접기' })).toHaveLength(2);
+    const AI줄 = within(screen.getByText('MKT-061').closest('tr')!);
+    expect(AI줄.getByRole('button', { name: '케이스 제외' })).toBeTruthy();
+    expect(AI줄.queryByRole('button', { name: '다음에 작성' })).toBeNull();
+    expect(within(screen.getByText('MKT-062').closest('tr')!).getByRole('button', { name: '다음에 작성' })).toBeTruthy();
+    expect(screen.queryByText('입력 전')).toBeNull();
+  });
+
+  it('같은 원인이 2건 이상이면 원인 줄을 두고, 모두 다음에 작성은 입력 전인 케이스만 차례로 넘긴다', async () => {
+    const 줄들 = [
+      보류('MKT-071', '보류 — 테스트 계정 없음'),
+      보류('MKT-072', '보류 — 다른 앱 로그인: Google'),
+      보류('MKT-073', '보류 — 테스트 계정 없음', {
+        fields: [{ side: 'params', key: 'id', description: '계정 아이디', type: 'string' }],
+        input: { params: { id: 'qa1' }, by: 'maxi', at: '2026-12-19T01:00:00.000Z' },
+      }),
+      보류('MKT-074', '보류 — 테스트 계정 없음'),
+    ];
+    const { container } = render(<AuthoringHeld service="MKT" 요청번호={7} held={줄들} 편집 reload={reload} />);
+    expect([...container.querySelectorAll('.held-cause')].map((c) => c.textContent)).toEqual([expect.stringContaining('테스트 계정 없음')]);
+    expect(screen.getByRole('button', { name: '3건 모두 다음에 작성' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '2건 모두 다음에 작성' }));
+    expect(넣기).not.toHaveBeenCalled();
+    물음누름('다음에 작성');
+    await vi.waitFor(() => expect(reload).toHaveBeenCalled());
+    expect(넣기.mock.calls).toEqual([
+      ['MKT', 7, 'MKT-071', { removed: true, later: true }],
+      ['MKT', 7, 'MKT-074', { removed: true, later: true }],
+    ]);
+  });
+
+  it('모두 다음에 작성은 하나가 거절되면 거기서 중단하고 몇 건을 넘겼는지 알린다', async () => {
+    const { ApiError } = await vi.importActual<typeof import('./api.js')>('./api.js');
+    넣기.mockResolvedValueOnce({ ok: true }).mockRejectedValueOnce(new ApiError(409, 'MERGE_ACTIVE', ''));
+    const 줄들 = ['MKT-081', 'MKT-082', 'MKT-083'].map((tc) => 보류(tc, '보류 — 끊김: GET /api/feed'));
+    render(<AuthoringHeld service="MKT" 요청번호={7} held={줄들} 편집 reload={reload} />);
+    fireEvent.click(screen.getByRole('button', { name: '3건 모두 다음에 작성' }));
+    물음누름('다음에 작성');
+    expect(await screen.findByText('3건 중 1건을 넘긴 뒤 중단했습니다. 반영이 대기 중이거나 진행 중이라 지금은 값을 변경할 수 없습니다')).toBeTruthy();
+    expect(넣기).toHaveBeenCalledTimes(2);
+    expect(reload).toHaveBeenCalled();
+  });
 });
 
 describe('다음 단계의 보류 진척과 반영', () => {
+  it('진척은 반영을 막는 묶음만 센다', () => {
+    const 남은Fail = 보류('MKT-090', '보류 — 남은 Fail(Error: 시간 초과)');
+    render(<AuthoringTodo service="MKT" 요청={줄({ held: [토스트, 배너, 삭제글, 남은Fail], heldOpen: 2 })} 할수={운영} 차이수={0} reload={reload} />);
+    expect(screen.getByText('입력이 필요한 케이스 3건 중 1건 완료')).toBeTruthy();
+  });
+
+  it('막는 묶음이 없으면 묶음 이름과 건수를 적고, 막대 없이 반영을 막지 않는다고 말한다', () => {
+    const 줄들 = [
+      보류('MKT-091', '보류 — 남은 Fail(Error: 시간 초과)'),
+      보류('MKT-092', '보류 — 남은 Fail(Error: 시간 초과)'),
+      보류('MKT-093', '보류 — 준비 불가(앱에 없음): 결제 수단'),
+    ];
+    const { container } = render(<AuthoringTodo service="MKT" 요청={줄({ held: 줄들, heldOpen: 0 })} 할수={운영} 차이수={0} reload={reload} />);
+    expect(screen.getByText('자동으로 확인할 수 없는 케이스 1건 · AI 가 이어서 확인할 케이스 2건')).toBeTruthy();
+    expect(screen.getByText('반영을 막지 않습니다')).toBeTruthy();
+    expect(container.querySelector('.held-bar')).toBeNull();
+    expect((screen.getByRole('button', { name: '테스트 반영하기' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it('남은 보류가 있으면 반영을 막고 이유를 한 줄로 말한다', () => {
     render(<AuthoringTodo service="MKT" 요청={줄({ held: [토스트, 배너, 삭제글], heldOpen: 2 })} 할수={운영} 차이수={0} reload={reload} />);
     expect(screen.getByText('입력이 필요한 케이스 3건 중 1건 완료')).toBeTruthy();

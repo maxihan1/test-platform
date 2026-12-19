@@ -229,6 +229,13 @@
 .held-chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--well); color: var(--ink-muted); border: 1px solid var(--line-2); white-space: nowrap; }
 .held-chip.und { border-style: dashed; border-color: var(--ink-faint); }
 .held-state { white-space: nowrap; font-size: 13px; }
+.held-sticky { position: sticky; left: 0; max-width: calc(100vw - 48px); }
+.held-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+/* 묶음 줄 · 원인 줄 (2026-12-19 · 할 일에 따라 나눈 묶음). 표가 오른쪽으로 밀려도 글이 보이게 왼쪽에 붙인다 */
+.authoring-held tr.held-group th { white-space: normal; font-size: 13px; font-weight: 400; color: var(--ink); background: var(--well); border-top: 1px solid var(--line-2); }
+.authoring-held tr.held-group th b { font-weight: 600; }
+.authoring-held tr.held-group .hint { margin: 2px 0 0; font-size: 12.5px; }
+.authoring-held tr.held-cause td { padding-top: 6px; padding-bottom: 6px; color: var(--ink); }
 .held-rm { color: var(--ink-faint); text-decoration: line-through; }
 .held-btns { white-space: nowrap; }
 .held-btns .btn + .btn { margin-left: 6px; }
