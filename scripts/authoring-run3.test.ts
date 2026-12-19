@@ -142,6 +142,17 @@ describe('차례나누기 · 회차어림 · 다음번호 · 케이스경로', (
     expect(다른('mobile')).toBe('gate3-final-4-mobile');
   });
 
+  it('두 번째 브라우저 기록은 같은 번호에 ~계정N 을 붙이고, 다음 번호도 그 기록을 센다 (작성-에이전트.md "웹 마지막 실행은 일반 회원 계정이 둘이면")', () => {
+    expect(다음번호(['gate3-final-1.json', 'gate3-final-2~계정2.json'], 'gate3-final')).toBe(3);
+    const 폴더 = mkdtempSync(join(tmpdir(), 'run3-번호-'));
+    const 이름 = 부름기록이름(폴더, 'gate3-final');
+    expect(이름('desktop')).toBe('gate3-final-1');
+    writeFileSync(join(폴더, 'gate3-final-1.log'), '');
+    expect(이름('desktop', 2)).toBe('gate3-final-1~계정2');
+    writeFileSync(join(폴더, 'gate3-final-1~계정2.json'), '{}');
+    expect(부름기록이름(폴더, 'gate3-final')('desktop', 2)).toBe('gate3-final-2~계정2');
+  });
+
   it('맡은 파일은 tests/ · ./tests/ · 절대 경로를 다 받고 tests 밖이면 null', () => {
     expect(케이스경로('/트리', 'tests/mkt/A.spec.ts')).toBe('mkt/A.spec.ts');
     expect(케이스경로('/트리', './tests/mkt/A.spec.ts')).toBe('mkt/A.spec.ts');
