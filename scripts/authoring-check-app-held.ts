@@ -27,7 +27,7 @@ export function 앱안해본보류(표글: string, 자료: string, 볼?: Readonl
     const 까닭 = /보류 — (.+)$/.exec(줄['출처'] ?? '')?.[1];
     if (까닭 === undefined || 환경이유인가(까닭, 키있음) || (볼 !== undefined && !볼.has(tcId))) return [];
     if (댄기록(까닭, new Set([...이번, ...이어받은기록(넘긴, 줄['출처'] ?? '')])).length > 0) return [];
-    return [`요구 ${줄['요구'] ?? '?'}(${tcId}) — 「${까닭}」 보류에 이번 케이스 세션의 해 본 기록이 없다. 폰에서 해 본 기록 명령(scripts/authoring-app-try.ts)으로 해 본 뒤 「(해 본 것: <app-try 기록 이름>.json · 무엇을 몇 번)」을 붙이거나 보류를 풀고 케이스를 쓴다`];
+    return [`요구 ${줄['요구'] ?? '?'}(${tcId}) — 「${까닭}」 보류에 이번 케이스 세션의 해 본 기록이 없다. 폰에서 해 본 기록 명령(scripts/authoring-app-try.ts)으로 해 본 뒤 보류 등록 명령을 --해본 '<app-try 기록 이름>.json · 무엇을 몇 번' 으로 다시 부르거나 보류를 풀고 케이스를 쓴다`];
   });
 }
 

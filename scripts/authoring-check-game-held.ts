@@ -69,6 +69,6 @@ export function 안해본보류(표글: string, 자료: string, 볼?: ReadonlySe
     if (이번.size === 0 && /디바이스를 못 잡음/.test(까닭)) return [];
     const 받는 = 이어받은기록(넘긴, 줄['출처'] ?? '');
     if (/해 본 것:/.test(까닭) && [...까닭.matchAll(기록꼴)].some((m) => 이번.has(m[0]) || 받는.has(m[0]))) return [];
-    return [`요구 ${줄['요구'] ?? '?'}(${tcId}) — 「${까닭}」 보류에 이번 케이스 세션의 판 기록이 없다. 디바이스에서 펼치고 해 본 뒤 「(해 본 것: <game-play 기록 이름>.json · 무엇을 몇 번)」을 붙이거나 보류를 풀고 케이스를 쓴다(tpx-author game.md §6)`];
+    return [`요구 ${줄['요구'] ?? '?'}(${tcId}) — 「${까닭}」 보류에 이번 케이스 세션의 판 기록이 없다. 디바이스에서 펼치고 해 본 뒤 보류 등록 명령을 --해본 '<game-play 기록 이름>.json · 무엇을 몇 번' 으로 다시 부르거나 보류를 풀고 케이스를 쓴다(tpx-author game.md §6)`];
   });
 }
