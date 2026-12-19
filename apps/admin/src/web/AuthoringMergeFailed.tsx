@@ -9,10 +9,11 @@ import { use말, use언어 } from './i18n.js';
 import { message, 기다림글자 } from './ui.js';
 
 /**
- * 에이전트 반영 실패 글(scripts/authoring-merge.ts 끝내기 error)의 첫머리로 가른다. 모르는 글은 「부딪힘」 —
- * 새 main 위에서 처음부터 다시 만드는 길은 어느 까닭에도 틀리지 않는다. 값은 화면 글자가 아니라 갈래 이름이다
+ * 에이전트 반영 실패 글(scripts/authoring-merge.ts · authoring-held-merge.ts 끝내기 error)의 첫머리로 나눈다. 값은 화면 글자가 아니라 종류 이름이다.
+ * 모르는 글은 그 밖(OTHER)이다. 다시 반영을 먼저 권하고 같은 자료로 다시 작성을 옆에 둔다.
+ * 이전 버전은 모르는 글을 모두 다시 작성으로 안내했는데, 운영에서 그렇게 안내한 반영 실패 13건 중 12건이 다시 반영으로 풀렸다 (2026-12-19 AHI-F2-08)
  */
-export type 반영실패까닭 = 'CONFLICT' | 'CHECK' | 'BLIP' | 'CLASH';
+export type 반영실패까닭 = 'CONFLICT' | 'CHECK' | 'BLIP' | 'CLASH' | 'OTHER';
 
 export function 반영실패까닭of(error: string | null): 반영실패까닭 {
   const 첫줄 = (error ?? '').split('\n')[0] ?? '';
@@ -21,7 +22,9 @@ export function 반영실패까닭of(error: string | null): 반영실패까닭 {
   if (/^CI 가 빨갛다/u.test(첫줄)) return 'CHECK';
   // 17분 넘게 안 끝난 CI 는 빨간 것이 아니라 느린 것이다 — 다시 반영하면 된다(코드 검토)
   if (/^(CI 가 17분|CI 실행 목록을 못 읽어|CI 를 다시 못 돌렸다|PR 을 못 읽었다|초안을 못 풀었다|작성 에이전트가 꺼져)/u.test(첫줄)) return 'BLIP';
-  return 'CLASH';
+  // 다시 반영해도 같은 자리에서 막히는 글만 다시 작성으로 안내한다. 반영 충돌 · 닫힌 PR · 에이전트가 다시 작성하라고 적은 글
+  if (/^(?:(?:병합|반영)이 안 됐다|PR 이 열려 있지 않다|중복 케이스 파일이)|다시 작성한다$/u.test(첫줄)) return 'CLASH';
+  return 'OTHER';
 }
 
 /** 「CI 가 빨갛다 (failure): https://…」 의 주소. 없으면 null */
@@ -80,6 +83,12 @@ export function AuthoringMergeFailed({ service, 실행, 원본, 권한, 반영�
         <기다림글자 중={보내는중} 평소={t('같은 자료로 다시 작성')} 기다림={t('시작하는 중')} />
       </button>
     ) : null;
+  const 다시반영단추 = 반영권한 ? (
+    <button className="btn" type="button" onClick={() => 가기('merge-button')}>
+      {t('다시 반영')}
+    </button>
+  ) : null;
+  const 반영권한없음 = 반영권한 ? null : <p className="hint">{t('반영할 권한이 없습니다. 관리자에게 요청하세요.')}</p>;
 
   return (
     <section className="authoring-panel authoring-merge-failed" aria-label={t('반영하지 못했습니다')}>
@@ -106,15 +115,16 @@ export function AuthoringMergeFailed({ service, 실행, 원본, 권한, 반영�
       ) : 까닭 === 'BLIP' ? (
         <>
           <p className="hint">{t('잠깐 끊긴 것이라 그대로 다시 반영하면 됩니다.')}</p>
-          {반영권한 ? (
-            <div className="btns">
-              <button className="btn" type="button" onClick={() => 가기('merge-button')}>
-                {t('다시 반영')}
-              </button>
-            </div>
-          ) : (
-            <p className="hint">{t('반영할 권한이 없습니다. 관리자에게 요청하세요.')}</p>
-          )}
+          {다시반영단추 === null ? 반영권한없음 : <div className="btns">{다시반영단추}</div>}
+        </>
+      ) : 까닭 === 'OTHER' ? (
+        <>
+          <p className="hint">{t('다시 반영해 보고, 같은 문제가 또 나오면 같은 자료로 다시 작성하세요.')}</p>
+          {반영권한없음}
+          <div className="btns">
+            {다시반영단추}
+            {다시작성단추}
+          </div>
         </>
       ) : (
         <>

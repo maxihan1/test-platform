@@ -56,6 +56,25 @@ export const 작성할일말: Record<string, string> = {
   '반영할 것이 없습니다. 지금 버전의 요구사항이 이미 테스트에 들어 있습니다. 이 요청은 삭제해도 됩니다':
     'Nothing to apply. This version of the requirements is already in the tests. You can discard this request',
   '미검증 화면이 없습니다. 이 요청은 삭제해도 됩니다': 'No unverified screens are left. You can delete this request',
+  '실행해 본 케이스 {1}건 중 Fail {2}건(기획서와 다름 제외) · Blocked {3}건이 많아 업로드하지 않았습니다. 이어서 작성하세요':
+    'Of {1} cases run, too many were Fail ({2}, spec differences excluded) or Blocked ({3}), so nothing was uploaded. Continue writing',
+  '반영 전 타입 검사를 통과하지 못했습니다': 'The type check before applying did not pass',
+  '반영 전 케이스 규칙 검사를 통과하지 못했습니다': 'The case rule check before applying did not pass',
+  '입력값을 넣은 케이스를 3번 실행했는데 Fail 이 나와 반영하지 않았습니다': 'Cases with input values failed when run 3 times, so they were not applied',
+  '사람이 PR 에 등록한 커밋이 있어 그 커밋을 대체하지 않고 중단했습니다. 그 커밋을 PR 에 그대로 둘지 브랜치에서 제거할지 정한 뒤 다시 시도하세요':
+    'A person added a commit to the PR, so it was left in place and the run stopped. Decide whether to keep that commit in the PR or remove it from the branch, then try again',
+  '표준 기획서로 옮기면서 원본 요구사항의 숫자나 조건 {1}건이 변경되거나 누락되어 업로드하지 않았습니다. 이어서 작성하세요':
+    '{1} numbers or conditions from the original requirements were changed or lost in the standard spec, so nothing was uploaded. Continue writing',
+  '표준 기획서를 업로드하지 못했습니다. 이어서 작성하세요': 'Could not upload the standard spec. Continue writing',
+  '요구사항 {1}건 중 케이스로 만든 것이 없어 업로드하지 않았습니다. 이어서 작성하세요':
+    'None of the {1} requirements became a case, so nothing was uploaded. Continue writing',
+  '케이스 설계 검사에서 {1}건이 걸려 업로드하지 않았습니다. 이어서 작성하세요': 'The case design check flagged {1} items, so nothing was uploaded. Continue writing',
+  '앱 탐색 결과가 확인 기준을 통과하지 못해 중단했습니다. 이어서 작성하세요': 'The app exploration did not pass its checks, so writing stopped. Continue writing',
+  '게임 탐색 결과가 확인 기준을 통과하지 못해 중단했습니다. 이어서 작성하세요': 'The game exploration did not pass its checks, so writing stopped. Continue writing',
+  '{1}의 시뮬레이션 자료가 없어 fun QA 를 시작하지 못했습니다. 같은 빌드로 게임 기능 작성을 먼저 하세요':
+    'No simulation data for {1}, so fun QA could not start. Finish a game feature request on the same build first',
+  'fun QA 시뮬레이션 설계가 검사를 두 번 통과하지 못했습니다. 같은 자료로 다시 작성하세요':
+    'The fun QA simulation design failed its check twice. Write again with the same files',
   // ⑫-10 작성 상세 할 일 흐름 (2026-10-19 · 점검 12.2~12.6 · 12.10~12.13 · 12.15 · N16 · N17 · 낱말은 시작 질문에서 사용자가 고른 것)
   '계정이 없어 못 쓴 요구사항 {수}건': '{수} requirements not written for lack of an account',
   '준비 경로가 없어 못 쓴 요구사항 {수}건': '{수} requirements not written for lack of a setup path',
@@ -127,6 +146,7 @@ export const 작성할일말: Record<string, string> = {
   '케이스 {이름}을 다음 이어 작성으로 넘길까요?': 'Move {이름} to the next follow-up?',
   '이번 반영에서는 케이스를 빼고, 반영 뒤 「남은 요구사항으로 이어 작성」을 누르면 이 케이스의 요구사항을 새 번호로 다시 작성합니다. 같은 줄의 「복원」을 누르면 다시 넣습니다': 'The case is left out of this merge. After the merge, Continue with remaining requirements writes its requirement again under a new number. You can undo it with Restore on the same row',
   '잠깐 끊긴 것이라 그대로 다시 반영하면 됩니다.': 'It was a brief interruption, so just apply again.',
+  '다시 반영해 보고, 같은 문제가 또 나오면 같은 자료로 다시 작성하세요.': 'Try applying again. If the same problem comes back, write again with the same files.',
   '아래 표에서 케이스마다 선택한 뒤 다시 반영하세요.': 'Choose for each case in the table below, then apply again.',
   '만든 테스트가 자동 검사를 통과하지 못했습니다. 검사 결과를 보고 같은 자료로 다시 작성하세요.': 'The written tests failed the automatic checks. Look at the results and write again with the same files.',
   '검사 결과 보기': 'See check results',
