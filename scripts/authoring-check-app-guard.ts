@@ -235,8 +235,8 @@ export function 앱지침결과(트리: string, 표: string, 폴더: string, 바
   const 부품 = kit부품어김(파일들);
   if (테스트수정 && 바뀐것들 !== null) {
     결과들.push({ 이름: '앱 kit 부품', ok: !부품.some(이번것), 줄들: 부품.filter(이번것), 머리: '테스트 수정이라 이번에 변경된 파일만 막는다. 공용 파일은 수정하지 않는다' });
-    const 맡지않은것 = 부품.filter((줄) => !이번것(줄));
-    if (맡지않은것.length > 0) 결과들.push({ 이름: '앱 kit 부품(맡지 않은 파일)', ok: true, 경고: true, 줄들: 맡지않은것 });
+    const 나머지 = 부품.filter((줄) => !이번것(줄));
+    if (나머지.length > 0) 결과들.push({ 이름: '앱 kit 부품(이번에 변경하지 않은 파일)', ok: true, 경고: true, 줄들: 나머지 });
   } else {
     결과들.push({ 이름: '앱 kit 부품', ok: 부품.length === 0, 줄들: 부품, 머리: `폴더 전체 파일 ${파일들.length}개를 봤다. 앞 작성이 쓴 도우미도 같이 수정한다` });
   }
