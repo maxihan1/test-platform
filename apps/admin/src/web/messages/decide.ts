@@ -16,6 +16,9 @@ export const 결정말: Record<string, string> = {
   // ① 테스트 올리기 · 상세에서 할 일
   '테스트 검토하기': 'Review tests',
   '#{번호} 반영이 실패했습니다': 'Applying #{번호} failed',
+  '#{번호} 업로드가 거절되었습니다': 'Upload of #{번호} was rejected',
+  '#{번호} 작성이 중단되었습니다 ({이유})': 'Authoring #{번호} stopped ({이유})',
+  '#{번호} 작성이 실패했습니다': 'Authoring #{번호} failed',
   '#{번호} 케이스 {수}건에 값이 필요합니다': '{수} cases in #{번호} need values',
   '#{번호} 케이스 {수}건이 다른 요청과 중복됩니다': '{수} cases in #{번호} overlap another request',
   '뒤에서': 'Behind it,',
@@ -99,6 +102,7 @@ export const 결정말: Record<string, string> = {
   승인: 'Approve',
   반려: 'Reject',
   '실패 원인 보기': 'See why it failed',
+  '중단 이유 보기': 'See why it stopped',
   '값 입력': 'Enter values',
   '충돌 해결': 'Resolve conflict',
   '테스트가 실패했습니다. 어떻게 처리할까요?': 'A test failed. How should it be handled?',

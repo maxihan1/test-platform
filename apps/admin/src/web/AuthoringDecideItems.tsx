@@ -3,6 +3,7 @@
 import { Fragment } from 'react';
 
 import { 무슨테스트, 올릴테스트수 } from './authoringSummary.js';
+import { 중단이유라벨 } from './authoringView.js';
 import type { 결정항목, 고르기, 막힘, 판정자동수정 } from './decideApi.js';
 import type { 고른값 } from './decideView.js';
 import { use말, use언어 } from './i18n.js';
@@ -119,10 +120,17 @@ export function 반영대기({ x, 고른, on고름 }: { x: 항목of<'APPLY'>; �
 
 export function 상세할일({ x }: { x: 항목of<'FIX'> }) {
   const t = use말();
+  const 언어 = use언어();
   const 질문 = {
     APPLY_FAILED: t('#{번호} 반영이 실패했습니다', { 번호: x.rootId }),
     HELD: t('#{번호} 케이스 {수}건에 값이 필요합니다', { 번호: x.rootId, 수: x.count }),
     CONFLICT: t('#{번호} 케이스 {수}건이 다른 요청과 중복됩니다', { 번호: x.rootId, 수: x.count }),
+    // 괄호 안은 상세 칩과 같은 말이다. 업로드 거절만 따로 적는다(도메인/작성-결정 "상세에서 할 일")
+    STOPPED:
+      x.stopReason === 'REJECTED'
+        ? t('#{번호} 업로드가 거절되었습니다', { 번호: x.rootId })
+        : t('#{번호} 작성이 중단되었습니다 ({이유})', { 번호: x.rootId, 이유: 중단이유라벨(x.stopReason, 언어) }),
+    FAILED: t('#{번호} 작성이 실패했습니다', { 번호: x.rootId }),
   }[x.why];
   return (
     <div className="decide-item">
@@ -134,7 +142,7 @@ export function 상세할일({ x }: { x: 항목of<'FIX'> }) {
       )}
       {/* 값을 넣거나 겹침을 고르는 일은 상세가 맡는다 — 이름은 거기서 할 일이다 */}
       <a className="btn ghost small decide-go" href={`#/authoring/${String(x.rootId)}`}>
-        {{ APPLY_FAILED: t('실패 원인 보기'), HELD: t('값 입력'), CONFLICT: t('충돌 해결') }[x.why]}
+        {{ APPLY_FAILED: t('실패 원인 보기'), HELD: t('값 입력'), CONFLICT: t('충돌 해결'), STOPPED: t('중단 이유 보기'), FAILED: t('실패 원인 보기') }[x.why]}
       </a>
     </div>
   );

@@ -50,7 +50,7 @@ async function 첫묶음(서비스: number, 누구: 부른이): Promise<결정�
   const 대기: 결정항목[] = [];
   const 할일: 결정항목[] = [];
   for (const x of 뿌리들) {
-    const 막힘 = x.할일 === 'FAILED' || x.heldOpen > 0 || x.heldUnknown;
+    const 막힘 = x.할일 !== 'WAITING' || x.heldOpen > 0 || x.heldUnknown;
     // PR 없이 끝난 작성은 올릴 것이 없다 — 보류 · 겹침 까닭으로 적지 않는다. 열린 작성(open)으로 남아 ③ 의 「#N 이 반영된 뒤에」가 그 요청을 가리킨다
     if (!막힘 && x.prUrl === null) continue;
     if (!막힘) {
@@ -60,9 +60,15 @@ async function 첫묶음(서비스: number, 누구: 부른이): Promise<결정�
       });
       continue;
     }
-    const why = x.conflictsOpen > 0 ? 'CONFLICT' : x.할일 === 'FAILED' ? 'APPLY_FAILED' : 'HELD';
+    // 작성이 중단 · 실패로 종료됐으면 그것부터 정해야 한다. 남은 보류 · 중복은 이어서 작성한 뒤의 일이다
+    const why =
+      x.할일 === 'STOPPED' ? 'STOPPED'
+      : x.할일 === 'AUTHOR_FAILED' ? 'FAILED'
+      : x.conflictsOpen > 0 ? 'CONFLICT'
+      : x.할일 === 'FAILED' ? 'APPLY_FAILED'
+      : 'HELD';
     할일.push({
-      key: `fix:${String(x.rootId)}`, group: 1, kind: 'FIX', picks: [], blockedBy: null, rootId: x.rootId, summary: 요약.get(x.rootId)!, why,
+      key: `fix:${String(x.rootId)}`, group: 1, kind: 'FIX', picks: [], blockedBy: null, rootId: x.rootId, summary: 요약.get(x.rootId)!, why, stopReason: x.stopReason,
       count: why === 'CONFLICT' ? x.conflictsOpen : why === 'HELD' ? x.heldOpen : 0,
       waiting: 기다림.filter((w) => w.after.includes(x.rootId)).map((w) => w.id),
     });
