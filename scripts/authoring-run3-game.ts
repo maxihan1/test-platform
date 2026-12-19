@@ -14,7 +14,7 @@ import { 닿은판정, 디바이스나누기 } from './authoring-device-runs.js'
 import { 보류글들 } from './authoring-held-apply.js';
 import { 게임자료환경 } from './authoring-check-game.js';
 import { 폰이름 } from './authoring-phone-farm.js';
-import { type 판정, 기록자리, 기록종류, 초록유지말, 판정말들, 표본말 } from './authoring-phone-split.js';
+import { type 판정, 기록자리, 기록종류, 옛판으로, 초록유지말, 판정말들, 표본말 } from './authoring-phone-split.js';
 import { Fail기록말, 나누기사건줄, 늦은판, 시작상태없음말 } from './authoring-run3-plan.js';
 import { 검증실패안내, 같은오류안내, 실패빨강, 최종멈춘고르기 } from './authoring-run3-stop.js';
 import { type 케이스판정, type 판정줄, 끊긴프로시저들, 막힌꼬리, 막힘말, 못읽음장면말, 케이스줄들 } from './authoring-proc-run.js';
@@ -137,9 +137,11 @@ function 폰결과(c: 폰계획됨 & 돈묶음 & { 고장: boolean }): number {
   const { 갈래, 폴더, 트리, env, 결과폴더, 머리, 기록, 도구, 대상, 셈, pc, PC값들, 판정계정들, 못돌림, 팜목록, 주폰, 앞기록, 프로시저인가, 판수, 다시볼폰들, 시작, 묶음들, 로그들, 끊긴폰들, 풀린폰들, 빈묶음들, 폰들, 차수 } = c;
   const 뒤기록 = 폰기록(결과폴더, 갈래);
   const 뒤판들 = 뒤기록.판들;
+  // 이전 내용으로 복원한 파일은 그 내용일 때 실행한 기록으로 판정한다. 최종 확인 · Fail 누적 · 차수는 지금처럼 고친 때로 본다 (작성-운영.md "이전 내용으로 복원하면 그 내용일 때 결과를 쓴다")
+  const 그때 = 옛판으로(대상, 뒤판들, c.옛);
   // 순서 확인 판은 뺀다. 같은 실행 안에서는 마지막 판정이 그 실행의 판정이라, 그 Pass 가 같은 묶음 앞 케이스 탓 Fail 을 Pass 로 덮는다.
   // Fail 누적 줄은 묶음돌리기가 프로시저가 끝날 때마다 남겼다(도중에 꺼져도 끝난 프로시저의 Fail 이 빠지지 않게)
-  const 순서뺀판들 = new Map([...뒤판들].map(([f, 들]) => [f, 들.filter((p) => !기록종류(p.기록).순서)]));
+  const 순서뺀판들 = new Map([...그때.판들].map(([f, 들]) => [f, 들.filter((p) => !기록종류(p.기록).순서)]));
   const 명령 = 갈래 === '게임' ? 준비명령꼴(파일글(트리, `../docs/cases/${가이드접두사(순서뺀판들, 폴더)}.guide.md`)) : null;
   // 이번 실행에서 확인 문장으로 Fail 한 비교 표 다름 케이스를 바로 표시한다. 아래 검증 실패 안내가 그 케이스를 AI 에게 다시 가르라고 하지 않게
   const 새다름 = 맞대기다름적기(결과폴더, 트리, env[앱자료환경]);
@@ -150,7 +152,7 @@ function 폰결과(c: 폰계획됨 & 돈묶음 & { 고장: boolean }): number {
   if (또다름.length > 0) console.log(`${머리} 수정한 뒤 같은 확인 문장이 또 Fail 한 ${또다름.length}건은 명령이 기획서와 다름 표시로 적었다. 더 수정하지 않고 작성이 완료되면 사용자가 [결함 판정]에서 정한다: ${또다름.slice(0, 10).join(' · ')}${또다름.length > 10 ? ` · 외 ${또다름.length - 10}건` : ''}`);
   const { 멈춘: 멈춘뒤, 다름: 다름뒤, 멈춤: 멈춤뒤, 다시쓸 } = 멈춘것읽기(결과폴더, 기록, 대상, 트리, 뒤판들, 셈.목록);
   const 못끝냄 = 끊긴프로시저들(대상, 뒤판들, 뒤기록.끊김, 프로시저인가).못끝냄;
-  const 판정들: 판정줄[] = 폰판정들(대상, 뒤판들, 다시볼폰들(폰들.filter((p) => !끊긴폰들.includes(p) && !풀린폰들.includes(p))), 판정계정들, PC값들, 셈.목록, (f) => 보류번호들(트리, f), 다시볼판(갈래, 명령));
+  const 판정들: 판정줄[] = 폰판정들(그때.대상, 그때.판들, 다시볼폰들(폰들.filter((p) => !끊긴폰들.includes(p) && !풀린폰들.includes(p))), 판정계정들, PC값들, 셈.목록, (f) => 보류번호들(트리, f), 다시볼판(갈래, 명령));
   // 고르기는 파일(프로시저)로, 판정 출력은 케이스로 센다
   const 케이스판정들 = 케이스줄들(판정들);
   const 모음 = (...상태들: 판정['상태'][]) => 케이스판정들.filter((줄): 줄 is [string, 판정] => (상태들 as string[]).includes(줄[1].상태));
@@ -201,7 +203,7 @@ function 폰결과(c: 폰계획됨 & 돈묶음 & { 고장: boolean }): number {
     if (p === undefined || !('오류' in p || p.상태 === '다시')) return undefined;
     return Fail찾기(순서뺀판들.get(파일), 부터(파일), tcId, '오류' in p ? p.오류 : null);
   };
-  const 수정뒤 = (파일: string) => 대상[파일] ?? 시작;
+  const 수정뒤 = (파일: string) => 그때.대상[파일] ?? 시작;
   // Fail 줄 밑에 이유 · 사진 · 화면 글을 붙인다. 남은 것이 없으면 이제 모아서 수정할 때라 앞 부름에서 난 Fail 에도 붙인다.
   // 이유를 가져온 그 실행의 Fail 줄에 그때 다른 디바이스에서 실행하던 파일이 있으면 끝에 붙인다 (작성 §3.6 "검증" 2)
   const 같이 = 같이찾기(빨강줄읽기(결과폴더, 기록));

@@ -2,8 +2,9 @@
 // authoring-phone-split 에서 옮겼다. 그 파일이 300줄을 넘었다. 앱은 수정한 함수를 쓰는 케이스만 다시 실행하고, 앱 · 게임 표본은 수정한 함수를 쓰는 기존 케이스에서 선택한다(authoring-reach-fn)
 
 import { 기준글읽기 } from './authoring-base-text.js';
+import { type 구간, type 내용시각, 겹침 } from './authoring-file-times.js';
 import { type 돌린판, 닿는파일, 앱케이스나누기, 케이스파일읽기, 살필케이스 } from './authoring-gate3.js';
-import { 기록종류, 판정하기, 한판들 } from './authoring-phone-split.js';
+import { 그때로, 기록종류, 판정하기, 한판들 } from './authoring-phone-split.js';
 import type { 파일글 } from './authoring-quality.js';
 import { 함수로보기 } from './authoring-reach-fn.js';
 import { 바로닿는파일 } from './authoring-reach.js';
@@ -50,7 +51,7 @@ export function 표본고르기(
 }
 
 /** 함수 단위로 본 시각과 닿음. 따라가지 못하면 경고를 찍고 undefined 를 돌려준다. 부르는 쪽은 지금처럼 파일 단위로 본다 */
-function 함수단위(케이스들: readonly (파일글 & { 때: number })[], 결과폴더: string, 바뀐테스트: ReadonlySet<string>, 폴더: string, 기준목록: string | undefined) {
+function 함수단위(케이스들: readonly (파일글 & { 때: number; 옛?: 구간[] })[], 결과폴더: string, 바뀐테스트: ReadonlySet<string>, 폴더: string, 기준목록: string | undefined) {
   try {
     // 기준 글은 케이스 폴더의 .ts 만 담는다. 폴더 밖 파일은 함수로보기가 파일 단위로 본다
     const 기준 = 기준글읽기(기준목록, [...바뀐테스트].filter((p) => p.startsWith(`${폴더}/`) && p.endsWith('.ts')).map((p) => `tests/${p}`));
@@ -72,7 +73,8 @@ function 함수단위(케이스들: readonly (파일글 & { 때: number })[], �
  * 앞서 빨갛던 앱 케이스는 지금처럼 가져다 쓰는 파일 가운데 가장 늦게 고친 때를 쓴다. 맨 위 실행문 · 폴더 밖 파일 · 따라가지 못한 경우도 파일 단위다.
  * 게임은 파일 단위 시각을 쓰고, 이번에 쓰거나 고친 케이스가 한 번 초록이었으면 가져다 쓰는 파일을 고쳐도 다시 안 돈다(2026-11-17 사용자 "우선 한번 다 돌고 빨간것만 수정"). 그 케이스의 시각을 케이스 파일 것으로 돌려준다(`초록유지`). 기존 케이스 표본은 고친 뒤 다시 돈다.
  * 11-17 ARG #15649 는 공용 도우미를 고칠 때마다 초록이던 케이스까지 다시 돌아 75분 동안 114번을 돌려 서로 다른 케이스는 54건이었다.
- * 앱은 2026-12-06 부터 고친 것을 쓰는 초록 케이스도 다음 회차에 다시 돈다(사용자). MDA #16183 은 436건을 최종 확인까지 미뤘다가 거기서 61건이 회귀 실패로 한꺼번에 나와 회차를 20시간 넘게 반복했다
+ * 앱은 2026-12-06 부터 고친 것을 쓰는 초록 케이스도 다음 회차에 다시 돈다(사용자). MDA #16183 은 436건을 최종 확인까지 미뤘다가 거기서 61건이 회귀 실패로 한꺼번에 나와 회차를 20시간 넘게 반복했다.
+ * `옛` 은 케이스마다 시각을 정한 키가 모두 지금 내용과 같던 지난 구간이다. 판정은 그 구간에 돈 기록과 지금 내용으로 돈 기록을 같이 본다(`옛판으로` · 작성 하네스 개선 8번)
  */
 export function 폰고르기(
   트리: string,
@@ -82,41 +84,57 @@ export function 폰고르기(
   결과폴더: string,
   게임 = true,
   기준목록?: string,
-): { 대상: Record<string, number>; 뺀기존: string[]; 초록유지: string[] } {
+): { 대상: Record<string, number>; 뺀기존: string[]; 초록유지: string[]; 옛: Record<string, 구간[]> } {
   const 케이스들 = 케이스파일읽기(트리, 폴더, 결과폴더);
   const 바뀐테스트 = new Set(바뀐.filter((p) => p.startsWith('tests/')).map((p) => p.slice('tests/'.length)));
   const 볼것 = 살필케이스(케이스들, 바뀐테스트);
   const 앱들 = 앱케이스나누기(케이스들, 볼것).앱;
   // 게임은 표본에만 쓴다. 표본을 고를 기존 케이스가 없으면 따라가지 않는다
   const 함수 = !게임 || 앱들.some((f) => !바뀐테스트.has(f)) ? 함수단위(케이스들, 결과폴더, 바뀐테스트, 폴더, 기준목록) : undefined;
-  const 때 = (f: string): number => {
-    const 파일 = 볼것[f]!;
+  const 파일시각 = new Map(케이스들.map((f) => [f.경로, { 때: f.때, 옛: f.옛 ?? [] }]));
+  const 모름 = { 때: 0, 옛: [] };
+  const 파일닿음 = 닿는파일(케이스들);
+  const 시각 = (f: string): 내용시각 => {
+    const 파일 = 겹침(파일닿음(f).map((p) => 파일시각.get(p) ?? 모름));
     if (게임 || 함수 === undefined) return 파일;
-    const 함수때 = 함수.때(f);
-    // 앞서 빨갛던 케이스는 지금처럼 가져다 쓰는 파일을 고치면 다시 돈다 (작성 하네스 개선 8번 "이전에 Fail 이던 케이스는 지금처럼 항상 실행해요")
-    return 한판들(판들.get(f), 함수때).some((p) => p.빨강) ? 파일 : 함수때;
+    const 함수시각 = 함수.시각(f);
+    // 앞서 빨갛던 케이스는 지금처럼 가져다 쓰는 파일을 고치면 다시 돈다 (작성 하네스 개선 8번 "이전에 Fail 이던 케이스는 지금처럼 항상 실행해요"). 복원해 그 내용일 때 기록으로 판정하면 그 기록으로 본다
+    const 그때 = 그때로(함수시각.때, 함수시각.옛, 판들.get(f));
+    return 한판들(그때.판들, 그때.수정).some((p) => p.빨강) ? 파일 : 함수시각;
   };
   // 앞서 폰에서 빨갰던 기존 케이스는 꼭 돌고, 고친 뒤 이미 돈 케이스를 표본으로 먼저 쓴다. 순서 확인 판의 초록은 앞 빨강을 지우지 않는다(판정하기와 같다)
-  const 늦은 = (f: string) => (판들.get(f) ?? []).filter((p) => !기록종류(p.기록).순서).reduce<돌린판 | undefined>((a, b) => (a === undefined || b.시작 > a.시작 ? b : a), undefined);
-  const { 표본, 뺀 } = 표본고르기(앱들, 바뀐테스트, 함수?.닿음 ?? 닿는파일(케이스들), 바로닿는파일(케이스들), {
-    꼭: (f) => 늦은(f)?.상태들.includes('unexpected') === true,
-    돈것: (f) => (늦은(f)?.시작 ?? -Infinity) >= 때(f),
-  });
-  const 자기때 = new Map(케이스들.map((f) => [f.경로, f.때]));
-  const 초록유지: string[] = [];
-  const 대상 = Object.fromEntries(
-    표본.map((f) => {
-      const 늦은수정 = 때(f);
-      const 자기 = 자기때.get(f) ?? 늦은수정;
-      const 돈 = 판들.get(f);
-      // 이번에 쓰거나 고친 케이스가 부품을 고친 뒤 돈 기록이 없고, 케이스 파일을 마지막으로 고친 뒤의 기록이 다 초록이면 그 초록을 그대로 둔다.
-      // 기존 케이스 표본은 지키지 않는다. 그 짝에서 고친 부품을 폰에서 도는 것이 표본 하나뿐이다
-      if (게임 && 바뀐테스트.has(f) && 자기 < 늦은수정 && 한판들(돈, 늦은수정).length === 0 && 판정하기(한판들(돈, 자기), [], [1]).상태 === '초록') {
-        초록유지.push(f);
-        return [f, 자기];
-      }
-      return [f, 늦은수정];
+  // 이전 내용으로 복원한 케이스는 판정처럼 그 내용일 때 기록으로 본다(그때로). 다른 내용일 때 빨강으로 꼭 돌지 않고, 그 내용으로 돈 케이스를 표본으로 먼저 쓴다
+  const 고른판 = new Map(
+    앱들.map((f) => {
+      const s = 시각(f);
+      return [f, 그때로(s.때, s.옛, 판들.get(f))] as const;
     }),
   );
-  return { 대상, 뺀기존: 뺀, 초록유지 };
+  const 늦은 = (f: string) => (고른판.get(f)?.판들 ?? []).filter((p) => !기록종류(p.기록).순서).reduce<돌린판 | undefined>((a, b) => (a === undefined || b.시작 > a.시작 ? b : a), undefined);
+  const { 표본, 뺀 } = 표본고르기(앱들, 바뀐테스트, 함수?.닿음 ?? 파일닿음, 바로닿는파일(케이스들), {
+    꼭: (f) => 늦은(f)?.상태들.includes('unexpected') === true,
+    돈것: (f) => (늦은(f)?.시작 ?? -Infinity) >= (고른판.get(f)?.수정 ?? Infinity),
+  });
+  const 초록유지: string[] = [];
+  const 옛: Record<string, 구간[]> = {};
+  const 대상 = Object.fromEntries(
+    표본.map((f) => {
+      const 늦은시각 = 시각(f);
+      const 자기 = 파일시각.get(f) ?? 늦은시각;
+      const 돈 = 판들.get(f);
+      // 이번에 쓰거나 고친 케이스가 케이스 · 부품 모두 지금 내용으로 돈 기록이 없고, 케이스 파일이 지금 내용일 때 기록이 다 초록이면 그 초록을 그대로 둔다.
+      // 케이스 파일을 이전 내용으로 복원했으면 그 내용이던 구간의 기록도 같이 본다(그때로). 그 기록은 부품을 고치기 전 것이다. 고친 뒤였으면 지금 내용으로 돈 기록이다.
+      // 기존 케이스 표본은 지키지 않는다. 그 짝에서 고친 부품을 폰에서 도는 것이 표본 하나뿐이다
+      const 그때 = 그때로(자기.때, 자기.옛, 돈);
+      const 지금 = 그때로(늦은시각.때, 늦은시각.옛, 돈);
+      if (게임 && 바뀐테스트.has(f) && 한판들(지금.판들, 지금.수정).length === 0 && 판정하기(한판들(그때.판들, 그때.수정), [], [1]).상태 === '초록') {
+        초록유지.push(f);
+        옛[f] = 자기.옛;
+        return [f, 자기.때];
+      }
+      옛[f] = 늦은시각.옛;
+      return [f, 늦은시각.때];
+    }),
+  );
+  return { 대상, 뺀기존: 뺀, 초록유지, 옛 };
 }

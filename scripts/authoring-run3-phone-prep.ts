@@ -12,7 +12,7 @@ import { PC게임환경, 게임자료환경 } from './authoring-check-game.js';
 import { type 팜, 고른폰들, 끊겼나, 빈폰질의, 폰목록 } from './authoring-phone-farm.js';
 import { 통들짜기, 통피할 } from './authoring-phone-plan.js';
 import { 폰고르기 } from './authoring-phone-pick.js';
-import { type 일, 기록자리, 끈묶음읽기, 초록유지말, 표본말, 혼자도나 } from './authoring-phone-split.js';
+import { type 일, 그때로, 기록자리, 끈묶음읽기, 옛판으로, 초록유지말, 표본말, 혼자도나 } from './authoring-phone-split.js';
 import { 나누기준비, 늦은판 } from './authoring-run3-plan.js';
 import { 다름표시거르기, 맞대기다름적기 } from './authoring-app-differs.js';
 import { 가이드접두사, 다시볼판, 준비명령꼴 } from './authoring-fail-why.js';
@@ -57,7 +57,7 @@ export function 폰확인(갈래: 폰갈래, 폴더: string | undefined, 트리:
     return 2;
   }
   const 고를 = 지정.length > 0 ? 목록 : 고칠케이스더하기(목록, env[고칠케이스환경], () => 케이스파일읽기(트리, 폴더));
-  const { 대상, 뺀기존, 초록유지 } = 폰고르기(트리, 폴더, 고를, 폰판들(결과폴더, 갈래), 결과폴더, 갈래 === '게임', env.AUTHORING_BASE_LIST);
+  const { 대상, 뺀기존, 초록유지, 옛 } = 폰고르기(트리, 폴더, 고를, 폰판들(결과폴더, 갈래), 결과폴더, 갈래 === '게임', env.AUTHORING_BASE_LIST);
   const 셈 = 케이스세기((f) => 파일글(트리, f));
   if (뺀기존.length > 0) console.log(`${머리} ${표본말(셈.수(뺀기존), 셈.수(Object.keys(대상).filter((f) => !초록유지.includes(f))), 갈래).slice(3)}`);
   if (초록유지.length > 0) console.log(`${머리} ${초록유지말(셈.수(초록유지), 갈래).slice(3)}`);
@@ -96,14 +96,14 @@ export function 폰확인(갈래: 폰갈래, 폴더: string | undefined, 트리:
     console.error(`${머리} PC 게임인데 platforms 에 윈도우 값이 없는 케이스 ${값없음.length}건 — ${값없음.join(' · ')}. 빠른 검사대로 platforms 를 고친 뒤 다시 부른다`);
     return 2;
   }
-  return { 갈래, 폴더, 트리, env, 결과폴더, 머리, 기록, 도구, 대상, 셈, 주소, pc, 폰, PC게임, PC값들, 팜주소: env.PLATFORM_APPIUM_URL, 묶음 };
+  return { 갈래, 폴더, 트리, env, 결과폴더, 머리, 기록, 도구, 대상, 옛, 셈, 주소, pc, 폰, PC게임, PC값들, 팜주소: env.PLATFORM_APPIUM_URL, 묶음 };
 }
 
 export type 폰확인됨 = Exclude<ReturnType<typeof 폰확인>, number>;
 
 /** 2단계 — 팜 · 계정 · 묶음 계획을 읽고, 이번에 돌 일과 더 잡을 디바이스 수를 어림한다. 아직 아무것도 잡지 않는다 */
 export async function 폰계획(c: 폰확인됨, 부르기: typeof fetch) {
-  const { 갈래, 폴더, 트리, env, 결과폴더, 머리, 기록, 도구, 대상, 셈, 주소, pc, 폰, PC값들, 팜주소, 묶음 } = c;
+  const { 갈래, 폴더, 트리, env, 결과폴더, 머리, 기록, 도구, 대상, 옛, 셈, 주소, pc, 폰, PC값들, 팜주소, 묶음 } = c;
   // 덤 디바이스도 AI 가 hold 로 잡은 디바이스처럼 VISION 에 요청한 사람과 테스트 작성을 보인다 (러너 §5.2 "요청한 사람 · 용도")
   const 팜: 팜 = { 부르기, 주소: 팜주소.replace(/\/wd\/hub\/?$/, ''), 토큰: env.PLATFORM_APPIUM_TOKEN, 표시: 표시본문(env.PLATFORM_APPIUM_REQUESTED_BY, env.PLATFORM_APPIUM_PURPOSE) };
   const 앱 = 폰앱링크(env);
@@ -120,6 +120,9 @@ export async function 폰계획(c: 폰확인됨, 부르기: typeof fetch) {
   const 혼자맵 = new Map(Object.keys(대상).map((f) => [f, 혼자도나(파일글(트리, f))]));
   const 앞기록 = 폰기록(결과폴더, 갈래);
   const 앞판들 = 앞기록.판들;
+  // 이전 내용으로 복원한 파일은 그 내용일 때 실행한 기록으로 판정해 도중에 다시 실행하지 않는다. 최종 확인 · Fail 누적 · 차수는 지금처럼 고친 때로 본다 (작성-운영.md "이전 내용으로 복원하면 그 내용일 때 결과를 쓴다" · 작성 하네스 개선 8번)
+  const 복원 = 옛판으로(대상, 앞판들, 옛).쓴;
+  if (복원.length > 0) console.log(`${머리} 이전 내용으로 복원한 ${갈래} 파일 ${복원.length}개는 그 내용일 때 실행한 기록으로 판정한다. 최종 확인은 그대로 실행한다: ${복원.slice(0, 10).join(' · ')}${복원.length > 10 ? ` · 외 ${복원.length - 10}개` : ''}`);
   // 앞 부름 끝에 끊긴 프로시저는 이번에 그것만 폰마다 하나씩 혼자 돈다. 혼자 돌고도 끊긴 것은 다시 안 돌린다 (작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기」)
   const 프로시저인가 = (f: string) => 셈.목록(f) !== null;
   const 끊긴 = 끊긴프로시저들(대상, 앞판들, 앞기록.끊김, 프로시저인가);
@@ -145,7 +148,8 @@ export async function 폰계획(c: 폰확인됨, 부르기: typeof fetch) {
     const 성질 = (파일: string) => ({ 혼자: 혼자맵.get(파일)!, 멀티: 멀티맵.get(파일)! });
     // 빨간 케이스는 Fail 이유가 다시 볼 이유일 때만 다른 디바이스 · 계정으로 다시 본다 (작성-기획서.md "빨간 케이스는 이유에 따라 한 번 다시 본다")
     const 명령 = 갈래 === '게임' ? 준비명령꼴(파일글(트리, `../docs/cases/${가이드접두사(판들, 폴더)}.guide.md`)) : null;
-    const 전체중간 = 폰판정들(대상, 판들, 있는폰들, 판정계정들, PC값들, 셈.목록, (f) => 보류번호들(트리, f), 다시볼판(갈래, 명령)).flatMap(([파일, p]): 일[] =>
+    const 그때 = 옛판으로(대상, 판들, 옛);
+    const 전체중간 = 폰판정들(그때.대상, 그때.판들, 있는폰들, 판정계정들, PC값들, 셈.목록, (f) => 보류번호들(트리, f), 다시볼판(갈래, 명령)).flatMap(([파일, p]): 일[] =>
       끊긴.못끝냄.has(파일) || 멈춤.has(파일) || 못돌림.has(파일) ? [] : p.상태 === '안돎' ? [{ 파일, 계정: null, 뺄폰: null, ...성질(파일) }] : p.상태 === '다시' ? [{ 파일, 계정: p.계정, 뺄폰: p.뺄폰, ...(p.쓸폰 === undefined ? {} : { 쓸폰: p.쓸폰 }), ...성질(파일) }] : [],
     );
     const 차수 = 차수판단하기(판들, 전체중간.map((j) => j.파일));
@@ -175,7 +179,8 @@ export async function 폰계획(c: 폰확인됨, 부르기: typeof fetch) {
   // 최종 확인은 묶음마다 첫 바퀴에서 마지막으로 돈 디바이스를 비켜 간다 (작성 §3.6 "검증" 3). 디바이스를 고른 작성만 — 안 고른 작성은 지금처럼 잡은 디바이스로 끝내 바퀴마다 디바이스를 더 잡지 않는다
   const 끝기록머리 = `${끝머리(기록)}-`;
   const 처음폰 = (f: string): string | null => {
-    const 판 = 늦은판((앞판들.get(f) ?? []).filter((p) => !p.기록.startsWith(끝기록머리) && p.시작 >= (대상[f] ?? 0)));
+    const 그때 = 그때로(대상[f] ?? 0, 옛[f] ?? [], 앞판들.get(f));
+    const 판 = 늦은판(그때.판들.filter((p) => !p.기록.startsWith(끝기록머리) && p.시작 >= 그때.수정));
     return 판 === undefined ? null : 기록자리(판.기록).폰;
   };
   const 미리일 = 일고르기(앞판들, 다시볼폰들([...(주폰 === null ? [] : [주폰]), ...빈폰들]));

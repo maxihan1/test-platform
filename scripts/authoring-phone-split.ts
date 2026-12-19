@@ -6,6 +6,7 @@ import { join } from 'node:path';
 
 import { 기본역할, 출처 } from '@platform/kit/accounts';
 
+import type { 구간 } from './authoring-file-times.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import { 동시계정번호, 일회용역할 } from './authoring-roles.js';
 
@@ -114,6 +115,38 @@ export const 한판들 = (판들: readonly 돌린판[] | undefined, 수정: numb
     const 빨강 = p.상태들.includes('unexpected');
     return { ...기록자리(p.기록), ...기록종류(p.기록), 빨강, 시작: p.시작, 오류: p.오류, ...(빨강 && 다시볼 !== undefined ? { 다시볼: 다시볼(p) } : {}) };
   });
+
+/**
+ * 이전 내용으로 복원한 파일을 판정할 고친 때와 판들. 지금과 같은 내용이던 구간(`옛` · authoring-file-times `내용기록`)에 돈 판이 있으면 그 판들과 지금 내용으로 돈 판을 같이 본다.
+ * 고친 때는 판이 있는 구간 가운데 가장 앞 구간의 시작이고, 그 뒤 다른 내용일 때 돈 판은 뺀다. 그 앞 판은 그대로 둔다(가운데부터 실행해 건너뛴 케이스의 앞 판정).
+ * 그때 Fail 을 지금 다른 디바이스로 다시 본 판도 같은 내용이라 같이 판정해 디바이스 차이를 가린다 (작성 하네스 개선 8번 · 작성-운영.md "이전 내용으로 복원하면 그 내용일 때 결과를 쓴다")
+ */
+export function 그때로(수정: number, 옛: readonly 구간[], 판들: readonly 돌린판[] = []): { 수정: number; 판들: readonly 돌린판[] } {
+  const 안 = (t: number) => 옛.some(([s, e]) => t >= s && t < e);
+  const 처음 = Math.min(...판들.map((p) => p.시작).filter(안));
+  if (!(처음 < 수정)) return { 수정, 판들 };
+  const 첫 = 옛.find(([s, e]) => 처음 >= s && 처음 < e)![0];
+  return { 수정: 첫, 판들: 판들.filter((p) => !(p.시작 >= 첫 && p.시작 < 수정) || 안(p.시작)) };
+}
+
+/** 판정에만 쓰는 대상 · 판들. 파일마다 `그때로` 를 적용한다. `쓴` 은 그 내용일 때 판으로 판정하는 파일이다. 받은 대상 · 판들은 그대로 둔다 */
+export function 옛판으로(
+  대상: Readonly<Record<string, number>>,
+  판들: ReadonlyMap<string, 돌린판[]>,
+  옛: Readonly<Record<string, readonly 구간[]>>,
+): { 대상: Record<string, number>; 판들: Map<string, 돌린판[]>; 쓴: string[] } {
+  const 새대상 = { ...대상 };
+  const 새판들 = new Map(판들);
+  const 쓴: string[] = [];
+  for (const [f, 수정] of Object.entries(대상)) {
+    const 그때 = 그때로(수정, 옛[f] ?? [], 판들.get(f));
+    if (그때.수정 >= 수정) continue;
+    새대상[f] = 그때.수정;
+    새판들.set(f, [...그때.판들]);
+    쓴.push(f);
+  }
+  return { 대상: 새대상, 판들: 새판들, 쓴: 쓴.sort() };
+}
 
 export type 판정 =
   | { 상태: '안돎' }
