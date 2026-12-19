@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { 게임화면글, 글찾기, 빈값인가, 앱화면글, 찾을글, 화면글말 } from './authoring-screen-text.js';
+import { 게임화면글, 글찾기, 빈값인가, 앱화면글, 웹화면글, 찾을글, 화면글말 } from './authoring-screen-text.js';
 
 describe('앱화면글 · 게임화면글', () => {
   it('앱은 요소의 글 · 설명 · 안내 글을 풀어서 읽고 빈 글과 비밀번호 입력칸은 뺀다', () => {
@@ -23,6 +23,26 @@ describe('앱화면글 · 게임화면글', () => {
     // 큰따옴표가 풀리지 않은 줄(글꼴 표시 안의 따옴표)은 글자 줄이 아니다
     expect(게임화면글(목록)).toEqual([{ 글: '구매', 경로: '/Canvas/Shop/Buy' }, { 글: '"전투" 망치', 경로: '/Canvas/Shop/Desc' }]);
     expect(게임화면글('/Canvas/Name "녹슨 단검 <font-weight=\\"600\\">+1"')).toEqual([{ 글: '녹슨 단검 +1', 경로: '/Canvas/Name' }]);
+  });
+});
+
+describe('웹화면글', () => {
+  it('웹은 접근성 트리 줄의 이름(따옴표 안)과 글(콜론 뒤)을 읽고 주소 줄은 뺀다', () => {
+    const 구조 = [
+      '- banner:',
+      '  - link "Mastodon":',
+      '    - /url: /home',
+      '- main:',
+      '  - heading "프로필 \\"설정\\"" [level=1]',
+      '  - textbox "표시 이름": Alice',
+      '  - textbox "검색":',
+      '    - /placeholder: 검색어를 입력하세요',
+      '  - text: "Note: 저장했습니다"',
+      "  - 'button \"닫기: 알림\"'",
+      '  - paragraph: 계정 정보를  변경했습니다',
+      '  - img',
+    ].join('\n');
+    expect(웹화면글(구조).map((x) => x.글)).toEqual(['Mastodon', '프로필 "설정"', '표시 이름', 'Alice', '검색', '검색어를 입력하세요', 'Note: 저장했습니다', '닫기: 알림', '계정 정보를 변경했습니다']);
   });
 });
 
@@ -68,6 +88,12 @@ describe('화면글말 — Fail 줄 밑에 붙는 화면 글', () => {
     expect(화면글말('앱', 참거짓('"알림 끄기" 문구가 노출된다'), 사진(), 'A-1')).toBe('화면 글 2건에 "알림 끄기" 없음');
     // 프로시저가 아닌 파일은 화면 파일 이름에 tcId 가 없다
     expect(화면글말('앱', 참거짓('"새 게시물" 문구가 노출된다'), 사진(), null)).toBeNull();
+  });
+
+  it('웹은 사진 옆 web-screen.txt 에서 찾는다. 웹은 프로시저가 없어 케이스 이름 없는 파일 하나다', () => {
+    writeFileSync(join(폴더, 'web-screen.txt'), '- heading "프로필 설정" [level=1]\n- alert: 저장했습니다');
+    expect(화면글말('웹', { statement: '"저장했습니다" 알림이 보인다', expected: true, actual: false }, 사진(), null)).toBe('화면 글 2건에 "저장했습니다" 있음');
+    expect(화면글말('웹', { statement: '"알림 끄기" 버튼이 보인다', expected: true, actual: false }, 사진(), null)).toBe('화면 글 2건에 "알림 끄기" 없음');
   });
 
   it('다른 값을 읽은 확인은 기대 글이 다른 자리에 있을 때만 적는다', () => {

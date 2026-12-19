@@ -1,4 +1,4 @@
-// Fail 한 케이스의 화면 파일(앱은 Fail 한 순간의 화면 구조, 게임은 케이스가 끝난 때의 오브젝트 목록)에서 확인 문장의 글을 찾아 Fail 줄 밑에 붙일 말을 만든다 (도메인/작성-에이전트 §3.6 "Fail 기록")
+// Fail 한 케이스의 화면 파일(앱은 Fail 한 순간의 화면 구조, 웹은 Fail 한 순간의 접근성 트리, 게임은 케이스가 끝난 때의 오브젝트 목록)에서 확인 문장의 글을 찾아 Fail 줄 밑에 붙일 말을 만든다 (도메인/작성-에이전트 §3.6 "Fail 기록")
 // 참 · 거짓만 남긴 확인 문장은 "기대 true · 화면 false" 라 무엇이 떠 있었는지 몰라 수정 없이 다시 실행했다(MDA 12-08 · 09 Fail 1,027번 중 458번). 보여 주기만 하고 판정에는 쓰지 않는다
 
 import { existsSync, readFileSync } from 'node:fs';
@@ -8,6 +8,7 @@ import { GAME_TREE_FILE, 케이스오브젝트목록파일 } from '@platform/kit
 
 import { APP_SCREEN_FILE, 케이스화면구조파일 } from '../packages/kit/src/runtime/appEvidence.js';
 import { 낱말이차례로있다 } from '../packages/kit/src/runtime/verify.js';
+import { WEB_SCREEN_FILE } from '../packages/kit/src/runtime/webEvidence.js';
 import { 닮음 } from './authoring-app-judge.js';
 import { type 확인글, 값꼬리 } from './authoring-fail-step.js';
 
@@ -36,6 +37,34 @@ export const 게임화면글 = (목록: string): 화면글[] =>
     const m = /^(\/.*?) ("(?:[^"\\]|\\.)*")(?: 잠김)?$/.exec(줄);
     const 글 = m === null ? '' : 한줄((JSON.parse(m[2]!) as string).replace(/<[^<>]*>/g, ''));
     return 글 === '' ? [] : [{ 글, 경로: m![1]! }];
+  });
+
+// 따옴표 안 글. JSON 으로 못 푸는 escape(YAML 의 \x0b 같은 것)는 뒤 글자만 남긴다
+const 따옴표풀기 = (안: string): string => {
+  try {
+    return JSON.parse(`"${안}"`) as string;
+  } catch {
+    return 안.replace(/\\(.)/g, '$1');
+  }
+};
+
+/**
+ * 웹 접근성 트리(Playwright ariaSnapshot) 줄의 이름(따옴표 안)과 글(콜론 뒤). 안내 글(`/placeholder`)은 넣고 주소(`/url`) 같은 다른 속성 줄은 뺀다.
+ * 이름에 `: ` 같은 YAML 기호가 있으면 Playwright 가 줄 앞부분을 작은따옴표로 싼다
+ */
+export const 웹화면글 = (구조: string): 화면글[] =>
+  구조.split('\n').flatMap((줄) => {
+    const 몸 = /^\s*- (.+)$/.exec(줄)?.[1];
+    if (몸 === undefined) return [];
+    const 싼 = /^'((?:[^']|'')*)'(.*)$/.exec(몸);
+    const 앞 = 싼 === null ? 몸 : 싼[1]!.replace(/''/g, "'");
+    const 머리 = /^(?:[a-z]+|\/placeholder)(?: "((?:[^"\\]|\\.)*)")?(?: \[[^\]]*\])*/.exec(앞);
+    if (머리 === null) return [];
+    const 값 = /^: (.+)$/.exec(싼 === null ? 앞.slice(머리[0].length) : 싼[2]!)?.[1];
+    return [머리[1] === undefined ? '' : 따옴표풀기(머리[1]), 값 === undefined ? '' : /^".*"$/.test(값) ? 따옴표풀기(값.slice(1, -1)) : 값]
+      .map(한줄)
+      .filter((글) => 글 !== '')
+      .map((글) => ({ 글 }));
   });
 
 const 뼈 = (글: string): string => 글.replace(/[\s\p{P}]/gu, '');
@@ -71,27 +100,28 @@ const 짧게 = (글: string): string => (글.length > 80 ? `${글.slice(0, 80)}�
 const 파일이름 = {
   앱: (tcId: string | null) => (tcId === null ? APP_SCREEN_FILE : 케이스화면구조파일(tcId)),
   게임: (tcId: string | null) => (tcId === null ? GAME_TREE_FILE : 케이스오브젝트목록파일(tcId)),
+  웹: () => WEB_SCREEN_FILE,
 };
 
 /**
- * Fail 사진 옆 화면 파일(앱 화면 구조 · 게임 오브젝트 목록)의 글 전체. 파일이 없으면 null.
+ * Fail 사진 옆 화면 파일(앱 화면 구조 · 웹 접근성 트리 · 게임 오브젝트 목록)의 글 전체. 파일이 없으면 null.
  * 기획서와 다름 이어받기(authoring-diff-carry)는 에이전트(root)가 읽어서 링크를 따라가지 않는 `읽기` 를 넘긴다
  */
 export function 사진옆화면글(
-  갈래: '앱' | '게임',
+  갈래: '앱' | '게임' | '웹',
   사진: string,
   tcId: string | null,
   읽기: (파일: string) => string | null = (파일) => (existsSync(파일) ? readFileSync(파일, 'utf8') : null),
 ): 화면글[] | null {
   const 글 = 읽기(join(dirname(사진), 파일이름[갈래](tcId)));
-  return 글 === null ? null : (갈래 === '앱' ? 앱화면글 : 게임화면글)(글);
+  return 글 === null ? null : { 앱: 앱화면글, 게임: 게임화면글, 웹: 웹화면글 }[갈래](글);
 }
 
 /**
  * Fail 한 확인 문장의 글이 그 순간 화면에 있었나. 화면 파일은 단계 사진과 같은 폴더에 있다(kit 이 남긴다).
  * 다른 값을 읽은 확인은 기대 글이 화면의 다른 자리에 있을 때만 알린다 — 읽는 자리가 틀린 것일 수 있다. 화면 파일이나 볼 글이 없으면 null
  */
-export function 화면글말(갈래: '앱' | '게임', 확인: 확인글 | undefined, 사진: string, tcId: string | null): string | null {
+export function 화면글말(갈래: '앱' | '게임' | '웹', 확인: 확인글 | undefined, 사진: string, tcId: string | null): string | null {
   const 찾을 = 확인 === undefined ? null : 찾을글(확인);
   const 화면 = 확인 === undefined || 찾을 === null ? null : 사진옆화면글(갈래, 사진, tcId);
   if (확인 === undefined || 찾을 === null || 화면 === null) return null;
