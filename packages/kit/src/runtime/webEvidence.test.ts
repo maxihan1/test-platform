@@ -11,9 +11,9 @@ vi.mock('./artifacts.js', () => ({ 로컬실행폴더: () => 폴더.값 }));
 
 const { WEB_SCREEN_FILE, 웹화면글을한번 } = await import('./webEvidence.js');
 
-const 화면 = (글: () => Promise<string>, 주소 = 'https://mastodon.test/settings') => {
+const 화면 = (글: () => Promise<string>, 주소 = 'https://mastodon.test/settings', 비밀번호들: string[] = []) => {
   const 읽기 = vi.fn(글);
-  const page = { isClosed: () => false, url: () => 주소, locator: () => ({ ariaSnapshot: 읽기 }) } as unknown as Page;
+  const page = { isClosed: () => false, url: () => 주소, locator: (선택자: string) => (선택자 === 'body' ? { ariaSnapshot: 읽기 } : { evaluateAll: async () => 비밀번호들 }) } as unknown as Page;
   return { page, 읽기 };
 };
 
@@ -22,6 +22,12 @@ beforeEach(async () => {
 });
 
 describe('웹화면글을한번', () => {
+  it('비밀번호 칸 값과 이름에 password 가 든 칸의 값은 절차 기록처럼 가린 뒤 남긴다. 접근성 트리는 비밀번호 칸 값도 싣는다', async () => {
+    const { page } = 화면(async () => '- textbox "비밀번호": hunter2\n- textbox "Password": s3cret\n- textbox "이메일": qa@mastodon.test', undefined, ['hunter2', '']);
+    await 웹화면글을한번(page)();
+    expect(await readFile(join(폴더.값!, WEB_SCREEN_FILE), 'utf8')).toBe('- textbox "비밀번호": ********\n- textbox "Password": "********"\n- textbox "이메일": qa@mastodon.test');
+  });
+
   it('작성 중 실행이면 처음 부를 때 접근성 트리를 그대로 남기고, 같은 테스트에서 다시 불러도 덮지 않는다', async () => {
     const 글들 = ['- heading "프로필 설정" [level=1]\n- alert: 저장했습니다', '- heading "홈" [level=1]'];
     const { page, 읽기 } = 화면(async () => 글들.shift()!);
@@ -42,7 +48,7 @@ describe('웹화면글을한번', () => {
     폴더.값 = await mkdtemp(join(tmpdir(), 'web-evidence-'));
     let 주소 = 'about:blank';
     const 읽기 = vi.fn(async () => '- main: 글');
-    const page = { isClosed: () => false, url: () => 주소, locator: () => ({ ariaSnapshot: 읽기 }) } as unknown as Page;
+    const page = { isClosed: () => false, url: () => 주소, locator: (선택자: string) => (선택자 === 'body' ? { ariaSnapshot: 읽기 } : { evaluateAll: async () => [] }) } as unknown as Page;
     const 남기기 = 웹화면글을한번(page);
     await 남기기();
     expect(await readdir(폴더.값)).toEqual([]);
