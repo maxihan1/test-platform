@@ -113,6 +113,15 @@
 .decide-result-rows dd {
   margin: 0;
 }
+/* 휴대폰에서는 이름 칸이 설명을 네 줄로 접는다. 이름 아래에 설명을 쌓는다 */
+@media (max-width: 620px) {
+  .decide-result-rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .decide-result-rows dd:not(:last-child) {
+    margin-bottom: 6px;
+  }
+}
 .decide-result-sw {
   flex: none;
   width: 10px;
