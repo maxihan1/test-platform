@@ -79,6 +79,8 @@ export function 작성글검사(기준목록: string | undefined, 보류: readon
       const 본것 = typeof 항목.observed === 'object' && 항목.observed !== null ? (항목.observed as Record<string, unknown>) : {};
       짚기(`prd.json ${번호} observed.text`, 글자(본것.text), '케이스');
       짚기(`prd.json ${번호} observed.proposal`, 글자(본것.proposal), '케이스');
+      // 확인 필요 이유는 요구사항 문장이 아니라 사람에게 묻는 플랫폼 글이라 §1 이다(명세 작성-기획서 "확인 필요 이유")
+      짚기(`prd.json ${번호} checkReason`, 글자(항목.checkReason), '화면');
     }
     for (const 빼기 of 배열(prd?.notRequirements)) 짚기(`prd.json notRequirements ${글자(빼기.ref) ?? ''}`, 글자(빼기.reason), '화면');
     const 차이 = 읽은JSON(join(자료, 'out', 'diffs.json'));

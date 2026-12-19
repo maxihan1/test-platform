@@ -33,6 +33,26 @@ describe('옮긴것읽기', () => {
     expect('items' in r && r.버림).toEqual(['0.observed']);
   });
 
+  it('확인 필요 이유 칸만 틀려도 그 칸만 버린다. 같은 항목의 맞는 현재 동작은 남는다', () => {
+    const 본것 = { text: '혼자 던전에서 레벨 1 탱커가 받은 피해 6', proposal: '혼자면 피해가 6 이다', where: 'EXPLORE', build: null, count: 1 };
+    const r = 옮긴것읽기(
+      {
+        items: [
+          { ...항목('혼자면 피해가 줄어든다', ['REQ-MEM-003']), status: 'NEEDS_CHECK', observed: 본것, checkReason: '  ' },
+          { ...항목('파티면 피해가 그대로다', ['REQ-MEM-004']), status: 'NEEDS_CHECK', observed: { ...본것, count: 0 }, checkReason: '가'.repeat(1001) },
+          { ...항목('보스는 한 번만 나온다', ['REQ-MEM-005']), status: 'NEEDS_CHECK', checkReason: '기획서에 다시 나오는 조건이 없어요' },
+        ],
+      },
+      'MKT',
+    );
+    expect('items' in r && r.items.map((i) => [i.text, i.observed, i.checkReason])).toEqual([
+      ['혼자면 피해가 줄어든다', 본것, undefined],
+      ['파티면 피해가 그대로다', undefined, undefined],
+      ['보스는 한 번만 나온다', undefined, '기획서에 다시 나오는 조건이 없어요'],
+    ]);
+    expect('items' in r && r.버림).toEqual(['0.checkReason', '1.observed', '1.checkReason']);
+  });
+
   it('근거가 화면뿐인 항목은 확정으로 적어도 확인 필요가 된다', () => {
     const r = 옮긴것읽기(
       {
