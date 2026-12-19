@@ -84,3 +84,9 @@ export function 기획서변경읽기(결과: unknown): string[] {
 
 /** 한 실행에서 맡는 조작 실패 수 상한 — 넘으면 빌드나 폰이 깨진 것으로 보고 안 세운다(2026-11-20 GAME-F5-12 시작 질문 — RUN 21154 284건에서 5건) */
 export const 맡을상한 = 10;
+
+/** 고침 작성이 PR 없이 실패 · 중단으로 끝난 줄의 까닭. 업로드 거절은 중단과 나눠 적는다 (도메인/BTS "자동 수정 표시" · 2026-12-19 AHI-F2-08) */
+export function 작성끝글(status: 'FAILED' | 'STOPPED', 중단이유: string | null): string {
+  if (status === 'FAILED') return '테스트 수정 작성이 실패했어요';
+  return 중단이유 === 'REJECTED' ? '테스트 수정 작성의 업로드가 거절됐어요' : '테스트 수정 작성이 중단됐어요';
+}

@@ -40,7 +40,7 @@ export interface 판정자동수정 {
 export type 결정항목 = 머리 &
   (
     | { kind: 'APPLY'; rootId: number; runId: number; summary: 목록요약; prUrl: string | null; requestedByName: string; finishedAt: string | null }
-    | { kind: 'FIX'; rootId: number; summary: 목록요약; why: 'APPLY_FAILED' | 'HELD' | 'CONFLICT'; count: number; waiting: number[] }
+    | { kind: 'FIX'; rootId: number; summary: 목록요약; why: 'APPLY_FAILED' | 'HELD' | 'CONFLICT' | 'STOPPED' | 'FAILED'; stopReason: string | null; count: number; waiting: number[] }
     | { kind: 'FAIL'; runId: number; tcId: string; reqs: { reqId: string; text: string }[]; verify: string | null; reason: string | null; finishedAt: string | null; autoFix?: 판정자동수정 | null }
     // 게임 시나리오의 설명 안 되는 줄 — BUG 이슈 등록 · EDIT PRD 수정(덮는 요구 하나의 문장을 고친다 · 도메인/게임 §3.10 결정 24 의 5)
     | { kind: 'NOTE'; runId: number; tcId: string; name: string; reqs: { reqId: string; text: string }[]; notes: { statement: string; actual: unknown }[]; finishedAt: string | null }

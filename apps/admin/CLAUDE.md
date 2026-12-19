@@ -152,6 +152,7 @@
   - `XRH` (`reporting/recheckCompare-db.test.ts`)
   - `XWD` (`authoring/openRoots.test.ts`)
   - `XWX` (`authoring/decisions.test.ts`)
+  - `XWR` (`authoring/decisionStopped.test.ts`)
   - `XWB` (`authoring/listSummary.test.ts`)
   - `XMW` · `XMWA` (`scenario/phoneChrome.test.ts`)
   - `XAE` · `XAEW` (`scenario/appRun.test.ts`)

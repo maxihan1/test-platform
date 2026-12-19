@@ -86,6 +86,66 @@
   border-radius: 6px;
   font-size: 13px;
 }
+/* 승인 카드의 결과 막대. 판정 색은 판정에만 쓰고, 칸 사이 틈 2px · 모서리 2px 다 (DESIGN.md 원칙 1 · "작은 표시") */
+.decide-result {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.decide-result-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+.decide-result-bar i {
+  min-width: 2px;
+  border-radius: 2px;
+}
+.decide-result-rows {
+  margin: 0;
+}
+.decide-result-rows dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+.decide-result-rows dd {
+  margin: 0;
+}
+/* 휴대폰에서는 이름 칸이 설명을 네 줄로 접는다. 이름 아래에 설명을 쌓는다 */
+@media (max-width: 620px) {
+  .decide-result-rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .decide-result-rows dd:not(:last-child) {
+    margin-bottom: 6px;
+  }
+}
+.decide-result-sw {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.decide-result .pass {
+  background: var(--pass);
+}
+.decide-result .fail {
+  background: var(--fail);
+}
+.decide-result .diff {
+  background: repeating-linear-gradient(135deg, var(--fail) 0 2px, var(--fail-soft) 2px 4px);
+}
+.decide-result .next {
+  background: var(--na);
+}
+.decide-result .input {
+  background: repeating-linear-gradient(135deg, var(--na) 0 2px, var(--na-soft) 2px 4px);
+}
+.decide-result .out {
+  background: var(--line-2);
+}
 .decide-source .decide-clip {
   display: -webkit-box;
   -webkit-line-clamp: 2;

@@ -3,6 +3,7 @@
 
 import { 사슬식 } from './chainSql.js';
 import { 보류모름 } from './held.js';
+import { 남은Fail고침인가 } from './heldFixShared.js';
 import { 남은손들 } from './listTodo.js';
 import { 반영할일 } from './applyTodo.js';
 import { db } from './store.js';
@@ -15,7 +16,9 @@ import type { 결정항목 } from './decisionItems.js';
 export interface 손남은뿌리 {
   rootId: number;
   runId: number;
-  할일: 'WAITING' | 'FAILED';
+  // FAILED 는 반영 실패, STOPPED · AUTHOR_FAILED 는 반영 전에 중단 · 실패로 종료된 작성이다
+  할일: 'WAITING' | 'FAILED' | 'STOPPED' | 'AUTHOR_FAILED';
+  stopReason: string | null;
   prUrl: string | null;
   requestedByName: string;
   finishedAt: string | null;
@@ -26,22 +29,23 @@ export interface 손남은뿌리 {
 
 /**
  * 사람 손이 남은 뿌리 — 최신 실행(실패한 반영 포함)이 끝난 작성 · 고치기이거나 실패한 반영. 셈은 목록 todo 와 같은 함수다(listTodo.ts).
- * 폐기한 뿌리는 안 싣는다
+ * 반영 전에 중단 · 실패로 종료된 작성도 싣는다(2026-12-19 AHI-F2-08). 폐기한 뿌리는 안 싣는다
  */
 export async function 손남은뿌리들(서비스: number): Promise<손남은뿌리[]> {
   const r = await (await db()).query<{
-    root_id: string; id: string; kind: string; status: string; params: unknown; pr_url: string | null; finished_at: Date | null; root_by: string; result: unknown;
+    root_id: string; id: string; kind: string; status: string; stop_reason: string | null; params: unknown; pr_url: string | null; finished_at: Date | null;
+    root_by: string; root_params: unknown; result: unknown;
   }>(
     // PRD 초안은 「PRD 초안」 카드가 따로 싣는다(BTS-F5-04) — 끝난 초안이 반영 대기로 잡히지 않게 뺀다
     `WITH RECURSIVE ${사슬식("service_id = $1 AND source_id IS NULL AND discarded_at IS NULL AND kind NOT IN ('PRD_DRAFT', 'BUGFIX')")}
-     SELECT DISTINCT ON (사슬.root_id) 사슬.root_id, a.id, a.kind, a.status, a.params, a.pr_url, a.finished_at, a.result,
-            (SELECT r.requested_by_name FROM authoring_request r WHERE r.id = 사슬.root_id) AS root_by
-       FROM 사슬 JOIN authoring_request a ON a.id = 사슬.id
+     SELECT DISTINCT ON (사슬.root_id) 사슬.root_id, a.id, a.kind, a.status, a.stop_reason, a.params, a.pr_url, a.finished_at, a.result,
+            뿌리.requested_by_name AS root_by, 뿌리.params AS root_params
+       FROM 사슬 JOIN authoring_request a ON a.id = 사슬.id JOIN authoring_request 뿌리 ON 뿌리.id = 사슬.root_id
       ORDER BY 사슬.root_id, a.id DESC`,
     [서비스],
   );
   const 남은 = r.rows.flatMap((x) => {
-    const 할일 = 반영할일(x);
+    const 할일 = 반영할일(x) ?? 작성끝(x);
     return 할일 === null ? [] : [{ ...x, 할일 }];
   });
   const 손 = await 남은손들(남은.map((x) => Number(x.root_id)));
@@ -51,6 +55,7 @@ export async function 손남은뿌리들(서비스: number): Promise<손남은�
       rootId: Number(x.root_id),
       runId: Number(x.id),
       할일: x.할일,
+      stopReason: x.stop_reason,
       prUrl: x.pr_url,
       requestedByName: x.root_by,
       finishedAt: x.finished_at?.toISOString() ?? null,
@@ -59,6 +64,16 @@ export async function 손남은뿌리들(서비스: number): Promise<손남은�
       conflictsOpen: 셈.conflictsOpen,
     };
   });
+}
+
+/**
+ * 반영 전에 중단 · 실패로 종료된 작성. fun QA 는 [Fun QA] 화면이, Issue Bunker 묶음 · 게임 자동 수정은 Issue Bunker 댓글과 케이스의 자동 수정 기록이 알린다.
+ * 그 뿌리는 사람이 삭제하기 전까지 남아 여기 실으면 계속 쌓인다. 사람이 [남은 Fail 수정]으로 세운 작성은 알릴 곳이 따로 없어 싣는다 (도메인/작성-통로-결정 FIX)
+ */
+function 작성끝(x: { kind: string; status: string; root_params: unknown }): 'STOPPED' | 'AUTHOR_FAILED' | null {
+  const 뿌리 = (x.root_params ?? {}) as { funQa?: unknown; testFix?: unknown };
+  if (x.kind === 'MERGE' || 뿌리.funQa === true || (뿌리.testFix !== undefined && !남은Fail고침인가(x.root_params))) return null;
+  return x.status === 'STOPPED' ? 'STOPPED' : x.status === 'FAILED' ? 'AUTHOR_FAILED' : null;
 }
 
 /** 대기 중인 결정 진행 요청과 그 after — 「뒤에서 #M 이 기다립니다」 */

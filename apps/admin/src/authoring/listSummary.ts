@@ -6,15 +6,15 @@ import { 게임고침인가 } from '../bts/gameFixShared.js';
 import { API서비스인가 } from './apiDoc.js';
 import { 행케이스 } from './cases.js';
 import { 사슬식 } from './chainSql.js';
-import { 행커버리지 } from './coverage.js';
 import { 행의고칠것, 행의삭제케이스 } from './edit.js';
-import { 보류들 } from './held.js';
+import type { 보류입력 } from './held.js';
 import { 행의다시쓰기 } from './rewrite.js';
 import { 결정수, 밖화면뿌리 } from './params.js';
 import { 주소틀 } from '../../../../scripts/authoring-crawl-rules.js';
 import { 기준판 } from '../prd/store.js';
 import { 반영안됨, 화면번호들, 화면칸들 } from '../prd/rules.js';
 import { db } from './store.js';
+import { 결과, type 요약결과 } from './summaryResult.js';
 
 export type 요약종류 = 'PRD' | 'API_DOC' | 'UNCOVERED' | 'SCREEN_ONLY' | 'CONTINUE' | 'PRD_APPLY' | 'API_APPLY' | 'DECISION' | 'EDIT' | 'TEST_FIX';
 
@@ -32,16 +32,7 @@ export interface 목록요약 {
     // 케이스 고치기의 고친 것 — 모두 기대값이면 EXPECTED, 모두 지우기면 DELETE, 기획서대로 다시 쓰기면 REWRITE, 섞였거나 고치기가 아니면 null
     fix: 'EXPECTED' | 'DELETE' | 'REWRITE' | null;
   };
-  result: {
-    casesMade: number | null;
-    casesFixed: number | null;
-    reqsCovered: number | null;
-    reqsTotal: number | null;
-    held: number | null;
-    stoppedAt: string | null;
-    // 작성 실행이 집힌 때부터 끝날 때까지 초. 반영(MERGE)은 빼고 잰다 — 목록 「소요 시간」 칸 (2026-11-10 사용자 시안)
-    tookSec: number | null;
-  } | null;
+  result: 요약결과 | null;
   from: {
     by: 'PERSON' | 'AUTO' | 'PRD' | 'CASES' | 'DECISION';
     after: number | null;
@@ -63,9 +54,11 @@ interface 줄 {
   status: string | null;
   stage: string | null;
   result: unknown;
+  held_input: 보류입력 | null;
   prd_version: number | null;
   started_at: Date | null;
-  finished_at: Date | null;
+  took_sec: number | null;
+  runs: number;
   asset_n: string;
   assets: { name: string; figma: boolean }[];
 }
@@ -112,26 +105,9 @@ function 시작한곳(x: 줄, kind: 요약종류): 목록요약['from'] {
   return { by, after, decisions: 결정, assets: x.assets, assetsMore: Math.max(0, Number(x.asset_n) - 자료수) };
 }
 
-function 결과(x: 줄, kind: 요약종류, 고칠것: unknown[] | null): 목록요약['result'] {
-  if (x.status !== 'DONE' && x.status !== 'FAILED' && x.status !== 'STOPPED') return null;
-  const 케이스 = 행케이스(x.result);
-  const 셈 = 행커버리지(x.result);
-  const 원장 = 셈 === null || 'none' in 셈 ? null : 셈;
-  const 고침 = kind === 'EDIT' ? (x.status === 'DONE' ? (고칠것?.length ?? 0) : null) : (케이스?.filter((c) => c.change === 'CHANGED').length ?? null);
-  return {
-    casesMade: kind === 'EDIT' ? null : (케이스?.filter((c) => c.change === 'NEW').length ?? null),
-    casesFixed: 고침,
-    reqsCovered: 원장?.cased ?? null,
-    reqsTotal: 원장?.total ?? null,
-    held: x.status === 'DONE' ? 보류들(x.result).length : null,
-    // 단계 글이 없으면 집힌 뒤면 첫 칸(「준비」), 집히기 전이면 빈 글이다 — 화면이 단계 글을 칸 이름으로, 빈 글을 「시작 전에 멈춤」으로 옮긴다
-    stoppedAt: x.status === 'DONE' ? null : (x.stage ?? (x.started_at === null ? '' : '준비')),
-    tookSec: x.started_at === null || x.finished_at === null ? null : Math.round((x.finished_at.getTime() - x.started_at.getTime()) / 1000),
-  };
-}
-
 /**
  * 뿌리마다 summary. 재료는 뿌리 행(종류 · params · 자료)과 **머지를 뺀 최신 작성 실행**(셈 · 만든 케이스 · 읽은 버전 · 단계)이다.
+ * 소요 시간과 실행 수만 사슬의 작성 실행 전체로 집계한다. 이어하기 · 다시 작성으로 이어서 한 시간이 최신 실행 하나에 가려졌다 (2026-12-19 AHI-F2-08)
  * 기능 묶음 · 화면 이름은 그 실행이 만든 케이스에 달린 요구에서 센다 — 셈(coverage)에는 덮은 요구 번호 목록이 없다(2026-10-26 WEB-F6-06 시작 질문)
  */
 export async function 목록요약들(서비스: number, 뿌리들: number[]): Promise<Map<number, 목록요약>> {
@@ -141,18 +117,24 @@ export async function 목록요약들(서비스: number, 뿌리들: number[]): P
     pool.query<줄>(
       `WITH RECURSIVE ${사슬식('id = ANY($1::bigint[])')},
        작성 AS (
-         SELECT DISTINCT ON (사슬.root_id) 사슬.root_id, a.status, a.stage, a.result, a.prd_version, a.started_at, a.finished_at
+         SELECT DISTINCT ON (사슬.root_id) 사슬.root_id, a.status, a.stage, a.result, a.held_input, a.prd_version, a.started_at
            FROM 사슬 JOIN authoring_request a ON a.id = 사슬.id
           WHERE a.kind <> 'MERGE'
           ORDER BY 사슬.root_id, a.id DESC
+       ),
+       시간 AS (
+         SELECT 사슬.root_id, round(sum(extract(epoch FROM a.finished_at - a.started_at)))::int AS took_sec, count(a.started_at)::int AS runs
+           FROM 사슬 JOIN authoring_request a ON a.id = 사슬.id
+          WHERE a.kind <> 'MERGE'
+          GROUP BY 사슬.root_id
        )
        SELECT r.id AS root_id, r.kind AS root_kind, r.params AS root_params, r.continue_from, r.compare,
-              작성.status, 작성.stage, 작성.result, 작성.prd_version, 작성.started_at, 작성.finished_at,
+              작성.status, 작성.stage, 작성.result, 작성.held_input, 작성.prd_version, 작성.started_at, 시간.took_sec, COALESCE(시간.runs, 0) AS runs,
               (SELECT count(*) FROM authoring_asset s WHERE s.request_id = r.id AND s.role = 'INPUT') AS asset_n,
               (SELECT COALESCE(json_agg(json_build_object('name', y.name, 'figma', y.kind = 'FIGMA') ORDER BY y.position), '[]'::json)
                  FROM (SELECT name, kind, position FROM authoring_asset s
                         WHERE s.request_id = r.id AND s.role = 'INPUT' ORDER BY position LIMIT ${자료수}) y) AS assets
-         FROM authoring_request r LEFT JOIN 작성 ON 작성.root_id = r.id
+         FROM authoring_request r LEFT JOIN 작성 ON 작성.root_id = r.id LEFT JOIN 시간 ON 시간.root_id = r.id
         WHERE r.id = ANY($1::bigint[])`,
       [뿌리들],
     ),
@@ -231,7 +213,7 @@ export async function 목록요약들(서비스: number, 뿌리들: number[]): P
         tcMore: Math.max(0, tcIds.length - 보일수),
         fix: 행의다시쓰기(x.root_params) !== null ? 'REWRITE' : 고칠것 === null || 고칠것.length === 0 ? null : 지우기수 === 고칠것.length ? 'DELETE' : 지우기수 === 0 ? 'EXPECTED' : null,
       },
-      result: 결과(x, kind, 고칠것),
+      result: 결과(x, kind === 'EDIT', 고칠것, kind === 'TEST_FIX'),
       from: 시작한곳(x, kind),
     });
   }

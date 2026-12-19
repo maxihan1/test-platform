@@ -115,7 +115,10 @@ describe.skipIf(연결 === undefined)('작성 목록 summary', () => {
     expect(요약.kind).toBe('PRD');
     expect(요약.what.features).toEqual(['회원가입', '홈', '공통']);
     expect(요약.what.featuresMore).toBe(1);
-    expect(요약.result).toEqual({ casesMade: 2, casesFixed: 1, reqsCovered: 6, reqsTotal: 7, held: 1, stoppedAt: null, tookSec: 4320 });
+    expect(요약.result).toEqual({
+      casesMade: 2, casesFixed: 1, reqsCovered: 6, reqsTotal: 7, held: 1, stoppedAt: null, tookSec: 4320, runs: 1,
+      pass: null, fail: null, specDiffers: 0, heldFail: 0, heldOut: 0, reqsPassed: null, reqsMissing: 1,
+    });
     expect(요약.from.by).toBe('PERSON');
     expect(요약.from.assets).toEqual([
       { name: '기획서.docx', figma: false },
@@ -131,6 +134,28 @@ describe.skipIf(연결 === undefined)('작성 목록 summary', () => {
     const 다시 = (await 목록요약들(서비스, [뿌리])).get(뿌리)!;
     expect(다시.result).toBeNull();
     expect(다시.what.features).toEqual([]);
+  });
+
+  it('소요 시간은 사슬의 작성 실행을 더하고 반영과 집히기 전 중단은 빼며 승인 카드 숫자는 최신 실행 결과와 보류 입력으로 센다', async () => {
+    const { pool } = await import('../db/index.js');
+    const 뿌리 = await 행({ status: 'STOPPED', startedAt: '2026-10-26T01:00:00Z', finishedAt: '2026-10-26T02:00:00Z' });
+    await 행({ kind: 'RERUN', sourceId: 뿌리, status: 'STOPPED', startedAt: '2026-10-26T03:00:00Z', finishedAt: '2026-10-26T03:30:00Z' });
+    await 행({ kind: 'RERUN', sourceId: 뿌리, status: 'STOPPED', startedAt: null });
+    const 끝 = await 행({
+      kind: 'RERUN', sourceId: 뿌리, status: 'DONE', startedAt: '2026-10-26T04:00:00Z', finishedAt: '2026-10-26T04:10:00Z',
+      result: {
+        cases: [케이스(1, 'NEW', [1, 2]), 케이스(2, 'NEW', [3]), 케이스(3, 'NEW', [4])],
+        held: [보류],
+        specDiffers: [{ tcId: 'XWB-FN-003', statement: '검증 실패: 안내 문구가 다르다' }],
+        trials: { cases: { 'XWB-FN-001': { runs: 3, pass: 3, fail: 0, blocked: 0, skipped: 0, last: 'pass' }, 'XWB-FN-003': { runs: 3, pass: 0, fail: 3, blocked: 0, skipped: 0, last: 'mismatch' } } },
+        coverage: { total: 5, cased: 4, held: 0, excluded: {}, missing: ['XWB-REQ-005'], later: [] },
+      },
+    });
+    await pool.query('UPDATE authoring_request SET held_input = $2 WHERE id = $1', [끝, JSON.stringify({ 'XWB-FN-002': { removed: true, by: 'xwb', at: '2026-10-26T04:20:00Z' } })]);
+    await 행({ kind: 'MERGE', sourceId: 끝, status: 'DONE', startedAt: '2026-10-26T05:00:00Z', finishedAt: '2026-10-26T06:00:00Z' });
+
+    const 요약 = (await 목록요약들(서비스, [뿌리])).get(뿌리)!;
+    expect(요약.result).toMatchObject({ tookSec: 6000, runs: 3, held: 1, pass: 1, fail: 1, specDiffers: 1, heldFail: 0, heldOut: 1, reqsPassed: 2, reqsMissing: 1 });
   });
 
   it('반영 요청 — 시작하기 직전 기준 버전과 견준 바뀐 요구 수 · 멈춘 단계 · 화면이 맞음 번호는 따로', async () => {
@@ -153,7 +178,10 @@ describe.skipIf(연결 === undefined)('작성 목록 summary', () => {
     expect(표.get(반영)!.kind).toBe('PRD_APPLY');
     expect(표.get(반영)!.what.reqs).toBe(3);
     expect(표.get(반영)!.from.by).toBe('PRD');
-    expect(표.get(반영)!.result).toEqual({ casesMade: null, casesFixed: null, reqsCovered: null, reqsTotal: null, held: null, stoppedAt: '케이스를 만드는 중', tookSec: null });
+    expect(표.get(반영)!.result).toEqual({
+      casesMade: null, casesFixed: null, reqsCovered: null, reqsTotal: null, held: null, stoppedAt: '케이스를 만드는 중', tookSec: null, runs: 1,
+      pass: null, fail: null, specDiffers: null, heldFail: null, heldOut: null, reqsPassed: null, reqsMissing: null,
+    });
 
     expect(표.get(결정)!.kind).toBe('DECISION');
     expect(표.get(결정)!.what).toMatchObject({ reqs: 2, screenRight: 1 });
@@ -224,7 +252,7 @@ describe.skipIf(연결 === undefined)('작성 목록 summary', () => {
     expect(표.get(섞임)!.result).toMatchObject({ casesFixed: null, stoppedAt: '케이스를 고치는 중' });
   });
 
-  it('Issue Bunker 테스트 수정 — 결정이 같이 있어도 TEST_FIX 이고 번호는 중복 없이 셋과 나머지 · 시작한 곳은 결정', async () => {
+  it('Issue Bunker 테스트 수정 — 결정이 같이 있어도 TEST_FIX 이고 번호는 중복 없이 셋과 나머지 · 시작한 곳은 결정 · 이미 목록에 있는 케이스라 승인 카드 숫자는 없다', async () => {
     const 수정 = await 행({
       status: 'DONE',
       params: {
@@ -232,11 +260,13 @@ describe.skipIf(연결 === undefined)('작성 목록 summary', () => {
         decision: { after: [], count: 1 },
         testFix: { issueKey: 'DM-1', cases: ['001', '001', '002', '003', '004'].map((n) => ({ runId: 1, tcId: `XWB-FN-${n}`, env: 'qa' })), note: '' },
       },
+      result: { cases: [케이스(1, 'CHANGED', [1])], trials: { cases: { 'XWB-FN-001': { runs: 1, pass: 1, fail: 0, blocked: 0, skipped: 0, last: 'pass' } } } },
     });
     const 표 = await 목록요약들(서비스, [수정]);
     expect(표.get(수정)!.kind).toBe('TEST_FIX');
     expect(표.get(수정)!.what).toMatchObject({ tcIds: ['XWB-FN-001', 'XWB-FN-002', 'XWB-FN-003'], tcMore: 1 });
     expect(표.get(수정)!.from.by).toBe('DECISION');
+    expect(표.get(수정)!.result).toMatchObject({ casesFixed: 1, pass: null, fail: null, specDiffers: null, heldFail: null, heldOut: null, reqsPassed: null });
   });
 
   it('케이스 고치기의 대상 기능 — 지도 ① 로 요구사항을 찾아 최신 버전의 기능 · 지도에 없는 케이스는 세지 않는다', async () => {

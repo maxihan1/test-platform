@@ -148,6 +148,7 @@ export const 작성말: Record<string, string> = {
   '자료 업로드가 완료되지 않았습니다': 'File upload did not finish',
   시간: 'Time',
   '{시간} 걸림 (시작 {시작})': 'took {시간} (started {시작})',
+  '작업 {시간} (실행 {수}번)': 'worked {시간} ({수} runs)',
   '{지난} 지남 / 한도 {한도}': '{지난} elapsed / limit {한도}',
   '{지난} 지남': '{지난} elapsed',
   '평소보다 {넘은} 더 걸리고 있습니다': 'Taking {넘은} longer than usual',
