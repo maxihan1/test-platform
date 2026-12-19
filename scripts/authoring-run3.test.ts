@@ -173,7 +173,7 @@ describe('빨강줄들', () => {
     expect(빨강줄들({ A: 수정, B: 수정, C: 수정 }, (f, 기기) => 표[`${f}|${기기}`], ['desktop', 'mobile'], '/트리')).toEqual(['- A (PC 1/3): 기대: 15,000원']);
   });
 
-  it('웹은 Fail 줄 밑에 사진과 화면 글, API 는 그 단계의 요청과 응답 한 줄을 들여 붙인다', () => {
+  it('웹은 Fail 줄 밑에 사진과 화면 글(요청을 보낸 단계면 요청 줄을 앞에), API 는 그 단계의 요청과 응답 한 줄을 들여 붙인다', () => {
     const 트리 = mkdtempSync(join(tmpdir(), 'red-lines-'));
     const 사진 = join(트리, 'artifacts', '2.png');
     mkdirSync(join(트리, 'artifacts'));
@@ -182,10 +182,12 @@ describe('빨강줄들', () => {
     const 표: Record<string, 돌린판[]> = {
       W: [판({ 상태들: ['unexpected'], 오류: '검증 실패: "저장했습니다" 알림이 보인다', 재료: { 확인, 사진 } })],
       P: [판({ 상태들: ['unexpected'], 오류: '검증 실패: 응답 코드가 200 이다', 재료: { 요청: 'POST /api/v1/b · 인증 없음 → 403 {"error":"forbidden"}' } })],
+      R: [판({ 상태들: ['unexpected'], 오류: '검증 실패: "저장했습니다" 알림이 보인다', 재료: { 확인, 사진, 요청: 'PATCH /api/v1/c · 인증 있음 → 500' } })],
     };
-    expect(빨강줄들({ W: 수정, P: 수정 }, (f) => 표[f], ['desktop'], 트리)).toEqual([
+    expect(빨강줄들({ W: 수정, P: 수정, R: 수정 }, (f) => 표[f], ['desktop'], 트리)).toEqual([
       '- W (PC 1/1): 검증 실패: "저장했습니다" 알림이 보인다\n  사진 artifacts/2.png · 화면 글 2건에 "저장했습니다" 있음',
       '- P (PC 1/1): 검증 실패: 응답 코드가 200 이다\n  POST /api/v1/b · 인증 없음 → 403 {"error":"forbidden"}',
+      '- R (PC 1/1): 검증 실패: "저장했습니다" 알림이 보인다\n  PATCH /api/v1/c · 인증 있음 → 500 · 사진 artifacts/2.png · 화면 글 2건에 "저장했습니다" 있음',
     ]);
   });
 });

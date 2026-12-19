@@ -124,7 +124,7 @@ export function 이유말(갈래: 갈래, f: Fail판, tcId: string | null, 트�
   return `  ${[Fail이유(갈래, f, 명령), 앞문장, 사진 === undefined ? null : `사진 ${relative(트리, 사진)}`, 화면].filter((x) => x !== null).join(' · ')}`;
 }
 
-/** 웹 · API Fail 줄 밑에 붙이는 말. 이유 표는 앱 · 게임만이라 웹은 단계 사진과 화면 글, API 는 그 단계의 요청과 응답 한 줄이다. 붙일 것이 없으면 null */
+/** 웹 · API Fail 줄 밑에 붙이는 말. 이유 표는 앱 · 게임만이라 웹은 단계 사진과 화면 글, API 는 그 단계의 요청과 응답 한 줄이다. 웹도 그 단계가 요청을 보냈으면 요청 줄이 앞에 붙는다. 붙일 것이 없으면 null */
 export function 웹API밑줄(재료: Fail재료 | undefined, 트리: string): string | null {
   const { 확인, 사진, 요청 } = 재료 ?? {};
   const 들 = [요청 ?? null, 사진 === undefined ? null : `사진 ${relative(트리, 사진)}`, 사진 === undefined ? null : 화면글말('웹', 확인, 사진, null)].filter((x) => x !== null);
