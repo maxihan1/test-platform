@@ -65,6 +65,7 @@ export const 펀QA말: Record<string, string> = {
   '{인원}명도 실패한 맵': 'Maps failed even with {인원} players',
   '실패한 맵 중 가장 작은 요구 전력 (Required Power)': 'Lowest Required Power among failed maps', // words-ok
   '인원별 최선 작전으로 클리어하는 데 필요한 요구 전력(Required Power, 설치물 발사 속도가 지금의 몇 배여야 하는지)입니다. 1× 선 아래면 현재 전력으로 클리어합니다. 배경 띠는 게임이 표시한 난이도입니다': 'Required Power to clear with the best plan at each player count: how many times faster the placed units must fire than now. Below the 1× line the current power clears. The background bands are the difficulty the game shows', // words-ok
+  '인원별 최선 작전으로 클리어하는 데 필요한 요구 전력(Required Power, 캐릭터 공격 · 스킬 · 아이템 재사용 속도가 지금의 몇 배여야 하는지)입니다. 1× 선 아래면 현재 전력으로 클리어합니다. 배경 띠는 게임이 표시한 난이도입니다': 'Required Power to clear with the best plan at each player count: how many times faster character attacks, skills and item cooldowns must be than now. Below the 1× line the current power clears. The background bands are the difficulty the game shows', // words-ok
   '인원별 클리어 매트릭스 (Clear Matrix)': 'Clear Matrix',
   '칸마다 그 인원에서 가장 좋은 조합의 결과입니다. 진한 칸은 클리어(숫자는 예상 클리어율), 옅은 칸은 몇 웨이브까지 버텼는지입니다': 'Each cell is the result of the best combination at that player count. Dark cells cleared (the number is the expected clear rate), light cells show how many waves held',
   '예상 클리어율 {율}%': 'Expected clear rate {율}%',
@@ -84,6 +85,10 @@ export const 펀QA말: Record<string, string> = {
   '최선 작전에서 웨이브가 완료될 때 남은 거점 체력입니다(최대 {최대}). 0 으로 떨어진 점이 실패한 웨이브입니다': 'Base HP left when each wave ends in the best plan (max {최대}). The point that drops to 0 is the failed wave',
   '웨이브별 남은 거점 체력': 'Base HP left per wave',
   '{웨이브}웨이브 · 거점 HP {체력}': 'Wave {웨이브} · Base HP {체력}',
+  '웨이브별 팀 HP (Team HP per Wave)': 'Team HP per Wave',
+  '최선 작전에서 웨이브가 완료될 때 남은 팀 체력입니다(최대 {최대}). 0 으로 떨어진 점이 실패한 웨이브입니다': 'Team HP left when each wave ends in the best plan (max {최대}). The point that drops to 0 is the failed wave',
+  '웨이브별 남은 팀 체력': 'Team HP left per wave',
+  '{웨이브}웨이브 · 팀 HP {체력}': 'Wave {웨이브} · Team HP {체력}',
   '최적 배치 (Optimal Placement)': 'Optimal Placement',
   '이 인원의 최선 팀이 심은 자리입니다. 회색 선은 적이 오는 길, 짙은 원은 거점, 점 크기는 키운 레벨, 색은 심은 캐릭터입니다': 'Where the best team at this player count placed units. Grey lines are enemy paths, the dark circle is the base, dot size is the level, colour is the character',
   '길과 거점 위에 설치물 배치': 'Placed units on the paths and base',
@@ -122,11 +127,15 @@ export const 펀QA말: Record<string, string> = {
   '클리어 · {넘김}/{웨이브} 웨이브 · 마지막 거점 HP {체력}': 'Cleared · {넘김}/{웨이브} waves · final Base HP {체력}',
   '클리어하지 못함 · {넘김}/{웨이브} 웨이브까지 버팀': 'Not cleared · held {넘김}/{웨이브} waves',
   '클리어 · {넘김}/{웨이브} 웨이브 · 마지막 거점 HP {체력} · {시간}': 'Cleared · {넘김}/{웨이브} waves · final Base HP {체력} · {시간}',
+  '클리어 · {넘김}/{웨이브} 웨이브 · 마지막 팀 HP {체력}': 'Cleared · {넘김}/{웨이브} waves · final Team HP {체력}',
+  '클리어 · {넘김}/{웨이브} 웨이브 · 마지막 팀 HP {체력} · {시간}': 'Cleared · {넘김}/{웨이브} waves · final Team HP {체력} · {시간}',
   '{넘김}/{웨이브} 웨이브까지 버티고 실패했습니다 · {시간}': 'Failed after holding {넘김}/{웨이브} waves · {시간}',
   '{초}초': '{초}s',
   '{분}분 {초}초': '{분}m {초}s',
   '{이름} · {웨이브}웨이브 · 거점 HP {체력}': '{이름} · wave {웨이브} · Base HP {체력}',
   '웨이브별 거점 HP, 시뮬 예측과 실제 플레이': 'Base HP per wave, simulated and actual',
+  '{이름} · {웨이브}웨이브 · 팀 HP {체력}': '{이름} · wave {웨이브} · Team HP {체력}',
+  '웨이브별 팀 HP, 시뮬 예측과 실제 플레이': 'Team HP per wave, simulated and actual',
   // [리포트] 목록 · 상세 (2026-12-09 사용자)
   '측정으로 이동': 'Go to Measure',
   '리포트 목록': 'Report list',
@@ -176,6 +185,7 @@ export const 펀QA말: Record<string, string> = {
   '아직 측정 기록이 없습니다': 'No measurements yet',
   // [실제 플레이] 탭
   '칸(맵 × 인원)마다 최선 작전을 Windows PC 에서 한 번 플레이합니다. 시뮬레이션이 클리어하지 못한 칸은 실패할 때까지 플레이해 버틴 웨이브를 비교합니다. 2P 이상은 가상 패드로 캐릭터마다 조작합니다. 실선은 시뮬 예측, 점선은 실제 플레이의 웨이브별 거점 HP 입니다': 'Each cell (map × players) is played once on a Windows PC with the best plan. Cells the simulation did not clear are played until they fail, to compare the waves survived. 2P and up drive each character with a virtual gamepad. The solid line is the simulated Base HP per wave and the dashed line is the actual play',
+  '칸(맵 × 인원)마다 최선 작전을 Windows PC 에서 한 번 플레이합니다. 시뮬레이션이 클리어하지 못한 칸은 실패할 때까지 플레이해 버틴 웨이브를 비교합니다. 2P 이상은 가상 패드로 캐릭터마다 조작합니다. 실선은 시뮬 예측, 점선은 실제 플레이의 웨이브별 팀 HP 입니다': 'Each cell (map × players) is played once on a Windows PC with the best plan. Cells the simulation did not clear are played until they fail, to compare the waves survived. 2P and up drive each character with a virtual gamepad. The solid line is the simulated Team HP per wave and the dashed line is the actual play',
   '{인원}P 미플레이 맵 {수}곳 실제 플레이': 'Play {수} unplayed {인원}P maps',
   'Windows PC 를 할당해 빌드를 설치하고 최선 작전대로 게임을 플레이합니다 · 한 번에 최대 {분}분': 'Assigns a Windows PC, installs the build and plays with the best plan · up to {분} min at a time',
   '저장된 최선 작전이 없어 여기서 실제 플레이를 시작할 수 없습니다. 실제 플레이는 Windows PC 게임에서 최선 작전을 저장한 측정만 할 수 있습니다': 'No best plan is saved, so actual play cannot start here. Only measurements of Windows PC games that saved best plans can be played',

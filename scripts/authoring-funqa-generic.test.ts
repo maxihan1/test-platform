@@ -4,8 +4,10 @@ import { join } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
+import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
 import { 엔진걸림 } from './authoring-funqa-check.js';
 import { type 설계, 입력걸림, 파일없는맵 } from './authoring-funqa-design.js';
+import { 리포트만들기 } from './authoring-funqa-report.js';
 import { 캐릭터작전만들기, 맵시뮬, 탐색기, 틀만들기 } from './authoring-funqa-sim.js';
 import { 맵, 설계본, 자료만들기, 자료지우기 } from './authoring-funqa.fixture.js';
 import { 심기지도파일 } from './authoring-game-nav-file.js';
@@ -95,5 +97,15 @@ describe('설치물 없는 게임', () => {
     expect(칸.팀들[0]!.이김).toBe(false);
     expect(칸.팀들[0]!.배수).toBeGreaterThan(1);
     expect(칸.식물).toEqual([]);
+  });
+  it('리포트는 HP 를 팀 HP 로 부르고 배수 단위를 캐릭터 공격 · 스킬 · 아이템 재사용 속도로 적는다. 설치물 있는 게임은 거점 HP · 설치물 발사 속도 그대로다 (2026-12-20 사용자)', () => {
+    const 느린 = 보스설계({ 캐릭터들: [{ 이름: '가', 걷기속도: 2, 공격: { 사거리: 1, 공격력: 10, 간격: 30 }, 근거: ['stage:캐릭터'] }] });
+    const 보스 = 리포트만들기([맵시뮬(보스자료(), 느린, 맵, [1])], 느린, [], 'TST');
+    expect('리포트' in 리포트검사(보스, 'TST')).toBe(true);
+    expect(보스.items.map((x) => x.name)).toContain('웨이브별 팀 HP (Team HP per Wave)');
+    expect(보스.items.find((x) => x.name.startsWith('요구 전력'))!.unit).toContain('캐릭터 공격 · 스킬 · 아이템 재사용 속도 배수'); // words-ok
+    const 디펜스 = 리포트만들기([맵시뮬(자료만들기(), 설계본(), 맵, [1])], 설계본(), [], 'TST');
+    expect(디펜스.items.map((x) => x.name)).toContain('웨이브별 거점 HP (Base HP per Wave)');
+    expect(디펜스.items.find((x) => x.name.startsWith('요구 전력'))!.unit).toContain('설치물 발사 속도 배수'); // words-ok
   });
 });

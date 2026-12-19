@@ -1,4 +1,4 @@
-// fun QA 시뮬 화면의 칸 하나(맵 · 인원)에 딸린 구획. 팀 구성 티어 · 웨이브별 거점 HP · 웨이브별 패배 비율 · 최적 배치 · 역할 분담 · 로드아웃 순위 (결정 47 · 48)
+// fun QA 시뮬 화면의 칸 하나(맵 · 인원)에 딸린 구획. 팀 구성 티어 · 웨이브별 거점 HP(설치물이 없는 게임은 팀 HP) · 웨이브별 패배 비율 · 최적 배치 · 역할 분담 · 로드아웃 순위 (결정 47 · 48)
 
 import { useState } from 'react';
 
@@ -55,18 +55,35 @@ export function 팀티어({ 칸 }: { 칸: 시뮬칸 }) {
   );
 }
 
-export function 웨이브HP({ 칸, baseHp }: { 칸: 시뮬칸; baseHp: number }) {
+// 설치물이 없는 게임(보스전처럼 캐릭터가 쓰러지면 지는 게임)은 지킬 거점이 없어 팀 HP 로 부른다(2026-12-20 사용자 · WORDS fun QA 표)
+const HP말 = {
+  거점: {
+    이름: '웨이브별 거점 HP (Base HP per Wave)',
+    설명: '최선 작전에서 웨이브가 완료될 때 남은 거점 체력입니다(최대 {최대}). 0 으로 떨어진 점이 실패한 웨이브입니다',
+    그림: '웨이브별 남은 거점 체력',
+    점: '{웨이브}웨이브 · 거점 HP {체력}',
+  },
+  팀: {
+    이름: '웨이브별 팀 HP (Team HP per Wave)',
+    설명: '최선 작전에서 웨이브가 완료될 때 남은 팀 체력입니다(최대 {최대}). 0 으로 떨어진 점이 실패한 웨이브입니다',
+    그림: '웨이브별 남은 팀 체력',
+    점: '{웨이브}웨이브 · 팀 HP {체력}',
+  },
+};
+
+export function 웨이브HP({ 칸, baseHp, 팀HP }: { 칸: 시뮬칸; baseHp: number; 팀HP: boolean }) {
   const t = use말();
+  const 말 = 팀HP ? HP말.팀 : HP말.거점;
   const [W, H, L, R, T, B] = [400, 200, 36, 12, 12, 28];
   const n = 칸.hp.length;
   const x = (i: number): number => L + (n > 1 ? (i / (n - 1)) * (W - L - R) : 0);
   const y = (v: number): number => T + (1 - Math.max(0, Math.min(baseHp, v)) / baseHp) * (H - T - B);
-  const 이름 = t('웨이브별 거점 HP (Base HP per Wave)');
+  const 이름 = t(말.이름);
   return (
     <section className="fqs-card" aria-label={이름}>
       <h3>{이름}</h3>
-      <p className="fqs-sub">{t('최선 작전에서 웨이브가 완료될 때 남은 거점 체력입니다(최대 {최대}). 0 으로 떨어진 점이 실패한 웨이브입니다', { 최대: baseHp })}</p>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={t('웨이브별 남은 거점 체력')} fill="currentColor" className="fqs-svg">
+      <p className="fqs-sub">{t(말.설명, { 최대: baseHp })}</p>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={t(말.그림)} fill="currentColor" className="fqs-svg">
         {[0, baseHp / 2, baseHp].map((v) => (
           <g key={v}>
             <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="currentColor" strokeOpacity="0.12" />
@@ -79,7 +96,7 @@ export function 웨이브HP({ 칸, baseHp }: { 칸: 시뮬칸; baseHp: number })
         <path d={칸.hp.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ')} fill="none" stroke={색(0)} strokeWidth="2" />
         {칸.hp.map((v, i) => (
           <circle key={i} cx={x(i)} cy={y(v)} r={v <= 0 ? 5 : 3.5} fill={v <= 0 ? 'var(--panel)' : 색(0)} stroke={색(0)} strokeWidth="2">
-            <title>{t('{웨이브}웨이브 · 거점 HP {체력}', { 웨이브: i + 1, 체력: v })}</title>
+            <title>{t(말.점, { 웨이브: i + 1, 체력: v })}</title>
           </circle>
         ))}
       </svg>
