@@ -1,11 +1,11 @@
-// 도우미 인수인계 검사. 목록을 안 보고 도우미를 손보면 막고, draft 가 남으면 막고, 가이드가 비면 막고, 이름이 겹친 신규 도우미는 짚는다
+// 도우미 인수인계 검사. 목록을 안 보고 도우미를 손보면 막고, draft 가 남으면 막고, 가이드가 비면 막고, 이름이 겹치거나 본문이 같은 신규 도우미는 짚는다
 import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { 가이드경로, 가이드빠짐, 가이드읽기, 겹친이름, 남은draft, 목록안봄, 목록표시, 목록표시남기기 } from './authoring-check-helpers.js';
+import { 가이드경로, 가이드빠짐, 가이드읽기, 겹친이름, 남은draft, 닮은도우미, 목록안봄, 목록표시, 목록표시남기기 } from './authoring-check-helpers.js';
 
 const 자리들: string[] = [];
 const 임시 = () => {
@@ -66,6 +66,63 @@ describe('겹친이름', () => {
     const 새파일 = { 경로: 'tests/cat/helpers/draft-a.helper.ts', 글: 'export const 맵들어가기 = async () => {};\nexport const 셋째맵들어가기 = async () => {};' };
     expect(겹친이름([새파일], [새파일], new Map())).toEqual([expect.stringContaining('신규 도우미 셋째맵들어가기')]);
     expect(겹친이름([새파일], [새파일], null)).toEqual([]);
+  });
+});
+
+describe('닮은도우미', () => {
+  const 탭몸 = [
+    '(driver: AppDriver, 최대 = 6): Promise<void> {',
+    '  const 탭 = new 하단탭(driver);',
+    '  for (let 번 = 0; 번 < 최대; 번 += 1) {',
+    "    if (번 === 0 ? await 보이나(driver, 탭.주소('홈')) : await 탭.보이나('홈', 1_500)) return;",
+    '    if ((await driver.getCurrentPackage()) === 꾸러미) await driver.back();',
+    '    else await driver.activateApp(꾸러미);',
+    '  }',
+    "  if (!(await 탭.보이나('홈', 5_000))) throw new Error('하단 탭이 안 보인다');",
+    '}',
+  ].join('\n');
+  const 다른몸 = [
+    '(driver: AppDriver): Promise<string[]> {',
+    '  const 프로필 = new 프로필화면(driver);',
+    '  if (!(await 프로필.떴나(10_000))) return [];',
+    "  const 배지들 = await driver.$$('id=badge');",
+    '  const 글자들: string[] = [];',
+    '  for (const 배지 of 배지들) 글자들.push(await 배지.getText());',
+    "  return 글자들.filter((x) => x !== '');",
+    '}',
+  ].join('\n');
+  const 짧은몸 = '(driver: AppDriver): Promise<void> {\n  await driver.back();\n}';
+  const 있던 = { 경로: 'tests/mda/helpers/profile.helper.ts', 글: `export async function 탭화면으로${탭몸}\n` };
+  const 뒤 = '과 100% 같다. 같은 일이면 있는 것을 쓰고, 글자 · 숫자만 다르면 있는 것을 인자로 넓혀 쓴다';
+
+  it('신규 도우미 본문이 있는 도우미와 80% 이상 같으면 짝 이름 · 위치 · 비율을 짚고, 글자 · 숫자만 달라도 같은 본문으로 본다', () => {
+    const 알림몸 = 탭몸.replaceAll("'홈'", "'알림'").replace('1_500', '2_000');
+    const 바뀐 = { 경로: 'tests/mda/helpers/timeline.helper.ts', 글: `export async function 홈으로() {}\nexport async function 탭줄로돌아가기${탭몸}\nexport async function 알림탭으로${알림몸}\n` };
+    const 기준 = new Map([[바뀐.경로, 'export async function 홈으로() {}\n']]);
+    expect(닮은도우미([바뀐], [있던, 바뀐, 케이스], 기준)).toEqual([
+      `tests/mda/helpers/timeline.helper.ts:2 신규 도우미 탭줄로돌아가기 의 본문이 탭화면으로(tests/mda/helpers/profile.helper.ts:1)${뒤}`,
+      `tests/mda/helpers/timeline.helper.ts:11 신규 도우미 알림탭으로 의 본문이 탭화면으로(tests/mda/helpers/profile.helper.ts:1)${뒤}`,
+    ]);
+  });
+
+  it('내보내지 않은 함수를 다른 도우미 파일에 그대로 옮겨도 짚는다', () => {
+    const 있던속 = { 경로: 'tests/mda/helpers/mastodon-api.helper.ts', 글: `async function 부르기${탭몸}\n` };
+    const 새파일 = { 경로: 'tests/mda/helpers/prep-api.helper.ts', 글: `async function 부르기${탭몸}\n` };
+    expect(닮은도우미([새파일], [있던속, 새파일], new Map())).toEqual([`tests/mda/helpers/prep-api.helper.ts:1 신규 도우미 부르기 의 본문이 부르기(tests/mda/helpers/mastodon-api.helper.ts:1)${뒤}`]);
+  });
+
+  it('본문이 다르거나 토큰이 40개 미만인 함수, 기준에 있던 함수는 안 짚는다', () => {
+    const 있던짧은 = { 경로: 'tests/mda/helpers/nav.helper.ts', 글: `export async function 뒤로${짧은몸}\n` };
+    const 바뀐 = { 경로: 'tests/mda/helpers/timeline.helper.ts', 글: `export async function 탭줄로돌아가기${탭몸}\nexport async function 배지글자들${다른몸}\nexport async function 뒤로가기${짧은몸}\n` };
+    const 기준 = new Map([[바뀐.경로, `export async function 탭줄로돌아가기${탭몸}\n`]]);
+    expect(닮은도우미([바뀐], [있던, 있던짧은, 바뀐], 기준)).toEqual([]);
+  });
+
+  it('둘 다 신규면 뒤에 나온 함수에서 한 번만 짚고, 기준 글을 못 읽으면 안 본다', () => {
+    const 화살표 = 탭몸.replace('): Promise<void> {', '): Promise<void> => {');
+    const 새파일 = { 경로: 'tests/mda/helpers/tab.helper.ts', 글: `export const 탭으로 = async ${화살표};\nexport async function 탭줄로${탭몸}\n` };
+    expect(닮은도우미([새파일], [새파일], new Map())).toEqual([`tests/mda/helpers/tab.helper.ts:10 신규 도우미 탭줄로 의 본문이 탭으로(tests/mda/helpers/tab.helper.ts:1)${뒤}`]);
+    expect(닮은도우미([새파일], [새파일], null)).toEqual([]);
   });
 });
 
