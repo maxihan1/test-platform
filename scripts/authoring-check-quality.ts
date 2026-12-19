@@ -9,7 +9,7 @@ import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 게임자료환경 } from './authoring-check-game.js';
 import { 웹자료환경 } from './authoring-check-web-prep.js';
 import { API자료환경 } from './authoring-check-api-prep.js';
-import { 가이드경로, 가이드빠짐, 겹친이름, 남은draft, 목록안봄 } from './authoring-check-helpers.js';
+import { 가이드경로, 가이드빠짐, 겹친이름, 남은draft, 닮은도우미, 목록안봄 } from './authoring-check-helpers.js';
 import { type 파일글, 구조검사 } from './authoring-check-proc.js';
 import { 박은것, 키목록새자리, 품질경고, 환경계정아이디들 } from './authoring-check-smell.js';
 import { type 서비스종류, 종류냄새 } from './authoring-check-smell-kind.js';
@@ -86,7 +86,7 @@ export function 품질검사들(트리: string, 폴더: string, 바뀐: string[]
   if (구조.양쪽읽음.length > 0) 결과들.push({ 이름: '양쪽 다 읽은 값', ok: true, 경고: true, 줄들: 구조.양쪽읽음, 머리: 못좁힘 });
 
   const 종류 = 서비스종류읽기(env);
-  const 경고줄 = [...품질경고(바뀐글들, 폴더글들, 기준, 종류 === '게임', 키목록막음), ...종류냄새(종류, 바뀐글들, 폴더글들), ...겹친이름(바뀐글들, 폴더글들, 기준)];
+  const 경고줄 = [...품질경고(바뀐글들, 폴더글들, 기준, 종류 === '게임', 키목록막음), ...종류냄새(종류, 바뀐글들, 폴더글들), ...겹친이름(바뀐글들, 폴더글들, 기준), ...닮은도우미(바뀐글들, 폴더글들, 기준)];
   if (경고줄.length > 0) 결과들.push({ 이름: '품질 경고', ok: true, 경고: true, 줄들: 경고줄, 머리: [못좁힘, 읽은기준 instanceof Map ? undefined : `기준 글을 못 읽어 오류 삼키기 · 누르기 반복은 지금 수 전체를 센다 — ${읽은기준.까닭}`].filter((x) => x !== undefined).join(' · ') || undefined });
   return 결과들;
 }
