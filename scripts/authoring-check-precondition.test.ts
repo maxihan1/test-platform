@@ -137,6 +137,17 @@ describe('전제 확인 짝', () => {
     expect(검사(옛('로그인 상태', "await verify('값', await 나(), 'a'); await verify('로그인 상태', await 나(), 'a', { blocker: true });")).map((x) => x.tcIds)).toEqual([['X-FN-009']]);
   });
 
+  it('API 케이스(apiDoc)의 인증 조건 칸은 짝을 안 본다. 계정 · 자원 상태가 섞인 칸과 apiDoc 없는 케이스는 그대로 본다 (AHI-F2-06)', () => {
+    const 케이스 = (전제: string[], 덧: string) =>
+      `import { defineCase, test, verify } from '@platform/kit';\n${선언('가', 'X-FN-010', 전제, 덧)}\ntest(가, async ({ request }) => {\n  await test.step('부른다', async () => { await verify('값', 1, 1); });\n});\n`;
+    const 짚은칸 = (글: string) => 검사(글).map((x) => /전제 "([^"]+)"/.exec(x.줄)?.[1]);
+    const 인증 = ['토큰 없음', '일반 회원 토큰 보유', '어드민 키 보유', '고정 운영 키 설정 상태', '요청에 토큰이 없다', '대상 서버 줄에 고정 운영 키가 있다', '두 번째 사용자 토큰이 있다', '잘못된 토큰 보유', '비로그인 상태'];
+    expect(짚은칸(케이스(인증, ' apiDoc: 1,'))).toEqual([]);
+    const 상태 = ['홈이 빈 계정 토큰 보유', '컬렉션 주인에게 차단당한 계정 토큰 보유', '남의 컬렉션에 든 계정 토큰 보유', '인스턴스 정보에 푸시 공개키가 있다', '공개 글 1건 이상', '일반 회원 웹 로그인 상태'];
+    expect(짚은칸(케이스(상태, ' apiDoc: 1,'))).toEqual(상태);
+    expect(짚은칸(케이스(['토큰 없음', '비로그인 상태'], ''))).toEqual(['토큰 없음', '비로그인 상태']);
+  });
+
   it('옛 케이스에 전제 확인 짝만 더하면 문장이 기준과 같은 케이스로 친다', () => {
     const 옛 = (확인: string) =>
       `import { defineCase, test, verify } from '@platform/kit';\n${선언('가', 'X-FN-009', ['로그인 상태'])}\ntest(가, async ({ page }) => {\n  await test.step('본다', async () => { ${확인}await verify('값', await 나(), 'a'); });\n});\n`;
