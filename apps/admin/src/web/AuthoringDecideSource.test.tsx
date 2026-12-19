@@ -14,7 +14,7 @@ const 확인 = (options: 확인항목['options'], 더: Partial<확인항목> = {
   key: 'check:MDW-REQ-010', group: 2, kind: 'CHECK', picks: ['SAME', 'EDIT'], blockedBy: null, reqId: 'MDW-REQ-010', feature: '가입',
   text: '가입 버튼을 누르면 확인 메일을 보낸다', checkSince: null, basis: 'OTHER', options, observed: null, reason: null, cases: null, ...더,
 });
-const 손 = { 고른표: new Map(), on고름: () => {}, 편집: new Map<string, string>(), on편집: () => {} };
+const 손 = { 고른표: new Map(), on고름: () => {}, 편집: new Map<string, string>(), on편집: () => {}, 겹침: new Set<string>() };
 
 describe('출처 줄', () => {
   it('근거 차례로 원문을 인용으로 감싸고 자료 이름을 단다. 화면 · 직접 작성은 풀어 쓴다', () => {

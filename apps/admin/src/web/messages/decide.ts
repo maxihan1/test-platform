@@ -131,6 +131,13 @@ export const 결정말: Record<string, string> = {
     '{수} requirements were written from the screens because the spec did not cover them. Confirm them as they are?',
   '확인이 필요한 요구사항 {수}건입니다. 이대로 확정할까요?': '{수} requirements need checking. Confirm them as they are?',
   '일괄 확정': 'Confirm all',
+  '이 요구사항을 커버하는 케이스가 없습니다': 'No cases cover this requirement',
+  '기획서와 다름 {수}': 'Differs from spec {수}',
+  '입력이 필요한 케이스 {수}': 'Need input {수}',
+  '반영 전 작성 #{번호}': 'Unmerged authoring #{번호}',
+  '같은 요구사항을 [결함 판정] 탭에서도 묻습니다': 'This requirement is also asked in the [Defect triage] tab',
+  'Fail · 기획서와 다름 · 입력이 필요한 케이스가 있는 요구사항 {수}건입니다. 이것부터 확인해 주세요':
+    '{수} requirements have Fail, spec-differing or input-needed cases. Check these first',
   '수정할 요구사항': 'Requirement to edit',
   '기획서 {수}개에 서로 다르게 적혀 있습니다. 맞는 쪽을 체크해 주세요': '{수} specs say different things. Check the right one',
   '기획서 {수}개가 서로 다르게 적었습니다': '{수} specs say different things',

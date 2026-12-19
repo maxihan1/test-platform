@@ -4,22 +4,23 @@
 import { useState, type KeyboardEvent } from 'react';
 
 import { ApiError, type EnvRow } from './api.js';
-import { 의도확인, 문구고르기 } from './AuthoringDecideCheck.js';
+import { 의도확인, 문구고르기, 확인줄, type 줄손 } from './AuthoringDecideCheck.js';
 import { 초안카드 } from './AuthoringDecideDraft.js';
 import { 반영대기, 상세할일, 실패판정 } from './AuthoringDecideItems.js';
 import { 설명판정 } from './AuthoringDecideNote.js';
 import { 새로만들기 } from './AuthoringDecideNew.js';
 import { 화면고르기 } from './AuthoringDecideScreens.js';
-import { 판정카드 } from './AuthoringDecideVerdict.js';
+import { 판정줄, 판정카드 } from './AuthoringDecideVerdict.js';
 import { 확인창 } from './ConfirmBox.js';
 import { 진행중, 차례글 } from './AuthoringDecideRun.js';
 import { decideApi, type 결정목록, type 결정항목, type 진행단계 } from './decideApi.js';
-import { 고름바꾼표, 보낼것, 차례, 탭of, type 고른값, type 차례줄, type 탭 } from './decideView.js';
+import { 결함판정요구, 고름바꾼표, 먼저볼, 보낼것, 차례, 탭of, type 고른값, type 차례줄, type 탭 } from './decideView.js';
 import { use말, use언어 } from './i18n.js';
 import { 떠나기상자 } from './leaveGuard.js';
 import { message, 기다림글자 } from './ui.js';
 
 type 항목of<K extends 결정항목['kind']> = Extract<결정항목, { kind: K }>;
+type 확인항목 = 항목of<'CHECK'>;
 type 말 = ReturnType<typeof use말>;
 
 const 탭차례: 탭[] = ['approve', 'fail', 'check', 'update'];
@@ -33,6 +34,28 @@ function 탭말(x: 탭, t: 말): { 이름: string; 뜻: string } {
     check: { 이름: t('요구사항 확인'), 뜻: t('AI 가 확신하지 못한 요구사항입니다. 확정하거나 수정하면 PRD 새 버전으로 저장됩니다') },
     update: { 이름: t('테스트 업데이트'), 뜻: t('변경된 요구사항 · API 와 테스트가 없는 화면입니다. 테스트를 다시 만들거나 신규로 추가합니다') },
   }[x];
+}
+
+/**
+ * 먼저 볼 질문 — Fail · 기획서와 다름 · 입력이 필요한 케이스가 걸린 확인 필요를 PRD 초안 바로 다음에 따로 묶는다.
+ * 줄 모양과 선택지는 원래 카드 그대로다. 하나씩 볼 질문이라 [일괄 확정]은 없다 (작성-결정 "먼저 볼 질문")
+ */
+function 먼저볼질문({ 줄들, 겹침, ...손 }: { 줄들: 확인항목[]; 겹침: ReadonlySet<string> } & 줄손) {
+  const t = use말();
+  return (
+    <div className="decide-item">
+      <span className="decide-q">{t('Fail · 기획서와 다름 · 입력이 필요한 케이스가 있는 요구사항 {수}건입니다. 이것부터 확인해 주세요', { 수: 줄들.length })}</span>
+      {줄들.map((x) =>
+        x.basis === 'DOCS' ? (
+          <문구고르기 key={x.key} x={x} 겹침={겹침} 안쪽 {...손} />
+        ) : x.basis === 'OBSERVED' ? (
+          <판정줄 key={x.key} x={x} 겹침={겹침} {...손} />
+        ) : (
+          <확인줄 key={x.key} x={x} 겹침={겹침} {...손} />
+        ),
+      )}
+    </div>
+  );
 }
 
 /** 탭을 주소에 담는 쪽(테스트 작성 화면)이 `탭` 과 `on탭` 을 함께 준다. 안 주면 이 화면이 스스로 든다 */
@@ -117,10 +140,15 @@ export function AuthoringDecide({ service, 목록, envs, 다시읽기, 탭: 주�
     다시읽기();
   }
 
-  const 확인 = (basis: 'SCREEN' | 'OTHER') => 탭항목.filter((x): x is 항목of<'CHECK'> => x.kind === 'CHECK' && x.basis === basis);
+  // 먼저 볼 질문으로 묶은 항목은 원래 카드에서 뺀다. 겹침은 [결함 판정] 탭에서도 묻는 요구사항이다
+  const 겹침 = 결함판정요구(items);
+  const 확인들 = 탭항목.filter((x): x is 확인항목 => x.kind === 'CHECK');
+  const 먼저 = 확인들.filter(먼저볼);
+  const 확인 = (basis: 확인항목['basis']) => 확인들.filter((x) => !먼저볼(x) && x.basis === basis);
   const 화면기준 = 확인('SCREEN');
   const 그밖 = 확인('OTHER');
-  const 판정 = 탭항목.filter((x): x is 항목of<'CHECK'> => x.kind === 'CHECK' && x.basis === 'OBSERVED');
+  const 판정 = 확인('OBSERVED');
+  const 손 = { 고른표: 고른, on고름, 편집, on편집 };
   const 항목그림 = (x: 결정항목) => {
     const 값 = 고른.get(x.key);
     switch (x.kind) {
@@ -138,7 +166,7 @@ export function AuthoringDecide({ service, 목록, envs, 다시읽기, 탭: 주�
       case 'SCREENS':
         return <화면고르기 key={x.key} service={service} x={x} 고른={값} on고름={on고름} open={목록.open} envs={envs} on바뀜={다시읽기} />;
       case 'CHECK':
-        return x.basis === 'DOCS' ? <문구고르기 key={x.key} x={x} 고른표={고른} on고름={on고름} 편집={편집} on편집={on편집} /> : null;
+        return x.basis === 'DOCS' ? <문구고르기 key={x.key} x={x} 겹침={겹침} {...손} /> : null;
       default:
         return <새로만들기 key={x.key} service={service} x={x} 고른={값} on고름={on고름} open={목록.open} envs={envs} />;
     }
@@ -185,13 +213,14 @@ export function AuthoringDecide({ service, 목록, envs, 다시읽기, 탭: 주�
             ) : null}
           </>
         ) : (
-          // 명세 표 차례 — PRD 초안 → 화면 기준 → 기획서 간 불일치 → 판정 요청 카드 → 그 밖의 확인 필요
+          // 명세 표 차례 — PRD 초안 → 먼저 볼 질문 → 화면 기준 → 기획서 간 불일치 → 판정 요청 카드 → 그 밖의 확인 필요
           <>
             {탭항목.filter((x) => x.kind === 'PRD_DRAFT').map(항목그림)}
-            {화면기준.length === 0 ? null : <의도확인 줄들={화면기준} 화면기준 고른표={고른} on고름={on고름} 편집={편집} on편집={on편집} />}
-            {탭항목.filter((x) => x.kind === 'CHECK' && x.basis === 'DOCS').map(항목그림)}
-            {판정.length === 0 ? null : <판정카드 줄들={판정} 고른표={고른} on고름={on고름} 편집={편집} on편집={on편집} />}
-            {그밖.length === 0 ? null : <의도확인 줄들={그밖} 화면기준={false} 고른표={고른} on고름={on고름} 편집={편집} on편집={on편집} />}
+            {먼저.length === 0 ? null : <먼저볼질문 줄들={먼저} 겹침={겹침} {...손} />}
+            {화면기준.length === 0 ? null : <의도확인 줄들={화면기준} 화면기준 겹침={겹침} {...손} />}
+            {확인('DOCS').map(항목그림)}
+            {판정.length === 0 ? null : <판정카드 줄들={판정} 겹침={겹침} {...손} />}
+            {그밖.length === 0 ? null : <의도확인 줄들={그밖} 화면기준={false} 겹침={겹침} {...손} />}
           </>
         )}
       </div>
