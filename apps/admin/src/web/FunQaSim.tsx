@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 
-import type { 펀QA리포트 } from '../authoring/funQa.js';
-import { type 시뮬상세, 설치물없음 } from '../authoring/funQaSim.js';
+import { type 펀QA리포트, 설치물없음 } from '../authoring/funQa.js';
+import type { 시뮬상세 } from '../authoring/funQaSim.js';
 import { 난이도곡선 } from '../reporting/difficultyCurve.js';
 
 import { 로드아웃, 웨이브HP, 최적배치, 역할분담, 팀티어, 패배비율 } from './FunQaSimParts.js';
@@ -133,7 +133,7 @@ export function FunQaSim({ 리포트, sim }: { 리포트: 펀QA리포트; sim: �
   const [인원, set인원] = useState(() => [...인원들].reverse().find((n) => 칸찾기(sim, 칸키(처음맵, n)) !== undefined) ?? 인원들.at(-1) ?? 1);
   const 숫자들 = 핵심숫자계산(리포트.stages, sim);
   // 설치물이 없는 게임은 심은 자리 · 로드아웃이 늘 비어 [최적 배치] · [로드아웃 순위]가 빈 칸만 보여 숨긴다
-  const 팀HP = 설치물없음(sim);
+  const 팀HP = 설치물없음(리포트);
   const 큰인원 = 인원들.at(-1) ?? 1;
   const 키 = 칸키(맵, 인원);
   const 칸 = 칸찾기(sim, 키);

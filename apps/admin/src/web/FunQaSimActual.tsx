@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 
-import type { 펀QA리포트 } from '../authoring/funQa.js';
-import { type 시뮬상세, type 시뮬실제, type 시뮬칸, 설치물없음 } from '../authoring/funQaSim.js';
+import { type 펀QA리포트, 설치물없음 } from '../authoring/funQa.js';
+import type { 시뮬상세, 시뮬실제, 시뮬칸 } from '../authoring/funQaSim.js';
 import { 선색 } from '../reporting/difficultyCurve.js';
 
 import { 요청오류말 } from './authoringNewText.js';
@@ -137,7 +137,7 @@ export function 실제플레이탭({ service, 번호, 리포트, sim, plans }: {
   const [오류, set오류] = useState<string | null>(null);
   const [영상, set영상] = useState<{ 키: string; 이름: string; 시작초: number; 끝초: number } | null>(null);
   const 칸찾기 = (key: string) => sim.cells.find((c) => c.stage === key);
-  const 말 = 설치물없음(sim) ? HP말.팀 : HP말.거점;
+  const 말 = 설치물없음(리포트) ? HP말.팀 : HP말.거점;
   // 몬테카를로 칸은 cleared 가 1000회 중 이긴 수라 최선 작전이 이겨 실제로 플레이했거나 작전을 저장한 칸도 0 일 수 있다. 그런 칸도 카드로 남긴다(결정 48)
   const 카드 = (s: (typeof 리포트.stages)[number]): boolean => s.cleared > 0 || 칸찾기(s.key)?.actual !== undefined || plans.includes(s.key);
   const 클리어먼저 = (s: (typeof 리포트.stages)[number]): number => { const c = 칸찾기(s.key); return c === undefined || 시뮬클리어(c) ? 0 : 1; };

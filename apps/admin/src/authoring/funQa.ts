@@ -158,5 +158,13 @@ export function 시뮬근거읽기(r: 펀QA리포트): 시뮬근거 {
   return r.sim.learn === undefined ? 'map' : r.sim.cells.some((c) => c.mc !== undefined) ? 'skill' : 'rules';
 }
 
+/** 설치물이 없는 게임의 HP 항목 이름. 리포트 생성 스크립트가 설계서 설치물 목록으로 정해 적는다(authoring-funqa-report.ts · 2026-12-20 사용자) */
+export const 팀HP항목 = '웨이브별 팀 HP (Team HP per Wave)';
+/**
+ * 설치물이 없는 게임(보스전처럼 캐릭터가 쓰러지면 지는 게임)의 리포트인가. 화면과 실제 플레이만 다시 하는 측정이 HP 를 "팀 HP" 로 부를지 정한다.
+ * 리포트에 게임 종류 필드가 없어 스크립트가 설계서로 정해 적은 HP 항목 이름을 읽는다. 칸 데이터(심은 자리 · 로드아웃)로 짐작하면 디펜스 게임에서 둘 다 빈 칸(2P 순위 팀이 없고 아무것도 안 심은 칸)이나 칸이 없는 리포트에서 어긋난다
+ */
+export const 설치물없음 = (r: 펀QA리포트): boolean => r.items.some((x) => x.name === 팀HP항목);
+
 /** params 가 fun QA 요청인가 — 요청 · 제출 · 열린 작성 · 끝내기가 같은 뜻으로 읽는다 */
 export const 펀QA인가 = (params: unknown): boolean => 객체인가(params) && params.funQa === true;

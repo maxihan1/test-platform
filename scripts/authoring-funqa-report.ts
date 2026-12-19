@@ -1,5 +1,5 @@
 // fun QA 리포트 만들기 — 시뮬 결과(맵 × 인원 칸)를 화면 · QA 리포트가 읽는 형태(funQa.ts 펀QA리포트)로 바꾼다. 한 줄이 한 칸이고 항목은 칸마다 넷이다 (도메인/게임-플레이 "fun QA 작성" "리포트 만들기" · 결정 47)
-import { type 리포트막대, type 리포트항목, type 리포트스테이지, type 펀QA리포트, 리포트바이트상한 } from '../apps/admin/src/authoring/funQa.js';
+import { type 리포트막대, type 리포트항목, type 리포트스테이지, type 펀QA리포트, 리포트바이트상한, 팀HP항목 } from '../apps/admin/src/authoring/funQa.js';
 import type { 맵선택지 } from '../apps/admin/src/authoring/funQaOptions.js';
 import { type 시뮬배움, type 시뮬상세, type 시뮬실제, 시뮬검사 } from '../apps/admin/src/authoring/funQaSim.js';
 
@@ -61,7 +61,7 @@ function 칸리포트(칸: 칸결과, 이름: string, 난이도: string | null, 
       bars: 식물막대,
     }]),
     ...(웨이브.length === 0 && !진웨이브 ? [] : [{
-      ...공통, id: 번호(), name: 팀HP ? '웨이브별 팀 HP (Team HP per Wave)' : '웨이브별 거점 HP (Base HP per Wave)', value: 진웨이브 ? `${웨이브.length + 1}웨이브 실패` : `남은 HP ${웨이브.at(-1)?.지킬것 ?? '-'}`, unit: 'HP', agg: '최선 팀 · 최선 작전 한 번 실행',
+      ...공통, id: 번호(), name: 팀HP ? 팀HP항목 : '웨이브별 거점 HP (Base HP per Wave)', value: 진웨이브 ? `${웨이브.length + 1}웨이브 실패` : `남은 HP ${웨이브.at(-1)?.지킬것 ?? '-'}`, unit: 'HP', agg: '최선 팀 · 최선 작전 한 번 실행',
       ai: 진웨이브 ? `최선 작전도 ${웨이브.length + 1}웨이브에서 실패합니다` : `최선 작전으로 마지막 웨이브까지 ${HP} ${웨이브.at(-1)?.지킬것 ?? '-'} 이 남습니다`,
       // 첫 웨이브에서 진 칸은 끝난 웨이브가 없어 막대 · 로그를 안 싣는다(둘 다 한 줄 이상이어야 한다)
       ...(웨이브.length === 0 ? {} : {
