@@ -8,7 +8,7 @@ import { 구간, 절차, 프로시저글 } from '../apps/admin/src/catalog/proce
 import { 내용기록, 내용때잇기 } from './authoring-file-times.js';
 import { 보류글들 } from './authoring-held-apply.js';
 import { 보류등록 } from './authoring-held-add.js';
-import { type 판정재료, 근거거절, 등록적기, 미등록보류, 출처글, 표에쓰나 } from './authoring-held-evidence.js';
+import { type 판정재료, 근거거절, 등록적기, 미등록보류, 출처글, 표에쓰나, 할일거절, 할일붙인held } from './authoring-held-evidence.js';
 
 const 재료 = (더: Partial<판정재료> = {}): 판정재료 => ({ 종류: '웹', 확인문장Fail: false, 다름표시: false, 이번기록: new Set(), 이어받은기록: new Set(), 키있음: false, ...더 });
 const 기록 = '20261219000000000-웹로그인.json';
@@ -91,6 +91,32 @@ describe('근거거절 — 보류마다 받는 근거', () => {
   it('웹 · API 의 그 밖 보류는 해 본 것을 글로 받는다', () => {
     expect(근거거절('보류 — 테스트 계정 없음', { 찾아본: '가이드' }, 재료()).join()).toContain('--해본');
     expect(근거거절('보류 — 테스트 계정 없음', { 찾아본: '가이드', 해본: '관리 화면에서 계정 만들기 3번 403' }, 재료())).toEqual([]);
+  });
+});
+
+describe('할일거절 · 할일붙인held — 사람이 할 일을 사유 두 번째 문장으로', () => {
+  const 할일 = '설정 › 애플리케이션에 두 번째 테스트 계정을 등록한다';
+
+  it('준비가 필요한 보류는 --할일 을 받는다', () => {
+    for (const held of ['보류 — 테스트 계정 없음', '보류 — 창을 못 엶(상점)', '보류 — 관리자 계정 미등록']) {
+      expect(할일거절(held, undefined).join()).toContain('--할일');
+      expect(할일거절(held, '  ').join()).toContain('--할일');
+      expect(할일거절(held, 할일)).toEqual([]);
+    }
+    expect(할일거절('보류 — 테스트 계정 없음', '등록한다\n둘째 줄').join()).toContain('한 줄');
+  });
+
+  it('남은 Fail · 준비 불가 · 실행 명령이 정한 보류 · 판정 불가는 --할일 없이 받고, 주면 거절한다', () => {
+    for (const held of ['보류 — 남은 Fail(Error: 시간 초과)', '보류 — 준비 불가(환경 한계): 서버 규칙 1개 이상', '보류 — 끊김: GET /api', '보류 — 실행 못 함(디바이스 없음)', '판정 불가 — 자료 어긋남: 표와 문장', '판정 불가 — 버그로 보임: 500']) {
+      expect(할일거절(held, undefined)).toEqual([]);
+      expect(할일거절(held, 할일).join()).toContain('--할일');
+    }
+  });
+
+  it('사유 뒤에 할 일을 두 번째 문장으로 붙인다', () => {
+    expect(할일붙인held('보류 — 두 번째 테스트 계정이 없다', 할일)).toBe(`보류 — 두 번째 테스트 계정이 없다. ${할일}`);
+    expect(할일붙인held('보류 — 두 번째 테스트 계정이 없다.', ` ${할일}. `)).toBe(`보류 — 두 번째 테스트 계정이 없다. ${할일}`);
+    expect(할일붙인held('보류 — 끊김: GET /api', undefined)).toBe('보류 — 끊김: GET /api');
   });
 });
 
@@ -197,18 +223,21 @@ function 트리만들기(글 = 케이스글): { 트리: string; 결과: string; 
 describe('보류등록 — 명령 한 번이 다섯 곳을 맞춘다', () => {
   it('첫 케이스에 보류를 달면 held · 맨 뒤 · 계정 칸 · 표 두 곳 · 파일 시각 · 등록 기록이 같이 맞는다', () => {
     const t = 트리만들기();
-    const r = 보류등록(['XQ-FN-101', '보류 — 다른 앱 로그인 — 웹 승인', '--찾아본', '가이드 로그인 절', '--해본', '웹 승인 3번 대기 화면'], { AUTHORING_GATE3_DIR: t.결과 }, t.트리);
+    const 인자 = ['XQ-FN-101', '보류 — 다른 앱 로그인 — 웹 승인', '--찾아본', '가이드 로그인 절', '--해본', '웹 승인 3번 대기 화면'];
+    expect(보류등록(인자, { AUTHORING_GATE3_DIR: t.결과 }, t.트리).줄들.join('\n')).toContain('--할일');
+    expect(readFileSync(t.케이스, 'utf8')).toBe(케이스글);
+    const r = 보류등록([...인자, '--할일', '웹 승인을 끝낸 테스트 계정을 등록한다'], { AUTHORING_GATE3_DIR: t.결과 }, t.트리);
     expect(r.코드).toBe(0);
     const 케이스 = readFileSync(t.케이스, 'utf8');
-    expect(보류글들(케이스)).toEqual(new Map([['XQ-FN-101', '보류 — 다른 앱 로그인 — 웹 승인']]));
+    expect(보류글들(케이스)).toEqual(new Map([['XQ-FN-101', '보류 — 다른 앱 로그인 — 웹 승인. 웹 승인을 끝낸 테스트 계정을 등록한다']]));
     expect(케이스).toContain('cases: [글자수초과, 본문없음]');
     expect(케이스.slice(케이스.indexOf("tcId: 'XQ-FN-102'"))).toContain(계정칸.trim());
     const 목록 = readFileSync(t.목록, 'utf8');
-    expect(목록).toContain('| XQ-REQ-001 · 보류 — 다른 앱 로그인 — 웹 승인 (찾아본 것: 가이드 로그인 절 · 해 본 것: 웹 승인 3번 대기 화면) | XQ-FN-101 |');
+    expect(목록).toContain('| XQ-REQ-001 · 보류 — 다른 앱 로그인 — 웹 승인. 웹 승인을 끝낸 테스트 계정을 등록한다 (찾아본 것: 가이드 로그인 절 · 해 본 것: 웹 승인 3번 대기 화면) | XQ-FN-101 |');
     expect(목록).toContain('| XQ-TP-001 | 글쓰기 | XQ-FN-102 → XQ-FN-101 |');
     expect(내용기록(t.결과, [{ 경로: 'xq/XQ-TP-001.spec.ts', 글: 케이스, 때: 9000 }]).get('xq/XQ-TP-001.spec.ts')?.때).toBe(1000);
     expect(readFileSync(join(t.결과, 'held-added.jsonl'), 'utf8')).toContain('"tcId":"XQ-FN-101"');
-    expect(미등록보류([{ tcId: 'XQ-FN-101', held: '보류 — 다른 앱 로그인 — 웹 승인' }], undefined, new Set(), t.결과)).toEqual([]);
+    expect(미등록보류([{ tcId: 'XQ-FN-101', held: '보류 — 다른 앱 로그인 — 웹 승인. 웹 승인을 끝낸 테스트 계정을 등록한다' }], undefined, new Set(), t.결과)).toEqual([]);
   });
 
   it('첫 케이스 params 를 글자로 못 읽으면 계정 칸 복사만 건너뛰고 알린다. 파일 시각은 잇지 않는다', () => {

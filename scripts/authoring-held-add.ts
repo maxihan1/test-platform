@@ -1,6 +1,6 @@
 // 보류 등록 명령 — 케이스 held · 프로시저 차례 · 첫 케이스 계정 칸 · 목록 문서 표 · 파일 시각을 한 번에 맞추고, 근거 없는 보류는 아무것도 쓰지 않고 거절한다 (도메인/작성-케이스 "보류는 등록 명령 하나로 단다" · AHI-F2-06)
 // 보류 하나에 AI 가 다섯 곳을 따로 맞추다 하나를 놓치면 문제없는 케이스가 Fail 했다. MDA 는 첫 케이스를 보류한 뒤 계정 칸이 빈 채 실행된 것이 5건 · 13번이었다(2026-12-17 측정)
-// 실행: npx tsx scripts/authoring-held-add.ts <tcId> '<held 사유>' [--찾아본 '<무엇을 찾아봤나>'] [--해본 '<무엇을 해 봤나>'] [--확인 '<①>,<②>,<③>,<④>']
+// 실행: npx tsx scripts/authoring-held-add.ts <tcId> '<held 사유>' [--찾아본 '<무엇을 찾아봤나>'] [--해본 '<무엇을 해 봤나>'] [--확인 '<①>,<②>,<③>,<④>'] [--할일 '<사람이 해 주면 되는 것>']
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -14,7 +14,7 @@ import { 내용때잇기 } from './authoring-file-times.js';
 import { 어드민키 } from './authoring-game-state.js';
 import { 케이스tcId들 } from './authoring-held-apply.js';
 import { 넘긴근거들, 이어받은기록 } from './authoring-held-carried.js';
-import { type 근거, type 판정재료, 근거거절, 등록적기, 출처글, 표에쓰나 } from './authoring-held-evidence.js';
+import { type 근거, type 판정재료, 근거거절, 등록적기, 출처글, 표에쓰나, 할일거절, 할일붙인held } from './authoring-held-evidence.js';
 import { 계정칸옮기기, 맨뒤로, 보류달기, 절맨뒤로, 출처쓰기 } from './authoring-held-move.js';
 import { 빨강줄읽기 } from './authoring-proc-rerun.js';
 import { 갈래들 } from './authoring-run3-phone-base.js';
@@ -22,12 +22,12 @@ import { 웹기록머리 } from './authoring-run3-web-fail.js';
 
 type 환경 = Readonly<Record<string, string | undefined>>;
 
-const 쓰임 = "쓰임: npx tsx scripts/authoring-held-add.ts <tcId> '<held 사유>' [--찾아본 '<무엇을 찾아봤나>'] [--해본 '<무엇을 해 봤나>'] [--확인 '<①>,<②>,<③>,<④>']";
-const 근거이름 = new Map<string, keyof 근거>([['--찾아본', '찾아본'], ['--해본', '해본'], ['--확인', '확인']]);
+const 쓰임 = "쓰임: npx tsx scripts/authoring-held-add.ts <tcId> '<held 사유>' [--찾아본 '<무엇을 찾아봤나>'] [--해본 '<무엇을 해 봤나>'] [--확인 '<①>,<②>,<③>,<④>'] [--할일 '<사람이 해 주면 되는 것>']";
+const 근거이름 = new Map<string, keyof 근거 | '할일'>([['--찾아본', '찾아본'], ['--해본', '해본'], ['--확인', '확인'], ['--할일', '할일']]);
 
-function 인자읽기(인자: readonly string[]): { tcId: string; held: string; 근거: 근거 } | null {
+function 인자읽기(인자: readonly string[]): { tcId: string; held: string; 근거: 근거; 할일?: string } | null {
   const 자리: string[] = [];
-  const 받은: 근거 = {};
+  const 받은: 근거 & { 할일?: string } = {};
   for (let i = 0; i < 인자.length; i += 1) {
     const a = 인자[i]!;
     if (!a.startsWith('--')) {
@@ -40,7 +40,8 @@ function 인자읽기(인자: readonly string[]): { tcId: string; held: string; 
     받은[키] = 값;
     i += 1;
   }
-  return 자리.length === 2 ? { tcId: 자리[0]!, held: 자리[1]!, 근거: 받은 } : null;
+  const { 할일, ...근거만 } = 받은;
+  return 자리.length === 2 ? { tcId: 자리[0]!, held: 자리[1]!, 근거: 근거만, ...(할일 === undefined ? {} : { 할일 }) } : null;
 }
 
 function 케이스파일들(트리: string, tcId: string): string[] {
@@ -81,11 +82,13 @@ function 재료읽기(tcId: string, held: string, env: 환경, 트리: string): 
 export function 보류등록(인자: readonly string[], env: 환경, 트리: string): { 코드: number; 줄들: string[] } {
   const 받은 = 인자읽기(인자);
   if (받은 === null) return { 코드: 1, 줄들: [쓰임] };
-  const { tcId, held, 근거 } = 받은;
+  const { tcId, 근거, 할일 } = 받은;
   const 파일들 = 케이스파일들(트리, tcId);
   if (파일들.length !== 1) return { 코드: 1, 줄들: [파일들.length === 0 ? `${tcId} 를 적은 케이스 파일이 tests/ 에 없다` : `${tcId} 를 적은 케이스 파일이 ${String(파일들.length)}건이다: ${파일들.map((f) => relative(트리, f)).join(' · ')}`] };
-  const 재료 = 재료읽기(tcId, held, env, 트리);
-  const 거절 = 근거거절(held, 근거, 재료);
+  const 재료 = 재료읽기(tcId, 받은.held, env, 트리);
+  const 거절 = [...근거거절(받은.held, 근거, 재료), ...할일거절(받은.held, 할일)];
+  // 사람이 할 일은 사유 두 번째 문장이다. 케이스 · 표 · 등록 기록이 같은 글을 갖는다(빠른 검사 미등록보류가 글로 비교한다)
+  const held = 할일붙인held(받은.held, 할일);
   if (거절.length > 0) return { 코드: 1, 줄들: [`${tcId} 보류를 받지 않았다. 아무 파일도 쓰지 않았다`, ...거절.map((x) => `- ${x}`)] };
 
   const 파일 = 파일들[0]!;
@@ -123,7 +126,7 @@ export function 보류등록(인자: readonly string[], env: 환경, 트리: str
   if (표후 !== null && 표후 !== 표전) writeFileSync(표길, 표후);
   const 결과폴더 = env.AUTHORING_GATE3_DIR || undefined;
   if (결과폴더 !== undefined) {
-    등록적기(결과폴더, { tcId, held, ...근거 });
+    등록적기(결과폴더, { tcId, held, ...근거, ...(할일 === undefined ? {} : { 할일 }) });
     const 이음 = 잇기 && 후글 !== 전글 && 내용때잇기(결과폴더, relative(join(트리, 'tests'), 파일), 전글, 후글);
     if (잇기 && 후글 !== 전글) 알림.push(이음 ? '파일 시각을 이었다. 이것만으로 그 프로시저를 다시 실행하지 않는다' : '파일 시각 표에 변경 전 내용이 없어 시각을 잇지 않았다. 다음 실행이 그 프로시저를 다시 실행한다');
   }

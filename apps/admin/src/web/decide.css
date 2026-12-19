@@ -140,6 +140,10 @@
 .decide-result .next {
   background: var(--na);
 }
+.decide-result .noauto {
+  background: var(--na-soft);
+  box-shadow: inset 0 0 0 1px var(--na);
+}
 .decide-result .input {
   background: repeating-linear-gradient(135deg, var(--na) 0 2px, var(--na-soft) 2px 4px);
 }

@@ -106,6 +106,7 @@ export const 결정말: Record<string, string> = {
   'AI 가 이어서 확인': 'AI keeps checking',
   '승인한 뒤 [남은 Fail 수정]으로 AI 가 이어서 수정합니다. 그동안 정식 실행에서는 Not tested 입니다':
     'After approval, AI keeps fixing them via [Fix remaining Fails]. Until then they are Not tested in formal runs',
+  '실행할 때 건너뜁니다. 필요 없으면 [케이스 제외]를 누릅니다': 'Skipped when running. If you do not need them, press [Drop case]',
   '입력값을 넣은 케이스': 'Cases with entered values',
   '반영할 때 넣은 입력값으로 3번 실행합니다': 'They run 3 times with the entered values at merge',
   '제외한 케이스': 'Excluded cases',

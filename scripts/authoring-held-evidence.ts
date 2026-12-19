@@ -1,8 +1,9 @@
-// 보류 등록 명령의 근거 판정과 등록 기록 — 보류마다 받는 근거 · 표에 쓰는 보류 · 출처 글 · held-added.jsonl 적기 · 빠른 검사의 명령 없이 단 보류 (도메인/작성-케이스 "보류는 등록 명령 하나로 단다")
+// 보류 등록 명령의 근거 판정과 등록 기록 — 보류마다 받는 근거 · 준비 보류의 할 일 문장 · 표에 쓰는 보류 · 출처 글 · held-added.jsonl 적기 · 빠른 검사의 명령 없이 단 보류 (도메인/작성-케이스 "보류는 등록 명령 하나로 단다")
 // 2026-12-17 측정에서 확인 문장 Fail 인데 보류로 간 것이 130건, 해 보지 않고 보류한 것이 34건이었다. 근거를 받아야 단다
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { 보류묶음 } from '../apps/admin/src/catalog/heldGroup.js';
 import { 기록꼴 as 앱기록꼴 } from './authoring-app-compare.js';
 import { 기록꼴 as 게임기록꼴, 환경보류 } from './authoring-check-game-held.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
@@ -76,6 +77,24 @@ export function 근거거절(held: string, 근거: 근거, 재료: 판정재료)
   return 이유;
 }
 
+/**
+ * 준비가 필요한 보류(화면의 준비가 필요한 케이스 묶음)는 사람이 할 일을 한 문장 받는다. 그 밖의 보류는 받지 않는다. 할 일은 그 묶음의 화면 안내가 적는다.
+ * 2026-12-17 점검에서 보류 485건 중 할 일이 적힌 것은 0건이었다(D16 · 작성 하네스 개선 계획 13번)
+ */
+export function 할일거절(held: string, 할일: string | undefined): string[] {
+  const 준비 = 보류묶음(held) === 'PREP';
+  if (빈글(할일)) return 준비 ? ['--할일 에 사람이 무엇을 해 주면 되나를 한 문장으로 적는다(예: 설정 › 애플리케이션에 두 번째 테스트 계정을 등록한다)'] : [];
+  if (!준비) return ['--할일 은 준비가 필요한 보류에만 적는다. 남은 Fail · 준비 불가 · 실행 명령이 정한 보류 · 판정 불가는 화면이 할 일을 안내한다'];
+  return /[\r\n]/.test(할일!) ? ['--할일 은 한 줄로 적는다'] : [];
+}
+
+/** held 를 "<사유>. <할 일>" 두 문장으로. 화면의 원인 묶음은 사유의 첫 마디(첫 `: ` · `. ` · ` (` 앞)로 모은다(heldGroup.ts 보류원인) */
+export function 할일붙인held(held: string, 할일: string | undefined): string {
+  if (빈글(할일)) return held;
+  const 끝점뗀 = (x: string): string => x.trim().replace(/\.+$/u, '');
+  return `${끝점뗀(held)}. ${끝점뗀(할일!)}`;
+}
+
 /** 요구사항 표 출처 칸에 쓰는 보류 — `보류 — ` 로 시작하는 보류(표를 쓸 때 정하는 보류 · 해 보고 다는 보류 · 앱 · 게임의 남은 Fail 보류). 웹 · API 의 남은 Fail 과 실행 명령이 정한 보류 · 판정 불가는 케이스 통째로 보류라 표를 그대로 둔다 */
 export const 표에쓰나 = (held: string, 종류: 보류종류): boolean =>
   held.startsWith('보류 — ') && !실행명령보류.test(held) && (종류 !== '웹' || !남은Fail꼴.test(held));
@@ -90,6 +109,7 @@ export function 출처글(held: string, 근거: 근거): string {
 export interface 등록줄 extends 근거 {
   tcId: string;
   held: string;
+  할일?: string;
 }
 
 export function 등록적기(결과폴더: string, 줄: 등록줄): void {

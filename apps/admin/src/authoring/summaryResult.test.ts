@@ -32,8 +32,14 @@ describe('작성 목록 줄 결과 숫자', () => {
     const held_input = { [번호(1)]: { removed: true as const, ...사람 }, [번호(2)]: { removed: true as const, later: true as const, ...사람 }, [번호(3)]: { params: { coupon: 'A1' }, ...사람 } };
     expect(결과(재료({ result: 운영모양(), held_input }), false, null)).toEqual({
       casesMade: 696, casesFixed: 0, reqsCovered: 687, reqsTotal: 764, held: 62, stoppedAt: null, tookSec: 56760, runs: 4,
-      pass: 620, fail: 14, specDiffers: 14, heldFail: 60, heldOut: 2, reqsPassed: 615, reqsMissing: 26,
+      pass: 620, fail: 14, specDiffers: 14, heldFail: 60, heldNoAuto: 0, heldOut: 2, reqsPassed: 615, reqsMissing: 26,
     });
+  });
+
+  it('준비 불가 보류는 AI 가 이어서 확인에 넣지 않고 자동으로 확인할 수 없는 케이스로 따로 센다 (MDA 16416)', () => {
+    const 준비불가 = (n: number, 종류: string) => ({ ...보류(n), reason: `보류 — 준비 불가(${종류}): 친구 신청이 와 있다 (해 본 것: mda-친구.json)` });
+    const result = { cases: [1, 2, 3, 4, 5].map((n) => 케이스(n, [요구(n)])), held: [보류(1), 준비불가(2, '앱에 없음'), 준비불가(3, '환경 한계'), 준비불가(4, '앱에 없음')], trials: { cases: { [번호(5)]: 판정('pass') } } };
+    expect(결과(재료({ result, held_input: { [번호(4)]: { removed: true, ...사람 } } }), false, null)).toMatchObject({ held: 4, pass: 1, fail: 0, heldFail: 1, heldNoAuto: 2, heldOut: 1 });
   });
 
   it('케이스 하나는 보류, 기획서와 다름, Pass 차례로 한 곳에만 들고 작성 중 판정이 없으면 Pass 와 Fail 은 모른다', () => {
@@ -50,7 +56,7 @@ describe('작성 목록 줄 결과 숫자', () => {
   it('중단 · 실패한 실행과 만든 케이스가 없는 실행은 판정 숫자를 모르고 소요 시간은 사슬에서 더한 값이다', () => {
     expect(결과(재료({ status: 'STOPPED', stage: '케이스를 만드는 중', result: 운영모양(), took_sec: 3600, runs: 2 }), false, null)).toMatchObject({
       held: null, stoppedAt: '케이스를 만드는 중', tookSec: 3600, runs: 2,
-      pass: null, fail: null, specDiffers: null, heldFail: null, heldOut: null, reqsPassed: null, reqsMissing: 26,
+      pass: null, fail: null, specDiffers: null, heldFail: null, heldNoAuto: null, heldOut: null, reqsPassed: null, reqsMissing: 26,
     });
     expect(결과(재료({ status: 'FAILED', result: 운영모양() }), false, null)).toMatchObject({ stoppedAt: '준비', pass: null, heldOut: null });
     expect(결과(재료({ result: { cases: [] } }), false, null)).toMatchObject({ casesMade: 0, pass: null, specDiffers: null, heldFail: null });

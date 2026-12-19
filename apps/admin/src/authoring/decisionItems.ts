@@ -102,12 +102,18 @@ export function 화면지문(screens: { state: string; url: string }[]): string 
 }
 
 /**
- * 「결정 필요 N」 — 부른 사람이 지금 고를 수 있는 항목 수. FAIL 은 20건 상한 밖(failMore)도 센다 — 같은 사람에게 FAIL 의 고르기는 모두 같다.
+ * [결정 필요] 숫자에 드는 항목인가. 지금 고를 수 있는 항목과, 작성 write 인 사람에게는 상세에서 할 일(FIX)도 든다.
+ * FIX 는 버튼이 없어도 반영을 막는다. 숫자가 0 이면 목록에 카드가 있어도 놓친다(#16260 보류 8건에 결정 필요 0 · 2026-12-19 사용자).
  * 승인 대기를 기다리는 ③(needsApply)은 안 센다 — 화면은 탭마다 적용이라 그 버튼을 꺼 둔다(§3.6 「예외 하나」 · 2026-11-04)
  */
-export function 결정수세기(items: 결정항목[], failMore: number): number {
-  const 고를것 = items.filter((x) => x.picks.length > 0 && x.needsApply !== true);
-  return 고를것.length + (고를것.some((x) => x.kind === 'FAIL') ? failMore : 0);
+export function 세는항목인가(x: 결정항목, 작성쓰기: boolean): boolean {
+  return (x.picks.length > 0 && x.needsApply !== true) || (x.kind === 'FIX' && 작성쓰기);
+}
+
+/** [결정 필요] 숫자. FAIL 은 20건 상한 밖(failMore)도 넣는다. 같은 사람에게 FAIL 의 고르기는 모두 같다 */
+export function 결정수세기(items: 결정항목[], failMore: number, 작성쓰기: boolean): number {
+  const 셀것 = items.filter((x) => 세는항목인가(x, 작성쓰기));
+  return 셀것.length + (셀것.some((x) => x.kind === 'FAIL') ? failMore : 0);
 }
 
 /**

@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { 볼륨파일읽기 } from '../artifactFile.js';
 import { 칸되는서비스, type 기능 } from '../auth/permissions.js';
 import { 부른이로 } from '../authoring/decisionRoutes.js';
-import type { 결정항목 } from '../authoring/decisionItems.js';
+import { 세는항목인가, type 결정항목 } from '../authoring/decisionItems.js';
 import { 결정재료읽기 } from '../authoring/decisions.js';
 import { AI품질읽기 } from '../bts/quality.js';
 import { 정수 } from '../routeParams.js';
@@ -73,8 +73,9 @@ async function 결정수들(req: FastifyRequest, 작성서비스: number[], 서�
   const 수들 = await Promise.all(
     배정.map(async (s) => {
       try {
-        const 목록 = (await 결정재료읽기(s.id, 부른이로(req, s.prefix), false)).목록;
-        return { serviceId: s.id, count: 목록.count, lines: 목록.items.filter((x) => x.picks.length > 0 && x.needsApply !== true).slice(0, 결정줄수).map((x) => 한줄(s.id, x)) };
+        const 누구 = 부른이로(req, s.prefix);
+        const 목록 = (await 결정재료읽기(s.id, 누구, false)).목록;
+        return { serviceId: s.id, count: 목록.count, lines: 목록.items.filter((x) => 세는항목인가(x, 누구.작성쓰기)).slice(0, 결정줄수).map((x) => 한줄(s.id, x)) };
       } catch (err) {
         req.log.error({ err, serviceId: s.id }, '[dashboard] counting decisions failed; leaving this application out of 결정 필요');
         return null;
