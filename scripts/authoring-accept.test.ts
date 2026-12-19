@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { type 디바이스셈, 늘어난도우미줄, 돌려보기싣는손, 돌려보기못읽음줄, 받아들임거부사유, 세지않을보류, 숫자줄, 숫자줄만들기, 연차수, 오류삼킨수 } from './authoring-accept.js';
+import { type 디바이스셈, 기록싣는손, 늘어난도우미줄, 돌려보기싣는손, 돌려보기못읽음줄, 받아들임거부사유, 세지않을보류, 숫자줄, 숫자줄만들기, 연차수, 오류삼킨수 } from './authoring-accept.js';
 import type { 끝판정, 돌려보기결과 } from './authoring-trials.js';
 
 const 시도 = (케이스: Record<string, 끝판정>, rounds = 2): 돌려보기결과 => ({
@@ -211,12 +211,41 @@ describe('돌려보기싣는손', () => {
     ]);
   });
 
-  it('DONE 이 아니거나 못 읽었으면(null) 몸을 그대로 넘긴다', async () => {
-    const a = 만들기(시도({ A: 'pass' }));
-    await a.손.끝내기({ status: 'STOPPED', stopReason: 'REJECTED' });
+  it('업로드 거절 · 중단에도 싣고, FAILED 이거나 못 읽었으면(null) 몸을 그대로 넘긴다', async () => {
+    const 값 = 시도({ A: 'pass' });
+    const a = 만들기(값);
+    await a.손.끝내기({ status: 'STOPPED', stopReason: 'REJECTED', error: '거절 이유' });
+    await a.손.끝내기({ status: 'STOPPED', stopReason: 'LIMIT' });
+    await a.손.끝내기({ status: 'FAILED', error: '자식을 못 띄웠다' });
     const b = 만들기(null);
     await b.손.끝내기({ status: 'DONE', prUrl: 'p' });
-    expect(a.받은).toEqual([{ status: 'STOPPED', stopReason: 'REJECTED' }]);
-    expect(b.받은).toEqual([{ status: 'DONE', prUrl: 'p' }]);
+    await b.손.끝내기({ status: 'STOPPED', stopReason: 'USER' });
+    const 빈 = 시도({}, 0);
+    const c = 만들기(빈);
+    await c.손.끝내기({ status: 'STOPPED', stopReason: 'TIMEOUT' });
+    await c.손.끝내기({ status: 'DONE', prUrl: 'p' });
+    expect(a.받은).toEqual([
+      { status: 'STOPPED', stopReason: 'REJECTED', error: '거절 이유', result: { trials: 값 } },
+      { status: 'STOPPED', stopReason: 'LIMIT', result: { trials: 값 } },
+      { status: 'FAILED', error: '자식을 못 띄웠다' },
+    ]);
+    expect(b.받은).toEqual([{ status: 'DONE', prUrl: 'p' }, { status: 'STOPPED', stopReason: 'USER' }]);
+    expect(c.받은).toEqual([{ status: 'STOPPED', stopReason: 'TIMEOUT' }, { status: 'DONE', prUrl: 'p', result: { trials: 빈 } }]);
+  });
+});
+
+describe('기록싣는손', () => {
+  it('결과 폴더의 실행 기록을 업로드 거절에 싣고, 기록이 없는 폴더면 싣지 않는다', async () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'accept-tree-'));
+    const 있음 = mkdtempSync(join(tmpdir(), 'accept-trials-'));
+    const 없음 = mkdtempSync(join(tmpdir(), 'accept-none-'));
+    const 시험 = { projectName: 'desktop', status: 'expected', results: [{ duration: 5, attachments: [] }] };
+    writeFileSync(join(있음, 'gate3-final-1.json'), JSON.stringify({ config: { workers: 1 }, stats: { startTime: '2026-12-19T09:00:00.000Z' }, suites: [{ file: 'mkt/MKT-FN-001.spec.ts', specs: [{ tests: [시험] }] }] }));
+    const 받은: Record<string, unknown>[] = [];
+    const 원손 = { 단계: async () => undefined, 끝내기: async (몸: Record<string, unknown>) => void 받은.push(몸) };
+    await 기록싣는손(원손, { 임시: 있음, 트리 }).끝내기({ status: 'STOPPED', stopReason: 'REJECTED', error: '거절 이유' });
+    await 기록싣는손(원손, { 임시: 없음, 트리 }).끝내기({ status: 'STOPPED', stopReason: 'USER' });
+    expect(받은[0]).toMatchObject({ status: 'STOPPED', stopReason: 'REJECTED', error: '거절 이유', result: { trials: { rounds: 1, cases: { 'MKT-FN-001': { last: 'pass' } } } } });
+    expect(받은[1]).toEqual({ status: 'STOPPED', stopReason: 'USER' });
   });
 });

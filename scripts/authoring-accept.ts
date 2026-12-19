@@ -4,7 +4,7 @@
 import type { 보고손 } from './authoring-io.js';
 import { 차수상한, 차수읽기 } from './authoring-rounds.js';
 import type { 폰갈래 } from './authoring-run3-env.js';
-import type { 돌려보기결과 } from './authoring-trials.js';
+import { type 돌려보기결과, 돌려보기읽기 } from './authoring-trials.js';
 
 /**
  * 올리기를 막는 기준 — 돈 케이스 가운데 깨짐(예외 · 한도 초과로 끝난 빨강) + 막힘이 비율을 넘거나 건수 이상이면 거절한다.
@@ -132,14 +132,26 @@ export function 숫자줄만들기(재료: {
 
 const 물건인가 = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** DONE 끝내기 몸에 result.trials 를 싣는다. 못 읽었으면(null) 싣지 않는다 */
+/**
+ * DONE 과 중단(업로드 거절 포함) 끝내기 몸에 result.trials 를 싣는다. 못 읽었으면(null) 싣지 않는다.
+ * 중단된 작성의 기록은 효과 측정 재료다. FAILED 는 자식을 못 띄웠거나 거두지 못한 종료라 싣지 않는다 (도메인/작성-통로-에이전트 "result.trials")
+ */
 export function 돌려보기싣는손(손: 보고손, 시도: () => 돌려보기결과 | null): 보고손 {
   return {
     ...손,
     끝내기: (몸) => {
-      const 값 = 몸.status === 'DONE' ? 시도() : null;
-      if (값 === null) return 손.끝내기(몸);
+      const 값 = 몸.status === 'DONE' || 몸.status === 'STOPPED' ? 시도() : null;
+      // 한 바퀴도 실행하지 않고 중단됐으면 기록이 없다
+      if (값 === null || (몸.status === 'STOPPED' && 값.rounds === 0)) return 손.끝내기(몸);
       return 손.끝내기({ ...몸, result: { ...(물건인가(몸.result) ? 몸.result : {}), trials: 값 } });
     },
   };
+}
+
+/** 자식 세션이 종료된 뒤의 중단 · 업로드 거절 끝내기에 결과 폴더의 돌려 보기 기록을 싣는다. 못 읽으면 이유는 돌려보기읽기가 로그에 남기고 싣지 않는다 */
+export function 기록싣는손(손: 보고손, 자리: { 임시: string; 트리: string }): 보고손 {
+  return 돌려보기싣는손(손, () => {
+    const 읽은 = 돌려보기읽기(자리.임시, 자리.트리);
+    return '까닭' in 읽은 ? null : 읽은;
+  });
 }
