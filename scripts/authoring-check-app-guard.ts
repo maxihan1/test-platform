@@ -217,10 +217,11 @@ function 맵줄형식(자료: string): 지침결과 | null {
 
 /**
  * 빠른 검사 `마지막` 모드가 앱 자료 폴더가 있을 때 부른다. kit 부품은 폴더 전체를 막고, 사라지는 문구는 이번에 변경된 케이스 파일만 막고 나머지는 경고한다.
+ * 테스트 수정 묶음은 공용 파일을 수정하지 않으니(BTS 결정 28) kit 부품도 이번에 변경된 파일만 막고 나머지는 경고한다. 폴더 전체를 막으면 맡지 않은 도우미 하나로 묶음이 끝나지 못한다.
  * 변경 목록을 못 읽으면 문구 근거 · 기획서에만 근거도 경고만 낸다. 기획서에만 근거는 이번에 변경된 케이스(볼)만 본다.
  * 기획서와 다름은 이번 작성의 표시라 폴더 전체를 보되 경고만 한다. 표시한 케이스의 확인 문장 가운데 어느 것이 기획서와 달랐는지 모르기 때문이다
  */
-export function 앱지침결과(트리: string, 표: string, 폴더: string, 바뀐: string[] | { 까닭: string } | null, 자료: string, 결과폴더: string | undefined, 볼: ReadonlySet<string> | undefined, 통과파일: ReadonlySet<string>): 지침결과[] {
+export function 앱지침결과(트리: string, 표: string, 폴더: string, 바뀐: string[] | { 까닭: string } | null, 자료: string, 결과폴더: string | undefined, 볼: ReadonlySet<string> | undefined, 통과파일: ReadonlySet<string>, 테스트수정 = false): 지침결과[] {
   const 자리 = join(트리, 'tests', 폴더);
   const 파일들: 파일글[] = existsSync(자리)
     ? readdirSync(자리, { recursive: true, encoding: 'utf8' }).filter((p) => p.endsWith('.ts')).map((p) => ({ 경로: join('tests', 폴더, p), 글: readFileSync(join(자리, p), 'utf8') }))
@@ -228,12 +229,19 @@ export function 앱지침결과(트리: string, 표: string, 폴더: string, 바
   const 케이스들 = 파일들.filter((f) => f.경로.endsWith('.spec.ts'));
   const 결과들: 지침결과[] = [];
 
-  const 부품 = kit부품어김(파일들);
-  결과들.push({ 이름: '앱 kit 부품', ok: 부품.length === 0, 줄들: 부품, 머리: `폴더 전체 파일 ${파일들.length}개를 봤다. 앞 작성이 쓴 도우미도 같이 수정한다` });
-
   const 바뀐것들 = 바뀐 === null || '까닭' in 바뀐 ? null : new Set(바뀐);
-  const 문구 = 문구근거없음(케이스들, API도우미들(파일들.filter((f) => 도우미자리(f.경로))));
   const 이번것 = (줄: string) => 바뀐것들?.has(줄.slice(0, 줄.indexOf(':'))) === true;
+
+  const 부품 = kit부품어김(파일들);
+  if (테스트수정 && 바뀐것들 !== null) {
+    결과들.push({ 이름: '앱 kit 부품', ok: !부품.some(이번것), 줄들: 부품.filter(이번것), 머리: '테스트 수정이라 이번에 변경된 파일만 막는다. 공용 파일은 수정하지 않는다' });
+    const 나머지 = 부품.filter((줄) => !이번것(줄));
+    if (나머지.length > 0) 결과들.push({ 이름: '앱 kit 부품(이번에 변경하지 않은 파일)', ok: true, 경고: true, 줄들: 나머지 });
+  } else {
+    결과들.push({ 이름: '앱 kit 부품', ok: 부품.length === 0, 줄들: 부품, 머리: `폴더 전체 파일 ${파일들.length}개를 봤다. 앞 작성이 쓴 도우미도 같이 수정한다` });
+  }
+
+  const 문구 = 문구근거없음(케이스들, API도우미들(파일들.filter((f) => 도우미자리(f.경로))));
   결과들.push({ 이름: '사라지는 문구 근거', ok: !문구.some(이번것), 줄들: 문구.filter(이번것), ...(바뀐것들 === null ? { 머리: '변경 목록을 못 읽어 아래 경고로만 낸다' } : {}) });
   const 앞것 = 문구.filter((줄) => !이번것(줄));
   if (앞것.length > 0) 결과들.push({ 이름: '사라지는 문구 근거(앞 작성 케이스)', ok: true, 경고: true, 줄들: 앞것 });
