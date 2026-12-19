@@ -45,7 +45,7 @@ const 보류들: ExportHeld[] = [
     held: {
       tcId: 'MKT-040',
       kind: 'UNDECIDABLE',
-      reason: '기준 숫자가 없다',
+      reason: '판정 불가 — 기준 숫자가 없다',
       fields: [{ side: 'params', key: 'count', description: '새로 고침 횟수' }],
     },
     input: { params: { count: 4 }, by: 'maxi', at: '2026-09-29 15:02' },
@@ -53,13 +53,13 @@ const 보류들: ExportHeld[] = [
   },
   {
     rootId: 5881,
-    held: { tcId: 'ORD-012', kind: 'ON_HOLD', reason: '실결제', fields: [] },
+    held: { tcId: 'ORD-012', kind: 'ON_HOLD', reason: '보류 — 실결제', fields: [] },
     input: null,
     merged: false,
   },
   {
     rootId: 5877,
-    held: { tcId: 'MKT-049', kind: 'ON_HOLD', reason: '되돌릴 수 없다', fields: [] },
+    held: { tcId: 'MKT-049', kind: 'ON_HOLD', reason: '보류 — 남은 Fail(Error: 시간 초과)', fields: [] },
     input: { removed: true, by: 'maxi', at: '2026-09-29 15:03' },
     merged: true,
   },
@@ -140,13 +140,13 @@ describe('renderCatalogXlsx', () => {
     expect(케이스.getRow(6).getCell(10).value).toBe('로그인');
   });
 
-  it('보류 처리 기록 — 구분 · 처리 · 넣은 값 · 반영', async () => {
+  it('보류 처리 기록 — 구분은 작성 상세 표의 묶음 이름 · 처리 · 넣은 값 · 반영', async () => {
     const 보류 = (await 읽기(기본)).worksheets[1];
     expect(줄(보류, 5)).toEqual([
-      '#5877', 'MKT-040', '기대 결과 없음', '기준 숫자가 없다', '값 채움', '새로 고침 횟수 = 4', 'maxi', '2026-09-29 15:02', '반영됨',
+      '#5877', 'MKT-040', '기대 결과를 정할 케이스', '판정 불가 — 기준 숫자가 없다', '값 채움', '새로 고침 횟수 = 4', 'maxi', '2026-09-29 15:02', '반영됨',
     ]);
-    expect(줄(보류, 6)).toEqual(['#5881', 'ORD-012', '테스트 데이터 없음', '실결제', '입력 필요', '—', '—', '—', '반영 전']);
-    expect(줄(보류, 7)[4]).toBe('제거함');
+    expect(줄(보류, 6)).toEqual(['#5881', 'ORD-012', '준비가 필요한 케이스', '보류 — 실결제', '입력 필요', '—', '—', '—', '반영 전']);
+    expect(줄(보류, 7).slice(2, 5)).toEqual(['AI 가 이어서 확인할 케이스', '보류 — 남은 Fail(Error: 시간 초과)', '제거함']);
   });
 
   it('실행 권한이 없으면 마지막 결과를 비운다', async () => {

@@ -7,6 +7,7 @@ import ExcelJS from 'exceljs';
 import type { CaseSpec, ItemStatus, Platform } from '@platform/kit';
 
 import type { 보류, 입력한것, 칸 } from '../authoring/held.js';
+import { 묶음이름, 보류묶음 } from './heldGroup.js';
 import { 가려야하나 } from '../web/mask.js';
 import { PC디바이스글 } from '../execution/pcPlatform.js';
 import { 바탕칠하기, 양식시트, 판정바탕 } from '../reporting/xlsxForm.js';
@@ -50,7 +51,6 @@ export interface ExportInput {
 const 디바이스: Record<Platform, string> = { desktop: 'PC', mobile: '모바일', android: 'Android 앱', ...PC디바이스글 };
 // 마지막 결과는 케이스 하나의 판정(prd/trace.ts 케이스판정)이라 NA 는 「기기가 다 통과하지도 하나라도 깨지지도 않았다」 — 목록 · 추적표처럼 미실행이다
 const 판정글자: Record<ItemStatus, string> = { PASS: 'Pass', FAIL: 'Fail', NA: 'Not tested' };
-const 구분글자: Record<보류['kind'], string> = { UNDECIDABLE: '기대 결과 없음', ON_HOLD: '테스트 데이터 없음' };
 const 없음 = '—';
 const 모킹표시 = '가짜 응답(모킹)';
 
@@ -120,7 +120,8 @@ function 보류행(h: ExportHeld): string[] {
   return [
     `#${h.rootId}`,
     h.held.tcId,
-    구분글자[h.held.kind],
+    // 작성 상세 표와 같은 묶음 이름이다. kind 로만 가르면 사실과 다른 것이 많았다 (도메인/작성-케이스.md "화면은 할 일에 따라 묶는다")
+    묶음이름[보류묶음(h.held.reason)],
     h.held.reason,
     처리,
     넣은값(h),
