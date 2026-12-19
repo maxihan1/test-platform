@@ -28,6 +28,13 @@ describe('웹화면글을한번', () => {
     expect(await readFile(join(폴더.값!, WEB_SCREEN_FILE), 'utf8')).toBe('- textbox "비밀번호": ********\n- textbox "Password": "********"\n- textbox "이메일": qa@mastodon.test');
   });
 
+  it('가림은 줄마다 거쳐서 이름에 session · cookie 가 든 요소의 자식 줄을 그대로 둔다', async () => {
+    const 트리 = '- dialog "Session expired":\n  - text: 다시 로그인하세요\n- button "Cookie 설정":\n  - text: 자세히 보기';
+    const { page } = 화면(async () => 트리);
+    await 웹화면글을한번(page)();
+    expect(await readFile(join(폴더.값!, WEB_SCREEN_FILE), 'utf8')).toBe(트리);
+  });
+
   it('작성 중 실행이면 처음 부를 때 접근성 트리를 그대로 남기고, 같은 테스트에서 다시 불러도 덮지 않는다', async () => {
     const 글들 = ['- heading "프로필 설정" [level=1]\n- alert: 저장했습니다', '- heading "홈" [level=1]'];
     const { page, 읽기 } = 화면(async () => 글들.shift()!);
