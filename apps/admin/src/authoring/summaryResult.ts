@@ -1,6 +1,6 @@
 // 작성 목록 줄 summary 의 결과 숫자. 그 실행의 result · 보류 입력 · 사슬 시간 합으로 계산하고 DB 는 읽지 않는다 (도메인/작성-통로-결정 "목록 줄 summary")
 
-import { 남은Fail보류인가 } from '../catalog/rules.js';
+import { 보류묶음 } from '../catalog/heldGroup.js';
 import { 행케이스 } from './cases.js';
 import { 행커버리지 } from './coverage.js';
 import { 보류들, type 보류입력 } from './held.js';
@@ -21,6 +21,8 @@ export interface 요약결과 {
   fail: number | null;
   specDiffers: number | null;
   heldFail: number | null;
+  // 준비 불가 보류. [남은 Fail 수정]이 맡지 않아 heldFail 과 따로 센다 (2026-12-20 사용자)
+  heldNoAuto: number | null;
   heldOut: number | null;
   reqsPassed: number | null;
   reqsMissing: number | null;
@@ -39,10 +41,10 @@ export interface 결과재료 {
 const 객체인가 = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const 끝판정 = (v: unknown): unknown => (객체인가(v) ? v.last : undefined);
 
-function 판정숫자(x: 결과재료, 테스트수정: boolean): Pick<요약결과, 'pass' | 'fail' | 'specDiffers' | 'heldFail' | 'heldOut' | 'reqsPassed'> {
+function 판정숫자(x: 결과재료, 테스트수정: boolean): Pick<요약결과, 'pass' | 'fail' | 'specDiffers' | 'heldFail' | 'heldNoAuto' | 'heldOut' | 'reqsPassed'> {
   const 케이스 = x.status === 'DONE' ? 행케이스(x.result) : null;
   // 테스트 수정은 이미 케이스 목록에 있는 케이스를 수정한다. 승인 카드의 "승인하면 N건이 케이스 목록에 들어갑니다" 예상이 맞지 않아 이전 질문 그대로 둔다 (도메인/작성-통로-결정 "목록 줄 summary")
-  if (테스트수정 || 케이스 === null || 케이스.length === 0) return { pass: null, fail: null, specDiffers: null, heldFail: null, heldOut: null, reqsPassed: null };
+  if (테스트수정 || 케이스 === null || 케이스.length === 0) return { pass: null, fail: null, specDiffers: null, heldFail: null, heldNoAuto: null, heldOut: null, reqsPassed: null };
   // 한 케이스가 두 곳에 세어지면 막대 합이 케이스 수를 넘는다. 보류는 반영 때 따로 다루고, 기획서와 다름은 작성 중 Pass 여도 다음 정식 실행에서 Fail 이라 그 차례로 한 곳에만 둔다
   const 보류 = 보류들(x.result);
   const 보류번호 = new Set(보류.map((h) => h.tcId));
@@ -55,7 +57,8 @@ function 판정숫자(x: 결과재료, 테스트수정: boolean): Pick<요약결
     pass: 통과?.length ?? null,
     fail: 통과 === null ? null : 남김.length - 통과.length,
     specDiffers: 남김.filter((c) => 다름.has(c.tcId)).length,
-    heldFail: 보류.filter((h) => 남은Fail보류인가(h.reason) && x.held_input?.[h.tcId]?.removed !== true).length,
+    heldFail: 보류.filter((h) => 보류묶음(h.reason) === 'AI' && x.held_input?.[h.tcId]?.removed !== true).length,
+    heldNoAuto: 보류.filter((h) => 보류묶음(h.reason) === 'NOAUTO' && x.held_input?.[h.tcId]?.removed !== true).length,
     heldOut: 보류.filter((h) => x.held_input?.[h.tcId]?.removed === true).length,
     reqsPassed: 통과 === null ? null : new Set(통과.flatMap((c) => c.reqs)).size,
   };

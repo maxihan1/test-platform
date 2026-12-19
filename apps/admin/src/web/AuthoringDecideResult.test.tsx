@@ -42,6 +42,15 @@ describe('승인 카드 · 결과 숫자', () => {
     expect(screen.getByText('승인하면 9건이 케이스 목록에 들어갑니다. 작성 중 마지막 실행으로 예상한 다음 정식 실행 결과는 Pass 4 · Fail 2 · Not tested 1 입니다')).toBeTruthy();
   });
 
+  it('자동으로 확인할 수 없는 케이스는 따로 적고 다음 정식 실행 예상에서 Not tested 로 센다 (MDA 16416)', () => {
+    const { container } = 그리기(카드({ casesMade: 172, held: 63, pass: 100, fail: 9, specDiffers: 0, heldFail: 42, heldNoAuto: 7, heldOut: 0, reqsMissing: 0 }));
+    expect(container.querySelectorAll('.decide-result-bar i')).toHaveLength(5);
+    expect(줄글('AI 가 이어서 확인')).toBe('42건 · 승인한 뒤 [남은 Fail 수정]으로 AI 가 이어서 수정합니다. 그동안 정식 실행에서는 Not tested 입니다');
+    expect(줄글('자동으로 확인할 수 없는 케이스')).toBe('7건 · 실행할 때 건너뜁니다. 필요 없으면 [케이스 제외]를 누릅니다');
+    expect(줄글('입력값을 넣은 케이스')).toBe('14건 · 반영할 때 넣은 입력값으로 3번 실행합니다');
+    expect(screen.getByText('승인하면 172건이 케이스 목록에 들어갑니다. 작성 중 마지막 실행으로 예상한 다음 정식 실행 결과는 Pass 100 · Fail 9 · Not tested 49 입니다')).toBeTruthy();
+  });
+
   it('작성 중 판정이 없으면 막대 없이 이전 질문 그대로다', () => {
     const { container } = 그리기(카드({ casesMade: 5, pass: null, fail: null }));
     expect(screen.getByText('테스트 5건을 승인할까요?')).toBeTruthy();

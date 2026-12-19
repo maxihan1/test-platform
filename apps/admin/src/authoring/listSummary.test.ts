@@ -117,7 +117,7 @@ describe.skipIf(연결 === undefined)('작성 목록 summary', () => {
     expect(요약.what.featuresMore).toBe(1);
     expect(요약.result).toEqual({
       casesMade: 2, casesFixed: 1, reqsCovered: 6, reqsTotal: 7, held: 1, stoppedAt: null, tookSec: 4320, runs: 1,
-      pass: null, fail: null, specDiffers: 0, heldFail: 0, heldOut: 0, reqsPassed: null, reqsMissing: 1,
+      pass: null, fail: null, specDiffers: 0, heldFail: 0, heldNoAuto: 0, heldOut: 0, reqsPassed: null, reqsMissing: 1,
     });
     expect(요약.from.by).toBe('PERSON');
     expect(요약.from.assets).toEqual([
@@ -180,7 +180,7 @@ describe.skipIf(연결 === undefined)('작성 목록 summary', () => {
     expect(표.get(반영)!.from.by).toBe('PRD');
     expect(표.get(반영)!.result).toEqual({
       casesMade: null, casesFixed: null, reqsCovered: null, reqsTotal: null, held: null, stoppedAt: '케이스를 만드는 중', tookSec: null, runs: 1,
-      pass: null, fail: null, specDiffers: null, heldFail: null, heldOut: null, reqsPassed: null, reqsMissing: null,
+      pass: null, fail: null, specDiffers: null, heldFail: null, heldNoAuto: null, heldOut: null, reqsPassed: null, reqsMissing: null,
     });
 
     expect(표.get(결정)!.kind).toBe('DECISION');

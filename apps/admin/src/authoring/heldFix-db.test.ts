@@ -96,6 +96,12 @@ describe.skipIf(process.env.DATABASE_URL === undefined)('남은 Fail 수정', ()
     expect(열림.json()).toEqual({ error: 'AUTHORING_OPEN', detail: String(열린) });
   });
 
+  it('준비 불가 보류는 대상이 아니다 — 전제를 만들 수단이 없어 AI 가 수정해도 남는다', async () => {
+    const 준비불가 = { ...남은('XHF-FN-001'), reason: '보류 — 준비 불가(앱에 없음): 친구 신청이 와 있다' };
+    await 반영된작성('qa', { cases: [{ tcId: 'XHF-FN-001' }, { tcId: 'XHF-FN-002' }], held: [준비불가, 남은('XHF-FN-002')] }, 1);
+    expect((await 보내기('GET')).json()).toEqual({ cases: [{ tcId: 'XHF-FN-002', name: 'XHF-FN-002 이름', reason: '보류 — 남은 Fail(Error: 시간 초과)', env: 'qa' }], rest: 0, open: false });
+  });
+
   it('뒤 반영이 다시 다룬 케이스는 그 반영 차례로 옮기고, 반영 안 된 다시 작성 · FIXED 로 반영된 남은 Fail 수정은 따른다', async () => {
     await 반영된작성('qa', { cases: [{ tcId: 'XHF-FN-001' }], held: [남은('XHF-FN-001')] }, 1);
     const 가운데 = await 반영된작성('stg', { cases: [{ tcId: 'XHF-FN-002' }], held: [남은('XHF-FN-002')] }, 2);

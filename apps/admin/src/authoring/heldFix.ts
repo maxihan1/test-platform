@@ -6,7 +6,7 @@ import type { PoolClient } from 'pg';
 
 import { 게임수정요청자, 기획서변경읽기 } from '../bts/gameFixShared.js';
 import { 걸린까닭읽기 } from '../bts/testFix.js';
-import { 남은Fail보류인가 } from '../catalog/rules.js';
+import { 보류묶음 } from '../catalog/heldGroup.js';
 import { type 보류입력, 보류들 } from './held.js';
 import { 남은Fail고침인가, 남은Fail고침틀 } from './heldFixShared.js';
 import { 사슬식, 뿌리잠그고, 위로식 } from './history.js';
@@ -26,7 +26,7 @@ export interface 남은Fail케이스 {
 /**
  * 이 애플리케이션의 남은 Fail 보류 케이스 — 뿌리(작성 · 케이스 수정)마다 마지막 반영이 반영한 실행을 반영 순서로 훑어 케이스마다 마지막으로 다룬 실행의 것을 본다.
  * 반영 안 된 다시 작성은 main 에 없어 보지 않는다. 대상 서버는 반영 행의 것이다 — 작성 행에는 대상 서버가 없다(대조 · API 작성만 있다).
- * 마지막 실행이 남은 Fail 보류로 두었고 [값 입력]에서 제거하지 않았고 카탈로그에 활성으로 있으면 대상이다.
+ * 마지막 실행이 남은 Fail 보류(준비 불가는 뺀다)로 두었고 [값 입력]에서 제거하지 않았고 카탈로그에 활성으로 있으면 대상이다.
  * 뒤 실행이 다시 쓰거나(result.cases) 케이스 수정이 다루거나(params.edits) 남은 Fail 수정이 FIXED · FLAKY 로 반영하면 대상에서 빠진다
  */
 export async function 남은Fail케이스들(서비스: number, 손?: PoolClient): Promise<남은Fail케이스[]> {
@@ -60,7 +60,8 @@ export async function 남은Fail케이스들(서비스: number, 손?: PoolClient
       if (끝?.outcome === 'FIXED' || 끝?.outcome === 'FLAKY') 덮기(끝.tcId, null);
     }
     for (const h of 보류들(행.result)) {
-      const 남김 = 남은Fail보류인가(h.reason) && 행.held_input?.[h.tcId]?.removed !== true;
+      // 준비 불가는 전제를 만들 수단이 없어 AI 가 수정해도 남는다. 사람이 [케이스 제외] · [다음에 작성]으로 정한다 (2026-12-20 사용자)
+      const 남김 = 보류묶음(h.reason) === 'AI' && 행.held_input?.[h.tcId]?.removed !== true;
       덮기(h.tcId, 남김 ? { tcId: h.tcId, name: h.name ?? '', reason: h.reason, env: 행.env ?? '' } : null);
     }
   }

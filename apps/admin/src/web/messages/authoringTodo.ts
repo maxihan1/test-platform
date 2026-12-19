@@ -154,7 +154,8 @@ export const 작성할일말: Record<string, string> = {
   '디바이스 · 대상 서버 문제나 계정 · 테스트 데이터 준비 실패로 실행하지 못한 케이스입니다. 사유의 문제를 해결한 뒤 [다음에 작성]을 누르면 반영 뒤 [남은 요구사항으로 이어 작성]이 다시 작성하고 실행합니다.':
     'These could not run because of a device or target server problem, or because an account or test data could not be set up. Fix the problem in the reason, then press Write later; Follow up on remaining requirements writes and runs them again after the merge.',
   '자동으로 확인할 수 없는 케이스': 'Cannot be checked automatically',
-  '전제를 만들 수단이 앱이나 테스트 환경에 없는 케이스입니다. 반영을 막지 않고, 실행할 때 건너뜁니다.': 'The app or test environment has no way to set up the precondition. These do not block the merge and are skipped when running.',
+  '전제를 만들 수단이 앱이나 테스트 환경에 없는 케이스입니다. 반영을 막지 않고, 실행할 때 건너뜁니다. 필요 없으면 [케이스 제외]를 누릅니다.':
+    'The app or test environment has no way to set up the precondition. These do not block the merge and are skipped when running. If you do not need them, press Drop case.',
   'AI 가 이어서 확인할 케이스': 'AI keeps checking',
   '작성이 마지막 실행까지 Fail 이라 남긴 케이스입니다. 반영을 막지 않고, 반영한 뒤 [남은 Fail 수정]으로 이어서 수정합니다.': 'These still failed on the last authoring run. They do not block the merge; after the merge, Fix remaining Fails carries on with them.',
   '{이름} {수}건': '{이름} {수}',

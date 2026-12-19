@@ -12,14 +12,16 @@ export function 결과막대({ r }: { r: NonNullable<목록요약['result']> }) 
   if (r.pass === null || r.fail === null) return null;
   const 다름 = r.specDiffers ?? 0;
   const 이어서 = r.heldFail ?? 0;
+  const 자동불가 = r.heldNoAuto ?? 0;
   const 제외 = r.heldOut ?? 0;
   // 값을 넣어 풀린 보류다. 막대 합이 케이스 수와 맞게 따로 칸을 둔다
-  const 넣음 = Math.max(0, (r.held ?? 0) - 이어서 - 제외);
+  const 넣음 = Math.max(0, (r.held ?? 0) - 이어서 - 자동불가 - 제외);
   const 칸들 = [
     { 색: 'pass', 이름: 'Pass', 수: r.pass, 글: t('작성 중 마지막 실행에서 Pass 했습니다') },
     { 색: 'diff', 이름: t('기획서와 다름'), 수: 다름, 글: t('[결함 판정]에서 판정합니다') },
     { 색: 'fail', 이름: 'Fail', 수: r.fail - 다름, 글: t('작성 중 마지막 실행에서 Pass 하지 못했습니다') },
     { 색: 'next', 이름: t('AI 가 이어서 확인'), 수: 이어서, 글: t('승인한 뒤 [남은 Fail 수정]으로 AI 가 이어서 수정합니다. 그동안 정식 실행에서는 Not tested 입니다') },
+    { 색: 'noauto', 이름: t('자동으로 확인할 수 없는 케이스'), 수: 자동불가, 글: t('실행할 때 건너뜁니다. 필요 없으면 [케이스 제외]를 누릅니다') },
     { 색: 'input', 이름: t('입력값을 넣은 케이스'), 수: 넣음, 글: t('반영할 때 넣은 입력값으로 3번 실행합니다') },
     { 색: 'out', 이름: t('제외한 케이스'), 수: 제외, 글: t('[값 입력]에서 제거했거나 [다음에 작성]으로 넘겨 케이스 목록에 들어가지 않습니다') },
   ].filter((칸) => 칸.수 > 0);
@@ -55,10 +57,10 @@ export function 결과막대({ r }: { r: NonNullable<목록요약['result']> }) 
       {/* 정식 실행 결과가 아니라 작성 중 마지막 실행의 판정이라 예상으로만 적는다 */}
       <small className="hint">
         {t('승인하면 {수}건이 케이스 목록에 들어갑니다. 작성 중 마지막 실행으로 예상한 다음 정식 실행 결과는 Pass {pass} · Fail {fail} · Not tested {nt} 입니다', {
-          수: r.pass + r.fail + 이어서 + 넣음,
+          수: r.pass + r.fail + 이어서 + 자동불가 + 넣음,
           pass: r.pass,
           fail: r.fail,
-          nt: 이어서,
+          nt: 이어서 + 자동불가,
         })}
       </small>
     </div>
