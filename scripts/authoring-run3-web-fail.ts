@@ -14,13 +14,16 @@ export const 웹기록머리 = 'gate3-web';
  * 이번 호출의 파일마다 판정 한 줄. 이번 호출이 쓴 기록(`회수` 의 키 · `gate3-final-3.json`)의 판만 본다. 다른 보조가 같은 때 쓴 기록은 섞지 않는다.
  * PC · 휴대폰 어느 회차든 Fail 이면 Fail 1번이다. 건너뜀(held)은 Fail 이 아니다.
  * 시간 상한에 잘려 그 기록의 회수(`회수` 의 값 · 3번 또는 1번)를 못 채운 판은 세지 않는다. 다음 호출이 수정 없이 다시 실행해 한 번의 실행이 Fail 두 번으로 세진다(code-review)
+ * `다시본` 은 마지막 실행이 응답을 안 늦추고 먼저 본 파일이다. 그 줄은 `다시: '안늦춤'` 이라 앞 Fail 과 한 번으로 센다(작성-에이전트.md "웹 1차의 1회도 같다")
  */
-export function 이번웹줄들(파일들: Iterable<string>, 찾기: (파일: string, 기기: string) => readonly 돌린판[] | undefined, 기기들: readonly string[], 회수: ReadonlyMap<string, number>, 대상: Record<string, number>, 시작: number): 빨강줄[] {
+export function 이번웹줄들(파일들: Iterable<string>, 찾기: (파일: string, 기기: string) => readonly 돌린판[] | undefined, 기기들: readonly string[], 회수: ReadonlyMap<string, number>, 대상: Record<string, number>, 시작: number, 다시본: ReadonlySet<string> = new Set()): 빨강줄[] {
   return [...파일들].flatMap((파일) => {
     const 판들 = 기기들.flatMap((기기) => (찾기(파일, 기기) ?? []).filter((p) => p.상태들.length >= (회수.get(p.기록) ?? Infinity)));
     if (판들.length === 0) return [];
     const 빨간 = 판들.find((p) => p.상태들.includes('unexpected'));
-    return [{ 파일, tcId: null, 수정: 대상[파일] ?? 0, 오류: 빨간 === undefined ? null : (빨간.오류 ?? '오류 글 없음'), 실행: 시작, ...(빨간?.도우미 === undefined ? {} : { 도우미: 빨간.도우미 }) }];
+    // 응답을 안 늦추고 다시 본 1번만 돈 파일이다. 같은 호출에 늦춘 기록(다른 기기)이 섞였으면 보통 줄로 센다
+    const 다시 = 다시본.has(파일) && 판들.every((p) => !p.느림) ? { 다시: '안늦춤' as const } : {};
+    return [{ 파일, tcId: null, 수정: 대상[파일] ?? 0, 오류: 빨간 === undefined ? null : (빨간.오류 ?? '오류 글 없음'), 실행: 시작, ...(빨간?.도우미 === undefined ? {} : { 도우미: 빨간.도우미 }), ...다시 }];
   });
 }
 

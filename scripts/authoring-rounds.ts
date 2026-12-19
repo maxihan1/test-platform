@@ -45,20 +45,20 @@ export function 차수적기(결과폴더: string, 기록머리: string, x: 차�
 }
 
 /**
- * 이번 부름의 차수. `남은(미룰)` 은 미룰 파일을 빼고도 도중에 실행할 것이 있는지다.
+ * 이번 부름의 차수. `남은(미룰, 번)` 은 미룰 파일을 빼고도 그 차수(`번`)에 실행할 것이 있는지다. 웹 마지막은 차수마다 채울 회수가 달라(1차 1번 · 2차부터 합쳐 3번) 번호로 묻는다(AHI-F2-05).
  * 가장 늦은 차수에 남은 것이 있으면 그 차수를 잇고, 그 차수 시작 뒤 수정한 파일은 미룬다. 수정은 차수가 다 끝난 뒤에 실행된다.
  * 남은 것이 없으면 상한 안에서 새 차수를 연다. `닫음`(앱 · 게임 최종 확인을 시작했다)이면 새 차수를 열지 않는다.
  * 시각이 달라져도 차수 시작 전 시각이면 미루지 않는다. 앱 케이스는 Fail 하면 시각 기준이 함수에서 파일로 돌아가 값만 달라지고(`폰고르기`), 표본이 달라지면 수정하지 않은 기존 케이스가 대상에 든다.
  * 그것을 수정으로 세면 다시 보기가 다음 차수로 밀리고, 남은 것이 그것뿐이면 수정 없이 새 차수를 열어 3차 상한 하나를 쓴다
  */
-export function 차수정하기(차수들: readonly 차수[], 대상: Record<string, number>, 남은: (미룰: ReadonlySet<string>) => boolean, 닫음 = false): 차수판단 {
+export function 차수정하기(차수들: readonly 차수[], 대상: Record<string, number>, 남은: (미룰: ReadonlySet<string>, 번: number) => boolean, 닫음 = false): 차수판단 {
   const 지금 = 차수들.at(-1);
   if (지금 !== undefined) {
     const 미룸 = Object.keys(대상).filter((f) => 지금.대상[f] !== 대상[f] && 대상[f]! > 지금.시작);
-    if (남은(new Set(미룸))) return { 상태: '이어', 번: 지금.번, 미룸 };
+    if (남은(new Set(미룸), 지금.번)) return { 상태: '이어', 번: 지금.번, 미룸 };
   }
   const 번 = 지금?.번 ?? 0;
-  if (!닫음 && 번 < 차수상한 && 남은(new Set())) return { 상태: '새', 번: 번 + 1 };
+  if (!닫음 && 번 < 차수상한 && 남은(new Set(), 번 + 1)) return { 상태: '새', 번: 번 + 1 };
   return { 상태: '끝', 번 };
 }
 
@@ -92,13 +92,18 @@ export const 차수표시 = (차수들: readonly 차수[], 최종확인중: bool
 
 /**
  * 앞 차수에서 Pass 였는데 이번 실행에서 Fail 인 케이스 — 그 사이 수정이 다른 케이스를 망가뜨린 것이다.
- * 같은 케이스의 `차수시작` 전 마지막 판정이 Pass 이고 `실행` 판정이 Fail 이면 든다. 기획서와 다름 표시 케이스의 확인 문장 Fail 은 뺀다
+ * 같은 케이스의 `차수시작` 전 마지막 판정이 Pass 이고 `실행` 판정이 Fail 이면 든다. 기획서와 다름 표시 케이스의 확인 문장 Fail 은 뺀다.
+ * 응답을 안 늦추고 다시 본 1번(`다시: '안늦춤'`)은 그 차수 판정이 아니라 앞 판정으로 보지 않는다.
+ * `바뀐것만` 이면(웹 · API) 그 사이 케이스나 쓰는 파일이 변경된 것만 든다. 웹 2차는 1차 Pass 파일도 변경 없이 남은 회수를 실행해, 변경 없이 Fail 한 것은 가끔만 Fail 하는 케이스이지 수정 탓이 아니다(code-review)
  */
-export function 회귀들(줄들: readonly 빨강줄[], 차수시작: number, 실행: number, 다름: ReadonlySet<string>): 빨강줄[] {
+export function 회귀들(줄들: readonly 빨강줄[], 차수시작: number, 실행: number, 다름: ReadonlySet<string>, 바뀐것만 = false): 빨강줄[] {
   const 열쇠 = (x: 빨강줄) => `${x.파일}\0${x.tcId ?? ''}`;
-  const 앞 = new Map(줄들.filter((x) => (x.실행 ?? x.수정) < 차수시작).map((x) => [열쇠(x), x]));
+  const 앞 = new Map(줄들.filter((x) => (x.실행 ?? x.수정) < 차수시작 && x.다시 !== '안늦춤').map((x) => [열쇠(x), x]));
   const 이번 = new Map(줄들.filter((x) => x.실행 === 실행).map((x) => [열쇠(x), x]));
-  return [...이번.values()].filter((x) => x.오류 !== null && !다름Fail(x, 다름) && 앞.get(열쇠(x))?.오류 === null);
+  return [...이번.values()].filter((x) => {
+    const 그전 = 앞.get(열쇠(x));
+    return x.오류 !== null && !다름Fail(x, 다름) && 그전?.오류 === null && (!바뀐것만 || 그전.수정 !== x.수정);
+  });
 }
 
 /** 회귀 안내. 연쇄를 한 단계에서 끊는다 — 수정을 복원하고 원래 고치려던 케이스는 남은 Fail 로 둔다 (2026-12-09 시작 질문) */
