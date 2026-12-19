@@ -235,6 +235,17 @@ describe('보류 케이스 표', () => {
     ]);
   });
 
+  it('모두 다음에 작성은 편집할 수 있고 입력 전인 케이스가 2건 이상일 때만 보인다', () => {
+    const 한건 = [보류('MKT-075', '보류 — 테스트 계정 없음'), 보류('MKT-076', '보류 — 테스트 계정 없음', { input: { removed: true, by: 'maxi', at: '2026-12-19T01:00:00.000Z' } })];
+    const { rerender } = render(<AuthoringHeld service="MKT" 요청번호={7} held={한건} 편집 reload={reload} />);
+    expect(screen.queryByRole('button', { name: /모두 다음에 작성/ })).toBeNull();
+    const 두건 = [보류('MKT-077', '보류 — 테스트 계정 없음'), 보류('MKT-078', '보류 — 테스트 계정 없음')];
+    rerender(<AuthoringHeld service="MKT" 요청번호={7} held={두건} 편집={false} reload={reload} />);
+    expect(screen.queryByRole('button', { name: /모두 다음에 작성/ })).toBeNull();
+    rerender(<AuthoringHeld service="MKT" 요청번호={7} held={두건} 편집 reload={reload} />);
+    expect(screen.getByRole('button', { name: '2건 모두 다음에 작성' })).toBeTruthy();
+  });
+
   it('모두 다음에 작성은 하나가 거절되면 거기서 중단하고 몇 건을 넘겼는지 알린다', async () => {
     const { ApiError } = await vi.importActual<typeof import('./api.js')>('./api.js');
     넣기.mockResolvedValueOnce({ ok: true }).mockRejectedValueOnce(new ApiError(409, 'MERGE_ACTIVE', ''));
