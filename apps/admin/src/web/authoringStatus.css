@@ -226,6 +226,8 @@
 .authoring-held { display: grid; gap: 8px; }
 .authoring-held .dhist { min-width: 720px; }
 .authoring-held tr.open td { background: var(--accent-soft); }
+/* 칩이 빠진 뒤 열이 좁아져 케이스 번호가 하이픈마다 접혔다. 번호는 한 줄로 읽는다 */
+.authoring-held td.mono { white-space: nowrap; }
 .held-chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--well); color: var(--ink-muted); border: 1px solid var(--line-2); white-space: nowrap; }
 .held-chip.und { border-style: dashed; border-color: var(--ink-faint); }
 .held-state { white-space: nowrap; font-size: 13px; }
