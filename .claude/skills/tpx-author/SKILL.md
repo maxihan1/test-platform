@@ -146,7 +146,7 @@ description: 작성 에이전트(scripts/authoring-agent.ts — 서버 author �
    자료 어긋남 줄은 어긋난 값을 기본값 없는 필드로 비운 `held: '판정 불가 — 자료 어긋남: <둘>'` 케이스로 쓴다. 사람이 작성 화면에서 고른다
    무엇을 실을지는 `references/3-gate.md` 를 읽고 정한다
 4. §4 selector 확정 → §5 케이스 작성 — `references/4-selector.md` → `references/5-writing.md`.
-   `4-selector.md` 는 웹 요소 찾기 규칙이다. Android 앱은 그 대신 이 스킬의 `references/app-write.md` §2(요소 주소) · §5(눌러 가며 읽기)를, 게임은 종류 입구가 정한 파일을 연다. 둘 다 `4-selector-common.md`(R9 · R10)는 연다
+   `4-selector.md` 는 웹 요소 찾기 규칙이다. Android 앱은 그 대신 이 스킬의 `references/app-write.md` §2(요소 주소) · `references/app-cli.md` §5(눌러 가며 읽기)를, 게임은 종류 입구가 정한 파일을 연다. 둘 다 `4-selector-common.md`(R9 · R10)는 연다
    도우미(`helpers/*.helper.ts`)를 쓰거나 손보기 전에는 `references/helpers.md` 를 연다. 도우미 목록을 먼저 실행하고, 쓴 도우미는 도우미 가이드에 언제 · 어디서 · 완료를 적는다. 종류와 상관없다
    케이스는 UI Test 와 Functional Test 두 종류다(R17). 예외 · 경계는 근거 넷에 적힌 것만 만든다(R18). 설계 목록의 칸은 빼지 않는다(2단계). 동작 요구는 Functional 케이스로 덮는다(R19).
    UI Test · Functional Test 둘 다 Page Object 를 쓴다(`two-kinds.md` 「Page Object」).
@@ -201,7 +201,7 @@ npm run -s authoring:run -- 마지막 <폴더>; echo "EXIT=$?"
 `tpx-cases` 가 「멈추고 묻는다」고 적은 자리에서는 **묻지 않고 거기서 끝낸 뒤 결과 요약에 사유를 싣는다.** 끝낼 때는 아래 「끝내기 전에」를 거친다(요령 줄 · 비밀번호 점검).
 
 - 피그마를 못 읽었으면 `tpx-cases` §1 의 3 대로 표에 `못 읽음: <주소> — <에러 첫 줄>` 을 적고 §3 이후로 가지 않는다
-- 대상 화면 주소가 없거나 앱 작성인데 잡은 폰이 대상 서버에 못 닿으면(`authoring:run -- 앱서버` 가 `EXIT=1`. `references/app.md` §4 · 2026-10-26) selector · 기대값을 확정할 수 없으므로 표까지만 쓰고 멈춘다(폰은 놓는다. Android 앱 작성은 `close` 만 한다. `app-cli.md` §5)
+- 대상 화면 주소가 없거나 앱 작성인데 잡은 폰이 대상 서버에 못 닿으면(`authoring:run -- 앱서버` 가 `EXIT=1`. `references/app-device.md` §4 · 2026-10-26) selector · 기대값을 확정할 수 없으므로 표까지만 쓰고 멈춘다(폰은 놓는다. Android 앱 작성은 `close` 만 한다. `app-cli.md` §5)
 - **케이스 없이 끝내지 않는다.** 위 두 경우가 아니면 요구별 케이스 목록 다음은 케이스 쓰기다. 요구가 많아 혼자 다 못 쓰겠으면 `references/fanout.md` 대로 나눠 맡긴다. 케이스 파일이 0건이면 에이전트가 올리지 않고 중단으로 닫는다(도메인/작성-원장 §3.6 「★ 원장」 「케이스 0건」 · #15285)
 - 역방향인데 로그인 직전 출처가 대상 서버와 다르면 입력하지 않고 그 화면을 멈춘다 (`references/reverse.md` §2)
 - 판정 불가 · 보류 · 모킹 필요로 빼려 하면 먼저 `tpx-cases` §5 「보류 · 모킹 필요로 빼기 전에」 표를 위에서부터 맞춰 본다.
