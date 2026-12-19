@@ -99,6 +99,21 @@ export const 결정말: Record<string, string> = {
   '승인 · 반려는 관리자가 합니다': 'An admin approves or rejects this',
   '테스트를 승인할까요?': 'Approve these tests?',
   '테스트 {수}건을 승인할까요?': 'Approve {수} tests?',
+  '케이스 {수}건 중 {pass}건이 Pass 입니다. 승인할까요?': '{pass} of {수} cases passed. Approve?',
+  '작성 중 마지막 실행에서 Pass 했습니다': 'Passed in the last run while writing',
+  '[결함 판정]에서 판정합니다': 'Judge them in [Defect triage]',
+  '작성 중 마지막 실행에서 Pass 하지 못했습니다': 'Did not pass in the last run while writing',
+  'AI 가 이어서 확인': 'AI keeps checking',
+  '승인한 뒤 [남은 Fail 수정]으로 AI 가 이어서 수정합니다. 그동안 정식 실행에서는 Not tested 입니다':
+    'After approval, AI keeps fixing them via [Fix remaining Fails]. Until then they are Not tested in formal runs',
+  '입력값을 넣은 케이스': 'Cases with entered values',
+  '반영할 때 넣은 입력값으로 3번 실행합니다': 'They run 3 times with the entered values at merge',
+  '제외한 케이스': 'Excluded cases',
+  '[값 입력]에서 제거했거나 [다음에 작성]으로 넘겨 케이스 목록에 들어가지 않습니다':
+    'Removed in [Enter values] or moved to [Write later], so they stay out of the case list',
+  '승인한 뒤 [남은 요구사항으로 이어 작성]으로 추가합니다': 'After approval, add them via [Follow up on remaining requirements]',
+  '승인하면 {수}건이 케이스 목록에 들어갑니다. 작성 중 마지막 실행 기준으로 다음 정식 실행은 Pass {pass} · Fail {fail} · Not tested {nt} 로 예상합니다':
+    'Approving puts {수} cases in the case list. Based on the last run while writing, expect Pass {pass} · Fail {fail} · Not tested {nt} in the next formal run',
   승인: 'Approve',
   반려: 'Reject',
   '실패 원인 보기': 'See why it failed',

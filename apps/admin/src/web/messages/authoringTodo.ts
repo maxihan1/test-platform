@@ -161,6 +161,7 @@ export const 작성할일말: Record<string, string> = {
   '만든 {덮음}건 중 기능 테스트가 커버한 것 {기능} · UI 테스트가 커버한 것 {UI} — 둘 다 커버한 요구사항은 양쪽에 집계합니다': 'Of {덮음} covered, functional tests cover {기능} · UI tests cover {UI} — a requirement covered by both counts on each side',
   '만든 {덮음}건 중 기능 케이스가 커버한 것 {기능} · UI 케이스가 커버한 것 {UI} — 둘 다 커버한 요구사항은 양쪽에 집계합니다': 'Of {덮음} covered, functional cases cover {기능} · UI cases cover {UI} — a requirement covered by both counts on each side',
   '요구사항 {총}건 중 케이스로 만듦 {덮음}건 ({퍼센트}%)': '{덮음} of {총} requirements have cases ({퍼센트}%)',
+  '이번 작성에서 Pass 로 확인 {수}건 ({퍼센트}%)': '{수} confirmed Pass in this request ({퍼센트}%)',
   '요구사항 {총}건 중 케이스로 만듦 {덮음}건': '{덮음} of {총} requirements have cases',
   '누락 {수}': 'Missing {수}',
   'PR 닫으러 가기': 'Go close the PR',

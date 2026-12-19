@@ -2,6 +2,7 @@
 
 import { Fragment } from 'react';
 
+import { 결과막대 } from './AuthoringDecideResult.js';
 import { 무슨테스트, 올릴테스트수 } from './authoringSummary.js';
 import { 중단이유라벨 } from './authoringView.js';
 import type { 결정항목, 고르기, 막힘, 판정자동수정 } from './decideApi.js';
@@ -89,9 +90,17 @@ export function 반영대기({ x, 고른, on고름 }: { x: 항목of<'APPLY'>; �
   const t = use말();
   const 언어 = use언어();
   const 수 = 올릴테스트수(x.summary);
+  // 작성 중 마지막 판정을 모르면(옛 작성 · 케이스 수정 · 테스트 수정) 이전 질문 그대로다 (도메인/작성-결정 "승인 카드의 결과 숫자")
+  const r = 수 === null ? null : x.summary.result;
   return (
     <div className="decide-item">
-      <span className="decide-q">{수 === null ? t('테스트를 승인할까요?') : t('테스트 {수}건을 승인할까요?', { 수 })}</span>
+      <span className="decide-q">
+        {수 === null
+          ? t('테스트를 승인할까요?')
+          : r === null || r.pass === null
+            ? t('테스트 {수}건을 승인할까요?', { 수 })
+            : t('케이스 {수}건 중 {pass}건이 Pass 입니다. 승인할까요?', { 수, pass: r.pass })}
+      </span>
       <small className="hint">
         <요청고리 번호들={[x.rootId]} /> · {무슨테스트(x.summary, 언어)} · {t('요청한 사람')} {x.requestedByName}
         {x.finishedAt === null ? null : ` · ${when(x.finishedAt, 언어)}`}
@@ -104,6 +113,7 @@ export function 반영대기({ x, 고른, on고름 }: { x: 항목of<'APPLY'>; �
           </>
         )}
       </small>
+      {r === null ? null : <결과막대 r={r} />}
       <고르개
         x={x}
         고른={고른}

@@ -194,6 +194,7 @@ export function AuthoringDetail({
         <AuthoringStatusCard
           요청={data}
           커버리지={작성.coverage ?? null}
+          결과={뿌리.summary?.result ?? null}
           지금={Date.now()}
           service={service}
           최신={뿌리.runs?.[0]}
