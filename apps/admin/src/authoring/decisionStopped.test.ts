@@ -84,4 +84,17 @@ describe.skipIf(연결 === undefined)('결정 목록 중단 · 실패한 작성'
 
     expect((await 목록()).items.filter((x) => x.kind === 'FIX')).toEqual([]);
   });
+
+  it('뒤 요청이 기다린다는 글은 아직 열린 작성에만 붙는다 — 첫 작성 중단은 닫혔고 끝난 실행 뒤 다시 작성 중단은 열려 있다', async () => {
+    const 닫힘 = await 넣기({ status: 'STOPPED', stopReason: 'USER' });
+    const 열림 = await 넣기({ status: 'DONE' });
+    await 넣기({ kind: 'RERUN', source: 열림, status: 'STOPPED', stopReason: 'USER' });
+    const 뒤 = await 넣기({ status: 'PENDING', params: { prdApply: true, decision: { after: [닫힘, 열림], count: 1 } } });
+
+    const 할일 = (await 목록()).items.filter((x) => x.kind === 'FIX') as (항목 & { waiting: number[] })[];
+    expect(할일.map((x) => [x.rootId, x.why, x.waiting])).toEqual([
+      [닫힘, 'STOPPED', []],
+      [열림, 'STOPPED', [뒤]],
+    ]);
+  });
 });

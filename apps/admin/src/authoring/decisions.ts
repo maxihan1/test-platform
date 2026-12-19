@@ -44,7 +44,7 @@ const 실패상한 = 20;
 const 고름 = (되나: boolean, picks: 고르기[], 까닭: 막힘) => (되나 ? { picks, blockedBy: null } : { picks: [] as 고르기[], blockedBy: 까닭 });
 
 /** ① 반영 대기 · 상세에서 할 일 */
-async function 첫묶음(서비스: number, 누구: 부른이): Promise<결정항목[]> {
+async function 첫묶음(서비스: number, 누구: 부른이, 열린: number[]): Promise<결정항목[]> {
   const [뿌리들, 기다림] = await Promise.all([손남은뿌리들(서비스), 기다리는요청들(서비스)]);
   const 요약 = await 목록요약들(서비스, 뿌리들.map((x) => x.rootId));
   const 대기: 결정항목[] = [];
@@ -70,7 +70,8 @@ async function 첫묶음(서비스: number, 누구: 부른이): Promise<결정�
     할일.push({
       key: `fix:${String(x.rootId)}`, group: 1, kind: 'FIX', picks: [], blockedBy: null, rootId: x.rootId, summary: 요약.get(x.rootId)!, why, stopReason: x.stopReason,
       count: why === 'CONFLICT' ? x.conflictsOpen : why === 'HELD' ? x.heldOpen : 0,
-      waiting: 기다림.filter((w) => w.after.includes(x.rootId)).map((w) => w.id),
+      // 중단 · 실패로 종료된 뿌리는 열린 작성일 때만 뒤 요청을 막는다. 끝난 실행 뒤 다시 작성을 중단해 앞 PR 이 반영 대기인 뿌리다 (도메인/작성-결정 "열린 작성")
+      waiting: (why === 'STOPPED' || why === 'FAILED') && !열린.includes(x.rootId) ? [] : 기다림.filter((w) => w.after.includes(x.rootId)).map((w) => w.id),
     });
   }
   return [...대기, ...할일];
@@ -223,7 +224,7 @@ export async function 결정목록읽기(서비스: number, 누구: 부른이): 
 export async function 결정재료읽기(서비스: number, 누구: 부른이, 상세 = true): Promise<{ 목록: 결정목록; 실패: Map<string, 결정항목> }> {
   const [판, 열린] = await Promise.all([지금판(서비스), 열린작성(서비스)]);
   const items = 판?.items ?? [];
-  const 첫 = await 첫묶음(서비스, 누구);
+  const 첫 = await 첫묶음(서비스, 누구, 열린);
   const 대기뿌리 = new Set(첫.flatMap((x) => (x.kind === 'APPLY' ? [x.rootId] : [])));
   const [초안, 실패, 설명, 다름, 셋째] = await Promise.all([
     초안묶음(서비스, items, 누구),
