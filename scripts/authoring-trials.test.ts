@@ -19,9 +19,9 @@ interface 시험 {
   첨부?: object[];
 }
 
-const 기록 = (파일들: Record<string, 시험[]>, 시작: string) =>
+const 기록 = (파일들: Record<string, 시험[]>, 시작: string, 느림 = false) =>
   JSON.stringify({
-    config: { workers: 1 },
+    config: { workers: 1, ...(느림 ? { metadata: { slowApi: true } } : {}) },
     stats: { startTime: 시작 },
     suites: Object.entries(파일들).map(([file, 시험들]) => ({
       file,
@@ -109,6 +109,15 @@ describe('돌려 보기 세기', () => {
     const 결과 = 세기({ 'gate3-final-1.json': 앞, 'gate3-final-2.json': 뒤PC, 'gate3-final-2-mobile.json': 뒤폰 });
     expect(결과.cases['MKT-FN-001']).toMatchObject({ runs: 2, pass: 1, fail: 1, last: 'pass' });
     expect(결과.cases['MKT-FN-002']!.last).toBe('broken');
+  });
+
+  it('응답을 늦추지 않은 먼저 한 번은 늦춘 실행이 정한 last 를 바꾸지 않는다. 그 1번이 Pass 여도 앞 Fail 이 남고, 늦춘 실행끼리는 늦은 것이 이긴다 (AHI-F2-05)', () => {
+    const 파일 = 'mkt/MKT-FN-001.spec.ts';
+    const 값다름 = { status: 'unexpected', error: 'Error: 검증 실패: 금액이 49,999원이다' };
+    const 먼저Pass = 세기({ 'gate3-final-1.json': 기록({ [파일]: [값다름] }, 아침, true), 'gate3-final-2.json': 기록({ [파일]: [{ status: 'expected' }] }, 낮) });
+    expect(먼저Pass.cases['MKT-FN-001']).toMatchObject({ runs: 2, pass: 1, fail: 1, mismatch: 1, last: 'mismatch' });
+    const 고친뒤 = 세기({ 'gate3-final-1.json': 기록({ [파일]: [값다름] }, 아침, true), 'gate3-final-5.json': 기록({ [파일]: [{ status: 'expected' }, { status: 'expected' }, { status: 'expected' }] }, 낮, true) });
+    expect(고친뒤.cases['MKT-FN-001']?.last).toBe('pass');
   });
 
   it('프로시저 안 입력이 필요한 케이스는 옛 꼴처럼 skipped 로 세어 받아들이는 기준의 돈 케이스에 안 든다', () => {

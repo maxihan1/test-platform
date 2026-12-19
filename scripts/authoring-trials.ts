@@ -80,6 +80,9 @@ export function 시도세기(판들: ReadonlyMap<string, readonly 돌린판[]>, 
   // 가장 늦은 바퀴에서 자리(기기 · 폰 · 계정)마다 마지막 판정 — 같은 자리에서 다시 돈 판은 늦은 것이 이기고, 자리끼리는 나쁜 쪽이 그 바퀴의 판정이다
   const 끝자리: Record<string, Map<string, 끝판정>> = {};
   const 순서만정함 = new Set<string>();
+  // 응답을 늦춘 판이 last 를 정한 케이스. 웹 · API 마지막에서 응답을 안 늦춘 먼저 한 번은 그 last 를 안 바꾼다. 그 1번이 Pass 여도 늦춘 판의 Fail 이 남는다 (작성-통로-에이전트.md result.trials · AHI-F2-05)
+  // ponytail: 수정 시각을 안 보고 늦춘 판 뒤의 안 늦춘 마지막 판을 다 넘긴다. 테스트 수정 묶음은 보조 한 판 없이 안 늦춘 1번만 실행해 걸리지 않는다. 묶음이 늦춘 판을 쓰게 되면 수정 시각으로 가른다
+  const 늦춘판정함 = new Set<string>();
   for (const { 파일, 기기, 판 } of 줄) {
     const 바퀴 = 바퀴이름(판.기록);
     바퀴들.add(바퀴);
@@ -110,9 +113,12 @@ export function 시도세기(판들: ReadonlyMap<string, readonly 돌린판[]>, 
     }
     const 자리 = `${기기}${/~.*$/.exec(판.기록.replace(/\.json$/, ''))?.[0] ?? ''}`;
     for (const [id, 종류] of 이판끝) {
+      if (판.끝 && !판.느림 && 늦춘판정함.has(id)) continue;
       if (끝바퀴[id] !== 바퀴) [끝바퀴[id], 끝자리[id]] = [바퀴, new Map()];
       끝자리[id]!.set(자리, 종류);
       케이스[id]!.last = [...끝자리[id]!.values()].reduce((a, b) => (순위[b] > 순위[a] ? b : a));
+      if (판.느림) 늦춘판정함.add(id);
+      else 늦춘판정함.delete(id);
     }
   }
   return { rounds: 바퀴들.size, cases: 케이스 };
