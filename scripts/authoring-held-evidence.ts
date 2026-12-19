@@ -112,5 +112,5 @@ export function 미등록보류(케이스들: readonly { tcId: string; held?: st
   );
   return 케이스들
     .filter((c) => c.held !== undefined && (볼 === undefined || 볼.has(c.tcId)) && !그대로.has(c.tcId) && !등록.has(`${c.tcId}\n${c.held}`))
-    .map((c) => `${c.tcId} — held("${c.held!}")를 등록 명령으로 달지 않았다. npx tsx scripts/authoring-held-add.ts ${c.tcId} '<held 사유>' 에 근거를 붙여 다시 단다(작성-케이스.md "보류는 등록 명령 하나로 단다")`);
+    .map((c) => `${c.tcId} — held("${c.held!}")를 등록 명령으로 달지 않았다. npx tsx scripts/authoring-held-add.ts ${c.tcId} '<held 사유>' 에 근거를 붙여 다시 단다(tpx-cases 5-writing.md "보류는 등록 명령으로 단다")`);
 }
