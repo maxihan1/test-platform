@@ -168,7 +168,7 @@ const 케이스글 = 프로시저글(절차('홈') + 구간('본문없음', '비
   cases: '[본문없음, 글자수초과]',
 });
 
-function 트리만들기(): { 트리: string; 결과: string; 케이스: string; 목록: string } {
+function 트리만들기(글 = 케이스글): { 트리: string; 결과: string; 케이스: string; 목록: string } {
   const 트리 = join(바탕, '트리');
   const 결과 = join(바탕, '결과');
   mkdirSync(join(트리, 'tests', 'xq'), { recursive: true });
@@ -176,10 +176,10 @@ function 트리만들기(): { 트리: string; 결과: string; 케이스: string;
   mkdirSync(결과);
   const 케이스 = join(트리, 'tests', 'xq', 'XQ-TP-001.spec.ts');
   const 목록 = join(트리, 'docs', 'cases', 'XQ.md');
-  writeFileSync(케이스, 케이스글);
+  writeFileSync(케이스, 글);
   writeFileSync(목록, 표);
   utimesSync(케이스, 1, 1);
-  내용기록(결과, [{ 경로: 'xq/XQ-TP-001.spec.ts', 글: 케이스글, 때: 1000 }]);
+  내용기록(결과, [{ 경로: 'xq/XQ-TP-001.spec.ts', 글, 때: 1000 }]);
   return { 트리, 결과, 케이스, 목록 };
 }
 
@@ -198,6 +198,18 @@ describe('보류등록 — 명령 한 번이 다섯 곳을 맞춘다', () => {
     expect(내용기록(t.결과, [{ 경로: 'xq/XQ-TP-001.spec.ts', 글: 케이스, 때: 9000 }]).get('xq/XQ-TP-001.spec.ts')?.때).toBe(1000);
     expect(readFileSync(join(t.결과, 'held-added.jsonl'), 'utf8')).toContain('"tcId":"XQ-FN-101"');
     expect(미등록보류([{ tcId: 'XQ-FN-101', held: '보류 — 다른 앱 로그인 — 웹 승인' }], undefined, new Set(), t.결과)).toEqual([]);
+  });
+
+  it('첫 케이스 params 를 글자로 못 읽으면 계정 칸 복사만 건너뛰고 알린다. 파일 시각은 잇지 않는다', () => {
+    const 공용 = 케이스글.replace(`params: z.object({\n${계정칸}\n  }),`, 'params: 공용칸,').replace('const 본문없음 = ', `const 공용칸 = z.object({\n${계정칸}\n});\nconst 본문없음 = `);
+    const t = 트리만들기(공용);
+    const r = 보류등록(['XQ-FN-101', '보류 — 끊김: GET /api'], { AUTHORING_GATE3_DIR: t.결과 }, t.트리);
+    expect(r.코드).toBe(0);
+    expect(r.줄들.join('\n')).toContain('계정 칸을 XQ-FN-102 에 복사하지 못했다');
+    const 케이스 = readFileSync(t.케이스, 'utf8');
+    expect(보류글들(케이스)).toEqual(new Map([['XQ-FN-101', '보류 — 끊김: GET /api']]));
+    expect(케이스).toContain('cases: [글자수초과, 본문없음]');
+    expect(내용기록(t.결과, [{ 경로: 'xq/XQ-TP-001.spec.ts', 글: 케이스, 때: 9000 }]).get('xq/XQ-TP-001.spec.ts')?.때).toBe(9000);
   });
 
   it('근거가 모자라면 아무 파일도 변경하지 않고 코드 1 이다', () => {

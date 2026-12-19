@@ -104,7 +104,7 @@ export function 계정칸옮기기(글: string, 옛tcId: string, 새tcId: string
   if (옛 === undefined || 새 === undefined) return { 사유: `${옛 === undefined ? 옛tcId : 새tcId} 를 적은 defineCase 를 못 찾았다` };
   const 옛칸 = 칸들(옛);
   const 새칸 = 칸들(새);
-  if (옛칸 === null || 새칸 === null) return { 사유: `${옛칸 === null ? 옛tcId : 새tcId} 의 params 가 z.object({ … }) 칸 목록이 아니라 계정 칸을 글자로 못 옮긴다. 손으로 옮기고 다시 등록한다` };
+  if (옛칸 === null || 새칸 === null) return { 사유: `${옛칸 === null ? 옛tcId : 새tcId} 의 params 가 z.object({ … }) 칸 목록이 아니라 계정 칸을 글자로 못 옮긴다` };
   const 새글 = new Map(새칸.map((p) => [칸이름(p)!, p.getText(sf)]));
   const 옮길 = 옛칸.filter((p) => !새글.has(칸이름(p)!) && 계정칸(칸이름(p)!, 꼬리표(p)) !== null);
   const 다른 = 옛칸.filter((p) => 새글.has(칸이름(p)!) && 새글.get(칸이름(p)!) !== p.getText(sf)).map((p) => 칸이름(p)!);
