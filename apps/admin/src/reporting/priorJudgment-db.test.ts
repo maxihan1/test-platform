@@ -28,11 +28,13 @@ describe.skipIf(연결 === undefined)('지난 판정 · 흔들리는 테스트',
     const 실행들 = 'SELECT run_id FROM test_run WHERE service_id = ANY($1)';
     for (const 구문 of [
       'DELETE FROM bts_test_fix WHERE service_id = ANY($1)',
+      'DELETE FROM bts_outbox WHERE service_id = ANY($1)',
       'DELETE FROM bts_issue_case WHERE service_id = ANY($1)',
       `DELETE FROM run_case_bug WHERE run_id IN (${실행들})`,
       `DELETE FROM run_item_step WHERE history_id IN (SELECT history_id FROM run_item WHERE run_id IN (${실행들}))`,
       `DELETE FROM run_item WHERE run_id IN (${실행들})`,
       'DELETE FROM test_run WHERE service_id = ANY($1)',
+      'DELETE FROM compat_set WHERE service_id = ANY($1)',
       'DELETE FROM authoring_request WHERE service_id = ANY($1)',
       'DELETE FROM service_env WHERE service_id = ANY($1)',
       'DELETE FROM service WHERE id = ANY($1)',
@@ -43,11 +45,11 @@ describe.skipIf(연결 === undefined)('지난 판정 · 흔들리는 테스트',
     await pool.query('DELETE FROM test_case WHERE tc_id = ANY($1::text[])', [활성케이스]);
   }
 
-  async function 실행(서비스: number, 빌드: string | null, 끝: string): Promise<number> {
+  async function 실행(서비스: number, 빌드: string | null, 끝: string, 더: { env?: string; 호환세트?: number } = {}): Promise<number> {
     const r = await pool.query<{ run_id: string }>(
-      `INSERT INTO test_run (title, triggered_by, env, status, service_id, service_name, tests_repo, base_url, kind, build_no, started_at, finished_at)
-       VALUES ('XJP 실행', 'xjp', 'qa', 'FINISHED', $1, 'XJP', '', '', 'FN', $2, $3, $3) RETURNING run_id`,
-      [서비스, 빌드, 끝],
+      `INSERT INTO test_run (title, triggered_by, env, status, service_id, service_name, tests_repo, base_url, kind, compat_set_id, build_no, started_at, finished_at)
+       VALUES ('XJP 실행', 'xjp', $4, 'FINISHED', $1, 'XJP', '', '', CASE WHEN $5::bigint IS NULL THEN 'FN' ELSE 'COMPAT' END, $5, $2, $3, $3) RETURNING run_id`,
+      [서비스, 빌드, 끝, 더.env ?? 'qa', 더.호환세트 ?? null],
     );
     return Number(r.rows[0]!.run_id);
   }
@@ -81,6 +83,12 @@ describe.skipIf(연결 === undefined)('지난 판정 · 흔들리는 테스트',
       닫힘,
       resolution,
     ]);
+
+  const 댓글 = (key: string, tcId: string, runId: number, 보냄: string) =>
+    pool.query(
+      `INSERT INTO bts_outbox (project_id, kind, issue_key, service_id, run_id, tc_id, env, payload, state, created_at) VALUES ($1, 'COMMENT', $2, $3, $4, $5, 'qa', '{}', 'SENT', $6)`,
+      [프로젝트, key, 웹, runId, tcId, 보냄],
+    );
 
   async function 요청(tcId: string, status: string, 칸: { params?: object; result?: object; progress?: object }): Promise<number> {
     const r = await pool.query<{ id: string }>(
@@ -192,6 +200,26 @@ describe.skipIf(연결 === undefined)('지난 판정 · 흔들리는 테스트',
     await 결함(지금, 'XJP-FN-011', '2026-12-15T01:00:00Z');
     await 지금Fail('XJP-FN-011', [저장]);
 
+    const 셋 = 틀림('목록이 보인다', 10, 3);
+    for (const tc of ['XJP-FN-013', 'XJP-FN-014', 'XJP-FN-017']) {
+      await 항목(옛, tc, 'FAIL', [목록]);
+      await 항목(앞, tc, 'FAIL', [셋]);
+      await 이슈(tc.replace('XJP-FN-0', 'DM-'), tc, 'SCREEN_RIGHT', '2026-12-14T00:00:00Z', 옛);
+      await 지금Fail(tc, [셋]);
+    }
+    await 댓글('DM-14', 'XJP-FN-014', 앞, '2026-12-10T01:00:00Z');
+    await 댓글('DM-17', 'XJP-FN-017', 앞, '2026-12-14T01:00:00Z');
+
+    const 스테이지 = await 실행(웹, null, '2026-12-10T00:00:00Z', { env: 'stage' });
+    await 항목(스테이지, 'XJP-FN-015', 'FAIL', [저장]);
+    await 결함(스테이지, 'XJP-FN-015', '2026-12-11T01:00:00Z');
+    await 지금Fail('XJP-FN-015', [저장]);
+    await 항목(스테이지, 'XJP-FN-016', 'FAIL', [안내]);
+    await 요청('XJP-FN-016', 'DONE', {
+      params: { prdApply: true, screenRight: [{ runId: 스테이지, tcId: 'XJP-FN-016', env: 'stage', reqIds: ['XJP-R1'], byName: '이판정', at: '2026-12-12T00:00:00Z' }] },
+    });
+    await 지금Fail('XJP-FN-016', [안내]);
+
     const 빌드7 = [await 실행(게임, '7', '2026-12-01T00:00:00Z'), await 실행(게임, '7', '2026-12-02T00:00:00Z')];
     for (const r of 빌드7) await 항목(r, 'XJPG-FN-001', 'PASS', [], 'android');
     await 항목(await 실행(게임, '8', '2026-12-03T00:00:00Z'), 'XJPG-FN-002', 'PASS', [], 'android');
@@ -202,8 +230,11 @@ describe.skipIf(연결 === undefined)('지난 판정 · 흔들리는 테스트',
       게임,
       수정실행,
     ]);
+    await 항목(await 실행(게임, '7', '2026-12-05T00:00:00Z'), 'XJPG-FN-004', 'PASS', [], 'windows');
+    const 세트 = await pool.query<{ id: string }>(`INSERT INTO compat_set (service_id, name, devices, created_by) VALUES ($1, 'XJPG 세트', '[]', 'xjp') RETURNING id`, [게임]);
+    await 항목(await 실행(게임, '7', '2026-12-06T00:00:00Z', { 호환세트: Number(세트.rows[0]!.id) }), 'XJPG-FN-005', 'PASS', [], 'android');
     const 게임지금 = await 실행(게임, '7', '2026-12-09T00:00:00Z');
-    for (const tc of ['XJPG-FN-001', 'XJPG-FN-002', 'XJPG-FN-003']) await 항목(게임지금, tc, 'FAIL', [틀림('보스가 쓰러진다')], 'android');
+    for (const tc of ['XJPG-FN-001', 'XJPG-FN-002', 'XJPG-FN-003', 'XJPG-FN-004', 'XJPG-FN-005']) await 항목(게임지금, tc, 'FAIL', [틀림('보스가 쓰러진다')], 'android');
     const 빌드없음 = await 실행(게임, null, '2026-12-09T01:00:00Z');
     await 항목(빌드없음, 'XJPG-FN-001', 'FAIL', [], 'android');
     게임실행.set('지금', 게임지금).set('빌드7둘째', 빌드7[1]!).set('빌드없음', 빌드없음);
@@ -258,15 +289,41 @@ describe.skipIf(연결 === undefined)('지난 판정 · 흔들리는 테스트',
     expect(둘다.priorJudgment).toBeNull();
   });
 
+  it('플랫폼 필터를 걸어도 판정함은 그 케이스의 모든 Fail 디바이스로 본다', async () => {
+    const 카드 = (await 실패카드(지금, 1, 'desktop', false, 'XJP-FN-010')).items[0]!;
+    expect(카드.devices.map((d) => d.platform)).toEqual(['desktop']);
+    expect(카드.priorJudgment).toBeNull();
+  });
+
+  it('닫힌 이슈는 그 이슈에 올라간 실행(처음 등록 · 닫기 전에 보낸 또 Fail 댓글)의 값만 판정 때 값으로 본다', async () => {
+    const 판정 = await 지난판정들(웹, [대상('XJP-FN-013'), 대상('XJP-FN-014'), 대상('XJP-FN-017')]);
+    expect(판정.has('XJP-FN-013')).toBe(false);
+    expect(판정.get('XJP-FN-014')).toMatchObject({ kind: 'SCREEN', issueKey: 'DM-14' });
+    expect(판정.has('XJP-FN-017')).toBe(false);
+  });
+
+  it('다른 대상 서버의 실행에서 한 판정은 판정함이 아니다', async () => {
+    expect([...(await 지난판정들(웹, [대상('XJP-FN-015'), 대상('XJP-FN-016')])).keys()]).toEqual([]);
+  });
+
+  it('흔들리는 테스트는 Fail 한 디바이스와 같은 플랫폼 · 케이스 실행의 Pass 만 본다', async () => {
+    for (const tc of ['XJPG-FN-004', 'XJPG-FN-005']) {
+      expect((await 실패카드(게임실행.get('지금')!, 1, undefined, false, tc)).items[0]!.flakyPassRun).toBeNull();
+    }
+  });
+
   it('결정 목록 실패 판정은 지난 판정과 값이 같은 Fail 을 다시 묻지 않고, 값이 다른 Fail 은 묻는다', async () => {
     expect((await 판정없는실패들(웹)).map((f) => f.tcId)).toEqual(['XJP-FN-002']);
   });
 
   it('게임은 같은 빌드의 다른 실행에서 Pass 한 가장 늦은 실행이 흔들리는 테스트다 · 다른 빌드 · 자동 수정 다시 실행 · 빌드 없음 · 게임 아님은 아니다', async () => {
-    const 흔들림 = await 흔들린Pass들(게임실행.get('지금')!, ['XJPG-FN-001', 'XJPG-FN-002', 'XJPG-FN-003']);
+    const 흔들림 = await 흔들린Pass들(
+      게임실행.get('지금')!,
+      ['XJPG-FN-001', 'XJPG-FN-002', 'XJPG-FN-003'].map((tcId) => ({ tcId, platform: 'android' })),
+    );
     expect([...흔들림]).toEqual([['XJPG-FN-001', 게임실행.get('빌드7둘째')]]);
-    expect((await 흔들린Pass들(게임실행.get('빌드없음')!, ['XJPG-FN-001'])).size).toBe(0);
-    expect((await 흔들린Pass들(게임실행.get('웹빌드')!, ['XJP-FN-020'])).size).toBe(0);
+    expect((await 흔들린Pass들(게임실행.get('빌드없음')!, [{ tcId: 'XJPG-FN-001', platform: 'android' }])).size).toBe(0);
+    expect((await 흔들린Pass들(게임실행.get('웹빌드')!, [{ tcId: 'XJP-FN-020', platform: 'desktop' }])).size).toBe(0);
     const 카드 = (await 실패카드(게임실행.get('지금')!, 1, undefined, false, 'XJPG-FN-001')).items[0]!;
     expect(카드.flakyPassRun).toBe(게임실행.get('빌드7둘째'));
   });
