@@ -29,7 +29,7 @@ async function db(): Promise<Pool> {
   return pool;
 }
 
-interface 실행행 {
+export interface 실행행 {
   service_id: string;
   project_id: string;
   env: string;
@@ -46,7 +46,7 @@ interface 실행행 {
 }
 
 // BTS 를 이은 프로젝트의 끝난 케이스 실행만 — 시나리오 · 호환성은 카드가 없다
-const 실행SQL = `
+export const 실행SQL = `
   SELECT r.service_id, s.project_id, r.env, r.build_no, s.name AS service_name, l.bts_project, r.origin, r.rerun_of, s.kind, l.resolution_map, l.status_map
     FROM test_run r
     JOIN service s ON s.id = r.service_id
