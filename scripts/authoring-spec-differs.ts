@@ -1,9 +1,14 @@
 // 작성이 DONE 으로 끝날 때 result.specDiffers 를 싣는 손 — 결과 폴더의 기획서와 다름 표시 가운데 기준 안 케이스만 결정 목록 [결함 판정]에 보낸다 (작성-결정.md "작성 결과의 기획서와 다름 판정")
 
-import { 다름건수상한, 다름문장상한, 다름모양검사, 다름화면상한, type 기획서다름 } from '../apps/admin/src/authoring/specDiffers.js';
+import { join } from 'node:path';
+
+import { 요구번호상한, 요구수상한 } from '../apps/admin/src/authoring/cases.js';
+import { 다름건수상한, 다름문장상한, 다름모양검사, 다름화면상한, type 기획서다름, 진행다름모양검사, type 진행중다름 } from '../apps/admin/src/authoring/specDiffers.js';
+import { 지도줄들 } from '../apps/admin/src/catalog/reqMap.js';
 import { 다름기준밖이유, 다름읽기, 배운값만번호들, 출처읽개, 케이스남았나개 } from './authoring-app-differs.js';
 import type { 보고손 } from './authoring-io.js';
 import { type 빨강줄, 빨강줄읽기 } from './authoring-proc-rerun.js';
+import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
 // 디바이스 실행 명령이 Fail 을 쌓는 기록 — 앱 · 게임. 웹 · API 기록(gate3-web)은 같은 질문 묶기와 이미 판정한 Fail 다시 묻지 않기가 들어간 뒤에 읽는다.
 // 그 전에는 웹 · API 케이스가 표시 파일에 있어도 싣지 않는다(작성-결정.md "작성 결과의 기획서와 다름 판정")
@@ -93,5 +98,79 @@ export function 다름싣는손(
       const 결과 = typeof 몸.result === 'object' && 몸.result !== null ? (몸.result as Record<string, unknown>) : {};
       return 손.끝내기({ ...몸, result: { ...결과, specDiffers: 목록 } });
     },
+  };
+}
+
+/** 진행 신호 목록의 바이트 상한. 신호 본문 상한(1MiB · 서버 기본값)을 넘으면 신호 전체가 거절돼 사람의 중단도 받지 못한다. 넘는 뒤쪽은 완료 보고에만 싣는다 */
+export const 진행다름바이트 = 256 * 1024;
+
+/** 케이스가 커버하는 요구사항 번호를 요구사항 표 지도 줄에서 읽는 함수. 완료 보고의 케이스 목록과 같은 규칙이다(authoring-cases 케이스목록만들기) */
+function 요구읽개(트리: string): (tcId: string) => string[] {
+  const 표들 = new Map<string, Map<string, string[]>>();
+  return (tcId) => {
+    const 접두사 = tcId.split('-')[0]!;
+    let 표 = 표들.get(접두사);
+    if (표 === undefined) {
+      표 = new Map();
+      for (const 줄 of 지도줄들(안전히읽기(join(트리, 'docs', 'cases'), `${접두사}.md`, 4_000_000) ?? '', 접두사)) 표.set(줄.tcId, [...(표.get(줄.tcId) ?? []), 줄.reqId]);
+      표들.set(접두사, 표);
+    }
+    return [...new Set(표.get(tcId))].filter((번호) => 번호.length <= 요구번호상한).slice(0, 요구수상한);
+  };
+}
+
+/** 진행 신호에 싣는 줄. 진행 중에는 result.cases 가 없어 커버하는 요구사항 번호를 같이 싣고 화면 글은 뺀다. 바이트 상한을 넘는 뒤쪽은 뺀다 */
+export function 진행다름목록(목록: readonly 기획서다름[], 트리: string): 진행중다름[] {
+  const 요구 = 요구읽개(트리);
+  const 줄들: 진행중다름[] = [];
+  let 바이트 = 2;
+  for (const d of 목록) {
+    const 줄 = { tcId: d.tcId, statement: d.statement, reqs: 요구(d.tcId) };
+    바이트 += Buffer.byteLength(JSON.stringify(줄)) + 1;
+    if (바이트 > 진행다름바이트) break;
+    줄들.push(줄);
+  }
+  // 서버와 같은 검사다. 틀리면 신호 전체가 400 BAD_PROGRESS 로 거절된다
+  return 진행다름모양검사(줄들) ?? [];
+}
+
+/**
+ * 작성이 진행 중일 때 30초 신호(progress.specDiffers)에 싣는 기획서와 다름 목록. 등록 기준은 완료 보고와 같다(다름목록만들기) (작성-결정.md "기획서와 다름 카드").
+ * `보내기` 가 있으면 목록 앞 200건에 처음 든 케이스의 Fail 사진을 한 번 업로드한다. 신호를 기다리게 하지 않게 뒤에서 차례로 보낸다.
+ * 완료 보고 직전에는 다름싣는손이 마지막 Fail 사진으로 다시 업로드하므로 그 전에 `기다리기` 로 이 업로드를 마친다.
+ * 목록을 못 만들면 칸을 싣지 않는다. 재기가 던지면 신호 자체가 가지 않는다
+ */
+export function 진행다름잇기(
+  재료: () => { 결과폴더: string; 트리: string; 비밀: readonly string[]; 선택?: 다름목록선택 },
+  보내기?: (목록: readonly 기획서다름[]) => Promise<readonly string[]>,
+): { 재기: () => 진행중다름[] | undefined; 기다리기: () => Promise<void> } {
+  const 보낸 = new Set<string>();
+  let 보내는중: Promise<void> = Promise.resolve();
+  let 앞오류 = '';
+  const 알림 = (글: string) => console.error(`[작성] 진행 중 기획서와 다름 사진 ${글} (완료 보고 직전에 다시 보낸다)`);
+  return {
+    재기: () => {
+      try {
+        const { 결과폴더, 트리, 비밀, 선택 } = 재료();
+        const 목록 = 다름목록만들기(결과폴더, 트리, 비밀, 선택);
+        const 새 = 목록.slice(0, 다름화면건수).filter((d) => !보낸.has(d.tcId));
+        if (보내기 !== undefined && 새.length > 0) {
+          for (const d of 새) 보낸.add(d.tcId);
+          보내는중 = 보내는중.then(() => 보내기(새)).then(
+            (못보냄) => void (못보냄.length > 0 && 알림(`${못보냄.length}건을 못 보냈다: ${못보냄.slice(0, 3).join(' · ')}`)),
+            (e: unknown) => 알림(`업로드가 중단됐다: ${e instanceof Error ? e.message : String(e)}`),
+          );
+        }
+        const 줄들 = 진행다름목록(목록, 트리);
+        앞오류 = '';
+        return 줄들.length === 0 ? undefined : 줄들;
+      } catch (e) {
+        const 글 = e instanceof Error ? e.message : String(e);
+        if (글 !== 앞오류) console.error(`[작성] 기획서와 다름 진행 목록을 못 만들어 신호에 싣지 않는다: ${글}`);
+        앞오류 = 글;
+        return undefined;
+      }
+    },
+    기다리기: () => 보내는중,
   };
 }

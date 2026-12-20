@@ -23,13 +23,15 @@ export function 모니터잇기(o: {
   기준: 기준결정;
   맡은?: readonly string[];
   이어서: boolean;
+  /** 지금까지의 기획서와 다름 목록(앱 · 게임 작성) */
+  다름?: () => 진척['specDiffers'];
 }) {
   const 손 = 모니터({ 가리기: (글) => 가리기(글, o.비밀), 자리대기: () => 자리대기(o.트리, 자리폴더), ...(o.이어서 ? { 처음이유: '이어서 작성' } : {}) });
   const 요구 = 요구집계기({ 트리: o.트리, 서비스: o.서비스, 폴더: o.폴더, 원장: o.원장, 기준: o.기준, ...(o.맡은 === undefined ? {} : { 맡은: o.맡은 }) });
   const 실행 = 실행집계기(o.임시, { 결과: 손.결과, 한가함: () => 손.한가함() && !뒤에도나(o.임시), 트리: o.트리 });
   const 재기 = (): 진척 => {
-    const [steps, requirements, run] = [o.단계초들(), 요구(), 실행()];
-    return { ...o.기본재기(), ...손.진척(), ...(steps.length === 0 ? {} : { steps }), ...(requirements === undefined ? {} : { requirements }), ...(run === undefined ? {} : { run }) };
+    const [steps, requirements, run, specDiffers] = [o.단계초들(), 요구(), 실행(), o.다름?.()];
+    return { ...o.기본재기(), ...손.진척(), ...(steps.length === 0 ? {} : { steps }), ...(requirements === undefined ? {} : { requirements }), ...(run === undefined ? {} : { run }), ...(specDiffers === undefined ? {} : { specDiffers }) };
   };
   // 자식 밖 신호는 기다리는 동안만 진척을 싣는다(게임 학습이 PC 를 비켜 줄 때) — 그래야 화면 대기 칸이 보인다
   o.박동.기록붙이기(손, () => (손.진척().waiting === undefined ? undefined : { ...재기(), childRunning: false }));

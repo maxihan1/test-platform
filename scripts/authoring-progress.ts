@@ -27,6 +27,8 @@ export interface 진척 {
   requirements?: { target: number; done: number; total: number; covered: number; excluded: number };
   run?: { round: number; pass: number; fail: number; total: number };
   waiting?: { what: string; since: string };
+  /** 지금까지의 기획서와 다름 — 진행 중에도 [결함 판정] 카드가 선다. authoring-spec-differs 진행다름잇기가 채운다 (작성-결정.md "기획서와 다름 카드") */
+  specDiffers?: { tcId: string; statement: string; reqs: string[] }[];
 }
 
 /**
