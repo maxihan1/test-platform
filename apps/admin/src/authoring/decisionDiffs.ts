@@ -73,7 +73,7 @@ async function 판정없는다름들(서비스: number): Promise<{ requestId: nu
 
 /**
  * 사진 diff-<tcId>.png 가 있는 가장 늦은 요청 번호를 찾는 함수. 그 작성부터 같은 애플리케이션 앞 요청을 거꾸로 본다 — 이어서 작성은 다시 실행하지 않은 케이스의 사진을 앞 요청 폴더에 둔다 (작성-결정 "기획서와 다름 이어받기").
- * 폴더는 한 번씩만 읽는다. 보관 기간이 지나 삭제한 폴더는 빈 폴더로 본다
+ * 폴더는 한 번씩만 읽는다. 보관 기간이 지나 삭제한 폴더는 빈 폴더로 보고, 읽지 못하는 폴더도 알린 뒤 빈 폴더로 본다
  */
 async function 사진찾개(서비스: number): Promise<(requestId: number, tcId: string) => Promise<number | null>> {
   const 요청들 = (
@@ -89,8 +89,9 @@ async function 사진찾개(서비스: number): Promise<(requestId: number, tcId
       읽음 = readdir(join(artifactsDir(), 자리)).then(
         (xs) => new Set(xs),
         (err: NodeJS.ErrnoException) => {
-          if (err.code === 'ENOENT') return new Set<string>();
-          throw new Error(`작성 사진 폴더를 읽지 못했다 (${자리}): ${err.message}`);
+          // 사진은 판정을 돕는 자료다. 폴더 하나를 못 읽었다고 결정 목록 · [적용]을 다 막지 않고 그 폴더의 사진만 숨긴다
+          if (err.code !== 'ENOENT') console.error(`[결정 목록] 작성 사진 폴더를 읽지 못해 그 폴더의 사진을 숨긴다 (${자리}): ${err.message}`);
+          return new Set<string>();
         },
       );
       읽은폴더.set(자리, 읽음);

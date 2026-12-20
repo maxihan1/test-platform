@@ -222,6 +222,26 @@ describe.skipIf(연결 === undefined)('결정 목록 · 작성 결과의 기획�
     }
   });
 
+  it('읽지 못하는 사진 폴더는 그 폴더의 사진만 숨기고 결정 목록은 그대로 낸다', async () => {
+    const 폴더 = mkdtempSync(join(tmpdir(), 'xnd-'));
+    vi.stubEnv('PLATFORM_ARTIFACTS_DIR', 폴더);
+    const 알림 = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const 앞 = await 작성넣기({ result: 결과 });
+      const 뒤 = await 작성넣기({ result: 결과, source: 앞 });
+      await q(`UPDATE authoring_request SET screenshot_dir = 'authoring/' || id WHERE id = ANY($1::bigint[])`, [[앞, 뒤]]);
+      mkdirSync(join(폴더, 'authoring', String(앞)), { recursive: true });
+      writeFileSync(join(폴더, 'authoring', String(앞), `diff-${케이스}.png`), Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+      writeFileSync(join(폴더, 'authoring', String(뒤)), '');
+      expect((await 다름들()).map((x) => [x.key, x.shot])).toEqual([[`diff:${String(뒤)}:${케이스}`, 앞]]);
+      expect(알림.mock.calls.map((x) => String(x[0]))).toEqual([expect.stringContaining(`authoring/${String(뒤)}`)]);
+    } finally {
+      알림.mockRestore();
+      vi.unstubAllEnvs();
+      rmSync(폴더, { recursive: true, force: true });
+    }
+  });
+
   it('사진 경로는 그 작성 폴더의 diff-<tcId>.png 만 내주고, 없거나 바로가기면 404 다', async () => {
     const 폴더 = mkdtempSync(join(tmpdir(), 'xnd-'));
     vi.stubEnv('PLATFORM_ARTIFACTS_DIR', 폴더);
