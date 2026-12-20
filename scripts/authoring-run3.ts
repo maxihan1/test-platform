@@ -33,6 +33,7 @@ import { 사본과실행, 사본남기기 } from './authoring-fix-snapshot.js';
 import { 내용때그대로 } from './authoring-file-times.js';
 import { 서비스종류읽기 } from './authoring-check-quality.js';
 import { 같이도나, 두곳나누기, 둘째곳계정, 웹묶음계정, 케이스가쓴계정번호들 } from './authoring-web-accounts.js';
+import { 계정Fail, 계정Fail있음, 계정차이말, 판계정 } from './authoring-web-account-diff.js';
 
 /** 웹 돌려 보기를 한 번 부를 때 돌릴 시간 — Bash 도구 상한이 10분이라 나눠 돈다. 웹 케이스는 30초 한도라 잘리지 않고, 나눠야 브라우저 자리가 돌아간다(폰 · PC 는 뒤에서 케이스 한도까지 돈다 — authoring-run3-bg) */
 export const 차례예산 = 7.5 * 60_000;
@@ -111,7 +112,7 @@ export function 회차어림(그파일: readonly 돌린판[] | undefined, 전체
   return 평균(그파일 ?? []) ?? 평균(전체) ?? 기본회차;
 }
 
-/** 같은 머리 기록 가운데 다음 번호 — 휴대폰 기록(`-mobile`) · 두 번째 브라우저 기록(`~계정<N>`)은 PC 와 번호를 같이 쓴다 */
+/** 같은 머리 기록 가운데 다음 번호 — 휴대폰 기록(`-mobile`) · 일반 회원 N 기록(`~계정<N>`)은 PC · 원래 계정과 번호를 같이 쓴다 */
 export function 다음번호(이름들: readonly string[], 머리: string): number {
   const 꼴 = new RegExp(`^${머리}-(\\d+)(?:-mobile)?(?:~계정\\d+)?\\.json$`);
   return Math.max(0, ...이름들.map((n) => Number(꼴.exec(n)?.[1] ?? 0))) + 1;
@@ -122,6 +123,7 @@ export function 다음번호(이름들: readonly string[], 머리: string): numb
  * 그 밑에 들여쓴 줄로 웹은 단계 사진과 화면 글(요청을 보낸 단계면 요청 줄도), API 는 그 단계의 요청과 응답을 붙인다(웹API밑줄). 한 원소라 빨강 줄 수는 Fail 수 그대로다.
  * 가장 늦은 것이 응답을 안 늦춘 마지막 1번이고 초록이면 그 앞 응답 늦추기 마지막 기록의 빨강을 싣는다. 기다림이 모자란 케이스다.
  * 웹 마지막은 고치기 전에는 다시 돌지 않아 여기서 빠지면 아무도 모른다. 보조 한 판의 빨강은 다시 돌므로 싣지 않는다 (작성-에이전트.md "웹 1차의 1회도 같다")
+ * 일반 회원 N 으로 회차가 다 Fail 한 결과는 싣지 않는다(계정차이말이 따로 알린다). 일반 회원 N 으로 일부만 Fail 한 줄에는 그 계정을 적는다
  */
 export function 빨강줄들(대상: Record<string, number>, 판들: (파일: string, 기기: string) => readonly 돌린판[] | undefined, 기기들: readonly string[], 트리: string): string[] {
   const 말 = { desktop: 'PC', mobile: '휴대폰' } as Record<string, string>;
@@ -129,14 +131,15 @@ export function 빨강줄들(대상: Record<string, number>, 판들: (파일: st
   const 빨강수 = (p: 돌린판) => p.상태들.filter((s) => s === 'unexpected').length;
   return Object.entries(대상).flatMap(([파일, 수정]) =>
     기기들.flatMap((기기) => {
-      const 새것 = (판들(파일, 기기) ?? []).filter((p) => p.시작 >= 수정);
+      const 새것 = (판들(파일, 기기) ?? []).filter((p) => p.시작 >= 수정 && !계정Fail(p));
       if (새것.length === 0) return [];
       const 늦은 = 늦은것(새것);
       const 앞빨강 = 늦은.끝 && !늦은.느림 && 빨강수(늦은) === 0 ? 새것.filter((p) => p.끝 && p.느림 && 빨강수(p) > 0) : [];
       const 판 = 앞빨강.length > 0 ? 늦은것(앞빨강) : 늦은;
       const 꼬리 = 판 === 늦은 ? '' : ' · 응답을 늦추지 않은 1번은 Pass(기다림 부족 의심)';
       const 밑 = 웹API밑줄(판.재료, 트리);
-      return 빨강수(판) === 0 ? [] : [`- ${파일} (${말[기기] ?? 기기} ${빨강수(판)}/${판.상태들.length}): ${판.오류 ?? '오류 글 없음'}${꼬리}${밑 === null ? '' : `\n${밑}`}`];
+      const 계정 = 판계정(판) > 1 ? ` · 일반 회원 ${판계정(판)} ·` : '';
+      return 빨강수(판) === 0 ? [] : [`- ${파일} (${말[기기] ?? 기기}${계정} ${빨강수(판)}/${판.상태들.length}): ${판.오류 ?? '오류 글 없음'}${꼬리}${밑 === null ? '' : `\n${밑}`}`];
     }),
   );
 }
@@ -176,7 +179,7 @@ function 돌리기(트리: string, 결과폴더: string, 이름: string, 파일�
 }
 
 /**
- * 같은 머리의 다음 기록 이름 — 휴대폰은 `-mobile`, 웹 마지막의 두 번째 브라우저는 `~계정<N>` 을 붙인다. 번호는 부름 하나에 하나다(작성 §3.6 "부름 하나는 기록 번호 하나다").
+ * 같은 머리의 다음 기록 이름 — 휴대폰은 `-mobile`, 일반 회원 N 으로 실행한 기록(웹 보조 · 한번 묶음 · 마지막 두 번째 브라우저)은 `~계정<N>` 을 붙인다. 번호는 부름 하나에 하나다(작성 §3.6 "부름 하나는 기록 번호 하나다").
  * 브라우저 자리를 먼저 받은 기기가 번호를 정하고 다른 기기는 그 번호를 쓴다. 자리가 하나면 PC 기록이 생긴 뒤 휴대폰이 번호를 다시 정해 한 부름이 두 회차로 세졌다
  */
 export const 부름기록이름 = (결과폴더: string, 머리: string) => {
@@ -217,28 +220,48 @@ async function 자리받아(시작: number, 열쇠: string, 결과폴더: string
 
 /**
  * 맡은 파일을 1번 — 자식이 쓰는 도중 · 공용 부품 표본 · 입력값 두 번 · trace 로 까닭 가르기에 쓴다(보조는 쓰는 동안 안 돌린다 — 2026-10-26). 응답은 안 늦추고 부른 쪽이 붙인 환경 변수는 그대로 간다.
- * 기록은 `once-<묶음>-<번호>` 라 3회 판정에 안 섞인다.
+ * 기록은 `once-<묶음>-<번호>` 라 3회 판정에 안 섞인다. 일반 회원 N 으로 회차가 다 Fail 한 파일은 같은 호출 안에서 원래 계정으로 1번 더 실행해 계정 차이를 가르고, 그 뒤 호출은 처음부터 원래 계정으로 실행한다.
  * 14644 보조는 이 명령이 없어 Playwright 를 손으로 120번 돌렸고 97번은 산출물 폴더를 안 갈라 넷이 서로 지울 수 있었다(PRD-F14-02)
  */
-async function 한번(트리: string, 결과폴더: string, 이름: string, 파일들: string[], 기기들: readonly string[], 추적: boolean, 산출물: string, 계정: string | undefined, 시작: number): Promise<number> {
+async function 한번(트리: string, 결과폴더: string, 이름: string, 파일들: string[], 기기들: readonly string[], 추적: boolean, 산출물: string, 계정: string | undefined, 계정번호: number, 시작: number): Promise<number> {
   const 머리 = `once-${이름}`;
   const 돈: { 기기: string; 이름: string }[] = [];
   const 기록이름 = 부름기록이름(결과폴더, 머리);
+  const 읽기 = (이름들?: ReadonlySet<string>) => 판들읽기(돌린기록들(결과폴더, /^once-/).filter((r) => 이름들?.has(r.이름) ?? true), true)?.판들 ?? new Map<string, 돌린판[]>();
+  // 앞 한번 기록에서 일반 회원 N 으로 회차가 다 Fail 한 적이 있는 파일은 처음부터 원래 계정으로 실행한다. 남은 시간이 모자라 원래 계정으로 못 실행하고 3 으로 끝난 뒤 다시 불러도 같은 실행만 되풀이하지 않는다 (작성-에이전트.md "일반 회원 N 으로 다 Fail 하면 원래 계정으로 다시 실행한다" 3 · code-review)
+  const 앞 = 계정번호 > 1 ? 읽기() : new Map<string, 돌린판[]>();
   const 기다림들 = await Promise.all(
     기기들.map((기기) =>
       자리받아(시작, 줄열쇠(트리, `한번-${이름}`, 기기), 결과폴더, async () => {
-        const 기록 = 기록이름(기기);
+        const 원래로 = async (목록: string[]) => {
+          const 기록 = 기록이름(기기);
+          돈.push({ 기기, 이름: 기록 });
+          await 돌리기(트리, 결과폴더, 기록, 목록, 1, 기기, 차례예산 - (Date.now() - 시작), { 느림: false, 추적 });
+        };
+        const 원래만 = 파일들.filter((f) => 계정Fail있음(앞.get(`${f}\0${기기}`)));
+        if (원래만.length > 0) await 원래로(원래만);
+        const 계정으로 = 파일들.filter((f) => !원래만.includes(f));
+        if (계정으로.length === 0) return;
+        const 기록 = 기록이름(기기, 계정번호);
         돈.push({ 기기, 이름: 기록 });
-        await 돌리기(트리, 결과폴더, 기록, 파일들, 1, 기기, 차례예산 - (Date.now() - 시작), { 느림: false, 추적, ...(계정 === undefined ? {} : { 계정 }) });
+        await 돌리기(트리, 결과폴더, 기록, 계정으로, 1, 기기, 차례예산 - (Date.now() - 시작), { 느림: false, 추적, ...(계정 === undefined ? {} : { 계정 }) });
+        // 이번에 계정 Fail 한 파일은 같은 호출 안에서 원래 계정으로 1번 더 실행한다. 남은 시간이 자리를 받을 때의 여유보다 적으면 확인 전으로 남기고 다음 호출이 위 원래만으로 실행한다
+        const 판들 = 읽기(new Set([`${기록}.json`]));
+        const 다시 = 계정으로.filter((f) => 계정Fail있음(판들.get(`${f}\0${기기}`)));
+        if (다시.length === 0 || 차례예산 - (Date.now() - 시작) < 기다림여유) return;
+        await 원래로(다시);
       }),
     ),
   );
-  const 이름들 = new Set(돈.map((d) => `${d.이름}.json`));
-  const 판들 = 판들읽기(돌린기록들(결과폴더, /^once-/).filter((r) => 이름들.has(r.이름)), true)?.판들 ?? new Map<string, 돌린판[]>();
+  const 판들 = 읽기(new Set(돈.map((d) => `${d.이름}.json`)));
   const 찾기 = (f: string, 기기: string) => 판들.get(`${f}\0${기기}`);
-  // 끝까지 못 돈 것(Playwright 가 죽었거나 시간 상한에 잘렸다)을 초록으로 세지 않는다
-  const 못돈 = 돈.flatMap((d) => 파일들.filter((f) => 찾기(f, d.기기) === undefined).map((f) => `- ${f} (${d.기기 === 'mobile' ? '휴대폰' : 'PC'}): 끝까지 못 돌았다`));
-  const 빨강 = [...빨강줄들(Object.fromEntries(파일들.map((f) => [f, 0])), 찾기, 기기들, 트리), ...못돈];
+  // 끝까지 못 돈 것(Playwright 가 죽었거나 시간 상한에 잘렸다)을 초록으로 세지 않는다. 원래 계정으로 다시 실행한 기기도 한 줄만 적는다
+  const 못돈 = [...new Set(돈.map((d) => d.기기))].flatMap((기기) => 파일들.filter((f) => 찾기(f, 기기) === undefined).map((f) => `- ${f} (${기기 === 'mobile' ? '휴대폰' : 'PC'}): 끝까지 못 돌았다`));
+  const 볼 = Object.fromEntries(파일들.map((f) => [f, 0]));
+  const 빨강 = [...빨강줄들(볼, 찾기, 기기들, 트리), ...못돈];
+  // 계정 차이는 앞 한번 기록까지 본다. 처음부터 원래 계정으로 실행한 파일의 계정 Fail 결과는 앞 호출 기록에 있다
+  const 계정판들 = 계정번호 > 1 ? 읽기() : 판들;
+  const 계정차이 = 계정차이말(볼, (f, 기기) => 계정판들.get(`${f}\0${기기}`), 기기들);
   const 기록 = 돈.map((d) => join(결과폴더, `${d.이름}.log`)).join(' · ');
   if (돈.length > 0) {
     if (판들.size === 0) {
@@ -248,6 +271,7 @@ async function 한번(트리: string, 결과폴더: string, 이름: string, 파�
     const trace = 추적 ? ` · trace ${돈.map((d) => join(산출물, 'playwright', d.이름)).join(' · ')}` : '';
     console.log(`[1번 돌려 보기] 케이스 ${파일들.length}건 · ${Math.round((Date.now() - 시작) / 1000)}초 · 로그 ${기록}${trace}`);
     if (빨강.length > 0) console.log([`빨강 ${빨강.length}줄`, ...빨강].join('\n'));
+    for (const 계정말 of 계정차이.말들) console.log(계정말);
     const 기록말 = Fail기록말(판들, [...판들.keys()], 시작, resolve(트리, 산출물));
     if (기록말 !== null) console.log(기록말);
   }
@@ -255,7 +279,7 @@ async function 한번(트리: string, 결과폴더: string, 이름: string, 파�
     console.log('브라우저 자리가 안 나 못 돌린 기기가 있다 — 같은 명령을 다시 부른다');
     return 3;
   }
-  return 빨강.length > 0 ? 1 : 0;
+  return 빨강.length > 0 ? 1 : 계정차이.확인전 > 0 ? 3 : 0;
 }
 
 /**
@@ -352,6 +376,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   const 묶음계정 = 모드 === '마지막' || !env.PLATFORM_BASE_URL ? null : 웹묶음계정(결과폴더, 이름, env.PLATFORM_ACCOUNTS, env.PLATFORM_BASE_URL, 케이스가쓴계정번호들(케이스들.map((f) => f.글)));
   if (묶음계정 !== null) console.log(묶음계정.말);
   const 계정 = 묶음계정?.글;
+  const 계정번호 = 묶음계정?.번호 ?? 1;
   if (모드 === '한번') {
     if (주소없음()) return 2;
     if (휴대폰 && !휴대폰만) console.log('[1번 돌려 보기] 휴대폰은 안 돈다 — 1번은 기기 하나만 돈다. 휴대폰만 보려면 --mobile-only, 둘 다는 보조 한 판과 마지막 전체 돌려 보기에서 돈다');
@@ -364,7 +389,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       // 묶음의 보통 실행은 준비가 완료돼 실제로 실행할 때 사본을 남긴다. 고장 내 보기가 완료되면 이 내용으로 복원한다
       if (묶음 && !고장) 사본남기기(결과폴더, 트리, 맡은 as string[]);
       try {
-        return await 한번(트리, 결과폴더, 이름, Object.keys(대상).sort(), 기기들, 추적, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts', 계정, 시작);
+        return await 한번(트리, 결과폴더, 이름, Object.keys(대상).sort(), 기기들, 추적, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts', 계정, 계정번호, 시작);
       } finally {
         await 쥠.풀기();
       }
@@ -413,26 +438,32 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       const 할일 = 할일들.get(기기)!;
       // 마지막만 — 보조 한 판(웹은 1차 1번도)에서 확인 문장으로 빨갰던 파일을 1번 먼저 본다. 기기마다 따로 고른다
       const 차례 = 모드 === '마지막' && !한번만 ? 먼저한번차례(할일, 대상, (파일) => 앞.찾기(파일, 기기), 목표(지금번)) : { 파일들: 할일, 번: 한번만 ? 1 : 회수(모드), 느림: !한번만 };
-      const 고른 = { 기기, 파일들: [] as string[], 로그: [] as string[], 기다림: 0, 자리없음: false, 번: 차례.번, 느림: 차례.느림, 둘째: null as { 이름: string; 수: number } | null };
+      const 고른 = { 기기, 파일들: [] as string[], 로그: [] as string[], 기다림: 0, 자리없음: false, 번: 차례.번, 느림: 차례.느림, 둘째: null as { 이름: string; 수: number } | null, 원래: false };
       if (할일.length === 0) return 고른;
       const 기다림 = await 자리받아(시작, 줄열쇠(트리, `${모드}-${이름}`, 기기), 결과폴더, async () => {
         // 덩어리는 자리를 받은 뒤 남은 예산으로 자른다 — 기다린 만큼 덜 돈다
         const 남은예산 = 차례예산 - (Date.now() - 시작);
         const 어림 = (파일: string) => 회차어림(앞.찾기(파일, 기기), 앞.전체);
+        // 일반 회원 N 으로 회차가 다 Fail 한 적이 있는 파일은 원래 계정으로만 실행한다. 보조는 이번 부름에서 그 파일만 원래 계정으로 실행하고 나머지는 다음 부름으로 넘긴다(기록 하나는 계정 하나. 기기마다 따로 정한다).
+        // 마지막은 그 파일을 첫 곳에만 넣는다 (작성-에이전트.md "일반 회원 N 으로 다 Fail 하면 원래 계정으로 다시 실행한다")
+        const 원래만 = (파일: string) => 계정Fail있음(앞.찾기(파일, 기기));
+        const 원래로 = 계정번호 > 1 ? 차례.파일들.filter(원래만) : [];
+        const 이번 = 원래로.length > 0 ? 원래로 : 차례.파일들;
+        고른.원래 = 원래로.length > 0;
         // 두 번째 자리는 기다리지 않고 한 번만 잡아 본다. 줄 선 다른 실행이 있으면 양보한다. 받으면 이번 부름은 같이 실행할 파일만 두 곳에 나누고 나머지는 다음 부름에 한 곳에서 실행한다
-        const 나눌 = 둘째 === null ? [] : 차례.파일들.filter(같이);
-        const 둘째자리 = 나눌.length >= 2 ? await 자리기다리기(Date.now()) : null;
+        const 나눌 = 둘째 === null ? [] : 이번.filter(같이);
+        const 둘째자리 = 나눌.length >= 2 && !나눌.every(원래만) ? await 자리기다리기(Date.now()) : null;
         try {
-          const [첫곳, 둘째곳] = 둘째자리 === null ? [차례.파일들, []] : 두곳나누기(나눌, 어림);
+          const [첫곳, 둘째곳] = 둘째자리 === null ? [이번, []] : 두곳나누기(나눌, 어림, 원래만);
           고른.파일들 = 차례나누기(첫곳, 차례.번, 어림, 남은예산);
           const 둘째파일 = 둘째곳.length === 0 ? [] : 차례나누기(둘째곳, 차례.번, 어림, 남은예산);
           // 묶음은 파일을 지정했든 안 했든 이번에 실행하는 파일의 사본을 실행 직전에 남긴다. 그래야 작성이 완료될 때 실행한 수정이 앞 사본으로 복원되지 않는다
           if (묶음) 사본남기기(결과폴더, 트리, 고른.파일들);
-          const 기록 = 기록이름(기기);
+          const 기록 = 기록이름(기기, 고른.원래 ? 1 : 계정번호);
           고른.로그.push(join(결과폴더, `${기록}.log`));
           돈기록.set(`${기록}.json`, 차례.번);
           // 먼저 돌리는 1번은 응답을 안 늦춘다 — 안 늦춰도 빨가야 타이밍과 상관없이 틀린 것이다(기다림이 빠진 케이스는 여기서 초록이 된다). 테스트 수정 묶음도 안 늦춘다
-          const 돌기 = [돌리기(트리, 결과폴더, 기록, 고른.파일들, 차례.번, 기기, 남은예산, { 느림: 차례.느림, 추적: false, ...(계정 === undefined ? {} : { 계정 }) })];
+          const 돌기 = [돌리기(트리, 결과폴더, 기록, 고른.파일들, 차례.번, 기기, 남은예산, { 느림: 차례.느림, 추적: false, ...(계정 === undefined || 고른.원래 ? {} : { 계정 }) })];
           if (둘째 !== null && 둘째파일.length > 0) {
             const 둘째기록 = 기록이름(기기, 둘째.번호);
             고른.로그.push(join(결과폴더, `${둘째기록}.log`));
@@ -465,7 +496,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   const 회차수 = (판들: readonly 돌린판[]) => 판들.reduce((합, p) => 합 + p.상태들.length, 0);
   const 진척 = 회차수(뒤.전체) > 회차수(앞.전체);
   const 말 = (c: (typeof 차례들)[number]) =>
-    `${c.기기 === 'mobile' ? '휴대폰' : 'PC'} ${c.자리없음 ? '브라우저 자리가 안 나 못 돎' : `${c.번}번 ${c.파일들.length - (c.둘째?.수 ?? 0)}건`}${c.기다림 >= 1_000 ? ` (자리 기다림 ${Math.round(c.기다림 / 1000)}초)` : ''}${c.둘째 === null ? '' : ` · 두 번째 브라우저(${c.둘째.이름}) ${c.번}번 ${c.둘째.수}건`}`;
+    `${c.기기 === 'mobile' ? '휴대폰' : 'PC'} ${c.자리없음 ? '브라우저 자리가 안 나 못 돎' : `${c.번}번 ${c.파일들.length - (c.둘째?.수 ?? 0)}건${c.원래 ? '(원래 계정)' : ''}`}${c.기다림 >= 1_000 ? ` (자리 기다림 ${Math.round(c.기다림 / 1000)}초)` : ''}${c.둘째 === null ? '' : ` · 두 번째 브라우저(${c.둘째.이름}) ${c.번}번 ${c.둘째.수}건`}`;
   console.log(`[돌려 보기] ${모드} · 케이스 ${Object.keys(대상).length}건 가운데 이번 ${차례들.map(말).join(' · ')} · ${Math.round((Date.now() - 시작) / 1000)}초 · 기록 ${결과폴더}`);
   // 반복 횟수는 부를 때마다 찍는다. 작성 상세 진행 기록 줄도 같은 줄이다(authoring-monitor-count · 작성-프로시저.md "반복 횟수를 실행할 때마다 보인다" · ARL D8)
   if (반복 !== null) console.log(`[돌려 보기] ${반복}`);
@@ -479,8 +510,11 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   }
   // 제외한 파일은 아래 제외 안내에만 싣는다. 빨강 줄에도 실으면 이번에 실행한 것처럼 보인다
   const 볼파일들 = 남은수 === 0 ? Object.keys(뒤대상) : [...이번파일];
-  const 빨강 = 빨강줄들(Object.fromEntries(볼파일들.map((f) => [f, 대상[f]!])), 뒤.찾기, 기기들, 트리);
+  const 볼대상 = Object.fromEntries(볼파일들.map((f) => [f, 대상[f]!]));
+  const 빨강 = 빨강줄들(볼대상, 뒤.찾기, 기기들, 트리);
   if (빨강.length > 0) console.log([`빨강 ${빨강.length}줄${남은수 === 0 ? ' (전체)' : ' (이번 차례)'}`, ...빨강].join('\n'));
+  // 일반 회원 N 으로만 회차가 다 Fail 한 파일. 원래 계정으로 Pass 면 계정 차이, 아직이면 남은 것으로 다음 부름이 원래 계정으로 실행한다
+  for (const 계정말 of 계정차이말(볼대상, 뒤.찾기, 기기들).말들) console.log(계정말);
   const 기록말 = Fail기록말(뒤.판들, 볼파일들.flatMap((f) => 기기들.map((기기) => `${f}\0${기기}`)), 시작, resolve(트리, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts'));
   if (기록말 !== null) console.log(기록말);
   // 도우미 다시 쓰기 안내 케이스는 제외 안내에 싣지 않는다. 두 안내가 서로 다른 일을 시킨다
