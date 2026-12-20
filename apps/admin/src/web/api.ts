@@ -589,6 +589,17 @@ export type FailureJudgment =
   | { kind: 'BUG'; byName: string; at: string }
   | null;
 
+/** 다른 실행 · 작성 · Issue Bunker 에서 이미 판정한 Fail. 판정 때와 확인 문장 · 기대 결과 · 화면 값이 모두 같을 때만 온다 (도메인/리포팅 §7 priorJudgment) */
+export interface 지난판정 {
+  kind: 'BUG' | 'SCREEN' | 'TEST' | 'FLAKY' | 'ENV' | 'DUPLICATE';
+  at: string;
+  byName: string | null;
+  runId: number | null;
+  requestId: number | null;
+  issueKey: string | null;
+  url: string | null;
+}
+
 export interface FailureCase {
   tcId: string;
   tcName: string;
@@ -596,6 +607,10 @@ export interface FailureCase {
   /** 그 케이스가 지도 ① 로 덮는 요구. text 가 null 이면 표준 기획서 현재 버전에 없는 번호 */
   reqs: { reqId: string; text: string | null }[];
   judgment: FailureJudgment;
+  /** 이 실행의 판정이 없을 때만 찬다. 이전 버전 서버는 칸이 없다 */
+  priorJudgment?: 지난판정 | null;
+  /** 게임만 — 같은 빌드의 다른 실행에서 Pass 한 가장 늦은 실행. "흔들리는 테스트" 꼬리표가 이 실행으로 간다 */
+  flakyPassRun?: number | null;
   /** BTS 를 이은 프로젝트만 칸이 있다. null 이면 올리지 않은 케이스(흔들림으로 닫힘) (도메인/BTS §7) */
   bts?: FailureBts | null;
   /** Issue Bunker 「테스트 수정」으로 고쳐 다시 실행에서 통과한 카드 — 「수정 후 통과」 (도메인/BTS §7 · §8.15 B). 이전 버전 서버는 칸이 없다 */
