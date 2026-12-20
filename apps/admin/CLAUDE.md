@@ -167,6 +167,7 @@
   - `XBF` · `XBFN` · `XBFA` (`bts/failReport.test.ts`)
   - `XBH` (`bts/failReport-rules.test.ts` · `xbh` · `xbh-a`)
   - `XBZ` (`bts/passNotice.test.ts` · `xbz` · `XBZ 프로젝트`)
+  - `XBE` (`bts/reviewUrl.test.ts` · `xbe` · `XBE 프로젝트`)
   - `XBT` (`bts/failReport-trace.test.ts`)
   - `XLG` (`bts/failReport-logcat.test.ts`)
   - `XBC` (`bts/close.test.ts`)

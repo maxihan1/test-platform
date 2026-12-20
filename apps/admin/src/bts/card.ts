@@ -19,9 +19,20 @@ export interface BTS카드칸 {
 
 // 케이스 실행만 카드가 있다 — 시나리오 · 호환성 실행은 없는 실행으로 본다(reporting/routes.ts 실행상태 와 같다)
 const 연결SQL = `
-  SELECT r.service_id, r.env, l.base_url
+  SELECT r.service_id, r.env, l.base_url, l.bts_project, l.status_map ->> 'QA_REVIEW' AS qa_review
     FROM test_run r JOIN service s ON s.id = r.service_id JOIN bts_link l ON l.project_id = s.project_id
    WHERE r.run_id = $1 AND ${종류조건('case')}`;
+
+/**
+ * 판정할 이슈 목록 주소. 실패 등록은 이슈를 "QA 검토" 짝 상태로 옮기고 QA Hub 라벨을 단다. Issue Bunker 이슈 목록은 상태 키 · 라벨 이름 필터를 주소로 받는다.
+ * 이은 프로젝트가 아니거나 "QA 검토" 짝이 비면 없다 (도메인/리포팅 §7 btsReviewUrl)
+ */
+export async function 판정목록주소(runId: number): Promise<string | undefined> {
+  const pool = await db();
+  const 연결 = (await pool.query<{ base_url: string; bts_project: string; qa_review: string | null }>(연결SQL, [runId])).rows[0];
+  if (연결 === undefined || !연결.qa_review) return undefined;
+  return `${연결.base_url.replace(/\/+$/, '')}/projects/${encodeURIComponent(연결.bts_project)}/issues?status=${encodeURIComponent(연결.qa_review)}&label=${encodeURIComponent('QA Hub')}`;
+}
 
 const 줄SQL = `
   SELECT tc_id, kind, state, issue_key, last_error, COALESCE(run_id = $4, false) AS mine

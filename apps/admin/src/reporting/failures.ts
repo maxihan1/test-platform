@@ -2,7 +2,7 @@
 
 import type { DeviceInfo, ElementCheck, FpsSample, ItemStatus, Platform } from '@platform/kit';
 
-import { BTS카드칸들, type BTS카드칸 } from '../bts/card.js';
+import { BTS카드칸들, 판정목록주소, type BTS카드칸 } from '../bts/card.js';
 import { 카드자동수정중들, type 카드자동수정중 } from '../bts/gameFixView.js';
 import { 자동수정실행빼기, 카드자동수정들, type 카드자동수정 } from '../bts/testFixView.js';
 import { 항목팜증적, type 팜파일 } from '../execution/farmEvidence.js';
@@ -60,6 +60,8 @@ export interface FailureCards {
   pageSize: number;
   /** 자동 수정 카드 수 — 거르기 「자동 수정 N」. ?autoFix 를 뺀 조건으로 센다 */
   autoFixCount: number;
+  /** Issue Bunker 에서 판정할 이슈 목록 주소. 잇지 않았거나 "QA 검토" 짝이 비면 없다 (도메인/리포팅 §7 btsReviewUrl) */
+  btsReviewUrl?: string;
 }
 
 // 같은 서비스 · env · 종류의 끝난 실행을 이번 실행까지 모아 실행마다 회차를 접고, 쌍마다 새 것부터 최근몇건만 남긴다.
@@ -141,12 +143,13 @@ export async function 실패카드(runId: number, page: number, platform?: Platf
   // 판정함은 플랫폼 필터와 상관없이 그 케이스의 모든 Fail 디바이스로 본다. 결정 목록 · 필터 없는 카드와 답이 같아야 한다
   const 모든디바이스 = new Map((platform === undefined ? 카드들 : 케이스로묶는다(모양, 변화표)).map((c) => [c.tcId, c.devices]));
   const 대상들 = 쪽.items.map((c) => ({ tcId: c.tcId, runId, env: 실행.env, historyIds: 모든디바이스.get(c.tcId)!.map((d) => d.firstFailedHistoryId) }));
-  const [요구표, 판정표, bts표, 지난표, 흔들림] = await Promise.all([
+  const [요구표, 판정표, bts표, 지난표, 흔들림, 판정목록] = await Promise.all([
     카드요구들(runId, tcIds),
     판정들(runId, tcIds),
     BTS카드칸들(runId, tcIds),
     지난판정들(Number(실행.service_id), 대상들),
     흔들린Pass들(runId, 쌍들),
+    판정목록주소(runId),
   ]);
 
   // 폰 · 앱 판과 게임 요소 대조 · FPS 는 쪽의 회차를 한 번에 읽는다 — history_id 는 실행을 넘어 하나라 한 건 실행이 덮은 회차도 그대로 찾는다
@@ -197,5 +200,5 @@ export async function 실패카드(runId: number, page: number, platform?: Platf
     })),
   );
 
-  return { ...쪽, items, autoFixCount };
+  return { ...쪽, items, autoFixCount, ...(판정목록 !== undefined && { btsReviewUrl: 판정목록 }) };
 }

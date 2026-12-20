@@ -221,7 +221,7 @@ function 실패펼침({ g, 깨진, runId, env, items, columns, device, 권한 }:
           <span className="fix-tag">{t('자동 수정 중')}</span>
         ) : null}
       </div>
-      <실패본문 c={c} runId={runId} env={env} items={items} platform={device} 권한={권한} on남김={응답.reload} 머리이유={깨진.failure} />
+      <실패본문 c={c} runId={runId} env={env} items={items} platform={device} 권한={권한} on남김={응답.reload} 머리이유={깨진.failure} 판정목록={응답.data.btsReviewUrl} />
     </>
   );
 }

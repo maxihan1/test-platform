@@ -474,6 +474,8 @@ export const 실행말: Record<string, string> = {
   '{bts} 등록 실패 · {까닭}': 'Could not file in {bts} · {까닭}',
   '다시 보내기': 'Send again',
   '{bts} {키} 에서 확인 중': 'Under review in {bts} {키}',
+  '판정할 이슈 모아 보기': 'Issues to judge',
+  '{bts} 목록에서 여러 건을 선택해 한 번에 닫을 수 있습니다': 'In the {bts} list you can select several issues and close them at once',
   '{bts} {키} · {사유}': '{bts} {키} · {사유}',
   '화면이 맞음으로 닫힘': 'Closed: screen is right',
   '테스트 문제로 닫힘': 'Closed: test problem',
