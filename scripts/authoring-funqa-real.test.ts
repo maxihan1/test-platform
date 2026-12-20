@@ -267,15 +267,29 @@ describe('끝 판정 · 기록 믿기 (끝 검사 지적)', () => {
   it('실제 플레이 세션은 사람이 멈췄으면 세션이 정상 끝났어도 멈춤으로 돌려주고, 그 밖의 끝은 정상 끝으로 둔다', async () => {
     const 결과 = (코드: number | null) => ({ 돌린것: { 코드, 시간초과: 코드 === null, 멈춤으로죽음: false } });
     let 멈춤 = true;
-    const 세션 = 실제세션만들기({ 윈도우: true, PC: { 탐색: {} }, 도우미가져오기: () => undefined, 띄우기: async () => 결과(0), 멈췄나: () => 멈춤 });
+    const 세션 = 실제세션만들기({ 윈도우: true, PC: { 탐색: {} }, 도우미가져오기: () => undefined, 늘리기: () => () => undefined, 띄우기: async () => 결과(0), 멈췄나: () => 멈춤 });
     if (typeof 세션 === 'string') throw new Error(세션);
     expect(await 세션('글', 1000)).toEqual({ 띄움: { 돌린것: { 코드: 0, 시간초과: false, 멈춤으로죽음: true } }, 멈춤: true });
     멈춤 = false;
-    const 마감 = 실제세션만들기({ 윈도우: true, PC: { 탐색: {} }, 도우미가져오기: () => undefined, 띄우기: async () => 결과(null), 멈췄나: () => 멈춤 });
+    const 마감 = 실제세션만들기({ 윈도우: true, PC: { 탐색: {} }, 도우미가져오기: () => undefined, 늘리기: () => () => undefined, 띄우기: async () => 결과(null), 멈췄나: () => 멈춤 });
     if (typeof 마감 === 'string') throw new Error(마감);
     expect(await 마감('글', 1000)).toEqual({ 띄움: { 돌린것: { 코드: 0, 시간초과: false, 멈춤으로죽음: false } }, 멈춤: false });
-    expect(실제세션만들기({ 윈도우: false, PC: undefined, 도우미가져오기: () => undefined, 띄우기: async () => 결과(0), 멈췄나: () => false })).toBe('Windows PC 게임만 실제로 플레이합니다');
-    expect(실제세션만들기({ 윈도우: true, PC: { 못읽음: '팜 꺼짐' }, 도우미가져오기: () => undefined, 띄우기: async () => 결과(0), 멈췄나: () => false })).toBe('PC 를 쓸 수 없어 플레이하지 못했습니다(팜 꺼짐)');
+    expect(실제세션만들기({ 윈도우: false, PC: undefined, 도우미가져오기: () => undefined, 늘리기: () => () => undefined, 띄우기: async () => 결과(0), 멈췄나: () => false })).toBe('Windows PC 게임만 실제로 플레이합니다');
+    expect(실제세션만들기({ 윈도우: true, PC: { 못읽음: '팜 꺼짐' }, 도우미가져오기: () => undefined, 늘리기: () => () => undefined, 띄우기: async () => 결과(0), 멈췄나: () => false })).toBe('PC 를 쓸 수 없어 플레이하지 못했습니다(팜 꺼짐)');
+  });
+
+  it('PC 세션이 실행되는 동안만 PC 할당 연장을 켜고, 세션이 오류로 끝나도 끈다', async () => {
+    const 기록: string[] = [];
+    const 늘리기 = () => (기록.push('켬'), () => void 기록.push('끔'));
+    const 세션 = 실제세션만들기({ 윈도우: true, PC: { 탐색: {} }, 도우미가져오기: () => undefined, 늘리기, 띄우기: async () => (기록.push('세션'), { 돌린것: { 코드: 0, 시간초과: false, 멈춤으로죽음: false } }), 멈췄나: () => false });
+    if (typeof 세션 === 'string') throw new Error(세션);
+    await 세션('글', 1000);
+    expect(기록).toEqual(['켬', '세션', '끔']);
+    기록.length = 0;
+    const 오류 = 실제세션만들기({ 윈도우: true, PC: { 탐색: {} }, 도우미가져오기: () => undefined, 늘리기, 띄우기: async () => { throw new Error('세션 오류'); }, 멈췄나: () => false });
+    if (typeof 오류 === 'string') throw new Error(오류);
+    await expect(오류('글', 1000)).rejects.toThrow('세션 오류');
+    expect(기록).toEqual(['켬', '끔']);
   });
 });
 

@@ -167,12 +167,14 @@ type 세션결과 = { 돌린것: { 코드: number | null; 시간초과: boolean;
  * 실제 플레이 세션 — 플레이할 수 없으면 이유 글. 사람이 멈췄으면 멈춤으로 끝낸 결과(공통 끝내기가 STOPPED · USER 로 닫는다)이고,
  * 그 밖의 끝(마감 · 한도 · 세션 오류)은 리포트를 막지 않게 정상 끝으로 둔다. 세션 출력은 그대로라 사용량은 센다
  */
-export function 실제세션만들기<R extends 세션결과>(o: { 윈도우: boolean; PC: { 탐색?: unknown; 못읽음?: string } | undefined; 도우미가져오기: () => void; 띄우기: (글: string, 마감ms: number) => Promise<R>; 멈췄나: () => boolean }): 흐름손<R>['실제세션'] {
+export function 실제세션만들기<R extends 세션결과>(o: { 윈도우: boolean; PC: { 탐색?: unknown; 못읽음?: string } | undefined; 도우미가져오기: () => void; 늘리기: () => () => void; 띄우기: (글: string, 마감ms: number) => Promise<R>; 멈췄나: () => boolean }): 흐름손<R>['실제세션'] {
   if (!o.윈도우) return 'Windows PC 게임만 실제로 플레이합니다';
   if (o.PC?.탐색 === undefined) return `PC 를 쓸 수 없어 플레이하지 못했습니다(${o.PC?.못읽음 ?? 'Device VISION 이 연결되어 있지 않습니다'})`;
   return async (글, 마감ms) => {
     o.도우미가져오기();
-    const r = await o.띄우기(글, 마감ms);
+    // 세션이 할당한 PC 는 30분이면 VISION 이 푼다 — 안 늘리면 맵 도중 판 나감이 된다(#16931 Seashore2 규칙 확인)
+    const 늘리기끄기 = o.늘리기();
+    const r = await o.띄우기(글, 마감ms).finally(늘리기끄기);
     const 멈춤 = r.돌린것.멈춤으로죽음 || o.멈췄나();
     return { 띄움: { ...r, 돌린것: { ...r.돌린것, ...(멈춤 ? { 멈춤으로죽음: true } : { 코드: 0, 시간초과: false }) } }, 멈춤 };
   };

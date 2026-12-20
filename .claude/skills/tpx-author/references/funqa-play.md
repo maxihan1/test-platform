@@ -24,7 +24,7 @@ fun QA 실제 플레이 세션과 규칙 확인 세션만 이 파일을 연다. 
 
 ## 1. PC 를 잡고 빌드를 켠다
 
-`game.md` "PC 게임 — Windows PC 한 대"의 명령 그대로다(`npx control-cli hold --pc --minutes 30` → zip 받기 → `open --app`). 프롬프트의 칸을 다 하기 전에 30분이 지나면 `hold` 를 다시 부른다.
+`game.md` "PC 게임 — Windows PC 한 대"의 명령 그대로다(`npx control-cli hold --pc --minutes 30` → zip 받기 → `open --app`). 세션 동안 에이전트가 5분마다 할당을 늘리니 30분이 지나도 `hold` 를 다시 부르지 않는다. 다시 부르면 PC 를 한 대 더 할당받아 `held` 를 덮어써, 게임이 켜진 PC 가 풀린다.
 
 ## 2. 판 함수를 쓴다
 
