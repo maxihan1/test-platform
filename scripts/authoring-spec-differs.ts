@@ -6,13 +6,14 @@ import { 요구번호상한, 요구수상한 } from '../apps/admin/src/authoring
 import { 다름건수상한, 다름문장상한, 다름모양검사, 다름화면상한, type 기획서다름, 진행다름모양검사, type 진행중다름 } from '../apps/admin/src/authoring/specDiffers.js';
 import { 지도줄들 } from '../apps/admin/src/catalog/reqMap.js';
 import { 다름기준밖이유, 다름읽기, 배운값만번호들, 출처읽개, 케이스남았나개 } from './authoring-app-differs.js';
+import { type 돌린판, 돌린기록들, 판들읽기 } from './authoring-gate3.js';
 import type { 보고손 } from './authoring-io.js';
 import { type 빨강줄, 빨강줄읽기 } from './authoring-proc-rerun.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
-// 디바이스 실행 명령이 Fail 을 쌓는 기록 — 앱 · 게임. 웹 · API 기록(gate3-web)은 같은 질문 묶기와 이미 판정한 Fail 다시 묻지 않기가 들어간 뒤에 읽는다.
-// 그 전에는 웹 · API 케이스가 표시 파일에 있어도 싣지 않는다(작성-결정.md "작성 결과의 기획서와 다름 판정")
-const 기록머리들 = ['gate3-app', 'gate3-game'];
+// 실행 명령이 Fail 을 쌓는 기록 — 앱 · 게임 · 웹(API 도 웹 기록에 쌓는다). 웹 · API 는 같은 질문 묶기와 이미 판정한 Fail 다시 묻지 않기가 들어간 뒤 켰다
+// 둘 없이 켜면 같은 케이스를 작성 완료 때와 정식 실행 뒤에 두 번 묻는다(작성-결정.md "작성 결과의 기획서와 다름 판정" · 2026-12-20 AHI-F2-08)
+const 기록머리들 = ['gate3-app', 'gate3-game', 'gate3-web'];
 
 /** 화면 글을 싣는 앞쪽 건수. 500건 모두 문장 · 화면 글 상한이면 끝내기 본문 상한(3MiB)을 넘는다. 사진도 이만큼만 업로드한다 */
 export const 다름화면건수 = 200;
@@ -25,6 +26,16 @@ export function 늦은빨강줄들(결과폴더: string): Map<string, 늦은줄>
   return new Map(기록머리들.flatMap((머리) => 빨강줄읽기(결과폴더, 머리).map((x) => [x.tcId ?? x.파일.split('/').pop()!.replace(/\.spec\.ts$/, ''), { ...x, 머리 }] as const)));
 }
 
+/** 웹 · API 기록의 판을 파일마다. PC · 휴대폰 판을 한데 모은다. 어느 판의 Fail 인지는 Fail찾기가 오류 줄과 시각으로 고른다 */
+export function 웹판들(결과폴더: string): Map<string, 돌린판[]> {
+  const 모음 = new Map<string, 돌린판[]>();
+  for (const [열쇠, 판] of 판들읽기(돌린기록들(결과폴더), true)?.판들 ?? []) {
+    const 파일 = 열쇠.split('\0')[0]!;
+    모음.set(파일, [...(모음.get(파일) ?? []), ...판]);
+  }
+  return 모음;
+}
+
 /** 비밀값 자리만 가린다 — 문장째 바꾸면 사람이 판정할 값이 사라진다. 긴 것부터 가려 짧은 값이 긴 것 안을 먼저 깨지 않게 */
 export const 가리기 = (글: string, 가림: readonly string[]): string =>
   [...가림].filter((x) => x !== '').sort((a, b) => b.length - a.length).reduce((g, x) => g.replaceAll(x, '********'), 글);
@@ -34,10 +45,10 @@ const 화면칸 = (글: string | undefined): { screen?: string } => (글 === und
 export interface 다름목록선택 {
   /** 앞 작성에서 이어받은 표시 — 이번 결과 폴더에 실행 기록이 없으면 그 작성이 남긴 문장 · 화면 글로 싣는다 */
   이어받은?: ReadonlyMap<string, { statement: string; screen?: string }>;
-  /** 실행 기록으로 싣는 표시의 Fail 순간 화면 글(앱 · 게임) */
+  /** 실행 기록으로 싣는 표시의 Fail 순간 화면 글(앱 · 게임 · 웹. API 는 화면이 없다) */
   화면?: (줄: 늦은줄) => string | undefined;
   화면건수?: number;
-  /** 자료 폴더(앱 · 게임). 출처가 모두 화면에서 배운 값뿐인 표시를 빼는 데 쓴다 */
+  /** 자료 폴더. 출처가 모두 화면에서 배운 값뿐인 표시를 빼는 데 쓴다 */
   자료?: string;
 }
 

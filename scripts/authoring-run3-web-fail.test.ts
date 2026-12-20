@@ -10,8 +10,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type 돌린판, 끝검사줄들 } from './authoring-gate3.js';
 import { 반복말, 빨강줄읽기, 빨강줄적기 } from './authoring-proc-rerun.js';
 import { 실행 } from './authoring-run3.js';
+import { 다름파일, 또Fail다름이름 } from './authoring-app-differs.js';
 import { 다름정하는말 } from './authoring-helper-rewrite.js';
-import { 웹기록머리, 웹멈춘것들, 웹제외말, 이번웹줄들 } from './authoring-run3-web-fail.js';
+import { 웹기록머리, 웹다름말, 웹멈춘것들, 웹제외말, 이번웹줄들 } from './authoring-run3-web-fail.js';
 import { 차수읽기, 차수적기 } from './authoring-rounds.js';
 
 const 판 = (덧: Partial<돌린판> = {}): 돌린판 => ({ 기록: 'gate3-final-2.json', 시작: 2_000, 느림: true, 끝: true, 상태들: ['expected', 'expected', 'expected'], 시간들: [], 오류: null, ...덧 });
@@ -62,13 +63,49 @@ describe('웹멈춘것들 — Fail 이 누적 3번이면 제외한다', () => {
 });
 
 describe('웹제외말 — 보조는 held 를 달지 않고 돌려준다', () => {
-  it('마지막은 held 사유 형식을, 보조는 돌려주라고 안내한다', () => {
+  it('마지막은 표시 파일 경로와 held 사유 형식을, 보조는 돌려주라고 안내한다', () => {
     const 멈춘 = [{ 파일: 'mkt/A.spec.ts', tcId: null, 오류: '요소 없음' }];
-    expect(웹제외말(멈춘, '마지막')).toContain("held: '보류 — 남은 Fail(<에러 첫 줄>)'");
-    expect(웹제외말(멈춘, '마지막')).toContain('- mkt/A.spec.ts: 요소 없음');
-    expect(웹제외말(멈춘, '마지막')).toContain(`${다름정하는말} Fail 인 채`);
-    expect(웹제외말(멈춘, '보조')).toContain('held 를 달지 않은 채');
-    expect(웹제외말(멈춘, '보조')).not.toContain("held: '보류");
+    expect(웹제외말(멈춘, '마지막', '/g/spec-differs.txt')).toContain("held: '보류 — 남은 Fail(<에러 첫 줄>)'");
+    expect(웹제외말(멈춘, '마지막', '/g/spec-differs.txt')).toContain('- mkt/A.spec.ts: 요소 없음');
+    expect(웹제외말(멈춘, '마지막', '/g/spec-differs.txt')).toContain(`${다름정하는말} /g/spec-differs.txt 에 적고 Fail 인 채`);
+    expect(웹제외말(멈춘, '보조', '/g/spec-differs.txt')).toContain('held 를 달지 않은 채');
+    expect(웹제외말(멈춘, '보조', '/g/spec-differs.txt')).not.toContain("held: '보류");
+  });
+});
+
+describe('웹다름말 — 웹 · API 의 기획서와 다름 표시를 앱 · 게임처럼 다룬다 (작성-앱-배우기.md "네 가지 확인")', () => {
+  function 자리() {
+    const 트리 = mkdtempSync(join(tmpdir(), 'web-diff-'));
+    const 기록 = mkdtempSync(join(tmpdir(), 'web-diff-기록-'));
+    mkdirSync(join(트리, 'docs', 'cases'), { recursive: true });
+    mkdirSync(join(트리, 'tests', 'mdw'), { recursive: true });
+    const 번호들 = ['001', '002', '003'];
+    writeFileSync(join(트리, 'docs', 'cases', 'MDW.md'), ['## 요구사항', '', '| 요구 | 축 | 항목 | 전제 | 조작 | 결과 | 출처 | tcId | 작성 시점 |', '|---|---|---|---|---|---|---|---|---|', ...번호들.map((n) => `| ${n} | 정상 | N1 | 로그인 상태 | 저장 | 저장된다 | MDW-REQ-${n} | MDW-FN-${n} | 2026-12-20 |`)].join('\n'));
+    for (const n of 번호들) writeFileSync(join(트리, 'tests', 'mdw', `MDW-FN-${n}.spec.ts`), `import { defineCase, test } from '@platform/kit';\nexport const spec = defineCase({ tcId: 'MDW-FN-${n}', name: '저장', precondition: [], params: null, expected: null });\ntest(spec, async () => undefined);\n`);
+    return { 트리, 기록 };
+  }
+  const 파일줄 = (n: string, 수정: number, 오류: string | null) => ({ 파일: `mdw/MDW-FN-${n}.spec.ts`, tcId: null, 수정, 오류, 실행: 수정 });
+
+  it('기준 밖 표시는 표시 파일에서 빼고, 수정한 뒤 같은 확인 문장이 또 Fail 한 케이스는 또 Fail 표시에 적는다. 같은 것을 두 번 알리지 않는다', () => {
+    const { 트리, 기록 } = 자리();
+    빨강줄적기(기록, 웹기록머리, [
+      파일줄('001', 1, 'Error: 검증 실패: 저장 알림이 보인다 (기대 저장됨 · 화면 저장 안 됨)'),
+      파일줄('001', 2, 'Error: 검증 실패: 저장 알림이 보인다 (기대 저장됨 · 화면 오류)'),
+      파일줄('002', 1, 'Error: 검증 실패: 목록'),
+      파일줄('002', 2, null),
+      파일줄('003', 1, 'TimeoutError: 30000ms exceeded'),
+    ]);
+    writeFileSync(다름파일(기록), 'MDW-FN-002\nMDW-FN-003\n');
+
+    const 말 = 웹다름말(기록, 트리, undefined);
+    expect(말).toHaveLength(2);
+    expect(말[0]).toContain('기획서와 다름 표시 2건은 기준 밖이라 표시 파일에서 뺐다');
+    expect(말[0]).toContain('MDW-FN-002 — 마지막 판정이 Pass 다');
+    expect(말[1]).toContain('수정한 뒤 같은 확인 문장이 또 Fail 한 1건은 명령이 기획서와 다름 표시로 적었다');
+    expect(말[1]).toContain('MDW-FN-001');
+    expect(readFileSync(다름파일(기록), 'utf8')).toBe('');
+    expect(readFileSync(join(기록, 또Fail다름이름), 'utf8')).toBe('MDW-FN-001 수정한 뒤 같은 확인 문장이 또 Fail: Error: 검증 실패: 저장 알림이 보인다\n');
+    expect(웹다름말(기록, 트리, undefined)).toEqual([]);
   });
 });
 
@@ -103,7 +140,7 @@ describe('실행 — 마지막 실행은 3차까지다 (2026-12-09 사용자 E1)
     expect(찍은.join('\n')).toContain('[돌려 보기] 3차까지 실행했다 — 더 수정해 실행하지 않는다');
     expect(찍은.join('\n')).toContain('[돌려 보기] 3차 뒤에 수정한 파일 1개는 실행하지 않는다');
     expect(찍은.join('\n')).toContain('실행을 마쳤다(3/3차)');
-    expect(찍은.join('\n')).not.toContain('spec-differs');
+    expect(찍은.join('\n')).toContain(`${다름파일(기록)} 에 적고`);
     expect(찍은.join('\n')).not.toContain('최종 확인');
     expect(차수읽기(기록, 웹기록머리)).toHaveLength(3);
   });

@@ -14,9 +14,10 @@ import { 케이스조각들 } from './authoring-proc-pieces.js';
 import { 케이스파일들 } from './authoring-progress.js';
 import type { 폰갈래 } from './authoring-run3-env.js';
 import { 갈래들, 폰판들 } from './authoring-run3-phone-base.js';
+import { 웹기록머리 } from './authoring-run3-web-fail.js';
 import { 사진옆화면글 } from './authoring-screen-text.js';
 import { 새로쓰기, 안전히읽기, 안전히읽기바이트, 폴더인가 } from './authoring-screens-keep-io.js';
-import { 가리기, 늦은빨강줄들, type 늦은줄, 다름화면건수 } from './authoring-spec-differs.js';
+import { 가리기, 늦은빨강줄들, type 늦은줄, 다름화면건수, 웹판들 } from './authoring-spec-differs.js';
 
 /** 다음 작성에 넘기는 기획서와 다름 한 건. 빌드 · 기획서 문장 · 케이스 가운데 하나라도 지금과 다르면 넘기지 않고 다시 실행해 본다 */
 export interface 넘긴다름 {
@@ -245,20 +246,20 @@ const 안쪽 = (트리: string, 경로: string): string | null => {
 };
 
 /**
- * 기획서와 다름 케이스의 Fail 순간 사진(산출물 자리 안 상대 경로)과 그 옆 화면 파일의 글. 앱 · 게임 기록만 본다(웹 · API 는 [결함 판정]에 싣는 AHI-F2-08 에서 켠다).
+ * 기획서와 다름 케이스의 Fail 순간 사진(산출물 자리 안 상대 경로)과 그 옆 화면 파일의 글. 앱 · 게임 · 웹 기록을 본다(웹은 2026-12-20 AHI-F2-08 부터). API 는 사진이 없어 싣지 않는다.
  * 에이전트(root)가 읽는다. 사진 경로는 자식이 쓴 기록에서 오므로 산출물 자리 안의 일반 파일만 본다(링크 · 하드링크 · 자리 밖은 안 읽는다).
  * 글은 겹친 것을 한 번만, 비밀번호 · 시험 계정 이름을 가리고 서버 상한으로 자른다. 기록은 종류마다 한 번만 읽는다
  */
 export function 다름화면읽개(결과폴더: string, 트리: string, 가림: readonly string[]): (줄: 늦은줄) => { screen?: string; 사진?: string } {
-  const 기록들 = new Map<폰갈래, ReadonlyMap<string, 돌린판[]>>();
+  const 기록들 = new Map<폰갈래 | '웹', ReadonlyMap<string, 돌린판[]>>();
   const 읽기 = (파일: string): string | null => {
     const 이름 = 안쪽(트리, 파일);
     return 이름 === null ? null : 안전히읽기(산출물(트리), 이름, 화면상한);
   };
   return (줄) => {
-    const 갈래: 폰갈래 | undefined = 줄.머리 === 갈래들.앱.기록 ? '앱' : 줄.머리 === 갈래들.게임.기록 ? '게임' : undefined;
+    const 갈래: 폰갈래 | '웹' | undefined = 줄.머리 === 갈래들.앱.기록 ? '앱' : 줄.머리 === 갈래들.게임.기록 ? '게임' : 줄.머리 === 웹기록머리 ? '웹' : undefined;
     if (갈래 === undefined || 줄.오류 === null) return {};
-    if (!기록들.has(갈래)) 기록들.set(갈래, 폰판들(결과폴더, 갈래));
+    if (!기록들.has(갈래)) 기록들.set(갈래, 갈래 === '웹' ? 웹판들(결과폴더) : 폰판들(결과폴더, 갈래));
     const 경로 = Fail찾기(기록들.get(갈래)!.get(줄.파일), 0, 줄.tcId, 줄.오류)?.재료?.사진;
     const 사진 = 경로 === undefined ? null : 안쪽(트리, 경로);
     if (경로 === undefined || 사진 === null) return {};

@@ -34,7 +34,7 @@ export interface 돌려보기결과 {
   cases: Record<string, 케이스시도>;
   /** 앱 · 게임만. 디바이스 실행을 왜 또 했는지(authoring-rerun-count) */
   reruns?: 다시실행결과;
-  /** 앱 · 게임만. 수정한 뒤 같은 확인 문장이 또 Fail 해 실행 명령이 사용자에게 묻는 표시에 적은 케이스 수. 0 이면 칸이 없다(authoring-app-differs 또Fail적기) */
+  /** 수정한 뒤 같은 확인 문장이 또 Fail 해 실행 명령이 사용자에게 묻는 표시에 적은 케이스 수(웹 · API 는 2026-12-20 AHI-F2-08 부터). 0 이면 칸이 없다(authoring-app-differs 또Fail적기) */
   refailAsked?: number;
 }
 

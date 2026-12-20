@@ -1,4 +1,4 @@
-// 완료 보고 result.specDiffers 만들기 — 기준 안 표시만 · 앱 · 게임 기록만(웹 · API 는 아직 싣지 않음) · 비밀번호 가림 · DONE 에만 싣는 손 · 진행 신호 목록과 사진 한 번 업로드
+// 완료 보고 result.specDiffers 만들기 — 기준 안 표시만 · 앱 · 게임 · 웹 기록(API 도 웹 기록) · 비밀번호 가림 · DONE 에만 싣는 손 · 진행 신호 목록과 사진 한 번 업로드
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -46,14 +46,25 @@ function 자리만들기(): { 결과폴더: string; 트리: string } {
 }
 
 describe('다름목록만들기', () => {
-  it('가장 늦은 판정이 확인 문장 Fail 이고 출처가 기획서 항목인 표시만 그 첫 줄과 함께 싣는다. 앱 · 게임 기록만 보고 비밀번호는 가린다. 웹 · API 기록은 표시가 있어도 아직 싣지 않는다', () => {
+  it('가장 늦은 판정이 확인 문장 Fail 이고 출처가 기획서 항목인 표시만 그 첫 줄과 함께 싣는다. 앱 · 게임 · 웹 기록을 다 보고 비밀번호는 가린다', () => {
     const { 결과폴더, 트리 } = 자리만들기();
     빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-001', '검증 실패: 닉네임 20자 (기대 20 · 화면 pw-9988)\n    at x.spec.ts:3'), 줄('MDA-FN-002', 'TimeoutError: 30000ms exceeded'), 줄('MDA-FN-003', '검증 실패: 목록')]);
     빨강줄적기(결과폴더, 'gate3-web', [줄('MDA-FN-004', 'Error: 검증 실패: 웹 저장'), 줄('MDA-FN-005', '검증 실패: 앞 Fail'), 줄('MDA-FN-005', null)]);
     writeFileSync(다름파일(결과폴더), ['MDA-FN-001 글자 수가 다르다', 'MDA-FN-002', 'MDA-FN-003', 'MDA-FN-004', 'MDA-FN-005', 'MDA-FN-006'].join('\n') + '\n');
     expect(다름목록만들기(결과폴더, 트리, ['pw-9988'])).toEqual([
       { tcId: 'MDA-FN-001', statement: '검증 실패: 닉네임 20자 (기대 20 · 화면 ********)' },
+      { tcId: 'MDA-FN-004', statement: 'Error: 검증 실패: 웹 저장' },
     ]);
+  });
+
+  it('웹 · API 기록은 tcId 없이 파일 이름이 케이스 번호다. 그 이름으로 표시와 잇는다', () => {
+    const { 결과폴더, 트리 } = 자리만들기();
+    writeFileSync(join(트리, 'docs', 'cases', 'MDW.md'), [...표.split('\n').slice(0, 4), '| 1 | 정상 | N1 | 로그인 상태 | 저장 | 저장 알림이 보인다 | MDW-REQ-001 | MDW-FN-001 | 2026-12-20 |'].join('\n'));
+    mkdirSync(join(트리, 'tests', 'mdw'), { recursive: true });
+    writeFileSync(join(트리, 'tests', 'mdw', 'MDW-FN-001.spec.ts'), "import { defineCase, test } from '@platform/kit';\nexport const spec = defineCase({ tcId: 'MDW-FN-001', name: '저장', precondition: [], params: null, expected: null });\ntest(spec, async () => undefined);\n");
+    빨강줄적기(결과폴더, 'gate3-web', [{ 파일: 'mdw/MDW-FN-001.spec.ts', tcId: null, 수정: 1, 오류: 'Error: 검증 실패: 저장 알림이 보인다', 실행: 1 }]);
+    writeFileSync(다름파일(결과폴더), 'MDW-FN-001\n');
+    expect(다름목록만들기(결과폴더, 트리, [])).toEqual([{ tcId: 'MDW-FN-001', statement: 'Error: 검증 실패: 저장 알림이 보인다' }]);
   });
 
   it('표시 파일이 없으면 빈 목록이다', () => {
