@@ -13,7 +13,7 @@ import { 판정표시, use막힘사유글 } from './proc.js';
 import { 다시실행꼬리표, 항목실행번호 } from './RerunTag.js';
 import type { 판정 } from './role.js';
 import { 실패본문 } from './RunFailCard.js';
-import { 다시돌림꼬리표, 판정꼬리표 } from './RunFailCardTags.js';
+import { 다시돌림꼬리표, 판정꼬리표, 흔들림꼬리표 } from './RunFailCardTags.js';
 import { 막힌항목, 작성때글, 줄판정of } from './runFlow.js';
 import { 칸사유 } from './runState.js';
 import { Failed, Loading, PLATFORM_LABEL, seconds, useAsync } from './ui.js';
@@ -213,7 +213,8 @@ function 실패펼침({ g, 깨진, runId, env, items, columns, device, 권한 }:
   return (
     <>
       <div className="rf-devh">
-        <판정꼬리표 judgment={c.judgment} />
+        <판정꼬리표 judgment={c.judgment} prior={c.priorJudgment} tcId={g.tcId} />
+        <흔들림꼬리표 tcId={g.tcId} passRun={c.flakyPassRun} />
         {고치는중 === 'FAILED' || 고치는중 === 'GAVE_UP' ? (
           <span className="fix-tag">{t('자동 수정 실패')}</span>
         ) : 고치는중 === 'QUEUED' || 고치는중 === 'FIXING' || 고치는중 === 'WAIT_MERGE' || 고치는중 === 'RERUNNING' ? (

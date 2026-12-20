@@ -14,6 +14,7 @@ import { 스모크건너뛰기식, 판정접기식 } from './dashboardSql.js';
 import { 연속실패수, 쪽을자른다, 케이스로묶는다, type 실패행, type 실패디바이스, type 카드변화 } from './failuresShape.js';
 import { 카드요구들, 판정들, type 카드요구, type 판정 } from './failReqs.js';
 import { compareWithPrevious, db } from './insights.js';
+import { 지난판정들, 흔들린Pass들, type 지난판정 } from './priorJudgment.js';
 
 export interface FailureDevice extends Omit<실패디바이스, 'firstFailedHistoryId'> {
   streak: number | null;
@@ -40,6 +41,10 @@ export interface FailureCase {
   /** 지도 ① 로 덮는 요구 — 현재 버전 기준이라 실행 때 박제하지 않는다 */
   reqs: 카드요구[];
   judgment: 판정;
+  /** 다른 실행 · 작성 · Issue Bunker 에서 판정 때와 값이 같은 Fail 로 판정한 것. 이 실행의 judgment 가 있으면 null (도메인/리포팅 §7 priorJudgment) */
+  priorJudgment: 지난판정 | null;
+  /** 게임 · 같은 빌드의 다른 실행에서 Pass 한 가장 늦은 실행 — 화면은 "흔들리는 테스트" (도메인/리포팅 §7 flakyPassRun) */
+  flakyPassRun: number | null;
   /** BTS 를 이은 프로젝트만 칸이 있다. 보낼 줄이 없는 케이스(흔들림으로 닫혀 안 올림)는 null (도메인/BTS §7) */
   bts?: BTS카드칸 | null;
   /** Issue Bunker 「테스트 수정」으로 고쳐 다시 실행에서 통과한 카드 — 「수정 후 통과」 (도메인/BTS §7 · §8.15 「자동 수정 표시」 B) */
@@ -131,7 +136,18 @@ export async function 실패카드(runId: number, page: number, platform?: Platf
   }
 
   const tcIds = 쪽.items.map((c) => c.tcId);
-  const [요구표, 판정표, bts표] = await Promise.all([카드요구들(runId, tcIds), 판정들(runId, tcIds), BTS카드칸들(runId, tcIds)]);
+  const 실행 = (await pool.query<{ service_id: string; env: string }>('SELECT service_id, env FROM test_run WHERE run_id = $1', [runId])).rows[0];
+  if (실행 === undefined) throw new Error(`실패 카드의 실행 ${runId}을 찾을 수 없다`);
+  // 판정함은 플랫폼 필터와 상관없이 그 케이스의 모든 Fail 디바이스로 본다. 결정 목록 · 필터 없는 카드와 답이 같아야 한다
+  const 모든디바이스 = new Map((platform === undefined ? 카드들 : 케이스로묶는다(모양, 변화표)).map((c) => [c.tcId, c.devices]));
+  const 대상들 = 쪽.items.map((c) => ({ tcId: c.tcId, runId, env: 실행.env, historyIds: 모든디바이스.get(c.tcId)!.map((d) => d.firstFailedHistoryId) }));
+  const [요구표, 판정표, bts표, 지난표, 흔들림] = await Promise.all([
+    카드요구들(runId, tcIds),
+    판정들(runId, tcIds),
+    BTS카드칸들(runId, tcIds),
+    지난판정들(Number(실행.service_id), 대상들),
+    흔들린Pass들(runId, 쌍들),
+  ]);
 
   // 폰 · 앱 판과 게임 요소 대조 · FPS 는 쪽의 회차를 한 번에 읽는다 — history_id 는 실행을 넘어 하나라 한 건 실행이 덮은 회차도 그대로 찾는다
   const 회차들 = 쪽.items.flatMap((c) => c.devices.map((d) => d.firstFailedHistoryId));
@@ -151,6 +167,8 @@ export async function 실패카드(runId: number, page: number, platform?: Platf
       tcName: c.tcName,
       reqs: 요구표.get(c.tcId) ?? [],
       judgment: 판정표.get(c.tcId) ?? null,
+      priorJudgment: (판정표.get(c.tcId) ?? null) === null ? (지난표.get(c.tcId) ?? null) : null,
+      flakyPassRun: 흔들림.get(c.tcId) ?? null,
       ...(bts표 !== null && { bts: bts표.get(c.tcId) ?? null }),
       autoFix: 자동수정.get(c.tcId) ?? null,
       autoFixing: 고치는중.get(c.tcId) ?? null,

@@ -4,7 +4,7 @@
 import { 사라진문구만못읽음 } from './authoring-vanishing.js';
 import { type Fail재료, type 단계글, 값붙이기, 첫Fail } from './authoring-fail-step.js';
 import { type 오류자리말, 도우미자리, 오류자리 } from './authoring-helper-rewrite.js';
-import { stripVTControlCharacters } from 'node:util';
+import { 첫줄 } from '../apps/admin/src/authoring/specDiffers.js';
 
 import { BLOCKED, CASE_ATTACHMENT, SKIPPED, UNREAD } from '@platform/kit/protocol';
 
@@ -14,10 +14,8 @@ import { 값파일들 } from './authoring-game-values.js';
 import { 프로시저값읽기 } from './authoring-proc-pieces.js';
 import { 늦은판정 } from './authoring-proc-rerun.js';
 
-/** 색 글자를 빼고 첫 줄만 — 오류 글 전체는 길고 대화 토큰을 먹는다 */
-export function 첫줄(글: string): string {
-  return (stripVTControlCharacters(글).split('\n').find((줄) => 줄.trim() !== '') ?? '').trim().slice(0, 200);
-}
+// 서버도 작성 때 판정과 비교할 때 같은 함수로 그린다. 정본은 apps/admin/src/authoring/specDiffers.ts. 다른 작성 스크립트는 여기서 가져간다
+export { 첫줄 };
 
 /**
  * 통째로 돈 프로시저 한 판에서 케이스 하나. 보류로 건너뛴 케이스는 초록이다(「다 초록(보류 건너뜀 포함)」).

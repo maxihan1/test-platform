@@ -11,6 +11,7 @@ import { 종류조건 } from '../execution/runKind.js';
 import { 멈춰닫힌항목아님 } from '../execution/notVerdict.js';
 import { 지금항목 } from '../execution/single.js';
 import { 화면목록식 } from '../prd/screenRight.js';
+import { 지난판정들 } from '../reporting/priorJudgment.js';
 import type { 결정항목 } from './decisionItems.js';
 
 export interface 손남은뿌리 {
@@ -100,18 +101,28 @@ export interface 실패줄 {
  * 실패 판정 재료 — 활성 케이스마다 그 케이스가 실제로 돈 가장 최근에 끝난 케이스 실행(시나리오 실행 빼고)이 실패이고, 판정(버그 기록 · 폐기 안 된 화면이 맞음 요청)이 없는 것.
  * 최근 실행 차례다. 요구가 현재 버전에 있는지는 부르는 쪽이 지도 ① 로 거른다.
  * 판정은 지금 결과이고 한 건 실행은 고르는 실행이 아니다 — 다시 돌려 통과했으면 실패가 아니다 (도메인/실행 §3.2)
+ * 다른 실행 · 작성 · Issue Bunker 에서 판정 때와 값이 같은 Fail 도 다시 묻지 않는다. 실패 카드의 판정함 꼬리표와 같은 함수 · 같은 회차다 (도메인/작성-결정 "실패 판정에 드는 것")
  */
 // ponytail: 그 애플리케이션의 끝난 케이스 실행 항목을 다 묶는다. 실행 기록이 수십만 줄이 되면 케이스마다 최근 실행 하나를 LATERAL 로 찾는다
 export async function 판정없는실패들(서비스: number): Promise<실패줄[]> {
-  const r = await (await db()).query<{ run_id: string; tc_id: string; history_id: string; item_run_id: string; finished_at: Date | null }>(
+  const r = await (await db()).query<{
+    run_id: string;
+    tc_id: string;
+    env: string;
+    history_id: string;
+    item_run_id: string;
+    finished_at: Date | null;
+    회차: { p: string; a: number; h: number }[];
+  }>(
     `WITH 돈것 AS (
-       SELECT i.tc_id, r.run_id, r.finished_at, bool_or(i.status = 'FAIL') AS 실패,
+       SELECT i.tc_id, r.run_id, r.env, r.finished_at, bool_or(i.status = 'FAIL') AS 실패,
               min(i.history_id) FILTER (WHERE i.status = 'FAIL') AS history_id,
-              (array_agg(COALESCE(i.rerun_run_id, i.run_id) ORDER BY i.history_id) FILTER (WHERE i.status = 'FAIL'))[1] AS item_run_id
+              (array_agg(COALESCE(i.rerun_run_id, i.run_id) ORDER BY i.history_id) FILTER (WHERE i.status = 'FAIL'))[1] AS item_run_id,
+              jsonb_agg(jsonb_build_object('p', i.platform, 'a', i.attempt, 'h', i.history_id)) FILTER (WHERE i.status = 'FAIL') AS 회차
          FROM test_run r JOIN LATERAL ${지금항목('o.run_id = r.run_id')} i ON true
         WHERE r.service_id = $1 AND ${종류조건('case', 'r')} AND r.status NOT IN ('RUNNING', 'PREP_FAILED') AND r.origin <> 'SINGLE' AND i.finished_at IS NOT NULL
           AND ${멈춰닫힌항목아님('i')}
-        GROUP BY i.tc_id, r.run_id, r.finished_at
+        GROUP BY i.tc_id, r.run_id, r.env, r.finished_at
      ), 최근 AS (
        SELECT DISTINCT ON (tc_id) * FROM 돈것 ORDER BY tc_id, finished_at DESC NULLS LAST, run_id DESC
      ), 화면판정 AS (
@@ -119,7 +130,7 @@ export async function 판정없는실패들(서비스: number): Promise<실패�
          FROM authoring_request q CROSS JOIN LATERAL jsonb_array_elements(${화면목록식('q.params')}) 칸
         WHERE q.service_id = $1 AND q.discarded_at IS NULL AND q.kind IN ('AUTHOR', 'RERUN')
      )
-     SELECT 최근.run_id, 최근.tc_id, 최근.history_id, 최근.item_run_id, 최근.finished_at
+     SELECT 최근.run_id, 최근.tc_id, 최근.env, 최근.history_id, 최근.item_run_id, 최근.finished_at, 최근.회차
        FROM 최근 JOIN test_case t ON t.tc_id = 최근.tc_id AND t.is_active
       WHERE 최근.실패
         AND NOT EXISTS (SELECT 1 FROM run_case_bug b WHERE b.run_id = 최근.run_id AND b.tc_id = 최근.tc_id)
@@ -127,13 +138,24 @@ export async function 판정없는실패들(서비스: number): Promise<실패�
       ORDER BY 최근.finished_at DESC NULLS LAST, 최근.run_id DESC, 최근.tc_id`,
     [서비스],
   );
-  return r.rows.map((x) => ({
+  const 지난 = await 지난판정들(
+    서비스,
+    r.rows.map((x) => ({ tcId: x.tc_id, runId: Number(x.run_id), env: x.env, historyIds: 디바이스마다처음(x.회차) })),
+  );
+  return r.rows.filter((x) => !지난.has(x.tc_id)).map((x) => ({
     runId: Number(x.run_id),
     tcId: x.tc_id,
     historyId: Number(x.history_id),
     itemRunId: Number(x.item_run_id),
     finishedAt: x.finished_at?.toISOString() ?? null,
   }));
+}
+
+/** 디바이스마다 처음 Fail 한 회차 — 실패 카드가 판정함을 보는 회차와 같다(reporting/failuresShape.ts 케이스로묶는다) */
+function 디바이스마다처음(회차: { p: string; a: number; h: number }[]): number[] {
+  const 처음 = new Map<string, { a: number; h: number }>();
+  for (const x of 회차) if (x.a < (처음.get(x.p)?.a ?? Infinity)) 처음.set(x.p, x);
+  return [...처음.values()].map((x) => Number(x.h));
 }
 
 /**

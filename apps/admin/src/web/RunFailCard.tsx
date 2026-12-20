@@ -13,7 +13,7 @@ import { 다시실행꼬리표, 항목실행번호 } from './RerunTag.js';
 import { 관련요구줄 } from './RunFailedReqs.js';
 import { 실패이유 } from './FailureWhy.js';
 import { 같은실패끼리, RunFailDevice, 변화글 } from './RunFailDevice.js';
-import { 다시돌림꼬리표, 디바이스꼬리표, 판정꼬리표 } from './RunFailCardTags.js';
+import { 다시돌림꼬리표, 디바이스꼬리표, 판정꼬리표, 흔들림꼬리표 } from './RunFailCardTags.js';
 import { PLATFORM_LABEL, seconds, Verdict, 디바이스순서 } from './ui.js';
 import type { 다시돌린결과 } from './useRerunResults.js';
 
@@ -94,8 +94,9 @@ export function 실패카드({
             {/* 카드 하나의 유형은 디바이스 차례로 첫 깨진 디바이스의 처음 실패한 회차 것이다 — 서버가 그 차례로 싣는다 (실행 §8.3) */}
             <실패이유 failure={머리이유} />
             {머리변화 === null ? null : <span className="fc-tag">{머리변화}</span>}
-            <판정꼬리표 judgment={c.judgment} />
+            <판정꼬리표 judgment={c.judgment} prior={c.priorJudgment} tcId={c.tcId} />
             <다시돌림꼬리표 tcId={c.tcId} 결과={다시돌림} />
+            <흔들림꼬리표 tcId={c.tcId} passRun={c.flakyPassRun} />
             <디바이스꼬리표 tcId={c.tcId} items={items} 통과로바뀐={통과로바뀐} />
           </div>
           <h3 className="fc-name-h">{c.tcName}</h3>

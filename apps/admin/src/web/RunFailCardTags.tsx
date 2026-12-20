@@ -1,6 +1,7 @@
-// 실패 카드 머리의 꼬리표 — 판정을 남겼나 · 다시 돌린 결과 · 디바이스마다의 판정 (도메인/실행 §8.3 · 점검 2.17 · 2.24)
+// 실패 카드 머리의 꼬리표 — 판정을 남겼나 · 다시 돌린 결과 · 흔들리는 테스트 · 디바이스마다의 판정 (도메인/실행 §8.3 · 점검 2.17 · 2.24)
 
-import type { FailureJudgment, Platform, RunItemSummary } from './api.js';
+import type { FailureJudgment, Platform, RunItemSummary, 지난판정 } from './api.js';
+import { BTS이름 } from './btsName.js';
 import { 회차요약 } from './group.js';
 import { use말 } from './i18n.js';
 import { 실행결과주소 } from './route.js';
@@ -40,11 +41,51 @@ export function 디바이스꼬리표({ tcId, items, 통과로바뀐 = [] }: { t
   );
 }
 
-/** 판정한 카드와 아직 안 본 카드를 가른다. 안 본 카드에는 꼬리표를 달지 않는다 — 대부분이 안 본 카드다 */
-export function 판정꼬리표({ judgment }: { judgment: FailureJudgment }) {
+// 지난 판정은 Issue Bunker 에서 닫은 사유까지 온다. 결함 · 화면이 맞음은 이 실행 판정과 같은 말이다
+const 판정함글: Record<지난판정['kind'], string> = {
+  BUG: '판정함 · 결함',
+  SCREEN: '판정함 · 화면이 맞음',
+  TEST: '판정함 · 테스트 문제',
+  FLAKY: '판정함 · 흔들림',
+  ENV: '판정함 · 환경 문제',
+  DUPLICATE: '판정함 · 중복',
+};
+
+/**
+ * 판정한 카드와 아직 안 본 카드를 가른다. 안 본 카드에는 꼬리표를 달지 않는다 — 대부분이 안 본 카드다.
+ * 이 실행에서 판정하지 않았어도 다른 실행 · 작성 · Issue Bunker 의 판정과 값이 같으면 판정한 카드다 (도메인/리포팅 §7 priorJudgment).
+ * 그때 꼬리표는 그 판정을 남긴 곳으로 간다. 이 실행 이슈가 열려 있으면 판정 줄은 그 이슈라 지난 판정으로 가는 곳이 여기뿐이다
+ */
+export function 판정꼬리표({ judgment, prior, tcId }: { judgment: FailureJudgment; prior?: 지난판정 | null; tcId: string }) {
   const t = use말();
-  if (judgment === null) return null;
-  return <span className="fc-tag">{judgment.kind === 'BUG' ? t('판정함 · 결함') : t('판정함 · 화면이 맞음')}</span>;
+  const kind = judgment?.kind ?? prior?.kind;
+  if (kind === undefined) return null;
+  const 곳 = judgment == null && prior != null ? 판정한곳(prior, tcId, t) : null;
+  if (곳 === null) return <span className="fc-tag">{t(판정함글[kind])}</span>;
+  return (
+    <a className="fc-tag" href={곳.href} title={곳.이름} target={곳.밖 ? '_blank' : undefined} rel={곳.밖 ? 'noreferrer' : undefined}>
+      {t(판정함글[kind])}
+    </a>
+  );
+}
+
+/** 지난 판정을 남긴 곳. 닫힌 이슈 → 판정한 실행 → 작성 요청 순이고 갈 곳이 없으면 null 이다 */
+function 판정한곳(p: 지난판정, tcId: string, t: ReturnType<typeof use말>) {
+  if (p.issueKey !== null && p.url !== null) return { href: p.url, 이름: `${BTS이름} ${p.issueKey}`, 밖: true };
+  if (p.runId !== null) return { href: 실행결과주소(p.runId, { 펼칠: tcId }), 이름: `RUN ${String(p.runId)}`, 밖: false };
+  if (p.requestId !== null) return { href: `#/authoring/${String(p.requestId)}`, 이름: t('작성 요청 #{번호}', { 번호: p.requestId }), 밖: false };
+  return null;
+}
+
+/** 게임 · 같은 빌드에서 Pass 한 적이 있는 Fail. 제품 결함인지 묻기 전에 테스트를 먼저 본다. 누르면 Pass 한 그 실행에서 이 케이스 카드가 펼쳐진 채 열린다 */
+export function 흔들림꼬리표({ tcId, passRun }: { tcId: string; passRun: number | null | undefined }) {
+  const t = use말();
+  if (passRun == null) return null;
+  return (
+    <a className="fc-tag" href={실행결과주소(passRun, { 펼칠: tcId })} title={t('같은 빌드의 RUN {번호}에서 Pass', { 번호: passRun })}>
+      {t('흔들리는 테스트')}
+    </a>
+  );
 }
 
 /** 이 케이스를 「실패 다시 실행」으로 다시 돌린 결과. 누르면 그 실행에서 이 케이스 카드가 펼쳐진 채 열린다 */
