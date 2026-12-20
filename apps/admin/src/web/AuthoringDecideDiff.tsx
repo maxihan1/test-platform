@@ -14,8 +14,24 @@ type 다름항목 = Extract<결정항목, { kind: 'DIFF' }>;
 /** 사진은 그 요청 폴더에 없으면 서버가 같은 애플리케이션 앞 요청에서 찾은 번호(shot)로 준다 */
 const 사진주소 = (x: 다름항목) => `/api/authoring/requests/${String(x.shot)}/screenshots/diff-${encodeURIComponent(x.tcId)}.png`;
 
-/** 케이스 한 건. 묶음이면 [따로 답하기]가 붙고, PRD 수정 칸은 케이스마다 그 케이스가 커버하는 요구사항 문장으로 열린다 */
-function 다름한건({ x, 묶음, 고른, on고름, 편집, on편집, on따로 }: { x: 다름항목; 묶음: boolean; 고른: 고른값 | undefined; on고름: 고름하기; 편집: 편집표; on편집: 편집하기; on따로: (key: string) => void }) {
+/** 케이스 한 건. 묶음이면 [따로 답하기]가 붙고, PRD 수정 칸은 그 케이스가 커버하는 요구사항 문장으로 열린다. [저장]은 카드가 받아 같은 요구사항을 커버하는 케이스 모두에 보낸다 */
+function 다름한건({
+  x,
+  묶음,
+  고른,
+  편집,
+  on편집,
+  on따로,
+  on저장요구,
+}: {
+  x: 다름항목;
+  묶음: boolean;
+  고른: 고른값 | undefined;
+  편집: 편집표;
+  on편집: 편집하기;
+  on따로: (key: string) => void;
+  on저장요구: (reqId: string, text: string) => void;
+}) {
   const t = use말();
   const [차례, set차례] = useState(고른?.option ?? 0);
   const 요구 = x.reqs[차례] ?? x.reqs[0]!;
@@ -107,14 +123,20 @@ function 다름한건({ x, 묶음, 고른, on고름, 편집, on편집, on따로 
             글={적던}
             on글={(글) => on편집(x.key, 글)}
             on취소={() => on편집(x.key, null)}
-            on저장={() => {
-              on고름(x.key, { pick: 'EDIT', text: 적던, option: 차례 });
-              on편집(x.key, null);
-            }}
+            on저장={() => on저장요구(요구.reqId, 적던)}
           />
         </>
       )}
-      {적던 !== undefined || 저장함 === null ? null : <저장한문장 글={저장함} on다시={() => on편집(x.key, 저장함)} />}
+      {/* 같은 요구사항을 앞 케이스가 저장해 받은 답이면 차례가 0 이 아닐 수 있다 */}
+      {적던 !== undefined || 저장함 === null ? null : (
+        <저장한문장
+          글={저장함}
+          on다시={() => {
+            set차례(고른?.option ?? 0);
+            on편집(x.key, 저장함);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -151,14 +173,27 @@ export function 다름카드({
       on고름(x.key, 켬 ? { pick } : null);
     }
   };
-  // 칸을 열기만 해서는 선택한 것이 안 바뀐다. 케이스마다 [저장]해야 PRD 수정이 된다
+  // 칸을 열기만 해서는 선택한 것이 그대로다. [저장]해야 PRD 수정이 된다. 같은 요구사항 칸은 처음 케이스에만 연다
   const 수정중 = 들.some((x) => 편집.has(x.key) || 고른표.get(x.key)?.pick === 'EDIT');
   const PRD수정 = () => {
+    const 연요구 = new Set<string>();
     for (const x of 들) {
       if (수정중) {
         on편집(x.key, null);
         if (고른표.get(x.key)?.pick === 'EDIT') on고름(x.key, null);
-      } else on편집(x.key, x.reqs[0]!.text);
+      } else if (!연요구.has(x.reqs[0]!.reqId)) {
+        연요구.add(x.reqs[0]!.reqId);
+        on편집(x.key, x.reqs[0]!.text);
+      }
+    }
+  };
+  // 서버는 같은 요구사항 · 같은 문장이면 기획서를 한 번만 수정하고 판정은 케이스마다 남긴다 (작성-통로-결정 DIFF EDIT)
+  const 저장 = (reqId: string, text: string) => {
+    for (const y of 들) {
+      const 차례 = y.reqs.findIndex((r) => r.reqId === reqId);
+      if (차례 < 0) continue;
+      on편집(y.key, null);
+      on고름(y.key, { pick: 'EDIT', text, option: 차례 });
     }
   };
   const 단추 = (pick: 'BUG' | 'EDIT' | 'TEST', 이름: string, 눌림: boolean, on누름: () => void) =>
@@ -174,7 +209,7 @@ export function 다름카드({
       {!첫.running ? null : <span className="hint">{t('작성 #{번호} 진행 중입니다. 최종 확인에서 Pass 하면 이 카드는 사라집니다', { 번호: 첫.requestId })}</span>}
       {!들.some((x) => x.reqs.some((r) => 확인요구.has(r.reqId))) ? null : <span className="hint">{t('같은 요구사항을 [요구사항 확인] 탭에서도 묻습니다')}</span>}
       {들.map((x) => (
-        <다름한건 key={x.key} x={x} 묶음={묶음} 고른={고른표.get(x.key)} on고름={on고름} 편집={편집} on편집={on편집} on따로={on따로} />
+        <다름한건 key={x.key} x={x} 묶음={묶음} 고른={고른표.get(x.key)} 편집={편집} on편집={on편집} on따로={on따로} on저장요구={저장} />
       ))}
       {첫.picks.length === 0 ? null : (
         <span className="chip-group decide-choices" role="group">

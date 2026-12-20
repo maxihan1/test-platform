@@ -194,4 +194,31 @@ describe('같은 질문 묶기', () => {
       expect(보낸).toEqual([[{ key: 'diff:16842:BRMO-FN-SKILL-023', pick: 'EDIT', text: '탱커 스킬 말풍선 글은 “믿음직한 망치를 힘껏 휘두릅니다”다', option: 0 }]]),
     );
   });
+
+  // 같은 요구사항을 두 케이스가 커버한 묶음은 운영에 아직 없다(2026-12-20). #16842 의 퀘스트 보상 문장을 두 케이스로 만든다
+  it('묶음 안 케이스들이 같은 요구사항을 커버하면 [PRD 수정] 칸은 하나만 열리고 [저장]한 문장이 그 케이스 모두로 간다', async () => {
+    const 보상 = (tcId: string) =>
+      다름({
+        key: `diff:16842:${tcId}`, requestId: 16842, rootId: 16829, tcId, name: '', prUrl: null,
+        reqs: [{ reqId: 'BRMO-REQ-656', text: '퀘스트 첫 줄에 보상 골드 150 · 경험치 200 이 보인다', feature: '퀘스트' }],
+        statement: '검증 실패: 첫 줄에 이름과 "보상 골드 · 경험치" 글이 표시된다 (기대 "보상 골드 150 · 경험치 200" · 화면 "보상 150 골드 · 200 경험치")',
+      });
+    그리기([보상('BRMO-FN-QUEST-008'), 보상('BRMO-FN-QUEST-009')]);
+    fireEvent.click(screen.getByRole('button', { name: 'PRD 수정' }));
+    const 칸들 = screen.getAllByRole('textbox', { name: /수정할 요구사항/ });
+    expect(칸들).toHaveLength(1);
+    const 새문장 = '퀘스트 첫 줄에 보상 150 골드 · 200 경험치 가 보인다';
+    fireEvent.change(칸들[0]!, { target: { value: 새문장 } });
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    expect(screen.queryByText(/저장하지 않은 수정/)).toBeNull();
+    적용누름();
+    await waitFor(() =>
+      expect(보낸).toEqual([
+        [
+          { key: 'diff:16842:BRMO-FN-QUEST-008', pick: 'EDIT', text: 새문장, option: 0 },
+          { key: 'diff:16842:BRMO-FN-QUEST-009', pick: 'EDIT', text: 새문장, option: 0 },
+        ],
+      ]),
+    );
+  });
 });

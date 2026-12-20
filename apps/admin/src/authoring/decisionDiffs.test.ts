@@ -347,6 +347,31 @@ describe.skipIf(연결 === undefined)('결정 목록 · 작성 결과의 기획�
     expect(await 다름들()).toEqual([]);
   });
 
+  it('같은 요구사항을 커버하는 기획서와 다름 둘이 같은 문장으로 PRD 를 수정하면 버전은 하나이고 판정은 둘 다 남는다. 문장이 다르면 BAD_PICK 이다', async () => {
+    const 둘째 = 'XND-FN-002';
+    const id = await 작성넣기({ result: { cases: [만든, { ...만든, tcId: 둘째, name: '닉네임 길이 제한 둘째' }], specDiffers: [{ tcId: 케이스, statement: 문장 }, { tcId: 둘째, statement: 문장 }] } });
+    const [가, 나] = [`diff:${String(id)}:${케이스}`, `diff:${String(id)}:${둘째}`];
+    const 새문장 = '닉네임은 30자까지 입력된다';
+    expect((await 진행({ prdVersion: 1, picks: [{ key: 가, pick: 'EDIT', text: 새문장 }, { key: 나, pick: 'EDIT', text: '닉네임은 25자까지 입력된다' }] })).json()).toEqual({ error: 'BAD_PICK', detail: 나 });
+
+    const r = await 진행({ prdVersion: 1, picks: [{ key: 가, pick: 'EDIT', text: 새문장 }, { key: 나, pick: 'EDIT', text: 새문장 }] });
+    expect(r.statusCode).toBe(201);
+    const steps = (r.json() as { steps: { step: number; key: string | null; version: number | null }[] }).steps;
+    expect(steps.map((s) => [s.step, s.key, s.version])).toEqual([
+      [2, 가, 2],
+      [2, 나, 2],
+      [4, null, null],
+    ]);
+    const 판 = (await q<{ items: { reqId: string; text: string }[]; changes: unknown }>('SELECT items, changes FROM prd_version WHERE service_id = $1 AND version = 2', [서비스])).rows[0]!;
+    expect(판.items.map((x) => [x.reqId, x.text])).toEqual([['XND-REQ-001', 새문장]]);
+    expect(판.changes).toEqual([{ kind: 'EDIT', reqId: 'XND-REQ-001', text: 새문장, asset: null, tcId: 케이스 }]);
+    expect((await q('SELECT tc_id, verdict FROM authoring_case_diff WHERE request_id = $1 ORDER BY tc_id', [id])).rows).toEqual([
+      { tc_id: 케이스, verdict: 'RULE' },
+      { tc_id: 둘째, verdict: 'RULE' },
+    ]);
+    expect(await 다름들()).toEqual([]);
+  });
+
   it('끝내기는 작성 DONE 의 specDiffers 만 받아 저장하고, 형식이 틀리거나 실패 끝내기가 실으면 400 BAD_RESULT specDiffers 다', async () => {
     const 원래 = process.env.AUTHORING_AGENT_USER;
     process.env.AUTHORING_AGENT_USER = 'xnd-agent';
