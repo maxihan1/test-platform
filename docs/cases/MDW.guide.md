@@ -12,7 +12,7 @@ Mastodon v4.7.5 웹(우리 포크 qa 브랜치)을 https://mastodon.maxihan.com 
 - 계정 상태를 바꾸는 일(정지 · 침묵 · 역할 변경 · 삭제)은 두 번째 사용자(qa_user2)에게만 하고 끝에서 되돌린다. qa_admin · qa_mod · qa_user1 은 건드리지 않는다
 - 시드는 이름(계정 이름 · 글 내용 · 리스트 이름)으로 찾는다. 글 번호 · 계정 번호 같은 숫자 ID 는 케이스에 넣지 않는다(준비 때 다시 만든 글은 번호가 바뀐다)
 - 개수는 "n개 이상"으로 확인한다. 같은 실행의 다른 케이스가 글 · 알림 · 리스트를 더한다
-- 시드는 바꾸지 않는다(신고 해결 · 승인 · 정지 · 삭제). 바꾸는 요구는 같은 꼴의 데이터를 케이스가 만들고 끝에서 지운다. 예외: req_yoon 요청 승인 · 거절, mute_jang 뮤트 · 해제, filt_hong 걸러진 알림 수락 · 무시
+- 시드는 바꾸지 않는다(신고 해결 · 승인 · 정지 · 삭제). 바꾸는 요구는 같은 꼴의 데이터를 케이스가 만들고 끝에서 지운다. 예외: mute_jang 뮤트 · 해제. 팔로우 요청 승인 · 거절과 걸러진 알림 수락 · 무시는 시드 요청(req_yoon · filt_hong)을 쓰지 않는다. 준비가 실행 전에 한 번 만든 요청이라 같은 실행의 3회 반복이나 다른 케이스가 처리하면 없어진다. 케이스가 요청을 직접 만들고 끝에서 정리한다(`tpx-cases` `5-data.md` 차례 1 · 본보기 `tests/mdi/MDI-FN-ACCT-058.spec.ts` · 2026-12-20)
 - 일회용 계정 하나는 케이스 하나만 쓰고 끝(finally)에서 바꾼 것을 되돌린다(암호는 원래 값, 이메일 변경은 대기 취소, 2단계 인증은 끈다). 계정 삭제 · 이동은 마지막 확인 직전까지만 하고 취소한다
 - 가입 케이스는 사용자명을 tc_signup 으로 시작하게 쓴다. 준비 때 tc_signup 으로 시작하는 계정을 모두 지운다
 - 유행 글은 몇 시간이 지나면 식어 준비 때 다시 만든다. 유행 글 번호는 실행마다 바뀐다
@@ -69,5 +69,5 @@ Mastodon v4.7.5 웹(우리 포크 qa 브랜치)을 https://mastodon.maxihan.com 
 - 요령 · 데이터 — 준비 API(글): POST /api/v1/statuses · PUT /api/v1/statuses/{id} · GET /api/v1/statuses/{id} · POST /api/v1/statuses/{id}/favourite · POST /api/v1/statuses/{id}/pin · POST /api/v1/statuses/{id}/reblog · POST /api/v1/statuses/{id}/unreblog · POST /api/v1/polls/{id}/votes · POST /api/v2/media · GET /api/v1/media/{id} · GET /api/v1/timelines/public · GET /api/v1/tags/{id} · GET /api/v1/notifications · PATCH /api/v2/notifications/policy
 - 요령 · 데이터 — 준비 API(계정 · 목록): GET /api/v1/accounts/verify_credentials · GET /api/v1/accounts/relationships · GET /api/v1/accounts/{id}/following · POST /api/v1/accounts/{id}/{id}(follow · unfollow · block · mute 등) · POST /api/v1/accounts/{id}/note · PATCH /api/v1/accounts/update_credentials · GET /api/v1/profile · PATCH /api/v1/profile · POST /api/v1/featured_tags · GET /api/v1/lists · POST /api/v1/lists · DELETE /api/v1/lists/{id} · POST /api/v1/lists/{id}/accounts · GET /api/v1/accounts/{id}/collections · POST /api/v1/collections · DELETE /api/v1/collections/{id} · GET /api/v2/filters · POST /api/v2/filters · DELETE /api/v2/filters/{id}
 - 요령 · 데이터 — 준비 관리 화면(관리자 창): /admin/accounts · /admin/accounts/{id} · /admin/accounts/{id}/action · /admin/accounts/{id}/action/new · /admin/accounts/{id}/confirmation · /admin/email_domain_blocks · /admin/email_domain_blocks/new · /admin/email_domain_blocks/batch · /admin/tags/{id}
-- 요령 · 데이터 — 시드에서 qa_user1 과 hana_photo 는 서로 팔로우하고 req_yoon 팔로우 요청은 이미 승인됐다. qa_user1 의 추천 계정(GET /api/v2/suggestions)은 비어 있다. RELATION 차단 케이스가 qa_user1 → qa_user2 팔로우를 풀어 두니, 팔로우가 필요한 케이스는 준비에서 POST /api/v1/accounts/{id}/follow 로 만든다
+- 요령 · 데이터 — 시드에서 qa_user1 과 hana_photo 는 서로 팔로우한다. req_yoon 팔로우 요청은 준비가 실행 전마다 다시 만든다(2026-12-20). qa_user1 의 추천 계정(GET /api/v2/suggestions)은 비어 있다. RELATION 차단 케이스가 qa_user1 → qa_user2 팔로우를 풀어 두니, 팔로우가 필요한 케이스는 준비에서 POST /api/v1/accounts/{id}/follow 로 만든다
 - 요령 · 기다리기 — 글 상세 [마지막으로 편집됨] 펼침 메뉴는 머리("N 번 수정됨")를 먼저 그리고 수정 기록 항목은 불러온 뒤 그린다. 항목은 waitFor 로 기다린 뒤 본다
