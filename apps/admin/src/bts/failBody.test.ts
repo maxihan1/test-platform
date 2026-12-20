@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { logcat오류줄, 게임오류줄, 같은곳에서깨짐, 꼬리표고르기, 또실패댓글, 본문상한, 이슈본문, 이슈제목, 제목상한, 폰로그상한, type 실패재료 } from './failBody.js';
+import { 같은곳에서깨짐, 꼬리표고르기, 또실패댓글, 본문상한, 이슈본문, 이슈제목, 제목상한, type 실패재료 } from './failBody.js';
+import { logcat오류줄, 게임오류줄, 폰로그상한 } from './failLog.js';
 
 const 재료 = (덮어쓰기: Partial<실패재료> = {}): 실패재료 => ({
   애플리케이션: '데모마켓 웹',

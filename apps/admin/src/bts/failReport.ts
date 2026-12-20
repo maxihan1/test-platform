@@ -3,20 +3,19 @@
 
 import { setTimeout as 잠깐 } from 'node:timers/promises';
 
-import { GAME_ERRORS_FILE, type BrowserPlatform } from '@platform/kit';
-import { PC항목인가 } from '@platform/kit/types';
+import type { BrowserPlatform } from '@platform/kit';
 import type { Pool } from 'pg';
 
-import { 단위비밀들, 실행단위번호 } from '../execution/execRead.js';
-import { 게임실패파일읽기, 팜logcat읽기, 팜증적받는중 } from '../execution/farmEvidence.js';
+import { 단위비밀들 } from '../execution/execRead.js';
 import { trace줄끝 } from '../execution/traceIngest.js';
 import { 종류조건 } from '../execution/runKind.js';
 import { 지금항목 } from '../execution/single.js';
 import { 가린다, 긴것부터, 항목비밀 } from '../execution/trial.js';
 import { 실패카드, type FailureCase, type FailureDevice } from '../reporting/failures.js';
 import { 디바이스순서 } from '../reporting/failuresShape.js';
-import { logcat오류줄, 게임오류줄, 같은곳에서깨짐, 꼬리표고르기, 또실패댓글, 이슈본문, 이슈제목, 첨부상한, type 실패재료, type 화면재료 } from './failBody.js';
+import { 같은곳에서깨짐, 꼬리표고르기, 또실패댓글, 이슈본문, 이슈제목, 첨부상한, type 실패재료, type 화면재료 } from './failBody.js';
 import { 재검증실패넘기기 } from './bugfix.js';
+import { PC게임로그, 기록읽기, 폰로그읽기 } from './failLog.js';
 import { 작전미확인인가 } from './gameFixShared.js';
 import { 프로시저재료읽기 } from './failProc.js';
 import { 보낼줄넣기 } from './outbox.js';
@@ -66,76 +65,11 @@ const 짝SQL = `
    ORDER BY c.closed_at IS NULL DESC, c.closed_at DESC
    LIMIT 1`;
 
-const 기록상한 = 5;
-
 // 풀기가 멈추면(볼륨 읽기가 안 돌아오는 것 같은) 줄 끝이 안 온다 — 그때도 등록은 나가야 한다
 const trace기다림상한ms = 5 * 60_000;
 
 // 테스트 문제로 닫으면 고침을 세우지 않아 기다릴 병합이 없다 — 다음 실패를 다시 올린다(2026-11-11 결정 23). 고침은 「테스트 수정」 바퀴가 맡는다
 const 안올릴사유 = new Set(['FLAKY', 'SCREEN_RIGHT']);
-
-/** trace 를 다 풀었을 때만 실패한 요청 · 콘솔 오류를 준다. 값은 적재 때 이미 가렸다(execution/traceIngest.ts) */
-async function 기록읽기(pool: Pool, historyId: number): Promise<{ 네트워크: string[] | null; 콘솔: string[] | null }> {
-  const 상태 = await pool.query<{ status: string }>('SELECT status FROM run_trace WHERE history_id = $1', [historyId]);
-  if (상태.rows[0]?.status !== 'DONE') return { 네트워크: null, 콘솔: null };
-  const [망, 콘솔] = await Promise.all([
-    pool.query<{ method: string; url: string; status: number | null; failure: string | null }>(
-      `SELECT method, url, status, failure FROM run_network
-        WHERE history_id = $1 AND (status >= 400 OR failure IS NOT NULL) ORDER BY ord LIMIT ${String(기록상한)}`,
-      [historyId],
-    ),
-    pool.query<{ level: string; text: string }>(
-      `SELECT level, text FROM run_console WHERE history_id = $1 AND level IN ('error', 'pageerror') ORDER BY ord LIMIT ${String(기록상한)}`,
-      [historyId],
-    ),
-  ]);
-  return {
-    네트워크: 망.rows.map((r) => `${r.method} ${r.url} → ${r.status === null ? (r.failure ?? '응답 없음') : String(r.status)}`.slice(0, 500)),
-    콘솔: 콘솔.rows.map((r) => `[${r.level}] ${r.text}`.slice(0, 500)),
-  };
-}
-
-/**
- * 윈도우 PC 게임 항목의 게임 오류 줄. kit 이 테스트 실행기 응답 전에 파일을 남겨 logcat 처럼 기다리지 않는다.
- * 파일이나 오류 줄이 없으면 비운다. 못 읽으면 실행의 다른 실패까지 막지 않게 이유를 남기고 본문에 못 읽었다고 적는다
- */
-async function PC게임로그(platform: string, runId: number, historyId: number, 단위전체: boolean): Promise<Pick<실패재료, '게임로그'>> {
-  if (!PC항목인가(platform)) return {};
-  try {
-    const 글 = await 게임실패파일읽기(runId, (await 실행단위번호(runId, historyId)) ?? historyId, GAME_ERRORS_FILE);
-    const 오류 = 글 === null ? null : 게임오류줄(글);
-    return 오류 === null || 오류.줄.length === 0 ? {} : { 게임로그: { ...오류, 단위전체 } };
-  } catch (err) {
-    console.error(`[bts] 항목 ${String(historyId)} 의 게임 로그를 읽지 못해 없이 올린다: ${err instanceof Error ? err.message : String(err)}`);
-    return { 게임로그: '못읽음' };
-  }
-}
-
-/**
- * 앱 · 게임 항목의 logcat 오류 줄. 러너는 항목에 답한 뒤 팜 증적을 받아 실행이 막 끝나면 마지막 항목들 것이 아직 없다 — 받는 동안은 마감까지 기다린다.
- * 받는 중인지 먼저 본다 — 러너는 logcat 을 옮긴 뒤에 번호 파일을 지워, 거꾸로 보면 그 틈에 옮긴 logcat 을 없다고 친다
- */
-async function 폰로그읽기(runId: number, historyId: number, 마감: number): Promise<실패재료['폰로그']> {
-  try {
-    // 폴더는 실행 단위마다 하나다 — 프로시저 줄은 케이스 줄 번호로 찾으면 빈 폴더다(execution/execRead.ts 실행단위번호)
-    const 폴더 = (await 실행단위번호(runId, historyId)) ?? historyId;
-    for (;;) {
-      const 받는중 = await 팜증적받는중(runId, 폴더);
-      const 글 = await 팜logcat읽기(runId, 폴더);
-      if (글 !== null) return logcat오류줄(글);
-      if (!받는중) return '없음';
-      if (Date.now() >= 마감) {
-        console.warn(`[bts] 항목 ${String(historyId)} — 팜 증적을 기다림 상한 안에 다 받지 못해 폰 로그 없이 올린다`);
-        return '없음';
-      }
-      await 잠깐(1000);
-    }
-  } catch (err) {
-    // 한 항목의 파일을 못 읽었다고 실행의 다른 실패까지 안 올라가면 안 된다 — 까닭을 남기고 폰 로그 없이 올린다
-    console.error(`[bts] 항목 ${String(historyId)} 의 폰 로그를 읽지 못해 없이 올린다: ${err instanceof Error ? err.message : String(err)}`);
-    return '없음';
-  }
-}
 
 /** 한 화면의 재현 단계 · 실패한 확인 · 원인 · 기록 */
 async function 화면재료로(pool: Pool, d: FailureDevice): Promise<화면재료> {
