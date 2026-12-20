@@ -1,6 +1,8 @@
 // 작성 끝내기 result.specDiffers — 기획서와 다른 값이라 Fail 인 채 둔 케이스의 형식 검사 (도메인/작성-결정 "작성 결과의 기획서와 다름 판정")
 // DB · 서버 틀을 import 하지 않는다 — 작성 에이전트가 보내기 전에 같은 상한을 가져다 쓴다(scripts/authoring-spec-differs.ts)
 
+import { stripVTControlCharacters } from 'node:util';
+
 import { TCID } from '../catalog/rules.js';
 import { 행의고칠것 } from './edit.js';
 
@@ -60,6 +62,19 @@ export function 값꼬리(a: { expected?: unknown; actual?: unknown }): string {
     return typeof v === 'string' ? `"${몸}"` : 몸;
   };
   return ` (기대 ${보기(a.expected, 기대)} · 화면 ${보기(a.actual, 화면)})`;
+}
+
+/** 색 글자를 빼고 첫 줄만. 오류 글 전체는 길고 대화 토큰을 먹는다. 작성 스크립트 여럿이 쓰고, 서버도 작성 때 판정과 비교할 때 같은 함수로 그린다(reporting/priorJudgment.ts) */
+export function 첫줄(글: string): string {
+  return (stripVTControlCharacters(글).split('\n').find((줄) => 줄.trim() !== '') ?? '').trim().slice(0, 200);
+}
+
+/** `검증 실패: <문장>` 오류 줄이면 그 문장의 첫 Fail 확인에서 두 값을 붙인다. 다른 오류 · 두 값이 안 남은 확인은 그대로 둔다 */
+export function 값붙이기(오류: string | null, 확인들: readonly { status?: unknown; statement?: unknown; expected?: unknown; actual?: unknown }[]): string | null {
+  const 문장 = /^(?:Error: )?검증 실패: (.+)$/.exec(오류 ?? '')?.[1];
+  if (오류 === null || 문장 === undefined) return 오류;
+  const a = 확인들.find((x) => x.status === 'FAIL' && typeof x.statement === 'string' && x.statement.startsWith(문장));
+  return a === undefined || !('actual' in a || 'expected' in a) ? 오류 : 오류 + 값꼬리(a);
 }
 
 /** 저장된 result 에서 다시 읽는다. 싣지 않은 옛 행 · 형식이 틀린 행은 빈 목록 */

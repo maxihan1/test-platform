@@ -176,6 +176,19 @@ describe.skipIf(연결 === undefined)('지난 판정 · 흔들리는 테스트',
     );
     await 지금Fail('XJP-FN-006', [틀림('인사말이 맞다', '안녕 pw-xjp-77', '안녕')]);
 
+    const 여러줄 = 틀림('안내 문구가 맞다\n저장 뒤 첫 화면에서', '저장했어요', '저장되었습니다');
+    const 작성다름 = async (tcId: string, statement: string, 확인: object) => {
+      await 다름판정(await 요청(tcId, 'DONE', { result: { specDiffers: [{ tcId, statement }] } }), tcId, 'BUG');
+      await 지금Fail(tcId, [확인]);
+    };
+    await 작성다름('XJP-FN-018', 'Error: 검증 실패: 안내 문구가 맞다 (기대 "저장했어요" · 화면 "저장되었습니다")', 여러줄);
+    await 작성다름(
+      'XJP-FN-019',
+      `Error: 검증 실패: 안내 문구가 맞다 ${'가'.repeat(176)} (기대 "저장했어요" · 화면 "저장되었습니다")`,
+      틀림(`안내 문구가 맞다 ${'가'.repeat(185)}`, '저장했어요', '저장되었습니다'),
+    );
+    await 작성다름('XJP-FN-012', '검증 실패: 안내 문구가 맞다', 여러줄);
+
     const 목록 = 틀림('목록이 보인다', 10, 0);
     await 항목(옛, 'XJP-FN-007', 'FAIL', [목록]);
     await 이슈('DM-7', 'XJP-FN-007', 'ENV', '2026-12-06T00:00:00Z', 옛);
@@ -272,6 +285,13 @@ describe.skipIf(연결 === undefined)('지난 판정 · 흔들리는 테스트',
   it('값이 하나라도 다르거나 · 이 실행의 판정뿐이거나 · 재검증으로 닫혔거나 · 확인 없이 Fail 한 디바이스가 있으면 신규 Fail 이다', async () => {
     const 판정 = await 지난판정들(웹, [...이번회차.keys()].map(대상));
     for (const tc of ['XJP-FN-002', 'XJP-FN-003', 'XJP-FN-008', 'XJP-FN-010']) expect(판정.has(tc)).toBe(false);
+  });
+
+  it('작성 때 판정은 작성이 그린 줄 그대로 비교한다(여러 줄 문장 · 200자에서 자른 오류 줄은 판정함, 값이 있는데 값 꼬리 없는 줄은 아님)', async () => {
+    const 판정 = await 지난판정들(웹, [대상('XJP-FN-018'), 대상('XJP-FN-019'), 대상('XJP-FN-012')]);
+    expect(판정.get('XJP-FN-018')).toMatchObject({ kind: 'BUG', requestId: 요청번호.get('XJP-FN-018') });
+    expect(판정.get('XJP-FN-019')).toMatchObject({ kind: 'BUG', requestId: 요청번호.get('XJP-FN-019') });
+    expect(판정.has('XJP-FN-012')).toBe(false);
   });
 
   it('값이 같은 판정이 여럿이면 가장 늦은 것이다', async () => {

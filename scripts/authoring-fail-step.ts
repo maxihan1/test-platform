@@ -2,10 +2,8 @@
 
 import { STEP_ATTACHMENT } from '@platform/kit/protocol';
 
-import { 값꼬리 } from '../apps/admin/src/authoring/specDiffers.js';
-
-// 두 값 꼬리는 서버도 같은 형태로 그린다(실패 카드의 지난 판정 비교) — 정본은 apps/admin/src/authoring/specDiffers.ts
-export { 값꼬리 };
+// 두 값 꼬리를 붙인 오류 줄은 서버도 같은 함수로 그린다(실패 카드의 지난 판정 비교). 정본은 apps/admin/src/authoring/specDiffers.ts
+export { 값꼬리, 값붙이기 } from '../apps/admin/src/authoring/specDiffers.js';
 
 /** verify 가 결과에 남긴 확인 한 줄(packages/kit/src/runtime/verify.ts) */
 export interface 확인글 {
@@ -65,14 +63,6 @@ export function 요청응답말(기록: unknown): string | null {
     응.status >= 400 && 본문 !== '' ? ` ${본문.slice(0, 본문상한)}${본문.length > 본문상한 ? '…' : ''}`
       : 응.status >= 200 && 응.status < 300 && (본문 === '[]' || 본문 === '{}') ? ` ${본문}` : '';
   return `${요.method} ${경로} · 인증 ${인증 ? '있음' : '없음'} → ${응.status}${꼬리}`;
-}
-
-/** `검증 실패: <문장>` 오류 줄이면 그 문장의 첫 Fail 확인에서 두 값을 붙인다. 다른 오류 · 두 값이 안 남은 확인은 그대로 둔다 */
-export function 값붙이기(오류: string | null, 확인들: readonly 확인글[]): string | null {
-  const 문장 = /^(?:Error: )?검증 실패: (.+)$/.exec(오류 ?? '')?.[1];
-  if (오류 === null || 문장 === undefined) return 오류;
-  const a = 확인들.find((x) => x.status === 'FAIL' && typeof x.statement === 'string' && x.statement.startsWith(문장));
-  return a === undefined || !('actual' in a || 'expected' in a) ? 오류 : 오류 + 값꼬리(a);
 }
 
 /** 옛 꼴 케이스 한 회차의 단계들 — kit 이 절차마다 남긴 첨부(platform-step)에서 읽는다. trace 경계 첨부({ seq })와 못 읽는 첨부는 건너뛴다 */

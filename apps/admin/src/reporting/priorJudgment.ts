@@ -1,6 +1,6 @@
 // 실패 카드 · 작성 결정 목록이 같이 쓰는 지난 판정과 흔들리는 테스트 — 판정 때와 값이 모두 같은 Fail 만 판정함이다 (도메인/리포팅 §7 priorJudgment · flakyPassRun · 계획 15번)
 
-import { 값꼬리, 다름문장상한, 진행다름, 행다름 } from '../authoring/specDiffers.js';
+import { 값붙이기, 다름문장상한, 진행다름, 첫줄, 행다름 } from '../authoring/specDiffers.js';
 import { 이슈주소, 자동수정실행빼기 } from '../bts/testFixView.js';
 import { 종류조건 } from '../execution/runKind.js';
 import { 지금항목 } from '../execution/single.js';
@@ -50,11 +50,18 @@ function 모으기(행들: { 키: string; 확인: 확인 | null }[]): Map<string
   return 표;
 }
 
-/** 작성 에이전트가 기획서와 다름에 남기는 한 줄과 같은 형태 — 오류 첫 줄 · 두 값 꼬리 · 비밀번호 가림 · 상한 (scripts/authoring-fail-step.ts 값붙이기 · authoring-spec-differs.ts) */
-function 작성줄(a: 확인, 비밀: string[]): string {
+/**
+ * 작성 에이전트가 기획서와 다름에 남길 수 있는 한 줄들(앞의 `Error: ` 는 뗀다). a 는 첫 Fail 확인이고, 작성과 같은 함수로 그린다.
+ * 작성은 오류 첫 줄(첫줄, 앞에 `Error: ` 가 붙기도 한다)에 값 꼬리를 붙이고, 오류 글이 없으면 확인 문장 그대로에 붙인다(scripts/authoring-gate3.ts · authoring-proc-run.ts).
+ * 그 첫 줄을 가려 상한까지 자른다(authoring-spec-differs.ts). 확인 문장 그대로 그린 줄은 여러 줄이면 값 꼬리가 없어서, 값이 있는 확인은 그 줄로 같다고 하지 않는다.
+ * 서버는 테스트 비밀번호만 가린다. 어드민 키 · API 인증 비밀값 원문은 러너 · 작성 에이전트에만 가서(settings/envs.ts), 그 값이 든 줄은 같아도 다르다고 나온다(다시 묻는 쪽으로만 어긋난다)
+ */
+function 작성줄들(a: 확인, 비밀: string[]): string[] {
   const 줄 = `검증 실패: ${String(a.statement)}`;
-  const 글 = 줄.includes('\n') ? 줄.split('\n')[0]! : 'actual' in a || 'expected' in a ? 줄 + 값꼬리(a) : 줄;
-  return (가린다(글, 비밀) as string).slice(0, 다름문장상한);
+  const 그대로 = 줄.includes('\n') && ('actual' in a || 'expected' in a) ? [] : [줄];
+  return [첫줄(`Error: ${줄}`), 첫줄(줄), ...그대로].map((글) =>
+    (가린다(값붙이기(글, [a])!.split('\n')[0]!, 비밀) as string).slice(0, 다름문장상한).replace(/^Error: /, ''),
+  );
 }
 
 /** 대상마다 판정 때와 값이 같은 가장 늦은 판정. 없으면 그 케이스는 결과에 없다 */
@@ -133,7 +140,7 @@ export async function 지난판정들(서비스: number, 대상들: readonly 판
       const 글 = [...행다름({ specDiffers: r.끝 }), ...진행다름({ specDiffers: r.진행 })].find((x) => x.tcId === r.tc_id)?.statement.replace(/^Error: /, '');
       return {
         tcId: r.tc_id,
-        맞나: (v: 확인) => 글 !== undefined && 작성줄(v, 비밀) === 글,
+        맞나: (v: 확인) => 글 !== undefined && 작성줄들(v, 비밀).includes(글),
         판정: { ...빈칸, kind: 다름사유[r.verdict], at: r.at.toISOString(), byName: r.by_name, requestId: Number(r.request_id) },
       };
     }),
