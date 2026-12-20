@@ -31,11 +31,14 @@ export function 이번웹줄들(파일들: Iterable<string>, 찾기: (파일: st
 export const 웹멈춘것들 = (결과폴더: string, 대상: Record<string, number>, 보류파일: ReadonlySet<string>): 멈춘케이스[] =>
   멈춘것들(빨강줄읽기(결과폴더, 웹기록머리), 대상, (f) => new Set(보류파일.has(f) ? [f] : []));
 
-/** 제외한 파일과 그것을 뺀 대상, 도우미 없이 다시 써서 한 번 더 실행할 파일. 실행 명령이 호출 앞뒤로 부른다 */
+/**
+ * 제외한 파일과 그것을 뺀 대상, 도우미 없이 다시 써서 한 번 더 실행할 파일. 실행 명령이 호출 앞뒤로 부른다.
+ * 기획서와 다름 표시 케이스의 확인 문장 Fail 은 제외 집계에는 세지만 도우미 다시 쓰기에는 세지 않는다. 앱이 기획서와 달라서 난 Fail 이라 도우미를 빼도 같다(작성-프로시저.md "도우미 안에서 3번째 Fail 이면")
+ */
 export function 웹제외(결과폴더: string, 대상: Record<string, number>, 케이스들: readonly { 경로: string; 글: string }[]): { 대상: Record<string, number>; 멈춘: 멈춘케이스[]; 다시쓸: (멈춘케이스 & { 도우미: string })[] } {
   const 보류파일 = new Set(케이스들.filter((f) => 보류남음(f.글)).map((f) => f.경로));
   const 멈춘 = 웹멈춘것들(결과폴더, 대상, 보류파일);
-  const 다시쓸 = 도우미다시쓸것들(빨강줄읽기(결과폴더, 웹기록머리), 대상, (f) => new Set(보류파일.has(f) ? [f] : []));
+  const 다시쓸 = 도우미다시쓸것들(빨강줄읽기(결과폴더, 웹기록머리), 대상, (f) => new Set(보류파일.has(f) ? [f] : []), 다름읽기(결과폴더));
   return { 대상: Object.fromEntries(Object.entries(대상).filter(([f]) => !멈춘.some((m) => m.파일 === f))), 멈춘, 다시쓸 };
 }
 
@@ -56,12 +59,13 @@ export function 웹다름말(결과폴더: string, 트리: string, 자료: strin
 
 /**
  * 이번 호출의 판정 줄을 더하고 기획서와 다름 표시를 정리한 뒤, 반복 횟수 줄(이번 호출 줄이 없으면 null)과 표시 안내를 돌려준다.
- * 반복 횟수는 표시를 정리한 뒤 센다. 그래야 진행 기록(authoring-monitor-count)과 같은 줄이 된다. 앱 · 게임도 또 Fail 을 적은 뒤 센다
+ * 반복 횟수는 표시를 정리한 뒤 센다. 그래야 진행 기록(authoring-monitor-count)과 같은 줄이 된다. 앱 · 게임도 또 Fail 을 적은 뒤 센다.
+ * 웹 · API 는 표시 케이스의 확인 문장 Fail 도 누적에 세므로(웹멈춘것들) 반복 횟수 줄에도 따로 빼지 않고 n번째 Fail 로 센다(작성-프로시저.md "Fail 이 누적 3번이면")
  */
 export function 웹호출기록(결과폴더: string, 트리: string, 자료: string | undefined, 줄들: readonly 빨강줄[], 시작: number, 차수: string | null = null): { 반복: string | null; 다름말들: string[] } {
   빨강줄적기(결과폴더, 웹기록머리, 줄들);
   const 다름말들 = 웹다름말(결과폴더, 트리, 자료);
-  return { 반복: 반복말(빨강줄읽기(결과폴더, 웹기록머리), 다름읽기(결과폴더), 시작, 차수), 다름말들 };
+  return { 반복: 반복말(빨강줄읽기(결과폴더, 웹기록머리), new Set(), 시작, 차수), 다름말들 };
 }
 
 /** 제외 안내. 보조(서브에이전트)는 held 를 달지 않고 돌려준다 — held 는 메인이 정한다(tpx-cases §6 종료 조건 1) */

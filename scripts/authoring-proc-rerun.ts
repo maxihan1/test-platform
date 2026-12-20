@@ -235,7 +235,7 @@ export const 멈춘이름 = (m: 멈춘케이스): string => (m.tcId === null ? m
 export const 멈춘오류말 = (m: 멈춘케이스): string => (m.준비 === undefined ? m.오류 : `전제 확인 Fail: ${m.준비}`);
 
 const 케이스열쇠 = (x: 빨강줄) => `${x.파일}\0${x.tcId ?? ''}`;
-const 줄번호 = (x: 빨강줄) => x.tcId ?? x.파일.split('/').pop()!.replace(/\.spec\.ts$/, '');
+export const 줄번호 = (x: 빨강줄) => x.tcId ?? x.파일.split('/').pop()!.replace(/\.spec\.ts$/, '');
 /** 기획서와 다름 표시 케이스의 확인 문장 Fail 은 세지 않는다. 시간 초과 · 앱 종료는 센다 (작성-앱-배우기.md "앱 작성 개선" 4) */
 /** 전제 확인 Fail 은 표시 케이스라도 센다 — 앱이 틀린 것이 아니라 준비를 못 한 것이다 */
 export const 다름Fail = (x: 빨강줄, 다름: ReadonlySet<string>) => x.오류 !== null && x.준비 === undefined && /^(?:Error: )?검증 실패:/.test(x.오류) && 다름.has(줄번호(x));

@@ -12,7 +12,7 @@ import { 반복말, 빨강줄읽기, 빨강줄적기 } from './authoring-proc-re
 import { 실행 } from './authoring-run3.js';
 import { 다름파일, 또Fail다름이름 } from './authoring-app-differs.js';
 import { 다름정하는말 } from './authoring-helper-rewrite.js';
-import { 웹기록머리, 웹다름말, 웹멈춘것들, 웹제외말, 이번웹줄들 } from './authoring-run3-web-fail.js';
+import { 웹기록머리, 웹다름말, 웹멈춘것들, 웹제외, 웹제외말, 웹호출기록, 이번웹줄들 } from './authoring-run3-web-fail.js';
 import { 차수읽기, 차수적기 } from './authoring-rounds.js';
 
 const 판 = (덧: Partial<돌린판> = {}): 돌린판 => ({ 기록: 'gate3-final-2.json', 시작: 2_000, 느림: true, 끝: true, 상태들: ['expected', 'expected', 'expected'], 시간들: [], 오류: null, ...덧 });
@@ -54,6 +54,13 @@ describe('웹멈춘것들 — Fail 이 누적 3번이면 제외한다', () => {
     빨강줄적기(기록, 웹기록머리, [한줄('mkt/A.spec.ts', 4, '시간 초과')]);
     expect(웹멈춘것들(기록, { 'mkt/A.spec.ts': 1, 'mkt/B.spec.ts': 1 }, new Set())).toEqual([{ 파일: 'mkt/A.spec.ts', tcId: null, 오류: '시간 초과' }]);
     expect(웹멈춘것들(기록, { 'mkt/A.spec.ts': 1 }, new Set(['mkt/A.spec.ts']))).toEqual([]);
+  });
+
+  it('기획서와 다름으로 표시한 케이스도 확인 문장 Fail 이 누적 3번이면 제외하고, 3번째 Fail 이 도우미 안이어도 도우미 없이 다시 쓰라고 하지 않는다', () => {
+    const 기록 = mkdtempSync(join(tmpdir(), 'web-fail-'));
+    writeFileSync(다름파일(기록), 'A\n');
+    빨강줄적기(기록, 웹기록머리, [1, 2, 3].map((실행) => ({ ...한줄('mkt/A.spec.ts', 실행, '검증 실패: 금액'), 도우미: 'tests/mkt/helpers/pay.helper.ts' })));
+    expect(웹제외(기록, { 'mkt/A.spec.ts': 1 }, [])).toEqual({ 대상: {}, 멈춘: [{ 파일: 'mkt/A.spec.ts', tcId: null, 오류: '검증 실패: 금액' }], 다시쓸: [] });
   });
 
   it('반복 횟수 줄은 앱 · 게임과 같은 형태다', () => {
@@ -106,6 +113,30 @@ describe('웹다름말 — 웹 · API 의 기획서와 다름 표시를 앱 · �
     expect(readFileSync(다름파일(기록), 'utf8')).toBe('');
     expect(readFileSync(join(기록, 또Fail다름이름), 'utf8')).toBe('MDW-FN-001 수정한 뒤 같은 확인 문장이 또 Fail: Error: 검증 실패: 저장 알림이 보인다\n');
     expect(웹다름말(기록, 트리, undefined)).toEqual([]);
+  });
+
+  it('가장 늦은 Fail 의 화면 값이 비었으면(null · undefined · 빈 글) 또 Fail 로 적지 않는다. Fail 이유가 없어 값 꼬리로 본다', () => {
+    const { 트리, 기록 } = 자리();
+    빨강줄적기(기록, 웹기록머리, [
+      파일줄('001', 1, '검증 실패: 저장 알림이 보인다 (기대 "저장됨" · 화면 null)'),
+      파일줄('001', 2, '검증 실패: 저장 알림이 보인다 (기대 "저장됨" · 화면 null)'),
+      파일줄('002', 1, '검증 실패: 목록이 3건이다 (기대 3 · 화면 undefined)'),
+      파일줄('002', 2, '검증 실패: 목록이 3건이다 (기대 3 · 화면 "")'),
+      파일줄('003', 1, '검증 실패: 이름이 보인다 (기대 "가" · 화면 null)'),
+      파일줄('003', 2, '검증 실패: 이름이 보인다 (기대 "가" · 화면 "나")'),
+    ]);
+
+    expect(웹다름말(기록, 트리, undefined)).toEqual([expect.stringContaining('또 Fail 한 1건은 명령이 기획서와 다름 표시로 적었다')]);
+    expect(readFileSync(join(기록, 또Fail다름이름), 'utf8')).toBe('MDW-FN-003 수정한 뒤 같은 확인 문장이 또 Fail: 검증 실패: 이름이 보인다\n');
+  });
+
+  it('표시한 케이스의 확인 문장 Fail 도 반복 횟수 줄에서 n번째 Fail 로 센다. 3번 Fail 제외와 같은 집계다', () => {
+    const { 트리, 기록 } = 자리();
+    const 줄 = (n: number) => 파일줄('001', n, '검증 실패: 저장 알림이 보인다 (기대 "저장됨" · 화면 "실패")');
+    writeFileSync(다름파일(기록), 'MDW-FN-001\n');
+    빨강줄적기(기록, 웹기록머리, [줄(1)]);
+
+    expect(웹호출기록(기록, 트리, undefined, [줄(2)], 2).반복).toBe('2회차 실행 완료 · Pass 0 · Fail 1 · 2번째 Fail 1건');
   });
 });
 
