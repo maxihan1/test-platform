@@ -329,6 +329,15 @@ describe('다름표시거르기 — 네 가지 확인 전에 명령이 먼저 �
     expect(readFileSync(다름파일(결과폴더), 'utf8')).toBe('BRMO-FN-005\n');
   });
 
+  it('앞 글자 앞뒤 띄어쓰기 · 전각 콜론도 결함으로 보임으로 본다', () => {
+    for (const checkReason of [' 결함으로 보임: 체력이 0 아래로 내려간다', '결함으로 보임 : 체력이 0 아래로 내려간다', '결함으로 보임：체력이 0 아래로 내려간다']) {
+      const { 결과폴더, 트리, 자료 } = 자리();
+      writeFileSync(join(자료, 'out', 'prd.json'), JSON.stringify({ items: [{ ...항목('BRMO-REQ-005', ['화면'], 'NEEDS_CHECK'), checkReason }] }));
+      writeFileSync(다름파일(결과폴더), 'BRMO-FN-005\n');
+      expect(다름표시거르기(결과폴더, 트리, 'gate3-game', 자료)).toEqual([]);
+    }
+  });
+
   it('서버의 지금 버전(prd-current.json)에 실린 "결함으로 보임:" 이유도 같다', () => {
     const { 결과폴더, 트리, 자료 } = 자리();
     writeFileSync(join(자료, 'prd-current.json'), JSON.stringify({ items: [{ ...항목('BRMO-REQ-005', ['화면'], 'NEEDS_CHECK'), checkReason: '결함으로 보임: 세계수 체력이 0 아래로 내려간다' }] }));
