@@ -226,7 +226,7 @@ export async function 실패등록(runId: number, 기다림상한ms = trace기�
       // 그 케이스를 수정한 작성이 반영되면(풀림) 신규로 등록한다
       const 이어적기 = 짝 !== undefined && !짝.open && 짝.resolution === 'ENV' && !짝.released;
       const 댓글 = 짝 !== undefined && (짝.open || 이어적기);
-      // 카드가 서는 실행에서 사람이 판정했으면 카드는 그 판정만 보이고 priorJudgment 를 비운다. 꼬리표도 그 판정을 먼저 본다
+      // 카드가 서는 실행에서 사람이 판정했으면 카드는 그 판정만 보이고 priorJudgment 를 비운다. 꼬리표 근거의 판정도 그 판정을 priorJudgment 보다 먼저 본다
       const 근거 = { 판정: c.judgment?.kind ?? c.priorJudgment?.kind ?? null, 작성다름: 다름.has(c.tcId), 같은빌드Pass: c.flakyPassRun !== null };
       const { 재료, 캡처 } = await 재료만들기(pool, 실행, 카드실행, c, 댓글 ? null : 마감, 근거);
       // 줄은 카드가 서는 실행에 단다 — 실패 카드가 그 실행 번호로 bts 칸을 읽는다
