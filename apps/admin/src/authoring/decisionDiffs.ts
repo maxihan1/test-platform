@@ -7,7 +7,9 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { artifactsDir } from '../artifactFile.js';
+import { 닫기안내 } from '../bts/closeGuide.js';
 import { 이슈제목 } from '../bts/failBody.js';
+import type { 상태짝, 해결짝 } from '../bts/link.js';
 import { 보낼줄넣기 } from '../bts/outbox.js';
 import { 가린다, 긴것부터 } from '../execution/trial.js';
 import { 케이스지도, 테스트비밀번호들 } from '../prd/store.js';
@@ -166,8 +168,8 @@ export function 다름이슈본문(x: Pick<다름항목, 'requestId' | 'tcId' | 
 export async function 다름이슈넣기(손: 손, 서비스: number, x: 다름항목, 판정한사람: string): Promise<void> {
   if (x.env === null) return;
   const 연결 = (
-    await 손.query<{ project_id: string; bts_project: string; name: string }>(
-      'SELECT s.project_id, l.bts_project, s.name FROM service s JOIN bts_link l ON l.project_id = s.project_id WHERE s.id = $1',
+    await 손.query<{ project_id: string; bts_project: string; name: string; resolution_map: Partial<해결짝>; status_map: Partial<상태짝> }>(
+      'SELECT s.project_id, l.bts_project, s.name, l.resolution_map, l.status_map FROM service s JOIN bts_link l ON l.project_id = s.project_id WHERE s.id = $1',
       [서비스],
     )
   ).rows[0];
@@ -184,7 +186,14 @@ export async function 다름이슈넣기(손: 손, 서비스: number, x: 다름�
     {
       ...공통,
       kind: 'CREATE',
-      payload: { projectKey: 연결.bts_project, summary: 이슈제목({ 애플리케이션: 연결.name, tcName: x.name === '' ? x.tcId : x.name }), description: 본문, labels: ['QA Hub', '결함 가능성 높음'], attachments: [] },
+      payload: {
+        projectKey: 연결.bts_project,
+        summary: 이슈제목({ 애플리케이션: 연결.name, tcName: x.name === '' ? x.tcId : x.name }),
+        // 실패 등록 이슈와 같은 닫기 안내를 싣는다. 열린 이슈에 다는 댓글에는 싣지 않는다(도메인/BTS "본문 끝의 닫기 안내")
+        description: [본문, ...닫기안내(연결.resolution_map, 연결.status_map)].join('\n'),
+        labels: ['QA Hub', '결함 가능성 높음'],
+        attachments: [],
+      },
     },
     손,
   );

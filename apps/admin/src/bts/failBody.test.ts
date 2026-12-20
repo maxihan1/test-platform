@@ -27,6 +27,7 @@ const 재료 = (덮어쓰기: Partial<실패재료> = {}): 실패재료 => ({
   화면: null,
   둘째: null,
   프로시저: null,
+  닫기절: [],
   ...덮어쓰기,
 });
 
@@ -102,6 +103,15 @@ describe('이슈 본문', () => {
     const 글 = 이슈본문(재료({ reqs }));
     expect(Buffer.byteLength(글, 'utf8')).toBeLessThanOrEqual(본문상한);
     expect(글.endsWith('…\n\nTest Commander 실행 결과 — https://qahub.example.com/runs/812')).toBe(true);
+  });
+
+  it('닫기 안내는 실행 결과 고리 바로 위에 두고, 끝을 자를 때도 고리와 같이 남긴다', () => {
+    const 닫기절 = ['', '### 닫을 때', '- 환경 문제: 다음 Fail 은 신규 이슈를 만들지 않고 이 이슈에 댓글로 이어 적습니다'];
+    const 꼬리 = `${닫기절.join('\n')}\n\nTest Commander 실행 결과 — https://qahub.example.com/runs/812`;
+    expect(이슈본문(재료({ 닫기절 })).endsWith(`- 콘솔 오류 없음\n${꼬리}`)).toBe(true);
+    const 긴글 = 이슈본문(재료({ 닫기절, reqs: Array.from({ length: 50 }, (_, i) => ({ reqId: `R-${String(i)}`, text: '나'.repeat(300) })) }));
+    expect(Buffer.byteLength(긴글, 'utf8')).toBeLessThanOrEqual(본문상한);
+    expect(긴글.endsWith(`…\n${꼬리}`)).toBe(true);
   });
 });
 

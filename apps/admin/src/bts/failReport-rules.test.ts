@@ -140,4 +140,35 @@ describe.skipIf(연결 === undefined)('실패 등록 규칙', () => {
     expect(await 실패등록(await 실행('XBH-007'))).toBe(1);
     expect(await 마지막줄()).toMatchObject({ kind: 'CREATE', payload: { labels: ['QA Hub', '테스트 문제 같음'] } });
   });
+
+  it('이슈 본문의 실행 결과 고리 바로 위에 짝지은 해결 상태마다 닫으면 할 일을 적고, 짝이 빈 해결 상태는 줄이 없다', async () => {
+    await pool.query('UPDATE bts_link SET resolution_map = $2, status_map = $3 WHERE project_id = $1', [
+      프로젝트,
+      JSON.stringify({ SCREEN_RIGHT: '화면이 맞음', TEST_PROBLEM: '', FLAKY: '흔들림', ENV: '환경 문제', DUPLICATE: 'Duplicate' }),
+      JSON.stringify({ QA_REVIEW: 'qa_review', DEV_REQUEST: 'dev_request' }),
+    ]);
+    const 앞주소 = process.env.PLATFORM_PUBLIC_URL;
+    process.env.PLATFORM_PUBLIC_URL = 'https://qa.example.com';
+    try {
+      expect(await 실패등록(await 실행('XBH-008'))).toBe(1);
+    } finally {
+      if (앞주소 === undefined) delete process.env.PLATFORM_PUBLIC_URL;
+      else process.env.PLATFORM_PUBLIC_URL = 앞주소;
+    }
+    const 글 = (await 마지막줄()).payload.description as string;
+    expect(글.slice(글.indexOf('\n### 닫을 때')).replace(/\/#\/runs\/\d+\/items\/\d+$/, '')).toBe(
+      [
+        '',
+        '### 닫을 때',
+        '- 화면이 맞음: 기획서와 테스트를 지금 화면에 맞춰 수정합니다. 대기열에 넣고 정각에 묶어 작성합니다',
+        '- 흔들림: 다음 Fail 부터 이슈를 등록하지 않습니다. 이 케이스를 수정한 작성이 반영되면 다시 등록합니다',
+        '- 환경 문제: 다음 Fail 은 신규 이슈를 만들지 않고 이 이슈에 댓글로 이어 적습니다',
+        '- Duplicate: 기록만 남깁니다. 다음 Fail 은 신규 이슈로 등록합니다',
+        '- 화면이 맞음은 닫기 전에 남긴 댓글을 수정 방향으로 읽습니다',
+        '- 제품 결함이면 닫지 않고 개발 요청 단계로 옮깁니다',
+        '',
+        'Test Commander 실행 결과 — https://qa.example.com',
+      ].join('\n'),
+    );
+  });
 });

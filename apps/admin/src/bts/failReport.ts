@@ -17,8 +17,10 @@ import { 디바이스순서 } from '../reporting/failuresShape.js';
 import { 같은곳에서깨짐, 꼬리표고르기, 또실패댓글, 이슈본문, 이슈제목, 첨부상한, type 꼬리표근거, type 실패재료, type 화면재료 } from './failBody.js';
 import { 재검증실패넘기기 } from './bugfix.js';
 import { PC게임로그, 기록읽기, 폰로그읽기 } from './failLog.js';
+import { 닫기안내 } from './closeGuide.js';
 import { 작전미확인인가 } from './gameFixShared.js';
 import { 프로시저재료읽기 } from './failProc.js';
+import type { 상태짝, 해결짝 } from './link.js';
 import { 보낼줄넣기 } from './outbox.js';
 import { 도는상태 } from './testFixIssue.js';
 
@@ -38,11 +40,14 @@ interface 실행행 {
   rerun_of: string | null;
   /** 애플리케이션 종류 — 화면 줄은 웹(SCREEN)만 적는다 */
   kind: string;
+  /** 이슈 본문의 닫기 안내 재료(closeGuide.ts) */
+  resolution_map: Partial<해결짝>;
+  status_map: Partial<상태짝>;
 }
 
 // BTS 를 이은 프로젝트의 끝난 케이스 실행만 — 시나리오 · 호환성은 카드가 없다
 const 실행SQL = `
-  SELECT r.service_id, s.project_id, r.env, r.build_no, s.name AS service_name, l.bts_project, r.origin, r.rerun_of, s.kind
+  SELECT r.service_id, s.project_id, r.env, r.build_no, s.name AS service_name, l.bts_project, r.origin, r.rerun_of, s.kind, l.resolution_map, l.status_map
     FROM test_run r
     JOIN service s ON s.id = r.service_id
     JOIN bts_link l ON l.project_id = s.project_id
@@ -128,6 +133,7 @@ async function 재료만들기(pool: Pool, 실행: 실행행, 카드실행: numb
     화면: null,
     둘째: 둘재료 !== null && !같은곳에서깨짐(첫재료, 둘재료) ? 둘재료 : null,
     프로시저: 프로시저?.재료 ?? null,
+    닫기절: [],
   };
   // 항목 상세는 이미 가렸지만 단계 제목 · 요구 문장 · 기록까지 밖으로 나가는 재료 전부를 한 번 더 가린다 — 되비친 비밀값(리포팅 「되비친 비밀값」).
   // 본문을 만들기 전에 가린다 — 만든 뒤 가리면 별표가 글을 늘려 크기 상한을 넘을 수 있다.
@@ -146,6 +152,8 @@ async function 재료만들기(pool: Pool, 실행: 실행행, 카드실행: numb
   const 재료: 실패재료 = {
     ...(가린다(날재료, 긴것부터([...new Set([...원본들.flatMap((r) => 항목비밀(r)), ...단위])])) as 실패재료),
     화면: 웹 ? { 깨짐, 통과 } : null,
+    // 닫기 안내도 가린 뒤에 붙인다. 정해 둔 글이라 비밀값이 없고, 짧은 비밀값이 글 안에 들면 안내가 별표로 깨진다
+    닫기절: 닫기안내(실행.resolution_map, 실행.status_map),
   };
   // 산출물 폴더 기준 경로. 보낼 때 outbox 가 파일을 읽어 올린다. 러너가 만든 모양이 아니면 싣지 않는다 — 파일시스템을 읽는 자리다.
   // 화면마다 첫 장을 먼저 고르고 남는 자리를 차례로 채운다 — 한 화면 사진이 상한을 다 쓰면 다른 화면 사진이 빠진다
