@@ -16,5 +16,8 @@ export function 남은Fail고침인가(params: unknown): boolean {
   return (params as { testFix?: { held?: unknown } } | null)?.testFix?.held === true;
 }
 
+/** [결함 판정]에서 [테스트 수정]으로 판정한 기획서와 다름의 사유 앞부분. held 줄이 없는 케이스라 자식이 이 앞부분으로 가른다 (작성-케이스 "남은 Fail 수정" 5 · tpx-author apply.md §7) */
+export const 테스트수정사유 = '기획서와 다름(테스트 수정): ';
+
 /** 작성과 같이 3차까지 수정해 본다. 시간 예산은 Issue Bunker 묶음과 같은 케이스당 6분이다 */
 export const 남은Fail차수 = 3;

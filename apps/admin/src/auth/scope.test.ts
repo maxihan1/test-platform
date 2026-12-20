@@ -94,6 +94,7 @@ describe('라우트표', () => {
       '/api/authoring/requests/:id',
       '/api/authoring/requests/:id/stage',
       '/api/authoring/requests/:id/screenshots',
+      '/api/authoring/requests/:id/screenshots/:name',
       '/api/authoring/requests/:id/finish',
       '/api/authoring/requests/:id/assets',
       '/api/authoring/requests/:id/submit',

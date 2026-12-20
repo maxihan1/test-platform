@@ -1,4 +1,4 @@
-// 작성 에이전트가 화면 사진을 한 장씩 올리는 통로 (SPEC 도메인/작성 §7)
+// 작성 에이전트가 화면 사진을 한 장씩 업로드하는 통로와 기획서와 다름 카드가 그 사진을 읽는 통로 (SPEC 도메인/작성 §7)
 // agentRoutes.ts 가 300줄을 넘어 뗐다. 같은 플러그인 안에서 부르므로 본문 파서도 그 통로들과 같은 자리에 걸린다
 
 import type { FastifyInstance } from 'fastify';
@@ -6,9 +6,12 @@ import type { FastifyInstance } from 'fastify';
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { 볼륨파일읽기 } from '../artifactFile.js';
+import { TCID } from '../catalog/rules.js';
 import { 집은쪽인가 } from './agentRoutes.js';
+import { 번호 } from './params.js';
 import { 사진뿌리 } from './routes.js';
-import { 사진자리, 사진자리적기 } from './store.js';
+import { 사진자리, 사진자리적기, 한건 } from './store.js';
 
 // 한 장 상한. 스크린샷 한 장이 이보다 크면 화면 캡처가 아니라 뭔가 잘못 온 것이다.
 // **기존 JSON 통로의 상한이 1MB 다** — 여기만 넓히는 것이므로 화면 한 장에 필요한 만큼만 넓힌다
@@ -54,7 +57,9 @@ export async function 사진통로(app: FastifyInstance): Promise<void> {
       const 자리 = 사진자리(행.id);
       const 폴더 = join(사진뿌리(), 자리);
       await mkdir(폴더, { recursive: true });
-      if ((await readdir(폴더)).length >= 요청당장수) {
+      // 같은 이름으로 다시 업로드하면 파일 수가 늘지 않는다. 진행 중에 업로드한 기획서와 다름 사진을 완료 보고 직전에 같은 이름으로 다시 업로드한다 (작성-결정 "기획서와 다름 카드")
+      const 있는것 = await readdir(폴더);
+      if (있는것.length >= 요청당장수 && !있는것.includes(이름)) {
         return reply.code(409).send({ error: 'TOO_MANY_SCREENSHOTS' });
       }
       await writeFile(join(폴더, 이름), 몸);
@@ -65,4 +70,23 @@ export async function 사진통로(app: FastifyInstance): Promise<void> {
       return { dir: 자리 };
     },
   );
+
+  // [결함 판정] 기획서와 다름 카드의 사진(diff-<tcId>.png)만 내준다. 작성 읽기 권한이면 본다 (작성-결정 "기획서와 다름 카드")
+  // 서비스 경계는 문이 요청 번호로 봤다(auth/scope.ts 작성요청). 바로가기는 볼륨파일읽기가 막는다
+  app.get<{ Params: { id: string; name: string } }>('/authoring/requests/:id/screenshots/:name', async (req, reply) => {
+    const id = 번호(req.params.id);
+    const tcId = /^diff-(.+)\.png$/.exec(req.params.name)?.[1];
+    if (id === null || tcId === undefined || !TCID.test(tcId)) return reply.code(400).send({ error: 'INVALID_REQUEST' });
+    const 행 = await 한건(id);
+    if (행 === null || 행.screenshotDir === null) return reply.code(404).send({ error: 'NOT_FOUND' });
+    let png: Buffer;
+    try {
+      png = await 볼륨파일읽기(join(사진뿌리(), 행.screenshotDir, req.params.name));
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
+      // 내보낼 것을 손에 쥔 뒤에 형식을 정한다. 먼저 image/png 로 정하면 404 본문을 png 로 쓰려다 500 이 난다
+      return reply.code(404).send({ error: 'NOT_FOUND' });
+    }
+    return reply.type('image/png').send(png);
+  });
 }

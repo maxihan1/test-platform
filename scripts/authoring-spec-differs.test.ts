@@ -1,4 +1,4 @@
-// 완료 보고 result.specDiffers 만들기 — 기준 안 표시만 · 앱 · 게임 기록만(웹 · API 는 아직 싣지 않음) · 비밀번호 가림 · DONE 에만 싣는 손
+// 완료 보고 result.specDiffers 만들기 — 기준 안 표시만 · 앱 · 게임 기록만(웹 · API 는 아직 싣지 않음) · 비밀번호 가림 · DONE 에만 싣는 손 · 진행 신호 목록과 사진 한 번 업로드
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -8,7 +8,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { 다름파일, 또Fail다름이름, 이어받은다름파일 } from './authoring-app-differs.js';
 import type { 보고손 } from './authoring-io.js';
 import { 빨강줄적기 } from './authoring-proc-rerun.js';
-import { 다름목록만들기, 다름싣는손 } from './authoring-spec-differs.js';
+import { 진행다름모양검사 } from '../apps/admin/src/authoring/specDiffers.js';
+import { 다름목록만들기, 다름싣는손, 진행다름목록, 진행다름바이트, 진행다름잇기 } from './authoring-spec-differs.js';
 
 let 폴더 = '';
 afterEach(() => rmSync(폴더, { recursive: true, force: true }));
@@ -133,5 +134,68 @@ describe('다름싣는손', () => {
     rmSync(다름파일(결과폴더));
     await 실은.끝내기({ status: 'DONE' });
     expect(끝내기.mock.calls.at(-1)![0]).toEqual({ status: 'DONE' });
+  });
+});
+
+describe('진행다름잇기', () => {
+  it('지금까지의 표시를 완료 보고와 같은 기준으로 싣고 커버하는 요구사항 번호를 붙인다. 화면 글은 싣지 않고 실을 것이 없으면 칸을 싣지 않는다', () => {
+    const { 결과폴더, 트리 } = 자리만들기();
+    const 진행 = 진행다름잇기(() => ({ 결과폴더, 트리, 비밀: ['pw-9988'], 선택: { 화면: () => '화면 글' } }));
+    expect(진행.재기()).toBeUndefined();
+    빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-001', '검증 실패: 닉네임 20자 (기대 20 · 화면 pw-9988)'), 줄('MDA-FN-002', 'TimeoutError: 30000ms exceeded')]);
+    writeFileSync(다름파일(결과폴더), 'MDA-FN-001\nMDA-FN-002\n');
+    expect(진행.재기()).toEqual([{ tcId: 'MDA-FN-001', statement: '검증 실패: 닉네임 20자 (기대 20 · 화면 ********)', reqs: ['MDA-REQ-001'] }]);
+  });
+
+  it('목록에 처음 든 케이스만 사진을 한 번 업로드하고 차례로 보낸다. 기다리기는 업로드가 모두 완료될 때까지 기다리고 업로드 오류로 던지지 않는다', async () => {
+    const { 결과폴더, 트리 } = 자리만들기();
+    빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-001', '검증 실패: 닉네임'), 줄('MDA-FN-004', '검증 실패: 저장')]);
+    writeFileSync(다름파일(결과폴더), 'MDA-FN-001\n');
+    const 끝들: ((오류?: Error) => void)[] = [];
+    const 보내기 = vi.fn((_목록: readonly { tcId: string }[]) => new Promise<string[]>((풀림, 거절) => void 끝들.push((오류) => (오류 === undefined ? 풀림([]) : 거절(오류)))));
+    const 알림 = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const 진행 = 진행다름잇기(() => ({ 결과폴더, 트리, 비밀: [] }), 보내기);
+    진행.재기();
+    진행.재기();
+    writeFileSync(다름파일(결과폴더), 'MDA-FN-001\nMDA-FN-004\n');
+    진행.재기();
+    let 완료 = false;
+    const 기다림 = 진행.기다리기().then(() => void (완료 = true));
+    const 한숨 = () => new Promise((r) => setTimeout(r, 0));
+    await 한숨();
+    expect(보내기.mock.calls.map((c) => c[0].map((d) => d.tcId))).toEqual([['MDA-FN-001']]);
+    끝들[0]!();
+    await 한숨();
+    expect(보내기.mock.calls.map((c) => c[0].map((d) => d.tcId))).toEqual([['MDA-FN-001'], ['MDA-FN-004']]);
+    expect(완료).toBe(false);
+    끝들[1]!(new Error('연결이 끊겼다'));
+    await 기다림;
+    expect(완료).toBe(true);
+    expect(알림).toHaveBeenCalledTimes(1);
+    알림.mockRestore();
+  });
+
+  it('목록을 만들다 오류가 나면 칸을 싣지 않고 던지지 않는다. 같은 오류는 한 번만 알린다', () => {
+    const 알림 = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const 진행 = 진행다름잇기(() => {
+      throw new Error('표시 파일을 못 읽었다');
+    });
+    expect(진행.재기()).toBeUndefined();
+    expect(진행.재기()).toBeUndefined();
+    expect(알림).toHaveBeenCalledTimes(1);
+    알림.mockRestore();
+  });
+});
+
+describe('진행다름목록', () => {
+  it('신호 본문 상한을 넘지 않게 앞에서부터 바이트 상한까지만 싣고 서버 모양 검사를 통과한다', () => {
+    const { 트리 } = 자리만들기();
+    const 목록 = Array.from({ length: 500 }, (_, i) => ({ tcId: `MDA-FN-${String(i + 1).padStart(3, '0')}`, statement: '가'.repeat(1000) }));
+    const 실은 = 진행다름목록(목록, 트리);
+    expect(실은.length).toBeGreaterThan(0);
+    expect(실은.length).toBeLessThan(500);
+    expect(Buffer.byteLength(JSON.stringify(실은))).toBeLessThanOrEqual(진행다름바이트);
+    expect(진행다름모양검사(실은)).not.toBeNull();
+    expect(실은[0]).toEqual({ tcId: 'MDA-FN-001', statement: '가'.repeat(1000), reqs: ['MDA-REQ-001'] });
   });
 });

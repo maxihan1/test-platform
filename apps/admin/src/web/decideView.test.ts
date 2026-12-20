@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { 상한 } from '../prd/rules.js';
 import type { 결정항목 } from './decideApi.js';
 import { 요약 } from './authoringSummary.fixture.js';
-import { 결함판정요구, 먼저볼, 보낼것, 줄요청, 차례, 켜졌나, 탭of, 탭읽기, type 고른값 } from './decideView.js';
+import { 결함판정요구, 기대화면, 다름카드들, 먼저볼, 문장형태, 보낼것, 줄요청, 차례, 켜졌나, 탭of, 탭읽기, 확인요구, type 고른값 } from './decideView.js';
 
 const 반영: 결정항목 = { key: 'apply:10:11', group: 1, kind: 'APPLY', picks: ['APPLY', 'REJECT'], blockedBy: null, rootId: 10, runId: 11, summary: 요약(), prUrl: null, requestedByName: '맥시', finishedAt: null };
 const 실패: 결정항목 = { key: 'fail:7:DMW-FN-271', group: 2, kind: 'FAIL', picks: ['SCREEN', 'BUG'], blockedBy: null, runId: 7, tcId: 'DMW-FN-271', reqs: [{ reqId: 'DMW-REQ-088', text: '주문 취소' }], verify: null, reason: null, finishedAt: null };
@@ -173,8 +173,87 @@ describe('먼저 볼 질문 · [결함 판정] 겹침', () => {
     const 설명: 결정항목 = { key: 'note:8:DMW-FN-300', group: 2, kind: 'NOTE', picks: ['BUG', 'EDIT'], blockedBy: null, runId: 8, tcId: 'DMW-FN-300', name: '미션', reqs: [{ reqId: 'DMW-REQ-120', text: '보상' }], notes: [], finishedAt: null };
     const 다름: 결정항목 = {
       key: 'diff:9:DMW-FN-301', group: 2, kind: 'DIFF', picks: ['BUG', 'EDIT'], blockedBy: null, requestId: 9, rootId: 9, tcId: 'DMW-FN-301', name: '쿠폰',
-      reqs: [{ reqId: 'DMW-REQ-121', text: '쿠폰' }, { reqId: 'DMW-REQ-088', text: '주문 취소' }], statement: '쿠폰이 보인다', env: null, prUrl: null, finishedAt: null,
+      reqs: [{ reqId: 'DMW-REQ-121', text: '쿠폰', feature: '쿠폰' }, { reqId: 'DMW-REQ-088', text: '주문 취소', feature: '주문' }], statement: '쿠폰이 보인다',
+      screen: null, shot: null, running: false, env: null, prUrl: null, finishedAt: null,
     };
     expect([...결함판정요구([...items, 설명, 다름])].sort()).toEqual(['DMW-REQ-088', 'DMW-REQ-120', 'DMW-REQ-121']);
+  });
+});
+
+describe('기획서와 다름 카드', () => {
+  type 다름항목 = Extract<결정항목, { kind: 'DIFF' }>;
+  const 다름 = (tcId: string, feature: string, 문장: string, 기대: string, 화면: string, requestId = 16842): 다름항목 => ({
+    key: `diff:${String(requestId)}:${tcId}`, group: 2, kind: 'DIFF', picks: ['BUG', 'EDIT', 'TEST'], blockedBy: null, requestId, rootId: 16829, tcId, name: '',
+    reqs: [{ reqId: `REQ-${tcId}`, text: '문장', feature }], statement: `검증 실패: ${문장} (기대 ${기대} · 화면 ${화면})`,
+    screen: null, shot: null, running: false, env: 'qa', prUrl: null, finishedAt: null,
+  });
+  // BRMO #16842 가 완료 보고에 실은 14건(운영 실제 문장 · 차례 그대로)
+  const 스킬 = '직업별 스킬';
+  const 승패 = '쓰러짐 · 부활 · 승패';
+  const 브르모 = [
+    다름('SKILL-023', 스킬, '말풍선에 "전투 망치 — 믿음직한 망치를 힘껏 휘두릅니다" 가 노출된다', '"전투 망치 — 믿음직한 망치를 힘껏 휘두릅니다"', '"믿음직한 망치를 힘껏 휘두릅니다"'),
+    다름('SKILL-024', 스킬, '말풍선에 "화살 쏘기 — 대상에게 화살을 쏩니다" 가 노출된다', '"화살 쏘기 — 대상에게 화살을 쏩니다"', '"대상에게 화살을 쏩니다"'),
+    다름('SKILL-025', 스킬, '말풍선에 "마력탄 — 빗나가지 않는 마력탄을 쏩니다. 피해는 작지만 멀리서도 맞힙니다" 가 노출된다', '"마력탄 — 빗나가지 않는 마력탄을 쏩니다. 피해는 작지만 멀리서도 맞힙니다"', '"빗나가지 않는 마력탄을 쏩니다. 피해는 작지만 멀리서도 맞힙니다"'),
+    다름('SKILL-026', 스킬, '말풍선에 "급소 찌르기 — 칼로 급소를 정확히 찌릅니다. 느리지만 치명적입니다" 가 노출된다', '"급소 찌르기 — 칼로 급소를 정확히 찌릅니다. 느리지만 치명적입니다"', '"칼로 급소를 정확히 찌릅니다. 느리지만 치명적입니다"'),
+    다름('QUEST-008', '일일 퀘스트', '첫 줄에 이름과 "보상 골드 · 경험치" 글이 표시된다', '"보상 골드 150 · 경험치 200"', '"보상 150 골드 · 200 경험치"'),
+    다름('FAINT-013', 승패, '알림 줄에 "문이 열렸습니다!" 가 노출된다', '"문이 열렸습니다!"', '"[GM] tp switch 가는 중 / [GM] tp switch 도착"'),
+    다름('FAINT-014', 승패, '알림 줄에 "문이 닫힙니다" 가 노출된다', '"문이 닫힙니다"', '"[GM] tp boss 도착 / [GM] tp boss 가는 중"'),
+    다름('FAINT-017', 승패, '던전 알림 줄에 "문이 열렸습니다!" 가 노출된다', '"문이 열렸습니다!"', '"[GM] tp switch 도착 / [GM] tp switch 가는 중"'),
+    다름('WIN-019', '화면 공통 규칙', '일반 글씨가 크림 #FAF0DB 로 표시된다', '"#FAF0DB"', '"#B8AD99"'),
+    다름('GUILD-008', '길드', '"길드 창설 완료: ‘QA길드405<시각>’" 알림이 노출된다', '"길드 창설 완료: ‘QA길드40570890’"', 'null'),
+    다름('ACT-010', '행동 버튼', '[공격] 버튼 이름이 "들기"로 표시된다', '"들기"', '"공격"'),
+    다름('LOBBY-007', '로비(영웅 선택)', '정보 상자에 "환영합니다, P1!" 이 표시된다', '"환영합니다, P1!"', '"환영합니다, P2!"'),
+    다름('FRIEND-018', '친구', '접속 중 친구 줄에 초록 #80F280 점이 표시된다', '"#80F280"', '"#7BE37B"'),
+    다름('ACT-011', '행동 버튼', '[공격] 버튼 이름이 "부활"로 표시된다', '"부활"', '"공격"'),
+  ];
+  const 이름들 = (카드들: 다름항목[][]) => 카드들.map((들) => 들.map((x) => x.tcId));
+
+  it('확인 문장의 기대 · 화면 꼬리를 나눈다. 따옴표는 벗기고 null 은 값 없음이다. 꼬리가 없으면 null 이다', () => {
+    expect(기대화면(브르모[4]!.statement)).toEqual({ 문장: '첫 줄에 이름과 "보상 골드 · 경험치" 글이 표시된다', 기대: '보상 골드 150 · 경험치 200', 화면: '보상 150 골드 · 200 경험치' });
+    expect(기대화면(브르모[9]!.statement)).toEqual({ 문장: '"길드 창설 완료: ‘QA길드405<시각>’" 알림이 노출된다', 기대: '길드 창설 완료: ‘QA길드40570890’', 화면: null });
+    expect(기대화면('Error: 검증 실패: 체력 바가 줄어든다 (기대 80 · 화면 100)')).toEqual({ 문장: '체력 바가 줄어든다', 기대: '80', 화면: '100' });
+    expect(기대화면('검증 실패: 닉네임이 보인다')).toBeNull();
+  });
+
+  it('형태는 따옴표 안 글 · 색 값 · 숫자를 자리표로 변경한다. 앞말(검증 실패:)과 기대 · 화면 꼬리는 보지 않는다', () => {
+    expect(문장형태(브르모[0]!.statement)).toBe('말풍선에 "…" 가 노출된다');
+    expect(문장형태(브르모[1]!.statement)).toBe(문장형태(브르모[0]!.statement));
+    expect(문장형태(브르모[8]!.statement)).toBe('일반 글씨가 크림 #… 로 표시된다');
+    expect(문장형태(브르모[5]!.statement)).not.toBe(문장형태(브르모[7]!.statement));
+    expect(문장형태('Error: 보스 3마리를 처치한다')).toBe('Error: 보스 0마리를 처치한다');
+  });
+
+  it('BRMO #16842 의 14건은 9장이다. 스킬 말풍선 4건 · 알림 줄 2건 · [공격] 버튼 이름 2건이 각각 한 장이고 처음 나온 차례로 선다', () => {
+    const 카드들 = 다름카드들(브르모, new Set());
+    expect(카드들).toHaveLength(9);
+    expect(이름들(카드들)).toEqual([
+      ['SKILL-023', 'SKILL-024', 'SKILL-025', 'SKILL-026'], ['QUEST-008'], ['FAINT-013', 'FAINT-014'], ['FAINT-017'], ['WIN-019'], ['GUILD-008'],
+      ['ACT-010', 'ACT-011'], ['LOBBY-007'], ['FRIEND-018'],
+    ]);
+  });
+
+  it('따로 답하는 케이스는 묶음 바로 아래 한 장씩 서고, 작성 실행이나 첫 요구사항의 기능이 다르면 묶지 않는다', () => {
+    expect(이름들(다름카드들(브르모.slice(0, 4), new Set(['diff:16842:SKILL-024'])))).toEqual([['SKILL-023', 'SKILL-025', 'SKILL-026'], ['SKILL-024']]);
+    expect(이름들(다름카드들(브르모.slice(10, 11).concat(브르모[13]!), new Set(['diff:16842:ACT-010', 'diff:16842:ACT-011'])))).toEqual([['ACT-010'], ['ACT-011']]);
+    const 다른작성 = { ...브르모[1]!, key: 'diff:16900:SKILL-024', requestId: 16900 };
+    const 다른기능 = { ...브르모[2]!, reqs: [{ reqId: 'REQ-1', text: '문장', feature: '스킬 공통' }] };
+    expect(이름들(다름카드들([브르모[0]!, 다른작성, 다른기능], new Set()))).toEqual([['SKILL-023'], ['SKILL-024'], ['SKILL-025']]);
+  });
+
+  it('[요구사항 확인] 탭에 있는 요구사항 번호를 모은다', () => {
+    expect([...확인요구([화면확인, 실패, 브르모[0]!])]).toEqual(['DMW-REQ-349']);
+  });
+
+  it('[이슈 등록]은 기획서와 다름 줄로, [테스트 수정]은 서버 단계 없는 테스트 줄로 선다', () => {
+    const 고른 = 표([
+      [브르모[0]!.key, { pick: 'BUG' }],
+      [브르모[1]!.key, { pick: 'TEST' }],
+    ]);
+    const 줄 = 차례([브르모[0]!, 브르모[1]!], 고른, 3);
+    expect(줄).toEqual([
+      { 곳: 'BUG', 종류: 'bug', keys: [브르모[0]!.key], tcId: 'SKILL-023', 설명: false, 다름: true },
+      { 곳: 'TEST', 종류: 'diffTest', keys: [브르모[1]!.key], tcId: 'SKILL-024' },
+    ]);
+    expect(줄요청(줄[1]!, [{ step: 1, key: 브르모[0]!.key, requestId: null }, { step: 4, key: null, requestId: 900 }])).toBeNull();
   });
 });

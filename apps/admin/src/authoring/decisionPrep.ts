@@ -42,8 +42,10 @@ export interface 준비 {
   초안끝: { key: string; requestId: number; pick: 'DROP' | 'RETRY'; done: boolean }[];
   /** 설명 안 되는 줄 판정 — RULE 의 고친 문장은 확인에 같이 들어 한 버전이 된다 */
   설명: { key: string; runId: number; tcId: string; verdict: 'BUG' | 'RULE' }[];
-  /** 작성 결과의 기획서와 다름 판정 — RULE 은 설명과 같다. BUG 는 Issue Bunker 이슈를 보낼 줄에 넣는다(항목을 그대로 싣는다) */
-  다름: { key: string; 항목: Extract<결정항목, { kind: 'DIFF' }>; verdict: 'BUG' | 'RULE' }[];
+  /** 작성 결과의 기획서와 다름 판정 — RULE 은 설명과 같다. BUG 는 Issue Bunker 이슈를 보낼 줄에 넣는다(항목을 그대로 싣는다). TEST 는 판정 기록만 남긴다 */
+  다름: { key: string; 항목: Extract<결정항목, { kind: 'DIFF' }>; verdict: 'BUG' | 'RULE' | 'TEST' }[];
+  /** 앞 기획서와 다름 PRD 수정과 같은 요구사항 · 같은 문장인 것. 기획서는 앞 선택이 한 번만 수정하고 steps 에는 그 버전으로 한 줄씩 싣는다 (작성-결정 "기획서와 다름 카드") */
+  같은수정: { key: string }[];
   /** 고를 때 본 열린 작성 — 잠금 안에서 다시 견준다 */
   열린: number[];
 }
@@ -53,7 +55,7 @@ export async function 준비하기(서비스: number, 누구: 부른이, 본문:
   const 재료 = await 결정재료읽기(서비스, 누구, false);
   if (본문.prdVersion !== 재료.목록.prdVersion) return 낡음;
   const 항목들 = new Map(재료.목록.items.map((x) => [x.key, x]));
-  const 준: 준비 = { 버그: [], 확인: [], 반영: [], 반려: [], 화면: [], 요구다시: null, API: null, 보완: null, 초안: [], 초안끝: [], 설명: [], 다름: [], 열린: 재료.목록.open };
+  const 준: 준비 = { 버그: [], 확인: [], 반영: [], 반려: [], 화면: [], 요구다시: null, API: null, 보완: null, 초안: [], 초안끝: [], 설명: [], 다름: [], 같은수정: [], 열린: 재료.목록.open };
   const 본열쇠 = new Set<string>();
   for (const p of 본문.picks) {
     if (본열쇠.has(p.key)) return 틀림(p.key);
@@ -101,12 +103,25 @@ async function 하나준비(서비스: number, 항목: 결정항목, p: 받은�
         else 준.설명.push({ key: p.key, runId: 항목.runId, tcId: 항목.tcId, verdict: 'BUG' });
         return null;
       }
+      // 테스트 수정은 기획서와 다름에만 있다(picks 가 막는다). 이슈 · 기획서는 그대로 두고 [남은 Fail 수정]이 케이스를 수정한다 (작성-결정 "기획서와 다름 카드")
+      if (p.pick === 'TEST' && 항목.kind === 'DIFF') {
+        준.다름.push({ key: p.key, 항목, verdict: 'TEST' });
+        return null;
+      }
       // 고칠 요구는 덮는 요구의 차례(option), 안 보내면 첫째. 문장이 그대로면 고친 것이 없다
       const 차례 = p.option === undefined ? 0 : p.option;
       const 요구 = typeof 차례 === 'number' && Number.isInteger(차례) ? 항목.reqs[차례] : undefined;
       const text = 요구문장(p.text);
+      if (요구 === undefined || text === null || text === 요구.text) return 틀림(p.key);
+      const 앞 = 준.확인.find((x) => x.결정.reqId === 요구.reqId);
+      // 묶은 기획서와 다름 카드는 같은 요구사항을 커버하는 케이스마다 같은 문장을 보낸다. 기획서는 앞 선택이 한 번만 수정하고 판정은 케이스마다 남긴다
+      if (앞 !== undefined && 항목.kind === 'DIFF' && 앞.결정.pick === 'NOTE' && 앞.결정.text === text && 준.다름.some((x) => x.key === 앞.key)) {
+        준.다름.push({ key: p.key, 항목, verdict: 'RULE' });
+        준.같은수정.push({ key: p.key });
+        return null;
+      }
       // 같은 요구를 다른 고르기가 이미 고쳤으면 한 버전에 둘을 못 담는다 — 낡음이 아니라 이 항목이 틀렸다고 알린다
-      if (요구 === undefined || text === null || text === 요구.text || 준.확인.some((x) => x.결정.reqId === 요구.reqId)) return 틀림(p.key);
+      if (앞 !== undefined) return 틀림(p.key);
       준.확인.push({ key: p.key, 결정: { reqId: 요구.reqId, pick: 'NOTE', text, tcId: 항목.tcId } });
       if (항목.kind === 'DIFF') 준.다름.push({ key: p.key, 항목, verdict: 'RULE' });
       else 준.설명.push({ key: p.key, runId: 항목.runId, tcId: 항목.tcId, verdict: 'RULE' });

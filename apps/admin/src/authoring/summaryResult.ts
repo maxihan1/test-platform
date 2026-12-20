@@ -20,6 +20,8 @@ export interface 요약결과 {
   pass: number | null;
   fail: number | null;
   specDiffers: number | null;
+  // 작성 중 마지막 판정이 Blocked · 건너뜀이거나 실행 기록이 없는 케이스. Fail 이 아니라 Not tested 다 (공통/2 §4 · 2026-12-20 AHI-F2-08)
+  notTested: number | null;
   heldFail: number | null;
   // 준비 불가 보류. [남은 Fail 수정]이 맡지 않아 heldFail 과 따로 센다 (2026-12-20 사용자)
   heldNoAuto: number | null;
@@ -41,10 +43,10 @@ export interface 결과재료 {
 const 객체인가 = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const 끝판정 = (v: unknown): unknown => (객체인가(v) ? v.last : undefined);
 
-function 판정숫자(x: 결과재료, 테스트수정: boolean): Pick<요약결과, 'pass' | 'fail' | 'specDiffers' | 'heldFail' | 'heldNoAuto' | 'heldOut' | 'reqsPassed'> {
+function 판정숫자(x: 결과재료, 테스트수정: boolean): Pick<요약결과, 'pass' | 'fail' | 'specDiffers' | 'notTested' | 'heldFail' | 'heldNoAuto' | 'heldOut' | 'reqsPassed'> {
   const 케이스 = x.status === 'DONE' ? 행케이스(x.result) : null;
   // 테스트 수정은 이미 케이스 목록에 있는 케이스를 수정한다. 승인 카드의 "승인하면 N건이 케이스 목록에 들어갑니다" 예상이 맞지 않아 이전 질문 그대로 둔다 (도메인/작성-통로-결정 "목록 줄 summary")
-  if (테스트수정 || 케이스 === null || 케이스.length === 0) return { pass: null, fail: null, specDiffers: null, heldFail: null, heldNoAuto: null, heldOut: null, reqsPassed: null };
+  if (테스트수정 || 케이스 === null || 케이스.length === 0) return { pass: null, fail: null, specDiffers: null, notTested: null, heldFail: null, heldNoAuto: null, heldOut: null, reqsPassed: null };
   // 한 케이스가 두 곳에 세어지면 막대 합이 케이스 수를 넘는다. 보류는 반영 때 따로 다루고, 기획서와 다름은 작성 중 Pass 여도 다음 정식 실행에서 Fail 이라 그 차례로 한 곳에만 둔다
   const 보류 = 보류들(x.result);
   const 보류번호 = new Set(보류.map((h) => h.tcId));
@@ -53,10 +55,18 @@ function 판정숫자(x: 결과재료, 테스트수정: boolean): Pick<요약결
   const 기록 = 객체인가(x.result) && 객체인가(x.result.trials) ? x.result.trials.cases : undefined;
   // trials 키에는 프로시저 안 다른 케이스도 있어 result.cases 밖은 세지 않는다 (MDA 16416 은 키가 케이스보다 많았다)
   const 통과 = 객체인가(기록) ? 남김.filter((c) => !다름.has(c.tcId) && 끝판정(기록[c.tcId]) === 'pass') : null;
+  // Fail 은 마지막 판정이 broken · mismatch 인 것뿐이다. Blocked · 건너뜀 · 실행 기록 없음은 실행하지 않은 것이라 따로 센다 (확인 필요 카드 케이스 줄과 같다 · decisionCases.ts 작성케이스들)
+  const 결과없음 = 객체인가(기록)
+    ? 남김.filter((c) => {
+        const 끝 = 끝판정(기록[c.tcId]);
+        return !다름.has(c.tcId) && 끝 !== 'pass' && 끝 !== 'broken' && 끝 !== 'mismatch';
+      })
+    : null;
   return {
     pass: 통과?.length ?? null,
-    fail: 통과 === null ? null : 남김.length - 통과.length,
+    fail: 통과 === null || 결과없음 === null ? null : 남김.length - 통과.length - 결과없음.length,
     specDiffers: 남김.filter((c) => 다름.has(c.tcId)).length,
+    notTested: 결과없음?.length ?? null,
     heldFail: 보류.filter((h) => 보류묶음(h.reason) === 'AI' && x.held_input?.[h.tcId]?.removed !== true).length,
     heldNoAuto: 보류.filter((h) => 보류묶음(h.reason) === 'NOAUTO' && x.held_input?.[h.tcId]?.removed !== true).length,
     heldOut: 보류.filter((h) => x.held_input?.[h.tcId]?.removed === true).length,

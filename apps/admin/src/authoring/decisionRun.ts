@@ -92,7 +92,7 @@ export async function 결정진행(서비스: number, 누구: 부른이, 사람:
         steps.push({ step: 1, key: x.key, requestId: null, version: null });
       }
       const version = 판 !== null && (준.확인.length > 0 || 초안바뀜) ? await 결정판넣기(손, 서비스, 판.items, 사람, 판.changes, 판.lastNo) : null;
-      for (const x of [...준.확인, ...준.초안]) steps.push({ step: 2, key: x.key, requestId: null, version });
+      for (const x of [...준.확인, ...준.같은수정, ...준.초안]) steps.push({ step: 2, key: x.key, requestId: null, version });
       for (const x of 준.초안) if (!(await 초안고름남기기(손, x.card.requestId, x.rows, 사람.username, version))) throw new 되돌림(낡음);
       for (const x of 준.반영) steps.push({ step: 3, key: x.key, requestId: await 반영세우기(손, 서비스, x.runId, 사람, x.key), version: null });
       // 그 사이 재실행 · 폐기가 끼었으면 사람이 본 것과 다르다
