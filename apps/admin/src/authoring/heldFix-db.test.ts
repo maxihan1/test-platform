@@ -102,6 +102,25 @@ describe.skipIf(process.env.DATABASE_URL === undefined)('남은 Fail 수정', ()
     expect((await 보내기('GET')).json()).toEqual({ cases: [{ tcId: 'XHF-FN-002', name: 'XHF-FN-002 이름', reason: '보류 — 남은 Fail(Error: 시간 초과)', env: 'qa' }], rest: 0, open: false });
   });
 
+  it('[테스트 수정]으로 판정한 기획서와 다름은 반영된 실행이 다시 실었으면 사유 앞부분을 달고 대상이 된다. 판정은 그 뿌리 어느 실행에서 했든 같다', async () => {
+    const p = await pool();
+    const 다름 = (tcId: string, 값: number) => ({ tcId, statement: `검증 실패: 보상 골드 ${String(값)} (기대 ${String(값)} · 화면 120)` });
+    const 앞 = await 행넣기({ kind: 'AUTHOR', status: 'DONE', result: { cases: [{ tcId: 'XHF-FN-001' }, { tcId: 'XHF-FN-002' }, { tcId: 'XHF-FN-003' }], specDiffers: [다름('XHF-FN-001', 150), 다름('XHF-FN-002', 200), 다름('XHF-FN-003', 300)] } });
+    await p.query(
+      `INSERT INTO authoring_case_diff (request_id, tc_id, verdict, marked_by, marked_by_name)
+       VALUES ($1, 'XHF-FN-001', 'TEST', 'xhf', '검사'), ($1, 'XHF-FN-002', 'BUG', 'xhf', '검사'), ($1, 'XHF-FN-003', 'TEST', 'xhf', '검사')`,
+      [앞],
+    );
+    expect((await 보내기('GET')).json()).toMatchObject({ cases: [], open: true });
+    const 뒤 = await 행넣기({ kind: 'RERUN', source_id: 앞, status: 'DONE', result: { cases: [{ tcId: 'XHF-FN-001' }, { tcId: 'XHF-FN-002' }, { tcId: 'XHF-FN-003' }], specDiffers: [다름('XHF-FN-001', 150), 다름('XHF-FN-002', 200)] } });
+    await 행넣기({ kind: 'MERGE', source_id: 뒤, status: 'DONE', env: 'qa', finished_at: new Date(Date.UTC(2026, 11, 1, 0, 1)) });
+    expect((await 보내기('GET')).json()).toEqual({
+      cases: [{ tcId: 'XHF-FN-001', name: 'XHF-FN-001 이름', reason: '기획서와 다름(테스트 수정): 검증 실패: 보상 골드 150 (기대 150 · 화면 120)', env: 'qa' }],
+      rest: 0,
+      open: false,
+    });
+  });
+
   it('뒤 반영이 다시 다룬 케이스는 그 반영 차례로 옮기고, 반영 안 된 다시 작성 · FIXED 로 반영된 남은 Fail 수정은 따른다', async () => {
     await 반영된작성('qa', { cases: [{ tcId: 'XHF-FN-001' }], held: [남은('XHF-FN-001')] }, 1);
     const 가운데 = await 반영된작성('stg', { cases: [{ tcId: 'XHF-FN-002' }], held: [남은('XHF-FN-002')] }, 2);

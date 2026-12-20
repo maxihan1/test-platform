@@ -1,7 +1,11 @@
-// 결정 목록 "작성 결과의 기획서와 다름" — 작성 완료 보고의 specDiffers 를 항목으로 세우고 이슈 등록 · PRD 수정으로 판정한다 (도메인/작성-결정 "작성 결과의 기획서와 다름 판정")
+// 결정 목록 "작성 결과의 기획서와 다름" — 작성 완료 보고 · 진행 신호의 specDiffers 를 항목으로 세우고 이슈 등록 · PRD 수정 · 테스트 수정으로 판정한다. 사진 경로도 본다 (도메인/작성-결정 "작성 결과의 기획서와 다름 판정")
+
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import Fastify, { type FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { 서비스권한 } from '../auth/permissions.js';
 import { 보낼줄넣기, 보낼줄점검 } from '../bts/outbox.js';
@@ -105,22 +109,23 @@ describe.skipIf(연결 === undefined)('결정 목록 · 작성 결과의 기획�
     const 앞 = await 목록();
     expect(앞.items.filter((x) => x.kind === 'DIFF')).toEqual([
       {
-        key: `diff:${String(id)}:${케이스}`, group: 2, kind: 'DIFF', picks: ['BUG', 'EDIT'], blockedBy: null,
+        key: `diff:${String(id)}:${케이스}`, group: 2, kind: 'DIFF', picks: ['BUG', 'EDIT', 'TEST'], blockedBy: null,
         requestId: id, rootId: id, tcId: 케이스, name: '닉네임 길이 제한',
-        reqs: [{ reqId: 'XND-REQ-001', text: '닉네임은 20자까지 입력된다' }],
-        statement: 문장.replace(비밀번호, '********'), env: 'qa', prUrl: 'https://github.com/x/y/pull/9', finishedAt: expect.any(String),
+        reqs: [{ reqId: 'XND-REQ-001', text: '닉네임은 20자까지 입력된다', feature: '회원' }],
+        statement: 문장.replace(비밀번호, '********'), screen: null, shot: null, running: false,
+        env: 'qa', prUrl: 'https://github.com/x/y/pull/9', finishedAt: expect.any(String),
       },
     ]);
 
     사람 = { role: 'member', 권한: { cases: 'write', runs: 'read', authoring: 'write' } };
-    expect((await 다름들()).map((x) => [x.picks, x.blockedBy])).toEqual([[['EDIT'], 'NO_RUN_WRITE']]);
+    expect((await 다름들()).map((x) => [x.picks, x.blockedBy])).toEqual([[['EDIT', 'TEST'], 'NO_RUN_WRITE']]);
   });
 
   it('cases 에 없는 케이스는 반영된 지도로 커버 요구사항을 읽고, 지금 버전 요구사항을 커버하지 않으면 안 선다', async () => {
     await q(`INSERT INTO test_case (tc_id, name, file_path, param_schema, expected_schema, is_active) VALUES ($1, '닉네임', 'tests/xnd/a.spec.ts', '{}', '{}', true)`, [케이스]);
     await q(`INSERT INTO req_case (service_id, req_id, tc_id, axis) VALUES ($1, 'XND-REQ-001', $2, '정상')`, [서비스, 케이스]);
     const id = await 작성넣기({ result: { specDiffers: 결과.specDiffers } });
-    expect((await 다름들()).map((x) => [x.key, x.reqs])).toEqual([[`diff:${String(id)}:${케이스}`, [{ reqId: 'XND-REQ-001', text: '닉네임은 20자까지 입력된다' }]]]);
+    expect((await 다름들()).map((x) => [x.key, x.reqs])).toEqual([[`diff:${String(id)}:${케이스}`, [{ reqId: 'XND-REQ-001', text: '닉네임은 20자까지 입력된다', feature: '회원' }]]]);
 
     await q('DELETE FROM req_case WHERE service_id = $1', [서비스]);
     expect(await 다름들()).toEqual([]);
@@ -159,6 +164,103 @@ describe.skipIf(연결 === undefined)('결정 목록 · 작성 결과의 기획�
     expect((await q('SELECT 1 FROM bts_outbox WHERE service_id = $1', [서비스])).rowCount).toBe(0);
     expect(await 다름들()).toEqual([]);
     expect((await 진행({ prdVersion: 1, picks: [{ key, pick: 'BUG' }] })).statusCode).toBe(409);
+  });
+
+  it('[테스트 수정]은 판정 기록만 남기고 이슈 · 기획서는 그대로다. 실행 쓰기 권한이 없어도 선택할 수 있다', async () => {
+    const id = await 작성넣기({ result: 결과 });
+    const key = `diff:${String(id)}:${케이스}`;
+    사람 = { role: 'member', 권한: { cases: 'write', runs: 'read', authoring: 'write' } };
+    const r = await 진행({ prdVersion: 1, picks: [{ key, pick: 'TEST' }] });
+    expect([r.statusCode, r.json()]).toEqual([201, { steps: [] }]);
+    expect((await q('SELECT verdict, marked_by FROM authoring_case_diff WHERE request_id = $1', [id])).rows).toEqual([{ verdict: 'TEST', marked_by: 'xnd' }]);
+    expect((await q('SELECT 1 FROM bts_outbox WHERE service_id = $1', [서비스])).rowCount).toBe(0);
+    expect((await q('SELECT 1 FROM prd_version WHERE service_id = $1 AND version = 2', [서비스])).rowCount).toBe(0);
+    expect(await 다름들()).toEqual([]);
+  });
+
+  it('작성 중이면 진행 신호의 목록으로 카드가 서고, 거기서 판정한 케이스는 완료 보고에 다시 실려도 안 선다', async () => {
+    const id = await 작성넣기({ result: {}, status: 'RUNNING' });
+    await q('UPDATE authoring_request SET result = NULL, finished_at = NULL, progress = $2 WHERE id = $1', [
+      id,
+      JSON.stringify({ childRunning: true, specDiffers: [{ tcId: 케이스, statement: 문장, reqs: ['XND-REQ-001'] }] }),
+    ]);
+    const key = `diff:${String(id)}:${케이스}`;
+    expect(await 다름들()).toEqual([
+      expect.objectContaining({
+        key, name: '', running: true, screen: null, shot: null, finishedAt: null, picks: ['BUG', 'EDIT', 'TEST'],
+        statement: 문장.replace(비밀번호, '********'), reqs: [{ reqId: 'XND-REQ-001', text: '닉네임은 20자까지 입력된다', feature: '회원' }],
+      }),
+    ]);
+    expect((await 진행({ prdVersion: 1, picks: [{ key, pick: 'TEST' }] })).statusCode).toBe(201);
+    await q(`UPDATE authoring_request SET status = 'DONE', finished_at = now(), result = $2 WHERE id = $1`, [id, JSON.stringify(결과)]);
+    expect(await 다름들()).toEqual([]);
+  });
+
+  it('완료 보고의 화면 글은 비밀번호를 가려 싣고, 사진은 그 작성 폴더에 없으면 같은 애플리케이션 앞 요청 폴더에서 찾는다', async () => {
+    const 폴더 = mkdtempSync(join(tmpdir(), 'xnd-'));
+    vi.stubEnv('PLATFORM_ARTIFACTS_DIR', 폴더);
+    try {
+      const 화면 = `닉네임 · 21자까지 입력할 수 있어요 · ${비밀번호}`;
+      const 앞 = await 작성넣기({ result: 결과 });
+      const 뒤 = await 작성넣기({ result: { cases: [만든], specDiffers: [{ tcId: 케이스, statement: 문장, screen: 화면 }] }, source: 앞 });
+      const 나중 = await 작성넣기({ result: {} });
+      await q(`UPDATE authoring_request SET screenshot_dir = 'authoring/' || id WHERE id = ANY($1::bigint[])`, [[앞, 뒤, 나중]]);
+      const 사진두기 = (id: number) => {
+        mkdirSync(join(폴더, 'authoring', String(id)), { recursive: true });
+        writeFileSync(join(폴더, 'authoring', String(id), `diff-${케이스}.png`), Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+      };
+      const 카드 = async () => (await 다름들()).map((x) => [x.key, x.screen, x.shot]);
+      사진두기(나중);
+      expect(await 카드()).toEqual([[`diff:${String(뒤)}:${케이스}`, 화면.replace(비밀번호, '********'), null]]);
+      사진두기(앞);
+      expect(await 카드()).toEqual([[`diff:${String(뒤)}:${케이스}`, 화면.replace(비밀번호, '********'), 앞]]);
+      사진두기(뒤);
+      expect(await 카드()).toEqual([[`diff:${String(뒤)}:${케이스}`, 화면.replace(비밀번호, '********'), 뒤]]);
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(폴더, { recursive: true, force: true });
+    }
+  });
+
+  it('사진 경로는 그 작성 폴더의 diff-<tcId>.png 만 내주고, 없거나 바로가기면 404 다', async () => {
+    const 폴더 = mkdtempSync(join(tmpdir(), 'xnd-'));
+    vi.stubEnv('PLATFORM_ARTIFACTS_DIR', 폴더);
+    const 사진앱 = Fastify();
+    사진앱.decorateRequest('user', null);
+    사진앱.addHook('preHandler', async (req) => {
+      req.user = { username: 'xnd', displayName: '검사', role: 'member' as const, dashboard: 'read' as const, mustChangePassword: false, services: [] };
+    });
+    await 사진앱.register(authoringAgentRoutes, { prefix: '/api' });
+    try {
+      const id = await 작성넣기({ result: 결과 });
+      const 폴더없음 = await 작성넣기({ result: 결과 });
+      await q(`UPDATE authoring_request SET screenshot_dir = 'authoring/' || id WHERE id = $1`, [id]);
+      const 자리 = join(폴더, 'authoring', String(id));
+      mkdirSync(자리, { recursive: true });
+      const 사진 = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]);
+      writeFileSync(join(자리, `diff-${케이스}.png`), 사진);
+      symlinkSync('/etc/hosts', join(자리, 'diff-XND-FN-002.png'));
+      const 받기 = (번호: string, 이름: string) => 사진앱.inject({ method: 'GET', url: `/api/authoring/requests/${번호}/screenshots/${이름}` });
+      const 됨 = await 받기(String(id), `diff-${케이스}.png`);
+      expect([됨.statusCode, 됨.headers['content-type'], 됨.rawPayload.equals(사진)]).toEqual([200, 'image/png', true]);
+      const 안됨: [string, string, number, string][] = [
+        [String(id), 'diff-XND-FN-002.png', 404, 'NOT_FOUND'],
+        [String(id), 'diff-XND-FN-003.png', 404, 'NOT_FOUND'],
+        [String(폴더없음), `diff-${케이스}.png`, 404, 'NOT_FOUND'],
+        ['999999999', `diff-${케이스}.png`, 404, 'NOT_FOUND'],
+        [String(id), 'shot-1.png', 400, 'INVALID_REQUEST'],
+        [String(id), 'diff-..%2F..%2Fx.png', 400, 'INVALID_REQUEST'],
+        ['x', `diff-${케이스}.png`, 400, 'INVALID_REQUEST'],
+      ];
+      for (const [번호, 이름, 상태, 오류] of 안됨) {
+        const r = await 받기(번호, 이름);
+        expect([번호, 이름, r.statusCode, (r.json() as { error: string }).error]).toEqual([번호, 이름, 상태, 오류]);
+      }
+    } finally {
+      await 사진앱.close();
+      vi.unstubAllEnvs();
+      rmSync(폴더, { recursive: true, force: true });
+    }
   });
 
   it('Issue Bunker 를 이었으면 실행 번호 없이 이슈를 보낼 줄에 넣고, 같은 케이스에 열린 이슈가 있으면 댓글을 단다', async () => {

@@ -1,6 +1,6 @@
 // 작성 통로 검사 — 방어 다섯이 실제로 무는지 본다 (SPEC 도메인/작성 §7)
 
-import { mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -590,6 +590,25 @@ describe.skipIf(연결 === undefined)('작성 통로', () => {
       });
       expect(res.statusCode).toBe(200);
       expect(res.json().dir).toContain(String(id));
+    });
+
+    it('한 요청에 200장까지 받고, 같은 이름으로 다시 업로드하는 사진은 장수에 넣지 않는다', async () => {
+      await 줄세우기({ 서비스: 서비스, kind: 'AUTHOR', 기획서: '사진 상한', 누가: 'x', 이름: 'x' });
+      const id = (await app.inject({ method: 'POST', url: `/api/authoring/requests/claim?service=${접두사}` })).json().id;
+      const 폴더 = join(process.env.PLATFORM_ARTIFACTS_DIR ?? '', 'authoring', String(id));
+      await mkdir(폴더, { recursive: true });
+      await Promise.all(Array.from({ length: 200 }, (_, i) => writeFile(join(폴더, `diff-XWAR-FN-${String(i).padStart(3, '0')}.png`), 'x')));
+      const 업로드 = (이름: string) =>
+        app.inject({
+          method: 'POST',
+          url: `/api/authoring/requests/${id}/screenshots?service=${접두사}&name=${이름}`,
+          headers: { 'content-type': 'application/octet-stream' },
+          payload: Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+        });
+      expect((await 업로드('diff-XWAR-FN-000.png')).statusCode).toBe(200);
+      const 넘침 = await 업로드('diff-XWAR-FN-200.png');
+      expect(넘침.statusCode).toBe(409);
+      expect(넘침.json().error).toBe('TOO_MANY_SCREENSHOTS');
     });
   });
 

@@ -132,6 +132,7 @@ export const 등급표: Record<string, 표값> = {
   'POST /api/authoring/requests/claim': 작성쓰기,
   'PATCH /api/authoring/requests/:id/stage': 작성쓰기,
   'POST /api/authoring/requests/:id/screenshots': 작성쓰기,
+  'GET /api/authoring/requests/:id/screenshots/:name': 작성읽기,
   'POST /api/authoring/requests/:id/finish': 작성쓰기,
   'POST /api/authoring/requests/:id/assets': 작성쓰기,
   'POST /api/authoring/requests/:id/submit': 작성쓰기,

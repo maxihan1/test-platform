@@ -42,8 +42,8 @@ export interface 준비 {
   초안끝: { key: string; requestId: number; pick: 'DROP' | 'RETRY'; done: boolean }[];
   /** 설명 안 되는 줄 판정 — RULE 의 고친 문장은 확인에 같이 들어 한 버전이 된다 */
   설명: { key: string; runId: number; tcId: string; verdict: 'BUG' | 'RULE' }[];
-  /** 작성 결과의 기획서와 다름 판정 — RULE 은 설명과 같다. BUG 는 Issue Bunker 이슈를 보낼 줄에 넣는다(항목을 그대로 싣는다) */
-  다름: { key: string; 항목: Extract<결정항목, { kind: 'DIFF' }>; verdict: 'BUG' | 'RULE' }[];
+  /** 작성 결과의 기획서와 다름 판정 — RULE 은 설명과 같다. BUG 는 Issue Bunker 이슈를 보낼 줄에 넣는다(항목을 그대로 싣는다). TEST 는 판정 기록만 남긴다 */
+  다름: { key: string; 항목: Extract<결정항목, { kind: 'DIFF' }>; verdict: 'BUG' | 'RULE' | 'TEST' }[];
   /** 고를 때 본 열린 작성 — 잠금 안에서 다시 견준다 */
   열린: number[];
 }
@@ -99,6 +99,11 @@ async function 하나준비(서비스: number, 항목: 결정항목, p: 받은�
       if (p.pick === 'BUG') {
         if (항목.kind === 'DIFF') 준.다름.push({ key: p.key, 항목, verdict: 'BUG' });
         else 준.설명.push({ key: p.key, runId: 항목.runId, tcId: 항목.tcId, verdict: 'BUG' });
+        return null;
+      }
+      // 테스트 수정은 기획서와 다름에만 있다(picks 가 막는다). 이슈 · 기획서는 그대로 두고 [남은 Fail 수정]이 케이스를 수정한다 (작성-결정 "기획서와 다름 카드")
+      if (p.pick === 'TEST' && 항목.kind === 'DIFF') {
+        준.다름.push({ key: p.key, 항목, verdict: 'TEST' });
         return null;
       }
       // 고칠 요구는 덮는 요구의 차례(option), 안 보내면 첫째. 문장이 그대로면 고친 것이 없다

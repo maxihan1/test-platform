@@ -32,7 +32,7 @@ describe('작성 목록 줄 결과 숫자', () => {
     const held_input = { [번호(1)]: { removed: true as const, ...사람 }, [번호(2)]: { removed: true as const, later: true as const, ...사람 }, [번호(3)]: { params: { coupon: 'A1' }, ...사람 } };
     expect(결과(재료({ result: 운영모양(), held_input }), false, null)).toEqual({
       casesMade: 696, casesFixed: 0, reqsCovered: 687, reqsTotal: 764, held: 62, stoppedAt: null, tookSec: 56760, runs: 4,
-      pass: 620, fail: 14, specDiffers: 14, heldFail: 60, heldNoAuto: 0, heldOut: 2, reqsPassed: 615, reqsMissing: 26,
+      pass: 620, fail: 14, specDiffers: 14, notTested: 0, heldFail: 60, heldNoAuto: 0, heldOut: 2, reqsPassed: 615, reqsMissing: 26,
     });
   });
 
@@ -49,8 +49,17 @@ describe('작성 목록 줄 결과 숫자', () => {
       specDiffers: [{ tcId: 번호(1), statement: '검증 실패: 가' }, { tcId: 번호(2), statement: '검증 실패: 나' }],
     };
     const 판정있음 = { ...공통, trials: { cases: { [번호(1)]: 판정('pass'), [번호(2)]: 판정('pass'), [번호(3)]: 판정('blocked') } } };
-    expect(결과(재료({ result: 판정있음 }), false, null)).toMatchObject({ pass: 0, fail: 2, specDiffers: 1, heldFail: 1, heldOut: 0, reqsPassed: 0 });
-    expect(결과(재료({ result: 공통 }), false, null)).toMatchObject({ pass: null, fail: null, specDiffers: 1, heldFail: 1, reqsPassed: null });
+    expect(결과(재료({ result: 판정있음 }), false, null)).toMatchObject({ pass: 0, fail: 1, specDiffers: 1, notTested: 1, heldFail: 1, heldOut: 0, reqsPassed: 0 });
+    expect(결과(재료({ result: 공통 }), false, null)).toMatchObject({ pass: null, fail: null, specDiffers: 1, notTested: null, heldFail: 1, reqsPassed: null });
+  });
+
+  it('마지막 판정이 Blocked · 건너뜀이거나 실행 기록이 없는 케이스는 Fail 이 아니라 결과 없음으로 센다 (BRO #16226)', () => {
+    const result = {
+      cases: [1, 2, 3, 4, 5, 6, 7].map((n) => 케이스(n, [요구(n)])),
+      specDiffers: [{ tcId: 번호(7), statement: '검증 실패: 가' }],
+      trials: { cases: { [번호(1)]: 판정('pass'), [번호(2)]: 판정('broken'), [번호(3)]: 판정('mismatch'), [번호(4)]: 판정('blocked'), [번호(5)]: 판정('skipped'), [번호(7)]: 판정('blocked') } },
+    };
+    expect(결과(재료({ result }), false, null)).toMatchObject({ pass: 1, fail: 3, specDiffers: 1, notTested: 3, reqsPassed: 1 });
   });
 
   it('중단 · 실패한 실행과 만든 케이스가 없는 실행은 판정 숫자를 모르고 소요 시간은 사슬에서 더한 값이다', () => {

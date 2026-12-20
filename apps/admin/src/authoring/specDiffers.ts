@@ -42,3 +42,29 @@ export function 끝내기다름맞나(종류: string, status: string, params: un
 
 /** 저장된 result 에서 다시 읽는다. 싣지 않은 옛 행 · 형식이 틀린 행은 빈 목록 */
 export const 행다름 = (result: unknown): 기획서다름[] => (객체인가(result) ? (다름모양검사(result.specDiffers) ?? []) : []);
+
+/** 진행 신호 progress.specDiffers 한 줄. 작성이 진행 중이라 result.cases 가 없어 커버하는 요구사항 번호를 같이 싣는다. 화면 글은 크기 때문에 싣지 않는다 (작성-결정 "기획서와 다름 카드") */
+export interface 진행중다름 {
+  tcId: string;
+  statement: string;
+  reqs: string[];
+}
+
+export const 다름요구상한 = 50;
+
+/** 진행 신호에 실은 목록을 본다. 틀리면 null — 단계 보고(PATCH stage)가 400 BAD_PROGRESS 를 낸다. 같은 tcId 두 줄도 틀린 것이다 */
+export function 진행다름모양검사(v: unknown): 진행중다름[] | null {
+  if (!Array.isArray(v) || v.length > 다름건수상한) return null;
+  const 본것 = new Set<string>();
+  for (const x of v) {
+    if (!객체인가(x) || Object.keys(x).some((k) => k !== 'tcId' && k !== 'statement' && k !== 'reqs')) return null;
+    if (typeof x.tcId !== 'string' || !TCID.test(x.tcId) || 본것.has(x.tcId)) return null;
+    if (typeof x.statement !== 'string' || x.statement.trim() === '' || x.statement.length > 다름문장상한) return null;
+    if (!Array.isArray(x.reqs) || x.reqs.length > 다름요구상한 || !x.reqs.every((r) => typeof r === 'string' && r !== '' && r.length <= 80)) return null;
+    본것.add(x.tcId);
+  }
+  return v as 진행중다름[];
+}
+
+/** 저장된 progress 에서 다시 읽는다. 싣지 않은 옛 에이전트 · 형식이 틀린 행은 빈 목록 */
+export const 진행다름 = (progress: unknown): 진행중다름[] => (객체인가(progress) ? (진행다름모양검사(progress.specDiffers) ?? []) : []);

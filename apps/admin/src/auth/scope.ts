@@ -128,6 +128,7 @@ export const 라우트표: Record<string, 원천> = {
   '/api/authoring/requests/:id': { 종류: '작성요청', 칸: 'id' },
   '/api/authoring/requests/:id/stage': { 종류: '작성요청', 칸: 'id' },
   '/api/authoring/requests/:id/screenshots': { 종류: '작성요청', 칸: 'id' },
+  '/api/authoring/requests/:id/screenshots/:name': { 종류: '작성요청', 칸: 'id' },
   '/api/authoring/requests/:id/finish': { 종류: '작성요청', 칸: 'id' },
   '/api/authoring/requests/:id/assets': { 종류: '작성요청', 칸: 'id' },
   '/api/authoring/requests/:id/submit': { 종류: '작성요청', 칸: 'id' },

@@ -10,7 +10,8 @@ import type { 판변경 } from '../prd/changes.js';
 import type { 목록요약 } from './listSummary.js';
 
 // TAKE · DROP · RETRY 는 「PRD 초안」 카드 — 고른 줄로 기획서 고치기 · 초안 버리기 · 실패한 초안 다시 만들기 (도메인/BTS 「PRD 초안 → 결정 필요」)
-export type 고르기 = 'APPLY' | 'REJECT' | 'SCREEN' | 'BUG' | 'SAME' | 'EDIT' | 'PICK' | 'OWN' | 'REDO' | 'FIX' | 'TAKE' | 'DROP' | 'RETRY';
+// TEST 는 기획서와 다름 카드의 [테스트 수정] — 판정 기록만 남기고 [남은 Fail 수정]이 케이스를 수정한다 (작성-결정 "기획서와 다름 카드")
+export type 고르기 = 'APPLY' | 'REJECT' | 'SCREEN' | 'BUG' | 'SAME' | 'EDIT' | 'PICK' | 'OWN' | 'REDO' | 'FIX' | 'TAKE' | 'DROP' | 'RETRY' | 'TEST';
 export type 막힘 = 'ADMIN_ONLY' | 'NO_WRITE' | 'NO_RUN_WRITE' | 'AUTHORING_OPEN';
 
 interface 머리 {
@@ -44,8 +45,12 @@ export type 결정항목 = 머리 &
     | { kind: 'FAIL'; runId: number; tcId: string; reqs: { reqId: string; text: string }[]; verify: string | null; reason: string | null; finishedAt: string | null; autoFix?: 판정자동수정 | null }
     // 게임 시나리오의 설명 안 되는 줄 — BUG 이슈 등록 · EDIT PRD 수정(덮는 요구 하나의 문장을 고친다 · 도메인/게임 §3.10 결정 24 의 5)
     | { kind: 'NOTE'; runId: number; tcId: string; name: string; reqs: { reqId: string; text: string }[]; notes: { statement: string; actual: unknown }[]; finishedAt: string | null }
-    // 작성 결과의 기획서와 다름 — 작성 실행(requestId)이 완료 보고에 실은 케이스. BUG 이슈 등록 · EDIT PRD 수정(NOTE 와 같은 손 · 작성-결정 "작성 결과의 기획서와 다름 판정")
-    | { kind: 'DIFF'; requestId: number; rootId: number; tcId: string; name: string; reqs: { reqId: string; text: string }[]; statement: string; env: string | null; prUrl: string | null; finishedAt: string | null }
+    // 작성 결과의 기획서와 다름 — 작성 실행(requestId)이 완료 보고 · 진행 신호에 실은 케이스. BUG 이슈 등록 · EDIT PRD 수정 · TEST 테스트 수정 (작성-결정 "작성 결과의 기획서와 다름 판정" · "기획서와 다름 카드")
+    // feature 는 화면이 같은 질문을 묶는 데 쓴다. screen 은 Fail 순간 화면 글(진행 중이면 null), shot 은 사진 diff-<tcId>.png 가 있는 작성 요청 번호다
+    | {
+        kind: 'DIFF'; requestId: number; rootId: number; tcId: string; name: string; reqs: { reqId: string; text: string; feature: string }[]; statement: string;
+        screen: string | null; shot: number | null; running: boolean; env: string | null; prUrl: string | null; finishedAt: string | null;
+      }
     // OBSERVED 는 판정 요청 카드 — 작성 · 실행이 본 현재 동작이 붙은 확인 필요다(도메인/게임 §3.10 결정 34)
     // reason 은 작성 AI 가 적은 확인 필요 이유, cases 는 케이스 줄이다. 실행을 못 보는 사람에게 cases 는 null (작성-결정 "이유 줄 · 케이스 줄")
     | {
