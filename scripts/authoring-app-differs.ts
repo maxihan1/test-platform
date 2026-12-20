@@ -108,10 +108,13 @@ export function 케이스남았나개(트리: string): (파일: string, tcId: st
 
 // 출처 칸의 요구사항 번호. 이번 작성이 옮긴 신규 항목은 서버 번호 전이라 임시 번호(`<접두사>-NEW-001`)로 적힌다
 const 출처번호 = /[A-Z][A-Z0-9]*-(?:REQ|NEW)-\d{3}/g;
+// 결함으로 보이는 동작 때문에 묻는 확인 필요 항목의 이유 앞 글자(도메인/작성-기획서 "확인 필요 이유")
+const 결함이유 = /^결함으로 보임:\s*\S/;
 
 /**
  * 자료 폴더의 요구사항 가운데 근거가 모두 화면이고 아직 사람이 확정하지 않은 번호. 이번 옮기기 결과(out/prd.json)가 지금 버전(prd-current.json)보다 이긴다.
- * 옮기기 결과는 근거가 화면뿐이면 에이전트가 확인 필요로 올리니 상태를 보지 않는다(authoring-prd 옮긴것읽기). 자료 폴더가 없거나 파일이 깨졌으면 그 파일은 없는 것으로 본다
+ * 옮기기 결과는 근거가 화면뿐이면 에이전트가 확인 필요로 올리니 상태를 보지 않는다(authoring-prd 옮긴것읽기). 자료 폴더가 없거나 파일이 깨졌으면 그 파일은 없는 것으로 본다.
+ * 확인 필요 이유가 `결함으로 보임:` 으로 시작하는 항목은 빼지 않는다. 기대 결과가 그 항목 문장(정상이라면 어때야 하나)이고 Fail 을 [결함 판정]에 보내야 해서다(2026-12-20 사용자 · 점검 D8)
  */
 export function 배운값만번호들(자료: string | undefined): Set<string> {
   const 표 = new Map<string, boolean>();
@@ -123,9 +126,10 @@ export function 배운값만번호들(자료: string | undefined): Set<string> {
       // 깨진 파일은 빠른 검사가 따로 알린다. 여기서는 그 파일로 빼지 않을 뿐이다
     }
     const 항목들 = (몸 as { items?: unknown } | null)?.items;
-    for (const x of Array.isArray(항목들) ? (항목들 as { reqId?: unknown; basis?: unknown; status?: unknown }[]) : []) {
+    for (const x of Array.isArray(항목들) ? (항목들 as { reqId?: unknown; basis?: unknown; status?: unknown; checkReason?: unknown }[]) : []) {
       if (typeof x?.reqId !== 'string' || !Array.isArray(x.basis) || x.basis.length === 0) continue;
-      표.set(x.reqId, x.basis.every((b: { from?: unknown } | null) => b?.from === '화면') && (!상태봄 || x.status !== 'CONFIRMED'));
+      const 결함 = typeof x.checkReason === 'string' && 결함이유.test(x.checkReason);
+      표.set(x.reqId, !결함 && x.basis.every((b: { from?: unknown } | null) => b?.from === '화면') && (!상태봄 || x.status !== 'CONFIRMED'));
     }
   }
   return new Set([...표].filter(([, 배운값만]) => 배운값만).map(([번호]) => 번호));
@@ -147,7 +151,7 @@ export function 다름기준밖이유(줄: 기준줄 | undefined, 출처들: rea
   const 밖 = 표시밖줄.find(([식]) => 출처들.some((출처) => 식.test(출처)))?.[1];
   if (밖 !== undefined) return 밖;
   const 번호들 = 출처들.flatMap((출처) => 출처.match(출처번호) ?? []);
-  if (번호들.length > 0 && 번호들.every((r) => 배운값만.has(r))) return '출처 요구사항이 모두 화면에서 배우기만 한 확인 필요 항목이다. 비교할 기획서 문장이 없어 기획서 원문에 그 결과가 있으면 그 문장대로 기대 결과를 다시 쓴다';
+  if (번호들.length > 0 && 번호들.every((r) => 배운값만.has(r))) return '출처 요구사항이 모두 화면에서 배우기만 한 확인 필요 항목이다. 비교할 기획서 문장이 없어 기획서 원문에 그 결과가 있으면 그 문장대로 기대 결과를 다시 쓴다. 결함으로 보이는 동작을 확인하는 케이스면 그 항목의 확인 필요 이유를 "결함으로 보임: <본 동작>" 으로 시작한다';
   if (줄 === undefined) return null;
   if (줄.오류 === null) return '마지막 판정이 Pass 다';
   if (!/^(?:Error: )?검증 실패:/.test(줄.오류)) return `마지막 Fail 이 확인 문장 Fail 이 아니다(${줄.오류.split('\n')[0]!.slice(0, 80)})`;

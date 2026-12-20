@@ -310,9 +310,30 @@ describe('다름표시거르기 — 네 가지 확인 전에 명령이 먼저 �
   it('출처 요구사항이 모두 화면에서 배우기만 한 확인 필요 항목이면 실행 전이어도 뺀다. 기획서 근거가 하나라도 있거나 사람이 확정했으면 둔다', () => {
     const { 결과폴더, 트리, 자료 } = 자리();
     writeFileSync(다름파일(결과폴더), ['BRMO-FN-005', 'BRMO-FN-006', 'BRMO-FN-007', 'BRMO-FN-008', 'BRMO-FN-009'].join('\n') + '\n');
-    const 배운값 = '출처 요구사항이 모두 화면에서 배우기만 한 확인 필요 항목이다. 비교할 기획서 문장이 없어 기획서 원문에 그 결과가 있으면 그 문장대로 기대 결과를 다시 쓴다';
+    const 배운값 = '출처 요구사항이 모두 화면에서 배우기만 한 확인 필요 항목이다. 비교할 기획서 문장이 없어 기획서 원문에 그 결과가 있으면 그 문장대로 기대 결과를 다시 쓴다. 결함으로 보이는 동작을 확인하는 케이스면 그 항목의 확인 필요 이유를 "결함으로 보임: <본 동작>" 으로 시작한다';
     expect(다름표시거르기(결과폴더, 트리, 'gate3-game', 자료)).toEqual([`BRMO-FN-005 — ${배운값}`, `BRMO-FN-008 — ${배운값}`]);
     expect(readFileSync(다름파일(결과폴더), 'utf8')).toBe('BRMO-FN-006\nBRMO-FN-007\nBRMO-FN-009\n');
+  });
+
+  it('확인 필요 이유가 "결함으로 보임:" 으로 시작하는 항목은 화면에서 배우기만 했어도 빼지 않는다 (2026-12-20 사용자 · D8)', () => {
+    const { 결과폴더, 트리, 자료 } = 자리();
+    writeFileSync(join(자료, 'out', 'prd.json'), JSON.stringify({ items: [
+      { ...항목('BRMO-REQ-005', ['화면'], 'NEEDS_CHECK'), checkReason: '결함으로 보임: 세계수 체력이 0 아래로 내려간다' },
+      { ...항목('BRMO-NEW-001', ['화면'], 'NEEDS_CHECK'), checkReason: '기획서가 체력 아래 끝을 적지 않았다. 결함으로 보임: 이라는 말은 앞에 없다' },
+    ] }));
+    writeFileSync(다름파일(결과폴더), 'BRMO-FN-005\nBRMO-FN-008\n');
+    const 뺀 = 다름표시거르기(결과폴더, 트리, 'gate3-game', 자료);
+    expect(뺀).toHaveLength(1);
+    expect(뺀[0]).toMatch(/^BRMO-FN-008 — 출처 요구사항이 모두 화면에서 배우기만 한 확인 필요 항목이다/);
+    expect(뺀[0]).toContain('"결함으로 보임: <본 동작>"');
+    expect(readFileSync(다름파일(결과폴더), 'utf8')).toBe('BRMO-FN-005\n');
+  });
+
+  it('서버의 지금 버전(prd-current.json)에 실린 "결함으로 보임:" 이유도 같다', () => {
+    const { 결과폴더, 트리, 자료 } = 자리();
+    writeFileSync(join(자료, 'prd-current.json'), JSON.stringify({ items: [{ ...항목('BRMO-REQ-005', ['화면'], 'NEEDS_CHECK'), checkReason: '결함으로 보임: 세계수 체력이 0 아래로 내려간다' }] }));
+    writeFileSync(다름파일(결과폴더), 'BRMO-FN-005\n');
+    expect(다름표시거르기(결과폴더, 트리, 'gate3-game', 자료)).toEqual([]);
   });
 });
 
