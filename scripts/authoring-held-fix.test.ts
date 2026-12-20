@@ -53,6 +53,44 @@ describe('남은 Fail 수정 요청 읽기 · 프롬프트 · 제목 · 예산',
   });
 });
 
+describe('[테스트 수정]으로 판정한 기획서와 다름', () => {
+  const 테스트수정 = {
+    held: true,
+    cases: [
+      { tcId: 'MDA-FN-003', env: 'qa', reason: '기획서와 다름(테스트 수정): 검증 실패: 합계' },
+      { tcId: 'MDA-FN-004', env: 'qa', reason: '기획서와 다름(테스트 수정): 검증 실패: 합계' },
+    ],
+    note: '',
+  };
+  const 글 = (testFix: unknown) => {
+    const 고침 = 테스트고침읽기({ params: { prdApply: true, testFix } })!;
+    return 반영절({ 계획: 반영계획만들기({ version: 3, items: [] }, { version: 3, items: [] }, '', 'MDA', undefined, false, 고침), 사본: '/자료/apply.json' }, [{ env: 'qa' }]).join('\n');
+  };
+
+  it('그런 케이스가 있으면 held 줄 없이 바로 수정하고 기대 결과는 그대로 두라는 줄이 실리고, 없으면 실리지 않는다', () => {
+    expect(글(테스트수정)).toContain('held 줄이 없으니 떼지 않고, 수정 전 실행 없이 바로 수정한다');
+    expect(글(테스트수정)).toContain('기대 결과(기획서 값)는 그대로 두고 화면에서 읽는 곳 · 시점만 수정한다');
+    expect(글(남은Fail)).not.toContain('held 줄이 없으니');
+  });
+
+  it('held 줄 없이 읽는 곳만 수정한 파일은 PR 에 넣고, 기대 결과를 화면 값으로 옮긴 파일은 제외한다', () => {
+    const 앞 = (t: string) => 케이스글(t, { held: false });
+    const 판정 = 파일판정하기({
+      고침: 테스트고침읽기({ params: { prdApply: true, testFix: 테스트수정 } })!,
+      자식출력: [끝('MDA-FN-003', 'FIXED'), 고장('MDA-FN-003'), 끝('MDA-FN-004', 'FIXED'), 고장('MDA-FN-004')].join('\n'),
+      비밀: [],
+      예산넘음: false,
+      재기: (tcId) => ({ 앞: 앞(tcId), 뒤: tcId === 'MDA-FN-003' ? 앞(tcId).replace("'합계', 합계,", "'합계', await 합계읽기(),") : 앞(tcId).replace('합계, 3)', '합계, 5)'), 경로: 경로(tcId) }),
+      바뀐: [경로('MDA-FN-003'), 경로('MDA-FN-004')],
+      기획서변경: [],
+    });
+    expect(판정.files).toEqual([
+      { path: 경로('MDA-FN-003'), tcIds: ['MDA-FN-003'], outcome: 'IN_PR' },
+      { path: 경로('MDA-FN-004'), tcIds: ['MDA-FN-004'], outcome: 'DROPPED', why: 'EXPECTED_CHANGED' },
+    ]);
+  });
+});
+
 describe('남은 Fail 수정 파일 판정 · 되묻기', () => {
   it('held 만 뗀 FLAKY 는 PR 에 넣고 끝을 FLAKY 로 남긴다 · 3차까지 Fail(NOT_FOUND)인 파일은 복원한다', () => {
     const 판정 = 파일판정하기({

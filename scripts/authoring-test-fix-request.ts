@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { z } from 'zod';
 
-import { 남은Fail고침틀, 남은Fail차수 } from '../apps/admin/src/authoring/heldFixShared.js';
+import { 남은Fail고침틀, 남은Fail차수, 테스트수정사유 } from '../apps/admin/src/authoring/heldFixShared.js';
 import { type 조작실패, 게임고침틀 } from '../apps/admin/src/bts/gameFixShared.js';
 import { 케이스예산ms } from './authoring-test-fix-budget.js';
 
@@ -173,6 +173,12 @@ function 남은Fail절(고침: 테스트고침요청, 서버들: readonly { env:
   return [
     `테스트 고침(남은 Fail 수정): 작성이 3차 · 최종 확인 뒤에도 Fail 이라 \`held: '보류 — 남은 Fail(…)'\` 로 반영한 케이스 ${String(맡은수(고침))}건을 사람이 [남은 Fail 수정]으로 다시 맡겼다. 요구(결과 파일 prd.json)는 수정하지 않는다. \`.claude/skills/tpx-author/references/apply.md\` §7 "남은 Fail 수정" 을 따른다.`,
     `케이스마다 held 줄을 떼고 수정 전 그대로 1회 실행한다. Pass 면 수정하지 않고 FLAKY(held 만 뗀 채 둔다). Fail 이면 수정 → 빠른 검사(변경한 파일만) → 실행을 차수로 되풀이하되 ${String(남은Fail차수)}차까지만 한다. Pass 가 되면 FIXED, ${String(남은Fail차수)}차까지 Fail 이면 그 파일을 기준 버전 그대로(held 줄 포함) 두고 NOT_FOUND 로 적는다. FIXED · FLAKY 둘 다 일부러 고장 내 보기를 한다(한 번도 Pass 한 적 없는 케이스라 확인 문장이 고장을 잡는지 본 적이 없다). 결과 요약의 고장 내 보기 줄도 FIXED · FLAKY 둘 다 적는다. 이슈 줄 대신 케이스마다 \`테스트 고침: 남은 Fail · <tcId> · 고친 곳: <한 줄>\` 을 적는다. 자료 읽기 · 앱 탐색 · 기획서 비교 · 케이스 리뷰 · 최종 확인 전체 실행은 하지 않는다.`,
+    // [테스트 수정]으로 판정한 기획서와 다름은 held 줄이 없다. 사람이 케이스가 화면을 잘못 읽었다고 정해서 수정 전 실행 없이 바로 수정한다 (작성-케이스 "남은 Fail 수정" 5)
+    ...(고침.cases.some((x) => x.reason?.startsWith(테스트수정사유) === true)
+      ? [
+          `그중 사유가 \`${테스트수정사유}\` 로 시작하는 케이스는 사람이 [결함 판정]에서 케이스가 화면을 잘못 읽었다고 [테스트 수정]으로 판정한 기획서와 다름이다. held 줄이 없으니 떼지 않고, 수정 전 실행 없이 바로 수정한다(FLAKY 가 없다). 사유 뒤의 확인 문장이 그때 Fail 한 문장이다. 기대 결과(기획서 값)는 그대로 두고 화면에서 읽는 곳 · 시점만 수정한다. 화면 값을 기대 결과로 옮긴 파일은 PR 에서 제외된다. Pass 가 되면 FIXED, ${String(남은Fail차수)}차까지 Fail 이면 그 파일을 기준 버전 그대로 두고 NOT_FOUND 로 적는다.`,
+        ]
+      : []),
     예산줄(맡은수(고침)),
     ...묶음공통줄(),
     ...고침.cases.flatMap((x) => [
