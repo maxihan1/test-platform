@@ -40,6 +40,28 @@ export function 끝내기다름맞나(종류: string, status: string, params: un
   return 목록 !== null && (접두사 === undefined || 목록.every((x) => x.tcId.startsWith(`${접두사}-`)));
 }
 
+// 글이 길면 처음 다른 자리 앞 20자부터 80자만 싣는다. 오타 한 글자(1개개에)가 긴 문구 가운데 있어도 보이게
+const 값창 = 80;
+const 다른자리앞 = 20;
+
+/**
+ * 확인 문장 Fail 줄 끝에 붙이는 두 값 — ` (기대 "…" · 화면 "…")`. 참 · 거짓 · 숫자는 그대로 싣는다(기대 true · 화면 false 면 화면 문구가 기록에 없다는 뜻이다).
+ * MDA 2026-12-09 확인 문장 Fail 의 실제 값이 Playwright 첨부에만 있어 AI 가 Fail 기록을 열지 않으면 기획서와 다름을 못 갈랐다(MDA-FN-COMPOSE-071 은 앱 오타인데 8번 실행했다).
+ * 비밀값은 밖으로 나가는 자리(진행 기록 `가리기` · 업로드 `사유거르기`)가 가린다
+ */
+export function 값꼬리(a: { expected?: unknown; actual?: unknown }): string {
+  const 한줄 = (v: unknown) => (typeof v === 'string' ? v : (JSON.stringify(v) ?? String(v))).replace(/\s+/g, ' ');
+  const [기대, 화면] = [한줄(a.expected), 한줄(a.actual)];
+  let 같은 = 0;
+  while (같은 < 기대.length && 기대[같은] === 화면[같은]) 같은++;
+  const 시작 = typeof a.expected === 'string' && typeof a.actual === 'string' ? Math.max(0, 같은 - 다른자리앞) : 0;
+  const 보기 = (v: unknown, 글: string) => {
+    const 몸 = `${시작 > 0 ? '…' : ''}${글.slice(시작, 시작 + 값창)}${글.length > 시작 + 값창 ? '…' : ''}`;
+    return typeof v === 'string' ? `"${몸}"` : 몸;
+  };
+  return ` (기대 ${보기(a.expected, 기대)} · 화면 ${보기(a.actual, 화면)})`;
+}
+
 /** 저장된 result 에서 다시 읽는다. 싣지 않은 옛 행 · 형식이 틀린 행은 빈 목록 */
 export const 행다름 = (result: unknown): 기획서다름[] => (객체인가(result) ? (다름모양검사(result.specDiffers) ?? []) : []);
 

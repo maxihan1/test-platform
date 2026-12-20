@@ -1,0 +1,177 @@
+// 실패 카드 · 작성 결정 목록이 같이 쓰는 지난 판정과 흔들리는 테스트 — 판정 때와 값이 모두 같은 Fail 만 판정함이다 (도메인/리포팅 §7 priorJudgment · flakyPassRun · 계획 15번)
+
+import { 값꼬리, 다름문장상한, 진행다름, 행다름 } from '../authoring/specDiffers.js';
+import { 이슈주소, 자동수정실행빼기 } from '../bts/testFixView.js';
+import { 지금항목 } from '../execution/single.js';
+import { 가린다, 긴것부터 } from '../execution/trial.js';
+import { 화면목록식 } from '../prd/screenRight.js';
+import { 테스트비밀번호들 } from '../prd/store.js';
+import { db } from './insights.js';
+
+export interface 지난판정 {
+  kind: 'BUG' | 'SCREEN' | 'TEST' | 'FLAKY' | 'ENV' | 'DUPLICATE';
+  at: string;
+  byName: string | null;
+  runId: number | null;
+  requestId: number | null;
+  issueKey: string | null;
+  url: string | null;
+}
+
+/** 판정을 찾을 Fail 하나 — 그 실행 · 대상 서버와 Fail 디바이스마다 처음 Fail 한 회차. 케이스마다 한 줄이다 */
+export interface 판정대상 {
+  tcId: string;
+  runId: number;
+  env: string;
+  historyIds: number[];
+}
+
+interface 확인 {
+  statement?: unknown;
+  expected?: unknown;
+  actual?: unknown;
+}
+
+const 닫힌사유 = { SCREEN_RIGHT: 'SCREEN', TEST_PROBLEM: 'TEST', FLAKY: 'FLAKY', ENV: 'ENV', DUPLICATE: 'DUPLICATE' } as const;
+const 다름사유 = { BUG: 'BUG', RULE: 'SCREEN', TEST: 'TEST' } as const;
+const 빈칸 = { byName: null, runId: null, requestId: null, issueKey: null, url: null };
+
+// 회차의 첫 Fail 확인(단계 차례 → 확인 차례) — insights.ts 대표문장뽑기와 같은 차례다
+const 첫확인 = (회차: string) => `(SELECT a.value FROM run_item_step s CROSS JOIN LATERAL jsonb_array_elements(s.assertions) WITH ORDINALITY AS a(value, ord)
+   WHERE s.history_id = ${회차} AND a.value->>'status' = 'FAIL' ORDER BY s.seq, a.ord LIMIT 1)`;
+
+// 같은 Fail 인지는 세 값으로만 본다. 없는 키는 null 과 같다
+const 값키 = (a: 확인) => JSON.stringify([a.statement ?? null, a.expected ?? null, a.actual ?? null]);
+
+function 모으기(행들: { 키: string; 확인: 확인 | null }[]): Map<string, Set<string>> {
+  const 표 = new Map<string, Set<string>>();
+  for (const r of 행들) if (r.확인 !== null) 표.set(r.키, (표.get(r.키) ?? new Set<string>()).add(값키(r.확인)));
+  return 표;
+}
+
+/** 작성 에이전트가 기획서와 다름에 남기는 한 줄과 같은 형태 — 오류 첫 줄 · 두 값 꼬리 · 비밀번호 가림 · 상한 (scripts/authoring-fail-step.ts 값붙이기 · authoring-spec-differs.ts) */
+function 작성줄(a: 확인, 비밀: string[]): string {
+  const 줄 = `검증 실패: ${String(a.statement)}`;
+  const 글 = 줄.includes('\n') ? 줄.split('\n')[0]! : 'actual' in a || 'expected' in a ? 줄 + 값꼬리(a) : 줄;
+  return (가린다(글, 비밀) as string).slice(0, 다름문장상한);
+}
+
+/** 대상마다 판정 때와 값이 같은 가장 늦은 판정. 없으면 그 케이스는 결과에 없다 */
+export async function 지난판정들(서비스: number, 대상들: readonly 판정대상[]): Promise<Map<string, 지난판정>> {
+  const 결과 = new Map<string, 지난판정>();
+  if (대상들.length === 0) return 결과;
+  const pool = await db();
+  const tcIds = 대상들.map((d) => d.tcId);
+  const [이번, 버그, 화면, 다름, 이슈, 비밀] = await Promise.all([
+    pool.query<{ h: string; 확인: 확인 | null }>(`SELECT h, ${첫확인('h')} AS 확인 FROM unnest($1::bigint[]) h`, [대상들.flatMap((d) => d.historyIds)]),
+    pool.query<{ run_id: string; tc_id: string; by_name: string; at: Date }>(
+      `SELECT b.run_id, b.tc_id, b.marked_by_name AS by_name, b.marked_at AS at
+         FROM run_case_bug b JOIN test_run r ON r.run_id = b.run_id WHERE r.service_id = $1 AND b.tc_id = ANY($2)`,
+      [서비스, tcIds],
+    ),
+    pool.query<{ id: string; run_id: string; tc_id: string; by_name: string; at: Date }>(
+      `SELECT q.id, 칸->>'runId' AS run_id, 칸->>'tcId' AS tc_id, COALESCE(칸->>'byName', q.requested_by_name) AS by_name,
+              COALESCE((칸->>'at')::timestamptz, q.created_at) AS at
+         FROM authoring_request q CROSS JOIN LATERAL jsonb_array_elements(${화면목록식('q.params')}) 칸
+        WHERE q.service_id = $1 AND q.discarded_at IS NULL AND q.kind IN ('AUTHOR', 'RERUN') AND 칸->>'tcId' = ANY($2)`,
+      [서비스, tcIds],
+    ),
+    pool.query<{ request_id: string; tc_id: string; verdict: keyof typeof 다름사유; by_name: string; at: Date; 끝: unknown; 진행: unknown }>(
+      `SELECT d.request_id, d.tc_id, d.verdict, d.marked_by_name AS by_name, d.marked_at AS at, q.result->'specDiffers' AS 끝, q.progress->'specDiffers' AS 진행
+         FROM authoring_case_diff d JOIN authoring_request q ON q.id = d.request_id WHERE q.service_id = $1 AND d.tc_id = ANY($2)`,
+      [서비스, tcIds],
+    ),
+    // 재검증 통과(FIXED)는 판정이 아니고, 열린 짝은 아직 확인 중이다
+    pool.query<{ issue_key: string; tc_id: string; env: string; resolution: keyof typeof 닫힌사유; at: Date; base_url: string | null }>(
+      `SELECT c.issue_key, c.tc_id, c.env, c.resolution, c.closed_at AS at, l.base_url
+         FROM bts_issue_case c JOIN service s ON s.id = c.service_id LEFT JOIN bts_link l ON l.project_id = s.project_id
+        WHERE c.service_id = $1 AND c.tc_id = ANY($2) AND c.closed_at IS NOT NULL AND c.resolution IN ('SCREEN_RIGHT', 'TEST_PROBLEM', 'FLAKY', 'ENV', 'DUPLICATE')`,
+      [서비스, tcIds],
+    ),
+    테스트비밀번호들(서비스).then(긴것부터),
+  ]);
+
+  // ①② 는 그 실행의 지금 결과(카드처럼 자동 수정 다시 실행은 빼고), ④ 는 닫히기 전 마지막으로 Fail 한 실행의 Fail 항목들이 비교 값이다
+  const 실행쌍 = [...new Set([...버그.rows, ...화면.rows].map((r) => `${r.run_id}|${r.tc_id}`))].map((k) => k.split('|') as [string, string]);
+  const [실행값, 이슈값] = await Promise.all([
+    pool.query<{ run_id: string; tc_id: string; 확인: 확인 | null }>(
+      `SELECT p.run_id, p.tc_id, ${첫확인('i.history_id')} AS 확인
+         FROM unnest($1::bigint[], $2::text[]) AS p(run_id, tc_id)
+         JOIN LATERAL ${지금항목('o.run_id = p.run_id AND o.tc_id = p.tc_id', 자동수정실행빼기)} i ON true
+        WHERE i.status = 'FAIL'`,
+      [실행쌍.map((p) => p[0]), 실행쌍.map((p) => p[1])],
+    ),
+    pool.query<{ k: number; 확인: 확인 | null }>(
+      `SELECT p.k, ${첫확인('i.history_id')} AS 확인
+         FROM unnest($2::int[], $3::text[], $4::text[], $5::timestamptz[]) AS p(k, tc_id, env, closed_at)
+         CROSS JOIN LATERAL (SELECT i.run_id FROM run_item i JOIN test_run r ON r.run_id = i.run_id
+                              WHERE r.service_id = $1 AND r.env = p.env AND i.tc_id = p.tc_id AND i.status = 'FAIL' AND i.finished_at <= p.closed_at
+                              ORDER BY i.finished_at DESC, i.history_id DESC LIMIT 1) 늦은
+         JOIN run_item i ON i.run_id = 늦은.run_id AND i.tc_id = p.tc_id AND i.status = 'FAIL'`,
+      [서비스, 이슈.rows.map((_, k) => k), 이슈.rows.map((r) => r.tc_id), 이슈.rows.map((r) => r.env), 이슈.rows.map((r) => r.at)],
+    ),
+  ]);
+  const 실행표 = 모으기(실행값.rows.map((r) => ({ 키: `${r.run_id}|${r.tc_id}`, 확인: r.확인 })));
+  const 이슈표 = 모으기(이슈값.rows.map((r) => ({ 키: String(r.k), 확인: r.확인 })));
+  const 들어있나 = (집합: Set<string> | undefined) => (v: 확인) => 집합?.has(값키(v)) ?? false;
+
+  const 후보들: { tcId: string; 판정: 지난판정; 맞나: (v: 확인) => boolean; 실행?: number; env?: string }[] = [
+    ...버그.rows.map((r) => ({
+      tcId: r.tc_id,
+      실행: Number(r.run_id),
+      맞나: 들어있나(실행표.get(`${r.run_id}|${r.tc_id}`)),
+      판정: { ...빈칸, kind: 'BUG' as const, at: r.at.toISOString(), byName: r.by_name, runId: Number(r.run_id) },
+    })),
+    ...화면.rows.map((r) => ({
+      tcId: r.tc_id,
+      실행: Number(r.run_id),
+      맞나: 들어있나(실행표.get(`${r.run_id}|${r.tc_id}`)),
+      판정: { ...빈칸, kind: 'SCREEN' as const, at: r.at.toISOString(), byName: r.by_name, runId: Number(r.run_id), requestId: Number(r.id) },
+    })),
+    ...다름.rows.map((r) => {
+      const 글 = [...행다름({ specDiffers: r.끝 }), ...진행다름({ specDiffers: r.진행 })].find((x) => x.tcId === r.tc_id)?.statement.replace(/^Error: /, '');
+      return {
+        tcId: r.tc_id,
+        맞나: (v: 확인) => 글 !== undefined && 작성줄(v, 비밀) === 글,
+        판정: { ...빈칸, kind: 다름사유[r.verdict], at: r.at.toISOString(), byName: r.by_name, requestId: Number(r.request_id) },
+      };
+    }),
+    ...이슈.rows.map((r, k) => ({
+      tcId: r.tc_id,
+      env: r.env,
+      맞나: 들어있나(이슈표.get(String(k))),
+      판정: { ...빈칸, kind: 닫힌사유[r.resolution], at: r.at.toISOString(), issueKey: r.issue_key, url: 이슈주소(r.base_url, r.issue_key) },
+    })),
+  ];
+
+  const 이번값 = new Map(이번.rows.map((r) => [Number(r.h), r.확인]));
+  for (const d of 대상들) {
+    // 확인 없이 Fail 한 디바이스(시간 초과 · 항목 오류)가 하나라도 있으면 같은 Fail 인지 알 수 없다
+    const 값들 = d.historyIds.map((h) => 이번값.get(h) ?? null);
+    if (값들.length === 0) continue;
+    const 늦은 = 후보들
+      .filter((c) => c.tcId === d.tcId && c.실행 !== d.runId && (c.env === undefined || c.env === d.env) && 값들.every((v) => v !== null && c.맞나(v)))
+      .map((c) => c.판정)
+      .sort((a, b) => b.at.localeCompare(a.at))[0];
+    if (늦은 !== undefined) 결과.set(d.tcId, 늦은);
+  }
+  return 결과;
+}
+
+/**
+ * 게임만 — 같은 대상 서버 · 빌드 번호의 다른 실행에서 그 케이스가 Pass 한 가장 늦은 실행. 제품이 같으니 테스트를 먼저 볼 Fail 이다.
+ * 자동 수정이 케이스 파일을 수정해 다시 실행한 것은 테스트가 달라 넣지 않는다
+ */
+export async function 흔들린Pass들(runId: number, tcIds: readonly string[]): Promise<Map<string, number>> {
+  if (tcIds.length === 0) return new Map();
+  const r = await (await db()).query<{ tc_id: string; run_id: string }>(
+    `SELECT DISTINCT ON (i.tc_id) i.tc_id, o.run_id
+       FROM test_run t JOIN service s ON s.id = t.service_id AND s.kind = 'GAME'
+       JOIN test_run o ON o.service_id = t.service_id AND o.env = t.env AND o.build_no = t.build_no AND o.run_id <> t.run_id
+       JOIN run_item i ON i.run_id = o.run_id AND i.status = 'PASS'
+      WHERE t.run_id = $1 AND i.tc_id = ANY($2) AND NOT EXISTS (SELECT 1 FROM bts_test_fix f WHERE f.rerun_id = o.run_id)
+      ORDER BY i.tc_id, o.run_id DESC`,
+    [runId, tcIds],
+  );
+  return new Map(r.rows.map((x) => [x.tc_id, Number(x.run_id)]));
+}
