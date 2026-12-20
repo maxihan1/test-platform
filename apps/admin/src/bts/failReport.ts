@@ -12,8 +12,9 @@ import { 종류조건 } from '../execution/runKind.js';
 import { 지금항목 } from '../execution/single.js';
 import { 가린다, 긴것부터, 항목비밀 } from '../execution/trial.js';
 import { 실패카드, type FailureCase, type FailureDevice } from '../reporting/failures.js';
+import { 작성다름들 } from '../reporting/priorJudgment.js';
 import { 디바이스순서 } from '../reporting/failuresShape.js';
-import { 같은곳에서깨짐, 꼬리표고르기, 또실패댓글, 이슈본문, 이슈제목, 첨부상한, type 실패재료, type 화면재료 } from './failBody.js';
+import { 같은곳에서깨짐, 꼬리표고르기, 또실패댓글, 이슈본문, 이슈제목, 첨부상한, type 꼬리표근거, type 실패재료, type 화면재료 } from './failBody.js';
 import { 재검증실패넘기기 } from './bugfix.js';
 import { PC게임로그, 기록읽기, 폰로그읽기 } from './failLog.js';
 import { 작전미확인인가 } from './gameFixShared.js';
@@ -90,7 +91,7 @@ const 통과화면SQL = `SELECT DISTINCT i.platform FROM ${지금항목('o.run_i
  * 웹은 깨진 화면 · 통과한 화면을 적고, 둘째 화면이 다른 곳에서 깨졌으면 그 화면 것도 싣는다. Android 앱 · 게임 · API 는 화면 줄이 없다.
  * 마감이 null 이면 폰 로그를 안 읽는다 — 「또 실패」 댓글은 폰 로그를 안 실어 기다릴 까닭이 없다
  */
-async function 재료만들기(pool: Pool, 실행: 실행행, 카드실행: number, c: FailureCase, 마감: number | null) {
+async function 재료만들기(pool: Pool, 실행: 실행행, 카드실행: number, c: FailureCase, 마감: number | null, 근거: 꼬리표근거) {
   const d = c.devices[0]!;
   // 화면 사진은 브라우저 항목만 있다 — 폰 · 윈도우 PC 항목은 뺀다
   const 깨짐 = c.devices.flatMap((x) => (x.platform === 'desktop' || x.platform === 'mobile' ? [x.platform] : []));
@@ -123,7 +124,7 @@ async function 재료만들기(pool: Pool, 실행: 실행행, 카드실행: numb
     // 화면은 hash 주소다. 항목 상세는 실행 번호가 맞아야 찾아(execution/queries.ts findItem) 한 건 실행이 덮은 항목은 그 한 건 실행 번호로 간다
     결과주소: 공개주소 === '' ? null : `${공개주소}/#/runs/${String(d.item.runId)}/items/${String(d.item.historyId)}`,
     // 최근 흐름 맨 앞은 이번 실행이다 — 섞임은 앞 실행들로만 본다(이번 FAIL 을 넣으면 새로 깨진 회귀가 다 흔들림이 된다)
-    꼬리표: 꼬리표고르기(d.item.failure?.type ?? null, d.recent.slice(1)),
+    꼬리표: 꼬리표고르기(d.item.failure?.type ?? null, d.recent.slice(1), 근거),
     화면: null,
     둘째: 둘재료 !== null && !같은곳에서깨짐(첫재료, 둘재료) ? 둘재료 : null,
     프로시저: 프로시저?.재료 ?? null,
@@ -202,19 +203,28 @@ export async function 실패등록(runId: number, 기다림상한ms = trace기�
   let 넣음 = 0;
   for (let page = 1; ; page++) {
     const 쪽 = await 실패카드(카드실행, page);
+    // 결함 가능성 높음의 근거. 카드의 지난 판정과 같은 비교로 작성 때 기획서와 다름을 본다(도메인/BTS "AI 꼬리표는 규칙으로 붙인다" · 결정 33)
+    const 다름 = await 작성다름들(
+      서비스,
+      쪽.items.map((c) => ({ tcId: c.tcId, runId: 카드실행, env: 실행.env, historyIds: c.devices.map((d) => d.item.historyId) })),
+    );
     for (const c of 쪽.items) {
       if ((그것만 !== null && !그것만.has(c.tcId)) || 건너뛸.has(c.tcId) || 작전미확인인가(c.tcName)) continue;
       const 짝 = (await pool.query<{ issue_key: string; open: boolean; resolution: string | null; released: boolean }>(짝SQL, [서비스, c.tcId, 실행.env])).rows[0];
       // 흔들림 · 화면이 맞음으로 닫힌 테스트는 다음 실패부터 올리지 않는다 — 사람이 판정했고 테스트를 고칠 일만 남았다.
       // 그 케이스를 고친 작성이 병합되면 다시 올린다(도메인/BTS 「판정은 BTS 에서」)
       if (짝 !== undefined && !짝.open && 안올릴사유.has(짝.resolution ?? '') && !짝.released) continue;
-      const 댓글 = 짝 !== undefined && 짝.open;
-      const { 재료, 캡처 } = await 재료만들기(pool, 실행, 카드실행, c, 댓글 ? null : 마감);
+      // 환경 문제로 닫힌 이슈는 다음 Fail 을 신규 이슈로 만들지 않고 그 이슈에 이어 적는다(2026-12-19 사용자 · 결정 32). 닫힌 이슈라 재검증 바퀴에는 안 넘긴다.
+      // 그 케이스를 수정한 작성이 반영되면(풀림) 신규로 등록한다
+      const 이어적기 = 짝 !== undefined && !짝.open && 짝.resolution === 'ENV' && !짝.released;
+      const 댓글 = 짝 !== undefined && (짝.open || 이어적기);
+      const 근거 = { 판정: c.priorJudgment?.kind ?? null, 작성다름: 다름.has(c.tcId), 같은빌드Pass: c.flakyPassRun !== null };
+      const { 재료, 캡처 } = await 재료만들기(pool, 실행, 카드실행, c, 댓글 ? null : 마감, 근거);
       // 줄은 카드가 서는 실행에 단다 — 실패 카드가 그 실행 번호로 bts 칸을 읽는다
       const 공통 = { projectId: Number(실행.project_id), serviceId: 서비스, runId: 카드실행, tcId: c.tcId, env: 실행.env };
       const id =
         댓글
-          ? await 보낼줄넣기({ ...공통, kind: 'COMMENT', issueKey: 짝.issue_key, payload: { body: 또실패댓글(재료, runId) } })
+          ? await 보낼줄넣기({ ...공통, kind: 'COMMENT', issueKey: 짝.issue_key, payload: { body: 또실패댓글(재료, runId, 이어적기) } })
           : // 기다리는 등록이 이미 있으면 null — 첫 실패 실행으로 올린다(bts_outbox 고유 인덱스)
             await 보낼줄넣기({
               ...공통,

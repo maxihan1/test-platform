@@ -41,20 +41,33 @@ const 모바일재료 = {
   콘솔: ['[error] menu is undefined'],
 };
 
+const 근거없음 = { 판정: null, 작성다름: false, 같은빌드Pass: false };
+
 describe('꼬리표', () => {
-  it('앞 실행들에서 통과와 실패가 섞였으면 실패 유형과 상관없이 흔들림 같음이다', () => {
-    expect(꼬리표고르기('mismatch', ['FAIL', 'PASS', 'FAIL'])).toBe('흔들림 같음');
+  it('앞 실행들에 Pass 와 Fail 이 섞였거나 흔들림으로 판정됐거나 같은 빌드에서 Pass 한 적이 있으면 다른 근거보다 먼저 흔들림 같음이다', () => {
+    expect(꼬리표고르기('mismatch', ['FAIL', 'PASS', 'FAIL'], { ...근거없음, 판정: 'BUG', 작성다름: true })).toBe('흔들림 같음');
+    expect(꼬리표고르기('notFound', ['PASS', 'FAIL'], 근거없음)).toBe('흔들림 같음');
+    expect(꼬리표고르기('mismatch', [], { ...근거없음, 판정: 'FLAKY' })).toBe('흔들림 같음');
+    expect(꼬리표고르기('mismatch', [], { ...근거없음, 같은빌드Pass: true, 작성다름: true })).toBe('흔들림 같음');
   });
 
-  it('앞 실행이 다 통과였던 새 회귀는 흔들림이 아니다', () => {
-    expect(꼬리표고르기('mismatch', ['PASS', 'PASS', 'PASS'])).toBe('결함 가능성 높음');
+  it('화면이 맞음 · 테스트 문제로 판정됐으면 작성 때 기획서와 다름이 있어도 테스트 문제 같음이다', () => {
+    expect(꼬리표고르기('mismatch', [], { ...근거없음, 판정: 'SCREEN', 작성다름: true })).toBe('테스트 문제 같음');
+    expect(꼬리표고르기('mismatch', [], { ...근거없음, 판정: 'TEST', 작성다름: true })).toBe('테스트 문제 같음');
   });
 
-  it('기대와 다르면 결함 가능성 높음 · 요소 못 찾음 · 시간 초과 · 환경은 테스트 문제 같음이다', () => {
-    expect(꼬리표고르기('mismatch', ['FAIL', 'FAIL'])).toBe('결함 가능성 높음');
-    expect(꼬리표고르기('notFound', ['FAIL'])).toBe('테스트 문제 같음');
-    expect(꼬리표고르기('timeout', [])).toBe('테스트 문제 같음');
-    expect(꼬리표고르기('environment', ['FAIL', 'NA'])).toBe('테스트 문제 같음');
+  it('결함으로 판정됐으면 실패 유형과 상관없이 결함 가능성 높음이고, 값 Fail 은 작성 때 기획서와 다름일 때만 결함 가능성 높음이다', () => {
+    expect(꼬리표고르기('timeout', [], { ...근거없음, 판정: 'BUG' })).toBe('결함 가능성 높음');
+    expect(꼬리표고르기('mismatch', ['PASS', 'PASS'], { ...근거없음, 작성다름: true })).toBe('결함 가능성 높음');
+    expect(꼬리표고르기('notFound', [], { ...근거없음, 작성다름: true })).toBe('테스트 문제 같음');
+  });
+
+  it('근거가 없으면 값 Fail 도 테스트 문제 같음이다 · 환경 문제 · 중복 판정은 꼬리표를 정하지 않는다', () => {
+    expect(꼬리표고르기('mismatch', ['PASS', 'PASS', 'PASS'], 근거없음)).toBe('테스트 문제 같음');
+    expect(꼬리표고르기('mismatch', ['FAIL'], { ...근거없음, 판정: 'ENV', 작성다름: true })).toBe('결함 가능성 높음');
+    expect(꼬리표고르기('mismatch', ['FAIL'], { ...근거없음, 판정: 'DUPLICATE' })).toBe('테스트 문제 같음');
+    expect(꼬리표고르기('timeout', [], 근거없음)).toBe('테스트 문제 같음');
+    expect(꼬리표고르기('environment', ['FAIL', 'NA'], 근거없음)).toBe('테스트 문제 같음');
   });
 });
 
@@ -209,4 +222,12 @@ it('또 실패 댓글은 실행 번호 · 실패 원인 · 고리를 단다', ()
   expect(또실패댓글(재료(), 813)).toBe(
     'Test Commander 실행 #813 에서 또 실패했습니다 — 대상 서버 qa · 빌드 a1b2c3d-202610311530\n실패 원인: 기대 결과와 다릅니다\n꼬리표: 결함 가능성 높음\nhttps://qahub.example.com/runs/812',
   );
+});
+
+it('환경 문제로 닫힌 이슈에 이어 적는 댓글은 첫 줄 아래에 신규 이슈를 만들지 않은 이유를 적는다', () => {
+  expect(또실패댓글(재료(), 813, true).split('\n').slice(0, 3)).toEqual([
+    'Test Commander 실행 #813 에서 또 실패했습니다 — 대상 서버 qa · 빌드 a1b2c3d-202610311530',
+    '환경 문제로 닫힌 이슈라 신규 이슈를 만들지 않고 이 이슈에 이어 적었습니다',
+    '실패 원인: 기대 결과와 다릅니다',
+  ]);
 });

@@ -165,6 +165,7 @@
   - `XBW` (`bts/inbound.test.ts` · `xbw-admin`)
   - `XBY` · `XBYB` (`bts/outbox.test.ts`)
   - `XBF` · `XBFN` · `XBFA` (`bts/failReport.test.ts`)
+  - `XBH` (`bts/failReport-rules.test.ts` · `xbh` · `xbh-a`)
   - `XBT` (`bts/failReport-trace.test.ts`)
   - `XLG` (`bts/failReport-logcat.test.ts`)
   - `XBC` (`bts/close.test.ts`)

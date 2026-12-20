@@ -4,6 +4,7 @@
 import type { BrowserPlatform, DeviceInfo, ItemStatus } from '@platform/kit';
 
 import type { 실패유형 } from '../reporting/failureType.js';
+import type { 지난판정 } from '../reporting/priorJudgment.js';
 import type { 폰오류줄 } from './failLog.js';
 
 /** BTS IssueTextConstraints.DESCRIPTION_MAX · COMMENT_BODY_MAX. BTS 는 글자로 세지만 여기는 바이트로 센다 — 한글이 3바이트라 늘 안에 든다 */
@@ -15,13 +16,24 @@ export const 첨부상한 = 5;
 
 export type 꼬리표 = '결함 가능성 높음' | '테스트 문제 같음' | '흔들림 같음';
 
+/** 꼬리표를 정하는 근거. 판정 · 같은빌드Pass 는 실패 카드의 priorJudgment · flakyPassRun 이다 */
+export interface 꼬리표근거 {
+  판정: 지난판정['kind'] | null;
+  /** 작성 때 기획서와 다름으로 알린 줄과 이번 Fail 값이 같다 (reporting/priorJudgment.ts 작성다름들) */
+  작성다름: boolean;
+  같은빌드Pass: boolean;
+}
+
 /**
- * AI 를 부르지 않고 규칙으로 고른다(BTS-F3-03 시작 질문 2026-10-31). 앞 실행들에서 통과와 실패가 섞였으면 흔들림이 먼저다 —
- * 같은 테스트가 오락가락하면 확인 문장이 틀렸어도 버그라고 하기 이르다. 앞실행 에 이번 실행을 넣지 않는다
+ * AI 를 부르지 않고 규칙으로 고른다(BTS-F3-03 시작 질문 2026-10-31). 흔들림이 먼저다. 같은 테스트가 오락가락하면 확인 문장이 틀렸어도 결함이라고 하기 이르다.
+ * 값 Fail 은 근거(지난 판정 결함 · 작성 때 기획서와 다름)가 있을 때만 결함 가능성 높음이다. 이전 버전은 값 Fail 을 모두 결함 가능성 높음으로 붙여
+ * Mastodon 240건 중 제품 수정은 12건뿐이었다(이슈 C8 · 결정 33). 환경 문제 · 중복 판정은 꼬리표를 정하지 않는다. 앞실행 에 이번 실행을 넣지 않는다
  */
-export function 꼬리표고르기(유형: 실패유형 | null, 앞실행: ItemStatus[]): 꼬리표 {
-  if (앞실행.includes('PASS') && 앞실행.includes('FAIL')) return '흔들림 같음';
-  return 유형 === 'mismatch' ? '결함 가능성 높음' : '테스트 문제 같음';
+export function 꼬리표고르기(유형: 실패유형 | null, 앞실행: ItemStatus[], 근거: 꼬리표근거): 꼬리표 {
+  if (근거.같은빌드Pass || 근거.판정 === 'FLAKY' || (앞실행.includes('PASS') && 앞실행.includes('FAIL'))) return '흔들림 같음';
+  if (근거.판정 === 'SCREEN' || 근거.판정 === 'TEST') return '테스트 문제 같음';
+  if (근거.판정 === 'BUG') return '결함 가능성 높음';
+  return 유형 === 'mismatch' && 근거.작성다름 ? '결함 가능성 높음' : '테스트 문제 같음';
 }
 
 export interface 실패재료 {
@@ -249,12 +261,13 @@ export function 이슈본문(재료: 실패재료): string {
   return `${글.toString('utf8').replace(/\uFFFD$/, '')}…${고리}`;
 }
 
-/** 열린 이슈에 다는 「또 실패」 댓글 */
-export function 또실패댓글(재료: Pick<실패재료, 'env' | 'build' | '원인' | '결과주소' | '꼬리표' | '화면'>, runId: number): string {
+/** 열린 이슈에 다는 「또 실패」 댓글. 환경 문제로 닫힌 이슈에 이어 적으면(결정 32) 첫 줄 아래에 신규 이슈를 만들지 않은 이유를 적는다 */
+export function 또실패댓글(재료: Pick<실패재료, 'env' | 'build' | '원인' | '결과주소' | '꼬리표' | '화면'>, runId: number, 이어적기 = false): string {
   return [
     `Test Commander 실행 #${String(runId)} 에서 또 실패했습니다 — 대상 서버 ${재료.env}${재료.build === null ? '' : ` · 빌드 ${재료.build}`}${
       재료.화면 === null ? '' : ` · 화면 ${화면글(재료.화면)}`
     }`,
+    ...(이어적기 ? ['환경 문제로 닫힌 이슈라 신규 이슈를 만들지 않고 이 이슈에 이어 적었습니다'] : []),
     ...(재료.원인 === null ? [] : [`실패 원인: ${재료.원인}`]),
     `꼬리표: ${재료.꼬리표}`,
     ...(재료.결과주소 === null ? [] : [재료.결과주소]),
