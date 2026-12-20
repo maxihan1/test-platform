@@ -107,7 +107,7 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     ]);
   });
 
-  it('한번: 묶음 계정으로 다 Fail 한 B 를 같은 부름 안에서 원래 계정으로 1번 더 실행해 가른다. 원래 계정으로도 Fail 이면 보통 Fail 이다', async () => {
+  it('한번: 묶음 계정으로 다 Fail 한 B 를 같은 부름 안에서 원래 계정으로 1번 더 실행해 가른다. 그 뒤 부름은 B 를 처음부터 원래 계정으로 실행하고, 원래 계정으로도 Fail 이면 보통 Fail 이다', async () => {
     const { 트리, 찍은, env, 판들 } = 준비();
     const 부름 = ['한번', 'login', 'tests/mkt/A.spec.ts', 'tests/mkt/B.spec.ts'];
 
@@ -119,8 +119,14 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     writeFileSync(join(트리, '늘Fail'), '');
     찍은.length = 0;
     expect(await 실행(부름, 트리, env)).toBe(1);
-    expect(판들().slice(2)).toEqual(['1 mkt/A.spec.ts,mkt/B.spec.ts qa_user2 once-login-2~계정2', '1 mkt/B.spec.ts qa_user1 once-login-2']);
+    expect(판들().slice(2)).toEqual(['1 mkt/B.spec.ts qa_user1 once-login-2', '1 mkt/A.spec.ts qa_user2 once-login-2~계정2']);
     expect(찍은.join('\n')).toContain('- mkt/B.spec.ts (PC 1/1): 요소 없음: 팔로우 목록');
     expect(찍은.join('\n')).not.toContain('계정 차이');
+
+    rmSync(join(트리, '늘Fail'));
+    찍은.length = 0;
+    expect(await 실행(부름, 트리, env)).toBe(0);
+    expect(판들().slice(4)).toEqual(['1 mkt/B.spec.ts qa_user1 once-login-3', '1 mkt/A.spec.ts qa_user2 once-login-3~계정2']);
+    expect(찍은.join('\n')).toContain('계정 차이 1건');
   });
 });

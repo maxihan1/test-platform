@@ -6,16 +6,17 @@ export const 판계정 = (p: Pick<돌린판, '기록'>): number => Number(/~계�
 
 /**
  * 일반 회원 N 으로 실행해 회차가 다 Fail 한 결과. 그 계정에 원래 계정의 데이터(팔로우 · 알림 · 목록)가 없으면 케이스가 맞아도 회차마다 Fail 한다.
- * 회차 일부만 Fail 하면 가끔만 Fail 하는 케이스라 보통 Fail 로 센다
+ * 회차 일부만 Fail 하면 가끔만 Fail 하는 케이스라 보통 Fail 로 센다. 상태들은 회차마다 한 칸이다(케이스 파일 하나에 테스트는 하나 · authoring-gate3 회차어림)
  */
 export const 계정Fail = (p: 돌린판): boolean => 판계정(p) > 1 && p.상태들.length > 0 && p.상태들.every((s) => s === 'unexpected');
 
-/** 그 파일 · 기기에 계정 Fail 결과가 한 번이라도 있다. 그 뒤 보조 · 마지막은 그 파일을 원래 계정으로만 실행한다 */
+/** 그 파일 · 기기에 계정 Fail 결과가 한 번이라도 있다. 그 뒤 보조 · 마지막 · 한번은 그 파일을 원래 계정으로만 실행한다 */
 export const 계정Fail있음 = (판들: readonly 돌린판[] | undefined): boolean => (판들 ?? []).some(계정Fail);
 
 /**
- * 파일 · 기기마다 마지막 수정 뒤 가장 늦은 계정 Fail 결과와 그 뒤 첫 원래 계정 결과를 비교한다.
- * 원래 계정으로 Pass 면 계정 차이, 원래 계정 결과가 아직 없으면 확인 전이다. 원래 계정으로도 Fail 이면 보통 Fail 이라 빨강 줄에 나온다
+ * 파일 · 기기마다 마지막 수정 뒤 가장 늦은 계정 Fail 결과와 그 뒤 가장 늦은 원래 계정 결과를 비교한다.
+ * 원래 계정으로 Pass 면 계정 차이, 원래 계정 결과가 아직 없으면 확인 전이다. 원래 계정으로도 Fail 이면 보통 Fail 이라 빨강 줄에 나온다.
+ * 가장 늦은 것을 보는 이유는 앞에서 Pass 했어도 지금 원래 계정으로 Fail 하면 빨강 줄과 계정 차이를 같이 찍어 수정할지 헷갈리기 때문이다(code-review)
  */
 export function 계정차이말(대상: Record<string, number>, 찾기: (파일: string, 기기: string) => readonly 돌린판[] | undefined, 기기들: readonly string[]): { 말들: string[]; 확인전: number } {
   const 차이: string[] = [];
@@ -25,7 +26,7 @@ export function 계정차이말(대상: Record<string, number>, 찾기: (파일:
       const 판들 = (찾기(파일, 기기) ?? []).filter((p) => p.시작 >= 수정);
       const 계정판 = 판들.filter(계정Fail).sort((a, b) => b.시작 - a.시작)[0];
       if (계정판 === undefined) continue;
-      const 원래판 = 판들.filter((p) => 판계정(p) === 1 && p.시작 > 계정판.시작 && p.상태들.length > 0).sort((a, b) => a.시작 - b.시작)[0];
+      const 원래판 = 판들.filter((p) => 판계정(p) === 1 && p.시작 > 계정판.시작 && p.상태들.length > 0).sort((a, b) => b.시작 - a.시작)[0];
       const 줄 = `- ${파일} (${기기 === 'mobile' ? '휴대폰' : 'PC'} · 일반 회원 ${판계정(계정판)}): ${계정판.오류 ?? '오류 글 없음'}`;
       if (원래판 === undefined) 전.push(줄);
       else if (원래판.상태들.every((s) => s === 'expected')) 차이.push(줄);
