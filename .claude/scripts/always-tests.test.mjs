@@ -121,6 +121,7 @@ const 면제 = new Map([
   ['scripts/authoring-same-fn.test.ts', '테스트가 만든 임시 트리 안의 도우미 파일(가짜 Playwright 가 읽음)과 가짜 Playwright 가 남긴 runs.txt 만 읽는다 (2026-12-19 PR #1495)'],
   ['scripts/authoring-run3-web-two.test.ts', '가짜 Playwright 가 테스트가 만든 임시 기록 폴더에 남긴 runs.txt 만 읽는다 (2026-12-19 PR #1498)'],
   ['scripts/authoring-held-add.test.ts', '테스트가 만든 임시 트리 · 결과 폴더(케이스 파일 · 목록 문서 · 등록 기록)만 읽는다 (2026-12-19 PR #1500)'],
+  ['scripts/authoring-run3-web-account.test.ts', '가짜 Playwright 가 테스트가 만든 임시 기록 폴더에 남긴 runs.txt 만 읽는다 (2026-12-20 PR #1514)'],
 ]);
 
 function 테스트파일들(폴더) {
