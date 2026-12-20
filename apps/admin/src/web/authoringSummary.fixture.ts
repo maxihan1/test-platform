@@ -16,7 +16,7 @@ export function 요약(덮을것: {
         ? null
         : {
             casesMade: null, casesFixed: null, reqsCovered: null, reqsTotal: null, held: null, stoppedAt: null, tookSec: null, runs: 1,
-            pass: null, fail: null, specDiffers: null, heldFail: null, heldNoAuto: null, heldOut: null, reqsPassed: null, reqsMissing: null,
+            pass: null, fail: null, specDiffers: null, heldFail: null, heldNoAuto: null, heldOut: null, reqsPassed: null, reqsMissing: null, notTested: null,
             ...덮을것.result,
           },
     from: { by: 'PERSON', after: null, decisions: null, assets: [], assetsMore: 0, ...덮을것.from },

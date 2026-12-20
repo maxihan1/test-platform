@@ -42,6 +42,13 @@ describe('승인 카드 · 결과 숫자', () => {
     expect(screen.getByText('승인하면 9건이 케이스 목록에 들어갑니다. 작성 중 마지막 실행으로 예상한 다음 정식 실행 결과는 Pass 4 · Fail 2 · Not tested 1 입니다')).toBeTruthy();
   });
 
+  it('작성 중 마지막 실행에서 Blocked 됐거나 실행하지 않은 케이스는 Fail 과 따로 적고 다음 정식 실행 예상에 넣지 않는다', () => {
+    그리기(카드({ casesMade: 312, held: 0, pass: 230, fail: 2, notTested: 80, specDiffers: 0, heldFail: 0, heldOut: 0, reqsMissing: 0 }));
+    expect(줄글('Fail')).toBe('2건 · 작성 중 마지막 실행에서 Pass 하지 못했습니다');
+    expect(줄글('마지막 실행에서 결과가 없는 케이스')).toBe('80건 · 작성 중 마지막 실행에서 Blocked 됐거나 실행하지 않았습니다. 결과는 정식 실행에서 나옵니다');
+    expect(screen.getByText('승인하면 312건이 케이스 목록에 들어갑니다. 작성 중 마지막 실행으로 예상한 다음 정식 실행 결과는 Pass 230 · Fail 2 · Not tested 0 입니다')).toBeTruthy();
+  });
+
   it('자동으로 확인할 수 없는 케이스는 따로 적고 다음 정식 실행 예상에서 Not tested 로 센다 (MDA 16416)', () => {
     const { container } = 그리기(카드({ casesMade: 172, held: 63, pass: 100, fail: 9, specDiffers: 0, heldFail: 42, heldNoAuto: 7, heldOut: 0, reqsMissing: 0 }));
     expect(container.querySelectorAll('.decide-result-bar i')).toHaveLength(5);

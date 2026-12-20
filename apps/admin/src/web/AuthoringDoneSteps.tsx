@@ -12,7 +12,7 @@ import { 반영단계 } from './AuthoringMergeStep.js';
 import { 남은요구이어작성, 일 } from './authoringTodoParts.js';
 import { use말 } from './i18n.js';
 import type { 판정 } from './role.js';
-import { UI케이스인가 } from './route.js';
+import { UI케이스인가, 결정필요주소 } from './route.js';
 import { RunWindow } from './RunWindow.js';
 
 /** 링크(#…)는 해시 라우터 주소를 덮는다 — 주소는 두고 그 자리로 내려가기만 한다 */
@@ -86,14 +86,15 @@ export function 작성끝단계({ service, 요청, 할수, 차이수, 커버리�
       {차이수 === 0 ? null : (
         <일
           표={다음()}
-          제목={t('기획서와 다른 곳 {수}건 확인', { 수: 차이수 })}
+          제목={t('기획서와 화면의 차이 {수}건 확인', { 수: 차이수 })}
           설명={t('화면에서 본 값으로 만든 케이스라 미확정 표시가 붙었습니다. 테스트 작성 › 결정 필요에서 어느 쪽이 맞는지 정하세요.')}
         >
           <div className="btns">
             <button className="btn ghost" type="button" onClick={내려가기('diffs')}>
-              {t('다른 곳 보기')}
+              {t('차이 보기')}
             </button>
-            <a className="btn ghost" href="#/authoring?todo=1">
+            {/* 애플리케이션 없이 열면 다른 애플리케이션 목록이 보일 수 있다(D21) */}
+            <a className="btn ghost" href={결정필요주소(service)}>
               {t('결정 필요로 가기')}
             </a>
             {표시사본.map((a) => (

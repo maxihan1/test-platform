@@ -82,8 +82,8 @@ export const 결정말: Record<string, string> = {
   '승인 대기': 'Awaiting approval',
   'AI 가 만든 테스트입니다. 승인하면 케이스 목록에 정식 테스트로 들어갑니다': 'Tests the AI wrote. Approve them to add them to the case list',
   '결함 판정': 'Defect triage',
-  '실패한 테스트, 미션 테스트의 설명 안 되는 줄, 기획서와 다른 작성 결과입니다. 화면이 틀렸으면 이슈로 등록하고 기획서가 틀렸으면 PRD 를 수정합니다':
-    'Failed tests, unexplained lines from mission tests and authoring results that differ from the spec. File an issue if the screen is wrong, or update the PRD if the spec is wrong',
+  '실패한 테스트, 미션 테스트의 설명 안 되는 줄, 작성 중 기획서와 다름으로 남은 케이스입니다. 화면이 틀렸으면 이슈를 등록하고, 기획서가 틀렸으면 PRD 를, 케이스가 틀렸으면 테스트를 수정합니다':
+    'Failed tests, unexplained lines from mission tests and cases left as differing from the spec while writing. File an issue if the screen is wrong, update the PRD if the spec is wrong, or fix the test if the case is wrong',
   '요구사항 확인': 'Requirement check',
   'AI 가 확신하지 못한 요구사항입니다. 확정하거나 수정하면 PRD 새 버전으로 저장됩니다': 'Requirements the AI was unsure about. Confirming or editing saves a new PRD version',
   '테스트 업데이트': 'Test update',
@@ -192,6 +192,26 @@ export const 결정말: Record<string, string> = {
   '설명 안 되는 줄': 'Unexplained lines',
   // 작성 결과의 기획서와 다름 (LEFT-F1-79)
   '작성 결과가 기획서와 다릅니다. 어떻게 처리할까요?': 'A test written by authoring differs from the spec. How should we handle it?',
+  // 기획서와 다름 카드 · 승인 카드 막대 (2026-12-20 AHI-F2-08)
+  '따로 답하기': 'Answer separately',
+  '화면 값': 'Screen value',
+  '화면에서 값을 읽지 못했습니다': 'Could not read the value on screen',
+  '화면 글': 'Screen text',
+  'Fail 순간 화면에 있던 글 보기': 'Show the text on screen when it failed',
+  사진: 'Screenshot',
+  '{번호} Fail 순간 화면': '{번호} screen when it failed',
+  '작성 #{번호}에서 찍은 사진입니다': 'Taken in request #{번호}',
+  '같은 질문 {수}건을 묶었습니다. 선택한 답은 {수}건 모두에 적용됩니다': 'Grouped {수} cases asking the same question. Your answer applies to all {수}',
+  '작성 #{번호} 진행 중입니다. 최종 확인에서 Pass 하면 이 카드는 사라집니다': 'Request #{번호} is still running. This card goes away if the case passes the final check',
+  '같은 요구사항을 [요구사항 확인] 탭에서도 묻습니다': 'This requirement is also asked in the [Requirement check] tab',
+  '등록한 이슈는 Issue Bunker 에서 닫습니다': 'Close filed issues in Issue Bunker',
+  'PRD 수정은 PRD 관리 › 버전 기록에서 이전 버전으로 복원합니다': 'Restore PRD edits to an earlier version in PRD › Version history',
+  '테스트 수정은 [남은 Fail 수정]을 누르기 전에는 케이스를 변경하지 않습니다': 'Test fix does not change the case until you press [Fix remaining Fails]',
+  '기획서와 다름 판정 기록은 적용한 뒤 복원할 수 없습니다': 'Spec-difference verdicts cannot be undone once applied',
+  '{번호} 기획서와 다름을 이슈로 등록합니다': 'File {번호} as an issue for differing from the spec',
+  '{번호} 케이스를 [남은 Fail 수정] 대상에 넣습니다': 'Add {번호} to [Fix remaining Fails]',
+  '마지막 실행에서 결과가 없는 케이스': 'Cases with no result in the last run',
+  '작성 중 마지막 실행에서 Blocked 됐거나 실행하지 않았습니다. 결과는 정식 실행에서 나옵니다': 'Blocked or not run in the last run while writing. The formal run gives their result',
   '실행 결과 보기': 'View run result',
   '{번호} 설명 안 되는 줄을 결함으로 기록합니다': 'Record the {번호} unexplained lines as a defect',
   // 반려가 섞인 적용 확인 (WEB-F10-02)

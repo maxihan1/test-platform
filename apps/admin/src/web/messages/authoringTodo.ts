@@ -118,7 +118,7 @@ export const 작성할일말: Record<string, string> = {
   '만든 케이스 보기': 'See the cases',
   'PR 열기': 'Open the PR',
   '화면에서 본 값으로 만든 케이스라 미확정 표시가 붙었습니다. 테스트 작성 › 결정 필요에서 어느 쪽이 맞는지 정하세요.': 'These cases use values seen on screen, so they are marked unconfirmed. Decide which is right in PRD management.',
-  '다른 곳 보기': 'See the differences',
+  '차이 보기': 'See the differences',
   '중복 케이스 {수}건 중 {고른}건 선택': '{고른} of {수} duplicate cases chosen',
   '두 케이스 비교를 눌러 내용을 보고 선택합니다.': 'Press Compare both to see each case, then choose.',
   '반영하지 않을 테스트면 삭제합니다. 올라간 PR 은 삭제한 뒤 GitHub 에서 닫습니다.': 'Delete tests you will not apply. Close the PR on GitHub after deleting.',

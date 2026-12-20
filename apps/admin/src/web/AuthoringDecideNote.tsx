@@ -1,5 +1,5 @@
 // 결정 목록 「결함 판정」 탭의 설명 안 되는 줄 카드 — 게임 시나리오가 남긴 줄을 이슈 등록 · PRD 수정으로 가른다 (도메인/작성 §3.6 「★ 결정 목록」 · 도메인/게임 §3.10 결정 24 의 5)
-// 작성 결과의 기획서와 다름 카드도 같은 손이다. 위 칸만 다르다 (작성-결정.md "작성 결과의 기획서와 다름 판정")
+// 작성 결과의 기획서와 다름 카드는 같은 질문을 묶어 AuthoringDecideDiff.tsx 가 그린다 (작성-결정.md "기획서와 다름 카드")
 // PRD 수정은 요구사항 확인의 [수정]과 같은 손이다 — 칸을 열어 적고 [저장]해야 고른 것이 된다
 
 import { useState } from 'react';
@@ -11,7 +11,7 @@ import type { 고른값 } from './decideView.js';
 import { use말 } from './i18n.js';
 import { 실행결과주소 } from './route.js';
 
-type 설명항목 = Extract<결정항목, { kind: 'NOTE' | 'DIFF' }>;
+type 설명항목 = Extract<결정항목, { kind: 'NOTE' }>;
 
 /** 줄에 남은 값 — 글자는 그대로, 그 밖은 JSON 한 줄. 없으면 빈 글 */
 const 값글 = (v: unknown): string => (v === null || v === undefined ? '' : typeof v === 'string' ? v : JSON.stringify(v));
@@ -24,26 +24,12 @@ export function 설명판정({ x, 고른, on고름, 편집, on편집 }: { x: 설
   const 저장함 = 고른?.pick === 'EDIT' ? (고른.text ?? '') : null;
   return (
     <div className="decide-item">
-      <span className="decide-q">{x.kind === 'NOTE' ? t('미션 테스트에 설명 안 되는 줄이 있습니다. 어떻게 처리할까요?') : t('작성 결과가 기획서와 다릅니다. 어떻게 처리할까요?')}</span>
+      <span className="decide-q">{t('미션 테스트에 설명 안 되는 줄이 있습니다. 어떻게 처리할까요?')}</span>
       <div className="decide-box">
-        <span className="hint">{x.kind === 'NOTE' ? t('미션') : t('테스트')}</span>
-        {x.kind === 'NOTE' ? (
-          <span>
-            <span className="prd-id">{x.tcId}</span> {x.name} · RUN {x.runId} · <a href={실행결과주소(x.runId, { 펼칠: x.tcId })}>{t('실행 결과 보기')}</a>
-          </span>
-        ) : (
-          <span>
-            <span className="prd-id">{x.tcId}</span> {x.name === '' ? null : `${x.name} `}· {t('작성 #{번호}', { 번호: x.requestId })}
-            {x.prUrl === null ? null : (
-              <>
-                {' · '}
-                <a href={x.prUrl} target="_blank" rel="noreferrer">
-                  {t('테스트 검토하기')}
-                </a>
-              </>
-            )}
-          </span>
-        )}
+        <span className="hint">{t('미션')}</span>
+        <span>
+          <span className="prd-id">{x.tcId}</span> {x.name} · RUN {x.runId} · <a href={실행결과주소(x.runId, { 펼칠: x.tcId })}>{t('실행 결과 보기')}</a>
+        </span>
         <span className="hint">{t('기획서')}</span>
         <span>
           {x.reqs.map((r) => (
@@ -52,16 +38,14 @@ export function 설명판정({ x, 고른, on고름, 편집, on편집 }: { x: 설
             </span>
           ))}
         </span>
-        <span className="hint">{x.kind === 'NOTE' ? t('설명 안 되는 줄') : t('확인')}</span>
+        <span className="hint">{t('설명 안 되는 줄')}</span>
         <span>
-          {x.kind === 'NOTE'
-            ? x.notes.map((n, i) => (
-                <span key={i} className="decide-req">
-                  {n.statement}
-                  {값글(n.actual) === '' ? null : ` — ${값글(n.actual)}`}
-                </span>
-              ))
-            : x.statement}
+          {x.notes.map((n, i) => (
+            <span key={i} className="decide-req">
+              {n.statement}
+              {값글(n.actual) === '' ? null : ` — ${값글(n.actual)}`}
+            </span>
+          ))}
         </span>
       </div>
       {x.picks.length === 0 ? null : (

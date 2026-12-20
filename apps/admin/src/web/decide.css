@@ -96,6 +96,38 @@
   border-radius: 6px;
   font-size: 13px;
 }
+/* 기획서와 다름 카드 (2026-12-20 AHI-F2-08). 묶음이면 케이스마다 상자 하나가 차례로 서고 [따로 답하기]는 케이스 줄 끝에 붙는다 */
+.decide-diff {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.decide-apart {
+  margin-left: 8px;
+}
+/* Fail 순간 화면 글은 1,000자까지라 접어 둔다 */
+.decide-seen summary {
+  cursor: pointer;
+  color: var(--ink-muted);
+}
+.decide-seen > span {
+  display: block;
+  padding-top: 4px;
+  overflow-wrap: anywhere;
+}
+.decide-shot {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.decide-shot img {
+  display: block;
+  max-width: min(100%, 240px);
+  max-height: 240px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
 /* 승인 카드의 결과 막대. 판정 색은 판정에만 쓰고, 칸 사이 틈 2px · 모서리 2px 다 (DESIGN.md 원칙 1 · "작은 표시") */
 .decide-result {
   display: grid;
@@ -146,6 +178,9 @@
 }
 .decide-result .diff {
   background: repeating-linear-gradient(135deg, var(--fail) 0 2px, var(--fail-soft) 2px 4px);
+}
+.decide-result .nt {
+  background: var(--na-soft);
 }
 .decide-result .next {
   background: var(--na);
