@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 구간, 선언, 절차, 프로시저글 } from '../apps/admin/src/catalog/procedure-fixture.js';
+import { WEB_SCREEN_FILE } from '../packages/kit/src/runtime/webEvidence.js';
 import { 다름파일, 이어받은다름파일 } from './authoring-app-differs.js';
 import {
   기획서해시,
@@ -248,10 +249,34 @@ function 화면자리(화면: string, 밖 = false, 게임 = false) {
 }
 
 describe('다름화면읽개', () => {
-  it('앱 기록의 Fail 사진 옆 화면 글을 중복 없이 잇고 비밀번호 · 시험 계정 이름을 가린다. 웹 기록은 보지 않는다', () => {
+  it('앱 기록의 Fail 사진 옆 화면 글을 중복 없이 잇고 비밀번호 · 시험 계정 이름을 가린다', () => {
     const { 결과폴더, 트리, 늦은 } = 화면자리('<a text="tester01 님"/><a text="pw-9988"/><a text="tester01 님"/><a text="저장"/>');
     expect(다름화면읽개(결과폴더, 트리, ['pw-9988', 'tester01'])(늦은)).toEqual({ 사진: join('one', '2.png'), screen: '******** 님 · ******** · 저장' });
-    expect(다름화면읽개(결과폴더, 트리, [])({ ...늦은, 머리: 'gate3-web' })).toEqual({});
+  });
+
+  it('웹 기록은 PC · 휴대폰 기록을 모아 Fail 사진 옆 접근성 트리의 글을 읽는다. 사진이 없는 API Fail 은 싣지 않는다', () => {
+    const 자리 = 자리만들기();
+    const 회차 = join(자리.트리, 'artifacts', 'web');
+    mkdirSync(회차, { recursive: true });
+    const 사진 = join(회차, '3.png');
+    writeFileSync(사진, 'png 몸');
+    writeFileSync(join(회차, WEB_SCREEN_FILE), ['- heading "저장 완료" [level=1]', '- textbox "비밀번호": pw-9988'].join('\n'));
+    const 단계 = { status: 'FAIL', screenshotPath: 사진, assertions: [{ statement: '저장 알림이 보인다', status: 'FAIL', expected: '저장됨', actual: '실패' }] };
+    const 첨부 = { name: 'platform-step', body: Buffer.from(JSON.stringify(단계)).toString('base64') };
+    const 시험 = (기기: string, 덧: object) => ({ projectName: 기기, status: 'unexpected', results: [{ duration: 1500, error: { message: 'Error: 검증 실패: 저장 알림이 보인다' }, ...덧 }] });
+    const 묶음 = [
+      { file: 'mdw/MDW-FN-001.spec.ts', specs: [{ tests: [{ projectName: 'desktop', status: 'expected', results: [{ duration: 900 }] }, 시험('mobile', { attachments: [첨부] })] }] },
+      { file: 'mdi/MDI-FN-001.spec.ts', specs: [{ tests: [시험('desktop', {})] }] },
+    ];
+    writeFileSync(join(자리.결과폴더, 'gate3-final-1.json'), JSON.stringify({ config: {}, stats: { startTime: new Date(1000).toISOString() }, suites: 묶음 }));
+    빨강줄적기(자리.결과폴더, 'gate3-web', [
+      { 파일: 'mdw/MDW-FN-001.spec.ts', tcId: null, 수정: 1, 오류: 'Error: 검증 실패: 저장 알림이 보인다', 실행: 2000 },
+      { 파일: 'mdi/MDI-FN-001.spec.ts', tcId: null, 수정: 1, 오류: 'Error: 검증 실패: 저장 알림이 보인다', 실행: 2000 },
+    ]);
+    const 늦은 = 늦은빨강줄들(자리.결과폴더);
+    const 화면 = 다름화면읽개(자리.결과폴더, 자리.트리, ['pw-9988']);
+    expect(화면(늦은.get('MDW-FN-001')!)).toEqual({ 사진: join('web', '3.png'), screen: '저장 완료 · 비밀번호 · ********' });
+    expect(화면(늦은.get('MDI-FN-001')!)).toEqual({});
   });
 
   it('게임 기록은 Fail 사진 옆 오브젝트 목록의 글을 읽는다', () => {

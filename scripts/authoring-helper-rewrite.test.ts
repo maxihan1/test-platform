@@ -72,18 +72,17 @@ describe('도우미 안 3번 Fail', () => {
   });
 
   it('안내는 케이스와 도우미 경로를 한 줄씩 싣는다', () => {
-    expect(도우미다시쓰기말([])).toBeNull();
-    const 말 = 도우미다시쓰기말([{ 파일: 'p.spec.ts', tcId: 'B', 오류: 'c', 도우미 }, { 파일: 'w.spec.ts', tcId: null, 오류: 'd', 도우미: 'tests/mdw/helpers/login.helper.ts' }]);
+    expect(도우미다시쓰기말([], '/r/spec-differs.txt')).toBeNull();
+    const 말 = 도우미다시쓰기말([{ 파일: 'p.spec.ts', tcId: 'B', 오류: 'c', 도우미 }, { 파일: 'w.spec.ts', tcId: null, 오류: 'd', 도우미: 'tests/mdw/helpers/login.helper.ts' }], '/r/spec-differs.txt');
     expect(말).toContain('도우미 안에서 3번 Fail 2건');
     expect(말).toContain(`- p.spec.ts B (${도우미}): c`);
     expect(말).toContain('- w.spec.ts (tests/mdw/helpers/login.helper.ts): d');
-    expect(말).toContain(`${다름정하는말} Fail 인 채`);
+    expect(말).toContain(`${다름정하는말} /r/spec-differs.txt 에 적고 Fail 인 채`);
   });
 
-  it('기획서와 다름으로 정하는 기준은 세 경우다. 앱 · 게임만 표시 파일에 적으라고 한다', () => {
+  it('기획서와 다름으로 정하는 기준은 세 경우다. 웹 · API 도 앱 · 게임처럼 표시 파일에 적으라고 한다', () => {
     expect(다름정하는말).toBe('네 가지 확인에서 기획서와 다름으로 정하면(넷 다 맞음 · 아님 없이 모르겠음 · 근거 둘을 못 댐)');
     const 것들 = [{ 파일: 'p.spec.ts', tcId: 'B', 오류: 'c', 도우미 }];
     expect(도우미다시쓰기말(것들, '/r/spec-differs.txt')).toContain(`${다름정하는말} /r/spec-differs.txt 에 적고 Fail 인 채`);
-    expect(도우미다시쓰기말(것들)).not.toContain('spec-differs');
   });
 });

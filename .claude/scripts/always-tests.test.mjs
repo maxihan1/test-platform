@@ -105,6 +105,7 @@ const 면제 = new Map([
   ['scripts/authoring-run3-phone-base.test.ts', '가짜 Playwright 가 임시 폴더에 쓴 설치 링크 기록만 읽는다 (2026-12-05 PR #1267 이 더함 · PR #1268 에서 면제)'],
   ['scripts/authoring-game-hold.test.ts', '테스트가 만든 임시 폴더에 쓴 주 디바이스 기다림 기록 · 나누기 사건 파일만 읽는다 (2026-12-08 PR #1340)'],
   ['scripts/authoring-app-differs.test.ts', '테스트가 만든 임시 폴더에 실행 명령이 쓴 기획서와 다름 표시 파일만 읽는다 (2026-12-09 PR #1363)'],
+  ['scripts/authoring-app-differs-reread.test.ts', '테스트가 만든 임시 폴더의 기획서와 다름 표시 파일만 읽는다. 첫 읽기 뒤에 줄을 덧붙여 쓰기 직전 다시 읽는지 본다 (2026-12-20 PR #1512)'],
   ['scripts/authoring-app-judge.test.ts', '테스트가 만든 임시 자료 폴더에 판정 명령이 고쳐 쓴 비교 표만 읽는다 (2026-12-09 PR #1370)'],
   ['apps/admin/src/compat/run21266.test.ts', '같은 폴더의 운영 실행 21266 자료 사본(run21266.fixture.json)만 읽는다. 바뀌는 저장소 파일이 아니다 (2026-12-10 PR #1374 에서 면제 누락을 채움)'],
   ['scripts/authoring-funqa-real.test.ts', '테스트가 만든 임시 폴더에 쓴 따라갈 입력 파일만 읽는다 (2026-12-10 PR #1374 에서 면제 누락을 채움)'],

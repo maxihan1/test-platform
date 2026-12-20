@@ -434,9 +434,7 @@ describe('폰실행 — 기획서와 다름 표시', () => {
 });
 
 describe('남은Fail안내는 기획서와 다름으로 정하는 세 경우를 다 적는다', () => {
-  it('아님이 있어도 근거 둘을 못 대면 held 가 아니라 기획서와 다름이다. 표시 파일을 받은 앱 · 게임만 그 파일에 적으라고 한다', () => {
+  it('아님이 있어도 근거 둘을 못 대면 held 가 아니라 기획서와 다름이다. 모든 종류가 그 표시 파일에 적는다', () => {
     expect(남은Fail안내('/r/spec-differs.txt')).toContain(`${다름정하는말} /r/spec-differs.txt 에 적고 Fail 인 채`);
-    expect(남은Fail안내()).toContain(`${다름정하는말} Fail 인 채`);
-    expect(남은Fail안내()).not.toContain('spec-differs');
   });
 });

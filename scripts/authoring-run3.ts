@@ -19,7 +19,9 @@ import { 자리기다리기, 자리놓기, 트리지문 } from './authoring-slot
 import { 남은예산줄, 자리실행표시 } from './authoring-test-fix-budget.js';
 import { 웹기록머리, 웹제외, 웹제외말, 웹호출기록, 이번웹줄들 } from './authoring-run3-web-fail.js';
 import { 도우미다시쓰기말 } from './authoring-helper-rewrite.js';
-import { 다름읽기 } from './authoring-app-differs.js';
+import { 다름읽기, 다름파일 } from './authoring-app-differs.js';
+import { 웹자료환경 } from './authoring-check-web-prep.js';
+import { API자료환경 } from './authoring-check-api-prep.js';
 import { 남은Fail안내, 빨강줄읽기, 준비붙이기, 준비실패말 } from './authoring-proc-rerun.js';
 import { 웹API밑줄, 지금까지Fail말 } from './authoring-fail-why.js';
 import { 갈래들 } from './authoring-run3-phone-base.js';
@@ -454,7 +456,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   const 다시본 = new Set(차례들.filter((c) => 모드 === '마지막' && !한번만 && !c.느림).flatMap((c) => c.파일들));
   // 전제 칸 확인이 Fail 한 줄은 전제 확인 Fail 로 표시한다(앱 · 게임과 같다)
   const 이번줄들 = 준비붙이기(이번웹줄들(이번파일, 뒤.찾기, 기기들, 돈기록, 대상, 시작, 다시본), (f, t) => 전제칸들(케이스들.find((c) => c.경로 === f)?.글 ?? '', t));
-  const 반복 = 웹호출기록(결과폴더, 이번줄들, 시작, 차수 === null ? null : 차수표시(차수읽기(결과폴더, 웹기록머리), false));
+  // 기획서와 다름 표시를 앱 · 게임처럼 거르고 또 Fail 을 적는다. 웹 · API 는 표시가 실행할 파일을 정하지 않아 호출을 마친 뒤 한다 (작성-앱-배우기.md "네 가지 확인")
+  const { 반복, 다름말들 } = 웹호출기록(결과폴더, 트리, env[웹자료환경] || env[API자료환경] || undefined, 이번줄들, 시작, 차수 === null ? null : 차수표시(차수읽기(결과폴더, 웹기록머리), false));
   const { 대상: 뒤대상, 멈춘: 멈춘뒤, 다시쓸 } = 웹제외(결과폴더, 대상, 케이스들);
   const 남은들 = 기기들.map((기기) => 차수거르기(할일고르기(뒤대상, (파일) => 뒤.찾기(파일, 기기), 모드, 한번만, 목표(지금번))));
   const 남은수 = new Set(남은들.flat()).size;
@@ -468,6 +471,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   if (반복 !== null) console.log(`[돌려 보기] ${반복}`);
   const 준비말 = 준비실패말(이번줄들, 시작);
   if (준비말 !== null) console.log(`[돌려 보기] ${준비말}`);
+  for (const 다름말 of 다름말들) console.log(`[돌려 보기] ${다름말}`);
   // 돌렸는데 한 건도 끝나지 않았으면 같은 명령을 다시 불러도 같다 — 케이스 문법 오류 · 브라우저 없음 같은 것이다
   if (이번파일.size > 0 && !진척) {
     console.log(`돌렸지만 끝난 케이스가 없다 — 로그를 본다: ${차례들.flatMap((c) => c.로그).join(' · ')}`);
@@ -481,8 +485,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   if (기록말 !== null) console.log(기록말);
   // 도우미 다시 쓰기 안내 케이스는 제외 안내에 싣지 않는다. 두 안내가 서로 다른 일을 시킨다
   const 제외만 = 멈춘뒤.filter((m) => !다시쓸.some((d) => d.파일 === m.파일));
-  if (제외만.length > 0) console.log(웹제외말(제외만, 모드));
-  const 다시쓸말 = 도우미다시쓰기말(다시쓸);
+  if (제외만.length > 0) console.log(웹제외말(제외만, 모드, 다름파일(결과폴더)));
+  const 다시쓸말 = 도우미다시쓰기말(다시쓸, 다름파일(결과폴더));
   if (다시쓸말 !== null) console.log(다시쓸말);
   // 2차부터 — 앞 차수 Pass 가 이번에 Fail 이면 그 사이 수정(공용 부품 등)을 복원하게 한다. 그 사이 케이스나 쓰는 파일이 변경된 것만이다(웹 2차는 변경 없는 1차 Pass 도 실행한다)
   const 지금차수 = 차수 === null ? undefined : 차수읽기(결과폴더, 웹기록머리).at(-1);
@@ -507,8 +511,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   // 3차 뒤에 수정해 실행하지 않은 파일 — 기록이 수정보다 앞이라 빨강으로 안 잡혀 Pass 처럼 보이므로 따로 알리고 Fail 로 끝낸다
   const 안돌림 = 마감 ? [...new Set([...처음할일.values()].flat())] : [];
   if (안돌림.length > 0) console.log(`[돌려 보기] 3차 뒤에 수정한 파일 ${안돌림.length}개는 실행하지 않는다. 3차 뒤에는 보류 등록 명령으로 held 만 단다 — 이 수정은 실행해 확인하지 못했다: ${안돌림.slice(0, 10).join(' · ')}${안돌림.length > 10 ? ` · 외 ${안돌림.length - 10}개` : ''}`);
-  // 웹 · API 는 아직 표시 파일을 쓰지 않아 경로를 넘기지 않는다(작성-결정.md "작성 결과의 기획서와 다름 판정")
-  if (마감 && (빨강.length > 0 || 멈춘뒤.length > 0 || 안돌림.length > 0)) console.log(`실행을 마쳤다(${차수.번}/${차수상한}차). 남은 Fail 은 더 수정하지 않는다. ${남은Fail안내()}`);
+  if (마감 && (빨강.length > 0 || 멈춘뒤.length > 0 || 안돌림.length > 0)) console.log(`실행을 마쳤다(${차수.번}/${차수상한}차). 남은 Fail 은 더 수정하지 않는다. ${남은Fail안내(다름파일(결과폴더))}`);
   // 제외한 파일은 그 뒤 수정해도 다시 안 돌아 고친 뒤 기록이 없을 수 있다 — 빨강으로 센다
   return 빨강.length > 0 || 멈춘뒤.length > 0 || 안돌림.length > 0 ? 1 : 0;
 }

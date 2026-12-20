@@ -1,4 +1,4 @@
-// 앱 · 게임이 기획서와 달라 Fail 인 케이스를 디바이스 돌려 보기 도중에 다시 안 돌리는 표시 — 작성 AI 가 결과 폴더 spec-differs.txt 에 tcId 한 줄씩 적는다.
+// 기획서와 달라 Fail 인 케이스의 표시 — 작성 AI 가 결과 폴더 spec-differs.txt 에 tcId 한 줄씩 적는다. 앱 · 게임은 디바이스 돌려 보기 도중에 다시 안 돌리고, 웹 · API 는 [결함 판정]에 싣기만 한다(2026-12-20 AHI-F2-08).
 // 앱은 기획서 비교 표(app-compare.json)에서 다름인 요구사항만 커버하는 케이스를 실행 명령이 spec-differs-compare.txt 에 같이 적는다(2026-12-09 사용자)
 // 값 다름은 케이스를 고칠 일이 없는데 같은 Fail 3회차 규칙에 걸릴 때까지 매번 다시 돌았다(MTA 지난 작성 49건). 표시한 케이스는 다시 실행하지 않는다.
 // 그 프로시저의 최종 확인이 남았으면 같이 한 번 돌지만 그 확인 문장 Fail 은 Fail 누적에 안 센다 (2026-12-07 사용자 · ARL D1 · D6)
@@ -135,6 +135,8 @@ export function 배운값만번호들(자료: string | undefined): Set<string> {
 export type 기준줄 = Pick<빨강줄, '오류' | '이유'> & { 머리?: string };
 
 const 기록갈래: Record<string, keyof typeof 못읽은이유들> = { 'gate3-app': '앱', 'gate3-game': '게임' };
+// 값 꼬리(값꼬리)의 화면 값이 빈 값(빈값인가 · 앱 이유 "값을 못 읽음")인 Fail 줄
+const 빈화면꼬리 = / · 화면 (?:null|undefined|"\s*"|\[\])\)$/;
 
 /**
  * 기획서와 다름 표시가 기준 밖인 이유. 기준 안이면 null. 기준은 정본 6-gates.md "Fail 을 가르는 순서" 3 — 가장 늦은 판정이 확인 문장 Fail(`검증 실패:` · 게임 미션은 앞에 `Error: `)이고 출처가 기획서 항목인 줄이다.
@@ -154,7 +156,7 @@ export function 다름기준밖이유(줄: 기준줄 | undefined, 출처들: rea
 }
 
 /**
- * AI 가 적은 기획서와 다름 표시 가운데 기준 밖 줄을 표시 파일에서 빼고 `<tcId> — <이유>` 를 돌려준다. 디바이스 실행 명령이 부를 때마다 먼저 한 번 부른다.
+ * AI 가 적은 기획서와 다름 표시 가운데 기준 밖 줄을 표시 파일에서 빼고 `<tcId> — <이유>` 를 돌려준다. 앱 · 게임은 디바이스 실행 명령이 부를 때마다 먼저 한 번, 웹 · API 는 실행 명령이 호출을 마친 뒤 부른다(authoring-run3-web-fail 웹다름말).
  * 뺀 케이스는 다시 실행되고 Fail 로 센다. 그대로 두면 [결함 판정]에 "기획서와 다름" 으로 올라가 [화면이 맞음]이 엉뚱한 PRD 수정 요청을 만든다(MDA #16272 28건 중 5건 · 2026-12-09 사용자).
  * 앞 작성에서 이어받은 표시도 같은 기준으로 거른다 — 최종 확인에서 다시 실행해 Pass 하면 빠진다
  */
@@ -162,19 +164,18 @@ export function 다름표시거르기(결과폴더: string, 트리: string, 기�
   const 늦은 = new Map(빨강줄읽기(결과폴더, 기록머리).map((x) => [x.tcId ?? x.파일.split('/').pop()!.replace(/\.spec\.ts$/, ''), { ...x, 머리: 기록머리 }] as const));
   const 출처들 = 출처읽개(트리);
   const 배운값만 = 배운값만번호들(자료);
+  const 첫단어 = (줄: string) => 줄.trim().split(/\s+/)[0] ?? '';
   return [다름파일(결과폴더), 이어받은다름파일(결과폴더)].flatMap((파일) => {
     if (!existsSync(파일)) return [];
-    const 남길: string[] = [];
-    const 뺀: string[] = [];
+    const 뺀 = new Map<string, string>();
     for (const 줄 of readFileSync(파일, 'utf8').split('\n')) {
-      const tcId = 줄.trim().split(/\s+/)[0] ?? '';
-      if (tcId === '') continue;
-      const 이유 = 다름기준밖이유(늦은.get(tcId), 출처들(tcId), 배운값만);
-      if (이유 === null) 남길.push(줄);
-      else 뺀.push(`${tcId} — ${이유}`);
+      const tcId = 첫단어(줄);
+      const 이유 = tcId === '' || 뺀.has(tcId) ? null : 다름기준밖이유(늦은.get(tcId), 출처들(tcId), 배운값만);
+      if (이유 !== null) 뺀.set(tcId, 이유);
     }
-    if (뺀.length > 0) writeFileSync(파일, 남길.map((l) => `${l}\n`).join(''));
-    return 뺀;
+    // 판단하는 사이에 AI 나 같은 때 끝난 다른 보조의 실행 명령이 적은 줄을 잃지 않게, 쓰기 직전에 다시 읽어 뺄 케이스만 뺀다(code-review)
+    if (뺀.size > 0) writeFileSync(파일, readFileSync(파일, 'utf8').split('\n').filter((l) => 첫단어(l) !== '' && !뺀.has(첫단어(l))).map((l) => `${l}\n`).join(''));
+    return [...뺀].map(([tcId, 이유]) => `${tcId} — ${이유}`);
   });
 }
 
@@ -183,7 +184,9 @@ export function 다름표시거르기(결과폴더: string, 트리: string, 기�
  * AI 가 테스트 문제로 보고 수정했는데 또 Fail 한 것이라 더 수정하지 않고 사용자에게 묻는다(2026-12-18 사용자 답 ②). 기준 밖(다름기준밖이유) · 전제 확인 Fail 은 적지 않는다.
  * 이미 기획서와 다름으로 표시한 케이스(AI · 비교 표 · 이어받은 표시)도 적지 않는다. AI 가 수정하지 않은 케이스라 같은 프로시저의 다른 케이스를 수정해 다시 실행돼도 묻는 대상이 아니다. 한 번 적은 케이스는 그 뒤 표시를 더해도 남긴다
  * 수정 시각은 파일 단위라 같은 파일의 다른 케이스만 수정해도 수정으로 본다. 수정은 차수가 완료된 뒤 모아서 하니 그 차수의 Fail 은 그때 다 본 것으로 둔다(작성-앱-배우기.md "네 가지 확인").
- * 그 뒤 AI 가 삭제했거나 번호를 변경한 케이스는 적지 않는다(케이스남았나개). 이 파일은 실행할 때마다 다시 써서 AI 가 줄을 삭제할 수 없다
+ * 그 뒤 AI 가 삭제했거나 번호를 변경한 케이스는 적지 않는다(케이스남았나개). 이 파일은 실행할 때마다 다시 써서 AI 가 줄을 삭제할 수 없다.
+ * 웹 · API 기록은 Fail 이유가 없어 다름기준밖이유가 화면 값을 못 읽은 Fail 을 모른다. 가장 늦은 Fail 의 값 꼬리에서 화면 값이 비었으면 적지 않는다.
+ * AI 가 적는 표시는 케이스 리뷰 에이전트가 네 가지 확인 ② 로 보지만 이 표시는 아무도 보지 않아, 요소 주소가 틀린 Fail 이 [결함 판정]에 실린다(code-review)
  */
 export function 또Fail적기(결과폴더: string, 트리: string, 기록머리: string, 자료: string | undefined): string[] {
   const 앞 = 또Fail읽기(결과폴더);
@@ -197,9 +200,10 @@ export function 또Fail적기(결과폴더: string, 트리: string, 기록머리
   const 배운값만 = 배운값만번호들(자료);
   const 남았나 = 케이스남았나개(트리);
   const 문장 = (오류: string) => 값꼬리떼기(오류.split('\n')[0]!);
+  const 못읽음 = (오류: string) => 기록갈래[기록머리] === undefined && 빈화면꼬리.test(오류.split('\n')[0]!);
   const 적을 = [...케이스마다].flatMap(([t, 줄들]): [string, string][] => {
     const 늦은 = 줄들.at(-1)!;
-    if (늦은.오류 === null || 늦은.준비 !== undefined || (이미표시.has(t) && !앞.has(t)) || 다름기준밖이유({ ...늦은, 머리: 기록머리 }, 출처들(t), 배운값만) !== null) return [];
+    if (늦은.오류 === null || 늦은.준비 !== undefined || 못읽음(늦은.오류) || (이미표시.has(t) && !앞.has(t)) || 다름기준밖이유({ ...늦은, 머리: 기록머리 }, 출처들(t), 배운값만) !== null) return [];
     const 늦은문장 = 문장(늦은.오류)!;
     const 앞Fail들 = 줄들.slice(줄들.map((x) => x.오류).lastIndexOf(null) + 1, -1);
     return 앞Fail들.some((x) => x.오류 !== null && x.준비 === undefined && x.수정 !== 늦은.수정 && 문장(x.오류) === 늦은문장) && 남았나(늦은.파일, t) ? [[t, 늦은문장]] : [];
