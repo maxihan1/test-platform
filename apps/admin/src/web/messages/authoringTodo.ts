@@ -145,7 +145,8 @@ export const 작성할일말: Record<string, string> = {
   // 입력이 필요한 케이스 묶음 (2026-12-19 · 도메인/작성-케이스.md "화면은 할 일에 따라 묶는다")
   'AI 가 남긴 사유로 할 일을 나눴습니다. 넣은 값은 테스트의 기본값이 되고, 실행할 때 변경할 수 있습니다.': 'Grouped by what to do, from the reasons the AI left. Values you enter become the test defaults and can be changed when running.',
   '결함으로 보이는 케이스': 'Looks like a defect',
-  'AI 가 기획서와 다르게 동작한다고 본 케이스입니다. 사유에 적힌 동작이 결함인지 확인합니다.': 'The AI saw behavior that differs from the spec. Check whether the behavior in the reason is a defect.',
+  'AI 가 기획서와 다르게 동작한다고 본 케이스입니다. [다음에 작성]을 누르면 반영 뒤 [남은 요구사항으로 이어 작성]이 다시 작성하고 결함인지는 [결함 판정]에서 정합니다.':
+    'The AI saw behavior that differs from the spec. Press Write later; Follow up on remaining requirements writes them again after the merge, and you decide whether it is a defect in Defect triage.',
   '기대 결과를 정할 케이스': 'Expected result to decide',
   '기획서에 판정 기준이 없거나 자료끼리 기준이 달라 AI 가 정하지 못한 케이스입니다. 입력할 칸이 있으면 기대 결과를 넣습니다.': 'The spec gives no pass criterion, or the files disagree, so the AI could not decide. Enter the expected result where there is a field.',
   '준비가 필요한 케이스': 'Needs setup',
