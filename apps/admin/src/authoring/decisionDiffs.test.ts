@@ -286,7 +286,7 @@ describe.skipIf(연결 === undefined)('결정 목록 · 작성 결과의 기획�
   it('Issue Bunker 를 이었으면 실행 번호 없이 이슈를 보낼 줄에 넣고, 같은 케이스에 열린 이슈가 있으면 댓글을 단다', async () => {
     await q(
       `INSERT INTO bts_link (project_id, base_url, bts_project, bot_username, webhook_secret, status_map, resolution_map, updated_by)
-       VALUES ($1, 'https://bts.xnd.test', 'XNDB', 'qahub-xnd', 's', '{}', '{}', 'xnd')`,
+       VALUES ($1, 'https://bts.xnd.test', 'XNDB', 'qahub-xnd', 's', '{}', '{"ENV": "환경 문제"}', 'xnd')`,
       [프로젝트],
     );
     const id = await 작성넣기({ result: 결과 });
@@ -301,12 +301,13 @@ describe.skipIf(연결 === undefined)('결정 목록 · 작성 결과의 기획�
     expect(줄[0]!.payload.description).toContain(`테스트 작성 #${String(id)}`);
     expect(줄[0]!.payload.description).toContain('- XND-REQ-001 닉네임은 20자까지 입력된다');
     expect(줄[0]!.payload.description).not.toContain(비밀번호);
+    expect(줄[0]!.payload.description.endsWith('\n\n### 닫을 때\n- 환경 문제: 다음 Fail 은 신규 이슈를 만들지 않고 이 이슈에 댓글로 이어 적습니다')).toBe(true);
 
     await q(`INSERT INTO bts_issue_case (project_id, issue_key, service_id, tc_id, env) VALUES ($1, 'XNDB-1', $2, $3, 'qa')`, [프로젝트, 서비스, 케이스]);
     const 둘째 = await 작성넣기({ result: 결과 });
     expect((await 진행({ prdVersion: 1, picks: [{ key: `diff:${String(둘째)}:${케이스}`, pick: 'BUG' }] })).statusCode).toBe(201);
-    expect((await q<{ kind: string; issue_key: string | null }>(`SELECT kind, issue_key FROM bts_outbox WHERE service_id = $1 AND kind = 'COMMENT'`, [서비스])).rows).toEqual([
-      { kind: 'COMMENT', issue_key: 'XNDB-1' },
+    expect((await q<{ kind: string; issue_key: string | null; 닫기: boolean }>(`SELECT kind, issue_key, payload->>'body' LIKE '%닫을 때%' AS 닫기 FROM bts_outbox WHERE service_id = $1 AND kind = 'COMMENT'`, [서비스])).rows).toEqual([
+      { kind: 'COMMENT', issue_key: 'XNDB-1', 닫기: false },
     ]);
   });
 

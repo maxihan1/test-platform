@@ -1576,8 +1576,9 @@ export const api = {
 
   /** 끝난 실행의 확정 실패를 케이스 카드로 쪽 단위로 준다. 디바이스 거르기는 서버가 한다 (SPEC §7) */
   /** 자동수정만 이면 「수정 후 통과」 카드만 — autoFixCount 는 그 조건을 뺀 셈이다 (도메인/BTS §7) */
+  /** btsReviewUrl 은 Issue Bunker 에서 판정할 이슈 목록 주소다. 잇지 않았거나 "QA 검토" 짝이 비면 없다 (도메인/리포팅 §7) */
   failures: (runId: number, page: number, platform?: Platform, 자동수정만 = false, tc?: string) =>
-    call<Paged<FailureCase> & { autoFixCount?: number }>(
+    call<Paged<FailureCase> & { autoFixCount?: number; btsReviewUrl?: string }>(
       `/runs/${runId}/failures?page=${page}${platform === undefined ? '' : `&platform=${platform}`}${자동수정만 ? '&autoFix=1' : ''}${tc === undefined ? '' : `&tc=${encodeURIComponent(tc)}`}`,
     ),
   /** 그만둔 BTS 등록을 처음부터 다시 보낸다 (도메인/BTS §7) */

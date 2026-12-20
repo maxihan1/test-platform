@@ -167,6 +167,40 @@ export async function 지난판정들(서비스: number, 대상들: readonly 판
 }
 
 /**
+ * 작성 때 기획서와 다름으로 알린 줄과 이번 Fail 값이 같은 케이스. 실패 등록이 붙이는 결함 가능성 높음의 근거다(도메인/BTS "AI 꼬리표는 규칙으로 붙인다" · 결정 33).
+ * 지난판정들의 작성 판정(③)과 같은 비교다. 삭제한 작성 요청과 사람이 [화면이 맞음] · [테스트 수정]으로 답한 줄은 뺀다
+ */
+export async function 작성다름들(서비스: number, 대상들: readonly 판정대상[]): Promise<Set<string>> {
+  const 결과 = new Set<string>();
+  if (대상들.length === 0) return 결과;
+  const pool = await db();
+  const [이번, 작성, 비밀] = await Promise.all([
+    pool.query<{ h: string; 확인: 확인 | null }>(`SELECT h, ${첫확인('h')} AS 확인 FROM unnest($1::bigint[]) h`, [대상들.flatMap((d) => d.historyIds)]),
+    // ponytail: 기획서와 다름을 남긴 작성 요청을 애플리케이션마다 다 읽는다(운영 2026-12-20 1건). 늘어 느려지면 tcId 로 좁힌다
+    pool.query<{ 끝: unknown; 진행: unknown; 답한: string[] }>(
+      `SELECT q.result->'specDiffers' AS 끝, q.progress->'specDiffers' AS 진행,
+              ARRAY(SELECT d.tc_id FROM authoring_case_diff d WHERE d.request_id = q.id AND d.verdict IN ('RULE', 'TEST')) AS 답한
+         FROM authoring_request q
+        WHERE q.service_id = $1 AND q.discarded_at IS NULL AND (q.result->'specDiffers' IS NOT NULL OR q.progress->'specDiffers' IS NOT NULL)`,
+      [서비스],
+    ),
+    테스트비밀번호들(서비스).then(긴것부터),
+  ]);
+  const 줄들 = 작성.rows.flatMap((r) =>
+    [...행다름({ specDiffers: r.끝 }), ...진행다름({ specDiffers: r.진행 })]
+      .filter((x) => !r.답한.includes(x.tcId))
+      .map((x) => ({ tcId: x.tcId, 글: x.statement.replace(/^Error: /, '') })),
+  );
+  const 이번값 = new Map(이번.rows.map((r) => [Number(r.h), r.확인]));
+  for (const d of 대상들) {
+    // 확인 없이 Fail 한 디바이스가 하나라도 있으면 같은 Fail 인지 알 수 없다(지난판정들과 같다)
+    const 값들 = d.historyIds.map((h) => 이번값.get(h) ?? null);
+    if (값들.length > 0 && 줄들.some((x) => x.tcId === d.tcId && 값들.every((v) => v !== null && 작성줄들(v, 비밀).includes(x.글)))) 결과.add(d.tcId);
+  }
+  return 결과;
+}
+
+/**
  * 게임만. 같은 대상 서버 · 빌드 번호의 다른 케이스 실행에서 그 케이스가 카드의 Fail 디바이스와 같은 플랫폼으로 Pass 한 가장 늦은 실행이다.
  * 제품이 같으니 테스트를 먼저 볼 Fail 이다. 자동 수정이 케이스 파일을 수정해 다시 실행한 것은 테스트가 달라 넣지 않는다
  */

@@ -127,6 +127,7 @@ export function 실패본문({
   권한,
   on남김,
   머리이유,
+  판정목록,
 }: {
   c: FailureCase;
   runId: number;
@@ -136,6 +137,8 @@ export function 실패본문({
   권한: 판정;
   on남김: () => void;
   머리이유: 항목실패 | null | undefined;
+  /** Issue Bunker 에서 판정할 이슈 목록 주소 — 실행 결과 표의 펼친 Fail 줄만 넘긴다 (도메인/BTS §8.15) */
+  판정목록?: string;
 }) {
   const 깨진 = new Set(c.devices.map((d) => d.platform));
   // 디바이스를 거른 동안에는 그 디바이스만 낸다. 깨진 디바이스는 서버가 카드에 안 실었어도 접힌 줄에 넣지 않는다 —
@@ -160,7 +163,7 @@ export function 실패본문({
         <통과줄 key={칸[0]!.platform} 칸={칸} runId={runId} />
       ))}
 
-      <RunFailJudge c={c} runId={runId} 권한={권한} on남김={on남김} />
+      <RunFailJudge c={c} runId={runId} 권한={권한} on남김={on남김} 판정목록={판정목록} />
       <RunFailBts c={c} runId={runId} env={env} 권한={권한} />
     </div>
   );

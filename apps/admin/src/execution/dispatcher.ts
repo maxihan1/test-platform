@@ -8,6 +8,7 @@ import { 실행문서견주기 } from '../apidoc/runCompare.js';
 import { 배포실행뒤 } from '../bts/deployFlow.js';
 import { 실패등록 } from '../bts/failReport.js';
 import { 게임자동수정실행뒤 } from '../bts/gameFix.js';
+import { Pass알림넣기 } from '../bts/passNotice.js';
 import { 테스트수정실행뒤 } from '../bts/testFixRerun.js';
 import { QA리포트를맡긴다 } from '../reporting/qaReport.js';
 import { 안정화집계를맡긴다 } from '../stability/aggregate.js';
@@ -223,5 +224,12 @@ export async function dispatch(runId: number, items: PendingItem[]): Promise<voi
     await 실패등록(runId);
   } catch (err) {
     console.error(`[execution] 실행 ${runId}의 실패를 Issue Bunker 보낼 줄에 넣지 못했다: ${err instanceof Error ? err.message : String(err)}`);
+  }
+
+  // 열린 이슈의 케이스가 모두 Pass 했으면 그 이슈에 한 번 알린다. 닫을지는 사람이 정한다 (도메인/BTS "Pass 알림")
+  try {
+    await Pass알림넣기(runId);
+  } catch (err) {
+    console.error(`[execution] 실행 ${runId}의 Pass 알림을 Issue Bunker 보낼 줄에 넣지 못했다: ${err instanceof Error ? err.message : String(err)}`);
   }
 }

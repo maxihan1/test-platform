@@ -28,9 +28,10 @@ const 닫힌사유: Record<string, string> = {
 
 /**
  * 올린 이슈는 「확인 중」 · 닫혔으면 사유. 보내는 중 · 등록 실패는 RunFailBts 가 그린다.
- * null(보일 등록이 없음 — 판정으로 안 올림 · 연결 전 실행 · 아직 안 넣음)은 까닭을 하나로 못 집어 아무것도 안 그린다
+ * null(보일 등록이 없음 — 판정으로 안 올림 · 연결 전 실행 · 아직 안 넣음)은 까닭을 하나로 못 집어 아무것도 안 그린다.
+ * 열린 이슈 옆에는 판정할 이슈 목록 고리를 둔다. 그 목록에서 여러 건을 선택해 한 번에 닫을 수 있는데 쓰인 적이 없었다 (도메인/BTS §8.15)
  */
-function BTS판정({ 칸 }: { 칸: FailureBts | null }) {
+function BTS판정({ 칸, 판정목록 }: { 칸: FailureBts | null; 판정목록?: string }) {
   const t = use말();
   if (칸 === null || 칸.state !== 'SENT' || 칸.issueKey === null) return null;
   const 키 = 칸.issueKey;
@@ -44,6 +45,11 @@ function BTS판정({ 칸 }: { 칸: FailureBts | null }) {
             : t('{bts} {키} · {사유}', { bts: BTS이름, 키, 사유: 닫힌사유[칸.resolution] === undefined ? 칸.resolution : t(닫힌사유[칸.resolution]) })}
         </a>
       </p>
+      {칸.resolution !== null || 판정목록 === undefined ? null : (
+        <a className="btn ghost small" href={판정목록} target="_blank" rel="noreferrer" title={t('{bts} 목록에서 여러 건을 선택해 한 번에 닫을 수 있습니다', { bts: BTS이름 })}>
+          {t('판정할 이슈 모아 보기')}
+        </a>
+      )}
     </div>
   );
 }
@@ -101,9 +107,11 @@ interface Props {
   권한: 판정;
   /** 눌러서 서버가 판정을 남겼을 때. 부르는 쪽이 카드 재료를 다시 읽어 사람 이름 · 요청 번호를 서버 값으로 맞춘다 */
   on남김: () => void;
+  /** Issue Bunker 에서 판정할 이슈 목록 주소(실패 카드 응답 btsReviewUrl). 실행 결과 표만 넘긴다 */
+  판정목록?: string;
 }
 
-export function RunFailJudge({ c, runId, 권한, on남김 }: Props) {
+export function RunFailJudge({ c, runId, 권한, on남김, 판정목록 }: Props) {
   const t = use말();
   const 언어 = use언어();
   const 서비스 = 케이스서비스(c.tcId);
@@ -133,7 +141,7 @@ export function RunFailJudge({ c, runId, 권한, on남김 }: Props) {
         <지난판정글 p={c.priorJudgment} tcId={c.tcId} />
       </div>
     ) : (
-      <BTS판정 칸={c.bts} />
+      <BTS판정 칸={c.bts} 판정목록={판정목록} />
     );
 
   async function 화면이맞음() {

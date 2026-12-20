@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 // 실패 카드 BTS 등록 줄 — 보내는 중 · 등록 실패 + [다시 보내기] · 권한 없으면 글자만 · BTS 안 이으면 줄 없음 · 판정 줄은 BTS 이슈 고리 (도메인/BTS §8.15)
+// 실행 차례 표에서 펼친 Fail 줄은 열린 이슈 옆에 판정할 이슈 목록 고리를 둔다
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 
 import { api, type FailureBts } from './api.js';
 import type { 판정 } from './role.js';
 import { 물음누름 } from './startConfirm.fixture.js';
 import { RUN_ID, 그리기, 장치, 줄, 쪽, 케이스 } from './RunFailCard.fixture.js';
+import { 줄안, 항목, 흐름그리기 } from './RunFlow.fixture.js';
 
 afterEach(() => {
   cleanup();
@@ -90,5 +92,25 @@ describe('BTS 를 이은 프로젝트의 판정 줄', () => {
     await screen.findByText('회원가입');
     expect(screen.queryByText('판정')).toBeNull();
     expect(screen.queryByRole('link', { name: '테스트 작성 › 결정 필요에서 판정합니다' })).toBeNull();
+  });
+
+  it('실행 차례 표에서 펼친 Fail 줄은 열린 이슈 옆에 [판정할 이슈 모아 보기]를 두고, 닫힌 이슈 · 주소가 없는 응답에는 두지 않는다', async () => {
+    const 목록 = 'https://bts.example.com/projects/DM/issues?status=qa_review&label=QA%20Hub';
+    const 받기 = vi.spyOn(api, 'failures');
+    const 펼치기 = async (bts: FailureBts, 주소?: string) => {
+      받기.mockResolvedValue({ ...쪽([케이스('B', '이름-B', [장치('android', 2)], { bts })]), ...(주소 === undefined ? {} : { btsReviewUrl: 주소 }) });
+      흐름그리기([항목(2, 'B', 'android', 'FAIL')]);
+      fireEvent.click(within(줄안('B')).getAllByRole('button')[0]!);
+      await within(줄안('B')).findByRole('link', { name: /^Issue Bunker DM-12/ });
+      return within(줄안('B')).queryByRole('link', { name: '판정할 이슈 모아 보기' });
+    };
+
+    const 고리 = await 펼치기(보냄, 목록);
+    expect(고리?.getAttribute('href')).toBe(목록);
+    expect(고리?.getAttribute('title')).toBe('Issue Bunker 목록에서 여러 건을 선택해 한 번에 닫을 수 있습니다');
+    cleanup();
+    expect(await 펼치기({ ...보냄, resolution: 'TEST_PROBLEM' }, 목록)).toBeNull();
+    cleanup();
+    expect(await 펼치기(보냄)).toBeNull();
   });
 });
