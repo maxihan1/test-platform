@@ -16,7 +16,7 @@ export const 첨부상한 = 5;
 
 export type 꼬리표 = '결함 가능성 높음' | '테스트 문제 같음' | '흔들림 같음';
 
-/** 꼬리표를 정하는 근거. 판정 · 같은빌드Pass 는 실패 카드의 priorJudgment · flakyPassRun 이다 */
+/** 꼬리표를 정하는 근거. 판정은 실패 카드의 judgment(그 실행에서 사람이 판정한 것)가 먼저고 없으면 priorJudgment 다. 같은빌드Pass 는 flakyPassRun 이다 */
 export interface 꼬리표근거 {
   판정: 지난판정['kind'] | null;
   /** 작성 때 기획서와 다름으로 알린 줄과 이번 Fail 값이 같다 (reporting/priorJudgment.ts 작성다름들) */

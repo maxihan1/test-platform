@@ -154,4 +154,17 @@ describe.skipIf(연결 === undefined)('Pass 알림', () => {
     expect(await Pass알림넣기(한건)).toBe(1);
     expect((await 알림들()).at(-1)!.payload).toEqual({ body: 본문(한건, 'XBZ-009 · XBZ-010', 부모), passRun: 한건 });
   });
+
+  it('자동 수정으로 Pass 한 한 건 실행은 카드처럼 지금 결과로 보지 않는다', async () => {
+    await 열린짝('XBZ-011', 'PZ-11');
+    await 열린짝('XBZ-012', 'PZ-11');
+    const 부모 = await 실행({ 'XBZ-011': ['FAIL'], 'XBZ-012': ['FAIL'] });
+    const 자동 = await 실행({ 'XBZ-012': ['PASS'] }, 부모);
+    await pool.query(`INSERT INTO bts_test_fix (project_id, issue_key, service_id, tc_id, env, rerun_id, state) VALUES ($1, 'PZ-11', $2, 'XBZ-012', 'qa', $3, 'PASSED')`, [
+      프로젝트,
+      서비스,
+      자동,
+    ]);
+    expect(await Pass알림넣기(await 실행({ 'XBZ-011': ['PASS'] }, 부모))).toBe(0);
+  });
 });

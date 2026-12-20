@@ -17,14 +17,14 @@ describe.skipIf(연결 === undefined)('실패 등록 규칙', () => {
   let 서비스 = 0;
   let 차례 = 0;
 
-  async function 실행(tcId: string, 값: object = 확인): Promise<number> {
+  async function 실행(tcId: string, 값: object = 확인, 붙는실행: number | null = null): Promise<number> {
     차례++;
     const r = await pool.query<{ run_id: string }>(
-      `INSERT INTO test_run (title, triggered_by, env, status, service_id, service_name, tests_repo, base_url, kind, build_no, started_at, finished_at, origin)
+      `INSERT INTO test_run (title, triggered_by, env, status, service_id, service_name, tests_repo, base_url, kind, build_no, started_at, finished_at, origin, rerun_of)
        VALUES ($1, 'xbh', 'qa', 'FINISHED', $2, 'XBH 마켓', '', '', 'FN', 'abc1234-202612200900',
-               now() - interval '1 day' + $3 * interval '1 minute', now() - interval '1 day' + $3 * interval '1 minute' + interval '30 seconds', 'MANUAL')
+               now() - interval '1 day' + $3 * interval '1 minute', now() - interval '1 day' + $3 * interval '1 minute' + interval '30 seconds', $4, $5)
        RETURNING run_id`,
-      [`XBH 실행 ${String(차례)}`, 서비스, 차례],
+      [`XBH 실행 ${String(차례)}`, 서비스, 차례, 붙는실행 === null ? 'MANUAL' : 'SINGLE', 붙는실행],
     );
     const runId = Number(r.rows[0]!.run_id);
     const h = await pool.query<{ history_id: string }>(
@@ -139,6 +139,16 @@ describe.skipIf(연결 === undefined)('실패 등록 규칙', () => {
     await 작성({ specDiffers: [{ tcId: 'XBH-007', statement: 다름줄 }] });
     expect(await 실패등록(await 실행('XBH-007'))).toBe(1);
     expect(await 마지막줄()).toMatchObject({ kind: 'CREATE', payload: { labels: ['QA Hub', '테스트 문제 같음'] } });
+  });
+
+  it('카드가 서는 실행에서 사람이 [결함]으로 판정한 케이스를 한 건 실행으로 다시 실행해 또 Fail 하면 댓글의 꼬리표도 결함 가능성 높음이다', async () => {
+    const 부모 = await 실행('XBH-009');
+    await pool.query(`INSERT INTO bts_issue_case (project_id, issue_key, service_id, tc_id, env) VALUES ($1, 'DH-9', $2, 'XBH-009', 'qa')`, [프로젝트, 서비스]);
+    await pool.query(`INSERT INTO run_case_bug (run_id, tc_id, marked_by, marked_by_name) VALUES ($1, 'XBH-009', 'xbh-a', '김판정')`, [부모]);
+    expect(await 실패등록(await 실행('XBH-009', 확인, 부모))).toBe(1);
+    const 줄 = await 마지막줄();
+    expect(줄).toMatchObject({ kind: 'COMMENT', issue_key: 'DH-9' });
+    expect((줄.payload.body as string).split('\n')).toContain('꼬리표: 결함 가능성 높음');
   });
 
   it('이슈 본문의 실행 결과 고리 바로 위에 짝지은 해결 상태마다 닫으면 할 일을 적고, 짝이 빈 해결 상태는 줄이 없다', async () => {

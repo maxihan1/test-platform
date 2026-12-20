@@ -6,6 +6,7 @@ import { 지금항목 } from '../execution/single.js';
 import { 실행SQL, type 실행행 } from './failReport.js';
 import { 보낼줄넣기 } from './outbox.js';
 import { 도는상태 } from './testFixIssue.js';
+import { 자동수정실행빼기 } from './testFixView.js';
 
 async function db(): Promise<Pool> {
   const { pool } = await import('../db/index.js');
@@ -13,10 +14,11 @@ async function db(): Promise<Pool> {
 }
 
 // $1 카드가 서는 실행 · $2 이번 실행 · $3 애플리케이션 · $4 대상 서버 · $5 테스트 수정이 실행 중인 상태들.
-// 후보는 이번 실행에 든 케이스의 열린 이슈다. 그 이슈의 열린 짝 케이스가 모두 카드의 지금 결과에서 항목마다 Pass 해야 한다
+// 후보는 이번 실행에 든 케이스의 열린 이슈다. 그 이슈의 열린 짝 케이스가 모두 카드의 지금 결과에서 항목마다 Pass 해야 한다.
+// 카드처럼 자동 수정으로 Pass 한 한 건 실행은 제외한다. 카드는 그 케이스를 수정 전 Fail 과 "수정 후 Pass"로 보인다
 // ponytail: 마지막 줄을 읽고 넣는 사이에 같은 이슈의 다른 실행이 끝나면 알림이 둘 들어간다. 잦으면 이슈마다 잠근다
 const 알릴이슈SQL = `
-  WITH 지금 AS (SELECT i.tc_id, bool_and(i.status = 'PASS') AS pass FROM ${지금항목('o.run_id = $1')} i GROUP BY i.tc_id),
+  WITH 지금 AS (SELECT i.tc_id, bool_and(i.status = 'PASS') AS pass FROM ${지금항목('o.run_id = $1', 자동수정실행빼기)} i GROUP BY i.tc_id),
        후보 AS (SELECT DISTINCT c.project_id, c.issue_key FROM bts_issue_case c
                  WHERE c.service_id = $3 AND c.env = $4 AND c.closed_at IS NULL
                    AND c.tc_id IN (SELECT tc_id FROM run_item WHERE run_id = $2))
