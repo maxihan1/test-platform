@@ -59,10 +59,10 @@ const 아이디 = (글: string | undefined, 주소: string): string => {
 };
 
 /**
- * 이 묶음이 쓸 계정 글과 출력 한 줄. 나눌 계정이 없거나("일반 회원 N" 없음) main 이면 null 이고 원래 계정 그대로다.
+ * 이 묶음이 쓸 계정 글 · 일반 회원 번호(기록 이름 `~계정<N>` · 원래 계정이면 1)와 출력 한 줄. 나눌 계정이 없거나("일반 회원 N" 없음) main 이면 null 이고 원래 계정 그대로다.
  * "heal-<묶음>" 은 같은 묶음이다. 계정은 2 · 3 … 다음 원래 계정(1) 차례로 주고, 모자라면 앞 묶음과 같은 계정을 쓴다. 원래 계정은 main 도 쓴다
  */
-export function 웹묶음계정(결과폴더: string, 묶음: string, 계정글: string | undefined, 주소: string, 뺄번호들: ReadonlySet<number> = new Set()): { 글: string | undefined; 말: string } | null {
+export function 웹묶음계정(결과폴더: string, 묶음: string, 계정글: string | undefined, 주소: string, 뺄번호들: ReadonlySet<number> = new Set()): { 글: string | undefined; 번호: number; 말: string } | null {
   const 키 = 묶음.replace(/^heal-/, '');
   const 번호들 = 계정번호들(계정글, 주소).filter((n) => n === 1 || !뺄번호들.has(n));
   if (키 === 'main' || 번호들.length <= 1) return null;
@@ -82,6 +82,7 @@ export function 웹묶음계정(결과폴더: string, 묶음: string, 계정글:
   const 이름 = 번호 === 1 ? 기본역할 : `${기본역할} ${번호}`;
   return {
     글,
+    번호,
     말:
       `[돌려 보기] 묶음 ${키} 계정: ${이름}(${아이디(글, 주소)}). 케이스의 일반 회원 칸이 이 계정으로 실행된다. 화면 탐침(playwright-cli)으로 로그인할 때도 이 아이디로 한다(크롤이 저장한 로그인 상태는 원래 계정이다)` +
       (같이.length > 0 ? `. 계정이 모자라 ${같이.join(' · ')} 와 같은 계정을 쓴다` : ''),
@@ -107,12 +108,15 @@ export function 둘째곳계정(계정글: string | undefined, 주소: string, �
   return { 글, 번호, 이름: `${기본역할} ${번호} · ${아이디(글, 주소)}` };
 }
 
-/** 같이 실행할 파일을 두 곳에 나눈다. 앞에서부터 어림 시간이 덜 찬 곳에 넣어 두 곳 다 목록 앞쪽부터 실행한다. 어림이 0 이어도 건수로는 나뉘게 1 은 센다 */
-export function 두곳나누기(파일들: readonly string[], 어림: (파일: string) => number): [string[], string[]] {
+/**
+ * 같이 실행할 파일을 두 곳에 나눈다. 앞에서부터 어림 시간이 덜 찬 곳에 넣어 두 곳 다 목록 앞쪽부터 실행한다. 어림이 0 이어도 건수로는 나뉘게 1 은 센다.
+ * `첫곳만` 파일(일반 회원 N 으로 회차가 다 Fail 한 적이 있다)은 원래 계정인 첫 곳 앞에 넣는다 (작성-에이전트.md "일반 회원 N 으로 다 Fail 하면 원래 계정으로 다시 실행한다")
+ */
+export function 두곳나누기(파일들: readonly string[], 어림: (파일: string) => number, 첫곳만: (파일: string) => boolean = () => false): [string[], string[]] {
   const 곳: [string[], string[]] = [[], []];
   const 합: [number, number] = [0, 0];
-  for (const 파일 of 파일들) {
-    const i = 합[0] <= 합[1] ? 0 : 1;
+  for (const 파일 of [...파일들.filter(첫곳만), ...파일들.filter((f) => !첫곳만(f))]) {
+    const i = 첫곳만(파일) || 합[0] <= 합[1] ? 0 : 1;
     곳[i].push(파일);
     합[i] += Math.max(1, 어림(파일));
   }

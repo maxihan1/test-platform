@@ -6,6 +6,7 @@ import type { 돌린판 } from './authoring-gate3.js';
 import { 보류남음 } from './authoring-held-apply.js';
 import { 다름정하는말 } from './authoring-helper-rewrite.js';
 import { type 멈춘케이스, type 빨강줄, 도우미다시쓸것들, 멈춘것들, 멈춘오류말, 반복말, 빨강줄읽기, 빨강줄적기, 제외Fail수 } from './authoring-proc-rerun.js';
+import { 계정Fail } from './authoring-web-account-diff.js';
 
 /** 판정 줄 파일 머리 — `gate3-web-빨강.jsonl`. 이어하기가 넘겨 집계를 이어 간다(authoring-gate3 기록남기며비우기 · ARL D5) */
 export const 웹기록머리 = 'gate3-web';
@@ -15,10 +16,11 @@ export const 웹기록머리 = 'gate3-web';
  * PC · 휴대폰 어느 회차든 Fail 이면 Fail 1번이다. 건너뜀(held)은 Fail 이 아니다.
  * 시간 상한에 잘려 그 기록의 회수(`회수` 의 값 · 3번 또는 1번)를 못 채운 판은 세지 않는다. 다음 호출이 수정 없이 다시 실행해 한 번의 실행이 Fail 두 번으로 세진다(code-review)
  * `다시본` 은 마지막 실행이 응답을 안 늦추고 먼저 본 파일이다. 그 줄은 `다시: '안늦춤'` 이라 앞 Fail 과 한 번으로 센다(작성-에이전트.md "웹 1차의 1회도 같다")
+ * 일반 회원 N 으로 회차가 다 Fail 한 결과는 세지 않는다. 원래 계정으로 다시 실행한 결과가 그 파일의 판정이다(작성-에이전트.md "일반 회원 N 으로 다 Fail 하면 원래 계정으로 다시 실행한다")
  */
 export function 이번웹줄들(파일들: Iterable<string>, 찾기: (파일: string, 기기: string) => readonly 돌린판[] | undefined, 기기들: readonly string[], 회수: ReadonlyMap<string, number>, 대상: Record<string, number>, 시작: number, 다시본: ReadonlySet<string> = new Set()): 빨강줄[] {
   return [...파일들].flatMap((파일) => {
-    const 판들 = 기기들.flatMap((기기) => (찾기(파일, 기기) ?? []).filter((p) => p.상태들.length >= (회수.get(p.기록) ?? Infinity)));
+    const 판들 = 기기들.flatMap((기기) => (찾기(파일, 기기) ?? []).filter((p) => !계정Fail(p) && p.상태들.length >= (회수.get(p.기록) ?? Infinity)));
     if (판들.length === 0) return [];
     const 빨간 = 판들.find((p) => p.상태들.includes('unexpected'));
     // 응답을 안 늦추고 다시 본 1번만 돈 파일이다. 같은 호출에 늦춘 기록(다른 기기)이 섞였으면 보통 줄로 센다

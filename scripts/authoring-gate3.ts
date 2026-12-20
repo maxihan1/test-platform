@@ -15,6 +15,7 @@ import { type 끊긴판, type 케이스판, 첫줄, 케이스판읽기 } from '.
 import { type 파일글, 품질숫자, 품질줄 } from './authoring-quality.js';
 import { 살필케이스 } from './authoring-reach.js';
 import { 웹멈춘것들 } from './authoring-run3-web-fail.js';
+import { 계정Fail } from './authoring-web-account-diff.js';
 
 export { 닿는파일, 살필케이스 } from './authoring-reach.js';
 
@@ -334,7 +335,9 @@ const 확인빨강 = (p: 돌린판): boolean => p.상태들.length > 0 && p.상�
  * 돌려 보기 명령과 에이전트 판정이 이 함수 하나를 같이 쓴다
  */
 export function 파일상태보기(판들: readonly 돌린판[] | undefined, 수정: number): 파일상태 {
-  const 새것들 = (판들 ?? []).filter((p) => Number.isFinite(p.시작) && p.시작 >= 수정);
+  // 일반 회원 N 으로 회차가 다 Fail 한 결과는 판정에 넣지 않는다. 그 파일은 원래 계정으로 다시 실행해 판정한다 (작성-에이전트.md "일반 회원 N 으로 다 Fail 하면 원래 계정으로 다시 실행한다")
+  const 쓸판들 = (판들 ?? []).filter((p) => !계정Fail(p));
+  const 새것들 = 쓸판들.filter((p) => Number.isFinite(p.시작) && p.시작 >= 수정);
   const 느린것들 = 새것들.filter((p) => p.느림);
   const 끝세번들 = 느린것들.filter((p) => p.끝 && p.상태들.length >= 3);
   const 끝들 = 새것들.filter((p) => p.끝);
@@ -349,7 +352,7 @@ export function 파일상태보기(판들: readonly 돌린판[] | undefined, 수
   // 초록이면(기다림이 빠졌거나 묶음 넷이 같이 돌아 빨갰다) 응답을 늦춰 3번으로 돈다. 판정에 드는 기록은 응답을 늦춘 것과 마지막 것뿐이다
   const [늦은, 그앞] = 새것들.filter((p) => p.느림 || p.끝).sort((a, b) => b.시작 - a.시작);
   return {
-    있음: (판들 ?? []).length > 0,
+    있음: 쓸판들.length > 0,
     새것: 새것들.length > 0,
     느린판: 느린것들.length > 0,
     셋: 끝느린회차 >= 3 && !끝느린빨강,

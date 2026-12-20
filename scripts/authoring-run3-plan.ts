@@ -14,6 +14,7 @@ import {
 import type { 빨강줄 } from './authoring-proc-rerun.js';
 import { type 다시볼판정, 계정번호들, 기록종류 } from './authoring-phone-split.js';
 import { 만든계정붙이기, 만든계정읽기, 일반회원있나 } from './authoring-role-accounts.js';
+import { 계정Fail } from './authoring-web-account-diff.js';
 
 export interface 나누기재료 {
   계정글: string | undefined;
@@ -58,12 +59,13 @@ export const 늦은판 = (판들: readonly 돌린판[]): 돌린판 | undefined =
 /**
  * 이번 부름(시작 뒤)의 가장 늦은 기록이 빨간 파일마다 그 기록의 Playwright 출력 폴더. kit 이 테스트 실행기 없는 실행의 단계 사진 ·
  * 앱 화면 구조 · 웹 화면 글 · 게임 오브젝트 목록 · 게임 오류를 그 안 케이스 회차 폴더에 남긴다. AI 가 수정하기 전에 실패 순간을 보게 한다 (작성 §3.6 "Fail 기록").
- * 판들 열쇠는 부른 쪽이 고른다. 같은 기록 자리를 쓰는 다른 보조 AI 의 기록과 순서 확인 기록은 넘기지 않는다
+ * 판들 열쇠는 부른 쪽이 고른다. 같은 기록 자리를 쓰는 다른 보조 AI 의 기록과 순서 확인 기록은 넘기지 않는다.
+ * 웹의 일반 회원 N 으로 회차가 다 Fail 한 결과는 수정할 Fail 이 아니라 싣지 않는다(authoring-web-account-diff)
  */
 export function Fail기록말(판들: Map<string, 돌린판[]>, 열쇠들: readonly string[], 시작: number, 산출물: string): string | null {
   const 빨강인가 = (p: 돌린판) => p.상태들.includes('unexpected') || (p.케이스들 ?? []).some((k) => k.상태 === '빨강');
   const 폴더들 = [...new Set(열쇠들.flatMap((f) => {
-    const 판 = 늦은판((판들.get(f) ?? []).filter((p) => p.시작 >= 시작));
+    const 판 = 늦은판((판들.get(f) ?? []).filter((p) => p.시작 >= 시작 && !계정Fail(p)));
     return 판 === undefined || !빨강인가(판) ? [] : [join(산출물, 'playwright', 판.기록.replace(/\.json$/, ''))];
   }))];
   if (폴더들.length === 0) return null;
