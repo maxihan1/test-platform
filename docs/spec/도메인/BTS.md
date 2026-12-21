@@ -535,7 +535,7 @@ AI 품질은 따로 시험하지 않고 사람이 고른 결과로 센다 — �
 #### 다른 저장소가 할 것
 
 - **BTS**(BTS-F2-01 · 02) — 자동화 동작 「상태 바꾸기」(지금 다섯 동작에 없다 — `automation/domain/ActionType.kt`) · 웹훅 규칙이 「조건에 맞는 이슈 전부」 · 「받은 키 목록 전부」에 걸리는 실행(지금은 이슈 하나 — `ActionExecutor.kt:57`) · 해결 상태 넷 · 「QA Hub AI」 계정. 담당자 변경 · PR 병합 신호는 코드 없이 규칙 설정으로
-  — BTS-F10-02(2026-11-11): 「QA Hub AI」 쓰기 문(`QaHubAiWriteGateFilter`)에 이슈 필드 쓰기 하나를 연다(테스트 수정 바퀴 2 「테스트 수정 PR」). 상태 「테스트 수정」 · 해결 상태 「테스트 문제」 · 변경 기록 읽기는 이미 있다
+  — BTS-F10-02(2026-11-11): 「QA Hub AI」 쓰기 문(`QaHubAiWriteGateFilter`)에 이슈 필드 쓰기 하나를 연다(테스트 수정 바퀴 2 「테스트 수정 PR」). 상태 「테스트 수정」 · 해결 상태 「테스트 문제」 · 변경 기록 읽기는 이미 있다. 반영 2026-11-11(Issue Bunker PR #643 · #644 · `PATCH /api/v1/issues/{key}/custom-fields` 와 쓰기 허용 목록 `ALLOWED_WRITES`). 운영에서는 보낼 줄 `FIELD` 가 2026-12-16 까지 135건 모두 전송됐다
   — 테스트 프로시저(TP-F1-04 · 2026-11-23): 할 것이 없다. 이슈 본문 글만 달라지고 새 필드 · 새 상태 · 새 쓰기 통로가 없다(위 「테스트 프로시저 — 이슈 등록과 이슈 처리」)
 - **데모마켓**(BTS-F5-02) — `deploy/deploy.sh` 끝에 BTS 웹훅 · 배포 신호 · 빌드 번호 · 올라간 커밋 기록 · 롤백 판정과 이슈 키 뽑기(순수 함수로 떼어 시험)
   — 반영 2026-10-31(demo-market PR #7 · `deploy/signal.ts`). 두 곳에 같은 몸 `{ build, rollback?, rollbackKeys? }` 이라 BTS 롤백 규칙은 `rollbackKeys` 를 읽는다 · 빌드 번호는 커밋 7자-배포 시각(KST 분) · 지난 배포 커밋은 서버 `/opt/demo/DEPLOYED_COMMIT`(서버 기동 확인 직후 · 신호 전에 적는다) · 이슈 키는 BTS 프로젝트 키로만 뽑는다 · 공개 주소가 안 열리면 신호를 안 보낸다 · 신호가 깨지면 `deploy/deploy.sh --signal '<몸>'` 으로 신호만 다시(같은 빌드라 QA Hub 멱등)
