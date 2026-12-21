@@ -2,7 +2,7 @@
 
 /**
  * 형제 서브도메인(demo. · game. — 시험 대상)은 같은 site 라 `SameSite=Lax` 가 출입증을 그대로 실어 보낸다 (2026-11-03 S26).
- * `PLATFORM_PUBLIC_URL` 이 아니라 `Host` 와 견준다 — 개발 proxy(changeOrigin 없음)와 옛 주소 qahub. 를 같이 받으려고.
+ * `PLATFORM_PUBLIC_URL` 이 아니라 `Host` 와 비교한다 — 개발 proxy(changeOrigin 없음)와 옛 주소 qahub. 를 같이 받으려고.
  * trustProxy 가 없어 protocol 은 믿을 값이 없다 — host 만 본다.
  * Origin 이 없으면 브라우저가 아닌 기계 호출이라 지나보낸다(back-channel · 에이전트 토큰 · 웹훅 · MCP)
  */

@@ -8,7 +8,7 @@ import { 정수 } from '../routeParams.js';
 
 import { API서버이름저장, API서버목록 } from './apiServers.js';
 
-// 호스트는 서비스 지도(apiMap.ts API틀)가 소문자로 남기므로 같은 꼴로 받는다(포트까지). 공백 · 슬래시가 든 오타가 영구 줄로 남지 않게 모양을 본다. 빈 이름은 이름 지우기다
+// 호스트는 서비스 지도(apiMap.ts API틀)가 소문자로 남기므로 같은 형태로 받는다(포트까지). 공백 · 슬래시가 든 오타가 영구 줄로 남지 않게 모양을 본다. 빈 이름은 이름 지우기다
 const 호스트모양 = /^[a-z0-9._:[\]-]+$/;
 const API서버이름들 = z.object({
   items: z.array(z.object({ host: z.string().trim().toLowerCase().min(1).max(255).regex(호스트모양), name: z.string().trim().max(20) })).max(500),

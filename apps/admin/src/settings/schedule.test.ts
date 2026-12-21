@@ -1,4 +1,4 @@
-// 서비스 설정 API 에서 정기 실행 칸이 걷혔는지 — 정기 실행은 프로젝트 공통 세트로 옮겨 갔다 (도메인/정기실행 §7, SCHED-F1-04)
+// 서비스 설정 API 에서 정기 실행 칸이 빠졌는지 — 정기 실행은 프로젝트 공통 세트로 옮겨 갔다 (도메인/정기실행 §7, SCHED-F1-04)
 
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

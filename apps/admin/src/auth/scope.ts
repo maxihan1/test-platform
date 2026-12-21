@@ -79,8 +79,8 @@ export const 라우트표: Record<string, 원천> = {
 
   '/api/catalog/cases': { 종류: '질의' }, // ?service= 를 필수로 요구한다
   '/api/catalog/export': { 종류: '질의' },
-  '/api/runs': { 종류: '질의' }, // GET 은 ?service=, POST 는 아래 본문 갈래가 같이 본다
-  '/api/runs/device-range': { 종류: '질의' }, // POST /api/runs 와 같은 본문 갈래(items[].tcId)가 본다 (도메인/실행 §7)
+  '/api/runs': { 종류: '질의' }, // GET 은 ?service=, POST 는 아래 본문 분기가 같이 본다
+  '/api/runs/device-range': { 종류: '질의' }, // POST /api/runs 와 같은 본문 분기(items[].tcId)가 본다 (도메인/실행 §7)
 
   '/api/catalog/cases/:tcId': { 종류: '케이스', 칸: 'tcId' },
   '/api/cases/:tcId/source': { 종류: '케이스', 칸: 'tcId' },
@@ -197,7 +197,7 @@ export const 라우트표: Record<string, 원천> = {
   '/api/guide/files/:fileId/text': { 종류: '질의' },
   '/api/guide/files/:fileId/pdf': { 종류: '질의' },
 
-  // E2E 시나리오 (도메인/시나리오 §7). POST 의 본문 service 는 gate.ts 의 본문 갈래가 같이 본다
+  // E2E 시나리오 (도메인/시나리오 §7). POST 의 본문 service 는 gate.ts 의 본문 분기가 같이 본다
   '/api/scenarios': { 종류: '질의' },
   '/api/scenarios/:id': { 종류: '시나리오', 칸: 'id' },
   '/api/scenarios/:id/versions/:v': { 종류: '시나리오', 칸: 'id' },
@@ -212,19 +212,19 @@ export const 라우트표: Record<string, 원천> = {
   '/api/scenarios/case-parts/:tcId': { 종류: '케이스', 칸: 'tcId' },
   // after 케이스가 그 서비스 것인지는 라우트가 접두사로 본다 — 질의 글자라 문이 params 로 못 읽는다
   '/api/scenarios/next-cases': { 종류: '질의' },
-  // 값 연결 제안은 저장 안 한 초안이라 번호가 없다. 본문 service 를 gate.ts 의 본문 갈래가 본다
+  // 값 연결 제안은 저장 안 한 초안이라 번호가 없다. 본문 service 를 gate.ts 의 본문 분기가 본다
   '/api/scenarios/link-suggestions': { 종류: '질의' },
-  // AI 흐름 후보 맡기기는 본문 service 를 gate.ts 의 본문 갈래가 본다. 결과는 일의 애플리케이션이다 — 흐름 일이 아닌 번호는 라우트가 404 를 낸다
+  // AI 흐름 후보 맡기기는 본문 service 를 gate.ts 의 본문 분기가 본다. 결과는 일의 애플리케이션이다 — 흐름 일이 아닌 번호는 라우트가 404 를 낸다
   '/api/scenarios/flow-suggestions': { 종류: '질의' },
   '/api/scenarios/flow-suggestions/:jobId': { 종류: '성능AI일', 칸: 'jobId' },
-  // 시험 실행은 DB 에 없다. 시작은 본문 service 를 gate.ts 의 본문 갈래가 본다
+  // 시험 실행은 DB 에 없다. 시작은 본문 service 를 gate.ts 의 본문 분기가 본다
   '/api/scenario-trials': { 종류: '질의' },
   '/api/scenario-trials/:trialId': { 종류: '시험', 칸: 'trialId' },
   '/api/scenario-trials/:trialId/screenshots/:seq': { 종류: '시험', 칸: 'trialId' },
   '/api/scenario-trials/:trialId/live': { 종류: '시험', 칸: 'trialId' },
   '/api/scenario-trials/:trialId/abort': { 종류: '시험', 칸: 'trialId' },
 
-  // 성능 테스트 (도메인/성능 §7). POST 의 본문 serviceId · scenarioId 는 gate.ts 의 본문 갈래가 같이 본다
+  // 성능 테스트 (도메인/성능 §7). POST 의 본문 serviceId · scenarioId 는 gate.ts 의 본문 분기가 같이 본다
   '/api/perf/scenarios': { 종류: '질의번호', 칸: 'serviceId' },
   '/api/perf/scenarios/:id': { 종류: '성능시나리오', 칸: 'id' },
   '/api/perf/scenarios/:id/schedule': { 종류: '성능시나리오', 칸: 'id' },
@@ -251,17 +251,17 @@ export const 라우트표: Record<string, 원천> = {
   '/api/perf/runs/:id/stop': { 종류: '성능실행', 칸: 'id' },
   '/api/perf/runs/:id/report.pdf': { 종류: '성능실행', 칸: 'id' },
   '/api/perf/runs/:id/analysis': { 종류: '성능실행', 칸: 'id' },
-  // 초안 · 추천은 본문 serviceId 를 gate.ts 의 본문 갈래가 보고, 파일 초안은 ?serviceId= 다 (PERF-F1-04)
+  // 초안 · 추천은 본문 serviceId 를 gate.ts 의 본문 분기가 보고, 파일 초안은 ?serviceId= 다 (PERF-F1-04)
   '/api/perf/scenarios/draft': { 종류: '질의번호', 칸: 'serviceId' },
   '/api/perf/suggest': { 종류: '질의번호', 칸: 'serviceId' },
   '/api/perf/pages/measure': { 종류: '질의번호', 칸: 'serviceId' },
   '/api/perf/devices': { 종류: '질의번호', 칸: 'serviceId' },
-  // 호환성 세트 (도메인/호환성 §7). 만들기 · 미리 셈의 본문 serviceId 는 gate.ts 의 본문 갈래가 같이 본다
+  // 호환성 세트 (도메인/호환성 §7). 만들기 · 미리 셈의 본문 serviceId 는 gate.ts 의 본문 분기가 같이 본다
   '/api/compat-sets': { 종류: '질의번호', 칸: 'serviceId' },
   '/api/compat-sets/preview': { 종류: '질의번호', 칸: 'serviceId' },
   '/api/compat-sets/:id': { 종류: '호환성세트', 칸: 'id' },
   '/api/compat-sets/:id/runs': { 종류: '호환성세트', 칸: 'id' },
-  // 호환성 실행 번호도 test_run 이다 — 케이스 실행과 같은 갈래로 그 실행의 애플리케이션을 찾는다
+  // 호환성 실행 번호도 test_run 이다 — 케이스 실행과 같은 분기로 그 실행의 애플리케이션을 찾는다
   '/api/compat-runs/:runId': { 종류: '실행', 칸: 'runId' },
   '/api/compat-runs/:runId/screens/:screenId/image': { 종류: '실행', 칸: 'runId' },
   '/api/compat-runs/:runId/verdicts': { 종류: '실행', 칸: 'runId' },

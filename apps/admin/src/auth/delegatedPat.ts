@@ -2,7 +2,7 @@
 
 import { SSO설정읽기, type SSO설정 } from './oidc.js';
 
-/** 사람은 Auth user id(app_user.auth_sub), 서버 몫 · 「QA Hub AI」 는 Auth username */
+/** 사람은 Auth user id(app_user.auth_sub), 서버 계정 · 「QA Hub AI」 는 Auth username */
 export type 대신누구 = { userId: string } | { username: string };
 
 export class 대신PAT오류 extends Error {}
@@ -25,7 +25,7 @@ const 열쇠 = (누구: 대신누구): string => ('userId' in 누구 ? `id:${누
 const 이름 = (누구: 대신누구): string => ('userId' in 누구 ? `userId ${누구.userId}` : `username ${누구.username}`);
 
 async function 받기(sso: SSO설정, 누구: 대신누구, 부르기: typeof fetch): Promise<기억값> {
-  // client_secret_basic 꼴 — 로그인(oidc.ts ClientSecretBasic)과 같은 비밀이다. 두 값을 먼저 URL 인코딩한다(RFC 6749 §2.3.1)
+  // client_secret_basic 형태 — 로그인(oidc.ts ClientSecretBasic)과 같은 비밀이다. 두 값을 먼저 URL 인코딩한다(RFC 6749 §2.3.1)
   const basic = Buffer.from(`${encodeURIComponent(sso.clientId)}:${encodeURIComponent(sso.clientSecret)}`).toString('base64');
   let res: Response;
   try {

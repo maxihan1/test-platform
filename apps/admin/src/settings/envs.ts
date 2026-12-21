@@ -86,7 +86,7 @@ export function 역할계정읽기(값: unknown): 역할계정[] {
   });
 }
 
-/** service_env.api_auths 를 읽는다. 역할계정읽기 와 같은 까닭으로 모양을 다시 본다 */
+/** service_env.api_auths 를 읽는다. 역할계정읽기 와 같은 이유로 모양을 다시 본다 */
 export function API인증읽기(값: unknown): API인증[] {
   if (!Array.isArray(값)) return [];
   return 값.flatMap((a: unknown) => {
@@ -116,7 +116,7 @@ function API인증이어받기(보낸것: API인증입력[] | undefined, 옛것:
   });
 }
 
-/** service_env.admin_key 를 읽는다. 역할계정읽기 와 같은 까닭으로 모양을 다시 본다 */
+/** service_env.admin_key 를 읽는다. 역할계정읽기 와 같은 이유로 모양을 다시 본다 */
 export function 어드민키읽기(값: unknown): 어드민키 | null {
   if (typeof 값 !== 'object' || 값 === null) return null;
   const { header, value } = 값 as Record<string, unknown>;
