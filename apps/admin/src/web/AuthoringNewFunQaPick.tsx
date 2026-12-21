@@ -7,14 +7,22 @@ import { 단계머리 } from './AuthoringNewSteps.js';
 import { use말, type 값들 } from './i18n.js';
 import { useAsync } from './ui.js';
 
-// ponytail: CAT 실측 고정값(2026-12-08, 1P~4P 한 맵을 시뮬레이션한 평균 분). 다른 게임 실측이 쌓이면 지난 실행 시간으로 바꾼다
-const 인원별평균분 = [1.35, 4.96, 13.05, 24.3];
+// ponytail: CAT 측정 고정값(2026-12-18 측정 16928, 1P~4P 한 맵을 시뮬레이션한 평균 분. 1P~4P 합 ÷ 4 가 약 43.6분. 인원별 비율은 2026-12-08 측정 그대로). 다른 게임 측정이 쌓이면 지난 측정 시간으로 변경한다
+const 인원별평균분 = [5.4, 19.8, 52.1, 97.0];
 const 동시실행 = 4;
+const 엔진설계분 = 40;
+// 규칙 확인 · 실제 플레이는 세션 상한이 있다(scripts/authoring-funqa-check.ts 규칙확인값.마감ms 60분, scripts/authoring-funqa-real.ts 실제마감ms 최대 240분)
+const 규칙확인맵당분 = 5.5;
+const 규칙확인상한분 = 60;
+const 실제플레이칸당분 = 4.3;
+const 실제플레이상한분 = 240;
 
-/** 선택한 맵 수 × 선택한 인원별 평균의 합 ÷ 동시 실행 수. 5P 이상은 마지막 값을 쓴다 */
-export function 예상분(맵수: number, 인원들: readonly number[]): number {
+/** 엔진 설계 + 선택한 맵 수 × 선택한 인원별 평균의 합 ÷ 동시 실행 수. 플레이면 규칙 확인 · 실제 플레이를 더한다. 5P 이상은 마지막 값을 쓴다 */
+export function 예상분(맵수: number, 인원들: readonly number[], 플레이 = false): number {
   const 합 = 인원들.reduce((s, n) => s + 인원별평균분[Math.min(n, 인원별평균분.length) - 1]!, 0);
-  return (맵수 * 합) / 동시실행;
+  const 시뮬 = 엔진설계분 + (맵수 * 합) / 동시실행;
+  if (!플레이) return 시뮬;
+  return 시뮬 + Math.min(맵수 * 규칙확인맵당분, 규칙확인상한분) + Math.min(맵수 * 인원들.length * 실제플레이칸당분, 실제플레이상한분);
 }
 
 export function 분글(분: number, t: (키: string, 값?: 값들) => string): string {
@@ -53,7 +61,7 @@ export function use펀QA선택(service: string, 게임: boolean): 펀QA선택 {
   };
 }
 
-export function 맵인원칸({ 선택 }: { 선택: 펀QA선택 }) {
+export function 맵인원칸({ 선택, 플레이 }: { 선택: 펀QA선택; 플레이: boolean }) {
   const t = use말();
   const 옵션 = 선택.옵션;
   if (옵션 === undefined) return null;
@@ -133,9 +141,9 @@ export function 맵인원칸({ 선택 }: { 선택: 펀QA선택 }) {
         <strong>
           {비었다
             ? t('선택한 맵 또는 인원이 없습니다')
-            : t('맵 {맵}곳 × 인원 {인원}개 · 예상 소요 시간 {시간}', { 맵: 선택.맵들.length, 인원: 선택.인원들.length, 시간: 분글(예상분(선택.맵들.length, 선택.인원들), t) })}
+            : t('맵 {맵}곳 × 인원 {인원}개 · 예상 소요 시간 {시간}', { 맵: 선택.맵들.length, 인원: 선택.인원들.length, 시간: 분글(예상분(선택.맵들.length, 선택.인원들, 플레이), t) })}
         </strong>
-        <small>{t('예상 시간은 2026-12-08 CAT 실측의 인원별 평균을 동시 실행 4개로 나눈 값입니다')}</small>
+        <small>{t('예상 시간은 2026-12-18 CAT 측정의 단계별 소요 시간으로 계산한 값입니다. 엔진 싱크 95% 미만인 맵은 시뮬레이션하지 않아 더 짧아질 수 있습니다')}</small>
       </div>
     </>
   );

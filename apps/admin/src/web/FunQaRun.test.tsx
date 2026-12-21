@@ -77,10 +77,21 @@ describe('[Fun QA] › [측정] (도메인/게임-플레이 "fun QA 작성" "화
     expect((screen.getByRole('checkbox', { name: '1P' }) as HTMLInputElement).checked).toBe(true);
     expect((screen.getByRole('checkbox', { name: '2P' }) as HTMLInputElement).checked).toBe(false);
     expect((screen.getByRole('checkbox', { name: /실제 플레이까지/ }) as HTMLInputElement).checked).toBe(true);
-    expect(screen.getByText('맵 3곳 × 인원 1개 · 예상 소요 시간 약 1분')).toBeTruthy();
+    expect(screen.getByText('맵 3곳 × 인원 1개 · 예상 소요 시간 약 1시간 13분')).toBeTruthy();
     expect(시작단추().disabled).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: '전체 해제' }));
     expect(시작단추().disabled).toBe(true);
+  });
+
+  it('예상 소요 시간은 실제 플레이까지를 켠 Windows PC 게임에만 규칙 확인 · 실제 플레이 시간을 더한다(LEFT-F1-78)', async () => {
+    render(<FunQaRun service="CAT" 윈도우 />);
+    await screen.findByText('맵 3곳 × 인원 1개 · 예상 소요 시간 약 1시간 13분');
+    fireEvent.click(screen.getByRole('checkbox', { name: /실제 플레이까지/ }));
+    expect(screen.getByText('맵 3곳 × 인원 1개 · 예상 소요 시간 약 44분')).toBeTruthy();
+    cleanup();
+    render(<FunQaRun service="CAT" 윈도우={false} />);
+    expect(await screen.findByText('맵 3곳 × 인원 1개 · 예상 소요 시간 약 44분')).toBeTruthy();
+    expect((screen.getByRole('checkbox', { name: /실제 플레이까지/ }) as HTMLInputElement).checked).toBe(true);
   });
 
   it('난이도 칩은 그 난이도 맵이 다 켜져 있으면 끄고 아니면 켠다', async () => {

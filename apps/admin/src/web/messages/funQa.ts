@@ -52,7 +52,7 @@ export const 펀QA말: Record<string, string> = {
   '인원마다 캐릭터 조합을 모두 시뮬레이션합니다': 'Every character combination is simulated for each player count',
   '선택한 맵 또는 인원이 없습니다': 'No map or player count selected',
   '맵 {맵}곳 × 인원 {인원}개 · 예상 소요 시간 {시간}': '{맵} maps × {인원} player counts · estimated time {시간}',
-  '예상 시간은 2026-12-08 CAT 실측의 인원별 평균을 동시 실행 4개로 나눈 값입니다': 'Estimated from the 2026-12-08 CAT measurements: the average per player count divided by 4 parallel runs',
+  '예상 시간은 2026-12-18 CAT 측정의 단계별 소요 시간으로 계산한 값입니다. 엔진 싱크 95% 미만인 맵은 시뮬레이션하지 않아 더 짧아질 수 있습니다': 'Estimated from the stage times of the 2026-12-18 CAT measurement. Maps with engine sync under 95% are not simulated, so it can take less',
   '{수}곳': '{수} maps',
   '약 {분}분': 'About {분} min',
   '약 {시간}시간 {분}분': 'About {시간} h {분} min',

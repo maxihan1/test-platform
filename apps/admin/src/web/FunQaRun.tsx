@@ -149,7 +149,7 @@ export function FunQaRun({ service, 윈도우 }: { service: string; 윈도우: b
           <h3>{t('신규 측정')}</h3>
           {선택.가능 ? (
             <>
-              <맵인원칸 선택={선택} />
+              <맵인원칸 선택={선택} 플레이={플레이 && 윈도우} />
               <label className="wiz-fq-player">
                 <input type="checkbox" checked={플레이} onChange={(e) => set플레이(e.target.checked)} />
                 <span>{t('Windows PC 에서 규칙 확인과 실제 플레이까지 합니다')}</span>
