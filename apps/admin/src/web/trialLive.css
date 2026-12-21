@@ -120,49 +120,14 @@
   max-width: 1200px;
 }
 
-/* 실행 창 — 테스트 실행을 누르면 오른쪽에 장면 칸. 왼쪽은 지금 창 그대로이고 케이스 목록(.picked)만 구른다 */
-.pick-split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-  gap: 16px;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.pick-split:has(> .pick-live > .trial-live) {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-}
-
-.pick-main {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  min-height: 0;
-}
-
-.pick-live {
-  min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-/* 칸이 없으면 자리도 없다 — 빈 칸이 격자 둘째 줄과 틈을 만들지 않게 */
-.pick-live:empty {
-  display: none;
-}
-
 /* 좁은 화면 — 장면을 결과 위로 올린다 */
 @media (max-width: 760px) {
-  .scw-trial-wrap:has(> .trial-live),
-  .pick-split:has(> .pick-live > .trial-live) {
+  .scw-trial-wrap:has(> .trial-live) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
   }
 
-  .scw-trial-wrap > .trial-live,
-  .pick-live {
+  .scw-trial-wrap > .trial-live {
     order: -1;
     position: static;
   }

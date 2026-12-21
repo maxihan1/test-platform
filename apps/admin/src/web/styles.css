@@ -320,7 +320,6 @@ a {
 
    **화면 코드(TSX)를 안 건드리고 여기서 건다.** 클래스를 새로 붙이면 파일 여덟 개가 같이 바뀌고,
    그 다음 사람이 새 자리를 만들 때 붙이는 것을 잊는다. 자리 이름으로 걸어 두면 안 잊는다 */
-.runid,
 .case-tc,
 .tally b:not(:where(.modal-back *)),
 .tcid,
@@ -709,22 +708,6 @@ a {
   flex-wrap: wrap;
 }
 
-/* 띠 오른쪽 버튼 묶음. 띠가 space-between 이라 묶지 않으면 버튼끼리 양끝으로 갈라진다 */
-.bar-acts {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-.runid {
-  font-size: 30px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-}
-
 .runmeta {
   font-size: 12.5px;
   color: var(--ink-muted);
@@ -777,12 +760,6 @@ a {
   flex-direction: column;
   gap: 3px;
   min-width: 0;
-}
-
-.runright .unconf-line {
-  font-size: 11.5px;
-  color: var(--ink-muted);
-  overflow-wrap: anywhere;
 }
 
 .stripe {
@@ -1207,11 +1184,6 @@ input[type='file']::file-selector-button {
   align-items: baseline;
 }
 
-/* 여백만 줄인 구획. 오류처럼 **접으면 안 되는 것**이 자리를 덜 먹게 한다 */
-.sec.tight {
-  padding: 10px 24px;
-}
-
 /* 상자 안 RUN 머리 줄. 증적 안내·사유·문서 목록이 여기 한 줄로 들어온다 (2026-09-22) */
 .evi-line {
   display: flex;
@@ -1268,29 +1240,6 @@ input[type='file']::file-selector-button {
   text-overflow: ellipsis;
   white-space: nowrap;
   word-break: keep-all;
-}
-
-/* 지금 도는 항목의 절차 줄. 이름 줄 바로 아래 붙어 한 덩어리로 움직인다 —
-   따로 세우면 절차가 왔다 갔다 할 때 2초 주기로 상자 높이가 튄다 */
-.now-step {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  font-size: 12.5px;
-  color: var(--ink-muted);
-}
-
-/* 경과를 순번보다 크게 둔다. 분모 없는 순번은 진행이 아니라 그냥 번호로 읽힌다 */
-.now-step b {
-  flex: none;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.now-step .lim {
-  flex: none;
-  color: var(--ink-faint);
 }
 
 /* 입력 칸 */
@@ -3665,38 +3614,6 @@ input[type='file']::file-selector-button {
   margin-top: 6px;
 }
 
-.chip-val {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11.5px;
-  background: var(--well);
-  border: 1px solid var(--line);
-  padding: 2px 7px;
-  /* 375px 에서 긴 값 하나가 칸을 밀어 케이스명을 한 글자씩 세로로 흘리지 않게 한다.
-     2026-09-17 에 같은 일이 있었고 2026-09-19 에 재발했다 (LEARNINGS).
-     flex 아이템은 기본 min-width 가 auto 라 내용보다 못 줄어든다 — 0 으로 풀어 준다 */
-  max-width: 100%;
-  min-width: 0;
-}
-
-.chip-val i {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-/* 라벨은 --ink-faint 다. 시안의 밝은 회색은 칩 바탕 위에서 3.91 로 미달이었다 (검토 주의 3) */
-.chip-val b {
-  font-weight: 400;
-  color: var(--ink-faint);
-}
-
-.chip-val i {
-  font-style: normal;
-  color: var(--ink);
-}
-
 /* 폼 칸 아래의 기본값 줄. 바뀐 값에는 앞에 네모가 붙어 한눈에 갈린다 */
 .deflt {
   grid-column: 2;
@@ -3738,7 +3655,7 @@ input[type='file']::file-selector-button {
    요약 칸이라 두께 있는 판이다 (DESIGN.md 원칙 2 — 그래프 · 요약 칸에만) */
 .stats{background:var(--panel);border:1px solid var(--line);border-radius: 8px;
   margin-bottom:18px;overflow:hidden}
-.stats-row{display:flex}
+
 /* 숫자 아래에 라벨을 쌓으면 띠가 120px 이 된다. 눕히면 한 줄이고 **글자는 하나도 안 잃는다** —
    「마지막 실행 기준」·「한 번도 안 돌렸다」가 숫자 옆으로 갈 뿐이다 (2026-09-22) */
 .stat {
@@ -3820,11 +3737,6 @@ dl.detail dd small { display: block; margin-top: 2px; color: var(--ink-faint); f
 
 .tech-tag + .tech-tag {
   margin-left: 4px;
-}
-
-/* 줄의 「· 설계 기법」 글자와 태그를 한 덩어리로 — 좁은 폭에서 글자만 윗줄 끝에 남지 않게 (2026-10-05 화면 점검) */
-.tech-line {
-  display: inline-block;
 }
 
 /* 케이스 목록 맥락 (도메인/카탈로그 §8.1 「맥락」, 2026-10-11 시안 A).
@@ -5251,28 +5163,6 @@ details[open]:not(.ph-me)::details-content {
   gap: 12px;
 }
 
-/* 같은 실패로 묶인 디바이스의 실패 시점 화면 — 이름을 달아 나란히, 좁으면 줄을 바꾼다 */
-.fc-shots {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-.fc-shot {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--ink-muted);
-}
-
-.fc-shot img {
-  display: block;
-  max-width: 260px;
-  border: 1px solid var(--line-2);
-}
-
 /* 디바이스 팜이 찍은 화면 영상 · logcat. 폰 화면이라 세로로 길다 — 높이를 묶고 좁으면 줄을 바꾼다 */
 .farm-ev {
   display: flex;
@@ -5506,13 +5396,6 @@ details.raw {
 }
 
 .fc-flow .sparktext {
-  display: flex;
-  gap: 8px;
-}
-
-.fc-err {
-  font-size: 13px;
-  color: var(--fail-text);
   display: flex;
   gap: 8px;
 }
