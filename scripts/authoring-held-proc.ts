@@ -184,7 +184,7 @@ export function 절케이스빼기(표글: string, tcId: string): string {
 
 /**
  * 보류 케이스 하나를 반영한 글. 값은 그 번호의 선언에 적고, 제거는 프로시저 파일이면 그 케이스만 걷는다.
- * 지움 이 true 면 파일에 케이스가 안 남았다 — 옛 꼴 파일 제거도 그렇다
+ * 지움 이 true 면 파일에 케이스가 안 남았다 — 옛 형태 파일 제거도 그렇다
  */
 export function 보류반영(글: string, tcId: string, 입력: 보류입력): { 글: string; 지움: boolean } | { 사유: string } {
   if (입력.removed !== true) {

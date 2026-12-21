@@ -49,12 +49,12 @@ export interface CaseRow {
   scannedAt: string;
   /**
    * 미확정 사유 (도메인/카탈로그 §3.1). 없으면 확정 케이스다.
-   * 표준 기획서에서 계산한 `확인 필요 — MKT-REQ-003 · MKT-REQ-007` 꼴이다
+   * 표준 기획서에서 계산한 `확인 필요 — MKT-REQ-003 · MKT-REQ-007` 형태다
    */
   unconfirmed?: string | null;
   /** 다음 실행에 먼저 채울 저장값. 없으면 null 이고 칸은 코드 기본값으로 돈다 */
   savedInput?: SavedInput | null;
-  /** 설계 기법 — kit `TECHNIQUES` 의 낱말. 서버는 늘 배열을 준다 (도메인/카탈로그 §7) */
+  /** 설계 기법 — kit `TECHNIQUES` 의 단어. 서버는 늘 배열을 준다 (도메인/카탈로그 §7) */
   techniques?: Technique[];
   /** 맥락 — 목록 응답에만 온다(단건에는 없다). 기능 묶음은 덮는 요구 가운데 PRD 차례가 가장 앞인 것의 묶음 (도메인/카탈로그 §8.1 「맥락」) */
   feature?: string | null;
@@ -69,7 +69,7 @@ export interface CaseRow {
   smokeSet?: boolean | null;
   /** 가장 늦은 테스트 수정 줄 — state 가 PASSED 일 때만 「자동 수정」 표시. BTS 를 안 이었으면 null · 이 칸 전 가짜 응답은 없다 (도메인/BTS §7) */
   autoFix?: 자동수정줄 | null;
-  /** 테스트 프로시저 — 그 케이스가 든 프로시저 번호 · 안 차례(1부터) · 이름 · 그 프로시저의 활성 케이스 수. 옛 꼴 케이스는 넷 다 null 이고 비활성 케이스는 procCount 만 null 이다. 이 칸 전 가짜 응답을 안 고치려고 선택으로 둔다 (도메인/카탈로그 §7) */
+  /** 테스트 프로시저 — 그 케이스가 든 프로시저 번호 · 안 차례(1부터) · 이름 · 그 프로시저의 활성 케이스 수. 옛 형태 케이스는 넷 다 null 이고 비활성 케이스는 procCount 만 null 이다. 이 칸 전 가짜 응답을 안 고치려고 선택으로 둔다 (도메인/카탈로그 §7) */
   procId?: string | null;
   procSeq?: number | null;
   procName?: string | null;
@@ -88,14 +88,14 @@ export interface 자동수정줄 {
   at: string;
 }
 
-/** 서랍 「자동 수정 기록」 — 서버 bts/testFixView.ts 와 같은 꼴 (도메인/BTS §7) */
+/** 서랍 「자동 수정 기록」 — 서버 bts/testFixView.ts 와 같은 형태 (도메인/BTS §7) */
 export interface 자동수정상세 extends 자동수정줄 {
   issueUrl: string | null;
   /** 게임 실패 자동 수정만 — 그 조작 실패가 난 실행 · 실패 유형 · 고침 작성. Issue Bunker 줄은 null */
   failedRun: number | null;
   failure: 'notFound' | 'timeout' | null;
   requestId: number | null;
-  /** 사람 확인이 필요한 까닭 — 게임 실패 자동 수정은 이슈 댓글이 없어 화면에 싣는다 */
+  /** 사람 확인이 필요한 이유 — 게임 실패 자동 수정은 이슈 댓글이 없어 화면에 싣는다 */
   personWhy: string[];
   movedBy: string | null;
   summary: string | null;
@@ -195,7 +195,7 @@ export interface LastResult {
   /** Blocked — 판정값은 미실행(NA) 그대로이고 사유만 다르다. blockedBy 는 막은 케이스 번호인데 드물게 번호 없이 Blocked 인 줄이 있어 blocked 로 가른다. 이 칸 전 가짜 응답을 안 고치려고 선택으로 둔다 (도메인/실행 §7) */
   blockedBy?: string | null;
   blocked?: boolean;
-  /** 마지막 결과가 못 읽음(UNREAD) — 판정값은 NA 그대로다. 선택으로 둔 까닭은 blocked 와 같다 */
+  /** 마지막 결과가 못 읽음(UNREAD) — 판정값은 NA 그대로다. 선택으로 둔 이유는 blocked 와 같다 */
   unread?: boolean;
 }
 
@@ -218,7 +218,7 @@ export interface RunSummary {
   rerunOf?: number | null;
   /** 실행에 고정한 빌드 번호(CI 가 준 글자). 빌드를 받은 적 없는 줄이면 null (도메인/실행 §3.11 「빌드는 실행에 고정한다」) */
   buildNo?: string | null;
-  /** 준비 실패(status PREP_FAILED) 까닭 한 줄. 그 밖에는 null — 옛 가짜 응답을 안 고치려고 선택으로 둔다 (도메인/실행 §3.2 「실행 전 준비」) */
+  /** 준비 실패(status PREP_FAILED) 이유 한 줄. 그 밖에는 null — 옛 가짜 응답을 안 고치려고 선택으로 둔다 (도메인/실행 §3.2 「실행 전 준비」) */
   prepNote?: string | null;
   startedAt: string;
   finishedAt: string | null;
@@ -226,7 +226,7 @@ export interface RunSummary {
 }
 
 /**
- * 실행 목록 줄 — 직전 실행 대비 케이스 수(견줄 앞이 없거나 도는 중이면 null)와 디바이스마다 실패한 케이스 수
+ * 실행 목록 줄 — 직전 실행 대비 케이스 수(비교할 앞이 없거나 도는 중이면 null)와 디바이스마다 실패한 케이스 수
  * (도메인/실행 §7 `GET /api/runs`). 옛 가짜 응답을 안 고치려고 선택으로 둔다
  */
 export type RunListRow = RunSummary & {
@@ -393,7 +393,7 @@ export interface EvidenceRow {
   generatedAt: string;
 }
 
-/** 직전 실행과 견줘 케이스마다 무엇이 달라졌는가 (SPEC §7 `/runs/:runId/insights`) */
+/** 직전 실행과 비교해 케이스마다 무엇이 달라졌는가 (SPEC §7 `/runs/:runId/insights`) */
 export type 변화 = '새로깨짐' | '계속깨짐' | '고쳐짐' | '그대로';
 
 /** 서버 reporting/failureType.ts 의 다섯 유형 — 화면 차례와 같다 */
@@ -412,7 +412,7 @@ export interface 항목실패 {
   reason: string;
 }
 
-/** 이번 실행의 실패를 같은 사유끼리 묶은 것. 견줄 앞 실행이 없어도 온다 */
+/** 이번 실행의 실패를 같은 사유끼리 묶은 것. 비교할 앞 실행이 없어도 온다 */
 export interface 실패덩어리 {
   대표문장: string;
   건수: number;
@@ -431,7 +431,7 @@ export interface RunInsights {
   실패덩어리들: 실패덩어리[];
   /** 실패 케이스를 유형으로 묶은 것 — 결과 화면 「실패 유형」 칩 줄. 있는 유형만 화면 차례로. 선택으로 둔 것은 이 칸을 모르는 기존 가짜 응답을 안 고치려고다 */
   실패유형들?: 실패유형묶음[];
-  /** 글자는 다르지만 낱말이 맞아 통과로 본 확인 문장 — 요약 띠 「통과 · 알림」. 선택인 까닭은 실패유형들과 같다 */
+  /** 글자는 다르지만 단어가 맞아 통과로 본 확인 문장 — 요약 띠 「통과 · 알림」. 선택인 이유는 실패유형들과 같다 */
   통과알림들?: 통과알림[];
   /** 상한에서 자르기 전 전체 수 */
   통과알림수?: number;
@@ -467,9 +467,9 @@ export interface RunItemSummary {
   unconfirmed?: string | null;
   /** 한 건 실행이 덮은 항목 — 위 칸들은 그 한 건 항목 것이다. 상세는 `rerun.runId` 로 연다 (도메인/실행 §7 `GET /api/runs/:runId`) */
   rerun?: 다시실행 | null;
-  /** 실행 단위 — 프로시저 하나가 한 번 돈 것이다. 옛 꼴 케이스는 케이스 줄 번호와 같고 TP-F2-10 전 줄은 null 이다 (도메인/실행 §7) */
+  /** 실행 단위 — 프로시저 하나가 한 번 돈 것이다. 옛 형태 케이스는 케이스 줄 번호와 같고 TP-F2-10 전 줄은 null 이다 (도메인/실행 §7) */
   execId?: number | null;
-  /** 프로시저 안 실행 차례(1부터). 옛 꼴 케이스는 null */
+  /** 프로시저 안 실행 차례(1부터). 옛 형태 케이스는 null */
   execSeq?: number | null;
   procId?: string | null;
   procName?: string | null;
@@ -503,7 +503,7 @@ export interface 다시실행 {
 
 /**
  * 러너가 지금 어느 절차에 서 있는지. `timeoutMs` 는 러너가 아니라 admin 이 붙이는, 케이스가 실제로 끊기는 한도다 —
- * 절차 경과만으로는 「느린 것」과 「멈춘 것」을 가를 수 없어 화면이 견줄 상한이 같이 와야 한다
+ * 절차 경과만으로는 「느린 것」과 「멈춘 것」을 가를 수 없어 화면이 비교할 상한이 같이 와야 한다
  */
 /**
  * 러너가 첫 단계를 알리기 전 항목은 seq · title · elapsedMs 가 없다 — admin 이 보낸 항목도 싣는다 (2026-11-06 WEB-F9-14 · 도메인/실행 §7 `GET /api/runs/:runId/progress`)
@@ -533,7 +533,7 @@ export interface RunItemDetail extends RunItemSummary {
   /** 실행을 만들 때 박제한 그 케이스의 확인 문장. 이 칸 전의 항목은 null — 화면이 돈 절차의 문장으로 대신한다 (도메인/실행 §7) */
   verifyStatements?: string[] | null;
   steps: StepResult[];
-  /** 프로시저 판정이 다 난 뒤 프로세스가 실패로 끝난 사유 · 러너에 못 보내고 닫은 사유. 옛 꼴 케이스와 사유가 없는 실행 단위는 null (도메인/실행 §3.2 「돌리기 · 저장」) */
+  /** 프로시저 판정이 다 난 뒤 프로세스가 실패로 끝난 사유 · 러너에 못 보내고 닫은 사유. 옛 형태 케이스와 사유가 없는 실행 단위는 null (도메인/실행 §3.2 「돌리기 · 저장」) */
   execError?: { message: string; stack?: string } | null;
 }
 
@@ -657,7 +657,7 @@ export interface FailureBts {
 }
 
 /** 케이스 한 건의 실행 이력 한 줄 (SPEC §7 `GET /api/cases/:tcId/history`) */
-/** 실행 기록 화면 머리의 집계 (SPEC §8.7). **거르개를 건 뒤의 집합**을 센다 */
+/** 실행 기록 화면 머리의 집계 (SPEC §8.7). **필터를 건 뒤의 집합**을 센다 */
 export interface RunTally {
   runs: number;
   allPass: number;
@@ -1249,7 +1249,7 @@ export type TrialState =
   /** stepTitles 는 스캔이 센 그 케이스의 단계 제목 차례다. 못 센 케이스는 없다 (도메인/실행 §3.2 「단계 목록은 처음부터 다 보인다」) */
   | { status: 'RUNNING'; vision?: { url: string }; step?: TrialStep; stepTitles?: string[] }
   /** failure 는 정식 실행 실패 카드와 같은 유형 · 한 줄이다. 통과 · 중단이면 null (도메인/실행 §7 「케이스 테스트 실행」) */
-  /** results 는 프로시저를 통째로 돌린 시험 실행의 케이스마다 한 건이다. 옛 꼴 케이스는 없다 (도메인/실행 §3.2 「한 건 · 다시 돌리기 · 시험 실행」) */
+  /** results 는 프로시저를 통째로 돌린 시험 실행의 케이스마다 한 건이다. 옛 형태 케이스는 없다 (도메인/실행 §3.2 「한 건 · 다시 돌리기 · 시험 실행」) */
   | { status: 'DONE'; result: TrialResult; failure?: 항목실패 | null; results?: CaseResult[] };
 
 // 서버가 칸별 사유를 돌려준 것(400 INVALID_PARAMS)과 진짜 고장을 갈라야
@@ -1551,7 +1551,7 @@ export const api = {
   /** 그 실행의 앞뒤 실행 번호 — 조건글은 실행 기록 목록에 걸어 둔 조건(`q=…&state=…`) 그대로다 (도메인/실행 §7 `GET /api/runs/:runId/neighbors`) */
   runNeighbors: (runId: number, query: string) => call<{ prev: number | null; next: number | null }>(`/runs/${runId}/neighbors${query === '' ? '' : `?${query}`}`),
 
-  /** 직전 실행과 견준 결과. 실행 상세 응답과 별개의 조회다 (SPEC §7) */
+  /** 직전 실행과 비교한 결과. 실행 상세 응답과 별개의 조회다 (SPEC §7) */
   insights: (runId: number) => call<RunInsights>(`/runs/${runId}/insights`),
 
   /** 지금 도는 절차들. 상세 조회와 별개다 — 상세는 DB 를, 이쪽은 러너의 지금을 본다 (SPEC §7) */
@@ -1694,7 +1694,7 @@ export const api = {
       method: 'POST',
     }),
 
-  /** 본문이 없다 — submit 과 같은 까닭으로 json() 을 안 쓴다 */
+  /** 본문이 없다 — submit 과 같은 이유로 json() 을 안 쓴다 */
   stopAuthoring: (service: string, id: number) =>
     call<{ status: 'STOPPED' | 'RUNNING' }>(`/authoring/requests/${id}/stop?service=${encodeURIComponent(service)}`, {
       method: 'POST',

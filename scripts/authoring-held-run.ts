@@ -6,7 +6,7 @@ import { type 보류입력, 실패맵, 케이스tcId들 } from './authoring-held
 import type { 바뀐것 } from './authoring-conflicts-apply.js';
 import { 케이스판읽기 } from './authoring-proc-run.js';
 
-/** 3회 실행에 넣은 파일. tcIds 가 null 이면 옛 꼴 — 그 파일의 아무 실패나 막는다 */
+/** 3회 실행에 넣은 파일. tcIds 가 null 이면 옛 형태 — 그 파일의 아무 실패나 막는다 */
 export interface 실행대상 {
   파일: string;
   tcIds: readonly string[] | null;
@@ -37,7 +37,7 @@ function 회차들(보고: 묶음글, 위파일?: string): { 파일: string; 시
 }
 
 /**
- * 실패 문장들(없으면 통과). 문장 꼴은 프로시저 `<파일> <tcId> — <문장>`, 옛 꼴 `<파일> — <문장>`.
+ * 실패 문장들(없으면 통과). 문장 형태는 프로시저 `<파일> <tcId> — <문장>`, 옛 형태 `<파일> — <문장>`.
  * JSON 을 못 읽으면 null — 부른 쪽이 종료 코드로 판정한다
  */
 export function 세번판정(낸것: string, 대상들: readonly 실행대상[]): string[] | null {
@@ -72,7 +72,7 @@ export function 세번판정(낸것: string, 대상들: readonly 실행대상[])
   return 문장들;
 }
 
-/** 채운(적은) 파일마다 3회 실행 대상 — 프로시저 파일은 이번에 값을 채운 케이스만, 옛 꼴은 tcIds 가 null */
+/** 채운(적은) 파일마다 3회 실행 대상 — 프로시저 파일은 이번에 값을 채운 케이스만, 옛 형태는 tcIds 가 null */
 export function 실행대상들(채운글: ReadonlyMap<string, string>, held: Record<string, 보류입력>): 실행대상[] {
   const 채운번호 = Object.entries(held).flatMap(([tcId, 입력]) => (입력.removed === true ? [] : [tcId]));
   return [...채운글].flatMap(([파일, 글]): 실행대상[] => {

@@ -13,7 +13,7 @@ interface 이어받는목록 {
   더받기: () => Promise<boolean>;
 }
 
-/** 목록 맨 아래 줄 — 이것이 상자 바닥 근처에 보이면 다음 쪽을 받는다. 실패하면 까닭과 다시 받기를 둔다 */
+/** 목록 맨 아래 줄 — 이것이 상자 바닥 근처에 보이면 다음 쪽을 받는다. 실패하면 이유와 다시 받기를 둔다 */
 export function 목록끝({ 받은, 전체, 목록 }: { 받은: number; 전체: number; 목록: 이어받는목록 }) {
   const t = use말();
   const 끝 = useRef<HTMLDivElement>(null);

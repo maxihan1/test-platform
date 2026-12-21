@@ -56,7 +56,7 @@ export function 명세들(sf: ts.SourceFile): ts.ObjectLiteralExpression[] {
 
 /**
  * `defineCase({...})` 인자. tcId 를 주면 그 번호를 적은 선언이다 — 프로시저 파일은 선언이 여럿이라 첫 것이 그 케이스가 아니다.
- * 안 주면 옛 꼴처럼 첫 선언이다
+ * 안 주면 옛 형태처럼 첫 선언이다
  */
 export function 명세글(sf: ts.SourceFile, tcId?: string): ts.ObjectLiteralExpression | undefined {
   return 명세들(sf).find((명세) => tcId === undefined || 번호글(명세) === tcId);

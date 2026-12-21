@@ -23,7 +23,7 @@ async function db(): Promise<Pool> {
 // 명세의 techniques 는 없으면 키가 없다. 응답은 화면이 칸을 늘 읽도록 null · [] 로 채운다 (카탈로그 §7)
 export type CaseRow = Omit<CaseSpec, 'techniques' | 'smoke' | 'procId' | 'procSeq'> & {
   techniques: Technique[];
-  // 프로시저 안 케이스만 찬다 — 번호 · 차례(1부터) · 이름 · 그 프로시저의 활성 케이스 수. 옛 꼴 케이스는 넷 다 null 이고 비활성 케이스는 케이스 수만 null 이다 (카탈로그 §7)
+  // 프로시저 안 케이스만 찬다 — 번호 · 차례(1부터) · 이름 · 그 프로시저의 활성 케이스 수. 옛 형태 케이스는 넷 다 null 이고 비활성 케이스는 케이스 수만 null 이다 (카탈로그 §7)
   procId: string | null;
   procSeq: number | null;
   procName: string | null;

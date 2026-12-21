@@ -1,4 +1,4 @@
-// 반영 요청 — 기준 버전과 현재 버전을 견줘 다시 쓸 요구 · 종류와 지울 케이스를 정한다 (도메인/작성 §3.6 「사람이 고칠 때」 「고친 요구만 다시 작성」)
+// 반영 요청 — 기준 버전과 현재 버전을 비교해 다시 쓸 요구 · 종류와 지울 케이스를 정한다 (도메인/작성 §3.6 「사람이 고칠 때」 「고친 요구만 다시 작성」)
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

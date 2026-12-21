@@ -1,4 +1,4 @@
-// appFns.test.ts 가 쓰는 가짜 앱 화면 파일 — WebdriverIO 명령을 부른 화면 파일 함수 이름이 절차 기록에 남는 꼴을 본다
+// appFns.test.ts 가 쓰는 가짜 앱 화면 파일 — WebdriverIO 명령을 부른 화면 파일 함수 이름이 절차 기록에 남는 형태를 본다
 
 import type { AppDriver } from '../../app.js';
 

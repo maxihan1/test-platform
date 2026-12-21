@@ -41,7 +41,7 @@ export function AuthoringConflicts({ service, 요청번호, conflicts, 새것 = 
   if (conflicts.length === 0) return null;
   const 남은 = conflicts.filter((c) => c.input === null).length;
 
-  // 막는 것은 서버다 — 한 줄이라도 실패하면 거기서 멈추고 까닭을 보인다. 이미 간 것은 그대로 남는다
+  // 막는 것은 서버다 — 한 줄이라도 실패하면 거기서 멈추고 이유를 보인다. 이미 간 것은 그대로 남는다
   function 보낸다(무엇: string, 일들: (() => Promise<unknown>)[]) {
     if (보내는중) return;
     set보내는것(무엇);

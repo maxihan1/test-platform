@@ -1,4 +1,4 @@
-// 시나리오 실측용 가짜 케이스 — 글을 만들고 finally 에서 지우되 204 만 받는다. 데모마켓 정리 함수(탈퇴 · 글 지우기)와 같은 꼴이다 (apps/runner/scenario/e2e.test.ts)
+// 시나리오 실측용 가짜 케이스 — 글을 만들고 finally 에서 지우되 204 만 받는다. 데모마켓 정리 함수(탈퇴 · 글 지우기)와 같은 형태다 (apps/runner/scenario/e2e.test.ts)
 
 import { defineCase, test, verify } from '@platform/kit';
 

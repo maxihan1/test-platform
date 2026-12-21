@@ -117,7 +117,7 @@ describe('종류별 자리 목록', () => {
     const 이름들 = (btsUrl?: string | null) => 자리목록(사람({ btsUrl }), 'PAY', 'ko').map((자리) => 자리.이름);
     expect(이름들(undefined)).not.toContain('결함 관리');
     expect(이름들(null)).not.toContain('결함 관리');
-    // 서버도 https:// 만 저장하지만 href 에 꽂는 값이라 다른 꼴은 메뉴를 세우지 않는다
+    // 서버도 https:// 만 저장하지만 href 에 꽂는 값이라 다른 형태는 메뉴를 세우지 않는다
     expect(이름들('javascript:alert(1)')).not.toContain('결함 관리');
 
     const 자리들 = 자리목록(사람({ btsUrl: 'https://bunker.example.com' }), 'PAY', 'ko');

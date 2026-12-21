@@ -21,7 +21,7 @@ import { 기본목표, 실행열기, 케이스조작, 측정종류of, 측정항�
 import { 기기시작확인 } from './PerfStartConfirm.js';
 import { message } from './ui.js';
 
-/** 서버와 같은 꼴 — 점으로 이은 앱 이름(`com.example.app`) */
+/** 서버와 같은 형태 — 점으로 이은 앱 이름(`com.example.app`) */
 const 앱이름 = /^[A-Za-z]\w*(\.[A-Za-z]\w*)+$/;
 const 케이스상한 = 20;
 

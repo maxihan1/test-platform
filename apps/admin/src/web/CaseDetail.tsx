@@ -32,7 +32,7 @@ import { PLATFORM_LABEL, Verdict } from './ui.js';
 
 /**
  * 기법 이름을 화면 글자로. 값은 kit 식별자라 그대로 두고 글자만 영어 표가 맡는다 (도메인/카탈로그 §3.1).
- * 낱말마다 키를 적는다 — 영어 표 검사가 소스의 글자로 키를 찾고, kit 에 기법이 늘면 `satisfies` 가 깨진다
+ * 단어마다 키를 적는다 — 영어 표 검사가 소스의 글자로 키를 찾고, kit 에 기법이 늘면 `satisfies` 가 깨진다
  */
 export function use기법말(): (값: Technique) => string {
   const t = use말();
@@ -278,7 +278,7 @@ export function CaseDetail({
             </상세상자>
           )}
           {/* 저장소의 코드라 맨 아래에 접어 둔다 — 펴 두면 기대결과 칸이 두 벌로 보였다(점검 7.11) */}
-          {/* 비활성 케이스는 서버가 늘 거절한다(BAD_EDIT) — 목록 확인 상자도 같은 까닭으로 뺀다 */}
+          {/* 비활성 케이스는 서버가 늘 거절한다(BAD_EDIT) — 목록 확인 상자도 같은 이유로 뺀다 */}
           {고칠서비스 === undefined || !row.isActive ? null : (
             <details className="case-edit-fold dm-card">
               <summary>{t('코드 기본값 변경 요청')}</summary>

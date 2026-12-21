@@ -102,7 +102,7 @@ export interface PC잡기설정 {
 }
 
 /**
- * 빈 PC 를 잡아 zip 을 깔고 일을 맡긴 뒤, 일이 어떻게 끝나든 놓는다. 못 잡거나 못 깔면 까닭을 넘긴다 — 던지지 않는다.
+ * 빈 PC 를 잡아 zip 을 깔고 일을 맡긴 뒤, 일이 어떻게 끝나든 놓는다. 못 잡거나 못 깔면 이유를 넘긴다 — 던지지 않는다.
  * 놓으면 VISION 이 게임을 끄고 Unity 데이터를 지운다. 깐 빌드는 PC 에 남는다(다음 실행이 덮는다)
  */
 export async function PC로<T>(팜: string, zip: string, 설정: PC잡기설정, 일: (pc: 잡은PC) => Promise<T>, 못잡음: (까닭: string) => T | Promise<T>): Promise<T> {

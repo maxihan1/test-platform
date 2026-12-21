@@ -1,4 +1,4 @@
-// 빠른 검사의 게임 갈래 — 케이스가 적은 게임 요소가 지도에 있나 · 몸통이 게임 꼴인가 · 좌표를 안 쓰나 · 작성 자료 파일을 안 읽나 (도메인/게임 §3.10 「작성 — 한 바퀴」 6 · 공통/3 「게임 테스트 타입」 elements)
+// 빠른 검사의 게임 갈래 — 케이스가 적은 게임 요소가 지도에 있나 · 몸통이 게임 형태인가 · 좌표를 안 쓰나 · 작성 자료 파일을 안 읽나 (도메인/게임 §3.10 「작성 — 한 바퀴」 6 · 공통/3 「게임 테스트 타입」 elements)
 // 어느 케이스가 게임인지는 작성 에이전트만 안다(kit 은 종류를 모른다) — 그래서 저장소 전체 형식 검사(K 표)가 아니라 여기서 본다
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -130,7 +130,7 @@ export function 케이스요소들(글: string): string[] {
 export function 게임형식(파일들: readonly { 경로: string; 글: string }[], 지도: Set<string> | null, 플랫폼: 'android' | 'windows' = 'android', 요구필드: ReadonlyMap<string, ReadonlySet<string>> = new Map()): string[] {
   const 틀림: string[] = [];
   for (const f of 파일들) {
-    // 게임 아닌 작성은 웹 폴더 전체(1,000건 넘게)를 받을 수 있다 — 낱말이 없으면 파서를 안 돌린다
+    // 게임 아닌 작성은 웹 폴더 전체(1,000건 넘게)를 받을 수 있다 — 단어가 없으면 파서를 안 돌린다
     if (지도 === null && !f.글.includes('elements')) continue;
     const sf = 읽기(f.글);
     // 프로시저 파일은 케이스 선언마다 본다

@@ -27,7 +27,7 @@ export async function 요소안에서밀기(driver: AppDriver, 선택자: string
 
 /**
  * 어디서 요소를 눌러 어디로 요소의 가운데까지 끌어 놓는다 — 끝점은 놓을 요소의 지금 자리에서 구해 폰 크기가 달라도 맞는다.
- * ponytail: 놓을 요소는 끌기 전에 보여야 한다 — 끌기 시작한 뒤에야 뜨는 자리(휴지통 막대)와 화면 끝에 걸친 자리는 못 다룬다. 그런 앱이 나오면 끌면서 기다리는 꼴로 넓힌다
+ * ponytail: 놓을 요소는 끌기 전에 보여야 한다 — 끌기 시작한 뒤에야 뜨는 자리(휴지통 막대)와 화면 끝에 걸친 자리는 못 다룬다. 그런 앱이 나오면 끌면서 기다리는 형태로 넓힌다
  */
 export async function 끌어놓기(driver: AppDriver, 어디서: string, 어디로: string): Promise<void> {
   네이티브전용(driver, '끌어놓기');

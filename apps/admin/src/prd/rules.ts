@@ -97,20 +97,20 @@ export function 항목검사(값: unknown, 접두사: string): { items: 들어�
   return { items };
 }
 
-// JSON 글자로 견주지 않는다 — JSONB 는 키 차례를 바꿔 저장해서 DB 에서 읽은 같은 근거가 다른 글자가 된다
+// JSON 글자로 비교하지 않는다 — JSONB 는 키 차례를 바꿔 저장해서 DB 에서 읽은 같은 근거가 다른 글자가 된다
 function 근거같나(a: PrdBasis[], b: PrdBasis[]): boolean {
   return a.length === b.length && a.every((x, i) => x.from === b[i]!.from && x.ref === b[i]!.ref && x.place === b[i]!.place && x.quote === b[i]!.quote);
 }
 
 /**
  * 요구 자체(기능 묶음 · 요구 문장 · 근거)가 같은가 — 상태는 안 본다. 「화면이 맞음」 번호가 바뀌었나를 서버와 에이전트가 이것 하나로 가른다.
- * 상태를 빼는 까닭 — 화면 근거뿐인 항목은 에이전트가 확인 필요로 읽어 보내지만 서버가 확정으로 단다
+ * 상태를 빼는 이유 — 화면 근거뿐인 항목은 에이전트가 확인 필요로 읽어 보내지만 서버가 확정으로 단다
  */
 export function 요구같나(a: Pick<PrdItem, 'feature' | 'text' | 'basis'>, b: Pick<PrdItem, 'feature' | 'text' | 'basis'>): boolean {
   return a.feature === b.feature && a.text === b.text && 근거같나(a.basis, b.basis);
 }
 
-/** 사람이 보는 칸 넷(번호 빼고)이 같은가. byPerson · checkSince 는 견주지 않는다 */
+/** 사람이 보는 칸 넷(번호 빼고)이 같은가. byPerson · checkSince 는 비교하지 않는다 */
 function 내용같나(a: 들어온항목 | PrdItem, b: PrdItem): boolean {
   return a.status === b.status && 요구같나(a, b);
 }
@@ -123,7 +123,7 @@ export function 화면칸들(params: Record<string, unknown>): { reqIds?: unknow
 
 /**
  * 작성 요청 params 의 「화면이 맞음」 번호(screenRight 칸마다의 reqIds 를 합친 것)와 그 번호를 덮은 실패 케이스(먼저 실린 칸). 화면이 맞음 요청이 아니면 빈 표.
- * 케이스는 버전 기록 「바뀐 것」의 까닭 「화면이 맞음(<tcId>)」에 쓴다 (작성 §7 「결정 목록 통로」 changes)
+ * 케이스는 버전 기록 「바뀐 것」의 이유 「화면이 맞음(<tcId>)」에 쓴다 (작성 §7 「결정 목록 통로」 changes)
  */
 export function 화면번호들(params: Record<string, unknown>): Map<string, string> {
   const 표 = new Map<string, string>();
@@ -158,7 +158,7 @@ export function 판같나(a: PrdItem[], b: PrdItem[]): boolean {
 }
 
 /**
- * 이전 버전에 견줘 서버가 매기는 표시를 단다.
+ * 이전 버전에 비교해 서버가 매기는 표시를 단다.
  * checkSince — 확인 필요로 바뀌면 이번 시각, 계속 확인 필요면 이전 버전 값. byPerson — 사람이 바꿨으면 true, 안 바꿨으면 이전 버전 값
  */
 function 표시달기(항목: 들어온항목 & { reqId: string }, 앞것: PrdItem | undefined, 지금: string, 사람: boolean, 되돌림 = false): PrdItem {

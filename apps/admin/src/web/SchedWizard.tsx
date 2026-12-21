@@ -74,7 +74,7 @@ export function SchedWizard({
   const 기준앱 = 기준꼴(v.items, days);
   const 원래기준 = 세트?.isBase === true;
   const 원래기준앱 = 세트 === null ? null : 기준꼴(세트.items, 세트.days);
-  // 꼴이 맞고 다른 기준이 없으면 체크가 선다. 원래 기준이면 꼴이 어긋나도 서서 풀 수 있게 한다 (§3.16 「기준 정하기 · 풀기」)
+  // 형태가 맞고 다른 기준이 없으면 체크가 선다. 원래 기준이면 형태가 어긋나도 서서 풀 수 있게 한다 (§3.16 「기준 정하기 · 풀기」)
   const 기준칸 = 원래기준 || (기준앱 !== null && !다른기준있나(세트들, 기준앱, 세트?.id ?? null));
   // 날짜 · 시각을 그대로 둔 「한 번만」은 지났어도 이름 · 담은 테스트만 고칠 수 있다 (§7 PUT)
   const 그대로 = 세트 !== null && 세트.onceOn !== null && 세트.onceOn === onceOn && 세트.at === v.at;
@@ -118,7 +118,7 @@ export function SchedWizard({
         set만든번호(id);
         if (기준켜기) await schedApi.setBase(id, true);
       } else {
-        // 기준을 먼저 풀어야 꼴 밖으로 고친 본문이 BASE_SET_SHAPE 에 안 걸린다
+        // 기준을 먼저 풀어야 형태 밖으로 고친 본문이 BASE_SET_SHAPE 에 안 걸린다
         if (원래기준 && !v.기준) await schedApi.setBase(만든번호, false);
         await schedApi.update(만든번호, 몸).catch(async (err: unknown) => {
           // 고치기가 거절되면 먼저 푼 기준을 되살린다 — 저장이 실패했는데 기준만 풀린 채 남지 않게

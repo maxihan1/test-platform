@@ -89,7 +89,7 @@ export function 웹주소(값: unknown): string | undefined {
   }
 }
 
-/** 사용 시작 거절 문장의 앞부분 — 뒤에 VISION 의 거절 까닭이 붙는다 */
+/** 사용 시작 거절 문장의 앞부분 — 뒤에 VISION 의 거절 이유가 붙는다 */
 export const 할당거절 = 'Device VISION 이 디바이스를 할당하지 않았습니다';
 
 // 거절이면 그 문장, 잡았으면 그 폰 화면 보기 링크(held.screen — 옛 팜은 없다). 닿지 못하면 던진다.
@@ -101,10 +101,10 @@ export async function 잡는다(팜: string, serial: string, 부르기: typeof f
     body: JSON.stringify({ minutes: 분, exclusive: true, ticket: 번호표, ...표시 }),
     signal: AbortSignal.timeout(팜_제한_ms),
   });
-  // 팜은 기기 목록처럼 잡기 답도 { value } 로 감싼다(WebDriver 꼴). 감싸지 않은 꼴로 읽어 링크를 늘 놓쳤다 (2026-11-06 운영 시험 F9-19 T1 · T2)
+  // 팜은 기기 목록처럼 잡기 답도 { value } 로 감싼다(WebDriver 형태). 감싸지 않은 형태로 읽어 링크를 늘 놓쳤다 (2026-11-06 운영 시험 F9-19 T1 · T2)
   const 몸 = ((await 잡기.json().catch(() => null)) as { value?: { refused?: unknown; held?: { screen?: unknown; until?: unknown; now?: unknown } } } | null)?.value;
   if (잡기.ok) return { 화면: 웹주소(몸?.held?.screen), ...사용끝(몸?.held) };
-  // 목록을 본 사이에 남이 잡았을 때가 흔하다. 팜의 거절 문장이 까닭을 다 말한다
+  // 목록을 본 사이에 남이 잡았을 때가 흔하다. 팜의 거절 문장이 이유를 다 말한다
   return { 거절: `${할당거절}: ${typeof 몸?.refused === 'string' ? 몸.refused : `HTTP ${잡기.status}`}`, 상태: 잡기.status };
 }
 
@@ -179,7 +179,7 @@ export async function 모델이름(팜: string, serial: string, 부르기: typeo
 }
 
 /**
- * 빈 폰 하나를 잡아 그 번호로 일을 맡기고, 일이 어떻게 끝나든 놓는다. 못 잡으면 까닭을 넘긴다 — 던지지 않는다. 분은 팜이 받는 30 · 60 · 120.
+ * 빈 폰 하나를 잡아 그 번호로 일을 맡기고, 일이 어떻게 끝나든 놓는다. 못 잡으면 이유를 넘긴다 — 던지지 않는다. 분은 팜이 받는 30 · 60 · 120.
  * 토큰은 고른 대신 PAT 다(farmToken.ts). 없으면 DEVICE_FARM_TOKEN — 고르기 · 잡기 · 놓기가 같은 주인이어야 팜이 받는다.
  * 일에 그 폰 화면 보기 링크도 넘긴다 — 테스트 모드가 누른 사람에게 새 탭으로 건넨다 (도메인/실행 §3.2 「테스트 모드」 「VISION 링크」).
  * 패키지는 거를패키지 값이다 — 스토어 앱이면 그 앱이 깔린 빈 폰만 잡는다
@@ -245,7 +245,7 @@ export interface 폰Chrome칸 {
   farmToken?: string;
 }
 
-// 잡은 폰의 Chrome 을 깨끗이 켜고 DevTools 연결 주소를 받는다. 거절 · 못 닿음은 까닭 문장이다 (VISION 안내서 13절)
+// 잡은 폰의 Chrome 을 깨끗이 켜고 DevTools 연결 주소를 받는다. 거절 · 못 닿음은 이유 문장이다 (VISION 안내서 13절)
 async function Chrome을켠다(팜: string, serial: string, 부르기: typeof fetch, 토큰: string | undefined): Promise<{ cdpUrl: string } | { 까닭: string }> {
   try {
     const res = await 부르기(`${팜}/api/devices/${encodeURIComponent(serial)}/chrome`, {
@@ -256,7 +256,7 @@ async function Chrome을켠다(팜: string, serial: string, 부르기: typeof fe
     });
     const 값 = ((await res.json().catch(() => null)) as { value?: { cdpUrl?: unknown; message?: unknown } } | null)?.value;
     if (!res.ok) return { 까닭: `Device VISION 이 디바이스 Chrome 을 켜지 못했습니다: ${typeof 값?.message === 'string' ? 값.message : `HTTP ${res.status}`}` };
-    // 러너 입구도 ws(s) 만 받는다 — 여기서 걸러야 까닭이 VISION 쪽으로 남는다
+    // 러너 입구도 ws(s) 만 받는다 — 여기서 걸러야 이유가 VISION 쪽으로 남는다
     if (typeof 값?.cdpUrl !== 'string' || !/^wss?:\/\//.test(값.cdpUrl)) return { 까닭: 'Device VISION 이 디바이스 Chrome 연결 주소를 주지 않았습니다' };
     return { cdpUrl: 값.cdpUrl };
   } catch (err) {

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { 글모두 } from './authoring-reverse.js';
 
-/** 비밀번호가 적힌 자리(파일:줄) — 원문과 JSON 이스케이프 꼴을 줄마다, .json 은 푼 값에서도 본다. 값은 돌려주지 않는다 */
+/** 비밀번호가 적힌 자리(파일:줄) — 원문과 JSON 이스케이프 형태를 줄마다, .json 은 푼 값에서도 본다. 값은 돌려주지 않는다 */
 export function 비밀자리들(파일들: readonly { 경로: string; 글: string }[], 비밀들: readonly string[]): string[] {
   const 꼴들 = 비밀들.filter((b) => b !== '').flatMap((b) => [b, JSON.stringify(b).slice(1, -1)]);
   if (꼴들.length === 0) return [];

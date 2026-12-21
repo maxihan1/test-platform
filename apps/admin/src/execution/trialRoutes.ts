@@ -43,7 +43,7 @@ interface 시험상태 {
   멈춤: boolean;
   /** 누를 때 읽은 단계 제목 — 스캔이 못 셌으면 없다 (도메인/실행 §3.2 「단계 목록은 처음부터 다 보인다」) */
   stepTitles?: string[];
-  /** 러너에 보내기 전에 중단했을 때 닫을 결과 — 옛 꼴과 프로시저가 모양이 다르다 */
+  /** 러너에 보내기 전에 중단했을 때 닫을 결과 — 옛 형태와 프로시저가 모양이 다르다 */
   중단답: () => 시험결과;
 }
 const 상태들 = new Map<string, 시험상태>();
@@ -51,7 +51,7 @@ const 상태들 = new Map<string, 시험상태>();
 const body = z.object({
   platform: z.enum(['desktop', 'mobile', 'android', ...PC_PLATFORMS]),
   // 서버 러너는 회사 내부망에 닿는다 — 사람이 적은 주소가 아니라 대상 서버 이름을 받고 주소는 표에서 찾는다 (도메인/실행 §3.2 「아무 주소나 열지 않는다」).
-  // 빠져도 ENV_NOT_FOUND 다 — 옛 화면이 주소(baseUrl)만 보내면 그 까닭이 바로 보이게 (도메인/실행 §7 「테스트 모드 통로」)
+  // 빠져도 ENV_NOT_FOUND 다 — 옛 화면이 주소(baseUrl)만 보내면 그 이유가 바로 보이게 (도메인/실행 §7 「테스트 모드 통로」)
   env: z.string().default(''),
   params: z.record(z.string(), z.unknown()).default({}),
   expected: z.record(z.string(), z.unknown()).default({}),
@@ -88,7 +88,7 @@ interface 돌릴곳 {
 }
 
 /**
- * 디바이스를 잡고 시험을 건다 — 옛 꼴 케이스와 프로시저가 같은 길을 탄다. 검증이 다 끝난 뒤에 부른다 —
+ * 디바이스를 잡고 시험을 건다 — 옛 형태 케이스와 프로시저가 같은 길을 탄다. 검증이 다 끝난 뒤에 부른다 —
  * 검증 전에 디바이스를 잡으면 400 경로에서 디바이스가 재기동 때까지 잠긴다
  */
 function 시험을건다(감: 시험감, 곳: 돌릴곳, reply: FastifyReply): FastifyReply {

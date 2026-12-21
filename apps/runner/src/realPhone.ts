@@ -96,7 +96,7 @@ interface 로그줄 {
   end?: string;
 }
 
-// logcat threadtime 꼴과 비슷하게 — 시각은 VISION 이 고친 팜 PC 시계다
+// logcat threadtime 형태와 비슷하게 — 시각은 VISION 이 고친 팜 PC 시계다
 export function 로그한줄(줄: string): string {
   let l: 로그줄;
   try {

@@ -43,7 +43,7 @@ export function 항목실패를가른다(항목: 항목재료, 가리기: (글: 
   const 실패확인 = 항목.steps.flatMap((s) => s.assertions).find((a) => a.status === 'FAIL');
   // 정리 절차(NA)의 오류는 판정 밖이다 — 원인 고르기에 넣지 않는다 (공통/3-공유계약 「게임 시나리오 도구」 test.cleanup)
   const 절차오류 = 항목.steps.find((s) => s.status !== 'NA' && s.error !== undefined)?.error?.message ?? '';
-  // 모양만 틀려 깨진 실패는 옛 실행 기록에만 있다(AUT-F4-10 부터 모양은 항목을 안 깬다) — 다른 까닭이 없을 때만 「기대와 다름」으로 센다
+  // 모양만 틀려 깨진 실패는 옛 실행 기록에만 있다(AUT-F4-10 부터 모양은 항목을 안 깬다) — 다른 이유가 없을 때만 「기대와 다름」으로 센다
   const 모양실패 = 항목.steps.flatMap((s) => s.shapeChecks ?? []).find((c) => c.result === 'FAIL');
   const 모양만 = 실패확인 === undefined && !항목.error?.message && 절차오류 === '' && 모양실패 !== undefined;
   const 원인 = 원인을가른다({

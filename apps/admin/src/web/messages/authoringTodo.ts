@@ -75,7 +75,7 @@ export const 작성할일말: Record<string, string> = {
     'No simulation data for {1}, so fun QA could not start. Finish a game feature request on the same build first',
   'fun QA 시뮬레이션 설계가 검사를 두 번 통과하지 못했습니다. 같은 자료로 다시 작성하세요':
     'The fun QA simulation design failed its check twice. Write again with the same files',
-  // ⑫-10 작성 상세 할 일 흐름 (2026-10-19 · 점검 12.2~12.6 · 12.10~12.13 · 12.15 · N16 · N17 · 낱말은 시작 질문에서 사용자가 고른 것)
+  // ⑫-10 작성 상세 할 일 흐름 (2026-10-19 · 점검 12.2~12.6 · 12.10~12.13 · 12.15 · N16 · N17 · 단어는 시작 질문에서 사용자가 고른 것)
   '계정이 없어 못 쓴 요구사항 {수}건': '{수} requirements not written for lack of an account',
   '준비 경로가 없어 못 쓴 요구사항 {수}건': '{수} requirements not written for lack of a setup path',
   '{가이드}에 아래 상태를 만드는 방법(API · 관리 명령)을 적고 저장하면 이 요구사항만 이어 작성합니다':

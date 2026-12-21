@@ -13,7 +13,7 @@ const 빈환경 = { PATH: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sb
 
 
 /**
- * 사본을 만든다. 실패하면 까닭을 내고 만들던 것을 치운다. 뿌리는 root 0755, git 은 root 0700,
+ * 사본을 만든다. 실패하면 이유를 내고 만들던 것을 치운다. 뿌리는 root 0755, git 은 root 0700,
  * 트리·집·자료·gh·임시는 **자리 uid 만** 쓰고 읽는 0700 이다 — 다른 자리 자식이 못 들여다본다
  */
 export async function 사본만들기(

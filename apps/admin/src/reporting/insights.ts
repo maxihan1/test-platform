@@ -1,4 +1,4 @@
-// 직전 실행과 견줘 케이스마다 무엇이 달라졌는지 낸다 (SPEC §7 Reporting)
+// 직전 실행과 비교해 케이스마다 무엇이 달라졌는지 낸다 (SPEC §7 Reporting)
 // 읽기 전용이다 — Reporting 컨텍스트가 쓰는 표는 evidence_document 하나뿐이다 (SPEC §3.3)
 
 import type { Pool } from 'pg';
@@ -18,7 +18,7 @@ export interface 비교 {
   /** 앞 실행에는 있었고 이번에 없는 (케이스, 디바이스)가 걸친 케이스의 수 — PC · 모바일 줄이 둘이어도 케이스 하나다 */
   빠진건수: number;
   케이스들: { tcId: string; tcName: string; platform: string; 판정: 변화 }[];
-  /** 이번 실행의 실패를 같은 사유끼리 묶은 것. 견줄 앞 실행이 없어도 낸다 */
+  /** 이번 실행의 실패를 같은 사유끼리 묶은 것. 비교할 앞 실행이 없어도 낸다 */
   실패덩어리들: 실패덩어리[];
   /** 실패 케이스를 유형으로 묶은 것 — 결과 화면 「실패 유형」 칩 줄. 있는 유형만 화면 차례로 */
   실패유형들: { type: 실패유형; count: number; tcIds: string[] }[];
@@ -70,7 +70,7 @@ const 키 = (row: 접힌행): string => `${row.tc_id}\u0000${row.platform}`;
 
 /**
  * 앞 실행과 이번 실행의 접은 판정을 맞춰 (케이스, 디바이스)마다 무엇이 달라졌는지 낸다.
- * 결과 화면 견주기와 실행 목록 줄의 직전 대비 수(reporting/runChange.ts)가 같이 쓴다 — 두 화면의 수가 갈라지지 않게
+ * 결과 화면 비교와 실행 목록 줄의 직전 대비 수(reporting/runChange.ts)가 같이 쓴다 — 두 화면의 수가 갈라지지 않게
  */
 export function 케이스판정들(앞접힘: 접힌행[], 이번접힘: 접힌행[]): Pick<비교, '케이스들' | '빠진건수'> {
   const 이번칸 = new Map(이번접힘.map((row) => [키(row), row]));
@@ -124,7 +124,7 @@ interface 사유행 {
 
 /**
  * 첫 줄에도 비밀값이 되비칠 수 있다(「pa55word 로 로그인하지 못했다」). 자르기 전에 가려야 잘린 자리에 조각이 남지 않는다.
- * 견주기 덩어리와 대시보드 회귀 실패 사유가 같이 쓴다 — 같은 문장이 두 화면에서 다르게 보이지 않게 (공통/2 §4.1).
+ * 비교 덩어리와 대시보드 회귀 실패 사유가 같이 쓴다 — 같은 문장이 두 화면에서 다르게 보이지 않게 (공통/2 §4.1).
  * 단위비밀은 그 줄이 든 실행 단위의 모든 케이스 줄 것이다 — 프로시저는 한 프로세스에서 돈 다른 케이스의 비밀값이 되비칠 수 있다 (도메인/실행 §3.2 「테스트 프로시저 실행」)
  */
 export const 가려서자른다 = (문장: string, 항목: Parameters<typeof 항목비밀>[0], 단위비밀?: string[]): string =>
@@ -218,9 +218,9 @@ export async function compareWithPrevious(runId: number): Promise<비교> {
 
   const [실패덩어리들, 실패유형별] = await Promise.all([사유로묶는다(pool, runId), 유형으로묶는다(pool, runId)]);
 
-  // service_id 가 없는 옛 행은 견줄 짝을 특정할 수 없다. = 가 아무것도 안 물어 previous 는 null 로 떨어진다
+  // service_id 가 없는 옛 행은 비교할 짝을 특정할 수 없다. = 가 아무것도 안 물어 previous 는 null 로 떨어진다
   //
-  // **아직 도는 중인 실행은 견줌 대상이 아니다.** 그 실행의 run_item 은 전부 status = 'NA' 로
+  // **아직 도는 중인 실행은 비교 대상이 아니다.** 그 실행의 run_item 은 전부 status = 'NA' 로
   // 박혀 있어(store.ts 의 INSERT_ITEM) 접으면 통째로 NA 가 되고, 판정표[NA][FAIL] 이 새로깨짐이라
   // **어제도 그제도 깨져 있던 케이스가 전부 「이번에 새로 깨졌습니다」로 뜬다.**
   // 같은 서비스·같은 대상 서버에 도는 실행이 둘일 수 있다 — 막는 장치가 없다 (execution/dispatcher.ts).
@@ -233,7 +233,7 @@ export async function compareWithPrevious(runId: number): Promise<비교> {
        AND p.kind = c.kind AND ${스모크건너뛰기식('p', 'c')}
      ORDER BY p.started_at DESC
      LIMIT 1`,
-    // 같은 종류끼리만 견준다 — UI 실행 앞에 기능 실행을 두면 모든 케이스가 「빠졌다」로 뜬다 (PR #131)
+    // 같은 종류끼리만 비교한다 — UI 실행 앞에 기능 실행을 두면 모든 케이스가 「빠졌다」로 뜬다 (PR #131)
     [runId],
   );
   const 직전 = 앞.rows[0];

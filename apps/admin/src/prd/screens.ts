@@ -204,7 +204,7 @@ export async function 다봄(서비스: number, env: string, seen: 본화면[], 
 }
 
 /**
- * PC 와 모바일이 하나라도 달랐나 — `화면차이` 칸을 SQL 로 본다. 거르기를 DB 에 두는 까닭은 적응형 · PC 전용 서비스는 거의 모든 화면이
+ * PC 와 모바일이 하나라도 달랐나 — `화면차이` 칸을 SQL 로 본다. 거르기를 DB 에 두는 이유는 적응형 · PC 전용 서비스는 거의 모든 화면이
  * 다르다고 나와서다 — JS 에서 거르면 수천 줄을 다 읽는다. 칸이 늘면 여기와 `판정줄` 셈을 같이 본다
  */
 const 다름식 = `(f.viewport ? '모바일주소' OR (f.viewport->>'넘침')::boolean OR NOT (f.viewport->>'선언')::boolean

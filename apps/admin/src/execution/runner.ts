@@ -42,7 +42,7 @@ export function 못간답(요청: Pick<ExecuteRequest, 'historyId' | 'cases'>, m
 
 const 답없음 = '러너 답에 이 케이스의 결과가 없습니다';
 
-/** 케이스 하나짜리 실행 단위(옛 꼴 파일)의 답을 케이스 줄 하나의 결과로 푼다 — 기기 정보 · FPS 도 그 줄 것이다 */
+/** 케이스 하나짜리 실행 단위(옛 형태 파일)의 답을 케이스 줄 하나의 결과로 푼다 — 기기 정보 · FPS 도 그 줄 것이다 */
 export function 한건(답: ExecuteResponse): 줄결과 {
   const { tcId: _번호, ...것 } = 답.results[0] ?? { tcId: '', status: 'NA', durationMs: 답.durationMs, steps: [], error: 답.error ?? { message: 답없음 } };
   return { ...것, historyId: 답.historyId, ...(답.device !== undefined && { device: 답.device }), ...(답.device2 !== undefined && { device2: 답.device2 }), ...(답.fps !== undefined && { fps: 답.fps }) };
@@ -133,7 +133,7 @@ export interface 잡은폰 {
   udid2?: string; // 멀티 디바이스 케이스만 — 같이 잡은 둘째 디바이스. 토큰은 두 대에 같다 (공통/3 "멀티 디바이스 타입")
 }
 
-/** 요청에 그대로 싣는 칸 — 실행 단위에 한 벌이라 옛 꼴 케이스와 프로시저가 같은 것을 싣는다 */
+/** 요청에 그대로 싣는 칸 — 실행 단위에 한 벌이라 옛 형태 케이스와 프로시저가 같은 것을 싣는다 */
 export const 실행칸 = (item: PendingItem): Pick<ExecuteRequest, 'app' | 'previousApp' | 'apiAuths' | 'engine' | 'adminKey' | 'gamePopups' | 'stability'> => ({
   ...(item.app !== undefined && { app: item.app }),
   ...(item.previousApp !== undefined && { previousApp: item.previousApp }),
@@ -183,7 +183,7 @@ export async function callRunner(
   }
 }
 
-/** 폰 · PC 를 잡아 보내는 길에 드는 것 — 옛 꼴 케이스와 프로시저가 같은 길을 탄다 */
+/** 폰 · PC 를 잡아 보내는 길에 드는 것 — 옛 형태 케이스와 프로시저가 같은 길을 탄다 */
 export interface 보낼것 {
   /** 러너에 가는 번호(실행 단위 번호) — 장면 · 폰 화면 칸의 열쇠다 */
   번호: number;

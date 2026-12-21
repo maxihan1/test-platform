@@ -161,7 +161,7 @@ export const 기획서말: Record<string, string> = {
   '이 버전으로 복원': 'Restore this version',
   '버전 {버전} 복원 확인': 'Confirm restoring version {버전}',
   '복원해도 새 버전으로 저장됩니다. 이전 버전은 남아 있습니다': 'A restore is saved as a new version. Earlier versions stay.',
-  // 바뀐 것은 서버가 적어 준 줄(changes)을 그대로 쓰고, 없으면 앞 버전과 견줘 화면이 계산한다
+  // 바뀐 것은 서버가 적어 준 줄(changes)을 그대로 쓰고, 없으면 앞 버전과 비교해 화면이 계산한다
   '문장 변경': 'Wording changed',
   '문구 선택': 'Wording picked',
   '확인 필요로 지정': 'Marked as needs checking',

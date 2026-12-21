@@ -85,14 +85,14 @@ export function 케이스목록만들기(명세들: unknown[], 재료: 케이스
   return 목록.slice(0, 케이스건수상한);
 }
 
-/** 프로시저 파일이면 그 케이스의 선언과 구간만, 옛 꼴은 파일 글 그대로 */
+/** 프로시저 파일이면 그 케이스의 선언과 구간만, 옛 형태는 파일 글 그대로 */
 function 구간글(글: string, tcId: string): string {
   return 케이스조각들(글).find((c) => c.tcId === tcId)?.프로시저?.구간글 ?? 글;
 }
 
 /**
  * DONE 끝내기 몸에 만든 케이스를 싣는다. 스캔 · 바뀐 파일 목록을 못 읽으면 올리기가 push 전에 거절한다(2026-11-08) — 여기서 못 읽음은 방어용이라 싣지 않고 넘긴다.
- * 못 읽은 까닭은 삼키지 않고 로그에 남긴다
+ * 못 읽은 이유는 삼키지 않고 로그에 남긴다
  */
 export function 케이스실은몸(몸: Record<string, unknown>, 명세들: unknown[] | null, 재료: 케이스재료 | null): Record<string, unknown> {
   if (명세들 === null || 재료 === null) {

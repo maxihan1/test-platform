@@ -25,7 +25,7 @@ const 좌표값 = (e: ts.Expression): boolean => ts.isNumericLiteral(e) || (ts.i
 // 시스템 토스트는 id 도 이름표도 없어 XPath 가 유일한 길이다(tpx-author app.md §5 · §7). 웹뷰 구간 안은 웹 케이스의 순서를 따라 XPath 가 남는다
 const 토스트 = /^(?:xpath=)?\(?\/\/android\.widget\.Toast\b/;
 const 엑스패스 = (글: string): boolean => /^(?:xpath=|\(?\/\/)/.test(글) && !토스트.test(글);
-/** 글자로만 고르는 주소 — `text=` 와 부모 id · 클래스 없는 UiSelector 글자. 뜨는 창 꼴(클래스 + 글자)과 부모 안 childSelector 는 된다 */
+/** 글자로만 고르는 주소 — `text=` 와 부모 id · 클래스 없는 UiSelector 글자. 뜨는 창 형태(클래스 + 글자)와 부모 안 childSelector 는 된다 */
 const 부모없는글자 = (글: string): boolean => /^text=/.test(글) || (/^android=new UiSelector\(\)/.test(글) && /\.text\w*\(/.test(글) && !/\.(?:resourceId|className)\(/.test(글));
 
 /** 앱 케이스 · 화면 객체 · 도우미 코드에서 오류로 막는 형태 — `경로:줄 — 이유` */

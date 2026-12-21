@@ -25,7 +25,7 @@ import { MAX_ITEMS, PLATFORM_LABEL, RunInputError, 요청을검사한다, type C
 // 디스패처가 러너를 부르는 데 필요한 것만 담는다 (SPEC §5.1 ExecuteRequest)
 export interface PendingItem {
   historyId: number;
-  // 그 케이스 줄이 든 실행 단위 — 러너에 가는 번호다. 옛 꼴 케이스는 historyId 와 같고 프로시저는 그 케이스들이 같은 번호를 든다 (공통/4 「테스트 프로시저 표」)
+  // 그 케이스 줄이 든 실행 단위 — 러너에 가는 번호다. 옛 형태 케이스는 historyId 와 같고 프로시저는 그 케이스들이 같은 번호를 든다 (공통/4 「테스트 프로시저 표」)
   execId: number;
   // 프로시저 안 케이스만. 디스패처가 같은 execId 줄을 요청 하나로 묶어 보낸다 (도메인/러너 §5.2 「프로시저 실행」)
   procId?: string;
@@ -41,7 +41,7 @@ export interface PendingItem {
   app?: string;
   // 실행에 고정한 빌드가 올린 파일이면 app 대신 번호만 — APK 는 폰을 잡은 뒤 서명 주소를 만들고, 윈도우 zip 은 디스패처가 PC 를 잡은 뒤 VISION 에 깐다 (도메인/실행 §3.11 · 게임 §3.10 「실행 하나의 흐름」)
   buildId?: number;
-  // 앞 빌드 — app · buildId 와 같은 꼴(회사 저장소 주소면 주소, 올린 APK 면 번호). 실행 앱이 빌드일 때만 (도메인/러너 §5.2 「범용 앱 부품」 APP-F3-08)
+  // 앞 빌드 — app · buildId 와 같은 형태(회사 저장소 주소면 주소, 올린 APK 면 번호). 실행 앱이 빌드일 때만 (도메인/러너 §5.2 「범용 앱 부품」 APP-F3-08)
   previousApp?: string;
   previousBuildId?: number;
   // 그 대상 서버 줄의 API 인증. 설정이 API 애플리케이션에만 넣게 하므로 있으면 API 케이스다 (도메인/API §3.8)
@@ -111,7 +111,7 @@ export async function createRun(
     if (found서비스 === undefined) {
       throw new RunInputError('SERVICE_FORBIDDEN', `${prefix} 애플리케이션을 찾을 수 없다`);
     }
-    // 한 실행은 한 종류다 — 실행 기록 · 증적 · 견주기가 종류별로 갈린다. 「프로시저 작성」을 켠 애플리케이션은 섞여도 기능 하나다 (SPEC 공통/4-데이터모델 「실행 종류」)
+    // 한 실행은 한 종류다 — 실행 기록 · 증적 · 비교가 종류별로 갈린다. 「프로시저 작성」을 켠 애플리케이션은 섞여도 기능 하나다 (SPEC 공통/4-데이터모델 「실행 종류」)
     const kind = 실행종류(input.items.map((i) => i.tcId), found서비스.procedure_mode);
     if (kind === null) throw new RunInputError('MIXED_KIND', '한 실행에 UI 테스트와 기능 테스트가 섞여 있다');
     if (found서비스.base_url === null) {
@@ -254,7 +254,7 @@ export async function createRun(
     const 계정들 = await 대상서버계정(client, Number(found서비스.id), input.env);
     const 나눔 = 실행나누기(실행대수, input.items, cases, 계정들);
     const 채운항목 = await 묶음계정으로채운다(client, input.items, cases, 계정들, 나눔);
-    // 테스트 버전도 박제한다 — QA 리포트가 앞 빌드와 케이스 신규 · 수정 · 삭제를 견준다 (도메인/리포팅 §3.17 「변경 사항」)
+    // 테스트 버전도 박제한다 — QA 리포트가 앞 빌드와 케이스 신규 · 수정 · 삭제를 비교한다 (도메인/리포팅 §3.17 「변경 사항」)
     const 커밋 = await 테스트커밋();
     const 지문들 = new Map(await Promise.all([...cases.values()].map(async (c) => [c.tc_id, await 케이스지문(c.file_path)] as const)));
     const 구간지문들 = await 구간지문들짓기([...cases.values()]);

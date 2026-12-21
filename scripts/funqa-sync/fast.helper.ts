@@ -114,7 +114,7 @@ export async function 판손(game: GameDriver, 맵: string, 새판 = true, 캐�
         return { 왜: `심을 수 없음 표시 · ${값들.join(' · ')} · 고기 ${고기앞}` };
       }
       const 맞춘초 = (Date.now() - 시작) / 1000;
-      // 걸어오며 고기를 주웠을 수 있다 — 누르기 바로 전 고기와 견줘야 심어서 줄었는지 안다
+      // 걸어오며 고기를 주웠을 수 있다 — 누르기 바로 전 고기와 비교해야 심어서 줄었는지 안다
       고기앞 = await 고기수(game);
       await game.key('X');
       for (let i = 0; i < 25; i++) {
@@ -280,7 +280,7 @@ export async function 판손(game: GameDriver, 맵: string, 새판 = true, 캐�
       const 키 = 팔방(자리[0] - 나[0], 자리[1] - 나[1]);
       await game.key(키.join('+'), { duration: 0.05 });
       await game.key('Q', { duration: 0.1 });
-      // ponytail: 던져졌는지 안 본다(폭탄 쿨 · 던짐을 읽을 게임 값을 아직 모른다) — 쿨 중 Q 는 됨으로 기록된다. 값을 찾으면 앞뒤로 견준다
+      // ponytail: 던져졌는지 안 본다(폭탄 쿨 · 던짐을 읽을 게임 값을 아직 모른다) — 쿨 중 Q 는 됨으로 기록된다. 값을 찾으면 앞뒤로 비교한다
       return true;
     },
   };

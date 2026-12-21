@@ -1,5 +1,5 @@
 // 윈도우 PC 화면 영상 흐름을 조각으로 가르고 조각 머리를 푼다 — admin 이 4바이트 길이를 붙여 흘린 VISION 화면 통로 메시지 (도메인/실행 §7 「…/pc-screen」)
-// 머리 꼴은 VISION 화면 통로 그대로다(Devicefarm packages/client/src/screen.ts) — 종류 1바이트 + 시각 µs Float64 빅엔디언
+// 머리 형태는 VISION 화면 통로 그대로다(Devicefarm packages/client/src/screen.ts) — 종류 1바이트 + 시각 µs Float64 빅엔디언
 
 export type 조각종류 = 'delta' | 'key' | 'config';
 const 종류들: readonly 조각종류[] = ['delta', 'key', 'config'];

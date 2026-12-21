@@ -59,7 +59,7 @@ describe('줄정보들', () => {
       케이스('X-FN-1', { proc_id: 'X-TP-1', plan_reads: ['피드'], plan_writes: ['글'], plan_seed: false, param_schema: 회원스키마 }),
       케이스('X-FN-2', { proc_id: 'X-TP-1', plan_reads: ['피드'], plan_writes: ['글'], plan_seed: false, param_schema: 관리자스키마 }),
       케이스('X-FN-3', { devices: 2 }),
-      // 일회용 역할은 혼자 도는 까닭이 아니다
+      // 일회용 역할은 혼자 도는 이유가 아니다
       케이스('X-FN-4', { param_schema: { type: 'object', properties: { a: 칸('일회용 회원') } } }),
       // 멀티 디바이스 케이스가 아닌데 "일반 회원 N" 을 쓰면 혼자 돈다 — 그 계정을 받은 묶음과 나란히 돌지 않게
       케이스('X-FN-5', { param_schema: { type: 'object', properties: { b: 칸('일반 회원 2') } } }),

@@ -63,7 +63,7 @@ const 값칸있나 = (data: unknown): boolean =>
   typeof data === 'object' && data !== null && !Array.isArray(data) && Object.entries(data).some(([k, v]) => !값아닌칸.has(k) && v !== undefined && v !== null && v !== '');
 
 /**
- * 그 종류의 값 줄 — 키 · 이름 · 글에 종류 이름이 낱말로 든 줄 가운데 data 에 값 칸이 하나 이상인 것.
+ * 그 종류의 값 줄 — 키 · 이름 · 글에 종류 이름이 단어로 든 줄 가운데 data 에 값 칸이 하나 이상인 것.
  * ponytail: 한 줄이 글에 여러 종류를 적으면 그 종류들을 다 덮는 것으로 친다 — 종류마다 한 줄은 지침이 정한다
  */
 export function 값줄들(줄들: readonly 줄[], 종류: string): 줄[] {

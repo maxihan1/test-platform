@@ -78,7 +78,7 @@ export async function listRuns(
   const 조건 = 거르는조건(거르개, 4);
   // test_run.service_id 한 칸이 run_item 의 tc_id 접두사까지 따라가는 조인을 없앤다 (SPEC §6)
   //
-  // count(*) OVER () 가 HAVING 뒤·LIMIT 앞에서 돈다. 그래서 거르개를 걸어도 총건수가
+  // count(*) OVER () 가 HAVING 뒤·LIMIT 앞에서 돈다. 그래서 필터를 걸어도 총건수가
   // **걸린 뒤의 수**다 (2026-09-22 실측 — 감싸는 서브질의로 바꿔도 결과가 같았다).
   // 계획 검토가 「HAVING 이전을 센다」고 의심했는데 재 보니 그렇지 않았다
   const rows = await pool.query<Parameters<typeof to시나리오줄>[0] & RawFailCases & { devices: string[]; mobile_devices: string[] }>(
@@ -93,7 +93,7 @@ export async function listRuns(
     [pageSize, (page - 1) * pageSize, service, ...조건.값],
   );
 
-  // 시나리오는 견주기가 없어 change 를 싣지 않는다
+  // 시나리오는 비교가 없어 change 를 싣지 않는다
   const 번호들 = rows.rows.map((r) => Number(r.run_id));
   const [summary, 대비, 자동수정] = await Promise.all([
     runSummary(service, 거르개),
@@ -150,7 +150,7 @@ export interface RunApiDoc {
   apiDocNote: 'DIFFERS' | 'FETCH_FAILED' | null;
 }
 
-/** 앱 항목이 폰에서 읽은 앱 판 · 빌드 코드. 화면이 실행의 빌드 번호와 견줘 「다른 빌드가 깔려 있었다」를 단다 (도메인/실행 §3.11) */
+/** 앱 항목이 폰에서 읽은 앱 판 · 빌드 코드. 화면이 실행의 빌드 번호와 비교해 「다른 빌드가 깔려 있었다」를 단다 (도메인/실행 §3.11) */
 export interface 폰에깔린앱 {
   appVersion: string | null;
   appBuild: string | null;
@@ -180,7 +180,7 @@ export async function findRun(
   const 끝났나 = row.status !== 'RUNNING';
   const 비밀들 = await 단위비밀들([...new Set(items.rows.filter((r) => r.proc_id !== null && (r.error !== null || (끝났나 && 이유줄인가(r)))).map((r) => Number(r.exec_id)))]);
   const [이유, 작성때] = await Promise.all([실패이유들(pool, 끝났나 ? items.rows : [], 비밀들), 작성때들(pool, 끝났나 ? items.rows : [], runId)]);
-  // 둘 다 못 읽은 폰은 뺀다 — 견줄 것이 없다. 빌드 번호가 없는 실행은 견줄 상대가 없어 읽지 않는다(도는 동안 화면이 이 통로를 거듭 부른다)
+  // 둘 다 못 읽은 폰은 뺀다 — 비교할 것이 없다. 빌드 번호가 없는 실행은 비교할 상대가 없어 읽지 않는다(도는 동안 화면이 이 통로를 거듭 부른다)
   const 깔린 =
     row.build_no === null
       ? { rows: [] }
@@ -192,7 +192,7 @@ export async function findRun(
 
   return {
     ...toRun(row),
-    // API 애플리케이션 실행만 찬다 — 실행 시작 때 견준 문서 버전 · 한 줄 (도메인/API §3.8 「실행 시작 때 견주기」)
+    // API 애플리케이션 실행만 찬다 — 실행 시작 때 비교한 문서 버전 · 한 줄 (도메인/API §3.8 「실행 시작 때 비교」)
     apiDocVersion: row.api_doc_version,
     apiDocNote: row.api_doc_note,
     // 대수 · 실행 창에서 선택한 디바이스(다시 실행 창이 미리 선택한다) · 실행된 디바이스 모델 · 항목의 둘째 디바이스 (도메인/실행 §7 · §3.2 "멀티 디바이스 실행")
@@ -289,7 +289,7 @@ export async function findItem(runId: number, historyId: number): Promise<RunIte
     expectedSchema: row.expected_schema,
     verifyStatements: row.verify_statements,
     steps: 절차들,
-    // 케이스 판정 밖의 사유 — 케이스는 다 판정이 났는데 테스트 파일이 오류로 끝났거나 프로세스가 통째로 끊겼다. 옛 꼴 케이스는 사유가 케이스 줄에 있어 null 이다
+    // 케이스 판정 밖의 사유 — 케이스는 다 판정이 났는데 테스트 파일이 오류로 끝났거나 프로세스가 통째로 끊겼다. 옛 형태 케이스는 사유가 케이스 줄에 있어 null 이다
     execError: row.proc_id === null || row.exec_error === null ? null : (가린다(row.exec_error, 비밀) as RawItem['error']),
     // 절차는 이미 가렸다. 항목 오류는 원문이라 한 줄을 고를 때 가린다
     failure: 항목실패를가른다(

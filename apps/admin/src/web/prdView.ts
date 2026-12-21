@@ -1,4 +1,4 @@
-// 「PRD 관리」 화면의 판단 — 기능 묶음 · 보낼 판 · 고치기 칸 검사 · 버전 견주기. 그림은 Prd*.tsx 가 그린다
+// 「PRD 관리」 화면의 판단 — 기능 묶음 · 보낼 판 · 고치기 칸 검사 · 버전 비교. 그림은 Prd*.tsx 가 그린다
 
 import type { PrdItem } from '@platform/kit';
 
@@ -18,12 +18,12 @@ export type 이름문제 = 'long' | 'sentence' | 'noHeading';
 const 문서근거 = (x: PrdItem) => x.basis.some((b) => b.from !== 화면에서 && b.from !== 직접작성 && !(x.fromIssues ?? []).some((키) => b.from.includes(키)));
 
 /**
- * 목차 규칙 4 — 묶음 이름이 기획서 제목 꼴이 아니면 「정리 필요」 (도메인/작성 §3.6 「목차」).
+ * 목차 규칙 4 — 묶음 이름이 기획서 제목 형태가 아니면 「정리 필요」 (도메인/작성 §3.6 「목차」).
  * 기획서에서 온 항목이 판에 하나도 없으면(화면만 · 직접 작성) 「제목에 없음」은 안 본다 — 고를 제목이 없다
  */
 export function 묶음이름문제(feature: string, 묶음항목: PrdItem[], 판: PrdItem[]): 이름문제 | null {
   if (feature.length > 30) return 'long';
-  // 낫표 · 따옴표가 들었거나, 띄어 쓴 말이 「~다」로 끝나면 문장이다 — 「바다」 같은 한 낱말 이름은 걸지 않는다(2026-11-11 코드 리뷰).
+  // 낫표 · 따옴표가 들었거나, 띄어 쓴 말이 「~다」로 끝나면 문장이다 — 「바다」 같은 한 단어 이름은 걸지 않는다(2026-11-11 코드 리뷰).
   // 글자는 코드로 적는다 — 그대로 두면 소스 훑개가 따옴표를 문자열 시작으로 읽는다(messages.test).
   // 30자는 저장 상한(100자)보다 일부러 좁다 — 기획서 제목은 그보다 짧고, 긴 이름은 목차에서 잘린다
   const 이름 = feature.trim();
@@ -36,7 +36,7 @@ export type 반영종류 = 'changed' | 'added' | 'removed';
 
 /**
  * 보낼 판. 번호가 있으면 그 항목을 바꾸거나(새것) 지우고(null), 번호가 없으면 맨 뒤에 더한다.
- * 저장은 늘 판 전체다 — 서버가 이전 버전과 견줘 번호 · checkSince · byPerson 을 매긴다 (도메인/작성 §7 PUT /api/prd)
+ * 저장은 늘 판 전체다 — 서버가 이전 버전과 비교해 번호 · checkSince · byPerson 을 매긴다 (도메인/작성 §7 PUT /api/prd)
  */
 export function 고친판(items: PrdItem[], reqId: string | null, 새것: PrdItemDraft | null): PrdItemDraft[] {
   if (reqId === null) return 새것 === null ? items : [...items, 새것];
@@ -74,7 +74,7 @@ export interface 차이줄 {
 const 내용같다 = (a: PrdItem, b: PrdItem) => a.feature === b.feature && a.text === b.text && JSON.stringify(a.basis) === JSON.stringify(b.basis);
 
 /**
- * 버전 기록의 「바뀐 것」 — 앞 버전과 뒤 버전을 견준다. 서버는 이 칸을 저장하지 않아 그때 계산한다.
+ * 버전 기록의 「바뀐 것」 — 앞 버전과 뒤 버전을 비교한다. 서버는 이 칸을 저장하지 않아 그때 계산한다.
  * 바뀜은 화면이 맞음의 「바뀌었나」와 같은 뜻(기능 묶음 · 요구 문장 · 근거)이고, 상태만 다르면 따로 센다.
  * 반영 안 됨(prd/rules.ts)은 요구 문장만 봐서 근거만 고친 버전은 여기만 바뀜이다
  */

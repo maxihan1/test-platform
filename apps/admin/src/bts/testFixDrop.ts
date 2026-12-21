@@ -39,11 +39,11 @@ export const 먼저반영글 = '기대 결과를 변경하는 수정은 다음 �
 /** QUEUED 는 기대 결과가 그대로인 파일을 먼저 반영하려고 PR 에서 뗀 케이스다(PRD_WAIT). 수정은 그 케이스의 수정 내용이다 */
 export type 케이스끝 = { 끝: 'IN_PR' } | { 끝: 'FLAKY' } | { 끝: 'FAILED'; 까닭: string } | { 끝: 'QUEUED'; 수정: string };
 
-/** 뺀 파일 케이스의 까닭 — 자식이 남긴 해 본 것을 뒤에 붙인다. 다음 묶음이 prior 로 이어받는다. 이전 에이전트는 note 에 까닭 글을 그대로 실어 그때는 까닭 글만이다 (도메인/BTS §3.12 "테스트 수정 묶음" 4) */
+/** 뺀 파일 케이스의 이유 — 자식이 남긴 해 본 것을 뒤에 붙인다. 다음 묶음이 prior 로 이어받는다. 이전 에이전트는 note 에 이유 글을 그대로 실어 그때는 이유 글만이다 (도메인/BTS §3.12 "테스트 수정 묶음" 4) */
 const 제외까닭 = (글: string, 해본: string | undefined): string => (해본 === undefined || 해본 === '' || 해본 === 글 ? 글 : `${글} — ${해본}`.slice(0, 300));
 
 /**
- * result.testFix 의 files · cases 에서 케이스마다 끝 — 뺀 파일의 케이스는 그 까닭으로 FAILED, 수정 전 통과는 FLAKY, 수정할 곳 없음은 FAILED.
+ * result.testFix 의 files · cases 에서 케이스마다 끝 — 뺀 파일의 케이스는 그 이유로 FAILED, 수정 전 통과는 FLAKY, 수정할 곳 없음은 FAILED.
  * 둘 다 없으면 null — 이전 버전 에이전트라 PR 하나를 통째로 본다(지금 규칙). 표에 없는 케이스는 PR 에 든 것으로 본다
  */
 export function 케이스끝들(결과: unknown): Map<string, 케이스끝> | null {
@@ -56,7 +56,7 @@ export function 케이스끝들(결과: unknown): Map<string, 케이스끝> | nu
     if (c.outcome === 'FLAKY') 끝.set(c.tcId, { 끝: 'FLAKY' });
     else if (c.outcome === 'NOT_FOUND') 끝.set(c.tcId, { 끝: 'FAILED', 까닭: c.note === undefined || c.note === '' ? 고칠곳없음 : `${고칠곳없음} — ${c.note}` });
   }
-  // 파일 판정이 이긴다 — 뺀 파일의 케이스는 에이전트가 NOT_FOUND 로도 싣지만 까닭은 파일 쪽이 정확하다
+  // 파일 판정이 이긴다 — 뺀 파일의 케이스는 에이전트가 NOT_FOUND 로도 싣지만 이유는 파일 쪽이 정확하다
   const 해본 = new Map((케이스 ?? []).map((c) => [c.tcId, c]));
   for (const f of 파일.success ? 파일.data : []) {
     if (f.outcome !== 'DROPPED' || f.why === undefined) continue;
@@ -129,7 +129,7 @@ interface 끝낸줄 extends 이슈자리 {
 
 /**
  * 그 요청에서 PR 에 들지 않고 끝난 Issue Bunker 줄(FAILED · FLAKY · PR 주소 없음)의 이슈를 복원한다 — 반영이 끝났거나 작성이 PR 없이 끝난 뒤에 부른다.
- * [테스트 수정] 이슈는 [QA 검토]로 옮기고 담당자를 되돌린 뒤 줄마다 까닭 댓글, 같은 이슈의 다른 도는 줄은 그만둔다. 닫기 사유 이슈는 댓글만이다.
+ * [테스트 수정] 이슈는 [QA 검토]로 옮기고 담당자를 되돌린 뒤 줄마다 이유 댓글, 같은 이슈의 다른 도는 줄은 그만둔다. 닫기 사유 이슈는 댓글만이다.
  * 같은 글을 이미 넣었으면 건너뛰어 여러 번 불러도 한 번이다. 사람이 이슈를 옮겼으면 아무것도 안 보낸다
  */
 // ponytail: Issue Bunker 에 못 닿은 이슈는 그 요청의 반영 기다림 줄이 남아 있는 동안만 60초 점검이 다시 부른다. 줄이 다 끝난 뒤 못 닿으면 댓글이 빠진다
@@ -157,7 +157,7 @@ export async function 제외복원(뿌리번호: number | string, 부르기: 부
         )
       ).rows.map((r) => r.body),
     );
-    // 되돌리기(testFixRerun.ts)로 끝난 줄은 까닭 그대로 댓글이 이미 갔다 — 다시 복원하지 않는다
+    // 되돌리기(testFixRerun.ts)로 끝난 줄은 이유 그대로 댓글이 이미 갔다 — 다시 복원하지 않는다
     const 글들 = [...new Set(묶음.filter((x) => x.reason === null || !보냄.has(x.reason)).map((x) => 복원글(x.from, x.state, x.reason)))].filter((g) => !보냄.has(g));
     if (글들.length === 0) continue;
     // 되돌리기 전에도 다시 읽는다 — 사람이 옮긴 이슈를 [QA 검토]로 끌어오지 않게 ("테스트 수정 바퀴" 6)

@@ -30,7 +30,7 @@ export const 수정파일 = { 이슈: 'bugfix-issue.md', 출력: 'bugfix.json' }
 /** 서버 결과 통로의 상한 — 넘으면 잘라 보낸다 */
 export const 상한 = { 글: 8000, 파일수: 200, 파일길이: 500, 사람수: 20, 사람글: 200 } as const;
 
-/** `https://github.com/<owner>/<repo>` 꼴만 받는다 — 다른 주소(로컬 경로 · ssh · 다른 호스트)를 clone 하지 않게. 아니면 null */
+/** `https://github.com/<owner>/<repo>` 형태만 받는다 — 다른 주소(로컬 경로 · ssh · 다른 호스트)를 clone 하지 않게. 아니면 null */
 export function 저장소이름(주소: string): string | null {
   return /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/.exec(주소.trim())?.[1] ?? null;
 }
@@ -70,7 +70,7 @@ export function 수정자식인자(모델인자: string[], 자료폴더: string,
  */
 export function 수정지시문(입력: { 자료: 수정자료; 폴더: string; 서비스: string }): string {
   const { 자료, 폴더, 서비스 } = 입력;
-  // 스크립트는 github https 꼴이 아니면 clone 을 건너뛴다 — 지시문도 같은 판단이라야 한다
+  // 스크립트는 github https 형태가 아니면 clone 을 건너뛴다 — 지시문도 같은 판단이라야 한다
   const 저장소 = 자료.repo !== null && 저장소이름(자료.repo.url) !== null;
   return [
     `너는 Test Commander 의 「수정 AI」다. Issue Bunker 에서 「개발 요청」으로 넘어와 맡겨진 ${서비스} 애플리케이션의 버그 이슈 ${자료.issueKey} 하나를 받아, 원인을 찾고 가장 작게 고치는 개발자다.`,
@@ -134,7 +134,7 @@ export function 수정지시문(입력: { 자료: 수정자료; 폴더: string; 
 
 export type 출력 = { fixed: boolean; summary: string; analysis: string } | { 까닭: string };
 
-/** 자식이 쓴 출력 파일을 읽는다 — 칸 셋의 꼴만 본다 */
+/** 자식이 쓴 출력 파일을 읽는다 — 칸 셋의 형태만 본다 */
 export function 출력읽기(글: string): 출력 {
   let 값: unknown;
   try {
@@ -158,7 +158,7 @@ export function 올릴수없는파일(파일들: readonly string[]): string | nu
 /** GitHub PR 본문 상한은 65536자다 — 여유를 두고 이 안으로 자른다 */
 export const PR본문상한 = 60000;
 
-/** 닫기 낱말 바로 뒤 키를 `:` 로 끊는다 — Issue Bunker 는 PR 제목 · 본문 어디서든 `Fix MQA-90` 꼴을 읽어(앞 낱말 경계도 안 본다 · `Hotfix MQA-90` 도) 이 PR 과 상관없는 이슈를 「배포 대기」로 옮긴다. 이슈 제목 · AI 요약은 자료라 그대로 실으면 안 된다 */
+/** 닫기 단어 바로 뒤 키를 `:` 로 끊는다 — Issue Bunker 는 PR 제목 · 본문 어디서든 `Fix MQA-90` 형태를 읽어(앞 단어 경계도 안 본다 · `Hotfix MQA-90` 도) 이 PR 과 상관없는 이슈를 「배포 대기」로 옮긴다. 이슈 제목 · AI 요약은 자료라 그대로 실으면 안 된다 */
 export function 닫기낱말끊기(글: string): string {
   return 글.replace(/(Closes?d?|Fix(?:es|ed)?|Resolves?d?)(\s+)(?=[A-Z][A-Z0-9]{1,9}-[1-9])/gi, '$1:$2');
 }
@@ -169,7 +169,7 @@ export function PR본문(입력: { issueKey: string; title: string; summary: str
   if (입력.files.length > 50) 보일.push(`- 외 ${입력.files.length - 50}개`);
   const 만들기 = (요약: string) =>
     [
-      // Issue Bunker 의 PR 병합 규칙은 닫기 낱말이 바로 앞에 붙은 키만 읽는다 — 없으면 병합해도 이슈가 「배포 대기」로 안 간다 (도메인/BTS 「수정 AI」)
+      // Issue Bunker 의 PR 병합 규칙은 닫기 단어가 바로 앞에 붙은 키만 읽는다 — 없으면 병합해도 이슈가 「배포 대기」로 안 간다 (도메인/BTS 「수정 AI」)
       `Closes ${입력.issueKey}`,
       '',
       '## 이슈',
@@ -195,7 +195,7 @@ export function 수정커밋제목인가(제목: string, issueKey: string): bool
   return t.startsWith(`[Test Commander] ${issueKey} 수정 — `) || t.startsWith(`[QA Hub] ${issueKey} 수정 — `);
 }
 
-/** `ls-remote` 글에서 원격 머리. 없으면 null, 커밋 번호 꼴이 아니면 까닭 — 인자로 넘기기 전에 모양을 본다 */
+/** `ls-remote` 글에서 원격 머리. 없으면 null, 커밋 번호 형태가 아니면 이유 — 인자로 넘기기 전에 모양을 본다 */
 export function 원격머리풀기(글: string): { 머리: string | null } | { 까닭: string } {
   const 머리 = 글.split('\t')[0]?.trim() ?? '';
   if (머리 === '') return { 머리: null };

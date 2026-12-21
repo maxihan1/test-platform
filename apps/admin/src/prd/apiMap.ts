@@ -43,7 +43,7 @@ export function API틀(url: string): { host: string; path: string } | null {
 
 const 두칸끝 = new Set(['co', 'or', 'ne', 'go', 'ac', 're', 'com', 'net', 'org', 'gov', 'edu']);
 
-// ponytail: 공개 접미사 목록 없이 끝 두 칸(`co.kr` 꼴이면 세 칸)으로 사이트를 잰다. 틀리는 접미사가 나오면 목록을 들인다
+// ponytail: 공개 접미사 목록 없이 끝 두 칸(`co.kr` 형태면 세 칸)으로 사이트를 잰다. 틀리는 접미사가 나오면 목록을 들인다
 function 사이트(hostname: string): string {
   const h = hostname.toLowerCase().replace(/\.$/, '');
   if (!h.includes('.') || /^[\d.]+$/.test(h) || h.includes(':') || h.startsWith('[')) return h;

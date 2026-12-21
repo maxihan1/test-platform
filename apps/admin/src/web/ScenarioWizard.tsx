@@ -39,7 +39,7 @@ export function ScenarioWizard({ 띠서비스, user }: { 띠서비스: ServiceRo
   const [지금, set지금] = useState(0);
   const [방향, set방향] = useState<'fwd' | 'back' | null>(null);
   const [이유, set이유] = useState<string | null>(null);
-  // 같은 까닭으로 또 막혀도 다시 흔들리게 열쇠를 바꾼다
+  // 같은 이유로 또 막혀도 다시 흔들리게 열쇠를 바꾼다
   const [흔들, set흔들] = useState(0);
   const 흐름 = useFlowSuggest();
   const { 재료 } = useWizardMaterial(단계들.flatMap((p) => (p.kind === 'case' ? [p.tcId] : [])));

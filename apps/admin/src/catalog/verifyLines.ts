@@ -41,7 +41,7 @@ function 판정문장(node: ts.Node): string[] {
   return 문장들;
 }
 
-/** 옛 꼴 케이스 파일 — `test(spec, 본문)` 본문 안의 확인 문장. test 호출이 없으면 못 읽은 것이라 null */
+/** 옛 형태 케이스 파일 — `test(spec, 본문)` 본문 안의 확인 문장. test 호출이 없으면 못 읽은 것이라 null */
 export function 케이스확인문장(text: string): string[] | null {
   const sf = ts.createSourceFile('case.spec.ts', text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   const 본문들: ts.Node[] = [];

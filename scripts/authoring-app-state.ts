@@ -1,4 +1,4 @@
-// 앱 준비 도우미를 디바이스 없이 불러 보는 명령 — 앱 작성 AI 가 tests/<폴더>/helpers/*.helper.ts 의 request 꼴 함수를 하나 불러 돌려준 값이나 오류를 본다
+// 앱 준비 도우미를 디바이스 없이 불러 보는 명령 — 앱 작성 AI 가 tests/<폴더>/helpers/*.helper.ts 의 request 형태 함수를 하나 불러 돌려준 값이나 오류를 본다
 // 케이스를 폰에서 돌리기 전에 준비 API 가 맞는지 보려는 것이다. 게임 쪽 authoring-game-state.ts 는 첫 인자가 admin 이고, 앱 도우미는 첫 인자가 Playwright request 이거나 계정 같은 값이다
 // 쓰는 법: npx tsx scripts/authoring-app-state.ts <테스트 폴더> <함수 이름> ['<인자 JSON 배열>'] [--admin] — 대상 서버는 앱 돌려 보기와 같은 주소(앱 줄)다
 // --admin 은 첫 인자가 케이스 몸통 admin 인 관리 API 도우미다. kit 처럼 같은 request 에 어드민 키 헤더만 싣는다(2026-12-04 PRP-F3-01). 주소는 키 JSON 의 키 줄 주소뿐이다(LEFT-F1-34)

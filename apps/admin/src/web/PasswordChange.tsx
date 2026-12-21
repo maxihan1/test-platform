@@ -22,7 +22,7 @@ interface Props {
   onCancel?: () => void;
 }
 
-// 서버가 400 으로 거절한 까닭을 어느 칸 아래에 붙일지
+// 서버가 400 으로 거절한 이유를 어느 칸 아래에 붙일지
 const 서버사유: Record<string, [칸, string]> = {
   INVALID_CREDENTIALS: ['current', '현재 비밀번호가 맞지 않습니다'],
   PASSWORD_SAME: ['next', '새 비밀번호는 현재 비밀번호와 달라야 합니다'],

@@ -162,7 +162,7 @@ export function 초안지시문(입력: { 자료: 초안자료; 서비스: strin
 
 export type 출력 = { rows: unknown[]; e2e?: unknown[] } | { 까닭: string };
 
-/** 자식이 쓴 출력 파일 글을 가볍게 읽는다. 줄마다의 꼴 · 번호 검사는 서버(bts/draft.ts 초안검사)가 한다 — 여기서는 꼴만 */
+/** 자식이 쓴 출력 파일 글을 가볍게 읽는다. 줄마다의 형태 · 번호 검사는 서버(bts/draft.ts 초안검사)가 한다 — 여기서는 형태만 */
 export function 출력읽기(글: string): 출력 {
   let 값: unknown;
   try {

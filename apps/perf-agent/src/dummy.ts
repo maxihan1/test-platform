@@ -50,7 +50,7 @@ function unzip(ctx: DummyCtx, zip: string, to: string): Promise<string | null> {
   });
 }
 
-// zip 을 받아 푼다. 못 하면 그 까닭 — 던지지 않는다. 받는 동안 1초 숫자를 보내는 고리가 이 끝을 기다린다
+// zip 을 받아 푼다. 못 하면 그 이유 — 던지지 않는다. 받는 동안 1초 숫자를 보내는 고리가 이 끝을 기다린다
 async function prepare(ctx: DummyCtx, id: number, dir: string, app: string, signal: AbortSignal): Promise<string | null> {
   try {
     await mkdir(app);

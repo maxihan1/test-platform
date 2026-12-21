@@ -45,7 +45,7 @@ function 주소(글: unknown): URL | null {
  */
 export function 대상점검(t: 대상 | undefined, 앱 = false): string | null {
   if (t === undefined) return null;
-  // 계정이 빠졌다고 적으면 사람이 운영 줄에 계정을 다시 넣는다 — 까닭을 먼저 말한다
+  // 계정이 빠졌다고 적으면 사람이 운영 줄에 계정을 다시 넣는다 — 이유를 먼저 말한다
   if (t.isProd === true) return `대상 서버 「${t.env}」 가 「운영 서버」로 체크돼 작성이 가지 않는다 — 다른 대상 서버로 새 요청을 넣어라`;
   const 서버 = 주소(t.baseUrl);
   if (서버 === null) return `대상 서버 「${t.env}」 줄이 없어졌거나 주소가 http·https 가 아니다 — 설정을 확인하고 새 요청으로 넣어라`;
@@ -220,7 +220,7 @@ export const 가림표 = '••••••';
 
 /**
  * 비밀번호 원문을 가림표로 바꾼다 — 자식이 읽기 전에 기획서·앞 실행이 남긴 파일에서 먼저 가린다 (§3.6 「★ 역방향」).
- * JSON 에 이스케이프돼 적힌 꼴(따옴표·역슬래시)도 같이 — diffs.json 이 그렇게 적는다. 목록 차례대로 가린다 — `비밀번호들` 이 긴 것부터 준다
+ * JSON 에 이스케이프돼 적힌 형태(따옴표·역슬래시)도 같이 — diffs.json 이 그렇게 적는다. 목록 차례대로 가린다 — `비밀번호들` 이 긴 것부터 준다
  */
 export function 비밀가리기(글: string, 비밀들: readonly string[]): string {
   return 비밀들.reduce((acc, 비밀) => {
@@ -231,7 +231,7 @@ export function 비밀가리기(글: string, 비밀들: readonly string[]): stri
 }
 
 /**
- * 케이스(`.spec.ts`)·안내도 파일(`.page.ts`·`.component.ts`·`.helper.ts` — 로그인 칸 채우기가 옮겨 갈 수 있다)에 가림표가 남았으면 거절 까닭 — 이어받은 실행은 앞 자식이 넣은 원문이 가려진 채 오고,
+ * 케이스(`.spec.ts`)·안내도 파일(`.page.ts`·`.component.ts`·`.helper.ts` — 로그인 칸 채우기가 옮겨 갈 수 있다)에 가림표가 남았으면 거절 이유 — 이어받은 실행은 앞 자식이 넣은 원문이 가려진 채 오고,
  * 그대로 두면 로그인 칸에 `••••••` 가 박힌 케이스가 검사를 지나 조용히 깨진다 (2026-09-29 검사). 표·차이는 기획서 문장을 옮길 수 있어 안 본다
  */
 export function 가림표케이스(파일들: { 경로: string; 글: string }[]): string | null {

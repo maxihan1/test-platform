@@ -50,7 +50,7 @@ export const apiDocApi = {
   coverage: (id: number) => call<ApiCoverage>(`/services/${String(id)}/api-coverage`),
   /** 기준 서버 주소 + 문서 경로에서 지금 받는다. created=false 면 마지막 버전과 같아 새 버전을 안 만들었다 */
   fetch: (id: number) => call<{ version: number; created: boolean }>(`${앞(id)}/fetch`, { method: 'POST' }),
-  /** 파일 바이트를 그대로 보낸다 — 가이드 · 자료 올리기와 같은 꼴(새 패키지 없이) */
+  /** 파일 바이트를 그대로 보낸다 — 가이드 · 자료 올리기와 같은 형태(새 패키지 없이) */
   upload: (id: number, file: File) =>
     call<{ version: number; created: boolean }>(`${앞(id)}?name=${encodeURIComponent(file.name)}`, {
       method: 'POST',

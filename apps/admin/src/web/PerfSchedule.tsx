@@ -34,7 +34,7 @@ export function PerfSchedule({ scenarioId, envs, 지금, 바뀜, 닫기 }: { sce
       바뀜(schedule);
       닫기();
     } catch (err) {
-      // 서버가 준 까닭(마법사 4단계를 저장하지 않았다 등)을 그대로 보인다
+      // 서버가 준 이유(마법사 4단계를 저장하지 않았다 등)를 그대로 보인다
       set오류(message(err, 언어));
     } finally {
       set하는중(false);

@@ -1,4 +1,4 @@
-// 케이스 모양 검사 — 기다림 · 케이스 안 화면 요소 · 문구 꼴 (PR #697)
+// 케이스 모양 검사 — 기다림 · 케이스 안 화면 요소 · 문구 형태 (PR #697)
 import { describe, expect, it } from 'vitest';
 
 import { 모양확인들, 문구모양, 코드모양 } from './authoring-case-shape.js';

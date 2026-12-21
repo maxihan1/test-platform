@@ -44,7 +44,7 @@ export function 준비보낼모양(r: 준비줄): EnvInput['prep'] {
   return { url: p.url.trim(), header: p.header.trim(), ...(값 === '' ? {} : { value: 값 }), timeoutSec: Number(p.timeoutSec) };
 }
 
-/** 저장을 막을 까닭. 서버 settings/prep.ts `준비틀림` 과 같은 규칙이다 — 서버는 BAD_PREP 하나로만 답해 어느 칸인지 모른다 */
+/** 저장을 막을 이유. 서버 settings/prep.ts `준비틀림` 과 같은 규칙이다 — 서버는 BAD_PREP 하나로만 답해 어느 칸인지 모른다 */
 export function 준비못보내는이유(envs: readonly 준비줄[], 언어: 언어): string | null {
   const 보낼것 = envs.flatMap((r) => {
     const 모양 = 준비보낼모양(r);

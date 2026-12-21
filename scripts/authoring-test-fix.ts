@@ -114,7 +114,7 @@ const 끝들 = ['FIXED', 'FLAKY', 'NOT_FOUND'] as const;
 
 /**
  * 게임 자동 수정 자식 결과 요약의 `테스트 고침 끝: <tcId> · FIXED|FLAKY|NOT_FOUND · <본 것 한 줄>` — 맡은 케이스만, 같은 케이스가 여럿이면 마지막 줄(tpx-author apply.md §7 게임 갈래).
- * 본 것은 자식이 쓴 글이라 계정 비밀번호가 섞였으면 뺀다. 꼴의 정본은 서버의 케이스끝틀(apps/admin/src/bts/gameFixShared.ts)
+ * 본 것은 자식이 쓴 글이라 계정 비밀번호가 섞였으면 뺀다. 형태의 정본은 서버의 케이스끝틀(apps/admin/src/bts/gameFixShared.ts)
  */
 export function 케이스끝들읽기(자식출력: string, tcIds: readonly string[], 비밀: readonly string[] = []): 케이스끝[] {
   const 끝 = new Map<string, 케이스끝>();
@@ -189,7 +189,7 @@ export function 테스트고침싣는손(
 
 /**
  * 묶음의 result.testFix — 파일마다 판정 · 기획서 변경 · 케이스 끝. autoMerge · held 는 PR 에 든 파일이 있을 때만 싣는다(PR 없이 끝나면 판정할 PR 이 없다).
- * held 는 PR 에 든 파일의 까닭 모음이고 autoMerge 는 그것과 기획서 변경이 다 빌 때만 true 다 — 서버 결과틀과 같은 규칙 (도메인/BTS §7 "테스트 수정 묶음")
+ * held 는 PR 에 든 파일의 이유 모음이고 autoMerge 는 그것과 기획서 변경이 다 빌 때만 true 다 — 서버 결과틀과 같은 규칙 (도메인/BTS §7 "테스트 수정 묶음")
  */
 function 묶음결과(판정: 묶음판정, 기획서변경: readonly string[], 결과폴더: string, 트리?: string): Record<string, unknown> {
   const 든 = 판정.files.filter((f) => f.outcome === 'IN_PR');

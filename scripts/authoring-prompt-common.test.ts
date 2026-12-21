@@ -1,4 +1,4 @@
-// 단발 AI 지시문의 낱말 목록이 docs/WORDS.md 표를 그대로 옮기는지 본다
+// 단발 AI 지시문의 단어 목록이 docs/WORDS.md 표를 그대로 옮기는지 본다
 import { describe, expect, it } from 'vitest';
 
 import { 낱말, 말투 } from './authoring-prompt-common.js';

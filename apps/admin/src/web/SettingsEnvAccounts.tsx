@@ -4,7 +4,7 @@
 import type { EnvInput, EnvRow } from './api.js';
 import { use말 } from './i18n.js';
 
-/** 편집 중인 역할 계정 한 줄. `key` 는 화면에만 있다 — 서버로 보낼 때 뺀다(SettingsEnvs 의 줄과 같은 까닭) */
+/** 편집 중인 역할 계정 한 줄. `key` 는 화면에만 있다 — 서버로 보낼 때 뺀다(SettingsEnvs 의 줄과 같은 이유) */
 export interface 역할줄 {
   key: string;
   role: string;

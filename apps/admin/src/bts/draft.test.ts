@@ -1,4 +1,4 @@
-// PRD 초안 꼴 검사 — 줄 종류 · 요구 번호 · 같은 번호 두 줄 · 맡은 이슈 · E2E 제안 (도메인/BTS 「PRD 초안 → 결정 필요」)
+// PRD 초안 형태 검사 — 줄 종류 · 요구 번호 · 같은 번호 두 줄 · 맡은 이슈 · E2E 제안 (도메인/BTS 「PRD 초안 → 결정 필요」)
 
 import { describe, expect, it } from 'vitest';
 

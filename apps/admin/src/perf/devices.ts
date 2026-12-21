@@ -132,8 +132,8 @@ export async function 팜기기재료(): Promise<{ serial: string; model: string
 }
 
 /**
- * 스토어 앱은 깔지 않고 켜서, 사람이 고른 팜 폰에 그 앱이 남아 있어야 한다 — 없는 첫 폰을 까닭으로 돌려준다.
- * 목록을 못 읽어도 까닭이다 — 보지 못한 채 재면 측정이 앱을 못 연다 (러너 §5.2 「플레이스토어 앱 — 패키지 이름」 · VISION 안내서 11절 「스토어 앱」)
+ * 스토어 앱은 깔지 않고 켜서, 사람이 고른 팜 폰에 그 앱이 남아 있어야 한다 — 없는 첫 폰을 이유로 돌려준다.
+ * 목록을 못 읽어도 이유다 — 보지 못한 채 재면 측정이 앱을 못 연다 (러너 §5.2 「플레이스토어 앱 — 패키지 이름」 · VISION 안내서 11절 「스토어 앱」)
  */
 async function 앱없는폰(팜: string, 패키지: string, serials: string[]): Promise<string | null> {
   try {
@@ -150,7 +150,7 @@ async function 앱없는폰(팜: string, 패키지: string, serials: string[]): 
   }
 }
 
-/** 요청한 케이스가 이 애플리케이션의 그 디바이스 케이스인가(모바일 게임 케이스도 android, PC 게임은 windows) — 아니면 까닭 */
+/** 요청한 케이스가 이 애플리케이션의 그 디바이스 케이스인가(모바일 게임 케이스도 android, PC 게임은 windows) — 아니면 이유 */
 async function 케이스검사(serviceId: number, caseIds: string[], 이름: string, 플랫폼: 'android' | 'windows'): Promise<string | null> {
   const 접두사 = (await (await 표.풀()).query<{ prefix: string }>('SELECT prefix FROM service WHERE id = $1', [serviceId])).rows[0]?.prefix;
   if (접두사 === undefined) return '애플리케이션이 없습니다';

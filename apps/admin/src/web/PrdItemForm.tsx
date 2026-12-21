@@ -44,7 +44,7 @@ export function PrdItemForm({
   처음: PrdItemDraft;
   /** 현재 버전의 기능 묶음 — 고르면 같은 묶음으로 접힌다. 글자가 한 자만 달라도 다른 묶음이 된다 */
   기능들: string[];
-  /** 실패하면 까닭 글을 두 번째 인자로 알려 준다 — 이 칸 옆에 보이려고 (점검 8.3) */
+  /** 실패하면 이유 글을 두 번째 인자로 알려 준다 — 이 칸 옆에 보이려고 (점검 8.3) */
   on저장: (x: PrdItemDraft, 실패: (글: string) => void) => Promise<boolean>;
   on취소: () => void;
   /** 없으면 새 요구라 지우기가 없다 */

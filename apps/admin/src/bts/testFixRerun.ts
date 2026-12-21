@@ -50,7 +50,7 @@ export async function 줄읽기(id: number | string): Promise<줄 | undefined> {
 
 /** 끝을 적고 「QA 검토」로 되돌린다. 같은 이슈의 다른 도는 줄도 놓는다 — 되돌린 이슈를 그 줄이 뒤늦게 닫지 않게 */
 export async function 되돌리기(줄: 줄, 까닭: string): Promise<void> {
-  // 게임 줄은 되돌릴 이슈가 없다 — 줄에 끝과 까닭만 적는다
+  // 게임 줄은 되돌릴 이슈가 없다 — 줄에 끝과 이유만 적는다
   const 이슈 = 줄.issue_key;
   if (이슈 === null) return 게임줄끝내기([줄.id], 'FAILED', 까닭);
   // 닫기 사유 줄은 이슈가 이미 닫혀 상태를 변경하지 않고 댓글만 단다 — 다음 실패가 신규 이슈로 등록된다 ("테스트 수정 묶음" 8)
@@ -242,7 +242,7 @@ export async function 끝보기(줄: 줄, 부르기: 부르기함수): Promise<v
     return 되돌리기(줄, 실행.prep_note === null ? 까닭 : `${까닭}\n${실행.prep_note}`);
   }
   const 디바이스 = [...new Set(항목.filter((i) => 통과 || i.status !== 'PASS').map((i) => 디바이스이름(i.platform, i.real)))].join(' · ');
-  // 고친 테스트가 틀린 것이 아닐 수 있다 — 준비 실패처럼 까닭을 갈라 되돌리고 스스로 다시 걸지 않는다
+  // 고친 테스트가 틀린 것이 아닐 수 있다 — 준비 실패처럼 이유를 갈라 되돌리고 스스로 다시 걸지 않는다
   const 막음 = 실행 === undefined ? null : 막힌대상(항목);
   if (!통과 && 막음 !== null && 실행 !== undefined) {
     return 되돌리기(줄, `선행 케이스 ${막음} 가 통과하지 못해 확인하지 못했어요. 수정한 테스트는 반영됐어요 — 선행 케이스가 통과하면 다시 실행해 주세요 · ${실행표시(실행)}`);

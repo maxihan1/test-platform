@@ -216,7 +216,7 @@ export async function 토스트글(driver: AppDriver, 선택자: string, 시간 
 
 /**
  * 이 구간에서만 화면 멈춤 기다림을 낮추고 끝나면(던져도) 기본값으로 되돌린다.
- * 계속 움직이는 화면(자동으로 넘어가는 배너 · 재생 중인 영상)은 명령마다 10초를 꽉 채워 기다린다. 기본값을 낮추지 않는 까닭 —
+ * 계속 움직이는 화면(자동으로 넘어가는 배너 · 재생 중인 영상)은 명령마다 10초를 꽉 채워 기다린다. 기본값을 낮추지 않는 이유 —
  * 그 10초가 로딩을 기다려 주던 케이스가 있다(2026-11-15 PR #785). 구간 안에서는 다음 화면을 `뜰때까지` 로 직접 기다린다
  */
 export async function 움직이는화면에서<값>(driver: AppDriver, 할일: () => Promise<값>, 기다림 = 1000): Promise<값> {
@@ -229,7 +229,7 @@ export async function 움직이는화면에서<값>(driver: AppDriver, 할일: (
     return await 할일();
   } finally {
     지금멈춤.set(driver, 앞);
-    // 본문이 연결 끊김으로 던졌으면 되돌리기도 던진다 — 원래 실패 까닭을 덮지 않는다
+    // 본문이 연결 끊김으로 던졌으면 되돌리기도 던진다 — 원래 실패 이유를 덮지 않는다
     await 네이티브에서(driver, () => driver.updateSettings({ waitForIdleTimeout: 앞 })).catch((err: unknown) => console.error(`[kit] 화면 멈춤 기다림을 되돌리지 못했다: ${err instanceof Error ? err.message : String(err)}`));
   }
 }

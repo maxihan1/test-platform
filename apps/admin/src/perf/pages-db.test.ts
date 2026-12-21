@@ -1,4 +1,4 @@
-// 페이지 성능 한 바퀴를 실제 DB 와 문으로 본다 — 측정 거절 · PAGE 일 · 가운데 값 판정 · 부하 중 측정 · 견줄 실행 · 페이지 추천 · 페이지별 AI 분석
+// 페이지 성능 한 바퀴를 실제 DB 와 문으로 본다 — 측정 거절 · PAGE 일 · 가운데 값 판정 · 부하 중 측정 · 비교할 실행 · 페이지 추천 · 페이지별 AI 분석
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 

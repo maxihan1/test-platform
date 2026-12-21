@@ -1,4 +1,4 @@
-// 호환성 결과의 순수 셈 — 칸(화면 × 점검 상태) · 머리 숫자 · 카드 · 미점검 까닭 (도메인/호환성 §3.13 「결과 · 판정」)
+// 호환성 결과의 순수 셈 — 칸(화면 × 점검 상태) · 머리 숫자 · 카드 · 미점검 이유 (도메인/호환성 §3.13 「결과 · 판정」)
 
 import { 판정아닌까닭을가른다 } from '../execution/notVerdict.js';
 import { 막힘사유, 시간초과글 } from '../reporting/collectProc.js';
@@ -33,9 +33,9 @@ export interface 케이스줄 {
   finished: boolean;
   /** 완료한 때 — 점검 진행 표시의 "3분째" 가 여기서 센다 (§3.13 "점검 진행 표시") */
   finishedAt: string | null;
-  /** 케이스가 남긴 오류 문장 — 못 돌린 까닭(Chrome 을 못 켬 · 케이스가 없어짐 · 서버가 다시 켜짐)을 미점검 칸에 보인다 */
+  /** 케이스가 남긴 오류 문장 — 못 돌린 이유(Chrome 을 못 켬 · 케이스가 없어짐 · 서버가 다시 켜짐)를 미점검 칸에 보인다 */
   까닭: string | null;
-  /** 프로시저 안 케이스 줄만 — 같은 프로시저의 줄이 나눠 든 실행 단위 번호. 옛 꼴 케이스는 null */
+  /** 프로시저 안 케이스 줄만 — 같은 프로시저의 줄이 나눠 든 실행 단위 번호. 옛 형태 케이스는 null */
   execId: number | null;
   /** 앞 케이스에 막혀 못 돈 케이스(Blocked)만 — 막은 케이스 번호 */
   blockedBy: string | null;
@@ -73,7 +73,7 @@ export interface 결과재료 {
   /** 케이스가 아는 화면 수 — 점검 중인 케이스의 남은 장 수를 어림한다 */
   화면수: ReadonlyMap<string, number>;
   이름: ReadonlyMap<string, string>;
-  /** 점검 중인 연결(옛 꼴은 케이스 줄 id, 프로시저는 exec_id)이 점검할 화면 수 — 테스트 실행기가 남긴 progress 파일 (§3.13 "점검 진행 표시") */
+  /** 점검 중인 연결(옛 형태는 케이스 줄 id, 프로시저는 exec_id)이 점검할 화면 수 — 테스트 실행기가 남긴 progress 파일 (§3.13 "점검 진행 표시") */
   진행?: ReadonlyMap<number, number>;
   /** 두 번째 그림이 있는 의심 화면 줄(compat_screen.id)의 B 시각 − A 시각(ms) (§3.13 "두 장 판정") */
   두번째?: ReadonlyMap<number, number>;
@@ -101,20 +101,20 @@ function 칸(재: 결과재료, 상태: 상태줄, key: string, 화면: 저장�
   if (지난케이스.some((c) => c.checkState === 'checking' || (c.started && !c.finished))) return null;
   const 실패 = 지난케이스.find((c) => c.status === 'FAIL');
   if (실패 !== undefined) return { value: 'UNCHECKED', reason: `${실패.tcId} 이 ${실패.failedStep === null ? '' : `${실패.failedStep}단계에서 `}실패` };
-  // 앞 케이스에 막혀 못 돈 케이스가 지나야 했던 화면 — 막은 케이스가 같은 상태에서 어떻게 끝났는지를 붙인다 (§3.13 「테스트 프로시저」 · WORDS 「호환성 미점검 까닭」)
+  // 앞 케이스에 막혀 못 돈 케이스가 지나야 했던 화면 — 막은 케이스가 같은 상태에서 어떻게 끝났는지를 붙인다 (§3.13 「테스트 프로시저」 · WORDS 「호환성 미점검 이유」)
   const 막힌 = 지난케이스.find((c) => c.blockedBy !== null);
   if (막힌?.blockedBy != null) {
     const 막은 = 재.케이스들.find((c) => c.seq === 상태.seq && c.tcId === 막힌.blockedBy);
     const 시간초과 = 막은 !== undefined && 판정아닌까닭을가른다(막은.status, 막은.까닭) === 'TIMEOUT';
     return { value: 'UNCHECKED', reason: `${막힌.tcId} Blocked · ${막힘사유(막힌.blockedBy, 막은 === undefined ? undefined : { status: 막은.status, notRunReason: 시간초과 ? 시간초과글 : null })}` };
   }
-  // 프로시저 안 케이스는 못 간 줄도 그 프로시저의 점검 상태를 같이 든다 — 미실행이면 점검 까닭보다 못 돈 까닭이 먼저다
+  // 프로시저 안 케이스는 못 간 줄도 그 프로시저의 점검 상태를 같이 든다 — 미실행이면 점검 이유보다 못 돈 이유가 먼저다
   const 못돈 = 지난케이스.find((c) => !c.started || (c.status === 'NA' && (c.checkState === null || c.execId !== null)));
   if (못돈 !== undefined) return { value: 'UNCHECKED', reason: (못돈.started ? 못돈.까닭 : null) ?? 상태.skipReason ?? 못돈.까닭 ?? '케이스를 실행하지 못했습니다' };
   // 여러 케이스가 지나면 limit → failed → missing 차례로 앞엣것 하나다
   const 점검 = (['limit', 'failed', 'missing'] as const).find((v) => 지난케이스.some((c) => c.checkState === v));
   if (점검 !== undefined) return { value: 'UNCHECKED', reason: 점검까닭[점검]! };
-  // 걸린 케이스의 화면은 걸린 때보다 앞 단계의 것도 이 까닭이다 — 걸린 단계는 남기지 않는다
+  // 걸린 케이스의 화면은 걸린 때보다 앞 단계의 것도 이 이유다 — 걸린 단계는 남기지 않는다
   const 한도 = 재.케이스들.find((k) => k.checkCap !== null && 지난케이스.some((c) => c.id === k.id || (c.execId !== null && c.execId === k.execId && c.id > k.id)));
   if (한도 !== undefined) return { value: 'UNCHECKED', reason: `AI 점검 화면 수 한도(${String(한도.checkCap)}장) 초과` };
   // 점검을 마친(done) 연결의 skipped 줄은 짝이 없어 판정하지 않은 그림이다. DB 칸 없이 둘로 가른다 (§3.13 "두 장 판정")

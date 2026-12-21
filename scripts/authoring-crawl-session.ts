@@ -45,7 +45,7 @@ export interface 본화면 extends 목록항목 {
   로그인풀림: boolean;
   입력칸: 본것['입력칸'];
   링크수: number;
-  /** 모바일로 견준 차이 — 링크로 연 화면만. 못 열었으면 null (PRD-F10-07) */
+  /** 모바일로 비교한 차이 — 링크로 연 화면만. 못 열었으면 null (PRD-F10-07) */
   모바일?: 화면차이 | null;
   /** 크롤 파일 머리 「움직임」 줄 — API 줄과 같이 다 돈 뒤에 끼운다 */
   움직임?: string[];
@@ -146,7 +146,7 @@ export async function 새쪽(브라우저: Browser, 상태파일: string | undef
   await 맥락.route('**/*', (r) => (['image', 'font', 'media'].includes(r.request().resourceType()) ? r.abort() : r.continue()));
   const 쪽 = await 맥락.newPage();
   // 브라우저 확인 창은 늘 취소한다 — 탈퇴 · 삭제의 마지막 확인일 수 있다. 떠나기 확인만 받아 다음 화면으로 간다
-  // 모바일 견주기 쪽은 누르지 않는다 — 담아 둘 곳을 안 만들어 쌓이지 않게
+  // 모바일 비교 쪽은 누르지 않는다 — 담아 둘 곳을 안 만들어 쌓이지 않게
   if (!모바일) 뜬창.set(쪽, []);
   쪽.on('dialog', (d) => {
     if (d.type() !== 'beforeunload') 뜬창.get(쪽)?.push(`${d.type()} 「${d.message().replace(/\s+/g, ' ').slice(0, 60)}」`);
@@ -160,7 +160,7 @@ export async function 새쪽(브라우저: Browser, 상태파일: string | undef
 /**
  * 자식의 로그인 스크립트를 돈다 — 계정은 그 안에서 process.env 로 읽고 입력 직전 출처를 본다(tpx-author reverse.md §2).
  * 역할은 `CRAWL_ROLE`, 쓸 상태 파일은 `CRAWL_STATE` 로 넘긴다 (PRD-F9-30).
- * 그 스크립트가 상태 파일을 새로 써야 한다 — 안 바뀌었으면 실패로 본다. 실패하면 까닭(비밀번호는 가림), 되면 null
+ * 그 스크립트가 상태 파일을 새로 써야 한다 — 안 바뀌었으면 실패로 본다. 실패하면 이유(비밀번호는 가림), 되면 null
  */
 export function 로그인돌리기(스크립트: string, 상태파일: string, 역할: string): string | null {
   const 전 = statSync(상태파일, { throwIfNoEntry: false })?.mtimeMs ?? 0;

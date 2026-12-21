@@ -4,7 +4,7 @@ import { 풀 } from './store.js';
 
 /**
  * 화면 기록 · 찾은 화면에서 로그인 화면 경로 하나 — 로그아웃 상태에서 주소나 이름이 로그인인 것.
- * 주소가 로그인 꼴인 줄이 먼저다 — 로그아웃 상태의 /cart 처럼 로그인 창으로 넘겨진 화면도 이름이 「로그인」이라 길이 차례만 보면 그쪽이 뽑힌다
+ * 주소가 로그인 형태인 줄이 먼저다 — 로그아웃 상태의 /cart 처럼 로그인 창으로 넘겨진 화면도 이름이 「로그인」이라 길이 차례만 보면 그쪽이 뽑힌다
  */
 export async function 로그인화면(serviceId: number, env: string): Promise<string | null> {
   const r = await (await 풀()).query<{ url: string }>(

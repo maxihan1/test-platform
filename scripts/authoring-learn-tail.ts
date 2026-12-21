@@ -21,7 +21,7 @@ export interface 학습손 {
   비밀: readonly string[];
   /** 이어 작성 · 반영이면 맡은 요구 번호 — 그 요구에 닿는 줄만 30분 한 세션 */
   번호들?: readonly string[];
-  /** 디바이스를 잡을 길이 없으면 까닭 — 학습을 안 한다 */
+  /** 디바이스를 잡을 길이 없으면 이유 — 학습을 안 한다 */
   못함: string | null;
   빌드: () => Promise<string | undefined>;
   프롬프트: (거리: 세션거리) => string;

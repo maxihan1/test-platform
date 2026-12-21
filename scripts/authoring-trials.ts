@@ -38,7 +38,7 @@ export interface 돌려보기결과 {
   refailAsked?: number;
 }
 
-/** kit 이 본문 끝에 던지는 「검증 실패: <문장>」 — 본문이 던진 예외 · 한도 초과와 가르는 표지다 (authoring-gate3 확인빨강과 같은 꼴) */
+/** kit 이 본문 끝에 던지는 「검증 실패: <문장>」 — 본문이 던진 예외 · 한도 초과와 가르는 표지다 (authoring-gate3 확인빨강과 같은 형태) */
 const 값다름꼴 = /^(Error: )?검증 실패:/;
 
 /** 나쁜 쪽일수록 크다 — 같은 바퀴에서 기기 · 폰마다 갈리면 나쁜 쪽을 그 바퀴의 판정으로 둔다 */
@@ -53,15 +53,15 @@ export const 바퀴이름 = (기록: string): string => 기록.replace(/\.json$/
 const 케이스이름 = (파일: string) => basename(파일).replace(/\.spec\.ts$|\.ts$/, '');
 
 /**
- * 판 하나가 케이스마다 남기는 판정들. 프로시저는 케이스 판정 첨부, 옛 꼴 파일은 회차 상태로 센다. 가운데부터 돌 때 건너뛴 케이스는 돈 것이 아니라 안 센다.
- * 프로시저 안 입력이 필요한 케이스는 옛 꼴 보류(test.skip)처럼 건너뜀이다 — 초록으로 세면 받아들이는 기준의 돈 케이스 수를 부풀린다 (AFX-F4-01 R5)
+ * 판 하나가 케이스마다 남기는 판정들. 프로시저는 케이스 판정 첨부, 옛 형태 파일은 회차 상태로 센다. 가운데부터 돌 때 건너뛴 케이스는 돈 것이 아니라 안 센다.
+ * 프로시저 안 입력이 필요한 케이스는 옛 형태 보류(test.skip)처럼 건너뜀이다 — 초록으로 세면 받아들이는 기준의 돈 케이스 수를 부풀린다 (AFX-F4-01 R5)
  */
 function 판정들(파일: string, 판: 돌린판, 케이스목록: readonly string[] | null): [tcId: string, 판정: 끝판정][] {
   const 판끝 = (s: unknown): 끝판정 => (s === 'skipped' ? 'skipped' : s === 'unexpected' ? (판.오류 !== null && 값다름꼴.test(판.오류) ? 'mismatch' : 'broken') : 'pass');
   if (판.케이스들 !== undefined || 케이스목록 !== null) {
     const 남긴 = (판.케이스들 ?? []).filter((c) => c.상태 !== '건너뜀').map((c): [string, 끝판정] => [c.tcId, c.보류 === true ? 'skipped' : c.상태 === '초록' ? 'pass' : c.상태 === '막힘' ? 'blocked' : c.오류 !== null && 값다름꼴.test(c.오류) ? 'mismatch' : 'broken']);
     // kit 이 판정을 못 남긴 케이스(그 케이스 도중에 죽거나 한도에 걸림)는 그 판의 판정이다 — 돌려 보기 판정(authoring-proc-run 프로시저판정)과 같다 (지난 지적 R5 · AFX-F4-01).
-    // 첨부가 하나도 없는 판은 빨갛지 않아도 그 판의 상태를 케이스마다 쓴다 — 파일 이름 하나로 세던 예전 꼴처럼 판이 집계에서 빠지지 않게
+    // 첨부가 하나도 없는 판은 빨갛지 않아도 그 판의 상태를 케이스마다 쓴다 — 파일 이름 하나로 세던 예전 형태처럼 판이 집계에서 빠지지 않게
     const 판상태 = 판.상태들.includes('unexpected') ? 'unexpected' : 판.상태들.at(-1);
     const 못남긴 = 판상태 === 'unexpected' || 판.케이스들 === undefined ? (케이스목록 ?? []).filter((t) => !(판.케이스들 ?? []).some((c) => c.tcId === t)).map((t): [string, 끝판정] => [t, 판끝(판상태)]) : [];
     return [...남긴, ...못남긴];
@@ -70,7 +70,7 @@ function 판정들(파일: string, 판: 돌린판, 케이스목록: readonly str
   return 판.상태들.map((s) => [id, 판끝(s)]);
 }
 
-/** 판들(`파일\0기기` 마다 돈 것)을 케이스마다 센다 — 순수 함수. 목록은 프로시저 파일의 케이스 번호(옛 꼴 · 모르면 null) */
+/** 판들(`파일\0기기` 마다 돈 것)을 케이스마다 센다 — 순수 함수. 목록은 프로시저 파일의 케이스 번호(옛 형태 · 모르면 null) */
 export function 시도세기(판들: ReadonlyMap<string, readonly 돌린판[]>, 목록: (파일: string) => readonly string[] | null = () => null): 돌려보기결과 {
   const 바퀴들 = new Set<string>();
   const 줄 = [...판들].flatMap(([열쇠, 목록]) => 목록.map((판) => ({ 파일: 열쇠.split('\0')[0] ?? '', 기기: 열쇠.split('\0')[1] ?? '', 판 })));
@@ -124,7 +124,7 @@ export function 시도세기(판들: ReadonlyMap<string, readonly 돌린판[]>, 
   return { rounds: 바퀴들.size, cases: 케이스 };
 }
 
-/** 작업 트리의 프로시저 파일 케이스 목록(옛 꼴 · 지운 파일은 null) — 파일마다 한 번 읽는다. 올리기 · 모니터가 같은 손으로 센다 */
+/** 작업 트리의 프로시저 파일 케이스 목록(옛 형태 · 지운 파일은 null) — 파일마다 한 번 읽는다. 올리기 · 모니터가 같은 손으로 센다 */
 export function 케이스목록읽기(트리: string): (파일: string) => string[] | null {
   const 목록들 = new Map<string, string[] | null>();
   return (파일) => {
@@ -133,7 +133,7 @@ export function 케이스목록읽기(트리: string): (파일: string) => strin
       try {
         글 = readFileSync(join(트리, 'tests', 파일), 'utf8');
       } catch {
-        // 지운 파일 — 옛 꼴처럼 파일 이름으로 센다
+        // 지운 파일 — 옛 형태처럼 파일 이름으로 센다
       }
       목록들.set(파일, 프로시저케이스들(글));
     }

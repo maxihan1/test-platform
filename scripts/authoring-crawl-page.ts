@@ -51,9 +51,9 @@ export async function 읽기(쪽: Page, 상태코드: number, 출처: string): P
         .slice(0, 60),
     })),
   );
-  // 쪽 안에서 도는 함수라 이름 붙은 도우미를 두지 않는다(아래 후보모으기와 같은 까닭)
+  // 쪽 안에서 도는 함수라 이름 붙은 도우미를 두지 않는다(아래 후보모으기와 같은 이유)
   const 크기 = await 쪽.evaluate((고르개) => ({
-    // 화면 폭과 견준다 — 선언이 없으면 모바일 브라우저가 980px 로 그려 놓고 줄여 보여 창 폭(innerWidth)으로는 안 넘친다
+    // 화면 폭과 비교한다 — 선언이 없으면 모바일 브라우저가 980px 로 그려 놓고 줄여 보여 창 폭(innerWidth)으로는 안 넘친다
     넘침: document.documentElement.scrollWidth > screen.width + 1,
     선언: /width\s*=\s*device-width/i.test(document.querySelector('meta[name="viewport"]')?.getAttribute('content') ?? ''),
     조작: [...document.querySelectorAll(고르개)]
@@ -67,7 +67,7 @@ export async function 읽기(쪽: Page, 상태코드: number, 출처: string): P
 const 크기본 = (본: 본것): 화면본 => ({ 최종: 본.최종, 지문: 지문(본.구조), ...본.크기 });
 
 /**
- * 모바일 쪽으로 같은 주소를 열어 PC 로 본 것과 견준다 — 다른 출처로 갔으면 그 쪽은 읽지 않고 주소만(적응형 m. 사이트). 못 열었으면 null(그 화면은 판정에서 빠진다).
+ * 모바일 쪽으로 같은 주소를 열어 PC 로 본 것과 비교한다 — 다른 출처로 갔으면 그 쪽은 읽지 않고 주소만(적응형 m. 사이트). 못 열었으면 null(그 화면은 판정에서 빠진다).
  * 링크로 연 화면만 연다 — 누른 뒤에 열린 화면은 주소를 다시 열면 동작(담기 · 지우기)이 또 돌 수 있다 (PRD-F10-07).
  * 로그인 화면으로 돌려보내졌으면(모바일 쪽 세션만 풀렸다) 다른 주소가 아니라 못 연 것이다 — 그 한 화면이 서비스를 적응형으로 만들지 않게
  */
@@ -81,7 +81,7 @@ export async function 모바일견주기(쪽: Page, 주소: string, pc: 본것):
     if (로그인풀렸나({ 요청: 주소, 최종: 본.최종, 비밀번호칸: 본.비밀번호칸, 아이디칸 })) return null;
     return 화면견주기(크기본(pc), 크기본(본), 틀키);
   } catch (e) {
-    // 못 연 화면으로 센다(요약 「못 연 화면 N장」) — 까닭은 남긴다. 읽기가 고장 나 전부 null 이 되면 여기서 보인다
+    // 못 연 화면으로 센다(요약 「못 연 화면 N장」) — 이유는 남긴다. 읽기가 고장 나 전부 null 이 되면 여기서 보인다
     console.error(`크롤: 모바일로 못 읽음 — ${주소}: ${e instanceof Error ? e.message.split('\n')[0] : String(e)}`);
     return null;
   }
@@ -163,7 +163,7 @@ export async function 후보모으기(쪽: Page): Promise<후보[]> {
   고르개);
 }
 
-/** 보이는 화면 안 창 수 — 누르기 전과 견줘 새로 뜬 창만 본다(쿠키 동의 같은 원래 있던 창은 안 누른다) */
+/** 보이는 화면 안 창 수 — 누르기 전과 비교해 새로 뜬 창만 본다(쿠키 동의 같은 원래 있던 창은 안 누른다) */
 export async function 창수(쪽: Page): Promise<number> {
   return 쪽.evaluate((sel) => [...document.querySelectorAll(sel)].filter((el) => el.getClientRects().length > 0).length, 창고르개).catch(() => 0);
 }

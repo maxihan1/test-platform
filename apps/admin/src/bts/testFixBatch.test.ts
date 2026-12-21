@@ -1,5 +1,5 @@
 // 테스트 수정 묶음 — 정각 묶기 · 사람 댓글 앞에 싣기 · 묶음 PR 의 케이스 끝 · 제외 케이스 복원 · 닫힌 이슈는 댓글만 (도메인/BTS §3.12 "테스트 수정 묶음")
-// 이슈 글 읽기 꼴은 늘, 나머지는 DATABASE_URL 이 있을 때만 돈다
+// 이슈 글 읽기 형태는 늘, 나머지는 DATABASE_URL 이 있을 때만 돈다
 
 import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';

@@ -13,7 +13,7 @@ type 질의 = Pick<PoolClient, 'query'>;
 type 로그 = (말: string) => void;
 
 export type 충돌 = { serial: string; from: string; to: string };
-/** 저장을 막은 까닭 — 다른 예약(400 DEVICE_RESERVED) · 그 밖의 VISION 거절(모르는 디바이스 · 지난 시각 같은 것 · 400) · 닿지 못함(502) */
+/** 저장을 막은 이유 — 다른 예약(400 DEVICE_RESERVED) · 그 밖의 VISION 거절(모르는 디바이스 · 지난 시각 같은 것 · 400) · 닿지 못함(502) */
 export type 예약까닭 = { conflicts: 충돌[] } | { 거절: { serial: string; 말: string } } | 'FARM_UNREACHABLE';
 export interface 예약막힘 {
   까닭: 예약까닭;

@@ -1,6 +1,6 @@
 // Android 앱 작성의 탐색 — 목표표 검사(체크포인트) · 결과 줄 · 맵 올리기 · 탐색 세션 프롬프트 절 (도메인/작성 §3.6 「★ 앱 탐색」 · APP-F4-06)
 // 쓰는 법(자식이 탐색 세션을 끝내기 전에 스스로 검사): npx tsx scripts/authoring-app-explore.ts <자료 폴더> — 0 지남 · 1 못 지남 · 2 부를 수 없음
-// 게임 탐색 플레이(authoring-explore.ts)와 틀은 같고 맵 · 목표 꼴은 따로다 — 결정 6
+// 게임 탐색 플레이(authoring-explore.ts)와 틀은 같고 맵 · 목표 형태는 따로다 — 결정 6
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -35,13 +35,13 @@ export interface 앱목표 {
   결과: (typeof 결과들)[number];
   까닭?: string;
 }
-/** 계정비우기 — 「함」 또는 「못 함 — <까닭>」(결정 4) */
+/** 계정비우기 — 「함」 또는 「못 함 — <이유>」(결정 4) */
 export interface 앱목표표 { 목표: 앱목표[]; 계정비우기: string }
 
 const 파일상한 = 1_000_000;
 const 글인가 = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
 
-/** 목표표(app-explore.json)를 읽는다. 꼴이 틀리면 까닭 글 */
+/** 목표표(app-explore.json)를 읽는다. 형태가 틀리면 이유 글 */
 export function 목표표읽기(글: string | null): 앱목표표 | string {
   const 이름 = 앱탐색자리.목표;
   if (글 === null) return `${이름} 이 없거나 1MB 를 넘는다 — 탐색을 시작할 때 목표부터 적는다`;
@@ -82,7 +82,7 @@ export function 탐색맵읽기(자료: string): 탐색맵 | { 못읽음: string
   try {
     이번 = JSON.parse(안전히읽기(자료, 새맵줄이름, 4 * 1024 * 1024) ?? 'null');
   } catch {
-    // 맵줄읽기가 그 까닭을 이미 안다 — 이번 줄 없이 본다
+    // 맵줄읽기가 그 이유를 이미 안다 — 이번 줄 없이 본다
   }
   const 이번줄 = Array.isArray((이번 as { rows?: unknown } | null)?.rows) ? ((이번 as { rows: Record<string, unknown>[] }).rows) : [];
   const 이번화면 = new Set(이번줄.filter((r) => r?.kind === 'MOVE' || r?.kind === 'SETUP').map((r) => r.toKey).filter(글인가));
@@ -94,7 +94,7 @@ const 자르기 = (글: string, 상한: number) => (글.length > 상한 ? `${글
 
 /**
  * 체크포인트 — 목표마다 결과가 하나 있나, 「길 있음」 화면이 crawl 목록이나 맵에 있나, 「경로 확보」가 이번 작성이 적은 줄이고 「확인」 줄로 길이 나나,
- * 진행 불가에 까닭이 있나, 계정 비우기 결과가 있나. 못 지난 까닭 줄들 — 비면 지났다. 진행 불가가 있어도 지난다(그 기능 단위의 케이스는 보류 줄이 된다)
+ * 진행 불가에 이유가 있나, 계정 비우기 결과가 있나. 못 지난 이유 줄들 — 비면 지났다. 진행 불가가 있어도 지난다(그 기능 단위의 케이스는 보류 줄이 된다)
  */
 export function 체크포인트(표: 앱목표표, 맵: 탐색맵): string[] {
   const 비우기 = 표.계정비우기 === '함' || /^못 함 — \S/.test(표.계정비우기) ? [] : ['「계정비우기」가 없다 — 「함」 또는 「못 함 — <까닭>」'];
@@ -114,7 +114,7 @@ export function 체크포인트(표: 앱목표표, 맵: 탐색맵): string[] {
 
 const 까닭상한 = 5;
 
-/** 결과 줄 — 작성 결과 요약과 PR 머리에 같은 줄이 실린다. 공개 저장소의 PR 이라 계정 비밀번호가 섞였으면 까닭을 적지 않는다 */
+/** 결과 줄 — 작성 결과 요약과 PR 머리에 같은 줄이 실린다. 공개 저장소의 PR 이라 계정 비밀번호가 섞였으면 이유를 적지 않는다 */
 export function 앱탐색줄(표: 앱목표표, 비밀: readonly string[]): string {
   const 셈 = (r: 앱목표['결과']) => String(표.목표.filter((g) => g.결과 === r).length);
   const 불가 = 표.목표.filter((g) => g.결과 === '진행 불가');

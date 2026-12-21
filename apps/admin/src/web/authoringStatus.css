@@ -116,7 +116,7 @@
 
 .status-stop { background: var(--well); border: 1px solid var(--line-2); padding: 10px 12px; font-size: 13px; }
 .status-reason { background: var(--fail-soft); color: var(--fail-text); padding: 10px 12px; font-size: 13px; border-radius: 4px; white-space: pre-wrap; }
-/* 중단의 까닭(작성 중 끊김 · 올리기 거절)은 판정이 아니다 — 거터처럼 판정 색을 안 쓴다 (DESIGN.md 원칙 1) */
+/* 중단의 이유(작성 중 끊김 · 올리기 거절)는 판정이 아니다 — 거터처럼 판정 색을 안 쓴다 (DESIGN.md 원칙 1) */
 .status-reason.stopped { background: var(--well); color: var(--ink); border: 1px solid var(--line-2); }
 /* 에이전트 원문은 접어 둔다 — 사람 말 한 줄이 먼저다 (⑫ · 점검 12.7) */
 .status-raw { margin-top: 6px; font-size: 12px; }

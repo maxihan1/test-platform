@@ -26,7 +26,7 @@ export async function 요약일세우기(client: Pick<PoolClient, 'query'>, serv
 
 /**
  * 가져간 일의 재료를 만들어 그 일의 input 에 굳힌다 — 끝 알리기가 같은 재료로 번호를 거른다.
- * 집계 줄이 없으면(지워졌거나 다른 애플리케이션) 까닭을 낸다 — 부르는 쪽이 일을 실패로 닫는다
+ * 집계 줄이 없으면(지워졌거나 다른 애플리케이션) 이유를 낸다 — 부르는 쪽이 일을 실패로 닫는다
  */
 export async function 요약재료(jobId: number, serviceId: number, input: unknown): Promise<{ input: Record<string, unknown> } | { error: string }> {
   const runId = (input as { runId?: unknown } | null)?.runId;

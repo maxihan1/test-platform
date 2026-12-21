@@ -1,4 +1,4 @@
-// 게임 화면 읽기: Appium 으로 게임을 켜고 게임 포트의 트리를 control-cli snapshot 꼴로 줄이고 닫는 순서 · 닿는 길(팜 · USB) · 라우트 입구를 본다
+// 게임 화면 읽기: Appium 으로 게임을 켜고 게임 포트의 트리를 control-cli snapshot 형태로 줄이고 닫는 순서 · 닿는 길(팜 · USB) · 라우트 입구를 본다
 
 import type { ChildProcess } from 'node:child_process';
 

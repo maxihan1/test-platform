@@ -104,7 +104,7 @@
 }
 .ev-fps span {
   min-width: 18px;
-  /* 단계 칸(.ev-seg)과 같은 안쪽 여백 · 테두리 — 눈금 줄과 같은 까닭이다 */
+  /* 단계 칸(.ev-seg)과 같은 안쪽 여백 · 테두리 — 눈금 줄과 같은 이유다 */
   padding: 0 8px;
   border: 1px solid transparent;
 }

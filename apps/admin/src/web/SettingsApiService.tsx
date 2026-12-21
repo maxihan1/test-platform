@@ -43,7 +43,7 @@ export function API문서구획(p: { 경로: string; 바꾼경로: (v: string) =
                 {env}
               </option>
             ))}
-            {/* 고른 줄의 이름을 고쳤거나 뺐으면 그대로 보여 준다 — 조용히 비우면 모르고 저장한다. 저장은 아래 까닭이 막는다 */}
+            {/* 고른 줄의 이름을 고쳤거나 뺐으면 그대로 보여 준다 — 조용히 비우면 모르고 저장한다. 저장은 아래 이유가 막는다 */}
             {p.기준 === '' || p.서버들.includes(p.기준) ? null : <option value={p.기준}>{p.기준}</option>}
           </select>
           <div className="hint">{t('이 서버의 문서가 변경될 때만 새 버전으로 저장합니다')}</div>

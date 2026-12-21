@@ -75,7 +75,7 @@ describe('QA 리포트 › 애플리케이션 탭', () => {
     expect(둘!.getByText('RUN 812')).toBeTruthy();
     expect(둘!.getByText('승인됨 · 박지훈')).toBeTruthy();
     expect(둘!.queryByText('진행 중')).toBeNull();
-    // 성능 실행 하나는 성능 실행 화면의 번호 꼴이다
+    // 성능 실행 하나는 성능 실행 화면의 번호 형태다
     expect(셋!.getByText('PRF-0012')).toBeTruthy();
     expect(screen.getByText('리포트 3건')).toBeTruthy();
     // 줄을 누르면 앱 안 리포트 보기로 간다

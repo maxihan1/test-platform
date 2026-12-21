@@ -1,4 +1,4 @@
-// 폰 돌려 보기의 프로시저 몫 검사 — 케이스 판정 첨부 읽기 · 케이스마다 견주기 · 끊긴 프로시저 · 폰실행 출력과 끝 검사 (작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기 — 프로시저 통째로 1번」)
+// 폰 돌려 보기의 프로시저 몫 검사 — 케이스 판정 첨부 읽기 · 케이스마다 비교 · 끊긴 프로시저 · 폰실행 출력과 끝 검사 (작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기 — 프로시저 통째로 1번」)
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

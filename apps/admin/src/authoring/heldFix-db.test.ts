@@ -176,7 +176,7 @@ describe.skipIf(process.env.DATABASE_URL === undefined)('남은 Fail 수정', ()
 
   it('세 조건을 지킨 PR 은 Agent 이름으로 반영을 세우고, 걸리면 사람에게 둔다 · PR 없이 끝나면 요청을 삭제한다', async () => {
     const params = { prdApply: true, testFix: { held: true, cases: [{ tcId: 'XHF-FN-001', env: 'qa', reason: '보류 — 남은 Fail(x)' }], note: '' } };
-    // PR 에 든 파일의 까닭이 held 다 — 기대 결과가 변경된 파일이 들면 사람이 반영한다
+    // PR 에 든 파일의 이유가 held 다 — 기대 결과가 변경된 파일이 들면 사람이 반영한다
     const 판정 = (held: 'EXPECTED_CHANGED'[]) => ({
       testFix: {
         summary: 'held 를 뗐어요',

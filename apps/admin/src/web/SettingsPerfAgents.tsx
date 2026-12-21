@@ -46,7 +46,7 @@ export function SettingsPerfAgents({ projects, 아래 }: { projects: { id: numbe
   }
 
   const 이름빔 = 고칠 !== null && 고칠.name.trim() === '';
-  // 편집 줄은 하나만 열린다. 이름이 비면 그 사유를, 서버가 거절하면 그 까닭을 그 줄에 적는다. 삭제 실패는 삭제 상자가 적는다
+  // 편집 줄은 하나만 열린다. 이름이 비면 그 사유를, 서버가 거절하면 그 이유를 그 줄에 적는다. 삭제 실패는 삭제 상자가 적는다
   const 줄사유 = 눌렀나 && 이름빔 ? t('이름을 적어 주세요') : 지울것 === null ? 오류 : null;
   const 삭제닫기 = () => {
     set오류(null);

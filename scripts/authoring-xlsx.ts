@@ -12,7 +12,7 @@ export function csv칸(글: string): string {
   return /[",\n\r]/.test(글) ? `"${글.replaceAll('"', '""')}"` : 글;
 }
 
-/** 시트마다 「# 시트: 이름」 머리와 CSV 줄. 칸은 화면에 보이는 글자(cell.text)다 — 수식은 계산 값, 날짜는 표시 꼴 */
+/** 시트마다 「# 시트: 이름」 머리와 CSV 줄. 칸은 화면에 보이는 글자(cell.text)다 — 수식은 계산 값, 날짜는 표시 형태 */
 export function 책글(책: ExcelJS.Workbook): string {
   return 책.worksheets
     .map((시트) => {

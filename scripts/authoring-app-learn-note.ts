@@ -13,7 +13,7 @@ import { 계정섞였나 } from './authoring-reverse.js';
 import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
 import { 배운줄걸림, 배운줄걸림안내 } from './authoring-words.js';
 
-/** 앞에 적은 줄에 합친다 — 같은 열쇠는 새것이 이긴다. 틀리면 까닭 글(한 줄이라도 틀리면 아무것도 안 적는다 — 서버가 통째로 거절한다) */
+/** 앞에 적은 줄에 합친다 — 같은 열쇠는 새것이 이긴다. 틀리면 이유 글(한 줄이라도 틀리면 아무것도 안 적는다 — 서버가 통째로 거절한다) */
 export function 합치기(받은열쇠: ReadonlySet<string>, 앞: readonly 적은앱줄[], 새: unknown, 대보기?: (새줄들: readonly 적은앱줄[]) => string | null, 뒤집힌: ReadonlySet<string> = new Set()): { rows: 적은앱줄[]; 수: number } | string {
   const 줄들 = (Array.isArray(새) ? 새 : [새]) as Record<string, unknown>[];
   for (const x of 줄들) {

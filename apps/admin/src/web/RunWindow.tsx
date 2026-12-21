@@ -29,7 +29,7 @@ interface 연것 {
   모바일: 모바일위치;
   /** 원래 실행에서 선택한 Device VISION 디바이스 — 다시 실행 창이 미리 선택한다 (도메인/실행 §3.2 "멀티 디바이스 실행") */
   디바이스: string[];
-  /** 원래 실행을 못 읽어 모바일 실행 위치를 서버 흉내로 골라 둔 까닭. 창은 그대로 연다 — 미리 고르기는 편의라서다 */
+  /** 원래 실행을 못 읽어 모바일 실행 위치를 서버 흉내로 골라 둔 이유. 창은 그대로 연다 — 미리 고르기는 편의라서다 */
   위치못읽음: string | null;
 }
 
@@ -83,10 +83,10 @@ export function RunWindow({
   const [다시, set다시] = useState<Record<string, CaseRow>>({});
   const [읽기오류, set읽기오류] = useState<string | undefined>(undefined);
   const 열기 = useAsync<연것>(async () => {
-    // ponytail: 케이스마다 한 번씩 읽는다(같이 보낸다). 실패가 수백 건인 실행이 생기면 목록 통로에 tcId 거르개를 연다
+    // ponytail: 케이스마다 한 번씩 읽는다(같이 보낸다). 실패가 수백 건인 실행이 생기면 목록 통로에 tcId 필터를 연다
     // 카탈로그에 없는 번호(404)는 비활성처럼 빼고 알린다 — 작성 반영 때 중복으로 뺀 새 케이스는 파일째 지워져 카탈로그에 안 든다
     const 읽기 = (tcId: string) => api.caseOf(tcId).catch((err: unknown) => (err instanceof ApiError && err.status === 404 ? tcId : Promise.reject(err)));
-    // 못 읽으면 까닭 글자가 온다
+    // 못 읽으면 이유 글자가 온다
     const 원래읽기 = (runId: number) => api.run(runId).catch((err: unknown) => message(err, 언어));
     const [받은, { user }, 원래] = await Promise.all([Promise.all(tcIds.map(읽기)), api.me(), 위치실행 === undefined ? null : 원래읽기(위치실행)]);
     const 읽은 = 받은.filter((c): c is CaseRow => typeof c !== 'string');

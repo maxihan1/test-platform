@@ -11,7 +11,7 @@ import { Scout말 } from './messages/scout.js';
 
 /**
  * Grafana 대시보드의 화면 글자 — 제목 · 설명 · 칸 이름. SQL 은 큰따옴표 칸 이름과 작은따옴표 값만 화면에 찍힌다.
- * DB 와 견주는 값은 영문 코드('DONE')라 걸리지 않는다 (2026-11-08 사용자 — Grafana 도 같은 낱말)
+ * DB 와 비교하는 값은 영문 코드('DONE')라 걸리지 않는다 (2026-11-08 사용자 — Grafana 도 같은 단어)
  */
 function 대시보드글(json: string): string[] {
   const 글: string[] = [];

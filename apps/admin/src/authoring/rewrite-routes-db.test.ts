@@ -20,7 +20,7 @@ const 고정: [string, string | null, boolean, string | null][] = [
   ['XRW-FN-006', null, true, null],
   ['XRW-FN-007', null, true, 'XRW-REQ-2'],
 ];
-// 나누기를 보려고 옛 꼴 케이스 60건을 더 둔다
+// 나누기를 보려고 옛 형태 케이스 60건을 더 둔다
 const 많은 = Array.from({ length: 60 }, (_, i) => `XRW-FN-${String(100 + i)}`);
 const 번호들 = [...고정.map(([t]) => t), ...많은];
 

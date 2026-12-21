@@ -25,7 +25,7 @@ const 볼수있나 = (x: 지도줄, 오늘: string, 빌드?: string): boolean =>
   return !막혔나(x, 빌드) && !(글인가(볼날) && 볼날 > 오늘);
 };
 
-/** 한국 날짜 — 「다음 날 볼 것」의 날과 견준다 */
+/** 한국 날짜 — 「다음 날 볼 것」의 날과 비교한다 */
 export const 오늘글 = (지금: number): string => new Date(지금).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
 
 /**

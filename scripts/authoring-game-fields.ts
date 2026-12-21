@@ -25,7 +25,7 @@ function 대봄칸들(v: unknown, 들: Set<string>, 값파일만: boolean): void
     for (const x of Object.values(o)) 대봄칸들(x, 들, 값파일만);
   }
 }
-// 대봄 맨 위가 { 값파일, 칸 } 이면 값 없는 틀린 꼴이다 — 안쪽 자리(값 · 조건 · 셈)만 센다
+// 대봄 맨 위가 { 값파일, 칸 } 이면 값 없는 틀린 형태다 — 안쪽 자리(값 · 조건 · 셈)만 센다
 const 대본칸 = (줄들: readonly 줄[], 값파일만: boolean): Set<string> => {
   const 들 = new Set<string>();
   for (const x of 산줄들(줄들)) for (const v of Object.values(객체(객체(x.learned!.data).대봄))) 대봄칸들(v, 들, 값파일만);
@@ -33,7 +33,7 @@ const 대본칸 = (줄들: readonly 줄[], 값파일만: boolean): Set<string> =
 };
 
 /**
- * 값 파일(판 기록 꼴 — authoring-learn-check 값파일기록들)의 숫자 칸 가운데 지도에 없는 것 `<종류>.<칸>`.
+ * 값 파일(판 기록 형태 — authoring-learn-check 값파일기록들)의 숫자 칸 가운데 지도에 없는 것 `<종류>.<칸>`.
  * 덮였다 = 그 종류의 값 줄 data 에 같은 이름 칸이 있거나 data.안옮김칸 에 그 칸 이유가 있거나, 어느 줄 대봄이 그 칸을 가리키거나, 값 줄에 data.안옮김(종류 통째)이 있다. 판 기록 없음 같은 이유는 안 받는다
  */
 export function 필드빠짐(줄들: readonly 줄[], 값파일기록: readonly 판기록[]): string[] {
@@ -168,7 +168,7 @@ export function 속성빠짐(자료: string, 줄들: readonly 줄[], 값파일�
     if (f.endsWith('-심기지도.json') && 글인가(몸.판정)) for (const k of 몸.판정.split(',')) 판정.add(끝이름(k.trim()));
     if (/-[0-9a-f]{8}\.json$/.test(f) && Array.isArray(몸.못심음)) for (const x of 몸.못심음) if (글인가(객체(x).이름)) 막음.add(묶음이름(객체(x).이름 as string));
   }
-  // 재화 단어가 낱말 머리에 와야 한다 — 「AP」 가 MapWidth 에 걸리지 않게(「ConstructMeatnum」 · 「meatCost」 는 걸린다)
+  // 재화 단어가 단어 머리에 와야 한다 — 「AP」 가 MapWidth 에 걸리지 않게(「ConstructMeatnum」 · 「meatCost」 는 걸린다)
   const 비용 = [...수칸].filter((c) => [...재화].some((w) => new RegExp(`(?:^${w === w.toUpperCase() ? w.toLowerCase() : w[0]!.toLowerCase() + w.slice(1)}|(?<![A-Z])${w})`).test(c)));
   const 산 = 산줄들(줄들);
   // 막는 물체는 경로째(「Obstacles/Rock」) · 별표(「PathBlock_L*」)로 적어도 묶음 이름으로 본다

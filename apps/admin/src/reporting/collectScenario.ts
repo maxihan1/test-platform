@@ -250,7 +250,7 @@ export function 프로시저항목들(d: E2E단계, platform: Platform): { item:
   });
 }
 
-/** 「Pass 2 · Fail 1 · Not tested 2 (Blocked 2)」 — 실행 증적의 요약 띠와 같은 꼴이다 */
+/** 「Pass 2 · Fail 1 · Not tested 2 (Blocked 2)」 — 실행 증적의 요약 띠와 같은 형태다 */
 export function 프로시저요약(p: E2E프로시저): string {
   const 수 = (맞나: (c: E2E프로시저케이스) => boolean) => p.cases.filter(맞나).length;
   const 막힘 = 수((c) => c.blocked);

@@ -79,7 +79,7 @@ export async function 실행만들기(id: number, env: string, 사람: 저장하
   // 누가 쉬지 않고 저장하면 끝나지 않으므로 세 번에서 멈춘다 — 사람이 다시 누르면 된다
   for (let 번 = 0; 번 < 3; 번 += 1) {
     const 판정 = await 미리판정(id);
-    // 못 도는 러너에는 프로시저 파일을 보내지 않는다 — 정기 실행의 줄은 이 오류 코드와 문구를 까닭으로 남긴다 (도메인/실행 §3.2 「러너 능력」)
+    // 못 도는 러너에는 프로시저 파일을 보내지 않는다 — 정기 실행의 줄은 이 오류 코드와 문구를 이유로 남긴다 (도메인/실행 §3.2 「러너 능력」)
     if (판정?.거절 === null && 프로시저수(판정.카탈로그).size > 0 && (await 프로시저못도는러너인가())) {
       throw new 시나리오실행오류('RUNNER_NO_PROCEDURE', '서버 테스트 실행기가 테스트 프로시저를 실행하지 못하는 버전입니다');
     }
@@ -167,7 +167,7 @@ async function 잠그고만들기(id: number, env: string, 사람: 저장하는�
     );
     const 번호들 = parts.flatMap((p) => (p.kind === 'case' ? [p.tcId] : []));
 
-    // 스냅샷은 카탈로그 캐시에서 SQL 로 읽는다 — createRun 과 같은 까닭. 재료는 판정에만 쓴다
+    // 스냅샷은 카탈로그 캐시에서 SQL 로 읽는다 — createRun 과 같은 이유. 재료는 판정에만 쓴다
     const 케이스 = await c.query<케이스행>(
       `SELECT tc_id, name, precondition, file_path, param_schema, expected_schema, ${미확정사유SQL('c')} AS unconfirmed
          FROM test_case c WHERE tc_id = ANY($1::text[])`,

@@ -75,12 +75,12 @@ export const 필드읽나 = (본문: string, 타입: string | undefined, 필드:
 };
 
 const 모든타입 = (자료: string, 코드: 게임코드): 코드타입[] => 코드dll들(자료).flatMap((dll) => [...(코드(dll) ?? [])]);
-/** 게임 코드가 그 타입에 바로 선언한 필드 — "PlantTypeData.AttackTime" 꼴. 상속한 필드는 부모 타입 이름으로 나온다 */
+/** 게임 코드가 그 타입에 바로 선언한 필드 — "PlantTypeData.AttackTime" 형태. 상속한 필드는 부모 타입 이름으로 나온다 */
 export const 선언필드 = (자료: string, 코드: 게임코드): ReadonlySet<string> =>
   new Set(모든타입(자료, 코드).flatMap(({ 이름, 글 }) => (/^fields: (.*)$/m.exec(글)?.[1] ?? '').split(', ').map((f) => `${끝이름(이름)}.${f}`)));
 
 /**
- * 게임 코드가 한 번도 읽지 않는 데이터 필드 — "PlantTypeData.AttackTime" 꼴. 값은 들어 있어도 게임이 쓰지 않는다(CAT 식물 공격 간격 4초 · 실제 8.3초. #16839 가 이 값을 썼다).
+ * 게임 코드가 한 번도 읽지 않는 데이터 필드 — "PlantTypeData.AttackTime" 형태. 값은 들어 있어도 게임이 쓰지 않는다(CAT 식물 공격 간격 4초 · 실제 8.3초. #16839 가 이 값을 썼다).
  * 확실한 것만 낸다. 빌드 데이터 타입이고, 그 타입이 게임 코드에서 그 필드를 선언하고, 같은 타입의 다른 필드는 읽는 곳이 있어야 한다.
  * 타입을 같이 봐야 한다 — 이름만 보면 다른 타입의 같은 이름 필드(MonsterTypeData.AttackTime)를 읽는 코드 때문에 놓친다.
  * 게임 코드가 없거나, 글로 쓰지 못한 게임 dll 이 있으면(꺼내기가 남긴 skipped.json) 그 dll 이 읽는지 알 수 없어 빈 목록이다

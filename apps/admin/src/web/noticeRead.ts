@@ -25,7 +25,7 @@ function 기록읽기(): 기록 {
     const 값 = localStorage.getItem(저장키);
     const 목록: unknown = 값 === null ? {} : JSON.parse(값);
     if (Array.isArray(목록)) {
-      // 옛 꼴(열쇠 배열)은 지금 시각으로 옮겨 적는다 — 안 적으면 읽을 때마다 시각이 새로 돼 영영 정리되지 않는다
+      // 옛 형태(열쇠 배열)는 지금 시각으로 옮겨 적는다 — 안 적으면 읽을 때마다 시각이 새로 돼 영영 정리되지 않는다
       const 지금 = Date.now();
       const 옮김: 기록 = {};
       for (const 것 of 목록) if (typeof 것 === 'string') 옮김[것] = 지금;

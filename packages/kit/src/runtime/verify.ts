@@ -111,7 +111,7 @@ const 수꼬리 = /[만천억조kKmM]/;
 // 숫자 · 남긴 구두점(1,100 의 , · -100 의 - · 50% 의 %) · 기호(+100 · $100)가 붙어 있으면 다른 수다
 const 수가이어진다 = (c: string): boolean => 숫자.test(c) || 구두점.test(c) || 기호.test(c);
 
-/** 화면 글 at 자리에서 찾은 조각이 낱말로 맞나 — 걷어 낸 자리를 넘어서는 옆 글자로 치지 않는다 */
+/** 화면 글 at 자리에서 찾은 조각이 단어로 맞나 — 걷어 낸 자리를 넘어서는 옆 글자로 치지 않는다 */
 function 맞는자리(화면: { 글: string; 끊김: boolean[] }, at: number, 조각: string): boolean {
   const 끝 = at + 조각.length;
   const 앞 = 화면.끊김[at] ? '' : (화면.글[at - 1] ?? '');
@@ -119,15 +119,15 @@ function 맞는자리(화면: { 글: string; 끊김: boolean[] }, at: number, �
   // 부호로 시작하는 조각(+50)도 숫자로 시작하는 조각과 같다 — 1+50 에서 +50 을 찾지 않는다
   if ((숫자.test(조각[0]!) || (부호.test(조각[0]!) && 숫자.test(조각[1] ?? ''))) && 수가이어진다(앞)) return false;
   if (숫자.test(조각.at(-1)!) && (수가이어진다(뒤) || 수꼬리.test(뒤))) return false;
-  // 낱말 가운데서 시작하면 뜻이 뒤집힌다(불가능 안의 가능 · 미완료 안의 완료). 한 글자 조각은 빈칸 뒤에 남은 조사(을 · 의)라 뺀다
+  // 단어 가운데서 시작하면 뜻이 뒤집힌다(불가능 안의 가능 · 미완료 안의 완료). 한 글자 조각은 빈칸 뒤에 남은 조사(을 · 의)라 뺀다
   if (조각.length >= 2 && 글자.test(조각[0]!) && 글자.test(앞)) return false;
   return true;
 }
 
 /**
- * 기대 글의 낱말 조각이 화면 글에 차례대로 다 있나 (공통/2 §4 「글 비교」).
+ * 기대 글의 단어 조각이 화면 글에 차례대로 다 있나 (공통/2 §4 「글 비교」).
  * 띄어쓰기 · 구두점은 양쪽에서 걷어 낸다. 화면 글이 더 길어도 된다 — 기획서에서 빠진 빈칸 자리의 값이다.
- * 숫자로 시작하거나 끝나는 조각은 수가 이어진 자리를(100 ≠ 1100 · 1,100 · 100만), 글자로 시작하는 조각은 낱말 가운데를 건너뛴다
+ * 숫자로 시작하거나 끝나는 조각은 수가 이어진 자리를(100 ≠ 1100 · 1,100 · 100만), 글자로 시작하는 조각은 단어 가운데를 건너뛴다
  */
 export function 낱말이차례로있다(actual: string, expected: string): boolean {
   const 기대 = 걷는다(expected);
@@ -153,7 +153,7 @@ export function 낱말이차례로있다(actual: string, expected: string): bool
 const 글자다름 = '기획서 문장과 글자가 다름';
 
 /**
- * 기대값이 있는데 읽은 값이 비었나 — 못 읽은 값끼리(NaN === NaN) 견줘 통과가 나던 것을 막는다(CGP 정식 실행 21244). 맨 위 값만 본다.
+ * 기대값이 있는데 읽은 값이 비었나 — 못 읽은 값끼리(NaN === NaN) 비교해 통과가 나던 것을 막는다(CGP 정식 실행 21244). 맨 위 값만 본다.
  * 기대값이 null · undefined 인 확인은 「없다」를 보는 것이라 그대로 값 비교로 간다 (공통/2 §4 「verify 실패 규칙」)
  */
 const 못읽었나 = (actual: unknown, expected: unknown): boolean =>
@@ -169,7 +169,7 @@ async function 같다(statement: string, actual: unknown, expected: unknown, opt
 }
 
 /**
- * 데이터 대조 — 서버가 준 값을 기획서 값과 견주고, 게임 항목이면 그 요소 열쇠의 서버 값을 게임 지도에 남긴다 (공통/3-공유계약 「게임 테스트 타입」 elementChecks).
+ * 데이터 대조 — 서버가 준 값을 기획서 값과 비교하고, 게임 항목이면 그 요소 열쇠의 서버 값을 게임 지도에 남긴다 (공통/3-공유계약 「게임 테스트 타입」 elementChecks).
  * 판정은 글자까지 같아야 통과다 — verify 의 글 비교 규칙(통과 · 알림)은 서버 값 대조에 안 쓴다
  */
 async function element(statement: string, key: string, serverValue: unknown, expected: unknown, options?: VerifyOptions): Promise<boolean> {
@@ -211,7 +211,7 @@ async function rates(
 }
 
 /**
- * 로그 견주기 — 기획서 규칙 하나에 한 번. values 는 케이스가 고른 줄에서 꺼낸 값이다(줄 꼴은 케이스 몫).
+ * 로그 비교 — 기획서 규칙 하나에 한 번. values 는 케이스가 고른 줄에서 꺼낸 값이다(줄 형태는 케이스 몫).
  * 한 줄도 없으면 통과가 아니라 「확인 못 함」이다 — 판정 값을 늘리지 않고 문장 머리로 가른다 (도메인/게임 §3.10 통과 규칙 2)
  */
 async function log(
@@ -252,5 +252,5 @@ async function unread(statement: string, reason: string): Promise<never> {
   throw new UnreadStop(statement);
 }
 
-// 테스트 코드는 verify 하나만 import 한다 — 도우미는 그 밑에 단다(test.step 과 같은 꼴)
+// 테스트 코드는 verify 하나만 import 한다 — 도우미는 그 밑에 단다(test.step 과 같은 형태)
 export const verify = Object.assign(같다, { element, rates, log, note, unread });

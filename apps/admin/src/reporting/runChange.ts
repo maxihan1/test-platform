@@ -8,7 +8,7 @@ export type 직전대비 = { newFail: number; stillFail: number; fixed: number }
 
 /**
  * 직전 실행 고르기는 compareWithPrevious 와 같다 — 같은 서비스 · 대상 서버 · 종류에서 더 일찍 시작해 끝난 실행(스모크 아닌 실행은 스모크를 건너뛴다).
- * 이번 실행이 도는 중이거나 견줄 앞이 없으면 맵에 없다(화면에는 null).
+ * 이번 실행이 도는 중이거나 비교할 앞이 없으면 맵에 없다(화면에는 null).
  * 큰 수는 케이스 수다 — 디바이스를 접는다. 결과 화면 요약 띠(web/RunSummary.tsx 칸수)와 같은 단위다
  */
 export async function 직전대비수(runIds: number[]): Promise<Map<number, 직전대비>> {

@@ -224,7 +224,7 @@ export async function runParts(parts: readonly Part[], deps: PartDeps): Promise<
             break;
           }
           case 'unmock': {
-            // 안 건 무늬를 끄는 것은 이미 원하는 상태다. 실패로 만들 까닭이 없다
+            // 안 건 무늬를 끄는 것은 이미 원하는 상태다. 실패로 만들 이유가 없다
             const handler = 걸린.get(part.urlPattern);
             if (handler !== undefined) {
               await 지금창.unroute(part.urlPattern, handler);

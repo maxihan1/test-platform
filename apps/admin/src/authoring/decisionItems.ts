@@ -88,7 +88,7 @@ export interface 결정목록 {
  * 확인 필요 요구가 어느 갈래인가 — 볼 수 있는 현재 동작이 붙었으면 OBSERVED(다른 갈래에 들어도 이 줄 하나로만), 근거가 모두 화면이면 SCREEN,
  * 근거 자료가 둘 이상이고 원문이 서로 다르면 DOCS, 그 밖은 OTHER. options(근거 차례)는 갈래와 상관없이 늘 싣는다.
  * DOCS 는 [문구 선택]이 고른 출처의 원문을 그대로 요구 문장으로 쓰고, 그 밖은 카드의 출처 줄에 보이기만 한다 (작성-결정 "출처 줄" · 2026-12-18).
- * 실행(RUN)에서 온 현재 동작은 실행을 못 보는 사람에게 싣지 않는다 — 실패 판정을 거르는 것과 같은 까닭(도메인/인증 §7 「결정 목록 보기」)
+ * 실행(RUN)에서 온 현재 동작은 실행을 못 보는 사람에게 싣지 않는다 — 실패 판정을 거르는 것과 같은 이유(도메인/인증 §7 「결정 목록 보기」)
  */
 export function 확인갈래(x: PrdItem, 실행읽기: boolean): { basis: 'SCREEN' | 'DOCS' | 'OBSERVED' | 'OTHER'; options: { asset: string; quote: string }[]; observed: PrdObserved | null } {
   const 본것 = x.observed !== undefined && (typeof x.observed.where !== 'number' || 실행읽기) ? x.observed : null;
@@ -137,7 +137,7 @@ export function 결정수세기(items: 결정항목[], failMore: number, 작성�
 }
 
 /**
- * API 문서의 요약 이름. 문서 경로(`/orders/{id}`)와 서비스 지도 틀(`/orders/:n`)은 칸 글자가 달라 마디마다 견준다 — 문서의 `{…}` 마디는 틀의 `:…` 마디와 맞는다
+ * API 문서의 요약 이름. 문서 경로(`/orders/{id}`)와 서비스 지도 틀(`/orders/:n`)은 칸 글자가 달라 마디마다 비교한다 — 문서의 `{…}` 마디는 틀의 `:…` 마디와 맞는다
  */
 export function API요약이름(이름들: readonly { method: string; path: string; summary: string }[], method: string, path: string): string | null {
   const 틀 = path.split('/');
@@ -198,7 +198,7 @@ export function 결정판(지금: PrdItem[], 결정들: 확인결정[]): { items
       const { observed: _옛것, checkReason: _옛이유, ...그대로 } = x;
       return { ...그대로, text: 결정.text, byPerson: true };
     }
-    // 문구 선택은 지금 문장과 같은 쪽을 골라도 어느 자료를 골랐는지 남긴다 — 버전 기록의 까닭 「<자료 이름> 쪽」
+    // 문구 선택은 지금 문장과 같은 쪽을 골라도 어느 자료를 골랐는지 남긴다 — 버전 기록의 이유 「<자료 이름> 쪽」
     if (결정.text === x.text && 결정.pick !== 'PICK') {
       changes.push({ kind: 'CONFIRM', reqId: x.reqId, text: null, asset: null, tcId: null });
       return { ...나머지, status: 'CONFIRMED', byPerson: true };

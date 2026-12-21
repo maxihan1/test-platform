@@ -39,7 +39,7 @@ async function 진짜자리(상대: string): Promise<string | null> {
 export function registerRemote(app: FastifyInstance, 토큰 = process.env.RUNNER_TOKEN ?? ''): void {
   if (토큰 !== '') {
     const 기대 = 해시(`Bearer ${토큰}`);
-    // 해시끼리 견줘 길이가 달라도 시간이 같다. /health 는 admin 의 잠자기 확인과 사람의 손 확인(wget)이 토큰 없이 묻는다
+    // 해시끼리 비교해 길이가 달라도 시간이 같다. /health 는 admin 의 잠자기 확인과 사람의 손 확인(wget)이 토큰 없이 묻는다
     app.addHook('onRequest', async (request, reply) => {
       if (request.method === 'GET' && request.url === '/health') return;
       if (!timingSafeEqual(기대, 해시(request.headers.authorization ?? ''))) {

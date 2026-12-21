@@ -43,7 +43,7 @@ export function 잡는분(timeoutMs: number): number {
   return [30, 60, 120].find((분) => 분 >= 필요) ?? 120;
 }
 
-/** 러너에 못 보냈을 때 — 첫 단계가 까닭을 지닌 NA, 뒤 단계는 안 돈 NA(NOT_RUN)다 */
+/** 러너에 못 보냈을 때 — 첫 단계가 이유를 지닌 NA, 뒤 단계는 안 돈 NA(NOT_RUN)다 */
 export function 못돌린응답(단계수: number, 까닭: string): ScenarioExecuteResponse {
   return {
     status: 'NA',
@@ -60,7 +60,7 @@ export function 못돌린응답(단계수: number, 까닭: string): ScenarioExec
   };
 }
 
-/** 앱 파일을 정해 싣는다. 서명 주소를 못 만들면(바깥 주소가 비었다) 그 까닭을 돌려준다 — 옛 앱 파일로 물러서지 않는다 */
+/** 앱 파일을 정해 싣는다. 서명 주소를 못 만들면(바깥 주소가 비었다) 그 이유를 돌려준다 — 옛 앱 파일로 물러서지 않는다 */
 async function 앱실기(요청: ScenarioExecuteRequest, 폰: 폰앱): Promise<ScenarioExecuteRequest | string> {
   // PC 게임의 빌드는 윈도우 zip 이라 폰에 못 깐다 — PC 게임 E2E 시나리오는 1차 밖이다 (도메인/게임 §3.10 「1차 밖 · 나중」)
   const { pool } = await import('../db/index.js');
@@ -100,7 +100,7 @@ export async function 팜폰으로돌린다(
   } catch (err) {
     return 못돌린응답(요청.parts.length, `누른 사람의 Device VISION 토큰을 받지 못했습니다: ${err instanceof Error ? err.message : String(err)}`);
   }
-  // 예약 구간이 지난 뒤 VISION 이 할당을 거절했으면 다음 예약이 가져간 것이다. 닿지 못함 · 앱 파일 오류는 그 까닭 그대로다
+  // 예약 구간이 지난 뒤 VISION 이 할당을 거절했으면 다음 예약이 가져간 것이다. 닿지 못함 · 앱 파일 오류는 그 이유 그대로다
   const 못잡음 = (까닭: string) => 못돌린응답(요청.parts.length, 까닭.startsWith(할당거절) && 예약이지났나(고정?.예약) ? 예약지남 : 까닭);
   if (폰 === 'chrome') {
     return 폰Chrome으로(

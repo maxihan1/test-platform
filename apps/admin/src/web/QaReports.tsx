@@ -1,4 +1,4 @@
-// 결과 분석 › QA 리포트 — 탭 둘(애플리케이션 · 프로젝트)과 애플리케이션 리포트 목록 · 거르개 (도메인/리포팅 §8.21 · 시안 QJUwEvAPXvUrRpwBCRibpq ①)
+// 결과 분석 › QA 리포트 — 탭 둘(애플리케이션 · 프로젝트)과 애플리케이션 리포트 목록 · 필터 (도메인/리포팅 §8.21 · 시안 QJUwEvAPXvUrRpwBCRibpq ①)
 
 import { useState } from 'react';
 
@@ -60,7 +60,7 @@ function 애플리케이션탭({ service, t }: { service: ServiceRow; t: 말 }) 
     return 값 === 'true' || 값 === 'false' ? 값 : '';
   });
   const [page, setPage] = useState(1);
-  // 거르개는 주소에 남는다 — 리포트를 보고 돌아와도 같은 목록이다 (공통/5-화면공통 §8 「화면을 오가도 하던 일이 풀리지 않는다」)
+  // 필터는 주소에 남는다 — 리포트를 보고 돌아와도 같은 목록이다 (공통/5-화면공통 §8 「화면을 오가도 하던 일이 풀리지 않는다」)
   use주소조건('#/qa-reports', { ...(env === '' ? {} : { env }), ...(승인 === '' ? {} : { approved: 승인 }) });
   const 목록 = useAsync(
     () => qaReportApi.list(service.prefix, { ...(env === '' ? {} : { env }), ...(승인 === '' ? {} : { approved: 승인 === 'true' }), page }),

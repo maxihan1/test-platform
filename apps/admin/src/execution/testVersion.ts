@@ -1,4 +1,4 @@
-// 실행 때의 테스트 버전 — 테스트 저장소 커밋과 케이스 파일 지문. QA 리포트 「변경 사항 — 테스트」가 앞 빌드와 견준다 (도메인/리포팅 §3.17)
+// 실행 때의 테스트 버전 — 테스트 저장소 커밋과 케이스 파일 지문. QA 리포트 「변경 사항 — 테스트」가 앞 빌드와 비교한다 (도메인/리포팅 §3.17)
 
 import { createHash } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
@@ -29,7 +29,7 @@ const 커밋꼴 = /^[0-9a-f]{40}$/;
 
 /**
  * 지금 테스트 폴더의 커밋. git 명령 없이 HEAD · 브랜치 파일 · packed-refs 만 읽는다 — 컨테이너에 붙인 .git 은 다른 uid 것이라 git 이 거절할 수 있고(safe.directory) 파일 몇 개면 된다.
- * 못 읽으면 null 이고 리포트는 커밋 번호만 비운다 — 케이스 지문으로 견주는 일은 그대로 된다
+ * 못 읽으면 null 이고 리포트는 커밋 번호만 비운다 — 케이스 지문으로 비교하는 일은 그대로 된다
  */
 export async function 테스트커밋(뿌리: string = testsRoot()): Promise<string | null> {
   const 자리 = await git자리(뿌리);
@@ -68,14 +68,14 @@ async function 케이스파일(filePath: string, 뿌리: string): Promise<Buffer
 
 /**
  * 프로시저 파일의 케이스 구간 지문 둘 — cases 차례대로(proc_seq - 1 자리). 파일 지문은 한 케이스만 고쳐도 그 프로시저의 케이스가 다 바뀌어서
- * QA 리포트가 자기 구간 · 앞 흐름으로 견준다 (도메인/리포팅 §3.17 「프로시저 안 케이스의 지문 둘」). 폴더 밖 · 못 읽음 · 구간을 못 가르면 null
+ * QA 리포트가 자기 구간 · 앞 흐름으로 비교한다 (도메인/리포팅 §3.17 「프로시저 안 케이스의 지문 둘」). 폴더 밖 · 못 읽음 · 구간을 못 가르면 null
  */
 export async function 구간지문읽기(filePath: string, 뿌리: string = testsRoot()): Promise<구간지문값[] | null> {
   const 글 = await 케이스파일(filePath, 뿌리);
   return 글 === null ? null : 구간지문(글.toString('utf8'));
 }
 
-/** 프로시저 안 케이스마다 지문 둘 — 프로시저 파일은 하나를 한 번만 읽는다. 옛 꼴 케이스와 구간을 못 가른 파일의 케이스는 빠진다 */
+/** 프로시저 안 케이스마다 지문 둘 — 프로시저 파일은 하나를 한 번만 읽는다. 옛 형태 케이스와 구간을 못 가른 파일의 케이스는 빠진다 */
 export async function 구간지문들짓기(
   cases: { tc_id: string; file_path: string; proc_seq: number | null }[],
   뿌리: string = testsRoot(),

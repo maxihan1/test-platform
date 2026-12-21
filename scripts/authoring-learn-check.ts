@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { 게임자리 } from './authoring-game.js';
 import type { 시간표 } from './authoring-game-play-time.js';
 
-/** 값이 늘 같지 않은 꼴 — 한 번 빗나갔다고 내리지 않고, 같은 조건을 되풀이한 판이 표본이다 */
+/** 값이 늘 같지 않은 형태 — 한 번 빗나갔다고 내리지 않고, 같은 조건을 되풀이한 판이 표본이다 */
 export const 랜덤꼴: ReadonlySet<string> = new Set(['RANGE', 'RATE', 'LIST', 'DEPENDS']);
 
 /** 해 보는 동안 2초마다 읽는 값 — 칸이 있으면 오브젝트 값(`get`), 없으면 그 자리의 화면 글자(`text`). 화면은 같은 값을 보여 주는 글자 자리 */
@@ -54,7 +54,7 @@ export function 나아감자리(data: unknown): 볼값 | null {
   return 자리꼴(data) ? { 이름: 나아감, 주소: data.주소, ...(data.칸 === undefined ? {} : { 칸: data.칸 }) } : null;
 }
 
-/** 계획(TRIAL) 줄의 data 에서 읽을 값 · 기대 · 목표 — 틀리면 까닭 글 */
+/** 계획(TRIAL) 줄의 data 에서 읽을 값 · 기대 · 목표 — 틀리면 이유 글 */
 export function 계획읽기(data: unknown): 계획 | string {
   const d = 객체(data);
   const 볼 = d.볼값;
@@ -170,7 +170,7 @@ export function 정적칸(칸: Record<string, unknown>): Record<string, unknown>
 }
 
 /**
- * 오브젝트를 펼쳐 남긴 값 파일(`game-props/<종류>.json` — authoring-game-props · 판 도중 펼치기)을 판 기록 꼴로 — 칸이 없는 파일 · 값을 바꾼 치트로 본 파일은 뺀다.
+ * 오브젝트를 펼쳐 남긴 값 파일(`game-props/<종류>.json` — authoring-game-props · 판 도중 펼치기)을 판 기록 형태로 — 칸이 없는 파일 · 값을 바꾼 치트로 본 파일은 뺀다.
  * 웨이브 넘기기 · 함수 부르기 뒤 같은 판에서 본 파일(진행만)은 정적 데이터 칸만 남긴다 — 살아 있는 칸(체력 · 자리)은 넘기기 · 치우기가 흔든다.
  * CLI 로 읽은 식물 · 악마 수치가 판 기록에 안 남아 확인으로 못 올라갔다(2026-11-29 사용자 「cli 에서 트래킹했는데 왜 케이스로 안 만드는 거야」)
  */

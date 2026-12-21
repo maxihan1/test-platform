@@ -65,7 +65,7 @@ export function 요청응답말(기록: unknown): string | null {
   return `${요.method} ${경로} · 인증 ${인증 ? '있음' : '없음'} → ${응.status}${꼬리}`;
 }
 
-/** 옛 꼴 케이스 한 회차의 단계들 — kit 이 절차마다 남긴 첨부(platform-step)에서 읽는다. trace 경계 첨부({ seq })와 못 읽는 첨부는 건너뛴다 */
+/** 옛 형태 케이스 한 회차의 단계들 — kit 이 절차마다 남긴 첨부(platform-step)에서 읽는다. trace 경계 첨부({ seq })와 못 읽는 첨부는 건너뛴다 */
 export function 절차들(첨부들: readonly { name?: unknown; body?: unknown }[] | undefined): 단계글[] {
   return (첨부들 ?? []).flatMap((a) => {
     if (a.name !== STEP_ATTACHMENT || typeof a.body !== 'string') return [];
@@ -80,5 +80,5 @@ export function 절차들(첨부들: readonly { name?: unknown; body?: unknown }
 
 export const 절차확인들 = (첨부들: readonly { name?: unknown; body?: unknown }[] | undefined): 확인글[] => 절차들(첨부들).flatMap((s) => s.assertions ?? []);
 
-/** 확인 문장 Fail 줄에서 두 값을 뗀 것 — 같은 문장으로 빨간지 견줄 때 쓴다(화면 값이 회차마다 달라도 같은 문장이다) */
+/** 확인 문장 Fail 줄에서 두 값을 뗀 것 — 같은 문장으로 빨간지 비교할 때 쓴다(화면 값이 회차마다 달라도 같은 문장이다) */
 export const 값꼬리떼기 = (오류: string | null): string | null => 오류?.replace(/ \(기대 .* · 화면 .*\)$/, '') ?? null;

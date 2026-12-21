@@ -9,7 +9,7 @@ export const 성능실행말: Record<string, string> = {
   '{수}명': '{수} VUs',
   '{수}분': '{수} min',
 
-  // 끝난 까닭 (§3.9 끝난 모양 표)
+  // 끝난 이유 (§3.9 끝난 모양 표)
   '성능 목표를 벗어나 자동 중단': 'Auto-stopped after leaving the targets',
   '에러율 20% 초과로 자동 중단': 'Auto-stopped, error rate over 20%',
   '스모크 테스트 실패': 'Smoke test failed',

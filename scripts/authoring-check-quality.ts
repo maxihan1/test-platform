@@ -49,7 +49,7 @@ const 폴더파일들 = (트리: string, 폴더: string): string[] =>
   existsSync(join(트리, 'tests', 폴더)) ? readdirSync(join(트리, 'tests', 폴더), { recursive: true, encoding: 'utf8' }).filter((p) => p.endsWith('.ts')).map((p) => join('tests', 폴더, p)) : [];
 
 /**
- * 바뀐 파일(저장소 기준 경로 목록 · 못 읽었으면 까닭 · 목록 없음은 null)로 품질 결과를 만든다.
+ * 바뀐 파일(저장소 기준 경로 목록 · 못 읽었으면 이유 · 목록 없음은 null)로 품질 결과를 만든다.
  * 못 읽으면 폴더 전체를 보되 막지 않고 경고로만 낸다 — 앞 작성의 파일이 이 검사 전에 쓴 것이라 이번 요청 밖이다
  */
 export function 품질검사들(트리: string, 폴더: string, 바뀐: string[] | { 까닭: string } | null, env: NodeJS.ProcessEnv): 품질결과[] {

@@ -86,7 +86,7 @@ describe.skipIf(연결 === undefined)('QA 리포트 변경 사항', { timeout: 6
       );
     }
 
-    // 까닭 — 001 은 케이스 고치기, 002 는 테스트 수정 바퀴, 003 은 프로시저 안 케이스 삭제, 004 는 PRD 반영 작성. 앞 빌드 전에 병합된 것은 안 본다
+    // 이유 — 001 은 케이스 고치기, 002 는 테스트 수정 바퀴, 003 은 프로시저 안 케이스 삭제, 004 는 PRD 반영 작성. 앞 빌드 전에 병합된 것은 안 본다
     const 옛 = await 요청({ kind: 'AUTHOR', result: { cases: [{ tcId: 'XQC-FN-001' }] } });
     await 요청({ kind: 'MERGE', source: 옛, finished: '2026-10-20T00:00:00Z' });
     const 고치기 = await 요청({ kind: 'EDIT', params: { edits: [{ tcId: 'XQC-FN-001', expected: { 문구: '반갑습니다' } }] }, prUrl: 'https://github.com/o/t/pull/11' });
@@ -193,7 +193,7 @@ describe.skipIf(연결 === undefined)('QA 리포트 변경 사항', { timeout: 6
   });
 
   it('프로시저 안 케이스는 두 빌드에 구간 지문이 다 있을 때만 구간으로 견주고, 앞 흐름만 바뀐 케이스는 수정이 아니라 선행 케이스 변경이다', async () => {
-    // 한 프로시저 파일(파일 지문 p1 → p2)의 케이스 넷. 014 는 앞 빌드에 옛 꼴이라 구간 지문이 없다
+    // 한 프로시저 파일(파일 지문 p1 → p2)의 케이스 넷. 014 는 앞 빌드에 옛 형태라 구간 지문이 없다
     await 항목(실행.앞, 'XQC-FN-011', { sha: 'p1', commit: 'c1', seg: 's11', flow: 'f11' });
     await 항목(실행.앞, 'XQC-FN-012', { sha: 'p1', commit: 'c1', seg: 's12', flow: 'f12' });
     await 항목(실행.앞, 'XQC-FN-013', { sha: 'p1', commit: 'c1', seg: 's13', flow: 'f13' });

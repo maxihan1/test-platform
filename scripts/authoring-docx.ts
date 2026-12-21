@@ -247,7 +247,7 @@ export async function 메모달기(
   let 메모파일 =
     (await 읽기(메모자리)) ??
     '<?xml version="1.0" encoding="UTF-8"?><w:comments xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"></w:comments>';
-  // pandoc 은 빈 메모 파트를 `<w:comments ... />` 로 쓴다 — 여닫는 꼴로 펴야 끼울 자리가 생긴다
+  // pandoc 은 빈 메모 파트를 `<w:comments ... />` 로 쓴다 — 여닫는 형태로 펴야 끼울 자리가 생긴다
   메모파일 = 메모파일.replace(/<w:comments\b([^>]*?)\s*\/>/, '<w:comments$1></w:comments>');
   let 종류 = (await 읽기('[Content_Types].xml')) ?? '';
   if (!종류.includes(`PartName="/${메모자리}"`)) {

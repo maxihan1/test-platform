@@ -221,7 +221,7 @@ export async function 기획서따라가기(손: { query: Awaited<ReturnType<typ
   }
 }
 
-/** AI 가 읽는 지도 글(api-map.txt 꼴). 종류마다 요소 한 줄 — 기획서 값 · 근거 요구 · 기획서가 바뀜 · 서버 값과 같은지 · 거친 케이스 · 배운 것(줄 끝까지 JSON) */
+/** AI 가 읽는 지도 글(api-map.txt 형태). 종류마다 요소 한 줄 — 기획서 값 · 근거 요구 · 기획서가 바뀜 · 서버 값과 같은지 · 거친 케이스 · 배운 것(줄 끝까지 JSON) */
 export async function 지도글(서비스: number): Promise<string> {
   const r = await (await db()).query<{
     kind: string; key: string; name: string; value: unknown; req_ids: string[]; prd_changed: string[]; server_value: unknown; checked_run: string | null; same: boolean | null; learned: 배운것 | null; cases: string[];
@@ -244,7 +244,7 @@ export async function 지도글(서비스: number): Promise<string> {
       x.value === null ? null : `기획서 ${JSON.stringify(x.value)}`,
       x.req_ids.length === 0 ? null : `근거 ${x.req_ids.join(', ')}`,
       x.prd_changed.length === 0 ? null : `기획서가 바뀜(${x.prd_changed.join(', ')}) — 현재 버전으로 다시 올린다`,
-      // 실행 행을 지우면 checked_run 만 비고 서버 값은 남는다 — 서버 값으로 가른다. 기획서 값이 없으면 견줄 것이 없다
+      // 실행 행을 지우면 checked_run 만 비고 서버 값은 남는다 — 서버 값으로 가른다. 기획서 값이 없으면 비교할 것이 없다
       x.server_value === null
         ? (다룰(x) ? '서버 값 대조 전' : null)
         : `서버 ${JSON.stringify(x.server_value)} ${x.same === null ? '비교할 기획서 값 없음' : x.same ? '같음' : '다름'}${x.checked_run === null ? '' : ` (실행 #${x.checked_run})`}`,

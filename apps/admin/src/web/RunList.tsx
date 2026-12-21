@@ -1,7 +1,7 @@
 // 실행 기록 — 목록 화면. 줄을 누르면 결과 화면(`#/runs/<번호>`)으로 넘어간다 (도메인/실행 §8.7 「목록 화면과 결과 화면을 따로」 · §7 GET /api/runs)
 //
 // **거르는 일은 서버가 한다.** 목록이 쪽으로 나뉘어 오므로 받은 쪽만 거르면 뒤쪽이 조용히 빠진다.
-// **거르개와 쪽은 주소에 남긴다** — 결과 화면에 갔다 돌아오기 · 새로고침 · 뒤로 가기에 풀리지 않는다(점검 2.9).
+// **필터와 쪽은 주소에 남긴다** — 결과 화면에 갔다 돌아오기 · 새로고침 · 뒤로 가기에 풀리지 않는다(점검 2.9).
 
 import { useEffect, useState, type ReactNode } from 'react';
 
@@ -81,7 +81,7 @@ function 실행목록({ service, envs, kind }: Props) {
   const runs = useAsync(() => api.runs(service, page, 조건), [service, page, q, state, env, origin, days]);
   // 목록은 한 번 받고 말아 실행이 끝나도 줄이 「진행 중」에 멈췄다 (GAME-F2-17).
   // 도는 실행이 보이는 동안 3초마다(알림 줄과 같은 주기) 다시 받아 **보이는 줄의 숫자 · 상태만** 덮는다 — 목록을 통째로 바꾸면 보던 줄이 밀린다.
-  // 덮은 것은 그때 받은 목록(바탕)에만 붙인다 — 거르개 · 쪽을 바꿔 목록을 새로 받으면 버린다. 다시 받기가 실패해도 마지막 것을 둔다
+  // 덮은 것은 그때 받은 목록(바탕)에만 붙인다 — 필터 · 쪽을 바꿔 목록을 새로 받으면 버린다. 다시 받기가 실패해도 마지막 것을 둔다
   const [덮개, set덮개] = useState<{ 바탕: unknown; 줄: ReadonlyMap<number, RunListRow> } | null>(null);
   const 줄들 = (runs.data?.items ?? []).map((run) => (덮개?.바탕 === runs.data ? 덮개.줄.get(run.runId) : undefined) ?? run);
   const 도는것있나 = 줄들.some((run) => 도는중(run.status));
@@ -126,7 +126,7 @@ function 실행목록({ service, envs, kind }: Props) {
   const { page: _쪽, ...쪽뺀조건 } = 걸린조건;
   const 목록조건 = new URLSearchParams({ ...쪽뺀조건, ...(service === '' ? {} : { service }) }).toString();
 
-  // 거르개를 바꾸면 첫 쪽으로 간다
+  // 필터를 바꾸면 첫 쪽으로 간다
   function 거르기(바꾸기: () => void) {
     바꾸기();
     setPage(1);

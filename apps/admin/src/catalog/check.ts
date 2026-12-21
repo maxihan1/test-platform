@@ -22,7 +22,7 @@ async function main(): Promise<void> {
   const only = process.argv.slice(2).filter((a) => !a.startsWith('--')).map((a) => resolve(a));
   const scoped = only.length > 0;
   const rel = (file: string): string => relative(root, file);
-  // 틀린 경로를 조용히 넘기면 「통과」가 거짓이 된다. 테스트 폴더 밖이면 tcId 경로 기준이 달라 겹침 · 등록을 엉뚱하게 견준다
+  // 틀린 경로를 조용히 넘기면 「통과」가 거짓이 된다. 테스트 폴더 밖이면 tcId 경로 기준이 달라 겹침 · 등록을 엉뚱하게 비교한다
   const bad = only.filter((f) => !existsSync(f) || rel(f).startsWith('..'));
   if (bad.length > 0) {
     console.error(`[check:tests] 없거나 테스트 폴더(${root}) 밖인 파일: ${bad.join(' · ')}`);
@@ -90,8 +90,8 @@ async function main(): Promise<void> {
     violations.push(...checkProcedure(file, procId, 읽은.get(file)?.propLines ?? new Map(), [...겹친]));
   }
 
-  // 맡은 케이스가 없으면(Page Object 만 맡음) 등록 검사를 건너뛴다 — 거르개 없이 부르면 저장소 전체를 수집한다
-  // Playwright 는 거르개를 정규식으로 읽는다 — 괄호 · 더하기가 든 파일 이름이 저를 못 찾지 않게 글자를 이스케이프한다
+  // 맡은 케이스가 없으면(Page Object 만 맡음) 등록 검사를 건너뛴다 — 필터 없이 부르면 저장소 전체를 수집한다
+  // Playwright 는 필터를 정규식으로 읽는다 — 괄호 · 더하기가 든 파일 이름이 저를 못 찾지 않게 글자를 이스케이프한다
   const filters = scoped ? files.map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) : [];
   if (!scoped || files.length > 0) violations.push(...(await registration(files.map(rel), filters)));
 

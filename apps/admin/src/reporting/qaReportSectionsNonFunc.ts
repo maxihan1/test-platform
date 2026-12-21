@@ -51,7 +51,7 @@ function 호환성세트(s: 호환성재료): 덩이[] {
       })),
     });
   }
-  // 미점검 칸은 까닭이 같은 것끼리 디바이스마다 한 줄로 — 디바이스를 못 잡으면 화면마다 같은 까닭이 수십 줄 선다
+  // 미점검 칸은 이유가 같은 것끼리 디바이스마다 한 줄로 — 디바이스를 못 잡으면 화면마다 같은 이유가 수십 줄 선다
   const 미점검 = new Map<string, { seq: number; 까닭: string; 수: number }>();
   for (const r of s.rows)
     for (const c of r.cells.filter((x) => x.value === 'UNCHECKED')) {

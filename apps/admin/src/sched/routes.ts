@@ -18,7 +18,7 @@ import { 예약칸문제, 예약하는세트인가 } from './reserveCheck.js';
 import { 팜못닿음 } from './reserveFarm.js';
 import { type 세트, type 세트몸, 세트들읽기, 세트바꾸기, 세트쓰기, 재료읽기, 지났나 } from './store.js';
 
-// 2026-13-01 처럼 꼴만 맞는 날짜는 Invalid Date 라 toISOString 이 던진다 — 먼저 걸러 400 으로 낸다
+// 2026-13-01 처럼 형태만 맞는 날짜는 Invalid Date 라 toISOString 이 던진다 — 먼저 걸러 400 으로 낸다
 const 있는날짜 = (s: string) => { const d = new Date(`${s}T00:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(s); };
 const 날짜 = z.string().refine((s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && 있는날짜(s), '날짜는 YYYY-MM-DD 입니다');
 const 줄모양 = z.object({
@@ -51,7 +51,7 @@ const 바꾸기본문 = z.object({ isOn: z.boolean().optional(), isBase: z.boole
 
 const 잘못 = (reply: FastifyReply, detail: string) => reply.code(400).send({ error: 'INVALID_REQUEST', detail });
 const 막힘 = (reply: FastifyReply, 필요: 'read' | 'write') => reply.code(403).send({ error: 'FORBIDDEN', need: `runs:${필요}` });
-/** 모양 검사 오류도 `items.<seq>.<칸>: 문구` 꼴로 — 줄 번호는 1부터다 (§7 「400 detail」) */
+/** 모양 검사 오류도 `items.<seq>.<칸>: 문구` 형태로 — 줄 번호는 1부터다 (§7 「400 detail」) */
 const 모양오류 = (e: z.ZodError) =>
   e.issues.map((i) => `${i.path.map((p, n) => (n === 1 && i.path[0] === 'items' && typeof p === 'number' ? p + 1 : String(p))).join('.')}: ${i.message}`).join(' · ');
 const 없음 = (reply: FastifyReply) => reply.code(404).send({ error: 'NOT_FOUND' });
@@ -107,7 +107,7 @@ async function 세트줄들(projectId: number, 고를번호?: number) {
   const 세트들 = await 세트들읽기({ projectId });
   // 기준 세트는 프로젝트 전체에서 찾고, 무거운 재료 · 지난 결과는 돌려줄 세트만 읽는다
   const 고른 = 세트들.filter((s) => 고를번호 === undefined || s.id === 고를번호);
-  // 기준 꼴은 애플리케이션의 「프로시저 작성」 스위치를 본다 — 앱 표는 프로젝트 애플리케이션을 다 담아 기준 세트의 앱도 든다
+  // 기준 형태는 애플리케이션의 「프로시저 작성」 스위치를 본다 — 앱 표는 프로젝트 애플리케이션을 다 담아 기준 세트의 앱도 든다
   const [재, 지난, 실패] = await Promise.all([재료읽기(projectId, 고른.flatMap((s) => s.줄들)), 지난결과들(고른.map((s) => s.id)), 예약실패들(고른.map((s) => s.id))]);
   const 기준있는앱 = new Map(세트들.flatMap((s) => { const a = s.isBase ? 기준앱(s.줄들, s.days, 재.앱들) : null; return a === null ? [] : [[a, s.id] as const]; }));
   return 고른.map((s) => 세트줄(s, 재, 지난, 기준있는앱, 실패.get(s.id) ?? []));
@@ -145,7 +145,7 @@ async function 검사(b: 본문, projectId: number, tz: string, 옛: 세트 | nu
   const 그대로 = 옛 !== null && 옛.onceOn === onceOn && 옛.at === b.at;
   if (onceOn !== null && !그대로 && (await 지났나(onceOn, b.at, tz))) return 'PAST_ONCE';
   const report = b.report ?? null;
-  // 세트 ↔ 리포트 일정을 바꾸면 지난 회차의 실행 · 리포트가 다른 꼴의 줄을 가리킨다
+  // 세트 ↔ 리포트 일정을 바꾸면 지난 회차의 실행 · 리포트가 다른 형태의 줄을 가리킨다
   if (옛 !== null && (옛.report === null) !== (report === null)) return report === null ? 'report: 리포트 일정을 세트로 변경하지 못합니다' : 'report: 세트를 리포트 일정으로 변경하지 못합니다';
   const 정리days = days === null ? null : [...new Set(days)].sort((x, y) => x - y);
   if (report !== null) {
@@ -231,7 +231,7 @@ export default async function schedRoutes(app: FastifyInstance): Promise<void> {
     if (!프로젝트칸(req, s.projectId, 'write')) return 막힘(reply, 'write');
     const parsed = 바꾸기본문.safeParse(req.body);
     if (!parsed.success) return 잘못(reply, 모양오류(parsed.error));
-    // 꼴이 맞고 그 애플리케이션에 다른 기준 세트가 없어야 한다 (§3.16 「기준 정하기 · 풀기」).
+    // 형태가 맞고 그 애플리케이션에 다른 기준 세트가 없어야 한다 (§3.16 「기준 정하기 · 풀기」).
     // 검사는 프로젝트 잠금 안에서 한다 — 두 사람이 같은 애플리케이션의 다른 세트를 동시에 기준으로 정해도 하나만 된다
     const 기준검사 = async () => {
       const { 앱들 } = await 재료읽기(s.projectId, s.줄들);

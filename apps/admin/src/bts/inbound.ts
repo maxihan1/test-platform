@@ -25,11 +25,11 @@ async function db(): Promise<Pool> {
 export const BTS알림틀 = '/api/bts/events/:projectId';
 export const BTS규칙틀 = '/api/bts/rules';
 
-// 알림 몸은 이슈 키 하나만 쓴다(나머지는 다시 읽는다). 크게 받을 까닭이 없다
+// 알림 몸은 이슈 키 하나만 쓴다(나머지는 다시 읽는다). 크게 받을 이유가 없다
 const 몸상한 = 64 * 1024;
 const 서명꼴 = /^sha256=[0-9a-f]{64}$/;
 
-/** 서명은 재직렬화하지 않은 몸 그대로에 건다(BTS WebhookSigner — `sha256=<hex>`). 길이가 같을 때만 시간 차 없이 견준다 */
+/** 서명은 재직렬화하지 않은 몸 그대로에 건다(BTS WebhookSigner — `sha256=<hex>`). 길이가 같을 때만 시간 차 없이 비교한다 */
 export function 서명맞나(비밀: string, 몸: Buffer, 서명: string): boolean {
   const 기대 = Buffer.from(`sha256=${createHmac('sha256', 비밀).update(몸).digest('hex')}`);
   const 받은 = Buffer.from(서명);
@@ -84,7 +84,7 @@ export async function BTS알림처리(연결: 알림연결, 몸: unknown, 부르
     const 수정 = await 테스트수정처리(연결, 이슈, { from: 꼴.data.data.fromState, to: 꼴.data.data.toState }, 부르기);
     for (const 까닭 of 수정.기록만) console.error(`[bts] ${이슈.key} 를 "테스트 수정"으로 맡았지만 대기열에 못 넣었다: ${까닭}`);
     const 닫음 = await 닫기처리(연결, 이슈);
-    // 닫기만 하고 대기열에 못 넣은 케이스 — 사람의 판정이 QA Hub 에 닿지 않은 까닭을 남긴다(outbox.ts 처럼 서버 기록으로)
+    // 닫기만 하고 대기열에 못 넣은 케이스 — 사람의 판정이 QA Hub 에 닿지 않은 이유를 남긴다(outbox.ts 처럼 서버 기록으로)
     for (const 까닭 of 닫음.기록만) console.error(`[bts] ${이슈.key} 를 닫았지만 대기열에 못 넣었다: ${까닭}`);
     await 이슈노트사건(연결.projectId, 꼴.data.event, 이슈);
     return 이슈;
@@ -150,7 +150,7 @@ declare module 'fastify' {
   }
 }
 
-/** 몸을 읽기 전에 서명 헤더 꼴부터 본다 — 없거나 꼴이 틀리면 몸을 받지 않고 돌려보낸다 */
+/** 몸을 읽기 전에 서명 헤더 형태부터 본다 — 없거나 형태가 틀리면 몸을 받지 않고 돌려보낸다 */
 async function 서명문(req: FastifyRequest, reply: FastifyReply): Promise<void> {
   const 서명 = req.headers['x-bts-signature'];
   if (typeof 서명 !== 'string' || !서명꼴.test(서명)) await reply.code(401).send({ error: 'BAD_SIGNATURE' });

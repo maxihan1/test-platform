@@ -219,7 +219,7 @@ describe.skipIf(연결 === undefined)('앱 배운 것 에이전트 통로', () =
     expect(await 글(id)).toBe('# 앱 배운 것 — 줄 0개. 기대값의 근거가 아니다\n');
     const 규칙 = { kind: 'RULE', key: 'rule:좋아요-되돌리기', name: '좋아요 두 번', screen: 'app:.MainActivity/홈', learned: { text: '두 번 누르면 좋아요가 풀린다 · 숫자도 1 줄어든다', belief: 'SEEN', seen: 1 } };
     await 올리기(id, { rows: [쪽지, 물음, 글자수, 규칙] });
-    // jsonb 는 키 차례를 바꿔 저장한다 — 배움 JSON 은 풀어서 견준다
+    // jsonb 는 키 차례를 바꿔 저장한다 — 배움 JSON 은 풀어서 비교한다
     const 풀기 = (줄: string) => (줄.includes(' · 배움 ') ? [줄.slice(0, 줄.indexOf(' · 배움 ')), JSON.parse(줄.slice(줄.indexOf(' · 배움 ') + ' · 배움 '.length))] : [줄]);
     expect((await 글(id)).split('\n').map(풀기)).toEqual(
       [

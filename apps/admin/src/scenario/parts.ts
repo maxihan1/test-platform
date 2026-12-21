@@ -53,7 +53,7 @@ async function 프로시저들읽기(번호들: string[]): Promise<Map<string, �
  * 받는 쪽이 비활성으로 친다. 던지면 한 건 때문에 그 서비스의 시나리오 목록 전체가 죽는다.
  * 뿌리 밖 경로는 막아야 할 값이라 서버 로그에만 남긴다. 내부 경로를 응답에 싣지 않는다.
  *
- * `service` 를 주면 그 접두사(여럿이면 그 가운데 하나)의 케이스만 읽는다. 남의 서비스 케이스 파일을 열 까닭이 없다.
+ * `service` 를 주면 그 접두사(여럿이면 그 가운데 하나)의 케이스만 읽는다. 남의 서비스 케이스 파일을 열 이유가 없다.
  * 여럿은 시작 애플리케이션과 같은 프로젝트의 접두사다 (SPEC 도메인/시나리오 §3.7 결정 13)
  */
 export async function 케이스재료(
@@ -123,7 +123,7 @@ export async function 케이스재료(
   const 프로시저 = await 프로시저들읽기([...new Set(소속.values())]);
   for (const [tcId, procId] of 소속) {
     const 정보 = 프로시저.get(procId);
-    // 읽는 사이 프로시저가 비면 옛 꼴로 둔다 — 실행 만들기가 다시 읽어 막는다
+    // 읽는 사이 프로시저가 비면 옛 형태로 둔다 — 실행 만들기가 다시 읽어 막는다
     if (정보 === undefined) continue;
     카탈로그재료.get(tcId)!.proc = 정보;
     Object.assign(부품재료.get(tcId)!, { procId: 정보.procId, procName: 정보.procName, cases: 정보.cases });

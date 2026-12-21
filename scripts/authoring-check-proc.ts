@@ -205,7 +205,7 @@ function 읽은변수(식: ts.Expression, 표: ReadonlyMap<string, boolean>): bo
 
 /**
  * `verify(문장, 실제, 기대)` 의 기대값이 실행 중 읽은 변수이고 실제값도 정해진 값이 아니면 짚는다 — 둘 다 0 이나 undefined 로 읽혀도 통과한다.
- * 기대값이 null · undefined 리터럴인 「없다」 확인은 변수가 아니라서 안 걸린다. 기대값 자리가 호출 · 계산식이면 안 본다(앞 값 + 1 처럼 쓰는 정상 꼴이 많다)
+ * 기대값이 null · undefined 리터럴인 「없다」 확인은 변수가 아니라서 안 걸린다. 기대값 자리가 호출 · 계산식이면 안 본다(앞 값 + 1 처럼 쓰는 정상 형태가 많다)
  */
 function 양쪽읽음(경로: string, sf: ts.SourceFile): string[] {
   const 표 = 읽은변수표(sf);

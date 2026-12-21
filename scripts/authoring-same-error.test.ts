@@ -89,7 +89,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** 옛 꼴 케이스 파일들과 가짜 Playwright — 파일마다 정해 둔 오류로 빨갛다 */
+/** 옛 형태 케이스 파일들과 가짜 Playwright — 파일마다 정해 둔 오류로 빨갛다 */
 function 판짜기(오류들: Record<string, string>) {
   const 트리 = mkdtempSync(join(tmpdir(), 'same-error-'));
   자리들.push(트리);

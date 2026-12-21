@@ -62,7 +62,7 @@ function 받은창들(몸: unknown): (저장한창 & { 글: string; 훑은때: s
 
 const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
-/** 지도 · 맵 글 하나를 받아 자료 폴더에 쓴다 — 못 받으면 까닭(작성은 간다) */
+/** 지도 · 맵 글 하나를 받아 자료 폴더에 쓴다 — 못 받으면 이유(작성은 간다) */
 export async function 글받기(통로: 화면통로, 자료: string, 길: 'game-map' | 'game-route', 자리: string): Promise<string | null> {
   try {
     const 답 = await 부른다(통로.주소기지, 통로.토큰, `/authoring/requests/${통로.번호}/${길}`);
@@ -138,8 +138,8 @@ export function 안다룬요소줄(자료: string, 케이스폴더: string, 비�
 type 훑은폴더 = { 상태: 상태; 폴더: string; 창들: 창[]; 같음: Set<string>; 바뀜: Set<string> };
 
 /**
- * 훑기 폴더 하나 — control-cli 의 list.json 과 자식이 견주기 명령으로 남긴 game.json(상태 · 목록 지문 · 창마다 같음 표시).
- * 견주기를 안 돌렸거나 그 뒤에 같은 폴더를 다시 훑었으면(목록 지문이 다르다 — crawl 은 game.json 을 안 지운다) null — 낡은 상태로 올리지 않는다.
+ * 훑기 폴더 하나 — control-cli 의 list.json 과 자식이 비교 명령으로 남긴 game.json(상태 · 목록 지문 · 창마다 같음 표시).
+ * 비교를 안 돌렸거나 그 뒤에 같은 폴더를 다시 훑었으면(목록 지문이 다르다 — crawl 은 game.json 을 안 지운다) null — 낡은 상태로 올리지 않는다.
  * 창 자체는 list.json 에서 다시 만든다. game.json 에서는 상태와 같음 표시만 쓴다 — 웹이 크롤 목록의 「같음」을 믿는 것과 같다
  */
 function 폴더읽기(폴더: string): 훑은폴더 | null {
@@ -148,7 +148,7 @@ function 폴더읽기(폴더: string): 훑은폴더 | null {
     const 표시 = JSON.parse(안전히읽기(폴더, 'game.json', 기록상한 * 10) ?? 'null') as { 상태?: unknown; 구역?: unknown; 목록?: unknown; 창?: unknown } | null;
     if (목록 === null || !상태인가(표시?.상태) || 표시.목록 !== 목록지문(목록)) return null;
     const 표시된 = (값: string) => new Set((Array.isArray(표시.창) ? (표시.창 as { 키?: unknown; 저장본?: unknown }[]) : []).flatMap((c) => (c?.저장본 === 값 && typeof c.키 === 'string' ? [c.키] : [])));
-    // 장소 훑기(상태 도우미로 순간이동한 자리)면 시작 화면이 `game:<장면>/zone:<구역>` 이다 — 꼴이 틀린 구역은 장소가 아닌 것으로 본다
+    // 장소 훑기(상태 도우미로 순간이동한 자리)면 시작 화면이 `game:<장면>/zone:<구역>` 이다 — 형태가 틀린 구역은 장소가 아닌 것으로 본다
     const 구역 = typeof 표시.구역 === 'string' && 구역꼴.test(표시.구역) ? 표시.구역 : undefined;
     return { 상태: 표시.상태, 폴더, 창들: 창목록(JSON.parse(목록), 구역), 같음: 표시된('같음'), 바뀜: 표시된('바뀜') };
   } catch {
@@ -156,21 +156,21 @@ function 폴더읽기(폴더: string): 훑은폴더 | null {
   }
 }
 
-/** 자료 폴더의 훑기 폴더(`game-crawl/<이름>/`) 수와 그 가운데 견주기를 마친 것 */
+/** 자료 폴더의 훑기 폴더(`game-crawl/<이름>/`) 수와 그 가운데 비교를 마친 것 */
 function 훑은폴더들(자료: string): { 폴더수: number; 묶음: 훑은폴더[] } {
   const 훑기 = join(자료, 게임자리.훑기);
   const 폴더들 = 폴더인가(훑기) ? readdirSync(훑기).filter((이름) => /^[\w.-]+$/.test(이름) && 폴더인가(join(훑기, 이름))) : [];
   return { 폴더수: 폴더들.length, 묶음: 폴더들.flatMap((이름) => 폴더읽기(join(훑기, 이름)) ?? []) };
 }
 
-/** 대조 · 화면만 — 견주기 명령이 저장본과 달라졌다고 찍은 창 열쇠. 견주기를 마친 폴더가 없으면 null(웹 크롤 목록이 없을 때와 같다) — PR 머리 「바뀐 화면」 줄의 재료 (작성 §3.6 「앱 · 게임 역방향」 11) */
+/** 대조 · 화면만 — 비교 명령이 저장본과 달라졌다고 찍은 창 열쇠. 비교를 마친 폴더가 없으면 null(웹 크롤 목록이 없을 때와 같다) — PR 머리 「바뀐 화면」 줄의 재료 (작성 §3.6 「앱 · 게임 역방향」 11) */
 export function 게임바뀐창(자료: string): Set<string> | null {
   const { 묶음 } = 훑은폴더들(자료);
   return 묶음.length === 0 ? null : new Set(묶음.flatMap((x) => [...x.바뀜]));
 }
 
 /**
- * 화면만 — 견주기를 마친 훑기 폴더의 창이 하나 이상이고 전부 테스트가 이미 확인한 창(에이전트가 넣은 covered.json 열쇠)이면 그 장수, 아니면 null.
+ * 화면만 — 비교를 마친 훑기 폴더의 창이 하나 이상이고 전부 테스트가 이미 확인한 창(에이전트가 넣은 covered.json 열쇠)이면 그 장수, 아니면 null.
  * 웹 · 앱의 크롤모두덮음과 같은 셈이다 — 자식이 「PRD 에 없는 화면 0」으로 아무것도 안 썼을 때 올리기 거절 대신 실패로 닫는다 (작성 §3.6 「앱 · 게임 역방향」 12 · APP-F2-06).
  * 장소 기록(`…/zone:<구역>`)은 안 센다 — 장소에는 화면 객체가 없어 덮은 목록에 오르지 않는다. 자식은 표준 기획서에 그 장소 항목이 이미 있으면 안 쓴다(game.md §7).
  * 글자도 버튼도 없는 창 기록도 안 센다. 서버 미검증 화면 집계 · 호환성과 같은 규칙이다(작성-결정 §3.6 "화면이 아닌 창"). 기록 파일을 못 읽은 창은 센다
@@ -257,7 +257,7 @@ async function 요소올리기(통로: 화면통로, 자료: string, 비밀: rea
   } catch {
     return `게임 지도: ${게임자리.요소} 을 JSON 으로 못 읽어 안 올림`;
   }
-  // 원문이 아니라 나가는 값을 본다 — JSON 원문에서는 \" · p 처럼 풀리기 전 꼴이라 비밀번호가 글자 그대로 안 보인다
+  // 원문이 아니라 나가는 값을 본다 — JSON 원문에서는 \" · p 처럼 풀리기 전 형태라 비밀번호가 글자 그대로 안 보인다
   const 글자들 = (v: unknown): string[] => (typeof v === 'string' ? [v] : typeof v === 'object' && v !== null ? Object.entries(v).flatMap(([k, x]) => [k, ...글자들(x)]) : []);
   if (계정섞였나(글자들(몸), 비밀)) return '게임 지도: 테스트 계정 비밀번호가 들어 있어 안 올림';
   try {

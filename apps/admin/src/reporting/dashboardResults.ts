@@ -115,7 +115,7 @@ export interface 대시보드응답 {
     flow: ('F' | 'P' | 'N')[];
     newFailureCount: number;
     resolvedCount: number;
-    /** 이번 창 실행 중 하나라도 앞 실행과 견줬나 — 아니면 화면이 「견줄 앞 실행이 없습니다」 */
+    /** 이번 창 실행 중 하나라도 앞 실행과 비교했나 — 아니면 화면이 「비교할 앞 실행이 없습니다」 */
     compared: boolean;
   }[];
   heatmap: { tcId: string; tcName: string; failCount: number; cells: (0 | 1 | 2)[] }[];
@@ -253,7 +253,7 @@ async function 앞판정읽기(pool: Pool, runIds: number[]): Promise<Map<number
   return 결과;
 }
 
-/** 시각을 그 시간대의 'YYYY-MM-DD' 로 — sv-SE 꼴이 곧 그 꼴이다 */
+/** 시각을 그 시간대의 'YYYY-MM-DD' 로 — sv-SE 형태가 곧 그 형태다 */
 const 그날 = (t: Date, tz: string): string => new Intl.DateTimeFormat('sv-SE', { timeZone: tz }).format(t);
 
 // 고른 서비스가 볼 수 있는 목록에 없으면 빈 목록이 된다 — 남의 서비스 번호를 줘도 아무것도 안 읽힌다

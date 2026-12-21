@@ -56,7 +56,7 @@ export function 반영단계({ service, 요청, 표, 반영권한, 보내는중,
           id="merge-button"
           className="btn"
           type="button"
-          // 막는 것은 서버다(HELD_OPEN · HELD_UNKNOWN · CONFLICT_OPEN · BAD_ENV) — 여기서 막는 것은 누르기 전에 까닭을 보이려는 편의다
+          // 막는 것은 서버다(HELD_OPEN · HELD_UNKNOWN · CONFLICT_OPEN · BAD_ENV) — 여기서 막는 것은 누르기 전에 이유를 보이려는 편의다
           disabled={보내는중 || 남은 > 0 || 모름 || 겹침 > 0 || 서버없음}
           onClick={() => set묻나(true)}
         >

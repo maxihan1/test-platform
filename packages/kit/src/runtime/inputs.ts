@@ -45,7 +45,7 @@ export function injectedAccounts(env: NodeJS.ProcessEnv = process.env): 역할�
 export function injectedInputs(env: NodeJS.ProcessEnv = process.env): RawInputs {
   const accounts = injectedAccounts(env);
   const withAccounts = accounts.length === 0 ? {} : { accounts };
-  // 러너는 옛 꼴 파일에도 케이스 1건짜리 목록을 준다. PLATFORM_PARAMS 는 사람이 직접 돌릴 때만 쓴다 (도메인/러너 §5.2 「케이스별 입력」)
+  // 러너는 옛 형태 파일에도 케이스 1건짜리 목록을 준다. PLATFORM_PARAMS 는 사람이 직접 돌릴 때만 쓴다 (도메인/러너 §5.2 「케이스별 입력」)
   const 첫 = injectedCases(env)?.[0];
   if (첫 !== undefined) return { params: 첫.params, expected: 첫.expected, ...withAccounts };
   const raw = env.PLATFORM_PARAMS;
@@ -100,7 +100,7 @@ function applySchema(schema: CaseSchema, value: unknown, tcId: string, label: st
 }
 
 /**
- * 비어 있는 계정 칸을 그 역할 계정으로 채운다. 칸 꼬리표는 칸마다 `.meta()` 로 읽는다 — `.optional().meta({ secret: true })` 꼴이라 바깥에 붙는다.
+ * 비어 있는 계정 칸을 그 역할 계정으로 채운다. 칸 꼬리표는 칸마다 `.meta()` 로 읽는다 — `.optional().meta({ secret: true })` 형태라 바깥에 붙는다.
  * PLATFORM_PARAMS 로 온 값이 이긴다 — `계정채우기` 는 값이 없는 칸만 채운다 (공통/2-명세선언 §4.1)
  */
 function fillAccounts(schema: CaseSchema, params: unknown, accounts: readonly 역할계정[] | undefined): unknown {

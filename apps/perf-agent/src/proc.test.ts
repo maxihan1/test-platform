@@ -1,4 +1,4 @@
-// /proc 글을 바르게 읽고 1초 차이를 바르게 바꾸는지 본다. 글 꼴은 Linux 커널 문서의 꼴 그대로다
+// /proc 글을 바르게 읽고 1초 차이를 바르게 바꾸는지 본다. 글 형태는 Linux 커널 문서의 형태 그대로다
 
 import { describe, expect, it } from 'vitest';
 

@@ -1,5 +1,5 @@
 // trace 실측용 가짜 케이스 — 누르면 화면 스크립트가 잡히지 않은 오류를 던지고 판정이 빨개진다 (scenario/traceContract.test.ts)
-// 화면은 모킹 부품이 준다. SC-1618 과 같은 꼴이다 — await 뒤에 e.currentTarget(null)을 넘긴다
+// 화면은 모킹 부품이 준다. SC-1618 과 같은 형태다 — await 뒤에 e.currentTarget(null)을 넘긴다
 
 import { defineCase, test, verify } from '@platform/kit';
 

@@ -171,7 +171,7 @@ export function 프로시저표짓기(줄들: { tc_id: string; proc_id: string; 
 /**
  * 목록 순서 — 기능 묶음(판 차례) → 화면(주소) · 엔드포인트(경로) → 화면 조각 → 번호. 화면 없는 케이스가 그 묶음 맨 앞이다 — 머리 줄 없이 묶음 바로 아래 선다.
  * 프로시저 안 케이스는 머리 케이스 자리에 proc_seq 차례로 붙는다 — 한 프로시저가 목록에 흩어지지 않고, 머리가 조건에 빠져도 남은 케이스가 그 자리에 선다.
- * 표에 없는 케이스(옛 꼴 · 비활성)는 자기가 머리다
+ * 표에 없는 케이스(옛 형태 · 비활성)는 자기가 머리다
  */
 export function 줄세우기(tcIds: string[], 표: 맥락표, 프로시저: 프로시저표 = new Map()): { 차례: string[]; groups: CaseGroup[] } {
   const 자리of = (id: string) => 표.get(id)?.자리 ?? 빈자리;
@@ -253,7 +253,7 @@ export function 요구로찾기(표: 맥락표, q: string): string[] {
 /** 쿼리 글자 그대로 — 같은 이름을 두 번 보내면 Fastify 가 배열로 준다 */
 export type 맥락글 = { feature?: unknown; screen?: unknown; part?: unknown; axis?: unknown; req?: unknown; apiServer?: unknown; endpoint?: unknown };
 
-// 배열이면 마지막 값을 쓴다 — 배열을 그대로 견주면 아무것도 안 맞아 조용히 빈 목록이 된다
+// 배열이면 마지막 값을 쓴다 — 배열을 그대로 비교하면 아무것도 안 맞아 조용히 빈 목록이 된다
 const 한글자 = (x: unknown): string | undefined => {
   const 끝 = Array.isArray(x) ? (x.at(-1) as unknown) : x;
   return typeof 끝 === 'string' ? 끝 : undefined;
@@ -261,7 +261,7 @@ const 한글자 = (x: unknown): string | undefined => {
 
 /**
  * 맥락 거르기 조건을 읽는다(카탈로그 §7). feature · screen 은 빈 글자도 조건이다 — 「없음」. 나머지는 빈 값이면 안 거른다.
- * 모르는 종류는 null — 설계 기법과 같은 까닭으로 거르지 않고 전부 내지 않는다
+ * 모르는 종류는 null — 설계 기법과 같은 이유로 거르지 않고 전부 내지 않는다
  */
 export function 맥락조건읽기(q: 맥락글): 맥락조건 | null {
   const [feature, screen, part, axis, req, apiServer, endpoint] = [q.feature, q.screen, q.part, q.axis, q.req, q.apiServer, q.endpoint].map(한글자);

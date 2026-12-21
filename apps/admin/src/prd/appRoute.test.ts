@@ -1,4 +1,4 @@
-// 앱 조작 맵 통로 — 본문 검사(한도 · 가르개 · 상태와 까닭) · Android 앱만 · 올린 줄만 넣고 고치기 · 지우기 · 빌드 번호 지키기 · 경로 검색이 읽는 맵 글 (도메인/작성 §7 app-route)
+// 앱 조작 맵 통로 — 본문 검사(한도 · 가르개 · 상태와 이유) · Android 앱만 · 올린 줄만 넣고 고치기 · 지우기 · 빌드 번호 지키기 · 경로 검색이 읽는 맵 글 (도메인/작성 §7 app-route)
 
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';

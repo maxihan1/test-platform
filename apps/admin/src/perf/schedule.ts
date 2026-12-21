@@ -71,7 +71,7 @@ export interface 점검결과 {
   껐다?: boolean;
 }
 
-/** 만들지 못한 까닭을 그 애플리케이션의 Slack 에 한 줄로 알린다. 웹훅이 없으면 안 보내고, 보내기 실패는 로그만 남긴다 */
+/** 만들지 못한 이유를 그 애플리케이션의 Slack 에 한 줄로 알린다. 웹훅이 없으면 안 보내고, 보내기 실패는 로그만 남긴다 */
 async function 실패알림(serviceId: number, 글: string, 보내기: (웹훅: string, 글: string) => Promise<boolean>): Promise<void> {
   const r = await (await 표.풀()).query<{ slack_webhook: string | null }>('SELECT slack_webhook FROM service WHERE id = $1', [serviceId]);
   const 웹훅 = r.rows[0]?.slack_webhook ?? '';

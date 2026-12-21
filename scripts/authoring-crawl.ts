@@ -82,7 +82,7 @@ function 인자읽기(argv: string[]): 인자 {
     const 정보 = lstatSync(케이스파일, { throwIfNoEntry: false });
     if (정보?.isFile() === true && 정보.size < 2_000_000) 케이스지도 = 케이스지도읽기(readFileSync(케이스파일, 'utf8'));
   }
-  // 견주기 전에 뺀다 — 안 그러면 제외를 켠 첫 실행에서 그 경로의 저장 기록이 전부 「저장본에 있는데 못 본 화면」으로 뜬다 (#153)
+  // 비교 전에 뺀다 — 안 그러면 제외를 켠 첫 실행에서 그 경로의 저장 기록이 전부 「저장본에 있는데 못 본 화면」으로 뜬다 (#153)
   if (저장 !== null) 저장 = { ...저장, 항목: 저장.항목.filter((x) => !빼는주소인가(x.주소, 뺄)) };
   return {
     주소들, 출력: resolve(출력), 상태파일, 역할상태: new Map(), 로그인: 상태파일 === null ? null : 로그인, 따라가기: argv.includes('--follow'),

@@ -8,7 +8,7 @@ import { stepScope } from './context.js';
 
 type Env = Record<string, string | undefined>;
 
-/** kit 이 보내기 전에 던진 인자 검사 오류 — 게임에 간 것이 없어 창을 닫고 다시 할 까닭이 없다(닫으면 케이스 상태와 절차 기록만 바뀐다) */
+/** kit 이 보내기 전에 던진 인자 검사 오류 — 게임에 간 것이 없어 창을 닫고 다시 할 이유가 없다(닫으면 케이스 상태와 절차 기록만 바뀐다) */
 export class 인자오류 extends Error {}
 
 /** 다시 해 보는 동작 — 누르기 · 끌기 · 글자 넣기 · 손가락 누르기 · 기다리기. 읽기(text · get)는 창에 가려도 읽혀 막히지 않는다 */
@@ -17,7 +17,7 @@ type 동작 = (typeof 다시할동작)[number];
 // 오브젝트 주소인 인자 자리 — drag 만 둘째(to)도 주소다
 const 주소자리: Record<동작, number> = { click: 1, drag: 2, type: 1, touchDown: 1, mouseMove: 1, waitFor: 1, waitForValue: 1 };
 
-/** 러너가 넘긴 PLATFORM_GAME_POPUPS(JSON 배열)를 읽는다. 비면 빈 목록. 꼴이 틀리면 던진다 — 조용히 버리면 닫아야 할 창이 실패로 남는다 */
+/** 러너가 넘긴 PLATFORM_GAME_POPUPS(JSON 배열)를 읽는다. 비면 빈 목록. 형태가 틀리면 던진다 — 조용히 버리면 닫아야 할 창이 실패로 남는다 */
 export function 돌발팝업읽기(env: Env): GamePopup[] {
   const 글 = env.PLATFORM_GAME_POPUPS ?? '';
   if (글 === '') return [];
@@ -45,18 +45,18 @@ function 적는다(p: GamePopup): void {
   stepScope.getStore()?.assertions.push({ statement: 줄, status: 'PASS', actual: `${p.close} 누름`, expected: null });
 }
 
-/** 이름 · 선택자로 준 주소도 견줄 수 있게 경로로 푼다. 못 찾으면 준 글 그대로 — 그 주소가 팝업 경로 아래인지만 본다 */
+/** 이름 · 선택자로 준 주소도 비교할 수 있게 경로로 푼다. 못 찾으면 준 글 그대로 — 그 주소가 팝업 경로 아래인지만 본다 */
 async function 경로로(찾기: Game['find'], 주소: string): Promise<string> {
   try {
     return (await 찾기(주소))?.path ?? 주소;
   } catch {
-    // 이름이 겹쳐 던지면 준 글로 견준다 — 판정에 드는 오류가 아니다
+    // 이름이 겹쳐 던지면 준 글로 비교한다 — 판정에 드는 오류가 아니다
     return 주소;
   }
 }
 
 /**
- * 떠 있는 돌발 팝업을 닫고 닫은 창 목록을 돌려준다. 찾기 · 닫기가 실패한 창은 까닭을 로그에 남기고 건너뛴다 — 원래 실패를 덮지 않는다.
+ * 떠 있는 돌발 팝업을 닫고 닫은 창 목록을 돌려준다. 찾기 · 닫기가 실패한 창은 이유를 로그에 남기고 건너뛴다 — 원래 실패를 덮지 않는다.
  * find · click 은 감싸기 전 원래 것을 받는다 — 닫기 버튼 누르기가 다시 팝업 닫기를 부르지 않게
  */
 async function 닫는다(찾기: Game['find'], 누르기: Game['click'], 팝업들: readonly GamePopup[], 주소들: readonly string[]): Promise<GamePopup[]> {
@@ -66,7 +66,7 @@ async function 닫는다(찾기: Game['find'], 누르기: Game['click'], 팝업�
     try {
       const 창 = await 찾기(p.window);
       if (창 === null) continue;
-      // 행이 경로가 아닌 이름으로 적혀도 찾은 경로로 견준다
+      // 행이 경로가 아닌 이름으로 적혀도 찾은 경로로 비교한다
       if (경로들.some((a) => 창안인가(a, p.window) || 창안인가(a, 창.path))) continue;
       await 누르기(p.close);
     } catch (err) {

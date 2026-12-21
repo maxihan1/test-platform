@@ -10,7 +10,7 @@ import { 로드아웃, 웨이브HP, 최적배치, 역할분담, 팀티어, 패�
 import { 매트릭스칸계산, 맵과인원, 역전쌍계산, 칸찾기, 칸키, 핵심숫자계산 } from './funQaSimView.js';
 import { use말 } from './i18n.js';
 
-// "요구 전력 (Required Power)"은 WORDS 의 fun QA 용어다. 요구사항 뜻의 "요구" 가 아니라서 낱말 검사 표시를 단다
+// "요구 전력 (Required Power)"은 WORDS 의 fun QA 용어다. 요구사항 뜻의 "요구" 가 아니라서 단어 검사 표시를 단다
 const 요구전력말 = {
   최소: '실패한 맵 중 가장 작은 요구 전력 (Required Power)', // words-ok
   곡선: '인원별 최선 작전으로 클리어하는 데 필요한 요구 전력(Required Power, 설치물 발사 속도가 지금의 몇 배여야 하는지)입니다. 1× 선 아래면 현재 전력으로 클리어합니다. 배경 띠는 게임이 표시한 난이도입니다', // words-ok

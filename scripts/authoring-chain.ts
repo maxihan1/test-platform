@@ -255,7 +255,7 @@ export function 한줄(err: unknown): string {
   return `예상 못 한 오류: ${글.split('\n')[0]}`;
 }
 
-/** 훅이 막은 push 인가. 막힌 까닭은 다시 해도 같다 — 간격 두고 다시 하면 사람만 기다린다 */
+/** 훅이 막은 push 인가. 막힌 이유는 다시 해도 같다 — 간격 두고 다시 하면 사람만 기다린다 */
 export function 차단됐나(까닭: string): boolean {
   return 까닭.includes('[차단]');
 }

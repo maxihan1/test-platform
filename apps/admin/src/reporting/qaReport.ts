@@ -179,7 +179,7 @@ export async function 잠근채다시만든다(pool: Pool, c: PoolClient, t: 방
   // 승인 전 버전은 그 앞 버전이 담은 것을 이어 담는다. 승인한 버전 위에는 지금 세우는 새 버전이다
   const 새로 = 마지막 === undefined || 마지막.approved_at !== null;
   const 앞 = 새로 ? 마지막 : 버전들[1];
-  // 새 버전의 created_at 도 이 트랜잭션의 now() 라 같은 시계로 견준다
+  // 새 버전의 created_at 도 이 트랜잭션의 now() 라 같은 시계로 비교한다
   const 지금 = (await c.query<{ n: Date }>('SELECT now() AS n')).rows[0]!.n;
   const 세운때 = 앞 === undefined ? null : 새로 ? 지금 : 마지막.created_at;
   const { 실행, 성능, 펀QA: funqaIds } = await 묶음실행들(c, t);

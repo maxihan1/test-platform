@@ -86,7 +86,7 @@ function 본문비밀(글: string | undefined, 담기: (v: string) => void): voi
   for (const [k, v] of new URLSearchParams(글)) if (비밀키.test(k)) 담기(v);
 }
 
-/** 머리글 · 쿠키 · 본문 · 주소의 비밀 칸에서 값을 모은다. Bearer 같은 꼴 앞말은 뗀다 */
+/** 머리글 · 쿠키 · 본문 · 주소의 비밀 칸에서 값을 모은다. Bearer 같은 형태 앞말은 뗀다 */
 export function 비밀값모으기(줄: readonly HAR줄[]): string[] {
   const 값 = new Set<string>();
   const 담기 = (v: string) => {
@@ -129,7 +129,7 @@ export function 가림표(비밀: readonly string[], 계정들: readonly 녹화�
   }
   let n = 0;
   for (const v of 비밀) if (!표.has(v)) 표.set(v, `<<비밀${++n}>>`);
-  // 주소 · 폼 본문에는 인코딩된 꼴로 들어간다. 폼(URLSearchParams)은 ! ' ( ) ~ 까지 %XX 로, 공백은 + 로 바꿔 꼴이 하나 더 있다.
+  // 주소 · 폼 본문에는 인코딩된 형태로 들어간다. 폼(URLSearchParams)은 ! ' ( ) ~ 까지 %XX 로, 공백은 + 로 바꿔 형태가 하나 더 있다.
   // JSON 본문은 따옴표 · 역빗금 앞에 \ 를 붙인다
   for (const [v, 꼬리표] of [...표]) {
     for (const 인코딩 of [encodeURIComponent(v), new URLSearchParams([['', v]]).toString().slice(1), JSON.stringify(v).slice(1, -1)]) {

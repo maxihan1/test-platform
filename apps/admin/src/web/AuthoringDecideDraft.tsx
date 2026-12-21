@@ -78,7 +78,7 @@ function 끝난초안({ x, 고른, on고름 }: { x: 초안항목; 고른: 고른
                 </a>
               </>
             )}{' '}
-            {/* 삭제 줄의 text 는 AI 가 적은 지우는 까닭이다 — 지워질 요구 문장을 앞에 보이고 까닭은 아래로 내린다 */}
+            {/* 삭제 줄의 text 는 AI 가 적은 지우는 이유다 — 지워질 요구 문장을 앞에 보이고 이유는 아래로 내린다 */}
             {r.op === 'DEL' && r.oldText !== null ? <del>{r.oldText}</del> : r.text}
             {r.sure ? null : <span className="decide-op unsure">{t('화면만 보고 적음')}</span>}
             {r.oldText === null || (r.op !== 'EDIT' && r.op !== 'DEL') ? null : (

@@ -21,7 +21,7 @@ export const 끝난소식유효 = 2 * 60 * 60 * 1000;
 
 type 알림재료 = NoticeRunning | NoticeRecent;
 
-/** 읽음 목록의 열쇠이자 줄의 key. `noticeRead.ts` 가 이 꼴을 그대로 저장한다 */
+/** 읽음 목록의 열쇠이자 줄의 key. `noticeRead.ts` 가 이 형태를 그대로 저장한다 */
 export function 읽음열쇠(n: 알림재료): string {
   return n.kind === 'authoring' ? `authoring:${String(n.requestId)}` : `run:${String(n.runId)}`;
 }
@@ -275,7 +275,7 @@ export function 보일줄들(
 
 export type 거르개 = 'all' | 'run' | 'authoring' | 'unread';
 
-/** 서랍 목록 — 새것 먼저. 거르개는 종류나 안 읽음 하나 */
+/** 서랍 목록 — 새것 먼저. 필터는 종류나 안 읽음 하나 */
 export function 서랍목록(recent: readonly NoticeRecent[], 읽음: ReadonlySet<string>, 거르개: 거르개): NoticeRecent[] {
   return recent
     .filter((n) => (거르개 === 'all' ? true : 거르개 === 'unread' ? !읽음.has(읽음열쇠(n)) : n.kind === 거르개))

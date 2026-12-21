@@ -11,7 +11,7 @@ export interface 글줄 {
 
 // 개발자만 보는 로그다. `표.로그(…)`(성능 「실행 로그」)는 화면에 나가서 여기 안 든다 — 맨 이름 `로그(…)` 만 정기 실행의 로그 콜백이다
 const 로그호출 = /^(?:console|콘솔)\.|(?:^|\.)log\.\w+$|^로그(?:\.\w+)?$|stderr\.write$/u;
-// 글을 찾거나 견주는 데 쓰는 인자 — 사람에게 나가지 않는다
+// 글을 찾거나 비교하는 데 쓰는 인자 — 사람에게 나가지 않는다
 const 견주는함수 = new Set(['includes', 'startsWith', 'endsWith', 'indexOf', 'has', 'get', 'delete', 'split', 'test', 'match', 'localeCompare']);
 const 찾아바꾸는함수 = new Set(['replace', 'replaceAll']);
 const 같은지 = new Set([
@@ -51,7 +51,7 @@ function 안나가는자리(n: ts.Node): boolean {
 
 /**
  * 서버 코드 한 파일에서 사람에게 나갈 수 있는 한글 글을 뽑는다.
- * 빼는 것 — 로그 호출 · 타입 · 열쇠 · 비교 · SQL · 띄어쓰기 없는 낱말 하나(값이나 이름이다).
+ * 빼는 것 — 로그 호출 · 타입 · 열쇠 · 비교 · SQL · 띄어쓰기 없는 단어 하나(값이나 이름이다).
  * 잡는 쪽으로 틀리게 짰다: 새 폴더 · 새 도우미 함수가 생겨도 목록을 고칠 일이 없다
  */
 export function 서버글(경로: string, 원문: string, 자리: (n: ts.Node) => boolean = () => true): 글줄[] {

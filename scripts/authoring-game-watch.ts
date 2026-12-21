@@ -122,7 +122,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     }
     if (심기?.안내 !== undefined) console.error(심기.안내);
     let 보기: Promise<void> | undefined;
-    // 행동 앞의 모습을 먼저 본다 — 함수가 짧아도 앞뒤를 견준다
+    // 행동 앞의 모습을 먼저 본다 — 함수가 짧아도 앞뒤를 비교한다
     await Promise.race([new Promise<void>((봤다) => {
       보기 = 본다(new Game(연결), a, () => 그만, 본, 봤다);
       보기.then(봤다, 봤다);

@@ -63,7 +63,7 @@ export interface API대상 {
   env: string;
   baseUrl: string | null;
   apiAuths: ApiAuth[];
-  /** 만든 뒤 「실서비스 서버」로 체크됐다 — 인증을 비워 보내고 에이전트가 이 까닭으로 FAILED 를 낸다 */
+  /** 만든 뒤 「실서비스 서버」로 체크됐다 — 인증을 비워 보내고 에이전트가 이 이유로 FAILED 를 낸다 */
   isProd?: true;
 }
 

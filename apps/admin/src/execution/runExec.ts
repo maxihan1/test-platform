@@ -83,10 +83,10 @@ const INSERT_EXEC = `
   VALUES ($1, $2, $3, $4, $5, $6, $7)
   RETURNING exec_id`;
 
-// 확인 문장도 같은 까닭으로 박제한다 — 기대 결과는 실행 전부터 있던 성공 조건이다.
+// 확인 문장도 같은 이유로 박제한다 — 기대 결과는 실행 전부터 있던 성공 조건이다.
 // 라벨·제한 시간·파일 경로도 실행 시점 값으로 박제한다. 카탈로그는 스캔 때마다 덮어쓰는 캐시라
 // 나중에 읽으면 그날 무엇으로 돌렸는지가 달라진다 (SPEC §3.3 · §6).
-// 옛 꼴 케이스 줄은 번호를 새로 뽑지 않고 실행 단위 번호를 그대로 쓴다($18) — 러너에 가는 번호 · 폴더 · trace 길이 안 바뀐다
+// 옛 형태 케이스 줄은 번호를 새로 뽑지 않고 실행 단위 번호를 그대로 쓴다($18) — 러너에 가는 번호 · 폴더 · trace 길이 안 바뀐다
 const INSERT_ITEM = `
   INSERT INTO run_item (run_id, tc_id, platform, tc_name, precondition, params, expected, status,
                         file_path, param_schema, expected_schema, timeout_ms, attempt, unconfirmed, tests_commit, case_sha256,
@@ -95,7 +95,7 @@ const INSERT_ITEM = `
           $16, $17, COALESCE($18::bigint, nextval('run_item_history_id_seq')), $19::text[], $20, $21)
   RETURNING history_id`;
 
-/** 같이 도는 케이스 묶음 — 프로시저면 그 프로시저의 케이스들, 옛 꼴 케이스면 하나다. 펼친 목록은 프로시저 케이스가 붙어 있다 */
+/** 같이 도는 케이스 묶음 — 프로시저면 그 프로시저의 케이스들, 옛 형태 케이스면 하나다. 펼친 목록은 프로시저 케이스가 붙어 있다 */
 function 단위로묶는다(items: RunItemInput[], cases: Map<string, CaseRow>): { 번호: string | null; 케이스들: RunItemInput[] }[] {
   const 묶음: { 번호: string | null; 케이스들: RunItemInput[] }[] = [];
   for (const item of items) {
@@ -115,14 +115,14 @@ export interface 넣을것 {
   cases: Map<string, CaseRow>;
   커밋: string | null;
   지문들: Map<string, string | null>;
-  /** 프로시저 안 케이스만 — 자기 구간 · 앞 흐름 지문. 옛 꼴 케이스와 구간을 못 가른 파일은 없다 */
+  /** 프로시저 안 케이스만 — 자기 구간 · 앞 흐름 지문. 옛 형태 케이스와 구간을 못 가른 파일은 없다 */
   구간지문들: Map<string, 구간지문값>;
   /** 디바이스마다 같은 칸 — 주소 · 앱 · 엔진처럼 케이스와 상관없이 실행과 디바이스로 정해지는 것 */
   줄칸: (platform: Platform) => Pick<PendingItem, 'baseUrl'> & Partial<PendingItem>;
 }
 
 /**
- * 실행 단위와 케이스 줄을 같이 넣는다 — 프로시저는 (프로시저 · 디바이스 · 회차)마다, 옛 꼴 케이스는 (케이스 · 디바이스 · 회차)마다 실행 단위 한 줄이다.
+ * 실행 단위와 케이스 줄을 같이 넣는다 — 프로시저는 (프로시저 · 디바이스 · 회차)마다, 옛 형태 케이스는 (케이스 · 디바이스 · 회차)마다 실행 단위 한 줄이다.
  * 길이 하나라 옛 파일과 프로시저 파일이 한 실행에 섞여 돈다
  */
 export async function 실행단위를넣는다(client: 질의, 것: 넣을것): Promise<PendingItem[]> {

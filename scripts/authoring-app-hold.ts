@@ -20,7 +20,7 @@ export function 잡은기록들(폴더: string): string[] | null {
   }
 }
 
-/** 자식이 쓴 기록 — 링크는 따라가지 않고 폰 번호 꼴만 받는다. 못 받으면 까닭 */
+/** 자식이 쓴 기록 — 링크는 따라가지 않고 폰 번호 형태만 받는다. 못 받으면 이유 */
 export function 기록읽기(기록: string): { serial: string; mtimeMs: number } | { 까닭: string } | null {
   try {
     const 정보 = lstatSync(기록);

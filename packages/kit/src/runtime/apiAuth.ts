@@ -25,7 +25,7 @@ interface 받은토큰 {
 }
 
 // RFC 6749 2.3.1 은 form 인코딩을 먼저 하라지만 원문 그대로 싼다 — Postman · curl -u 가 그렇고, 풀지 않는 토큰 서버가 많아
-// base64 꼴 비밀값(+ / =)이 인코딩되면 401 이 난다
+// base64 형태 비밀값(+ / =)이 인코딩되면 401 이 난다
 const 기본인증 = (인증: ApiAuth): string => `Basic ${Buffer.from(`${인증.clientId}:${인증.clientSecret}`).toString('base64')}`;
 
 async function 토큰받기(인증: ApiAuth, 원래: APIRequestContext, 비밀: ReadonlySet<string>): Promise<받은토큰> {
@@ -109,7 +109,7 @@ export function api만들기(
 }
 
 /**
- * 몸통의 admin 칸 — 대상 서버 줄의 어드민 키를 머리로 붙인 요청 도구. 게임 케이스가 상태를 만들고(준비) 서버 값을 읽는다 (도메인/게임 §3.10 「케이스 꼴」).
+ * 몸통의 admin 칸 — 대상 서버 줄의 어드민 키를 머리로 붙인 요청 도구. 게임 케이스가 상태를 만들고(준비) 서버 값을 읽는다 (도메인/게임 §3.10 「케이스 형태」).
  * 키 값은 부르는 쪽이 비밀 모음에 넣어 기록 · 오류 글에서 가린다. 케이스가 같은 이름 머리를 주면 뺀다 — 둘이 함께 나가면 서버마다 고르는 쪽이 다르다
  */
 export function 어드민도구(감싼: APIRequestContext, 키: { header: string; value: string }): APIRequestContext {
@@ -127,7 +127,7 @@ export function 어드민도구(감싼: APIRequestContext, 키: { header: string
   });
 }
 
-/** 러너가 PLATFORM_ADMIN_KEY 로 넘긴 어드민 키(모양은 러너 입구가 봤다). 없으면 undefined — 그때 admin 을 꺼내면 몸통이 까닭을 받는다 */
+/** 러너가 PLATFORM_ADMIN_KEY 로 넘긴 어드민 키(모양은 러너 입구가 봤다). 없으면 undefined — 그때 admin 을 꺼내면 몸통이 이유를 받는다 */
 export function 어드민키(값: string | undefined): { header: string; value: string } | undefined {
   if (값 === undefined || 값 === '') return undefined;
   return (JSON.parse(값) as { header: string; value: string } | null) ?? undefined;

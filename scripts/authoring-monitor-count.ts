@@ -85,7 +85,7 @@ function 회차값(임시: string, 기록들: 기록[], 목록: ((파일: string
   if (기록들.length === 0) return undefined;
   const 최근 = 기록들.reduce((a, b) => (b.때 > a.때 ? b : a));
   const 이름들 = new Set(기록들.filter((r) => r.바퀴 === 최근.바퀴).map((r) => r.이름));
-  // 그 회차 기록만 읽는다 — 이름을 꼴로 걸러 다른 회차 기록의 글을 열지 않는다
+  // 그 회차 기록만 읽는다 — 이름을 형태로 걸러 다른 회차 기록의 글을 열지 않는다
   const 판들 = 판들읽기(돌린기록들(임시, { test: (이름) => 이름들.has(이름) }), true)?.판들;
   if (판들 === undefined) return undefined;
   const 마지막들 = Object.values(시도세기(판들, 목록).cases).map((c) => c.last);

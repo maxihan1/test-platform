@@ -11,7 +11,7 @@ import type { 원장항목 } from './authoring-ledger.js';
 import { 새로쓰기 } from './authoring-ledger-io.js';
 import type { 집은것 } from './authoring-rules.js';
 
-/** 판 원문을 두는 자료 폴더 안 이름. 자식이 읽고 kit 이 응답 모양을 견준다(PLATFORM_API_DOC_FILE) */
+/** 판 원문을 두는 자료 폴더 안 이름. 자식이 읽고 kit 이 응답 모양을 비교한다(PLATFORM_API_DOC_FILE) */
 export const 판파일이름 = 'api-doc.json';
 /** 「바뀐 API 만 다시 작성」 사본 — 자료 폴더 안. 자식이 맡을 API · 덮던 케이스 · 원장 번호가 든다 */
 export const API반영사본이름 = 'api-apply.json';
@@ -92,7 +92,7 @@ export function API떼기(것: 집은것): 집은것 {
   };
 }
 
-/** 자식을 띄우기 전에 막을 까닭. 없으면 null */
+/** 자식을 띄우기 전에 막을 이유. 없으면 null */
 export function API점검(api: API작성): string | null {
   if (api.isProd === true) return `대상 서버 「${api.env}」 가 「실서비스 서버」로 체크돼 작성이 가지 않는다 — 다른 대상 서버로 새 요청을 넣어라`;
   if (api.env === '' || api.baseUrl === null || !/^https?:\/\//.test(api.baseUrl)) {
@@ -128,7 +128,7 @@ export function API반영사본(반영: API반영, 문서: unknown) {
 
 /**
  * 자식 환경 — 작성 중 돌려 보기가 정식 실행과 같은 길(러너가 넘기는 이름)로 돈다. **값을 프롬프트 · 인자에 싣지 않는다**
- * (역방향 `대상환경` 과 같은 규칙). 판 파일을 주면 kit 이 응답 모양도 견준다 — 실행 때 깨질 케이스를 작성 중에 본다
+ * (역방향 `대상환경` 과 같은 규칙). 판 파일을 주면 kit 이 응답 모양도 비교한다 — 실행 때 깨질 케이스를 작성 중에 본다
  */
 export function API환경(api: API작성, 자료폴더: string): Record<string, string> {
   return {
@@ -173,7 +173,7 @@ function API반영절(반영: API반영, 자료폴더: string): string[] {
   ];
 }
 
-/** PR 본문 머리 줄 — 판 견줌과, 없어진 API 의 케이스 「지우기 제안」. 지우지 않고 보이기만 한다(사람이 케이스 고치기로 지운다) */
+/** PR 본문 머리 줄 — 판 비교와, 없어진 API 의 케이스 「지우기 제안」. 지우지 않고 보이기만 한다(사람이 케이스 고치기로 지운다) */
 export function API반영줄(api: API작성 | undefined): string[] {
   const 반영 = api?.반영;
   if (반영 == null) return [];
@@ -188,7 +188,7 @@ const 메서드들 = ['get', 'put', 'post', 'delete', 'patch', 'head', 'options'
 const 만들수있는4xx = ['400', '401', '403', '404', '409', '422'];
 
 /**
- * 판의 API 마다 성공 한 줄(2xx 가운데 가장 작은 것, 2xx 가 없으면 400 아래 가장 작은 것 — 101 · 302 가 같이 적혀도 2xx 가 성공이다) + 케이스로 만들 수 있는 4xx 줄 — 번호 꼴 `API POST /v1/pushes 201` (도메인/API §3.8 「작성」 「원장」).
+ * 판의 API 마다 성공 한 줄(2xx 가운데 가장 작은 것, 2xx 가 없으면 400 아래 가장 작은 것 — 101 · 302 가 같이 적혀도 2xx 가 성공이다) + 케이스로 만들 수 있는 4xx 줄 — 번호 형태 `API POST /v1/pushes 201` (도메인/API §3.8 「작성」 「원장」).
  * 429 · 5xx · 그 밖 4xx 는 줄이 없다 — 만들 수 없는 코드는 「제외」만 늘리고, 5xx 는 kit 이 모든 호출에서 본다(AUT-F4-11).
  * `4XX` · `default` 도 안 든다 — 어느 코드를 받아야 덮었는지 정해지지 않는다. 경로는 문서 차례, 코드는 작은 것부터.
  * 「바뀐 API 만 다시 작성」이면 고른 API 의 줄만 — 안 고른 새 API 의 줄이 main 표에 없어 관문 0 이 「빠짐」으로 막지 않게. 그 밖 줄을 단 표 줄은 「원장에 없는 번호」 경고로만 남는다

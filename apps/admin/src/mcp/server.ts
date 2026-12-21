@@ -1,6 +1,6 @@
 // Test Commander MCP 창구 /mcp — Streamable HTTP, 세션 없이 요청마다 서버를 새로 세운다 (도메인/BTS §7 「MCP」 · BTS-F4-01)
 // /api 밖이라 문(auth/gate.ts)의 두 훅이 지나간다. 열쇠는 여기서 보고, 권한은 도구마다 문과 같은 판정(문판정)을 부른다
-// 파일 이름이 routes.ts 가 아닌 까닭 — 등급 표 검사(gate.test.ts)가 routes.ts 있는 폴더를 /api 라우트로 훑는다(grafana/proxy.ts 와 같다)
+// 파일 이름이 routes.ts 가 아닌 이유 — 등급 표 검사(gate.test.ts)가 routes.ts 있는 폴더를 /api 라우트로 훑는다(grafana/proxy.ts 와 같다)
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';

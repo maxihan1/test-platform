@@ -217,7 +217,7 @@ export function AuthoringStatusCard({
         </div>
       ) : null}
 
-      {/* 중단도 까닭 글이 있으면 보인다 — 올리기 거절은 무엇을 고칠지가 거기 있다. 회색 중단이라도 까닭은 늘 보인다 (작성 §7) */}
+      {/* 중단도 이유 글이 있으면 보인다 — 올리기 거절은 무엇을 고칠지가 거기 있다. 회색 중단이라도 이유는 늘 보인다 (작성 §7) */}
       {/* 에이전트 글은 개발자 반말이라 사람 말로 옮기고 원문은 접어 둔다 (점검 12.7) */}
       {(요청.status === 'FAILED' || 요청.status === 'STOPPED') && 실패 !== null ? (
         <div className={요청.status === 'STOPPED' ? 'status-reason stopped' : 'status-reason'}>

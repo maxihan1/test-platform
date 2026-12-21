@@ -62,7 +62,7 @@ export async function 제목을짓는다(
  * 「실패 N건 다시」가 사실일 때만 실행을 만든다 — 제목이 박제되므로 틀린 제목이 남지 않게 만들기 전에 거절한다.
  * 실패 케이스 가운데 몇 건을 빼고 거는 것은 된다. tcIds 는 프로시저로 펼치기 전에 고른 케이스다 — 펼쳐서 든 케이스는 그 실행에서 통과했어도 같이 돈다.
  * 프로시저로 돈 케이스는 판정 없이 미실행(Blocked · 중단 · 시간 초과)으로 끝났어도 받는다 — 앞 케이스에 가려진 케이스를 볼 길이 다시 돌리기뿐이다.
- * 옛 꼴 케이스는 실패한 것만 받는다 (도메인/실행 §3.2 「테스트 프로시저 실행」 「한 건 · 다시 돌리기 · 시험 실행」)
+ * 옛 형태 케이스는 실패한 것만 받는다 (도메인/실행 §3.2 「테스트 프로시저 실행」 「한 건 · 다시 돌리기 · 시험 실행」)
  */
 export async function 다시실행사유(
   client: Pick<PoolClient, 'query'>,
@@ -98,7 +98,7 @@ export async function 다시실행사유(
 
 const 주소값: Record<string, 시작방식> = { manual: 'MANUAL', scheduled: 'SCHEDULED', rerun: 'RERUN', build: 'BUILD' };
 
-/** 실행 목록의 `?origin=&days=`. 모르는 값 · 범위 밖은 state 처럼 조용히 버린다 — 거르개는 권한이 아니다 (SPEC 실행 §7) */
+/** 실행 목록의 `?origin=&days=`. 모르는 값 · 범위 밖은 state 처럼 조용히 버린다 — 필터는 권한이 아니다 (SPEC 실행 §7) */
 export function 시작방식거르개(origin: string | undefined, days: string | undefined): { origin?: 시작방식; days?: number } {
   const 방식 = origin !== undefined && Object.hasOwn(주소값, origin) ? 주소값[origin] : undefined;
   const 일 = days !== undefined && /^\d{1,3}$/.test(days) ? Number(days) : 0;

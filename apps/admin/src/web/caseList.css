@@ -200,7 +200,7 @@ button.smoke-chip:focus-visible {
   }
 }
 
-/* 결과 탭 — 거르는 단추지만 탭 꼴이다. 고른 탭은 대표색 밑줄(움직임은 motion.ts 가 옮긴다) */
+/* 결과 탭 — 거르는 단추지만 탭 형태다. 고른 탭은 대표색 밑줄(움직임은 motion.ts 가 옮긴다) */
 .result-tabs {
   display: inline-flex;
   flex-wrap: wrap;

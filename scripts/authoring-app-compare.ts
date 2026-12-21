@@ -23,15 +23,15 @@ export const 앱맞대기자리 = { 표: 'app-compare.json', 시작: 'app-compar
 const 요구종류 = new Set(['SCREEN', 'RULE', 'INPUT', 'STATE', 'FLOW', 'ROLE', 'SIGNAL']);
 const 갈래들 = ['같음', '다름', '기획서에만'] as const;
 /**
- * 해 본 기록 없이 진행 불가 · 보류가 되는 환경 까닭 — 닫힌 머리 목록이다. 「계정 레벨이 오르는 조건」 같은 앱 규칙이 빠지지 않게 머리로만 본다.
+ * 해 본 기록 없이 진행 불가 · 보류가 되는 환경 이유 — 닫힌 머리 목록이다. 「계정 레벨이 오르는 조건」 같은 앱 규칙이 빠지지 않게 머리로만 본다.
  * 어드민 키 없음은 시작 상태를 만들 길이 관리 API 뿐인데 대상 서버 줄에 키가 없을 때다(2026-12-04 PRP-F3-01). 준비 불가는 전제 칸 상태를 만들 API · 관리 키 · 앱 설정이 없어 디바이스 실행 전에 보류한 것이다(2026-12-09 사용자 · 전제 칸마다 만들기와 확인 짝)
  */
 export const 환경까닭 = /^(?:폰을 못 잡음|앱 서버에 못 닿음|테스트 계정 없음|두 번째 계정 없음|일회용 계정 없음|다른 앱 결제|다른 앱 로그인|어드민 키 없음|준비 불가)/;
 export const 기록꼴 = /\d{17}-[\p{L}\p{N}_-]{1,60}\.json/gu;
-// 까닭에서 뽑는 꼴과 같아야 센 기록을 댈 수 있다
+// 이유에서 뽑는 형태와 같아야 센 기록을 댈 수 있다
 const 기록이름꼴 = /^\d{17}-[\p{L}\p{N}_-]{1,60}\.json$/u;
 
-/** 까닭 — 「기획서에만」을 해 볼 수 없는 환경(앱 서버에 못 닿음 등)일 때만 쓴다. 대조 — 판정 명령(authoring-app-judge.ts)이 해 본 기록으로 정한 근거 */
+/** 이유 — 「기획서에만」을 해 볼 수 없는 환경(앱 서버에 못 닿음 등)일 때만 쓴다. 대조 — 판정 명령(authoring-app-judge.ts)이 해 본 기록으로 정한 근거 */
 export interface 맞대기항목 { 요구: string; 갈래: (typeof 갈래들)[number]; 배운줄: string[]; 해본것: string[]; 까닭?: string; 대조?: 대조근거 }
 export interface 앱에만줄 { 배운줄: string; 요구?: string; 안옮김?: string }
 export interface 맞대기표 { 항목: 맞대기항목[]; 앱에만: 앱에만줄[] }
@@ -48,7 +48,7 @@ const JSON읽기 = (자리: string, 이름: string, 상한: number): unknown => 
   }
 };
 
-/** 표를 읽는다. 없거나 꼴이 틀리면 까닭 글 */
+/** 표를 읽는다. 없거나 형태가 틀리면 이유 글 */
 export function 맞대기표읽기(글: string | null): 맞대기표 | string {
   const 이름 = 앱맞대기자리.표;
   if (글 === null) return `${이름} 이 없거나 1MB 를 넘는다 — 표준 기획서 항목마다 갈래를 적는다`;
@@ -116,7 +116,7 @@ export function 이번기록들(자료: string, 표시: string): Set<string> {
   }));
 }
 
-/** 까닭이 대는 이번 기록 — `해 본 것:` 뒤의 기록 이름 가운데 이번 기록인 것 */
+/** 이유가 대는 이번 기록 — `해 본 것:` 뒤의 기록 이름 가운데 이번 기록인 것 */
 export const 댄기록 = (까닭: string, 이번: ReadonlySet<string>): string[] =>
   /해 본 것:/.test(까닭) ? [...new Set([...까닭.matchAll(기록꼴)].map((m) => m[0]).filter((x) => 이번.has(x)))] : [];
 
@@ -212,7 +212,7 @@ export function 맞대기검사(r: 맞대기재료): string[] {
   return 틀림;
 }
 
-/** 자료 폴더를 읽어 재료를 모은다 — 표가 없거나 틀리면 그 까닭 */
+/** 자료 폴더를 읽어 재료를 모은다 — 표가 없거나 틀리면 그 이유 */
 export function 맞대기재료읽기(자료: string, 접두사: string, 없으면빈표 = false): 맞대기재료 | string {
   const 글 = 안전히읽기(자료, 앱맞대기자리.표, 1_000_000);
   const 표 = 글 === null && 없으면빈표 && !existsSync(join(자료, 앱맞대기자리.표)) ? { 항목: [], 앱에만: [] } : 맞대기표읽기(글);
@@ -227,7 +227,7 @@ export function 맞대기재료읽기(자료: string, 접두사: string, 없으�
   };
 }
 
-/** 체크포인트가 부르는 손 — 못 지난 까닭들 */
+/** 체크포인트가 부르는 손 — 못 지난 이유들 */
 export function 맞대기못지남(자료: string, 접두사: string): string[] {
   const r = 맞대기재료읽기(자료, 접두사);
   return typeof r === 'string' ? [r] : 맞대기검사(r).map((s) => `기획서 비교하기 — ${s}`);
@@ -244,7 +244,7 @@ export function 앱쓸것없나(자료: string, 접두사: string): boolean {
 const 요구번호꼴 = /^[A-Z][A-Z0-9]*-REQ-\d{3}$/;
 
 /**
- * 표준 기획서를 올린 뒤(임시 번호가 받은 번호로 바뀐 뒤) 「앱에만」 줄에 더한 번호(data.요구)나 안 옮긴 까닭(data.안옮김)을 달아 올린다 —
+ * 표준 기획서를 올린 뒤(임시 번호가 받은 번호로 바뀐 뒤) 「앱에만」 줄에 더한 번호(data.요구)나 안 옮긴 이유(data.안옮김)를 달아 올린다 —
  * 안 달면 다음 작성의 비교가 같은 줄을 또 「표에 없다」고 짚는다. 같음 · 다름은 기획서 비교 세션이 이미 적었다. 이어 작성 · 반영은 앱에만을 안 올려 건너뛴다. PR 머리 줄
  */
 export async function 앱번호달기(통로: 화면통로, 자료: string, 비밀: readonly string[]): Promise<string[]> {

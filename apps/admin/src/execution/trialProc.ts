@@ -13,7 +13,7 @@ import type { 시험결과, 시험명세 } from './trial.js';
 import type { 못감함수 } from './trialPhone.js';
 import { validate, type Violation } from './validate.js';
 
-/** 시험 한 번에 드는 것 — 옛 꼴 케이스와 프로시저가 잡고 돌리는 길은 같다 */
+/** 시험 한 번에 드는 것 — 옛 형태 케이스와 프로시저가 잡고 돌리는 길은 같다 */
 export interface 시험감 {
   요청: ExecuteRequest;
   못감: 못감함수;
@@ -47,7 +47,7 @@ interface 케이스줄 {
   step_titles: string[] | null;
 }
 
-// 화면의 결과 칸은 누른 케이스의 판정 · 사유를 그린다 — 옛 꼴 케이스의 화면도 이 칸을 그대로 읽는다.
+// 화면의 결과 칸은 누른 케이스의 판정 · 사유를 그린다 — 옛 형태 케이스의 화면도 이 칸을 그대로 읽는다.
 // 절차만은 프로시저 전체를 차례대로 싣는다 — 화면의 단계 목록이 프로시저 전체라(stepTitles) 누른 케이스 것만 실으면 실제로 돈 다른 케이스의 단계가 「실행 안 함」으로 뜬다
 function 누른케이스로(답: ExecuteResponse, tcId: string): 시험결과 {
   const 것 = 답.results.find((r) => r.tcId === tcId);

@@ -30,7 +30,7 @@ export function 앱줄주소(env: NodeJS.ProcessEnv, 계정먼저 = false): stri
 export const 게임환경 = (폰: string): Record<string, string> => ({ PLATFORM_ENGINE: 'GAME', PLATFORM_GAME_LINK: 'farm', PLATFORM_DEVICE_UDID: 폰 });
 export const 폰환경 = (갈래: 폰갈래, 폰: string): Record<string, string> => (갈래 === '게임' ? 게임환경(폰) : { PLATFORM_ENGINE: '', PLATFORM_GAME_LINK: '', PLATFORM_DEVICE_UDID: 폰 });
 
-/** 맵의 「확인」 돌발 팝업 행을 실행 요청 꼴로 — 창 열쇠의 장면 머리를 떼고(서버 돌발팝업들과 같다) 제어 문자 · 200자 넘는 행은 빼고 100개까지 (GAME-F5-03 · 05) */
+/** 맵의 「확인」 돌발 팝업 행을 실행 요청 형태로 — 창 열쇠의 장면 머리를 떼고(서버 돌발팝업들과 같다) 제어 문자 · 200자 넘는 행은 빼고 100개까지 (GAME-F5-03 · 05) */
 const 차례 = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 export function 맵돌발팝업(행들: readonly 맵행[]): { window: string; close: string }[] {
@@ -79,7 +79,7 @@ export const 패드자리이름 = (자리: string): string => (자리.includes('
 /**
  * 파일마다 지금 판정 — 이번에 쓸 수 있는 폰 · 계정을 주면 다시 볼 것도 고른다.
  * 값들은 PC 게임 케이스가 선언한 윈도우 값이다 — 시간이 모자라 한 패드라도 안 돌았으면 초록이 아니라 안돎이다(돈 패드만 보고 초록으로 세지 않게).
- * 케이스목록은 프로시저 파일의 케이스 번호(옛 꼴은 null) — 프로시저는 케이스마다 견주고 케이스 줄을 붙인다(authoring-proc-run `프로시저판정`).
+ * 케이스목록은 프로시저 파일의 케이스 번호(옛 형태는 null) — 프로시저는 케이스마다 비교하고 케이스 줄을 붙인다(authoring-proc-run `프로시저판정`).
  * 보류는 지금 파일에서 held 가 달린 케이스 번호다 — kit 이 건너뛰니 앞 기록이 빨강이어도 작성 판정은 Pass 다. held 줄만 단 파일은 다시 실행하지 않아(authoring-file-times) 그 앞 기록이 남는다.
  * 다시볼은 빨간 판의 Fail 이 수정 없이 다시 볼 이유인지다 — 아니면 다른 폰 · 계정으로 다시 보지 않는다(authoring-phone-split 판정하기)
  */

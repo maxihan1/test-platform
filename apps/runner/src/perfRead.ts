@@ -53,7 +53,7 @@ export interface 기록기 {
   이전gfx?: 프레임수 & { sec: number };
   이전cpu?: 틱;
   이전표시?: number;
-  // 끊김은 직전 3프레임 시간과 견준다 — 앞 읽기의 마지막 4 프레임 시각을 들고 간다
+  // 끊김은 직전 3프레임 시간과 비교한다 — 앞 읽기의 마지막 4 프레임 시각을 들고 간다
   최근표시?: number[];
   층?: string;
   경고: Set<string>;
@@ -85,7 +85,7 @@ const 끊김바닥ns = (2 * 1e9) / 24;
 const 멈춤ns = 0.7e9;
 
 /** 새 프레임마다 앞 프레임과의 간격을 본다. 앞은 새것보다 이른 프레임(앞 읽기의 마지막 4개)이고 둘 다 오름차순이다.
- *  끊김 비율의 분모는 직전 3프레임이 있어 견줄 수 있었던 프레임만 센다 — 견줄 프레임이 하나도 없으면 null */
+ *  끊김 비율의 분모는 직전 3프레임이 있어 비교할 수 있었던 프레임만 센다 — 비교할 프레임이 하나도 없으면 null */
 export function 끊김멈춤을센다(새것: number[], 앞: number[]): { jankPct: number | null; freezeCount: number; frameHist: Record<string, number> } {
   const 전부 = [...앞, ...새것];
   let 끊김 = 0;
@@ -142,7 +142,7 @@ export async function 표시프레임칸(adb: Adb, r: 프레임상태): Promise<
   return { fps: 반올림(뒤.filter((t) => t > 창시작).length / r.intervalSec), ...끊김멈춤을센다(뒤, 앞.filter((t) => t <= 이전)) };
 }
 
-// 층이 바뀌면 앞 층의 마지막 프레임과 견주지 않는다 — 장면 전환에 층을 새로 만들면 가짜 멈춤이 된다
+// 층이 바뀌면 앞 층의 마지막 프레임과 비교하지 않는다 — 장면 전환에 층을 새로 만들면 가짜 멈춤이 된다
 function 층버리기(r: 프레임상태): void {
   r.층 = undefined;
   r.이전표시 = undefined;

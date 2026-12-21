@@ -1,4 +1,4 @@
-// 크롤러가 자식의 로그인 스크립트를 역할마다 돌리기 — CRAWL_ROLE · CRAWL_STATE 넘기기 · 실패 까닭 (도메인/작성 §3.6 「화면 기록과 크롤러」 · PRD-F9-30) · 화면이 부른 API 듣기 (PRD-F10-05)
+// 크롤러가 자식의 로그인 스크립트를 역할마다 돌리기 — CRAWL_ROLE · CRAWL_STATE 넘기기 · 실패 이유 (도메인/작성 §3.6 「화면 기록과 크롤러」 · PRD-F9-30) · 화면이 부른 API 듣기 (PRD-F10-05)
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

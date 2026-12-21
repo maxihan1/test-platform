@@ -1,4 +1,4 @@
-// 폰 상태 구간 검사 — 가짜 폰으로 보내는 명령 · 되돌리기 · 러너용 파일 · 막힌 명령의 까닭 · 웹 맥락 막기를 본다 (도메인/러너 §5.2 「범용 앱 부품」 APP-F3-09)
+// 폰 상태 구간 검사 — 가짜 폰으로 보내는 명령 · 되돌리기 · 러너용 파일 · 막힌 명령의 이유 · 웹 맥락 막기를 본다 (도메인/러너 §5.2 「범용 앱 부품」 APP-F3-09)
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -242,7 +242,7 @@ describe('closeApp — 구간 도중에 버려진 연결', () => {
     let 풀기 = (): void => undefined;
     const 문 = new Promise<void>((풀림) => (풀기 = 풀림));
     let 끝: Promise<unknown> = Promise.resolve();
-    // 와이파이 끄기 요청이 답을 기다리는 사이에 제한 시간이 온 꼴
+    // 와이파이 끄기 요청이 답을 기다리는 사이에 제한 시간이 온 형태
     await new Promise<void>((걸림) => {
       손.execute = async (명령, 인자) => {
         if (명령 === 'mobile: setConnectivity' && 인자?.wifi === false) {

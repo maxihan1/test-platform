@@ -23,7 +23,7 @@ export function use실행리포트(runId: number, 끝났나: boolean): 리포트
           if (살아있다) set리포트(r);
         },
         (e: unknown) => {
-          // 리포트가 없는 것은 오류가 아니다. 그 밖은 띠만 빠지고 결과 화면은 선다 — 까닭은 콘솔에 남긴다
+          // 리포트가 없는 것은 오류가 아니다. 그 밖은 띠만 빠지고 결과 화면은 선다 — 이유는 콘솔에 남긴다
           if (!(e instanceof ApiError && e.status === 404)) console.error(`[run ${String(runId)}] could not read its QA report; leaving out the summary band`, e);
         },
       );

@@ -186,7 +186,7 @@ describe.skipIf(연결 === undefined)('MCP 창구', () => {
     const 답 = await 도구('prd_search', { service: 'XMC', query: '잠근다' });
     expect(답.오류).toBe(false);
     expect(답.json()).toMatchObject({ version: 1, total: 1, items: [{ reqId: 'XMC-REQ-001', cases: ['XMC-FN-001'] }] });
-    // 낱말은 띄어쓰기로 쪼개 모두 든 요구 — 차례가 달라도, 기능과 문장에 나뉘어 들어도 걸린다
+    // 단어는 띄어쓰기로 쪼개 모두 든 요구 — 차례가 달라도, 기능과 문장에 나뉘어 들어도 걸린다
     expect(await 도구('prd_search', { service: 'XMC', query: '잠근다 로그인' }).then((r) => r.json())).toMatchObject({ total: 1, items: [{ reqId: 'XMC-REQ-001' }] });
     expect(await 도구('prd_search', { service: 'XMC', query: '잠근다  8자' }).then((r) => r.json())).toMatchObject({ total: 0, items: [] });
     expect(await 도구('prd_search', { service: 'XMC', query: '', page: 1 }).then((r) => r.json())).toMatchObject({ total: 2, items: [] });

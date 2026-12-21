@@ -1,4 +1,4 @@
-// 실행 종류 UI · FN 이 목록 · 단건 · 견주기에서 갈리는지 본다 (SPEC 공통/4-데이터모델 「실행 종류」 · PR #131)
+// 실행 종류 UI · FN 이 목록 · 단건 · 비교에서 갈리는지 본다 (SPEC 공통/4-데이터모델 「실행 종류」 · PR #131)
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 

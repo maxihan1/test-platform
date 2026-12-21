@@ -102,7 +102,7 @@ function scenarioRunner<P, E>(spec: CaseHandle<P, E>, body: CaseBody<P, E>): Sce
       const inputs = resolveInputs(spec, { params, expected });
       await runScope.run(run, async () => {
         try {
-          // 부품마다 그 부품 애플리케이션의 인증으로 새로 받고 그 부품 판과 견준다 — 앞 부품의 토큰 · 판이 다음 부품에 새지 않게
+          // 부품마다 그 부품 애플리케이션의 인증으로 새로 받고 그 부품 판과 비교한다 — 앞 부품의 토큰 · 판이 다음 부품에 새지 않게
           await body(bodyArgs(spec.tcId, request, inputs, side, apiAuths ?? [], apiDoc, tokenRequest, adminKey));
         } catch (thrown) {
           if (!(thrown instanceof StopTest)) throw thrown;

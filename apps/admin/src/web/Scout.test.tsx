@@ -67,7 +67,7 @@ describe('Scout 채팅창 (도메인/챗봇 §8.18)', () => {
     띄우기();
     expect(부른것).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Scout 열기' }));
-    // 대화를 읽는 동안 보내기가 잠긴다 — 그 까닭이 보인다
+    // 대화를 읽는 동안 보내기가 잠긴다 — 그 이유가 보인다
     screen.getByText('대화를 불러오는 중입니다');
     await screen.findByText('데모마켓 시험 프로젝트에 대해 물어보세요');
     expect(screen.queryByText('대화를 불러오는 중입니다')).toBeNull();

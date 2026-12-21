@@ -68,7 +68,7 @@ function 감싼다<T extends object>(대상: T, 요소틀: 틀, 틀들: 틀[]): 
   return 판;
 }
 
-// 번들 속 클래스 이름은 판마다 바뀐다(1.63 은 _Locator) — 그 page 가 만든 것에서 틀을 꺼내 견준다
+// 번들 속 클래스 이름은 판마다 바뀐다(1.63 은 _Locator) — 그 page 가 만든 것에서 틀을 꺼내 비교한다
 export function 웹을지켜본다(page: Page): Page {
   // Locator 를 못 만드는 대역(단위 테스트의 가짜 page)은 감싸지 않는다 — 표시만 없고 케이스는 그대로 돈다
   if (typeof page.locator !== 'function' || typeof page.frameLocator !== 'function') return page;
@@ -176,7 +176,7 @@ export async function 웹사진(page: Page, path: string, 요소: Locator | unde
   await page.screenshot({ path, mask: [요소], maskColor: 웹덮개색 }).catch(() => page.screenshot({ path }));
 }
 
-// 놓인자리 — 요소 번호 대신 이미 아는 자리(창 기준 · getElementRect 와 같은 꼴). 웹뷰 안 요소는 웹 맥락에서 읽어 옮긴 자리를 준다
+// 놓인자리 — 요소 번호 대신 이미 아는 자리(창 기준 · getElementRect 와 같은 형태). 웹뷰 안 요소는 웹 맥락에서 읽어 옮긴 자리를 준다
 export async function 앱사진(driver: AppDriver, path: string, 요소: string | undefined, 놓인자리?: 상자): Promise<void> {
   await driver.saveScreenshot(path);
   if (요소 === undefined && 놓인자리 === undefined) return;

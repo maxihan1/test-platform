@@ -9,7 +9,7 @@ export const 문서상한 = 5 * 1024 * 1024;
 type 객체 = Record<string, unknown>;
 const 객체인가 = (v: unknown): v is 객체 => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** 받은 글자를 OpenAPI 3.x JSON 으로 읽는다. 아니면 BAD_API_DOC 의 까닭 한 줄 */
+/** 받은 글자를 OpenAPI 3.x JSON 으로 읽는다. 아니면 BAD_API_DOC 의 이유 한 줄 */
 export function 문서읽기(글: string): { 문서: 객체 } | { reason: string } {
   let 값: unknown;
   try {
@@ -34,7 +34,7 @@ function 키정렬(v: unknown): unknown {
 /** 키를 정렬하고 공백을 뺀 JSON 의 SHA-256. 들여쓰기 · 키 차례만 다른 문서는 같은 판이다 */
 export const 지문 = (v: unknown): string => createHash('sha256').update(JSON.stringify(키정렬(v))).digest('hex');
 
-/** 주소에서 문서 글자를 받는다. 못 받으면 502 API_DOC_FETCH_FAILED 의 까닭 한 줄 */
+/** 주소에서 문서 글자를 받는다. 못 받으면 502 API_DOC_FETCH_FAILED 의 이유 한 줄 */
 export async function 문서받기(주소: string): Promise<{ 글: string } | { reason: string }> {
   try {
     const res = await fetch(주소, { signal: AbortSignal.timeout(10_000) });
@@ -70,7 +70,7 @@ function 칸수(v: unknown, 적은것: WeakMap<object, number>): number {
  * 문서 안의 `$ref`(#/…)를 푼다. 돌고 도는 참조는 그 자리에 `$ref` 를 남긴다.
  * 참조를 풀 때마다 대상을 통째로 베껴서 푼 크기가 「참조 수 × 대상 크기」로 분다(겹겹이면 거듭제곱) — 그래서 예산을 베낀 칸 수로 센다.
  * 풀기 전에 대상 칸 수만큼 미리 떼고, 모자라면 그 참조는 `$ref` 그대로다. 참조 개수만 세면 큰 스키마 하나를 수천 번 가리키는 1MB 문서로 메모리가 넘친다
- * ponytail: 예산을 넘긴 깊은 곳의 바뀜은 판 비교가 못 본다. 그런 문서가 나오면 참조 이름 단위로 견준다
+ * ponytail: 예산을 넘긴 깊은 곳의 바뀜은 판 비교가 못 본다. 그런 문서가 나오면 참조 이름 단위로 비교한다
  */
 function 풀기(문서: 객체, v: unknown, 예산: 풀기예산, 본것: ReadonlySet<string> = new Set()): unknown {
   if (Array.isArray(v)) return v.map((x) => 풀기(문서, x, 예산, 본것));
@@ -189,7 +189,7 @@ export interface 판변화 {
 }
 
 /**
- * 두 판의 같은 API 를 견줘 사람 말 한 줄씩과 깨는 변경인지 낸다 (도메인/API §3.8 「바뀐 API 만 다시 작성」).
+ * 두 판의 같은 API 를 비교해 사람 말 한 줄씩과 깨는 변경인지 낸다 (도메인/API §3.8 「바뀐 API 만 다시 작성」).
  * 문구는 화면 「API 문서」에 그대로 뜬다 — 저장소 말(칸 · 형) 대신 화면 말(필드 · 타입 · 추가 · 삭제)로 적는다 (2026-10-21 사용자)
  */
 function 견주기(전: 작업, 후: 작업): { notes: string[]; breaking: boolean } {

@@ -69,7 +69,7 @@ export function 저장값(metric: Target['metric'], 화면: number): number {
 
 export type 넘길칸 = 'name' | 'dummy' | 'tx' | 'vus' | 'env' | 'agents';
 
-/** 다음 단계로 못 넘어가게 막는 칸과 까닭 */
+/** 다음 단계로 못 넘어가게 막는 칸과 이유 */
 export interface 넘길막힘 {
   칸: 넘길칸;
   글: string;
@@ -78,7 +78,7 @@ export interface 넘길막힘 {
 /** 그 칸 아래에 적을 사유. 걸린 칸이 아니면 null */
 export const 틀린글 = (막힘: 넘길막힘 | null, 칸: 넘길칸) => (막힘?.칸 === 칸 ? 막힘.글 : null);
 
-/** 다음 단계로 넘어가도 되나(4단계는 실행해도 되나). 막는 칸과 까닭을 돌려준다 — 버튼을 잠그지 않고 누르면 그 칸 아래에 보인다 (SPEC §8.2) */
+/** 다음 단계로 넘어가도 되나(4단계는 실행해도 되나). 막는 칸과 이유를 돌려준다 — 버튼을 잠그지 않고 누르면 그 칸 아래에 보인다 (SPEC §8.2) */
 export function 넘길까닭(
   단계: 1 | 2 | 3 | 4,
   값: { name: string; txCount: number; dummy: boolean; dummyPicked?: boolean; stages: readonly Stage[]; env: string; agentCount: number },

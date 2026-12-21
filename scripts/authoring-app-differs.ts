@@ -244,8 +244,8 @@ export function 맞대기다름적기(결과폴더: string, 트리: string, 자�
 
 /**
  * 표시한 tcId 가 든 이번 대상 파일의 케이스 — 3번 Fail 로 제외한 케이스와 같은 형태라 멈춘파일들이 그대로 다룬다.
- * 프로시저는 `cases` 안 케이스, 옛 꼴은 파일 이름(`<tcId>.spec.ts`)이 케이스 번호다. 보류로 돌린 케이스는 뺀다(멈춘것들과 같다).
- * 옛 꼴 파일은 멈춘파일들이 파일째 멈추고 최종 확인도 프로시저만 실행해서, 가장 늦은 기록이 빨갛기 전에 표시한 것은 안 센다 — 한 번은 돌아 봐야 한다.
+ * 프로시저는 `cases` 안 케이스, 옛 형태는 파일 이름(`<tcId>.spec.ts`)이 케이스 번호다. 보류로 돌린 케이스는 뺀다(멈춘것들과 같다).
+ * 옛 형태 파일은 멈춘파일들이 파일째 멈추고 최종 확인도 프로시저만 실행해서, 가장 늦은 기록이 빨갛기 전에 표시한 것은 안 센다 — 한 번은 돌아 봐야 한다.
  * 앞 작성에서 이어받은 것은 이번 기록이 없어도 뺀다 — 앞 작성이 같은 빌드 · 기획서 문장 · 케이스로 실행해 Fail 을 봤다
  */
 export function 다름케이스들(표시: ReadonlySet<string>, 대상: Record<string, number>, 목록: (파일: string) => string[] | null, 보류: (파일: string) => ReadonlySet<string>, 판들: ReadonlyMap<string, readonly 돌린판[]>, 이어받은: ReadonlySet<string> = new Set()): 멈춘케이스[] {

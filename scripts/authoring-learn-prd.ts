@@ -30,7 +30,7 @@ export type 가름 = { 갈래: '확인' | '판정' | '버그' } | { 갈래: '지
 /** 확인 줄 대봄이 지금 판 기록과 안 맞음 — 새 판이 앞 확인과 어긋났거나(모순) 확인 기준에 못 미친다. 정리할 줄에 다시 든다 */
 export const 대봄틀림 = '대봄이 지금 판 기록과 안 맞음';
 
-/** 정리할줄(authoring-learn-left)이 다시 내미는 지도에만 까닭 — 안 받는 안옮김 이유 · 빌드 데이터 근거 */
+/** 정리할줄(authoring-learn-left)이 다시 내미는 지도에만 이유 — 안 받는 안옮김 이유 · 빌드 데이터 근거 */
 export const 안받은안옮김 = '안옮김 이유를 안 받음(판 기록이 없거나 곳이 닫혔으면 그 맵에서 CLI 로 다시 읽는다)';
 export const 빌드근거 = '빌드 데이터 근거 — CLI 로 펼친 값 파일 · 판 기록으로 다시 읽어 바꾼다';
 // 「빌드 데이터」 · 「빌드 UnitTypeData …」처럼 빌드 zip 에서 꺼낸 타입 · 칸(가운데 대문자나 _ 가 든 이름)을 적은 글. 「빌드 2.1.3」 · 「빌드 Release」 같은 빌드 이름은 안 걸린다
@@ -69,7 +69,7 @@ const 남긴번호 = (x: 지도줄): string[] => [객체(x.learned?.data).요구
 
 /**
  * 배운 줄 하나의 갈래. 요구가 될 수 없는 줄이면 null. 있는번호 = 지금 표준 기획서의 번호(모르면 안 본다) ·
- * 판수 = 대봄이 판 기록 전부에서 맞은 본 횟수(authoring-learn-check 대봄판수) · 글이면 대봄이 안 맞은 까닭
+ * 판수 = 대봄이 판 기록 전부에서 맞은 본 횟수(authoring-learn-check 대봄판수) · 글이면 대봄이 안 맞은 이유
  */
 export function 가르기(x: 지도줄, 빌드?: string, 있는번호?: ReadonlySet<string>, 판수?: number | string | null): 가름 | null {
   const l = x.learned;
@@ -139,7 +139,7 @@ const 화면뿐 = (i: Pick<옮긴항목, 'basis'>): boolean => i.basis.every((b)
 const 항목들 = (결과: readonly 옮긴항목[], 지금판: readonly PrdItem[]): Map<string, 옮긴항목> =>
   new Map<string, 옮긴항목>([...지금판.map((i) => [i.reqId, i] as const), ...결과.flatMap((i) => [i.reqId, i.임시].flatMap((n) => (n === undefined ? [] : [[n, i] as const])))]);
 
-/** 옮김 표가 결과 항목과 맞나 — 틀린 까닭들 */
+/** 옮김 표가 결과 항목과 맞나 — 틀린 이유들 */
 export function 옮김검사(들: readonly 가른줄[], 표: 옮김표, 결과: readonly 옮긴항목[], 지금판: readonly PrdItem[]): string[] {
   const 틀림 = 표.틀림 === null ? [] : [표.틀림];
   const 이번 = new Map(결과.flatMap((i) => [i.reqId, i.임시].flatMap((n) => (n === undefined ? [] : [[n, i] as const]))));

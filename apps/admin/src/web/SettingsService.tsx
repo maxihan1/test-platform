@@ -68,7 +68,7 @@ export function ServicePanel({ row, onDone, 저장했다 = false, 탭: 위탭, o
   const [figma, setFigma] = useState<string | null>(null);
   const [보내는중, set보내는중] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  // 적다 만 것이 있으면 설정 메뉴 · 다른 화면으로 떠나기 전에 묻는다(점검 14.1). 처음 그린 값과 견준다.
+  // 적다 만 것이 있으면 설정 메뉴 · 다른 화면으로 떠나기 전에 묻는다(점검 14.1). 처음 그린 값과 비교한다.
   // 탭마다 따로 재서 「저장 안 한 변경」 점을 단다 — 어느 탭에 적다 만 것이 있는지 탭 이름 옆에서 보인다
   const 탭칸 = {
     basic: JSON.stringify({ name, testsRepo, testsDir }),

@@ -17,7 +17,7 @@ import { Failed, Loading, message, useAsync, 기다림글자, 받을이름, 파�
 
 /**
  * 새 버전을 짓는 일 하나. 현재 버전 번호를 넘겨 보낸다 — 그 사이 다른 저장이 있었으면 서버가 PRD_STALE 로 막는다.
- * 실패 까닭은 맨 위 알림에 띄우고, 두 번째 인자가 있으면 거기에도 알려 준다 — 고치던 칸 옆에 보이려고
+ * 실패 이유는 맨 위 알림에 띄우고, 두 번째 인자가 있으면 거기에도 알려 준다 — 고치던 칸 옆에 보이려고
  */
 export type 판짓기 = (일: (baseVersion: number) => Promise<{ version: number }>, 실패?: (글: string) => void) => Promise<boolean>;
 

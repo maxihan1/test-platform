@@ -6,7 +6,7 @@ import { 쪽지쓰기 } from './appBuild.js';
 import { 패키지이름인가 } from './protocol.js';
 import { 네이티브전용 } from './webview.js';
 
-/** intent 의 글 인자(`am start --es 이름 값`) — appium-cli 의 app restart · clear 가 Ran 줄에 이 꼴로 싣는다 */
+/** intent 의 글 인자(`am start --es 이름 값`) — appium-cli 의 app restart · clear 가 Ran 줄에 이 형태로 싣는다 */
 export type 실행인자 = Record<string, string>;
 
 const 오류글 = (err: unknown): string => (err instanceof Error ? err.message : String(err));
@@ -143,7 +143,7 @@ export async function 앱다시깔기(driver: AppDriver): Promise<void> {
 /**
  * 앞 빌드를 깔아 할일(이전 버전에서 로그인 · 데이터 만들기)을 돌린 뒤 현재 버전을 덮어 깔고(데이터는 남는다) 켠다 — 올린 뒤 무엇이 남는지는 케이스가 verify 로 본다.
  * 이전 버전은 버전 번호가 낮아 덮어 깔 수 없어 먼저 지운다. 할일이 던져도 현재 버전을 덮어 깔아 둔다(같은 연결을 이어 쓰는 길이 이전 버전으로 돌지 않게) —
- * 그것도 못 하면 할일의 오류에 까닭을 덧붙인다
+ * 그것도 못 하면 할일의 오류에 이유를 덧붙인다
  */
 export async function 옛판에서올리기<값>(driver: AppDriver, 할일: () => Promise<값>): Promise<값> {
   네이티브전용(driver, '옛판에서올리기');

@@ -18,7 +18,7 @@ const 목록_제한_ms = 30_000;
 
 /**
  * 영상(조각 하나가 100MB 를 넘는다)은 받지 않고 산출물 목록에서 logcat.txt 만 받아 farm/logcat.txt 에 둔다.
- * appium-cli 에 파일 고르기가 없어 팜 목록을 직접 읽는다 — 호환성 점검 결과 받기(farmUiCheck.ts)와 같은 꼴이다.
+ * appium-cli 에 파일 고르기가 없어 팜 목록을 직접 읽는다 — 호환성 점검 결과 받기(farmUiCheck.ts)와 같은 형태다.
  * 던진다 — 부르는 쪽이 알리고 넘어간다. 못 받으면 admin 이 기다림 상한 뒤 「기록 없음」으로 센다
  */
 export async function logcat만받는다(폴더: string, raw: string, sessionId: string, 토큰: string | undefined, 쉬기 = (ms: number) => new Promise((ok) => setTimeout(ok, ms))): Promise<void> {

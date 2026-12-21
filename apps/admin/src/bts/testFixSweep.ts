@@ -20,7 +20,7 @@ async function db(): Promise<Pool> {
   return pool;
 }
 
-/** 고침 작성이 PR 없이 끝났거나 실패 · 멈춤 · 폐기됐으면 그 까닭. 아직 돌거나 PR 을 열었으면 null */
+/** 고침 작성이 PR 없이 끝났거나 실패 · 멈춤 · 폐기됐으면 그 이유. 아직 돌거나 PR 을 열었으면 null */
 async function 작성끝까닭(줄: 줄): Promise<string | null> {
   if (줄.request_id === null) return '테스트 수정 작성이 삭제됐어요';
   const r = (
@@ -118,7 +118,7 @@ async function 작성끝살피기(줄: 줄, 부르기: 부르기함수): Promise
 async function 판정다시(줄: 줄, 부르기: 부르기함수): Promise<void> {
   if (줄.merge !== null || 줄.held.length > 0 || 줄.pr_url === null || 줄.request_id === null) return;
   const pool = await db();
-  // 게임 줄은 댓글 대신 줄에 까닭을 적는다
+  // 게임 줄은 댓글 대신 줄에 이유를 적는다
   if (줄.issue_key === null && 줄.person_why.length > 0) return;
   const 댓글 = await pool.query(
     `SELECT 1 FROM bts_outbox WHERE project_id = $1 AND issue_key = $2 AND kind = 'COMMENT'

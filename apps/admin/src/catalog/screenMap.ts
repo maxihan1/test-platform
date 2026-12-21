@@ -68,7 +68,7 @@ function 묶인이름(n: ts.BindingName): string[] {
  * `const 글쓰기 = new 글쓰기화면(driver)` 처럼 만들어 두기만 한 줄은 쓴 것이 아니다 — 그 객체를 쓴 구간이 그 화면을 지난다.
  * 정리(test.cleanup)에서만 쓰는 화면은 어느 케이스에도 안 잇는다.
  * 프로시저 파일이 아니거나 구간을 못 가르면 null 이다. 가져온 화면 가운데 쓴 자리를 하나도 못 찾은 것이 있어도 null 이다 —
- * 이름을 따라가지 못한 것이라 부르는 쪽이 옛 꼴처럼 파일이 가져온 것 전부를 잇는다(빠뜨리느니 넓게 잇는다)
+ * 이름을 따라가지 못한 것이라 부르는 쪽이 옛 형태처럼 파일이 가져온 것 전부를 잇는다(빠뜨리느니 넓게 잇는다)
  */
 export function 구간별화면파일(글: string): string[][] | null {
   const sf = ts.createSourceFile('case.spec.ts', 글, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
@@ -152,7 +152,7 @@ export function 여는주소들(화면글: string): string[] {
   };
   훑기(sf);
   // 게임 화면 파일은 주소가 장면(`game:CharSelect` — 창 경로가 붙기도 한다)이고 케이스가 보는 것은 장면 뿌리부터 적은 파일 안 요소 주소다.
-  // 찾은 화면 열쇠가 장면과 요소를 이은 꼴이라 장면 몫만 떼어 잇고, 크롤 열쇠처럼 같은 이름 형제 순번(`[0]`)을 뗀다.
+  // 찾은 화면 열쇠가 장면과 요소를 이은 형태라 장면 몫만 떼어 잇고, 크롤 열쇠처럼 같은 이름 형제 순번(`[0]`)을 뗀다.
   // 장면 주소만으로 그 아래를 다 덮지 않는다 — 로비 케이스 하나가 로비 전체를 덮는다. 계산식 · `/` 한 글자 · `//` 찾기 식은 짐작하지 않고 뺀다 (도메인/작성 §3.6 「세는 방식」)
   const 장면 = /^game:[^/]+/.exec(화면주소(화면글) ?? '')?.[0];
   if (장면 !== undefined) {
@@ -208,7 +208,7 @@ export function 화면이름(화면글: string): string | null {
 export async function 화면지도줄들(root: string, specs: CaseSpec[]): Promise<화면줄[]> {
   const 파일들 = new Map<string, Omit<화면줄, 'tcId' | 'file'>>();
   const 줄들: 화면줄[] = [];
-  // 프로시저 파일은 케이스 여럿이 한 파일이라 한 번만 읽는다 — 케이스마다 자기 구간에서 쓴 화면만 잇고, 구간을 못 가르면 옛 꼴처럼 파일이 가져온 것 전부다
+  // 프로시저 파일은 케이스 여럿이 한 파일이라 한 번만 읽는다 — 케이스마다 자기 구간에서 쓴 화면만 잇고, 구간을 못 가르면 옛 형태처럼 파일이 가져온 것 전부다
   const 프로시저 = new Map<string, { 전부: string[]; 구간별: string[][] | null }>();
   const 가져온 = async (spec: CaseSpec): Promise<string[]> => {
     if (spec.procSeq === undefined) return 가져온화면파일(await readFile(join(root, spec.filePath), 'utf8'));
@@ -243,7 +243,7 @@ async function db(): Promise<Pool> {
 
 /**
  * 그 서비스 케이스 몫을 지우고 다시 채운다(사본이라 손으로 안 고친다). 넣는 tcId 는 방금 저장한 케이스라 늘 카탈로그에 있다.
- * 케이스 파일을 다 읽지 못했으면(`전부읽음` 이 거짓) 읽은 케이스 몫만 바꾼다 — 비활성 처리를 건너뛰는 것과 같은 까닭이다(무엇이 정말 사라졌는지 모른다).
+ * 케이스 파일을 다 읽지 못했으면(`전부읽음` 이 거짓) 읽은 케이스 몫만 바꾼다 — 비활성 처리를 건너뛰는 것과 같은 이유다(무엇이 정말 사라졌는지 모른다).
  * 파일을 못 읽으면 던진다 — 부르는 쪽이 옛 지도를 둔 채 스캔 문제로 남긴다
  */
 export async function 화면지도채우기(

@@ -68,7 +68,7 @@ function 행검사(x: unknown, 자리: string): 조작행 | { error: 'BAD_ROUTE'
   // AI 는 「확인」 「진행 불가」만 올린다 — 「재확인 필요」는 실행이 단다
   if (e.status !== 'OK' && e.status !== 'BLOCKED') return 틀림(`${자리}.status`);
   const reason = 빈칸또는글(e.reason, 상한.글);
-  // 까닭은 진행 불가에만 — 확인 행에 까닭이 실리면 어느 쪽을 뜻했는지 모른다
+  // 이유는 진행 불가에만 — 확인 행에 이유가 실리면 어느 쪽을 뜻했는지 모른다
   if (reason === undefined || (e.status === 'BLOCKED') !== (reason !== null)) return 틀림(`${자리}.reason`);
   const buildNo = 빈칸또는글(e.buildNo, 상한.빌드);
   if (buildNo === undefined) return 틀림(`${자리}.buildNo`);
@@ -147,7 +147,7 @@ export async function 행넣기(손: 읽는손, 서비스: number, rows: 조작�
     [서비스, JSON.stringify(remove.map((r) => ({ kind: r.kind, from_key: r.fromKey, action: r.action })))],
   );
   // 빌드 번호를 안 실은 확인 행은 다시 해 본 것이 아니다 — 「어느 빌드에서 통과」를 지키고, 정식 실행이 단 「재확인 필요」도 풀지 않는다.
-  // 까닭은 지키지 않는다 — 진행 불가였던 행이 확인으로 오면 까닭이 남으면 안 된다. 빌드는 「통과한 빌드」라 진행 불가 행은 물려받지 않는다
+  // 이유는 지키지 않는다 — 진행 불가였던 행이 확인으로 오면 이유가 남으면 안 된다. 빌드는 「통과한 빌드」라 진행 불가 행은 물려받지 않는다
   await 손.query(
     `INSERT INTO game_route (service_id, kind, from_key, action, to_key, helper, duration_ms, warning, fields, status, reason, build_no)
      SELECT $1, x.kind, x.from_key, x.action, x.to_key, x.helper, x.duration_ms, x.warning, x.fields, x.status, x.reason, x.build_no
@@ -179,7 +179,7 @@ export interface 읽은행 {
 
 /**
  * 맵 글의 글 칸 하나 — 칸을 잇는 「 · 」 「 → 」나 따옴표가 들었거나 처음 · 끝이 「·」 「→」(이어 붙이면 「 · 」가 된다)면 JSON 글로 감싼다.
- * 경로 검색은 따옴표 안을 자르지 않는다(scripts/authoring-game-route.ts 자르기). 그 밖의 글은 지금 꼴 그대로다
+ * 경로 검색은 따옴표 안을 자르지 않는다(scripts/authoring-game-route.ts 자르기). 그 밖의 글은 지금 형태 그대로다
  */
 const 칸글 = (v: string): string => (/ · | → |"|^[·→]|[·→]$/.test(v) ? JSON.stringify(v) : v);
 
@@ -210,7 +210,7 @@ export async function 맵글(서비스: number): Promise<string> {
   return 맵글짓기(r.rows);
 }
 
-/** 읽은 행(출발 열쇠 · 동작 차례)을 맵 글로 — 경로 검색 명령(scripts/authoring-game-route.ts) 검사가 이 꼴을 그대로 읽어 본다 */
+/** 읽은 행(출발 열쇠 · 동작 차례)을 맵 글로 — 경로 검색 명령(scripts/authoring-game-route.ts) 검사가 이 형태를 그대로 읽어 본다 */
 export function 맵글짓기(행들: 읽은행[]): string {
   const 묶음 = (Object.keys(행종류) as 종류[]).flatMap((k) => {
     const 들 = 행들.filter((x) => x.kind === k);
@@ -222,7 +222,7 @@ export function 맵글짓기(행들: 읽은행[]): string {
 /** 맵 행을 읽거나 고치는 손 — 실행을 만들거나 항목을 닫는 트랜잭션 안이면 그 연결을 넘긴다(풀에서 둘째 연결을 기다리며 서로 막히지 않게) */
 export type 읽는손 = { query: Awaited<ReturnType<typeof db>>['query'] };
 
-// 행의 함수 칸 · 도우미 칸은 「던전화면.공격()」처럼 괄호를 달아 적기도 한다 — 괄호 앞까지만 견준다. 실행 기록의 이름은 괄호가 없다
+// 행의 함수 칸 · 도우미 칸은 「던전화면.공격()」처럼 괄호를 달아 적기도 한다 — 괄호 앞까지만 비교한다. 실행 기록의 이름은 괄호가 없다
 const 함수가맞는행 = `(btrim(split_part(fields->>'fn', '(', 1)) = ANY($2::text[]) OR btrim(split_part(helper, '(', 1)) = ANY($2::text[]))`;
 
 /**
@@ -255,7 +255,7 @@ const 실을주소 = (v: string): boolean => v.length <= 팝업상한.글 && ![.
 
 /**
  * 실행 요청에 싣는 돌발 팝업 — 「확인」 POPUP 행만. 창 열쇠(game:<장면>/<창 경로>)는 장면 머리를 떼 게임 드라이버가 찾는 주소로 바꾸고, 동작 칸은 닫을 때 누르는 주소다.
- * 장면을 떼는 까닭 — 공지 · 초대 창은 장면을 가리지 않고 뜬다. 열쇠가 game: 꼴이 아니면(사람이 주소로 적은 행) 그대로 싣는다 (도메인/게임 §3.10 결정 31)
+ * 장면을 떼는 이유 — 공지 · 초대 창은 장면을 가리지 않고 뜬다. 열쇠가 game: 형태가 아니면(사람이 주소로 적은 행) 그대로 싣는다 (도메인/게임 §3.10 결정 31)
  */
 export async function 돌발팝업들(서비스: number, 손?: 읽는손): Promise<GamePopup[]> {
   const r = await (손 ?? (await db())).query<{ from_key: string; action: string }>(
@@ -267,7 +267,7 @@ export async function 돌발팝업들(서비스: number, 손?: 읽는손): Promi
     .map((x) => ({ window: /^game:[^/]*(\/.+)$/.exec(x.from_key)?.[1] ?? x.from_key, close: x.action }))
     .filter((p) => 실을주소(p.window) && 실을주소(p.close));
   if (들.length < r.rows.length || 들.length > 팝업상한.줄) {
-    // 빠진 창은 자동으로 안 닫혀 그 창이 뜬 항목이 실패한다 — 까닭을 남긴다
+    // 빠진 창은 자동으로 안 닫혀 그 창이 뜬 항목이 실패한다 — 이유를 남긴다
     console.warn(`[admin] 돌발 팝업 행 ${String(r.rows.length)}개 중 ${String(Math.min(들.length, 팝업상한.줄))}개만 싣는다 — 제어 문자 · 200자 넘는 행과 ${String(팝업상한.줄)}개 뒤는 뺀다 (service ${String(서비스)})`);
   }
   return 들.slice(0, 팝업상한.줄);

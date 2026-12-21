@@ -93,7 +93,7 @@ export async function 오류상세(e: 오류행, runId: number | null) {
       [serviceId, e.env, 이번.day, errorId],
     ),
     pool.query(등록기다림SQL, [errorId]),
-    // 마지막 등록이 포기됐으면 까닭을 보인다 — 다시 누를 수 있다 (BTS §3.12 「버그 바퀴」)
+    // 마지막 등록이 포기됐으면 이유를 보인다 — 다시 누를 수 있다 (BTS §3.12 「버그 바퀴」)
     pool.query<{ state: string; last_error: string | null }>(
       `SELECT state, last_error FROM bts_outbox WHERE kind = 'STAB_CREATE' AND (payload->>'stabErrorId')::bigint = $1 ORDER BY id DESC LIMIT 1`,
       [errorId],

@@ -1,4 +1,4 @@
-// 「PRD 관리」 · 「API 문서」가 같이 쓰는 낱말 훅 — 「N일째」 나이와 바뀜 · 새 항목 · 지움 종류 글자
+// 「PRD 관리」 · 「API 문서」가 같이 쓰는 단어 훅 — 「N일째」 나이와 바뀜 · 새 항목 · 지움 종류 글자
 
 import { use말 } from './i18n.js';
 import type { 반영종류 } from './prdView.js';

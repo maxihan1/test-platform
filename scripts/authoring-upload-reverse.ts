@@ -19,7 +19,7 @@ export const 화면만다덮음 = (자료: string, 게임: boolean): number | nu
 /** 게임 화면만 — 자식이 표준 기획서 결과를 안 썼고 정말 쓸 것이 없나 */
 export const 게임쓸것없나 = (자료: string): boolean => !existsSync(join(자료, 'out', 'prd.json')) && 화면만다덮음(자료, true) !== null;
 
-/** 저장본과 달라진 화면의 같은 틀 — PR 머리 「바뀐 화면」 줄의 재료. 웹 · 앱은 크롤 목록, 게임은 견주기 명령의 표시로 본다. 훑은 목록이 없으면 null (작성 §3.6 「앱 · 게임 역방향」 11) */
+/** 저장본과 달라진 화면의 같은 틀 — PR 머리 「바뀐 화면」 줄의 재료. 웹 · 앱은 크롤 목록, 게임은 비교 명령의 표시로 본다. 훑은 목록이 없으면 null (작성 §3.6 「앱 · 게임 역방향」 11) */
 export function 바뀐틀읽기(자료: string, 게임: boolean): Set<string> | null {
   if (게임) return 게임바뀐창(자료);
   const 글 = 크롤목록(자료);

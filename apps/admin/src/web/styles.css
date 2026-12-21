@@ -297,9 +297,9 @@ body {
      표준 속성을 쓴다 — font-feature-settings 는 글꼴이 그 기능을 들고 있을 때만 먹어서
      폴백으로 떨어지면 조용히 무효가 된다 */
   font-variant-numeric: tabular-nums;
-  /* 한국어는 낱말 사이에 띄어쓰기가 있는데 브라우저 기본값은 CJK 를 글자 단위로 자른다 —
+  /* 한국어는 단어 사이에 띄어쓰기가 있는데 브라우저 기본값은 CJK 를 글자 단위로 자른다 —
      좁은 화면에서 「실행자 관 / 리자테스트」, 「끝 / 남」처럼 갈렸다 (2026-09-19 실측).
-     keep-all 로 낱말을 지키되, 칸보다 긴 것(주소·긴 아이디)은 anywhere 가 받아 준다 */
+     keep-all 로 단어를 지키되, 칸보다 긴 것(주소·긴 아이디)은 anywhere 가 받아 준다 */
   word-break: keep-all;
   overflow-wrap: anywhere;
   /* 2026-09-21 에 28px 방안지 격자를 걷어냈다. 완성된 제품이 아니라 아직 안 그린 와이어프레임으로
@@ -334,7 +334,7 @@ a {
 /* 사이드바 + 본문 두 칸.
 
    **여기 「본문 칸 폭은 명세가 정해 둔 것이라 못 바꾼다」는 취지의 주석이 있었는데
-   사실이 아니었다** (2026-09-22). 폭 상수를 낱말로 훑어 보니 `docs/spec/**` · `docs/SPEC.md` ·
+   사실이 아니었다** (2026-09-22). 폭 상수를 단어로 훑어 보니 `docs/spec/**` · `docs/SPEC.md` ·
    `docs/DESIGN.md` 어디에도 없다. 인용이 헛돌고 있었고, 그것을 계약으로 읽은 세션이 폭을 못 건드렸다.
    **숫자를 여기 다시 적지 않는다** — `styles.test.ts` 가 그 숫자가 돌아오는 것을 막는다.
 
@@ -1039,7 +1039,7 @@ input[type='file']::file-selector-button {
 
 /* 마지막 칸이 고정 폭이 되면서(`--list-cols`) **이 안이 넘칠 수 있게 됐다** (2026-09-22).
    넘치면 flex 가 버튼을 줄이는데, `body` 의 `overflow-wrap: anywhere` 때문에
-   **낱말 안에서도 끊긴다** — 브라우저 실측에서 `Details` 가 35 × 134px 로, 한 글자씩
+   **단어 안에서도 끊긴다** — 브라우저 실측에서 `Details` 가 35 × 134px 로, 한 글자씩
    세로로 흘렀다. `.device-none` 에서 이미 한 번 겪은 그 사고다 (2026-09-21 LEARNINGS).
 
    버튼은 안 줄인다(`flex: none`)고 한 줄로 못 박고(`white-space: nowrap`),
@@ -1116,7 +1116,7 @@ input[type='file']::file-selector-button {
 .device {
   text-align: center;
   /* 고정 폭이다 — 판정 유무·흐름에 따라 폭이 달라 상세 버튼 자리가 줄마다 틀어졌다 (2026-09-30).
-     「실행 기록 없음」은 `.device-none` 이 낱말 단위로 줄을 바꿔 이 폭 안에 넣는다 */
+     「실행 기록 없음」은 `.device-none` 이 단어 단위로 줄을 바꿔 이 폭 안에 넣는다 */
   flex: none;
   width: 92px;
 }
@@ -1153,7 +1153,7 @@ input[type='file']::file-selector-button {
   font-size: 11.5px;
   line-height: 1.3;
   padding: 3px 0;
-  /* 폭을 밀지 않고 낱말 사이에서만 줄을 바꾼다. 한 글자씩 흘러내리던 것(2026-09-22)은
+  /* 폭을 밀지 않고 단어 사이에서만 줄을 바꾼다. 한 글자씩 흘러내리던 것(2026-09-22)은
      body 의 overflow-wrap: anywhere 때문이라 그것도 되돌린다 */
   overflow-wrap: normal;
   word-break: keep-all;
@@ -1222,8 +1222,8 @@ input[type='file']::file-selector-button {
   background: var(--ink-faint);
 }
 
-/* 직전 실행과 견준 변화 낱말 (새로깨짐·고쳐짐…). 판정 배지와 같은 굵기로 읽혀야 줄에서 눈에 든다.
-   색은 인라인으로 **이번 판정**이 정한다 — 낱말과 색이 서로 다른 것을 말하는 자리다 (DESIGN.md 원칙 1) */
+/* 직전 실행과 비교한 변화 단어 (새로깨짐·고쳐짐…). 판정 배지와 같은 굵기로 읽혀야 줄에서 눈에 든다.
+   색은 인라인으로 **이번 판정**이 정한다 — 단어와 색이 서로 다른 것을 말하는 자리다 (DESIGN.md 원칙 1) */
 .pre .change {
   font-weight: 600;
 }
@@ -3981,7 +3981,7 @@ dl.detail dd small { display: block; margin-top: 2px; color: var(--ink-faint); f
   flex-wrap: wrap;
   gap: 8px;
 }
-/* 목록 줄의 실행 불가 · 확인 필요 까닭 */
+/* 목록 줄의 실행 불가 · 확인 필요 이유 */
 .scn-why {
   display: block;
   color: var(--fail-text);
@@ -5378,7 +5378,7 @@ details.raw {
   color: var(--fail-text);
 }
 
-/* 해결은 통과 글자 색 — 요약 띠 · 대시보드 견준 칩과 같은 뜻 (DESIGN.md 실행 결과 「변화 글자의 색」) */
+/* 해결은 통과 글자 색 — 요약 띠 · 대시보드 비교한 칩과 같은 뜻 (DESIGN.md 실행 결과 「변화 글자의 색」) */
 .fc-tag.fc-fixed {
   color: var(--pass-text);
 }

@@ -28,7 +28,7 @@ export function 남은시간계산(미완예상: readonly (number | null)[], 끝
 
 /**
  * 이 실행이 쓸 수 있는 칸 수 — 동시 수와 안 끝난 케이스 수 중 작은 쪽을 지금 도는 실행들이 나눠 쓴다. 1 아래로는 안 내린다.
- * 케이스 수를 넘기는 까닭 — 같은 케이스 항목(회차 · PC · 모바일)은 하나씩 돌아 칸 하나만 쓴다(dispatcher · PRD-F9-36)
+ * 케이스 수를 넘기는 이유 — 같은 케이스 항목(회차 · PC · 모바일)은 하나씩 돌아 칸 하나만 쓴다(dispatcher · PRD-F9-36)
  * ponytail: 대기줄 순서와 안드로이드 따로 줄(전역 상한 밖)은 안 본다. 칸을 균등하게 나눈다고 어림할 뿐이다
  */
 export function 칸수(동시: number, 미완케이스수: number, 도는실행수: number): number {
@@ -91,7 +91,7 @@ async function 지난기록읽기(runId: number): Promise<Map<string, number>> {
 export async function 실행남은시간(runId: number, 지금?: Date): Promise<number | null> {
   const { pool } = await import('../db/index.js');
   const [미완, 집계, 도는실행] = await Promise.all([
-    // 줄 — 하나씩 도는 묶음. 옛 꼴은 같은 케이스의 항목들이고 프로시저는 그 프로시저의 케이스 줄 전부다(실행 단위 하나가 차례로 돈다)
+    // 줄 — 하나씩 도는 묶음. 옛 형태는 같은 케이스의 항목들이고 프로시저는 그 프로시저의 케이스 줄 전부다(실행 단위 하나가 차례로 돈다)
     pool.query<{ tc_id: string; platform: string; 줄: string }>(
       `SELECT i.tc_id, i.platform, COALESCE(e.proc_id, i.tc_id) AS "줄"
          FROM run_item i LEFT JOIN run_exec e ON e.exec_id = i.exec_id WHERE i.run_id = $1 AND i.finished_at IS NULL`,

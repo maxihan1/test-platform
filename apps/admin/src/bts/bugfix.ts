@@ -33,7 +33,7 @@ export async function 연결읽기(projectId: number): Promise<연결줄 | null>
 
 export const 자리로 = (l: 연결줄): BTS자리 => ({ baseUrl: l.base_url, 봇: l.bot_username ?? '' });
 
-/** BTS 로 나가는 글은 본문 상한(바이트) 안으로 자른다 — 넘으면 BTS 가 400 으로 거절해 보낼 줄이 그만둔다. 자르는 꼴은 failBody.ts 이슈본문과 같다 */
+/** BTS 로 나가는 글은 본문 상한(바이트) 안으로 자른다 — 넘으면 BTS 가 400 으로 거절해 보낼 줄이 그만둔다. 자르는 형태는 failBody.ts 이슈본문과 같다 */
 export function 글자르기(글: string): string {
   if (Buffer.byteLength(글) <= 본문상한) return 글;
   return Buffer.from(글, 'utf8').subarray(0, 본문상한 - 3).toString('utf8').replace(/\uFFFD$/, '') + '…';
@@ -139,7 +139,7 @@ export async function 수정집기칸읽기(서비스: number, params: Record<st
   return { ...수정집기칸(params), projectId: Number(r.rows[0]!.project_id) };
 }
 
-/** PR 주소가 그 일의 대상 저장소 것인가 — 테스트 저장소 견주기(병합주소인가) 대신 이것을 본다 */
+/** PR 주소가 그 일의 대상 저장소 것인가 — 테스트 저장소 비교(병합주소인가) 대신 이것을 본다 */
 export function 수정PR주소인가(prUrl: unknown, params: Record<string, unknown>): boolean {
   const 저장소 = 수정집기칸(params).repo?.url.replace(/\/+$/, '').replace(/\.git$/, '');
   if (typeof prUrl !== 'string' || 저장소 === undefined || !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(저장소)) return false;

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// E2E 시나리오 목록의 실행 불가 · 확인 필요 까닭과 수정 단추 검사 (도메인/시나리오 §8.11 「목록」)
+// E2E 시나리오 목록의 실행 불가 · 확인 필요 이유와 수정 단추 검사 (도메인/시나리오 §8.11 「목록」)
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';

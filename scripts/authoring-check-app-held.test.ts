@@ -1,4 +1,4 @@
-// 앱 보류 · 진행 불가 확인(장치 ②) — 케이스 시작 뒤 해 본 기록 · 환경 까닭 · 진행 불가 기록 셋
+// 앱 보류 · 진행 불가 확인(장치 ②) — 케이스 시작 뒤 해 본 기록 · 환경 이유 · 진행 불가 기록 셋
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

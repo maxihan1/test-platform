@@ -16,7 +16,7 @@ export interface 맵훑기 { 곳: string; 칸크기: number; 열림: Array<[numb
 /** 곳 열쇠를 파일 이름으로 — 바꾼 글자가 겹쳐도(stage:1 · stage 1) 다른 파일이 되게 열쇠 해시를 붙인다 */
 export const 훑기파일 = (자료: string, 곳: string): string => join(자료, 'game-nav', `${곳.replace(/[^\p{L}\p{N}_-]+/gu, '_')}-${createHash('sha256').update(곳).digest('hex').slice(0, 8)}.json`);
 
-/** 자료 폴더의 그 곳 맵 훑기 — 없거나 꼴이 틀리면 null */
+/** 자료 폴더의 그 곳 맵 훑기 — 없거나 형태가 틀리면 null */
 export function 훑기읽기(자료: string, 곳: string): 맵훑기 | null {
   try {
     const v = JSON.parse(readFileSync(훑기파일(자료, 곳), 'utf8')) as 맵훑기;
@@ -35,7 +35,7 @@ export function 훑기읽기(자료: string, 곳: string): 맵훑기 | null {
 export interface 심기지도 { 곳: string; 칸크기: number; 간격: number; 미리보기: string; 판정: string; 칸들: Array<[number, number, boolean]>; 끊김: boolean; 때: string; 선택자?: string; 앞거리?: number }
 export const 심기지도파일 = (자료: string, 곳: string): string => 훑기파일(자료, 곳).replace(/\.json$/, '-심기지도.json');
 
-/** 그 곳의 심기 지도 — 없거나 꼴이 틀리면 null */
+/** 그 곳의 심기 지도 — 없거나 형태가 틀리면 null */
 export function 심기지도읽기(자료: string, 곳: string): 심기지도 | null {
   try {
     const v = JSON.parse(readFileSync(심기지도파일(자료, 곳), 'utf8')) as 심기지도;
@@ -93,7 +93,7 @@ export const 심기파일 = (자료: string, 곳: string): string => 훑기파�
 /** 자리후보와 답을 잇는 열쇠 — 계산 입력의 자리를 그대로 물으니 소수 둘째 자리까지 같으면 같은 자리다 */
 export const 자리열쇠 = (p: 점): string => `${Math.round(p[0] * 100) / 100},${Math.round(p[1] * 100) / 100}`;
 
-/** 그 곳에서 게임에 물은 심기 답들 — 없거나 꼴이 틀리면 빈 목록 */
+/** 그 곳에서 게임에 물은 심기 답들 — 없거나 형태가 틀리면 빈 목록 */
 export function 심기답들(자료: string, 곳: string): 심기답[] {
   try {
     const v = JSON.parse(readFileSync(심기파일(자료, 곳), 'utf8')) as { 곳?: unknown; 답?: unknown };

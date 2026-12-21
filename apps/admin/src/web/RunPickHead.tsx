@@ -22,7 +22,7 @@ export function 머리줄({
   디바이스: ReturnType<typeof use디바이스고르기>;
   service: ServiceRow | null;
   env: string;
-  /** 대상 서버를 안 고르고 눌렀을 때의 까닭 */
+  /** 대상 서버를 안 고르고 눌렀을 때의 이유 */
   서버사유: string | null;
   on서버: (env: string) => void;
   mobileOn: 모바일위치;

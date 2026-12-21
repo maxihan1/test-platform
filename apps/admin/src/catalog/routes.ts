@@ -51,7 +51,7 @@ export function 스모크읽기(값: string | undefined): boolean | undefined {
 
 const 모르는기법 = (값: string | undefined) => ({ error: 'BAD_TECHNIQUE', detail: `설계 기법 목록에 없는 값입니다 — ${String(값)}` });
 
-// 기법과 같은 까닭으로 모르는 값은 null — 예전에는 조용히 빼서 `?platform=android` 가 웹 케이스까지 냈다 (카탈로그 §7 · APP-F1-04)
+// 기법과 같은 이유로 모르는 값은 null — 예전에는 조용히 빼서 `?platform=android` 가 웹 케이스까지 냈다 (카탈로그 §7 · APP-F1-04)
 // windows 는 윈도우 값 다섯 중 하나라도 선언한 케이스를 낸다 — 패드 값은 따로 받지 않는다 (도메인/게임 §3.10 「윈도우 PC」)
 const 디바이스들: readonly Platform[] = ['desktop', 'mobile', 'android', 'windows'];
 export function 디바이스읽기(값: string | undefined): Platform | undefined | null {
@@ -91,7 +91,7 @@ export default async function catalogRoutes(app: FastifyInstance): Promise<void>
       const platform = 디바이스읽기(req.query.platform);
       if (platform === null) return reply.code(400).send(모르는디바이스(req.query.platform));
 
-      // 판정은 (실행, read) 몫이다 — 없으면 last 를 무시하고 셈도 안 낸다. 엑셀이 그 칸을 비우는 것과 같은 까닭 (카탈로그 §7)
+      // 판정은 (실행, read) 몫이다 — 없으면 last 를 무시하고 셈도 안 낸다. 엑셀이 그 칸을 비우는 것과 같은 이유 (카탈로그 §7)
       const 결과본다 = 칸되는서비스(req.user?.services ?? [], 'runs', 'read').includes(service);
       return listCases({
         ...맥락,
@@ -102,7 +102,7 @@ export default async function catalogRoutes(app: FastifyInstance): Promise<void>
         kind: 종류읽기(req.query.kind),
         technique,
         smoke: 스모크읽기(req.query.smoke),
-        // 스모크와 같은 꼴 — 1 · 0 만 받고 모르는 값은 버린다 (카탈로그 §7 `?mission=`)
+        // 스모크와 같은 형태 — 1 · 0 만 받고 모르는 값은 버린다 (카탈로그 §7 `?mission=`)
         mission: 스모크읽기(req.query.mission),
         마지막: 결과본다 ? { 판정: 판정으로(await 기기별결과(service)), last } : undefined,
         // 스모크와 같이 1 만 켠다 — 모르는 값은 조용히 버린다 (도메인/BTS §7 `?autoFix=1`)
@@ -169,7 +169,7 @@ export default async function catalogRoutes(app: FastifyInstance): Promise<void>
     const found = await findCase(req.params.tcId);
     if (found === null) return reply.code(404).send({ error: 'CASE_NOT_FOUND', detail: req.params.tcId });
     // 서랍 「자동 수정 기록」은 ?autoFix=1 로 부를 때만 — 실행 창 · 시나리오가 케이스마다 부르는데 쓰지 않는다.
-    // 디바이스마다 결과가 실려 (실행, read) 가 없으면 null 이다 — 목록이 판정을 안 내는 것과 같은 까닭 (도메인/BTS §7)
+    // 디바이스마다 결과가 실려 (실행, read) 가 없으면 null 이다 — 목록이 판정을 안 내는 것과 같은 이유 (도메인/BTS §7)
     if (스모크읽기(req.query.autoFix) !== true) return found;
     const 결과본다 = 칸되는서비스(req.user?.services ?? [], 'runs', 'read').includes(케이스의서비스(found.tcId) ?? '');
     return { ...found, autoFix: 결과본다 ? await 자동수정상세읽기(found.tcId) : null };

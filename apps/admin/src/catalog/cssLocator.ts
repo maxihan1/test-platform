@@ -9,7 +9,7 @@ import type { Violation } from './rules.js';
 export const K17_WHY = '화면 구조가 조금만 바뀌어도 깨진다. 역할 · 라벨 · test id 로 찾는다';
 
 // testid(`[data-testid=…]`)는 locator 1순위라 뺀다
-// ponytail: `locator('div.x')` 처럼 태그 이름으로 시작하는 CSS 는 못 센다. 그 꼴이 쌓이면 시작 글자 목록을 넓힌다
+// ponytail: `locator('div.x')` 처럼 태그 이름으로 시작하는 CSS 는 못 센다. 그 형태가 쌓이면 시작 글자 목록을 넓힌다
 const CSS찾기 = /locator\(\s*['"`](?:[.#]|\[(?!data-testid)|\/\/|xpath=|css=)/g;
 
 /** 글에 든 CSS · XPath locator 수 — 품질 숫자가 쓴다. 정규식을 내보내지 않는 것은 `g` 의 lastIndex 가 부르는 쪽에 남지 않게 하려고 */
@@ -39,7 +39,7 @@ export function k17(file: string, sf: ts.SourceFile, 기존: Readonly<Record<str
 }
 
 // K17 을 켠 2026-11-18 main 에 이미 있던 개수(AUT-F4-08). 화면을 다시 읽어야 고칠 수 있어 그때까지 봐 준다 — 늘면 막고, 고쳐서 줄면 여기 숫자도 줄인다.
-// 열쇠는 tests 폴더 기준 경로다(`check:tests` 가 넘기는 꼴)
+// 열쇠는 tests 폴더 기준 경로다(`check:tests` 가 넘기는 형태)
 const 기존개수: Readonly<Record<string, number>> = {
   'aro/pages/dashboard.page.ts': 3,
   'aro/pages/grants.page.ts': 8,

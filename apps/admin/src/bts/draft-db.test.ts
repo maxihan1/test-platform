@@ -159,7 +159,7 @@ describe.skipIf(연결 === undefined)('PRD 초안 한 바퀴', () => {
     expect(틀림.json()).toEqual({ error: 'BAD_DRAFT', detail: 'rows.0.reqId' });
     expect((await 초안보내기(id, { rows: [] })).json()).toEqual({ error: 'BAD_DRAFT', detail: 'prdVersion' });
     expect((await 초안보내기(id, { prdVersion: 9, rows: [] })).json()).toEqual({ error: 'BAD_DRAFT', detail: 'prdVersion' });
-    // 자식이 도는 사이 사람이 그 요구를 지운 새 버전을 저장해도 자식이 본 판(1)으로 견준다
+    // 자식이 도는 사이 사람이 그 요구를 지운 새 버전을 저장해도 자식이 본 판(1)으로 비교한다
     await q(`INSERT INTO prd_version (service_id, version, items, last_no, source, saved_by, saved_by_name) VALUES ($1, 2, '[]', 1, 'PERSON', 'xpt', 'xpt')`, [앱.XPT]);
     const 초안 = { rows: [{ op: 'EDIT', reqId: 'XPT-FN-001', text: '최소 주문 금액은 2만 원이다', basis: 'XPQ-1 본문', issueKeys: ['XPQ-1'], sure: true }] };
     const 받음 = await 초안보내기(id, { ...초안, prdVersion: 1 });

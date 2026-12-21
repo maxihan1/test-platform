@@ -57,7 +57,7 @@ export function 자리묶기(들: readonly 자리[]): { 자리: 자리; 수: num
   return 묶음.sort((a, b) => b.수 - a.수);
 }
 
-/** 값은 부를 때마다 새것으로 온다 — 글로 견준다 */
+/** 값은 부를 때마다 새것으로 온다 — 글로 비교한다 */
 const 글 = (v: unknown): string => (typeof v === 'object' ? JSON.stringify(v) : String(v));
 const 자리글 = (들: readonly 자리[]): string => {
   const 묶음 = 자리묶기(들);

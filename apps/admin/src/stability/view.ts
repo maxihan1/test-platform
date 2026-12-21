@@ -188,7 +188,7 @@ export async function 안정화보기(앱: 애플리케이션행, runId: number 
       residual: r.residual,
       newErrors: r.new_errors,
       buildNo: r.build_no,
-      // 빌드 번호가 없는 실행은 표시하지 않는다. 창의 첫 점은 견줄 앞 점이 없다
+      // 빌드 번호가 없는 실행은 표시하지 않는다. 창의 첫 점은 비교할 앞 점이 없다
       buildChanged: i > 0 && r.build_no !== null && r.build_no !== 줄[i - 1]!.build_no,
     })),
     errors: 목록.rows.map((r) => ({

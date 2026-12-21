@@ -46,7 +46,7 @@ async function 반영세우기(손: PoolClient, 서비스: number, runId: number
 export async function 결정진행(서비스: number, 누구: 부른이, 사람: 저장하는사람, body: unknown): Promise<진행결과> {
   const 본문 = 본문읽기(body);
   if (본문 === null) return { code: 400, body: { error: 'INVALID_REQUEST' } };
-  // BTS 를 이은 프로젝트는 판정을 BTS 에서만 한다 — 실패를 고르는 진행은 목록에 없다고 낡음으로 돌리지 않고 까닭을 밝힌다(도메인/BTS §7)
+  // BTS 를 이은 프로젝트는 판정을 BTS 에서만 한다 — 실패를 고르는 진행은 목록에 없다고 낡음으로 돌리지 않고 이유를 밝힌다(도메인/BTS §7)
   if (본문.picks.some((p) => p.key.startsWith('fail:')) && (await BTS이은서비스인가(서비스))) return { code: 400, body: { error: 'BAD_DECISION' } };
   const 준 = await 준비하기(서비스, 누구, 본문);
   if ('code' in 준) return 준;

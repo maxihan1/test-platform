@@ -15,7 +15,7 @@ import { Failed, Loading, message, useAsync, when, 기다림글자 } from './ui.
 type 기간꼴 = 'week' | 'month' | 'custom';
 
 const 시간대 = (): string => 서울;
-/** 한국 시간의 오늘 — sv-SE 꼴이 곧 YYYY-MM-DD 다 */
+/** 한국 시간의 오늘 — sv-SE 형태가 곧 YYYY-MM-DD 다 */
 const 오늘 = (): string => new Intl.DateTimeFormat('sv-SE', { timeZone: 시간대() }).format(new Date());
 
 function 만들기창({ projectId, on닫기 }: { projectId: number; on닫기: () => void }) {

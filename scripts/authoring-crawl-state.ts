@@ -41,7 +41,7 @@ export async function 한상태(브라우저: Browser, 상태: 상태, a: 인자
   const 부모수 = new Map<string, number>();
   const 누를것: 누를일[] = [];
   const 넣은키 = new Set<string>();
-  // 탈퇴 낱말로 들어선 화면 — 그 안에서는 아무것도 누르지 않는다
+  // 탈퇴 단어로 들어선 화면 — 그 안에서는 아무것도 누르지 않는다
   const 탈퇴틀 = new Set<string>();
   const 다시본 = new Set<string>();
   const 탐침기억 = 새기억();
@@ -118,7 +118,7 @@ export async function 한상태(브라우저: Browser, 상태: 상태, a: 인자
         continue;
       }
       const 까닭 = 걸러진까닭(l.href, l.text, 본.최종);
-      // 위험 글자 · 동작 낱말 링크는 이동하지 않고 아래 누르기로 누른다 — 확인 창 처리기를 거치게
+      // 위험 글자 · 동작 단어 링크는 이동하지 않고 아래 누르기로 누른다 — 확인 창 처리기를 거치게
       if (까닭 === '내려받기') 판.걸러짐.set(new URL(l.href, 본.최종).toString(), { 글자: l.text, 까닭 });
     }
     const 상황 = { 상태, 탈퇴흐름, 다시로그인: 로그인남음() };
@@ -137,7 +137,7 @@ export async function 한상태(브라우저: Browser, 상태: 상태, a: 인자
 
   // 지금 쪽이 그 화면 그대로인가 — 주소가 안 바뀐 누르기(탭 · 슬라이드 · 펼치기) 뒤에는 다시 열지 않는다. 못 누르면 그때 다시 연다
   let 그대로 = false;
-  // 일.주소 는 리다이렉트 뒤 주소다 — 견줄 때는 그 틀을 본다(일.틀 은 요청 주소의 틀이라 `/` → `/main` 이면 어긋난다)
+  // 일.주소 는 리다이렉트 뒤 주소다 — 비교할 때는 그 틀을 본다(일.틀 은 요청 주소의 틀이라 `/` → `/main` 이면 어긋난다)
   const 다시열기 = async (일: 누를일): Promise<'열림' | '안됨' | '그만'> => {
     const 열림 = await 열기(쪽, 일.주소);
     await 쉬기(간격);

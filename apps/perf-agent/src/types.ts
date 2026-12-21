@@ -1,4 +1,4 @@
-// 부하 발생 에이전트 ↔ QA Hub 통로의 요청 · 응답 꼴 (도메인/성능 §5.4)
+// 부하 발생 에이전트 ↔ QA Hub 통로의 요청 · 응답 형태 (도메인/성능 §5.4)
 
 export type AgentMode = 'LOAD' | 'MONITOR';
 

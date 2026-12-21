@@ -88,7 +88,7 @@ export function when(iso: string | null, 언어: 언어): string {
   }).format(new Date(iso));
 }
 
-/** 「11월 11일」 꼴 — 연도 · 시각 없이 날만 (도메인/BTS §8.15 「자동 수정 표시」) */
+/** 「11월 11일」 형태 — 연도 · 시각 없이 날만 (도메인/BTS §8.15 「자동 수정 표시」) */
 export function 월일(iso: string, 언어: 언어): string {
   return new Intl.DateTimeFormat(언어 === 'en' ? 'en-US' : 'ko-KR', { month: 'long', day: 'numeric', timeZone: 서울 }).format(new Date(iso));
 }

@@ -162,7 +162,7 @@ function Screen({
         <AuthoringDetail key={current.id} service={prefix} id={current.id} 할수={할수} 서비스번호={service?.id} 배정번호들={user.services.map((s) => s.id)} on서비스번호={on서비스번호} 앱종류={service?.kind} 한종류={service?.procedureMode === true} />
       );
     case 'runs':
-      // E2E 는 시나리오 실행만 모으는 별도 화면이다 — 줄 모양과 거르개가 UI · 기능 목록과 다르다
+      // E2E 는 시나리오 실행만 모으는 별도 화면이다 — 줄 모양과 필터가 UI · 기능 목록과 다르다
       if (current.kind === 'E2E') return <ScenarioRunList key="E2E" service={prefix} />;
       return <RunList key={current.kind} kind={current.kind} service={prefix} envs={service?.envs ?? []} />;
     case 'compatSets':
@@ -185,7 +185,7 @@ function Screen({
       if (service?.kind === 'API') return <div className="empty">{t('API 애플리케이션에는 호환성 점검이 없습니다')}</div>;
       return service === null ? <div className="empty">{t('애플리케이션을 먼저 선택해 주세요')}</div> : <CompatRunList key={prefix} service={service.prefix} />;
     case 'compatRun':
-      // 번호마다 새로 그린다 — 앞 실행의 펼친 묶음 · 거르개가 남지 않게
+      // 번호마다 새로 그린다 — 앞 실행의 펼친 묶음 · 필터가 남지 않게
       return <CompatResult key={current.runId} runId={current.runId} service={prefix} 쓰나={할수('실행')} />;
     case 'scenarios':
       // 서비스를 바꾸면 새로 그린다 — 고른 대상 서버와 앞 서비스의 실행 안내가 남으면 다른 서비스에 쏜다
@@ -224,7 +224,7 @@ function Screen({
         <Sched key={`${service.projectId}:${current.on ?? ''}`} service={service} 앱들={user.services.filter((s) => s.projectId === service.projectId)} 쓰나={할수('실행')} 처음날={current.on} />
       );
     case 'qaReports':
-      // 애플리케이션마다 새로 그린다 — 앞 애플리케이션의 대상 서버 거르개 · 쪽이 남지 않게 (도메인/리포팅 §8.21)
+      // 애플리케이션마다 새로 그린다 — 앞 애플리케이션의 대상 서버 필터 · 쪽이 남지 않게 (도메인/리포팅 §8.21)
       return service === null ? <div className="empty">{t('애플리케이션을 먼저 선택해 주세요')}</div> : <QaReports key={`${prefix}:${current.tab}`} service={service} tab={current.tab} 쓰나={할수('실행')} />;
     case 'qaReport':
       // 리포트는 제 애플리케이션을 안다 — 사이드바 애플리케이션과 달라도 연다. 권한은 서버가 리포트의 애플리케이션으로 본다

@@ -303,7 +303,7 @@ describe('줄프롬프트 — 자식에게 못박는 경계', () => {
     expect(넘긴것).toContain('qa — https://demo.playwright.dev/todomvc');
   });
 
-  // 검토 지적 — 낱말만 찾으면 지시가 **반대로 뒤집혀도 초록**이다. 지시문 모양까지 단언한다
+  // 검토 지적 — 단어만 찾으면 지시가 **반대로 뒤집혀도 초록**이다. 지시문 모양까지 단언한다
   it('AskUserQuestion 을 부르지 말라고 한다 — 물어볼 사람이 없다', () => {
     expect(글()).toMatch(/AskUserQuestion 을 부르지 마라/);
   });

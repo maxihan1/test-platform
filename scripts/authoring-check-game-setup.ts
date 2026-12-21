@@ -71,7 +71,7 @@ export function 배운준비함수(자료: string): { 배운: string[]; 못읽�
 const 줄 = (sf: ts.SourceFile, n: ts.Node): number => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
 
 /**
- * 파일들의 setupCall 가운데 불러 본 주소 · 함수가 아닌 것. 인자는 단계마다 다를 수 있어 안 견준다. 주소에 `|` 가 들 수 있어 기록 글을 가르지 않고 앞부분으로 맞춘다.
+ * 파일들의 setupCall 가운데 불러 본 주소 · 함수가 아닌 것. 인자는 단계마다 다를 수 있어 안 비교한다. 주소에 `|` 가 들 수 있어 기록 글을 가르지 않고 앞부분으로 맞춘다.
  * `x.setupCall('주소', '함수')` 로 부르지 않은 것(꺼내 담기 · 대괄호 · 함수째 넘기기)은 무엇을 부르는지 못 봐서 걸린다
  */
 export function 준비함수틀림(파일들: readonly { 경로: string; 글: string }[], 배운: readonly string[]): string[] {

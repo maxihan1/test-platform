@@ -1,4 +1,4 @@
-// 기기 성능의 테스트 프로시저 — 고른 케이스를 도는 단위(옛 꼴 케이스 하나 · 프로시저 하나)로 펼치고, 답을 구간 · 실행 로그 재료로 푼다 (도메인/성능 §3.9 「기기 성능」 「프로시저 안 케이스를 고르면 그 프로시저가 통째로 돈다」)
+// 기기 성능의 테스트 프로시저 — 고른 케이스를 도는 단위(옛 형태 케이스 하나 · 프로시저 하나)로 펼치고, 답을 구간 · 실행 로그 재료로 푼다 (도메인/성능 §3.9 「기기 성능」 「프로시저 안 케이스를 고르면 그 프로시저가 통째로 돈다」)
 // deviceRun.ts 가 300줄에 닿아 뗐다
 
 import type { ExecuteResponse, ProcId } from '@platform/kit';
@@ -14,7 +14,7 @@ export interface 케이스재료 {
   expected: Record<string, unknown>;
 }
 
-/** 러너에 요청 하나로 가는 것 — 옛 꼴 케이스면 procId 가 없고 케이스가 하나다 */
+/** 러너에 요청 하나로 가는 것 — 옛 형태 케이스면 procId 가 없고 케이스가 하나다 */
 export interface 도는단위 {
   procId: ProcId | null;
   케이스들: 케이스재료[];
@@ -117,7 +117,7 @@ export function 답풀기(답: ExecuteResponse): 단위답 {
   };
 }
 
-/** 실행 로그에 남길 경고 — 통과 케이스는 안 적는다. Blocked 는 까닭 대신 막은 케이스를 적는다 */
+/** 실행 로그에 남길 경고 — 통과 케이스는 안 적는다. Blocked 는 이유 대신 막은 케이스를 적는다 */
 export function 알릴말(model: string, loop: number, 답: 단위답): string[] {
   const 머리 = `${model} ${loop}회차`;
   const 말 = 답.끝들.flatMap((k) => {

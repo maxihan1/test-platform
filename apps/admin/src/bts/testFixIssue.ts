@@ -93,7 +93,7 @@ async function 닫힘확인(자리: 이슈자리, issueKey: string, 종류: 줄�
   }
 }
 
-/** 닫기 사유 줄의 복원 댓글 — 이슈가 닫혀 있어 상태는 그대로 두고 알리기만 한다. 까닭 둘째 줄(실행 주소)은 끝에 붙인다 ("테스트 수정 묶음" 8) */
+/** 닫기 사유 줄의 복원 댓글 — 이슈가 닫혀 있어 상태는 그대로 두고 알리기만 한다. 이유 둘째 줄(실행 주소)은 끝에 붙인다 ("테스트 수정 묶음" 8) */
 export function 닫힌복원글(까닭: string): string {
   const [첫, ...뒤] = 까닭.split('\n');
   return `테스트를 수정하지 못했어요 — ${첫 ?? ''}. 다음 실행에서 다시 실패하면 신규 이슈로 등록돼요${뒤.length === 0 ? '' : `\n${뒤.join('\n')}`}`;
@@ -110,7 +110,7 @@ export async function 줄넣기(손: 질의, projectId: number | string, kind: '
 }
 
 /**
- * 「QA 검토」로 옮기고 담당자를 「테스트 수정」으로 옮긴 사람으로 되돌린 뒤 까닭 댓글. 같은 이슈의 보낼 줄은 넣은 차례대로 간다(outbox.ts).
+ * 「QA 검토」로 옮기고 담당자를 「테스트 수정」으로 옮긴 사람으로 되돌린 뒤 이유 댓글. 같은 이슈의 보낼 줄은 넣은 차례대로 간다(outbox.ts).
  * 다시 고치지 않는다 — 사람이 다시 「테스트 수정」으로 옮기면 새 줄로 돈다(「테스트 수정 바퀴」 5)
  */
 export async function 되돌림넣기(손: 질의, projectId: number | string, issueKey: string, 검토키: string, 옮긴사람: string | null, 까닭: string): Promise<void> {

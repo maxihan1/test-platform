@@ -121,7 +121,7 @@ export function 멈춤을가른다(run: RunScope, proc: ProcScope, 까닭: unkno
     케이스를닫는다(run, proc, { status: 'FAIL' });
     return;
   }
-  // 한도 초과는 옛 꼴 케이스의 제한 시간 초과와 같은 글이다 — 화면이 이 꼴을 읽는다. Playwright 가 내는 글의 숫자는 합친 값이라 케이스 한도로 적는다.
+  // 한도 초과는 옛 형태 케이스의 제한 시간 초과와 같은 글이다 — 화면이 이 형태를 읽는다. Playwright 가 내는 글의 숫자는 합친 값이라 케이스 한도로 적는다.
   // E2E 단계는 그 단계의 글을 쓴다 (도메인/시나리오 §3.7 결정 17 「제한 시간은 케이스마다 건다」)
   const 한도 = 까닭 === 한도초과;
   케이스를닫는다(run, proc, { status: 한도 ? 'NA' : 'FAIL', error: 한도 ? { message: proc.한도글 ?? `Test timeout of ${String(proc.한도)}ms exceeded.` } : 깨진글(절차들, 까닭) }, 한도);

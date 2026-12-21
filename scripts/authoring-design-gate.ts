@@ -8,7 +8,7 @@ import { 기법대조 } from './authoring-technique-check.js';
 
 /**
  * 설계 대조 줄과 막힘 여부. `설계글` 은 docs/cases/<접두사>.design.json 글(없으면 null), `기준설계` 는 원장 사본의 기준설계 키(없으면 undefined).
- * 케이스 글을 주면(`--tests`) 기법 어긋남도 본다. 줄 꼴은 올리기 판정과 같은 말이다 (작성 §3.6 「관문 0」)
+ * 케이스 글을 주면(`--tests`) 기법 어긋남도 본다. 줄 형태는 올리기 판정과 같은 말이다 (작성 §3.6 「관문 0」)
  */
 export function 설계관문(입력: {
   원장: readonly 설계항목[];

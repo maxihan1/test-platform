@@ -10,7 +10,7 @@ import { PR닫음적기, 닫을PR } from './rollback.js';
 
 export default async function btsRollbackRoutes(app: FastifyInstance): Promise<void> {
   app.get<{ Querystring: { service?: string } }>('/authoring/requests/closing', async (req, reply) => {
-    // 집기와 같다 — 맥 계정이 아니면 남의 PR 주소 목록을 볼 까닭이 없다
+    // 집기와 같다 — 맥 계정이 아니면 남의 PR 주소 목록을 볼 이유가 없다
     if (!작성계정인가(req.user?.username ?? '')) return reply.code(403).send({ error: 'NOT_AUTHORING_AGENT' });
     const 서비스 = await 서비스번호(req, reply);
     if (서비스 === null) return reply;

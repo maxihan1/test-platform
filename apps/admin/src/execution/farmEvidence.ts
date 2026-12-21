@@ -95,7 +95,7 @@ export async function 팜logcat있음(runId: number, historyId: number): Promise
 }
 
 /**
- * kit 이 남긴 게임 오류 파일 — 안정화 집계가 읽는다. 이 볼륨에 있는 것만 본다(logcat 과 같은 까닭 — 다른 기계 러너 것을 받아 오면 분모가 날마다 흔들린다).
+ * kit 이 남긴 게임 오류 파일 — 안정화 집계가 읽는다. 이 볼륨에 있는 것만 본다(logcat 과 같은 이유 — 다른 기계 러너 것을 받아 오면 분모가 날마다 흔들린다).
  * 없으면 null — 기록 없음 (도메인/안정화 §3.15 「집계」 분모)
  */
 export async function 게임오류읽기(runId: number, historyId: number): Promise<string | null> {
@@ -185,7 +185,7 @@ export async function 팜영상경로(app: FastifyInstance): Promise<void> {
     // 둘 다 Auth 를 부를 수 있어 아래 영상 제한(타이머)을 걸기 전에 고른다 — 기억이 있으면 Auth 를 안 부른다
     const 서버 = await 서버팜토큰();
     const 사람 = await 실행팜토큰(runId).catch((err: unknown) => {
-      // 사람을 못 골랐다고 영상을 버리지 않는다 — 서버 몫으로 묻고, 까닭을 남긴다
+      // 사람을 못 골랐다고 영상을 버리지 않는다 — 서버 몫으로 묻고, 이유를 남긴다
       console.error(`[farm] 실행 ${runId} 를 누른 사람 이름을 고르지 못했다: ${err instanceof Error ? err.message : String(err)}`);
       return 서버;
     });

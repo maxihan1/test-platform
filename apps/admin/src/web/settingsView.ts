@@ -88,7 +88,7 @@ export function 서비스못보내는이유(
   return null;
 }
 
-/** 키는 settings/roles.ts 의 `역할까닭` 이다. 까닭이 늘면 여기서 타입이 깨져 빠뜨리지 않는다 */
+/** 키는 settings/roles.ts 의 `역할까닭` 이다. 이유가 늘면 여기서 타입이 깨져 빠뜨리지 않는다 */
 const 역할사유: Record<역할까닭, string> = {
   빈칸: '역할 이름을 입력해 주세요',
   일반회원: '「일반 회원」은 역할 이름으로 쓸 수 없습니다',
@@ -98,14 +98,14 @@ const 역할사유: Record<역할까닭, string> = {
   개수: '역할 계정은 한 줄에 {개수}개까지 넣을 수 있습니다',
 };
 
-/** 키는 settings/rules.ts 의 `까닭` 이다. 까닭이 늘면 여기서 타입이 깨져 빠뜨리지 않는다 */
+/** 키는 settings/rules.ts 의 `까닭` 이다. 이유가 늘면 여기서 타입이 깨져 빠뜨리지 않는다 */
 const 제외사유 = {
   모양: '「{줄}」 — / 로 시작하고 글자 · 숫자 · . _ ~ % - 만 쓸 수 있습니다',
   길이: '경로는 {글자}자까지 적을 수 있습니다',
   개수: '경로는 {개수}개까지 적을 수 있습니다',
 };
 
-// 결과를 `'틀린줄' in` 으로 가르면 messages.test.ts 가 그 낱말을 화면 글자로 잡는다. 빈 칸을 깔고 펼쳐서 판다
+// 결과를 `'틀린줄' in` 으로 가르면 messages.test.ts 가 그 단어를 화면 글자로 잡는다. 빈 칸을 깔고 펼쳐서 판다
 function 제외경로풀기(글: string) {
   return { 값: undefined, 틀린줄: '', 까닭: undefined, ...제외경로정리(글.split('\n')) };
 }
@@ -160,7 +160,7 @@ export function 마지막운영계정인가(계정들: UserRow[], username: stri
   return 계정들.filter((it) => it.role === 'admin' && it.isActive && it.isApproved !== false).length <= 1;
 }
 
-/** 목록 줄과 고르개가 칸을 늘어놓는 순서. 사람마다 순서가 바뀌면 줄끼리 견줄 수 없다 */
+/** 목록 줄과 고르개가 칸을 늘어놓는 순서. 사람마다 순서가 바뀌면 줄끼리 비교할 수 없다 */
 export const 기능순서: 기능[] = ['cases', 'runs', 'authoring'];
 
 export type 계정요약값 =

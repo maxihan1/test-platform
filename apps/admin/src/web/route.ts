@@ -9,7 +9,7 @@ import { 기능보나, 케이스서비스, type 기능 } from './role.js';
 // 사이드바 하위 메뉴(UI 테스트 · 기능 테스트). 종류 없는 옛 주소는 기능이다 — 지금 케이스가 전부 기능이라서 (화면공통 §8 · PR #132)
 export type 케이스종류 = 'UI' | 'FN';
 const 종류글자: Record<string, 케이스종류> = { ui: 'UI', fn: 'FN' };
-// 케이스 목록에는 옛 게임 미션(-GS-) 주소 `#/cases/gs` 가 하나 더 있다. 실행 종류로는 기능이라 실행 기록에는 따로 없다 (화면공통 §8 「자리 목록」 · 도메인/게임 「케이스 꼴」)
+// 케이스 목록에는 옛 게임 미션(-GS-) 주소 `#/cases/gs` 가 하나 더 있다. 실행 종류로는 기능이라 실행 기록에는 따로 없다 (화면공통 §8 「자리 목록」 · 도메인/게임 「케이스 형태」)
 export type 목록종류 = 케이스종류 | 'GS';
 const 목록종류글자: Record<string, 목록종류> = { ...종류글자, gs: 'GS' };
 // 실행 기록에만 셋째 하위가 있다 — 케이스 목록에는 시나리오가 없다 (도메인/실행 §8.7)
@@ -137,7 +137,7 @@ export const PRD항목주소 = (reqId: string) => `#/prd/${encodeURIComponent(re
 export const 결정필요주소 = (접두사: string) => `#/authoring?todo=1&service=${encodeURIComponent(접두사)}`;
 
 /**
- * 주소 조각을 푼다. 깨진 % 꼴(`%` · `%E0`)이면 null — 그 주소는 「없는 주소」다.
+ * 주소 조각을 푼다. 깨진 % 형태(`%` · `%E0`)이면 null — 그 주소는 「없는 주소」다.
  * decodeURIComponent 가 던지면 그리는 도중이라 앱 전체가 빈 화면이 됐다 (2026-10-09 코드 검토)
  */
 function 풀기(조각: string): string | null {
@@ -192,7 +192,7 @@ export function route(hash: string): Route {
     // 번호는 숫자 글자만 받는다 — 작성 상세와 같은 규칙
     if (parts.length === 3 && /^[1-9]\d{0,8}$/.test(parts[2]!)) return { name: 'apiDocs', version: Number(parts[2]) };
   }
-  // PRD 항목 번호는 늘 `<접두사>-REQ-<3자리>` 다(도메인/작성 §3.6 「칸과 번호」). 그 밖의 꼴은 없는 주소다
+  // PRD 항목 번호는 늘 `<접두사>-REQ-<3자리>` 다(도메인/작성 §3.6 「칸과 번호」). 그 밖의 형태는 없는 주소다
   if (parts.length === 2 && parts[0] === 'prd' && /^[A-Z][A-Z0-9]{0,11}-REQ-\d{3}$/.test(parts[1]!)) {
     return { name: 'prd', reqId: parts[1]! };
   }

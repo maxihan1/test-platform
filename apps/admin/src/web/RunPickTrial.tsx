@@ -138,8 +138,8 @@ function 한칸배지({ 줄, 이름 }: { 줄: 시험줄; 이름?: string }) {
   if (줄.종류 === 'notice') return <span className="trial-badge err">{머리}{줄.글}</span>;
   if (줄.종류 === 'skip') return <span className="trial-badge dim">{머리}{t('실행 안 함')}</span>;
 
-  // 러너 오류 원문은 줄에 넣지 않는다 — 영어 원문이 줄 폭을 먹어 케이스 이름 칸이 한 글자 폭으로 눌렸다. 까닭은 완료 창 실패 줄이 적는다 (2026-11-05 WEB-F9-10).
-  // 단계 없이 끝난 미실행만 서버 안내 문장(러너에 닿지 못함 따위)을 둔다 — 값 창으로 돌아와도 까닭이 남게. 폭은 .trial-badge.err 가 묶는다
+  // 러너 오류 원문은 줄에 넣지 않는다 — 영어 원문이 줄 폭을 먹어 케이스 이름 칸이 한 글자 폭으로 눌렸다. 이유는 완료 창 실패 줄이 적는다 (2026-11-05 WEB-F9-10).
+  // 단계 없이 끝난 미실행만 서버 안내 문장(러너에 닿지 못함 따위)을 둔다 — 값 창으로 돌아와도 이유가 남게. 폭은 .trial-badge.err 가 묶는다
   // 앞 케이스에 막힌 줄의 글은 사유 코드(BLOCKED)라 두지 않는다 — 배지 글자가 Blocked 다
   const 막힘 = 시험막힘(줄.결과);
   const 안내 = 줄.결과.status === 'NA' && 줄.결과.steps.length === 0 && !막힘 ? 줄.결과.error?.message : undefined;

@@ -17,7 +17,7 @@ import { 기다림글자 } from './ui.js';
 /** 케이스마다 한 줄 — 삭제 · 기대값 · 확정. 옛 값은 요청에 없어 PR 본문에서 본다 */
 export function 고칠내용({ 목록 }: { 목록: 고칠줄[] }) {
   const t = use말();
-  // 참거짓은 화면 다른 자리처럼 예 · 아니오로 (DESIGN.md) — 코드 낱말 false 를 그대로 보이지 않는다
+  // 참거짓은 화면 다른 자리처럼 예 · 아니오로 (DESIGN.md) — 코드 단어 false 를 그대로 보이지 않는다
   const 값글 = (값: 기대값): string => (typeof 값 === 'boolean' ? t(값 ? '예' : '아니오') : String(값));
   return (
     <section className="authoring-panel" aria-label={t('수정할 내용')}>
@@ -125,7 +125,7 @@ export function 고치기할일({ service, 요청, 할수, 보내는중, 새줄�
 
   if (요청.status === 'DONE' && 요청.kind === 'MERGE') {
     // 남은 요구로 이어 작성은 없다 — 고치기에는 기획서 요구 목록이 없다.
-    // 반영이 끝났는데 까닭이 적혀 있으면 main 을 못 받아 온 것이라 서버가 다시 훑지 않았다 (작성 §3.6 「★ 케이스 고치기」 · PRD-F9-03)
+    // 반영이 끝났는데 이유가 적혀 있으면 main 을 못 받아 온 것이라 서버가 다시 훑지 않았다 (작성 §3.6 「★ 케이스 고치기」 · PRD-F9-03)
     return (
       <p>
         {요청.error === null

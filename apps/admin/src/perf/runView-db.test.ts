@@ -1,4 +1,4 @@
-// 성능 결과 · 목록에 붙는 칸을 실제 DB 로 본다 — 트랜잭션별 셈 · 견줌 지점 · AI 일 · 시나리오 이름 · 시작 방식 (PERF-F1-06)
+// 성능 결과 · 목록에 붙는 칸을 실제 DB 로 본다 — 트랜잭션별 셈 · 비교 지점 · AI 일 · 시나리오 이름 · 시작 방식 (PERF-F1-06)
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 

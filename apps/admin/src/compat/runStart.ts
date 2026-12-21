@@ -18,7 +18,7 @@ export async function 호환성실행시작(
   사람: { username: string; displayName: string },
   정기?: 정기회차,
 ): Promise<number | 'FARM_UNREACHABLE'> {
-  // 실행 행을 세우기 전에 거절한다 — 팜이 없으면 모든 상태가 건너뛰기라 실행을 세울 까닭이 없다
+  // 실행 행을 세우기 전에 거절한다 — 팜이 없으면 모든 상태가 건너뛰기라 실행을 세울 이유가 없다
   if (팜주소() === undefined) throw new 호환성실행오류('FARM_OFF', 'DEVICE_FARM_URL 이 비어 있습니다');
   const 앱 = (await (await db()).query<{ prefix: string; kind: string; game_platform: string | null; env_ok: boolean }>(
     'SELECT prefix, kind, game_platform, EXISTS (SELECT 1 FROM service_env e WHERE e.service_id = s.id AND e.env = $2) AS env_ok FROM service s WHERE id = $1',

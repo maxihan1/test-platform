@@ -1,5 +1,5 @@
 // 증적 항목 옆에 적을 사유 — 아예 못 돈 항목 · 판정을 못 낸 항목 · 예외로 깨진 항목 (도메인/리포팅 §8.4 「엑셀 표 모양」 · 실행 §3.2 「판정이 아닌 결과」)
-// collect.ts 가 300줄을 넘어 뗐다. 미실행 줄의 까닭은 실행 쪽 한 곳(execution/notVerdict.ts)이 가른다 — 리포팅이 status 와 error.message 를 따로 읽지 않는다
+// collect.ts 가 300줄을 넘어 뗐다. 미실행 줄의 이유는 실행 쪽 한 곳(execution/notVerdict.ts)이 가른다 — 리포팅이 status 와 error.message 를 따로 읽지 않는다
 
 import { 판정아닌까닭을가른다 } from '../execution/notVerdict.js';
 import { 가린다 } from '../execution/trial.js';
@@ -77,7 +77,7 @@ export function 돈항목사유(row: Pick<사유재료, 'status' | 'error'>, 절
     return 원문 === '' ? null : (가린다(원문, 비밀) as string);
   }
   if (row.status !== 'FAIL' || 절차들.some((s) => s.assertions.some((a) => a.status === 'FAIL'))) return null;
-  // 항목 오류가 먼저다. 절차 오류로 넘어가는 것은 증적만이다 — 화면 실패 카드 · 견주기는 항목 오류만 본다 (리포팅 §8.4)
+  // 항목 오류가 먼저다. 절차 오류로 넘어가는 것은 증적만이다 — 화면 실패 카드 · 비교는 항목 오류만 본다 (리포팅 §8.4)
   // 색 코드를 지우고 앞뒤를 걷어야 「\u001b[2m\n Error…」처럼 빈 첫 줄로 시작하는 원문도 사유가 남는다
   const 원문 = [row.error, ...절차들.map((s) => s.error)]
     .map((e) => 오류글(e).replace(색코드, '').trim())

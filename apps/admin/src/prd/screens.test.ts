@@ -76,7 +76,7 @@ describe.skipIf(연결 === undefined)('화면 기록 에이전트 통로', () =>
   };
   const 올리기 = (id: number, 몸: object) => app.inject({ method: 'PUT', url: `/api/authoring/requests/${id}/screens`, payload: 몸 });
   const 차례 = <T extends { state: string }>(xs: T[]) => [...xs].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
-  // 정렬 차례는 DB 의 글자 정렬을 따른다 — 견줄 때는 이쪽에서 다시 줄 세운다
+  // 정렬 차례는 DB 의 글자 정렬을 따른다 — 비교할 때는 이쪽에서 다시 줄 세운다
   const 읽기 = async (id: number) => {
     const 몸 = (await app.inject({ method: 'GET', url: `/api/authoring/requests/${id}/screens` })).json() as { screens: { state: string }[]; links: { state: string }[] };
     return { screens: 차례(몸.screens), links: 차례(몸.links) };

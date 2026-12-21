@@ -1,4 +1,4 @@
-// 호환성 실행 결과를 모아 통로 꼴로 — 결과 화면 · 세트 목록 최근 실행 · 실행 기록 줄 · 알림이 같이 읽는다 (도메인/호환성 §7 「결과」)
+// 호환성 실행 결과를 모아 통로 형태로 — 결과 화면 · 세트 목록 최근 실행 · 실행 기록 줄 · 알림이 같이 읽는다 (도메인/호환성 §7 「결과」)
 
 import { access } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -52,7 +52,7 @@ async function JSON읽기(경로: string): Promise<unknown> {
   }
 }
 
-/** 러너 폴더 번호 — 옛 꼴은 케이스 줄 id, 프로시저는 실행 단위 번호(exec_id)다 */
+/** 러너 폴더 번호 — 옛 형태는 케이스 줄 id, 프로시저는 실행 단위 번호(exec_id)다 */
 const 폴더번호 = (c: { id: number; execId: number | null }) => c.execId ?? c.id;
 
 /** 점검 중인 연결마다 점검할 화면 수 — 테스트 실행기 · Chrome 점검이 남긴 progress 파일 (§3.13 "점검 진행 표시") */

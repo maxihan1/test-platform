@@ -36,7 +36,7 @@ export interface 점검파일 {
 
 const 글자 = (v: unknown): v is string => typeof v === 'string';
 const 객체 = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-// 비전이 남긴 그림만 내준다 — 파일 이름으로 폴더 밖을 가리키지 못하게 꼴을 못 박는다 (러너 farmUiCheck.ts 점검화면이름과 같다)
+// 비전이 남긴 그림만 내준다 — 파일 이름으로 폴더 밖을 가리키지 못하게 형태를 못 박는다 (러너 farmUiCheck.ts 점검화면이름과 같다)
 export const 그림이름 = /^ui-[\w-]+\.png$/;
 
 function 게임단서(v: unknown): 점검화면['game'] | undefined {
@@ -73,7 +73,7 @@ function 화면하나(v: unknown): 점검화면 | null {
   };
 }
 
-/** 꼴이 틀린 파일은 null, 꼴이 틀린 화면 줄은 버린다 */
+/** 형태가 틀린 파일은 null, 형태가 틀린 화면 줄은 버린다 */
 export function 점검읽기(raw: unknown): 점검파일 | null {
   if (!객체(raw)) return null;
   const status = raw.status;
@@ -91,7 +91,7 @@ export interface 화면파일 {
 }
 
 const 이스케이프 = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// 짧은 id(title)가 긴 id(sub_title) 안에서 맞지 않게 앞뒤가 낱말 글자가 아니어야 한다
+// 짧은 id(title)가 긴 id(sub_title) 안에서 맞지 않게 앞뒤가 단어 글자가 아니어야 한다
 const 담았나 = (글: string, 값: string) => 값 !== '' && new RegExp(`(^|[^\\w])${이스케이프(값)}($|[^\\w])`).test(글);
 
 /** 둘 이상이면 앞 화면 줄의 파일을 따르고, 그래도 둘이면 모른다 */
@@ -230,7 +230,7 @@ export function 숨긴창빼기(점검: 점검파일): 점검파일 {
   };
 }
 
-/** 파일 하나의 화면 줄을 저장할 꼴로. 못 찾은 화면은 unknown:<tcId>#<단계> 다 */
+/** 파일 하나의 화면 줄을 저장할 형태로. 못 찾은 화면은 unknown:<tcId>#<단계> 다 */
 export function 화면줄들(점검: 점검파일, tcId: string, 파일들: readonly 화면파일[], 끝: number, 단계들: readonly 단계시간[], 앱파일들: readonly 화면파일[] = []): 화면줄[] {
   let 앞파일: string | null = null;
   return 숨긴창빼기(점검).screens.map((s) => {

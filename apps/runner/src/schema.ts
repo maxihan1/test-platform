@@ -1,4 +1,4 @@
-// 러너 HTTP 계약(SPEC §5.2)의 요청 모양 — 입구가 이 꼴로 거른다. 라우트 처리는 routes.ts 가 한다
+// 러너 HTTP 계약(SPEC §5.2)의 요청 모양 — 입구가 이 형태로 거른다. 라우트 처리는 routes.ts 가 한다
 
 import { PC_PLATFORMS, PC항목인가, 앱파일값인가, type ScenarioLink, type ScenarioPart, type ScenarioResponseRef } from '@platform/kit';
 import { 값주입이름 } from '@platform/kit/protocol';
@@ -115,7 +115,7 @@ const 케이스목록 = z
   .min(1)
   .refine((cases) => new Set(cases.map((c) => c.tcId)).size === cases.length, 'cases 에 같은 tcId 가 둘 이상이다');
 
-// 파일 하나 + 케이스 목록 — 옛 꼴 파일은 케이스 1건짜리 목록이다
+// 파일 하나 + 케이스 목록 — 옛 형태 파일은 케이스 1건짜리 목록이다
 export const executeRequest = z
   .object({ ...실행칸, procId: z.string().min(1).optional(), cases: 케이스목록 })
   .refine(실제폰은모바일만, 실제폰은모바일만글)

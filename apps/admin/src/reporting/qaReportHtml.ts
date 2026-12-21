@@ -141,7 +141,7 @@ const 격자꼴: Record<string, string> = { [격자칸.OK]: 'g-ok', [격자칸.P
 // 끝이 -숫자 인 것만 번호로 본다. 모델명(SM-S918N)은 길면 꺾여도 된다
 const 번호꼴 = /^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-\d+(\.\d+)*$/;
 
-// 판정 칸의 줄은 「<케이스> <판정>」 이거나 판정 하나다 — 판정 낱말만 색 칩으로 뗀다
+// 판정 칸의 줄은 「<케이스> <판정>」 이거나 판정 하나다 — 판정 단어만 색 칩으로 뗀다
 function 판정줄(줄: string): string {
   const 낱말 = Object.keys(판정꼴).find((w) => 줄 === w || 줄.endsWith(` ${w}`));
   if (낱말 === undefined) return `<div>${안전(줄)}</div>`;
@@ -152,7 +152,7 @@ function 판정줄(줄: string): string {
 }
 
 // 0 이 아닌 실패 · 미달 수는 빨간 굵은 글자로 — 결과 요약에서 먼저 눈에 걸려야 한다(시안 B).
-// 결과 칸 꼴(「Pass N · Fail N」 · 「성능 목표 Pass N · 미달 N」)일 때만 건다 — 요구사항 문장 「실패 5회 시 잠금」이 판정처럼 칠해지면 안 된다
+// 결과 칸 형태(「Pass N · Fail N」 · 「성능 목표 Pass N · 미달 N」)일 때만 건다 — 요구사항 문장 「실패 5회 시 잠금」이 판정처럼 칠해지면 안 된다
 const 수강조 = (글: string): string => 글.replace(/^((?:성능 목표 )?Pass \d+ · )(Fail|미달) ([1-9]\d*)/, '$1<span class="t-fail">$2 $3</span>');
 
 // 미리 — HTML 응답만 긴 표를 앞 미리줄만 보인다. PDF 원본에는 체크 상자 · 버튼을 안 넣는다

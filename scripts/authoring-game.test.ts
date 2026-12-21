@@ -71,7 +71,7 @@ describe('게임준비', () => {
 });
 
 describe('게임올리기', () => {
-  // 견주기 명령이 남긴 꼴 — 상태 · list.json 지문 · 창마다 같음 표시. 상태가 null 이면 견주기를 안 돌린 폴더다
+  // 비교 명령이 남긴 형태 — 상태 · list.json 지문 · 창마다 같음 표시. 상태가 null 이면 비교를 안 돌린 폴더다
   const 훑기 = (이름: string, 상태: string | null, 목록: unknown[], 기록들: Record<string, string>, 같음: string[] = [], 구역?: string) => {
     const 폴더 = join(자료, 'game-crawl', 이름);
     mkdirSync(폴더, { recursive: true });

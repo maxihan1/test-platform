@@ -22,7 +22,7 @@ export type 프로시저케이스수 = ReadonlyMap<string, number>;
 
 /**
  * 프로시저 안 케이스의 후보를 프로시저마다 하나만 남긴다 — 프로시저 안 차례(procSeq)가 가장 앞인 것.
- * `뺄` 에 든 프로시저(이미 시나리오에 든 것)의 후보는 다 뺀다. 옛 꼴 케이스(procId 없음)는 그대로 둔다
+ * `뺄` 에 든 프로시저(이미 시나리오에 든 것)의 후보는 다 뺀다. 옛 형태 케이스(procId 없음)는 그대로 둔다
  */
 export function 프로시저하나씩<T extends { procId?: string | null | undefined; procSeq?: number | null | undefined }>(
   후보들: T[],

@@ -53,7 +53,7 @@ async function 첫묶음(서비스: number, 누구: 부른이, 열린: number[],
   const 할일: 결정항목[] = [];
   for (const x of 뿌리들) {
     const 막힘 = x.할일 !== 'WAITING' || x.heldOpen > 0 || x.heldUnknown;
-    // PR 없이 끝난 작성은 올릴 것이 없다 — 보류 · 겹침 까닭으로 적지 않는다. 열린 작성(open)으로 남아 ③ 의 「#N 이 반영된 뒤에」가 그 요청을 가리킨다
+    // PR 없이 끝난 작성은 올릴 것이 없다 — 보류 · 겹침 이유로 적지 않는다. 열린 작성(open)으로 남아 ③ 의 「#N 이 반영된 뒤에」가 그 요청을 가리킨다
     if (!막힘 && x.prUrl === null) continue;
     if (!막힘) {
       대기.push({
@@ -109,7 +109,7 @@ async function 실패묶음(서비스: number, 판: PrdItem[], 누구: 부른이
   const items = await Promise.all(
     든것.slice(0, 실패상한).map(async (f) => {
       if (!상세) return 줄(f, null, null);
-      // 확인 문장 · 실패 까닭은 항목 상세와 같은 함수로 가린 뒤 고른다 — 비밀값이 결정 목록으로 새지 않게
+      // 확인 문장 · 실패 이유는 항목 상세와 같은 함수로 가린 뒤 고른다 — 비밀값이 결정 목록으로 새지 않게
       const 항목 = await findItem(f.itemRunId, f.historyId);
       return 줄(f, 항목?.steps.flatMap((s) => s.assertions).find((a) => a.status === 'FAIL')?.statement ?? null, 항목?.failure?.reason ?? null);
     }),
@@ -231,8 +231,8 @@ export async function 결정목록읽기(서비스: number, 누구: 부른이): 
 }
 
 /**
- * 목록과 진행이 받을 실패 열쇠 전부(20건 상한 밖 포함) — 진행은 사람이 본 것과 같은 함수로 다시 짓고 견준다.
- * 진행은 실패의 확인 문장 · 까닭(`상세`)을 안 쓴다 — 항목 상세 20건을 또 읽지 않는다
+ * 목록과 진행이 받을 실패 열쇠 전부(20건 상한 밖 포함) — 진행은 사람이 본 것과 같은 함수로 다시 짓고 비교한다.
+ * 진행은 실패의 확인 문장 · 이유(`상세`)를 안 쓴다 — 항목 상세 20건을 또 읽지 않는다
  */
 export async function 결정재료읽기(서비스: number, 누구: 부른이, 상세 = true): Promise<{ 목록: 결정목록; 실패: Map<string, 결정항목> }> {
   const [판, 열린, 뿌리들] = await Promise.all([지금판(서비스), 열린작성(서비스), 손남은뿌리들(서비스)]);

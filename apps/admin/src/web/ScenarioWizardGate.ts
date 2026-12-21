@@ -1,4 +1,4 @@
-// E2E 마법사에서 단계를 넘기기 전에 막는 까닭 — 다음 버튼과 주소로 앞 단계에 가려는 이동이 같은 검사를 쓴다
+// E2E 마법사에서 단계를 넘기기 전에 막는 이유 — 다음 버튼과 주소로 앞 단계에 가려는 이동이 같은 검사를 쓴다
 
 import type { use말 } from './i18n.js';
 import type { 마법사단계 } from './ScenarioWizardHelp.js';

@@ -180,7 +180,7 @@ export default async function executionRoutes(app: FastifyInstance): Promise<voi
       if (!(await serviceExists(service))) {
         return reply.code(403).send({ error: 'SERVICE_FORBIDDEN', detail: service });
       }
-      // 모르는 state 는 조용히 버린다. 거르개는 「무엇을 볼까」이지 권한이 아니다 (SPEC §8.7)
+      // 모르는 state 는 조용히 버린다. 필터는 「무엇을 볼까」이지 권한이 아니다 (SPEC §8.7)
       const state = req.query.state === 'running' || req.query.state === 'failed' ? req.query.state : undefined;
       return listRuns(service, page(req.query.page), PAGE_SIZE, {
         ...(req.query.q === undefined ? {} : { q: req.query.q }),

@@ -60,7 +60,7 @@ export function 먼저가리기(
   try {
     return { 본문: 가리기(번호, 계획, 자리, 본문, 비밀) };
   } catch (err) {
-    // 까닭에는 경로만 든다 — 값은 파일 안에만 있다
+    // 이유에는 경로만 든다 — 값은 파일 안에만 있다
     return { 사유: `비밀번호를 가리지 못했다: ${err instanceof Error ? err.message : String(err)}` };
   }
 }

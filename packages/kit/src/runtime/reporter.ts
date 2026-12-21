@@ -145,7 +145,7 @@ class PlatformReporter implements Reporter {
     const device = deviceOf(result);
     const device2 = deviceOf(result, DEVICE2_ATTACHMENT);
 
-    // 테스트 하나의 결과다 — 옛 꼴 파일은 러너가 이 줄을 케이스 한 건으로 옮겨 담는다 (도메인/러너 §5.2 「프로시저 실행」)
+    // 테스트 하나의 결과다 — 옛 형태 파일은 러너가 이 줄을 케이스 한 건으로 옮겨 담는다 (도메인/러너 §5.2 「프로시저 실행」)
     const payload: Omit<CaseResult, 'tcId'> & Pick<ExecuteResponse, 'historyId' | 'device' | 'device2' | 'gameLaunched'> = {
       historyId: Number(process.env.PLATFORM_HISTORY_ID ?? 0),
       status,
@@ -170,7 +170,7 @@ class PlatformReporter implements Reporter {
     process.stdout.write(chunk);
   }
 
-  // 작업자의 console.warn(kit 경고)도 여기로만 온다. 버리면 러너가 장면 · 영상을 못 건 까닭을 기록에 못 남긴다 (2026-11-05 WEB-F9-11)
+  // 작업자의 console.warn(kit 경고)도 여기로만 온다. 버리면 러너가 장면 · 영상을 못 건 이유를 기록에 못 남긴다 (2026-11-05 WEB-F9-11)
   onStdErr(chunk: string | Buffer): void {
     process.stderr.write(chunk);
   }
