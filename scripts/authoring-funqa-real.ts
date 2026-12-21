@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { chownSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import { type 따라가기덧, type 따라갈, type 따라간기록, type 모델, type 손, type 캐릭터작전, 따라가기, 새기록, 손읽기, 캐릭터모델 } from '@platform/kit/gameplay';
+import { type 따라가기덧, type 따라갈, type 따라간기록, type 모델, type 손, type 캐릭터작전, 따라가기, 새기록, 손읽기, 캐릭터모델, 판나감초 } from '@platform/kit/gameplay';
 
 import { type 맵작전, type 펀QA작전, 작전검사, 작전바이트상한, 칸키 } from '../apps/admin/src/authoring/funQaPlan.js';
 import { type 시뮬실제, 녹화번호 } from '../apps/admin/src/authoring/funQaSim.js';
@@ -278,18 +278,25 @@ export function 묶음읽기(자료: string, 맵: string, 종류: 플레이종�
   return 맞음 ? v : null;
 }
 
+/** 조각의 초(판 시작부터 이어진다)를 시각(epoch ms)으로. 캐릭터마다 판에 들어간 때와 앞 조각이 쓴 초가 따로라 초끼리는 비교하지 못한다 */
+const 조각때 = (x: 따라간기록 | undefined, 초: unknown): number =>
+  typeof 초 === 'number' && typeof x?.시작때 === 'number' ? x.시작때 + (초 - (typeof x.시작초 === 'number' ? x.시작초 : 0)) * 1000 : NaN;
+
 /**
  * 다른 캐릭터(2번 이상)가 중단된 이유를 캐릭터 차례대로 " · k번 캐릭터 중단: 이유" 로 잇는다. 같이 중단한 줄은 원래 오류와 같은 말이라 뺀다.
- * 캐릭터들은 판 하나를 같이 써 판 밖이 모두에게 같이 온다. 이김 · 짐으로 끝난 캐릭터와 첫 캐릭터와 같은 이유는 혼자 중단된 것이 아니라 뺀다
+ * 캐릭터들은 판 하나를 같이 써 판 밖이 모두에게 같이 온다. 이김 · 짐으로 끝난 캐릭터는 뺀다. 판 나감은 팀이 지거나 판이 끝나도 남으므로,
+ * 첫 캐릭터가 그 뒤에도 판 안에서 행동을 시작했을 때만 혼자 나간 것으로 본다(판 밖을 처음 읽은 때 + 판나감초 보다 늦게 시작한 행동이 있다)
  */
 function 동료중단글(묶음: 기록묶음): string {
   const 이유들 = new Map<number, string>();
-  const 첫 = 묶음.조각들.at(-1), 첫이유 = 첫?.나감?.왜 ?? 첫?.멈춤;
+  const 첫 = 묶음.조각들.at(-1), 첫행동때 = 조각때(첫, 첫?.행동기록.at(-1)?.시작초);
+  const 글인가 = (v: unknown): v is string => typeof v === 'string' && v !== '' && !v.includes(같이중단글);
   묶음.동료조각들?.forEach((조각들, i) => {
     const x = Array.isArray(조각들) ? 조각들.at(-1) : undefined;
-    if (x?.끝 !== undefined) return;
-    const 왜 = [x?.나감?.왜, x?.멈춤].find((v): v is string => typeof v === 'string' && v !== '' && v !== 첫이유 && !v.includes(같이중단글));
-    if (왜 !== undefined) 이유들.set(i + 2, 왜);
+    if (x === undefined || x.끝 !== undefined) return;
+    const 혼자나감 = 첫행동때 > 조각때(x, x.나감?.초) + 판나감초 * 1000;
+    const 왜 = 글인가(x.멈춤) ? x.멈춤 : 혼자나감 ? x.나감?.왜 : undefined;
+    if (글인가(왜)) 이유들.set(i + 2, 왜);
   });
   if (묶음.동료중단 !== undefined && 묶음.동료중단.왜 !== '') 이유들.set(묶음.동료중단.번호, 묶음.동료중단.왜);
   return [...이유들].sort((a, b) => a[0] - b[0]).map(([k, 왜]) => ` · ${k}번 캐릭터 중단: ${왜}`).join('');
