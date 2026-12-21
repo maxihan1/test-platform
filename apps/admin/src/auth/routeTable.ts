@@ -190,7 +190,7 @@ export const 등급표: Record<string, 표값> = {
   'GET /api/authoring/requests/:id/screens': 작성쓰기,
   'PUT /api/authoring/requests/:id/screens': 작성쓰기,
   'POST /api/authoring/requests/:id/screens/done': 작성쓰기,
-  // 화면이 맞음 건의 실패 trace 받기 — 작성 에이전트가 부른다. 라우트가 그 요청에 실린 실행 · 케이스인지 다시 본다 (작성 §3.6 「관문이 빨개지면」)
+  // 화면이 맞음 건의 실패 trace 받기 — 작성 에이전트가 부른다. 라우트가 그 요청에 실린 실행 · 케이스인지 다시 본다 (작성 §3.6 "관문이 Fail 하면")
   'GET /api/authoring/requests/:id/trace': 작성쓰기,
   // 서비스 지도 읽기 — 작성 에이전트가 부른다. 자식이 기다릴 API 를 고른다 (작성 §3.6 「서비스 지도」)
   'GET /api/authoring/requests/:id/apis': 작성쓰기,
