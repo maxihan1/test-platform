@@ -62,7 +62,7 @@ export const 케이스해시 = (글: string): string => createHash('sha256').upd
 
 /**
  * 파일마다 내용 해시와 그 내용을 처음 본 수정 시각을 결과 폴더에 적어 두고, 내용이 같으면 그 시각을 돌려준다.
- * GNU `sed -i` · `touch` 는 내용이 그대로여도 수정 시각을 올려 초록이던 케이스가 다시 돌았다(BRP #15938 · 19건 7분).
+ * GNU `sed -i` · `touch` 는 내용이 그대로여도 수정 시각을 올려 Pass 였던 케이스가 다시 돌았다(BRP #15938 · 19건 7분).
  * 처음 보는 파일 · 내용이 바뀐 파일은 지금 수정 시각을 쓴다. 보조 여럿이 같은 표를 쓰므로 쓰기 직전에 다시 읽어 이번에 본 줄만 덮는다 — 남의 낡은 줄을 되살리지 않게
  */
 export const 내용때 = (기록폴더: string, 파일들: readonly { 경로: string; 글: string; 때: number }[]): Map<string, number> =>

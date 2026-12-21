@@ -1,5 +1,5 @@
 // 보류 반영 3회 실행의 판정 — 프로시저 파일은 채운 케이스의 판정만 본다 (도메인/작성 §3.6 「★ 보류 케이스」 반영 · 채운 케이스가 통과해야 병합한다)
-// 같은 프로시저의 다른 케이스가 빨간 것은 막지 않는다. 종료 코드는 그 케이스까지 섞어 내므로 JSON 보고의 케이스 판정 첨부를 읽는다
+// 같은 프로시저의 다른 케이스가 Fail 한 것은 막지 않는다. 종료 코드는 그 케이스까지 섞어 내므로 JSON 보고의 케이스 판정 첨부를 읽는다
 
 import { 프로시저글읽기 } from '../apps/admin/src/catalog/procedure.js';
 import { type 보류입력, 실패맵, 케이스tcId들 } from './authoring-held-apply.js';
@@ -79,7 +79,7 @@ export function 실행대상들(채운글: ReadonlyMap<string, string>, held: Re
     if (!파일.endsWith('.spec.ts')) return [];
     if (프로시저글읽기(글) === null) return [{ 파일, tcIds: null }];
     const tcIds = 채운번호.filter((t) => 케이스tcId들(글).includes(t));
-    // 제거만 한 프로시저는 돌리지 않는다 — 걷은 구간은 건너뛰던 것이라 흐름이 같다(작성 §3.6 「보류 「제거」」)
+    // 제거만 한 프로시저는 돌리지 않는다 — 뺀 구간은 건너뛰던 것이라 흐름이 같다(작성 §3.6 「보류 「제거」」)
     return tcIds.length === 0 ? [] : [{ 파일, tcIds }];
   });
 }

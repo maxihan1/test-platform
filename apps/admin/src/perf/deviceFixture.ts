@@ -1,4 +1,4 @@
-// 기기 성능 DB 검사가 같이 쓰는 차림 — 가짜 팜 · 가짜 서버 러너 · 가짜 내 컴퓨터 러너(로컬 http 서버)와 실행 만들기 · 기다리기 (검사 전용, 제품 코드가 아니다)
+// 기기 성능 DB 검사가 같이 쓰는 fixture — 가짜 팜 · 가짜 서버 러너 · 가짜 내 컴퓨터 러너(로컬 http 서버)와 실행 만들기 · 기다리기 (검사 전용, 제품 코드가 아니다)
 
 import { mkdtemp, rm } from 'node:fs/promises';
 import http from 'node:http';

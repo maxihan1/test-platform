@@ -28,12 +28,12 @@ export function 보류갈래(사유: string): 보류갈래 | null {
   if (/^판정 불가\s*[—(]\s*(?:버그로|결함으로) 보임/.test(s)) return '결함으로 보임';
   if (/^판정 불가\s*[—(]\s*(자료 어긋남|데이터끼리 비교)/.test(s) || /^보류 — (서버 오류|끊김)/.test(s) || s.startsWith(실행못함머리)) return null;
   if (s.startsWith('판정 불가')) return '판정 불가';
-  // kit 이 판정이 틀린 케이스를 「검증 실패: <문장>」으로 던진다 — 같은 이유 3회 빨강을 보류로 단 것이다. 에러 첫 줄을 그대로 옮기면 「Error: 」가 붙는다
+  // kit 이 판정이 틀린 케이스를 「검증 실패: <문장>」으로 던진다 — 같은 이유 3회 Fail 을 보류로 단 것이다. 에러 첫 줄을 그대로 옮기면 「Error: 」가 붙는다
   if (/^보류 — (Error: )?검증 실패/.test(s)) return '값 다름';
   return '그 밖';
 }
 
-/** 케이스마다 읽은 `held` 를 갈래마다 한 줄로. `볼` 이 있으면 그 tcId 만. 글자가 아닌 held 는 읽은 쪽이 빼 둔다(K13 몫) */
+/** 케이스마다 읽은 `held` 를 종류마다 한 줄로. `볼` 이 있으면 그 tcId 만. 글자가 아닌 held 는 읽은 쪽이 빼 둔다(K13 이 맡는다) */
 export function 보류경고(케이스들: readonly { tcId: string; held?: string }[], 볼?: ReadonlySet<string>): string[] {
   const 모음 = new Map<보류갈래, string[]>();
   for (const { tcId, held } of 케이스들) {

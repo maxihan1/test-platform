@@ -188,7 +188,7 @@ export async function 빈점검닫기(runId: number): Promise<void> {
   );
 }
 
-/** 다 돌고 점검이 다 끝나면 끝낸다 — 끝내기는 호환성 몫이다(finishRun 은 run_item 이 없어 곧바로 끝낸다). 중단된 실행은 안 건드린다 */
+/** 다 돌고 점검이 다 끝나면 끝낸다 — 끝내기는 호환성이 맡는다(finishRun 은 run_item 이 없어 곧바로 끝낸다). 중단된 실행은 안 건드린다 */
 export async function 실행끝내기(runId: number): Promise<void> {
   const r = await (await db()).query(
     `UPDATE test_run SET status = 'FINISHED', finished_at = now()

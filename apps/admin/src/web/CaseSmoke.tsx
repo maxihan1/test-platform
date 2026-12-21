@@ -41,7 +41,7 @@ export function 스모크칩({ row, on바뀜 }: { row: CaseRow; on바뀜?: () =>
   }
 
   if (on바뀜 === undefined) return smoke ? <span className={클래스} title={뜻}>{글}</span> : null;
-  // 세 갈래의 말을 미리 골라 둔다 — 누르는 순간의 row 로 상자를 열어 두고, 목록을 다시 읽어도 열린 상자 말이 안 바뀌게
+  // 세 분기의 말을 미리 골라 둔다 — 누르는 순간의 row 로 상자를 열어 두고, 목록을 다시 읽어도 열린 상자 말이 안 바뀌게
   const 묻는말 = 직접
     ? {
         제목: t('{아이디} 케이스의 스모크를 AI 가 정한 값으로 다시 적용할까요?', { 아이디: row.tcId }),

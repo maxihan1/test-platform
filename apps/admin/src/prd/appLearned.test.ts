@@ -1,4 +1,4 @@
-// 앱 배운 것 통로 — 본문 검사(종류 · 열쇠 앞머리 · 화면 키 · learned 앱 갈래) · Android 앱만 · 올린 줄만 통째로 바꾸고 null 은 지우기 · 찾기 명령이 읽는 글 (도메인/작성 §7 app-learned)
+// 앱 배운 것 통로 — 본문 검사(종류 · 열쇠 앞머리 · 화면 키 · learned 앱 부분) · Android 앱만 · 올린 줄만 통째로 바꾸고 null 은 지우기 · 찾기 명령이 읽는 글 (도메인/작성 §7 app-learned)
 
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';

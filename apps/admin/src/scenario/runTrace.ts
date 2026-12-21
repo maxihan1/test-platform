@@ -1,4 +1,4 @@
-// E2E 실행 · 시험 실행의 trace.zip 을 풀어 실패한 부품 몫만 가려 돌려준다 (SPEC 도메인/시나리오 §7 「실패 기록」)
+// E2E 실행 · 시험 실행의 trace.zip 을 풀어 실패한 부품 부분만 가려 돌려준다 (SPEC 도메인/시나리오 §7 「실패 기록」)
 // 파서 · 가림은 케이스 정식 실행 적재(execution/traceIngest.ts)와 같다. 한 zip 에 부품이 다 섞여 단계 번호(시나리오 전체에서 이어진다)로 가른다
 
 import { unlink } from 'node:fs/promises';

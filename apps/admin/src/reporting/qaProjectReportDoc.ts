@@ -230,7 +230,7 @@ function 부록(b: 몸): 덩이[] {
       줄: b.appendix.flatMap((a) =>
         a.reports.map((r) => ({
           칸: [a.name, r.buildNo !== null ? `빌드 ${r.buildNo}` : r.runId !== null ? `RUN ${r.runId}` : `PRF-${String(r.perfRunId ?? 0).padStart(4, '0')}`, `버전 ${r.version}`, r.approved ? '승인됨' : '승인 전'],
-          // 화면 안 리포트 보기 주소 — 같은 출처라 HTML 에서 바로 열린다. PDF 는 출처가 없어 renderProjectReportHtml 이 걷는다
+          // 화면 안 리포트 보기 주소 — 같은 출처라 HTML 에서 바로 열린다. PDF 는 출처가 없어 renderProjectReportHtml 이 뺀다
           고리: [null, `/#/qa-reports/${String(r.id)}`, null, null],
         })),
       ),

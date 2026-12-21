@@ -1,4 +1,4 @@
-// 성능 실행이 멈춘 이유 한 줄 — 실행 로그와 Slack 알림이 같은 글을 쓴다 (도메인/성능 §3.9 「끝난 모양마다 상태 · 판정 · 이유」)
+// 성능 실행이 멈춘 이유 한 줄 — 실행 로그와 Slack 알림이 같은 글을 쓴다 (도메인/성능 §3.9 "끝난 모양마다 상태 · 판정 · 이유")
 
 import { AGENT_LOST_SEC, ERROR_LIMIT_PCT, STREAK_SEC } from './judge.js';
 

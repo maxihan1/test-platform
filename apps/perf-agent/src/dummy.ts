@@ -98,7 +98,7 @@ export async function runDummy(ctx: DummyCtx, job: Job): Promise<DoneBody> {
     };
 
     let next = 0;
-    // 몫이 0 이면 받지도 띄우지도 않는다 — 빈 1초 숫자만 실행 시간 동안 보내 연락을 지킨다
+    // 할당분이 0 이면 받지도 띄우지도 않는다 — 빈 1초 숫자만 실행 시간 동안 보내 연락을 지킨다
     if (spec.users > 0) {
       // 받기 · 풀기가 startAt 을 넘기면 그동안도 빈 1초 숫자를 보낸다 — 실행 중에는 그것만 연락이라 안 보내면 30초 뒤 AGENT_LOST 다(§5.4)
       // 그 초들의 사용자 수는 0 이다 — 아직 아무도 붙지 않았다

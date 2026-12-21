@@ -1,4 +1,4 @@
-// 안정화 지표 몫으로 통과한 정기 실행 android 항목의 팜 logcat 하나만 받는다 (SPEC 도메인/안정화 §3.15 결정 3 · 러너 §5.2 「증적 영상 · logcat」)
+// 안정화 지표 용도로 통과한 정기 실행 android 항목의 팜 logcat 하나만 받는다 (SPEC 도메인/안정화 §3.15 결정 3 · 러너 §5.2 「증적 영상 · logcat」)
 
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';

@@ -14,7 +14,7 @@ import type { 받은저장소 } from './authoring-code-repos.js';
 
 /**
  * 탐색 — 작성 AI 가 appium-cli 로 팜 폰을 눌러 가며 읽을 주소 (§3.6 「앱 화면」 「눌러 가며 읽기」). 첫 화면을 못 읽었어도 붙는다.
- * token 은 서버가 첫 화면의 폰을 잡은 서버 몫 대신 PAT 다 — SSO 를 끈 설치 · 옛 서버는 없다 (§7 「앱 화면 통로」 appium.token)
+ * token 은 서버가 첫 화면의 폰을 잡은 서버 계정 대신 PAT 다 — SSO 를 끈 설치 · 옛 서버는 없다 (§7 「앱 화면 통로」 appium.token)
  */
 export type 앱탐색 = { url: string; app: string; token?: string };
 /** 게임 — 게임 첫 화면 통로에서 왔다. 프롬프트 절 · 놓을 폰 기록 자리(control-cli)가 다르다 */
@@ -44,12 +44,12 @@ export const 앱화면파일 = (자료: string): string => join(자료, 앱곳.�
 export const 게임화면파일 = (자료: string): string => join(자료, 게임곳.파일);
 /** 폰에 깔 앱 링크 — 자식의 폰 돌려 보기 · appium-cli · control-cli open 이 PLATFORM_APP 대신 읽는다. 에이전트가 자식이 도는 동안 갈아 끼운다(앱링크갈기) */
 export const 앱링크파일 = (자료: string): string => join(자료, 'app-link.txt');
-/** 팜 토큰 — 서버 몫 대신 PAT 는 3시간이라 링크와 같이 갈아 끼운다. 자식의 node 는 뜰 때 미리 읽기 모듈(authoring-farm-token.mjs)로 이 파일을 읽는다 */
+/** 팜 토큰 — 서버 계정 대신 PAT 는 3시간이라 링크와 같이 갈아 끼운다. 자식의 node 는 뜰 때 미리 읽기 모듈(authoring-farm-token.mjs)로 이 파일을 읽는다 */
 export const 팜토큰파일 = (자료: string): string => join(자료, 'farm-token.txt');
 const 팜토큰읽기모듈 = pathToFileURL(join(import.meta.dirname, 'authoring-farm-token.mjs')).href;
 /** 이 에이전트가 받아 자식에게 준 팜 토큰 — 진척 · 올릴 것에서 가린다. 자리 여럿 것이 섞여도 더 가릴 뿐이다 */
 export const 받은팜토큰 = new Set<string>();
-// ponytail: 오래된 것부터 버리는 상한 하나. 서버 몫 토큰은 한 시간쯤에 하나 바뀌니 50개면 이틀 치다 — 끝난 토큰은 새어도 못 쓴다
+// ponytail: 오래된 것부터 버리는 상한 하나. 서버 계정 토큰은 한 시간쯤에 하나 바뀌니 50개면 이틀 치다 — 끝난 토큰은 새어도 못 쓴다
 const 받은팜토큰_상한 = 50;
 /** 작성(자료 폴더)마다 마지막으로 갈아 끼운 토큰 — 남긴 폰 놓기가 쓴다. 자식이 바꿀 수 있는 파일은 다시 읽지 않는다 */
 const 최신팜토큰 = new Map<string, string>();

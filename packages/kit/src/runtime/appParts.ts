@@ -105,7 +105,7 @@ export async function 글자들(driver: AppDriver, 선택자: string): Promise<s
 
 // addValue 는 Appium 이 글자 목록을 한 벌 더 실어 한 글자에 최대 11바이트다. 2,000자면 22KB 라 아래 64KB 안에 든다
 const 한번에_글자 = 2_000;
-// 폰의 UiAutomator2 서버는 요청을 64KB 까지만 받는다(ServerInitializer 의 HttpObjectAggregator). 요청의 나머지 필드 몫을 남긴다
+// 폰의 UiAutomator2 서버는 요청을 64KB 까지만 받는다(ServerInitializer 의 HttpObjectAggregator). 요청의 나머지 필드 할당분을 남긴다
 const 한번에_바이트 = 60_000;
 
 /** 요소를 찾은 driver. 요소 안에서 찾은 요소는 부모 요소를 거슬러 올라간다 */

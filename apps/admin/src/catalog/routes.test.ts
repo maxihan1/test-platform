@@ -19,7 +19,7 @@ describe.skipIf(연결 === undefined)('카탈로그 API', () => {
   beforeAll(async () => {
     // 같은 워커에서 앞서 돈 테스트가 PLATFORM_TESTS_DIR 을 바꿔 두면 엉뚱한 폴더를 훑는다.
     // 스스로 고정한다. 저장소의 tests 대신 옛 데모 케이스 사본을 본다 — 작성 에이전트가 tests/demo 를 다시 쓰며
-    // DEMO-001~013 을 지워(2026-10-27 작성 요청 14683번) 이 검사가 메인에서 빨갰다
+    // DEMO-001~013 을 지워(2026-10-27 작성 요청 14683번) 이 검사가 메인에서 Fail 했다
     process.env.PLATFORM_TESTS_DIR = resolve(import.meta.dirname, 'fixtures');
 
     // 스캔은 서비스마다 자기 폴더만 훑는다 (SPEC §9.2). 데모 케이스를 훑으려면 그 서비스가 있어야 한다
@@ -56,7 +56,7 @@ describe.skipIf(연결 === undefined)('카탈로그 API', () => {
     // 건수를 손으로 적으면 케이스를 더할 때마다 여기가 따라오지 못한다. 라우트가 훑는 그 폴더를 직접 센다
     expect(body.added + body.updated).toBe((await caseFiles(join(testsRoot(), 'demo'))).length);
     expect(body.duplicates).toEqual([]);
-    // 같은 DB를 다른 갈래 테스트도 쓴다. 그쪽이 남긴 서비스의 폴더 사정은 이 검사의 관심사가 아니다 —
+    // 같은 DB를 다른 영역 테스트도 쓴다. 그쪽이 남긴 서비스의 폴더 사정은 이 검사의 관심사가 아니다 —
     // 데모 스캔이 깨끗했는지만 본다
     expect(body.error ?? '').not.toContain('DEMO');
   });

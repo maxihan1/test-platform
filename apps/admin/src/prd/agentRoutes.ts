@@ -125,7 +125,7 @@ export default async function prdAgentRoutes(app: FastifyInstance): Promise<void
     return 'error' in 결과 ? reply.code(404).send(결과) : 결과;
   });
 
-  // 서비스 지도 — 자식이 조작 뒤 기다릴 API 를 고르고 빨개진 관문을 가른다. 기대값의 근거로는 안 쓴다 (작성 §3.6 「서비스 지도」)
+  // 서비스 지도 — 자식이 조작 뒤 기다릴 API 를 고르고 Fail 한 관문을 가른다. 기대값의 근거로는 안 쓴다 (작성 §3.6 「서비스 지도」)
   app.get<경로>('/authoring/requests/:id/apis', async (req, reply) => {
     const 행 = await 도는집은요청(req, reply);
     if (행 === null) return reply;

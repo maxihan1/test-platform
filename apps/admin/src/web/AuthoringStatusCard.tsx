@@ -33,7 +33,7 @@ function 막대({ 이름, 비율, 흐림 = false }: { 이름: string; 비율: nu
 
 /**
  * PRD 요구사항 집계. 셋(만듦 · 제외 · 빠짐)이 합쳐 전부라는 것이 보이게 제외 · 빠짐은 0 이어도 남긴다.
- * 갈래 수는 둘째 줄로 뗀다 — 한 줄에 이으면 「기능 247 · UI 152」가 만든 수(368)를 넘어 틀린 셈으로 읽혔다 (점검 N16).
+ * 종류 수는 둘째 줄로 뗀다 — 한 줄에 이으면 「기능 247 · UI 152」가 만든 수(368)를 넘어 틀린 셈으로 읽혔다 (점검 N16).
  * 판정이 아니라 잉크로만 적는다 (DESIGN.md 원칙 1)
  */
 function 커버리지글(c: AuthoringCoverage, 상태: AuthoringRow['status'], 한종류: boolean, 통과요구: number | null, t: ReturnType<typeof use말>): { 셈: string; 갈래: string | null } {
@@ -53,7 +53,7 @@ function 커버리지글(c: AuthoringCoverage, 상태: AuthoringRow['status'], �
     t('누락 {수}', { 수: c.missing.length }),
     원장밖 > 0 ? t('PRD 밖 자료 {수}', { 수: 원장밖 }) : null,
   ];
-  // 갈래 수는 이 칸 전 실행에 없다 — 0 으로 채우면 「그 갈래로 덮은 요구 0개」로 읽힌다
+  // 종류 수는 이 칸 전 실행에 없다 — 0 으로 채우면 "그 종류로 덮은 요구 0개"로 읽힌다
   const 갈래 =
     c.casedFn === undefined || c.casedUi === undefined
       ? null
@@ -94,7 +94,7 @@ export function AuthoringStatusCard({
   최신?: Pick<AuthoringRow, 'kind' | 'status'>;
   뿌리종류?: AuthoringRow['kind'];
   운영자?: boolean;
-  /** 「프로시저 작성」을 켠 애플리케이션 — UI 테스트가 따로 없어 갈래 수를 케이스로 적는다 */
+  /** 「프로시저 작성」을 켠 애플리케이션 — UI 테스트가 따로 없어 종류 수를 케이스로 적는다 */
   한종류?: boolean;
   /** 시작 모달은 좁은 창 · 휴대폰 아래 판이라 단계를 세로로 쌓고 도는 칸에 맥박을 단다 (11차 시안 「새 작성 · 접수」) */
   세로단계?: boolean;

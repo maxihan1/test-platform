@@ -83,7 +83,7 @@ async function 내행(req: FastifyRequest, reply: FastifyReply, 뿌리로 = fals
     await reply.code(404).send({ error: 'NOT_FOUND' });
     return null;
   }
-  // 서비스 경계는 문이 봤다(라우트표 「작성요청」 갈래). 여기서는 같은 서비스의 남을 막는다
+  // 서비스 경계는 문이 봤다(라우트표 「작성요청」 종류). 여기서는 같은 서비스의 남을 막는다
   const 주인 = 뿌리로 ? await 한건((await 뿌리(행.id)) ?? 행.id) : 행;
   if (주인 === null || !손댈수있나(req, 주인)) {
     await reply.code(403).send({ error: 'NOT_REQUESTER' });

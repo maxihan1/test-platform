@@ -30,7 +30,7 @@ export function 팜주소(cdpUrl: string): string {
 }
 
 /**
- * 요청이 토큰을 안 실었으면 러너 몫 토큰을 쓰되, cdpUrl 이 러너가 아는 팜(PLATFORM_APPIUM_URL)과 같은 곳일 때만이다 —
+ * 요청이 토큰을 안 실었으면 러너 계정 토큰을 쓰되, cdpUrl 이 러너가 아는 팜(PLATFORM_APPIUM_URL)과 같은 곳일 때만이다 —
  * 잘못 실린 주소 하나로 러너 토큰(BTS 도 열린다)이 남의 서버로 새지 않게. admin 은 폰을 잡은 토큰을 늘 farmToken 으로 싣는다
  */
 export function 폰토큰(req: 폰요청): string | undefined {

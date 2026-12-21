@@ -24,7 +24,7 @@ export const 형식표: Record<EvidenceFormat, { ext: string; mime: string }> = 
 };
 
 // 러너와 어드민이 같은 볼륨을 본다. 증적 경로는 artifacts/evidence/{runId}/{id}.{확장자} (SPEC §6)
-// execution 의 같은 함수를 가져다 쓰지 않는다 — 갈래 사이에 의존을 만들면 한쪽을 고칠 때 남이 깨진다
+// execution 의 같은 함수를 가져다 쓰지 않는다 — 영역 사이에 의존을 만들면 한쪽을 고칠 때 남이 깨진다
 function artifactsDir(): string {
   return process.env.PLATFORM_ARTIFACTS_DIR ?? resolve(process.cwd(), 'artifacts');
 }

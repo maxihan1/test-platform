@@ -50,7 +50,7 @@ export function 옮기기대조(원장: readonly Pick<원장항목, '번호' | '
     }
     if (원 === undefined) continue;
     const 값들 = new Set(설계들.flatMap((s) => s.경계.flatMap((b) => b.값)));
-    // ponytail: 예외는 기법 이름으로만 비교한다 — 같은 기법의 두 번째 근거만 잃으면 못 본다. 잦으면 판정 함수가 근거 갈래를 돌려주게 한다
+    // ponytail: 예외는 기법 이름으로만 비교한다 — 같은 기법의 두 번째 근거만 잃으면 못 본다. 잦으면 판정 함수가 근거 종류를 돌려주게 한다
     const 기법들 = new Set(설계들.flatMap((s) => s.예외.map((e) => e.기법)));
     for (const b of 원.경계) {
       if (b.값.some((v) => !값들.has(v))) 결과.설계잃음.push(`${번호} 경계 「${b.근거}」`);

@@ -123,7 +123,7 @@
 .status-raw summary { cursor: pointer; }
 .status-raw pre { margin: 4px 0 0; white-space: pre-wrap; }
 
-/* 상세 페이지는 카드들이 제각각 떠 있다. 공용 .screen 의 판을 걷는다 — 판 위에 카드를 또 띄우면 테두리가 겹친다 */
+/* 상세 페이지는 카드들이 제각각 떠 있다. 공용 .screen 의 판을 뺀다 — 판 위에 카드를 또 띄우면 테두리가 겹친다 */
 .screen.authoring-page { background: none; border: 0; box-shadow: none; overflow: visible; }
 
 /* 상세는 한 줄 — 카드 → 다음 단계 → 만든 케이스 → 차이 → 요청 정보 → 실행 기록. 좁아도 차례가 같다 (시안 A · 점검 12.12) */

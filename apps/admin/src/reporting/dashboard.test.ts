@@ -97,7 +97,7 @@ describe('Grafana 대시보드 프로비저닝', () => {
       await expect(읽기전용.query(sql)).rejects.toThrow(/permission denied/);
     });
 
-    // 거부 목록만 보면 tc_name · param_schema 같은 칸이 새로 열려도 초록이다 — 연 칸을 명세 표 그대로 못 박는다
+    // 거부 목록만 보면 tc_name · param_schema 같은 칸이 새로 열려도 Pass 다 — 연 칸을 명세 표 그대로 못 박는다
     it('run_item 에서 연 칸은 run_id · duration_ms 둘뿐이고 표 단위 권한은 없다', async () => {
       const 칸 = await 읽기전용.query<{ column_name: string }>(
         "SELECT column_name FROM information_schema.column_privileges WHERE grantee = 'grafana_ro' AND table_name = 'run_item' AND privilege_type = 'SELECT' ORDER BY column_name",

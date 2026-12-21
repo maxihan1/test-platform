@@ -120,7 +120,7 @@ export async function 러너에보낸다(경로: string, 본문: unknown, 제한
   });
 }
 
-/** 디스패처가 실행 하나 동안 한 번 잡은 폰(게임)과 그때 쓴 토큰. 토큰이 undefined 면 서버 몫으로 잡았다 */
+/** 디스패처가 실행 하나 동안 한 번 잡은 폰(게임)과 그때 쓴 토큰. 토큰이 undefined 면 서버 계정으로 잡았다 */
 export interface 잡은폰 {
   udid: string;
   토큰: string | undefined;
@@ -215,7 +215,7 @@ export async function 폰에보낸다(runId: number, 것: 보낼것, 멈췄나: 
   if (item.platform !== 'android' && !폰Chrome) return 보낸다(body);
   // 항목은 abortRun 이 이미 닫았다 — 이 NA 는 닫는 쪽이 덮지 않는다(finished_at IS NULL). 폰을 잡는 몇 초 사이에 멈췄는지 잡은 뒤 본다
   const 멈춤 = (): ExecuteResponse | null => (멈췄나() ? 못감('중단된 실행이라 러너에 보내지 않았습니다') : null);
-  // 폰을 잡은 토큰을 러너도 써야 팜이 연결을 받는다. 서버 몫이면 안 싣는다 — 러너가 자기 환경값으로 같은 값을 든다
+  // 폰을 잡은 토큰을 러너도 써야 팜이 연결을 받는다. 서버 계정이면 안 싣는다 — 러너가 자기 환경값으로 같은 값을 든다
   const 보낸다폰 = async (udid: string, 토큰: string | undefined, udid2?: string): Promise<ExecuteResponse> => {
     const 멈춘 = 멈춤();
     if (멈춘 !== null) return 멈춘;

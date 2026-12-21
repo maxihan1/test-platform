@@ -1,4 +1,4 @@
-// 어느 실행이 누구 이름(Auth 대신 PAT)으로 팜에 붙는가를 실제 DB 로 본다 — 사람이 누른 실행만 그 사람, 정기 · 빌드 · 비활성 · Auth 에 안 묶인 계정은 서버 몫. DATABASE_URL이 있을 때만 돈다
+// 어느 실행이 누구 이름(Auth 대신 PAT)으로 팜에 붙는가를 실제 DB 로 본다 — 사람이 누른 실행만 그 사람, 정기 · 빌드 · 비활성 · Auth 에 안 묶인 계정은 서버 계정. DATABASE_URL이 있을 때만 돈다
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -46,7 +46,7 @@ describe.skipIf(연결 === undefined)('실행팜토큰 · 사람팜토큰 · 서
     실행.MANUAL = await 넣기('xftr-on', 'MANUAL');
     실행.RERUN = await 넣기('xftr-on', 'RERUN');
     실행.SINGLE = await 넣기('xftr-on', 'SINGLE');
-    // 정기 · 빌드 실행의 triggered_by 가 우연히 계정 이름과 같아도 서버 몫이어야 한다
+    // 정기 · 빌드 실행의 triggered_by 가 우연히 계정 이름과 같아도 서버 계정이어야 한다
     실행.SCHEDULED = await 넣기('xftr-on', 'SCHEDULED');
     실행.BUILD = await 넣기('xftr-on', 'BUILD');
     실행.비활성 = await 넣기('xftr-off', 'MANUAL');

@@ -11,7 +11,7 @@ const 앱파일경로 = z.string().min(1).refine(앱파일값인가, 'app 은 �
 // 자식 환경변수와 HTTP 머리로 간다 — 줄바꿈 · 공백이 섞이면 머리가 깨지고 다른 머리를 끼워 넣을 수 있다. admin 은 Auth 가 준 공백 없는 pat_ 만 싣는다(auth/delegatedPat.ts)
 const 팜토큰 = z.string().min(1).max(200).regex(/^\S+$/);
 
-// 비밀값 원문이 지나간다. 모양만 보고 그대로 kit 에 넘긴다 — 토큰 받기는 kit 몫이다 (SPEC 도메인/러너 §5.2 「API 케이스 실행」)
+// 비밀값 원문이 지나간다. 모양만 보고 그대로 kit 에 넘긴다 — 토큰 받기는 kit 이 맡는다 (SPEC 도메인/러너 §5.2 「API 케이스 실행」)
 const apiAuths = z
   .array(
     z.object({
@@ -25,7 +25,7 @@ const apiAuths = z
   )
   .optional();
 
-// 케이스가 만들어진 판 원문. 모양 확인은 kit 몫이라 버전 번호만 본다 (SPEC 도메인/러너 §5.2 「API 케이스 실행」)
+// 케이스가 만들어진 판 원문. 모양 확인은 kit 이 맡아서 버전 번호만 본다 (SPEC 도메인/러너 §5.2 「API 케이스 실행」)
 const apiDoc = z.object({ version: z.number().int().min(1), doc: z.record(z.string(), z.unknown()) }).optional();
 
 // 판 원문이 5MB 까지라 Fastify 기본 상한(1MiB)이면 413 이 난다 (SPEC 도메인/러너 §5.2 「API 케이스 실행」)
@@ -86,7 +86,7 @@ const 실행칸 = {
   udid: z.string().min(1).optional(),
   // 안 적으면 z.object 가 버려 멀티 디바이스 케이스가 둘째 폰 없이 실패한다
   udid2: z.string().min(1).optional(),
-  // 누른 사람의 팜 토큰. 안 적으면 버려져 서버 몫 토큰으로 붙고, 그 사람이 잡은 폰을 팜이 거절한다 (도메인/러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」)
+  // 누른 사람의 팜 토큰. 안 적으면 버려져 서버 계정 토큰으로 붙고, 그 사람이 잡은 폰을 팜이 거절한다 (도메인/러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」)
   farmToken: 팜토큰.optional(),
   // z.object 는 모르는 칸을 버린다 — 여기 안 적으면 게임 항목이 앱처럼 돈다 (도메인/러너 §5.2 종류 결정 3)
   engine: z.literal('GAME').optional(),
@@ -203,7 +203,7 @@ const scenarioPart = z.discriminatedUnion('kind', [
 ]);
 
 // kit 에 칸이 더해졌는데 여기 안 적으면 입구가 그 칸을 조용히 버린다 — 빠진 칸 이름이 typecheck 오류로 뜬다.
-// case 갈래는 kit 에 없는 filePath 를 더 가지므로 「kit 에 있는데 zod 에 없는 칸」 쪽만 본다
+// case 종류는 kit 에 없는 filePath 를 더 가지므로 「kit 에 있는데 zod 에 없는 칸」 쪽만 본다
 type 빠진칸<K, Z> = Exclude<keyof K, keyof Z>;
 type 입구이어주기<K> = Extract<z.infer<typeof scenarioLink>, { kind: K }>;
 ({}) satisfies Record<

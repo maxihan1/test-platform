@@ -27,7 +27,7 @@ export function TempPassword({ 것, onClose }: { 것: 임시; onClose: () => voi
 
   return (
     // `ref` 가 맨 앞이어야 한다. 따옴표 둘 사이에 한국어 이름이 끼면
-    // messages.test.ts 의 소스 훑기가 그것을 화면 글자로 읽고 빨간불을 낸다
+    // messages.test.ts 의 소스 훑기가 그것을 화면 글자로 읽고 Fail 을 낸다
     <div ref={상자} className="set-pw" tabIndex={-1} role="alert" aria-live="assertive">
       <div>
         <b>{것.username}</b> {t('의 임시 비밀번호는')} <code>{것.password}</code> {t('입니다')}

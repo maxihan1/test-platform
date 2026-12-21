@@ -1,5 +1,5 @@
 // admin 서버 부트스트랩. 컨텍스트 폴더의 routes.ts를 정해진 규약으로 불러 등록한다.
-// 갈래는 자기 폴더의 routes.ts만 채우고 이 파일은 건드리지 않는다 (WORKSTREAMS 공용 골격)
+// 영역은 자기 폴더의 routes.ts만 채우고 이 파일은 건드리지 않는다 (WORKSTREAMS 공용 골격)
 
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';

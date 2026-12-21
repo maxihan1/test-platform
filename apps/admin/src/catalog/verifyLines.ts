@@ -57,7 +57,7 @@ export function 케이스확인문장(text: string): string[] | null {
 }
 
 /**
- * 프로시저 파일의 케이스마다(cases 차례대로) 확인 문장 — 그 케이스의 `test.case` 안 것만이다. 케이스 사이 준비 구간의 확인은 어느 케이스 몫도 아니다.
+ * 프로시저 파일의 케이스마다(cases 차례대로) 확인 문장 — 그 케이스의 `test.case` 안 것만이다. 케이스 사이 준비 구간의 확인은 어느 케이스 것도 아니다.
  * 프로시저 파일이 아니거나 구간을 못 가르면 null
  */
 export function 프로시저확인문장(text: string): string[][] | null {

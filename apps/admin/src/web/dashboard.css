@@ -116,7 +116,7 @@
   border: 1px solid var(--line-2);
 }
 
-/* 판정 막대 — 통과 · 실패 · 미실행. 비는 몫은 바탕(--well)이 남는다 */
+/* 판정 막대 — 통과 · 실패 · 미실행. 비는 부분은 바탕(--well)이 남는다 */
 .dash-stack {
   display: flex;
   gap: 2px;

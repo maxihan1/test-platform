@@ -1,4 +1,4 @@
-// 진짜 Playwright 로 E2E 실패 기록이 이어지는지 지킨다 — 러너가 시나리오를 돌려 zip 을 옮김 → 서버가 실패 부품 몫만 뗀다 (SPEC 도메인/시나리오 §7 「실패 기록」)
+// 진짜 Playwright 로 E2E 실패 기록이 이어지는지 지킨다 — 러너가 시나리오를 돌려 zip 을 옮김 → 서버가 실패 부품 부분만 뗀다 (SPEC 도메인/시나리오 §7 「실패 기록」)
 // 단계 번호 경계는 kit 이 시나리오 모드에서도 남겨야 생긴다. 단위 검사로는 원리상 안 보여 여기서만 잡힌다
 
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';

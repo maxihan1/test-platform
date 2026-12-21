@@ -106,7 +106,7 @@ export interface 적용결과 {
 
 /**
  * 고른 대로 바꿀 파일 · 표 · 처리 기록. tcId 차례로 번호를 준다 — 같은 판(같은 main · 같은 자식 커밋)이면
- * 다시 계산해도 같은 번호가 나와 CI 빨강 뒤 다시 반영해도 번호가 안 바뀐다
+ * 다시 계산해도 같은 번호가 나와 CI Fail 뒤 다시 반영해도 번호가 안 바뀐다
  */
 export function 결정계산(재료: 적용재료): 적용결과 | { 사유: string } {
   const 고른 = new Map(재료.결정.map((d) => [d.tcId, d.action]));

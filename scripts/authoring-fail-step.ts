@@ -80,5 +80,5 @@ export function 절차들(첨부들: readonly { name?: unknown; body?: unknown }
 
 export const 절차확인들 = (첨부들: readonly { name?: unknown; body?: unknown }[] | undefined): 확인글[] => 절차들(첨부들).flatMap((s) => s.assertions ?? []);
 
-/** 확인 문장 Fail 줄에서 두 값을 뗀 것 — 같은 문장으로 빨간지 비교할 때 쓴다(화면 값이 회차마다 달라도 같은 문장이다) */
+/** 확인 문장 Fail 줄에서 두 값을 뗀 것 — 같은 문장으로 Fail 인지 비교할 때 쓴다(화면 값이 회차마다 달라도 같은 문장이다) */
 export const 값꼬리떼기 = (오류: string | null): string | null => 오류?.replace(/ \(기대 .* · 화면 .*\)$/, '') ?? null;

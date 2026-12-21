@@ -124,7 +124,7 @@ export default async function scenarioRoutes(app: FastifyInstance): Promise<void
     if (!parsed.success) return 잘못(reply, parsed.error.message);
     const { service, parts } = parsed.data;
     if ((await findService(service)) === null) return 잘못(reply, `알 수 없는 애플리케이션이다: ${service}`);
-    // 프로시저 단계는 케이스 수만큼 몫이 커진다 — 저장 검사와 같은 셈이어야 저장 안 될 초안에 제안을 안 낸다 (결정 17)
+    // 프로시저 단계는 케이스 수만큼 할당분이 커진다 — 저장 검사와 같은 셈이어야 저장 안 될 초안에 제안을 안 낸다 (결정 17)
     const pool = (await import('../db/index.js')).pool;
     if (제한시간크기사유(parts, await 프로시저케이스수읽기(pool, 케이스번호들(parts))).length > 0) return { items: [] };
     const 읽는앱 = new Set(칸되는서비스(req.user?.services ?? [], 'authoring', 'read'));

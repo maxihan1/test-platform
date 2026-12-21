@@ -32,7 +32,7 @@ export function 번호표읽기(글: string): Map<string, string[]> {
   return 표;
 }
 
-/** 축 → 갈래. 이 밖의 축은 칸이 아니다 */
+/** 축 → 종류. 이 밖의 축은 칸이 아니다 */
 const 갈래 = new Map([
   ['UI', 'UI'],
   ['정상', 'FN'],
@@ -117,7 +117,7 @@ export interface 견줌 {
   화면겹침: number | null;
   /** 원장 번호로 재는 셋. 두 표가 다 있고 원장 번호가 있을 때만 */
   원장: { 같은번호: number; 같은요구: number; 짝겹침: number | null; a만: number; b만: number } | '표 없음' | '원장 없음';
-  /** 두 표가 다 덮은 요구의 칸(요구 · 갈래 · 축) 자카드. null 은 다 덮은 요구가 없음 */
+  /** 두 표가 다 덮은 요구의 칸(요구 · 종류 · 축) 자카드. null 은 다 덮은 요구가 없음 */
   칸겹침: number | null | '표 없음';
   제외: [Map<string, number> | null, Map<string, number> | null];
 }

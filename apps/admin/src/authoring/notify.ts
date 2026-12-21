@@ -7,7 +7,7 @@ import { 펀QA셈 } from '../reporting/qaReportWords.js';
 import { 오류첫줄 } from './history.js';
 import { db } from './store.js';
 
-// 목록 줄 제목은 상태 문구라 화면 언어를 따라가는 클라이언트 몫이다. 서버(알림 통로 · Slack)는 어떤 요청인지만 말한다
+// 목록 줄 제목은 상태 문구라 화면 언어를 따라가는 클라이언트가 맡는다. 서버(알림 통로 · Slack)는 어떤 요청인지만 말한다
 export const 작성제목 = (뿌리종류: string, 펀QA = false): string => (펀QA ? 'fun QA' : 뿌리종류 === 'EDIT' ? '케이스 수정' : '테스트 작성');
 
 export interface 펀QA알림셈 {

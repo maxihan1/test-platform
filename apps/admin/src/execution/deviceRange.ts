@@ -1,5 +1,5 @@
 // 실행 창의 멀티 디바이스 대수 범위 — 선택한 케이스의 계획 칸으로 묶음만 센다. 실행을 만들지 않는다 (도메인/실행 §7 POST /api/runs/device-range · §3.2 "멀티 디바이스 실행")
-// 권한은 문(auth/routeTable.ts · gate.ts 본문 갈래)이 POST /api/runs 와 같게 본다. routes.ts 가 300줄에 닿아 여기 둔다
+// 권한은 문(auth/routeTable.ts · gate.ts 본문 분기)이 POST /api/runs 와 같게 본다. routes.ts 가 300줄에 닿아 여기 둔다
 
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';

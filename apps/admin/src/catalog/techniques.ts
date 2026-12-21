@@ -42,7 +42,7 @@ export function 케이스기법(글: string): Technique[] | null {
   if (p === undefined) return [];
   if (!ts.isPropertyAssignment(p) || !ts.isArrayLiteralExpression(p.initializer)) return null;
   const 글자 = p.initializer.elements.filter(ts.isStringLiteralLike).map((e) => e.text);
-  // 목록 밖 단어도 K14 몫이다 — 버리고 비교하면 적힌 단어를 「없음」으로 안내한다
+  // 목록 밖 단어도 K14 가 맡는다 — 버리고 비교하면 적힌 단어를 「없음」으로 안내한다
   if (글자.length !== p.initializer.elements.length || 글자.some((t) => !낱말들.has(t))) return null;
   return TECHNIQUES.filter((t) => 글자.includes(t));
 }

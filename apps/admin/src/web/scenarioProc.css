@@ -1,4 +1,4 @@
-/* E2E 프로시저 단계 — 결과(ScenarioProcCases.tsx)와 조립 카드(ScenarioCards.tsx). 실행 결과 화면의 .rf-proc · .case-proc-list 를 그대로 쓰고 모자란 몫만 더한다 */
+/* E2E 프로시저 단계 — 결과(ScenarioProcCases.tsx)와 조립 카드(ScenarioCards.tsx). 실행 결과 화면의 .rf-proc · .case-proc-list 를 그대로 쓰고 모자란 부분만 더한다 */
 .scn-pc-wrap {
   margin: 8px 0 0 26px;
 }

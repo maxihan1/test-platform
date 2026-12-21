@@ -206,7 +206,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     // 같은 무늬 · 같은 걸린 글자의 수가 늘었을 때만 새로 생긴 것으로 본다. 조각 글 전체로 비교하면 기존 문장을 조금만 손대도 새 걸림이 된다
     const 있던 = new Map();
     for (const x of await 검사(전, abs)) 있던.set(x[3], (있던.get(x[3]) ?? 0) + 1);
-    // 전에도 있던 줄(그대로이거나 조금 고친 줄)의 걸림부터 기존 몫으로 센다 — 그래야 이번에 쓴 줄이 걸린 줄로 나온다
+    // 전에도 있던 줄(그대로이거나 조금 고친 줄)의 걸림부터 기존 것으로 센다 — 그래야 이번에 쓴 줄이 걸린 줄로 나온다
     const 전줄 = 전.split('\n').map((줄) => 줄.trim()).filter((줄) => 줄.length >= 4);
     const 전줄들 = new Set(전줄);
     const 글줄 = 글.split('\n');

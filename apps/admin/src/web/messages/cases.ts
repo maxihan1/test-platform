@@ -125,7 +125,7 @@ export const 케이스말: Record<string, string> = {
 
   // 쪽 넘기기
 
-  // 빈 목록 세 갈래
+  // 빈 목록 세 종류
   '아직 케이스를 불러오지 않았습니다': 'No cases loaded yet',
   '케이스 파일을 훑어 실행할 수 있는 케이스 목록을 만듭니다. 목록은 그때마다 코드에서 다시 만듭니다':
     'Scanning the case files builds the list of runnable cases. The code is the source of truth, so the list is rebuilt every time.',

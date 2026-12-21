@@ -1,4 +1,4 @@
-// 게임 지도 「확인」 줄의 대봄 — 판 기록 · 값 파일로 값을 대 보고 본 횟수를 센다. 정적 줄은 값 파일 한 번이 둘 · 동작 줄은 조건이 다른 두 판 · 돌려준 값만으로는 확인 못 줌 · 곳마다 판 기록 가르기 (도메인/작성 §3.6 「지도 확인 기준」 · 도메인/게임 §3.10 「지도 검증」)
+// 게임 지도 「확인」 줄의 대봄 — 판 기록 · 값 파일로 값을 대조하고 본 횟수를 센다. 정적 줄은 값 파일 한 번이 둘 · 동작 줄은 조건이 다른 두 판 · 돌려준 값만으로는 확인 못 줌 · 곳마다 판 기록 가르기 (도메인/작성 §3.6 「지도 확인 기준」 · 도메인/게임 §3.10 「지도 검증」)
 // authoring-learn-check 가 300줄을 넘어 떼어 냈다(AIM-F6-01)
 import { 요소종류 } from '../apps/admin/src/prd/gameKinds.js';
 import { type 값자리, type 판기록, 값찾기, 같나, 랜덤꼴, 수로 } from './authoring-learn-check.js';
@@ -52,7 +52,7 @@ const 값글 = (v: 기대값): string => (typeof v === 'object' ? `${JSON.string
 
 const 대봄꼴 = 'data.대봄 은 { 값: <자리>, 조건?: <자리>, 기대: [{ 조건값?, 값 }] } 이나 { 셈: { 항: [<자리>…], 합: <자리> } } 이나 { 값파일: "<종류>" }(줄 data 의 칸을 값 파일 칸과 통째로) 이다(자리는 { 주소, 칸? } · { 돌려준: "<점 경로 · 배열은 식물들.0.이름>" } · { 값파일: "<종류>", 칸: "<컴포넌트.칸>" }, 값에 { 아님: x } 도 된다 · 곳: "<STAGE 열쇠>" 를 더하면 그 곳에서 한 판만 대 본다)';
 
-/** 대봄 { 값파일: <종류> } — 대상 표 줄은 칸이 열댓 개라 칸마다 대봄을 달 수 없다. 줄 data 에 값 파일과 같은 이름으로 적은 칸을 다 대 본다 */
+/** 대봄 { 값파일: <종류> } — 대상 표 줄은 칸이 열댓 개라 칸마다 대봄을 달 수 없다. 줄 data 에 값 파일과 같은 이름으로 적은 칸을 다 대조한다 */
 const 통째인가 = (대: Record<string, unknown>): boolean => 글인가(대.값파일) && 대.칸 === undefined && 대.값 === undefined && 대.셈 === undefined;
 const 같은값 = (본: unknown, 적은: unknown): boolean => (typeof 적은 === 'number' || typeof 적은 === 'string' ? 같나(본, 적은) : JSON.stringify(본) === JSON.stringify(적은));
 function 통째검사(data: Record<string, unknown>, 종류: string, 기록들: readonly 판기록[]): string[] {
@@ -128,7 +128,7 @@ export function 대봄검사(data: unknown, 모든기록: readonly 판기록[], 
   return 걸림;
 }
 
-/** 확인 줄이 값을 대 본 대상. 값 파일 통째, 값 자리, 조건 자리 차례로 처음 나온 값 파일 종류다. 값 파일이 없으면 null 이다(요구사항 하나 = 대상 하나 검사가 쓴다. 셈은 항이 여럿이라 안 본다) */
+/** 확인 줄이 값을 대조한 대상. 값 파일 통째, 값 자리, 조건 자리 차례로 처음 나온 값 파일 종류다. 값 파일이 없으면 null 이다(요구사항 하나 = 대상 하나 검사가 쓴다. 셈은 항이 여럿이라 안 본다) */
 export function 대봄대상(data: unknown): string | null {
   const 대 = 객체(객체(data).대봄);
   if (통째인가(대)) return 대.값파일 as string;
@@ -155,7 +155,7 @@ export function 대봄결과(data: unknown, 모든기록: readonly 판기록[], 
   return { 들, 판수: 본횟수(data, 들, 법) };
 }
 
-/** 대봄이 맞으면 대 본 판 기록(치트 판 빼고), 안 맞거나 대봄이 없으면 null */
+/** 대봄이 맞으면 대조한 판 기록(치트 판 빼고), 안 맞거나 대봄이 없으면 null */
 export function 대본기록들(data: unknown, 모든기록: readonly 판기록[], 법: 볼법): 판기록[] | null {
   const r = 대봄결과(data, 모든기록, 법);
   return '걸림' in r ? null : r.들;
@@ -179,7 +179,7 @@ function 맞춘판(data: unknown, 치트뺌: readonly 판기록[], 법: 볼법):
 
 /**
  * 대봄이 판 기록 전부에서 맞으면 본 횟수, 안 맞거나 대봄이 없으면 null. 본 횟수(seen)를 AI 가 손으로 세지 않아도 PRD 문턱을 이 수로 채운다(authoring-learn-prd 가르기 · 2026-11-29 사용자).
- * 정적 줄 · 랜덤 줄은 대 본 판 수(정적 줄의 값 파일은 둘), 동작 줄은 다른 조건 수다 — 조건 형태는 본 조건값 수, 늘 · 셈은 다른 계획 수(같은 조건을 다시 본 것은 한 번)
+ * 정적 줄 · 랜덤 줄은 대조한 판 수(정적 줄의 값 파일은 둘), 동작 줄은 다른 조건 수다 — 조건 형태는 본 조건값 수, 늘 · 셈은 다른 계획 수(같은 조건을 다시 본 것은 한 번)
  */
 export function 대봄판수(data: unknown, 모든기록: readonly 판기록[], 법: 볼법): number | null {
   const r = 대봄결과(data, 모든기록, 법);

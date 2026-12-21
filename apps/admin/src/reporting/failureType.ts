@@ -62,7 +62,7 @@ export function 원인을가른다(재료: 원인재료): 원인 {
   // 어느 줄이 Blocked 인지는 실행의 한 곳이 정한다 (도메인/실행 §3.2 「판정이 아닌 결과」)
   if (판정아닌까닭을가른다(재료.status, 항목) === 'BLOCKED') return 'blocked';
   if (판정아닌까닭을가른다(재료.status, 항목) === 'UNREAD') return 'unread';
-  // STOPPED 는 사람이 멈춘 E2E 부품이다 — ABORTED 와 같은 갈래로 센다 (도메인/시나리오 §8.11). 준비 실패로 안 돈 항목도 결함이 아니라 같은 갈래다 (도메인/실행 §3.2 「실행 전 준비」)
+  // STOPPED 는 사람이 멈춘 E2E 부품이다 — ABORTED 와 같은 종류로 센다 (도메인/시나리오 §8.11). 준비 실패로 안 돈 항목도 결함이 아니라 같은 종류다 (도메인/실행 §3.2 「실행 전 준비」)
   if (재료.status === 'NA' && /^(ABORTED|STOPPED|PREP_FAILED)\b/.test(항목)) return 'stopped';
   if (재료.assertFailed) return 'mismatch';
   if (연결끊김.test(글) || 게임연결끊김.test(글) || 인증못함.test(글) || (재료.status === 'NA' && 러너사유.test(항목))) return 'environment';

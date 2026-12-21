@@ -40,7 +40,7 @@ export function 목록안봄(바뀐: readonly 파일글[], 자료: string | unde
   return [`${도우미[0]!.경로}:1 이번 작성에서 도우미 목록을 한 번도 안 보고 도우미 파일 ${도우미.length}개를 쓰거나 손봤다. npx tsx scripts/authoring-helper-list.ts ${폴더} 로 같은 일을 하는 도우미가 있는지 보고 맞춘다`];
 }
 
-/** 막음. 이번 작성이 만든 draft 도우미가 합친 뒤에도 남았다(fanout.md ⑥ · 정해 둔 도우미 파일로 옮기고 지운다). 앞 작성이 남긴 것은 이번 작성 몫이 아니라 안 본다 */
+/** 막음. 이번 작성이 만든 draft 도우미가 합친 뒤에도 남았다(fanout.md ⑥ · 정해 둔 도우미 파일로 옮기고 지운다). 앞 작성이 남긴 것은 이번 작성 것이 아니라 안 본다 */
 export function 남은draft(바뀐: readonly 파일글[]): string[] {
   return 바뀐.filter((f) => /\/helpers\/draft-[^/]+\.helper\.ts$/.test(f.경로)).map((f) => `${f.경로}:1 보조가 남긴 draft 도우미가 남았다. 정해 둔 도우미 파일로 옮기고 지운다`);
 }

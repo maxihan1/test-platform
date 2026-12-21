@@ -9,7 +9,7 @@ import { abort, running, type Running } from './execute.js';
 import { killTree } from './kill.js';
 
 // 지도를 비우는 책임은 execute()의 finally에만 있고 이 테스트는 그 경로를 안 거친다.
-// 남은 항목이 다음 테스트를 거짓 초록불로 만든다. 실패로 중단돼도 치우도록 afterEach다
+// 남은 항목이 다음 테스트를 거짓 Pass 로 만든다. 실패로 중단돼도 치우도록 afterEach다
 afterEach(() => {
   // 단언이 깨져 끊는 자리까지 못 갔으면 자식이 30초를 더 산다. 지도를 비우기 전에 먼저 내린다
   for (const { child } of running.values()) killTree(child);

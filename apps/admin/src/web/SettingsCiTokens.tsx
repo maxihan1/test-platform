@@ -83,7 +83,7 @@ export function CI토큰구획({ row }: { row: SettingsServiceRow }) {
     });
   }
 
-  // 클립보드는 https 에서만 열린다. http 로 연 사내 서버에는 navigator.clipboard 가 없어 그 자리에서 던진다 — 약속 안에서 불러 실패 갈래로 받는다(PhoneShell.tsx 와 같다). 토큰은 code 칸에서 골라 복사할 수 있다
+  // 클립보드는 https 에서만 열린다. http 로 연 사내 서버에는 navigator.clipboard 가 없어 그 자리에서 던진다 — 약속 안에서 불러 실패 분기로 받는다(PhoneShell.tsx 와 같다). 토큰은 code 칸에서 골라 복사할 수 있다
   function 복사하기(글: string, 무엇: 'token' | 'example') {
     void Promise.resolve()
       .then(() => navigator.clipboard.writeText(글))

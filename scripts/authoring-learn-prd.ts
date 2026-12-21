@@ -1,4 +1,4 @@
-// 배운 것을 PRD 로 옮기기 — 지도의 배운 줄을 세 갈래(확인 필요 · 판정 요청 · 지도에만)로 가르고, 자식이 적은 옮김 표(game-prd.json)를 표준 기획서 결과와 맞춰 본다 (도메인/게임 §3.10 「배운 것을 PRD · 테스트로」)
+// 배운 것을 PRD 로 옮기기 — 지도의 배운 줄을 세 종류(확인 필요 · 판정 요청 · 지도에만)로 가르고, 자식이 적은 옮김 표(game-prd.json)를 표준 기획서 결과와 맞춰 본다 (도메인/게임 §3.10 「배운 것을 PRD · 테스트로」)
 // 쓰는 법: npx tsx scripts/authoring-learn-prd.ts <자료 폴더> <접두사> [화면만] — 폰 없이 파일만 읽는다. 0 다 맞음 · 1 고칠 것 있음(화면만이면 빠진 줄도) · 2 부를 수 없음
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -68,7 +68,7 @@ const 글다름 = (x: 지도줄): string | null => {
 const 남긴번호 = (x: 지도줄): string[] => [객체(x.learned?.data).요구].flat().filter(글인가);
 
 /**
- * 배운 줄 하나의 갈래. 요구가 될 수 없는 줄이면 null. 있는번호 = 지금 표준 기획서의 번호(모르면 안 본다) ·
+ * 배운 줄 하나의 종류. 요구가 될 수 없는 줄이면 null. 있는번호 = 지금 표준 기획서의 번호(모르면 안 본다) ·
  * 판수 = 대봄이 판 기록 전부에서 맞은 본 횟수(authoring-learn-check 대봄판수) · 글이면 대봄이 안 맞은 이유
  */
 export function 가르기(x: 지도줄, 빌드?: string, 있는번호?: ReadonlySet<string>, 판수?: number | string | null): 가름 | null {
@@ -117,7 +117,7 @@ export function 가르기(x: 지도줄, 빌드?: string, 있는번호?: Readonly
 const 이었나 = (x: 지도줄): boolean => 근거들(x).length > 0 || 배움떼기(x.line).앞.includes(' · 기획서 ') || (!Object.hasOwn(요소종류, x.kind) && 남긴번호(x).length > 0);
 
 type 가른줄 = { 줄: 지도줄; 가름: 가름 };
-/** 기록들 — 자료 폴더의 판 기록(주면 확인 줄의 대봄을 대 본 판 수로 본 횟수를 채운다) */
+/** 기록들 — 자료 폴더의 판 기록(주면 확인 줄의 대봄을 대조한 판 수로 본 횟수를 채운다) */
 export function 가른줄들(지금: 지도, 빌드?: string, 있는번호?: ReadonlySet<string>, 기록들?: readonly 판기록[]): 가른줄[] {
   const 곳 = 곳가르기(지금.줄들);
   const 치트뺌 = 기록들?.filter((r) => r.치트 !== true);
@@ -129,7 +129,7 @@ export function 가른줄들(지금: 지도, 빌드?: string, 있는번호?: Rea
   });
 }
 
-/** PRD 에 아직 안 이었고 옮김 표에도 없는 줄 — 확인 · 판정 · 버그 후보 갈래만 */
+/** PRD 에 아직 안 이었고 옮김 표에도 없는 줄 — 확인 · 판정 · 버그 후보 종류만 */
 export const 빠진줄들 = (들: readonly 가른줄[], 표: 옮김표): 지도줄[] =>
   들.flatMap(({ 줄, 가름 }) => (가름.갈래 === '지도' || 이었나(줄) || 표.옮김.has(줄.key) || 표.안옮김.has(줄.key) ? [] : [줄]));
 

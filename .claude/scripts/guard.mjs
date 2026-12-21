@@ -27,7 +27,7 @@ const ok = () => process.exit(0);
 
 // CLAUDE.md §5 의 금지 명령. **실행되는 자리에만 건다.**
 // 2026-09-18 — `grep -n "branch -D" file` 같은 조회가 막혔다. 명령 문자열 어디에 있든
-// 걸렸기 때문이다. 따옴표 안을 먼저 걷어내고, 이어 붙인 구간마다 따로 본다.
+// 걸렸기 때문이다. 따옴표 안을 먼저 빼고, 이어 붙인 구간마다 따로 본다.
 // 같은 뜻의 다른 형태 — `--force-with-lease` · 묶은 깃발(`-fu`) · `+참조` · `-d -f` · `rm -fr ~` · dbmate 도 막는다 (리뷰 L2)
 const BANNED = [
   [/\bpush\s+(?:[^;&|]*\s)?(?:--force\S*|-[a-zA-Z]*f[a-zA-Z]*|\+\S+)(?:\s|$)/, '강제 push'],
@@ -107,7 +107,7 @@ export function fanoutVerdict(기록, 프롬프트) {
 // ponytail: 조회를 POST 로 하는 사이트(GraphQL)는 보조가 그 데이터를 못 본다 — 그런 서버가 오면 읽기 POST 예외를 더한다
 // ponytail: 서비스 워커가 직접 보내는 요청 · 웹소켓 메시지는 가로채기 밖이다 — 그런 사이트가 오면 서비스 워커 막기 · routeWebSocket 을 더한다
 export const 훑기보조 = 'author-scan';
-// 셸로 감싼 형태(`bash -c "…"` · `$(…)` · 괄호)도 보게 따옴표를 걷지 않는다 — 못 알아보면 막기 없이 움직이므로 넓게 잡는다
+// 셸로 감싼 형태(`bash -c "…"` · `$(…)` · 괄호)도 보게 따옴표를 빼지 않는다 — 못 알아보면 막기 없이 움직이므로 넓게 잡는다
 const 플레이 = /(?:^|[\s"'`(])(?:npx\s+(?:\S+\s+)*?playwright(?:@\S+)?\s+cli|playwright-cli|\S*\/playwright\s+cli)(?=\s|$)(.*)$/;
 // 값을 따로 받는 전역 옵션 — 그 값을 명령 이름으로 읽지 않게
 const 값옵션 = /^(?:--config|--browser|--device|--profile)$/;

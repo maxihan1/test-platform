@@ -120,7 +120,7 @@ describe.skipIf(연결 === undefined)('증적 문서 생성', () => {
     expect(파일.subarray(0, 4).toString('latin1')).toBe('%PDF');
   });
 
-  // 형식 셋이 전부 같은 규율로 닫히는지 본다. XLSX 만 확인이 빠져 있으면 그 갈래가 조용히 썩는다
+  // 형식 셋이 전부 같은 규율로 닫히는지 본다. XLSX 만 확인이 빠져 있으면 그 종류가 조용히 썩는다
   it('엑셀을 만들면 evidence/<runId>/<id>.xlsx 가 생기고 READY 로 닫힌다', { timeout: 60_000 }, async () => {
     const 문서 = await claim(runId, 'XLSX');
 

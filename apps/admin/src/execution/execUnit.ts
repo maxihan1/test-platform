@@ -67,7 +67,7 @@ async function 프로시저를저장한다(단위: 실행단위, 답: ExecuteRes
       console.error(`[execution] 실행 단위 ${단위.execId} 를 미실행으로 닫지도 못했다(재기동 복구가 닫는다)`, 닫기실패);
     }
   }
-  // 프로시저는 브라우저에서 돌지 않아 trace 가 없다 — 옛 형태 앱 항목처럼 케이스 줄마다 「없는 이유」 줄만 남긴다
+  // 프로시저는 브라우저에서 돌지 않아 trace 가 없다 — 옛 형태 앱 항목처럼 케이스 줄마다 "없는 이유" 줄만 남긴다
   for (const item of 단위.케이스들) void trace적재를맡긴다(item.historyId);
 }
 

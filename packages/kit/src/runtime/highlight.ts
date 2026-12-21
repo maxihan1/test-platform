@@ -165,7 +165,7 @@ export function 표시를그린다(png: 그림, 상자: 상자): void {
   }
 }
 
-// 사진 찍기 한 번 안에서 얹고 걷는다 — 따로 부른 스크롤 · 자리 읽기가 trace 조작 목록에 섞이지 않게(admin 은 Screenshot 만 거른다 · traceParse.ts).
+// 사진 찍기 한 번 안에서 얹고 뺀다 — 따로 부른 스크롤 · 자리 읽기가 trace 조작 목록에 섞이지 않게(admin 은 Screenshot 만 거른다 · traceParse.ts).
 // 글자가 비치게 반투명으로 덮는다. 없거나 숨은 요소는 덮을 자리가 없어 맨 사진이 된다 · 여럿이면 다 덮는다
 export async function 웹사진(page: Page, path: string, 요소: Locator | undefined): Promise<void> {
   if (요소 === undefined) {

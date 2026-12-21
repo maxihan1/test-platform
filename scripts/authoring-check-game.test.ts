@@ -1,4 +1,4 @@
-// 빠른 검사 게임 갈래 — 지도 열쇠 읽기와 게임 케이스 형식 판정을 본다 (도메인/게임 §3.10 「작성 — 한 바퀴」 6)
+// 빠른 검사 게임 부분 — 지도 열쇠 읽기와 게임 케이스 형식 판정을 본다 (도메인/게임 §3.10 「작성 — 한 바퀴」 6)
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

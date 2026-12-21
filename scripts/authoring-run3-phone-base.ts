@@ -1,4 +1,4 @@
-// 폰 돌려 보기 공용 부품 — 갈래별 기록 이름 · 잡은 폰 파일 · 폰 기록 읽기 · 케이스 차례 · Playwright 한 번 띄우기 (authoring-run3-game 의 폰실행 단계들이 같이 쓴다)
+// 폰 돌려 보기 공용 부품 — 종류별 기록 이름 · 잡은 폰 파일 · 폰 기록 읽기 · 케이스 차례 · Playwright 한 번 띄우기 (authoring-run3-game 의 폰실행 단계들이 같이 쓴다)
 // authoring-run3-game.ts 가 300줄을 넘어 나눴다(LEFT-F1-03 07). 바깥에서 쓰는 이름은 authoring-run3-game 이 다시 내보낸다
 
 import { PC항목인가 } from '@platform/kit/types';
@@ -13,7 +13,7 @@ import { 보류남은번호들 } from './authoring-held-apply.js';
 import { 멈춘읽기 } from './authoring-run3-stop.js';
 import { type 끊긴판 } from './authoring-proc-run.js';
 import { type 폰갈래 } from './authoring-run3-env.js';
-/** 갈래마다 기록 · 잡은 폰 파일 · CLI 세션 이름이 갈린다 */
+/** 종류마다 기록 · 잡은 폰 파일 · CLI 세션 이름이 갈린다 */
 export const 갈래들 = {
   게임: { 기록: 'gate3-game', 도구: 'control-cli', 세션: 'g' },
   앱: { 기록: 'gate3-app', 도구: 'appium-cli', 세션: 'probe' },
@@ -22,7 +22,7 @@ export const 갈래들 = {
 /** 폰 돌려 보기 기록 — 웹 3번 판정(`gate3-final` · `gate3-part-`)에 안 섞인다. 이어하기가 넘기는 형태는 authoring-gate3 `기록남기며비우기` 에 따로 적혀 있다(그쪽이 이 파일을 못 부른다) */
 export const 기록꼴 = (갈래: 폰갈래) => new RegExp(`^${갈래들[갈래].기록}-.*\\.json$`);
 /**
- * Playwright 한 번의 전체 상한 — 정식 실행과 같은 케이스 한도(앱 · 게임 2분 · 윈도우 PC 10분 — admin scenario/procStep)를 케이스 수만큼, 띄우고 닫는 몫을 더한다.
+ * Playwright 한 번의 전체 상한 — 정식 실행과 같은 케이스 한도(앱 · 게임 2분 · 윈도우 PC 10분 — admin scenario/procStep)를 케이스 수만큼, 띄우고 닫는 할당분을 더한다.
  * 케이스마다 끊는 것은 프로젝트 한도 · kit 이 한다. 이 값은 어디서 굳어도 끝나게 하는 안전판이다(명령은 뒤에서 돈다 — authoring-run3-bg)
  */
 export const 돌림상한 = (케이스수: number, pc: boolean): number => 케이스수 * (pc ? PC케이스한도 : 케이스한도) + 5 * 60_000;

@@ -26,7 +26,7 @@ async function db(): Promise<Pool> {
   return pool;
 }
 
-// 부품 제한 시간의 케이스 몫. 러너에 넘기는 합(시나리오제한시간)과 같은 값이다
+// 부품 제한 시간의 케이스 할당분. 러너에 넘기는 합(시나리오제한시간)과 같은 값이다
 const 케이스몫 = 300000;
 
 export class 시나리오실행오류 extends Error {

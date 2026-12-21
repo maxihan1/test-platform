@@ -49,7 +49,7 @@ export const 언어함 = 언어칸.Provider;
  * 화면이 쓰는 훅. 지금 언어를 물고 있는 `t` 를 돌려준다.
  *
  * **키는 언제나 정적 문자열이어야 한다.** 값이 박힌 글자는 자리표로 넣는다 —
- * 템플릿 문자열로 쓰면 `messages.test.ts` 의 소스 훑기가 빨간불을 낸다.
+ * 템플릿 문자열로 쓰면 `messages.test.ts` 의 소스 훑기가 Fail 을 낸다.
  */
 export function use말(): (키: string, 값?: 값들) => string {
   const 지금 = useContext(언어칸);

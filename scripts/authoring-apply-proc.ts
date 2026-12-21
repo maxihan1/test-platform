@@ -59,7 +59,7 @@ export function 고칠프로시저들(계획: 반영계획, 기준: readonly 기
 export const 고침프로시저들 = (고침: 테스트고침요청 | undefined, 기준: readonly 기준프로시저[]): 기준프로시저[] =>
   기준.filter((p) => (고침?.cases ?? []).some((x) => p.케이스.includes(x.tcId)));
 
-/** 삭제 작성을 자식 없이 FAILED 로 끝낼 이유 — 반영이 끝난 삭제를 다시 돌렸거나 그 사이 다른 반영이 걷었다 */
+/** 삭제 작성을 자식 없이 FAILED 로 끝낼 이유 — 반영이 끝난 삭제를 다시 돌렸거나 그 사이 다른 반영이 뺐다 */
 export function 삭제막힘(계획: 반영계획): string | null {
   if (계획.삭제 === undefined || (계획.프로시저 ?? []).some((p) => p.지울.length > 0)) return null;
   return `지울 케이스가 main 의 프로시저 파일에 없다(이미 지웠거나 옮겼다) — 이 요청은 폐기해도 된다: ${계획.삭제.slice(0, 10).join(' · ')}`;
@@ -97,7 +97,7 @@ export function 프로시저절(프로시저: readonly 고칠프로시저[]): st
   return [`고치거나 지울 케이스가 든 프로시저 ${String(프로시저.length)}개: ${프로시저.map((p) => p.procId).join(' · ')} — 케이스 하나만 고쳐도 그 프로시저 파일을 통째로 다시 쓰고 통째로 돌려 본다(apply.json 의 프로시저 · apply.md 「프로시저 안 케이스」).`];
 }
 
-/** 테스트 고침 절의 프로시저 줄 — 케이스 번호로 파일을 찾지 못하니 어느 파일인지 짚는다. 같은 요청의 다시 씀 · 새 항목 · 지움은 그대로 하므로 이 고침의 몫만 묶는다 */
+/** 테스트 고침 절의 프로시저 줄 — 케이스 번호로 파일을 찾지 못하니 어느 파일인지 짚는다. 같은 요청의 다시 씀 · 새 항목 · 지움은 그대로 하므로 이 고침의 부분만 묶는다 */
 export function 고침프로시저절(프로시저: readonly 기준프로시저[]): string[] {
   if (프로시저.length === 0) return [];
   const 파일들 = 프로시저.map((p) => `${p.파일}(케이스 ${p.케이스.join(' · ')})`).join(', ');

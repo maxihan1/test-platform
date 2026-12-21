@@ -136,7 +136,7 @@ export function 바뀐것(트리: string, 기준목록: string | undefined): str
   }
 }
 
-/** 기준 목록에 든 경로(저장소 기준) — 목록이 없거나 못 읽으면 null. 절 검사가 「기준에 옛 형태로 있던 케이스」를 가른다 */
+/** 기준 목록에 든 경로(저장소 기준) — 목록이 없거나 못 읽으면 null. 절 검사가 "기준에 옛 형태로 있던 케이스"를 가른다 */
 export function 기준경로들(기준목록: string | undefined): Set<string> | null {
   if (기준목록 === undefined || 기준목록 === '') return null;
   try {

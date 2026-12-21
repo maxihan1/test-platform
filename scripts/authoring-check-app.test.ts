@@ -1,4 +1,4 @@
-// 빠른 검사 앱 갈래 — 오류로 막는 코드 형태 · 작성 자료 읽기 · 화면 객체 주소 대조 · 스모크 0건을 본다 (공통/2-명세선언 "Android 앱 케이스")
+// 빠른 검사 앱 부분 — 오류로 막는 코드 형태 · 작성 자료 읽기 · 화면 객체 주소 대조 · 스모크 0건을 본다 (공통/2-명세선언 "Android 앱 케이스")
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

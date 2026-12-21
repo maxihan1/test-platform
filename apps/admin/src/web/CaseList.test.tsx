@@ -949,7 +949,7 @@ describe('CaseList 화면 머리 (2026-09-22)', () => {
     const 머리 = container.querySelector('.head');
     expect(머리).not.toBeNull();
     expect(머리?.querySelector('h1')?.textContent).toBe('기능 · UI 테스트 › 기능 테스트');
-    // 자주 안 쓰는 일은 「다운로드 ▾」 · 「⋯」 메뉴로 걷고 실행 버튼만 머리에 바로 선다
+    // 자주 안 쓰는 일은 「다운로드 ▾」 · 「⋯」 메뉴로 빼고 실행 버튼만 머리에 바로 선다
     expect(머리?.textContent).not.toContain('다시 스캔');
     expect(within(머리 as HTMLElement).getByRole('button', { name: '다운로드' }).getAttribute('aria-haspopup')).toBe('true');
     expect(within(머리 as HTMLElement).getByRole('button', { name: '다른 작업' }).getAttribute('aria-haspopup')).toBe('true');

@@ -1,4 +1,4 @@
-// 안정화 DB 검사가 쓰는 안정화 기준 세트 차림 — 옛 정기 실행의 하루는 기준 세트 시간대로 묶는다 (aggregate.ts 묶음SQL)
+// 안정화 DB 검사가 쓰는 안정화 기준 세트 fixture — 옛 정기 실행의 하루는 기준 세트 시간대로 묶는다 (aggregate.ts 묶음SQL)
 
 import type { Pool } from 'pg';
 

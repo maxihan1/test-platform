@@ -52,7 +52,7 @@ export interface 본환경 { device?: string; os?: string; server?: string; acco
 const 상한 = { 글: 1_000, 빌드: 100, 전체: 10_000, 횟수: 1_000_000, 관련: 50, 열쇠: 200 } as const;
 const 칸들 = new Set(['text', 'belief', 'seen', 'build', 'shape', 'marks', 'data', 'related', 'env']);
 const 환경상한: Readonly<Record<keyof 본환경, number>> = { device: 100, os: 50, server: 50, account: 50 };
-// 앱 배운 것(도메인/작성 §3.6 「★ 앱 배우기」 「배운 것 — 종류와 칸」) — 형태 · 표시는 게임 판 몫이고 앱 안 안내 글은 crawl 화면 기록에 있어 「게임 글」이 없다
+// 앱 배운 것(도메인/작성 §3.6 「★ 앱 배우기」 「배운 것 — 종류와 칸」) — 형태 · 표시는 게임 판이 맡고 앱 안 안내 글은 crawl 화면 기록에 있어 「게임 글」이 없다
 const 앱칸들 = new Set(['text', 'belief', 'seen', 'build', 'data', 'related', 'env']);
 const 앱믿음 = { GUESS: 믿음.GUESS, SEEN: 믿음.SEEN, CONFIRMED: 믿음.CONFIRMED, OVERTURNED: 믿음.OVERTURNED } as const;
 /** 앱 배운 줄이 「확인」이 되려면 조건을 바꿔 이만큼 봐야 한다 — 첫 값이다. 실측(APP-F5-06) 뒤 고친다 (작성 §3.6 「★ 앱 배우기」 「첫 값」) */
@@ -81,7 +81,7 @@ export const 버그후보를뒤집었나 = (종류: string, 열쇠: string, 배�
 
 /**
  * learned 본문을 본다. 맞으면 null, 틀리면 그 칸 이름(전체가 틀렸으면 빈 글).
- * 앱 갈래(app_learned)는 칸 · 믿음이 더 좁고, 확인 줄은 잰 값 · 본 횟수 · 빌드가 있어야 한다 — 게임은 PRD 로 옮길 때만 본다(작성 §3.6 「★ 앱 배우기」 「막는 장치」 ④)
+ * 앱 부분(app_learned)는 칸 · 믿음이 더 좁고, 확인 줄은 잰 값 · 본 횟수 · 빌드가 있어야 한다 — 게임은 PRD 로 옮길 때만 본다(작성 §3.6 「★ 앱 배우기」 「막는 장치」 ④)
  */
 export function 배운것틀림(v: unknown, 종류: string, 갈래: '게임' | '앱' = '게임'): string | null {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return '';

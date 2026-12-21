@@ -1,5 +1,5 @@
 // 진짜 Playwright 로 trace 가 이어지는지 지킨다 — 러너 실행 → kit 리포터가 옮김 → 파서가 푼다 (SPEC 도메인/실행 §3.2 「trace」)
-// trace 형식은 Playwright 가 약속한 것이 아니다. 올렸을 때 표가 조용히 비지 않게 여기서 빨개진다.
+// trace 형식은 Playwright 가 약속한 것이 아니다. 올렸을 때 표가 조용히 비지 않게 여기서 Fail 한다.
 // 두 실행을 나란히 돌려 출력 폴더가 서로를 지우지 않는지도 본다
 
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';

@@ -54,14 +54,14 @@ const 케이스이름 = (파일: string) => basename(파일).replace(/\.spec\.ts
 
 /**
  * 판 하나가 케이스마다 남기는 판정들. 프로시저는 케이스 판정 첨부, 옛 형태 파일은 회차 상태로 센다. 가운데부터 돌 때 건너뛴 케이스는 돈 것이 아니라 안 센다.
- * 프로시저 안 입력이 필요한 케이스는 옛 형태 보류(test.skip)처럼 건너뜀이다 — 초록으로 세면 받아들이는 기준의 돈 케이스 수를 부풀린다 (AFX-F4-01 R5)
+ * 프로시저 안 입력이 필요한 케이스는 옛 형태 보류(test.skip)처럼 건너뜀이다 — Pass 로 세면 받아들이는 기준의 돈 케이스 수를 부풀린다 (AFX-F4-01 R5)
  */
 function 판정들(파일: string, 판: 돌린판, 케이스목록: readonly string[] | null): [tcId: string, 판정: 끝판정][] {
   const 판끝 = (s: unknown): 끝판정 => (s === 'skipped' ? 'skipped' : s === 'unexpected' ? (판.오류 !== null && 값다름꼴.test(판.오류) ? 'mismatch' : 'broken') : 'pass');
   if (판.케이스들 !== undefined || 케이스목록 !== null) {
     const 남긴 = (판.케이스들 ?? []).filter((c) => c.상태 !== '건너뜀').map((c): [string, 끝판정] => [c.tcId, c.보류 === true ? 'skipped' : c.상태 === '초록' ? 'pass' : c.상태 === '막힘' ? 'blocked' : c.오류 !== null && 값다름꼴.test(c.오류) ? 'mismatch' : 'broken']);
     // kit 이 판정을 못 남긴 케이스(그 케이스 도중에 죽거나 한도에 걸림)는 그 판의 판정이다 — 돌려 보기 판정(authoring-proc-run 프로시저판정)과 같다 (지난 지적 R5 · AFX-F4-01).
-    // 첨부가 하나도 없는 판은 빨갛지 않아도 그 판의 상태를 케이스마다 쓴다 — 파일 이름 하나로 세던 예전 형태처럼 판이 집계에서 빠지지 않게
+    // 첨부가 하나도 없는 판은 Fail 하지 않아도 그 판의 상태를 케이스마다 쓴다 — 파일 이름 하나로 세던 예전 형태처럼 판이 집계에서 빠지지 않게
     const 판상태 = 판.상태들.includes('unexpected') ? 'unexpected' : 판.상태들.at(-1);
     const 못남긴 = 판상태 === 'unexpected' || 판.케이스들 === undefined ? (케이스목록 ?? []).filter((t) => !(판.케이스들 ?? []).some((c) => c.tcId === t)).map((t): [string, 끝판정] => [t, 판끝(판상태)]) : [];
     return [...남긴, ...못남긴];

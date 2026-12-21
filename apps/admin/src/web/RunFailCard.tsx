@@ -52,7 +52,7 @@ export function 실패카드({
   const 접이 = useRef<HTMLDetailsElement>(null);
   // 화면이 편 것의 toggle 은 한 박자 늦게 온다 — 그사이 쪽을 넘겨 펼친 카드를 비우면 그 신호가 지운 카드를 주소에 되살린다
   const 스스로폈다 = useRef(false);
-  // 설 때 한 번만 편다. 그 뒤의 접고 펴기는 브라우저 몫이고 toggle 로 듣기만 한다 — 편 것이 주소에 들어 열기가 바뀔 때마다 펴고 옮기면 누를 때마다 화면이 뛴다
+  // 설 때 한 번만 편다. 그 뒤의 접고 펴기는 브라우저가 맡고 toggle 로 듣기만 한다 — 편 것이 주소에 들어 열기가 바뀔 때마다 펴고 옮기면 누를 때마다 화면이 뛴다
   useEffect(() => {
     if (!열기 || 접이.current === null) return;
     스스로폈다.current = true;

@@ -87,7 +87,7 @@ export type 카탈로그 = Map<
   { platforms: Platform[]; isActive: boolean; skippable: string[]; titles: string[]; params: string[]; proc?: 프로시저정보; devices?: 2 }
 >;
 
-/** 프로시저 단계의 제한 시간 몫을 셀 재료 — 카탈로그에서 프로시저 안 케이스만 뽑는다 */
+/** 프로시저 단계의 제한 시간 할당분을 셀 재료 — 카탈로그에서 프로시저 안 케이스만 뽑는다 */
 export const 프로시저수 = (재료: 카탈로그): 프로시저케이스수 =>
   new Map([...재료].flatMap(([tcId, c]) => (c.proc === undefined ? [] : [[tcId, c.proc.cases.length] as const])));
 
@@ -98,7 +98,7 @@ const 바닥 = 60000;
 const 제한시간상한 = 3600000;
 const 크기상한 = 100000;
 
-// 케이스수를 안 주면 프로시저 단계도 케이스 부품 몫으로 센다 — 프로시저를 모르는 곳(재료 없이 크기만 보는 곳)이 지금처럼 돈다
+// 케이스수를 안 주면 프로시저 단계도 케이스 부품 할당분으로 센다 — 프로시저를 모르는 곳(재료 없이 크기만 보는 곳)이 지금처럼 돈다
 function 부품시간합(parts: ScenarioPart[], 케이스수?: 프로시저케이스수): number {
   return parts.reduce((합, p) => {
     if (p.kind === 'case') return 합 + (케이스수?.has(p.tcId) === true ? 프로시저몫(케이스수.get(p.tcId)!) : 케이스몫);
@@ -118,7 +118,7 @@ function 크기사유(parts: ScenarioPart[]): string | null {
 }
 
 function 제한시간사유(parts: ScenarioPart[], 케이스수?: 프로시저케이스수): string | null {
-  // 상한은 바닥 전 합으로 본다 — 바닥은 러너 몫이지 조립이 쓴 시간이 아니다
+  // 상한은 바닥 전 합으로 본다 — 바닥은 러너 할당분이지 조립이 쓴 시간이 아니다
   const 합 = 부품시간합(parts, 케이스수);
   // 마법사 · 조립 화면에 그대로 뜬다 — ms 숫자 대신 분으로, 줄일 것까지 말한다 (2026-11-08 E2E-F3-05 시험 문제 18).
   // API 호출 · 대기도 합에 들어서 케이스만 줄이라고 하지 않는다
@@ -127,7 +127,7 @@ function 제한시간사유(parts: ScenarioPart[], 케이스수?: 프로시저�
     : null;
 }
 
-// 프로시저 단계가 든 조립만 그 몫이 케이스 수만큼 늘어난다고 덧붙인다
+// 프로시저 단계가 든 조립만 그 할당분이 케이스 수만큼 늘어난다고 덧붙인다
 const 프로시저말 = (parts: ScenarioPart[], 케이스수?: 프로시저케이스수): string =>
   parts.some((p) => p.kind === 'case' && 케이스수?.has(p.tcId) === true) ? '나 프로시저 단계(케이스 하나마다 2분이 더 든다)' : '';
 
@@ -188,7 +188,7 @@ export function 조립검사(
         );
         return;
       }
-      // 재료가 UI 를 빼 두므로 먼저 본다 — 아니면 「없거나 비활성」으로 잘못 말한다 (도메인/작성 §3.6 「★ 테스트 두 갈래」). 게임 시나리오도 같다
+      // 재료가 UI 를 빼 두므로 먼저 본다 — 아니면 「없거나 비활성」으로 잘못 말한다 (도메인/작성 §3.6 "★ 테스트 두 종류"). 게임 시나리오도 같다
       if (tcId종류(p.tcId) === 'UI') {
         오류.push(`${자리}: ${p.tcId} 는 UI 테스트라 E2E 단계가 될 수 없다`);
         return;

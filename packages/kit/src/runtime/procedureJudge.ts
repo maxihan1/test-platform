@@ -147,5 +147,5 @@ export function 남은케이스를채운다(proc: ProcScope): void {
   });
 }
 
-/** 통과가 아닌 케이스가 있나 — 보류 · 건너뛴 케이스는 뺀다. 있으면 손으로 돌려도 빨갛게 끝난다 */
+/** 통과가 아닌 케이스가 있나 — 보류 · 건너뛴 케이스는 뺀다. 있으면 손으로 돌려도 Fail 로 끝난다 */
 export const 통과아닌것이있나 = (proc: ProcScope): boolean => proc.results.some((r, i) => r?.status !== 'PASS' && !안돈케이스인가(proc, i));

@@ -129,7 +129,7 @@ button.smoke-chip:focus-visible {
   outline-offset: 1px;
 }
 
-/* 켜진 칩은 잉크로 진하게만 한다 — 대표색 자리 목록(화면공통 §8 「대표색」)에 없고, 링크 색은 본문 링크 몫이다(DESIGN.md §1) */
+/* 켜진 칩은 잉크로 진하게만 한다 — 대표색 자리 목록(화면공통 §8 「대표색」)에 없고, 링크 색은 본문 링크가 맡는다(DESIGN.md §1) */
 .smoke-on {
   border-color: var(--ink-faint);
   color: var(--ink);

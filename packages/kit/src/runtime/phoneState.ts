@@ -21,7 +21,7 @@ export interface 폰상태 {
 }
 
 interface 할것 {
-  // 못 했을 때 오류 앞에 붙는 말 — 「네트워크를 못 끊었다 — <팜이 준 이유>」
+  // 못 했을 때 오류 앞에 붙는 말 — "네트워크를 못 끊었다 — <팜이 준 이유>"
   못함: string;
   무엇: string;
   바꾸기: 폰요청[];
@@ -55,7 +55,7 @@ async function 짓는다(driver: AppDriver, 바꿀: 폰상태): Promise<할것[]
   if (바꿀.네트워크 !== undefined) {
     const 앞 = await 읽는다(driver, '네트워크 상태를 못 읽었다', 실행('mobile: getConnectivity', { services: ['wifi', 'data'] }));
     const 망 = 앞 as { wifi?: unknown; data?: unknown } | null;
-    // 모르는 답이면 끊을 것이 없다고 보지 않는다 — 망이 살아 있는 채 「끊긴 뒤」 판정이 초록이 된다
+    // 모르는 답이면 끊을 것이 없다고 보지 않는다 — 망이 살아 있는 채 「끊긴 뒤」 판정이 Pass 가 된다
     if (typeof 망?.wifi !== 'boolean' || typeof 망.data !== 'boolean') throw new Error(`네트워크 상태를 못 읽었다 — 와이파이 · 모바일 데이터 켬 여부가 없는 답이다: ${JSON.stringify(앞)}`);
     // 켜져 있던 것만 끈다 — 모바일 데이터가 없는 폰(SIM 없음)에 데이터 끄기를 보내지 않는다
     const 켜진 = (['wifi', 'data'] as const).filter((k) => 망[k] === true);
@@ -162,7 +162,7 @@ async function 닫을때되돌린다(driver: AppDriver, 구간: 구간): Promise
 
 /**
  * 구간 안에서만 폰 상태를 바꾸고 끝나면(던져도) 앞 값으로 되돌린다. 앞 값을 다 읽은 뒤에 바꾼다 — 하나라도 못 읽으면 아무것도 안 바꾸고 던진다.
- * 디바이스 팜이 막은 명령은 「네트워크를 못 끊었다 — <이유>」 형태로 던진다(조용히 넘기면 안 바뀐 상태에서 판정이 초록이 된다).
+ * 디바이스 팜이 막은 명령은 "네트워크를 못 끊었다 — <이유>" 형태로 던진다(조용히 넘기면 안 바뀐 상태에서 판정이 Pass 가 된다).
  * 되돌리기에 실패하면 던진다 — 할일이 이미 던졌으면 그 오류에 이유를 덧붙인다(공통/2-명세선언 「범용 앱」)
  */
 export async function 폰상태에서<값>(driver: AppDriver, 바꿀: 폰상태, 할일: () => Promise<값>): Promise<값> {

@@ -138,7 +138,7 @@ const 케이스단어 = () => {
 
 /**
  * 케이스 문구 (`wording.md` 「자리마다 형태」) — 개조식 · 화면 글자는 [ ] 와 " " · 전제는 다시 만들 수 있는 상태 · 결과에 실제 값 · WORDS.md §3 단어.
- * 기능 케이스는 더해서 Summary 가 「<조작> 시 <결과>」, 판정 문장은 결과만이다. 갈래 글자가 없는 옛 번호는 UI 인지 몰라 기능 쪽을 안 본다
+ * 기능 케이스는 더해서 Summary 가 「<조작> 시 <결과>」, 판정 문장은 결과만이다. 종류 글자가 없는 옛 번호는 UI 인지 몰라 기능 쪽을 안 본다
  */
 export function 문구모양(c: { tcId: string; name: string | null; 전제: readonly string[]; 절차: readonly string[]; 판정: readonly string[] }): 모양지적[] {
   const 지적: 모양지적[] = [];

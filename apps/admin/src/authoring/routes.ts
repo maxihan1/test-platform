@@ -312,7 +312,7 @@ export default async function authoringRoutes(app: FastifyInstance): Promise<voi
 
       const 행 = await 상세읽기(req, id);
       // 없는 번호는 404 다. 「없는 것」과 「남의 것」이 뭉개지면 안 된다 (SPEC §7).
-      // 서비스 경계는 문이 이미 봤다 — 이 틀은 라우트표에서 「번호로 서비스를 찾는」 갈래다
+      // 서비스 경계는 문이 이미 봤다 — 이 틀은 라우트표에서 「번호로 서비스를 찾는」 종류다
       if (행 === null) return reply.code(404).send({ error: 'NOT_FOUND' });
       const 뿌리번호 = (await 뿌리(행.id)) ?? 행.id;
       // 노트 고치기 줄은 애플리케이션 칸(보류 · 겹침 · 셈 · 요약)이 없다 — 에이전트가 작업 폴더를 남길지 묻는 칸까지만

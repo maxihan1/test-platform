@@ -91,7 +91,7 @@ export default async function catalogRoutes(app: FastifyInstance): Promise<void>
       const platform = 디바이스읽기(req.query.platform);
       if (platform === null) return reply.code(400).send(모르는디바이스(req.query.platform));
 
-      // 판정은 (실행, read) 몫이다 — 없으면 last 를 무시하고 셈도 안 낸다. 엑셀이 그 칸을 비우는 것과 같은 이유 (카탈로그 §7)
+      // 판정은 (실행, read) 것이다 — 없으면 last 를 무시하고 셈도 안 낸다. 엑셀이 그 칸을 비우는 것과 같은 이유 (카탈로그 §7)
       const 결과본다 = 칸되는서비스(req.user?.services ?? [], 'runs', 'read').includes(service);
       return listCases({
         ...맥락,

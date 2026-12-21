@@ -1,4 +1,4 @@
-// 반영 때 겹침의 프로시저 몫 — 프로시저 파일 케이스마다 비교 · 프로시저 번호 겹침 · 절 칸 바꾸기 (작성 §3.6 「★ 테스트 프로시저 작성」 「반영 때 겹침」)
+// 반영 때 겹침의 프로시저 부분 — 프로시저 파일 케이스마다 비교 · 프로시저 번호 겹침 · 절 칸 바꾸기 (작성 §3.6 「★ 테스트 프로시저 작성」 「반영 때 겹침」)
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

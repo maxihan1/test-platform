@@ -1,4 +1,4 @@
-// 빠른 검사의 게임 갈래 — 케이스가 적은 게임 요소가 지도에 있나 · 몸통이 게임 형태인가 · 좌표를 안 쓰나 · 작성 자료 파일을 안 읽나 (도메인/게임 §3.10 「작성 — 한 바퀴」 6 · 공통/3 「게임 테스트 타입」 elements)
+// 빠른 검사의 게임 부분 — 케이스가 적은 게임 요소가 지도에 있나 · 몸통이 게임 형태인가 · 좌표를 안 쓰나 · 작성 자료 파일을 안 읽나 (도메인/게임 §3.10 「작성 — 한 바퀴」 6 · 공통/3 「게임 테스트 타입」 elements)
 // 어느 케이스가 게임인지는 작성 에이전트만 안다(kit 은 종류를 모른다) — 그래서 저장소 전체 형식 검사(K 표)가 아니라 여기서 본다
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -21,7 +21,7 @@ import { 명세글들 } from './authoring-proc-pieces.js';
 
 /** 에이전트가 게임 작성에서만 자식에게 넘기는 자료 폴더 — 지난 지도 `game-map.txt` 와 이번에 쓴 `game-elements.json` 이 있다(authoring-game.ts 게임자리) */
 export const 게임자료환경 = 'AUTHORING_GAME_DIR';
-/** PC 게임 작성이면 에이전트가 'windows' 로 준다 — 빠른 검사의 platforms 기준 · 돌려 보기 명령의 PC 갈래 (도메인/게임 §3.10 「작성 — PC 게임은 PC 에서 읽고 돌려 본다」) */
+/** PC 게임 작성이면 에이전트가 'windows' 로 준다 — 빠른 검사의 platforms 기준 · 돌려 보기 명령의 PC 부분 (도메인/게임 §3.10 「작성 — PC 게임은 PC 에서 읽고 돌려 본다」) */
 export const PC게임환경 = 'AUTHORING_GAME_PLATFORM';
 
 const 배움표 = ' · 배움 {';

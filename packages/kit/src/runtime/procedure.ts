@@ -127,7 +127,7 @@ export async function testCase<P, E>(케이스: CaseHandle<P, E>, 본문: (args:
     케이스를닫는다(run, proc, { status: 실패있음 ? 'FAIL' : 'PASS' });
   }
   const 통과 = proc.results[proc.at]?.status === 'PASS';
-  // 다음 케이스의 시계와 한도를 먼저 걸고 낸다 — 내는 사이에 한도가 오면 그것은 다음 케이스 몫이다
+  // 다음 케이스의 시계와 한도를 먼저 걸고 낸다 — 내는 사이에 한도가 오면 그것은 다음 케이스 것이다
   다음케이스로(run, proc);
   await 흘린다(proc);
   // 다음 케이스가 이 케이스의 입력 · 화면을 물려받지 않게 정리한다. 정리도 낸 뒤라 다음 케이스 시계에 든다
@@ -150,7 +150,7 @@ export function 프로시저를등록한다(procedure: ProcedureSpec, body: Proc
     }
 
     const 첫 = cases.findIndex((c) => !보류인가(c));
-    // 작성의 돌려 보기만 주는 값이다 — 러너는 비워 넘긴다. 없거나 보류인 번호로 돌면 케이스가 다 건너뜀으로 끝나 조용히 초록이 된다 (공통/2 §4 「테스트 프로시저」)
+    // 작성의 돌려 보기만 주는 값이다 — 러너는 비워 넘긴다. 없거나 보류인 번호로 돌면 케이스가 다 건너뜀으로 끝나 조용히 Pass 가 된다 (공통/2 §4 「테스트 프로시저」)
     const 시작번호 = process.env.PLATFORM_START_CASE || undefined;
     const 시작 = 시작번호 === undefined ? 첫 : cases.findIndex((c) => c.tcId === 시작번호);
     if (시작번호 !== undefined && (시작 === -1 || 보류인가(cases[시작]!))) throw new Error(`${procedure.procId}: PLATFORM_START_CASE=${시작번호 ?? ''} 는 이 프로시저에 없거나 입력이 필요한 케이스다`);
@@ -280,11 +280,11 @@ export function 프로시저를등록한다(procedure: ProcedureSpec, body: Proc
             어드민키(process.env.PLATFORM_ADMIN_KEY),
           ),
         );
-        // test.case 를 빼먹은 채 끝나면 그 케이스가 판정 없이 초록으로 남는다 (K20)
+        // test.case 를 빼먹은 채 끝나면 그 케이스가 판정 없이 Pass 로 남는다 (K20)
         if (proc.열림) throw new Error(`${cases[proc.at]!.tcId}: test.case 를 부르지 않고 본문이 종료됐다`);
       });
     } catch (thrown) {
-      // 흐름이 다 끝난 뒤에 온 멈춤 신호는 마지막 케이스 뒤에 둔 절차나 한 번 더 부른 test.case 다 — 붙을 케이스가 없어 판정에는 못 남기지만 초록으로 넘기지 않는다 (K20).
+      // 흐름이 다 끝난 뒤에 온 멈춤 신호는 마지막 케이스 뒤에 둔 절차나 한 번 더 부른 test.case 다 — 붙을 케이스가 없어 판정에는 못 남기지만 Pass 로 넘기지 않는다 (K20).
       // 뒤에 보류 케이스가 남았으면 그 케이스의 준비 절차라 그냥 넘긴다
       const 끝난뒤 = thrown instanceof StopTest && !proc.열림 && !cases.some((c, i) => i > proc.at && 보류인가(c));
       멈춤을가른다(run, proc, thrown);

@@ -1,4 +1,4 @@
-// 지도 ② — 케이스 파일이 가져오는 화면 파일 · 그 파일의 화면 주소 값을 읽고 서비스 몫을 다시 채운다 (카탈로그 §3.1 「지도」)
+// 지도 ② — 케이스 파일이 가져오는 화면 파일 · 그 파일의 화면 주소 값을 읽고 서비스 부분을 다시 채운다 (카탈로그 §3.1 「지도」)
 
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

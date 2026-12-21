@@ -21,7 +21,7 @@ export interface 질문 {
 
 export const 끝났나 = (s: 질문상태): boolean => s !== 'QUEUED' && s !== 'RUNNING';
 
-/** 화면 키 → 왼쪽 메뉴 주소. 키 목록의 정본은 scripts/authoring-chat-prompt.ts `화면키` 다 (§3.14 「링크 형태」) */
+/** 화면 키 → 왼쪽 메뉴 주소. 키 목록의 정본은 scripts/authoring-chat-prompt.ts `화면키` 다 (§3.14 「링크 꼴」) */
 const 화면주소: Record<string, string> = {
   prd: '#/prd',
   authoring: '#/authoring',
@@ -47,7 +47,7 @@ const 실행자리: Record<string, string> = {
 
 /**
  * AI 가 쓴 링크 대상을 화면 주소로. 네 형태(run · case · issue · screen)가 아니면 null — 링크 없이 글로 그린다.
- * 이슈 본문 · 노트에 심은 지시가 AI 답에 엉뚱한 주소(http · #/)를 넣어도 눌리지 않게 한다 (§3.14 「링크 형태」)
+ * 이슈 본문 · 노트에 심은 지시가 AI 답에 엉뚱한 주소(http · #/)를 넣어도 눌리지 않게 한다 (§3.14 「링크 꼴」)
  */
 export function 링크주소(대상: string, btsUrl: string | null): string | null {
   const 실행 = /^run\/([A-Z_]+)\/([1-9]\d{0,9})$/.exec(대상);
@@ -141,7 +141,7 @@ export function 배지색(배지: string): 'fail' | 'pass' | 'na' {
 
 /**
  * 진행 줄 글 — 도구 이름으로 짓는다 (§8.18 「진행 줄」). 도는 줄은 「하는 중」이 붙은 키다.
- * 키를 둘씩 두는 이유 — 영어 표가 「확인 → checking」처럼 꼴째 다르게 옮긴다
+ * 키를 둘씩 두는 이유 — 영어 표가 「확인 → checking」처럼 형태째 다르게 옮긴다
  */
 export function 단계글(s: 단계, t: (키: string, 값?: 값들) => string): string {
   const 번호 = s.ref !== undefined && /^\d{1,10}$/.test(s.ref) ? { 번호: s.ref } : null;

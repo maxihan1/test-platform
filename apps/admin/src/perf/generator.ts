@@ -224,7 +224,7 @@ export function segments(weights: number[]): { segment: string; sequence: string
   return weights.map((_, i) => ({ segment: `${frac(cut[i])}:${frac(cut[i + 1])}`, sequence }));
 }
 
-// 계정 줄을 구간 크기대로 이어 나눈다 — 에이전트 하나가 자기 몫의 줄만 받는다
+// 계정 줄을 구간 크기대로 이어 나눈다 — 에이전트 하나가 자기 할당분의 줄만 받는다
 export function splitRows(rows: string[], weights: number[]): string[][] {
   if (weights.length === 1) return [rows];
   const total = weights.reduce((a, b) => a + b, 0);
@@ -235,6 +235,6 @@ export function splitRows(rows: string[], weights: number[]): string[][] {
     out.push(rows.slice(from, Math.max(to, from)));
     from = to;
   });
-  // 줄이 에이전트보다 적으면 빈 몫이 생긴다 — 그 에이전트는 모든 줄을 처음부터 다시 쓴다
+  // 줄이 에이전트보다 적으면 빈 할당분이 생긴다 — 그 에이전트는 모든 줄을 처음부터 다시 쓴다
   return out.map((part) => (part.length === 0 ? rows : part));
 }

@@ -52,7 +52,7 @@ export function 실행앱들(items: readonly 담은줄[], 후: 후보 | null): s
 export const 섞인E2E있나 = (items: readonly 담은줄[], 후: 후보 | null) =>
   items.some((x) => x.kind === 'E2E' && (후?.scenarios.find((s) => s.id === x.scenarioId)?.path ?? []).some((p) => p !== x.service));
 
-/** 기준 세트의 형태 — 한 애플리케이션의 기능 · UI 줄만 · 매일 또는 요일 (§3.16 「기준 세트의 형태」). 맞으면 그 접두사 */
+/** 기준 세트의 형태 — 한 애플리케이션의 기능 · UI 줄만 · 매일 또는 요일 (§3.16 "기준 세트의 형태"). 맞으면 그 접두사 */
 export function 기준꼴(items: readonly Pick<담은줄, 'kind' | 'service'>[], days: readonly number[] | null): string | null {
   const 앱들 = new Set(items.map((x) => x.service));
   if (days === null || items.length === 0 || 앱들.size !== 1 || items.some((x) => x.kind !== 'FN' && x.kind !== 'UI')) return null;

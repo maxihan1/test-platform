@@ -1,4 +1,4 @@
-// 실제 폰 Chrome 항목의 러너 몫 — 입구 검사 · 자식 환경 · VISION 주소 · 기기 칸 · logcat 받기 · 증적 자리 (SPEC 도메인/러너 §5.2 「모바일 웹 — 실제 폰 Chrome」)
+// 실제 폰 Chrome 항목의 러너 부분 — 입구 검사 · 자식 환경 · VISION 주소 · 기기 칸 · logcat 받기 · 증적 자리 (SPEC 도메인/러너 §5.2 「모바일 웹 — 실제 폰 Chrome」)
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';

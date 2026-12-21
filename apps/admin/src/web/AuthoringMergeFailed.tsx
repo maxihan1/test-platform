@@ -20,7 +20,7 @@ export function 반영실패까닭of(error: string | null): 반영실패까닭 {
   // 고를 것이 남은 글만 — "중복 케이스의 번호나 이름 형태가 …" · "중복 케이스 파일이 …" 은 다시 작성할 일이다
   if (/^(?:겹치는|중복) 케이스 \d+건/u.test(첫줄)) return 'CONFLICT';
   if (/^CI 가 빨갛다/u.test(첫줄)) return 'CHECK';
-  // 17분 넘게 안 끝난 CI 는 빨간 것이 아니라 느린 것이다 — 다시 반영하면 된다(코드 검토)
+  // 17분 넘게 안 끝난 CI 는 Fail 한 것이 아니라 느린 것이다 — 다시 반영하면 된다(코드 검토)
   if (/^(CI 가 17분|CI 실행 목록을 못 읽어|CI 를 다시 못 돌렸다|PR 을 못 읽었다|초안을 못 풀었다|작성 에이전트가 꺼져)/u.test(첫줄)) return 'BLIP';
   // 다시 반영해도 같은 자리에서 막히는 글만 다시 작성으로 안내한다. 반영 충돌 · 닫힌 PR · 에이전트 PR 이 아니거나 케이스 밖 파일을 변경한 PR ·
   // 반영할 PR 이나 대상 서버가 없는 요청(scripts/authoring-merge.ts · authoring-chain.ts · authoring-merge-row.ts · authoring-held-merge.ts)

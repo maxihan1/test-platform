@@ -101,7 +101,7 @@ export default async function chatRoutes(app: FastifyInstance): Promise<void> {
           raw.write(`event: chunk\nid: ${String(seq)}\ndata: ${JSON.stringify({ kind, body })}\n\n`);
           after = seq;
         }
-        // 대기를 벗어나면 꺼짐 안내를 한 번 걷는다 — 첫 진행 줄이 오기까지 몇 초 「꺼져 있어요」 가 남지 않게
+        // 대기를 벗어나면 꺼짐 안내를 한 번 뺀다 — 첫 진행 줄이 오기까지 몇 초 「꺼져 있어요」 가 남지 않게
         const 대기 = JSON.stringify(지금.status === 'QUEUED' ? { ahead: 지금.ahead, agentDown: 지금.agentDown } : { ahead: 0, agentDown: false });
         if ((지금.status === 'QUEUED' || 보낸대기 !== null) && 대기 !== 보낸대기) {
           raw.write(`event: wait\ndata: ${대기}\n\n`);

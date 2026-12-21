@@ -30,7 +30,7 @@ const 차례 = new Intl.Collator('en', { numeric: true });
 
 /**
  * 없으면 빈 목록이다 — 통과 항목 · API 항목 · 팜이 아닌 Appium · 아직 받는 중. 데스크톱 · 서버 흉내 모바일 항목은 Fail 탭 영상만 있다(러너 §5.2 "데스크톱 웹 · 에뮬레이션 모바일 웹 실패 영상"). 'scenario' 는 E2E 시나리오 한 벌이다 (도메인/시나리오 §3.7 결정 16).
- * 통과 항목이면 logcat · 게임 오류 파일을 뺀다 — 정기 실행 통과 항목의 것은 안정화 지표 몫이고 화면에는 지금처럼 「영상 보기」만 보인다 (도메인/안정화 §7 러너 · kit 블록)
+ * 통과 항목이면 logcat · 게임 오류 파일을 뺀다 — 정기 실행 통과 항목의 것은 안정화 지표가 맡고 화면에는 지금처럼 「영상 보기」만 보인다 (도메인/안정화 §7 러너 · kit 블록)
  */
 export async function 팜증적목록(runId: number, historyId: number | 'scenario', 통과 = false, tcId?: string): Promise<팜파일[]> {
   const 곳 = 폴더(runId, historyId);
@@ -180,12 +180,12 @@ export async function 팜영상경로(app: FastifyInstance): Promise<void> {
     if (sessionId === null) return 없음('기록없음');
     const 팜 = 팜주소();
     if (팜 === undefined) return 없음('팜없음');
-    // 팜은 연결을 연 사람에게만 영상을 준다(남의 것은 404). 그 실행을 누른 사람 이름으로 먼저 묻고, 없다면 서버 몫으로 한 번 더 묻는다 —
-    // Auth 에 안 묶인 사람 · 이전 버전에 토큰을 안 넣은 사람의 실행은 서버 몫이 주인이다 (러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」).
+    // 팜은 연결을 연 사람에게만 영상을 준다(남의 것은 404). 그 실행을 누른 사람 이름으로 먼저 묻고, 없다면 서버 계정으로 한 번 더 묻는다 —
+    // Auth 에 안 묶인 사람 · 이전 버전에 토큰을 안 넣은 사람의 실행은 서버 계정이 주인이다 (러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」).
     // 둘 다 Auth 를 부를 수 있어 아래 영상 제한(타이머)을 걸기 전에 고른다 — 기억이 있으면 Auth 를 안 부른다
     const 서버 = await 서버팜토큰();
     const 사람 = await 실행팜토큰(runId).catch((err: unknown) => {
-      // 사람을 못 골랐다고 영상을 버리지 않는다 — 서버 몫으로 묻고, 이유를 남긴다
+      // 사람을 못 골랐다고 영상을 버리지 않는다 — 서버 계정으로 묻고, 이유를 남긴다
       console.error(`[farm] 실행 ${runId} 를 누른 사람 이름을 고르지 못했다: ${err instanceof Error ? err.message : String(err)}`);
       return 서버;
     });

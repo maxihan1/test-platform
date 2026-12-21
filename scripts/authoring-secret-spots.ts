@@ -23,7 +23,7 @@ export function 비밀자리들(파일들: readonly { 경로: string; 글: strin
   });
 }
 
-/** 경로들 아래 일반 파일 — 링크 · FIFO 는 따라가지 않는다. 없는 경로는 따로 돌려준다(경로를 틀려 「깨끗」이 나오는 거짓 초록을 막는다) */
+/** 경로들 아래 일반 파일 — 링크 · FIFO 는 따라가지 않는다. 없는 경로는 따로 돌려준다(경로를 틀려 「깨끗」이 나오는 거짓 Pass 를 막는다) */
 export function 파일모으기(경로들: readonly string[]): { 파일들: { 경로: string; 글: string }[]; 없음: string[] } {
   const 파일들: { 경로: string; 글: string }[] = [];
   const 없음: string[] = [];

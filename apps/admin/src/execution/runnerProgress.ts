@@ -11,7 +11,7 @@ export async function 진행(주소들 = 러너들(), 제한ms = 3_000): Promise
   return (await 러너진행(주소들, 제한ms)).items;
 }
 
-/** 러너 /progress 한 번의 두 갈래 — 케이스 자식의 단계와 E2E 시나리오 자식의 지금 부품. 한 번 물어 둘 다 쓴다 (2026-11-06 WEB-F9-14) */
+/** 러너 /progress 한 번의 두 종류 — 케이스 자식의 단계와 E2E 시나리오 자식의 지금 부품. 한 번 물어 둘 다 쓴다 (2026-11-06 WEB-F9-14) */
 export interface 러너진행답 {
   items: RunningStep[];
   scenarios: RunningScenario[];

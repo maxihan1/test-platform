@@ -30,7 +30,7 @@ const 원인식 = `CASE WHEN NOT bool_and(i.status = 'PASS') AND t.day >= $4::te
            LIMIT 1) END`;
 
 // 접는 규칙은 insights.ts 의 접기 SQL 과 같은 말이다 — 한 실행이 아니라 창 안 실행 전부를 한 번에 접는다.
-// 갈래가 셋이다(전부 PASS = PASS · 하나라도 FAIL = FAIL · 나머지 NA). 날은 started_at 을 tz 로 자른 글자다.
+// 종류가 셋이다(전부 PASS = PASS · 하나라도 FAIL = FAIL · 나머지 NA). 날은 started_at 을 tz 로 자른 글자다.
 // 사유는 실패한 첫 항목의 대표 문장이다(insights.ts 대표문장뽑기와 같다). actual · expected 는 읽지 않는다.
 // 사유는 회귀 실패(이번 창)에서만 쓰므로 $4(이번 창 첫날)보다 앞 날의 줄에는 안 뽑는다.
 // started_at 은 어느 실행이 최신인지 가르는 기준이다 — insights 와 앞 실행 고르기가 같은 기준을 쓴다

@@ -42,7 +42,7 @@ export async function 요약재료(jobId: number, serviceId: number, input: unkn
   const 종류 = 보기.errors.slice(0, 재료종류상한);
   const 번호들 = 종류.map((e) => e.id);
   const [해결시각, 견본, 발생, 확인, 케이스] = await Promise.all([
-    // 재발은 그 실행이 걷은 해결 처리 시각, 나머지는 지금 남은 해결 처리 시각이다
+    // 재발은 그 실행이 뺀 해결 처리 시각, 나머지는 지금 남은 해결 처리 시각이다
     pool.query<{ error_id: string; at: Date | null }>(
       `SELECT x.error_id, COALESCE(x.prev_resolved_at, e.resolved_at) AS at FROM stab_run_error x JOIN stab_error e ON e.id = x.error_id
         WHERE x.run_id = $1 AND x.error_id = ANY($2)`,

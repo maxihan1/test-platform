@@ -93,7 +93,7 @@ export function 장면뿌리들(기록: string): Set<string> {
  * 장면이 적힌 틀은 그 장면, `*` 틀은 장면 첫 화면 기록에 틀의 첫 마디가 뿌리로 있는 장면이다(첫 마디 안 `:n` 은 숫자 아무거나). 찾은 화면에 있는 것만 낸다.
  * 장소 틀(`…/zone:…`)은 장면 첫 화면을 지나지 않는다. 장소는 장소 줄로 따로 센다.
  * `*` 틀의 뿌리를 여러 장면이 같이 쓰면(스테이지 HUD 를 쓰는 튜토리얼) 어느 장면인지 몰라 아무 장면도 지나지 않는다.
- * 그 장면을 지났는지는 호환성의 찍힌 몫이 맡는다(호환성 §3.13 결정 18 · 실행 21266 에서 BossRoom1_2 · BossRoom3 이 미점검으로 보였다)
+ * 그 장면을 지났는지는 호환성의 찍힌 것이 맡는다(호환성 §3.13 결정 18 · 실행 21266 에서 BossRoom1_2 · BossRoom3 이 미점검으로 보였다)
  */
 export function 지나는장면첫화면(파일틀: string, 찾은: ReadonlySet<string>, 장면뿌리: ReadonlyMap<string, ReadonlySet<string>>): string[] {
   const m = /^game:([^/]+)\/([^/]+)/.exec(파일틀);

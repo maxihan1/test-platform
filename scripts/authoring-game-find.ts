@@ -81,7 +81,7 @@ export function 적은줄들(글: string | null): 적은줄[] {
   }
 }
 
-/** 올리기 전의 줄을 지도에 얹는다 — 배운 것은 새것이 이기고, 지운 줄(null)은 기획서 몫이 있으면 배움만 뗀다 */
+/** 올리기 전의 줄을 지도에 얹는다 — 배운 것은 새것이 이기고, 지운 줄(null)은 기획서 부분이 있으면 배움만 뗀다 */
 export function 얹기(지도: ReturnType<typeof 지도읽기>, 적은: readonly 적은줄[]): ReturnType<typeof 지도읽기> {
   const 줄들 = new Map(지도.줄들.map((x) => [x.key, x]));
   const 이름 = new Map(지도.이름);

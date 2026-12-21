@@ -97,7 +97,7 @@ async function 내준비행(req: FastifyRequest, reply: FastifyReply): Promise<�
     await reply.code(404).send({ error: 'NOT_FOUND' });
     return null;
   }
-  // 서비스 경계는 문이 봤다(라우트표 「작성요청」 갈래). 여기서는 같은 서비스의 남을 막는다 —
+  // 서비스 경계는 문이 봤다(라우트표 「작성요청」 종류). 여기서는 같은 서비스의 남을 막는다 —
   // 남의 DRAFT 에 파일을 끼워 넣으면 그 사람이 모르는 기획서로 케이스가 만들어진다
   if (행.requestedBy !== req.user?.username) {
     await reply.code(403).send({ error: 'NOT_REQUESTER' });

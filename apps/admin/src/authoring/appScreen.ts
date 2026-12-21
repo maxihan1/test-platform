@@ -22,7 +22,7 @@ import { db } from './store.js';
 export type 앱화면답 = { screen: string | null; reason: string | null };
 /**
  * 작성 AI 가 appium-cli 로 폰을 눌러 가며 읽을 때 붙을 팜 Appium 주소와 앱 파일 — 첫 화면을 못 읽었어도 준다 (§3.6 「앱 화면」 「눌러 가며 읽기」).
- * token 은 첫 화면의 폰을 잡은 서버 몫 대신 PAT 다. 에이전트가 자식의 PLATFORM_APPIUM_TOKEN 으로 넘긴다 (§7 「앱 화면 통로」 appium.token)
+ * token 은 첫 화면의 폰을 잡은 서버 계정 대신 PAT 다. 에이전트가 자식의 PLATFORM_APPIUM_TOKEN 으로 넘긴다 (§7 「앱 화면 통로」 appium.token)
  */
 export type 앱탐색 = { url: string; app: string; token?: string };
 
@@ -142,7 +142,7 @@ export default async function appScreenAgentRoutes(app: FastifyInstance): Promis
     // 게임은 앱 파일이 없으면 켤 게임이 없다 — 앱처럼 「앱 없는 서비스」로 비우면 AI 가 이유를 모른다. PC 게임은 에이전트가 이 이유로 PC 를 잡기 전에 멈춘다
     if (게임만 && appPath === null) return { screen: null, reason: PC게임 ? 'Windows 빌드가 없다 — 그 애플리케이션에 Windows 빌드 zip 을 업로드한 뒤 다시 작성한다' : '대상 서버 줄에 게임 앱 파일 경로가 없다', game: null };
     const 팜 = 팜주소();
-    // 작성 AI 는 서버 몫이다. 한 번 고른 토큰으로 폰을 잡고 러너가 붙고, AI 가 눌러 가며 읽을 때도 같은 주인으로 붙게 넘긴다 (러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」)
+    // 작성 AI 는 서버 계정이다. 한 번 고른 토큰으로 폰을 잡고 러너가 붙고, AI 가 눌러 가며 읽을 때도 같은 주인으로 붙게 넘긴다 (러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」)
     const 토큰 = 팜 === undefined || appPath === null ? undefined : await 서버팜토큰();
     // PC 게임은 폰을 안 잡는다 — AI 가 그 팜 주소 · 토큰으로 PC 를 잡고 zip 을 깐 뒤 control-cli 로 첫 화면을 읽는다 (도메인/게임 §3.10 「작성 — PC 게임은 PC 에서 읽고 돌려 본다」)
     if (PC게임) return { screen: null, reason: 'PC 게임은 작성 AI 가 PC 에서 읽는다', game: 앱탐색주소(appPath, 팜, 토큰) };

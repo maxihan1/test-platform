@@ -1,5 +1,5 @@
 // 목록 왼쪽 기능 묶음 목차 — PRD 관리 요구사항 · 테스트 실행 두 목록이 같이 쓴다 (도메인/작성 §3.6 「목차」 · 도메인/카탈로그 §8.1 「맥락」)
-// 펼치고 접던 묶음 머리를 걷어 낸 자리다(2026-11-11 시안 B). 휴대폰에서는 목록 위 가로 칩 줄이 된다(listToc.css)
+// 펼치고 접던 묶음 머리를 뺀 자리다(2026-11-11 시안 B). 휴대폰에서는 목록 위 가로 칩 줄이 된다(listToc.css)
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 

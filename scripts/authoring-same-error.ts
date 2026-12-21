@@ -7,7 +7,7 @@ import { type 오류자리말, 서버오류 } from './authoring-helper-rewrite.j
 /** 같은 첫 오류로 Fail 인 서로 다른 케이스가 이만큼이면 멈춘다 */
 export const 같은오류수 = 3;
 
-/** 숫자 · 시각 · id 를 걷어 낸 오류 문장 — 케이스마다 다른 값이 섞여도 같은 오류로 읽히게 */
+/** 숫자 · 시각 · id 를 뺀 오류 문장 — 케이스마다 다른 값이 섞여도 같은 오류로 읽히게 */
 export function 오류모양(오류: string): string {
   return 오류
     .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, '#')
@@ -64,7 +64,7 @@ const 케이스목록 = (케이스들: readonly string[]) => [...케이스들.sl
 
 /**
  * 오류 글은 달라도 이유가 연결 끊김(앱) · 게임 꺼짐(게임)인 Fail 이 서로 다른 파일 `같은오류수` 개 이상이면 그 케이스들. 없으면 null.
- * socket hang up · ECONNREFUSED · 세션 끊김은 오류 글이 달라 같은 첫 오류로 안 묶인다 (작성-기획서.md "빨간 케이스는 이유에 따라 한 번 다시 본다")
+ * socket hang up · ECONNREFUSED · 세션 끊김은 오류 글이 달라 같은 첫 오류로 안 묶인다 (작성-기획서.md "Fail 한 케이스는 이유에 따라 한 번 다시 본다")
  */
 export function 같은연결이유(줄들: readonly (readonly [이름: string, 이유: string | undefined])[]): { 이유: string; 케이스들: string[] } | null {
   const 들 = 줄들.filter(([, 이유]) => 이유 !== undefined && 연결이유들.has(이유));

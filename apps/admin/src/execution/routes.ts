@@ -40,7 +40,7 @@ const paramSetBody = z.object({
   expected: z.record(z.string(), z.unknown()).default({}),
 });
 
-// 볼륨 파일 도우미(../artifactFile.ts)로 옮겼다. 다른 갈래가 여기서 가져다 쓰던 자리라 그대로 내준다
+// 볼륨 파일 도우미(../artifactFile.ts)로 옮겼다. 다른 영역이 여기서 가져다 쓰던 자리라 그대로 내준다
 export { artifactsDir };
 
 // 시나리오 사진 통로(scenario/runRoutes.ts)도 같은 판정을 쓴다

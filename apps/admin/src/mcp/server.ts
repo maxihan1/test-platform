@@ -267,7 +267,7 @@ export default async function mcpRoutes(app: FastifyInstance, 설정: MCP설정 
   app.get('/mcp', 안받음);
   app.delete('/mcp', 안받음);
 
-  // 401 머리가 가리키는 문서. 경로 붙은 자리가 정본이고(RFC 9728 §3.1) 뿌리 자리는 그것만 찾는 클라이언트 몫이다. SSO 를 끈 설치는 로그인할 Auth 가 없어 404
+  // 401 머리가 가리키는 문서. 경로 붙은 자리가 정본이고(RFC 9728 §3.1) 뿌리 자리는 그것만 찾는 클라이언트가 맡는다. SSO 를 끈 설치는 로그인할 Auth 가 없어 404
   const 자원정보 = async (_req: FastifyRequest, reply: FastifyReply) => {
     const sso = SSO설정읽기();
     if (sso === null) {

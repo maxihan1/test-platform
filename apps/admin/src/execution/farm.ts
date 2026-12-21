@@ -267,7 +267,7 @@ async function Chrome을켠다(팜: string, serial: string, 부르기: typeof fe
 /**
  * 모바일 웹을 실제 폰 Chrome 에서 — 빈 폰을 잡아 그 폰 Chrome 을 켜고 러너가 붙을 칸을 일에 넘긴 뒤 놓는다.
  * 디바이스 줄은 안 쓴다 — 폰 다툼은 팜의 잡기가 가른다 (도메인/실행 §3.2 「모바일 웹 실행 위치」).
- * 잡은 토큰은 서버 몫이어도 늘 farmToken 으로 싣는다 — 러너는 자기 토큰을 같은 팜 호스트에만 싣는다 (러너 §5.2)
+ * 잡은 토큰은 서버 계정이어도 늘 farmToken 으로 싣는다 — 러너는 자기 토큰을 같은 팜 호스트에만 싣는다 (러너 §5.2)
  */
 export function 폰Chrome으로<T>(
   팜: string,

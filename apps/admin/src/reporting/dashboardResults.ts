@@ -77,7 +77,7 @@ export interface 커버리지 {
   total: number;
   /** 요구가 0 이면 null */
   ratio: number | null;
-  /** cased 가운데 그 갈래 케이스가 덮은 요구 수. 갈래를 못 센 실행(이 칸 전)이면 null (도메인/작성 §3.6 「셈을 남긴다」) */
+  /** cased 가운데 그 종류 케이스가 덮은 요구 수. 종류를 못 센 실행(이 칸 전)이면 null (도메인/작성 §3.6 「셈을 남긴다」) */
   casedFn: number | null;
   casedUi: number | null;
   finishedAt: string;
@@ -89,7 +89,7 @@ export interface 대시보드응답 {
   window: { tz: string; today: string; days: number; from: string; previousFrom: string };
   services: { id: number; name: string }[];
   passRate: { current: 건수; previous: 건수 };
-  /** ui — 그날 수 가운데 UI 테스트 실행 몫. 기능 몫은 전체에서 뺀 값이다 (도메인/리포팅 §7 · §8.12) */
+  /** ui — 그날 수 가운데 UI 테스트 실행 부분. 기능 부분은 전체에서 뺀 값이다 (도메인/리포팅 §7 · §8.12) */
   daily: ({ day: string; ui: 건수 } & 건수)[];
   newFailures: {
     runId: number;
@@ -108,14 +108,14 @@ export interface 대시보드응답 {
     serviceId: number;
     serviceName: string;
     current: 건수;
-    /** 이번 창 가운데 UI 테스트 실행 몫 — daily 의 ui 와 같은 쓰임 */
+    /** 이번 창 가운데 UI 테스트 실행 부분 — daily 의 ui 와 같은 쓰임 */
     currentUi: 건수;
     previous: 건수;
     lastRun: ({ runId: number; finishedAt: string } & 건수) | null;
     flow: ('F' | 'P' | 'N')[];
     newFailureCount: number;
     resolvedCount: number;
-    /** 이번 창 실행 중 하나라도 앞 실행과 비교했나 — 아니면 화면이 「비교할 앞 실행이 없습니다」 */
+    /** 이번 창 실행 중 하나라도 앞 실행과 비교했나 — 아니면 화면이 "비교할 앞 실행이 없습니다" */
     compared: boolean;
   }[];
   heatmap: { tcId: string; tcName: string; failCount: number; cells: (0 | 1 | 2)[] }[];

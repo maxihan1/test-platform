@@ -9,7 +9,7 @@ export const 단독횟수 = 3;
 export const 부하중브라우저 = 2;
 export const 부하중간격초 = 30;
 
-// 한 번 여는 데 30초(goto) + 기다림을 넉넉히 40초로 센다. 로그인 몫 60초
+// 한 번 여는 데 30초(goto) + 기다림을 넉넉히 40초로 센다. 로그인 할당분 60초
 export const 단독시간 = (페이지수: number): number => 60 + 페이지수 * 단독횟수 * 40;
 
 // 디바이스는 Lighthouse 기본값을 따른다 — 모바일은 moto g power, PC 는 1350×940
@@ -152,7 +152,7 @@ export default async function () {
  * 에이전트마다 맡는 브라우저 수 — k6 의 vus 는 모든 시나리오를 센다. 가상 사용자 수에서 이만큼 빼야 부하만 남는다.
  * 실행 구간과 같은 비율로 나눈다
  */
-// ponytail: k6 는 줄무늬 순서로 VU 를 나눠 이 셈과 에이전트 몫이 하나 어긋날 수 있다(합은 같다). 에이전트가 브라우저 수를 직접 알리면 정확해진다
+// ponytail: k6 는 줄무늬 순서로 VU 를 나눠 이 셈과 에이전트 할당분이 하나 어긋날 수 있다(합은 같다). 에이전트가 브라우저 수를 직접 알리면 정확해진다
 export function 브라우저몫(weights: number[]): number[] {
   const total = weights.reduce((a, b) => a + b, 0);
   let 앞 = 0;

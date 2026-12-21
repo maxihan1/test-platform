@@ -110,7 +110,7 @@ export async function 앱서비스인가(서비스: number): Promise<boolean> {
 }
 
 /**
- * 올린 줄만 넣거나 고치고 remove 는 지운다. 그 애플리케이션 몫을 통째로 바꾸지 않는다 — 작성마다 새로 해 본 줄만 올린다.
+ * 올린 줄만 넣거나 고치고 remove 는 지운다. 그 애플리케이션 부분을 통째로 바꾸지 않는다 — 작성마다 새로 해 본 줄만 올린다.
  * 이미 있는 줄은 빈 칸이 지난 값을 지키고 fields 는 열쇠마다 덮는다 — 작성 끝에 함수 이름만 채워 다시 올려도 경고 · 걸린 시간이 남는다
  */
 export async function 맵줄넣기(서비스: number, rows: 맵줄[], remove: 지울줄[]): Promise<void> {

@@ -1,7 +1,7 @@
-// 작성 에이전트의 머지 껍데기 — 초안 해제 → CI 를 기다림 → 초록이면 병합. 판단은 authoring-chain 의 순수 함수에 있다
+// 작성 에이전트의 머지 껍데기 — 초안 해제 → CI 를 기다림 → Pass 면 병합. 판단은 authoring-chain 의 순수 함수에 있다
 //
-// **맥은 병합 여부를 스스로 정하지 않는다.** 사람이 화면에서 머지를 눌렀고, 맥은 CI 가 초록인지만 본다.
-// main 보호가 `enforce_admins: false` 라 빨간 PR 병합을 막는 것은 이 기다림과 `머지인자` 뿐이다.
+// **맥은 병합 여부를 스스로 정하지 않는다.** 사람이 화면에서 머지를 눌렀고, 맥은 CI 가 Pass 인지만 본다.
+// main 보호가 `enforce_admins: false` 라 Fail 한 PR 병합을 막는 것은 이 기다림과 `머지인자` 뿐이다.
 
 import {
   type CI결과,
@@ -139,7 +139,7 @@ export async function 머지처리(
     if (적은자리 !== undefined) {
       const 새머리 = await 반영올리기(손, 적은자리, 브랜치번호, pr.headRefOid, prUrl, 뿌리, 작업?.처리줄 ?? null);
       if (새머리 === null) {
-        // 보류가 든 PR 이 준비 상태로 남으면 CI 가 빨갛게 돈다 — 풀어 둔 초안을 되돌린다
+        // 보류가 든 PR 이 준비 상태로 남으면 CI 가 Fail 로 돈다 — 풀어 둔 초안을 되돌린다
         if (pr.isDraft) 친다('gh', ['pr', 'ready', '--undo', prUrl], 뿌리);
         return;
       }

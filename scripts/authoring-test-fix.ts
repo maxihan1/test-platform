@@ -113,7 +113,7 @@ export function 케이스고친곳읽기(자식출력: string, cases: readonly {
 const 끝들 = ['FIXED', 'FLAKY', 'NOT_FOUND'] as const;
 
 /**
- * 게임 자동 수정 자식 결과 요약의 `테스트 고침 끝: <tcId> · FIXED|FLAKY|NOT_FOUND · <본 것 한 줄>` — 맡은 케이스만, 같은 케이스가 여럿이면 마지막 줄(tpx-author apply.md §7 게임 갈래).
+ * 게임 자동 수정 자식 결과 요약의 `테스트 고침 끝: <tcId> · FIXED|FLAKY|NOT_FOUND · <본 것 한 줄>` — 맡은 케이스만, 같은 케이스가 여럿이면 마지막 줄(tpx-author apply.md §7 게임 부분).
  * 본 것은 자식이 쓴 글이라 계정 비밀번호가 섞였으면 뺀다. 형태의 정본은 서버의 케이스끝틀(apps/admin/src/bts/gameFixShared.ts)
  */
 export function 케이스끝들읽기(자식출력: string, tcIds: readonly string[], 비밀: readonly string[] = []): 케이스끝[] {

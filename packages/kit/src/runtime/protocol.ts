@@ -40,7 +40,7 @@ export const APPIUM_SESSION_ID_FILE = 'appium-session-id';
 // 구간 도중에 케이스 프로세스가 죽으면 러너가 연결을 닫기 전에 이대로 되돌린다 (러너 §5.2 「범용 앱 부품」 「되돌리기 둘째 길」)
 export const PHONE_STATE_FILE = 'appium-phone-state';
 
-// 멀티 디바이스 케이스의 둘째 폰 몫 — 첫째 것 옆에 이름만 달리 둬 러너가 둘 다 닫고 되돌린다.
+// 멀티 디바이스 케이스의 둘째 폰 부분 — 첫째 것 옆에 이름만 달리 둬 러너가 둘 다 닫고 되돌린다.
 // 팜 증적 번호(APPIUM_SESSION_ID_FILE)는 첫째 폰 것만 남긴다 — 영상 · logcat 은 첫째 폰만 받는다 (러너 §5.2 「멀티 디바이스 케이스」)
 export const APPIUM_SESSION_FILE2 = 'appium-session-2';
 export const PHONE_STATE_FILE2 = 'appium-phone-state-2';

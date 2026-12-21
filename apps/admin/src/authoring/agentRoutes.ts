@@ -102,7 +102,7 @@ export async function 집은쪽인가(req: FastifyRequest, reply: FastifyReply):
     await reply.code(404).send({ error: 'NOT_FOUND' });
     return null;
   }
-  // **서비스 경계는 문이 이미 봤다.** `auth/scope.ts` 가 이 틀을 「번호로 서비스를 찾는」 갈래로
+  // **서비스 경계는 문이 이미 봤다.** `auth/scope.ts` 가 이 틀을 「번호로 서비스를 찾는」 종류로
   // 분류해 뒀고, 문이 그 행의 실제 서비스를 DB 에서 되찾아 배정과 대조한다.
   // 그래서 여기서 `?service=` 를 또 요구하지 않는다 — 명세 §7 도 이 넷에는 필수 표시가 없다
   if (행.claimedBy !== req.user?.username) {

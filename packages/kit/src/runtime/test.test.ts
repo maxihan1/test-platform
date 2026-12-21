@@ -1,4 +1,4 @@
-// 보류 케이스의 건너뛰기 등록과 android 케이스의 폰 실행 갈래를 검사한다. Playwright 와 Appium 연결은 가짜로 바꿔 끼운다
+// 보류 케이스의 건너뛰기 등록과 android 케이스의 폰 실행 분기를 검사한다. Playwright 와 Appium 연결은 가짜로 바꿔 끼운다
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 

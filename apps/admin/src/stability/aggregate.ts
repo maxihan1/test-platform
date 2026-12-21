@@ -158,7 +158,7 @@ async function trace를기다린다(pool: Pool, 번호들: number[], 상한ms: n
 
 /**
  * android 항목마다 logcat 이 생기거나 러너가 받기를 끝낼 때까지. 통과 못 한 항목은 받기를 끝내면(못 받았어도) 세션 번호 파일을 지운다 —
- * 번호 파일도 logcat 도 없으면 더 기다려도 안 생긴다(연결을 못 열었거나 다른 기계 러너). 통과 항목은 「영상 보기」 몫으로 번호 파일이 남아 logcat 만 본다
+ * 번호 파일도 logcat 도 없으면 더 기다려도 안 생긴다(연결을 못 열었거나 다른 기계 러너). 통과 항목은 「영상 보기」 용도로 번호 파일이 남아 logcat 만 본다
  */
 async function logcat을기다린다(pool: Pool, 번호들: number[], 상한ms: number, 간격ms: number): Promise<void> {
   const 항목 = (

@@ -29,7 +29,7 @@ export function 맵재료(result: Pick<CaseResult, 'status' | 'steps' | 'error'>
   return 지난.length === 0 && 실패.length === 0 ? null : { 지난, 실패 };
 }
 
-/** 맵 고침은 지도 채우기와 따로 되돌린다 — 지도 한 줄이 깨져도 그 실행 몫의 맵 고침은 남고, 맵을 못 고쳐도 판정과 지도는 남는다 */
+/** 맵 고침은 지도 채우기와 따로 되돌린다 — 지도 한 줄이 깨져도 그 실행 부분의 맵 고침은 남고, 맵을 못 고쳐도 판정과 지도는 남는다 */
 async function 조작맵을고친다(client: PoolClient, historyId: number, result: Omit<CaseResult, 'tcId'>): Promise<void> {
   const 맵 = 맵재료(result);
   if (맵 === null) return;

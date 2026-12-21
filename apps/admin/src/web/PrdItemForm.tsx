@@ -67,7 +67,7 @@ export function PrdItemForm({
   const 바뀜 = JSON.stringify(x) !== JSON.stringify(처음);
 
   const 보낼것 = 새것 ? { ...x, basis: 직접근거(x.text) } : x;
-  // 고친 칸의 사유는 바로 걷는다. 다음 칸의 사유는 다시 누를 때 뜬다
+  // 고친 칸의 사유는 바로 뺀다. 다음 칸의 사유는 다시 누를 때 뜬다
   const 지금틀림 = 틀림 !== null && 고치기검사(보낼것) === 틀림 ? 틀림 : null;
   const 길다 = 지금틀림 === 'long';
   const 자리 = 지금틀림 === null ? null : 길다 ? (x.feature.length > 상한.기능묶음 ? 'feature' : x.text.length > 상한.요구문장 ? 'text' : 'basis') : 지금틀림 === 'feature' || 지금틀림 === 'text' ? 지금틀림 : 'basis';

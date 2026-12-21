@@ -131,7 +131,7 @@ const 칸 = (행: Record<string, string>, 이름: string) => (행[이름] ?? '')
 /**
  * 케이스와 요구 목록 맞춰 보기(관문 2) — 목록 기준 한 방향 글자 대조 (`tpx-cases` `references/6-gates.md` 「관문 2」).
  * 줄마다 전제 ∈ precondition · 조작 ∈ test.step 제목 · 결과 ∈ verify 문장, tcId 를 혼자 쓰는 줄은 name 이 결과로 끝난다(「<조작> 시 <결과>」). 합친 케이스(R15)의 name 은 안 본다.
- * 전제 · 조작 · 결과가 모두 같은 줄과 케이스 이름은 서로 겹치면 안 된다. 케이스 파일이 없는 tcId 는 빠진 요구 검사 몫이라 건너뛴다. `볼` 이 있으면 그 tcId 만 본다(서브에이전트)
+ * 전제 · 조작 · 결과가 모두 같은 줄과 케이스 이름은 서로 겹치면 안 된다. 케이스 파일이 없는 tcId 는 빠진 요구 검사가 맡으므로 건너뛴다. `볼` 이 있으면 그 tcId 만 본다(서브에이전트)
  */
 export function 맞춰보기(표글: string, 케이스들: readonly 케이스문장[], 볼?: ReadonlySet<string>): string[] {
   const 케이스 = new Map(케이스들.map((c) => [c.tcId, c]));

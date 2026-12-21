@@ -35,7 +35,7 @@ export interface 앱목표 {
   결과: (typeof 결과들)[number];
   까닭?: string;
 }
-/** 계정비우기 — 「함」 또는 「못 함 — <이유>」(결정 4) */
+/** 계정비우기 — 「함」 또는 「못 함 — <까닭>」(결정 4) */
 export interface 앱목표표 { 목표: 앱목표[]; 계정비우기: string }
 
 const 파일상한 = 1_000_000;
@@ -195,7 +195,7 @@ export async function 앱체크포인트돌기(통로: 화면통로, 자료: str
 }
 
 /**
- * 에이전트가 Android 앱 작성에 거는 것 — 탐색 세션 갈래(체크포인트)와 작성 끝 PR 머리 줄.
+ * 에이전트가 Android 앱 작성에 거는 것 — 탐색 세션 부분(체크포인트)와 작성 끝 PR 머리 줄.
  * 끝에는 crawl 결과(체크포인트가 올렸으면 그 줄) 다음에 탐색 줄을 다시 올린다 — 같은 줄이면 AI 가 적은 것이 이긴다. 못 올려도 PR 은 간다
  */
 export function 앱탐색잇기(통로: 화면통로, 자료: string, 비밀: readonly string[], 빌드: () => string | undefined, 탐색: boolean, 대조: boolean, 접두사: string, 키있음 = false) {

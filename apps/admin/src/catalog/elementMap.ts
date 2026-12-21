@@ -47,8 +47,8 @@ export function 게임플랫폼어긋남(specs: readonly CaseSpec[], 플랫폼: 
 }
 
 /**
- * 그 애플리케이션 몫을 지우고 다시 채운다(사본이라 손으로 안 고친다). 열쇠가 지도에 있는지는 안 본다 — 외래 키를 안 거는 이유와 같다(공통/4).
- * 케이스 파일을 다 읽지 못했으면 읽은 케이스 몫만 바꾼다 — 지도 ② 와 같은 이유다(무엇이 정말 사라졌는지 모른다)
+ * 그 애플리케이션 부분을 지우고 다시 채운다(사본이라 손으로 안 고친다). 열쇠가 지도에 있는지는 안 본다 — 외래 키를 안 거는 이유와 같다(공통/4).
+ * 케이스 파일을 다 읽지 못했으면 읽은 케이스 부분만 바꾼다 — 지도 ② 와 같은 이유다(무엇이 정말 사라졌는지 모른다)
  */
 export async function 요소지도채우기(serviceId: number, specs: readonly CaseSpec[], 전부읽음: boolean): Promise<number> {
   const 줄들 = specs.flatMap((s) => (s.elements ?? []).map((key) => ({ key, tcId: s.tcId })));

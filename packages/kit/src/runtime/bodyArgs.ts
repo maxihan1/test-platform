@@ -18,7 +18,7 @@ export interface CaseBodyArgs<P, E> {
   // 멀티 디바이스 케이스(devices: 2)의 둘째 폰 — 첫째 폰은 driver · game 그대로다. 둘째 계정 로그인은 케이스가 이 연결로 한다 (공통/3-공유계약 「멀티 디바이스 타입」)
   driver2: AppDriver;
   game2: GameDriver;
-  // 대상 서버 줄의 어드민 키를 머리로 붙인 요청 도구 — 게임 케이스의 준비 · 서버 값 읽기 (도메인/게임 §3.10 「케이스 형태」)
+  // 대상 서버 줄의 어드민 키를 머리로 붙인 요청 도구 — 게임 케이스의 준비 · 서버 값 읽기 (도메인/게임 §3.10 "케이스 형태")
   admin: APIRequestContext;
   request: APIRequestContext;
   // 그 이름 API 인증의 토큰을 붙인 요청 도구. request 는 「인증 없이」다 (도메인/API §3.8 「API 인증」)

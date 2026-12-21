@@ -57,7 +57,7 @@ describe('케이스 판정', () => {
       [5, '맞는 확인', b.tcId, 'PASS'],
     ]);
     expect(장부()?.results[0]?.steps.map((s) => s.seq)).toEqual([1, 2, 3]);
-    // 손으로 돌려도 빨갛게 끝난다
+    // 손으로 돌려도 Fail 로 끝난다
     expect(String(던짐)).toContain('검증 실패: 값이 같다');
     expect(app.openApp).toHaveBeenCalledTimes(1);
   });
@@ -92,7 +92,7 @@ describe('케이스 판정', () => {
       [c.tcId, 'NA', 'BLOCKED', a.tcId],
       [d.tcId, 'PASS'],
     ]);
-    // 손으로 돌려도 빨갛게 끝난다 — 케이스 안의 예외는 kit 이 받아 판정으로 남겼다
+    // 손으로 돌려도 Fail 로 끝난다 — 케이스 안의 예외는 kit 이 받아 판정으로 남겼다
     expect(String(던짐)).toContain('검증 실패');
   });
 

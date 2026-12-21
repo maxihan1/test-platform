@@ -33,7 +33,7 @@ import { Failed, Loading, useAsync } from './ui.js';
  */
 export function Settings({ user, onMeChanged, 자리, on서비스번호 }: { user: User; onMeChanged: () => void; 자리?: string; on서비스번호?: (serviceId: number) => void }) {
   const t = use말();
-  // 등급을 먼저 보지 않는다 — 훅은 갈래에 따라 건너뛸 수 없다.
+  // 등급을 먼저 보지 않는다 — 훅은 분기에 따라 건너뛸 수 없다.
   // 못 닿는 등급이 주소를 직접 쳐도 서버 gate.ts 가 403 을 내므로 목록이 비어 올 뿐이다
   const projects = useAsync<{ items: SettingsProject[] }>(() => api.settingsProjects(), []);
   const services = useAsync<{ items: SettingsServiceRow[] }>(() => api.settingsServices(), []);

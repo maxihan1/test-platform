@@ -100,7 +100,7 @@ export function 셈하기(전체: readonly 화면[], 후보들: readonly 후보[
   const 고른 = new Set([...고른케이스(auto), ...펼치기(후보들, 더한).flat().map((c) => c.tcId)]);
   const 고른후보 = 후보들.filter((c) => 고른.has(c.tcId));
   const 지남 = new Set(고른후보.flatMap((c) => [...덮는것(전체, c.틀)]));
-  // 확인됨 — 커버한 화면 가운데 찍힌 몫이 닿는 것. 나머지(추정)는 실행에서 안 찍히면 미점검으로 보인다
+  // 확인됨 — 커버한 화면 가운데 찍힌 부분이 닿는 것. 나머지(추정)는 실행에서 안 찍히면 미점검으로 보인다
   const 확인됨 = new Set(고른후보.flatMap((c) => [...덮는것(전체, c.찍힌 ?? [])]));
   return {
     auto,

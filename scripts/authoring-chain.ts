@@ -144,7 +144,7 @@ export function PR준비인자(prUrl: string): string[] {
  * `gh pr merge` 에 거는 인자.
  *
  * **강제 깃발을 절대 안 붙인다** (CLAUDE.md §5 · `guard.mjs` 의 `isBanned()`).
- * 관리자 우회(`--admin`)도 안 쓴다 — main 보호가 `enforce_admins: false` 라 빨간 PR 병합을
+ * 관리자 우회(`--admin`)도 안 쓴다 — main 보호가 `enforce_admins: false` 라 Fail 한 PR 병합을
  * 막는 것은 **맥의 CI 판정과 이 인자뿐**이다. GitHub 이 대신 막아 주지 않는다.
  *
  * `--match-head-commit` 으로 CI 를 판정한 그 커밋에 고정한다. 판정 뒤 누가 브랜치에 얹으면 GitHub 이 거부한다.
@@ -185,8 +185,8 @@ export type CI결과 =
 
 /**
  * PR head SHA 의 **최신 `ci` 실행**으로 판정한다. `ci` 만 고르는 것은 `실행목록인자` 의 `--workflow ci` 한 곳이다.
- * 「실행 번호가 바뀌었나」로 보면 이미 Ready 인 PR 은 새 실행이 안 떠서 영원히 실패한다 (리뷰 BLOCKER 2). `success` 만 초록 — `cancelled`·`skipped`·
- * `timed_out`·null 을 초록으로 치면 안 돈 검사로 병합한다.
+ * 「실행 번호가 바뀌었나」로 보면 이미 Ready 인 PR 은 새 실행이 안 떠서 영원히 실패한다 (리뷰 BLOCKER 2). `success` 만 Pass — `cancelled`·`skipped`·
+ * `timed_out`·null 을 Pass 로 치면 안 돈 검사로 병합한다.
  *
  * `이후번호` 이하는 안 본다. 초안일 때 뜬 실행은 잡이 건너뛰어진 채 끝나 있어서, ready 직후 새 실행이
  * 뜨기 전에 읽으면 검사 없이 병합하거나 바로 실패로 닫는다.
@@ -201,7 +201,7 @@ export function CI판정(headSha: string, 실행들: CI실행[], 이후번호 = 
   return { 판정: '빨강', 번호: 최신.databaseId, 이유: String(최신.conclusion) };
 }
 
-/** 이미 Ready 인 PR 에 머지를 또 누르면 `pr ready` 가 새 실행을 안 만든다 — 빨간 그 실행을 다시 돌린다 */
+/** 이미 Ready 인 PR 에 머지를 또 누르면 `pr ready` 가 새 실행을 안 만든다 — Fail 한 그 실행을 다시 돌린다 */
 export function 다시돌릴인자(이미준비됨: boolean, 결과: CI결과): string[] | null {
   if (!이미준비됨 || 결과.판정 !== '빨강') return null;
   return ['run', 'rerun', String(결과.번호)];
@@ -299,7 +299,7 @@ export function PR찾기인자(번호: number): string[] {
   return ['pr', 'list', '--head', 올릴브랜치(번호), '--json', 'url'];
 }
 
-/** 빨간 CI 를 사람이 바로 열어 보게 실패 사유에 싣는 주소 */
+/** Fail 한 CI 를 사람이 바로 열어 보게 실패 사유에 싣는 주소 */
 export function CI실행주소(prUrl: string, 실행번호: number): string {
   const 저장소 = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/\d+/.exec(prUrl)?.[1];
   return 저장소 === undefined ? `CI 실행 ${실행번호}번` : `https://github.com/${저장소}/actions/runs/${실행번호}`;
