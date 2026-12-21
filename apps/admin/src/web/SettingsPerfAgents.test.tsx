@@ -49,7 +49,7 @@ describe('설정 › 성능 에이전트', () => {
     expect(추가).toHaveBeenCalledWith('db-1', 'MONITOR', 3);
   });
 
-  it('줄을 고치다 이름이 비거나 서버가 거절하면 그 줄에 까닭을 적는다', async () => {
+  it('줄을 고치다 이름이 비거나 서버가 거절하면 그 줄에 이유를 적는다', async () => {
     vi.spyOn(perfApi, 'agents').mockResolvedValue({ agents: [에이전트({ id: 5, name: '사무실-2' })] });
     const 고치기 = vi.spyOn(perfApi, 'editAgent').mockRejectedValue(new Error('거절'));
     render(<SettingsPerfAgents projects={[]} />);

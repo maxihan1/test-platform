@@ -128,7 +128,7 @@ describe.skipIf(연결 === undefined)('기기 성능', { timeout: 90_000 }, () =
     expect((await 판.사람(판.관리자, 'GET', `/api/perf/runs/${부하}/devices`)).statusCode).toBe(404);
   });
 
-  it('녹화 화면 — 꼴이 틀리면 400, 없으면 404, 있으면 내주고 Range 를 받는다', async () => {
+  it('녹화 화면 — 형태가 틀리면 400, 없으면 404, 있으면 내주고 Range 를 받는다', async () => {
     const 영상 = (경로: string, headers: Record<string, string> = {}) => 판.app.inject({ method: 'GET', url: `/api/perf/runs/${직접플레이}/videos/${경로}`, headers: { cookie: 판.읽기만, ...headers } });
     expect((await 영상('a%20b/rec-0.mp4')).statusCode).toBe(400);
     expect((await 영상('FA1/x.mp4')).statusCode).toBe(400);

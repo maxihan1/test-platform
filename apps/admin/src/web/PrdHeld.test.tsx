@@ -84,7 +84,7 @@ describe('PRD 관리 — 보류', () => {
 describe('PRD 관리 — 보류 카드', () => {
   const 카드 = () => screen.getByRole('region', { name: /보류 2건/ });
 
-  it('계정이 없으면 등록하라고 알리고 설정으로 가는 길을 준다 — 이어 작성은 뿌리가 없어 막고 까닭을 적는다', async () => {
+  it('계정이 없으면 등록하라고 알리고 설정으로 가는 길을 준다 — 이어 작성은 뿌리가 없어 막고 이유를 적는다', async () => {
     render(<Prd service="MKT" 할수={쓰는사람} />);
     await screen.findByText('버전 12 · 요구사항 4건');
     expect(within(카드()).getByText('보류 2건 — 관리자 계정이 등록되지 않았습니다')).toBeTruthy();
@@ -94,7 +94,7 @@ describe('PRD 관리 — 보류 카드', () => {
     expect(within(카드()).getByText('계정을 등록한 뒤에 이어 작성할 수 있습니다')).toBeTruthy();
   });
 
-  it('계정을 다 넣었는데 이어 갈 뿌리가 없으면 그 까닭을 적는다', async () => {
+  it('계정을 다 넣었는데 이어 갈 뿌리가 없으면 그 이유를 적는다', async () => {
     지금.mockResolvedValue(판({ held: 보류({ roles: [{ role: '관리자', count: 2, registered: true }] }) }));
     render(<Prd service="MKT" 할수={쓰는사람} />);
     await screen.findByText('버전 12 · 요구사항 4건');
@@ -117,7 +117,7 @@ describe('PRD 관리 — 보류 카드', () => {
     expect(부름).toHaveBeenCalledWith('MKT', { kind: 'AUTHOR', continueFrom: 5873 });
   });
 
-  it('서버가 막으면 까닭을 보이고 이동하지 않는다', async () => {
+  it('서버가 막으면 이유를 보이고 이동하지 않는다', async () => {
     지금.mockResolvedValue(판({ held: 보류({ roles: [{ role: '관리자', count: 2, registered: true }], continueFrom: 5873 }) }));
     vi.spyOn(api, 'createAuthoringRequest').mockRejectedValue(new ApiError(409, 'NOTHING_LEFT', ''));
     render(<Prd service="MKT" 할수={쓰는사람} />);

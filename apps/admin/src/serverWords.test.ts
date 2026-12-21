@@ -38,7 +38,7 @@ const 안보는곳: Record<string, string> = {
 const 두는글: Record<string, string> = {
   ' ← 여기서 실패': '이슈 본문 재현 단계에서 실패한 곳을 가리킨다 — 판정 이름표가 아니다 (WORDS.md 「제품 용어와 실패한 때 · 곳」)',
   '**앞서 실패한 케이스** — {}': '도메인/BTS 「테스트 프로시저 — 이슈 등록과 이슈 처리」의 「앞서 실패한 케이스 줄」이 정한 이슈 본문 글자',
-  '{} 이 {}실패': '호환성 미점검 까닭 문장 `<tcId> 이 N단계에서 실패` — 판정 이름표가 아니다 (도메인/호환성 §3.13)',
+  '{} 이 {}실패': '호환성 미점검 사유 문장 `<tcId> 이 N단계에서 실패` — 판정 이름표가 아니다 (도메인/호환성 §3.13)',
   '선행 케이스 {} 실패': 'Blocked 의 사유 문장 (WORDS.md 「판정과 테스트 프로시저 화면에서 쓰는 말」 — words.test.ts 와 같은 예외)',
   '요구 전력': 'fun QA 용어 Required Power 다. 요구사항이 아니다 (WORDS.md "fun QA 화면 · 리포트에서 쓰는 말" · 2026-12-08 사용자)',
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {} {}" width="100%" role="img" aria-label="난이도 곡선(Difficulty Curve): 맵과 인원마다 클리어에 필요한 요구 전력" font-family="inherit" fill="currentColor">{}</svg>':

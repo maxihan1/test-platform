@@ -15,7 +15,7 @@ const 요약 = (x: 앱배운줄): string => {
   const 머리 = `${x.key} · ${x.name}${x.screen === null ? '' : ` · ${x.screen}`} · ${믿음[x.learned.belief ?? 'GUESS']}${x.learned.seen === undefined ? '' : ` · ${String(x.learned.seen)}번 봄`}`;
   return 머리.length > 줄상한 ? `${머리.slice(0, 줄상한)}…` : 머리;
 };
-const 더 = (n: number): string[] => (n > 찾은상한 ? [`… 외 ${String(n - 찾은상한)}줄 — 낱말을 좁혀 다시 찾는다`] : []);
+const 더 = (n: number): string[] => (n > 찾은상한 ? [`… 외 ${String(n - 찾은상한)}줄 — 단어를 좁혀 다시 찾는다`] : []);
 
 export function 찾기(자료: string, 인자: readonly string[]): { 글: string; 코드: number } {
   const 줄들 = 지금배운것(자료);
@@ -34,7 +34,7 @@ export function 찾기(자료: string, 인자: readonly string[]): { 글: string
       셈줄,
       ...(쪽지 === undefined ? [] : ['', `쪽지: ${쪽지.learned.text}`]),
       '',
-      '종류 이름(RULE) · --screen <화면 키> · 열쇠나 낱말로 찾는다.',
+      '종류 이름(RULE) · --screen <화면 키> · 열쇠나 단어로 찾는다.',
     ]);
   }
   if (인자[0] === '--screen') {
@@ -53,7 +53,7 @@ export function 찾기(자료: string, 인자: readonly string[]): { 글: string
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [자료, ...인자] = process.argv.slice(2);
   if (자료 === undefined) {
-    console.error('쓰는 법: npx tsx scripts/authoring-app-find.ts <자료 폴더> [<종류> | --screen <화면 키> | --check | <열쇠나 낱말>…]');
+    console.error('쓰는 법: npx tsx scripts/authoring-app-find.ts <자료 폴더> [<종류> | --screen <화면 키> | --check | <열쇠나 단어>…]');
     process.exitCode = 2;
   } else {
     const r = 찾기(자료, 인자);

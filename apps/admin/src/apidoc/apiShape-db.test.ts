@@ -188,7 +188,7 @@ describe.skipIf(연결 === undefined)('응답 모양 확인 — 서버 쪽', { t
     }
   });
 
-  it('화면 애플리케이션 실행은 견주지 않는다', async () => {
+  it('화면 애플리케이션 실행은 비교하지 않는다', async () => {
     await pool.query("INSERT INTO service_env (service_id, env, base_url) SELECT id, 'stg', 'http://127.0.0.1:9' FROM service WHERE prefix = 'XASS'");
     const { runId } = await 실행('stg', 'XASS-FN-001');
     await 실행문서견주기(runId);

@@ -15,7 +15,7 @@ describe('CODEOWNERS', () => {
     expect(파일주인(규칙, 'src/coupon/apply.ts')).toEqual([{ email: 'coupon@acme.com', name: 'coupon' }]);
   });
 
-  it('이메일 꼴만 남기고 @아이디 · 팀은 건너뛴다', () => {
+  it('이메일 형태만 남기고 @아이디 · 팀은 건너뛴다', () => {
     expect(파일주인(규칙, 'src/coupon/a/b.ts').map((p) => p.email)).toEqual(['coupon@acme.com']);
     expect(파일주인(코드주인풀기('/x/ @team-only'), 'x/a.ts')).toEqual([]);
   });

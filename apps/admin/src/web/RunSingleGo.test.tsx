@@ -50,7 +50,7 @@ const 항목 = (바꿀것: Partial<RunItemPage> = {}): RunItemPage => ({
 });
 
 beforeEach(() => {
-  vi.spyOn(api, 'insights').mockRejectedValue(new Error('한 건은 견줌이 없다'));
+  vi.spyOn(api, 'insights').mockRejectedValue(new Error('한 건은 비교가 없다'));
   vi.spyOn(api, 'failures').mockRejectedValue(new Error('한 건은 실패 카드가 없다'));
 });
 
@@ -62,7 +62,7 @@ afterEach(() => {
 });
 
 describe('한 건 실행 번호의 결과 화면 주소', () => {
-  it('붙은 곳이 없으면 케이스 상세로 옮기고 견줌을 묻지 않는다', async () => {
+  it('붙은 곳이 없으면 케이스 상세로 옮기고 비교를 묻지 않는다', async () => {
     vi.spyOn(api, 'run').mockResolvedValue(한건(null));
     window.location.hash = `#/runs/${String(RUN_ID)}`;
     render(<RunResult runId={RUN_ID} 판정하기={() => 실행까지} />);

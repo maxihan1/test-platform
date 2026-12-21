@@ -167,7 +167,7 @@ describe('다음 단계의 만든 케이스 확인', () => {
 });
 
 describe('반영 끝 — 바로 실행', () => {
-  it('기능과 UI 가 섞이면 갈래별 단추 둘과 전체 건수를 낸다', () => {
+  it('기능과 UI 가 섞이면 종류별 단추 둘과 전체 건수를 낸다', () => {
     render(<AuthoringTodo service="PAY" 요청={반영줄()} 만든것={[결제, 환불, 버튼]} 할수={운영} 차이수={0} reload={reload} />);
     expect(screen.getByText('테스트 3건을 케이스 목록에 넣었습니다.')).toBeTruthy();
     expect(screen.getByRole('button', { name: '기능 테스트 2건 바로 실행' })).toBeTruthy();
@@ -176,13 +176,13 @@ describe('반영 끝 — 바로 실행', () => {
     expect(screen.queryByRole('link', { name: '케이스 목록 열기' })).toBeNull();
   });
 
-  it('한 갈래뿐이면 그 단추 하나만 낸다', () => {
+  it('한 종류뿐이면 그 단추 하나만 낸다', () => {
     render(<AuthoringTodo service="PAY" 요청={반영줄()} 만든것={[결제, 환불]} 할수={운영} 차이수={0} reload={reload} />);
     expect(screen.getByRole('button', { name: '기능 테스트 2건 바로 실행' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /UI 테스트/ })).toBeNull();
   });
 
-  it('갈래 단추를 누르면 그 갈래의 케이스 번호만 실행 창에 담아 연다', () => {
+  it('종류 단추를 누르면 그 종류의 케이스 번호만 실행 창에 담아 연다', () => {
     render(<AuthoringTodo service="PAY" 요청={반영줄()} 만든것={[결제, 환불, 버튼]} 할수={운영} 차이수={0} reload={reload} />);
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'UI 테스트 1건 바로 실행' }));
@@ -193,7 +193,7 @@ describe('반영 끝 — 바로 실행', () => {
     expect(screen.getByRole('dialog').textContent).toBe('PAY-FN-001,PAY-FN-003');
   });
 
-  it('「프로시저 작성」을 켠 애플리케이션은 단추 하나로 두 갈래를 한 번에 담는다', () => {
+  it('「프로시저 작성」을 켠 애플리케이션은 단추 하나로 두 종류를 한 번에 담는다', () => {
     render(<AuthoringTodo service="PAY" 요청={반영줄()} 만든것={[결제, 버튼, 환불]} 한종류 할수={운영} 차이수={0} reload={reload} />);
     expect(screen.getAllByRole('button', { name: /바로 실행/ }).map((b) => b.textContent)).toEqual(['테스트 3건 바로 실행']);
     fireEvent.click(screen.getByRole('button', { name: '테스트 3건 바로 실행' }));

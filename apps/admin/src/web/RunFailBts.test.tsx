@@ -31,7 +31,7 @@ function 열기(bts: FailureBts | null | undefined, 권한: 판정 = 모두) {
 }
 
 describe('BTS 등록 줄', () => {
-  it('그만뒀으면 까닭과 [다시 보내기] — 누르면 그 카드를 다시 보내고 「BTS 에 보내는 중」으로 바뀐다', async () => {
+  it('그만뒀으면 이유와 [다시 보내기] — 누르면 그 카드를 다시 보내고 「BTS 에 보내는 중」으로 바뀐다', async () => {
     const 보냄 = vi.spyOn(api, 'resendBts').mockResolvedValue(undefined);
     열기(그만둠);
 

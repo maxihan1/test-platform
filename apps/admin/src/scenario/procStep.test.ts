@@ -30,7 +30,7 @@ const 케이스 = (tcId: string, skipSteps: string[] = []): ScenarioPart => ({ k
 const 검사 = (parts: ScenarioPart[]) => 조립검사(parts, 'android', 'APP', 재료, ['APP'], new Map([['APP', 'APP' as const]]));
 
 describe('프로시저 단계 조립 검사', () => {
-  it('프로시저 안 케이스 하나씩이면 통과한다 — 옛 꼴 케이스 단계의 건너뛰기도 그대로 된다', () => {
+  it('프로시저 안 케이스 하나씩이면 통과한다 — 옛 형태 케이스 단계의 건너뛰기도 그대로 된다', () => {
     expect(검사([케이스('APP-FN-101'), 케이스('APP-FN-201'), 케이스('APP-FN-301', ['앱을 켠다'])])).toEqual([]);
   });
 
@@ -46,7 +46,7 @@ describe('프로시저 단계 조립 검사', () => {
 });
 
 describe('프로시저 단계의 제한 시간', () => {
-  it('프로시저 단계는 케이스 수 × 120000 + 180000 이고 케이스가 하나면 케이스 부품 몫 300000 과 같다', () => {
+  it('프로시저 단계는 케이스 수 × 120000 + 180000 이고 케이스가 하나면 케이스 부품 할당 300000 과 같다', () => {
     expect(프로시저몫(3)).toBe(540000);
     expect(프로시저몫(1)).toBe(300000);
     const parts = [케이스('APP-FN-101'), 케이스('APP-FN-201'), 케이스('APP-FN-301')];
@@ -54,7 +54,7 @@ describe('프로시저 단계의 제한 시간', () => {
     expect(시나리오제한시간(parts)).toBe(900000);
   });
 
-  it('60분을 넘으면 사유에 프로시저 단계 몫이 늘어난다는 말이 붙는다 — 프로시저 단계가 없으면 지금 글 그대로다', () => {
+  it('60분을 넘으면 사유에 프로시저 단계 할당이 늘어난다는 말이 붙는다 — 프로시저 단계가 없으면 지금 글 그대로다', () => {
     const 긴 = 프로시저수(new Map([['APP-FN-101', 앱케이스(프로시저('APP-TP-001', Array.from({ length: 30 }, (_, i) => `APP-FN-${100 + i}`)))]]));
     const 사유 = 제한시간크기사유([케이스('APP-FN-101'), 케이스('APP-FN-301')], 긴);
     expect(사유).toEqual(['단계가 많아 제한 시간 합이 68분으로 한도 60분을 넘습니다 — 케이스 단계(하나에 5분)나 프로시저 단계(케이스 하나마다 2분이 더 든다)나 API 호출 · 대기를 줄여 주세요']);
@@ -76,7 +76,7 @@ describe('프로시저 단계 점검', () => {
     });
   });
 
-  it('프로시저 단계의 사라진 제목은 STEP_GONE 이 아니라 PROC_SKIP 이다 — 옛 꼴 케이스는 그대로 STEP_GONE', () => {
+  it('프로시저 단계의 사라진 제목은 STEP_GONE 이 아니라 PROC_SKIP 이다 — 옛 형태 케이스는 그대로 STEP_GONE', () => {
     expect(점검([케이스('APP-FN-201', ['지운 제목']), 케이스('APP-FN-301', ['지운 제목'])], 재료).checks).toEqual([
       { seq: 1, reason: 'PROC_SKIP' },
       { seq: 2, reason: 'STEP_GONE' },
@@ -87,7 +87,7 @@ describe('프로시저 단계 점검', () => {
 describe('프로시저마다 후보 하나', () => {
   const 후보 = (tcId: string, procId?: string, procSeq?: number) => ({ tcId, ...(procId === undefined ? {} : { procId, procSeq }) });
 
-  it('프로시저 안 차례가 가장 앞인 하나만 남기고 옛 꼴 케이스는 그대로 둔다', () => {
+  it('프로시저 안 차례가 가장 앞인 하나만 남기고 옛 형태 케이스는 그대로 둔다', () => {
     expect(프로시저하나씩([후보('A-FN-3', 'A-TP-1', 3), 후보('A-FN-1', 'A-TP-1', 1), 후보('A-FN-9'), 후보('A-FN-5', 'A-TP-2', 1)])).toEqual([
       후보('A-FN-1', 'A-TP-1', 1),
       후보('A-FN-9'),
@@ -122,7 +122,7 @@ describe('프로시저마다 후보 하나', () => {
       케이스들: [
         { tcId: 'A-FN-2', name: '둘째', platforms: ['android'], techniques: [], params: [], procId: 'A-TP-1', procSeq: 2 },
         { tcId: 'A-FN-1', name: '첫째', platforms: ['android'], techniques: [], params: [], procId: 'A-TP-1', procSeq: 1 },
-        { tcId: 'A-FN-9', name: '옛 꼴', platforms: ['android'], techniques: [], params: [], procId: null, procSeq: null },
+        { tcId: 'A-FN-9', name: '옛 형태', platforms: ['android'], techniques: [], params: [], procId: null, procSeq: null },
       ],
       맥락: new Map(),
       PRD씀: false,

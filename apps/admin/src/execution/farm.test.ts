@@ -101,7 +101,7 @@ describe('팜폰으로', () => {
     expect(받음[1]).toContain('/api/devices/R3CR10TCVCD/hold');
   });
 
-  it('빈 폰이 없으면 잡지도 놓지도 않고 까닭을 넘긴다 — 사람이 잡은 폰은 기다리지 않는다', async () => {
+  it('빈 폰이 없으면 잡지도 놓지도 않고 이유를 넘긴다 — 사람이 잡은 폰은 기다리지 않는다', async () => {
     const { 받음, 부르기 } = 가짜팜({ 목록: [남이씀] });
 
     expect(await 팜폰으로(팜, async () => '돌림', (까닭) => 까닭, 부르기, 안쉼)).toBe('Device VISION 에 빈 디바이스가 없습니다');
@@ -162,7 +162,7 @@ describe('팜폰으로', () => {
     );
   });
 
-  it('잡기가 거절되면 팜의 거절 문장을 까닭에 싣고 놓지 않는다', async () => {
+  it('잡기가 거절되면 팜의 거절 문장을 이유에 싣고 놓지 않는다', async () => {
     const { 받음, 부르기 } = 가짜팜({ 목록: [빈폰하나], 잡기: { status: 409, body: { value: { refused: '다른 사용자(maxi)가 쓰는 중' } } } });
 
     expect(await 팜폰으로(팜, async () => '돌림', (까닭) => 까닭, 부르기, 안쉼)).toBe(
@@ -171,7 +171,7 @@ describe('팜폰으로', () => {
     expect(받음.some((줄) => 줄.startsWith('DELETE'))).toBe(false);
   });
 
-  it('팜에 닿지 못하면 던지지 않고 까닭을 넘긴다', async () => {
+  it('팜에 닿지 못하면 던지지 않고 이유를 넘긴다', async () => {
     const 부르기 = (async () => { throw new Error('connect ECONNREFUSED'); }) as typeof fetch;
 
     expect(await 팜폰으로(팜, async () => '돌림', (까닭) => 까닭, 부르기, 안쉼)).toBe('Device VISION 에 닿지 못했습니다: connect ECONNREFUSED');
@@ -344,7 +344,7 @@ describe('폰Chrome으로', () => {
     ]);
   });
 
-  it('서버 몫 토큰으로 잡아도 farmToken 에 싣는다 — 러너는 자기 토큰을 같은 팜 호스트에만 싣는다', async () => {
+  it('서버 계정 토큰으로 잡아도 farmToken 에 싣는다 — 러너는 자기 토큰을 같은 팜 호스트에만 싣는다', async () => {
     const { 부르기 } = Chrome팜(켬);
     vi.stubEnv('DEVICE_FARM_TOKEN', 'pat_server');
     try {
@@ -356,7 +356,7 @@ describe('폰Chrome으로', () => {
     }
   });
 
-  it('Chrome 을 못 켜면 VISION 문장을 까닭으로 넘기고 폰을 놓는다', async () => {
+  it('Chrome 을 못 켜면 VISION 문장을 이유로 넘기고 폰을 놓는다', async () => {
     const 거절 = Chrome팜({ status: 409, body: { value: { error: 'unknown error', message: '내 자동 테스트가 도는 중 — 끝나면 다시' } } });
     expect(await 폰Chrome으로(팜, async () => '돌림', (까닭) => 까닭, undefined, undefined, 거절.부르기)).toBe(
       'Device VISION 이 디바이스 Chrome 을 켜지 못했습니다: 내 자동 테스트가 도는 중 — 끝나면 다시',

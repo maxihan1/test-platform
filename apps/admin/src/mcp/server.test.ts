@@ -182,7 +182,7 @@ describe.skipIf(연결 === undefined)('MCP 창구', () => {
     expect(인사.json()).toMatchObject({ result: { instructions: expect.stringContaining('Blocked 는 실패가 아니다') } });
   });
 
-  it('PRD 요구 찾기 — 낱말이 든 요구와 덮는 케이스, 배정 밖 애플리케이션은 FORBIDDEN', async () => {
+  it('PRD 요구 찾기 — 단어가 든 요구와 덮는 케이스, 배정 밖 애플리케이션은 FORBIDDEN', async () => {
     const 답 = await 도구('prd_search', { service: 'XMC', query: '잠근다' });
     expect(답.오류).toBe(false);
     expect(답.json()).toMatchObject({ version: 1, total: 1, items: [{ reqId: 'XMC-REQ-001', cases: ['XMC-FN-001'] }] });

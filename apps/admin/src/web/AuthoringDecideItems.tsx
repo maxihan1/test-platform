@@ -212,7 +212,7 @@ export function 실패판정({ x, 고른, on고름 }: { x: 항목of<'FAIL'>; 고
         )}
         {x.reason === null ? null : (
           <>
-            <span className="hint">{t('실패 까닭')}</span>
+            <span className="hint">{t('실패 이유')}</span>
             <span>{x.reason}</span>
           </>
         )}

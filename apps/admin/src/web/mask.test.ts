@@ -50,7 +50,7 @@ describe('비밀값 가리기', () => {
     expect(fields[0]?.label).toBe('아이디');
   });
 
-  it('참·거짓은 사람이 읽는 두 낱말로 바꾼다', () => {
+  it('참·거짓은 사람이 읽는 두 단어로 바꾼다', () => {
     const fields = fieldsOf({ 활성: true, 비활성: false }, {}, 'ko');
     expect(fields[0]?.value).toBe('예');
     expect(fields[1]?.value).toBe('아니오');

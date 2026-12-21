@@ -128,7 +128,7 @@ describe('POST /game-screen', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('게임을 못 읽으면 500 RUNNER_ERROR 에 까닭을 싣는다', async () => {
+  it('게임을 못 읽으면 500 RUNNER_ERROR 에 이유를 싣는다', async () => {
     openGame.mockRejectedValue(new Error('게임이 120초 안에 답하지 않았습니다'));
 
     const res = await 보냄({ udid: 'R5CT' });
@@ -137,7 +137,7 @@ describe('POST /game-screen', () => {
     expect(res.json()).toEqual({ error: 'RUNNER_ERROR', detail: '게임이 120초 안에 답하지 않았습니다' });
   });
 
-  it('게임 오류 까닭에 섞인 받은 팜 토큰은 지우고 싣는다', async () => {
+  it('게임 오류 이유에 섞인 받은 팜 토큰은 지우고 싣는다', async () => {
     openGame.mockRejectedValue(new Error('팜이 pat_dlg 를 거절했습니다'));
 
     const res = await 보냄({ udid: 'R5CT', farmToken: 'pat_dlg' });

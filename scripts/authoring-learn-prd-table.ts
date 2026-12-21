@@ -28,7 +28,7 @@ export function 옮김읽기(글: string | null): 옮김표 {
   }
   const 안옮김 = new Map<string, string>();
   for (const [열쇠, 까닭] of Object.entries(객체(몸.안옮김))) {
-    if (!글인가(까닭)) return 빈(`${게임자리.옮김} 의 ${열쇠} — 안 옮긴 까닭을 적는다`);
+    if (!글인가(까닭)) return 빈(`${게임자리.옮김} 의 ${열쇠} — 안 옮긴 이유를 적는다`);
     안옮김.set(열쇠, 까닭);
   }
   return { 옮김, 안옮김, 틀림: null };

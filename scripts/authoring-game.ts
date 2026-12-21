@@ -190,7 +190,7 @@ export function 게임모두덮음(자료: string): number | null {
  */
 async function 창올리기(통로: 화면통로, 자료: string, 비밀: readonly string[], 지금: Date): Promise<string> {
   const { 폴더수, 묶음 } = 훑은폴더들(자료);
-  if (묶음.length === 0) return `게임 창 기록 저장: 견주기를 마친 훑기 폴더가 없어 건너뜀(폴더 ${폴더수}개)`;
+  if (묶음.length === 0) return `게임 창 기록 저장: 비교를 마친 훑기 폴더가 없어 건너뜀(폴더 ${폴더수}개)`;
   const 길 = `/authoring/requests/${통로.번호}/screens`;
   try {
     const 받음 = await 부른다(통로.주소기지, 통로.토큰, 길);

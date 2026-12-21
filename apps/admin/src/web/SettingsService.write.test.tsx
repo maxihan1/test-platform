@@ -97,7 +97,7 @@ describe('프로시저 작성 칸 (도메인/실행 「프로시저 작성 스�
     expect(고침.mock.calls[0]?.[1]).toMatchObject({ procedureMode: false });
   });
 
-  it('사용 중이라 서버가 409 로 막으면 까닭을 한국어로 보여 준다', async () => {
+  it('사용 중이라 서버가 409 로 막으면 이유를 한국어로 보여 준다', async () => {
     vi.spyOn(api, 'updateService').mockRejectedValue(new ApiError(409, 'PROCEDURE_IN_USE', ''));
     render(<ServicePanel row={{ ...서비스, kind: 'APP', procedureMode: true }} onDone={() => {}} />);
     탭열기('테스트 작성');

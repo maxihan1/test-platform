@@ -125,9 +125,9 @@ describe('배운것합치기', () => {
     expect(배운것합치기(이긴, '## 배운 것\n')).toBe(이긴);
   });
 
-  it('같은 RUN · tcId 는 까닭이 달라도 한 줄만 남긴다 · 다른 구획의 같은 줄과는 견주지 않는다', () => {
-    const 이긴 = '## 서비스\n- RUN 2 · PAY-002 — 본문에 우연히 같은 줄\n\n## 배운 것\n- RUN 1 · PAY-001 — 요청이 적은 까닭\n';
-    const 진 = '## 배운 것\n- RUN 1 · PAY-001 — main 이 적은 까닭\n- RUN 2 · PAY-002 — 본문에 우연히 같은 줄\n- RUN 2 · PAY-002 — 본문에 우연히 같은 줄\n';
+  it('같은 RUN · tcId 는 이유가 달라도 한 줄만 남긴다 · 다른 구획의 같은 줄과는 비교하지 않는다', () => {
+    const 이긴 = '## 서비스\n- RUN 2 · PAY-002 — 본문에 우연히 같은 줄\n\n## 배운 것\n- RUN 1 · PAY-001 — 요청이 적은 이유\n';
+    const 진 = '## 배운 것\n- RUN 1 · PAY-001 — main 이 적은 이유\n- RUN 2 · PAY-002 — 본문에 우연히 같은 줄\n- RUN 2 · PAY-002 — 본문에 우연히 같은 줄\n';
     expect(배운것합치기(이긴, 진)).toBe(`${이긴}- RUN 2 · PAY-002 — 본문에 우연히 같은 줄\n`);
   });
 
@@ -161,7 +161,7 @@ describe('main 합치기', () => {
     expect(깃(['status', '--porcelain']).낸것).toBe('');
   });
 
-  it('케이스 파일이 충돌하면 합치지 않고 그 경로를 까닭에 싣는다 — 트리는 원래대로', async () => {
+  it('케이스 파일이 충돌하면 합치지 않고 그 경로를 이유에 싣는다 — 트리는 원래대로', async () => {
     const { 트리, 깃, mainSha } = 갈라놓기(
       (t) => 쓰기(t, 'tests/pay/PAY-002.spec.ts', 케이스('PAY-002', '요청 쪽')),
       (t) => 쓰기(t, 'tests/pay/PAY-002.spec.ts', 케이스('PAY-002', 'main 쪽')),
@@ -225,7 +225,7 @@ describe('main 합치기', () => {
       expect(readFileSync(join(트리, 다른것), 'utf8')).toBe('요청\n');
     });
 
-    it('AI 가 못 합친다고 하면 반영 실패로 사람에게 넘긴다 — 경로와 까닭을 싣고 트리는 원래대로', async () => {
+    it('AI 가 못 합친다고 하면 반영 실패로 사람에게 넘긴다 — 경로와 이유를 싣고 트리는 원래대로', async () => {
       const { 트리, 깃, mainSha } = 갈라놓기(
         (t) => 쓰기(t, 경로, 'export class LoginPage { 요청 = 1; }\n'),
         (t) => 쓰기(t, 경로, 'export class LoginPage { main = 1; }\n'),

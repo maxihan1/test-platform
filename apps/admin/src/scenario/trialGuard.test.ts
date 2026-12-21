@@ -77,7 +77,7 @@ describe.skipIf(연결 === undefined)('trial 시험 실행 조립 거르기', ()
 
   afterAll(치우기);
 
-  it('케이스 · 대기 단계만 있으면 저장된 시나리오와 안 견주고 통과다', async () => {
+  it('케이스 · 대기 단계만 있으면 저장된 시나리오와 안 비교하고 통과다', async () => {
     expect(await 거르기([케이스(), { kind: 'wait', ms: 500 }, 케이스()])).toBeNull();
   });
 

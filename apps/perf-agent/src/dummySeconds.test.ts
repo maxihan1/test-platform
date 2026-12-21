@@ -6,7 +6,7 @@ import { DummySeconds, parseLine, parseStages, plannedVus } from './dummySeconds
 import { HIST_BUCKETS, bucketOf } from './hist.js';
 
 describe('parseLine', () => {
-  it('꼴이 맞는 줄만 읽고 깨진 줄 · 꼴이 틀린 줄은 버린다', () => {
+  it('형태가 맞는 줄만 읽고 깨진 줄 · 형태가 틀린 줄은 버린다', () => {
     expect(parseLine('{"t": 1000, "tx": "로그인", "ms": 12.5, "ok": true}')).toEqual({ t: 1000, tx: '로그인', ms: 12.5, ok: true });
     for (const bad of ['', '로그 한 줄', '{', '{"t": "1", "tx": "a", "ms": 1, "ok": true}', '{"t": 1, "tx": "", "ms": 1, "ok": true}', '{"t": 1, "tx": "a", "ms": -1, "ok": true}', '{"t": 1, "tx": "a", "ms": 1, "ok": "yes"}', 'null', '{"t": 1, "tx": "a", "ms": 1}']) {
       expect(parseLine(bad)).toBeNull();

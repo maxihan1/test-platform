@@ -5,7 +5,7 @@ export const 결정말: Record<string, string> = {
   '결정 필요': 'Needs decision',
   '결정 필요 {수}': 'Needs decision {수}',
   '결정이 필요한 일 {수}건': '{수} items need a decision',
-  '실패 까닭': 'Why it failed',
+  '실패 이유': 'Why it failed',
   '기존 테스트가 실패할 수 있음': 'Existing tests may fail',
   '결정이 필요한 일이 없습니다': 'Nothing needs a decision',
   '그 사이 변경된 것이 있어 다시 불러왔습니다': 'Something changed in the meantime, so the list was reloaded',

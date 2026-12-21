@@ -87,7 +87,7 @@ async function PR경로들읽기(자료: 노트자료, 원천: string, id: numbe
   for (const e of 자료.events) {
     if (e.kind !== 'PR_MERGED') continue;
     const 풀린 = PR주소풀기((e.payload as { prUrl?: unknown } | null)?.prUrl);
-    if (풀린 === null) console.error(`[노트] ${id}번 사건 ${e.id}: PR 주소가 GitHub 풀 리퀘스트 꼴이 아니어서 제목만 넘긴다`);
+    if (풀린 === null) console.error(`[노트] ${id}번 사건 ${e.id}: PR 주소가 GitHub 풀 리퀘스트 형태가 아니어서 제목만 넘긴다`);
     사건주소.set(e.id, 풀린 === null ? null : `https://github.com/${풀린.저장소}/pull/${풀린.번호}`);
   }
   const 주소별 = new Map<string, string[] | null>();

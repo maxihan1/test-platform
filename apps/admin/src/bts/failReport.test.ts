@@ -213,7 +213,7 @@ describe.skipIf(연결 === undefined)('실패 → Issue Bunker 등록', () => {
     expect((await 줄들()).at(-1)).toMatchObject({ kind: 'CREATE', tc_id: 'XBF-001', run_id: String(runId) });
   });
 
-  it('그만둔 등록은 카드에 까닭이 뜨고 [다시 보내기]가 횟수 0 으로 다시 세운다', async () => {
+  it('그만둔 등록은 카드에 이유가 뜨고 [다시 보내기]가 횟수 0 으로 다시 세운다', async () => {
     const runId = await 실행(서비스, [{ tcId: 'XBF-003', status: 'FAIL' }]);
     expect(await 실패등록(runId)).toBe(1);
     await pool.query(

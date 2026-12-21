@@ -5,9 +5,9 @@ import { compareWithPrevious } from './insights.js';
 
 const 연결 = process.env.DATABASE_URL;
 
-const 앞머리 = 'XDG 견주기';
+const 앞머리 = 'XDG 비교';
 
-describe.skipIf(연결 === undefined)('직전 실행과 견주기', () => {
+describe.skipIf(연결 === undefined)('직전 실행과 비교', () => {
   let pool: Pool;
   let 앞실행: number;
   let 이번실행: number;
@@ -222,7 +222,7 @@ describe.skipIf(연결 === undefined)('직전 실행과 견주기', () => {
     await shared.end();
   });
 
-  it('앞 실행이 없으면 previous 가 null 이고 견줄 칸도 비어 있다', async () => {
+  it('앞 실행이 없으면 previous 가 null 이고 비교할 칸도 비어 있다', async () => {
     const 결과 = await compareWithPrevious(앞실행);
 
     expect(결과).toEqual({
@@ -241,7 +241,7 @@ describe.skipIf(연결 === undefined)('직전 실행과 견주기', () => {
     expect(결과.previous).toEqual({ runId: 앞실행, startedAt: '2026-09-10T01:00:00.000Z' });
   });
 
-  it('아직 도는 중인 실행은 직전으로 삼지 않는다 — 항목이 전부 미실행이라 견주면 거짓이 된다', async () => {
+  it('아직 도는 중인 실행은 직전으로 삼지 않는다 — 항목이 전부 미실행이라 비교하면 거짓이 된다', async () => {
     const 결과 = await compareWithPrevious(이번실행);
 
     expect(결과.previous).not.toBeNull();

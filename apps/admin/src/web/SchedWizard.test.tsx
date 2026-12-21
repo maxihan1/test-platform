@@ -143,7 +143,7 @@ describe('정기 실행 세트 마법사', () => {
     await waitFor(() => expect(schedApi.calendar).toHaveBeenLastCalledWith(10, '2026-10-26', '2026-12-06'));
   });
 
-  it('케이스를 검색해 직접 선택하면 번호로 담고, 기준 꼴이면 「안정화 지표에 사용」으로 기준을 정한다', async () => {
+  it('케이스를 검색해 직접 선택하면 번호로 담고, 기준 형태면 「안정화 지표에 사용」으로 기준을 정한다', async () => {
     차리기([]);
     const 만들기 = vi.spyOn(schedApi, 'create').mockResolvedValue({ id: 9 });
     const 기준 = vi.spyOn(schedApi, 'setBase').mockResolvedValue({});
@@ -250,7 +250,7 @@ describe('정기 실행 세트 마법사', () => {
     expect(await within(창()).findByText('같은 이름의 세트가 이미 있습니다')).toBeTruthy();
   });
 
-  it('기준 체크를 켠 뒤 기준 꼴이 아닌 줄을 담으면 체크가 숨고 저장을 막지 않으며 기준도 정하지 않는다', async () => {
+  it('기준 체크를 켠 뒤 기준 형태가 아닌 줄을 담으면 체크가 숨고 저장을 막지 않으며 기준도 정하지 않는다', async () => {
     차리기([]);
     const 만들기 = vi.spyOn(schedApi, 'create').mockResolvedValue({ id: 9 });
     const 기준 = vi.spyOn(schedApi, 'setBase').mockResolvedValue({});

@@ -46,7 +46,7 @@ describe('잡는분', () => {
 });
 
 describe('못돌린응답', () => {
-  it('첫 단계는 까닭을 지닌 NA, 뒤 단계는 NOT_RUN 이다', () => {
+  it('첫 단계는 이유를 지닌 NA, 뒤 단계는 NOT_RUN 이다', () => {
     const 응답 = 못돌린응답(3, '디바이스 팜에 빈 폰이 없습니다');
 
     expect(응답.status).toBe('NA');

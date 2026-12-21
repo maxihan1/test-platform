@@ -53,7 +53,7 @@ describe('맵읽기', () => {
     expect(공격?.line).toContain('칸 {"진행값":"처치 줄 수 · ⚠ 가짜 경고"}');
   });
 
-  it('종류 머리가 없거나 꼴이 틀린 줄은 뺀다', () => {
+  it('종류 머리가 없거나 형태가 틀린 줄은 뺀다', () => {
     expect(맵읽기('- game:Main → 버튼 → game:Main/A · 확인\n## 이동 · 조작 (MOVE) — 2행\n- 화살표 없음 · 확인\n- game:Main → 버튼 · 모르는 상태')).toEqual([]);
   });
 });
@@ -76,7 +76,7 @@ describe('이름에 「 · 」 「 → 」가 든 글 칸', () => {
     expect(들[2]?.line).toBe('zone:A → "\\"OK\\" 누르기 ·" → zone:B · 진행 불가 — "버튼이 · 안 보인다" · 함수 "창.닫기 · 둘"');
   });
 
-  it('그 창으로 길을 내고, 이번 작성이 적은 행도 서버 맵 글과 같은 꼴로 찍는다', () => {
+  it('그 창으로 길을 내고, 이번 작성이 적은 행도 서버 맵 글과 같은 형태로 찍는다', () => {
     const { 줄들, 다찾음 } = 경로(들, { 상태: [], 자리: 친구창 }, 'game:CharSelect');
     expect(다찾음).toBe(true);
     expect(줄들[1]).toBe(`1. [이동 · 조작] game:CharSelect → 친구 버튼 → "${친구창}" · 확인`);
@@ -165,7 +165,7 @@ describe('경로', () => {
     expect(줄들.some((l) => l.startsWith('그 자리에서 하는 동작'))).toBe(false);
   });
 
-  it('진행 불가 목표 행은 까닭과 같이 붙인다', () => {
+  it('진행 불가 목표 행은 이유와 같이 붙인다', () => {
     const { 줄들, 다찾음 } = 경로(행들, { 상태: [], 자리: 'zone:Raid' }, 'game:Main');
     expect(다찾음).toBe(false);
     expect(줄들.slice(1, 3)).toEqual(['길 없음: zone:Raid (목표 자리) — 폰에서 해 볼 목표다', '  진행 불가: zone:Raid → 레이드 들어가기 · 진행 불가 — 두 번째 계정 없음']);
@@ -302,7 +302,7 @@ describe('실행', () => {
 });
 
 describe('새행더하기 — 이번 작성이 적은 행(game-route.json)을 맵에 얹는다', () => {
-  it('같은 행은 새 행이 이기고 remove 는 빼고 꼴이 틀린 행은 건너뛴다 — 새 행 줄은 서버 맵 글과 같은 꼴이다', () => {
+  it('같은 행은 새 행이 이기고 remove 는 빼고 형태가 틀린 행은 건너뛴다 — 새 행 줄은 서버 맵 글과 같은 형태다', () => {
     const 얹은 = 새행더하기(행들, {
       rows: [
         { kind: 'MOVE', fromKey: 'game:Main', action: '상점 버튼', toKey: 'game:Main/Canvas/Shop', status: 'OK', buildNo: '16', durationMs: 800, fields: { fn: '상점.열기()', 진행값: '없음' } },

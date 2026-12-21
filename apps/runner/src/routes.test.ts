@@ -491,7 +491,7 @@ describe('GET /progress — 케이스 경과', () => {
     ]);
   });
 
-  it('tcId 가 없는 옛 꼴 케이스는 caseElapsedMs 를 싣지 않는다', async () => {
+  it('tcId 가 없는 옛 형태 케이스는 caseElapsedMs 를 싣지 않는다', async () => {
     const child = 진행을_흘리는_자식(7);
     child.stdin.write(진행줄({ historyId: 7, seq: 1, title: '화면을 연다' }));
     await once(child.stdout, 'data');
@@ -546,8 +546,8 @@ describe('POST /execute-scenario — 입구 검사', () => {
     ])] }],
     ['앞 응답 돌려주기가 0번 부품을 가리킨다', { parts: [이어주는케이스([{ kind: 'reuse', method: 'GET', urlPattern: '**/a', fromSeq: 0 }])] }],
     ['값 꽂기가 0번 부품을 가리킨다', { parts: [이어주는케이스([{ kind: 'bind', param: 'todoId', value: { ...앞응답, fromSeq: 0 } }])] }],
-    ['케이스 부품의 단계 주소가 주소 꼴이 아니다', { parts: [{ ...케이스('todo/TODO-001.spec.ts'), baseUrl: '주소가 아니다' }] }],
-    ['API 부품의 단계 주소가 주소 꼴이 아니다', { parts: [{ kind: 'api', method: 'GET', path: '/x', expectStatus: 200, baseUrl: '/상대' }] }],
+    ['케이스 부품의 단계 주소가 주소 형태가 아니다', { parts: [{ ...케이스('todo/TODO-001.spec.ts'), baseUrl: '주소가 아니다' }] }],
+    ['API 부품의 단계 주소가 주소 형태가 아니다', { parts: [{ kind: 'api', method: 'GET', path: '/x', expectStatus: 200, baseUrl: '/상대' }] }],
   ])('%s 이면 400 INVALID_REQUEST 다', async (_이름, 칸) => {
     const res = await 보냄(요청(칸));
 

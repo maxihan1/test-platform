@@ -160,7 +160,7 @@ describe.skipIf(연결 === undefined)('표준 기획서 에이전트 통로', ()
     });
   });
 
-  it('반영 요청은 집을 때 적은 판을 읽는다 — 그 뒤에 저장한 판은 다음 반영 몫이다', async () => {
+  it('반영 요청은 집을 때 적은 판을 읽는다 — 그 뒤에 저장한 판은 다음 반영에서 다룬다', async () => {
     await 사람저장(서비스, 접두사, 0, [항목('5만원 이상 무료 배송')], 사람);
     const 반영 = await 요청넣기('AUTHOR', 'PENDING', { prdApply: true });
     expect((await 집기(서비스, 에이전트))?.id).toBe(반영);

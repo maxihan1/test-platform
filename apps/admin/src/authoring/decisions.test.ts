@@ -112,7 +112,7 @@ describe.skipIf(연결 === undefined)('결정 목록 · 결정 진행', () => {
     await q('DELETE FROM service WHERE id = $1', [서비스]);
   });
 
-  it('#14679 꼴 — 첫 작성이 끝났고 반영 전이면 ① 반영 대기와 확인 필요가 뜨고 ③ 은 반영을 기다린다. admin 만 ① 을 고르고 ③ 은 needsApply 다', async () => {
+  it('#14679 형태 — 첫 작성이 끝났고 반영 전이면 ① 반영 대기와 확인 필요가 뜨고 ③ 은 반영을 기다린다. admin 만 ① 을 고르고 ③ 은 needsApply 다', async () => {
     const 첫 = await 넣기({ status: 'DONE' });
     await 판저장(0, [
       { feature: '쿠폰', text: '쿠폰은 하나만 쓴다', basis: [근거('화면', '쿠폰 1장')], status: 'NEEDS_CHECK' },

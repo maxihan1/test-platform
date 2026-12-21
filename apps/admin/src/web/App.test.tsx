@@ -179,7 +179,7 @@ describe('링크에 애플리케이션이 담긴다 (WEB-F8-02)', () => {
     expect(screen.queryByText(안내)).toBeNull();
   });
 
-  it('대시보드가 써 온 번호 꼴도 받는다', async () => {
+  it('대시보드가 써 온 번호 형태도 받는다', async () => {
     await 간다('#/runs/e2e?service=8');
     render(<앱뿌리 />);
     await waitFor(() => expect(지금고른(/^ZBQ 웹 · /)).toBe('page'));

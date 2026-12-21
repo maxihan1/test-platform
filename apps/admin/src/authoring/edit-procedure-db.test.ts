@@ -111,14 +111,14 @@ describe.skipIf(process.env.DATABASE_URL === undefined)('프로시저 안 케이
     });
 
     it.each([
-      ['옛 꼴 케이스의 삭제', [...지우기('XEQ-FN-004'), ...지우기('XEQ-FN-002')]],
+      ['옛 형태 케이스의 삭제', [...지우기('XEQ-FN-004'), ...지우기('XEQ-FN-002')]],
       ['기대값 고치기', [...기대('XEQ-FN-001'), ...지우기('XEQ-FN-002')]],
     ])('%s 와 섞이면 400 BAD_EDIT — 짚는 번호는 프로시저 안 케이스다', async (_이름, edits) => {
       const res = await 고치기(edits);
       expect([res.statusCode, res.json()]).toEqual([400, { error: 'BAD_EDIT', detail: 'XEQ-FN-002' }]);
     });
 
-    it('옛 꼴 케이스의 삭제는 지금처럼 고치기 행이다', async () => {
+    it('옛 형태 케이스의 삭제는 지금처럼 고치기 행이다', async () => {
       expect((await 읽기(await 세운번호(지우기('XEQ-FN-004')))).kind).toBe('EDIT');
     });
 
@@ -168,7 +168,7 @@ describe.skipIf(process.env.DATABASE_URL === undefined)('프로시저 안 케이
     };
     const 열림 = (id: number) => [409, { error: 'EDIT_OPEN', detail: [id] }];
 
-    it('같은 프로시저의 다른 케이스를 쥔 열린 고치기가 있으면 막고, 다른 프로시저 · 옛 꼴은 안 막는다', async () => {
+    it('같은 프로시저의 다른 케이스를 쥔 열린 고치기가 있으면 막고, 다른 프로시저 · 옛 형태는 안 막는다', async () => {
       const 앞 = await 세운번호(기대('XEQ-FN-001'));
       expect(await 막힘('XEQ-FN-002')).toEqual(열림(앞));
       expect(await 막힘('XEQ-FN-003')).toBeNull();
@@ -189,7 +189,7 @@ describe.skipIf(process.env.DATABASE_URL === undefined)('프로시저 안 케이
       expect(await 막힘('XEQ-FN-002')).toBeNull();
     });
 
-    it('도는 중인 테스트 수정이 쥔 프로시저면 막는다. 옛 꼴 케이스는 지금처럼 안 본다', async () => {
+    it('도는 중인 테스트 수정이 쥔 프로시저면 막는다. 옛 형태 케이스는 지금처럼 안 본다', async () => {
       const cases = ['XEQ-FN-002', 'XEQ-FN-004'].map((tcId) => ({ runId: 1, tcId, env: 'qa' }));
       const 앞 = await 행넣기({ kind: 'AUTHOR', status: 'RUNNING', claimed_by: 'xeq', params: { prdApply: true, testFix: { issueKey: 'XEQ-1', cases, note: '' } } });
       expect(await 막힘('XEQ-FN-001')).toEqual(열림(앞));

@@ -67,7 +67,7 @@ describe.skipIf(연결 === undefined)('게임 호환성 화면 커버리지', ()
     expect(셈.uncovered.map((u) => u.key)).toEqual(['game:Menu/Canvas/Book/Chapter01', 'game:Stage2']);
   });
 
-  it('찍힌 몫은 점검을 마친 가장 최근 실행 하나에서 점검을 마친 줄의 화면 키다. 화면 모름은 빼고, 앞선실행을 주면 그보다 앞 실행만 본다', async () => {
+  it('찍힌 화면은 점검을 마친 가장 최근 실행 하나에서 점검을 마친 줄의 화면 키다. 화면 모름은 빼고, 앞선실행을 주면 그보다 앞 실행만 본다', async () => {
     세트 = Number((await pool.query<{ id: string }>(`INSERT INTO compat_set (service_id, name, devices, one_per_model, created_by) VALUES ($1, 'XCG 세트', '[]', true, 'xcg') RETURNING id`, [앱])).rows[0]?.id);
     // 각 실행: [점검 상태 seq, 케이스, check_state, 화면 키들]
     const 실행들: [number, string, string, string[]][][] = [

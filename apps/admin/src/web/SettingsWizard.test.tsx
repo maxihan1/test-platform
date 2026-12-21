@@ -80,7 +80,7 @@ describe('애플리케이션만 더하기', () => {
     expect(끝.on만듦).toHaveBeenCalledTimes(1);
   });
 
-  it('막히면 넘어가지 않고 까닭을 말한다 — 종류를 안 골랐을 때 · 접두사 모양 · 이미 쓰는 접두사', () => {
+  it('막히면 넘어가지 않고 이유를 말한다 — 종류를 안 골랐을 때 · 접두사 모양 · 이미 쓰는 접두사', () => {
     그린다();
     다음();
 
@@ -134,7 +134,7 @@ describe('애플리케이션만 더하기', () => {
     expect(만듦).not.toHaveBeenCalled();
   });
 
-  it('그사이 다른 사람이 접두사를 쓰면(409 PREFIX_TAKEN) 이름 · 번호 단계로 데려가 까닭을 말한다', async () => {
+  it('그사이 다른 사람이 접두사를 쓰면(409 PREFIX_TAKEN) 이름 · 번호 단계로 데려가 이유를 말한다', async () => {
     vi.spyOn(api, 'createService').mockRejectedValue(new ApiError(409, 'PREFIX_TAKEN', 'taken'));
     그린다();
     확인까지();

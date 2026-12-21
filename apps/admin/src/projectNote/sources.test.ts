@@ -128,7 +128,7 @@ describe.skipIf(연결 === undefined)('노트 사건이 서는 곳 · note_read'
     ]);
   });
 
-  it('노트 사건을 못 쌓아도 알림은 처리한 것으로 남는다 — 이슈를 돌려주고, 같은 알림은 다시 안 돌고, 까닭을 서버 기록에 남긴다', async () => {
+  it('노트 사건을 못 쌓아도 알림은 처리한 것으로 남는다 — 이슈를 돌려주고, 같은 알림은 다시 안 돌고, 이유를 서버 기록에 남긴다', async () => {
     const 오류 = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     // jsonb 는 \u0000 을 받지 않는다 — 사건 쓰기만 깨진다
     이슈 = { key: 'XNS-7', currentStateKey: 'open', typeKey: 'bug', summary: '널\u0000글자', resolution: null };

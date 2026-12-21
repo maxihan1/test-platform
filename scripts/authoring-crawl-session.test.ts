@@ -45,7 +45,7 @@ describe('로그인돌리기', () => {
 });
 
 describe('API더하기', () => {
-  it('그 화면 몫에 합치고 같은 줄은 하나 · 화면 하나에 상한까지', () => {
+  it('그 화면 것에 합치고 같은 줄은 하나 · 화면 하나에 상한까지', () => {
     const 몫 = new Map<number, 들은API>();
     API더하기(몫, 0, new Map([['GET a', { method: 'GET', url: 'a' }]]));
     API더하기(몫, 0, new Map([['GET a', { method: 'GET', url: 'a' }], ['POST b', { method: 'POST', url: 'b' }]]));

@@ -87,7 +87,7 @@ describe('사이드바 QA 단계 구분선', () => {
     expect(screen.queryByRole('link', { name: '결함 관리 ↗' })).toBeNull();
   });
 
-  it('사이드바를 접어도 구분선은 남는다 — 글자만 숨기는 것은 CSS 몫이다', () => {
+  it('사이드바를 접어도 구분선은 남는다 — 글자만 숨기는 것은 CSS 가 맡는다', () => {
     사이드바접음을적는다(true);
     const { container } = 띄운다(웹);
     expect(container.querySelectorAll('.side-nav > .side-stage')).toHaveLength(4);

@@ -11,7 +11,7 @@ const 연결 = process.env.DATABASE_URL;
 const 번호들 = ['XTQ-001', 'XTQ-002', 'XTQ-003'];
 
 describe('기법읽기', () => {
-  it('목록 안 낱말과 none 은 거르고, 없거나 빈 값은 안 거르고, 모르는 값은 null', () => {
+  it('목록 안 단어와 none 은 거르고, 없거나 빈 값은 안 거르고, 모르는 값은 null', () => {
     expect(['경계값 분석', 'none', undefined, '', '경계값', 'NONE'].map(기법읽기)).toEqual([
       '경계값 분석', 'none', undefined, undefined, null, null,
     ]);

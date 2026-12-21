@@ -64,11 +64,11 @@ describe('챗봇지시문', () => {
 
   it('답에 도구 이름 · 영어 칸 이름을 쓰지 말고, 못 찾았을 때도 도구 대신 화면 이름으로 말하라고 한다', () => {
     expect(글).toContain('답에 도구 이름(run_list · run_result 같은 영어 이름)과 칸 이름(kind · status 같은 영어 키)을 쓰지 않는다');
-    expect(글).toContain('어디서(실행 기록 · 케이스 · 이슈) 어떤 낱말로 찾아봤는지');
+    expect(글).toContain('어디서(실행 기록 · 케이스 · 이슈) 어떤 단어로 찾아봤는지');
     expect(글).not.toContain('도구와 찾은 낱말');
   });
 
-  it('링크는 화면이 아는 세 꼴만 쓰고 주소를 만들지 않는다', () => {
+  it('링크는 화면이 아는 세 형태만 쓰고 주소를 만들지 않는다', () => {
     expect(글).toContain('(run/FN/12)');
     expect(글).toContain('(case/MKW-FN-001)');
     expect(글).toContain('(issue/DM-12)');
@@ -78,8 +78,8 @@ describe('챗봇지시문', () => {
     expect(글).toContain('http 주소나 #/ 주소를 직접 만들지 않고');
   });
 
-  it('화면 낱말 표와 해요체를 싣고, 앞 대화 · 이번 질문을 끝에 둔다', () => {
-    expect(글).toContain('■ 낱말');
+  it('화면 단어 표와 해요체를 싣고, 앞 대화 · 이번 질문을 끝에 둔다', () => {
+    expect(글).toContain('■ 단어');
     expect(글).toContain('해요체');
     expect(글).toContain('질문: 최근 실행은?\n답: 실행 #12 가 있어요');
     expect(글.endsWith('■ 이번 질문\n어제 실패한 실행 알려줘')).toBe(true);

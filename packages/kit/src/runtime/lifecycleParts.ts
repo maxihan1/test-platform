@@ -60,7 +60,7 @@ export async function 꺼진뒤다시열기(driver: AppDriver): Promise<void> {
 /** 딥 링크로 시험 대상 앱의 그 화면을 연다 — 꾸러미를 실어 같은 주소를 받는 다른 앱 · 고르는 창이 끼지 않게 */
 export async function 딥링크열기(driver: AppDriver, 주소: string): Promise<void> {
   네이티브전용(driver, '딥링크열기');
-  if (!/^[a-z][a-z0-9+.-]*:/i.test(주소)) throw new Error(`딥링크열기 — 주소는 myapp://… · https://… 꼴이다: ${주소}`);
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(주소)) throw new Error(`딥링크열기 — 주소는 myapp://… · https://… 형태다: ${주소}`);
   await driver.execute('mobile: deepLink', { url: 주소, package: 시험앱(driver, '딥링크열기') });
 }
 

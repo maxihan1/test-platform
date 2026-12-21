@@ -148,7 +148,7 @@ describe('안정화 지표 오류 상세', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('등록 중 · 포기 까닭, 읽기 권한이면 버튼이 없고 Issue Bunker 를 안 이었으면 등록 버튼이 없다', async () => {
+  it('등록 중 · 포기 이유, 읽기 권한이면 버튼이 없고 Issue Bunker 를 안 이었으면 등록 버튼이 없다', async () => {
     await 그리기(상세({ issue: { state: 'PENDING' } }));
     expect(screen.getByText('등록 중')).toBeTruthy();
     cleanup();

@@ -105,7 +105,7 @@ describe('케이스실은몸', () => {
     expect(나온.result).toMatchObject({ cases: [{ tcId: 'DEMO-FN-001' }] });
   });
 
-  it('스캔이나 바뀐 파일 표를 못 읽었으면 까닭을 남기고 몸을 그대로 둔다', () => {
+  it('스캔이나 바뀐 파일 표를 못 읽었으면 이유를 남기고 몸을 그대로 둔다', () => {
     const 소리 = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     expect(케이스실은몸(몸, null, 재료값)).toBe(몸);
     expect(케이스실은몸(몸, [], null)).toBe(몸);

@@ -68,7 +68,7 @@ afterAll(async () => {
 });
 
 describe('단위로묶는다', () => {
-  it('같은 실행 단위 번호의 케이스 줄을 도는 차례대로 한 묶음으로 만들고 옛 꼴 케이스는 줄 하나짜리 묶음이다', () => {
+  it('같은 실행 단위 번호의 케이스 줄을 도는 차례대로 한 묶음으로 만들고 옛 형태 케이스는 줄 하나짜리 묶음이다', () => {
     const 옛 = 케이스(9, 'XDP-FN-201', { execId: 9 });
     delete 옛.procId;
     const 단위들 = 단위로묶는다([...셋(), 옛]);
@@ -154,7 +154,7 @@ describe('dispatch 의 프로시저 실행 단위', () => {
     expect(잡고놓기()).toEqual(['POST /api/devices/acquire {"minutes":30}', 'DELETE /api/devices/R3CR10TCVCD/hold']);
   });
 
-  it('폰을 못 잡으면 러너에 안 보내고 케이스 줄마다 그 까닭의 미실행으로 한 번에 닫는다', async () => {
+  it('폰을 못 잡으면 러너에 안 보내고 케이스 줄마다 그 이유의 미실행으로 한 번에 닫는다', async () => {
     가짜팜([]);
 
     await dispatch(9303, 셋());
@@ -202,7 +202,7 @@ describe('dispatch 의 프로시저 실행 단위', () => {
     expect(시작).toEqual([50, 60]);
   });
 
-  it('옛 꼴 케이스와 섞인 실행은 옛 꼴은 케이스 줄 하나로, 프로시저는 실행 단위 하나로 저장한다', async () => {
+  it('옛 형태 케이스와 섞인 실행은 옛 형태는 케이스 줄 하나로, 프로시저는 실행 단위 하나로 저장한다', async () => {
     가짜팜([{ serial: 'R3CR10TCVCD' }]);
     vi.mocked(callRunner).mockImplementation(async (_runId, item) => ({ historyId: item.historyId, status: 'PASS', durationMs: 1, steps: [] }));
     const 옛 = 케이스(9, 'XDP-FN-201', { execId: 9, platform: 'desktop' });

@@ -103,7 +103,7 @@ describe('나풀기 — /api/auth/me 로 이름·서비스·대상 서버·테�
     expect((나풀기(게임몸) as Exclude<ReturnType<typeof 나풀기>, string>).설정표.DEMO?.게임).toBe(true);
   });
 
-  it('훑지 않을 경로는 설정과 같은 규칙으로 다시 거른다 — 끝의 / · 앞뒤 공백 · 중복을 걷는다 (#153)', () => {
+  it('훑지 않을 경로는 설정과 같은 규칙으로 다시 거른다 — 끝의 / · 앞뒤 공백 · 중복을 제거한다 (#153)', () => {
     const 풀린것 = 나풀기({ user: { ...몸.user, services: [{ ...몸.user.services[0], crawlExclude: ['/daejeon', ' /gyeongnam/ ', '/daejeon'] }] } });
     if (typeof 풀린것 === 'string') throw new Error(풀린것);
     expect(풀린것.설정표.DEMO?.제외).toEqual(['/daejeon', '/gyeongnam']);
@@ -243,7 +243,7 @@ describe('새줄보기 — 켠 뒤 새로 맡은 애플리케이션 줄을 다�
   it.each([
     ['못 읽었다', () => Promise.reject(new Error('연결 끊김')), /다시 못 읽었다: 연결 끊김/],
     ['모양이 아니다', async () => ({ error: 'x' }), /다시 못 풀었다/],
-  ])('me 를 %s — 까닭만 남기고 줄은 안 연다', async (_이름, 읽기, 까닭) => {
+  ])('me 를 %s — 이유만 남기고 줄은 안 연다', async (_이름, 읽기, 까닭) => {
     vi.useFakeTimers();
     const 오류 = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const 연것: string[] = [];

@@ -113,7 +113,7 @@ describe.skipIf(연결 === undefined)('Scout 대화 통로', () => {
     expect(Date.now() - 시작).toBeLessThan(5000);
   });
 
-  it('작성 서버가 10초 넘게 가지러 오지 않고 도는 질문도 없으면 대기 사건에 agentDown 을 싣고, 가져가면 한 번 걷는다', async () => {
+  it('작성 서버가 10초 넘게 가지러 오지 않고 도는 질문도 없으면 대기 사건에 agentDown 을 싣고, 가져가면 한 번 제거한다', async () => {
     await 판.q(`UPDATE chat_question SET status = 'DONE' WHERE status IN ('QUEUED', 'RUNNING') AND conversation_id IN (SELECT id FROM chat_conversation WHERE username = ANY($1))`, [[판.계정.나, 판.계정.남]]);
     const { id } = (await 묻기(나, '꺼졌을 때 질문')).json<{ id: number }>();
     가져가기봄(Date.now() - 11_000);

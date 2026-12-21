@@ -133,7 +133,7 @@ export function 답더하기(감들: readonly 시험감[], 앞: 시험답, 무�
   const 열쇠들 = new Set(감들.map((x) => x.열쇠));
   if (무엇 === '판') {
     const 판 = 판읽기(몸);
-    return 판 === undefined ? '판은 { "끝": true, "이김": false, "까닭": "…", "기록": "<game-play 파일 이름>" } 꼴이다' : { ...앞, 판 };
+    return 판 === undefined ? '판은 { "끝": true, "이김": false, "까닭": "…", "기록": "<game-play 파일 이름>" } 형태다' : { ...앞, 판 };
   }
   const 줄들 = (Array.isArray(몸) ? 몸 : [몸]) as Record<string, unknown>[];
   let 답 = 앞;

@@ -17,7 +17,7 @@ const 글자수 = {
 const 물음 = { kind: 'ASK', key: 'ask:예약-게시', name: '예약 게시가 있나', learned: { text: '글쓰기 메뉴에 시계 아이콘이 있는데 눌러도 아무 일이 없다', belief: 'GUESS' } };
 const 쪽지 = { kind: 'NOTE', key: 'note:쪽지', name: '다음 세션에게', learned: { text: '알림 화면은 남의 글이 있어야 채워진다 — 도우미 남의글올리기 먼저', belief: 'SEEN' } };
 
-describe('배운것틀림 — 앱 갈래', () => {
+describe('배운것틀림 — 앱 종류', () => {
   const 확인 = 글자수.learned;
 
   it('게임 칸(shape · marks)과 「게임 글」 믿음은 앱에서 틀리고 게임에서는 맞다', () => {

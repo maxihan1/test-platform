@@ -123,7 +123,7 @@ export function 프로시저읽기(sf: ts.SourceFile): 읽은프로시저 | null
   const 본문 = 함수 !== undefined && (ts.isArrowFunction(함수) || ts.isFunctionExpression(함수)) && ts.isBlock(함수.body) ? 함수.body : undefined;
   const 첫인자 = 테스트?.arguments[0];
   if (테스트 !== undefined && (본문 === undefined || 첫인자 === undefined || !ts.isIdentifier(첫인자) || 첫인자.text !== 프.이름)) {
-    짚기('K20', 테스트, `test(${프.이름}, 본문) 꼴이 아니다. 첫 인자는 프로시저 선언이고 본문은 그 자리에 적은 함수다`);
+    짚기('K20', 테스트, `test(${프.이름}, 본문) 형태가 아니다. 첫 인자는 프로시저 선언이고 본문은 그 자리에 적은 함수다`);
   }
 
   // 본문 맨 바깥의 문을 차례대로 가른다 — 케이스 구간이 나올 때까지 모인 문이 그 케이스의 준비 구간이다

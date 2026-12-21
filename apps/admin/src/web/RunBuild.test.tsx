@@ -41,18 +41,18 @@ describe('실행 결과 머리 — 다른 빌드', () => {
     expect(await screen.findByText('다른 빌드가 설치되어 있었습니다 — 실행한 빌드 124 · 디바이스에 설치된 빌드 123')).toBeTruthy();
   });
 
-  it('빌드 코드가 같거나 못 읽었으면 알리지 않는다 — 앱 판(versionName)은 견주지 않는다', async () => {
+  it('빌드 코드가 같거나 못 읽었으면 알리지 않는다 — 앱 판(versionName)은 비교하지 않는다', async () => {
     결과({ buildNo: '124', installedApps: [{ appVersion: '1.4.2', appBuild: '124' }, { appVersion: '9.9', appBuild: null }] });
     expect(await screen.findByText(/빌드 124/)).toBeTruthy();
     expect(screen.queryByText(/다른 빌드가/)).toBeNull();
   });
 
-  it('빌드 번호는 수로 견주고, 숫자만이 아닌 빌드 번호는 견주지 않는다 — versionCode 는 정수다', () => {
+  it('빌드 번호는 수로 비교하고, 숫자만이 아닌 빌드 번호는 비교하지 않는다 — versionCode 는 정수다', () => {
     const 폰 = [{ appVersion: '1.4.2', appBuild: '124' }];
     expect([다른빌드들('0124', 폰), 다른빌드들('v123', 폰), 다른빌드들('1.4.0+123', 폰), 다른빌드들('123', 폰)]).toEqual([[], [], [], ['124']]);
   });
 
-  it('빌드 번호가 없는 실행은 견주지 않는다', async () => {
+  it('빌드 번호가 없는 실행은 비교하지 않는다', async () => {
     결과({ buildNo: null, installedApps: [{ appVersion: '1.4.2', appBuild: '123' }] });
     await screen.findByRole('button', { name: '리포트 생성' });
     expect(screen.queryByText(/다른 빌드가/)).toBeNull();

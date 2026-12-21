@@ -11,7 +11,7 @@ import type { CaseSpec } from '@platform/kit';
 import { 가져온화면파일, 여는주소들, 화면이름, 화면주소, 화면지도줄들 } from './screenMap.js';
 
 describe('가져온화면파일', () => {
-  it('pages · components 를 가져온 줄만 — helpers · 타입만 · 다른 자리 · 꼴이 틀린 이름은 뺀다', () => {
+  it('pages · components 를 가져온 줄만 — helpers · 타입만 · 다른 자리 · 형태가 틀린 이름은 뺀다', () => {
     const 글 = [
       "import { test } from '@platform/kit';",
       "import { CartPage } from './pages/cart.page.js';",
@@ -46,7 +46,7 @@ describe('화면주소', () => {
 });
 
 describe('여는주소들 — 화면 파일 안 이동이 여는 주소 틀 (WEB-F6-03)', () => {
-  it('page.goto 의 글자 · 템플릿을 읽고 ${…} 자리는 :n 이다 — 조건식은 두 갈래 다', () => {
+  it('page.goto 의 글자 · 템플릿을 읽고 ${…} 자리는 :n 이다 — 조건식은 두 분기 다', () => {
     const 글 = [
       'export class 글쓰기화면 {',
       "  static readonly 주소 = '/board/write';",
@@ -119,7 +119,7 @@ describe('여는주소들 — 화면 파일 안 이동이 여는 주소 틀 (WEB
     ]);
   });
 
-  it('게임 화면 주소에 창 경로가 붙어도 장면 몫에만 잇고, 같은 이름 형제 순번은 크롤 열쇠처럼 뗀다', () => {
+  it('게임 화면 주소에 창 경로가 붙어도 장면 것에만 잇고, 같은 이름 형제 순번은 크롤 열쇠처럼 뗀다', () => {
     const 글 = [
       'export class 채팅창 {',
       "  static readonly 주소 = 'game:CharSelect/Showcase HUD/Window 채팅';",
@@ -233,7 +233,7 @@ describe.skipIf(연결 === undefined)('화면지도채우기', () => {
     await rm(뿌리, { recursive: true, force: true });
   });
 
-  it('스캔마다 그 서비스 몫을 지우고 다시 채운다 — 가져오기를 뺀 화면 · 읽지 않은 케이스는 지도에서 빠진다', async () => {
+  it('스캔마다 그 서비스 것을 지우고 다시 채운다 — 가져오기를 뺀 화면 · 읽지 않은 케이스는 지도에서 빠진다', async () => {
     await writeFile(join(뿌리, 'xcs', 'XCS-001.spec.ts'), "import { CartPage } from './pages/cart.page.js';");
     await writeFile(join(뿌리, 'xcs', 'XCS-002.spec.ts'), "import { LoginPage } from './pages/login.page.js';");
     expect(await 채우기(케이스들)).toBe(2);
@@ -244,7 +244,7 @@ describe.skipIf(연결 === undefined)('화면지도채우기', () => {
     expect(await 지도()).toEqual(['XCS-001 tests/xcs/pages/login.page.ts /login LoginPage']);
   });
 
-  it('케이스 파일을 다 읽지 못한 스캔은 읽은 케이스 몫만 바꾸고 못 읽은 케이스의 줄은 둔다', async () => {
+  it('케이스 파일을 다 읽지 못한 스캔은 읽은 케이스 것만 바꾸고 못 읽은 케이스의 줄은 둔다', async () => {
     await writeFile(join(뿌리, 'xcs', 'XCS-001.spec.ts'), "import { CartPage } from './pages/cart.page.js';");
     await writeFile(join(뿌리, 'xcs', 'XCS-002.spec.ts'), "import { LoginPage } from './pages/login.page.js';");
     await 채우기(케이스들);

@@ -111,7 +111,7 @@ export function 옮긴것읽기(몸: unknown, 접두사: string): 옮긴것 | { 
     notRequirements: 글목록(x.notRequirements, (r) => {
       const 줄 = (typeof r === 'object' && r !== null ? r : {}) as Record<string, unknown>;
       const ref = 문자(줄.ref);
-      return ref === null ? null : { ref, reason: 문자(줄.reason) ?? '까닭 없음' };
+      return ref === null ? null : { ref, reason: 문자(줄.reason) ?? '이유 없음' };
     }),
     버림,
     ...(자동.length > 0 ? { 자동 } : {}),

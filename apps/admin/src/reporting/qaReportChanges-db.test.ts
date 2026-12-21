@@ -169,7 +169,7 @@ describe.skipIf(연결 === undefined)('QA 리포트 변경 사항', { timeout: 6
     await pool.query('DELETE FROM test_run WHERE run_id = $1', [runId]);
   });
 
-  it('앞 빌드와 견줘 요구사항 · 테스트 차이와 까닭을 적는다', async () => {
+  it('앞 빌드와 비교해 요구사항 · 테스트 차이와 이유를 적는다', async () => {
     const c = await 센다('1.0');
     expect(c.requirements).toEqual({
       from: 1,
@@ -192,7 +192,7 @@ describe.skipIf(연결 === undefined)('QA 리포트 변경 사항', { timeout: 6
     });
   });
 
-  it('프로시저 안 케이스는 두 빌드에 구간 지문이 다 있을 때만 구간으로 견주고, 앞 흐름만 바뀐 케이스는 수정이 아니라 선행 케이스 변경이다', async () => {
+  it('프로시저 안 케이스는 두 빌드에 구간 지문이 다 있을 때만 구간으로 비교하고, 앞 흐름만 바뀐 케이스는 수정이 아니라 선행 케이스 변경이다', async () => {
     // 한 프로시저 파일(파일 지문 p1 → p2)의 케이스 넷. 014 는 앞 빌드에 옛 형태라 구간 지문이 없다
     await 항목(실행.앞, 'XQC-FN-011', { sha: 'p1', commit: 'c1', seg: 's11', flow: 'f11' });
     await 항목(실행.앞, 'XQC-FN-012', { sha: 'p1', commit: 'c1', seg: 's12', flow: 'f12' });
@@ -204,7 +204,7 @@ describe.skipIf(연결 === undefined)('QA 리포트 변경 사항', { timeout: 6
     await 항목(실행.이번, 'XQC-FN-014', { sha: 'p2', commit: 'c2', seg: 's14', flow: 'f14' });
     try {
       const t = (await 센다('1.0')).tests;
-      if (t === null || !t.recorded) throw new Error('테스트 갈래가 비었다');
+      if (t === null || !t.recorded) throw new Error('테스트 부분이 비었다');
       const 줄 = (tcId: string) => ({ tcId, name: `${tcId} 이름`, reason: null });
       expect(t.flowChanged).toEqual([줄('XQC-FN-011')]);
       expect(t.modified.filter((m) => m.tcId >= 'XQC-FN-011')).toEqual([

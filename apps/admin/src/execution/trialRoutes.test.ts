@@ -423,7 +423,7 @@ describe.skipIf(연결 === undefined)('케이스 테스트 실행 통로', () =>
     }
   });
 
-  it('윈도우 PC 테스트 실행 — PC 게임이 아니거나 선언하지 않은 값이면 400, PC 줄이 쓰이는 중이면 409, 올린 Windows 빌드가 없으면 그 까닭의 미실행이다', async () => {
+  it('윈도우 PC 테스트 실행 — PC 게임이 아니거나 선언하지 않은 값이면 400, PC 줄이 쓰이는 중이면 409, 올린 Windows 빌드가 없으면 그 이유의 미실행이다', async () => {
     process.env.DEVICE_FARM_URL = 러너주소;
     await q(`UPDATE test_case SET platforms = '["windows","windows-xbox"]' WHERE tc_id = $1`, [케이스]);
     try {

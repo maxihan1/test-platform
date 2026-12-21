@@ -45,7 +45,7 @@ describe('맵읽기', () => {
     expect(줄들.find((r) => r.action === '「닫기」 누르기')?.status).toBe('RECHECK');
   });
 
-  it('종류 머리가 없거나 꼴이 틀린 줄은 뺀다 — 게임 맵 머리(「행」)도 안 읽는다', () => {
+  it('종류 머리가 없거나 형태가 틀린 줄은 뺀다 — 게임 맵 머리(「행」)도 안 읽는다', () => {
     expect(맵읽기(`- ${홈} → 누르기 → ${알림} · 확인\n## 이동 (MOVE) — 2줄\n- 화살표 없음 · 확인\n- ${홈} → 누르기 · 모르는 상태`)).toEqual([]);
     expect(맵읽기(`## 이동 · 조작 (MOVE) — 1행\n- ${홈} → 누르기 → ${알림} · 확인`)).toEqual([]);
   });
@@ -137,7 +137,7 @@ describe('실행', () => {
 });
 
 describe('새줄더하기 — 이번 작성이 적은 줄(app-route.json)을 맵에 얹는다', () => {
-  it('같은 줄은 새 줄이 이기고 remove 는 빼고 꼴이 틀린 줄은 건너뛴다 — 새 줄은 서버 맵 글과 같은 꼴이다', () => {
+  it('같은 줄은 새 줄이 이기고 remove 는 빼고 형태가 틀린 줄은 건너뛴다 — 새 줄은 서버 맵 글과 같은 형태다', () => {
     const 얹은 = 새줄더하기(줄들, {
       rows: [
         { kind: 'MOVE', fromKey: 상세, action: '글쓴이 누르기', toKey: 프로필, status: 'OK', buildNo: '24', durationMs: 800, fields: { fn: '상세.글쓴이()', 메모: '없음' } },
@@ -169,7 +169,7 @@ describe('새줄더하기 — 이번 작성이 적은 줄(app-route.json)을 맵
     expect(경로(얹은, 상세, 홈).다찾음).toBe(true);
   });
 
-  it('진행 불가로 오거나 진행 불가였던 줄은 실린 빌드만 남고 까닭은 지키지 않는다', () => {
+  it('진행 불가로 오거나 진행 불가였던 줄은 실린 빌드만 남고 이유는 지키지 않는다', () => {
     const 첫글 = (x: Record<string, unknown>) => 새줄더하기(줄들, { rows: [{ kind: 'MOVE', fromKey: 홈, action: '첫 글 누르기', ...x }] }).find((r) => r.action === '첫 글 누르기');
     const 막힘 = { kind: 'MOVE', fromKey: 'app:.ListsActivity/목록', action: '목록 열기' };
     expect(첫글({ status: 'BLOCKED', reason: '글이 없다' })).toMatchObject({ status: 'BLOCKED', build: null, reason: '글이 없다' });

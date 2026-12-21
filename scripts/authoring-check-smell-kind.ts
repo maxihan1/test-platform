@@ -71,7 +71,7 @@ function 앱냄새(파일들: readonly 파일글[], 폴더글들: readonly 파�
       if (조건 !== undefined && !도우미자리(f.경로) && 기기분기.test(조건.getText())) 줄들.push(`${f.경로}:${줄번호(n)} 기기 모델 · 제조사로 갈라지는 코드가 도우미 밖에 있다 — pages · helpers 안으로 옮긴다`);
       if (ts.isPropertyAccessExpression(n) && n.name.text === 'y') {
         const 짝 = ts.findAncestor(n, (a) => (ts.isBinaryExpression(a) && [ts.SyntaxKind.LessThanToken, ts.SyntaxKind.GreaterThanToken, ts.SyntaxKind.LessThanEqualsToken, ts.SyntaxKind.GreaterThanEqualsToken, ts.SyntaxKind.MinusToken].includes(a.operatorToken.kind)) || (ts.isCallExpression(a) && 눌러서짝.has(부른이름(a))));
-        if (짝 !== undefined) 줄들.push(`${f.경로}:${줄번호(n)} 화면 y 좌표로 요소를 견주거나 짝짓는다 — 요소의 접근성 이름 · 글자로 찾는다`);
+        if (짝 !== undefined) 줄들.push(`${f.경로}:${줄번호(n)} 화면 y 좌표로 요소를 비교하거나 짝짓는다 — 요소의 접근성 이름 · 글자로 찾는다`);
       }
     });
     if (f.글.includes('defineProcedure')) {

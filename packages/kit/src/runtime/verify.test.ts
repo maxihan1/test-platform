@@ -60,7 +60,7 @@ describe('verify', () => {
     expect(s.assertions[0].status).toBe('PASS');
   });
 
-  it('기대값이 있는데 읽은 값이 undefined · null · NaN 이면 견주지 않고 FAIL 이다 — 못 읽은 값끼리 같아 통과하지 않는다', async () => {
+  it('기대값이 있는데 읽은 값이 undefined · null · NaN 이면 비교하지 않고 FAIL 이다 — 못 읽은 값끼리 같아 통과하지 않는다', async () => {
     const s = scope();
     await stepScope.run(s, async () => {
       await verify('남은 수가 같다', NaN, NaN);
@@ -106,7 +106,7 @@ function 게임실행(): RunScope {
 }
 
 describe('verify.element', () => {
-  it('서버 값을 기획서 값과 견주고 게임 항목이면 지도 줄을 남긴다', async () => {
+  it('서버 값을 기획서 값과 비교하고 게임 항목이면 지도 줄을 남긴다', async () => {
     const s = scope();
     const run = 게임실행();
     const passed = await runScope.run(run, () =>
@@ -171,7 +171,7 @@ describe('verify.rates', () => {
     expect(s.assertions.map((a) => a.status)).toEqual(['FAIL', 'FAIL', 'FAIL']);
   });
 
-  it('허용 오차 · 확률 · 횟수가 틀린 꼴이면 판정 대신 던진다', async () => {
+  it('허용 오차 · 확률 · 횟수가 틀린 형태면 판정 대신 던진다', async () => {
     await expect(stepScope.run(scope(), () => verify.rates('a', { 성공: 1 }, { 성공: 1 }, 0))).rejects.toThrow('허용 오차는 0 과 1 사이');
     await expect(stepScope.run(scope(), () => verify.rates('a', { 성공: 1 }, { 성공: 55 }, 0.03))).rejects.toThrow('기대 확률 성공');
     await expect(stepScope.run(scope(), () => verify.rates('a', { 성공: 1.5 }, { 성공: 1 }, 0.03))).rejects.toThrow('횟수 성공');
@@ -198,7 +198,7 @@ describe('verify 글 비교 — 통과 · 알림 (공통/2 §4 「글 비교」)
     ['3 + 10 코인', '10 코인'],
     ['서버 정보 받아오는 중...', '서버 정보 받아오는 중…'],
     ['저장 중…', '저장 중...'],
-  ])('기대 낱말이 화면에 차례대로 다 있으면 통과 — 화면 「%s」 · 기대 「%s」', (actual, expected) => {
+  ])('기대 단어가 화면에 차례대로 다 있으면 통과 — 화면 「%s」 · 기대 「%s」', (actual, expected) => {
     expect(낱말이차례로있다(actual, expected)).toBe(true);
   });
 
@@ -225,11 +225,11 @@ describe('verify 글 비교 — 통과 · 알림 (공통/2 §4 「글 비교」)
     ['마나 물약', '체력 물약'],
     ['아무 글', ''],
     ['아무 글', ' !? '],
-  ])('숫자 · 이름 · 차례가 다르거나 낱말이 없으면 실패 — 화면 「%s」 · 기대 「%s」', (actual, expected) => {
+  ])('숫자 · 이름 · 차례가 다르거나 단어가 없으면 실패 — 화면 「%s」 · 기대 「%s」', (actual, expected) => {
     expect(낱말이차례로있다(actual, expected)).toBe(false);
   });
 
-  it('글자가 다르지만 낱말이 맞으면 PASS 에 알림을 남긴다', async () => {
+  it('글자가 다르지만 단어가 맞으면 PASS 에 알림을 남긴다', async () => {
     const s = scope();
     const passed = await stepScope.run(s, () => verify('보스 처치 알림이 뜬다', '보스 처치! 보스의 왕관 조각 획득', '보스 처치! 획득'));
 
@@ -243,7 +243,7 @@ describe('verify 글 비교 — 통과 · 알림 (공통/2 §4 「글 비교」)
     });
   });
 
-  it('글자까지 같으면 알림이 없고, 낱말이 안 맞으면 알림 없이 FAIL 이다', async () => {
+  it('글자까지 같으면 알림이 없고, 단어가 안 맞으면 알림 없이 FAIL 이다', async () => {
     const s = scope();
     await stepScope.run(s, async () => {
       await verify('같은 글', '환영합니다, P1!', '환영합니다, P1!');
@@ -258,7 +258,7 @@ describe('verify 글 비교 — 통과 · 알림 (공통/2 §4 「글 비교」)
 
   it('글이 아닌 값은 글자 규칙을 쓰지 않는다', async () => {
     const s = scope();
-    await stepScope.run(s, () => verify('숫자는 그대로 견준다', 1100, '100'));
+    await stepScope.run(s, () => verify('숫자는 그대로 비교한다', 1100, '100'));
 
     expect(s.assertions[0]!.status).toBe('FAIL');
   });

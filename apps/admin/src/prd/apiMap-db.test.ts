@@ -205,7 +205,7 @@ describe.skipIf(연결 === undefined)('서비스 지도 DB', () => {
     expect((await 지도를읽는다(서비스)).apis.every((a) => a.screens.length === 0)).toBe(true);
   });
 
-  it('에이전트 통로 — PUT 화면 기록이 apis 를 받아 지도에 넣고 GET …/apis 가 그 요청 서비스의 지도를 준다 · apis 꼴이 틀리면 400', async () => {
+  it('에이전트 통로 — PUT 화면 기록이 apis 를 받아 지도에 넣고 GET …/apis 가 그 요청 서비스의 지도를 준다 · apis 형태가 틀리면 400', async () => {
     const 에이전트 = 'xam-agent';
     const 원래 = process.env.AUTHORING_AGENT_USER;
     process.env.AUTHORING_AGENT_USER = 에이전트;

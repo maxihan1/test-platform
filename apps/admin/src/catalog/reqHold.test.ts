@@ -56,7 +56,7 @@ describe.skipIf(연결 === undefined)('지도채우기 — req_hold', () => {
     expect(await 보류()).toEqual(['XHD-REQ-001 관리자', 'XHD-REQ-004 판매자']);
   });
 
-  it('스캔마다 그 서비스 몫을 지우고 다시 채운다 — 표에서 빠진 줄은 사라지고 표가 없으면 비운다', async () => {
+  it('스캔마다 그 서비스 것을 지우고 다시 채운다 — 표에서 빠진 줄은 사라지고 표가 없으면 비운다', async () => {
     await writeFile(join(폴더, 'XHD.md'), 표([], ['| XHD-REQ-006 | 계정 미등록 | 관리자 |']));
     await 채우기();
     expect(await 보류()).toEqual(['XHD-REQ-006 관리자']);

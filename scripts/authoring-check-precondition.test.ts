@@ -128,7 +128,7 @@ describe('전제 확인 짝', () => {
     expect(문구.filter((x) => x.includes('일반 회원'))).toEqual([]);
   });
 
-  it('옛 꼴 파일은 파일 어디든 · 보류 — 준비 불가 케이스는 안 본다', () => {
+  it('옛 형태 파일은 파일 어디든 · 보류 — 준비 불가 케이스는 안 본다', () => {
     const 옛 = (전제: string, 확인: string, 덧 = '') =>
       `import { defineCase, test, verify } from '@platform/kit';\n${선언('가', 'X-FN-009', [전제], 덧)}\ntest(가, async ({ page }) => {\n  await test.step('본다', async () => { ${확인} });\n});\n`;
     expect(검사(옛('로그인 상태', "await verify('로그인 상태', await 나(), 'a', { blocker: true });"))).toEqual([]);

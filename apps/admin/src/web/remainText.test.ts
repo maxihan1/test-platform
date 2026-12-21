@@ -20,7 +20,7 @@ describe('실행남은글', () => {
     expect(글).toMatch(/^약 5분 남음 · \d{2}:\d{2} 종료 예상$/);
   });
 
-  it('영어도 같은 꼴이다', () => {
+  it('영어도 같은 형태다', () => {
     expect(실행남은글(null, 지금, 'en')).toBe('Estimating time left');
     expect(실행남은글(2 * 분, 지금, 'en')).toMatch(/^About 2m left · expected to end \d{2}:\d{2}$/);
   });

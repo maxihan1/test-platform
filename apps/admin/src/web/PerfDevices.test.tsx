@@ -172,7 +172,7 @@ describe('측정 시작', () => {
     expect(만들기.mock.calls[0]![0]).not.toHaveProperty('durationSec');
   });
 
-  it('앱 패키지 이름이 꼴에 안 맞으면 보내지 않고 까닭을 알린다', async () => {
+  it('앱 패키지 이름이 형태에 안 맞으면 보내지 않고 이유를 알린다', async () => {
     const 만들기 = 빈화면();
     render(<PerfDevices service={앱} 쓰나 />);
     fireEvent.click(await screen.findByLabelText(/ZQD-001/));
@@ -329,7 +329,7 @@ describe('결과', () => {
     expect(만들기.mock.calls[0]![0]).toMatchObject({ drive: 'GAME', caseIds: ['ZQD-001'], repeat: 3 });
   });
 
-  it('다시 실행 확인 창은 서버가 프로시저로 펼칠 케이스까지 적는다. 목록을 못 읽으면 묻지 않고 까닭을 보인다', async () => {
+  it('다시 실행 확인 창은 서버가 프로시저로 펼칠 케이스까지 적는다. 목록을 못 읽으면 묻지 않고 이유를 보인다', async () => {
     결과열기();
     const 프로시저 = (tcId: string, procSeq: number) => ({ tcId, name: tcId, platforms: ['android'], procId: 'ZQD-TP-001', procSeq, procName: '글쓰기', isActive: true });
     const 목록 = vi.spyOn(api, 'cases').mockRejectedValueOnce(new Error('끊김'));

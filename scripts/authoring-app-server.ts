@@ -74,7 +74,7 @@ export async function 앱서버확인(트리: string, env: NodeJS.ProcessEnv, �
   const 주소 = 앱줄주소(env, true);
   if (주소 === null) return 모름('앱 줄을 모른다(계정이 없다)');
   const 자리 = 폰에서볼자리(주소);
-  if (자리 === null) return 모름(`주소 꼴이 아니다: ${주소}`);
+  if (자리 === null) return 모름(`주소 형태가 아니다: ${주소}`);
   const 폰 = 잡은폰(트리, '앱');
   if (폰 === null) return 모름('잡은 폰이 없다 — `npx appium-cli hold --minutes 30` 뒤에 부른다');
   const 결과 = await 두드리기(env.PLATFORM_APPIUM_URL, 폰, 자리, env.PLATFORM_APPIUM_TOKEN);

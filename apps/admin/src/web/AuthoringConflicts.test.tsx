@@ -145,7 +145,7 @@ describe('중복 케이스 표', () => {
     expect(넣기).toHaveBeenCalledWith('PAY', 7, 'PAY-041', 'KEEP');
   });
 
-  it('한 건이 실패하면 거기서 멈추고 까닭을 사람 말로 보인다', async () => {
+  it('한 건이 실패하면 거기서 멈추고 이유를 사람 말로 보인다', async () => {
     넣기.mockRejectedValueOnce(new ApiError(400, 'BAD_CONFLICT', 'PAY-041'));
     const 셋째 = { ...번호겹침, tcId: 'PAY-050' };
     render(<AuthoringConflicts service="PAY" 요청번호={7} conflicts={[번호겹침, 셋째]} 편집 reload={reload} />);
@@ -207,7 +207,7 @@ function 줄(덮을것: Partial<AuthoringRow>): AuthoringRow {
 const 운영: 판정 = () => true;
 
 describe('반영 단계 — 남은 겹침', () => {
-  it('남은 겹침이 있으면 반영 버튼이 잠기고 까닭을 말한다', () => {
+  it('남은 겹침이 있으면 반영 버튼이 잠기고 이유를 말한다', () => {
     render(<AuthoringTodo service="PAY" 요청={줄({ conflictsOpen: 2, conflicts: [번호겹침] })} 할수={운영} 차이수={0} reload={reload} />);
     expect((screen.getByRole('button', { name: '테스트 반영하기' }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText('중복 케이스 2건을 아직 선택하지 않아 반영할 수 없습니다.')).toBeTruthy();
@@ -256,14 +256,14 @@ describe('반영 실패 안내', () => {
   });
 
   it('17분 넘게 안 끝난 검사는 빨간 것이 아니라 느린 것이라 다시 반영을 권한다', () => {
-    const 실행 = { ...실패반영, error: 'CI 가 17분 안에 초록이 안 됐다 (pending).' };
+    const 실행 = { ...실패반영, error: 'CI 가 17분 안에 Pass 하지 못했다 (pending).' };
     render(<AuthoringMergeFailed service="PAY" 실행={실행} 원본={7} 권한 반영권한 운영자={false} 겹침수={0} reload={reload} />);
     expect(screen.getByRole('button', { name: '다시 반영' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: '검사 결과 보기' })).toBeNull();
   });
 
-  it('검사가 빨개서 실패했으면 검사 결과 고리와 다시 작성을 낸다', async () => {
-    const 실행 = { ...실패반영, error: 'CI 가 빨갛다 (failure): https://github.com/o/r/actions/runs/12' };
+  it('검사가 Fail 해서 실패했으면 검사 결과 고리와 다시 작성을 낸다', async () => {
+    const 실행 = { ...실패반영, error: 'CI 가 Fail 했다 (failure): https://github.com/o/r/actions/runs/12' };
     render(<AuthoringMergeFailed service="PAY" 실행={실행} 원본={7} 권한 반영권한 운영자={false} 겹침수={2} reload={reload} />);
     expect(screen.getByRole('link', { name: '검사 결과 보기' }).getAttribute('href')).toBe('https://github.com/o/r/actions/runs/12');
     fireEvent.click(screen.getByRole('button', { name: '같은 자료로 다시 작성' }));
@@ -273,7 +273,7 @@ describe('반영 실패 안내', () => {
     expect(reload).toHaveBeenCalled();
   });
 
-  it('잠깐 끊긴 실패면 다시 반영만 권하고, 반영 권한이 없으면 까닭을 적는다', () => {
+  it('잠깐 끊긴 실패면 다시 반영만 권하고, 반영 권한이 없으면 이유를 적는다', () => {
     const 실행 = { ...실패반영, error: 'CI 실행 목록을 못 읽어 초안을 안 풀었다 — 다시 눌러라' };
     const { rerender } = render(<AuthoringMergeFailed service="PAY" 실행={실행} 원본={7} 권한 반영권한 운영자={false} 겹침수={2} reload={reload} />);
     expect(screen.getByRole('button', { name: '다시 반영' })).toBeTruthy();
@@ -293,14 +293,14 @@ describe('반영 실패 안내', () => {
     expect(container.innerHTML).toBe('');
   });
 
-  it('권한이 없으면 까닭만 보이고 버튼은 없다', () => {
+  it('권한이 없으면 이유만 보이고 버튼은 없다', () => {
     render(<AuthoringMergeFailed service="PAY" 실행={실패반영} 원본={7} 권한={false} 반영권한={false} 운영자={false} 겹침수={2} reload={reload} />);
     expect(screen.getByText('이미 있는 케이스와 중복되는 케이스가 2건입니다. 아래 표에서 선택한 뒤 다시 반영하세요')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '같은 자료로 다시 작성' })).toBeNull();
     expect(screen.queryByRole('button', { name: '다시 반영' })).toBeNull();
   });
 
-  it('부딪힌 실패도 권한이 없으면 까닭만 있고 버튼이 하나도 없다', () => {
+  it('부딪힌 실패도 권한이 없으면 이유만 있고 버튼이 하나도 없다', () => {
     render(<AuthoringMergeFailed service="PAY" 실행={{ ...실패반영, error: '병합이 안 됐다 (DIRTY): 충돌' }} 원본={7} 권한={false} 반영권한={false} 운영자={false} 겹침수={2} reload={reload} />);
     expect(screen.getByText('반영하지 못했습니다')).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();

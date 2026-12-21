@@ -39,14 +39,14 @@ describe('케이스걷기 — 그 케이스만 원문에서 잘라 낸다', () =
     expect(규칙위반(r.글)).toEqual([]);
   });
 
-  it('첫 케이스 — cases 의 쉼표까지 걷고 K 규칙을 통과한다', () => {
+  it('첫 케이스 — cases 의 쉼표까지 제거하고 K 규칙을 통과한다', () => {
     const r = 걷음(글, 'XQ-FN-101');
     expect(r.남은).toBe(2);
     expect(r.글).toContain('cases: [글자수초과, 게시확인]');
     expect(규칙위반(r.글)).toEqual([]);
   });
 
-  it('마지막 케이스 — 그 앞 준비 절차도 걷는다(남으면 마지막 test.case 뒤 절차라 K20)', () => {
+  it('마지막 케이스 — 그 앞 준비 절차도 제거한다(남으면 마지막 test.case 뒤 절차라 K20)', () => {
     const r = 걷음(글, 'XQ-FN-103');
     expect(r.남은).toBe(2);
     expect(r.글).toContain('cases: [본문없음, 글자수초과]');
@@ -60,7 +60,7 @@ describe('케이스걷기 — 그 케이스만 원문에서 잘라 낸다', () =
     expect(걷음(하나, 'XQ-FN-101').남은).toBe(0);
   });
 
-  it('여러 줄 cases 의 마지막 케이스(끝 쉼표)도 앞 원소 뒤 쉼표부터 걷는다', () => {
+  it('여러 줄 cases 의 마지막 케이스(끝 쉼표)도 앞 원소 뒤 쉼표부터 제거한다', () => {
     const 여러줄 = 프로시저글(본문, { 선언들: 셋선언, cases: '[\n    본문없음,\n    글자수초과,\n    게시확인,\n  ]' });
     const r = 걷음(여러줄, 'XQ-FN-103');
     expect(r.글).toContain('[\n    본문없음,\n    글자수초과,\n  ]');
@@ -223,7 +223,7 @@ describe('보류반영 — 값 채우기 · 제거', () => {
     expect(보류남은번호들(r.글)).toEqual([]);
   });
 
-  it('프로시저 파일 제거는 그 케이스만 걷고, 옛 꼴 파일 제거는 파일을 지운다', () => {
+  it('프로시저 파일 제거는 그 케이스만 제거하고, 옛 형태 파일 제거는 파일을 지운다', () => {
     const r = 보류반영(글, 'XQ-FN-102', { removed: true });
     if ('사유' in r) throw new Error(r.사유);
     expect(r.지움).toBe(false);

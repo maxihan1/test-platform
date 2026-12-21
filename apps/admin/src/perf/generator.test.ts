@@ -104,7 +104,7 @@ describe('splitRows', () => {
     expect(splitRows(rows, [1, 2])).toEqual([['a', 'b'], ['c', 'd', 'e', 'f']]);
   });
 
-  it('줄이 모자라 빈 몫이 생기면 그 에이전트는 모든 줄을 쓴다', () => {
+  it('줄이 모자라 빈 할당이 생기면 그 에이전트는 모든 줄을 쓴다', () => {
     expect(splitRows(['a'], [1, 1])).toEqual([['a'], ['a']]);
   });
 });

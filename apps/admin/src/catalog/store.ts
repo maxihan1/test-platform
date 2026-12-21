@@ -235,11 +235,11 @@ export async function listCases(query: CaseQuery): Promise<CaseList> {
         AND (NOT $4::boolean OR is_active)
         -- windows 는 윈도우 값 다섯 중 하나라도 선언한 케이스다 (?| 는 키 중 하나라도 배열 안에 있으면 참)
         AND ($5::text[] IS NULL OR platforms ?| $5::text[])
-        -- UI 번호 꼴은 catalog/rules.ts tcId종류 와 같은 뜻이다
+        -- UI 번호 형태는 catalog/rules.ts tcId종류 와 같은 뜻이다
         AND ($6::text IS NULL OR (tc_id ~ '^[^-]+-UI-([A-Z][A-Z0-9]{1,7}-)?[0-9]{3}$') = ($6 = 'UI'))
         AND ($7::text IS NULL OR ($7 = 'none' AND cardinality(techniques) = 0) OR $7 = ANY(techniques))
         AND ($9::boolean IS NULL OR COALESCE(smoke_set, smoke) = $9)
-        -- 게임 시나리오 번호 꼴은 kit 게임시나리오인가 와 같은 뜻이다
+        -- 게임 시나리오 번호 형태는 kit 게임시나리오인가 와 같은 뜻이다
         AND ($10::boolean IS NULL OR (tc_id ~ '^[^-]+-GS-([A-Z][A-Z0-9]{1,7}-)?[0-9]{3}$') = $10)`,
     [
       `${query.service}-%`,

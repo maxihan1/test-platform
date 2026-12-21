@@ -68,7 +68,7 @@ describe('결과 화면 조립 — 머리 한 줄 · 요약 한 줄 · 표', () 
     expect(screen.getByText('그중 미확정 2건')).toBeTruthy();
   });
 
-  it('도는 실행은 카드 통로도 견주기 통로도 부르지 않고 진행 집계와 같은 표를 그린다', async () => {
+  it('도는 실행은 카드 통로도 비교 통로도 부르지 않고 진행 집계와 같은 표를 그린다', async () => {
     const 견줌부름 = vi.spyOn(api, 'insights').mockResolvedValue(첫실행);
     const 실패부름 = vi.spyOn(api, 'failures');
     vi.spyOn(api, 'progress').mockResolvedValue({ items: [], remainingMs: null });
@@ -126,7 +126,7 @@ describe('요약 한 줄의 이전 실행 대비', () => {
     expect(접기.textContent).toContain('이름-ZRR-009');
   });
 
-  it('견줄 앞이 없으면 대비 칸도 해결 줄도 없다', async () => {
+  it('비교할 앞이 없으면 대비 칸도 해결 줄도 없다', async () => {
     연다(섞인항목, { ...첫실행, 실패덩어리들: 견줌.실패덩어리들 });
     await screen.findByText('이름-ZRR-002');
 
@@ -135,7 +135,7 @@ describe('요약 한 줄의 이전 실행 대비', () => {
   });
 
   it('「Pass · 알림」은 요약 한 줄과 표 사이에 접힌 채 선다', async () => {
-    연다(섞인항목, { ...첫실행, 통과알림들: [{ historyId: 3, tcId: 'ZRR-002', tcName: '이름-ZRR-002', platform: 'desktop', statement: '로그인', notice: '낱말이 맞아 통과' }], 통과알림수: 1 });
+    연다(섞인항목, { ...첫실행, 통과알림들: [{ historyId: 3, tcId: 'ZRR-002', tcName: '이름-ZRR-002', platform: 'desktop', statement: '로그인', notice: '단어가 맞아 통과' }], 통과알림수: 1 });
     await screen.findByText('Pass · 알림 1건');
 
     const 알림 = document.querySelector('.rr-notice');
@@ -222,7 +222,7 @@ describe('주소의 케이스(`&tc=`)로 화면을 옮기는 것은 한 번이�
 });
 
 describe('실행이 바뀌는 때', () => {
-  it('도는 동안은 견주기를 안 부르고 끝난 뒤에 부른다 — 카드 통로는 줄을 펼칠 때만이다', async () => {
+  it('도는 동안은 비교를 안 부르고 끝난 뒤에 부른다 — 카드 통로는 줄을 펼칠 때만이다', async () => {
     vi.useFakeTimers();
     const 도는 = { ...도는중응답, items: [항목줄(1, 'ZRR-001', 'desktop', 'FAIL')] };
     vi.spyOn(api, 'run')

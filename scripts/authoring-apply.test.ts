@@ -33,7 +33,7 @@ describe('바뀐종류', () => {
     expect(바뀐종류('아이디를 적는다', '아이디가 형식에 맞지 않으면 안내 문구가 보인다')).toEqual(['정상', '예외', 'UI']);
   });
 
-  it('게임 애플리케이션은 게임 관점 칸으로 견준다 — 리젠 시간이 바뀌면 경계를 다시 쓴다', () => {
+  it('게임 애플리케이션은 게임 관점 칸으로 비교한다 — 리젠 시간이 바뀌면 경계를 다시 쓴다', () => {
     expect(바뀐종류('임프는 리젠 20초 뒤 다시 나온다', '임프는 리젠 30초 뒤 다시 나온다', true)).toEqual(['정상', '경계', 'UI']);
     expect(바뀐종류('임프는 리젠 20초 뒤 다시 나온다', '임프는 리젠 30초 뒤 다시 나온다')).toEqual(['정상', 'UI']);
   });
@@ -133,7 +133,7 @@ describe('반영계획만들기', () => {
 });
 
 describe('화면이맞음읽기', () => {
-  it('params.screenRight 가 꼴에 맞을 때만 — 재실행 행도 서버가 물려 둔 칸을 읽는다. 옛 한 건 꼴도 목록으로', () => {
+  it('params.screenRight 가 형태에 맞을 때만 — 재실행 행도 서버가 물려 둔 칸을 읽는다. 옛 한 건 형태도 목록으로', () => {
     const 칸 = { runId: 42, tcId: 'X-FN-007', env: 'qa', reqIds: ['X-REQ-002', 3] };
     expect(화면이맞음읽기({ params: { prdApply: true, screenRight: 칸 } })).toEqual([{ ...칸, reqIds: ['X-REQ-002'] }]);
     expect(화면이맞음읽기({ params: { prdApply: true } })).toBeUndefined();
@@ -198,7 +198,7 @@ describe('반영요청인가', () => {
 });
 
 describe('반영뒤줄', () => {
-  it('판 견줌 한 줄과, 지울 케이스 파일이 남았으면 경고를 단다', () => {
+  it('판 비교 한 줄과, 지울 케이스 파일이 남았으면 경고를 단다', () => {
     const 트리 = mkdtempSync(join(tmpdir(), 'apply-'));
     try {
       mkdirSync(join(트리, 'tests', 'x', 'pages'), { recursive: true });

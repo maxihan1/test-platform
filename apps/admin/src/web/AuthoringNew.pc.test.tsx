@@ -79,7 +79,7 @@ describe('새 작성 — PC 게임 지원 패드 (도메인/게임 §3.10 「윈
     expect(만든본문[0]).toMatchObject({ gamePads: [] });
   });
 
-  it('Windows 빌드가 없으면 첫 단계에 까닭을 보이고 확인 단계에서 시작을 잠근다', async () => {
+  it('Windows 빌드가 없으면 첫 단계에 이유를 보이고 확인 단계에서 시작을 잠근다', async () => {
     render(<AuthoringNew service="ARW" 앱종류="GAME" pc={{ 패드: [], 빌드: null }} on넣었다={() => {}} />);
     expect((await screen.findByRole('alert')).textContent).toContain('Windows 빌드가 없어 작성을 시작할 수 없습니다');
     확인까지();

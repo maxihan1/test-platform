@@ -73,7 +73,7 @@ async function 그리기(답: 목록답 = 한쪽) {
 const 줄들 = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('.rt-line')];
 const 칸들 = (el: HTMLElement) => [...el.children].map((c) => c.textContent ?? '');
 
-describe('ScenarioRunList 호출 · 거르개', () => {
+describe('ScenarioRunList 호출 · 필터', () => {
   it('애플리케이션과 1쪽으로 부른다', async () => {
     const { 스파이 } = await 그리기();
     expect(스파이).toHaveBeenCalledWith('ZSL', 1, {});

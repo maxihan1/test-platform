@@ -22,7 +22,7 @@ describe('닫을PR처리', () => {
     expect(부른것).toEqual(['/authoring/requests/closing?service=MKW', '/authoring/requests/1/closed', '/authoring/requests/2/closed']);
   });
 
-  it('브랜치는 안 지우고 닫는 까닭 댓글을 단다', () => {
+  it('브랜치는 안 지우고 닫는 이유 댓글을 단다', () => {
     expect(PR닫기인자('u/1')).toEqual(['pr', 'close', 'u/1', '--comment', expect.stringContaining('롤백')]);
   });
 });

@@ -132,7 +132,7 @@ describe('겹침판 읽기', () => {
     expect(결과.겹침).toEqual([]);
   });
 
-  it('자식이 끝낸 커밋에서 새로 더한 케이스만 지금 main 과 견주고 합칠지 · 쓴 번호를 낸다', () => {
+  it('자식이 끝낸 커밋에서 새로 더한 케이스만 지금 main 과 비교하고 합칠지 · 쓴 번호를 낸다', () => {
     const { 깃, 자식, 머리커밋, mainSha } = 갈라놓기();
     const 결과 = 겹침판읽기(깃, { 머리: 머리커밋, mainSha, 폴더: 'pay', 표경로: 'docs/cases/PAY.md', 뺀것: new Set() });
     if ('사유' in 결과) throw new Error(결과.사유);

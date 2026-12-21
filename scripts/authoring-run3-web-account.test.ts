@@ -76,7 +76,7 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     expect(판들().sort()).toEqual(['1 mkt/A.spec.ts qa_user1 gate3-final-1', '1 mkt/B.spec.ts qa_user2 gate3-final-1~계정2']);
     expect(찍은.join('\n')).toContain('원래 계정으로 다시 실행할 Fail 1건');
     expect(찍은.join('\n')).toContain('- mkt/B.spec.ts (PC · 일반 회원 2): 요소 없음: 팔로우 목록');
-    expect(찍은.join('\n')).not.toMatch(/^빨강 /m);
+    expect(찍은.join('\n')).not.toMatch(/^Fail /m);
 
     expect(await 실행(['마지막', 'mkt'], 트리, env)).toBe(3);
     expect(판들().slice(2)).toEqual(['1 mkt/B.spec.ts qa_user1 gate3-final-2']);
@@ -114,7 +114,7 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     expect(await 실행(부름, 트리, env)).toBe(0);
     expect(판들()).toEqual(['1 mkt/A.spec.ts,mkt/B.spec.ts qa_user2 once-login-1~계정2', '1 mkt/B.spec.ts qa_user1 once-login-1']);
     expect(찍은.join('\n')).toContain('계정 차이 1건');
-    expect(찍은.join('\n')).not.toMatch(/^빨강 /m);
+    expect(찍은.join('\n')).not.toMatch(/^Fail /m);
 
     writeFileSync(join(트리, '늘Fail'), '');
     찍은.length = 0;

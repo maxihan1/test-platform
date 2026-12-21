@@ -57,7 +57,7 @@ describe.skipIf(연결 === undefined)('테스트 수정 바퀴 표', () => {
     await expect(줄('FIXING')).rejects.toThrow(/duplicate key/);
   });
 
-  it('held 는 정한 까닭만 받고 state 는 정한 값만 받는다', async () => {
+  it('held 는 정한 이유만 받고 state 는 정한 값만 받는다', async () => {
     await q('DELETE FROM bts_test_fix WHERE service_id = $1', [서비스]);
     await 줄('PASSED', '{EXPECTED_CHANGED,NOT_MEASURED}');
     await expect(줄('PASSED', '{SOMETHING}')).rejects.toThrow(/check constraint/);

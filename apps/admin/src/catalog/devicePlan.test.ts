@@ -12,7 +12,7 @@ const 줄 = (id: string, reads: string[] = [], writes: string[] = [], seed = fal
 const 데이터 = (...이름들: string[]) => 이름들.map((name) => ({ name, note: `${name} 설명` }));
 
 describe('줄번호 — 파일 글자로 계획 줄 번호를 읽는다', () => {
-  it('프로시저 파일은 procId, 옛 꼴 · 미션 파일은 tcId, 둘 다 없으면 null', () => {
+  it('프로시저 파일은 procId, 옛 형태 · 미션 파일은 tcId, 둘 다 없으면 null', () => {
     const 프로시저 = "const a = defineCase({ tcId: 'MTA-FN-001' });\nexport const procedure = defineProcedure({\n  procId: 'MTA-TP-003',\n  cases: [a],\n});";
     expect(줄번호(프로시저)).toBe('MTA-TP-003');
     expect(줄번호("export const spec = defineCase({ tcId: 'MTA-GS-002', name: 'x' });")).toBe('MTA-GS-002');

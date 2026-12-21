@@ -205,7 +205,7 @@ describe('저장본올리기', () => {
   });
 
   it('화면 연결 파일이 있는데 못 읽으면(링크) 연결 없이 올리고 줄에 적는다', async () => {
-    크롤쓰기([홈], { 멈춘까닭: '로그아웃 몫 시간', 따라가기: true, 상태들: ['로그아웃'] });
+    크롤쓰기([홈], { 멈춘까닭: '로그아웃 할당 시간', 따라가기: true, 상태들: ['로그아웃'] });
     writeFileSync(join(자료, 'screens', 'out-001.md'), '# https://s.test/\n홈 기록');
     const 밖 = join(폴더, 'links.json');
     writeFileSync(밖, JSON.stringify([{ 상태: '로그아웃', 틀: '/', 연결: [{ to: '/x', via: '링크 「x」' }] }]));
@@ -219,7 +219,7 @@ describe('저장본올리기', () => {
     writeFileSync(join(자료, 'screens', 'out-001.md'), '# https://s.test/\n홈 기록');
     서버(다봄답());
     for (const 요약 of [
-      { 멈춘까닭: '로그아웃 몫 시간', 따라가기: true, 상태들: ['로그아웃'] },
+      { 멈춘까닭: '로그아웃 할당 시간', 따라가기: true, 상태들: ['로그아웃'] },
       { 멈춘까닭: null, 따라가기: true, 상태들: ['로그아웃', '로그인:일반 회원'], 예외: true },
       { 멈춘까닭: null, 따라가기: false, 상태들: ['로그아웃'], 예외: false },
     ]) {
@@ -246,7 +246,7 @@ describe('저장본올리기', () => {
     expect(건것들).toEqual([]);
   });
 
-  it('크롤러가 화면마다 들은 API(apis.json)를 그 화면 PUT 에 싣는다 · 꼴이 틀린 줄은 버린다 · 주소에 비밀번호가 있으면 하나도 안 올린다 (PRD-F10-05)', async () => {
+  it('크롤러가 화면마다 들은 API(apis.json)를 그 화면 PUT 에 싣는다 · 형태가 틀린 줄은 버린다 · 주소에 비밀번호가 있으면 하나도 안 올린다 (PRD-F10-05)', async () => {
     크롤쓰기([홈]);
     writeFileSync(join(자료, 'screens', 'out-001.md'), '# https://s.test/\n홈 기록');
     writeFileSync(

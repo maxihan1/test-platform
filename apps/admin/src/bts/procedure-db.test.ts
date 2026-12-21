@@ -249,7 +249,7 @@ describe.skipIf(연결 === undefined)('프로시저 안 케이스의 Issue Bunke
     expect(닫기?.payload.comment).toMatch(/^Android 앱 에서 통과했어요 · RUN \d+\n.+\n같은 프로시저의 다른 테스트 1건은 통과하지 못했어요 — XPB-FN-103$/);
   });
 
-  it('대상 케이스가 Blocked 로 끝나면 막은 케이스를 적어 되돌리고, 게임 고침 줄도 그 까닭으로 끝낸다', async () => {
+  it('대상 케이스가 Blocked 로 끝나면 막은 케이스를 적어 되돌리고, 게임 고침 줄도 그 이유로 끝낸다', async () => {
     const 부모 = await 실행([
       { tcId: 'XPB-FN-101', status: 'PASS' },
       { tcId: 'XPB-FN-102', status: 'PASS' },

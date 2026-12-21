@@ -271,7 +271,7 @@ describe('POST /app-screen', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('오류 까닭에 섞인 팜 토큰은 지우고 싣는다', async () => {
+  it('오류 이유에 섞인 팜 토큰은 지우고 싣는다', async () => {
     process.env.PLATFORM_APPIUM_TOKEN = 'pat_env';
     fetchMock.mockReset();
     fetchMock.mockResolvedValueOnce(답({ value: { message: 'Bearer pat_dlg 거절 · 서버 pat_env' } }, 401));
@@ -282,7 +282,7 @@ describe('POST /app-screen', () => {
     expect(res.json()).toEqual({ error: 'RUNNER_ERROR', detail: 'Appium 이 HTTP 401 로 답했다: Bearer ******** 거절 · 서버 ********' });
   });
 
-  it('Appium 설정이 없으면 500 RUNNER_ERROR 에 까닭을 싣는다', async () => {
+  it('Appium 설정이 없으면 500 RUNNER_ERROR 에 이유를 싣는다', async () => {
     delete process.env.PLATFORM_APPIUM_URL;
 
     const res = await 보냄({});

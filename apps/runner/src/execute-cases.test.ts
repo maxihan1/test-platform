@@ -86,7 +86,7 @@ describe('execute — 케이스별 결과', () => {
     expect(요약(답.results)).toEqual(케이스들.map((c) => [c.tcId, 'FAIL', 'SyntaxError: Unexpected token']));
   });
 
-  it('옛 꼴 파일은 케이스 1건짜리 목록으로 같은 길을 탄다 — 리포터 결과 줄이 그 케이스의 결과다', async () => {
+  it('옛 형태 파일은 케이스 1건짜리 목록으로 같은 길을 탄다 — 리포터 결과 줄이 그 케이스의 결과다', async () => {
     const 결과 = { status: 'FAIL', durationMs: 77, steps: [{ seq: 1, title: '로그인', status: 'FAIL', durationMs: 3, assertions: [] }], error: { message: '요소를 찾지 못했다' } };
     스크립트.지금 = `printf '%s\\n' '@@RESULT@@${JSON.stringify(결과)}'; exit 1`;
     const 한건 = [{ tcId: 'TODO-001', params: {}, expected: {} }];
@@ -123,7 +123,7 @@ describe('execute 가 자식에게 넘기는 케이스 입력', () => {
     expect(받은('start.txt')).toBe('');
   });
 
-  it('옛 꼴 파일도 케이스 1건짜리 목록을 받는다', async () => {
+  it('옛 형태 파일도 케이스 1건짜리 목록을 받는다', async () => {
     const 한건 = [{ tcId: 'TODO-001', params: { title: '장보기' }, expected: { statusCode: 201 } }];
     await execute(요청({ procId: undefined, cases: 한건 }), 'a.spec.ts');
 
@@ -142,7 +142,7 @@ describe('executeRequest', () => {
     expect(받은).not.toHaveProperty('tcId');
   });
 
-  it('케이스 목록이 없는 앞 꼴(최상위 tcId)은 거절한다', () => {
+  it('케이스 목록이 없는 앞 형태(최상위 tcId)는 거절한다', () => {
     expect(executeRequest.safeParse({ ...공통, tcId: 'AND-001', params: {}, expected: {} }).success).toBe(false);
   });
 

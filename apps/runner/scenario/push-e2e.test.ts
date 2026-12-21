@@ -95,7 +95,7 @@ describe('E2E — 웹 가입 → 기기 등록 → 웹 주문 → 푸시 확인'
     expect(틀린이름.parts[1]?.error?.message).toBe("이 대상 서버에 API 인증 '고객사 B' 가 없습니다");
   }, 90_000);
 
-  it('토큰을 못 받으면 비밀값을 드러내지 않고 그 까닭으로 멈춘다', async () => {
+  it('토큰을 못 받으면 비밀값을 드러내지 않고 그 이유로 멈춘다', async () => {
     const 틀린비밀 = [{ ...인증[0]!, clientSecret: 'wrong-secret' }];
     const 결과 = await executeScenario(요청([가입, { ...기기등록(), apiAuths: 틀린비밀 }]));
 

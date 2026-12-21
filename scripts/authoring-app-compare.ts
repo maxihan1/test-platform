@@ -62,7 +62,7 @@ export function 맞대기표읽기(글: string | null): 맞대기표 | string {
   const 항목: 맞대기항목[] = [];
   for (const [i, x] of (몸.항목 as Record<string, unknown>[]).entries()) {
     if (!글인가(x?.요구) || !(갈래들 as readonly unknown[]).includes(x.갈래) || (x.배운줄 !== undefined && !글목록인가(x.배운줄)) || (x.해본것 !== undefined && !글목록인가(x.해본것)) || (x.까닭 !== undefined && !글인가(x.까닭))) {
-      return `${이름} 항목 ${String(i + 1)} 의 꼴이 틀렸다 — 요구 · 갈래(「같음」 · 「다름」 · 「기획서에만」) · 배운줄(열쇠 배열) · 해본것(기록 이름 배열)`;
+      return `${이름} 항목 ${String(i + 1)} 의 형태가 틀렸다 — 요구 · 갈래(「같음」 · 「다름」 · 「기획서에만」) · 배운줄(열쇠 배열) · 해본것(기록 이름 배열)`;
     }
     // 대조는 검사가 기록을 다시 읽어 맞춰 보니 여기서는 객체인지만 본다
     항목.push({ 요구: x.요구, 갈래: x.갈래 as 맞대기항목['갈래'], 배운줄: (x.배운줄 as string[] | undefined) ?? [], 해본것: (x.해본것 as string[] | undefined) ?? [], ...(x.까닭 === undefined ? {} : { 까닭: x.까닭 as string }), ...(typeof x.대조 === 'object' && x.대조 !== null ? { 대조: x.대조 as 대조근거 } : {}) });
@@ -70,7 +70,7 @@ export function 맞대기표읽기(글: string | null): 맞대기표 | string {
   const 앱에만: 앱에만줄[] = [];
   for (const [i, x] of ((몸.앱에만 ?? []) as Record<string, unknown>[]).entries()) {
     if (!글인가(x?.배운줄) || (x.요구 !== undefined && !글인가(x.요구)) || (x.안옮김 !== undefined && !글인가(x.안옮김))) {
-      return `${이름} 앱에만 ${String(i + 1)} 의 꼴이 틀렸다 — 배운줄(열쇠) · 요구(더한 항목 번호) 또는 안옮김(까닭)`;
+      return `${이름} 앱에만 ${String(i + 1)} 의 형태가 틀렸다 — 배운줄(열쇠) · 요구(더한 항목 번호) 또는 안옮김(까닭)`;
     }
     앱에만.push({ 배운줄: x.배운줄, ...(x.요구 === undefined ? {} : { 요구: x.요구 as string }), ...(x.안옮김 === undefined ? {} : { 안옮김: x.안옮김 as string }) });
   }
@@ -198,7 +198,7 @@ export function 맞대기검사(r: 맞대기재료): string[] {
     if (덜봄 === undefined || !덜봄줄인가(덜봄, r.빌드)) 틀림.push(...확인줄틀림(x.배운줄, 자리));
     if (r.범위.맡은요구 !== undefined && x.요구 !== undefined) 틀림.push(`${자리} — 이어 작성 · 반영은 앱에만을 표준 기획서에 더하지 않는다 — 다음 새 작성 · 대조 때 올라간다`);
     if (x.요구 === undefined) {
-      if (x.안옮김 === undefined) 틀림.push(`${자리} — 더한 항목 번호(요구)나 안 옮긴 까닭(안옮김)이 없다`);
+      if (x.안옮김 === undefined) 틀림.push(`${자리} — 더한 항목 번호(요구)나 안 옮긴 이유(안옮김)가 없다`);
       continue;
     }
     const 항목 = 모두.get(x.요구);

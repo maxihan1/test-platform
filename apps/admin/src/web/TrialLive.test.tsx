@@ -75,7 +75,7 @@ describe('장면칸', () => {
     expect(container.textContent).toBe('');
   });
 
-  it('테스트 실행기에 못 닿으면 한 줄로 알리고 2초 뒤 다시 물어 장면이 오면 걷는다', async () => {
+  it('테스트 실행기에 못 닿으면 한 줄로 알리고 2초 뒤 다시 물어 장면이 오면 제거한다', async () => {
     const 받기 = vi
       .spyOn(장면통로, '받기')
       .mockResolvedValueOnce({ 종류: 'unreachable' })

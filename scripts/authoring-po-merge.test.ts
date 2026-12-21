@@ -47,13 +47,13 @@ describe('합친답풀기', () => {
     expect(합친답풀기(답({ ok: true, content: 'export class A {}' }))).toEqual({ 글: 'export class A {}\n' });
   });
 
-  it('못 합친다는 까닭은 한 줄로 줄여 싣는다', () => {
+  it('못 합친다는 이유는 한 줄로 줄여 싣는다', () => {
     const r = 합친답풀기(답({ ok: false, reason: `submit 을\n  다르게 찾는다${'가'.repeat(300)}` }));
     expect(r).toEqual({ 사유: expect.stringMatching(/^submit 을 다르게 찾는다가+$/) });
     expect('사유' in r && r.사유.length).toBe(200);
   });
 
-  it('까닭 끝의 마침표는 뗀다 — 실패 문구에서 마침표가 두 번 찍히지 않게', () => {
+  it('이유 끝의 마침표는 뗀다 — 실패 문구에서 마침표가 두 번 찍히지 않게', () => {
     expect(합친답풀기(답({ ok: false, reason: '어느 쪽이 맞는지 알 수 없어 합치지 않습니다.' }))).toEqual({ 사유: '어느 쪽이 맞는지 알 수 없어 합치지 않습니다' });
   });
 
@@ -62,7 +62,7 @@ describe('합친답풀기', () => {
     ['오류로 끝났다', 답({ ok: true, content: 'x' }, { is_error: true }), 'AI 가 오류로 끝났다'],
     ['구조화 답이 없다', JSON.stringify({ type: 'result', is_error: false, result: 'x' }), 'AI 답 모양이 틀렸다'],
     ['합쳤다면서 글이 비었다', 답({ ok: true, content: '  ' }), '합쳤다면서 글이 비었다'],
-    ['까닭 없이 못 합쳤다', 답({ ok: false }), '까닭을 남기지 않았다'],
+    ['이유 없이 못 합쳤다', 답({ ok: false }), '이유를 남기지 않았다'],
   ])('%s — 합치지 않는다', (_이름, 낸것, 사유) => {
     expect(합친답풀기(낸것)).toEqual({ 사유 });
   });

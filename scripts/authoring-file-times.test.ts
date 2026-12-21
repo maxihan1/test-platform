@@ -48,7 +48,7 @@ describe('내용때 — 고친 때는 내용이 바뀐 때다', () => {
     const d = 폴더();
     writeFileSync(join(d, 내용때표), '{깨짐');
     expect(내용때(d, [{ 경로: 'g/A.spec.ts', 글: 'a', 때: 100 }]).get('g/A.spec.ts')).toBe(100);
-    writeFileSync(join(d, 내용때표), JSON.stringify({ 'g/B.spec.ts': ['해시', 50], 'g/C.spec.ts': '꼴 아님' }));
+    writeFileSync(join(d, 내용때표), JSON.stringify({ 'g/B.spec.ts': ['해시', 50], 'g/C.spec.ts': '형태 아님' }));
     내용때(d, [{ 경로: 'g/A.spec.ts', 글: 'a', 때: 200 }]);
     const 표 = JSON.parse(readFileSync(join(d, 내용때표), 'utf8')) as Record<string, unknown>;
     expect(표['g/B.spec.ts']).toEqual(['해시', 50]);
@@ -94,7 +94,7 @@ describe('내용기록 — 이전 내용으로 복원하면 그 내용이던 구
     const d = 폴더();
     내용기록(d, [{ 경로: 'g/helpers/a.ts', 글: 'A', 때: 100 }]);
     expect(JSON.parse(readFileSync(join(d, 내용때표), 'utf8'))).toEqual({ 'g/helpers/a.ts': [expect.any(String), 100] });
-    writeFileSync(join(d, 내용때표), JSON.stringify({ 'g/helpers/a.ts': ['해시', 50, 0, ['꼴 아님']] }));
+    writeFileSync(join(d, 내용때표), JSON.stringify({ 'g/helpers/a.ts': ['해시', 50, 0, ['형태 아님']] }));
     expect(내용기록(d, [{ 경로: 'g/helpers/a.ts', 글: 'A', 때: 100 }]).get('g/helpers/a.ts')).toEqual({ 때: 100, 옛: [] });
   });
 });

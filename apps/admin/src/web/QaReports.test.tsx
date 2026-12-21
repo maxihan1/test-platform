@@ -95,7 +95,7 @@ describe('QA 리포트 › 애플리케이션 탭', () => {
     await waitFor(() => expect(window.location.hash).toBe('#/qa-reports?env=stage&approved=false'));
   });
 
-  it('주소의 거르개로 연다. 이 애플리케이션에 없는 대상 서버는 버리고 전체로 본다', async () => {
+  it('주소의 필터로 연다. 이 애플리케이션에 없는 대상 서버는 버리고 전체로 본다', async () => {
     window.location.hash = '#/qa-reports?env=gone&approved=true';
     const 부름 = vi.spyOn(qaReportApi, 'list').mockResolvedValue({ items: [], total: 0 });
     render(<QaReports service={앱} tab="app" />);
@@ -216,7 +216,7 @@ describe('QA 리포트 › 프로젝트 탭', () => {
     expect(만들기).not.toHaveBeenCalled();
   });
 
-  it('서버가 기간을 거절하면 까닭을 보이고 창을 둔다', async () => {
+  it('서버가 기간을 거절하면 이유를 보이고 창을 둔다', async () => {
     vi.spyOn(qaReportApi, 'projectList').mockResolvedValue({ items: [], total: 0 });
     vi.spyOn(qaReportApi, 'projectCreate').mockRejectedValue(new ApiError(400, 'INVALID_REQUEST', '기간은 92일까지입니다'));
     render(<QaReports service={앱} tab="project" 쓰나 />);

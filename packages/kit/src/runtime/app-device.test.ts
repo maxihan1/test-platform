@@ -35,7 +35,7 @@ describe('readDevice', () => {
     expect(await readDevice(driver)).toMatchObject({ model: 'SM-S918N', osVersion: '15' });
   });
 
-  it('Appium 이 shell 을 막으면 앱 판만 비우고 까닭을 stderr 에 남긴다', async () => {
+  it('Appium 이 shell 을 막으면 앱 판만 비우고 이유를 stderr 에 남긴다', async () => {
     const 오류 = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const driver = 폰({ execute: async () => Promise.reject(new Error('adb_shell 을 허용하지 않았다')) });
     expect(await readDevice(driver)).toEqual({ model: 'SM-G996N', osVersion: '14', appVersion: null, appBuild: null, appPackage: 'com.example.shop' });

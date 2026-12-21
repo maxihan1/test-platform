@@ -73,7 +73,7 @@ describe.skipIf(연결 === undefined)('MCP 브라우저 로그인', () => {
     expect((await 부르기(await auth.토큰('xmo-me-sub', { sid: 'xmo-sid-live' }))).statusCode).toBe(200);
   });
 
-  it('옛 PAT · 다른 창구 몫 토큰 · 서명 · 발급처 · 기간이 틀린 토큰 · 꺼진 계정 · 묶인 계정 없음 · 작성 에이전트 계정 · Auth 가 끝낸 로그인은 401 invalid_token', async () => {
+  it('옛 PAT · 다른 창구용 토큰 · 서명 · 발급처 · 기간이 틀린 토큰 · 꺼진 계정 · 묶인 계정 없음 · 작성 에이전트 계정 · Auth 가 끝낸 로그인은 401 invalid_token', async () => {
     const 틀린것 = [
       'pat_old00001',
       'mcj_없는열쇠',

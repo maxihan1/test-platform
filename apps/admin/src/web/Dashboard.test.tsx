@@ -396,7 +396,7 @@ describe('E2E · 성능 · 결정 필요', () => {
     expect(screen.queryByRole('heading', { name: '페이지 성능' })).toBeNull();
   });
 
-  it('결정 필요는 전체 수와 앞 줄이고 글이 없는 갈래는 갈래 이름으로 적으며 누르면 그 애플리케이션 결정 목록으로 간다', async () => {
+  it('결정 필요는 전체 수와 앞 줄이고 글이 없는 종류는 종류 이름으로 적으며 누르면 그 애플리케이션 결정 목록으로 간다', async () => {
     const 열기 = vi.fn();
     읽기를(응답({ decisions: [{ serviceId: 1, count: 5 }] }));
     render(<Dashboard 서비스열기={열기} {...기본재료} />);
@@ -424,7 +424,7 @@ describe('회귀 실패 목록', () => {
     expect(칸.querySelector('.num')!.textContent).toBe('2');
   });
 
-  it('회귀 실패가 없고 견줄 앞 실행도 없으면 견줄 것이 없다고 중립으로 적는다', async () => {
+  it('회귀 실패가 없고 비교할 앞 실행도 없으면 비교할 것이 없다고 중립으로 적는다', async () => {
     읽기를(응답({ newFailures: [], byService: 응답().byService.map((서비스) => ({ ...서비스, newFailureCount: 0, compared: false })) }));
     render(<Dashboard 서비스열기={() => {}} {...기본재료} />);
     expect(await screen.findByText('비교할 앞 실행이 없습니다')).toBeTruthy();

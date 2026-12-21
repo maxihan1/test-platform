@@ -91,7 +91,7 @@ describe('요약 한 줄 — 통과율과 숫자', () => {
     expect(screen.queryByText(/미확정/)).toBeNull();
   });
 
-  it('걷어낸 글이 없다 — 「Fail 케이스 N건」 · 「항목 N건 중 M건 Pass」는 서지 않는다', () => {
+  it('제거한 글이 없다 — 「Fail 케이스 N건」 · 「항목 N건 중 M건 Pass」는 서지 않는다', () => {
     그린다(집계(47, 3, 0));
     expect(screen.queryByText(/Fail 케이스/)).toBeNull();
     expect(screen.queryByText(/건 중 .*건 Pass/)).toBeNull();

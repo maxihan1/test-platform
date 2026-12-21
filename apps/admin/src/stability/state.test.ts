@@ -17,7 +17,7 @@ describe('상태정하기', () => {
     expect(상태정하기({ resolvedAt: 전, confirmedRunId: 41 }, 1, null, 시작)).toBe('REOPENED');
   });
 
-  it('실행이 도는 중에 누른 해결 처리는 재발로 걷지 않고 다음 차례로 간다', () => {
+  it('실행이 도는 중에 누른 해결 처리는 재발로 제거하지 않고 다음 차례로 간다', () => {
     expect(상태정하기({ resolvedAt: 도는중, confirmedRunId: null }, 5, 1, 시작)).toBe('UP');
     expect(상태정하기({ resolvedAt: 도는중, confirmedRunId: null }, 1, 1, 시작)).toBe('ONGOING');
   });

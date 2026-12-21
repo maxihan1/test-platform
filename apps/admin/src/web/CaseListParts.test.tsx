@@ -245,7 +245,7 @@ describe('설계 기법 (도메인/카탈로그 §8.1 「설계 기법」)', () 
   });
 
   // 기법 단어는 kit 에서 오므로 소스 훑기(messages.test.ts)만으로는 번역이 빠진 것을 못 잡는다
-  it('kit 의 기법 낱말이 영어 표에 다 있다', () => {
+  it('kit 의 기법 단어가 영어 표에 다 있다', () => {
     expect(TECHNIQUES.filter((값) => 말[값] === undefined)).toEqual([]);
     expect([말['설계 기법'], 말['기법 없음']]).toEqual(['Design technique', 'No technique']);
   });

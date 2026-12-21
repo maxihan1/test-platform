@@ -34,7 +34,7 @@ describe('호환성 결과', () => {
     expect(screen.queryByText(/Android 10\.0/)).toBeNull();
   });
 
-  it('머리 숫자 · 표 · 미점검 까닭 · 미커버 화면을 보인다', async () => {
+  it('머리 숫자 · 표 · 미점검 이유 · 미커버 화면을 보인다', async () => {
     await 그리기();
     const 요약 = within(screen.getByRole('region', { name: '요약' }));
     expect(요약.getByText('디바이스 · 점검 상태 3')).toBeTruthy();

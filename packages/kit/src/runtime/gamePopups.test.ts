@@ -121,7 +121,7 @@ describe('돌발 팝업 자동 닫기', () => {
     expect(보낸.map((c) => c.cmd)).toEqual(['find', 'click']);
   });
 
-  it('PLATFORM_GAME_POPUPS 꼴이 틀리면 게임에 붙기 전에 던진다', () => {
+  it('PLATFORM_GAME_POPUPS 형태가 틀리면 게임에 붙기 전에 던진다', () => {
     expect(돌발팝업읽기({})).toEqual([]);
     expect(돌발팝업읽기({ PLATFORM_GAME_POPUPS: '' })).toEqual([]);
     expect(() => 돌발팝업읽기({ PLATFORM_GAME_POPUPS: '{' })).toThrow('읽지 못했다');

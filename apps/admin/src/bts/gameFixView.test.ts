@@ -157,7 +157,7 @@ describe.skipIf(연결 === undefined)('게임 실패 자동 수정 표시', () =
     else process.env.AUTHORING_AGENT_USER = 원래;
   });
 
-  it('BTS 연결이 없어도 목록 · 서랍이 게임 줄을 읽는다 — 이슈 키 · 주소는 null 이고 사람 확인 까닭이 붙는다', async () => {
+  it('BTS 연결이 없어도 목록 · 서랍이 게임 줄을 읽는다 — 이슈 키 · 주소는 null 이고 사람 확인 이유가 붙는다', async () => {
     const 목록 = await 자동수정목록(접두사);
     expect(목록.get(수정중)).toMatchObject({ issueKey: null, state: 'FIXING' });
     expect(목록.get(흔들림)).toMatchObject({ issueKey: null, state: 'FLAKY' });
@@ -178,7 +178,7 @@ describe.skipIf(연결 === undefined)('게임 실패 자동 수정 표시', () =
     expect(Number(남음.rows[0]!.n)).toBe(0);
   });
 
-  it('통과 못 한 가장 늦은 줄은 카드 자동수정중 꼴로 나온다 — 통과한 줄은 들지 않는다', async () => {
+  it('통과 못 한 가장 늦은 줄은 카드 자동수정중 형태로 나온다 — 통과한 줄은 들지 않는다', async () => {
     const 중 = await 카드자동수정중들(처음);
     expect([...중.keys()].sort()).toEqual([수정중, 사람확인, 실패끝, 흔들림].sort());
     expect(중.get(수정중)).toMatchObject({ state: 'FIXING', requestId: 요청, needsPerson: false, personWhy: [] });

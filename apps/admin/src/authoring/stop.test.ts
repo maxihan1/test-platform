@@ -351,7 +351,7 @@ describe.skipIf(연결 === undefined)('중단 · 폐기 · 진척 통로', () =>
     expect((await 끝(머지, { status: 'STOPPED', stopReason: 'AGENT_RESTART' })).json()).toEqual({ error: 'BAD_STOP' });
   });
 
-  it('finish STOPPED — 작성 중 끊김(CRASH)은 받고, 올리기 거절(REJECTED)은 까닭 글이 있어야 받는다', async () => {
+  it('finish STOPPED — 작성 중 끊김(CRASH)은 받고, 올리기 거절(REJECTED)은 이유 글이 있어야 받는다', async () => {
     const 끝 = (id: number, 본문: object) => {
       사람으로(맥);
       return 부르기('POST', `/api/authoring/requests/${id}/finish`, 본문);

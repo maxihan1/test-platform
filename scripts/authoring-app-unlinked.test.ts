@@ -38,7 +38,7 @@ describe('앱더볼것', () => {
     expect(앱더볼것(자료, 'MTA')).toEqual([]);
   });
 
-  it('앱 탐색 갈래에 달려 있어 탐색을 지난 이어서 작성이 부른다', () => {
+  it('앱 탐색 분기에 달려 있어 탐색을 지난 이어서 작성이 부른다', () => {
     writeFileSync(join(자료, 앱맞대기자리.표), JSON.stringify({ 항목: [], 앱에만: [] }));
     const 손 = 앱탐색잇기({ 주소기지: 'http://s', 토큰: 't', 번호: 1 }, 자료, [], () => '59', true, false, 'MTA');
     expect(손.더볼것()).toHaveLength(1);

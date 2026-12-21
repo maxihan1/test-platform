@@ -265,7 +265,7 @@ describe('nonCaseFiles', () => {
     await rm(root, { recursive: true, force: true });
   });
 
-  it('.spec.ts 가 아닌 .ts 와 JS 파일을 깊이와 이름 꼴에 상관없이 모은다', async () => {
+  it('.spec.ts 가 아닌 .ts 와 JS 파일을 깊이와 이름 형태에 상관없이 모은다', async () => {
     expect(await nonCaseFiles(root)).toEqual([
       join(root, 'mkt/components/site-header.component.ts'),
       join(root, 'mkt/helper.ts'),

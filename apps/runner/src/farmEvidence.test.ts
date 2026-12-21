@@ -74,7 +74,7 @@ describe('팜증적을받는다', () => {
     expect(farmArtifacts).toHaveBeenCalledWith('http://farm:4723/wd/hub', 'sess-1', expect.any(String), { token: 'pat_kim' });
   });
 
-  it('답 안의 팜 토큰은 어디에 있든 별표로 바꾸고, 줄 글자 꼴(따옴표 · 줄바꿈 이스케이프)도 깨지지 않는다', () => {
+  it('답 안의 팜 토큰은 어디에 있든 별표로 바꾸고, 줄 글자 형태(따옴표 · 줄바꿈 이스케이프)도 깨지지 않는다', () => {
     const 답 = { status: 'FAIL', error: { message: 'Bearer pat_kim 401', stack: 'env PLATFORM_APPIUM_TOKEN="pat_server"\n' }, steps: [{ name: 'pat_kim' }] };
     expect(팜토큰을지운다(답, ['pat_kim', 'pat_server', undefined])).toEqual({
       status: 'FAIL',
@@ -216,7 +216,7 @@ describe('팜증적을받는다', () => {
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining('HTTP 404'));
   });
 
-  it('팜이 녹화를 못 했다고 하면 받은 것은 두고 까닭을 알린다', async () => {
+  it('팜이 녹화를 못 했다고 하면 받은 것은 두고 이유를 알린다', async () => {
     farmArtifacts.mockResolvedValue({ files: [], errors: ['녹화 실패: 폰이 뽑혔다'] });
     await 팜증적을받는다(3, 9, 'FAIL');
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining('녹화 실패: 폰이 뽑혔다'));

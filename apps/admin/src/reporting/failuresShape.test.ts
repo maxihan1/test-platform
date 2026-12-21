@@ -16,7 +16,7 @@ const 표 = (줄: [string, Platform, '새로깨짐' | '계속깨짐' | null][]) 
   new Map(줄.map(([tcId, platform, 변화]) => [`${tcId}|${platform}`, 변화]));
 
 describe('케이스로묶는다', () => {
-  it('실패를 케이스로 묶고 회귀 → 기존 실패 → 견줄 앞 없음 → tcId 순으로 세운다', () => {
+  it('실패를 케이스로 묶고 회귀 → 기존 실패 → 비교할 앞 없음 → tcId 순으로 세운다', () => {
     const 행들 = [
       행만들기(1, 'A-1', 'desktop', 1, 'FAIL'),
       행만들기(2, 'B-1', 'desktop', 1, 'FAIL'),
@@ -151,7 +151,7 @@ describe('연속실패수', () => {
     expect(연속실패수('계속깨짐', ['FAIL', 'FAIL', 'FAIL', 'FAIL', 'FAIL'])).toBe(5);
   });
 
-  it('새로깨짐이나 견줄 앞이 없으면 null 이다', () => {
+  it('새로깨짐이나 비교할 앞이 없으면 null 이다', () => {
     expect(연속실패수('새로깨짐', ['FAIL', 'PASS'])).toBeNull();
     expect(연속실패수(null, ['FAIL', 'FAIL', 'FAIL'])).toBeNull();
   });

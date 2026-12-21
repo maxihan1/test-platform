@@ -120,7 +120,7 @@ describe('돌려 보기 세기', () => {
     expect(고친뒤.cases['MKT-FN-001']?.last).toBe('pass');
   });
 
-  it('프로시저 안 입력이 필요한 케이스는 옛 꼴처럼 skipped 로 세어 받아들이는 기준의 돈 케이스에 안 든다', () => {
+  it('프로시저 안 입력이 필요한 케이스는 옛 형태처럼 skipped 로 세어 받아들이는 기준의 돈 케이스에 안 든다', () => {
     const 첨부 = [
       ...Array.from({ length: 40 }, (_, i) => ({ tcId: `XQ-FN-${String(100 + i)}`, status: 'NA', error: { message: '보류 — 한도 금액이 기획서에 없다' } })),
       ...Array.from({ length: 9 }, (_, i) => ({ tcId: `XQ-FN-${String(200 + i)}`, status: 'FAIL', error: { message: 'TimeoutError: 요소를 못 찾았다' } })),

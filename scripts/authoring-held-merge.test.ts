@@ -43,7 +43,7 @@ function 트리(이름: string): string {
 }
 
 describe('계산 — 적을 글에 테스트 계정 비밀번호가 있으면 올리지 않는다', () => {
-  it('넣은 값에 비밀번호 원문이 있으면 까닭만 내고 값은 싣지 않는다', () => {
+  it('넣은 값에 비밀번호 원문이 있으면 이유만 내고 값은 싣지 않는다', () => {
     const r = 계산(트리('a'), 'XHM', { 'XHM-001': { params: { coupon: 'x-pw-secret-1-x' } } }, ['pw-secret-1']);
     expect(r).toEqual({ 사유: '넣은 값에 테스트 계정 비밀번호가 들어 있어 올리지 않았다' });
   });
@@ -148,7 +148,7 @@ describe('계산 — 프로시저 파일 안 보류 케이스 (TP-F5-27)', () =>
     expect(r.쓰기.get(경로)).toContain("held: '보류 — 남은 Fail(요소 없음)'");
   });
 
-  it('제거는 파일을 지우지 않고 그 케이스를 걷고, 절과 표가 한 번에 바뀐다', () => {
+  it('제거는 파일을 지우지 않고 그 케이스를 제거하고, 절과 표가 한 번에 바뀐다', () => {
     const r = 계산(프로트리('p3'), 'XQ', { 'XQ-FN-102': { removed: true }, 'XQ-FN-103': { params: { 수: 3 } } }, []);
     if ('사유' in r) throw new Error(r.사유);
     expect(r.지우기).toEqual([]);

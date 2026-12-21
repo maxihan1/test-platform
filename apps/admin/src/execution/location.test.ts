@@ -82,7 +82,7 @@ describe('선언밖디바이스', () => {
     expect(선언밖디바이스(items, 선언)).toBeNull();
   });
 
-  it('선언 표에 없는 tcId 는 건너뛴다 — 그 거절은 CASE_NOT_FOUND 몫이다', () => {
+  it('선언 표에 없는 tcId 는 건너뛴다 — 그 거절은 CASE_NOT_FOUND 가 맡는다', () => {
     expect(선언밖디바이스([{ tcId: 'Z-9', platforms: ['android'] }], 선언)).toBeNull();
   });
 });

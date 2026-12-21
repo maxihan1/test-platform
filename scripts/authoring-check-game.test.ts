@@ -53,7 +53,7 @@ describe('지도열쇠들', () => {
     expect([...r.열쇠].sort()).toEqual(['item:고기', 'zone:Hill', 'zone:Town']);
   });
 
-  it('요소 파일이 JSON 이 아니면 지난 지도만 쓰고 까닭을 남긴다', () => {
+  it('요소 파일이 JSON 이 아니면 지난 지도만 쓰고 이유를 남긴다', () => {
     const r = 지도열쇠들(지도글, '{');
     expect(r.열쇠.size).toBe(3);
     expect(r.까닭).toMatch(/JSON/);
@@ -211,7 +211,7 @@ describe('게임형식 — 게임 작성', () => {
     });
   });
 
-  it('platforms 는 따옴표 꼴과 상관없이 android 하나만 받는다', () => {
+  it('platforms 는 따옴표 형태와 상관없이 android 하나만 받는다', () => {
     expect(본다(케이스('platforms: ["android"],'))).toEqual([]);
     expect(본다(케이스("platforms: ['android',] as const,"))).toEqual([]);
     expect(본다(케이스("platforms: ['android', 'desktop'],"))[0]).toMatch(/platforms/);

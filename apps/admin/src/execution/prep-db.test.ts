@@ -83,7 +83,7 @@ describe.skipIf(연결 === undefined)('실행 전 준비', () => {
     expect(읽음.준비들[0]!.열쇠.endsWith('/prep')).toBe(true);
   });
 
-  it('준비가 실패하면 실행을 PREP_FAILED 로 닫고 까닭을 가려 남기며, 항목은 마지막 결과에 안 든다', async () => {
+  it('준비가 실패하면 실행을 PREP_FAILED 로 닫고 이유를 가려 남기며, 항목은 마지막 결과에 안 든다', async () => {
     await pool.query("INSERT INTO test_run (title, triggered_by, status, env, service_id, service_name, tests_repo, base_url) SELECT 'XPX 앞', 'xpx', 'FINISHED', 'qa', id, 'XPX', '', 'https://qa.example.com' FROM service WHERE prefix = 'XPX'");
     const { runId, items } = await 실행만들기();
     받은수 = 0;

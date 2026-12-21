@@ -149,7 +149,7 @@ describe('끊김멈춤을센다 — 게임 · SurfaceView', () => {
     expect(끊김멈춤을센다([], 고른프레임(0, 4))).toEqual({ jankPct: null, freezeCount: 0, frameHist: {} });
   });
 
-  it('직전 3프레임이 없는 프레임은 끊김 분모에 넣지 않는다 — 견줄 프레임이 없으면 비운다', () => {
+  it('직전 3프레임이 없는 프레임은 끊김 분모에 넣지 않는다 — 비교할 프레임이 없으면 비운다', () => {
     expect(끊김멈춤을센다([0, ms(33), ms(400)], []).jankPct).toBeNull();
     expect(끊김멈춤을센다([ms(33), ms(66), ms(99), ms(400)], [0]).jankPct).toBe(100);
   });
@@ -182,7 +182,7 @@ describe('한줄을읽는다 — 끊김 · 멈춤 가짜를 만들지 않는다'
     expect(await 한줄을읽는다(adb, r, 2)).toMatchObject({ fps: 60, jankPct: 0, freezeCount: 0 });
   });
 
-  it('층이 바뀌면 앞 층의 마지막 프레임과 견주지 않는다', async () => {
+  it('층이 바뀌면 앞 층의 마지막 프레임과 비교하지 않는다', async () => {
     let 층 = 'SurfaceView[com.app.x/.Main](BLAST)#0';
     let 끝초 = 10;
     const adb: Adb = async (args) => {

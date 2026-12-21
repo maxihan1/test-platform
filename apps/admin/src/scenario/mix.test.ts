@@ -211,7 +211,7 @@ describe.skipIf(연결 === undefined)('애플리케이션을 섞은 시나리오
     }
   });
 
-  it('삭제 성공 코드는 러너 입구 상한(1000줄)을 애플리케이션 수로 나눠 자른다 — 앞 애플리케이션이 뒤 애플리케이션 몫을 먹지 않는다', async () => {
+  it('삭제 성공 코드는 러너 입구 상한(1000줄)을 애플리케이션 수로 나눠 자른다 — 앞 애플리케이션이 뒤 애플리케이션 할당을 먹지 않는다', async () => {
     await q(
       `INSERT INTO service_api (service_id, method, host, path, ok_status)
        SELECT $1, 'DELETE', 'shop.xsm.example', '/api/many/' || g, 204 FROM generate_series(1, 700) g`,

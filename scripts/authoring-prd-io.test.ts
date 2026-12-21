@@ -56,7 +56,7 @@ describe('판받기', () => {
     expect(JSON.parse(readFileSync(join(자리.자료, 'prd-current.json'), 'utf8'))).not.toHaveProperty('base');
   });
 
-  it('역방향 비밀번호는 날 글자와 이스케이프 꼴 둘 다 가려 쓰고, 원장을 만들 이전 버전 항목도 가린 것이다', async () => {
+  it('역방향 비밀번호는 날 글자와 이스케이프 형태 둘 다 가려 쓰고, 원장을 만들 이전 버전 항목도 가린 것이다', async () => {
     vi.stubGlobal('fetch', async () => 답(200, { version: 1, items: [{ ...있던, text: '비번은 pa"ss1234 이다' }] }));
     const r = await 판받기(서버, 'MKT', 7, 자리.자료, ['pa"ss1234']);
     const 글 = readFileSync(join(자리.자료, 'prd-current.json'), 'utf8');
@@ -72,7 +72,7 @@ describe('판받기', () => {
     expect(readFileSync(join(자리.자료, 'prd-current.json'), 'utf8')).not.toContain('admin-pw-77');
   });
 
-  it('현재 버전 · 기준 버전에 남은 「비밀번호: 값」 꼴도 같은 손으로 가린다 — 결과 파일만 가리면 문장 짝짓기가 같은 요구를 새 요구로 본다 (PRD-F9-23)', async () => {
+  it('현재 버전 · 기준 버전에 남은 「비밀번호: 값」 형태도 같은 손으로 가린다 — 결과 파일만 가리면 문장 짝짓기가 같은 요구를 새 요구로 본다 (PRD-F9-23)', async () => {
     const 꼴 = { ...있던, text: '관리자 비밀번호: Admin!234 로 로그인' };
     vi.stubGlobal('fetch', async () => 답(200, { version: 3, items: [꼴], base: { version: 2, items: [꼴] } }));
     const r = await 판받기(서버, 'MKT', 7, 자리.자료);
@@ -97,7 +97,7 @@ describe('판받기', () => {
     expect(readFileSync(남의것, 'utf8')).toBe('그대로');
   });
 
-  it('못 받으면 까닭을 돌려준다 — 작성은 표준 기획서만 읽어 부르는 쪽이 실패로 끝낸다. 거절은 던진다', async () => {
+  it('못 받으면 이유를 돌려준다 — 작성은 표준 기획서만 읽어 부르는 쪽이 실패로 끝낸다. 거절은 던진다', async () => {
     vi.stubGlobal('fetch', async () => 답(500));
     expect(await 판받기(서버, 'MKT', 7, 자리.자료)).toEqual({ 까닭: '표준 기획서 지금 버전을 못 읽었다 (500)' });
     vi.stubGlobal('fetch', async () => 답(403));
@@ -319,7 +319,7 @@ describe('옮기기올리기', () => {
     expect((건것.mock.calls as unknown[][]).some(([, init]) => (init as RequestInit | undefined)?.method === 'POST')).toBe(false);
   });
 
-  it('원장에 못 넣은 자료가 섞였으면 그 몫은 대조 없음 줄로 남긴다', async () => {
+  it('원장에 못 넣은 자료가 섞였으면 그것은 대조 없음 줄로 남긴다', async () => {
     vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => (init?.method === 'POST' ? 답(200, { version: 3 }) : 답(200, { version: 3, items: [] })));
     결과쓰기({ items: [] });
     const r = await 올리기({ ...원장하나, 빠진자료: ['화면.pdf(PDF)'] });

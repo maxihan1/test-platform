@@ -85,24 +85,24 @@ describe.skipIf(연결 === undefined)('작성 커버리지 칸', () => {
     await expect(넣기({ total: null, cased: null, held: 0, excluded: null, missing: null })).rejects.toThrow(/check/i);
   });
 
-  it('갈래 두 칸은 둘 다 비거나 각각 0~케이스이고 합이 케이스 이상이면 받는다', async () => {
+  it('종류 두 칸은 둘 다 비거나 각각 0~케이스이고 합이 케이스 이상이면 받는다', async () => {
     await expect(넣기({ ...맞는칸, fn: 3, ui: 2 })).resolves.toBeDefined();
     await expect(넣기({ ...맞는칸, fn: 4, ui: 4 })).resolves.toBeDefined();
     await expect(넣기({ ...맞는칸, fn: 4, ui: 0 })).resolves.toBeDefined();
   });
 
-  it('갈래 두 칸 중 하나만 차면 막힌다', async () => {
+  it('종류 두 칸 중 하나만 차면 막힌다', async () => {
     await expect(넣기({ ...맞는칸, fn: 4, ui: null })).rejects.toThrow(/check/i);
     await expect(넣기({ ...맞는칸, fn: null, ui: 0 })).rejects.toThrow(/check/i);
   });
 
-  it('갈래가 케이스보다 많거나 음수거나 합이 케이스보다 작으면 막힌다', async () => {
+  it('종류가 케이스보다 많거나 음수거나 합이 케이스보다 작으면 막힌다', async () => {
     await expect(넣기({ ...맞는칸, fn: 5, ui: 0 })).rejects.toThrow(/check/i);
     await expect(넣기({ ...맞는칸, fn: 4, ui: -1 })).rejects.toThrow(/check/i);
     await expect(넣기({ ...맞는칸, fn: 2, ui: 1 })).rejects.toThrow(/check/i);
   });
 
-  it('셈이 비었는데 갈래만 차면 막힌다', async () => {
+  it('셈이 비었는데 종류만 차면 막힌다', async () => {
     await expect(
       넣기({ total: null, cased: null, held: null, excluded: null, missing: null, fn: 0, ui: 0 }),
     ).rejects.toThrow(/check/i);

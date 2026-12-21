@@ -42,7 +42,7 @@ describe.skipIf(연결 === undefined)('케이스 목록의 종류 거르기', ()
   const 목록 = async (kind?: 'UI' | 'FN') =>
     (await listCases({ service: 'XCK', q: '', activeOnly: true, page: 1, pageSize: 50, kind })).items.map((c) => c.tcId);
 
-  it('UI 는 -UI- 번호만 · FN 은 옛 꼴과 -FN- · -GS- · 없으면 둘 다', async () => {
+  it('UI 는 -UI- 번호만 · FN 은 옛 형태와 -FN- · -GS- · 없으면 둘 다', async () => {
     expect(await 목록('UI')).toEqual(['XCK-UI-001']);
     expect(await 목록('FN')).toEqual(['XCK-001', 'XCK-FN-002', 'XCK-GS-001']);
     expect(await 목록()).toEqual(['XCK-001', 'XCK-FN-002', 'XCK-GS-001', 'XCK-UI-001']);

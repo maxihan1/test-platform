@@ -53,7 +53,7 @@ describe('앱 조작 맵 본문 검사', () => {
     expect(맵줄검사({ rows: [{ ...알림탭, fields: { 누른곳: 'bottom\u0000nav' } }] })).toEqual({ error: 'BAD_ROUTE', detail: 'rows.0.fields' });
   });
 
-  it('AI 는 확인 · 진행 불가만 올리고 까닭은 진행 불가에만 꼭 있다 · 탐색 때는 fields.fn 이 null 이어도 된다', () => {
+  it('AI 는 확인 · 진행 불가만 올리고 이유는 진행 불가에만 꼭 있다 · 탐색 때는 fields.fn 이 null 이어도 된다', () => {
     expect(맵줄검사({ rows: [{ ...남의글, status: 'RECHECK' }] })).toEqual({ error: 'BAD_ROUTE', detail: 'rows.0.status' });
     expect(맵줄검사({ rows: [{ ...결제, reason: undefined }] })).toEqual({ error: 'BAD_ROUTE', detail: 'rows.0.reason' });
     expect(맵줄검사({ rows: [{ ...남의글, reason: '이유' }] })).toEqual({ error: 'BAD_ROUTE', detail: 'rows.0.reason' });

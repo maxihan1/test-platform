@@ -206,7 +206,7 @@ describe.skipIf(연결 === undefined)('프로젝트 QA 리포트', { timeout: 12
     expect((await 부르기('xqj-reader', 'GET', '/api/qa-project-reports/999999999')).statusCode).toBe(404);
   });
 
-  it('리포터 AI 가 지난 리포트와 견준 재료로 쓰고, 사람이 고치면 처음 글이 남는다', async () => {
+  it('리포터 AI 가 지난 리포트와 비교한 재료로 쓰고, 사람이 고치면 처음 글이 남는다', async () => {
     const 목록 = (await 부르기('xqj-reader', 'GET', `/api/qa-project-reports?projectId=${String(프로젝트)}`)).json<{ items: { id: number }[] }>().items;
     // 먼저 만든 리포트의 일부터 집힌다
     const 일들: { id: number; input: Record<string, unknown> }[] = [];

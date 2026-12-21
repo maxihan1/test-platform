@@ -321,7 +321,7 @@ describe('dispatch 의 게임 항목 (GAME-F1-09)', () => {
     expect(new Set(받은토큰)).toEqual(new Set(['Bearer pat_kim']));
   });
 
-  it('못 잡으면 러너를 부르지 않고 세 항목 다 그 까닭의 NA 로 닫는다', async () => {
+  it('못 잡으면 러너를 부르지 않고 세 항목 다 그 이유의 NA 로 닫는다', async () => {
     process.env.DEVICE_FARM_URL = 팜;
     가짜팜([]);
 

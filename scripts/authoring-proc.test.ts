@@ -46,7 +46,7 @@ describe('돌린다 — 오래 걸리는 것은 비동기로. 한 건이 도는 
     expect(도는자식.size).toBe(0);
   });
 
-  it('없는 명령이면 코드 null 과 까닭을 낸다', async () => {
+  it('없는 명령이면 코드 null 과 이유를 낸다', async () => {
     const r = await 돌린다('없는-명령-xyz', [], { cwd: tmpdir() });
     expect(r.코드).toBeNull();
     expect(r.오류).not.toBe('');

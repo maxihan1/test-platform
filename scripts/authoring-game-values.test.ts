@@ -33,7 +33,7 @@ function 자료(파일들: { 종류: string; 장면?: string; 치트?: true; 진
 }
 
 describe('값 줄 판정', () => {
-  it('종류 이름이 키 · 이름 · 글에 낱말로 든 줄 가운데 값 칸(출처 · 장면 빼고)이 있는 것만 값 줄이다', () => {
+  it('종류 이름이 키 · 이름 · 글에 단어로 든 줄 가운데 값 칸(출처 · 장면 빼고)이 있는 것만 값 줄이다', () => {
     const 줄들 = [줄('DATA', 'monster:Ghost', '유령', 값), 줄('DATA', 'monster:Ghost2', '유령2', { 출처: '실행 중' }), 줄('STAGE', 'stage:Ghost', '곳', 값), 줄('DATA', 'monster:Spawner', 'BotSpawner', 값)] as never;
     expect(값줄들(줄들, 'Ghost').map((x) => x.key)).toEqual(['monster:Ghost']);
     expect(값줄들(줄들, 'Bot')).toEqual([]);

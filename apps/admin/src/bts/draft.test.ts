@@ -57,7 +57,7 @@ describe('초안검사', () => {
     expect(검사({ rows: [줄({ text: 'x'.repeat(상한.요구문장) })] }).ok).toBe(true);
   });
 
-  it('몸 꼴이 틀리면 거절한다', () => {
+  it('몸 형태가 틀리면 거절한다', () => {
     expect(검사(null)).toMatchObject({ detail: 'rows' });
     expect(검사({ rows: [], more: 1 })).toMatchObject({ detail: 'body' });
     expect(검사({ rows: Array.from({ length: 초안상한.줄 + 1 }, () => ({})) })).toMatchObject({ detail: 'rows.length' });

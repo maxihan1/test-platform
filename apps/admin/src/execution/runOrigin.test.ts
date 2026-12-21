@@ -37,7 +37,7 @@ describe('자동 제목', () => {
   });
 });
 
-describe('목록 거르개 읽기', () => {
+describe('목록 필터 읽기', () => {
   it('아는 값만 받고 모르는 값 · 범위 밖은 버린다', () => {
     expect(시작방식거르개('rerun', '14')).toEqual({ origin: 'RERUN', days: 14 });
     expect(시작방식거르개('scheduled', '366')).toEqual({ origin: 'SCHEDULED', days: 366 });

@@ -80,7 +80,7 @@ describe.skipIf(연결 === undefined)('실패 사진 통로', () => {
     await pool.end();
   });
 
-  it('케이스 줄 번호로 물으면 그 줄이 든 실행 단위 폴더에서 찾고, 옛 꼴 줄은 제 번호 폴더 그대로다', async () => {
+  it('케이스 줄 번호로 물으면 그 줄이 든 실행 단위 폴더에서 찾고, 옛 형태 줄은 제 번호 폴더 그대로다', async () => {
     const app = Fastify();
     await app.register(사진경로, { prefix: '/api' });
     const 사진 = (번호: number) => app.inject({ method: 'GET', url: `/api/screenshots/${String(runId)}/${String(번호)}/4.png` });

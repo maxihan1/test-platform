@@ -63,7 +63,7 @@ describe.skipIf(연결 === undefined)('실행 종류 UI · FN', () => {
     expect((await findRun(번호.fn옛!))?.kind).toBe('FN');
   });
 
-  it('견주기의 직전 실행은 같은 종류에서만 찾는다 — 사이의 기능 실행을 건너뛴다', async () => {
+  it('비교의 직전 실행은 같은 종류에서만 찾는다 — 사이의 기능 실행을 건너뛴다', async () => {
     expect((await compareWithPrevious(번호.ui새!)).previous?.runId).toBe(번호.ui옛);
     expect((await compareWithPrevious(번호.fn옛!)).previous).toBeNull();
   });

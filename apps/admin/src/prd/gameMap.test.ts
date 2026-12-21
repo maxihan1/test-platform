@@ -169,7 +169,7 @@ describe.skipIf(연결 === undefined)('게임 지도 에이전트 통로', () =>
     expect([틀림.statusCode, 틀림.json()]).toEqual([400, { error: 'BAD_ELEMENT', detail: 'elements.0.key' }]);
   });
 
-  it('배운 것은 기획서 값과 섞이지 않는다 — 어느 쪽을 올려도 다른 쪽이 남고, remove 는 기획서 몫만 비운다', async () => {
+  it('배운 것은 기획서 값과 섞이지 않는다 — 어느 쪽을 올려도 다른 쪽이 남고, remove 는 기획서 것만 비운다', async () => {
     const id = await 요청넣기();
     const 줄 = async () =>
       (await q<{ key: string; value: unknown; req_ids: string[]; prd_changed: string[]; text: string | null }>(`SELECT key, value, req_ids, prd_changed, learned->>'text' AS text FROM game_element WHERE service_id = $1 ORDER BY key`, [서비스])).rows;

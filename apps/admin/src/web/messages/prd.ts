@@ -51,7 +51,7 @@ export const 기획서말: Record<string, string> = {
   '묶음 정리': 'Tidy feature',
   '이 묶음 이름은 목차 규칙에 맞지 않습니다': 'This feature name does not follow the contents rules',
   '이름이 30자를 넘습니다': 'The name is longer than 30 characters',
-  '이름이 문장 꼴입니다': 'The name reads like a sentence',
+  '이름이 문장 형태입니다': 'The name reads like a sentence',
   '기획서 제목에 없는 이름입니다': 'The name is not a heading in the spec',
   '지금 이름': 'Current name',
   '들어 있는 요구사항 {건수}건': '{건수} requirements inside',
@@ -123,7 +123,7 @@ export const 기획서말: Record<string, string> = {
   '새 요구사항': 'New requirement',
   '기능 묶음': 'Feature',
   '요구사항 문장': 'Requirement',
-  '규칙 하나만 적습니다. 숫자 · 조건 낱말(이상 · 미만 · 까지)은 원문 그대로 둡니다':
+  '규칙 하나만 적습니다. 숫자 · 조건 단어(이상 · 미만 · 까지)는 원문 그대로 둡니다':
     'One rule per requirement. Keep numbers and condition words exactly as in the source.',
   '자료 이름': 'Document',
   '원본 번호': 'Source ID',

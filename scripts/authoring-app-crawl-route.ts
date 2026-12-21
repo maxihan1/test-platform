@@ -119,7 +119,7 @@ export async function 크롤맵올리기(통로: { 주소기지: string; 토큰:
   const 셈 = (kind: 올릴줄['kind']) => 줄들.filter((x) => x.kind === kind).length;
   return [
     `앱 조작 맵: crawl 이동 ${String(셈('MOVE'))}줄 · API ${String(셈('API'))}줄 올림 · ${쓸빌드 === undefined ? '빌드 없음' : `빌드 ${쓸빌드}`}` +
-      (뺀수 > 0 ? ` · 꼴이 틀려 뺀 줄 ${String(뺀수)}` : ''),
+      (뺀수 > 0 ? ` · 형태가 틀려 뺀 줄 ${String(뺀수)}` : ''),
   ];
 }
 

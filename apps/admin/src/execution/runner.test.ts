@@ -87,7 +87,7 @@ describe('callRunner', () => {
     expect(멈춤).toEqual([{ historyId: 43 }]);
   });
 
-  it('옛 꼴 케이스는 케이스 1건짜리 목록으로 보낸다', async () => {
+  it('옛 형태 케이스는 케이스 1건짜리 목록으로 보낸다', async () => {
     let 받은것: ExecuteRequest | null = null;
     await 띄운다((body) => {
       받은것 = body;

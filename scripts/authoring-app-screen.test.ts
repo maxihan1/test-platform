@@ -30,7 +30,7 @@ const 서버가 = (몸: unknown, status = 200) => {
 };
 
 describe('앱화면받기', () => {
-  it('화면을 받으면 자료 폴더 app-screen.txt 에 쓰고 「비밀번호: 값」 꼴은 가린다', async () => {
+  it('화면을 받으면 자료 폴더 app-screen.txt 에 쓰고 「비밀번호: 값」 형태는 가린다', async () => {
     const 부름 = 서버가({ screen: '화면 1080x2400 · 요소 1개\nTextView text="관리자 비밀번호: Adm1n!pass"', reason: null });
 
     const 결과 = await 앱화면받기(서버, 7, 자료);
@@ -42,14 +42,14 @@ describe('앱화면받기', () => {
     expect((부름.mock.calls[0] as unknown as [string])[0]).toBe('http://admin:3000/api/authoring/requests/7/app-screen');
   });
 
-  it('앱이 없는 서비스(화면도 까닭도 없음)는 아무것도 안 한다', async () => {
+  it('앱이 없는 서비스(화면도 이유도 없음)는 아무것도 안 한다', async () => {
     서버가({ screen: null, reason: null });
 
     expect(await 앱화면받기(서버, 7, 자료)).toBeUndefined();
     expect(existsSync(앱화면파일(자료))).toBe(false);
   });
 
-  it('서버가 읽지 못한 까닭을 말하면 그대로 돌려준다 — 작성은 간다', async () => {
+  it('서버가 읽지 못한 이유를 말하면 그대로 돌려준다 — 작성은 간다', async () => {
     서버가({ screen: null, reason: '디바이스가 다른 실행에 쓰이는 중이다' });
 
     expect(await 앱화면받기(서버, 7, 자료)).toEqual({ 못읽음: '디바이스가 다른 실행에 쓰이는 중이다' });
@@ -365,7 +365,7 @@ describe('눌러 가며 읽기 — 탐색 주소 · 폰 놓기 (도메인/작성
     expect(existsSync(join(자료, '.appium-cli', 'held'))).toBe(false);
   });
 
-  it('기록이 링크이거나 폰 번호 꼴이 아니면 읽은 것을 싣지 않는다 — 자식이 쓴 파일이다', async () => {
+  it('기록이 링크이거나 폰 번호 형태가 아니면 읽은 것을 싣지 않는다 — 자식이 쓴 파일이다', async () => {
     const 비밀 = join(자료, 'secret');
     writeFileSync(비밀, 'AUTHORING_AGENT_TOKEN=abc');
     mkdirSync(join(자료, '.appium-cli'));
@@ -430,7 +430,7 @@ describe('줄프롬프트 — 앱 화면 절 (도메인/작성 §3.6 「앱 화�
     expect(글).toContain('기대값의 근거가 아니다');
   });
 
-  it('못 읽었으면 까닭을 싣고 짐작하지 말라고 한다', () => {
+  it('못 읽었으면 이유를 싣고 짐작하지 말라고 한다', () => {
     const 글 = 부르기({ 못읽음: '디바이스 팜(DEVICE_FARM_URL)이 연결되어 있지 않다' });
 
     expect(글).toContain('폰 화면을 읽지 못했다(디바이스 팜(DEVICE_FARM_URL)이 연결되어 있지 않다)');
@@ -529,7 +529,7 @@ describe('게임화면받기 · 게임 폰 놓기 · 게임 화면 절 (도메�
     expect(프롬프트([])).toContain('지원 패드가 없다');
   });
 
-  it('PC 게임은 팜 주소 · zip 링크(탐색)가 없으면 서버가 준 까닭으로 멈추고, 모바일 게임 · 앱은 멈추지 않는다', () => {
+  it('PC 게임은 팜 주소 · zip 링크(탐색)가 없으면 서버가 준 이유로 멈추고, 모바일 게임 · 앱은 멈추지 않는다', () => {
     expect(PC게임못함({ 못읽음: 'Windows 빌드가 없다 — 올린 뒤 다시 작성한다', 게임: true, PC: { 패드: [] } })).toBe('PC 게임 작성을 시작하지 못한다 — Windows 빌드가 없다 — 올린 뒤 다시 작성한다');
     expect(PC게임못함({ 못읽음: 'PC 게임은 작성 AI 가 PC 에서 읽는다', 게임: true, PC: { 패드: [] } })).toBe('PC 게임 작성을 시작하지 못한다 — Device VISION 이 연결되어 있지 않아 PC 를 잡을 수 없다');
     expect(PC게임못함({ 못읽음: 'PC 게임은 작성 AI 가 PC 에서 읽는다', 탐색, 게임: true, PC: { 패드: ['ps5'] } })).toBeNull();

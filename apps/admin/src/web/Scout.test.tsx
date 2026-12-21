@@ -146,7 +146,7 @@ describe('Scout 채팅창 (도메인/챗봇 §8.18)', () => {
     await waitFor(() => expect(부른것.at(-1)?.body).toEqual({ projectId: 7, text: '어제 실패는?' }));
   });
 
-  it('시간 초과 · 실패도 그 까닭과 다시 질문을 보인다', async () => {
+  it('시간 초과 · 실패도 그 이유와 다시 질문을 보인다', async () => {
     대화.questions = [질문줄({ id: 38, status: 'FAILED' }), 질문줄({ id: 39, status: 'TIMEOUT' })];
     띄우기();
     await 열기();
@@ -156,7 +156,7 @@ describe('Scout 채팅창 (도메인/챗봇 §8.18)', () => {
     expect(screen.getAllByRole('button', { name: '다시 질문' })).toHaveLength(1);
   });
 
-  it('대기 중에 작성 서버가 꺼졌으면 앞 수 대신 꺼짐을 알리고, 차례가 오면 걷는다', async () => {
+  it('대기 중에 작성 서버가 꺼졌으면 앞 수 대신 꺼짐을 알리고, 차례가 오면 제거한다', async () => {
     띄우기();
     await 열기();
     fireEvent.click(await screen.findByRole('button', { name: '오늘 실행 결과 요약' }));

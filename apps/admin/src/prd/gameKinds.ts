@@ -5,7 +5,7 @@
 export const 요소종류 = {
   DATA: '게임 데이터', WORLD: '월드', STATE: '상태', MOVE: '상태 바뀜', FLOW: '재화 흐름',
   SYSTEM: '시스템', GOAL: '목표', RULE: '규칙', CALC: '계산', GROWTH: '성장', STAGE: '진행',
-  INPUT: '조작', BEHAVIOR: '적 행동', MATCH: '상성', TIME: '시간', PLAY: '이기는 법', FAIL: '진 까닭',
+  INPUT: '조작', BEHAVIOR: '적 행동', MATCH: '상성', TIME: '시간', PLAY: '이기는 법', FAIL: '진 이유',
   SIGNAL: '신호', PROBE: '보는 법', MULTI: '여럿이', SAVE: '저장과 설정',
   BOUND: '경계', TRIAL: '시험', ASK: '궁금한 것', ODD: '이상한 것',
   KIND: '게임이 만든 종류',

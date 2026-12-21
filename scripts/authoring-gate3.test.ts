@@ -81,7 +81,7 @@ describe('마지막 전체 돌려 보기 경고 (작성 §3.6 · 2026-10-26 사�
     expect(끝돌려보기경고([보조(결과({ 'mkt/A.spec.ts': 셋 }))], 수정('mkt/A.spec.ts'))).toMatch(/마지막 전체 돌려 보기에서 빠진 파일 1개/);
   });
 
-  it('같은 확인 문장으로 두 번 빨개 2회로 끝낸 파일은 따로 세고, 일부러 안 늦춘 마지막 1번을 「늦추지 않고 돈 파일」로 세지 않는다', () => {
+  it('같은 확인 문장으로 두 번 Fail 해 2회로 끝낸 파일은 따로 세고, 일부러 안 늦춘 마지막 1번을 「늦추지 않고 돈 파일」로 세지 않는다', () => {
     const 빨강 = (덧: { startTime?: string; slowApi?: boolean }) =>
       JSON.stringify({
         config: { workers: 1, metadata: { slowApi: 덧.slowApi ?? true } },
@@ -89,7 +89,7 @@ describe('마지막 전체 돌려 보기 경고 (작성 §3.6 · 2026-10-26 사�
         suites: [{ file: 'mkt/A.spec.ts', specs: [{ tests: [{ projectName: 'desktop', status: 'unexpected', results: [{ duration: 1000, error: { message: 'Error: 검증 실패: 금액이 49,999원이다\n    at x' } }] }] }] }],
       });
     const 경고 = 끝돌려보기경고([보조(빨강({})), 끝(빨강({ startTime: 뒤, slowApi: false }))], 수정('mkt/A.spec.ts'));
-    expect(경고).toMatch(/같은 확인 문장으로 두 번 빨개 3번을 안 채운 파일 1개/);
+    expect(경고).toMatch(/같은 확인 문장으로 두 번 Fail 해 3번을 안 채운 파일 1개/);
     expect(경고).toMatch(/실패 1회/);
     expect(경고).not.toMatch(/늦추지 않고 돈 파일/);
   });
@@ -233,7 +233,7 @@ describe('끝검사줄들 — 앱 케이스는 웹 돌려 보기로 세지 않�
     expect(줄들.some((줄) => 줄.includes('규칙대로 돌지 않았다'))).toBe(false);
   });
 
-  it('앱케이스나누기 — 여러 줄 · 끝 쉼표 꼴도 앱 케이스로 빼고, 볼 케이스가 아닌 앱 케이스는 건드리지 않는다', () => {
+  it('앱케이스나누기 — 여러 줄 · 끝 쉼표 형태도 앱 케이스로 빼고, 볼 케이스가 아닌 앱 케이스는 건드리지 않는다', () => {
     const 파일들 = [
       { 경로: 'mda/A.spec.ts', 글: "defineCase({ tcId: 'MDA-FN-004', platforms: [\n    'android',\n  ] })" },
       { 경로: 'mda/B.spec.ts', 글: 웹케이스 },
@@ -355,7 +355,7 @@ describe('기록남기며비우기 — 끊긴 자리부터 다시 시작할 때 
   });
 });
 
-describe('판들읽기 — 돌려 보기 명령이 다음 차례 길이와 빨간 까닭을 읽는다', () => {
+describe('판들읽기 — 돌려 보기 명령이 다음 차례 길이와 빨간 이유를 읽는다', () => {
   it('회차 시간과 빨간 회차의 첫 오류 줄(색 글자 뺌)을 담는다', () => {
     const 글 = JSON.stringify({
       config: { workers: 1, metadata: { slowApi: true } },
@@ -377,7 +377,7 @@ describe('판들읽기 — 돌려 보기 명령이 다음 차례 길이와 빨�
   });
 });
 
-describe('판들읽기 — 옛 꼴 케이스의 확인 문장 Fail 줄에 두 값', () => {
+describe('판들읽기 — 옛 형태 케이스의 확인 문장 Fail 줄에 두 값', () => {
   const 절차첨부 = (절차: object) => ({ name: 'platform-step', body: Buffer.from(JSON.stringify(절차)).toString('base64') });
   const 글 = (첨부들: object[], 말 = 'Error: 검증 실패: "이미지 1개에 대체 텍스트를 추가하세요" 문구가 노출된다') =>
     JSON.stringify({

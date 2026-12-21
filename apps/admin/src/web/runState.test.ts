@@ -109,7 +109,7 @@ describe('돌지 못한 항목의 사유 (SPEC §8.3)', () => {
     expect(미실행사유({ message: 'Error: connect ECONNREFUSED 127.0.0.1:4001' }, 'ko')).toBe('테스트 실행기에 닿지 못했습니다');
   });
 
-  it('영문 낱말로 시작해도 한글 문장이면 서버가 쓴 사유다 — Windows PC 를 할당하지 못한 항목이 실행기 장애로 보이면 안 된다', () => {
+  it('영문 단어로 시작해도 한글 문장이면 서버가 쓴 사유다 — Windows PC 를 할당하지 못한 항목이 실행기 장애로 보이면 안 된다', () => {
     // DB 에 남은 옛 글과 지금 글을 다 받는다
     // 케이스 번호 · 환경 변수 이름처럼 숫자 · 줄표가 섞인 단어로 시작해도 같다
     for (const 글 of ['Windows PC 를 잡지 않은 항목입니다', 'Windows PC 를 할당하지 않은 항목입니다', 'Windows 빌드를 깔지 못했습니다: HTTP 500', 'Windows 빌드를 설치하지 못했습니다: HTTP 500', 'MTA-TP-012에 디바이스 연결이 없다', 'E2E 시나리오를 끝까지 실행하지 못했습니다']) {
@@ -128,7 +128,7 @@ describe('돌지 못한 항목의 사유 (SPEC §8.3)', () => {
     expect(칸사유([{ status: 'NA', error: { message: 'TIMEOUT' } }], 'ko')).toBe('제한 시간 초과');
   });
 
-  it('이미 저장된 Playwright 테스트 제한 시간 초과 글도 색 코드를 걷고 제한 시간 초과로 읽는다 (점검표 B3 — RUN 21043)', () => {
+  it('이미 저장된 Playwright 테스트 제한 시간 초과 글도 색 코드를 제거하고 제한 시간 초과로 읽는다 (점검표 B3 — RUN 21043)', () => {
     expect(미실행사유({ message: '\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m' }, 'ko')).toBe('제한 시간 초과');
     expect(미실행사유({ message: '\u001b[31m러너에 닿지 못했습니다\u001b[39m' }, 'ko')).toBe('테스트 실행기에 닿지 못했습니다');
   });

@@ -232,7 +232,7 @@ describe.skipIf(연결 === undefined)('앱 · 게임 단계가 있는 시나리�
     expect(가짜.거른패키지).toEqual([undefined]);
   });
 
-  it('폰을 못 잡으면 러너에 안 보내고 첫 단계를 그 까닭, 뒤 단계를 NOT_RUN 으로 닫는다', async () => {
+  it('폰을 못 잡으면 러너에 안 보내고 첫 단계를 그 이유, 뒤 단계를 NOT_RUN 으로 닫는다', async () => {
     가짜.못잡음 = '디바이스 팜에 빈 폰이 없습니다';
     const { runId, 요청, 폰 } = await 실행만들기(await 앱시나리오(), 'stg', 사람);
 

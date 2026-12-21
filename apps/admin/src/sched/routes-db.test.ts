@@ -204,7 +204,7 @@ describe.skipIf(연결 === undefined)('정기 실행 세트 통로', { timeout: 
     }
   });
 
-  it('끄면 기다리던 회차가 빠지고, 기준은 꼴이 맞는 세트 하나만 된다', async () => {
+  it('끄면 기다리던 회차가 빠지고, 기준은 형태가 맞는 세트 하나만 된다', async () => {
     const 회귀 = { ...기본(), name: 'XKS 전체 회귀', items: [{ kind: 'FN', service: 'XKS', tcIds: null }, { kind: 'UI', service: 'XKS', tcIds: null }], envs: [{ service: 'XKS', env: 'qa' }] };
     const id = await 만들기(회귀);
     const 둘째 = await 만들기({ ...회귀, name: 'XKS 전체 회귀 둘째' });

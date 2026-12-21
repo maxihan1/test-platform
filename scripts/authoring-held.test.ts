@@ -107,10 +107,10 @@ describe('스캔풀기', () => {
 describe('보류실은몸', () => {
   const 몸 = { status: 'DONE' as const, prUrl: 'https://x/pull/1', result: { summary: 'a' } };
 
-  it('못 읽었으면 까닭을 error 에 잇고 result.heldUnknown 을 단다 — 비어 보이는 held 로 반영이 풀리면 안 된다', () => {
-    expect(보류실은몸({ ...몸, error: '앞 까닭' }, { 사유: '보류 케이스를 못 읽었다 (종료 1)' })).toEqual({
+  it('못 읽었으면 이유를 error 에 잇고 result.heldUnknown 을 단다 — 비어 보이는 held 로 반영이 풀리면 안 된다', () => {
+    expect(보류실은몸({ ...몸, error: '앞 이유' }, { 사유: '보류 케이스를 못 읽었다 (종료 1)' })).toEqual({
       ...몸,
-      error: '앞 까닭 · 보류 케이스를 못 읽었다 (종료 1)',
+      error: '앞 이유 · 보류 케이스를 못 읽었다 (종료 1)',
       result: { summary: 'a', heldUnknown: true },
     });
   });

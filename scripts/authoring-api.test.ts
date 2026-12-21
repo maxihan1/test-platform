@@ -208,7 +208,7 @@ describe('바뀐 API 만 다시 작성', () => {
     expect(API절(뗀.api!, 폴더).join('\n')).toContain('--- 바뀐 API 만 다시 작성 ---');
   });
 
-  it('PR 머리에 판 견줌과 없어진 API 케이스의 지우기 제안을 띄운다 — 보통 작성은 줄이 없다', () => {
+  it('PR 머리에 판 비교와 없어진 API 케이스의 지우기 제안을 띄운다 — 보통 작성은 줄이 없다', () => {
     expect(API반영줄(API떼기(집은({ params: { apiApply } })).api)).toEqual([
       'API 문서 반영: 판 2 → 판 3 · 바뀜 1 · 새 API 0 · 없어진 API 1',
       '지우기 제안 — DELETE /v1/old 가 없어졌다: NTF-FN-007 · NTF-FN-008',

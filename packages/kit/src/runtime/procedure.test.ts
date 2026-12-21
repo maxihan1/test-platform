@@ -214,7 +214,7 @@ describe('케이스 판정', () => {
     expect(판정들()).toEqual([[a.tcId, 'FAIL', 'PLATFORM_APP 이 필요하다'], [b.tcId, 'NA', 'BLOCKED', a.tcId]]);
   });
 
-  it('test.case 를 빼먹거나 차례가 틀리면 초록으로 두지 않고 그 차례 케이스의 실패로 남긴다', async () => {
+  it('test.case 를 빼먹거나 차례가 틀리면 Pass 로 두지 않고 그 차례 케이스의 실패로 남긴다', async () => {
     const [a, b] = [케이스(), 케이스()];
     흐름([a, b], async () => {
       await test.case(a, 확인('맞는 확인', 1, 1));

@@ -61,7 +61,7 @@ test('spec 이름은 케이스 번호 모양(<접두사>-NNN.spec.ts)만 참 —
   assert.equal(테스트만인가(['tests/newsvc/PAY-001.spec.ts', 'tests/newsvc/PAY2-013.spec.ts']), true);
 });
 
-test('번호 네 꼴(-NNN · -UI-NNN · -FN-NNN · -GS-NNN) · 프로시저 파일(-TP-NNN)과 pages/components/helpers 의 파일은 참', () => {
+test('번호 네 형태(-NNN · -UI-NNN · -FN-NNN · -GS-NNN) · 프로시저 파일(-TP-NNN)과 pages/components/helpers 의 파일은 참', () => {
   for (const f of [
     'tests/mkt/MKT-UI-001.spec.ts',
     'tests/mkt/MKT-FN-049.spec.ts',
@@ -76,7 +76,7 @@ test('번호 네 꼴(-NNN · -UI-NNN · -FN-NNN · -GS-NNN) · 프로시저 파�
   }
 });
 
-test('Page Object 자리라도 꼴이 다르면 거짓 — 이름을 넓게 받으면 기획서에 숨긴 지시로 아무 파일이나 심는다', () => {
+test('Page Object 자리라도 형태가 다르면 거짓 — 이름을 넓게 받으면 기획서에 숨긴 지시로 아무 파일이나 심는다', () => {
   for (const f of [
     'tests/mkt/pages/x.spec.ts',
     'tests/mkt/pages/a/b.page.ts',

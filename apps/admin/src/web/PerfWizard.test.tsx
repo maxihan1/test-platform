@@ -239,7 +239,7 @@ describe('새 시나리오를 네 단계로 만들어 실행한다', () => {
     expect(실행).not.toHaveBeenCalled();
   });
 
-  it('서버가 거절하면 까닭을 그 자리에 보인다', async () => {
+  it('서버가 거절하면 이유를 그 자리에 보인다', async () => {
     vi.spyOn(perfApi, 'create').mockResolvedValue({ id: 42, version: 1 });
     vi.spyOn(perfApi, 'run').mockRejectedValue(new ApiError(400, 'PROD_ENV_BLOCKED', '', []));
     await 그리기();

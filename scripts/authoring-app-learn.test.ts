@@ -77,7 +77,7 @@ function 손(세션들: 세션[], x: Partial<앱학습손> = {}) {
 const 상태 = () => JSON.parse(readFileSync(join(자료, 'app-learn.json'), 'utf8')) as Record<string, unknown>;
 
 describe('앱 배우기', () => {
-  it('폰을 잡을 길이 없으면 띄우지 않고 까닭을 PR 머리에 단다', async () => {
+  it('폰을 잡을 길이 없으면 띄우지 않고 이유를 PR 머리에 단다', async () => {
     const { o } = 손([], { 못함: '디바이스 팜이 연결되지 않아 폰을 잡을 수 없다' });
     expect(await 앱학습하기(o)).toEqual({ 앞낸것: [] });
     expect(o.한번).not.toHaveBeenCalled();

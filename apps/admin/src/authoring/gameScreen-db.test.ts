@@ -131,7 +131,7 @@ describe.skipIf(연결 === undefined)('게임 첫 화면 · 게임 화면 기록
     expect(await 받기(id, 'app-link')).not.toHaveProperty('pcWaiting');
   });
 
-  it('app-link 는 팜이 붙었으면 서버 몫 팜 토큰도 같이 준다 — 앱이 없어져도 준다(잡은 폰을 놓아야 한다) · 팜이 없으면 token 칸이 없다', async () => {
+  it('app-link 는 팜이 붙었으면 서버 계정 팜 토큰도 같이 준다 — 앱이 없어져도 준다(잡은 폰을 놓아야 한다) · 팜이 없으면 token 칸이 없다', async () => {
     await 줄들([['qa', 'https://builds/qa.apk', false]]);
     const id = await 요청넣기();
     vi.mocked(서버팜토큰).mockClear();
@@ -194,7 +194,7 @@ describe.skipIf(연결 === undefined)('게임 첫 화면 · 게임 화면 기록
     expect(await 받기(id, 'app-screen')).toEqual({ screen: null, reason: null, appium: null });
   });
 
-  it('서버 몫 대신 PAT 하나로 팜 폰을 잡고 러너 farmToken 에 싣고 응답 appium.token 으로도 준다', async () => {
+  it('서버 계정 대신 PAT 하나로 팜 폰을 잡고 러너 farmToken 에 싣고 응답 appium.token 으로도 준다', async () => {
     await 종류('APP');
     await 줄들([['qa', 'https://builds/qa.apk', false]]);
     const id = await 요청넣기();
@@ -240,7 +240,7 @@ describe.skipIf(연결 === undefined)('게임 첫 화면 · 게임 화면 기록
     expect(서버팜토큰).toHaveBeenCalledOnce();
   });
 
-  it('앱 파일 칸이 스토어 앱 패키지 이름이면 그 앱이 깔린 폰만 묻고, 없으면 그 까닭을 적되 AI 가 붙을 앱은 준다', async () => {
+  it('앱 파일 칸이 스토어 앱 패키지 이름이면 그 앱이 깔린 폰만 묻고, 없으면 그 이유를 적되 AI 가 붙을 앱은 준다', async () => {
     await 종류('APP');
     await 줄들([['qa', 'com.xgs.app', false]]);
     const id = await 요청넣기();
@@ -265,7 +265,7 @@ describe.skipIf(연결 === undefined)('게임 첫 화면 · 게임 화면 기록
     expect(물음).toEqual(['/api/devices?app=com.xgs.app']);
   });
 
-  it('게임인데 운영 아닌 줄에 앱 파일이 없으면 까닭을 적는다 — 켤 게임이 없다', async () => {
+  it('게임인데 운영 아닌 줄에 앱 파일이 없으면 이유를 적는다 — 켤 게임이 없다', async () => {
     await 줄들([['dev', null, false], ['prod', 'https://builds/prod.apk', true]]);
     const id = await 요청넣기();
 

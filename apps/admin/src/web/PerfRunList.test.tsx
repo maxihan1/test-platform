@@ -91,7 +91,7 @@ describe('성능 실행 기록 표', () => {
     expect(within(열('PRF-0010')).getByText('오류')).toBeTruthy();
   });
 
-  it('판정 거르개는 판정이 없는 중단 · 오류를 따로 가른다', async () => {
+  it('판정 필터는 판정이 없는 중단 · 오류를 따로 가른다', async () => {
     await 그리기();
     fireEvent.change(screen.getByLabelText('판정'), { target: { value: 'FAIL' } });
     expect(screen.getAllByRole('link')).toHaveLength(1);
@@ -162,7 +162,7 @@ describe('성능 실행 기록 표', () => {
     expect(await screen.findByRole('table', { name: '성능 실행 목록' })).toBeTruthy();
   });
 
-  describe('거르개는 주소에 남는다', () => {
+  describe('필터는 주소에 남는다', () => {
     it('주소의 시나리오 · 판정으로 부르고 고르개가 그 값이다', async () => {
       window.location.hash = '#/perf/runs?scenario=6&verdict=FAIL';
       const { 부르기 } = await 그리기();

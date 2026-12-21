@@ -124,7 +124,7 @@ describe.skipIf(연결 === undefined)('프로시저가 든 실행의 한 건 · 
     expect(await 줄(옛꼴.runId)).toMatchObject({ origin: 'SINGLE', title: 'XPN-FN-201 XPN-FN-201 이름' });
   });
 
-  it('옛 꼴 케이스가 섞이거나 반복이 2 이상이면 한 건이 아니다', async () => {
+  it('옛 형태 케이스가 섞이거나 반복이 2 이상이면 한 건이 아니다', async () => {
     // 프로시저 둘에 걸친 요청도 한 건이 아니다
     expect(한건인가([{ tcId: 'XPN-FN-101', procId: 'XPN-TP-001' }, { tcId: 'XPN-FN-401', procId: 'XPN-TP-002' }], 1)).toBe(false);
     expect(한건인가([{ tcId: 'XPN-FN-101', procId: 'XPN-TP-001' }, { tcId: 'XPN-FN-102', procId: 'XPN-TP-001' }], 1)).toBe(true);
@@ -153,7 +153,7 @@ describe.skipIf(연결 === undefined)('프로시저가 든 실행의 한 건 · 
     expect(상세!.counts).toMatchObject({ total: 5, pass: 3, fail: 1, na: 1, blocked: 0 });
   });
 
-  it('다시 돌리기는 프로시저로 돈 케이스면 미실행으로 끝난 것도 받고 옛 꼴 케이스는 실패한 것만 받는다', async () => {
+  it('다시 돌리기는 프로시저로 돈 케이스면 미실행으로 끝난 것도 받고 옛 형태 케이스는 실패한 것만 받는다', async () => {
     const 원래 = await 어젯밤();
     // 통과한 프로시저 케이스 · 시간 초과로 끝난 옛 형태 케이스는 거절한다
     expect(await 거절(건다(['XPN-FN-101'], { rerunOf: 원래 }))).toBe('BAD_RERUN');

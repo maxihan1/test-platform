@@ -40,7 +40,7 @@ export async function 봇열쇠(이름: string): Promise<string> {
 }
 
 const 열쇠고르기 = async (자리: BTS자리): Promise<string> => {
-  if (!BTS주소허용(자리.baseUrl)) throw new Error(`Issue Bunker 주소 ${출처(자리.baseUrl) ?? '(꼴이 틀림)'} 은 서버 BTS_URLS 에 없습니다`);
+  if (!BTS주소허용(자리.baseUrl)) throw new Error(`Issue Bunker 주소 ${출처(자리.baseUrl) ?? '(형태가 틀림)'} 은 서버 BTS_URLS 에 없습니다`);
   if ('pat' in 자리) return 자리.pat;
   return 'userId' in 자리 ? 대신PAT({ userId: 자리.userId }) : 봇열쇠(자리.봇);
 };

@@ -35,7 +35,7 @@ function 케이스(덮을것: Partial<CaseRow> = {}): CaseRow {
 }
 
 describe('코드 기본값을 바꿀 수 있는 칸', () => {
-  it('글자 · 수 · 정수 · 참거짓 · 선택지 다섯 꼴만 보이고 코드 기본값으로 채워진다', () => {
+  it('글자 · 수 · 정수 · 참거짓 · 선택지 다섯 형태만 보이고 코드 기본값으로 채워진다', () => {
     const 칸들 = 고칠칸들(기대스키마);
     expect(칸들.map((f) => f.key)).toEqual(['state', 'count', 'shown', 'grade']);
     expect(initialText(칸들)).toEqual({ state: '결제 완료', count: '1', shown: 'true', grade: 'GOLD' });

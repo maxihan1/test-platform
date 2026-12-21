@@ -45,7 +45,7 @@ describe('케이스모양검사', () => {
     expect(케이스모양검사([케이스({ change: undefined })])).toBeNull();
   });
 
-  it('tcId 가 꼴에 안 맞거나 같은 tcId 두 줄이면 거절한다', () => {
+  it('tcId 가 형태에 안 맞거나 같은 tcId 두 줄이면 거절한다', () => {
     expect(케이스모양검사([케이스({ tcId: 'xwc-1' })])).toBeNull();
     expect(케이스모양검사([케이스(), 케이스()])).toBeNull();
   });

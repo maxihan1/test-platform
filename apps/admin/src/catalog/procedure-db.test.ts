@@ -17,7 +17,7 @@ const 프로시저 = 프로시저글(절차('글쓰기 화면을 연다', ` awai
   선언들: 선언('본문없음', 'XTS-FN-101') + 선언('글자수초과', 'XTS-FN-102') + 선언('게시확인', 'XTS-FN-103'),
 });
 const 옛꼴 = `import { defineCase, test, verify } from '@platform/kit';
-export const spec = defineCase({ tcId: 'XTS-001', name: '옛 꼴', platforms: ['android'], precondition: [], params: null, expected: null });
+export const spec = defineCase({ tcId: 'XTS-001', name: '옛 형태', platforms: ['android'], precondition: [], params: null, expected: null });
 test(spec, async () => {
   await test.step('연다', async () => { await verify('맞다', true, true); });
 });
@@ -60,7 +60,7 @@ describe.skipIf(연결 === undefined)('프로시저 파일 스캔과 저장', ()
     await 치우기();
   });
 
-  it('스위치가 꺼진 애플리케이션의 프로시저 파일은 올리지 않고 문제 줄로 알린다 — 옛 꼴 파일은 그대로 올린다', async () => {
+  it('스위치가 꺼진 애플리케이션의 프로시저 파일은 올리지 않고 문제 줄로 알린다 — 옛 형태 파일은 그대로 올린다', async () => {
     expect(await 훑기()).toContain(`${join('xts', 'XTS-TP-001.spec.ts')}은 프로시저 파일인데 XTS 애플리케이션은 「프로시저 작성」이 꺼져 있어 등록하지 않았다`);
     expect(await 줄들()).toMatchObject([{ tc_id: 'XTS-001', is_active: true, proc_id: null, proc_seq: null, proc_name: null, step_titles: ['연다'], verify_statements: ['맞다'] }]);
   });
@@ -75,7 +75,7 @@ describe.skipIf(연결 === undefined)('프로시저 파일 스캔과 저장', ()
     ]);
   });
 
-  it('케이스 상세와 목록 응답에 프로시저 번호 · 차례 · 이름 · 케이스 수가 실린다 — 옛 꼴 케이스는 넷 다 null 이다', async () => {
+  it('케이스 상세와 목록 응답에 프로시저 번호 · 차례 · 이름 · 케이스 수가 실린다 — 옛 형태 케이스는 넷 다 null 이다', async () => {
     expect(await findCase('XTS-FN-102')).toMatchObject({ procId: 'XTS-TP-001', procSeq: 2, procName: '글쓰기 — 입력 제한부터 게시까지', procCount: 3 });
     expect(await findCase('XTS-001')).toMatchObject({ procId: null, procSeq: null, procName: null, procCount: null });
     expect(await findCase('XTS-FN-101')).toMatchObject({ verifyStatements: ['본문이 비었다'] });
@@ -89,7 +89,7 @@ describe.skipIf(연결 === undefined)('프로시저 파일 스캔과 저장', ()
     ]);
   });
 
-  it('목록은 proc_seq 차례로 붙여 주고 · 찾기는 프로시저 번호 · 이름에도 맞는다 — 옛 꼴 케이스는 안 나온다', async () => {
+  it('목록은 proc_seq 차례로 붙여 주고 · 찾기는 프로시저 번호 · 이름에도 맞는다 — 옛 형태 케이스는 안 나온다', async () => {
     await q("UPDATE test_case SET proc_seq = CASE tc_id WHEN 'XTS-FN-101' THEN 3 WHEN 'XTS-FN-103' THEN 1 ELSE proc_seq END WHERE proc_id = 'XTS-TP-001'");
     try {
       const 찾기 = async (말: string) => (await listCases({ service: 'XTS', q: 말, activeOnly: true, page: 1, pageSize: 50 })).items.map((c) => c.tcId);
@@ -108,7 +108,7 @@ describe.skipIf(연결 === undefined)('프로시저 파일 스캔과 저장', ()
     await q("UPDATE test_case SET is_active = true WHERE tc_id = 'XTS-FN-103'");
   });
 
-  it('옛 꼴로 되돌린 케이스는 프로시저 세 칸을 비운다', async () => {
+  it('옛 형태로 되돌린 케이스는 프로시저 세 칸을 비운다', async () => {
     const 옛 = { tcId: 'XTS-FN-103', name: '게시확인', platforms: ['android' as const], precondition: [], paramSchema: {}, expectedSchema: {}, filePath: 'xts/XTS-FN-103.spec.ts' };
     await save([옛], false, 'XTS');
     expect(await findCase('XTS-FN-103')).toMatchObject({ procId: null, procSeq: null, procName: null, procCount: null });

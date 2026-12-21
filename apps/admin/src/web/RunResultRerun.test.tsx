@@ -35,7 +35,7 @@ const 끝난실패 = { ...끝난응답, counts: { ...끝난응답.counts, fail: 
 describe('실패 N건 다시 실행 (도메인/실행 §8.3)', () => {
   it('끝난 실행 화면 머리에 선다', async () => {
     vi.spyOn(api, 'run').mockResolvedValue(끝난실패);
-    vi.spyOn(api, 'insights').mockRejectedValue(new Error('견줄 앞 실행이 없다'));
+    vi.spyOn(api, 'insights').mockRejectedValue(new Error('비교할 앞 실행이 없다'));
     render(<RunResult runId={RUN_ID} 판정하기={() => 실행까지} />);
 
     expect(await screen.findByRole('button', { name: 'Fail 1건 다시 실행' })).toBeTruthy();

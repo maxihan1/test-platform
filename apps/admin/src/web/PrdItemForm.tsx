@@ -132,7 +132,7 @@ export function PrdItemForm({
         <textarea id={`${id}-t`} rows={2} value={x.text} {...칸속성('text')} onChange={(e) => setX({ ...x, text: e.target.value })} />
         {사유줄('text')}
       </div>
-      <p className="hint prd-form-hint">{t('규칙 하나만 적습니다. 숫자 · 조건 낱말(이상 · 미만 · 까지)은 원문 그대로 둡니다')}</p>
+      <p className="hint prd-form-hint">{t('규칙 하나만 적습니다. 숫자 · 조건 단어(이상 · 미만 · 까지)는 원문 그대로 둡니다')}</p>
       {새것 ? (
         <p className="hint prd-form-hint">{t('출처는 「직접 작성」으로 자동으로 달립니다. 저장한 뒤 요구사항 줄의 수정에서 더할 수 있습니다')}</p>
       ) : (

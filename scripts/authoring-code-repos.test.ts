@@ -38,7 +38,7 @@ describe('코드저장소받기 — 게임 코드 저장소를 자료 폴더에 
     expect(await 코드저장소받기([{ name: '게임', url: 'https://github.com/a/game' }], 자료, env, () => true)).toEqual([]);
   });
 
-  it('github 주소만 훅 없이 한 판 받고 .git 을 지운다 · 다른 주소와 못 받은 것은 까닭으로 남기고 계속 간다', async () => {
+  it('github 주소만 훅 없이 한 판 받고 .git 을 지운다 · 다른 주소와 못 받은 것은 이유로 남기고 계속 간다', async () => {
     const { env, 자료, 부른기록 } = 가짜깃('b/missing');
     const 받은것 = await 코드저장소받기(
       [

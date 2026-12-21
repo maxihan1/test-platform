@@ -98,7 +98,7 @@ describe.skipIf(연결 === undefined)('test_run 의 kind 거르기', () => {
     expect((await runSummary(접두사, {})).runs).toBe(1);
   });
 
-  it('견주기의 직전 실행은 시나리오 실행을 건너뛴다', async () => {
+  it('비교의 직전 실행은 시나리오 실행을 건너뛴다', async () => {
     await 실행치우기();
     const A = await 실행({ startedAt: '2026-09-29T01:00:00Z' });
     await 실행({ 시나리오: true, startedAt: '2026-09-29T02:00:00Z' });

@@ -91,7 +91,7 @@ describe('코드 기본값 변경 요청', () => {
     expect(screen.queryByRole('button', { name: '요청 보내기' })).toBeNull();
   });
 
-  it('칸 규칙에 어긋나면 그 칸 아래에 까닭을 적고 보내지 않는다', () => {
+  it('칸 규칙에 어긋나면 그 칸 아래에 이유를 적고 보내지 않는다', () => {
     const 보냄 = vi.spyOn(api, 'createAuthoringEdit').mockResolvedValue({ id: 1 });
     render(<코드기본값고치기 row={케이스()} service="XEW" />);
 

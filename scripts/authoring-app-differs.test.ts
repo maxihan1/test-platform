@@ -35,7 +35,7 @@ describe('다름케이스들', () => {
   const 빨간판 = (시작: number, 빨강: boolean): 돌린판 => ({ 기록: `gate3-app-${시작}.json`, 시작, 느림: false, 끝: false, 상태들: [빨강 ? 'unexpected' : 'expected'], 시간들: [1], 오류: null });
   const 판들 = new Map([['m/MTA-FN-050.spec.ts', [빨간판(1, true)]]]);
 
-  it('프로시저는 든 케이스 번호로, 옛 꼴 파일은 파일 이름으로 이번 대상에서 찾는다', () => {
+  it('프로시저는 든 케이스 번호로, 옛 형태 파일은 파일 이름으로 이번 대상에서 찾는다', () => {
     expect(다름케이스들(new Set(['MTA-FN-002', 'MTA-FN-050', 'MTA-FN-999']), 대상, 목록, 보류없음, 판들)).toEqual([
       { 파일: 'm/MTA-TP-001.spec.ts', tcId: 'MTA-FN-002', 오류: '기획서와 다름 표시' },
       { 파일: 'm/MTA-FN-050.spec.ts', tcId: null, 오류: '기획서와 다름 표시' },
@@ -50,7 +50,7 @@ describe('다름케이스들', () => {
   });
 });
 
-describe('다름케이스들 — 옛 꼴 파일', () => {
+describe('다름케이스들 — 옛 형태 파일', () => {
   const 대상 = { 'm/MTA-FN-050.spec.ts': 10 };
   const 판 = (시작: number, 빨강: boolean): 돌린판 => ({ 기록: `gate3-app-${시작}.json`, 시작, 느림: false, 끝: false, 상태들: [빨강 ? 'unexpected' : 'expected'], 시간들: [1], 오류: null });
   const 부르기 = (판들: Map<string, 돌린판[]>) => 다름케이스들(new Set(['MTA-FN-050']), 대상, () => null, () => new Set<string>(), 판들);

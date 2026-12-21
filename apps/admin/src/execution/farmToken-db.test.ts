@@ -71,7 +71,7 @@ describe.skipIf(연결 === undefined)('실행팜토큰 · 사람팜토큰 · 서
     vi.stubEnv('DEVICE_FARM_RUN_AS', runAs);
   };
 
-  it('사람이 누른 실행은 그 사람 auth_sub 의 대신 PAT, 정기 · 빌드 · 비활성 · 안 묶인 계정은 서버 몫(RUN_AS)이다', async () => {
+  it('사람이 누른 실행은 그 사람 auth_sub 의 대신 PAT, 정기 · 빌드 · 비활성 · 안 묶인 계정은 서버 계정(RUN_AS)이다', async () => {
     SSO켠다();
     expect(await 실행팜토큰(실행.MANUAL)).toBe('pat_id_xftr-sub-on');
     expect(await 실행팜토큰(실행.RERUN)).toBe('pat_id_xftr-sub-on');
@@ -85,7 +85,7 @@ describe.skipIf(연결 === undefined)('실행팜토큰 · 사람팜토큰 · 서
     expect(await 사람팜토큰('xftr-local')).toBe('pat_name_maxi');
   });
 
-  it('그 사람 것을 못 받으면 던진다 — Auth 가 끈 사람이 서버 이름으로 폰을 잡지 않게. 서버 몫을 못 받으면 undefined(DEVICE_FARM_TOKEN)', async () => {
+  it('그 사람 것을 못 받으면 던진다 — Auth 가 끈 사람이 서버 이름으로 폰을 잡지 않게. 서버 계정 토큰을 못 받으면 undefined(DEVICE_FARM_TOKEN)', async () => {
     SSO켠다();
     vi.mocked(대신PAT).mockRejectedValueOnce(new Error('HTTP 404'));
     await expect(실행팜토큰(실행.MANUAL)).rejects.toThrow('HTTP 404');
@@ -95,7 +95,7 @@ describe.skipIf(연결 === undefined)('실행팜토큰 · 사람팜토큰 · 서
     expect(await 실행팜토큰(실행.SCHEDULED)).toBeUndefined();
   });
 
-  it('DEVICE_FARM_RUN_AS 가 비면 서버 몫은 undefined 다 — Auth 를 부르지 않는다', async () => {
+  it('DEVICE_FARM_RUN_AS 가 비면 서버 계정 토큰은 undefined 다 — Auth 를 부르지 않는다', async () => {
     SSO켠다('');
     expect(await 서버팜토큰()).toBeUndefined();
     expect(await 실행팜토큰(실행.SCHEDULED)).toBeUndefined();

@@ -78,7 +78,7 @@ function 색표시() {
   return document.querySelector('[data-service-color]');
 }
 
-describe('애플리케이션 색을 걷었다 (SPEC §8, 2026-09-22)', () => {
+describe('애플리케이션 색을 제거했다 (SPEC §8, 2026-09-22)', () => {
   // 세 번 옮겨도 「이 네모가 뭘 뜻하는지」가 안 풀려서 뺐다.
   // 「네모가 없다」만 보면 서비스 구분이 통째로 사라진 상태도 통과한다 — 이름이 남았는지 같이 본다
   it('사이드바 어디에도 애플리케이션 색이 없다', () => {
@@ -97,7 +97,7 @@ describe('애플리케이션 색을 걷었다 (SPEC §8, 2026-09-22)', () => {
     expect(document.querySelector('[style*="--svc"]')).toBeNull();
   });
 
-  it('`DEMO-` 꼴의 접두사 표시는 없다. 줄 단추는 접두사 글자 하나만 보인다 (2026-10-13)', () => {
+  it('`DEMO-` 형태의 접두사 표시는 없다. 줄 단추는 접두사 글자 하나만 보인다 (2026-10-13)', () => {
     띄운다(결제);
     expect(document.querySelector('.side-svc-id')).toBeNull();
     expect(document.body.textContent).not.toContain('ZSH-');
@@ -105,7 +105,7 @@ describe('애플리케이션 색을 걷었다 (SPEC §8, 2026-09-22)', () => {
     expect(Array.from(document.querySelectorAll('.rail-code')).map((it) => it.textContent)).toEqual(['ZSH', 'ZSI']);
   });
 
-  it('구분은 이름이 한다. 색을 걷어도 줄 단추 이름과 위치 카드로 어느 애플리케이션인지 읽힌다', () => {
+  it('구분은 이름이 한다. 색을 제거해도 줄 단추 이름과 위치 카드로 어느 애플리케이션인지 읽힌다', () => {
     띄운다(결제);
     expect(screen.getByRole('button', { name: '결제 애플리케이션 · 웹' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('button', { name: '정산 애플리케이션 · 웹' }).getAttribute('aria-current')).toBeNull();

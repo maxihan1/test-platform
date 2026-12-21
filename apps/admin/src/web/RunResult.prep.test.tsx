@@ -15,7 +15,7 @@ afterEach(() => {
 });
 
 describe('준비 실패 실행', () => {
-  it('결과 칸은 항목 목록 대신 안내 한 줄과 준비 실패 까닭을 보이고 머리 상태는 「준비 실패」다', async () => {
+  it('결과 칸은 항목 목록 대신 안내 한 줄과 준비 실패 이유를 보이고 머리 상태는 「준비 실패」다', async () => {
     vi.spyOn(api, 'run').mockResolvedValue({ ...끝난응답, status: 'PREP_FAILED', prepNote: 'HTTP 500 · seed failed' });
     render(<RunResult runId={RUN_ID} 판정하기={() => 실행까지} />);
     expect(await screen.findByText('테스트 데이터 준비에 실패해 테스트를 실행하지 않았습니다')).toBeTruthy();

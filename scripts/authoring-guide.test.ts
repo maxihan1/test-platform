@@ -49,7 +49,7 @@ describe('가이드읽기', () => {
 });
 
 describe('가이드글', () => {
-  it('첫 줄이 버전 번호 · 구획 셋 · 빈 구획은 글 없음 · 첨부는 구획 아래 읽을 자리와 원래 이름, 못 읽은 것은 까닭', () => {
+  it('첫 줄이 버전 번호 · 구획 셋 · 빈 구획은 글 없음 · 첨부는 구획 아래 읽을 자리와 원래 이름, 못 읽은 것은 이유', () => {
     const 글 = 가이드글(판, [
       { 구획: 'policy', 이름: '결제.docx', 자리: '/자료/guide/7.txt' },
       { 구획: 'policy', 이름: '옛.doc', 자리: null, 까닭: '옛 워드' },
@@ -62,7 +62,7 @@ describe('가이드글', () => {
 });
 
 describe('가이드받기', () => {
-  it('판을 받아 guide/guide.md 에 두고 버전 번호를 돌려준다 · 「비밀번호: 값」 꼴을 가린다', async () => {
+  it('판을 받아 guide/guide.md 에 두고 버전 번호를 돌려준다 · 「비밀번호: 값」 형태를 가린다', async () => {
     const 건것 = 서버답(판);
     expect(await 가이드받기(서버, 'MKT', 7, 자료, 안바꿈, null)).toBe(3);
     expect(건것).toEqual(['http://admin:3000/api/authoring/requests/7/guide?service=MKT']);
@@ -99,7 +99,7 @@ describe('가이드받기', () => {
     expect(글('guide.md')).toContain(`- ${join(자료, 'guide', '12.txt')}  (원래 이름: 결제.docx)`);
   });
 
-  it('못 받은 첨부 · 못 바꾼 워드 · 서버의 옛 워드는 건너뛰고 guide.md 에 까닭을 적는다', async () => {
+  it('못 받은 첨부 · 못 바꾼 워드 · 서버의 옛 워드는 건너뛰고 guide.md 에 이유를 적는다', async () => {
     서버답(
       { ...판, files: [{ id: 1, name: 'a.pdf', section: 'rules' }, { id: 2, name: 'b.docx', section: 'rules' }, { id: 3, name: 'c.doc', section: 'rules' }] },
       { 1: 404, 2: 'PK' },

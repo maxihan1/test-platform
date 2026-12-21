@@ -180,7 +180,7 @@ describe('가운데부터 돌기 — PLATFORM_START_CASE', () => {
     expect(판정들()).toEqual([[a.tcId, 'FAIL', 'PLATFORM_APP 이 필요하다'], [b.tcId, 'NA', 'BLOCKED', a.tcId]]);
   });
 
-  it('번호가 프로시저에 없거나 보류 케이스면 돌기 전에 던진다 — 다 건너뛰어 초록이 되지 않게', async () => {
+  it('번호가 프로시저에 없거나 보류 케이스면 돌기 전에 던진다 — 다 건너뛰어 Pass 가 되지 않게', async () => {
     const [a, h] = [케이스(), 케이스({ held: '보류 — 값이 없다' })];
     const 본문 = vi.fn();
     흐름([a, h], 본문);

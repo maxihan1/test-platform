@@ -129,7 +129,7 @@ describe('웹뷰에서', () => {
     await 웹뷰에서(폰.driver, async () => expect(폰.지금()).toBe('WEBVIEW_chrome'));
   });
 
-  it('웹뷰 맥락이 늦게 뜨면 기다리고, 시간 안에 안 뜨면 까닭을 실어 던진다', async () => {
+  it('웹뷰 맥락이 늦게 뜨면 기다리고, 시간 안에 안 뜨면 이유를 실어 던진다', async () => {
     let 번 = 0;
     const 늦게 = 가짜폰(() => (++번 > 3 ? ['NATIVE_APP', WEB] : ['NATIVE_APP']));
     expect(await 웹뷰에서(늦게.driver, async () => 'ok')).toBe('ok');

@@ -136,7 +136,7 @@ describe('Agent 더미 클라이언트', { timeout: 30_000 }, () => {
     expect(r.done).toEqual({ status: 'OK' });
   });
 
-  it('깨진 줄 · 꼴이 틀린 줄은 버리고 던지지 않는다', async () => {
+  it('깨진 줄 · 형태가 틀린 줄은 버리고 던지지 않는다', async () => {
     const r = await runOnce({}, { mode: 'noise' });
     expect(r.sum('bad').requests).toBe(0);
     expect(r.sum('login').requests).toBe(2);
@@ -167,7 +167,7 @@ describe('Agent 더미 클라이언트', { timeout: 30_000 }, () => {
     expect(r.done).toEqual({ status: 'ERROR', reason: '에이전트가 꺼졌습니다' });
   });
 
-  it('몫이 0 이면 받지도 띄우지도 않고 실행 시간 동안 빈 1초 숫자만 보낸다', async () => {
+  it('할당이 0 이면 받지도 띄우지도 않고 실행 시간 동안 빈 1초 숫자만 보낸다', async () => {
     const r = await runOnce({ dummyClient: { id: 5, command: 'exit 9', users: 0 }, env: { BASE_URL: 'http://game.test:7000', QAHUB_STAGES: '[{"durationSec":2,"target":0}]' } });
     expect(r.calls.some((c) => c.path.includes('/dummy-clients/'))).toBe(false);
     expect(r.metrics.length).toBeGreaterThanOrEqual(2);

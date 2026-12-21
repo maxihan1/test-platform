@@ -69,7 +69,7 @@ async function 러너점검(runId: number, id: number): Promise<점검파일 | n
   // 비전이 꺼졌거나 모르는 세션이라 러너가 한 번 묻고 그만둔 것 — 기다려도 안 생긴다 (§7 「러너 · kit」)
   if (값?.status === 'none') return '없음';
   const 점검 = 점검읽기(값);
-  if (점검 === null) throw new Error('러너가 받아 둔 점검 파일의 꼴이 틀립니다');
+  if (점검 === null) throw new Error('러너가 받아 둔 점검 파일의 형태가 틀립니다');
   return 점검;
 }
 

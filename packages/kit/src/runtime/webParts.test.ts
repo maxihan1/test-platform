@@ -106,7 +106,7 @@ describe('로그인이어쓰기', () => {
     expect(둘.한일).toEqual(['쿠키 넣기', '열기 https://qa.example', '저장 넣기']);
   });
 
-  it('남긴 상태가 끊겼으면 넣은 것만 걷고 파일을 지운 뒤 다시 로그인한다 — 도우미가 넣어 둔 쿠키는 그대로다', async () => {
+  it('남긴 상태가 끊겼으면 넣은 것만 제거하고 파일을 지운 뒤 다시 로그인한다 — 도우미가 넣어 둔 쿠키는 그대로다', async () => {
     const 첫 = 가짜창();
     await 로그인이어쓰기(첫.page, 'qa_user1', 'pw', 설정(첫), env);
     const 둘 = 가짜창([{ name: 'cookie_ok', value: '1', domain: 'qa.example' }]);
@@ -122,7 +122,7 @@ describe('로그인이어쓰기', () => {
     expect(로그인).toHaveBeenCalledTimes(1);
   });
 
-  it('남긴 상태를 넣다 던져도 넣은 쿠키 · 저장 값을 걷고 화면으로 로그인한다', async () => {
+  it('남긴 상태를 넣다 던져도 넣은 쿠키 · 저장 값을 제거하고 화면으로 로그인한다', async () => {
     const 첫 = 가짜창();
     await 로그인이어쓰기(첫.page, 'qa_user1', 'pw', 설정(첫, { 저장: [{ name: 'token', value: 'abc' }], 저장키: ['token'] }), env);
     const 둘 = 가짜창();

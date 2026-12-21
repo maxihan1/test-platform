@@ -78,7 +78,7 @@ describe('작성 에이전트 컨테이너(author)', () => {
     expect(author).toMatch(/init:\s*true/);
   });
 
-  it('메모리는 동시 2건 몫(한 건이 claude + Chromium 3회 4g)에 Scout 두 자리 몫(1g 씩)을 더한다', () => {
+  it('메모리는 동시 2건 분량(한 건이 claude + Chromium 3회 4g)에 Scout 두 자리 분량(1g 씩)을 더한다', () => {
     expect(author).toMatch(/mem_limit:\s*10g/);
   });
 });
@@ -126,7 +126,7 @@ describe('fun QA 전용 작성 에이전트 컨테이너(author-funqa)', () => {
     expect(펀QA).toMatch(/AUTHORING_CHILD_UID:\s*"20100"/);
   });
 
-  it('한 번에 한 건이고 메모리는 한 건 몫이다', () => {
+  it('한 번에 한 건이고 메모리는 한 건 분량이다', () => {
     expect(펀QA).toMatch(/AUTHORING_MAX_PARALLEL:\s*"1"/);
     expect(펀QA).toMatch(/mem_limit:\s*4g/);
   });

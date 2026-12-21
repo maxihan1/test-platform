@@ -59,10 +59,10 @@ describe('줄프롬프트 — 원장 절 (도메인/작성 §3.6 「★ 원장�
     expect(글).toMatch(/관문 0/);
   });
 
-  it('빠져도 올리기를 거절하지 않고 셈에 남는다고 알린다 — 그래도 관문 0 을 초록으로 (2026-09-30 게이트 1)', () => {
+  it('빠져도 올리기를 거절하지 않고 셈에 남는다고 알린다 — 그래도 관문 0 을 Pass 로 (2026-09-30 게이트 1)', () => {
     const 글 = 줄프롬프트(것, 'MKT', [], { 폴더: 'mkt', 서버들: [] }, undefined, undefined, { 사본: '/w/ledger.json', 요약: '요구 3' });
     expect(글).not.toContain('올리기 거절');
-    expect(글).toMatch(/거절하지 않고.*「빠짐」.*관문 0 을 초록으로/);
+    expect(글).toMatch(/거절하지 않고.*「빠짐」.*관문 0 을 Pass 로/);
     expect(글).not.toContain('ledger-missing');
   });
 
@@ -72,7 +72,7 @@ describe('줄프롬프트 — 원장 절 (도메인/작성 §3.6 「★ 원장�
     expect(줄프롬프트(것, 'MKT', [], undefined, undefined, undefined, { 사본: '/w/ledger.json', 요약: '요구 3', 옛줄: 0 })).not.toContain('옛 표다');
   });
 
-  it('원장이 없으면 까닭을 싣고 관문 0 을 건너뛰라고 한다', () => {
+  it('원장이 없으면 이유를 싣고 관문 0 을 건너뛰라고 한다', () => {
     const 글 = 줄프롬프트(것, 'MKT', [], undefined, undefined, undefined, { 없음: '글자본이 있는 자료가 없다 — 화면.pdf(PDF)' });
     expect(글).toContain('원장 없음 — 글자본이 있는 자료가 없다 — 화면.pdf(PDF)');
     expect(글).toMatch(/관문 0 은 건너뛴다/);
@@ -123,7 +123,7 @@ describe('줄프롬프트 — 진행 메모 (도메인/작성 §7 「이어하�
     expect(글).toContain('SKILL.md');
   });
 
-  it('이어받은 실행이면 거절 까닭 다음에 메모를 읽고, 관문 0 · 1 · 2 · 4 는 다시 돌고 3회 실행은 기록으로 이어 간다고 싣는다 (2026-10-19)', () => {
+  it('이어받은 실행이면 거절 이유 다음에 메모를 읽고, 관문 0 · 1 · 2 · 4 는 다시 돌고 3회 실행은 기록으로 이어 간다고 싣는다 (2026-10-19)', () => {
     const 글 = 줄프롬프트(것, 'MKT', [], undefined, undefined, { 번호: 7, 이유: 'LIMIT', 까닭: null }, undefined, undefined, 메모);
     const 절 = 글.slice(글.indexOf('--- 이어하기 ---'));
     expect(절).toContain(메모);
@@ -144,11 +144,11 @@ describe('줄프롬프트 — 진행 메모 (도메인/작성 §7 「이어하�
     expect(절).toContain('`이어받음:`');
   });
 
-  it('앞서 업로드가 거절된 요청의 이유를 멈춘 까닭 바로 다음에 싣고, 메모 줄도 그것부터 수정하라고 한다', () => {
+  it('앞서 업로드가 거절된 요청의 이유를 멈춘 이유 바로 다음에 싣고, 메모 줄도 그것부터 수정하라고 한다', () => {
     const 앞거절 = ['- 작성 요청 16249 에서 업로드가 거절됐다. 이 이유부터 수정한다: 설계 줄을 잃었다'];
     const 글 = 줄프롬프트(것, 'MKT', [], undefined, undefined, { 번호: 16250, 이유: 'USER', 까닭: null, 앞거절 }, undefined, undefined, 메모);
     const 절 = 글.slice(글.indexOf('--- 이어하기 ---'));
-    const 멈춘줄 = 절.split('\n').findIndex((x) => x.includes('멈춘 까닭: 사용자가 멈춤'));
+    const 멈춘줄 = 절.split('\n').findIndex((x) => x.includes('멈춘 이유: 사용자가 멈춤'));
     expect(절.split('\n')[멈춘줄 + 1]).toBe(앞거절[0]);
     expect(절).toMatch(/앞서 업로드가 거절된 이유가 있으면 그것부터/);
   });
@@ -256,7 +256,7 @@ describe('줄프롬프트 — 탐색 플레이 (도메인/게임 §3.10 「탐�
 
   it('체크포인트를 지난 세션은 탐색을 다시 하지 않고 케이스 목록부터 — 결과 줄을 결과 요약에 그대로 넣으라고 싣는다', () => {
     const 글 = 부르기({ 끝: '탐색 플레이: 목표 2개 — 경로 확보 2 · 진행 불가 0' }, { 번호: 1, 이유: 'EXPLORED', 까닭: null });
-    expect(글).toContain('멈춘 까닭: 탐색 플레이를 마침');
+    expect(글).toContain('멈춘 이유: 탐색 플레이를 마침');
     const 절 = 글.split('--- 탐색 플레이 ---')[1] ?? '';
     expect(절).toContain('창 훑기 · 탐색 플레이를 다시 하지 말고 「요구별 케이스 목록 쓰기」부터');
     expect(절).toContain('fields.fn');

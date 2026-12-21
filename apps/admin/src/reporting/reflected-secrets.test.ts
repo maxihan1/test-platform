@@ -9,7 +9,7 @@ import { compareWithPrevious } from './insights.js';
 
 const 연결 = process.env.DATABASE_URL;
 
-describe.skipIf(연결 === undefined)('증적 · 견주기 · 대시보드 — 되비친 비밀값', () => {
+describe.skipIf(연결 === undefined)('증적 · 비교 · 대시보드 — 되비친 비밀값', () => {
   let pool: Pool;
   let 실행 = 0;
   const 서비스 = "(SELECT id FROM service WHERE prefix = 'XDK')";
@@ -84,7 +84,7 @@ describe.skipIf(연결 === undefined)('증적 · 견주기 · 대시보드 — �
     expect(결과.실패덩어리들.map((d) => d.대표문장)).toEqual(['******** 로 로그인하지 못했다']);
   });
 
-  it('대시보드 회귀 실패 사유도 견주기와 같이 ******** 다', async () => {
+  it('대시보드 회귀 실패 사유도 비교와 같이 ******** 다', async () => {
     const id = await pool.query<{ id: string }>(`SELECT id FROM service WHERE prefix = 'XDK'`);
     const 결과 = await 대시보드('UTC', [Number(id.rows[0]!.id)], []);
     expect(결과.newFailures.map((n) => n.reason)).toEqual(['******** 로 로그인하지 못했다']);

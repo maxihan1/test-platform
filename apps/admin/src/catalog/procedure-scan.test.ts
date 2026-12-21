@@ -23,7 +23,7 @@ const 본문 =
   구간('글자수초과', '본문에 501자를 넣는다') +
   구간('게시확인', '타임라인을 연다');
 const 옛꼴 = (tcId: string, platforms: string): string => `import { defineCase, test, verify } from '@platform/kit';
-export const spec = defineCase({ tcId: '${tcId}', name: '옛 꼴', platforms: ${platforms}, precondition: [], params: null, expected: null });
+export const spec = defineCase({ tcId: '${tcId}', name: '옛 형태', platforms: ${platforms}, precondition: [], params: null, expected: null });
 test(spec, async () => {
   await test.step('연다', async () => { await verify('맞다', true, true); });
 });
@@ -73,7 +73,7 @@ describe('프로시저 파일 스캔', () => {
     expect(사전['XQ-FN-103']).toEqual(['일반 회원으로 로그인해 있다']);
   });
 
-  it('옛 꼴 파일은 전과 같이 한 건이고 프로시저 칸이 없다', () => {
+  it('옛 형태 파일은 전과 같이 한 건이고 프로시저 칸이 없다', () => {
     const 옛 = 결과.specs.find((s) => s.tcId === 'XQ-001')!;
     expect(옛).toMatchObject({ filePath: join('xq', 'XQ-001.spec.ts'), precondition: [] });
     expect([옛.procId, 옛.procSeq, 옛.procName]).toEqual([undefined, undefined, undefined]);
@@ -89,12 +89,12 @@ describe('프로시저 파일 스캔', () => {
     expect(실패[join('xq', 'XQ-TP-004.spec.ts')]).toContain('게임 미션 XQ-GS-401 는 프로시저에 넣지 않는다');
   });
 
-  it('맡은 파일만 볼 때도 프로시저 파일의 케이스를 전부 견준다 — 첫 케이스만 읽지 않는다', async () => {
+  it('맡은 파일만 볼 때도 프로시저 파일의 케이스를 전부 비교한다 — 첫 케이스만 읽지 않는다', async () => {
     const 내것 = { ...결과.specs.find((s) => s.tcId === 'XQ-001')!, tcId: 'XQ-FN-103', filePath: join('xq', '새.spec.ts') };
     expect(await duplicatesWith([내것], 뿌리)).toEqual([{ tcId: 'XQ-FN-103', files: [join('xq', 'XQ-TP-001.spec.ts'), join('xq', '새.spec.ts')] }]);
   });
 
-  it('옛 꼴 파일은 전처럼 첫 번호 하나만 견준다 — 선언 밖에 적힌 tcId 글자를 케이스로 세지 않는다', async () => {
+  it('옛 형태 파일은 전처럼 첫 번호 하나만 비교한다 — 선언 밖에 적힌 tcId 글자를 케이스로 세지 않는다', async () => {
     const 내것 = { ...결과.specs.find((s) => s.tcId === 'XQ-001')!, tcId: 'XQ-FN-999', filePath: join('xq', '새.spec.ts') };
     expect(await duplicatesWith([내것], 뿌리)).toEqual([]);
   });

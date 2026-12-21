@@ -93,7 +93,7 @@ describe('Status 카드 — PRD 요구사항 집계 한 줄', () => {
     expect(셈줄().textContent).not.toContain('입력 필요');
   });
 
-  it('갈래 수가 있으면 첫 줄은 그대로 두고 둘째 줄에 기능 · UI 테스트가 덮은 수를 따로 적는다', () => {
+  it('종류 수가 있으면 첫 줄은 그대로 두고 둘째 줄에 기능 · UI 테스트가 덮은 수를 따로 적는다', () => {
     render(<AuthoringStatusCard 요청={줄({ coverage: { ...예시셈, casedFn: 40, casedUi: 12 } })} 지금={지금} />);
     const 글 = 셈줄().textContent ?? '';
     expect(글).toContain('요구사항 172건 중 케이스로 만듦 48건 (28%) · 입력이 필요한 케이스로만 만든 것 3건 · 제외 124 (다음 작성 100) · 누락 0');
@@ -108,7 +108,7 @@ describe('Status 카드 — PRD 요구사항 집계 한 줄', () => {
     expect(글).not.toContain('UI 테스트');
   });
 
-  it('갈래 수가 하나라도 없으면 둘째 줄을 안 적는다', () => {
+  it('종류 수가 하나라도 없으면 둘째 줄을 안 적는다', () => {
     render(<AuthoringStatusCard 요청={줄({ coverage: { ...예시셈, casedFn: 40 } })} 지금={지금} />);
     expect(셈줄().textContent).not.toContain('커버한 것');
     cleanup();
@@ -183,7 +183,7 @@ describe('Status 카드 — PRD 요구사항 집계 한 줄', () => {
     expect(셈줄().textContent).toContain('제외 16');
   });
 
-  it('원장을 못 만들었으면 집계 없음과 까닭을 적는다', () => {
+  it('원장을 못 만들었으면 집계 없음과 이유를 적는다', () => {
     render(<AuthoringStatusCard 요청={줄({ coverage: { none: 'PDF 라 글자를 못 뽑았다' } })} 지금={지금} />);
     expect(셈줄().textContent).toBe('PRD 요구사항집계 없음 — PDF 라 글자를 못 뽑았다');
   });

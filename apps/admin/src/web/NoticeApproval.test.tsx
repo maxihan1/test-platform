@@ -47,7 +47,7 @@ describe('알림 서랍의 승인 전 QA 리포트', () => {
     expect(서랍.getByText('결제 애플리케이션')).toBeTruthy();
   });
 
-  it('실행 거르개에서는 안 보이고 전체 · 안 읽음에서는 보인다', async () => {
+  it('실행 필터에서는 안 보이고 전체 · 안 읽음에서는 보인다', async () => {
     const 서랍 = await 연다({ running: [], recent: [끝난실행(1)], approvals: [승인전(7)] }, '안 읽은 알림 2건');
     fireEvent.click(서랍.getByRole('button', { name: '실행' }));
     expect(서랍.queryByText('빌드 124 QA 리포트 · 승인 전')).toBeNull();

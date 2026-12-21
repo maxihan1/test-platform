@@ -128,10 +128,10 @@ describe('지시문', () => {
     expect(글).not.toMatch(/QA Hub 의/);
   });
 
-  it('MCP 에 넣을 프로젝트 번호 · 최근 줄 꼴 · 지난 기록 이름 꼴 · 사건마다 넣는 곳을 알려 준다', () => {
+  it('MCP 에 넣을 프로젝트 번호 · 최근 줄 형태 · 지난 기록 이름 형태 · 사건마다 넣는 곳을 알려 준다', () => {
     expect(글).toContain('note_read 의 projectId 는 3');
     expect(글).toContain('`- YYYY-MM-DD · 사건 · 접두사 — 한 줄`');
-    expect(글).toContain('이름은 이 꼴 그대로다(예: 지난 기록 2026-10)');
+    expect(글).toContain('이름은 이 형태 그대로다(예: 지난 기록 2026-10)');
     expect(글).toContain('■ 사건마다 넣는 곳');
   });
 
@@ -157,7 +157,7 @@ describe('출력 읽기', () => {
     expect(출력읽기(JSON.stringify({ docs: [] }))).toEqual({ docs: [] });
   });
 
-  it('JSON 이 아니거나 꼴이 틀리면 까닭을 낸다', () => {
+  it('JSON 이 아니거나 형태가 틀리면 이유를 낸다', () => {
     expect(출력읽기('abc')).toHaveProperty('까닭');
     expect(출력읽기('{}')).toHaveProperty('까닭');
     expect(출력읽기(JSON.stringify({ docs: [{ name: 'a' }] }))).toHaveProperty('까닭');

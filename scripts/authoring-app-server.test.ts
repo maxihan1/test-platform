@@ -21,7 +21,7 @@ function 트리만들기(): { 트리: string } {
 }
 
 describe('폰에서볼자리 — 맥의 서버는 팜이 이은 폰의 127.0.0.1 로 본다', () => {
-  it('localhost · host.docker.internal 은 127.0.0.1 같은 포트, 다른 주소는 그대로, 포트가 없으면 꼴의 기본, 주소가 아니면 null', () => {
+  it('localhost · host.docker.internal 은 127.0.0.1 같은 포트, 다른 주소는 그대로, 포트가 없으면 형태의 기본, 주소가 아니면 null', () => {
     expect(폰에서볼자리('http://localhost:3002')).toEqual({ 호스트: '127.0.0.1', 포트: 3002 });
     expect(폰에서볼자리('http://host.docker.internal:3002/api')).toEqual({ 호스트: '127.0.0.1', 포트: 3002 });
     expect(폰에서볼자리('https://qa.shop.test')).toEqual({ 호스트: 'qa.shop.test', 포트: 443 });

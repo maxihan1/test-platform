@@ -12,7 +12,7 @@ const 앱파일들: 화면파일[] = [
 const 화면 = (덧: object) => ({ before: 'element/click', at: '2026-11-07T00:00:05.000Z', status: 'done' as const, issues: [], ...덧 });
 
 describe('점검읽기', () => {
-  it('꼴이 틀린 화면 줄은 버리고 폴더 밖을 가리키는 파일 이름은 안 싣는다', () => {
+  it('형태가 틀린 화면 줄은 버리고 폴더 밖을 가리키는 파일 이름은 안 싣는다', () => {
     const 읽음 = 점검읽기({
       status: 'done',
       screens: [
@@ -30,7 +30,7 @@ describe('점검읽기', () => {
     expect(점검읽기({ status: 'weird', screens: [] })).toBeNull();
   });
 
-  it('상한에 걸린 파일만 capped 가 있고, 꼴이 틀리면 없는 것으로 본다', () => {
+  it('상한에 걸린 파일만 capped 가 있고, 형태가 틀리면 없는 것으로 본다', () => {
     const 파일 = (capped?: unknown) => 점검읽기({ version: 1, status: 'done', ...(capped !== undefined && { capped }), screens: [] });
     expect(파일({ max: 400, at: '2026-11-25T01:10:45.000Z' })).toEqual({ status: 'done', capped: { max: 400, at: '2026-11-25T01:10:45.000Z' }, screens: [] });
     expect(파일()).toEqual({ status: 'done', screens: [] });

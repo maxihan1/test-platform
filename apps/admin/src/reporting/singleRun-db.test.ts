@@ -101,7 +101,7 @@ describe.skipIf(연결 === undefined)('한 건 실행이 붙은 실행의 지금
     await shared.end();
   });
 
-  it('다음 실행은 한 건을 앞 실행으로 고르지 않고 붙은 실행의 지금 결과와 견준다 — 다시 통과했으면 새로 깨진 것이다', async () => {
+  it('다음 실행은 한 건을 앞 실행으로 고르지 않고 붙은 실행의 지금 결과와 비교한다 — 다시 통과했으면 새로 깨진 것이다', async () => {
     const 첫 = await 묶음();
     await 한건('XJB-001', 'desktop', 'PASS');
     const 둘 = await 묶음();
@@ -157,7 +157,7 @@ describe.skipIf(연결 === undefined)('한 건 실행이 붙은 실행의 지금
     expect(await 판정없는실패들(서비스)).toEqual([]);
   });
 
-  it('한 건 실행 번호로 견주기 · 실패 카드 · 증적 만들기를 부르면 404 SINGLE_RUN 이다', async () => {
+  it('한 건 실행 번호로 비교 · 실패 카드 · 증적 만들기를 부르면 404 SINGLE_RUN 이다', async () => {
     await 묶음();
     const 번호 = await 한건('XJB-001', 'desktop', 'PASS');
     for (const [method, url] of [

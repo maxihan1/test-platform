@@ -222,7 +222,7 @@ describe('실행 — 잘못 부르면 돌리지 않는다', () => {
     expect(await 실행(['보조', 'shop', 'tests/mkt/A.spec.ts', '--mobile-only'], '/없는곳', { AUTHORING_GATE3_DIR: '/tmp' })).toBe(2);
   });
 
-  it('대상 서버 주소(PLATFORM_BASE_URL)가 없으면 브라우저를 띄우기 전에 2 — 회차마다 Invalid URL 로 빨개지지 않게', async () => {
+  it('대상 서버 주소(PLATFORM_BASE_URL)가 없으면 브라우저를 띄우기 전에 2 — 회차마다 Invalid URL 로 Fail 하지 않게', async () => {
     const 트리 = mkdtempSync(join(tmpdir(), 'run3-'));
     mkdirSync(join(트리, 'tests', 'mkt'), { recursive: true });
     writeFileSync(join(트리, 'tests', 'mkt', 'A.spec.ts'), '');

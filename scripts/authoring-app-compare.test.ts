@@ -34,9 +34,9 @@ afterEach(() => {
 });
 
 describe('표 읽기', () => {
-  it('없거나 갈래가 틀리면 까닭 글, 맞으면 빈 칸을 채워 읽는다', () => {
+  it('없거나 갈래가 틀리면 이유 글, 맞으면 빈 칸을 채워 읽는다', () => {
     expect(맞대기표읽기(null)).toMatch(/app-compare\.json 이 없거나/);
-    expect(맞대기표읽기(JSON.stringify({ 항목: [{ 요구: 'MTA-REQ-001', 갈래: '비슷함' }] }))).toMatch(/항목 1 의 꼴이 틀렸다/);
+    expect(맞대기표읽기(JSON.stringify({ 항목: [{ 요구: 'MTA-REQ-001', 갈래: '비슷함' }] }))).toMatch(/항목 1 의 형태가 틀렸다/);
     expect(맞대기표읽기(JSON.stringify({ 항목: [{ 요구: 'MTA-REQ-001', 갈래: '같음', 배운줄: ['rule:글'] }] }))).toEqual({ 항목: [{ 요구: 'MTA-REQ-001', 갈래: '같음', 배운줄: ['rule:글'], 해본것: [] }], 앱에만: [] });
   });
 });

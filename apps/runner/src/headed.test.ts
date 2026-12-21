@@ -75,7 +75,7 @@ describe('PLATFORM_SLOW_MO', () => {
     expect((await 시나리오설정읽기()).metadata?.partTimeoutMs).toBe(150_000);
   });
 
-  it('앱 · 게임 단계 한도는 늘리지 않는다 — Appium 은 안 늦추고, 늘리면 러너의 부품 몫 벽(5분)을 넘는다', async () => {
+  it('앱 · 게임 단계 한도는 늘리지 않는다 — Appium 은 안 늦추고, 늘리면 러너의 부품 제한 시간(5분)을 넘는다', async () => {
     vi.stubEnv('PLATFORM_SLOW_MO', '1000');
     expect((await 시나리오설정읽기()).metadata?.appPartTimeoutMs).toBe(120_000);
   });

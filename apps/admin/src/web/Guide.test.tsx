@@ -152,7 +152,7 @@ describe('애플리케이션 가이드 — 시안 GuideA', () => {
     expect((screen.getByRole('textbox', { name: '작업 규칙' }) as HTMLTextAreaElement).value).toBe('아직 쓰는 중');
   });
 
-  it('다른 사람이 먼저 바꿨으면 까닭을 말하고 판을 다시 읽되 고치던 글은 남긴다', async () => {
+  it('다른 사람이 먼저 바꿨으면 이유를 말하고 판을 다시 읽되 고치던 글은 남긴다', async () => {
     저장.mockRejectedValueOnce(new ApiError(409, 'GUIDE_STALE', ''));
     render(<Guide service="MKT" 할수={쓰는사람} />);
     await screen.findByText(/버전 3/);

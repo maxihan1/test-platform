@@ -55,7 +55,7 @@ describe('팜기록기 · 토큰', () => {
     return 머리들;
   }
 
-  it('서버 몫 대신 PAT 가 없으면 DEVICE_FARM_TOKEN 으로 잡기 · 새 줄 · 늘리기 · 녹화 목록 · 놓기를 부른다', async () => {
+  it('서버 계정 대신 PAT 가 없으면 DEVICE_FARM_TOKEN 으로 잡기 · 새 줄 · 늘리기 · 녹화 목록 · 놓기를 부른다', async () => {
     vi.stubEnv('DEVICE_FARM_URL', 'http://farm.test/wd/hub');
     vi.stubEnv('DEVICE_FARM_TOKEN', 'pat_abc');
     expect(await 한바퀴()).toEqual(Array(5).fill('Bearer pat_abc'));
@@ -77,7 +77,7 @@ describe('팜기록기 · 토큰', () => {
     expect(new Set(번호표들).size).toBe(1);
   });
 
-  it('서버 몫 대신 PAT 는 부를 때마다 다시 고른다 — 긴 측정에서 새 토큰을 싣고, 못 받으면 앞 토큰을 쓴다', async () => {
+  it('서버 계정 대신 PAT 는 부를 때마다 다시 고른다 — 긴 측정에서 새 토큰을 싣고, 못 받으면 앞 토큰을 쓴다', async () => {
     vi.stubEnv('DEVICE_FARM_URL', 'http://farm.test/wd/hub');
     vi.stubEnv('DEVICE_FARM_TOKEN', 'pat_abc');
     vi.mocked(서버팜토큰).mockResolvedValueOnce('pat_dlg1').mockResolvedValueOnce('pat_dlg1').mockResolvedValueOnce(undefined).mockResolvedValue('pat_dlg2');
@@ -85,7 +85,7 @@ describe('팜기록기 · 토큰', () => {
     expect(서버팜토큰).toHaveBeenCalledTimes(5);
   });
 
-  it('케이스 요청에 실을 팜 토큰은 폰을 잡은 토큰이다 — 서버 몫을 못 받으면 앞 토큰, 처음부터 없으면 DEVICE_FARM_TOKEN', async () => {
+  it('케이스 요청에 실을 팜 토큰은 폰을 잡은 토큰이다 — 서버 계정 토큰을 못 받으면 앞 토큰, 처음부터 없으면 DEVICE_FARM_TOKEN', async () => {
     vi.stubEnv('DEVICE_FARM_URL', 'http://farm.test/wd/hub');
     vi.stubEnv('DEVICE_FARM_TOKEN', 'pat_abc');
     const 가짜 = vi.fn(async () => Response.json({ value: { held: { until: 2, now: 1 } } })) as unknown as typeof fetch;

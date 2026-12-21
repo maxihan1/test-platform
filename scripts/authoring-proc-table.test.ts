@@ -71,13 +71,13 @@ test(spec, async () => { await verify('옛', true, true); });
     expect(절검사(`${버튼}\n\n${절([['XQ-TP-001', 'XQ-FN-101 → XQ-FN-102 → XQ-FN-103']])}`, [파일(정상)], true).filter((l) => l.includes('버튼 반응'))).toEqual([]);
   });
 
-  it('① 절에 없거나 두 줄에 든 케이스 · 새로 쓴 옛 꼴 케이스를 짚는다 — 기준에 있던 옛 꼴 · 게임 미션 · 모르는 기준은 뺀다', () => {
+  it('① 절에 없거나 두 줄에 든 케이스 · 새로 쓴 옛 형태 케이스를 짚는다 — 기준에 있던 옛 형태 · 게임 미션 · 모르는 기준은 뺀다', () => {
     const 틀림 = 절검사(
       `${요구}\n\n${절([['XQ-TP-001', 'XQ-FN-101 → XQ-FN-102'], ['XQ-TP-002', 'XQ-FN-102']])}`,
       [파일(정상), 파일(옛꼴('XQ-FN-201'), false, 'a.spec.ts'), 파일(옛꼴('XQ-FN-202'), true, 'b.spec.ts'), 파일(옛꼴('XQ-GS-001'), false, 'c.spec.ts'), 파일(옛꼴('XQ-FN-203'), null, 'd.spec.ts')],
       true,
     );
-    expect(틀림).toContain('XQ-FN-201 — 새로 쓴 케이스를 옛 꼴 파일(a.spec.ts)로 썼다. 프로시저 파일에 넣고 절에 적는다');
+    expect(틀림).toContain('XQ-FN-201 — 새로 쓴 케이스를 옛 형태 파일(a.spec.ts)로 썼다. 프로시저 파일에 넣고 절에 적는다');
     expect(틀림).toContain('XQ-FN-102 — 프로시저 절의 2줄에 든다. 케이스 하나는 절의 한 줄에만 적는다');
     expect(틀림).toContain('XQ-FN-103 — 프로시저 절의 어느 줄에도 없다. 케이스 하나는 절의 한 줄에만 적는다');
     expect(틀림.join('\n')).not.toMatch(/XQ-FN-202|XQ-GS-001|XQ-FN-203/);

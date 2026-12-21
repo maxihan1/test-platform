@@ -129,7 +129,7 @@ async function PC실행(runId: number, 단위들: 실행단위[]): Promise<void>
 export async function dispatch(runId: number, items: PendingItem[]): Promise<void> {
   // 항목을 기다리게 하지 않는다 — 항목은 케이스가 만들어진 판을 DB 에서 읽는다. 끝내기 전에만 기다린다 (도메인/API §3.8 "실행 시작 때 비교")
   const 견주기 = 실행문서견주기(runId).catch((err: unknown) => {
-    console.error(`[execution] 실행 ${runId}의 API 문서를 견주지 못했다: ${err instanceof Error ? err.message : String(err)}`);
+    console.error(`[execution] 실행 ${runId}의 API 문서를 비교하지 못했다: ${err instanceof Error ? err.message : String(err)}`);
   });
   // 같은 케이스 항목(반복 회차 · PC · 모바일)은 하나씩 돈다. 나란히 돌면 같은 데이터를 두고 부딪힌다 —
   // run 20903 에서 재고 1개 상품 · 서버 초기화 케이스가 짝 회차와 같은 시각에 깨졌다 (SPEC 실행 §3.2 · PRD-F9-36).

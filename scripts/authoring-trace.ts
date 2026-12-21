@@ -47,7 +47,7 @@ async function 실행(인자: string[]): Promise<number> {
   const 비밀 = 계정비밀번호();
   const zip들 = zip찾기(인자);
   if (zip들.length === 0) {
-    console.log(`trace 없음 — ${인자.join(' ') || '(경로 없음)'} 에 zip 이 없다. 빨간 케이스를 --trace on 으로 다시 돌렸는지 본다`);
+    console.log(`trace 없음 — ${인자.join(' ') || '(경로 없음)'} 에 zip 이 없다. Fail 한 케이스를 --trace on 으로 다시 돌렸는지 본다`);
     return 2;
   }
   let 못읽음 = 0;

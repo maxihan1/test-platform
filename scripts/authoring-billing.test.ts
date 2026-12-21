@@ -52,7 +52,7 @@ describe('크레딧키검사 — Console API 키만 받는다', () => {
     expect(크레딧키검사('')).toBeNull();
   });
 
-  it('Console API 키는 접두사 꼴이 달라도 통과한다 — 2026-10 크레딧 조직에서 만든 키는 sk-ant-usr… 였고 /v1/models 가 200 이었다', () => {
+  it('Console API 키는 접두사 형태가 달라도 통과한다 — 2026-10 크레딧 조직에서 만든 키는 sk-ant-usr… 였고 /v1/models 가 200 이었다', () => {
     expect(크레딧키검사('sk-ant-api03-abc')).toBeNull();
     expect(크레딧키검사('sk-ant-usr01-abc')).toBeNull();
   });
@@ -150,14 +150,14 @@ describe('크레딧먼저 — 크레딧으로 먼저, 처음부터 없으면 구
     expect(r.돌린것).toBe(뒤);
   });
 
-  it('일하다 크레딧이 아닌 까닭으로 끊겼으면 이어 띄우지 않는다', async () => {
+  it('일하다 크레딧이 아닌 이유로 끊겼으면 이어 띄우지 않는다', async () => {
     const f = 띄우기([실행(결과줄('API Error: 500 overloaded', 500))]);
     const r = await 크레딧먼저('sk-ant-api03-k', f.띄운다, () => {}, f.이어띄운다);
     expect(f.받은키).toEqual(['sk-ant-api03-k']);
     expect(r.크레딧으로).toBe(true);
   });
 
-  it('시작하자마자(출력 0) 다른 까닭으로 실패해도 구독으로 한 번 더 — 폐기된 키 · 새 조직 속도 제한으로 작성이 막히지 않고, 구독은 돈이 안 나간다', async () => {
+  it('시작하자마자(출력 0) 다른 이유로 실패해도 구독으로 한 번 더 — 폐기된 키 · 새 조직 속도 제한으로 작성이 막히지 않고, 구독은 돈이 안 나간다', async () => {
     let 알림 = '';
     const f = 띄우기([실행(결과줄('API Error: 429 rate_limit_error', 0)), 실행(결과줄('끝', 10), 0)]);
     const r = await 크레딧먼저('sk-ant-api03-k', f.띄운다, (까닭) => { 알림 = 까닭; }, f.이어띄운다);
@@ -172,7 +172,7 @@ describe('크레딧먼저 — 크레딧으로 먼저, 처음부터 없으면 구
     expect(f.받은키).toEqual(['sk-ant-api03-k']);
   });
 
-  it('시작하자마자 크레딧이 없다는 까닭을 알림에 싣는다', async () => {
+  it('시작하자마자 크레딧이 없다는 이유를 알림에 싣는다', async () => {
     let 알림 = '';
     const f = 띄우기([실행(결과줄('Credit balance is too low', 0)), 실행(결과줄('끝', 10), 0)]);
     await 크레딧먼저('sk-ant-api03-k', f.띄운다, (까닭) => { 알림 = 까닭; }, f.이어띄운다);

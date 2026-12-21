@@ -26,7 +26,7 @@ describe('주소틀', () => {
     expect(주소틀('https://API.demo.com/api/v1/statuses/42?x=1')).toBe('api.demo.com/api/v1/statuses/:n');
   });
 
-  it('http 가 아니면 프로토콜 한 낱말이다', () => {
+  it('http 가 아니면 프로토콜 한 단어다', () => {
     expect(주소틀('data:image/png;base64,AAAA')).toBe('data:');
     expect(주소틀('wss://a.com/socket')).toBe('wss:');
   });
@@ -98,7 +98,7 @@ describe('앱크래시지문', () => {
 });
 
 describe('앱ANR지문', () => {
-  it('액티비티 짧은 이름이 제목이고 까닭의 숫자는 틀로 접는다', () => {
+  it('액티비티 짧은 이름이 제목이고 이유의 숫자는 틀로 접는다', () => {
     const a = 앱ANR지문('org.joinmastodon.android', 'org.joinmastodon.android/.MainActivity', 'Input dispatching timed out (waited 5001ms)');
     expect(a.title).toBe('ANR · MainActivity');
     expect(앱ANR지문('org.joinmastodon.android', 'org.joinmastodon.android/.MainActivity', 'Input dispatching timed out (waited 5300ms)').fingerprint).toBe(a.fingerprint);

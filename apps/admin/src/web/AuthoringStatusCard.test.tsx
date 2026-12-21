@@ -133,7 +133,7 @@ describe('작성 Status 카드', () => {
     expect(screen.getByText(/시스템 · 제한 시간 초과/)).toBeTruthy();
   });
 
-  it('실패면 까닭을 카드 안에 보인다 — 옮길 수 없는 글은 그대로', () => {
+  it('실패면 이유를 카드 안에 보인다 — 옮길 수 없는 글은 그대로', () => {
     render(<AuthoringStatusCard 요청={줄({ status: 'FAILED', stage: '자료를 받는 중', error: '자료를 못 받았다', finishedAt: '2026-09-28T13:21:00Z', progress: null })} 지금={지금} />);
     expect(screen.getByText('실패')).toBeTruthy();
     expect(screen.getByText('자료를 못 받았다')).toBeTruthy();

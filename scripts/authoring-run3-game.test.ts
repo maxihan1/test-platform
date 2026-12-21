@@ -82,7 +82,7 @@ describe('폰판정들 — PC 게임은 선언한 윈도우 값이 다 돌아야
 });
 
 describe('잡은폰 — AI 가 잡은 폰 번호(게임 .control-cli/held · 앱 .appium-cli/held)', () => {
-  it('폰 번호 꼴이면 읽고, 없거나 꼴이 아니거나 링크면 null', () => {
+  it('폰 번호 형태면 읽고, 없거나 형태가 아니거나 링크면 null', () => {
     const { 트리 } = 트리만들기();
     expect(잡은폰(트리)).toBeNull();
     mkdirSync(join(트리, '.control-cli'));
@@ -112,7 +112,7 @@ describe('잡은폰 — AI 가 잡은 폰 번호(게임 .control-cli/held · 앱
 });
 
 describe('폰끝검사 · 끝검사줄들 — 게임 · 앱 케이스는 웹 경고 대신 폰 돌려 보기 줄', () => {
-  it('이번 작성이 닿은 폰 케이스 가운데 안 돈 것을 갈래 이름으로 알리고, 끝검사줄들은 폰 케이스를 안 본다', () => {
+  it('이번 작성이 닿은 폰 케이스 가운데 안 돈 것을 종류 이름으로 알리고, 끝검사줄들은 폰 케이스를 안 본다', () => {
     const { 트리, 결과폴더 } = 트리만들기();
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts'])).toEqual(['**⚠️ 폰에서 돌려 보지 않은 게임 케이스 1개 / 이번에 닿은 1개** — 정식 실행에서 처음 돈다 · g/G-FN-001.spec.ts']);
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts'], '앱')).toEqual(['**⚠️ 폰에서 돌려 보지 않은 앱 케이스 1개 / 이번에 닿은 1개** — 정식 실행에서 처음 돈다 · g/G-FN-001.spec.ts']);
@@ -128,23 +128,23 @@ describe('폰끝검사 · 끝검사줄들 — 게임 · 앱 케이스는 웹 경
     expect(줄들[0]).toBe(
       `**⚠️ 폰에서 돌려 보지 않은 게임 케이스 11개 / 이번에 닿은 12개** — 정식 실행에서 처음 돈다 · ${바뀐.slice(1, 11).map((f) => f.slice(6)).join(' · ')} · 외 1개`,
     );
-    expect(줄들[1]).toBe('⚠️ 폰에서 빨간 게임 케이스 1개 — g/G-FN-101.spec.ts');
+    expect(줄들[1]).toBe('⚠️ 폰에서 Fail 한 게임 케이스 1개 — g/G-FN-101.spec.ts');
   });
 
-  it('고친 뒤 빨갛게 돈 케이스를 알리고, 초록이면 줄이 없다', () => {
+  it('고친 뒤 Fail 한 케이스를 알리고, Pass 면 줄이 없다', () => {
     const { 트리, 결과폴더 } = 트리만들기();
     writeFileSync(join(결과폴더, 'gate3-game-1.json'), 결과({ 'g/G-FN-001.spec.ts': 'unexpected' }, '2999-01-01T00:00:00.000Z'));
-    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts'])).toEqual(['⚠️ 폰에서 빨간 게임 케이스 1개 — g/G-FN-001.spec.ts']);
+    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts'])).toEqual(['⚠️ 폰에서 Fail 한 게임 케이스 1개 — g/G-FN-001.spec.ts']);
     writeFileSync(join(결과폴더, 'gate3-game-2.json'), 결과({ 'g/G-FN-001.spec.ts': 'expected' }, '2999-01-02T00:00:00.000Z'));
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts'])).toEqual([]);
   });
 
-  it('앱 갈래는 gate3-app 기록만 본다 — 게임 기록이 초록이어도 앱은 안 돈 것이다', () => {
+  it('앱 종류는 gate3-app 기록만 본다 — 게임 기록이 초록이어도 앱은 안 돈 것이다', () => {
     const { 트리, 결과폴더 } = 트리만들기();
     writeFileSync(join(결과폴더, 'gate3-game-1.json'), 결과({ 'g/G-FN-001.spec.ts': 'expected' }, '2999-01-01T00:00:00.000Z'));
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts'], '앱')).toEqual(['**⚠️ 폰에서 돌려 보지 않은 앱 케이스 1개 / 이번에 닿은 1개** — 정식 실행에서 처음 돈다 · g/G-FN-001.spec.ts']);
     writeFileSync(join(결과폴더, 'gate3-app-1.json'), 결과({ 'g/G-FN-001.spec.ts': 'unexpected' }, '2999-01-01T00:00:00.000Z'));
-    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts'], '앱')).toEqual(['⚠️ 폰에서 빨간 앱 케이스 1개 — g/G-FN-001.spec.ts']);
+    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts'], '앱')).toEqual(['⚠️ 폰에서 Fail 한 앱 케이스 1개 — g/G-FN-001.spec.ts']);
   });
 
   it('도우미만 바뀌었으면 그 도우미를 쓰는 기존 케이스는 표본 1개만 보고, 뺀 수를 따로 알린다', () => {
@@ -172,24 +172,24 @@ describe('폰끝검사 · 끝검사줄들 — 게임 · 앱 케이스는 웹 경
     for (const 이름 of ['G-FN-001.spec.ts', 'G-FN-003.spec.ts', 'G-FN-004.spec.ts', 'helpers/login.ts']) utimesSync(자리(이름), 쓴때, 쓴때);
     const 바뀐 = ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-003.spec.ts', 'tests/g/G-FN-004.spec.ts', 'tests/g/helpers/login.ts'];
     writeFileSync(join(결과폴더, 'gate3-game-1.json'), 결과({ 'g/G-FN-001.spec.ts': 'expected', 'g/G-FN-003.spec.ts': 'unexpected', 'g/G-FN-004.spec.ts': 'expected' }, '2030-01-02T00:00:00.000Z'));
-    expect(폰끝검사(결과폴더, 트리, 'g', 바뀐)).toEqual(['⚠️ 폰에서 빨간 게임 케이스 1개 — g/G-FN-003.spec.ts']);
+    expect(폰끝검사(결과폴더, 트리, 'g', 바뀐)).toEqual(['⚠️ 폰에서 Fail 한 게임 케이스 1개 — g/G-FN-003.spec.ts']);
     // 도우미를 고친다 — Pass 였던 001 · 004 는 그대로, Fail 했던 003 만 다시 돌 것이 된다
     writeFileSync(자리('helpers/login.ts'), 'export const 로그인 = 2;');
     utimesSync(자리('helpers/login.ts'), 고친때, 고친때);
     expect(폰끝검사(결과폴더, 트리, 'g', 바뀐)).toEqual([
       '**⚠️ 폰에서 돌려 보지 않은 게임 케이스 1개 / 이번에 닿은 3개** — 정식 실행에서 처음 돈다 · g/G-FN-003.spec.ts',
-      '⚠️ 도우미 · 화면 파일을 고친 뒤 폰에서 다시 안 돈 초록 게임 케이스 2개 — 한 번 초록이면 다시 돌리지 않는다. 정식 실행에서 다시 돈다',
+      '⚠️ 도우미 · 화면 파일을 고친 뒤 폰에서 다시 안 돈 Pass 게임 케이스 2개 — 한 번 Pass 면 다시 돌리지 않는다. 정식 실행에서 다시 돈다',
     ]);
     // 케이스 파일 자체를 고치면 Pass 였어도 다시 돈다
     writeFileSync(자리('G-FN-004.spec.ts'), `${도우미케이스('G-FN-004')}\n`);
     utimesSync(자리('G-FN-004.spec.ts'), 고친때, 고친때);
     expect(폰끝검사(결과폴더, 트리, 'g', 바뀐)).toEqual([
       '**⚠️ 폰에서 돌려 보지 않은 게임 케이스 2개 / 이번에 닿은 3개** — 정식 실행에서 처음 돈다 · g/G-FN-003.spec.ts · g/G-FN-004.spec.ts',
-      '⚠️ 도우미 · 화면 파일을 고친 뒤 폰에서 다시 안 돈 초록 게임 케이스 1개 — 한 번 초록이면 다시 돌리지 않는다. 정식 실행에서 다시 돈다',
+      '⚠️ 도우미 · 화면 파일을 고친 뒤 폰에서 다시 안 돈 Pass 게임 케이스 1개 — 한 번 Pass 면 다시 돌리지 않는다. 정식 실행에서 다시 돈다',
     ]);
   });
 
-  it('앱 갈래는 도우미를 고치면 그 도우미를 쓰는 초록 케이스도 다음 회차에 다시 본다 (2026-12-06 사용자)', () => {
+  it('앱 종류는 도우미를 고치면 그 도우미를 쓰는 초록 케이스도 다음 회차에 다시 본다 (2026-12-06 사용자)', () => {
     const { 트리, 결과폴더 } = 트리만들기();
     const 자리 = (이름: string) => join(트리, 'tests', 'g', 이름);
     mkdirSync(자리('helpers'));
@@ -201,7 +201,7 @@ describe('폰끝검사 · 끝검사줄들 — 게임 · 앱 케이스는 웹 경
     for (const 이름 of ['G-FN-001.spec.ts', 'G-FN-003.spec.ts', 'helpers/login.ts']) utimesSync(자리(이름), 쓴때, 쓴때);
     const 바뀐 = ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-003.spec.ts', 'tests/g/helpers/login.ts'];
     writeFileSync(join(결과폴더, 'gate3-app-1.json'), 결과({ 'g/G-FN-001.spec.ts': 'expected', 'g/G-FN-003.spec.ts': 'unexpected' }, '2030-01-02T00:00:00.000Z'));
-    expect(폰끝검사(결과폴더, 트리, 'g', 바뀐, '앱')).toEqual(['⚠️ 폰에서 빨간 앱 케이스 1개 — g/G-FN-003.spec.ts']);
+    expect(폰끝검사(결과폴더, 트리, 'g', 바뀐, '앱')).toEqual(['⚠️ 폰에서 Fail 한 앱 케이스 1개 — g/G-FN-003.spec.ts']);
     writeFileSync(자리('helpers/login.ts'), 'export const 로그인 = 2;');
     utimesSync(자리('helpers/login.ts'), 고친때, 고친때);
     expect(폰끝검사(결과폴더, 트리, 'g', 바뀐, '앱')).toEqual(['**⚠️ 폰에서 돌려 보지 않은 앱 케이스 2개 / 이번에 닿은 2개** — 정식 실행에서 처음 돈다 · g/G-FN-001.spec.ts · g/G-FN-003.spec.ts']);
@@ -238,7 +238,7 @@ describe('폰끝검사 · 끝검사줄들 — 게임 · 앱 케이스는 웹 경
     for (const 이름 of ['G-FN-001.spec.ts', 'G-FN-003.spec.ts', 'helpers/login.ts']) utimesSync(자리(이름), 쓴때, 쓴때);
     const 바뀐 = ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-003.spec.ts', 'tests/g/helpers/login.ts'];
     writeFileSync(join(결과폴더, 'gate3-app-1.json'), 결과({ 'g/G-FN-001.spec.ts': 'expected', 'g/G-FN-003.spec.ts': 'unexpected' }, '2030-01-02T00:00:00.000Z'));
-    expect(폰끝검사(결과폴더, 트리, 'g', 바뀐, '앱')).toEqual(['⚠️ 폰에서 빨간 앱 케이스 1개 — g/G-FN-003.spec.ts']);
+    expect(폰끝검사(결과폴더, 트리, 'g', 바뀐, '앱')).toEqual(['⚠️ 폰에서 Fail 한 앱 케이스 1개 — g/G-FN-003.spec.ts']);
     writeFileSync(자리('helpers/login.ts'), `${로그인도우미('로그아웃')}export const 기다림 = 3_000;\n`);
     utimesSync(자리('helpers/login.ts'), 고친때, 고친때);
     expect(폰끝검사(결과폴더, 트리, 'g', 바뀐, '앱')).toEqual(['**⚠️ 폰에서 돌려 보지 않은 앱 케이스 1개 / 이번에 닿은 2개** — 정식 실행에서 처음 돈다 · g/G-FN-003.spec.ts']);
@@ -265,7 +265,7 @@ describe('폰끝검사 · 끝검사줄들 — 게임 · 앱 케이스는 웹 경
     writeFileSync(자리, 케이스글(''));
     utimesSync(자리, new Date('2030-01-01T00:00:00.000Z'), new Date('2030-01-01T00:00:00.000Z'));
     writeFileSync(join(결과폴더, 'gate3-app-1.json'), 결과({ 'g/G-FN-003.spec.ts': 'unexpected' }, '2030-01-02T00:00:00.000Z'));
-    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-003.spec.ts'], '앱')).toEqual(['⚠️ 폰에서 빨간 앱 케이스 1개 — g/G-FN-003.spec.ts']);
+    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-003.spec.ts'], '앱')).toEqual(['⚠️ 폰에서 Fail 한 앱 케이스 1개 — g/G-FN-003.spec.ts']);
     writeFileSync(자리, 케이스글("  held: '보류 — 3번 수정해도 Fail(골드가 0 이다)',\n"));
     utimesSync(자리, new Date('2030-01-03T00:00:00.000Z'), new Date('2030-01-03T00:00:00.000Z'));
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-003.spec.ts'], '앱')).toEqual([]);
@@ -306,7 +306,7 @@ describe('폰끝검사 · 끝검사줄들 — 게임 · 앱 케이스는 웹 경
     writeFileSync(자리, 게임케이스.replace('Start', 'Play'));
     utimesSync(자리, 날('03'), 날('03'));
     writeFileSync(join(결과폴더, 'gate3-game-2.json'), 결과({ 'g/G-FN-001.spec.ts': 'unexpected' }, '2030-01-04T00:00:00.000Z'));
-    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts'])).toEqual(['⚠️ 폰에서 빨간 게임 케이스 1개 — g/G-FN-001.spec.ts']);
+    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts'])).toEqual(['⚠️ 폰에서 Fail 한 게임 케이스 1개 — g/G-FN-001.spec.ts']);
     writeFileSync(자리, 게임케이스);
     utimesSync(자리, 날('05'), 날('05'));
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts'])).toEqual([]);
@@ -332,7 +332,7 @@ describe('폰끝검사 · 끝검사줄들 — 게임 · 앱 케이스는 웹 경
     utimesSync(자리('helpers/login.ts'), 쓴때, 쓴때);
     writeFileSync(join(결과폴더, 'gate3-game-2~PHONEB~1.json'), 결과({ 'g/G-FN-001.spec.ts': 'unexpected' }, '2030-01-02T01:00:00.000Z'));
     const 바뀐 = ['tests/g/G-FN-001.spec.ts', 'tests/g/helpers/login.ts'];
-    expect(폰끝검사(결과폴더, 트리, 'g', 바뀐)).toEqual(['⚠️ 폰마다 결과가 다른 게임 케이스 1개 — g/G-FN-001.spec.ts(PHONEB 에서만 빨강)']);
+    expect(폰끝검사(결과폴더, 트리, 'g', 바뀐)).toEqual(['⚠️ 폰마다 결과가 다른 게임 케이스 1개 — g/G-FN-001.spec.ts(PHONEB 에서만 Fail)']);
     writeFileSync(자리('helpers/login.ts'), 'export const 로그인 = 2;');
     utimesSync(자리('helpers/login.ts'), 고친때, 고친때);
     expect(폰끝검사(결과폴더, 트리, 'g', 바뀐)).toEqual(['**⚠️ 폰에서 돌려 보지 않은 게임 케이스 1개 / 이번에 닿은 1개** — 정식 실행에서 처음 돈다 · g/G-FN-001.spec.ts']);
@@ -351,7 +351,7 @@ describe('폰실행 — 폰에서 돌릴 수 없으면 Playwright 를 띄우기 
     return 파일;
   };
 
-  it('게임 작성이 아니면 게임 갈래 · 게임 작성이면 앱 갈래가 2 — 서로의 갈래를 가리킨다', async () => {
+  it('게임 작성이 아니면 게임 종류 · 게임 작성이면 앱 종류가 2 — 서로의 종류를 가리킨다', async () => {
     const { 트리, 결과폴더 } = 트리만들기();
     const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await 폰실행('게임', 'g', 트리, { AUTHORING_GATE3_DIR: 결과폴더, AUTHORING_BASE_LIST: 기준목록(트리) })).toBe(2);
@@ -360,7 +360,7 @@ describe('폰실행 — 폰에서 돌릴 수 없으면 Playwright 를 띄우기 
     expect(오류.mock.calls.at(-1)?.[0]).toMatch(/`게임 g` 로 돌린다/);
   });
 
-  it('디바이스 팜이 안 붙었거나 잡은 폰이 없으면 까닭을 찍고 2', async () => {
+  it('디바이스 팜이 안 붙었거나 잡은 폰이 없으면 이유를 찍고 2', async () => {
     const { 트리, 결과폴더 } = 트리만들기();
     const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
     const env = { AUTHORING_GATE3_DIR: 결과폴더, AUTHORING_BASE_LIST: 기준목록(트리), AUTHORING_GAME_DIR: 트리 };
@@ -467,8 +467,8 @@ if (파일들.includes('g/G-FN-001.spec.ts')) writeFileSync(폴더 + '/G-FN-001-
 
     expect(await 폰실행('앱', 'g', 트리, env, 팜 as unknown as typeof fetch)).toBe(1);
     expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n').at(-1)).toBe('R3CR10TCVCD qa_par2 g/G-FN-003.spec.ts');
-    expect(말.mock.calls.map((c) => String(c[0])).join('\n')).toMatch(/폰 차이 1건[\s\S]*G-FN-003\.spec\.ts \(Galaxy A32 RF9R408GKRR 에서만 빨강\): 로그인 승인 화면을 못 찾았다/);
-    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-003.spec.ts'], '앱')).toEqual(['⚠️ 폰마다 결과가 다른 앱 케이스 1개 — g/G-FN-003.spec.ts(RF9R408GKRR 에서만 빨강)']);
+    expect(말.mock.calls.map((c) => String(c[0])).join('\n')).toMatch(/폰 차이 1건[\s\S]*G-FN-003\.spec\.ts \(Galaxy A32 RF9R408GKRR 에서만 Fail\): 로그인 승인 화면을 못 찾았다/);
+    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-003.spec.ts'], '앱')).toEqual(['⚠️ 폰마다 결과가 다른 앱 케이스 1개 — g/G-FN-003.spec.ts(RF9R408GKRR 에서만 Fail)']);
   });
 
   it('두 디바이스에서 서로 다른 파일 셋이 연결이 끊겨 Fail 하면 다른 디바이스로 다시 볼 차례여도 혼자 · 다른 디바이스로 다시 실행하지 않고 1 을 반환한다', async () => {
@@ -585,7 +585,7 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     expect(말.mock.calls.map((c) => String(c[0])).join('\n')).toMatch(/도중에 끊긴 폰 R3CR10TCVCD — 그 폰 기록은 버렸다/);
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-003.spec.ts'], '앱')).toEqual([
       '**⚠️ 폰에서 돌려 보지 않은 앱 케이스 1개 / 이번에 닿은 2개** — 정식 실행에서 처음 돈다 · g/G-FN-003.spec.ts',
-      '⚠️ 폰에서 빨간 앱 케이스 1개 — g/G-FN-001.spec.ts',
+      '⚠️ 폰에서 Fail 한 앱 케이스 1개 — g/G-FN-001.spec.ts',
       '⚠️ 디바이스 한 대로만 실행한 부름이 있다 · 실행할 파일이 모두 한 묶음',
     ]);
   });
@@ -724,8 +724,8 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
       'windows-ps5 ps5 BossRoom pc-pc1 g/G-FN-003.spec.ts',
       'windows-xbox xbox BossRoom pc-pc1 g/G-FN-003.spec.ts',
     ]);
-    expect(말.mock.calls.map((c) => String(c[0])).join('\n')).toMatch(/G-FN-003\.spec\.ts \(PS5 패드 pc-pc1:ps5 에서만 빨강\): Cross 그림이 안 떴다/);
-    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-003.spec.ts'])).toEqual(['⚠️ 폰마다 결과가 다른 게임 케이스 1개 — g/G-FN-003.spec.ts(pc-pc1:ps5 에서만 빨강)']);
+    expect(말.mock.calls.map((c) => String(c[0])).join('\n')).toMatch(/G-FN-003\.spec\.ts \(PS5 패드 pc-pc1:ps5 에서만 Fail\): Cross 그림이 안 떴다/);
+    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-003.spec.ts'])).toEqual(['⚠️ 폰마다 결과가 다른 게임 케이스 1개 — g/G-FN-003.spec.ts(pc-pc1:ps5 에서만 Fail)']);
   });
 
   it('묶음 도중에 PC 잡기 30분이 끝나 팜이 409 로 거절한 묶음은 빨강으로 안 세고 버리며, 다시 잡으라고 2 로 끝난다', async () => {
@@ -753,7 +753,7 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
 
     상태 = 'OCCUPIED';
     expect(await 폰실행('게임', 'g', 트리, env, 팜 as unknown as typeof fetch)).toBe(1);
-    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts'])[0]).toMatch(/빨간 게임 케이스 1개/);
+    expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts'])[0]).toMatch(/Fail 한 게임 케이스 1개/);
   });
 
   it('앞 기록이 케이스마다 10분 걸린 PC 케이스 둘도 이번 부름에 다 돌고, 파일마다 띄운 Playwright 전체 상한은 7분 30초가 아니라 케이스 수 × PC 케이스 한도이며, 도는 동안 잡은 PC 를 늘린다', async () => {
@@ -834,7 +834,7 @@ describe('기록남기며비우기 — 이어하기가 폰 돌려 보기 기록�
 });
 
 describe('앱케이스말 — 마지막 돌려 보기가 앱 케이스를 뺄 때', () => {
-  it('게임 작성이면 게임 갈래, 팜이 붙은 앱 작성이면 앱 갈래 명령을 가리키고, 아니면 폰이 없다고 한다', () => {
+  it('게임 작성이면 게임 종류, 팜이 붙은 앱 작성이면 앱 종류 명령을 가리키고, 아니면 폰이 없다고 한다', () => {
     expect(앱케이스말(['g/A.spec.ts'], 'g', { AUTHORING_GAME_DIR: '/자료' })).toMatch(/authoring:run -- 게임 g/);
     expect(앱케이스말(['g/A.spec.ts'], 'g', { PLATFORM_APPIUM_URL: 'http://farm.test/wd/hub', PLATFORM_APP: '/apk/a.apk' })).toMatch(/authoring:run -- 앱 g/);
     expect(앱케이스말(['g/A.spec.ts'], 'g', {})).toBe('[돌려 보기] 앱 케이스 1건은 폰이 없어 안 돌린다 — g/A.spec.ts');

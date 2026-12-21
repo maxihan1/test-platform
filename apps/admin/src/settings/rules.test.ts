@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { 제외되나, 제외경로정리 } from './rules.js';
 
 describe('제외경로정리 — 적은 줄을 저장할 목록으로', () => {
-  it('앞뒤 공백 · 빈 줄 · 끝의 / 를 걷고 같은 것은 하나로', () => {
+  it('앞뒤 공백 · 빈 줄 · 끝의 / 를 제거하고 같은 것은 하나로', () => {
     expect(제외경로정리([' /daejeon/ ', '', '/gyeongnam', '/daejeon'])).toEqual({ 값: ['/daejeon', '/gyeongnam'] });
   });
 

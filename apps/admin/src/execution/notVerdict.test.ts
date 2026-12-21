@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { Blocked줄, 멈춰닫힌항목아님, 못읽은줄, 판정난줄, 판정아닌까닭을가른다 } from './notVerdict.js';
 
 describe('판정이 아닌 결과', () => {
-  it('통과 · 실패는 판정이라 까닭이 없다', () => {
+  it('통과 · 실패는 판정이라 이유가 없다', () => {
     expect(판정아닌까닭을가른다('PASS', undefined)).toBeNull();
     expect(판정아닌까닭을가른다('FAIL', 'TIMEOUT')).toBeNull();
   });

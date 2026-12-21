@@ -158,7 +158,7 @@ describe.skipIf(연결 === undefined)('작성 목록 summary', () => {
     expect(요약.result).toMatchObject({ tookSec: 6000, runs: 3, held: 1, pass: 1, fail: 1, specDiffers: 1, heldFail: 0, heldOut: 1, reqsPassed: 2, reqsMissing: 1 });
   });
 
-  it('반영 요청 — 시작하기 직전 기준 버전과 견준 바뀐 요구 수 · 멈춘 단계 · 화면이 맞음 번호는 따로', async () => {
+  it('반영 요청 — 시작하기 직전 기준 버전과 비교한 바뀐 요구 수 · 멈춘 단계 · 화면이 맞음 번호는 따로', async () => {
     await 판(1, [항목(1, '회원가입', '8자 이상'), 항목(2, '홈', '배너'), 항목(3, '공통', '머리')]);
     await 판(2, [항목(1, '회원가입', '10자 이상'), 항목(2, '홈', '배너 둘'), 항목(3, '공통', '머리'), 항목(4, '결제', '새 요구')]);
     const 첫작성 = await 행({ status: 'DONE', prdVersion: 1, finishedAt: '2026-10-26T00:00:00Z' });

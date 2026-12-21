@@ -9,7 +9,7 @@ describe('케이스끝들', () => {
     testFix: { files: [{ path: 'tests/xqi/a.spec.ts', tcIds: ['XQI-1', 'XQI-2', 'XQI-3', 'XQI-4'], outcome: 'DROPPED', why: 'BUDGET' }], cases },
   });
 
-  it('뺀 파일 케이스의 까닭 뒤에 해 본 것을 붙인다. 해 본 것이 없거나 까닭 글과 같으면 까닭 글만 남기고, 300자에서 자른다', () => {
+  it('뺀 파일 케이스의 이유 뒤에 해 본 것을 붙인다. 해 본 것이 없거나 이유 글과 같으면 이유 글만 남기고, 300자에서 자른다', () => {
     const 끝 = 케이스끝들(
       결과([
         { tcId: 'XQI-1', outcome: 'NOT_FOUND', note: '확인 대기 시간을 10초로 늘려 봤어요' },

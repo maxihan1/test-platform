@@ -132,7 +132,7 @@ describe.skipIf(연결 === undefined)('게임 실패 자동 수정', () => {
   });
 
 
-  it('PR 이 열리면 케이스 끝대로 줄을 나눈다 — 고침은 병합 기다림, 흔들림은 FLAKY, 못 찾음은 까닭과 함께 그만둠', async () => {
+  it('PR 이 열리면 케이스 끝대로 줄을 나눈다 — 고침은 병합 기다림, 흔들림은 FLAKY, 못 찾음은 이유와 함께 그만둠', async () => {
     const { 번호 } = await 세운다([케이스들[0]!, 케이스들[1]!, 케이스들[2]!]);
     const 주소 = 'https://github.com/o/r/pull/401';
     const 결과 = {
@@ -166,7 +166,7 @@ describe.skipIf(연결 === undefined)('게임 실패 자동 수정', () => {
     expect(await 게임자동수정실행뒤(await 실행([{ tcId: 'XQX-FN-005', error: 찾지못함 }]))).not.toBeNull();
   });
 
-  it('병합 전에 새 PR 로 또 끝나면 줄을 새 PR 로 바꾸고 앞 PR 의 사람 확인 까닭 · 걸림을 비운다 — 새 PR 을 다시 판정한다', async () => {
+  it('병합 전에 새 PR 로 또 끝나면 줄을 새 PR 로 바꾸고 앞 PR 의 사람 확인 이유 · 걸림을 비운다 — 새 PR 을 다시 판정한다', async () => {
     const { 번호 } = await 세운다([케이스들[0]!]);
     const 앞 = { testFix: { summary: '고쳤어요', reruns: 1, autoMerge: false, held: ['EXPECTED_CHANGED'] } };
     await PR(번호, 'https://github.com/o/r/pull/407', 앞);
@@ -228,7 +228,7 @@ describe.skipIf(연결 === undefined)('게임 실패 자동 수정', () => {
     expect((await 요청(칸없음.번호)).discarded_at).not.toBeNull();
   });
 
-  it('반영 판정이 사람 확인을 부르면 까닭을 줄에 적고(같은 글은 한 번), 자동 반영이 실패하면 그 글도 더한다 — 반영을 세우지 않는다', async () => {
+  it('반영 판정이 사람 확인을 부르면 이유를 줄에 적고(같은 글은 한 번), 자동 반영이 실패하면 그 글도 더한다 — 반영을 세우지 않는다', async () => {
     const { 번호 } = await 세운다([케이스들[0]!]);
     const 주소 = 'https://github.com/o/r/pull/403';
     const 결과 = { testFix: { summary: '고쳤어요', reruns: 1, autoMerge: false, held: ['EXPECTED_CHANGED', 'MUTATION_MISSED'] } };

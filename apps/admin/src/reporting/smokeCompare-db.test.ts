@@ -63,21 +63,21 @@ describe.skipIf(연결 === undefined)('빌드 회귀의 직전 실행 — 스모
     await pool.end();
   });
 
-  it('회귀는 같은 빌드의 스모크를 건너뛰고 앞 전체 실행과 견줘 스모크에 없던 케이스까지 새로 깨진 것으로 낸다', async () => {
+  it('회귀는 같은 빌드의 스모크를 건너뛰고 앞 전체 실행과 비교해 스모크에 없던 케이스까지 새로 깨진 것으로 낸다', async () => {
     const 비교 = await compareWithPrevious(회귀);
     expect(비교.previous?.runId).toBe(전체);
     expect(새로깨진것(비교, '새로깨짐')).toEqual(['XRG-002', 'XRG-003']);
     expect(비교.빠진건수).toBe(0);
   });
 
-  it('스모크는 바로 앞 회귀와 견준다 — 회귀에서 이미 깨진 케이스를 또 신규로 세지 않는다', async () => {
+  it('스모크는 바로 앞 회귀와 비교한다 — 회귀에서 이미 깨진 케이스를 또 신규로 세지 않는다', async () => {
     const 비교 = await compareWithPrevious(다음스모크);
     expect(비교.previous?.runId).toBe(회귀);
     expect(새로깨진것(비교, '새로깨짐')).toEqual(['XRG-001']);
     expect(새로깨진것(비교, '계속깨짐')).toEqual(['XRG-002']);
   });
 
-  it('실행 기록 줄의 직전 대비 수도 같은 실행과 견준다', async () => {
+  it('실행 기록 줄의 직전 대비 수도 같은 실행과 비교한다', async () => {
     const 수 = await 직전대비수([회귀, 다음스모크]);
     expect(수.get(회귀)).toEqual({ newFail: 2, stillFail: 0, fixed: 0 });
     expect(수.get(다음스모크)).toEqual({ newFail: 1, stillFail: 1, fixed: 0 });

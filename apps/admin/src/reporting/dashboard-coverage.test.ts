@@ -132,7 +132,7 @@ describe.skipIf(연결 === undefined)('작성 커버리지 패널 SQL', () => {
     expect(r.map((줄) => (줄['케이스 %'] === null ? null : Number(줄['케이스 %'])))).toEqual([40, 66, null, null]);
   });
 
-  it('기능 · UI 로 덮은 수와 % 를 따로 내고 갈래를 못 센 실행은 비운다', async () => {
+  it('기능 · UI 로 덮은 수와 % 를 따로 내고 종류를 못 센 실행은 비운다', async () => {
     const r = await 줄들();
     const 수 = (v: unknown) => (v === null ? null : Number(v));
     expect(r.map((줄) => [줄['기능으로 커버'], 수(줄['기능 %']), 줄['UI 로 커버'], 수(줄['UI %'])])).toEqual([

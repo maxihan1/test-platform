@@ -102,7 +102,7 @@ describe('모양확인', () => {
     expect(모양확인(문서, 'GET', '/v1/pushes/p1', 200, '<html>')?.problems).toEqual(['JSON 이 아닙니다']);
   });
 
-  it('문서에 없는 경로 · 메서드는 견주지 않는다', () => {
+  it('문서에 없는 경로 · 메서드는 비교하지 않는다', () => {
     expect(모양확인(문서, 'POST', '/v1/oauth/token', 200, '{}')).toBeUndefined();
     expect(모양확인(문서, 'DELETE', '/v1/pushes/p1', 204, '')).toBeUndefined();
   });

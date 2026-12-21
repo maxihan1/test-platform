@@ -33,7 +33,7 @@ function 카드판(프로시저들: ReadonlyMap<string, 프로시저정보>) {
 }
 
 describe('프로시저 단계 카드', () => {
-  it('「프로시저 <번호> · N건 전체를 실행」 한 줄과 케이스 목록이 서고 옛 꼴 카드는 그대로다', () => {
+  it('「프로시저 <번호> · N건 전체를 실행」 한 줄과 케이스 목록이 서고 옛 형태 카드는 그대로다', () => {
     카드판(new Map([['ZSB-FN-002', 정보]]));
     expect(screen.getByText('프로시저 ZSB-TP-001 · 3건 전체를 실행')).toBeTruthy();
     const 목록 = document.querySelectorAll('.scn-card-cases li');

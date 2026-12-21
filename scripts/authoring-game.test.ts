@@ -148,19 +148,19 @@ describe('게임올리기', () => {
     expect((보낸몸('PUT /api/authoring/requests/7/screens') as { url: string }[]).map((c) => c.url)).toEqual(['game:World/zone:Town']);
   });
 
-  it('견주기 뒤에 같은 폴더를 다시 훑었으면(목록 지문이 다르다) 낡은 상태로 올리지 않는다', async () => {
+  it('비교 뒤에 같은 폴더를 다시 훑었으면(목록 지문이 다르다) 낡은 상태로 올리지 않는다', async () => {
     const 폴더 = 훑기('a', '로그아웃', 로그인목록, { '001.yml': '# x', '002.yml': '# y' });
     writeFileSync(join(폴더, 'list.json'), JSON.stringify(로그인목록.slice(0, 1)));
     서버(기본답);
 
-    expect((await 게임올리기(통로, 자료, []))[0]).toBe('게임 창 기록 저장: 견주기를 마친 훑기 폴더가 없어 건너뜀(폴더 1개)');
+    expect((await 게임올리기(통로, 자료, []))[0]).toBe('게임 창 기록 저장: 비교를 마친 훑기 폴더가 없어 건너뜀(폴더 1개)');
   });
 
-  it('견주기를 안 한 폴더(game.json 상태 없음)는 건너뛴다', async () => {
+  it('비교를 안 한 폴더(game.json 상태 없음)는 건너뛴다', async () => {
     훑기('logout', null, 로그인목록, {});
     서버(기본답);
 
-    expect((await 게임올리기(통로, 자료, []))[0]).toBe('게임 창 기록 저장: 견주기를 마친 훑기 폴더가 없어 건너뜀(폴더 1개)');
+    expect((await 게임올리기(통로, 자료, []))[0]).toBe('게임 창 기록 저장: 비교를 마친 훑기 폴더가 없어 건너뜀(폴더 1개)');
     expect(보낸몸('PUT /api/authoring/requests/7/screens')).toEqual([]);
   });
 
@@ -257,7 +257,7 @@ describe('화면만다덮음 · 바뀐틀읽기 — 게임', () => {
     expect(화면만다덮음(자료, true)).toBe(2);
   });
 
-  it('덮지 않은 창이 있거나 견주기를 마친 폴더가 없으면 null — 웹 크롤 목록은 게임에서 안 본다', () => {
+  it('덮지 않은 창이 있거나 비교를 마친 폴더가 없으면 null — 웹 크롤 목록은 게임에서 안 본다', () => {
     차리기(['game:World']);
     expect(화면만다덮음(자료, true)).toBeNull();
     rmSync(join(자료, 'game-crawl'), { recursive: true });
@@ -291,7 +291,7 @@ describe('화면만다덮음 · 바뀐틀읽기 — 게임', () => {
     expect(화면만다덮음(자료, true)).toBe(2);
   });
 
-  it('바뀐 창은 견주기 명령이 바뀜으로 찍은 열쇠다 — 견주기를 마친 폴더가 없으면 null', () => {
+  it('바뀐 창은 비교 명령이 바뀜으로 찍은 열쇠다 — 비교를 마친 폴더가 없으면 null', () => {
     expect(바뀐틀읽기(자료, true)).toBeNull();
     차리기([], true, ['game:World/Canvas/InventoryPanel']);
     expect(바뀐틀읽기(자료, true)).toEqual(new Set(['game:World/Canvas/InventoryPanel']));

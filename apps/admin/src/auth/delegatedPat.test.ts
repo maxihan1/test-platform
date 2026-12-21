@@ -111,7 +111,7 @@ describe('대신PAT', () => {
     expect(String(오류)).not.toContain('pat_secret');
   });
 
-  it('꼴이 틀린 답(pat_ 아님 · 만료 시각 없음)은 받지 않는다', async () => {
+  it('형태가 틀린 답(pat_ 아님 · 만료 시각 없음)은 받지 않는다', async () => {
     답들 = [() => new Response(JSON.stringify({ token: 'abc', expiresAt: new Date(지금 + 3 * 시).toISOString() }), { status: 201 })];
     await expect(받기({ userId: 'x' })).rejects.toThrow('답을 읽지 못했다');
     답들 = [() => new Response(JSON.stringify({ token: 'pat_x' }), { status: 201 })];

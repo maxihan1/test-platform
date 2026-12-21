@@ -51,7 +51,7 @@ export function 목표들읽기(글: string | null): 탐색목표[] | string {
     const 결과 = x?.결과 ?? null;
     if (!글인가(x?.기능) || !Array.isArray(x.열쇠) || x.열쇠.length === 0 || !x.열쇠.every(글인가) || !(결과들 as readonly unknown[]).includes(결과) ||
       (x.출발 !== undefined && !글인가(x.출발)) || (x.까닭 !== undefined && typeof x.까닭 !== 'string')) {
-      return `${게임자리.탐색} 목표 ${String(i + 1)} 의 꼴이 틀렸다 — 기능 · 열쇠(글 배열) · 결과(「경로 확보」 · 「진행 불가」 · null) · 까닭 · 출발`;
+      return `${게임자리.탐색} 목표 ${String(i + 1)} 의 형태가 틀렸다 — 기능 · 열쇠(글 배열) · 결과(「경로 확보」 · 「진행 불가」 · null) · 까닭 · 출발`;
     }
     들.push({ 기능: x.기능 as string, 열쇠: x.열쇠 as string[], ...(x.출발 === undefined ? {} : { 출발: x.출발 as string }), 결과: 결과 as 탐색목표['결과'], ...(x.까닭 === undefined ? {} : { 까닭: x.까닭 as string }) });
   }
@@ -88,7 +88,7 @@ export function 탐색줄(목표들: 탐색목표[], 비밀: readonly string[]):
   const 머리 = `탐색 플레이: 목표 ${String(목표들.length)}개 — 경로 확보 ${String(확보)} · 진행 불가 ${String(불가.length)}`;
   if (불가.length === 0) return 머리;
   // 자르기 전에 본다 — 자른 자리에 걸친 비밀번호 앞부분이 남지 않게
-  if (계정섞였나(불가.flatMap((g) => [g.기능, g.까닭 ?? '']), 비밀)) return `${머리} — 까닭에 테스트 계정 비밀번호가 들어 있어 안 적음`;
+  if (계정섞였나(불가.flatMap((g) => [g.기능, g.까닭 ?? '']), 비밀)) return `${머리} — 이유에 테스트 계정 비밀번호가 들어 있어 안 적음`;
   const 까닭들 = 불가.slice(0, 까닭상한).map((g) => `${줄자르기(g.기능, 40)}(${줄자르기(g.까닭 ?? '', 80)})`);
   return `${머리} — ${까닭들.join(' · ')}${불가.length > 까닭상한 ? ` 외 ${String(불가.length - 까닭상한)}개` : ''}`;
 }
@@ -125,13 +125,13 @@ export function 병합팝업(새글: string | null, 비밀: readonly string[]): 
     행들.push({ kind: 'POPUP', fromKey: r.fromKey, action: r.action, status: 'OK' });
   }
   const 틀림 = 팝업들.length - 행들.length;
-  if (행들.length === 0) return { 줄: `돌발 팝업 행 ${String(팝업들.length)} — 꼴이 틀리거나 겹쳐 병합해도 안 올림`, 행들: [] };
+  if (행들.length === 0) return { 줄: `돌발 팝업 행 ${String(팝업들.length)} — 형태가 틀리거나 겹쳐 병합해도 안 올림`, 행들: [] };
   if (계정섞였나(행들.flatMap((r) => [r.fromKey, r.action]), 비밀)) return { 줄: `돌발 팝업 행 ${String(행들.length)} — 테스트 계정 비밀번호가 들어 있어 병합해도 안 올림`, 행들: [] };
   const 실을 = 행들.slice(0, 팝업상한);
   const 창들 = 실을.map((r) => r.fromKey);
   const 꼬리 = [
     행들.length > 팝업상한 ? ` · ${String(팝업상한)}개 넘는 ${String(행들.length - 팝업상한)}개는 안 올림` : '',
-    틀림 > 0 ? ` · 꼴이 틀리거나 겹친 ${String(틀림)}개는 안 올림` : '',
+    틀림 > 0 ? ` · 형태가 틀리거나 겹친 ${String(틀림)}개는 안 올림` : '',
   ].join('');
   return { 줄: `병합하면 올릴 돌발 팝업 행 ${String(실을.length)} — ${창들.slice(0, 20).join(', ')}${창들.length > 20 ? ` 외 ${String(창들.length - 20)}개` : ''}${꼬리}`, 행들: 실을 };
 }

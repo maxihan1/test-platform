@@ -42,7 +42,7 @@ describe('누를까 — 버튼은 위험 이름도 누르고 폼 제출은 안 �
 });
 
 describe('로그아웃인가 — 이름이나 주소로 본다', () => {
-  it('이름 · 주소 꼴', () => {
+  it('이름 · 주소 형태', () => {
     expect(로그아웃인가('로그아웃', null, 기준)).toBe(true);
     expect(로그아웃인가('Log out', null, 기준)).toBe(true);
     expect(로그아웃인가('', '/bbs/logout.php', 기준)).toBe(true);
@@ -50,14 +50,14 @@ describe('로그아웃인가 — 이름이나 주소로 본다', () => {
     expect(로그아웃인가('', '/member/out.php', 기준)).toBe(true);
   });
 
-  it('비슷한 낱말은 아니다', () => {
+  it('비슷한 단어는 아니다', () => {
     expect(로그아웃인가('품절 상품', '/goods/outlet', 기준)).toBe(false);
     expect(로그아웃인가('로그인', '/about.php', 기준)).toBe(false);
   });
 });
 
-describe('탈퇴 흐름 — 주소 · 제목 · 이름 · 확인 창 글의 낱말', () => {
-  it('주소의 탈퇴 낱말은 마디 경계로 본다', () => {
+describe('탈퇴 흐름 — 주소 · 제목 · 이름 · 확인 창 글의 단어', () => {
+  it('주소의 탈퇴 단어는 마디 경계로 본다', () => {
     for (const 주소 of ['https://site.test/my/withdraw', 'https://site.test/bbs/member_leave.php', 'https://site.test/%ED%83%88%ED%87%B4', 'https://site.test/#/account/deactivate']) {
       expect(탈퇴주소인가(주소), 주소).toBe(true);
     }
@@ -65,7 +65,7 @@ describe('탈퇴 흐름 — 주소 · 제목 · 이름 · 확인 창 글의 낱�
     expect(탈퇴주소인가('https://site.test/my/orders')).toBe(false);
   });
 
-  it('글의 탈퇴 낱말 — 해지는 계정 · 회원이 붙을 때만', () => {
+  it('글의 탈퇴 단어 — 해지는 계정 · 회원이 붙을 때만', () => {
     expect(탈퇴말인가('회원 탈퇴')).toBe(true);
     expect(탈퇴말인가('정말 탈퇴하시겠습니까?')).toBe(true);
     expect(탈퇴말인가('Delete my account')).toBe(true);

@@ -83,14 +83,14 @@ function 미션읽기몸(id: string, 머리제목: string, 줄들: string[]): { 
       로그중 = true;
     } else if (로그중 && t.startsWith('-')) {
       const 읽음 = 한줄읽기(t);
-      if (읽음 === null) return { 틀림: `${id} — 확인할 로그 줄이 「- <글> — <규칙 번호>」 꼴이 아니다` };
+      if (읽음 === null) return { 틀림: `${id} — 확인할 로그 줄이 「- <글> — <규칙 번호>」 형태가 아니다` };
       logs.push({ text: 읽음.앞, reqId: 읽음.뒤 });
     }
   }
   const 미션: 미션 = { id, title: 칸['미션'] || 머리제목, start: 칸['시작 조건'] ?? '', todo: 칸['할 일'] ?? '', success: 칸['성공 조건'] ?? '', logs };
   if (칸['작전'] !== undefined) {
     const plan = 작전읽기(칸['작전']);
-    if (plan === null) return { 틀림: `${id} — 작전 줄이 「<도우미 파일 이름> <함수> <인자 JSON 배열>」 꼴이 아니다` };
+    if (plan === null) return { 틀림: `${id} — 작전 줄이 「<도우미 파일 이름> <함수> <인자 JSON 배열>」 형태가 아니다` };
     미션.plan = plan;
   }
   const 빈칸 = (['title', 'start', 'todo', 'success'] as const).find((k) => 미션[k].trim() === '') ?? (logs.length === 0 ? 'logs' : undefined);
@@ -125,7 +125,7 @@ export function 미션절읽기(표글: string): { items: 미션[]; gaps: 빈칸
     if (제목 === '공식 빈칸') {
       for (const 줄 of 덩이줄들(몸).filter((l) => l.trim().startsWith('-'))) {
         const 읽음 = 한줄읽기(줄, 'first');
-        if (읽음 === null) 못읽음.push(`공식 빈칸 — 「${줄.trim().slice(0, 40)}」 줄이 「- <규칙 번호> — <까닭>」 꼴이 아니다`);
+        if (읽음 === null) 못읽음.push(`공식 빈칸 — 「${줄.trim().slice(0, 40)}」 줄이 "- <규칙 번호> — <이유>" 형태가 아니다`);
         else gaps.push({ reqId: 읽음.앞, note: 읽음.뒤 });
       }
       continue;

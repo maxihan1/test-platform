@@ -82,7 +82,7 @@ function 트리(): string {
   return t;
 }
 
-describe('실행 — request 꼴 도우미 하나를 대상 서버로 부른다', () => {
+describe('실행 — request 형태 도우미 하나를 대상 서버로 부른다', () => {
   it('앱 줄 주소로 부르고 돌려준 값을 찍는다 — 화살표 함수 내보내기도 부른다', async () => {
     const 찍힘 = vi.spyOn(console, 'log').mockImplementation(() => {});
     expect(await 실행(['a', '계정만들기', '["u1", "pw-1"]'], 트리(), { PLATFORM_BASE_URL: 주소 })).toBe(0);
