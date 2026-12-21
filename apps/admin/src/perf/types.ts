@@ -1,4 +1,4 @@
-// 성능 시나리오 본문 · 실행 설정의 꼴 — 저장은 perf_scenario_version.body, 실행은 perf_run.config (도메인/성능 §3.9 · §7)
+// 성능 시나리오 본문 · 실행 설정의 형태 — 저장은 perf_scenario_version.body, 실행은 perf_run.config (도메인/성능 §3.9 · §7)
 
 import type { 기기목표줄 } from './deviceStats.js';
 
@@ -90,7 +90,7 @@ export interface RunConfig {
   targets: Target[];
   agentIds: number[];
   monitorIds: number[];
-  // 고른 대상 서버 주소의 호스트와 프로젝트 API 서버 호스트 (§3.9 「허용 호스트」) — WHATWG URL.host 꼴
+  // 고른 대상 서버 주소의 호스트와 프로젝트 API 서버 호스트 (§3.9 「허용 호스트」) — WHATWG URL.host 형태
   allowedHosts: string[];
   pageCheck: boolean;
   // 부하 중 페이지 측정이 켜졌을 때 잴 페이지 (§3.9 「부하 중 측정」)

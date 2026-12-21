@@ -30,6 +30,7 @@ const 가운데 = (들: number[]): number => Math.round([...들].sort((a, b) => 
  * 다만 줍기 · 이동 밖 행동은 닿고도 안 된 시도를 넣어 "한 번 되는 데 드는 초"로 잰다 — 된 시도의 가운데 값에 안 된 시도 시간(하나에 행동상한초까지)을 된 수로 나눠 더한다.
  * 시뮬이 "시도 = 성공"으로 보면 CAT Winter 처럼 6그루 계획이 2그루로 끝나고(2026-12-05 놓기), 근접이 12번 중 8번만 된 판을 시뮬은 버틴다고 본다(2026-12-11 근접).
  * 된 시도가 셋보다 적어도 내고, 된 시도가 없으면 안 된 시도 시간 합을 쓴다(빠른 행동초로 돌아가면 다 안 된 행동을 시뮬은 늘 된다고 본다).
+ * 판 전체에 된 시도가 없으면 행동초도 그 안 된 시도들의 가운데 값이다 — 그런 판을 null 로 건너뛰어 fun QA 몬테카를로가 빠른 손으로 돌았다(#1472).
  * 줍기는 주울 것이 없으면 기록을 안 남기고 이동은 걷기라 뺀다.
  * 안 된 이유(왜)는 안 가른다 — 게임마다 판 함수가 적는 글이라, 적이 먼저 죽어 안 된 근접도 손 시간에 들어가 조금 길게 잡힌다
  * 금지 자리로 빠진 자리의 시도도 넣는다 — 일부러다. 손 시간은 가장 새 판에서 재니, 다음 판이 그 자리를 안 쓰면 다시 잴 때 줄어든다
@@ -38,7 +39,10 @@ export function 손셈(모든: readonly 행동[]): Omit<잰손, '기록'> | null
   const 들 = 모든.filter((x) => x.됨 !== false);
   const 든초 = (x: 행동): number => x.끝초! - (x.도착초 ?? x.초) + ((x.시작초 ?? x.초) - x.초);
   const 초들 = 들.flatMap((x) => (x.끝초 === undefined ? [] : [{ 종류: x.행동, 초: 든초(x) }])).filter((v) => v.초 >= 0);
-  if (초들.length === 0) return null;
+  const 안된초 = (k: string): number[] => 모든.filter((x) => x.행동 === k && x.됨 === false && x.닿음 !== false && x.끝초 !== undefined).map((x) => Math.min(행동상한초, Math.max(0, 든초(x))));
+  // 된 시도가 없으면 행동 하나에 든 초는 안 된 시도의 가운데 값이다 — null 이면 부르는 쪽이 설계서 · 첫 값의 빠른 손으로 돌아간다
+  const 다안된 = 초들.length === 0 ? 행동종류들.filter((k) => k !== '줍기' && k !== '이동').flatMap(안된초) : [];
+  if (초들.length === 0 && 다안된.length === 0) return null;
   const 종류별: Partial<Record<행동종류, number>> = {};
   for (const k of 행동종류들) {
     const 것 = 초들.filter((x) => x.종류 === k).map((x) => x.초);
@@ -47,14 +51,14 @@ export function 손셈(모든: readonly 행동[]): Omit<잰손, '기록'> | null
   for (const k of 행동종류들) {
     if (k === '줍기' || k === '이동') continue;
     const 된 = 초들.filter((x) => x.종류 === k).map((x) => x.초);
-    const 안된 = 모든.filter((x) => x.행동 === k && x.됨 === false && x.닿음 !== false && x.끝초 !== undefined).map((x) => Math.min(행동상한초, Math.max(0, 든초(x))));
+    const 안된 = 안된초(k);
     if (안된.length === 0) continue;
     const 한번 = 된.length === 0 ? 0 : (종류별[k] ?? 가운데(된));
     종류별[k] = Math.round((한번 + 안된.reduce((a, v) => a + v, 0) / Math.max(1, 된.length)) * 100) / 100;
   }
   const 걸은 = 들.filter((x) => 수(x.걸음) && x.걸음 > 1 && x.도착초 !== undefined);
   const 걸은초 = 걸은.reduce((a, x) => a + (x.도착초! - (x.시작초 ?? x.초)), 0);
-  return { 행동초: 가운데(초들.map((x) => x.초)), ...(Object.keys(종류별).length === 0 ? {} : { 종류별 }), ...(걸은초 >= 3 ? { 걷기속도: Math.round((걸은.reduce((a, x) => a + x.걸음!, 0) / 걸은초) * 100) / 100 } : {}) };
+  return { 행동초: 가운데(초들.length === 0 ? 다안된 : 초들.map((x) => x.초)), ...(Object.keys(종류별).length === 0 ? {} : { 종류별 }), ...(걸은초 >= 3 ? { 걷기속도: Math.round((걸은.reduce((a, x) => a + x.걸음!, 0) / 걸은초) * 100) / 100 } : {}) };
 }
 
 /** 근거가 빌드 데이터임을 뜻하는 머리 — 근거 검사(scripts 근거틀림)와 같은 값을 쓴다 */

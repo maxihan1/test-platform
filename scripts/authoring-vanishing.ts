@@ -12,7 +12,7 @@ export const 사라지는문구확인인가 = (문장: string): boolean => 사�
 
 /**
  * 케이스가 사라지는 문구 확인만 못 읽고 끝났으면 그 문장. 같은 케이스의 다른 확인 문장이 하나 이상 Pass 이고 Fail 이 없어야 한다(동작은 서버 · 로그 확인 문장으로 Pass 했다).
- * 못 읽은 문장은 verify.unread 가 남긴 마지막 NA 문장이다. 아니면 null — 지금처럼 "수정할 케이스" 빨강이다
+ * 못 읽은 문장은 verify.unread 가 남긴 마지막 NA 문장이다. 아니면 null — 지금처럼 "수정할 케이스" Fail 이다
  */
 export function 사라진문구만못읽음(확인들: readonly { statement?: unknown; status?: unknown }[]): string | null {
   const 못읽은 = 확인들.filter((x) => x.status === 'NA' && typeof x.statement === 'string').at(-1);

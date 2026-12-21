@@ -17,6 +17,7 @@ vi.mock('./buildRun.js', () => ({ 스모크뒤: vi.fn(async () => undefined) }))
 vi.mock('../bts/deployFlow.js', () => ({ 배포실행뒤: vi.fn(async () => undefined) }));
 vi.mock('../bts/testFixRerun.js', () => ({ 테스트수정실행뒤: vi.fn(async () => undefined) }));
 vi.mock('../bts/failReport.js', () => ({ 실패등록: vi.fn(async () => undefined) }));
+vi.mock('../bts/passNotice.js', () => ({ Pass알림넣기: vi.fn(async () => 0) }));
 vi.mock('./prep.js', () => ({ 준비를끊는다: vi.fn(), 준비실패로닫는다: vi.fn(async () => true), 준비하고돌린다: vi.fn() }));
 
 const 항목 = (historyId: number): PendingItem => ({

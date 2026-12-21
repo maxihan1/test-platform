@@ -1,4 +1,4 @@
-// 자동 제목과 목록 거르개 읽기를 본다 (SPEC 도메인/실행 §7 `POST /api/runs` 「자동 제목」 · `GET /api/runs`)
+// 자동 제목과 목록 필터 읽기를 본다 (SPEC 도메인/실행 §7 `POST /api/runs` 「자동 제목」 · `GET /api/runs`)
 
 import { describe, expect, it } from 'vitest';
 

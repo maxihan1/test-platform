@@ -3,16 +3,16 @@
 
 import { useEffect, useState } from 'react';
 
-import type { FailureBts, FailureCase, FailureJudgment } from './api.js';
+import type { FailureBts, FailureCase, FailureJudgment, 지난판정 } from './api.js';
 import { BTS이름 } from './btsName.js';
 import { RunFailFix, RunFailFixing } from './RunFailFix.js';
 import { decideApi } from './decideApi.js';
 import { use말, use언어 } from './i18n.js';
-import { show } from './ItemSteps.js';
+import { 보일값 } from './mask.js';
 import { Modal } from './Modal.js';
 import { prdApi } from './prdApi.js';
 import { 케이스서비스, type 판정 } from './role.js';
-import { 결정필요주소 } from './route.js';
+import { 결정필요주소, 실행결과주소 } from './route.js';
 import { message, when } from './ui.js';
 
 // BTS 해결 상태 단계(bts_issue_case.resolution)를 화면 말로. FIXED 는 재검증 통과로 Test Commander 가 닫은 것이다
@@ -28,9 +28,10 @@ const 닫힌사유: Record<string, string> = {
 
 /**
  * 올린 이슈는 「확인 중」 · 닫혔으면 사유. 보내는 중 · 등록 실패는 RunFailBts 가 그린다.
- * null(보일 등록이 없음 — 판정으로 안 올림 · 연결 전 실행 · 아직 안 넣음)은 까닭을 하나로 못 집어 아무것도 안 그린다
+ * null(보일 등록이 없음 — 판정으로 안 올림 · 연결 전 실행 · 아직 안 넣음)은 이유를 하나로 못 집어 아무것도 안 그린다.
+ * 열린 이슈 옆에는 판정할 이슈 목록 고리를 둔다. 그 목록에서 여러 건을 선택해 한 번에 닫을 수 있는데 쓰인 적이 없었다 (도메인/BTS §8.15)
  */
-function BTS판정({ 칸 }: { 칸: FailureBts | null }) {
+function BTS판정({ 칸, 판정목록 }: { 칸: FailureBts | null; 판정목록?: string }) {
   const t = use말();
   if (칸 === null || 칸.state !== 'SENT' || 칸.issueKey === null) return null;
   const 키 = 칸.issueKey;
@@ -44,7 +45,59 @@ function BTS판정({ 칸 }: { 칸: FailureBts | null }) {
             : t('{bts} {키} · {사유}', { bts: BTS이름, 키, 사유: 닫힌사유[칸.resolution] === undefined ? 칸.resolution : t(닫힌사유[칸.resolution]) })}
         </a>
       </p>
+      {칸.resolution !== null || 판정목록 === undefined ? null : (
+        <a className="btn ghost small" href={판정목록} target="_blank" rel="noreferrer" title={t('{bts} 목록에서 여러 건을 선택해 한 번에 닫을 수 있습니다', { bts: BTS이름 })}>
+          {t('판정할 이슈 모아 보기')}
+        </a>
+      )}
     </div>
+  );
+}
+
+// 지난 판정의 판정 말. 흔들림 · 환경 문제 · 중복은 닫힌 이슈에서만 와서 아래 이슈 고리로 그린다
+const 지난판정말: Record<지난판정['kind'], string> = {
+  BUG: '결함',
+  SCREEN: '화면이 맞음',
+  TEST: '테스트 문제',
+  FLAKY: '흔들림',
+  ENV: '환경 문제',
+  DUPLICATE: '중복',
+};
+// 닫힌 이슈의 지난 판정을 위 해결 상태 말로. 결함은 이슈를 닫는 판정이 아니라 오지 않는다(FIXED 는 판정이 아니다)
+const 닫힌해결: Record<Exclude<지난판정['kind'], 'BUG'>, string> = { SCREEN: 'SCREEN_RIGHT', TEST: 'TEST_PROBLEM', FLAKY: 'FLAKY', ENV: 'ENV', DUPLICATE: 'DUPLICATE' };
+
+/**
+ * 이 실행에서 판정하지 않았지만 다른 실행 · 작성 · Issue Bunker 의 판정과 값이 같은 Fail (도메인/리포팅 §7 priorJudgment · BTS §8.15).
+ * 닫힌 이슈는 이슈 고리 하나, 그 밖은 판정 · 실행 · 작성 요청 · 사람 · 시각 가운데 있는 것만 잇는다. 다시 판정할 일이 아니라 [화면이 맞음으로 변경]이 없다
+ */
+function 지난판정글({ p, tcId }: { p: 지난판정; tcId: string }) {
+  const t = use말();
+  const 언어 = use언어();
+  return (
+    <p className="fc-judged">
+      {p.issueKey !== null && p.kind !== 'BUG' ? (
+        <a href={p.url ?? '#'} target="_blank" rel="noreferrer">
+          {t('{bts} {키} · {사유}', { bts: BTS이름, 키: p.issueKey, 사유: t(닫힌사유[닫힌해결[p.kind]] ?? p.kind) })}
+        </a>
+      ) : (
+        <>
+          {t(지난판정말[p.kind])}
+          {p.runId === null ? null : (
+            <>
+              {' · '}
+              <a href={실행결과주소(p.runId, { 펼칠: tcId })}>RUN {p.runId}</a>
+            </>
+          )}
+          {p.requestId === null ? null : (
+            <>
+              {' · '}
+              <a href={`#/authoring/${String(p.requestId)}`}>{t('작성 요청 #{번호}', { 번호: p.requestId })}</a>
+            </>
+          )}
+          {p.byName === null || p.byName === '' ? '' : ` · ${p.byName}`} · {when(p.at, 언어)}
+        </>
+      )}
+    </p>
   );
 }
 
@@ -54,9 +107,11 @@ interface Props {
   권한: 판정;
   /** 눌러서 서버가 판정을 남겼을 때. 부르는 쪽이 카드 재료를 다시 읽어 사람 이름 · 요청 번호를 서버 값으로 맞춘다 */
   on남김: () => void;
+  /** Issue Bunker 에서 판정할 이슈 목록 주소(실패 카드 응답 btsReviewUrl). 실행 결과 표만 넘긴다 */
+  판정목록?: string;
 }
 
-export function RunFailJudge({ c, runId, 권한, on남김 }: Props) {
+export function RunFailJudge({ c, runId, 권한, on남김, 판정목록 }: Props) {
   const t = use말();
   const 언어 = use언어();
   const 서비스 = 케이스서비스(c.tcId);
@@ -78,7 +133,16 @@ export function RunFailJudge({ c, runId, 권한, on남김 }: Props) {
   // 게임 실패 자동 수정이 도는 동안은 판정할 것이 아직 없다 — 결정 필요에도 안 선다. 끝난 뒤에는 그 줄 아래 판정 줄이 선다 (도메인/게임 §3.10 「실패 자동 수정」 7)
   const 고치는중 = c.autoFixing != null && (c.autoFixing.state === 'QUEUED' || c.autoFixing.state === 'FIXING' || c.autoFixing.state === 'WAIT_MERGE' || c.autoFixing.state === 'RERUNNING');
   if (고치는중) return <RunFailFixing fix={c.autoFixing!} />;
-  if (c.bts !== undefined) return <BTS판정 칸={c.bts} />;
+  // 보일 등록이 없어도 지난 판정이 있으면 그 줄을 그린다 (도메인/BTS §8.15 실행 결과 실패 카드)
+  if (c.bts !== undefined)
+    return c.bts === null && c.priorJudgment != null ? (
+      <div className="fc-cause">
+        <span className="fc-cause-label">{t('판정')}</span>
+        <지난판정글 p={c.priorJudgment} tcId={c.tcId} />
+      </div>
+    ) : (
+      <BTS판정 칸={c.bts} 판정목록={판정목록} />
+    );
 
   async function 화면이맞음() {
     set묻는중(false);
@@ -102,7 +166,9 @@ export function RunFailJudge({ c, runId, 권한, on남김 }: Props) {
     {c.autoFixing == null ? null : <RunFailFixing fix={c.autoFixing} />}
     <div className="fc-cause">
       <span className="fc-cause-label">{t('판정')}</span>
-      {지금 === null ? (
+      {지금 === null && c.priorJudgment != null ? (
+        <지난판정글 p={c.priorJudgment} tcId={c.tcId} />
+      ) : 지금 === null ? (
         <p className="fc-judged">
           {/* 띠가 다른 애플리케이션이어도 이 실행의 애플리케이션 결정 목록으로 간다 — 띠 것을 열면 이 실패가 없다 */}
           {권한('작성보기') ? <a href={서비스 === null ? '#/authoring?todo=1' : 결정필요주소(서비스)}>{t('테스트 작성 › 결정 필요에서 판정합니다')}</a> : t('테스트 작성 › 결정 필요에서 판정합니다')}
@@ -144,7 +210,7 @@ export function RunFailJudge({ c, runId, 권한, on남김 }: Props) {
             <div className="fc-judge-diff">
               <span>{깨진확인.statement}</span>
               <span>
-                {t('기대 {값}', { 값: show(깨진확인.expected, 언어) })} · {t('지금 화면')} <b>{show(깨진확인.actual, 언어)}</b>
+                {t('기대 {값}', { 값: 보일값(깨진확인.expected, 언어) })} · {t('지금 화면')} <b>{보일값(깨진확인.actual, 언어)}</b>
               </span>
             </div>
           )}

@@ -15,8 +15,10 @@ import { db, 빚기, 칸들, type 요청, type 행 } from './store.js';
  *
  * **그 서비스 것만 집는다** — 안 거르면 남의 서비스 행을 집어 주고, 그 행에는
  * `spec_text` 가 기획서 본문 통째로 실려 있다 (도메인/작성 §7). 같은 프로젝트의 노트 고치기 줄만 더 본다.
+ *
+ * `펀QA` 는 fun QA 전용 에이전트를 따로 띄운 서버만 준다 — true 는 fun QA 측정만, false 는 그 밖만, 없으면 전부다 (도메인/작성-에이전트 결정 1).
  */
-export async function 집기(서비스: number, 집는이: string): Promise<요청 | null> {
+export async function 집기(서비스: number, 집는이: string, 펀QA?: boolean): Promise<요청 | null> {
   const pool = await db();
   const r = await pool.query<행>(
     // 읽은 버전 — 작성 · 재실행 · 반영 요청 실행만 적는다. 케이스 고치기(그 다시 적용은 params.edits)와 머지는 표준 기획서를 안 읽는다. 프로시저 안 케이스의 삭제(procDelete)는 현재 버전이 아니라 기준 버전으로 돈다.
@@ -34,6 +36,7 @@ export async function 집기(서비스: number, 집는이: string): Promise<요�
                -- (공통/4-데이터모델 「NOTE 줄을 집는 길」)
                WHERE (service_id = $1 OR (service_id IS NULL AND project_id = (SELECT project_id FROM service WHERE id = $1)))
                  AND status = 'PENDING'
+                 AND ($3::boolean IS NULL OR 줄.fun_qa = $3)
                  -- 이어받는 줄은 보관 폴더가 있는 에이전트만 — 원본을 집었던 쪽이다. 아무도 안 집었으면 폴더가 없어 누구나 (§7 「이어하기」)
                  AND (줄.resume_from IS NULL
                       OR COALESCE((SELECT 멈춘것.claimed_by FROM authoring_request 멈춘것 WHERE 멈춘것.id = 줄.resume_from), $2) = $2)
@@ -50,7 +53,7 @@ export async function 집기(서비스: number, 집는이: string): Promise<요�
             )
         AND status = 'PENDING'
       RETURNING ${칸들}`,
-    [서비스, 집는이],
+    [서비스, 집는이, 펀QA ?? null],
   );
   const row = r.rows[0];
   return row === undefined ? null : 빚기(row);

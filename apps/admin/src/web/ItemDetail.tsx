@@ -47,7 +47,7 @@ export function ItemDetail({ runId, historyId, 판정하기 }: { runId: number; 
   const 막힘 = 막힌항목(item);
   // 다시 실행한 결과가 덮은 줄은 실행 단위 번호가 달라 번호로 세면 「2건 중 3번째」가 된다
   const 프로시저건수 = 항목들.filter((i) => i.procId != null && i.procId === item.procId && i.platform === item.platform && i.attempt === item.attempt).length;
-  // 막은 케이스가 같은 실행 · 같은 디바이스 · 같은 회차에서 어떻게 끝났는지 알 때만 까닭을 붙인다
+  // 막은 케이스가 같은 실행 · 같은 디바이스 · 같은 회차에서 어떻게 끝났는지 알 때만 이유를 붙인다
   const 막은항목 = 항목들.find((i) => i.tcId === item.blockedBy && i.platform === item.platform && i.attempt === item.attempt);
   const 막은판정 = 막은항목?.status;
   // 한 건 실행은 결과 화면이 없다 — 「실행 결과」는 보던 케이스를 짚어 보내고(그 주소가 붙은 실행이나 케이스 상세로 옮긴다) 막은 케이스는 같은 실행의 그 항목으로 간다 (도메인/실행 §7)

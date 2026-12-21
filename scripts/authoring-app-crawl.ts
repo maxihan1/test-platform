@@ -1,6 +1,6 @@
 // 앱 작성 AI 가 상한 없는 crawl 을 명령 한 번 한도(10분)에 안 끊기게 부르는 명령 — 뒤에 띄우고 7분 30초씩 기다린다 (도메인/작성 §3.6 「★ 앱 탐색」 · APP-F4-06)
 // 쓰는 법: npx tsx scripts/authoring-app-crawl.ts <자료 폴더> [--login <로그인 스크립트>] — 0 끝남 · 1 실패(다시 부르면 처음부터) · 2 부를 수 없음 · 3 아직 돈다(같은 명령을 다시)
-// crawl 은 끝날 때 한 번에 결과를 써서 명령 한도에 끊기면 본 것이 안 남는다. 폰 돌려 보기(authoring-run3)와 같은 「3 이면 다시」 꼴이다
+// crawl 은 끝날 때 한 번에 결과를 써서 명령 한도에 끊기면 본 것이 안 남는다. 폰 돌려 보기(authoring-run3)와 같은 「3 이면 다시」 형태다
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

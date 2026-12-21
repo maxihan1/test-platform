@@ -1,6 +1,7 @@
 // 작성 에이전트의 순수 함수 검사. 과금 안전핀과 선행 조건이 여기서 고정된다
 import { describe, expect, it } from 'vitest';
 
+import { 켤때검사 } from './authoring-agent.js';
 import {
   admin주소,
   거절인가,
@@ -10,7 +11,6 @@ import {
   MCP설정글,
   보고간격,
   집은것인가,
-  머지할수있나,
   선행검사,
   클로드인자,
   줄프롬프트,
@@ -23,6 +23,20 @@ describe('대기줄 전제 — 켜자마자 보는 것', () => {
 
   it('주소를 주면 그것을 쓴다', () => {
     expect(admin주소({ PLATFORM_ADMIN_URL: 'https://qa.example.com' })).toBe('https://qa.example.com');
+  });
+});
+
+describe('켤 때 맡을 일 — fun QA 전용 에이전트 (도메인/작성-에이전트 결정 1)', () => {
+  const 켠다 = (AUTHORING_FUNQA?: string) => 켤때검사({ AUTHORING_FUNQA, AUTHORING_CHILD_UID: '20100', HOST_UID: '1000' });
+
+  it('only 는 Scout 자리를 안 연다 — 두 컨테이너가 같이 받으면 메모리 상한 밖의 claude 가 뜬다', () => {
+    expect(켠다('only')).toMatchObject({ 몫: 'only', 챗봇: 0 });
+    expect(켠다('none')).toMatchObject({ 몫: 'none', 챗봇: 2 });
+    expect(켠다()).toMatchObject({ 몫: '', 챗봇: 2 });
+  });
+
+  it('틀린 값이면 켜지지 않는다', () => {
+    expect(켠다('fun')).toHaveProperty('까닭');
   });
 });
 
@@ -57,14 +71,9 @@ describe('줄에서 집어 일한다', () => {
     expect(글).toMatch(/tpx-author 스킬을 따라라/);
     expect(글).not.toMatch(/\/tpx\s/);
   });
-
-  it('머지 요청은 집으면 PR 주소가 있어야 한다. 없으면 실패로 끝낸다', () => {
-    expect(머지할수있나({ kind: 'MERGE', prUrl: null })).toBe(false);
-    expect(머지할수있나({ kind: 'MERGE', prUrl: 'https://github.com/x/y/pull/3' })).toBe(true);
-  });
 });
 
-// 2026-09-23 검토가 잡은 자리들. **기능이 통째로 죽은 채로 검사가 전부 초록이었다**
+// 2026-09-23 검토가 잡은 자리들. **기능이 통째로 죽은 채로 검사가 전부 Pass 였다**
 describe('집기 응답을 믿지 않는다 — 500 의 오류 본문이 「집은 한 건」이 되면 안 된다', () => {
   it('200 이고 번호가 숫자여야 집은 것이다', () => {
     expect(집은것인가(200, { id: 3, kind: 'AUTHOR' })).toBe(true);
@@ -180,7 +189,7 @@ describe('선행검사 — 순서가 뒤집히면 돈이 샌다', () => {
   const 셸허용 = [{ 어디: '사용자', 값: { permissions: { allow: ['Bash(*)'] } } }];
 
   // 검토 지적 — 코드의 순서는 옳은데 그 순서를 붙잡는 자동 검사가 없었다.
-  // 반년 뒤 누가 spawn 을 과금 검사 위로 올리면 26개 검사가 전부 초록인 채로
+  // 반년 뒤 누가 spawn 을 과금 검사 위로 올리면 26개 검사가 전부 Pass 인 채로
   // **진짜 키가 있는 환경에서 요청이 실제로 나간다**
   it('과금 위험이 계정 설정보다 먼저 걸린다 — 돈이 가장 앞이다', () => {
     expect(선행검사({ env: 더러운환경, 설정들: 셸허용 })).toMatch(/실비 청구/);
@@ -206,7 +215,7 @@ describe('선행검사 — 순서가 뒤집히면 돈이 샌다', () => {
 const 기본모델 = { model: 'opus', effort: 'high', fallback: 'sonnet' };
 
 describe('클로드인자', () => {
-  // 배열을 통째로 비교한다. 「--bare 가 없다」 같은 부정 단언은 **인자가 늘어도 초록**이라
+  // 배열을 통째로 비교한다. 「--bare 가 없다」 같은 부정 단언은 **인자가 늘어도 Pass**라
   // 다음 편집을 못 막는다. 통째로 비교하면 하나만 늘어도 깨져서
   // 고치는 사람이 이 파일 맨 위의 과금 규칙을 반드시 다시 읽는다
   it('인자 배열이 기대한 것과 글자 하나까지 같다', () => {
@@ -294,7 +303,7 @@ describe('줄프롬프트 — 자식에게 못박는 경계', () => {
     expect(넘긴것).toContain('qa — https://demo.playwright.dev/todomvc');
   });
 
-  // 검토 지적 — 낱말만 찾으면 지시가 **반대로 뒤집혀도 초록**이다. 지시문 모양까지 단언한다
+  // 검토 지적 — 단어만 찾으면 지시가 **반대로 뒤집혀도 Pass**다. 지시문 모양까지 단언한다
   it('AskUserQuestion 을 부르지 말라고 한다 — 물어볼 사람이 없다', () => {
     expect(글()).toMatch(/AskUserQuestion 을 부르지 마라/);
   });

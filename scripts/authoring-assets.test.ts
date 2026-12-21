@@ -1,7 +1,7 @@
 // 작성 에이전트의 자료 다루기 순수 함수 검사. 자료 순서·파일 변환·돌릴 조건·셸 허용 판정이 여기서 고정된다
 import { describe, expect, it } from 'vitest';
 
-import { 가릴트리파일, 글자인가, 돌릴수있나, 못읽는자료, 셸허용됐나, 입력만, 자료계획, 자료출처, 지울원본, 화면만인가, type 자료 } from './authoring-assets.js';
+import { 가릴트리파일, 글자인가, 돌릴수있나, 못읽는자료, 셸허용됐나, 입력만, 자료계획, 자료목록글, 자료출처, 지울원본, 화면만인가, type 자료 } from './authoring-assets.js';
 import { 역방향절 } from './authoring-reverse.js';
 import { 줄프롬프트, 클로드인자 } from './authoring-rules.js';
 
@@ -44,6 +44,12 @@ describe('자료계획 — 받은 파일을 어떻게 읽힐까', () => {
       변환: { 명령: 'pandoc', 인자: ['-t', 'plain', '--wrap=none', '-o', '/t/7.txt', '/t/7.docx'] },
       읽을자리: '/t/7.txt',
     });
+  });
+
+  it('워드에서 빈칸 의심 자리를 찾았으면 자료 목록 줄 끝에 그 수와 목록 파일 경로를 단다. 못 찾은 자료는 그대로다', () => {
+    const [가, 나] = 자료계획([파일(7, 1, '기획서.docx'), 파일(8, 2, '정책.docx')], '/t', 'linux');
+    if (가?.kind === 'FILE') 가.빈칸 = 3;
+    expect(자료목록글([가!, 나!])).toEqual(expect.arrayContaining(['- /t/7.txt  (원래 이름: 기획서.docx) (자료 번호 7) (빈칸 의심 3곳 — 목록 /t/7.blanks.json)', '- /t/8.txt  (원래 이름: 정책.docx) (자료 번호 8)']));
   });
 
   it('서버에서 옛 .doc 은 못 읽는다고 미리 말한다 — pandoc 은 docx 만 읽는다', () => {

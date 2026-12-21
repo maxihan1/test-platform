@@ -44,7 +44,7 @@ export function PerfRunLive({ run, 다시읽기, 쓰나 }: { run: 실행상세; 
         const 호스트부터 = Math.max(0, 마지막.current.호스트 - 겹침초);
         const [s, h, e] = await Promise.all([perfApi.series(run.id, 초부터), perfApi.hosts(run.id, 호스트부터), perfApi.events(run.id)]);
         if (!살음) return;
-        // 받은 구간은 통째로 갈아 끼운다 — 이미 받은 초도 숫자가 커져 올 수 있어 이어 붙이면 늦게 온 몫이 빠진다
+        // 받은 구간은 통째로 갈아 끼운다 — 이미 받은 초도 숫자가 커져 올 수 있어 이어 붙이면 늦게 온 부분이 빠진다
         if (s.series.length > 0) {
           마지막.current.초 = Math.max(마지막.current.초, 가장큰값(s.series.map((줄) => 줄.sec), -1));
           set초((앞) => [...앞.filter((줄) => 줄.sec < 초부터), ...s.series]);

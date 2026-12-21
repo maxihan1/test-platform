@@ -3,22 +3,24 @@
 
 import { setTimeout as 잠깐 } from 'node:timers/promises';
 
-import { GAME_ERRORS_FILE, type BrowserPlatform } from '@platform/kit';
-import { PC항목인가 } from '@platform/kit/types';
+import type { BrowserPlatform } from '@platform/kit';
 import type { Pool } from 'pg';
 
-import { 단위비밀들, 실행단위번호 } from '../execution/execRead.js';
-import { 게임실패파일읽기, 팜logcat읽기, 팜증적받는중 } from '../execution/farmEvidence.js';
+import { 단위비밀들 } from '../execution/execRead.js';
 import { trace줄끝 } from '../execution/traceIngest.js';
 import { 종류조건 } from '../execution/runKind.js';
 import { 지금항목 } from '../execution/single.js';
 import { 가린다, 긴것부터, 항목비밀 } from '../execution/trial.js';
 import { 실패카드, type FailureCase, type FailureDevice } from '../reporting/failures.js';
+import { 작성다름들 } from '../reporting/priorJudgment.js';
 import { 디바이스순서 } from '../reporting/failuresShape.js';
-import { logcat오류줄, 게임오류줄, 같은곳에서깨짐, 꼬리표고르기, 또실패댓글, 이슈본문, 이슈제목, 첨부상한, type 실패재료, type 화면재료 } from './failBody.js';
+import { 같은곳에서깨짐, 꼬리표고르기, 또실패댓글, 이슈본문, 이슈제목, 첨부상한, type 꼬리표근거, type 실패재료, type 화면재료 } from './failBody.js';
 import { 재검증실패넘기기 } from './bugfix.js';
+import { PC게임로그, 기록읽기, 폰로그읽기 } from './failLog.js';
+import { 닫기안내 } from './closeGuide.js';
 import { 작전미확인인가 } from './gameFixShared.js';
 import { 프로시저재료읽기 } from './failProc.js';
+import type { 상태짝, 해결짝 } from './link.js';
 import { 보낼줄넣기 } from './outbox.js';
 import { 도는상태 } from './testFixIssue.js';
 
@@ -27,7 +29,7 @@ async function db(): Promise<Pool> {
   return pool;
 }
 
-interface 실행행 {
+export interface 실행행 {
   service_id: string;
   project_id: string;
   env: string;
@@ -38,11 +40,14 @@ interface 실행행 {
   rerun_of: string | null;
   /** 애플리케이션 종류 — 화면 줄은 웹(SCREEN)만 적는다 */
   kind: string;
+  /** 이슈 본문의 닫기 안내 재료(closeGuide.ts) */
+  resolution_map: Partial<해결짝>;
+  status_map: Partial<상태짝>;
 }
 
 // BTS 를 이은 프로젝트의 끝난 케이스 실행만 — 시나리오 · 호환성은 카드가 없다
-const 실행SQL = `
-  SELECT r.service_id, s.project_id, r.env, r.build_no, s.name AS service_name, l.bts_project, r.origin, r.rerun_of, s.kind
+export const 실행SQL = `
+  SELECT r.service_id, s.project_id, r.env, r.build_no, s.name AS service_name, l.bts_project, r.origin, r.rerun_of, s.kind, l.resolution_map, l.status_map
     FROM test_run r
     JOIN service s ON s.id = r.service_id
     JOIN bts_link l ON l.project_id = s.project_id
@@ -66,76 +71,11 @@ const 짝SQL = `
    ORDER BY c.closed_at IS NULL DESC, c.closed_at DESC
    LIMIT 1`;
 
-const 기록상한 = 5;
-
 // 풀기가 멈추면(볼륨 읽기가 안 돌아오는 것 같은) 줄 끝이 안 온다 — 그때도 등록은 나가야 한다
 const trace기다림상한ms = 5 * 60_000;
 
 // 테스트 문제로 닫으면 고침을 세우지 않아 기다릴 병합이 없다 — 다음 실패를 다시 올린다(2026-11-11 결정 23). 고침은 「테스트 수정」 바퀴가 맡는다
 const 안올릴사유 = new Set(['FLAKY', 'SCREEN_RIGHT']);
-
-/** trace 를 다 풀었을 때만 실패한 요청 · 콘솔 오류를 준다. 값은 적재 때 이미 가렸다(execution/traceIngest.ts) */
-async function 기록읽기(pool: Pool, historyId: number): Promise<{ 네트워크: string[] | null; 콘솔: string[] | null }> {
-  const 상태 = await pool.query<{ status: string }>('SELECT status FROM run_trace WHERE history_id = $1', [historyId]);
-  if (상태.rows[0]?.status !== 'DONE') return { 네트워크: null, 콘솔: null };
-  const [망, 콘솔] = await Promise.all([
-    pool.query<{ method: string; url: string; status: number | null; failure: string | null }>(
-      `SELECT method, url, status, failure FROM run_network
-        WHERE history_id = $1 AND (status >= 400 OR failure IS NOT NULL) ORDER BY ord LIMIT ${String(기록상한)}`,
-      [historyId],
-    ),
-    pool.query<{ level: string; text: string }>(
-      `SELECT level, text FROM run_console WHERE history_id = $1 AND level IN ('error', 'pageerror') ORDER BY ord LIMIT ${String(기록상한)}`,
-      [historyId],
-    ),
-  ]);
-  return {
-    네트워크: 망.rows.map((r) => `${r.method} ${r.url} → ${r.status === null ? (r.failure ?? '응답 없음') : String(r.status)}`.slice(0, 500)),
-    콘솔: 콘솔.rows.map((r) => `[${r.level}] ${r.text}`.slice(0, 500)),
-  };
-}
-
-/**
- * 윈도우 PC 게임 항목의 게임 오류 줄. kit 이 테스트 실행기 응답 전에 파일을 남겨 logcat 처럼 기다리지 않는다.
- * 파일이나 오류 줄이 없으면 비운다. 못 읽으면 실행의 다른 실패까지 막지 않게 이유를 남기고 본문에 못 읽었다고 적는다
- */
-async function PC게임로그(platform: string, runId: number, historyId: number, 단위전체: boolean): Promise<Pick<실패재료, '게임로그'>> {
-  if (!PC항목인가(platform)) return {};
-  try {
-    const 글 = await 게임실패파일읽기(runId, (await 실행단위번호(runId, historyId)) ?? historyId, GAME_ERRORS_FILE);
-    const 오류 = 글 === null ? null : 게임오류줄(글);
-    return 오류 === null || 오류.줄.length === 0 ? {} : { 게임로그: { ...오류, 단위전체 } };
-  } catch (err) {
-    console.error(`[bts] 항목 ${String(historyId)} 의 게임 로그를 읽지 못해 없이 올린다: ${err instanceof Error ? err.message : String(err)}`);
-    return { 게임로그: '못읽음' };
-  }
-}
-
-/**
- * 앱 · 게임 항목의 logcat 오류 줄. 러너는 항목에 답한 뒤 팜 증적을 받아 실행이 막 끝나면 마지막 항목들 것이 아직 없다 — 받는 동안은 마감까지 기다린다.
- * 받는 중인지 먼저 본다 — 러너는 logcat 을 옮긴 뒤에 번호 파일을 지워, 거꾸로 보면 그 틈에 옮긴 logcat 을 없다고 친다
- */
-async function 폰로그읽기(runId: number, historyId: number, 마감: number): Promise<실패재료['폰로그']> {
-  try {
-    // 폴더는 실행 단위마다 하나다 — 프로시저 줄은 케이스 줄 번호로 찾으면 빈 폴더다(execution/execRead.ts 실행단위번호)
-    const 폴더 = (await 실행단위번호(runId, historyId)) ?? historyId;
-    for (;;) {
-      const 받는중 = await 팜증적받는중(runId, 폴더);
-      const 글 = await 팜logcat읽기(runId, 폴더);
-      if (글 !== null) return logcat오류줄(글);
-      if (!받는중) return '없음';
-      if (Date.now() >= 마감) {
-        console.warn(`[bts] 항목 ${String(historyId)} — 팜 증적을 기다림 상한 안에 다 받지 못해 폰 로그 없이 올린다`);
-        return '없음';
-      }
-      await 잠깐(1000);
-    }
-  } catch (err) {
-    // 한 항목의 파일을 못 읽었다고 실행의 다른 실패까지 안 올라가면 안 된다 — 까닭을 남기고 폰 로그 없이 올린다
-    console.error(`[bts] 항목 ${String(historyId)} 의 폰 로그를 읽지 못해 없이 올린다: ${err instanceof Error ? err.message : String(err)}`);
-    return '없음';
-  }
-}
 
 /** 한 화면의 재현 단계 · 실패한 확인 · 원인 · 기록 */
 async function 화면재료로(pool: Pool, d: FailureDevice): Promise<화면재료> {
@@ -154,9 +94,9 @@ const 통과화면SQL = `SELECT DISTINCT i.platform FROM ${지금항목('o.run_i
 /**
  * 첫 화면(화면 차례) 것을 바탕으로 쓴다 — 한 테스트 · 한 대상 서버에 이슈는 하나다(2026-11-04 사용자 「웹이랑 모바일 둘 다 발생한 버그는 1개로」).
  * 웹은 깨진 화면 · 통과한 화면을 적고, 둘째 화면이 다른 곳에서 깨졌으면 그 화면 것도 싣는다. Android 앱 · 게임 · API 는 화면 줄이 없다.
- * 마감이 null 이면 폰 로그를 안 읽는다 — 「또 실패」 댓글은 폰 로그를 안 실어 기다릴 까닭이 없다
+ * 마감이 null 이면 폰 로그를 안 읽는다 — 「또 실패」 댓글은 폰 로그를 안 실어 기다릴 이유가 없다
  */
-async function 재료만들기(pool: Pool, 실행: 실행행, 카드실행: number, c: FailureCase, 마감: number | null) {
+async function 재료만들기(pool: Pool, 실행: 실행행, 카드실행: number, c: FailureCase, 마감: number | null, 근거: 꼬리표근거) {
   const d = c.devices[0]!;
   // 화면 사진은 브라우저 항목만 있다 — 폰 · 윈도우 PC 항목은 뺀다
   const 깨짐 = c.devices.flatMap((x) => (x.platform === 'desktop' || x.platform === 'mobile' ? [x.platform] : []));
@@ -189,10 +129,11 @@ async function 재료만들기(pool: Pool, 실행: 실행행, 카드실행: numb
     // 화면은 hash 주소다. 항목 상세는 실행 번호가 맞아야 찾아(execution/queries.ts findItem) 한 건 실행이 덮은 항목은 그 한 건 실행 번호로 간다
     결과주소: 공개주소 === '' ? null : `${공개주소}/#/runs/${String(d.item.runId)}/items/${String(d.item.historyId)}`,
     // 최근 흐름 맨 앞은 이번 실행이다 — 섞임은 앞 실행들로만 본다(이번 FAIL 을 넣으면 새로 깨진 회귀가 다 흔들림이 된다)
-    꼬리표: 꼬리표고르기(d.item.failure?.type ?? null, d.recent.slice(1)),
+    꼬리표: 꼬리표고르기(d.item.failure?.type ?? null, d.recent.slice(1), 근거),
     화면: null,
     둘째: 둘재료 !== null && !같은곳에서깨짐(첫재료, 둘재료) ? 둘재료 : null,
     프로시저: 프로시저?.재료 ?? null,
+    닫기절: [],
   };
   // 항목 상세는 이미 가렸지만 단계 제목 · 요구 문장 · 기록까지 밖으로 나가는 재료 전부를 한 번 더 가린다 — 되비친 비밀값(리포팅 「되비친 비밀값」).
   // 본문을 만들기 전에 가린다 — 만든 뒤 가리면 별표가 글을 늘려 크기 상한을 넘을 수 있다.
@@ -211,6 +152,8 @@ async function 재료만들기(pool: Pool, 실행: 실행행, 카드실행: numb
   const 재료: 실패재료 = {
     ...(가린다(날재료, 긴것부터([...new Set([...원본들.flatMap((r) => 항목비밀(r)), ...단위])])) as 실패재료),
     화면: 웹 ? { 깨짐, 통과 } : null,
+    // 닫기 안내도 가린 뒤에 붙인다. 정해 둔 글이라 비밀값이 없고, 짧은 비밀값이 글 안에 들면 안내가 별표로 깨진다
+    닫기절: 닫기안내(실행.resolution_map, 실행.status_map),
   };
   // 산출물 폴더 기준 경로. 보낼 때 outbox 가 파일을 읽어 올린다. 러너가 만든 모양이 아니면 싣지 않는다 — 파일시스템을 읽는 자리다.
   // 화면마다 첫 장을 먼저 고르고 남는 자리를 차례로 채운다 — 한 화면 사진이 상한을 다 쓰면 다른 화면 사진이 빠진다
@@ -268,19 +211,29 @@ export async function 실패등록(runId: number, 기다림상한ms = trace기�
   let 넣음 = 0;
   for (let page = 1; ; page++) {
     const 쪽 = await 실패카드(카드실행, page);
+    // 결함 가능성 높음의 근거. 카드의 지난 판정과 같은 비교로 작성 때 기획서와 다름을 본다(도메인/BTS "AI 꼬리표는 규칙으로 붙인다" · 결정 33)
+    const 다름 = await 작성다름들(
+      서비스,
+      쪽.items.map((c) => ({ tcId: c.tcId, runId: 카드실행, env: 실행.env, historyIds: c.devices.map((d) => d.item.historyId) })),
+    );
     for (const c of 쪽.items) {
       if ((그것만 !== null && !그것만.has(c.tcId)) || 건너뛸.has(c.tcId) || 작전미확인인가(c.tcName)) continue;
       const 짝 = (await pool.query<{ issue_key: string; open: boolean; resolution: string | null; released: boolean }>(짝SQL, [서비스, c.tcId, 실행.env])).rows[0];
       // 흔들림 · 화면이 맞음으로 닫힌 테스트는 다음 실패부터 올리지 않는다 — 사람이 판정했고 테스트를 고칠 일만 남았다.
       // 그 케이스를 고친 작성이 병합되면 다시 올린다(도메인/BTS 「판정은 BTS 에서」)
       if (짝 !== undefined && !짝.open && 안올릴사유.has(짝.resolution ?? '') && !짝.released) continue;
-      const 댓글 = 짝 !== undefined && 짝.open;
-      const { 재료, 캡처 } = await 재료만들기(pool, 실행, 카드실행, c, 댓글 ? null : 마감);
+      // 환경 문제로 닫힌 이슈는 다음 Fail 을 신규 이슈로 만들지 않고 그 이슈에 이어 적는다(2026-12-19 사용자 · 결정 32). 닫힌 이슈라 재검증 바퀴에는 안 넘긴다.
+      // 그 케이스를 수정한 작성이 반영되면(풀림) 신규로 등록한다
+      const 이어적기 = 짝 !== undefined && !짝.open && 짝.resolution === 'ENV' && !짝.released;
+      const 댓글 = 짝 !== undefined && (짝.open || 이어적기);
+      // 카드가 서는 실행에서 사람이 판정했으면 카드는 그 판정만 보이고 priorJudgment 를 비운다. 꼬리표 근거의 판정도 그 판정을 priorJudgment 보다 먼저 본다
+      const 근거 = { 판정: c.judgment?.kind ?? c.priorJudgment?.kind ?? null, 작성다름: 다름.has(c.tcId), 같은빌드Pass: c.flakyPassRun !== null };
+      const { 재료, 캡처 } = await 재료만들기(pool, 실행, 카드실행, c, 댓글 ? null : 마감, 근거);
       // 줄은 카드가 서는 실행에 단다 — 실패 카드가 그 실행 번호로 bts 칸을 읽는다
       const 공통 = { projectId: Number(실행.project_id), serviceId: 서비스, runId: 카드실행, tcId: c.tcId, env: 실행.env };
       const id =
         댓글
-          ? await 보낼줄넣기({ ...공통, kind: 'COMMENT', issueKey: 짝.issue_key, payload: { body: 또실패댓글(재료, runId) } })
+          ? await 보낼줄넣기({ ...공통, kind: 'COMMENT', issueKey: 짝.issue_key, payload: { body: 또실패댓글(재료, runId, 이어적기) } })
           : // 기다리는 등록이 이미 있으면 null — 첫 실패 실행으로 올린다(bts_outbox 고유 인덱스)
             await 보낼줄넣기({
               ...공통,

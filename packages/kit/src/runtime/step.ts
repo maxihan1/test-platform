@@ -15,7 +15,7 @@ export class StopTest extends Error {
   }
 }
 
-/** 모양만 틀려 깨진 옛 실행 기록의 실패 사유 한 줄 — 「응답 형식이 API 문서와 다릅니다 — POST /v1/pushes 201 · 필수 필드 없음 — status」. kit 은 더 안 쓰고 admin 이 옛 기록에 쓴다(AUT-F4-10). 화면 낱말은 도메인/API §8.13 */
+/** 모양만 틀려 깨진 옛 실행 기록의 실패 사유 한 줄 — 「응답 형식이 API 문서와 다릅니다 — POST /v1/pushes 201 · 필수 필드 없음 — status」. kit 은 더 안 쓰고 admin 이 옛 기록에 쓴다(AUT-F4-10). 화면 단어는 도메인/API §8.13 */
 export const 모양문장 = (c: ShapeCheck): string =>
   `응답 형식이 API 문서와 다릅니다 — ${c.method} ${c.path} ${c.status} · ${c.problems?.[0] ?? ''}`;
 

@@ -126,7 +126,7 @@ describe.skipIf(연결 === undefined)('한 건 실행이 붙은 실행의 지금
     await 묶음();
     const 둘 = await 묶음();
     await 판정(둘, 'XJB-002', 'mobile', 'FAIL');
-    // 둘은 앞 실행과 견줘 002 모바일이 새로 깨졌다
+    // 둘은 앞 실행과 비교해 002 모바일이 새로 깨졌다
     expect(await 회귀실패()).toEqual([[둘, 'XJB-002', 'mobile']]);
     await 한건('XJB-002', 'mobile', 'PASS');
     expect(await 회귀실패()).toEqual([]);

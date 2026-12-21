@@ -37,7 +37,7 @@ export interface RunSummary {
   rerunOf: number | null;
   /** 실행을 만들 때 고정한 빌드 번호. 그 줄에 빌드가 없었으면 null (도메인/실행 §3.11) */
   buildNo: string | null;
-  /** 준비 실패(status PREP_FAILED) 까닭 한 줄 — 가린 뒤 300자. 준비에 성공했거나 준비 주소가 없으면 null (도메인/실행 §3.2 「실행 전 준비」) */
+  /** 준비 실패(status PREP_FAILED) 이유 한 줄 — 가린 뒤 300자. 준비에 성공했거나 준비 주소가 없으면 null (도메인/실행 §3.2 「실행 전 준비」) */
   prepNote: string | null;
   /** 그 실행에 든 디바이스, desktop → mobile → android → windows* 차례 */
   platforms: Platform[];
@@ -47,7 +47,7 @@ export interface RunSummary {
 }
 
 /**
- * 실행 목록 줄 — 직전 실행 대비 케이스 수(견줄 앞이 없거나 이번 실행이 도는 중이면 null)와
+ * 실행 목록 줄 — 직전 실행 대비 케이스 수(비교할 앞이 없거나 이번 실행이 도는 중이면 null)와
  * 디바이스마다 실패한 케이스 수 (SPEC 실행 §7 `GET /api/runs`)
  */
 export type RunListRow = RunSummary & {
@@ -82,7 +82,7 @@ export interface RunItemSummary {
   // 그 줄이 든 실행 단위와 그 안의 차례(1부터). 실행 단위 칸 전의 줄은 null (공통/4 「테스트 프로시저 표」)
   execId: number | null;
   execSeq: number | null;
-  // 프로시저 안 케이스만 — 실행을 만들 때 박제한 프로시저 번호 · 이름. 옛 꼴 케이스는 null
+  // 프로시저 안 케이스만 — 실행을 만들 때 박제한 프로시저 번호 · 이름. 옛 형태 케이스는 null
   procId: string | null;
   procName: string | null;
   // Blocked 줄만 — 막은 케이스 번호
@@ -102,6 +102,6 @@ export interface RunItemDetail extends RunItemSummary {
   steps: StepResult[];
   /** 실패 · 미실행 항목이 왜 통과하지 못했나 — 통과 · 안 끝남 · 멈춰 닫힌 미실행은 null (도메인/실행 §7 항목 상세) */
   failure: 항목실패 | null;
-  /** 프로시저 줄만 — 케이스 판정 밖의 사유(run_exec.error). 케이스는 다 판정이 났는데 테스트 파일이 오류로 끝났거나 프로세스가 통째로 끊겼다. 없거나 옛 꼴 케이스면 null (도메인/실행 §7 항목 상세) */
+  /** 프로시저 줄만 — 케이스 판정 밖의 사유(run_exec.error). 케이스는 다 판정이 났는데 테스트 파일이 오류로 끝났거나 프로세스가 통째로 끊겼다. 없거나 옛 형태 케이스면 null (도메인/실행 §7 항목 상세) */
   execError: { message: string; stack?: string } | null;
 }

@@ -4,7 +4,7 @@
 import { 보류있나 } from './authoring-held-apply.js';
 
 /**
- * 같은 서비스의 반영은 모두 차례로 돈다 — main 에 차례로 들어가야 겹침 견주기가 맞다(main 보호가 최신 main 위의 CI 를 강제하지 않는다).
+ * 같은 서비스의 반영은 모두 차례로 돈다 — main 에 차례로 들어가야 겹침 비교가 맞다(main 보호가 최신 main 위의 CI 를 강제하지 않는다).
  * 앞 반영을 기다리는 동안 `알림` 을 간격마다 다시 보낸다 — 안 보내면 단계 글 없이 30분이 지나 화면이 「응답 없음」으로 그린다
  */
 export function 반영줄들(알림간격 = 60_000, 멈췄나: () => boolean = () => false) {
@@ -31,12 +31,12 @@ export function 반영줄들(알림간격 = 60_000, 멈췄나: () => boolean = (
   };
 }
 
-/** 뒤에서 도는 일 모음 — 끝낼 때 다 기다리고, 던진 오류는 `오류처리` 가 받는다(「서버가 거절했다」면 모두 멈춘다) */
-export function 도는일들(오류처리: (e: unknown) => void) {
+/** 뒤에서 도는 일 모음 — 끝낼 때 다 기다리고, 던진 오류는 `오류처리` 가 어느 애플리케이션 것인지와 같이 받는다 */
+export function 도는일들(오류처리: (e: unknown, 서비스: string) => unknown) {
   const 도는것 = new Set<Promise<unknown>>();
   return {
-    더하기(일: Promise<unknown>): void {
-      const 감싼 = 일.catch(오류처리).finally(() => 도는것.delete(감싼));
+    더하기(일: Promise<unknown>, 서비스 = ''): void {
+      const 감싼 = 일.catch((e: unknown) => 오류처리(e, 서비스)).finally(() => 도는것.delete(감싼));
       도는것.add(감싼);
     },
     수: () => 도는것.size,

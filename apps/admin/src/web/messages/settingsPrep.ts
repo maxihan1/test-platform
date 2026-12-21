@@ -1,4 +1,4 @@
-// 설정 > 대상 서버 줄의 「테스트 데이터 준비」 칸 글자의 영어 (SEED-F1-02 · 도메인/인증 §8.8). settingsApi.ts 와 같은 까닭으로 뗐다
+// 설정 > 대상 서버 줄의 「테스트 데이터 준비」 칸 글자의 영어 (SEED-F1-02 · 도메인/인증 §8.8). settingsApi.ts 와 같은 이유로 뗐다
 
 export const 설정준비말: Record<string, string> = {
   '테스트 데이터 준비': 'Test data setup',

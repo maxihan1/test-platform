@@ -86,7 +86,7 @@ export async function save(
         spec.smoke === true,
         // 옛 제목이 남으면 고친 케이스의 남은 단계를 틀리게 보인다 — 못 읽었으면 NULL 로 덮는다
         제목들.get(spec.tcId) ?? null,
-        // 프로시저 세 칸은 같이 차거나 같이 빈다 — 옛 꼴로 되돌린 케이스는 NULL 로 덮는다 (공통/4-데이터모델 「테스트 프로시저 표」)
+        // 프로시저 세 칸은 같이 차거나 같이 빈다 — 옛 형태로 되돌린 케이스는 NULL 로 덮는다 (공통/4-데이터모델 「테스트 프로시저 표」)
         spec.procId ?? null,
         spec.procId === undefined ? null : (spec.procSeq ?? null),
         spec.procId === undefined ? null : (spec.procName ?? null),

@@ -235,7 +235,7 @@ export const 실행말: Record<string, string> = {
   '이전 실행과 비교하지 못했습니다': 'Could not compare with the previous run',
   '이전 실행은 다른 주소에서 실행됐습니다': 'The previous run used a different URL',
   '이전 실행에 있었으나 이번에 실행되지 않은 케이스 {건수}건': '{건수} cases ran last time but not this time',
-  // 변화 낱말은 서버가 준 값이라 코드 곳곳에 글자 그대로 있다 (api.ts · RunSummary · RunFailDevice) — 키가 있어야 한다
+  // 변화 단어는 서버가 준 값이라 코드 곳곳에 글자 그대로 있다 (api.ts · RunSummary · RunFailDevice) — 키가 있어야 한다
   '새로깨짐': 'Newly broken',
   '계속깨짐': 'Still failing',
   '고쳐짐': 'Fixed',
@@ -329,7 +329,7 @@ export const 실행말: Record<string, string> = {
   '제한 시간 초과': 'Timed out',
   '못 읽음': 'Unread',
   '테스트 실행기에 닿지 못했습니다': 'Could not reach the test runner',
-  // 서버가 저장해 둔 옛 낱말(러너)을 화면 낱말로 바꾸는 runState.ts 의 짝이다
+  // 서버가 저장해 둔 옛 단어(러너)를 화면 단어로 바꾸는 runState.ts 의 짝이다
   러너: 'runner',
   '테스트 실행기': 'test runner',
 
@@ -442,6 +442,12 @@ export const 실행말: Record<string, string> = {
   '테스트 수정 요청으로 자동 수정했습니다': 'Auto-fixed from a test fix request',
   '판정함 · 결함': 'Judged · bug',
   '판정함 · 화면이 맞음': 'Judged · screen is correct',
+  '판정함 · 테스트 문제': 'Judged · test problem',
+  '판정함 · 흔들림': 'Judged · flaky',
+  '판정함 · 환경 문제': 'Judged · environment problem',
+  '판정함 · 중복': 'Judged · duplicate',
+  '흔들리는 테스트': 'Flaky test',
+  '같은 빌드의 RUN {번호}에서 Pass': 'Passed in RUN {번호} on the same build',
   'RUN {번호}에서 Pass': 'Pass in RUN {번호}',
   'RUN {번호}에서도 Fail': 'Fail again in RUN {번호}',
   'RUN {번호}에서 Not tested': 'Not tested in RUN {번호}',
@@ -468,6 +474,8 @@ export const 실행말: Record<string, string> = {
   '{bts} 등록 실패 · {까닭}': 'Could not file in {bts} · {까닭}',
   '다시 보내기': 'Send again',
   '{bts} {키} 에서 확인 중': 'Under review in {bts} {키}',
+  '판정할 이슈 모아 보기': 'Issues to judge',
+  '{bts} 목록에서 여러 건을 선택해 한 번에 닫을 수 있습니다': 'In the {bts} list you can select several issues and close them at once',
   '{bts} {키} · {사유}': '{bts} {키} · {사유}',
   '화면이 맞음으로 닫힘': 'Closed: screen is right',
   '테스트 문제로 닫힘': 'Closed: test problem',

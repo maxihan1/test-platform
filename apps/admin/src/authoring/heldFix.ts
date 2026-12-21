@@ -6,13 +6,14 @@ import type { PoolClient } from 'pg';
 
 import { 게임수정요청자, 기획서변경읽기 } from '../bts/gameFixShared.js';
 import { 걸린까닭읽기 } from '../bts/testFix.js';
-import { 남은Fail보류인가 } from '../catalog/rules.js';
+import { 보류묶음 } from '../catalog/heldGroup.js';
 import { type 보류입력, 보류들 } from './held.js';
-import { 남은Fail고침인가, 남은Fail고침틀 } from './heldFixShared.js';
+import { 남은Fail고침인가, 남은Fail고침틀, 테스트수정사유 } from './heldFixShared.js';
 import { 사슬식, 뿌리잠그고, 위로식 } from './history.js';
 import { 머지세우기 } from './merge.js';
 import { 열린작성 } from './openRoots.js';
 import { 서비스번호 } from './routes.js';
+import { 행다름 } from './specDiffers.js';
 import { 버리기 } from './stop.js';
 import { db, 줄세우기, 한건 } from './store.js';
 
@@ -26,25 +27,34 @@ export interface 남은Fail케이스 {
 /**
  * 이 애플리케이션의 남은 Fail 보류 케이스 — 뿌리(작성 · 케이스 수정)마다 마지막 반영이 반영한 실행을 반영 순서로 훑어 케이스마다 마지막으로 다룬 실행의 것을 본다.
  * 반영 안 된 다시 작성은 main 에 없어 보지 않는다. 대상 서버는 반영 행의 것이다 — 작성 행에는 대상 서버가 없다(대조 · API 작성만 있다).
- * 마지막 실행이 남은 Fail 보류로 두었고 [값 입력]에서 제거하지 않았고 카탈로그에 활성으로 있으면 대상이다.
+ * 마지막 실행이 남은 Fail 보류(준비 불가는 뺀다)로 두었고 [값 입력]에서 제거하지 않았고 카탈로그에 활성으로 있으면 대상이다.
+ * [결함 판정]에서 [테스트 수정]으로 판정한 기획서와 다름(그 뿌리에 verdict TEST)도 그 반영이 반영한 실행의 specDiffers 에 있으면 대상이다. held 줄이 없어 사유로 가른다.
+ * 판정한 뒤에 남은 Fail 수정이 FIXED · FLAKY 로 반영한 케이스는 그 뿌리를 다시 반영해도(이어서 작성이 표시를 이어받는다) 대상이 아니고, 그 뒤에 다시 판정하면 대상이다.
  * 뒤 실행이 다시 쓰거나(result.cases) 케이스 수정이 다루거나(params.edits) 남은 Fail 수정이 FIXED · FLAKY 로 반영하면 대상에서 빠진다
  */
 export async function 남은Fail케이스들(서비스: number, 손?: PoolClient): Promise<남은Fail케이스[]> {
   const 읽는손 = 손 ?? (await db());
-  const r = await 읽는손.query<{ result: unknown; held_input: 보류입력 | null; params: unknown; env: string | null }>(
+  const r = await 읽는손.query<{ result: unknown; held_input: 보류입력 | null; params: unknown; env: string | null; merged_at: Date | null; test_fix: { tcId: string; at: number }[] }>(
     `WITH RECURSIVE ${사슬식("service_id = $1 AND kind IN ('AUTHOR', 'EDIT')")},
      반영 AS (
-       SELECT DISTINCT ON (사슬.root_id) m.source_id, m.env, m.finished_at, m.id
+       SELECT DISTINCT ON (사슬.root_id) 사슬.root_id, m.source_id, m.env, m.finished_at, m.id
          FROM 사슬 JOIN authoring_request m ON m.id = 사슬.id
         WHERE m.kind = 'MERGE' AND m.status = 'DONE'
         ORDER BY 사슬.root_id, m.id DESC
      )
-     SELECT a.result, a.held_input, a.params, 반영.env FROM 반영 JOIN authoring_request a ON a.id = 반영.source_id
+     SELECT a.result, a.held_input, a.params, 반영.env, 반영.finished_at AS merged_at,
+            COALESCE((SELECT json_agg(json_build_object('tcId', t.tc_id, 'at', t.at)) FROM (
+                        SELECT d.tc_id, (extract(epoch FROM max(d.marked_at)) * 1000)::float8 AS at
+                          FROM authoring_case_diff d JOIN 사슬 s ON s.id = d.request_id
+                         WHERE s.root_id = 반영.root_id AND d.verdict = 'TEST' GROUP BY d.tc_id) t), '[]') AS test_fix
+       FROM 반영 JOIN authoring_request a ON a.id = 반영.source_id
       ORDER BY 반영.finished_at, 반영.id`,
     [서비스],
   );
   // 다시 다룬 케이스는 뒤로 옮긴다 — 차례가 반영 순서여야 마지막 케이스의 대상 서버가 가장 최근 반영의 것이다
   const 마지막 = new Map<string, 남은Fail케이스 | null>();
+  // 남은 Fail 수정이 케이스를 FIXED · FLAKY 로 반영한 시각 — 그보다 앞선 [테스트 수정] 판정은 그 수정이 맡은 것이다
+  const 수정반영 = new Map<string, number>();
   const 덮기 = (t: unknown, 값: 남은Fail케이스 | null) => {
     if (typeof t !== 'string') return;
     마지막.delete(t);
@@ -57,11 +67,21 @@ export async function 남은Fail케이스들(서비스: number, 손?: PoolClient
     for (const c of 목록((행.result as { cases?: unknown } | null)?.cases)) 덮기((c as { tcId?: unknown } | null)?.tcId, null);
     for (const c of 목록(고친)) {
       const 끝 = c as { tcId?: unknown; outcome?: unknown } | null;
-      if (끝?.outcome === 'FIXED' || 끝?.outcome === 'FLAKY') 덮기(끝.tcId, null);
+      if (끝?.outcome === 'FIXED' || 끝?.outcome === 'FLAKY') {
+        덮기(끝.tcId, null);
+        if (typeof 끝.tcId === 'string') 수정반영.set(끝.tcId, 행.merged_at?.getTime() ?? 0);
+      }
     }
     for (const h of 보류들(행.result)) {
-      const 남김 = 남은Fail보류인가(h.reason) && 행.held_input?.[h.tcId]?.removed !== true;
+      // 준비 불가는 전제를 만들 수단이 없어 AI 가 수정해도 남는다. 사람이 [케이스 제외] · [다음에 작성]으로 정한다 (2026-12-20 사용자)
+      const 남김 = 보류묶음(h.reason) === 'AI' && 행.held_input?.[h.tcId]?.removed !== true;
       덮기(h.tcId, 남김 ? { tcId: h.tcId, name: h.name ?? '', reason: h.reason, env: 행.env ?? '' } : null);
+    }
+    // 사람이 케이스가 화면을 잘못 읽었다고 판정한 기획서와 다름이다. held 줄이 없어 자식이 사유 앞부분으로 가르고 기대 결과는 그대로 둔 채 수정한다 (작성-케이스 "남은 Fail 수정" 5)
+    const 판정때 = new Map(행.test_fix.map((x) => [x.tcId, x.at]));
+    for (const d of 행다름(행.result)) {
+      const 때 = 판정때.get(d.tcId);
+      if (때 !== undefined && 때 > (수정반영.get(d.tcId) ?? -Infinity)) 덮기(d.tcId, { tcId: d.tcId, name: '', reason: `${테스트수정사유}${d.statement}`, env: 행.env ?? '' });
     }
   }
   const 후보 = [...마지막.values()].filter((x): x is 남은Fail케이스 => x !== null);

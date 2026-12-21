@@ -3,8 +3,6 @@
 import { type 노트문서, 노트보관, 노트상한, 늘있는문서 } from '../apps/admin/src/projectNote/note.js';
 import { 끝점검, 막혔을때, 말투, 비밀값, 자료는자료, 제품이름 } from './authoring-prompt-common.js';
 
-export type { 노트문서 };
-
 export interface 노트사건 {
   id: number;
   kind: string;
@@ -155,7 +153,7 @@ export function 노트지시문(자료: 노트자료, 폴더: string, 열쇠있�
 
 export type 출력 = { docs: 노트문서[]; remove?: string[] } | { 까닭: string };
 
-/** 자식이 쓴 출력 파일 글을 가볍게 읽는다. 상한 · 겹치기 검사는 서버가 한다 — 여기서는 꼴만 */
+/** 자식이 쓴 출력 파일 글을 가볍게 읽는다. 상한 · 겹치기 검사는 서버가 한다 — 여기서는 형태만 */
 export function 출력읽기(글: string): 출력 {
   let 값: unknown;
   try {

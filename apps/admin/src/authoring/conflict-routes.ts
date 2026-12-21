@@ -16,7 +16,7 @@ type 손 = Pool | PoolClient;
 
 /**
  * 그 실행을 원본으로 하는 **가장 최근 반영**이 겹침으로 실패했을 때만 그 목록.
- * 뒤에 반영이 서거나 다른 까닭으로 실패했으면 빈 목록이다 — 결정은 원본 행에 남아 다음 반영에 실린다
+ * 뒤에 반영이 서거나 다른 이유로 실패했으면 빈 목록이다 — 결정은 원본 행에 남아 다음 반영에 실린다
  */
 async function 최근겹침(손: 손, 원본: number): Promise<겹침[]> {
   const r = await 손.query<{ status: string; result: unknown }>(
@@ -43,7 +43,7 @@ export async function 겹침상세(id: number): Promise<{ conflicts: (겹침 & {
 }
 
 /**
- * 반영 세우기의 겹침 판정 — **뿌리 잠금 안에서** 잠금 쥔 연결로 부른다(보류 판정과 같은 까닭).
+ * 반영 세우기의 겹침 판정 — **뿌리 잠금 안에서** 잠금 쥔 연결로 부른다(보류 판정과 같은 이유).
  * detail 은 문장이다 — 이 코드를 모르는 화면도 detail 을 그대로 보인다
  */
 export async function 반영겹침판정(손: PoolClient, 원본: number): Promise<{ error: 'CONFLICT_OPEN'; code: 409; detail: string } | null> {

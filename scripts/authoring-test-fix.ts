@@ -64,6 +64,18 @@ export function 다시돌림세기(결과폴더: string, tcIds: readonly string[
   return { 횟수: 줄.length === 0 ? 0 : Math.min(...줄.map(([, n]) => n)), 기기: 줄 };
 }
 
+/**
+ * 케이스 파일(저장소 기준 경로)이 마지막으로 변경된 뒤 실행한 기록이 없나 — 일부러 낸 고장을 복원하지 못한 채 예산으로 끊기면 조작이 틀린 파일이 남는다.
+ * 기대 결과 · 확인 문장 수 · 고장 줄은 그대로라 다른 조건으로는 알 수 없다. 실행 기록이 하나도 없으면 판단하지 않는다(거짓)
+ */
+export function 고친뒤안돌았나(결과폴더: string, 트리: string, 경로: string): boolean {
+  const 파일 = 경로.replace(/^tests\//, '');
+  const 판들 = [...(판들읽기(돌린기록들(결과폴더, 센기록꼴), true)?.판들 ?? [])].filter(([열쇠]) => 열쇠.split('\0')[0] === 파일).flatMap(([, 들]) => 들);
+  if (판들.length === 0) return false;
+  const 이후 = 고친때(결과폴더, 트리, 파일);
+  return 판들.every((p) => p.시작 < 이후);
+}
+
 /** PR 본문 「테스트 고침」 줄의 횟수 칸 */
 export function 다시돌림글(돌림: 다시돌림): string {
   if (돌림.기기.length === 0) return '다시 돌림 0번(마지막 전체 돌려 보기 기록 없음)';
@@ -101,8 +113,8 @@ export function 케이스고친곳읽기(자식출력: string, cases: readonly {
 const 끝들 = ['FIXED', 'FLAKY', 'NOT_FOUND'] as const;
 
 /**
- * 게임 자동 수정 자식 결과 요약의 `테스트 고침 끝: <tcId> · FIXED|FLAKY|NOT_FOUND · <본 것 한 줄>` — 맡은 케이스만, 같은 케이스가 여럿이면 마지막 줄(tpx-author apply.md §7 게임 갈래).
- * 본 것은 자식이 쓴 글이라 계정 비밀번호가 섞였으면 뺀다. 꼴의 정본은 서버의 케이스끝틀(apps/admin/src/bts/gameFixShared.ts)
+ * 게임 자동 수정 자식 결과 요약의 `테스트 고침 끝: <tcId> · FIXED|FLAKY|NOT_FOUND · <본 것 한 줄>` — 맡은 케이스만, 같은 케이스가 여럿이면 마지막 줄(tpx-author apply.md §7 게임 부분).
+ * 본 것은 자식이 쓴 글이라 계정 비밀번호가 섞였으면 뺀다. 형태의 정본은 서버의 케이스끝틀(apps/admin/src/bts/gameFixShared.ts)
  */
 export function 케이스끝들읽기(자식출력: string, tcIds: readonly string[], 비밀: readonly string[] = []): 케이스끝[] {
   const 끝 = new Map<string, 케이스끝>();
@@ -177,7 +189,7 @@ export function 테스트고침싣는손(
 
 /**
  * 묶음의 result.testFix — 파일마다 판정 · 기획서 변경 · 케이스 끝. autoMerge · held 는 PR 에 든 파일이 있을 때만 싣는다(PR 없이 끝나면 판정할 PR 이 없다).
- * held 는 PR 에 든 파일의 까닭 모음이고 autoMerge 는 그것과 기획서 변경이 다 빌 때만 true 다 — 서버 결과틀과 같은 규칙 (도메인/BTS §7 "테스트 수정 묶음")
+ * held 는 PR 에 든 파일의 이유 모음이고 autoMerge 는 그것과 기획서 변경이 다 빌 때만 true 다 — 서버 결과틀과 같은 규칙 (도메인/BTS §7 "테스트 수정 묶음")
  */
 function 묶음결과(판정: 묶음판정, 기획서변경: readonly string[], 결과폴더: string, 트리?: string): Record<string, unknown> {
   const 든 = 판정.files.filter((f) => f.outcome === 'IN_PR');
@@ -201,12 +213,13 @@ export function 되묻기인자(인자: readonly string[], 세션: string): stri
   return [...인자.slice(0, 자리), '--resume', 세션, '--disallowedTools', ...되묻기막을것, ...인자.slice(자리 + 1)];
 }
 
-/** 빠진 케이스를 짚어 결과 요약만 다시 달라는 말 — 다시 하지 말고 이미 한 일로 적게 한다. 안 했으면 고장 0 이라 「못 잡은 고장」으로 사람에게 간다. 게임 자동 수정은 끝 줄도 짚는다 */
+/** 빠진 케이스를 짚어 결과 요약만 다시 달라는 말 — 다시 하지 말고 이미 한 일로 적게 한다. 안 했으면 고장 0 이라 「못 잡은 고장」(묶음은 BUDGET)으로 사람에게 간다. 게임 자동 수정은 끝 줄도 짚는다 */
 export function 되묻기글(빠진: readonly string[], 게임 = false): string {
   return [
     `결과 요약 없이 끝났거나 \`테스트 고침 고장 내 보기\`${게임 ? ' · `테스트 고침 끝`' : ''} 줄이 빠졌어요. 파일을 고치거나 명령을 다시 돌리지 말고, 이미 한 일로 결과 요약만 처음부터 다시 적어 주세요.`,
-    ...(게임 ? ['맡은 케이스마다 `테스트 고침 끝: <tcId> · FIXED|FLAKY|NOT_FOUND · <본 것 한 줄>` 한 줄을 꼭 넣어요(고쳤으면 FIXED · 그대로 돌리니 통과했으면 FLAKY · 고칠 곳을 못 찾았으면 NOT_FOUND).'] : []),
+    ...(게임 ? ['맡은 케이스마다 `테스트 고침 끝: <tcId> · FIXED|FLAKY|NOT_FOUND · <본 것 한 줄>` 한 줄을 꼭 넣어요(고쳤으면 FIXED · 그대로 돌리니 통과했으면 FLAKY · 고칠 곳을 못 찾았으면 NOT_FOUND). 완료하지 못한 케이스는 본 것 자리에 무엇을 해 봤고 왜 못 했는지 적어요.'] : []),
     `고친 케이스마다 \`테스트 고침 고장 내 보기: <tcId> · 고장 <N> · 그 자리 빨강 <M>\` 한 줄을 꼭 넣어요(빠진 케이스: ${빠진.join(' · ')}). 고장 내 보기를 하지 않았으면 고장 0 으로 적어요.`,
+    ...(게임 ? [] : ['기획서는 그대로 두고 기대 결과만 맞춘 케이스가 있으면 `테스트 고침 기획서 그대로: <tcId> · <요구사항 번호>` 줄도 빠뜨리지 말고 다시 적어요.']),
   ].join('\n');
 }
 
@@ -237,5 +250,6 @@ export async function 요약되받기(
   if (빠진.length === 0) return '';
   const 글 = 흐름풀기(await 부르기((인자) => 되묻기인자(인자, 세션), 되묻기글(빠진, 게임))).글;
   // 고장 내 보기를 안 한 자식이 되물음에 고장 숫자를 지어 적으면 자동 반영이 된다 — 그 줄은 버린다
-  return 고장단계 ? 글 : 글.split('\n').filter((줄) => !/^[\s>*-]*테스트 고침 고장 내 보기:/.test(줄)).join('\n');
+  // 생략 줄은 남긴다. 숫자가 없고 에이전트가 그 확인 문장의 verify 부르기를 다시 확인한다. 케이스 번호 바로 뒤가 생략일 때만 생략 줄이다(고장줄읽기와 같은 형태). 숫자 뒤에 붙인 생략은 숫자로 읽힌다
+  return 고장단계 ? 글 : 글.split('\n').filter((줄) => !/^[\s>*-]*테스트 고침 고장 내 보기:(?!\s*\S+\s*·\s*생략(?:\s|·|$))/.test(줄)).join('\n');
 }

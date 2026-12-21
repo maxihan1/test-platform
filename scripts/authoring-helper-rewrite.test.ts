@@ -2,7 +2,7 @@
 import { CASE_ATTACHMENT } from '@platform/kit/protocol';
 import { describe, expect, it } from 'vitest';
 import { 판들읽기 } from './authoring-gate3.js';
-import { 도우미다시쓰기말, 도우미자리, 서버오류 } from './authoring-helper-rewrite.js';
+import { 다름정하는말, 도우미다시쓰기말, 도우미자리, 서버오류, 오류자리 } from './authoring-helper-rewrite.js';
 import { type 빨강줄, 도우미다시쓸것들, 멈춘것들, 반복말 } from './authoring-proc-rerun.js';
 import { 케이스판읽기 } from './authoring-proc-run.js';
 
@@ -29,10 +29,21 @@ describe('도우미자리', () => {
     expect(판들읽기([{ 이름: 'gate3-final-3.json', 글: JSON.stringify(글) }])?.판들.get('w.spec.ts\0pc')?.[0]?.도우미).toBe(도우미);
   });
 
+  it('오류자리는 tests/ 안 첫 프레임의 파일 · 줄 · 함수 이름이다. 케이스 본문과 이름 없는 함수는 이름이 없고 tests/ 밖이면 없다', () => {
+    const stack = (프레임: string) => `Error: x\n    at waitFor (/work/a/packages/kit/src/runtime/game.ts:133:11)\n    at ${프레임}\n    at /work/a/tests/brmo/x.spec.ts:30:7`;
+    const 창 = 'tests/brmo/components/hud-window.component.ts';
+    expect(오류자리(stack(`async HUD창.줄보이게 (/work/a/${창}:89:13)`))).toEqual({ 파일: 창, 줄: 89, 함수: 'HUD창.줄보이게' });
+    expect(오류자리(stack(`Object.buy (/work/a/${도우미}:12:5)`))).toEqual({ 파일: 도우미, 줄: 12, 함수: 'buy' });
+    expect(오류자리(stack(`/work/a/${창}:40:9`))).toEqual({ 파일: 창, 줄: 40 });
+    expect(오류자리('Error: x\n    at test.step (/work/a/tests/brmo/x.spec.ts:30:7)')).toEqual({ 파일: 'tests/brmo/x.spec.ts', 줄: 30 });
+    expect(오류자리(stack('run (/work/a/scripts/x.ts:1:1)'))).toBeUndefined();
+  });
+
   it('서버 고장으로 보이는 오류는 도우미를 빼도 같아 가른다', () => {
     expect(서버오류('로그인 실패: status 502')).toBe(true);
     expect(서버오류('connect ECONNREFUSED 10.0.0.1:443')).toBe(true);
     expect(서버오류('구매 실패: 응답 502')).toBe(true);
+    expect(서버오류('서버가 500 으로 답했다 (요청 101)')).toBe(true);
     expect(서버오류('상점 줄 5번째를 못 찾았다')).toBe(false);
   });
 });
@@ -61,10 +72,17 @@ describe('도우미 안 3번 Fail', () => {
   });
 
   it('안내는 케이스와 도우미 경로를 한 줄씩 싣는다', () => {
-    expect(도우미다시쓰기말([])).toBeNull();
-    const 말 = 도우미다시쓰기말([{ 파일: 'p.spec.ts', tcId: 'B', 오류: 'c', 도우미 }, { 파일: 'w.spec.ts', tcId: null, 오류: 'd', 도우미: 'tests/mdw/helpers/login.helper.ts' }]);
+    expect(도우미다시쓰기말([], '/r/spec-differs.txt')).toBeNull();
+    const 말 = 도우미다시쓰기말([{ 파일: 'p.spec.ts', tcId: 'B', 오류: 'c', 도우미 }, { 파일: 'w.spec.ts', tcId: null, 오류: 'd', 도우미: 'tests/mdw/helpers/login.helper.ts' }], '/r/spec-differs.txt');
     expect(말).toContain('도우미 안에서 3번 Fail 2건');
     expect(말).toContain(`- p.spec.ts B (${도우미}): c`);
     expect(말).toContain('- w.spec.ts (tests/mdw/helpers/login.helper.ts): d');
+    expect(말).toContain(`${다름정하는말} /r/spec-differs.txt 에 적고 Fail 인 채`);
+  });
+
+  it('기획서와 다름으로 정하는 기준은 세 경우다. 웹 · API 도 앱 · 게임처럼 표시 파일에 적으라고 한다', () => {
+    expect(다름정하는말).toBe('네 가지 확인에서 기획서와 다름으로 정하면(넷 다 맞음 · 아님 없이 모르겠음 · 근거 둘을 못 댐)');
+    const 것들 = [{ 파일: 'p.spec.ts', tcId: 'B', 오류: 'c', 도우미 }];
+    expect(도우미다시쓰기말(것들, '/r/spec-differs.txt')).toContain(`${다름정하는말} /r/spec-differs.txt 에 적고 Fail 인 채`);
   });
 });

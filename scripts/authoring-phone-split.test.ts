@@ -6,8 +6,9 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 고른폰잡기, 남은할당ms, 덤폰놓기, 덤폰잡기, 빈폰질의, 잡기계속늘리기 } from './authoring-phone-farm.js';
+import type { 돌린판 } from './authoring-gate3.js';
 import {
-  type 한판, 계정번호들, 기록자리, 기록종류, 끈묶음읽기, 끈묶음적기, 다음기록번호, 묶음계정글, 묶음기록이름, 판정하기, 표본고르기, 혼자도나,
+  type 한판, 계정번호들, 그때로, 기록자리, 기록종류, 끈묶음읽기, 끈묶음적기, 다음기록번호, 묶음계정글, 묶음기록이름, 옛판으로, 판정말들, 판정하기, 한판들, 혼자도나,
 } from './authoring-phone-split.js';
 
 const 주소 = 'http://qa.app.test';
@@ -52,43 +53,6 @@ describe('혼자도나 — 일반 회원 · 일회용 밖의 역할 케이스', 
   });
 });
 
-describe('표본고르기 — 도우미가 바뀐 기존 케이스는 바뀐 파일 · 화면마다 1개만', () => {
-  const 닿는것: Record<string, string[]> = {
-    'm/새.spec.ts': ['m/새.spec.ts', 'm/helpers/login.ts', 'm/pages/home.page.ts'],
-    'm/A.spec.ts': ['m/A.spec.ts', 'm/helpers/login.ts', 'm/pages/home.page.ts'],
-    'm/B.spec.ts': ['m/B.spec.ts', 'm/helpers/login.ts', 'm/pages/profile.page.ts'],
-    'm/C.spec.ts': ['m/C.spec.ts', 'm/helpers/login.ts', 'm/pages/profile.page.ts'],
-    'm/D.spec.ts': ['m/D.spec.ts', 'm/helpers/login.ts'],
-    'm/E.spec.ts': ['m/E.spec.ts', 'm/helpers/login.ts'],
-  };
-  const 닿음 = (f: string) => 닿는것[f] ?? [f];
-  const 바로 = (f: string) => (닿는것[f] ?? []).filter((p) => p !== f);
-
-  it('이번 케이스는 다 돌고, 기존 케이스는 이번 케이스가 안 지난 짝(바뀐 파일 · 화면)마다 1개 — 나머지는 뺀다', () => {
-    const 바뀐 = new Set(['m/새.spec.ts', 'm/helpers/login.ts']);
-    expect(표본고르기(Object.keys(닿는것), 바뀐, 닿음, 바로)).toEqual({ 표본: ['m/B.spec.ts', 'm/D.spec.ts', 'm/새.spec.ts'], 뺀: ['m/A.spec.ts', 'm/C.spec.ts', 'm/E.spec.ts'] });
-  });
-
-  it('앞서 빨갰던 기존 케이스는 짝과 상관없이 돌고, 이미 돈 기존 케이스를 표본으로 먼저 쓴다', () => {
-    const 바뀐 = new Set(['m/새.spec.ts', 'm/helpers/login.ts']);
-    expect(표본고르기(Object.keys(닿는것), 바뀐, 닿음, 바로, { 꼭: (f) => f === 'm/A.spec.ts', 돈것: (f) => f === 'm/C.spec.ts' || f === 'm/E.spec.ts' })).toEqual({
-      표본: ['m/A.spec.ts', 'm/C.spec.ts', 'm/E.spec.ts', 'm/새.spec.ts'],
-      뺀: ['m/B.spec.ts', 'm/D.spec.ts'],
-    });
-  });
-
-  it('화면은 케이스가 바로 쓰는 것만 센다 — 도우미 너머로 닿은 화면은 짝이 아니다', () => {
-    const 바뀐 = new Set(['m/helpers/login.ts']);
-    const 깊은 = (f: string) => [f, 'm/helpers/login.ts', 'm/pages/login.page.ts', 'm/pages/home.page.ts'];
-    expect(표본고르기(['m/X.spec.ts', 'm/Y.spec.ts'], 바뀐, 깊은, () => ['m/helpers/login.ts'])).toEqual({ 표본: ['m/X.spec.ts'], 뺀: ['m/Y.spec.ts'] });
-  });
-
-  it('첫 작성처럼 다 바뀐 케이스면 다 돌고 뺄 것이 없다', () => {
-    const 케이스들 = Object.keys(닿는것);
-    expect(표본고르기(케이스들, new Set([...케이스들, 'm/helpers/login.ts']), 닿음, 바로)).toEqual({ 표본: [...케이스들].sort(), 뺀: [] });
-  });
-});
-
 describe('기록자리 · 다음기록번호 — 기록 이름에 폰 · 계정을 싣는다', () => {
   it('새 꼴은 폰 · 계정을 읽고 옛 꼴은 폰 모름 · 원래 계정, 번호는 옛 꼴 · 새 꼴 · 끊겨 버린 기록을 다 센다', () => {
     expect(기록자리(`${묶음기록이름('gate3-app', 4, 'RF9R408GKRR', 2)}.json`)).toEqual({ 폰: 'RF9R408GKRR', 계정: 2 });
@@ -97,17 +61,19 @@ describe('기록자리 · 다음기록번호 — 기록 이름에 폰 · 계정�
     expect(다음기록번호(['gate3-app-3.json', 'gate3-app-5~R3C~1.json', 'gate3-app-7~R3C~2.json.끊김', 'gate3-game-9.json'], 'gate3-app')).toBe(8);
   });
 
-  it('한 부름은 번호 하나 — 다시 띄운 차례(.회) · 가운데부터(_조) · 순서 확인(_순서)을 꼬리로 붙이고 다음 번호는 꼬리를 떼고 센다', () => {
+  it('한 부름은 번호 하나 — 다시 띄운 차례(.회) · 가운데부터(_조) · 순서 확인(_순서) · 끊긴 것 맨 먼저(_먼저)를 꼬리로 붙이고 다음 번호는 꼬리를 떼고 센다', () => {
     expect(묶음기록이름('gate3-app', 4, 'A1', 1, { 회: 2, 조: 1 })).toBe('gate3-app-4.2_1~A1~1');
     expect(묶음기록이름('gate3-app', 4, 'A1', 1, { 회: 3, 순서: true })).toBe('gate3-app-4.3_순서~A1~1');
-    expect(기록종류('gate3-app-4.2_1~A1~1.json')).toEqual({ 가운데: true, 순서: false });
-    expect(기록종류('gate3-app-4.3_1_순서~A1~1.json')).toEqual({ 가운데: true, 순서: true });
-    expect(기록종류('gate3-app-끝-4.1~A1~1.json')).toEqual({ 가운데: false, 순서: false });
-    expect(다음기록번호(['gate3-app-4.2_1~A1~1.json', 'gate3-app-4.3_순서~A1~1.json', 'gate3-app-끝-9~A1~1.json'], 'gate3-app')).toBe(5);
+    expect(묶음기록이름('gate3-app', 4, 'A1', 1, { 회: 1, 먼저: true })).toBe('gate3-app-4.1_먼저~A1~1');
+    expect(기록종류('gate3-app-4.2_1~A1~1.json')).toEqual({ 가운데: true, 순서: false, 먼저: false });
+    expect(기록종류('gate3-app-4.3_1_순서~A1~1.json')).toEqual({ 가운데: true, 순서: true, 먼저: false });
+    expect(기록종류('gate3-app-끝-4.1~A1~1.json')).toEqual({ 가운데: false, 순서: false, 먼저: false });
+    expect(기록종류('gate3-app-4.1_먼저~A1~1.json')).toEqual({ 가운데: false, 순서: false, 먼저: true });
+    expect(다음기록번호(['gate3-app-4.2_1~A1~1.json', 'gate3-app-4.3_순서~A1~1.json', 'gate3-app-6_먼저~A1~1.json', 'gate3-app-끝-9~A1~1.json'], 'gate3-app')).toBe(7);
   });
 });
 
-describe('판정하기 — 빨간 케이스는 다른 폰 · 원래 계정으로 두 번까지 다시 본다', () => {
+describe('판정하기 — Fail 한 케이스는 이유에 따라 다른 디바이스나 원래 계정으로 한 번 다시 본다', () => {
   const 판 = (폰: string, 계정번호: number, 빨강: boolean, 시작: number): 한판 => ({ 폰, 계정: 계정번호, 빨강, 시작, 오류: 빨강 ? '요소를 못 찾았다' : null });
   const 둘 = ['S21', 'A32'];
 
@@ -121,9 +87,9 @@ describe('판정하기 — 빨간 케이스는 다른 폰 · 원래 계정으로
     expect(판정하기([판('A32', 2, true, 1), 판('S21', 2, false, 2)], 둘, [1, 2])).toEqual({ 상태: '폰차이', 빨간폰들: ['A32'], 오류: '요소를 못 찾았다' });
   });
 
-  it('두 폰 다 빨갛고 「일반 회원 2」였으면 원래 계정으로 — 초록이면 계정차이, 빨가면 빨강', () => {
+  it('두 디바이스 모두 Fail 이고 「일반 회원 2」였으면 이미 한 번 다시 봐서 빨강이다. 원래 계정으로 실행한 기록이 있으면 Pass 일 때 계정차이, Fail 일 때 빨강', () => {
     const 두폰빨강 = [판('A32', 2, true, 1), 판('S21', 2, true, 2)];
-    expect(판정하기(두폰빨강, 둘, [1, 2])).toEqual({ 상태: '다시', 계정: 1, 뺄폰: null });
+    expect(판정하기(두폰빨강, 둘, [1, 2])).toEqual({ 상태: '빨강', 오류: '요소를 못 찾았다' });
     expect(판정하기([...두폰빨강, 판('S21', 1, false, 3)], 둘, [1, 2])).toEqual({ 상태: '계정차이', 계정: 2, 오류: '요소를 못 찾았다' });
     expect(판정하기([...두폰빨강, 판('S21', 1, true, 3)], 둘, [1, 2])).toEqual({ 상태: '빨강', 오류: '요소를 못 찾았다' });
   });
@@ -138,10 +104,10 @@ describe('판정하기 — 빨간 케이스는 다른 폰 · 원래 계정으로
     expect(판정하기([옛빨강], 둘, [1, 2])).toEqual({ 상태: '다시', 계정: 1, 뺄폰: null });
   });
 
-  it('순서 확인 판이 초록이면 앞 빨강을 지우지 않고 다른 폰 다시 보기 없이 보통 빨강이다 — 순서 확인 판도 빨가면 지금처럼 다른 폰으로', () => {
+  it('순서 확인 판이 초록이면 앞 빨강을 지우지 않고 다른 폰 다시 보기 없이 보통 빨강이다. 순서 확인도 Fail 이면 그것이 한 번 다시 본 것이라 빨강', () => {
     const 순서판 = (빨강: boolean, 시작: number): 한판 => ({ ...판('S21', 1, 빨강, 시작), 순서: true });
     expect(판정하기([판('S21', 1, true, 1), 순서판(false, 2)], 둘, [1])).toEqual({ 상태: '빨강', 오류: '요소를 못 찾았다 (같은 디바이스에서 혼자는 초록 — 같은 묶음 앞 케이스 탓이거나 가끔 흔들리는 케이스)' });
-    expect(판정하기([판('S21', 1, true, 1), 순서판(true, 2)], 둘, [1])).toEqual({ 상태: '다시', 계정: 1, 뺄폰: 'S21' });
+    expect(판정하기([판('S21', 1, true, 1), 순서판(true, 2)], 둘, [1])).toEqual({ 상태: '빨강', 오류: '요소를 못 찾았다' });
   });
 
   it('폰끼리는 처음부터 돈 판끼리만 견준다 — 가운데부터 돈 초록 옆 처음부터 빨강은 그 폰에서 처음부터 다시, 가운데부터 돈 빨강은 처음부터 돈 초록이 있으면 안 센다', () => {
@@ -159,6 +125,75 @@ describe('판정하기 — 빨간 케이스는 다른 폰 · 원래 계정으로
     expect(판정하기([판('S21', 1, true, 1)], ['S21'], [1])).toEqual({ 상태: '빨강', 오류: '요소를 못 찾았다' });
     expect(판정하기([판('A32', 2, true, 1)], 둘, [1])).toEqual({ 상태: '다시', 계정: 1, 뺄폰: null });
     expect(판정하기([판('A32', 2, true, 1)], [], [1])).toEqual({ 상태: '다시', 계정: 1, 뺄폰: null });
+  });
+
+  it('마지막 Fail 의 이유가 다시 볼 이유가 아니면(값이 다름 · 못 읽음) 다른 디바이스나 계정이 있어도 다시 보지 않고 빨강이다', () => {
+    expect(판정하기([{ ...판('A32', 1, true, 1), 다시볼: false }], 둘, [1])).toEqual({ 상태: '빨강', 오류: '요소를 못 찾았다' });
+    expect(판정하기([{ ...판('A32', 2, true, 1), 다시볼: false }], 둘, [1, 2])).toEqual({ 상태: '빨강', 오류: '요소를 못 찾았다' });
+    expect(판정하기([{ ...판('A32', 1, true, 1), 다시볼: true }], 둘, [1])).toEqual({ 상태: '다시', 계정: 1, 뺄폰: 'A32' });
+  });
+
+  it('가운데부터 실행해 Fail 한 것은 이유와 상관없이 처음부터 한 번 실행한다. 앞 케이스가 시작 상태를 안 만들어서 난 Fail 일 수 있다. 그 한 번이 다시 보기 한 번이고, 수정 뒤 처음부터 실행해 다시 볼 이유가 아닌 Fail 이 이미 있으면 다시 실행하지 않는다', () => {
+    expect(판정하기([{ ...판('S21', 1, true, 1), 가운데: true, 다시볼: false }], 둘, [1])).toEqual({ 상태: '다시', 계정: 1, 뺄폰: 'S21' });
+    expect(판정하기([{ ...판('S21', 1, true, 1), 가운데: true, 다시볼: false }, { ...판('A32', 1, true, 2), 다시볼: true }], 둘, [1])).toEqual({ 상태: '빨강', 오류: '요소를 못 찾았다' });
+    expect(판정하기([{ ...판('S21', 1, true, 1), 다시볼: false }, { ...판('S21', 1, true, 2), 가운데: true }], 둘, [1])).toEqual({ 상태: '빨강', 오류: '요소를 못 찾았다' });
+  });
+
+  it('다시 볼 이유가 아니어도 이미 실행한 기록으로 나누는 폰차이 · 계정차이는 그대로다. 다시 실행만 하지 않는다', () => {
+    expect(판정하기([판('S21', 1, false, 1), { ...판('A32', 1, true, 2), 다시볼: false }], 둘, [1])).toEqual({ 상태: '폰차이', 빨간폰들: ['A32'], 오류: '요소를 못 찾았다' });
+    expect(판정하기([판('S21', 1, false, 1), { ...판('A32', 2, true, 2), 다시볼: false }], 둘, [1, 2])).toEqual({ 상태: '계정차이', 계정: 2, 오류: '요소를 못 찾았다' });
+  });
+
+  it('수정 없이 다시 실행은 한 번이다. 처음부터 실행해 Fail 한 뒤에 처음부터 다시 실행한 기록이 있으면 다른 디바이스나 계정이 남아도 빨강이다', () => {
+    expect(판정하기([판('S21', 1, true, 1), 판('A32', 1, true, 2)], [...둘, 'Z9'], [1])).toEqual({ 상태: '빨강', 오류: '요소를 못 찾았다' });
+    expect(판정하기([판('A32', 2, true, 1), 판('S21', 2, true, 2)], [...둘, 'Z9'], [1, 2])).toEqual({ 상태: '빨강', 오류: '요소를 못 찾았다' });
+    expect(판정하기([판('S21', 1, true, 1), 판('S21', 1, true, 2)], 둘, [1])).toEqual({ 상태: '빨강', 오류: '요소를 못 찾았다' });
+  });
+});
+
+describe('그때로 · 옛판으로 — 이전 내용으로 복원한 파일은 그 내용일 때 실행한 기록으로 판정한다 (작성 하네스 개선 8번)', () => {
+  const 판 = (시작: number, 상태: string): 돌린판 => ({ 기록: 'gate3-app-1.json', 시작, 느림: false, 끝: false, 상태들: [상태], 시간들: [1000], 오류: 상태 === 'unexpected' ? '검증 실패: 맞다' : null });
+
+  it('같은 내용이던 구간 가운데 기록이 있는 구간과 지금 내용으로 실행한 기록을 같이 본다. 고친 때는 그 가운데 가장 앞 구간의 시작이고, 그 뒤 다른 내용일 때 기록은 뺀다', () => {
+    const 판들 = [판(150, 'unexpected'), 판(250, 'unexpected'), 판(320, 'expected'), 판(450, 'unexpected')];
+    expect(그때로(500, [[100, 200], [300, 400]], 판들)).toEqual({ 수정: 100, 판들: [판들[0], 판들[2]] });
+    expect(그때로(500, [[300, 400]], 판들)).toEqual({ 수정: 300, 판들: 판들.slice(0, 3) });
+    expect(그때로(500, [[100, 200], [400, 420]], 판들)).toEqual({ 수정: 100, 판들: 판들.slice(0, 1) });
+    expect(그때로(440, [[100, 200]], 판들)).toEqual({ 수정: 100, 판들: [판들[0], 판들[3]] });
+    expect(그때로(500, [[200, 240]], 판들)).toEqual({ 수정: 500, 판들 });
+    expect(그때로(500, [], 판들)).toEqual({ 수정: 500, 판들 });
+  });
+
+  it('그때 Fail 을 지금 다른 디바이스로 다시 본 기록과 같이 판정한다. Pass 면 디바이스 차이이고, 다시 본 것도 Fail 이면 또 다시 보지 않는다', () => {
+    const 돈 = (기록: string, 시작: number, 상태: string): 돌린판 => ({ ...판(시작, 상태), 기록 });
+    const 그때빨강 = 돈('gate3-app-1~S21~1.json', 150, 'unexpected');
+    const 다른내용 = 돈('gate3-app-2~S21~1.json', 250, 'expected');
+    const 판정 = (다시봄: string) => {
+      const 그때 = 그때로(500, [[100, 200]], [그때빨강, 다른내용, 돈('gate3-app-3~A32~1.json', 520, 다시봄)]);
+      return 판정하기(한판들(그때.판들, 그때.수정, () => true), ['S21', 'A32'], [1]);
+    };
+    expect(판정('expected')).toEqual({ 상태: '폰차이', 빨간폰들: ['S21'], 오류: '검증 실패: 맞다' });
+    expect(판정('unexpected')).toEqual({ 상태: '빨강', 오류: '검증 실패: 맞다' });
+  });
+
+  it('옛판으로는 파일마다 그때로를 적용하고 그 내용일 때 기록을 쓴 파일을 알린다. 다른 내용일 때 Fail 은 안 보고, 받은 대상 · 기록은 그대로 둔다', () => {
+    const 대상 = { 'g/A.spec.ts': 500, 'g/B.spec.ts': 500 };
+    const 판들 = new Map([['g/A.spec.ts', [판(150, 'expected'), 판(250, 'unexpected')]], ['g/B.spec.ts', [판(150, 'expected')]]]);
+    const 그때 = 옛판으로(대상, 판들, { 'g/A.spec.ts': [[100, 200]] });
+    expect(그때.쓴).toEqual(['g/A.spec.ts']);
+    expect(그때.대상).toEqual({ 'g/A.spec.ts': 100, 'g/B.spec.ts': 500 });
+    expect(판정하기(한판들(그때.판들.get('g/A.spec.ts'), 그때.대상['g/A.spec.ts']!), [], [1])).toEqual({ 상태: '초록' });
+    expect(판정하기(한판들(그때.판들.get('g/B.spec.ts'), 그때.대상['g/B.spec.ts']!), [], [1])).toEqual({ 상태: '안돎' });
+    expect(대상).toEqual({ 'g/A.spec.ts': 500, 'g/B.spec.ts': 500 });
+    expect(판들.get('g/A.spec.ts')).toHaveLength(2);
+  });
+});
+
+describe('판정말들 — Fail 줄마다 그 밑에 이유 줄을 붙인다', () => {
+  it('빨강 · 폰 차이 · 계정 차이 모두 붙이고, 이유가 없는 줄은 그대로다', () => {
+    const 밑줄 = (f: string) => (f === '나' ? null : `  ${f} 이유`);
+    const 말들 = 판정말들([['가', { 상태: '빨강', 오류: '깨짐' }], ['나', { 상태: '빨강', 오류: '깨짐' }]], [['다', { 상태: '폰차이', 빨간폰들: ['A32'], 오류: '깨짐' }]], [['라', { 상태: '계정차이', 계정: 2, 오류: '깨짐' }]], (x) => x, 밑줄);
+    expect(말들.map((말) => 말.split('\n').slice(1))).toEqual([['- 가: 깨짐', '  가 이유', '- 나: 깨짐'], ['- 다 (A32 A32 에서만 빨강): 깨짐', '  다 이유'], ['- 라 (일반 회원 2): 깨짐', '  라 이유']]);
   });
 });
 

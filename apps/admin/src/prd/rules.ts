@@ -3,6 +3,7 @@
 
 import type { PrdBasis, PrdItem, PrdStatus } from '@platform/kit';
 
+import { 빈칸채움 } from './blanks.js';
 import { 본것같나, 본것물려받기, 본것읽기 } from './observed.js';
 
 // 상한의 정본은 도메인/작성 §7 「표준 기획서 통로」 「상한」 줄이다. 999 는 tcId 와 같은 번호 상한이다
@@ -80,6 +81,9 @@ export function 항목검사(값: unknown, 접두사: string): { items: 들어�
     }
     const observed = x.observed === undefined || x.observed === null ? undefined : 본것읽기(x.observed);
     if (observed === null) return 틀림('observed');
+    // 확인 필요 이유도 현재 동작처럼 확정 항목에 와도 받고, 판을 지을 때 뗀다(표시달기)
+    const checkReason = x.checkReason === undefined || x.checkReason === null ? undefined : 글자(x.checkReason, 상한.요구문장);
+    if (checkReason === null) return 틀림('checkReason');
     items.push({
       ...(typeof x.reqId === 'string' ? { reqId: x.reqId } : {}),
       feature,
@@ -87,25 +91,26 @@ export function 항목검사(값: unknown, 접두사: string): { items: 들어�
       basis,
       status: x.status as PrdStatus,
       ...(observed === undefined ? {} : { observed }),
+      ...(checkReason === undefined ? {} : { checkReason }),
     });
   }
   return { items };
 }
 
-// JSON 글자로 견주지 않는다 — JSONB 는 키 차례를 바꿔 저장해서 DB 에서 읽은 같은 근거가 다른 글자가 된다
+// JSON 글자로 비교하지 않는다 — JSONB 는 키 차례를 바꿔 저장해서 DB 에서 읽은 같은 근거가 다른 글자가 된다
 function 근거같나(a: PrdBasis[], b: PrdBasis[]): boolean {
   return a.length === b.length && a.every((x, i) => x.from === b[i]!.from && x.ref === b[i]!.ref && x.place === b[i]!.place && x.quote === b[i]!.quote);
 }
 
 /**
  * 요구 자체(기능 묶음 · 요구 문장 · 근거)가 같은가 — 상태는 안 본다. 「화면이 맞음」 번호가 바뀌었나를 서버와 에이전트가 이것 하나로 가른다.
- * 상태를 빼는 까닭 — 화면 근거뿐인 항목은 에이전트가 확인 필요로 읽어 보내지만 서버가 확정으로 단다
+ * 상태를 빼는 이유 — 화면 근거뿐인 항목은 에이전트가 확인 필요로 읽어 보내지만 서버가 확정으로 단다
  */
 export function 요구같나(a: Pick<PrdItem, 'feature' | 'text' | 'basis'>, b: Pick<PrdItem, 'feature' | 'text' | 'basis'>): boolean {
   return a.feature === b.feature && a.text === b.text && 근거같나(a.basis, b.basis);
 }
 
-/** 사람이 보는 칸 넷(번호 빼고)이 같은가. byPerson · checkSince 는 견주지 않는다 */
+/** 사람이 보는 칸 넷(번호 빼고)이 같은가. byPerson · checkSince 는 비교하지 않는다 */
 function 내용같나(a: 들어온항목 | PrdItem, b: PrdItem): boolean {
   return a.status === b.status && 요구같나(a, b);
 }
@@ -118,7 +123,7 @@ export function 화면칸들(params: Record<string, unknown>): { reqIds?: unknow
 
 /**
  * 작성 요청 params 의 「화면이 맞음」 번호(screenRight 칸마다의 reqIds 를 합친 것)와 그 번호를 덮은 실패 케이스(먼저 실린 칸). 화면이 맞음 요청이 아니면 빈 표.
- * 케이스는 버전 기록 「바뀐 것」의 까닭 「화면이 맞음(<tcId>)」에 쓴다 (작성 §7 「결정 목록 통로」 changes)
+ * 케이스는 버전 기록 「바뀐 것」의 이유 「화면이 맞음(<tcId>)」에 쓴다 (작성 §7 「결정 목록 통로」 changes)
  */
 export function 화면번호들(params: Record<string, unknown>): Map<string, string> {
   const 표 = new Map<string, string>();
@@ -147,13 +152,13 @@ export function 판같나(a: PrdItem[], b: PrdItem[]): boolean {
     a.length === b.length &&
     a.every((x, i) => {
       const y = b[i]!;
-      return x.reqId === y.reqId && 내용같나(x, y) && x.checkSince === y.checkSince && x.byPerson === y.byPerson && (x.fromIssues ?? []).join() === (y.fromIssues ?? []).join() && 본것같나(x.observed, y.observed);
+      return x.reqId === y.reqId && 내용같나(x, y) && x.checkSince === y.checkSince && x.byPerson === y.byPerson && (x.fromIssues ?? []).join() === (y.fromIssues ?? []).join() && 본것같나(x.observed, y.observed) && x.checkReason === y.checkReason;
     })
   );
 }
 
 /**
- * 이전 버전에 견줘 서버가 매기는 표시를 단다.
+ * 이전 버전에 비교해 서버가 매기는 표시를 단다.
  * checkSince — 확인 필요로 바뀌면 이번 시각, 계속 확인 필요면 이전 버전 값. byPerson — 사람이 바꿨으면 true, 안 바꿨으면 이전 버전 값
  */
 function 표시달기(항목: 들어온항목 & { reqId: string }, 앞것: PrdItem | undefined, 지금: string, 사람: boolean, 되돌림 = false): PrdItem {
@@ -166,7 +171,11 @@ function 표시달기(항목: 들어온항목 & { reqId: string }, 앞것: PrdIt
   };
   if (항목.status === 'NEEDS_CHECK') {
     결과.checkSince = 앞것?.status === 'NEEDS_CHECK' && 앞것.checkSince !== undefined ? 앞것.checkSince : 지금;
-    Object.assign(결과, 본것물려받기(항목.observed, 사람 && 앞것 !== undefined && 요구같나(항목, 앞것) ? 앞것 : undefined));
+    const 물려줄것 = 사람 && 앞것 !== undefined && 요구같나(항목, 앞것) ? 앞것 : undefined;
+    Object.assign(결과, 본것물려받기(항목.observed, 물려줄것));
+    // 확인 필요 이유도 같은 규칙으로 물려받는다 — 사람 편집 화면은 이 칸을 안 보내고, 문장을 고치면 옛 이유는 새 문장과 안 맞는다
+    const 이유 = 항목.checkReason ?? (물려줄것?.status === 'NEEDS_CHECK' ? 물려줄것.checkReason : undefined);
+    if (이유 !== undefined) 결과.checkReason = 이유;
   }
   // 옮기기 항목은 사람 것을 앞에서 걸러 내 여기 오지 않는다 — 옮기기가 만든 항목에는 byPerson 을 안 단다
   if (사람 && (앞것 === undefined || !내용같나(항목, 앞것) || 앞것.byPerson === true)) 결과.byPerson = true;
@@ -246,6 +255,7 @@ export function 옮기기판(
   const 받은것들 = new Map((받은판?.items ?? []).map((x) => [x.reqId, x]));
   const 지금것들 = new Map((지금판?.items ?? []).map((x) => [x.reqId, x]));
   const 남김 = new Set<string>();
+  const 채운번호 = new Set<string>();
   const 쓸것: 들어온항목[] = [];
   const 화면것들: PrdItem[] = [];
   for (const 항목 of 보낸것) {
@@ -267,15 +277,19 @@ export function 옮기기판(
       화면것들.push(안고침 ? 사람것 : { reqId, feature, text, basis, status: 'CONFIRMED', byPerson: true });
       continue;
     }
-    if (사람것.byPerson === true) {
+    // 빈칸 자국이 남은 사람 문장에 빈칸만 채운 문서 문장이 오면 문서 것을 쓴다. 사람이 지킨 것은 문장이지 빠진 빈칸이 아니다(2026-12-18 사용자).
+    // 기능 묶음이나 상태를 사람이 문서와 다르게 정했으면 문장 밖의 판단이라 사람 것을 남긴다
+    const 채움 = 항목.feature === 사람것.feature && 항목.status === 사람것.status && 빈칸채움(사람것.text, 항목.text);
+    if (사람것.byPerson === true && !채움) {
       if (!내용같나(항목, 사람것)) 남김.add(항목.reqId);
       continue;
     }
+    if (사람것.byPerson === true) 채운번호.add(항목.reqId);
     쓸것.push(항목);
   }
   const 보낸번호 = new Set(보낸것.flatMap((x) => (x.reqId === undefined ? [] : [x.reqId])));
   const 화면몫 = new Set(화면것들.map((x) => x.reqId));
-  const 사람것들 = [...지금것들.values()].filter((x) => x.byPerson === true && !화면몫.has(x.reqId));
+  const 사람것들 = [...지금것들.values()].filter((x) => x.byPerson === true && !화면몫.has(x.reqId) && !채운번호.has(x.reqId));
   for (const x of 사람것들) if (!보낸번호.has(x.reqId) && 받은것들.has(x.reqId) && !화면번호.has(x.reqId)) 남김.add(x.reqId); // 문서에서 빠졌는데 사람이 고친 것
   const 매김 = 새번호주기(쓸것, 지금판?.lastNo ?? 0, 접두사);
   if ('error' in 매김) return 매김;

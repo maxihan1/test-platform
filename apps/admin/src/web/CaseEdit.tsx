@@ -40,7 +40,7 @@ export function 코드기본값고치기({ row, service }: { row: CaseRow; servi
 
   const { 상자, 첫오류로 } = use첫오류();
   const 바꾼 = 바꾼값(칸들, 글);
-  // 바꾼 칸만 본다 — 손대지 않은 칸은 지금 코드 값이라 사유를 낼 까닭이 없다. 「반드시 채울 칸」도 안 본다(안 보낸 칸은 코드 그대로다)
+  // 바꾼 칸만 본다 — 손대지 않은 칸은 지금 코드 값이라 사유를 낼 이유가 없다. 「반드시 채울 칸」도 안 본다(안 보낸 칸은 코드 그대로다)
   const 칸오류 = fieldErrors({ ...row.expectedSchema, required: [] }, 바꾼);
   const 지울칸 = 저장값지울칸(row, 칸들, Object.keys(바꾼));
   const 보낼것있나 = Object.keys(바꾼).length > 0;

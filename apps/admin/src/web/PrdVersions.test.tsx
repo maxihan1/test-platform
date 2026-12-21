@@ -31,7 +31,7 @@ beforeEach(() => {
     { version: 11, source: 'AGENT', savedByName: '작성 에이전트', savedAt: '2026-10-01T00:12:00.000Z', requestId: 14681, fromDecision: false, changes: null },
   ]);
   되돌림.mockClear();
-  // 버전마다 첫 요구의 문장이 달라 앞 버전과 견주면 늘 「변경 1건」이다
+  // 버전마다 첫 요구의 문장이 달라 앞 버전과 비교하면 늘 「변경 1건」이다
   한판.mockReset();
   한판.mockImplementation((_s, version) => Promise.resolve({ version, items: [{ ...아이디, text: `문장 ${version}` }] }));
 });

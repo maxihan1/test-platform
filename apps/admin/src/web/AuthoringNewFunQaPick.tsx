@@ -7,14 +7,30 @@ import { 단계머리 } from './AuthoringNewSteps.js';
 import { use말, type 값들 } from './i18n.js';
 import { useAsync } from './ui.js';
 
-// ponytail: CAT 실측 고정값(2026-12-08, 1P~4P 한 맵을 시뮬레이션한 평균 분). 다른 게임 실측이 쌓이면 지난 실행 시간으로 바꾼다
-const 인원별평균분 = [1.35, 4.96, 13.05, 24.3];
+// ponytail: CAT 측정 고정값. 다른 게임 측정이 쌓이면 지난 측정 시간으로 변경한다
+// 맵 하나를 시뮬 프로세스 하나가 실행하는 분(인원별). 2026-12-18 측정 16928 은 맵 10곳을 프로세스 4개가 426분에 실행했다(세 번에 나눠 맵 하나 1P~4P 약 142분). 인원별 비율은 2026-12-08 측정 그대로다
+const 인원별분 = [4.4, 16.1, 42.4, 79.0];
+// 규칙 확인을 안 한 측정은 손 표본이 없어 몬테카를로 없이 탐색만 한다(scripts/authoring-funqa-sim.ts 칸채우기). 탐색만 실행한 2026-12-08 측정 값이다
+const 인원별탐색분 = [1.35, 4.96, 13.05, 24.3];
 const 동시실행 = 4;
+// 2026-12-18 측정 16928(34분)과 2026-12-20 측정 16931(46분)의 평균
+const 엔진설계분 = 40;
+// 규칙 확인 · 실제 플레이는 세션 상한이 있다(scripts/authoring-funqa-check.ts 규칙확인값.마감ms 60분, scripts/authoring-funqa-real.ts 실제마감ms 최대 240분)
+const 규칙확인맵당분 = 5.5;
+const 규칙확인상한분 = 60;
+const 실제플레이칸당분 = 4.3;
+const 실제플레이상한분 = 240;
 
-/** 선택한 맵 수 × 선택한 인원별 평균의 합 ÷ 동시 실행 수. 5P 이상은 마지막 값을 쓴다 */
-export function 예상분(맵수: number, 인원들: readonly number[]): number {
-  const 합 = 인원들.reduce((s, n) => s + 인원별평균분[Math.min(n, 인원별평균분.length) - 1]!, 0);
-  return (맵수 * 합) / 동시실행;
+/**
+ * 엔진 설계 + 시뮬레이션. 시뮬레이션은 맵마다 프로세스 하나를 동시 실행 수만큼 나눠 실행하므로(scripts/authoring-funqa.ts 맵나눠실행)
+ * 맵 수 ÷ 동시 실행 수를 올림한 횟수 × 선택한 인원별 분의 합이다. 플레이(규칙 확인을 하는 측정)면 몬테카를로를 포함한 분에 규칙 확인 · 실제 플레이를 더한다. 5P 이상은 마지막 값을 쓴다
+ */
+export function 예상분(맵수: number, 인원들: readonly number[], 플레이 = false): number {
+  const 표 = 플레이 ? 인원별분 : 인원별탐색분;
+  const 합 = 인원들.reduce((s, n) => s + 표[Math.min(n, 표.length) - 1]!, 0);
+  const 시뮬 = 엔진설계분 + Math.ceil(맵수 / 동시실행) * 합;
+  if (!플레이) return 시뮬;
+  return 시뮬 + Math.min(맵수 * 규칙확인맵당분, 규칙확인상한분) + Math.min(맵수 * 인원들.length * 실제플레이칸당분, 실제플레이상한분);
 }
 
 export function 분글(분: number, t: (키: string, 값?: 값들) => string): string {
@@ -53,7 +69,7 @@ export function use펀QA선택(service: string, 게임: boolean): 펀QA선택 {
   };
 }
 
-export function 맵인원칸({ 선택 }: { 선택: 펀QA선택 }) {
+export function 맵인원칸({ 선택, 플레이 }: { 선택: 펀QA선택; 플레이: boolean }) {
   const t = use말();
   const 옵션 = 선택.옵션;
   if (옵션 === undefined) return null;
@@ -133,9 +149,13 @@ export function 맵인원칸({ 선택 }: { 선택: 펀QA선택 }) {
         <strong>
           {비었다
             ? t('선택한 맵 또는 인원이 없습니다')
-            : t('맵 {맵}곳 × 인원 {인원}개 · 예상 소요 시간 {시간}', { 맵: 선택.맵들.length, 인원: 선택.인원들.length, 시간: 분글(예상분(선택.맵들.length, 선택.인원들), t) })}
+            : t('맵 {맵}곳 × 인원 {인원}개 · 예상 소요 시간 {시간}', { 맵: 선택.맵들.length, 인원: 선택.인원들.length, 시간: 분글(예상분(선택.맵들.length, 선택.인원들, 플레이), t) })}
         </strong>
-        <small>{t('예상 시간은 2026-12-08 CAT 실측의 인원별 평균을 동시 실행 4개로 나눈 값입니다')}</small>
+        <small>
+          {플레이
+            ? t('예상 시간은 2026-12-18 CAT 측정의 단계별 소요 시간으로 계산한 값입니다. 엔진 싱크 95% 미만인 맵은 시뮬레이션하지 않아 더 짧아질 수 있습니다')
+            : t('예상 시간은 CAT 측정의 엔진 설계 · 시뮬레이션 소요 시간으로 계산한 값입니다')}
+        </small>
       </div>
     </>
   );

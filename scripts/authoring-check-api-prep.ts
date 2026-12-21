@@ -7,7 +7,8 @@ import ts from 'typescript';
 
 import { API반영사본이름, 판파일이름 } from './authoring-api.js';
 import { 경로형태, 주소값, 줄번호, 파싱 } from './authoring-check-app-helpers.js';
-import { 가이드경로들, 같은길, 경로칸 } from './authoring-check-app-prep.js';
+import { 가이드경로들, 같은길, 경로칸, 기획서경로들 } from './authoring-check-app-prep.js';
+import { 제외안내 } from './authoring-check-precondition.js';
 import { type 감싼API, 감싼API들, 부르는경로들, 폴더도우미글들 } from './authoring-check-prep-paths.js';
 import { 백틱벗기기, 표읽기 } from './authoring-md-table.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
@@ -102,7 +103,7 @@ export function 원문밖경로(파일들: readonly 파일글[], 아는: readonl
   const 바뀐 = new Set(파일들.map((f) => f.경로));
   const 지금글들 = [...도우미들.filter((d) => !바뀐.has(d.경로)), ...파일들];
   const 지금 = 감싼API들(지금글들);
-  // 기준 글은 기준 시점의 감싼 함수로 읽는다. 감싼 함수의 앞 경로만 변경해도 이번 작성 몫이다(2026-12-04 LEFT-F1-51)
+  // 기준 글은 기준 시점의 감싼 함수로 읽는다. 감싼 함수의 앞 경로만 변경해도 이번 작성 것이다(2026-12-04 LEFT-F1-51)
   const 옛감싼 = 감싼API들(지금글들.flatMap((f) => {
     const 글 = 바뀐.has(f.경로) ? 기준?.get(f.경로) : f.글;
     return 글 === undefined ? [] : [{ 경로: f.경로, 글 }];
@@ -110,12 +111,12 @@ export function 원문밖경로(파일들: readonly 파일글[], 아는: readonl
   return 파일들.flatMap((f) => {
     const 도우미 = /\/helpers\//.test(f.경로);
     const 뽑기 = (글: string, 감싼: 감싼API | undefined) => (도우미 ? 부르는경로들(글, 감싼) : admin경로들(글, 감싼));
-    // 앞 작성이 쓴 경로는 이번 작성 몫이 아니다 — 기준 글에 같은 주소가 있으면 안 본다
+    // 앞 작성이 쓴 경로는 이번 작성 것이 아니다 — 기준 글에 같은 주소가 있으면 안 본다
     const 옛 = new Set(뽑기(기준?.get(f.경로) ?? '', 옛감싼.get(f.경로)).map((x) => x.주소));
     return 뽑기(f.글, 지금.get(f.경로)).flatMap(({ 주소, 줄 }) => {
       const 칸 = 경로칸(주소);
       if (칸 === null || 옛.has(주소) || 아는.some((a) => 같은길(칸, a))) return [];
-      return [`${f.경로}:${String(줄)} ${주소.slice(0, 80)}. ${도우미 ? '도우미가 부르는' : 'admin 으로 부른'} 경로가 API 문서 원문에도 애플리케이션 가이드에도 없다. 경로를 짐작하지 않는다. 원문 · 가이드에 있는 경로로 변경하거나 그 준비가 필요한 요구사항은 보류한다`];
+      return [`${f.경로}:${String(줄)} ${주소.slice(0, 80)}. ${도우미 ? '도우미가 부르는' : 'admin 으로 부른'} 경로가 API 문서 원문에도 애플리케이션 가이드에도 기획서 확정 항목에도 없다. 경로를 짐작하지 않는다. 원문 · 가이드 · 기획서에 있는 경로로 변경하거나, 만들 경로가 없으면 ${제외안내}`];
     });
   });
 }
@@ -155,7 +156,7 @@ interface 결과 {
 
 /**
  * 빠른 검사 `마지막` 의 API 줄 둘. 바뀐 파일을 못 읽으면 앞 작성 것이 섞여 건너뛴다.
- * 원문을 못 읽어 원문 경로가 하나도 없거나 기준 글을 못 읽으면 경로 대조는 경고로만 낸다. 기준 글에 이미 있던 주소(앞 작성 몫)는 안 본다
+ * 원문을 못 읽어 원문 경로가 하나도 없거나 기준 글을 못 읽으면 경로 대조는 경고로만 낸다. 기준 글에 이미 있던 주소(앞 작성 것)는 안 본다
  */
 export function API준비결과(
   트리: string,
@@ -175,7 +176,7 @@ export function API준비결과(
   }
   const 원문 = 원문경로들(문서);
   const 가이드 = join(트리, 'docs', 'cases', `${접두사}.guide.md`);
-  const 아는 = [...원문.map((r) => r.칸), ...가이드경로들(자료, existsSync(가이드) ? readFileSync(가이드, 'utf8') : null), ...없어진경로들(안전히읽기(자료, API반영사본이름, 4_000_000), 서버앞(문서))];
+  const 아는 = [...원문.map((r) => r.칸), ...가이드경로들(자료, existsSync(가이드) ? readFileSync(가이드, 'utf8') : null), ...기획서경로들(자료), ...없어진경로들(안전히읽기(자료, API반영사본이름, 4_000_000), 서버앞(문서))];
   const 파일들 = 바뀐
     .filter((f) => f.startsWith(`tests/${폴더}/`) && f.endsWith('.ts') && !f.endsWith('.test.ts') && existsSync(join(트리, f)))
     .map((f) => ({ 경로: f, 글: readFileSync(join(트리, f), 'utf8') }));

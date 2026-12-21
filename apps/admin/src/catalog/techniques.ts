@@ -12,7 +12,7 @@ const 낱말들: ReadonlySet<string> = new Set(TECHNIQUES);
 const isKey = (name: ts.PropertyName | undefined): boolean => isTagKey(name, 'techniques');
 
 // 펼침·글자가 아닌 계산 키는 K13 이 이미 막는다. 여기서 또 내면 한 자리에 위반 줄이 둘 생긴다.
-// UI 케이스인지는 실행한 tcId 로 checkSpec 이 본다 — 여기는 꼴만
+// UI 케이스인지는 실행한 tcId 로 checkSpec 이 본다 — 여기는 형태만
 export function badTechniques(literal: ts.ObjectLiteralExpression): BadTag[] {
   const p = literal.properties.find((x) => isKey(x.name));
   if (p === undefined) return [];
@@ -30,7 +30,7 @@ export function badTechniques(literal: ts.ObjectLiteralExpression): BadTag[] {
   return out;
 }
 
-// 작성 쪽이 칸의 기대 기법과 견준다. null 은 「글자로 못 읽었다」 — 「기법 없음」([])과 갈라야 거짓 어긋남이 안 난다
+// 작성 쪽이 칸의 기대 기법과 비교한다. null 은 「글자로 못 읽었다」 — 「기법 없음」([])과 갈라야 거짓 어긋남이 안 난다
 export function 케이스기법(글: string): Technique[] | null {
   const literal = defineCase인자들(글)[0];
   if (literal === undefined) return null;
@@ -42,7 +42,7 @@ export function 케이스기법(글: string): Technique[] | null {
   if (p === undefined) return [];
   if (!ts.isPropertyAssignment(p) || !ts.isArrayLiteralExpression(p.initializer)) return null;
   const 글자 = p.initializer.elements.filter(ts.isStringLiteralLike).map((e) => e.text);
-  // 목록 밖 낱말도 K14 몫이다 — 버리고 견주면 적힌 낱말을 「없음」으로 안내한다
+  // 목록 밖 단어도 K14 가 맡는다 — 버리고 비교하면 적힌 단어를 「없음」으로 안내한다
   if (글자.length !== p.initializer.elements.length || 글자.some((t) => !낱말들.has(t))) return null;
   return TECHNIQUES.filter((t) => 글자.includes(t));
 }

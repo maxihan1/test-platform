@@ -1,4 +1,4 @@
-// 앱 보류 · 진행 불가 확인(장치 ②) — 케이스 시작 뒤 해 본 기록 · 환경 까닭 · 진행 불가 기록 셋
+// 앱 보류 · 진행 불가 확인(장치 ②) — 케이스 시작 뒤 해 본 기록 · 환경 이유 · 진행 불가 기록 셋
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { 앱맞대기자리 } from './authoring-app-compare.js';
 import { 안해본진행불가, 앱안해본보류 } from './authoring-check-app-held.js';
+import { 넘긴근거이름 } from './authoring-held-carried.js';
 
 let 자료 = '';
 const 기록 = (이름: string, 해봄: boolean, 시각: number) => {
@@ -48,6 +49,14 @@ describe('앱안해본보류', () => {
 
   it('바뀐 케이스를 주면 그 줄만 본다 — 이 검사 전에 쓴 보류 줄은 건드리지 않는다', () => {
     expect(앱안해본보류(표('보류 — 글이 안 뜬다', '보류 — 알림이 안 온다'), 자료, new Set(['TC-MTA-002']))).toEqual([expect.stringMatching(/^요구 MTA-REQ-002/)]);
+  });
+
+  it('앞 작성에서 이어받은 해 본 기록은 같은 요구사항의 보류 줄에서만 받는다. 케이스 시작 표시가 없어도 이번 기록으로 세지 않는다', () => {
+    writeFileSync(join(자료, 넘긴근거이름), JSON.stringify([{ 요구: ['MTA-REQ-001'], 기록: ['20261126000000000-앞.json'], 사유: '글이 안 뜬다' }]));
+    const 줄들 = 표('MTA-REQ-001 · 보류 — 글이 안 뜬다(해 본 것: 20261126000000000-앞.json)', 'MTA-REQ-002 · 보류 — 글이 안 뜬다(해 본 것: 20261126000000000-앞.json)');
+    expect(앱안해본보류(줄들, 자료)).toEqual([expect.stringMatching(/^요구 MTA-REQ-002\(TC-MTA-002\)/)]);
+    rmSync(join(자료, 앱맞대기자리.케이스시작));
+    expect(앱안해본보류(줄들, 자료)).toEqual([expect.stringMatching(/^요구 MTA-REQ-002\(TC-MTA-002\)/)]);
   });
 });
 

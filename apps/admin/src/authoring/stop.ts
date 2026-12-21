@@ -10,6 +10,7 @@ import { 고치기실행식, 고치기실행인가 } from './edit.js';
 import { 도는실행있나, 뿌리, 사슬식, 위로식, 최신실행, 최신식 } from './history.js';
 import { 깨진글 } from './log.js';
 import { 번호 } from './params.js';
+import { 진행다름모양검사 } from './specDiffers.js';
 import { db, 보관일, 빚기, 이어받기되나, 칸들, 폴더남기나, 한건, type 요청, type 행 } from './store.js';
 
 // 신호가 이보다 오래 없으면 에이전트가 죽은 것으로 본다. 에이전트는 30초마다 신호를 보낸다
@@ -36,6 +37,8 @@ const 새칸검사: Record<string, (v: unknown) => boolean> = {
   requirements: (v) => 꼭맞는칸(v, ['target', 'done', 'total', 'covered', 'excluded']) && Object.values(v).every(정수),
   run: (v) => 꼭맞는칸(v, ['round', 'pass', 'fail', 'total']) && Object.values(v).every(정수),
   waiting: (v) => 꼭맞는칸(v, ['what', 'since']) && 글(v.what, 80) && 시각(v.since),
+  // 작성 중 기획서와 다름 목록. 결정 목록이 이 목록으로 카드를 세운다 (작성-결정 "기획서와 다름 카드")
+  specDiffers: (v) => 진행다름모양검사(v) !== null,
 };
 const 아는칸 = new Set([...필수칸, 'screens', 'lastAction', 'lastActionAt', ...Object.keys(새칸검사)]);
 
@@ -80,7 +83,7 @@ async function 내행(req: FastifyRequest, reply: FastifyReply, 뿌리로 = fals
     await reply.code(404).send({ error: 'NOT_FOUND' });
     return null;
   }
-  // 서비스 경계는 문이 봤다(라우트표 「작성요청」 갈래). 여기서는 같은 서비스의 남을 막는다
+  // 서비스 경계는 문이 봤다(라우트표 「작성요청」 종류). 여기서는 같은 서비스의 남을 막는다
   const 주인 = 뿌리로 ? await 한건((await 뿌리(행.id)) ?? 행.id) : 행;
   if (주인 === null || !손댈수있나(req, 주인)) {
     await reply.code(403).send({ error: 'NOT_REQUESTER' });

@@ -35,7 +35,7 @@ const 맥인가 = (): boolean => /Mac|iPhone|iPad/.test(navigator.platform);
 
 /**
  * 누르거나 ⌘K(Windows Ctrl K)로 연다. 케이스 찾기는 케이스 목록이 이미 쓰는 검색(`q`)을 그대로 부른다 — 새 통로를 만들지 않는다.
- * 다른 애플리케이션 · 실행 기록 · 요구사항은 찾지 않는다(각 화면의 검색 칸 몫)
+ * 다른 애플리케이션 · 실행 기록 · 요구사항은 찾지 않는다(각 화면의 검색 칸이 맡는다)
  */
 export function 찾기칸({ 자리들, prefix, 케이스볼수있나 }: { 자리들: readonly 자리[]; prefix: string | null; 케이스볼수있나: boolean }) {
   const t = use말();

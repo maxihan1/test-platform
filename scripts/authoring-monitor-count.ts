@@ -9,7 +9,7 @@ import { 모양보기 } from './authoring-child.js';
 import { 돌린기록들, 케이스파일읽기, 판들읽기 } from './authoring-gate3.js';
 import type { 원장 } from './authoring-ledger.js';
 import { type 기준결정, tcId들, 원장대조 } from './authoring-ledger-check.js';
-import { 반복말, 빨강줄읽기 } from './authoring-proc-rerun.js';
+import { 반복말, 빨강줄읽기, 줄번호 } from './authoring-proc-rerun.js';
 import { type 차수, 차수읽기, 차수표시 } from './authoring-rounds.js';
 import type { 진척 } from './authoring-progress.js';
 import { 바퀴이름, 시도세기, 케이스목록읽기 } from './authoring-trials.js';
@@ -85,7 +85,7 @@ function 회차값(임시: string, 기록들: 기록[], 목록: ((파일: string
   if (기록들.length === 0) return undefined;
   const 최근 = 기록들.reduce((a, b) => (b.때 > a.때 ? b : a));
   const 이름들 = new Set(기록들.filter((r) => r.바퀴 === 최근.바퀴).map((r) => r.이름));
-  // 그 회차 기록만 읽는다 — 이름을 꼴로 걸러 다른 회차 기록의 글을 열지 않는다
+  // 그 회차 기록만 읽는다 — 이름을 형태로 걸러 다른 회차 기록의 글을 열지 않는다
   const 판들 = 판들읽기(돌린기록들(임시, { test: (이름) => 이름들.has(이름) }), true)?.판들;
   if (판들 === undefined) return undefined;
   const 마지막들 = Object.values(시도세기(판들, 목록).cases).map((c) => c.last);
@@ -125,7 +125,11 @@ export function 실행집계기(임시: string, o: { 결과: (글: string) => vo
         const 차수표들 = ['game', 'app', 'web'].map((k) => 차수읽기(임시, `gate3-${k}`)).filter((들) => 들.length > 0);
         const 늦은차수 = 차수표들.reduce<차수[] | undefined>((a, b) => (a === undefined || b.at(-1)!.시작 > a.at(-1)!.시작 ? b : a), undefined);
         const 최종중 = 늦은차수 !== undefined && 기록들.some((r) => /^gate3-(?:game|app)-끝-/.test(r.이름) && r.때 >= 늦은차수.at(-1)!.시작);
-        반복 = 반복말(['game', 'app', 'web'].flatMap((k) => 빨강줄읽기(임시, `gate3-${k}`)), 다름읽기(임시), undefined, 늦은차수 === undefined ? null : 차수표시(늦은차수, 최종중));
+        // 웹 · API 는 기획서와 다름 표시 케이스의 Fail 도 누적에 세어 표시를 앱 · 게임 줄에만 맞춘다. 실행 명령의 반복 횟수 줄과 같다(authoring-run3-web-fail 웹호출기록)
+        const 웹줄 = 빨강줄읽기(임시, 'gate3-web');
+        const 웹번호 = new Set(웹줄.map(줄번호));
+        const 다름 = new Set([...다름읽기(임시)].filter((t) => !웹번호.has(t)));
+        반복 = 반복말([...['game', 'app'].flatMap((k) => 빨강줄읽기(임시, `gate3-${k}`)), ...웹줄], 다름, undefined, 늦은차수 === undefined ? null : 차수표시(늦은차수, 최종중));
         열쇠 = 새열쇠;
       }
     } catch (e) {

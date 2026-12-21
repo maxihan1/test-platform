@@ -71,7 +71,7 @@ describe.skipIf(연결 === undefined)('실패 항목의 유형과 한 줄', () =
     await 항목('2mo2', 'XFY-002', 'mobile', 2, 'FAIL', "waiting for getByRole('link')");
     await 항목('3pc', 'XFY-003', 'desktop', 1, 'PASS', null);
     await 항목('4pc', 'XFY-004', 'desktop', 1, 'NA', 'ABORTED');
-    // 둘째 실행은 첫째보다 늦게 시작해 견주기의 직전 실행이 되지 않는다 — 위 견주기 검사를 안 흔든다
+    // 둘째 실행은 첫째보다 늦게 시작해 비교의 직전 실행이 되지 않는다 — 위 비교 검사를 안 흔든다
     const 둘째 = await pool.query<{ run_id: string }>(
       `INSERT INTO test_run (title, triggered_by, triggered_by_name, status, env, base_url,
                              service_id, service_name, tests_repo, started_at)

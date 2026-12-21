@@ -1,8 +1,8 @@
-// 같은 기획서로 여러 번 작성한 케이스 폴더를 두 개씩 견주는 얇은 명령 — 바뀐 부분만 다시 만들기 · 같은 입력이면 같은 결과의 기준선
+// 같은 기획서로 여러 번 작성한 케이스 폴더를 두 개씩 비교하는 얇은 명령 — 바뀐 부분만 다시 만들기 · 같은 입력이면 같은 결과의 기준선
 // 실행: npx tsx scripts/case-consistency.ts <폴더>[,<요구사항 표>[,<번호표.json>]] <폴더>[,<요구사항 표>[,<번호표.json>]]...
-// 번호표는 서비스가 다른 실행(MKT ↔ MKU)을 견줄 때만 — eval-prd.ts --번호표 가 쓴다. 견주는 실행 모두에 준다
+// 번호표는 서비스가 다른 실행(MKT ↔ MKU)을 비교할 때만 — eval-prd.ts --번호표 가 쓴다. 비교하는 실행 모두에 준다
 // 경로는 절대 경로로 준다 — 쉼표 뒤 `~` 는 셸이 펼치지 않는다
-// 2026-10-05 기준선 88.5% 는 refs/measure/mkt-3rd-14581 ↔ refs/measure/mkt-4th-14582 의 tests/mkt · docs/cases/MKT.md 를 이 명령으로 견준 값이다(옛 원본 번호 출처)
+// 2026-10-05 기준선 88.5% 는 refs/measure/mkt-3rd-14581 ↔ refs/measure/mkt-4th-14582 의 tests/mkt · docs/cases/MKT.md 를 이 명령으로 비교한 값이다(옛 원본 번호 출처)
 
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';

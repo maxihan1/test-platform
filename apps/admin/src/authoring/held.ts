@@ -52,7 +52,7 @@ function 객체인가(v: unknown): v is Record<string, unknown> {
 }
 
 /**
- * 부르는 쪽이 보낸 입력이 그 보류 케이스의 칸과 맞는가. 맞으면 입력, 아니면 까닭 글.
+ * 부르는 쪽이 보낸 입력이 그 보류 케이스의 칸과 맞는가. 맞으면 입력, 아니면 이유 글.
  * 비밀값 칸은 fields 에 없으므로 모르는 칸으로 걸린다 — 화면에서 비밀값을 받지 않는다
  */
 export function 입력검사(보류: 보류, 입력: unknown): 넣을것 | string {

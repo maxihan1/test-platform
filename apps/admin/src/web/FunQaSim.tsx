@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import type { 펀QA리포트 } from '../authoring/funQa.js';
+import { type 펀QA리포트, 설치물없음 } from '../authoring/funQa.js';
 import type { 시뮬상세 } from '../authoring/funQaSim.js';
 import { 난이도곡선 } from '../reporting/difficultyCurve.js';
 
@@ -10,10 +10,12 @@ import { 로드아웃, 웨이브HP, 최적배치, 역할분담, 팀티어, 패�
 import { 매트릭스칸계산, 맵과인원, 역전쌍계산, 칸찾기, 칸키, 핵심숫자계산 } from './funQaSimView.js';
 import { use말 } from './i18n.js';
 
-// "요구 전력 (Required Power)"은 WORDS 의 fun QA 용어다. 요구사항 뜻의 "요구" 가 아니라서 낱말 검사 표시를 단다
+// "요구 전력 (Required Power)"은 WORDS 의 fun QA 용어다. 요구사항 뜻의 "요구" 가 아니라서 단어 검사 표시를 단다
 const 요구전력말 = {
   최소: '실패한 맵 중 가장 작은 요구 전력 (Required Power)', // words-ok
   곡선: '인원별 최선 작전으로 클리어하는 데 필요한 요구 전력(Required Power, 설치물 발사 속도가 지금의 몇 배여야 하는지)입니다. 1× 선 아래면 현재 전력으로 클리어합니다. 배경 띠는 게임이 표시한 난이도입니다', // words-ok
+  // 설치물이 없는 게임은 배수가 캐릭터 공격 간격 · 스킬 · 아이템 재사용 시간을 나눈다(authoring-funqa-design.ts 손배 · 2026-12-20 사용자)
+  곡선팀: '인원별 최선 작전으로 클리어하는 데 필요한 요구 전력(Required Power, 캐릭터 공격 · 스킬 · 아이템 재사용 속도가 지금의 몇 배여야 하는지)입니다. 1× 선 아래면 현재 전력으로 클리어합니다. 배경 띠는 게임이 표시한 난이도입니다', // words-ok
   역전: '기획 난이도가 더 쉬운데 요구 전력이 1.2배를 넘게 더 높은 맵 쌍입니다', // words-ok
 };
 
@@ -130,6 +132,8 @@ export function FunQaSim({ 리포트, sim }: { 리포트: 펀QA리포트; sim: �
   // 처음엔 첫 맵에서 시뮬한 칸이 있는 가장 큰 인원을 보인다
   const [인원, set인원] = useState(() => [...인원들].reverse().find((n) => 칸찾기(sim, 칸키(처음맵, n)) !== undefined) ?? 인원들.at(-1) ?? 1);
   const 숫자들 = 핵심숫자계산(리포트.stages, sim);
+  // 설치물이 없는 게임은 심은 자리 · 로드아웃이 늘 비어 [최적 배치] · [로드아웃 순위]가 빈 칸만 보여 숨긴다
+  const 팀HP = 설치물없음(리포트);
   const 큰인원 = 인원들.at(-1) ?? 1;
   const 키 = 칸키(맵, 인원);
   const 칸 = 칸찾기(sim, 키);
@@ -146,7 +150,7 @@ export function FunQaSim({ 리포트, sim }: { 리포트: 펀QA리포트; sim: �
 
       <section className="fqs-card" aria-label={t('난이도 곡선 (Difficulty Curve)')}>
         <h3>{t('난이도 곡선 (Difficulty Curve)')}</h3>
-        <p className="fqs-sub">{t(요구전력말.곡선)}</p>
+        <p className="fqs-sub">{t(팀HP ? 요구전력말.곡선팀 : 요구전력말.곡선)}</p>
         <div className="fqs-scroll">
           <div className="fqs-curve" dangerouslySetInnerHTML={{ __html: 난이도곡선(리포트.stages) }} />
         </div>
@@ -176,11 +180,11 @@ export function FunQaSim({ 리포트, sim }: { 리포트: 펀QA리포트; sim: �
         // key 로 칸이 바뀔 때 로드아웃의 캐릭터 선택도 처음으로 돌아간다
         <div key={키} className="fqs-two">
           <팀티어 칸={칸} />
-          <웨이브HP 칸={칸} baseHp={맵틀?.baseHp ?? 1} />
+          <웨이브HP 칸={칸} baseHp={맵틀?.baseHp ?? 1} 팀HP={팀HP} />
           <패배비율 칸={칸} />
-          <최적배치 맵={맵틀} 칸={칸} />
+          {팀HP ? null : <최적배치 맵={맵틀} 칸={칸} />}
           <역할분담 칸={칸} />
-          <로드아웃 칸={칸} 인원={인원} />
+          {팀HP ? null : <로드아웃 칸={칸} 인원={인원} />}
         </div>
       )}
 

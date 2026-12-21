@@ -19,9 +19,9 @@ interface 시험 {
   첨부?: object[];
 }
 
-const 기록 = (파일들: Record<string, 시험[]>, 시작: string) =>
+const 기록 = (파일들: Record<string, 시험[]>, 시작: string, 느림 = false) =>
   JSON.stringify({
-    config: { workers: 1 },
+    config: { workers: 1, ...(느림 ? { metadata: { slowApi: true } } : {}) },
     stats: { startTime: 시작 },
     suites: Object.entries(파일들).map(([file, 시험들]) => ({
       file,
@@ -111,6 +111,15 @@ describe('돌려 보기 세기', () => {
     expect(결과.cases['MKT-FN-002']!.last).toBe('broken');
   });
 
+  it('응답을 늦추지 않은 먼저 한 번은 늦춘 실행이 정한 last 를 바꾸지 않는다. 그 1번이 Pass 여도 앞 Fail 이 남고, 늦춘 실행끼리는 늦은 것이 이긴다 (AHI-F2-05)', () => {
+    const 파일 = 'mkt/MKT-FN-001.spec.ts';
+    const 값다름 = { status: 'unexpected', error: 'Error: 검증 실패: 금액이 49,999원이다' };
+    const 먼저Pass = 세기({ 'gate3-final-1.json': 기록({ [파일]: [값다름] }, 아침, true), 'gate3-final-2.json': 기록({ [파일]: [{ status: 'expected' }] }, 낮) });
+    expect(먼저Pass.cases['MKT-FN-001']).toMatchObject({ runs: 2, pass: 1, fail: 1, mismatch: 1, last: 'mismatch' });
+    const 고친뒤 = 세기({ 'gate3-final-1.json': 기록({ [파일]: [값다름] }, 아침, true), 'gate3-final-5.json': 기록({ [파일]: [{ status: 'expected' }, { status: 'expected' }, { status: 'expected' }] }, 낮, true) });
+    expect(고친뒤.cases['MKT-FN-001']?.last).toBe('pass');
+  });
+
   it('프로시저 안 입력이 필요한 케이스는 옛 꼴처럼 skipped 로 세어 받아들이는 기준의 돈 케이스에 안 든다', () => {
     const 첨부 = [
       ...Array.from({ length: 40 }, (_, i) => ({ tcId: `XQ-FN-${String(100 + i)}`, status: 'NA', error: { message: '보류 — 한도 금액이 기획서에 없다' } })),
@@ -122,12 +131,13 @@ describe('돌려 보기 세기', () => {
     expect(받아들임거부사유(결과, '')).toMatch(/돈 케이스 10건 가운데 깨짐 9건/);
   });
 
-  it('한 부름에 같은 디바이스로 다시 띄운 판(.1 · _1 · _순서)은 한 바퀴다 — 같은 자리는 늦은 판이 이기고 순서 확인 판은 last 를 안 바꾼다', () => {
+  it('한 부름에 같은 디바이스로 다시 띄운 판(.1 · _1 · _순서 · _먼저)은 한 바퀴다 — 같은 자리는 늦은 판이 이기고 순서 확인 판은 last 를 안 바꾼다', () => {
     const 결과 = 세기({
       'gate3-app-1~A1~1.json': 기록({ 'g/G-001.spec.ts': [{ projectName: 'android', status: 'unexpected', error: '검증 실패: 맞다' }], 'g/G-002.spec.ts': [{ projectName: 'android', status: 'unexpected', error: '검증 실패: 맞다' }] }, 아침),
       'gate3-app-1.1~A1~1.json': 기록({ 'g/G-001.spec.ts': [{ projectName: 'android', status: 'expected' }] }, '2026-12-01T09:10:00.000Z'),
       'gate3-app-1.2_순서~A1~1.json': 기록({ 'g/G-002.spec.ts': [{ projectName: 'android', status: 'expected' }] }, '2026-12-01T09:20:00.000Z'),
       'gate3-app-1_1~B1~1.json': 기록({ 'g/G-003.spec.ts': [{ projectName: 'android', status: 'expected' }] }, 아침),
+      'gate3-app-1.1_먼저~B1~1.json': 기록({ 'g/G-007.spec.ts': [{ projectName: 'android', status: 'expected' }] }, 아침),
     });
     expect(결과.rounds).toBe(1);
     expect(결과.cases['G-001']).toMatchObject({ runs: 2, pass: 1, fail: 1, last: 'pass' });
@@ -175,6 +185,11 @@ describe('돌려보기읽기 — 결과 폴더', () => {
       writeFileSync(join(폴더, 'gate3-part-a-1.json'), '{깨짐');
       expect(돌려보기읽기(폴더)).toEqual({ rounds: 1, cases: { 'MKT-FN-001': { runs: 1, pass: 1, fail: 0, blocked: 0, skipped: 0, mismatch: 0, last: 'pass' } } });
       expect(돌려보기읽기(join(폴더, '없음'))).toEqual({ rounds: 0, cases: {} });
+      writeFileSync(join(폴더, 'gate3-app-빨강.jsonl'), `${JSON.stringify({ 파일: 'm/A.spec.ts', tcId: 'A', 수정: 1, 오류: null, 기록: 'gate3-app-1~P1~1.json', ms: 60_000 })}\n`);
+      expect(돌려보기읽기(폴더)).toMatchObject({ rounds: 1, reruns: { kinds: { first: { runs: 1, minutes: 1 } }, finalFail: 0 } });
+      expect(돌려보기읽기(폴더)).not.toHaveProperty('refailAsked');
+      writeFileSync(join(폴더, 'spec-differs-refail.txt'), 'MKT-FN-001 수정한 뒤 같은 확인 문장이 또 Fail: 검증 실패: a\nMKT-FN-002 수정한 뒤 같은 확인 문장이 또 Fail: 검증 실패: b\n');
+      expect(돌려보기읽기(폴더)).toMatchObject({ rounds: 1, refailAsked: 2 });
     } finally {
       rmSync(폴더, { recursive: true, force: true });
     }

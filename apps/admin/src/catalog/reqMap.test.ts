@@ -1,4 +1,4 @@
-// 지도 ① — 요구사항 표 출처 칸에서 (요구, 케이스, 축)을 뽑고 서비스 몫을 다시 채운다 (카탈로그 §3.1 「지도」)
+// 지도 ① — 요구사항 표 출처 칸에서 (요구, 케이스, 축)을 뽑고 서비스 부분을 다시 채운다 (카탈로그 §3.1 「지도」)
 
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

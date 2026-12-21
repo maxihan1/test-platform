@@ -1,4 +1,4 @@
-// 빌드 회귀의 직전 실행 고르기 — 스모크 아닌 실행은 스모크를 건너뛰고, 스모크는 아무 앞 실행과 견준다 (도메인/리포팅 §7 insights previous)
+// 빌드 회귀의 직전 실행 고르기 — 스모크 아닌 실행은 스모크를 건너뛰고, 스모크는 아무 앞 실행과 비교한다 (도메인/리포팅 §7 insights previous)
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 

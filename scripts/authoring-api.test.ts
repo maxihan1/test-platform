@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { 비밀번호들, 환경비밀번호들 } from './authoring-accounts.js';
-import { API떼기, API반영줄, API원장읽기, API원장항목, API절, API점검, API환경, 판파일쓰기 } from './authoring-api.js';
+import { API떼기, API반영줄, API원장읽기, API원장항목, API절, API점검, API환경, 공개API401줄들, 판파일쓰기 } from './authoring-api.js';
 import { 돌릴수있나, 입력만 } from './authoring-assets.js';
 import { 가족, 번호찾기 } from './authoring-ledger.js';
 import { 표준원장 } from './authoring-prd.js';
@@ -77,6 +77,7 @@ describe('자식에게 넘기는 것', () => {
     const 있음 = API절(api, 폴더, true).join('\n');
     expect(있음).toContain('몸통 `admin` 으로 부른다');
     expect(있음).not.toContain('X-Admin-Key');
+    expect(있음).toContain('헤더 이름은 비밀이 아니다');
     const 없음 = API절(api, 폴더).join('\n');
     expect(없음).toContain('`계정 미등록`(사유 칸 `어드민 키`)');
     expect(없음).not.toContain('몸통 `admin`');
@@ -149,6 +150,39 @@ describe('원장의 API 줄', () => {
     expect(API원장읽기(폴더)).toHaveLength(4);
     writeFileSync(join(폴더, 'api-doc.json'), '{');
     expect(() => API원장읽기(폴더)).toThrow('API 문서 버전 파일이 JSON 이 아니다');
+  });
+});
+
+describe('공개API401줄들 — 기획서가 토큰 없이 부른다고 적은 API 의 401 줄 (C13)', () => {
+  it('그 API 의 401 줄과 그렇게 적은 기획서 번호를 돌려준다. 같은 문장에 401 이 뒤따르거나 다른 항목이 같은 API 를 401 과 같이 적었으면 뺀다', () => {
+    const 줄 = (api: string) => ({ 번호: `API ${api}`, 문장: `${api.split(' ').slice(0, 2).join(' ')} 가 ${api.split(' ')[2]!} 로 응답한다` });
+    expect(
+      공개API401줄들([
+        { 번호: 'MDI-REQ-199', 문장: 'GET /api/v1/statuses/{id} 는 공개 글을 토큰 없이 돌려준다' },
+        { 번호: 'MDI-REQ-200', 문장: 'GET /api/v1/accounts/{id}는 토큰 없이 부를 수 있다' },
+        { 번호: 'MDI-REQ-201', 문장: 'POST /api/v1/statuses 를 토큰 없이 부르면 401 이다' },
+        { 번호: 'MDI-REQ-202', 문장: 'GET /api/v1/timelines/public 은 토큰 없이 돌려준다' },
+        { 번호: 'MDI-REQ-203', 문장: '잘못된 토큰으로 GET /api/v1/timelines/public 을 부르면 401 이다' },
+        줄('GET /api/v1/statuses/{id} 200'),
+        줄('GET /api/v1/statuses/{id} 401'),
+        줄('GET /api/v1/accounts/{account_id} 401'),
+        줄('POST /api/v1/statuses 401'),
+        줄('GET /api/v1/timelines/public 401'),
+      ]),
+    ).toEqual(['API GET /api/v1/statuses/{id} 401 (MDI-REQ-199)', 'API GET /api/v1/accounts/{account_id} 401 (MDI-REQ-200)']);
+  });
+
+  it('토큰 없이 부르면 거절 · 오류라고 적은 문장은 공개로 보지 않는다. 그 API 의 401 케이스는 써야 한다', () => {
+    expect(
+      공개API401줄들([
+        { 번호: 'MDI-REQ-301', 문장: 'POST /api/v1/statuses 를 토큰 없이 부르면 거절한다' },
+        { 번호: 'MDI-REQ-302', 문장: 'DELETE /api/v1/statuses/{id} 를 토큰 없이 부르면 Unauthorized 오류를 돌려준다' },
+        { 번호: 'MDI-REQ-303', 문장: 'GET /api/v1/notifications 는 토큰 없이 부를 수 없다' },
+        { 번호: 'API POST /api/v1/statuses 401', 문장: 'POST /api/v1/statuses 가 401 로 응답한다' },
+        { 번호: 'API DELETE /api/v1/statuses/{id} 401', 문장: 'DELETE /api/v1/statuses/{id} 가 401 로 응답한다' },
+        { 번호: 'API GET /api/v1/notifications 401', 문장: 'GET /api/v1/notifications 가 401 로 응답한다' },
+      ]),
+    ).toEqual([]);
   });
 });
 

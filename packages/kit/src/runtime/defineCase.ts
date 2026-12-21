@@ -28,7 +28,7 @@ export interface DefineCaseInput<P extends CaseSchema, E extends CaseSchema> {
   expected: E;
   held?: string;
   techniques?: Technique[];
-  // API 케이스만 · 케이스를 만든 API 문서 버전. 실행 때 그 판과 응답 모양을 견준다 (공통/2 §4 「API 케이스」)
+  // API 케이스만 · 케이스를 만든 API 문서 버전. 실행 때 그 판과 응답 모양을 비교한다 (공통/2 §4 「API 케이스」)
   apiDoc?: number;
   // 게임 케이스만 · 닿는 게임 요소 열쇠. 빠른 검사가 게임 지도에 있는지 본다 (공통/3-공유계약 「게임 테스트 타입」)
   elements?: string[];
@@ -46,7 +46,7 @@ export interface DefineCaseInput<P extends CaseSchema, E extends CaseSchema> {
 // 명세 객체에 직접 달면 스캐너가 JSON으로 내보낼 때 딸려 나가므로 바깥에 따로 보관한다
 const schemas = new WeakMap<CaseSpec, { params: CaseSchema; expected: CaseSchema }>();
 
-// 연결 설정만 고르는 값이라 명세(스캐너 JSON · DB)에 싣지 않는다 — schemas 와 같은 까닭으로 바깥에 둔다.
+// 연결 설정만 고르는 값이라 명세(스캐너 JSON · DB)에 싣지 않는다 — schemas 와 같은 이유로 바깥에 둔다.
 // 프로시저는 폰 연결과 앱 켜기가 한 번이라 케이스 대신 프로시저가 이 자리에 든다 (SPEC 공통/2 §4 「테스트 프로시저」 K22)
 type 켜는단위 = CaseSpec | ProcedureSpec;
 const keepers = new WeakSet<켜는단위>();
@@ -163,7 +163,7 @@ export function defineCase<P extends CaseSchema, E extends CaseSchema>(
   const techniques = TECHNIQUES.filter((t) => input.techniques?.includes(t));
   if (techniques.length > 0) spec.techniques = techniques;
   if (input.apiDoc !== undefined) spec.apiDoc = input.apiDoc;
-  // techniques 와 같은 까닭으로 겹침을 빼고 차례를 맞춘다
+  // techniques 와 같은 이유로 겹침을 빼고 차례를 맞춘다
   const elements = [...new Set(input.elements ?? [])].filter((e) => e !== '').sort();
   if (elements.length > 0) spec.elements = elements;
   if (input.smoke === true) spec.smoke = true;

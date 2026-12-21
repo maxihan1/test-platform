@@ -59,7 +59,7 @@ const 몸틀 = z
     services: z.array(z.string().min(1).max(50)).min(1).max(100).optional(),
   })
   .strict();
-// 빌드 줄 번호와 같은 꼴 — 웹 · API 는 이 번호로 빌드 줄을 세운다(execution/buildRoutes.ts 빌드번호)
+// 빌드 줄 번호와 같은 형태 — 웹 · API 는 이 번호로 빌드 줄을 세운다(execution/buildRoutes.ts 빌드번호)
 const 빌드번호 = z.string().regex(/^[A-Za-z0-9._+-]{1,100}$/);
 
 type 거절 = { status: 400 | 404 | 409; error: string; detail?: string };

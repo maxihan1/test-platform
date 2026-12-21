@@ -20,7 +20,7 @@ export function 위로식(번호자리: string): string {
     )`;
 }
 
-/** 오류 글은 첫 줄만 200자 — 목록 · 알림 · Slack 이 같은 길이로 자른다. 긴 까닭은 그 실행 상세에서 본다 */
+/** 오류 글은 첫 줄만 200자 — 목록 · 알림 · Slack 이 같은 길이로 자른다. 긴 이유는 그 실행 상세에서 본다 */
 export const 오류첫줄 = (글: string): string => (글.split('\n')[0] ?? '').slice(0, 200);
 
 export async function 뿌리(id: number, 손?: PoolClient): Promise<number | null> {
@@ -38,7 +38,7 @@ export interface 실행 {
   resumeFrom: number | null;
   status: 상태;
   stopReason: string | null;
-  /** 첫 줄만 200자 — 긴 까닭은 그 실행 상세에서 본다 */
+  /** 첫 줄만 200자 — 긴 이유는 그 실행 상세에서 본다 */
   error: string | null;
   createdAt: string;
   startedAt: string | null;

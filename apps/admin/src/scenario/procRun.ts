@@ -43,7 +43,7 @@ interface 케이스행 {
   proc_name: string | null;
 }
 
-/** 고른 케이스마다 그 프로시저의 활성 케이스 수 — 케이스 파일을 안 열고 60분 상한만 셀 때 쓴다(값 연결 제안). 옛 꼴 케이스는 안 든다 */
+/** 고른 케이스마다 그 프로시저의 활성 케이스 수 — 케이스 파일을 안 열고 60분 상한만 셀 때 쓴다(값 연결 제안). 옛 형태 케이스는 안 든다 */
 export async function 프로시저케이스수읽기(c: Pick<PoolClient, 'query'>, tcIds: readonly string[]): Promise<Map<string, number>> {
   const r = await c.query<{ tc_id: string; n: number }>(
     `SELECT x.tc_id, count(t.tc_id)::int AS n FROM test_case x JOIN test_case t ON t.proc_id = x.proc_id AND t.is_active

@@ -1,15 +1,36 @@
-// 테스트 수정 묶음의 시간 예산 — 케이스당 2분(시작 준비 포함), 디바이스 할당 대기와 브라우저 실행 자리 대기는 빼고 센다. 넘으면 자식 세션을 끊는다 (도메인/BTS §3.12 "테스트 수정 묶음" 4)
+// 테스트 수정 묶음의 시간 예산 — 케이스당 6분(시작 준비 포함), 디바이스 할당 대기와 브라우저 실행 자리 대기는 빼고 센다. 넘으면 자식 세션을 끊는다 (도메인/BTS §3.12 "테스트 수정 묶음" 4)
 // 게임 할당 명령(authoring-game-hold)이 대기를 적으려고 부르므로 무거운 모듈을 import 하지 않는다
 
 import { randomUUID } from 'node:crypto';
-import { appendFileSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { 살았나 } from './authoring-slot.js';
 
-export const 케이스예산ms = 2 * 60_000;
+export const 케이스예산ms = 6 * 60_000;
 
 /** 임시 자리(AUTHORING_GATE3_DIR) 안의 대기 기록 — 줄마다 기다린 ms */
 const 대기파일 = 'device-wait.txt';
+
+/** 임시 자리 안의 남은 예산(ms). 예산 감시가 간격마다 적고 묶음 실행 명령이 끝에 찍는다. 자식이 2차 수정을 할지 이 값으로 정한다 (도메인/BTS §3.12 "테스트 수정 묶음" 4) */
+const 예산파일 = 'fix-budget.txt';
+
+/** 자식도 쓰는 폴더라 그 자리에 둔 링크를 따라가지 않게 새 파일에 쓰고 이름을 옮긴다. 남은 예산 줄은 안내라 못 적어도 감시는 계속한다 */
+function 남은예산적기(임시: string, ms: number): void {
+  const 새 = join(임시, `${예산파일}.${randomUUID()}`);
+  try {
+    writeFileSync(새, String(Math.round(ms)), { flag: 'wx' });
+    renameSync(새, join(임시, 예산파일));
+  } catch (e) {
+    console.error(`[테스트 고침] 남은 예산을 적지 못했다: ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
+/** 묶음 실행 명령이 끝에 찍는 줄. 예산 감시가 아직 적지 않았으면 없다 */
+export function 남은예산줄(임시: string | undefined): string | undefined {
+  if (!임시 || !existsSync(join(임시, 예산파일))) return undefined;
+  const ms = Number(readFileSync(join(임시, 예산파일), 'utf8'));
+  return Number.isFinite(ms) ? `[테스트 고침] 남은 예산 약 ${String(Math.max(0, Math.floor(ms / 60_000)))}분` : undefined;
+}
 
 /** 디바이스 할당을 기다린(기다릴) ms 를 더한다. 임시 자리가 없으면(에이전트 밖에서 부른 명령) 적지 않는다 */
 export function 대기더하기(임시: string | undefined, ms: number): void {
@@ -43,7 +64,7 @@ export function 자리실행중(임시: string): boolean {
 }
 
 /**
- * 예산 감시 — 간격마다 (지금 − 시작 − 디바이스 대기 − 자리 대기)가 케이스 수 × 2분을 넘었나 본다. 넘으면 신호를 끊는다.
+ * 예산 감시 — 간격마다 (지금 − 시작 − 디바이스 대기 − 자리 대기)가 케이스 수 × 6분을 넘었나 본다. 넘으면 신호를 끊는다.
  * 자리 대기는 간격마다 `자리대기` 를 보고 서 있었으면 앞 간격만큼 센다. PC · 휴대폰이 같이 기다려도 한 번만 센다.
  * 부르는 쪽은 같은 작성이 자리를 쥐고 실행 중이면(`자리실행중`) 기다림으로 넘기지 않는다. PC 가 실행하는 동안 휴대폰만 기다리는 시간은 일하는 시간이다.
  * 넘긴 것은 환경 탓이 아니라 시간 안에 못 고친 것이다. 끊은 뒤 그때까지 한 것으로 파일마다 판정한다(authoring-test-fix-files)
@@ -57,7 +78,9 @@ export function 예산감시(o: { 시작: number; 케이스수: number; 임시: 
     const 때 = 지금();
     if (o.자리대기?.() === true) 자리대기ms += 때 - 앞때;
     앞때 = 때;
-    if (때 - o.시작 - 대기합ms(o.임시) - 자리대기ms <= o.케이스수 * 케이스예산ms) return;
+    const 남은 = o.케이스수 * 케이스예산ms - (때 - o.시작 - 대기합ms(o.임시) - 자리대기ms);
+    남은예산적기(o.임시, 남은);
+    if (남은 >= 0) return;
     끊기.abort();
     clearInterval(시계);
   }, o.간격ms ?? 5_000);

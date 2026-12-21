@@ -1,4 +1,4 @@
-// 배운 것을 PRD 로 옮기기 — 지도의 배운 줄을 세 갈래(확인 필요 · 판정 요청 · 지도에만)로 가르고, 자식이 적은 옮김 표(game-prd.json)를 표준 기획서 결과와 맞춰 본다 (도메인/게임 §3.10 「배운 것을 PRD · 테스트로」)
+// 배운 것을 PRD 로 옮기기 — 지도의 배운 줄을 세 종류(확인 필요 · 판정 요청 · 지도에만)로 가르고, 자식이 적은 옮김 표(game-prd.json)를 표준 기획서 결과와 맞춰 본다 (도메인/게임 §3.10 「배운 것을 PRD · 테스트로」)
 // 쓰는 법: npx tsx scripts/authoring-learn-prd.ts <자료 폴더> <접두사> [화면만] — 폰 없이 파일만 읽는다. 0 다 맞음 · 1 고칠 것 있음(화면만이면 빠진 줄도) · 2 부를 수 없음
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -14,7 +14,7 @@ import { 곳가르기, 대봄결과, 대봄적은값, 줄볼법 } from './author
 import { type 지도, 자름 } from './authoring-learn-map.js';
 import { type 옮긴항목, 옮긴것읽기 } from './authoring-prd.js';
 import { 두표묶음, 여러대상 } from './authoring-learn-prd-row.js';
-import { type 옮김표, 글에있나, 옮김읽기 } from './authoring-learn-prd-table.js';
+import { type 옮김표, 글에있나, 끝수, 옮김읽기 } from './authoring-learn-prd-table.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
 /** 2026-11-25 사용자가 정한 첫 값(계획 B-3) — 실측(GAME-F6-05)에서 고친다 */
@@ -30,22 +30,26 @@ export type 가름 = { 갈래: '확인' | '판정' | '버그' } | { 갈래: '지
 /** 확인 줄 대봄이 지금 판 기록과 안 맞음 — 새 판이 앞 확인과 어긋났거나(모순) 확인 기준에 못 미친다. 정리할 줄에 다시 든다 */
 export const 대봄틀림 = '대봄이 지금 판 기록과 안 맞음';
 
-/** 정리할줄(authoring-learn-left)이 다시 내미는 지도에만 까닭 — 안 받는 안옮김 이유 · 빌드 데이터 근거 */
+/** 정리할줄(authoring-learn-left)이 다시 내미는 지도에만 이유 — 안 받는 안옮김 이유 · 빌드 데이터 근거 */
 export const 안받은안옮김 = '안옮김 이유를 안 받음(판 기록이 없거나 곳이 닫혔으면 그 맵에서 CLI 로 다시 읽는다)';
 export const 빌드근거 = '빌드 데이터 근거 — CLI 로 펼친 값 파일 · 판 기록으로 다시 읽어 바꾼다';
 // 「빌드 데이터」 · 「빌드 UnitTypeData …」처럼 빌드 zip 에서 꺼낸 타입 · 칸(가운데 대문자나 _ 가 든 이름)을 적은 글. 「빌드 2.1.3」 · 「빌드 Release」 같은 빌드 이름은 안 걸린다
 const 빌드글 = /빌드\s*데이터|빌드\s+[A-Z][a-z0-9]*[A-Z_][A-Za-z0-9_]*/;
 /** 줄 글이나 data(대봄 말고)가 빌드 데이터 값을 근거로 적었나 — 맞은 값을 곁들여 적은 것도 PRD 근거로 새어 가 막는다(2026-11-29 사용자 「빌드 데이터가 아니라 cli 로 확인한 데이터!!」) */
 export const 빌드근거인가 = (l: NonNullable<지도줄['learned']>): boolean => {
-  // 대봄 · 이유 글(안옮김 · 안옮김칸 · 안펼침 · 못만듦)은 근거가 아니다
+  // 대봄 · 이유 글(안옮김 · 안옮김칸 · 안펼침 · 못만듦) · fun QA 가 값을 수정한 기록(정정)은 근거가 아니다
   const 나머지 = { ...객체(l.data) };
-  for (const k of ['대봄', '안옮김', '안옮김칸', '안펼침', '못만듦']) delete 나머지[k];
+  for (const k of ['대봄', '안옮김', '안옮김칸', '안펼침', '못만듦', '정정']) delete 나머지[k];
   return 빌드글.test(l.text) || 빌드글.test(JSON.stringify(나머지));
 };
 
 const 글인가 = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
 const 한칸 = (글: string): string => 글.replace(/\s+/g, ' ').trim();
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+
+/** fun QA 측정이 계산해 수정한 값(식이 있는 data.정정)이 글에 든 줄 — 게임에서 읽은 값이 아니라 테스트 기대 결과가 될 수 없고, data 에는 이전 값이 남아 있어 옮기면 이전 값을 문장에 적게 된다(결정 49). 다시 읽어 바꿀 값이 아니라서 정리할 줄로도 안 내민다 */
+const 계산한값 = 'fun QA 측정이 계산해 수정한 값이 든 줄 — PRD 로 옮기지 않는다';
+const 계산한값인가 = (l: NonNullable<지도줄['learned']>): boolean => [객체(l.data).정정 ?? []].flat().map(객체).some((c) => 글인가(c.식) && 글에있나(l.text, 끝수(String(c.뒤))));
 
 /** 대봄이 값 파일 칸을 가리키는 줄 — fun QA 영역을 달아도 기능 쪽으로 가른다 */
 const 값파일줄인가 = (x: 지도줄): boolean => JSON.stringify(객체(객체(x.learned?.data).대봄)).includes('"값파일"');
@@ -64,8 +68,8 @@ const 글다름 = (x: 지도줄): string | null => {
 const 남긴번호 = (x: 지도줄): string[] => [객체(x.learned?.data).요구].flat().filter(글인가);
 
 /**
- * 배운 줄 하나의 갈래. 요구가 될 수 없는 줄이면 null. 있는번호 = 지금 표준 기획서의 번호(모르면 안 본다) ·
- * 판수 = 대봄이 판 기록 전부에서 맞은 본 횟수(authoring-learn-check 대봄판수) · 글이면 대봄이 안 맞은 까닭
+ * 배운 줄 하나의 종류. 요구가 될 수 없는 줄이면 null. 있는번호 = 지금 표준 기획서의 번호(모르면 안 본다) ·
+ * 판수 = 대봄이 판 기록 전부에서 맞은 본 횟수(authoring-learn-check 대봄판수) · 글이면 대봄이 안 맞은 이유
  */
 export function 가르기(x: 지도줄, 빌드?: string, 있는번호?: ReadonlySet<string>, 판수?: number | string | null): 가름 | null {
   const l = x.learned;
@@ -97,6 +101,7 @@ export function 가르기(x: 지도줄, 빌드?: string, 있는번호?: Readonly
   if (l.data === undefined || l.build === undefined) return 지도에만('확인인데 잰 값이나 빌드가 없음');
   if (l.shape === 'UNKNOWN') return 지도에만('값의 꼴을 모름');
   if (typeof 판수 === 'string') return 지도에만(`${대봄틀림} — ${판수}`);
+  if (계산한값인가(l)) return 지도에만(계산한값);
   const 랜덤 = 랜덤꼴.has(l.shape ?? '');
   // 씨앗을 고정하고 본 것은 분포의 근거가 아니다
   if (랜덤 && l.marks?.includes('SEED') === true) return 지도에만('씨앗을 고정하고 봄');
@@ -112,7 +117,7 @@ export function 가르기(x: 지도줄, 빌드?: string, 있는번호?: Readonly
 const 이었나 = (x: 지도줄): boolean => 근거들(x).length > 0 || 배움떼기(x.line).앞.includes(' · 기획서 ') || (!Object.hasOwn(요소종류, x.kind) && 남긴번호(x).length > 0);
 
 type 가른줄 = { 줄: 지도줄; 가름: 가름 };
-/** 기록들 — 자료 폴더의 판 기록(주면 확인 줄의 대봄을 대 본 판 수로 본 횟수를 채운다) */
+/** 기록들 — 자료 폴더의 판 기록(주면 확인 줄의 대봄을 대조한 판 수로 본 횟수를 채운다) */
 export function 가른줄들(지금: 지도, 빌드?: string, 있는번호?: ReadonlySet<string>, 기록들?: readonly 판기록[]): 가른줄[] {
   const 곳 = 곳가르기(지금.줄들);
   const 치트뺌 = 기록들?.filter((r) => r.치트 !== true);
@@ -124,7 +129,7 @@ export function 가른줄들(지금: 지도, 빌드?: string, 있는번호?: Rea
   });
 }
 
-/** PRD 에 아직 안 이었고 옮김 표에도 없는 줄 — 확인 · 판정 · 버그 후보 갈래만 */
+/** PRD 에 아직 안 이었고 옮김 표에도 없는 줄 — 확인 · 판정 · 버그 후보 종류만 */
 export const 빠진줄들 = (들: readonly 가른줄[], 표: 옮김표): 지도줄[] =>
   들.flatMap(({ 줄, 가름 }) => (가름.갈래 === '지도' || 이었나(줄) || 표.옮김.has(줄.key) || 표.안옮김.has(줄.key) ? [] : [줄]));
 
@@ -134,7 +139,7 @@ const 화면뿐 = (i: Pick<옮긴항목, 'basis'>): boolean => i.basis.every((b)
 const 항목들 = (결과: readonly 옮긴항목[], 지금판: readonly PrdItem[]): Map<string, 옮긴항목> =>
   new Map<string, 옮긴항목>([...지금판.map((i) => [i.reqId, i] as const), ...결과.flatMap((i) => [i.reqId, i.임시].flatMap((n) => (n === undefined ? [] : [[n, i] as const])))]);
 
-/** 옮김 표가 결과 항목과 맞나 — 틀린 까닭들 */
+/** 옮김 표가 결과 항목과 맞나 — 틀린 이유들 */
 export function 옮김검사(들: readonly 가른줄[], 표: 옮김표, 결과: readonly 옮긴항목[], 지금판: readonly PrdItem[]): string[] {
   const 틀림 = 표.틀림 === null ? [] : [표.틀림];
   const 이번 = new Map(결과.flatMap((i) => [i.reqId, i.임시].flatMap((n) => (n === undefined ? [] : [[n, i] as const]))));

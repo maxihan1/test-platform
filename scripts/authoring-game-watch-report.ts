@@ -31,7 +31,7 @@ export const 틀칸 = /^(?:m_TargetIdBeingSynchronized|m_VarInit|IsLocalPlayer|I
  *   목록에 없는 패키지는 게임 것으로 남는다 — IL2CPP 빌드는 빌드 데이터에 게임 코드 목록이 없어 그 밖의 방법이 없고, 게임 값을 놓치는 것보다 낫다
  * Godot — 스크립트는 type 이 res:// 경로, 스크립트 없는 내장 노드는 점 없는 클래스 이름이다. res://addons/ 는 도구(테스트 SDK 포함), 그 밖 res:// 만 게임 것이다
  */
-const Unity패키지 = /^(?:UnityEngine|UnityEditor|ControlCli|TMPro|Cinemachine|DG\.Tweening|Unity\.(?:Netcode|Services|Multiplayer|Networking|Transport|Collections|Mathematics|Burst|Entities|InputSystem|RenderPipelines|VisualScripting|Cinemachine|Animation|AI|Physics|Profiling|Jobs))\./;
+export const Unity패키지 = /^(?:UnityEngine|UnityEditor|ControlCli|TMPro|Cinemachine|DG\.Tweening|Unity\.(?:Netcode|Services|Multiplayer|Networking|Transport|Collections|Mathematics|Burst|Entities|InputSystem|RenderPipelines|VisualScripting|Cinemachine|Animation|AI|Physics|Profiling|Jobs))\./;
 
 export function 엔진것가르기(목록: readonly { type: string }[]): (type: string) => boolean {
   const godot = 목록.some((c) => c.type.startsWith('res://')) || !목록.some((c) => c.type.includes('.'));
@@ -57,7 +57,7 @@ export function 자리묶기(들: readonly 자리[]): { 자리: 자리; 수: num
   return 묶음.sort((a, b) => b.수 - a.수);
 }
 
-/** 값은 부를 때마다 새것으로 온다 — 글로 견준다 */
+/** 값은 부를 때마다 새것으로 온다 — 글로 비교한다 */
 const 글 = (v: unknown): string => (typeof v === 'object' ? JSON.stringify(v) : String(v));
 const 자리글 = (들: readonly 자리[]): string => {
   const 묶음 = 자리묶기(들);

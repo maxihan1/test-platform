@@ -13,7 +13,7 @@ import { 대표결과, 막혔나, 판정점줄 } from './proc.js';
 export const 목록상자 = (kind: 앱종류 | undefined): string => (종류(kind).디바이스칩 ? 'rows-scroll case-rows' : 'rows-scroll case-rows dev-1');
 
 export interface 프로시저묶음 {
-  /** null 은 프로시저에 안 든 케이스(옛 꼴 · 웹 · API)다 — 한 건이 한 묶음이다 */
+  /** null 은 프로시저에 안 든 케이스(옛 형태 · 웹 · API)다 — 한 건이 한 묶음이다 */
   procId: string | null;
   rows: CaseRow[];
 }

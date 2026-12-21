@@ -21,7 +21,7 @@ const 글자: Record<목록종류, string> = {
   compat: "kind = 'COMPAT'",
 };
 
-// 모르는 값을 400 으로 막지 않는다 — state 거르개와 같은 관례다 (도메인/시나리오 §7 「실행 목록의 E2E 탭」)
+// 모르는 값을 400 으로 막지 않는다 — state 필터와 같은 관례다 (도메인/시나리오 §7 「실행 목록의 E2E 탭」)
 export function 목록종류읽기(값: string | undefined): 목록종류 {
   return 값 === 'ui' || 값 === 'fn' || 값 === 'scenario' || 값 === 'compat' ? 값 : 'case';
 }

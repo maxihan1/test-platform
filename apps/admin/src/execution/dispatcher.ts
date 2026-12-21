@@ -8,6 +8,7 @@ import { 실행문서견주기 } from '../apidoc/runCompare.js';
 import { 배포실행뒤 } from '../bts/deployFlow.js';
 import { 실패등록 } from '../bts/failReport.js';
 import { 게임자동수정실행뒤 } from '../bts/gameFix.js';
+import { Pass알림넣기 } from '../bts/passNotice.js';
 import { 테스트수정실행뒤 } from '../bts/testFixRerun.js';
 import { QA리포트를맡긴다 } from '../reporting/qaReport.js';
 import { 안정화집계를맡긴다 } from '../stability/aggregate.js';
@@ -80,7 +81,7 @@ async function 빌드파일(buildId: number): Promise<string | null> {
 
 /**
  * 윈도우 PC 항목 — PC 줄에 서서 VISION 에서 PC 를 잡고(빈 PC 가 없으면 1분마다 120분까지) 고정한 zip 을 한 번 깐 뒤
- * 항목을 차례로 돌리고 놓는다. 폰 게임 실행과 같은 꼴이고 폰 디바이스 줄은 안 쓴다 (도메인/게임 §3.10 「실행 하나의 흐름」)
+ * 항목을 차례로 돌리고 놓는다. 폰 게임 실행과 같은 형태고 폰 디바이스 줄은 안 쓴다 (도메인/게임 §3.10 「실행 하나의 흐름」)
  */
 async function PC실행(runId: number, 단위들: 실행단위[]): Promise<void> {
   const 닫는다 = async (까닭: string): Promise<void> => {
@@ -223,5 +224,12 @@ export async function dispatch(runId: number, items: PendingItem[]): Promise<voi
     await 실패등록(runId);
   } catch (err) {
     console.error(`[execution] 실행 ${runId}의 실패를 Issue Bunker 보낼 줄에 넣지 못했다: ${err instanceof Error ? err.message : String(err)}`);
+  }
+
+  // 열린 이슈의 케이스가 모두 Pass 했으면 그 이슈에 한 번 알린다. 닫을지는 사람이 정한다 (도메인/BTS "Pass 알림")
+  try {
+    await Pass알림넣기(runId);
+  } catch (err) {
+    console.error(`[execution] 실행 ${runId}의 Pass 알림을 Issue Bunker 보낼 줄에 넣지 못했다: ${err instanceof Error ? err.message : String(err)}`);
   }
 }

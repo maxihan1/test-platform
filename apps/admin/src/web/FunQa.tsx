@@ -40,7 +40,7 @@ function 목록({ service }: { service: string }) {
                     <th>{t('빌드')}</th>
                     <th>{t('측정 범위')}</th>
                     <th>{t('혼자(1P) 클리어')}</th>
-                    <th>{t('실제 플레이')}</th>
+                    <th>{t('실제 플레이 (인원별 칸)')}</th>
                     <th>{t('요청')}</th>
                   </tr>
                 </thead>
@@ -54,7 +54,17 @@ function 목록({ service }: { service: string }) {
                       <td>{r.buildNo ?? '—'}</td>
                       <td>{r.maps.length === 0 ? t('시뮬레이션 전 버전') : t('맵 {맵}곳 · {인원}', { 맵: r.maps.length, 인원: r.players.map((n) => `${n}P`).join(' · ') })}</td>
                       <td>{r.cleared1P === null ? '—' : t('{수}곳', { 수: r.cleared1P })}</td>
-                      <td>{r.cleared1P === null ? '—' : t('{한}/{전체}곳', { 한: r.played ?? 0, 전체: r.cleared1P })}</td>
+                      <td className="fq-byp">
+                        {r.playedByPlayers.length === 0
+                          ? '—'
+                          : r.playedByPlayers.map((p) => (
+                              <span key={p.players} className={p.played === 0 ? 'fq-byp-zero' : undefined}>
+                                {`${String(p.players)}P `}
+                                <b>{p.played}</b>
+                                {`/${String(p.cells)}`}
+                              </span>
+                            ))}
+                      </td>
                       <td>{r.requestedByName}</td>
                     </tr>
                   ))}

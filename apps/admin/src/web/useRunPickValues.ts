@@ -30,11 +30,11 @@ const 같은글자 = (a: 칸글자, b: 칸글자) =>
 export function useRunPickValues(케이스들: CaseRow[], 초기글자: 글자표 | undefined, 손댐: () => void) {
   const [처음글자] = useState<글자표>(초기글자 ?? {});
   const [글자, set글자] = useState(처음글자);
-  // 한 건 창에서 묶음 · 저장값을 저장하다 서버가 준 칸별 사유 (SPEC §8.2). 칸을 고치면 옛 사유라 걷는다
+  // 한 건 창에서 묶음 · 저장값을 저장하다 서버가 준 칸별 사유 (SPEC §8.2). 칸을 고치면 옛 사유라 뺀다
   // 여러 건 창은 칸 이름이 케이스끼리 겹친다 — 사유가 어느 케이스 것인지 같이 든다(null 이면 창의 모든 케이스, 한 건 창의 묶음 저장)
   const [서버오류, set서버오류표] = useState<{ tcId: string | null; 표: Record<string, string> }>({ tcId: null, 표: {} });
   const set서버오류 = (표: Record<string, string>, tcId: string | null = null) => set서버오류표({ tcId, 표 });
-  // 이 창에서 저장값으로 저장한 글자. 저장한 비밀값은 다시 읽어도 칸이 비어 와 저장값과 견주면 늘 「다름」이라 이것과도 견준다
+  // 이 창에서 저장값으로 저장한 글자. 저장한 비밀값은 다시 읽어도 칸이 비어 와 저장값과 비교하면 늘 「다름」이라 이것과도 비교한다
   const [저장한글자, set저장한글자] = useState<Record<string, 칸글자>>({});
 
   const 칸들 = useMemo(
@@ -155,7 +155,7 @@ export function useRunPickValues(케이스들: CaseRow[], 초기글자: 글자�
     set저장한글자((전) => ({ ...전, [tcId]: 보이는글자(tcId) }));
   }
 
-  /** 저장값을 지웠다. 방금 저장한 글자를 잊어야 줄이 「저장했습니다」에 머물지 않고 코드 기본값과 견준다 */
+  /** 저장값을 지웠다. 방금 저장한 글자를 잊어야 줄이 「저장했습니다」에 머물지 않고 코드 기본값과 비교한다 */
   function 저장잊기(tcId: string) {
     set저장한글자((전) => Object.fromEntries(Object.entries(전).filter(([key]) => key !== tcId)));
   }

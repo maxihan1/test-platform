@@ -63,7 +63,7 @@ export async function 테스트비밀번호들(서비스: number): Promise<strin
   return r.rows.map((x) => x.login_password);
 }
 
-/** 에이전트 통로는 요청 번호로 서비스를 찾는다 — 번호 꼴(`<접두사>-REQ-`)에 쓸 접두사 */
+/** 에이전트 통로는 요청 번호로 서비스를 찾는다 — 번호 형태(`<접두사>-REQ-`)에 쓸 접두사 */
 export async function 서비스접두사(서비스: number): Promise<string> {
   const r = await (await db()).query<{ prefix: string }>('SELECT prefix FROM service WHERE id = $1', [서비스]);
   return r.rows[0]!.prefix;

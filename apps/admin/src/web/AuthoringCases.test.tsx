@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthoringCoverage, AuthoringMadeCase, AuthoringRow } from './api.js';
@@ -157,12 +157,12 @@ describe('다음 단계의 만든 케이스 확인', () => {
     expect(screen.queryByRole('button', { name: '만든 케이스 보기' })).toBeNull();
   });
 
-  it('차이 항목 설명은 결정 필요에서 정하라고 하고 다른 곳 보기 · 결정 필요로 가기를 낸다', () => {
+  it('차이 항목 설명은 결정 필요에서 정하라고 하고 차이 보기 · 그 애플리케이션의 결정 필요로 가기를 낸다', () => {
     render(<AuthoringTodo service="PAY" 요청={줄({})} 할수={운영} 차이수={2} reload={reload} />);
-    expect(screen.getByText('기획서와 다른 곳 2건 확인')).toBeTruthy();
+    expect(screen.getByText('기획서와 화면의 차이 2건 확인')).toBeTruthy();
     expect(screen.getByText(/결정 필요에서 어느 쪽이 맞는지 정하세요\./)).toBeTruthy();
-    expect(screen.getByRole('button', { name: '다른 곳 보기' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: '결정 필요로 가기' }).getAttribute('href')).toBe('#/authoring?todo=1');
+    expect(screen.getByRole('button', { name: '차이 보기' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: '결정 필요로 가기' }).getAttribute('href')).toBe('#/authoring?todo=1&service=PAY');
   });
 });
 
@@ -269,6 +269,42 @@ describe('준비 경로 없음 단계', () => {
     expect((await screen.findByText('서버 규칙 만들기')).closest('li')?.textContent).toBe('서버 규칙 만들기2건');
     expect(screen.getByRole('link', { name: /가이드 열기/ }).getAttribute('href')).toBe('#/prd/guide');
     expect(screen.queryByText(/계정이 없어 못 쓴 요구사항/)).toBeNull();
+  });
+
+  it('지금 준비 줄을 읽으면 제목 건수가 묶음의 합이다. 케이스가 있는 번호는 집계에 안 든다', async () => {
+    vi.spyOn(prdApi, 'now').mockResolvedValue({
+      held: {
+        reqs: {},
+        roles: [],
+        continueFrom: null,
+        prep: { reqs: { 'FR-021': '서버 규칙 만들기', 'FR-022': '서버 규칙 만들기', 'FR-023': '관리자가 공지 3건 등록' }, guideSaved: false },
+      },
+    } as unknown as PrdNow);
+    const 셈: AuthoringCoverage = { total: 6, cased: 5, held: 0, excluded: { '준비 경로 없음': 2 }, missing: [], later: [] };
+    render(<AuthoringTodo service="PAY" 요청={반영줄()} 커버리지={셈} 할수={운영} 차이수={0} reload={reload} />);
+    expect(screen.getByText('준비 경로가 없어 못 쓴 요구사항 2건')).toBeTruthy();
+    expect(await screen.findByText('준비 경로가 없어 못 쓴 요구사항 3건')).toBeTruthy();
+  });
+
+  it('집계에 준비 경로 없음이 없어도 이 실행이 지금 준비 줄 번호에 케이스를 썼으면 단계가 선다 · 다른 번호면 안 선다', async () => {
+    vi.spyOn(prdApi, 'now').mockResolvedValue({
+      held: { reqs: {}, roles: [], continueFrom: null, prep: { reqs: { 'FR-023': '관리자가 공지 3건 등록' }, guideSaved: false } },
+    } as unknown as PrdNow);
+    const 셈: AuthoringCoverage = { total: 6, cased: 6, held: 0, excluded: {}, missing: [], later: [] };
+    const 만든 = (reqs: string[]): AuthoringMadeCase[] => [
+      { tcId: 'PAY-FN-001', name: '일반 회원이면 403', file: 'tests/pay/a.spec.ts', change: 'NEW', verifies: ['403 을 받는다'], reqs },
+    ];
+    render(<AuthoringTodo service="PAY" 요청={반영줄()} 커버리지={셈} 만든것={만든(['FR-023'])} 할수={운영} 차이수={0} reload={reload} />);
+    expect(await screen.findByText('준비 경로가 없어 못 쓴 요구사항 1건')).toBeTruthy();
+    cleanup();
+    render(<AuthoringTodo service="PAY" 요청={줄({ cases: 만든(['FR-023']) })} 커버리지={셈} 할수={운영} 차이수={0} reload={reload} />);
+    expect(await screen.findByText('준비 경로가 없어 못 쓴 요구사항 1건')).toBeTruthy();
+    cleanup();
+    render(<AuthoringTodo service="PAY" 요청={반영줄()} 커버리지={셈} 만든것={만든(['FR-001'])} 할수={운영} 차이수={0} reload={reload} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.queryByText(/준비 경로가 없어 못 쓴 요구사항/)).toBeNull();
   });
 });
 

@@ -23,13 +23,13 @@ export interface 회차정보 {
   devices: string[] | null;
 }
 
-/** 실행을 만들었으면 번호, 못 만들었으면 회차 notes 에 남길 까닭. 앞말은 실행을 만들었어도 회차 notes 에 먼저 남길 까닭이다 */
+/** 실행을 만들었으면 번호, 못 만들었으면 회차 notes 에 남길 이유. 앞말은 실행을 만들었어도 회차 notes 에 먼저 남길 이유다 */
 export type 줄결과 = ({ runId: number } | { reason: string }) & { 앞말?: string[] };
 
 const 프로시저못돎 = 'RUNNER_NO_PROCEDURE';
 const 멀티뺌 = 'MULTI_DEVICE_ONE';
 
-/** 실행을 만들며 뺀 케이스의 까닭 — 러너가 프로시저를 못 돎 · 디바이스 1대라 멀티 디바이스 케이스를 뺌 (§3.16 「테스트 프로시저」 · 「디바이스 예약」) */
+/** 실행을 만들며 뺀 케이스의 이유 — 러너가 프로시저를 못 돎 · 디바이스 1대라 멀티 디바이스 케이스를 뺌 (§3.16 「테스트 프로시저」 · 「디바이스 예약」) */
 const 뺀까닭 = (뺀: { procSkipped: number; multiSkipped?: number }): string[] => [
   ...(뺀.procSkipped > 0 ? [프로시저못돎] : []),
   ...((뺀.multiSkipped ?? 0) > 0 ? [멀티뺌] : []),
@@ -69,7 +69,7 @@ async function 케이스실행(x: 줄, 앱: 앱, env: string, 회차: 회차정�
     items: 남은.map((c) => ({ tcId: c.tcId, platforms: c.platforms, params: {}, expected: {} })),
     });
   } catch (err) {
-    // 케이스를 빼다 다 빠졌으면 뺀 까닭과 돌 케이스가 없다는 것을 같이 남긴다 (§7 달력 notes)
+    // 케이스를 빼다 다 빠졌으면 뺀 이유와 돌 케이스가 없다는 것을 같이 남긴다 (§7 달력 notes)
     if (err instanceof RunInputError && err.code === 'NO_ITEMS' && err.detail !== undefined && 'procSkipped' in err.detail) return { reason: 'NO_CASE', 앞말: 뺀까닭(err.detail) };
     throw err;
   }
@@ -80,7 +80,7 @@ async function 케이스실행(x: 줄, 앱: 앱, env: string, 회차: 회차정�
 }
 
 /**
- * 줄 하나를 돌린다. 빠지는 줄은 까닭 코드(§7 세트줄 skipped), 만들다 거절당하면 그 오류 문구를 돌려준다 — 회차는 다음 줄로 간다.
+ * 줄 하나를 돌린다. 빠지는 줄은 이유 코드(§7 세트줄 skipped), 만들다 거절당하면 그 오류 문구를 돌려준다 — 회차는 다음 줄로 간다.
  * 거절이 아닌 오류(DB 끊김 등)는 던진다 — 부르는 쪽이 이번 점검을 접고 다음 점검에 같은 줄을 다시 본다
  */
 export async function 줄돌리기(x: 줄, 고름: 서버고름, 재: 재료, 회차: 회차정보, 로그: (말: string) => void): Promise<줄결과> {

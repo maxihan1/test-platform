@@ -219,7 +219,7 @@ describe.skipIf(연결 === undefined)('정기 실행 세트 통로', { timeout: 
     expect(await 세트읽기(둘째)).toMatchObject({ baseable: false });
     expect((await 부르기('xks-writer', 'PATCH', `/api/sched/sets/${둘째}`, { isBase: true })).json()).toEqual({ error: 'INVALID_REQUEST', detail: 'BASE_SET_SHAPE' });
     expect((await 부르기('xks-writer', 'PATCH', `/api/sched/sets/${섞인}`, { isBase: true })).json()).toEqual({ error: 'INVALID_REQUEST', detail: 'BASE_SET_SHAPE' });
-    // 기준 세트를 꼴 밖으로 고치면 거절한다
+    // 기준 세트를 형태 밖으로 고치면 거절한다
     const { projectId: _p, tz: _t, ...고침 } = { ...회귀, items: [...회귀.items, { kind: 'COMPAT', compatSetId: 호환성세트 }] };
     expect(await 거절(고침, 'PUT', `/api/sched/sets/${id}`)).toBe('BASE_SET_SHAPE');
     expect(await 거절({ ...고침, items: 회귀.items, days: null, onceOn: 내일() }, 'PUT', `/api/sched/sets/${id}`)).toBe('BASE_SET_SHAPE');

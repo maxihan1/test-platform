@@ -38,7 +38,7 @@ export function Drawer({ onClose, children, className, ...속성 }: Props) {
   닫기.current = onClose;
   useEffect(() => {
     const 누름 = (e: KeyboardEvent) => {
-      // 서랍 안에서 연 상자(실행 창 같은)나 위에 뜬 알림 서랍이 있으면 Esc 는 그쪽 몫이다
+      // 서랍 안에서 연 상자(실행 창 같은)나 위에 뜬 알림 서랍이 있으면 Esc 는 그쪽이 맡는다
       if (e.key === 'Escape' && !상자열렸나() && document.getElementById('nt-drawer') === null) 닫기.current();
     };
     document.addEventListener('keydown', 누름);

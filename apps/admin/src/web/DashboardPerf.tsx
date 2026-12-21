@@ -49,7 +49,11 @@ function 부하그래프({ 줄들, t }: { 줄들: 부하['series']; t: 말 }) {
         ))}
         <path className="dash-fade" d={`${사용자선} L640 ${높이} L0 ${높이} Z`} fill="url(#dash-vg)" />
         <path className="dash-draw" pathLength={1} d={선((r) => r.rps)} fill="none" stroke="var(--blue-1)" strokeWidth="2" />
-        <path className="dash-draw" pathLength={1} d={선((r) => r.p95Ms)} fill="none" stroke="var(--accent)" strokeWidth="1.6" />
+        {/* 초당 요청 선과 같은 파랑 계열이라 점선으로 구분한다 — 색만으로 말하지 않는다 (2026-12-18 사용자). 점선은 긋는 움직임(dash-draw)과 같은 속성을 써서 대신 나타나게 한다.
+            그림이 가로로만 늘어나 점선 간격이 폭마다 달라지지 않게 굵기 · 간격을 화면 기준으로 고정한다(non-scaling-stroke).
+            두 선이 같은 자리를 지나면 점선의 틈으로 아래 실선이 비쳐 실선 하나로 보인다 — 점선 아래에 판 색 띠를 깔아 만나는 구간에서도 점선으로 보이게 한다 */}
+        <path className="dash-fade" d={선((r) => r.p95Ms)} fill="none" stroke="var(--panel)" strokeWidth="4" vectorEffect="non-scaling-stroke" />
+        <path className="dash-fade" d={선((r) => r.p95Ms)} fill="none" stroke="var(--accent)" strokeWidth="1.6" strokeDasharray="6 4" vectorEffect="non-scaling-stroke" />
       </svg>
       <div className="dash-legend">
         <span><i className="b3" />{t('가상 사용자 (최대 {수})', { 수: Math.max(...줄들.map((r) => r.vus)) })}</span>

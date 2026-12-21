@@ -134,4 +134,13 @@ describe('준비 경로 없음', () => {
     expect(남은번호(원장값, 글, new Set(['X-001']), 기준)).toEqual(['REQ-A-4']);
     expect(남은번호(원장값, 글, new Set(['X-001']), 기준, undefined, true)).toEqual(['REQ-A-2', 'REQ-A-3', 'REQ-A-4']);
   });
+
+  it('준비다시면 같은 번호에 케이스가 있어도 준비 경로 없음 번호를 더한다 — 집계는 케이스 있는 번호를 빼고 센다', () => {
+    const 케이스도 = 표([줄('REQ-A-1', 'X-001'), 줄('REQ-A-2', 'X-002')], ['| REQ-A-2 | 준비 경로 없음 | 관리자가 공지 3건 등록 |']);
+    const 기준 = { 사람이뺌: new Set<string>(), 다음요청: new Set<string>(), 제거함: new Set<string>() };
+    const 케이스 = new Set(['X-001', 'X-002']);
+    expect(원장대조(항목, 케이스도, { 에이전트: true, 있는케이스: 케이스 }).셈.제외).toEqual({});
+    expect(남은번호(원장값, 케이스도, 케이스, 기준)).toEqual(['REQ-A-3', 'REQ-A-4']);
+    expect(남은번호(원장값, 케이스도, 케이스, 기준, undefined, true)).toEqual(['REQ-A-2', 'REQ-A-3', 'REQ-A-4']);
+  });
 });

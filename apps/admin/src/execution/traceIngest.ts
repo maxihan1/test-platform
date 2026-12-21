@@ -41,7 +41,7 @@ const 네트워크비밀 = /authori[sz]ation|session|cookie|api[_-]?key|access[_
 const 인증값 = /\b(Bearer|Basic)\s+[\w.~+/-]+=*/g;
 const 비밀이름 = (이름: string): boolean => 가려야하나(이름, {}) || 네트워크비밀.test(이름);
 
-/** 실행 값 목록(항목비밀)을 먼저, 그다음 비밀 칸 이름에 붙은 값 · 인증 머리 꼴 값을 가린다 */
+/** 실행 값 목록(항목비밀)을 먼저, 그다음 비밀 칸 이름에 붙은 값 · 인증 머리 형태 값을 가린다 */
 export function 글가린다(글: string, 비밀: string[]): string {
   return (가린다(글, 비밀) as string)
     .replace(이름값, (원래, 이름: string) => (비밀이름(이름) ? `${이름}=${가림}` : 원래))
@@ -53,7 +53,7 @@ export function 글가린다(글: string, 비밀: string[]): string {
 const 본문 = (v: string | null, 비밀: string[]): string | null => (v === null ? null : 글가린다(v, 비밀).slice(0, 본문상한));
 const 있으면 = (v: string | null, 비밀: string[]): string | null => (v === null ? null : 글가린다(v, 비밀));
 
-// 경로(물음표 · # 앞)는 경로 목록으로, 그 뒤는 값 목록 전부로 — 계정 아이디가 API 경로 낱말과 같으면 서비스 지도가 틀린다 (도메인/작성 §3.6 「세는 방식」)
+// 경로(물음표 · # 앞)는 경로 목록으로, 그 뒤는 값 목록 전부로 — 계정 아이디가 API 경로 단어와 같으면 서비스 지도가 틀린다 (도메인/작성 §3.6 「세는 방식」)
 function 주소가린다(주소: string, 비밀: string[], 경로비밀: string[]): string {
   const 꼬리 = 주소.search(/[?#]/);
   return 꼬리 < 0 ? 글가린다(주소, 경로비밀) : 글가린다(주소.slice(0, 꼬리), 경로비밀) + 글가린다(주소.slice(꼬리), 비밀);

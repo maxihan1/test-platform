@@ -42,7 +42,7 @@ export function 못간답(요청: Pick<ExecuteRequest, 'historyId' | 'cases'>, m
 
 const 답없음 = '러너 답에 이 케이스의 결과가 없습니다';
 
-/** 케이스 하나짜리 실행 단위(옛 꼴 파일)의 답을 케이스 줄 하나의 결과로 푼다 — 기기 정보 · FPS 도 그 줄 것이다 */
+/** 케이스 하나짜리 실행 단위(옛 형태 파일)의 답을 케이스 줄 하나의 결과로 푼다 — 기기 정보 · FPS 도 그 줄 것이다 */
 export function 한건(답: ExecuteResponse): 줄결과 {
   const { tcId: _번호, ...것 } = 답.results[0] ?? { tcId: '', status: 'NA', durationMs: 답.durationMs, steps: [], error: 답.error ?? { message: 답없음 } };
   return { ...것, historyId: 답.historyId, ...(답.device !== undefined && { device: 답.device }), ...(답.device2 !== undefined && { device2: 답.device2 }), ...(답.fps !== undefined && { fps: 답.fps }) };
@@ -120,7 +120,7 @@ export async function 러너에보낸다(경로: string, 본문: unknown, 제한
   });
 }
 
-/** 디스패처가 실행 하나 동안 한 번 잡은 폰(게임)과 그때 쓴 토큰. 토큰이 undefined 면 서버 몫으로 잡았다 */
+/** 디스패처가 실행 하나 동안 한 번 잡은 폰(게임)과 그때 쓴 토큰. 토큰이 undefined 면 서버 계정으로 잡았다 */
 export interface 잡은폰 {
   udid: string;
   토큰: string | undefined;
@@ -133,7 +133,7 @@ export interface 잡은폰 {
   udid2?: string; // 멀티 디바이스 케이스만 — 같이 잡은 둘째 디바이스. 토큰은 두 대에 같다 (공통/3 "멀티 디바이스 타입")
 }
 
-/** 요청에 그대로 싣는 칸 — 실행 단위에 한 벌이라 옛 꼴 케이스와 프로시저가 같은 것을 싣는다 */
+/** 요청에 그대로 싣는 칸 — 실행 단위에 한 벌이라 옛 형태 케이스와 프로시저가 같은 것을 싣는다 */
 export const 실행칸 = (item: PendingItem): Pick<ExecuteRequest, 'app' | 'previousApp' | 'apiAuths' | 'engine' | 'adminKey' | 'gamePopups' | 'stability'> => ({
   ...(item.app !== undefined && { app: item.app }),
   ...(item.previousApp !== undefined && { previousApp: item.previousApp }),
@@ -183,7 +183,7 @@ export async function callRunner(
   }
 }
 
-/** 폰 · PC 를 잡아 보내는 길에 드는 것 — 옛 꼴 케이스와 프로시저가 같은 길을 탄다 */
+/** 폰 · PC 를 잡아 보내는 길에 드는 것 — 옛 형태 케이스와 프로시저가 같은 길을 탄다 */
 export interface 보낼것 {
   /** 러너에 가는 번호(실행 단위 번호) — 장면 · 폰 화면 칸의 열쇠다 */
   번호: number;
@@ -215,7 +215,7 @@ export async function 폰에보낸다(runId: number, 것: 보낼것, 멈췄나: 
   if (item.platform !== 'android' && !폰Chrome) return 보낸다(body);
   // 항목은 abortRun 이 이미 닫았다 — 이 NA 는 닫는 쪽이 덮지 않는다(finished_at IS NULL). 폰을 잡는 몇 초 사이에 멈췄는지 잡은 뒤 본다
   const 멈춤 = (): ExecuteResponse | null => (멈췄나() ? 못감('중단된 실행이라 러너에 보내지 않았습니다') : null);
-  // 폰을 잡은 토큰을 러너도 써야 팜이 연결을 받는다. 서버 몫이면 안 싣는다 — 러너가 자기 환경값으로 같은 값을 든다
+  // 폰을 잡은 토큰을 러너도 써야 팜이 연결을 받는다. 서버 계정이면 안 싣는다 — 러너가 자기 환경값으로 같은 값을 든다
   const 보낸다폰 = async (udid: string, 토큰: string | undefined, udid2?: string): Promise<ExecuteResponse> => {
     const 멈춘 = 멈춤();
     if (멈춘 !== null) return 멈춘;

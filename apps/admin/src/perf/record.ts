@@ -87,7 +87,7 @@ async function 시나리오돌리기(jobId: number, env: string, 대상: Extract
     }),
   );
   await rm(join(artifactsDir(), 'runs', 'trial', trialId), { recursive: true, force: true });
-  // 러너 거절 · 끊김도 NA 로 접혀 온다 — 반쪽 녹화로 초안을 만들지 않고 러너가 준 까닭을 남긴다
+  // 러너 거절 · 끊김도 NA 로 접혀 온다 — 반쪽 녹화로 초안을 만들지 않고 러너가 준 이유를 남긴다
   if (응답.status === 'NA') throw new Error(`E2E 시나리오를 끝까지 실행하지 못했습니다${응답.error === undefined ? '' : ` — ${응답.error.message.slice(0, 300)}`}`);
   // 계정은 비밀 목록이 아니라 계정으로 넘긴다 — 짧은 아이디를 꼬리표로 바꾸면 주소의 /admin/ 까지 망가진다
   return { 비밀, 계정들: [...앱들.values()].flatMap((앱) => 앱.계정들) };
@@ -119,7 +119,7 @@ export async function 녹화하기(jobId: number, 줄: 대상줄, 대상: 녹화
     const 줄들 = 남길녹화(줄잇기(await HAR읽기(폴더))).log.entries;
     if (줄들.length === 0) throw new Error('녹화 파일이 없습니다 — 러너가 브라우저를 열지 못했습니다');
     const 계정들: 녹화계정[] = [{ loginId: 줄.loginId, loginPassword: 줄.loginPassword }, ...줄.계정들, ...돈것.계정들];
-    // 어드민 키가 `Bearer <토큰>` 꼴이면 토큰만 실려도 가리게 칸 뒤 마디도 넣는다
+    // 어드민 키가 `Bearer <토큰>` 형태면 토큰만 실려도 가리게 칸 뒤 마디도 넣는다
     const 키값 = 줄.adminKey?.value;
     const API비밀 = [...줄.apiAuths.flatMap((a) => [a.clientId, a.clientSecret]), ...(키값 === undefined ? [] : [키값, 키값.slice(키값.lastIndexOf(' ') + 1)])];
     const 표 = 가림표([...돈것.비밀, ...API비밀, ...비밀값모으기(줄들)].filter((v) => v.length >= 4), 계정들);

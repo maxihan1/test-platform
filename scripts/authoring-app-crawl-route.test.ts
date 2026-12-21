@@ -1,4 +1,4 @@
-// 앱 crawl 결과 → 앱 조작 맵 줄 검사 — 이동 · API 줄 꼴 · 판 표시 · 서버가 받는 꼴 · 나눠 올리기 · 다시 안 올리기 · 화면 기록
+// 앱 crawl 결과 → 앱 조작 맵 줄 검사 — 이동 · API 줄 형태 · 판 표시 · 서버가 받는 형태 · 나눠 올리기 · 다시 안 올리기 · 화면 기록
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

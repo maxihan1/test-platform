@@ -2,7 +2,7 @@
 // 앱 crawl(authoring-app-crawl `돌기`)과 같은 「3 이면 다시」 형태다. 끝나면 뒤에서 돈 출력을 그대로 찍고 그 끝 코드를 돌려준다
 // Bash 의 run_in_background 로 기다리지 않는 이유 — 기다리는 동안 자식 출력이 없어 에이전트의 응답 없음 제한(20분 · authoring-progress 자식제한)에 끊긴다(2026-11-30 실측)
 import { execFileSync, spawn } from 'node:child_process';
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** 뒤에 띄운 돌려 보기의 자리 — 기록 자리(AUTHORING_GATE3_DIR) 안에 게임 · 앱마다 하나 */
@@ -34,9 +34,10 @@ const 기본판: 기다림판 = { 기다림_ms: 7.5 * 60_000, 쉬기: (ms) => ne
 
 /**
  * 한 번 부를 때 — 끝났으면 출력과 끝 코드, 안 띄웠으면 `명령` 을 뒤에 띄우고, 돌면 기다린다. 끝을 본 자리는 지워 다음 부름이 새로 띄운다
- * (어디까지 돌았나는 기록이 안다 — 다시 띄우면 남은 것만 돈다). 도중에 꺼졌으면(크레딧 → 구독으로 바꿀 때 에이전트가 자식 프로세스를 다 끈다) 3 이다
+ * (어디까지 돌았나는 기록이 안다 — 다시 띄우면 남은 것만 돈다). 도중에 꺼졌으면(크레딧 → 구독으로 바꿀 때 에이전트가 자식 프로세스를 다 끈다) 3 이다.
+ * 진행말은 아직 돌 때 뒤에 띄운 때부터 지금까지를 알리는 글이다(지금까지 난 Fail). 없으면 안 붙인다
  */
-export async function 뒤돌기(결과폴더: string, 이름: string, 열쇠: string, 명령: readonly string[], 머리: string, 띄움: { env?: NodeJS.ProcessEnv; cwd?: string } = {}, 판: 기다림판 = 기본판): Promise<number> {
+export async function 뒤돌기(결과폴더: string, 이름: string, 열쇠: string, 명령: readonly string[], 머리: string, 띄움: { env?: NodeJS.ProcessEnv; cwd?: string } = {}, 판: 기다림판 = 기본판, 진행말: (부터: number) => string | null = () => null): Promise<number> {
   const 자리 = 뒤자리(결과폴더, 이름);
   // 다른 폴더로 부르면 앞 것의 결과를 이번 것으로 돌려주지 않는다 — 앞 것을 먼저 받게 한다(같은 폰에서 둘이 같이 돌지도 않는다)
   const 앞열쇠 = 글(자리.열쇠);
@@ -88,7 +89,8 @@ export async function 뒤돌기(결과폴더: string, 이름: string, 열쇠: st
     await 판.쉬기(2_000);
   }
   const 마지막 = 글(자리.로그).split('\n').at(-1) ?? '';
-  console.log(`${머리} 아직 돈다(케이스 한도까지 기다린다) — 같은 명령을 다시 부른다. 그동안 폰 · PC 와 CLI 세션을 건드리지 않는다${마지막 === '' ? '' : `. 마지막 줄: ${마지막}`}`);
+  const 진행 = 진행말(statSync(자리.pid).mtimeMs);
+  console.log(`${머리} 아직 돈다(케이스 한도까지 기다린다) — 같은 명령을 다시 부른다. 그동안 폰 · PC 와 CLI 세션을 건드리지 않는다${마지막 === '' ? '' : `. 마지막 줄: ${마지막}`}${진행 === null ? '' : `\n${진행}`}`);
   return 3;
 }
 

@@ -49,6 +49,7 @@ describe('진척 모양 — 작성 모니터링 선택 칸', () => {
     lastSaidAt: '2026-12-01T00:00:00.000Z',
     requirements: { target: 10, done: 4, total: 12, covered: 5, excluded: 1 },
     run: { round: 1, pass: 46, fail: 11, total: 57 },
+    specDiffers: [{ tcId: 'XWT-FN-001', statement: '검증 실패: 보상 골드 150 (기대 150 · 화면 120)', reqs: ['XWT-REQ-001'] }],
     waiting: { what: '디바이스 기다리는 중', since: '2026-12-01T00:00:00.000Z' },
   };
 
@@ -81,6 +82,9 @@ describe('진척 모양 — 작성 모니터링 선택 칸', () => {
     ['대기 81자', { waiting: { what: 'a'.repeat(81), since: '2026-12-01T00:00:00.000Z' } }],
     ['대기 시각 아님', { waiting: { what: '기다림', since: '어제' } }],
     ['대기 null', { waiting: null }],
+    ['기획서와 다름 줄에 요구사항 없음', { specDiffers: [{ tcId: 'XWT-FN-001', statement: '검증 실패: 가' }] }],
+    ['기획서와 다름 같은 케이스 두 줄', { specDiffers: [새칸.specDiffers[0], 새칸.specDiffers[0]] }],
+    ['기획서와 다름 화면 글', { specDiffers: [{ ...새칸.specDiffers[0], screen: '저장' }] }],
   ])('%s 는 거절한다', (_이름, 칸) => {
     expect(진척검사({ ...좋은진척, ...칸 })).toBeNull();
   });

@@ -123,7 +123,7 @@ async function 리포트회차(occ: { id: number; planned_on: string; 오래: bo
 
 /**
  * 도는 회차 하나를 한 걸음 민다. cur_seq 는 실행을 만들었거나 건너뛴 마지막 줄이다 — 그 줄의 실행은 회차의 가장 최근 실행이다.
- * 실행이 아직 돌면 기다리고, 끝났으면 다음 줄을 만든다. 빠지거나 못 만든 줄은 까닭을 남기고 바로 다음 줄로 간다 (§3.16 「줄 차례로」)
+ * 실행이 아직 돌면 기다리고, 끝났으면 다음 줄을 만든다. 빠지거나 못 만든 줄은 이유를 남기고 바로 다음 줄로 간다 (§3.16 「줄 차례로」)
  */
 async function 회차밀기(occ: { id: number; set_id: number; planned_on: string; cur_seq: number | null; 넘김: boolean; 오래: boolean }, 로그: 로그): Promise<boolean> {
   const 기억 = 회차기억.get(occ.id) ?? { set: (await 세트들읽기({ id: occ.set_id }))[0]!, 만든: 0 };
@@ -170,7 +170,7 @@ async function 회차밀기(occ: { id: number; set_id: number; planned_on: strin
 /** 1분마다 부른다. 관리 서버가 다시 켜져도 같은 함수가 RUNNING · QUEUED 회차를 이어 간다 — 지난 시각의 회차는 1시간 창 밖이라 안 선다 */
 export async function 정기실행점검(로그: 로그, 지금: Date | null = null): Promise<void> {
   await 회차세우기(지금);
-  // 회차가 닫히면 같은 점검에서 다음 회차를 바로 시작한다 — 실행 없이 닫힌 회차 뒤에 1분씩 쉬지 않게. 닫힌 것이 없으면 더 돌 까닭이 없다
+  // 회차가 닫히면 같은 점검에서 다음 회차를 바로 시작한다 — 실행 없이 닫힌 회차 뒤에 1분씩 쉬지 않게. 닫힌 것이 없으면 더 돌 이유가 없다
   for (let 바퀴 = 0; 바퀴 < 3; 바퀴 += 1) {
     let 닫힘 = false;
     await 회차시작();

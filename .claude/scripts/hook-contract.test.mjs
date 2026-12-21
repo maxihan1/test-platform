@@ -99,7 +99,7 @@ test('테스트만 바뀐 커밋은 cases 차선 — 타입·check:tests 만 돌
     const 호출 = 불린것(저장소.기록);
     assert.match(호출, /typecheck/, '가벼운 길에서 타입 검사를 안 돌렸다');
     assert.match(호출, /check:tests/, '가벼운 길에서 check:tests 를 안 돌렸다');
-    // 가벼운 길의 유일한 규칙 검사다 — 스크립트가 사라지면 조용히 초록이 아니라 그 자리에서 죽어야 한다
+    // 가벼운 길의 유일한 규칙 검사다 — 스크립트가 사라지면 조용히 Pass 가 아니라 그 자리에서 죽어야 한다
     assert.doesNotMatch(호출, /check:tests.*--if-present/, '가벼운 길의 check:tests 에 --if-present 가 붙어 있다');
     assert.doesNotMatch(호출, /--no-held/, '초안 push 에는 보류 케이스가 정상인데 막는다 — 막기는 /tpx 병합 직전이다 (K13)');
     assert.doesNotMatch(호출, /^test\b/m, '가벼운 길인데 전체 단위 테스트를 돌렸다');
@@ -109,7 +109,7 @@ test('테스트만 바뀐 커밋은 cases 차선 — 타입·check:tests 만 돌
 });
 
 // git 은 훅을 돌릴 때 GIT_DIR 등을 넣는다. 그대로 검사에 물려주면 임시 저장소를 만드는 검사가 이 저장소를 친다 —
-// 2026-09-24 · 09-25 두 번 브랜치에 커밋하고 core.bare=true 를 박았다. 훅이 검사 전에 걷는다
+// 2026-09-24 · 09-25 두 번 브랜치에 커밋하고 core.bare=true 를 박았다. 훅이 검사 전에 뺀다
 test('훅은 검사를 부르기 전에 GIT_* 환경 변수를 걷는다', () => {
   const 저장소 = 임시저장소(['tests/todo/TODO-002.spec.ts']);
   try {
@@ -180,7 +180,7 @@ test('무거운 길은 비밀값 이름 · 증적 형식 목록 대조도 돌고
   }
 });
 
-// 검사는 디스크를 읽는다 — 차선은 올리는 sha 로 골랐어도 디스크가 그 커밋과 다르면 초록이 올라가는 코드를 말하지 않는다 (리뷰 L1)
+// 검사는 디스크를 읽는다 — 차선은 올리는 sha 로 골랐어도 디스크가 그 커밋과 다르면 Pass 가 올라가는 코드를 말하지 않는다 (리뷰 L1)
 test('커밋 안 한 새 파일 · 고친 파일이 있거나 올리는 커밋이 HEAD 가 아니면 검사 전에 막는다', () => {
   for (const 꼴 of ['새 파일', '고친 파일', '다른 커밋']) {
     const 저장소 = 임시저장소(['apps/admin/src/web/X.tsx']);

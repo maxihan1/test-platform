@@ -63,7 +63,7 @@ async function 기획서재료(serviceId: number): Promise<{ reqId: string; feat
   return ((await 지금판(serviceId))?.items ?? []).map((i) => ({ reqId: i.reqId, feature: i.feature, text: i.text }));
 }
 
-/** 녹화 일을 세우고 녹화를 뒤에서 돌린다. 틀린 요청이면 까닭 */
+/** 녹화 일을 세우고 녹화를 뒤에서 돌린다. 틀린 요청이면 이유 */
 async function 녹화세우기(b: z.infer<typeof 녹화>, who: string): Promise<{ jobId: number } | { error: string; detail: string }> {
   const prefix = await 서비스접두사(b.serviceId);
   if (prefix === null) return { error: 'INVALID_REQUEST', detail: '애플리케이션이 없습니다' };
@@ -130,7 +130,7 @@ async function 스웨거재료(b: z.infer<typeof 스웨거>): Promise<{ input: u
 }
 
 export default async function perfAiRoutes(app: FastifyInstance): Promise<void> {
-  // JMeter · nGrinder 파일은 본문 그대로 받는다 — 더미 클라이언트 · 자료 올리기와 같은 꼴이다. 상한을 넘으면 Fastify 가 413 을 낸다
+  // JMeter · nGrinder 파일은 본문 그대로 받는다 — 더미 클라이언트 · 자료 올리기와 같은 형태다. 상한을 넘으면 Fastify 가 413 을 낸다
   app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: 파일상한 }, (_req, body, done) => {
     done(null, body);
   });
@@ -272,7 +272,7 @@ export default async function perfAiRoutes(app: FastifyInstance): Promise<void> 
             ? await 리스크끝내기(id, 다듬은.output as 리스크결과 & { text: string })
             : await 끝내기(id, 다듬은);
     if (!닫음) return reply.code(409).send({ error: 'NOT_RUNNING' });
-    // 모양이 틀린 결과는 일을 FAILED 로 닫고 에이전트에게도 까닭을 돌려준다
+    // 모양이 틀린 결과는 일을 FAILED 로 닫고 에이전트에게도 이유를 돌려준다
     return 'error' in 다듬은 ? reply.code(400).send({ error: 'INVALID_OUTPUT', detail: 다듬은.error }) : reply.code(204).send();
   });
 }

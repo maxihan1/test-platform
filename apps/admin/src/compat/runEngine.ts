@@ -36,13 +36,12 @@ const 쉬기 = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export interface 도는실행 {
   멈춤: boolean;
-  /** 러너에서 도는 번호 — 옛 꼴 케이스는 compat_run_case.id, 프로시저는 exec_id 다. 중단이 이 번호로 /abort 를 부른다 */
+  /** 러너에서 도는 번호 — 옛 형태 케이스는 compat_run_case.id, 프로시저는 exec_id 다. 중단이 이 번호로 /abort 를 부른다 */
   도는케이스: number | null;
   점검들: Promise<void>[];
 }
 
 const 도는들 = new Map<number, 도는실행>();
-export const 도는호환성인가 = (runId: number): boolean => 도는들.has(runId);
 
 // 잡은 폰의 Device VISION 화면 링크 — 실행 중 창이 연다 (§8.17 ③). 메모리에만 두고 놓으면 뗀다 — 놓은 폰의 링크는 닫혀 있다
 const 폰화면들 = new Map<string, string>();

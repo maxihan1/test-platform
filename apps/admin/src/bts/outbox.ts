@@ -17,6 +17,7 @@ async function db(): Promise<Pool> {
 // STAB_CREATE 는 안정화 오류 종류 등록이다 — 보내는 길은 CREATE 와 같고 짝 대신 stab_error.issue_key 를 채운다 (도메인/안정화 §3.15 「Issue Bunker 등록」)
 export type 보낼종류 = 'CREATE' | 'COMMENT' | 'TRANSITION' | 'ASSIGN' | 'FIELD' | 'STAB_CREATE';
 const 만들기인가 = (kind: 보낼종류): boolean => kind === 'CREATE' || kind === 'STAB_CREATE';
+const QA칸 = new Set(['attachments', 'stabErrorId', 'passRun']);
 
 export interface 보낼줄 {
   projectId: number;
@@ -98,10 +99,8 @@ async function 하나보내기(줄: 집은줄, 부르기: 부르기함수): Prom
   if (줄.base_url === null) return { 상태: 'GAVE_UP', 까닭: 'Issue Bunker 연결이 없습니다' };
   if (!만들기인가(줄.kind) && 줄.issue_key === null) return { 상태: 'GAVE_UP', 까닭: '보낼 이슈 키가 없습니다' };
   const [method, 경로] = 갈곳[줄.kind](줄.issue_key ?? '');
-  // 첨부 목록 · 안정화 오류 번호는 QA Hub 몫이라 BTS 몸에서 뺀다 — 첨부는 만든 뒤 따로 올린다
-  const 몸 = 만들기인가(줄.kind)
-    ? Object.fromEntries(Object.entries(줄.payload as Record<string, unknown>).filter(([k]) => k !== 'attachments' && k !== 'stabErrorId'))
-    : 줄.payload;
+  // 첨부 목록 · 안정화 오류 번호 · Pass 알림의 실행 번호는 QA Hub 가 맡아서 BTS 몸에서 뺀다 — 첨부는 만든 뒤 따로 올린다
+  const 몸 = Object.fromEntries(Object.entries(줄.payload as Record<string, unknown>).filter(([k]) => !QA칸.has(k)));
   try {
     const 자리 = { baseUrl: 줄.base_url, 봇: 줄.bot_username ?? '' };
     let 보낼몸 = 몸;
@@ -144,7 +143,7 @@ async function 하나보내기(줄: 집은줄, 부르기: 부르기함수): Prom
 
 /**
  * 등록이 BTS 에 닿아 짝을 적은 뒤 — 「QA 검토」로 옮기고 캡처를 올린다.
- * 옮기기 · 올리기가 깨져도 이슈는 이미 있어 다시 만들지 않는다 — 까닭을 기록에 남기고 이슈는 처음 상태로 둔다
+ * 옮기기 · 올리기가 깨져도 이슈는 이미 있어 다시 만들지 않는다 — 이유를 기록에 남기고 이슈는 처음 상태로 둔다
  */
 // ponytail: 옮기기 · 첨부는 한 번만 해 본다. 잦게 깨지면 보낼 줄 종류(TRANSITION · 첨부)로 넘겨 다시 보내게 한다
 async function 만든뒤(줄: 집은줄, key: string, 만든: 만든이슈 | undefined, 부르기: 부르기함수, 올리기: 올리기함수): Promise<void> {

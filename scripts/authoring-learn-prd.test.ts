@@ -1,4 +1,4 @@
-// 배운 것을 PRD 로 옮기기 검사 — 세 갈래 · 랜덤 표본 · 옮김 표와 결과 항목 맞추기 · 빠진 줄 · 화면만 닫는 길 · 체크포인트 · 배운 줄에 요구 번호 달기 (도메인/게임 §3.10 「배운 것을 PRD · 테스트로」)
+// 배운 것을 PRD 로 옮기기 검사 — 세 종류 · 랜덤 표본 · 옮김 표와 결과 항목 맞추기 · 빠진 줄 · 화면만 닫는 길 · 체크포인트 · 배운 줄에 요구 번호 달기 (도메인/게임 §3.10 「배운 것을 PRD · 테스트로」)
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -288,7 +288,7 @@ describe('빠진 줄', () => {
     expect(실행([자료, 'CGP', '화면만'])).toBe(1);
     expect(실행([자료, 'CGP', '대조'])).toBe(2);
     const 글 = vi.mocked(console.log).mock.calls.flat().join('\n');
-    // 랜덤 줄은 판 기록 열 판을 대 보기 전에는 지도에만이다(판 기록 둘뿐)
+    // 랜덤 줄은 판 기록 열 판을 대조하기 전에는 지도에만이다(판 기록 둘뿐)
     expect(글).toContain('아직 안 옮긴 줄 1(확인 0 · 판정 1 · 버그 후보 0) · 이미 이은 줄 0 · 지도에만 둘 줄 2');
     expect(글).toContain('## 농사\n- rule:심기');
     expect(글).toContain('게임 글 「심으면 고기 5를 씁니다」 ↔ 잰 값 「빈 칸에 심었더니 고기가 6 줄었다」 — observed 를 단다');

@@ -116,14 +116,14 @@
 
 .status-stop { background: var(--well); border: 1px solid var(--line-2); padding: 10px 12px; font-size: 13px; }
 .status-reason { background: var(--fail-soft); color: var(--fail-text); padding: 10px 12px; font-size: 13px; border-radius: 4px; white-space: pre-wrap; }
-/* 중단의 까닭(작성 중 끊김 · 올리기 거절)은 판정이 아니다 — 거터처럼 판정 색을 안 쓴다 (DESIGN.md 원칙 1) */
+/* 중단의 이유(작성 중 끊김 · 올리기 거절)는 판정이 아니다 — 거터처럼 판정 색을 안 쓴다 (DESIGN.md 원칙 1) */
 .status-reason.stopped { background: var(--well); color: var(--ink); border: 1px solid var(--line-2); }
 /* 에이전트 원문은 접어 둔다 — 사람 말 한 줄이 먼저다 (⑫ · 점검 12.7) */
 .status-raw { margin-top: 6px; font-size: 12px; }
 .status-raw summary { cursor: pointer; }
 .status-raw pre { margin: 4px 0 0; white-space: pre-wrap; }
 
-/* 상세 페이지는 카드들이 제각각 떠 있다. 공용 .screen 의 판을 걷는다 — 판 위에 카드를 또 띄우면 테두리가 겹친다 */
+/* 상세 페이지는 카드들이 제각각 떠 있다. 공용 .screen 의 판을 뺀다 — 판 위에 카드를 또 띄우면 테두리가 겹친다 */
 .screen.authoring-page { background: none; border: 0; box-shadow: none; overflow: visible; }
 
 /* 상세는 한 줄 — 카드 → 다음 단계 → 만든 케이스 → 차이 → 요청 정보 → 실행 기록. 좁아도 차례가 같다 (시안 A · 점검 12.12) */
@@ -226,9 +226,21 @@
 .authoring-held { display: grid; gap: 8px; }
 .authoring-held .dhist { min-width: 720px; }
 .authoring-held tr.open td { background: var(--accent-soft); }
+/* 칩이 빠진 뒤 열이 좁아져 케이스 번호가 하이픈마다 접혔다. 번호는 한 줄로 읽는다 */
+.authoring-held td.mono { white-space: nowrap; }
 .held-chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--well); color: var(--ink-muted); border: 1px solid var(--line-2); white-space: nowrap; }
 .held-chip.und { border-style: dashed; border-color: var(--ink-faint); }
 .held-state { white-space: nowrap; font-size: 13px; }
+.held-sticky { position: sticky; left: 0; max-width: calc(100vw - 48px); }
+.held-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+/* 묶음 줄 · 원인 줄 (2026-12-19 · 할 일에 따라 나눈 묶음). 표가 오른쪽으로 밀려도 글이 보이게 왼쪽에 붙인다 */
+.authoring-held tr.held-group th { white-space: normal; font-size: 13px; font-weight: 400; color: var(--ink); background: var(--well); border-top: 1px solid var(--line-2); }
+.authoring-held tr.held-group th b { font-weight: 600; }
+.authoring-held tr.held-group .hint { margin: 2px 0 0; font-size: 12.5px; }
+.authoring-held tr.held-cause td { padding-top: 6px; padding-bottom: 6px; color: var(--ink); }
+/* 휴대폰 카드 표는 칸마다 열 이름을 붙인다(phone.ts 표에라벨을단다). 표 너비를 다 쓰는 묶음 줄 · 원인 줄에는 맞는 열 이름이 없다 */
+.ph .authoring-held tr.held-group th::before,
+.ph .authoring-held tr.held-cause td::before { content: none; }
 .held-rm { color: var(--ink-faint); text-decoration: line-through; }
 .held-btns { white-space: nowrap; }
 .held-btns .btn + .btn { margin-left: 6px; }

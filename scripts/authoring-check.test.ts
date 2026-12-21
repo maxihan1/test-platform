@@ -7,7 +7,8 @@ import { join } from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { 기준글묶기, 기준글이름 } from './authoring-base-list.js';
+import { 기준글묶기 } from './authoring-base-list.js';
+import { 기준글이름 } from './authoring-base-text.js';
 import { type 케이스문장, 끝코드, 맞춰보기, 묶은확인들, 실행, 원장줄나누기, 케이스문장읽기 } from './authoring-check.js';
 import { 문장그대로, 참거짓문구들 } from './authoring-check-match.js';
 import { 관리준비빈writes, 쓰는도우미들 } from './authoring-check-plan-admin.js';
@@ -384,7 +385,7 @@ describe('실행 보조 — 케이스 모양은 이번에 문장을 바꾼 케�
     }
   });
 
-  it('문구 노출을 참/거짓으로 비교한 확인은 문장이 기준과 같으면 안 짚고, 이번에 쓴 문장이면 경고한다', async () => {
+  it('문구 노출을 참/거짓으로 비교한 확인은 문장이 기준과 같으면 안 짚고, 이번에 쓴 문장이면 앱 · 게임 · 웹은 막고 API · 자료 폴더 없는 작성 · 테스트 수정 묶음은 경고한다', async () => {
     const 트리 = mkdtempSync(join(tmpdir(), 'authoring-check-text-'));
     const 찍은: string[] = [];
     const 원래 = console.log;
@@ -408,7 +409,58 @@ describe('실행 보조 — 케이스 모양은 이번에 문장을 바꾼 케�
       찍은.length = 0;
       writeFileSync(join(트리, 파일), 옛글.replace('"잠김" 문구가', '"계정이 잠겼습니다" 문구가'));
       await 실행(['보조', 파일], 트리, env);
-      expect(찍은.join('\n')).toMatch(/문구 확인은 글자 비교[\s\S]*MKT-FN-105 ""계정이 잠겼습니다" 문구가 노출된다" — 문구 노출을 참\/거짓으로 비교한다/);
+      expect(찍은.join('\n')).toMatch(/문구 확인은 글자 비교 경고 1줄[\s\S]*MKT-FN-105 ""계정이 잠겼습니다" 문구가 노출된다" — 문구 노출을 참\/거짓으로 비교한다/);
+      찍은.length = 0;
+      await 실행(['보조', 파일], 트리, { ...env, AUTHORING_APP_DIR: 트리 });
+      expect(찍은.join('\n')).toMatch(/문구 확인은 글자 비교 어긋남 1줄/);
+      찍은.length = 0;
+      await 실행(['보조', 파일], 트리, { ...env, AUTHORING_WEB_DIR: 트리 });
+      expect(찍은.join('\n')).toMatch(/문구 확인은 글자 비교 어긋남 1줄/);
+      찍은.length = 0;
+      await 실행(['보조', 파일], 트리, { ...env, AUTHORING_API_DIR: 트리 });
+      expect(찍은.join('\n')).toMatch(/문구 확인은 글자 비교 경고 1줄/);
+      찍은.length = 0;
+      await 실행(['보조', 파일], 트리, { ...env, AUTHORING_GAME_DIR: 트리, AUTHORING_TEST_FIX: '1' });
+      expect(찍은.join('\n')).toMatch(/문구 확인은 글자 비교 경고 1줄/);
+      찍은.length = 0;
+      // 확인 하나를 더한 옛 케이스는 원래 있던 문장을 경고로만 둔다
+      writeFileSync(join(트리, 파일), 옛글.replace('true);', `true);\n  await verify('"다시 시도" 문구가 노출된다', await page.getByText('다시 시도').isVisible(), true);`));
+      await 실행(['보조', 파일], 트리, { ...env, AUTHORING_GAME_DIR: 트리 });
+      expect(찍은.join('\n')).toMatch(/문구 확인은 글자 비교 어긋남 1줄 · 문구 확인은 글자 비교 경고 1줄/);
+    } finally {
+      console.log = 원래;
+      rmSync(트리, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('실행 마지막 — 보류 등록 명령 (작성-케이스 "보류는 등록 명령 하나로 단다" 4)', () => {
+  it('기준과 held 글이 같은 옛 보류는 막지 않고, 기준 글을 못 읽으면 앞 작성 보류와 못 가려 경고만 한다', async () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'authoring-check-held-'));
+    const 찍은: string[] = [];
+    const 원래 = console.log;
+    console.log = (...a: unknown[]) => void 찍은.push(a.join(' '));
+    try {
+      const 깃 = (...a: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: 트리, encoding: 'utf8' });
+      mkdirSync(join(트리, 'tests', 'x'), { recursive: true });
+      const 파일 = join('tests', 'x', 'a.spec.ts');
+      const 옛글 = 케이스글.replace('  expected: null,\n', "  expected: null,\n  held: '보류 — 결제 대기 주문',\n");
+      writeFileSync(join(트리, 파일), 옛글);
+      깃('init', '-q');
+      깃('add', '.');
+      깃('commit', '-qm', '기준');
+      const 목록글 = 깃('ls-tree', '-r', '-z', 'HEAD', '--', 'tests');
+      writeFileSync(join(트리, 'base.z'), 목록글);
+      const 기준글 = JSON.stringify(기준글묶기(목록글, 'x', (입력) => ({ ok: true, 낸것: execFileSync('git', ['cat-file', '--batch'], { cwd: 트리, input: 입력, encoding: 'utf8' }), 까닭: '' })));
+      rmSync(join(트리, '.git'), { recursive: true, force: true });
+      writeFileSync(join(트리, 파일), 옛글.replace('신규 회원 생성', '신규 회원 가입'));
+      const env = { AUTHORING_GATE3_DIR: 트리, AUTHORING_BASE_LIST: join(트리, 'base.z') };
+      await 실행(['마지막', '없음', 'X', 'x'], 트리, env);
+      expect(찍은.join('\n')).toMatch(/보류 등록 명령 경고 1줄/);
+      찍은.length = 0;
+      writeFileSync(join(트리, 기준글이름), 기준글);
+      await 실행(['마지막', '없음', 'X', 'x'], 트리, env);
+      expect(찍은.join('\n')).toMatch(/보류 등록 명령 통과/);
     } finally {
       console.log = 원래;
       rmSync(트리, { recursive: true, force: true });
@@ -437,6 +489,29 @@ describe('실행 계획 — 나누기 계획 검사 (작성 §3.6 "★ 멀티 �
       expect(await 실행(['계획', 'x'], 트리, env)).toBe(0);
       expect(await 실행(['계획', 'x'], 트리, { ...env, AUTHORING_APP_DIR: 트리 })).toBe(1);
       expect(찍은.join('\n')).toMatch(/X-TP-001 는 관리 API\(admin\)로 데이터를 변경하는데 writes 가 비었다/);
+    } finally {
+      console.log = 원래;
+      rmSync(트리, { recursive: true, force: true });
+    }
+  });
+
+  it('가장 큰 묶음이 절반을 넘으면 막지 않고 묶음을 잇는 데이터를 경고로 찍는다 (AHI-F1-07)', async () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'authoring-check-plan-'));
+    const 찍은: string[] = [];
+    const 원래 = console.log;
+    console.log = (...a: unknown[]) => void 찍은.push(a.join(' '));
+    try {
+      mkdirSync(join(트리, 'tests', 'x'), { recursive: true });
+      for (const id of ['X-TP-001', 'X-TP-002']) writeFileSync(join(트리, 'tests', 'x', `${id}.spec.ts`), `export const procedure = defineProcedure({ procId: '${id}', cases: [] });`);
+      writeFileSync(join(트리, 'base.z'), '');
+      writeFileSync(join(트리, 'tests', 'x', 'device-plan.json'), JSON.stringify({ data: [{ name: '공지', note: '서버 공지' }], units: [
+        { id: 'X-TP-001', reads: [], writes: ['공지'], seed: false },
+        { id: 'X-TP-002', reads: ['공지'], writes: [], seed: false },
+      ] }));
+      expect(await 실행(['계획', 'x'], 트리, { AUTHORING_GATE3_DIR: 트리, AUTHORING_BASE_LIST: join(트리, 'base.z') })).toBe(0);
+      const 글 = 찍은.join('\n');
+      expect(글).toMatch(/나누기 계획 통과 · 나누기 묶음 경고 3줄/);
+      expect(글).toMatch(/"공지" 다루는 줄 2 · 쓰는 줄 1 · 빼면 가장 큰 묶음 1줄 · 쓰는 줄이 모두 이번에 쓰거나 수정한 줄\(X-TP-001\)이다/);
     } finally {
       console.log = 원래;
       rmSync(트리, { recursive: true, force: true });

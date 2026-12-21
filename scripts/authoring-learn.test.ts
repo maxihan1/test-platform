@@ -18,7 +18,7 @@ import { 넘긴세션, 컨텍스트크기 } from './authoring-usage.js';
 const 분 = 60_000;
 const 통로 = { 주소기지: 'http://admin:3000', 토큰: 't', 번호: 7 };
 const 결과 = (x: Partial<돌린결과> = {}): 돌린결과 => ({ 코드: 0, 낸것: '낸것', 오류: '', 시간초과: false, 멈춤으로죽음: false, ...x });
-// 확인 줄은 판 기록으로 대 본다 — 조건이 다른 판 둘(beforeEach 가 game-play 에 둔다)
+// 확인 줄은 판 기록으로 대조한다 — 조건이 다른 판 둘(beforeEach 가 game-play 에 둔다)
 const 대봄 = { 대봄: { 값: { 주소: 'V' }, 조건: { 주소: 'C' }, 기대: [{ 조건값: 'a', 값: 1 }, { 조건값: 'b', 값: 2 }] } };
 const 규칙 = (key: string, x: object = {}) => ({ kind: 'RULE', key, name: '가', learned: { text: `${key} 배움`, belief: 'CONFIRMED', seen: 2, build: '59', data: 대봄, ...x } });
 const 지도글 = (줄들: { kind: string; key: string; name: string; learned: object }[]) =>
@@ -674,9 +674,11 @@ describe('학습하기 — 멈춰 둔 판', () => {
 });
 
 describe('학습번호들', () => {
-  it('반영은 다시 씀 · 새 항목, 이어 작성은 남은 번호, 그 밖은 전체다', () => {
+  it('반영은 다시 씀 · 새 항목, 이어 작성은 남은 번호와 [다음에 작성]으로 넘긴 케이스의 번호, 그 밖은 전체다', () => {
     expect(학습번호들({ 반영: { 다시씀: [{ 번호: 'A' }], 새항목: ['B'] } })).toEqual(['A', 'B']);
     expect(학습번호들({ 이어작성: { 남은: ['C'] } })).toEqual(['C']);
+    expect(학습번호들({ 이어작성: { 남은: ['C'], 다시쓸번호: ['D'] } })).toEqual(['C', 'D']);
+    expect(학습번호들({ 이어작성: { 남은: [], 다시쓸번호: ['D'] } })).toEqual(['D']);
     expect(학습번호들({})).toBeUndefined();
   });
 });

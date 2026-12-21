@@ -49,7 +49,7 @@ export interface 기기측정요청 {
   record: boolean;
 }
 
-/** 실행의 config — 기기 실행이면 부하 실행의 config 대신 이 꼴이다 */
+/** 실행의 config — 기기 실행이면 부하 실행의 config 대신 이 형태다 */
 export interface 기기설정 {
   drive: 조작;
   caseIds: string[];

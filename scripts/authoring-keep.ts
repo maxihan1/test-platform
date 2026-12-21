@@ -41,7 +41,7 @@ export function 보관읽기(글: string): 보관 | null {
 }
 
 /** 서버 상세의 답. 못 물었으면 UNKNOWN — 모르는 채 지우지 않는다 */
-export type 서버답 = { keepWorkspace?: unknown } | 'NOT_FOUND' | 'UNKNOWN';
+export type 서버답 = { keepWorkspace?: unknown; status?: unknown } | 'NOT_FOUND' | 'UNKNOWN';
 
 /**
  * 남은 폴더 하나를 어떻게 하나. 남길지는 **서버가 정한다**(보관일은 서버 한 곳에만 있다).
@@ -56,6 +56,8 @@ export function 훑기판정(
   if (도는번호.has(번호)) return '둔다';
   if (표시 === null) return '지운다';
   if (답 === 'UNKNOWN') return '둔다';
+  // 처리가 끝났는데 아직 RUNNING 이면 거절로 빠진 건이다 — 줄이 다시 열릴 때 중단으로 닫히고 이어서 작성할 수 있다
+  if (답 !== 'NOT_FOUND' && 답.status === 'RUNNING') return '둔다';
   if (답 === 'NOT_FOUND' || 답.keepWorkspace !== true) return '지운다';
   return 표시.끝 ? '둔다' : '잠근다';
 }
@@ -71,6 +73,41 @@ export function 폴더남기나(끝낸상태: unknown, 펀QA: boolean, 멈추는
 /** 이어받은 사슬(가까운 것부터)에서 처음 찾은, 보관이 끝난 폴더의 번호 */
 export function 이어받을폴더(사슬: number[], 폴더들: ReadonlyMap<number, 보관 | null>): number | null {
   return 사슬.find((번호) => 폴더들.get(번호)?.끝 === true) ?? null;
+}
+
+const 앞거절상한 = 5;
+const 거절글상한 = 2_000;
+
+/**
+ * 이어하기 절의 멈춘 이유 다음에 싣는 줄. 사슬은 가까운 중단 요청부터다. 바로 앞 요청의 이유만 넘기면 그 요청이 사용자 중단일 때
+ * 더 앞 요청의 업로드 거절 글이 자식에게 안 갔다(BRA 16249 → 16253 이 같은 21곳으로 다시 거절). 같은 글은 묶고 서로 다른 글 5건 · 건당 2,000자까지 싣는다
+ */
+export function 앞거절줄(사슬: readonly { 번호: number; 이유: string | null; 까닭: string | null }[]): string[] {
+  const [멈춘, ...앞] = 사슬;
+  const 묶음: { 번호들: number[]; 까닭: string }[] = [];
+  for (const c of 앞) {
+    if (c.이유 !== 'REJECTED' || c.까닭 === null || c.까닭.trim() === '') continue;
+    const 같은 = 묶음.find((x) => x.까닭 === c.까닭);
+    if (같은 === undefined) 묶음.push({ 번호들: [c.번호], 까닭: c.까닭 });
+    else 같은.번호들.push(c.번호);
+  }
+  const 멈춘거절 = 멈춘?.이유 === 'REJECTED';
+  const 번호말 = (x: { 번호들: number[] }): string => x.번호들.join(' · ');
+  const 같은것 = 묶음.filter((x) => 멈춘거절 && x.까닭 === 멈춘?.까닭);
+  const 다른것 = 묶음.filter((x) => !같은것.includes(x));
+  const 줄들 = 같은것.map((x) => `- 같은 이유로 작성 요청 ${번호말(x)} 에서도 업로드가 거절됐다.`);
+  for (const [i, x] of 다른것.slice(0, 앞거절상한).entries()) {
+    const 글 = x.까닭.length > 거절글상한 ? `${x.까닭.slice(0, 거절글상한)} … ${String(x.까닭.length - 거절글상한)}자 생략` : x.까닭;
+    // 가장 가까운 거절 뒤의 요청은 업로드를 마치지 못했다(마쳤으면 DONE 이라 이어받을 수 없다). 더 앞의 거절은 이미 수정했을 수 있다
+    줄들.push(
+      i === 0 && !멈춘거절
+        ? `- 작성 요청 ${번호말(x)} 에서 업로드가 거절됐고, 그 뒤 요청들은 업로드를 마치지 못하고 멈췄다. 이 이유부터 수정한다: ${글}`
+        : `- 더 앞서 작성 요청 ${번호말(x)} 에서 업로드가 거절된 이유다. 이미 수정했을 수 있으니 다시 생기지 않았는지만 본다: ${글}`,
+    );
+  }
+  const 남은 = 다른것.slice(앞거절상한);
+  if (남은.length > 0) 줄들.push(`- 그보다 앞서 다른 이유로 업로드가 거절된 요청도 있다(작성 요청 ${남은.map(번호말).join(' · ')}). 거절 글은 싣지 않았다.`);
+  return 줄들;
 }
 
 const 자식폴더 = (자리: 사본) => [자리.트리, 자리.집, 자리.자료, 자리.gh, 자리.임시];

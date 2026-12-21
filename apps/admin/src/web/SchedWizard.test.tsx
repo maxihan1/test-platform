@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 정기 실행 세트 마법사 검사 — 다섯 단계 · 막는 까닭 · 케이스 검색 · 겹침 안내 · 저장 · 기준 정하기 · 수정 (도메인/정기실행 §8.20 「마법사」)
+// 정기 실행 세트 마법사 검사 — 다섯 단계 · 막는 이유 · 케이스 검색 · 겹침 안내 · 저장 · 기준 정하기 · 수정 (도메인/정기실행 §8.20 「마법사」)
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';

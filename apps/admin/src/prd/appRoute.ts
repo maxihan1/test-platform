@@ -1,5 +1,5 @@
 // 앱 조작 맵 — 작성 에이전트가 올리는 줄과 경로 검색 명령이 읽는 맵 글 (도메인/작성 §3.6 「★ 앱 탐색」 · §7 「앱 조작 맵 통로」)
-// 게임 조작 맵(gameRoute.ts)과 꼴은 같지만 따로 둔다 — 사용자가 표 하나를 같이 쓰자는 제안을 물리쳤다(결정 6). 「다시 확인」은 정식 실행만 단다(APP-F4-09)
+// 게임 조작 맵(gameRoute.ts)과 형태는 같지만 따로 둔다 — 사용자가 표 하나를 같이 쓰자는 제안을 물리쳤다(결정 6). 「다시 확인」은 정식 실행만 단다(APP-F4-09)
 
 import { db } from '../settings/store.js';
 
@@ -66,7 +66,7 @@ function 줄검사(x: unknown, 자리: string): 맵줄 | ReturnType<typeof 틀�
   // AI 는 「확인」 「진행 불가」만 올린다 — 「다시 확인」은 실행이 단다
   if (e.status !== 'OK' && e.status !== 'BLOCKED') return 틀림(`${자리}.status`);
   const reason = 빈칸또는글(e.reason, 상한.글);
-  // 까닭은 진행 불가에만 — 확인 줄에 까닭이 실리면 어느 쪽을 뜻했는지 모른다
+  // 이유는 진행 불가에만 — 확인 줄에 이유가 실리면 어느 쪽을 뜻했는지 모른다
   if (reason === undefined || (e.status === 'BLOCKED') !== (reason !== null)) return 틀림(`${자리}.reason`);
   const buildNo = 빈칸또는글(e.buildNo, 상한.빌드);
   if (buildNo === undefined) return 틀림(`${자리}.buildNo`);
@@ -110,7 +110,7 @@ export async function 앱서비스인가(서비스: number): Promise<boolean> {
 }
 
 /**
- * 올린 줄만 넣거나 고치고 remove 는 지운다. 그 애플리케이션 몫을 통째로 바꾸지 않는다 — 작성마다 새로 해 본 줄만 올린다.
+ * 올린 줄만 넣거나 고치고 remove 는 지운다. 그 애플리케이션 부분을 통째로 바꾸지 않는다 — 작성마다 새로 해 본 줄만 올린다.
  * 이미 있는 줄은 빈 칸이 지난 값을 지키고 fields 는 열쇠마다 덮는다 — 작성 끝에 함수 이름만 채워 다시 올려도 경고 · 걸린 시간이 남는다
  */
 export async function 맵줄넣기(서비스: number, rows: 맵줄[], remove: 지울줄[]): Promise<void> {
@@ -123,7 +123,7 @@ export async function 맵줄넣기(서비스: number, rows: 맵줄[], remove: �
       [서비스, JSON.stringify(remove.map((r) => ({ kind: r.kind, from_key: r.fromKey, action: r.action })))],
     );
     // 빌드 번호를 안 실은 확인 줄은 다시 해 본 것이 아니다 — 「어느 빌드에서 통과」를 지키고, 정식 실행이 단 「다시 확인」도 풀지 않는다.
-    // 까닭은 지키지 않는다 — 진행 불가였던 줄이 확인으로 오면 까닭이 남으면 안 된다. 빌드는 「통과한 빌드」라 진행 불가 줄은 물려받지 않고,
+    // 이유는 지키지 않는다 — 진행 불가였던 줄이 확인으로 오면 이유가 남으면 안 된다. 빌드는 「통과한 빌드」라 진행 불가 줄은 물려받지 않고,
     // 진행 불가였던 줄의 빌드도 확인 줄이 물려받지 않는다(막힌 빌드가 「확인 · 빌드 N」으로 보이면 안 된다).
     // fields 의 null 값은 빈 칸과 같다 — 탐색이 fn: null 로 다시 올려도 케이스 작성이 채운 함수 이름을 지우지 않는다
     await 손.query(
@@ -194,7 +194,7 @@ export async function 앱맵글(서비스: number): Promise<string> {
   return 앱맵글짓기(r.rows);
 }
 
-/** 읽은 줄(출발 열쇠 · 동작 차례)을 맵 글로 — 경로 검색 명령(APP-F4-04)이 이 꼴을 그대로 읽는다 */
+/** 읽은 줄(출발 열쇠 · 동작 차례)을 맵 글로 — 경로 검색 명령(APP-F4-04)이 이 형태를 그대로 읽는다 */
 export function 앱맵글짓기(줄들: 읽은줄[]): string {
   const 묶음 = (Object.keys(줄종류) as 종류[]).flatMap((k) => {
     const 들 = 줄들.filter((x) => x.kind === k);
@@ -206,7 +206,7 @@ export function 앱맵글짓기(줄들: 읽은줄[]): string {
 /** 맵 줄을 고치는 손 — 항목을 닫는 트랜잭션 안의 연결을 넘긴다(풀에서 둘째 연결을 기다리며 서로 막히지 않게) */
 type 쓰는손 = { query: Awaited<ReturnType<typeof db>>['query'] };
 
-// 줄의 함수 칸 · 도우미 칸은 「홈화면.알림열기()」처럼 괄호를 달아 적기도 한다 — 괄호 앞까지만 견준다. 실행 기록의 이름은 괄호가 없다
+// 줄의 함수 칸 · 도우미 칸은 「홈화면.알림열기()」처럼 괄호를 달아 적기도 한다 — 괄호 앞까지만 비교한다. 실행 기록의 이름은 괄호가 없다
 const 함수가맞는줄 = `(btrim(split_part(fields->>'fn', '(', 1)) = ANY($2::text[]) OR btrim(split_part(helper, '(', 1)) = ANY($2::text[]))`;
 
 /**

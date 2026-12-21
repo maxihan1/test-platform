@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { 경로빠진보류, 안해본보류 } from './authoring-check-game-held.js';
+import { 넘긴근거이름 } from './authoring-held-carried.js';
 
 let 자리들: string[] = [];
 afterEach(() => {
@@ -41,6 +42,7 @@ describe('게임 규칙 보류에 해 본 기록', () => {
     const 줄 = 안해본보류(표('CGP-REQ-1', 'CGP-REQ-13 · 보류 — 기절 상태를 읽는 주소를 모른다', 'CGP-REQ-5 · 보류 — 창을 못 엶(강화 창)', 'CGP-REQ-6 · 보류 — 게임 글과 잰 값이 다름', 'CGP-REQ-7 · 보류 — 계정 레벨이 오르는 조건을 모른다'), d);
     expect(줄.map((x) => x.split(' — ')[0])).toEqual(['요구 2(CGP-FN-2)', '요구 5(CGP-FN-5)']);
     expect(줄[0]).toMatch(/「기절 상태를 읽는 주소를 모른다」 보류에 이번 케이스 세션의 판 기록이 없다/);
+    expect(안해본보류(표('CGP-REQ-1 · 보류 — 지원 패드가 없다'), d)).toEqual([]);
   });
 
   it('케이스 시작 뒤 남은 판 기록을 대면 통과(함수를 돌리며 지켜본 기록도) — 학습 때 기록 · 가만히 지켜본 기록 · 없는 기록 · 「해 본 것」 없이 이름만은 안 받는다', () => {
@@ -71,6 +73,15 @@ describe('게임 규칙 보류에 해 본 기록', () => {
     기록(d, '20261126010000000-판.json', 앞);
     expect(안해본보류(보류표, d)).toHaveLength(2);
     expect(안해본보류(표('CGP-REQ-1 · 보류 — 작전이 없다(해 본 것: 20261126010000000-판.json 1번)'), d)).toEqual([]);
+  });
+
+  it('앞 작성에서 이어받은 판 기록은 같은 요구사항의 보류 줄에서만 받는다. 케이스 시작 표시가 없어도 이번 기록으로 세지 않는다', () => {
+    for (const d of [자료(학습끝), 자료()]) {
+      기록(d, '20261125010000000-앞작성.json', new Date(0));
+      writeFileSync(join(d, 넘긴근거이름), JSON.stringify([{ 요구: ['CGP-REQ-013'], 기록: ['20261125010000000-앞작성.json'], 사유: '기절이 안 보임' }]));
+      const 줄 = 안해본보류(표('CGP-REQ-013 · 보류 — 기절이 안 보임(해 본 것: 20261125010000000-앞작성.json 3번)', 'CGP-REQ-014 · 보류 — 기절이 안 보임(해 본 것: 20261125010000000-앞작성.json 3번)'), d);
+      expect(줄.map((x) => x.split(' — ')[0])).toEqual(['요구 2(CGP-FN-2)']);
+    }
   });
 });
 

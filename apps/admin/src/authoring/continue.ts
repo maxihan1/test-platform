@@ -9,6 +9,7 @@ import { rm } from 'node:fs/promises';
 import { type 보류재료, 등록역할표, 보류줄들, 준비줄들, 줄에등록된보류있나 } from '../prd/heldQuery.js';
 import { 이어작성준비, 초안지우기 } from './assetStore.js';
 import { 자료파일복사, 자료폴더 } from './assets.js';
+import { 행케이스 } from './cases.js';
 import { 행커버리지 } from './coverage.js';
 import { 사슬식, 뿌리잠그고, 최신식 } from './history.js';
 import { 막고제출, 열린작성 } from './openRoots.js';
@@ -34,6 +35,7 @@ export interface 이어작성상태 {
   보류등록: boolean;
   /**
    * 준비 경로 없음 요구가 있고 뿌리의 마지막 반영 실행이 받은 가이드 버전보다 지금 가이드가 높은가 — 가이드를 그 뒤에 저장했다.
+   * 그 뿌리가 그 요구를 다뤘어야 한다(`준비다뤘나`).
    * 참이면 셈이 "남은 것 없음"이어도 이어 작성이 그 요구를 다시 맡고(params.prepRetry), 아니면 또 같은 제외만 나와 안 맡긴다 (작성-케이스 "★ 준비 경로 요청")
    */
   준비풀림: boolean;
@@ -105,10 +107,35 @@ export async function 이어작성상태읽기(뿌리번호: number, 손?: PoolC
         미리 ?? (await 보류재료읽기(Number(줄.서비스), 손)),
         await 계정줄env(Number(줄.서비스), { 대조env: 줄.대조env, 뿌리env: 줄.뿌리env }, 줄.종류, 손),
       ),
-    준비풀림: 가이드저장됨 && 준비제외 && (미리 ?? (await 보류재료읽기(Number(줄.서비스), 손))).준비.length > 0,
+    준비풀림: 가이드저장됨 && (await 준비다뤘나(뿌리번호, 준비제외, (미리 ?? (await 보류재료읽기(Number(줄.서비스), 손))).준비, 손)),
     이은것: 줄?.이은것 == null ? null : Number(줄.이은것),
     다시쓸: 병합됨 ? Object.entries(줄.보류입력 ?? {}).flatMap(([tcId, e]) => (e.later === true ? [tcId] : [])).sort() : [],
   };
+}
+
+/**
+ * 그 뿌리가 지금 준비 줄을 다뤘나. 그 뿌리의 마지막 반영 집계에 준비 경로 없음이 있거나(`준비제외`), 그 뿌리나 continue_from 으로 거슬러 올라간 앞 뿌리의
+ * 반영 가운데 하나가 지금 준비 번호에 케이스를 썼으면 다룬 것이다. 케이스가 있는 번호는 집계에서 빠져 집계만 보면 안 열리고, 그 뿌리만 보면 준비 줄을 남긴 뿌리를
+ * 가이드 저장 전에 다른 이유로 이어 간 뒤에는 안 열린다. 집계는 건수뿐이라 그 뿌리 것만 본다 — 앞 뿌리의 옛 건수를 보면 그 줄을 다 다룬 뒤에도 상관없는 준비 줄에 열린다.
+ * 케이스는 그 반영 실행이 변경한 파일뿐이라 반영을 다 본다 — 같은 뿌리를 다시 작성해 또 반영하면 마지막 반영에는 앞 반영의 케이스가 없다
+ * (작성-케이스 "★ 준비 경로 요청" 표 "가이드를 그 뒤에 저장했나" · 2026-12-19 AHI-F1-06 끝 검사)
+ */
+async function 준비다뤘나(뿌리번호: number, 준비제외: boolean, 준비: readonly { reqId: string }[], 손?: PoolClient): Promise<boolean> {
+  if (준비.length === 0) return false;
+  if (준비제외) return true;
+  const 준비번호 = new Set(준비.map((x) => x.reqId));
+  const r = await (손 ?? (await db())).query<{ 반영결과: unknown }>(
+    `WITH RECURSIVE 계보(id) AS (
+       SELECT $1::bigint
+        UNION
+       SELECT a.continue_from FROM authoring_request a JOIN 계보 ON a.id = 계보.id WHERE a.continue_from IS NOT NULL
+     ), ${사슬식('id IN (SELECT id FROM 계보)')}
+     SELECT s.result AS "반영결과"
+       FROM 사슬 JOIN authoring_request m ON m.id = 사슬.id JOIN authoring_request s ON s.id = m.source_id
+      WHERE m.kind = 'MERGE' AND m.status = 'DONE'`,
+    [뿌리번호],
+  );
+  return r.rows.some(({ 반영결과 }) => (행케이스(반영결과) ?? []).some((c) => c.reqs.some((b) => 준비번호.has(b))));
 }
 
 /**
@@ -134,7 +161,7 @@ export async function 보류재료읽기(서비스: number, 손?: PoolClient): P
   return { 보류, 표: 보류.length === 0 && 준비.length === 0 ? new Map() : await 등록역할표(서비스, 손), 준비 };
 }
 
-/** 이어 작성을 막는 까닭. 없으면 null — 통로의 409 와 상세의 canContinue 가 같은 판정을 쓴다 */
+/** 이어 작성을 막는 이유. 없으면 null — 통로의 409 와 상세의 canContinue 가 같은 판정을 쓴다 */
 export function 막는까닭(상태: 이어작성상태): 'NOT_MERGED' | 'ALREADY_CONTINUED' | 'NOTHING_LEFT' | null {
   if (!상태.병합됨) return 'NOT_MERGED';
   if (상태.이은것 !== null) return 'ALREADY_CONTINUED';

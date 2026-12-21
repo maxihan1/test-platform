@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 실행 결과의 거르개 · 쪽 · 펼친 줄이 주소에 남는다 (공통/5-화면공통 §8 「화면을 오가도 하던 일이 풀리지 않는다」 · ⑱ WEB-F8-03)
+// 실행 결과의 필터 · 쪽 · 펼친 줄이 주소에 남는다 (공통/5-화면공통 §8 「화면을 오가도 하던 일이 풀리지 않는다」 · ⑱ WEB-F8-03)
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

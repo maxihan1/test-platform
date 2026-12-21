@@ -1,4 +1,4 @@
-// 같은 첫 오류 감지 검사 — 오류 모양 · 묶음 · 안내 줄, 그리고 폰 돌려 보기가 서로 다른 케이스 셋이 같은 오류로 빨가면 멈추는 흐름
+// 같은 첫 오류 감지 검사 — 오류 모양 · 묶음 · 안내 줄, 그리고 폰 돌려 보기가 서로 다른 케이스 셋이 같은 오류로 Fail 하면 멈추는 흐름
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 다름파일 } from './authoring-app-differs.js';
 import { 폰실행 } from './authoring-run3-game.js';
-import { 같은오류말, 같은첫오류, 오류모양 } from './authoring-same-error.js';
+import { 같은연결이유, 같은오류말, 같은첫오류, 연결이유말, 오류모양 } from './authoring-same-error.js';
 
 describe('오류모양', () => {
   it('숫자 · 시각 · uuid · 긴 id 를 걷어 낸다', () => {
@@ -49,6 +49,37 @@ describe('같은첫오류', () => {
     expect(같은오류말(묶음, '앱')).toContain('서로 다른 케이스 3건이 같은 첫 오류로 Fail — 케이스를 수정하기 전에 서버 상태부터 확인한다(앱은 `npm run -s authoring:run -- 앱서버`)');
     expect(같은오류말(묶음, '게임')).toContain('references/game.md');
   });
+
+  it('서버 오류가 아니고 모두 한 함수에서 났으면 그 함수부터 보게 하고, 함수가 나뉘거나 일부만 알면 이름 없이, 난 자리를 모르면 서버부터 본다', () => {
+    // BRMO #16830 — 창 객체 함수 하나가 케이스 10건을 막았다
+    const 묶음 = { 오류: '상점 창 7번 줄을 12번 끌어도 영역 안으로 못 올렸다', 케이스들: ['a', 'b', 'c'] };
+    const 자리 = (함수: string, 줄 = 89) => ({ 파일: 'tests/brmo/components/hud-window.component.ts', 줄, 함수 });
+    const 한곳 = 같은오류말(묶음, '게임', [자리('HUD창.줄보이게'), 자리('HUD창.줄보이게', 91), 자리('HUD창.줄보이게')]);
+    expect(한곳).toContain('케이스마다 따로 수정하지 않는다. 케이스들이 같이 쓰는 함수 HUD창.줄보이게(tests/brmo/components/hud-window.component.ts:89)부터 보고 한 곳을 수정한다');
+    expect(한곳).not.toContain('서버가 고장이면');
+    expect(같은오류말(묶음, '게임', [자리('HUD창.줄보이게'), 자리('HUD창.열기')])).toContain('케이스들이 같이 쓰는 함수부터 보고');
+    expect(같은오류말(묶음, '게임', [자리('HUD창.줄보이게'), 자리('HUD창.줄보이게')])).toContain('케이스들이 같이 쓰는 함수부터 보고');
+    expect(같은오류말({ ...묶음, 오류: 'Test timeout of 120000ms exceeded.' }, '앱')).toContain('케이스를 수정하기 전에 서버 상태부터 확인한다');
+    expect(같은오류말({ ...묶음, 오류: 'socket hang up' }, '앱', [자리('로그인')])).toContain('케이스를 수정하기 전에 서버 상태부터 확인한다');
+  });
+});
+
+describe('같은연결이유 · 연결이유말 — 오류 글은 달라도 연결이 끊긴 Fail', () => {
+  it('이유가 연결이 끊김 · 게임이 꺼짐인 서로 다른 파일이 셋이면 묶음을 반환하고, 둘이거나 한 파일의 케이스가 섞여 둘이면 null 이다', () => {
+    const 줄 = [['a.spec.ts', '연결이 끊김'], ['b.spec.ts A', '연결이 끊김'], ['c.spec.ts', '연결이 끊김'], ['d.spec.ts', '요소를 못 찾음']] as const;
+    expect(같은연결이유(줄)).toEqual({ 이유: '연결이 끊김', 케이스들: ['a.spec.ts', 'b.spec.ts A', 'c.spec.ts'] });
+    expect(같은연결이유(줄.slice(1))).toBeNull();
+    expect(같은연결이유([['p.spec.ts A', '게임이 꺼짐'], ['p.spec.ts B', '게임이 꺼짐'], ['q.spec.ts', '게임이 꺼짐']])).toBeNull();
+    expect(같은연결이유([['p.spec.ts A', '게임이 꺼짐'], ['q.spec.ts', '게임이 꺼짐'], ['r.spec.ts', '게임이 꺼짐']])?.이유).toBe('게임이 꺼짐');
+  });
+
+  it('안내 줄은 케이스를 수정하지 말고 서버 · 디바이스 상태부터 보라는 말과 종류별 명령을 싣는다', () => {
+    const 말 = 연결이유말({ 이유: '연결이 끊김', 케이스들: ['a', 'b', 'c'] }, '앱');
+    expect(말).toContain('서로 다른 케이스 3건이 같은 이유(연결이 끊김)로 Fail');
+    expect(말).toContain('케이스 · 도우미 · 화면 객체를 수정하지 않는다');
+    expect(말).toContain('앱은 `npm run -s authoring:run -- 앱서버`');
+    expect(연결이유말({ 이유: '게임이 꺼짐', 케이스들: ['a', 'b', 'c'] }, '게임')).toContain('references/game.md');
+  });
 });
 
 let 자리들: string[] = [];
@@ -58,7 +89,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** 옛 꼴 케이스 파일들과 가짜 Playwright — 파일마다 정해 둔 오류로 빨갛다 */
+/** 옛 형태 케이스 파일들과 가짜 Playwright — 파일마다 정해 둔 오류로 Fail 한다 */
 function 판짜기(오류들: Record<string, string>) {
   const 트리 = mkdtempSync(join(tmpdir(), 'same-error-'));
   자리들.push(트리);
@@ -92,6 +123,13 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
 }
 
 describe('폰실행 — 서로 다른 케이스 셋이 같은 첫 오류로 빨가면 중단', () => {
+  it('오류 글은 달라도 이유가 모두 연결이 끊김인 케이스 셋이면 서버 · 디바이스 상태부터 보라고 안내하고 1 을 반환한다', async () => {
+    const t = 판짜기({ 'A-FN-001.spec.ts': 'socket hang up', 'A-FN-002.spec.ts': 'connect ECONNREFUSED 10.0.0.5:8080', 'A-FN-003.spec.ts': 'WebDriverError: A session is either terminated or not started' });
+    expect(await t.부르기()).toBe(1);
+    expect(t.찍힌()).not.toMatch(/같은 첫 오류로 Fail/);
+    expect(t.찍힌()).toMatch(/서로 다른 케이스 3건이 같은 이유\(연결이 끊김\)로 Fail/);
+  });
+
   it('같은 화면 객체 주소 오류 셋은 서버 고장으로 안 읽는다', async () => {
     const t = 판짜기({ 'A-FN-001.spec.ts': 'element ("~로그인") still not displayed after 10000ms', 'A-FN-002.spec.ts': 'element ("~로그인") still not displayed after 10000ms', 'A-FN-003.spec.ts': 'element ("~로그인") still not displayed after 10000ms' });
     expect(await t.부르기()).toBe(1);
@@ -104,7 +142,7 @@ describe('폰실행 — 서로 다른 케이스 셋이 같은 첫 오류로 빨�
     expect(await t.부르기()).toBe(1);
     const 글 = t.찍힌();
     expect(글).toMatch(/빨강 3건/);
-    expect(글).toMatch(/Fail 기록 1곳/);
+    expect(글).toMatch(/Fail 기록 3곳/);
     expect(글.indexOf('Fail 기록')).toBeLessThan(글.indexOf('같은 첫 오류로 Fail'));
   });
 

@@ -1,4 +1,4 @@
-// 항목에 남기는 게임 FPS 줄 고르기 — 꼴이 틀린 줄 버리기 · 다 빈칸이면 NULL · 상한 (WEB-F7-25)
+// 항목에 남기는 게임 FPS 줄 고르기 — 형태가 틀린 줄 버리기 · 다 빈칸이면 NULL · 상한 (WEB-F7-25)
 
 import { describe, expect, it } from 'vitest';
 

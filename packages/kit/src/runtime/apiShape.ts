@@ -1,4 +1,4 @@
-// API 케이스 응답을 케이스가 만들어진 판의 OpenAPI 문서와 견준다 (SPEC 도메인/API §3.8 「응답 모양 확인」)
+// API 케이스 응답을 케이스가 만들어진 판의 OpenAPI 문서와 비교한다 (SPEC 도메인/API §3.8 「응답 모양 확인」)
 // 업계 관례대로 본다 — 필수 칸 빠짐 · 형 다름 · enum 밖 · 문서에 없는 코드는 실패, 추가 칸은 문서가 막았을 때만 실패
 
 import { readFileSync } from 'node:fs';
@@ -80,7 +80,7 @@ function 검사기(문서: 객체, 스키마: unknown): z.ZodType {
   return 값;
 }
 
-/** OpenAPI 의 '#/components/…' 참조를 zod 가 푸는 '#/$defs/…' 꼴로 바꾼다 — zod 는 $defs · definitions 아래만 찾는다 */
+/** OpenAPI 의 '#/components/…' 참조를 zod 가 푸는 '#/$defs/…' 형태로 바꾼다 — zod 는 $defs · definitions 아래만 찾는다 */
 function zod스키마(문서: 객체, 스키마: unknown): z.ZodType {
   const 옛판 = typeof 문서.openapi === 'string' && 문서.openapi.startsWith('3.0');
   const 키 = 옛판 ? 'definitions' : '$defs';
@@ -142,7 +142,7 @@ function 문제글(issue: z.core.$ZodIssue): string {
 }
 
 /**
- * 요청 하나의 응답 모양 확인. 문서에 없는 경로(토큰 주소처럼 문서 밖 요청)면 undefined — 견주지 않는다.
+ * 요청 하나의 응답 모양 확인. 문서에 없는 경로(토큰 주소처럼 문서 밖 요청)면 undefined — 비교하지 않는다.
  * 본문은 절차 기록용으로 자르기 전의 글이다
  */
 export function 모양확인(문서: unknown, method: string, url: string, status: number, 본문: string): ShapeCheck | undefined {

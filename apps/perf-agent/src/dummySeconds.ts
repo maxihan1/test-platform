@@ -21,7 +21,7 @@ export interface DummyLine {
   ok: boolean;
 }
 
-/** 깨진 줄 · 꼴이 틀린 줄은 null — 던지지 않는다. 회사가 만든 프로그램의 출력이라 무슨 줄이든 올 수 있다 */
+/** 깨진 줄 · 형태가 틀린 줄은 null — 던지지 않는다. 회사가 만든 프로그램의 출력이라 무슨 줄이든 올 수 있다 */
 export function parseLine(line: string): DummyLine | null {
   if (!line.startsWith('{')) return null;
   try {

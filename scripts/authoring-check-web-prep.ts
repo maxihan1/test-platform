@@ -5,7 +5,8 @@ import { join, posix } from 'node:path';
 
 import ts from 'typescript';
 
-import { 가이드경로들, 같은길, 경로칸 } from './authoring-check-app-prep.js';
+import { 가이드경로들, 같은길, 경로칸, 기획서경로들 } from './authoring-check-app-prep.js';
+import { 제외안내 } from './authoring-check-precondition.js';
 import { type 감싼API, 감싼API들, 감싼쓰기, 부르는경로들, 폴더도우미글들 } from './authoring-check-prep-paths.js';
 import { type 돌린판, 돌린기록들, 케이스파일읽기, 판들읽기 } from './authoring-gate3.js';
 import { 백틱벗기기, 표읽기 } from './authoring-md-table.js';
@@ -224,7 +225,7 @@ export function 지도밖경로(준비: readonly 준비도우미[], 아는: read
     d.길들.flatMap(({ 주소, 줄 }) => {
       const 칸 = 경로칸(주소);
       if (칸 === null || 아는.some((a) => 같은길(칸, a))) return [];
-      return [`${d.경로}:${String(줄)} ${주소.slice(0, 80)}. 애플리케이션 지도에도 애플리케이션 가이드에도 없는 경로다. 경로를 짐작하지 않는다. 지도 · 가이드에 있는 경로로 변경하거나 그 준비가 필요한 케이스는 보류한다`];
+      return [`${d.경로}:${String(줄)} ${주소.slice(0, 80)}. 애플리케이션 지도에도 애플리케이션 가이드에도 기획서 확정 항목에도 없는 경로다. 경로를 짐작하지 않는다. 지도 · 가이드 · 기획서에 있는 경로로 변경하거나, 만들 경로가 없으면 ${제외안내}`];
     }),
   );
 }
@@ -284,7 +285,8 @@ export function 웹준비결과(
   const 지도글 = 안전히읽기(자료, 지도이름, 8_000_000) ?? '';
   const 가이드 = join(트리, 'docs', 'cases', `${접두사}.guide.md`);
   const 아는 = [...가이드경로들(자료, existsSync(가이드) ? readFileSync(가이드, 'utf8') : null), ...지도줄들(지도글).map((r) => r.칸)];
-  const 경로밖 = 지도밖경로(준비, 아는);
+  // 기획서 확정 항목 경로도 아는 경로지만, 지도 · 가이드가 비면 지금처럼 경고로만 낸다
+  const 경로밖 = 지도밖경로(준비, [...아는, ...기획서경로들(자료)]);
   const 경로경고 = 아는.length === 0 || 못가림;
   if (준비.length > 0) 결과들.push({ 이름: '웹 준비 도우미 경로', ok: 경로밖.length === 0 || 경로경고, 경고: 경로밖.length > 0 && 경로경고, 줄들: 경로밖 });
   const 표 = join(트리, 'docs', 'cases', `${접두사}.md`);

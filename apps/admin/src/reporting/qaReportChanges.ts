@@ -1,4 +1,4 @@
-// QA 리포트 첫 장 「변경 사항」 — 바로 앞 빌드와 견준 제품(Issue Bunker 이슈 · PR) · 요구사항(PRD 버전) · 테스트(케이스 신규 · 수정 · 삭제)와 이번 빌드에서 사람이 확인한 케이스 (도메인/리포팅 §3.17)
+// QA 리포트 첫 장 「변경 사항」 — 바로 앞 빌드와 비교한 제품(Issue Bunker 이슈 · PR) · 요구사항(PRD 버전) · 테스트(케이스 신규 · 수정 · 삭제)와 이번 빌드에서 사람이 확인한 케이스 (도메인/리포팅 §3.17)
 
 import type { PrdItem } from '@platform/kit';
 import type { Pool } from 'pg';
@@ -11,7 +11,7 @@ export interface 요구줄 {
   text: string;
 }
 
-/** 케이스가 바뀐 까닭 — 앞 빌드 첫 실행 뒤 · 이번 빌드 마지막 실행 전에 병합된 작성 요청. 못 찾으면 null(「사유 기록 없음」) */
+/** 케이스가 바뀐 이유 — 앞 빌드 첫 실행 뒤 · 이번 빌드 마지막 실행 전에 병합된 작성 요청. 못 찾으면 null(「사유 기록 없음」) */
 export interface 까닭 {
   kind: 'TEST_FIX' | 'EDIT' | 'PRD_APPLY' | 'AUTHOR';
   requestId: number;
@@ -34,7 +34,7 @@ export interface 변경사항 {
         deploys: { buildNo: string; at: string }[];
         issues: { key: string; type: 'TASK' | 'BUG'; title: string | null; prs: { number: number; url: string; title: string }[] }[];
       };
-  /** null 이면 견줄 이전 빌드가 없다 */
+  /** null 이면 비교할 이전 빌드가 없다 */
   requirements: { from: number | null; to: number | null; added: 요구줄[]; changed: 요구줄[]; removed: 요구줄[] } | null;
   tests:
     | null
@@ -219,8 +219,8 @@ async function 테스트(pool: Pool, b: 견줄묶음 & { previousBuildNo: string
   const added = 이번.filter((r) => !앞표.has(r.tc_id) && !돈적있는.has(r.tc_id));
   // 이번 빌드에 안 돈 케이스는 지워졌을 때만 삭제다 — 살아 있는데 안 돈 것은 「계획 대비 차이」가 적는다
   const removed = 앞.filter((r) => !이번표.has(r.tc_id) && !살아있는.has(r.tc_id));
-  // 프로시저 안 케이스는 두 빌드의 줄에 구간 지문이 다 있을 때만 구간 지문으로 견준다 — 파일 지문은 한 케이스만 고쳐도 그 프로시저의 케이스가 다 바뀐다.
-  // 한쪽이라도 없으면(옛 꼴 · 이 칸 전 실행 · 옛 꼴에서 다시 써서 프로시저가 된 케이스) 지금처럼 파일 지문이다 (§3.17 「프로시저 안 케이스의 지문 둘」)
+  // 프로시저 안 케이스는 두 빌드의 줄에 구간 지문이 다 있을 때만 구간 지문으로 비교한다 — 파일 지문은 한 케이스만 고쳐도 그 프로시저의 케이스가 다 바뀐다.
+  // 한쪽이라도 없으면(옛 형태 · 이 칸 전 실행 · 옛 형태에서 다시 써서 프로시저가 된 케이스) 지금처럼 파일 지문이다 (§3.17 「프로시저 안 케이스의 지문 둘」)
   const 견준 = 이번.flatMap((r) => {
     const p = 앞표.get(r.tc_id);
     if (p === undefined) return [];
@@ -256,9 +256,9 @@ async function 확인한케이스(pool: Pool, runIds: number[]): Promise<변경�
   return 줄들.sort((a, b) => a.at.localeCompare(b.at) || a.tcId.localeCompare(b.tcId));
 }
 
-/** 빌드 묶음의 변경 사항. 요구사항 · 테스트는 앞 빌드가 있어야 견주고, 제품 · 확인한 케이스는 이번 빌드만 본다 */
+/** 빌드 묶음의 변경 사항. 요구사항 · 테스트는 앞 빌드가 있어야 비교하고, 제품 · 확인한 케이스는 이번 빌드만 본다 */
 export async function 변경사항을센다(pool: Pool, b: 견줄묶음): Promise<변경사항> {
-  // 앞 빌드의 첫 실행 시작(PRD 버전을 읽는 때)과 마지막 실행 시작(까닭을 찾기 시작하는 때)
+  // 앞 빌드의 첫 실행 시작(PRD 버전을 읽는 때)과 마지막 실행 시작(이유를 찾기 시작하는 때)
   const 앞빌드 =
     b.previousBuildNo === null
       ? null

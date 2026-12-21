@@ -88,7 +88,7 @@ export async function 볼륨목록(폴더: string): Promise<볼륨항목[]> {
     if (typeof 진짜 === 'string') 항목.set(name, (await stat(진짜)).size);
   }
   if (러너것인가(상대)) {
-    // 러너마다 따로 묻고 한 대에 못 닿으면 그 러너 몫만 빠진다 — 진행을 합칠 때와 같다 (SPEC 공통/3 §5.3)
+    // 러너마다 따로 묻고 한 대에 못 닿으면 그 러너 부분만 빠진다 — 진행을 합칠 때와 같다 (SPEC 공통/3 §5.3)
     await Promise.all(
       러너들().map(async (주소) => {
         if (!(await 깨어있나(주소))) return;

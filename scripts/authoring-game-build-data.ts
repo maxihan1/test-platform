@@ -104,7 +104,7 @@ function 캐시에남기기(캐시자리: string, 자료: string, 열쇠: string
   }
 }
 
-/** zip 을 파일로 받는다 — 응답 몸을 스트림으로 쓰며 누적 바이트가 상한을 넘으면 끊는다(Content-Length 가 없거나 거짓이어도). 못 받았으면 까닭 글 */
+/** zip 을 파일로 받는다 — 응답 몸을 스트림으로 쓰며 누적 바이트가 상한을 넘으면 끊는다(Content-Length 가 없거나 거짓이어도). 못 받았으면 이유 글 */
 async function 받기(주소: string, 받는것: typeof fetch, 파일: string, 상한 = 받기상한, 신호?: AbortSignal): Promise<string | null> {
   const 답 = await 받는것(주소, { signal: AbortSignal.any([AbortSignal.timeout(받기제한_ms), ...(신호 === undefined ? [] : [신호])]) });
   if (!답.ok) return `서버 ${답.status}`;
@@ -148,7 +148,7 @@ const 지울것 = (자료: string): void => {
 };
 
 /**
- * 자료 폴더의 앱 링크로 빌드 zip 을 받아 `game-build-data.json` · `game-types.txt` · `game-scene-colliders.json` · `game-code/` 를 만든다. 못 해도 작성은 간다 — 까닭 한 줄을 알리고 돌아온다.
+ * 자료 폴더의 앱 링크로 빌드 zip 을 받아 `game-build-data.json` · `game-types.txt` · `game-scene-colliders.json` · `game-code/` 를 만든다. 못 해도 작성은 간다 — 이유 한 줄을 알리고 돌아온다.
  * 같은 빌드면 다시 안 받는다 — 자료 폴더의 열쇠(`game-build-data.key`)나 작업 바탕의 캐시에 같은 열쇠(빌드 번호와 꺼내기 판)가 있으면 거기서 가져온다. 앞 빌드의 낡은 값은 새로 꺼내기 전에 지운다
  */
 export async function 게임빌드데이터꺼내기(입력: 꺼내기입력): Promise<void> {

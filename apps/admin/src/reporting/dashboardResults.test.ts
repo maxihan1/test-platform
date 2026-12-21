@@ -159,7 +159,7 @@ describe.skipIf(연결 === undefined)('대시보드 질의', () => {
       [시나리오번호],
     );
 
-    // 28일 창 밖(40일 전)의 앞 실행 — R1 이 이것과 견준다
+    // 28일 창 밖(40일 전)의 앞 실행 — R1 이 이것과 비교한다
     const R0 = await 실행(A, 'XDQ 마켓', 'XDQ R0 옛 실행', { 시간전: 960 });
     for (const tc of ['XDQ-001', 'XDQ-002', 'XDQ-011']) await 항목(R0, tc, 'PASS');
 

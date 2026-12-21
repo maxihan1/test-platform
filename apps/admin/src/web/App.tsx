@@ -33,6 +33,7 @@ import { FunQa } from './FunQa.js';
 import { FunQaRun } from './FunQaRun.js';
 import { Guide } from './Guide.js';
 import { Prd } from './Prd.js';
+import { PrdGraph } from './PrdGraph.js';
 import { 기능보나, 판정을만든다 } from './role.js';
 import { route, 갈자리, 돌아갈자리, 집 } from './route.js';
 import { 링크를못보나, 서비스바꾼주소, 설정자리채운주소, 주소의서비스 } from './routeService.js';
@@ -132,6 +133,9 @@ function Screen({
       return 종류키(service?.kind) === 'GAME' ? <FunQa key={prefix} service={prefix} /> : <div className="empty">{t('fun QA 는 게임 애플리케이션에만 있습니다')}</div>;
     case 'funQaRun':
       return 종류키(service?.kind) === 'GAME' ? <FunQaRun key={prefix} service={prefix} 윈도우={service?.gamePlatform === 'windows'} /> : <div className="empty">{t('fun QA 는 게임 애플리케이션에만 있습니다')}</div>;
+    case 'prdGraph':
+      // 애플리케이션마다 새로 그린다 — 앞 애플리케이션에서 펼친 기능 묶음이 남지 않게
+      return <PrdGraph key={prefix} service={prefix} 결과보나={기능보나(user, service?.prefix ?? null, 'runs')} 케이스보나={기능보나(user, service?.prefix ?? null, 'cases')} />;
     case 'prdGuide':
       // 서비스마다 새로 그린다 — 앞 서비스에서 고치던 글이 남으면 다른 서비스의 가이드에 저장된다
       return <Guide key={prefix} service={prefix} 할수={할수} />;
@@ -158,7 +162,7 @@ function Screen({
         <AuthoringDetail key={current.id} service={prefix} id={current.id} 할수={할수} 서비스번호={service?.id} 배정번호들={user.services.map((s) => s.id)} on서비스번호={on서비스번호} 앱종류={service?.kind} 한종류={service?.procedureMode === true} />
       );
     case 'runs':
-      // E2E 는 시나리오 실행만 모으는 별도 화면이다 — 줄 모양과 거르개가 UI · 기능 목록과 다르다
+      // E2E 는 시나리오 실행만 모으는 별도 화면이다 — 줄 모양과 필터가 UI · 기능 목록과 다르다
       if (current.kind === 'E2E') return <ScenarioRunList key="E2E" service={prefix} />;
       return <RunList key={current.kind} kind={current.kind} service={prefix} envs={service?.envs ?? []} />;
     case 'compatSets':
@@ -181,7 +185,7 @@ function Screen({
       if (service?.kind === 'API') return <div className="empty">{t('API 애플리케이션에는 호환성 점검이 없습니다')}</div>;
       return service === null ? <div className="empty">{t('애플리케이션을 먼저 선택해 주세요')}</div> : <CompatRunList key={prefix} service={service.prefix} />;
     case 'compatRun':
-      // 번호마다 새로 그린다 — 앞 실행의 펼친 묶음 · 거르개가 남지 않게
+      // 번호마다 새로 그린다 — 앞 실행의 펼친 묶음 · 필터가 남지 않게
       return <CompatResult key={current.runId} runId={current.runId} service={prefix} 쓰나={할수('실행')} />;
     case 'scenarios':
       // 서비스를 바꾸면 새로 그린다 — 고른 대상 서버와 앞 서비스의 실행 안내가 남으면 다른 서비스에 쏜다
@@ -220,7 +224,7 @@ function Screen({
         <Sched key={`${service.projectId}:${current.on ?? ''}`} service={service} 앱들={user.services.filter((s) => s.projectId === service.projectId)} 쓰나={할수('실행')} 처음날={current.on} />
       );
     case 'qaReports':
-      // 애플리케이션마다 새로 그린다 — 앞 애플리케이션의 대상 서버 거르개 · 쪽이 남지 않게 (도메인/리포팅 §8.21)
+      // 애플리케이션마다 새로 그린다 — 앞 애플리케이션의 대상 서버 필터 · 쪽이 남지 않게 (도메인/리포팅 §8.21)
       return service === null ? <div className="empty">{t('애플리케이션을 먼저 선택해 주세요')}</div> : <QaReports key={`${prefix}:${current.tab}`} service={service} tab={current.tab} 쓰나={할수('실행')} />;
     case 'qaReport':
       // 리포트는 제 애플리케이션을 안다 — 사이드바 애플리케이션과 달라도 연다. 권한은 서버가 리포트의 애플리케이션으로 본다
@@ -290,7 +294,7 @@ function App({ 언어, on언어 }: { 언어: 언어; on언어: (고른: 언어) 
 
   // 새로고침해도 로그인 상태가 이어진다. 세션은 브라우저가 들고 다닌다 (SPEC §3.5)
   // 처음 열 때의 401 은 사고가 아니다. 서버가 안 뜬 것이든 로그인이 안 된 것이든
-  // 사람이 할 수 있는 일은 로그인뿐이라 갈래를 나누지 않는다
+  // 사람이 할 수 있는 일은 로그인뿐이라 분기를 나누지 않는다
   // 막 로그인한 사람 — 비밀번호 로그인(Login 의 onLogin)과 maxihan 계정 왕복(아래 ?sso=ok)이 같이 쓴다
   const 들어왔다 = (user: User) => {
     set상태({ 어디: '안', user });
@@ -327,7 +331,7 @@ function App({ 언어, on언어 }: { 언어: 언어; on언어: (고른: 언어) 
   }, []);
 
   // 도중에 세션이 끊기면 api.ts 가 여기로 알린다.
-  // **주소만 바뀌는 것으로는 부족하다** — 아래 「로그인했는데 주소가 로그인 화면」 갈래가
+  // **주소만 바뀌는 것으로는 부족하다** — 아래 「로그인했는데 주소가 로그인 화면」 분기가
   // 곧장 집으로 되돌려 버려서 로그인 화면이 끝내 안 뜬다
   useEffect(() => {
     // 로그인 화면으로 가는 칸도 바꿔 끼운다. 떠나기 막기를 먼저 풀어 그 이동이 막히지 않게 한다
@@ -404,7 +408,7 @@ function App({ 언어, on언어 }: { 언어: 언어; on언어: (고른: 언어) 
       // 로그인 화면 · Auth_platform 로그아웃으로 가는 길을 저장 안 한 조립이 막으면 안 된다
       떠나기막기(null);
       // SSO 로그아웃은 Auth_platform 세션까지 끊는다(도메인/인증 §8.6). 그 주소로 떠나면 화면을 더 바꾸지 않는다 — 해시를 바꾸면 떠나는 이동이 끊긴다.
-      // 표시는 돌아왔을 때 · 새 탭 · 북마크 몫이고, 못 떠났으면 이 탭에 알림을 달아 남은 세션이 곧장 다시 들여보내지 않게 한다
+      // 표시는 돌아왔을 때 · 새 탭 · 북마크가 맡고, 못 떠났으면 이 탭에 알림을 달아 남은 세션이 곧장 다시 들여보내지 않게 한다
       if (sso === true && SSO로그아웃뒤(답?.redirect)) return;
       나가는중이다(false);
       set상태({ 어디: '밖' });

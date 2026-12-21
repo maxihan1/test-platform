@@ -13,7 +13,7 @@ import { toValues, type Field } from './schema.js';
 
 type CasePart = Extract<ScenarioPart, { kind: 'case' }>;
 
-// 조립 카드 · 시험 결과 · 실행 결과가 같은 낱말을 쓰게 한 곳에 둔다
+// 조립 카드 · 시험 결과 · 실행 결과가 같은 단어를 쓰게 한 곳에 둔다
 export const 종류글: Record<ScenarioPart['kind'], string> = {
   case: '케이스§단계',
   api: 'API 호출',

@@ -76,7 +76,7 @@ export function DetailModal({ id, 위치, 번호, 제목, 주소, on이전, on�
   닫기.current = onClose;
   useEffect(() => {
     const 누름 = (e: KeyboardEvent) => {
-      // 창 안에서 연 상자(실행 창 · 확인 창)가 있으면 Esc · Tab 은 그쪽 몫이다. 알림 서랍은 덮개 아래라 양보하지 않는다 — 양보하면 보이지 않는 서랍만 닫혀 Esc 가 안 듣는 것처럼 보였다
+      // 창 안에서 연 상자(실행 창 · 확인 창)가 있으면 Esc · Tab 은 그쪽이 맡는다. 알림 서랍은 덮개 아래라 양보하지 않는다 — 양보하면 보이지 않는 서랍만 닫혀 Esc 가 안 듣는 것처럼 보였다
       if (상자열렸나()) return;
       if (e.key === 'Escape') {
         닫기.current();
@@ -101,14 +101,14 @@ export function DetailModal({ id, 위치, 번호, 제목, 주소, on이전, on�
     return () => document.removeEventListener('keydown', 누름);
   }, []);
 
-  // 알림은 2초 뒤 걷는다 — 계속 두면 다음에 누른 것이 복사된 것처럼 읽힌다
+  // 알림은 2초 뒤 뺀다 — 계속 두면 다음에 누른 것이 복사된 것처럼 읽힌다
   useEffect(() => {
     if (복사 === null) return;
     const 타이머 = setTimeout(() => set복사(null), 2000);
     return () => clearTimeout(타이머);
   }, [복사]);
 
-  // 클립보드는 https 에서만 열린다. http 로 연 사내 서버에는 navigator.clipboard 가 없어 그 자리에서 던진다 — 약속 안에서 불러 실패 갈래로 받는다(SettingsCiTokens.tsx 와 같다)
+  // 클립보드는 https 에서만 열린다. http 로 연 사내 서버에는 navigator.clipboard 가 없어 그 자리에서 던진다 — 약속 안에서 불러 실패 분기로 받는다(SettingsCiTokens.tsx 와 같다)
   function 복사하기() {
     void Promise.resolve()
       // 주소가 없으면 지금 주소 그대로다 — new URL('', …) 은 # 뒤를 버려 해시 주소의 케이스가 사라졌다

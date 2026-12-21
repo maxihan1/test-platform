@@ -4,7 +4,7 @@
 // 맥에서 같은 스크립트를 돌리는 길은 개발용 대체다 — 처음엔 서버에 Claude·GitHub 토큰을 안 심으려고 맥에서 돌렸다.
 //
 // **스스로 병합을 판단하지 않는다.** 사람이 화면에서 머지를 누르면 그것이 줄에 서고,
-// 맥은 그 요청을 집어 초안을 풀고 CI 가 초록일 때 병합할 뿐이다 (docs/spec/도메인/작성.md §3.6).
+// 맥은 그 요청을 집어 초안을 풀고 CI 가 Pass 일 때 병합할 뿐이다 (docs/spec/도메인/작성.md §3.6).
 // 사람 게이트는 사라진 것이 아니라 **자리를 옮겼다.**
 //
 // ★ 2026-09-22 — **기획서 경로를 인자로 받던 진입 방식을 없앴다** (docs/SETUP.md §8).
@@ -20,9 +20,9 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { type 설정, type 설정자리, admin주소, 기다렸다다시인가, 선행검사, 주소안전한가, 집은것인가 } from './authoring-rules.js';
 import { 보관훑기 } from './authoring-keeping.js';
-import { 계정들, 동시상한, 바탕거부사유, 챗봇상한, 호스트환경 } from './authoring-copy.js';
+import { 계정들, 동시상한, 바탕거부사유, 챗봇상한, 펀QA몫읽기, 호스트환경 } from './authoring-copy.js';
 import { 남은챗봇폴더치우기, 도는질문수, 챗봇자리돌기 } from './authoring-chat.js';
-import { 도는자식, 멈춤, 보고손만들기, 부른다, 자리들, 친다, 판정기만들기 } from './authoring-io.js';
+import { 거절처리, 멈춤, 보고손만들기, 부른다, 자리들, 친다, 판정기만들기 } from './authoring-io.js';
 import { 모델설정, 버전뽑기, 업데이트인자, 업데이트할까, 점검통과 } from './authoring-model.js';
 import { 멈춘것닫기 } from './authoring-closing.js';
 import { 성능일돌기 } from './authoring-perf.js';
@@ -68,17 +68,20 @@ function 설정들읽기(): 설정자리[] {
 const 쉬는시간 = 5000;
 
 /** 동시 상한 · 자리 계정 · 최신화 판을 켤 때 한 번 본다. root 인데 자식 uid 가 비면 여기서 멈춘다 */
-function 켤때검사(env: NodeJS.ProcessEnv) {
+export function 켤때검사(env: NodeJS.ProcessEnv) {
   const 상한 = 동시상한(env);
   if (typeof 상한 !== 'number') return 상한;
-  const 챗봇 = 챗봇상한(env);
+  const 몫 = 펀QA몫읽기(env);
+  if (typeof 몫 !== 'string') return 몫;
+  // Scout 는 fun QA 를 뺀 에이전트가 맡는다 — 두 곳에서 받으면 메모리 상한 밖의 claude 가 더 뜬다
+  const 챗봇 = 몫 === 'only' ? 0 : 챗봇상한(env);
   if (typeof 챗봇 !== 'number') return 챗봇;
   const 계정 = 계정들(env, 상한, process.getuid?.() ?? -1, 챗봇);
   if (계정 !== null && '까닭' in 계정) return 계정;
   if (env.AUTHORING_CLAUDE_AUTOUPDATE === '1' && 업데이트인자(env.AUTHORING_CLAUDE_VERSION) === null) {
     return { 까닭: `AUTHORING_CLAUDE_VERSION(${env.AUTHORING_CLAUDE_VERSION}) 은 stable · latest · x.y.z 중 하나다` };
   }
-  return { 상한, 챗봇, 계정 };
+  return { 상한, 챗봇, 계정, 몫 };
 }
 
 /**
@@ -145,7 +148,7 @@ async function 돈다(): Promise<number> {
 
   // 맥이 꺼져 끊긴 요청은 아무도 안 끝낸다. 집기 전에 내 것만 닫는다 (게이트 1 결정)
   try {
-    await 멈춘것닫기(주소, 토큰, 서비스들, 나);
+    await 멈춘것닫기(주소, 토큰, 서비스들, 나, 켜기.몫);
   } catch (err) {
     console.error(`[멈춤] ${err instanceof Error ? err.message : String(err)}`);
     return 1;
@@ -175,6 +178,7 @@ async function 돈다(): Promise<number> {
     판정,
     모델,
     바탕,
+    게임바탕: process.env.AUTHORING_GAME_SHARED_DIR || 바탕,
     원천,
     원격주소: 원격.낸것.trim(),
     계정: 켜기.계정,
@@ -193,17 +197,22 @@ async function 돈다(): Promise<number> {
   const 표 = 자리들(켜기.상한);
   const 쉬기 = () => new Promise((resolve) => setTimeout(resolve, 쉬는시간));
   const 닫기본때 = new Map<string, number>();
+  const 집기조건 = 켜기.몫 === '' ? '' : `&funQa=${켜기.몫}`;
 
-  const 일들 = 도는일들((err) => {
+  const 일들 = 도는일들(async (err, 서비스) => {
     const 글 = err instanceof Error ? err.message : String(err);
-    // **거절만 끝낸다.** 기다린다고 안 풀리고 사람이 손대야 한다. 다른 줄의 자식도 거둔다 — 남으면 한도를 계속 쓴다
+    // 거절이면 그 애플리케이션만의 일인지 가린다. 토큰 · 계정 문제면 여기서 전체가 중단된다
     if (글.includes('서버가 거절했다')) {
-      멈춤.까닭 = 글;
-      for (const 자식 of 도는자식) 자식.kill('SIGKILL');
-      return;
+      if ((await 거절처리(주소, 토큰, 서비스, 글)) === '전체') return;
+      남긴줄.add(서비스);
     }
-    console.error(`[작성] 건 처리 중 오류: ${글}`);
+    console.error(`[작성] ${서비스} 건 처리 중 오류: ${글}`);
   });
+  /** 지금 줄이 열려 있는 애플리케이션 · 지금 처리 중인 요청 번호 */
+  const 도는줄 = new Set(서비스들);
+  const 도는건 = new Set<number>();
+  /** 거절로 빠져 RUNNING 이 남은 건이 있는 애플리케이션 — 다시 집을 수 있게 되면 닫는다. 줄이 닫혔다 열리기 전에 되돌린 경우도 여기서 닫힌다 */
+  const 남긴줄 = new Set<string>();
   const 반영줄 = 반영줄들(60_000, () => 멈춤.까닭 !== null);
 
   /**
@@ -212,6 +221,7 @@ async function 돈다(): Promise<number> {
    * (작성 §3.6 「★ 반영 때 겹침 검사」)
    */
   const 줄돌기 = async (서비스: string): Promise<void> => {
+    let 앞거절 = false;
     while (멈춤.까닭 === null) {
       // 도는 claude(Scout 자식 포함)가 없을 때만 판을 바꾼다. 동기라 도는 동안 다른 줄도 안 집는다 — 그것이 잠금이다
       if (자동최신화 && 업데이트할까(Date.now(), 마지막최신화, 표.도는수() + 도는질문수())) {
@@ -227,9 +237,10 @@ async function 돈다(): Promise<number> {
       let 집었나 = false;
       let 자리넘김 = false;
       try {
-        const 답 = await 부른다(주소, 토큰, `/authoring/requests/claim?service=${encodeURIComponent(서비스)}`, {
+        const 답 = await 부른다(주소, 토큰, `/authoring/requests/claim?service=${encodeURIComponent(서비스)}${집기조건}`, {
           method: 'POST',
         });
+        앞거절 = false;
         // **「204 가 아니면 집은 것」으로 가르지 않는다.** 500 의 오류 본문이
         // 집은 한 건으로 통과하면 빈 기획서로 claude 를 끝없이 돌린다
         if (집은것인가(답.status, 답.몸)) {
@@ -261,12 +272,14 @@ async function 돈다(): Promise<number> {
             console.log(`[작성] ${것.id}번을 끝냈다.`);
           };
           자리넘김 = true;
+          도는건.add(것.id);
+          const 걸기 = (일: Promise<unknown>) => 일들.더하기(일.finally(() => 도는건.delete(것.id)), 서비스);
           if (것.kind === 'MERGE') {
-            // 반영은 보류가 있든 없든 서비스마다 한 줄이다 — 같은 main 으로 견주는 둘이 함께 통과하면 안 된다.
+            // 반영은 보류가 있든 없든 서비스마다 한 줄이다 — 같은 main 으로 비교하는 둘이 함께 통과하면 안 된다.
             // 보류 값을 적는 반영은 케이스를 돌리므로 줄 차례가 온 뒤 자리를 다시 잡는다
             표.놓기(자리번호);
             const 손 = 보고손만들기(주소, 토큰, 서비스, 것.id);
-            일들.더하기(
+            걸기(
               반영줄.걸기(서비스, () => 손.단계('앞 반영을 기다리는 중'), async () => {
                 if (놓나) return 처리(-1);
                 const 시계 = setInterval(() => void 손.단계('자리를 기다리는 중').catch(() => undefined), 60_000);
@@ -279,18 +292,28 @@ async function 돈다(): Promise<number> {
               }),
             );
           } else {
-            일들.더하기(처리(자리번호).finally(() => 표.놓기(자리번호)));
+            걸기(처리(자리번호).finally(() => 표.놓기(자리번호)));
           }
         } else if (기다렸다다시인가(답.status)) {
           console.error(`[기다림] ${서비스} 집기가 ${답.status} 를 냈다. 잠시 뒤 다시 묻는다.`);
         }
+        if (남긴줄.has(서비스)) {
+          await 멈춘것닫기(주소, 토큰, [서비스], 나, 켜기.몫, 도는건);
+          남긴줄.delete(서비스);
+        }
       } catch (err) {
         const 글 = err instanceof Error ? err.message : String(err);
-        // **거절만 끝낸다.** 기다린다고 안 풀리고 사람이 손대야 한다. 다른 줄의 자식도 거둔다 — 남으면 한도를 계속 쓴다
-        if (글.includes('서버가 거절했다')) {
-          멈춤.까닭 = 글;
-          for (const 자식 of 도는자식) 자식.kill('SIGKILL');
+        // **거절만 끝낸다.** 애플리케이션 하나만 빠진 거절이면 이 줄만 닫고, 토큰 · 계정 문제면 전체를 중단한다
+        const 거절 = 글.includes('서버가 거절했다');
+        const 범위 = 거절 ? await 거절처리(주소, 토큰, 서비스, 글, 앞거절) : '모름';
+        앞거절 = 거절;
+        if (범위 !== '모름') {
           if (!자리넘김) 표.놓기(자리번호);
+          if (범위 === '줄') {
+            console.error(`[작성] ${서비스} 가 맡은 목록에서 빠져 이 줄만 닫는다 (비활성 · 배정 해제 · 작성 권한 해제).`);
+            // 다시 맡으면 새줄보기가 1분 안에 다시 연다
+            도는줄.delete(서비스);
+          }
           return;
         }
         // 연결이 끊긴 것은 서버가 다시 뜨는 중일 수 있다. **여기서 죽으면
@@ -299,7 +322,7 @@ async function 돈다(): Promise<number> {
       }
       if (!자리넘김) 표.놓기(자리번호);
       // 거둔 롤백 되돌림 PR 을 1분에 한 번 닫고 수정 AI PR 의 병합 · 닫힘을 적는다 — 줄이 늘 바빠도 돌게, 쉴 때마다 묻지는 않게. 깨져도 줄은 돈다(거절도 에이전트를 세우지 않는다)
-      if (Date.now() - (닫기본때.get(서비스) ?? 0) >= 60_000) {
+      if (켜기.몫 !== 'only' && Date.now() - (닫기본때.get(서비스) ?? 0) >= 60_000) {
         닫기본때.set(서비스, Date.now());
         await 닫을PR처리(서비스, (길, 옵션) => 부른다(주소, 토큰, 길, 옵션), (인자) => 친다('gh', 인자, 원천)).catch((err: unknown) => console.error(`[작성] ${서비스} 닫을 PR: ${String(err)}`));
         await 수정PR상태처리(서비스, (길, 옵션) => 부른다(주소, 토큰, 길, 옵션), (인자) => 친다('gh', 인자, 원천)).catch((err: unknown) => console.error(`[작성] ${서비스} 수정 PR 상태: ${String(err)}`));
@@ -308,23 +331,23 @@ async function 돈다(): Promise<number> {
     }
   };
 
-  console.log(`[작성] 줄을 본다: ${서비스들.join(' · ')} · 동시에 ${켜기.상한}건 · Scout 자리 ${켜기.챗봇} — 멈추려면 Ctrl+C.`);
+  console.log(`[작성] 줄을 본다: ${서비스들.join(' · ')} · 동시에 ${켜기.상한}건 · Scout 자리 ${켜기.챗봇}${{ '': '', only: ' · fun QA 측정만', none: ' · fun QA 측정 빼고' }[켜기.몫]} — 멈추려면 Ctrl+C.`);
   새줄보기(
     () => 부른다(주소, 토큰, '/auth/me').then((답) => 답.몸),
-    new Set(서비스들),
+    도는줄,
     (서비스, 설정) => {
       설정표[서비스] = 설정;
       console.log(`[작성] 새로 맡은 ${서비스} 줄을 본다.`);
       // 켤 때처럼 내 것으로 멈춘 채인 요청부터 닫는다 — 배정이 빠졌다 돌아온 애플리케이션에 남았을 수 있다
-      const 줄 = 멈춘것닫기(주소, 토큰, [서비스], 나).then(() => 줄돌기(서비스));
-      일들.더하기(줄);
+      const 줄 = 멈춘것닫기(주소, 토큰, [서비스], 나, 켜기.몫, 도는건).then(() => 줄돌기(서비스));
+      일들.더하기(줄, 서비스);
       return 줄;
     },
     () => 멈춤.까닭 !== null,
   );
   // Scout 자리는 작성 자리 · 성능 AI 일과 따로 돈다. 프로젝트를 가리지 않고 가져간다 (도메인/챗봇 §3.14 결정 17)
   const 챗봇자리들 = Array.from({ length: 켜기.챗봇 }, (_, j) => 챗봇자리돌기(주소, 토큰, j, 켜기.계정?.챗봇[j] ?? null));
-  await Promise.all([...서비스들.map(줄돌기), 성능일돌기(주소, 토큰), ...챗봇자리들]);
+  await Promise.all([...서비스들.map(줄돌기), ...(켜기.몫 === 'only' ? [] : [성능일돌기(주소, 토큰)]), ...챗봇자리들]);
   await 일들.다기다리기();
   console.error(`[멈춤] ${멈춤.까닭}`);
   return 1;

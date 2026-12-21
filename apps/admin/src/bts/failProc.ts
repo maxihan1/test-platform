@@ -8,7 +8,7 @@ import type { 프로시저재료 } from './failBody.js';
 
 const 판정글: Record<string, string> = { PASS: 'Pass', FAIL: 'Fail', NA: 'Not tested' };
 
-/** 그 케이스 줄이 프로시저로 돌았으면 재료와 실행 단위 번호. 옛 꼴 케이스 · 실행 단위 칸 전의 줄은 null */
+/** 그 케이스 줄이 프로시저로 돌았으면 재료와 실행 단위 번호. 옛 형태 케이스 · 실행 단위 칸 전의 줄은 null */
 export async function 프로시저재료읽기(pool: Pool, historyId: number): Promise<{ 재료: 프로시저재료; execId: number } | null> {
   const 나 = (
     await pool.query<{ run_id: string; exec_id: string; exec_seq: number | null; tc_id: string; proc_id: string; proc_name: string }>(

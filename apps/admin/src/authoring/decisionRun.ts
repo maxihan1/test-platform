@@ -46,7 +46,7 @@ async function 반영세우기(손: PoolClient, 서비스: number, runId: number
 export async function 결정진행(서비스: number, 누구: 부른이, 사람: 저장하는사람, body: unknown): Promise<진행결과> {
   const 본문 = 본문읽기(body);
   if (본문 === null) return { code: 400, body: { error: 'INVALID_REQUEST' } };
-  // BTS 를 이은 프로젝트는 판정을 BTS 에서만 한다 — 실패를 고르는 진행은 목록에 없다고 낡음으로 돌리지 않고 까닭을 밝힌다(도메인/BTS §7)
+  // BTS 를 이은 프로젝트는 판정을 BTS 에서만 한다 — 실패를 고르는 진행은 목록에 없다고 낡음으로 돌리지 않고 이유를 밝힌다(도메인/BTS §7)
   if (본문.picks.some((p) => p.key.startsWith('fail:')) && (await BTS이은서비스인가(서비스))) return { code: 400, body: { error: 'BAD_DECISION' } };
   const 준 = await 준비하기(서비스, 누구, 본문);
   if ('code' in 준) return 준;
@@ -92,7 +92,7 @@ export async function 결정진행(서비스: number, 누구: 부른이, 사람:
         steps.push({ step: 1, key: x.key, requestId: null, version: null });
       }
       const version = 판 !== null && (준.확인.length > 0 || 초안바뀜) ? await 결정판넣기(손, 서비스, 판.items, 사람, 판.changes, 판.lastNo) : null;
-      for (const x of [...준.확인, ...준.초안]) steps.push({ step: 2, key: x.key, requestId: null, version });
+      for (const x of [...준.확인, ...준.같은수정, ...준.초안]) steps.push({ step: 2, key: x.key, requestId: null, version });
       for (const x of 준.초안) if (!(await 초안고름남기기(손, x.card.requestId, x.rows, 사람.username, version))) throw new 되돌림(낡음);
       for (const x of 준.반영) steps.push({ step: 3, key: x.key, requestId: await 반영세우기(손, 서비스, x.runId, 사람, x.key), version: null });
       // 그 사이 재실행 · 폐기가 끼었으면 사람이 본 것과 다르다

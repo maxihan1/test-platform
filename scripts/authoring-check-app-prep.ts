@@ -8,7 +8,9 @@ import { 맵읽기 } from './authoring-app-route.js';
 import { 앱맵파일 } from './authoring-app-screen.js';
 import { 도우미찾기, 앱기록자리 } from './authoring-app-state.js';
 import { type 바뀐글, 도우미읽기, 앱부르는경로들, 준비부름들 } from './authoring-check-app-helpers.js';
+import { 제외안내 } from './authoring-check-precondition.js';
 import { 가이드폴더 } from './authoring-guide.js';
+import { 옛판으로 } from './authoring-phone-split.js';
 import { 폰판정들 } from './authoring-run3-env.js';
 import { 보류번호들, 파일글, 폰기록 } from './authoring-run3-phone-base.js';
 import { 케이스세기 } from './authoring-proc-run.js';
@@ -82,12 +84,13 @@ export function 근거없는준비(
   });
 }
 
-/** 앱 디바이스 실행 기록(`AUTHORING_GATE3_DIR`)에서 지금 내용으로 Pass 한 케이스 파일(저장소 기준 경로). 내용이 바뀌기 전 판은 안 센다. 기록 자리가 없으면 빈 목록 */
+/** 앱 디바이스 실행 기록(`AUTHORING_GATE3_DIR`)에서 지금 내용으로 Pass 한 케이스 파일(저장소 기준 경로). 내용이 바뀌기 전 판은 안 센다. 이전 내용으로 복원했으면 그 내용일 때 판을 센다. 기록 자리가 없으면 빈 목록 */
 export function 앱Pass파일들(결과폴더: string | undefined, 트리: string, 폴더: string): Set<string> {
   if (!결과폴더) return new Set();
   const 판들 = 폰기록(결과폴더, '앱').판들;
-  const 대상 = Object.fromEntries(케이스파일읽기(트리, 폴더, 결과폴더).filter((f) => 판들.has(f.경로)).map((f) => [f.경로, f.때]));
-  return new Set(폰판정들(대상, 판들, [], [1], () => [], 케이스세기((f) => 파일글(트리, f)).목록, (f) => 보류번호들(트리, f)).filter(([, p]) => p.상태 === '초록').map(([f]) => `tests/${f}`));
+  const 읽은 = 케이스파일읽기(트리, 폴더, 결과폴더).filter((f) => 판들.has(f.경로));
+  const 그때 = 옛판으로(Object.fromEntries(읽은.map((f) => [f.경로, f.때])), 판들, Object.fromEntries(읽은.map((f) => [f.경로, f.옛 ?? []])));
+  return new Set(폰판정들(그때.대상, 그때.판들, [], [1], () => [], 케이스세기((f) => 파일글(트리, f)).목록, (f) => 보류번호들(트리, f)).filter(([, p]) => p.상태 === '초록').map(([f]) => `tests/${f}`));
 }
 
 /**
@@ -145,6 +148,18 @@ export function 경로칸(주소: string): string[] | null {
 
 export const 같은길 = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((x, i) => x === '*' || b[i] === '*' || x === b[i]);
 
+/**
+ * 가이드 · 기획서 글 속 경로. 글에는 날짜(2026/12/04) · and/or 같은 잡음이 섞인다. 칸 둘 이상(메서드를 앞에 적은 `POST /reset` 은 한 칸도)이고 첫 칸이 고정 글자인 것만 경로로 친다.
+ * 끝의 `/*` 는 한 칸이다. 그 아래 전부로 읽으면 "/api/* 는 토큰을 싣는다" 같은 한 줄이 짐작한 경로까지 모두 연다(AHI-F2-06 리뷰)
+ */
+function 글경로들(글들: readonly string[]): string[][] {
+  const 길들 = 글들.flatMap((g) => [...g.matchAll(/(?:\b(GET|POST|PUT|PATCH|DELETE|HEAD)\s+)?(?:https?:\/\/[^\s/'"`)]+)?(\/[\w\-./:{}<>$*%]+)/g)].map((m) => ({ 메서드: m[1] !== undefined, 길: m[2]! })));
+  return 길들.flatMap(({ 메서드, 길 }) => {
+    const 칸 = 경로칸(길.replace(/[.,:;)]+$/, ''));
+    return 칸 !== null && (칸.length >= 2 || (메서드 && 칸.length === 1)) && 칸[0] !== '*' ? [칸] : [];
+  });
+}
+
 /** 애플리케이션 가이드 요약 · 자료 폴더 가이드 원본(첨부 글자본 포함) 글의 경로. 웹 준비 도우미 검사도 같이 쓴다 */
 export function 가이드경로들(자료: string, 가이드글: string | null): string[][] {
   const 글들: string[] = 가이드글 === null ? [] : [가이드글];
@@ -157,12 +172,25 @@ export function 가이드경로들(자료: string, 가이드글: string | null):
   } catch {
     // 가이드 원본이 없다
   }
-  const 길들 = 글들.flatMap((g) => [...g.matchAll(/(?:\b(GET|POST|PUT|PATCH|DELETE|HEAD)\s+)?(?:https?:\/\/[^\s/'"`)]+)?(\/[\w\-./:{}<>$*%]+)/g)].map((m) => ({ 메서드: m[1] !== undefined, 길: m[2]! })));
-  // 가이드 글은 날짜(2026/12/04) · and/or 같은 잡음이 섞인다 — 칸 둘 이상(메서드를 앞에 적은 `POST /reset` 은 한 칸도)이고 첫 칸이 고정 글자인 것만 경로로 친다
-  return 길들.flatMap(({ 메서드, 길 }) => {
-    const 칸 = 경로칸(길.replace(/[.,:;)]+$/, ''));
-    return 칸 !== null && (칸.length >= 2 || (메서드 && 칸.length === 1)) && 칸[0] !== '*' ? [칸] : [];
-  });
+  return 글경로들(글들);
+}
+
+/**
+ * 기획서 확정 항목(사람이 확정한 요구사항의 문장 · 근거 인용)에 글자로 적은 경로 (작성-케이스 "★ 준비 경로 요청").
+ * 에이전트가 서버의 현재 버전으로 써 둔 prd-current.json 만 읽는다. 이번 옮기기 결과(out/prd.json)와 그것으로 다시 만든 요구사항 목록 사본은 자식이 쓴 글이고,
+ * 현재 동작(observed)은 사람이 확정한 말이 아니다. 짐작한 경로를 거기 적어 검사를 넘기지 못하게 뺀다(AHI-F2-06 리뷰).
+ * MDI 는 기획서에 적힌 관리 경로 11곳을 API 정의서에 없다며 보류했고, 같은 경로를 부른 403 짝 케이스 11건은 모두 Pass 했다(AHI-F2-06)
+ */
+export function 기획서경로들(자료: string): string[][] {
+  try {
+    const 몸 = JSON.parse(안전히읽기(자료, 'prd-current.json', 읽기상한) ?? '{}') as { items?: unknown };
+    const 항목들 = (Array.isArray(몸.items) ? 몸.items : []) as { status?: unknown; text?: unknown; basis?: unknown }[];
+    const 글들 = 항목들.filter((x) => x?.status === 'CONFIRMED').flatMap((x) => [x.text, ...(Array.isArray(x.basis) ? x.basis.map((b: { quote?: unknown } | null) => b?.quote) : [])]);
+    return 글경로들(글들.filter((g): g is string => typeof g === 'string'));
+  } catch {
+    // 깨진 파일이면 기획서 경로 없이 본다(막는 쪽이다)
+    return [];
+  }
 }
 
 /** 아는 경로 — 애플리케이션 가이드 경로와 앱 조작 맵 API 줄(받은 맵 · 이번 줄) */
@@ -194,7 +222,7 @@ export function 가이드밖경로(
     return 앱부르는경로들(d.글, API함수들).flatMap(({ 주소, 줄 }) => {
       const 칸 = 경로칸(주소);
       if (칸 === null || 칸.length === 0 || 아는.some((a) => 같은길(칸, a)) || 있던.some((a) => 같은길(칸, a))) return [];
-      return [`${d.경로}:${String(줄)} ${주소.slice(0, 80)} — 애플리케이션 가이드에도 앱 조작 맵 API 줄에도 없는 경로다. 경로를 짐작하지 않는다. 가이드 · 맵에 있는 경로로 변경하거나 그 준비가 필요한 케이스는 보류한다`];
+      return [`${d.경로}:${String(줄)} ${주소.slice(0, 80)} — 애플리케이션 가이드에도 앱 조작 맵 API 줄에도 기획서 확정 항목에도 없는 경로다. 경로를 짐작하지 않는다. 가이드 · 맵 · 기획서에 있는 경로로 변경하거나, 만들 경로가 없으면 ${제외안내}`];
     });
   });
 }
@@ -237,8 +265,8 @@ export function 앱준비결과(
   const 세팅 = 세팅줄없는준비(케이스글, Pass파일들, 자료, 도우미인가, 읽은.대상, 기준글, 읽은.갈린);
   const 가이드 = join(트리, 'docs', 'cases', `${접두사}.guide.md`);
   const 아는 = 아는경로들(자료, existsSync(가이드) ? readFileSync(가이드, 'utf8') : null);
-  // 케이스 파일이 감싼 함수 · request 메서드에 직접 넘긴 경로도 본다(2026-12-04 LEFT-F1-34)
-  const 경로밖 = 가이드밖경로([...읽기(도우미경로), ...케이스글], 아는, 기준글, 읽은.부른다);
+  // 케이스 파일이 감싼 함수 · request 메서드에 직접 넘긴 경로도 본다(2026-12-04 LEFT-F1-34). 기획서 확정 항목 경로도 아는 경로지만, 가이드 · 맵이 비면 지금처럼 경고로만 낸다
+  const 경로밖 = 가이드밖경로([...읽기(도우미경로), ...케이스글], [...아는, ...기획서경로들(자료)], 기준글, 읽은.부른다);
   const 경로경고 = 아는.length === 0 || 못가림;
   return [
     { 이름: '앱 준비 도우미 근거', ok: 근거없음.length === 0 || 못가림, 경고: 근거없음.length > 0 && 못가림, 줄들: 근거없음 },

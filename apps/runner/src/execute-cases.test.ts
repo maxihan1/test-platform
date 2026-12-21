@@ -1,5 +1,5 @@
 // 요청(파일 하나 + 케이스 목록)을 자식 프로세스로 돌려 케이스마다 답하는지, 끊겨도 끝난 판정이 남는지 검사한다 (SPEC 도메인/러너 §5.2 「프로시저 실행」)
-// playwright 대신 짧은 셸 스크립트를 띄운다 (execute.test.ts 와 같은 방식). 채우기 표의 갈래는 response.test.ts 에 있다
+// playwright 대신 짧은 셸 스크립트를 띄운다 (execute.test.ts 와 같은 방식). 채우기 표의 분기는 response.test.ts 에 있다
 
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

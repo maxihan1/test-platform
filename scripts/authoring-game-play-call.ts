@@ -1,5 +1,5 @@
 // 조작 도우미 부를 준비 — 도우미 파일 자리 찾기 · 인자 읽기 · 함수 가져오기 (authoring-game-play · -watch · -wins 가 같이 쓴다)
-import { lstatSync, realpathSync } from 'node:fs';
+import { lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -10,6 +10,8 @@ import { 게임환경, 돌발팝업값 } from './authoring-run3-env.js';
 import { 잡은폰 } from './authoring-run3-game.js';
 import type { 볼값 } from './authoring-learn-check.js';
 import type { 해볼것 } from './authoring-learn-retro.js';
+import type { 기록묶음 } from './authoring-funqa-real.js';
+import { 녹화번호 } from '../apps/admin/src/authoring/funQaSim.js';
 
 /** 셸 명령의 기본 한도(2분)에 게임에 붙는 시간과 거두는 시간을 남긴다 */
 const 기본초 = 90;
@@ -17,7 +19,7 @@ const 기본초 = 90;
 const 최대초 = 420;
 /** 도우미 파일 자리 — 일반 파일이고 실제 자리가 트리의 tests 안일 때만(상태 도우미 부르기와 같은 검사) */
 export function 조작도우미자리(트리: string, 폴더: string, 이름: string): string | null {
-  // 도우미 이름은 올릴 때 받는 꼴(공통/2 「파일 자리」)과 같다 — 돌려 볼 때만 되는 이름을 막는다
+  // 도우미 이름은 올릴 때 받는 형태(공통/2 「파일 자리」)와 같다 — 돌려 볼 때만 되는 이름을 막는다
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(폴더) || !/^[a-z][a-z0-9-]{0,40}$/.test(이름)) return null;
   const 자리 = join(트리, 'tests', 폴더, 'helpers', `${이름}.helper.ts`);
   if (lstatSync(자리, { throwIfNoEntry: false })?.isFile() !== true) return null;
@@ -112,7 +114,7 @@ export function 깃발읽기(인자: readonly string[], 상한 = 최대초): 깃
   return r.초 > 0 && r.초 <= 상한 ? r : null;
 }
 
-/** 인자를 보고 함수를 찾는다 — 부를 수 없으면 까닭을 찍고 null. 상한은 판 하나 한도(초) — 10판 확인은 셸과 떨어진 일꾼이 돌아 더 받는다 */
+/** 인자를 보고 함수를 찾는다 — 부를 수 없으면 이유를 찍고 null. 상한은 판 하나 한도(초) — 10판 확인은 셸과 떨어진 일꾼이 돌아 더 받는다 */
 export async function 부를준비(명령: string, 머리: string, 인자: string[], 트리: string, env: NodeJS.ProcessEnv, 상한 = 최대초): Promise<부를것 | null> {
   const 깃발 = 깃발읽기(인자, 상한);
   const [폴더, 파일, 이름, 인자글, ...남음] = 깃발?.남음 ?? [];
@@ -157,4 +159,19 @@ export async function 부를준비(명령: string, 머리: string, 인자: strin
   const 자료 = env[게임자료환경];
   const 환경 = { ...env, ...게임환경(폰), PLATFORM_PAD: '', PLATFORM_GAME_POPUPS: 돌발팝업값(자료) };
   return { 폴더, 파일, 이름, 자리, 넘길, 초, 함수: (game) => (함수 as (...a: unknown[]) => unknown)(game, ...넘길), 환경, 비밀들, 자료, ...(깃발.화면초 === undefined ? {} : { 화면초: 깃발.화면초 }), 멈춤: 깃발.멈춤, 초준: 깃발.초준, ...(깃발.계획 === undefined ? {} : { 계획: 깃발.계획 }), ...(깃발.펀QA === undefined ? {} : { 펀QA: 깃발.펀QA, 펀QA확인: 깃발.펀QA확인 === true }) };
+}
+
+/**
+ * fun QA 실제 플레이 칸의 영상 위치 — control-cli 가 PC 를 잡을 때 쓰는 녹화 번호 파일과 그 수정 시각(= 잡은 시각 · 녹화 시작).
+ * 이미 잡힌 PC 를 다시 잡으면 VISION 이 409 로 거절해 파일이 그대로라, 수정 시각은 새로 잡았을 때만 바뀐다. 폰 · PC 를 안 잡았으면 없다
+ */
+export function 녹화읽기(트리: string): 기록묶음['녹화'] {
+  const 파일 = join(트리, '.control-cli', 'held-session');
+  try {
+    const 세션 = readFileSync(파일, 'utf8').trim();
+    return 녹화번호.test(세션) ? { 세션, 잡은때: statSync(파일).mtimeMs } : undefined;
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== 'ENOENT') console.error(`[조작 도우미] PC 녹화 번호를 못 읽어 이 칸 영상 위치를 남기지 않는다 — ${까닭(e)}`);
+    return undefined;
+  }
 }

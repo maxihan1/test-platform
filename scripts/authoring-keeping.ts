@@ -18,6 +18,7 @@ import {
   보관글,
   보관이름,
   보관읽기,
+  앞거절줄,
   이어받을폴더,
   잠그기명령,
   넘겨받기명령,
@@ -33,8 +34,10 @@ export interface 작업방 {
   기준: string;
   /** 처음 사본에 있던 케이스 — 진척의 「새 케이스」를 누적으로 센다 */
   옛케이스: Set<string>;
-  /** 넘겨받았으면 앞 실행이 멈춘 까닭 — 자식의 이어하기 절에 싣는다 */
-  이어하기?: { 번호: number; 이유: string | null; 까닭: string | null };
+  /** 넘겨받았으면 앞 실행이 멈춘 이유 — 자식의 이어하기 절에 싣는다 */
+  이어하기?: { 번호: number; 이유: string | null; 까닭: string | null; 앞거절?: readonly string[] };
+  /** 끝날 때(중지 포함) 자식을 거둔 뒤 차례로 한 번씩 부른다. 기획서와 다름 · 보류 근거 · 도우미를 다음 작성에 넘긴다(authoring-diff-carry · held-carry · learn-helpers). 던지지 않는다 */
+  넘기기?: (() => void)[];
 }
 
 function 보관가져오기(자리: 사본): 보관 | null {
@@ -83,7 +86,7 @@ function 옮기기(옛: string, 새: string): boolean {
   }
 }
 
-/** 이어받은 사슬 — 가까운 중단 요청부터. 멈춘 까닭은 가장 가까운 것 */
+/** 이어받은 사슬 — 가까운 중단 요청부터. 멈춘 이유는 가장 가까운 것 */
 async function 사슬읽기(
   주소기지: string,
   토큰: string,
@@ -161,11 +164,12 @@ export async function 작업방준비(
       보관쓰기(자리, { ...표시, 기준, 옛케이스, 끝: false });
       // 이어받기는 크롤러를 다시 안 돌린다 — 앞 실행의 kept/ 가 있으면 그대로 둔다(목록의 「같음」이 그것을 가리킨다)
       if (것.target !== undefined) await 저장본넣기({ 주소기지, 토큰, 번호: 것.id }, 자리.자료, true);
+      const 앞거절 = 앞거절줄(사슬);
       return {
         자리,
         기준,
         옛케이스: new Set(옛케이스),
-        이어하기: { 번호: 멈춘것.번호, 이유: 멈춘것.이유, 까닭: 멈춘것.까닭 },
+        이어하기: { 번호: 멈춘것.번호, 이유: 멈춘것.이유, 까닭: 멈춘것.까닭, ...(앞거절.length > 0 ? { 앞거절 } : {}) },
       };
     }
     // 다른 기계였거나 7일이 지나 지워졌다. 그 사실을 사람이 보는 단계 글에 남긴다
@@ -194,7 +198,7 @@ export async function 작업방준비(
 async function 남길지묻기(주소기지: string, 토큰: string, 서비스: string, 번호: number): Promise<서버답> {
   try {
     const 답 = await 부른다(주소기지, 토큰, `/authoring/requests/${번호}?service=${encodeURIComponent(서비스)}`);
-    if (답.status === 200) return 답.몸 as { keepWorkspace?: unknown };
+    if (답.status === 200) return 답.몸 as { keepWorkspace?: unknown; status?: unknown };
     if (답.status === 404 || 답.status === 403) return 'NOT_FOUND';
     return 'UNKNOWN';
   } catch {

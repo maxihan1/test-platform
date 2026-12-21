@@ -11,7 +11,7 @@ import type { 원장항목 } from './authoring-ledger.js';
 import { 새로쓰기 } from './authoring-ledger-io.js';
 import type { 집은것 } from './authoring-rules.js';
 
-/** 판 원문을 두는 자료 폴더 안 이름. 자식이 읽고 kit 이 응답 모양을 견준다(PLATFORM_API_DOC_FILE) */
+/** 판 원문을 두는 자료 폴더 안 이름. 자식이 읽고 kit 이 응답 모양을 비교한다(PLATFORM_API_DOC_FILE) */
 export const 판파일이름 = 'api-doc.json';
 /** 「바뀐 API 만 다시 작성」 사본 — 자료 폴더 안. 자식이 맡을 API · 덮던 케이스 · 원장 번호가 든다 */
 export const API반영사본이름 = 'api-apply.json';
@@ -92,7 +92,7 @@ export function API떼기(것: 집은것): 집은것 {
   };
 }
 
-/** 자식을 띄우기 전에 막을 까닭. 없으면 null */
+/** 자식을 띄우기 전에 막을 이유. 없으면 null */
 export function API점검(api: API작성): string | null {
   if (api.isProd === true) return `대상 서버 「${api.env}」 가 「실서비스 서버」로 체크돼 작성이 가지 않는다 — 다른 대상 서버로 새 요청을 넣어라`;
   if (api.env === '' || api.baseUrl === null || !/^https?:\/\//.test(api.baseUrl)) {
@@ -128,7 +128,7 @@ export function API반영사본(반영: API반영, 문서: unknown) {
 
 /**
  * 자식 환경 — 작성 중 돌려 보기가 정식 실행과 같은 길(러너가 넘기는 이름)로 돈다. **값을 프롬프트 · 인자에 싣지 않는다**
- * (역방향 `대상환경` 과 같은 규칙). 판 파일을 주면 kit 이 응답 모양도 견준다 — 실행 때 깨질 케이스를 작성 중에 본다
+ * (역방향 `대상환경` 과 같은 규칙). 판 파일을 주면 kit 이 응답 모양도 비교한다 — 실행 때 깨질 케이스를 작성 중에 본다
  */
 export function API환경(api: API작성, 자료폴더: string): Record<string, string> {
   return {
@@ -150,9 +150,10 @@ export function API절(api: API작성, 자료폴더: string, 어드민키있음 
     이름들 === ''
       ? '- 이 대상 서버에 API 인증이 없다. 토큰이 필요한 API 는 「인증 없이」 401 케이스만 쓰고, 나머지는 결과 요약에 「API 인증 없음」으로 적어라'
       : `- API 인증 이름: ${이름들} — 케이스는 \`api('<이름>')\` 로만 부른다. 값은 환경 변수에만 있다. 출력 · 인자 · 파일에 쓰지 마라`,
-    // 키 값 · 머리 이름은 싣지 않는다 — 환경 변수 PLATFORM_ADMIN_KEY 에만 있다 (도메인/API §3.8 「API 인증」 「어드민 키」)
+    // 키 값 · 머리 이름은 싣지 않는다 — 환경 변수 PLATFORM_ADMIN_KEY 에만 있다 (도메인/API §3.8 「API 인증」 「어드민 키」).
+    // 머리 이름은 비밀이 아니라 틀린 키 케이스에 쓴다. 비밀로 알고 BRA 가 틀린 키 케이스 2건을 두 번 물었다(AHI-F2-06)
     어드민키있음
-      ? `- 이 대상 서버 줄에 어드민 키가 있다(환경 변수 PLATFORM_ADMIN_KEY) — 서버 어드민 API 는 몸통 \`admin\` 으로 부른다. 키 값 · 머리 이름을 케이스 · 출력 · 파일에 쓰지 마라`
+      ? `- 이 대상 서버 줄에 어드민 키가 있다(환경 변수 PLATFORM_ADMIN_KEY) — 서버 어드민 API 는 몸통 \`admin\` 으로 부른다. 키 값을 케이스 · 출력 · 파일에 쓰지 마라. 헤더 이름은 비밀이 아니다. 키가 틀렸을 때의 응답을 보는 케이스는 기획서 확정 항목 · API 문서에 적힌 헤더 이름으로 \`request\` 요청에 지어낸 틀린 값을 싣는다. 키가 없을 때는 헤더 없이 \`request\` 로 부른다. \`admin\` 요청에는 같은 헤더를 다시 붙이지 마라`
       : `- 이 대상 서버 줄에 어드민 키가 없다. 어드민 키가 있어야 부를 수 있는 요구는 케이스를 쓰지 말고 「제외」에 \`계정 미등록\`(사유 칸 \`${어드민키역할}\`)으로 적어라`,
     `- 요구 목록 사본에 \`API <메서드> <경로> <코드>\` 줄이 있다${api.반영 == null ? '' : '(바뀐 API 만 다시 작성이라 고른 API 의 줄만)'} — 표준 기획서 번호와 같이 케이스 줄의 출처나 「제외」로 덮는다`,
     ...(api.반영 == null ? [] : API반영절(api.반영, 자료폴더)),
@@ -172,7 +173,7 @@ function API반영절(반영: API반영, 자료폴더: string): string[] {
   ];
 }
 
-/** PR 본문 머리 줄 — 판 견줌과, 없어진 API 의 케이스 「지우기 제안」. 지우지 않고 보이기만 한다(사람이 케이스 고치기로 지운다) */
+/** PR 본문 머리 줄 — 판 비교와, 없어진 API 의 케이스 「지우기 제안」. 지우지 않고 보이기만 한다(사람이 케이스 고치기로 지운다) */
 export function API반영줄(api: API작성 | undefined): string[] {
   const 반영 = api?.반영;
   if (반영 == null) return [];
@@ -187,7 +188,7 @@ const 메서드들 = ['get', 'put', 'post', 'delete', 'patch', 'head', 'options'
 const 만들수있는4xx = ['400', '401', '403', '404', '409', '422'];
 
 /**
- * 판의 API 마다 성공 한 줄(2xx 가운데 가장 작은 것, 2xx 가 없으면 400 아래 가장 작은 것 — 101 · 302 가 같이 적혀도 2xx 가 성공이다) + 케이스로 만들 수 있는 4xx 줄 — 번호 꼴 `API POST /v1/pushes 201` (도메인/API §3.8 「작성」 「원장」).
+ * 판의 API 마다 성공 한 줄(2xx 가운데 가장 작은 것, 2xx 가 없으면 400 아래 가장 작은 것 — 101 · 302 가 같이 적혀도 2xx 가 성공이다) + 케이스로 만들 수 있는 4xx 줄 — 번호 형태 `API POST /v1/pushes 201` (도메인/API §3.8 「작성」 「원장」).
  * 429 · 5xx · 그 밖 4xx 는 줄이 없다 — 만들 수 없는 코드는 「제외」만 늘리고, 5xx 는 kit 이 모든 호출에서 본다(AUT-F4-11).
  * `4XX` · `default` 도 안 든다 — 어느 코드를 받아야 덮었는지 정해지지 않는다. 경로는 문서 차례, 코드는 작은 것부터.
  * 「바뀐 API 만 다시 작성」이면 고른 API 의 줄만 — 안 고른 새 API 의 줄이 main 표에 없어 관문 0 이 「빠짐」으로 막지 않게. 그 밖 줄을 단 표 줄은 「원장에 없는 번호」 경고로만 남는다
@@ -212,6 +213,33 @@ export function API원장항목(문서: unknown, 고른?: readonly { method: str
           });
         }),
   );
+}
+
+const 경로맞춤 = (p: string) => p.replace(/\?.*$/, '').replace(/[.,]+$/, '').replace(/\{[^}]*\}/g, '{}');
+// 토큰 없이 부르면 막는다고 적은 문장은 공개가 아니다. 공개로 잘못 보면 써야 할 401 케이스를 제외하라고 알린다
+const 막는말 = /토큰 없이[^.]*(401|403|422|거절|거부|오류|에러|실패|불가|수 없|못 |안 된|unauthorized|forbidden)/i;
+const 부른API = (글: string) => [...글.matchAll(/\b(GET|POST|PUT|PATCH|DELETE) (\/[^\s,()·가-힣]+)/g)].map((m) => `${m[1]!} ${경로맞춤(m[2]!)}`);
+
+/**
+ * 기획서가 토큰 없이 부를 수 있다고 적은 API 의 `API … 401` 줄 — `<줄> (<그렇게 적은 기획서 번호>)`. 그 401 은 만들 수 없는 응답이다(tpx-cases references/api.md).
+ * MDI 는 이 13곳에 401 을 기대해 모두 Fail 했다(2026-12-17 측정 C13). 원장 사본 하나에 기획서 줄과 API 줄이 같이 있다.
+ * 문장에 "토큰 없이"가 있고 그 뒤 같은 문장에 401 · 403 · 422 나 거절 · 오류 · "수 없" 같은 막는 말이 없으면 그 문장의 API 를 공개로 본다. 다른 항목이 같은 API 를 401 과 같이 적었으면 뺀다.
+ * 글자로만 찾아 다른 말로 쓴 기획서는 놓친다 — 그래서 막지 않고 알린다
+ */
+export function 공개API401줄들(원장: readonly Pick<원장항목, '번호' | '문장'>[]): string[] {
+  const 공개 = new Map<string, string>();
+  const 적은401 = new Set<string>();
+  for (const { 번호, 문장 } of 원장) {
+    if (번호.startsWith('API ') || 문장 === undefined) continue;
+    if (/토큰 없이/.test(문장) && !막는말.test(문장)) for (const k of 부른API(문장)) if (!공개.has(k)) 공개.set(k, 번호);
+    if (/\b401\b/.test(문장)) for (const k of 부른API(문장)) 적은401.add(k);
+  }
+  return 원장.flatMap(({ 번호 }) => {
+    const m = /^API (\S+) (\S+) 401$/.exec(번호);
+    const k = m === null ? '' : `${m[1]!} ${경로맞춤(m[2]!)}`;
+    const 누가 = 공개.get(k);
+    return 누가 === undefined || 적은401.has(k) ? [] : [`${번호} (${누가})`];
+  });
 }
 
 /**

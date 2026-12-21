@@ -33,7 +33,7 @@ export function 글검사(본문: Record<string, unknown> | null): 글셋 | { er
   return 글 as 글셋;
 }
 
-/** 판 하나를 변경 기록에 견주는 데 쓰는 것만. 글은 본문 대신 md5 다 (§7 「서비스 가이드 통로」 `…/versions`) */
+/** 판 하나를 변경 기록에 비교하는 데 쓰는 것만. 글은 본문 대신 md5 다 (§7 「서비스 가이드 통로」 `…/versions`) */
 export interface 판요약 {
   version: number;
   md5: 글셋;

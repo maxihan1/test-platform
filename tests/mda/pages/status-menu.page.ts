@@ -20,7 +20,6 @@ export class 글메뉴 {
   static readonly 시트안내들 = `android=new UiSelector().resourceId("${꾸러미}:id/content_wrap").childSelector(new UiSelector().className("android.widget.TextView"))`;
   static readonly 시트확인 = 앱id('btn_confirm');
   static readonly 시트취소 = 앱id('btn_cancel');
-  static readonly 스낵바 = 앱id('snackbar_text');
   static readonly 답장사전시트확인 = 앱id('btn_got_it');
   static readonly 답장사전시트다시안함 = 'android=new UiSelector().resourceIdMatches(".*:id/btn_dont_remind.*")';
 
@@ -162,10 +161,6 @@ export class 글메뉴 {
   async 시트취소누르기(): Promise<void> {
     await 누르기(this.driver, 글메뉴.시트취소);
     await 사라질때까지(this.driver, 글메뉴.시트취소, 10_000);
-  }
-
-  async 스낵바읽기(시간 = 10_000): Promise<string> {
-    return 토스트글(this.driver, 글메뉴.스낵바, 시간);
   }
 
   async 토스트읽기(시간 = 10_000): Promise<string> {

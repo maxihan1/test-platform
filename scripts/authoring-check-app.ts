@@ -1,4 +1,4 @@
-// 빠른 검사의 앱 갈래 — 케이스 · 화면 객체 · 도우미의 요소 주소와 직접 호출 · 작성 자료 읽기 · 스모크 0건 · 화면 객체 주소를 작성 자료와 대조 (공통/2-명세선언 "Android 앱 케이스" · 도메인/러너 §5.2 "목록 안 요소")
+// 빠른 검사의 앱 부분 — 케이스 · 화면 객체 · 도우미의 요소 주소와 직접 호출 · 작성 자료 읽기 · 스모크 0건 · 화면 객체 주소를 작성 자료와 대조 (공통/2-명세선언 "Android 앱 케이스" · 도메인/러너 §5.2 "목록 안 요소")
 // 게임의 authoring-check-game.ts 와 같은 자리에서 불린다. 앱 작성이 아니면(자료 폴더 환경값이 없으면) null 이다
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -25,7 +25,7 @@ const 좌표값 = (e: ts.Expression): boolean => ts.isNumericLiteral(e) || (ts.i
 // 시스템 토스트는 id 도 이름표도 없어 XPath 가 유일한 길이다(tpx-author app.md §5 · §7). 웹뷰 구간 안은 웹 케이스의 순서를 따라 XPath 가 남는다
 const 토스트 = /^(?:xpath=)?\(?\/\/android\.widget\.Toast\b/;
 const 엑스패스 = (글: string): boolean => /^(?:xpath=|\(?\/\/)/.test(글) && !토스트.test(글);
-/** 글자로만 고르는 주소 — `text=` 와 부모 id · 클래스 없는 UiSelector 글자. 뜨는 창 꼴(클래스 + 글자)과 부모 안 childSelector 는 된다 */
+/** 글자로만 고르는 주소 — `text=` 와 부모 id · 클래스 없는 UiSelector 글자. 뜨는 창 형태(클래스 + 글자)와 부모 안 childSelector 는 된다 */
 const 부모없는글자 = (글: string): boolean => /^text=/.test(글) || (/^android=new UiSelector\(\)/.test(글) && /\.text\w*\(/.test(글) && !/\.(?:resourceId|className)\(/.test(글));
 
 /** 앱 케이스 · 화면 객체 · 도우미 코드에서 오류로 막는 형태 — `경로:줄 — 이유` */
@@ -34,11 +34,13 @@ export function 앱코드오류(파일들: readonly 파일글[]): string[] {
   for (const f of 파일들) {
     const sf = 읽기(f);
     const 적기 = (n: ts.Node, 글: string) => 틀림.push(`${f.경로}:${줄번호(n)} — ${글}`);
-    const 걷기 = (n: ts.Node): void => {
+    const 걷기 = (n: ts.Node, 다른창 = false): void => {
       // 웹뷰 구간 안은 웹 순서를 따른다. XPath · 글자 주소를 안 본다
       if (ts.isCallExpression(n) && 부른이름(n) === '웹뷰에서') return;
+      // 다른 창은 UiSelector 로 안 보여 XPath 만 된다 (도메인/러너 §5.2 "앱 공용 부품"). 좌표 · 직접 호출은 그대로 본다
+      const 창안 = 다른창 || (ts.isCallExpression(n) && 부른이름(n) === '모든창에서');
       const 글 = 글자(n)?.trim();
-      if (글 !== undefined && 엑스패스(글)) 적기(n, `XPath "${글.slice(0, 40)}" 로 요소를 고른다. 이름표(~) · id= · 부모 id 안 UiSelector 를 쓴다. 시스템 토스트 //android.widget.Toast 만 XPath 가 된다`);
+      if (글 !== undefined && 엑스패스(글) && !창안) 적기(n, `XPath "${글.slice(0, 40)}" 로 요소를 고른다. 이름표(~) · id= · 부모 id 안 UiSelector 를 쓴다. 시스템 토스트 //android.widget.Toast 와 모든창에서 구간 안만 XPath 가 된다`);
       else if (글 !== undefined && 부모없는글자(글)) 적기(n, `부모 없는 글자 주소 "${글.slice(0, 40)}" 는 화면 어디서나 같은 글자가 걸린다. 부모 id 안 childSelector · 줄찾기 · 뜨는 창의 클래스 + 글자 형태를 쓴다`);
       if (ts.isCallExpression(n)) {
         const 이름 = 부른이름(n);
@@ -50,7 +52,7 @@ export function 앱코드오류(파일들: readonly 파일글[]): string[] {
           if (객체좌표 || (n.arguments.length >= 2 && 좌표값(n.arguments[0]!) && 좌표값(n.arguments[1]!))) 적기(n, '좌표로 누른다. 요소를 골라 누른다');
         }
       }
-      ts.forEachChild(n, 걷기);
+      ts.forEachChild(n, (c) => 걷기(c, 창안));
     };
     걷기(sf);
   }

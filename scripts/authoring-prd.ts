@@ -5,13 +5,14 @@
 import type { PrdItem } from '@platform/kit/types';
 
 // 서버와 같은 검사를 쓴다 — 항목 하나가 상한을 넘어 판 전체가 거절되지 않게 미리 그 항목만 거른다
+import { 빈칸채움 } from '../apps/admin/src/prd/blanks.js';
 import { type 들어온항목, 번호수, 항목검사 } from '../apps/admin/src/prd/rules.js';
 import { 설계하기 } from './authoring-design.js';
 import { 경고줄 } from './authoring-design-check.js';
 import { type 원장, type 원장항목, 가족, 번호찾기 } from './authoring-ledger.js';
 import { 가림표 } from './authoring-reverse.js';
 
-export { type 옮기기대조결과, 대조줄들, 옮기기대조 } from './authoring-prd-check.js';
+export { 대조줄들, 옮기기대조 } from './authoring-prd-check.js';
 
 /**
  * 결과 파일의 항목. `임시` 는 번호가 아직 없는 새 항목에 자식이 단 자리 번호(`<접두사>-NEW-001`)다 —
@@ -19,7 +20,7 @@ export { type 옮기기대조결과, 대조줄들, 옮기기대조 } from './aut
  */
 export type 옮긴항목 = 들어온항목 & { 임시?: string };
 
-/** 자식이 쓴 결과 파일(`out/prd.json`). 항목 키는 서버 PrdItem 과 같다. 꼴의 정본은 tpx-author `references/prd.md` */
+/** 자식이 쓴 결과 파일(`out/prd.json`). 항목 키는 서버 PrdItem 과 같다. 형태의 정본은 tpx-author `references/prd.md` */
 export interface 옮긴것 {
   /** 이번 자료에서 나온 항목. 번호가 있으면 현재 버전의 그 항목을 고친 것이다 */
   items: 옮긴항목[];
@@ -36,19 +37,19 @@ export interface 옮긴것 {
 const 글목록 = <T>(값: unknown, 고르기: (x: unknown) => T | null): T[] =>
   Array.isArray(값) ? 값.flatMap((x) => { const v = 고르기(x); return v === null ? [] : [v]; }) : [];
 
-/** 임시 번호 꼴. 원장 번호 꼴(`authoring-ledger` 번호찾기)이라 관문 0 · 번호 명령이 그대로 읽는다. 접두사는 SPEC §2 꼴이라 정규식에 그대로 넣는다 */
+/** 임시 번호 형태. 원장 번호 형태(`authoring-ledger` 번호찾기)이라 관문 0 · 번호 명령이 그대로 읽는다. 접두사는 SPEC §2 형태라 정규식에 그대로 넣는다 */
 export const 임시꼴 = (접두사: string) => new RegExp(`^${접두사}-NEW-(\\d+)$`);
 
 // 값 자리에 한글 · 쉼표 · 쌍반점을 안 받는다 — 「비밀번호: 영문+숫자 8자 이상」 같은 규칙 문장과 `pw=…,id=…` 의 뒤 칸을 지키려고.
-// 영문 낱말 속 pw 는 이름표가 아니다(`UPW:`)
+// 영문 단어 속 pw 는 이름표가 아니다(`UPW:`)
 const 비밀번호꼴 = /((?:비밀\s*번호|패스워드|(?<![A-Za-z])(?:password|passwd|pwd|pw))\s*[:=：]\s*)([^\s,;가-힣ㄱ-ㅎㅏ-ㅣ]{4,})/gi;
 // 값 끝의 닫는 괄호 · 따옴표 · 마침표는 문장의 것이라 남긴다
 const 끝문장부호 = /[)\]}>.'"」』]+$/;
 
 /**
- * 「비밀번호: 값」 꼴의 값을 가린다 — PDF · 피그마는 먼저가리기가 못 열어 그 안의 비밀번호가 근거 문장으로 올라온다.
+ * 「비밀번호: 값」 형태의 값을 가린다 — PDF · 피그마는 먼저가리기가 못 열어 그 안의 비밀번호가 근거 문장으로 올라온다.
  * 계정에 없는 비밀번호(관리자 · 다른 시스템)는 거절 검사도 모른다.
- * 영문과 숫자 · 기호가 섞인 값만 가린다 — 「8~16」 같은 범위와 「required」 같은 낱말은 규칙이고, 숫자뿐인 PIN 은 그 둘과 못 가른다
+ * 영문과 숫자 · 기호가 섞인 값만 가린다 — 「8~16」 같은 범위와 「required」 같은 단어는 규칙이고, 숫자뿐인 PIN 은 그 둘과 못 가른다
  */
 export const 비밀번호꼴가리기 = (글: string): string =>
   글.replace(비밀번호꼴, (전체, 머리: string, 날값: string) => {
@@ -71,15 +72,19 @@ export function 옮긴것읽기(몸: unknown, 접두사: string): 옮긴것 | { 
   const 임시 = 임시꼴(접두사);
   const 자리 = new Map<옮긴항목, number>();
   for (const [i, 항목] of x.items.entries()) {
-    // 임시 번호는 서버 번호 꼴이 아니라 검사 전에 떼어 둔다
+    // 임시 번호는 서버 번호 형태가 아니라 검사 전에 떼어 둔다
     const 날번호 = (항목 as { reqId?: unknown } | null)?.reqId;
     const 임시번호 = typeof 날번호 === 'string' && 임시.test(날번호) ? 날번호 : undefined;
     const 보낼것 = 임시번호 === undefined ? 항목 : { ...(항목 as object), reqId: undefined };
     let 읽음 = 항목검사([보낼것], 접두사);
-    // 현재 동작 칸만 틀리면 그 칸만 버린다 — 덧붙인 판단 재료 하나로 요구 항목 전체가 사라지지 않게
-    if ('error' in 읽음 && 읽음.detail === '0.observed') {
-      버림.push(`${String(i)}.observed`);
-      읽음 = 항목검사([{ ...(보낼것 as object), observed: undefined }], 접두사);
+    // 현재 동작 · 확인 필요 이유 칸만 틀리면 그 칸만 버린다 — 덧붙인 판단 재료 하나로 요구 항목 전체가 사라지지 않게.
+    // 버린 칸은 다시 틀릴 수 없어 두 번 안에 끝난다
+    let 고친것 = 보낼것;
+    while ('error' in 읽음 && (읽음.detail === '0.observed' || 읽음.detail === '0.checkReason')) {
+      const 칸 = 읽음.detail.slice(2);
+      버림.push(`${String(i)}.${칸}`);
+      고친것 = { ...(고친것 as object), [칸]: undefined };
+      읽음 = 항목검사([고친것], 접두사);
     }
     const 번호 = 임시번호 ?? ('items' in 읽음 ? 읽음.items[0]?.reqId : undefined);
     if ('error' in 읽음 || (번호 !== undefined && 본번호.has(번호))) {
@@ -136,15 +141,20 @@ export function 판합치기(
     return { 항목, 뗀번호 };
   });
   // 기능 묶음과 요구 문장이 같은 새 항목은 현재 버전 번호를 물려받는다 — 자식이 번호 달기를 빠뜨려도 같은 원본을 다시 옮길 때 같은 요구가 둘이 되지 않게.
-  // 기능 묶음까지 보는 까닭 — 「필수 입력 항목이다」 같은 흔한 문장이 다른 기능 항목을 덮지 않게
+  // 기능 묶음까지 보는 이유 — 「필수 입력 항목이다」 같은 흔한 문장이 다른 기능 항목을 덮지 않게
   const 열쇠 = (i: { feature: string; text: string }) => `${i.feature.trim()}\n${i.text.trim()}`;
   const 고친번호 = new Set(고침.flatMap(({ 항목 }) => (항목.reqId === undefined ? [] : [항목.reqId])));
-  const 문장번호 = new Map(지금.filter((i) => !고친번호.has(i.reqId)).map((i) => [열쇠(i), i.reqId]));
+  const 남은지금 = 지금.filter((i) => !고친번호.has(i.reqId));
+  const 문장번호 = new Map(남은지금.map((i) => [열쇠(i), i.reqId]));
+  const 쓴번호 = new Set<string>();
   for (const { 항목 } of 고침) {
-    const 번호 = 항목.reqId === undefined ? 문장번호.get(열쇠(항목)) : undefined;
+    if (항목.reqId !== undefined) continue;
+    // 빈칸 자국이 남은 현재 항목에 빈칸만 채운 문장이 와도 같은 요구다 — 빈칸을 채운 기획서를 다시 옮길 때 같은 요구가 둘이 되지 않게 (도메인/작성-기획서 "빈칸 문장")
+    const 채운것 = 남은지금.filter((i) => i.feature.trim() === 항목.feature.trim() && 빈칸채움(i.text, 항목.text)).map((i) => i.reqId);
+    const 번호 = [문장번호.get(열쇠(항목)), ...채운것].find((n) => n !== undefined && !쓴번호.has(n));
     if (번호 === undefined) continue;
     항목.reqId = 번호;
-    문장번호.delete(열쇠(항목));
+    쓴번호.add(번호);
   }
   // 문장으로 번호를 찾은 항목은 새 항목이 아니다 — 남은 것만 「새 항목으로 올림」이다
   const 모르는번호 = 고침.flatMap(({ 항목, 뗀번호 }) => (뗀번호 !== undefined && 항목.reqId === undefined ? [뗀번호] : []));
@@ -228,7 +238,7 @@ export function 옛번호지도(items: readonly 옮긴항목[]): Map<string, str
 /**
  * 올린 뒤 임시 번호 → 서버가 준 번호. 저장된 버전에서 보낸 번호 · 사람이 남긴 항목을 뺀 것 가운데 기능 묶음 · 요구 문장이 같은 것을
  * 번호 차례로 하나씩 짝짓는다 — 서버는 보낸 차례대로 새 번호를 매긴다(`apps/admin/src/prd/rules.ts` 옮기기판).
- * 버전 번호를 견주지 않는다 — 올린 뒤 다른 저장이 끼어도 그 항목이 남아 있으면 찾는다. 못 찾으면 사유 — 그때 바꿔 적으면 표가 엉뚱한 요구를 가리킨다
+ * 버전 번호를 비교하지 않는다 — 올린 뒤 다른 저장이 끼어도 그 항목이 남아 있으면 찾는다. 못 찾으면 사유 — 그때 바꿔 적으면 표가 엉뚱한 요구를 가리킨다
  */
 export function 새번호맞추기(보낸: readonly 옮긴항목[], 저장: readonly PrdItem[]): Map<string, string> | { 사유: string } {
   const 맞춤 = new Map(보낸.flatMap((i) => (i.reqId !== undefined && i.임시 !== undefined ? [[i.임시, i.reqId] as const] : [])));

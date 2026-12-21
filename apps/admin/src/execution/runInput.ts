@@ -27,7 +27,7 @@ export class RunInputError extends Error {
       | 'NO_ITEMS',
     message: string,
     // TOO_MANY_ITEMS 는 응답에 상한과 요청 건수를 같이 싣는다 (SPEC §8.2).
-    // 러너가 프로시저를 못 돌아 비운 NO_ITEMS 는 뺀 수를 싣는다 — 정기 실행이 회차 기록에 까닭을 남긴다 (도메인/정기실행 §3.16 「테스트 프로시저」)
+    // 러너가 프로시저를 못 돌아 비운 NO_ITEMS 는 뺀 수를 싣는다 — 정기 실행이 회차 기록에 이유를 남긴다 (도메인/정기실행 §3.16 「테스트 프로시저」)
     readonly detail: { limit: number; requested: number } | { procSkipped: number; multiSkipped?: number } | { detail: 'MIN_2' } | undefined = undefined,
   ) {
     super(message);

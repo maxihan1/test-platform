@@ -63,7 +63,7 @@ function 앱상태(b: 몸): 덩이[] {
       ...결과.map((x) => {
         const 이름 = 종류이름[x.kind as keyof typeof 종류이름] ?? x.kind;
         const 특성 = x.quality === undefined ? '' : ` (${품질특성[x.quality as keyof typeof 품질특성] ?? x.quality})`;
-        // 저장된 첫 장 재료 꼴 그대로라 결과 글 함수에 넘긴다
+        // 저장된 첫 장 재료 형태 그대로라 결과 글 함수에 넘긴다
         return { 칸: [`${이름}${특성}`, 결과글(x as Parameters<typeof 결과글>[0])] };
       }),
     ];
@@ -230,7 +230,7 @@ function 부록(b: 몸): 덩이[] {
       줄: b.appendix.flatMap((a) =>
         a.reports.map((r) => ({
           칸: [a.name, r.buildNo !== null ? `빌드 ${r.buildNo}` : r.runId !== null ? `RUN ${r.runId}` : `PRF-${String(r.perfRunId ?? 0).padStart(4, '0')}`, `버전 ${r.version}`, r.approved ? '승인됨' : '승인 전'],
-          // 화면 안 리포트 보기 주소 — 같은 출처라 HTML 에서 바로 열린다. PDF 는 출처가 없어 renderProjectReportHtml 이 걷는다
+          // 화면 안 리포트 보기 주소 — 같은 출처라 HTML 에서 바로 열린다. PDF 는 출처가 없어 renderProjectReportHtml 이 뺀다
           고리: [null, `/#/qa-reports/${String(r.id)}`, null, null],
         })),
       ),

@@ -40,7 +40,7 @@ export const APPIUM_SESSION_ID_FILE = 'appium-session-id';
 // 구간 도중에 케이스 프로세스가 죽으면 러너가 연결을 닫기 전에 이대로 되돌린다 (러너 §5.2 「범용 앱 부품」 「되돌리기 둘째 길」)
 export const PHONE_STATE_FILE = 'appium-phone-state';
 
-// 멀티 디바이스 케이스의 둘째 폰 몫 — 첫째 것 옆에 이름만 달리 둬 러너가 둘 다 닫고 되돌린다.
+// 멀티 디바이스 케이스의 둘째 폰 부분 — 첫째 것 옆에 이름만 달리 둬 러너가 둘 다 닫고 되돌린다.
 // 팜 증적 번호(APPIUM_SESSION_ID_FILE)는 첫째 폰 것만 남긴다 — 영상 · logcat 은 첫째 폰만 받는다 (러너 §5.2 「멀티 디바이스 케이스」)
 export const APPIUM_SESSION_FILE2 = 'appium-session-2';
 export const PHONE_STATE_FILE2 = 'appium-phone-state-2';
@@ -68,7 +68,7 @@ export const 케이스오브젝트목록인가 = (name: string): boolean => name
 export const GAME_ATTACHMENT = 'platform-game';
 
 // 앱 파일 칸(대상 서버 줄 · 러너 요청의 app)이 받는 값 — 파일 경로나 http(s) 주소다. 받는 쪽은 Appium 이 도는 PC(팜 PC)이고,
-// file:// 같은 다른 꼴은 그 PC 의 아무 파일이나 깔게 된다. admin 설정과 러너가 같은 규칙을 봐야 해서 여기 둔다 (러너 §5.2 「대상 서버마다 다른 앱 파일」)
+// file:// 같은 다른 형태는 그 PC 의 아무 파일이나 깔게 된다. admin 설정과 러너가 같은 규칙을 봐야 해서 여기 둔다 (러너 §5.2 「대상 서버마다 다른 앱 파일」)
 export function 앱파일값인가(값: string): boolean {
   return !값.includes('://') || /^https?:\/\/[^/]/i.test(값);
 }
@@ -98,11 +98,11 @@ export const PROCEDURE_CHANGED = 'PROCEDURE_CHANGED';
 // 케이스가 verify.unread 로 값을 못 읽었다고 알리고 끝난 결과의 error.message — 판정이 아니라 확인을 못 한 것이라 NA 다. 커버로 세지 않는다 (공통/2 §4 "케이스 판정" · 2026-12-03 사용자)
 export const UNREAD = 'UNREAD';
 
-// 게임 시나리오 번호 — kit 은 이 번호로 전체 한도를 끄고 admin 은 제한 시간 0 을 싣는다. 두 쪽이 같은 꼴을 봐야 한다 (공통/3-공유계약 「게임 시나리오 도구」)
+// 게임 시나리오 번호 — kit 은 이 번호로 전체 한도를 끄고 admin 은 제한 시간 0 을 싣는다. 두 쪽이 같은 형태를 봐야 한다 (공통/3-공유계약 「게임 시나리오 도구」)
 // 종류는 접두사 다음 마디에서 읽는다 — 영역 형식(`CGP-GS-PLANT-001`)은 끝 세 자리 앞 마디가 영역이다 (공통/1 §2 「tcId 형식」)
 export const 게임시나리오인가 = (tcId: string): boolean => /^[^-]+-GS-(?:[A-Z][A-Z0-9]{1,7}-)?\d{3}$/.test(tcId);
 export const UI케이스인가 = (tcId: string): boolean => /^[^-]+-UI-(?:[A-Z][A-Z0-9]{1,7}-)?\d{3}$/.test(tcId);
 
-// test.cleanup 절차 제목 — kit 이 짓고 리포팅 · 카탈로그 단계 제목이 같은 꼴로 알아본다
+// test.cleanup 절차 제목 — kit 이 짓고 리포팅 · 카탈로그 단계 제목이 같은 형태로 알아본다
 export const 정리제목 = (때: '시작' | '끝', title: string): string => `${때} 정리 — ${title}`;
 export const 정리절차인가 = (title: string): boolean => /^(시작|끝) 정리 — /.test(title);

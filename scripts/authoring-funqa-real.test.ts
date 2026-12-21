@@ -1,6 +1,6 @@
 // fun QA 실제 플레이 — 클리어 칸(맵 × 인원) 선택 · 시뮬 작전을 따라갈 입력으로 · 가짜 판에서 기록 남기기와 이어 붙이기 · 기록을 리포트 칸으로 · 주의 문장 (도메인/게임-플레이 "fun QA 작성" "실제 플레이")
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
@@ -87,6 +87,12 @@ describe('실제로 플레이할 칸과 따라갈 입력', () => {
     const 이P만 = new TextEncoder().encode(JSON.stringify({ world: 작전.world, maps: { [`${맵}@2P`]: 작전.maps[`${맵}@2P`] } })).length;
     expect(Object.keys(저장할작전(작전, 이P만, new Set([`${맵}@1P`]))!.maps)).toEqual([`${맵}@2P`]);
   });
+
+  it('맵 열 곳 × 1P~4P 에 칸마다 모델이 20KB 인 실제 측정 크기면 기본 상한으로 40칸을 다 저장한다 — 4P 칸이 빠져 다시 플레이할 수 없었다(#16839)', () => {
+    const 칸 = (n: number) => ({ character: '보보', loadout: '해바라기', waves: 3, follow: { 모델: { 길: 'x'.repeat(20_000) }, 작전들: Array.from({ length: n }, () => ({ 정책: 'y'.repeat(1_500) })) } });
+    const maps = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [1, 2, 3, 4].map((n) => [`stage:M${i}@${n}P`, 칸(n)] as const)).flat());
+    expect(Object.keys(저장할작전({ world: '/* 세계 */', maps })!.maps)).toHaveLength(40);
+  });
 });
 
 describe('조작 도우미 --funqa — 가짜 판에서 플레이 기록', () => {
@@ -113,6 +119,65 @@ describe('조작 도우미 --funqa — 가짜 판에서 플레이 기록', () =>
     expect(실제).toMatchObject({ result: 'clear', reached: 2, hp: [8, 6], why: null });
     expect(실제.sec).toBeGreaterThanOrEqual(0);
     expect(펀QA준비(자료, 맵)).toBe(`${맵} 은 이미 끝까지 플레이했다(이김) — 칸마다 한 번이다`);
+  });
+
+  it('PC 녹화 자리를 주면 칸 결과에 녹화 번호와 할당부터 칸 시작까지 초가 실린다 — 4P 플레이를 영상으로 볼 수 없었다(#16839)', async () => {
+    const 자료 = 판자료();
+    const 판 = 가짜판([사이(0), 중(1, { 지킬것: 9 }), { ...사이(1, { 지킬것: 8 }), 끝: '이김' }]);
+    const 준비 = 펀QA준비(자료, 맵, 판.덧, '실제', { 세션: 'hold-0f3a', 잡은때: -90_000 });
+    if (typeof 준비 === 'string') throw new Error(준비);
+    await 준비.함수(() => 판.손)(null);
+    준비.남기기();
+    const 조각 = 묶음읽기(자료, 맵)!.조각들[0]!;
+    const 실제 = 실제읽기(자료, 맵, 1);
+    expect(실제.video?.session).toBe('hold-0f3a');
+    expect(실제.video?.from).toBeCloseTo((조각.시작때! + 90_000) / 1000, 2);
+    expect(실제.video?.to).toBeCloseTo((조각.시작때! + 조각.걸린초! * 1000 + 90_000) / 1000, 2);
+    const r = 리포트만들기([결과], 설, [], 'TST', new Map([[`${맵}@1P`, 실제]]));
+    expect('리포트' in 리포트검사(r, 'TST')).toBe(true);
+    const 남의길 = 리포트만들기([결과], 설, [], 'TST', new Map([[`${맵}@1P`, { ...실제, video: { session: '../sessions', from: 1, to: 2 } }]]));
+    expect(r.sim?.cells.find((c) => c.stage === `${맵}@1P`)?.actual?.video?.session).toBe('hold-0f3a');
+    expect(남의길.sim).toBeUndefined();
+    const 없이 = 판자료();
+    await 플레이(없이, [사이(0), 중(1, { 지킬것: 9 }), { ...사이(1, { 지킬것: 8 }), 끝: '이김' }]);
+    expect(실제읽기(없이, 맵, 1).video).toBeUndefined();
+  });
+
+  it('칸을 두 번 나눠 부르면 영상 끝은 마지막 조각이 끝난 때다(부르기 사이에 게임이 일시정지된 채 녹화가 흐른다). 사이에 다시 할당돼 녹화 번호가 바뀌면 첫 녹화의 마지막 조각까지만 가리킨다', async () => {
+    const 앞조각 = { 행동기록: [], 다시계산: [], 시작때: -200_000, 걸린초: 60, 시작초: 0 };
+    for (const 세션 of ['hold-a', 'hold-b']) {
+      const 자료 = 판자료();
+      writeFileSync(기록파일(자료, 맵), JSON.stringify({ 조각들: [앞조각], hp: [9], 녹화: { 세션: 'hold-a', 잡은때: -300_000 } }));
+      const 판 = 가짜판([중(1, { 지킬것: 9 }), { ...사이(1, { 지킬것: 8 }), 끝: '이김' }]);
+      const 준비 = 펀QA준비(자료, 맵, 판.덧, '실제', { 세션, 잡은때: 세션 === 'hold-a' ? -300_000 : -1_000 });
+      if (typeof 준비 === 'string') throw new Error(준비);
+      await 준비.함수(() => 판.손)(null);
+      expect(준비.남기기()).toBe('이김');
+      const 뒤 = 묶음읽기(자료, 맵)!.조각들[1]!;
+      const 실제 = 실제읽기(자료, 맵, 1);
+      expect(실제).toMatchObject({ result: 'clear', video: { session: 'hold-a', from: 100 } });
+      if (세션 === 'hold-b') expect(실제.video?.to).toBe(160);
+      else {
+        expect(실제.video?.to).toBeCloseTo((뒤.시작때! + 뒤.걸린초! * 1000 + 300_000) / 1000, 2);
+        expect(실제.video!.to - 실제.video!.from).toBeGreaterThan(실제.sec + 100);
+      }
+    }
+  });
+
+  it('지도에 막힘이 있으면 시뮬과 같은 격자 길찾기로 벽을 돌아 걷는다 — 따라갈 파일에는 함수를 못 실어 읽을 때 붙인다(#1472)', async () => {
+    const 자료 = 자료만들기();
+    const m = 모델로(기본({ 캐릭터: { 자리: [5, 6], 걷기속도: 1 } }));
+    mkdirSync(dirname(따라갈파일(자료, 맵)), { recursive: true });
+    writeFileSync(따라갈파일(자료, 맵), JSON.stringify({ 모델: m, 정책: m.정책들[0]!, 버금: [] }));
+    writeFileSync(join(자료, 'game-map.txt'), '');
+    writeFileSync(join(자료, 'game-learned.json'), JSON.stringify({ elements: [{ kind: 'STAGE', key: 맵, name: 맵, learned: { text: 'ㄱ', belief: 'SEEN', data: { 맵: { 걷기: { 값: [[0, -2], [20, 8]] }, 막힘: { 값: [{ 사각형: [[-30, 3], [8, 4]] }] } } } } }] }));
+    const 판 = 가짜판([사이(0, { 자리: [5, 6] }), 중(1, { 지킬것: 9 }), { ...사이(1, { 지킬것: 8 }), 끝: '이김' }]);
+    const 준비 = 펀QA준비(자료, 맵, 판.덧);
+    if (typeof 준비 === 'string') throw new Error(준비);
+    await 준비.함수(() => 판.손)(null);
+    const 걸은곳 = 판.부름.filter((x) => x.startsWith('걷기 ')).map((x) => x.slice(3).split(',').map(Number));
+    expect(걸은곳[0]![0]).toBeGreaterThanOrEqual(8);
+    expect(판.부름.slice(-2)).toEqual(['걷기 5,1', '놓기 탑 5,1']);
   });
 
   it('2P 칸은 판 함수가 준 손동작 배열로 캐릭터마다 따라가기를 같이 실행하고, 첫 캐릭터 기록으로 읽으며 나머지는 동료 조각으로 남긴다', async () => {
@@ -152,10 +217,11 @@ describe('조작 도우미 --funqa — 가짜 판에서 플레이 기록', () =>
     expect(준비.남기기()).not.toBe('이김');
   });
 
-  it('지면 진 웨이브를 0 으로 끝내고 넘긴 웨이브 수와 이유를 단다', async () => {
+  it('지면 진 웨이브를 0 으로 끝내고 넘긴 웨이브 수와 이유를 단다. 설치물 없는 게임은 이유의 HP 를 팀 HP 로 부른다', async () => {
     const 자료 = 판자료();
     await 플레이(자료, [사이(0), 중(1, { 지킬것: 9 }), 사이(1, { 지킬것: 9 }), 중(2, { 지킬것: 3 }), { ...중(2, { 지킬것: 0 }), 끝: '짐' }]);
     expect(실제읽기(자료, 맵, 6)).toMatchObject({ result: 'fail', reached: 1, hp: [9, 0], why: '2웨이브에서 실패했습니다(마지막으로 읽은 거점 HP 0)' });
+    expect(실제읽기(자료, 맵, 6, undefined, '팀 HP').why).toBe('2웨이브에서 실패했습니다(마지막으로 읽은 팀 HP 0)');
   });
 
   it('게임에 못 들어간 부르기는 남기지 않고, 기록이 없거나 따라갈 파일이 없으면 이유를 돌려준다', async () => {
@@ -167,6 +233,184 @@ describe('조작 도우미 --funqa — 가짜 판에서 플레이 기록', () =>
     expect(existsSync(기록파일(자료, 맵))).toBe(false);
     expect(실제읽기(자료, 맵, 6)).toMatchObject({ result: 'none', why: '플레이 기록이 없습니다(게임에 들어가기 전에 세션이 끝났습니다)' });
     expect(펀QA준비(자료, 'stage:없음')).toContain('따라갈 파일이 없다');
+  });
+});
+
+describe('2P 이상 칸 — 다른 캐릭터가 중단된 이유를 이유에 덧붙인다 (LEFT-F1-98)', () => {
+  const 키 = `${맵}@2P`;
+  const 자료2P = (n = 2, 칸키 = 키): string => {
+    const 자료 = 자료만들기();
+    const m = 모델로(기본({ 자리후보: [[5, 1], [3, 1], [7, 1]].slice(0, n) }));
+    const 작전 = { 종류: '가', 걷기속도: 1, 정책: m.정책들[0]! };
+    mkdirSync(dirname(따라갈파일(자료, 칸키)), { recursive: true });
+    writeFileSync(따라갈파일(자료, 칸키), JSON.stringify(Array.from({ length: n }, (_, k) => 캐릭터따라갈(m, Array.from({ length: n }, () => 작전), k))));
+    return 자료;
+  };
+  const 기록 = (자료: string, 첫: object, 동료: object[], 덧: object = {}): void => {
+    writeFileSync(기록파일(자료, 키), JSON.stringify({ 조각들: [{ 행동기록: [{}], 다시계산: [], 걸린초: 10, ...첫 }], hp: [9], 동료조각들: 동료.map((x) => [{ 행동기록: [{}], 다시계산: [], 걸린초: 10, ...x }]), ...덧 }));
+  };
+  const 나감 = (왜: string, 끝?: '짐'): object => ({ 나감: { 초: 9, 왜, 직전: {}, ...(끝 === undefined ? {} : { 끝 }) }, ...(끝 === undefined ? {} : { 끝 }) });
+  const 같이 = '다른 캐릭터가 오류로 중단돼 같이 중단한다';
+  const 행동들 = (...시작초들: number[]): object => ({ 시작때: 1000, 행동기록: 시작초들.map((시작초) => ({ 시작초 })) });
+  const 짐 = { 끝: '짐' };
+  const 실패글 = '1웨이브에서 실패했습니다(마지막으로 읽은 거점 HP 9)';
+
+  it('다른 캐릭터가 멈춤으로 끝나고 첫 캐릭터가 졌으면 이유 뒤에 그 캐릭터 번호와 멈춤 글이 붙는다', () => {
+    const 자료 = 자료2P();
+    기록(자료, 짐, [{ 멈춤: '놓인 자리 어긋남' }]);
+    expect(실제읽기(자료, 키, 6)).toMatchObject({ result: 'fail', why: `${실패글} · 2번 캐릭터 중단: 놓인 자리 어긋남` });
+  });
+
+  it('첫 캐릭터가 플레이를 이어 하지 못한 칸(none)에도 붙고, 혼자 판을 나간 캐릭터는 나감.왜 를 쓰며, 캐릭터 차례대로 잇는다', () => {
+    const 자료 = 자료2P();
+    기록(자료, { ...행동들(5, 40), 멈춤: '첫 캐릭터 멈춤' }, [{ 시작때: 1000, 나감: { 초: 9, 왜: '상태() 가 던짐: 2번 캐릭터를 못 찾음', 직전: {} } }, { 멈춤: '놓인 자리 어긋남' }]);
+    expect(실제읽기(자료, 키, 6)).toMatchObject({ result: 'none', why: '1웨이브 도중 끊겼습니다: 첫 캐릭터 멈춤 · 2번 캐릭터 중단: 상태() 가 던짐: 2번 캐릭터를 못 찾음 · 3번 캐릭터 중단: 놓인 자리 어긋남' });
+  });
+
+  it('팀이 졌을 때 다른 캐릭터가 결과 화면 뒤에 판 밖을 읽어 나간 것은 중단으로 붙이지 않는다', () => {
+    const 자료 = 자료2P();
+    // 첫 캐릭터는 상태에서 짐을 읽고, 2번은 그 뒤 판 밖이 10초 이어져 나감으로 남는다(직전 거점 HP 가 남아 끝이 없다)
+    기록(자료, { ...행동들(5, 50), 끝: '짐' }, [{ 시작때: 1000, 나감: { 초: 55, 왜: '판안 false', 직전: {} } }]);
+    expect(실제읽기(자료, 키, 6).why).toBe(실패글);
+    // 첫 캐릭터가 마지막 행동을 시작한 것이 2번이 판 밖을 처음 읽은 뒤 10초 안이면 같은 일이다
+    기록(자료, { ...행동들(5, 39), 끝: '짐' }, [{ 시작때: 1000, 나감: { 초: 30, 왜: '판안 false', 직전: {} } }]);
+    expect(실제읽기(자료, 키, 6).why).toBe(실패글);
+  });
+
+  it('같이 판을 나갔으면 나간 이유 글이 서로 달라도 붙이지 않는다', () => {
+    const 자료 = 자료2P();
+    기록(자료, { ...행동들(5, 50), ...나감('판안 false') }, [{ 시작때: 1000, 나감: { 초: 52, 왜: '판안 false · 손동작이 던짐: 패드 입력이 안 됨', 직전: {} } }]);
+    expect(실제읽기(자료, 키, 6).why).toBe('1웨이브 도중 끊겼습니다: 판안 false');
+  });
+
+  it('다른 캐릭터가 혼자 판을 나간 뒤에도 첫 캐릭터가 10초 넘게 지나 행동을 시작했으면 붙인다. 시각은 캐릭터마다 자기 시계로 계산한다', () => {
+    const 자료 = 자료2P();
+    기록(자료, { ...행동들(5, 120), 끝: '짐' }, [{ 시작때: 1000, 나감: { 초: 30, 왜: '상태() 가 던짐: 2번 캐릭터를 못 찾음', 직전: {} } }]);
+    expect(실제읽기(자료, 키, 6).why).toBe(`${실패글} · 2번 캐릭터 중단: 상태() 가 던짐: 2번 캐릭터를 못 찾음`);
+    // 이어 한 조각은 초가 앞 조각에서 이어진다. 2번은 판에 들어간 지 30초(시각 42초)에 나갔고 첫 캐릭터는 시각 60초에 행동을 시작했다
+    기록(자료, { 시작때: 10_000, 행동기록: [{ 시작초: 50 }], 끝: '짐' }, [{ 시작때: 12_000, 시작초: 100, 나감: { 초: 130, 왜: '지킬것 · 재화 · 자리를 못 읽음', 직전: {} } }]);
+    expect(실제읽기(자료, 키, 6).why).toBe(`${실패글} · 2번 캐릭터 중단: 지킬것 · 재화 · 자리를 못 읽음`);
+  });
+
+  it('다른 캐릭터에 멈춤과 나감이 같이 있으면 멈춤 글을 붙인다', () => {
+    const 자료 = 자료2P();
+    기록(자료, { ...행동들(5, 50), 끝: '짐' }, [{ 시작때: 1000, 멈춤: '놓인 자리 어긋남', 나감: { 초: 55, 왜: '판안 false', 직전: {} } }]);
+    expect(실제읽기(자료, 키, 6).why).toBe(`${실패글} · 2번 캐릭터 중단: 놓인 자리 어긋남`);
+  });
+
+  it('클리어한 칸은 다른 캐릭터가 중단돼도 이유가 null 이다', () => {
+    const 자료 = 자료2P();
+    기록(자료, { 끝: '이김' }, [{ 멈춤: '놓인 자리 어긋남' }]);
+    expect(실제읽기(자료, 키, 6)).toMatchObject({ result: 'clear', why: null });
+  });
+
+  it('다른 캐릭터 중단이 없는 2P 칸의 이유는 그대로다. 같이 중단한 줄만 있으면 붙이지 않는다', () => {
+    const 자료 = 자료2P();
+    기록(자료, 짐, [{ 끝: '짐' }]);
+    expect(실제읽기(자료, 키, 6).why).toBe(실패글);
+    기록(자료, 짐, [{ 멈춤: '다른 캐릭터가 오류로 중단돼 같이 중단한다' }]);
+    expect(실제읽기(자료, 키, 6).why).toBe(실패글);
+    기록(자료, 짐, []);
+    expect(실제읽기(자료, 키, 6).why).toBe(실패글);
+    기록(자료, 나감(`상태() 가 던짐: ${같이}`), [{}, 나감(`상태() 가 던짐: ${같이} · 손동작이 던짐: ${같이}`)], { 동료중단: { 번호: 2, 왜: '패드 끊김' } });
+    expect(실제읽기(자료, 키, 6).why).toBe(`1웨이브 도중 끊겼습니다: 상태() 가 던짐: ${같이} · 2번 캐릭터 중단: 패드 끊김`);
+  });
+
+  it('캐릭터들이 같은 판을 같이 나갔거나 다른 캐릭터도 짐으로 끝났으면 중단으로 붙이지 않는다', () => {
+    const 자료 = 자료2P();
+    기록(자료, 나감('판안 false'), [나감('판안 false'), 나감('판안 false')]);
+    expect(실제읽기(자료, 키, 6).why).toBe('1웨이브 도중 끊겼습니다: 판안 false');
+    기록(자료, 나감('판안 false', '짐'), [나감('판안 false', '짐'), 나감('지킬것 · 재화 · 자리를 못 읽음', '짐')]);
+    expect(실제읽기(자료, 키, 6).why).toBe(실패글);
+    기록(자료, 나감('판안 false'), [나감('판안 false'), { 멈춤: '놓인 자리 어긋남' }]);
+    expect(실제읽기(자료, 키, 6).why).toBe('1웨이브 도중 끊겼습니다: 판안 false · 3번 캐릭터 중단: 놓인 자리 어긋남');
+  });
+
+  it('오류를 낸 캐릭터와 혼자 멈춘 캐릭터가 같이 있으면 캐릭터 번호 순서로 잇는다. 오류 글이 비었으면 붙이지 않는다', () => {
+    const 자료 = 자료2P();
+    기록(자료, 짐, [{}, { 멈춤: '놓인 자리 어긋남' }], { 동료중단: { 번호: 2, 왜: '패드 끊김' } });
+    expect(실제읽기(자료, 키, 6).why).toBe(`${실패글} · 2번 캐릭터 중단: 패드 끊김 · 3번 캐릭터 중단: 놓인 자리 어긋남`);
+    기록(자료, 짐, [{}], { 동료중단: { 번호: 2, 왜: '' } });
+    expect(실제읽기(자료, 키, 6).why).toBe(실패글);
+  });
+
+  it('이유가 길어도 이유 상한(300자) 안이고, 그 결과를 실은 리포트는 검사를 통과한다. 글이 아닌 값은 무시한다', () => {
+    const 자료 = 자료2P();
+    기록(자료, 짐, [{ 멈춤: '길다'.repeat(300) }]);
+    const 실제 = 실제읽기(자료, 키, 6);
+    expect(실제.why!.length).toBeLessThanOrEqual(300);
+    expect(실제.why!.startsWith(`${실패글} · 2번 캐릭터 중단: 길다`)).toBe(true);
+    const r = 리포트만들기([결과], 설, [], 'TST', new Map<string, 시뮬실제>([[키, 실제]]));
+    expect('리포트' in 리포트검사(r, 'TST')).toBe(true);
+    기록(자료, 짐, [{ 멈춤: 7, 나감: { 초: 1, 왜: { 글: 1 }, 직전: {} } }, { 멈춤: '' }]);
+    expect(실제읽기(자료, 키, 6).why).toBe(실패글);
+  });
+
+  it('다른 캐릭터가 오류를 던진 부르기는 오류를 낸 캐릭터 번호와 원래 오류가 이유에 남고, 같이 중단한다는 줄은 붙지 않는다', async () => {
+    const 자료 = 자료2P();
+    const 상태들 = (): Parameters<typeof 가짜판>[0] => [사이(0), 중(1, { 지킬것: 9 }), 사이(1, { 지킬것: 8 }), { ...사이(2, { 지킬것: 7 }), 끝: '이김' }];
+    const 판들 = [가짜판(상태들()), 가짜판(상태들(), { 걷기: async () => { throw new Error('패드 끊김'); } })];
+    const 준비 = 펀QA준비(자료, 키, 판들[0]!.덧);
+    if (typeof 준비 === 'string') throw new Error(준비);
+    await expect(준비.함수(() => 판들.map((p) => p.손))(null)).rejects.toThrow('패드 끊김');
+    준비.남기기();
+    const 실제 = 실제읽기(자료, 키, 6);
+    expect(실제.result).toBe('none');
+    expect(실제.why).toContain(' · 2번 캐릭터 중단: 패드 끊김');
+    expect(실제.why!.split('같이 중단한다').length - 1).toBe(1);
+    expect(실제.why!.length).toBeLessThanOrEqual(300);
+  });
+
+  it('3P 칸에서 2번 캐릭터가 오류를 던지면 2번의 원래 오류만 붙고, 같이 중단된 3번 캐릭터는 붙지 않는다', async () => {
+    const 키3 = `${맵}@3P`;
+    const 자료 = 자료2P(3, 키3);
+    const 상태들 = (): Parameters<typeof 가짜판>[0] => [사이(0), 중(1, { 지킬것: 9 }), 사이(1, { 지킬것: 8 }), { ...사이(2, { 지킬것: 7 }), 끝: '이김' }];
+    const 판들 = [가짜판(상태들()), 가짜판(상태들(), { 걷기: async () => { throw new Error('패드 끊김'); } }), 가짜판(상태들())];
+    const 준비 = 펀QA준비(자료, 키3, 판들[0]!.덧);
+    if (typeof 준비 === 'string') throw new Error(준비);
+    await expect(준비.함수(() => 판들.map((p) => p.손))(null)).rejects.toThrow('패드 끊김');
+    준비.남기기();
+    expect(묶음읽기(자료, 키3)?.동료중단).toEqual({ 번호: 2, 왜: '패드 끊김' });
+    const 실제 = 실제읽기(자료, 키3, 6);
+    expect(실제.why).toContain(' · 2번 캐릭터 중단: 패드 끊김');
+    expect(실제.why).not.toContain('3번 캐릭터');
+  });
+
+  it('첫 캐릭터가 오류를 던진 부르기는 지금처럼 이어 하기이고, 다른 캐릭터 오류로 남기지 않는다', async () => {
+    const 자료 = 자료2P();
+    const 상태들 = (): Parameters<typeof 가짜판>[0] => [사이(0), 중(1, { 지킬것: 9 }), 사이(1, { 지킬것: 8 }), { ...사이(2, { 지킬것: 7 }), 끝: '이김' }];
+    const 판들 = [가짜판(상태들(), { 놓기: async () => { throw new Error('패드 끊김'); } }), 가짜판(상태들())];
+    const 준비 = 펀QA준비(자료, 키, 판들[0]!.덧);
+    if (typeof 준비 === 'string') throw new Error(준비);
+    await expect(준비.함수(() => 판들.map((p) => p.손))(null)).rejects.toThrow('패드 끊김');
+    expect(준비.남기기()).toBeUndefined();
+    expect(묶음읽기(자료, 키)).not.toBeNull();
+    expect(묶음읽기(자료, 키)?.동료중단).toBeUndefined();
+    expect(typeof 펀QA준비(자료, 키)).toBe('object');
+  });
+
+  it('앞 부르기에서 다른 캐릭터가 오류를 냈어도 이어 한 부르기가 오류 없이 끝나면 그 오류는 이유에 붙지 않는다', async () => {
+    const 자료 = 자료2P();
+    writeFileSync(기록파일(자료, 키), JSON.stringify({ 조각들: [{ 행동기록: [{}], 다시계산: [], 걸린초: 1 }], hp: [9], 동료조각들: [[{ 행동기록: [{}], 다시계산: [] }]], 동료중단: { 번호: 2, 왜: '패드 끊김' } }));
+    expect(실제읽기(자료, 키, 6).why).toContain(' · 2번 캐릭터 중단: 패드 끊김');
+    const 상태들 = (): Parameters<typeof 가짜판>[0] => [중(1, { 지킬것: 9 }), { ...중(1, { 지킬것: 0 }), 끝: '짐' }];
+    const 판들 = [가짜판(상태들()), 가짜판(상태들())];
+    const 준비 = 펀QA준비(자료, 키, 판들[0]!.덧);
+    if (typeof 준비 === 'string') throw new Error(준비);
+    await 준비.함수(() => 판들.map((p) => p.손))(null);
+    expect(준비.남기기()).toBe('짐');
+    expect(묶음읽기(자료, 키)?.동료중단).toBeUndefined();
+    expect(실제읽기(자료, 키, 6)).toMatchObject({ result: 'fail', why: '1웨이브에서 실패했습니다(마지막으로 읽은 거점 HP 0)' });
+  });
+
+  it('동료중단 필드가 없는 옛 기록 파일은 그대로 읽히고, 형태가 틀리면 기록 없음이다', () => {
+    const 자료 = 자료2P();
+    기록(자료, 짐, []);
+    expect(묶음읽기(자료, 키)).not.toBeNull();
+    for (const 동료중단 of [{ 번호: 'x', 왜: 1 }, { 번호: 1, 왜: '가' }, { 번호: 2.5, 왜: '가' }, { 번호: -1, 왜: '가' }]) {
+      기록(자료, 짐, [], { 동료중단 });
+      expect(묶음읽기(자료, 키)).toBeNull();
+    }
   });
 });
 
@@ -201,15 +445,29 @@ describe('끝 판정 · 기록 믿기 (끝 검사 지적)', () => {
   it('실제 플레이 세션은 사람이 멈췄으면 세션이 정상 끝났어도 멈춤으로 돌려주고, 그 밖의 끝은 정상 끝으로 둔다', async () => {
     const 결과 = (코드: number | null) => ({ 돌린것: { 코드, 시간초과: 코드 === null, 멈춤으로죽음: false } });
     let 멈춤 = true;
-    const 세션 = 실제세션만들기({ 윈도우: true, PC: { 탐색: {} }, 도우미가져오기: () => undefined, 띄우기: async () => 결과(0), 멈췄나: () => 멈춤 });
+    const 세션 = 실제세션만들기({ 윈도우: true, PC: { 탐색: {} }, 도우미가져오기: () => undefined, 늘리기: () => () => undefined, 띄우기: async () => 결과(0), 멈췄나: () => 멈춤 });
     if (typeof 세션 === 'string') throw new Error(세션);
     expect(await 세션('글', 1000)).toEqual({ 띄움: { 돌린것: { 코드: 0, 시간초과: false, 멈춤으로죽음: true } }, 멈춤: true });
     멈춤 = false;
-    const 마감 = 실제세션만들기({ 윈도우: true, PC: { 탐색: {} }, 도우미가져오기: () => undefined, 띄우기: async () => 결과(null), 멈췄나: () => 멈춤 });
+    const 마감 = 실제세션만들기({ 윈도우: true, PC: { 탐색: {} }, 도우미가져오기: () => undefined, 늘리기: () => () => undefined, 띄우기: async () => 결과(null), 멈췄나: () => 멈춤 });
     if (typeof 마감 === 'string') throw new Error(마감);
     expect(await 마감('글', 1000)).toEqual({ 띄움: { 돌린것: { 코드: 0, 시간초과: false, 멈춤으로죽음: false } }, 멈춤: false });
-    expect(실제세션만들기({ 윈도우: false, PC: undefined, 도우미가져오기: () => undefined, 띄우기: async () => 결과(0), 멈췄나: () => false })).toBe('Windows PC 게임만 실제로 플레이합니다');
-    expect(실제세션만들기({ 윈도우: true, PC: { 못읽음: '팜 꺼짐' }, 도우미가져오기: () => undefined, 띄우기: async () => 결과(0), 멈췄나: () => false })).toBe('PC 를 쓸 수 없어 플레이하지 못했습니다(팜 꺼짐)');
+    expect(실제세션만들기({ 윈도우: false, PC: undefined, 도우미가져오기: () => undefined, 늘리기: () => () => undefined, 띄우기: async () => 결과(0), 멈췄나: () => false })).toBe('Windows PC 게임만 실제로 플레이합니다');
+    expect(실제세션만들기({ 윈도우: true, PC: { 못읽음: '팜 꺼짐' }, 도우미가져오기: () => undefined, 늘리기: () => () => undefined, 띄우기: async () => 결과(0), 멈췄나: () => false })).toBe('PC 를 쓸 수 없어 플레이하지 못했습니다(팜 꺼짐)');
+  });
+
+  it('PC 세션이 실행되는 동안만 PC 할당 연장을 켜고, 세션이 오류로 끝나도 끈다', async () => {
+    const 기록: string[] = [];
+    const 늘리기 = () => (기록.push('켬'), () => void 기록.push('끔'));
+    const 세션 = 실제세션만들기({ 윈도우: true, PC: { 탐색: {} }, 도우미가져오기: () => undefined, 늘리기, 띄우기: async () => (기록.push('세션'), { 돌린것: { 코드: 0, 시간초과: false, 멈춤으로죽음: false } }), 멈췄나: () => false });
+    if (typeof 세션 === 'string') throw new Error(세션);
+    await 세션('글', 1000);
+    expect(기록).toEqual(['켬', '세션', '끔']);
+    기록.length = 0;
+    const 오류 = 실제세션만들기({ 윈도우: true, PC: { 탐색: {} }, 도우미가져오기: () => undefined, 늘리기, 띄우기: async () => { throw new Error('세션 오류'); }, 멈췄나: () => false });
+    if (typeof 오류 === 'string') throw new Error(오류);
+    await expect(오류('글', 1000)).rejects.toThrow('세션 오류');
+    expect(기록).toEqual(['켬', '끔']);
   });
 });
 

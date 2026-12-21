@@ -26,7 +26,7 @@ function 출처값(뿌리: unknown, 경로: string): unknown {
 }
 
 /** "<머리>#<칸 경로>" 에서 숫자 하나를 읽는다 — 머리가 근거 형태(값파일:<종류> · 빌드 데이터:<타입>)이고 그 값이 유한한 숫자여야 한다 */
-function 출처숫자(출처: string, 판단: 근거판단): { 수: number; 근거: string } | { 틀림: string } {
+export function 출처숫자(출처: string, 판단: 근거판단): { 수: number; 근거: string } | { 틀림: string } {
   const i = 출처.indexOf('#');
   if (i < 0) return { 틀림: `출처 ${출처} 에 # 가 없다 — "값파일:<종류>#<칸 경로>" 나 "빌드 데이터:<타입 이름>#<필드 경로>" 로 적는다` };
   const 근거 = 출처.slice(0, i).trim();

@@ -67,7 +67,7 @@ describe('Scout 채팅창 (도메인/챗봇 §8.18)', () => {
     띄우기();
     expect(부른것).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Scout 열기' }));
-    // 대화를 읽는 동안 보내기가 잠긴다 — 그 까닭이 보인다
+    // 대화를 읽는 동안 보내기가 잠긴다 — 그 이유가 보인다
     screen.getByText('대화를 불러오는 중입니다');
     await screen.findByText('데모마켓 시험 프로젝트에 대해 물어보세요');
     expect(screen.queryByText('대화를 불러오는 중입니다')).toBeNull();
@@ -167,7 +167,7 @@ describe('Scout 채팅창 (도메인/챗봇 §8.18)', () => {
     expect(screen.queryByText(/대기 중/)).toBeNull();
     귀.보내기('wait', { ahead: 0, agentDown: false });
     expect(screen.queryByText('작성 서버가 꺼져 있어요. 켜지면 바로 답해요')).toBeNull();
-    // 다시 붙은 연결은 걷는 wait 를 못 받는다 — 답 조각이 오면 걷는다
+    // 다시 붙은 연결은 빼는 wait 를 못 받는다 — 답 조각이 오면 뺀다
     귀.보내기('wait', { ahead: 0, agentDown: true });
     귀.보내기('chunk', { kind: 'TEXT', body: '최근 실행은 3건이에요' }, 1);
     expect(screen.queryByText('작성 서버가 꺼져 있어요. 켜지면 바로 답해요')).toBeNull();

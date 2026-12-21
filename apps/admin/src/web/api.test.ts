@@ -265,7 +265,7 @@ describe('실행 멈추기', () => {
     답 = { status: 200, body: { items: [], total: 0, page: 1, pageSize: 20 } };
     await api.caseHistory('ZZD-001');
 
-    // 상세 검사는 이 통로를 가짜로 갈아 끼우므로 주소가 틀려도 초록이다. 주소는 여기서만 본다
+    // 상세 검사는 이 통로를 가짜로 갈아 끼우므로 주소가 틀려도 Pass 다. 주소는 여기서만 본다
     expect(부름[0]?.url).toBe('/api/cases/ZZD-001/history');
   });
 });

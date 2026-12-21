@@ -1,6 +1,6 @@
 // 원장 명령 — 사람 세션과 자식이 부른다. 판단은 authoring-ledger · authoring-ledger-check 의 순수 함수에 있다
 //   npm run ledger -- <글자본…>                                   원장 JSON 을 찍는다
-//   npm run check:ledger -- <ledger.json> <표.md> [--tests <폴더>] [--agent]   빠짐 · 형식 오류 · 칸 번호 어긋남(--agent 면 설계 칸 빠짐 · 설계 형식 오류 · 커버리지도, --tests 까지 주면 기법 어긋남도)이 있으면 종료 코드 1. 설계 거절은 줄로만 알린다
+//   npm run check:ledger -- <ledger.json> <표.md> [--tests <폴더>] [--agent]   빠짐 · 형식 오류 · 칸 번호 어긋남 · 다시 쓸 케이스 남음(이어 작성)(--agent 면 설계 칸 빠짐 · 설계 형식 오류 · 커버리지도, --tests 까지 주면 기법 어긋남도)이 있으면 종료 코드 1. 설계 거절은 줄로만 알린다
 //   npm run ledger:number -- <ledger.json> <표.md>                 칸마다 tcId 를, 프로시저 절의 빈 칸에 프로시저 번호를 매겨 표를 고쳐 쓴다. 칸 재료가 없으면 종료 코드 2
 //   npm run ledger:design -- <ledger.json>                         설계 목록(요구마다 경계 · 예외 칸)과 요약을 찍는다
 //   npm run ledger:design -- 얼리기 <원장 사본> <AI 설계 JSON> <접두사>   AI 설계를 검사 · 정리해 docs/cases/<접두사>.design.json 에 얼린다. 오류가 있으면 종료 코드 1
@@ -16,12 +16,15 @@ import { 기준재료이름, 원본원장사본이름, 원장사본이름, 표�
 import { 옮긴것읽기 } from './authoring-prd.js';
 import { 제목밖묶음 } from './authoring-prd-feature.js';
 import { 항목문장경고 } from './authoring-learn-prd-row.js';
-import { API원장읽기 } from './authoring-api.js';
+import { API원장읽기, 공개API401줄들 } from './authoring-api.js';
+import { 옮긴직후대조 } from './authoring-prd-check.js';
+import { 빈칸목록읽기, 빈칸안내줄들 } from './authoring-prd-blanks.js';
 import { type 원장, 원장만들기 } from './authoring-ledger.js';
 import { 설계글 } from './authoring-design.js';
 import { 설계관문 } from './authoring-design-gate.js';
 import { 얼리기, 얼린파일경로, 얼린파일읽기 } from './authoring-design-ai-io.js';
 import { type 영역줄, 재료에영역싣기 } from './authoring-areas.js';
+import { type 넘긴케이스, 다시쓸남음 } from './authoring-continue.js';
 import { 얼린설계읽기 } from './authoring-design-ai.js';
 import { tcId들, 셈글, 요구줄들, 원장대조, 표번호채우기 } from './authoring-ledger-check.js';
 import { tcId별글 } from './authoring-ledger-verdict.js';
@@ -30,7 +33,7 @@ import { 프로시저번호채우기 } from './authoring-proc-table.js';
 
 const [명령, ...인자] = process.argv.slice(2);
 
-/** 영역 번호 애플리케이션이면 이번 트리의 얼린 설계에서 요구 영역을 싣는다 — 번호 명령과 대조가 같은 재료로 칸 번호를 견주게 */
+/** 영역 번호 애플리케이션이면 이번 트리의 얼린 설계에서 요구 영역을 싣는다 — 번호 명령과 대조가 같은 재료로 칸 번호를 비교하게 */
 function 영역싣기(재료: 칸재료 | null | undefined): 칸재료 | null {
   if (재료 == null || 재료.영역번호 !== true) return 재료 ?? null;
   try {
@@ -63,7 +66,7 @@ if (명령 === '뽑기') {
   }
   // 사람이뺌 — 에이전트가 기준(main) 표에서 뽑아 사본에 실은 것. --agent 여도 이 번호의 「사람이 뺌」 줄은 인정한다 (2026-09-30 게이트 1)
   // 다음요청 · 칸재료 — 같은 자리에서 에이전트가 실었다 (2026-10-04 게이트 1 · 작성 §3.6 「칸과 번호」)
-  const 읽은 = JSON.parse(readFileSync(원장파일, 'utf8')) as { 원장?: 원장; 사람이뺌?: string[]; 다음요청?: string[]; 제거함?: string[]; 칸재료?: 칸재료 | null; 기준설계?: unknown };
+  const 읽은 = JSON.parse(readFileSync(원장파일, 'utf8')) as { 원장?: 원장; 사람이뺌?: string[]; 다음요청?: string[]; 제거함?: string[]; 칸재료?: 칸재료 | null; 기준설계?: unknown; 다시쓸?: 넘긴케이스[] };
   if (읽은.원장 === undefined) {
     console.log('원장 없음 — 대조를 건너뛴다');
     process.exit(0);
@@ -92,6 +95,9 @@ if (명령 === '뽑기') {
   for (const m of 결과.칸어긋남) console.log(`칸 번호 어긋남: ${m}`);
   for (const m of 결과.경고) console.log(`경고: ${m}`);
   if (결과.빠짐.length > 0) console.log(`빠짐: ${결과.빠짐.join(' · ')}`);
+  // 이어 작성이 맡은 넘긴 케이스 가운데 아직 다시 쓰지 않은 것. 업로드도 같은 함수로 거절한다 (references/continue.md · D6)
+  const 넘긴남음 = 다시쓸남음(표글, 읽은.다시쓸 ?? [], new Set(읽은.칸재료?.쓰인 ?? []), 있는케이스);
+  if (넘긴남음.length > 0) console.log(`다시 쓸 케이스 남음: ${넘긴남음.map((k) => `${k.tcId}(${k.번호들.join(', ')})`).join(' · ')} (표의 "제거함(tcId)" 줄을 새 번호의 케이스 줄로 다시 쓴다. 줄을 지웠으면 괄호 안 번호로 새 케이스 줄을 더한다. 새 줄 하나는 넘긴 케이스 하나로만 센다)`);
   // 설계 칸 · 커버리지 · 기법은 작성 에이전트만 본다 — 사람 세션은 R18 로 판단한다 (작성 §3.6 「설계 기법」). 기법은 케이스 파일을 읽어야 본다 — --tests 와 함께 부른다
   let 설계막힘 = false;
   // 기준 표를 못 읽어 칸 재료가 없으면 설계 대조를 건너뛴다 — 건너뛴 것을 말해 둔다(올리기 판정의 PR 머리와 같은 말)
@@ -102,7 +108,7 @@ if (명령 === '뽑기') {
     for (const m of 관문.줄) console.log(m);
     설계막힘 = 관문.막힘;
   }
-  process.exit(결과.빠짐.length === 0 && 결과.형식오류.length === 0 && 결과.칸어긋남.length === 0 && !설계막힘 ? 0 : 1);
+  process.exit(결과.빠짐.length === 0 && 결과.형식오류.length === 0 && 결과.칸어긋남.length === 0 && !설계막힘 && 넘긴남음.length === 0 ? 0 : 1);
 } else if (명령 === '번호') {
   const [원장파일, 표파일] = 인자;
   if (원장파일 === undefined || 표파일 === undefined) {
@@ -197,22 +203,39 @@ if (명령 === '뽑기') {
   // 항목 문장이 표 둘이나 대상 셋 이상을 묶었나 — 막지 않고 알린다(종료 코드에 안 넣는다). 지침은 tpx-cases references/requirement-granularity.md
   const 묶음 = 옮긴 !== null && !('사유' in 옮긴) ? 항목문장경고(옮긴.items) : [];
   if (묶음.length > 0) console.log([`⚠️ 항목 문장 묶음 의심 ${String(묶음.length)}건(막지 않는다) — 대상(행) 하나 = 요구사항 하나인지 본다`, ...묶음.slice(0, 10).map((s) => `  ${s}`), ...(묶음.length > 10 ? [`  …외 ${String(묶음.length - 10)}건`] : [])].join('\n'));
+  // 기획서가 토큰 없이 부른다고 적은 API 의 401 줄 — 막지 않고 알린다. 만들 수 없는 응답이라 케이스를 쓰면 Fail 한다 (도메인/API §3.8 "작성" · tpx-cases api.md)
+  const 공개 = '없음' in r.원장 ? [] : 공개API401줄들(r.원장.항목);
+  if (공개.length > 0) console.log([`⚠️ 기획서가 토큰 없이 부를 수 있다고 적은 API 의 401 줄 ${String(공개.length)}건(막지 않는다) — 케이스를 쓰지 말고 "제외" 표에 만들 수 없는 응답으로 적고 사유에 괄호 안 기획서 번호를 적는다`, ...공개.slice(0, 10).map((s) => `  ${s}`), ...(공개.length > 10 ? [`  …외 ${String(공개.length - 10)}건`] : [])].join('\n'));
   // 기능 묶음은 원본 기획서 제목에서만 고른다 — 원장 사본은 만들어 두고 고칠 때까지 1 로 막는다 (작성 §3.6 「항목 — 칸 다섯」 기능 묶음 · PRD-F16-02)
-  // 원본 원장 사본은 자식 폴더라 깨졌을 수 있다 — 그때는 안 견준다. 올리기는 메모리의 원장으로 다시 본다(authoring-prd-io)
+  // 원본 원장 사본은 자식 폴더라 깨졌을 수 있다 — 그때는 안 비교한다. 올리기는 메모리의 원장으로 다시 본다(authoring-prd-io)
   const 원본사본 = join(폴더, 원본원장사본이름);
-  let 제목: 원장['제목'];
+  let 원본: 원장 | undefined;
   try {
-    제목 = existsSync(원본사본) ? (JSON.parse(readFileSync(원본사본, 'utf8')) as { 원장?: 원장 }).원장?.제목 : undefined;
+    원본 = existsSync(원본사본) ? (JSON.parse(readFileSync(원본사본, 'utf8')) as { 원장?: 원장 }).원장 : undefined;
   } catch {
-    console.log(`원본 원장 사본(${원본원장사본이름})을 못 읽어 기능 묶음을 안 견줬다`);
+    console.log(`원본 원장 사본(${원본원장사본이름})을 못 읽어 기능 묶음 · 옮기기 대조를 안 했다`);
   }
-  const 밖 = 옮긴 !== null && !('사유' in 옮긴) ? 제목밖묶음(옮긴.items, 제목) : [];
+  const 읽은 = 옮긴 !== null && !('사유' in 옮긴) ? 옮긴 : null;
+  // 옮긴 직후 대조 — 업로드와 같은 판정을 결과 파일을 고칠 때마다 한다. 설계 잃음은 업로드가 거절하니 1 로 막는다 (도메인/작성-요구사항 "옮긴 직후 대조")
+  let 막힘 = false;
+  if (읽은 !== null) {
+    try {
+      const 대조 = 옮긴직후대조(원본, 읽은, 재료.게임 === true);
+      막힘 = 대조.막힘;
+      if (대조.줄.length > 0) console.log(대조.줄.join('\n'));
+    } catch (e) {
+      console.log(`원본 원장 사본 모양이 틀려 옮기기 대조를 안 했다: ${e instanceof Error ? e.message : String(e)}`);
+    }
+    const 빈칸 = 빈칸안내줄들(빈칸목록읽기(폴더), 읽은.items);
+    if (빈칸.length > 0) console.log(빈칸.join('\n'));
+  }
+  const 제목 = 원본?.제목;
+  const 밖 = 읽은 === null ? [] : 제목밖묶음(읽은.items, 제목);
   if (밖.length > 0) {
     const 고를것 = [...new Set(Object.values(제목 ?? {}).flat())].map((t) => `「${t}」`).join(' · ');
     console.log(`기능 묶음이 기획서 제목에 없다 — ${밖.join(' · ')}. 결과 파일의 feature 를 아래 제목 가운데 그 요구가 든 장 · 절 이름으로 고치고 다시 돌려라(맞는 제목이 목록에 없으면 그대로 두고 결과 요약에 적는다): ${고를것}`);
-    process.exit(1);
   }
-  process.exit(0);
+  process.exit(밖.length > 0 || 막힘 ? 1 : 0);
 } else {
   console.error('쓰는 법: tsx scripts/ledger.ts 뽑기|대조|번호|설계|표준 …');
   process.exit(2);

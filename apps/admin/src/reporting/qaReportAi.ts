@@ -17,7 +17,7 @@ async function db(): Promise<Pool> {
   return pool;
 }
 
-/** qa_report.ai 에 두는 꼴. 실패는 두지 않고 읽을 때 일 상태로 낸다(qaReportDoc.ts) — 오래 쥔 일 닫기가 리포트를 몰라도 「만들지 못했습니다」가 선다 */
+/** qa_report.ai 에 두는 형태. 실패는 두지 않고 읽을 때 일 상태로 낸다(qaReportDoc.ts) — 오래 쥔 일 닫기가 리포트를 몰라도 「만들지 못했습니다」가 선다 */
 export interface 리스크글저장 {
   first: string;
   current: string;
@@ -65,7 +65,7 @@ export function 줄이기(v: unknown, 표: { 잘림: boolean }): unknown {
 }
 
 /**
- * 가져간 일의 재료를 만들어 그 일의 input 에 굳힌다. 이 일을 가리키는 승인 전 버전이 없으면(다시 만들었거나 승인했다) 까닭을 낸다 —
+ * 가져간 일의 재료를 만들어 그 일의 input 에 굳힌다. 이 일을 가리키는 승인 전 버전이 없으면(다시 만들었거나 승인했다) 이유를 낸다 —
  * 부르는 쪽이 일을 실패로 닫는다
  */
 export async function 리스크재료(jobId: number, input: unknown): Promise<{ input: Record<string, unknown> } | { error: string }> {
@@ -121,8 +121,8 @@ async function 펀QA재료(pool: Pool, summary: 첫장, prefix: string): Promise
 }
 
 /**
- * 프로젝트 QA 리포트의 재료 — 이 리포트의 굳힌 숫자와 지난 프로젝트 리포트의 숫자 · 리스크 글. AI 는 둘을 견줘 새로 생기거나 바뀐 리스크를 쓴다 (§3.17 「프로젝트 QA 리포트」 AI 문단)
- * 사람이 이미 고쳤거나 다른 일을 가리키면 까닭을 낸다
+ * 프로젝트 QA 리포트의 재료 — 이 리포트의 굳힌 숫자와 지난 프로젝트 리포트의 숫자 · 리스크 글. AI 는 둘을 비교해 새로 생기거나 바뀐 리스크를 쓴다 (§3.17 「프로젝트 QA 리포트」 AI 문단)
+ * 사람이 이미 고쳤거나 다른 일을 가리키면 이유를 낸다
  */
 async function 프로젝트리스크재료(jobId: number, id: number): Promise<{ input: Record<string, unknown> } | { error: string }> {
   const pool = await db();
@@ -147,7 +147,7 @@ async function 프로젝트리스크재료(jobId: number, id: number): Promise<{
     btsLinked: r.body.btsLinked === true,
     period: { from: r.period_from, to: r.period_to },
     body: 줄이기(r.body, 표),
-    // 지난 리포트 — 견줄 숫자와 그때 쓴(사람이 고쳤으면 고친) 리스크 글
+    // 지난 리포트 — 비교할 숫자와 그때 쓴(사람이 고쳤으면 고친) 리스크 글
     previous: 앞 === undefined ? null : { id: Number(앞.id), period: { from: 앞.period_from, to: 앞.period_to }, body: 줄이기(앞.body, 표), risks: 앞.ai?.current ?? null },
     truncated: 표.잘림,
   };
@@ -155,7 +155,8 @@ async function 프로젝트리스크재료(jobId: number, id: number): Promise<{
   return { input: 재료 };
 }
 
-async function 한트랜잭션<T>(일: (c: PoolClient) => Promise<T>): Promise<T> {
+/** 프로젝트 리포트(qaProjectReport.ts)도 같이 쓴다 */
+export async function 한트랜잭션<T>(일: (c: PoolClient) => Promise<T>): Promise<T> {
   const c = await (await db()).connect();
   try {
     await c.query('BEGIN');

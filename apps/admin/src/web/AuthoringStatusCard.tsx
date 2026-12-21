@@ -1,10 +1,12 @@
 // 작성 요청 한 건의 Status 카드 — 단계 막대 · 진척 · 시간 막대 · 숫자 칸 · 방금 한 일. 상세 페이지와 시작 모달이 같이 쓴다 (DESIGN.md 「작성 상태」)
 
 import { 펀QA인가 } from '../authoring/funQa.js';
+import type { 목록요약 } from '../authoring/listSummary.js';
 
 import type { AuthoringCoverage, AuthoringRow, 앱종류 } from './api.js';
 import { AuthoringMonitor } from './AuthoringMonitor.js';
 import { 실패글 } from './authoringFailText.js';
+import { 소요시간글 } from './authoringSummary.js';
 import { 단계글라벨, 단계라벨, 단계이름들, 단계자리, 시간판, 진척이찼나 } from './authoringStatus.js';
 import { 모니터진척인가 } from './authoringSteps.js';
 import { 반영보임, 반영할일, 줄보임, 중단이유라벨, 칩글 as 칩글자, type 보임 } from './authoringView.js';
@@ -31,10 +33,10 @@ function 막대({ 이름, 비율, 흐림 = false }: { 이름: string; 비율: nu
 
 /**
  * PRD 요구사항 집계. 셋(만듦 · 제외 · 빠짐)이 합쳐 전부라는 것이 보이게 제외 · 빠짐은 0 이어도 남긴다.
- * 갈래 수는 둘째 줄로 뗀다 — 한 줄에 이으면 「기능 247 · UI 152」가 만든 수(368)를 넘어 틀린 셈으로 읽혔다 (점검 N16).
+ * 종류 수는 둘째 줄로 뗀다 — 한 줄에 이으면 「기능 247 · UI 152」가 만든 수(368)를 넘어 틀린 셈으로 읽혔다 (점검 N16).
  * 판정이 아니라 잉크로만 적는다 (DESIGN.md 원칙 1)
  */
-function 커버리지글(c: AuthoringCoverage, 상태: AuthoringRow['status'], 한종류: boolean, t: ReturnType<typeof use말>): { 셈: string; 갈래: string | null } {
+function 커버리지글(c: AuthoringCoverage, 상태: AuthoringRow['status'], 한종류: boolean, 통과요구: number | null, t: ReturnType<typeof use말>): { 셈: string; 갈래: string | null } {
   if ('none' in c) return { 셈: t('집계 없음 — {까닭}', { 까닭: c.none }), 갈래: null };
   const 제외 = Object.values(c.excluded).reduce((합, 수) => 합 + 수, 0);
   const 원장밖 = c.unread?.length ?? 0;
@@ -44,12 +46,14 @@ function 커버리지글(c: AuthoringCoverage, 상태: AuthoringRow['status'], �
     c.total > 0
       ? t('요구사항 {총}건 중 케이스로 만듦 {덮음}건 ({퍼센트}%)', { 총: c.total, 덮음: c.cased, 퍼센트: Math.round((c.cased / c.total) * 100) })
       : t('요구사항 {총}건 중 케이스로 만듦 {덮음}건', { 총: c.total, 덮음: c.cased }),
+    // 케이스로 만든 것과 Pass 로 확인한 것은 다를 수 있다. 이어 작성은 이 사슬의 케이스만 집계해 이번 작성으로 한정한다 (DESIGN.md "작성 상태" · AHI-F2-08)
+    통과요구 === null || c.total === 0 ? null : t('이번 작성에서 Pass 로 확인 {수}건 ({퍼센트}%)', { 수: 통과요구, 퍼센트: Math.round((통과요구 / c.total) * 100) }),
     보류,
     c.later.length > 0 ? t('제외 {수} (다음 작성 {다음})', { 수: 제외, 다음: c.later.length }) : t('제외 {수}', { 수: 제외 }),
     t('누락 {수}', { 수: c.missing.length }),
     원장밖 > 0 ? t('PRD 밖 자료 {수}', { 수: 원장밖 }) : null,
   ];
-  // 갈래 수는 이 칸 전 실행에 없다 — 0 으로 채우면 「그 갈래로 덮은 요구 0개」로 읽힌다
+  // 종류 수는 이 칸 전 실행에 없다 — 0 으로 채우면 「그 갈래로 덮은 요구 0개」로 읽힌다
   const 갈래 =
     c.casedFn === undefined || c.casedUi === undefined
       ? null
@@ -81,6 +85,7 @@ export function AuthoringStatusCard({
   세로단계 = false,
   한종류 = false,
   앱종류,
+  결과 = null,
 }: {
   요청: AuthoringRow;
   지금: number;
@@ -89,17 +94,21 @@ export function AuthoringStatusCard({
   최신?: Pick<AuthoringRow, 'kind' | 'status'>;
   뿌리종류?: AuthoringRow['kind'];
   운영자?: boolean;
-  /** 「프로시저 작성」을 켠 애플리케이션 — UI 테스트가 따로 없어 갈래 수를 케이스로 적는다 */
+  /** 「프로시저 작성」을 켠 애플리케이션 — UI 테스트가 따로 없어 종류 수를 케이스로 적는다 */
   한종류?: boolean;
   /** 시작 모달은 좁은 창 · 휴대폰 아래 판이라 단계를 세로로 쌓고 도는 칸에 맥박을 단다 (11차 시안 「새 작성 · 접수」) */
   세로단계?: boolean;
   /** 모니터링의 남은 단계를 이 종류의 순서로 */
   앱종류?: 앱종류;
+  /** 상세가 넘기는 뿌리 summary 결과. Pass 로 확인한 요구사항 수와 이어서 한 작업 시간 합을 단다. 시작 모달에는 없다 */
+  결과?: 목록요약['result'];
 }) {
   const t = use말();
   const 언어 = use언어();
   const 셈 = 커버리지 === undefined ? (요청.coverage ?? null) : 커버리지;
-  const 셈글 = 셈 === null ? null : 커버리지글(셈, 요청.status, 한종류, t);
+  const 셈글 = 셈 === null ? null : 커버리지글(셈, 요청.status, 한종류, 결과?.reqsPassed ?? null, t);
+  // 이어하기 · 다시 작성으로 이어진 실행이 둘 이상이면 마지막 실행 시간만으로는 작업 시간이 안 보인다 (DESIGN.md "작성 상태")
+  const 작업 = 결과 !== null && 결과.runs >= 2 && 결과.tookSec !== null ? t('작업 {시간} (실행 {수}번)', { 시간: 소요시간글(결과.tookSec, 언어), 수: 결과.runs }) : null;
   const 빠진 = 셈 === null || 'none' in 셈 ? [] : 셈.missing;
   const 보 = 줄보임(요청, 지금);
   // 실행 줄에는 params 가 없다 — fun QA 인지는 뿌리 요청으로 본다(재실행 · 이어하기는 funQa 를 물려받는다)
@@ -179,6 +188,7 @@ export function AuthoringStatusCard({
                 <>
                   <b>{시각(시간.끝, 언어)}</b> ·{' '}
                   {t('{시간} 걸림 (시작 {시작})', { 시간: 시간글자(시간.걸린ms ?? 0, 언어), 시작: 시각(시간.시작, 언어) })}
+                  {작업 === null ? null : <> · {작업}</>}
                 </>
               ) : 시간.한도 !== null ? (
                 <>
@@ -207,7 +217,7 @@ export function AuthoringStatusCard({
         </div>
       ) : null}
 
-      {/* 중단도 까닭 글이 있으면 보인다 — 올리기 거절은 무엇을 고칠지가 거기 있다. 회색 중단이라도 까닭은 늘 보인다 (작성 §7) */}
+      {/* 중단도 이유 글이 있으면 보인다 — 올리기 거절은 무엇을 고칠지가 거기 있다. 회색 중단이라도 이유는 늘 보인다 (작성 §7) */}
       {/* 에이전트 글은 개발자 반말이라 사람 말로 옮기고 원문은 접어 둔다 (점검 12.7) */}
       {(요청.status === 'FAILED' || 요청.status === 'STOPPED') && 실패 !== null ? (
         <div className={요청.status === 'STOPPED' ? 'status-reason stopped' : 'status-reason'}>

@@ -10,7 +10,7 @@ export type 판정함수 = (tcId: string, platforms: Platform[]) => ItemStatus;
 
 const 낱말: Record<string, ItemStatus> = { pass: 'PASS', fail: 'FAIL', na: 'NA' };
 
-// 빈 값은 거르지 않는다. 모르는 값은 null — 거르지 않고 전부 내면 거른 줄 알고 틀린 목록을 믿는다(?technique= 와 같은 까닭)
+// 빈 값은 거르지 않는다. 모르는 값은 null — 거르지 않고 전부 내면 거른 줄 알고 틀린 목록을 믿는다(?technique= 와 같은 이유)
 export function 마지막읽기(값: string | undefined): ItemStatus | undefined | null {
   if (값 === undefined || 값 === '') return undefined;
   return 낱말[값] ?? null;

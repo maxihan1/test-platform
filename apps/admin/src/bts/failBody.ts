@@ -4,6 +4,8 @@
 import type { BrowserPlatform, DeviceInfo, ItemStatus } from '@platform/kit';
 
 import type { 실패유형 } from '../reporting/failureType.js';
+import type { 지난판정 } from '../reporting/priorJudgment.js';
+import type { 폰오류줄 } from './failLog.js';
 
 /** BTS IssueTextConstraints.DESCRIPTION_MAX · COMMENT_BODY_MAX. BTS 는 글자로 세지만 여기는 바이트로 센다 — 한글이 3바이트라 늘 안에 든다 */
 export const 본문상한 = 32767;
@@ -14,13 +16,24 @@ export const 첨부상한 = 5;
 
 export type 꼬리표 = '결함 가능성 높음' | '테스트 문제 같음' | '흔들림 같음';
 
+/** 꼬리표를 정하는 근거. 판정은 실패 카드의 judgment(그 실행에서 사람이 판정한 것)가 먼저고 없으면 priorJudgment 다. 같은빌드Pass 는 flakyPassRun 이다 */
+export interface 꼬리표근거 {
+  판정: 지난판정['kind'] | null;
+  /** 작성 때 기획서와 다름으로 알린 줄과 이번 Fail 값이 같다 (reporting/priorJudgment.ts 작성다름들) */
+  작성다름: boolean;
+  같은빌드Pass: boolean;
+}
+
 /**
- * AI 를 부르지 않고 규칙으로 고른다(BTS-F3-03 시작 질문 2026-10-31). 앞 실행들에서 통과와 실패가 섞였으면 흔들림이 먼저다 —
- * 같은 테스트가 오락가락하면 확인 문장이 틀렸어도 버그라고 하기 이르다. 앞실행 에 이번 실행을 넣지 않는다
+ * AI 를 부르지 않고 규칙으로 고른다(BTS-F3-03 시작 질문 2026-10-31). 흔들림이 먼저다. 같은 테스트가 오락가락하면 확인 문장이 틀렸어도 결함이라고 하기 이르다.
+ * 값 Fail 은 근거(지난 판정 결함 · 작성 때 기획서와 다름)가 있을 때만 결함 가능성 높음이다. 이전 버전은 값 Fail 을 모두 결함 가능성 높음으로 붙여
+ * Mastodon 240건 중 제품 수정은 12건뿐이었다(이슈 D18 · 결정 33). 환경 문제 · 중복 판정은 꼬리표를 정하지 않는다. 앞실행 에 이번 실행을 넣지 않는다
  */
-export function 꼬리표고르기(유형: 실패유형 | null, 앞실행: ItemStatus[]): 꼬리표 {
-  if (앞실행.includes('PASS') && 앞실행.includes('FAIL')) return '흔들림 같음';
-  return 유형 === 'mismatch' ? '결함 가능성 높음' : '테스트 문제 같음';
+export function 꼬리표고르기(유형: 실패유형 | null, 앞실행: ItemStatus[], 근거: 꼬리표근거): 꼬리표 {
+  if (근거.같은빌드Pass || 근거.판정 === 'FLAKY' || (앞실행.includes('PASS') && 앞실행.includes('FAIL'))) return '흔들림 같음';
+  if (근거.판정 === 'SCREEN' || 근거.판정 === 'TEST') return '테스트 문제 같음';
+  if (근거.판정 === 'BUG') return '결함 가능성 높음';
+  return 유형 === 'mismatch' && 근거.작성다름 ? '결함 가능성 높음' : '테스트 문제 같음';
 }
 
 export interface 실패재료 {
@@ -48,8 +61,10 @@ export interface 실패재료 {
   화면: { 깨짐: BrowserPlatform[]; 통과: BrowserPlatform[] } | null;
   /** 둘째로 깨진 화면이 다른 단계나 다른 확인에서 깨졌을 때만 그 화면 것 — 같으면 null 이고 첫 화면 것만 싣는다 */
   둘째: 화면재료 | null;
-  /** 프로시저 안 케이스만 — 옛 꼴 케이스 · 웹 · API 는 null (도메인/BTS 「테스트 프로시저 — 이슈 등록과 이슈 처리」) */
+  /** 프로시저 안 케이스만 — 옛 형태 케이스 · 웹 · API 는 null (도메인/BTS 「테스트 프로시저 — 이슈 등록과 이슈 처리」) */
   프로시저: 프로시저재료 | null;
+  /** 이슈 본문 끝의 "### 닫을 때" 절(closeGuide.ts). 짝지은 해결 상태가 없으면 빈 배열이고, 또 Fail 댓글에는 싣지 않는다 */
+  닫기절: string[];
 }
 
 export interface 프로시저재료 {
@@ -69,69 +84,15 @@ export interface 프로시저재료 {
 /** 한 화면에서 깨진 모습 — 첫 화면 것은 실패재료 에 바로 있다 */
 export type 화면재료 = Pick<실패재료, 'steps' | '확인' | '원인' | '네트워크' | '콘솔'>;
 
-/** 실패한 단계와 실패한 확인 문장이 같으면 같은 버그로 보고 한 번만 싣는다 — 실제 값은 화면 크기마다 달라 견주지 않는다 */
+/** 실패한 단계와 실패한 확인 문장이 같으면 같은 버그로 보고 한 번만 싣는다 — 실제 값은 화면 크기마다 달라 비교하지 않는다 */
 export function 같은곳에서깨짐(가: 화면재료, 나: 화면재료): boolean {
   const 곳 = (h: 화면재료): string =>
     JSON.stringify([h.steps.flatMap((s, i) => (s.status === 'FAIL' ? [i, s.title] : [])), h.확인?.statement ?? null]);
   return 곳(가) === 곳(나);
 }
 
-/** 이슈에 싣는 logcat 줄 수 · 줄마다 글자 수 */
-export const 폰로그상한 = 10;
+/** 이슈에 싣는 logcat 줄마다 글자 수 */
 const 폰줄글자상한 = 500;
-
-export interface 폰오류줄 {
-  /** 자르지 않은 줄 — 가린 뒤에 본문이 자른다. 자른 뒤 가리면 잘린 자리에 걸친 비밀값 앞부분이 그대로 나간다 */
-  줄: string[];
-  /** 상한에 걸려 못 실은 오류 줄 수 */
-  더: number;
-}
-
-// threadtime 꼴 `11-04 10:00:03.000  4321  4321 E 태그: 글` — 수준 E · F 만
-const 오류줄꼴 = /^\d\d-\d\d \d\d:\d\d:\d\d\.\d+\s+(\d+)\s+\d+\s+([EF])\s/;
-// Appium 연결이 띄운 앱 — `for top-activity` · `for next-top-activity` 이고 Android 9 까지는 `for activity` 다. 프로세스 이름은 `패키지` 나 `패키지:하위` 다
-const 프로세스시작 = /Start proc (\d+):([^/\s]+)\/\S+ for (\S+)/;
-const 활동관리 = /\sActivity(?:Task)?Manager\s*:/;
-
-/**
- * 팜 logcat 은 폰 전체 기록이라 남의 앱 오류가 훨씬 많다(adbd · keystore …). 앱이 뜬 줄(화면을 띄우려고 시작한 프로세스)에서
- * 앱 PID 를 찾아 그 PID 의 E · F 줄과 시스템이 앱을 두고 남긴 오류 줄(ANR · 네이티브 크래시)만 고른다.
- * 죽은 자리가 가장 쓸모 있어 FATAL 이 있으면 거기서부터, 없으면 실패 순간에 가까운 끝에서부터 싣는다
- */
-export function logcat오류줄(글: string): 폰오류줄 {
-  const 줄들 = 글.split('\n');
-  const 시작들 = 줄들.flatMap((l) => {
-    const m = 프로세스시작.exec(l);
-    return m === null ? [] : [{ pid: m[1]!, 패키지: m[2]!.split(':')[0]!, 앱: m[3]!.endsWith('activity') }];
-  });
-  const 앱 = new Set(시작들.filter((s) => s.앱).map((s) => s.패키지));
-  const 앱pid = new Set(시작들.filter((s) => 앱.has(s.패키지)).map((s) => s.pid));
-  // 패키지 이름 뒤가 끊겨야 한다 — com.demo.market 이 com.demo.market.ops 줄을 잡지 않게
-  const 앱이름 = new RegExp(`(?:${[...앱].map((p) => p.replaceAll('.', '\\.')).join('|')})(?![\\w.])`);
-  const 고른 = 줄들.filter((l) => {
-    const m = 오류줄꼴.exec(l);
-    if (m === null) return false;
-    // 앱이 뜬 줄이 없으면(연결 전에 이미 떠 있었다) 누구 것이든 죽은 줄만 — 남은 E 줄은 거의 다 남의 것이다
-    if (앱.size === 0) return m[2] === 'F' || l.includes('FATAL');
-    if (앱pid.has(m[1]!)) return true;
-    // 남이 남긴 앱 줄은 ANR(ActivityManager)과 네이티브 크래시 머리(F)만 — 화면 합성(SurfaceFlinger · WindowManager)도 패키지를 달지만 오류가 아니다
-    return (m[2] === 'F' || 활동관리.test(l)) && 앱이름.test(l);
-  });
-  const 첫 = 고른.findIndex((l) => l.includes('FATAL'));
-  const 실을 = 첫 === -1 ? 고른.slice(-폰로그상한) : 고른.slice(첫, 첫 + 폰로그상한);
-  return { 줄: 실을.map((l) => l.trimEnd()), 더: 고른.length - 실을.length };
-}
-
-// kit 이 오류마다 남기는 첫 줄 `#12 2026-12-07T01:02:03Z Exception: 글` — 그 아래 스택 줄은 싣지 않는다 (kit gameEvidence.ts 게임오류를남긴다).
-// Warning · Log 는 뺀다 (도메인/BTS 「버그 바퀴」)
-// 시각이 빈 줄(`#3  Error: …` · 옛 SDK)도 잡는다
-const 게임오류머리 = /^#\d+ (?:\S+ )?\s*(?:Exception|Error):/;
-
-/** game-errors.txt 의 Exception · Error 첫 줄들. 처음 난 오류가 원인에 가까워 앞에서부터 싣는다 */
-export function 게임오류줄(글: string): 폰오류줄 {
-  const 고른 = 글.split('\n').filter((l) => 게임오류머리.test(l));
-  return { 줄: 고른.slice(0, 폰로그상한).map((l) => l.trimEnd()), 더: Math.max(고른.length - 폰로그상한, 0) };
-}
 
 const 바이트 = (글: string): number => Buffer.byteLength(글, 'utf8');
 
@@ -277,9 +238,15 @@ function 본문(재료: 실패재료, 남길: number, 접기 = false): string {
       : 재료.게임로그 !== undefined
         ? ['', ...게임로그줄(재료.게임로그)]
         : 화면.flatMap((h) => ['', 머리('네트워크 · 콘솔', h.이름), ...기록줄(h.재료)])),
-    ...(재료.결과주소 === null ? [] : ['', `Test Commander 실행 결과 — ${재료.결과주소}`]),
+    ...꼬리줄(재료),
   ].join('\n');
 }
+
+// 닫기 안내는 실행 결과 고리 바로 위에 붙어 다닌다. 끝을 자를 때도 둘을 같이 남긴다(도메인/BTS "본문 끝의 닫기 안내")
+const 꼬리줄 = (재료: Pick<실패재료, '닫기절' | '결과주소'>): string[] => [
+  ...재료.닫기절,
+  ...(재료.결과주소 === null ? [] : ['', `Test Commander 실행 결과 — ${재료.결과주소}`]),
+];
 
 /**
  * 상한을 넘으면 재현 단계를 뒤에서부터 덜어 내고 남은 수를 적는다 — 기대 · 실제 · 고리는 늘 남는다.
@@ -296,18 +263,19 @@ export function 이슈본문(재료: 실패재료): string {
     const 글 = 본문(재료, 남길, 접기);
     if (바이트(글) <= 본문상한) return 글;
   }
-  // 단계를 다 빼도 넘으면 끝을 자른다 — 요구 문장 · 기록이 유난히 긴 경우뿐이다. 실행 결과 고리는 잘린 글 뒤에 다시 붙여 남긴다
-  const 고리 = 재료.결과주소 === null ? '' : `\n\nTest Commander 실행 결과 — ${재료.결과주소}`;
-  const 글 = Buffer.from(본문({ ...재료, 결과주소: null }, 0, 접기), 'utf8').subarray(0, 본문상한 - 3 - 바이트(고리));
-  return `${글.toString('utf8').replace(/\uFFFD$/, '')}…${고리}`;
+  // 단계를 다 빼도 넘으면 끝을 자른다 — 요구 문장 · 기록이 유난히 긴 경우뿐이다. 닫기 안내와 실행 결과 고리는 잘린 글 뒤에 다시 붙여 남긴다
+  const 꼬리 = 꼬리줄(재료).map((l) => `\n${l}`).join('');
+  const 글 = Buffer.from(본문({ ...재료, 닫기절: [], 결과주소: null }, 0, 접기), 'utf8').subarray(0, 본문상한 - 3 - 바이트(꼬리));
+  return `${글.toString('utf8').replace(/\uFFFD$/, '')}…${꼬리}`;
 }
 
-/** 열린 이슈에 다는 「또 실패」 댓글 */
-export function 또실패댓글(재료: Pick<실패재료, 'env' | 'build' | '원인' | '결과주소' | '꼬리표' | '화면'>, runId: number): string {
+/** 열린 이슈에 다는 「또 실패」 댓글. 환경 문제로 닫힌 이슈에 이어 적으면(결정 32) 첫 줄 아래에 신규 이슈를 만들지 않은 이유를 적는다 */
+export function 또실패댓글(재료: Pick<실패재료, 'env' | 'build' | '원인' | '결과주소' | '꼬리표' | '화면'>, runId: number, 이어적기 = false): string {
   return [
     `Test Commander 실행 #${String(runId)} 에서 또 실패했습니다 — 대상 서버 ${재료.env}${재료.build === null ? '' : ` · 빌드 ${재료.build}`}${
       재료.화면 === null ? '' : ` · 화면 ${화면글(재료.화면)}`
     }`,
+    ...(이어적기 ? ['환경 문제로 닫힌 이슈라 신규 이슈를 만들지 않고 이 이슈에 이어 적었습니다'] : []),
     ...(재료.원인 === null ? [] : [`실패 원인: ${재료.원인}`]),
     `꼬리표: ${재료.꼬리표}`,
     ...(재료.결과주소 === null ? [] : [재료.결과주소]),

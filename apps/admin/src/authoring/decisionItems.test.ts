@@ -16,26 +16,30 @@ const 항목 = (reqId: string, text: string, 근거: [string, string][], status:
 });
 
 describe('확인갈래', () => {
-  it('근거가 모두 화면이면 화면 기준, 자료 둘이 서로 다르게 적었으면 불일치(근거 차례로 선택지), 그 밖은 기타다', () => {
-    expect(확인갈래(항목('MK-REQ-001', '쿠폰은 하나만', [['화면', '쿠폰 1장']]), true)).toEqual({ basis: 'SCREEN', options: [], observed: null });
+  it('근거가 모두 화면이면 화면 기준, 자료 둘이 서로 다르게 적었으면 불일치(근거 차례로 선택지), 그 밖은 기타다. 근거는 갈래와 상관없이 근거 차례로 싣는다', () => {
+    expect(확인갈래(항목('MK-REQ-001', '쿠폰은 하나만', [['화면', '쿠폰 1장']]), true)).toEqual({ basis: 'SCREEN', options: [{ asset: '화면', quote: '쿠폰 1장' }], observed: null });
     expect(확인갈래(항목('MK-REQ-002', '3만원 이상 무료', [['웹.docx', '3만원 이상 무료'], ['앱.docx', '5만원 이상 무료']]), true)).toEqual({
       basis: 'DOCS',
       options: [{ asset: '웹.docx', quote: '3만원 이상 무료' }, { asset: '앱.docx', quote: '5만원 이상 무료' }],
       observed: null,
     });
-    expect(확인갈래(항목('MK-REQ-003', '배송은 빠르게', [['웹.docx', '배송은 빠르게'], ['앱.docx', '배송은 빠르게']]), true)).toEqual({ basis: 'OTHER', options: [], observed: null });
-    expect(확인갈래(항목('MK-REQ-004', '배송은 빠르게', [['웹.docx', '배송은 빠르게']]), true)).toEqual({ basis: 'OTHER', options: [], observed: null });
+    expect(확인갈래(항목('MK-REQ-003', '배송은 빠르게', [['웹.docx', '배송은 빠르게'], ['앱.docx', '배송은 빠르게']]), true)).toEqual({
+      basis: 'OTHER',
+      options: [{ asset: '웹.docx', quote: '배송은 빠르게' }, { asset: '앱.docx', quote: '배송은 빠르게' }],
+      observed: null,
+    });
+    expect(확인갈래(항목('MK-REQ-004', '배송은 빠르게', [['웹.docx', '배송은 빠르게']]), true)).toEqual({ basis: 'OTHER', options: [{ asset: '웹.docx', quote: '배송은 빠르게' }], observed: null });
   });
 
   it('현재 동작이 붙으면 다른 갈래에 들어도 판정 요청 카드 하나다. 실행에서 본 것은 실행을 못 보는 사람에게 안 싣고 본래 갈래로 간다', () => {
     const 탐색 = { text: '혼자 던전에서 레벨 1 탱커가 임프에게 받은 피해 6', proposal: '혼자일 때 임프 피해는 6 이다', where: 'EXPLORE' as const, build: '23', count: 2 };
     const 실행 = { ...탐색, where: 412 };
-    expect(확인갈래({ ...항목('ARG-REQ-349', '인원 보정', [['화면', '피해']]), observed: 탐색 }, false)).toEqual({ basis: 'OBSERVED', options: [], observed: 탐색 });
-    expect(확인갈래({ ...항목('ARG-REQ-349', '인원 보정', [['기획.docx', '피해']]), observed: 실행 }, true)).toEqual({ basis: 'OBSERVED', options: [], observed: 실행 });
-    expect(확인갈래({ ...항목('ARG-REQ-349', '인원 보정', [['화면', '피해']]), observed: 실행 }, false)).toEqual({ basis: 'SCREEN', options: [], observed: null });
+    expect(확인갈래({ ...항목('ARG-REQ-349', '인원 보정', [['화면', '피해']]), observed: 탐색 }, false)).toEqual({ basis: 'OBSERVED', options: [{ asset: '화면', quote: '피해' }], observed: 탐색 });
+    expect(확인갈래({ ...항목('ARG-REQ-349', '인원 보정', [['기획.docx', '피해']]), observed: 실행 }, true)).toEqual({ basis: 'OBSERVED', options: [{ asset: '기획.docx', quote: '피해' }], observed: 실행 });
+    expect(확인갈래({ ...항목('ARG-REQ-349', '인원 보정', [['화면', '피해']]), observed: 실행 }, false)).toEqual({ basis: 'SCREEN', options: [{ asset: '화면', quote: '피해' }], observed: null });
     for (const where of ['APP_EXPLORE', 'APP_STRINGS', 'APP_TRIAL'] as const) {
       const 앱 = { ...탐색, where };
-      expect(확인갈래({ ...항목('MTA-REQ-041', '글 시각', [['기획.docx', '5 분 전']]), observed: 앱 }, false)).toEqual({ basis: 'OBSERVED', options: [], observed: 앱 });
+      expect(확인갈래({ ...항목('MTA-REQ-041', '글 시각', [['기획.docx', '5 분 전']]), observed: 앱 }, false)).toEqual({ basis: 'OBSERVED', options: [{ asset: '기획.docx', quote: '5 분 전' }], observed: 앱 });
     }
   });
 });
@@ -90,6 +94,22 @@ describe('결정판', () => {
     expect(r?.items[0]).not.toHaveProperty('observed');
   });
 
+  it('확정 넷(같음 · 수정 · 문구 선택 · 직접 입력)과 설명 안 되는 줄의 문장 수정은 확인 필요 이유를 뗀다', () => {
+    const 이유판 = 판.map((x) => ({ ...x, checkReason: '기획서가 쿠폰 수를 적지 않았어요' }));
+    const r = 결정판(이유판, [
+      { reqId: 'MK-REQ-001', pick: 'SAME' },
+      { reqId: 'MK-REQ-002', pick: 'OWN', text: '4만원 이상 무료' },
+    ]);
+    expect(r?.items[0]).not.toHaveProperty('checkReason');
+    expect(r?.items[1]).not.toHaveProperty('checkReason');
+    expect(결정판(이유판, [{ reqId: 'MK-REQ-002', pick: 'EDIT', text: '3만원 이상 무료' }])?.items[1]).not.toHaveProperty('checkReason');
+    expect(결정판(이유판, [{ reqId: 'MK-REQ-002', pick: 'PICK', text: '3만원 이상 무료', asset: '웹.docx' }])?.items[1]).not.toHaveProperty('checkReason');
+    const 설명 = 결정판(이유판, [{ reqId: 'MK-REQ-001', pick: 'NOTE', text: '쿠폰은 둘까지', tcId: 'MK-GS-001' }]);
+    expect(설명?.items[0]).toMatchObject({ text: '쿠폰은 둘까지', status: 'NEEDS_CHECK' });
+    expect(설명?.items[0]).not.toHaveProperty('checkReason');
+    expect(설명?.items[1]).toHaveProperty('checkReason');
+  });
+
   it('확인 필요가 아닌 번호 · 없는 번호를 고르면 null', () => {
     expect(결정판(판, [{ reqId: 'MK-REQ-003', pick: 'SAME' }])).toBeNull();
     expect(결정판(판, [{ reqId: 'MK-REQ-009', pick: 'SAME' }])).toBeNull();
@@ -97,11 +117,16 @@ describe('결정판', () => {
 });
 
 describe('결정수세기', () => {
-  const 줄 = (kind: 'CHECK' | 'FAIL' | 'APIS', picks: 결정항목['picks']) => ({ kind, picks }) as unknown as 결정항목;
+  const 줄 = (kind: 'CHECK' | 'FAIL' | 'APIS' | 'FIX', picks: 결정항목['picks']) => ({ kind, picks }) as unknown as 결정항목;
 
   it('고를 수 있는 항목만 세고, 고를 수 있는 실패가 있으면 20건 밖의 실패도 센다', () => {
-    expect(결정수세기([줄('CHECK', ['SAME', 'EDIT']), 줄('APIS', []), 줄('FAIL', ['SCREEN'])], 5)).toBe(7);
-    expect(결정수세기([줄('CHECK', []), 줄('FAIL', [])], 5)).toBe(0);
+    expect(결정수세기([줄('CHECK', ['SAME', 'EDIT']), 줄('APIS', []), 줄('FAIL', ['SCREEN'])], 5, true)).toBe(7);
+    expect(결정수세기([줄('CHECK', []), 줄('FAIL', [])], 5, true)).toBe(0);
+  });
+
+  it('상세에서 할 일 카드는 버튼이 없어도 작성 write 인 사람에게 한 건씩 센다', () => {
+    expect(결정수세기([줄('FIX', []), 줄('FIX', []), 줄('CHECK', ['SAME', 'EDIT'])], 0, true)).toBe(3);
+    expect(결정수세기([줄('FIX', []), 줄('CHECK', [])], 0, false)).toBe(0);
   });
 });
 

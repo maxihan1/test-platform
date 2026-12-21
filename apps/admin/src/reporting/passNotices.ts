@@ -1,4 +1,4 @@
-// 실행 하나의 「통과 · 알림」(글자는 다르지만 낱말이 맞아 통과로 본 확인 문장)을 모은다 (도메인/리포팅 §7 insights 통과알림들)
+// 실행 하나의 「통과 · 알림」(글자는 다르지만 단어가 맞아 통과로 본 확인 문장)을 모은다 (도메인/리포팅 §7 insights 통과알림들)
 
 import { 지금항목 } from '../execution/single.js';
 import { 가린다, 항목비밀 } from '../execution/trial.js';

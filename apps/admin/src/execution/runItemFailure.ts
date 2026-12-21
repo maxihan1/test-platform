@@ -68,7 +68,7 @@ const 수 = (v: unknown): number | null => (typeof v === 'number' && Number.isIn
 
 /**
  * 끝난 Fail 줄의 케이스마다 그 케이스가 든 가장 최근 완료 작성(삭제하지 않은)의 작성 중 실행 결과를 tcId 로 찾게 모아 준다 (도메인/실행 §7 items[].authoringTrial).
- * 이어하기 · 다시 작성은 앞 기록까지 세므로 가장 늦은 작성 하나가 그 케이스의 작성 전체다. 꼴이 어긋난 값은 싣지 않는다.
+ * 이어하기 · 다시 작성은 앞 기록까지 세므로 가장 늦은 작성 하나가 그 케이스의 작성 전체다. 형태가 어긋난 값은 싣지 않는다.
  * 그 실행의 애플리케이션 작성만 본다 — 접두사를 다시 쓴 애플리케이션의 같은 번호가 섞이지 않고, 작성 표 전체를 훑지 않는다
  */
 export async function 작성때들(pool: Pool, 줄들: RawItem[], runId: number): Promise<Map<string, 작성때>> {

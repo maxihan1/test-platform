@@ -15,10 +15,10 @@ import executionRoutes from './routes.js';
 import { 정기실행을만든다 } from './scheduled.js';
 import { createRun, RunInputError, type CreateRunInput } from './store.js';
 
-// 빌드 실행이 분배까지 걸지 않게 한다 — 러너 · 팜에 닿지 않는다 (builds-db.test.ts 와 같은 까닭)
+// 빌드 실행이 분배까지 걸지 않게 한다 — 러너 · 팜에 닿지 않는다 (builds-db.test.ts 와 같은 이유)
 vi.mock('./dispatcher.js', () => ({ dispatch: vi.fn(async () => undefined), markAborted: vi.fn() }));
 
-// 라우트 등록이 띄우는 재기동 복구가 이 파일이 만든 RUNNING 실행을 닫지 않게 한다 (routes.test.ts 와 같은 까닭)
+// 라우트 등록이 띄우는 재기동 복구가 이 파일이 만든 RUNNING 실행을 닫지 않게 한다 (routes.test.ts 와 같은 이유)
 vi.mock('./store.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./store.js')>()),
   recoverRunning: vi.fn(async () => 0),
@@ -308,7 +308,7 @@ describe.skipIf(연결 === undefined)('실행 만들기 — 테스트 프로시�
       await 끝낸다(runId, { 'XPC-FN-101': 'NA' });
       expect(await 판정(runId)).toBe(true);
 
-      // 옛 꼴 케이스 줄은 스모크 표시와 상관없이 전처럼 전부 본다
+      // 옛 형태 케이스 줄은 스모크 표시와 상관없이 전처럼 전부 본다
       const 옛 = await createRun(요청([앱항목('XPC-FN-201')]), 돈다);
       await 끝낸다(옛.runId, { 'XPC-FN-201': 'FAIL' });
       expect(await 판정(옛.runId)).toBe(true);
@@ -334,7 +334,7 @@ describe.skipIf(연결 === undefined)('실행 만들기 — 테스트 프로시�
     try {
       const 만든 = await 정기실행을만든다('XPC', 'qa', { info: (글) => 말.push(글), error: (글) => 말.push(`오류: ${글}`) }, { id: Number(빌드.id), buildNo: '7', stage: 'FULL', username: 'xpc', displayName: 'XPC' });
       await 만든.끝;
-      // 러너가 프로시저를 못 돌아 그 케이스 넷이 빠지고 옛 꼴 하나가 남는다. 나눴으면 UI 묶음(XPC-UI-103 하나)은 따로 서려다 비어서 안 섰다
+      // 러너가 프로시저를 못 돌아 그 케이스 넷이 빠지고 옛 형태 하나가 남는다. 나눴으면 UI 묶음(XPC-UI-103 하나)은 따로 서려다 비어서 안 섰다
       expect(만든).toMatchObject({ 실패: false });
       expect(만든.runIds).toHaveLength(1);
       expect(말.filter((글) => 글.includes('뺐다'))).toEqual([expect.stringContaining('프로시저 안 케이스 4건은 뺐다')]);

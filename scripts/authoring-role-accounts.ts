@@ -1,9 +1,73 @@
-// 작성에 쓸 디바이스를 자식에게 넘기고, AI 가 만든 계정을 끝내기 전에 대상 서버 줄의 "일반 회원 N" 으로 등록한다 (도메인/작성 §3.6 "★ 멀티 디바이스" · §7 role-accounts)
+// 작성에 쓸 디바이스를 자식에게 넘기고, AI 가 만든 계정을 읽어 돌려 보기 계정 글에 붙이고 끝내기 전에 대상 서버 줄의 "일반 회원 N" 으로 등록한다 (도메인/작성 §3.6 "★ 멀티 디바이스" · §7 role-accounts)
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { 기본역할, 출처 } from '@platform/kit/accounts';
 
 import type { 계정줄, 어드민키줄 } from './authoring-accounts.js';
 import { 인증헤더 } from './authoring-io.js';
 import { 고른폰들 } from './authoring-phone-farm.js';
-import { type 만든계정, 만든계정읽기 } from './authoring-phone-plan.js';
+import { 동시계정번호 } from './authoring-roles.js';
+
+/** AI 가 만든 계정 — 자료 폴더 `out/` 에 메인 AI 가 적고, 돌려 보기와 에이전트(역할 계정 등록)가 읽는다 */
+export const 만든계정파일 = (자료: string): string => join(자료, 'out', 'accounts-made.json');
+
+export interface 만든계정 {
+  loginId: string;
+  password: string;
+}
+
+/** 만든 계정 목록. 없거나 모양이 틀리면 빈 목록 — 줄 하나가 틀려도 나머지는 쓴다 */
+export function 만든계정읽기(자료: string | undefined): 만든계정[] {
+  if (자료 === undefined || 자료 === '') return [];
+  let 값: unknown;
+  try {
+    값 = JSON.parse(readFileSync(만든계정파일(자료), 'utf8'));
+  } catch {
+    return [];
+  }
+  const 줄들 = Array.isArray(값) ? 값 : [];
+  return 줄들.filter((a): a is 만든계정 => typeof a?.loginId === 'string' && a.loginId !== '' && typeof a.password === 'string' && a.password !== '');
+}
+
+/**
+ * 만든 계정을 그 앱 줄의 "일반 회원 N"(비어 있는 번호부터)으로 계정 글에 붙인다 — 나누는 쪽은 등록된 계정과 같은 길로 고른다.
+ * 서버 등록(role-accounts)과 번호가 다를 수 있다. 돌려 보기 안에서만 쓰는 이름이라 상관없다
+ */
+export function 만든계정붙이기(계정글: string | undefined, 주소: string, 만든: readonly 만든계정[]): string | undefined {
+  if (만든.length === 0) return 계정글;
+  let 줄들: { baseUrl?: unknown; role?: unknown; loginId?: unknown }[];
+  try {
+    const 값: unknown = JSON.parse(계정글 || '[]');
+    줄들 = Array.isArray(값) ? 값 : [];
+  } catch {
+    return 계정글;
+  }
+  const 같은줄 = 줄들.filter((a) => 출처(a.baseUrl) === 출처(주소));
+  const 쓴번호 = new Set(같은줄.map((a) => (typeof a.role === 'string' ? 동시계정번호(a.role) : null)));
+  const 쓴아이디 = new Set(같은줄.map((a) => a.loginId));
+  const 더할: unknown[] = [];
+  let n = 2;
+  for (const a of 만든) {
+    if (쓴아이디.has(a.loginId)) continue;
+    while (쓴번호.has(n)) n++;
+    쓴번호.add(n);
+    쓴아이디.add(a.loginId);
+    더할.push({ baseUrl: 주소, role: `${기본역할} ${n}`, loginId: a.loginId, loginPassword: a.password });
+  }
+  return JSON.stringify([...줄들, ...더할]);
+}
+
+/** 이 앱 줄에 원래 일반 회원 계정이 있나 — 없으면 로그인 없는 앱 · 게스트 로그인 게임으로 보고 묶음을 계정 수에 묶지 않는다 (작성 §3.6 "묶기 · 배정 규칙" 6) */
+export function 일반회원있나(계정글: string | undefined, 주소: string): boolean {
+  try {
+    const 값: unknown = JSON.parse(계정글 || '[]');
+    return Array.isArray(값) && 값.some((a: { baseUrl?: unknown; role?: unknown; loginId?: unknown }) => 출처(a?.baseUrl) === 출처(주소) && a.role === 기본역할 && typeof a.loginId === 'string' && a.loginId !== '');
+  } catch {
+    return false;
+  }
+}
 
 /** 요청 params.devices(서버가 모양을 본 디바이스 번호 목록)를 돌려 보기 명령이 읽는 쉼표 글로. 없으면 빈 글 */
 export function 작성디바이스글(params: unknown): string {

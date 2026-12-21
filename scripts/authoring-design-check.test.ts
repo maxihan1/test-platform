@@ -1,4 +1,4 @@
-// 설계 대조 검사 — 얼린 설계가 기준이다. 설계 없음 · 지문 · 최소 기준 · 거절 줄 · 커버리지 항목 대조와 PR 머리 줄 꼴
+// 설계 대조 검사 — 얼린 설계가 기준이다. 설계 없음 · 지문 · 최소 기준 · 거절 줄 · 커버리지 항목 대조와 PR 머리 줄 형태
 import { describe, expect, it } from 'vitest';
 
 import { 설계대조, 설계줄들, type 설계대조결과 } from './authoring-design-check.js';

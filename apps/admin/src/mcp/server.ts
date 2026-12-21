@@ -1,6 +1,6 @@
 // Test Commander MCP 창구 /mcp — Streamable HTTP, 세션 없이 요청마다 서버를 새로 세운다 (도메인/BTS §7 「MCP」 · BTS-F4-01)
 // /api 밖이라 문(auth/gate.ts)의 두 훅이 지나간다. 열쇠는 여기서 보고, 권한은 도구마다 문과 같은 판정(문판정)을 부른다
-// 파일 이름이 routes.ts 가 아닌 까닭 — 등급 표 검사(gate.test.ts)가 routes.ts 있는 폴더를 /api 라우트로 훑는다(grafana/proxy.ts 와 같다)
+// 파일 이름이 routes.ts 가 아닌 이유 — 등급 표 검사(gate.test.ts)가 routes.ts 있는 폴더를 /api 라우트로 훑는다(grafana/proxy.ts 와 같다)
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
@@ -267,7 +267,7 @@ export default async function mcpRoutes(app: FastifyInstance, 설정: MCP설정 
   app.get('/mcp', 안받음);
   app.delete('/mcp', 안받음);
 
-  // 401 머리가 가리키는 문서. 경로 붙은 자리가 정본이고(RFC 9728 §3.1) 뿌리 자리는 그것만 찾는 클라이언트 몫이다. SSO 를 끈 설치는 로그인할 Auth 가 없어 404
+  // 401 머리가 가리키는 문서. 경로 붙은 자리가 정본이고(RFC 9728 §3.1) 뿌리 자리는 그것만 찾는 클라이언트가 맡는다. SSO 를 끈 설치는 로그인할 Auth 가 없어 404
   const 자원정보 = async (_req: FastifyRequest, reply: FastifyReply) => {
     const sso = SSO설정읽기();
     if (sso === null) {

@@ -110,7 +110,7 @@ export async function 실행보기(사람: 사용자, runId: number, page = 0): 
         : { message: 자르기(i.error.message, 글상한.오류), ...(i.error.stack !== undefined && { stack: 자르기(i.error.stack, 글상한.stack) }) },
     params: Object.fromEntries(Object.entries(i.params).map(([k, v]) => [k, 값자르기(v)])),
     unconfirmed: i.unconfirmed,
-    // 프로시저 안 케이스만 싣는다 — 옛 꼴 케이스는 칸이 없다. Blocked 줄의 막은 케이스는 blockedBy 다
+    // 프로시저 안 케이스만 싣는다 — 옛 형태 케이스는 칸이 없다. Blocked 줄의 막은 케이스는 blockedBy 다
     ...(i.procId !== null && { procId: i.procId, procName: i.procName }),
     ...(i.blockedBy !== null && { blockedBy: i.blockedBy }),
     ...(i.rerun !== null && { rerunRunId: i.rerun.runId }),

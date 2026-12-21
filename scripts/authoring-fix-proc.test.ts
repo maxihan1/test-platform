@@ -11,7 +11,7 @@ import { 반영계획만들기, 반영절 } from './authoring-apply.js';
 import { 고침프로시저들 } from './authoring-apply-proc.js';
 import { 고치기전후, 자동병합재기 } from './authoring-fix-measure.js';
 import { 고칠케이스더하기 } from './authoring-run3-env.js';
-import { 다시돌림글, 다시돌림세기, 잴케이스들 } from './authoring-test-fix.js';
+import { 고친뒤안돌았나, 다시돌림글, 다시돌림세기, 잴케이스들 } from './authoring-test-fix.js';
 
 const 파일 = 'tests/xq/XQ-TP-001.spec.ts';
 const 대상 = 'XQ-FN-102';
@@ -150,6 +150,11 @@ describe('프로시저 파일 찾기', () => {
       expect(다시돌림세기(결과, ['XQ-FN-101', 대상], 폴더).횟수).toBe(1);
       expect(다시돌림세기(결과, ['XQ-FN-101'], 폴더).횟수).toBe(2);
       expect(다시돌림세기(결과, ['XQ-FN-999'], 폴더).기기).toEqual([]);
+      expect(고친뒤안돌았나(결과, 폴더, 파일)).toBe(false);
+      expect(고친뒤안돌았나(결과, 폴더, 'tests/xq/XQ-TP-002.spec.ts')).toBe(false);
+      writeFileSync(join(폴더, 파일), `${프로시저()}\n// 복원하지 않은 고장`);
+      expect(고친뒤안돌았나(결과, 폴더, 파일)).toBe(true);
+      writeFileSync(join(폴더, 파일), 프로시저());
     } finally {
       rmSync(결과, { recursive: true, force: true });
     }

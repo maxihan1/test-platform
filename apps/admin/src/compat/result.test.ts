@@ -1,4 +1,4 @@
-// 호환성 결과 칸 · 머리 숫자 · 미점검 까닭의 순수 셈
+// 호환성 결과 칸 · 머리 숫자 · 미점검 이유의 순수 셈
 
 import { describe, expect, it } from 'vitest';
 
@@ -67,7 +67,7 @@ describe('결과셈', () => {
     }));
     const 까닭 = Object.fromEntries(r.rows.map((x) => [x.key, x.cells[0]?.reason]));
     const 한도 = 'AI 점검 화면 수 한도(400장) 초과';
-    // '/a2' 는 앞 케이스도 지나지만 걸린 뒤 케이스가 하나라도 지나면 한도 까닭이다
+    // '/a2' 는 앞 케이스도 지나지만 걸린 뒤 케이스가 하나라도 지나면 한도 이유다
     expect(까닭).toEqual({ '/a': '찍힌 화면이 없습니다', '/a2': 한도, '/b': 한도, '/c': 한도, '/d': '찍힌 화면이 없습니다', '/e': 한도 });
     expect(r.devices.map((d) => d.capped)).toEqual([[{ tcId: 'A-2', max: 400 }], [{ tcId: 'A-5', max: 400 }]]);
   });

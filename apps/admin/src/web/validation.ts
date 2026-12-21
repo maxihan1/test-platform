@@ -7,8 +7,6 @@ import { validate, type Violation } from '../execution/validate.js';
 import type { JsonSchema } from './api.js';
 import type { Field } from './schema.js';
 
-export type { Violation };
-
 /** 칸 이름 → 사유 한 줄. 한 칸에 사유가 여럿이면 처음 것만 보여준다 */
 export function messagesByKey(violations: Violation[]): Record<string, string> {
   const messages: Record<string, string> = {};

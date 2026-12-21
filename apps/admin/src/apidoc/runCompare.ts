@@ -1,4 +1,4 @@
-// 케이스 실행 시작 때 그 대상 서버의 API 문서를 받아 마지막 버전과 견준다 (도메인/API §3.8 「실행 시작 때 견주기」)
+// 케이스 실행 시작 때 그 대상 서버의 API 문서를 받아 마지막 버전과 비교한다 (도메인/API §3.8 「실행 시작 때 견주기」)
 // 기준 서버면 다를 때 판을 올리고, 다른 서버면 다를 때 한 줄만 남긴다. 못 받아도 실행은 막지 않는다
 
 import { 문서받기, 문서읽기, 지문 } from './doc.js';
@@ -34,7 +34,7 @@ export async function 실행문서견주기(runId: number): Promise<void> {
   if (줄 === undefined || 줄.app_kind !== 'API' || 줄.api_doc_path === null) return;
   const serviceId = Number(줄.service_id);
 
-  // 원문(5MB 까지) 대신 저장된 지문과 견준다
+  // 원문(5MB 까지) 대신 저장된 지문과 비교한다
   const 마지막 = async () =>
     (
       await pool.query<{ version: number; fingerprint: string }>(
@@ -46,7 +46,7 @@ export async function 실행문서견주기(runId: number): Promise<void> {
   let note: 'DIFFERS' | 'FETCH_FAILED' | null = null;
   let version: number | null;
   const 받은것 = await 문서받기(줄.base_url.replace(/\/+$/, '') + 줄.api_doc_path);
-  // 받았는데 OpenAPI 3 JSON 이 아니면 견줄 수 없다 — 못 받은 것과 같다
+  // 받았는데 OpenAPI 3 JSON 이 아니면 비교할 수 없다 — 못 받은 것과 같다
   const 읽음 = 'reason' in 받은것 ? 받은것 : 문서읽기(받은것.글);
   if ('reason' in 읽음) {
     note = 'FETCH_FAILED';
@@ -57,7 +57,7 @@ export async function 실행문서견주기(runId: number): Promise<void> {
   } else {
     const 끝판 = await 마지막();
     version = 끝판?.version ?? null;
-    // 판이 하나도 없으면 「판 N 과 달라요」의 N 이 없다 — 견줄 것이 없다
+    // 판이 하나도 없으면 「판 N 과 달라요」의 N 이 없다 — 비교할 것이 없다
     if (끝판 !== undefined && 끝판.fingerprint !== 지문(읽음.문서)) note = 'DIFFERS';
   }
   await pool.query('UPDATE test_run SET api_doc_version = $2, api_doc_note = $3 WHERE run_id = $1', [runId, version, note]);

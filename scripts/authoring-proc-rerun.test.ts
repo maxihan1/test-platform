@@ -7,16 +7,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 구간, 절차, 프로시저글 } from '../apps/admin/src/catalog/procedure-fixture.js';
 import { 다름파일 } from './authoring-app-differs.js';
+import { 다름정하는말 } from './authoring-helper-rewrite.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import { 기록남기며비우기 } from './authoring-gate3.js';
-import { type 빨강줄, Fail집계, 끝남은것들, 멈춘것들, 멈춘오류말, 상한뒤수정것들, 멈춘파일들, 반복말, 시작케이스, 이번빨강줄들, 준비붙이기, 준비실패말 } from './authoring-proc-rerun.js';
+import { type 빨강줄, Fail집계, 끝남은것들, 남은Fail안내, 멈춘것들, 멈춘오류말, 상한뒤수정것들, 멈춘파일들, 반복말, 시작케이스, 이번빨강줄들, 준비붙이기, 준비실패말 } from './authoring-proc-rerun.js';
 import { 끊긴프로시저들, 케이스판읽기, 프로시저판정 } from './authoring-proc-run.js';
 import { 폰끝검사, 폰실행 } from './authoring-run3-game.js';
 import { 돌려보기읽기 } from './authoring-trials.js';
 
 const 첨부 = (판정: object) => ({ name: 'platform-case', contentType: 'application/json', body: Buffer.from(JSON.stringify(판정)).toString('base64') });
 
-/** 폰 · 계정 자리가 든 기록 이름으로 판 하나. 판 상태는 케이스가 다 초록이면 통과다 */
+/** 폰 · 계정 자리가 든 기록 이름으로 판 하나. 판 상태는 케이스가 다 Pass 면 통과다 */
 const 판 = (폰: string, 시작: number, 케이스들: 돌린판['케이스들']): 돌린판 => ({
   기록: `gate3-app-${시작}~${폰}~1.json`, 시작, 느림: false, 끝: false, 상태들: [케이스들?.every((k) => k.상태 !== '빨강' && k.상태 !== '막힘') ? 'expected' : 'unexpected'], 시간들: [1000], 오류: null, ...(케이스들 && { 케이스들 }),
 });
@@ -69,8 +70,8 @@ describe('건너뜀 · 시작 케이스', () => {
 
   it('가운데부터 돌려고 따로 띄운 판이 끊기면 혼자 돈 것으로 안 세고 다음에 먼저 혼자 돈다', () => {
     const 끊김 = new Map([
-      ['p/A.spec.ts', [{ 기록: 'gate3-app-4_1~P1~1.json', 시작: 100, 혼자: true }]],
-      ['p/B.spec.ts', [{ 기록: 'gate3-app-4~P1~1.json', 시작: 100, 혼자: true }]],
+      ['p/A.spec.ts', [{ 기록: 'gate3-app-4_1~P1~1.json', 시작: 100 }]],
+      ['p/B.spec.ts', [{ 기록: 'gate3-app-4_먼저~P1~1.json', 시작: 100 }]],
     ]);
     expect(끊긴프로시저들({ 'p/A.spec.ts': 0, 'p/B.spec.ts': 0 }, new Map(), 끊김, () => true)).toEqual({ 먼저: new Set(['p/A.spec.ts']), 못끝냄: new Set(['p/B.spec.ts']) });
   });
@@ -109,29 +110,31 @@ describe('최종 확인 · Fail 누적 3번', () => {
     expect(셈([줄(1, 'a'), 줄(1, null), 줄(2, 'b')])).toBe(1);
     expect(셈([줄(1, 'a'), 줄(2, 'b', { 다시: true }), 줄(3, 'c')])).toBe(2);
     expect(셈([줄(1, '검증 실패: 금액'), 줄(2, '검증 실패: 금액'), 줄(3, '시간 초과')], new Set(['B']))).toBe(1);
+    expect(셈([줄(1, 'Error: 검증 실패: 미션이 완료된다'), 줄(2, 'Error: 검증 실패: 미션이 완료된다'), 줄(3, '시간 초과')], new Set(['B']))).toBe(1);
     expect(셈([{ 파일: 'p.spec.ts', tcId: 'B', 수정: 1, 오류: 'a' }, { 파일: 'p.spec.ts', tcId: 'B', 수정: 1, 오류: 'a' }, { 파일: 'p.spec.ts', tcId: 'B', 수정: 2, 오류: 'a' }])).toBe(2);
     expect(멈춘것들([1, 2, 3].map((n) => ({ 파일: 'my case.spec.ts', tcId: null, 수정: 1, 오류: 'x', 실행: n })), { 'my case.spec.ts': 0 }, () => new Set())).toEqual([{ 파일: 'my case.spec.ts', tcId: null, 오류: 'x' }]);
   });
 
-  it('다시 본 실행은 앞 실행 하나당 두 번(디바이스 1번 · 계정 1번)까지만 빼고 넘는 Fail 은 센다. #1338 전에 끝없이 적힌 옛 다시 줄이다 (#16251)', () => {
+  it('다시 본 실행은 앞 실행 하나당 한 번만 빼고 넘는 Fail 은 센다. 디바이스 · 계정으로 두 번 본 옛 줄 · #1338 전에 끝없이 적힌 옛 다시 줄도 두 번째부터 센다 (#16251)', () => {
     const 줄 = (실행: number, 오류: string | null, 덧: object = {}) => ({ 파일: 'p.spec.ts', tcId: 'B', 수정: 1, 오류, 실행, ...덧 });
     const 다시 = (실행: number, 오류: string | null = 'b') => 줄(실행, 오류, { 다시: true });
     const 셈 = (줄들: readonly 빨강줄[]) => Fail집계(줄들, new Set()).get('p.spec.ts\0B')?.수 ?? 0;
     const 옛줄 = [줄(1, 'a'), ...[2, 3, 4, 5, 6, 7, 8].map((n) => 다시(n))];
-    expect(셈(옛줄)).toBe(6);
+    expect(셈(옛줄)).toBe(7);
     expect(멈춘것들(옛줄, { 'p.spec.ts': 0 }, () => new Set())).toEqual([{ 파일: 'p.spec.ts', tcId: 'B', 오류: 'b' }]);
-    expect(셈([줄(1, 'a'), 다시(2), 다시(3)])).toBe(1);
-    expect(셈([줄(1, 'a'), 다시(2), 다시(3), 줄(4, 'c'), 다시(5), 다시(6)])).toBe(2);
-    expect(셈([줄(1, 'a'), 다시(2, null), 다시(3, null), 다시(4)])).toBe(2);
-    expect(반복말([줄(1, 'a'), 다시(2), 다시(3), 다시(4)], new Set(), 4)).toBe('4회차 실행 완료 · Pass 0 · Fail 1 · 2번째 Fail 1건');
+    expect(셈([줄(1, 'a'), 다시(2)])).toBe(1);
+    expect(셈([줄(1, 'a'), 다시(2), 다시(3)])).toBe(2);
+    expect(셈([줄(1, 'a'), 다시(2), 줄(3, 'c'), 다시(4)])).toBe(2);
+    expect(셈([줄(1, 'a'), 다시(2, null), 다시(3)])).toBe(2);
+    expect(반복말([줄(1, 'a'), 다시(2), 다시(3)], new Set(), 3)).toBe('3회차 실행 완료 · Pass 0 · Fail 1 · 2번째 Fail 1건');
   });
 
   it('다시 본 차례는 파일의 실행으로 센다. 앞 케이스에 막혀 줄이 없는 실행 · 기획서와 다름 줄만 남은 실행도 앞 실행이다', () => {
     const 줄 = (tcId: string, 실행: number, 오류: string | null, 덧: object = {}) => ({ 파일: 'p.spec.ts', tcId, 수정: 1, 오류, 실행, ...덧 });
     const 셈 = (줄들: readonly 빨강줄[], 다름: ReadonlySet<string> = new Set()) => Fail집계(줄들, 다름).get('p.spec.ts\0B')?.수 ?? 0;
     const 다시 = { 다시: true };
-    expect(셈([줄('A', 1, 'a'), 줄('B', 2, 'b', 다시), 줄('B', 3, 'b', 다시), 줄('A', 4, 'a'), 줄('B', 5, 'b', 다시), 줄('B', 6, 'b', 다시)])).toBe(0);
-    const 다름줄 = [줄('B', 1, '검증 실패: x'), 줄('B', 2, '시간 초과', 다시), 줄('B', 3, '시간 초과', 다시), 줄('B', 4, '검증 실패: x'), 줄('B', 5, '시간 초과', 다시)];
+    expect(셈([줄('A', 1, 'a'), 줄('B', 2, 'b', 다시), 줄('A', 3, 'a'), 줄('B', 4, 'b', 다시)])).toBe(0);
+    const 다름줄 = [줄('B', 1, '검증 실패: x'), 줄('B', 2, '시간 초과', 다시), 줄('B', 3, '검증 실패: x'), 줄('B', 4, '시간 초과', 다시)];
     expect(셈(다름줄, new Set(['B']))).toBe(0);
   });
 
@@ -145,7 +148,7 @@ describe('최종 확인 · Fail 누적 3번', () => {
     expect(반복말(줄들, new Set(), 1)).toBe('3회차 실행 완료 · Pass 1 · Fail 2(전제 확인 Fail 1건) · 1번째 Fail 1건 · 3번 Fail 로 제외 1건');
     // B 는 3번 Fail 로 제외돼 준비 불가 안내에서 빠진다(제외 안내는 남은 Fail 보류다)
     expect(준비실패말(줄들, 1)).toBeNull();
-    expect(준비실패말(준비붙이기([줄('B', 1, `검증 실패: ${칸}`)], 전제), 1)).toBe(`전제 확인 Fail 1건 — 전제 칸 상태를 못 만들었다(앱이 틀린 것이 아니다). 준비 도우미를 수정하거나, 가이드 · 맵 · API 정의서에 만들 경로가 없으면 케이스를 빼고 "제외" \`준비 경로 없음\` 으로, 앱 · 환경이 못 만들면 held: '보류 — 준비 불가(앱에 없음|환경 한계): <전제 칸>' 으로 둔다: p.spec.ts B "${칸}"`);
+    expect(준비실패말(준비붙이기([줄('B', 1, `검증 실패: ${칸}`)], 전제), 1)).toBe(`전제 확인 Fail 1건 — 전제 칸 상태를 못 만들었다(앱이 틀린 것이 아니다). 준비 도우미를 수정하거나, 가이드 · 맵 · API 정의서 · 기획서 확정 항목에 만들 경로가 없으면 케이스를 빼고 "제외" \`준비 경로 없음\` 으로, 앱 · 환경이 못 만들면 held: '보류 — 준비 불가(앱에 없음|환경 한계): <전제 칸>' 을 보류 등록 명령으로 단다: p.spec.ts B "${칸}"`);
     expect(준비실패말(줄들, 3)).toBeNull();
     // 기획서와 다름 표시 케이스라도 전제 확인 Fail 은 누적에 센다
     expect(Fail집계(준비멈춤B(), new Set(['B'])).get('p.spec.ts\0B')?.수).toBe(3);
@@ -182,17 +185,23 @@ describe('최종 확인 · Fail 누적 3번', () => {
       ['o.spec.ts', [{ ...판('P1', 150, undefined), 상태들: ['unexpected'], 오류: '깨짐' }]],
     ]);
     const 목록 = (f: string) => (f === 'o.spec.ts' ? null : ['A', 'B', 'C']);
-    expect(이번빨강줄들(['p.spec.ts', 'd.spec.ts', 'o.spec.ts'], 판들, { 'p.spec.ts': 10, 'd.spec.ts': 15, 'o.spec.ts': 20 }, 100, 목록, new Set(['o.spec.ts']))).toEqual([
-      { 파일: 'p.spec.ts', tcId: 'B', 수정: 10, 오류: '검증 실패: 안내', 실행: 100 },
-      { 파일: 'd.spec.ts', tcId: 'A', 수정: 15, 오류: null, 실행: 100 },
-      { 파일: 'd.spec.ts', tcId: 'B', 수정: 15, 오류: '앱이 꺼졌다', 실행: 100 },
-      { 파일: 'o.spec.ts', tcId: null, 수정: 20, 오류: '깨짐', 실행: 100, 다시: true },
+    const 이유 = (f: { 오류: string | null }) => `이유 ${f.오류 ?? ''}`;
+    const 잰 = { 실행: 100, 기록: 'gate3-app-150~P1~1.json', ms: 1000 };
+    expect(이번빨강줄들(['p.spec.ts', 'd.spec.ts', 'o.spec.ts'], 판들, { 'p.spec.ts': 10, 'd.spec.ts': 15, 'o.spec.ts': 20 }, 100, 목록, new Set(['o.spec.ts']), 이유)).toEqual([
+      { 파일: 'p.spec.ts', tcId: 'B', 수정: 10, 오류: '검증 실패: 안내', ...잰, 이유: '이유 검증 실패: 안내' },
+      { 파일: 'd.spec.ts', tcId: 'A', 수정: 15, 오류: null, ...잰 },
+      { 파일: 'd.spec.ts', tcId: 'B', 수정: 15, 오류: '앱이 꺼졌다', ...잰, 이유: '이유 앱이 꺼졌다' },
+      { 파일: 'o.spec.ts', tcId: null, 수정: 20, 오류: '깨짐', ...잰, 다시: true, 이유: '이유 깨짐' },
     ]);
   });
 });
 
-/** 프로시저 하나(XQ-FN-101 · 102 · 103)와 가짜 Playwright. 첫 판은 102 가 틀려 103 이 막히고 그 뒤는 다 초록이다. 늘틀림이면 늘 첫 판처럼 틀리고, 판 번호 목록이면 그 판만 틀린다. 판마다다름이면 확인 문장 끝에 판 번호가 붙는다 */
-function 판짜기(늘틀림: boolean | readonly number[], 판마다다름 = false) {
+/**
+ * 프로시저 하나(XQ-FN-101 · 102 · 103)와 가짜 Playwright. 첫 판은 102 가 틀려 103 이 막히고 그 뒤는 다 Pass 다. 늘틀림이면 늘 첫 판처럼 틀리고, 판 번호 목록이면 그 판만 틀린다.
+ * 판마다다름이면 확인 문장 끝에 판 번호가 붙는다(판 번호는 결과 폴더를 새로 만들어도 이어진다). 수정한 뒤 같은 확인 문장이 또 Fail 하면 명령이 기획서와 다름으로 표시하니, 3번 Fail 제외를 보는 테스트는 판마다다름을 쓴다.
+ * 확인덧은 틀린 확인에 붙일 칸(기대 · 화면 값)이다
+ */
+function 판짜기(늘틀림: boolean | readonly number[], 판마다다름 = false, 확인덧 = '') {
   const 트리 = mkdtempSync(join(tmpdir(), 'proc-rerun-'));
   자리들.push(트리);
   mkdirSync(join(트리, 'tests', 'g'), { recursive: true });
@@ -209,7 +218,7 @@ function 판짜기(늘틀림: boolean | readonly number[], 판마다다름 = fal
 import { basename } from 'node:path';
 const 파일들 = process.argv.slice(2).filter((a) => a.startsWith('tests/')).map((a) => a.slice(6));
 const 시작 = process.env.PLATFORM_START_CASE ?? '';
-const 판목록 = process.env.AUTHORING_GATE3_DIR + '/runs.txt';
+const 판목록 = process.env.AUTHORING_GATE3_DIR + '/../runs.txt';
 appendFileSync(판목록, 파일들.join(',') + ' 시작=' + 시작 + ' ' + basename(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE) + '\\n');
 const 판번호 = readFileSync(판목록, 'utf8').trim().split('\\n').length;
 const 틀림 = ${typeof 늘틀림 === 'boolean' ? `${String(늘틀림)} || 판번호 === 1` : `${JSON.stringify(늘틀림)}.includes(판번호)`};
@@ -218,7 +227,7 @@ const 번호들 = ['XQ-FN-101', 'XQ-FN-102', 'XQ-FN-103'];
 const s = 번호들.indexOf(시작);
 const 판정 = (tcId, i) => i < s ? { tcId, status: 'NA', error: { message: 'SKIPPED' }, steps: [] }
   : !틀림 || i === 0 ? { tcId, status: 'PASS', steps: [] }
-  : i === 1 ? { tcId, status: 'FAIL', steps: [{ assertions: [{ statement: 문장, status: 'FAIL' }] }] }
+  : i === 1 ? { tcId, status: 'FAIL', steps: [{ assertions: [{ statement: 문장, status: 'FAIL'${확인덧} }] }] }
   : { tcId, status: 'NA', error: { message: 'BLOCKED' }, blockedBy: 'XQ-FN-102', steps: [] };
 const 첨부 = (r) => ({ name: 'platform-case', contentType: 'application/json', body: Buffer.from(JSON.stringify(r)).toString('base64') });
 const 회차 = { duration: 1000, attachments: 번호들.map(판정).map(첨부), ...(틀림 ? { error: { message: '검증 실패: ' + 문장 } } : {}) };
@@ -239,7 +248,7 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     트리,
     결과폴더,
     부르기: () => 폰실행('앱', 'g', 트리, env, 팜 as unknown as typeof fetch),
-    판들: () => readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n'),
+    판들: () => readFileSync(join(트리, 'runs.txt'), 'utf8').trim().split('\n'),
     찍힌: () => 말.mock.calls.map((c) => String(c[0])).join('\n'),
     지우기: () => 말.mockClear(),
     고치기: async () => {
@@ -276,7 +285,7 @@ describe('폰실행 — 가운데부터 다시 돌고 최종 확인을 실행한
   });
 
   it('Fail 이 누적 3번이면 도중에 다시 돌지 않고 최종 확인만 한 번 실행한다. 실행마다 반복 횟수를 찍는다', async () => {
-    const t = 판짜기(true);
+    const t = 판짜기(true, true);
     expect(await t.부르기()).toBe(1);
     expect(t.찍힌()).toMatch(/1회차 실행 완료 · Pass 1 · Fail 1 · 1번째 Fail 1건/);
     await t.고치기();
@@ -305,7 +314,7 @@ describe('폰실행 — 가운데부터 다시 돌고 최종 확인을 실행한
   });
 
   it('Fail → Pass → Fail → Fail 도 누적 3번이라 제외한다 (ARL D4)', async () => {
-    const t = 판짜기([1, 3, 4]);
+    const t = 판짜기([1, 3, 4], true);
     expect(await t.부르기()).toBe(1);
     await t.고치기();
     expect(await t.부르기()).toBe(3);
@@ -329,7 +338,7 @@ describe('폰실행 — 가운데부터 다시 돌고 최종 확인을 실행한
 
 describe('폰실행 — 실행은 3차까지다 (2026-12-09 사용자 E1)', () => {
   it('3차 뒤에 고쳐도 도중에 다시 돌지 않고 최종 확인을 한 번 실행한다. 반복 횟수 줄 앞에 차수를 붙인다', async () => {
-    const t = 판짜기([1, 2]);
+    const t = 판짜기([1, 2], true);
     expect(await t.부르기()).toBe(1);
     expect(t.찍힌()).toMatch(/1\/3차 시작/);
     await t.고치기();
@@ -366,13 +375,13 @@ describe('폰실행 — 이어서 작성', () => {
     t.지우기();
     expect(await t.부르기()).toBe(1);
     expect(t.찍힌()).toMatch(/3회차 실행 완료 · Pass 0 · Fail 1 · 3번 Fail 로 제외 1건/);
-    expect(t.찍힌()).toMatch(/3번 Fail 로 제외 1건\. [^\n]*\n- g\/XQ-TP-001\.spec\.ts XQ-FN-102: 검증 실패: 글자 수 초과 안내가 보인다 1/);
+    expect(t.찍힌()).toMatch(/3번 Fail 로 제외 1건\. [^\n]*\n- g\/XQ-TP-001\.spec\.ts XQ-FN-102: 검증 실패: 글자 수 초과 안내가 보인다 3/);
   });
 });
 
 describe('폰실행 — 기획서와 다름 표시', () => {
   it('표시한 케이스는 고쳐도 도중에 다시 돌지 않고 최종 확인에서 한 번만 돈다 — 표시를 지우면 가운데부터 다시 돈다', async () => {
-    const t = 판짜기(true);
+    const t = 판짜기(true, true);
     expect(await t.부르기()).toBe(1);
     writeFileSync(다름파일(t.결과폴더), 'XQ-FN-102 앱이 기획서와 다른 값을 낸다\n');
     await t.고치기();
@@ -394,5 +403,38 @@ describe('폰실행 — 기획서와 다름 표시', () => {
     expect(t.찍힌()).toMatch(/3차 · 최종 확인 뒤에 수정한 파일 1개는 실행하지 않는다\. [^\n]*: g\/XQ-TP-001\.spec\.ts/);
     expect(t.찍힌()).not.toMatch(/가운데부터 다시 도는/);
     expect(t.판들()).toHaveLength(2);
+  });
+
+  it('확인 문장 Fail 은 표시하기 전에 네 가지 확인을 맡기라고 알리고, 화면 값을 못 읽은 Fail 은 확인에 넘기지 않고 이유와 같이 따로 알린다', async () => {
+    const t = 판짜기(false);
+    expect(await t.부르기()).toBe(1);
+    expect(t.찍힌()).toMatch(/확인 문장 Fail 1건\. 기획서와 다름으로 적기 전에 [^\n]*네 가지 확인을 맡긴다[^\n]*: XQ-FN-102$/m);
+    const 못읽음 = 판짜기(false, false, ", expected: '501자 초과', actual: null");
+    expect(await 못읽음.부르기()).toBe(1);
+    expect(못읽음.찍힌()).not.toMatch(/네 가지 확인을 맡긴다/);
+    expect(못읽음.찍힌()).toMatch(/기획서와 다름으로 적지 않는 확인 문장 Fail 1건\. 이유에 적힌 대로 처리한다\n- 화면 값을 읽지 못한 Fail 이다\(값을 못 읽음\)\. [^\n]*: XQ-FN-102$/m);
+  });
+
+  it('수정한 뒤 같은 확인 문장이 또 Fail 하면 명령이 기획서와 다름 표시로 적어 다시 네 가지 확인을 맡기지 않는다. 확인 문장이 다르면 적지 않는다', async () => {
+    const t = 판짜기(true);
+    expect(await t.부르기()).toBe(1);
+    expect(readFileSync(join(t.결과폴더, 'spec-differs-refail.txt'), 'utf8')).toBe('');
+    await t.고치기();
+    t.지우기();
+    await t.부르기();
+    expect(t.찍힌()).toMatch(/수정한 뒤 같은 확인 문장이 또 Fail 한 1건은 명령이 기획서와 다름 표시로 적었다\. [^\n]*: XQ-FN-102$/m);
+    expect(t.찍힌()).not.toMatch(/네 가지 확인을 맡긴다/);
+    expect(readFileSync(join(t.결과폴더, 'spec-differs-refail.txt'), 'utf8')).toMatch(/^XQ-FN-102 /);
+    const 다른 = 판짜기(true, true);
+    expect(await 다른.부르기()).toBe(1);
+    await 다른.고치기();
+    await 다른.부르기();
+    expect(readFileSync(join(다른.결과폴더, 'spec-differs-refail.txt'), 'utf8')).toBe('');
+  });
+});
+
+describe('남은Fail안내는 기획서와 다름으로 정하는 세 경우를 다 적는다', () => {
+  it('아님이 있어도 근거 둘을 못 대면 held 가 아니라 기획서와 다름이다. 모든 종류가 그 표시 파일에 적는다', () => {
+    expect(남은Fail안내('/r/spec-differs.txt')).toContain(`${다름정하는말} /r/spec-differs.txt 에 적고 Fail 인 채`);
   });
 });

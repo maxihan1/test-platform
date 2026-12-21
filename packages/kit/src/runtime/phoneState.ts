@@ -55,7 +55,7 @@ async function 짓는다(driver: AppDriver, 바꿀: 폰상태): Promise<할것[]
   if (바꿀.네트워크 !== undefined) {
     const 앞 = await 읽는다(driver, '네트워크 상태를 못 읽었다', 실행('mobile: getConnectivity', { services: ['wifi', 'data'] }));
     const 망 = 앞 as { wifi?: unknown; data?: unknown } | null;
-    // 모르는 답이면 끊을 것이 없다고 보지 않는다 — 망이 살아 있는 채 「끊긴 뒤」 판정이 초록이 된다
+    // 모르는 답이면 끊을 것이 없다고 보지 않는다 — 망이 살아 있는 채 「끊긴 뒤」 판정이 Pass 가 된다
     if (typeof 망?.wifi !== 'boolean' || typeof 망.data !== 'boolean') throw new Error(`네트워크 상태를 못 읽었다 — 와이파이 · 모바일 데이터 켬 여부가 없는 답이다: ${JSON.stringify(앞)}`);
     // 켜져 있던 것만 끈다 — 모바일 데이터가 없는 폰(SIM 없음)에 데이터 끄기를 보내지 않는다
     const 켜진 = (['wifi', 'data'] as const).filter((k) => 망[k] === true);
@@ -138,7 +138,7 @@ const 거둔말 = '연결을 닫는 중이라 디바이스 상태를 더 변경�
 /**
  * 아직 구간 안인 연결을 닫기 전에 그 구간이 되돌릴 것을 보낸다(closeApp 이 부른다).
  * Playwright 는 제한 시간에 걸린 본문을 멈춘 자리에서 버려 구간의 되돌리기가 안 돈다 — 와이파이가 꺼진 채 같은 폰의 다음 케이스가 줄줄이 실패했다(2026-11-17 게임 다시 작성 #15643).
- * 던지지 않는다 — 이미 난 판정을 덮지 않고 닫기도 막지 않게 못 되돌린 까닭만 알린다. 폰이 답하지 않아 걸린 케이스가 닫기까지 붙들지 않게 다 합쳐 15초다
+ * 던지지 않는다 — 이미 난 판정을 덮지 않고 닫기도 막지 않게 못 되돌린 이유만 알린다. 폰이 답하지 않아 걸린 케이스가 닫기까지 붙들지 않게 다 합쳐 15초다
  */
 async function 닫을때되돌린다(driver: AppDriver, 구간: 구간): Promise<void> {
   구간.거둠 = true;
@@ -162,8 +162,8 @@ async function 닫을때되돌린다(driver: AppDriver, 구간: 구간): Promise
 
 /**
  * 구간 안에서만 폰 상태를 바꾸고 끝나면(던져도) 앞 값으로 되돌린다. 앞 값을 다 읽은 뒤에 바꾼다 — 하나라도 못 읽으면 아무것도 안 바꾸고 던진다.
- * 디바이스 팜이 막은 명령은 「네트워크를 못 끊었다 — <까닭>」 꼴로 던진다(조용히 넘기면 안 바뀐 상태에서 판정이 초록이 된다).
- * 되돌리기에 실패하면 던진다 — 할일이 이미 던졌으면 그 오류에 까닭을 덧붙인다(공통/2-명세선언 「범용 앱」)
+ * 디바이스 팜이 막은 명령은 "네트워크를 못 끊었다 — <이유>" 형태로 던진다(조용히 넘기면 안 바뀐 상태에서 판정이 Pass 가 된다).
+ * 되돌리기에 실패하면 던진다 — 할일이 이미 던졌으면 그 오류에 이유를 덧붙인다(공통/2-명세선언 「범용 앱」)
  */
 export async function 폰상태에서<값>(driver: AppDriver, 바꿀: 폰상태, 할일: () => Promise<값>): Promise<값> {
   네이티브전용(driver, '폰상태에서');
@@ -215,7 +215,7 @@ export async function 폰상태에서<값>(driver: AppDriver, 바꿀: 폰상태,
   }
 }
 
-/** 폰 시각 — 꼴은 moment 꼴(기본 YYYY-MM-DDTHH:mm:ssZ)이고 폰 시간대 기준이다. 「오늘」이 러너가 아니라 폰의 날짜여야 하는 케이스가 쓴다 */
+/** 폰 시각 — 형태는 moment 형태(기본 YYYY-MM-DDTHH:mm:ssZ)이고 폰 시간대 기준이다. 「오늘」이 러너가 아니라 폰의 날짜여야 하는 케이스가 쓴다 */
 export async function 폰시각(driver: AppDriver, 꼴?: string): Promise<string> {
   try {
     return String(await driver.execute('mobile: getDeviceTime', 꼴 === undefined ? {} : { format: 꼴 })).trim();

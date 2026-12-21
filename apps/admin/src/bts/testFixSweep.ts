@@ -9,7 +9,8 @@ import { 버리기 } from '../authoring/stop.js';
 import { BTS부르기, type 부르기함수 } from './client.js';
 import { 게임작성끝살피기 } from './gameFix.js';
 import { 정각묶기 } from './testFixBatch.js';
-import { 고칠곳없음, 제외복원, 케이스끝들 } from './testFixDrop.js';
+import { 작성끝글 } from './gameFixShared.js';
+import { 고칠곳없음, 요약가리기, 제외복원, 케이스끝들 } from './testFixDrop.js';
 import { 도는상태 } from './testFixIssue.js';
 import { 테스트수정병합판정 } from './testFixMerge.js';
 import { 걸기, 끝보기, 되돌리기, 이어가나, 줄읽기, type 줄 } from './testFixRerun.js';
@@ -19,13 +20,13 @@ async function db(): Promise<Pool> {
   return pool;
 }
 
-/** 고침 작성이 PR 없이 끝났거나 실패 · 멈춤 · 폐기됐으면 그 까닭. 아직 돌거나 PR 을 열었으면 null */
+/** 고침 작성이 PR 없이 끝났거나 실패 · 멈춤 · 폐기됐으면 그 이유. 아직 돌거나 PR 을 열었으면 null */
 async function 작성끝까닭(줄: 줄): Promise<string | null> {
   if (줄.request_id === null) return '테스트 수정 작성이 삭제됐어요';
   const r = (
-    await (await db()).query<{ discarded: boolean; kind: string; status: string; pr_url: string | null }>(
+    await (await db()).query<{ discarded: boolean; kind: string; status: string; stop_reason: string | null; pr_url: string | null }>(
       `WITH RECURSIVE ${사슬식('id = $1')}
-       SELECT (SELECT discarded_at IS NOT NULL FROM authoring_request WHERE id = $1) AS discarded, a.kind, a.status, a.pr_url
+       SELECT (SELECT discarded_at IS NOT NULL FROM authoring_request WHERE id = $1) AS discarded, a.kind, a.status, a.stop_reason, a.pr_url
          FROM authoring_request a WHERE a.id = ${최신식('사슬')}`,
       [줄.request_id],
     )
@@ -34,8 +35,7 @@ async function 작성끝까닭(줄: 줄): Promise<string | null> {
   if (r.discarded) return '테스트 수정 작성을 삭제했어요';
   // PR 을 연 뒤의 재실행 실패는 PR 이 그대로라 사람이 반영할 수 있다 — 되돌리지 않는다
   if (줄.state !== 'FIXING') return null;
-  if (r.status === 'FAILED') return '테스트 수정 작성이 실패했어요';
-  if (r.status === 'STOPPED') return '테스트 수정 작성이 중단됐어요';
+  if (r.status === 'FAILED' || r.status === 'STOPPED') return 작성끝글(r.status, r.stop_reason);
   if (r.status === 'DONE' && r.kind !== 'MERGE' && r.pr_url === null) return 고칠곳없음;
   return null;
 }
@@ -57,7 +57,8 @@ async function PR없이끝(뿌리번호: string): Promise<void> {
     await pool.query(`UPDATE bts_test_fix SET state = $2, reason = $3, updated_at = now() WHERE id = $1 AND state = 'FIXING'`, [
       x.id,
       flaky ? 'FLAKY' : 'FAILED',
-      flaky ? null : 끝?.끝 === 'FAILED' ? 끝.까닭 : 고칠곳없음,
+      // 자식이 해 본 것은 실패 실행의 비밀값을 가려 남긴다. 반영 뒤 복원 댓글로 나간다
+      flaky ? null : 끝?.끝 === 'FAILED' ? await 요약가리기(Number(뿌리번호), 끝.까닭) : 고칠곳없음,
     ]);
   }
 }
@@ -117,7 +118,7 @@ async function 작성끝살피기(줄: 줄, 부르기: 부르기함수): Promise
 async function 판정다시(줄: 줄, 부르기: 부르기함수): Promise<void> {
   if (줄.merge !== null || 줄.held.length > 0 || 줄.pr_url === null || 줄.request_id === null) return;
   const pool = await db();
-  // 게임 줄은 댓글 대신 줄에 까닭을 적는다
+  // 게임 줄은 댓글 대신 줄에 이유를 적는다
   if (줄.issue_key === null && 줄.person_why.length > 0) return;
   const 댓글 = await pool.query(
     `SELECT 1 FROM bts_outbox WHERE project_id = $1 AND issue_key = $2 AND kind = 'COMMENT'

@@ -33,7 +33,7 @@ function 화면원본들(): (readonly [string, string])[] {
 describe('화면 토큰 (DESIGN.md)', () => {
   it('방안지 격자를 페이지 바탕에 깔지 않는다', () => {
     const body = /\bbody\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
-    // 격자는 미완성 목업처럼 읽혀 2026-09-21 에 걷어냈다. 되돌아오면 여기서 걸린다
+    // 격자는 미완성 목업처럼 읽혀 2026-09-21 에 뺐다. 되돌아오면 여기서 걸린다
     expect(body).not.toMatch(/background-image/);
     expect(body).not.toMatch(/background-size/);
   });
@@ -305,6 +305,12 @@ describe('화면 토큰 (DESIGN.md)', () => {
     expect(설정).toMatch(/color-scheme:\s*dark/);
   });
 
+  it('사이드바는 밝게에서도 어둡게 토큰을 쓴다 — 남색 메뉴 옆에 밝은 본문이 선다 (2026-12-18 색 개편)', () => {
+    // 토큰을 사이드바 범위에서 다시 정한다. 선택자에서 .side 가 빠지면 밝게의 짙은 잉크가 남색 바탕에 앉아 메뉴가 안 읽힌다
+    expect(css).toMatch(/\.side,\s*:root\[data-theme='dark'\]\s*\{/);
+    expect(규칙('.side')).toMatch(/color:\s*var\(--ink\)/);
+  });
+
   it('어둡게가 밝게의 색 토큰을 하나도 빠뜨리지 않는다', () => {
     // 빠뜨린 토큰은 어둡게에서 밝게 값이 그대로 앉는다 — 어두운 바탕 위 짙은 글자가 된다
     const 밝게 = 토큰들();
@@ -343,7 +349,7 @@ function 겹친색(rgba: string, 아래: string): string {
  * **왜 여기 있나** — 2026-09-19 에 「기준이 문서에만 있으면 지켜지지 않는다」를 배웠다
  * (LEARNINGS · 애플리케이션 색 기본값이 미달인 채로 들어가 있었다). 그때는 애플리케이션 색만 재는 장치를 만들었다.
  * 토큰은 여전히 사람이 손으로 쟀고, 실제로 시안 값 하나(`#64727c`)가 미달인 채 올 뻔했다.
- * 이제 토큰을 바꾸면 여기가 먼저 빨개진다.
+ * 이제 토큰을 바꾸면 여기가 먼저 Fail 한다.
  */
 describe.each([
   ['밝게', 토큰들],
@@ -386,6 +392,11 @@ describe.each([
     ['--accent-mark', '--panel', 요소],
     ['--accent-mark', '--rail', 요소],
     ['--accent-mark', '--well', 요소],
+    // 남색 사각 위 표시는 Scout 버튼의 레이더다. 안정화 지표의 재발 칩은 바탕이 판 색이라 글자가 늘 판 색 위에 앉는다 (2026-12-18 색 개편)
+    ['--on-navy', '--navy', 요소],
+    ['--blue-1', '--panel', 본문],
+    // 부하 그래프의 95% 응답시간 선(대표색 점선)
+    ['--accent', '--panel', 요소],
     ['--chart-2', '--panel', 요소],
   ] as const)('%s 가 %s 위에서 기준 %s 를 넘는다', (앞, 뒤, 기준) => {
     expect(짝명암비(색(앞), 색(뒤))).toBeGreaterThanOrEqual(기준);
@@ -434,7 +445,7 @@ describe('증적 문서는 종이용 밝은 색으로 읽힌다', () => {
   });
 });
 
-// 애플리케이션 색을 2026-09-22 에 화면에서 걷었다 (SPEC §8).
+// 애플리케이션 색을 2026-09-22 에 화면에서 뺐다 (SPEC §8).
 // 「지금 없다」만 보면 다음 사람이 무심코 되살려도 아무도 모른다 — CSS 에서 되살아나는 것을 막는다
 describe('서비스 색이 되살아나지 않는다 (SPEC §8, 2026-09-22)', () => {
   it('`--svc` 를 부르는 규칙이 하나도 없다', () => {
@@ -513,7 +524,7 @@ describe('표머리와 줄이 같은 격자를 쓴다 (SPEC §8.1 · §8.7, 2026
   // 격자를 합치고도 24px 이 어긋나 있었다 — 표머리에만 오른쪽 여백 24px 이 있었다.
   // 격자가 같아도 **내용 상자 폭**이 다르면 남는 자리가 다르게 나뉜다 (2026-09-22 브라우저 실측)
   it('표머리와 줄의 좌우 여백이 같다', () => {
-    // `0` 과 `0px` 은 같은 값이다. 글자로 견주므로 맞춰 준다
+    // `0` 과 `0px` 은 같은 값이다. 글자로 비교하므로 맞춰 준다
     const 폭 = (값: string): string => (Number.parseFloat(값) === 0 ? '0px' : 값);
     const 좌우 = (선택자: string): string => {
       const 값 = /(?:^|\n)\s*padding:\s*([^;]+);/.exec(규칙(선택자))?.[1]?.trim().split(/\s+/) ?? [];
@@ -526,7 +537,7 @@ describe('표머리와 줄이 같은 격자를 쓴다 (SPEC §8.1 · §8.7, 2026
   });
 
   // 마지막 칸이 고정 폭이 되면서 그 안이 넘칠 수 있게 됐다. 넘치면 flex 가 버튼을 줄이는데
-  // `body` 의 `overflow-wrap: anywhere` 때문에 낱말 안에서도 끊긴다 — 브라우저 실측에서
+  // `body` 의 `overflow-wrap: anywhere` 때문에 단어 안에서도 끊긴다 — 브라우저 실측에서
   // `Details` 가 35 × 134px 로 한 글자씩 세로로 흘렀다 (2026-09-22).
   // jsdom 은 이 자리를 원리적으로 못 잰다 — 선언이 다 있는지만 본다 (`.one-line` 과 같은 방식)
   it('마지막 칸 안의 버튼과 판정 묶음이 줄어들지 않는다', () => {
@@ -590,12 +601,12 @@ describe('표가 창을 쓴다 (2026-09-22)', () => {
     expect(토큰들()['--body-pad-x']).toBe('0px');
   });
 
-  // 맨 위 헤더가 생긴 뒤 위 여백 24px 이 헤더 위 빈 띠로 남았다 (2026-10-20 사용자). 헤더를 걷은 뒤로는 왼쪽 줄 · 사이드바가 창 위에 붙는다
+  // 맨 위 헤더가 생긴 뒤 위 여백 24px 이 헤더 위 빈 띠로 남았다 (2026-10-20 사용자). 헤더를 뺀 뒤로는 왼쪽 줄 · 사이드바가 창 위에 붙는다
   it('body 위 여백이 0 이라 껍데기가 창 위에 붙는다', () => {
     expect(토큰들()['--body-pad-top']).toBe('0px');
   });
 
-  // 위쪽 바를 걷어 본문이 창 맨 위부터 시작한다 — 머리 위 여백이 창 끝과 제목 사이를 맡는다
+  // 위쪽 바를 빼 본문이 창 맨 위부터 시작한다 — 머리 위 여백이 창 끝과 제목 사이를 맡는다
   it('화면 머리 위 여백이 창 끝과 제목을 가른다', () => {
     const 값 = /padding:\s*(\d+)px/.exec(규칙('.head'))?.[1];
     expect(값, '.head 에 padding 이 없다').toBeDefined();
@@ -884,6 +895,22 @@ describe('대시보드 (DESIGN.md 「대시보드」 · 원칙 1 · 4, 2026-11-1
   });
 });
 
+describe('같은 파랑 계열은 모양으로 구분한다 (DESIGN.md 원칙 1 · 2026-12-18 사용자)', () => {
+  const 규칙글 = (파일: string, 선택자: string): string => {
+    const 글 = readFileSync(new URL(파일, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const 자리 = 글.indexOf(`\n${선택자} {`);
+    return 자리 < 0 ? '' : 글.slice(자리, 글.indexOf('}', 자리));
+  };
+
+  it('안정화 지표의 신규 칩은 옅은 대표색 채움이고 재발 칩은 판 색 바탕에 파란 테두리만 둔다', () => {
+    // 대표색이 파랑이 되면서 둘이 같은 계열이 됐다. 재발을 다시 채우면 신규와 구분이 안 된다
+    expect(규칙글('stability.css', '.stab-chip.new')).toMatch(/background:\s*var\(--accent-soft\)/);
+    const 재발 = 규칙글('stability.css', '.stab-chip.re');
+    expect(재발).toMatch(/background:\s*var\(--panel\)/);
+    expect(재발).toMatch(/box-shadow:\s*inset 0 0 0 1px var\(--blue-1\)/);
+  });
+});
+
 describe('휴대폰 (SPEC 공통/5 §8 「휴대폰 화면」)', () => {
   /** 그 선택자 하나에 마지막으로 걸린 높이 — 같은 우선순위는 뒤 규칙이 이기므로 620px 블록이 기본 규칙 앞에 있으면 기본 높이가 나온다 */
   function 휴대폰높이(파일: string, 선택자: string): number {
@@ -945,7 +972,6 @@ describe('휴대폰 (SPEC 공통/5 §8 「휴대폰 화면」)', () => {
     ['detailModal.css', '.dm-side'],
     ['styles.css', '.modal-body'],
     ['phone.css', '.sheet'],
-    ['trialRunning.css', '.trial-queue'],
     ['trialRunning.css', '.trial-now-steps'],
     ['noticeDrawer.css', '.nt-list'],
     ['caseList.css', '.filter-pop-body'],

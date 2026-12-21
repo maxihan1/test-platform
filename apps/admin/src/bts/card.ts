@@ -19,9 +19,20 @@ export interface BTS카드칸 {
 
 // 케이스 실행만 카드가 있다 — 시나리오 · 호환성 실행은 없는 실행으로 본다(reporting/routes.ts 실행상태 와 같다)
 const 연결SQL = `
-  SELECT r.service_id, r.env, l.base_url
+  SELECT r.service_id, r.env, l.base_url, l.bts_project, l.status_map ->> 'QA_REVIEW' AS qa_review
     FROM test_run r JOIN service s ON s.id = r.service_id JOIN bts_link l ON l.project_id = s.project_id
    WHERE r.run_id = $1 AND ${종류조건('case')}`;
+
+/**
+ * 판정할 이슈 목록 주소. 실패 등록은 이슈를 "QA 검토" 짝 상태로 옮기고 QA Hub 라벨을 단다. Issue Bunker 이슈 목록은 상태 키 · 라벨 이름 필터를 주소로 받는다.
+ * 이은 프로젝트가 아니거나 "QA 검토" 짝이 비면 없다 (도메인/리포팅 §7 btsReviewUrl)
+ */
+export async function 판정목록주소(runId: number): Promise<string | undefined> {
+  const pool = await db();
+  const 연결 = (await pool.query<{ base_url: string; bts_project: string; qa_review: string | null }>(연결SQL, [runId])).rows[0];
+  if (연결 === undefined || !연결.qa_review) return undefined;
+  return `${연결.base_url.replace(/\/+$/, '')}/projects/${encodeURIComponent(연결.bts_project)}/issues?status=${encodeURIComponent(연결.qa_review)}&label=${encodeURIComponent('QA Hub')}`;
+}
 
 const 줄SQL = `
   SELECT tc_id, kind, state, issue_key, last_error, COALESCE(run_id = $4, false) AS mine
@@ -46,8 +57,8 @@ interface 줄행 {
 /**
  * BTS 를 안 이은 프로젝트면 null — 카드에 칸이 아예 없다. 이은 프로젝트에서 보일 것이 없는 케이스(흔들림으로 닫혀 안 올린 것)는 null 값.
  * 차례 — 이 실행의 등록(그만둔 것 빼고) · 댓글 > 다른 실행이 넣고 기다리는 등록 > 열린 이슈 > 이 실행의 그만둔 등록.
- * 그만둔 등록이 맨 뒤인 까닭 — 그사이 다른 실행이 같은 테스트를 올렸으면 그 이슈가 정본이라 [다시 보내기]를 보이면 이슈가 둘 된다.
- * 열린 이슈에 댓글만 단 실패는 그 이슈의 SENT 다 — 댓글 줄이 깨져도 카드에 안 띄운다
+ * 그만둔 등록이 맨 뒤인 이유 — 그사이 다른 실행이 같은 테스트를 올렸으면 그 이슈가 정본이라 [다시 보내기]를 보이면 이슈가 둘 된다.
+ * 열린 이슈 · 환경 문제로 닫힌 이슈(결정 32)에 댓글만 단 실패는 그 이슈의 SENT 다 — 댓글 줄이 깨져도 카드에 안 띄운다
  */
 export async function BTS카드칸들(runId: number, tcIds: string[]): Promise<Map<string, BTS카드칸 | null> | null> {
   const pool = await db();

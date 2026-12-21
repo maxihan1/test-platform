@@ -1,7 +1,7 @@
-// 작성 에이전트의 머지 껍데기 — 초안 해제 → CI 를 기다림 → 초록이면 병합. 판단은 authoring-chain 의 순수 함수에 있다
+// 작성 에이전트의 머지 껍데기 — 초안 해제 → CI 를 기다림 → Pass 면 병합. 판단은 authoring-chain 의 순수 함수에 있다
 //
-// **맥은 병합 여부를 스스로 정하지 않는다.** 사람이 화면에서 머지를 눌렀고, 맥은 CI 가 초록인지만 본다.
-// main 보호가 `enforce_admins: false` 라 빨간 PR 병합을 막는 것은 이 기다림과 `머지인자` 뿐이다.
+// **맥은 병합 여부를 스스로 정하지 않는다.** 사람이 화면에서 머지를 눌렀고, 맥은 CI 가 Pass 인지만 본다.
+// main 보호가 `enforce_admins: false` 라 Fail 한 PR 병합을 막는 것은 이 기다림과 `머지인자` 뿐이다.
 
 import {
   type CI결과,
@@ -106,7 +106,7 @@ export async function 머지처리(
     }
   };
 
-  // 지금 main 과 견줘 겹친 케이스를 보고(고르지 않았으면 여기서 멈춘다), 보류 값 · 고른 것 · main 합치기가 있으면
+  // 지금 main 과 비교해 겹친 케이스를 보고(고르지 않았으면 여기서 멈춘다), 보류 값 · 고른 것 · main 합치기가 있으면
   // 작업 폴더에서 커밋까지 한다 (작성 §3.6 「★ 보류 케이스」 반영 · 「★ 반영 때 겹침 검사」).
   // 올리기는 초안을 푼 뒤다 — 초안에 올리면 잡을 건너뛴 success 실행이 새 머리에 붙어 검사 없이 병합할 수 있다
   const 길 = 반영 === undefined ? null : await 겹침보기(손, 반영, pr.headRefOid, 반영.판.원천, 호스트로, 한번에하나);
@@ -139,7 +139,7 @@ export async function 머지처리(
     if (적은자리 !== undefined) {
       const 새머리 = await 반영올리기(손, 적은자리, 브랜치번호, pr.headRefOid, prUrl, 뿌리, 작업?.처리줄 ?? null);
       if (새머리 === null) {
-        // 보류가 든 PR 이 준비 상태로 남으면 CI 가 빨갛게 돈다 — 풀어 둔 초안을 되돌린다
+        // 보류가 든 PR 이 준비 상태로 남으면 CI 가 Fail 로 돈다 — 풀어 둔 초안을 되돌린다
         if (pr.isDraft) 친다('gh', ['pr', 'ready', '--undo', prUrl], 뿌리);
         return;
       }

@@ -31,7 +31,7 @@ export interface 고른것 {
 }
 export type 겹침입력 = Record<string, 고른것>;
 
-/** 한 반영이 싣는 겹침 수 상한 — 끝내기 본문(1MiB)과 화면이 끝없이 커지지 않게 */
+/** 한 반영이 싣는 겹침 수 상한 — 끝내기 본문(`funQaPlan.ts` `끝내기몸상한`)과 화면이 끝없이 커지지 않게 */
 export const 겹침상한 = 200;
 
 const 종류들: readonly string[] = ['TCID', 'REQUIREMENT', 'NAME'];
@@ -98,7 +98,7 @@ export function 남은겹침수(목록: 겹침[], 입력: 겹침입력 | null): 
 
 /**
  * 반영 행을 가져갈 때 싣는 결정 — **전부** 싣는다. 지금 목록으로 거르면 한 번 적용한 결정이
- * CI 빨강 뒤 다시 반영에서 사라진다(그 실패에는 겹침 목록이 없다). 거르기는 에이전트가 새로 찾은 목록으로 한다
+ * CI Fail 뒤 다시 반영에서 사라진다(그 실패에는 겹침 목록이 없다). 거르기는 에이전트가 새로 찾은 목록으로 한다
  */
 export function 가져갈결정(입력: 겹침입력 | null): { tcId: string; action: 결정 }[] {
   return Object.entries(입력 ?? {})

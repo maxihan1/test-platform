@@ -33,6 +33,26 @@ describe('옮긴것읽기', () => {
     expect('items' in r && r.버림).toEqual(['0.observed']);
   });
 
+  it('확인 필요 이유 칸만 틀려도 그 칸만 버린다. 같은 항목의 맞는 현재 동작은 남는다', () => {
+    const 본것 = { text: '혼자 던전에서 레벨 1 탱커가 받은 피해 6', proposal: '혼자면 피해가 6 이다', where: 'EXPLORE', build: null, count: 1 };
+    const r = 옮긴것읽기(
+      {
+        items: [
+          { ...항목('혼자면 피해가 줄어든다', ['REQ-MEM-003']), status: 'NEEDS_CHECK', observed: 본것, checkReason: '  ' },
+          { ...항목('파티면 피해가 그대로다', ['REQ-MEM-004']), status: 'NEEDS_CHECK', observed: { ...본것, count: 0 }, checkReason: '가'.repeat(1001) },
+          { ...항목('보스는 한 번만 나온다', ['REQ-MEM-005']), status: 'NEEDS_CHECK', checkReason: '기획서에 다시 나오는 조건이 없어요' },
+        ],
+      },
+      'MKT',
+    );
+    expect('items' in r && r.items.map((i) => [i.text, i.observed, i.checkReason])).toEqual([
+      ['혼자면 피해가 줄어든다', 본것, undefined],
+      ['파티면 피해가 그대로다', undefined, undefined],
+      ['보스는 한 번만 나온다', undefined, '기획서에 다시 나오는 조건이 없어요'],
+    ]);
+    expect('items' in r && r.버림).toEqual(['0.checkReason', '1.observed', '1.checkReason']);
+  });
+
   it('근거가 화면뿐인 항목은 확정으로 적어도 확인 필요가 된다', () => {
     const r = 옮긴것읽기(
       {
@@ -97,6 +117,19 @@ describe('판합치기', () => {
   it('번호 없는 새 항목이 기존 항목과 기능 묶음 · 요구 문장이 같으면 그 번호를 물려받는다', () => {
     const r = 판합치기(지금, 옮김([항목(' 아이디는 4자 이상 ', ['REQ-MEM-001']), 항목('아이디는 4자 이상', ['REQ-MEM-001'])]));
     expect(r.items.map((i) => i.reqId)).toEqual(['MKT-REQ-001', 'MKT-REQ-002', 'MKT-REQ-003', undefined]);
+  });
+
+  it('번호 없는 새 항목이 같은 기능 묶음 기존 항목의 빈칸만 채운 문장이면 그 번호를 물려받는다. 기능 묶음이 다르면 물려받지 않는다', () => {
+    const 채운글 = '카드 위에 “%1$s님이 부스트했습니다” 줄이 보인다';
+    const r = 판합치기([...지금, 있던(4, '카드 위에 “ 님이 부스트했습니다” 줄이 보인다')], 옮김([항목(채운글, ['REQ-MEM-004'], { feature: '장바구니' }), 항목(채운글, ['REQ-MEM-004'])]));
+    expect(r.items.map((i) => [i.reqId, i.feature])).toEqual([
+      ['MKT-REQ-001', '회원가입'],
+      ['MKT-REQ-002', '장바구니'],
+      ['MKT-REQ-003', '회원가입'],
+      ['MKT-REQ-004', '회원가입'],
+      [undefined, '장바구니'],
+    ]);
+    expect(r.items[3]?.text).toBe(채운글);
   });
 
   it('요구 문장이 같아도 기능 묶음이 다르면 물려받지 않는다', () => {

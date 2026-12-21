@@ -16,7 +16,7 @@ const 글자넣기 = new Set(['fill', 'pressSequentially', 'type']);
 const 로그인도우미인가 = (경로: string): boolean => /(^|[\\/])helpers[\\/]login\.helper\.ts$/.test(경로);
 
 // ponytail: 파일 하나만 보고 파일 단위로 가른다 — 부품을 한 번이라도 부르면 그 파일의 다른 화면 로그인 함수는 통과하고(MTW 의 둘째 창 로그인이 그렇게 쓴다),
-// 다른 도우미 파일을 거쳐 부품을 부르거나 글자 넣기를 다른 도우미 파일에 두는 것은 따라가지 않는다. 그 꼴로 새는 일이 생기면 `로그인` 콜백에서 닿는지까지 본다
+// 다른 도우미 파일을 거쳐 부품을 부르거나 글자 넣기를 다른 도우미 파일에 두는 것은 따라가지 않는다. 그 형태로 새는 일이 생기면 `로그인` 콜백에서 닿는지까지 본다
 export function k18(file: string, sf: ts.SourceFile): Violation[] {
   if (!로그인도우미인가(file)) return [];
   // 앱 · 게임 도우미는 kit 의 드라이버만 쓴다. Playwright 를 가져오는 쪽이 웹이다
@@ -53,7 +53,7 @@ export function k18(file: string, sf: ts.SourceFile): Violation[] {
   };
   visit(sf);
 
-  // 화면으로 로그인한다는 표시는 둘이다 — 화면에 글자를 넣는다 · 화면 객체를 값으로 가져오는데 API 로 로그인하는 호출이 없다(화면 객체의 로그인 함수에 맡기는 꼴).
+  // 화면으로 로그인한다는 표시는 둘이다 — 화면에 글자를 넣는다 · 화면 객체를 값으로 가져오는데 API 로 로그인하는 호출이 없다(화면 객체의 로그인 함수에 맡기는 형태).
   // API 로 로그인한 뒤 화면 객체를 돌려주기만 하는 도우미는 걸지 않는다
   const 화면로그인 = 글자넣는곳 ?? (API호출 ? undefined : 화면객체);
   if (!웹 || 화면로그인 === undefined || 불렀다) return [];

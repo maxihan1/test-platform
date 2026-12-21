@@ -1,4 +1,4 @@
-// 돌려 보기 명령 검사 — 무엇을 몇 번 돌릴지 · 차례 나누기 · 경로 · 기록 번호 · 빨강 요약 (작성 §3.6 「돌려 보기 명령」)
+// 돌려 보기 명령 검사 — 무엇을 몇 번 돌릴지 · 차례 나누기 · 경로 · 기록 번호 · Fail 요약 (작성 §3.6 「돌려 보기 명령」)
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -64,17 +64,17 @@ describe('할일고르기 — 마지막 전체 돌려 보기는 늘 3번 (2026-1
     const 보조빨강 = 판({ 상태들: ['unexpected'], 오류: 값다름 });
     const 끝한번 = (덧: Partial<돌린판> = {}) => 판({ 끝: true, 느림: false, 시작: 3_000, 상태들: ['unexpected'], 오류: 값다름, ...덧 });
     expect(할일고르기({ A: 수정 }, 한기기({ A: [보조빨강, 끝한번()] }), '마지막')).toEqual([]);
-    // 문장이 다르거나 · 시간 초과로 빨갛거나 · 앞 기록 없이 1번만 빨가면 3번을 돌아야 한다
+    // 문장이 다르거나 · 시간 초과로 Fail 하거나 · 앞 기록 없이 1번만 Fail 하면 3번을 돌아야 한다
     expect(할일고르기({ A: 수정 }, 한기기({ A: [보조빨강, 끝한번({ 오류: 'Error: 검증 실패: 안내가 보인다' })] }), '마지막')).toEqual(['A']);
     const 시간초과 = 'Test timeout of 30000ms exceeded.';
     expect(할일고르기({ A: 수정 }, 한기기({ A: [판({ 상태들: ['unexpected'], 오류: 시간초과 }), 끝한번({ 오류: 시간초과 })] }), '마지막')).toEqual(['A']);
     expect(할일고르기({ A: 수정 }, 한기기({ A: [끝한번()] }), '마지막')).toEqual(['A']);
     // 마지막 1번을 응답을 늦춰 돌렸으면 타이밍 탓일 수 있다 — 안 늦춘 1번만 끝으로 본다
     expect(할일고르기({ A: 수정 }, 한기기({ A: [보조빨강, 끝한번({ 느림: true })] }), '마지막')).toEqual(['A']);
-    // 두 빨강 사이에 초록이 끼었으면 가끔만 빨간 것이다 — 시간 상한에 잘려 1번만 남은 3번 기록이 빨개도 끝이 아니다
+    // 두 Fail 사이에 Pass 가 끼었으면 가끔만 Fail 하는 것이다 — 시간 상한에 잘려 1번만 남은 3번 기록이 Fail 해도 끝이 아니다
     const 사이초록 = [보조빨강, 끝한번({ 시작: 3_000, 상태들: ['expected'], 오류: null }), 끝한번({ 시작: 4_000 })];
     expect(할일고르기({ A: 수정 }, 한기기({ A: 사이초록 }), '마지막')).toEqual(['A']);
-    // 마지막 1번이 초록이면(여럿이 같이 돌아 빨갰다) 3번으로 다시 고른다
+    // 마지막 1번이 Pass 면(여럿이 같이 돌아 Fail 했다) 3번으로 다시 고른다
     expect(할일고르기({ A: 수정 }, 한기기({ A: [보조빨강, 끝한번({ 상태들: ['expected'], 오류: null })] }), '마지막')).toEqual(['A']);
   });
 
@@ -86,10 +86,10 @@ describe('할일고르기 — 마지막 전체 돌려 보기는 늘 3번 (2026-1
     expect(먼저한번([판({ 상태들: ['unexpected'], 오류: 'locator.click: Timeout 10000ms exceeded.' })], 수정)).toBe(false);
     expect(먼저한번([판({ 상태들: ['unexpected'], 오류: 값다름, 시작: 500 })], 수정)).toBe(false);
     expect(먼저한번([판({ 상태들: ['unexpected'], 오류: 값다름, 느림: false })], 수정)).toBe(false);
-    // 마지막 1번이 초록으로 돌았으면 다음은 3번이다
+    // 마지막 1번이 Pass 로 돌았으면 다음은 3번이다
     expect(먼저한번([판({ 상태들: ['unexpected'], 오류: 값다름 }), 판({ 끝: true, 느림: false, 시작: 3_000, 상태들: ['expected'] })], 수정)).toBe(false);
     expect(먼저한번(undefined, 수정)).toBe(false);
-    // 이어받은 옛 보조 3번 기록에 초록이 섞였으면 가끔만 빨간 것이다 — 3번을 돌아야 가른다
+    // 이어받은 옛 보조 3번 기록에 Pass 가 섞였으면 가끔만 Fail 하는 것이다 — 3번을 돌아야 가른다
     expect(먼저한번([판({ 상태들: ['unexpected', 'expected', 'expected'], 오류: 값다름 })], 수정)).toBe(false);
   });
 
@@ -97,9 +97,9 @@ describe('할일고르기 — 마지막 전체 돌려 보기는 늘 3번 (2026-1
     const 값다름 = 'Error: 검증 실패: 금액이 49,999원이다';
     const 표 = 한기기({ A: [판({ 상태들: ['unexpected'], 오류: 값다름 })], B: [판({ 상태들: ['expected'] })] });
     const 대상 = { A: 수정, B: 수정, C: 수정 };
-    expect(먼저한번차례(['A', 'B', 'C'], 대상, 표)).toEqual({ 파일들: ['A'], 번: 1 });
-    expect(먼저한번차례(['B', 'C'], 대상, 표)).toEqual({ 파일들: ['B', 'C'], 번: 3 });
-    expect(먼저한번차례([], 대상, 표)).toEqual({ 파일들: [], 번: 3 });
+    expect(먼저한번차례(['A', 'B', 'C'], 대상, 표)).toEqual({ 파일들: ['A'], 번: 1, 느림: false });
+    expect(먼저한번차례(['B', 'C'], 대상, 표)).toEqual({ 파일들: ['B', 'C'], 번: 3, 느림: true });
+    expect(먼저한번차례([], 대상, 표)).toEqual({ 파일들: [], 번: 3, 느림: true });
   });
 
   it('보조는 1번 · 마지막은 3번 돈다', () => {
@@ -142,6 +142,17 @@ describe('차례나누기 · 회차어림 · 다음번호 · 케이스경로', (
     expect(다른('mobile')).toBe('gate3-final-4-mobile');
   });
 
+  it('두 번째 브라우저 기록은 같은 번호에 ~계정N 을 붙이고, 다음 번호도 그 기록을 센다 (작성-에이전트.md "웹 마지막 실행은 일반 회원 계정이 둘이면")', () => {
+    expect(다음번호(['gate3-final-1.json', 'gate3-final-2~계정2.json'], 'gate3-final')).toBe(3);
+    const 폴더 = mkdtempSync(join(tmpdir(), 'run3-번호-'));
+    const 이름 = 부름기록이름(폴더, 'gate3-final');
+    expect(이름('desktop')).toBe('gate3-final-1');
+    writeFileSync(join(폴더, 'gate3-final-1.log'), '');
+    expect(이름('desktop', 2)).toBe('gate3-final-1~계정2');
+    writeFileSync(join(폴더, 'gate3-final-1~계정2.json'), '{}');
+    expect(부름기록이름(폴더, 'gate3-final')('desktop', 2)).toBe('gate3-final-2~계정2');
+  });
+
   it('맡은 파일은 tests/ · ./tests/ · 절대 경로를 다 받고 tests 밖이면 null', () => {
     expect(케이스경로('/트리', 'tests/mkt/A.spec.ts')).toBe('mkt/A.spec.ts');
     expect(케이스경로('/트리', './tests/mkt/A.spec.ts')).toBe('mkt/A.spec.ts');
@@ -159,7 +170,25 @@ describe('빨강줄들', () => {
       'B|desktop': [판({ 상태들: ['unexpected'], 시작: 500 })],
       'C|desktop': [판({ 상태들: ['unexpected'], 오류: '앞 실패' }), 판({ 시작: 3_000 })],
     };
-    expect(빨강줄들({ A: 수정, B: 수정, C: 수정 }, (f, 기기) => 표[`${f}|${기기}`], ['desktop', 'mobile'])).toEqual(['- A (PC 1/3): 기대: 15,000원']);
+    expect(빨강줄들({ A: 수정, B: 수정, C: 수정 }, (f, 기기) => 표[`${f}|${기기}`], ['desktop', 'mobile'], '/트리')).toEqual(['- A (PC 1/3): 기대: 15,000원']);
+  });
+
+  it('웹은 Fail 줄 밑에 사진과 화면 글(요청을 보낸 단계면 요청 줄을 앞에), API 는 그 단계의 요청과 응답 한 줄을 들여 붙인다', () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'red-lines-'));
+    const 사진 = join(트리, 'artifacts', '2.png');
+    mkdirSync(join(트리, 'artifacts'));
+    writeFileSync(join(트리, 'artifacts', 'web-screen.txt'), '- heading "프로필 설정" [level=1]\n- alert: 저장했습니다');
+    const 확인 = { statement: '"저장했습니다" 알림이 보인다', status: 'FAIL', expected: true, actual: false };
+    const 표: Record<string, 돌린판[]> = {
+      W: [판({ 상태들: ['unexpected'], 오류: '검증 실패: "저장했습니다" 알림이 보인다', 재료: { 확인, 사진 } })],
+      P: [판({ 상태들: ['unexpected'], 오류: '검증 실패: 응답 코드가 200 이다', 재료: { 요청: 'POST /api/v1/b · 인증 없음 → 403 {"error":"forbidden"}' } })],
+      R: [판({ 상태들: ['unexpected'], 오류: '검증 실패: "저장했습니다" 알림이 보인다', 재료: { 확인, 사진, 요청: 'PATCH /api/v1/c · 인증 있음 → 500' } })],
+    };
+    expect(빨강줄들({ W: 수정, P: 수정, R: 수정 }, (f) => 표[f], ['desktop'], 트리)).toEqual([
+      '- W (PC 1/1): 검증 실패: "저장했습니다" 알림이 보인다\n  사진 artifacts/2.png · 화면 글 2건에 "저장했습니다" 있음',
+      '- P (PC 1/1): 검증 실패: 응답 코드가 200 이다\n  POST /api/v1/b · 인증 없음 → 403 {"error":"forbidden"}',
+      '- R (PC 1/1): 검증 실패: "저장했습니다" 알림이 보인다\n  PATCH /api/v1/c · 인증 있음 → 500 · 사진 artifacts/2.png · 화면 글 2건에 "저장했습니다" 있음',
+    ]);
   });
 });
 

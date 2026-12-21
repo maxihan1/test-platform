@@ -1,11 +1,12 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
-import { 보이나 } from '@platform/kit/parts';
+import type { AppDriver } from '@platform/kit/app';
+import { 뜰때까지, 보이나 } from '@platform/kit/parts';
 import { z } from 'zod';
 
 import { 목록안글자포함, 사용자명 } from './helpers/app.helper.js';
 import { 게시뒤글쓰기닫힐때까지, 글주소로상세열기, 글주소만들기 } from './helpers/compose.helper.js';
 import { 인용글게시, 인용상태글찾기 } from './helpers/poll.helper.js';
-import { 목록에글자보일때까지, 밀며글자찾기, 사람프로필로, 탭줄로돌아가기, 프로필글까지굴리기 } from './helpers/timeline.helper.js';
+import { 목록글자있나, 밀며글자찾기, 사람프로필로, 탭줄로돌아가기, 프로필글까지굴리기 } from './helpers/timeline.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기, 글올리기, 내글비우기 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
@@ -15,6 +16,11 @@ import { 글상세화면 } from './pages/status-detail.page.js';
 import { 홈화면 } from './pages/home.page.js';
 import { 프로필화면 } from './pages/profile.page.js';
 import { 글메뉴 } from './pages/status-menu.page.js';
+
+async function 글주소로인용글상세열기(driver: AppDriver, 작성자: string, 번호: string, 글자: string): Promise<boolean> {
+  await 글주소로상세열기(driver, 글주소만들기(작성자, 번호));
+  return 뜰때까지(driver, 목록안글자포함(글자), 15_000);
+}
 
 const UI_CARD_017 = defineCase({
   tcId: 'MDA-UI-CARD-017',
@@ -89,17 +95,12 @@ test(procedure, async ({ driver, params }) => {
   });
 
   await test.case(UI_CARD_017, async () => {
-    await test.step('두 번째 사용자 프로필에서 원글이 지워진 인용 글 카드까지 스크롤', async () => {
+    await test.step('원글이 지워진 두 번째 사용자 인용 글의 [글 상세] 화면 진입', async () => {
       const 원글번호 = await 글올리기(둘째, 지울원글);
-      await 인용글게시(둘째, 원글없는인용, 원글번호);
+      const 인용번호 = await 인용글게시(둘째, 원글없는인용, 원글번호);
       await 내글비우기(둘째, 지울원글);
-      await 사람프로필로(driver, 사용자명(둘째.아이디));
-      await 프로필.필터머리까지굴리기();
-      const 프로필글까지새로고침 = async (): Promise<void> => {
-        await 프로필.당겨새로고침();
-        await 프로필.필터머리까지굴리기();
-      };
-      await verify('[프로필] 화면에 원글이 지워진 인용 글이 표시된다', await 목록에글자보일때까지(driver, 원글없는인용, 프로필글까지새로고침), true, { blocker: true });
+      const 열림 = await 글주소로인용글상세열기(driver, 사용자명(둘째.아이디), 인용번호, 원글없는인용);
+      await verify('[글 상세] 화면에 원글이 지워진 인용 글이 표시된다', 열림, true, { blocker: true });
       await verify('인용 자리에 "게시물 사용 불가"가 노출된다', (await 밀며글자찾기(driver, '게시물 사용 불가', 'list', 2)) !== undefined, true);
     });
   });
@@ -120,9 +121,10 @@ test(procedure, async ({ driver, params }) => {
       await 게시뒤글쓰기닫힐때까지(driver);
       await 탭줄로돌아가기(driver);
       await 프로필.내프로필열기();
-      await 목록에글자보일때까지(driver, 입력.본문, () => 프로필.당겨새로고침());
+      await verify('내 프로필에 게시한 인용 글이 표시된다', await 목록글자있나(driver, 입력.본문, 'scroller', 4), true, { blocker: true });
+      const 카드보이나 = await 목록글자있나(driver, 대상.앞글자, 'scroller', 2);
       await verify('게시한 인용 글에 "게시 대기중"이 노출되지 않는다', await 보이나(driver, 목록안글자포함('게시 대기중')), false);
-      await verify('게시한 인용 글 안에 minjun_dev 글이 작은 카드로 노출된다', await 홈.글보이나(대상.앞글자), true);
+      await verify('게시한 인용 글 안에 minjun_dev 글이 작은 카드로 노출된다', 카드보이나, true);
     });
   });
 

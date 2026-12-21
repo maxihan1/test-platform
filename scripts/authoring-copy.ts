@@ -108,10 +108,6 @@ export function 사본환경(자리: 사본): Record<string, string> {
   };
 }
 
-export function 저장소이름(원격주소: string): string | null {
-  return /github\.com[:/]([\w.-]+\/[\w.-]+?)(?:\.git)?$/.exec(원격주소)?.[1] ?? null;
-}
-
 /** 동시에 도는 작업 수. 한 건이 claude + Chromium 3회라 메모리(compose mem_limit)와 구독 한도가 이 수에 곱해진다 */
 export function 동시상한(env: Record<string, string | undefined>): number | { 까닭: string } {
   const 값 = env.AUTHORING_MAX_PARALLEL || '2';
@@ -124,6 +120,18 @@ export function 챗봇상한(env: Record<string, string | undefined>): number | 
   const 값 = env.CHAT_MAX_PARALLEL || '2';
   const 수 = /^\d+$/.test(값) ? Number(값) : NaN;
   return 수 >= 1 && 수 <= 8 ? 수 : { 까닭: `CHAT_MAX_PARALLEL(${값}) 은 1~8 이다` };
+}
+
+/** 이 에이전트가 맡는 요청 — `only` 는 fun QA 측정만, `none` 은 그 밖 전부, 비면 전부(맥 · 에이전트가 하나인 서버) */
+export type 펀QA몫 = '' | 'only' | 'none';
+
+/**
+ * fun QA 전용 에이전트를 따로 띄웠나 (도메인/작성-에이전트 결정 1). 두 에이전트가 같은 계정이라 서버는 누가 맡았는지 이 값으로만 가린다.
+ * 틀린 값을 빈 값으로 읽으면 서로의 실행을 끊으므로 켜지 않는다
+ */
+export function 펀QA몫읽기(env: Record<string, string | undefined>): 펀QA몫 | { 까닭: string } {
+  const 값 = env.AUTHORING_FUNQA ?? '';
+  return 값 === '' || 값 === 'only' || 값 === 'none' ? 값 : { 까닭: `AUTHORING_FUNQA(${값}) 는 only · none 중 하나이거나 비워 둔다` };
 }
 
 export interface 계정 {

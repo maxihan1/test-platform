@@ -158,7 +158,7 @@ export async function 기능재료읽기(pool: Pool, 묶음: 묶음재료): Prom
   ).rows;
   for (const r of e2e) 더한다((results.E2E ??= 빈셈()), r.verdict, r.unconfirmed);
 
-  // 계획 — 이번 빌드 때 그 애플리케이션의 활성 케이스. 종류는 번호 꼴로 가른다(catalog/rules.ts tcId종류)
+  // 계획 — 이번 빌드 때 그 애플리케이션의 활성 케이스. 종류는 번호 형태로 가른다(catalog/rules.ts tcId종류)
   const 활성 = (await pool.query<{ tc_id: string; name: string }>('SELECT tc_id, name FROM test_case WHERE tc_id LIKE $1 AND is_active ORDER BY tc_id', [`${묶음.prefix}-%`])).rows;
   const plan = (['FN', 'UI'] as const).map((kind): 케이스계획 => {
     const 돈 = new Set(접은.filter((r) => r.kind === kind).map((r) => r.tc_id));

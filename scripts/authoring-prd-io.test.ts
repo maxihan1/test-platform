@@ -249,6 +249,26 @@ describe('옮기기올리기', () => {
     expect('원장' in r && !('없음' in r.원장) ? r.원장.항목.map((h) => h.번호) : null).toEqual(['MKT-REQ-001', 'MKT-REQ-002', 'MKT-REQ-004']);
   });
 
+  it('빈칸 목록이 있으면 저장된 버전으로 파일마다 빈칸 줄 · 사람이 확정한 빈칸 문장 · 빌드 문구 후보를 대조 줄 뒤에 싣는다', async () => {
+    const 사람것 = { ...있던, reqId: 'MKT-REQ-002', text: '카드 위에 “ 님이 부스트했습니다” 줄이 보인다', byPerson: true };
+    const 새것 = { reqId: 'MKT-REQ-004', feature: '회원가입', text: '알림 “”이 뜬다', basis: [{ from: '기획서.docx', ref: 'REQ-2', quote: '알림 “”이 뜬다' }], status: 'CONFIRMED' };
+    let 올렸다 = false;
+    vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
+      if (init?.method !== 'POST') return 올렸다 ? 답(200, { version: 6, items: [있던, 사람것, 새것] }) : 답(200, { version: 5, items: [있던, 사람것] });
+      올렸다 = true;
+      return 답(200, { version: 6, keptByPerson: [] });
+    });
+    결과쓰기({ items: [{ ...새것, reqId: 'MKT-NEW-001' }] });
+    writeFileSync(join(자리.자료, '7.blanks.json'), JSON.stringify({ 이름: '기획서.docx', 문단: ['알림 “”이 뜬다'] }));
+    writeFileSync(join(자리.자료, 'app-strings.txt'), '%1$s님이 부스트했습니다\n저장\n');
+    const r = await 올리기(원장하나, {}, { ...앞, items: [있던, 사람것] as never[] });
+    expect('원장' in r ? r.줄.slice(-3) : r).toEqual([
+      '⚠️ 기획서 빈칸 의심 1곳 "기획서.docx" — 그 문단을 근거로 단 요구사항 1: MKT-REQ-004',
+      '⚠️ 사람이 확정한 빈칸 문장(빈칸을 채운 기획서를 업로드하면 문서 문장으로 변경된다) 1 — MKT-REQ-002',
+      '⚠️ 빈칸에 들어갈 빌드 문구 후보 1 — MKT-REQ-002 "%1$s님이 부스트했습니다"',
+    ]);
+  });
+
   it('올린 뒤 얼린 설계(design.json)의 임시 번호도 받은 번호로 바꾸고, 받은 번호가 없는 임시 번호 요구는 뺀다 (AFX D1)', async () => {
     const 새것 = { reqId: 'MKT-REQ-004', feature: '회원가입', text: '닉네임은 필수', basis: [{ from: '기획서.docx', ref: 'REQ-2', quote: '닉네임 필수' }], status: 'CONFIRMED' };
     let 올렸다 = false;

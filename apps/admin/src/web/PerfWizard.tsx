@@ -83,7 +83,7 @@ function 마법사({ 시나리오, service, user }: { 시나리오: PerfScenario
   // 더미 클라이언트 실행은 부하 중 페이지 측정을 못 한다 — 서버가 400 으로 거절한다
   const 페이지칸 = 웹 && !더미;
   const 넘길재료 = { name: 일.name, txCount: 일.transactions.length, dummy: 더미, dummyPicked: 일.더미번호 !== null, stages: 이.stages, env: 사.env, agentCount: 사.agentIds.length };
-  // 고친 칸의 사유는 바로 걷는다. 다음 칸의 사유는 다시 누를 때 뜬다
+  // 고친 칸의 사유는 바로 뺀다. 다음 칸의 사유는 다시 누를 때 뜬다
   const 막은것 = 넘길까닭(지금, 넘길재료, 언어);
   const 틀림 = 막은것?.칸 === 걸린칸 ? 막은것 : null;
   // 뒤로 가기 · 앞으로 가기 · 손으로 고친 주소도 다음 버튼과 같은 검사를 지난다 — 앞으로는 통과하는 데까지만 간다.

@@ -1,5 +1,5 @@
 // 증적 항목 옆에 적을 사유 — 아예 못 돈 항목 · 판정을 못 낸 항목 · 예외로 깨진 항목 (도메인/리포팅 §8.4 「엑셀 표 모양」 · 실행 §3.2 「판정이 아닌 결과」)
-// collect.ts 가 300줄을 넘어 뗐다. 미실행 줄의 까닭은 실행 쪽 한 곳(execution/notVerdict.ts)이 가른다 — 리포팅이 status 와 error.message 를 따로 읽지 않는다
+// collect.ts 가 300줄을 넘어 뗐다. 미실행 줄의 이유는 실행 쪽 한 곳(execution/notVerdict.ts)이 가른다 — 리포팅이 status 와 error.message 를 따로 읽지 않는다
 
 import { 판정아닌까닭을가른다 } from '../execution/notVerdict.js';
 import { 가린다 } from '../execution/trial.js';
@@ -25,7 +25,7 @@ const 준비실패사유 = '테스트 데이터 준비에 실패해 수행되지
 
 // 검수처가 읽을 한 문장이다. 「40건 중 12건 돌았고 28건은 이래서 못 돌았다」가 증적으로 성립해야 한다 (SPEC §8.4)
 const 미실행사유: Record<RunStatus, string> = {
-  // 아래 미실행사유를찾는다() 의 error 갈래와 같은 문장이다. 사람이 멈춘 것인지
+  // 아래 미실행사유를찾는다() 의 error 분기와 같은 문장이다. 사람이 멈춘 것인지
   // 서버가 죽어 recoverRunning() 이 닫은 것인지 DB 가 구분하지 못한다 (SPEC §6)
   ABORTED: '실행이 중단되어 수행되지 않았습니다',
   RUNNING: '아직 실행 중입니다',
@@ -48,7 +48,7 @@ export const Blocked인가 = (row: Pick<사유재료, 'status' | 'error'>): bool
 export const 못읽음인가 = (row: Pick<사유재료, 'status' | 'error'>): boolean => 판정아닌까닭을가른다(row.status, 오류글(row.error)) === 'UNREAD';
 
 // 돌지 못한 항목을 가려낸다. 사유를 돌려주면 미실행, null 이면 그대로 담는다.
-// 판별이 두 갈래인 것은 닫는 쪽이 둘이기 때문이다 — 아무도 안 닫은 행과 중단 처리가 닫은 행
+// 판별이 두 분기인 것은 닫는 쪽이 둘이기 때문이다 — 아무도 안 닫은 행과 중단 처리가 닫은 행
 export function 미실행사유를찾는다(row: 사유재료, 실행상태: RunStatus): string | null {
   const 까닭 = 판정아닌까닭을가른다(row.status, 오류글(row.error));
   // 중단 처리(store.ts CLOSE_UNFINISHED)는 finished_at 을 채우고 간다. error 말고는 가려낼 표가 없다.
@@ -77,8 +77,8 @@ export function 돈항목사유(row: Pick<사유재료, 'status' | 'error'>, 절
     return 원문 === '' ? null : (가린다(원문, 비밀) as string);
   }
   if (row.status !== 'FAIL' || 절차들.some((s) => s.assertions.some((a) => a.status === 'FAIL'))) return null;
-  // 항목 오류가 먼저다. 절차 오류로 넘어가는 것은 증적만이다 — 화면 실패 카드 · 견주기는 항목 오류만 본다 (리포팅 §8.4)
-  // 색 코드를 지우고 앞뒤를 걷어야 「\u001b[2m\n Error…」처럼 빈 첫 줄로 시작하는 원문도 사유가 남는다
+  // 항목 오류가 먼저다. 절차 오류로 넘어가는 것은 증적만이다 — 화면 실패 카드 · 비교는 항목 오류만 본다 (리포팅 §8.4)
+  // 색 코드를 지우고 앞뒤를 빼야 「\u001b[2m\n Error…」처럼 빈 첫 줄로 시작하는 원문도 사유가 남는다
   const 원문 = [row.error, ...절차들.map((s) => s.error)]
     .map((e) => 오류글(e).replace(색코드, '').trim())
     .find((m) => m !== '');

@@ -105,7 +105,7 @@ describe('RunPickModal', () => {
   });
 
   it('값을 고치고 실행하면 그 값이 onRun 의 items 에 실린다', () => {
-    // 고친 값을 통째로 버려도 「안 불렸다」만 보는 단언은 초록이다. 무엇을 받았는지까지 본다
+    // 고친 값을 통째로 버려도 「안 불렸다」만 보는 단언은 Pass 다. 무엇을 받았는지까지 본다
     const { onRun } = 그리기();
 
     fireEvent.change(screen.getByLabelText('대상 서버'), { target: { value: 'qa' } });
@@ -247,7 +247,7 @@ describe('RunPickModal', () => {
   });
 });
 
-// 여러 건 「테스트 실행」 — 기록 없이 서버 러너로 한 건씩 차례로 (2026-09-30 · 2026-11-03 TMO 에 열 주소 칸을 걷었다)
+// 여러 건 「테스트 실행」 — 기록 없이 서버 러너로 한 건씩 차례로 (2026-09-30 · 2026-11-03 TMO 에 열 주소 칸을 뺐다)
 describe('RunPickModal 테스트 실행', () => {
   const 테스트버튼 = () => screen.getByRole('button', { name: '시험 실행' });
   const 서버고르기 = () => fireEvent.change(screen.getByLabelText('대상 서버'), { target: { value: 'qa' } });

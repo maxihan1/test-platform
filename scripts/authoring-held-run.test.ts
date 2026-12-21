@@ -1,4 +1,4 @@
-// 보류 반영 3회 실행 판정 검사 — 프로시저 파일은 채운 케이스 판정만, 옛 꼴은 아무 실패나
+// 보류 반영 3회 실행 판정 검사 — 프로시저 파일은 채운 케이스 판정만, 옛 형태는 아무 실패나
 import { describe, expect, it } from 'vitest';
 
 import { 구간, 선언, 프로시저글 } from '../apps/admin/src/catalog/procedure-fixture.js';

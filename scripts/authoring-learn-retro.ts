@@ -32,7 +32,7 @@ const 칸 = (x: 줄 | undefined): Record<string, unknown> => 객체(x?.learned?.
 export const 회고줄들 = (줄들: readonly 줄[]): 줄[] => 줄들.filter((x) => x.kind === 'PLAY' && x.learned !== null && 회고기록이름(x.key) !== null).sort((a, b) => (a.key < b.key ? -1 : 1));
 
 /**
- * 회고 줄을 받기 전에 본다 — 칸이 맞으면 기록에서 읽은 것(목표에 닿은 수 · 나아감 · 처음 어긋난 때)을 data 에 채운 배운 것, 틀리면 까닭 글.
+ * 회고 줄을 받기 전에 본다 — 칸이 맞으면 기록에서 읽은 것(목표에 닿은 수 · 나아감 · 처음 어긋난 때)을 data 에 채운 배운 것, 틀리면 이유 글.
  * 찾기는 이번에 같이 적는 줄까지 얹은 지도에서 한다
  */
 export function 회고채우기(열쇠: string, learned: 배운것, 찾기: (열쇠: string) => 줄 | undefined, 기록들: readonly 판기록[]): 배운것 | string {
@@ -66,8 +66,8 @@ export function 회고채우기(열쇠: string, learned: 배운것, 찾기: (열
 export const 안늚판상한 = 3;
 
 /**
- * 가장 새 회고의 곳(곳을 주면 그 곳)에서 회고 셋 이어 나아감이 그 앞의 가장 먼 나아감을 못 넘었으면 그 셋이 쓴 계획. 목표에 닿았거나(됨) 앞 회고가 없어 견줄 수 없으면 null.
- * 손막힘과 달리 까닭이 손이 아니어도 센다 — 믿은것 · 몰랐던것으로 고치고도 안 느는 곳이다
+ * 가장 새 회고의 곳(곳을 주면 그 곳)에서 회고 셋 이어 나아감이 그 앞의 가장 먼 나아감을 못 넘었으면 그 셋이 쓴 계획. 목표에 닿았거나(됨) 앞 회고가 없어 비교할 수 없으면 null.
+ * 손막힘과 달리 이유가 손이 아니어도 센다 — 믿은것 · 몰랐던것으로 고치고도 안 느는 곳이다
  */
 export function 곳막힘(줄들: readonly 줄[], 어느곳?: string): { 곳: string; 계획들: string[] } | null {
   const 회고 = 회고줄들(줄들).filter((x) => 어느곳 === undefined || 칸(x).곳 === 어느곳);
@@ -87,7 +87,7 @@ export function 회고없는판(기록들: readonly 판기록[], 줄들: readonl
 
 /**
  * 손만 고친 회고가 한 곳에서 세 번 이어졌고 나아감이 그 곳의 앞 회고보다 안 늘었으면 그 세 번이 쓴 계획 · 어디서 — 다음 계획은 이것들이 아니어야 한다.
- * 나아감은 곳 안에서만 견준다 — 맵을 옮기면 웨이브가 1 로 돌아가 「안 늚」이 됐다(#16053)
+ * 나아감은 곳 안에서만 비교한다 — 맵을 옮기면 웨이브가 1 로 돌아가 「안 늚」이 됐다(#16053)
  */
 export function 손막힘(줄들: readonly 줄[]): { 계획들: string[]; 어디서들: string[] } | null {
   const 회고 = 회고줄들(줄들);
@@ -128,7 +128,7 @@ export function 늚재기(자료: string, 줄들: readonly 줄[], 마지막기�
     // 못 읽으면 처음부터 센다
   }
   if (앞.셈 !== undefined && (앞.기록 ?? null) === 마지막기록) return 앞.안늚 ?? 0;
-  // 옛 꼴(나아감 하나)은 곳 없는 열쇠로 읽는다
+  // 옛 형태(나아감 하나)는 곳 없는 열쇠로 읽는다
   const 앞나아감 = typeof 앞.셈?.나아감 === 'number' ? { '': 앞.셈.나아감 } : 객체(앞.셈?.나아감);
   const 늘었나 = 앞.셈 === undefined || 지금.확인 > 앞.셈.확인 || 지금.가봄 > 앞.셈.가봄 || Object.entries(지금.나아감).some(([곳, v]) => v > (typeof 앞나아감[곳] === 'number' ? (앞나아감[곳] as number) : -Infinity));
   const 안늚 = 늘었나 ? 0 : (앞.안늚 ?? 0) + 1;
@@ -137,7 +137,7 @@ export function 늚재기(자료: string, 줄들: readonly 줄[], 마지막기�
 }
 
 /**
- * 꼭 배울 것 — 종류마다 확인 줄 하나나 `<앞머리>:없음` 줄(그 게임에 없는 까닭)이 있어야 배우기가 끝난다.
+ * 꼭 배울 것 — 종류마다 확인 줄 하나나 `<앞머리>:없음` 줄(그 게임에 없는 이유)이 있어야 배우기가 끝난다.
  * 테스트에 꼭 필요한데 CGP 지도에서 빠졌던 것이다(2026-11-30 승리 조건 확인 0 · 상태 흐름 줄 대부분 빈 줄 · 계획 4-4 · AIM-F6-01). 나아감 줄은 승패가 아니다
  */
 export const 꼭배울것: readonly (readonly [string, string])[] = [['GOAL', '승패'], ['MOVE', '상태 흐름'], ['FLOW', '재화 흐름'], ['BOUND', '막히는 동작']];
@@ -145,7 +145,7 @@ export const 꼭배울것빠짐 = (줄들: readonly 지도줄[]): string[] =>
   꼭배울것.filter(([k]) => !줄들.some((x) => x.kind === k && x.learned !== null && (x.key === `${k.toLowerCase()}:없음` || (x.learned.belief === 'CONFIRMED' && x.key !== 나아감열쇠)))).map(([k, 이름]) => `${이름}(${k})`);
 
 /**
- * 다 배웠나 — 남은 것을 돌려준다(빈 목록이면 다 배움). 열린 물음 · 가 보거나 못 가는 까닭이 안 적힌 곳 · 나아감 줄 · 맵을 다 안 채운 곳 ·
+ * 다 배웠나 — 남은 것을 돌려준다(빈 목록이면 다 배움). 열린 물음 · 가 보거나 못 가는 이유가 안 적힌 곳 · 나아감 줄 · 맵을 다 안 채운 곳 ·
  * 안적은(마지막 판에 나왔거나 장면 처음부터 있던 것 가운데 지도에 없는 이름 — 부르는 쪽이 authoring-game-play-gate 로 읽는다)
  */
 export function 남은배울것(지도: { 줄들: 지도줄[]; 이름: Map<string, string> }, 오늘: string, 빌드?: string, 안적은: readonly string[] = []): string[] {
@@ -173,7 +173,7 @@ export interface 해볼것 { 계획: string; 볼값: 볼값[]; 기대: 기대[];
 export const 배우는중인가 = (자료: string | undefined): boolean => 자료 !== undefined && lstatSync(join(자료, 게임자리.배우는중), { throwIfNoEntry: false })?.isFile() === true;
 
 /**
- * 학습 세션에서 조작 도우미를 부르기 전에 본다 — 막을 까닭 글, 계획으로 해 보면 그 계획, 짧은 재기면 null.
+ * 학습 세션에서 조작 도우미를 부르기 전에 본다 — 막을 이유 글, 계획으로 해 보면 그 계획, 짧은 재기면 null.
  * 학습 세션이 아니면(케이스를 쓰는 세션 · 시험) 막지 않는다. 게임플레이에서 시뮬이 필요한 곳이면 조작 도우미가 따라갈 것이 같이 나온다
  */
 export function 배움막기(자료: string | undefined, 초: number, 계획열쇠: string | undefined, 줄들: readonly 지도줄[], 기록들: readonly 판기록[]): { 막음: string } | 해볼것 | null {
@@ -186,7 +186,7 @@ export function 배움막기(자료: string | undefined, 초: number, 계획열�
   const 계획 = 줄?.kind === 'TRIAL' ? 계획읽기(칸(줄)) : `${계획열쇠} 는 지도의 계획(TRIAL) 줄이 아니다`;
   if (typeof 계획 === 'string') return { 막음: `계획을 못 읽었다 — ${계획}` };
   // 멈춘 판을 이어 돌릴 때 — 멈춘 순간 값으로 이미 깨진 기대는 계획이 아니다(그대로 돌리면 다시 바로 멈춘다)
-  // 게임이 아직 그 멈춤에 멈춰 있을 때만 — 판을 새로 시작하면 멈춘 순간 값과 견줄 까닭이 없다
+  // 게임이 아직 그 멈춤에 멈춰 있을 때만 — 판을 새로 시작하면 멈춘 순간 값과 비교할 이유가 없다
   const 멈춘 = 멈춤표시읽기(자료) === null ? undefined : 기록들.at(-1)?.멈춤;
   const 깨진 = 멈춘 === undefined ? null : 어긋난기대(계획.기대, 멈춘.값);
   if (깨진 !== null) return { 막음: `새 계획의 기대 「${기대글(깨진)}」 가 멈춘 순간 값(${Object.entries(멈춘!.값).map(([k, v]) => `${k} ${v ?? '못 읽음'}`).join(' · ')})으로 이미 깨졌다 — 지금 판에서 지킬 수 있는 기대로 다시 적는다` };

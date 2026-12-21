@@ -10,7 +10,7 @@ import { appium주소 } from './appSession.js';
 export const UI_CHECK_FILE = 'ui-check.json';
 // 점검 중인 연결이 점검할 화면 수 — admin 이 실행 중 창의 "AI 점검 중 · 화면 N장" 을 낸다 (도메인/호환성 §3.13 "점검 진행 표시")
 export const UI_CHECK_PROGRESS_FILE = 'ui-check.progress.json';
-// 비전이 남기는 화면 PNG 이름(ui-001.png). 팜이 준 이름으로 파일을 만드니 폴더 밖으로 못 나가는 꼴만 받는다
+// 비전이 남기는 화면 PNG 이름(ui-001.png). 팜이 준 이름으로 파일을 만드니 폴더 밖으로 못 나가는 형태만 받는다
 export const 점검화면이름 = /^ui-[\w-]+\.png$/;
 
 export const 다시_ms = 60_000;

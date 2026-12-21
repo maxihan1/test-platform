@@ -23,7 +23,7 @@ const 새자료 = (): string => {
   return d;
 };
 
-/** 가짜 게임 — 시간 배율을 기억하고 명령을 `이름 값` 꼴로 적는다. 멈춤 명령(0)만 거절하거나 무시하게 할 수 있다 */
+/** 가짜 게임 — 시간 배율을 기억하고 명령을 `이름 값` 형태로 적는다. 멈춤 명령(0)만 거절하거나 무시하게 할 수 있다 */
 function 가짜(처음 = 1, 멈춤막기: 'throw' | 'ignore' | null = null, 장면들?: string | string[]): { 길: Link; 명령: string[]; 배율: () => number } {
   // 장면을 여럿 주면 부를 때마다 다음 것을 준다(마지막은 그대로) · 함수 도중 장면이 바뀐 것을 흉내 낸다
   const 차례 = 장면들 === undefined ? undefined : [장면들].flat();
@@ -224,7 +224,7 @@ describe('멈춰 가며 하기', () => {
     expect(r.멈춘채).toBe(true);
     expect(r.배율).toBe(0);
     expect(멈춤표시읽기(d)).not.toBeNull();
-    // 안 흐르는 판에서 한도까지 돌지 않는다 — 함수를 부르지 않고 까닭을 오류로 낸다
+    // 안 흐르는 판에서 한도까지 돌지 않는다 — 함수를 부르지 않고 이유를 오류로 낸다
     expect(r.오류).toContain('함수를 부르지 않았다');
     expect(g.명령).not.toContain('get');
   });

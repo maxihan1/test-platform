@@ -1,7 +1,7 @@
 // 작성 에이전트가 집은 요청의 자료(파일·피그마)를 어떻게 다룰지 정하는 순수 함수들 (도메인/작성 §7 「자료」)
 
 import { createRequire } from 'node:module';
-import { extname, join } from 'node:path';
+import { dirname, extname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // 엑셀은 node 로 따로 띄운다 — 자식은 작업 폴더에서 뜨므로 tsx 를 이름이 아니라 이 저장소의 주소로 건다.
@@ -45,6 +45,8 @@ export type 읽을자료 =
       /** 글자로 바꾸는 명령. 바꿀 필요가 없으면 `null` */
       변환: { 명령: string; 인자: string[] } | null;
       읽을자리: string;
+      /** 워드에서 찾은 빈칸 의심 자리 수. 받아 변환한 뒤에 단다 — 목록은 `빈칸목록이름` 파일이다 */
+      빈칸?: number;
     }
   | { kind: 'FIGMA'; id: number; 주소: string };
 
@@ -87,6 +89,9 @@ export function 자료계획(자료들: 자료[], 폴더: string, 플랫폼: str
       return { kind: 'FILE', id: 자.id, name: 자.name, 받을자리, 변환: null, 읽을자리: 받을자리 };
     });
 }
+
+/** 워드 자료의 빈칸 의심 목록 파일 이름 — 글자본(`<번호>.txt`) 옆에 둔다 (도메인/작성-기획서 §3.6 "빈칸 문장") */
+export const 빈칸목록이름 = (번호: number): string => `${String(번호)}.blanks.json`;
 
 /** 이 기계가 글자로 못 바꾸는 자료가 있으면 사유. 서버의 pandoc 은 옛 `.doc` 을 못 읽는다 */
 export function 못읽는자료(계획: 읽을자료[], 플랫폼: string = process.platform): string | null {
@@ -175,7 +180,9 @@ export function 셸허용됐나(설정들: { 어디: string; 값: 권한설정 }
 export function 자료목록글(계획: 읽을자료[]): string[] {
   // 자료 번호 — 역방향 차이 파일이 「어느 자료의 차이인지」를 이 번호로 적는다(`asset`)
   const 파일들 = 계획.flatMap((c) =>
-    c.kind === 'FILE' ? [`- ${c.읽을자리}  (원래 이름: ${c.name}) (자료 번호 ${String(c.id)})`] : [],
+    c.kind === 'FILE'
+      ? [`- ${c.읽을자리}  (원래 이름: ${c.name}) (자료 번호 ${String(c.id)})${(c.빈칸 ?? 0) > 0 ? ` (빈칸 의심 ${String(c.빈칸)}곳 — 목록 ${join(dirname(c.읽을자리), 빈칸목록이름(c.id))})` : ''}`]
+      : [],
   );
   const 피그마들 = 계획.flatMap((c) => (c.kind === 'FIGMA' ? [`- ${c.주소}  (자료 번호 ${String(c.id)})`] : []));
   return [

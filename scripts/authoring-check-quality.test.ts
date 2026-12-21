@@ -6,8 +6,9 @@ import { join } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { 기준글묶기, 기준글이름, 기준목록이름 } from './authoring-base-list.js';
-import { 기준글읽기, 서비스종류읽기, 자료폴더환경, 품질검사들 } from './authoring-check-quality.js';
+import { 기준글묶기, 기준목록이름 } from './authoring-base-list.js';
+import { 기준글이름, 기준글읽기 } from './authoring-base-text.js';
+import { 서비스종류읽기, 자료폴더환경, 품질검사들 } from './authoring-check-quality.js';
 
 const 밖 = mkdtempSync(join(tmpdir(), 'authoring-quality-'));
 afterAll(() => rmSync(밖, { recursive: true, force: true }));
@@ -181,5 +182,26 @@ describe('기준글읽기 · 서비스종류읽기', () => {
     expect(서비스종류읽기(자료폴더환경({ 종류: 'APP' }, '/자료'))).toBe('앱');
     expect(서비스종류읽기(자료폴더환경({ 종류: 'SCREEN' }, '/자료'))).toBe('웹');
     expect(서비스종류읽기(자료폴더환경({ 종류: 'GAME', 게임: true }, '/자료'))).toBe('게임');
+  });
+});
+
+describe('본문이 같은 신규 도우미 — 품질 경고', () => {
+  it('신규 도우미 본문이 기준에 있던 도우미와 같으면 품질 경고에 싣는다', () => {
+    const 몸 = [
+      '(game: G, 최대 = 6): Promise<void> {',
+      '  for (let 번 = 0; 번 < 최대; 번 += 1) {',
+      "    if (await game.보이나('홈')) return;",
+      "    await game.key('Escape');",
+      '    await 쉬기(500);',
+      '  }',
+      "  throw new Error('홈이 안 보인다');",
+      '}',
+    ].join('\n');
+    const 있던경로 = 'tests/x/helpers/home.helper.ts';
+    const 신규경로 = 'tests/x/helpers/back.helper.ts';
+    const 트리 = 트리만들기('닮은도우미', { [있던경로]: `export async function 홈으로${몸}\n`, [신규경로]: `export async function 돌아가기${몸}\n` });
+    const 목록 = 기준자료('닮은도우미-기준', { [있던경로]: `export async function 홈으로${몸}\n` });
+    const 경고 = 품질검사들(트리, 'x', [신규경로], { AUTHORING_BASE_LIST: 목록 }).find((r) => r.이름 === '품질 경고');
+    expect(경고?.줄들).toContainEqual(expect.stringContaining('tests/x/helpers/back.helper.ts:1 신규 도우미 돌아가기 의 본문이 홈으로(tests/x/helpers/home.helper.ts:1)과 100% 같다'));
   });
 });

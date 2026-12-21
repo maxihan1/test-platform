@@ -103,7 +103,7 @@ export async function 성능일하기(일: 성능일, 손: 성능손 = 기본손
 
 /**
  * 일이 없으면 5초 쉬고, 있으면 그 일 하나를 끝까지 돌린 뒤 다시 집는다. 작성 요청의 동시 상한과 상관없는 한 자리다.
- * 거절(401·403)은 작성 고리와 같이 멈춤 까닭에 적고 끝낸다 — 기다려도 안 풀린다
+ * 거절(401·403)은 작성 고리와 같이 멈춤 이유에 적고 끝낸다 — 기다려도 안 풀린다
  */
 export async function 성능일돌기(주소: string, 토큰: string, 신호?: AbortSignal, 손: 성능손 = 기본손): Promise<void> {
   while (신호?.aborted !== true && 멈춤.까닭 === null) {
@@ -112,7 +112,12 @@ export async function 성능일돌기(주소: string, 토큰: string, 신호?: A
       const 일 = (답.몸 as { job?: 성능일 | null } | null)?.job;
       if (일 != null) {
         console.log(`[성능] ${일.id}번을 집었다 (${일.kind}).`);
-        const 끝 = await 손.부른다(주소, 토큰, `/perf/ai-jobs/${일.id}/finish`, { method: 'POST', body: await 성능일하기(일, 손, 신호, 주소) });
+        const body = await 성능일하기(일, 손, 신호, 주소);
+        const 끝 = await 손.부른다(주소, 토큰, `/perf/ai-jobs/${일.id}/finish`, { method: 'POST', body }).catch((err: unknown) => {
+          // 그 일의 애플리케이션만 빠졌을 수 있다. 토큰 · 계정 문제면 바로 다음 집기가 거절돼 고리가 끝난다
+          if (err instanceof Error && err.message.includes('서버가 거절했다')) return { status: 403 };
+          throw err;
+        });
         // 모양이 틀리면 서버가 그 일을 FAILED 로 두고 400 을 준다. 로그만 남기고 넘어간다
         if (끝.status !== 204) console.error(`[성능] ${일.id}번 끝내기가 ${끝.status} 를 냈다.`);
         continue;

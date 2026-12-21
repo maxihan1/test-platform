@@ -12,3 +12,8 @@
 export function 다음이있나(한쪽: { items: readonly unknown[]; pageSize: number }): boolean {
   return 한쪽.items.length >= 한쪽.pageSize;
 }
+
+/** 주소 조건에 적힌 페이지 번호. 숫자가 아니면 null 이다 — 목록 화면 셋이 같이 쓴다 */
+export function 페이지번호(글: string | null): number | null {
+  return 글 !== null && /^\d{1,10}$/.test(글) ? Number(글) : null;
+}

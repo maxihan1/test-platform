@@ -33,7 +33,7 @@ const 이름꼴 = /^[^/\\.][^/\\]{0,200}$/;
 const 빌드파일 = 'build.txt';
 
 export interface 이어받기자리 {
-  /** 작업 바탕 — `author-<번호>` 폴더들이 있는 자리(에이전트만 쓴다) */
+  /** 작업 바탕 — 게임 파일을 다음 작성에 넘기는 자리(`판.게임바탕` · 에이전트만 쓴다) */
   바탕: string;
   접두사: string;
   자료: string;
@@ -65,7 +65,7 @@ function 시각지키기(파일: string, 원래: Date): void {
 }
 
 /** 자식이 쓰는 폴더에 새 파일을 만든다 — 연 핸들로 쓰고 시각 · 주인을 바꿔 그 사이 링크로 바뀌어도 따라가지 않는다. 이미 있으면 false */
-function 새파일(파일: string, 글: string, 원래: Date, 자식: { uid: number; gid: number } | null): boolean {
+export function 새파일(파일: string, 글: string, 원래: Date, 자식: { uid: number; gid: number } | null): boolean {
   let fd: number;
   try {
     fd = openSync(파일, 'wx', 0o644);
@@ -86,7 +86,7 @@ function 새파일(파일: string, 글: string, 원래: Date, 자식: { uid: num
 const 지킨곳 = 'kept';
 
 /**
- * 확인 줄이 대 본 판 기록 · 값 파일(`<폴더>/<파일>`) — 빌드가 바뀌어도 · 상한을 넘어도 안 지운다. 확인의 근거는 사람이 따라갈 수 있는 원본이어야 한다(작성-앱-배우기.md §3.6 「지도 확인 기준」 3).
+ * 확인 줄이 대조한 판 기록 · 값 파일(`<폴더>/<파일>`) — 빌드가 바뀌어도 · 상한을 넘어도 안 지운다. 확인의 근거는 사람이 따라갈 수 있는 원본이어야 한다(작성-앱-배우기.md §3.6 「지도 확인 기준」 3).
  * 자리는 판 기록 폴더가 든 곳(자료 폴더나 작업 바탕) · 지도는 지금 지도(서버 지도 + 아직 안 올린 줄)
  */
 export function 지킬파일(자리: string, 지도: ReturnType<typeof 지도읽기> | null): Set<string> {

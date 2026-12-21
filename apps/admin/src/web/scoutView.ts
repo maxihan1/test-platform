@@ -1,4 +1,4 @@
-// Scout 창의 그리기 판단 — 답 글을 문단 · 목록으로 풀고, 링크 꼴 넷만 화면 주소로 바꾸고, 진행 줄 글을 짓는다 (도메인/챗봇 §8.18)
+// Scout 창의 그리기 판단 — 답 글을 문단 · 목록으로 풀고, 링크 형태 넷만 화면 주소로 바꾸고, 진행 줄 글을 짓는다 (도메인/챗봇 §8.18)
 
 import type { 값들 } from './i18n.js';
 import { 케이스주소 } from './route.js';
@@ -46,7 +46,7 @@ const 실행자리: Record<string, string> = {
 };
 
 /**
- * AI 가 쓴 링크 대상을 화면 주소로. 네 꼴(run · case · issue · screen)이 아니면 null — 링크 없이 글로 그린다.
+ * AI 가 쓴 링크 대상을 화면 주소로. 네 형태(run · case · issue · screen)가 아니면 null — 링크 없이 글로 그린다.
  * 이슈 본문 · 노트에 심은 지시가 AI 답에 엉뚱한 주소(http · #/)를 넣어도 눌리지 않게 한다 (§3.14 「링크 꼴」)
  */
 export function 링크주소(대상: string, btsUrl: string | null): string | null {
@@ -131,7 +131,7 @@ export function 답풀기(답: string, btsUrl: string | null): 덩이[] {
   return 덩이들;
 }
 
-/** 구분 배지의 색 — 판정 낱말을 화면 다른 곳과 같은 색으로 (회귀 실패 · Fail 은 빨강, 해결 · Pass 는 초록, 나머지는 회색). 옛 대화의 글자와 도구 값 그대로(PASS · FAIL)도 받는다 */
+/** 구분 배지의 색 — 판정 단어를 화면 다른 곳과 같은 색으로 (회귀 실패 · Fail 은 빨강, 해결 · Pass 는 초록, 나머지는 회색). 옛 대화의 글자와 도구 값 그대로(PASS · FAIL)도 받는다 */
 export function 배지색(배지: string): 'fail' | 'pass' | 'na' {
   if (배지 === '기존 실패') return 'na';
   if (배지.includes('실패') || /^fail$/iu.test(배지)) return 'fail';
@@ -141,7 +141,7 @@ export function 배지색(배지: string): 'fail' | 'pass' | 'na' {
 
 /**
  * 진행 줄 글 — 도구 이름으로 짓는다 (§8.18 「진행 줄」). 도는 줄은 「하는 중」이 붙은 키다.
- * 키를 둘씩 두는 까닭 — 영어 표가 「확인 → checking」처럼 꼴째 다르게 옮긴다
+ * 키를 둘씩 두는 이유 — 영어 표가 「확인 → checking」처럼 형태째 다르게 옮긴다
  */
 export function 단계글(s: 단계, t: (키: string, 값?: 값들) => string): string {
   const 번호 = s.ref !== undefined && /^\d{1,10}$/.test(s.ref) ? { 번호: s.ref } : null;

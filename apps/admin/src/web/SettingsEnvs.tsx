@@ -68,7 +68,7 @@ export const 보낼모양 = (줄들: 줄[], api = false, 어드민키 = false): 
       baseUrl,
       ...(loginId !== undefined ? { loginId } : 새줄 ? { loginId: null } : {}),
       ...(새값 !== null ? { loginPassword: 새값 } : 비밀번호지움 === true || 새줄 ? { loginPassword: null } : {}),
-      // 운영 표시 · 역할 목록도 같은 까닭으로 새 줄은 명시한다. 받은 것은 되돌려 보낸다 — 역할 비밀번호는 서버가 이름으로 이어받는다
+      // 운영 표시 · 역할 목록도 같은 이유로 새 줄은 명시한다. 받은 것은 되돌려 보낸다 — 역할 비밀번호는 서버가 이름으로 이어받는다
       ...(isProd !== undefined ? { isProd } : 새줄 ? { isProd: 운영이름인가(env) } : {}),
       ...(새줄 || accounts !== undefined || 역할들.length > 0 ? { accounts: 역할들.map(역할보낼모양) } : {}),
       ...(appPath !== undefined ? { appPath } : 새줄 ? { appPath: null } : {}),

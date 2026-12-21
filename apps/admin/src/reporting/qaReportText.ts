@@ -12,7 +12,7 @@ import type { 첫장 } from './qaReportSummary.js';
 import { 남은리스크, 승인 } from './qaReportTextEnd.js';
 import { 결과글, 종류이름, 품질특성 } from './qaReportWords.js';
 
-export { 결과글, 안정화글, 종류이름, 출처이름, 품질특성 } from './qaReportWords.js';
+export { 결과글, 종류이름, 출처이름, 품질특성 } from './qaReportWords.js';
 
 export interface 표줄 {
   칸: string[];
@@ -48,7 +48,7 @@ export type 덩이 =
   /** 구획 안의 AI 글 상자(fun QA 요약) — 절 전체를 감싸는 상자와 달리 글 몇 줄만 감싼다. 워드는 글만 */
   | { 꼴: 'AI상자'; 글들: { 글: string; 결?: '흐림' | '머리' }[] };
 
-/** 문서 안 시각은 한 꼴이다 — 받는 사람이 어디서 열어도 한국 시간으로 적는다 (저장은 UTC) */
+/** 문서 안 시각은 한 형태다 — 받는 사람이 어디서 열어도 한국 시간으로 적는다 (저장은 UTC) */
 export const 시각 = 한국시각;
 
 export const 디바이스이름: Record<string, string> = { desktop: 'PC', mobile: '모바일', android: 'Android 앱', ...PC디바이스글 };
@@ -168,7 +168,7 @@ function 변경요약(c: NonNullable<첫장['changes']>): string {
 
 function 변경사항(s: 첫장): 덩이[] {
   const c = s.changes;
-  // 빌드 없는 리포트는 견줄 빌드가 없어 절을 통째로 그리지 않는다 (§3.17 「변경 사항」)
+  // 빌드 없는 리포트는 비교할 빌드가 없어 절을 통째로 그리지 않는다 (§3.17 「변경 사항」)
   if (c === null) return [];
   // 표가 길면 아래 절(실패 분류 · 남은 리스크 · 승인)이 멀어진다. HTML 은 표마다 앞 10줄만 보이고 제목 옆에 건수를 단다 (§3.17)
   const 덩이들: 덩이[] = [{ 꼴: '절', 글: '변경 사항', 접기: { 요약: 변경요약(c) } }, { 꼴: '소절', 글: '제품' }];
@@ -214,7 +214,7 @@ function 변경사항(s: 첫장): 덩이[] {
     const 기대 = t.modified.filter((x) => x.expected).length;
     if (기대 > 0) 덩이들.push({ 꼴: '글', 글: `기대 결과가 변경된 케이스 ${기대}건`, 결: '강조' });
     const 줄: 표줄[] = [
-      // 기대 결과가 바뀐 줄을 먼저 — 결과가 바뀐 까닭이 제품인지 테스트인지 가르는 첫 단서다
+      // 기대 결과가 바뀐 줄을 먼저 — 결과가 바뀐 이유가 제품인지 테스트인지 가르는 첫 단서다
       ...[...t.modified]
         .sort((a, b) => Number(b.expected) - Number(a.expected))
         .map((x): 표줄 => ({

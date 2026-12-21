@@ -1,12 +1,12 @@
 // 보류 반영 3회 실행의 판정 — 프로시저 파일은 채운 케이스의 판정만 본다 (도메인/작성 §3.6 「★ 보류 케이스」 반영 · 채운 케이스가 통과해야 병합한다)
-// 같은 프로시저의 다른 케이스가 빨간 것은 막지 않는다. 종료 코드는 그 케이스까지 섞어 내므로 JSON 보고의 케이스 판정 첨부를 읽는다
+// 같은 프로시저의 다른 케이스가 Fail 한 것은 막지 않는다. 종료 코드는 그 케이스까지 섞어 내므로 JSON 보고의 케이스 판정 첨부를 읽는다
 
 import { 프로시저글읽기 } from '../apps/admin/src/catalog/procedure.js';
 import { type 보류입력, 실패맵, 케이스tcId들 } from './authoring-held-apply.js';
 import type { 바뀐것 } from './authoring-conflicts-apply.js';
 import { 케이스판읽기 } from './authoring-proc-run.js';
 
-/** 3회 실행에 넣은 파일. tcIds 가 null 이면 옛 꼴 — 그 파일의 아무 실패나 막는다 */
+/** 3회 실행에 넣은 파일. tcIds 가 null 이면 옛 형태 — 그 파일의 아무 실패나 막는다 */
 export interface 실행대상 {
   파일: string;
   tcIds: readonly string[] | null;
@@ -37,7 +37,7 @@ function 회차들(보고: 묶음글, 위파일?: string): { 파일: string; 시
 }
 
 /**
- * 실패 문장들(없으면 통과). 문장 꼴은 프로시저 `<파일> <tcId> — <문장>`, 옛 꼴 `<파일> — <문장>`.
+ * 실패 문장들(없으면 통과). 문장 형태는 프로시저 `<파일> <tcId> — <문장>`, 옛 형태 `<파일> — <문장>`.
  * JSON 을 못 읽으면 null — 부른 쪽이 종료 코드로 판정한다
  */
 export function 세번판정(낸것: string, 대상들: readonly 실행대상[]): string[] | null {
@@ -72,14 +72,14 @@ export function 세번판정(낸것: string, 대상들: readonly 실행대상[])
   return 문장들;
 }
 
-/** 채운(적은) 파일마다 3회 실행 대상 — 프로시저 파일은 이번에 값을 채운 케이스만, 옛 꼴은 tcIds 가 null */
+/** 채운(적은) 파일마다 3회 실행 대상 — 프로시저 파일은 이번에 값을 채운 케이스만, 옛 형태는 tcIds 가 null */
 export function 실행대상들(채운글: ReadonlyMap<string, string>, held: Record<string, 보류입력>): 실행대상[] {
   const 채운번호 = Object.entries(held).flatMap(([tcId, 입력]) => (입력.removed === true ? [] : [tcId]));
   return [...채운글].flatMap(([파일, 글]): 실행대상[] => {
     if (!파일.endsWith('.spec.ts')) return [];
     if (프로시저글읽기(글) === null) return [{ 파일, tcIds: null }];
     const tcIds = 채운번호.filter((t) => 케이스tcId들(글).includes(t));
-    // 제거만 한 프로시저는 돌리지 않는다 — 걷은 구간은 건너뛰던 것이라 흐름이 같다(작성 §3.6 「보류 「제거」」)
+    // 제거만 한 프로시저는 돌리지 않는다 — 뺀 구간은 건너뛰던 것이라 흐름이 같다(작성 §3.6 「보류 「제거」」)
     return tcIds.length === 0 ? [] : [{ 파일, tcIds }];
   });
 }

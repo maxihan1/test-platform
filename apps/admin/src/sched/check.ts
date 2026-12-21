@@ -1,4 +1,4 @@
-// 정기 실행 세트의 줄 판정 — 돌 때 빠지는 줄 · 저장 거절 · 기준 세트 꼴. DB 를 안 읽는다 (도메인/정기실행 §3.16 「세트」 · 「안정화 기준 세트」)
+// 정기 실행 세트의 줄 판정 — 돌 때 빠지는 줄 · 저장 거절 · 기준 세트 형태. DB 를 안 읽는다 (도메인/정기실행 §3.16 「세트」 · 「안정화 기준 세트」)
 
 import type { ScenarioPart } from '@platform/kit';
 
@@ -95,7 +95,7 @@ function 지나가는서버까닭(x: 줄, 시작: 앱, env: string, 재: 재료)
   return null;
 }
 
-/** 지금 돌면 이 줄이 통째로 빠지는 까닭. 빠지지 않으면 null (§3.16 「돌 때 빠지는 줄」) */
+/** 지금 돌면 이 줄이 통째로 빠지는 이유. 빠지지 않으면 null (§3.16 「돌 때 빠지는 줄」) */
 export function 빠진까닭(x: 줄, 고름: 서버고름, 재: 재료): 빠진까닭 | null {
   if (x.kind === 'E2E' && 재.시나리오.get(x.scenarioId!)?.isActive !== true) return 'SCENARIO_ARCHIVED';
   if (x.kind === 'COMPAT' && 재.호환성.get(x.compatSetId!)?.isActive !== true) return 'COMPAT_SET_ARCHIVED';
@@ -124,14 +124,14 @@ export function 빠진셈(줄들: readonly 줄[], 고름: 서버고름, 재: 재
   return { skipped, missing: { cases, tests: skipped.filter((s) => s.reason !== 'CASES_GONE').length } };
 }
 
-/** 같은 줄인가 — 고칠 때 이미 있던 줄은 빠질 까닭이 있어도 거절하지 않는다 (§3.16 「고칠 때」) */
+/** 같은 줄인가 — 고칠 때 이미 있던 줄은 빠질 이유가 있어도 거절하지 않는다 (§3.16 「고칠 때」) */
 const 같은줄 = (a: 줄, b: 줄) =>
   a.kind === b.kind && (a.kind === 'E2E' ? a.scenarioId === b.scenarioId : a.kind === 'COMPAT' ? a.compatSetId === b.compatSetId : a.serviceId === b.serviceId);
 
 const 줄글 = (seq: number, 말: string) => `items.${seq}: ${말}`;
 
 /**
- * 저장을 거절할 까닭. 없으면 null (§7 「400 detail」). 옛 세트가 있으면 이미 있던 줄 · 대상 서버는 지금 빠질 까닭이 있어도 받는다.
+ * 저장을 거절할 이유. 없으면 null (§7 「400 detail」). 옛 세트가 있으면 이미 있던 줄 · 대상 서버는 지금 빠질 이유가 있어도 받는다.
  * 비활성 애플리케이션 · 실행 불가 시나리오는 거절하지 않는다 — 명세의 400 목록에 없고 돌 때 빠진 줄로 보인다
  */
 export function 저장문제(새줄: readonly 줄[], 새고름: 서버고름, 옛: { 줄들: readonly 줄[]; 고름: 서버고름 } | null, 재: 재료): string | null {
@@ -148,7 +148,7 @@ export function 저장문제(새줄: readonly 줄[], 새고름: 서버고름, �
       if (한종류UI줄(x, a)) return 줄글(seq, '「프로시저 작성」을 켠 애플리케이션은 기능 테스트 줄 하나로 담습니다');
     }
     if (x.tcIds !== null && a !== undefined) {
-      // 같은 애플리케이션의 기능 줄이 둘일 수 있다 — 짝 하나가 아니라 같은 옛 줄 전부의 번호와 견준다
+      // 같은 애플리케이션의 기능 줄이 둘일 수 있다 — 짝 하나가 아니라 같은 옛 줄 전부의 번호와 비교한다
       const 있던 = new Set(옛?.줄들.filter((o) => 같은줄(o, x)).flatMap((o) => o.tcIds ?? []) ?? []);
       // 「프로시저 작성」을 켠 애플리케이션의 기능 줄은 UI 번호도 받는다 — 실행이 한 종류다
       const 종류맞나 = (t: string) => tcId종류(t) === x.kind || (x.kind === 'FN' && a.procedureMode);
@@ -181,7 +181,7 @@ export function 저장문제(새줄: readonly 줄[], 새고름: 서버고름, �
 }
 
 /**
- * 기준 세트의 꼴 — 애플리케이션 하나의 기능 · UI 줄만 · 매일 또는 요일 (§3.16 「기준 세트의 꼴」). 맞으면 그 애플리케이션 번호.
+ * 기준 세트의 형태 — 애플리케이션 하나의 기능 · UI 줄만 · 매일 또는 요일 (§3.16 「기준 세트의 꼴」). 맞으면 그 애플리케이션 번호.
  * 「프로시저 작성」을 켠 애플리케이션의 UI 줄은 돌 때 빠지니 빼고 본다 — 스위치를 켰다고 기준이 풀리지 않게 (§3.16 「테스트 프로시저」)
  */
 export function 기준앱(모든줄: readonly 줄[], days: readonly number[] | null, 앱들표: ReadonlyMap<number, 앱>): number | null {

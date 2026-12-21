@@ -105,7 +105,7 @@ export async function 글자들(driver: AppDriver, 선택자: string): Promise<s
 
 // addValue 는 Appium 이 글자 목록을 한 벌 더 실어 한 글자에 최대 11바이트다. 2,000자면 22KB 라 아래 64KB 안에 든다
 const 한번에_글자 = 2_000;
-// 폰의 UiAutomator2 서버는 요청을 64KB 까지만 받는다(ServerInitializer 의 HttpObjectAggregator). 요청의 나머지 필드 몫을 남긴다
+// 폰의 UiAutomator2 서버는 요청을 64KB 까지만 받는다(ServerInitializer 의 HttpObjectAggregator). 요청의 나머지 필드 할당분을 남긴다
 const 한번에_바이트 = 60_000;
 
 /** 요소를 찾은 driver. 요소 안에서 찾은 요소는 부모 요소를 거슬러 올라간다 */
@@ -216,7 +216,7 @@ export async function 토스트글(driver: AppDriver, 선택자: string, 시간 
 
 /**
  * 이 구간에서만 화면 멈춤 기다림을 낮추고 끝나면(던져도) 기본값으로 되돌린다.
- * 계속 움직이는 화면(자동으로 넘어가는 배너 · 재생 중인 영상)은 명령마다 10초를 꽉 채워 기다린다. 기본값을 낮추지 않는 까닭 —
+ * 계속 움직이는 화면(자동으로 넘어가는 배너 · 재생 중인 영상)은 명령마다 10초를 꽉 채워 기다린다. 기본값을 낮추지 않는 이유 —
  * 그 10초가 로딩을 기다려 주던 케이스가 있다(2026-11-15 PR #785). 구간 안에서는 다음 화면을 `뜰때까지` 로 직접 기다린다
  */
 export async function 움직이는화면에서<값>(driver: AppDriver, 할일: () => Promise<값>, 기다림 = 1000): Promise<값> {
@@ -229,7 +229,20 @@ export async function 움직이는화면에서<값>(driver: AppDriver, 할일: (
     return await 할일();
   } finally {
     지금멈춤.set(driver, 앞);
-    // 본문이 연결 끊김으로 던졌으면 되돌리기도 던진다 — 원래 실패 까닭을 덮지 않는다
+    // 본문이 연결 끊김으로 던졌으면 되돌리기도 던진다 — 원래 실패 이유를 덮지 않는다
     await 네이티브에서(driver, () => driver.updateSettings({ waitForIdleTimeout: 앞 })).catch((err: unknown) => console.error(`[kit] 화면 멈춤 기다림을 되돌리지 못했다: ${err instanceof Error ? err.message : String(err)}`));
+  }
+}
+
+/**
+ * 이 구간에서만 지금 앞에 있는 창 말고 다른 창까지 읽는다. UiAutomator2 는 활성 창 하나만 읽어 화면 아래 따로 뜨는 안내(Snackbar)나 길게 눌러 뜨는 이름표(툴팁)를 찾지 못한다.
+ * 설정(enableMultiWindows)은 XPath · 클래스 이름 주소에만 듣는다. `android=new UiSelector()` 는 구간 안에서도 활성 창만 본다. 겹쳐 쓰면 안쪽이 완료될 때 꺼진다
+ */
+export async function 모든창에서<값>(driver: AppDriver, 할일: () => Promise<값>): Promise<값> {
+  await 네이티브에서(driver, () => driver.updateSettings({ enableMultiWindows: true }));
+  try {
+    return await 할일();
+  } finally {
+    await 네이티브에서(driver, () => driver.updateSettings({ enableMultiWindows: false })).catch((err: unknown) => console.error(`[kit] 다른 창 읽기를 끄지 못했다: ${err instanceof Error ? err.message : String(err)}`));
   }
 }

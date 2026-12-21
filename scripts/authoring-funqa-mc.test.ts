@@ -8,6 +8,7 @@ import type { 시뮬배움 } from '../apps/admin/src/authoring/funQaSim.js';
 import { 리포트만들기 } from './authoring-funqa-report.js';
 import { type 손표본, 몬테실행, 손파일, 손표본읽기, 측정폴더 } from './authoring-funqa-mc.js';
 import { type 작전, type 팀결과, 캐릭터작전만들기, 맵시뮬, 몬테씨, 이웃다시찾기, 이웃작전, 탐색값, 틀만들기, 팀휴리스틱팀, 휴리스틱팀 } from './authoring-funqa-sim.js';
+import { type 시간기록, 시간글 } from './authoring-funqa-sim-team.js';
 import { 맵, 설계본, 자료만들기, 자료지우기 } from './authoring-funqa.fixture.js';
 
 afterAll(자료지우기);
@@ -36,6 +37,34 @@ describe('fun QA 몬테카를로 (결정 48)', () => {
     expect(맵시뮬(d, 설, 맵, [1], undefined, 판들).칸들[0]!.몬테).toEqual(있게);
   });
 
+  it('시뮬 한 번에 쓴 탐색 · 몬테카를로 시간이 0 이상의 수로 나오고, 결과(맵결과)와 그것으로 만든 리포트에는 들어 있지 않다. 시간 값이 없으면 같은 입력의 결과가 그대로다', () => {
+    const 판들 = [{ 맵, 행동들: [손(0.5), 손(0.6), 손(0.7)] }];
+    const 시간: 시간기록 = { 탐색초: -1, 몬테초: -1 };
+    const 시작 = performance.now();
+    const 결과 = 맵시뮬(d, 설, 맵, [1], undefined, 판들, 시간);
+    const 걸린초 = (performance.now() - 시작) / 1000;
+    expect(시간.몬테초).toBeGreaterThan(0);
+    expect(시간.탐색초).toBeGreaterThanOrEqual(0);
+    // 탐색 시간은 몬테카를로를 뺀 나머지다 — 빼지 않으면 두 시간의 합이 전체 시간을 몬테카를로만큼 넘는다
+    expect(시간.탐색초 + 시간.몬테초).toBeLessThanOrEqual(걸린초);
+    expect(맵시뮬(d, 설, 맵, [1], undefined, 판들)).toEqual(결과);
+    expect(JSON.stringify(결과)).not.toContain('몬테초');
+    const r = 리포트만들기([결과], 설, [], 'TST');
+    expect(JSON.stringify(r)).not.toMatch(/탐색초|몬테초/);
+    expect('리포트' in 리포트검사(r, 'TST')).toBe(true);
+    const 몬테없이: 시간기록 = { 탐색초: -1, 몬테초: -1 };
+    맵시뮬(d, 설, 맵, [1], undefined, [], 몬테없이);
+    expect(몬테없이.몬테초).toBe(0);
+    expect(몬테없이.탐색초).toBeGreaterThan(0);
+  });
+
+  it('맵 완료 알림 끝에 탐색 · 몬테카를로 분(소수 한 자리)이 붙고, 시간 파일이 없거나 값이 수가 아니면 붙지 않는다', () => {
+    expect(시간글({ 탐색초: 90, 몬테초: 1230 })).toBe(' · 탐색 1.5분 · 몬테카를로 20.5분');
+    expect(시간글(null)).toBe('');
+    expect(시간글({ 탐색초: 3 })).toBe('');
+    expect(시간글({ 탐색초: '3', 몬테초: 4 } as unknown as 시간기록)).toBe('');
+  });
+
   it('손이 느린 표본은 빠른 표본보다 덜 이긴다 — 측정한 손 시간이 회차마다 시뮬에 들어간다', () => {
     const 빠름 = 몬테실행(t.m, 맵, [{ 맵, 행동들: [손(0.1), 손(0.1), 손(0.1)] }], 50, 1, 2, 팀);
     const 느림 = 몬테실행(t.m, 맵, [{ 맵, 행동들: [손(60), 손(60), 손(60)] }], 50, 1, 2, 팀);
@@ -49,18 +78,20 @@ describe('fun QA 몬테카를로 (결정 48)', () => {
     expect(손표본읽기(e)).toEqual([{ 맵, 행동들: [손(1)] }]);
   });
 
-  it('몬테카를로가 있는 칸은 플레이 · 클리어 횟수가 그 회차 수이고, 요약 첫 문장과 주의가 측정한 도우미 실력 · 엔진 싱크 미만 · 멀티 낙관을 말한다', () => {
+  it('몬테카를로가 있는 칸은 플레이 · 클리어 횟수가 그 회차 수이고, 요약 첫 문장과 주의가 측정한 도우미 실력 · 엔진 싱크 미만으로 시뮬레이션하지 않은 맵 · 멀티 낙관을 말한다. 그 맵의 맵 · 규칙 줄은 상세에서 빠진다 (결정 51)', () => {
     const 판들 = [{ 맵, 행동들: [손(0.5), 손(0.6), 손(0.7)] }];
     const 결과 = 맵시뮬(d, 설, 맵, [1, 2], undefined, 판들);
-    const 배움: 시뮬배움 = { rules: [], hand: [{ action: '놓기', tries: 3, ok: 2, sec: 1 }, { action: '먹이', tries: 4, ok: 0, sec: 2 }], maps: [{ map: 맵, sync: 0.5, why: null, refSync: null }], reference: [{ stage: `${맵}@1P`, clear: 0.5, plan: '사람' }, { stage: `${맵}@9P`, clear: 1, plan: '시뮬에 없는 칸' }] };
+    const 배움: 시뮬배움 = { rules: [{ map: 'stage:빠진', text: '거점은 2초마다 1 깎인다', source: '측정', status: 'assumed' }], hand: [{ action: '놓기', tries: 3, ok: 2, sec: 1 }, { action: '먹이', tries: 4, ok: 0, sec: 2 }], maps: [{ map: 맵, sync: 1, why: null, refSync: null }, { map: 'stage:빠진', sync: 0.5, why: null, refSync: null }], reference: [{ stage: `${맵}@1P`, clear: 0.5, plan: '사람' }, { stage: `${맵}@9P`, clear: 1, plan: '시뮬에 없는 칸' }] };
     const r = 리포트만들기([결과], 설, [], 'TST', new Map(), 배움);
     expect(r.sim?.learn?.reference).toEqual([{ stage: `${맵}@1P`, clear: 0.5, plan: '사람' }]);
+    expect(r.sim?.learn?.maps).toEqual([{ map: 맵, sync: 1, why: null, refSync: null }]);
+    expect(r.sim?.learn?.rules).toEqual([]);
     expect('리포트' in 리포트검사(r, 'TST')).toBe(true);
     const 몬 = 결과.칸들[0]!.몬테!;
     expect(r.stages[0]).toMatchObject({ plays: 탐색값.몬테, cleared: 몬.이김 });
     expect(r.sim?.cells[0]?.mc).toEqual({ runs: 탐색값.몬테, wins: 몬.이김, waveLoss: 몬.웨이브짐.map((x) => x / 탐색값.몬테) });
     expect(r.summary).toContain('지도 값과 게임 규칙, 측정한 도우미 실력으로 시뮬레이션했습니다');
-    expect(r.caveat).toContain('시뮬레이션 결과이고 실제 플레이로 확인하지 않았습니다. 엔진 싱크 95% 미만: 시험 50%.');
+    expect(r.caveat).toContain('시뮬레이션 결과이고 실제 플레이로 확인하지 않았습니다. 엔진 싱크가 95% 미만이라 시뮬레이션 · 실제 플레이를 하지 않은 맵: 빠진 50%.');
     expect(r.caveat).toContain('조작 도우미 수정 대상(측정에서 한 번도 되지 않은 행동): 먹이.');
     expect(r.caveat).toContain('2P 이상도 1P 측정에서 잰 도우미 실력을 써서');
     expect(r.caveat).toContain(`몬테카를로 횟수(${탐색값.몬테}번)`);

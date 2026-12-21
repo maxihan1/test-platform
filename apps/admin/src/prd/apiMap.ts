@@ -34,7 +34,7 @@ export function API틀(url: string): { host: string; path: string } | null {
     return null;
   }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
-  // 이미 접힌 칸(`:id` · `:n`)은 그대로 둔다 — 게임 결과는 kit 이 접어 보낸 경로를 여기 다시 넣는다(execution/gameResult.ts). 숫자마디의 `:\w+` 갈래가 `:id` 를 `:n` 으로 바꾸면 옛 줄과 갈린다
+  // 이미 접힌 칸(`:id` · `:n`)은 그대로 둔다 — 게임 결과는 kit 이 접어 보낸 경로를 여기 다시 넣는다(execution/gameResult.ts). 숫자마디의 `:\w+` 분기가 `:id` 를 `:n` 으로 바꾸면 옛 줄과 갈린다
   const 칸들 = u.pathname
     .split('/')
     .map((칸) => (숫자칸.test(칸) ? ':n' : uuid칸.test(칸) || 긴16진.test(칸) ? ':id' : !칸.startsWith(':') && 숫자마디.test(칸) ? ':n' : 칸));
@@ -43,7 +43,7 @@ export function API틀(url: string): { host: string; path: string } | null {
 
 const 두칸끝 = new Set(['co', 'or', 'ne', 'go', 'ac', 're', 'com', 'net', 'org', 'gov', 'edu']);
 
-// ponytail: 공개 접미사 목록 없이 끝 두 칸(`co.kr` 꼴이면 세 칸)으로 사이트를 잰다. 틀리는 접미사가 나오면 목록을 들인다
+// ponytail: 공개 접미사 목록 없이 끝 두 칸(`co.kr` 형태면 세 칸)으로 사이트를 잰다. 틀리는 접미사가 나오면 목록을 들인다
 function 사이트(hostname: string): string {
   const h = hostname.toLowerCase().replace(/\.$/, '');
   if (!h.includes('.') || /^[\d.]+$/.test(h) || h.includes(':') || h.startsWith('[')) return h;

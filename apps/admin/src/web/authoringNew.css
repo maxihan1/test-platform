@@ -152,8 +152,8 @@
 /* 가이드가 빈 1단계의 「취소」는 왼쪽 끝에 둔다 — 「나중에 쓰기」 · 「저장하고 다음」과 떨어뜨린다 */
 .wiz-new-left { margin-right: auto; }
 
-/* 「다음」을 막는 까닭 — 단추 왼쪽에 한 줄 */
-/* 왼쪽 끝 「취소」가 있으면 까닭은 막힌 단추 바로 왼쪽이다 */
+/* 「다음」을 막는 이유 — 단추 왼쪽에 한 줄 */
+/* 왼쪽 끝 「취소」가 있으면 이유는 막힌 단추 바로 왼쪽이다 */
 .wiz-new-left + .wiz-new-why { margin-right: 0; }
 .wiz-new-why { margin-right: auto; font-size: 13px; color: var(--ink-muted); }
 

@@ -1,4 +1,4 @@
-// MCP 조회 도구 셋(PRD · BTS 찾기 · 최근 이슈 — 지도 찾기는 mcp/mapSearch.ts · 노트 읽기는 mcp/note.ts · 실행 둘은 mcp/runs.ts · Scout 결과 넷은 mcp/scout.ts)과 도구들이 같이 쓰는 답 꼴 · 상한 — 화면 통로와 같은 판정(문판정)을 거친 뒤 같은 질의를 읽는다 (도메인/BTS §3.12 「맥락 — MCP 조회 도구」 · §7 「MCP」)
+// MCP 조회 도구 셋(PRD · BTS 찾기 · 최근 이슈 — 지도 찾기는 mcp/mapSearch.ts · 노트 읽기는 mcp/note.ts · 실행 둘은 mcp/runs.ts · Scout 결과 넷은 mcp/scout.ts)과 도구들이 같이 쓰는 답 형태 · 상한 — 화면 통로와 같은 판정(문판정)을 거친 뒤 같은 질의를 읽는다 (도메인/BTS §3.12 「맥락 — MCP 조회 도구」 · §7 「MCP」)
 
 import { z } from 'zod';
 
@@ -51,8 +51,8 @@ export function 열기(사람: 사용자, 통로: string, service: string): numb
 }
 
 /**
- * PRD 요구 찾기 — 현재 버전에서 낱말이 모두 든 줄과 그 요구를 덮는 케이스 (GET /api/prd 와 같은 권한).
- * 낱말은 띄어쓰기로 쪼갠다 — 「최소 주문 금액」이 「주문 금액은 최소 1만 원」에도 걸려야 한다
+ * PRD 요구 찾기 — 현재 버전에서 단어가 모두 든 줄과 그 요구를 덮는 케이스 (GET /api/prd 와 같은 권한).
+ * 단어는 띄어쓰기로 쪼갠다 — 「최소 주문 금액」이 「주문 금액은 최소 1만 원」에도 걸려야 한다
  */
 export async function prd찾기(사람: 사용자, service: string, query: string, page = 0): Promise<도구답> {
   const 번호 = 열기(사람, '/api/prd', service);
@@ -80,9 +80,6 @@ export function 프로젝트읽기막힘(사람: 사용자, projectId: number): 
 }
 
 export type BTS찾을것 = { issueKey?: string; query?: string; page?: number };
-
-/** BTS AQL 문자열 — 따옴표 · 역슬래시만 푼다 (BTS AqlLexer scanQuotedString). 정본은 bts/aql.ts */
-export { aql글 };
 
 /**
  * BTS 이슈 · task 찾기 — 사람 요청은 그 사람(Auth id `authSub`)의 대신 PAT 로 BTS 를 부른다(결정 16 · S28). BTS 가 자기 권한을 한 번 더 본다.
@@ -121,7 +118,7 @@ export async function BTS찾기(사람: 사용자, authSub: BTS주인, projectId
     // 빈 이슈를 진짜 이슈처럼 넘기면 AI 가 내용 없는 이슈로 믿고 일한다
     if (data === null || typeof data !== 'object') return { ok: false, error: 'BTS_ERROR', detail: 'Issue Bunker 가 빈 답을 줬다' };
     // 이슈를 읽은 뒤에만 부른다 — 없는 이슈 · 거절된 열쇠에 BTS 를 두 번 두드리지 않는다.
-    // 댓글만 못 읽은 것은 이슈까지 버리지 않는다. 닿지 못한 까닭 원문은 내부 주소가 섞여 로그에만 남긴다
+    // 댓글만 못 읽은 것은 이슈까지 버리지 않는다. 닿지 못한 이유 원문은 내부 주소가 섞여 로그에만 남긴다
     let 댓글답: BTS응답 | null = null;
     try {
       if (댓글부를것 !== null) 댓글답 = await 부르기(...댓글부를것);
@@ -158,7 +155,7 @@ async function BTS부른다(부르기: 부르기함수, 부를것: Parameters<�
     return await 부르기(...부를것);
   } catch (err) {
     console.error(`[mcp] Issue Bunker(${주소}) 에 닿지 못했다: ${err instanceof Error ? err.message : String(err)}`);
-    // Bunker 는 멀쩡한데 Auth 가 대신 PAT 를 안 준 때(403 · 429)는 Bunker 주소를 의심하지 않게 갈라 준다. 까닭 원문은 로그에만
+    // Bunker 는 멀쩡한데 Auth 가 대신 PAT 를 안 준 때(403 · 429)는 Bunker 주소를 의심하지 않게 갈라 준다. 이유 원문은 로그에만
     return { ok: false, error: 'BTS_UNREACHABLE', ...(err instanceof 대신PAT오류 && { detail: 'Auth 에서 Issue Bunker 를 부를 대신 PAT 를 못 받았다' }) };
   }
 }
@@ -203,7 +200,7 @@ function 찾은줄(data: unknown, 전체: unknown, page: number): unknown {
   return { items: 줄.slice(0, 최대줄).map((d) => ({ key: 글(d.key), title: 글(d.summary), status: 글(d.currentStateKey) })), ...(잘림 && { truncated: true }) };
 }
 
-/** 댓글 — 최근 20개만, 하나에 1,000자. BTS 가 작성 시각 오름차순으로 준다(CommentController). 못 읽었으면 빈 목록과 까닭 */
+/** 댓글 — 최근 20개만, 하나에 1,000자. BTS 가 작성 시각 오름차순으로 준다(CommentController). 못 읽었으면 빈 목록과 이유 */
 function 댓글칸(답: BTS응답 | null): { comments: { body: string; createdAt: string }[]; moreComments?: number; commentsError?: string } {
   if (답 === null) return { comments: [], commentsError: 'Issue Bunker 에 닿지 못했다' };
   if (답.status !== 200) return { comments: [], commentsError: `HTTP ${String(답.status)}` };

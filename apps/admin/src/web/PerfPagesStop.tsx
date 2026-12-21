@@ -19,7 +19,7 @@ export function PerfPagesStop({ runId }: { runId: number }) {
     set묻나(true);
   }
 
-  // 보내는 동안 닫히면 실패한 까닭이 안 보인다
+  // 보내는 동안 닫히면 실패한 이유가 안 보인다
   const 닫기 = () => {
     if (!멈추는중) set묻나(false);
   };

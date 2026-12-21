@@ -8,7 +8,7 @@ import { 역할추가화면 } from './pages/role-new.page.js';
 
 export const spec = defineCase({
   tcId: 'MDO-FN-ROLE-008',
-  name: '우선순위 100 · 가진 권한 하나로 역할 저장 시 역할이 만들어지지 않고 오류가 노출된다',
+  name: '우선순위 101 · 가진 권한 하나로 역할 저장 시 역할이 만들어지지 않고 오류가 노출된다',
   platforms: ['desktop'],
   precondition: ['Admin 계정 로그인 상태 · 역할 추가 화면'],
   techniques: ['동등 분할'],
@@ -30,12 +30,12 @@ test(spec, async ({ page, params }) => {
     await test.step('역할 추가 화면 진입', async () => {
       await 로그인하기(page, params.adminId, params.adminPassword);
       await 화면.열기();
-      await verify('역할 추가 화면 제목이 노출된다', (await 화면.틀.제목.innerText()).trim(), '역할 추가', { blocker: true });
+      await verify('Admin 계정 로그인 상태 · 역할 추가 화면', (await 화면.틀.제목.innerText()).trim(), '역할 추가', { blocker: true });
     });
 
-    await test.step('우선순위 100 · 가진 권한 하나로 역할 저장', async () => {
+    await test.step('우선순위 101 · 가진 권한 하나로 역할 저장', async () => {
       이름 = 고유이름('qarole');
-      await 화면.채우기(이름, 100);
+      await 화면.채우기(이름, 101);
       await 화면.권한('대시보드 보기').check();
       await 화면.저장();
       const 안만듦 = await verify('역할이 만들어지지 않는다', (await 화면.틀.제목.innerText()).trim(), '역할 추가');

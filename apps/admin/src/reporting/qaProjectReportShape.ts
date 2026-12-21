@@ -1,10 +1,8 @@
-// 프로젝트 QA 리포트의 굳힌 숫자(body) 꼴과 날짜 셈 — 서버 모으기 · 문서 · 화면이 같이 쓰는 순수 함수 (도메인/리포팅 §3.17 「프로젝트 QA 리포트 — 기간 상태」 · §7)
+// 프로젝트 QA 리포트의 굳힌 숫자(body) 형태와 날짜 셈 — 서버 모으기 · 문서 · 화면이 같이 쓰는 순수 함수 (도메인/리포팅 §3.17 「프로젝트 QA 리포트 — 기간 상태」 · §7)
 // 화면이 이 파일을 부른다 — zod · DB 를 끌어오는 모듈을 import 하지 않는다
 
 import { 날짜더하기 } from './day.js';
 import type { 리스크글저장 } from './qaReportAi.js';
-
-export { 날짜더하기 };
 
 /** 기간 상한 — 양 끝을 넣어 92일(DB CHECK 와 같다) */
 export const 기간상한 = 92;
@@ -126,7 +124,7 @@ export interface 프로젝트몸 {
   blocked: { serviceId: number; name: string; aborted: number; prepFailed: number; perfErrors: number }[];
   upcoming: { from: string; to: string; sets: 정기세트줄[] };
   appendix: { serviceId: number; name: string; reports: 앱리포트고리[] }[];
-  /** 견준 지난 프로젝트 리포트 */
+  /** 비교한 지난 프로젝트 리포트 */
   previous: { id: number; from: string; to: string } | null;
 }
 
@@ -154,7 +152,7 @@ const 날짜인가 = (d: string): boolean => 날짜꼴.test(d) && 날짜더하�
 /** 양 끝을 넣은 날 수 */
 export const 날수 = (from: string, to: string): number => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
 
-/** 기간이 받을 만한가 — 틀렸으면 까닭(400 detail) */
+/** 기간이 받을 만한가 — 틀렸으면 이유(400 detail) */
 export function 기간까닭(from: string, to: string, 오늘: string): string | null {
   if (!날짜인가(from) || !날짜인가(to)) return '기간은 YYYY-MM-DD 날짜입니다';
   if (from > to) return '시작일이 종료일보다 늦습니다';

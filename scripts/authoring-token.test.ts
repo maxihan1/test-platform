@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { 건설정, 나풀기, 새줄보기, 토큰고르기, 토큰모양인가, 토큰읽기, 토큰자리, 토큰저장 } from './authoring-token.js';
+import { 거절원인, 건설정, 나풀기, 새줄보기, 토큰고르기, 토큰모양인가, 토큰읽기, 토큰자리, 토큰저장 } from './authoring-token.js';
 
 const 좋은토큰 = `tpa_${'A1b2_-'.repeat(7)}z`;
 const 치울것: string[] = [];
@@ -251,5 +251,32 @@ describe('새줄보기 — 켠 뒤 새로 맡은 애플리케이션 줄을 다�
     await vi.advanceTimersByTimeAsync(1000);
     expect(연것).toEqual([]);
     expect(String(오류.mock.calls[0]?.[0])).toMatch(까닭);
+  });
+});
+
+describe('거절원인 — 거절이 애플리케이션 하나 때문인지 가린다 (2026-12-07 BRPC 비활성으로 MDA · BRO 까지 중단)', () => {
+  const 맡음 = (...prefix: string[]) => async () => ({
+    user: { username: 'author', role: 'member', services: prefix.map((p) => ({ prefix: p, permissions: { authoring: 'write' } })) },
+  });
+
+  it('다시 읽은 me 에서 그 애플리케이션만 빠졌으면(비활성 · 배정 해제) 빠짐이다', async () => {
+    expect(await 거절원인(맡음('MDA', 'BRO'), 'BRPC')).toBe('빠짐');
+  });
+
+  it('me 에 아직 있는데 403 이면 맡음', async () => {
+    expect(await 거절원인(맡음('MDA', 'BRPC'), 'BRPC')).toBe('맡음');
+  });
+
+  it('me 도 거절되면(토큰 취소 · 계정 비활성) 계정 문제다', async () => {
+    expect(await 거절원인(() => Promise.reject(new Error('(401) 서버가 거절했다')), 'BRPC')).toBe('계정');
+  });
+
+  it('me 를 못 읽었으면(서버가 다시 뜨는 중) 정하지 않는다', async () => {
+    expect(await 거절원인(() => Promise.reject(new Error('fetch failed')), 'BRPC')).toBe('모름');
+  });
+
+  it('작성 쓰기 권한이 아무 데도 없으면 계정 문제다', async () => {
+    const 권한없음 = async () => ({ user: { username: 'author', role: 'member', services: [{ prefix: 'MDA', permissions: { authoring: 'read' } }] } });
+    expect(await 거절원인(권한없음, 'BRPC')).toBe('계정');
   });
 });

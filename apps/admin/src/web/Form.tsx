@@ -14,7 +14,7 @@ interface Props {
   onChange: (key: string, value: string) => void;
 }
 
-// 스키마는 참·거짓만 알려 준다. 화면에는 코드 낱말 대신 사람이 읽는 두 낱말을 쓴다 (DESIGN.md)
+// 스키마는 참·거짓만 알려 준다. 화면에는 코드 단어 대신 사람이 읽는 두 단어를 쓴다 (DESIGN.md)
 const YES = '예';
 const NO = '아니오';
 
@@ -53,7 +53,7 @@ export function Form({ idPrefix, fields, text, errors, onChange }: Props) {
         // 저장값이 코드 기본값을 덮어도 코드 기본값이 화면에서 사라지면 안 된다 (계획 주의 6)
         const 코드기본값 = 저장됨 ? 값글자(field.codeDefault, field.secret, t) : null;
         // 빈 칸은 「지웠다」이지 「기본값 그대로」가 아니다. 그것도 바뀐 것으로 센다.
-        // 견주는 것은 보이는 글자가 아니라 칸이 처음 들고 있던 글자다 — 가린 글자·예/아니오와 견주면 늘 바뀐 것으로 보인다
+        // 비교하는 것은 보이는 글자가 아니라 칸이 처음 들고 있던 글자다 — 가린 글자·예/아니오와 비교하면 늘 바뀐 것으로 보인다
         const 바뀜 = 기본값 !== null && value !== (initialText([field])[field.key] ?? '');
 
         return (

@@ -34,7 +34,7 @@ interface NotifyRow {
   build_no: string | null;
   // 위 셋에 이미 들어 있는 항목 중 미확정인 수 — 「그중 미확정 N건」 (SPEC 실행 §3.2)
   unconfirmed: number;
-  /** 준비 실패 까닭 — status PREP_FAILED 일 때만 찬다(가린 뒤 300자). 없는 행은 undefined 로 둬도 된다 */
+  /** 준비 실패 이유 — status PREP_FAILED 일 때만 찬다(가린 뒤 300자). 없는 행은 undefined 로 둬도 된다 */
   prep_note?: string | null;
 }
 
@@ -153,7 +153,7 @@ export async function notifyRun(runId: number): Promise<boolean> {
   try {
     보냄 = await 슬랙으로(run.slack_webhook, text);
   } finally {
-    // 되돌리기가 깨져도 보내기가 실패한 까닭을 가리지 않게 남기기만 한다
+    // 되돌리기가 깨져도 보내기가 실패한 이유를 가리지 않게 남기기만 한다
     if (!보냄) {
       await pool.query('UPDATE test_run SET notified_at = NULL WHERE run_id = $1', [runId])
         .catch((e: unknown) => console.error(`[execution] 실행 ${runId}의 알림 표시를 되돌리지 못했다`, e));

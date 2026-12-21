@@ -1,4 +1,4 @@
-// trace 파서의 거르기 · 단계 붙이기 · 깨진 줄. 진짜 형식은 traceContract.test.ts 가 지키고 여기는 손으로 만든 zip 으로 갈래를 본다
+// trace 파서의 거르기 · 단계 붙이기 · 깨진 줄. 진짜 형식은 traceContract.test.ts 가 지키고 여기는 손으로 만든 zip 으로 분기를 본다
 
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';

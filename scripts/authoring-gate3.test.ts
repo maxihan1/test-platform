@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { 다름읽기, 다름파일, 맞대기다름이름 } from './authoring-app-differs.js';
 import { 차수읽기, 차수적기 } from './authoring-rounds.js';
 import { type 돌린기록, 기록남기며비우기, 끝검사줄들, 끝돌려보기경고, 앱케이스나누기, 남은임시도우미, 살필케이스, 파일상태보기, 판들읽기 } from './authoring-gate3.js';
+import { 사건읽기, 사건적기 } from './authoring-phone-plan.js';
 import { 빨강줄읽기, 빨강줄적기 } from './authoring-proc-rerun.js';
 
 describe('남은 임시 도우미 (작성 §3.6 팬아웃 · 2026-10-04)', () => {
@@ -69,7 +70,7 @@ describe('마지막 전체 돌려 보기 경고 (작성 §3.6 · 2026-10-26 사�
   it('보조 AI 3번 + 마지막 1번이면 경고 — 이어받은 옛 보조 3번 기록은 근거가 아니다 (PRD-F15-01)', () => {
     expect(
       끝돌려보기경고([보조(결과({ 'mkt/A.spec.ts': 셋 }, { workers: 2 })), 끝(결과({ 'mkt/A.spec.ts': 하나 }, { startTime: 뒤 }))], 수정('mkt/A.spec.ts')),
-    ).toMatch(/3번 다 초록인 기록이 없는 파일 1개/);
+    ).toMatch(/마지막 수정 뒤 합쳐 3번 Pass 하지 못한 파일 1개/);
   });
 
   it('마지막 기록이 3번 다 초록이면 그것 하나로 된다 — 합친 뒤 고친 케이스', () => {
@@ -93,8 +94,8 @@ describe('마지막 전체 돌려 보기 경고 (작성 §3.6 · 2026-10-26 사�
     expect(경고).not.toMatch(/늦추지 않고 돈 파일/);
   });
 
-  it('마지막 1번만 있고 3번 다 초록인 기록이 없으면 경고', () => {
-    expect(끝돌려보기경고([끝(결과({ 'mkt/A.spec.ts': 하나 }))], 수정('mkt/A.spec.ts'))).toMatch(/3번 다 초록인 기록이 없는 파일 1개/);
+  it('마지막 1번만 있고 마지막 수정 뒤 합쳐 3번 Pass 한 기록이 없으면 경고', () => {
+    expect(끝돌려보기경고([끝(결과({ 'mkt/A.spec.ts': 하나 }))], 수정('mkt/A.spec.ts'))).toMatch(/마지막 수정 뒤 합쳐 3번 Pass 하지 못한 파일 1개/);
   });
 
   it('보조 AI 한 판이 빨강이어도 고친 뒤 마지막 3번이 다 초록이면 된다', () => {
@@ -160,7 +161,7 @@ describe('마지막 전체 돌려 보기 경고 (작성 §3.6 · 2026-10-26 사�
 
   it('응답을 늦추지 않고 돈 마지막 기록은 3번 근거가 아니고 따로 센다 (PRD-F9-35)', () => {
     expect(끝돌려보기경고([끝(결과({ 'mkt/A.spec.ts': 셋 }, { slowApi: false }))], 수정('mkt/A.spec.ts'))).toMatch(
-      /3번 다 초록인 기록이 없는 파일 1개 · 서버 응답을 늦추지 않고 돈 파일 1개/,
+      /마지막 수정 뒤 합쳐 3번 Pass 하지 못한 파일 1개 · 서버 응답을 늦추지 않고 돈 파일 1개/,
     );
   });
 
@@ -204,7 +205,7 @@ describe('마지막 전체 돌려 보기 경고 (작성 §3.6 · 2026-10-26 사�
       ],
     });
     expect(판들읽기([끝(글)])?.판들.get('mkt/A.spec.ts\0desktop')?.[0]?.상태들).toEqual(['expected']);
-    expect(끝돌려보기경고([끝(글)], 수정('mkt/A.spec.ts'))).toMatch(/3번 다 초록인 기록이 없는 파일 1개/);
+    expect(끝돌려보기경고([끝(글)], 수정('mkt/A.spec.ts'))).toMatch(/마지막 수정 뒤 합쳐 3번 Pass 하지 못한 파일 1개/);
   });
 
   it('볼 케이스가 없으면(표만 고친 작성) 기록이 없어도 경고하지 않는다', () => {
@@ -332,6 +333,17 @@ describe('기록남기며비우기 — 끊긴 자리부터 다시 시작할 때 
     expect(빨강줄읽기(임시, 'gate3-web')).toEqual([{ 파일: 'mdw/MDW-001.spec.ts', tcId: null, 수정: 1, 오류: '요소 없음', 실행: 2 }]);
   });
 
+  it('나누기 사건도 남긴다. 없으면 이어하기 전 부름의 한 대 이유 · 계획 틀림이 결과 요약에서 누락된다 (AHI-F1-07)', () => {
+    const 임시 = mkdtempSync(join(tmpdir(), 'gate3-임시-'));
+    사건적기(임시, '한대', ['계정 모자람']);
+    사건적기(임시, '계획틀림', ['mda/TP-001.spec.ts']);
+    기록남기며비우기(임시, () => {
+      rmSync(임시, { recursive: true, force: true });
+      mkdirSync(임시);
+    });
+    expect([...사건읽기(임시)].map(([k, v]) => [k, [...v]])).toEqual([['한대', ['계정 모자람']], ['계획틀림', ['mda/TP-001.spec.ts']]]);
+  });
+
   it('차수 기록도 남긴다. 없으면 이어하기마다 1차부터 다시 세어 3차 상한이 없는 것과 같다 (2026-12-09 사용자 E1)', () => {
     const 임시 = mkdtempSync(join(tmpdir(), 'gate3-임시-'));
     for (const k of ['gate3-app', 'gate3-game', 'gate3-web']) 차수적기(임시, k, { 번: 1, 시작: 5, 대상: { 'a.spec.ts': 1 } });
@@ -389,6 +401,14 @@ describe('판들읽기 — 옛 꼴 케이스의 확인 문장 Fail 줄에 두 �
     expect(판들읽기([끝(글([]))])?.판들.get('mda/A.spec.ts\0desktop')?.[0]?.오류).toBe('Error: 검증 실패: "이미지 1개에 대체 텍스트를 추가하세요" 문구가 노출된다');
     const 첨부 = [절차첨부({ seq: 1, assertions: [{ statement: '시간 초과', status: 'FAIL', actual: 1, expected: 2 }] })];
     expect(판들읽기([끝(글(첨부, 'TimeoutError: locator.click: Timeout 5000ms exceeded.'))])?.판들.get('mda/A.spec.ts\0desktop')?.[0]?.오류).toBe('TimeoutError: locator.click: Timeout 5000ms exceeded.');
+  });
+
+  it('첫 Fail 확인과 그 단계 사진을 남긴다. 오류가 확인 문장이 아니면 확인은 빼고 사진만 남긴다 — 중단된 게임 미션이 끝에 적는 "확인 못 함" 을 이유로 잡지 않게', () => {
+    const 확인 = { statement: '버튼이 보인다', status: 'FAIL', actual: false, expected: true };
+    const 첨부들 = [절차첨부({ seq: 1, screenshotPath: '/a/1.png', assertions: [] }), 절차첨부({ seq: 2, status: 'FAIL', screenshotPath: '/a/2.png', assertions: [확인] })];
+    const 재료 = (말: string) => 판들읽기([끝(글(첨부들, 말))])?.판들.get('mda/A.spec.ts\0desktop')?.[0]?.재료;
+    expect(재료('Error: 검증 실패: 버튼이 보인다')).toEqual({ 확인, 사진: '/a/2.png' });
+    expect(재료('Error: 미션이 120초 동안 나아가지 않았습니다')).toEqual({ 사진: '/a/2.png' });
   });
 });
 

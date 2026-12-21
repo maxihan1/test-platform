@@ -39,7 +39,7 @@ async function API서비스(req: FastifyRequest<경로>, reply: FastifyReply): P
 }
 
 export default async function apiDocRoutes(app: FastifyInstance): Promise<void> {
-  // 파일은 본문 그대로 받는다 — 자료 · 가이드 올리기와 같은 꼴이다. 상한을 넘으면 Fastify 가 413 을 낸다
+  // 파일은 본문 그대로 받는다 — 자료 · 가이드 올리기와 같은 형태다. 상한을 넘으면 Fastify 가 413 을 낸다
   app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: 문서상한 }, (_req, body, done) => {
     done(null, body);
   });

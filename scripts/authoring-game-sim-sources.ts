@@ -82,7 +82,7 @@ const 처음 = (들: readonly string[]): string => `${들.slice(0, 10).join(' ·
 
 const 숫자있음 = (o: unknown, 수: number): boolean => (typeof o === 'number' ? Math.abs(o - 수) < 1e-6 : o !== null && typeof o === 'object' && Object.values(o).some((v) => 숫자있음(v, 수)));
 
-/** 칸 하나의 근거가 틀린 까닭 — 맞으면 null */
+/** 칸 하나의 근거가 틀린 이유 — 맞으면 null */
 function 근거틀린까닭(근거: string, 값: number, 판단: 근거판단): string | null {
   if (근거.startsWith(값파일머리)) {
     const 칸 = 판단.값파일값(근거.slice(값파일머리.length).trim());

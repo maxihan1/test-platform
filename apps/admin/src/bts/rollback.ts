@@ -98,7 +98,7 @@ export async function 롤백되돌리기(deployId: number, projectId: number, bu
       if (새.changes.length === 0) return null;
       const 열린 = await 열린작성(서비스, 손);
       // 열린 작성이 있으면 판은 되돌림 요청을 집을 때 세운다(미룬롤백판세우기) — 그 작성이 들고 있던 이전 버전 사본으로 판을 올려 되돌림을 덮는다(BTS-F9-01 문제 28).
-      // 옮기기는 byPerson 항목만 지키고 합치는데 ROLLBACK 판 항목은 byPerson 이 아니다 — 결정 진행이 작성 중에 막히는(AUTHORING_OPEN) 것과 같은 까닭이다.
+      // 옮기기는 byPerson 항목만 지키고 합치는데 ROLLBACK 판 항목은 byPerson 이 아니다 — 결정 진행이 작성 중에 막히는(AUTHORING_OPEN) 것과 같은 이유다.
       // 실패한 신호를 같은 빌드로 다시 보내면 미룬 요청이 이미 있다 — 막 집혀 판을 세우는 중(RUNNING)이어도 본다
       if (열린.length > 0) {
         const 미룸 = await 손.query(

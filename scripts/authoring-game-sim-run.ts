@@ -17,7 +17,7 @@ import { type 값연결결과 } from './authoring-game-sim-link.js';
 import { 학습검사하기 } from './authoring-game-sim-plan.js';
 import { 값근거보기, 근거아닌종류, 맵복사, 빌드값글, 빌드글, 빌드읽기, 빌드타입, 자료근거판단 } from './authoring-game-sim-sources.js';
 
-export { type 잰손, 손넣기, 손셈, 행동초첫값, 빌드글 };
+export { 손넣기, 빌드글 };
 
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const 수 = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -69,7 +69,7 @@ export function 맞출판들(자료: string, m: 모델): 맞출판[] {
     .slice(-맞출판수);
 }
 
-/** 그 판을 재현해(행동기록을 그 시각에 그대로) 판 값기록과 같은 시각끼리 견준다. 행동기록이 없으면 null · 볼값을 못 이으면 비교.본수 0 */
+/** 그 판을 재현해(행동기록을 그 시각에 그대로) 판 값기록과 같은 시각끼리 비교한다. 행동기록이 없으면 null · 볼값을 못 이으면 비교.본수 0 */
 export function 판재현(m: 모델, 걷기: 걷는거리 | undefined, 기록들: readonly 판기록[], r: 판기록): { 결과: 시뮬결과; 행: 행동[]; 비교: 재현비교 } | null {
   const 행 = 판행동기록(기록들, r);
   if (행 === null || 행.length === 0) return null;
@@ -86,7 +86,7 @@ export function 판재현(m: 모델, 걷기: 걷는거리 | undefined, 기록들
 export function 손재기(자료: string, 곳: string): 잰손 {
   const 지도 = 지금지도(자료);
   if (지도 === null) return { 행동초: 행동초첫값 };
-  // 안 된 행동만 있는 판은 잴 것이 없다 — 그 판을 고르면 앞 판에서 잰 값을 두고 첫 값으로 돌아간다
+  // 잴 것이 없는 판(끝낸 행동이 없거나 못 닿은 시도뿐)은 건너뛴다 — 그 판을 고르면 앞 판에서 잰 값을 두고 첫 값으로 돌아간다
   const 판들 = [...놀이시작뒤(자료, 판기록들(자료))].reverse().filter((r) => r.값기록 !== undefined && 손셈(행동기록읽기(r) ?? []) !== null);
   const 판 = 판들.find((r) => 계획곳(지도.줄들, r.값기록!.계획) === 곳) ?? 판들[0];
   const 잰 = 판 === undefined ? null : 손셈(행동기록읽기(판)!);

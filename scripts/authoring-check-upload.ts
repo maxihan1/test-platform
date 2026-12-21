@@ -10,13 +10,16 @@ import type { 영역줄 } from './authoring-areas.js';
 import { 비밀섞였나, 푸시거부사유 } from './authoring-chain.js';
 import { 케이스문장들읽기 } from './authoring-check-match.js';
 import { 모양보기 } from './authoring-child.js';
+import { 디바이스실행셈 } from './authoring-device-runs.js';
 import { 파일거부사유 } from './authoring-copy.js';
 import { 얼린설계읽기 } from './authoring-design-ai.js';
 import type { 원장 } from './authoring-ledger.js';
 import { type 기준결정, tcId들 } from './authoring-ledger-check.js';
 import { 케이스글들 } from './authoring-ledger-io.js';
-import { tcId별글, 원장판정, 케이스없음사유 } from './authoring-ledger-verdict.js';
+import { tcId별글, 다시쓸남음사유, 원장판정, 케이스없음사유 } from './authoring-ledger-verdict.js';
 import { 가림표케이스 } from './authoring-reverse.js';
+import { 차수읽기 } from './authoring-rounds.js';
+import type { 폰갈래 } from './authoring-run3-env.js';
 import type { 칸재료 } from './authoring-slots.js';
 import { 돌려보기읽기 } from './authoring-trials.js';
 import { 영역올리기판정 } from './authoring-upload-design.js';
@@ -41,12 +44,12 @@ export const 업로드거절자리: readonly (readonly [사유: string, 빠른�
   ['작성 AI 가 직접 한 커밋 · 커밋 뒤 테스트만 아님', '안 봄. 작성 AI 는 git 을 못 읽는다. 커밋 뒤 파일 규칙은 위 줄과 같은 판정이다'],
   ['파일 모양(링크 · 트리 밖)', '봄. 파일거부사유'],
   ['원장 대조용 케이스 목록을 못 읽음(git ls-files)', '안 봄. 서버 git 문제다'],
-  ['케이스 0건', '봄. 케이스없음사유'],
+  ['케이스 0건 · 넘긴 케이스 남음', '봄. 케이스없음사유 · 다시쓸남음사유'],
   ['설계 칸 빠짐 · 설계 형식 오류 · 커버리지 · 기법 어긋남', '봄. 원장 대조 출력의 같은 머리 줄(원장줄나누기)'],
   ['영역 이름 · 영역 목록 상한', '봄. 영역올리기판정'],
   ['바뀐 파일 목록을 못 읽음(git diff)', '안 봄. 서버 git 문제다'],
   ['보류 스캔 실패 · 작성 AI 프로세스를 못 거둠', '안 봄. 서버가 케이스를 실행해 읽는 일이다. 스캔을 깨는 케이스 코드는 타입 검사 · 케이스 형식 검사가 본다'],
-  ['받아들임 기준(깨짐 · 막힘이 많음)', '봄. 받아들임거부사유. 테스트 수정 묶음은 PR 에서 뺄 케이스가 작성 AI 가 끝난 뒤 정해져 안 본다. held 는 케이스 글의 글자 값만 읽는다(업로드는 케이스를 실행해 읽는다)'],
+  ['받아들임 기준(깨짐 · 막힘이 많음 · 디바이스 실행 0건 · held 없이 안 돈 디바이스 케이스)', '봄. 받아들임거부사유. 테스트 수정 묶음은 PR 에서 뺄 케이스가 작성 AI 가 끝난 뒤 정해져 안 본다. held 는 케이스 글의 글자 값만 읽는다(업로드는 케이스를 실행해 읽는다). 디바이스 기준은 디바이스 차수 기록이 생긴 뒤에만 본다. 디바이스에서 실행하기 전에는 작성 중이라 늘 걸린다'],
   ['피그마 · Device VISION 토큰 섞임', '봄. 환경의 FIGMA_TOKEN · PLATFORM_APPIUM_TOKEN 을 바뀐 파일에서 찾는다. 서버가 작성 중에 따로 준 Device VISION 토큰과 PR 본문(결과 요약)은 못 본다'],
   ['차이 파일(out/diffs.json)이 링크 · 너무 큼', '봄. 산출물읽기'],
   ['케이스에 가림표가 남음', '봄. 가림표케이스'],
@@ -65,6 +68,8 @@ interface 사본모양 {
   쓰인프로시저?: string[];
   기준설계?: unknown;
   caseAreas?: 영역줄[];
+  다시쓸?: { tcId: string; 번호들: string[] }[];
+  다시쓸없음?: string[];
 }
 
 function 기준결정읽기(사본: 사본모양): 기준결정 {
@@ -77,6 +82,7 @@ function 기준결정읽기(사본: 사본모양): 기준결정 {
     칸재료: 사본.칸재료 ?? null,
     쓰인프로시저: 사본.쓰인프로시저 ?? [],
     기준설계: 설계 === null || 설계.오류.length > 0 ? null : 설계.설계,
+    ...(사본.다시쓸 === undefined ? {} : { 다시쓸: 사본.다시쓸, 다시쓸없음: 사본.다시쓸없음 ?? [] }),
   };
 }
 
@@ -103,6 +109,8 @@ export interface 미리보기재료 {
   결과폴더: string | undefined;
   /** 테스트 수정 묶음(AUTHORING_TEST_FIX) — PR 에서 뺄 케이스를 몰라 받아들임 기준을 안 본다 */
   테스트수정: boolean;
+  /** 디바이스를 쓰는 작성의 디바이스 종류(Device VISION 이 붙어 PLATFORM_APPIUM_URL · PLATFORM_APP 이 있다). null 이면 디바이스 기준을 안 본다 */
+  디바이스: 폰갈래 | null;
   비밀번호들: readonly string[];
   피그마토큰: string | undefined;
   팜토큰: string | undefined;
@@ -126,13 +134,14 @@ export async function 업로드막힘사유들(재료: 미리보기재료): Prom
     try {
       사본 = JSON.parse(readFileSync(원장사본, 'utf8')) as 사본모양;
     } catch (e) {
-      못봄.push(`원장 사본을 못 읽어 케이스 0건 · 영역 판정을 못 봤다 — ${e instanceof Error ? e.message : String(e)}`);
+      못봄.push(`원장 사본을 못 읽어 케이스 0건 · 넘긴 케이스 남음 · 영역 판정을 못 봤다 — ${e instanceof Error ? e.message : String(e)}`);
     }
     if (사본 !== null) {
       const 기준 = 기준결정읽기(사본);
       if (사본.원장 !== undefined) {
         const 얼린 = 읽기(join('docs', 'cases', `${접두사}.design.json`));
-        더(케이스없음사유(원장판정(사본.원장, 읽기(표), tcId들(글들), 기준, tcId별글(글들), 얼린 === '' ? null : 얼린), 글들.length));
+        const 판정 = 원장판정(사본.원장, 읽기(표), tcId들(글들), 기준, tcId별글(글들), 얼린 === '' ? null : 얼린);
+        더(케이스없음사유(판정, 글들.length) ?? 다시쓸남음사유(판정));
       }
       // 영역 이름 파일(out/case-areas.json)은 원장 사본과 같은 자료 폴더에 있다
       더(영역올리기판정({ 영역번호: 기준.칸재료?.영역번호 === true, 트리, 서비스: 접두사, 자료: dirname(원장사본), 기존: 사본.caseAreas ?? [], 기준설계: 기준.기준설계 ?? null }).막힘);
@@ -142,12 +151,13 @@ export async function 업로드막힘사유들(재료: 미리보기재료): Prom
   // 묶음은 PR 에서 뺄 케이스(업로드의 뺄케이스)가 작성 AI 가 끝난 뒤 정해진다. 빼지 않고 세면 업로드가 받을 묶음을 막는다
   if (재료.결과폴더 !== undefined && !재료.테스트수정) {
     const 시도 = 돌려보기읽기(재료.결과폴더, 트리);
+    // 못 읽으면 돌려 보기 기준만 건너뛰고 디바이스 기준은 본다. 업로드와 같다
     if ('까닭' in 시도) 못봄.push(`돌려 보기 기록을 못 읽어 받아들임 기준을 못 봤다 — ${시도.까닭}`);
-    else {
-      const 보류 = 글들.flatMap(케이스문장들읽기).filter((c) => (c.held ?? '').trim() !== '').map((c) => c.tcId);
-      // 자식 출력은 아직 없다. 결과 요약에 3번 돌려 보기 EXIT=0 이라 적었는데 돈 케이스가 0건인 거절은 요약을 쓴 뒤라 못 본다
-      더(받아들임거부사유(시도, '', tcId들(글들), 세지않을보류(보류, 연차수(재료.결과폴더))));
-    }
+    const 보류 = 글들.flatMap(케이스문장들읽기).filter((c) => (c.held ?? '').trim() !== '').map((c) => c.tcId);
+    // 자식 출력은 아직 없다. 결과 요약에 3번 돌려 보기 EXIT=0 이라 적었는데 돈 케이스가 0건인 거절은 요약을 쓴 뒤라 못 본다
+    // 디바이스 기준은 그 종류의 차수 기록이 생긴 뒤에만 본다 — 디바이스에서 실행하기 전에 보면 작성 중인 케이스가 늘 걸려 마지막 검사가 매번 실패한다
+    const 디바이스 = 재료.디바이스 !== null && 재료.바뀐 !== null && 차수읽기(재료.결과폴더, `gate3-${재료.디바이스 === '게임' ? 'game' : 'app'}`).length > 0 ? 디바이스실행셈(재료.결과폴더, 트리, 폴더, 재료.바뀐, 재료.디바이스) : null;
+    더(받아들임거부사유('까닭' in 시도 ? null : 시도, '', tcId들(글들), 세지않을보류(보류, 연차수(재료.결과폴더)), 디바이스));
   }
 
   if (재료.바뀐 !== null) {

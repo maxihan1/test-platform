@@ -66,7 +66,7 @@ export interface ProcScope {
   // 케이스 한도(ms)와 다음 케이스로 넘어갈 때 그 한도를 다시 거는 손잡이. Playwright 에 닿는 일이라 함수로만 담는다
   한도: number;
   한도를건다(): void;
-  // 한도에 끊긴 케이스의 사유. 없으면 Playwright 꼴 글이다 — E2E 단계만 그 단계의 글을 준다
+  // 한도에 끊긴 케이스의 사유. 없으면 Playwright 형태 글이다 — E2E 단계만 그 단계의 글을 준다
   한도글?: string;
   // test.case 본문이 도는 중이다 — 케이스 사이 절차와 가른다(이어 도는 케이스의 기다림 상한은 구간 안에서만 건다)
   구간안?: boolean;
@@ -105,7 +105,7 @@ export interface RunScope {
   firstFailure?: string;
   // E2E 시나리오에서 사람이 체크를 풀어 건너뛸 「만들기」 절차 제목. 번호는 runStep 이 매기므로 제목으로 지목한다 (SPEC 도메인/시나리오 §3.7 결정 4)
   skip?: ReadonlySet<string>;
-  // 시나리오 모드와 프로시저에만 있다. 옛 꼴 단독 실행은 가로채기가 없어 읽을 쪽이 없다.
+  // 시나리오 모드와 프로시저에만 있다. 옛 형태 단독 실행은 가로채기가 없어 읽을 쪽이 없다.
   // 프로시저는 judged 로 케이스의 준비 구간을 가르고 케이스가 바뀔 때 되돌린다
   phase?: ScenarioPhase;
   // 프로시저에만 있다

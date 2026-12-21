@@ -25,7 +25,7 @@ interface 받은토큰 {
 }
 
 // RFC 6749 2.3.1 은 form 인코딩을 먼저 하라지만 원문 그대로 싼다 — Postman · curl -u 가 그렇고, 풀지 않는 토큰 서버가 많아
-// base64 꼴 비밀값(+ / =)이 인코딩되면 401 이 난다
+// base64 형태 비밀값(+ / =)이 인코딩되면 401 이 난다
 const 기본인증 = (인증: ApiAuth): string => `Basic ${Buffer.from(`${인증.clientId}:${인증.clientSecret}`).toString('base64')}`;
 
 async function 토큰받기(인증: ApiAuth, 원래: APIRequestContext, 비밀: ReadonlySet<string>): Promise<받은토큰> {
@@ -127,7 +127,7 @@ export function 어드민도구(감싼: APIRequestContext, 키: { header: string
   });
 }
 
-/** 러너가 PLATFORM_ADMIN_KEY 로 넘긴 어드민 키(모양은 러너 입구가 봤다). 없으면 undefined — 그때 admin 을 꺼내면 몸통이 까닭을 받는다 */
+/** 러너가 PLATFORM_ADMIN_KEY 로 넘긴 어드민 키(모양은 러너 입구가 봤다). 없으면 undefined — 그때 admin 을 꺼내면 몸통이 이유를 받는다 */
 export function 어드민키(값: string | undefined): { header: string; value: string } | undefined {
   if (값 === undefined || 값 === '') return undefined;
   return (JSON.parse(값) as { header: string; value: string } | null) ?? undefined;

@@ -34,6 +34,7 @@ import { 머지집기칸 } from './held-routes.js';
 import { 끝냈다고알림 } from './notify.js';
 import { 게임칸읽기 } from './gamePads.js';
 import { 펀QA인가 } from './funQa.js';
+import { 끝내기몸상한 } from './funQaPlan.js';
 import { 끝내기작전맞나, 끝내기펀QA맞나 } from './funQaStore.js';
 import { 집기대상칸 } from './claimTarget.js';
 import { 로그검사 } from './log.js';
@@ -101,7 +102,7 @@ export async function 집은쪽인가(req: FastifyRequest, reply: FastifyReply):
     await reply.code(404).send({ error: 'NOT_FOUND' });
     return null;
   }
-  // **서비스 경계는 문이 이미 봤다.** `auth/scope.ts` 가 이 틀을 「번호로 서비스를 찾는」 갈래로
+  // **서비스 경계는 문이 이미 봤다.** `auth/scope.ts` 가 이 틀을 「번호로 서비스를 찾는」 종류로
   // 분류해 뒀고, 문이 그 행의 실제 서비스를 DB 에서 되찾아 배정과 대조한다.
   // 그래서 여기서 `?service=` 를 또 요구하지 않는다 — 명세 §7 도 이 넷에는 필수 표시가 없다
   if (행.claimedBy !== req.user?.username) {
@@ -115,7 +116,7 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
   // 사진 올리기 통로와 그 본문 파서 (screenshotRoutes.ts)
   await 사진통로(app);
 
-  app.post<{ Querystring: { service?: string } }>(
+  app.post<{ Querystring: { service?: string; funQa?: string } }>(
     '/authoring/requests/claim',
     async (req, reply) => {
       // 집는 쪽이 맥 하나라는 명세의 전제를 여기서 지킨다. 안 지키면 아무 operator 가 맥인 척한다
@@ -124,7 +125,11 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
       const 서비스 = await 서비스번호(req, reply);
       if (서비스 === null) return reply;
 
-      const 집은것 = await 집기(서비스, req.user?.username ?? '');
+      // 틀린 값을 「조건 없음」으로 읽으면 fun QA 전용 에이전트가 테스트 작성까지 가져간다
+      const { funQa } = req.query;
+      if (funQa !== undefined && funQa !== 'only' && funQa !== 'none') return reply.code(400).send({ error: 'BAD_FUN_QA', detail: funQa });
+
+      const 집은것 = await 집기(서비스, req.user?.username ?? '', funQa === undefined ? undefined : funQa === 'only');
       // 줄이 비었으면 204 다. 맥이 폴링하므로 「없음」이 오류가 아니다
       if (집은것 === null) return reply.code(204).send();
       // 집기는 이미 커밋됐다. 아래가 던지면 맥은 번호를 모르므로 줄로 되돌려 다음 폴링이 다시 집게 한다
@@ -223,7 +228,7 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
     Querystring: { service?: string };
     Params: { id: string };
     Body: Record<string, unknown>;
-  }>('/authoring/requests/:id/finish', async (req, reply) => {
+  }>('/authoring/requests/:id/finish', { bodyLimit: 끝내기몸상한 }, async (req, reply) => {
     const 행 = await 집은쪽인가(req, reply);
     if (행 === null) return reply;
 
@@ -234,7 +239,7 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
     // AGENT_LOST 는 서버만 쓴다. USER 는 사람이 실제로 멈춰 달라고 했을 때만 — 멈춘 사람을 거기서 가져온다 (§7)
     const stopReason = req.body?.stopReason;
     const 멈춤이유 = ['USER', 'TIMEOUT', 'LIMIT', 'AGENT_RESTART', 'CRASH', 'REJECTED'].find((v) => v === stopReason);
-    // 올리기 거절은 까닭이 이어갈 자식에게 가는 지시다 — 비면 무엇을 고칠지 모른다 (§7 REJECTED)
+    // 올리기 거절은 이유가 이어갈 자식에게 가는 지시다 — 비면 무엇을 고칠지 모른다 (§7 REJECTED)
     const 거절까닭있나 = 멈춤이유 !== 'REJECTED' || (typeof req.body?.error === 'string' && req.body.error !== '');
     // 머지는 멈추는 통로가 없다 — 멈춘 머지가 오면 에이전트가 규칙을 어긴 것이다
     const 이유맞나 =
@@ -256,7 +261,7 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
         return reply.code(400).send({ error: 'BAD_PR_URL' });
       }
     }
-    // 모양이 틀리면 400 — 에이전트는 이 거절을 까닭과 함께 FAILED 로 다시 보내므로 행이 도는 중으로 남지 않는다
+    // 모양이 틀리면 400 — 에이전트는 이 거절을 이유와 함께 FAILED 로 다시 보내므로 행이 도는 중으로 남지 않는다
     const 결과 = req.body?.result;
     const 결과칸 =
       typeof 결과 === 'object' && 결과 !== null
@@ -275,7 +280,7 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
     if (!끝내기다름맞나(행.kind, status, 행.params, 결과칸.specDiffers, req.query.service)) return reply.code(400).send({ error: 'BAD_RESULT', detail: 'specDiffers' });
     // 고친 곳 · 다시 돌린 횟수는 「테스트 수정」 고침 줄만 싣는다 — 남의 줄에 실리면 이슈 댓글이 엉뚱한 글을 단다 (도메인/BTS §7 「테스트 수정 바퀴」)
     if (결과칸.testFix !== undefined && !테스트수정결과맞나(행.params, 결과칸.testFix)) return reply.code(400).send({ error: 'BAD_RESULT', detail: 'testFix' });
-    // 작성이 찾은 돌발 팝업 행은 병합 뒤에 맵에 오른다 — 꼴이 틀리면 에이전트가 이 칸만 빼고 다시 보낸다 (도메인/게임 §3.10 「돌발 팝업 자동 닫기」 · GAME-F5-15)
+    // 작성이 찾은 돌발 팝업 행은 병합 뒤에 맵에 오른다 — 형태가 틀리면 에이전트가 이 칸만 빼고 다시 보낸다 (도메인/게임 §3.10 「돌발 팝업 자동 닫기」 · GAME-F5-15)
     if (!끝내기팝업맞나(행.kind, status, 행.params, 결과칸.popupRows)) return reply.code(400).send({ error: 'BAD_RESULT', detail: 'popupRows' });
     // 케이스 영역 목록은 작성 DONE 만 싣고 병합 뒤에 서비스 설정에 오른다 — 형식이 틀리면 에이전트가 이 칸만 빼고 다시 보낸다 (도메인/작성 §3.6 「★ 원장」 「영역 번호」)
     if (!끝내기영역맞나(행.kind, status, 행.params, 결과칸.caseAreas)) return reply.code(400).send({ error: 'BAD_RESULT', detail: 'caseAreas' });
@@ -357,13 +362,13 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
         app.log.error(`[held-fix] ${String(행.id)}번 남은 Fail 수정 반영 판정을 못 했다: ${String(err)}`),
       );
     }
-    // 「테스트 수정」 고침의 반영이 끝나면 다시 실행, Commander 가 세운 반영이 실패하면 사람에게 — 기다리지 않는다 (도메인/BTS 「테스트 수정 바퀴」 3 · 4)
-    if (행.kind === 'MERGE') {
-      void (status === 'DONE' ? 테스트수정반영뒤(뿌리번호) : 자동반영실패(뿌리번호)).catch((err: unknown) => app.log.error(`[bts] ${String(행.id)}번 반영 뒤 테스트 수정 단계를 못 했다: ${String(err)}`));
-    }
     // 병합한 테스트가 「PRD 관리」 · 목록에 바로 보이게 그 서비스를 다시 훑는다 (PRD-F9-03). main 을 못 받아 왔으면 훑어도 옛 파일이다.
     // 기다리지 않는다 — 큰 서비스는 훑기가 에이전트의 30초 제한을 넘겨, 이미 끝난 보고를 다시 보내게 된다
-    if (status === 'DONE' && 행.kind === 'MERGE' && 결과칸.pulled === true) void 병합뒤훑기(서비스, app.log);
+    const 갱신 = status === 'DONE' && 행.kind === 'MERGE' && 결과칸.pulled === true ? 병합뒤훑기(서비스, app.log) : undefined;
+    // 「테스트 수정」 고침의 반영이 끝나면 케이스 목록 갱신 뒤에 다시 실행, Commander 가 세운 반영이 실패하면 사람에게 — 기다리지 않는다 (도메인/BTS 「테스트 수정 바퀴」 3 · 4)
+    if (행.kind === 'MERGE') {
+      void (status === 'DONE' ? 테스트수정반영뒤(뿌리번호, undefined, 갱신) : 자동반영실패(뿌리번호)).catch((err: unknown) => app.log.error(`[bts] ${String(행.id)}번 반영 뒤 테스트 수정 단계를 못 했다: ${String(err)}`));
+    }
     return { ok: true };
   });
 

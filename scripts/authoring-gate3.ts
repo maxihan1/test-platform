@@ -7,13 +7,15 @@ import { dirname, join, relative } from 'node:path';
 import { UNREAD } from '@platform/kit/protocol';
 
 import { 다름이름, 맞대기다름이름 } from './authoring-app-differs.js';
-import { 내용때, 내용때표 } from './authoring-file-times.js';
+import { type 구간, 내용기록, 내용때표 } from './authoring-file-times.js';
 import { 보류남음 } from './authoring-held-apply.js';
-import { 도우미자리 } from './authoring-helper-rewrite.js';
-import { type 끊긴판, type 케이스판, 값꼬리떼기, 값붙이기, 절차확인들, 첫줄, 케이스판읽기 } from './authoring-proc-run.js';
+import { type Fail재료, 값꼬리떼기, 값붙이기, 절차들, 절차확인들, 첫Fail } from './authoring-fail-step.js';
+import { type 오류자리말, 도우미자리, 오류자리 } from './authoring-helper-rewrite.js';
+import { type 끊긴판, type 케이스판, 첫줄, 케이스판읽기 } from './authoring-proc-run.js';
 import { type 파일글, 품질숫자, 품질줄 } from './authoring-quality.js';
 import { 살필케이스 } from './authoring-reach.js';
 import { 웹멈춘것들 } from './authoring-run3-web-fail.js';
+import { 계정Fail } from './authoring-web-account-diff.js';
 
 export { 닿는파일, 살필케이스 } from './authoring-reach.js';
 
@@ -26,11 +28,13 @@ export const 끝기록꼴 = /^gate3-final.*\.json$/;
 export const 돌린기록꼴 = /^gate3-(final|part-).*\.json$/;
 
 /** 자식이 둔 링크 · 하드링크로 남의 파일을 읽지 않게 일반 파일 · nlink 1 · 폴더 안만 본다(산출물읽기와 같은 검사) */
-function 안전한글(파일: string, 자리: string, 상한: number): string | null {
+export function 안전한바이트(파일: string, 자리: string, 상한: number): Buffer | null {
   const 정보 = lstatSync(파일, { throwIfNoEntry: false });
   if (정보 === undefined || !정보.isFile() || 정보.nlink !== 1 || 정보.size > 상한) return null;
-  return realpathSync(파일) === join(realpathSync(자리), relative(자리, 파일)) ? readFileSync(파일, 'utf8') : null;
+  return realpathSync(파일) === join(realpathSync(자리), relative(자리, 파일)) ? readFileSync(파일) : null;
 }
+
+const 안전한글 = (파일: string, 자리: string, 상한: number): string | null => 안전한바이트(파일, 자리, 상한)?.toString('utf8') ?? null;
 
 function 이름들(자리: string): string[] {
   try {
@@ -64,7 +68,10 @@ export function 기록남기며비우기(임시: string, 비우기: () => void):
     // 기획서와 다름 표시도 남긴다. 없으면 이어하기 뒤 같은 케이스를 다시 실행하고 다시 판정한다(MDA #16183 → #16190).
     // Fail 을 누적으로 세는 줄(빨강.jsonl · 웹 · API 는 gate3-web)도 남긴다. 안 남겨 이어하기마다 0 부터 셌고 MDA 는 6번 초기화됐다(2026-12-07 사용자 · ARL D5)
     // 차수 기록(차수.jsonl)도 남긴다. 안 남기면 이어하기마다 1차부터 다시 세어 3차 상한이 없는 것과 같다(2026-12-09 사용자 E1)
-    ...이름들(임시).filter((n) => 돌린기록꼴.test(n) || /^gate3-(game|app)-.*\.json$/.test(n) || /^gate3-(game|app|web)-(빨강|차수)\.jsonl$/.test(n) || /^once-.*\.json$/.test(n) || /^summary-[^/]+\.md$/.test(n) || n === 내용때표 || n === 다름이름 || n === 맞대기다름이름), // 게임 · 앱 폰 기록(authoring-run3-game 게임기록꼴 · 앱기록꼴)도
+    // 나누기 사건(phone-plan-notes.txt · authoring-phone-plan 사건적기)도 남긴다. 안 남기면 이어하기 전 부름의 한 대 이유 · 계획 틀림이 결과 요약에서 누락된다(AHI-F1-07).
+    // 이름을 가져오면 phone-plan → phone-split 을 거쳐 이 파일로 도는 import 가 생겨 글자로 적는다
+    // 보류 등록 기록(held-added.jsonl · authoring-held-evidence 등록기록이름)도 남긴다. 안 남기면 이어하기 뒤 빠른 검사가 앞서 등록한 보류를 막는다
+    ...이름들(임시).filter((n) => 돌린기록꼴.test(n) || /^gate3-(game|app)-.*\.json$/.test(n) || /^gate3-(game|app|web)-(빨강|차수)\.jsonl$/.test(n) || /^once-.*\.json$/.test(n) || /^summary-[^/]+\.md$/.test(n) || n === 내용때표 || n === 다름이름 || n === 맞대기다름이름 || n === 'phone-plan-notes.txt' || n === 'held-added.jsonl'), // 게임 · 앱 폰 기록(authoring-run3-game 게임기록꼴 · 앱기록꼴)도
     ...이름들(join(임시, 'glossary'))
       .filter((n) => n.endsWith('.md'))
       .map((n) => join('glossary', n)),
@@ -82,9 +89,9 @@ export function 기록남기며비우기(임시: string, 비우기: () => void):
 
 /**
  * `tests/<폴더>` 아래 .ts 파일과 고친 때(testDir 기준 경로). 링크 폴더는 lstat 이라 따라가지 않고 깊이도 묶는다 — 아주 깊은 폴더를 두면 재귀가 죽는다.
- * `기록폴더`(결과 폴더)를 주면 고친 때는 내용이 바뀐 때다(`내용때`) — 안 주면 수정 시각
+ * `기록폴더`(결과 폴더)를 주면 고친 때는 내용이 바뀐 때다(`내용때`) — 안 주면 수정 시각. 그때 `옛` 은 지금과 같은 내용이던 지난 구간이다(`내용기록`)
  */
-export function 케이스파일읽기(트리: string, 폴더: string, 기록폴더?: string): (파일글 & { 때: number })[] {
+export function 케이스파일읽기(트리: string, 폴더: string, 기록폴더?: string): (파일글 & { 때: number; 옛?: 구간[] })[] {
   const 테스트 = join(트리, 'tests');
   const 파일들: (파일글 & { 때: number })[] = [];
   const 훑기 = (자리: string, 깊이: number) => {
@@ -101,8 +108,8 @@ export function 케이스파일읽기(트리: string, 폴더: string, 기록폴�
   };
   훑기(join(테스트, 폴더), 0);
   if (기록폴더 === undefined) return 파일들;
-  const 때들 = 내용때(기록폴더, 파일들);
-  return 파일들.map((f) => ({ ...f, 때: 때들.get(f.경로)! }));
+  const 기록 = 내용기록(기록폴더, 파일들);
+  return 파일들.map((f) => ({ ...f, ...기록.get(f.경로)! }));
 }
 
 /**
@@ -129,9 +136,9 @@ export function 끝검사줄들(결과폴더: string, 트리: string, 폴더: st
 
 /**
  * 앱 케이스 선언. 작성 컨테이너에는 폰이 없어 PC 프로젝트에서 「선언하지 않은 환경」으로 건너뛰는데,
- * 그 건너뜀에도 보류처럼 skip 표시가 붙어 3번 다 초록으로 세졌다 — 따로 빼서 잡은 폰에서 돈 기록으로 본다 (작성 §3.6 「앱 화면」 · APP-F1-09 · PRD-F16-02)
+ * 그 건너뜀에도 보류처럼 skip 표시가 붙어 3번 다 Pass 로 세졌다 — 따로 빼서 잡은 폰에서 돈 기록으로 본다 (작성 §3.6 「앱 화면」 · APP-F1-09 · PRD-F16-02)
  */
-// PC 게임 케이스(윈도우 값 — 버튼 그림 케이스는 패드 값 여럿)도 웹 프로젝트에서는 「선언하지 않은 환경」으로 건너뛰어 초록으로 세진다. android · 윈도우 값은 다른 값과 안 섞인다(K5)
+// PC 게임 케이스(윈도우 값 — 버튼 그림 케이스는 패드 값 여럿)도 웹 프로젝트에서는 「선언하지 않은 환경」으로 건너뛰어 Pass 로 세진다. android · 윈도우 값은 다른 값과 안 섞인다(K5)
 const 앱케이스꼴 = /platforms:\s*\[\s*(?:['"`]android['"`]\s*,?\s*\]|['"`]windows)/;
 
 /** 볼 케이스에서 앱 케이스를 뺀다 — 돌려 보기 명령과 끝 검사가 같이 써야 한쪽은 「다 돌았다」, 한쪽은 「안 돌림」으로 엇갈리지 않는다 */
@@ -197,13 +204,15 @@ export interface 돌린판 {
   시간들: number[];
   /** 돌린 회차마다 [시작, 끝](epoch ms) — 같이 돌다 실패한 케이스와 그때 다른 디바이스에서 돈 줄을 맞춘다 (작성 §3.6 "★ 멀티 디바이스" "검증" 2) */
   구간들?: [number, number][];
-  /** 첫 빨간 시험의 빨간 회차 구간 — 한 파일에 시험이 여럿이면 구간들의 마지막이 빨간 회차가 아닐 수 있다 */
+  /** 첫 Fail 한 시험의 Fail 한 회차 구간 — 한 파일에 시험이 여럿이면 구간들의 마지막이 Fail 한 회차가 아닐 수 있다 */
   빨간구간?: [number, number];
-  /** 빨간 회차의 첫 오류 줄 */
+  /** Fail 한 회차의 첫 오류 줄 */
   오류: string | null;
-  /** 그 오류가 난 자리가 도우미 파일이면 그 경로 — 옛 꼴 · 웹 · API 케이스(authoring-helper-rewrite) */
+  /** 그 오류가 난 자리가 도우미 파일이면 그 경로 — 옛 형태 · 웹 · API 케이스(authoring-helper-rewrite) */
   도우미?: string;
-  /** 옛 형태 파일만 — 사라지는 문구 확인만 못 읽어 빨강으로 안 센 그 문장(5-stable-app.md "기다림" 3) */
+  /** 그 오류의 첫 Fail 확인 원본 · 단계 사진 · 오류가 난 함수 — 케이스판의 재료와 같다. 프로시저가 판정을 못 남기고 죽은 케이스도 이것을 쓴다 */
+  재료?: Fail재료 & { 자리?: 오류자리말 };
+  /** 옛 형태 파일만 — 사라지는 문구 확인만 못 읽어 Fail 로 안 센 그 문장(5-stable-app.md "기다림" 3) */
   사라진문구?: string;
   /** 프로시저 파일만 — kit 이 남긴 케이스마다 판정 (작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기」) */
   케이스들?: 케이스판[];
@@ -226,7 +235,6 @@ export function 판들읽기(기록들: 돌린기록[], 깨진것빼기 = false)
   // 회차 기록이 있는데 못 돈 것 — 시간 상한에 걸려 돌다 끊겼다. 끊긴 프로시저를 다음 부름에서 먼저 돌리려고 따로 모은다
   const 끊긴 = new Map<string, 끊긴판[]>();
   for (const r of 읽은것) {
-    const 혼자 = (r.suites ?? []).filter((s) => typeof s.file === 'string').length === 1;
     const 끝 = 끝기록꼴.test(r.이름);
     const 머리 = { 기록: r.이름, 시작: Date.parse(String(r.stats?.startTime)), 느림: r.config?.metadata?.slowApi === true, 끝 };
     const 모으기 = (묶음: 묶음글, 담기: (t: 시험글) => void) => {
@@ -240,13 +248,13 @@ export function 판들읽기(기록들: 돌린기록[], 깨진것빼기 = false)
         if (typeof t.projectName !== 'string') return;
         if (!돌았나(t)) {
           const 열쇠 = `${묶음.file as string}\0${t.projectName}`;
-          if ((t.results ?? []).length > 0) 끊긴.set(열쇠, [...(끊긴.get(열쇠) ?? []), { 기록: r.이름, 시작: 머리.시작, 혼자 }]);
+          if ((t.results ?? []).length > 0) 끊긴.set(열쇠, [...(끊긴.get(열쇠) ?? []), { 기록: r.이름, 시작: 머리.시작 }]);
           return;
         }
         const 판 = 이번.get(t.projectName) ?? { ...머리, 상태들: [], 시간들: [], 오류: null };
-        // 값을 못 읽어 끝난 단일 케이스(verify.unread)는 kit 이 test.skip(UNREAD) 로 끝낸다. 보류의 skipped 와 달리 확인을 못 한 것이라 빨강(수정할 케이스)으로 센다
+        // 값을 못 읽어 끝난 단일 케이스(verify.unread)는 kit 이 test.skip(UNREAD) 로 끝낸다. 보류의 skipped 와 달리 확인을 못 한 것이라 Fail(수정할 케이스)로 센다
         const 못읽음 = t.status === 'skipped' && [...(t.annotations ?? []), ...(t.results ?? []).flatMap((회) => 회.annotations ?? [])].some((a) => a.type === 'skip' && a.description === UNREAD);
-        // 사라지는 문구 확인만 못 읽고 서버 확인은 Pass 면 보류의 skipped 처럼 초록으로 본다(5-stable-app.md "기다림" 3)
+        // 사라지는 문구 확인만 못 읽고 서버 확인은 Pass 면 보류의 skipped 처럼 Pass 로 본다(5-stable-app.md "기다림" 3)
         const 사라진 = 못읽음 ? 사라진문구만못읽음(절차확인들(t.results?.at(-1)?.attachments)) : null;
         판.상태들.push(못읽음 && 사라진 === null ? 'unexpected' : t.status);
         if (사라진 !== null) 판.사라진문구 = 사라진;
@@ -261,11 +269,15 @@ export function 판들읽기(기록들: 돌린기록[], 깨진것빼기 = false)
         }
         const 오류회 = t.results?.find((회) => typeof 회.error?.message === 'string');
         const 말 = 오류회?.error?.message;
-        // 옛 꼴 케이스는 절차마다 남긴 첨부(platform-step)에 확인 두 값이 있다 — 확인 문장 Fail 줄에 붙인다
+        // 옛 형태 케이스는 절차마다 남긴 첨부(platform-step)에 확인 두 값이 있다 — 확인 문장 Fail 줄에 붙인다
         if (판.오류 === null && t.status === 'unexpected' && typeof 말 === 'string') {
           판.오류 = 값붙이기(첫줄(말), 절차확인들(오류회?.attachments));
           const 도우미 = 도우미자리(오류회?.error?.stack);
           if (도우미 !== undefined) 판.도우미 = 도우미;
+          const 자리 = 오류자리(오류회?.error?.stack);
+          // 게임 미션은 도중에 중단돼도 남은 확인을 끝에서 Fail 로 적는다("확인 못 함 — …"). 그 확인은 중단된 오류 뒤에 난 것이라 싣지 않는다
+          const { 확인, ...나머지 } = 첫Fail(절차들(오류회?.attachments));
+          판.재료 = { ...나머지, ...(확인 !== undefined && /^(Error: )?검증 실패:/.test(판.오류 ?? '') ? { 확인 } : {}), ...(자리 === undefined ? {} : { 자리 }) };
         }
         const 케이스들 = 케이스판읽기(t.results);
         if (케이스들 !== undefined) 판.케이스들 = 케이스들;
@@ -284,48 +296,72 @@ export interface 파일상태 {
   있음: boolean;
   /** 마지막 수정 뒤에 돌린 기록이 있다 */
   새것: boolean;
-  /** 마지막 수정 뒤 · 응답 늦추기로 돌린 기록이 있다(빨강이어도 · 몇 번이든 · 보조 것이든 마지막 것이든) — 보조 AI 가 한 판을 다시 돌 필요가 있나 */
+  /** 마지막 수정 뒤 · 응답 늦추기로 돌린 기록이 있다(Fail 이어도 · 몇 번이든 · 보조 것이든 마지막 것이든) — 보조 AI 가 한 판을 다시 돌 필요가 있나 */
   느린판: boolean;
-  /** 마지막 수정 뒤 · 응답 늦추기로 3번 다 초록(보류의 skipped 포함)인 마지막 전체 돌려 보기 기록이 있다.
+  /** 마지막 수정 뒤 · 응답 늦추기로 돈 마지막 전체 돌려 보기 기록들의 회차를 합쳐 3번 이상이고 다 Pass(보류의 skipped 포함)이다.
+   *  기록 하나 안의 3번이 아니어도 된다. 웹은 1차 1번 뒤 2차에 나머지를 채운다(작성-에이전트.md "웹은 1차에 한 번씩" · 2026-12-19 AHI-F2-05).
    *  보조 AI 기록은 이어받은 옛 3번 기록이어도 안 센다 — 3번은 마지막에 한 번만 돈다(작성 §3.6 · 2026-10-26 PRD-F15-01) */
   셋: boolean;
-  /** 마지막 수정 뒤 · 응답 늦추기로 3번 돌린 마지막 전체 돌려 보기 기록이 있다(빨강이어도) */
+  /** 마지막 수정 뒤 · 응답 늦추기로 3번 돌린 마지막 전체 돌려 보기 기록이 있다(Fail 이어도) */
   끝세번돌림: boolean;
-  /** 마지막 수정 뒤 가장 늦은 기록이 응답을 늦춘 보조 한 판이고 확인 문장으로 다 빨갛다 — 마지막 전체 돌려 보기가 3번 대신 응답을 안 늦추고 1번 먼저 돌린다 */
+  /** 마지막 수정 뒤 · 응답 늦추기로 돈 마지막 전체 돌려 보기 기록들의 회차 합. 웹 마지막은 그 차수 회수까지 모자란 만큼 실행한다 */
+  끝느린회차: number;
+  /** 그 회차 가운데 Fail 이 있다. 웹 마지막은 수정하기 전에는 다시 실행하지 않는다. 더 실행해도 합쳐 3번 Pass 가 될 수 없다 */
+  끝느린빨강: boolean;
+  /** 마지막 수정 뒤 응답 늦추기로 돈 마지막 기록이 1번짜리 하나이고 확인 문장으로 빨가며, 응답을 안 늦춘 마지막 기록은 아직 없다.
+   *  웹 마지막이 그 파일을 응답을 안 늦추고 1번 먼저 실행한다. 보조 한 판 뒤에 이미 했으면 수정마다 한 번이라 하지 않는다 */
+  끝먼저한번: boolean;
+  /** 마지막 수정 뒤 마지막 전체 돌려 보기 기록을 모두 합친 Fail 한 회차 수. 끝 검사 경고의 실패 수다 */
+  끝실패: number;
+  /** 마지막 수정 뒤 가장 늦은 기록이 응답을 늦춘 보조 한 판이고 확인 문장으로 다 Fail 이다 — 마지막 전체 돌려 보기가 3번 대신 응답을 안 늦추고 1번 먼저 돌린다 */
   먼저한번: boolean;
-  /** 마지막 수정 뒤 가장 늦은 기록 둘이 「응답을 늦춰 확인 문장으로 다 빨간 기록 → 응답을 안 늦춘 마지막 1번이 같은 문장으로 빨강」이다. 3번을 안 채워도 끝난 것으로 본다.
-   *  사이나 뒤에 다른 기록이 끼면 아니다 — 가끔만 빨간 케이스는 3번을 돌아야 가른다 */
+  /** 마지막 수정 뒤 가장 늦은 기록 둘이 "응답을 늦춰 확인 문장으로 다 Fail 한 기록 → 응답을 안 늦춘 마지막 1번이 같은 문장으로 Fail"이다. 3번을 안 채워도 끝난 것으로 본다.
+   *  사이나 뒤에 다른 기록이 끼면 아니다 — 가끔만 Fail 하는 케이스는 3번을 돌아야 가른다 */
   같은빨강끝: boolean;
   /** 마지막 수정 뒤 마지막 전체 돌려 보기 기록 가운데 가장 늦은 것 */
   끝판: 돌린판 | null;
 }
 
 /**
- * 확인 문장이 틀려 다 빨간 판인가 — kit 이 본문 끝에 던지는 「검증 실패: <첫 실패 문장>」이다(`packages/kit/src/runtime/test.ts`).
+ * 확인 문장이 틀려 다 Fail 한 판인가 — kit 이 본문 끝에 던지는 「검증 실패: <첫 실패 문장>」이다(`packages/kit/src/runtime/test.ts`).
  * 본문이 던진 오류(누르기 시간 초과 · 요소 없음)는 아니다. 요소가 늦게 떠 확인이 틀린 것(기다림이 빠진 케이스)도 글자로는 여기 든다 —
- * 그래서 먼저 돌리는 1번은 응답을 안 늦춘다(안 늦추면 초록이 된다). 한 번이라도 초록이 섞인 판은 가끔만 빨간 것이라 아니다
+ * 그래서 먼저 돌리는 1번은 응답을 안 늦춘다(안 늦추면 Pass 가 된다). 한 번이라도 Pass 가 섞인 판은 가끔만 Fail 한 것이라 아니다
  */
 const 확인빨강 = (p: 돌린판): boolean => p.상태들.length > 0 && p.상태들.every((s) => s === 'unexpected') && /^(Error: )?검증 실패:/.test(p.오류 ?? '');
 
 /**
- * 「3번」은 한 기록 안 상태 수로 센다 — 케이스 파일 하나에 테스트는 하나라서(`catalog/rules.ts` · `npm run check:tests` 가 막는다) `--repeat-each=3` 이면 셋이다.
+ * 회차는 기록 안 상태 수로 센다 — 케이스 파일 하나에 테스트는 하나라서(`catalog/rules.ts` · `npm run check:tests` 가 막는다) `--repeat-each=3` 이면 셋이다.
+ * 「3번」은 마지막 수정 뒤 응답을 늦춘 마지막 기록들을 합쳐 센다(2026-12-19 AHI-F2-05 · 이전 버전은 기록 하나 안의 3번).
  * 돌려 보기 명령과 에이전트 판정이 이 함수 하나를 같이 쓴다
  */
 export function 파일상태보기(판들: readonly 돌린판[] | undefined, 수정: number): 파일상태 {
-  const 새것들 = (판들 ?? []).filter((p) => Number.isFinite(p.시작) && p.시작 >= 수정);
+  // 일반 회원 N 으로 회차가 다 Fail 한 결과는 판정에 넣지 않는다. 그 파일은 원래 계정으로 다시 실행해 판정한다 (작성-에이전트.md "일반 회원 N 으로 다 Fail 하면 원래 계정으로 다시 실행한다")
+  const 쓸판들 = (판들 ?? []).filter((p) => !계정Fail(p));
+  const 새것들 = 쓸판들.filter((p) => Number.isFinite(p.시작) && p.시작 >= 수정);
   const 느린것들 = 새것들.filter((p) => p.느림);
   const 끝세번들 = 느린것들.filter((p) => p.끝 && p.상태들.length >= 3);
   const 끝들 = 새것들.filter((p) => p.끝);
-  // 기획서와 화면이 달라 늘 빨간 케이스가 3번을 다 돌았다(MTW #15386 — 다 초록이 아닌 파일 55개 · 실패 165회).
-  // 보조 한 판이 확인 문장으로 빨갛던 파일은 마지막에 응답을 안 늦추고 1번 먼저 돌린다. 안 늦춰도 같은 문장으로 빨가면 타이밍과 상관없이 늘 틀리는 것이라 끝내고,
-  // 초록이면(기다림이 빠졌거나 묶음 넷이 같이 돌아 빨갰다) 응답을 늦춰 3번으로 돈다. 판정에 드는 기록은 응답을 늦춘 것과 마지막 것뿐이다
+  const 끝느린들 = 끝들.filter((p) => p.느림);
+  const 빨강수 = (p: 돌린판) => p.상태들.filter((s) => s === 'unexpected').length;
+  const 끝느린회차 = 끝느린들.reduce((합, p) => 합 + p.상태들.length, 0);
+  const 끝느린빨강 = 끝느린들.some((p) => 빨강수(p) > 0);
+  // 응답을 안 늦춘 1번은 그 뒤에 늦춘 마지막 기록이 없을 때만 Fail 을 센다. 뒤에 늦춘 회차가 돌았으면 먼저 본 1번일 뿐이다(API 의 보조 Fail 뒤 1번 → 3번 · code-review)
+  const 늦춘끝 = 끝느린들.reduce((늦음, p) => Math.max(늦음, p.시작), -Infinity);
+  // 기획서와 화면이 달라 늘 Fail 한 케이스가 3번을 다 돌았다(MTW #15386 — 다 Pass 가 아닌 파일 55개 · 실패 165회).
+  // 보조 한 판이 확인 문장으로 Fail 했던 파일은 마지막에 응답을 안 늦추고 1번 먼저 돌린다. 안 늦춰도 같은 문장으로 Fail 하면 타이밍과 상관없이 늘 틀리는 것이라 끝내고,
+  // Pass 면(기다림이 빠졌거나 묶음 넷이 같이 돌아 Fail 했다) 응답을 늦춰 3번으로 돈다. 판정에 드는 기록은 응답을 늦춘 것과 마지막 것뿐이다
   const [늦은, 그앞] = 새것들.filter((p) => p.느림 || p.끝).sort((a, b) => b.시작 - a.시작);
   return {
-    있음: (판들 ?? []).length > 0,
+    있음: 쓸판들.length > 0,
     새것: 새것들.length > 0,
     느린판: 느린것들.length > 0,
-    셋: 끝세번들.some((p) => !p.상태들.includes('unexpected')),
+    셋: 끝느린회차 >= 3 && !끝느린빨강,
     끝세번돌림: 끝세번들.length > 0,
+    끝느린회차,
+    끝느린빨강,
+    // 웹 1차의 느린 망 1번이 확인 문장으로 Fail 하면 보조 한 판과 같게 응답을 안 늦추고 1번 먼저 본다(작성-에이전트.md "웹 1차의 1회도 같다")
+    끝먼저한번: 끝느린들.length === 1 && 끝느린들.every((p) => p.상태들.length === 1 && 확인빨강(p)) && 끝들.every((p) => p.느림),
+    끝실패: 끝들.filter((p) => p.느림 || p.시작 > 늦춘끝).reduce((합, p) => 합 + 빨강수(p), 0),
     먼저한번: 늦은 !== undefined && 늦은.느림 && !늦은.끝 && 확인빨강(늦은),
     같은빨강끝:
       늦은 !== undefined && 그앞 !== undefined && 늦은.끝 && !늦은.느림 && 늦은.상태들.length === 1 && 확인빨강(늦은) && 그앞.느림 && 확인빨강(그앞) && 값꼬리떼기(그앞.오류) === 값꼬리떼기(늦은.오류),
@@ -338,14 +374,14 @@ export function 파일상태보기(판들: readonly 돌린판[] | undefined, 수
  * 올리기는 막지 않는다(막으면 다 만든 케이스를 통째로 못 쓴다 · 2026-10-03 게이트 0). 사람이 반영 전에 본다.
  *
  * - `기록들` — 마지막 전체 돌려 보기(`gate3-final*`) · 보조 AI(`gate3-part-*`) 기록. 명령 하나가 최대 10분이라 차례로 나눠 돈다
- * - `케이스수정` — 이번 작성이 닿은 케이스 파일(testDir 기준 `mkt/MKT-UI-001.spec.ts` — 결과의 최상위 `suites[].file` 과 같은 꼴 · 살필케이스)마다
+ * - `케이스수정` — 이번 작성이 닿은 케이스 파일(testDir 기준 `mkt/MKT-UI-001.spec.ts` — 결과의 최상위 `suites[].file` 과 같은 형태 · 살필케이스)마다
  *   그 파일과 그것이 쓰는 Page Object 의 가장 늦은 수정 시각. `specs[].file` 은 kit 런타임 파일이라 쓰지 않는다(2026-10-03 실측)
  *
- * 파일마다 PC 만 본다(휴대폰 빨강은 자식이 고치거나 요약에 적는다). 마지막 수정 뒤에
- * ① 마지막 전체 돌려 보기 기록 하나 안에서 응답 늦추기로 3번 다 초록이고 ② 마지막 전체 돌려 보기 기록이 있어야 한다.
+ * 파일마다 PC 만 본다(휴대폰 Fail 은 자식이 고치거나 요약에 적는다). 마지막 수정 뒤에
+ * ① 마지막 전체 돌려 보기 기록들의 응답 늦추기 회차를 합쳐 3번 이상이고 다 Pass 이고 ② 마지막 전체 돌려 보기 기록이 있어야 한다(2026-12-19 AHI-F2-05 · 이전 버전은 기록 하나 안의 3번).
  * 보조 AI 기록은 ①의 근거가 아니다 — 보조는 한 판(1번)이고, 바꾸기 전 실행을 이어받아 남은 보조 3번 기록도 안 센다.
  * 합치기가 파일을 고치면 보조 기록은 어차피 무효라 3번은 마지막 한 자리에서만 돈다(#14675 · 2026-10-26 사용자 · PRD-F15-01).
- * 실패 수는 ②의 가장 늦은 기록으로 센다. 케이스 하나 = 테스트 하나(`catalog/rules.ts`) · 보류의 skipped 도 센다.
+ * 실패 수는 ②의 기록을 합쳐 센다. 응답을 안 늦춘 1번은 그 뒤에 늦춘 기록이 없을 때만 든다(웹 1차 뒤의 1번은 들고, 뒤에 늦춘 3번이 돈 1번은 먼저 본 것이라 안 든다). 케이스 하나 = 테스트 하나(`catalog/rules.ts`) · 보류의 skipped 도 센다.
  * 기록은 자식이 쓴다 — 고의로 꾸미면 못 잡는다. 품질 사고를 막는 장치이지 보안 장치가 아니다.
  */
 export function 끝돌려보기경고(기록들: 돌린기록[], 케이스수정: Record<string, number>): string | null {
@@ -368,18 +404,18 @@ export function 끝돌려보기경고(기록들: 돌린기록[], 케이스수정
       if (상태.같은빨강끝) 셈.두번 += 1;
       if (상태.끝판 === null) 셈.끝없음 += 1;
       else {
-        셈.실패 += 상태.끝판.상태들.filter((s) => s === 'unexpected').length;
-        // 2회로 끝낸 파일의 마지막 1번은 일부러 안 늦춘 것이다
-        if (!상태.끝판.느림 && !상태.같은빨강끝) 셈.빠른 += 1;
+        셈.실패 += 상태.끝실패;
+        // 응답을 늦춘 회차가 하나도 없는 파일만 센다. 2회로 끝낸 파일 · 웹 1차 뒤의 마지막 1번은 일부러 안 늦춘 것이다
+        if (상태.끝느린회차 === 0 && !상태.같은빨강끝) 셈.빠른 += 1;
       }
     }
   }
   if (셈.빠진 > 0) 까닭들.push(`돌려 보지 않은 파일 ${셈.빠진}개`);
   if (셈.낡은 > 0) 까닭들.push(`마지막으로 돌린 뒤에 고친 파일 ${셈.낡은}개`);
-  if (셈.셋없음 > 0) 까닭들.push(`3번 다 초록인 기록이 없는 파일 ${셈.셋없음}개`);
+  if (셈.셋없음 > 0) 까닭들.push(`마지막 수정 뒤 합쳐 3번 Pass 하지 못한 파일 ${셈.셋없음}개`);
   if (셈.끝없음 > 0) 까닭들.push(`마지막 전체 돌려 보기에서 빠진 파일 ${셈.끝없음}개`);
   if (셈.실패 > 0) 까닭들.push(`실패 ${셈.실패}회`);
-  // 실패 수가 준 까닭이 회수를 줄여서인지 케이스가 나아져서인지 사람이 가를 수 있게
+  // 실패 수가 준 이유가 회수를 줄여서인지 케이스가 나아져서인지 사람이 가를 수 있게
   if (셈.두번 > 0) 까닭들.push(`같은 확인 문장으로 두 번 빨개 3번을 안 채운 파일 ${셈.두번}개`);
   if (셈.빠른 > 0) 까닭들.push(`서버 응답을 늦추지 않고 돈 파일 ${셈.빠른}개`);
   return 까닭들.length === 0 ? null : 경고(까닭들.join(' · '));

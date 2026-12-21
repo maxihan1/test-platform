@@ -261,4 +261,11 @@ describe.skipIf(연결 === undefined)('Issue Bunker 보낼 줄', () => {
     expect(부른것).toEqual([]);
     expect(await 줄(id)).toMatchObject({ state: 'GAVE_UP', last_error: 'Issue Bunker 연결이 없습니다' });
   });
+
+  it('Pass 알림 댓글의 실행 번호(passRun)는 QA Hub 안에서만 써서 Issue Bunker 로 보내는 요청에 싣지 않는다', async () => {
+    답 = () => ({ status: 201, json: {} });
+    await 보낼줄넣기({ projectId: 프로젝트, kind: 'COMMENT', issueKey: 'XBY-20', serviceId: 서비스, env: 'qa', payload: { body: 'Pass 했습니다', passRun: 7 } });
+    expect(await 보낼줄점검(부르기)).toEqual({ 보냄: 1, 다시: 0, 멈춤: 0 });
+    expect(부른것.map((b) => [b.경로, b.몸])).toEqual([['/api/v1/issues/XBY-20/comments', { body: 'Pass 했습니다' }]]);
+  });
 });

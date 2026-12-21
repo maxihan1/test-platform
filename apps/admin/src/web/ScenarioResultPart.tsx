@@ -54,7 +54,7 @@ export function ScenarioResultPart({
 }) {
   const t = use말();
   const 언어 = use언어();
-  // 처음 모양만 판정이 정한다. 사람이 누르면 그 뒤는 사람 몫이고, 도는 중에 실패가 뒤늦게 와도 따라 열린다
+  // 처음 모양만 판정이 정한다. 사람이 누르면 그 뒤는 사람이 맡고, 도는 중에 실패가 뒤늦게 와도 따라 열린다
   const [손, set손] = useState<boolean | null>(null);
   const 열림 = 손 ?? part.status === 'FAIL';
 

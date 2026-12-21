@@ -1,4 +1,4 @@
-// 정식 실행 멀티 디바이스의 실행 만들기 · 통로 — 대수 박제와 거절 · 묶음마다 계정 · 멀티 디바이스 케이스 표시와 미리 닫을 까닭 · 대수 범위 · 실행 상세의 대수와 둘째 디바이스
+// 정식 실행 멀티 디바이스의 실행 만들기 · 통로 — 대수 박제와 거절 · 묶음마다 계정 · 멀티 디바이스 케이스 표시와 미리 닫을 이유 · 대수 범위 · 실행 상세의 대수와 둘째 디바이스
 // (도메인/실행 §3.2 "멀티 디바이스 실행" · §7 · DATABASE_URL 이 있을 때만)
 
 import Fastify from 'fastify';
@@ -7,7 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import executionRoutes from './routes.js';
 import { createRun, RunInputError, type CreateRunInput } from './store.js';
 
-// 실행을 만들어도 분배까지 걸지 않는다 — 러너 · 팜에 닿지 않는다 (procedure-db.test.ts 와 같은 까닭)
+// 실행을 만들어도 분배까지 걸지 않는다 — 러너 · 팜에 닿지 않는다 (procedure-db.test.ts 와 같은 이유)
 vi.mock('./dispatcher.js', () => ({ dispatch: vi.fn(async () => undefined), markAborted: vi.fn() }));
 // 라우트 등록이 띄우는 재기동 복구가 이 파일이 만든 RUNNING 실행을 닫지 않게 한다
 vi.mock('./store.js', async (importOriginal) => ({

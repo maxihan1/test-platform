@@ -25,7 +25,7 @@ export function 상태를연다(id: string, 부품수: number): 시험상태 {
 export const 상태를지운다 = (id: string): void => void 상태들.delete(id);
 export const 상태찾기 = (id: string): 시험상태 | undefined => 상태들.get(id);
 
-/** 러너에 보내지 않고 닫은 시험의 결과 — 전체 NA · 'STOPPED', 부품은 하나도 안 돌았으니 전부 NA · 'NOT_RUN'. 'ABORTED' 는 재기동 복구 몫이다 (도메인/시나리오 §8.11) */
+/** 러너에 보내지 않고 닫은 시험의 결과 — 전체 NA · 'STOPPED', 부품은 하나도 안 돌았으니 전부 NA · 'NOT_RUN'. 'ABORTED' 는 재기동 복구가 맡는다 (도메인/시나리오 §8.11) */
 export function 보내기전멈춘결과(부품수: number): ScenarioExecuteResponse {
   return {
     status: 'NA',
@@ -73,7 +73,7 @@ export function 멈춘부품을고친다<R extends ScenarioExecuteResponse>(응�
 
 /**
  * 러너로 보내는 길. 멈췄으면 보내지 않고 닫은 결과를 돌려준다 — 폰을 잡은 뒤에도 한 번 더 본다.
- * 멈췄나를 보고 보냄을 적는 사이에 await 가 없어 중단은 둘 중 한 갈래만 탄다
+ * 멈췄나를 보고 보냄을 적는 사이에 await 가 없어 중단은 둘 중 한 분기만 탄다
  */
 export function 보내는길(상태: 시험상태): (요청: ScenarioExecuteRequest) => Promise<ScenarioExecuteResponse> {
   return async (요청) => {

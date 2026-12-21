@@ -184,7 +184,7 @@ describe.skipIf(연결 === undefined)('케이스 엑셀 통로', () => {
     const 시트 = wb.getWorksheet(이름)!;
     const 결과: string[][] = [];
     시트.eachRow((row, i) => {
-      if (i > 1) 결과.push((row.values as unknown[]).slice(1).map((v) => (v == null ? '' : String(v))));
+      if (i > 4) 결과.push((row.values as unknown[]).slice(2).map((v) => (v == null ? '' : String(v))));
     });
     return 결과;
   };

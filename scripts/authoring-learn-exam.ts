@@ -14,7 +14,6 @@ import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
 /** 값을 맞혀 볼 종류 — 앞에 있을수록 승패에 가깝다 */
 const 시험종류 = ['GOAL', 'RULE', 'CALC', 'MATCH', 'BEHAVIOR', 'STAGE', 'TIME', 'GROWTH', 'BOUND', 'MOVE', 'FLOW', 'STATE', 'INPUT', 'SAVE', 'MULTI'];
 const 시험감수 = 8;
-export { 랜덤꼴 };
 const 랜덤틀림최소 = 3;
 
 export interface 시험감 {
@@ -104,7 +103,7 @@ const 판읽기 = (v: unknown): 시험답['판'] | undefined => {
   return { 끝: p.끝, ...(typeof p.이김 === 'boolean' ? { 이김: p.이김 } : {}), ...(글인가(p.까닭) ? { 까닭: p.까닭 } : {}), ...(글인가(p.기록) ? { 기록: p.기록 } : {}) };
 };
 
-/** 시험 자식이 쓴 답 — 못 읽으면 빈 답이다(전부 못 잼이 된다). 자식이 파일을 직접 고쳤을 수 있어 꼴이 틀린 칸은 버린다 */
+/** 시험 자식이 쓴 답 — 못 읽으면 빈 답이다(전부 못 잼이 된다). 자식이 파일을 직접 고쳤을 수 있어 형태가 틀린 칸은 버린다 */
 export function 시험답읽기(글: string | null): 시험답 {
   try {
     const 몸 = (JSON.parse(글 ?? '{}') ?? {}) as Partial<Record<keyof 시험답, unknown>>;
@@ -129,7 +128,7 @@ export function 시험감읽기(글: string | null): 시험감[] {
   }
 }
 
-/** 답 하나를 더한다. 예측은 재기 전에 한 번만 — 재고 나서 예측을 고치면 시험이 아니다. 틀리면 까닭 글 */
+/** 답 하나를 더한다. 예측은 재기 전에 한 번만 — 재고 나서 예측을 고치면 시험이 아니다. 틀리면 이유 글 */
 export function 답더하기(감들: readonly 시험감[], 앞: 시험답, 무엇: string, 몸: unknown): 시험답 | string {
   const 열쇠들 = new Set(감들.map((x) => x.열쇠));
   if (무엇 === '판') {

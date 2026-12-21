@@ -91,37 +91,45 @@ describe.skipIf(연결 === undefined)('fun QA 측정 · 리포트 통로', () =>
     expect((await 끝내기(틀림, { funQa: 리포트(), funQaPlans: { world: '', maps: {} } })).json()).toEqual({ error: 'BAD_RESULT', detail: 'funQaPlans' });
   });
 
-  it('측정 목록은 최근 것부터 원래 측정 · 실제 플레이만 한 측정을 다 싣고, 원래 측정은 덧붙인 리포트로 1P 클리어 · 실제 플레이 수를 센다', async () => {
+  it('끝내기 본문이 서버 기본 1MiB 를 넘어도 작전 상한 안이면 저장한다 — 2P~4P 칸 작전이 본문 상한에 막혀 저장되지 않았다(#16839)', async () => {
+    const 됨 = await 넣기({ status: 'RUNNING', params: 측정 });
+    const 큰작전 = { world: 작전.world, maps: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`stage:M${i}@1P`, { ...작전.maps['stage:Winter'], follow: { 모델: { 길: 'x'.repeat(30_000) } } }])) };
+    const res = await app.inject({ method: 'POST', url: `/api/authoring/requests/${됨}/finish?service=${접두사}`, payload: { status: 'DONE', result: { funQa: 리포트(), funQaPlans: 큰작전 } } });
+    expect(res.statusCode).toBe(200);
+    expect(Object.keys((await q<{ result: { funQaPlans: { maps: object } } }>('SELECT result FROM authoring_request WHERE id = $1', [됨])).rows[0]!.result.funQaPlans.maps)).toHaveLength(40);
+  });
+
+  it('측정 목록은 최근 것부터 원래 측정 · 실제 플레이만 한 측정을 다 싣고, 원래 측정은 덧붙인 리포트로 1P 클리어 · 인원별 실제 플레이 수를 센다', async () => {
     const 원래 = await 끝난측정();
     await 넣기({ status: 'DONE', params: { ...측정, players: [1], maps: ['stage:Winter'], replayOf: 원래 }, result: { funQa: 리포트(깸) }, build: '59' });
     const 도는 = await 넣기({ status: 'RUNNING', params: { ...측정, play: false } });
     await 넣기({ status: 'DRAFT', params: 측정 });
     await 넣기({ status: 'DONE', params: 측정, result: { funQa: 리포트() }, discarded: true });
     const { runs } = (await app.inject({ method: 'GET', url: `/api/authoring/funqa/runs?service=${접두사}` })).json<{ runs: Record<string, unknown>[] }>();
-    expect(runs.map((r) => [r.replayOf, r.status, r.play, r.cleared1P, r.played])).toEqual([
-      [null, 'RUNNING', false, null, null],
-      [원래, 'DONE', true, null, null],
-      [null, 'DONE', true, 1, 1],
+    expect(runs.map((r) => [r.replayOf, r.status, r.play, r.cleared1P, r.playedByPlayers])).toEqual([
+      [null, 'RUNNING', false, null, []],
+      [원래, 'DONE', true, null, []],
+      [null, 'DONE', true, 1, [{ players: 1, played: 1, cells: 2 }]],
     ]);
     expect(runs[2]).toMatchObject({ id: 원래, buildNo: '59', maps: ['stage:Winter', 'stage:Desert'], players: [1], requestedByName: '검사' });
     expect(runs[0]!.id).toBe(도는);
   });
 
-  it('측정 목록의 실제 플레이 수는 1P 클리어 수와 같은 1P 칸만 센다 — 2P 칸을 플레이해도 n/m 이 1P 칸 수를 넘지 않는다', async () => {
-    const r = 리포트(깸);
-    const 둘 = { ...r, stages: [...r.stages, { key: 'stage:Winter@2P', name: '소심한 눈사람 2P', plays: 10, cleared: 5 }], sim: { ...r.sim!, cells: [...r.sim!.cells, 칸('stage:Winter@2P', { actual: 깸 })] } };
-    const 원래 = await 끝난측정({ result: { funQa: 둘 } });
-    const { runs } = (await app.inject({ method: 'GET', url: `/api/authoring/funqa/runs?service=${접두사}` })).json<{ runs: Record<string, unknown>[] }>();
-    expect(runs.find((x) => x.id === 원래)).toMatchObject({ cleared1P: 1, played: 1 });
-  });
-
-  it('측정 목록의 실제 플레이 수는 시뮬이 클리어한 1P 칸만 센다 — 클리어하지 못한 칸을 플레이해도 n/m 이 1P 클리어 칸 수를 넘지 않는다', async () => {
+  it('측정 목록은 인원마다 실제로 플레이한 칸 수를 센다. 시뮬이 클리어하지 못한 칸 · 실제로 진 칸도 세고 플레이하지 못한 칸(none)은 세지 않는다 — 2P~4P 를 플레이해도 목록은 1P 만 보였다(#16839)', async () => {
     const r = 리포트(깸);
     const 진 = { result: 'fail', reached: 0, hp: [0], sec: 30, why: '1웨이브에서 실패했습니다(마지막으로 읽은 거점 HP 0)' };
-    const 둘 = { ...r, sim: { ...r.sim, cells: r.sim.cells.map((c) => (c.stage === 'stage:Desert@1P' ? { ...c, actual: 진 } : c)) } };
-    const 원래 = await 끝난측정({ result: { funQa: 둘 } });
+    const 못함 = { result: 'none', reached: 0, hp: [], sec: 0, why: '1웨이브 도중 끊겼습니다: PC 없음' };
+    const 넷 = {
+      ...r,
+      sim: { ...r.sim, cells: [...r.sim.cells.map((c) => (c.stage === 'stage:Desert@1P' ? { ...c, actual: 진 } : c)), 칸('stage:Winter@2P', { actual: 깸 }), 칸('stage:Winter@4P', { actual: 진 }), 칸('stage:Desert@4P', { actual: 못함 })] },
+    };
+    const 원래 = await 끝난측정({ result: { funQa: 넷 } });
     const { runs } = (await app.inject({ method: 'GET', url: `/api/authoring/funqa/runs?service=${접두사}` })).json<{ runs: Record<string, unknown>[] }>();
-    expect(runs.find((x) => x.id === 원래)).toMatchObject({ cleared1P: 1, played: 1 });
+    expect(runs.find((x) => x.id === 원래)).toMatchObject({
+      cleared1P: 1,
+      playedByPlayers: [{ players: 1, played: 2, cells: 2 }, { players: 2, played: 1, cells: 1 }, { players: 4, played: 1, cells: 2 }],
+    });
+    expect(runs.find((x) => x.id === 원래)).not.toHaveProperty('played');
   });
 
   it('측정 목록은 실패한 측정의 이유를 error 로, 이어서 측정할 수 있는지를 canResume 으로 싣는다 — [측정]이 [테스트 작성] 상세로 가지 않고 보인다', async () => {

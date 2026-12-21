@@ -24,12 +24,17 @@ export interface 화면통로 {
 
 /** 자리 안의 일반 파일만 읽는다 — 링크 · 하드링크 · 큰 파일 · 자리 밖을 가리키면 null */
 export function 안전히읽기(자리: string, 이름: string, 상한: number): string | null {
+  return 안전히읽기바이트(자리, 이름, 상한)?.toString('utf8') ?? null;
+}
+
+/** 안전히읽기와 같은 조건으로 바이트째 읽는다(사진). `이름` 에 `..` 를 넣지 않는다 — 자리 밖도 같은 경로로 맞아 떨어진다 */
+export function 안전히읽기바이트(자리: string, 이름: string, 상한: number): Buffer | null {
   const 파일 = join(자리, 이름);
   try {
     const 정보 = lstatSync(파일);
     if (!정보.isFile() || 정보.nlink !== 1 || 정보.size > 상한) return null;
     if (realpathSync(파일) !== join(realpathSync(자리), 이름)) return null;
-    return readFileSync(파일, 'utf8');
+    return readFileSync(파일);
   } catch {
     return null;
   }
@@ -48,7 +53,7 @@ export function 새로쓰기(경로: string, 글: string): void {
 }
 
 /**
- * 크롤러의 화면 연결(`crawl/links.json`) — `상태 틀` → 서버 꼴 연결 목록. 없거나 못 읽으면 빈 것(연결 없이 올린다 — 못 읽음은 줄에 적는다).
+ * 크롤러의 화면 연결(`crawl/links.json`) — `상태 틀` → 서버 형태 연결 목록. 없거나 못 읽으면 빈 것(연결 없이 올린다 — 못 읽음은 줄에 적는다).
  * 서버 상한(연결 1,000개 · 주소 2,000자 · 이름 500자)에 맞춰 자른다
  */
 function 연결읽기(크롤: string): { 연결들: Map<string, { toUrl: string; via: string }[]>; 못읽음: boolean } {
@@ -71,7 +76,7 @@ function 연결읽기(크롤: string): { 연결들: Map<string, { toUrl: string;
   return { 연결들, 못읽음: 원문 === null && lstatSync(join(크롤, 'links.json'), { throwIfNoEntry: false }) !== undefined };
 }
 
-/** 크롤러가 화면마다 들은 API(`crawl/apis.json`) — `상태 틀` → 서버 꼴 목록. 없거나 못 읽으면 빈 것(API 없이 올린다). 서버 상한(200개 · 주소 2,000자)에 맞춰 자른다 (PRD-F10-05) */
+/** 크롤러가 화면마다 들은 API(`crawl/apis.json`) — `상태 틀` → 서버 형태 목록. 없거나 못 읽으면 빈 것(API 없이 올린다). 서버 상한(200개 · 주소 2,000자)에 맞춰 자른다 (PRD-F10-05) */
 function API읽기(크롤: string): Map<string, { method: string; url: string }[]> {
   const 들은 = new Map<string, { method: string; url: string }[]>();
   let 글: unknown;
@@ -131,7 +136,7 @@ export function 크롤모두덮음(자료: string): number | null {
 export async function 저장본넣기(통로: 화면통로, 자료: string, 있으면둠 = false): Promise<number> {
   const 넣을곳 = join(자료, 'kept');
   if (있으면둠 && lstatSync(넣을곳, { throwIfNoEntry: false }) !== undefined) return 0;
-  // 못 받아도 작성은 간다 — 까닭은 로그에 남긴다(매번 전부 훑게 되는 것을 사람이 찾게)
+  // 못 받아도 작성은 간다 — 이유는 로그에 남긴다(매번 전부 훑게 되는 것을 사람이 찾게)
   const 못받음 = (까닭: string) => (console.error(`[작성] ${통로.번호}번 — 화면 기록 저장본을 못 받아 전부 훑는다: ${까닭}`), 0);
   try {
     const 답 = await 부른다(통로.주소기지, 통로.토큰, `/authoring/requests/${통로.번호}/screens`);
@@ -153,7 +158,7 @@ export async function 저장본넣기(통로: 화면통로, 자료: string, 있�
  * 화면마다 크롤러가 남긴 화면 연결(`links.json`)을 같이 싣는다 — 재사용한 화면의 연결은 서버에 있던 것 그대로다 (PRD-F6-02).
  * 본 화면은 크롤러가 목록을 추리기 전 본 화면 전체다(대조는 AI 가 기획서 화면만 훑는다 — 나머지 기록이 지워지지 않게 · PRD-F9-05). 지우기는 크롤 「다 봄」일 때 실제로 돈 상태만.
  * `list.json` 이 없으면(크롤러를 못 돌렸다) 아무것도 안 한다.
- * 올릴 기록에 테스트 계정 비밀번호가 있으면 하나도 안 올리고 거절 까닭을 돌려준다(§3.6 「남는 한계」). 그 밖에는 로그 한 줄이고 실패해도 작성은 간다
+ * 올릴 기록에 테스트 계정 비밀번호가 있으면 하나도 안 올리고 거절 이유를 돌려준다(§3.6 「남는 한계」). 그 밖에는 로그 한 줄이고 실패해도 작성은 간다
  */
 /** 서버가 빌린 표시(`shared`)를 단 기록의 열쇠 → 그때 훑은 때 */
 export function 빌린기록들(몸: unknown): Map<string, string> {

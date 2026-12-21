@@ -14,7 +14,7 @@ export function 사슬식(뿌리조건: string): string {
     )`;
 }
 
-/** 실패한 머지는 「최신」에서 뺀다 — 빼지 않으면 CI 가 빨갛게 끝난 머지 뒤에 다시 반영할 길이 없다 (2026-09-29 검사) */
+/** 실패한 머지는 「최신」에서 뺀다 — 빼지 않으면 CI 가 Fail 로 끝난 머지 뒤에 다시 반영할 길이 없다 (2026-09-29 검사) */
 export const 최신식 = (사슬이름: string) =>
   `(SELECT max(s.id) FROM ${사슬이름} s JOIN authoring_request x ON x.id = s.id WHERE NOT (x.kind = 'MERGE' AND x.status = 'FAILED'))`;
 

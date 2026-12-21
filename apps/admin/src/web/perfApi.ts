@@ -277,7 +277,7 @@ export const perfApi = {
     call<{ version: number }>(`/perf/scenarios/${String(id)}`, { ...json({ body, ...덧 }), method: 'PUT' }),
   remove: (id: number) => call<undefined>(`/perf/scenarios/${String(id)}`, { method: 'DELETE' }),
   draft: (요청: 초안요청) => call<{ jobId: number }>('/perf/scenarios/draft', json(요청)),
-  // 파일은 본문 그대로 보낸다 — 더미 클라이언트 올리기와 같은 꼴이다 (§7 「파일 초안」)
+  // 파일은 본문 그대로 보낸다 — 더미 클라이언트 올리기와 같은 형태다 (§7 「파일 초안」)
   draftFile: (serviceId: number, file: File) =>
     call<{ jobId: number }>(
       `/perf/scenarios/draft?serviceId=${String(serviceId)}&from=FILE&name=${encodeURIComponent(file.name)}`,
@@ -295,7 +295,7 @@ export const perfApi = {
     call<object>(`/perf/agents/${String(id)}`, { ...json(고침), method: 'PATCH' }),
   removeAgent: (id: number) => call<undefined>(`/perf/agents/${String(id)}`, { method: 'DELETE' }),
   dummyClients: (serviceId: number) => call<{ clients: 더미클라이언트[] }>(`/perf/dummy-clients?serviceId=${String(serviceId)}`),
-  // zip 은 본문 그대로 보낸다 — 파일 초안과 같은 꼴이다
+  // zip 은 본문 그대로 보낸다 — 파일 초안과 같은 형태다
   addDummyClient: (serviceId: number, name: string, command: string, file: Blob) =>
     call<{ id: number }>(
       `/perf/dummy-clients?serviceId=${String(serviceId)}&name=${encodeURIComponent(name)}&command=${encodeURIComponent(command)}`,

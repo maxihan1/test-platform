@@ -1,4 +1,4 @@
-// PRD 초안 — 배포가 맡은 task · 스토리로 애플리케이션마다 PRD_DRAFT 를 세우고, 작성 에이전트가 낸 초안 줄의 꼴을 본다 (도메인/BTS §3.12 「PRD 초안 → 결정 필요」 · §7)
+// PRD 초안 — 배포가 맡은 task · 스토리로 애플리케이션마다 PRD_DRAFT 를 세우고, 작성 에이전트가 낸 초안 줄의 형태를 본다 (도메인/BTS §3.12 「PRD 초안 → 결정 필요」 · §7)
 
 import type { Pool, PoolClient } from 'pg';
 
@@ -164,7 +164,7 @@ export async function 초안집기칸(서비스: number, env: string | null, par
   };
 }
 
-/** params 의 맡은 이슈 키 — 서버가 세운 칸이라 꼴이 늘 맞지만 옛 줄 · 손댄 줄은 빈 목록으로 */
+/** params 의 맡은 이슈 키 — 서버가 세운 칸이라 형태가 늘 맞지만 옛 줄 · 손댄 줄은 빈 목록으로 */
 export function 맡은키들(params: Record<string, unknown>): string[] {
   const 키 = params.issueKeys;
   return Array.isArray(키) ? 키.filter((k): k is string => typeof k === 'string') : [];

@@ -23,7 +23,10 @@ function 초안글(셈: 초안셈, t: 말): string {
 export function 차례글(줄: 차례줄, t: 말): string {
   switch (줄.종류) {
     case 'bug':
+      if (줄.다름) return t('{번호} 기획서와 다름을 이슈로 등록합니다', { 번호: 줄.tcId });
       return 줄.설명 ? t('{번호} 설명 안 되는 줄을 결함으로 기록합니다', { 번호: 줄.tcId }) : t('{번호} 실패를 이슈로 등록합니다', { 번호: 줄.tcId });
+    case 'diffTest':
+      return t('{번호} 케이스를 [남은 Fail 수정] 대상에 넣습니다', { 번호: 줄.tcId });
     case 'prd': {
       const 이름 = { EDIT: t('문장 변경'), PICK: t('문구 선택'), CONFIRM: t('확정') };
       const 바뀜 = [...줄.바뀜.map((b) => `${b.reqId} ${이름[b.kind]}`), ...(줄.초안 === null ? [] : [초안글(줄.초안, t)])];
@@ -95,7 +98,7 @@ export function 진행중({ service, 줄들, steps, on돌아가기 }: { service:
           return (
             <li key={`${줄.종류}-${String(i)}`}>
               {차례글(줄, t)} <span className="hint">· {상태글(번호)}</span>
-              {번호 === null || 줄.종류 === 'draftRetry' ? null : (
+              {번호 === null || 줄.종류 === 'draftRetry' || 줄.종류 === 'diffTest' ? null : (
                 <>
                   {' '}
                   <a href={`#/authoring/${String(줄.종류 === 'apply' ? 줄.rootId : 번호)}`}>{t('#{번호} 요청 보기', { 번호: 줄.종류 === 'apply' ? 줄.rootId : 번호 })}</a>

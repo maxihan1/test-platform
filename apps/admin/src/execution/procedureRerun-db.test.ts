@@ -65,7 +65,7 @@ describe.skipIf(연결 === undefined)('프로시저가 든 실행의 한 건 · 
       [runId],
     )).rows[0]!;
 
-  /** 어젯밤 실행 — 프로시저에서 102 실패 · 103 Blocked, 옛 꼴 201 시간 초과 · 202 실패 */
+  /** 어젯밤 실행 — 프로시저에서 102 실패 · 103 Blocked, 옛 형태 201 시간 초과 · 202 실패 */
   async function 어젯밤(): Promise<number> {
     const { runId } = await 건다(['XPN-FN-101', 'XPN-FN-201', 'XPN-FN-202']);
     await 판정(runId, 'XPN-FN-102', 'FAIL');
@@ -119,7 +119,7 @@ describe.skipIf(연결 === undefined)('프로시저가 든 실행의 한 건 · 
     expect(await 줄(전부.runId)).toMatchObject({ origin: 'SINGLE', rerun_of: String(원래), n: 3, title: 'XPN-TP-001 글쓰기' });
     await 닫는다(전부.runId);
 
-    // 옛 꼴 케이스의 한 건 제목은 번호 + 케이스 이름 그대로다
+    // 옛 형태 케이스의 한 건 제목은 번호 + 케이스 이름 그대로다
     const 옛꼴 = await 건다(['XPN-FN-201']);
     expect(await 줄(옛꼴.runId)).toMatchObject({ origin: 'SINGLE', title: 'XPN-FN-201 XPN-FN-201 이름' });
   });
@@ -155,7 +155,7 @@ describe.skipIf(연결 === undefined)('프로시저가 든 실행의 한 건 · 
 
   it('다시 돌리기는 프로시저로 돈 케이스면 미실행으로 끝난 것도 받고 옛 꼴 케이스는 실패한 것만 받는다', async () => {
     const 원래 = await 어젯밤();
-    // 통과한 프로시저 케이스 · 시간 초과로 끝난 옛 꼴 케이스는 거절한다
+    // 통과한 프로시저 케이스 · 시간 초과로 끝난 옛 형태 케이스는 거절한다
     expect(await 거절(건다(['XPN-FN-101'], { rerunOf: 원래 }))).toBe('BAD_RERUN');
     expect(await 거절(건다(['XPN-FN-201'], { rerunOf: 원래 }))).toBe('BAD_RERUN');
     expect(await 거절(건다(['XPN-FN-103', 'XPN-FN-201'], { rerunOf: 원래 }))).toBe('BAD_RERUN');

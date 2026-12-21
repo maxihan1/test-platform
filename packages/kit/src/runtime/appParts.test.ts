@@ -1,8 +1,8 @@
-// 앱 공용 부품 검사 — 가짜 driver 로 갈래 · 되돌리기 · 낡은 요소 다시 읽기를 본다 (도메인/러너 §5.2 「앱 공용 부품」)
+// 앱 공용 부품 검사 — 가짜 driver 로 분기 · 되돌리기 · 낡은 요소 다시 읽기를 본다 (도메인/러너 §5.2 「앱 공용 부품」)
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AppDriver } from './app.js';
-import { 권한창답하기, 글자들, 두번누르기, 뜰때까지, 먼저뜨는것, 보이나, 사라질때까지, 움직이는화면에서, 칸에적기, 토스트글, type 앱요소 } from './appParts.js';
+import { 권한창답하기, 글자들, 두번누르기, 뜰때까지, 먼저뜨는것, 모든창에서, 보이나, 사라질때까지, 움직이는화면에서, 칸에적기, 토스트글, type 앱요소 } from './appParts.js';
 
 const 시스템토스트 = '//android.widget.Toast';
 
@@ -173,6 +173,27 @@ describe('움직이는화면에서', () => {
     const 알림 = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     await expect(움직이는화면에서(폰.driver, async () => Promise.reject(new Error('본문 실패')))).rejects.toThrow('본문 실패');
     expect(알림).toHaveBeenCalledWith('[kit] 화면 멈춤 기다림을 되돌리지 못했다: 연결이 끊겼다');
+    알림.mockRestore();
+  });
+});
+
+describe('모든창에서', () => {
+  it('구간 동안만 다른 창까지 읽고 완료되면 원래대로 둔다. 던져도 같다', async () => {
+    const 폰 = 가짜폰(() => ({}));
+    expect(await 모든창에서(폰.driver, async () => '값')).toBe('값');
+    await expect(모든창에서(폰.driver, async () => Promise.reject(new Error('본문 실패')))).rejects.toThrow('본문 실패');
+    expect(폰.설정).toEqual([{ enableMultiWindows: true }, { enableMultiWindows: false }, { enableMultiWindows: true }, { enableMultiWindows: false }]);
+  });
+
+  it('원래대로 두기가 실패해도 본문의 실패 이유를 덮지 않는다', async () => {
+    const 폰 = 가짜폰(() => ({}));
+    let 번 = 0;
+    (폰.driver as unknown as { updateSettings: () => Promise<void> }).updateSettings = async () => {
+      if (++번 > 1) throw new Error('연결이 끊겼다');
+    };
+    const 알림 = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await expect(모든창에서(폰.driver, async () => Promise.reject(new Error('본문 실패')))).rejects.toThrow('본문 실패');
+    expect(알림).toHaveBeenCalledOnce();
     알림.mockRestore();
   });
 });

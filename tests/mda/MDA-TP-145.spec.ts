@@ -1,15 +1,32 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
+import type { AppDriver } from '@platform/kit/app';
 import { 될때까지, 뒤로보냈다오기, 폰상태에서 } from '@platform/kit/parts';
 import { z } from 'zod';
 
 import { 창닫고탭화면으로, 프로필편집열기, 자기소개되돌리기, 확인창떴나 } from './helpers/profile.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
+import { type 계정, 계정꺼내기, 서버자기소개 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 자기소개편집화면 } from './pages/bio-edit.page.js';
 import { 표시이름편집화면 } from './pages/display-name-edit.page.js';
 import { 홈화면 } from './pages/home.page.js';
 import { 프로필편집화면 } from './pages/profile-edit.page.js';
 import { 프로필화면 } from './pages/profile.page.js';
+
+async function 확인창없이편집화면에이전소개인가(driver: AppDriver, 회원: 계정, 이전: string): Promise<boolean> {
+  if (await 확인창떴나(driver, 3_000)) return false;
+  if (!(await new 프로필편집화면(driver).떴나(5_000))) return false;
+  let 지금 = 이전;
+  await 될때까지(
+    driver,
+    async () => {
+      지금 = await 서버자기소개(회원);
+      return 지금 !== 이전;
+    },
+    3_000,
+  );
+  return 지금 === 이전;
+}
 
 const FN_PROFEDIT_037 = defineCase({
   tcId: 'MDA-FN-PROFEDIT-037',
@@ -61,7 +78,7 @@ const FN_PROFEDIT_036 = defineCase({
 
 const FN_PROFEDIT_011 = defineCase({
   tcId: 'MDA-FN-PROFEDIT-011',
-  name: '[자기소개 편집] 화면 자기소개 입력칸에 "QA 소개 수정" 입력 후 뒤로 가기 시 입력한 "QA 소개 수정"이 말없이 사라지지 않는다',
+  name: '[자기소개 편집] 화면 자기소개 입력칸에 "QA 소개 수정" 입력 후 뒤로 가기 시 확인 창 없이 [프로필 편집] 화면으로 이동하고 자기소개는 이전 값 그대로다',
   platforms: ['android'],
   precondition: ['프로필 고쳐도 되는 계정 로그인 상태; [자기소개] 편집 화면'],
   techniques: ['오류 추정'],
@@ -98,7 +115,8 @@ export const procedure = defineProcedure({
   cases: [FN_PROFEDIT_037, FN_PROFEDIT_008, FN_PROFEDIT_009, FN_PROFEDIT_036, FN_PROFEDIT_011, FN_PROFEDIT_012, FN_PROFEDIT_010],
 });
 
-test(procedure, async ({ driver }) => {
+test(procedure, async ({ driver, params }) => {
+  const 회원 = 계정꺼내기(params.loginId, params.loginPassword);
   const 편집 = new 프로필편집화면(driver);
   const 소개화면 = new 자기소개편집화면(driver);
   const 되돌릴소개: string[] = [];
@@ -200,13 +218,11 @@ test(procedure, async ({ driver }) => {
     await test.step('자기소개 입력칸에 "QA 소개 수정" 입력 후 뒤로 가기', async () => {
       await 소개편집열기();
       await verify('[자기소개 편집] 화면이 노출된다', await 소개화면.떴나(), true, { blocker: true });
+      const 이전 = await 서버자기소개(회원);
       await 소개화면.소개넣기(params.소개);
       await driver.back();
       if (!(await 확인창떴나(driver, 2_000)) && (await 소개화면.떴나(2_000))) await driver.back();
-      const 물음 = await 확인창떴나(driver, 3_000);
-      const 남음 = !물음 && (await 소개화면.떴나(2_000)) && (await 소개화면.소개읽기()) === params.소개;
-      const 편집에남음 = !물음 && !남음 && (await 편집.떴나(3_000)) && (await 편집.자기소개줄제목읽기()) === params.소개;
-      await verify('입력한 "QA 소개 수정"이 말없이 사라지지 않는다', 물음 || 남음 || 편집에남음, true);
+      await verify('확인 창 없이 [프로필 편집] 화면으로 이동하고 자기소개는 이전 값 그대로다', await 확인창없이편집화면에이전소개인가(driver, 회원, 이전), true);
     });
   });
 

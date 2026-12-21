@@ -22,20 +22,20 @@ export interface 후보 {
 const 탈퇴말 = /탈퇴|withdraw|unregister|deactivate|(?:계정|회원)\s*(?:삭제|해지|닫기)|(?:delete|close)\s*(?:my\s*)?account/i;
 const 탈퇴경로 = /(?:^|[/_.\-?&=])(?:withdraw\w*|leave|unregister|secession|deactivate|resign)(?=$|[/_.\-?&=])/i;
 const 로그아웃말 = /로그아웃|로그오프|log\s?-?out|log\s?-?off|sign\s?-?out/i;
-// 그누보드 로그아웃은 `/bbs/logout.php` 말고 `/member/out.php` 꼴도 있다
+// 그누보드 로그아웃은 `/bbs/logout.php` 말고 `/member/out.php` 형태도 있다
 const 로그아웃파일 = /(?:^|[/_.\-])out\.php$/i;
 const 그만말 = /취소|닫기|아니[오요]|cancel|close|dismiss|^no$|^[×x✕]$/i;
 
 export const 탈퇴말인가 = (글: string): boolean => 탈퇴말.test(글);
 
-// 낯선 이름의 탈퇴도 화면 안 확인 창은 대개 이렇게 경고한다 — 낱말 목록만으로는 그 이름을 다 모른다 (PRD-F9-23)
+// 낯선 이름의 탈퇴도 화면 안 확인 창은 대개 이렇게 경고한다 — 단어 목록만으로는 그 이름을 다 모른다 (PRD-F9-23)
 const 되돌릴수없음 =
   /복구(?:할|가)?\s*수\s*없|복구되지\s*않|되돌릴\s*수\s*없|영구(?:적으로|히)?\s*(?:삭제|사라|지워)|(?:모든|모두)\s*\S*\s*(?:삭제|사라)|cannot\s+be\s+(?:undone|recovered|restored)|permanently\s+(?:delet|remov|eras)|irreversibl/i;
 
 /** 확인 창 글이 되돌릴 수 없다고 경고하나 — 그러면 마지막 버튼을 누르지 않는다. 삭제 확인 창도 걸리지만 지운 뒤 화면은 대개 원래 목록이다 */
 export const 되돌릴수없나 = (글: string): boolean => 되돌릴수없음.test(글);
 
-/** 주소가 탈퇴 흐름인가 — 경로 · 인자 · 해시 라우트의 낱말(`/my/withdraw` · `member_leave.php` · `/탈퇴`) */
+/** 주소가 탈퇴 흐름인가 — 경로 · 인자 · 해시 라우트의 단어(`/my/withdraw` · `member_leave.php` · `/탈퇴`) */
 export function 탈퇴주소인가(주소: string, 기준?: string): boolean {
   try {
     const u = new URL(주소, 기준);
@@ -59,7 +59,7 @@ export function 로그아웃인가(이름: string, href: string | null, 기준: 
 }
 
 /**
- * 누를까 — 버튼은 위험 이름도 누르고, 링크는 따라가지 않는 것(위험 글자 · 동작 낱말 · `javascript:` · `#`)만 누른다. 따라가는 링크는 이동으로 이미 본다.
+ * 누를까 — 버튼은 위험 이름도 누르고, 링크는 따라가지 않는 것(위험 글자 · 동작 단어 · `javascript:` · `#`)만 누른다. 따라가는 링크는 이동으로 이미 본다.
  * 탈퇴 흐름 화면에서는 아무것도 안 누른다. 로그아웃은 로그인 판에서 다시 로그인할 수 있을 때만 누른다
  */
 export function 누를까(x: 후보, 상황: { 상태: 상태; 탈퇴흐름: boolean; 다시로그인: boolean }, 기준: string): boolean {

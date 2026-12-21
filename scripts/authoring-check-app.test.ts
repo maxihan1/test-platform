@@ -1,4 +1,4 @@
-// 빠른 검사 앱 갈래 — 오류로 막는 코드 형태 · 작성 자료 읽기 · 화면 객체 주소 대조 · 스모크 0건을 본다 (공통/2-명세선언 "Android 앱 케이스")
+// 빠른 검사 앱 부분 — 오류로 막는 코드 형태 · 작성 자료 읽기 · 화면 객체 주소 대조 · 스모크 0건을 본다 (공통/2-명세선언 "Android 앱 케이스")
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -15,6 +15,12 @@ describe('앱코드오류', () => {
   it('XPath 는 막고 시스템 토스트 XPath 는 허용한다', () => {
     expect(앱코드오류([파일("const a = driver.$('//android.widget.TextView[@text=\"저장\"]');\nconst b = driver.$('xpath=//*[@id=1]');")])).toHaveLength(2);
     expect(앱코드오류([파일("const t = driver.$('//android.widget.Toast');\nconst u = driver.$(`//android.widget.Toast[@text=\"${글}\"]`);\nconst v = driver.$('xpath=//android.widget.Toast');")])).toEqual([]);
+  });
+
+  it('모든창에서 구간 안의 XPath 는 허용하고 구간 밖 XPath 와 구간 안 좌표는 막는다 — 다른 창은 XPath 로만 찾는다', () => {
+    expect(앱코드오류([파일("await 모든창에서(driver, () => 글자들(driver, `//android.widget.TextView[contains(@text, ${글})]`));")])).toEqual([]);
+    expect(앱코드오류([파일("const 주소 = '//android.widget.TextView';\nawait 모든창에서(driver, () => 글자들(driver, 주소));")])).toHaveLength(1);
+    expect(앱코드오류([파일("await 모든창에서(driver, () => driver.tap(10, 20));")])).toHaveLength(1);
   });
 
   it('웹뷰 구간 안의 XPath 는 웹 순서를 따르므로 안 막는다', () => {

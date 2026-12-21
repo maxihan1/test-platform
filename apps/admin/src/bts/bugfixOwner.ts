@@ -18,7 +18,7 @@ interface 사용자줄 {
 
 /**
  * BTS 는 이메일로 찾는 API 가 없다 — 이름 · 아이디(username · 표시 이름)로 찾은 목록에서 이메일이 같은 사람을 고른다(BTS-F6-01 시작 질문 4).
- * 찾는 낱말은 이름과 이메일 앞부분이다. BTS 사용자에 「활성」 칸이 없어 찾으면 그 사람으로 친다
+ * 찾는 단어는 이름과 이메일 앞부분이다. BTS 사용자에 「활성」 칸이 없어 찾으면 그 사람으로 친다
  */
 export async function 이메일로찾기(자리: BTS자리, 사람: 후보, 부르기: 부르기함수): Promise<string | null> {
   const 메일 = 사람.email.trim().toLowerCase();
@@ -27,7 +27,7 @@ export async function 이메일로찾기(자리: BTS자리, 사람: 후보, 부�
   for (const 낱말 of 낱말들) {
     const r = await 부르기(자리, 'GET', `/api/v1/users?query=${encodeURIComponent(낱말)}`);
     if (r.status !== 200) continue;
-    // 사용자 목록만 data 로 감싸지 않은 배열이다 — 감싼 꼴이 와도 읽는다
+    // 사용자 목록만 data 로 감싸지 않은 배열이다 — 감싼 형태가 와도 읽는다
     const 줄들 = (Array.isArray(r.json) ? r.json : ((r.json as { data?: unknown } | null)?.data ?? [])) as 사용자줄[];
     const 맞은 = Array.isArray(줄들) ? 줄들.find((u) => typeof u.email === 'string' && u.email.toLowerCase() === 메일 && typeof u.id === 'string') : undefined;
     if (맞은 !== undefined) return 맞은.id as string;
@@ -79,7 +79,7 @@ export async function 넘길사람찾기(
 }
 
 /**
- * 「QA Hub AI」 열쇠의 BTS 사람 번호 — 이슈 담당자가 자기인지 본다. whoami 는 감싸지 않은 꼴이다.
+ * 「QA Hub AI」 열쇠의 BTS 사람 번호 — 이슈 담당자가 자기인지 본다. whoami 는 감싸지 않은 형태다.
  * 못 읽으면 던진다 — 조용히 「내 것이 아님」으로 치면 BTS 가 잠깐 아플 때 담당 신호를 영영 놓친다(규칙 문이 503)
  */
 export async function 내번호(자리: BTS자리, 부르기: 부르기함수 = BTS부르기): Promise<string> {

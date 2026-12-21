@@ -56,7 +56,26 @@ export const 작성할일말: Record<string, string> = {
   '반영할 것이 없습니다. 지금 버전의 요구사항이 이미 테스트에 들어 있습니다. 이 요청은 삭제해도 됩니다':
     'Nothing to apply. This version of the requirements is already in the tests. You can discard this request',
   '미검증 화면이 없습니다. 이 요청은 삭제해도 됩니다': 'No unverified screens are left. You can delete this request',
-  // ⑫-10 작성 상세 할 일 흐름 (2026-10-19 · 점검 12.2~12.6 · 12.10~12.13 · 12.15 · N16 · N17 · 낱말은 시작 질문에서 사용자가 고른 것)
+  '실행해 본 케이스 {1}건 중 Fail {2}건(기획서와 다름 제외) · Blocked {3}건이 많아 업로드하지 않았습니다':
+    'Of {1} cases run, too many were Fail ({2}, spec differences excluded) or Blocked ({3}), so nothing was uploaded',
+  '반영 전 타입 검사를 통과하지 못했습니다': 'The type check before applying did not pass',
+  '반영 전 케이스 규칙 검사를 통과하지 못했습니다': 'The case rule check before applying did not pass',
+  '입력값을 넣은 케이스를 3번 실행했는데 Fail 이 나와 반영하지 않았습니다': 'Cases with input values failed when run 3 times, so they were not applied',
+  '사람이 PR 에 등록한 커밋이 있어 그 커밋을 대체하지 않고 중단했습니다. 그 커밋을 PR 에 그대로 둘지 브랜치에서 제거할지 정한 뒤 다시 시도하세요':
+    'A person added a commit to the PR, so it was left in place and the run stopped. Decide whether to keep that commit in the PR or remove it from the branch, then try again',
+  '표준 기획서로 옮기면서 원본 요구사항의 숫자나 조건 {1}건이 변경되거나 누락되어 업로드하지 않았습니다':
+    '{1} numbers or conditions from the original requirements were changed or lost in the standard spec, so nothing was uploaded',
+  '표준 기획서를 업로드하지 못했습니다': 'Could not upload the standard spec',
+  '요구사항 {1}건 중 케이스로 만든 것이 없어 업로드하지 않았습니다':
+    'None of the {1} requirements became a case, so nothing was uploaded',
+  '케이스 설계 검사에서 {1}건이 걸려 업로드하지 않았습니다': 'The case design check flagged {1} items, so nothing was uploaded',
+  '앱 탐색 결과가 확인 기준을 통과하지 못해 중단했습니다': 'The app exploration did not pass its checks, so writing stopped',
+  '게임 탐색 결과가 확인 기준을 통과하지 못해 중단했습니다': 'The game exploration did not pass its checks, so writing stopped',
+  '{1}의 시뮬레이션 자료가 없어 fun QA 를 시작하지 못했습니다. 같은 빌드로 게임 기능 작성을 먼저 하세요':
+    'No simulation data for {1}, so fun QA could not start. Finish a game feature request on the same build first',
+  'fun QA 시뮬레이션 설계가 검사를 두 번 통과하지 못했습니다. 같은 자료로 다시 작성하세요':
+    'The fun QA simulation design failed its check twice. Write again with the same files',
+  // ⑫-10 작성 상세 할 일 흐름 (2026-10-19 · 점검 12.2~12.6 · 12.10~12.13 · 12.15 · N16 · N17 · 단어는 시작 질문에서 사용자가 고른 것)
   '계정이 없어 못 쓴 요구사항 {수}건': '{수} requirements not written for lack of an account',
   '준비 경로가 없어 못 쓴 요구사항 {수}건': '{수} requirements not written for lack of a setup path',
   '{가이드}에 아래 상태를 만드는 방법(API · 관리 명령)을 적고 저장하면 이 요구사항만 이어 작성합니다':
@@ -99,7 +118,7 @@ export const 작성할일말: Record<string, string> = {
   '만든 케이스 보기': 'See the cases',
   'PR 열기': 'Open the PR',
   '화면에서 본 값으로 만든 케이스라 미확정 표시가 붙었습니다. 테스트 작성 › 결정 필요에서 어느 쪽이 맞는지 정하세요.': 'These cases use values seen on screen, so they are marked unconfirmed. Decide which is right in PRD management.',
-  '다른 곳 보기': 'See the differences',
+  '차이 보기': 'See the differences',
   '중복 케이스 {수}건 중 {고른}건 선택': '{고른} of {수} duplicate cases chosen',
   '두 케이스 비교를 눌러 내용을 보고 선택합니다.': 'Press Compare both to see each case, then choose.',
   '반영하지 않을 테스트면 삭제합니다. 올라간 PR 은 삭제한 뒤 GitHub 에서 닫습니다.': 'Delete tests you will not apply. Close the PR on GitHub after deleting.',
@@ -109,15 +128,12 @@ export const 작성할일말: Record<string, string> = {
   '테스트 {수}건 바로 실행': 'Run {수} tests now',
   '케이스 목록 열기': 'Open the case list',
   '입력이 필요한 케이스가 남아 있어 아직 반영할 수 없습니다. 새로고침해 보세요': 'Some cases still need input, so this cannot be applied yet. Try refreshing',
-  '기대 결과 없음은 기획서에 판정 기준이 없는 케이스, 테스트 데이터 없음은 사전 조건을 만들 수 없는 케이스입니다. 넣은 값은 테스트의 기본값이 되고, 실행할 때 변경할 수 있습니다.': 'No expected value means the spec gives no pass criterion; no test data means the precondition cannot be set up. Values you enter become the test defaults and can be changed when you run.',
   '입력이 필요한 케이스를 읽지 못했습니다. 같은 자료로 다시 작성하세요.': 'Could not read the cases that need input. Write again with the same files.',
   '입력이 필요한 케이스 {전체}건 중 {처리}건 완료': '{처리} of {전체} cases needing input done',
-  '테스트 데이터 없음': 'No test data',
   '입력이 필요한 케이스': 'Cases that need input',
   '입력 완료 {채움} · 제외 {제거}': 'Entered {채움} · Dropped {제거}',
   '입력 전': 'Not entered',
   '입력 완료': 'Entered',
-  '기대 결과 없음': 'No expected result',
   '입력': 'Enter',
   '제외함': 'Dropped',
   '케이스 제외': 'Drop case',
@@ -126,7 +142,32 @@ export const 작성할일말: Record<string, string> = {
   '다음 이어 작성에서 작성': 'Written in the next follow-up',
   '케이스 {이름}을 다음 이어 작성으로 넘길까요?': 'Move {이름} to the next follow-up?',
   '이번 반영에서는 케이스를 빼고, 반영 뒤 「남은 요구사항으로 이어 작성」을 누르면 이 케이스의 요구사항을 새 번호로 다시 작성합니다. 같은 줄의 「복원」을 누르면 다시 넣습니다': 'The case is left out of this merge. After the merge, Continue with remaining requirements writes its requirement again under a new number. You can undo it with Restore on the same row',
+  // 입력이 필요한 케이스 묶음 (2026-12-19 · 도메인/작성-케이스.md "화면은 할 일에 따라 묶는다")
+  'AI 가 남긴 사유로 할 일을 나눴습니다. 넣은 값은 테스트의 기본값이 되고, 실행할 때 변경할 수 있습니다.': 'Grouped by what to do, from the reasons the AI left. Values you enter become the test defaults and can be changed when running.',
+  '결함으로 보이는 케이스': 'Looks like a defect',
+  'AI 가 기획서와 다르게 동작한다고 본 케이스입니다. [다음에 작성]을 누르면 반영 뒤 [남은 요구사항으로 이어 작성]이 다시 작성하고 결함인지는 [결함 판정]에서 정합니다.':
+    'The AI saw behavior that differs from the spec. Press Write later; Follow up on remaining requirements writes them again after the merge, and you decide whether it is a defect in Defect triage.',
+  '기대 결과를 정할 케이스': 'Expected result to decide',
+  '기획서에 판정 기준이 없거나 자료끼리 기준이 달라 AI 가 정하지 못한 케이스입니다. 입력할 칸이 있으면 기대 결과를 넣습니다.': 'The spec gives no pass criterion, or the files disagree, so the AI could not decide. Enter the expected result where there is a field.',
+  '준비가 필요한 케이스': 'Needs setup',
+  '계정 · 키 · 데이터 같은 전제가 없어 실행하지 못한 케이스입니다. 준비한 뒤 [다음에 작성]을 누르면 반영 뒤 [남은 요구사항으로 이어 작성]이 다시 작성합니다.': 'These could not run because a precondition such as an account, key or data was missing. Prepare it and press Write later; Follow up on remaining requirements writes them again after the merge.',
+  '다시 실행할 케이스': 'To run again',
+  '디바이스 · 대상 서버 문제나 계정 · 테스트 데이터 준비 실패로 실행하지 못한 케이스입니다. 사유의 문제를 해결한 뒤 [다음에 작성]을 누르면 반영 뒤 [남은 요구사항으로 이어 작성]이 다시 작성하고 실행합니다.':
+    'These could not run because of a device or target server problem, or because an account or test data could not be set up. Fix the problem in the reason, then press Write later; Follow up on remaining requirements writes and runs them again after the merge.',
+  '자동으로 확인할 수 없는 케이스': 'Cannot be checked automatically',
+  '전제를 만들 수단이 앱이나 테스트 환경에 없는 케이스입니다. 반영을 막지 않고, 실행할 때 건너뜁니다. 필요 없으면 [케이스 제외]를 누릅니다.':
+    'The app or test environment has no way to set up the precondition. These do not block the merge and are skipped when running. If you do not need them, press Drop case.',
+  'AI 가 이어서 확인할 케이스': 'AI keeps checking',
+  '작성이 마지막 실행까지 Fail 이라 남긴 케이스입니다. 반영을 막지 않고, 반영한 뒤 [남은 Fail 수정]으로 이어서 수정합니다.': 'These still failed on the last authoring run. They do not block the merge; after the merge, Fix remaining Fails carries on with them.',
+  '{이름} {수}건': '{이름} {수}',
+  '반영을 막지 않습니다': 'Does not block the merge',
+  '{수}건 모두 다음에 작성': 'Write all {수} later',
+  '케이스 {수}건을 다음 이어 작성으로 넘길까요?': 'Move {수} cases to the next follow-up?',
+  '입력 전인 케이스 {수}건을 이번 반영에서 빼고, 반영 뒤 [남은 요구사항으로 이어 작성]을 누르면 요구사항을 새 번호로 다시 작성합니다. 값을 넣어 둔 케이스는 넘기지 않습니다. 줄마다 [복원]으로 다시 넣을 수 있습니다': 'Leaves the {수} cases without input out of this merge. After the merge, Follow up on remaining requirements writes their requirements again under new numbers. Cases with entered values are not moved. You can put each row back with Restore',
+  '{전체}건 중 {된}건을 넘긴 뒤 중단했습니다': 'Stopped after moving {된} of {전체}',
+  '제외하면 이번 반영에서 빠지고, 이어 작성도 이 케이스의 요구사항을 다시 작성하지 않습니다. 역할 계정이 없어 보류한 케이스는 계정을 등록하면 다시 작성합니다. 반영하기 전에는 같은 줄의 [복원]으로 다시 넣을 수 있습니다': 'The case is left out of this merge, and follow-up authoring will not write its requirement again. Cases held for a missing role account are written again once the account is registered. Before merging, you can put it back with Restore on the same row',
   '잠깐 끊긴 것이라 그대로 다시 반영하면 됩니다.': 'It was a brief interruption, so just apply again.',
+  '다시 반영해 보고, 같은 문제가 또 나오면 같은 자료로 다시 작성하세요.': 'Try applying again. If the same problem comes back, write again with the same files.',
   '아래 표에서 케이스마다 선택한 뒤 다시 반영하세요.': 'Choose for each case in the table below, then apply again.',
   '만든 테스트가 자동 검사를 통과하지 못했습니다. 검사 결과를 보고 같은 자료로 다시 작성하세요.': 'The written tests failed the automatic checks. Look at the results and write again with the same files.',
   '검사 결과 보기': 'See check results',
@@ -141,6 +182,7 @@ export const 작성할일말: Record<string, string> = {
   '만든 {덮음}건 중 기능 테스트가 커버한 것 {기능} · UI 테스트가 커버한 것 {UI} — 둘 다 커버한 요구사항은 양쪽에 집계합니다': 'Of {덮음} covered, functional tests cover {기능} · UI tests cover {UI} — a requirement covered by both counts on each side',
   '만든 {덮음}건 중 기능 케이스가 커버한 것 {기능} · UI 케이스가 커버한 것 {UI} — 둘 다 커버한 요구사항은 양쪽에 집계합니다': 'Of {덮음} covered, functional cases cover {기능} · UI cases cover {UI} — a requirement covered by both counts on each side',
   '요구사항 {총}건 중 케이스로 만듦 {덮음}건 ({퍼센트}%)': '{덮음} of {총} requirements have cases ({퍼센트}%)',
+  '이번 작성에서 Pass 로 확인 {수}건 ({퍼센트}%)': '{수} confirmed Pass in this request ({퍼센트}%)',
   '요구사항 {총}건 중 케이스로 만듦 {덮음}건': '{덮음} of {총} requirements have cases',
   '누락 {수}': 'Missing {수}',
   'PR 닫으러 가기': 'Go close the PR',
@@ -186,7 +228,6 @@ export const 작성할일말: Record<string, string> = {
   '케이스 {이름}의 제외를 풀까요?': 'Undo the exclusion of {이름}?',
   '제외를 풀면 넣어 둔 입력값이 삭제되고 케이스가 「입력 필요」 상태가 됩니다. 삭제한 입력값은 복원할 수 없습니다': 'Undoing the exclusion deletes the values you entered and puts the case back to "needs input". Deleted values cannot be restored',
   '케이스 {이름}을 반영에서 제외할까요?': 'Leave {이름} out of the merge?',
-  '제외하면 그 케이스가 반영 대상에서 빠지고 결정 목록에 「제외함」으로 남습니다. 같은 줄의 「복원」을 누르면 다시 넣습니다': 'The case is left out of the merge and stays on the decision list as excluded. You can undo it with Restore on the same row',
   '같은 자료로 다시 작성할까요?': 'Rewrite from the same material?',
   '작성 시작': 'Start authoring',
   '넣었던 자료 그대로 같은 요청에서 처음부터 다시 실행합니다. 지금까지의 실행은 실행 기록에 남습니다': 'Runs again from the start in the same request with the material you gave. Earlier runs stay in the run history',

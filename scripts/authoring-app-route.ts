@@ -1,6 +1,6 @@
 // 앱 조작 맵 경로 검색 — 앱 작성 AI 가 맵 글(자료 폴더 app-route.txt)을 통째로 읽지 않고 목표 화면까지의 차례만 받아 본다 (도메인/작성 §3.6 「★ 앱 탐색」)
 // 쓰는 법: npx tsx scripts/authoring-app-route.ts <자료 폴더> <목표 화면 키> [--from <출발 화면 키>] — 폰 없이 파일만 읽는다. 「확인」 줄로만 길을 낸다.
-// 게임 경로 검색(authoring-game-route.ts)과 꼴은 같지만 따로 둔다 — 결정 6(앱과 게임은 표 · 코드를 같이 쓰지 않는다)
+// 게임 경로 검색(authoring-game-route.ts)과 형태는 같지만 따로 둔다 — 결정 6(앱과 게임은 표 · 코드를 같이 쓰지 않는다)
 import { existsSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -31,7 +31,7 @@ export interface 맵줄 {
 const 상태글 = { OK: '확인', RECHECK: '다시 확인', BLOCKED: '진행 불가' } as const;
 const 객체 = (v: unknown): Record<string, unknown> | null => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
 
-/** 한 줄 — 서버 맵 글(apps/admin/src/prd/appRoute.ts 줄글)과 같은 꼴 */
+/** 한 줄 — 서버 맵 글(apps/admin/src/prd/appRoute.ts 줄글)과 같은 형태 */
 function 줄글(r: Omit<맵줄, 'line'>): string {
   const { fn, ...나머지 } = r.칸 ?? {};
   return [
@@ -71,8 +71,8 @@ function 뒤칸읽기(뒤: string[]): Pick<맵줄, 'build' | '소요' | '도우�
 }
 
 /**
- * 맵 글을 줄로 — 서버 앱맵글짓기(apps/admin/src/prd/appRoute.ts)의 꼴을 거꾸로 읽는다.
- * 글 칸에는 「 · 」 「 → 」가 못 들어가(올리기 검사) 그것으로 자른다. 꼴이 틀린 줄은 뺀다
+ * 맵 글을 줄로 — 서버 앱맵글짓기(apps/admin/src/prd/appRoute.ts)의 형태를 거꾸로 읽는다.
+ * 글 칸에는 「 · 」 「 → 」가 못 들어가(올리기 검사) 그것으로 자른다. 형태가 틀린 줄은 뺀다
  */
 export function 맵읽기(글: string): 맵줄[] {
   const 줄들: 맵줄[] = [];
@@ -95,7 +95,7 @@ export function 맵읽기(글: string): 맵줄[] {
   return 줄들;
 }
 
-// 서버 올리기 검사(appRoute.ts 글인가)와 같은 꼴 — 서버가 거절할 글은 길로 쓰지 않는다
+// 서버 올리기 검사(appRoute.ts 글인가)와 같은 형태 — 서버가 거절할 글은 길로 쓰지 않는다
 const 가르개 = /\n|\r|\u0000| · | → |^[·→]|[·→]$/;
 export const 글칸 = (v: unknown): string | null => (typeof v === 'string' && v !== '' && v.trim() === v && !가르개.test(v) ? v : null);
 const 빈칸 = (v: unknown) => v === undefined || v === null;
@@ -104,7 +104,7 @@ const 빈칸 = (v: unknown) => v === undefined || v === null;
  * 맵 글의 줄에 이번 작성이 적은 줄(PUT app-route 본문 `{ rows, remove? }`)을 얹는다 — 서버 올리기(appRoute.ts 맵줄넣기)와 같은 규칙이다.
  * remove 는 빼고, 같은 줄(종류 · 출발 · 동작)은 안 실은 칸(toKey · helper · durationMs · warning · buildNo)이 지난 값을 지키고 fields 는 열쇠마다 덮는다.
  * 빌드를 안 실은 확인 줄은 「다시 확인」 줄을 풀지 않고, 진행 불가로 오거나 진행 불가였던 줄은 실린 빌드만 남는다.
- * 꼴이 틀린 줄은 건너뛰고(서버가 올릴 때 틀린 자리를 짚는다) 한 본문에 같은 줄이 둘이면 뒤엣것을 쓴다
+ * 형태가 틀린 줄은 건너뛰고(서버가 올릴 때 틀린 자리를 짚는다) 한 본문에 같은 줄이 둘이면 뒤엣것을 쓴다
  */
 export function 새줄더하기(줄들: 맵줄[], 몸: unknown): 맵줄[] {
   const b = 객체(몸) ?? {};
@@ -150,7 +150,7 @@ export const 새맵줄이름 = 'app-route.json';
 
 /**
  * 자료 폴더의 맵 — 받은 맵 글(app-route.txt)에 이번 작성이 적은 줄(app-route.json)을 얹는다. 둘 다 없으면 null.
- * 맵 글이 있는데 못 읽으면 `못읽음`(맵 없이 찾으면 있는 길을 「길 없음」으로 말한다). 새 줄 파일을 못 읽으면 `틀림` 에 까닭을 싣고 받은 맵 글만 쓴다
+ * 맵 글이 있는데 못 읽으면 `못읽음`(맵 없이 찾으면 있는 길을 「길 없음」으로 말한다). 새 줄 파일을 못 읽으면 `틀림` 에 이유를 싣고 받은 맵 글만 쓴다
  */
 export function 맵줄읽기(폴더: string): { 줄들: 맵줄[]; 틀림: string | null } | { 못읽음: string } | null {
   const 맵이름 = basename(앱맵파일(폴더));
@@ -233,7 +233,7 @@ export function 경로(줄들: 맵줄[], 목표: string, 출발: string): { 줄�
 }
 
 /**
- * 출발 — 준 열쇠가 있으면 그것, 없으면 들어오는 확인 이동이 없는 화면이 하나일 때만(앱 첫 화면 파일에는 화면 키가 없다). 못 정하면 까닭
+ * 출발 — 준 열쇠가 있으면 그것, 없으면 들어오는 확인 이동이 없는 화면이 하나일 때만(앱 첫 화면 파일에는 화면 키가 없다). 못 정하면 이유
  */
 export function 출발고르기(줄들: 맵줄[], 준것?: string): { 출발: string } | { 까닭: string } {
   if (준것 !== undefined) return { 출발: 준것 };

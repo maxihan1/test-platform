@@ -50,7 +50,7 @@ export const 플랫폼이름 = (p: 호환성플랫폼) => (p === 'windows' ? 'Wi
 export const os글 = (p: 호환성플랫폼, os: string, 짧게 = false): string =>
   p === 'android' && 짧게 ? `A${os}` : os === '' || os === 플랫폼이름(p) ? 플랫폼이름(p) : `${플랫폼이름(p)} ${os}`;
 
-/** Android 버전 앞 숫자. 비전은 `14` · `14.0` 꼴로 주지만 숫자가 없으면 null — 거르는 칩 · 범위에서 빠진다 */
+/** Android 버전 앞 숫자. 비전은 `14` · `14.0` 형태로 주지만 숫자가 없으면 null — 거르는 칩 · 범위에서 빠진다 */
 export function 안드로이드(os: string): number | null {
   const m = /\d+/.exec(os);
   return m === null ? null : Number(m[0]);

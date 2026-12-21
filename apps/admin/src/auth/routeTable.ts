@@ -132,6 +132,7 @@ export const 등급표: Record<string, 표값> = {
   'POST /api/authoring/requests/claim': 작성쓰기,
   'PATCH /api/authoring/requests/:id/stage': 작성쓰기,
   'POST /api/authoring/requests/:id/screenshots': 작성쓰기,
+  'GET /api/authoring/requests/:id/screenshots/:name': 작성읽기,
   'POST /api/authoring/requests/:id/finish': 작성쓰기,
   'POST /api/authoring/requests/:id/assets': 작성쓰기,
   'POST /api/authoring/requests/:id/submit': 작성쓰기,
@@ -170,6 +171,8 @@ export const 등급표: Record<string, 표값> = {
   // fun QA 리포트 — 목록 · 상세와 같은 작성 read (작성 §7 GET /api/authoring/funqa)
   'GET /api/authoring/funqa': 작성읽기,
   'GET /api/authoring/funqa/runs': 작성읽기,
+  // 실제 플레이 칸 영상 — 리포트 상세의 [영상 보기]라 같은 작성 read. 녹화 번호는 라우트가 리포트에서 읽는다 (작성-통로 §7)
+  'GET /api/authoring/requests/:id/funqa-video': 작성읽기,
   'POST /api/authoring/decisions/run': 작성쓰기,
   'POST /api/authoring/decisions/skip-screen': 작성쓰기,
   // 표준 기획서 — 주소에 authoring 이 없지만 작성 기능이다. 반영 PR 의 병합은 아래 merges 가 admin 으로 따로 본다 (작성 §7 「표준 기획서 통로」)

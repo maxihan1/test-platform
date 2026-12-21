@@ -120,7 +120,7 @@ async function 실패기록(pool: Pool, runId: number, 응답: ScenarioExecuteRe
 }
 
 async function 적는다(runId: number, 받은응답: ScenarioExecuteResponse, 사람이멈춤: boolean): Promise<boolean> {
-  // 케이스 결과 저장(execution/runLifecycle.ts finishItem)과 같은 까닭으로 거른다 — 글자 하나에 부품 전부가 NA 가 되지 않게
+  // 케이스 결과 저장(execution/runLifecycle.ts finishItem)과 같은 이유로 거른다 — 글자 하나에 부품 전부가 NA 가 되지 않게
   const 맞춘 = jsonb에맞춘다(받은응답);
   const pool = await db();
   const 부품수 = 사람이멈춤

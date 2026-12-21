@@ -38,7 +38,7 @@ interface 결과바깥 {
 function 케이스결과({ runId, 판정하기, on시나리오 }: 결과바깥 & { on시나리오?: () => void }) {
   const t = use말();
   const 언어 = use언어();
-  // 거르개 · 쪽 · 펼친 줄은 주소에 담는다. 실행 기록에서 넘어올 때 걸어 둔 조건(`list=`)도 같이 남겨야 새로고침 뒤에 「← 실행 기록」이 그 조건으로 돌아간다
+  // 필터 · 쪽 · 펼친 줄은 주소에 담는다. 실행 기록에서 넘어올 때 걸어 둔 조건(`list=`)도 같이 남겨야 새로고침 뒤에 「← 실행 기록」이 그 조건으로 돌아간다
   const [보기, set보기] = useState(() => 보기읽기(주소조건()));
   // 다른 화면의 고리가 「이 줄을 펴서 열라」고 보낸 케이스(`tc=`) — 그 줄로 화면을 옮긴다
   const [열카드] = useState(() => 주소조건().get('tc') ?? undefined);
@@ -192,7 +192,7 @@ function 케이스결과({ runId, 판정하기, on시나리오 }: 결과바깥 &
   // 증적 안내·사유·문서 목록을 **머리 줄 안에서** 한 줄로 그린다 (2026-09-22).
   // 블록으로 두면 130px 을 먹어 케이스 목록에 32px 밖에 안 남았다
   const 증적줄 = <증적알림과목록 칸={증적칸} 한줄로 />;
-  // 실행이 쓴 판과 그 서버의 문서가 다르면 한 줄로 알린다 — 판단은 사람 몫이라 경고색을 쓰지 않는다 (도메인/API §3.8 「API 문서와 판」)
+  // 실행이 쓴 판과 그 서버의 문서가 다르면 한 줄로 알린다 — 판단은 사람이 할 일이라 경고색을 쓰지 않는다 (도메인/API §3.8 「API 문서와 판」)
   const 문서줄 =
     data.apiDocNote === 'DIFFERS' ? (
       <div className="hint">{t('이 서버의 API 문서가 기준 서버 문서(버전 {버전})와 다릅니다. 배포 전일 수 있습니다', { 버전: data.apiDocVersion ?? '' })}</div>
@@ -259,13 +259,13 @@ function 케이스결과({ runId, 판정하기, on시나리오 }: 결과바깥 &
   );
 }
 
-// 번호마다 새로 선다(App 의 key 가 아니라 여기서 건다) — 「이전 실행」으로 옮기면 앞 실행의 거르개가 남지 않고 그 주소의 조건을 읽는다
+// 번호마다 새로 선다(App 의 key 가 아니라 여기서 건다) — 「이전 실행」으로 옮기면 앞 실행의 필터가 남지 않고 그 주소의 조건을 읽는다
 export function RunResult(props: 결과바깥) {
   return <결과갈래 key={props.runId} {...props} />;
 }
 
 function 결과갈래(props: 결과바깥) {
-  const [시나리오, set시나리오] = useState<number | null>(null); // 시나리오 실행 번호는 404 SCENARIO_RUN 으로 알려 준다 — 갈래를 바깥에 둬 훅 순서를 지킨다
+  const [시나리오, set시나리오] = useState<number | null>(null); // 시나리오 실행 번호는 404 SCENARIO_RUN 으로 알려 준다 — 분기를 바깥에 둬 훅 순서를 지킨다
   // 머리가 진행을 적으니 알림 줄은 이 실행의 도는 줄을 뺀다 (공통/5-화면공통 §8 「알림」)
   use보는실행알림(props.runId);
   if (시나리오 === props.runId) return <ScenarioResult runId={props.runId} 판정하기={props.판정하기} />;

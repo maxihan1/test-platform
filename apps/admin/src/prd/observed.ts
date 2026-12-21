@@ -1,4 +1,4 @@
-// 표준 기획서 확인 필요 항목의 현재 동작 칸 — 모양 검사와 견주기 (도메인/작성 §3.6 「★ 결정 목록」 「판정 요청 카드」)
+// 표준 기획서 확인 필요 항목의 현재 동작 칸 — 모양 검사와 비교 (도메인/작성 §3.6 「★ 결정 목록」 「판정 요청 카드」)
 
 import type { PrdItem, PrdObserved } from '@platform/kit';
 
@@ -37,7 +37,7 @@ export function 실행본것가리기(items: PrdItem[], 실행읽기: boolean): 
   });
 }
 
-// JSON 글자로 견주지 않는다 — JSONB 는 키 차례를 바꿔 저장한다
+// JSON 글자로 비교하지 않는다 — JSONB 는 키 차례를 바꿔 저장한다
 export const 본것같나 = (a: PrdObserved | undefined, b: PrdObserved | undefined): boolean =>
   a === b || (a !== undefined && b !== undefined && a.text === b.text && a.proposal === b.proposal && a.where === b.where && a.build === b.build && a.count === b.count);
 

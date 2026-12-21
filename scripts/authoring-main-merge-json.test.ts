@@ -1,4 +1,4 @@
-// main 합치기의 design.json · device-plan.json 몫 — 임시 git 저장소로 실제 합치기를 돌려 본다 (AFX D3 · R12)
+// main 합치기의 design.json · device-plan.json 부분 — 임시 git 저장소로 실제 합치기를 돌려 본다 (AFX D3 · R12)
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

@@ -2,10 +2,10 @@
 
 import { type 차이, 차이종류라벨 } from './authoringView.js';
 import { use말, use언어 } from './i18n.js';
-import { 케이스주소 } from './route.js';
+import { 결정필요주소, 케이스주소 } from './route.js';
 
 /** 고리번호 — 반영 전 · 뺀 케이스는 null(카탈로그에 없다), 반영이 번호를 바꿨으면 새 번호 (리뷰 M6) */
-export function AuthoringDiffs({ 차이들, 고리번호 }: { 차이들: 차이[]; 고리번호: (tcId: string) => string | null }) {
+export function AuthoringDiffs({ service, 차이들, 고리번호 }: { service: string; 차이들: 차이[]; 고리번호: (tcId: string) => string | null }) {
   const t = use말();
   const 언어 = use언어();
   return (
@@ -53,7 +53,9 @@ export function AuthoringDiffs({ 차이들, 고리번호 }: { 차이들: 차이[
         </table>
       </div>
       <div className="btns">
-        <a className="btn ghost" href="#/authoring?todo=1">
+        {/* 그 애플리케이션의 결정 목록을 연다. 애플리케이션 없이 열면 다른 애플리케이션 목록이 보일 수 있었다(D21).
+            화면에만 있는 차이는 확인 필요 항목이라 [요구사항 확인] 탭, 나머지는 Fail 로 남아 [결함 판정] 탭에서 판정한다 */}
+        <a className="btn ghost" href={`${결정필요주소(service)}&decide=${차이들.some((d) => d.kind !== 'SCREEN_ONLY') ? 'fail' : 'check'}`}>
           {t('결정 필요에서 확인하기')}
         </a>
       </div>

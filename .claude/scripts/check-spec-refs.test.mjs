@@ -1,7 +1,7 @@
-// 색인 분량 검사의 판별식. 이 단언이 없으면 판별식이 되돌아가도 `check:spec` 은 초록이다 —
+// 색인 분량 검사의 판별식. 이 단언이 없으면 판별식이 되돌아가도 `check:spec` 은 Pass 다 —
 // 「경로가 적힌 행만 센다」로 좁아져 39줄 틀린 채 통과하던 것이 정확히 그 병이었다 (LEARNINGS 4회차).
 // 검사기가 ROOT 를 `process.cwd()` 로 잡으므로 임시 방에 최소 SPEC 을 지어 cwd 로 준다.
-// 진짜 docs/ 를 복사하지 않는 이유 — 다른 세션이 장을 늘리는 중이면 이 검사가 남의 사정으로 빨개진다.
+// 진짜 docs/ 를 복사하지 않는 이유 — 다른 세션이 장을 늘리는 중이면 이 검사가 남의 사정으로 Fail 한다.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -103,7 +103,7 @@ test('상태 줄 값이 세 모양 밖이면 종료코드 1', () => {
 });
 
 test('[계약 변경 필요] 블록이 하나도 없으면 종료코드 1', () => {
-  // 블록이 사라지면 이 검사는 아무것도 안 지키면서 초록만 낸다
+  // 블록이 사라지면 이 검사는 아무것도 안 지키면서 Pass 만 낸다
   const { code, out } = 검사(null, (s) => s.replace('[계약 변경 필요]', '가'));
   assert.equal(code, 1, `블록 0건인데 초록이다\n${out}`);
   assert.match(out, /블록이 하나도 없다/);

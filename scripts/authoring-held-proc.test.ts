@@ -1,4 +1,4 @@
-// 보류 반영이 프로시저 파일 안 케이스를 걷는 순수 함수 검사 — 케이스 걷기 · 절 고치기 · 케이스 하나 반영
+// 보류 반영이 프로시저 파일 안 케이스를 빼는 순수 함수 검사 — 케이스 빼기 · 절 고치기 · 케이스 하나 반영
 import { describe, expect, it } from 'vitest';
 
 import { checkSource } from '../apps/admin/src/catalog/rules.js';

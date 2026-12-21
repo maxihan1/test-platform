@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { 글모두 } from './authoring-reverse.js';
 
-/** 비밀번호가 적힌 자리(파일:줄) — 원문과 JSON 이스케이프 꼴을 줄마다, .json 은 푼 값에서도 본다. 값은 돌려주지 않는다 */
+/** 비밀번호가 적힌 자리(파일:줄) — 원문과 JSON 이스케이프 형태를 줄마다, .json 은 푼 값에서도 본다. 값은 돌려주지 않는다 */
 export function 비밀자리들(파일들: readonly { 경로: string; 글: string }[], 비밀들: readonly string[]): string[] {
   const 꼴들 = 비밀들.filter((b) => b !== '').flatMap((b) => [b, JSON.stringify(b).slice(1, -1)]);
   if (꼴들.length === 0) return [];
@@ -23,7 +23,7 @@ export function 비밀자리들(파일들: readonly { 경로: string; 글: strin
   });
 }
 
-/** 경로들 아래 일반 파일 — 링크 · FIFO 는 따라가지 않는다. 없는 경로는 따로 돌려준다(경로를 틀려 「깨끗」이 나오는 거짓 초록을 막는다) */
+/** 경로들 아래 일반 파일 — 링크 · FIFO 는 따라가지 않는다. 없는 경로는 따로 돌려준다(경로를 틀려 「깨끗」이 나오는 거짓 Pass 를 막는다) */
 export function 파일모으기(경로들: readonly string[]): { 파일들: { 경로: string; 글: string }[]; 없음: string[] } {
   const 파일들: { 경로: string; 글: string }[] = [];
   const 없음: string[] = [];

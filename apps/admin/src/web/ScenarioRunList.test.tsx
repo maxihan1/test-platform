@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 실행 기록 › E2E 화면 검사 (도메인/시나리오 §8.11 · 실행 §8.7 「목록 화면과 결과 화면을 따로」). 본보기 RunList.test.tsx 와 같은 꼴이다
+// 실행 기록 › E2E 화면 검사 (도메인/시나리오 §8.11 · 실행 §8.7 「목록 화면과 결과 화면을 따로」). 본보기 RunList.test.tsx 와 같은 형태다
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';

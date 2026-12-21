@@ -10,7 +10,8 @@ import type { 판변경 } from '../prd/changes.js';
 import type { 목록요약 } from './listSummary.js';
 
 // TAKE · DROP · RETRY 는 「PRD 초안」 카드 — 고른 줄로 기획서 고치기 · 초안 버리기 · 실패한 초안 다시 만들기 (도메인/BTS 「PRD 초안 → 결정 필요」)
-export type 고르기 = 'APPLY' | 'REJECT' | 'SCREEN' | 'BUG' | 'SAME' | 'EDIT' | 'PICK' | 'OWN' | 'REDO' | 'FIX' | 'TAKE' | 'DROP' | 'RETRY';
+// TEST 는 기획서와 다름 카드의 [테스트 수정] — 판정 기록만 남기고 [남은 Fail 수정]이 케이스를 수정한다 (작성-결정 "기획서와 다름 카드")
+export type 고르기 = 'APPLY' | 'REJECT' | 'SCREEN' | 'BUG' | 'SAME' | 'EDIT' | 'PICK' | 'OWN' | 'REDO' | 'FIX' | 'TAKE' | 'DROP' | 'RETRY' | 'TEST';
 export type 막힘 = 'ADMIN_ONLY' | 'NO_WRITE' | 'NO_RUN_WRITE' | 'AUTHORING_OPEN';
 
 interface 머리 {
@@ -40,14 +41,22 @@ export interface 판정자동수정 {
 export type 결정항목 = 머리 &
   (
     | { kind: 'APPLY'; rootId: number; runId: number; summary: 목록요약; prUrl: string | null; requestedByName: string; finishedAt: string | null }
-    | { kind: 'FIX'; rootId: number; summary: 목록요약; why: 'APPLY_FAILED' | 'HELD' | 'CONFLICT'; count: number; waiting: number[] }
+    | { kind: 'FIX'; rootId: number; summary: 목록요약; why: 'APPLY_FAILED' | 'HELD' | 'CONFLICT' | 'STOPPED' | 'FAILED'; stopReason: string | null; count: number; waiting: number[] }
     | { kind: 'FAIL'; runId: number; tcId: string; reqs: { reqId: string; text: string }[]; verify: string | null; reason: string | null; finishedAt: string | null; autoFix?: 판정자동수정 | null }
     // 게임 시나리오의 설명 안 되는 줄 — BUG 이슈 등록 · EDIT PRD 수정(덮는 요구 하나의 문장을 고친다 · 도메인/게임 §3.10 결정 24 의 5)
     | { kind: 'NOTE'; runId: number; tcId: string; name: string; reqs: { reqId: string; text: string }[]; notes: { statement: string; actual: unknown }[]; finishedAt: string | null }
-    // 작성 결과의 기획서와 다름 — 작성 실행(requestId)이 완료 보고에 실은 케이스. BUG 이슈 등록 · EDIT PRD 수정(NOTE 와 같은 손 · 작성-결정 "작성 결과의 기획서와 다름 판정")
-    | { kind: 'DIFF'; requestId: number; rootId: number; tcId: string; name: string; reqs: { reqId: string; text: string }[]; statement: string; env: string | null; prUrl: string | null; finishedAt: string | null }
+    // 작성 결과의 기획서와 다름 — 작성 실행(requestId)이 완료 보고 · 진행 신호에 실은 케이스. BUG 이슈 등록 · EDIT PRD 수정 · TEST 테스트 수정 (작성-결정 "작성 결과의 기획서와 다름 판정" · "기획서와 다름 카드")
+    // feature 는 화면이 같은 질문을 묶는 데 쓴다. screen 은 Fail 순간 화면 글(진행 중이면 null), shot 은 사진 diff-<tcId>.png 가 있는 작성 요청 번호다
+    | {
+        kind: 'DIFF'; requestId: number; rootId: number; tcId: string; name: string; reqs: { reqId: string; text: string; feature: string }[]; statement: string;
+        screen: string | null; shot: number | null; running: boolean; env: string | null; prUrl: string | null; finishedAt: string | null;
+      }
     // OBSERVED 는 판정 요청 카드 — 작성 · 실행이 본 현재 동작이 붙은 확인 필요다(도메인/게임 §3.10 결정 34)
-    | { kind: 'CHECK'; reqId: string; feature: string; text: string; checkSince: string | null; basis: 'SCREEN' | 'DOCS' | 'OBSERVED' | 'OTHER'; options: { asset: string; quote: string }[]; observed: PrdObserved | null }
+    // reason 은 작성 AI 가 적은 확인 필요 이유, cases 는 케이스 줄이다. 실행을 못 보는 사람에게 cases 는 null (작성-결정 "이유 줄 · 케이스 줄")
+    | {
+        kind: 'CHECK'; reqId: string; feature: string; text: string; checkSince: string | null; basis: 'SCREEN' | 'DOCS' | 'OBSERVED' | 'OTHER';
+        options: { asset: string; quote: string }[]; observed: PrdObserved | null; reason: string | null; cases: 케이스셈 | null;
+      }
     | { kind: 'PRD_CHANGED'; changed: 바뀐요구줄[] | null; added: 바뀐요구줄[] | null; removed: 바뀐요구줄[] | null; scenarios: { id: number; name: string }[] }
     | { kind: 'API_CHANGED'; fromVersion: number; toVersion: number; operations: { method: string; path: string; change: 'NEW' | 'CHANGED' | 'REMOVED'; breaking: boolean }[] | null }
     // noRecord: 찾은 화면 기록이 하나도 없어 셀 수 없다(웹) — screens 가 비어도 「다 덮음」이 아니다
@@ -55,6 +64,17 @@ export type 결정항목 = 머리 &
     | { kind: 'APIS'; apis: { method: string; path: string; name: string | null }[] | null }
     | ({ kind: 'PRD_DRAFT' } & 초안카드)
   );
+
+/** 요구사항 하나를 커버하는 케이스를 한 번씩 센 결과. roots 는 반영 전 작성에서 온 케이스가 든 뿌리 번호 (작성-통로-결정 §7 CHECK cases) */
+export interface 케이스셈 {
+  total: number;
+  pass: number;
+  fail: number;
+  specDiffers: number;
+  held: number;
+  notTested: number;
+  roots: number[];
+}
 
 export interface 결정목록 {
   prdVersion: number;
@@ -65,22 +85,23 @@ export interface 결정목록 {
 }
 
 /**
- * 확인 필요 요구가 어느 갈래인가 — 볼 수 있는 현재 동작이 붙었으면 OBSERVED(다른 갈래에 들어도 이 줄 하나로만), 근거가 모두 화면이면 SCREEN,
- * 근거 자료가 둘 이상이고 원문이 서로 다르면 DOCS, 그 밖은 OTHER. DOCS 만 options(근거 차례)를 싣는다 — 「문구 선택」이 고른 출처의 원문을 그대로 요구 문장으로 쓴다.
- * 실행(RUN)에서 온 현재 동작은 실행을 못 보는 사람에게 싣지 않는다 — 실패 판정을 거르는 것과 같은 까닭(도메인/인증 §7 「결정 목록 보기」)
+ * 확인 필요 요구가 어느 종류인가 — 볼 수 있는 현재 동작이 붙었으면 OBSERVED(다른 종류에 들어도 이 줄 하나로만), 근거가 모두 화면이면 SCREEN,
+ * 근거 자료가 둘 이상이고 원문이 서로 다르면 DOCS, 그 밖은 OTHER. options(근거 차례)는 종류와 상관없이 늘 싣는다.
+ * DOCS 는 [문구 선택]이 고른 출처의 원문을 그대로 요구 문장으로 쓰고, 그 밖은 카드의 출처 줄에 보이기만 한다 (작성-결정 "출처 줄" · 2026-12-18).
+ * 실행(RUN)에서 온 현재 동작은 실행을 못 보는 사람에게 싣지 않는다 — 실패 판정을 거르는 것과 같은 이유(도메인/인증 §7 「결정 목록 보기」)
  */
 export function 확인갈래(x: PrdItem, 실행읽기: boolean): { basis: 'SCREEN' | 'DOCS' | 'OBSERVED' | 'OTHER'; options: { asset: string; quote: string }[]; observed: PrdObserved | null } {
   const 본것 = x.observed !== undefined && (typeof x.observed.where !== 'number' || 실행읽기) ? x.observed : null;
-  if (본것 !== null) return { basis: 'OBSERVED', options: [], observed: 본것 };
-  return { ...확인갈래몸(x), observed: null };
+  const options = x.basis.map((b) => ({ asset: b.from, quote: b.quote }));
+  if (본것 !== null) return { basis: 'OBSERVED', options, observed: 본것 };
+  return { basis: 확인갈래몸(x), options, observed: null };
 }
 
-function 확인갈래몸(x: PrdItem): { basis: 'SCREEN' | 'DOCS' | 'OTHER'; options: { asset: string; quote: string }[] } {
-  if (x.basis.every((b) => b.from === 화면에서)) return { basis: 'SCREEN', options: [] };
+function 확인갈래몸(x: PrdItem): 'SCREEN' | 'DOCS' | 'OTHER' {
+  if (x.basis.every((b) => b.from === 화면에서)) return 'SCREEN';
   const 자료 = new Set(x.basis.map((b) => b.from));
   const 원문 = new Set(x.basis.map((b) => b.quote));
-  if (자료.size >= 2 && 원문.size >= 2) return { basis: 'DOCS', options: x.basis.map((b) => ({ asset: b.from, quote: b.quote })) };
-  return { basis: 'OTHER', options: [] };
+  return 자료.size >= 2 && 원문.size >= 2 ? 'DOCS' : 'OTHER';
 }
 
 /** 「반영 안 됨」 번호들을 문장과 옛 문장으로 편다 — 더한 것은 옛 문장이, 지운 것은 새 문장이 없다 */
@@ -101,16 +122,22 @@ export function 화면지문(screens: { state: string; url: string }[]): string 
 }
 
 /**
- * 「결정 필요 N」 — 부른 사람이 지금 고를 수 있는 항목 수. FAIL 은 20건 상한 밖(failMore)도 센다 — 같은 사람에게 FAIL 의 고르기는 모두 같다.
+ * [결정 필요] 숫자에 드는 항목인가. 지금 고를 수 있는 항목과, 작성 write 인 사람에게는 상세에서 할 일(FIX)도 든다.
+ * FIX 는 버튼이 없어도 반영을 막는다. 숫자가 0 이면 목록에 카드가 있어도 놓친다(#16260 보류 8건에 결정 필요 0 · 2026-12-19 사용자).
  * 승인 대기를 기다리는 ③(needsApply)은 안 센다 — 화면은 탭마다 적용이라 그 버튼을 꺼 둔다(§3.6 「예외 하나」 · 2026-11-04)
  */
-export function 결정수세기(items: 결정항목[], failMore: number): number {
-  const 고를것 = items.filter((x) => x.picks.length > 0 && x.needsApply !== true);
-  return 고를것.length + (고를것.some((x) => x.kind === 'FAIL') ? failMore : 0);
+export function 세는항목인가(x: 결정항목, 작성쓰기: boolean): boolean {
+  return (x.picks.length > 0 && x.needsApply !== true) || (x.kind === 'FIX' && 작성쓰기);
+}
+
+/** [결정 필요] 숫자. FAIL 은 20건 상한 밖(failMore)도 넣는다. 같은 사람에게 FAIL 의 고르기는 모두 같다 */
+export function 결정수세기(items: 결정항목[], failMore: number, 작성쓰기: boolean): number {
+  const 셀것 = items.filter((x) => 세는항목인가(x, 작성쓰기));
+  return 셀것.length + (셀것.some((x) => x.kind === 'FAIL') ? failMore : 0);
 }
 
 /**
- * API 문서의 요약 이름. 문서 경로(`/orders/{id}`)와 서비스 지도 틀(`/orders/:n`)은 칸 글자가 달라 마디마다 견준다 — 문서의 `{…}` 마디는 틀의 `:…` 마디와 맞는다
+ * API 문서의 요약 이름. 문서 경로(`/orders/{id}`)와 서비스 지도 틀(`/orders/:n`)은 칸 글자가 달라 마디마다 비교한다 — 문서의 `{…}` 마디는 틀의 `:…` 마디와 맞는다
  */
 export function API요약이름(이름들: readonly { method: string; path: string; summary: string }[], method: string, path: string): string | null {
   const 틀 = path.split('/');
@@ -157,8 +184,8 @@ export function 결정판(지금: PrdItem[], 결정들: 확인결정[]): { items
   const items = 지금.map((x): PrdItem => {
     const 결정 = 고른.get(x.reqId);
     if (결정 === undefined) return x;
-    // 확정되면 현재 동작도 뗀다 — 판단 재료였을 뿐이다(판정 요청 카드)
-    const { checkSince: _뺌, observed: _본것, ...나머지 } = x;
+    // 확정되면 현재 동작 · 확인 필요 이유도 뗀다 — 판단 재료였을 뿐이다(판정 요청 카드 · 이유 줄)
+    const { checkSince: _뺌, observed: _본것, checkReason: _이유, ...나머지 } = x;
     if (결정.pick === 'SAME') {
       changes.push({ kind: 'CONFIRM', reqId: x.reqId, text: null, asset: null, tcId: null });
       return { ...나머지, status: 'CONFIRMED', byPerson: true };
@@ -167,11 +194,11 @@ export function 결정판(지금: PrdItem[], 결정들: 확인결정[]): { items
     if (결정.pick === 'NOTE') {
       문장바뀜 = true;
       changes.push({ kind: 'EDIT', reqId: x.reqId, text: 결정.text, asset: null, tcId: 결정.tcId });
-      // 문장이 바뀌면 옛 문장에 대고 본 현재 동작은 안 맞는다
-      const { observed: _옛것, ...그대로 } = x;
+      // 문장이 바뀌면 옛 문장에 대고 본 현재 동작 · 적은 이유는 안 맞는다
+      const { observed: _옛것, checkReason: _옛이유, ...그대로 } = x;
       return { ...그대로, text: 결정.text, byPerson: true };
     }
-    // 문구 선택은 지금 문장과 같은 쪽을 골라도 어느 자료를 골랐는지 남긴다 — 버전 기록의 까닭 「<자료 이름> 쪽」
+    // 문구 선택은 지금 문장과 같은 쪽을 골라도 어느 자료를 골랐는지 남긴다 — 버전 기록의 이유 「<자료 이름> 쪽」
     if (결정.text === x.text && 결정.pick !== 'PICK') {
       changes.push({ kind: 'CONFIRM', reqId: x.reqId, text: null, asset: null, tcId: null });
       return { ...나머지, status: 'CONFIRMED', byPerson: true };

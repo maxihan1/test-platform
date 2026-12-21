@@ -1,4 +1,4 @@
-// 작성 결과 일관성 — 같은 기획서로 여러 번 작성한 케이스 폴더를 견줘 얼마나 같은지 숫자로 낸다 (바뀐 부분만 다시 만들기 · 같은 입력이면 같은 결과의 기준선)
+// 작성 결과 일관성 — 같은 기획서로 여러 번 작성한 케이스 폴더를 비교해 얼마나 같은지 숫자로 낸다 (바뀐 부분만 다시 만들기 · 같은 입력이면 같은 결과의 기준선)
 // 얇은 명령은 case-consistency.ts 다. 여기는 파일을 읽지 않는다
 
 import { 케이스조각들 } from './authoring-proc-pieces.js';
@@ -13,13 +13,13 @@ export interface 실행 {
   화면파일: Set<string>;
   /** tcId → 덮은 원장 번호. null 은 표 없음, 빈 Map 은 표는 있는데 원장 번호가 없음(화면만 작성) */
   덮음: Map<string, Set<string>> | null;
-  /** 칸 재료 — 파일 있는 줄의 원장 번호(출처 칸 차례)와 축. 요구는 두 표를 같이 봐야 정해져 견주기에서 고른다. null 은 표 없음 */
+  /** 칸 재료 — 파일 있는 줄의 원장 번호(출처 칸 차례)와 축. 요구는 두 표를 같이 봐야 정해져 비교에서 고른다. null 은 표 없음 */
   칸줄: { 번호들: string[]; 축: string }[] | null;
   /** 「## 제외」 표의 종류 → 줄 수(제외 종류 차례). 「다음 요청」을 막으면 다른 종류로 옮겨 가는지 본다. null 은 표 없음 */
   제외셈: Map<string, number> | null;
 }
 
-/** 번호표 JSON(원장 번호 → 정답지 번호들, eval-prd.ts 가 쓴다). 모양이 틀리거나 비면 던진다 — 빈 표로 견주면 칸 겹침이 조용히 「없음」이 된다 */
+/** 번호표 JSON(원장 번호 → 정답지 번호들, eval-prd.ts 가 쓴다). 모양이 틀리거나 비면 던진다 — 빈 표로 비교하면 칸 겹침이 조용히 「없음」이 된다 */
 export function 번호표읽기(글: string): Map<string, string[]> {
   const 값: unknown = JSON.parse(글);
   if (typeof 값 !== 'object' || 값 === null || Array.isArray(값)) throw new Error('번호표는 { "MKT-REQ-001": ["REQ-COM-001"] } 꼴이어야 한다');
@@ -32,7 +32,7 @@ export function 번호표읽기(글: string): Map<string, string[]> {
   return 표;
 }
 
-/** 축 → 갈래. 이 밖의 축은 칸이 아니다 */
+/** 축 → 종류. 이 밖의 축은 칸이 아니다 */
 const 갈래 = new Map([
   ['UI', 'UI'],
   ['정상', 'FN'],
@@ -40,10 +40,10 @@ const 갈래 = new Map([
   ['예외', 'FN'],
 ]);
 
-// 첫 인자가 문자열 글자일 때만 — 변수나 `${}` 가 든 템플릿은 실행마다 값이 달라 견줄 문장이 아니다
+// 첫 인자가 문자열 글자일 때만 — 변수나 `${}` 가 든 템플릿은 실행마다 값이 달라 비교할 문장이 아니다
 const 확인식 = /\bverify\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|`((?:[^`\\$]|\\.|\$(?!\{))*)`)/g;
 
-/** 케이스 글의 `verify('<문장>', …)` 첫 인자들. 빈칸은 하나로 모아 글자 그대로 견준다 */
+/** 케이스 글의 `verify('<문장>', …)` 첫 인자들. 빈칸은 하나로 모아 글자 그대로 비교한다 */
 export function 확인문장들(글: string): string[] {
   return [...글.matchAll(확인식)].map((m) =>
     (m[1] ?? m[2] ?? m[3] ?? '')
@@ -54,7 +54,7 @@ export function 확인문장들(글: string): string[] {
 }
 
 /**
- * 케이스 폴더 하나(와 그 요구사항 표)를 견줄 꼴로 줄인다. 파일 없는 tcId 는 덮은 것으로 치지 않는다 — 원장 대조 ⒜ 와 같다.
+ * 케이스 폴더 하나(와 그 요구사항 표)를 비교할 형태로 줄인다. 파일 없는 tcId 는 덮은 것으로 치지 않는다 — 원장 대조 ⒜ 와 같다.
  * 바꾸기는 원장 번호 → 정답지 번호 표(eval-prd.ts 가 쓴다). 서비스가 다르면 같은 요구도 번호가 달라(MKT-REQ-014 ↔ MKU-REQ-020) 칸이 안 맞는다
  */
 export function 실행요약(파일들: 파일글[], 표?: string, 바꾸기?: ReadonlyMap<string, readonly string[]>): 실행 {
@@ -117,7 +117,7 @@ export interface 견줌 {
   화면겹침: number | null;
   /** 원장 번호로 재는 셋. 두 표가 다 있고 원장 번호가 있을 때만 */
   원장: { 같은번호: number; 같은요구: number; 짝겹침: number | null; a만: number; b만: number } | '표 없음' | '원장 없음';
-  /** 두 표가 다 덮은 요구의 칸(요구 · 갈래 · 축) 자카드. null 은 다 덮은 요구가 없음 */
+  /** 두 표가 다 덮은 요구의 칸(요구 · 종류 · 축) 자카드. null 은 다 덮은 요구가 없음 */
   칸겹침: number | null | '표 없음';
   제외: [Map<string, number> | null, Map<string, number> | null];
 }
@@ -131,7 +131,7 @@ function 자카드(a: Set<string>, b: Set<string>): number | null {
 
 const 모두 = (m: Map<string, Set<string>>) => new Set([...m.values()].flatMap((s) => [...s]));
 
-/** 같은 tcId 에 같이 묶인 원장 번호 짝 — R15 묶기 판단만 견준다. 번호당 케이스 수는 묶인 상대가 달라도 같게 나와 착시였다(게이트 1) */
+/** 같은 tcId 에 같이 묶인 원장 번호 짝 — R15 묶기 판단만 비교한다. 번호당 케이스 수는 묶인 상대가 달라도 같게 나와 착시였다(게이트 1) */
 function 짝들(덮음: Map<string, Set<string>>): Set<string> {
   const 짝 = new Set<string>();
   for (const 번호들 of 덮음.values()) {
@@ -141,7 +141,7 @@ function 짝들(덮음: Map<string, Set<string>>): Set<string> {
   return 짝;
 }
 
-/** 줄마다 칸을 모아 다 덮은 요구의 칸만 견준다 */
+/** 줄마다 칸을 모아 다 덮은 요구의 칸만 비교한다 */
 function 칸겹침(a: NonNullable<실행['칸줄']>, b: NonNullable<실행['칸줄']>): number | null {
   // 요구는 두 표에 처음 나온 차례로 고른다 — 칸 안 차례나 한 표의 차례로 고르면 같은 줄이 실행마다 다른 요구에 붙는다
   const 차례 = new Map<string, number>();
@@ -194,7 +194,7 @@ const 비율 = (x: number | null, 재료: string) => (x === null ? ` — ${재�
 const 제외글 = (셈: Map<string, number> | null) =>
   셈 === null ? ' — 표 없음' : 셈.size === 0 ? ' 0' : ` ${[...셈].map(([종류, 수]) => `${종류} ${String(수)}`).join(' · ')}`;
 
-/** 두 실행을 견준 한 줄 — 명령이 짝마다 찍는다 */
+/** 두 실행을 비교한 한 줄 — 명령이 짝마다 찍는다 */
 export function 견줌줄(g: 견줌): string {
   const 원장 =
     typeof g.원장 === 'string'

@@ -5,14 +5,14 @@ import { execFile, spawn } from 'node:child_process';
 /** adb 인자를 주면 표준 출력을 돌려준다. 테스트가 가짜를 넣는다. 제한은 명령마다 10초가 기본이다 */
 export type Adb = (args: string[], 제한ms?: number) => Promise<string>;
 
-/** 화면 녹화처럼 오래 도는 adb 자식. ChildProcess 가 이 꼴을 만족한다 */
+/** 화면 녹화처럼 오래 도는 adb 자식. ChildProcess 가 이 형태를 만족한다 */
 export interface 녹화자식 {
   kill(signal?: NodeJS.Signals): boolean;
   on(event: 'exit' | 'error', cb: () => void): unknown;
 }
 export type 녹화를띄운다 = (args: string[]) => 녹화자식;
 
-// 셸 문자열이 아니라 인자 배열로 부른다. 다만 `adb shell` 은 뒤 인자를 폰 셸에 한 줄로 넘기므로 값 꼴은 호출 쪽 입구에서 좁힌다
+// 셸 문자열이 아니라 인자 배열로 부른다. 다만 `adb shell` 은 뒤 인자를 폰 셸에 한 줄로 넘기므로 값 형태는 호출 쪽 입구에서 좁힌다
 export const 기본Adb: Adb = (args, 제한ms = 10_000) =>
   new Promise((resolve, reject) => {
     execFile('adb', args, { timeout: 제한ms, maxBuffer: 8 * 1024 * 1024 }, (err, stdout) => {
@@ -158,7 +158,7 @@ export function 배터리를읽는다(out: string): { tempC: number | null; batt
   return { tempC: t === null ? null : Number(t[1]) / 10, batteryPct: l === null ? null : Number(l[1]) };
 }
 
-/** `resolve-activity --brief` 마지막 줄의 컴포넌트. 셸에 들어가므로 꼴이 맞을 때만 돌려준다 */
+/** `resolve-activity --brief` 마지막 줄의 컴포넌트. 셸에 들어가므로 형태가 맞을 때만 돌려준다 */
 export function 컴포넌트를읽는다(out: string): string | null {
   const 마지막 = out.split('\n').map((l) => l.trim()).filter((l) => l !== '').at(-1);
   return 마지막 !== undefined && /^[\w.$]+\/[\w.$]+$/.test(마지막) ? 마지막 : null;

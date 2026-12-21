@@ -194,6 +194,7 @@ export function AuthoringDetail({
         <AuthoringStatusCard
           요청={data}
           커버리지={작성.coverage ?? null}
+          결과={뿌리.summary?.result ?? null}
           지금={Date.now()}
           service={service}
           최신={뿌리.runs?.[0]}
@@ -233,7 +234,7 @@ export function AuthoringDetail({
         {고치기 || 펀QA ? null : <AuthoringCases cases={반영케이스} prUrl={작성.prUrl} 등록됨={반영됨} 뺀번호={뺀번호} />}
 
         {차이들 === null ? null : (
-          <AuthoringDiffs 차이들={차이들} 고리번호={(tcId) => (반영됨 && !뺀번호.has(tcId) ? 번호(tcId) : null)} />
+          <AuthoringDiffs service={service} 차이들={차이들} 고리번호={(tcId) => (반영됨 && !뺀번호.has(tcId) ? 번호(tcId) : null)} />
         )}
 
         <section className="authoring-panel" aria-label={t('요청 정보')}>

@@ -26,7 +26,7 @@ export async function 요약일세우기(client: Pick<PoolClient, 'query'>, serv
 
 /**
  * 가져간 일의 재료를 만들어 그 일의 input 에 굳힌다 — 끝 알리기가 같은 재료로 번호를 거른다.
- * 집계 줄이 없으면(지워졌거나 다른 애플리케이션) 까닭을 낸다 — 부르는 쪽이 일을 실패로 닫는다
+ * 집계 줄이 없으면(지워졌거나 다른 애플리케이션) 이유를 낸다 — 부르는 쪽이 일을 실패로 닫는다
  */
 export async function 요약재료(jobId: number, serviceId: number, input: unknown): Promise<{ input: Record<string, unknown> } | { error: string }> {
   const runId = (input as { runId?: unknown } | null)?.runId;
@@ -42,7 +42,7 @@ export async function 요약재료(jobId: number, serviceId: number, input: unkn
   const 종류 = 보기.errors.slice(0, 재료종류상한);
   const 번호들 = 종류.map((e) => e.id);
   const [해결시각, 견본, 발생, 확인, 케이스] = await Promise.all([
-    // 재발은 그 실행이 걷은 해결 처리 시각, 나머지는 지금 남은 해결 처리 시각이다
+    // 재발은 그 실행이 뺀 해결 처리 시각, 나머지는 지금 남은 해결 처리 시각이다
     pool.query<{ error_id: string; at: Date | null }>(
       `SELECT x.error_id, COALESCE(x.prev_resolved_at, e.resolved_at) AS at FROM stab_run_error x JOIN stab_error e ON e.id = x.error_id
         WHERE x.run_id = $1 AND x.error_id = ANY($2)`,

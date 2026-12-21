@@ -46,6 +46,59 @@ export function 탭of(x: 결정항목): 탭 {
  */
 export const 켜졌나 = (x: 결정항목): boolean => x.needsApply !== true;
 
+/**
+ * 먼저 볼 질문 — 케이스 줄에 Fail · 기획서와 다름 · 입력이 필요한 케이스가 하나라도 있다. 서버가 CHECK 를 싣는 차례(decisions.ts)와 같은 기준이다.
+ * 확인 필요 504건 중 이런 27건이 다른 질문에 섞여 있었다 (작성-결정 "먼저 볼 질문" · 2026-12-20)
+ */
+export const 먼저볼 = (x: 항목of<'CHECK'>): boolean => x.cases !== null && x.cases.fail + x.cases.specDiffers + x.cases.held > 0;
+
+/** [결함 판정] 탭 항목(실패 판정 · 설명 안 되는 줄 · 작성 결과의 기획서와 다름)이 커버하는 요구사항 번호. 같은 요구사항을 두 탭에서 따로 물었다(BRMO-REQ-727~730) */
+export function 결함판정요구(items: readonly 결정항목[]): Set<string> {
+  return new Set(items.flatMap((x) => (x.kind === 'FAIL' || x.kind === 'NOTE' || x.kind === 'DIFF' ? x.reqs.map((r) => r.reqId) : [])));
+}
+
+/** [요구사항 확인] 탭이 묻는 요구사항 번호. 기획서와 다름 카드가 같은 요구사항을 그 탭에서도 묻는다고 적는다(위 결함판정요구의 반대 방향) */
+export const 확인요구 = (items: readonly 결정항목[]): Set<string> => new Set(items.flatMap((x) => (x.kind === 'CHECK' ? [x.reqId] : [])));
+
+type 다름항목 = 항목of<'DIFF'>;
+
+/** 따옴표 하나로 싼 값은 글이다. null · undefined 는 화면에서 값을 못 읽은 것이다(scripts/authoring-fail-step.ts 값꼬리) */
+const 꼬리값 = (v: string): string | null => (v === 'null' || v === 'undefined' ? null : /^\x22.*\x22$/su.test(v) ? v.slice(1, -1) : v);
+
+/**
+ * 확인 문장 Fail 줄 `검증 실패: <문장> (기대 <값> · 화면 <값>)` 을 문장 · 기대 결과 · 화면 값으로 나눈다. 앱 · 게임 실행 명령이 붙이는 형태다.
+ * 그 밖의 형태(값 꼬리가 없는 줄 · 다른 오류)는 null 이고 화면이 문장을 그대로 보인다
+ */
+export function 기대화면(statement: string): { 문장: string; 기대: string | null; 화면: string | null } | null {
+  const m = /^(?:Error: )?검증 실패: (.*) \(기대 (.*?) · 화면 (.*)\)$/su.exec(statement);
+  return m === null ? null : { 문장: m[1]!, 기대: 꼬리값(m[2]!), 화면: 꼬리값(m[3]!) };
+}
+
+/** 같은 질문인지 보는 확인 문장 형태. 앞말과 값 꼬리를 떼고 따옴표 안 글 · 색 값 · 숫자를 자리표로 바꾼다 */
+export function 문장형태(statement: string): string {
+  const 몸 = 기대화면(statement)?.문장 ?? statement.replace(/^(?:Error: )?검증 실패: /u, '');
+  return 몸
+    .replace(/\x22[^\x22]*\x22|“[^”]*”|‘[^’]*’|\x27[^\x27]*\x27/gu, '"…"')
+    .replace(/#[0-9A-Fa-f]{6}\b/gu, '#…')
+    .replace(/\d+/gu, '0');
+}
+
+/**
+ * 기획서와 다름 카드 묶음. 같은 작성 실행 · 첫 요구사항의 기능 이름 · 확인 문장 형태가 같으면 한 장이고 차례는 처음 나온 자리다.
+ * [따로 답하기]를 누른 케이스(따로)는 그 묶음 바로 뒤에 한 장씩 선다. BRMO #16842 의 14건이 9장이 된다 (작성-결정 "기획서와 다름 카드")
+ */
+export function 다름카드들(items: readonly 다름항목[], 따로: ReadonlySet<string>): 다름항목[][] {
+  const 묶음 = new Map<string, 다름항목[]>();
+  for (const x of items) {
+    const 키 = [String(x.requestId), x.reqs[0]?.feature ?? '', 문장형태(x.statement)].join('\u0000');
+    묶음.set(키, [...(묶음.get(키) ?? []), x]);
+  }
+  return [...묶음.values()].flatMap((들) => {
+    const 남음 = 들.filter((x) => !따로.has(x.key));
+    return [...(남음.length === 0 ? [] : [남음]), ...들.filter((x) => 따로.has(x.key)).map((x) => [x])];
+  });
+}
+
 /** 요구 문장 상한을 넘었나 — 서버(PUT /api/prd 와 같은 상한)가 진행 전체를 BAD_PICK 으로 거절하므로 미리 빼고 칸 곁에 알린다 */
 export const 넘치나 = (글: string) => 글.length > 상한.요구문장;
 
@@ -102,7 +155,8 @@ export interface 초안셈 {
 }
 
 export type 차례줄 =
-  | { 곳: 'BUG'; 종류: 'bug'; keys: string[]; tcId: string; 설명: boolean }
+  | { 곳: 'BUG'; 종류: 'bug'; keys: string[]; tcId: string; 설명: boolean; 다름: boolean }
+  | { 곳: 'TEST'; 종류: 'diffTest'; keys: string[]; tcId: string }
   | { 곳: 'PRD'; 종류: 'prd'; keys: string[]; version: number; 바뀜: { kind: 'EDIT' | 'PICK' | 'CONFIRM'; reqId: string }[]; 초안: 초안셈 | null }
   | { 곳: 'PRD'; 종류: 'draftDrop' | 'draftRetry'; keys: string[]; 이슈: string[] }
   | { 곳: 'TEST'; 종류: 'apply' | 'reject'; keys: string[]; rootId: number }
@@ -142,8 +196,10 @@ export function 차례(items: readonly 결정항목[], 고른: 고른표, prdVer
   const 고른항목 = items.filter((x) => 보냄.has(x.key));
   const 줄: 차례줄[] = [];
   for (const x of 고른항목) {
-    if ((x.kind === 'FAIL' || x.kind === 'NOTE' || x.kind === 'DIFF') && 보냄.get(x.key)!.pick === 'BUG') 줄.push({ 곳: 'BUG', 종류: 'bug', keys: [x.key], tcId: x.tcId, 설명: x.kind === 'NOTE' });
+    if ((x.kind === 'FAIL' || x.kind === 'NOTE' || x.kind === 'DIFF') && 보냄.get(x.key)!.pick === 'BUG') 줄.push({ 곳: 'BUG', 종류: 'bug', keys: [x.key], tcId: x.tcId, 설명: x.kind === 'NOTE', 다름: x.kind === 'DIFF' });
   }
+  // 테스트 수정은 판정 기록만 남긴다. 케이스는 반영된 뒤 [남은 Fail 수정]이 수정한다(서버 단계 없음 · decisionRun.ts)
+  for (const x of 고른항목) if (x.kind === 'DIFF' && 보냄.get(x.key)!.pick === 'TEST') 줄.push({ 곳: 'TEST', 종류: 'diffTest', keys: [x.key], tcId: x.tcId });
   // 설명 안 되는 줄 · 작성 결과의 기획서와 다름의 PRD 수정 — 덮는 요구 하나의 문장을 바꾼다. 확인 필요 결정과 한 버전에 든다
   const 설명수정 = 고른항목.filter((x): x is 항목of<'NOTE' | 'DIFF'> => (x.kind === 'NOTE' || x.kind === 'DIFF') && 보냄.get(x.key)!.pick === 'EDIT');
 
@@ -197,7 +253,8 @@ export function 차례(items: readonly 결정항목[], 고른: 고른표, prdVer
 
 /** 진행 뒤 차례 줄마다 서버가 세운 요청 번호 — 기획서 · 버그는 요청이 없다. 문장 변경만으로 세운 고치기는 key 가 null 이다 */
 export function 줄요청(줄: 차례줄, steps: readonly { step: number; key: string | null; requestId: number | null }[]): number | null {
-  const 단계 = { bug: 1, prd: 2, apply: 3, reject: 3, fix: 4, api: 4, screens: 5, draftDrop: 6, draftRetry: 6 }[줄.종류];
+  // 테스트 수정은 서버가 단계를 세우지 않는다(0 은 맞는 단계가 없다)
+  const 단계 = { bug: 1, diffTest: 0, prd: 2, apply: 3, reject: 3, fix: 4, api: 4, screens: 5, draftDrop: 6, draftRetry: 6 }[줄.종류];
   const 맞음 = steps.find((s) => s.step === 단계 && s.requestId !== null && (s.key === null ? 줄.종류 === 'fix' : 줄.keys.includes(s.key)));
   return 맞음?.requestId ?? null;
 }

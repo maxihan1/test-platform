@@ -158,7 +158,7 @@ describe('defineProcedure', () => {
   );
 
   it('앱 켜기 설정은 프로시저에 적히고 launchIntent 는 첫 케이스의 입력값을 받는다', async () => {
-    // 케이스 폴더의 로그인 도우미(tests/mta/helpers/login-inject.helper.ts)와 같은 꼴 — 그 도우미를 그대로 받아야 한다
+    // 케이스 폴더의 로그인 도우미(tests/mta/helpers/login-inject.helper.ts)와 같은 형태 — 그 도우미를 그대로 받아야 한다
     const 로그인된채켜기 =
       <칸 extends string>(아이디칸: 칸) =>
       (params: Partial<Record<칸, string>>): Promise<AppLaunchIntent> =>

@@ -4,7 +4,7 @@ import type { PrdItem } from '@platform/kit';
 import { describe, expect, it } from 'vitest';
 
 import { 실행본것가리기 } from './observed.js';
-import { 반영안됨, 사람판, 옮기기판, 확인필요, 화면번호들, 화면이맞음건인가, 항목검사, type 들어온항목 } from './rules.js';
+import { 반영안됨, 사람판, 옮기기판, 판같나, 확인필요, 화면번호들, 화면이맞음건인가, 항목검사, type 들어온항목 } from './rules.js';
 
 const 근거 = [{ from: '기획서.docx', ref: 'REQ-1', quote: '비밀번호는 8자 이상' }];
 const 항목 = (reqId: string, 덧: Partial<PrdItem> = {}): PrdItem => ({
@@ -113,6 +113,44 @@ describe('현재 동작 칸', () => {
   });
 });
 
+describe('확인 필요 이유 칸', () => {
+  const 이유 = '기획서는 다른 계정 번호로 바꿔 제출할 때를 적지 않았어요. 다른 번호로 제출하는 것은 확인하지 못했어요';
+  const 확인 = (덧: Partial<PrdItem> = {}) => 항목('MKT-REQ-001', { status: 'NEEDS_CHECK', ...덧 });
+
+  it('1,000자까지 받고 null 은 없는 것으로 본다. 빈 글 · 글이 아닌 값 · 넘는 글은 그 자리를 짚어 거절한다', () => {
+    expect(항목검사([확인({ checkReason: 이유 })], 'MKT')).toMatchObject({ items: [{ checkReason: 이유 }] });
+    expect(항목검사([확인({ checkReason: '가'.repeat(1000) })], 'MKT')).toMatchObject({ items: [{ checkReason: '가'.repeat(1000) }] });
+    expect(항목검사([{ ...확인(), checkReason: null }], 'MKT')).toEqual({ items: [확인()] });
+    for (const 틀림 of ['', '  ', 3, '가'.repeat(1001)]) {
+      expect(항목검사([{ ...확인(), checkReason: 틀림 }], 'MKT')).toEqual({ error: 'BAD_PRD', detail: '0.checkReason' });
+    }
+  });
+
+  it('사람 편집이 칸을 안 보내면 확인 필요인 동안 이전 버전 것을 물려받고, 확정하거나 문장을 고치면 뗀다', () => {
+    const 앞 = { version: 1, items: [{ ...확인({ checkReason: 이유 }), checkSince: 시각 }], lastNo: 1 };
+    const 그대로 = 사람판(앞, [확인()], 'MKT', 시각);
+    expect('error' in 그대로 ? null : 그대로.items[0]?.checkReason).toBe(이유);
+    const 확정 = 사람판(앞, [항목('MKT-REQ-001', { checkReason: 이유 })], 'MKT', 시각);
+    expect('error' in 확정 ? null : 확정.items[0]).not.toHaveProperty('checkReason');
+    const 고침 = 사람판(앞, [확인({ text: '고친 문장' })], 'MKT', 시각);
+    expect('error' in 고침 ? null : 고침.items[0]).not.toHaveProperty('checkReason');
+  });
+
+  it('옮기기는 보낸 것만 쓴다. 새 이유는 앞 것을 덮고, 빼고 보내면 지운다', () => {
+    const 앞 = { version: 1, items: [{ ...확인({ checkReason: 이유 }), checkSince: 시각 }], lastNo: 1 };
+    const 새이유 = '화면에서 두 번 해 봤지만 다른 번호 제출은 확인하지 못했어요';
+    const 덮음 = 옮기기판(앞, 앞, [확인({ checkReason: 새이유 })], 'MKT', 시각);
+    expect('error' in 덮음 ? null : 덮음.items[0]?.checkReason).toBe(새이유);
+    const 뺌 = 옮기기판(앞, 앞, [확인()], 'MKT', 시각);
+    expect('error' in 뺌 ? null : 뺌.items[0]).not.toHaveProperty('checkReason');
+  });
+
+  it('이유만 달라도 다른 버전이다', () => {
+    expect(판같나([확인({ checkReason: 이유 })], [확인({ checkReason: 이유 })])).toBe(true);
+    expect(판같나([확인({ checkReason: 이유 })], [확인()])).toBe(false);
+  });
+});
+
 describe('사람판', () => {
   const 앞 = { version: 3, lastNo: 5, items: [항목('MKT-REQ-001'), 항목('MKT-REQ-004', { status: 'NEEDS_CHECK', checkSince: '2026-10-01T00:00:00.000Z' })] };
 
@@ -209,6 +247,67 @@ describe('옮기기판', () => {
       items: [{ reqId: 'MKT-REQ-001' }],
     });
     expect(옮기기판(받은판, 받은판, [항목('MKT-REQ-009')], 'MKT', 시각)).toEqual({ error: 'PRD_REUSED', detail: 'MKT-REQ-009' });
+  });
+
+  it('빈칸 자국이 남은 사람 확정 문장에 빈칸만 채운 문서 문장이 오면 문서 것을 쓰고 byPerson 을 뗀다. 다른 글자도 바뀐 문장과 빈칸 없는 사람 문장은 남긴다', () => {
+    const 지금판 = {
+      ...받은판,
+      version: 2,
+      items: [
+        항목('MKT-REQ-001', { text: '카드 위에 “ 님이 부스트했습니다” 줄이 보인다', byPerson: true as const }),
+        항목('MKT-REQ-002', { text: '구매하면 “ 1개 구매” 알림이 뜬다', byPerson: true as const }),
+        항목('MKT-REQ-003', { text: '사람 고침', byPerson: true as const }),
+      ],
+    };
+    const r = 옮기기판(
+      받은판,
+      지금판,
+      [
+        항목('MKT-REQ-001', { text: '카드 위에 “<이름> 님이 부스트했습니다” 줄이 보인다' }),
+        항목('MKT-REQ-002', { text: '구매하면 “녹슨 단검 1개 구매” 알림이 두 번 뜬다' }),
+        항목('MKT-REQ-003', { text: '문서 고침' }),
+      ],
+      'MKT',
+      시각,
+    );
+    expect(r).toMatchObject({
+      keptByPerson: ['MKT-REQ-002', 'MKT-REQ-003'],
+      items: [
+        { reqId: 'MKT-REQ-001', text: '카드 위에 “<이름> 님이 부스트했습니다” 줄이 보인다' },
+        { reqId: 'MKT-REQ-002', text: '구매하면 “ 1개 구매” 알림이 뜬다', byPerson: true },
+        { reqId: 'MKT-REQ-003', text: '사람 고침', byPerson: true },
+      ],
+    });
+    expect('error' in r ? null : r.items).toHaveLength(3);
+    expect('error' in r ? null : r.items[0]).not.toHaveProperty('byPerson');
+  });
+
+  it('빈칸만 채운 문서 문장이어도 사람이 기능 묶음이나 상태를 문서와 다르게 정했으면 사람 것을 남기고 keptByPerson 으로 알린다', () => {
+    const 지금판 = {
+      ...받은판,
+      version: 2,
+      items: [
+        항목('MKT-REQ-001', { feature: '알림', text: '카드 위에 “ 님이 부스트했습니다” 줄이 보인다', byPerson: true as const }),
+        항목('MKT-REQ-002', { text: '구매하면 “ 1개 구매” 알림이 뜬다', status: 'CONFIRMED', byPerson: true as const }),
+      ],
+    };
+    const r = 옮기기판(
+      받은판,
+      지금판,
+      [
+        항목('MKT-REQ-001', { text: '카드 위에 “<이름> 님이 부스트했습니다” 줄이 보인다' }),
+        항목('MKT-REQ-002', { text: '구매하면 “녹슨 단검 1개 구매” 알림이 뜬다', status: 'NEEDS_CHECK' }),
+      ],
+      'MKT',
+      시각,
+    );
+    expect(r).toMatchObject({
+      keptByPerson: ['MKT-REQ-001', 'MKT-REQ-002'],
+      items: [
+        { reqId: 'MKT-REQ-001', feature: '알림', text: '카드 위에 “ 님이 부스트했습니다” 줄이 보인다', byPerson: true },
+        { reqId: 'MKT-REQ-002', text: '구매하면 “ 1개 구매” 알림이 뜬다', status: 'CONFIRMED', byPerson: true },
+      ],
+    });
   });
 
   it('표준 기획서가 없으면 전부 새 번호다', () => {

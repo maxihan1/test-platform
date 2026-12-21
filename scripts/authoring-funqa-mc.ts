@@ -2,7 +2,7 @@
 // 회차 뽑기는 사람 싱크 도구(scripts/funqa-sync/montecarlo.ts)와 같다 — 측정 기록 하나를 고르고 그 행동을 복원 추출해 손 시간 · 걷기 속도를 다시 잰다
 import { join } from 'node:path';
 
-import { type 모델, type 캐릭터작전, type 행동, 난수만들기, 돌리기여럿, 복원추출, 손셈, 첫웨이브당기기 } from '@platform/kit/gameplay';
+import { type 걷는거리, type 모델, type 캐릭터작전, type 행동, 난수만들기, 돌리기여럿, 복원추출, 손셈, 첫웨이브당기기 } from '@platform/kit/gameplay';
 
 import { 읽기 } from './authoring-funqa-design.js';
 
@@ -26,9 +26,9 @@ const 가운데 = (들: readonly number[]): number | undefined => (들.length ==
 /**
  * 몬테카를로 — 회차마다 표본 판 하나를 고르고 그 행동을 복원 추출해 손셈으로 손 시간(안 된 시도에 쓴 시간 포함 · 된 비율이 여기 실린다) · 걷기 속도를 다시 낸다.
  * 걷기는 잰 속도 / 기준걷기(측정한 캐릭터의 설계 걷기) 배를 캐릭터마다 곱한다. 걸은 시간이 짧아 속도가 안 나온 회차는 판별 속도의 가운데 값이다.
- * 고른 판이 이 맵 측정이면 첫 웨이브를 그 여유에 맞춰 당긴다. 팀은 부르는 쪽이 모델 · 걷기 배로 캐릭터 작전을 만든다
+ * 고른 판이 이 맵 측정이면 첫 웨이브를 그 여유에 맞춰 당긴다. 팀은 부르는 쪽이 모델 · 걷기 배로 캐릭터 작전을 만든다. 걷기는 시뮬과 같은 걷는 거리(격자 길찾기)다
  */
-export function 몬테실행(m: 모델, 맵: string, 판들: 손표본['판들'], 회수: number, 씨: number, 기준걷기: number, 팀: (m: 모델, 걷기배: number) => 캐릭터작전[]): 몬테결과 {
+export function 몬테실행(m: 모델, 맵: string, 판들: 손표본['판들'], 회수: number, 씨: number, 기준걷기: number, 팀: (m: 모델, 걷기배: number) => 캐릭터작전[], 걷기?: 걷는거리): 몬테결과 {
   const 난수 = 난수만들기(씨);
   const 판속도 = 가운데(판들.flatMap((p) => { const s = 손셈(p.행동들)?.걷기속도; return s === undefined ? [] : [s]; }));
   const 웨이브짐 = m.웨이브.map(() => 0);
@@ -38,7 +38,7 @@ export function 몬테실행(m: 모델, 맵: string, 판들: 손표본['판들']
     const 잰 = 손셈(복원추출(판.행동들, 난수));
     const 걸음 = 잰?.걷기속도 ?? 판속도;
     const mm: 모델 = { ...m, 웨이브: 첫웨이브당기기(m.웨이브, 판.맵 === 맵 ? 판.첫여유초 : undefined), ...(잰 === null ? {} : { 손: { 행동초: 잰.행동초, ...(잰.종류별 === undefined ? {} : { 종류별: 잰.종류별 }) } }) };
-    const r = 돌리기여럿(mm, 팀(mm, 걸음 === undefined || 기준걷기 <= 0 ? 1 : 걸음 / 기준걷기));
+    const r = 돌리기여럿(mm, 팀(mm, 걸음 === undefined || 기준걷기 <= 0 ? 1 : 걸음 / 기준걷기), false, 걷기);
     if (r.이김) 이김 += 1;
     // 진 웨이브는 엔진이 준 진 순간의 웨이브다(사람 싱크 도구와 같은 기준 · 웨이브가 겹치는 게임). 이름을 못 찾으면 넘긴 웨이브 수로 센다
     else if (웨이브짐.length > 0) {

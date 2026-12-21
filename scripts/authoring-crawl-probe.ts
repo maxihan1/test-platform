@@ -116,7 +116,7 @@ const 주소풀기 = (액션: string, 기준: string): URL | null => {
 };
 const 쉬기 = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** 쪽의 보이는 입력칸과 제출 버튼이 있는 폼을 읽고 요소에 표시를 단다 — 이름 붙은 도우미를 두지 않는다(authoring-crawl-page.ts 와 같은 까닭) */
+/** 쪽의 보이는 입력칸과 제출 버튼이 있는 폼을 읽고 요소에 표시를 단다 — 이름 붙은 도우미를 두지 않는다(authoring-crawl-page.ts 와 같은 이유) */
 async function 읽기(쪽: Page): Promise<{ 칸들: 칸[]; 폼들: 폼[] }> {
   return 쪽.evaluate(() => {
     document.querySelectorAll('[data-crawl-probe]').forEach((el) => el.removeAttribute('data-crawl-probe'));

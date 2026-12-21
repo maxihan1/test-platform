@@ -184,7 +184,7 @@ export async function 끝쓰기(runId: number, v: 끝값): Promise<boolean> {
   return (r.rowCount ?? 0) > 0;
 }
 
-// 견줄 이전 실행 — 같은 시나리오 · 같은 대상 서버 · 같은 유형, 판정이 있는 마지막 것 (§3.9 「성능 저하」)
+// 비교할 이전 실행 — 같은 시나리오 · 같은 대상 서버 · 같은 유형, 판정이 있는 마지막 것 (§3.9 「성능 저하」)
 export async function 이전실행(run: 실행행): Promise<number | null> {
   const r = await (await 풀()).query<{ id: string }>(
     `SELECT id FROM perf_run WHERE scenario_id = $1 AND env = $2 AND test_type = $3 AND verdict IS NOT NULL AND id < $4 ORDER BY id DESC LIMIT 1`,

@@ -33,7 +33,7 @@ const 기본게임에묻는다 = async (port: number): Promise<void> => {
 // 게임이 켜진 뒤 SDK 가 답할 때까지 기다리는 한도 — 무거운 게임은 로딩이 1분을 넘기도 한다
 const 게임응답한도ms = 180_000;
 
-// serial · package 는 `adb shell` 을 거쳐 폰 셸에 들어간다. 꼴을 좁혀 셸 문법이 못 들어오게 한다 (첫 글자는 adb 옵션이 못 되게 문자만)
+// serial · package 는 `adb shell` 을 거쳐 폰 셸에 들어간다. 형태를 좁혀 셸 문법이 못 들어오게 한다 (첫 글자는 adb 옵션이 못 되게 문자만)
 const startRequest = z.object({
   runId: z.number().int().positive(),
   serial: z.string().regex(/^\w[\w.:-]{0,63}$/),

@@ -8,7 +8,7 @@ import { 자리목록 } from './layoutMenu.js';
 import { 기능보나, 할수있나 } from './role.js';
 
 // 자리 목록은 layoutMenu.ts 에 있다. 껍데기 · 찾기 칸 · 검사가 지금처럼 이 파일에서 가져가게 다시 내보낸다
-export { 자리목록, type 자리, type 하위자리 } from './layoutMenu.js';
+export { 자리목록, type 자리 } from './layoutMenu.js';
 
 // 제품 이름은 고유 이름이라 어느 언어에서도 그대로 쓴다 (2026-10-20 사용자 — 10-19 에 「테스트 플랫폼」으로 바꾼 것을 되돌림)
 const 제품이름 = 'Test Commander';
@@ -49,6 +49,7 @@ export function 지금자리(name: string, 집: string, 종류?: 'UI' | 'FN' | '
   if (name === 'authoring' || name === 'authoringItem') return '#/authoring';
   if (name === 'prd') return '#/prd';
   if (name === 'prdGuide') return '#/prd/guide';
+  if (name === 'prdGraph') return '#/prd/graph';
   if (name === 'apiDocs') return '#/api/docs';
   if (name === 'scenarios' || name === 'scenarioNew' || name === 'scenarioNewBuild' || name === 'scenario') return '#/scenarios';
   if (name === 'perfScenarios' || name === 'perfScenarioNew' || name === 'perfScenario') return '#/perf/scenarios';

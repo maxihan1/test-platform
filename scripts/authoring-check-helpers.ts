@@ -1,4 +1,4 @@
-// 도우미 인수인계 검사. 도우미 목록을 안 보고 도우미를 쓰거나 손봤나 · 보조의 draft 도우미가 남았나 · 도우미 가이드가 비었나 막고, 이미 있는 도우미 이름을 품은 신규 도우미를 짚는다
+// 도우미 인수인계 검사. 도우미 목록을 안 보고 도우미를 쓰거나 손봤나 · 보조의 draft 도우미가 남았나 · 도우미 가이드가 비었나 막고, 이미 있는 도우미 이름을 품거나 본문이 같은 신규 도우미를 짚는다
 // 이름만 넘겨 CGP 는 맵 들어가기 함수가 약 20개가 됐다(2026-12-03 사용자 "지침을 제대로 지키는지 검사도구도 있어야해"). 정본은 도메인/작성 §3.6 팬아웃 공용 도우미 줄
 import { appendFileSync, existsSync, lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -40,7 +40,7 @@ export function 목록안봄(바뀐: readonly 파일글[], 자료: string | unde
   return [`${도우미[0]!.경로}:1 이번 작성에서 도우미 목록을 한 번도 안 보고 도우미 파일 ${도우미.length}개를 쓰거나 손봤다. npx tsx scripts/authoring-helper-list.ts ${폴더} 로 같은 일을 하는 도우미가 있는지 보고 맞춘다`];
 }
 
-/** 막음. 이번 작성이 만든 draft 도우미가 합친 뒤에도 남았다(fanout.md ⑥ · 정해 둔 도우미 파일로 옮기고 지운다). 앞 작성이 남긴 것은 이번 작성 몫이 아니라 안 본다 */
+/** 막음. 이번 작성이 만든 draft 도우미가 합친 뒤에도 남았다(fanout.md ⑥ · 정해 둔 도우미 파일로 옮기고 지운다). 앞 작성이 남긴 것은 이번 작성 것이 아니라 안 본다 */
 export function 남은draft(바뀐: readonly 파일글[]): string[] {
   return 바뀐.filter((f) => /\/helpers\/draft-[^/]+\.helper\.ts$/.test(f.경로)).map((f) => `${f.경로}:1 보조가 남긴 draft 도우미가 남았다. 정해 둔 도우미 파일로 옮기고 지운다`);
 }
@@ -101,22 +101,93 @@ export function 가이드읽기(글: string): Map<string, 가이드칸> {
   return 결과;
 }
 
+/** 파일 맨 위의 함수 선언과 화살표 · 함수 식을 담은 const. 자리는 줄 번호를 읽을 노드다. 오버로드는 선언마다 나온다 */
+type 최상위함수 = { 이름: string; 함수: ts.FunctionDeclaration | ts.ArrowFunction | ts.FunctionExpression; 자리: ts.Node; 내보냄: boolean };
+function 최상위함수들(sf: ts.SourceFile): 최상위함수[] {
+  return sf.statements.flatMap((s): 최상위함수[] => {
+    const 내보냄 = ts.getModifiers(s as ts.HasModifiers)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) === true;
+    if (ts.isFunctionDeclaration(s) && s.name !== undefined) return [{ 이름: s.name.text, 함수: s, 자리: s, 내보냄 }];
+    if (ts.isVariableStatement(s))
+      return s.declarationList.declarations.flatMap((d) => (ts.isIdentifier(d.name) && d.initializer !== undefined && (ts.isArrowFunction(d.initializer) || ts.isFunctionExpression(d.initializer)) ? [{ 이름: d.name.text, 함수: d.initializer, 자리: d, 내보냄 }] : []));
+    return [];
+  });
+}
+
 /**
  * helpers 파일에서 가이드를 바라는 함수 이름(함수 선언과 화살표 · 함수 식을 담은 const). 상수 · 타입 · 클래스는 빼고 오버로드는 한 번만 센다.
  * 도우미 목록도 이 함수로 가이드 줄을 붙일지 정해 둘이 같은 것을 바란다. 감싼 함수(재시도(async …))는 못 알아본다
  */
 export function 내보낸함수들(f: 파일글): { 이름: string; 줄: number }[] {
   const 본 = new Set<string>();
-  return 읽기(f).statements.flatMap((s) => {
-    if (!ts.getModifiers(s as ts.HasModifiers)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) return [];
-    if (ts.isFunctionDeclaration(s) && s.name !== undefined) {
-      if (본.has(s.name.text)) return [];
-      본.add(s.name.text);
-      return [{ 이름: s.name.text, 줄: 줄번호(s) }];
+  return 최상위함수들(읽기(f)).flatMap((x) => (!x.내보냄 || 본.has(x.이름) ? [] : (본.add(x.이름), [{ 이름: x.이름, 줄: 줄번호(x.자리) }])));
+}
+
+const 같은본문기준 = 0.8;
+const 토큰최소 = 40;
+
+/**
+ * 함수 본문의 토큰을 4개씩 묶은 집합. 매개변수 · 지역 변수 이름은 $v, 글자는 $s, 숫자는 $n 으로 두고 타입은 건너뛴다.
+ * 그래서 이름이나 누르는 글자 · 기다리는 시간만 다른 함수는 같은 본문이 된다. 토큰이 40개 미만이면 짧아서 우연히 같을 수 있어 null 이다
+ */
+function 본문묶음(sf: ts.SourceFile, 함수: 최상위함수['함수']): Set<string> | null {
+  const 지역 = new Set<string>();
+  const 이름모으기 = (n: ts.Node): void => {
+    if ((ts.isParameter(n) || ts.isVariableDeclaration(n) || ts.isBindingElement(n)) && ts.isIdentifier(n.name)) 지역.add(n.name.text);
+    ts.forEachChild(n, 이름모으기);
+  };
+  이름모으기(함수);
+  const 토큰: string[] = [];
+  const 걷기 = (n: ts.Node): void => {
+    if (ts.isTypeNode(n)) return;
+    if (ts.isIdentifier(n)) 토큰.push(지역.has(n.text) ? '$v' : n.text);
+    else if (ts.isStringLiteralLike(n) || ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n) || ts.isRegularExpressionLiteral(n)) 토큰.push('$s');
+    else if (ts.isNumericLiteral(n)) 토큰.push('$n');
+    else if (n.getChildCount(sf) === 0) 토큰.push(n.getText(sf));
+    else for (const c of n.getChildren(sf)) 걷기(c);
+  };
+  if (함수.body !== undefined) 걷기(함수.body);
+  if (토큰.length < 토큰최소) return null;
+  const 묶음 = new Set<string>();
+  for (let i = 0; i + 4 <= 토큰.length; i += 1) 묶음.add(토큰.slice(i, i + 4).join(' '));
+  return 묶음;
+}
+
+/** 두 묶음에서 같이 있는 것의 비율(Jaccard). 같이 있는 수 ÷ 어느 한쪽에라도 있는 수 */
+function 같은비율(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
+  let 같음 = 0;
+  for (const x of a) if (b.has(x)) 같음 += 1;
+  return 같음 / (a.size + b.size - 같음);
+}
+
+/**
+ * 경고. 이번에 생긴 도우미 함수의 본문이 이미 있는 도우미나 이번에 앞서 생긴 도우미와 80% 이상 같다(MDA `탭화면으로` · `탭줄로돌아가기` 는 9줄이 글자까지 같았다).
+ * 내보내지 않은 함수도 본다(MDA prep-api.helper.ts 가 mastodon-api.helper.ts 의 `부르기` · `api` 를 옮겨 왔다). 화면 객체(pages) 메서드는 요소마다 하나씩 두는 것이 정상이라 안 본다.
+ * 겹친이름은 이름이 서로 품지 않으면 못 잡는다(2026-12-17 측정. MDA 도우미끼리 80% 이상 같은 11쌍 중 10쌍). 비교 방법은 그 측정과 같다. 기준 글을 못 읽으면 무엇이 생겼나 몰라 안 본다.
+ * 짝은 가장 같은 것 하나이고 비율이 같으면 이미 있던 함수다. 이번에 생긴 둘끼리는 뒤에 나온 함수에서 한 번만 짚는다
+ */
+export function 닮은도우미(바뀐: readonly 파일글[], 폴더글들: readonly 파일글[], 기준글들: ReadonlyMap<string, string> | null): string[] {
+  if (기준글들 === null) return [];
+  const 바뀐경로 = new Set(바뀐.map((f) => f.경로));
+  type 본문 = { 이름: string; 경로: string; 줄: number; 묶음: Set<string> };
+  const 있던: 본문[] = [];
+  const 생긴: 본문[] = [];
+  for (const f of 폴더글들.filter((x) => 도우미파일(x.경로))) {
+    const sf = 읽기(f);
+    const 기준 = 바뀐경로.has(f.경로) ? 기준글들.get(f.경로) : undefined;
+    const 기준이름 = new Set(기준 === undefined ? [] : 최상위함수들(읽기({ 경로: f.경로, 글: 기준 })).map((x) => x.이름));
+    for (const x of 최상위함수들(sf)) {
+      const 묶음 = 본문묶음(sf, x.함수);
+      if (묶음 === null) continue;
+      (!바뀐경로.has(f.경로) || 기준이름.has(x.이름) ? 있던 : 생긴).push({ 이름: x.이름, 경로: f.경로, 줄: 줄번호(x.자리), 묶음 });
     }
-    if (ts.isVariableStatement(s))
-      return s.declarationList.declarations.flatMap((d) => (ts.isIdentifier(d.name) && d.initializer !== undefined && (ts.isArrowFunction(d.initializer) || ts.isFunctionExpression(d.initializer)) ? [{ 이름: d.name.text, 줄: 줄번호(d) }] : []));
-    return [];
+  }
+  return 생긴.flatMap((n, i) => {
+    let 짝: { 본문: 본문; 비율: number } | undefined;
+    for (const e of [...있던, ...생긴.slice(0, i)]) {
+      const 비율 = 같은비율(n.묶음, e.묶음);
+      if (비율 >= 같은본문기준 && (짝 === undefined || 비율 > 짝.비율)) 짝 = { 본문: e, 비율 };
+    }
+    return 짝 === undefined ? [] : [`${n.경로}:${n.줄} 신규 도우미 ${n.이름} 의 본문이 ${짝.본문.이름}(${짝.본문.경로}:${짝.본문.줄})과 ${Math.floor(짝.비율 * 100)}% 같다. 같은 일이면 있는 것을 쓰고, 글자 · 숫자만 다르면 있는 것을 인자로 넓혀 쓴다`];
   });
 }
 

@@ -15,7 +15,7 @@ export const 작성말: Record<string, string> = {
   '자료 업로드 중': 'Uploading files',
   '대기 중': 'Queued',
   '작성 중': 'Writing',
-  // 서버가 주는 상태가 아니다. 신호가 오래 끊긴 것을 화면이 판정했다 — 까닭은 모르니 끊긴 사실만 말한다
+  // 서버가 주는 상태가 아니다. 신호가 오래 끊긴 것을 화면이 판정했다 — 이유는 모르니 끊긴 사실만 말한다
   '응답 없음': 'No response',
   종료: 'Ended',
   '기록 없음': 'No record',
@@ -29,7 +29,7 @@ export const 작성말: Record<string, string> = {
 
   // 새 요청 폼 — 파일과 피그마 주소를 한 세트로 (도메인/작성 §7 「자료」)
   '새 작성': 'New request',
-  // 새 작성 마법사 — 단계 · 머리 · 막는 까닭 (2026-11-11 사용자 시안 WizardB)
+  // 새 작성 마법사 — 단계 · 머리 · 막는 이유 (2026-11-11 사용자 시안 WizardB)
   가이드: 'Guide',
   '작성 방식': 'Method',
   확인: 'Review',
@@ -148,6 +148,7 @@ export const 작성말: Record<string, string> = {
   '자료 업로드가 완료되지 않았습니다': 'File upload did not finish',
   시간: 'Time',
   '{시간} 걸림 (시작 {시작})': 'took {시간} (started {시작})',
+  '작업 {시간} (실행 {수}번)': 'worked {시간} ({수} runs)',
   '{지난} 지남 / 한도 {한도}': '{지난} elapsed / limit {한도}',
   '{지난} 지남': '{지난} elapsed',
   '평소보다 {넘은} 더 걸리고 있습니다': 'Taking {넘은} longer than usual',
@@ -199,7 +200,7 @@ export const 작성말: Record<string, string> = {
   '검토용 PR 로 등록했습니다. 읽어 보고 이상하면 PR 에 댓글을 남기세요.':
     'It was opened as a draft PR. Read it and leave a comment on the PR if something looks wrong.',
   '만든 케이스 보기 (PR)': 'View the new cases (PR)',
-  '기획서와 다른 곳 {수}건 확인': 'Check {수} differences from the spec',
+  '기획서와 화면의 차이 {수}건 확인': 'Check {수} differences between the spec and the screen',
   '표시한 기획서 다운로드': 'Download the marked spec',
   '테스트 반영하기': 'Merge the tests',
   '검토가 완료되면 PR 을 반영해 케이스 목록에 등록합니다.': 'After review, apply the PR to add the cases to the list.',
@@ -487,9 +488,9 @@ export const 작성말: Record<string, string> = {
   '변경된 화면 케이스 수정': 'Fix cases for changed screens',
   '화면이 변경된 케이스를 수정합니다': 'Fixes the cases whose screens changed',
   '화면이 변경된 케이스를 수정하는 중입니다': 'Fixing the cases whose screens changed',
-  '기획서와 화면 차이 정리': 'Sort out spec and screen differences',
-  '기획서와 다른 화면을 정리합니다': 'Sorts out the screens that differ from the spec',
-  '기획서와 다른 화면을 정리하는 중입니다': 'Sorting out the screens that differ from the spec',
+  '기획서와 화면의 차이 정리': 'Sort out spec and screen differences',
+  '기획서와 화면의 차이를 정리합니다': 'Sorts out the differences between the spec and the screens',
+  '기획서와 화면의 차이를 정리하는 중입니다': 'Sorting out the differences between the spec and the screens',
   '비밀번호 노출 점검': 'Check for exposed passwords',
   '케이스와 기록에 비밀번호가 없는지 점검합니다': 'Checks that no password is in the cases or logs',
   '케이스와 기록에 비밀번호가 없는지 점검하는 중입니다': 'Checking that no password is in the cases or logs',

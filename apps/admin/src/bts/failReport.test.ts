@@ -139,7 +139,7 @@ describe.skipIf(연결 === undefined)('실패 → Issue Bunker 등록', () => {
     expect(줄!.payload).toMatchObject({
       projectKey: 'DM',
       summary: '[XBF 마켓] XBF-001 비밀번호 오류',
-      labels: ['QA Hub', '결함 가능성 높음'],
+      labels: ['QA Hub', '테스트 문제 같음'],
       attachments: [expect.stringMatching(new RegExp(`^runs/${String(runId)}/\\d+/2\\.png$`))],
     });
     expect(줄!.payload).not.toMatchObject({ attachments: [expect.stringContaining('artifacts/')] });
@@ -258,8 +258,8 @@ describe.skipIf(연결 === undefined)('실패 → Issue Bunker 등록', () => {
     expect((await 실패카드(부모, 1)).items.map((c) => [c.tcId, c.bts?.state])).toEqual([['XBF-005', 'SENDING']]);
   });
 
-  it('화면이 맞음으로 닫힌 테스트도 고친 작성이 병합될 때까지 올리지 않는다 — 환경 문제 · 테스트 문제(고침을 세우지 않는다)는 다시 올린다', async () => {
-    for (const [tcId, 사유, 넣음] of [['XBF-007', 'TEST_PROBLEM', 1], ['XBF-008', 'SCREEN_RIGHT', 0], ['XBF-010', 'ENV', 1]] as const) {
+  it('화면이 맞음으로 닫힌 테스트도 수정한 작성이 반영될 때까지 등록하지 않는다 · 테스트 문제(수정 작성을 세우지 않는다)는 다시 등록한다', async () => {
+    for (const [tcId, 사유, 넣음] of [['XBF-007', 'TEST_PROBLEM', 1], ['XBF-008', 'SCREEN_RIGHT', 0]] as const) {
       await pool.query(
         `INSERT INTO bts_issue_case (project_id, issue_key, service_id, tc_id, env, closed_at, resolution) VALUES ($1, $2, $3, $4, 'qa', now(), $5)`,
         [프로젝트, `DM-${tcId}`, 서비스, tcId, 사유],

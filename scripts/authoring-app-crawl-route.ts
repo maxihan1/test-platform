@@ -10,7 +10,7 @@ import { 거절말고 } from './authoring-prd-io.js';
 import { 계정섞였나 } from './authoring-reverse.js';
 import { 새로쓰기, 안전히읽기, 저장본올리기, 크롤목록, 폴더인가 } from './authoring-screens-keep-io.js';
 
-/** PUT app-route 본문의 한 줄 — 서버 꼴은 §7 「앱 조작 맵 통로」 */
+/** PUT app-route 본문의 한 줄 — 서버 형태는 §7 「앱 조작 맵 통로」 */
 export interface 올릴줄 {
   kind: 'MOVE' | 'API';
   fromKey: string;
@@ -32,7 +32,7 @@ const 목록 = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v 
 
 /**
  * crawl 결과(`index.json` — 판마다 그대로 남은 `links` · `screens[].apis`) → 맵 줄. 이동은 「출발 화면 → 「버튼」 누르기 → 도착 화면」, API 는 「그 API 를 들은 화면 → 방법 주소 틀」이다.
- * `links.json` · `apis.json` 은 안 읽는다 — 로그인 판에도 있는 키의 로그아웃 화면 몫을 로그인 화면에 합쳐 어느 판에서 본 길인지 잃는다.
+ * `links.json` · `apis.json` 은 안 읽는다 — 로그인 판에도 있는 키의 로그아웃 화면 부분을 로그인 화면에 합쳐 어느 판에서 본 길인지 잃는다.
  * API 는 버튼과 짝짓지 않는다 — crawl 은 뒤로 가기 · 앱 다시 켜기로 그 화면에 올 때 부른 API 도 같은 화면에 붙인다(2026-11-20 APP-F4-05 시작 질문).
  * 같은 줄(종류 · 출발 · 동작)이 두 판에 다 있으면 로그인 판 것 하나다. 칸에 판을 늘 적는다 — 앞 작성이 「로그아웃」으로 올린 줄을 이번 로그인 판이 덮게(서버는 안 실은 칸을 지킨다)
  */
@@ -47,7 +47,7 @@ export function 크롤맵줄(색인: unknown, 빌드?: string): { 줄들: 올릴
     줄들.set(키, { ...줄, status: 'OK', ...(빌드 === undefined ? {} : { buildNo: 빌드 }), fields: { 상태 } });
   };
   for (const l of 목록(r.links)) {
-    // crawl 은 버튼을 눌러 간 길만 연결로 남긴다(`버튼 「글자」`) — 다른 꼴이 오면 옮길 동작이 없어 센다
+    // crawl 은 버튼을 눌러 간 길만 연결로 남긴다(`버튼 「글자」`) — 다른 형태가 오면 옮길 동작이 없어 센다
     const 버튼 = typeof l.via === 'string' ? /^버튼 「(.*)」$/su.exec(l.via)?.[1] : undefined;
     const [from, action, to] = [칸(l.from), 버튼 === undefined ? null : 칸(`「${버튼}」 누르기`), 칸(l.to)];
     if (from === null || action === null || to === null) 뺀수 += 1;
@@ -153,8 +153,8 @@ const 결과지문 = (크롤: string): string => String(lstatSync(join(크롤, '
 
 /**
  * Android 앱 작성이 끝날 때 — crawl 결과를 앱 조작 맵에 올리고, 대조 요청이 아니면 화면 기록으로도 올린다(대조 요청은 올리기 단계가 이미 올린다).
- * 화면 기록은 두 번째 작성이 저장본과 견주는 재료다 — 결정 목록 「PRD 에 없는 화면」 · 「미검증 화면」 셈에도 앱 화면이 든다(2026-11-20 APP-F4-05 시작 질문).
- * 대조 요청과 달리 비밀번호가 섞였어도 작성을 거절하지 않고 화면 기록만 안 올린다 — 이 요청의 몫은 케이스다.
+ * 화면 기록은 두 번째 작성이 저장본과 비교하는 재료다 — 결정 목록 「PRD 에 없는 화면」 · 「미검증 화면」 셈에도 앱 화면이 든다(2026-11-20 APP-F4-05 시작 질문).
+ * 대조 요청과 달리 비밀번호가 섞였어도 작성을 거절하지 않고 화면 기록만 안 올린다 — 이 요청의 할 일은 케이스다.
  * 앞 실행이 이미 올린 crawl 결과(이어하기)는 다시 안 올린다. 빌드는 에이전트가 링크를 갈며 받아 둔 빌드 이름이다(authoring-app-screen.ts 받은빌드이름). PR 머리 줄을 돌려준다
  */
 export async function 앱크롤올리기(통로: { 주소기지: string; 토큰: string; 번호: number }, 자료: string, 비밀: readonly string[], 빌드: string | undefined, 대조: boolean): Promise<string[]> {

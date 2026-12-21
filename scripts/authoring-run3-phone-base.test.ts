@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { 돌리기 } from './authoring-run3-phone-base.js';
+import { 데이터남기나, 돌리기 } from './authoring-run3-phone-base.js';
 
 const 폴더들: string[] = [];
 afterEach(() => {
@@ -53,5 +53,22 @@ writeFileSync(process.env.AUTHORING_APP_FILE, 'https://qa.test/apk?exp=2&sig=new
     expect(await 돌리기(트리, 트리, 'gate3-app-1', ['m/a.spec.ts'], {}, 60_000, env)).toBe(0);
 
     expect(readFileSync(join(트리, 'gate3-app-1.json'), 'utf8')).toBe('/apk/g.apk');
+  });
+});
+
+describe('데이터남기나 — 앱 데이터를 남기는 케이스끼리 붙여 실행하려고 선언을 읽는다', () => {
+  it('본문 앞 선언의 keepAppData: true 만 남기기로 본다. 한 줄 선언도 읽고, 없는 파일 · false · 본문 속 글자는 아니다', () => {
+    const 트리 = mkdtempSync(join(tmpdir(), 'keep-'));
+    폴더들.push(트리);
+    mkdirSync(join(트리, 'tests', 'm'), { recursive: true });
+    writeFileSync(join(트리, 'tests', 'm', 'K.spec.ts'), "export const spec = defineCase({\n  tcId: 'M-1',\n  platforms: ['android'],\n  keepAppData: true,\n});\n");
+    writeFileSync(join(트리, 'tests', 'm', 'F.spec.ts'), 'export const spec = defineCase({\n  keepAppData: false,\n});\n');
+    writeFileSync(join(트리, 'tests', 'm', 'S.spec.ts'), "export const spec = defineCase({ name: 'x' });\n\ntest(spec, async ({ driver }) => {\n  const 글 = 'keepAppData: true 라는 글자';\n});\n");
+    writeFileSync(join(트리, 'tests', 'm', 'O.spec.ts'), "export const spec = defineCase({ tcId: 'M-2', platforms: ['android'], keepAppData: true });\n\ntest(spec, async () => {});\n");
+    expect(데이터남기나(트리, 'm/O.spec.ts')).toBe(true);
+    expect(데이터남기나(트리, 'm/K.spec.ts')).toBe(true);
+    expect(데이터남기나(트리, 'm/F.spec.ts')).toBe(false);
+    expect(데이터남기나(트리, 'm/S.spec.ts')).toBe(false);
+    expect(데이터남기나(트리, 'm/없음.spec.ts')).toBe(false);
   });
 });

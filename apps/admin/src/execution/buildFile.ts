@@ -91,7 +91,7 @@ const 서명 = (열쇠: Buffer, buildId: number, exp: number): string =>
 /**
  * 디바이스 팜이 APK 를 받는 기한 있는 주소. 폰을 잡고 깔기 직전에 만들고 저장하지 않는다. PC 게임 작성 에이전트도 이 주소로 zip 을 받는다(app-link).
  * 기한은 다음 정시 뒤 한 시간이라 남은 시간이 1~2시간이다 — 같은 시간대의 게임 항목이 같은 주소를 받아 Appium 이 받아 둔 APK 를 다시 쓴다.
- * 바깥 주소나 열쇠가 없으면 null 이다(부르는 쪽이 까닭을 붙여 해당 없음으로 닫는다)
+ * 바깥 주소나 열쇠가 없으면 null 이다(부르는 쪽이 이유를 붙여 해당 없음으로 닫는다)
  */
 export function 서명주소(buildId: number, 지금 = Date.now()): string | null {
   const 바탕 = (process.env.PLATFORM_PUBLIC_URL ?? '').replace(/\/+$/, '');
@@ -157,7 +157,7 @@ export async function 앞빌드(client: Pick<Pool, 'query'>, serviceId: number, 
 
 /**
  * android 항목이 깔 앱 — 올린 APK 는 번호만 싣고 서명 주소는 폰을 잡은 뒤 만든다(runner.ts). 빌드가 없으면 그 줄의 app_path.
- * 앞 빌드도 같은 꼴로 싣는다 — 실행 앱이 빌드일 때만이다(app_path 로 도는 줄에는 이전 버전이 없다)
+ * 앞 빌드도 같은 형태로 싣는다 — 실행 앱이 빌드일 때만이다(app_path 로 도는 줄에는 이전 버전이 없다)
  */
 export function 앱칸(
   빌드: 빌드행 | null,

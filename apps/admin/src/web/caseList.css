@@ -129,7 +129,7 @@ button.smoke-chip:focus-visible {
   outline-offset: 1px;
 }
 
-/* 켜진 칩은 잉크로 진하게만 한다 — 대표색 자리 목록(화면공통 §8 「대표색」)에 없고, 링크 색은 본문 링크 몫이다(DESIGN.md §1) */
+/* 켜진 칩은 잉크로 진하게만 한다 — 대표색 자리 목록(화면공통 §8 「대표색」)에 없고, 링크 색은 본문 링크가 맡는다(DESIGN.md §1) */
 .smoke-on {
   border-color: var(--ink-faint);
   color: var(--ink);
@@ -200,7 +200,7 @@ button.smoke-chip:focus-visible {
   }
 }
 
-/* 결과 탭 — 거르는 단추지만 탭 꼴이다. 고른 탭은 대표색 밑줄(움직임은 motion.ts 가 옮긴다) */
+/* 결과 탭 — 거르는 단추지만 탭 형태다. 고른 탭은 대표색 밑줄(움직임은 motion.ts 가 옮긴다) */
 .result-tabs {
   display: inline-flex;
   flex-wrap: wrap;
@@ -244,7 +244,7 @@ button.smoke-chip:focus-visible {
   color: var(--fail-text);
 }
 
-/* 자동 수정은 파랑 한 가지다 — 통과(초록) · 실패(빨강) · 주 행동(주황)과 겹치지 않게 (도메인/BTS §8.15 「자동 수정 표시」) */
+/* 자동 수정은 파랑 한 가지다 — 통과(초록) · 실패(빨강)와 겹치지 않게 (도메인/BTS §8.15 「자동 수정 표시」). 2026-12-18 색 개편으로 주 행동의 대표색도 파랑이 돼 주 행동과는 꼬리표 모양으로 구분한다 */
 .result-tab.tab-fix .chip-n,
 .fix-tag {
   color: var(--blue-1);

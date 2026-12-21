@@ -13,7 +13,7 @@ export interface 주인규칙 {
   주인: string[];
 }
 
-/** CODEOWNERS 한 줄의 패턴(gitignore 꼴)을 정규식으로 — `*` · `**` · 앞 `/` · 끝 `/` 만 푼다 */
+/** CODEOWNERS 한 줄의 패턴(gitignore 형태)을 정규식으로 — `*` · `**` · 앞 `/` · 끝 `/` 만 푼다 */
 function 패턴정규식(패턴: string): RegExp {
   const 폴더만 = 패턴.endsWith('/');
   // 앞 `**/` 는 뿌리를 포함한 어느 깊이든이라 떼고 「어느 깊이」로 센다
@@ -55,7 +55,7 @@ export function 코드주인풀기(글: string): 주인규칙[] {
 
 const 이메일꼴 = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-/** 파일 하나의 주인 중 이메일 꼴만. 마지막에 맞는 규칙이 이긴다(GitHub 규칙) — `@아이디` · 팀은 BTS 와 못 이어 건너뛴다 */
+/** 파일 하나의 주인 중 이메일 형태만. 마지막에 맞는 규칙이 이긴다(GitHub 규칙) — `@아이디` · 팀은 BTS 와 못 이어 건너뛴다 */
 export function 파일주인(규칙: readonly 주인규칙[], 경로: string): 사람[] {
   const 맞은 = [...규칙].reverse().find((r) => r.패턴.test(경로));
   return (맞은?.주인 ?? []).filter((p) => 이메일꼴.test(p)).map((email) => ({ email, name: email.split('@')[0]! }));

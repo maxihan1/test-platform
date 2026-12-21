@@ -35,7 +35,7 @@ export const 시나리오project = (req: Pick<ScenarioExecuteRequest, 'platform'
 let 폰시나리오 = 0;
 export const 폰시나리오가도는가 = (): boolean => 폰시나리오 > 0;
 
-// 폰 연결 값 — 단독 앱 항목과 같은 이름이고 요청 값이 러너를 켤 때 준 값보다 앞선다. 앱 단계가 없으면 팜 토큰을 빼고 넘긴다(execute.ts 와 같은 까닭)
+// 폰 연결 값 — 단독 앱 항목과 같은 이름이고 요청 값이 러너를 켤 때 준 값보다 앞선다. 앱 단계가 없으면 팜 토큰을 빼고 넘긴다(execute.ts 와 같은 이유)
 export function 폰환경(req: ScenarioExecuteRequest): Record<string, string | undefined> {
   // 열 다 늘 적는다 — 러너를 켠 셸의 값을 자식이 물려받지 않게. AI 점검(PLATFORM_UI_CHECK)은 호환성 단독 항목만 켠다 (도메인/호환성 §7 「러너 · kit」).
   // 앞 빌드(PLATFORM_APP_PREVIOUS)는 시나리오 요청에 칸이 없다 — 늘 비워 옛판에서올리기 가 「앞 빌드가 없다」로 던지게 (도메인/러너 §5.2 「앞 빌드」)
@@ -103,7 +103,7 @@ export async function trace를옮긴다(출력: string, req: ScenarioExecuteRequ
 /**
  * 부품 판 원문을 빼고 부품 줄에는 경로(apiDocFile)만 싣는다 — 시나리오는 한 프로세스라 환경값 한 칸으로 못 나누고
  * 판 원문은 그 칸에 안 든다 (SPEC 도메인/러너 §5.2 「API 케이스 실행」). 자리는 trace 옆이다.
- * 라우트가 이 꼴로 크기를 잰다 — 원문째 재면 큰 API 문서 하나로 400 이 난다 (2026-10-24 FIX-F2-05 · 리뷰 M15)
+ * 라우트가 이 형태로 크기를 잰다 — 원문째 재면 큰 API 문서 하나로 400 이 난다 (2026-10-24 FIX-F2-05 · 리뷰 M15)
  */
 export function 판뺀부품들(req: ScenarioExecuteRequest): { parts: unknown[]; 판들: { 경로: string; doc: unknown }[] } {
   const 폴더 = dirname(scenarioTraceDest(req));

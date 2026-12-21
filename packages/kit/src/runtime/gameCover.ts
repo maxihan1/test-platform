@@ -35,7 +35,7 @@ export async function 가림이걷힐때까지(
       }
     }
     if (막는 === undefined) return;
-    // 문구는 waitFor 의 「사라지지 않았습니다」와 같은 꼴이라야 실패 유형이 「시간 초과」로 가른다 (reporting/failureType.ts)
+    // 문구는 waitFor 의 「사라지지 않았습니다」와 같은 형태라야 실패 유형이 「시간 초과」로 가른다 (reporting/failureType.ts)
     if (Date.now() >= 끝) throw new Error(`${막는} 이 ${한도 / 1000}초 안에 사라지지 않았습니다 (로딩 화면 · 떠 있는 창이 입력을 막는다)`);
     await 쉬기(200);
   }

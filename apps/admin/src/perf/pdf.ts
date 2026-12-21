@@ -1,9 +1,6 @@
 // 성능 실행 결과 PDF — 결과 화면 차례(AI 분석 → 성능 목표 달성 여부 → 시간대별 추이 → 트랜잭션별) 그대로 (도메인/성능 §3.9 「PDF」)
 // 케이스 증적과 다른 문서지만 문서판 · 글꼴 · 브라우저 대기줄은 같다 (도메인/리포팅 §8.4)
 
-import { chromium } from '@playwright/test';
-
-import { enqueue } from '../execution/dispatcher.js';
 import { 한국시각 } from '../kst.js';
 import { 문서판 } from '../reporting/html.js';
 import { 안전 } from '../reporting/htmlItem.js';
@@ -55,18 +52,4 @@ export function 결과HTML(d: 결과문서): string {
     `<h2>트랜잭션별 결과</h2>`,
     트랜잭션별(d.txs),
   ]);
-}
-
-export function PDF찍기(html: string): Promise<Buffer> {
-  return enqueue(async () => {
-    const browser = await chromium.launch();
-    try {
-      const page = await browser.newPage();
-      await page.setContent(html, { waitUntil: 'load' });
-      await page.evaluate(() => document.fonts.ready);
-      return await page.pdf({ format: 'A4', printBackground: true });
-    } finally {
-      await browser.close();
-    }
-  });
 }

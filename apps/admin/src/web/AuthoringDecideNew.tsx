@@ -105,7 +105,7 @@ export function 새로만들기({
           {(고른.env ?? '') === '' ? <small className="hint">{t('대상 서버를 선택하면 진행에 들어갑니다')}</small> : null}
         </label>
       )}
-      {/* 미검증 API 는 고르개가 없어 서버가 까닭을 안 단다 — 열린 작성 때문에 못 센 것은 같은 줄로 알린다 */}
+      {/* 미검증 API 는 고르개가 없어 서버가 이유를 안 단다 — 열린 작성 때문에 못 센 것은 같은 줄로 알린다 */}
       <막힘줄 까닭={x.kind === 'APIS' && x.apis === null ? 'AUTHORING_OPEN' : x.blockedBy} open={open} />
     </div>
   );

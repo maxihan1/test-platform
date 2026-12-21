@@ -1,4 +1,4 @@
-// 결정 진행 본문 읽기 — 고른 것 목록의 모양만 본다. 값이 맞는지는 decisionRun.ts 가 항목과 견준다 (도메인/작성 §7 「결정 목록 통로」 POST)
+// 결정 진행 본문 읽기 — 고른 것 목록의 모양만 본다. 값이 맞는지는 decisionRun.ts 가 항목과 비교한다 (도메인/작성 §7 「결정 목록 통로」 POST)
 
 export interface 받은것 {
   key: string;

@@ -47,7 +47,7 @@ function 풀기(칸: string): string {
     return 칸;
   }
 }
-/** 서버 칸글과 같다 — 이번 작성이 적은 행도 맵 글과 같은 꼴로 찍는다 */
+/** 서버 칸글과 같다 — 이번 작성이 적은 행도 맵 글과 같은 형태로 찍는다 */
 const 칸글 = (v: string): string => (/ · | → |"|^[·→]|[·→]$/.test(v) ? JSON.stringify(v) : v);
 const 계정칸 = (칸: unknown): string | null => {
   const v = typeof 칸 === 'object' && 칸 !== null ? (칸 as Record<string, unknown>).계정 : null;
@@ -55,8 +55,8 @@ const 계정칸 = (칸: unknown): string | null => {
 };
 
 /**
- * 맵 글을 행으로 — 서버 맵글짓기(apps/admin/src/prd/gameRoute.ts)의 꼴을 거꾸로 읽는다.
- * 칸은 따옴표 밖의 「 · 」 「 → 」로 자른다. 꼴이 틀린 줄은 뺀다
+ * 맵 글을 행으로 — 서버 맵글짓기(apps/admin/src/prd/gameRoute.ts)의 형태를 거꾸로 읽는다.
+ * 칸은 따옴표 밖의 「 · 」 「 → 」로 자른다. 형태가 틀린 줄은 뺀다
  */
 export function 맵읽기(글: string): 맵행[] {
   const 행들: 맵행[] = [];
@@ -92,7 +92,7 @@ export function 맵읽기(글: string): 맵행[] {
 const 상태글 = { OK: '확인', RECHECK: '재확인 필요', BLOCKED: '진행 불가' } as const;
 const 글칸 = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
 
-/** 이번 작성이 적은 행 한 줄 — 서버 맵 글(apps/admin/src/prd/gameRoute.ts 행줄)과 같은 꼴로 찍는다 */
+/** 이번 작성이 적은 행 한 줄 — 서버 맵 글(apps/admin/src/prd/gameRoute.ts 행줄)과 같은 형태로 찍는다 */
 function 새행줄(x: Record<string, unknown>, status: 맵행['status']): string {
   const 칸 = typeof x.fields === 'object' && x.fields !== null && !Array.isArray(x.fields) ? (x.fields as Record<string, unknown>) : {};
   const { fn, ...나머지 } = 칸;
@@ -113,7 +113,7 @@ function 새행줄(x: Record<string, unknown>, status: 맵행['status']): string
 /**
  * 맵 글의 행에 이번 작성이 적은 행(PUT game-route 본문 `{ rows, remove? }`)을 얹는다 — 같은 행(종류 · 출발 · 동작)은 새 행이 이기고 remove 는 뺀다.
  * 서버 올리기(apps/admin/src/prd/gameRoute.ts 조작행넣기)와 같이 빌드를 안 실은 확인 행은 「재확인 필요」 행을 풀지 않는다 — 다시 해 본 것이 아니다.
- * 꼴이 틀린 행은 건너뛴다(서버가 올릴 때 틀린 자리를 짚는다)
+ * 형태가 틀린 행은 건너뛴다(서버가 올릴 때 틀린 자리를 짚는다)
  */
 export function 새행더하기(행들: 맵행[], 몸: unknown): 맵행[] {
   const b = typeof 몸 === 'object' && 몸 !== null ? (몸 as { rows?: unknown; remove?: unknown }) : {};
@@ -139,7 +139,7 @@ const 맵상한 = 4_000_000;
 
 /**
  * 자료 폴더의 맵 — 받은 맵 글(game-route.txt)에 이번 작성이 적은 행(game-route.json)을 얹는다. 둘 다 없으면 null.
- * 새 행 파일을 JSON 으로 못 읽으면 `틀림` 에 까닭을 싣고 받은 맵 글만 쓴다
+ * 새 행 파일을 JSON 으로 못 읽으면 `틀림` 에 이유를 싣고 받은 맵 글만 쓴다
  */
 export function 맵행읽기(폴더: string): { 행들: 맵행[]; 틀림: string | null } | null {
   const 글 = 안전히읽기(폴더, 게임자리.맵, 맵상한);

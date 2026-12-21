@@ -139,7 +139,7 @@ export function registerRoutes(app: FastifyInstance): void {
               ...progress.step,
               historyId,
               elapsedMs: Date.now() - progress.시작한때,
-              // tcId 가 있는 항목(프로시저)에만 — 지금 케이스가 시작한 뒤 흐른 시간이다. 옛 꼴 케이스는 싣지 않는다
+              // tcId 가 있는 항목(프로시저)에만 — 지금 케이스가 시작한 뒤 흐른 시간이다. 옛 형태 케이스는 싣지 않는다
               ...(progress.step.tcId !== undefined && 케이스시작 !== undefined && { caseElapsedMs: Date.now() - 케이스시작.시작한때 }),
               // 프로시저에서 판정 줄이 이미 온 케이스 — 판정은 프로시저가 끝나야 /execute 답으로 간다
               ...(끝난케이스 !== undefined && { doneCases: [...끝난케이스.values()] }),

@@ -43,7 +43,7 @@ const 시간초과 = /^TIMEOUT\b|단계 제한 시간 \d+ms 를 넘었다|Timeou
 // 「게임이 120초 안에 답하지 않았습니다 — 게임 포트 13100 에 붙지 못했습니다」(켜지기 기다림 실패)는 시간 초과가 아니라 환경이다
 const 게임연결끊김 = /게임 포트 \d+ 에 붙지 못했습니다|게임이 답 없이 연결을 닫았습니다|(디바이스 팜이|Device VISION 이) 게임 명령을 HTTP \d+ 로 거절했습니다/;
 // kit 이 API 인증 토큰을 못 받았거나 대상 서버에 그 인증 이름이 없을 때 던지는 글(packages/kit/src/runtime/apiAuth.ts · 러너 apiPart.ts).
-// 케이스가 요청을 보내기도 전이라 까닭(503 · 연결 실패 · 제한 시간 · access_token 없음)과 상관없이 토큰 서버나 인증 설정 탓이다 — 2026-11-08 재시험에서 「그 밖」으로 갈렸다
+// 케이스가 요청을 보내기도 전이라 이유(503 · 연결 실패 · 제한 시간 · access_token 없음)와 상관없이 토큰 서버나 인증 설정 탓이다 — 2026-11-08 재시험에서 「그 밖」으로 갈렸다
 const 인증못함 = /API 인증 '.*' (토큰을 받지 못했습니다|가 없습니다)/;
 const 게임요소없음 = /켜진 오브젝트 중에 .+ 이 없습니다/;
 // 미션 멈춤(kit repeatUntil)도 타임아웃이다 — 게임 시나리오에는 전체 한도가 없다 (도메인/게임 §3.10 결정 21)
@@ -62,7 +62,7 @@ export function 원인을가른다(재료: 원인재료): 원인 {
   // 어느 줄이 Blocked 인지는 실행의 한 곳이 정한다 (도메인/실행 §3.2 「판정이 아닌 결과」)
   if (판정아닌까닭을가른다(재료.status, 항목) === 'BLOCKED') return 'blocked';
   if (판정아닌까닭을가른다(재료.status, 항목) === 'UNREAD') return 'unread';
-  // STOPPED 는 사람이 멈춘 E2E 부품이다 — ABORTED 와 같은 갈래로 센다 (도메인/시나리오 §8.11). 준비 실패로 안 돈 항목도 결함이 아니라 같은 갈래다 (도메인/실행 §3.2 「실행 전 준비」)
+  // STOPPED 는 사람이 멈춘 E2E 부품이다 — ABORTED 와 같은 종류로 센다 (도메인/시나리오 §8.11). 준비 실패로 안 돈 항목도 결함이 아니라 같은 종류다 (도메인/실행 §3.2 「실행 전 준비」)
   if (재료.status === 'NA' && /^(ABORTED|STOPPED|PREP_FAILED)\b/.test(항목)) return 'stopped';
   if (재료.assertFailed) return 'mismatch';
   if (연결끊김.test(글) || 게임연결끊김.test(글) || 인증못함.test(글) || (재료.status === 'NA' && 러너사유.test(항목))) return 'environment';

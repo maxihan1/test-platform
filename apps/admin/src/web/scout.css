@@ -32,8 +32,8 @@
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  background: var(--on-accent);
-  color: var(--accent);
+  background: var(--navy);
+  color: var(--on-navy);
 }
 
 .scout-mark svg {

@@ -7,15 +7,17 @@ import ExcelJS from 'exceljs';
 import type { CaseSpec, ItemStatus, Platform } from '@platform/kit';
 
 import type { 보류, 입력한것, 칸 } from '../authoring/held.js';
+import { 묶음이름, 보류묶음 } from './heldGroup.js';
 import { 가려야하나 } from '../web/mask.js';
 import { PC디바이스글 } from '../execution/pcPlatform.js';
+import { 바탕칠하기, 양식시트, 판정바탕 } from '../reporting/xlsxForm.js';
 
 export interface ExportCase
   extends Pick<CaseSpec, 'tcId' | 'name' | 'platforms' | 'precondition' | 'paramSchema' | 'expectedSchema' | 'techniques'> {
   /** 케이스 코드의 확인 문장 — 기대 결과 칸 맨 위에 줄로 적는다 */
   verifyStatements?: string[] | null;
   unconfirmed?: string | null;
-  /** at 은 표에 그대로 적는 글자다 — 시간대 변환은 부르는 쪽 몫 */
+  /** at 은 표에 그대로 적는 글자다 — 시간대 변환은 부르는 쪽이 할 일 */
   lastResult?: { status: ItemStatus; at: string } | null;
   /** 반영된 보류 입력이 있으면 그 작성 요청의 뿌리와 넣은 사람 */
   filledBy?: { rootId: number; by: string } | null;
@@ -45,11 +47,10 @@ export interface ExportInput {
   kind?: 'UI' | 'FN';
 }
 
-// reporting/xlsx.ts 와 같은 낱말이다. 한 납품물의 두 엑셀이 다른 말을 하면 안 된다
+// reporting/xlsx.ts 와 같은 단어다. 한 납품물의 두 엑셀이 다른 말을 하면 안 된다
 const 디바이스: Record<Platform, string> = { desktop: 'PC', mobile: '모바일', android: 'Android 앱', ...PC디바이스글 };
 // 마지막 결과는 케이스 하나의 판정(prd/trace.ts 케이스판정)이라 NA 는 「기기가 다 통과하지도 하나라도 깨지지도 않았다」 — 목록 · 추적표처럼 미실행이다
 const 판정글자: Record<ItemStatus, string> = { PASS: 'Pass', FAIL: 'Fail', NA: 'Not tested' };
-const 구분글자: Record<보류['kind'], string> = { UNDECIDABLE: '기대 결과 없음', ON_HOLD: '테스트 데이터 없음' };
 const 없음 = '—';
 const 모킹표시 = '가짜 응답(모킹)';
 
@@ -119,7 +120,8 @@ function 보류행(h: ExportHeld): string[] {
   return [
     `#${h.rootId}`,
     h.held.tcId,
-    구분글자[h.held.kind],
+    // 작성 상세 표와 같은 묶음 이름이다. kind 로만 가르면 사실과 다른 것이 많았다 (도메인/작성-케이스.md "화면은 할 일에 따라 묶는다")
+    묶음이름[보류묶음(h.held.reason)],
     h.held.reason,
     처리,
     넣은값(h),
@@ -129,14 +131,6 @@ function 보류행(h: ExportHeld): string[] {
   ];
 }
 
-function 시트(wb: ExcelJS.Workbook, 이름: string, 머리: string[], 너비: number[], 행들: (string | null)[][]): void {
-  const sheet = wb.addWorksheet(이름);
-  sheet.views = [{ state: 'frozen', ySplit: 1 }];
-  sheet.columns = 너비.map((width) => ({ width, style: { alignment: { wrapText: true, vertical: 'top' } } }));
-  sheet.addRow(머리);
-  sheet.addRows(행들);
-}
-
 export async function renderCatalogXlsx(input: ExportInput): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   wb.created = new Date(input.generatedAt);
@@ -144,7 +138,7 @@ export async function renderCatalogXlsx(input: ExportInput): Promise<Buffer> {
 
   // UI 테스트에는 기법이 없다. 열을 번호로 읽는 검사 · 사람이 있어 새 열은 맨 끝에 붙인다 (카탈로그 §7)
   const 기법열 = input.kind !== 'UI';
-  시트(
+  const 케이스시트 = 양식시트(
     wb,
     '테스트 케이스',
     [...케이스머리, ...(기법열 ? ['설계 기법'] : []), '기능 묶음', '요구사항 번호'],
@@ -156,8 +150,15 @@ export async function renderCatalogXlsx(input: ExportInput): Promise<Buffer> {
       c.reqIds?.join('\n') || null,
     ]),
   );
+  // 판정은 셀 글자를 다시 읽지 않고 status 로 정한다. 결과 없음(—)과 권한 없음(null)은 칠하지 않는다
+  const 결과열 = 케이스머리.indexOf('마지막 결과');
+  if (input.canSeeRuns) {
+    input.cases.forEach((c, i) => {
+      if (c.lastResult) 바탕칠하기(케이스시트, i, 결과열, 판정바탕[c.lastResult.status]);
+    });
+  }
   if (input.held !== null) {
-    시트(wb, '보류 처리 기록', 보류머리, [10, 12, 10, 40, 10, 36, 12, 18, 10], input.held.map(보류행));
+    양식시트(wb, '보류 처리 기록', 보류머리, [10, 12, 10, 40, 10, 36, 12, 18, 10], input.held.map(보류행));
   }
 
   return Buffer.from(await wb.xlsx.writeBuffer());

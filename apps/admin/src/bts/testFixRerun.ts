@@ -50,7 +50,7 @@ export async function 줄읽기(id: number | string): Promise<줄 | undefined> {
 
 /** 끝을 적고 「QA 검토」로 되돌린다. 같은 이슈의 다른 도는 줄도 놓는다 — 되돌린 이슈를 그 줄이 뒤늦게 닫지 않게 */
 export async function 되돌리기(줄: 줄, 까닭: string): Promise<void> {
-  // 게임 줄은 되돌릴 이슈가 없다 — 줄에 끝과 까닭만 적는다
+  // 게임 줄은 되돌릴 이슈가 없다 — 줄에 끝과 이유만 적는다
   const 이슈 = 줄.issue_key;
   if (이슈 === null) return 게임줄끝내기([줄.id], 'FAILED', 까닭);
   // 닫기 사유 줄은 이슈가 이미 닫혀 상태를 변경하지 않고 댓글만 단다 — 다음 실패가 신규 이슈로 등록된다 ("테스트 수정 묶음" 8)
@@ -116,8 +116,13 @@ export async function 다시실행걸기(id: number | string, 부르기: 부르�
   if (줄 !== undefined) await 걸기(줄, 부르기);
 }
 
+/** 반영 뒤 케이스 목록을 갱신하는 중인 수 — 0 이 아니면 60초 점검도 다시 실행을 시작하지 않는다 */
+// ponytail: 애플리케이션을 가리지 않는다. 다른 애플리케이션의 갱신도 기다리지만 다음 점검(60초)이 이어 간다
+let 목록갱신중 = 0;
+
 export async function 걸기(줄: 줄, 부르기: 부르기함수): Promise<void> {
-  if (줄.state !== 'WAIT_MERGE' || 줄.request_id === null || !(await 반영끝났나(줄.request_id))) return;
+  if (목록갱신중 > 0) return;
+  if (줄.state !== 'WAIT_MERGE' || 줄.request_id === null || !(await 반영끝났나(줄.request_id)) || 목록갱신중 > 0) return;
   const 이슈 = 줄.issue_key;
   // 게임 줄은 그 요청의 병합 기다림 줄 전부를 실행 하나로 건다
   if (이슈 === null) return 게임다시걸기(줄.request_id);
@@ -125,25 +130,51 @@ export async function 걸기(줄: 줄, 부르기: 부르기함수): Promise<void
   await 제외복원(줄.request_id, 부르기);
   if ((await 줄읽기(줄.id))?.state !== 'WAIT_MERGE') return;
   if (!(await 이어가나(줄, 부르기))) return;
+  // 위에서 기다리는 사이 반영이 끝나 갱신이 시작됐을 수 있다 — 차지하기 직전에 다시 본다
+  if (목록갱신중 > 0) return;
   const pool = await db();
-  const 차지 = await pool.query(`UPDATE bts_test_fix SET state = 'RERUNNING', updated_at = now() WHERE id = $1 AND state = 'WAIT_MERGE'`, [줄.id]);
-  if (차지.rowCount !== 1) return;
-  const 재료 = await 실행재료(줄);
-  if (재료 === null) return 되돌리기(줄, '처음 실패한 실행이 삭제돼 다시 실행하지 못했어요');
+  // 같은 작성 · 처음 실패한 실행 · 대상 서버에서 같은 프로시저 케이스의 병합 기다림 줄을 함께 차지해 실행 하나로 건다. 함께 차지한 줄의 이슈는 끝 판정 전에 읽는다 (도메인/BTS "테스트 수정 바퀴" 4 · 결정 31)
+  // id 순서로 잠가서 반영 끝과 60초 점검이 같은 무리를 동시에 차지하려 해도 서로 기다리다 막히지 않는다. 이 줄을 차지하지 못하면 아무것도 차지하지 않는다
+  const 차지 = await pool.query<{ id: string }>(
+    `WITH 무리 AS (
+       SELECT f.id FROM bts_test_fix f
+        WHERE f.state = 'WAIT_MERGE' AND (f.id = $1 OR (f.issue_key IS NOT NULL AND f.request_id = $2 AND f.env = $3 AND f.failed_run = $4 AND f.tc_id IN (
+          SELECT c.tc_id FROM test_case c WHERE c.is_active AND c.proc_id = (SELECT p.proc_id FROM test_case p WHERE p.tc_id = $5 AND p.is_active))))
+        ORDER BY f.id FOR UPDATE OF f)
+     UPDATE bts_test_fix u SET state = 'RERUNNING', updated_at = now() FROM 무리 WHERE u.id = 무리.id AND EXISTS (SELECT 1 FROM 무리 WHERE 무리.id = $1) RETURNING u.id`,
+    [줄.id, 줄.request_id, 줄.env, 줄.failed_run, 줄.tc_id],
+  );
+  const 줄들 = (await Promise.all(차지.rows.map((x) => (x.id === 줄.id ? 줄 : 줄읽기(x.id))))).filter((x): x is 줄 => x !== undefined).sort((a, b) => Number(a.id) - Number(b.id));
+  const 재료들 = await Promise.all(줄들.map(실행재료));
+  for (const x of 줄들.filter((_, i) => 재료들[i] === null)) await 되돌리기(x, '처음 실패한 실행이 삭제돼 다시 실행하지 못했어요');
+  // 되돌리기는 같은 이슈의 진행 중인 줄을 그만두게 한다. 함께 차지한 줄도 그만둬졌을 수 있어 다시 읽고 아직 RERUNNING 인 줄만 건다
+  const 남은 = new Set((await Promise.all(줄들.map((x) => 줄읽기(x.id)))).flatMap((x) => (x?.state === 'RERUNNING' ? [x.id] : [])));
+  const 걸줄 = 줄들.filter((x, i) => 재료들[i] !== null && 남은.has(x.id));
+  const 있는 = 재료들.filter((r, i): r is 실행재료 => r !== null && 남은.has(줄들[i]!.id));
+  if (있는.length === 0) return;
+  const 재료: 실행재료 = {
+    items: 있는.flatMap((r) => r.items),
+    mobileOn: 있는.some((r) => r.mobileOn === 'vision') ? 'vision' : 'server',
+    ...(있는.every((r) => r.rerunOf !== undefined && r.rerunOf === 있는[0]!.rerunOf) && { rerunOf: 있는[0]!.rerunOf }),
+  };
   // 폰이 다른 실행에 쓰이는 중이면 보통 실행처럼 차례를 기다린다 — 팜이 아예 없을 때만 되돌린다
-  if (팜을본다(재료.items, process.env, 재료.mobileOn) !== null) return 되돌리기(줄, '실제 디바이스를 할당하지 못해 확인하지 못했어요');
+  if (팜을본다(재료.items, process.env, 재료.mobileOn) !== null) {
+    for (const x of 걸줄) await 되돌리기(x, '실제 디바이스를 할당하지 못해 확인하지 못했어요');
+    return;
+  }
+  const 키들 = [...new Set(걸줄.map((x) => x.issue_key ?? 이슈))];
   try {
     // 실행 쪽이 bts 를 가져오므로(실행 끝 실패 등록) 부를 때 가져온다
     const { createRun } = await import('../execution/store.js');
     const { dispatch } = await import('../execution/dispatcher.js');
-    const { 누가, 이름 } = BTS요청자(이슈);
+    const { 누가, 이름 } = BTS요청자(키들.length > 1 ? `${키들[0]!} 외 ${String(키들.length - 1)}건` : (키들[0] ?? 이슈));
     const 실행 = await createRun({ origin: 'MANUAL', env: 줄.env, triggeredBy: 누가, triggeredByName: 이름, ...재료 });
     // 분배 전에 적는다 — 실행 끝 실패 등록이 이 실행을 건너뛰고(failReport.ts) 끝 판정이 이 줄을 찾게
-    await pool.query('UPDATE bts_test_fix SET rerun_id = $2, updated_at = now() WHERE id = $1', [줄.id, 실행.runId]);
+    await pool.query('UPDATE bts_test_fix SET rerun_id = $2, updated_at = now() WHERE id = ANY($1::bigint[])', [걸줄.map((x) => x.id), 실행.runId]);
     void dispatch(실행.runId, 실행.items).catch((err: unknown) => console.error(`[bts] ${이슈} 다시 실행 ${String(실행.runId)} 분배가 깨졌다: ${String(err)}`));
   } catch (err) {
     console.error(`[bts] ${이슈} 다시 실행을 걸지 못했다: ${err instanceof Error ? err.message : String(err)}`);
-    await 되돌리기(줄, '다시 실행을 걸지 못했어요');
+    for (const x of 걸줄) await 되돌리기(x, '다시 실행을 걸지 못했어요');
   }
 }
 
@@ -211,7 +242,7 @@ export async function 끝보기(줄: 줄, 부르기: 부르기함수): Promise<v
     return 되돌리기(줄, 실행.prep_note === null ? 까닭 : `${까닭}\n${실행.prep_note}`);
   }
   const 디바이스 = [...new Set(항목.filter((i) => 통과 || i.status !== 'PASS').map((i) => 디바이스이름(i.platform, i.real)))].join(' · ');
-  // 고친 테스트가 틀린 것이 아닐 수 있다 — 준비 실패처럼 까닭을 갈라 되돌리고 스스로 다시 걸지 않는다
+  // 고친 테스트가 틀린 것이 아닐 수 있다 — 준비 실패처럼 이유를 갈라 되돌리고 스스로 다시 걸지 않는다
   const 막음 = 실행 === undefined ? null : 막힌대상(항목);
   if (!통과 && 막음 !== null && 실행 !== undefined) {
     return 되돌리기(줄, `선행 케이스 ${막음} 가 통과하지 못해 확인하지 못했어요. 수정한 테스트는 반영됐어요 — 선행 케이스가 통과하면 다시 실행해 주세요 · ${실행표시(실행)}`);
@@ -243,8 +274,17 @@ export async function 끝보기(줄: 줄, 부르기: 부르기함수): Promise<v
   });
 }
 
-/** 반영이 끝나면(작성 에이전트 끝내기 · MERGE DONE) 그 작성의 병합 기다림 줄마다 다시 실행 — 게임 줄은 요청 하나가 실행 하나다 */
-export async function 테스트수정반영뒤(뿌리번호: number, 부르기: 부르기함수 = BTS부르기): Promise<void> {
+/**
+ * 반영이 끝나면(작성 에이전트 끝내기 · MERGE DONE) 그 작성의 병합 기다림 줄마다 다시 실행한다. 같은 프로시저의 줄은 실행 하나로 같이 걸고, 게임 줄은 요청 하나가 실행 하나다.
+ * 케이스 목록 갱신(`갱신`)을 기다린 뒤 건다. 실행은 목록의 입력 칸으로 계정을 채워서, 옛 목록으로 걸면 수정이 더한 계정 칸이 빈 채 실행된다(2026-12-11 MDW 6건)
+ */
+export async function 테스트수정반영뒤(뿌리번호: number, 부르기: 부르기함수 = BTS부르기, 갱신: Promise<unknown> = Promise.resolve()): Promise<void> {
+  목록갱신중 += 1;
+  try {
+    await 갱신;
+  } finally {
+    목록갱신중 -= 1;
+  }
   const 줄들 = await (await db()).query<{ id: string; issue_key: string | null }>(`SELECT id, issue_key FROM bts_test_fix WHERE request_id = $1 AND state = 'WAIT_MERGE' ORDER BY id`, [뿌리번호]);
   for (const { id, issue_key } of 줄들.rows) if (issue_key !== null) await 다시실행걸기(id, 부르기);
   if (줄들.rows.some((r) => r.issue_key === null)) await 게임다시걸기(뿌리번호);

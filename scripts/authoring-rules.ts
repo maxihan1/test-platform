@@ -126,7 +126,7 @@ export function MCP설정글(admin주소: string, 열쇠: string | undefined): s
  * `claude` 를 부르기 전에 봐야 할 것 전부. **순서가 계약이다** — 돈이 가장 앞이다.
  *
  * 순수 함수로 뽑아 둔 이유는 **순서를 검사가 붙잡게** 하기 위해서다.
- * 껍데기 안에 있으면 누가 `spawnSync` 를 과금 검사 위로 올려도 검사가 전부 초록이고,
+ * 껍데기 안에 있으면 누가 `spawnSync` 를 과금 검사 위로 올려도 검사가 전부 Pass 고,
  * **진짜 키가 있는 환경에서 그 요청이 실제로 나간다** (2026-09-21 검토 지적).
  */
 export function 선행검사(입력: {
@@ -215,11 +215,6 @@ export interface 집은것 {
 // 줄 프롬프트는 authoring-prompt.ts 로 뗐다 (2026-09-30 — 300줄). 부르는 쪽을 안 바꾸려고 다시 내보낸다
 export { 줄프롬프트 } from './authoring-prompt.js';
 
-/** 머지 요청을 실제로 칠 수 있나. 올릴 PR 주소가 없으면 할 일이 없다 */
-export function 머지할수있나(것: { kind: 집은것['kind']; prUrl?: string | null }): boolean {
-  return 것.kind === 'MERGE' && typeof 것.prUrl === 'string' && 것.prUrl !== '';
-}
-
 /** 에이전트가 admin 을 부를 주소. 서버 author 컨테이너는 compose 가 http://admin:3000 을 준다. 안 주면(맥) compose 의 기본 포트를 본다 */
 export function admin주소(env: Record<string, string | undefined>): string {
   return env.PLATFORM_ADMIN_URL ?? 'http://localhost:3000';
@@ -254,7 +249,7 @@ export function 주소안전한가(주소: string): string | null {
  *
  * **거절은 기다린다고 안 풀린다.** 세션이 끊겼거나 등급이 모자란 것이고, 둘 다 사람이 손대야 한다.
  * 그런데 이 프로그램은 **사람이 없을 때 돈다** — 조용히 루프를 계속 돌면 요청마다 실패가 쌓이고
- * 아침에 와서 보면 줄 전체가 빨갛다. 그래서 그 자리에서 멈추고 왜인지 찍는다.
+ * 아침에 와서 보면 줄 전체가 Fail 이다. 그래서 그 자리에서 멈추고 왜인지 찍는다.
  * 서버가 잠깐 흔들린 것(5xx)은 다시 물어볼 만하므로 여기 안 넣는다.
  */
 export function 거절인가(status: number): boolean {

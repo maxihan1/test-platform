@@ -43,7 +43,7 @@ export function 항목실패를가른다(항목: 항목재료, 가리기: (글: 
   const 실패확인 = 항목.steps.flatMap((s) => s.assertions).find((a) => a.status === 'FAIL');
   // 정리 절차(NA)의 오류는 판정 밖이다 — 원인 고르기에 넣지 않는다 (공통/3-공유계약 「게임 시나리오 도구」 test.cleanup)
   const 절차오류 = 항목.steps.find((s) => s.status !== 'NA' && s.error !== undefined)?.error?.message ?? '';
-  // 모양만 틀려 깨진 실패는 옛 실행 기록에만 있다(AUT-F4-10 부터 모양은 항목을 안 깬다) — 다른 까닭이 없을 때만 「기대와 다름」으로 센다
+  // 모양만 틀려 깨진 실패는 옛 실행 기록에만 있다(AUT-F4-10 부터 모양은 항목을 안 깬다) — 다른 이유가 없을 때만 「기대와 다름」으로 센다
   const 모양실패 = 항목.steps.flatMap((s) => s.shapeChecks ?? []).find((c) => c.result === 'FAIL');
   const 모양만 = 실패확인 === undefined && !항목.error?.message && 절차오류 === '' && 모양실패 !== undefined;
   const 원인 = 원인을가른다({
@@ -55,7 +55,7 @@ export function 항목실패를가른다(항목: 항목재료, 가리기: (글: 
   // 앞 부품이 실패해 안 돈 시나리오 부품(NOT_RUN)은 실패 원인이 아니다 (도메인/시나리오 §3.7 결정 9 — 케이스 항목에는 이 글이 없다)
   // 앞 케이스에 막힌 항목(Blocked)도 실패 원인이 없다 — 고칠 것은 막은 케이스다 (도메인/리포팅 §3.3 「테스트 프로시저」)
   if (원인 === 'stopped' || 원인 === 'blocked' || 원인 === 'unread' || 항목.error?.message === 'NOT_RUN') return null;
-  // 색 코드는 가리기 전에 걷는다 — 숫자 비밀(예: 31)이 색 코드 속 숫자를 덮으면 걷는 무늬가 안 맞는다
+  // 색 코드는 가리기 전에 뺀다 — 숫자 비밀(예: 31)이 색 코드 속 숫자를 덮으면 빼는 무늬가 안 맞는다
   const 오류에서 = 실패확인 === undefined && Boolean(항목.error?.message);
   const 재료 = 실패확인?.statement ?? (항목.error?.message || (모양실패 === undefined ? '' : 모양문장(모양실패)));
   const 가린글 = 가리기(재료.replace(색코드, ''));

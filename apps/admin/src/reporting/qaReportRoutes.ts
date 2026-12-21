@@ -125,7 +125,7 @@ export default async function qaReportRoutes(app: FastifyInstance): Promise<void
     const 읽음 = await 리포트읽기(pool, id);
     if (읽음 === null) return 없음(reply);
     const f = 형식들[형식];
-    // 이름에는 번호 · 버전 · 형식만 넣는다 — ASCII 뿐이라 헤더가 깨지지 않는다(증적 이름과 같은 까닭 — routes.ts)
+    // 이름에는 번호 · 버전 · 형식만 넣는다 — ASCII 뿐이라 헤더가 깨지지 않는다(증적 이름과 같은 이유 — routes.ts)
     const 보낸다 = (파일: Buffer | string) =>
       reply.type(f.mime).header('content-disposition', `${f.펼침}; filename="qa-report-${id}-v${읽음.응답.version}.${f.ext}"`).send(파일);
 
@@ -133,7 +133,7 @@ export default async function qaReportRoutes(app: FastifyInstance): Promise<void
       try {
         return 보낸다(await 볼륨파일읽기(읽음.pdfPath));
       } catch (err) {
-        // 다시 그려 내면 승인 지문과 다른 파일이 나간다 — 내지 않고 까닭을 남긴다
+        // 다시 그려 내면 승인 지문과 다른 파일이 나간다 — 내지 않고 이유를 남긴다
         throw new Error(`리포트 ${id} 의 승인 PDF 를 읽지 못했다: ${읽음.pdfPath}`, { cause: err });
       }
     }

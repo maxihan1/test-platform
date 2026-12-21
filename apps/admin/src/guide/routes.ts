@@ -16,7 +16,7 @@ import { PDF인가, 글자뽑기 } from './text.js';
 type 질의 = { Querystring: Record<string, unknown> };
 type 파일경로 = 질의 & { Params: { fileId: string } };
 
-/** 디스크 자리. 사람이 준 이름이 아니라 파일 번호로 짓는다 — 자료와 같은 까닭(authoring/assets.ts `디스크이름`) */
+/** 디스크 자리. 사람이 준 이름이 아니라 파일 번호로 짓는다 — 자료와 같은 이유(authoring/assets.ts `디스크이름`) */
 export const 가이드파일자리 = (서비스: number, 파일: { id: number; name: string }) =>
   join(사진뿌리(), 'service-guide', String(서비스), 디스크이름(파일.id, 파일.name));
 
@@ -122,7 +122,7 @@ export default async function guideRoutes(app: FastifyInstance): Promise<void> {
     return 읽음 === null ? reply : 내려받기(reply, 읽음.파일.name, 읽음.몸);
   });
 
-  // 화면이 글로 그린다 — HTML 로 넣지 않는다. 브라우저가 파일을 열지 않게 하는 내려받기와 같은 까닭 (§3.6 「열기」)
+  // 화면이 글로 그린다 — HTML 로 넣지 않는다. 브라우저가 파일을 열지 않게 하는 내려받기와 같은 이유 (§3.6 「열기」)
   app.get<파일경로>('/guide/files/:fileId/text', async (req, reply) => {
     const 읽음 = await 파일읽기(req, reply);
     if (읽음 === null) return reply;

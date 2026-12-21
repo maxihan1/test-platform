@@ -116,7 +116,16 @@ export class 대시보드화면 {
   }
 
   async 표항목수(이름: string): Promise<number> {
-    return this.표제목(이름).evaluate((제목) => 제목.parentElement?.getElementsByTagName('tr').length ?? 0);
+    const 끝 = Date.now() + 15_000;
+    for (;;) {
+      const 표 = await this.표제목(이름).evaluate((제목) => {
+        const 줄들 = [...(제목.parentElement?.getElementsByTagName('tr') ?? [])];
+        return { 수: 줄들.length, 채워짐: 줄들.every((줄) => 줄.cells[0]?.querySelector('[title]') !== null) };
+      });
+      if (표.채워짐) return 표.수;
+      if (Date.now() > 끝) throw new Error(`[${이름}] 표가 15초 안에 채워지지 않았다`);
+      await new Promise((다음) => setTimeout(다음, 300));
+    }
   }
 
   async 기간일수(): Promise<number> {

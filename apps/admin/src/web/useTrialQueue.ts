@@ -201,7 +201,7 @@ export function useTrialQueue(간격: number = 기본간격) {
     set줄들(첫줄들);
     중단.current = false;
     set중단함(false);
-    // 지난번 장면은 걷는다 — 새 큐의 첫 장면이 오기 전까지 옛 케이스 화면이 남으면 지금 것으로 읽힌다
+    // 지난번 장면은 뺀다 — 새 큐의 첫 장면이 오기 전까지 옛 케이스 화면이 남으면 지금 것으로 읽힌다
     set지금(null);
     try {
       for (let i = 0; i < 차례들.length; i += 1) {

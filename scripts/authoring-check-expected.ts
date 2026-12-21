@@ -80,7 +80,7 @@ function 문서코드들(줄글: string, 표: API응답표): Set<string> {
 function 빈칸틀들(근거글: string): RegExp[] {
   const 틀글들 = [...근거글.matchAll(따옴표식)].map((m) => m[1]!).filter((t) => /<[^>]+>|\{[^}]+\}|(?<![A-Za-z])[nNA-C](?![A-Za-z])|\S\/\S|^\s|\s$/.test(t));
   return 틀글들.flatMap((틀) => {
-    // / 로 이은 단어는 갈래마다 틀을 하나씩 만든다 — "열람 주의 추가함/수정함/삭제함" → 셋
+    // / 로 이은 단어는 종류마다 틀을 하나씩 만든다 — "열람 주의 추가함/수정함/삭제함" → 셋
     let 펼친 = [틀];
     for (const 묶음 of 틀.match(/[^\s/]+(?:\/[^\s/]+)+/g) ?? []) if (!묶음.includes(':')) 펼친 = 펼친.flatMap((t) => 묶음.split('/').map((하나) => t.replace(묶음, 하나)));
     return 펼친.flatMap((t) => {

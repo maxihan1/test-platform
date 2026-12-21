@@ -27,8 +27,8 @@ const ok = () => process.exit(0);
 
 // CLAUDE.md §5 의 금지 명령. **실행되는 자리에만 건다.**
 // 2026-09-18 — `grep -n "branch -D" file` 같은 조회가 막혔다. 명령 문자열 어디에 있든
-// 걸렸기 때문이다. 따옴표 안을 먼저 걷어내고, 이어 붙인 구간마다 따로 본다.
-// 같은 뜻의 다른 꼴 — `--force-with-lease` · 묶은 깃발(`-fu`) · `+참조` · `-d -f` · `rm -fr ~` · dbmate 도 막는다 (리뷰 L2)
+// 걸렸기 때문이다. 따옴표 안을 먼저 빼고, 이어 붙인 구간마다 따로 본다.
+// 같은 뜻의 다른 형태 — `--force-with-lease` · 묶은 깃발(`-fu`) · `+참조` · `-d -f` · `rm -fr ~` · dbmate 도 막는다 (리뷰 L2)
 const BANNED = [
   [/\bpush\s+(?:[^;&|]*\s)?(?:--force\S*|-[a-zA-Z]*f[a-zA-Z]*|\+\S+)(?:\s|$)/, '강제 push'],
   [/\bbranch\s+(?:[^;&|]*\s)?-[a-zA-Z]*D[a-zA-Z]*(?:\s|$)/, '브랜치 강제 삭제'],
@@ -45,7 +45,7 @@ const BANNED = [
   [/(?:\$\(|`)\s*pgrep\s+(?:[^)`]*\s)?(?:-\w*f\w*|--full)\b/, '무늬로 프로세스 끄기'],
 ];
 
-// 파이프로 이어지는 꼴은 구간을 나누면 둘로 갈라져 못 본다 — 나누기 전 명령 전체에 건다
+// 파이프로 이어지는 형태는 구간을 나누면 둘로 갈라져 못 본다 — 나누기 전 명령 전체에 건다
 const BANNED_WHOLE = [
   [/\bpgrep\s+(?:[^;&|]*\s)?(?:-\w*f\w*|--full)\b[^;&|]*\|\s*xargs\s+(?:-\S+\s+)*kill\b/, '무늬로 프로세스 끄기'],
 ];
@@ -103,11 +103,11 @@ export function fanoutVerdict(기록, 프롬프트) {
 // 화면 훑기 보조(author-scan)의 브라우저는 서버로 저장 · 변경 요청을 못 보낸다 (PRD-F9-27).
 // R6 MKS 보조가 「임시 저장」을 누르고 장바구니 수량을 10 으로 바꿨다 — 지침 문장만으로는 안 지켜졌다.
 // 버튼 이름으로 고르면 「+」 같은 버튼을 놓치고 옵션 없이 「담기」를 눌러 보는 안내 문구까지 막는다 — 그래서 요청 방식으로 막는다.
-// 로그아웃 · 탈퇴 · GET 으로 담기 · 삭제하는 링크는 방식으로 못 가른다 — 아래 막기코드가 주소 낱말로 끊는다. 하나가 로그아웃하면 같은 상태 파일을 쓴 다른 보조도 풀린다.
+// 로그아웃 · 탈퇴 · GET 으로 담기 · 삭제하는 링크는 방식으로 못 가른다 — 아래 막기코드가 주소 단어로 끊는다. 하나가 로그아웃하면 같은 상태 파일을 쓴 다른 보조도 풀린다.
 // ponytail: 조회를 POST 로 하는 사이트(GraphQL)는 보조가 그 데이터를 못 본다 — 그런 서버가 오면 읽기 POST 예외를 더한다
 // ponytail: 서비스 워커가 직접 보내는 요청 · 웹소켓 메시지는 가로채기 밖이다 — 그런 사이트가 오면 서비스 워커 막기 · routeWebSocket 을 더한다
 export const 훑기보조 = 'author-scan';
-// 셸로 감싼 꼴(`bash -c "…"` · `$(…)` · 괄호)도 보게 따옴표를 걷지 않는다 — 못 알아보면 막기 없이 움직이므로 넓게 잡는다
+// 셸로 감싼 형태(`bash -c "…"` · `$(…)` · 괄호)도 보게 따옴표를 빼지 않는다 — 못 알아보면 막기 없이 움직이므로 넓게 잡는다
 const 플레이 = /(?:^|[\s"'`(])(?:npx\s+(?:\S+\s+)*?playwright(?:@\S+)?\s+cli|playwright-cli|\S*\/playwright\s+cli)(?=\s|$)(.*)$/;
 // 값을 따로 받는 전역 옵션 — 그 값을 명령 이름으로 읽지 않게
 const 값옵션 = /^(?:--config|--browser|--device|--profile)$/;
@@ -145,7 +145,7 @@ export function scanVerdict(command) {
       if (s) 세션 = (s[1] ?? 낱들[++i] ?? '').replace(/^["']|["']$/g, '');
       else if (값옵션.test(낱)) i++;
       // 출력 돌리기는 브라우저가 여는 주소가 아니라 파일이다 — 주소로 읽어 open 을 막아 훑기 보조가 21번 헛돌았다.
-      // 따옴표를 걷기 전 꼴로 본다 — 따옴표 친 `'>'` 는 open 에 넘어가는 인자다. 떨어진 돌릴 곳(`> /dev/null`)은 같이 건너뛴다
+      // 따옴표를 걷기 전 형태로 본다 — 따옴표 친 `'>'` 는 open 에 넘어가는 인자다. 떨어진 돌릴 곳(`> /dev/null`)은 같이 건너뛴다
       else if (/^(?:\d*>>?|\d*<|&>>?|\d*>&)$/.test(날것[i])) i++;
       else if (/^(?:\d*>>?|\d*<|&>>?|\d*>&)/.test(날것[i])) continue;
       else if (낱.startsWith('-') || 낱 === '') continue;
@@ -169,8 +169,8 @@ export function scanVerdict(command) {
 }
 
 // 세션 브라우저 전체(새 탭 포함)에 건다. 브라우저 안 표시는 가로채기가 걸린 뒤에 단다 — 먼저 달면 한 번 실패한 세션이 다음부터 막기 없이 지나간다
-// GET 으로 동작하는 주소는 크롤러(authoring-crawl-rules.ts 위험낱말 · 위험파일 · 동작인자)와 같은 낱말로 끊는다 — 내려받기만 뺐다(훑기에는 해가 없다)
-// run-code 는 URL 전역이 없는 vm 격리 환경에서 코드를 돌린다 — new URL 을 쓰면 가로챈 요청마다 ReferenceError 로 멈춰 goto 가 60초 뒤 시간 초과로 끝난다. 주소는 정규식으로 자르고, http(s) 가 아니라 못 자르는 주소는 통째로 위험 낱말을 본다
+// GET 으로 동작하는 주소는 크롤러(authoring-crawl-rules.ts 위험낱말 · 위험파일 · 동작인자)와 같은 단어로 끊는다 — 내려받기만 뺐다(훑기에는 해가 없다)
+// run-code 는 URL 전역이 없는 vm 격리 환경에서 코드를 돌린다 — new URL 을 쓰면 가로챈 요청마다 ReferenceError 로 멈춰 goto 가 60초 뒤 시간 초과로 끝난다. 주소는 정규식으로 자르고, http(s) 가 아니라 못 자르는 주소는 통째로 위험 단어를 본다
 export const 막기코드 = String.raw`async page => { const c = page.context(); if (c.__scanReadOnly) return; const cut = [/log-?out|log-?off|sign-?out|(?:^|[\/_.\-?&=])(?:out\.php|delete|del|remove|add|cancel|like|toggle|withdraw\w*|unsubscribe|leave|good|nogood|wish|scrap|vote|follow|unregister|secession|deactivate|resign)(?=$|[\/_.\-?&=])/i, /(?:update|delete|insert|good|wish|scrap|vote|proc)[^\/]*\.(?:php|do|jsp|aspx?)$/i, /[?&](?:(?:action|act|cmd|mode|op)=(?!disp|view|list|read|show)|w=d(?:&|$))/i]; await c.route('**/*', r => { const q = r.request(); const m = /^https?:\/\/[^\/?#]*([^?#]*)(\?[^#]*)?/.exec(q.url()); const p = m ? m[1] : q.url(); const s = m && m[2] ? m[2] : ''; return ['GET', 'HEAD', 'OPTIONS'].includes(q.method()) && !cut[0].test(p + s) && !cut[1].test(p) && !cut[2].test(s) ? r.fallback() : r.abort('blockedbyclient'); }); c.__scanReadOnly = true; }`;
 /**
  * playwright 를 부를 폴더 — 작업 트리. 세션의 지금 폴더(ev.cwd)는 메인이 `cd` 한 자료 폴더일 수 있다. 거기서 부르면

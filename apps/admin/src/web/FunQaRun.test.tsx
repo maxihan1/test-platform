@@ -54,7 +54,7 @@ vi.mock('./guideApi.js', () => ({
   },
 }));
 
-const 줄 = (덮을: Partial<FunQa실행>): FunQa실행 => ({ id: 1, status: 'DONE', createdAt: '2026-12-09T01:00:00.000Z', finishedAt: null, buildNo: '59', maps: ['stage:Winter'], players: [1], replayOf: null, play: true, requestedByName: '테스터', stage: null, error: null, cleared1P: 1, played: 0, canResume: false, canDiscard: false, ...덮을 });
+const 줄 = (덮을: Partial<FunQa실행>): FunQa실행 => ({ id: 1, status: 'DONE', createdAt: '2026-12-09T01:00:00.000Z', finishedAt: null, buildNo: '59', maps: ['stage:Winter'], players: [1], replayOf: null, play: true, requestedByName: '테스터', stage: null, error: null, cleared1P: 1, playedByPlayers: [], canResume: false, canDiscard: false, ...덮을 });
 
 beforeEach(() => {
   만든본문.length = 0;
@@ -77,10 +77,25 @@ describe('[Fun QA] › [측정] (도메인/게임-플레이 "fun QA 작성" "화
     expect((screen.getByRole('checkbox', { name: '1P' }) as HTMLInputElement).checked).toBe(true);
     expect((screen.getByRole('checkbox', { name: '2P' }) as HTMLInputElement).checked).toBe(false);
     expect((screen.getByRole('checkbox', { name: /실제 플레이까지/ }) as HTMLInputElement).checked).toBe(true);
-    expect(screen.getByText('맵 3곳 × 인원 1개 · 예상 소요 시간 약 1분')).toBeTruthy();
+    expect(screen.getByText('맵 3곳 × 인원 1개 · 예상 소요 시간 약 1시간 14분')).toBeTruthy();
     expect(시작단추().disabled).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: '전체 해제' }));
     expect(시작단추().disabled).toBe(true);
+  });
+
+  it('예상 소요 시간은 실제 플레이까지를 켠 Windows PC 게임에만 몬테카를로 · 규칙 확인 · 실제 플레이 시간을 더하고, 안내 문구도 그에 맞게 변경한다(LEFT-F1-78)', async () => {
+    render(<FunQaRun service="CAT" 윈도우 />);
+    await screen.findByText('맵 3곳 × 인원 1개 · 예상 소요 시간 약 1시간 14분');
+    expect(screen.getByText(/엔진 싱크 95% 미만인 맵은 시뮬레이션하지 않아/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('checkbox', { name: /실제 플레이까지/ }));
+    expect(screen.getByText('맵 3곳 × 인원 1개 · 예상 소요 시간 약 41분')).toBeTruthy();
+    expect(screen.queryByText(/엔진 싱크 95% 미만인 맵은 시뮬레이션하지 않아/)).toBeNull();
+    expect(screen.getByText('예상 시간은 CAT 측정의 엔진 설계 · 시뮬레이션 소요 시간으로 계산한 값입니다')).toBeTruthy();
+    cleanup();
+    render(<FunQaRun service="CAT" 윈도우={false} />);
+    expect(await screen.findByText('맵 3곳 × 인원 1개 · 예상 소요 시간 약 41분')).toBeTruthy();
+    expect(screen.queryByText(/엔진 싱크 95% 미만인 맵은 시뮬레이션하지 않아/)).toBeNull();
+    expect((screen.getByRole('checkbox', { name: /실제 플레이까지/ }) as HTMLInputElement).checked).toBe(true);
   });
 
   it('난이도 칩은 그 난이도 맵이 다 켜져 있으면 끄고 아니면 켠다', async () => {

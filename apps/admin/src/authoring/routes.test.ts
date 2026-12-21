@@ -1,6 +1,6 @@
 // 작성 통로 검사 — 방어 다섯이 실제로 무는지 본다 (SPEC 도메인/작성 §7)
 
-import { mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -352,6 +352,38 @@ describe.skipIf(연결 === undefined)('작성 통로', () => {
     });
   });
 
+  describe('fun QA 전용 에이전트를 따로 띄운 서버의 집기 조건 funQa', () => {
+    const 집기 = (뒤 = '') => app.inject({ method: 'POST', url: `/api/authoring/requests/claim?service=${접두사}${뒤}` });
+
+    it('only 는 fun QA 측정만, none 은 그 밖만 가져간다 — 없으면 번호 차례로 전부다', async () => {
+      while ((await 집기()).statusCode !== 204);
+      const { pool } = await import('../db/index.js');
+      const 넣기 = async (params: object) =>
+        Number(
+          (
+            await pool.query<{ id: string }>(
+              `INSERT INTO authoring_request (service_id, kind, params, requested_by, requested_by_name, status) VALUES ($1, 'AUTHOR', $2, 'x', 'x', 'PENDING') RETURNING id`,
+              [서비스, JSON.stringify(params)],
+            )
+          ).rows[0]!.id,
+        );
+      const 측정 = { funQa: true, maps: ['stage:Winter'], players: [1] };
+      const [작성1, 측정1, 작성2, 측정2, 측정3] = [await 넣기({}), await 넣기(측정), await 넣기({}), await 넣기(측정), await 넣기(측정)];
+
+      expect((await 집기('&funQa=only')).json<{ id: number }>().id).toBe(측정1);
+      expect((await 집기('&funQa=none')).json<{ id: number }>().id).toBe(작성1);
+      expect((await 집기('&funQa=none')).json<{ id: number }>().id).toBe(작성2);
+      expect((await 집기('&funQa=none')).statusCode).toBe(204);
+      expect((await 집기()).json<{ id: number }>().id).toBe(측정2);
+      expect((await 집기('&funQa=only')).json<{ id: number }>().id).toBe(측정3);
+    });
+
+    it('틀린 값은 400 이다 — 조건 없음으로 읽으면 남의 일까지 가져간다', async () => {
+      expect((await 집기('&funQa=1')).statusCode).toBe(400);
+      expect((await 집기('&funQa=only&funQa=none')).statusCode).toBe(400);
+    });
+  });
+
   describe('집기 응답은 자료를 든다', () => {
     it('집은 한 건에 자료 목록이 따라온다 — 맥이 그것을 받아 읽는다', async () => {
       let 비었나 = false;
@@ -559,6 +591,25 @@ describe.skipIf(연결 === undefined)('작성 통로', () => {
       expect(res.statusCode).toBe(200);
       expect(res.json().dir).toContain(String(id));
     });
+
+    it('한 요청에 200장까지 받고, 같은 이름으로 다시 업로드하는 사진은 장수에 넣지 않는다', async () => {
+      await 줄세우기({ 서비스: 서비스, kind: 'AUTHOR', 기획서: '사진 상한', 누가: 'x', 이름: 'x' });
+      const id = (await app.inject({ method: 'POST', url: `/api/authoring/requests/claim?service=${접두사}` })).json().id;
+      const 폴더 = join(process.env.PLATFORM_ARTIFACTS_DIR ?? '', 'authoring', String(id));
+      await mkdir(폴더, { recursive: true });
+      await Promise.all(Array.from({ length: 200 }, (_, i) => writeFile(join(폴더, `diff-XWAR-FN-${String(i).padStart(3, '0')}.png`), 'x')));
+      const 업로드 = (이름: string) =>
+        app.inject({
+          method: 'POST',
+          url: `/api/authoring/requests/${id}/screenshots?service=${접두사}&name=${이름}`,
+          headers: { 'content-type': 'application/octet-stream' },
+          payload: Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+        });
+      expect((await 업로드('diff-XWAR-FN-000.png')).statusCode).toBe(200);
+      const 넘침 = await 업로드('diff-XWAR-FN-200.png');
+      expect(넘침.statusCode).toBe(409);
+      expect(넘침.json().error).toBe('TOO_MANY_SCREENSHOTS');
+    });
   });
 
   describe('읽기', () => {
@@ -595,7 +646,7 @@ describe.skipIf(연결 === undefined)('작성 통로', () => {
     });
 
     // **번호로 부르는 자리의 서비스 경계는 문(auth/gate.ts)이 본다.** 이 검사는 문을 안 세우므로
-    // 여기서 403 을 기대하면 거짓 초록이 된다 — 문이 그 행의 실제 서비스를 DB 에서 되찾아
+    // 여기서 403 을 기대하면 거짓 Pass 가 된다 — 문이 그 행의 실제 서비스를 DB 에서 되찾아
     // 배정과 대조하는 것은 `auth/scope.test.ts` 가 증명한다 (「작성 요청 번호로 그 서비스를 찾는다」)
     it('번호로 부르면 그 행을 그대로 준다 — 경계는 문이 본다', async () => {
       const 남의것 = await 줄세우기({

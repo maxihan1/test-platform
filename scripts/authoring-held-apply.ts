@@ -22,7 +22,7 @@ export function 보류있나(held: unknown): held is Record<string, 보류입력
 const 인쇄기 = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed, neverAsciiEscape: true } as ts.PrinterOptions);
 
 /** 값을 리터럴 노드로 만들어 인쇄한다 — 글자를 이어 붙이면 따옴표·줄바꿈이 코드를 깬다 */
-function 리터럴(값: unknown, sf: ts.SourceFile): string | null {
+export function 리터럴(값: unknown, sf: ts.SourceFile): string | null {
   const f = ts.factory;
   let 노드: ts.Expression;
   if (typeof 값 === 'string') 노드 = f.createStringLiteral(값, true);
@@ -56,7 +56,7 @@ export function 명세들(sf: ts.SourceFile): ts.ObjectLiteralExpression[] {
 
 /**
  * `defineCase({...})` 인자. tcId 를 주면 그 번호를 적은 선언이다 — 프로시저 파일은 선언이 여럿이라 첫 것이 그 케이스가 아니다.
- * 안 주면 옛 꼴처럼 첫 선언이다
+ * 안 주면 옛 형태처럼 첫 선언이다
  */
 export function 명세글(sf: ts.SourceFile, tcId?: string): ts.ObjectLiteralExpression | undefined {
   return 명세들(sf).find((명세) => tcId === undefined || 번호글(명세) === tcId);
@@ -89,13 +89,13 @@ export function 칸묶음(명세: ts.ObjectLiteralExpression, 쪽: 'params' | 'e
   return 첫 !== undefined && ts.isObjectLiteralExpression(첫) ? 첫 : undefined;
 }
 
-interface 고침 {
+export interface 고침 {
   시작: number;
   끝: number;
   글: string;
 }
 
-function 고치기(글: string, 고침들: 고침[]): string {
+export function 고치기(글: string, 고침들: 고침[]): string {
   return [...고침들].sort((a, b) => b.시작 - a.시작).reduce((acc, g) => acc.slice(0, g.시작) + g.글 + acc.slice(g.끝), 글);
 }
 
@@ -156,6 +156,15 @@ export function 보류남은번호들(글: string, 남은Fail빼기 = false): (s
 
 export const 보류남음 = (글: string): boolean => 보류남은번호들(글).length > 0;
 
+/** held 가 달린 케이스마다 번호(못 읽으면 null)와 그 글. 글자가 아닌 held 는 빈 글이다 — 어떤 보류인지 몰라 실행 못 함으로 보지 않는다 */
+export const 보류글들 = (글: string): Map<string | null, string> =>
+  new Map(
+    명세들(읽기(글)).flatMap((명세): [string | null, string][] => {
+      const held = 속성(명세, 'held');
+      return held === undefined ? [] : [[번호글(명세), ts.isStringLiteralLike(held.initializer) ? held.initializer.text : '']];
+    }),
+  );
+
 export function 케이스tcId(글: string): string | null {
   const 명세 = 명세글(읽기(글));
   return 명세 === undefined ? null : 번호글(명세);
@@ -193,7 +202,7 @@ export function 반영푸시인자(뿌리: number, 옛머리: string): string[] 
   return ['push', `--force-with-lease=${브랜치}:${옛머리}`, 'origin', `HEAD:${브랜치}`];
 }
 
-/** push 뒤 다시 읽은 PR 머리. 옛 머리로 CI 를 기다리면 옛 커밋의 초록으로 병합한다 */
+/** push 뒤 다시 읽은 PR 머리. 옛 머리로 CI 를 기다리면 옛 커밋의 Pass 로 병합한다 */
 export function 새머리판정(옛: string, 올린: string, 지금: string): { sha: string } | { 아직: true } | { 사유: string } {
   if (지금 === 올린) return { sha: 올린 };
   if (지금 === 옛) return { 아직: true };

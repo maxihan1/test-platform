@@ -87,7 +87,7 @@ async function Chrome점검(곳: 팜곳, id: number, sid: string): Promise<점�
   if (res?.status === 404) return '없음';
   if (res === null || !res.ok) return null;
   const 원문 = await res.text().catch(() => '');
-  // 꼴이 틀린 파일은 null 이다 — 다음 간격에 다시 본다
+  // 형태가 틀린 파일은 null 이다 — 다음 간격에 다시 본다
   const 점검 = 점검읽기((() => { try { return JSON.parse(원문) as unknown; } catch { return null; } })());
   if (점검 === null) return 점검;
   const 폴더 = 점검폴더(곳.runId, id);
@@ -113,7 +113,7 @@ async function Chrome점검(곳: 팜곳, id: number, sid: string): Promise<점�
   return 점검;
 }
 
-/** 점검이 끝날 때까지 받는다 — 끝난 점검, 기다려도 안 오면 'missing'. 받다 깨지면 던진다. 번호는 러너 폴더 번호(옛 꼴 케이스 줄 · 프로시저 실행 단위)다 */
+/** 점검이 끝날 때까지 받는다 — 끝난 점검, 기다려도 안 오면 'missing'. 받다 깨지면 던진다. 번호는 러너 폴더 번호(옛 형태 케이스 줄 · 프로시저 실행 단위)다 */
 async function 점검받기(곳: 팜곳, 번호: number, 끝: number, Chrome세션: string | undefined): Promise<점검파일 | 'missing'> {
   for (;;) {
     await 쉬기(설정.점검간격ms);
@@ -143,7 +143,7 @@ async function 점검남기기(곳: 팜곳, 번호: number, ids: readonly number
   }
 }
 
-/** 옛 꼴 케이스 한 번 — 점검 파일이 그 케이스 줄 하나 것이다 */
+/** 옛 형태 케이스 한 번 — 점검 파일이 그 케이스 줄 하나 것이다 */
 export async function 점검기다리기(곳: 팜곳, c: { id: number; tcId: string }, 파일들: 화면파일[], 끝: number, 결과: { steps: StepResult[] }, Chrome세션: string | undefined, 앱파일들: 화면파일[] = []): Promise<void> {
   await 점검남기기(곳, c.id, [c.id], 끝, Chrome세션, (점검) => [[c.id, 화면줄들(점검, c.tcId, 파일들, 끝, 결과.steps, 앱파일들), 점검.capped?.max ?? null]]);
 }

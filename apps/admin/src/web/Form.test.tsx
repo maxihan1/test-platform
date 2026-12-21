@@ -129,7 +129,7 @@ describe('Form', () => {
 
     const 동의 = 칸찾기(container, '동의') as HTMLSelectElement;
     expect(동의.tagName).toBe('SELECT');
-    // 사람이 읽는 글자는 두 낱말, 실어 보내는 값은 코드 낱말이다
+    // 사람이 읽는 글자는 두 단어, 실어 보내는 값은 코드 단어다
     expect([...동의.options].map((것) => 것.textContent)).toEqual(['예', '아니오']);
     expect([...동의.options].map((것) => 것.value)).toEqual(['true', 'false']);
     expect(screen.queryByText('true')).toBeNull();

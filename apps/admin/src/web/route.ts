@@ -64,6 +64,8 @@ export type Route =
   /** reqId — 케이스 목록의 요구 번호에서 왔다. 그 항목을 펴서 보인다 */
   | { name: 'prd'; reqId?: string }
   | { name: 'prdGuide' }
+  /** [PRD 관리] › [기능 그래프] — 기능 묶음 · 요구사항 · 케이스 관계 그림 (2026-12-18 사용자) */
+  | { name: 'prdGraph' }
   /** [Fun QA] › [리포트] 목록 — 측정마다 한 줄 (2026-12-09 사용자) */
   | { name: 'funQa' }
   /** [Fun QA] › [측정] — 맵 · 인원 선택 · 진행 · 측정 기록 (2026-12-09 사용자) */
@@ -135,7 +137,7 @@ export const PRD항목주소 = (reqId: string) => `#/prd/${encodeURIComponent(re
 export const 결정필요주소 = (접두사: string) => `#/authoring?todo=1&service=${encodeURIComponent(접두사)}`;
 
 /**
- * 주소 조각을 푼다. 깨진 % 꼴(`%` · `%E0`)이면 null — 그 주소는 「없는 주소」다.
+ * 주소 조각을 푼다. 깨진 % 형태(`%` · `%E0`)이면 null — 그 주소는 「없는 주소」다.
  * decodeURIComponent 가 던지면 그리는 도중이라 앱 전체가 빈 화면이 됐다 (2026-10-09 코드 검토)
  */
 function 풀기(조각: string): string | null {
@@ -181,6 +183,7 @@ export function route(hash: string): Route {
 
   if (parts.length === 1 && parts[0] === 'prd') return { name: 'prd' };
   if (parts.length === 2 && parts[0] === 'prd' && parts[1] === 'guide') return { name: 'prdGuide' };
+  if (parts.length === 2 && parts[0] === 'prd' && parts[1] === 'graph') return { name: 'prdGraph' };
   if (parts.length === 1 && parts[0] === 'funqa') return { name: 'funQa' };
   if (parts.length === 2 && parts[0] === 'funqa' && parts[1] === 'run') return { name: 'funQaRun' };
   if (parts.length === 2 && parts[0] === 'funqa' && /^\d+$/.test(parts[1]!)) return { name: 'funQaReport', id: Number(parts[1]) };
@@ -189,7 +192,7 @@ export function route(hash: string): Route {
     // 번호는 숫자 글자만 받는다 — 작성 상세와 같은 규칙
     if (parts.length === 3 && /^[1-9]\d{0,8}$/.test(parts[2]!)) return { name: 'apiDocs', version: Number(parts[2]) };
   }
-  // PRD 항목 번호는 늘 `<접두사>-REQ-<3자리>` 다(도메인/작성 §3.6 「칸과 번호」). 그 밖의 꼴은 없는 주소다
+  // PRD 항목 번호는 늘 `<접두사>-REQ-<3자리>` 다(도메인/작성 §3.6 「칸과 번호」). 그 밖의 형태는 없는 주소다
   if (parts.length === 2 && parts[0] === 'prd' && /^[A-Z][A-Z0-9]{0,11}-REQ-\d{3}$/.test(parts[1]!)) {
     return { name: 'prd', reqId: parts[1]! };
   }
@@ -309,6 +312,7 @@ export const 기능자리: Partial<Record<Route['name'], 기능>> = {
   // 표준 기획서는 작성 칸을 쓴다 (화면공통 §8 · 도메인/작성 §3.6 「★ 표준 기획서」)
   prd: 'authoring',
   prdGuide: 'authoring',
+  prdGraph: 'authoring',
   // API 문서도 작성이 읽는 기준 문서다 (화면공통 §8 「자리 목록」)
   apiDocs: 'authoring',
   authoring: 'authoring',

@@ -2,11 +2,10 @@ import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
 import { 누르기, 목록안글자포함 } from './helpers/app.helper.js';
-import { 목록에글자포함보이나 } from './helpers/compose.helper.js';
 import { 화면글자보이나 } from './helpers/post-history.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기 } from './helpers/mastodon-api.helper.js';
-import { 탭화면으로 } from './helpers/profile.helper.js';
+import { 탭화면으로, 프로필글자까지굴리기 } from './helpers/profile.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 팔로우목록화면 } from './pages/follow-list.page.js';
 import { 프로필화면 } from './pages/profile.page.js';
@@ -59,7 +58,7 @@ test(procedure, async ({ driver, params }) => {
       await verify('[추천] 탭이 선택 상태로 표시된다', await 프로필.탭선택됐나('추천'), true, { blocker: true });
     });
     await test.step('"좋아하는 사진가" 컬렉션 선택', async () => {
-      await verify('[추천] 탭에 "좋아하는 사진가" 컬렉션이 표시된다', await 목록에글자포함보이나(driver, 컬렉션, 15_000), true, { blocker: true });
+      await verify('[추천] 탭에 "좋아하는 사진가" 컬렉션이 표시된다', await 프로필글자까지굴리기(driver, 컬렉션), true, { blocker: true });
       await 누르기(driver, 목록안글자포함(컬렉션));
       await verify('"좋아하는 사진가" 제목이 노출된다', await 화면글자보이나(driver, 컬렉션, 15_000), true);
       await verify('"by @" 표시가 노출된다', await 화면글자보이나(driver, 'by @'), true);

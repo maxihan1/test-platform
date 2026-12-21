@@ -1,5 +1,5 @@
 // BTS "테스트 수정" 바퀴 앞 절반 — 맡기(다시 읽기 · 옮긴 사람 · 담당자 · 대기열) · 한 번만 · 떠나면 놓기 · PR 열림 필드 · 댓글 (도메인/BTS "테스트 수정 바퀴" 1 · 2 · "테스트 수정 묶음" 1)
-// 결과 꼴 검사는 늘, 나머지는 DATABASE_URL 이 있을 때만 돈다
+// 결과 형태 검사는 늘, 나머지는 DATABASE_URL 이 있을 때만 돈다
 
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -52,7 +52,7 @@ describe('테스트 수정 끝내기 결과 꼴', () => {
     expect(테스트수정결과맞나(묶음, { ...몸, files: [{ path: 'a', tcIds: [], outcome: 'DROPPED' }] })).toBe(false);
     expect(테스트수정결과맞나(묶음, { ...몸, files: [{ path: 'a', tcIds: [], outcome: 'IN_PR', why: 'BUDGET' }] })).toBe(false);
     expect(테스트수정결과맞나({ testFix: { issues: [] } }, 몸)).toBe(false);
-    // held 는 PR 에 든 파일의 까닭 모음이어야 하고 PR 에 든 파일이 없으면 자동 반영할 수 없다
+    // held 는 PR 에 든 파일의 이유 모음이어야 하고 PR 에 든 파일이 없으면 자동 반영할 수 없다
     const 바뀐파일 = [{ path: 'a', tcIds: ['X-1'], outcome: 'IN_PR', why: 'EXPECTED_CHANGED' }];
     expect(테스트수정결과맞나(묶음, { ...몸, autoMerge: true, held: [], files: 바뀐파일, prdChanged: [] })).toBe(false);
     expect(테스트수정결과맞나(묶음, { ...몸, autoMerge: false, held: ['EXPECTED_CHANGED'], files: 바뀐파일, prdChanged: ['REQ-1'] })).toBe(true);

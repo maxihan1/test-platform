@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { 사본자리 } from './authoring-copy.js';
-import { type 보관, 기준올리기되돌리기, 기준올리기명령, 보관글, 보관읽기, 이어받을폴더, 잠그기명령, 넘겨받기명령, 폴더남기나, 훑기판정 } from './authoring-keep.js';
+import { type 보관, 기준올리기되돌리기, 기준올리기명령, 보관글, 보관읽기, 앞거절줄, 이어받을폴더, 잠그기명령, 넘겨받기명령, 폴더남기나, 훑기판정 } from './authoring-keep.js';
 
 const 기준 = 'a'.repeat(40);
 const 좋은것: 보관 = { 서비스: 'PAY', 기준, 옛케이스: ['pay/a.spec.ts'], 끝: true };
@@ -49,6 +49,10 @@ describe('훑기판정 — 남은 폴더를 둘지 지울지', () => {
     expect(훑기판정(8, 좋은것, 도는것, 'NOT_FOUND')).toBe('지운다');
   });
 
+  it('처리가 끝났는데 아직 RUNNING 이면 둔다 — 거절로 빠진 건이라 줄이 다시 열릴 때 중단으로 닫힌다', () => {
+    expect(훑기판정(8, 좋은것, 도는것, { keepWorkspace: false, status: 'RUNNING' })).toBe('둔다');
+  });
+
   it('서버에 못 물었으면 둔다 — 모르는 채 지우면 이어갈 것을 잃는다', () => {
     expect(훑기판정(8, 좋은것, 도는것, 'UNKNOWN')).toBe('둔다');
   });
@@ -70,6 +74,51 @@ describe('이어받을폴더 — 이어받은 사슬을 거슬러 처음 찾은 
 
   it('하나도 없으면 null — 처음부터 한다', () => {
     expect(이어받을폴더([5, 4], new Map())).toBeNull();
+  });
+});
+
+describe('앞거절줄: 이어받은 사슬에서 앞서 업로드가 거절된 이유', () => {
+  const 고리 = (번호: number, 이유: string | null, 까닭: string | null) => ({ 번호, 이유, 까닭 });
+
+  it('바로 앞 요청이 사용자 중단이어도 그 앞 요청의 거절 글을 넘기고 그것부터 수정하라고 한다(BRA 16249 → 16253)', () => {
+    const 줄 = 앞거절줄([고리(16250, 'USER', null), 고리(16249, 'REJECTED', '설계 줄을 잃었다: 21곳')]);
+    expect(줄).toHaveLength(1);
+    expect(줄[0]).toContain('작성 요청 16249');
+    expect(줄[0]).toContain('설계 줄을 잃었다: 21곳');
+    expect(줄[0]).toContain('이 이유부터 수정한다');
+  });
+
+  it('멈춘 까닭과 같은 거절 글은 다시 싣지 않고 요청 번호만 적는다', () => {
+    expect(앞거절줄([고리(16253, 'REJECTED', 'X'), 고리(16250, 'USER', null), 고리(16249, 'REJECTED', 'X')])).toEqual(['- 같은 이유로 작성 요청 16249 에서도 업로드가 거절됐다.']);
+  });
+
+  it('같은 글은 한 줄로 묶고, 멈춘 것이 거절이면 더 앞의 거절은 다시 생기지 않았는지만 보라고 한다', () => {
+    const 줄 = 앞거절줄([고리(9, 'REJECTED', 'A'), 고리(8, 'REJECTED', 'B'), 고리(7, 'TIMEOUT', null), 고리(6, 'REJECTED', 'B')]);
+    expect(줄).toHaveLength(1);
+    expect(줄[0]).toContain('작성 요청 8 · 6');
+    expect(줄[0]).toContain('다시 생기지 않았는지만 본다');
+    expect(줄[0]).not.toContain('이 이유부터');
+  });
+
+  it('앞서 거절된 요청이 없거나 거절 글이 비었으면 빈 목록이다', () => {
+    expect(앞거절줄([])).toEqual([]);
+    expect(앞거절줄([고리(3, 'REJECTED', 'A')])).toEqual([]);
+    expect(앞거절줄([고리(3, 'USER', null), 고리(2, 'TIMEOUT', null), 고리(1, 'REJECTED', '  ')])).toEqual([]);
+  });
+
+  it('서로 다른 글은 5건까지 싣고 나머지는 요청 번호만 적는다', () => {
+    const 줄 = 앞거절줄([고리(20, 'USER', null), ...[19, 18, 17, 16, 15, 14].map((n) => 고리(n, 'REJECTED', `이유 ${String(n)}`))]);
+    expect(줄).toHaveLength(6);
+    expect(줄[0]).toContain('이유 19');
+    expect(줄[4]).toContain('이유 15');
+    expect(줄[5]).toContain('작성 요청 14');
+    expect(줄[5]).not.toContain('이유 14');
+  });
+
+  it('2,000자가 넘는 거절 글은 앞부분만 싣고 생략한 글자 수를 적는다', () => {
+    const 줄 = 앞거절줄([고리(2, 'USER', null), 고리(1, 'REJECTED', '가'.repeat(2_500))]);
+    expect(줄[0]).toContain(`${'가'.repeat(2_000)} … 500자 생략`);
+    expect(줄[0]).not.toContain('가'.repeat(2_001));
   });
 });
 

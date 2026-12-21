@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { type 모델, 입력읽기 } from './simInput.js';
 import type { 캐릭터작전 } from './simMulti.js';
-import { 맡은길들, 몫싣기, 팀몫들, 팀배치들, 팀휴리스틱고르기, 휴리스틱고르기, 휴리스틱정책, 휴리스틱틀들 } from './simHeuristic.js';
+import { 맡은길들, 몫싣기, 캐릭터모델, 팀몫들, 팀배치들, 팀휴리스틱고르기, 휴리스틱고르기, 휴리스틱정책, 휴리스틱틀들 } from './simHeuristic.js';
 
 const 레벨 = (값: number, 공격력: number): Record<string, number> => ({ 값, 사거리: 3, 공격력, 간격: 1 });
 const 모델로 = (덧: Record<string, unknown> = {}): 모델 => {
@@ -27,6 +27,16 @@ const 모델로 = (덧: Record<string, unknown> = {}): 모델 => {
   if ('틀림' in m) throw new Error(m.틀림);
   return m;
 };
+
+describe('캐릭터모델', () => {
+  it('캐릭터 체력을 모델 캐릭터 · 팀에 싣는다 — 1P 휴리스틱 거름 · 실제 플레이 따라갈이 첫 캐릭터 체력으로 돌지 않게', () => {
+    const m = 모델로();
+    const c: 캐릭터작전 = { 종류: '나', 걷기속도: 2, 정책: [], 체력: 800 };
+    expect(캐릭터모델(m, c).캐릭터.체력).toBe(800);
+    expect(캐릭터모델(m, c).팀).toEqual([{ 종류: '나', 공격: undefined, 체력: 800 }]);
+    expect(캐릭터모델(m, { ...c, 체력: undefined }).캐릭터.체력).toBeUndefined();
+  });
+});
 
 describe('휴리스틱정책', () => {
   it('여유심기 · 먹이나중 · 심기끝 · 보조가 있으면 심기끝 뒤 키우기 → 주력 놓기(재화 여유) → 보조 놓기 → 남은 재화 키우기 → 먹이 → 줍기 → 이동 차례', () => {

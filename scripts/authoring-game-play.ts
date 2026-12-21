@@ -12,7 +12,7 @@ import { Game, flatten, type Command, type Link } from 'control-cli';
 
 import { 판에치트달기 } from './authoring-game-cheat-mark.js';
 import { 멈춤표시읽기 } from './authoring-game-freeze.js';
-import { type 덧, 기본화면초, 부를준비 } from './authoring-game-play-call.js';
+import { type 덧, 기본화면초, 녹화읽기, 부를준비 } from './authoring-game-play-call.js';
 import { 끝에멈추기, 풀기 } from './authoring-game-play-freeze.js';
 import { 기록남기기, 덧줄, 몇줄 } from './authoring-game-play-log.js';
 import { 간격정하기, 찍기시작 } from './authoring-game-play-shots.js';
@@ -90,7 +90,7 @@ export async function 돌린다(길: Link, 함수: (game: unknown) => unknown, �
   process.on('unhandledRejection', 버려진);
   const 시작 = Date.now();
   재.켠다(시작);
-  // 멈춰 둔 게임을 못 풀었으면 함수를 부르지 않는다 — 안 흐르는 판에서 한도까지 돌다 「넘겼습니다」로 끝나면 까닭이 묻힌다
+  // 멈춰 둔 게임을 못 풀었으면 함수를 부르지 않는다 — 안 흐르는 판에서 한도까지 돌다 「넘겼습니다」로 끝나면 이유가 묻힌다
   const 돌릴까 = !풀림.멈춘채;
   const 간격ms = !돌릴까 || 덧?.도중화면ms === undefined || 덧.도중화면ms <= 0 ? 0 : 간격정하기(덧.도중화면ms, 한도ms);
   const 찍기 = 간격ms === 0 ? null : 찍기시작(맨게임, 간격ms, 시작);
@@ -159,7 +159,7 @@ export async function 돌린다(길: Link, 함수: (game: unknown) => unknown, �
   const 멈춘 = await 멈춰보기?.끝난다();
   if (typeof 멈춘?.못함 === 'string') 못한것.push(멈춘.못함);
   const 트리 = await 해본다('끝 화면 글 읽기', () => 맨게임.tree());
-  // 옛 SDK · 가짜 게임은 트리 꼴이 다를 수 있다 — 못 읽으면 끝 글 없이 간다
+  // 옛 SDK · 가짜 게임은 트리 형태가 다를 수 있다 — 못 읽으면 끝 글 없이 간다
   const 끝글 = !Array.isArray(트리?.tree) ? undefined : flatten(트리.tree).flatMap((e) => (e.node.text === undefined || e.node.text === '' ? [] : [{ 주소: e.address, 경로: e.path, 글: e.node.text }]));
   const 장면들 = [...new Set([첫장면, ...(셈?.나온?.장면바뀜.map((x) => x.장면) ?? []), 끝장면 ?? (await 장면읽기())].filter((x): x is string => x !== null))];
   const 화면 = await 해본다('화면 찍기', () => 맨게임.screenshot());
@@ -233,7 +233,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   // 멈춰 둔 판을 같은 계획으로 이어 부르면 앞 기록에 이어 붙인다(시간 한도를 넘는 판은 여러 번에 나눠 돈다)
   const 따라감: 따라간기록 | undefined = 막?.따라갈 === undefined ? undefined : 새기록(자료 !== undefined && 멈춤표시읽기(자료) !== null ? 판기록들(자료).filter((r) => r.값기록?.계획 === 것.계획).at(-1) : undefined);
   // fun QA 실제 플레이 — 시뮬 최선 작전으로 따라 하고 기록을 그 맵 기록 파일에 잇는다. 끊겨도 이어 부를 수 있게 게임을 멈춘 채 둔다
-  const 펀 = 것.펀QA === undefined ? null : 자료 === undefined ? '자료 폴더가 없어 --funqa 를 쓸 수 없다 — 작성 세션 안에서 부른다' : 펀QA준비(자료, 것.펀QA, {}, 것.펀QA확인 === true ? '확인' : '실제');
+  const 펀 = 것.펀QA === undefined ? null : 자료 === undefined ? '자료 폴더가 없어 --funqa 를 쓸 수 없다 — 작성 세션 안에서 부른다' : 펀QA준비(자료, 것.펀QA, {}, 것.펀QA확인 === true ? '확인' : '실제', 녹화읽기(트리));
   if (typeof 펀 === 'string') {
     console.error(`[조작 도우미] ${펀}`);
     return 2;

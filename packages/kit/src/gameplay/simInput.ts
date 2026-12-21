@@ -62,7 +62,7 @@ export interface 모델 {
   재화: { 시작: number; 초당: number; 줍기: boolean; 줍는거리: number };
   /** 종류별 — 판에서 잰 종류마다 손 시간(없는 종류는 행동초). 차례별 — 캐릭터마다 그 종류 n번째 시도의 손 시간 · 됨 · 걷기 속도(싱크 예측이 한 기록의 손을 순서대로 쓴다 · 안 됨이면 그 시간만 쓰고 효과 없이 · 다 쓰면 종류별). 입력 파일에는 못 적는다 */
   손: { 행동초: number; 종류별?: Partial<Record<행동종류, number>>; 차례별?: Partial<Record<행동종류, readonly { 초: number; 됨: boolean; 걷기속도?: number }[]>> };
-  /** 처치 — 재현 비교가 판에서 올라간 처치 수와 견준다(판 값이 누적이든 웨이브마다 0 으로 돌아가든) */
+  /** 처치 — 재현 비교가 판에서 올라간 처치 수와 비교한다(판 값이 누적이든 웨이브마다 0 으로 돌아가든) */
   볼값연결: { 웨이브?: string; 지킬것?: string; 재화?: string; 처치?: string };
   정책들: 규칙[][];
   문턱후보: Record<string, number[]>;
@@ -81,7 +81,7 @@ export interface 모델 {
   /** 습관 줍기 · 먹이를 정책의 역할대로만(simMulti 캐릭터작전 역할습관과 같다). fun QA 1P 실제 플레이의 다시 계산이 시뮬과 같은 습관으로 움직이게 단다 */
   역할습관?: boolean;
   /** 여러 캐릭터 시뮬(simMulti 돌리기여럿)이 채운다 — 세계 코드가 캐릭터마다 종류 · 공격을 읽는다. 재화함께면 재화를 팀이 같이 쓴다 */
-  팀?: { 종류: string; 공격?: { 사거리: number; 공격력: number; 간격: number } }[];
+  팀?: { 종류: string; 공격?: { 사거리: number; 공격력: number; 간격: number }; 체력?: number }[];
   재화함께?: boolean;
 }
 
@@ -260,6 +260,8 @@ export interface 캐릭터작전 {
   종류: string;
   걷기속도: number;
   공격?: { 사거리: number; 공격력: number; 간격: number };
+  /** 캐릭터마다 다른 체력(Boss Room 탱커 · 궁수) — 모델 팀으로 세계 코드에 넘긴다. 없으면 모델 캐릭터 체력 */
+  체력?: number;
   정책: readonly 규칙[];
   /** 지킬 자리 — 이동 · 공격 반경 · 자리 무게의 기준. 없으면 지킬것 */
   담당?: 점;

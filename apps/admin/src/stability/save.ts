@@ -97,7 +97,7 @@ export async function 집계를저장한다(client: PoolClient, 자리: 집계�
       );
     } else {
       errorId = 기록.id;
-      // 실행 시작 전에 해결 처리된 것이 다시 남았다 — 해결 처리를 걷는다. 실행 중에 누른 것은 그대로 둔다(state.ts)
+      // 실행 시작 전에 해결 처리된 것이 다시 남았다 — 해결 처리를 뺀다. 실행 중에 누른 것은 그대로 둔다(state.ts)
       if (state === 'REOPENED') {
         await client.query('UPDATE stab_error SET resolved_at = NULL, resolved_by = NULL, confirmed_run_id = NULL WHERE id = $1', [errorId]);
       }

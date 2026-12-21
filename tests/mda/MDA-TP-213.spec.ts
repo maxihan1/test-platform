@@ -1,10 +1,10 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
-import { 될때까지, 움직이는화면에서 } from '@platform/kit/parts';
+import { 될때까지 } from '@platform/kit/parts';
 import { z } from 'zod';
 
 import { 사용자명 } from './helpers/app.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
-import { 계정꺼내기, 글올리기, 내글비우기 } from './helpers/mastodon-api.helper.js';
+import { 계정꺼내기, 글올리기, 내글비우기, 차단하기 } from './helpers/mastodon-api.helper.js';
 import { type 알림정책, 알림읽음위치저장, 알림정책읽기, 읽음위치읽기 } from './helpers/prep-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 탭줄로돌아가기 } from './helpers/timeline.helper.js';
@@ -87,9 +87,11 @@ test(procedure, async ({ driver, params }) => {
     if (처음알림읽음 !== '') await 알림읽음위치저장(회원, 처음알림읽음);
   });
 
-  await test.step('홈 화면 진입', async () => {
-    await 글올리기(보낸이, `@${사용자명(회원.아이디)} ${표시} 걸러진 알림 요청`, { 공개범위: 'direct' });
+  await test.step('일반 회원이 프로필 고쳐도 되는 계정을 차단했다가 풀어 알림 허용 기록 삭제 후 홈 화면 진입', async () => {
+    await 차단하기(회원, 사용자명(보낸이.아이디));
+    await 차단하기(회원, 사용자명(보낸이.아이디), false);
     await 홈에들어가기(driver);
+    await 글올리기(보낸이, `@${사용자명(회원.아이디)} ${표시} 걸러진 알림 요청`, { 공개범위: 'direct' });
     await verify('일반 회원 로그인 상태', await new 홈화면(driver).떴나(), true, { blocker: true });
   });
 
@@ -103,10 +105,7 @@ test(procedure, async ({ driver, params }) => {
     });
     await test.step('걸러진 알림 요청 행의 해제(X) 버튼 선택', async () => {
       const 처음요청수 = 걸러진요청수(await 알림정책읽기(회원));
-      const 스낵바 = await 움직이는화면에서(driver, async () => {
-        await 요청.해제누르기(요청자);
-        return 요청.스낵바읽기();
-      }, 0);
+      const 스낵바 = await 요청.해제누르고떠있는글읽기(요청자, '로부터의 알림이 해제되었습니다.');
       const 요청줄어듦 = await 될때까지(driver, async () => 걸러진요청수(await 알림정책읽기(회원)) < 처음요청수, 10_000);
       await verify('서버의 걸러진 알림 요청 수가 줄어든다', 요청줄어듦, true);
       if (스낵바 === '') await verify.unread('"로부터의 알림이 해제되었습니다." 스낵바가 노출된다', '해제 직후 뜬 스낵바가 금방 사라져 글을 못 읽었다');

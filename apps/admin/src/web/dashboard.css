@@ -116,7 +116,7 @@
   border: 1px solid var(--line-2);
 }
 
-/* 판정 막대 — 통과 · 실패 · 미실행. 비는 몫은 바탕(--well)이 남는다 */
+/* 판정 막대 — 통과 · 실패 · 미실행. 비는 부분은 바탕(--well)이 남는다 */
 .dash-stack {
   display: flex;
   gap: 2px;
@@ -160,8 +160,12 @@
   background: var(--blue-3);
 }
 
+/* 95% 응답시간 선의 범례 — 그래프의 점선과 같은 모양이다 */
 .dash-legend .acc {
-  background: var(--accent);
+  height: 3px;
+  border-radius: 0;
+  vertical-align: 3px;
+  background: linear-gradient(90deg, var(--accent) 0 4px, transparent 4px 6px, var(--accent) 6px 10px);
 }
 
 /* 판정이 아닌 막대 — 파란 단계 */

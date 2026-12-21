@@ -2,7 +2,7 @@
 //
 // --changed 는 import 관계만 따라간다. 저장소 파일을 readFileSync 로 직접 훑는 검사
 // (예: 모든 route 에 인증이 붙었나 — gate.test.ts)는 그 파일이 바뀌어도 안 골라진다.
-// 새 검사가 이 모양으로 생기면 여기서 빨간불이 나야 조용히 빠지지 않는다.
+// 새 검사가 이 모양으로 생기면 여기서 Fail 이 나야 조용히 빠지지 않는다.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -20,6 +20,7 @@ const 면제 = new Map([
   ['scripts/authoring-check-helpers.test.ts', '테스트가 만든 임시 자료 폴더(helper-list.log)만 읽는다 (2026-12-03 도우미 목록)'],
   ['scripts/authoring-check-app.test.ts', '테스트가 만든 임시 트리만 읽는다 — readFileSync 는 막을 대상(작성 자료를 읽는 도우미)을 글자로 흉내 낸 것이다 (2026-12-03 PR #1188)'],
   ['scripts/authoring-continue.test.ts', '테스트가 만든 임시 파일(원장 · 남은 번호 사본)만 읽는다'],
+  ['scripts/authoring-continue-later.test.ts', '테스트가 만든 임시 파일(ledger.json · 남은 번호 사본)만 읽는다 (2026-12-18 PR #1487)'],
   ['scripts/authoring-main-merge.test.ts', '테스트가 만든 임시 git 저장소의 파일만 읽는다'],
   ['scripts/authoring-screens-keep-io.test.ts', '테스트가 만든 임시 작업 바탕(저장본 · 자료 폴더)만 읽는다'],
   ['scripts/authoring-ledger-io.test.ts', '테스트가 만든 임시 트리(요구사항 표 · 원장 사본 · 링크 자리)만 읽고 쓴다'],
@@ -37,6 +38,8 @@ const 면제 = new Map([
   ['scripts/authoring-guide.test.ts', '테스트가 만든 임시 자료 폴더에 받은 서비스 가이드만 읽는다 (2026-10-17 PR #300)'],
   ['scripts/funqa-sync/build-stages.test.ts', '측정 도구 자료(data/rules_code2_lumi.json)만 읽는다 — 그 자료는 build-stages.ts 를 고치는 PR 에서 같이 바뀌어 --changed 가 고른다 (2026-12-11 PR #1398 — PR #1409 에서 더함)'],
   ['scripts/authoring-run3-web-fail.test.ts','테스트가 만든 임시 트리와 가짜 Playwright 가 그 안에 남긴 runs.txt 만 읽는다 (2026-12-11 PR #1408)'],
+  ['scripts/authoring-run3-web-once.test.ts', '테스트가 만든 임시 트리와 가짜 Playwright 가 그 안에 남긴 runs.txt 만 읽는다 (2026-12-19 PR #1497)'],
+  ['scripts/authoring-fix-snapshot.test.ts', '테스트가 만든 임시 트리 · 기록 폴더(사본 자리)만 읽고 쓴다 (2026-12-18 PR #1473)'],
   ['scripts/authoring-gate3.test.ts', '테스트가 만든 임시 폴더에 옮겨 둔 돌려 본 기록 · 보조 보고만 읽는다 (2026-10-19 PR #304)'],
   ['scripts/authoring-app-screen.test.ts', '테스트가 만든 임시 자료 폴더에 받은 앱 첫 화면 글만 읽는다 (2026-10-19 PR #326)'],
   ['scripts/authoring-app-crawl.test.ts', '테스트가 만든 임시 자료 폴더(crawl 자리)만 읽고 쓴다 (2026-11-20 APP-F4-06 PR #880 — PR #879 에서 더함)'],
@@ -102,11 +105,23 @@ const 면제 = new Map([
   ['scripts/authoring-run3-phone-base.test.ts', '가짜 Playwright 가 임시 폴더에 쓴 설치 링크 기록만 읽는다 (2026-12-05 PR #1267 이 더함 · PR #1268 에서 면제)'],
   ['scripts/authoring-game-hold.test.ts', '테스트가 만든 임시 폴더에 쓴 주 디바이스 기다림 기록 · 나누기 사건 파일만 읽는다 (2026-12-08 PR #1340)'],
   ['scripts/authoring-app-differs.test.ts', '테스트가 만든 임시 폴더에 실행 명령이 쓴 기획서와 다름 표시 파일만 읽는다 (2026-12-09 PR #1363)'],
+  ['scripts/authoring-app-differs-reread.test.ts', '테스트가 만든 임시 폴더의 기획서와 다름 표시 파일만 읽는다. 첫 읽기 뒤에 줄을 덧붙여 쓰기 직전 다시 읽는지 본다 (2026-12-20 PR #1512)'],
   ['scripts/authoring-app-judge.test.ts', '테스트가 만든 임시 자료 폴더에 판정 명령이 고쳐 쓴 비교 표만 읽는다 (2026-12-09 PR #1370)'],
   ['apps/admin/src/compat/run21266.test.ts', '같은 폴더의 운영 실행 21266 자료 사본(run21266.fixture.json)만 읽는다. 바뀌는 저장소 파일이 아니다 (2026-12-10 PR #1374 에서 면제 누락을 채움)'],
   ['scripts/authoring-funqa-real.test.ts', '테스트가 만든 임시 폴더에 쓴 따라갈 입력 파일만 읽는다 (2026-12-10 PR #1374 에서 면제 누락을 채움)'],
   ['scripts/authoring-apply-rewrite.test.ts', '테스트가 만든 임시 자료 폴더에 원장 준비가 쓴 apply.json · ledger-base.json 만 읽는다 (2026-12-10 PR #1374)'],  ['scripts/authoring-funqa-learn.test.ts', '테스트가 만든 임시 자료 폴더에 쓴 규칙 목록 · 따라갈 입력 파일만 읽는다 (2026-12-12 PR #1423)'],
   ['scripts/authoring-funqa-mc.test.ts', '테스트가 만든 임시 자료 폴더의 시뮬 입력(game-calc/m.json)만 읽는다 (2026-12-14 PR #1437 이 더함 · PR #1454 에서 면제 누락을 채움)'],
+  ['scripts/authoring-funqa-map.test.ts', '테스트가 만든 임시 자료 폴더의 시뮬 입력(game-calc/m.json)만 읽는다 (2026-12-18 PR #1469)'],
+  ['scripts/authoring-funqa-map-put.test.ts', '테스트가 만든 임시 자료 폴더에 실제 플레이 비교가 쓴 결과 파일만 읽는다 (2026-12-18 PR #1469)'],
+  ['scripts/authoring-fail-why.test.ts', '테스트가 만든 임시 트리에 실행 명령이 남긴 판정 줄(gate3-app-빨강.jsonl)만 읽는다 (2026-12-18 PR #1471)'],
+  ['scripts/authoring-funqa.test.ts', '테스트가 만든 임시 자료 폴더의 시뮬 입력(game-calc/m.json)만 읽어 덧붙여 쓴다 (2026-12-18 PR #1472)'],
+  ['scripts/authoring-funqa-generic.test.ts', '테스트가 만든 임시 자료 폴더의 시뮬 입력(game-calc/m.json)만 읽어 덧붙여 쓴다 (2026-12-18 PR #1484)'],
+  ['scripts/authoring-diff-carry.test.ts', '테스트가 만든 임시 결과 폴더에 이어받기가 쓴 기획서와 다름 표시 파일(spec-differs-carried.txt)만 읽는다 (2026-12-18 PR #1485)'],
+  ['scripts/authoring-held-carry.test.ts', '테스트가 만든 임시 자료 폴더에 이어받기가 쓴 기록 파일만 읽는다 (2026-12-18 PR #1486)'],
+  ['scripts/authoring-same-fn.test.ts', '테스트가 만든 임시 트리 안의 도우미 파일(가짜 Playwright 가 읽음)과 가짜 Playwright 가 남긴 runs.txt 만 읽는다 (2026-12-19 PR #1495)'],
+  ['scripts/authoring-run3-web-two.test.ts', '가짜 Playwright 가 테스트가 만든 임시 기록 폴더에 남긴 runs.txt 만 읽는다 (2026-12-19 PR #1498)'],
+  ['scripts/authoring-held-add.test.ts', '테스트가 만든 임시 트리 · 결과 폴더(케이스 파일 · 목록 문서 · 등록 기록)만 읽는다 (2026-12-19 PR #1500)'],
+  ['scripts/authoring-run3-web-account.test.ts', '가짜 Playwright 가 테스트가 만든 임시 기록 폴더에 남긴 runs.txt 만 읽는다 (2026-12-20 PR #1514)'],
 ]);
 
 function 테스트파일들(폴더) {

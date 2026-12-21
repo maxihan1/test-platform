@@ -98,10 +98,10 @@ export function autoStop(rows: SecRow[], testType: TestType, targets: Target[]):
   return { reason: 'TARGET_EXCEEDED', peakVus: before?.vus ?? 0, atSec };
 }
 
-// 두 실행이 모두 지난 가상 사용자 수를 100명 단위로 내린 칸 [n, n+100) 의 95% 응답시간끼리 견준다
+// 두 실행이 모두 지난 가상 사용자 수를 100명 단위로 내린 칸 [n, n+100) 의 95% 응답시간끼리 비교한다
 const maxVusOf = (rs: SecRow[]) => rs.reduce((x, r) => Math.max(x, r.vus), 0);
 
-/** 견줌 지점 n. 두 실행의 전체 줄(tx = '')로 센다 */
+/** 비교 지점 n. 두 실행의 전체 줄(tx = '')로 센다 */
 export function comparePoint(now: SecRow[], prev: SecRow[]): number {
   return Math.floor(Math.min(maxVusOf(scopeRows(now, undefined)), maxVusOf(scopeRows(prev, undefined))) / 100) * 100;
 }
@@ -129,7 +129,7 @@ export interface TxView {
 }
 
 /**
- * 트랜잭션마다 95% · 에러율과 이전 실행 같은 칸의 95%. nowRows · prevRows 는 트랜잭션 줄(tx <> '')이고 이미 견줄 초(또는 판정 구간)만 든다.
+ * 트랜잭션마다 95% · 에러율과 이전 실행 같은 칸의 95%. nowRows · prevRows 는 트랜잭션 줄(tx <> '')이고 이미 비교할 초(또는 판정 구간)만 든다.
  * 순서는 order(시나리오 트랜잭션 순서)에 있는 것이 먼저, 나머지는 이름순이다. 이전 실행이 없으면 prevRows 는 null
  */
 export function transactionViews(order: string[], nowRows: SecRow[], prevRows: SecRow[] | null): TxView[] {

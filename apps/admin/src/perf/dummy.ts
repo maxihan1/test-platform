@@ -65,7 +65,7 @@ export const 파일자리 = (id: number) => join(폴더(), `${id}.zip`);
 type 질의 = { Querystring: { serviceId?: string; name?: string; command?: string } };
 
 export default async function perfDummyRoutes(app: FastifyInstance): Promise<void> {
-  // 본문을 읽지 않고 스트림 그대로 넘긴다 — 다른 갈래의 버퍼 파서와 겹치지 않게 이 플러그인 안에서만 건다
+  // 본문을 읽지 않고 스트림 그대로 넘긴다 — 다른 영역의 버퍼 파서와 겹치지 않게 이 플러그인 안에서만 건다
   app.addContentTypeParser(['application/octet-stream', 'application/zip'], (_req, payload, done) => done(null, payload));
 
   app.get<질의>('/perf/dummy-clients', async (req, reply) => {

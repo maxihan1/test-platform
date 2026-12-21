@@ -13,7 +13,7 @@ import { 판정표시, use막힘사유글 } from './proc.js';
 import { 다시실행꼬리표, 항목실행번호 } from './RerunTag.js';
 import type { 판정 } from './role.js';
 import { 실패본문 } from './RunFailCard.js';
-import { 다시돌림꼬리표, 판정꼬리표 } from './RunFailCardTags.js';
+import { 다시돌림꼬리표, 판정꼬리표, 흔들림꼬리표 } from './RunFailCardTags.js';
 import { 막힌항목, 작성때글, 줄판정of } from './runFlow.js';
 import { 칸사유 } from './runState.js';
 import { Failed, Loading, PLATFORM_LABEL, seconds, useAsync } from './ui.js';
@@ -101,7 +101,7 @@ export function 케이스줄({
 
   const 입력줄 = 한줄로((깨진 ?? 것[0])?.params, (깨진 ?? 것[0])?.paramSchema, 언어);
   const 막은 = 것.find((i) => 막힌항목(i) && i.blockedBy != null);
-  // 막은 케이스가 같은 실행 · 같은 디바이스 · 같은 회차에서 어떻게 끝났는지로 까닭을 붙인다
+  // 막은 케이스가 같은 실행 · 같은 디바이스 · 같은 회차에서 어떻게 끝났는지로 이유를 붙인다
   const 막은판정 = 막은 === undefined ? undefined : items.find((i) => i.tcId === 막은.blockedBy && i.platform === 막은.platform && i.attempt === 막은.attempt)?.status;
   const 사유 = 깨진 !== undefined ? null : 막은 !== undefined ? 막힘사유글(막은.blockedBy!, 막은판정) : 판정.blocked ? null : 칸사유(것, 언어);
   const 미확정사유 = 것.find((i) => typeof i.unconfirmed === 'string')?.unconfirmed ?? null;
@@ -213,14 +213,15 @@ function 실패펼침({ g, 깨진, runId, env, items, columns, device, 권한 }:
   return (
     <>
       <div className="rf-devh">
-        <판정꼬리표 judgment={c.judgment} />
+        <판정꼬리표 judgment={c.judgment} prior={c.priorJudgment} tcId={g.tcId} />
+        <흔들림꼬리표 tcId={g.tcId} passRun={c.flakyPassRun} />
         {고치는중 === 'FAILED' || 고치는중 === 'GAVE_UP' ? (
           <span className="fix-tag">{t('자동 수정 실패')}</span>
         ) : 고치는중 === 'QUEUED' || 고치는중 === 'FIXING' || 고치는중 === 'WAIT_MERGE' || 고치는중 === 'RERUNNING' ? (
           <span className="fix-tag">{t('자동 수정 중')}</span>
         ) : null}
       </div>
-      <실패본문 c={c} runId={runId} env={env} items={items} platform={device} 권한={권한} on남김={응답.reload} 머리이유={깨진.failure} />
+      <실패본문 c={c} runId={runId} env={env} items={items} platform={device} 권한={권한} on남김={응답.reload} 머리이유={깨진.failure} 판정목록={응답.data.btsReviewUrl} />
     </>
   );
 }

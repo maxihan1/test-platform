@@ -1,4 +1,4 @@
-// 항목 상세의 「네트워크 · 조작 · 콘솔」 — 개발자 도구 탭 꼴 (2026-10-16 시안 A · 도메인/실행 §3.2 「trace」)
+// 항목 상세의 「네트워크 · 조작 · 콘솔」 — 개발자 도구 탭 형태 (2026-10-16 시안 A · 도메인/실행 §3.2 「trace」)
 // 값은 서버가 넣을 때 가렸다. 원본 trace 파일은 사람이 내려받지 않으므로 내려받기 고리가 없다
 
 import { useState } from 'react';
@@ -11,7 +11,7 @@ import { use말 } from './i18n.js';
 type 탭 = 'network' | 'actions' | 'console';
 type 네트워크 = ItemTrace['network'][number];
 
-/** 끊겼거나 4xx · 5xx 인 요청 — 네트워크 표 · 실패만 거르개 · 시간축 눈금이 같이 쓴다 */
+/** 끊겼거나 4xx · 5xx 인 요청 — 네트워크 표 · 실패만 필터 · 시간축 눈금이 같이 쓴다 */
 export const 실패요청 = (n: 네트워크) => n.failure !== null || (n.status !== null && n.status >= 400);
 const 실패조작 = (a: ItemTrace['actions'][number]) => a.error !== null;
 // 잡히지 않은 오류는 pageerror 로 온다 (traceParse.ts)

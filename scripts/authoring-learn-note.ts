@@ -17,11 +17,12 @@ import { 놀이시작뒤 } from './authoring-learn-io.js';
 import { 회고채우기 } from './authoring-learn-retro.js';
 import { 시뮬불가검사, 시뮬불가재현 } from './authoring-learn-sim.js';
 import { type 지도, 글자들, 빠진게임글 } from './authoring-learn-map.js';
+import { 글에있나, 끝수, 남은앞, 조각수 } from './authoring-learn-prd-table.js';
 import { 계정섞였나 } from './authoring-reverse.js';
 import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
 import { 배운줄걸림, 배운줄걸림안내 } from './authoring-words.js';
 
-/** 지도의 게임이 만든 종류 → 그 종류를 쓰는 열쇠 (서버 만든종류읽기와 같은 꼴) */
+/** 지도의 게임이 만든 종류 → 그 종류를 쓰는 열쇠 (서버 만든종류읽기와 같은 형태) */
 const 만든종류 = (지금: 지도): Map<string, string[]> =>
   new Map(지금.줄들.filter((x) => x.kind === 'KIND' && x.learned !== null).map((x) => [x.key.slice('kind:'.length), 지금.줄들.filter((y) => y.kind === x.key.slice('kind:'.length)).map((y) => y.key)]));
 
@@ -29,8 +30,8 @@ const 한칸 = (글: unknown): string => (typeof 글 === 'string' ? 글.replace(
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
 /**
- * 판 기록으로 대 본다 — 「확인」은 판 기록 전부에서 값을 읽어 맞아야(지도 검증), 회고 줄은 칸이 맞아야 받고 기록에서 읽은 것을 채운다,
- * 계획 · 나아감 · 갈 곳 줄은 꼴을 본다. 틀리면 까닭 글. 회고 줄의 배운 것은 채운 것으로 바꾼다 (도메인/게임 §3.10 「지도 검증」 · 「회고」)
+ * 판 기록으로 대조한다 — 「확인」은 판 기록 전부에서 값을 읽어 맞아야(지도 검증), 회고 줄은 칸이 맞아야 받고 기록에서 읽은 것을 채운다,
+ * 계획 · 나아감 · 갈 곳 줄은 형태를 본다. 틀리면 이유 글. 회고 줄의 배운 것은 채운 것으로 바꾼다 (도메인/게임 §3.10 「지도 검증」 · 「회고」)
  */
 /** 재현틀림 — 시뮬불가를 받기 전에 그 곳 판을 재현해 본다(자료 폴더에서 계산 입력을 읽어서 · 없으면 안 본다) */
 type 재현틀림 = (열쇠: string, data: unknown, 줄들: readonly { kind: string; key: string; learned: 배운것 | null }[]) => string | null;
@@ -91,7 +92,28 @@ function 기록대보기(서버지도: 지도, 앞: readonly { key: string }[], 
   return null;
 }
 
-/** 앞에 적은 줄에 합친다 — 같은 열쇠는 새것이 이긴다. 틀리면 까닭 글(아무것도 안 적는다 — 한 줄이 틀리면 서버가 통째로 거절한다) */
+/**
+ * fun QA 측정이 확인해 수정한 값(data.정정)은 같은 열쇠를 다시 적어도 남긴다 — 서버는 배운 것을 통째로 대체해서, 값 파일만 다시 읽은 세션이 이전 값을 적으면 수정한 값이 사라진다(결정 49).
+ * 수정한 값을 빼거나 이전 값으로 되돌린 글은 안 받는다(이유 글). 앞 기록을 그대로 옮겨 적었어도 같다. 새 빌드에서 값이 달라진 것을 확인한 세션은 정정 에 { 앞, 뒤, 근거 } 를 더한다 — 그 뒤로는 더한 기록의 값을 지킨다
+ */
+function 정정잇기(옛: 배운것 | null | undefined, 새: unknown): { learned: unknown } | string {
+  const 기록 = (v: unknown): Record<string, unknown>[] => [객체(v).정정 ?? []].flat().map(객체);
+  const 앞기록 = 기록(옛?.data);
+  const l = 객체(새);
+  if (새 === null || 앞기록.length === 0) return { learned: 새 };
+  const 더한 = 기록(l.data).filter((c) => 한칸(c.앞) !== '' && 한칸(c.뒤) !== '' && [c.근거 ?? []].flat().length > 0 && !앞기록.some((y) => ['앞', '뒤', '빌드', '요청'].every((k) => y[k] === c[k])));
+  const 정정 = [...앞기록, ...더한];
+  const 글 = String(l.text);
+  const 잃은 = 정정.find((c, i) => {
+    const [앞, 뒤] = [String(c.앞), String(c.뒤)];
+    const 다시변경됨 = 정정.slice(i + 1).some((y) => 조각수(뒤, String(y.앞)) > 0 || 조각수(String(y.앞), 뒤) > 0);
+    return !다시변경됨 && ((!Number.isNaN(끝수(뒤)) && !글에있나(글, 끝수(뒤))) || 남은앞(글, 앞, 뒤) > 0);
+  });
+  if (잃은 !== undefined) return `"${String(잃은.앞)}" 은 fun QA 측정이 확인해 "${String(잃은.뒤)}" 로 수정한 값이다(근거 ${[잃은.근거].flat().join(' · ')}). 글에 수정한 값을 적는다. 새 빌드에서 값이 달라진 것을 확인했으면 data.정정 에 { 앞: "${String(잃은.뒤)}", 뒤, 근거: [...] } 를 더해 같이 싣는다`;
+  return { learned: { ...l, data: { ...객체(l.data), 정정 } } };
+}
+
+/** 앞에 적은 줄에 합친다 — 같은 열쇠는 새것이 이긴다. 틀리면 이유 글(아무것도 안 적는다 — 한 줄이 틀리면 서버가 통째로 거절한다) */
 export function 합치기(서버지도: 지도, 앞: readonly { key: string }[], 새: unknown, 기록들: readonly 판기록[] = [], 놀이기록: readonly 판기록[] = 기록들, 재현?: 재현틀림, 값파일기록: readonly 판기록[] = []): { elements: { key: string }[]; 수: number } | string {
   const 줄들 = (Array.isArray(새) ? 새 : [새]) as Record<string, unknown>[];
   for (const x of 줄들) {
@@ -105,8 +127,11 @@ export function 합치기(서버지도: 지도, 앞: readonly { key: string }[],
   const 합 = new Map(앞.map((e) => [e.key, e]));
   const 서버줄 = new Map(서버지도.줄들.map((x) => [x.key, x]));
   for (const x of 줄들) {
-    const { kind, key, name, learned } = x;
+    const { kind, key, name } = x;
     const 옛 = 서버줄.get(key as string);
+    const 이은 = 정정잇기(옛?.learned, x.learned);
+    if (typeof 이은 === 'string') return `${key as string} — ${이은}`;
+    const { learned } = 이은;
     // 기획서에서 온 줄에 근거를 실으면 서버가 「기획서가 바뀜」을 비우고 값은 옛것 그대로다 — 다음 세션이 고칠 줄을 못 본다. 근거는 이미 있다
     const 근거 = 옛 !== undefined && 기획서종류.has(옛.kind) ? undefined : x.reqIds;
     // 서버는 근거를 통째로 바꾼다 — 앞에 확인한 요구가 빠지지 않게 합친다

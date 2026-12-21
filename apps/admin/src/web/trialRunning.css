@@ -49,7 +49,6 @@
   overflow: hidden;
 }
 
-.trial-queue,
 .trial-now-steps,
 .trial-res,
 .trial-res-steps {
@@ -58,51 +57,6 @@
   padding: 0;
 }
 
-.trial-queue {
-  flex: 0 0 auto;
-  max-height: 40%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-bottom: 1px solid var(--line);
-}
-
-.trial-queue li {
-  display: grid;
-  grid-template-columns: 104px minmax(0, 1fr) auto;
-  gap: 10px;
-  align-items: center;
-  padding: 8px 12px;
-  font-size: 13px;
-}
-
-.trial-queue li + li {
-  border-top: 1px solid var(--line);
-}
-
-.trial-queue li.cur {
-  background: var(--accent-soft);
-}
-
-.trial-queue li.cur .nm-t {
-  font-weight: 600;
-}
-
-.trial-queue .nm {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-
-.trial-queue .nm-t {
-  margin-left: 2px;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.trial-queue .tag,
 .trial-res .tag {
   flex: none;
   justify-self: start;
@@ -113,16 +67,6 @@
   color: var(--ink-muted);
   font-size: 11.5px;
   white-space: nowrap;
-}
-
-.trial-queue li.cur .tag:not(.on) {
-  opacity: 0.5;
-}
-
-.trial-queue li.cur .tag.on {
-  border-color: var(--accent-mark);
-  color: var(--ink);
-  font-weight: 600;
 }
 
 .trial-now-steps {
@@ -274,17 +218,6 @@
 
   .trial-colR {
     order: -1;
-  }
-
-  /* 대기열 줄은 한 줄로 — 디바이스는 장면 칸 머리가 적어 꼬리표를 걷는다. 두 줄이면 세 건만으로 단계 칸이 눌렸다 */
-  .trial-queue li {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 8px;
-    padding: 7px 10px;
-  }
-
-  .trial-queue .tag {
-    display: none;
   }
 
   .trial-band {

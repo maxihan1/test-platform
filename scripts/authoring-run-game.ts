@@ -4,7 +4,7 @@ import { type 꺼내기입력, 게임빌드데이터꺼내기 } from './authorin
 
 /**
  * 먼저가리기 뒤에만 부른다 — 코드 저장소와 빌드 데이터가 자료 폴더 큰 파일을 만들어 가리기가 시간을 쓰지 않게.
- * 둘 다 못 받아도 작성은 간다(빌드 데이터는 못 꺼낸 까닭을 알리고 돌아온다)
+ * 둘 다 못 받아도 작성은 간다(빌드 데이터는 못 꺼낸 이유를 알리고 돌아온다)
  */
 export async function 게임가린뒤받기(o: { 코드저장소?: readonly { name: string; url: string }[]; 멈추라했다: () => boolean; 빌드데이터: 꺼내기입력 }): Promise<받은저장소[] | undefined> {
   const [, 코드] = await Promise.all([

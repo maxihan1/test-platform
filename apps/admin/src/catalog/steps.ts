@@ -99,7 +99,7 @@ function wrapped(step: ts.CallExpression): boolean {
   return false;
 }
 
-// 조건 갈래(if · 삼항 · switch · catch · && || ??의 오른쪽) 안이면 돌지 않을 수 있다 — 미리 적어 둔 남은 단계가 거짓이 된다
+// 조건 분기(if · 삼항 · switch · catch · && || ??의 오른쪽) 안이면 돌지 않을 수 있다 — 미리 적어 둔 남은 단계가 거짓이 된다
 function branched(step: ts.CallExpression): boolean {
   for (let node: ts.Node = step; node.parent !== undefined && !(ts.isFunctionLike(node) && isTestCall(node.parent)); node = node.parent) {
     const p: ts.Node = node.parent;

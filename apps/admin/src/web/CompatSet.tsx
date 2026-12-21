@@ -82,7 +82,7 @@ export function CompatSet({ id, serviceId, service, kind, gamePlatform = null, e
         if (살았나) set이름들((앞) => new Map([...앞, ...짝들]));
       })
       .catch((err: unknown) => {
-        // 이름만 못 읽은 것이라 화면은 번호로 그대로 쓴다. 다시 묻지 않게 빈 이름으로 채우고 까닭을 띄운다
+        // 이름만 못 읽은 것이라 화면은 번호로 그대로 쓴다. 다시 묻지 않게 빈 이름으로 채우고 이유를 띄운다
         if (!살았나) return;
         set이름오류(번역('직접 추가한 케이스 이름을 읽지 못했습니다', 언어) + ' — ' + message(err, 언어));
         set이름들((앞) => new Map([...앞, ...모름.map((tcId) => [tcId, ''] as const)]));
@@ -181,7 +181,7 @@ export function CompatSet({ id, serviceId, service, kind, gamePlatform = null, e
         }
       />
       <div className="screen compat-set" ref={상자}>
-        {/* 머리의 「실행」이 꺼진 까닭 — 말풍선은 휴대폰에서 못 본다 (DESIGN.md 「접근성 기준」) */}
+        {/* 머리의 「실행」이 꺼진 이유 — 말풍선은 휴대폰에서 못 본다 (DESIGN.md 「접근성 기준」) */}
         {쓰나 && id !== 'new' && 바뀜 ? <p className="compat-faint compat-why">{t('저장한 뒤 실행합니다')}</p> : null}
         <p className="compat-back">
           <a href={`#/compat?service=${encodeURIComponent(service)}`}>{t('세트 목록으로')}</a>

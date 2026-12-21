@@ -86,7 +86,7 @@ function 행동({ 상세, 쓰나, 다시읽기, t }: { 상세: 오류상세; 쓰
           {해결칸}
           {등록칸}
         </div>
-        {/* 마지막 등록이 포기됐으면 까닭을 보이고 다시 누를 수 있다 (BTS §3.12 「버그 바퀴」) */}
+        {/* 마지막 등록이 포기됐으면 이유를 보이고 다시 누를 수 있다 (BTS §3.12 「버그 바퀴」) */}
         {issue !== null && 'state' in issue && issue.state === 'GAVE_UP' ? (
           <p className="stab-faint">{t('{bts} 등록 실패 · {까닭}', { bts: BTS이름, 까닭: issue.reason ?? '' })}</p>
         ) : null}

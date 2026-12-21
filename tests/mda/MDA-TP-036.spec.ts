@@ -108,6 +108,19 @@ test(procedure, async ({ driver, params }) => {
     await 프로필.필터머리까지굴리기();
     return 카드까지굴리기(본문);
   };
+  const 맨위부터짧게내려투표카드찾기 = async (본문: string): Promise<boolean> => {
+    await 사람프로필로(driver, 둘째이름);
+    if (!(await 프로필.떴나())) return false;
+    return 될때까지(
+      driver,
+      async () => {
+        if ((await 홈.글보이나(본문)) && (await 투표버튼켜졌나(driver, 본문)) !== undefined) return true;
+        await driver.swipe({ direction: 'up', percent: 0.3, duration: 1_500, scrollableElement: driver.$(프로필화면.스크롤) });
+        return false;
+      },
+      90_000,
+    );
+  };
 
   await test.cleanup('일반 회원 · 두 번째 사용자가 올린 QA MDA-TP-036 투표 글 삭제', async () => {
     await 내글비우기(회원, 'QA MDA-TP-036');
@@ -124,7 +137,7 @@ test(procedure, async ({ driver, params }) => {
 
   await test.case(FN_CARD_002, async () => {
     await test.step('30분 투표 카드에서 항목 선택 없이 [투표] 버튼 선택', async () => {
-      await verify('[프로필] 화면에 30분 투표 카드가 표시된다', await 둘째투표카드로(삼십분투표), true, { blocker: true });
+      await verify('[프로필] 화면에 30분 투표 카드가 표시된다', await 맨위부터짧게내려투표카드찾기(삼십분투표), true, { blocker: true });
       const 켜짐 = await 투표버튼켜졌나(driver, 삼십분투표);
       if (켜짐 === undefined) {
         await verify.unread('[투표] 버튼이 비활성화된다', '30분 투표 카드의 [투표] 버튼');

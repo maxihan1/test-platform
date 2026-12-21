@@ -46,7 +46,7 @@ export function 연결들(parts: ScenarioPart[]): { 받는번호: number; link: 
   return parts.flatMap((p, i) => (p.kind === 'case' ? (p.links ?? []).map((link, 자리) => ({ 받는번호: i + 1, link, 자리 })) : []));
 }
 
-/** 다음으로 못 가는 까닭. 가져올 단계가 지워졌거나 받는 단계보다 뒤로 갔으면 gone, 서버가 막는 빈 칸이 있으면 blank */
+/** 다음으로 못 가는 이유. 가져올 단계가 지워졌거나 받는 단계보다 뒤로 갔으면 gone, 서버가 막는 빈 칸이 있으면 blank */
 export function 연결상태(parts: ScenarioPart[], 받는번호: number, l: ScenarioLink): 'gone' | 'blank' | null {
   const 앞 = 가져올번호(l);
   if (앞 !== null && (앞 < 1 || 앞 >= 받는번호 || parts[앞 - 1]?.kind !== 'case')) return 'gone';
@@ -110,7 +110,7 @@ export function 멈춘까닭(part: TrialResult['parts'][number]): 항목실패 |
   const 확인 = part.steps.flatMap((s) => s.assertions).find((a) => a.status === 'FAIL');
   // 정리 절차(NA)의 오류는 판정 밖이다 (reporting/itemFailure.ts 와 같다)
   const 절차오류 = part.steps.find((s) => s.status !== 'NA' && s.error !== undefined)?.error?.message ?? '';
-  // 모양만 틀려 깨진 실패는 옛 기록에만 있다 — 다른 까닭이 없을 때만 「기대와 다름」 (reporting/itemFailure.ts 와 같다)
+  // 모양만 틀려 깨진 실패는 옛 기록에만 있다 — 다른 이유가 없을 때만 「기대와 다름」 (reporting/itemFailure.ts 와 같다)
   const 모양만 =
     확인 === undefined && !part.error?.message && 절차오류 === '' && part.steps.some((s) => (s.shapeChecks ?? []).some((c) => c.result === 'FAIL'));
   const 원인 = 원인을가른다({

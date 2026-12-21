@@ -1,5 +1,5 @@
 // 테스트 수정 묶음 — 정각 묶기 · 사람 댓글 앞에 싣기 · 묶음 PR 의 케이스 끝 · 제외 케이스 복원 · 닫힌 이슈는 댓글만 (도메인/BTS §3.12 "테스트 수정 묶음")
-// 이슈 글 읽기 꼴은 늘, 나머지는 DATABASE_URL 이 있을 때만 돈다
+// 이슈 글 읽기 형태는 늘, 나머지는 DATABASE_URL 이 있을 때만 돈다
 
 import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -190,6 +190,27 @@ describe.skipIf(연결 === undefined)('테스트 수정 묶음', () => {
     ]);
   });
 
+  it('케이스마다 앞 묶음 글(prior)을 싣는다 — 같은 케이스 · 대상 서버에서 가장 최근에 FAILED 로 종료된 줄의 까닭이다. 다시 넣은 줄은 testFixSplit.test.ts 가 본다', async () => {
+    const 끝난 = (tcId: string, env: string, reason: string, 분전: number) =>
+      pool.query(
+        `INSERT INTO bts_test_fix (project_id, issue_key, service_id, tc_id, env, failed_run, state, reason, updated_at)
+         VALUES ($1, 'DM-0', $2, $3, $4, $5, 'FAILED', $6, now() - make_interval(mins => $7::int))`,
+        [프로젝트, 서비스, tcId, env, 실행, reason, 분전],
+      );
+    await 끝난('XQH-FN-001', 'qa', '시간 안에 수정하지 못했어요 — 앞의 앞 시도', 60);
+    await 끝난('XQH-FN-001', 'qa', '시간 안에 수정하지 못했어요 — 대기 시간을 10초로 늘려 봤어요', 10);
+    await 끝난('XQH-FN-001', 'stage', '다른 대상 서버', 1);
+    await 대기('DM-1', 'XQH-FN-001');
+    await 대기('DM-3', 'XQH-FN-003');
+    const [id] = await 정각묶기(답(), 한시간뒤());
+    const cases = ((await 요청(id!)).params.testFix as { cases: Record<string, unknown>[] }).cases;
+    expect(cases.map((c) => [c.tcId, c.prior])).toEqual([
+      ['XQH-FN-001', '시간 안에 수정하지 못했어요 — 대기 시간을 10초로 늘려 봤어요'],
+      ['XQH-FN-003', undefined],
+    ]);
+    expect('prior' in cases[1]!).toBe(false);
+  });
+
   it('열린 작성이 있으면 기다리고, 앞 작성이 끝난 시각보다 늦은 정각에 묶는다', async () => {
     await 대기('DM-1', 'XQH-FN-001');
     const [첫] = await 정각묶기(답(), 한시간뒤());
@@ -339,6 +360,22 @@ describe.skipIf(연결 === undefined)('테스트 수정 묶음', () => {
     expect((await 보낼것('DM-1')).map((r) => r.kind)).toEqual(['TRANSITION', 'ASSIGN', 'COMMENT']);
     expect((await 보낼것('DM-2')).at(-1)).toEqual({ kind: 'COMMENT', payload: { body: '사람 확인이 필요해요 — 수정할 곳을 찾지 못했어요 — 버튼이 없어요' } });
     expect((await 요청(id!)).discarded_at).not.toBeNull();
+  });
+
+  it('PR 없이 완료된 묶음의 해 본 것도 그 실패 실행의 비밀값을 가린 뒤 남긴다', async () => {
+    const 비밀칸 = (값: object, 틀: object) => pool.query(`UPDATE run_item SET params = $3, param_schema = $4 WHERE run_id = $1 AND tc_id = $2`, [실행, 'XQH-FN-002', 값, 틀]);
+    await 비밀칸({ password: 'pw-xqh-002' }, { properties: { password: { type: 'string', secret: true } } });
+    try {
+      await 대기('DM-2', 'XQH-FN-002');
+      const [id] = await 정각묶기(답(), 한시간뒤());
+      const 결과 = { testFix: { summary: '', reruns: 0, cases: [{ tcId: 'XQH-FN-002', outcome: 'NOT_FOUND', note: 'pw-xqh-002 로 다시 로그인해 봤어요' }] } };
+      await pool.query(`UPDATE authoring_request SET status = 'DONE', result = $2 WHERE id = $1`, [id, 결과]);
+      await 테스트수정점검(답());
+      expect((await 줄들()).map((x) => [x.state, x.reason])).toEqual([['FAILED', '수정할 곳을 찾지 못했어요 — ******** 로 다시 로그인해 봤어요']]);
+      expect((await 보낼것('DM-2')).at(-1)).toEqual({ kind: 'COMMENT', payload: { body: '사람 확인이 필요해요 — 수정할 곳을 찾지 못했어요 — ******** 로 다시 로그인해 봤어요' } });
+    } finally {
+      await 비밀칸({}, {});
+    }
   });
 
   it('사람이 다시 옮긴 이슈가 앞 회차와 같은 이유로 또 실패해도 [QA 검토]로 복원한다', async () => {

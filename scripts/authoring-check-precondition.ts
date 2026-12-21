@@ -23,6 +23,18 @@ export const 준비불가머리 = '보류 — 준비 불가';
 
 const 글자 = (n: ts.Expression | undefined): string | null => (n !== undefined && ts.isStringLiteralLike(n) ? n.text : null);
 const 글자들 = (n: ts.Expression | undefined): string[] => (n !== undefined && ts.isArrayLiteralExpression(n) ? n.elements.flatMap((e) => 글자(e) ?? []) : []);
+/**
+ * API 케이스(apiDoc)의 인증 조건 칸 — 요청에 어떤 인증을 싣는지만 정해 서버에서 읽어 확인할 값이 없다. 짝을 안 본다 (작성-프로시저 "프로시저 짜기" 17 · AHI-F2-06).
+ * 이 예외 전에는 MDI 전제 861칸 중 761칸이 이 칸이라 MDI 770건 · BRA 284건이 모두 걸렸다.
+ * 앞말은 설정의 계정 · 키를 그대로 싣는 역할 이름(일반 회원 · 두 번째 사용자 · 어드민 · 관리자 · 고정 운영)과 지어낸 값(잘못된)만 받는다.
+ * 그 밖의 앞말은 케이스가 만드는 상태라 그대로 본다. "홈이 빈 계정" · "정지된 회원" 은 계정 상태이고, MTI 는 "쓰기 범위 시험 앱 토큰이 있다" 처럼 케이스가 만든 토큰에 확인 짝을 둔다(AHI-F2-06 리뷰)
+ */
+export function 인증조건칸(칸: string): boolean {
+  if (칸 === '비로그인 상태') return true;
+  const m = /^(?:(.*) )?(?:토큰|키)(?: (?:보유|없음|설정 상태)|[이가] (?:있다|없다))$/.exec(칸.replace(/^(?:요청에|대상 서버 줄에) /, ''));
+  return m !== null && /^(?:(?:(?:일반|\S+ 번째) )?(?:회원|사용자)|어드민|관리자|(?:고정 )?운영|잘못된)?$/.test(m[1] ?? '');
+}
+
 /** 빈 칸('')은 상태가 아니다 — 옛 웹 케이스에 남아 있다 */
 const 빈칸빼기 = (칸들: string[]): string[] => 칸들.filter((칸) => 칸.trim() !== '');
 
@@ -48,20 +60,22 @@ interface 케이스 {
   전제: string[];
   준비불가: boolean;
   막는: Set<string>;
+  /** API 케이스 — 인증 조건 칸은 짝을 안 본다 */
+  api: boolean;
 }
 
 function 케이스읽기(인자: ts.ObjectLiteralExpression | undefined, 막는: Set<string>): 케이스 | null {
   const tcId = 인자 === undefined ? null : 글자(속성(인자, 'tcId')?.initializer);
   if (인자 === undefined || tcId === null) return null;
   const held = 글자(속성(인자, 'held')?.initializer);
-  return { tcId, 전제: 빈칸빼기(글자들(속성(인자, 'precondition')?.initializer)), 준비불가: held?.startsWith(준비불가머리) ?? false, 막는 };
+  return { tcId, 전제: 빈칸빼기(글자들(속성(인자, 'precondition')?.initializer)), 준비불가: held?.startsWith(준비불가머리) ?? false, 막는, api: 속성(인자, 'apiDoc') !== undefined };
 }
 
 function 케이스지적(경로: string, c: 케이스): 짝지적[] {
   if (c.준비불가) return [];
   return c.전제.flatMap((칸) => [
     ...(칸.includes(';') ? [`${경로} ${c.tcId} 전제 "${칸}" — 한 칸에 상태가 여럿이다. 칸을 상태 하나씩 나누고 칸마다 확인을 둔다`] : []),
-    ...(c.막는.has(칸) ? [] : [`${경로} ${c.tcId} 전제 "${칸}" — 같은 글자의 blocker 확인이 그 케이스 구간(test.case) 안에 없다. 그 상태를 만든 뒤 첫 판정 앞에 verify('${칸}', <서버에서 읽은 값>, <기대>, { blocker: true }) 를 둔다. 가이드 · 맵 · API 정의서에 만들 경로가 없으면 케이스를 쓰지 않고 "제외" \`준비 경로 없음\`, 앱 · 환경이 못 만들면 held: '${준비불가머리}(앱에 없음|환경 한계): ${칸}'`]),
+    ...(c.막는.has(칸) || (c.api && 인증조건칸(칸)) ? [] : [`${경로} ${c.tcId} 전제 "${칸}" — 같은 글자의 blocker 확인이 그 케이스 구간(test.case) 안에 없다. 그 상태를 만든 뒤 첫 판정 앞에 verify('${칸}', <서버에서 읽은 값>, <기대>, { blocker: true }) 를 둔다. 가이드 · 맵 · API 정의서 · 기획서 확정 항목에 만들 경로가 없으면 케이스를 쓰지 않고 "제외" \`준비 경로 없음\`, 앱 · 환경이 못 만들면 held: '${준비불가머리}(앱에 없음|환경 한계): ${칸}'`]),
   ].map((줄) => ({ 줄, tcIds: [c.tcId] })));
 }
 
@@ -87,7 +101,7 @@ const 종류있는준비불가 = /^보류 — 준비 불가\((?:앱에 없음|�
 const 가이드탓 = (h: string) => /(?:가이드|맵)[^.()]*없/.test(h) && /경로|API|명령|방법/.test(h);
 const 남은Fail = /^보류 — (?:남은|\d+번|최종 확인 \d+번째) Fail\(/;
 const 해본기록 = /\(해 본 것: [^)]*\.json/;
-const 제외안내 = '케이스를 쓰지 않고 요구사항 표 "제외" 에 `준비 경로 없음`(사유 칸 = 만들 상태 한 줄)으로 적는다';
+export const 제외안내 = '케이스를 쓰지 않고 요구사항 표 "제외" 에 `준비 경로 없음`(사유 칸 = 만들 상태 한 줄)으로 적는다';
 
 /**
  * 보류 사유가 "준비 경로 요청" 규칙에 맞나 (작성-케이스 "★ 준비 경로 요청" · MDA #16272 환경 보류 44건 중 30건이 가이드 · 맵 탓이었다).
@@ -101,7 +115,7 @@ export function 준비사유지적(문장들: readonly { tcId: string; held?: st
     if (가이드탓(h)) return 지적(`보류 사유가 가이드 · 맵에 경로가 없다는 것이다 — ${제외안내}`);
     if (!h.startsWith(준비불가머리)) return [];
     if (!종류있는준비불가.test(h)) return 지적(`"${준비불가머리}" 에 종류가 없다 — "${준비불가머리}(앱에 없음): <전제 칸>" · "${준비불가머리}(환경 한계): <전제 칸>" 중 하나로 적는다. 가이드 · 맵에 경로가 없는 것이면 ${제외안내}`);
-    if (앱 && !해본기록.test(h)) return 지적('앱의 준비 불가에 해 본 기록이 없다 — 앱에서 먼저 해 보고 사유 끝에 (해 본 것: <기록>.json) 을 단다');
+    if (앱 && !해본기록.test(h)) return 지적('앱의 준비 불가에 해 본 기록이 없다 — 앱에서 먼저 해 보고 사유 끝에 (해 본 것: <기록>.json) 을 붙여 보류 등록 명령으로 다시 단다');
     return [];
   });
 }
@@ -126,7 +140,7 @@ export function 전제짝결과(트리: string, 경로들: readonly string[], �
 }
 
 /**
- * 파일마다 전제 칸의 짝. 옛 꼴 파일은 파일 어디든, 프로시저는 케이스 칸이면 그 케이스의 준비 구간 · 케이스 구간, 프로시저 칸이면 공통 준비 구간(첫 케이스 앞)에서 찾는다.
+ * 파일마다 전제 칸의 짝. 옛 형태 파일은 파일 어디든, 프로시저는 케이스 칸이면 그 케이스의 준비 구간 · 케이스 구간, 프로시저 칸이면 공통 준비 구간(첫 케이스 앞)에서 찾는다.
  * 구간을 못 가른 프로시저는 건너뛴다 — 케이스 형식 검사(K19 · K20)가 먼저 짚는다
  */
 export function 전제짝검사(파일들: readonly 파일글[]): 짝지적[] {

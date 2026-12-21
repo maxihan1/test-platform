@@ -1,4 +1,4 @@
-// 대시보드 「실패 유형」 칸 — 최근 창의 실패 · 미실행을 원인으로 나눠 건수와 몫을 보인다 (도메인/리포팅 §8.12 · DESIGN.md 「대시보드」)
+// 대시보드 「실패 유형」 칸 — 최근 창의 실패 · 미실행을 원인으로 나눠 건수와 비율을 보인다 (도메인/리포팅 §8.12 · DESIGN.md 「대시보드」)
 
 import type { 대시보드응답 } from '../reporting/dashboardResults.js';
 import type { 실패유형 } from '../reporting/failureType.js';

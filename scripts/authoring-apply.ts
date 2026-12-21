@@ -1,4 +1,4 @@
-// 반영 요청 — 기준 버전과 현재 버전을 견줘 다시 쓸 요구 · 종류와 지울 케이스를 정한다. 자식은 이것만 맡는다
+// 반영 요청 — 기준 버전과 현재 버전을 비교해 다시 쓸 요구 · 종류와 지울 케이스를 정한다. 자식은 이것만 맡는다
 // (도메인/작성 §3.6 「사람이 고칠 때」 「고친 요구만 다시 작성」). 판단은 여기 순수 함수, 사본 쓰기는 authoring-ledger-io
 
 import { dirname, join } from 'node:path';
@@ -13,7 +13,7 @@ import { 경고줄 } from './authoring-design-check.js';
 import { type 테스트고침요청, 실패trace자리, 테스트고침절 } from './authoring-test-fix-request.js';
 
 // 테스트 수정 요청은 authoring-test-fix-request.ts 로 뗐다 — 가져오는 곳은 그대로 여기서 받는다
-export { type 고침이슈, type 테스트고침요청, 게임실패자리, 묶음인가, 맡은수, 실패trace자리, 테스트고침읽기, 테스트고침줄 } from './authoring-test-fix-request.js';
+export { type 테스트고침요청, 게임실패자리, 묶음인가, 실패자료자리, 실패trace자리, 테스트고침읽기, 테스트고침줄 } from './authoring-test-fix-request.js';
 
 /** 자식에게 주는 반영 계획 사본 — 자료 폴더 안. 지울 케이스 확인은 에이전트 메모리의 계획으로 한다 */
 export const 반영사본이름 = 'apply.json';
@@ -85,7 +85,7 @@ export function 반영요청인가(것: { params?: unknown }): boolean {
 export function 화면이맞음읽기(것: { params?: unknown }): 화면이맞음요청[] | null | undefined {
   const s = (것.params as { screenRight?: unknown } | undefined)?.screenRight;
   if (s === undefined) return undefined;
-  // 칸이 있는데 모양이 틀리면 null — 보통 반영으로 조용히 돌면 사람의 판정을 버리고 엉뚱한 까닭으로 실패한다
+  // 칸이 있는데 모양이 틀리면 null — 보통 반영으로 조용히 돌면 사람의 판정을 버리고 엉뚱한 이유로 실패한다
   const 칸들 = (Array.isArray(s) ? s : [s]).map(한칸읽기);
   return 칸들.length === 0 || 칸들.some((x) => x === null) ? null : (칸들 as 화면이맞음요청[]);
 }
@@ -160,7 +160,7 @@ export function 반영계획만들기(
   };
 }
 
-/** 자식을 띄우지 않고 FAILED 로 끝낼 까닭. 앞 반영이 이미 넣었거나 같은 판을 다시 돌린 것이다. 화면이 맞음은 고칠 번호가 따로 있어 막지 않는다 */
+/** 자식을 띄우지 않고 FAILED 로 끝낼 이유. 앞 반영이 이미 넣었거나 같은 판을 다시 돌린 것이다. 화면이 맞음은 고칠 번호가 따로 있어 막지 않는다 */
 export function 반영막힘(계획: 반영계획): string | null {
   if (계획.다시씀.length + 계획.새항목.length + 계획.지움.length > 0) return null;
   // 테스트 고침은 요구가 그대로라 반영할 번호가 없어도 고칠 케이스가 있다
@@ -204,7 +204,7 @@ export function 화면이맞음줄(화면: readonly { runId: number; tcId: strin
   return `화면이 맞음: ${건들} · 수정한 요구사항 ${고친.length === 0 ? '없음 — 케이스만' : 고친.join(' · ')}`;
 }
 
-/** PR 본문 머리 줄 — 판 견줌과, 자식이 끝낸 뒤에도 남은 지울 케이스 파일. 지우지 않고 보이기만 한다(사람이 병합 전에 본다) */
+/** PR 본문 머리 줄 — 판 비교와, 자식이 끝낸 뒤에도 남은 지울 케이스 파일. 지우지 않고 보이기만 한다(사람이 병합 전에 본다) */
 export function 반영뒤줄(계획: 반영계획, 트리: string, 폴더: string): string[] {
   const 못봄 = (e: unknown) => `⚠️ 지울 케이스가 남았는지 못 봤다 — ${e instanceof Error ? e.message : String(e)}`;
   const 삭제뒤 = 삭제나다시쓰기뒤줄(계획, 트리, 폴더);

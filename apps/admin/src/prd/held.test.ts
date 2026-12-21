@@ -212,7 +212,7 @@ describe.skipIf(연결 === undefined)('PRD 보류 칸', () => {
     }
   });
 
-  it('준비 경로 없음 요구는 현재 버전 · 테스트 없는 번호만 prep 에 싣고, 가이드를 뿌리 실행이 받은 버전보다 높게 저장해야 이어 작성이 열린다', async () => {
+  it('준비 경로 없음 요구는 현재 버전에 있는 번호만 prep 에 싣고, 가이드를 뿌리 실행이 받은 버전보다 높게 저장해야 이어 작성이 열린다', async () => {
     const 상관없는 = await 판.원본({ coverage: 다덮은셈, compare: true });
     const { 뿌리 } = await 판.원본({ coverage: 준비셈, compare: true });
     await q('UPDATE authoring_request SET guide_version = 1 WHERE id = ANY($1)', [[뿌리, 상관없는.뿌리]]);
@@ -226,6 +226,91 @@ describe.skipIf(연결 === undefined)('PRD 보류 칸', () => {
     expect((await 판.상세(뿌리)).canContinue).toBe(true);
     // 마지막 반영 집계에 준비 경로 없음이 없는 뿌리는 가이드를 저장해도 안 열린다
     expect((await 판.상세(상관없는.뿌리)).canContinue).toBe(false);
+  });
+
+  const 케이스잇기 = async (req: string) => {
+    await q(
+      `INSERT INTO test_case (tc_id, name, file_path, param_schema, expected_schema, is_active)
+       VALUES ('XHC-FN-001', '일반 회원이면 403', 'tests/xhc/a.spec.ts', '{}', '{}', true)`,
+    );
+    await q("INSERT INTO req_case (service_id, req_id, tc_id, axis) VALUES ($1, $2, 'XHC-FN-001', '예외')", [판.서비스, req]);
+  };
+  const 만든케이스싣기 = (id: number, reqs: string[]) =>
+    q(`UPDATE authoring_request SET result = result || jsonb_build_object('cases', $2::jsonb) WHERE id = $1`, [
+      id,
+      JSON.stringify([{ tcId: 'XHC-FN-001', name: '일반 회원이면 403', file: 'tests/xhc/a.spec.ts', change: 'NEW', verifies: ['403 을 받는다'], reqs }]),
+    ]);
+
+  it('같은 번호에 활성 케이스가 있어도 준비 줄은 prep 에 싣는다 — 계정 보류는 지금처럼 뺀다', async () => {
+    await 케이스잇기('XHC-REQ-001');
+    await 준비넣기([['XHC-REQ-001', '관리자가 공지 3건 등록']]);
+    await 보류넣기([['XHC-REQ-001', '관리자']]);
+    const 응답 = await 보류읽기(판.서비스);
+    expect([응답.reqs, 응답.prep.reqs]).toEqual([{}, { 'XHC-REQ-001': '관리자가 공지 3건 등록' }]);
+  });
+
+  it('집계에 준비 경로 없음이 없어도 그 뿌리가 만든 케이스가 준비 번호를 커버하면 가이드 저장 뒤 열린다', async () => {
+    await 케이스잇기('XHC-REQ-001');
+    const 상관없는 = await 판.원본({ coverage: 다덮은셈, compare: true });
+    await 만든케이스싣기(상관없는.뿌리, ['XHC-REQ-002']);
+    const { 뿌리 } = await 판.원본({ coverage: 다덮은셈, compare: true });
+    await 만든케이스싣기(뿌리, ['XHC-REQ-001']);
+    await q('UPDATE authoring_request SET guide_version = 1 WHERE id = ANY($1)', [[뿌리, 상관없는.뿌리]]);
+    await 준비넣기([['XHC-REQ-001', '관리자가 공지 3건 등록']]);
+    await 가이드저장(1);
+    expect((await 판.상세(뿌리)).canContinue).toBe(false);
+    await 가이드저장(2);
+    expect((await 판.상세(뿌리)).canContinue).toBe(true);
+    expect((await 판.상세(상관없는.뿌리)).canContinue).toBe(false);
+    expect((await 보류읽기(판.서비스)).prep.guideSaved).toBe(true);
+  });
+
+  it('준비 줄을 남긴 뿌리를 가이드 저장 전에 이어 간 뿌리도 가이드 저장 뒤 열린다', async () => {
+    await 케이스잇기('XHC-REQ-001');
+    const 앞 = await 판.원본({ coverage: 다덮은셈, compare: true });
+    await 만든케이스싣기(앞.뿌리, ['XHC-REQ-001']);
+    const 뒤 = await 판.원본({ coverage: 다덮은셈, compare: true });
+    await q('UPDATE authoring_request SET continue_from = $1 WHERE id = $2', [앞.뿌리, 뒤.뿌리]);
+    await q('UPDATE authoring_request SET guide_version = 1 WHERE id = ANY($1)', [[앞.뿌리, 뒤.뿌리]]);
+    await 준비넣기([['XHC-REQ-001', '관리자가 공지 3건 등록']]);
+    await 가이드저장(1);
+    expect((await 판.상세(뒤.뿌리)).canContinue).toBe(false);
+    await 가이드저장(2);
+    expect((await 판.상세(앞.뿌리)).canContinue).toBe(false);
+    expect((await 판.상세(뒤.뿌리)).canContinue).toBe(true);
+    expect((await 보류읽기(판.서비스)).continueFrom).toBe(뒤.뿌리);
+  });
+
+  it('앞 뿌리의 옛 집계만으로는 안 열린다 — 이어 간 뿌리가 준비 줄을 다 다룬 뒤 생긴 다른 준비 줄에는 그 뿌리가 닫혀 있다', async () => {
+    const 앞 = await 판.원본({ coverage: 준비셈, compare: true });
+    const 뒤 = await 판.원본({ coverage: 다덮은셈, compare: true });
+    await q('UPDATE authoring_request SET continue_from = $1 WHERE id = $2', [앞.뿌리, 뒤.뿌리]);
+    await q('UPDATE authoring_request SET guide_version = 1 WHERE id = ANY($1)', [[앞.뿌리, 뒤.뿌리]]);
+    await 준비넣기([['XHC-REQ-003', '다른 작성이 남긴 준비']]);
+    await 가이드저장(2);
+    expect((await 판.상세(뒤.뿌리)).canContinue).toBe(false);
+  });
+
+  const 실행넣기 = async (kind: string, source: number, result: object | null) =>
+    Number(
+      (
+        await q<{ id: string }>(
+          `INSERT INTO authoring_request (service_id, requested_by, requested_by_name, kind, status, source_id, result, guide_version)
+           VALUES ($1, 'xhc', '검사', $2, 'DONE', $3, $4, 1) RETURNING id`,
+          [판.서비스, kind, source, result === null ? null : JSON.stringify(result)],
+        )
+      ).rows[0]!.id,
+    );
+
+  it('같은 뿌리를 다시 작성해 또 반영해도 앞 반영이 만든 케이스가 준비 번호를 커버하면 가이드 저장 뒤 열린다', async () => {
+    await 케이스잇기('XHC-REQ-001');
+    const { 뿌리 } = await 판.원본({ coverage: 다덮은셈, compare: true });
+    await 만든케이스싣기(뿌리, ['XHC-REQ-001']);
+    await 실행넣기('MERGE', await 실행넣기('RERUN', 뿌리, { coverage: 다덮은셈 }), null);
+    await q('UPDATE authoring_request SET guide_version = 1 WHERE id = $1', [뿌리]);
+    await 준비넣기([['XHC-REQ-001', '관리자가 공지 3건 등록']]);
+    await 가이드저장(2);
+    expect((await 판.상세(뿌리)).canContinue).toBe(true);
   });
 
   it('가이드를 그 뒤에 저장했으면 이어 작성 요청에 prepRetry 를 싣고, 아니면 안 싣는다 · 받은 버전이 비면(옛 실행) 0 으로 본다', async () => {
