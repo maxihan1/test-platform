@@ -9,7 +9,6 @@ export const 남은Fail고침틀 = z.object({
   cases: z.array(z.object({ tcId: z.string(), env: z.string(), reason: z.string() })).min(1),
   note: z.string(),
 });
-export type 남은Fail고침 = z.infer<typeof 남은Fail고침틀>;
 
 /** params 가 남은 Fail 수정 요청인가 — 재실행 · 이어서 작성은 원본 params 를 물려받는다 */
 export function 남은Fail고침인가(params: unknown): boolean {

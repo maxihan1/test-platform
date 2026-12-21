@@ -1,7 +1,7 @@
 // 웹 항목 판정이 센다 / 안 센다 표대로 고르고 같은 지문을 묶는지 본다
 import { describe, expect, it } from 'vitest';
 
-import { 예외축인가, 웹항목오류, type 네트워크줄, type 콘솔줄 } from './webJudge.js';
+import { 웹항목오류, type 네트워크줄, type 콘솔줄 } from './webJudge.js';
 
 const 대상 = 'https://m.demo.com/login';
 
@@ -73,12 +73,5 @@ describe('웹항목오류', () => {
   it('견본은 8,000자에서 자른다', () => {
     const r = 웹항목오류([콘솔({ ord: 1, level: 'pageerror', text: 'x'.repeat(9_000) })], [], false, 대상);
     expect(r[0]!.sample).toHaveLength(8_000);
-  });
-});
-
-describe('예외축인가', () => {
-  it('축 하나라도 예외면 예외다', () => {
-    expect(예외축인가(['정상', '예외'])).toBe(true);
-    expect(예외축인가(['정상', '경계'])).toBe(false);
   });
 });
