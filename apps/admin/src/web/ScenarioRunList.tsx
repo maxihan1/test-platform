@@ -8,7 +8,7 @@ import type { RunQuery } from './api.js';
 import { Head } from './Head.js';
 import { use말, use언어 } from './i18n.js';
 import { use주소조건, 주소조건 } from './leaveGuard.js';
-import { 다음이있나 } from './paging.js';
+import { 다음이있나, 페이지번호 } from './paging.js';
 import { 판정표시 } from './proc.js';
 import { 시간글자 } from './remainText.js';
 import { 실행결과주소 } from './route.js';
@@ -21,10 +21,6 @@ import { Failed, Loading, useAsync } from './ui.js';
 
 const 상태들 = ['running', 'failed'] as const;
 
-function 번호(글: string | null): number | null {
-  return 글 !== null && /^\d{1,10}$/.test(글) ? Number(글) : null;
-}
-
 export function ScenarioRunList(props: { service: string }) {
   return (
     <옛주소옮김>
@@ -36,7 +32,7 @@ export function ScenarioRunList(props: { service: string }) {
 function 시나리오실행목록({ service }: { service: string }) {
   const t = use말();
   const [처음] = useState(주소조건);
-  const [page, setPage] = useState(() => 번호(처음.get('page')) ?? 1);
+  const [page, setPage] = useState(() => 페이지번호(처음.get('page')) ?? 1);
   const [typed, setTyped] = useState(처음.get('q') ?? '');
   const [q, setQ] = useState(처음.get('q') ?? '');
   const [state, setState] = useState<RunQuery['state']>(() => 상태들.find((값) => 값 === 처음.get('state')));
