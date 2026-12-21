@@ -16,7 +16,7 @@ declare module '@fastify/secure-session' {
     idToken: string;
     /** id token 의 sid(Auth 세션 id 해시) — Auth 가 이 세션이 끝났다고 알리면 이 출입증이 끊긴다 (identify.ts · sso.ts back-channel) */
     authSid: string;
-    /** SSO 출입증을 구운 시각(ms). 사람 단위로 끊긴 시각(app_user.sessions_valid_after)과 견준다 (identify.ts) */
+    /** SSO 출입증을 구운 시각(ms). 사람 단위로 끊긴 시각(app_user.sessions_valid_after)과 비교한다 (identify.ts) */
     loginAt: number;
     /** Scout 대화 키 — 로그인(비밀번호 · SSO)이 굽는다. 대화는 이 키 + 프로젝트로 나뉘고 DB 에는 해시만 둔다 (도메인/챗봇 §3.14 「대화 수명」) */
     chatKey: string;

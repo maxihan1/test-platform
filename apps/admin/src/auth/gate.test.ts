@@ -144,7 +144,7 @@ describe.skipIf(연결 === undefined)('인증 미들웨어', () => {
     인증등록(app);
     await app.register(authRoutes, { prefix: '/api' });
 
-    // 문만 검사한다. 뒤에 붙는 실제 갈래 대신 통과 여부만 말하는 자리를 둔다
+    // 문만 검사한다. 뒤에 붙는 실제 분기 대신 통과 여부만 말하는 자리를 둔다
     await app.register(
       async (scope) => {
         scope.get('/catalog/cases', async (req) => ({ 지나감: true, 누구: req.user?.username }));
@@ -316,7 +316,7 @@ describe.skipIf(연결 === undefined)('인증 미들웨어', () => {
     expect(res.statusCode).toBe(200);
   });
 
-  // 열둘을 표로 돌린다. 셋만 단언하면 안 단언한 아홉 중 하나가 새도 검사는 초록이다
+  // 열둘을 표로 돌린다. 셋만 단언하면 안 단언한 아홉 중 하나가 새도 검사는 Pass 다
   // (계획 검토 BLOCKER 2 · LEARNINGS 「반쪽만 고치고 고쳤다고 적었다」)
   it('배정받지 않은 서비스의 자원은 열두 경로 전부 403이다', async () => {
     const 쿠키 = { platform_session: await 출입증('xfu3-operator') };
@@ -328,7 +328,7 @@ describe.skipIf(연결 === undefined)('인증 미들웨어', () => {
     }
   });
 
-  // 판정 갈래가 여럿이면 **먼저 걸린 것으로 끝내면 안 된다.**
+  // 판정 분기가 여럿이면 **먼저 걸린 것으로 끝내면 안 된다.**
   // `?service=` 는 부르는 쪽이 적는 값이고 라우트는 그것을 안 본다 —
   // 자원을 고르는 것은 경로의 번호다. 먼저 걸린 것으로 끝내면 쿼리 한 개로 전부 열린다
   it('내 접두사를 쿼리에 붙여도 남의 자원은 안 열린다', async () => {
@@ -499,7 +499,7 @@ describe.skipIf(연결 === undefined)('인증 미들웨어', () => {
     expect(res.statusCode).toBe(404);
   });
 
-  // 통합 이전 행은 어느 배정에도 안 든다. 열어 두면 §7 의 금지가 옛 행 앞에서만 비켜 준 꼴이 된다
+  // 통합 이전 행은 어느 배정에도 안 든다. 열어 두면 §7 의 금지가 옛 행 앞에서만 비켜 준 형태가 된다
   it('서비스에 안 매인 옛 실행은 막는다', async () => {
     const { pool } = await import('../db/index.js');
     const 옛것 = await pool.query<{ run_id: string }>(
@@ -639,7 +639,7 @@ describe.skipIf(연결 === undefined)('인증 미들웨어', () => {
 //
 // **이 절이 없으면 서른여덟 줄을 손으로 옮겨 적다 한 줄 틀려도 아무도 모른다.**
 // 틀린 방향 둘이 값이 다르다 — 보기만을 실행으로 적으면 목록을 못 읽어 시끄럽고,
-// 실행을 보기만으로 적으면 **보기만 등급이 실행을 거는데 403 이 안 나 아무도 안 빨개진다.**
+// 실행을 보기만으로 적으면 **보기만 등급이 실행을 거는데 403 이 안 나 아무도 Fail 하지 않는다.**
 // ─────────────────────────────────────────────────────────────────────────────
 describe('등급 표', () => {
   // 소스에 실제로 등록된 (틀, 메서드) 를 훑는다. scope.test.ts 와 같은 수법이다 —
@@ -783,8 +783,8 @@ describe('등급 표', () => {
     expect(달라진것, 달라진것.join('\n')).toEqual([]);
   });
 
-  // 옛 viewer·operator 는 기능 셋을 한꺼번에 가져서 통로를 엉뚱한 기능에 묶어도 위 대조가 초록이다 (계획 BLOCKER 1)
-  // 접두사와 다른 기능에 일부러 묶은 자리. 까닭이 없으면 여기 넣지 않는다
+  // 옛 viewer·operator 는 기능 셋을 한꺼번에 가져서 통로를 엉뚱한 기능에 묶어도 위 대조가 Pass 다 (계획 BLOCKER 1)
+  // 접두사와 다른 기능에 일부러 묶은 자리. 이유가 없으면 여기 넣지 않는다
   const 접두사예외: Record<string, { 기능: 기능; 까닭: string }> = {
     'GET /api/cases/:tcId/history': { 기능: 'runs', 까닭: '주소는 케이스 아래지만 내용은 실행 결과 이력이다 (execution/routes.ts)' },
     'GET /api/cases/:tcId/rerun-target': { 기능: 'runs', 까닭: '주소는 케이스 아래지만 한 건 실행이 붙을 실행을 알려 준다 (execution/routes.ts · 도메인/실행 §7)' },

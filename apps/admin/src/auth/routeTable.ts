@@ -25,7 +25,7 @@ const 작성쓰기 = { 기능: 'authoring', 칸: 'write' } as const;
  * 틀 하나로 잡으면 셋이 한 값으로 뭉개진다.
  *
  * ★ **표에 없으면 `admin` 이다** — `scope.ts` 의 「모르면 막는다」와 같은 방향이다.
- * 새 통로를 낼 때마다 그 자리에서 403 으로 빨개진다. 시끄럽지만 안전하다.
+ * 새 통로를 낼 때마다 그 자리에서 403 으로 Fail 한다. 시끄럽지만 안전하다.
  *
  * 기능은 경로 접두사가 정한다(예외는 `gate.test.ts` 의 접두사예외) — 그 검사가 표와 대조한다. 옛 viewer·operator 는
  * 기능 셋을 한꺼번에 가져서 엉뚱한 기능에 묶어도 옛 등급 대조로는 안 드러난다.
@@ -115,7 +115,7 @@ export const 등급표: Record<string, 표값> = {
   'GET /api/runs/:runId/scenario': 실행읽기,
   'GET /api/runs/:runId/scenario/screenshots/:seq': 실행읽기,
   'GET /api/runs/:runId/scenario/farm/:name': 실행읽기,
-  // 도는 E2E 정식 실행의 장면 — 항목 장면과 같은 까닭으로 그 실행을 볼 수 있는 사람 모두다
+  // 도는 E2E 정식 실행의 장면 — 항목 장면과 같은 이유로 그 실행을 볼 수 있는 사람 모두다
   'GET /api/runs/:runId/scenario/live': 실행읽기,
   // trial 이 쓸 수 있는 조립은 라우트가 더 거른다 — API 호출 · 모킹 단계는 저장된 시나리오에 있는 것만 (scenario/trialGuard.ts)
   'POST /api/scenario-trials': 테스트모드,

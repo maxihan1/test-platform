@@ -19,7 +19,7 @@ function 그래프자리(next: unknown): string | undefined {
 }
 
 /**
- * 로그인 카드가 실어 보낸 갈래 (도메인/인증 §8.6 「로그인 카드」). 이 플랫폼 아이디 모양의 `login_hint` 와 `prompt=login` 만 받는다 —
+ * 로그인 카드가 실어 보낸 방식 (도메인/인증 §8.6 「로그인 카드」). 이 플랫폼 아이디 모양의 `login_hint` 와 `prompt=login` 만 받는다 —
  * 아무 값이나 받으면 남이 만든 링크가 Auth_platform 에 엉뚱한 요청을 싣는다
  */
 function 갈래(query: { login_hint?: unknown; prompt?: unknown }): 시작갈래 {
@@ -140,7 +140,7 @@ export default async function ssoRoutes(app: FastifyInstance, opts: { sso: SSO�
 
     req.session.set('username', 계정.username);
     req.session.set('method', 'sso');
-    // 로그아웃 때 Auth_platform 에 내밀 id token, Auth 가 로그아웃을 알릴 때 견줄 Auth 세션과 구운 시각 (§7 Auth)
+    // 로그아웃 때 Auth_platform 에 내밀 id token, Auth 가 로그아웃을 알릴 때 비교할 Auth 세션과 구운 시각 (§7 Auth)
     req.session.set('idToken', 사람.idToken);
     if (사람.sid !== undefined) req.session.set('authSid', 사람.sid);
     req.session.set('loginAt', Date.now());

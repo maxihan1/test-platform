@@ -194,7 +194,7 @@ export default async function settingsRoutes(app: FastifyInstance): Promise<void
       if (req.body !== null && typeof req.body === 'object' && 'prefix' in req.body) {
         return reply.code(400).send({ error: 'PREFIX_IMMUTABLE' });
       }
-      // 종류도 같은 까닭이다 — 바꾸면 이미 있는 케이스가 화면 케이스인지 API 케이스인지 섞인다 (도메인/API §3.8)
+      // 종류도 같은 이유다 — 바꾸면 이미 있는 케이스가 화면 케이스인지 API 케이스인지 섞인다 (도메인/API §3.8)
       if (req.body !== null && typeof req.body === 'object' && 'kind' in req.body) {
         return reply.code(400).send({ error: 'KIND_IMMUTABLE' });
       }
